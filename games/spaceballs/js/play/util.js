@@ -100,6 +100,9 @@ export function emit(g, s, name, at, o) { const e = g.emitter(name, at, o); s.em
 export function post(g, s, o, dur = 0.3) { s.posted ||= {}; for (const k in o) if (!(k in s.posted)) s.posted[k] = g.grade[k] || 0; g.post(o, dur); }
 
 // Finish with a beat to enjoy it. Returns what update() should return.
+// Routine chores and brief tasks pass quietly; a showpiece earns a hand.
+const QUIET = new Set(['keypad', 'steps', 'scrub', 'search', 'sneak', 'scan', 'mash']);
+const earnsOvation = (g, s) => !QUIET.has(s.kind) && s.t >= FEEL.ovationMinS && g.time - (g.ovated ?? -99) > FEEL.ovationGapS && !/^(sad|romance|tension|sneak)$/.test(g.music_ || '');
 export function done(g, s, k, o = {}) {
   if (s.out) return;
   s.score01 = clamp(k, 0, 1);
@@ -107,7 +110,7 @@ export function done(g, s, k, o = {}) {
   s.marks = []; s.reticle = null; g.prompt = null; if (s.qte && g.qte === s.qte) g.qte = null;
   if (s.clock?.own && g.timer === s.clock) g.timer = null;
   if (o.sfx !== null) g.sfx(o.sfx || (k >= 0.85 ? 'perfect' : k >= 0.55 ? 'good' : 'accept'), { vol: 0.6 });
-  if (k >= 0.85 && o.crowd !== false) crowd(g, s, 'applause', 0.45, true);
+  if (k >= 0.85 && o.crowd !== false && (s.o.crowd || earnsOvation(g, s))) { g.ovated = g.time; crowd(g, s, 'applause', 0.45, true); }
   o.fn?.();
   if (g.quick || !SWITCH.outro || s.o.outro === false || d <= 0) return finish(g, k);
   s.out = { k, t: d, d };

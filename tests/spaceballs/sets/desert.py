@@ -118,11 +118,13 @@ def campfire(m):
         for i in range(5):
             a = i / 5 * TAU; m.rod(M_('bark', '#4a3428', .9, tile=.5), (math.cos(a) * .42, .05, math.sin(a) * .42), (math.cos(a) * .05, .5, math.sin(a) * .05), .06, .04, 6)
         m.lamp((0, .5, 0), '#ff8030', 1.6, 5, k=.5, soft=1)
-        # seats for the sitters
-        bark = M_('bark', '#6a5440', .9, tile=.8)
-        for (x, z, yaw) in ((1.3, 1.2, -2.3), (.4, 1.8, -2.9), (-1.8, -.6, 1.3), (1.6, -1.6, -.8)):
+        # a shared log for two and a stump for the chaperone
+        bark = M_('bark', '#8a6c50', .9, tile=.8); cut = woodm('#b08a60', 'wood', rough=.8)
+        for (x, z, yaw, L) in ((0, 2.2, math.pi, 2.3), (4, -1, -1.3, 1.1)):
             with m.place((x, 0, z), deg(yaw)):
-                m.cyl(bark, (-.5, .22, -.08), .23, 1.0, 10, axis='x')
+                m.cyl(bark, (-L / 2, .22, -.06), .23, L, 12, axis='x', caps=False)
+                m.cyl(cut, (L / 2 - .01, .22, -.06), .21, .02, 12, axis='x'); m.cyl(cut, (-L / 2 - .01, .22, -.06), .21, .02, 12, axis='x')
+                m.rod(bark, (L * .3, .3, -.2), (L * .38, .45, -.4), .06, .035, 6)
 
 
 def bones(m):

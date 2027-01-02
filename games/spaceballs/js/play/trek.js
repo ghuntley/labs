@@ -10,6 +10,8 @@ const LOADS = {
   tray: { label: 'Tray', pose: 'carry', load: 'tray', sfx: 'dishes', btn: 'Steady', icon: 'tray', gust: 'dishes', quips: ['Somebody order the floor special?', 'Five second rule. Probably.'] },
   grip: { label: 'Grip', sfx: 'thud', btn: 'Brace', icon: 'grip', gust: 'whoosh', loop: 'rumble', quips: ['Seat belts: they work.', 'Dignity is sliding aft.'] },
   march: { label: 'Footing', pose: 'stagger', sfx: 'thud', btn: 'Dig in', icon: 'body', gust: 'wind', fx: 'sand', loop: 'wind', quips: ['The horizon keeps moving. Rude.', 'One foot. Then the other foot.'] },
+  cup: { label: 'Coffee', pose: 'carry', sfx: 'splash', btn: 'Steady', icon: 'cup', gust: 'creak', fx: 'steam', quips: ['Hot! Hot! Hot!', 'That was a fresh uniform.', 'Extra foam, mostly on the floor.'] },
+  strut: { label: 'Composure', pose: 'swagger', sfx: 'gasp', btn: 'Chin up', icon: 'body', gust: 'whoosh', fx: 'sweat', quips: ['Meant to do that. Very regal.', 'The carpet moved.', 'Nobody curtsy. Just look away.'] },
   carry: { label: 'Balance', pose: 'carryPerson', sfx: 'thud', btn: 'Steady', icon: 'body', gust: 'creak', quips: ['Stop wriggling!', 'You are heavier than you look.'] },
 };
 const PLAIN = { label: 'Balance', sfx: 'thud', btn: 'Steady', icon: 'body', gust: 'creak', quips: ['Graceful. In a way.', 'The floor came up to meet you.'] };
@@ -25,6 +27,9 @@ export const balance = activity({
     s.named = !!LOADS[named];
     s.style = s.named ? named : /trunk/i.test(words) ? 'trunk' : /luggage|bag|suitcase/i.test(words) ? 'luggage' : /grip|hang on|hold on|seat ?belt/i.test(words) ? 'grip' : /tray|drink|coffee/i.test(words) ? 'tray' : /dune|march|thirst|stagger/i.test(words) ? 'march' : 'plain';
     s.L = LOADS[s.style] || PLAIN;
+    // borrowed styles dress for the occasion
+    if (s.style === 'march' && g.set.room && !/desert/.test(lookOf(g))) { s.style = 'strut'; s.L = LOADS.strut; }
+    else if (s.style === 'tray' && o.load === null && /coffee|mug|cup|tea\b/i.test(words)) s.L = LOADS.cup;
     Object.assign(s, { v: 0.1, vel: 0, drops: 0, gust: 0, gustNow: 0, gt: B.firstGustS, next: 0, warn: 0, edge: 0, steady: 0, steadyCd: 0, calm: 0, saves: 0, danger: false, k: 0, stumble: 0, input: 0, jolt: 0, dragX: 0 });
     s.who = o.who ? g.thing(o.who, true) : g.player;
     s.panel = { kind: 'meter', look: 'balance', v: 0.55, lo: 0.3, hi: 0.7, label: o.label || s.L.label, s, size: [300, 92] };
@@ -128,7 +133,7 @@ export const balance = activity({
       }
       cue(s, 'drop', { side }); crowd(g, s, 'laugh', 0.3);
       say(g, s, 'drop'); o.onDrop?.(g, s);
-      if (!has(s, 'drop') && !o.onDrop) quip(g, s, s.L.quips);
+      if (!has(s, 'drop') && !o.onDrop) quip(g, s, o.quips || s.L.quips);
       flub(g, s, s.canSteady ? `Lean early. ${g.activity.buttons.a} buys you a moment.` : 'Lean early and gently.');
       if (o.drops && s.drops >= o.drops) {
         if (isSoft(g, s)) { s.drops = o.drops - 1; s.spared = true; say(g, s, 'fail'); toast(g, s, 'One more chance. The director insists.', true); }
@@ -144,7 +149,7 @@ export const balance = activity({
       else { p.x += (q.x - p.x) / d * st; p.z += (q.z - p.z) / d * st; s.gone += st; p.yaw = turn(p.yaw, Math.atan2(q.x - p.x, q.z - p.z), 10, dt); }
       p.driven = true; p.speed = sp; if (!p.fixed) p.y = g.world.ground(p.x, p.z, p.y + 0.5); p.roll = s.v * s.sideK * 0.16;
       k = s.i >= s.path.length ? 1 : Math.min(0.999, s.gone / s.len);
-      if (gate(s, 'stepSnd', clamp(0.8 / Math.max(0.5, sp), 0.3, 0.8))) g.sfx(g.set.terrain ? 'sandstep' : 'step', { vol: 0.22 });
+      if (gate(s, 'stepSnd', clamp(0.8 / Math.max(0.5, sp), 0.3, 0.8))) g.sfx(g.set.terrain ? 'sandstep' : 'step', { vol: 0.8 });
     } else if (a && s.named && !o.onLean && !seated(a)) a.roll = s.v * s.sideK * 0.2;
     if (s.load) this.carry(g, s);
     for (const c of s.crew) if (!seated(c.a)) c.a.roll = Math.sin(s.t * 2 + c.i * 1.7) * 0.06 + s.v * 0.06;
@@ -365,7 +370,7 @@ export const run = activity({
   follow(g, s, dt, sp) {
     for (const c of [...s.crew, ...s.chasers]) {
       c.gap = damp(c.gap, c.gap0, 0.3, dt);
-      const side = ((c.i % 2 ? 1 : -1) * 0.55) * s.w, d = s.d - c.gap, q = this.at(s, Math.max(0, d), side);
+      const side = ((c.i % 2 ? 1 : -1) * 0.55) * s.w + (s.crew.includes(c) ? s.x * 0.8 + (c.i % 2 ? 0.6 : -0.6) : 0), d = s.d - c.gap, q = this.at(s, Math.max(0, d), side);
       if (d < 0) { q.x += Math.sin(q.yaw) * d; q.z += Math.cos(q.yaw) * d; }
       c.a.x = damp(c.a.x, q.x, 10, dt); c.a.z = damp(c.a.z, q.z, 10, dt); c.a.y = g.world.ground(c.a.x, c.a.z, q.y + 0.5); c.a.yaw = turn(c.a.yaw, q.yaw, 8, dt); c.a.speed = sp;
       for (const b of s.obs) if (Math.abs(b.d - d) < 1.2 && (b.kind === 'hurdle' || b.kind === 'high') && c.ob !== b) { c.ob = b; c.a.do(b.kind === 'high' ? 'dive' : 'jump', { speed: 1.4 }); }

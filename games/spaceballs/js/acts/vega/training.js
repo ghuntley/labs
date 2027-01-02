@@ -30,7 +30,7 @@ const lift = scene('lift', 'Mind the foot', 44, [2925, 2995], 'temple', async g 
   const barf = g.spawn('barf', 'barf', g.at('mid', -7, 6), { visible: false });
   await g.chat('lift');
   g.possess(starr, { control: 'none' }); starr.pose('castHold'); starr.tween({ glow: 1 });
-  g.cam.shot({ pos: [6, 3, -5], at: [0, 4, 9], fov: 55 });
+  g.cam.shot({ pos: [3.4, 2.2, -5.5], at: [0, 3.6, 9], fov: 58 });
   const target = v3(idol.x, 3, idol.z - 2), nag = g.nag('liftBarks', 5, 2);
   let rumble = 0;
   await g.play('focus', { text: 'Lift the statue with the Schwartz', style: 'lift', pose: 'castHold', dur: 7, drift: 1.1, beam: { from: starr, to: target },

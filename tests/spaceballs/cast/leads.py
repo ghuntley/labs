@@ -326,6 +326,7 @@ def helmet_head(f):
     f.tidy_hair(); f.face('#d0a48c', .6, sat=.85, age=.2); f.dye_hair('#1e1814')
     f.morph(nose=.5, wide=.5, cheek=.6, chin=-.3, lips=.3, eyes=.3)
     f.specs('#0c0c0c', .026, .0042)
+    f.tongue(.06, .02)
     # black cowl around the face
     x, y, z = f.fxyz()
     m = sstep(.97, 1.03, np.hypot(x / .07, (y + .04) / .098)); m = np.maximum(m, sstep(-.035, -.05, z))
@@ -536,7 +537,7 @@ def roland():
 BFUR, BFUR2 = '#b07a44', '#d8b080'
 
 
-def barf_head(f, ears=True):
+def barf_head(f, ears=True, covered=False):
     f.hair = None; f.strip()
     f.face('#c89878', .4, ruddy=.3)
     f.morph(fat=1.3, skull=1., jowl=.8, double=.8, cheek=.7, muzzle=.5, wide=1., nose=.3, noears=1., mouth=.3)
@@ -572,8 +573,10 @@ def barf_head(f, ears=True):
     for sg in (1, -1): sc.ball(c + [sg * R[0] * .98, -.06, -.01], (.018, .06, .04), .02)
     sc.ball(c + [0, -.07, -.06], (.075, .07, .05), .03)
     sc.fn(lambda p: (p[..., 1] - (f.e0[1] + np.interp(p[..., 2] - f.e0[2], [-.2, -.13, -.09, -.05, 0, .05], [-.16, -.15, -.07, .01, .065, .075]))), c - 1, c + 1, .012, sub=True)
-    f.clay(sc, .007, 1800, furpaint(BFUR, BFUR2, 60, (5, 2, 2)), 'fur', 'head', disp=lambda p: n3(p * [3, 1, 1.5], 35, 2, 2) * .007, amp=.012, fur=1.)
+    mop = f.bone('under', 'head', c) if covered else 'head'
+    f.clay(sc, .007, 1800, furpaint(BFUR, BFUR2, 60, (5, 2, 2)), 'fur', mop, disp=lambda p: n3(p * [3, 1, 1.5], 35, 2, 2) * .007, amp=.012, fur=1.)
     if ears: barf_ears(f)
+    if covered: f.meta['hideEars'] = 1
     f.tongue(.07, .024, '#d0606c')
 
 

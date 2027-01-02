@@ -41,7 +41,8 @@ class Creature(Tailor, Wear, cast.Fig):
         s.bigs = ['head', 'body', 'g0', 'g1', 'extra']; s.shapes = list(shapes)
         s.bP = np.zeros((0, 3)); s.bW = np.zeros((0, NB)); s.tP = s.bP; s.tW = s.bW; s.keep = np.zeros(0, bool)
         s.eye = s.J[5] + [.03, .1, .09]; s.e0 = s.eye * [0, 1, 1]; s.fscale = 1.; s.rng = np.random.default_rng(seed)
-        s.hP = np.zeros((0, 3)); s.skin = hexc('#c09070'); s.tex = None
+        s.hP = np.zeros((0, 3)); s.skin = hexc('#c09070'); s.tex = None; s.cards = []
+        s.cran = (s.e0 + [0, .02, -.08], V(.08, .1, .1))
 
     def region(s, big=False):
         if big == 'half' or (big is True and getattr(s, 'halves', False)):
@@ -63,6 +64,7 @@ class Creature(Tailor, Wear, cast.Fig):
         s.tP = s.bP.reshape(-1, 3, 3).mean(1); s.tW = s.bW.reshape(-1, 3, NB).mean(1)
 
     def save(s, name, scale=1.0, res=1.0, q=82, lod=.3, **k):
+        Person.post_save(s)
         dyed = bool(s.dyeA.max() > 0)
         if dyed: s.meta['dyeAll'] = 1
         J, eye = s.J.copy(), s.eye.copy()
@@ -235,7 +237,7 @@ class Face:
                     # rotate about x: the lid surface is parameterised around the hinge axis
                     rr = er * 1.1 * (1 + .04 * (el > 0))
                     ca = np.cos(az * .85)
-                    return np.stack([np.sin(az * .85) * sg, np.sin(e) * ca, np.cos(e) * ca * bulge], -1).reshape(-1, 3) * rr + c
+                    return np.stack([np.sin(az * .85) * sg, np.sin(e) * ca, np.cos(e) * ca * bulge], -1).reshape(-1, 3) * rr.reshape(-1, 1) + c
                 P0 = cap(rest); _, F, UV = geo.grid(P0.reshape(6, 11, 3))
                 mm = geo.outward((P0, F, UV), c)
                 S = np.zeros((len(P0), len(names), 3), np.float32)
@@ -247,3 +249,165 @@ class Face:
                 C = np.tile(hexc(lid), (len(P0), 1))
                 if lash and upper > 0: C[:11] = hexc(lash)
                 f.mesh(mm, ('#ffffff', lidk), W, col=C, S=S, noocc=True, ao=.9)
+
+
+def behead(f, shapes=CFACE):
+    """Take the avatar's head off a person, to fit a sculpted one. Frees the head's patch of the atlas."""
+    f.nohead = True; f.hair = None; f.hairS = None; f.hS = None; f.shapes = list(shapes); f.bigs = ['head'] + f.bigs
+    f.cran = f.cranium()
+    f.cranium = f.skull = lambda: f.cran
+    f.crown_top = lambda: f.cran[0][1] + f.cran[1][1]
+    f.head_fit = lambda y: Creature.head_fit(f, y)
+    f.brimline = lambda dy=.045, pad=.008: Creature.brimline(f, dy, pad)
+    f.tuck = f.tuck_hair = lambda y: None
+    f.set_eye = lambda e, k=1.: Creature.set_eye(f, e, k)
+    return f
+
+
+def front(sc, x, y, z0=3.):
+    """Where a ray from in front meets the clay."""
+    return sc.surf((x, y, z0), (0, 0, -1), 6.)
+
+
+def onto(sc, P, c, off=0.):
+    """Lay points onto the clay, seen from centre c."""
+    P = np.asarray(P, float); c = np.asarray(c, float); out = []
+    for p in P.reshape(-1, 3):
+        d = norm(p - c); q = sc.surf(c + d * 3, -d, 3.2); out.append(q + d * off)
+    return np.array(out).reshape(P.shape)
+
+
+def sockets(f, face, top=None):
+    f.sock['mouth'] = ['head', *face.m]
+    f.sock['eyes'] = ['head', 0, face.eye[1], face.eye[2] + face.er]
+    if top is not None: f.sock['head'] = ['head', *top]; f.sock['top'] = ['head', *(V(top) + [0, .1, 0])]
+
+
+class Maw(Face):
+    """A face whose lips follow a curve. lip: points from the middle of the lips out to the left corner.
+    deep: how far the cavity reaches back. gap: half height of the opening at rest.
+    under: how far below the chin the jaw's pull fades. reach: how far back of the corner the jaw runs."""
+    def __init__(s, f, lip, hinge, eye, er, chin, deep=None, gap=None, cav=None, under=None, reach=None, k=1., open_=.4, brow=None, side=.6, u=None, wide=.75):
+        lip = np.asarray(lip, float); s.lip = lip
+        mw = lip[-1, 0]
+        super().__init__(f, lip[0], mw, hinge, eye, er, k, open_, chin, brow)
+        s.u = u or mw; s.wide = wide
+        s.deep = deep or mw * 1.0; s.gap = gap or mw * .1; s.cav = cav or mw * .45
+        s.under = under or s.u * 1.2; s.reach = reach or s.u * .8; s.side = side
+        s.back = lip[-1, 2] - s.m[2]
+        s.rear = min(s.m[2] - s.deep, lip[-1, 2] - s.deep * .3)
+
+    def ly(s, x): return np.interp(np.abs(x), s.lip[:, 0], s.lip[:, 1])
+    def lz(s, x): return np.interp(np.abs(x), s.lip[:, 0], s.lip[:, 2])
+
+    def full(s, n=11):
+        L = spline(s.lip, n // 2 + 1); return np.concatenate([(L[:0:-1]) * [-1, 1, 1], L])
+
+    def slit(s, p):
+        """Distance field of the opening between the lips, following their curve back into the head."""
+        x, y, z = np.abs(p[..., 0]), p[..., 1], p[..., 2]
+        t = np.clip(x / s.mw, 0, 1); g = s.gap * (1 - .55 * t ** 2)
+        dy = np.abs(y - s.ly(x)) - g
+        dz = np.maximum(s.rear - z, s.lz(x) - s.deep - z)
+        dx = x - s.mw
+        return np.maximum.reduce([dy, dz, dx])
+
+    def carve(s, sc, k=None):
+        k = k or s.gap * .6
+        lo = V(-s.mw, s.lip[:, 1].min() - s.gap, s.rear) - .01; hi = V(s.mw, s.lip[:, 1].max() + s.gap, s.m[2] + s.deep) + .01
+        sc.fn(s.slit, lo, hi, k, sub=True)
+        z1 = s.m[2] - max(s.cav, s.deep * .35); z0 = s.rear - s.cav * .5
+        c = V(0, s.lip[:, 1].mean() - s.cav * .1, (z0 + z1) / 2)
+        s.cave = (c, V(s.mw * s.wide, s.cav, max((z1 - z0) / 2, s.cav)))
+        sc.ball(c, s.cave[1], s.cav * .3, sub=True)
+
+    def inside(s, P):
+        c, r = s.cave
+        q = np.linalg.norm((P - c) / (r + s.gap), axis=-1)
+        a = sstep(1.15, .95, q)
+        behind = s.lz(P[..., 0]) - P[..., 2]
+        b = sstep(s.gap * 1.5, s.gap * .3, s.slit(P)) * sstep(s.gap * .8, s.gap * 2.5, behind)
+        return np.maximum(a, b)
+
+    def jaw_w(s, P):
+        u = s.u; ax = np.abs(P[:, 0]); dy = P[:, 1] - s.ly(P[:, 0])
+        e = max(s.gap * .5, u * .03)
+        hard = sstep(e, -e, dy); soft = sstep(u * .5, -u * .6, dy)
+        w = hard + (soft - hard) * sstep(s.mw * .85, s.mw + u * s.side, ax)
+        w = w * sstep(s.hinge[2] - u * .2, s.hinge[2] + s.reach, P[:, 2])
+        w = w * sstep(s.chin[1] - s.under, s.chin[1] - s.under * .3, P[:, 1])
+        return w
+
+    def shapes(s, P, jaw=None, only=None, extra=None):
+        P = np.asarray(P, float); u = s.u * s.k; er = s.er
+        jw = s.jaw_w(P) if jaw is None else np.broadcast_to(np.asarray(jaw, float), (len(P),))
+        sg = np.where(P[:, 0] < 0, -1., 1.)[:, None] * [1, 0, 0] + [0, 1, 1]
+        corner = s.lip[-1]
+        wc = s.g(P, corner, [s.u * .6, s.u * .5, s.u * .8])[:, None]
+        # the lips as a band along their curve
+        dy = P[:, 1] - s.ly(P[:, 0]); dz = P[:, 2] - s.lz(P[:, 0])
+        band = np.exp(-(dy / (s.u * .5)) ** 2 - (np.minimum(dz, 0) / (s.u * .8)) ** 2) * sstep(s.mw + s.u * .5, s.mw * .8, np.abs(P[:, 0]))
+        wl = band[:, None]
+        wch = s.g(P, s.eye + [er * .3, -er * 2.2, 0], er * 1.8)[:, None]
+        bi, bo = s.brow - [er * .8, 0, 0], s.brow + [er * .9, 0, -er * .3]
+        wi, wo = s.g(P, bi, er * 1.2)[:, None], s.g(P, bo, er * 1.3)[:, None]
+        wb = np.maximum(wi, wo)
+        wup = (np.exp(-((dy - s.u * .2) / (s.u * .3)) ** 2 - (np.minimum(dz, 0) / (s.u * .7)) ** 2) * sstep(s.mw * 1.1, s.mw * .5, np.abs(P[:, 0])))[:, None] * (1 - jw[:, None])
+        left = (P[:, 0] > 0)[:, None]
+        J = lambda a: s.rot(P, s.open * a, jw)
+        inward = -(P - s.m) * [1, 0, 0] * wl
+        D = {
+            'aa': J(.65) + wc * sg * [.05 * u, 0, 0],
+            'jaw': J(1.15),
+            'oo': J(.35) + inward * .35 + wl * [0, 0, .2 * u],
+            'ee': J(.25) + wc * sg * [.22 * u, .05 * u, -.1 * u],
+            'smile': wc * sg * [.18 * u, .32 * u, -.12 * u] + wch * [0, .35 * er, .1 * er],
+            'grin': J(.18) + wc * sg * [.25 * u, .15 * u, -.1 * u] + wup * [0, .15 * u, 0],
+            'smirk': (wc * sg * [.2 * u, .38 * u, -.1 * u] + wo * [0, .5 * er, 0]) * left,
+            'frown': wi * sg * [-.25 * er, -.5 * er, .15 * er] + wo * [0, .1 * er, 0] + wc * [0, -.22 * u, 0],
+            'sad': wi * [0, .55 * er, 0] + wo * [0, -.3 * er, 0] + wc * [0, -.28 * u, 0],
+            'wide': wb * [0, .6 * er, 0],
+            'brow': wb * [0, .6 * er, 0],
+            'squint': wch * [0, .4 * er, 0] + wb * [0, -.25 * er, 0],
+            'sneer': wup * [0, .25 * u, 0] + wi * [0, -.35 * er, 0],
+        }
+        if extra: D.update(extra)
+        out = np.zeros((len(P), len(s.f.shapes), 3), np.float32)
+        for i, n in enumerate(s.f.shapes):
+            if n in D and (only is None or n in only): out[:, i] = D[n]
+        return out
+
+    def teeth(s, col='#eee6d0', n=8, size=None, W='head', lower=True, fangs=0., inset=None, span_=.85, long=1.4, seg=5, lift=.3):
+        """Teeth along the lips. fangs 0 square .. 1 pointed."""
+        size = size or s.mw * .14; inset = s.mw * .18 if inset is None else inset
+        for up_ in ((1, -1) if lower else (1,)):
+            ms = []
+            for i in range(n):
+                t = ((i + .5) / n * 2 - 1) * span_; x = t * s.mw
+                L = size * long * (1.5 if fangs and abs(abs(t) - .6) < .15 else 1)
+                g = s.gap * (1 - .55 * t * t)
+                o = V(x, s.ly(x) + up_ * (g + size * lift), s.lz(x) - inset)
+                ms.append(geo.tube([o, o - [0, up_ * L, 0]], [size * .6, size * (.6 - .5 * fangs)], seg, .7, (0, 0, 1)))
+            m = geo.merge(ms)
+            s.f.mesh(m, (col, 'plain'), W, S=s.shapes(m[0], jaw=0. if up_ > 0 else 1., only=('aa', 'jaw', 'oo', 'ee', 'grin')), noocc=True, ao=.85)
+
+    def tongue(s, col='#b04850', W='head'):
+        c, r = s.cave
+        m = geo.ball(c + [0, -r[1] * .55, r[2] * .1], (r[0] * .65, r[1] * .35, r[2] * .8), 10, 6)
+        s.f.mesh(m, (col, 'wet'), W, S=s.shapes(m[0], jaw=1., only=('aa', 'jaw', 'oo', 'ee', 'grin')), noocc=True, ao=.7)
+
+
+def brows(f, face, sc, col, kind='hair', w=.01, L=None, arch=.3, W='head', off=None, droop=0.):
+    """Brows laid on the clay, moving with the face."""
+    L = L or face.er * 2.6; off = w * .5 if off is None else off
+    for sg in (1, -1):
+        t = np.linspace(-.5, .5, 6); b = face.brow
+        P = np.array([front(sc, sg * (b[0] + q * L), b[1] + arch * face.er * (1 - 4 * q * q) - droop * q * face.er) for q in t]) + [0, 0, off]
+        m = geo.tube(P, w * np.array([.8, 1.1, 1.1, 1, .8, .4]), 6, .7, (0, 0, 1), n=8)
+        f.mesh(m, (col, kind), W, S=face.shapes(m[0]))
+
+
+def follow_w(P0, W0, k=4):
+    """Weights borrowed from the nearest points of a mesh."""
+    tree = cKDTree(P0)
+    return lambda P: W0[tree.query(P, k)[1]].mean(1)

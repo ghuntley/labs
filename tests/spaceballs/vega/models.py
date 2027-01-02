@@ -203,18 +203,4 @@ def dryer(m):
     m.box(R, 0, .2, -.45, .06, .06, .12, b=.02)
     m.tube(BLACK, curve([(0, .42, -.8), (0, .5, -.95), (.1, .8, -.95), (.2, 1.0, -.9)], 4), .025)
 
-@model()
-def campfire(m):
-    r = random.Random(1)
-    for i in range(11):
-        a = i / 11 * 6.283; m.rock(ROCK, math.cos(a) * .6, math.sin(a) * .6, .08, r.uniform(.14, .2), seed=i, sub=2)
-    m.cyl(M('ash'), 0, 0, 0, .55, .04, n=16)
-    for i in range(5):
-        a = i / 5 * 6.283; m.rod(M('bark', '#806050'), (math.cos(a) * .4, math.sin(a) * .4, .05), (math.cos(a) * .05, math.sin(a) * .05, .45), .06, .04)
-    m.ball(glow('#ff5010'), 0, 0, .05, .3, s=(1, 1, .25))
 
-@model()
-def log(m):
-    m.tube(M('bark', '#c0a080'), curve([(-1.1, 0, .2), (-.3, .03, .21), (.4, -.02, .2), (1.1, 0, .2)], 3), .21, n=14, jit=.06)
-    for s in (-1, 1): m.cyl(M('planks'), s * 1.1, 0, .2, .19, .01, ry=s * 90, n=14)
-    m.rod(M('bark', '#c0a080'), (.5, 0, .3), (.7, .25, .45), .05, .03)

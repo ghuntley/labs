@@ -1,6 +1,5 @@
 // Views for act city: set builders, model factories, screens and activity dressing.
 import { ALCOVES, CELLS, COVER } from './sets.js';
-import { model, instance } from '../../gfx/kit.js';
 import { THREE, baked, slider, lifter, text } from '../../app/kit.js';
 const PI = Math.PI;
 const door = (w = 0.8, h = 2.6) => slider('city/sdoor', w, h);
@@ -205,13 +204,7 @@ async function guardroom(B) {
   return { props: { door: door(1.2, 3) } };
 }
 
-const slab = async () => {
-  const [b, t] = await Promise.all([model('city/slabbase'), model('city/slab')]);
-  const root = new THREE.Group(), piv = new THREE.Group(); piv.position.y = 1.05; piv.add(instance(t)); root.add(instance(b), piv);
-  return { root, update: (dt, p) => { piv.rotation.x = -((p.st.tilt || 0) * 1.45 + 0.12); } };
-};
-
 export const sets = { quarters, washroom, yard, fronthall, cellblock, innerhall, guardroom };
-export const models = { slab };
+export const models = {};
 export const screens = {};
 export const plays = {};

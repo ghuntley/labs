@@ -78,7 +78,7 @@ const view = (B, def, ground) => built('desert', { art, gain: 1.2, surf: { grime
       S.show('fire', mine); S.chan[5] = st.fire;
       fl.forEach((f, i) => { f.visible = st.fire > 0.02; f.scale.setScalar(0.3 + 0.7 * st.fire); });
       const em = emitting(g, 'fire'), flick = ON.flicker ? 0.85 + 0.1 * Math.sin(S.t * 11) + 0.05 * Math.sin(S.t * 23) : 0.9;
-      lamp.i = st.fire * 14;
+      lamp.i = st.fire * 10;
       const U = ground.material.userData.u;
       if (st.fire > 0.02) U.uFire.value.set(0, 0.8, 0, st.fire * flick); else if (em) U.uFire.value.set(em.x, em.y + 0.7, em.z, (em.k ?? 1) * flick * 0.7); else U.uFire.value.w = 0;
       const wreck = (fx.wreck ?? 1) > 0; S.show('wreck', wreck); U.uWreck.value = wreck ? 1 : 0;

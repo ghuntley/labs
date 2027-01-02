@@ -320,8 +320,12 @@ export class Sound {
   }
   update(dt, g) {
     if (this.paused) return;
+    const s = g?.activity?.s;
+    if (!this.groove && s?.kind === 'rhythm' && s.groove && !g.quick && !g.failed && s.t < s.end - 1 && GROOVES[s.groove]) this.startGroove(s);
     if (this.groove) { if (!g || g.activity?.s !== this.groove.s) this.stopGroove(); else if (!g.cutscene) this.runGroove(); else { this.hushBand(this.groove, this.c.currentTime); this.groove.zero = undefined; } }
     if (this.cur && g) this.runDrive(this.cur);
+    // core's mashing game is silent unless given a sound
+    if (s && g.activity.def?.id === 'pump' && !s.o?.sfx && !/sfx/.test(String(s.o?.onPress || '')) && s.n > (this.pumped?.s === s ? this.pumped.n : 0)) { this.pumped = { s, n: s.n }; this.sfx('thump', { vol: 0.4, rate: 0.9 + s.k * 0.5 }); }
     if (!g && this.heat !== 0.3) this.intensity(0.3);
   }
   pause(on) {

@@ -2,8 +2,6 @@
 export { sets } from './sets.js';
 export const models = {
   bigdryer: { size: [0.6, 0.6, 1.4], st: {}, marks: {} },
-  campfire: { size: [1.2, 0.5, 1.2], ground: 1, st: {}, marks: {} },
-  log: { size: [2, 0.4, 0.45], ground: 1, st: {}, marks: {} },
 };
 export const plays = {};
 export const chapters = {

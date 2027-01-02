@@ -251,6 +251,7 @@ export class Post {
       uTintFx: U(new THREE.Vector4(1, 1, 1, 0)), // coloured wash from effects
       uRoomLo: U(new THREE.Vector4()), uRoomHi: U(new THREE.Vector4()), // interior box; w: corner shade, falloff toward the ceiling
       uShock: U([0, 1, 2].map(() => new THREE.Vector4())), // screen x, y, radius, strength
+      uVeil: U(new THREE.Vector2()), // distance of the effects drawn this frame, 1 when the scene's alpha records what they cover
       tNoise: this.air.tNoise,
     };
     const defs = {};
@@ -261,6 +262,7 @@ export class Post {
       uniform vec4 uSun,uLook,uFx,uFx2; uniform vec3 uSunCol,uLift,uGain,uShadowTint,uHighTint,uFlashCol;
       uniform mat4 uCamW; uniform vec3 uCamP,uSunD; uniform vec4 uFog,uFogSun,uFogP; uniform vec3 uDof; uniform float uShift; uniform vec4 uFx3;
       uniform vec4 uFilm,uFx4,uFx5,uTintFx,uRoomLo,uRoomHi; uniform vec4 uShock[3]; uniform sampler2D tNoise;
+      uniform vec2 uVeil; float veil=0.;
       vec3 fogged(vec3 c, vec2 uv){
         if (uFog.a<=0.) return c;
         float d=texture2D(tDepth,uv).x;
@@ -273,6 +275,7 @@ export class Post {
         float amt=1.-exp(-max(uFog.a*exp(-h0)*integ*max(dist-uFogP.z,0.),0.));
         amt=min(amt,uFogP.y);
         if (sky) amt*=smoothstep(.45,-.02,rd.y);
+        if (veil>0. && uVeil.x<dist) amt=mix(amt,min(1.-exp(-uFog.a*exp(-h0)*max(uVeil.x-uFogP.z,0.)),uFogP.y),veil);
         float sd=max(dot(rd,uSunD),0.);
         vec3 fc=uFog.rgb+uFogSun.rgb*(pow(sd,6.)*.6+pow(sd,32.)*.8);
         return mix(c,fc,amt);
@@ -299,7 +302,8 @@ export class Post {
         if(uFx4.z>0.){ vec2 n=texture2D(tNoise,vec2(uv.x*uAsp*1.5,uv.y*2.-uTime*.25)).rg-.5; uv+=n*.006*uFx4.z*smoothstep(.75,.35,uv.y); }
         float warp=uFx2.y;
         if(warp>0.) uv=mix(uv,.5+cc*(1.-warp*1.2*(1.-r2*2.)),1.);
-        vec3 c=texture2D(tSrc,uv).rgb;
+        vec4 src=texture2D(tSrc,uv); vec3 c=src.rgb;
+        if(uVeil.y>0.) veil=sat(1.-src.a);
         float caK=uFx2.x*8.+uFx5.x+warp*.12;
         #ifndef FLARE
         caK=uFx5.x+warp*.12;
@@ -319,6 +323,7 @@ export class Post {
         #ifdef DOF
         if (uDof.y>.001){
           float z=linZ(texture2D(tDepth,uv).x);
+          if(veil>0.) z=mix(z,min(z,uVeil.x),veil);
           float both=sat(abs(z-uDof.x)/uDof.x-.25), beyond=smoothstep(uDof.x,uDof.x*5.,z);
           float coc=mix(both,beyond,uDof.z)*uDof.y;
           if (coc>.02){ vec3 acc=c; float wsum=1.; float rot=ign(gl_FragCoord.xy)*6.283;
@@ -332,11 +337,11 @@ export class Post {
         if (!(c.r==c.r && c.g==c.g && c.b==c.b)) c=vec3(0.);
         c=clamp(c,0.,400.);
         #ifdef AO
-        vec2 occ=texture2D(tAO,uv).rg; float lc=luma(c);
+        vec2 occ=mix(texture2D(tAO,uv).rg,vec2(1.),veil); float lc=luma(c);
         #ifdef GI
         // without the albedo, guess it from the hue and brightness on screen
         vec3 alb=mix(vec3(.3),c/(lc+.02)*.3,.6)*(.6+.8*sat(lc*2.));
-        vec3 bounce=texture2D(tGI,uv).rgb*alb*uGI.y*occ.r;
+        vec3 bounce=texture2D(tGI,uv).rgb*alb*uGI.y*occ.r*(1.-veil);
         #endif
         c*=mix(occ.r,1.,sat(lc*.5-0.5)*.8+.25);
         c*=mix(occ.g,1.,sat(lc*.5-1.5));
@@ -357,7 +362,7 @@ export class Post {
             float occ=1.-second*second*uRoomLo.w;
             float fall=1.-uRoomHi.w*smoothstep(.5,1.,lo.y/max(ext.y,.1));
             float keep=smoothstep(.8,2.5,max(c.r,max(c.g,c.b)));
-            c*=mix(1.,occ*fall,inside*(1.-keep));
+            c*=mix(1.,occ*fall,inside*(1.-keep)*(1.-veil));
           }
         }
         c=fogged(c,uv);
@@ -378,7 +383,7 @@ export class Post {
         #endif
         #endif
         #ifdef RAYS
-        c+=texture2D(tRays,uv).rgb;
+        c+=texture2D(tRays,uv).rgb*(1.-veil*.7);
         #endif
         #ifdef FLARE
         if (uSun.z>0. && uFx2.w>0.){

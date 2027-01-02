@@ -4,15 +4,12 @@ import { v3, vadd, lerp } from '../../core/util.js';
 
 function camp(g, coat) {
   const c = g.mark('fire');
-  const fire = g.emitter('fire', [c.x, c.y + 0.1, c.z], { scale: 0.8 }); g.emitter('embers', [c.x, c.y + 0.3, c.z]);
-  g.prop('logs', { model: 'campfire', at: c });
-  g.prop('seat1', { model: 'log', at: g.off(c, 0, 2.2), scale: 1 });
-  const sit = (id, cast, x) => g.spawn(id, cast, [c.x + x, c.y - 0.05, c.z + 2.2, Math.PI], { pose: 'sit', solid: false, fixed: true });
-  const starr = sit('starr', 'starr', 0.55), vespa = sit('vespa', coat ? 'vespa:jacket' : 'vespa', -0.55);
-  const barf = g.spawn('barf', 'barf', g.off(c, -4, -1.5, 1.2), { pose: 'sleep', solid: false });
-  const dot = g.spawn('dot', 'dot', g.off(c, 4, -1, -1.3), { pose: 'sit', solid: false, st: { sleep: 1 } });
-  g.prop('seat2', { model: 'log', at: g.off(c, 4, -1, -1.3) });
-  return { c, fire, starr, vespa, barf, dot };
+  g.prop('fire').show(); g.emitter('embers', [c.x, c.y + 0.5, c.z]);
+  const sit = (id, cast, at) => g.spawn(id, cast, at, { pose: 'sit', solid: false, fixed: true });
+  const starr = sit('starr', 'starr', 'sit1'), vespa = sit('vespa', coat ? 'vespa:jacket' : 'vespa', 'sit2');
+  const barf = g.spawn('barf', 'barf', 'sit3', { pose: 'sleep', solid: false });
+  const dot = g.spawn('dot', 'dot', 'sit4', { pose: 'sit', solid: false, st: { sleep: 1 } });
+  return { c, starr, vespa, barf, dot };
 }
 const NIGHT = { stage: { variant: 'night' } };
 
@@ -44,7 +41,7 @@ const past = scene('past', 'The medallion', 36, [2290, 2350], 'desert', async g 
   const { c, starr, vespa, barf, dot } = camp(g, true);
   // Keep the fire going first.
   g.possess(starr, { control: 'none' });
-  g.cam.frame(starr, 'two', { from: vespa, push: 0 });
+  g.cam.shot({ pos: [c.x + 2.2, c.y + 1.5, c.z - 1.6], at: [c.x, c.y + 0.85, c.z + 1.5], fov: 44 });
   await g.play('rhythm', { text: 'Feed the campfire', hint: 'Toss on kindling in time.', bpm: 80, pattern: 'x.x.xx.x', names: ['Toss'], sfx: ['fire'], onBeat: (g, s, i, r) => { if (r !== 'miss') { starr.do('toss', { upper: true }); g.fx('sparks', { at: v3(c.x, c.y + 0.4, c.z), scale: 0.8 }); } } });
   await g.chat('past', { medallion: async () => { starr.hold('medallion'); starr.do('give'); const m = g.item('medallion', starr.rel(0.1, 1.0, 0.45), { scale: 1.5, yaw: Math.PI }); g.insert(m, { yaw: Math.PI, d: 0.5 }); g.fx('glitter', { at: m, scale: 0.3 }); g.sfx('chime', { vol: 0.4 }); await g.wait(1.8); m.remove(); } });
   starr.hold(null);
@@ -55,7 +52,7 @@ const past = scene('past', 'The medallion', 36, [2290, 2350], 'desert', async g 
     barf: { at: barf, label: 'Check on Barf', r: 2.5, fn: async () => { g.sfx('snore'); g.fx('zzz', { at: barf.head }); barf.set('wag', 1); g.toast('Barf is dreaming about biscuits.'); await g.wait(1); } },
     dot: { at: dot, label: 'Check on Dot', r: 2.5, fn: async () => { g.sfx('beep'); g.toast('Chaperone systems: armed.'); await starr.do('shrug'); } },
   }, { text: 'Make sure the others are asleep', need: 1 });
-  await g.cut(async () => { await starr.go(g.off(c, 0.55, 2.2)); starr.place([c.x + 0.55, c.y - 0.05, c.z + 2.2, Math.PI]); starr.pose('sit'); starr.fixed = true; starr.solid = false; await g.talk('why'); });
+  await g.cut(async () => { await starr.go(g.off(c, 0.55, 2.2)); starr.place('sit1'); starr.pose('sit'); starr.fixed = true; starr.solid = false; await g.talk('why'); });
 }, NIGHT);
 
 const closer = scene('closer', 'The chaperone alarm', 36, [2350, 2446], 'desert', async g => {
@@ -72,7 +69,7 @@ const closer = scene('closer', 'The chaperone alarm', 36, [2350, 2446], 'desert'
       alarm: async () => {
         g.cam.shot({ pos: [c.x, c.y + 1.3, c.z + 0.2], at: [c.x, c.y + 1.15, c.z + 2.2], fov: 32, dof: 0.6 }); await g.wait(1.2);
         g.music('none'); g.sfx('siren'); g.sfx('klaxon'); dot.set({ sleep: 0, alarm: 1 }); siren = g.emitter('siren', dot, { off: [0, 1.9, 0] });
-        g.cam.frame(dot, 'close'); g.shake(0.5); await g.wait(0.8);
+        g.cam.frame(dot, 'medium', { angle: 0.3 }); g.shake(0.5); await g.wait(0.8);
         lean(0); barf.pose('panic'); barf.do('jump'); dot.pose('idle'); dot.run(g.off(c, -1.2, 0.9), { face: vespa });
       } });
     await g.talk('alarm', { upto: 10, each: L => {
@@ -86,4 +83,4 @@ const closer = scene('closer', 'The chaperone alarm', 36, [2350, 2446], 'desert'
   });
 }, NIGHT);
 
-export default { id: 'campfire', cast: ['starr', 'barf', 'vespa', 'vespa:jacket', 'dot'], models: ['campfire', 'log'], optional: ['starMiss'], scenes: [stars, past, closer] };
+export default { id: 'campfire', cast: ['starr', 'barf', 'vespa', 'vespa:jacket', 'dot'], models: [], optional: ['starMiss'], scenes: [stars, past, closer] };

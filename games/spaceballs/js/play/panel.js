@@ -8,6 +8,7 @@ const DECKS = {
   tape: { label: 'Tape', btn: 'Stop', loop: 'rewind', ok: 'vhs', len: 5760, wrong: ['Too far. That is the sequel.', 'Wrong scene. Keep winding.', 'Nobody wants to see the bloopers.'] },
   dial: { label: 'Tuning', btn: 'Tune', loop: 'static', ok: 'accept', wrong: ['All static, no station.', 'That is the shopping channel.'] },
   safe: { label: 'Combination', btn: 'Set', loop: 'gears', ok: 'unlock', wrong: ['Still locked.'] },
+  scan: { label: 'Scanner', btn: 'Lock', loop: 'static', ok: 'lockOn', wrong: ['Nothing there but plumbing.', 'That is somebody’s lunch.'] },
   signal: { label: 'Signal', btn: 'Set', loop: 'static', ok: 'accept', wrong: ['Lost the signal.'] },
 };
 
@@ -15,7 +16,7 @@ export const scrub = activity({
   id: 'scrub', buttons: { a: 'Stop' }, stick: true, hint: 'Wind to the right moment and stop.',
   init(g, s, o) {
     const words = `${o.label || ''} ${o.text || ''}`, named = o.style || o.preset;
-    s.style = DECKS[named] ? named : /static|signal|interfer/i.test(words) ? 'signal' : /dial|radio|tun|frequen/i.test(words) ? 'dial' : /safe|combination|lock/i.test(words) ? 'safe' : 'tape';
+    s.style = DECKS[named] ? named : /static|signal|interfer/i.test(words) ? 'signal' : /scan|sensor|radar|sweep/i.test(words) ? 'scan' : /dial|radio|tun|frequen/i.test(words) ? 'dial' : /\bsafe\b|combination|\block\b/i.test(words) ? 'safe' : 'tape';
     const D = s.D = DECKS[s.style];
     s.stops = (o.stops || [0.7]).map(q => (typeof q === 'object' ? q.at : q)); s.spec = (o.stops || [0.7]).map(q => (typeof q === 'object' ? q : {}));
     Object.assign(s, { v: o.start || 0, i: 0, miss: 0, vel: 0, holdT: 0, dir: 0, wait: 0, dwell: 0, since: 0, reel: 0, found: [], wob: 0 });
@@ -181,6 +182,12 @@ export const steps = activity({
     }
     const q = s.cur, b = q.button || 'a', kind = q.kind || 'press'; s.st += dt;
     let ok = false, rating = null;
+    // pressing the picture, or Enter, works the control that is up
+    if (b !== 'a' && !s.walk && (I.hit.a || I.down.a) && (s.glass || s.glassHeld || I.hit.n || isTouch(I))) {
+      if (I.take('a')) { I.press(b); s.glassHeld = true; }
+      if (s.glassHeld && I.down.a) I.down[b] = true;
+    }
+    if (!I.down.a) s.glassHeld = false;
     const walking = s.walk && q.at, near = !walking || g.player.dist(q.at) < (q.r || 2);
     if (near && !s.live) { s.live = true; s.lt = 0; if (walking) g.sfx('blip', { vol: 0.3 }); }
     if (!near) { s.live = false; s.v = Math.max(0, s.v - dt); }
@@ -189,8 +196,8 @@ export const steps = activity({
       if (walking) { prompt(g, near ? q.label : null, q.at, b); ok = near && I.take(b, 0.2); }
       else {
         ok = I.take(b);
-        // a thumb anywhere on the glass works the control
-        if (!ok && isTouch(I) && I.tap && s.st > 0.15) ok = true;
+        // a thumb or a click anywhere on the picture works the control
+        if (!ok && I.tap && s.st > 0.15) ok = true;
       }
     } else if (near) {
       g.prompt = null;
