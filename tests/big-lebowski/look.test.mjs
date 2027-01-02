@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { MOODS } from '../../games/big-lebowski/js/core/moods.js';
 import { ENERGY, VISEMES, manner, encodeTrack, decodeTrack, textTrack, perform, mouthAt, nextBeat, spell } from '../../games/big-lebowski/js/core/speech.js';
 import { single, over, group, coverage, SIZES, fovOf, headAt } from '../../games/big-lebowski/js/core/lens.js';
+import { Operator, tighter, eyeline, aimFor } from '../../games/big-lebowski/js/core/operator.js';
 import { Director } from '../../games/big-lebowski/js/core/director.js';
 import { prepare } from '../../games/big-lebowski/js/core/load.js';
 
@@ -81,4 +82,65 @@ test('groups fit the frame and fall back to one person on a tall screen', () => 
   const g = scene(0.5), c = group(['me', 'walter'], 'ms'), r = c(0, g, null);
   assert.ok(c.subject && Math.abs(project(r, headAt(g, c.subject), 0.5).x) < 0.05);
   const o = over('me', 'walter')(0.1, g, null); assert.ok(o.pos.every(Number.isFinite));
+});
+
+// ---------------------------------------------------------------- reframing scripted shots
+function chat(cam, { cast = { walter: [[0, 2, Math.PI]] }, aspect = 16 / 9, o = {}, lines = '#a\nwalter [calm]: That was a cherished rug, my friend.\ndude [calm]: It really tied the room together.\n', then } = {}) {
+  const ch = prepare({ id: 't', n: 1, i: 0, title: 't' }, { lines, scenes: [{ set: 'x', me: ['dude', [0, 0, 0]], cast, *run(g) { g.camera(cam); if (then) g.spawn(then(g)); yield g.talk('a', o); yield 100; } }] });
+  const g = new Director(ch, 0, room, {}, { aspect }).start(), op = new Operator();
+  const run = sec => { let r = null; for (let t = 0; t < sec; t += 1 / 30) { g.update(1 / 30, {}); const c = g.cam; r = op.apply(g, null, c, { ...c, fov0: c.fov, fov: aspect < 1 ? c.fov * 1.3 : c.fov }, 1 / 30, { aspect }); } return r && { pos: g.cam.pos, ...r }; };
+  return { g, op, run };
+}
+const medium = { pos: [0.9, 1.65, 0.3], at: [0, 1.53, 2], fov: 34, dof: 0.6 };
+
+test('scripted singles come in closer with the eyes near the upper third', () => {
+  const { g, run } = chat(medium), H = headAt(g, 'walter'), was = project(medium, H), r = run(0.5), now = project(r, H);
+  assert.equal(r.subject, g.a('walter'));
+  assert.ok(now.H < was.H * 0.85 && now.H > 0.6, `${was.H} -> ${now.H}`);
+  assert.ok(Math.abs(now.y - eyeline(now.H)) < 0.02, String(now.y));
+  // Walter looks toward the Dude, off to the right of this frame
+  assert.ok(now.x < -0.03, String(now.x));
+  for (let s = 0.3; s < 3; s += 0.05) assert.ok(tighter(s) <= s + 1e-9 && tighter(s + 0.05) >= tighter(s));
+  const p = project({ pos: [1, 2, 3], at: aimFor([1, 2, 3], [0, 1.5, 0], 0.1, 0.3, 30, 1.5), fov: 30 }, [0, 1.5, 0], 1.5);
+  assert.ok(Math.abs(p.x - 0.1) < 0.005 && Math.abs(p.y - 0.3) < 0.005);
+});
+
+test('wides, inserts, opted-out shots and physical business are left as written', () => {
+  assert.equal(chat({ pos: [0, 2, -6], at: [0, 1.2, 2], fov: 50 }).run(0.3), null);
+  assert.equal(chat({ pos: [0.5, 1.2, 1], at: [0, 0.6, 2], fov: 30 }).run(0.3), null);
+  assert.equal(chat({ ...medium, exact: true }).run(0.3), null);
+  assert.equal(chat(medium, { o: { reframe: false } }).run(0.3), null);
+  assert.equal(chat(medium, { cast: { walter: [[0, 2, Math.PI], 'dance'] } }).run(0.3), null);
+  // when the subject walks off the camera eases back to what was written
+  const { g, run } = chat(medium); assert.ok(run(0.3));
+  g.a('walter').walk([3, 3], { direct: true });
+  const mid = run(0.4); assert.ok(mid && mid.fov < medium.fov);
+  assert.equal(run(1), null);
+});
+
+test('group shots keep everyone in frame, or follow the speaker on a tall screen', () => {
+  const cast = { walter: [[0.8, 2, Math.PI]], donny: [[-0.8, 2, Math.PI]] }, cam = { pos: [0, 1.5, -1.5], at: [0, 1.3, 2], fov: 40 };
+  const lines = '#a\nwalter [calm]: That was a cherished rug, my friend.\ndonny [calm]: What do you mean, Walter?\n';
+  const { g, run } = chat(cam, { cast, lines }), r = run(0.5);
+  assert.ok(r.fov < cam.fov);
+  for (const id in cast) { const p = project(r, headAt(g, id)); assert.ok(Math.abs(p.x) < 0.35 && p.y > 0.2 && p.y < 0.45, JSON.stringify(p)); }
+  const t = chat(cam, { cast, lines, aspect: 0.46 });
+  assert.equal(t.run(0.5).subject.id, 'walter');
+  assert.equal(t.run(3).subject.id, 'donny');
+});
+
+test('quick replies keep their short pause across staging', () => {
+  const gap = mark => {
+    const { g } = chat(medium, { lines: `#a\nwalter [calm]: Ready?\n@x\n${mark}dude [calm]: Always.\n`, o: { x() {} } });
+    let t = 0; const first = g.dlg; while (g.dlg === first) { g.update(0.01, {}); if (first.over) t += 0.01; } return t;
+  };
+  assert.ok(gap('=') < gap('') - 0.1);
+});
+
+test('rounding carries through consonants made with the tongue, and F is formed fully', () => {
+  const tr = perform(decodeTrack(encodeTrack([[0.2, 'ss', 0.6, 1], [0.3, 'dd', 0.6], [0.38, 'oo', 0.9], [0.6, 'ff', 0.6], [0.68, 'aa', 1], [0.9, 'rest', 0]], { energy: 0.6 })));
+  assert.ok(mouthAt(tr, 0.31).vis.oo > 0.15, JSON.stringify(mouthAt(tr, 0.31)));
+  let f = 0, step = 0, prev = 0;
+  for (let t = 0; t < 1.1; t += 1 / 60) { const m = mouthAt(tr, t); f = Math.max(f, m.vis.ff); step = Math.max(step, Math.abs(m.vis.aa - prev)); prev = m.vis.aa; assert.ok(m.vis.aa <= 1); }
+  assert.ok(f > 0.8, String(f)); assert.ok(step < 0.35, String(step));
 });

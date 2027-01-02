@@ -31,6 +31,9 @@ export const T = {
   fovDeg: 55, fovIndoorDeg: 62, fovRunAddDeg: 5, fovBlendPerSec: 4, lookAheadM: 0.6, portraitFovAddDeg: 14,
   actCamDistM: 3.0, lensClearM: 1.2, punchInFov: 0.82,
   lensCreepPerSec: 0.004, lensLeadRoom: 0.13,
+  // reframing of scripted conversation shots (operator.js); eyelines run 0 top .. 1 bottom
+  eyeLineWide: 0.3, eyeLineClose: 0.38, reframeMaxM: 2.3, reframeGroupMaxM: 2.8, reframeMaxPitch: 0.45, reframeIntimate: 0.88, reframeBroadM: 1.05,
+  reframeLeadRoom: 0.08, reframeGroupM: 0.85, reframeGroupSpan: 0.56, reframeEaseSec: 0.8,
   shakeDecayPerSec: 1.6, shakeMaxM: 0.12, shakeMaxRad: 0.025, hitStopMs: 70, slowMoScale: 0.35, slowMoSec: 0.8,
 
   // driving

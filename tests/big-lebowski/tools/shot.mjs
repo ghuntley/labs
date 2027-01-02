@@ -68,7 +68,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
         else if (!o.same) await T.scene(o.ch, o.s || 0, { ...o, skip: o.at ?? o.skip });
         else { if (o.cam) T.camera(o.cam); if (o.skip) T.skip(o.skip); }
         if (fn) await (0, eval)(`(${fn})`)(T, T.game);
-        T.step(); if (T.still && (T.view.settle || T.view.settleFrames)) T.still(); else T.step();
+        if (T.still && (T.view.settle || T.view.settleFrames)) { T.dry = true; T.step(); T.dry = false; T.still(); } else { T.step(); T.step(); }
         const I = T.view.r?.info; let cost = {};
         if (o.cost && I) { I.autoReset = false; I.reset(); T.view.render(1 / 60); cost = { calls: I.render.calls, tris: I.render.triangles, tex: I.memory.textures }; I.autoReset = true; }
         return { ...T.state(), ...cost };
