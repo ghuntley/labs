@@ -36,3 +36,18 @@ float gfxSunVis(vec2 uv, float z){ return step(z, textureLod(directionalShadowMa
 export function installHooks() {
   hook({ name: 'compat', compile(p) { if (p.vertexShader.includes('directionalShadowMap')) p.vertexShader = adaptShadowReads(p.vertexShader); } });
 }
+
+// ---------------------------------------------------------------- what materials are told
+// x: phase of the dither, y: 1 while frames are gathered, z: texture bias, w: scale on texture gradients.
+SHARED.gfxT = { value: new THREE.Vector4(0, 0, 0, 1) };
+
+export const TEMPORAL_PARS = `
+#ifndef GFX_TEMPORAL
+#define GFX_TEMPORAL
+uniform vec4 gfxT;
+// Interleaved gradient noise that walks on from frame to frame while frames are gathered.
+float gfxDither(vec2 p){ p += 5.588238 * gfxT.x; return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }
+// Whether to drop this pixel of a surface with coverage a. Under temporal antialiasing the share kept equals a.
+bool gfxCut(float a){ return gfxT.y > 0.5 ? a <= gfxDither(gl_FragCoord.xy) * 0.98 + 0.01 : a < 0.5; }
+#endif
+`;

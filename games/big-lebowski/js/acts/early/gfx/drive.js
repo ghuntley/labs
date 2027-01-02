@@ -150,6 +150,8 @@ export default function (S, g) {
   const world = new THREE.Group(); world.position.y = X.ground ?? -0.3;
   let mat, smat, cur = null, built = {}, dist = 0, speed = 0, look = null, light, tail = null, tailLoad = null, tailFor = null, t = 0, seen = null;
   const treeMats = [];
+  const stream = { at: [0, 0, 0], still: null }; // tells the renderer that the world outside flows past
+  const rides = o => { o.traverse(c => { c.userData.velocity = false; if (c.isPoints) c.userData.reactive = false; }); return o; };
   const key = V.addLight([0, 1, -1], '#ffb060', 0, 5, 'fill'), key2 = V.addLight([0, 1, 0], '#ffb060', 0, 5, 'fill'), dashL = V.addLight([0, 0.8, -1], '#ffc890', 0, 4, 'fill');
   const D = () => g.vars.drive || {};
   const treeCol = l => l.amb.clone().add(l.sunC.clone().multiplyScalar(0.4));
@@ -199,7 +201,7 @@ export default function (S, g) {
     root.add(group(horizon(road)));
     const kinds = [];
     for (let i = 0; i < 2; i++) { const { S: sc, trees } = segment(road, 11 + i + road.length, low); const o = group(sc); if (trees.length) o.add(await foliage(trees)); kinds.push(o); }
-    for (let i = 0; i < NSEG; i++) { const o = i < 2 ? kinds[i] : kinds[0].clone(); root.add(o); segs.push(o); }
+    for (let i = 0; i < NSEG; i++) { const o = rides(i < 2 ? kinds[i] : kinds[0].clone()); root.add(o); segs.push(o); }
     const protos = [0, 1, 2, 3, 4, 5].map(i => { const sc = new Scenery(40 + i * 7); traffic(sc, i); return group(sc); });
     for (let i = 0; i < cfg.traffic * 2; i++) {
       const on = i % 2 === 0 || !cfg.lanes.length, lanes = on ? cfg.oncoming : cfg.lanes, x = lanes[(R() * lanes.length) | 0];
@@ -264,6 +266,11 @@ export default function (S, g) {
       light = sceneryLight(V.look, V.sunDir, V.lookName);
       mat = await sceneryMaterial(light, { ground: 'tarmac', gain: 0.85, fog: 1.4 }); smat = sparkMaterial(light, (V.H || 720) * 1.1);
       S.add(world); relight();
+      const box = new THREE.Box3(); V.world.updateMatrixWorld(true);
+      V.world.traverse(o => { if (o.isMesh && o.userData.own && !o.isInstancedMesh && !o.material.isShaderMaterial) { o.geometry.boundingBox || o.geometry.computeBoundingBox(); const b = o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld); if (b.max.x - b.min.x < 6 && b.max.z - b.min.z < 14) box.union(b); } });
+      if (box.isEmpty()) box.set(new THREE.Vector3(-1.1, -0.2, -3), new THREE.Vector3(1.1, 2, 3));
+      box.expandByScalar(0.05); stream.still = [box.min.x, Math.max(box.min.y, world.position.y + 0.05), box.min.z, box.max.x, box.max.y, box.max.z];
+      V.flow = stream;
       const d = D(); cur = await build(ROADS[d.road] ? d.road : X.road || 'city'); cur.root.visible = true; speed = d.speed ?? cur.cfg.speed;
       this.update(0);
       if (d.follow) { await tailLoad; this.update(0); }
@@ -275,7 +282,7 @@ export default function (S, g) {
       if (want !== cur.road) { if (built[want]?.ready) { cur.root.visible = false; cur = built[want]; cur.root.visible = true; } else if (!built[want]) build(want); }
       const cfg = cur.cfg, target = d.speed ?? cfg.speed;
       speed += (target - speed) * (dt ? 1 - Math.exp(-dt * 3) : 1); dist += speed * dt;
-      world.position.x = -(d.lane || 0);
+      world.position.x = -(d.lane || 0); stream.at[0] = world.position.x; stream.at[2] = dist;
       cur.segs.forEach((o, i) => { o.position.z = ((dist + i * SEG) % (SEG * NSEG)) - SEG * (NSEG - 1); });
       const busy = d.traffic ?? 1, n = Math.round(cfg.traffic * busy * (low ? 0.6 : 1)), flow = cfg.speed;
       for (const c of cur.cars) {
@@ -314,7 +321,7 @@ export default function (S, g) {
       }
     },
     dispose() {
-      tailFor = null;
+      tailFor = null; if (V.flow === stream) V.flow = null;
       world.traverse(o => { if (o.userData.own && o.geometry) o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); });
       mat?.dispose(); smat?.dispose(); for (const e of treeMats) e.bm.dispose(); for (const m of own) m.dispose();
       world.removeFromParent();
