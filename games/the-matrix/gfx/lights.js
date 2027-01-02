@@ -4,6 +4,7 @@ import * as THREE from '../vendor/three.module.min.js';
 import { G, LIGHT_TEX_W, LIGHT_ROWS } from './shaders.js';
 import { TUNE } from './tuning.js';
 import { comfortOf } from './comfort.js';
+import { MAX_LAYERS, severity, medianKept, layersFor, fitGrid, cellsOf, plan } from './lightshare.js';
 
 const GRID = 32;
 const _v = new THREE.Vector3(), _t = new THREE.Vector3(), _s = new THREE.Sphere();
@@ -111,17 +112,25 @@ export class MxLight extends THREE.Object3D {
 }
 
 export function createLights(R, globals) {
-  const maxTex = 4, rows = LIGHT_ROWS + Math.ceil((GRID * GRID * maxTex) / LIGHT_TEX_W);
-  const data = new Float32Array(LIGHT_TEX_W * rows * 4);
-  const tex = new THREE.DataTexture(data, LIGHT_TEX_W, rows, THREE.RGBAFormat, THREE.FloatType);
-  tex.minFilter = tex.magFilter = THREE.NearestFilter; tex.needsUpdate = true; tex.generateMipmaps = false;
-  globals.U.mxLights.value = tex;
+  const maxTex = 4;
+  let data, tex, room = GRID * GRID * maxTex; // grid texels the texture holds
+  function alloc() {
+    const rows = LIGHT_ROWS + Math.ceil(room / LIGHT_TEX_W);
+    data = new Float32Array(LIGHT_TEX_W * rows * 4);
+    tex?.dispose();
+    tex = new THREE.DataTexture(data, LIGHT_TEX_W, rows, THREE.RGBAFormat, THREE.FloatType);
+    tex.minFilter = tex.magFilter = THREE.NearestFilter; tex.needsUpdate = true; tex.generateMipmaps = false;
+    globals.U.mxLights.value = tex;
+  }
+  alloc();
   const counts = new Uint8Array(GRID * GRID);
+  let shared = null, shareCounts = null; // the layered, shared trim in use, or null
+  const scratch = [];
   const frustum = new THREE.Frustum(), pm = new THREE.Matrix4();
   const group = new THREE.Group(); group.name = 'mx:lights';
 
   const sys = {
-    list: [], flashes: [], active: [], seedN: 1, group, scene: R.scene, tex, dim: 1, gain: 1, fixedExposure: false,
+    list: [], flashes: [], active: [], seedN: 1, group, scene: R.scene, get tex() { return tex; }, trimInfo: null, shareTrim: true, dim: 1, gain: 1, fixedExposure: false,
     add(d) {
       const l = new MxLight(sys, d);
       (d.parent || group).add(l);
@@ -141,9 +150,9 @@ export function createLights(R, globals) {
     },
     drop(l) { l.dead = true; if (l.native) { l.native.layers.mask = l.mask; l.native.__mxAdopted = null; } const i = sys.list.indexOf(l); if (i >= 0) sys.list.splice(i, 1); },
     // Detach the current set's lights, keeping them alive.
-    stash() { const keep = [], out = []; for (const l of [...sys.list]) { if (l.persist) keep.push(l); else if (l.temp) l.remove(); else out.push(l); } sys.list = keep; sys.flashes.length = 0; return out; },
+    stash() { const keep = [], out = []; for (const l of [...sys.list]) { if (l.persist) keep.push(l); else if (l.temp) l.remove(); else out.push(l); } sys.list = keep; sys.flashes.length = 0; forget(); return out; },
     unstash(list) { for (const l of list) { if (l.dead) continue; l.fade = 1; sys.list.push(l); } sys.snap = true; },
-    clear(all) { for (const l of [...sys.list]) if (all || !l.persist) l.remove(); sys.flashes.length = 0; sys.active = []; },
+    clear(all) { for (const l of [...sys.list]) if (all || !l.persist) l.remove(); sys.flashes.length = 0; sys.active = []; forget(); },
     dispose() { sys.clear(true); tex.dispose(); },
     flash(pos, color = 0xffaa66, intensity = 20, dur = 0.08, range = 10) {
       if (!pos) return null;
@@ -192,7 +201,7 @@ export function createLights(R, globals) {
       for (let i = budget; i < cand.length; i++) { cand[i].wasActive = false; cand[i].fade = 0; }
       const crowded = cand.length > budget;
       for (const l of act) { l.fade = sys.snap || !crowded && l.fade >= 1 ? 1 : Math.min(1, l.fade + step); if (!crowded && !l.seen) l.fade = 1; l.seen = l.wasActive = true; }
-      sys.snap = false;
+      const snapped = sys.snap; sys.snap = false;
 
       // grid placement: cover the active lights near the camera
       const items = [];
@@ -232,6 +241,7 @@ export function createLights(R, globals) {
       const trim = cut => { for (const it of items) if (it.l) it.r = Math.min(it.r0, Math.max(Math.min(it.r0, 1.5), Math.pow(Math.max(it.l.intensity * sys.gain * (it.l.noDim ? 1 : sys.dim), 1e-3) / cut, 1 / Math.max(it.decay, 0.5)))); };
       const overflow = () => { counts.fill(0); let worst = 0; for (const it of items) if (it.l) each(it, i => { if (counts[i] < 255 && ++counts[i] > worst) worst = counts[i]; }); return worst; };
       let cut = 0;
+      if (shared && snapped) sys.cutN = -1;
       const fresh = all || sys.cutN !== items.length || !(sys.cutAge++ < 20) || sys.cutPer !== per0 || sys.cutMost !== most;
       let worst = 0;
       if (!fresh) { cut = sys.cut || 0; per = sys.perNow || per0; }
@@ -243,12 +253,26 @@ export function createLights(R, globals) {
         for (let i = 0; i < 4; i++) { const m = (lo + hi) / 2; trim(m); if (overflow() <= per) hi = m; else lo = m; }
         cut = hi * 1.1;
       }
+      const was = all ? null : shared;
+      let use = fresh ? null : shared;
       if (!all) { if (fresh) { sys.cutAge = 0; sys.cutN = items.length; sys.cutPer = per0; sys.cutMost = most; } sys.cut = cut; sys.perNow = per; }
       const nt = Math.ceil(per / 4);
       if (cut) trim(cut);
+      if (fresh && cut && q.shareTrim && sys.shareTrim && !R.debug?.noshare) {
+        // flashes come and go many times a second in a fight; the same lamps keep their plan
+        if (was && !snapped && was.per === per && was.age < 20 && act.length === was.k.size && act.every(l => was.k.has(l))) use = was;
+        else { use = shareCut(items, { ox, oz, cell, n: GRID, lay: null }, per, was, snapped); if (use) { use.per = per; use.age = 0; } }
+      }
+      if (use && !all) use.age++;
+      if (!all) { shared = use; sys.trimInfo = use ? use.info : null; }
+      if (use) applyShared(use, items, ox, oz, cell, all || snapped || !was ? 1 : 1 - Math.exp(-Math.max(sys.easeDt ?? dt, 0) / TUNE.trimEaseSec));
+      const lay = use?.G.lay || null, cellsN = GRID * GRID * (lay ? lay.n : 1);
+      if (cellsN * nt > room) { room = GRID * GRID * MAX_LAYERS * 3; alloc(); }
       if (cut || per > per0) items.sort((p, q2) => q2.e - p.e);
       else if (per <= 2 && items.length > per) items.sort((p, q2) => (q2.l ? q2.l.score : 1e12) - (p.l ? p.l.score : 1e12)); // the minimal tier keeps the strongest
-      data.fill(0, base, base + GRID * GRID * nt * 4); counts.fill(0);
+      data.fill(0, base, base + cellsN * nt * 4);
+      const cnt = use ? shareCounts.fill(0, 0, cellsN) : counts.fill(0);
+      const put = (ci2, i) => { const n = cnt[ci2]; if (n >= per) return; data[base + ci2 * nt * 4 + n] = i + 1; cnt[ci2] = n + 1; };
       items.forEach((it, i) => {
         let o = i * 4;
         data[o] = it.x; data[o + 1] = it.y; data[o + 2] = it.z; data[o + 3] = it.r; o += W;
@@ -256,13 +280,75 @@ export function createLights(R, globals) {
         data[o] = it.dx; data[o + 1] = it.dy; data[o + 2] = it.dz; data[o + 3] = it.co; o += W;
         data[o] = it.ci; data[o + 1] = it.rad; data[o + 2] = it.spec; data[o + 3] = it.vol; o += W;
         data[o] = it.decay ?? 2;
-        each(it, ci2 => { const n = counts[ci2]; if (n >= per) return; data[base + ci2 * nt * 4 + n] = i + 1; counts[ci2] = n + 1; });
+        if (use) { const c = sharedCells(use.G, it); for (let j = 0; j < c.length; j++) put(c[j], i); }
+        else each(it, ci2 => { const n = counts[ci2]; if (n >= per) return; data[base + ci2 * nt * 4 + n] = i + 1; counts[ci2] = n + 1; });
       });
+      globals.set(G.LAYERS, lay ? lay.y0 : 0, lay ? 1 / lay.h : 0, lay ? lay.n - 1 : 0, 0);
       tex.needsUpdate = true;
-      globals.set(G.GRID, ox, oz, 1 / cell, GRID);
+      if (use) globals.set(G.GRID, use.G.ox, use.G.oz, 1 / use.G.cell, GRID); else globals.set(G.GRID, ox, oz, 1 / cell, GRID);
       const g = globals.get(G.LIGHTS); g[0] = items.length; g[1] = nt;
     },
   };
+
+  function forget() { if (shared) sys.cutN = -1; shared = null; sys.trimInfo = null; }
+
+  // Severe cases only: see lightshare.js. `items` carry the plain trim in `r`.
+  function shareCut(items, G, per, was, snapped) {
+    const kept = medianKept(items);
+    let amount = severity(kept);
+    // hysteresis, so a set on the edge does not flip between the two
+    if (was && !snapped && amount > 0) amount = Math.abs(amount - was.amount) < 0.15 ? was.amount : was.amount + (amount - was.amount) * 0.5;
+    if (amount < 0.02) return null;
+    for (const it of items) {
+      const l = it.l; if (!l) continue;
+      it.power = l.intensity * sys.gain * (l.noDim ? 1 : sys.dim);
+      it.reach = 0;
+      if (l.kind === 'spot' && !l.localDir) { const d = l.target.getWorldPosition(_t).distanceTo(l.wpos); if (d > 1.05 && d < it.r0) it.reach = d; }
+    }
+    G = fitGrid(G, items);
+    G.lay = layersFor(items, Math.min(MAX_LAYERS, Math.floor((MAX_LAYERS * 3) / Math.ceil(per / 4))));
+    // Lamps that have hardly moved since the last solve keep their plan.
+    const sig = signature(G, items, per, amount);
+    if (was && !snapped && sameSig(was.sig, sig)) return was;
+    shareCounts ||= new Uint8Array(GRID * GRID * MAX_LAYERS);
+    const P = plan(G, items, per, amount, shareCounts); if (!P) return null;
+    const k = new Map(); P.L.forEach((it, i) => k.set(it.l, P.R[i] / it.r0));
+    return { G, amount, k, sig, info: { plain: kept, amount, layers: G.lay ? G.lay.n : 1 } };
+  }
+  function signature(G, items, per, amount) {
+    const v = [per, amount, G.cell, G.lay ? G.lay.n : 0, G.lay ? G.lay.y0 : 0, G.ox, G.oz], ids = [];
+    for (const it of items) if (it.l) { ids.push(it.l); v.push(it.x, it.y, it.z, it.r0, it.r, Math.log(Math.max(it.power, 1e-3)) * 2, it.dx * 4, it.dy * 4, it.dz * 4); }
+    return { v, ids };
+  }
+  function sameSig(a, b) {
+    if (a.v.length !== b.v.length) return false;
+    for (let i = 0; i < a.ids.length; i++) if (a.ids[i] !== b.ids[i]) return false;
+    for (let i = 0; i < 7; i++) if (a.v[i] !== b.v[i]) return false;
+    for (let i = 7; i < a.v.length; i++) if (Math.abs(a.v[i] - b.v[i]) > 0.25) return false;
+    return true;
+  }
+  function applyShared(use, items, ox, oz, cell, ease) {
+    const G = use.G; if (!G.fitted) { G.ox = ox; G.oz = oz; G.cell = cell; }
+    for (const it of items) {
+      const l = it.l; if (!l) continue;
+      const want = use.k.get(l); if (want === undefined) continue;
+      // shrink at once, so cells stay within bounds; grow back gently
+      const now = l.shareK === undefined || want <= l.shareK ? want : l.shareK + (want - l.shareK) * ease;
+      if (use === shared) l.shareK = now;
+      it.r = it.r0 * now;
+    }
+  }
+  // Cells a light covers, remembered while neither it nor the grid moved.
+  function sharedCells(G, it) {
+    const l = it.l; if (!l) return cellsOf(G, it, it.r, scratch);
+    const c = l.shareC ||= { k: new Float64Array(14).fill(NaN), cells: [] }, k = c.k, lay = G.lay;
+    const y0 = lay ? lay.y0 : 0, h = lay ? lay.h : 0, n = lay ? lay.n : 0;
+    if (k[0] !== it.x || k[1] !== it.y || k[2] !== it.z || k[3] !== it.r || k[4] !== it.dx || k[5] !== it.dy || k[6] !== it.dz || k[7] !== it.co || k[8] !== G.ox || k[9] !== G.oz || k[10] !== G.cell || k[11] !== y0 || k[12] !== h || k[13] !== n) {
+      k[0] = it.x; k[1] = it.y; k[2] = it.z; k[3] = it.r; k[4] = it.dx; k[5] = it.dy; k[6] = it.dz; k[7] = it.co; k[8] = G.ox; k[9] = G.oz; k[10] = G.cell; k[11] = y0; k[12] = h; k[13] = n;
+      cellsOf(G, it, it.r, c.cells);
+    }
+    return c.cells;
+  }
   return sys;
 }
 function inScene(o, scene) { for (let p = o.parent; p; p = p.parent) { if (!p.visible) return false; if (p === scene) return true; } return false; }

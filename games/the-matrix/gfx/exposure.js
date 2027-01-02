@@ -24,6 +24,20 @@ export function fitFogDensity(d, interior) {
   return d <= k ? d : k + (d - k) * TUNE.fogExcess;
 }
 
+// Thin haze is lifted so that it reads; dense haze is left nearly as it is. Monotonic in `d`.
+export function liftHaze(d, lift, knee) {
+  if (!(d > 0)) return 0;
+  const x = d / knee;
+  return d + (lift * d) / (1 + x * x);
+}
+
+// Gain on the glow of lamps in volumetric haze: full in thin haze, none from `dense` up.
+export function lampHazeGain(d) {
+  if (!(d > 0)) return 1;
+  const x = d / TUNE.volLiftKnee, t = clamp((d - TUNE.volLiftKnee) / (TUNE.volDense - TUNE.volLiftKnee), 0, 1);
+  return 1 + (TUNE.volLampGain / (1 + x * x)) * (1 - t * t * (3 - 2 * t));
+}
+
 // Brightest a fog colour may be, in scene units. `exposure` is the set's steady exposure.
 export function fogCap(key, exposure, interior) {
   return (key * (interior ? TUNE.fogLevelInside : TUNE.fogLevelOutside)) / Math.max(exposure, 0.05);

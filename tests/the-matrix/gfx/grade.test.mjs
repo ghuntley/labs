@@ -72,3 +72,16 @@ test('public edits follow the grade, blend by amount and come off cleanly', () =
   e.remove(); assert.equal(T.shown(b), b);
   T.dispose();
 });
+
+test('ACES tone mapping holds middle grey, keeps the Construct white and rolls highlights off', () => {
+  const o = G.aces(0.18, 0.18, 0.18);
+  assert.ok(Math.abs(o[0] - o[1]) < 1e-3 && Math.abs(o[1] - o[2]) < 1e-3, 'neutral stays neutral');
+  assert.ok(Math.abs(o[1] - 0.1056) < 0.002, `ACES reference response ${o[1]}`);
+  assert.ok(Math.abs(G.filmic(0.18, 1, 0.3) - 0.3) < 0.02 && Math.abs(G.filmic(0.18, 1, 0.6) - 0.6) < 0.02, 'pivot moves middle grey');
+  assert.ok(G.filmic(0.03, 1.2) < G.filmic(0.03, 1) && G.filmic(1, 1.2) > G.filmic(1, 1), 'contrast');
+  const c = G.resolveGrade(resolveLook('construct').grade), w = G.gradeColor(6, 6, 6, c);
+  assert.ok(Math.min(...w) > 0.95 && Math.max(...w) - Math.min(...w) < 0.015, `construct white ${w}`);
+  const n = G.resolveGrade({});
+  assert.ok(G.gradeColor(1.5, 1.5, 1.5, n)[1] < 0.9 && G.gradeColor(0.01, 0.01, 0.01, n)[1] > 0.03);
+  for (const k in G.TRIMS) { const t = G.TRIMS[k]; assert.ok(Math.abs(t[0]) <= 0.1 && t.slice(1).every(v => Math.abs(v - 1) <= 0.15), k); }
+});

@@ -204,3 +204,48 @@ test('authored sun shading applies and shadowless suns cost no shadow maps', { s
   if (r.shadows) assert.ok(r.later > 0, 'they appear once shadows are switched on');
   assert.deepEqual(B.errors, []);
 });
+
+test('photographed skies, contact shadows, rim light and depth of field reach the picture', { skip: skip || (process.env.MX_Q === 'min' && 'none of these on min') }, async () => {
+  const r = await run(async () => {
+    const R = L.R, S = R.sys;
+    const grab = () => { const c = document.createElement('canvas'); c.width = 160; c.height = 90; const x = c.getContext('2d'); x.drawImage(R.canvas, 0, 0, 160, 90); return x.getImageData(0, 0, 160, 90).data; };
+    const diff = (a, b) => { let s = 0, n = 0; for (let i = 1; i < a.length; i += 4) { s += a[i] - b[i]; if (Math.abs(a[i] - b[i]) > 2) n++; } return { mean: s / (a.length / 4), share: n / (a.length / 4) }; };
+    const without = async k => { const on = grab(); R.debug[k] = true; await L.step(1, 0.001); const off = grab(); delete R.debug[k]; await L.step(1, 0.001); return diff(on, off); };
+    R.debug.nograin = true; R.debug.nomblur = true;
+    const fixed = { autoExposure: false, levels: 0 };
+    await L.load('sky', { env: fixed, cam: [0, 2.2, -4.5, 0, 0.6, 0.5, 55] });
+    const out = { id: S.hdri.info()?.id, shown: S.sky.U.hdriK.value.w, listed: R.hdris.includes('dusk'), contact: { ...S.contact.info } };
+    out.cs = await without('nocontact');
+    out.ao = await without('noao');
+    out.rim = await without('norim');
+    // a blend crosses between two panoramas
+    await S.hdri.load('storm');
+    R.setLook('wasteland', { ...fixed, lightning: 0 }, 1); await L.step(3, 0.1);
+    out.blend = S.sky.U.prevM.value.y; await L.step(10, 0.1);
+    out.after = [S.hdri.info()?.id, S.sky.U.prevM.value.y];
+    R.setEnv({ hdri: false }); await L.step(1);
+    out.off = [S.hdri.info(), S.sky.U.hdriK.value.w];
+    R.setEnv({ hdri: { id: 'dusk', rot: 1, background: 0.5 } });
+    for (let i = 0; i < 100 && !S.sky.U.hdriK.value.w; i++) { await new Promise(f => setTimeout(f, 30)); await L.step(1); }
+    out.late = [S.hdri.info()?.id, S.hdri.info()?.rot, S.sky.U.hdriK.value.w];
+    L.cam([1.6, 1.6, -0.8, 1.6, 1.5, 0.5, 30], 0.8, 1.3); await L.step(2);
+    out.dof = S.post.dofOn;
+    L.g.cam.follow({ snap: true }); await L.step(2);
+    out.play = [!!R.q.playDof, S.post.farDof];
+    delete R.debug.nograin; delete R.debug.nomblur;
+    return out;
+  });
+  const why = JSON.stringify(r);
+  assert.equal(r.id, 'overcast', why); assert.equal(r.shown, 1); assert.ok(r.listed);
+  assert.ok(r.contact.sun && r.contact.bodies > 0, why);
+  assert.ok(r.cs.mean < 0 && r.cs.share > 0.001, why);
+  assert.ok(r.ao.mean < 0, why);
+  assert.ok(r.rim.mean > 0, why);
+  assert.ok(r.blend > 0 && r.blend < 1, why);
+  assert.deepEqual(r.after, ['storm', 0]);
+  assert.deepEqual(r.off, [null, 0]);
+  assert.deepEqual(r.late, ['dusk', 1, 0.5]);
+  assert.ok(r.dof, why);
+  assert.equal(r.play[1], r.play[0], why);
+  assert.deepEqual(B.errors, []);
+});
