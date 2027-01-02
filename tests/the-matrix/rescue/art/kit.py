@@ -12,7 +12,9 @@ Materials:
   P(color, kind)            flat palette colour; kinds matte satin gloss metal chrome glow glass
 
 `B(name, micro=...)` rounds off the hard edges of every box and cylinder that has no bevel of its own.
-`with b.fine():` sends extra detail to a companion part that lower quality tiers leave out.
+`with b.fine():` sends extra detail to a companion part that lower quality tiers leave out; `with b.hero():` to one
+only desktop tiers draw. `b.tiers(name, fn)` builds a coarse `name` and a full `<name>_hi` that replaces it on desktop.
+`since`/`warp`/`tint` bend and recolour what was just built.
 """
 import bpy, bmesh, math, os, sys, json, random, subprocess, struct
 from mathutils import Vector, Matrix, Euler
@@ -91,7 +93,7 @@ class B:
         """micro: largest automatic bevel in metres. Boxes thinner than `least` or longer than `most` stay sharp."""
         s.micro, s.least, s.most = micro, least, most
         s.name = name; s.parts = {}; s.order = []; s.stack = [Matrix.Identity(4)]; s.meta = {}
-        s.part('static'); s.m = P('#808080'); s.r = random.Random(7); s.uvoff = (0, 0); s.ao_on = True
+        s.part('static'); s.m = P('#808080'); s.r = random.Random(7); s.uvoff = (0, 0); s.ao_on = True; s.lo = False
 
     # ---- structure
     def part(s, name, origin=(0, 0, 0), **meta):
@@ -112,6 +114,29 @@ class B:
                 b.part(c.was + '_fine', b.meta[c.was]['origin'], **meta); return b
             def __exit__(c, *e): b.cur = c.was
         return C()
+
+    def hero(s, shadow=False):
+        """Close-up detail for the desktop tiers only, in a `<part>_hero` part."""
+        b = s
+        class C:
+            def __enter__(c):
+                c.was = b.cur
+                host = c.was[:-5] if c.was.endswith('_fine') else c.was
+                meta = {k: v for k, v in b.meta[host].items() if k != 'origin'}
+                meta['detail'] = 3
+                if not shadow: meta['noshadow'] = 1
+                b.part(host + '_hero', b.meta[host]['origin'], **meta); return b
+            def __exit__(c, *e): b.cur = c.was
+        return C()
+
+    def tiers(s, name, fn, level=3, **meta):
+        """Build a part twice: coarse as `name` for phones and low tiers, full as `<name>_hi` for desktop."""
+        s.part(name, **meta); was = s.micro; s.lo = True; s.micro = 0.0
+        fn(True); s.lo = False; s.micro = was
+        s.part(name + '_hi', hi=level, **meta); fn(False)
+
+    def _n(s, n, least=4):
+        return max(min(n, least), round(n * 0.55)) if s.lo else n
 
     def sharp(s):
         """No automatic bevels inside."""
@@ -157,7 +182,7 @@ class B:
         s.uvoff = (s.r.random() * 7, s.r.random() * 7)
 
     # ---- raw emission
-    def emit(s, verts, faces, m=None, smooth=0.0, uvs=None, normals=None):
+    def emit(s, verts, faces, m=None, smooth=0.0, uvs=None, normals=None, cols=None):
         """verts: list of xyz; faces: index tuples (ccw outward). smooth: crease angle in degrees (0 flat)."""
         m = m or s.m; g = s._g(m); M = s.stack[-1]; N3 = M.to_3x3().inverted_safe().transposed()
         V = [Vector(v) for v in verts]
@@ -203,6 +228,10 @@ class B:
                 a, b, c = 0, k, k + 1
                 if flip: b, c = c, b
                 g.tri(tuple(W[f[a]]), tuple(W[f[b]]), tuple(W[f[c]]), cn[a], cn[b], cn[c], cu[a], cu[b], cu[c], m.color)
+                if cols is not None:
+                    for q, i in ((-3, a), (-2, b), (-1, c)):
+                        cc = cols[f[i]]; cc = cc if isinstance(cc, (tuple, list)) else (cc, cc, cc)
+                        g.c[q] = (m.color[0] * cc[0], m.color[1] * cc[1], m.color[2] * cc[2])
 
     def bm(s, bm, m=None, smooth=0.0):
         bm.verts.index_update()
@@ -256,7 +285,7 @@ class B:
         if s.micro and seg == 1 and len(skip) < 3:
             r = bev if bev > 0 else s._auto(m, sx, sy, sz)
             if r > 0: return s.cbox(x, y, z, sx, sy, sz, r, m, skip)
-        if bev > 0:
+        if bev > 0 and not s.lo:
             bev = min(bev, min(sx, sy, sz) * 0.45)
             bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1)
             for v in bm.verts: v.co = Vector((v.co.x * sx + x, v.co.y * sy + y, v.co.z * sz + z))
@@ -283,6 +312,7 @@ class B:
 
     def rbox(s, x, y, z, sx, sy, sz, r, m=None, n=3, bulge=0.0):
         """Rounded box with smooth normals (cushions, housings)."""
+        if s.lo: n = 1
         h = (sx / 2, sy / 2, sz / 2); r = min(r, min(h) * 0.98)
         def axis(hh):
             inner = hh - r; a = [-(inner + r * math.tan(PI / 4 * (1 - i / n))) for i in range(n + 1)]
@@ -338,6 +368,16 @@ class B:
 
     def lathe(s, prof, m=None, n=16, x=0, y=0, z=0, smooth=50, a0=0, a1=2 * PI, caps=False):
         """Revolve [(r, y), ...] about Y. Profile runs bottom to top on the outside."""
+        if s.lo:
+            n = s._n(n, 6)
+            if len(prof) > 5:
+                span = max(max(p[0] for p in prof), max(p[1] for p in prof) - min(p[1] for p in prof)) * 0.04
+                out = [prof[0]]
+                for i in range(1, len(prof) - 1):
+                    (ax, ay), (px, py), (cx, cy) = out[-1], prof[i], prof[i + 1]
+                    l = math.hypot(cx - ax, cy - ay) or 1e-9
+                    if abs((px - ax) * (cy - ay) - (py - ay) * (cx - ax)) / l > span or i % 3 == 0: out.append(prof[i])
+                prof = out + [prof[-1]]
         full = abs(a1 - a0 - 2 * PI) < 1e-6; cols = n if full else n + 1
         V, F = [], []
         for r, h in prof:
@@ -357,7 +397,7 @@ class B:
     def cyl(s, x, y, z, r, h, m=None, n=16, r2=None, bev=0.0, caps=True):
         r2 = r if r2 is None else r2
         if not bev and caps and s.micro and n >= 8 and min(r, r2) >= 0.015: bev = min(s._auto(m, r * 2, h, r * 2), min(r, r2) * 0.3)
-        if bev: s.lathe([(r - bev, 0), (r, bev), (r2, h - bev), (r2 - bev, h)], m, n, x, y, z, caps=caps)
+        if bev and not s.lo: s.lathe([(r - bev, 0), (r, bev), (r2, h - bev), (r2 - bev, h)], m, n, x, y, z, caps=caps)
         else: s.lathe([(r, 0), (r2, h)], m, n, x, y, z, caps=caps)
 
     def ball(s, x, y, z, r, m=None, n=12, sy=1.0):
@@ -368,6 +408,9 @@ class B:
         s.tube([a, b], r, m, n, caps, r2)
 
     def tube(s, pts, r, m=None, n=8, caps=False, r2=None, closed=False):
+        if s.lo:
+            n = s._n(n)
+            if len(pts) > 8: pts = list(pts[:-1:2]) + ([] if closed else [pts[-1]])
         P_ = [Vector(p) for p in pts]
         if closed: P_.append(P_[0])
         k = len(P_); T_ = []
@@ -490,13 +533,102 @@ class B:
                 if rev != flip: fs = [f[::-1] for f in fs]
                 s.emit(list(ring) + [c], fs, m)
 
-    def grid(s, nu, nv, fn, m=None, smooth=80, uv=None):
-        """Parametric surface fn(u,v)->(x,y,z)."""
+    def grid(s, nu, nv, fn, m=None, smooth=80, uv=None, cols=None, keep=None):
+        """Parametric surface fn(u,v)->(x,y,z). cols(u,v) tints vertices; keep(u,v) drops cells."""
+        if s.lo: nu, nv = max(1, nu // 2), max(1, nv // 2)
         V = [fn(i / nu, j / nv) for j in range(nv + 1) for i in range(nu + 1)]
-        F = [(j * (nu + 1) + i, j * (nu + 1) + i + 1, (j + 1) * (nu + 1) + i + 1, (j + 1) * (nu + 1) + i) for j in range(nv) for i in range(nu)]
+        F = [(j * (nu + 1) + i, j * (nu + 1) + i + 1, (j + 1) * (nu + 1) + i + 1, (j + 1) * (nu + 1) + i) for j in range(nv) for i in range(nu) if keep is None or keep((i + 0.5) / nu, (j + 0.5) / nv)]
         U = None
         if uv: U = [(uv[0] + (uv[2] - uv[0]) * i / nu, uv[1] + (uv[3] - uv[1]) * j / nv) for j in range(nv + 1) for i in range(nu + 1)]
-        s.emit(V, F, m, smooth, uvs=U)
+        C = [cols(i / nu, j / nv) for j in range(nv + 1) for i in range(nu + 1)] if cols else None
+        s.emit(V, F, m, smooth, uvs=U, cols=C)
+
+    def since(s):
+        """A bookmark for warp()."""
+        return (s.cur, {k: len(g.v) for k, (m, g) in s.parts[s.cur].items()})
+
+    def warp(s, mark, fn):
+        """Bend everything emitted since `mark`: fn(Vector) -> Vector in the current frame."""
+        cur, at = mark; M = s.stack[-1]; I = M.inverted()
+        for k, (m, g) in s.parts[cur].items():
+            memo = {}
+            for i in range(at.get(k, 0), len(g.v)):
+                key = (g.v[i], g.n[i]); r = memo.get(key)
+                if r is None:
+                    p = I @ Vector(g.v[i]); n = (I.to_3x3() @ Vector(g.n[i])).normalized()
+                    q = Vector(fn(p.copy())); e = 0.002
+                    t = n.orthogonal().normalized(); bt = n.cross(t)
+                    n2 = (Vector(fn(p + t * e)) - q).cross(Vector(fn(p + bt * e)) - q)
+                    n2 = n2.normalized() if n2.length > 1e-12 else n
+                    r = memo[key] = (tuple(M @ q), tuple((M.to_3x3() @ n2).normalized()))
+                g.v[i], g.n[i] = r
+
+    def tint(s, mark, fn):
+        """Multiply the colours of everything emitted since `mark` by fn(Vector) in the current frame."""
+        cur, at = mark; I = s.stack[-1].inverted(); memo = {}
+        for k, (m, g) in s.parts[cur].items():
+            for i in range(at.get(k, 0), len(g.v)):
+                t = memo.get(g.v[i])
+                if t is None:
+                    t = fn(I @ Vector(g.v[i])); t = memo[g.v[i]] = t if isinstance(t, tuple) else (t, t, t)
+                c = g.c[i]; g.c[i] = (c[0] * t[0], c[1] * t[1], c[2] * t[2])
+
+    def extrude(s, poly, d, m=None, bev=0.004, z=0.0, holes=(), seg=2, res=4):
+        """A solid outline with rounded edges and any number of holes, facing +Z and centred on z."""
+        if s.lo:
+            thin = lambda l: list(l[::2]) if len(l) > 16 else list(l)
+            return s.slab(thin(poly), d, m, 0, 0, z, [thin(h) for h in holes] or None)
+        cu = bpy.data.curves.new('x', 'CURVE'); cu.dimensions = '2D'; cu.fill_mode = 'BOTH'
+        cu.extrude = max(0.0, d / 2 - bev); cu.bevel_depth = bev; cu.bevel_resolution = max(0, seg - 1); cu.offset = -bev if bev else 0
+        for li, loop in enumerate([poly, *holes]):
+            loop = list(loop); k = len(loop)
+            area = sum(loop[i][0] * loop[(i + 1) % k][1] - loop[(i + 1) % k][0] * loop[i][1] for i in range(k))
+            if (area < 0) != (li > 0): loop.reverse()
+            sp = cu.splines.new('POLY'); sp.points.add(k - 1)
+            for i, p in enumerate(loop): sp.points[i].co = (p[0], p[1], 0, 1)
+            sp.use_cyclic_u = True
+        o = bpy.data.objects.new('x', cu); bpy.context.scene.collection.objects.link(o)
+        dg = bpy.context.evaluated_depsgraph_get(); me = bpy.data.meshes.new_from_object(o.evaluated_get(dg))
+        bm = bmesh.new(); bm.from_mesh(me); bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-6)
+        bmesh.ops.translate(bm, verts=bm.verts, vec=(0, 0, z))
+        bm.verts.index_update(); bm.normal_update()
+        V, N, F = [], [], []
+        for f in bm.faces:
+            flat = abs(f.normal.z) > 0.999; idx = []
+            for v in f.verts:
+                idx.append(len(V)); V.append(tuple(v.co)); N.append((0, 0, 1 if f.normal.z > 0 else -1) if flat else tuple(v.normal))
+            F.append(tuple(idx))
+        s.emit(V, F, m, normals=N)
+        bm.free(); bpy.data.objects.remove(o); bpy.data.curves.remove(cu); bpy.data.meshes.remove(me)
+
+    def ring(s, x, y, z, r, t, m=None, n=20, k=6, a0=0, a1=2 * PI):
+        """Torus in the XY plane."""
+        full = abs(a1 - a0 - 2 * PI) < 1e-6
+        pts = arc((x, y, z), r, a0, a1, n)
+        s.tube(pts[:-1] if full else pts, t, m, k, caps=not full, closed=full)
+
+    def shell(s, nu, nv, fn, t, m=None, smooth=80, cols=None):
+        """A parametric surface with thickness `t` behind it, closed around its rim."""
+        if s.lo: nu, nv = max(2, nu // 2), max(2, nv // 2)
+        P_ = [[Vector(fn(i / nu, j / nv)) for i in range(nu + 1)] for j in range(nv + 1)]
+        N_ = []
+        for j in range(nv + 1):
+            row = []
+            for i in range(nu + 1):
+                a = P_[j][min(nu, i + 1)] - P_[j][max(0, i - 1)]; b = P_[min(nv, j + 1)][i] - P_[max(0, j - 1)][i]
+                row.append(a.cross(b).normalized())
+            N_.append(row)
+        w = nu + 1; V = [p for r in P_ for p in r] + [P_[j][i] - N_[j][i] * t for j in range(nv + 1) for i in range(nu + 1)]
+        o = len(V) // 2; F = []
+        for j in range(nv):
+            for i in range(nu):
+                a = j * w + i; f = (a, a + 1, a + w + 1, a + w); F.append(f); F.append(tuple(q + o for q in f[::-1]))
+        rim = [i for i in range(nu)] + [j * w + nu for j in range(nv)] + [nv * w + i for i in range(nu, 0, -1)] + [j * w for j in range(nv, 0, -1)]
+        for q, a in enumerate(rim):
+            b = rim[(q + 1) % len(rim)]; F.append((b, a, a + o, b + o))
+        C = None
+        if cols: C = [cols(i / nu, j / nv) for j in range(nv + 1) for i in range(nu + 1)]; C = C + C
+        s.emit(V, F, m, smooth, cols=C)
 
     def rock(s, x, y, z, r, m=None, flat=0.6, n=1):
         bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=n, radius=1)
@@ -538,6 +670,7 @@ class B:
 
     def bolt(s, x, y, z, r=0.008, m=None, axis='+z'):
         """Hex bolt head standing out along `axis`."""
+        if s.lo: return
         rot = {'+y': {}, '-y': dict(rx=PI), '+z': dict(rx=PI / 2), '-z': dict(rx=-PI / 2), '+x': dict(rz=-PI / 2), '-x': dict(rz=PI / 2)}[axis]
         with s.at(x, y, z, **rot): s.lathe([(r, 0), (r * 0.8, r * 0.7), (0, r * 0.7)], m, 6, smooth=0)
 
@@ -570,10 +703,11 @@ class B:
         """ao: dict(dist=1.5, rays=24, k=0.8, floor=None)."""
         bpy.ops.wm.read_factory_settings(use_empty=True)
         sc = bpy.context.scene
-        if ao and ao.get('groups'): ao = dict(ao, groups=[g + [n + '_fine' for n in g if n + '_fine' in s.parts] for g in ao['groups']])
+        if ao and ao.get('groups'): ao = dict(ao, groups=[g + [n + x for n in g for x in ('_fine', '_hero') if n + x in s.parts] for g in ao['groups']])
         if ao: s._bake(ao, occluders)
+        for a2 in (ao or {}).get('also', []): s._bake(dict(ao, **a2), occluders)
         for name, fn in getattr(s, 'shades', []):
-            for m, g in [*s.parts.get(name, {}).values(), *s.parts.get(name + '_fine', {}).values()]:
+            for m, g in [*s.parts.get(name, {}).values(), *s.parts.get(name + '_fine', {}).values(), *s.parts.get(name + '_hero', {}).values()]:
                 if not m.ao: continue
                 memo = {}
                 for i in range(len(g.v)):
@@ -588,7 +722,7 @@ class B:
         for name in s.order:
             d = s.parts[name]
             if not d: continue
-            meta = dict(s.meta[name]); org = np.array(meta.pop('origin'), dtype=np.float64)
+            meta = dict(s.meta[name]); org = np.array(meta.pop('origin'), dtype=np.float64); meta.pop('aod', None)
             Vs, Ns, Us, Cs, Mi = [], [], [], [], []
             keys = list(d.keys())
             for mi, key in enumerate(keys):
@@ -627,9 +761,10 @@ class B:
         print(f'== {s.name}: {total} tris, {len(objs)} parts, {len(mats)} materials, {os.path.getsize(dst) // 1024} KiB')
 
     def _bake(s, ao, occluders):
-        dist, rays, K = ao.get('dist', 1.5), ao.get('rays', 20), ao.get('k', 0.75)
+        dist0, rays, K = ao.get('dist', 1.5), ao.get('rays', 20), ao.get('k', 0.75)
         groups = ao.get('groups')  # list of part-name lists that occlude each other
-        if groups is None: groups = [[n for n in s.order if not s.meta[n].get('solo')]] + [[n] for n in s.order if s.meta[n].get('solo')]
+        kid = lambda n: n.endswith('_hero') or (n.endswith('_fine') and ao.get('join'))
+        if groups is None: groups = [[n for n in s.order if not s.meta[n].get('solo')]] + [[n] + [n + x for x in ('_fine', '_hero') if n + x in s.parts and kid(n + x)] for n in s.order if s.meta[n].get('solo') and not kid(n)]
         # cosine-weighted hemisphere
         r = random.Random(3); dirs = []
         for i in range(rays):
@@ -637,25 +772,29 @@ class B:
         for grp in groups:
             geos = [(m, g) for n in grp for m, g in s.parts.get(n, {}).values() if g.v]
             if not geos: continue
+            # Small props bake at their own scale.
+            dist = s.meta.get(grp[0], {}).get('aod', dist0); q = 2 if dist > 0.3 else 3; lift = min(0.004, dist * 0.01); pull = min(0.02, dist * 0.05)
             allv = [v for m, g in geos if 'glass' not in m.key and not m.extras.get('noocc') for v in g.v]
             for (a, b, c, d) in occluders: allv += [a, b, c, a, c, d]
             if ao.get('floor') is not None and not (len(grp) == 1 and s.meta[grp[0]].get('solo')) or ao.get('solofloor'):
                 f = ao['floor']; e = 500; allv += [(-e, f, -e), (e, f, -e), (e, f, e), (-e, f, -e), (e, f, e), (-e, f, e)]
             tree = BVHTree.FromPolygons(allv, [(i, i + 1, i + 2) for i in range(0, len(allv), 3)])
             cache = {}
+            only = ao.get('only')
+            if only is not None: geos = [(m, g) for n in grp if n in only or n.rsplit('_', 1)[0] in only and n.endswith(('_fine', '_hero')) for m, g in s.parts.get(n, {}).values() if g.v]
             for m, g in geos:
                 if not m.ao or s.meta[grp[0]].get('noao'): continue
                 out = []
                 for i in range(len(g.v)):
                     v, n = g.v[i], g.n[i]
-                    key = (round(v[0], 2), round(v[1], 2), round(v[2], 2), round(n[0], 1), round(n[1], 1), round(n[2], 1))
+                    key = (round(v[0], q), round(v[1], q), round(v[2], q), round(n[0], 1), round(n[1], 1), round(n[2], 1))
                     o = cache.get(key)
                     if o is None:
                         N = Vector(n); t = N.orthogonal().normalized(); bt = N.cross(t)
                         # pull the origin slightly toward the face centre to escape creases
                         b0 = i - i % 3; cen = (Vector(g.v[b0]) + Vector(g.v[b0 + 1]) + Vector(g.v[b0 + 2])) / 3
                         P0 = Vector(v); toC = cen - P0; l = toC.length
-                        P0 = P0 + (toC * (min(0.02, l * 0.3) / l) if l > 1e-6 else toC) + N * 0.004
+                        P0 = P0 + (toC * (min(pull, l * 0.3) / l) if l > 1e-6 else toC) + N * lift
                         occ = 0.0
                         for dx, dy, dz in dirs:
                             h = tree.ray_cast(P0, t * dx + bt * dy + N * dz, dist)
@@ -721,3 +860,25 @@ def spline(pts, n=6):
         for j in range(n):
             t = j / n; out.append(tuple(0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3)))
     out.append(tuple(P_[-1])); return out
+
+
+def smooth2(pts, n=6, closed=True):
+    """Catmull-Rom through 2D points."""
+    P_ = [Vector((p[0], p[1])) for p in pts]; k = len(P_); out = []
+    g = (lambda i: P_[i % k]) if closed else (lambda i: P_[max(0, min(k - 1, i))])
+    for i in range(k if closed else k - 1):
+        a, b, c, d = g(i - 1), g(i), g(i + 1), g(i + 2)
+        for j in range(n):
+            t = j / n; out.append(tuple(0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3)))
+    if not closed: out.append(tuple(P_[-1]))
+    return out
+
+
+def ellipse(rx, ry, n=16, cx=0, cy=0):
+    return [(cx + rx * math.cos(2 * PI * i / n), cy + ry * math.sin(2 * PI * i / n)) for i in range(n)]
+
+
+def fbm3(x, y, z, oct=3):
+    """Signed fractal noise, roughly -1..1."""
+    from mathutils import noise
+    return noise.fractal(Vector((x, y, z)), 1.0, 2.0, oct)
