@@ -171,7 +171,7 @@ export async function createView(canvas, o = {}) {
     for (const h of V.hooks) safe('view hook', () => h(dt, rdt, g));
     safe('fx', () => fx.update(dt, rdt, cam));
     if (V.audio) safe('audio', () => V.audio.update(rdt, { pos: c.pos, fwd: c.forward }, { scale: g.scale, paused: false, g }));
-    if (!noDraw) R.render({ dt, rdt, time: g.time, realTime: g.realTime, post: g.post, focus: c.focus, aperture: c.aperture, cut, g, figs: V.figs });
+    if (!noDraw) R.render({ dt, rdt, time: g.time, realTime: g.realTime, post: g.post, focus: c.focus, aperture: (c.aperture || 0) * (V.settings.dof ?? 1), cut, g, figs: V.figs });
   }
   return V;
 }

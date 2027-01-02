@@ -8,7 +8,7 @@ import { G } from './shaders.js';
 import { glyphAtlas } from './codevision.js';
 import { hdrStandIn } from './hook.js';
 import { trimmedMean } from './exposure.js';
-import { lensFrame } from './frame.js';
+import { lensFrame, lensBlur } from './frame.js';
 
 const v4 = (x = 0, y = 0, z = 0, w = 0) => ({ value: new THREE.Vector4(x, y, z, w) });
 const v2 = () => ({ value: new THREE.Vector2() });
@@ -88,7 +88,7 @@ export function createPost(R, globals) {
       return Math.pow(2, trimmedMean(logs) + TUNE.meterBias);
     },
     // lutA and lutB are a compatibility surface: fx/grade.js edits lutB in place (see gradetables.js).
-    hdr, w: 0, h: 0, lutA: null, lutB: null, grade: luts.api, lutMix: 1, snap: true, histValid: false, focus: 5, debug: R.debug || {},
+    hdr, w: 0, h: 0, lutA: null, lutB: null, grade: luts.api, lutMix: 1, snap: true, histValid: false, focus: 5, playK: 0, farDof: false, debug: R.debug || {},
     get target() { return T.scene; },
     get targets() { return T; },
     setGrade(grade, instant) {
@@ -115,7 +115,11 @@ export function createPost(R, globals) {
       T.a = rt(w, h); T.b = rt(w, h);
       T.prep = [rt(hw, hh, q.ssr ? { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter } : {}), ...(q.ssr ? [rt(hw, hh, { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter })] : [])];
       if (T.prep.length > 1) { histI = 0; r3.initRenderTarget(T.prep[0]); globals.U.mxHist.value = T.prep[0].texture; }
-      if (q.ao) { T.ao = rt(hw, hh, NEAR); T.ao2 = rt(hw, hh, NEAR); }
+      if (q.ao || q.contact) {
+        const aw = q.aoDiv ? Math.ceil(w / q.aoDiv) : hw, ah = q.aoDiv ? Math.ceil(h / q.aoDiv) : hh;
+        if (q.aoDiv) T.prep0 = rt(aw, ah);
+        T.ao = rt(aw, ah, NEAR); T.ao2 = rt(aw, ah, NEAR);
+      }
       if (q.vol) { T.vol = rt(hw, hh); T.vol2 = rt(hw, hh); }
       if (q.dof) { T.dof = rt(hw, hh); T.dof2 = rt(hw, hh); }
       T.down = []; T.up = [];
@@ -164,20 +168,35 @@ export function createPost(R, globals) {
 
       if (q.post && T.a) {
         const hw = T.prep[0].width, hh = T.prep[0].height;
-        const useAO = !!T.ao && L.ao > 0 && !D.noao && !(f.code > 0.99);
+        const useAO = !!T.ao && q.ao > 0 && L.ao > 0 && !D.noao && !(f.code > 0.99);
+        const useCS = !!T.ao && !!f.contact?.on && !(f.code > 0.5);
         const useVol = !!T.vol && !D.novol && (f.vol.on || f.volumes.count > 0);
-        if (useAO || T.prep.length > 1) {
+        let prep = null;
+        if ((useAO || useCS) && T.prep0) {
+          const m = pass('prep', S.PREP, { tColor: tx(), texel: v2() });
+          m.uniforms.tColor.value = src.texture; m.uniforms.texel.value.set(0.5 / T.prep0.width, 0.5 / T.prep0.height); draw(m, T.prep0); prep = T.prep0;
+        } else if (useAO || useCS || T.prep.length > 1) {
           histI = T.prep.length > 1 ? 1 - histI : 0;
           const m = pass('prep', S.PREP, { tColor: tx(), texel: v2() });
-          m.uniforms.tColor.value = src.texture; m.uniforms.texel.value.set(1 / P.w, 1 / P.h); draw(m, T.prep[histI]);
+          m.uniforms.tColor.value = src.texture; m.uniforms.texel.value.set(1 / P.w, 1 / P.h); draw(m, T.prep[histI]); prep = T.prep[histI];
         }
-        if (useAO) {
-          const m = pass('ao', S.AO, { tPrep: tx(), texel: v2(), aoP: v4() }, { SLICES: q.ao >= 12 ? 3 : 2, STEPS: q.ao >= 16 ? 6 : q.ao >= 12 ? 5 : 4 });
-          m.uniforms.tPrep.value = T.prep[histI].texture; m.uniforms.texel.value.set(1 / hw, 1 / hh); m.uniforms.aoP.value.set(L.aoRadius ?? 0.9, 1, 0, (hh * 0.18 * lens.h) / P.h);
-          draw(m, T.ao);
+        if (useAO || useCS) {
+          const aw = T.ao.width, ah = T.ao.height;
+          if (useAO) {
+            const m = pass('ao', S.AO, { tPrep: tx(), texel: v2(), aoP: v4() }, { SLICES: q.ao >= 12 ? 3 : 2, STEPS: q.ao >= 16 ? 6 : q.ao >= 12 ? 5 : q.ao >= 8 ? 4 : 3 });
+            m.uniforms.tPrep.value = prep.texture; m.uniforms.texel.value.set(1 / aw, 1 / ah); m.uniforms.aoP.value.set(L.aoRadius ?? 0.9, 1, 0, (ah * 0.18 * lens.h) / P.h);
+            draw(m, useCS ? T.ao2 : T.ao);
+          }
+          if (useCS) {
+            const def = { CSTEPS: q.contact, CKEYS: q.contact >= 12 ? 2 : 1 };
+            if (!useAO) def.NO_AO = '';
+            const m = pass('contact', S.CONTACT, { tPrep: tx(), tAO: tx(), texel: v2(), camWorld: m4(), mxG: globals.U.mxG, mxGI: globals.U.mxGI, mxSh: globals.U.mxSh, mxShadow: globals.U.mxShadow, ...f.contact.U }, def);
+            m.uniforms.tPrep.value = prep.texture; m.uniforms.tAO.value = useAO ? T.ao2.texture : black; m.uniforms.texel.value.set(1 / aw, 1 / ah); m.uniforms.camWorld.value.copy(camera.matrixWorld);
+            draw(m, T.ao);
+          }
           const b = pass('aoblur', S.AOBLUR, { tAO: tx(), dir: v2() });
-          b.uniforms.tAO.value = T.ao.texture; b.uniforms.dir.value.set(1 / hw, 0); draw(b, T.ao2);
-          b.uniforms.tAO.value = T.ao2.texture; b.uniforms.dir.value.set(0, 1 / hh); draw(b, T.ao);
+          b.uniforms.tAO.value = T.ao.texture; b.uniforms.dir.value.set(1 / aw, 0); draw(b, T.ao2);
+          b.uniforms.tAO.value = T.ao2.texture; b.uniforms.dir.value.set(0, 1 / ah); draw(b, T.ao);
         }
         if (useVol) {
           const V = f.vol;
@@ -209,10 +228,12 @@ export function createPost(R, globals) {
           b.uniforms.tVol.value = T.vol.texture; b.uniforms.dir.value.set(1 / hw, 0); draw(b, T.vol2);
           b.uniforms.tVol.value = T.vol2.texture; b.uniforms.dir.value.set(0, 1 / hh); draw(b, T.vol);
         }
-        if (useAO || useVol) {
-          const m = pass('compose', S.COMPOSE, { tColor: tx(), tAO: tx(), tVol: tx(), half_: v2(), cp: v4() });
-          const U = m.uniforms; U.tColor.value = src.texture; U.tAO.value = useAO ? T.ao.texture : black; U.tVol.value = useVol ? T.vol.texture : black;
-          U.half_.value.set(1 / hw, 1 / hh); U.cp.value.set(Math.min(1.5, L.ao), useVol ? 1 : 0, useAO ? 1 : 0, f.exposure * f.estExposure);
+        if (useAO || useCS || useVol) {
+          const occ = useAO || useCS;
+          const m = pass('compose', S.COMPOSE, { tColor: tx(), tAO: tx(), tVol: tx(), half_: v2(), aoTexel: v2(), cp: v4() }, occ && T.prep0 ? { SPLIT: '' } : {});
+          const U = m.uniforms; U.tColor.value = src.texture; U.tAO.value = occ ? T.ao.texture : black; U.tVol.value = useVol ? T.vol.texture : black;
+          if (occ) U.aoTexel.value.set(1 / T.ao.width, 1 / T.ao.height);
+          U.half_.value.set(1 / hw, 1 / hh); U.cp.value.set(useAO ? Math.min(1.5, L.ao) : 0, useVol ? 1 : 0, useCS ? 2 : useAO ? 1 : 0, f.exposure * f.estExposure);
           draw(m, alt); swap();
         }
 
@@ -262,31 +283,36 @@ export function createPost(R, globals) {
         const ap = (f.aperture || 0) * TUNE.dofStrength * (L.dof ?? 1);
         P.focus = f.cut || !f.rdt || !P.dofOn ? f.focus : P.focus + (f.focus - P.focus) * (1 - Math.exp(-f.rdt * TUNE.dofFocusPerSec));
         P.dofOn = false;
-        if (T.dof && ap > 0.02 && !D.nodof) {
-          // thin lens on a 24 mm tall sensor; aperture 1 is about f/1.4 with a cinematic exaggeration
-          const focal = 0.012 / lens.tanY, N = 1.2 / Math.max(ap, 0.05);
-          const A = focal / N, S1 = Math.max(P.focus, focal * 2);
-          const scale = (A * focal) / (S1 - focal) / 0.024 * (hh * lens.h / P.h) * 0.5 * TUNE.dofBoost;
-          const maxC = (TUNE.dofMaxPx / 1080) * lens.h * 0.5;
-          if (scale > 0.6) {
-            P.dofOn = true;
-            const a = pass('dofprep', S.DOFPREP, { tColor: tx(), texel: v2(), dof: v4() });
-            a.uniforms.tColor.value = src.texture; a.uniforms.texel.value.set(1 / P.w, 1 / P.h); a.uniforms.dof.value.set(S1, scale, maxC, 0); draw(a, T.dof);
-            const g = pass('dofgather', S.DOFGATHER, { tSrc: tx(), texel: v2(), dof: v4() }, { TAPS: q.dof });
-            g.uniforms.tSrc.value = T.dof.texture; g.uniforms.texel.value.set(1 / hw, 1 / hh); g.uniforms.dof.value.set(S1, scale, Math.min(maxC, Math.max(2, scale * 1.5)), 0); draw(g, T.dof2);
-            const x = pass('dofmix', S.DOFMIX, { tColor: tx(), tDof: tx(), texel: v2(), dof: v4() });
-            x.uniforms.tColor.value = src.texture; x.uniforms.tDof.value = T.dof2.texture; x.uniforms.texel.value.set(1 / hw, 1 / hh); x.uniforms.dof.value.set(S1, scale, maxC, 0);
-            draw(x, alt); swap();
-          }
+        const play = q.playDof && !D.noplaydof ? (f.playDof || 0) * TUNE.dofStrength * Math.min(L.dof ?? 1, 1.5) : 0;
+        P.playK = f.cut || !f.rdt ? play : P.playK + (play - P.playK) * (1 - Math.exp(-f.rdt * TUNE.playDofPerSec));
+        const B = T.dof && !D.nodof ? lensBlur({ aperture: ap, focus: P.focus, play: P.playK, inside: L.interior, tanY: lens.tanY, h: lens.h, T: TUNE }) : null;
+        if (B && B.far > 0) {
+          const m = pass('doffar', S.DOFFAR, { tColor: tx(), texel: v2(), dof: v4() }, { TAPS: q.playDof });
+          m.uniforms.tColor.value = src.texture; m.uniforms.texel.value.set(1 / P.w, 1 / P.h); m.uniforms.dof.value.set(B.focus, B.scale * 2, 0, B.far);
+          draw(m, alt); swap();
+        } else if (B) {
+          const S1 = B.focus, scale = B.scale, maxC = q.dof < 12 ? B.max * 0.75 : B.max;
+          P.dofOn = true;
+          const a = pass('dofprep', S.DOFPREP, { tColor: tx(), texel: v2(), dof: v4() });
+          a.uniforms.tColor.value = src.texture; a.uniforms.texel.value.set(1 / P.w, 1 / P.h); a.uniforms.dof.value.set(S1, scale, maxC, 0); draw(a, T.dof);
+          const g = pass('dofgather', S.DOFGATHER, { tSrc: tx(), texel: v2(), dof: v4() }, { TAPS: q.dof });
+          g.uniforms.tSrc.value = T.dof.texture; g.uniforms.texel.value.set(1 / hw, 1 / hh); g.uniforms.dof.value.set(S1, scale, Math.min(maxC, Math.max(2, scale * 1.5)), 0); draw(g, T.dof2);
+          const x = pass('dofmix', S.DOFMIX, { tColor: tx(), tDof: tx(), texel: v2(), dof: v4() });
+          x.uniforms.tColor.value = src.texture; x.uniforms.tDof.value = T.dof2.texture; x.uniforms.texel.value.set(1 / hw, 1 / hh); x.uniforms.dof.value.set(S1, scale, maxC, 0);
+          draw(x, alt); swap();
         }
+        P.farDof = !!(B && B.far > 0);
 
         // bloom
-        const down = pass('down', S.DOWN, { tSrc: tx(), tExp: tx(), texel: v2(), bp: v4() });
+        const down = pass('down', S.DOWN, { tSrc: tx(), tExp: tx(), texel: v2(), bp: v4(), bs: v4() });
         const up = pass('up', S.UP, { tSrc: tx(), tBase: tx(), texel: v2(), spread: f1(0.6) });
         const dn = (from, to, first, th = 0) => { const U = down.uniforms; U.tSrc.value = from.texture; U.tExp.value = expTex; U.texel.value.set(1 / from.width, 1 / from.height); U.bp.value.set(th, th * 0.6 + 0.01, first, f.exposure); draw(down, to); };
         const upm = (from, base, to, s) => { const U = up.uniforms; U.tSrc.value = from.texture; U.tBase.value = base.texture; U.texel.value.set(1 / from.width, 1 / from.height); U.spread.value = s; draw(up, to); };
         if (T.down.length > 1 && !D.nobloom && (L.bloom > 0 || C.whiteoutBloom > 0)) {
           const th = L.bloomThreshold * (1 - C.whiteoutBloom * 0.8);
+          // an author's `bloomThreshold` moves the broad glow too; code vision keeps its crisp look
+          const soft = L.bloom > 0 && L.bloomThreshold < 5 && !(f.code > 0.5) && L.id !== 'code' ? (TUNE.bloomSoft * Math.sqrt(L.bloom / 0.08)) / (L.bloom * TUNE.bloomGain) : 0;
+          down.uniforms.bs.value.set(TUNE.bloomSoftAt * Math.min(2, Math.max(0.7, L.bloomThreshold / 1.4)), soft, f.key || 0.12, expTex === one ? 0 : 1);
           dn(src, T.down[0], 1, th);
           for (let i = 1; i < T.down.length; i++) dn(T.down[i - 1], T.down[i], 0);
           let cur = T.down[T.down.length - 1];
@@ -310,7 +336,7 @@ export function createPost(R, globals) {
       U.tColor.value = src.texture; U.tBloom.value = bloomTex; U.tExp.value = expTex; U.tBlur.value = blurTex;
       U.tLutB.value = luts.shown(P.lutB); U.tLutA.value = P.lutA === P.lutB ? U.tLutB.value : luts.shown(P.lutA); U.texel.value.set(1 / P.w, 1 / P.h);
       const exposure = f.exposure * (expTex === one ? f.estExposure : 1);
-      U.L0.value.set(exposure, L.bloom * 2.2, L.halation, P.lutMix);
+      U.L0.value.set(exposure, L.bloom * TUNE.bloomGain, L.halation, P.lutMix);
       const grain = D.nograin ? 0 : L.grain * (R.settings.grain ?? 1);
       U.L1.value.set(L.vignette, grain, L.aberration, L.distortion);
       U.L2.value.set(P.dofOn ? L.sharpen * 0.5 : L.sharpen, f.time, Math.floor(f.realTime * 24) % 64, P.w / P.h);

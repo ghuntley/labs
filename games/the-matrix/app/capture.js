@@ -14,7 +14,7 @@ export function install({ app, V, hud, audio, show, sandboxDef, load }) {
     const A = V.assets.progress;
     for (let i = 0; i < 200; i++) {
       if (V.pending.size) await Promise.all(V.pending);
-      await V.cast.ready?.();
+      await V.cast.ready?.(); await V.R.ext?.settle?.();
       if (A.done >= A.total && !V.pending.size) break;
       await new Promise(r => setTimeout(r, 25));
     }
