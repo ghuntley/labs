@@ -42,7 +42,7 @@ float gauge(vec2 p, float r, float v, float w){
 }
 
 vec3 ui(vec2 p, vec2 S, float kind, float seed, float t){
-  vec2 h=S*.5; float u=min(S.x,S.y), w=u*.004; vec3 o=vec3(0.);
+  vec2 h=S*.5; float u=min(S.x,S.y), w=u*.005; vec3 o=vec3(0.);
   float k=mod(kind,6.);
   // frame: corner brackets, a hairline and a header
   float d=sdBox(p,h-w*3.,u*.04);
@@ -73,8 +73,8 @@ vec3 ui(vec2 p, vec2 S, float kind, float seed, float t){
     o.x+=(ln(r.x,w*.4)+ln(r.y,w*.4))*step(rr,R)*.25;
     vec2 s=rot(t*.03+seed)*r/R;
     if(rr<R){
-      vec2 g=s*7., id=floor(g); vec2 f=fract(g)-.5-(vec2(uh(id),uh(id+5.))-.5)*.6; float st=uh(id+9.+seed);
-      o.x+=step(.6,st)*(fl(length(f)/7.*R-w*(1.+st*2.))+exp(-length(f)*9.)*.3);
+      vec2 g=s*5., id=floor(g); vec2 f=fract(g)-.5-(vec2(uh(id),uh(id+5.))-.5)*.6; float st=uh(id+9.+seed);
+      o.x+=step(.72,st)*(fl(length(f)/5.*R-w*(.6+st*1.6))+exp(-length(f)*12.)*.25);
       vec2 prev=vec2(-.6,-.3);
       for(int i=0;i<6;i++){ vec2 nx=prev+vec2(.22,(uh1(float(i)+seed)-.45)*.5); o.x+=ln(seg(s,prev,nx)*R,w*.6)*.5; o.y+=fl(length(s-nx)*R-w*2.5); prev=nx; }
       vec2 tg=vec2(.25,.3); o.y+=ln(length(s-tg)*R-R*(.08+.02*sin(t*3.)),w*1.2);
