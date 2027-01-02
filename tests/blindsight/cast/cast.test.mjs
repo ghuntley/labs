@@ -51,3 +51,15 @@ test('bodies are sound', () => {
     if (person === 'robert') assert.ok(m.expressiveness <= 0.15);
   }
 });
+
+test('hair guides are sound', () => {
+  for (const person of new Set(Object.values(BODIES))) {
+    const h = load(person + '_head.bin'), H = h.hair; if (!H) continue;
+    const C = get(h, 'ce'), I = get(h, 'ci');
+    assert.ok(['short', 'long', 'crop', 'cloud'].includes(H.kind), H.kind);
+    assert.ok(I.length && I.every(i => i < C.length) && get(h, 'cp').every(Number.isFinite));
+    if (H.kind === 'crop') continue;
+    assert.equal(get(h, 'hp').length, H.n * H.K * 3); assert.equal(get(h, 'hi').length, H.n * 4);
+    assert.ok(get(h, 'hp').every(Number.isFinite));
+  }
+});

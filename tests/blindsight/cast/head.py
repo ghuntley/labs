@@ -406,9 +406,12 @@ def skin(hd, n=1024):
     scalp = np.zeros((n, n))
     if r.get('scalp'):
         sc, amt = r['scalp']; st = np.maximum(S.strand_noise(n, 3, 4, 0.5, 0.1), S.strand_noise(n, 4, 3, 0.6, -0.3))
-        scalp = ss(-0.012, r.get('feather', 0.02), hl + C['sn'][2] * 0.0015 + C['sn'][1] * 0.001) * (1 - F['ears']) * ext
-        a = scalp * amt * (0.85 + 0.15 * st) * (1 - conf * r.get('keepscalp', 0.0))
-        col = lerp(col, hexc(sc) * (0.88 + 0.24 * st)[..., None], a[..., None])
+        e = hl + C['sn'][2] * 0.0012 + C['sn'][1] * 0.001
+        scalp = ss(-0.01, r.get('feather', 0.016), e) * (1 - F['ears']) * ext
+        # individual follicles show through where the hair thins out
+        dots = ss(0.2, 0.7, st + (scalp - 0.5) * 1.2)
+        a = lerp(dots, 1.0, ss(0.6, 1.0, scalp)) * ss(0.0, 0.5, scalp) * amt * (1 - conf * r.get('keepscalp', 0.0))
+        col = lerp(col, hexc(sc) * (0.9 + 0.2 * st)[..., None], a[..., None])
     # relief from the portrait's own detail
     l = np.log(lum(col) + 0.05)
     fine = S.soft_clip(l - blur(l, 2.5), 0.12); mid = S.soft_clip(blur(l, 2.5) - blur(l, 10), 0.12)

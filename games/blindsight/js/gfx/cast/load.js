@@ -58,10 +58,12 @@ export function lodGeometry(attrs, idx, groups) {
 function hairGeometry(pk) {
   const A = (arr, k) => new THREE.BufferAttribute(Float32Array.from(arr), k);
   return groom(pk, B => {
-    const nv = B.count, all = B.idx.concat(B.low);
+    const nv = B.count, all = B.idx.concat(B.soft, B.low), c = B.idx.length, s = B.soft.length;
     const attrs = { position: A(B.p, 3), normal: A(B.n, 3), uv: A(B.uv, 2), aInfo: A(B.i, 4), aTan: A(B.t, 3), aSway: A(B.s, 1), ...rigid(nv, BONE.head) };
-    const g = lodGeometry(attrs, new THREE.BufferAttribute(nv > 65535 ? Uint32Array.from(all) : Uint16Array.from(all), 1), [[0, B.idx.length]]);
-    if (B.low.length) g.userData.shadow = [B.idx.length, B.low.length];
+    const idx = new THREE.BufferAttribute(nv > 65535 ? Uint32Array.from(all) : Uint16Array.from(all), 1);
+    const g = lodGeometry(attrs, idx, [[0, c]]);
+    if (B.low.length) g.userData.shadow = [c + s, B.low.length];
+    g.userData.soft = lodGeometry(attrs, idx, [[c, s]]);
     return g;
   }, phone());
 }
@@ -90,9 +92,18 @@ export const loadHead = name => once('h:' + name + hub.level, async () => {
   const names = Object.keys(kit.morphs), tmp = new Float32Array(P.length), tmpN = new Float32Array(P.length);
   const shapes = names.map(n => (own[n] ? withNormals(P, N, W, own[n], 1, tmp, tmpN) : withNormals(P, N, W, kit.morphs[n], pk.k, tmp, tmpN)));
   const shared = p => { const n = p.loc.length; return { uv: new THREE.BufferAttribute(p.uv, 2), aInfo: new THREE.BufferAttribute(new Uint8Array(n * 4), 4), ...skinAttrs(n, w, p.loc, kit.ns), index: new THREE.BufferAttribute(p.idx, 1) }; };
+  const skinA = shared(kit.skin);
+  if (pk.mark) { // rest-space coordinates across a mark on the skin
+    const { c, x, y, r } = pk.mark, a = skinA.aInfo.array, L = kit.skin.loc; skinA.aInfo.normalized = true;
+    for (let i = 0; i < L.length; i++) {
+      const v = L[i] * 3, d = [P[v] - c[0], P[v + 1] - c[1], P[v + 2] - c[2]], dot = e => (d[0] * e[0] + d[1] * e[1] + d[2] * e[2]) / (r * 3);
+      const q = t => Math.round(255 * Math.min(1, Math.max(0, t * 0.5 + 0.5)));
+      a[i * 4] = q(dot(x)); a[i * 4 + 1] = q(dot(y)); a[i * 4 + 2] = Math.hypot(...d) < r * 4 ? 255 : 0;
+    }
+  }
   const lp = get(pk, 'lp'), ln = lp.length / 3, lnor = new Float32Array(lp.length); for (let i = 0; i < ln; i++) lnor[i * 3 + 2] = 1;
   const lash = { P: lp, anchor: get(pk, 'la'), shut: get(pk, 'lb'), attrs: { uv: new THREE.BufferAttribute(kit.lashUv, 2), normal: new THREE.BufferAttribute(lnor, 3), aInfo: new THREE.BufferAttribute(new Uint8Array(ln * 4), 4), ...rigid(ln, BONE.head) }, index: new THREE.BufferAttribute(kit.lashIdx, 1) };
-  return { name, pk, kit, P, N, map, nrm, names, shapes, skin: shared(kit.skin), mouth: shared(kit.mouth), lash, hair: pk.hair ? hairGeometry(pk) : null };
+  return { name, pk, kit, P, N, map, nrm, names, shapes, skin: skinA, mouth: shared(kit.mouth), lash, hair: pk.hair ? hairGeometry(pk) : null };
 });
 
 export const loadBody = model => once('b:' + model + hub.level, async () => {
@@ -111,5 +122,5 @@ export const loadBody = model => once('b:' + model + hub.level, async () => {
 // Frees GPU memory of bodies nobody wears; three uploads them again if they return.
 export function trim(def) {
   def.geos.forEach(g => g.dispose()); def.map.dispose(); def.nrm.dispose();
-  const h = def.head; h.map.dispose(); h.nrm.dispose(); h.eyes?.dispose(); h.hair?.forEach(g => g.dispose());
+  const h = def.head; h.map.dispose(); h.nrm.dispose(); h.eyes?.dispose(); h.hair?.forEach(g => { g.dispose(); g.userData.soft.dispose(); });
 }

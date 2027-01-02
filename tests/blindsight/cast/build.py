@@ -128,7 +128,7 @@ def neck_weights(hd):
 def build_head(name, r, hd):
     H = gnm.head(); t, m, vid = layout()
     col, nm, info = head.skin(hd)
-    hero = r.get('tier', 'hero') == 'hero'
+    hero = r.get('tier', 'hero') in ('hero', 'lead')
     save(col, f'{name}_f.webp', 92, None if hero else 768); save(nm, f'{name}_fn.webp', 90, None if hero else 512)
     hd.tone = info['tone']
     L = gnm.landmarks(hd.W)
@@ -137,6 +137,9 @@ def build_head(name, r, hd):
     pk = CPack(kind='head', k=float(hd.k), eyeR=float(lids.EYE_R * hd.k), lids=r4(op, 3), iris=lin(iris), iris2=lin(hexc(r['iris2']) if 'iris2' in r else iris * [1.15, 0.95, 0.75]),
                tone=lin(info['tone']), lash=lin(hexc(r.get('lashc', '#1c1410'))), shine=r.get('shine', 0), shineC=lin(hexc(r.get('shinec', '#ff3018'))),
                marks=dict(mouth=r4(L[62] * 0.5 + L[66] * 0.5), chin=r4(L[8]), nose=r4(L[30]), crown=r4(hd.W[np.argmax(hd.W[:, 1])]), centre=r4(hd.to(np.array([0, 0.30, 0.02])))))
+    if r.get('mark'):  # a chromatophore mark on the left cheekbone
+        import civil
+        pk.meta['mark'] = civil.mark(hd, r['mark'])
     pk.q('p', hd.W[vid], QS)
     pk.u8('w', neck_weights(hd)[:len(t.vid)])
     bl, br = faces.blink(hd.V, hd.J)
@@ -253,7 +256,7 @@ def build_body(model, name, r, hd, spec):
     F = hd.F; res = spec['make'](F, hd)
     pieces, extra = (res, {}) if isinstance(res, list) else res
     glass = [p for p in pieces if p.kind == 'glass']; solid = [p for p in pieces if p.kind != 'glass']
-    hero = r.get('tier', 'hero') == 'hero'; n = spec.get('tex', 1536 if hero else 768)
+    tier = r.get('tier', 'hero'); n = spec.get('tex', {'hero': 1536, 'lead': 1280}.get(tier, 768))
     t = topo.head_topo()
     g, col, nrm, N, ao, met = bake(F, solid, n, (hd.W, t.wtris(1)))
     save(col, f'{model}_b.webp', 84); save(nrm, f'{model}_bn.webp', 82)
@@ -272,7 +275,7 @@ def build_body(model, name, r, hd, spec):
     si, sw = top4(W)
     sock = sockets(F, hd, g.V); sock.update(extra.pop('sockets', {}))
     meta = dict(age=r['age'], minor=r['age'] < 18, sex=r['sex'], eye=r4((F.J['eyeL'] + F.J['eyeR']) / 2), expressiveness=r.get('expr_k', 1.0),
-                sockets=sock, colliders=colliders(F, g.V), person=name, **r.get('meta', {}), **extra)
+                sockets=sock, colliders=colliders(F, g.V), person=r.get('person', name), **r.get('meta', {}), **extra)
     pk = CPack(kind='body', head=name, height=r['height'], groups=groups, uvm=round(g.meta['uvm'], 3), meta=meta)
     if glass: pk.meta['glass'] = dict(col=lin(glass[0].col), opacity=glass[0].rough)
     pk.add('j', F.joints(), 'f4')

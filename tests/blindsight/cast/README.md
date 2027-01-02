@@ -22,10 +22,11 @@ Every body is a `Body` from `core/figure.js`. `act.attach(body, o)` is called on
 - Lids follow gaze pitch (`meta.face.lids = 'cast'`, full at 0.35 rad). Set `body.autoLids = false` to drive `eyeLookUp/Down` yourself.
 - Blinking fades the other lid shapes on that side. Opposing mouth shapes share a budget. Wrinkles follow brows, smiles and frowns.
 - `meta.expressiveness` (0.1 for Cunningham) is advice for the animator. Cast does not scale what `act` writes.
+- Chelsea's butterfly mark flutters faster and brighter as the face grows livelier; `body.pulse` adds to that.
 - `body.faceState` is read-only: `{ jaw, blinkL, blinkR, brow, smile, frown, w }`.
 
 ### meta
-`{ model, person, age, minor, sex, eye, shapes, expressiveness, sockets, colliders, marks, twist, face, suit?, props? }`
+`{ model, person, age, minor, sex, eye, shapes, expressiveness, sockets, colliders, marks, twist, face, suit?, noHair?, props? }`
 - `sockets[name] = { bone, pos, rot? }` in bind space. `body.socket(name)` returns an Object3D on that bone: `handL handR` (grip centre) `pinchL pinchR` `shoulderL shoulderR` `chest back hips head face mouth`, plus `lamp` and `ember` where they exist.
 - `colliders`: capsules `{ bone, a, b, r }` in bind space, measured on the clothing.
 - `marks`: `mouth chin nose crown centre` in bind space.
@@ -48,4 +49,5 @@ python fit.py            # fits GNM heads to the portraits in $BS_FACES (about 1
 python build.py [kit] [names]
 node shoot.mjs /tmp/a.jpg '[{"who":"susan","a":0.4,"face":{"aa":1}}]'
 ```
-Heads are Google GNM fitted to generated portraits of invented adults, which are projected on as albedo. `head.geometry` refuses a portrait for anyone under 18. Bodies are MakeHuman; clothing and hair are generated here.
+Heads are Google GNM fitted to generated portraits of invented adults, which are projected on as albedo. `head.geometry` refuses a portrait for anyone under 18. Bodies are MakeHuman. Crew clothing and all hair are generated here; civilian suits, trousers and shoes are refitted CC0 MakeHuman garments (`civil.py`).
+`fit.py` is safest run one face per process.
