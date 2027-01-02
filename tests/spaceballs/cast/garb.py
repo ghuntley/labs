@@ -697,6 +697,8 @@ class Person(Tailor, Wear, Fig):
                 elif n == 'lips': grow(mouth - [0, 0, .01], (.03, .016, .025), (1 + .15 * v, 1 + .5 * v, 1 + .5 * v))
                 elif n == 'mouth': grow(mouth - [0, 0, .015], (.04, .02, .03), (1 + .35 * v, 1, 1))
                 elif n == 'muzzle': push((0, -.065, .02), (.05, .04, .06), (0, -.004 * v, .03 * v), False)
+                elif n == 'snout':  # the whole lower face thrust forward and squared off
+                    push((0, -.075, .0), (.06, .045, .08), (0, -.006 * v, .04 * v), False); grow((0, -.08, .01), (.05, .04, .06), (1 + .3 * v, 1 + .1 * v, 1))
                 elif n == 'skull': grow((0, .03, -.08), (.2, .2, .2), (1 + .12 * v, 1, 1 + .05 * v))
                 elif n == 'tall': push((0, .11, -.07), (.1, .07, .12), (0, .03 * v, 0), False)
                 elif n == 'eyes': grow((.032, 0, -.005), (.02, .016, .03), 1 + .3 * v, True)
@@ -1198,7 +1200,7 @@ class _:
         sh = s.J[B['uaL']]; a = np.array([sg * sh[0] * .6, sh[1] + .06]); b = np.array([-sg * .2, s.hy + .08])
         d = norm(b - a); n = np.array([-d[1], d[0]])
         f = lambda P, W: np.minimum(w / 2 - np.abs((P[:, :2] - a) @ n), .5 - wsum(W, ARMS + HANDS))
-        s.shell(f, (col, kind), off, 14, TORSO, sub=1)
+        s.shell(f, (col, kind), kind, off, 14, TORSO, sub=1)
 
     def medal_row(s, x, y, n=3, rows=2, S=None):
         S = S or s.trunk(); cols = ['#b02020', '#e0c040', '#2050a0', '#f0f0f0', '#208040', '#101010']
@@ -1612,7 +1614,7 @@ def furpaint(col, col2=None, f=50, flow=(6, 1, 6), fn=None, amt=1.):
     def p(q):
         st = n3(q.P * np.array(flow), f, 7, 2)
         q.col = q.col * (1 + st * .18 * amt)[:, None]; q.h = q.h + st * .0015 * amt
-        if col2: q.tint(sstep(-.2, .8, q.n(8, 2, 5)) * .6, col2)
+        if col2 is not None: q.tint(sstep(-.2, .8, q.n(8, 2, 5)) * .6, col2)
         if fn: fn(q)
     return fabric(col, 'fur', .08, p)
 

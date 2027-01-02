@@ -110,6 +110,7 @@ class Kit:
     def blob(self, sc, cell, tris, col, kind='skin', W=None, soft=.03, **k):
         """Sculpted clay coloured per vertex: col is a colour or f(P, N)."""
         disp, amp = k.pop('disp', None), k.pop('amp', 0.)
+        if W is None and not any(o['bone'] for o in sc.ops): W = 'head'
         P, F = sc.mesh(cell, tris, disp, amp, k.pop('smooth', 2)); N = geo.vnormals(P, F)
         Wt = geo.relax(sc.weights(P, {**B, **XB}, nbones(), soft), geo.adjacency(len(P), F), 3) if W is None else W
         C = col(P, N) if callable(col) else hexc(col)

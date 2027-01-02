@@ -1,0 +1,52 @@
+// Every character and costume has a body, and each body carries what the scenes ask of it.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { existsSync, readdirSync } from 'node:fs';
+import { load, rig } from '../anim/harness.mjs';
+import { CAST, HELD } from '../../../games/spaceballs/js/core/vocab.js';
+import { ROSTER, pick } from '../../../games/spaceballs/js/cast/roster.js';
+import { extra } from '../../../games/spaceballs/js/cast/ids.js';
+import { STYLES } from '../../../games/spaceballs/js/anim/styles.js';
+import { HOLDS } from '../../../games/spaceballs/js/anim/holds.js';
+
+const dir = new URL('../../../games/spaceballs/assets/cast/', import.meta.url);
+const all = Object.entries(ROSTER).flatMap(([k, r]) => Object.entries(r).flatMap(([c, e]) => (e.mix || [e]).map(m => ({ k, c, ...m }))));
+const files = [...new Set(all.map(e => e.b))];
+const meta = async b => (await load(`cast/${b}.bin`)).meta;
+const bones = m => (m.extra || []).map(x => x[0]);
+
+test('every character and costume has its own entry and files', () => {
+  for (const [k, d] of Object.entries(CAST)) for (const c of d.c) assert.ok(ROSTER[k]?.[c], `${k}:${c}`);
+  for (const b of files) for (const s of ['.bin', '.webp', '_n.webp']) assert.ok(existsSync(new URL(b + s, dir)), b + s);
+  for (const f of readdirSync(dir)) if (f.endsWith('.bin') && f !== 'props.bin') assert.ok(files.includes(f.slice(0, -4)), `unused ${f}`);
+  assert.equal(pick('nobody', '').b.startsWith('extra'), true);
+});
+
+test('bodies are sound and their manners exist', async () => {
+  for (const b of files) {
+    const m = await meta(b);
+    assert.equal(m.J.length, 78, b); assert.ok(m.J.every(Number.isFinite) && m.h > 0.3 && m.n < 65536, b);
+    if (m.style) assert.ok(STYLES[m.style], `${b}: style ${m.style}`);
+    assert.ok(m.shapes?.includes('aa') || m.lampTalk, `${b} can talk`);
+    (m.extra || []).forEach(([n, p], i) => assert.ok(p < 26 + i, `${b}.${n}`));
+  }
+});
+
+test('state channels have something to move', async () => {
+  const need = { helmet: ['visor', 'hat', 'tongue'], gunner: ['visor'], barf: ['tail0', 'earL0', 'tongue'], vespa: ['frizz', 'locks'], dot: ['beacon'], skroob: ['tongue'], starr_guard: ['hat'], barf_guard: ['hat', 'under'], alien: ['hat'] };
+  for (const [b, l] of Object.entries(need)) { const has = bones(await meta(b)); for (const n of l) assert.ok(has.includes(n), `${b} lacks ${n}`); }
+});
+
+test('every held prop is modelled and has a grip', async () => {
+  const m = (await load('cast/props.bin')).meta, ids = Object.keys(m.props);
+  for (const h of [...HELD, ...extra.HELD]) { assert.ok(ids.includes(h), `prop ${h}`); assert.ok(HOLDS[h], `hold ${h}`); }
+});
+
+test('odd bodies take every kind of motion', async () => {
+  for (const [k, b] of [['pizza', 'pizza'], ['alien', 'alien'], ['dink', 'dink'], ['bear', 'bear'], ['ape', 'ape_b'], ['vinnie', 'vinnie']]) {
+    const R = await rig(k, b); R.a.talk = { t: 0, dur: 9, text: 'Hello there.' };
+    for (const l of ['idle', 'sit', 'ride', 'dance', 'lie', 'cheer']) { R.a.loop = l; R.step(0.3, 0.1); }
+    R.a.loop = 'idle'; R.a.speed = 1.5; R.step(0.3, 0.1); R.a.speed = 0; R.a.held.L = 'hat';
+    for (const n of ['laugh', 'kick', 'twirl', 'cheerOnce', 'flex', 'knock']) { R.do(n); R.step(0.5, 0.1); assert.ok(R.an.cur.q.every(Number.isFinite), `${b} ${n}`); R.a.act = null; R.a.loop = 'idle'; }
+  }
+});
