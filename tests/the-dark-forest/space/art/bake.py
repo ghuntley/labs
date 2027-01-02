@@ -197,6 +197,7 @@ def twin_uv():
 
 
 out_m = dict(V=full(V), N=full(N, 0), UV=twin_uv())
+out_m['G'] = np.concatenate([G] + [G[remap[k:k + c][remap[k:k + c] >= 0]] for k, c, _ in TW])
 out_m['MI'] = np.concatenate([MI] + [MI[remap[k:k + c][remap[k:k + c] >= 0]] for k, c, _ in TW])
 
 

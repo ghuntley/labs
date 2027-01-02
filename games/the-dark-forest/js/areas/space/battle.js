@@ -32,7 +32,7 @@ varying vec2 vQ; varying vec4 vC; varying vec4 vD; varying vec3 vL; varying vec3
 void main(){ vec3 R=vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0]), Up=vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1]);
   float c=cos(iD.x), s=sin(iD.x); vec3 r=R*c+Up*s, u=Up*c-R*s, f=cross(R,Up);
   vec3 toC=cameraPosition-iP.xyz; float d=length(toC);
-  vF=smoothstep(iP.w*.25,iP.w*1.1,d);
+  vF=smoothstep(iP.w*.4,iP.w*1.6,d);
   // lean the card toward the eye so that it wraps what it engulfs
   vW=iP.xyz+(r*position.x+u*position.y)*iP.w+toC/max(d,1e-3)*min(iP.w*.35,d*.5);
   vQ=position.xy; vC=iC; vD=iD; vL=vec3(dot(uSunD,r),dot(uSunD,u),dot(uSunD,f));
@@ -59,7 +59,7 @@ void main(){ vec2 uv=(vQ*.5+.5)*.97+.015; vec2 c=vec2(mod(vD.y,4.),3.-floor(vD.y
   float a=A.b*vC.a*vF; if(a<.003) discard;
   vec3 L2=vL*vL; float lit=(vL.x>0.?A.r:B.r)*L2.x+(vL.y>0.?A.g:B.g)*L2.y+(vL.z>0.?mix(A.r,A.g,.5)*.6+.3:B.b)*L2.z;
   vec3 col=vC.rgb*(uSunK*lit*lit*.22+uAmbK*(.4+.6*A.g)*.6+min(blastLight(vW),vec3(2.))*(.15+.5*(1.-A.b*.6)));
-  float e=vD.z*(1.-A.g*.8)*smoothstep(.15,.9,A.b); col+=blackbody(e*.7)*1.2;
+  float e=vD.z*(1.15-A.g)*(1.-B.r*.6)*smoothstep(.1,.8,A.b); col+=blackbody(e*.75)*1.6;
   gl_FragColor=vec4(col*a,a); }`;
 
 class Cards {
@@ -259,7 +259,7 @@ export class Battle {
     this.spray(x, y, z, 160 * q, s * 4.5, s * 0.018, { life: 1.6, temp: 1.2, stretch: 0.08, drag: 0.8 });
     this.spray(x, y, z, 220 * q, s * 1.8, s * 0.03, { life: 5, temp: 0.85, stretch: 0.12, drag: 0.35, delay: d2, spread: s * 0.4 });
     if (q > 0.3) this.debris(x, y, z, 26 * q, s * 1.6, s * 0.09, { life: 9, delay: 0.3 });
-    for (let i = 0; i < (q > 0.4 ? 3 : 1); i++) { ball(); this.cloud(x + D.x * s * 0.8, y + D.y * s * 0.6, z + D.z * s * 0.8, s * 1.6, { life: rr(12, 18), delay: 2.5 + i * 0.4, heat: 0.75, a: 0.55 }); }
+    for (let i = 0; i < (q > 0.4 ? 2 : 1); i++) { ball(); this.cloud(x + D.x * s * 0.8, y + D.y * s * 0.6, z + D.z * s * 0.8, s * 1.4, { life: rr(9, 13), delay: 2.5 + i * 0.4, heat: 0.8, a: 0.4, tile: 4 + Math.floor(R() * 4) }); }
   }
   // A breach: the droplet goes in and comes out the far side.
   breach(p, dir, s) {
@@ -300,7 +300,7 @@ export class Battle {
     }
     this.lights = this.lights.filter(l => (l.t += dt) < l.life);
     const act = [];
-    for (const l of this.lights) { if (l.t < 0) continue; const u = l.t / l.life; l.k = Math.min(1, u * 15) * (1 - u) ** 2; l.w = l.k * l.c[0] * this.near(l.x, l.y, l.z, l.reach); act.push(l); }
+    for (const l of this.lights) { if (l.t < 0) continue; const u = l.t / l.life; l.k = l.life > 1e4 ? 0.8 + 0.2 * Math.sin(l.t * 0.7 + l.x) : Math.min(1, u * 15) * (1 - u) ** 2; l.w = l.k * l.c[0] * this.near(l.x, l.y, l.z, l.reach); act.push(l); }
     act.sort((a, b) => b.w - a.w);
     for (let i = 0; i < BLASTS; i++) {
       const l = act[i];
@@ -317,4 +317,32 @@ export function battle(v) {
   if (!battleReady() || !v.root) return null;
   if (v.battle?.root.parent !== v.root) v.battle = new Battle(v);
   return v.battle;
+}
+
+// Fine debris and embers that fill the space around the eye, wrapped in a box so the field never ends.
+export function drift(v, { n = 1500, box = 600, size = 0.5, heat = 0.6, vel = [0, 0, 0], stretch = 0.05, gain = 1, cool = [0.5, 0.55, 0.6] } = {}) {
+  n = Math.round(n * Math.max(0.3, v.R.q.fx));
+  const { g, A } = quads(n, ['iS']); for (let i = 0; i < n * 4; i++) A.iS.array[i] = Math.random(); g.instanceCount = n;
+  const u = { uBox: { value: box }, uVel: { value: new THREE.Vector3(...vel) }, uRel: { value: new THREE.Vector3() }, uK: { value: new THREE.Vector4(size, heat, stretch, gain) }, uCool: { value: new THREE.Vector3(...cool) }, uTime: U.uTime, uPix: LIGHT.uPix, uOff: { value: new THREE.Vector3() } };
+  const m = mesh(v.root, g, new THREE.ShaderMaterial({ ...ADD, side: THREE.DoubleSide, uniforms: u,
+    vertexShader: `attribute vec4 iS; uniform float uBox,uTime,uPix; uniform vec3 uVel,uRel,uCool,uOff; uniform vec4 uK; varying vec2 vQ; varying vec3 vC; ${HEAT_GLSL}
+      void main(){ vQ=position.xy; float h=fract(iS.w*7.13), h2=fract(iS.w*91.7);
+        vec3 own=(vec3(h,h2,fract(iS.w*37.1))-.5)*uBox*.02;
+        vec3 p=iS.xyz*uBox+uOff*(.6+.8*h)+own*uTime; p=cameraPosition+mod(p-cameraPosition+uBox*.5,uBox)-uBox*.5;
+        vec3 tc=cameraPosition-p; float d=length(tc);
+        float s=uK.x*(.3+1.7*h2*h2), w=max(s,d*uPix*.7);
+        vec3 vel=uVel+own-uRel; vec3 ax=vel*uK.z; vec3 sd=cross(ax+vec3(1e-3,2e-3,0.),tc); sd=normalize(sd+1e-6); vec3 up=normalize(cross(tc,sd));
+        vec3 q=p+ax*(position.y*.5-.5)+sd*position.x*w+up*position.y*w;
+        float fade=smoothstep(uBox*.5,uBox*.3,d)*smoothstep(uBox*.04,uBox*.15,d);
+        float hot=step(1.-uK.y,h); float tw=.6+.4*sin(uTime*(1.+h2*4.)+iS.x*90.);
+        vC=mix(uCool*.5*tw*tw,blackbody(.35+.5*h2)*(.7+.3*tw),hot)*fade*min(1.,s/w+.2)*uK.w;
+        gl_Position=projectionMatrix*viewMatrix*vec4(q,1.); }` ,
+    fragmentShader: 'varying vec2 vQ; varying vec3 vC; void main(){ float a=max(1.-length(vQ*vec2(1.,.8)),0.); gl_FragColor=vec4(vC*a,1.); }' }), 18);
+  const last = new THREE.Vector3(); let init = false;
+  m.userData.tick = dt => {
+    const c = v.R.cam.position; u.uOff.value.addScaledVector(u.uVel.value, dt);
+    if (init && dt > 1e-3) { P.subVectors(c, last).divideScalar(dt); if (P.length() < 3000) u.uRel.value.lerp(P, 1 - Math.exp(-10 * dt)); }
+    if (dt > 1e-3 || !init) { last.copy(c); init = true; }
+  };
+  return m;
 }

@@ -47,7 +47,7 @@ function make(name, s, [map, nrm, orm, emit, det]) {
   const uniforms = { ...HULL, tOrm: { value: orm }, tEmit: { value: emit || map }, tDetail: { value: det || orm },
     uK: { value: new THREE.Vector4(s.emitK ?? 1, s.detail ?? 0.22, s.detailK ?? 1, emit ? 1 : 0) },
     uHull: { value: new THREE.Vector4(0, 0.37, 0, 1) }, uHit: { value: new THREE.Vector3(0, 0, -8) } };
-  patch(mat, `spacehull${fine ? 1 : 0}`, {
+  patch(mat, `spacehull${fine ? 1 : 0}${s.wreck ? 'w' : ''}`, {
     uniforms, vhead: VHEAD, vbegin: VBEGIN, fhead: FHEAD,
     map: `vec4 alb=texture2D(map,vB); vec3 orm=texture2D(tOrm,vB).rgb; vec3 nm=texture2D(normalMap,vB).rgb;
       vec3 on=normalize(vON); vec3 an=abs(on);
@@ -91,7 +91,7 @@ function make(name, s, [map, nrm, orm, emit, det]) {
       vec3 em=uK.w>.5?texture2D(tEmit,vB).rgb:vec3(0.);
       float heat=vHull.x;
       em*=uK.x*uPorts*uGlow*vHull.w*(1.-saturate(heat*3.));
-      if(heat>0.){
+      ${s.wreck ? `if(heat>0.){ float fl=.85+.15*sin(uTime*3.+vO.x*2.+vHull.y*9.); em+=blackbody(saturate(orm.b*1.25-.25)*heat*fl)*1.1; }` : `if(heat>0.){
         // heat runs out from the breach, fastest along seams and trenches
         float d=length(vO-vHit)/22.;
         float n1=texture2D(uNoise,vO.zy*.06+vO.x*.03+vHull.y).r;
@@ -100,7 +100,7 @@ function make(name, s, [map, nrm, orm, emit, det]) {
         float core=exp(-d*10.)*heat;
         em+=blackbody(min(t*.7+core*.35,.95))*(.35+heat*.5);
         float ch=saturate(front*2.); reflectedLight.directDiffuse*=1.-ch*.8; reflectedLight.directSpecular*=1.-ch*.8; reflectedLight.indirectSpecular*=1.-ch*.8; reflectedLight.indirectDiffuse*=1.-ch*.8;
-      }
+      }`}
       totalEmissiveRadiance+=em; }`,
   });
   mat.userData.u = uniforms; mat.userData.hull = true;

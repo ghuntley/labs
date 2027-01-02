@@ -8,7 +8,7 @@ import { fwd } from '../modes/base.js';
 import { FIELD } from '../modes/command.js';
 import { MODELS } from '../manifest.js';
 import { clamp, damp, dampA, lerp, rng, smooth } from '../util.js';
-import { battle } from '../areas/space/battle.js';
+import { battle, drift } from '../areas/space/battle.js';
 
 const at = o => V3(o.x, o.y, o.z);
 const F = (yaw, pitch) => V3(...fwd(yaw, pitch));
@@ -61,7 +61,7 @@ export class SpaceView {
   }
   after(s, f) { this.later.push({ t: s, f }); }
   // The lingering metal cloud of the battle.
-  haze(L, heat = 0.5, a = 0.22) { for (const [x, y, z, s, k] of L) { const c = this.B.cloud(x, y, z, s, { life: 1e5, heat: heat * k, a: a * k, grow: 1, drift: 0.004, c: [0.4, 0.36, 0.35] }); c.cool = 0; c.t = 100; c.fin = 1e-4; c.spin *= 0.3; } }
+  haze(L, heat = 0.5, a = 0.22, tile0 = 0) { for (const [x, y, z, s, k] of L) { const c = this.B.cloud(x, y, z, s, { life: 1e5, heat: heat * k, a: a * k, grow: 1, drift: 0.004, c: [0.4, 0.36, 0.35], tile: tile0 + Math.floor(this.r() * (8 - tile0)) }); c.cool = 0; c.t = 100; c.fin = 1e-4; c.spin *= 0.3; } }
   get budget() { return this.lite ? 0.4 : this.v.R.q.density; }
 
   // ------------------------------------------------------------ flight
@@ -90,9 +90,9 @@ export class SpaceView {
       points(v.root, P, { color: 0xa0c0ff, size: 300, a: 0.6, max: 3 });
     }
     if (f.pursuers) { this.pursuers = Array.from({ length: f.pursuers }, (_, i) => ({ x: (i - 2.5) * 160, y: (i % 2) * 80 - 40, z: 700 + i * 60, s: 1.5, m: 2 + (i % 2), yaw: Math.PI, lit: 1 })); ships = [...ships, ...this.pursuers]; }
-    if (f.fire && !m.run) ships = [...ships, ...Array.from({ length: Math.round(260 * this.budget) }, (_, i) => {
+    if (f.fire && !m.run) ships = [...ships, ...Array.from({ length: Math.round(150 * this.budget) }, (_, i) => {
       const q = m.path.at(r() * m.path.len * 0.85), a = r() * 6.283, d = r.range(550, 1800);
-      return { x: q.x + Math.cos(a) * d, y: q.y + Math.sin(a) * d * 0.45, z: q.z - r.range(0, 600), s: 2.8, m: 1 + i % 3, yaw: r() * 6.28, lit: 0.6, seed: r() * 100, bg: true, dying: r() < 0.15 };
+      return { x: q.x + Math.cos(a) * d, y: q.y + Math.sin(a) * d * 0.45, z: q.z - r.range(0, 600), s: r.range(2.6, 3.6), m: 1 + i % 3, yaw: r() * 6.28, pitch: r.range(-0.3, 0.3), lit: r() < 0.5 ? 0.5 : 0.15, seed: r() * 100, bg: true, dying: r() < 0.2 };
     }).filter(s => m.path.gap(s) > 350)];
     if (ships.length) this.armada = new Armada(v, ships, { shadow: !this.lite, maxNear: 12 });
     if (f.wall) this.lit = this.g.fx.has('ignite') ? 99 : 0;
@@ -109,10 +109,17 @@ export class SpaceView {
         return c[Math.floor(Math.random() * Math.min(c.length, 5))];
       } });
       this.hunter.pos.set(m.p.x - 800, -200, m.p.z - 1500);
-      const L = []; for (let i = 0; i < 36 * this.budget; i++) { const q = m.run ? { x: r.range(-2000, 2000), y: r.range(-500, 500), z: r.range(-2000, 2000) } : m.path.at(r() * m.path.len * 0.9); L.push([q.x + r.range(-1100, 1100), q.y + r.range(-400, 350), q.z + r.range(-300, 300), r.range(300, 650), r.range(0.4, 1)]); }
-      this.haze(L, 0.6, 0.12);
-      const P = [], C = []; for (let i = 0; i < 3000 * this.budget; i++) { const q = m.run ? { x: 0, y: 0, z: 0 } : m.path.at(r() * m.path.len), k = m.run ? 2200 : 700, h = r(); P.push(q.x + r.range(-k, k), q.y + r.range(-k * 0.5, k * 0.5), q.z + r.range(-k, k)); C.push(1, 0.3 + h * 0.5, 0.1 + h * h * 0.5); }
-      points(v.root, P, { colors: C, size: 1400, a: 2.2, max: 4 });
+      // banks of glowing vapour stand off to either side, leaving the way ahead dark
+      const L = []; for (let i = 0; i < 14; i++) {
+        const q = m.run ? { x: 0, y: 0, z: 0 } : m.path.at((i + r()) / 14 * m.path.len * 0.95), a = m.run ? r() * 6.283 : (i % 2 ? 0 : Math.PI) + r.range(-0.5, 0.5), d = r.range(900, 1700);
+        const c = m.run ? [Math.cos(a) * (d + 600), r.range(-500, 400), Math.sin(a) * (d + 600)] : [q.x + Math.cos(a) * d, q.y + Math.sin(a) * d * 0.7 - 150, q.z];
+        for (let k = 0; k < Math.ceil(3 * this.budget); k++) L.push([c[0] + r.range(-300, 300), c[1] + r.range(-120, 120), c[2] + r.range(-300, 300), r.range(250, 480), r.range(0.5, 1)]);
+      }
+      this.haze(L, 0.8, 0.4, 4);
+      this.drifts = [drift(v, { n: 1200, box: 500 * m.K, size: 0.16 * m.K, heat: 0.55, stretch: 0.025 }), drift(v, { n: 1600, box: 2400, size: 2.2, heat: 0.7, stretch: 0, gain: 0.8 })];
+      // great torn sections of hull adrift off the course
+      const H = []; for (let i = 0; i < 40 * this.budget; i++) { const q = m.run ? { x: r.range(-1800, 1800), y: 0, z: r.range(-1800, 1800) } : m.path.at(r() * m.path.len), a = r() * 6.283, d = r.range(260, 700) * (m.big ? 1.3 : 1); const o = { x: q.x + Math.cos(a) * d, y: q.y + Math.sin(a) * d * 0.6, z: q.z + r.range(-200, 200), r: r.range(25, 70), m: 'wreck' + (1 + i % 3), seed: r() * 10 }; if (m.run || m.path.gap(o) > 220) H.push(o); }
+      this.hulks = new Debris(v, H); this.hulks.heat = 0.7; this.debris.heat = 0.8;
     }
     if (f.moons) {
       [[-900, 300, -2600, 160, 0xd8c060], [1400, -200, -3400, 120, 0xc8d0e0], [-500, -500, -4200, 200, 0x908070]].forEach(([x, y, z, rad, c]) => v.moon(x, y, z, rad, c));
@@ -140,7 +147,7 @@ export class SpaceView {
     if (!g.failed) engines(v, this.ship, m.thr * (m.boosting ? 1.5 : 1), m.lit ? 0xffb070 : 0x80b8ff, this.eng);
     m.wing.forEach((w, i) => { const o = this.wing[i]; pose(o, w.x, w.y, w.z, w.ai ? w.yaw : p.yaw, w.ai ? w.pitch : p.pitch, -m.bank * 0.6); engines(v, o, 0.6, w.ai ? 0x80ffc0 : 0x80b8ff, w.m ? 3 : 1); });
     this.debris.update(t, 2500, f.fire);
-    this.wrecks?.update(t, 3000, true);
+    this.wrecks?.update(t, 3000, true); this.hulks?.update(t * 0.25, 3500, true);
     if (this.armada) {
       if (f.wall) { if (g.fx.has('ignite') || g.playT > 1) this.lit += dt; for (const s of this.armada.ships) s.ignite = 0.06 + 0.94 * smooth((this.lit - s.when) / 0.8); }
       if (this.pursuers) this.pursuers.forEach((s, i) => { const back = 500 + i * 70 + g.progress * 900, d = F(p.yaw, 0); s.x = damp(s.x, p.x - d.x * back + (i - 2.5) * 150, 1, dt); s.y = damp(s.y, p.y + (i % 2) * 80 - 40, 1, dt); s.z = damp(s.z, p.z - d.z * back, 1, dt); s.yaw = p.yaw + Math.PI; });
@@ -226,7 +233,8 @@ export class SpaceView {
       this.hunter = new Hunter(v, this.armada, { speed: 900, width: 10, pause: 2.5 }); this.hunter.pos.set(1500, 200, -2200);
     }
     this.foeSw = Object.fromEntries(['wreck1', 'wreck2', 'wreck3'].map(k => [k, new Swarm(v.root, v.K[k], 16, !this.lite)]));
-    this.haze(Array.from({ length: 30 * this.budget }, () => [r.range(-2500, 2500), r.range(-150, 600), r.range(-3400, -1300), r.range(300, 700), r.range(0.4, 1)]), 0.45);
+    this.haze(Array.from({ length: 30 * this.budget }, () => [r.range(-2500, 2500), r.range(-150, 600), r.range(-3400, -1300), r.range(250, 550), r.range(0.4, 1)]), 0.7, 0.22, 4);
+    this.drifts = [drift(v, { n: 900, box: 900, size: 0.5, heat: 0.6, vel: [0, -4, 40], stretch: 0.08 })];
   }
   muzzle() { this.side = -this.side; return this.turret.localToWorld(V3(0.8 * this.side, 0, 9.2)); }
   barrel() { return this.turret.localToWorld(V3(0, 0, 9.2)); }
@@ -237,9 +245,9 @@ export class SpaceView {
     pose(this.turret, -d.x * this.kick * 0.4, -5 - d.y * this.kick * 0.4, -d.z * this.kick * 0.4, p.yaw, p.pitch + 0.02);
     this.hunter.update(dt); this.armada.update(dt, t);
     for (const f of m.foes) {
-      const a = t * 0.6 + f.seed; this.foeSw[f.m].add(f.x, f.y, f.z, a, a * 0.8, f.seed, f.r / 3.6, 2.4, 1.4, 1);
+      const a = t * 0.6 + f.seed; this.foeSw[f.m].hull(f.x, f.y, f.z, a, a * 0.8, f.seed, f.r / 4.2, 1.15, f.seed, 1);
       const sp = Math.hypot(f.vx, f.vy, f.vz) || 1;
-      this.B.glow(f.x, f.y, f.z, f.r * 2.6, 0xff6020, 1.3, f.r); this.B.glow(f.x, f.y, f.z, f.r * 1.1, 0xffc080, 1.6, f.r);
+      this.B.glow(f.x, f.y, f.z, f.r * 2.4, 0xff6020, 0.9, -f.r); this.B.glow(f.x, f.y, f.z, f.r * 1.0, 0xffc080, 0.5, f.r);
       this.B.tracer(f.x, f.y, f.z, f.vx / sp, f.vy / sp, f.vz / sp, sp * 3, f.r * 0.9, 0xff7020, 1.6);
       if (dt > 0 && Math.random() < dt * 20) this.B.spray(f.x, f.y, f.z, 3, f.r * 2, f.r * 0.05, { life: 1, temp: 1, stretch: 0.1, drag: 0.5 });
     }
@@ -276,7 +284,7 @@ export class SpaceView {
     grid.position.y = -15;
     this.lanes = m.lanes.map(x => { const o = own(new THREE.PlaneGeometry(90, FIELD.h * 2).rotateX(-Math.PI / 2), glowMat(`void main(){ float e=abs(vUv.x*2.-1.); float ch=step(.6,fract(vUv.y*10.+e*1.2-uTime)); gl_FragColor=vec4(uC*(smoothstep(.9,1.,e)*1.5+ch*.15+.06)*uA,1.); }`, cu(0xffc040, 0.8)), v.root, 3); o.position.set(x, -12, 0); return o; });
     const r = this.r;
-    this.haze(Array.from({ length: 24 * this.budget }, () => [r.range(-700, 700), r.range(-300, -150), r.range(-600, 300), r.range(100, 220), r.range(0.4, 1)]), 0.5, 0.2);
+    this.haze(Array.from({ length: 24 * this.budget }, () => [r.range(-700, 700), r.range(-300, -150), r.range(-600, 300), r.range(100, 220), r.range(0.4, 1)]), 0.6, 0.3, 4);
     this.bg = new Armada(v, formation({ y: -320, z: -800, cols: Math.round(40 * this.budget), rows: 10, dx: 80, dz: -90, s: 1.1, lit: 0.3, seed: 3, jitter: 10 }), { maxNear: 0, mid: 0 });
     for (const s of this.bg.ships) if (r() < 0.3) this.bg.kill(s, true);
     this.hunter = new Hunter(v, this.bg, { speed: 500, width: 5, pause: 0.6 }); this.hunter.pos.set(-300, -260, -900);
@@ -333,11 +341,12 @@ export class SpaceView {
       return;
     }
     if (k === 'aftermath') {
-      this.haze(Array.from({ length: 90 * B }, () => { const a = r() * 6.283, d = r() * 1600; return [Math.cos(a) * d * 1.3, r.range(-200, 200), -1600 + Math.sin(a) * d * 0.6, r.range(250, 600), r.range(0.3, 1)]; }), 0.8, 0.5);
+      this.haze(Array.from({ length: 90 * B }, () => { const a = r() * 6.283, d = r() * 1600; return [Math.cos(a) * d * 1.3, r.range(-200, 200), -1600 + Math.sin(a) * d * 0.6, r.range(250, 600), r.range(0.3, 1)]; }), 0.7, 0.25, 4);
       const P = [], C = []; for (let i = 0; i < 6000 * B; i++) { const a = r() * 6.283, d = Math.sqrt(r()) * 1800; P.push(Math.cos(a) * d * 1.3, r.range(-250, 250) * r(), -1600 + Math.sin(a) * d * 0.6); const h = r(); C.push(1, 0.4 + h * 0.5, 0.2 + h * 0.6); }
       this.cloud = points(v.root, P, { colors: C, size: 3500, a: 3.5, max: 6 });
+      for (let i = 0; i < 6; i++) this.B.light(r.range(-1200, 1200), r.range(-100, 100), r.range(-2000, -1000), 250, [0.8, 0.22, 0.05], 1e5);
       this.debris = new Debris(v, Array.from({ length: Math.round(160 * B) }, (_, i) => ({ x: r.range(-900, 900), y: r.range(-200, 200), z: r.range(-1800, -250), r: r.range(6, 30), m: ['wreck1', 'wreck2', 'wreck3', 'shard'][i % 4], seed: i })));
-      this.dtrail = new Trail(v.root, 60, 0xa0c0ff, 6);
+      this.debris.heat = 0.45; this.dtrail = new Trail(v.root, 60, 0xa0c0ff, 6);
       return;
     }
     // vectors: the record of the attack
@@ -437,6 +446,7 @@ export class SpaceView {
   }
   update(dt, t) {
     this.t += dt;
+    if (this.drifts) for (const d of this.drifts) d.userData.tick(dt);
     for (const l of this.later) if ((l.t -= dt) <= 0) l.f();
     this.later = this.later.filter(l => l.t > 0);
     const mode = this.g.mode;

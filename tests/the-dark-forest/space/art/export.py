@@ -34,6 +34,11 @@ def build(work, groups):
                 m = A.mesh(nm, **kw, **meta); m.add(surf, *index(V, N, U))
                 for k, p in J['marks'].items(): m.mark(k, p)
                 out.append(m); return m
+            if 'split' in cfg:
+                for i, nm in enumerate(cfg['split']):
+                    s = M['G'] == i; V = M['V'][s]; c = (V.reshape(-1, 3).min(0) + V.reshape(-1, 3).max(0)) / 2
+                    mk(nm, V - c, M['N'][s], M['UV'][s])
+                continue
             mid = cfg.get('midname', f'space_{name}_m'); far = cfg.get('farname', f'space_{name}_f')
             mk(name, M['V'], M['N'], M['UV'], lod=mid if 'MV' in M else None)
             if 'MV' in M: mk(mid, M['MV'], M['MN'], M['MU'])

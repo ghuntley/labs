@@ -15,7 +15,7 @@
   "track": ["24.0", {"until": "turn", "skip": 1}],
   "intercept": ["24.3", {"skip": 6}],
   "quantum": ["25.1", {"skip": 5}],
-  "aftermath": ["25.3", {"skip": 2}],
+  "aftermath": ["25.3", {"skip": 0.5, "idle": 1, "cam": {"pos": [0, 0, 0], "look": [0, 0, -1500], "fov": 60}}],
   "five": ["27.1", {"skip": 2}],
   "mantisc": ["23.0", {"idle": 1, "js": "const S=await import('./js/gfx/space.js'); const K=await import('./js/gfx/kit.js'); v.K['mantis']=await K.model('mantis'); v.space.ship.visible=false; v.space.update=()=>{}; v.root.children.forEach(c=>{ if(c!==v.battle?.root) c.visible=false; }); const o=S.craft(v,'mantis',1); o.position.set(0,3000,0); o.rotation.y=0.6; o.updateMatrixWorld(); v.focus.set(0,3000,0); v.space.update=()=>{ v.focus.set(0,3000,0); S.engines(v,o,0.6,0x80b8ff,0.9); }; v.R.aimAt=v.R.aimAt||v.R.aim; v.R.aim=f=>v.R.aimAt.call(v.R,v.space?.aimAt||f); v.space.aimAt=o.position; A.camera({pos:[17.6,3008.0,16.0],look:[0,3000,0],fov:40});", "wait": 0.3}],
   "shuttlec": ["23.0", {"idle": 1, "js": "const S=await import('./js/gfx/space.js'); const K=await import('./js/gfx/kit.js'); v.K['shuttle']=await K.model('shuttle'); v.space.ship.visible=false; v.space.update=()=>{}; v.root.children.forEach(c=>{ if(c!==v.battle?.root) c.visible=false; }); const o=S.craft(v,'shuttle',1); o.position.set(0,3000,0); o.rotation.y=0.6; o.updateMatrixWorld(); v.focus.set(0,3000,0); v.space.update=()=>{ v.focus.set(0,3000,0); S.engines(v,o,0.6,0x80b8ff,0.9); }; v.R.aimAt=v.R.aimAt||v.R.aim; v.R.aim=f=>v.R.aimAt.call(v.R,v.space?.aimAt||f); v.space.aimAt=o.position; A.camera({pos:[12.1,3005.5,11.0],look:[0,3000,0],fov:40});", "wait": 0.3}],
