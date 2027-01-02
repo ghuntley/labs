@@ -37,7 +37,7 @@ export const SURF = {
   rug: S('rug', 0, 'cloth', { depth: 0.008, sheen: 0.4 }), quilt: S('quilt', 1.2, 'cloth', { depth: 0.015, sheen: 0.4 }), tapestry: S('tapestry', 0, 'cloth', { depth: 0.006, sheen: 0.4 }),
   rust: S('rust', 1.5, 'metal', { depth: 0.006, metalMap: 1 }), iron: S('iron', 2, 'metal', { depth: 0.03, metalMap: 1, clip: 1 }),
   books: S('books', 1.4, 'leather', { depth: 0.03, metalMap: 1 }), scan: S('scan', 0, 'scan', { depth: 0.004, metalMap: 1 }),
-  paintings: S('paintings', 0, 'glaze', { depth: 0.001, bump: 0.6 }),
+  paintings: S('paintings', 0, 'paper', { depth: 0.001, bump: 0.6, atlas: 1 }), posters: S('posters', 0, 'paper', { depth: 0.001, bump: 0.6, atlas: 1 }),
   // Edinburgh and London around 1990 (tests/trainspotting/art/build_period.py)
   sandstone: S('sandstone', 3.2, 'stone', { depth: 0.025, clip: 1 }), sootstone: S('sootstone', 3.2, 'stone', { depth: 0.025, clip: 1 }),
   tenement: S('tenement', 3, 'stone', { depth: 0.05, clip: 1 }), stockbrick: S('stockbrick', 2, 'stone', { depth: 0.022, clip: 1 }),
@@ -73,7 +73,7 @@ export const SURF = {
   // light sources and glazing
   glass: { tex: 'glass', tile: 0, emit: 1.4, pane: 1 },
   glow: { emit: 3, unlit: 1 }, lamp: { emit: 1, lamp: 1 }, headlamp: { emit: 0.12, unlit: 1 }, pane: { emit: 1, pane: 1 },
-  clear: { clear: 1 }, decal: S('decals', 0, 'decal', { metalMap: 1 }),
+  clear: { clear: 1 }, decal: S('decals', 0, 'decal', { metalMap: 1 }), decal2: S('decals2', 0, 'decal', { metalMap: 1 }),
 };
 
 // Per kind: [imperfections, weathering, edge wear, what wear uncovers]

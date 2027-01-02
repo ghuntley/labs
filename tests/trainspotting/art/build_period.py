@@ -476,7 +476,7 @@ def pile(S, seed):
 @surf
 def redcarpet():
     S = 768; p = pile(S, 3); worn = ss(.4, .85, noise(S, 3, 4, 5)); st = ss(.66, .9, noise(S, 7, 5, 5) + p * .03); nap = noise(S, 8, 6, 3)
-    col = tone('#7a2020', p * (1 - worn * .5), .13) * (.85 + .3 * nap)[..., None]
+    col = tone('#6e2422', p * (1 - worn * .5), .13) * (.85 + .3 * nap)[..., None]
     col = mix(col, tone('#8a4a40', p, .1), worn * .55)
     col = mix(col, tone('#3a1614', p, .2), st * .45)
     col *= (.9 + .2 * noise(S, 2, 7))[..., None]
@@ -593,6 +593,7 @@ def astroturf():
     worn = ss(.5, .85, noise(S, 3, 5, 5)); seam = np.exp(-np.minimum(x, 1 - x) * S / 2)
     col = mix(col, col * np.array([1.15, 1.0, .8]) + .04, worn * .6) * (.9 + .15 * tuft)[..., None] * (1 - seam * .3)[..., None]
     col *= (.85 + .3 * noise(S, 6, 6))[..., None]
+    col = mix(col, lum(col)[..., None], .3) * .9
     emit('astroturf', col, np.clip(.3 + h * (1 - worn * .4) * .6 + tuft * .1, 0, 1), .8 + .06 * (1 - h), k=2, q=72)
 
 
@@ -622,12 +623,12 @@ def heather():
 def wettarmac():
     S = 1024; a = scan('asphalt', S, 2); rd = scan('road', S)
     d = a.det(16); rdd = z(rd.L - blur(rd.L, S / 6))
-    pool = noise(S, 4, 3, 5); pud = ss(.56, .62, pool + d * .01); damp = ss(.3, .58, pool)
+    pool = noise(S, 4, 3, 5); pud = ss(.66, .72, pool + d * .015); damp = ss(.3, .66, pool)
     h = np.clip(.55 + d * .08 + rdd * .06 - (pool - .5) * .5, 0, 1)
     h = mix(h, np.full_like(h, .45), pud)
     col = tone('#444446', d * .8 + rdd * .5, .2) * (1 - .25 * damp - .3 * pud)[..., None]
     col = mix(col, '#1c1d20', pud * .6)
-    rough = np.clip(.5 - .25 * damp + d * .06, .15, 1) * (1 - pud) + .05 * pud
+    rough = np.clip(.62 - .25 * damp + d * .06, .3, 1) * (1 - pud) + .06 * pud
     emit('wettarmac', col, h, rough, k=3)
 
 
@@ -648,7 +649,7 @@ def setts():
 @surf
 def baize():
     S = 512; f = scan('fleece', S); nap = noise(S, 6, 3, 4, fy=24); g = grain(S, 4, .7)
-    col = tone('#1f6a3a', f.det(12) * .5 + g * .5, .06) * (.93 + .14 * nap)[..., None]
+    col = tone('#25603a', f.det(12) * .5 + g * .5, .06) * (.93 + .14 * nap)[..., None]
     chalk = ss(.8, .95, noise(S, 8, 5, 4)); col = mix(col, '#6a8a9a', chalk * .15)
     emit('baize', col, .5 + f.hdet() * .08 + g * .04, .95, k=1.5, N=256)
 

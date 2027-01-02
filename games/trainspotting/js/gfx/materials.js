@@ -387,7 +387,7 @@ function surfAge(o) {
         } } }
     }
     if (uF.w > 1.5) { // always wet: broad pools over the soaked grain of the map
-    float wn = texture2D(uNoise, vWPos.xz * 0.11).g; sPud = max(smoothstep(0.55, 0.66, wn + (0.5 - sH) * 0.3), 1.0 - smoothstep(0.08, 0.2, sRough)) * up;
+    float wn = texture2D(uNoise, vWPos.xz * 0.23).g; sPud = max(smoothstep(0.68, 0.74, wn + (0.5 - sH) * 0.3), 1.0 - smoothstep(0.08, 0.2, sRough)) * up;
     diffuseColor.rgb *= 1.0 - 0.3 * sPud; sRough = mix(sRough, 0.05, sPud); sMap *= 1.0 - sPud; }
     else if (uWet > 0.0 && uF.w > 0.5) { float wn = texture2D(uNoise, vWPos.xz * 0.08).g;
     sPud = smoothstep(0.45, 0.6, wn + (0.5 - sH) * 0.15) * uWet * up; float w = max(sPud, uWet * 0.6 * up);

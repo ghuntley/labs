@@ -168,7 +168,7 @@ CELLS = [
     ('moss', moss(6)), ('soot', soot(7)), ('leaves', leaves(8)), ('oil', oil(9)),
     ('grate', grate()), ('manhole', manhole()), ('peel', peel(11)), ('scuff', scuffs(12)),
     ('notice', poster(13, '#d8d0bc', '#2a2420', [('NOTICE', 80), ('BY ORDER OF', 34), ('THE COUNCIL', 34)])),
-    ('poster', poster(14, '#7a2a24', '#e8d8b0', [('ENGLAND', 70), ('ENDURES', 70)])),
+    ('poster', poster(14, '#7a2a24', '#e8d8b0', [('TO LET', 80), ('APPLY WITHIN', 34)])),
     ('repair', patch(15)), ('mud', stain(16, '#3a2c1e', .6, .7)),
 ]
 

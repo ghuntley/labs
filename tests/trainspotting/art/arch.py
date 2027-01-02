@@ -3,7 +3,7 @@ import math
 import numpy as np
 from kit import *
 from props import shelfbooks
-from dress import hint
+from dress import hint, decal, floordecal
 import random
 
 
@@ -12,18 +12,40 @@ def own(m, *k):
     p = m.w((k[0] if k else 0, k[1] if len(k) > 1 else 0, 0)); return random.Random(int(abs(p[0]) * 73 + abs(p[1]) * 131 + abs(p[2]) * 37) + len(k))
 
 PI = math.pi
+# Pictures in the two atlases (build_posters.py), with the width over height each was drawn for.
+PICTURES = {'glen': 1.4, 'railway': 0.72, 'harbour': 1.4, 'gig': 0.72, 'rocker': 0.72, 'spy': 0.72, 'rave': 0.72, 'abstract': 0.8, 'football': 0.72, 'cottage': 1.4, 'castle': 0.72, 'london': 1.4, 'action': 0.72, 'brewery': 1.4, 'stag': 1.4, 'flowers': 0.8, 'boxing': 0.72, 'citymap': 1.4, 'runners': 1.4, 'bingo': 1.4, 'health': 0.72, 'menu': 1.4, 'calendar': 0.72, 'darts': 1.0, 'sunset': 1.4, 'band': 0.72, 'whisky': 0.72, 'sale': 1.4, 'nosmoking': 1.4, 'clubnight': 0.72, 'film2': 0.72, 'team': 1.4}
 ART = {k: i for i, k in enumerate(['binsey', 'stoke', 'boats', 'battle', 'rumbold', 'dupont', 'beatrix', 'virgin', 'frith', 'cottages', 'terrace', 'parliament', 'leave', 'country', 'naval', 'lilies'])}
+ART.update({k: i for i, k in enumerate(PICTURES)})
+_ASPECT = list(PICTURES.values())
+
+
+def artindex(k): return ART[k] if isinstance(k, str) else k % len(_ASPECT)
+def artmat(k): return 'posters' if artindex(k) >= 16 else 'paintings'
+def artaspect(k): return _ASPECT[artindex(k)]
 
 
 def artrect(k):
-    i = ART[k] if isinstance(k, str) else k % 16; u, v = (i % 4) / 4, 1 - (i // 4 + 1) / 4; e = .004
+    i = artindex(k) % 16; u, v = (i % 4) / 4, 1 - (i // 4 + 1) / 4; e = .004
     return (u + e, v + e, u + .25 - e, v + .25 - e)
 
 
-def painting(m, k, x, y, w, h, z=0, frame='gold', fc='#b08a40'):
+def poster(m, k, x, y, h=.8, w=None, z=0, tilt=0, tape=True):
+    """Unframed poster on a wall in the XY plane facing +Z; y is the centre. Width follows the picture unless given."""
+    w = w or h * artaspect(k)
+    with m.at(x, y, z, rz=tilt):
+        with m.use(artmat(k)): m.card(0, -h / 2, .006, w, h, artrect(k))
+        if tape:
+            with m.use('matte', '#cfc6a8'):
+                for sx in (-1, 1):
+                    for sy in (-1, 1):
+                        with m.at(sx * w / 2, sy * h / 2, .008, rz=sx * sy * .78): m.quad((-.03, -.01, 0), (.03, -.01, 0), (.03, .01, 0), (-.03, .01, 0), sub=0)
+
+
+def painting(m, k, x, y, w, h=None, z=0, frame='gold', fc='#b08a40'):
     """Framed picture on a wall in the XY plane facing +Z; y is the centre."""
+    h = h or w / artaspect(k)
     f = max(.03, min(w, h) * .08)
-    with m.use('paintings'): m.card(x, y - h / 2, z + .02, w, h, artrect(k))
+    with m.use(artmat(k)): m.card(x, y - h / 2, z + .02, w, h, artrect(k))
     with m.use(frame, fc):
         for a in ((x - w / 2 - f, y - h / 2 - f, x + w / 2 + f, y - h / 2), (x - w / 2 - f, y + h / 2, x + w / 2 + f, y + h / 2 + f),
                   (x - w / 2 - f, y - h / 2, x - w / 2, y + h / 2), (x + w / 2, y - h / 2, x + w / 2 + f, y + h / 2)):

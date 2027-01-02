@@ -28,23 +28,7 @@ HDRIS = {
 
 # Public-domain works from the Art Institute of Chicago (CC0 images): (artwork id, IIIF image id, credit)
 ART = {
-    'binsey': (183043, '145df0a2-9d2c-58f6-e0b4-ac6a81d4ef58', 'William Turner of Oxford, An April Shower: A View from Binsey Ferry Near Oxford (1842)'),
-    'stoke': (4758, '400ce9e8-2f67-44e2-dd68-e6c98880d27f', 'John Constable, Stoke-by-Nayland (1836)'),
-    'boats': (4796, '8641479e-c93e-f1a8-9925-19be061706da', 'J. M. W. Turner, Fishing Boats with Hucksters Bargaining for Fish (1837-38)'),
-    'battle': (93394, 'a5274397-409c-1f76-866f-17d55cf31933', 'Hippolyte Bellangé, Battle Scene (c. 1825)'),
-    'rumbold': (84707, 'a9e815b9-d203-e110-8b2b-d929276cbc61', 'Sir Joshua Reynolds, Sir Thomas Rumbold, Bt. (1788)'),
-    'dupont': (105600, 'd763c113-194b-62a5-3e39-e2b479c5df47', 'Thomas Gainsborough, Sarah Dupont (c. 1777-79)'),
-    'beatrix': (16551, '194674a2-f451-65f7-ba46-6aac4d894f0b', 'Dante Gabriel Rossetti, Beata Beatrix (1871-72)'),
-    'virgin': (16295, '72083f93-6fe2-bfa8-b9a0-82e50c123015', 'Hans Memling, Virgin and Child (c. 1485)'),
-    'frith': (180709, '57e7455f-9c4f-7b6d-ffac-6d2269258265', 'William Powell Frith, The Lovers (1855)'),
-    'cottages': (49651, 'a414da01-a3bf-85e0-53a6-9dd1918bf4c2', 'John Constable, Landscape with Cottages (1809-10)'),
-    'terrace': (5292, '39a6fc6e-acc4-304e-534f-2134a1b69244', 'Follower of Canaletto, The Terrace (c. 1745)'),
-    'parliament': (16584, '03930df3-1e6c-eeca-8660-c0b22ca477ff', 'Claude Monet, Houses of Parliament, London (1900-01)'),
-    'leave': (129473, '3224325d-c3a3-ca07-13c5-376f30ae8211', "William Holman Hunt, Father's Leave-Taking (1879)"),
-    'country': (129471, 'b1ab5a20-d974-d3d2-cf62-34a0b3c81076', 'William Holman Hunt, The Day in the Country (1865)'),
-    'naval': (77788, '3e734fd6-8ee1-84b7-cfdf-7df10e4cb948', 'Jacques Callot, The Naval Battle (1618-20)'),
     'saints': (6607, 'efedfaf0-b814-5ac5-502b-dffdc6ee25c0', 'Saints and Worshippers in Adoration, stained glass (1510-15)'),
-    'lilies': (192781, '8cead5e1-0e73-405f-4e50-8088bd336c61', 'Louis Comfort Tiffany, Lilies (1892-95)'),
     'peacock': (103918, '2287bfa7-89a3-8c59-78ed-0d8f5f43b199', 'William Morris, Peacock and Dragon (1878)'),
     'carpet': (47947, '75c9cedb-c001-c22e-cf6c-8bc764e0e638', 'William Morris, "Swan House" Carpet (1887)'),
     'quilt': (54071, '85495116-d429-e52d-ab48-6d1c87578b5b', 'Ella Maria Deacon, Friendship Quilt (1842)'),

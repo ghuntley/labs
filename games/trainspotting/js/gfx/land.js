@@ -5,7 +5,7 @@ import { G, SURF, TIERS, patch, extend, DIRECT, LIGHTS_BEGIN, matQuality, avgCol
 import { buildGrass, rng } from './flora.js';
 import { META } from './meta.js';
 
-const GRASSY = { grass: 1, meadow: 1.2, forest: 0.25, leaves: 0.1, heather: 0.8 };
+const GRASSY = { grass: 1, meadow: 1.2, forest: 0.25, leaves: 0.1, heather: 0.6 };
 
 export function heightField(meta, data) {
   const { x: x0, z: z0, size, n } = meta, H = Float32Array.from(data, v => v / 100);
@@ -103,7 +103,8 @@ async function terrainMaterial(layers, splat, meta, o) {
       .replace('#include <roughnessmap_fragment>', `
       vec3 pk = sum4(tN0, tN1, tN2, tN3, tp, bw);
       float soak = dot(bw, uSoak); float wet = max(uWet, soak);
-      float roughnessFactor = clamp(pk.b - stain * 0.15, mix(0.3, 0.05, soak), 1.0); float puddle = smoothstep(0.5, 0.62, nz.g * 0.5 + texture2D(uNoise, tp * 0.09).g * 0.6 + (0.5 - tHm.r) * 0.12) * wet;
+      float roughnessFactor = clamp(pk.b - stain * 0.15, mix(0.3, 0.05, soak), 1.0); float pn = nz.g * 0.5 + texture2D(uNoise, tp * 0.09).g * 0.6 + (0.5 - tHm.r) * 0.12; float puddle = smoothstep(0.5, 0.62, pn) * uWet;
+      if (soak > 0.0) puddle = max(puddle, max(smoothstep(0.66, 0.72, texture2D(uNoise, tp * 0.23 + 0.4).b + (nz2.r - 0.5) * 0.3 + (0.5 - tHm.r) * 0.2), 1.0 - smoothstep(0.1, 0.25, pk.b)) * soak);
       diffuseColor.rgb *= 1.0 - 0.4 * uWet * (1.0 - soak); roughnessFactor = mix(roughnessFactor, 0.35, uWet * 0.6 * (1.0 - soak)); roughnessFactor = mix(roughnessFactor, 0.05, puddle);`)
       .replace('#include <normal_fragment_maps>', `{ vec2 mn = (pk.xy * 2.0 - 1.0) * (1.0 - far * 0.8) * (1.0 - puddle);
         vec3 wn = inverseTransformDirection(normal, viewMatrix); wn = normalize(wn + vec3(mn.x, 0.0, -mn.y) * 1.1); normal = normalize((viewMatrix * vec4(wn, 0.0)).xyz); }`)
