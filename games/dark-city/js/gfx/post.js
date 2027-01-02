@@ -56,17 +56,17 @@ void main(){ float z = lin(texture2D(tDepth, vUv).x); vec4 acc = vec4(0.0); floa
   gl_FragColor = ws > 0.0 ? acc / ws : texture2D(tSrc, vUv); }`;
 
 // Light scattered in the air.
-const volFrag = (N, NL, NS, NSP, SN) => HEAD + `#include <packing>\n${GOBO}
+const volFrag = (N, NL, NS, NSP, SN) => HEAD + `${GOBO}
 uniform mat4 uCamW; uniform float uTime; uniform sampler2D uNoise;
 uniform vec4 uFog; // density, base, falloff, reach
 uniform vec3 uBoxLo, uBoxHi; uniform float uHazeCap;
 uniform vec4 uLP[${NL}]; uniform vec4 uLC[${NL}]; uniform vec4 uLD[${NL}];
 float hg(float c, float g){ float g2 = g * g; return (1.0 - g2) / (12.566 * pow(1.0 + g2 - 2.0 * g * c, 1.5)); }
 float dust(vec3 p){ return 0.55 + 0.9 * texture2D(uNoise, p.xz * 0.11 + p.y * 0.07 + vec2(uTime * 0.01, uTime * 0.004)).r; }
-${N ? `uniform sampler2D tShadow; uniform mat4 uShadowM; uniform vec3 uSunCol, uSunDir; uniform float uOut;` : ''}
-${NSP ? `uniform sampler2D tSpot${0}; ${NSP > 1 ? 'uniform sampler2D tSpot1;' : ''}
+${N ? `uniform highp sampler2DShadow tShadow; uniform mat4 uShadowM; uniform vec3 uSunCol, uSunDir; uniform float uOut;` : ''}
+${NSP ? `uniform highp sampler2DShadow tSpot0; ${NSP > 1 ? 'uniform highp sampler2DShadow tSpot1;' : ''}
 uniform mat4 uSpotM[${NSP}]; uniform vec4 uSpotP[${NSP}]; uniform vec4 uSpotC[${NSP}]; uniform vec4 uSpotD[${NSP}]; uniform vec4 uSpotG[${NSP}];
-vec3 spotVol(sampler2D sm, int k, vec3 ro, vec3 rd, float far, float j){
+vec3 spotVol(highp sampler2DShadow sm, int k, vec3 ro, vec3 rd, float far, float j){
   if (uSpotC[k].w <= 0.0) return vec3(0.0);
   vec3 lp = uSpotP[k].xyz; float range = uSpotP[k].w; vec3 ax = uSpotD[k].xyz; float cosO = uSpotD[k].w;
   // bound the march by the sphere around the cone
@@ -83,7 +83,7 @@ vec3 spotVol(sampler2D sm, int k, vec3 ro, vec3 rd, float far, float j){
     float m = uSpotG[k].x > 0.5 ? gGobo(uSpotG[k].x, vec2(dot(v, bx), dot(v, by)) / cs * uSpotG[k].zw, uSpotG[k].y, 0.05) : smoothstep(cosO, mix(cosO, 1.0, 0.5), cs);
     if (m <= 0.0) continue;
     vec4 sc = uSpotM[k] * vec4(p, 1.0); sc.xyz /= sc.w;
-    float vis = step(sc.z - 0.001, unpackRGBAToDepth(texture2D(sm, sc.xy)));
+    float vis = texture(sm, vec3(sc.xy, sc.z - 0.001));
     float w = clamp(1.0 - pow(d / range, 4.0), 0.0, 1.0);
     acc += vis * m * w * w / max(d * d, 2.0) * dust(p) * mix(hg(dot(rd, -v), 0.4), 0.08, 0.5);
   }
@@ -133,7 +133,7 @@ void main(){
       float f = (float(i) + 1.0) / ${N}.0, t1 = inBox * f * (0.5 + 0.5 * f), st = t1 - t0; vec3 p = ro + rd * (t0 + st * j); t0 = t1;
       float den = uFog.x * exp(-max(p.y - uFog.y, 0.0) * uFog.z) * (0.6 + 0.8 * texture2D(uNoise, p.xz * 0.03 + p.y * 0.02 + uTime * 0.004).r);
       vec4 sc = uShadowM * vec4(p, 1.0); sc.xyz /= sc.w; float vis = uOut;
-      if (sc.x > 0.0 && sc.x < 1.0 && sc.y > 0.0 && sc.y < 1.0 && sc.z < 1.0) vis = step(sc.z - 0.002, unpackRGBAToDepth(texture2D(tShadow, sc.xy)));
+      if (sc.x > 0.0 && sc.x < 1.0 && sc.y > 0.0 && sc.y < 1.0 && sc.z < 1.0) vis = texture(tShadow, vec3(sc.xy, sc.z - 0.002));
       lit += vis * den * st * tr; tr *= exp(-den * st);
     }
     acc += uSunCol * lit * ph; }` : ''}

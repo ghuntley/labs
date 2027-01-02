@@ -25,7 +25,8 @@ function lightsBegin(C, o) {
   const fn = o.std ? 'gDirect' : 'RE_Direct';
   const shade = id => (o.rshadow ? `if (gShadowId == ${id}) directLight.color *= gShadow;` : '');
   const parts = s.split(call);
-  // order in the chunk: point, spot, directional
+  // order in the chunk: point, spot, (sun,) directional
+  if (parts.length === 5) parts.splice(2, 2, parts[2] + call + parts[3]);
   const gobo = o.spots ? `
     #if ( UNROLLED_LOOP_INDEX < 4 )
     if (directLight.visible && uSpotG[ i ].x > 0.5) {
@@ -265,7 +266,7 @@ export class Materials {
     const spec = this.info.get(m); if (!spec || !spec.ext.length || spec.noShadowExt) return null;
     const k = dist ? 'dist' : 'depth';
     if (spec[k]) return spec[k];
-    const d = dist ? new THREE.MeshDistanceMaterial() : new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
+    const d = dist ? new THREE.MeshDistanceMaterial() : new THREE.MeshDepthMaterial();
     d.defaultAttributeValues = DEFAULTS;
     if (m.defines) d.defines = { ...m.defines };
     const lib = m.isMeshStandardMaterial ? THREE.ShaderLib.physical : m.isMeshPhongMaterial ? THREE.ShaderLib.phong : THREE.ShaderLib.lambert;
@@ -304,7 +305,7 @@ export class Materials {
     body = body.replace('ReflectedLight reflectedLight = ReflectedLight( vec3( 0.0 ), vec3( 0.0 ), vec3( 0.0 ), vec3( 0.0 ) );', '');
     body = body.replace(/#include <lights_fragment_maps>/, '');
     const head = dist ? 'uniform vec3 referencePosition; uniform float nearDistance; uniform float farDistance; varying vec3 gShadowW;\n' : 'varying vec2 gZW;\n';
-    const out = dist ? 'gl_FragColor = packDepthToRGBA(saturate((length(gShadowW - referencePosition) - nearDistance) / (farDistance - nearDistance)));' : 'gl_FragColor = packDepthToRGBA(0.5 * gZW[0] / gZW[1] + 0.5);';
+    const out = 'gl_FragColor = vec4(1.0);';
     return head + body + `\n${out}\n}`;
   }
 

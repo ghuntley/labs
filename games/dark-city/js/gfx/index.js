@@ -39,7 +39,7 @@ export async function createRenderer(canvas, { quality = 'medium', capture = fal
   const usePost = !!q.post && hdr && !simple;
   if (!hdr) { T.env = 0; T.probe = 0; T.reflect = 0; }
   if (!usePost) { T.reflect = 0; renderer.toneMapping = THREE.ACESFilmicToneMapping; }
-  renderer.shadowMap.enabled = q.shadows > 0; renderer.shadowMap.type = q.level >= 3 ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
+  renderer.shadowMap.enabled = q.shadows > 0; renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.info.autoReset = false;
   renderer.setPixelRatio(1);
   installFog();
@@ -579,7 +579,7 @@ export async function createRenderer(canvas, { quality = 'medium', capture = fal
 
   function feedPost(cam) {
     const v = post.vol.uniforms, L = look;
-    if (T.vol) { if (key.shadow.map && key.intensity > 0.001) { v.tShadow.value = key.shadow.map.texture; v.uShadowM.value.copy(key.shadow.matrix); } else v.uSunCol.value.setRGB(0, 0, 0); }
+    if (T.vol) { if (key.shadow.map && key.intensity > 0.001) { v.tShadow.value = key.shadow.map.depthTexture; v.uShadowM.value.copy(key.shadow.matrix); } else v.uSunCol.value.setRGB(0, 0, 0); }
     let n = 0, any = v.uSunCol.value.r + v.uSunCol.value.g > 0 && T.vol > 0;
     const haze = L.haze * tune.hazeGain * (envOpt().haze ?? 1);
     v.uHazeCap.value = exposure / tune.hazeCap;
@@ -587,7 +587,7 @@ export async function createRenderer(canvas, { quality = 'medium', capture = fal
       const s = lamps.spots[i], l = s?.cur;
       const k = l ? (l.vol ?? (l.haze ?? 1)) * L.vol * tune.shaftGain * (interior() ? 1 : 0.5) : 0;
       if (l && k > 0 && s.l.shadow.map) {
-        v['tSpot' + i].value = s.l.shadow.map.texture; v.uSpotM.value[i].copy(s.l.shadow.matrix);
+        v['tSpot' + i].value = s.l.shadow.map.depthTexture; v.uSpotM.value[i].copy(s.l.shadow.matrix);
         v.uSpotP.value[i].set(l.wp.x, l.wp.y, l.wp.z, l.range); v.uSpotC.value[i].set(l.c[0], l.c[1], l.c[2], k);
         v.uSpotD.value[i].set(l.wd.x, l.wd.y, l.wd.z, Math.cos(s.l.angle)); v.uSpotG.value[i].copy(G.uSpotG.value[i]); any = true; l.inVol = true;
       } else { v.uSpotC.value[i].w = 0; if (l) l.inVol = false; }
