@@ -1,0 +1,360 @@
+// Pooled CPU-simulated particles drawn as instanced quads.
+// Volumes: six-way lit smoke, dust and fire from baked fluid flipbooks, sorted back to front.
+// Sprites: sparks, glows, droplets, glyphs and grit in one premultiplied batch.
+import * as THREE from '../vendor/three.module.min.js';
+import { QuadBatch, PREMUL, useGrab, shared } from './batch.js';
+import { GRAB_GLSL, OUT_GLSL } from './grab.js';
+import { LIGHT_GLSL } from './light.js';
+import { VOL, SPR } from './textures.js';
+import { TUNE } from './tuning.js';
+
+class P {
+  constructor() { this.reset(); }
+  reset() {
+    this.x = this.y = this.z = this.vx = this.vy = this.vz = 0;
+    this.age = 0; this.life = 1; this.s0 = 0.1; this.s1 = 0.1; this.grow = 1;
+    this.r = this.g = this.b = 1; this.r1 = this.g1 = this.b1 = -1; this.a = 1;
+    this.fin = 0.1; this.fout = 0.5; this.drag = 0; this.grav = 0; this.wind = 0; this.turb = 0;
+    this.rot = 0; this.spin = 0; this.seed = 0; this.floor = -Infinity; this.ceil = Infinity;
+    // volume
+    this.f0 = 0; this.fn = 1; this.fps = 0; this.heat = 0; this.cool = 0; this.erode = 0; this.aspect = 1; this.flip = 1; this.emis = 0; this.upright = 0;
+    // sprite
+    this.tile = 0; this.mode = 0; this.stretch = 0; this.add = 1; this.lit = 0; this.ax = 0; this.ay = 1; this.az = 0;
+    this.bounce = -1; this.coll = 0; this.flick = 0; this.hot = 0; this.flutter = 0; this.hold = 0; this.die = null; this.soft = 0;
+    return this;
+  }
+}
+
+class Pool {
+  constructor(max) { this.max = max; this.live = []; this.free = []; }
+  get count() { return this.live.length; }
+  alloc() {
+    if (this.live.length >= this.max) { // recycle the oldest-ish particle
+      const i = (this.rr = ((this.rr || 0) + 1) % this.live.length); const p = this.live[i]; return p.reset();
+    }
+    const p = this.free.pop() || new P(); p.reset(); this.live.push(p); return p;
+  }
+  kill(i) { const p = this.live[i], l = this.live.pop(); if (i < this.live.length) this.live[i] = l; this.free.push(p); }
+  clear() { for (const p of this.live) { p.die = null; this.free.push(p); } this.live.length = 0; }
+}
+
+const VOL_VS = /* glsl */`
+attribute vec4 iPos; attribute vec4 iCol; attribute vec4 iA; attribute vec4 iB;
+uniform vec2 uGrid;
+varying vec2 vUv0; varying vec2 vUv1; varying vec4 vCol; varying vec4 vP; varying vec3 vL0; varying vec3 vL1; varying vec3 vL2; varying vec3 vL3; varying vec3 vL4; varying vec3 vL5;
+varying float vZ; varying float vFogK;
+${LIGHT_GLSL}
+vec2 tile(float f, vec2 c) { f = mod(f, uGrid.x * uGrid.y); vec2 t = vec2(mod(f, uGrid.x), floor(f / uGrid.x)); return (t + vec2(c.x, 1.0 - c.y)) / uGrid; }
+// Distribute a light of colour c coming from tangent-space direction d over the six maps.
+void addL(vec3 d, vec3 c) { vec3 w = d * d; vL0 += c * w.x * step(0.0, d.x); vL1 += c * w.x * step(d.x, 0.0); vL2 += c * w.y * step(0.0, d.y); vL3 += c * w.y * step(d.y, 0.0); vL4 += c * w.z * step(0.0, d.z); vL5 += c * w.z * step(d.z, 0.0); }
+void main() {
+  vec3 right = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]);
+  vec3 up = vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]);
+  vec3 fwd = vec3(viewMatrix[0][2], viewMatrix[1][2], viewMatrix[2][2]);
+  if (iB.w > 0.5) { // upright: keep flames vertical
+    vec3 toC = cameraPosition - iPos.xyz; toC.y = 0.0; fwd = normalize(toC + vec3(1e-5, 0.0, 0.0)); up = vec3(0.0, 1.0, 0.0); right = cross(up, fwd);
+  }
+  float cs = cos(iA.x), sn = sin(iA.x);
+  vec3 R = right * cs + up * sn, U = up * cs - right * sn;
+  float flip = iB.z;
+  vec2 q = position.xy;
+  vec3 wp = iPos.xyz + (R * q.x + U * q.y * iA.w) * iPos.w;
+  vec4 mv = viewMatrix * vec4(wp, 1.0);
+  vZ = -mv.z;
+  gl_Position = projectionMatrix * mv;
+  vec2 c = vec2(q.x * flip, q.y) * 0.5 + 0.5; c = c * 0.98 + 0.01;
+  float f0 = floor(iA.y); vUv0 = tile(f0, c); vUv1 = tile(iB.y, c);
+  vec3 T = R * flip;
+  vL0 = vL1 = vL2 = vL3 = vL4 = vL5 = vec3(0.0);
+  // ambient
+  vec3 amb = (uSkyCol + uGndCol) * 0.5;
+  vL0 += fxAmbient(T) * 0.8; vL1 += fxAmbient(-T) * 0.8; vL2 += fxAmbient(U) * 0.8; vL3 += fxAmbient(-U) * 0.8; vL4 += fxAmbient(fwd) * 0.8; vL5 += amb * 0.8;
+  addL(vec3(dot(uSunDir, T), dot(uSunDir, U), dot(uSunDir, fwd)), uSunCol);
+  vec3 ld; vec3 lc = fxLocal(iPos.xyz, ld);
+  addL(vec3(dot(ld, T), dot(ld, U), dot(ld, fwd)), lc);
+  // near-camera fade
+  float nearK = smoothstep(0.15, 0.6 + iPos.w * 0.8, -(viewMatrix * vec4(iPos.xyz, 1.0)).z);
+  vCol = vec4(iCol.rgb, iCol.a * nearK);
+  vP = vec4(fract(iA.y), iA.z, iB.x, max(iPos.w * 0.6, 0.05));
+  vFogK = fxFog(vZ);
+}`;
+
+const VOL_FS = /* glsl */`
+uniform sampler2D uVolA; uniform sampler2D uVolB; uniform vec4 uFog; uniform float uExposure; uniform float uFireGain;
+varying vec2 vUv0; varying vec2 vUv1; varying vec4 vCol; varying vec4 vP; varying vec3 vL0; varying vec3 vL1; varying vec3 vL2; varying vec3 vL3; varying vec3 vL4; varying vec3 vL5;
+varying float vZ; varying float vFogK;
+${GRAB_GLSL}
+${OUT_GLSL}
+vec3 fireRamp(float e) {
+  // black body-ish ramp: deep red -> orange -> yellow -> pale
+  vec3 c = mix(vec3(0.0), vec3(0.55, 0.06, 0.005), smoothstep(0.0, 0.3, e));
+  c = mix(c, vec3(1.6, 0.36, 0.03), smoothstep(0.2, 0.7, e));
+  c = mix(c, vec3(3.2, 1.25, 0.18), smoothstep(0.6, 1.2, e));
+  return mix(c, vec3(6.0, 3.6, 1.3), smoothstep(1.2, 2.2, e));
+}
+void main() {
+  vec4 A = texture2D(uVolA, vUv0), B = texture2D(uVolB, vUv0);
+  #ifdef BLEND
+  A = mix(A, texture2D(uVolA, vUv1), vP.x); B = mix(B, texture2D(uVolB, vUv1), vP.x);
+  #endif
+  float d = A.a;
+  // erosion eats thin edges first, so puffs dissolve instead of just fading
+  float er = vP.z;
+  float a = clamp((d - er) / max(1.0 - er, 0.05), 0.0, 1.0);
+  float soft = fxSoft(vZ, vP.w);
+  float k = vCol.a * soft;
+  vec3 L = vL0 * A.r + vL2 * A.g + vL4 * A.b + vL1 * B.r + vL3 * B.g + vL5 * B.b;
+  vec3 col = L * vCol.rgb;
+  float alpha = a * k;
+  vec3 em = vec3(0.0);
+  if (vP.y > 0.0) {
+    float e = B.a * B.a * 2.0;
+    float h = vP.y;
+    e = max(e * min(h, 1.5) - max(0.0, 1.0 - h) * 0.35, 0.0);
+    em = fireRamp(e) * uFireGain * uExposure;
+    // fire is partly self-occluding so it keeps its shape against bright backgrounds
+    // emission is stored premultiplied; overlapping flames must not simply pile up to white
+    float cover = clamp(e * 1.5, 0.0, 1.0);
+    em *= k * (0.55 + 0.45 * cover);
+    col *= 1.0 - cover * 0.7;
+    alpha = max(alpha, cover * 0.8 * k);
+  } else if (vP.y < 0.0) { em = vCol.rgb * (-vP.y) * uExposure * alpha; }
+  col = mix(col, uFog.rgb, vFogK);
+  em *= 1.0 - vFogK;
+  if (alpha + em.r + em.g < 0.003) discard;
+  #if defined( TONE_MAPPING )
+  vec3 o;
+  if (em.r + em.g + em.b > 0.0) { float m = clamp(max(alpha, 0.35), 0.0, 1.0); o = fxOut((col * alpha + em) / m) * m; }
+  else o = fxOut(col) * alpha;
+  gl_FragColor = vec4(o, alpha);
+  #else
+  gl_FragColor = vec4(col * alpha + em, alpha);
+  #endif
+}`;
+
+export class Volumes {
+  constructor(ctx, max) {
+    this.ctx = ctx; this.pool = new Pool(max);
+    const hi = ctx.detail >= 2;
+    this.mat = new THREE.ShaderMaterial({
+      ...PREMUL, vertexShader: VOL_VS, fragmentShader: VOL_FS, defines: hi ? { BLEND: 1 } : {},
+      uniforms: { ...shared(ctx), uVolA: { value: ctx.tex.volA }, uVolB: { value: ctx.tex.volB }, uGrid: { value: new THREE.Vector2(...ctx.tex.volGrid) }, uFireGain: { value: TUNE.fireGain ?? 1 } },
+    });
+    this.batch = new QuadBatch(max, { iPos: 4, iCol: 4, iA: 4, iB: 4 }, this.mat, 10);
+    this.batch.mesh.name = 'fx:volumes';
+    useGrab(ctx, this.batch.mesh, false, true);
+    ctx.group.add(this.batch.mesh);
+    this.keys = new Float32Array(max); this.idx = [];
+  }
+  get count() { return this.pool.count; }
+  // seq: 'smoke' | 'wisp' | 'blast' | 'roll' | 'flame'
+  add(seq, x, y, z, life, s0, s1) {
+    const p = this.pool.alloc(), r = this.ctx.rng, [f0, fn] = VOL[seq];
+    p.x = x; p.y = y; p.z = z; p.life = life; p.s0 = s0; p.s1 = s1; p.f0 = f0; p.fn = fn; p.seed = r() * 100;
+    p.rot = r() * 6.283; p.spin = r.sym(0.4); p.flip = r() < 0.5 ? -1 : 1; p.grow = 2.5; p.fin = 0.08; p.fout = 0.55; p.drag = 1.5;
+    if (seq === 'flame') { p.fps = 22; p.upright = 1; p.rot = 0; p.spin = 0; p.heat = 1; p.hold = r() * fn; }
+    else if (seq === 'blast' || seq === 'roll') { p.heat = 1; p.fin = 0.02; p.fout = 0.3; p.r = p.g = p.b = 0.12; }
+    else if (seq === 'smoke') { p.hold = r() * 0.3; }
+    return p;
+  }
+  update(dt) {
+    const L = this.pool.live, w = this.ctx.wind, t = this.ctx.time;
+    for (let i = L.length - 1; i >= 0; i--) {
+      const p = L[i]; p.age += dt;
+      if (p.age < 0) continue;
+      if (p.age >= p.life) { this.pool.kill(i); continue; }
+      const k = Math.exp(-p.drag * dt);
+      const wx = w[0] * p.wind, wy = w[1] * p.wind, wz = w[2] * p.wind;
+      p.vx = wx + (p.vx - wx) * k; p.vy = wy + (p.vy - wy) * k - p.grav * dt; p.vz = wz + (p.vz - wz) * k;
+      if (p.turb) { const s = p.seed; p.vx += Math.sin(t * 1.3 + s + p.y) * p.turb * dt; p.vy += Math.sin(t * 1.1 + s * 1.7 + p.z) * p.turb * 0.6 * dt; p.vz += Math.cos(t * 1.2 + s * 2.3 + p.x) * p.turb * dt; }
+      p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.rot += p.spin * dt;
+      if (p.y < p.floor) { p.y = p.floor; if (p.vy < 0) { p.vx *= 1.02; p.vz *= 1.02; p.vy *= -0.1; } }
+      if (p.y > p.ceil) { p.y = p.ceil; if (p.vy > 0) p.vy = 0; }
+    }
+  }
+  draw(cam) {
+    const L = this.pool.live, B = this.batch, e = cam.matrixWorldInverse.elements;
+    const idx = this.idx; idx.length = 0;
+    for (let i = 0; i < L.length; i++) { const p = L[i]; if (p.age < 0) continue; this.keys[i] = e[2] * p.x + e[6] * p.y + e[10] * p.z + e[14]; idx.push(i); }
+    const K = this.keys; idx.sort((a, b) => K[a] - K[b]);
+    const P4 = B.a.iPos, C = B.a.iCol, A = B.a.iA, Bb = B.a.iB;
+    for (let n = 0; n < idx.length; n++) {
+      const p = L[idx[n]], u = p.age / p.life, o = n * 4;
+      const g = p.grow > 0 ? (1 - Math.exp(-p.grow * u)) / (1 - Math.exp(-p.grow)) : u;
+      let a = p.a; if (u < p.fin) a *= u / p.fin; const fo = 1 - p.fout; let fade = 0; if (u > fo) { fade = (u - fo) / p.fout; a *= 1 - fade * fade * (3 - 2 * fade); }
+      P4[o] = p.x; P4[o + 1] = p.y; P4[o + 2] = p.z; P4[o + 3] = p.s0 + (p.s1 - p.s0) * g;
+      if (p.r1 >= 0) { C[o] = p.r + (p.r1 - p.r) * u; C[o + 1] = p.g + (p.g1 - p.g) * u; C[o + 2] = p.b + (p.b1 - p.b) * u; } else { C[o] = p.r; C[o + 1] = p.g; C[o + 2] = p.b; }
+      C[o + 3] = a;
+      let f, f1;
+      if (p.fps) { const ff = (p.hold + p.age * p.fps) % p.fn; const i0 = Math.floor(ff); f = p.f0 + ff; f1 = p.f0 + (i0 + 1) % p.fn; }
+      else { const ff = Math.min(p.fn - 1.001, (p.hold + (1 - p.hold) * u) * (p.fn - 1)); f = p.f0 + ff; f1 = Math.min(p.f0 + p.fn - 1, Math.floor(f) + 1); }
+      A[o] = p.rot; A[o + 1] = f; A[o + 2] = p.heat > 0 ? Math.max(0.0001, p.heat * Math.max(0, 1 - p.cool * u)) : -p.emis; A[o + 3] = p.aspect;
+      Bb[o] = Math.min(0.95, p.erode * (0.3 + 0.7 * u) + (p.erode ? fade * 0.5 : 0)); Bb[o + 1] = f1; Bb[o + 2] = p.flip; Bb[o + 3] = p.upright;
+    }
+    B.n = idx.length; B.flush();
+  }
+  clear() { this.pool.clear(); this.batch.n = 0; this.batch.flush(); }
+}
+
+// ------------------------------------------------------------------ sprites
+const SPR_VS = /* glsl */`
+attribute vec4 iPos; attribute vec4 iAx; attribute vec4 iCol; attribute vec4 iA; attribute vec4 iB;
+uniform vec2 uGrid; uniform float uPx;
+varying vec2 vUv; varying vec4 vCol; varying vec4 vM; varying vec2 vQ; varying float vZ;
+${LIGHT_GLSL}
+void main() {
+  // iA: tile, rot, mode, add     iB: lit, aspect, glyph, minpx
+  float mode = iA.z; vec2 q = position.xy; vec3 c = iPos.xyz; float s = iPos.w;
+  vec3 right = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]);
+  vec3 up = vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]);
+  float vz = max(-(viewMatrix * vec4(c, 1.0)).z, 0.01);
+  float alphaK = 1.0;
+  // keep sub-pixel sprites stable by widening and dimming them
+  float minS = uPx * vz * iB.w;
+  if (s < minS) { alphaK = max(s / minS, 0.0); alphaK *= mix(1.0, alphaK, 0.5); s = minS; }
+  vec3 wp;
+  if (mode < 0.5) { // billboard
+    float cs = cos(iA.y), sn = sin(iA.y); vec2 r = vec2(q.x * cs - q.y * sn, q.x * sn + q.y * cs);
+    wp = c + (right * r.x + up * r.y * iB.y) * s;
+  } else if (mode < 1.5) { // stretched along iAx (length in iAx.w), centred, facing camera around the axis
+    vec3 ax = iAx.xyz; vec3 toC = normalize(cameraPosition - c); vec3 sd = cross(ax, toC); float l = length(sd); sd = l > 1e-4 ? sd / l : right;
+    float hl = max(iAx.w, s);
+    wp = c + ax * q.x * hl + sd * q.y * s;
+  } else if (mode < 2.5) { // flat, normal = iAx.xyz
+    vec3 n = iAx.xyz; vec3 t = normalize(abs(n.y) < 0.99 ? cross(n, vec3(0.0, 1.0, 0.0)) : cross(n, vec3(1.0, 0.0, 0.0))); vec3 b = cross(n, t);
+    float cs = cos(iA.y), sn = sin(iA.y); vec2 r = vec2(q.x * cs - q.y * sn, q.x * sn + q.y * cs);
+    wp = c + (t * r.x + b * r.y * iB.y) * s;
+  } else { // anchored streak: from c along iAx for iAx.w (full length), x=0 at c
+    vec3 ax = iAx.xyz; vec3 mid = c + ax * iAx.w * 0.5; vec3 toC = normalize(cameraPosition - mid); vec3 sd = cross(ax, toC); float l = length(sd); sd = l > 1e-4 ? sd / l : right;
+    wp = c + ax * (q.x * 0.5 + 0.5) * iAx.w + sd * q.y * s;
+  }
+  vec4 mv = viewMatrix * vec4(wp, 1.0); vZ = -mv.z; gl_Position = projectionMatrix * mv;
+  vec2 grid = iB.z > 0.5 ? vec2(8.0) : uGrid;
+  float f = mod(iA.x, grid.x * grid.y);
+  vec2 cc = q * 0.5 + 0.5; vQ = q;
+  vUv = (vec2(mod(f, grid.x), floor(f / grid.x)) + vec2(cc.x, 1.0 - cc.y) * 0.98 + 0.01) / grid;
+  vec3 col = iCol.rgb;
+  if (iB.x > 0.0) {
+    vec3 ld; vec3 lc = fxLocal(c, ld);
+    vec3 toC = normalize(cameraPosition - c);
+    float back = pow(max(dot(-toC, uSunDir), 0.0), 4.0);
+    vec3 L = (uSkyCol + uGndCol) * 0.5 + uSunCol * (0.55 + back * 1.5) + lc;
+    col = mix(col * uExposure, col * L, iB.x);
+  } else col *= uExposure;
+  float fog = fxFog(vZ);
+  vCol = vec4(col, iCol.a * alphaK * (1.0 - fog * 0.8) * smoothstep(0.05, 0.3, vz));
+  vM = vec4(iA.w, iB.z, mode > 1.5 && mode < 2.5 ? 0.0 : min(s, 0.5), 0.0);
+}`;
+const SPR_FS = /* glsl */`
+uniform sampler2D uSpr; uniform sampler2D uGlyph;
+varying vec2 vUv; varying vec4 vCol; varying vec4 vM; varying vec2 vQ; varying float vZ;
+${GRAB_GLSL}
+${OUT_GLSL}
+void main() {
+  float m;
+  if (vM.y > 0.5) { vec2 g = texture2D(uGlyph, vUv).rg; m = g.r + g.g * 0.35; } else m = texture2D(uSpr, vUv).r;
+  float a = m * vCol.a;
+  if (vM.z > 0.08) a *= fxSoft(vZ, vM.z);
+  if (a < 0.002) discard;
+  float cover = clamp(a, 0.0, 1.0) * (1.0 - vM.x);
+  #if defined( TONE_MAPPING )
+  vec3 o = vM.x > 0.5 ? fxAdd(vCol.rgb * a) : fxOut(vCol.rgb) * a;
+  #else
+  vec3 o = vCol.rgb * a;
+  #endif
+  gl_FragColor = vec4(o, cover);
+}`;
+
+export const MODE = { bill: 0, axis: 1, flat: 2, beam: 3 };
+
+export class Sprites {
+  constructor(ctx, max) {
+    this.ctx = ctx; this.pool = new Pool(max);
+    this.mat = new THREE.ShaderMaterial({
+      ...PREMUL, side: THREE.DoubleSide, vertexShader: SPR_VS, fragmentShader: SPR_FS,
+      uniforms: { ...shared(ctx), uSpr: { value: ctx.tex.sprites }, uGlyph: { value: ctx.tex.glyphs }, uGrid: { value: new THREE.Vector2(...ctx.tex.sprGrid) }, uPx: ctx.uPx },
+    });
+    this.batch = new QuadBatch(max + 1500, { iPos: 4, iAx: 4, iCol: 4, iA: 4, iB: 4 }, this.mat, 30);
+    this.batch.mesh.name = 'fx:sprites';
+    useGrab(ctx, this.batch.mesh, false, true);
+    ctx.group.add(this.batch.mesh);
+    this.imm = 0;
+  }
+  get count() { return this.pool.count; }
+  add(tile, x, y, z, life, s0, s1 = s0) {
+    const p = this.pool.alloc();
+    p.tile = typeof tile === 'string' ? SPR[tile] ?? 0 : tile; p.x = x; p.y = y; p.z = z; p.life = life; p.s0 = s0; p.s1 = s1;
+    p.fin = 0; p.fout = 0.6; p.grow = 0; p.seed = this.ctx.rng() * 100; p.stretch = 0;
+    return p;
+  }
+  glyph(x, y, z, life, s) { const p = this.add(this.ctx.rng.int(64), x, y, z, life, s); p.coll = 0; p.soft = 1; return p; }
+
+  update(dt) {
+    const L = this.pool.live, w = this.ctx.wind, t = this.ctx.time, C = this.ctx.col;
+    for (let i = L.length - 1; i >= 0; i--) {
+      const p = L[i]; p.age += dt;
+      if (p.age < 0) continue;
+      if (p.age >= p.life) { if (p.die) { const f = p.die; p.die = null; f(p, false); } this.pool.kill(i); continue; }
+      if (p.hold) continue;
+      if (p.drag) { const k = Math.exp(-p.drag * dt), wx = w[0] * p.wind, wy = w[1] * p.wind, wz = w[2] * p.wind; p.vx = wx + (p.vx - wx) * k; p.vy = wy + (p.vy - wy) * k; p.vz = wz + (p.vz - wz) * k; }
+      else if (p.wind) { p.x += w[0] * p.wind * dt; p.z += w[2] * p.wind * dt; }
+      p.vy -= p.grav * dt;
+      if (p.turb) { const s = p.seed; p.vx += Math.sin(t * 2.1 + s + p.y * 2) * p.turb * dt; p.vy += Math.sin(t * 1.7 + s * 1.7 + p.z * 2) * p.turb * dt; p.vz += Math.cos(t * 1.9 + s * 2.3 + p.x * 2) * p.turb * dt; }
+      if (p.flutter) { const s = p.seed + p.age * 5; p.vx += Math.sin(s) * p.flutter * dt; p.vz += Math.cos(s * 0.8) * p.flutter * dt; }
+      p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.rot += p.spin * dt;
+      let hit = false, nx = 0, ny = 1, nz = 0;
+      if (p.coll && p.bounce > -1) {
+        const h = C.contact(p.x, p.y, p.z, 0.01);
+        if (h) { hit = true; nx = h.nx; ny = h.ny; nz = h.nz; p.x += nx * h.d; p.y += ny * h.d; p.z += nz * h.d; }
+      } else if (p.y < p.floor) { hit = true; p.y = p.floor; }
+      if (hit) {
+        if (p.die) { const f = p.die; p.die = null; f(p, true); this.pool.kill(i); continue; }
+        if (p.bounce < 0) { this.pool.kill(i); continue; }
+        const vn = p.vx * nx + p.vy * ny + p.vz * nz;
+        if (vn < 0) { const j = -(1 + p.bounce) * vn; p.vx = (p.vx + j * nx) * 0.8; p.vy = (p.vy + j * ny) * (ny > 0.5 ? 1 : 0.8); p.vz = (p.vz + j * nz) * 0.8; }
+        if (p.bounce === 0 || (ny > 0.5 && Math.abs(p.vy) < 0.3 && p.grav > 0)) { p.vx = p.vy = p.vz = 0; p.hold = 1; p.spin = 0; if (p.mode === 1) { p.mode = 0; } }
+      }
+    }
+  }
+
+  // Immediate sprite for this frame only.
+  put(tile, x, y, z, s, r, g, b, a, add = 1, mode = 0, ax = 0, ay = 1, az = 0, len = 0, rot = 0, lit = 0, aspect = 1, glyph = 0) {
+    const B = this.batch; if (B.n >= B.max) return; const o = B.n++ * 4, A = B.a;
+    A.iPos[o] = x; A.iPos[o + 1] = y; A.iPos[o + 2] = z; A.iPos[o + 3] = s;
+    A.iAx[o] = ax; A.iAx[o + 1] = ay; A.iAx[o + 2] = az; A.iAx[o + 3] = len;
+    A.iCol[o] = r; A.iCol[o + 1] = g; A.iCol[o + 2] = b; A.iCol[o + 3] = a;
+    A.iA[o] = tile; A.iA[o + 1] = rot; A.iA[o + 2] = mode; A.iA[o + 3] = add;
+    A.iB[o] = lit; A.iB[o + 1] = aspect; A.iB[o + 2] = glyph; A.iB[o + 3] = 0.75;
+  }
+  begin() { this.batch.n = 0; }
+  draw() {
+    const L = this.pool.live, t = this.ctx.time;
+    for (let i = 0; i < L.length; i++) {
+      const p = L[i]; if (p.age < 0) continue;
+      const u = p.age / p.life, g = p.grow > 0 ? 1 - (1 - u) ** (1 + p.grow) : u;
+      let a = p.a; if (u < p.fin) a *= u / p.fin; const fo = 1 - p.fout; if (u > fo) a *= 1 - (u - fo) / p.fout;
+      if (p.flick) a *= 1 - p.flick * (0.5 + 0.5 * Math.sin(t * 40 + p.seed * 10) * Math.sin(t * 17 + p.seed));
+      let r = p.r, gg = p.g, b = p.b;
+      if (p.r1 >= 0) { r += (p.r1 - r) * u; gg += (p.g1 - gg) * u; b += (p.b1 - b) * u; }
+      const s = p.s0 + (p.s1 - p.s0) * g;
+      let tile = p.tile; if (p.soft && p.fps) tile = (p.tile + Math.floor(p.age * p.fps) * 7) % 64;
+      if (p.mode === 1 && p.stretch) {
+        const sp = Math.hypot(p.vx, p.vy, p.vz);
+        if (sp > 1e-3) { const hl = Math.max(s, sp * p.stretch * 0.5), ix = p.vx / sp, iy = p.vy / sp, iz = p.vz / sp; this.put(tile, p.x - ix * hl * 0.7, p.y - iy * hl * 0.7, p.z - iz * hl * 0.7, s, r, gg, b, a, p.add, 1, ix, iy, iz, hl, 0, p.lit); continue; }
+        this.put(tile === SPR.streak ? SPR.dot : tile, p.x, p.y, p.z, s * 1.5, r, gg, b, a, p.add, 0, 0, 1, 0, 0, 0, p.lit); continue;
+      }
+      this.put(tile, p.x, p.y, p.z, s, r, gg, b, a, p.add, p.mode, p.ax, p.ay, p.az, p.emis ? p.emis + (p.cool - p.emis) * g : 0, p.rot, p.lit, p.aspect, p.soft);
+    }
+    this.batch.flush();
+  }
+  clear() { this.pool.clear(); this.batch.n = 0; this.batch.flush(); }
+}
+
+// Terse setters used by effect recipes.
+export const vel = (p, x, y, z) => { p.vx = x; p.vy = y; p.vz = z; return p; };
+export const velv = (p, d, s = 1) => { p.vx = d[0] * s; p.vy = d[1] * s; p.vz = d[2] * s; return p; };
+export const rgb = (p, c, k = 1) => { p.r = c[0] * k; p.g = c[1] * k; p.b = c[2] * k; return p; };
+export const rgb1 = (p, c, k = 1) => { p.r1 = c[0] * k; p.g1 = c[1] * k; p.b1 = c[2] * k; return p; };
+// Fixed-axis sprite with half length (mode 1) or full length (mode 3).
+export const axis = (p, d, l0, l1 = l0, mode = 1) => { p.mode = mode; p.ax = d[0]; p.ay = d[1]; p.az = d[2]; p.emis = l0; p.cool = l1; return p; };
+export const flat = (p, n) => { p.mode = 2; p.ax = n[0]; p.ay = n[1]; p.az = n[2]; return p; };

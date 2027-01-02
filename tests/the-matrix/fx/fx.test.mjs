@@ -1,0 +1,215 @@
+// node --test tests/the-matrix/fx/fx.test.mjs
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
+import { makeFx, DEF } from './harness.mjs';
+import { FX, EMITTERS, SURFACES, MATERIALS } from '../../../games/the-matrix/core/vocab.js';
+import { TUNE } from '../../../games/the-matrix/fx/tuning.js';
+import { makeRng, surfaceOf, color, toHex } from '../../../games/the-matrix/fx/util.js';
+import { boxHull, cylHull, voronoi, seedsIn, measure, glassPattern, area2 } from '../../../games/the-matrix/fx/fracture.js';
+import { Body, Physics } from '../../../games/the-matrix/fx/physics.js';
+import { Collide } from '../../../games/the-matrix/fx/collide.js';
+import { RopeSim } from '../../../games/the-matrix/fx/soft.js';
+import { World } from '../../../games/the-matrix/core/world.js';
+
+const actor = (p = [0, 0, 0], o = {}) => ({ id: 'a', pos: [...p], yaw: 0, height: 1.8, chest: [p[0], p[1] + 1.3, p[2]], fx: {}, base: 'idle', mode: 'ground', at(r, u, f) { return [p[0] - r, p[1] + u, p[2] + f]; }, ...o });
+const finite = (arr, n, what) => { for (let i = 0; i < n; i++) if (!Number.isFinite(arr[i])) assert.fail(`${what}: non-finite value at ${i}`); };
+function sane(fx, what) {
+  const c = fx.ctx;
+  for (const B of [c.vol.batch, c.spr.batch, c.dist.batch, c.bullets.wake]) for (const k in B.a) finite(B.a[k], B.n * 4, `${what} ${k}`);
+  finite(c.rib.P, c.rib.n * 3, `${what} ribbons`); finite(c.rib.C, c.rib.n * 4, `${what} ribbons`);
+  for (const b of c.phys.bodies) finite([...b.p, ...b.q, ...b.v], 10, `${what} body`);
+}
+const box = (T, R, s = [1, 1, 1], p = [0, s[1] / 2, 0]) => { const m = new T.Mesh(new T.BoxGeometry(...s), new T.MeshStandardMaterial()); m.position.fromArray(p); R.scene.add(m); return m; };
+
+test('keeps the placeholder interface', async () => {
+  const { fx } = await makeFx();
+  for (const k of ['preload', 'setWorld', 'spawn', 'emit', 'bullets', 'shatter', 'restore', 'body', 'rope', 'cloth', 'decal', 'codeRain', 'update', 'clear', 'dispose']) assert.equal(typeof fx[k], 'function', k);
+  assert.ok(fx.group && fx.world);
+  const e = fx.emit('smoke', { pos: [0, 0, 0] }); assert.ok(e.object && e.set && e.stop);
+  const c = fx.codeRain(); assert.ok(c.object && c.material && c.set && c.dispose);
+  const r = fx.rope(); r.set([0, 0, 0], [1, 1, 1]); assert.ok(r.object); r.remove();
+  const cl = fx.cloth({ w: 1, h: 1, pos: [0, 1, 0] }); assert.ok(cl.object); cl.remove();
+  const b = fx.body(null, { vel: [1, 0, 0] }); assert.deepEqual(b.vel, [1, 0, 0]); b.remove();
+  fx.dispose();
+});
+
+test('every vocabulary effect runs with bare, full and actor options', async () => {
+  const { fx, run } = await makeFx({ q: { particles: 0.5, debris: 0.5 } });
+  for (const n of FX) {
+    assert.ok(fx.names.fx.includes(n), `missing ${n}`);
+    fx.spawn(n, { pos: [0, 1, 0] }); run(0.3, 1 / 30); sane(fx, n); fx.clear();
+    fx.spawn(n, { pos: [0, 1, -3.8], dir: [0, 0, -1], normal: [0, 0, 1], to: [2, 1, 0], scale: 2, color: '#ff0000', surface: 'metal' }); run(4.5, 1 / 15); sane(fx, n);
+    assert.equal(fx.stats().tasks, 0, `${n} left a task running`); fx.clear();
+    fx.spawn(n, {}); run(0.1, 1 / 30); sane(fx, n); fx.clear();
+    const a = actor(); fx.spawn(n, { actor: a, pos: [...a.pos], onActor: true }); run(0.4, 1 / 30); sane(fx, n); fx.clear();
+    assert.equal(fx.ctx.light.held.length, 0, `${n} leaked a light`);
+  }
+});
+
+test('variants and extreme scales stay finite', async () => {
+  const { fx, run } = await makeFx({ q: { particles: 0.4, debris: 0.4 } });
+  const V = { explosion: ['default', 'elevator', 'crash', 'ground', 'air'], electric: ['arc', 'rifle', 'body'], shockwave: ['ground', 'air', 'wall'], ripple: ['water', 'mirror'], goo: ['goo', 'chrome', 'water'], blood: ['pool'], light_burst: ['pulse', 'full', 'release'], jack_in: ['chair', 'arrive'], lightning: ['sky'] };
+  for (const [n, ks] of Object.entries(V)) for (const kind of ks) { fx.spawn(n, { pos: [0, 0.5, 0], kind, dir: [0, 0, 1] }); run(1, 1 / 20); sane(fx, `${n}/${kind}`); fx.clear(); }
+  for (const [n, scale] of [['explosion', 6], ['fireball', 6], ['glass_shatter', 8], ['splash', 8], ['lightning', 10], ['shockwave', 6], ['debris', 0.2]]) { fx.spawn(n, { pos: [0, 20, 0], scale, kind: 'crash' }); run(0.5, 1 / 20); sane(fx, n); fx.clear(); }
+  fx.spawn('shatter_body', { pos: [0, 1.3, 0], actor: actor() }); fx.spawn('light_burst', { pos: [0, 1.3, 0], scale: 2 }); run(2.5, 1 / 20);
+  assert.equal(fx.stats().tasks, 0);
+});
+
+test('every surface and library material takes an impact', async () => {
+  const { fx, run } = await makeFx();
+  for (const m of MATERIALS) assert.ok(SURFACES.includes(surfaceOf(m)), m);
+  assert.equal(surfaceOf('marble_dark'), 'stone'); assert.equal(surfaceOf('paper_screen'), 'paper');
+  for (const s of SURFACES) { fx.spawn('impact', { pos: [0, 1, -3.8], normal: [0, 0, 1], dir: [0, 0, -1], surface: s }); run(0.1, 1 / 30); sane(fx, s); }
+  fx.clear();
+  fx.spawn('impact', { pos: [0, 1, -3.8], dir: [0, 0, -1] }); // surface and normal inferred from the world
+  assert.equal(fx.stats().decals, 1);
+  fx.spawn('bullet_hole', { pos: [0, 1, -3.8], normal: [0, 0, 1] });
+  assert.equal(fx.stats().decals, 1, 'duplicate hole in the same frame is merged');
+});
+
+test('onActor anchors body effects at the chest and ground effects at the feet', async () => {
+  const { fx } = await makeFx(); const seen = [];
+  for (const n of ['hit', 'land_dust']) fx.register(n, e => seen.push(e));
+  const a = actor([1, 0, 1]);
+  fx.spawn('hit', { actor: a, pos: [1, 0, 1], onActor: true });
+  fx.spawn('land_dust', { actor: a, pos: [1, 0, 1], onActor: true });
+  fx.spawn('hit', { actor: a, pos: [1, 0.5, 1] });
+  fx.spawn('hit', { actor: a });
+  fx.spawn('hit', { at: a, pos: [1, 0, 1] });
+  assert.deepEqual(seen.map(e => e.pos[1]), [1.3, 0, 0.5, 1.3, 1.3]);
+});
+
+test('every emitter runs, updates and stops cleanly', async () => {
+  const { fx, run } = await makeFx({ q: { particles: 0.5 } });
+  fx.clear(); const base = fx.group.children.length;
+  for (const n of [...EMITTERS, 'snow']) {
+    assert.ok(fx.names.emitters.includes(n), `missing ${n}`);
+    const hs = [fx.emit(n, { pos: [0, 2, 0] }), fx.emit(n, { pos: [0, 1, 0], size: [4, 3, 4], to: [1, 1, 1], dir: [1, 0, 0], prewarm: true }), fx.emit(n, {})];
+    run(0.8, 1 / 30); sane(fx, n);
+    hs[0].set({ pos: [1, 2, 0], intensity: 0.5 }); assert.equal(hs[0].object.position.x, 1);
+    hs[1].set({ on: false }); run(0.2, 1 / 30); hs.forEach(h => h.stop()); run(0.6, 1 / 30);
+    assert.equal(fx.stats().emitters, 0, n); assert.equal(fx.ctx.light.held.length, 0, n);
+    assert.equal(fx.group.children.filter(c => !/^fx:(rock|flake|splinter|shell|shard|paper)$/.test(c.name)).length, base, `${n} leaked objects`);
+    fx.clear();
+  }
+});
+
+test('lifetimes: set-built and persistent things survive clear()', async () => {
+  const { fx, run, world } = await makeFx();
+  fx.setWorld(world, DEF);
+  const built = fx.rope({ a: [0, 3, 0], b: [2, 3, 0] }); run(0.1);
+  const temp = fx.rope({ a: [0, 3, 0], b: [2, 3, 0] }), kept = fx.emit('fire', { pos: [0, 0, 0], persistent: true }), e = fx.emit('fire', { pos: [1, 0, 0] });
+  fx.decal('crack', [0, 0, 0], [0, 1, 0], { persist: true }); fx.decal('crack', [1, 0, 0]);
+  fx.clear();
+  assert.ok(built.object.parent && !temp.object.parent && kept.object.parent && !e.object.parent);
+  assert.equal(fx.stats().decals, 1);
+  fx.setWorld(world, DEF);
+  assert.ok(!built.object.parent); assert.equal(fx.stats().emitters, 0); assert.equal(fx.stats().decals, 0);
+});
+
+test('output is deterministic and never touches Math.random', async () => {
+  const dir = new URL('../../../games/the-matrix/fx/', import.meta.url);
+  for (const f of readdirSync(dir)) if (f.endsWith('.js')) assert.doesNotMatch(readFileSync(new URL(f, dir), 'utf8'), /Math\.random|Date\.now|performance\.now/, f);
+  const shot = async () => {
+    const { fx, run, R, THREE } = await makeFx({ q: { particles: 0.5, debris: 0.5 } });
+    fx.clear();
+    fx.spawn('explosion', { pos: [0, 0.5, 0] }); fx.spawn('impact', { pos: [0, 1, -3.8], normal: [0, 0, 1], surface: 'metal' }); fx.emit('fire', { pos: [2, 0, 2] });
+    const h = fx.shatter(box(THREE, R, [1, 2, 1], [-1, 1, 1]), { dir: [1, 0, 0] }); run(0.6, 1 / 30);
+    return [Array.from(fx.ctx.spr.batch.a.iPos.slice(0, fx.ctx.spr.batch.n * 4)), Array.from(fx.ctx.vol.batch.a.iPos.slice(0, fx.ctx.vol.batch.n * 4)), h.bodies.map(b => b.p)];
+  };
+  assert.deepEqual(await shot(), await shot());
+});
+
+test('quality scales particle counts and budgets hold', async () => {
+  const count = async k => { const { fx, run } = await makeFx({ q: { particles: k, debris: k } }); fx.spawn('sparks', { pos: [0, 1, 0], count: 200 }); run(1 / 60); return fx.stats().sprites; };
+  const lo = await count(0.2), hi = await count(1); assert.ok(lo < hi * 0.4, `${lo} vs ${hi}`);
+  const { fx, run } = await makeFx({ q: { particles: 0.2, debris: 0.2, detail: 0, cloth: 0 } });
+  for (let i = 0; i < 300; i++) { fx.spawn('impact', { pos: [(i % 20) * 0.3 - 3, 1 + (i % 7) * 0.2, -3.8], normal: [0, 0, 1], surface: i % 2 ? 'metal' : 'stone' }); fx.spawn('shell', { pos: [0, 1, 0] }); if (i % 10 === 0) run(1 / 30, 1 / 30); }
+  const s = fx.stats(); assert.ok(s.sprites <= fx.ctx.spr.pool.max && s.volumes <= fx.ctx.vol.pool.max && s.decals <= fx.ctx.decals.max && s.debris < 600);
+});
+
+test('flash setting scales screen flashes and lights', async () => {
+  const probe = async flash => { const { fx, run, flashes } = await makeFx({ settings: { flash } }); fx.spawn('flash', { pos: [0, 1, 3] }); run(1 / 60); return [fx.ctx.screen.U.uFlash.value.w, flashes[0]?.[2] || 0]; };
+  const on = await probe(1), off = await probe(0);
+  assert.ok(on[0] > 0 && off[0] === 0 && off[1] < on[1]);
+});
+
+test('timing: muzzle flash and tasks end on schedule', async () => {
+  const { fx, run } = await makeFx();
+  fx.spawn('muzzle', { pos: [0, 1, 0], dir: [1, 0, 0] }); run(1 / 60); assert.ok(fx.stats().sprites > 0);
+  run(0.3); assert.equal(fx.stats().sprites, 0);
+  fx.spawn('agent_morph', { actor: actor() }); run(TUNE.morphSec - 0.1); assert.equal(fx.stats().tasks, 1); run(0.2); assert.equal(fx.stats().tasks, 0);
+  fx.spawn('tracer', { pos: [0, 1, 0], to: [0, 1, -30] }); run(0.3); assert.equal(fx.stats().tasks, 0);
+});
+
+test('bullets: trails in slow motion, freeze and drop', async () => {
+  const { fx, run } = await makeFx(); const B = fx.ctx.bullets;
+  const fast = { id: 1, pos: [0, 1, 0], vel: [0, 0, 300], from: [0, 1, -5], t: 0 };
+  fx.bullets([fast]); run(0.05); assert.equal(B.wake.n, 0);
+  const b = { id: 2, pos: [0, 1.5, 0], vel: [0, 0, 20], from: [0, 1.5, -5], t: 0, hostile: true };
+  fx.bullets([b]); run(0.2, 1 / 60, 0.1); assert.equal(B.wake.n, 1); assert.equal(B.mesh.count, 1); sane(fx, 'bullets');
+  b.frozen = true; fx.bullets([b]); run(0.5); assert.ok(fx.ctx.dist.batch.n > 0);
+  fx.bullets([]); assert.equal(B.falling.length, 1); run(3, 1 / 30);
+  assert.ok(B.falling[0].rest && B.falling[0].p[1] < 0.05);
+  const c = { id: 3, pos: [1, 1, 0], vel: [0, -1, 0], from: [1, 1, -3], falling: true, dropped: true };
+  fx.bullets([c]); run(0.1); c.rest = true; fx.bullets([c]); fx.bullets([]); assert.equal(B.falling.length, 1);
+});
+
+test('fracture conserves volume and area', () => {
+  const r = makeRng(3);
+  for (const [hull, stretch] of [[boxHull(0.5, 1, 0.4), [1, 1, 1]], [cylHull(0.5, 1, 0.5), [1, 1, 1]], [boxHull(0.5, 1, 0.4), [1, 4, 1]]]) {
+    const cells = voronoi(hull, seedsIn([0.5, 1, 0.4], 16, r, [0, 0, 0.4], 0.4), stretch);
+    const v = cells.reduce((s, c) => s + measure(c).vol, 0); assert.ok(Math.abs(v - measure(hull).vol) < measure(hull).vol * 0.01, `${v}`);
+  }
+  const a = glassPattern(2, 1.5, 0.3, 0.1, r).reduce((s, p) => s + Math.abs(area2(p)), 0); assert.ok(Math.abs(a - 3) < 0.03, `${a}`);
+});
+
+test('rigid bodies fall, rest and sleep', () => {
+  const col = new Collide(); col.set(new World(DEF)); const P = new Physics(col);
+  const bs = [0, 1, 2].map(i => { const b = new Body().setup([0.2, 0.2, 0.2], 10); b.p = [i * 0.1, 1 + i * 0.6, 2]; b.w = [1, 2, 0.5]; return P.add(b); });
+  for (let i = 0; i < 600; i++) P.update(1 / 60);
+  for (const b of bs) { assert.ok(b.p[1] > 0.15 && b.p[1] < 1, `${b.p}`); assert.ok(b.sleep); }
+  P.blast([0, 0, 2], 5, 8); assert.ok(P.awake > 0);
+});
+
+test('shatter and restore for every kind of object', async () => {
+  const { fx, run, R, THREE } = await makeFx();
+  for (const s of ['stone', 'wood', 'plaster', 'glass', 'metal', 'tile']) {
+    const m = box(THREE, R, s === 'glass' || s === 'plaster' ? [2, 2, 0.05] : [1, 3, 1]);
+    const h = fx.shatter(m, { surface: s, dir: [0, 0, 1], force: 5 });
+    assert.equal(m.visible, false); assert.ok(h.bodies.length >= 4, s); run(1, 1 / 30); sane(fx, s);
+    fx.clear(); assert.ok(fx.restore(m)); assert.equal(m.visible, true); assert.equal(fx.stats().bodies, 0);
+  }
+  const g = new THREE.Group(); for (let i = 0; i < 5; i++) { const f = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.3, 0.3), new THREE.MeshStandardMaterial()); f.name = 'frag_' + i; f.position.set(i * 0.3, 1, 0); g.add(f); }
+  R.scene.add(g); assert.equal(fx.shatter(g).bodies.length, 5);
+  const pillar = box(THREE, R, [1, 4, 1], [0, 2, 1]);
+  for (let i = 0; i < TUNE.chipEvery; i++) fx.chip(pillar, { point: [0, 1.5, 1.5], normal: [0, 0, 1], surface: 'stone' });
+  assert.ok(fx.stats().bodies >= 1 && fx.stats().decals >= 1); fx.restore(pillar); assert.equal(fx.stats().decals, 0);
+  const crate = box(THREE, R, [0.5, 0.5, 0.5], [0, 3, 2]); const b = fx.body(crate, { vel: [1, 0, 0] }); run(2); assert.ok(crate.position.y < 0.5); b.remove();
+});
+
+test('ropes, cloth, code rain and surfaces', async () => {
+  const sim = new RopeSim([0, 5, 0], [3, 5, 0], { length: 3 });
+  for (let i = 0; i < 300; i++) sim.step(1 / 60, null, null);
+  let L = 0; for (let i = 0; i < sim.n; i++) L += Math.hypot(...[0, 1, 2].map(k => sim.p[i * 3 + 3 + k] - sim.p[i * 3 + k])); assert.ok(L < 3.15, `${L}`);
+  const { fx, run } = await makeFx();
+  const r = fx.rope({ a: [0, 3, 0], length: 2, kind: 'cable' }); run(0.5); assert.ok(Math.abs(r.end[1] - 1) < 0.1);
+  for (const kind of ['curtain', 'plastic', 'tarp', 'flag', 'awning']) { const c = fx.cloth({ kind, pos: [0, 2, 0], w: 2, h: 2 }); run(0.3, 1 / 30); c.push([0, 2, 0]); c.tear([0, 2, 0]); finite(c.sim.p, c.sim.p.length, kind); c.remove(); }
+  const c = fx.cloth({ kind: 'sheet', pos: [0, 2, 0] }); c.unpin(); run(2, 1 / 30); assert.ok(c.sim.p[1] < 0.2);
+  for (const mode of ['screen', 'volume', 'plane', 'texture', 'surface']) { const h = fx.codeRain({ mode, pos: [0, 1, 0] }); h.set({ opacity: 0.5, speed: 5 }); run(0.1); h.dispose(); }
+  const ch = fx.chrome({ pos: [0, 1, 0], cracked: true }); assert.equal(ch.heightAt([0, 1, 0]), 0); ch.touch([0, 1, 0]); ch.heal([0, 1, 0], 0.5); run(0.3); assert.ok(ch.heightAt([0, 1, 0]) < 0); ch.remove();
+  const f = fx.facade({ pos: [0, 30, -20] }); f.impact([0, 30, -20], { explode: true, delay: 0.1 }); run(0.5, 1 / 20); assert.ok(f.uniforms.uHole.value.z > 1); f.reset(); fx.clear();
+  const g = fx.rubber({ pos: [0, 0, 0] }); g.impact([0, 0, 0], { depth: 2 }); let low = 0; for (let i = 0; i < 30; i++) { run(1 / 60); low = Math.min(low, g.groundAt([0, 0, 0])); } assert.ok(low < -1.5 && low > -2.6, `${low}`);
+  run(5, 1 / 20); assert.ok(Math.abs(g.groundAt([0, 0, 0])) < 0.03);
+  const l = fx.liquid({ pos: [0, 0.5, 0], kind: 'goo', shape: 'disc' }); assert.equal(l.waves.dent.w, 0);
+  fx.spawn('ripple', { pos: [0, 0.5, 0] }); assert.equal(l.waves.list.length, 1); l.splash([0, 0.5, 0]); l.drain([0, 0.5, 0], { dur: 0.5 }); run(0.6, 1 / 30);
+  fx.clear(); assert.equal(fx.ctx.tracked.size, 0);
+});
+
+test('colour parsing', () => { assert.equal(toHex(color('#336699')), 0x336699); assert.deepEqual(color([0.5, 0.2, 0.1]), [0.5, 0.2, 0.1]); });
+
+test('README documents every effect and emitter', async () => {
+  const doc = readFileSync(new URL('../../../games/the-matrix/fx/README.md', import.meta.url), 'utf8');
+  for (const n of [...FX, ...EMITTERS]) assert.ok(doc.includes('`' + n + '`'), n);
+});

@@ -1,0 +1,231 @@
+// Copies scene colour and depth out of whatever framebuffer the renderer is drawing into,
+// so refraction and soft particles work with any three.js pipeline.
+import * as THREE from '../vendor/three.module.min.js';
+
+export class SceneGrab {
+  constructor(R) {
+    this.R = R; this.renderer = R.renderer || null;
+    this.color = null; this.depth = null;
+    this.colorOk = false; this.depthOk = false;
+    this.ldr = true;           // grabbed colour is already tone mapped and sRGB encoded
+    this.w = 0; this.h = 0; this.vx = 0; this.vy = 0;
+    this.frame = 0; this.colorFrame = -1; this.depthFrame = -1;
+    this.cache = new Map(); this.enabled = true; this.allowColor = true; this.allowDepth = true;
+    this.blank = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); this.blank.needsUpdate = true;
+    this.blankDepth = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); this.blankDepth.needsUpdate = true;
+    this.uniforms = {
+      uSceneColor: { value: this.blank }, uSceneDepth: { value: this.blankDepth },
+      uGrab: { value: new THREE.Vector4(1, 1, 0, 0) },      // 1/w, 1/h, hasColor, hasDepth
+      uGrabOff: { value: new THREE.Vector4(0, 0, 0, 0) },   // viewport x, y, ldr, reversed depth
+      uClip: { value: new THREE.Vector4(0.05, 2000, 0, 0) }, // near, far, ortho, log depth
+    };
+  }
+
+  isMain(cam) {
+    const m = this.R.camera; if (!m || cam === m) return true;
+    if (this.R.fxCamera && cam === this.R.fxCamera) return true;
+    // Some pipelines render through a clone of the main camera.
+    if (!cam.isPerspectiveCamera || cam.userData?.fxSkip) return false;
+    const a = cam.matrixWorld.elements, b = m.matrixWorld.elements;
+    return Math.abs(a[12] - b[12]) + Math.abs(a[13] - b[13]) + Math.abs(a[14] - b[14]) < 0.05 && a[8] * b[8] + a[9] * b[9] + a[10] * b[10] > 0.99;
+  }
+
+  beginFrame() { this.frame++; }
+
+  // Called from onBeforeRender of the first effect that needs the buffers.
+  grab(renderer, cam, wantColor, wantDepth) {
+    const U = this.uniforms;
+    if (!this.enabled || !renderer?.getContext || !this.isMain(cam)) { U.uGrab.value.z = U.uGrab.value.w = 0; return; }
+    const ext = typeof this.R.fxScene === 'function' ? this.R.fxScene() : this.R.fxScene || this.R.getSceneBuffers?.();
+    const caps = renderer.capabilities || {};
+    U.uClip.value.set(cam.near, cam.far, cam.isOrthographicCamera ? 1 : 0, caps.logarithmicDepthBuffer ? 1 : 0);
+    const target = renderer.getRenderTarget();
+    const gl = renderer.getContext();
+    const vp = renderer.getCurrentViewport ? renderer.getCurrentViewport(this._vp ||= new THREE.Vector4()) : null;
+    let vx, vy, w, h;
+    if (vp) { vx = Math.round(vp.x); vy = Math.round(vp.y); w = Math.round(vp.z); h = Math.round(vp.w); }
+    else { const v = gl.getParameter(gl.VIEWPORT); [vx, vy, w, h] = v; }
+    if (w < 2 || h < 2) { U.uGrab.value.z = U.uGrab.value.w = 0; return; }
+    const ldr = !target || (target.texture.type === THREE.UnsignedByteType && renderer.toneMapping !== THREE.NoToneMapping && target.isXRRenderTarget);
+    this.ldr = !!ldr; this.w = w; this.h = h;
+
+    let hasC = false, hasD = false;
+    if (ext?.depth && ext.depth !== target?.depthTexture) { U.uSceneDepth.value = ext.depth; hasD = true; }
+    if (ext?.color && ext.color !== target?.texture) { U.uSceneColor.value = ext.color; hasC = true; }
+
+    const needC = wantColor && this.allowColor && !hasC, needD = wantDepth && this.allowDepth && !hasD && !caps.logarithmicDepthBuffer;
+    if (needC || needD || this.cur) {
+      const e = this.entry(renderer, gl, target, w, h, vx, vy);
+      if (e) {
+        const key = this.frame + ':' + renderer.info.render.frame;
+        if (needD && e.depth && e.depthKey !== key) { this.blit(renderer, gl, e, e.depth, gl.DEPTH_BUFFER_BIT); e.depthKey = key; }
+        if (needC && e.color && e.colorKey !== key) { this.blit(renderer, gl, e, e.color, gl.COLOR_BUFFER_BIT); e.colorKey = key; }
+        if (!hasD && e.depth && e.depthKey === key) { U.uSceneDepth.value = e.depth.tex; hasD = true; }
+        if (!hasC && e.color && e.colorKey === key) { U.uSceneColor.value = e.color.tex; hasC = true; }
+      }
+    }
+    if (!hasC) U.uSceneColor.value = this.blank;
+    if (!hasD) U.uSceneDepth.value = this.blankDepth;
+    U.uGrab.value.set(1 / w, 1 / h, hasC ? 1 : 0, hasD ? 1 : 0);
+    U.uGrabOff.value.set(vx, vy, this.ldr ? 1 : 0, caps.reversedDepthBuffer ? 1 : 0);
+    this.colorOk = hasC; this.depthOk = hasD;
+  }
+
+  entry(renderer, gl, target, w, h, vx, vy) {
+    let src;
+    if (!target) src = null;
+    else {
+      const p = renderer.properties.get(target);
+      if (p.__useDefaultFramebuffer !== undefined) src = null;
+      else if (target.isWebGLCubeRenderTarget || Array.isArray(p.__webglFramebuffer)) return null;
+      else src = p.__webglMultisampledFramebuffer || p.__webglFramebuffer;
+      if (src === undefined) src = gl.getParameter(gl.DRAW_FRAMEBUFFER_BINDING);
+    }
+    let id = 0; if (src) { this.ids ||= new WeakMap(); id = this.ids.get(src); if (!id) this.ids.set(src, id = (this.nid = (this.nid || 0) + 1)); }
+    const key = `${id}|${w}x${h}+${vx}+${vy}`;
+    let e = this.cache.get(key);
+    if (e) { this.cur = e; return e; }
+    if (this.cache.size > 4) this.release();
+    e = { src, w, h, vx, vy, color: null, depth: null };
+    this.cache.set(key, e); this.cur = e;
+    try { this.build(renderer, gl, target, e); } catch (err) { console.warn('fx: scene grab unavailable', err); }
+    return e;
+  }
+
+  build(renderer, gl, target, e) {
+    const st = renderer.state, prevRead = gl.getParameter(gl.READ_FRAMEBUFFER_BINDING);
+    for (let i = 0; i < 16 && gl.getError() !== gl.NO_ERROR; i++);
+    gl.bindFramebuffer(gl.READ_FRAMEBUFFER, e.src);
+    const samples = gl.getParameter(gl.SAMPLES);
+    const scissor = gl.isEnabled(gl.SCISSOR_TEST); if (scissor) gl.disable(gl.SCISSOR_TEST);
+    const make = (ifmt, attach, filter, mask) => {
+      const t = gl.createTexture(); st.bindTexture(gl.TEXTURE_2D, t);
+      gl.texStorage2D(gl.TEXTURE_2D, 1, ifmt, e.w, e.h);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, filter); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, filter);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      st.unbindTexture();
+      const fb = gl.createFramebuffer(); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, fb);
+      gl.framebufferTexture2D(gl.DRAW_FRAMEBUFFER, attach, gl.TEXTURE_2D, t, 0);
+      let ok = gl.checkFramebufferStatus(gl.DRAW_FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
+      if (ok) { gl.blitFramebuffer(e.vx, e.vy, e.vx + e.w, e.vy + e.h, 0, 0, e.w, e.h, mask, gl.NEAREST); ok = gl.getError() === gl.NO_ERROR; }
+      else gl.getError();
+      gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, e.src);
+      if (!ok) { gl.deleteFramebuffer(fb); gl.deleteTexture(t); return null; }
+      const tex = new THREE.ExternalTexture(t); tex.image = { width: e.w, height: e.h };
+      return { t, fb, tex };
+    };
+    // colour
+    const cands = [];
+    if (!e.src) {
+      const attrs = gl.getContextAttributes();
+      cands.push(attrs.alpha ? gl.RGBA8 : gl.RGB8, gl.RGBA8, gl.RGB8);
+    } else {
+      const type = gl.getFramebufferAttachmentParameter(gl.READ_FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.FRAMEBUFFER_ATTACHMENT_OBJECT_TYPE);
+      if (type !== gl.NONE) {
+        const ct = gl.getFramebufferAttachmentParameter(gl.READ_FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.FRAMEBUFFER_ATTACHMENT_COMPONENT_TYPE);
+        const rb = gl.getFramebufferAttachmentParameter(gl.READ_FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.FRAMEBUFFER_ATTACHMENT_RED_SIZE);
+        const bb = gl.getFramebufferAttachmentParameter(gl.READ_FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.FRAMEBUFFER_ATTACHMENT_BLUE_SIZE);
+        const ab = gl.getFramebufferAttachmentParameter(gl.READ_FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.FRAMEBUFFER_ATTACHMENT_ALPHA_SIZE);
+        const enc = gl.getFramebufferAttachmentParameter(gl.READ_FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.FRAMEBUFFER_ATTACHMENT_COLOR_ENCODING);
+        if (ct === gl.FLOAT) { if (rb === 11 || (rb === 10 && bb === 10)) cands.push(gl.R11F_G11F_B10F); if (rb === 32) cands.push(gl.RGBA32F); cands.push(gl.RGBA16F, gl.R11F_G11F_B10F); }
+        else if (enc === gl.SRGB) cands.push(gl.SRGB8_ALPHA8);
+        else if (rb === 10) cands.push(gl.RGB10_A2, gl.RGBA8);
+        else cands.push(ab ? gl.RGBA8 : gl.RGB8, gl.RGBA8);
+      }
+    }
+    for (const f of new Set(cands)) { e.color = make(f, gl.COLOR_ATTACHMENT0, gl.LINEAR, gl.COLOR_BUFFER_BIT); if (e.color) break; }
+    // depth: blits need identical formats, so work out the source format before trying
+    const D24 = [gl.DEPTH_COMPONENT24, gl.DEPTH_ATTACHMENT], D24S = [gl.DEPTH24_STENCIL8, gl.DEPTH_STENCIL_ATTACHMENT], D16 = [gl.DEPTH_COMPONENT16, gl.DEPTH_ATTACHMENT],
+      D32 = [gl.DEPTH_COMPONENT32F, gl.DEPTH_ATTACHMENT], D32S = [gl.DEPTH32F_STENCIL8, gl.DEPTH_STENCIL_ATTACHMENT];
+    let order = [];
+    if (!e.src) {
+      const at = gl.getContextAttributes() || {};
+      // Browsers usually back a stencil-less canvas with a packed depth-stencil buffer anyway.
+      if (at.depth !== false) order = [D24S, D24, D16];
+    } else {
+      const q = (att, k) => gl.getFramebufferAttachmentParameter(gl.READ_FRAMEBUFFER, att, k);
+      const type = q(gl.DEPTH_ATTACHMENT, gl.FRAMEBUFFER_ATTACHMENT_OBJECT_TYPE);
+      if (type && type !== gl.NONE) {
+        const db = q(gl.DEPTH_ATTACHMENT, gl.FRAMEBUFFER_ATTACHMENT_DEPTH_SIZE), fl = q(gl.DEPTH_ATTACHMENT, gl.FRAMEBUFFER_ATTACHMENT_COMPONENT_TYPE) === gl.FLOAT;
+        const sb = q(gl.STENCIL_ATTACHMENT, gl.FRAMEBUFFER_ATTACHMENT_OBJECT_TYPE) !== gl.NONE;
+        order = sb ? [fl ? D32S : D24S] : fl ? [D32] : db === 16 ? [D16] : [D24];
+      }
+    }
+    for (const [f, a] of order) { e.depth = make(f, a, gl.NEAREST, gl.DEPTH_BUFFER_BIT); if (e.depth) break; }
+    e.samples = samples;
+    if (scissor) gl.enable(gl.SCISSOR_TEST);
+    gl.bindFramebuffer(gl.READ_FRAMEBUFFER, prevRead);
+    gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, e.src);
+  }
+
+  blit(renderer, gl, e, dst, mask) {
+    const t = renderer.getRenderTarget(), sc = t ? t.scissorTest : renderer.getScissorTest();
+    if (sc) gl.disable(gl.SCISSOR_TEST);
+    // Raw binds leave three's cache untouched; both bindings end where three left them.
+    gl.bindFramebuffer(gl.READ_FRAMEBUFFER, e.src); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, dst.fb);
+    gl.blitFramebuffer(e.vx, e.vy, e.vx + e.w, e.vy + e.h, 0, 0, e.w, e.h, mask, gl.NEAREST);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, e.src);
+    renderer.state.bindFramebuffer(gl.READ_FRAMEBUFFER, e.src);
+    if (sc) gl.enable(gl.SCISSOR_TEST);
+  }
+
+  release() {
+    const gl = this.renderer?.getContext?.();
+    for (const e of this.cache.values()) for (const d of [e.color, e.depth]) if (d && gl) { gl.deleteFramebuffer(d.fb); gl.deleteTexture(d.t); }
+    this.cache.clear(); this.cur = null;
+    this.uniforms.uSceneColor.value = this.blank; this.uniforms.uSceneDepth.value = this.blankDepth;
+  }
+}
+
+// GLSL shared by every shader that reads the grabbed buffers.
+export const GRAB_GLSL = /* glsl */`
+uniform sampler2D uSceneColor; uniform highp sampler2D uSceneDepth;
+uniform vec4 uGrab; uniform vec4 uGrabOff; uniform vec4 uClip;
+vec2 fxScreenUv() { return (gl_FragCoord.xy - uGrabOff.xy) * uGrab.xy; }
+float fxLinearDepth(float d) {
+  if (uGrabOff.w > 0.5) d = 1.0 - d;
+  float n = uClip.x, f = uClip.y;
+  if (uClip.z > 0.5) return n + d * (f - n);
+  float z = d * 2.0 - 1.0; return 2.0 * n * f / (f + n - z * (f - n));
+}
+float fxSceneDepth(vec2 uv) { return fxLinearDepth(texture2D(uSceneDepth, uv).r); }
+// 0 where the fragment meets geometry, 1 when it is 'soft' metres in front of it.
+float fxSoft(float viewZ, float soft) {
+  if (uGrab.w < 0.5) return 1.0;
+  return clamp((fxSceneDepth(fxScreenUv()) - viewZ) / soft, 0.0, 1.0);
+}
+`;
+
+// Output helpers. `fxOut` tone maps and encodes a straight colour for the current target.
+export const OUT_GLSL = /* glsl */`
+vec3 fxOut(vec3 c) {
+  c = max(c, vec3(0.0));
+  #if defined( TONE_MAPPING )
+  c = toneMapping(c);
+  #endif
+  return linearToOutputTexel(vec4(c, 1.0)).rgb;
+}
+// For light added on top of the frame. In an 8-bit target the blend happens in gamma space,
+// where small encoded values read far too bright, so compress them.
+vec3 fxAdd(vec3 c) {
+  c = max(c, vec3(0.0));
+  #if defined( TONE_MAPPING )
+  vec3 t = toneMapping(c);
+  return mix(t, linearToOutputTexel(vec4(t, 1.0)).rgb, 0.45 + 0.55 * clamp(t, 0.0, 1.0));
+  #else
+  return linearToOutputTexel(vec4(c, 1.0)).rgb;
+  #endif
+}
+`;
+
+// Combining grabbed (already encoded) colour with linear light.
+export const COMBINE_GLSL = /* glsl */`
+vec3 fxDec(vec3 c) { return uGrabOff.z > 0.5 ? pow(max(c, 0.0), vec3(2.2)) : c; }
+vec3 fxEnc(vec3 c) { return uGrabOff.z > 0.5 ? pow(max(c, 0.0), vec3(1.0 / 2.2)) : c; }
+// background (target space) plus linear glow, returned in target space
+vec3 fxAddOver(vec3 bg, vec3 glow) {
+  if (uGrabOff.z < 0.5) return bg + glow;
+  vec3 l = fxDec(bg), room = max(1.0 - l, vec3(0.0));
+  return fxEnc(l + room * (1.0 - exp(-max(glow, 0.0) / max(room, vec3(0.05)) * 0.8)));
+}
+`;
