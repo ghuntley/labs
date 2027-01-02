@@ -236,6 +236,9 @@ buildNpmPackage {
     # Diaspora's shared trail and co-op pursuit rules.
     mkdir -p $out/games/diaspora/js
     cp ${../games/diaspora/js/net.js} $out/games/diaspora/js/net.js
+    # The Matrix referees its broadcast, sparring and siege with the browser's rules.
+    mkdir -p $out/games/the-matrix/core
+    cp ${../games/the-matrix/core/net.js} $out/games/the-matrix/core/net.js
     # The live music scene and its career checkpoint format.
     scene=$out/games/music-tycoon/js
     mkdir -p "$scene"
