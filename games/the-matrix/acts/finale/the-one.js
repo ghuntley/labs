@@ -15,7 +15,9 @@ const agent = (g, id, at, gun = true) => { const a = npc(g, id, id, at, { team: 
 const trio = (g, z = 9) => [agent(g, 'smith', [0, 0, z, PI]), agent(g, 'brown', [-0.8, 0, z + 1, PI]), agent(g, 'jones', [0.8, 0, z + 1.2, PI])];
 const hall = (g, o = {}) => { const F = begin(g, { blood: 1, ...o }); g.prop('door303').set({ state: 1 }); return F; };
 const corpse = g => { const a = neoAt(g, BODY); seat(a, BODY, 'dead_back'); a.emote('sleep'); a.solid = false; return a; };
-const bodyCam = (g, a, d = 3) => shot(g, add(a.eye, [0.75, 0.12, 0.35]), a.eye, { fov: 34, dur: d, push: 0.1 });
+// The dead Neo is lit low and cold from beyond his head.
+const STILL = { key: 1.0, keep: 0.16, angle: 85, up: 0.3, rim: 0.8, color: '#e4ecf0', rimColor: '#a8d8d0', sat: 0.95 };
+const bodyCam = (g, a, d = 3) => shot(g, add(a.eye, [0.85, 0.18, 0.42]), add(a.eye, [0, 0, 0.03]), { fov: 35, dur: d, push: 0.1, lit: { ...STILL, on: a } });
 
 // A volley that crawls toward Neo and hangs in the air. Uses combat's stopped rounds when available.
 function barrage(g, shooters, neo) {
@@ -122,7 +124,7 @@ export default S.chapter({
       await holdOn(g, { text: 'Lean closer', btn: 'Lean', sec: 1.2, sfx: 'breath', color: '#ffd0c0' });
       await scene(g, async () => {
         await talk(g, ['love.4'], { '*': close }, { gap: 0.5 }); still(1.5); await hold(g, 1.0);
-        await talk(g, ['love.5', 'love.6'], { '*': (a, d, i) => (i ? shot(g, chairCam(g, 0.45, 1.2, -0.25), add(tr.eye, [0, -0.04, 0]), { fov: 28, dur: d, push: 0.12 }) : close(a, d)) }, { gap: 0.6 });
+        await talk(g, ['love.5', 'love.6'], { '*': (a, d, i) => (i ? shot(g, chairCam(g, 0.55, 1.22, -0.05), add(tr.eye, [0, -0.07, 0]), { fov: 30, dur: d, push: 0.1 }) : close(a, d)) }, { gap: 0.6 });
         g.music('rebirth', { level: 0.5 }); await kissOver(g, tr, neo, 4);
         deckShot.deck(g, 3); zap(g, [4, 4, 1]); await hold(g, 1.6);
       }, { keep: true });
@@ -139,7 +141,7 @@ export default S.chapter({
       hall(g); g.music('rebirth', { level: 0.6 });
       let neo = corpse(g), A = trio(g, 9); A.forEach(a => { a.turn(0, true); a.pose(null); });
       await scene(g, async () => {
-        shot(g, add(neo.eye, [0.55, 0.5, 0.45]), neo.eye, { fov: 36, dur: 4, push: 0.25 });
+        shot(g, add(neo.eye, [0.72, 0.4, 0.5]), add(neo.eye, [0, 0, 0.02]), { fov: 36, dur: 4, push: 0.2, lit: { ...STILL, on: neo } });
         await hold(g, 1.2); neo.emote('focus'); g.sfx('breath'); g.intensity(0.8); await hold(g, 2.2);
       }, { keep: true });
       await cut(g, 'neb-core', 'wrecked', { stage: { look: 'real-world' } }); S.hush(g);
@@ -316,8 +318,8 @@ export default S.chapter({
       const sw = swarm(g, 18, { z: -30, hero: 0 }); sw.forEach(p => { p.pos = [...p.sq.to]; p.data.mode = 'attack'; });
       await scene(g, async () => {
         shot(g, [4, 40, 8], [0, -10, 0], { fov: 70, dur: 5, to: { pos: [5, 46, 10] }, tall: { fov: 60 } }); await hold(g, 0.6);
-        F.emp = [0, -8, 0]; g.fx('emp', { pos: [0, -8, 0], radius: 120, dur: 3.5 }); g.sfx('emp'); g.shake(0.6);
-        for (const p of sw) g.after(dist(p.pos, [0, -10, 0]) / 60, () => kill(p, -20));
+        g.fx('emp', { pos: [0, -8, 0], radius: 45, dur: 3.5, charge: 0.3, screen: false }); g.sfx('emp'); g.after(0.3, () => g.shake(0.6));
+        for (const p of sw) g.after(0.3 + dist(p.pos, [0, -10, 0]) / 60, () => kill(p, -20));
         await hold(g, 1.5); ship.data.charge = 0; ship.data.power = 0; g.tween(1.5, u => { F.dim = 1 - u * 0.8; }); g.music('none', { fade: 2 });
         await hold(g, 1.5); await g.fadeOut(q(g, 1.0)); await hold(g, 1.0);
       }, { keep: true });

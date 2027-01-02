@@ -153,14 +153,16 @@ export default S.chapter({
       await scene(g, async () => {
         shot(g, neo.at(0.8, 0.9, 4.2), neo.at(0, 1.7, 0), { fov: 58, aperture: 0 });
         neo.anim('takeoff'); await hold(g, evAt(g, 'takeoff', 'launch', 0.4));
-        shot(g, neo.at(0.8, 0.9, 4.2), neo.at(0, 1.7, 0), { fov: 58, aperture: 0, dur: 1.0, to: { look: neo.at(0, 9, 0), fov: 66 }, ease: t => t * t });
+        shot(g, neo.at(0.8, 0.9, 4.2), neo.at(0, 1.7, 0), { fov: 58, aperture: 0, dur: 1.0, to: { look: neo.at(0, 14, 0), fov: 70 }, ease: t => t * t, keep: false });
         const base = [...neo.pos]; airborne(g, neo); F.gawk = base;
         g.sfx('takeoff'); g.sfx('boom_low'); g.shake(0.6);
         g.fx('shockwave', { pos: base, radius: 7, kind: 'ground', dust: false }); g.fx('land_dust', { pos: base, scale: 1.2 }); g.fx('paper_burst', { pos: add(base, [0, 0.5, 0]), count: 16, dir: [0, 1, 0] });
         gawk(g, crowd, neo);
         chatter(g, 0.6, 'street.1', 'street.2');
-        await glide(g, neo, add(base, [0, 40, 0]), q(g, 1.0), { ease: t => t * t, speed: 60 });
-        g.fx('sonic_boom', { pos: neo.chest, dir: [0, 1, 0] });
+        await glide(g, neo, add(base, [0, 9, 0]), q(g, 0.7), { ease: t => t * t, speed: 30 });
+        // break the sound barrier while the camera still holds him
+        g.fx('sonic_boom', { pos: neo.chest, dir: [0, 1, 0], actor: neo, radius: 7 }); g.sfx('boom_low', { vol: 0.8 }); g.shake(0.4);
+        glide(g, neo, add(base, [0, 60, 0]), q(g, 1.1), { ease: t => t * (0.6 + 0.4 * t), speed: 60 }); await hold(g, 0.8);
         // the crowd stares after him
         shot(g, add(base, [-0.4, 3.0, -0.4]), add(base, [2.0, 1.5, 2.0]), { fov: 62, dur: 2.4, to: { pos: add(base, [-1.0, 4.6, -1.0]) }, aperture: 0 });
         glide(g, neo, [8, 90, 12], q(g, 2.4)); await hold(g, 2.4);

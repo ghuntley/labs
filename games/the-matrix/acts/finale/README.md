@@ -33,7 +33,7 @@ Third floor of the Heart O' the City Hotel, mid-renovation. The corridor runs al
 A vaulted cavern about 150 × 180 m around the origin (clear radius 55 m, clear to y = 45) with tunnels of radius 32 m along Z past ±400. Water at y = -20. There are no colliders.
 - Variants: default (ship hovering at the origin), `landed` (ship at y = -12, powered down), `attack`.
 - Anchors: `start ship ahead behind above side below mouth_n mouth_s deep_n deep_s vault`.
-- The `ship` prop is the `neb` model. `g.call('emp', {pos})` fires the EMP shell.
+- The `ship` prop is the `neb` model. `g.call('emp', {pos})` fires the shared `emp` effect at the ship; `g.fx('emp', ...)` does the same.
 
 ## Shared models
 

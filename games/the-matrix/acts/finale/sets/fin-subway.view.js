@@ -2,6 +2,7 @@ import * as THREE from '../../../vendor/three.module.min.js';
 import { stage } from '../view/set.js';
 import { halos, shaft } from '../view/kit.js';
 import { mist } from '../view/atmos.js';
+import { sleeper } from '../view/sleeper.js';
 
 export async function build(ctx) {
   const { R, root, q, def } = ctx;
@@ -26,9 +27,12 @@ export async function build(ctx) {
   for (let i = 0; i < (q.detail > 0 ? 3 : 1); i++) { const l = new THREE.PointLight(0x60e8d8, 0, 14, 1.5); l.position.set(-2.6, 2.4, -6 - i * 18); train.add(l); spill.push(l); }
   root.add(train); S.props.train = train;
 
+  const bed = sleeper(ctx.V, root);
   let lastZ = null;
   return S.view({
+    dispose() { bed.dispose(); },
     update(dt, rdt, g, F) {
+      bed.update(dt, g, F);
       const on = train.visible, z = train.position.z;
       const sp = lastZ === null || !dt ? 0 : Math.abs(z - lastZ) / dt; lastZ = z;
       head.intensity = on ? 260 : 0;

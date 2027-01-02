@@ -6,7 +6,7 @@ from arch import *
 
 k = Arch('subway', 6776)
 k.m('floor', s=1.3, tint='#c8ccc0'); k.m('conc'); k.m('dconc', 'conc', '#a0a49a'); k.m('plaster'); k.m('peel'); k.m('tile'); k.m('gtile', 'tile', '#7aa898'); k.m('rust'); k.m('gravel'); k.m('cloth'); k.m('shutter'); k.m('block'); k.m('timber'); k.m('slab')
-k.m('door', 'rust', '#c08070'); k.m('blanket', 'cloth', '#7a6a58', double=1); k.m('blanket2', 'cloth', '#5a6470', double=1); k.m('tarp', 'cloth', '#8a8468', double=1)
+k.m('door', 'rust', '#c08070'); k.m('blanket', 'cloth', '#5e5044', double=1); k.m('blanket2', 'cloth', '#4a525a', double=1); k.m('tarp', 'cloth', '#6a6652', double=1)
 k.tex('hoard', 'signs', emit_k=0.9, rough=0.5)
 k.glow('globe', '#ffe6b8', 5); k.glow('tube', '#d8f0e8', 4); k.glow('uplight', '#c8f0f0', 5); k.glow('tunl', '#ffb070', 5); k.glow('day', '#e8f4f0', 2.2)
 k.glow('head', '#fff0d0', 6); k.glow('mred', '#ff2010', 6); k.glow('mgrn', '#20ff60', 5); k.glow('cabin', '#3aa898', 0.7); k.glow('boothl', '#d8fff0', 3); k.glow('kioskl', '#ffd8a0', 1.5)
@@ -122,21 +122,71 @@ with k.face(*west):
 AX = WX - 2.6
 k.room(AX, ALC[0], WX - .4, ALC[1], 3.4, 'peel', 'floor', 'dconc', skip='e', cell=1, cmat='plaster')
 k.floor('floor', WX - .4, ALC[0], WX, ALC[1])
-for i in range(5): k.box(k.pick(['card', 'card2']), (AX + k.r(.6, 1.8), .01 + i * .006, k.r(ALC[0] + .8, ALC[1] - .8)), (1.0, .012, 1.3), yaw=k.r(-.4, .4))
-def heapc(mat, c, sx, sz, h, seed):
-    n = 12; P = np.zeros((n, n, 3))
-    for i in range(n):
-        for j in range(n):
-            u, v = i / (n - 1) * 2 - 1, j / (n - 1) * 2 - 1; e = max(0, 1 - (u * u + v * v) * .8)
-            w = 0.6 + 0.4 * math.sin(u * 7 + seed) * math.sin(v * 5 + seed * 2) + 0.25 * math.sin(u * 13 + v * 9 + seed)
-            P[i, j] = (c[0] + v * sx, c[1] + 0.04 + h * e * w, c[2] + u * sz)
-    k.surf(mat, P)
-heapc('blanket', (AX + .8, 0, -13.4), .7, 1.1, .25, 1); heapc('blanket2', (AX + .5, 0, -12.0), .5, .6, .5, 2); heapc('tarp', (AX + 1.2, 0, -14.3), .7, .5, .2, 3)
-k.sheet('tarp', (AX + .08, -14.2), (AX + .08, -12.4), 1.3, 0.05, 0.08, 14, 5)
-for i in range(6): k.bag((AX + k.r(.3, 1.2), 0, k.pick([ALC[0] + .4, ALC[1] - .4]) + k.r(-.1, .1)), k.r(.2, .32), k.pick(['rubber', 'rubber', k.c('#8a8a80', 'gloss')]))
-k.carton((AX + .4, 0, -11.6), (.6, .5, .5), .3, True); k.carton((AX + 1.3, 0, -14.6), (.5, .4, .4))
-for i in range(5):
-    with k.at(AX + k.r(1.2, 2.4), 0, k.r(-14.5, -11.5)): k.lathe(k.c(k.pick(['#3a5a2a', '#5a3a1a']), 'gloss'), [(0, 0), (.04, 0), (.04, .18), (.015, .24), (.015, .3), (0, .3)], n=8)
+with k.ghost():
+    for i in range(5): k.box(k.pick(['card', 'card2']), (AX + k.r(.6, 1.8), .01 + i * .006, k.r(ALC[0] + .8, ALC[1] - .8)), (1.0, .012, 1.3), yaw=k.r(-.4, .4))
+    def heapc(mat, c, sx, sz, h, seed):
+        n = 12; P = np.zeros((n, n, 3))
+        for i in range(n):
+            for j in range(n):
+                u, v = i / (n - 1) * 2 - 1, j / (n - 1) * 2 - 1; e = max(0, 1 - (u * u + v * v) * .8)
+                w = 0.6 + 0.4 * math.sin(u * 7 + seed) * math.sin(v * 5 + seed * 2) + 0.25 * math.sin(u * 13 + v * 9 + seed)
+                P[i, j] = (c[0] + v * sx, c[1] + 0.04 + h * e * w, c[2] + u * sz)
+        k.surf(mat, P)
+    heapc('blanket', (AX + .8, 0, -13.4), .7, 1.1, .25, 1); heapc('blanket2', (AX + .5, 0, -12.0), .5, .6, .5, 2); heapc('tarp', (AX + 1.2, 0, -14.3), .7, .5, .2, 3)
+    k.sheet('tarp', (AX + .08, -14.2), (AX + .08, -12.4), 1.3, 0.05, 0.08, 14, 5)
+    for i in range(6): k.bag((AX + k.r(.3, 1.2), 0, k.pick([ALC[0] + .4, ALC[1] - .4]) + k.r(-.1, .1)), k.r(.2, .32), k.pick(['rubber', 'rubber', k.c('#8a8a80', 'gloss')]))
+    k.carton((AX + .4, 0, -11.6), (.6, .5, .5), .3, True); k.carton((AX + 1.3, 0, -14.6), (.5, .4, .4))
+    for i in range(5):
+        with k.at(AX + k.r(1.2, 2.4), 0, k.r(-14.5, -11.5)): k.lathe(k.c(k.pick(['#3a5a2a', '#5a3a1a']), 'gloss'), [(0, 0), (.04, 0), (.04, .18), (.015, .24), (.015, .3), (0, .3)], n=8)
+
+
+def bottle(p, col, lying=None):
+    with k.at(p[0], p[1] + (.04 if lying is not None else 0), p[2], lying or 0, pitch=PI / 2 if lying is not None else 0):
+        k.lathe(k.c(col, 'gloss'), [(0, 0), (.04, 0), (.04, .18), (.015, .24), (.015, .3), (0, .3)], n=8)
+
+
+def can(p, col, lying=None):
+    with k.at(p[0], p[1] + (.033 if lying is not None else 0), p[2], lying or 0, pitch=PI / 2 if lying is not None else 0):
+        k.cyl(k.c(col, 'metal'), (0, 0, 0), (0, .12, 0), .033, n=8)
+
+
+def wad(p, s=.05, col='#a8a498'):
+    g = displace(g_ball(1, 6, 4), .3, 3, k.r(0, 40)); k.add(k.c(col), g, T(p[0], p[1] + s * .6, p[2]) @ R(k.r(0, 6)) @ S(s, s * .8, s))
+
+
+def bundle(p, s, mat, seed):
+    g = displace(displace(g_ball(1, 18, 12), .16, 2.2, seed), .06, 7, seed + 3); k.add(mat, g, T(*p) @ R(seed) @ S(*s))
+
+
+# the sleeper's corner: flattened card, a backrest of stuffed bags, and rubbish all around
+with k.own(6776):
+    SX, SZ = -6.75, -13.3
+    for i, (dx, dz, w, l, a) in enumerate(((.1, 0, 1.5, 1.3, .3), (.7, .25, 1.0, 1.1, -.2), (-.3, -.5, .9, 1.0, .6), (.5, -.6, .8, .9, .9), (1.0, -.2, .7, .8, .1))):
+        k.box(k.c(['#5e4c36', '#6a563c', '#54442f', '#62503a', '#4e4030'][i]), (SX + dx, .008 + i * .005, SZ + dz), (w, .012, l), yaw=a, skip='y')
+    k.box(k.c('#5a4a36'), (AX + .1, .5, SZ - .1), (.02, 1.0, 1.4), roll=-.15, pitch=.05); k.box(k.c('#4e4030'), (AX + .16, .35, SZ + 1.0), (.02, .7, .8), roll=-.3, yaw=.2, pitch=-.08)
+    k.dec('stain0', (AX + .2, .6, SZ - .3), .8, yaw=PI / 2)
+    # backrest
+    bundle((SX - .62, .3, SZ - .22), (.3, .34, .5), 'tarp', 1); bundle((SX - .6, .62, SZ - .3), (.24, .2, .36), 'blanket2', 2)
+    bundle((SX - .55, .2, SZ + .45), (.3, .22, .32), 'blanket', 3); bundle((SX - .5, .18, SZ - .85), (.32, .2, .3), 'tarp', 4)
+    bundle((SX - .05, .1, SZ - 1.15), (.35, .12, .16), 'blanket2', 6)
+    heapc('tarp', (AX + .5, 0, -14.6), .45, .4, .3, 3); heapc('blanket2', (AX + 1.6, 0, -11.5), .5, .4, .22, 5)
+    grey = k.c('#55554e', 'satin'); green = k.c('#26302a', 'satin'); sack = k.c('#1c1c1c', 'satin')
+    for x, z, s, m in ((.35, -14.6, .34, sack), (.9, -14.65, .3, grey), (.4, -11.45, .36, sack), (1.0, -11.4, .28, green), (.3, -12.2, .3, grey), (1.5, -14.6, .26, sack)):
+        k.bag((AX + x, 0, z), s, m)
+    k.bag((AX + .4, .45, -14.6), .26, green); k.bag((AX + .45, .5, -11.5), .24, sack)
+    keep = {n: k.mats[n] for n in ('card', 'card2')}; k.col('card', '#5c4a34', 'matte'); k.col('card2', '#66533a', 'matte')
+    k.carton((AX + 1.9, 0, -11.5), (.55, .4, .45), .4, True); k.carton((AX + 1.75, 0, -14.7), (.45, .3, .4), -.3, True); k.carton((AX + 1.95, .4, -11.5), (.4, .28, .35), .2)
+    k.mats.update(keep)
+    k.box(k.c('#7a6a54'), (SX + .9, .03, SZ - 1.0), (.4, .05, .4), yaw=.5)   # pizza box
+    for x, z, c, l in ((.75, .75, '#3a5a2a', None), (.95, .6, '#5a3a1a', 1.0), (.3, -.95, '#3a5a2a', 2.2), (1.3, -.5, '#4a5a50', .4), (-.1, .95, '#5a3a1a', None), (1.4, .9, '#3a5a2a', 2.8)):
+        bottle((SX + x, 0, SZ + z), c, l)
+    for i in range(9):
+        a = k.r(-1.6, 1.6); d = k.r(.95, 1.6); can((SX + math.cos(a) * d, 0, SZ + math.sin(a) * d), k.pick(['#8a2a24', '#8a8e90', '#2a4a7a', '#a08a30']), k.r(0, 6) if i % 3 else None)
+    for i in range(16):
+        a = k.r(-1.8, 1.8); d = k.r(.9, 1.9); wad((SX + math.cos(a) * d, 0, max(ALC[0] + .2, min(ALC[1] - .2, SZ + math.sin(a) * d))), k.r(.03, .07), k.pick(['#8a867a', '#706a5c', '#8a7c64', '#625a4e']))
+    k.lathe('paperw', [(.03, 0), (.042, .11)], (SX + .55, .03, SZ + .85), n=8)
+    pw = k.mats['paperw']; k.col('paperw', '#6e6a60', 'matte'); k.papers(AX + 1.2, ALC[0] + .3, WX + .3, ALC[1] - .3, .03, 10); k.mats['paperw'] = pw
+    k.fdec('litter', SX + 1.2, .035, SZ + .6, 1.8); k.fdec('litter', SX + 1.0, .035, SZ - .9, 1.6); k.fdec('stain1', SX + 1.5, .004, SZ, 2.2)
 k.bin((WX + .5, 0, ALC[1] + .8), .32, .9, False); k.post(WX + .5, 0, ALC[1] + .8, .32, .9, 'metal')
 k.dec('graf2', (AX, 2.2, -13), 3.2, yaw=PI / 2); k.fdec('litter', AX + 1.5, .03, -13, 3)
 lamp((AX + 1.5, 2.8, -13), '#c8d8b0', 4, 7, 0.4, halo=0)

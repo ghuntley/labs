@@ -4,12 +4,17 @@ import { viewFov } from '../../../core/layout.js';
 import { clamp, lerp, damp, dist, dist2, mix3, add, sub, norm, madd, local, yawTo, fwd, smooth, easeOut, easeInOut, turnTo, wrap } from '../../../core/util.js';
 export { T, clamp, lerp, damp, dist, dist2, mix3, add, sub, norm, madd, local, yawTo, fwd, smooth, easeOut, easeInOut, turnTo, wrap };
 
+// View code shared by every finale chapter, including beats on other acts' sets. Loaded with the chapter in a browser.
+const viewKit = {};
+export const loadView = () => import('../view/portrait.js').then(m => { viewKit.portrait = m.portrait; }, err => console.warn(err));
+
 // ------------------------------------------------------------------ state and time
 // Per-beat presentation state read by the set views.
 export function begin(g, o = {}) {
   if (g.fin?.chat) close(g, g.fin.chat);
   g.fin = { gen: g.gen, rounds: [], rings: [], bursts: [], ...o };
   guardLines(g);
+  if (g.keepEvents && !g.finLit) { g.finLit = true; g.view(V => { if (V.finPortrait) return; if (viewKit.portrait) viewKit.portrait(V); else loadView().then(() => viewKit.portrait?.(V)); }); }
   for (const c of g.world.cols) if (c.src) c.off = !!c.src.off;
   g.carry.finale ||= {};
   return g.fin;
@@ -77,7 +82,11 @@ export function shot(g, pos, look, o = {}) {
       ({ pos, look, fov } = A);
     }
   }
-  return g.cam.shot({ ...o, fov, pos, look, to, dur: d || (to ? q(g, 4) : 0) });
+  const { lit, ...rest } = o;
+  const p = g.cam.shot({ ...rest, fov, pos, look, to, dur: d || (to ? q(g, 4) : 0) });
+  // o.lit tunes the portrait light for this shot (see ../view/portrait.js); false turns it off
+  if (g.fin) g.fin.lit = lit === undefined ? null : { ...(lit || { off: true }), s: g.cam.s };
+  return p;
 }
 // The people a 16:9 shot is about, when a narrow screen would crop them.
 function subjects(g, pos, look, fov) {
@@ -153,12 +162,32 @@ export function reframe(g, pos, look, fov, pts, o = {}) {
   const w = need(P);
   return { pos: P, look: aim(P), fov: clamp(fovFor(w), fov, cap), swing };
 }
-// Camera placed in an actor's frame: [right, up from eye, forward].
+// Loosen a close-up that sits too tight or too square on the face. Returns {off, look, fov}.
+export function loosen(off, look, fov, push = 0) {
+  let [r, u, f] = off, d = Math.hypot(r, f); const rad = Math.PI / 180;
+  if (f <= 0 || d < 0.1) return { off, look, fov };
+  const tan = Math.tan(fov * rad / 2), span = 2 * tan * d * (1 - push);
+  if (span > 1.6) return { off, look, fov };
+  let an = Math.atan2(r, f);
+  if (Math.abs(an) < T.closeMinAngleRad) an = (an < 0 ? -1 : 1) * lerp(Math.abs(an), T.closeMinAngleRad, 0.85);
+  if (span < T.closeMinSpanM) {
+    // keep the order of tight and tighter shots, giving most of the room back through distance
+    const want = T.closeMinSpanM + (span - T.closeMinSpanM) * 0.35, k = want / span, kd = Math.sqrt(k);
+    d *= kd; fov = 2 * Math.atan(tan * kd) / rad; look = [look[0], look[1] - (want - span) * 0.25, look[2]];
+  }
+  return { off: [Math.sin(an) * d, u, Math.cos(an) * d], look, fov };
+}
+// Camera placed in an actor's frame: [right, up from eye, forward]. o.exact keeps the framing as given.
 export function on(g, a, off, o = {}) {
-  const e = a.eye, yaw = o.yaw ?? a.yaw, l = o.look || [0, -0.05, 0];
+  const e = a.eye, yaw = o.yaw ?? a.yaw; let l = o.look || [0, -0.05, 0], fov = o.fov ?? 35;
+  const { exact, ...rest } = o;
+  if (!exact) ({ off, look: l, fov } = loosen(off, l, fov, o.push || 0));
   let pos = local(e, yaw, off[0], off[1], off[2]); const look = local(e, yaw, l[0], l[1], l[2]);
-  if (!o.noclip) pos = safe(g, look, pos);
-  return shot(g, pos, look, { fov: 35, aperture: 0.6, ...o, look, to: o.to || (o.push ? { pos: mix3(pos, look, o.push) } : undefined) });
+  if (!o.noclip) {
+    const p = safe(g, look, pos);
+    if (!exact && dist(p, look) < dist(pos, look) * 0.8) { const m = safe(g, look, local(e, yaw, -off[0], off[1], off[2])); pos = dist(m, look) > dist(p, look) + 0.1 ? m : p; } else pos = p;
+  }
+  return shot(g, pos, look, { aperture: 0.6, ...rest, fov, look, to: o.to || (o.push ? { pos: mix3(pos, look, o.push) } : undefined) });
 }
 export function safe(g, from, pos) {
   const d = sub(pos, from), l = Math.hypot(...d); if (l < 0.01) return pos;
@@ -429,9 +458,9 @@ export function headOf(g) {
 export const chairCam = (g, r, u, f, chair = 'chair0') => { const c = g.anchor(chair); return local(c, c[3], r, u, f); };
 // Coverage on the deck.
 export const deckShot = {
-  face: (g, a, d = 4, chair = 'chair0') => shot(g, chairCam(g, 0.55, 1.75, 0.15, chair), a.eye, { fov: 34, dur: d, push: 0.1 }),
+  face: (g, a, d = 4, chair = 'chair0') => shot(g, chairCam(g, 0.65, 1.72, 0.2, chair), a.eye, { fov: 34, dur: d, push: 0.1 }),
   two: (g, a, b, d = 5) => shot(g, chairCam(g, 1.5, 1.5, 0.7), mix3(a.eye, b.eye, 0.55), { fov: 40, dur: d, push: 0.08, keep: [a, b], margin: 0.2 }),
-  over: (g, a, b, d = 4) => shot(g, chairCam(g, 0.75, 1.15, -0.05), add(b.eye, [0, -0.06, 0]), { fov: 30, dur: d, push: 0.08 }),
+  over: (g, a, b, d = 4) => shot(g, chairCam(g, 0.78, 1.18, 0.12), add(b.eye, [0, -0.08, 0]), { fov: 31, dur: d, push: 0.08 }),
   kiss: (g, a, b, d = 4) => shot(g, chairCam(g, 0.6, 1.35, 0.8), add(a.eye, [0, 0.2, 0]), { fov: 40, dur: d, push: 0.1, keep: [a, madd(a.eye, norm([b.pos[0] - a.eye[0], 0, b.pos[2] - a.eye[2]]), 0.45).map((v, i) => v + (i === 1 ? 0.3 : 0))], margin: 0.2 }),
   wide: (g, d = 6) => shot(g, [-2.6, 2.1, -3.6], [0.2, 1.3, -6.0], { fov: 55, dur: d, to: { pos: [-2.4, 2.0, -3.9] } }),
   deck: (g, d = 4) => shot(g, [4.6, 3.0, 5.4], chairCam(g, -0.3, 1, 0), { fov: 48, dur: d, push: 0.1 }),

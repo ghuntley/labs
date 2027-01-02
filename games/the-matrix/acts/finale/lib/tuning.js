@@ -4,6 +4,8 @@ export const T = {
   quickWaitSec: 0.05, quickScale: 0.1, cutBlendSec: 0.5, pushFrac: 0.08,
   hitStopLightSec: 0.05, hitStopHeavySec: 0.14, shakeLight: 0.2, shakeHeavy: 0.5, slowScale: 0.3, slowSec: 0.6,
   pitchJitter: 0.08, chatterGapSec: 0.15, morphSec: 1.2, jackSec: 1.3, tallMaxFovDeg: 58,
+  // close-ups show at least this much height at the subject, from at least this far off the face's axis
+  closeMinSpanM: 0.62, closeMinAngleRad: 0.42,
 
   // boss phases
   duelDps: 22, phaseMaxSec: 50,

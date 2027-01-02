@@ -272,3 +272,12 @@ test('flight reaches the end even with no input', async () => {
   }
   assert.equal(g.state, 'done'); assert.ok(t < 150, `took ${t}s`);
 });
+
+test('tight frontal close-ups are loosened and wider shots are left alone', () => {
+  const span = (o, f) => 2 * Math.tan(f * Math.PI / 360) * Math.hypot(o[0], o[2]);
+  const a = S.loosen([0.05, 0, 0.9], [0, -0.05, 0], 30), b = S.loosen([-0.1, 0, 1.1], [0, -0.05, 0], 30);
+  assert.ok(span(a.off, a.fov) > span([0.05, 0, 0.9], 30) * 1.1 && span(a.off, a.fov) <= T.closeMinSpanM);
+  assert.ok(Math.atan2(a.off[0], a.off[2]) > T.closeMinAngleRad * 0.8 && b.off[0] < 0);
+  assert.ok(span(a.off, a.fov) < span(b.off, b.fov));
+  assert.deepEqual(S.loosen([0.4, -0.3, 3.5], [0, 0, 0], 36), { off: [0.4, -0.3, 3.5], look: [0, 0, 0], fov: 36 });
+});
