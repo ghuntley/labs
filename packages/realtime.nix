@@ -209,6 +209,9 @@ buildNpmPackage {
     # Snow Crash's shared uplink and race referee run identically offline and on the hub.
     mkdir -p $out/games/snow-crash/core
     cp ${../games/snow-crash/core/net.js} $out/games/snow-crash/core/net.js
+    # Neuromancer's shared link and co-op raid rules.
+    mkdir -p $out/games/neuromancer/core
+    cp ${../games/neuromancer/core/net.js} $out/games/neuromancer/core/net.js
     # The live music scene and its career checkpoint format.
     scene=$out/games/music-tycoon/js
     mkdir -p "$scene"

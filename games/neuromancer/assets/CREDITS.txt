@@ -1,0 +1,78 @@
+Neuromancer: credits and licences
+
+An unofficial, non-commercial fan adaptation of the novel Neuromancer by
+William Gibson (1984). The story, characters and world are his. This game is
+not affiliated with or endorsed by the author or publisher.
+
+Hero models (decks, the jewelled head, Kuang, Marcus Garvey, Haniwa, Freeside,
+Zion and some eighty more) were built in Blender for this game. Architecture,
+the matrix, music and sound are generated in code. Rendered with three.js
+(MIT License).
+
+The following freely licensed assets were adapted, recoloured, simplified or
+retargeted.
+
+CHARACTERS
+Microsoft Rocketbox Avatar Library
+https://github.com/microsoft/Microsoft-Rocketbox
+Copyright (c) 2020 Microsoft. MIT License, see MIT-rocketbox.txt.
+
+ANIMATION
+Universal Animation Library and Universal Animation Library 2 by Quaternius
+https://quaternius.com
+CC0 1.0 Universal.
+
+Some combat motion capture: The data used in this project was obtained from
+mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.
+(BVH conversion by Bruce Hahne.)
+
+TEXTURES, PROPS AND LIGHTING
+Poly Haven, https://polyhaven.com, CC0 1.0 Universal.
+antique_ceramic_vase_01, ArmChair_01, asphalt_02, bar_chair_round_01,
+bark_brown_02, Barrel_01, blue_metal_plate, boulder_01, brass_diya_lantern,
+brass_pot_01, brass_vase_01, brown_leather, byzantine_stone_wall,
+cardboard_box_01, ceiling_fan, Chandelier_01, chinese_screen_panels,
+ClassicConsole_01, coated_pine, cobblestone_floor_04, CoffeeCart_01,
+concrete_floor_worn_001, concrete_tile_facade, concrete_wall_008,
+corrugated_iron_02, covered_car, damp_beach_sand, dark_paneled_wood,
+dark_wood, dead_tree_trunk, desk_lamp_arm_01, dining_chair_02, dirty_carpet,
+dirty_concrete, drawer_cabinet, empty_warehouse_01, exterior_aircon_unit,
+fern_02, gothic_statue, GothicBed_01, GothicCabinet_01, grass_medium_01,
+gravel_floor, hangar_concrete_floor, hanging_industrial_lamp,
+herringbone_parquet, horse_statue_01, hotel_room, industrial_pastic_container,
+industrial_sunset_puresky, interior_tiles, island_tree_01,
+kloofendal_48d_partly_cloudy_puresky, korean_public_payphone_01,
+large_castle_door, large_grey_tiles, leafy_grass, long_white_tiles, marble_01,
+marble_bust_01, medieval_blocks_03, metal_office_desk, metal_plate_02,
+metal_stool_01, metal_tool_chest, metal_trash_can, mid_century_lounge_chair,
+modern_coffee_table_01, neon_photostudio, old_tyre, oriented_strand_board,
+Ottoman_01, outdoor_table_chair_set_01, overcast_soil_puresky,
+painted_metal_shutter, painted_plaster_wall, painted_wooden_bench,
+plastic_jerrycan, plastic_monobloc_chair_01, precast_concrete_wall,
+quatrefoil_jacquard_fabric, qwantani_dawn_puresky, red_brick_03, rock_07,
+rock_wall_08, rough_linen, round_wooden_table_01, rubble, rusty_metal_02,
+shanghai_bund, shrub_02, snow_02, sofa_02, steel_frame_shelves_01,
+street_lamp_01, tatami_mat_borderless, Television_01, television_02, trashbag,
+tree_small_02, utility_box_01, velour_velvet, vintage_day_bed,
+vintage_grandfather_clock_01, vintage_suitcase, warm_bar, weathered_planks,
+wooden_bookshelf_worn, wooden_crate_01, WoodenTable_01, worn_plaster_wall,
+yellow_brick.
+
+VOICES
+Built with Fish Audio.
+
+Every voice is an original synthetic voice made for this game. None imitates
+a real actor, narrator or other person. Each character's reference voice was
+designed from a written description with Qwen3-TTS 12Hz 1.7B VoiceDesign by
+the Qwen team (Apache License 2.0), https://huggingface.co/Qwen.
+
+The performances were generated offline with drama3-small by pentacoxian-dev
+(https://huggingface.co/pentacoxian-dev/drama3-small-GGUF), a compressed
+derivative of Fish Audio Drama 3 (https://huggingface.co/fishaudio/drama-3),
+run with audio.cpp. These Fish Audio Materials are licensed under the Fish
+Audio Community License, Version 1.0. Copyright (c) 39 AI, INC. All Rights
+Reserved. Only the finished recordings ship with the game. Fish Audio does
+not sponsor or endorse it.
+
+FONTS
+Michroma and Saira, SIL Open Font License 1.1. See OFL.txt.
