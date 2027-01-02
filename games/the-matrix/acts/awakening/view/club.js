@@ -1,4 +1,4 @@
-import { THREE, load, own, lights, view, pool, beam, haze, damp, rng, flashK, lerp, glows, gain, full, crowd as castCrowd } from './kit.js';
+import { THREE, load, own, lights, view, pools, byTier, lean, beam, haze, damp, rng, flashK, lerp, glows, gain, full, crowd as castCrowd } from './kit.js';
 import { people } from './crowd.js';
 
 const segDist = (x, z, [ax, az, bx, bz]) => { const dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz))); return Math.hypot(x - ax - dx * t, z - az - dz * t); };
@@ -26,7 +26,8 @@ export async function build(ctx) {
   // The better figures go where the cameras travel.
   const near = p => Math.min(Math.hypot(p.x - mx, p.z - mz) * 0.8, segDist(p.x, p.z, [-2, 8, 3, 0]), segDist(p.x, p.z, [2.5, 1.5, mx, mz]), segDist(p.x, p.z, [-7, -1, 0, 1])) + p.k * 2;
   all.sort((a, b) => near(a) - near(b));
-  const share = q.crowd ?? 1, nHero = Math.min(all.length, Math.round(50 + 170 * share)), nFill = Math.round(40 + 80 * share);
+  // Detailed dancers stand where the cameras go; the rest of the floor is filled with cheaper figures.
+  const share = q.crowd ?? 1, nHero = Math.min(all.length, byTier(q, [0, 44, 96, 170, 220])), nFill = byTier(q, [60, 90, 120, 120, 120]);
   const list = all.slice(0, nHero), fill = all.slice(nHero, nHero + nFill);
   let crowd = castCrowd(ctx, list.length / share, { kind: 'club', anim: 'dance', seed: 8, shadow: false, colors: ['#0e0e10', '#1c1c22', '#4a0c14', '#141c24', '#2a1438', '#3a3a40', '#101012'] });
   if (crowd) {
@@ -36,12 +37,12 @@ export async function build(ctx) {
     crowd.put = (i, x, y, z, yaw) => crowd.set(i, [x, y, z], yaw); list.forEach((p, i) => crowd.put(i, p.x, 0, p.z, p.yaw)); crowd.tick = (t, e, dt) => crowd.update(dt * (0.5 + 0.5 * e));
   }
   else { fill.push(...list.splice(0)); crowd = { put() {}, tick() {}, dispose() {} }; }
-  const fm = people(fill, { rim: 0x0c2420, rough: 0.6 }); fm.userData.noGI = true; root.add(fm);
+  const fm = people(fill, { rim: 0x0c2420, rough: 0.6, cheap: lean(q) }); fm.userData.noGI = true; root.add(fm);
   const groups = [[list, crowd.put], [fill, fm.userData.put]];
 
   // Moving heads.
   const cols = [0x30e0c8, 0x40a0ff, 0xd8fff4, 0x30e0c8, 0xff6a40, 0x60ffb0], beams = [], G = [];
-  const nb = [4, 10, 14, 18, 18][q.detail] ?? 12;
+  const nb = byTier(q, [4, 8, 12, 18, 18]);
   for (let i = 0; i < nb; i++) {
     const b = beam(cols[i % 6], 7, 0.08, 0.8, 0.5); b.position.set(-5.5 + (i % 6) * 2.4, 3.85, [-4, 0, 4][(i / 6) | 0]); b.userData.i = i; root.add(b); beams.push(b);
     G.push([b.position.x, b.position.y, b.position.z, 0.6, cols[i % 6], 0.8]);
@@ -49,22 +50,21 @@ export async function build(ctx) {
   // Backlight raking over the crowd from the stage.
   const rakes = [];
   for (let i = 0; i < (q.detail ? 6 : 2); i++) { const b = beam(i % 2 ? 0x40e0d0 : 0xc0fff0, 14, 0.15, 2.2, 0.4); b.position.set(-3.5 + i * 1.4, 4.4, -7.5); b.userData.i = i; root.add(b); rakes.push(b); G.push([b.position.x, 4.4, -7.4, 1.0, 0xa0fff0, 0.9]); }
-  for (let i = 0; i < 5; i++) root.add(pool(i % 2 ? 0xff7a40 : 0x30d8c0, 6, 6, 0.3, [-8 + i * 4, 0.03, -6.5]));
-  root.add(pool(0xff9a50, 4, 10, 0.25, [-8.4, 0.03, 0]));
+  root.add(pools([...[0, 1, 2, 3, 4].map(i => [-8 + i * 4, 0.03, -6.5, 6, 6, i % 2 ? 0xff7a40 : 0x30d8c0, 0.3]), [-8.4, 0.03, 0, 4, 10, 0xff9a50, 0.25]]));
   for (const z of [-3, -1, 1, 3]) G.push([-9.6, 2.35, z, 0.6, 0xffa860, 0.7]);
   for (let i = 0; i < 28; i++) G.push([lerp(-11, 11.5, r()), lerp(2.6, 4.6, r()), lerp(-8.5, 8.5, r()), 0.25 + r() * 0.3, [0x4080ff, 0x40ffc0, 0xffc890, 0xff5040][i % 4], 0.7]);
   const gl = glows(G, { twinkle: 0.5 }); root.add(gl);
-  const hz = haze(q.detail ? 12 : 0, [-8, 1.2, -7, 10, 4, 7], 0x2a8070, 0.22, 7); root.add(hz);
-  const hz2 = haze(q.detail ? 6 : 0, [-8, 1, -7, 10, 3.5, 6], 0x805040, 0.14, 7, 9); root.add(hz2);
+  const hz = haze(byTier(q, [0, 6, 8, 12, 12]), [-8, 1.2, -7, 10, 4, 7], 0x2a8070, 0.22, 7); root.add(hz);
+  const hz2 = haze(byTier(q, [0, 3, 4, 6, 6]), [-8, 1, -7, 10, 3.5, 6], 0x805040, 0.14, 7, 9); root.add(hz2);
   for (const h of [hz, hz2]) for (const s of h.children) { s.material.blending = THREE.AdditiveBlending; s.material.opacity *= 0.3; }
 
   const L = lights(ctx, [
-    { pos: [mx - 0.6, 3.0, mz - 0.9], color: 0xc8e8e0, intensity: 3, range: 6, specular: 0.3 },
+    { pos: [mx - 0.6, 3.0, mz - 0.9], color: 0xc8e8e0, intensity: 5, range: 7, specular: 0.3 },
     { pos: [0, 3.8, -6.5], color: 0x40e0c8, intensity: 30, range: 18 },
     { pos: [-8.4, 2.6, 0], color: 0xffa860, intensity: 10, range: 10 },
     { pos: [5, 3.4, 1], color: 0x4080ff, intensity: 14, range: 12 },
     { pos: [-4, 3.4, 3], color: 0xff5a40, intensity: 12, range: 12 },
-    { pos: [mx + 1.2, 2.6, mz + 1.8], color: 0x50c8c0, intensity: 3, range: 6 },
+    { pos: [mx + 1.2, 2.6, mz + 1.8], color: 0x50c8c0, intensity: 6, range: 7 },
     { pos: [0, 4.5, -2], color: 0xd8fff8, intensity: 0, range: 25 },
     { pos: [-2, 2.5, 11], color: 0xff5030, intensity: 5, range: 8 },
     { pos: [0, 3.5, 6], color: 0x30e0b0, intensity: 8, range: 10 },

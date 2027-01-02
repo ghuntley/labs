@@ -7,7 +7,7 @@ import { BOOTH } from './sets/booth.js';
 
 const OUT = { kit: 'awakened', outdoor: true, noFallKill: true, leapMode: false };
 const MOOD = { key: 0.5, rim: 1.0, color: '#c8e8e0', rimColor: '#70e0d0' };
-const armed = (g, id, at, i) => npc(g, id, 'cop', at, { held: { handR: 'pistol' }, seed: 70 + i });
+const armed = (g, id, at, i) => npc(g, id, 'cop', at, { held: { handR: 'pistol' }, seed: 70 + i, data: { extra: 1 } });
 const start = (g, o = {}) => begin(g, { mood: MOOD, ...o });
 const INSIDE = { sun: { intensity: 0.15 }, ambient: { sky: '#6a7a70', ground: '#2a2420', intensity: 0.25 }, fog: { density: 0.01, color: '#101816' }, autoExposure: false, exposure: 0.8, vol: false };
 

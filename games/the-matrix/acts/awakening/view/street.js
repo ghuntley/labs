@@ -1,4 +1,4 @@
-import { THREE, load, lights, view, halo, pool, haze, rain, fxStub, gfxStub, backdrop, crowd, rng, flashK, glows, gain, scatter, dome, feed } from './kit.js';
+import { THREE, load, lights, view, pools, haze, rain, fxStub, gfxStub, backdrop, crowd, rng, flashK, glows, gain, scatter, dome, feed, lean, byTier, thinReflections, meshes } from './kit.js';
 import { garage } from './vehicles.js';
 import { nightCity } from './city.js';
 
@@ -36,25 +36,33 @@ function bikeMirror(ctx) {
 
 export async function build(ctx) {
   const { root, variant, def, V, q, R } = ctx, day = variant === 'day', laf = variant === 'lafayette';
-  const [, , make] = await Promise.all([load(ctx, 'street'), load(ctx, day ? 'street_corp' : laf ? 'street_laf' : 'street_heart'), garage(ctx)]);
+  const [S, H, make] = await Promise.all([load(ctx, 'street'), load(ctx, day ? 'street_corp' : laf ? 'street_laf' : 'street_heart'), garage(ctx)]);
+  const cheap = lean(q);
+  if (cheap) {
+    // At night only the lamp over the entrance casts shadows, so the blocks around it need not. Small trim
+    // stays out of the reflection in the road.
+    for (const m of meshes(S)) { if (!day) m.castShadow = false; if (/signs|paper|rubber|corrugated|metal_brushed|decals|stains/.test(m.material.name)) m.userData.noRefl = true; }
+    for (const m of meshes(H)) { const n = m.material.name; if (/brass|metal_brushed|decals|stains/.test(n) || (!day && /tile|concrete_dark/.test(n))) m.castShadow = false; if (/brass|metal_brushed|decals|stains/.test(n)) m.userData.noRefl = true; }
+  }
   let city = null;
   if (day) backdrop(ctx, 'day', { r0: 160, r1: 450, y: -5, h0: 40, h1: 140 });
   else { if (gfxStub(R)) root.add(dome(0x020504, 0x1c2e2a, 0x050807)); city = nightCity(ctx, { y: -2, r0: 170, r1: 600, cell: 80, seed: 8, lit: 0.12, fog: 0.003, cores: [[400, 100, 250], [-400, -100, 200]] }); }
   const props = {}, cars = [];
   for (const [id, p] of Object.entries(def.props)) {
     if (!p) continue;
-    const c = props[id] = make(p.kind === 'car' ? p.data.type : p.kind, { lit: !day || p.kind === 'bike', beams: !day && p.kind === 'car' && id.startsWith('sedan'), shadow: !/cruiser[34]/.test(id) }); cars.push(c);
+    const c = props[id] = make(p.kind === 'car' ? p.data.type : p.kind, { lit: !day || p.kind === 'bike', beams: !day && p.kind === 'car' && id.startsWith('sedan'), shadow: !/cruiser[34]/.test(id) && !(cheap && /cruiser2|sedan2/.test(id)) }); cars.push(c);
+    if (cheap && /cruiser[34]|sedan2/.test(id)) c.userData.noRefl = true;
   }
   // Parked cars down the street, instanced.
   if (q.detail) {
-    const r = rng(4), spots = { saloon: [], taxi: [], sedan: [] };
-    for (let i = 0; i < 9; i++) { const x = (i % 2 ? 1 : -1) * (32 + (i >> 1) * 14 + r() * 5); spots[['saloon', 'taxi', 'sedan'][i % 3]].push([x, -0.12, i % 3 ? 4.8 : -4.8, i % 3 ? -Math.PI / 2 : Math.PI / 2]); }
-    for (const k in spots) { const t = make.src.getObjectByName(k); if (t) for (const im of scatter(t, spots[k], root)) im.castShadow = false; }
+    const r = rng(4), spots = { saloon: [], taxi: [], sedan: [] }, kinds = cheap ? ['saloon'] : ['saloon', 'taxi', 'sedan'];
+    for (let i = 0; i < 9; i++) { const x = (i % 2 ? 1 : -1) * (32 + (i >> 1) * 14 + r() * 5); spots[kinds[i % kinds.length]].push([x, -0.12, i % 3 ? 4.8 : -4.8, i % 3 ? -Math.PI / 2 : Math.PI / 2]); }
+    for (const k in spots) { const t = make.src.getObjectByName(k); if (t) for (const im of scatter(t, spots[k], root)) { im.castShadow = false; im.userData.noRefl = true; if (cheap && /^glow/.test(im.material.name)) im.visible = false; } }
   }
   let L = [], rn = null, hz = null, gl = null;
   if (!day) {
-    const G = [];
-    for (const x of [-36, -18, 18, 36]) for (const [px, pz] of [[x, 4.6], [x + 9, -4.6]]) { G.push([px, 6.2, pz, 1.5, 0xffcf90, 0.7]); root.add(pool(0xffc080, 12, 12, 0.2, [px, -0.08, pz])); }
+    const G = [], P = [];
+    for (const x of [-36, -18, 18, 36]) for (const [px, pz] of [[x, 4.6], [x + 9, -4.6]]) { G.push([px, 6.2, pz, 1.5, 0xffcf90, 0.7]); P.push([px, -0.08, pz, 12, 12, 0xffc080, 0.2]); }
     if (laf) {
       L = lights(ctx, [{ pos: [0, 3.5, 8], color: 0xffc890, intensity: 25, range: 16 }, { pos: [-12, 14, -4], target: [0, 22, 10], color: 0x80c0c8, intensity: 260, range: 60, angle: 0.6, beam: false, volumetric: 0 }, { pos: [10, 30, -6], target: [0, 38, 10], color: 0x80b0c0, intensity: 200, range: 60, angle: 0.6, beam: false, volumetric: 0 }]);
       G.push([0, 4.0, 8, 4, 0xffc890, 0.4]);
@@ -68,14 +76,22 @@ export async function build(ctx) {
         { pos: [3.5, 9, 7.5], color: 0xffd890, intensity: 12, range: 14 },
       ]);
       G.push([-3.4, 3.3, 9.5, 2.4, 0x40e8e0, 0.4], [5, 9, 8.6, 4.5, 0xffd890, 0.15], [2, 2.75, 9.6, 0.6, 0xffd890, 0.6], [-2, 2.75, 9.6, 0.6, 0xffd890, 0.6]);
-      root.add(pool(0x40e8e0, 7, 6, 0.25, [-3.4, 0.03, 8]));
+      P.push([-3.4, 0.03, 8, 7, 6, 0x40e8e0, 0.25]);
       if (gfxStub(R)) { hz = haze(q.detail ? 10 : 0, [-25, 1, -5, 25, 4, 6], 0x60807a, 0.3, 10); root.add(hz); }
     }
-    gl = glows(G); root.add(gl);
+    gl = glows(G); root.add(gl, pools(P));
   }
   // Keep the stretch in front of the entrance clear for the arrest.
-  const peds = day ? crowd(ctx, 30, { kind: 'business', seed: 4, lanes: [{ a: [-45, 0, -8], b: [45, 0, -8], w: 2.4 }, { a: [-45, 0, 8.3], b: [-6, 0, 8.3], w: 2 }, { a: [7, 0, 8.3], b: [45, 0, 8.3], w: 2 }] }) : null;
+  const peds = day ? crowd(ctx, byTier(q, [20, 20, 18, 30, 30]), { shadow: !cheap, kind: 'business', seed: 4, lanes: [{ a: [-45, 0, -8], b: [45, 0, -8], w: 2.4 }, { a: [-45, 0, 8.3], b: [-6, 0, 8.3], w: 2 }, { a: [7, 0, 8.3], b: [45, 0, 8.3], w: 2 }] }) : null;
   const mir = day ? bikeMirror(ctx) : null;
+  // Background figures and parked props stay out of the road's reflection on phones.
+  const extra = [];
+  const unthin = day ? () => {} : thinReflections(ctx, () => {
+    extra.length = 0;
+    for (const c of cars) { if (c.userData.noRefl) extra.push(c); else for (const o of c.children) if (o.userData.noRefl) extra.push(o); }
+    for (const [a, f] of V.figs) if (a.data?.lod >= 2 || a.data?.extra) extra.push(f.fig.root);
+    return extra;
+  });
   return view(ctx, { props,
     tick(dt, rdt, g, s, t) {
       if (mir) { mir.update(rdt || 1, s.mirror, [props.bike, V.figure('trinity')?.root].filter(Boolean)); if (props.bike) props.bike.visible = !s.mirror; }
@@ -85,6 +101,6 @@ export async function build(ctx) {
       hz?.userData.tick(t); rn?.userData.tick(t, V.camera);
       peds?.update(dt);
     },
-    dispose() { peds?.dispose?.(); mir?.dispose(); },
+    dispose() { unthin(); peds?.dispose?.(); mir?.dispose(); },
   });
 }

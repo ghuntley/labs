@@ -11,7 +11,7 @@ function workers(g, n = 7) {
   const pick = [1, 4, 9, 12, 15, 18, 22, 6].filter(i => ![NEO_CELL, HIDE_CELL, HIDE2_CELL].includes(i)).slice(0, n);
   pick.forEach((i, k) => { const c = CELLS[i], d = c.open === 'n' ? 1 : -1; npc(g, 'w' + k, k % 2 ? 'civilianf:suit' : 'civilian:suit', [c.x, 0, c.z + d * 0.35, d > 0 ? 0 : PI], { base: 'sit_type', seed: 100 + k, solid: false, data: { lod: 2 } }); });
 }
-const agents = (g, at = ['lift', 'lift2', 'lift3', 'lift4', 'lift5']) => ['smith', 'brown', 'jones', 'cop', 'cop'].map((c, i) => npc(g, i > 2 ? 'cop' + (i - 2) : c, c, at[i], { seed: 90 + i }));
+const agents = (g, at = ['lift', 'lift2', 'lift3', 'lift4', 'lift5']) => ['smith', 'brown', 'jones', 'cop', 'cop'].map((c, i) => npc(g, i > 2 ? 'cop' + (i - 2) : c, c, at[i], { seed: 90 + i, data: i > 2 ? { extra: 1 } : {} }));
 const onPhone = a => { a.hold('cellphone', 'handL'); a.data.phone = true; return a; };
 // Hunched over the desk with the phone at his ear.
 const hunch = (a, k = 1) => bend(a, { add: { spine: [10 * k, 0, 0], chest: [8 * k, 0, 0], head: [-8 * k, 0, 0] } });
@@ -223,9 +223,9 @@ export default {
       const st = begin(g, { crowd: 1 }); g.music('sorrow', { level: 0.4 });
       const bike = g.prop('bike'), seatAt = () => onProp(bike, [0, 0, -0.2]);
       const tr = seat(hero(g, 'trinity', 'bike', { control: 'none', outdoor: true, glasses: true }), [...seatAt(), PI / 2], clipOr(g, 'ride', 'sit_drive'), { seat: 0.8 });
-      const neo = npc(g, 'neo', 'neo:office', 'lobby', { base: 'bound' }), sm = npc(g, 'smith', 'smith', [0.8, 0, 9.5, PI]), br = npc(g, 'brown', 'brown', [-0.8, 0, 9.5, PI]);
-      const cop = npc(g, 'cop1', 'cop', [3.2, 0, 6.6, -2], { seed: 5 }); cop.look(neo);
-      [[-4.5, 8.6, 1.2], [5.2, 8.8, -1.3], [6.0, 7.6, -1.6], [-5.4, 7.4, 1.5]].forEach(([x, z, y], i) => npc(g, 'by' + i, i % 2 ? 'civilianf:suit' : 'civilian:suit', [x, 0, z, y], { seed: 30 + i, held: i === 2 ? { handR: 'briefcase' } : {}, data: { lod: 1 } }).look(neo));
+      const neo = npc(g, 'neo', 'neo:office', 'lobby', { base: 'bound' }), sm = npc(g, 'smith', 'smith', [0.8, 0, 9.5, PI]), br = npc(g, 'brown', 'brown', [-0.8, 0, 9.5, PI], { data: { extra: 1 } });
+      const cop = npc(g, 'cop1', 'cop', [3.2, 0, 6.6, -2], { seed: 5, data: { extra: 1 } }); cop.look(neo);
+      [[-4.5, 8.6, 1.2], [5.2, 8.8, -1.3], [6.0, 7.6, -1.6], [-5.4, 7.4, 1.5]].forEach(([x, z, y], i) => npc(g, 'by' + i, i % 2 ? 'civilianf:suit' : 'civilian:suit', [x, 0, z, y], { seed: 30 + i, held: i === 2 ? { handR: 'briefcase' } : {}, data: { lod: 2 } }).look(neo));
       const trio = [neo, sm, br];
       await scene(g, async () => {
         reveal(g, 0.4); trio.forEach((a, i) => a.walk([[1, 1.8, 0.2][i], 0, 6.6 + (i ? 0.4 : 0)], { speed: 1, direct: true }));

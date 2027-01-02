@@ -1,10 +1,13 @@
-import { THREE, load, take, node, lights, view, halo, pool, beam, aimBeam, damp, glows, gain, lux, dome, gfxStub, rng, full } from './kit.js';
+import { THREE, load, take, node, lights, view, halo, pool, beam, aimBeam, damp, glows, gain, lux, dome, gfxStub, rng, full, lean, leanEnv, pools, meshes } from './kit.js';
 import { nightCity } from './city.js';
 import { canyonLight } from './canyon.js';
 
 export async function build(ctx) {
   const { root, def, q, V, R } = ctx, LY = def.layout;
   const M = await load(ctx, 'roofs');
+  // Phones: one shadow cascade, and no live reflection of streets 34 m below.
+  leanEnv(ctx, { cascades: 1, reflections: false });
+  if (lean(q)) for (const m of meshes(M)) if (/facade|brass|rubber|stains|decals|patch|corrugated|door/.test(m.material.name)) m.castShadow = false;
   if (gfxStub(R)) root.add(dome(0x020504, 0x1c2e2a, 0x050807));
   // Keep the playable strip and its neighbours clear; downtown rises ahead of both legs of the chase.
   const city = nightCity(ctx, { cx: -20, cz: 110, y: LY.ground - 0.5, r0: 60, r1: 1100, cell: 64, seed: 12, lit: 0.15, fog: 0.0013, glow: 1.3,
@@ -33,9 +36,8 @@ export async function build(ctx) {
   for (let j = 0; j < 40; j++) G.push([24 + (j % 2 ? 3 : -3), LY.ground + 7, -60 + j * 8, 2.5, 0xffb060, 0.7]);
   for (let j = 0; j < 30; j++) G.push([-140 + r() * 260, LY.ground + 2 + r() * 6, 197 + r() * 9, 1.5 + r() * 2, [0xffa850, 0x50e0d0, 0xff4030, 0xfff0e0][j % 4], 0.5]);
   const gl = glows(G); root.add(gl);
-  root.add(pool(0xc8d8c0, 10, 16, 0.12, [-102, LY.ground + 0.2, 12]));
   // Glow rising out of the streets.
-  if (q.detail > 0) for (const [x, z, w, d] of [[24, 40, 20, 200], [2, 201, 80, 18], [-68, 12, 8, 40], [-42, 12, 8, 40], [-14, 12, 8, 40], [4, 55, 40, 10], [6, 85, 40, 12], [6, 116, 40, 14]]) root.add(pool(0xc89a60, w, d, 0.3, [x, LY.ground + 1, z]));
+  root.add(pools([[-102, LY.ground + 0.2, 12, 10, 16, 0xc8d8c0, 0.12], ...(q.detail > 0 ? [[24, 40, 20, 200], [2, 201, 80, 18], [-68, 12, 8, 40], [-42, 12, 8, 40], [-14, 12, 8, 40], [4, 55, 40, 10], [6, 85, 40, 12], [6, 116, 40, 14]] : []).map(([x, z, w, d]) => [x, LY.ground + 1, z, w, d, 0xc89a60, 0.3])]));
   const rich = full(R);
   const fixed = [
     { pos: [3, 0.5, 213], color: 0xffc890, intensity: 10, range: 16 },
@@ -57,7 +59,7 @@ export async function build(ctx) {
     { pos: onWall(E.sign[0] + 1, E.sign[1], 2.5), color: 0xff3020, intensity: lux(R, 0.5, 4), range: 12, volumetric: 0, fxShare: 0 },
   ];
   const SL = lights(ctx, stage); SL.forEach(l => l.set(0));
-  const L = lights(ctx, [...fixed, ...(rich ? accents : accents.slice(0, 1)).map(a => ({ pos: a.p, color: a.c, intensity: a.i, range: 13 }))]);
+  const L = lights(ctx, [...fixed, ...(rich ? (lean(q) ? accents.filter((a, i) => i % 2 === 0) : accents) : accents.slice(0, 1)).map(a => ({ pos: a.p, color: a.c, intensity: a.i, range: 13 }))]);
   const shaft = aimBeam(beam(0x60c0c0, 8, 0.9, 1.8, 0.3), [wx, wy, wz + 0.3], [2.5, -6, 213]); root.add(shaft);
   let k = 1;
   return view(ctx, { props: { glass },

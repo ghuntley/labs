@@ -4,6 +4,7 @@ import { solve, live, aperture } from '../cine.js';
 import { viewFov } from '../../../core/layout.js';
 import { A } from '../tuning.js';
 import { local } from '../../../core/util.js';
+import { economise } from './economy.js';
 
 const v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), v3 = new THREE.Vector3();
 const W = (b, out) => b.getWorldPosition(out);
@@ -213,7 +214,7 @@ export function installRig(V) {
 
   function update(dt, rdt, g) {
     for (const f of hidden) f.root.visible = true; hidden = [];
-    bend(g, V, rdt);
+    bend(g, V, rdt); economise(V);
     const s = live(g);
     if (!s) { cur = null; const L0 = g.awk && g.awk.gen === g.gen && g.awk.lit; if (L0 && (g.cam.mode !== 'follow' || L0.follow)) { const a = g.actor(L0.who); const fig = a && V.figure(a); if (fig && pointOf(fig, L0.part || 'eyes', P)) light(g, { h: L0.h || 1, x: 0, light: L0 }, P); else off(); } else off(); return; }
     const fresh = s !== cur; if (fresh) { cur = s; age = 0; fix = fix2 = null; }

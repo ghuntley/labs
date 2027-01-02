@@ -266,7 +266,7 @@ export function flare(color, size = 1) {
 
 // A live camera feed drawn into a texture (monitors, mirrors, lenses). `hide` lists objects kept out of it.
 export function feed(R, w, h, fov = 50, near = 0.05, far = 200) {
-  const rt = target(R, w, h), cam = new THREE.PerspectiveCamera(fov, w / h, near, far); cam.userData.fxSkip = true;
+  const rt = target(R, w, h), cam = new THREE.PerspectiveCamera(fov, w / h, near, far); cam.userData.fxSkip = true; cam.userData.awkFeed = true;
   return { rt, cam, tex: rt.texture,
     draw(hide = []) {
       const was = hide.map(o => o.visible); for (const o of hide) o.visible = false;
@@ -277,3 +277,38 @@ export function feed(R, w, h, fov = 50, near = 0.05, far = 200) {
     },
     dispose() { rt.dispose(); } };
 }
+
+// ---------------------------------------------------------------- economy
+// True on the tiers phones run: `medium` and below, or any handheld.
+export const lean = q => (q?.detail ?? 2) <= 2 || !!q?.handheld;
+// Pick a value per tier: byTier(q, [min, low, medium, high, ultra]).
+export const byTier = (q, v) => v[clamp((q?.detail ?? 2) - (q?.handheld && q.detail > 2 ? 1 : 0), 0, v.length - 1)];
+
+// Many light pools on the ground in one draw call. list: [[x, y, z, w, d, color, opacity]]
+export function pools(list) {
+  const pos = [], uv = [], col = [], idx = [], c = new THREE.Color();
+  list.forEach(([x, y, z, w, d, color, o], i) => {
+    c.set(color).multiplyScalar(o);
+    for (let j = 0; j < 4; j++) { const u = j & 1, v = j >> 1; pos.push(x + (u - 0.5) * w, y, z + (v - 0.5) * d); uv.push(u, v); col.push(c.r, c.g, c.b); }
+    idx.push(i * 4, i * 4 + 2, i * 4 + 1, i * 4 + 2, i * 4 + 3, i * 4 + 1);
+  });
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx);
+  const m = new THREE.Mesh(g, additive(0xffffff, glowTex(), 1, { vertexColors: true })); m.renderOrder = 2; m.userData.noGI = true; m.userData.noRefl = true; return m;
+}
+
+// Leave minor things out of the blurred reflection in a wet road or polished floor. `pick()` returns the
+// objects to skip; objects under the set marked userData.noRefl are skipped too. Returns a disposer.
+export function thinReflections(ctx, pick) {
+  const { R, root, V } = ctx; if (!R.auxRender || !lean(ctx.q)) return () => {};
+  const base = R.auxRender, fixed = []; root.traverse(o => { if (o.userData.noRefl) fixed.push(o); });
+  let live = true;
+  const wrap = (cam, dst, face) => {
+    if (!live || V.root !== root || dst.isWebGLCubeRenderTarget || cam.userData.awkFeed) return base(cam, dst, face);
+    const hid = []; for (const o of pick ? fixed.concat(pick()) : fixed) if (o?.visible) { o.visible = false; hid.push(o); }
+    try { return base(cam, dst, face); } finally { for (const o of hid) o.visible = true; }
+  };
+  R.auxRender = wrap;
+  return () => { live = false; if (R.auxRender === wrap) R.auxRender = base; };
+}
+// Renderer settings for this set on phones only (cascades, reflections). Call during build().
+export function leanEnv(ctx, o) { const e = ctx.R.sys?.set?.env; if (e && lean(ctx.q) && e !== ctx.def.env) Object.assign(e, o); }

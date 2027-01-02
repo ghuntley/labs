@@ -123,7 +123,7 @@ export default {
         g.sfx('engine'); shot(g, [12, 5.5, -6], [-8, 0.5, 1], { fov: 42, to: { look: [0, 0.8, 1] }, dur: 3.5, aperture: 0 });
         await g.all(drive(g, s1, [h1], 14, { stop: true, brake: 16 }), drive(g, s2, [h2], 14, { stop: true, brake: 16 }));
         g.sfx('car_door');
-        sm = hero(g, 'smith', 'exit1', { walkOnly: true, outdoor: true }); br = npc(g, 'brown', 'brown', 'exit2'); jo = npc(g, 'jones', 'jones', 'exit3');
+        sm = hero(g, 'smith', 'exit1', { walkOnly: true, outdoor: true }); br = npc(g, 'brown', 'brown', 'exit2', { data: { extra: 1 } }); jo = npc(g, 'jones', 'jones', 'exit3', { data: { extra: 1 } });
         sm.walk([2.4, 0, 4.2]); br.walk([3.8, 0, 3.6]); jo.walk([-0.5, 0, 3]);
         frame(g, sm, 'mw', { at: [5.5, 0.7, 6.2], track: 5, h: 1.7, x: 0.2 }); await hold(g, 1.6);
       });

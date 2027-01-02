@@ -11,7 +11,7 @@ function cast(g, o = {}) {
   const pose = clipOr(g, 'sit_table', 'sit');
   const neo = seat(hero(g, 'neo:shirt', 'neo', { control: 'none' }), 'neo', pose);
   const sm = o.out ? npc(g, 'smith', 'smith', 'outside') : npc(g, 'smith', 'smith', 'smith', { base: pose });
-  const br = npc(g, 'brown', 'brown', o.out ? 'outside2' : 'brown'), jo = npc(g, 'jones', 'jones', o.out ? 'outside3' : 'jones');
+  const br = npc(g, 'brown', 'brown', o.out ? 'outside2' : 'brown', { data: { extra: 1 } }), jo = npc(g, 'jones', 'jones', o.out ? 'outside3' : 'jones', { data: { extra: 1 } });
   for (const a of [neo, sm, br, jo]) { a.data.fidget = false; a.data.glance = false; }
   sm.data.gestures = false; br.look(neo); jo.look(neo);
   return { neo, sm, br, jo, pose };

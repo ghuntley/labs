@@ -5,7 +5,7 @@ import { overlay, possessed, lookAround, swipe, spots, rhythm, focus, attend } f
 const MSG = ['Wake up, Neo...', 'You belong to the Matrix...', 'Go after the white rabbit.', 'Knock, knock, Neo.'];
 const HOME = { key: 0.35, rim: 0.8, color: '#d8e8c8', rimColor: '#60e0b0' };
 const GLOW = { key: 0.3, color: '#a8f0c8', ang: 35, el: 10 };
-const CLUB = { key: 0.6, rim: 1.2, color: '#f0dcc8', rimColor: '#50e0d0' };
+const CLUB = { key: 0.75, rim: 1.4, color: '#f0dcc8', rimColor: '#50e0d0' };
 const extras = () => ({
   clips: { at: 'bench', label: 'Read the clippings', line: 'examine', r: 1.3 },
   bed: { at: 'bedside', label: 'Look at the bed', line: 'examine2', r: 1.2 },
