@@ -27,7 +27,7 @@ def church():
     ST = M('stone_white', '#dfe2ea'); H = 20
     bays = [24 - i * 8 for i in range(7)]  # 24 .. -24
     holes = [(z, 3.2, 7, 14, 1) for z in bays[1:6]]
-    F = room(s, -13, -30, 13, 32, H, ST, M('marble', '#c8c8cc'), None, holes={'e': holes, 'w': holes}, d=1)
+    F = room(s, -13, -30, 13, 32, H, ST, M('marble', '#c8c8cc'), None, holes={'e': holes, 'w': holes, 's': [(0, 6, 0, 6, 1)]}, d=1)
     # chequered border and carpet
     for i in range(30):
         for sx in (-1, 1): s.box(M('marble', '#706860'), sx * 2.6, 0, 30 - i * 1.5, .6, .01, .75, b=0)
@@ -95,10 +95,21 @@ def church():
             for y in (3, 6, 9): s.box(ST, 0, y, .1, 10, .15, .18, b=0)
             s.torus(ST, 0, 12.5, .1, 2, .15, n=20, rx=PI / 2)
     with onwall(s, F, 's', 0):
-        s.extrude(glow('#ffc890', 2), arch_pts(6, 6, 12, 1), .05, z=.02, b=0); archway(s, ST, 6, 6, .6, .8, 1, z=.3)
+        archway(s, ST, 6, 6, .6, .8, 1, z=.3)
+        # A short porch and the sunlit street beyond it.
+        s.box(M('cobble', '#d8c8b0'), 0, -.3, -8, 40, .3, 16, b=0)
+        s.box(M('velvet', '#8a1424'), 0, 0, -3, 3.6, .03, 8, b=0)
+        s.box(glow('#e8c4a4', .8), 0, 0, -16, 60, 30, .2, b=0)
+        for i in range(-7, 8):
+            x, hh = i * 3.4 + 1.2, 4.2 + (i * 7 % 4) * .9
+            s.box(glow('#c8a48c' if i % 2 else '#b89480', .7), x, 0, -15, 3.2, hh, .4, b=0)
+            s.extrude(glow('#8a7890', .7), [(-1.9, 0), (1.9, 0), (0, 2.6)], .5, x=x, y=hh, z=-15, b=0)
+            for k in (-1, 1):
+                for y in (1.3, 2.9): s.box(glow('#8a6c70', .7), x + k * .75, y, -14.75, .55, .9, .1, b=0)
+        s.box(glow('#a89484', .7), 0, 0, -14.4, 60, .7, .4, b=0)
         for sg in (-1, 1):
-            with s.at(sg * 3, 0, .3, -sg * 1.3):
-                with s.at(-sg * 1.5, 0, 0): door(s, 3, 8, DARK, t=.2)
+            with s.at(sg * 3.1, 0, .6, sg * 1.25):
+                with s.at(-sg * 1.5, 0, 0): door(s, 3, 8, DARK, t=.2, hinge_left=sg < 0)
     for z in (16, 0, -12):
         with s.at(0, 11, z): chandelier(s, 2.2, 12, GOLD, 12)
         s.light(0, 10, z, '#f0e8f0', 80, 30)
@@ -122,8 +133,6 @@ def pack():
         P.cyl(BRASS, 0, 1.4, 1.6, .12, .5, n=8, rx=PI / 2)
     with P.model('dl_rollbarrel'):
         with P.at(-.6, .5, 0, rz=-PI / 2): barrel(P, .5, 1.2)
-    with P.model('dl_deed'):
-        P.cyl(M('parchment'), -.2, 0, 0, .04, .4, n=8, rz=-PI / 2); P.torus(paint('#b02020'), 0, 0, 0, .045, .012, n=8, k=4, rz=PI / 2)
     with P.model('dl_crumb'): P.blob(paint('#b87a3a'), 0, .02, 0, .025, sub=1, rough=.4)
     with P.model('dl_gumdrop'): P.ball(gloss('#c030c0', sss=.8), 0, 0, 0, .04, half=True, n=10)
     with P.model('dl_doll'): puppet(P, '#c02020', 1.2)
@@ -158,8 +167,6 @@ def pack():
     with P.model('dl_tallflower'): sunflower(P, 1.9, 1.0)
     with P.model('dl_wood'):
         for x, y in ((-.12, .08), (.06, .08), (.22, .07), (-.03, .22), (.14, .21)): log(P, M('bark'), (x, y, -.4 + jit(.05)), (x, y, .4 + jit(.05)), .08, 7, M('wood_rough'))
-    with P.model('dl_skewer'):
-        P.rod(WOOD, (0, 0, -.5), (0, 0, .5), .015, .01, n=5); P.ball(gloss('#8a4a24'), 0, 0, .1, .09, (1, .9, 1.6), n=8)
     with P.model('dl_apple'):
         P.ball(gloss('#c01818'), 0, .08, 0, .08, (1, .9, 1), n=10); P.rod(WOOD, (0, .14, 0), (.01, .19, 0), .008, n=4)
     with P.model('dl_scroll'):
@@ -167,10 +174,6 @@ def pack():
         for y in (0, .5): P.cyl(M('parchment'), -.2, y, 0, .025, .4, n=8, rz=-PI / 2)
         for i in range(7): P.box(BLACK, 0, .12 + i * .045, .006, .26 - (i % 3) * .03, .012, .004, b=0)
         P.cyl(gloss('#b01818'), .1, .07, .005, .035, .015, n=10, rx=PI / 2, b=0)
-    with P.model('dl_bouquet'):
-        P.cyl(paint('#4a7a2a'), 0, 0, 0, .03, .3, .05, n=6, b=0); P.cyl(M('silk', '#f4f0f0'), 0, .1, 0, .045, .1, n=8, b=0)
-        for i in range(9):
-            a = i * 2.4; r = .03 + i * .012; blossom(P, (math.sin(a) * r, .36 - r * .5, math.cos(a) * r), .07, pick(['#ffffff', '#f4b0c8', '#f8e0e8']))
     with P.model('dl_bolt'):
         P.rod(WOOD, (0, 0, -.3), (0, 0, .3), .015, n=5); P.rod(IRON, (0, 0, .3), (0, 0, .4), .03, 0, n=5)
         P.box(paint('#c02020'), 0, -.04, -.25, .005, .08, .1, b=0)
