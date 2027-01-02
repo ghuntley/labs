@@ -65,7 +65,7 @@ withered_grass, wood_floor, worn_plaster_wall.
 LIGHTING (HDRI)
 Poly Haven, https://polyhaven.com, CC0 1.0 Universal.
 autoshop_01, belfast_sunset_puresky, citrus_orchard_road_puresky,
-industrial_pipe_and_valve_01, kloofendal_48d_partly_cloudy_puresky,
+farm_field_puresky, industrial_pipe_and_valve_01, kloofendal_48d_partly_cloudy_puresky,
 kloofendal_overcast_puresky, kloppenheim_06_puresky,
 modern_buildings_night, qwantani_moon_noon_puresky, rostock_laage_airport,
 table_mountain_1_puresky, wooden_lounge.
