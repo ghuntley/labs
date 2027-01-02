@@ -9,7 +9,7 @@ export const T = {
 
   // camera
   camDistM: 3.6, camHeightM: 1.55, camShoulderM: 0.45, camLag: 14, camMinM: 0.6, mouseRadPerPx: 0.0026, stickLookRadS: 2.6,
-  fovDeg: 58, runFovDeg: 64, fovLag: 4, talkCamLag: 3.5, fightCamLag: 1.8, fightCamIdleSec: 1.5,
+  fovDeg: 58, runFovDeg: 64, fovLag: 4, talkCamLag: 3.5, talkFovDeg: 26, talkPush: 0.06, talkPushSec: 9, seatSwivelRad: 0.8, fightCamLag: 1.8, fightCamIdleSec: 1.5,
 
   // fighting
   hp: 100, mercySec: 0.8, bufferMs: 180, hitStopMs: 70, killStopMs: 140, slowMoScale: 0.3, slowMoSec: 0.6,

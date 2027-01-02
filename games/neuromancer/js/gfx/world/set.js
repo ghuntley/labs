@@ -4,6 +4,7 @@ import { loadWorld, trimPieces } from './world.js';
 import { trimBlobs } from './textures.js';
 import { skyDome } from './skydome.js';
 import { setupEnv, figureLight, gradeFigure, makeLight } from './light.js';
+import { Sight } from './sight.js';
 import { layout, inside, LAYOUTS } from '../../../core/layouts.js';
 
 const _a = new Float32Array(12), _b = new Float32Array(12);
@@ -49,8 +50,9 @@ export class WorldSet {
     await dress(this);
   }
   // Called once the set is in the scene.
-  attach() { if (!this.W.captured) this.W.capture(this.R.scene); }
+  attach() { if (!this.W.captured) this.W.capture(this.R.scene); if (!this.sight().grid) this.sight().build(); }
   floorAt(x, z) { for (const l of this.lifts) if (x >= l[0] && x <= l[2] && z >= l[1] && z <= l[3]) return l.length > 5 ? l[4] + (l[5] - l[4]) * (l[6] ? (x - l[0]) / (l[2] - l[0]) : (z - l[1]) / (l[3] - l[1])) : l[4]; return this.ground ? this.ground(x, z) : 0; }
+  sight() { return this._sight ||= new Sight(this.W.static.children); }
   camFree(x, z) { return this.open || inside(this.L, x, z, 0) || (this.camAreas && this.camAreas.some(a => x > a[0] && x < a[2] && z > a[1] && z < a[3])); }
   lightAt(x, y, z, out = [0, 0, 0]) {
     const V = this.W.vol; V.at(V.ind, x, y, z, _a); V.at(V.dir, x, y, z, _b);
