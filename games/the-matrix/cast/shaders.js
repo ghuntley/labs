@@ -351,7 +351,7 @@ uniform vec4 uBrowSel, uBrowP; // brow row, brow lift, per-style scalp, blush
 uniform vec4 uGroom;  // scalp, beard, goatee, moustache
 uniform vec4 uGroom2; // receding, bald crown
 uniform vec4 uMake;   // lip, eyeliner, age, flush
-uniform vec4 uMake2;  // eyeshadow, lids closed, definition
+uniform vec4 uMake2;  // eyeshadow, lids closed, definition, bare chest
 uniform vec4 uSkinP;  // roughness bias, pore strength, oil, grime
 `,
     surf: `
@@ -398,13 +398,15 @@ alb *= 1.0 - vec3(0.10, 0.14, 0.14) * wrk;
 if (uSkinP.w > 0.0) { float gr = cTex(vRest, vRestN, 6.0).r; alb *= mix(vec3(1.0), vec3(0.55, 0.5, 0.45), smoothstep(0.4, 0.8, gr) * uSkinP.w); }
 diffuseColor.rgb = alb;
 cAO = mk.r * (1.0 - 0.3 * scalp * uBrowP.z);
+// where a low neckline bares the join between head and body, the head's shading eases into the body's
+if (uMake2.w > 0.0) cAO = mix(cAO, 0.97, uMake2.w * (1.0 - smoothstep(0.004, 0.05, vHead.y - (0.0723 + 3.5 * vHead.x * vHead.x - 0.13 * vHead.z))));
 // a closed lid is a smooth dome: the shading baked for the open eye lets go of it
 float lidOpen = 1.0 - shut * smoothstep(0.1, 0.6, lidZone);
 cAO = mix(0.85, cAO, lidOpen);
 cBaked = vec3(nr.b, nr.a, mk.a) * 2.4;
 cFaceK = smoothstep(0.135, 0.195, vHead.y);
 cBakeK = lidOpen * cFaceK;
-cShapeK = uMake2.z;
+cShapeK = mix(uMake2.z, 1.0, uMake2.w * (1.0 - cFaceK));
 // inside the mouth: warm flesh that darkens with depth
 float inMouth = (1.0 - smoothstep(0.1, 0.35, mk.b)) * (1.0 - smoothstep(0.04, 0.05, abs(vHead.x))) * (1.0 - smoothstep(0.025, 0.035, abs(vHead.y - 0.235)));
 if (inMouth > 0.0) {
@@ -469,17 +471,23 @@ bool softH = uHairP.w > 0.6;
 // groomed hair: a baked shell above a strip of strand cards
 bool card = vCUv.y < 0.2;
 if (card) a = min(1.0, a * (1.0 + mip * 0.12));
+#ifndef C_BEARD
 else if (softH) {
   // the outline of the shell thins out at grazing angles
   float nv = abs(dot(cSafe(vNormal, vec3(0.0, 0.0, 1.0)), normalize(vViewPosition)));
   a *= mix(0.25, 1.0, smoothstep(0.0, 0.32, nv + (ht.r - 0.5) * 0.25));
 }
+#endif
 #else
 a = min(1.0, a * (1.0 + mip * 0.12));
 #endif
 #ifdef C_HAIRPASS2
   if (a >= uHairP.w || a < 0.02) discard;
+#ifdef C_BEARD
+  diffuseColor.a = pow(clamp(a / 0.8, 0.0, 1.0), 1.15); // a cut-off above 1 blends the whole beard in this one pass
+#else
   diffuseColor.a = pow(clamp(a / uHairP.w, 0.0, 1.0), 1.15);
+#endif
 #else
   // dithered cut-off turns a soft coverage ramp into fine strands
   float dith = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
@@ -578,7 +586,7 @@ roughnessFactor = 0.5; cSpec = 0.0; cSSS = 0.5;
 
 KINDS.mouth = {
   fpars: `uniform sampler2D tMouth;`,
-  surf: `diffuseColor.rgb = texture2D(tMouth, vCUv).rgb * vec3(1.0, 0.94, 0.9); roughnessFactor = 0.4; cAO = 0.95; cSpec = 0.25; cSSS = 0.5; cShapeK = 0.0; cIn = 1.0;`,
+  surf: `diffuseColor.rgb = texture2D(tMouth, vCUv).rgb; roughnessFactor = 0.45; cAO = 0.95; cSpec = 0.15; cSSS = 1.0; cShapeK = 0.0; cIn = 1.0;`,
 };
 KINDS.lash = {
   vpars: `attribute float aKind; varying float vKind;`, vmain: `vKind = aKind;`,
@@ -646,6 +654,15 @@ if (totalDiffuse != cOwnD + cOwnI || totalSpecular != cOwnS) {
   vec3 mine = min(totalSpecular, cOwnS), glint = totalSpecular - mine;
   totalSpecular = mine * mix(1.0, keep, 0.5) + cLimit(glint, 0.5) * smoothstep(0.2, 0.7, cOcc) * (0.4 + 0.6 * cIris) * ${T.eyeGlint.toFixed(2)};
 }
+#elif defined(C_MOUTH)
+if (totalDiffuse != cOwnD + cOwnI || totalSpecular != cOwnS) {
+  // light added later is held back by the lips as well, and part of what it replaced stays on as bounce
+  float own = cLum(cOwnI), keep = own > 1e-7 ? clamp(cLum(reflectedLight.indirectDiffuse) / own, 0.0, 1.0) : 1.0;
+  vec3 kept = min(totalDiffuse, (cOwnD + cOwnI) * keep), add = totalDiffuse - kept;
+  totalDiffuse = kept + (cOwnD + cOwnI) * (1.0 - keep) * 0.35 + add * ${T.mouthLight.toFixed(2)};
+  vec3 mine = min(totalSpecular, cOwnS);
+  totalSpecular = mine + cLimit(totalSpecular - mine, 0.1) * 0.3;
+}
 #endif`;
 
 // Highlights from very bright practical lights are rolled off so glossy cloth and wet skin keep their shape.
@@ -702,6 +719,7 @@ export function castMaterial(kind, o = {}) {
   if (kind === 'skin' || kind === 'body' || kind === 'mouth') defs.C_SKIN = 1;
   if (kind === 'skin') defs.C_HEAD = 1;
   if (kind === 'body') defs.C_BODY = 1;
+  if (kind === 'mouth') defs.C_MOUTH = 1;
   // skin and eyes meter their own light
   if (defs.C_SKIN || kind === 'eye') m.userData.charLimits = false;
   if (kind === 'eye') defs.C_EYE = 1;
@@ -849,6 +867,8 @@ reflectedLight.indirectSpecular *= computeSpecularOcclusion(saturate(dot(geometr
   reflectedLight.directSpecular = tint * (gl * vis + here * vis * (win * ${T.eyeGlint.toFixed(2)} * (0.3 + 0.7 * cIris) + glow * 0.06 + fr * env * 1.2));
   reflectedLight.indirectSpecular = vec3(0.0);
 }
+vec3 cOwnI = reflectedLight.indirectDiffuse, cOwnD = reflectedLight.directDiffuse, cOwnS = reflectedLight.directSpecular;
+#elif defined(C_MOUTH)
 vec3 cOwnI = reflectedLight.indirectDiffuse, cOwnD = reflectedLight.directDiffuse, cOwnS = reflectedLight.directSpecular;
 #endif`, false);
     f = inject(f, '#include <transmission_fragment>', EYE_LATE, false);
