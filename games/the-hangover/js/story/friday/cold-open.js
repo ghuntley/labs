@@ -35,9 +35,9 @@ export default {
       K.open(g, '', '', 'sentimental'); g.energy(0.2);
       await g.cut(async () => {
         g.title('Five Hours to Go', 'Los Angeles, Sunday morning');
-        await K.establish(g, [-9, 0.8, 9], [0, 1.5, -8], [-5, 1.6, 7], { sec: 4, fov: 45 });
+        await K.establish(g, [-2.6, 1.15, 14.5], [0.6, 1.7, -10], [-1.4, 1.35, 11.5], { sec: 4, fov: 30, blur: 0.3 });
         t.walk('aisle', { speed: 1.3 });
-        g.cam.shot({ from: [1.5, 1.6, 6], at: t, track: t, fov: 40 });
+        g.cam.shot({ from: [1.2, 1.5, 1.5], at: t, track: t, trackUp: 1.4, fov: 20, blur: 0.5 });
         await g.talk('start', { cam: false });
       });
       t.stop();
@@ -92,30 +92,30 @@ export default {
         const T = { shots: ['close', 'medium', 'close', 'tight'] };
         await g.talk(['call.1'], T);
         // Phil's side, out on the lakebed.
-        await g.go('lakebed', { variant: 'dawn' });
+        await g.go('lakebed', { variant: 'day' });
         g.car('car', 'classic', [4, 0, 12, 2.4], { state: 'ruined' });
         const phil = g.add('phil', 'phil:scratched', 'call', { hold: 'phone', pose: 'phone', marks: ['shades', 'dirt'] });
         g.add('stu', 'stu:gambler', [7.5, 0, 9.5, 1.2], { pose: 'idle_tired', marks: ['tooth'] });
         g.add('alan', 'alan:gambler', [6.5, 0, 14.5, 1.8], { pose: 'hands_hips' });
         const o = g.where('call').pos;
-        g.cam.shot({ from: [o[0] + 5, 1.6, o[2] + 1.2], at: [o[0], 1.55, o[2]], fov: 30, blur: 0.7, sec: 14, ease: 'linear', to: { from: [o[0] + 3.6, 1.6, o[2] + 0.8] } });
+        g.cam.shot({ from: [o[0] + 5, 1.6, o[2] + 1.2], at: [o[0], 1.5, o[2] - 0.2], fov: 14, blur: 0.7, sec: 14, subject: phil, ease: 'linear', to: { from: [o[0] + 4.2, 1.6, o[2] + 1.0] } });
         g.music('desert', { energy: 0.2 });
         const remote = async id => { await g.say(id, { phone: true, gap: 0.25 }); };
         await g.say('call.2', { gap: 0.2 }); await remote('call.3');
         await g.say('call.4', { gap: 0.3 }); await remote('call.5');
-        g.cam.frame(phil, 'close', { angle: 0.5, sec: 6 });
+        g.cam.frame(phil, 'close', { angle: 0.3, x: -0.3, sec: 6, h: 0.62 });
         await g.say('call.6', { gap: 0.3 });
         await g.go('fri-garden'); workers(g);
         const t2 = g.add('tracy', 'tracy:robe', 'call', { hold: 'phone', pose: 'phone' });
         g.cam.frame(t2, 'tight', { sec: 2 }); await g.say('call.7', { gap: 0.2 });
         await g.say('call.8', { phone: true, gap: 0.2 });
-        g.cam.frame(t2, 'close', { sec: 3, angle: -0.4 }); await g.say('call.9', { gap: 0.4 });
-        await g.go('lakebed', { variant: 'dawn' });
+        g.cam.frame(t2, 'mcu', { sec: 3, angle: -0.4 }); await g.say('call.9', { gap: 0.4 });
+        await g.go('lakebed', { variant: 'day' });
         g.car('car', 'classic', [4, 0, 12, 2.4], { state: 'ruined' });
         g.add('phil', 'phil:scratched', 'call', { hold: 'phone', pose: 'phone', marks: ['shades', 'dirt'] });
         g.add('stu', 'stu:gambler', [7.5, 0, 9.5, 1.2], { pose: 'idle_tired', marks: ['tooth'] });
         g.add('alan', 'alan:gambler', [6.5, 0, 14.5, 1.8], { pose: 'hands_hips' });
-        g.cam.shot({ from: [o[0] + 3.4, 1.6, o[2] + 0.6], at: [o[0], 1.6, o[2]], fov: 30, blur: 0.7 });
+        g.cam.shot({ from: [o[0] + 3.4, 1.62, o[2] + 0.6], at: [o[0], 1.6, o[2] - 0.12], fov: 12, blur: 0.7, subject: 'phil' });
         await g.wait(0.6); await g.say('call.10'); await g.wait(0.8);
         // Title.
         g.fx.fade = 1; g.fx.fadeColor = [0, 0, 0]; g.sound('boom'); g.music('title', { energy: 0.8 });

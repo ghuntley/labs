@@ -27,10 +27,10 @@ export default {
       const max = K.extra(g, 'max', 'teen', 'max', { name: 'Max', pose: 'idle_nervous' });
       K.open(g, 'The Getaway', 'Friday, last period', 'swagger'); g.energy(0.3);
       g.sound('doorbell', { rate: 1.4 });
-      await g.cut(async () => { K.shot(g, [4.3, 2.2, -13.7], [-1.2, 1.1, -7.4], { fov: 55, sec: 6, fit: 4 }); await g.talk('bell', { cam: false }); });
+      await g.cut(async () => { K.shot(g, [1.9, 1.35, -13.8], [-1.3, 1.45, -6.6], { fov: 20, sec: 6, fit: 1.6, blur: 0.6, push: 0.05, subject: phil }); await g.talk('bell', { cam: false }); });
       phil.place([0.6, 0, -8.3, K.PI + 0.3]);
       await g.gather(Object.fromEntries(kids.slice(0, 3).map((k, i) => [k.id, { at: k, label: 'Collect $90', r: 1.8, solo: true, run: async () => {
-        k.turn(phil); k.play('give'); await g.wait(0.4); k.hold(null); g.sound('cash', { rate: 1 + i * 0.08 }); g.points(90, 'cash');
+        k.turn(phil); k.play('give', { with: phil }); await g.wait(0.4); k.hold(null); g.sound('cash', { rate: 1 + i * 0.08 }); g.points(90, 'cash');
         K.bg(g, 'pay' + (i + 1));
       } }])), { text: 'Collect the field-trip money', hint: 'Students holding envelopes owe ninety dollars' });
       await K.hush(g, 3);
@@ -76,7 +76,7 @@ export default {
       g.music('swagger', { energy: 0.6 });
       await g.reach([2.5, 14.3], 'Get to the convertible', { r: 1.5 });
       await g.cut(async () => { phil.place([2.6, 0, 14.4, 0]); await K.carTalk(g, car, ['car.1'], { n: 3 }); await K.carTalk(g, car, ['car.2']); }, { keepCam: true });
-      K.carCam(g, car, 'sideL', { rel: [-4.5, 1.3, 1.5] });
+      K.carCam(g, car, 'sideL', { rel: [-5.5, 1.3, 1.8], fov: 30 });
       await g.react({ label: 'Vault over the door', sec: 2.2 });
       await g.cut(async () => {
         phil.hold(null, 'L'); phil.fixed = true; phil.play('jump_joy', { sec: 0.7 }); g.sound('whoosh');
@@ -84,7 +84,7 @@ export default {
         car.seat(phil, 1); g.sound('thud'); g.shake(0.2);
         await K.carTalk(g, car, K.seq(g, 'go', 'who'));
         g.sound('engine_rev'); g.music('roadtrip', { energy: 0.6 });
-        g.cam.shot({ from: [-4, 1.2, 12], at: car.pos, fov: 42, track: car });
+        g.cam.shot({ from: [-4, 1.2, 12], at: car.pos, fov: 34, track: car, trackUp: 0.7 });
         await g.race(K.drive(g, car, 'car_out', { speed: 12, through: true }), g.wait(2.6));
         await g.fadeOut(0.4);
       });
@@ -125,12 +125,12 @@ export default {
 
     { id: 'napa', title: 'A quiet wine weekend', place: 'fri-home', script: [248, 295], film: [479, 556], async run(g) {
       const stu = g.lead('stu:day', [0.4, 0, -1.3, -0.4]); stu.hold('suitcase', 'L');
-      const mel = g.add('melissa', [-1.3, 2.5], { hold: 'mug' }); mel.sit('s2');
+      const mel = g.add('melissa', [-1.3, 2.5], { hold: 'mug' }); mel.sit([-1.45, 0, 2.45, K.PI - 0.35]);
       g.music('sneak', { energy: 0.2 });
       await g.reach([-1.2, 0.1], 'Say goodbye to Melissa', { r: 1.0 });
       await g.cut(async () => {
-        await g.fadeOut(0.25); stu.hold(null, 'L'); stu.sit('s1'); g.fadeIn(0.3);
-        K.shot(g, [-1.85, 1.25, 0.2], [-1.85, 1.15, 2.5], { fov: 34, sec: 20, push: 0.12, fit: 2.1 });
+        await g.fadeOut(0.25); stu.hold(null, 'L'); stu.sit([-2.25, 0, 2.45, K.PI + 0.35]); g.fadeIn(0.3);
+        K.shot(g, [-1.2, 1.2, -0.9], [-1.85, 1.08, 2.45], { fov: 17, sec: 20, push: 0.06, fit: 1.6, blur: 0.6, subject: mel, light: { with: 'stu' } });
         await g.talk('worry', { cam: false });
         const r = await g.play('bluff', { with: 'melissa', label: 'Melissa’s suspicion', rounds: [
           { q: 'Calm her down', options: [{ line: 'napa.1', heat: -0.5 }, { line: 'slip.1', heat: 0.7 }] },
@@ -140,7 +140,7 @@ export default {
         await g.talk(K.seq(g, 'threat', 'mature'), { shots: ['close', 'two', 'close'] });
         g.clue('napa');
         g.music('none'); g.sound('horn');
-        K.shot(g, [-1.85, 1.25, 0.4], [-1.85, 1.15, 2.5], { fov: 34, sec: 6, push: 0.05, fit: 2.1 });
+        K.shot(g, [-2.3, 1.2, -0.8], [-1.85, 1.1, 2.45], { fov: 16, sec: 6, push: 0.04, fit: 1.6, blur: 0.6, subject: stu, light: { with: 'melissa' } });
         await g.talk('holler', { cam: false });
         stu.emote('pained'); mel.emote('smug'); await g.wait(1);
         await g.talk('leave', { shots: ['close', 'close', 'two'] });

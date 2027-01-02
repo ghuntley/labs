@@ -9,7 +9,7 @@ const PI = Math.PI;
 export const build = place(async k => {
   const H = 3.4;
   const green = k.m('lacquer', '#1f3a36', { rough: 0.35, coat: 0.5, wear: 1.2 }), green2 = k.m('plaster', '#24403a', { wear: 1.3, dirt: 1 }), wood = k.m('wood_dark', '#3a2216', { wear: 1.3, coat: 0.5 }), brass = k.m('brass', { wear: 1.3 });
-  const ceil = k.m('plaster', '#a89c88'), tartan = k.m('fabric', '#7a5a30'), plaid = k.m('curtain', '#8a7448', { relief: false });
+  const ceil = k.m('plaster', '#a89c88'), tartan = k.m('fabric', '#7a5a30'), plaid = k.m('curtain', '#4a4a3c', { relief: false });
 
   const wins = [{ side: 'n', at: -2.6, w: 1.5, y0: 0.7, h: 2.8 }, { side: 'e', at: -1.6, w: 1.6, y0: 0.7, h: 2.8 }];
   k.room(green2, -5, -4, 5, 4, H, { floor: k.m('wood_floor', '#6a4630', { rough: 0.3, wear: 1.4 }), base: green, bh: 0.2, crown: green, wains: green, wh: 0.65, frame: green, fw: 0.12, doors: [...wins, { side: 's', at: 2.8, w: 1.6, h: 2.5 }],

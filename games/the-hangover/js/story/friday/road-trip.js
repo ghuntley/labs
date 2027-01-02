@@ -57,7 +57,7 @@ export default {
       // The truck in the blind spot.
       const truck = g.car('truck', 'truck', [3.6, 0, car.pos[2] + 16, K.PI], { solid: false });
       let closing = 9; const stopK = g.every(dt => { truck.speed = run.mps + closing; truck.pos[2] -= truck.speed * dt; });
-      run.x = 5.6; K.carCam(g, car, 'chase', { rel: [1.5, 2.6, -9], relAt: [-1.5, 1.2, 6] });
+      run.x = 5.6; K.carCam(g, car, 'chase', { rel: [1.5, 2.6, -9], relAt: [-1.5, 1.2, 6], fov: 48 });
       await g.wait(g.quick ? 0.05 : 0.7);
       g.sound('truck_horn'); g.music('none');
       const r = await g.react({ label: 'Swerve!', sec: K.FEEL.swerveWindowSec, once: true, slow: K.FEEL.on.slowmo ? K.FEEL.swerveSlow : 0 });
@@ -66,7 +66,7 @@ export default {
       closing = 14;
       await g.cut(async () => {
         for (const a of [doug, stu]) a.emote('scared'); alan.emote('laugh'); phil.emote('grin');
-        K.carCam(g, car, 'hood', { rel: [0.5, 1.5, 4.5], fov: 42 });
+        K.carCam(g, car, 'hood', { rel: [0.8, 1.5, 6], fov: 20 });
         g.tween(1.6, u => { car.roll = Math.sin(u * 9) * 0.05 * (1 - u); car.heading = K.PI + Math.sin(u * 7) * 0.12 * (1 - u); });
         await g.talk(['miss.1'], { cam: false });
         await K.carTalk(g, car, ['miss.2', 'miss.3', 'miss.4']);
@@ -84,7 +84,7 @@ export default {
       const old = K.extra(g, 'oldman', 'man:old', 'old_from', { name: 'Old timer' });
       g.music('desert', { energy: 0.3 });
       await g.cut(async () => {
-        await K.establish(g, [14, 2.5, 14], [0, 2, -4], [9, 1.8, 10], { sec: 2.5 });
+        await K.establish(g, [15, 1.4, 17], [0, 2.2, -2], [12, 1.4, 15], { sec: 2.5, fov: 28, blur: 0.15 });
         old.walk('old', { speed: 2.2 }); await g.wait(2.5); old.place('old');
       });
       await g.use(old, 'Defend the convertible', { text: 'Guard Sid’s car from admirers', r: 3 });
@@ -113,7 +113,7 @@ export default {
       await K.take(g, c.stu, bottle, 'water');
       await g.use('counter', 'Pay at the counter', { text: 'Pay for the water', r: 2 });
       await g.cut(async () => {
-        K.stage(g, { stu: 'counter', doug: 'g1', phil: 'g2' });
+        K.stage(g, { stu: 'counter', doug: [2.7, 0, -14.2, 1.2], phil: [2.1, 0, -11.9, 1.9] });
         await g.talk('water');
         c.stu.turn(-K.PI / 2, true); c.doug.turn(c.stu, true); c.phil.turn(c.stu, true);
         await g.talk(K.seq(g, 'lie', 'strange', 'cruise.1'));
@@ -131,7 +131,7 @@ export default {
       g.music('roadtrip', { energy: 0.4 });
       const run = K.cruise(g, car, 26); traffic(g, car, 4);
       await g.cut(() => K.carTalk(g, car, K.seq(g, 'book', 'system')), { keepCam: true });
-      K.carCam(g, car, 'rear', (g.aspect || 1.78) < 1 ? K.seatCam(car, alan) : { rel: [0.05, 1.62, -0.3], relAt: [-0.1, 1.08, -1.05], fov: 58 });
+      K.carCam(g, car, 'rear', K.rideCam(g, car, alan, 0, { zoom: 1.35 }));
       g.hint('Help Alan practise keeping count', 4);
       await g.play('deduce', { mode: 'ask', text: 'Practise counting with Alan', rounds: [
         { q: 'Low cards add one. A 5 and a 3 come out. The count is…', options: ['Zero', 'Plus two', 'Purple'], answer: 1 },
@@ -141,7 +141,7 @@ export default {
       await g.cut(async () => {
         await K.carTalk(g, car, 'smart');
         g.energy(0.9); g.cue('skyline', 1);
-        K.carCam(g, car, 'chase', { rel: [0, 1.6, -7], relAt: [0, 3, 30], fov: 50 });
+        K.carCam(g, car, 'chase', { rel: [0, 1.7, -12], relAt: [0, 3, 30], fov: 34 });
         await g.wait(1); await g.talk('arrive', { cam: false }); await g.wait(1.5);
         await g.fadeOut(0.6);
       });

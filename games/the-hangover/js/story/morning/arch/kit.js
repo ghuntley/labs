@@ -7,6 +7,7 @@ import { grime } from './mats.js';
 import { Atlas } from './art.js';
 import { adopt } from './green.js';
 import { standIns, gather } from './extras.js';
+import { relight } from './light.js';
 
 const TAU = Math.PI * 2;
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _v = new THREE.Vector3(), _s = new THREE.Vector3(), _n = new THREE.Matrix3(), _c = new THREE.Color();
@@ -490,7 +491,7 @@ export class Kit {
 
   // ---- light and dressing
   light(pos, color = '#ffd8a8', power = 10, range = 10, o = {}) {
-    const L = { type: o.type || (o.at ? 'spot' : 'point'), pos: this.world(...pos), at: o.at && this.world(...o.at), color, power, range, angle: o.angle, penumbra: o.penumbra, shadow: !!o.shadow, flicker: o.flicker, glow: o.glow, priority: o.pri ? 1 + o.pri / 20 : 1 };
+    const L = { type: o.type || (o.at ? 'spot' : 'point'), pos: this.world(...pos), at: o.at && this.world(...o.at), color, power, range, angle: o.angle, penumbra: o.penumbra, shadow: !!o.shadow, flicker: o.flicker, glow: o.glow, priority: o.pri ? 1 + o.pri / 20 : 1, keep: o.keep, motivate: o.motivate, bake: o.bake };
     this.lights.push(L); return L;
   }
   // A soft pool from a ceiling fitting.
@@ -624,10 +625,10 @@ export class Kit {
       cull(); this.tick(cull);
     }
     this._atlas?.finish();
+    const env = relight(this, { ...(api.env || {}) });
     let list = this.lights;
     if (!this.real) list = list.slice().sort((a, b) => b.power * b.priority - a.power * a.priority).slice(0, 6);
     for (const L of list) { const d = { ...L }; for (const f in d) if (d[f] === undefined) delete d[f]; L.h = this.R.light(d); this.extra.push(L.h); }
-    const env = { ...(api.env || {}) };
     if (this.windows.length && !env.windows && this.def.indoor && !this.night) env.windows = this.windows;
     if (this.real) this.R.setEnv(env);
     const self = this;

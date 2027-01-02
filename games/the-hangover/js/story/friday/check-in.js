@@ -11,8 +11,8 @@ function desk(g) {
   K.prop(g, 'cart', 'luggage_cart', [5.5, 0, -4.5, 0.5], { solid: true });
   return lisa;
 }
-const atDesk = g => K.stage(g, { stu: [0.3, 0, -6.8, K.PI], phil: [-0.8, 0, -6.7, 2.9], alan: [1.4, 0, -6.6, -2.9], doug: [-1.9, 0, -6.3, 2.7] });
-const D = { shots: ['over', 'medium', 'close', 'two', 'over', 'close'] };
+const atDesk = g => K.stage(g, { stu: [0.35, 0, -6.9, K.PI], phil: [-0.6, 0, -6.85, 2.85], alan: [1.25, 0, -6.3, -2.7], doug: [-1.5, 0, -6.2, 2.5] });
+const D = {};
 // The bedroom where the phone call and the ring happen.
 function bedroom(g, lead = 'stu') {
   const order = [lead, ...['stu', 'phil', 'doug'].filter(n => n !== lead)];
@@ -40,11 +40,11 @@ export default {
       const valet = g.add('valet', [-3.0, 0, 0.2, 1.2]);
       K.open(g, 'The Villa', 'Las Vegas, Friday evening', 'arrival');
       await g.cut(async () => {
-        g.cam.shot({ from: [4, 11, 30], at: [-6, 4, -6], fov: 50, sec: 6, to: { from: [6, 4, 15], at: [0, 2, 0] } });
+        g.cam.shot({ from: [14, 3.5, 26], at: [-6, 2.5, -2], fov: 32, sec: 6, blur: 0.15, to: { from: [12, 2.2, 18], at: [0, 1.6, 1] } });
         await K.drive(g, car, 'car', { sec: 5 });
         K.unload(g, car); g.sound('car_door');
-        K.stage(g, { phil: [-0.5, 0, 0.6, K.PI], doug: [0.8, 0, 0.8, K.PI], stu: [2, 0, 1.0, K.PI], alan: [-1.7, 0, 1.0, K.PI] });
-        g.cam.shot({ from: [0.2, 1.4, -5], at: [0.2, 1.6, 1], fov: 45 });
+        K.stage(g, { phil: [-0.4, 0, 0.2, K.PI - 0.7], doug: [0.7, 0, 0.9, K.PI - 0.9], stu: [1.7, 0, 1.3, K.PI - 1.0], alan: [-1.5, 0, 1.2, K.PI - 0.8] });
+        K.shot(g, [7, 1.4, -3], [0, 1.3, 1.5], { fov: 22, sec: 5, push: 0.05, fit: 3.4, blur: 0.45, subject: 'doug' });
         await g.talk('arrive', { cam: false }); valet.play('wave');
       });
       K.stage(g, { phil: [-0.3, 0, -2.8, K.PI], doug: [1.0, 0, -2.0, K.PI], stu: [2.0, 0, -1.2, K.PI], alan: [-1.5, 0, -1.8, K.PI] });
@@ -52,7 +52,7 @@ export default {
       await g.fadeOut(0.4);
       await g.go('lobby');
       K.crew(g, FOUR, [0, 0, 9.6, K.PI], 'day', { swap: false }); desk(g);
-      await g.cut(() => K.establish(g, [-4.5, 5, 12], [0, 2, -6], [-2.5, 3, 8.5], { sec: 3 }));
+      await g.cut(() => K.establish(g, [-4.5, 1.8, 12.5], [0, 2.6, -6], [-3.2, 1.8, 10], { sec: 3, fov: 40 }));
       await g.reach('desk', 'Check in at the front desk', { r: 2.2 });
       await g.cut(async () => { atDesk(g); await g.talk('desk', D); });
     } },
@@ -65,7 +65,7 @@ export default {
       K.teach(g, 'Some moments need a particular friend. {swap} switches, or just press {use}', 7);
       await g.use(lisa, 'Charm your way into an upgrade', { text: 'Get a better room', need: 'phil', r: 4 });
       await g.cut(async () => {
-        atDesk(g);
+        atDesk(g); g.cam.frame(lisa, 'over', { with: c.phil, force: true, h: 0.9, sec: 20 });
         const r = await g.play('bluff', { with: 'lisa', label: 'Lisa’s doubts', start: 0.5, rounds: [
           { q: 'A two bedroom suite. Tempting?', options: [{ line: 'upgrade.1', heat: -0.6, need: 'phil' }, { text: '“Do you know who my dentist is?”', heat: 0.6, reply: 'upgrade.1' }] },
           { ask: 'upgrade.2', q: 'Stu is objecting', options: [{ text: 'Ignore him and hold Lisa’s gaze', heat: -0.3, need: 'phil', reply: 'upgrade.3' }, { text: 'Offer to split a bunk bed', heat: 0.5, reply: 'upgrade.3' }] },
@@ -76,7 +76,7 @@ export default {
       });
       await g.use(lisa, 'Hand over Stu’s card', { text: 'Somebody has to pay', need: 'stu', r: 4 });
       await g.cut(async () => {
-        atDesk(g); await g.talk(['card.4'], D); c.stu.hold('card'); await c.stu.play('give', { sec: 0.8 }); c.stu.hold(null); g.sound('register');
+        atDesk(g); await g.talk(['card.4'], D); c.stu.hold('card'); await c.stu.play('give', { sec: 0.8, with: lisa }); c.stu.hold(null); g.sound('register');
       });
       g.clue('villa');
       await g.cut(async () => { await g.talk('emperor', D); await K.react(g, lisa, 'confused', { with: c.alan, sec: 0.8 }); });
@@ -91,10 +91,10 @@ export default {
       await g.cut(async () => {
         g.sound('door_open');
         K.stage(g, { doug: [0, 0, 6.2, K.PI], phil: [-0.7, 0, 7.0, K.PI], stu: [0.7, 0, 7.1, K.PI], alan: [0.1, 0, 7.9, K.PI] });
-        g.cam.shot({ path: [[0, 2.3, 9.7], [0, 2.2, 7.5], [0.3, 2.0, 5.6]], from: [0, 2.3, 9.7], at: [0, 1.3, -5], fov: 55, sec: 6, ease: 'inOut', blur: 0.05 });
+        g.cam.shot({ path: [[0.3, 1.8, 9.7], [0.3, 1.75, 7.6], [0.4, 1.7, 6.2]], from: [0.3, 1.8, 9.7], at: [-0.3, 1.4, -5], fov: 40, sec: 6, ease: 'inOut', blur: 0.1 });
         K.moveAll(g, { doug: [0, 0, 2.6, K.PI], phil: [-1.6, 0, 2.8, 2.8], stu: [1.6, 0, 2.9, -2.8], alan: [0.8, 0, 4, K.PI] }, { speed: 1.6 });
         await g.wait(2.5); await g.talk(['villa.1'], { cam: false });
-        g.cam.shot({ from: [-5.5, 2.4, -1.5], at: [1, 1.2, 1.5], fov: 58, sec: 5, to: { from: [-4.8, 2.0, -2.0] } });
+        g.cam.shot({ from: [-5.5, 1.6, -1.5], at: [0.5, 1.3, 2.5], fov: 36, sec: 5, blur: 0.3, to: { from: [-5.0, 1.55, -1.9] } });
         await g.talk(['villa.2', 'villa.3'], { cam: false });
       });
       g.thing('frontdoor').open = 0;
@@ -144,7 +144,7 @@ export default {
       const c = K.crew(g, ['stu', 'phil', 'doug'], [-4.6, 0, 2.9, 1.9], 'night', { spots: [[-11.2, 0.75], [-11.0, 3.6]], swap: false });
       c.phil.sit([-11.2, 0, 0.75, K.PI / 2], { seat: 0.62, pose: 'sit_slump' }); K.stay(c.doug);
       c.stu.hold('phone'); g.music('sneak', { energy: 0.2 }); g.sound('phone_ring');
-      K.shot(g, [-2.6, 1.65, 3.3], [-4.6, 1.45, 2.9], { fov: 42, sec: 12 });
+      K.shot(g, [-1.6, 1.6, 3.6], [-4.6, 1.5, 2.9], { fov: 22, sec: 12, blur: 0.6, subject: c.stu });
       await g.use(null, 'Answer Melissa', { text: 'Melissa is calling' });
       await K.over(g, 'cabin'); g.cam.chase({ yaw: 2.1 });
       const fib = (line, from, look) => async () => { await g.cut(async () => { c.stu.hide(); K.shot(g, from, look, { fov: 50, sec: 4 }); await g.talk(line, { cam: false }); }); c.stu.show(); g.memo.cabin++; };
@@ -155,7 +155,7 @@ export default {
       }, { text: 'Invent details about your “cabin”', count: 3, hint: 'Pick anything in the villa and make it sound rustic' });
       await g.cut(async () => {
         await g.fadeOut(0.2); c.stu.place([-9.0, 0, 0.6, -1.6]); c.stu.setPose('phone'); g.fadeIn(0.3);
-        g.cam.frame(c.stu, 'medium', { sec: 6 });
+        g.cam.frame(c.stu, 'mcu', { sec: 6 });
         await g.play('bluff', { label: 'Melissa’s suspicion', rounds: [{ ask: 'owner.1', options: [
           { line: 'name.1', heat: -0.2 }, { text: '“Mister… Jackpot? Mister Jack Potts.”', heat: 0.5, reply: 'name.1' },
         ] }] });

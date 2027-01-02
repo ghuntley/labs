@@ -88,15 +88,15 @@ export default {
       g.cam.chase({ blend: 0.8 }); g.grade({ blur: 0.75, daze: 0.4 });
       K.bg(g, ['wake.2']);
       await g.use(specs, 'Grab your glasses', { text: 'Find your glasses', r: 1.6, hint: 'They glint on the floor near where you woke' });
-      await K.take(g, stu, specs); stu.mark('glasses_off', 0); g.grade({ blur: 0, daze: 0.12, glare: 0.3 });
+      await K.take(g, stu, specs); stu.mark('glasses_off', 0); g.grade({ blur: 0, daze: 0.08, glare: 0.12 });
       await g.cut(async () => {
         g.cam.frame(stu, 'close', { sec: 2 }); await g.talk(['glasses.1'], { cam: false });
-        g.sound('sting_reveal'); g.grade({ glare: 0.6 }); g.after(1, () => g.grade({ glare: 0.15, daze: 0 }));
+        g.sound('sting_reveal'); g.grade({ glare: 0.3 }); g.after(0.8, () => g.grade({ glare: 0, daze: 0 }));
         stu.place([-1.2, 0, 2.6, 2.8]);
-        K.shot(g, [5.8, 2.7, 3.4], [-1.5, 0.6, -1.5], { fov: 58, sec: 5, to: { from: [4.6, 2.3, 3.6] } });
+        K.shot(g, [5.6, 1.35, 3.2], [-2.5, 0.95, -1.2], { fov: 40, sec: 5, blur: 0.25, to: { from: [4.9, 1.3, 3.5] } });
         await g.wait(1.6); await g.talk(['glasses.2'], { cam: false });
       });
-      g.grade({ glare: 0.1, daze: 0 });
+      g.grade({ glare: 0, daze: 0 });
       const look = (line, from, to) => async () => { await g.cut(async () => { stu.hide(); K.shot(g, from, to, { fov: 42, sec: 4 }); await g.talk(line, { cam: false }); }); stu.show(); g.memo.surveyed++; };
       await g.play('search', { text: 'Survey the damage', count: 3, lateHint: 'Follow the markers. {clue} sharpens Stu’s eye', items: {
         chair: { at: 'chair', label: 'Inspect the burnt chair', run: look('chair', [2.6, 1.3, -2.2], [4.6, 0.5, -3.9]) },
@@ -108,10 +108,10 @@ export default {
       await g.use('console', 'Check yourself in the mirror', { text: 'Something feels wrong in your mouth. Find a mirror', hint: 'There is a mirror over the console by the entrance' });
       stu.place('console');
       await g.cut(async () => {
-        g.cam.shot({ from: [-2.7, 1.7, 4.75], at: stu.eye, fov: 34, sec: 4, to: { from: [-2.85, 1.68, 4.6] } });
+        g.cam.shot({ from: [-2.7, 1.7, 4.85], at: [stu.eye[0], stu.eye[1] - 0.08, stu.eye[2]], fov: 30, sec: 4, subject: stu, blur: 0.6, to: { from: [-2.8, 1.68, 4.75] } });
         await g.talk(['mirror.1'], { cam: false });
         g.sound('sting_comic'); g.shake(0.2);
-        g.cam.frame(stu, 'tight', { angle: 0.15, sec: 2, noclip: true });
+        g.cam.shot({ from: [-3.05, 1.68, 4.85], at: [stu.eye[0], stu.eye[1] - 0.05, stu.eye[2]], fov: 26, sec: 2, subject: stu, blur: 0.7, to: { from: [-3.07, 1.68, 4.78] } });
         await g.talk(['mirror.2'], { cam: false });
       });
       g.clue('tooth'); g.hint('{board} opens the case board', 5); await g.wait(g.quick ? 0 : 1.2);
@@ -142,10 +142,10 @@ export default {
         await g.wait(g.quick ? 0 : 0.5);
         await g.talk(['tiger.1'], { cam: false });
         alan.place([8.0, 0, -2.3, 1.75]); alan.show(); t.hide();
-        g.cam.shot({ from: [9.5, 1.6, -2.55], at: [8.0, 1.55, -2.3], fov: 34, blur: 0.5 });
+        g.cam.shot({ from: [10.2, 1.6, -2.7], at: [8.0, 1.52, -2.3], fov: 22, blur: 0.6, subject: alan });
         alan.turn(0.5); await g.wait(0.7);
         alan.turn(1.75, true); alan.emote('shocked');
-        g.cam.shot({ from: [9.25, 1.62, -2.5], at: [8.0, 1.56, -2.3], fov: 34, blur: 0.55 });
+        g.cam.shot({ from: [10.2, 1.62, -2.65], at: [8.0, 1.56, -2.3], fov: 15, blur: 0.7, subject: alan });
         await g.say('tiger.2');
         alan.hide(); t.place('tiger'); t.show();
         tigerShot(g, t, { roar: true, d: 1.35, ang: 0.2, h: 0.88, fov: 36, drop: 0.08, sec: 1.2, push: 0.12 });
@@ -161,7 +161,7 @@ export default {
       await g.cut(async () => {
         K.door(g, 'bathdoor', 0, 0.25);
         alan.place([5.9, 0, -2.3, -0.9]);
-        g.cam.shot({ from: [2.2, 1.2, -3.6], at: [4.8, 0.6, -1.3], fov: 48 });
+        g.cam.shot({ from: [0.8, 1.2, -4.2], at: [4.8, 0.7, -1.3], fov: 32, blur: 0.4 });
         await alan.run([5.0, -1.6], { speed: 4.5, limit: 1.5 });
         alan.play('trip'); g.sound('body_fall'); g.sound('oof'); K.impact(g, alan.pos, { fx: 'feathers', shake: 0.4 });
         await g.wait(0.9);
@@ -225,7 +225,7 @@ export default {
         frame: { at: 'doug_room', label: 'Check Doug’s room', solo: true, run: async () => {
           await g.cut(async () => {
             K.stage(g, { alan: [-9.4, 0, 1.2, -1.5], phil: [-8.2, 0, 2.2, -1.8], stu: [-8.3, 0, 0.7, -1.3] });
-            K.shot(g, [-8.0, 2.0, 4.3], [-11.6, 0.4, 1.4], { fov: 50, sec: 4 });
+            K.shot(g, [-7.8, 1.6, 4.5], [-11.4, 0.7, 1.4], { fov: 40, sec: 4, blur: 0.3 });
             g.sound('sting_comic'); await g.wait(0.8); await g.talk('frame', { cam: false });
           });
         } },
@@ -233,16 +233,16 @@ export default {
       g.clue('mattress');
       await K.dip(g, () => { K.stage(g, { phil: [-1.2, 0, -2.2, 1.57], alan: [1.4, 0, -2.4, -1.57], stu: [0.2, 0, -3.6, 0] }); K.stay([alan, phil, stu]); K.control(g, phil); });
       await K.scene(g, 'gone');
-      g.cam.shot({ from: [0.2, 1.7, 0.6], at: [0.1, 1.4, -2.6], fov: 50, blend: 0.5 });
+      g.cam.shot({ from: [1.2, 1.6, 3.6], at: [0.1, 1.4, -2.6], fov: 24, blur: 0.4 });
       await g.use(null, 'Call Doug’s cell', { text: 'Call Doug' });
       phil.hold('phone');
       await g.play('fiddle', { kind: 'dial', label: 'Dial Doug', number: '3105', text: 'Dial Doug' });
       await g.cut(async () => {
         phil.setPose('phone'); g.sound('phone_ring', { at: alan });
-        g.cam.shot({ from: [0.1, 1.6, 1.2], at: [0.1, 1.4, -2.6], fov: 46 });
+        g.cam.shot({ from: [0.8, 1.6, 3.8], at: [0.1, 1.4, -2.6], fov: 22, blur: 0.45 });
         await g.wait(1.2); alan.play('check_pockets'); await g.wait(1.2);
         alan.hold('phone'); alan.setPose('phone');
-        await g.talk(['phone.1', 'phone.2', 'phone.3'], { cam: false });
+        await g.talk(['phone.1', 'phone.2', 'phone.3']);
         await g.talk(['phone.4', 'phone.5']);
         for (const a of [phil, alan]) { a.hold(null); a.setPose('idle'); }
       });
@@ -273,10 +273,10 @@ export default {
       await g.cut(async () => {
         K.stage(g, { alan: [-4.9, 0, 3.0, -0.6], phil: [-4.6, 0, 2.0, -0.5], stu: [-6.6, 0, 2.4, 0.4] });
         K.door(g, 'closetdoor', 1, 0.9);
-        g.cam.shot({ from: [-5.8, 1.1, 2.2], at: [-5.8, 0.85, 4.45], fov: 40, sec: 3, to: { from: [-5.8, 1.0, 3.3] } });
+        g.cam.shot({ from: [-5.8, 1.05, 1.0], at: [-5.8, 0.85, 4.45], fov: 24, sec: 3, blur: 0.5, to: { from: [-5.8, 1.0, 2.2] } });
         g.sound('baby_laugh', { at: seat }); g.music('sentimental', { energy: 0.2 });
         await g.wait(1.4);
-        g.cam.shot({ from: [-5.6, 1.0, 4.3], at: [-5.7, 1.6, 2.6], fov: 55 });
+        g.cam.shot({ from: [-5.6, 1.0, 4.3], at: [-5.6, 1.6, 2.6], fov: 50, subject: alan });
         await g.talk(['baby.1'], { cam: false });
         K.stage(g, { alan: [-5.0, 0, 2.9, 1.2], phil: [-4.0, 0, 1.6, -0.6], stu: [-5.6, 0, 1.5, 0.6] });
         await g.talk(['baby.2', 'baby.3']);
@@ -293,27 +293,28 @@ export default {
 
     { id: 'spiral', title: 'Lighten up', place: 'villa', with: W, script: [851, 871], film: [1700, 1727], async run(g) {
       shut(g); chicken(g);
-      const { stu, phil, alan, baby } = K.crew(g, ['stu', 'phil', 'alan'], [-0.8, 0, 3.2, 1.57], 'rough', { spots: [[1.0, 0, 3.3, -1.57], [0.6, 0, 4.6, -2.2]], swap: false, baby: true });
+      const { stu, phil, alan, baby } = K.crew(g, ['stu', 'phil', 'alan'], [-0.9, 0, -2.0, 1.4], 'rough', { spots: [[0.9, 0, -2.3, -1.7], [0.5, 0, -3.6, -0.9]], swap: false, baby: true });
+      phil.setPose('arms_crossed');
       K.stay([phil, alan]); g.music('morning', { energy: 0.3 });
       await K.scene(g, 'spiral');
-      g.cam.shot({ from: [0.3, 1.6, 2.2], at: [-0.8, 1.5, 3.2], fov: 44 });
+      g.cam.frame(stu, 'group', { all: [stu, phil, alan], yaw: -0.55, h: 1.6, fov: 24 });
       g.hold(true);
       const rants = [
         { id: 'rant.1', text: 'The missing tooth', at: null },
-        { id: 'rant.2', text: 'The tiger. The demolished suite', from: [3.5, 1.8, 2.8], look: [6.8, 1.2, -2.5] },
+        { id: 'rant.2', text: 'The tiger. The demolished suite', from: [2.0, 1.5, -1.0], look: [6.8, 1.2, -2.8] },
         { id: 'rant.3', text: 'THE BABY', at: alan },
       ];
       for (let i = 0; i < rants.length; i++) {
         const r = rants[i]; g.meter('rage', 'Stu’s composure', 1 - i / 3 - 0.1);
         await g.choose([{ text: r.text }], { title: i ? 'And another thing…' : 'Why can’t Stu lighten up?', limit: g.easy ? 0 : 6 });
         g.points(40 + i * 30);
-        if (r.from) K.shot(g, r.from, r.look, { fov: 50, sec: 3 }); else g.cam.frame(r.at || stu, i === 2 ? 'medium' : 'close', { sec: 3, with: r.at ? stu : phil });
+        if (r.from) K.shot(g, r.from, r.look, { fov: 30, sec: 3, blur: 0.3 }); else if (i === 0) g.cam.frame(stu, 'group', { all: [stu, phil, alan], yaw: -0.6, h: 1.35, fov: 22, sec: 4, push: 0.06, pad: 0.7 }); else g.cam.frame(r.at, 'medium', { sec: 3, with: stu });
         g.energy(0.4 + i * 0.3); if (i === 2) { g.shake(0.25); g.music('panic', { energy: 0.6 }); }
         await g.say(r.id);
       }
       g.meter('rage', null); g.music('none'); baby.setPose('carried');
       await K.scene(g, ['hush.1', 0.5, 'hush.2']);
-      g.hold(false); K.stay([phil, alan], false); g.music('caper', { energy: 0.3 });
+      phil.setPose('idle'); g.hold(false); K.stay([phil, alan], false); g.music('caper', { energy: 0.3 });
       await g.reach('door', 'Head downstairs to find Doug', { r: 1.5 });
       await g.fadeOut(0.6);
     } },
