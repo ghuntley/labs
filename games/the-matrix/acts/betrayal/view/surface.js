@@ -28,7 +28,7 @@ const SOFT = { cinder: 0.3, concrete: 0.5, floorc: 0.5, asphalt: 0.6, checker: 0
 export const FINISH2 = new Set(['plaster.g', 'floorc.p', 'floorc.g', 'leather.g', 'paintmetal.x', 'checker.s', 'noise.s', 'smudge.c', 'smudge.x', 'smudge.d']);
 const METAL = new Set(['rust', 'paintmetal', 'shutter', 'corrugated', 'tin', 'grate', 'relief']);
 const CLAMP = new Set(['rug', 'relief', 'marks', 'leaf']);
-const BUMP = { cinder: 0.6, wood: 0.7, noise: 0.4, fabric: 0.7, smudge: 0.5, plaster: 0.6, floral: 0.6, lino: 0.6 };
+const BUMP = { checker: 0.5, cinder: 0.6, wood: 0.45, noise: 0.4, fabric: 0.7, smudge: 0.5, plaster: 0.45, floral: 0.5, lino: 0.6 };
 
 // Adjustments of the shared finish, by surface, by surface and class, or by variant.
 const FINISH = {

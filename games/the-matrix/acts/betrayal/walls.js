@@ -484,7 +484,7 @@ export default chapter({
         await pause(g, 0.8); await say(g, 'take.1');
         walk(g, S, [7.2, B, 1.8]);
         g.world.enable('bathgate', false);
-        shot(g, [4.3, B + 3.45, 0.3], [4.3, B, 0.2], { fov: 72, aperture: 0.15 });
+        shot(g, [4.3, B + 3.45, 0.3], [4.3, B, 0.2], { fov: 72, aperture: 0.15 }); lit(g, false); g.prop('plaster').data.above = g.cam.cuts;   // seen from above, the room's own light does the work
         T.forEach((t, i) => { const a = i * 1.57 + 0.6; run(g, t, [[7.6, B, 0], [4.3 + Math.sin(a), B, 0.2 + Math.cos(a), a + Math.PI]]); });
         await pause(g, 1.6);
         for (let i = 0; i < 6; i++) { T[i % 4].anim(i % 2 ? 'hammer' : 'kick_low'); sfx(g, 'punch', { vol: 0.6 }); await pause(g, 0.25); }

@@ -11,6 +11,7 @@
 //   from                    world point the key is motivated by (a window); picks the side
 //   side                    +1 lights from screen right, -1 from screen left
 //   who                     actor id to light; `solo` keeps a group shot on that one face
+//   second                  share of the key given to another face in frame that the main key misses (0 = none)
 //   at                      world point to light instead of an actor
 //   play                    share kept while the follow camera runs
 //   own                     keep the room's lamps off characters while the rig lights a shot
@@ -22,7 +23,7 @@
 import { THREE } from './core.js';
 import { eyeOf, isLying } from '../director.js';
 
-const BASE = { k: 0.9, r: 1.0, fill: 0, key: '#f4ece0', rim: '#b8d8e0', ang: 60, el: 28, rang: 32, rel: 34, rside: -1, spec: 0.45, play: 0.4, reach: 9, own: true };
+const BASE = { k: 0.9, r: 1.0, fill: 0, key: '#f4ece0', rim: '#b8d8e0', ang: 60, el: 28, rang: 32, rel: 34, rside: -1, spec: 0.45, play: 0.4, reach: 9, own: true, second: 0.85 };
 const RAD = Math.PI / 180, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lum = c => c.r * 0.2126 + c.g * 0.7152 + c.b * 0.0722;
 
@@ -42,10 +43,10 @@ export function shotRig(S, o) {
   const R = S.R, sys = R.sys?.lights;
   const mk = (only, radius) => R.addLight({ type: 'spot', pos: [0, -50, 0], target: [0, -51, 0], intensity: 0, range: 5, angle: 0.6, penumbra: 0.8, radius, only, volumetric: 0, bounce: 0, fxShare: 0, priority: 8, noDim: true, parent: S.root, temp: !!S.guest, beam: false });
   const key = mk('chars', 0.2), rim = mk('chars', 0.12);
-  let fill = null, pool = null;
+  let fill = null, pool = null, key2 = null, other = null;
   const all = [key, rim];
   const V3 = () => new THREE.Vector3();
-  const at = V3(), c = V3(), f = V3(), rt = V3(), d = V3(), t = V3(), u = V3(), face = V3(), aim = V3();
+  const at = V3(), at2 = V3(), c = V3(), f = V3(), rt = V3(), d = V3(), t = V3(), u = V3(), face = V3(), aim = V3();
   const UP = new THREE.Vector3(0, 1, 0);
   let cuts = -1, shotS = null, mode = '', subj = null, fixed = false, group = [], side = 1, spread = 0, cfg = BASE, seen, seenShot, age = 0, ex = 0, turn = 0, tilt = 0, behind = 2;
 
@@ -62,10 +63,13 @@ export function shotRig(S, o) {
   };
   // Lamps of the room that step back from characters. Torches and anything marked `keep` stay.
   let held = [];
-  const release = () => { for (const l of held) if (l.only === 'world') l.only = null; held = []; };
+  const release = () => { for (const l of held) if (l.userData.twin) l.visible = true; else if (l.only === 'world') l.only = null; held = []; };
   const claim = () => {
     if (held.length || !sys) return;
-    for (const l of sys.list) if (!l.only && !l.fxOwned && !l.temp && !l.userData.keep && !l.native) { l.only = 'world'; held.push(l); }
+    for (const l of sys.list) {
+      if (l.fxOwned || l.temp || l.userData.keep || l.native) continue;
+      if (l.userData.twin) { l.visible = false; held.push(l); } else if (!l.only) { l.only = 'world'; held.push(l); }
+    }
   };
   const off = () => { for (const l of all) l.intensity = 0; release(); };
   const shotOf = g => { const s = g.btr?.shot; return s && s.cut === g.cam.cuts ? s.o : null; };
@@ -79,7 +83,7 @@ export function shotRig(S, o) {
 
   function choose(g) {
     const C = g.cam, cam = R.camera;
-    subj = null; fixed = false; group = []; spread = 0; age = 0; turn = tilt = 0;
+    subj = other = null; fixed = false; group = []; spread = 0; let near = []; age = 0; turn = tilt = 0;
     aim.fromArray(C.look);
     cfg = config(g, C.mode === 'follow' && g.player ? g.player.pos : C.look);
     if (cfg.off) return;
@@ -88,7 +92,7 @@ export function shotRig(S, o) {
     else if (cfg.who && g.actor(cfg.who)) subj = g.actor(cfg.who);
     else {
       const dist = cam.position.distanceTo(aim), half = Math.tan(cam.fov * RAD / 2);
-      let best = 1e9; const near = [];
+      let best = 1e9;
       for (const a of g.actors.values()) {
         if (!a.visible || a.removed) continue;
         head(a, t); const depth = t.distanceTo(cam.position); if (depth > cfg.reach || depth < 0.25) continue;
@@ -96,13 +100,13 @@ export function shotRig(S, o) {
         const off2 = t.distanceTo(aim), lying = isLying(a) || a.data.jacked;
         const away = facing(a, face).dot(u.subVectors(cam.position, t).normalize()) < -0.2;
         const s = off2 / Math.max(0.6, dist * half) - (a.speaking ? 0.5 : 0) + (lying ? 0.6 : 0) + (away ? 0.7 : 0) + (depth < dist * 0.6 ? 0.8 : 0);
-        near.push({ a, p: t.clone(), depth, lying, s });
+        near.push({ a, p: t.clone(), depth, lying, s, away, inside: Math.abs(u.x) < 0.9 && Math.abs(u.y) < 0.9 });
         if (s < best && (off2 < 1.8 || s < 1.1)) { best = s; subj = a; }
       }
       // A wide shot of several people is lit as one group.
       if (subj && !cfg.solo && dist * half > 0.75) {
         const me = near.find(n => n.a === subj);
-        const G = near.filter(n => n === me || (!n.lying && Math.abs(n.depth - me.depth) < 2.5));
+        const G = near.filter(n => n === me || (!n.lying && Math.abs(n.depth - me.depth) < 2.5 && Math.min(n.depth, me.depth) > 0.5 * Math.max(n.depth, me.depth)));
         if (G.length > 1) {
           c.set(0, 0, 0); for (const n of G) c.add(n.p); c.multiplyScalar(1 / G.length);
           spread = Math.max(...G.map(n => n.p.distanceTo(c)));
@@ -123,6 +127,11 @@ export function shotRig(S, o) {
       side = s >= 0 ? 1 : -1;
     }
     measure();
+    // Someone standing well in front of or behind the subject would be left in the dark.
+    if (subj && cfg.second > 0 && cfg.own && C.mode !== 'follow') {
+      const o2 = near.filter(n => n.a !== subj && !group.includes(n.a) && n.inside && !n.away && !n.lying && n.p.distanceTo(at) > 1.2 + spread).sort((p, q) => p.s - q.s)[0];
+      other = o2?.a || null;
+    }
     if (cfg.pool) { const h = g.world.raycast(at.toArray(), f.toArray(), 6, 'shot'); behind = h ? h.t : 4; }
   }
   function measure() {
@@ -183,6 +192,13 @@ export function shotRig(S, o) {
       el = clamp(el + clamp(tilt, -40, 20) * 0.7, -10, 70);
     }
     put(key, at, toward(ang, el, side), dist, cfg.k * gain * tk, cfg.key, 0.12 + spread * 0.2, cone, cfg.spec, decay);
+    if (other && !key2) all.push(key2 = mk('chars', 0.2));
+    if (key2) {
+      const on = other && !other.removed && other.visible && !play, sp = spread;
+      spread = 0;
+      put(key2, on ? head(other, at2) : at2, toward(Math.min(cfg.ang, 60), cfg.el, side), 1.4, on ? cfg.k * cfg.second * gain * toneOf(other) : 0, cfg.key, 0.12, 0.6, cfg.spec, 1.5, 0.8);
+      spread = sp;
+    }
     put(rim, at, toward(180 - cfg.rang, cfg.rel, side * cfg.rside), dist, cfg.r * gain * Math.sqrt(tk), cfg.rim, 0.15, cone, cfg.rspec ?? 0.8, decay);
     if (cfg.fill > 0 && !fill) all.push(fill = mk('chars', 0.5));
     put(fill, at, toward(40, 5, -side), dist, play ? 0 : cfg.fill * gain * tk, cfg.fillC || cfg.rim, 0.1, cone + 0.2, 0, decay);
@@ -194,5 +210,5 @@ export function shotRig(S, o) {
       put(pool, c, toward(cfg.poolAng ?? 45, cfg.poolEl ?? 30, side), pd, play ? 0 : (cfg.pool || 0) * gain, cfg.poolC || cfg.key, 0, Math.atan(w / pd), 0.3, 1.5, 2.5);
     }
   });
-  return (S.rig = { get subj() { return subj; }, get group() { return group; }, get side() { return side; }, get cfg() { return cfg; }, lights: all, off });
+  return (S.rig = { get subj() { return subj; }, get other() { return other; }, get group() { return group; }, get side() { return side; }, get cfg() { return cfg; }, lights: all, off });
 }

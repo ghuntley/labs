@@ -66,7 +66,13 @@ export async function build({ V, R, root, def, q, g }) {
       list = [];
     }
   }
-  for (const l of list) S.light(l);
+  for (const l of list) {
+    if (fb || l.chars === undefined) { S.light(l); continue; }
+    // A strong lamp with a gentler share for characters: one for the room, a weaker twin for people.
+    const { chars, shadow, ...o } = l;
+    S.light({ ...l, only: 'world' });
+    S.light({ ...o, intensity: o.intensity * chars, only: 'chars', volumetric: 0, bounce: 0, fxShare: 0, beam: false, userData: { twin: true } });
+  }
   // The renderer's light grid holds few lamps per cell, so large and stacked sets burn only the lamps
   // around the camera. All of them stay on while bounce light is solved at load.
   S.cull = on => {
@@ -180,7 +186,7 @@ const EXTRA = {
     // Warm daylight through the window panes. These rooms are bright, so the beams need weight to read.
     const pane = { type: 'blinds', slats: 2, open: 0.85, panes: 3, soft: 0.25, falloff: 0.9, aniso: 0.2, noise: 0.6, card: 0.5 };
     if (S.q.detail > 0) for (const z of [-1.3, 1.3]) shaft(S, [4, 1.75, z], [0.2, 0.05, z + 0.95], 1.3, 1.4, 0xffdcb0, 2.6, pane);
-    if (S.q.detail > 0) shaft(S, [6.2, 1.8, -7.6], [2.4, 0.1, -7.5], 1.5, 1.0, 0xffd8a8, 2.8, pane);
+    if (S.q.detail > 0) shaft(S, [6.2, 1.85, -7.7], [2.8, 0.4, -8.0], 1.1, 1.0, 0xffd8a8, 3.4, pane);
     if (S.fb) sprite(S.root, [1.4, 0.7, 2.2], 0x4a90ff, 1.6, 0.25);
   },
   stairs(S) {
@@ -198,7 +204,7 @@ const EXTRA = {
     else beam(S.root, [0, 14, 0], [0, -12, 0], 3.5, 4.5, 0xfff4d8, 0.12 * S.dim, 4);
   },
   tvshop(S) {
-    shotRig(S, { key: '#eef0e4', rim: '#b8e0d8', k: 0.7, r: 1.1, ang: 64, from: [-6, 2, 1.5] });
+    shotRig(S, { key: '#eef0e4', rim: '#b8e0d8', k: 0.95, r: 1.2, ang: 62, from: [-6, 2, 1.5] });
     const bars = { type: 'blinds', slats: 7, open: 0.8, side: [0, 1, 0] };   // slats run upright like the window bars
     for (const x of [-2.2, 2.2]) shaft(S, [x, 1.9, -7], [x * 0.75, 0.2, -1], 2.4, 1.4, 0xd8f0e8, 0.7, bars);
     shaft(S, [0, 1.5, -7], [0, 0.3, -2.5], 1.1, 2.2, 0xd8f0e8, 0.4);
@@ -292,8 +298,10 @@ const EXTRA = {
       const inShaft = here === 'shaft', y = c.y - 0.2;
       const ex = S.fb ? 1 : 1 / Math.max(0.2, S.R.exposure || 1);
       const deep = Math.abs(L[1] - c.y) > 4;
-      damp.btrDamp.value.z = S.t; damp.btrDamp.value.w = inShaft && !on && !d.gun ? (deep ? 0.15 : 0.5) : 0;
-      damp.btrHaze.value.setRGB(0.07, 0.075, 0.06).multiplyScalar(ex);
+      const long = deep && inShaft && !on && !S.fb, play = g.cam.mode === 'custom';
+      damp.btrDamp.value.y = long ? 0.6 : 1; damp.btrDamp.value.z = S.t; damp.btrDamp.value.w = inShaft && !on && !d.gun ? (deep ? (play ? 0.25 : 0.4) : 0.5) : 0;
+      if (long) damp.btrHaze.value.setRGB(0.06, 0.085, 0.08).multiplyScalar(ex); else damp.btrHaze.value.setRGB(0.07, 0.075, 0.06).multiplyScalar(ex);
+      if (!S.fb) for (const e of S.lights) if (e.o.zone === 'shaft') { e.l.intensity = e.base * (long && !play ? 0.7 : 1); e.l.specular = long ? 0.3 : e.o.specular; }
       air.g.visible = inShaft && !on;
       if (air.g.visible) air.update(dt, [0, deep ? c.y - 4 : L[1], 0], ex, d.gun || deep ? 0.5 : 1);
       const wet = here === 'bath' ? (d.spray || 0) * ex : 0;
@@ -302,17 +310,21 @@ const EXTRA = {
       if (on) { fill.intensity = S.fb ? 6 : 9; fill.position.set(0.3, y + 1.4, -4.4); }
       else if (inShaft) {
         if (S.fb) { fill.intensity = 5; fill.position.set(0.3, L[1] + 1.2, Math.max(-1.7, Math.min(1.7, c.z + (L[2] - c.z) * 0.6))); }
-        else if (d.gun) { fill.intensity = 1.2; fill.position.set(0.0, c.y + 0.95, 0.5); }
+        else if (d.gun) { fill.intensity = 3; fill.position.set(-0.6, c.y + 0.85, 0.3); }
+        // Down the length of the shaft the light falls off gently, so nearby pipes don't burn out.
+        else if (long) { fill.intensity = lampFor(S.R, play ? 1.1 : 0.6, 3) / 3; fill.position.set(0.1, c.y - (play ? 2.2 : 3), 0.2); }
         else if (Math.abs(L[1] - c.y) > 3) { fill.intensity = lampFor(S.R, 1.0, 3); fill.position.set(0.3, c.y - 2.5, 0.8); }
         else { fill.intensity = lampFor(S.R, 1.6, 1.4); fill.position.set(0.35, L[1] + 0.9, Math.max(-1.75, Math.min(1.75, L[2] + Math.sign(L[2] - c.z || 1) * 0.9))); }
       } else fill.intensity = 0;
       if (front) {
         if (on) { front.intensity = 4; front.position.set(1.2, y + 1.5, -7); front.only = null; }
         else if (inShaft && !d.gun && Math.abs(L[1] - c.y) <= 3) { front.intensity = lampFor(S.R, 0.5, 1.2); front.position.set(0.1, L[1] + 0.5, c.z); front.only = 'world'; }
+        else if (here === 'bath' && d.above === g.cam.cuts) { front.intensity = 18; front.position.set(4.6, c.y - 0.2, 0.8); front.only = null; front.specular = 0.2; }
         else front.intensity = 0;
-        if (!on) front.distance = 4; else front.distance = 12;
+        if (!on) front.distance = here === 'bath' ? 8 : 4; else front.distance = 12;
+        if (here !== 'bath') front.specular = 0.8;
       }
-      if (!S.fb) { fill.only = on || d.gun || Math.abs(L[1] - c.y) > 3 || !S.rig ? null : 'world'; fill.distance = on ? 8 : 6; fill.specular = d.gun ? 0.4 : 0.8; }
+      if (!S.fb) { fill.only = on || d.gun || Math.abs(L[1] - c.y) > 3 || !S.rig ? null : 'world'; fill.distance = long ? 12 : on ? 8 : 6; fill.decay = long ? 1 : 2; fill.specular = long ? 0.3 : d.gun ? 0.25 : 0.8; }
     });
   },
   streets(S) {

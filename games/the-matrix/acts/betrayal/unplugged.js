@@ -658,6 +658,7 @@ export default chapter({
       const ph = g.prop('phone');
       g.music('sorrow', { level: 0.35 });
       drift(g, [0, 1.55, 0.9], [0, 1.45, 3.4], { fov: 34, aperture: 0.4, dur: 12, push: 0.08, tall: { pos: [0, 1.5, -1.8], look: [0, 1.45, 3.4], fov: 36 }, fit: [S.trinity, S.neo] });
+      lit(g, { ang: 35, k: 1.2, r: 1.5 });   // both stand in profile
       await pause(g, 1.2);
       const stop = ring(g, ph.pos); ph.set({ state: 1 });
       await scene(g, async () => { S.neo.look(ph.pos); S.trinity.look(ph.pos); await pause(g, 1.2); S.neo.look(S.trinity); S.trinity.look(S.neo); await say(g, 'home.1', { gesture: 'nod' }); }, { keepCamera: true });

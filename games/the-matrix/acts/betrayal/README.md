@@ -32,7 +32,7 @@ Chapters `back-in`, `oracle`, `ambush`, `walls` and `unplugged` (film 4028–548
 
 ## Light
 
-`view/rig.js` lights whoever a cinematic shot looks at with a key well off the lens axis and a rim from behind, and holds the room's lamps off characters meanwhile. Strengths are in exposed units, so one value reads alike in every set. A beat adjusts it with `g.btr.light`, a single shot with `lit(g, {...})` after the cut, and `g.btr.rig` scales or disables it. Lights tagged `zone` in `btr-walls`, `btr-stairs` and `btr-oracle`, and the lamps of `btr-eighth`, burn only around the camera, which keeps the renderer's light grid from cutting their reach.
+`view/rig.js` lights whoever a cinematic shot looks at with a key well off the lens axis and a rim from behind, holds the room's lamps off characters meanwhile, and gives a second face well in front of or behind the subject a key of its own. Strengths are in exposed units, so one value reads alike in every set. A beat adjusts it with `g.btr.light`, a single shot with `lit(g, {...})` after the cut, and `g.btr.rig` scales or disables it. Lights tagged `zone` in `btr-walls`, `btr-stairs` and `btr-oracle`, and the lamps of `btr-eighth`, burn only around the camera, which keeps the renderer's light grid from cutting their reach. `chars` on a layout light sets the share of it that reaches characters.
 
 ## Shared models
 

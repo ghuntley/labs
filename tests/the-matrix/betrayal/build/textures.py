@@ -90,7 +90,7 @@ FINISH = {
     'brick': (0.82, 0.08, 0.4), 'brick2': (0.8, 0.1, 0.4), 'brickold': (0.72, 0.13, 0.6), 'plaster': (0.78, 0.08, 0.6),
     'grime': (0.8, 0.1, 0.5), 'peeling': (0.8, 0.1, 0.4), 'concrete': (0.82, 0.08, 0.5), 'floorc': (0.52, 0.12, 0.6),
     'pave': (0.8, 0.08, 0.5), 'asphalt': (0.58, 0.14, 0.6), 'boards': (0.5, 0.1, 0.5),
-    'oldboards': (0.6, 0.12, 0.5), 'wood': (0.45, 0.1, 0.4), 'planks': (0.8, 0.09, 0.4), 'carpet': (0.92, 0.04, 0.5),
+    'oldboards': (0.6, 0.12, 0.5), 'wood': (0.5, 0.06, 0.6), 'planks': (0.8, 0.09, 0.4), 'carpet': (0.92, 0.04, 0.5),
     'rust': (0.72, 0.1, 0.4), 'paintmetal': (0.5, 0.1, 0.5), 'shutter': (0.55, 0.12, 0.5), 'corrugated': (0.45, 0.1, 0.5),
     'brocade': (0.68, 0.12, 0.2), 'leather': (0.48, 0.1, 0.4),
 }
@@ -457,12 +457,13 @@ def facade(name, wall, win, nx, ny, fw, fh, seed, lit=0.15):
     a[(abs(v - (0.5 + fh / 2 + 0.03)) < 0.025) & (abs(u - 0.5) < fw / 2 + 0.05)] *= 1.25
     a[(v > 0.5 + fh / 2 + 0.05) & (abs(u - 0.5) < fw / 2)] *= 0.85
     save(a, name)
-    # Recessed glazing, raised sills and mullions; glass is smooth, masonry rough.
+    # Recessed glazing, raised sills and mullions. Glass is smoother than masonry but never mirror-like:
+    # at this distance a sharp highlight on a bevelled reveal turns into scattered white sparks.
     sill = ((abs(v - (0.5 + fh / 2 + 0.03)) < 0.025) & (abs(u - 0.5) < fw / 2 + 0.05)).astype(np.float32)
     pane = (m & ~mull).astype(np.float32); walln = noise(N, 6, seed)
-    hgt = blur(1 - m * 0.8 + mull * 0.3 + sill * 0.4, 1.2)
-    nrm(name, hgt + walln * 0.3 * (1 - m), 3, 256)
-    orm(name, 1 - 0.35 * (m & (v < 0.5 - fh / 2 + 0.08)) - 0.1 * m, (0.78 + 0.2 * (walln - 0.5)) * (1 - pane) + (0.08 + 0.1 * (tone - 0.6) + 0.4 * blind[..., 0]) * pane)
+    hgt = blur(1 - m * 0.8 + mull * 0.3 + sill * 0.4, 2.0)
+    nrm(name, hgt + walln * 0.3 * (1 - m), 1.5, 256)
+    orm(name, 1 - 0.35 * (m & (v < 0.5 - fh / 2 + 0.08)) - 0.1 * m, (0.78 + 0.2 * (walln - 0.5)) * (1 - pane) + (0.3 + 0.1 * (tone - 0.6) + 0.3 * blind[..., 0]) * pane)
 facade('fac1', '#7a5444', '#2a3436', 4, 4, 0.5, 0.6, 1)
 facade('fac2', '#8c8a80', '#34403f', 6, 6, 0.7, 0.55, 2, 0.1)
 facade('fac3', '#4a5558', '#3c5058', 8, 8, 0.92, 0.8, 3, 0.08)
