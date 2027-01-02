@@ -13,6 +13,11 @@ export const TUNE = {
   camDistM: 4.6, camHeightFrac: 0.82, camShoulderM: 0.35, camFovDeg: 55, camFollowRate: 12, camRadPerPx: 0.0028,
   camPitchMin: -1.15, camPitchMax: 0.75, camAutoTurnRate: 1.2, camAutoTurnDelaySec: 1.5,
   fightPitchRad: 0.13, fightBackM: 0.5, fightShoulderM: 1.1, fightTurnRate: 1.4, fightEaseRate: 2.5,
+  // walking-and-talking camera
+  strollCam: true, strollAfterSec: 0.8, strollMinM: 7, strollNearM: 9, strollSpanM: 4.5, strollGapM: 0.7, strollLingerSec: 4, strollCutSec: 9, strollFovDeg: 38, strollZoom: 1, strollBlur: 0.25,
+  strollLookRad: 0.6, strollLeaveSec: 0.6, talkLean: 0.3,
+  // framed shots keep their subjects in view; walkers step round one another
+  keepInFrame: true, keepInFrameRate: 4, avoidOthers: true, avoidLookM: 1.6, glanceInPlay: true,
   shakeDecayPerSec: 1.8, shakeMaxM: 0.14, shakeMaxRad: 0.03,
   // dialogue
   charsPerSec: 14, lineMinSec: 1.3, linePadSec: 0.4, lineGapSec: 0.22, barkGapSec: 4,

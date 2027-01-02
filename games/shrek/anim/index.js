@@ -16,6 +16,7 @@ export const FEEL = {
   fadeSec: 0.22, stanceFadeSec: 0.35, fightFadeSec: 0.06, speedRate: 12, moveRate: 10,
   leanRad: 0.1, bankRad: 0.16, landDip: 0.12, lookRate: 7, lookYawMax: 1.25, lookPitchMax: 0.6,
   talkInRate: 5, talkOutRate: 2.5, faceRate: 9, fidgetSec: [6, 12], footIkM: 18, farM: 45,
+  stockyWalk: 1.35, walkLookYawMax: 0.85,
 };
 
 const info = n => CLIP_INFO[n] || CLIPS[n];
@@ -168,8 +169,10 @@ class Puppet {
     let A, Bc, k = 0;
     if (only) A = Bc = only;
     else {
-      const G = this.gaits; let i = 0; while (i < G.length - 2 && v > G[i + 1].v) i++;
-      A = G[i]; Bc = G[i + 1]; k = clamp((v - A.v * 1.15) / Math.max(0.1, Bc.v - A.v * 1.15));
+      // Short legs under a big body still walk at a walking pace.
+      const pick = v / mix(1, FEEL.stockyWalk, clamp((S.torso / S.unit - 0.65) / 0.3));
+      const G = this.gaits; let i = 0; while (i < G.length - 2 && pick > G[i + 1].v) i++;
+      A = G[i]; Bc = G[i + 1]; k = clamp((pick - A.v * 1.15) / Math.max(0.1, Bc.v - A.v * 1.15));
     }
     const stride = mix(A.v * A.d, Bc.v * Bc.d, k), rate = Math.min(v / stride, (only ? 2.2 : 1.6) / mix(A.d, Bc.d, k));
     this.phase = (this.phase + dt * Math.max(rate, this.move > 0.05 ? 0.5 : 0) * this.back + 1) % 1; c.phase = this.phase;
@@ -239,7 +242,7 @@ class Puppet {
     const H = ctx.g?.line;
     if (H && H !== this.heard) {
       this.heard = H;
-      if (H.by && H.by !== a && a.gaze === H.by && !a.act && !this.react && r() < ACTING.listenChance) {
+      if (H.by && H.by !== a && (a.gaze || a.glance) === H.by && !a.act && !this.react && r() < ACTING.listenChance) {
         const l = REACT[(MOOD[H.mood] || MOOD.neutral).id]; this.react = { name: l[Math.floor(r() * l.length) % l.length], t: -(stressAt(H) + 0.15), dur: 1.3, w: 0.6 + 0.4 * (H.power ?? 0.6) };
       }
     }
@@ -441,7 +444,7 @@ class Puppet {
     O.add(B.chest, -0.012 * br); O.add(B.clavL, 0, 0, 0.012 * br); O.add(B.clavR, 0, 0, -0.012 * br);
     this.mouth = follow(this.mouth, a.mouth || 0, 25, dt);
     if (this.talkW > 0.01) { const e = this.talkW * this.talkAmp; O.add(B.head, (this.mouth - 0.3) * 0.07 * e + 0.03 * Math.sin(this.t * 2.3) * e, 0.05 * Math.sin(this.t * 1.3) * e, 0.04 * Math.sin(this.t * 1.7) * e); }
-    else if (gp && ctx.g?.line && ctx.g.line.by && ctx.g.line.by === a.gaze && !nolook) { const n = Math.max(0, Math.sin(this.t * 0.9 + this.seed * 9) - 0.8) * 5; O.add(B.head, 0.12 * n * Math.max(0, Math.sin(this.t * 9))); }
+    else if (gp && ctx.g?.line && ctx.g.line.by && ctx.g.line.by === (a.gaze || a.glance) && !nolook) { const n = Math.max(0, Math.sin(this.t * 0.9 + this.seed * 9) - 0.8) * 5; O.add(B.head, 0.12 * n * Math.max(0, Math.sin(this.t * 9))); }
 
     S.fk(O);
     // Bulky bodies rest on the floor, not in it.
@@ -455,7 +458,7 @@ class Puppet {
       v1.subVectors(c.gaze, S.P[B.head]);
       v2.set(0, 0, 1).applyQuaternion(S.W[B.chest2]); const cy = Math.atan2(v2.x, v2.z);
       const yaw = angle(Math.atan2(v1.x, v1.z) - cy);
-      if (Math.abs(yaw) < 2.4) { ly = clamp(yaw, -FEEL.lookYawMax, FEEL.lookYawMax); lp = clamp(-Math.atan2(v1.y, Math.hypot(v1.x, v1.z)), -FEEL.lookPitchMax, FEEL.lookPitchMax); lw = 1; }
+      if (Math.abs(yaw) < 2.4) { const ym = mix(FEEL.lookYawMax, FEEL.walkLookYawMax, this.move); ly = clamp(yaw, -ym, ym); lp = clamp(-Math.atan2(v1.y, Math.hypot(v1.x, v1.z)), -FEEL.lookPitchMax, FEEL.lookPitchMax); lw = 1; }
     }
     this.lookY = ease(this.lookY, ly, FEEL.lookRate); this.lookP = ease(this.lookP, lp, FEEL.lookRate); this.lookW = ease(this.lookW, lw, 5);
     if (this.lookW > 0.01) {

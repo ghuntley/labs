@@ -6,6 +6,7 @@ import { createFx } from '../fx/index.js';
 import { createAnimator } from '../anim/index.js';
 import { createPlayView } from '../play/view.js';
 import { createCast } from './cast.js';
+import { sightOf } from './sight.js';
 import { assets } from './assets.js';
 import { viewFov } from '../engine/layout.js';
 import { TUNE } from '../engine/tune.js';
@@ -56,7 +57,11 @@ export async function createView(canvas, o = {}) {
     catch (e) { console.error(e); g.warn(`set ${def.id} failed to build: ${e.message}`); root.clear(); greybox(ctx); S = {}; }
     if (V.root !== root) { guard('set', () => S.dispose?.()); return; }
     V.set = S;
-    try { const D = await nature.dress(ctx, S); if (V.root !== root) { guard('nature', () => D?.dispose?.()); return; } V.dressed = D; } catch (e) { console.error(e); g.warn(`nature in ${def.id}: ${e.message}`); }
+    if (def.view && def.sight !== false && R.q.level > 0) guard('sight', () => {
+      const W = g.world, s = sightOf(root, W, { coarse: R.q.level < 3 });
+      const go = () => { if (V.root !== root) return; if (s.work(o.capture ? 1e9 : 6)) { if (s.size) W.sight = s; } else setTimeout(go, 16); }; go();
+    });
+    try { const D = await nature.dress(ctx, S); if (V.root !== root) { guard('nature', () => D?.dispose?.()); return; } V.dressed = D; guard('trunks', () => g.world.screen(trunks(D))); } catch (e) { console.error(e); g.warn(`nature in ${def.id}: ${e.message}`); }
     await Promise.all([...g.props.values()].map(addProp));
     if (V.root === root) await R.endSet(def, root);
   }
@@ -119,6 +124,7 @@ export async function createView(canvas, o = {}) {
     fig.root.position.fromArray(a.pos); fig.root.rotation.set(a.pitch, a.yaw, a.roll, 'YXZ'); fig.root.scale.setScalar(a.size * (a.k || 1));
     if (a.mount?.socket && a.mount.snap !== false) { const c = V.figures.get(a.mount.on); if (c && (c.fig.hasSocket?.(a.mount.socket) || (c.fig.bones?.hips && !c.fig.animate && /^(shoulder|back|chest|head|hand[LR])$/.test(a.mount.socket)))) fig.root.position.copy(c.fig.socket(a.mount.socket).getWorldPosition(tmp));
       if (a.mount.socket === 'shoulder' && c.fig.girth > 0.5) { const k = c.fig.girth * a.mount.on.h * 0.06; fig.root.position.x -= Math.cos(a.mount.on.yaw) * k; fig.root.position.z += Math.sin(a.mount.on.yaw) * k; } }
+    if (a.mount && !f.hung) { f.hung = true; const sk = fig.motion2?.skirt; if (sk) { const st = sk.step.bind(sk); sk.step = (h, s, w, n, fl) => st(h, s, w, n, a.mount ? a.mount.on.pos[1] : fl); } }
     if (f.warps !== a.warps) { f.warps = a.warps; f.an.reset(); fig.teleport?.(); }
     for (const s in f.held) if (f.held[s].id !== a.held[s]) { f.held[s].obj?.removeFromParent(); delete f.held[s]; }
     for (const s in a.held) if (!f.held[s]) heldObject(f, s, a.held[s]);
@@ -155,6 +161,31 @@ export async function createView(canvas, o = {}) {
     if (!skipDraw) R.render({ dt, rdt: V.frameDt ?? rdt, time: g.time, clock: g.clock, post: g.post, focus: c.focus, blur: (g.ui.game && !g.cine ? Math.min(c.blur || 0, TUNE.playBlur) : c.blur || 0) * (V.settings.dof ?? 1), cut, g, figures: V.figures });
   }
   return V;
+}
+// Trunks and boulders have no colliders, but the camera should still look round them.
+const girths = new Map();
+function trunks(D) {
+  const out = [], cells = new Set();
+  for (const S of D?.grove?.sets?.values?.() || []) {
+    // Tall crops and bushes: one coarse post per patch.
+    if (/^(sunflowers|corn|wheat|bush|bush_red|bush_flower|hedge|bramble|reeds|cattail)$/.test(S.k)) {
+      for (const it of S.items) { const h = S.h * it.s, k = Math.floor(it.x / 1.5) + ',' + Math.floor(it.z / 1.5); if (h < 1 || cells.has(k)) continue; cells.add(k); out.push([it.x, it.y, it.z, 0.7, h * 0.9]); }
+      continue;
+    }
+    if (S.o?.far || !(S.tree || /^(boulder|spire|slab|stump)$/.test(S.k)) || S.k === 'sapling') continue;
+    const key = S.k + S.v; let G = girths.get(key);
+    if (!G) {
+      const rs = [], lo = S.tree ? 0.8 : S.h * 0.2, hi = S.tree ? 2.6 : S.h * 0.7;
+      for (const im of S.lods?.[S.minL] || []) {
+        if (im.userData.giWeight < 1) continue;
+        const P = im.geometry.attributes.position; for (let i = 0; i < P.count; i++) { const y = P.getY(i); if (y > lo && y < hi) rs.push(Math.hypot(P.getX(i), P.getZ(i))); }
+      }
+      rs.sort((a, b) => a - b);
+      girths.set(key, G = { r: Math.min(S.tree ? 2 : 3, rs.length ? rs[Math.floor(rs.length * 0.6)] : 0.4), h: S.tree ? Math.min(S.h, 12) : S.h });
+    }
+    for (const it of S.items) if (G.r * it.s > 0.15) out.push([it.x, it.y, it.z, G.r * it.s, G.h * it.s]);
+  }
+  return out;
 }
 const clampN = v => Math.min(0.5, Math.max(0.01, v));
 

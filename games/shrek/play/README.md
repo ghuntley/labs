@@ -46,3 +46,12 @@ Most resolve to `{ q }` with q in 0..1. All work with keyboard, gamepad and touc
 | hazard | dodge marked blasts (not awaited; returns stop) | `every, radius, warn, lives, fx, sound, from, pick(g), onWarn, onHit` |
 
 For anything else write `g.minigame({...})`.
+
+## Camera and staging help from the engine
+- **Walking and talking.** Outdoors, while the hero is limited to walking (`walkOnly`) toward a `reach` or `use` goal and talks with someone nearby, the camera moves in front of the pair and forward follows the path. Companions walk abreast meanwhile; a walk to a point more than 7 m away releases them. `g.cam.follow({ stroll: false })` (or `cam: { stroll: false }` on `g.hero`) turns it off. Long legs between waypoints work best.
+- Talk over play makes speaker and listener glance at each other. `actor.look()` overrides it.
+- `g.cam.cover([actors or points], { yaw, fov, zoom, lift, body, blend })` finds a clear angle that fits them all, widening the lens in tight rooms. `g.cam.fit(...)` returns `{ pos, look, fov, cost }` without cutting.
+- Shots with `on: actor | [actors]` pan after subjects who wander and open up when they don't fit. `hold: false` pins the shot.
+- Framed shots look round `nocam` furniture, trunks and boulders. Mark see-through colliders such as cages with `see: true`.
+- Walkers step round bystanders and stop beside an occupied destination. `go(t, { avoid: false })` or `data.ghost = true` opts out.
+- `node tests/shrek/tools/staging.mjs <chapter|realm>` reports speakers out of frame, blocked walks, overlapping bodies and overlong activities.
