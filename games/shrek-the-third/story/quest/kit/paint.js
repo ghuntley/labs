@@ -49,10 +49,10 @@ export class Atlas {
     page.tex ||= Object.assign(new THREE.CanvasTexture(page.c), { colorSpace: THREE.SRGBColorSpace, anisotropy: 4 });
     const key = 'm' + kind; if (page[key]) return page[key];
     const m = new THREE.MeshStandardMaterial({ map: page.tex, roughness: kind === 'cloth' ? 0.85 : 0.7, alphaTest: 0.4, side: THREE.DoubleSide });
-    if (kind === 'lit') { m.emissive = new THREE.Color(1, 1, 1); m.emissiveMap = page.tex; m.emissiveIntensity = 1.1; m.color.setScalar(0.5); }
+    if (kind === 'lit' || kind === 'soft') { m.emissive = new THREE.Color(1, 1, 1); m.emissiveMap = page.tex; m.emissiveIntensity = kind === 'lit' ? 1.1 : 0.35; m.color.setScalar(kind === 'lit' ? 0.5 : 0.8); }
     if (kind === 'decal') { m.alphaTest = 0; m.transparent = true; m.depthWrite = false; m.polygonOffset = true; m.polygonOffsetFactor = -2; m.polygonOffsetUnits = -2; }
     if (kind === 'cloth' && R.patch) R.patch(m, { key: 'qcloth', vHead: 'attribute float sway;', vWorld: 's3w.xyz += windAt(s3w.xyz, sway * 1.4);', fSurf: 'gSheen = .6; gSss = .35; gThin = .6; gSssC = vec3(1., .95, .9); gRim = .4;' });
-    else R.shade(m, kind === 'cloth' ? { kind: 'cloth', fill: 0.2 } : { kind: 'default', grime: kind === 'lit' ? 0 : 0.15, rim: 0.1 });
+    else R.shade(m, kind === 'cloth' ? { kind: 'cloth', fill: 0.2 } : { kind: 'default', grime: kind === 'lit' || kind === 'soft' ? 0 : 0.15, rim: 0.1 });
     return (page[key] = m);
   }
   geometry(quads) {
@@ -67,16 +67,21 @@ export class Atlas {
   group(R, quads) {
     if (!this.packed) this.pack();
     const grp = new THREE.Group(), by = new Map();
-    for (const q of quads) { const kind = q.lit ? 'lit' : q.decal ? 'decal' : q.cloth ? 'cloth' : 'flat', k = this.pages.indexOf(q.it.page) + kind; if (!by.has(k)) by.set(k, { page: q.it.page, kind, l: [] }); by.get(k).l.push(q); }
+    for (const q of quads) { const kind = q.lit === 'soft' ? 'soft' : q.lit ? 'lit' : q.decal ? 'decal' : q.cloth ? 'cloth' : 'flat', k = this.pages.indexOf(q.it.page) + kind; if (!by.has(k)) by.set(k, { page: q.it.page, kind, l: [] }); by.get(k).l.push(q); }
     for (const { page, kind, l } of by.values()) { const m = new THREE.Mesh(this.geometry(l), this.material(R, page, kind)); m.receiveShadow = true; m.castShadow = kind === 'cloth' || kind === 'flat'; m.userData.own = true; if (kind === 'decal') m.renderOrder = 2; grp.add(m); }
     return grp;
   }
   // A standalone piece for moving props, centred, facing +Z.
-  piece(R, it, w, h, o = {}) { const y0 = o.base ? 0 : -h / 2; return this.group(R, [{ it, pts: [[-w / 2, y0, 0], [w / 2, y0, 0], [w / 2, y0 + h, 0], [-w / 2, y0 + h, 0]], ...o }]); }
+  piece(R, it, w, h, o = {}) {
+    const y0 = o.base ? 0 : -h / 2, q = [{ it, pts: [[-w / 2, y0, 0], [w / 2, y0, 0], [w / 2, y0 + h, 0], [-w / 2, y0 + h, 0]], ...o }];
+    if (this.packed) return this.group(R, q);
+    const holder = new THREE.Group(); (this.late ||= []).push(() => holder.add(this.group(R, q))); return holder;
+  }
   build(R) {
-    if (!this.quads.length) return null;
+    if (!this.quads.length && !this.late) return null;
+    if (!this.packed) this.pack(); for (const f of this.late || []) f();
     const g = this.group(R, this.quads), first = g.children[0];
-    if (first) { const d = first.geometry.dispose.bind(first.geometry); first.geometry.dispose = () => { d(); for (const p of this.pages) { p.tex?.dispose(); for (const k of ['mflat', 'mlit', 'mdecal', 'mcloth']) p[k]?.dispose(); } }; }
+    if (first) { const d = first.geometry.dispose.bind(first.geometry); first.geometry.dispose = () => { d(); for (const p of this.pages) { p.tex?.dispose(); for (const k of ['mflat', 'mlit', 'msoft', 'mdecal', 'mcloth']) p[k]?.dispose(); } }; }
     return g;
   }
 }

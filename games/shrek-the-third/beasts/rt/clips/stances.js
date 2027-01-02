@@ -39,6 +39,7 @@ export const STANCE = {
   attendant(P, t, c) { handsBack(P, c.R); feet(P, 0, 0, 0, 0, 0.3); },
   sneaky(P, t, c) { P[C.sx] += 0.15; P[C.hy] -= 0.06; for (const s of 'LR') { reach(P, c.R, s, 'mid', 0.1, -0.4 + sin(t * 6 + (s === 'L' ? 0 : 3)) * 0.02, 0.35); grip(P, s, 0.6); pole(P, s, 0.8, -1, 0); } shrug(P, 0.1, 0.1); },
   toddler(P, t, c) { arms(P, 0.55, -0.55 + sin(t * 3) * 0.05, 0.35); grips(P, 0.3); feet(P, 0.12, 0, 0, 0, 0.3); P[C.sz] = sin(t * 2.2) * 0.06; P[C.nz] = sin(t * 1.7) * 0.12; },
+  cookie(P, t, c) { arms(P, 0.8, -0.45 + sin(t * 2.5) * 0.05, 0.15); poles(P, 0, 0, -1); feet(P, 0.05, 0, 0, 0, 0.1); P[C.nz] = sin(t * 1.7) * 0.06; },
   puppet(P, t, c) { arms(P, 0.25, -0.9, 0.05); P[C.nz] = 0.08 * sin(t * 1.3); P[C.ny] = Math.round(sin(t * 0.7) * 3) / 3 * 0.2; grips(P, 0.2); },
   floaty(P, t, c) { arms(P, 0.4, -0.75 + sin(t * 1.5) * 0.06, 0.25); wrists(P, -0.3, -0.8); grips(P, 0.2); },
   zombie(P, t, c) { arms(P, 0.05, -0.1 + sin(t * 2) * 0.04, 0.95); wrists(P, 0.6); P[C.nz] = 0.25; P[C.sx] = 0.1; },

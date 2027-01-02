@@ -23,15 +23,18 @@ export function biped(D, detail = 1) {
   const C = { M, B, D, skin, W, G: W.G, H: B.H };
   // head
   let A = null;
-  if (D.head !== null) {
+  if (D.customHead) { // heads built outside head.js (muzzles, cookies)
+    A = C.A = D.customHead({ S: B.S * (D.headK || 1), O: add(B.headO, mul(D.headOff || [0, 0, 0], B.S)) }, C); C.spec = A.spec || {};
+    if (D.ears) D.ears(A, C);
+  } else if (D.head !== null) {
     const at = { S: B.S * (D.headK || 1), O: add(B.headO, mul(D.headOff || [0, 0, 0], B.S)) };
     const spec = typeof D.head === 'function' ? D.head(at, C) : humanHead({ skin: D.skin, skinMat: skin, ...femDefaults(D), ...(D.head || {}) }, at);
     if (D.headDet) spec.det = D.headDet;
     A = C.A = buildHead(M, spec); C.spec = spec;
     const P = spec.P || {};
-    if (!D.noEars) { if (P.ogre) ogreEars(A, P.ogre); else if (D.ears) D.ears(A, C); else if (spec.P && !spec.noEars) humanEars(A, P); }
+    if (!D.noEars) { if (D.ears) D.ears(A, C); else if (P.ogre) ogreEars(A, P.ogre); else if (spec.P && !spec.noEars) humanEars(A, P); }
     const bc = D.brows || P.brows || {};
-    if (D.brows !== false && !spec.noBrows) brows(A, { col: D.browCol || (D.hair && D.hair.col) || (D.beard && D.beard.col) || '#3a2618', ...(P.fem ? { th: 0.2, arch: 0.45, y: 1.5 } : {}), ...bc });
+    if (D.brows !== false && !spec.noBrows) brows(A, { col: D.browCol || (D.hair && D.hair.col) || (D.beard && D.beard.col) || '#3a2618', ...(P.fem ? { th: 0.17, arch: 0.4, y: 1.42 } : {}), ...bc });
   }
   // neck joining head to torso
   if (A && D.neck !== false) neck(C);
@@ -48,11 +51,11 @@ export function biped(D, detail = 1) {
     else { if (c1 < B.u1) B.shell(skin, { u0: Math.max(B.u0, c1), u1: B.u1, c: D.paint }); if (c0 > B.u0) B.shell(skin, { u0: B.u0, u1: c0, c: D.paint }); }
     B.both(s => {
       const ca = cover['arm' + s] ?? cover.arms, cl = cover['leg' + s] ?? cover.legs;
-      if (ca < 1.95) B.limb('arm', s, skin, { t0: ca <= 0 ? -0.12 : ca, t1: 2.02, cap0: ca <= 0, capK: 0.7, c: D.paintLimb });
-      if (!cover.hands && !cover['hand' + s]) B.hand(s, D.handMat ? W.G(D.handMat) : skin, D.handO || {});
+      if (ca < 1.95) B.limb('arm', s, skin, { t0: ca <= 0 ? -0.3 : ca, t1: 2.02, cap0: ca <= 0, capK: 0.4, c: D.paintLimb });
+      if (!cover.hands && !cover['hand' + s]) { if (D.hands) D.hands(C, s); else B.hand(s, D.handMat ? W.G(D.handMat) : skin, D.handO || {}); }
       if (cl < 2) B.limb('leg', s, skin, { t0: Math.max(-0.15, cl), t1: 2.08, c: D.paintLimb });
     });
-    if (!cover.feet) W.bareFeet(B, skin, D.footO || {});
+    if (!cover.feet) { if (D.feet) D.feet(C); else W.bareFeet(B, skin, D.footO || {}); }
   }
   if (A) {
     if (D.beard) beard(A, D.beard);
@@ -67,20 +70,20 @@ export function biped(D, detail = 1) {
 }
 function femDefaults(D) {
   const f = D.fem ?? D.build?.fem;
-  const base = f ? { fem: 1, jw: 0.39, jr: 0.16, chw: 0.135, chr: 0.135, chd: 0.15, brow: 0.035, er: 0.148, nw: 0.05, ntip: 0.078, np: 0.13, nbridge: 0.055, lipU: 0.058, lipD: 0.07, full: 0.034, neck: 0.3, au: 0.52, al: 0.35, mw: 0.21, ckw: 0.42, ckr: 0.2, blushK: 0.2, fw: 0.58, muzzle: 0.27, muz: 0.59, tilt: 0.07 } : {};
+  const base = f ? { fem: 1, jw: 0.35, jy: -0.53, jr: 0.18, chw: 0.135, chr: 0.14, chd: 0.15, chy: -0.82, brow: 0.035, er: 0.16, ex: 0.3, nw: 0.055, ntip: 0.085, np: 0.13, nbridge: 0.058, nup: 0.3, lipU: 0.06, lipD: 0.072, full: 0.036, neck: 0.3, au: 0.56, al: 0.38, mw: 0.21, ckw: 0.38, ckr: 0.21, apple: 0.13, blushK: 0.2, fw: 0.6, muzzle: 0.29, muz: 0.6, tilt: 0.08, k: 0.28 } : {};
   return base;
 }
 function hairPush(C) { // keep long hair outside the shoulders and back (head units)
   const { A, B } = C;
   return (q, t, a) => {
-    let p = A.W(q); const u = B.u(p[1]); if (u > 1.25) return q;
-    const uu = clamp(u, 0.2, 1.12), ang = Math.atan2(p[0], p[2] - B.spineZ(p[1]));
-    const s = B.torso(Math.min(uu, 1.0), ang, 0.03 * B.H), zc = B.spineZ(p[1]);
-    let r = Math.hypot(s[0], s[2] - zc); const side = Math.abs(Math.sin(ang)); r = Math.max(r, side * (B.shX + B.armR(0.2)) * ss(1.2, 0.95, u) * 0.9 + 0.01);
-    r *= lerp(0.6, 1, ss(1.25, 1.0, u));
-    const cur = Math.hypot(p[0], p[2] - zc);
-    if (cur < r) { const k = r / (cur || 1); p = [p[0] * k, p[1], zc + (p[2] - zc) * k]; }
-    return A.L(p);
+    // hair falls behind (or in front of) the shoulders instead of spreading sideways
+    let p = A.W(q); const u = B.u(p[1]); if (u > 1.3) return q;
+    const zc = B.spineZ(p[1]), uu = clamp(u, 0.3, 1.0), [w, f, b] = B.radii(uu);
+    const k = ss(1.3, 1.0, u), front = Math.abs(a) < 1.15 && C.D.hair?.frontLocks;
+    const x = clamp(Math.abs(p[0]) / (w * 1.1), 0, 0.95), depth = (front ? f : b) * Math.sqrt(1 - x * x) + 0.022 * B.H;
+    const want = zc + (front ? 1 : -1) * depth;
+    const z = front ? Math.max(p[2], want) : Math.min(p[2], want);
+    return A.L([p[0], p[1], lerp(p[2], z, k)]);
   };
 }
 function neck(C) {
@@ -123,5 +126,6 @@ export function finishBiped(C) {
     eyeY: eye ? eye.c[1] : H * 0.92, eyeZ: eye ? eye.c[2] : 0.05 * H, faceC: A ? A.W([0, -0.1, 0.3]) : [0, H * 0.9, 0],
     ...(D.info || {}),
   });
-  if (D.gait) M.info.gait = D.gait;
+  if (D.faceK && M.info.face) M.info.face.k = { ...(M.info.face.k || {}), ...D.faceK };
+  if (D.sockets) for (const [n, [b, p, q]] of Object.entries(D.sockets(C))) M.socket(n, b, p, q);
 }

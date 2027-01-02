@@ -23,8 +23,13 @@ export const TUNE = {
   chargeSec: 1.3,
   // microgames
   microSec: 7, microIntroSec: 1.1,
+  freezeStepFrac: 0.07, freezeGraceSec: 0.45, freezePenaltyFrac: 0.2, freezeSafeSec: [1.6, 3], freezeWatchSec: 1.4, freezeWarnSec: 0.8,
+  strideKick: 0.16, strideDecayPerSec: 0.55, strideNeed: 0.35,
+  whackUpSec: 1.5, whackEverySec: 0.75,
   // sneaking
   sneakAlertPerSec: 1.1, sneakCalmPerSec: 0.45,
+  // the stretching hallway
+  hallRunMps: 9, hallSteerMps: 6, hallStretchSec: 16, hallGapM: 6, hallGapMinM: 1.6, hallGapMaxM: 9, hallHitGapM: 2.5, hallHopSec: 0.65, hallHopM: 1.3,
   // fleeing pursuers
   fleeGapM: 9, fleeCatchM: 1.3, fleeStumbleSec: 0.7,
 };

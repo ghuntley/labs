@@ -1,3 +1,4 @@
+import { babyBlob } from '../view/models3.js';
 import { stage } from '../view/stage.js';
 import * as A from '../view/arch.js';
 import * as Pt from '../view/paint.js';
@@ -60,9 +61,14 @@ export const build = stage(async S => {
     }
   });
   if (grad) {
-    for (let r = 0; r < 9; r++) for (let c = -9; c <= 9; c++) seats.push([c * 1.05 + (r % 2) * 0.5, 0, 2.5 + r * 1.5, PI]);
-    seats.sort(() => R() - 0.5);
-    S.crowd(150, 'babies', seats, 'cheer', { name: 'crowd' });
+    // Raked rows packed with laughing babies.
+    const rows = [];
+    for (let r = 0; r < 8; r++) {
+      const z = 2.6 + r * 1.5, y = r * 0.35; G.box('w#3a2618', 0, 0, z, 22, y + 0.3, 1.5, { b: 0 });
+      if (r % 2 === 0) rows.push(S.make(g => { for (let k = 0; k < 2; k++) for (let c = -11; c <= 11; c++) { const zz = z + k * 1.5, yy = y + k * 0.35 + 0.3, x = c * 0.9 + (k % 2) * 0.45; g.at(x, yy, zz, PI + x * 0.04, () => babyBlob(g, c + 12 + r + k), 1.7); } }));
+    }
+    rows.forEach(m => S.root.add(m)); S.tick((dt, t) => rows.forEach((m, i) => { m.position.y = Math.abs(Math.sin(t * 8 + i * 1.7)) * 0.12; }));
+    G.at(0, 0, 17.4, PI, () => { G.box('w#3a2618', 0, 4.6, 0, 14, 2, 0.1); G.card(S.painted(1024, 140, (x, w, h, r) => { x.fillStyle = '#e8d8b0'; x.fillRect(0, 0, w, h); Pt.grime(x, w, h, r, 20, 0.2); Pt.fit(x, 'Well Done, Daddy', w / 2, h / 2, w * 0.9, h * 0.7, { color: '#7a1a1a' }); }, { glow: 0.3 }), 0, 4.7, 0.06, 13.6, 1.8); });
   } else { seats.sort(() => R() - 0.5); S.crowd(40, 'audience', seats, 'sit', { name: 'crowd' }); }
 
   // ---- proscenium and stage
@@ -114,9 +120,10 @@ export const build = stage(async S => {
     const m = S.painted(1024, 160, (x, w, h, r) => { x.fillStyle = '#e8d8b0'; x.fillRect(0, 0, w, h); Pt.grime(x, w, h, r, 20, 0.2); Pt.fit(x, 'Congratulations, Class of Whenever', w / 2, h / 2, w * 0.92, h * 0.6, { color: '#7a1a1a' }); });
     G.card(m, 0, Y + 4.6, -3, 10, 1.56);
     for (const s of [-1, 1]) G.cyl('c#c8b890', s * 5, Y + 6.1, -3, 0.02, 3, { seg: 4 });
+    G.drape('c#1e4a5a', 0, Y, -6.5, 18, 9, { depth: 0.2, folds: 30, back: false });
     S.light([0, 7, 3], '#ffb060', 160, 30, { type: 'spot', target: [0, Y, -3], angle: 0.5 });
-    S.light([0, 6, 10], '#ff9060', 80, 30);
-    S.shaft([3, 8.5, 4], [0, Y, -3], 0.3, 2.2, '#ffc080', 0.3);
+    S.light([0, 7, 8], '#ffb070', 120, 30); S.light([0, 5, -2], '#ffc080', 40, 14); S.light([-7, 6, 12], '#ff9a50', 60, 20); S.light([7, 6, 12], '#ff9a50', 60, 20);
+    S.shaft([3, 8.5, 4], [0, Y, -3], 0.3, 2.2, '#ffc080', 0.15);
     return;
   }
 

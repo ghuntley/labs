@@ -48,6 +48,7 @@ window.run = async job => {
   const ctx2 = out.getContext('2d'); const stats = [];
   if (job.q !== undefined) R.q.detail = job.q;
   const { CLIPS } = await import(G + 'core/vocab.js');
+  if (job.pre) await (await import(job.pre)).default({ G, THREE, R, job });
   for (let i = 0; i < job.cells.length; i++) {
     const c = { ...job.all, ...job.cells[i] };
     const holder = new THREE.Group(); scene.add(holder);
@@ -64,6 +65,7 @@ window.run = async job => {
       stats.push({ crowd: c.crowd, count: cr.count });
     } else {
       const K = await getCast(); await K.preload([c.cast]);
+      if (window.prep) await window.prep(c, await getCast());
       const a = fakeActor(c.cast, c); const t0 = performance.now();
       const f = K.create(c.cast, { seed: c.seed || 1, hero: true, actor: a, lod: c.lod ?? 0 }); holder.add(f.root); await K.ready();
       if (c.held) for (const [s, id] of Object.entries(c.held)) { const g = new THREE.Group(); const m = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.06, 0.8), new THREE.MeshStandardMaterial({ color: '#ccc', metalness: 1, roughness: 0.3 })); m.position.z = 0.3; g.add(m); f.attach(s, g); }

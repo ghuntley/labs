@@ -3,7 +3,7 @@ import { clamp, lerp, ss, gauss, add, sub, mul, madd, dot, cross, len, norm, mix
 import { skull, springChain, alongW, lock } from './hair.js';
 
 export const G = (m, kind = 'cloth') => (m == null ? null : m.k !== undefined ? m : Array.isArray(m) ? mat(m[0], m[1], m[2] || {}) : mat(kind, m));
-const ang = a => Math.abs(Math.atan2(Math.sin(a), Math.cos(a))); // 0 front .. PI back
+export const ang = a => Math.abs(Math.atan2(Math.sin(a), Math.cos(a))); // 0 front .. PI back
 
 // ------------------------------------------------------------------ torso garments
 // folds helper
@@ -15,7 +15,7 @@ export function neckline(kind = 'crew', depth) {
   switch (kind) {
     case 'v': return a => 1.13 - (d ?? 0.4) * Math.max(0, 1 - ang(a) / 0.75) ** 1.2 - 0.03 * ss(1, 0, ang(a));
     case 'scoop': return a => 1.1 - (d ?? 0.3) * ss(1.3, 0.2, ang(a)) - 0.08 * ss(2, 3, ang(a));
-    case 'square': return a => lerp(1.1 - (d ?? 0.32), 1.12, ss(0.62, 0.72, ang(a)) * (1 - ss(2.4, 2.5, ang(a)) * 0.0)) ;
+    case 'square': return a => lerp(1.1 - (d ?? 0.32), 1.08, ss(0.6, 0.85, ang(a)));
     case 'high': return a => 1.16;
     case 'low': return a => 1.02 - (d ?? 0.12) * ss(1.2, 0, ang(a));
     case 'strapless': return a => (d ?? 0.78) + 0.04 * Math.cos(a * 2) * 0 - 0.05 * gauss(ang(a), 0.2);
@@ -28,9 +28,9 @@ export function neckline(kind = 'crew', depth) {
 export function top(B, m, o = {}) {
   m = G(m); const off = (o.off ?? 0.004) * B.H, nl = typeof o.neck === 'function' ? o.neck : neckline(o.neck, o.depth);
   const loose = (o.loose ?? 0) * B.H;
-  B.shell(m, { u0: o.u0 ?? 0.0, u1: nl, off: (u, a) => off + loose * ss(0.9, 0.2, u) + (o.puff ? o.puff * B.H * Math.sin(clamp((u - (o.u0 ?? 0)) / 0.9) * PI) : 0), fold: o.smooth ? null : folds(B, o.folds ?? 1), hem1: o.hem ?? off + 0.004 * B.H, hem0: o.hem0, c: o.c, a0: o.a0, a1: o.a1, nv: o.nv });
+  B.shell(m, { u0: o.u0 ?? 0.0, u1: nl, off: (u, a) => off + loose * ss(0.9, 0.2, u) + (o.puff ? o.puff * B.H * Math.sin(clamp((u - (o.u0 ?? 0)) / 0.9) * PI) : 0), fold: o.smooth ? null : folds(B, o.folds ?? 1), hem1: o.hem ?? off + 0.004 * B.H, hem0: o.hem0, c: o.c, a0: o.a0, a1: o.a1, nv: o.nv, nu: o.nu || (o.neck === 'square' || o.neck === 'v' ? B.M.seg(40, 20) : undefined) });
   if (o.sleeves !== false && o.sleeve !== 0) sleeves(B, o.sm ? G(o.sm) : m, { len: o.sleeve ?? 2, ...(o.sl || {}) });
-  if (o.trim) trimLine(B, G(o.trim, 'trim'), nl, { off: off + 0.002 * B.H, w: o.trimW });
+  if (o.trim) trimLine(B, G(o.trim, 'trim'), nl, { off: off + 0.002 * B.H, w: o.trimW, nu: o.neck === 'square' || o.neck === 'v' ? B.M.seg(56, 24) : undefined });
   return m;
 }
 export function sleeves(B, m, o = {}) {
@@ -38,7 +38,7 @@ export function sleeves(B, m, o = {}) {
   B.both((s, k) => {
     if (o.only && o.only !== s) return;
     const t1 = o.t1 ?? L;
-    B.limb('arm', s, o.alt && k < 0 ? G(o.alt) : m, { t0: o.t0 ?? -0.12, t1: o.cut ? a => t1 + o.cut(a) : t1, cap0: o.t0 === undefined, capK: 0.7,
+    B.limb('arm', s, o.alt && k < 0 ? G(o.alt) : m, { t0: o.t0 ?? -0.3, t1: o.cut ? a => t1 + o.cut(a) : t1, cap0: o.t0 === undefined, capK: 0.4,
       off: (t, a, v) => off + puff * Math.sin(clamp((t - (o.p0 ?? -0.1)) / (o.pl ?? 0.8)) * PI) ** 0.8 * (o.puff ? 1 : 0) + bell * ss(o.b0 ?? 1.0, t1, t) ** 1.5 + (o.gather ? o.gather * H * (0.5 + 0.5 * Math.sin(a * 10)) * Math.sin(clamp(t / (o.pl ?? 0.8)) * PI) : 0),
       rk: (t, a) => 1 + loose * ss(0, 0.5, t) * (o.tight ? 0 : 1) + (o.baggy ? o.baggy * Math.sin(clamp(t / t1) * PI) : 0),
       fold: o.smooth ? null : (t, a) => H * 0.002 * Math.sin(t * 16 + a * 2 + k) * gauss(t - 1, 0.35) + H * 0.0015 * noise(t * 5, a * 1.5, k),
@@ -49,7 +49,7 @@ export function sleeves(B, m, o = {}) {
 // A band following a neckline or any u(a).
 export function trimLine(B, m, fn, o = {}) {
   const w = (o.w ?? 0.035), off = o.off ?? 0.007 * B.H, dir = o.dir ?? -1;
-  B.shell(G(m, 'trim'), { u0: a => fn(a) + (dir < 0 ? -w : 0) + (o.shift || 0), u1: a => fn(a) + (dir < 0 ? 0 : w) + (o.shift || 0) + 0.004, off: (u, a, v) => off + (o.lift ? o.lift(u, a) : 0), nv: 1, a0: o.a0, a1: o.a1, uv: (u, a, v) => [a * B.radii(0.8)[0] * 1.0, v / 12 * 1.0 * (1)], hem1: 0.003 * B.H, hem0: 0.003 * B.H });
+  B.shell(G(m, 'trim'), { u0: a => fn(a) + (dir < 0 ? -w : 0) + (o.shift || 0), u1: a => fn(a) + (dir < 0 ? 0 : w) + (o.shift || 0) + 0.004, off: (u, a, v) => off + (o.lift ? o.lift(u, a) : 0), nv: 1, nu: o.nu, a0: o.a0, a1: o.a1, uv: (u, a, v) => [a * B.radii(0.8)[0] * 1.0, v / 12 * 1.0 * (1)], hem1: 0.003 * B.H, hem0: 0.003 * B.H });
 }
 // Vertical strip down the torso at angle a.
 export function strip(B, m, a, o = {}) {
@@ -73,8 +73,8 @@ export function vest(B, m, o = {}) {
   m = G(m); const H = B.H, off = (o.off ?? 0.011) * H, u0 = o.u0 ?? 0.05, open = o.open ?? 0.25, gapB = o.gap ?? 0.06, vtop = o.vtop ?? 1.1, vbot = o.vbot ?? 0.55;
   const edge = u => gapB + open * ss(vbot, vtop, u) * 1.6 + (o.flare ? o.flare * ss(vbot, u0, u) : 0);
   const U0 = typeof u0 === 'function' ? u0 : o.point ? a => u0 - o.point * ss(0.9, 0.1, ang(a)) : () => u0;
-  const arm = o.arm ?? 0.62; // armhole: top edge dips at the sides
-  const U1 = a => { const x = ang(a); return lerp(vtop, arm, ss(0.75, 1.35, x) * (1 - ss(1.8, 2.4, x))); };
+  const arm = o.arm ?? 0.68; // armhole: top edge dips at the sides
+  const U1 = a => { const x = ang(a); return lerp(vtop, arm, ss(o.strap ?? 1.0, (o.strap ?? 1.0) + 0.4, x) * (1 - ss(1.75, 2.15, x))); };
   const base = typeof u0 === 'function' ? 0.1 : u0;
   const thick = (o.thick ?? 0.006) * H;
   const lift = o.lift || (() => 0);
@@ -165,14 +165,14 @@ export function skirt(B, m, o = {}) {
   if (o.trim) emit(G(o.trim, 'trim'), tb - (o.trimH ?? 0.07) * (0.5 * H / Math.max(L, 0.2 * H)) , tb, 1, 0.003 * H);
   if (o.band) for (const [t, h, bm] of o.band) emit(G(bm, 'trim'), t, t + h, 1, 0.003 * H);
   if (o.edge && !full) for (const s of [0, 1]) { M.use(G(o.edge, 'trim')); M.tube(t => Q(lerp(ta, tb, t), s ? A1(t) : A0(t)), 0.006 * H, { nu: 5, nv: nvv, w: (t, a, p) => { const tt = lerp(ta, tb, t), aa = s ? A1(tt) : A0(tt); return wf(p, tt, Math.atan2(Math.sin(aa), Math.cos(aa))); } }); }
-  return { P: Q, wf, L, y0, y1 };
+  return { P: Q, wf, L, y0, y1, A0, A1, nu };
 }
 
 // Long coat / robe: fitted top + open or closed skirt.
 export function coat(B, m, o = {}) {
   m = G(m);
-  top(B, m, { neck: o.neck || 'v', depth: o.depth ?? 0.35, u0: o.waist ?? 0.2, off: o.off ?? 0.012, sleeve: o.sleeve ?? 1.95, sl: { off: 0.009, loose: 0.18, ...(o.sl || {}) }, sm: o.sm, trim: o.trim, folds: 0.6 });
-  return skirt(B, o.skirtM ? G(o.skirtM) : m, { u0: (o.waist ?? 0.2) + 0.08, y1: o.y1 ?? B.H * 0.25, off: 0.014, flare: o.flare ?? 0.07, open: o.open ?? 0.25, folds: o.folds ?? 7, foldA: o.foldA ?? 0.008, trim: o.trim, edge: o.trim, name: o.name || 'coat', ...(o.sk || {}) });
+  top(B, m, { neck: o.neck || 'v', depth: o.depth ?? 0.35, u0: o.waist ?? 0.2, off: o.off ?? 0.012, sleeve: o.sleeve ?? 1.95, sl: { off: 0.009, loose: 0.18, ...(o.sl || {}) }, sm: o.sm, trim: o.trim, folds: 0.6, c: o.c, trimW: o.trimW });
+  return skirt(B, o.skirtM ? G(o.skirtM) : m, { c: o.c, u0: (o.waist ?? 0.2) + 0.08, y1: o.y1 ?? B.H * 0.25, off: 0.014, flare: o.flare ?? 0.07, open: o.open ?? 0.25, folds: o.folds ?? 7, foldA: o.foldA ?? 0.008, trim: o.trim, trimH: 0.04, edge: o.trim, name: o.name || 'coat', ...(o.sk || {}) });
 }
 
 // ------------------------------------------------------------------ legs and feet
@@ -209,10 +209,10 @@ export function cape(B, m, o = {}) {
   const P = (s, t) => { // s -1..1 across, t 0..1 down
     const a = PI + s * lerp(o.neckSpan ?? 1.9, span, ss(0, 0.3, t));
     const n0 = B.torso(1.06, a, 0.012 * H + (o.lift || 0));
-    const sh = [Math.sin(a) * (shx + 0.01 * H), B.y(0.9), B.spineZ(B.shY) + Math.cos(a) * (Math.abs(back) + 0.03 * H) - 0.0];
+    const sh = [Math.sin(a) * (shx + 0.01 * H), B.y(0.9), B.spineZ(B.shY) + Math.min(0, Math.cos(a)) * (Math.abs(back) + 0.03 * H) - 0.01 * H];
     const fold = Math.sin(s * (o.folds ?? 5) * PI + 1) * 0.018 * H * t;
     const hw = lerp(shx, shx + wid, t ** 0.8) ;
-    const low = [s * hw * (o.flat ?? 0.95) , 0, Math.min(back, n0[2]) - 0.03 * H - (o.away ?? 0.08) * H * t + (Math.abs(s) ** 2) * (o.wrap ?? 0.12) * H + fold];
+    const low = [s * hw * (o.flat ?? 0.95) , 0, Math.min(back, n0[2]) - 0.03 * H - (o.away ?? 0.08) * H * t + (Math.abs(s) ** 2) * (o.wrap ?? 0.08) * H + fold];
     low[0] = -low[0]; // s>0 => a>PI => x<0
     let p; const y = lerp(n0[1], y1 + (o.hemY ? o.hemY(s) * H : 0), t);
     if (t < 0.15) { const k = ss(0, 0.15, t); p = mix(n0, [lerp(sh[0], low[0], 0.3), y, Math.min(sh[2], lerp(n0[2], low[2], 0.5))], k); p[1] = y + 0.012 * H * Math.sin(k * PI); }
@@ -223,7 +223,7 @@ export function cape(B, m, o = {}) {
   const wf = (p, s, t) => { const w = wsum(chains.map(c => [c.f(p), Math.max(0.001, 1 - Math.abs(s - c.s) / 0.75)])); return wmix([M.b('chest'), 1], w, ss(0.05, 0.25, t)); };
   const nu = M.seg(20, 8), nv = M.seg(14, 6), lin = G(o.lining || shade(m.c, 0.6), o.liningKind || 'satin');
   const lm = o.lining ? lin : mat(m.kind, shade(m.c, 0.55));
-  for (const side of [0, 1]) { M.use(side ? lm : m); M.grid(nu, nv, (u, v) => { const s = u * 2 - 1, p = P(s, v); if (side) p[2] += 0.004 * H; return { p, w: wf(p, s, v), uv: [u * wid * 4, v * L], c: side ? lm.c : (o.c ? o.c(s, v) : m.c), ao: side ? 0.7 : 1 }; }, { flip: !side }); }
+  for (const side of [0, 1]) { M.use(side ? lm : m); M.grid(nu, nv, (u, v) => { const s = u * 2 - 1, p = P(s, v); if (side) { p[2] += 0.004 * H; p[0] *= 0.99; } return { p, w: wf(p, s, v), uv: [u * wid * 4, v * L], c: side ? lm.c : (o.c ? o.c(s, v) : m.c), ao: side ? 0.7 : 1 }; }, { flip: !side }); }
   if (o.clasp) for (const k of [1, -1]) { const p = B.torso(0.98, k * 0.75, 0.02 * H); M.use(G(o.clasp, 'metal'), 'chest'); M.ball(p, [0.018 * H, 0.018 * H, 0.01 * H], { nu: 8, nv: 6 }); }
   if (o.mantle) B.shell(G(o.mantle, 'fur'), { u0: a => 0.86 - 0.05 * Math.cos(a), u1: 1.14, off: (u, a, v) => (0.02 + 0.022 * Math.sin(v * PI)) * H, hem0: 0.02 * H, nv: 4 });
   return { P, wf };
@@ -231,9 +231,12 @@ export function cape(B, m, o = {}) {
 export function collar(B, m, o = {}) {
   m = G(m); const H = B.H, h = (o.h ?? 0.05) * H, fl = (o.flare ?? 0.02) * H, gap = o.gap ?? 0.3, M = B.M; M.use(m);
   const kind = o.kind || 'stand';
-  if (kind === 'ruff') { const R = (o.r ?? 0.07) * H, n = o.n ?? 28, y = B.y(1.08); const r0 = B.nr * 1.05, zc = B.torso(1.1, 0)[2] - B.radii(1.1)[1];
-    M.grid(M.seg(n * 3, 32), 4, (u, v) => { const a = u * TAU, w = Math.sin(a * n), rr = lerp(r0, r0 + R, Math.sin(v * PI * 0.999) ** 0.7 ), side = v < 0.5 ? 1 : -1; const th = (o.th ?? 0.018) * H; return { p: [Math.sin(a) * rr, y + side * th * (0.4 + 0.6 * Math.sin(v * PI)) + w * th * 0.7 * Math.sin(v * PI) - (o.droop || 0) * H * Math.sin(v * PI), zc + Math.cos(a) * rr], w: [M.b('chest'), 0.6, M.b('neck'), 0.4], c: shade(m.c, 0.75 + 0.25 * (w * 0.5 + 0.5)), ao: 0.6 + 0.4 * Math.sin(v * PI) }; }, { wrap: true, flip: true }); return; }
-  if (kind === 'flat' || kind === 'sailor' || kind === 'fur') { const d = o.drop ?? 0.22; B.shell(m, { u0: a => 1.1 - d * (kind === 'sailor' ? lerp(0.6, 1.6, ss(1, 2.5, ang(a))) : 1) * (o.front ? lerp(o.front, 1, ss(0, 1.5, ang(a))) : 1) + (o.scallop ? o.scallop * Math.abs(Math.sin(a * (o.n || 8))) : 0), u1: 1.15, a0: gap || -PI, a1: gap ? TAU - gap : PI, off: (u, a, v) => ((o.off ?? 0.014) + (kind === 'fur' ? 0.02 * Math.sin(v * PI) + 0.005 : 0.006 * (1 - v))) * H, hem0: 0.008 * H, nv: 4 }); return; }
+  if (kind === 'ruff') { const R = (o.r ?? 0.07) * H, n = o.n ?? 28, y = B.y(o.u ?? 1.08); const r0 = (o.r0 ? o.r0 * H : B.nr * 1.05), zc = B.torso(1.1, 0)[2] - B.radii(1.1)[1];
+    // pleated disc: top surface out, rim, underside back
+    const nn = Math.min(n, Math.round(40 * Math.max(0.5, M.detail))), th = (o.th ?? 0.018) * H, prof = [[0, 0.5], [0.5, 0.8], [0.97, 1], [1.02, 0.5], [1.02, -0.5], [0.97, -1], [0.5, -0.8], [0, -0.5]];
+    M.grid(nn * 4, prof.length - 1, (u, v, i, j) => { const a = u * TAU, [f, s] = prof[j], w = Math.cos(a * nn), rr = lerp(r0, r0 + R, f) + (f > 0.9 ? w * th * 0.25 : 0);
+      return { p: [Math.sin(a) * rr, y - (o.tilt || 0) * H * Math.cos(a) * f + s * th + w * th * 0.35 * f - (o.droop || 0) * H * f, zc + Math.cos(a) * rr], w: [M.b('chest'), 0.7, M.b('neck'), 0.3], c: shade(m.c, 0.8 + 0.2 * (w * 0.5 + 0.5)), ao: (j > 4 ? 0.7 : 1) * (0.75 + 0.25 * f) * (0.8 + 0.2 * (w * 0.5 + 0.5)) }; }, { wrap: true, flip: true }); return; }
+  if (kind === 'flat' || kind === 'sailor' || kind === 'fur') { const d = o.drop ?? 0.22; B.shell(m, { u0: a => 1.1 - d * (kind === 'sailor' ? lerp(0.6, 1.6, ss(1, 2.5, ang(a))) : 1) * (o.front ? lerp(o.front, 1, ss(0, 1.5, ang(a))) : 1) + (o.scallop ? o.scallop * Math.abs(Math.sin(a * (o.n || 8))) : 0), u1: 1.15, a0: gap || -PI, a1: gap ? TAU - gap : PI, off: (u, a, v) => ((o.off ?? 0.014) + (kind === 'fur' ? 0.02 * Math.sin(v * PI) + 0.005 : 0.006 * (1 - v))) * H, hem0: 0.008 * H, nv: 4, c: o.c }); return; }
   // standing collar
   const a0 = gap, a1 = TAU - gap, hi = o.kind === 'high';
   for (const side of [0, 1]) M.grid(M.seg(18, 8), 4, (u, v) => { const a = lerp(a0, a1, u), b0 = B.torso(1.08, a, (o.off ?? 0.01) * H), hh = h * (hi ? lerp(0.5, 1.3, ss(0.5, 2.8, ang(a))) : 1) * (o.peak ? 1 + o.peak * ss(0.25, 0, Math.min(u, 1 - u)) : 1);
@@ -245,21 +248,20 @@ export function hood(B, A, m, o = {}) { // hood down around the neck, or up over
   if (!o.up) { M.use(m, 'chest'); const c = B.torso(1.05, PI, 0.0); M.grid(M.seg(16, 8), 6, (u, v) => { const a = lerp(0.5, TAU - 0.5, u), b = B.torso(1.08, a, 0.01 * H), k = Math.sin(v * PI), bulge = (0.02 + 0.05 * ss(1, 3, ang(a))) * H; const d = norm([b[0], 0, b[2]]); const p = add(madd(b, d, bulge * (0.3 + k * 0.7) * (0.4 + v)), [0, (0.02 - v * (0.04 + 0.1 * ss(1.5, 3.1, ang(a)))) * H + k * 0.01 * H, 0]); return { p, c: shade(m.c, 0.7 + 0.3 * k), w: B.torsoW(p, 1.0) }; }, { flip: true }); return; }
   const K = skull(A), S = A.S, vol = o.vol ?? 0.22; M.use(m, 'head');
   const open = o.open ?? 0.95;
-  const P = (u, v, ins = 0) => { const b = lerp(1.5, -1.0, v), ap_ = open * ss(1.25, 0.6, b) * (1 - 0.3 * ss(-0.5, -1, b)), a = lerp(ap_, TAU - ap_, u); let off = vol + 0.1 * ss(0.5, -0.5, b) + (o.peak || 0) * gauss(ang(a) - PI, 0.6) * gauss(b - 0.6, 0.5) - ins; let p = K.at(a, Math.max(b, -0.5), off); if (b < -0.5) { const t = (-0.5 - b) / 0.5; p = [p[0] * (1 + t * (o.drape ?? 0.9)), p[1] - t * 0.9, p[2] * (1 + t * 0.6)]; } if (Math.abs(u - 0.5) > 0.4) p = add(p, [0, 0, 0.12 * ss(0.4, 0.5, Math.abs(u - 0.5)) * ss(1.3, 0.5, b)]); return p; };
+  const P = (u, v, ins = 0) => { const b = lerp(1.57, -1.0, v), ap_ = open * ss(o.brow ?? 1.05, (o.brow ?? 1.05) - 0.5, b) * (1 - 0.35 * ss(-0.4, -1, b)), a = lerp(ap_, TAU - ap_, u); let off = vol + 0.1 * ss(0.5, -0.5, b) + (o.peak || 0) * gauss(ang(a) - PI, 0.6) * gauss(b - 0.6, 0.5) - ins; let p = K.at(a, Math.max(b, -0.5), off); if (b < -0.5) { const t = (-0.5 - b) / 0.5; p = [p[0] * (1 + t * t * (o.drape ?? 0.7)), p[1] - t * 1.3, p[2] * (1 + t * t * 0.3) - t * 0.1]; } if (Math.abs(u - 0.5) > 0.4) p = add(p, [0, 0, 0.12 * ss(0.4, 0.5, Math.abs(u - 0.5)) * ss(1.3, 0.5, b)]); return p; };
   const wf = p => wmix([M.b('head'), 1], [M.b('chest'), 1], ss(-0.6, -1.5, p[1]));
   for (const side of [0, 1]) M.grid(M.seg(20, 10), M.seg(12, 6), (u, v) => { const p = P(u, v, side ? 0.05 : 0); return { p: A.W(p), w: wf(p), c: side ? shade(m.c, 0.5) : m.c, ao: side ? 0.5 : 1, uv: [u * S * 5, v * S * 3] }; }, { flip: !side });
 }
 export function pauldrons(B, m, o = {}) {
-  m = G(m, 'metal'); const M = B.M, H = B.H, s_ = (o.size ?? 1) * B.armR(0.1) * 1.7;
+  m = G(m, 'metal'); const M = B.M, H = B.H, s_ = (o.size ?? 1) * B.armR(0.2) * 1.55;
   B.both((s, k) => { if (o.only && o.only !== s) return; const F = B.armFrame(s), c = B.armC(s, 0.05), w = wmix(M.w('shoulder' + s), M.w('upperArm' + s), 0.6);
     const n = o.layers ?? 2;
-    for (let i = 0; i < n; i++) { M.use(i && o.m2 ? G(o.m2, 'metal') : m, w); const cc = madd(madd(c, F.d, i * s_ * 0.45), F.up, s_ * (0.25 - i * 0.12)); const r = s_ * (1 - i * 0.15);
-      // dome whose pole points along F.up
-      const Fr = [F.d, F.up, cross(F.d, F.up)];
-      M.ball(cc, [r * 1.05, r * 0.8, r * 1.1], { F: Fr, v0: -0.15, v1: 1, nu: M.seg(14, 8), nv: M.seg(6, 3) });
-      M.ball(cc, [r * 1.0, r * 0.74, r * 1.05], { F: Fr, v0: -0.15, v1: 0.3, nu: M.seg(14, 8), nv: 2, flip: true, c: shade(m.c, 0.4) });
-      if (o.trim) { M.use(G(o.trim, 'metal'), w); M.torus(madd(cc, F.up, -r * 0.1), r * 1.04, r * 0.07, { F: Fr, sz: 1.05, nu: M.seg(16, 8), nv: 4 }); }
-      if (o.spike && !i) { M.use(m, w); M.tube([madd(cc, F.up, r * 0.6), madd(madd(cc, F.up, r * 1.6), F.d, r * 0.3)], t => r * 0.25 * (1 - t), { nu: 6, nv: 2 }); } } });
+    const ax = norm(mix(F.up, [0, 1, 0], 0.35)), Fr = (() => { const x = norm(cross(ax, [0, 0, 1])); return [x, ax, cross(x, ax)]; })();
+    for (let i = n - 1; i >= 0; i--) { M.use(i && o.m2 ? G(o.m2, 'metal') : m, w); const cc = madd(madd(c, F.d, i * s_ * 0.42 + s_ * 0.05), ax, s_ * (0.05 - i * 0.02)); const r = s_ * (1 - i * 0.1);
+      M.ball(cc, [r * 1.05, r * 0.95, r * 1.12], { F: Fr, v0: -0.25, v1: 1, nu: M.seg(16, 8), nv: M.seg(6, 3) });
+      M.ball(cc, [r * 1.0, r * 0.9, r * 1.07], { F: Fr, v0: -0.25, v1: 0.4, nu: M.seg(16, 8), nv: 2, flip: true, c: shade(m.c, 0.4) });
+      if (o.trim) { M.use(G(o.trim, 'metal'), w); M.torus(madd(cc, ax, -r * 0.23), r * 1.02, r * 0.07, { F: Fr, sz: 1.07, nu: M.seg(16, 8), nv: 4 }); }
+      if (o.spike && !i) { M.use(m, w); M.tube([madd(cc, ax, r * 0.7), madd(madd(cc, ax, r * 1.7), F.d, r * 0.3)], t => r * 0.25 * (1 - t), { nu: 6, nv: 2 }); } } });
 }
 export function breastplate(B, m, o = {}) {
   m = G(m, 'metal'); const H = B.H, off = (o.off ?? 0.016) * H;
@@ -289,9 +291,9 @@ export function apron(B, m, o = {}) {
 }
 export function necklace(B, m, o = {}) {
   const M = B.M, H = B.H; if (M.detail < 0.4) return; m = G(m, 'metal'); M.use(m);
-  const f = a => lerp(o.low ?? 0.86, 1.1, ss(0, 1.9, ang(a)));
-  M.tube(t => { const a = lerp(-2.2, 2.2, t); return B.torso(f(a), a, (o.off ?? 0.008) * H); }, (o.r ?? 0.003) * H, { nu: 4, nv: 20, w: (t, a, p) => B.torsoW(p) });
-  if (o.gem !== false) { const p = B.torso((o.low ?? 0.86) - 0.03, 0, (o.off ?? 0.008) * H + 0.004 * H); M.use(G(o.gem || '#20a060', 'gem'), B.torsoW(p)); const r = (o.gr ?? 0.011) * H; M.ball(p, [r * 0.8, r, r * 0.5], { nu: 8, nv: 6 }); }
+  const f = a => lerp(o.low ?? 0.86, 1.12, ss(0, 1.3, ang(a)) ** 0.8), off = (o.off ?? 0.005) * H;
+  M.tube(t => { const a = lerp(-PI, PI, t); return B.torso(f(a), a, off); }, (o.r ?? 0.0025) * H, { nu: 4, nv: 28, w: (t, a, p) => B.torsoW(p) });
+  if (o.gem !== false) { const p = B.torso((o.low ?? 0.86) - 0.03, 0, off + 0.004 * H); M.use(G(o.gem || '#20a060', 'gem'), B.torsoW(p)); const r = (o.gr ?? 0.011) * H; M.ball(p, [r * 0.8, r, r * 0.5], { nu: 8, nv: 6 }); }
 }
 export function bow(B, at, m, s = 1, o = {}) { // ribbon bow in model space
   const M = B.M, r = 0.03 * B.H * s; M.use(G(m, 'satin'), o.w || B.torsoW(at)); const F = o.F || frame(o.n || [0, 0, 1]);
@@ -317,7 +319,7 @@ export function chainLoop(B, pts, o = {}) {
 export function shackle(B, kind, s, t, o = {}) { const m = G(o.m || '#4a4c52', 'metal'); B.limb(kind, s, m, { t0: t - 0.09, t1: t + 0.09, off: (o.off ?? 0.012) * B.H, hem0: 0.012 * B.H, hem1: 0.012 * B.H, nv: 1 }); }
 
 // ------------------------------------------------------------------ headwear (head units)
-function hatBase(A, o = {}) { const K = skull(A), b = o.b ?? 0.55; const ring = []; let rx = 0, rzf = 0, rzb = 0; const c = K.C; const f = K.at(0, b), bk = K.at(PI, b), sd = K.at(PI / 2, b); return { K, y: (f[1] + bk[1]) / 2 + (o.dy || 0), zc: (f[2] + bk[2]) / 2, rx: sd[0] + (o.pad ?? 0.12), rz: (f[2] - bk[2]) / 2 + (o.pad ?? 0.12), top: K.at(0, PI / 2)[1] }; }
+function hatBase(A, o = {}) { const K = skull(A), b = o.b ?? 0.45; const ring = []; let rx = 0, rzf = 0, rzb = 0; const c = K.C; const f = K.at(0, b), bk = K.at(PI, b), sd = K.at(PI / 2, b); return { K, y: (f[1] + bk[1]) / 2 + (o.dy || 0), zc: (f[2] + bk[2]) / 2, rx: sd[0] + (o.pad ?? 0.12), rz: (f[2] - bk[2]) / 2 + (o.pad ?? 0.12), top: K.at(0, PI / 2)[1] }; }
 
 export function hat(A, kind, o = {}) {
   const M = A.M, S = A.S; if (!kind) return;
@@ -338,7 +340,7 @@ export function hat(A, kind, o = {}) {
   H_({ A, M, S, o, T, m, m2, use, R, sz, lathe, under, brim, hb, org, tilt });
   M.info.hat = kind;
 }
-function feather(X, from, dir, L = 1.6, c = '#e8c040', o = {}) {
+export function feather(X, from, dir, L = 1.6, c = '#e8c040', o = {}) {
   const { A, M, T, S } = X, m = mat('feather', c, { scale: 20 }); X.use(m);
   const bend = o.bend || [0, -0.5, -0.3], pts = [0, 0.33, 0.66, 1].map(t => add(madd(from, dir, L * t), mul(bend, t * t * L)));
   const W = pts.map(T); let w = M.w(M.has('hat') ? 'hat' : 'head'), wf = () => w;
@@ -346,7 +348,7 @@ function feather(X, from, dir, L = 1.6, c = '#e8c040', o = {}) {
   const wd = (o.w ?? 0.22);
   M.tube(t => spline(W, t), t => [Math.max(0.004, wd * Math.sin(Math.min(1, t * 0.9 + 0.08) * PI) ** 0.7 * (1 + 0.15 * Math.sin(t * 40))) * S, 0.025 * S], { nu: 6, nv: M.seg(14, 6), up: o.up || [1, 0.3, 0], w: (t, a, p) => wf(p), c: t => shade(m.c, 0.75 + 0.4 * t) });
 }
-const HATS = {
+export const HATS = {
   // cavalier / Puss hat
   cavalier(X) { const { o, lathe, brim, use, m, m2, R } = X; lathe([[1, 0], [1.0, 0.3], [0.9, 0.62], [0.55, 0.8], [0, 0.84]], { smooth: true, nv: 8 });
     brim(o.brim ?? 2.0, -0.05, { warp: (q, a) => { const up = gauss(ang(a - (o.pin ?? 1.6)), 0.9) * (o.upturn ?? 0.9), r = Math.hypot(q[0], q[2]) / R; const k = Math.max(0, r - 1); return [q[0] * (1 - up * k * 0.35), q[1] + up * k * k * 0.9 + 0.06 * Math.sin(a * 3) * k, q[2] * (1 - up * k * 0.35)]; } });
@@ -377,14 +379,14 @@ const HATS = {
     const { o, lathe, brim, use, M, T, R, S, m, m2 } = X; use(G(o.col || '#a8acb4', 'metal'));
     const st = o.style || 'kettle';
     if (st === 'kettle') { lathe([[1.05, -0.1], [1.08, 0.3], [0.85, 0.75], [0.4, 0.98], [0, 1.02]], { smooth: true, nv: 8 }); brim(1.6, -0.25); }
-    else if (st === 'cone') { lathe([[1.05, -0.15], [1.05, 0.3], [0.7, 0.9], [0.05, 1.5]], { smooth: true, nv: 8 }); M.with(T, () => M.box([0, -0.4, R * X.sz * 1.08], [0.07, 0.35, 0.03])); }
+    else if (st === 'cone') { lathe([[1.05, -0.15], [1.05, 0.3], [0.7, 0.9], [0.05, 1.5]], { smooth: true, nv: 8 }); if (o.nasal !== false) M.with(T, () => M.box([0, -0.4, R * X.sz * 1.08], [0.07, 0.35, 0.03])); if (o.horns) for (const k of [1, -1]) { use(G(o.horns, 'horn')); M.with(T, () => M.tube([[k * R * 0.9, 0.2, 0], [k * (R + 0.6), 0.3, 0], [k * (R + 0.9), 0.9, 0.1], [k * (R + 0.8), 1.4, 0.2]], t => 0.22 * (1 - t) + 0.01, { nu: 8, nv: 8 })); } }
     else { // closed helm covering the face
       const h = o.h ?? 1;
       const pr = st === 'great' ? [[1.12, -1.75], [1.18, -1.0], [1.18, 0.2], [1.05, 0.6], [0.6, 0.8], [0, 0.82]] : st === 'sallet' ? [[1.25, -1.5], [1.15, -0.6], [1.15, 0.2], [0.9, 0.75], [0.4, 1.0], [0, 1.03]] : [[1.0, -1.7], [1.2, -1.0], [1.2, 0.1], [1.0, 0.65], [0.5, 0.98], [0, 1.05]];
       const warp = (q, a) => { const f = Math.max(0, Math.cos(a)); const snout = st === 'great' ? 0.12 : (o.snout ?? 0.4); return [q[0], q[1] * h, q[2] + snout * f ** 4 * gauss(q[1] + 0.9, 0.6) - (st === 'sallet' ? 0.6 * Math.max(0, -Math.cos(a)) * ss(-0.5, -1.5, q[1]) : 0)]; };
       lathe(pr, { smooth: st !== 'great', nv: 12, warp, nu: M.seg(24, 12) }); lathe([[0, -1.6], [pr[0][0], -1.75]], { warp, c: () => [0.02, 0.02, 0.02] });
       use(mat('gloss', o.eyes || '#080808', { rough: 0.9, emit: o.eyes ? 2.5 : 0 }));
-      for (const k of [1, -1]) M.with(T, () => M.grid(6, 1, (u, v) => { const a = k * lerp(0.12, 0.95, u), y = -0.72 + v * 0.13 + (o.angry ? -0.12 * (1 - u) * (o.angry) + 0.05 : 0), rr = R * 1.215; return warp([Math.sin(a) * rr, y, Math.cos(a) * rr * X.sz], a); }, { flip: k < 0 }));
+      for (const k of [1, -1]) M.with(T, () => M.grid(6, 1, (u, v) => { const a = k * lerp(0.12, 0.95, u), y = -0.72 + v * 0.13 + (o.angry ? -0.12 * (1 - u) * (o.angry) + 0.05 : 0), rr = R * (st === 'sallet' ? 1.175 : 1.215); return warp([Math.sin(a) * rr, y, Math.cos(a) * rr * X.sz], a); }, { flip: k < 0 }));
       if (st !== 'sallet' && M.detail > 0.5) for (let i = 0; i < 4; i++) for (const k of [1, -1]) M.with(T, () => { const a = k * (0.3 + (i % 2) * 0.25), y = -1.1 - (i >> 1) * 0.2; M.ball(warp([Math.sin(a) * R * 1.2, y, Math.cos(a) * R * 1.2 * X.sz], a), 0.045, { nu: 5, nv: 3 }); });
       use(G(o.trim || o.col || '#a8acb4', 'metal')); M.with(T, () => M.tube([[0, -1.6, 1.25], [0, -0.9, 1.3], [0, 0.2, 1.25], [0, 0.9, 0.7], [0, 1.08, 0], [0, 0.8, -0.8], [0, 0.1, -1.22]].map(([x, y, z]) => { const a = z > 0 ? 0 : PI; const yy = st === 'great' ? Math.min(y, 0.84) : y; return warp([x, yy, z * R * X.sz * (st === 'great' && y > 0.7 ? 0.8 : 1)], a); }), [0.05, 0.07], { ell: true, nu: 5, nv: 16, up: [1, 0, 0] }));
       if (o.horns) for (const k of [1, -1]) { use(G(o.horns, 'horn')); M.with(T, () => M.tube([[k * R, 0.2, 0], [k * (R + 0.6), 0.4, 0], [k * (R + 0.9), 1.0, 0.1], [k * (R + 0.8), 1.5, 0.2]], t => 0.22 * (1 - t) + 0.01, { nu: 8, nv: 8 })); }
@@ -393,7 +395,7 @@ const HATS = {
       else for (let i = 0; i < (o.np || 3); i++) feather(X, [0, 0.95, 0], norm([(i - 1) * 0.35, 1, -0.3]), 1.7, Array.isArray(o.plume) ? o.plume[i % o.plume.length] : o.plume, { bend: [0, -0.5, -0.6], w: 0.28, spring: i === 0 }); } },
   cap(X) { const { o, lathe, use, brim } = X; lathe([[1.04, -0.1], [1.08, 0.25], [0.9, 0.6], [0.45, 0.8], [0, 0.83]], { smooth: true, nv: 7, warp: o.slouch ? (q => [q[0] + o.slouch * q[1] * q[1], q[1], q[2] - (o.back || 0) * q[1]]) : null }); if (o.brim) brim(o.brim, o.droop ?? -0.1); if (o.cuff !== false) { use(G(o.cuff || shade(X.m.c, 0.8), X.m.kind)); lathe([[1.06, -0.14], [1.13, -0.1], [1.13, 0.14], [1.07, 0.18]]); } if (o.pom) { use(G(o.pom, 'wool')); X.M.ball(X.T([o.slouch ? o.slouch * 0.7 : 0, 0.9, 0]), 0.2 * X.S); } },
   // floppy bycocket / robin hood / liripipe
-  toque(X) { const { o, lathe, use } = X; const h = o.h ?? 1.3; lathe([[1.04, -0.05], [1.1, 0.4], [0.8, h * 0.7], [0.3, h], [0.02, h * 1.1]], { smooth: true, nv: 10, warp: q => { const t = q[1] / h; return [q[0] * (1 - 0.3 * t), q[1] - (o.flop ?? 0.5) * t * t, q[2] - (o.backz ?? 0.8) * t * t + 0.0]; } }); use(G(o.cuff || shade(X.m.c, 0.75), X.m.kind)); lathe([[1.05, -0.1], [1.16, 0.0], [1.2, 0.3], [1.1, 0.28]], { warp: (q, a) => [q[0], q[1] + (o.peak ?? 0.3) * Math.max(0, Math.cos(a)) ** 4 * (q[1] > 0.1 ? 1 : 0), q[2]] }); if (o.plume) feather(X, [X.R, 0.2, -0.1], norm([0.2, 0.8, -0.6]), 1.6, o.plume, { w: 0.16, bend: [0, -0.2, -0.3] }); },
+  toque(X) { const { o, lathe, use } = X; const h = o.h ?? 1.5; lathe([[1.04, -0.05], [1.1, 0.4], [0.8, h * 0.65], [0.35, h * 0.9], [0.02, h]], { smooth: true, nv: 10, warp: q => { const t = clamp(q[1] / h); return [q[0] * (1 - 0.3 * t), q[1] - (o.flop ?? 0.35) * t * t, q[2] - (o.backz ?? 0.8) * t * t]; } }); use(G(o.cuff || shade(X.m.c, 0.75), X.m.kind)); const cw = (q, a) => [q[0], q[1] + (o.peak ?? 0.3) * Math.max(0, Math.cos(a)) ** 4 * (q[1] > 0.1 ? 1 : 0), q[2]]; lathe([[1.05, -0.1], [1.16, 0.0], [1.22, 0.3]], { warp: cw }); lathe([[1.22, 0.3], [1.08, 0.2]], { warp: cw }); if (o.plume) feather(X, [X.R, 0.2, -0.1], norm([0.2, 0.8, -0.6]), 1.6, o.plume, { w: 0.16, bend: [0, -0.2, -0.3] }); },
   beret(X) { const { o, lathe, use } = X; lathe([[1.02, -0.05], [1.05, 0.1], [1.6, 0.3], [1.5, 0.5], [0.8, 0.68], [0, 0.72]], { smooth: true, nv: 10, warp: q => [q[0] + 0.25 * q[1] * 1.5, q[1] - 0.25 * Math.max(0, q[0]) * 0.6, q[2]] }); if (o.plume) feather(X, [-X.R * 0.8, 0.4, 0], norm([-0.5, 0.6, -0.6]), 1.5, o.plume, { w: 0.25 }); },
   tricorn(X) { const { o, lathe, use, M, T, R, m } = X; lathe([[1.02, 0], [1.0, 0.4], [0.7, 0.75], [0, 0.85]], { smooth: true, nv: 7 });
     const n = o.n ?? 3, f = a => { const k = (Math.cos((a) * n) * 0.5 + 0.5); return k; }; // corners where k=1 (front at a=0)
@@ -404,7 +406,7 @@ const HATS = {
     if (o.skull) { use(mat('gloss', '#e8e0d0')); M.ball(T([0, 0.5, R * X.sz * 1.25]), [0.16 * X.S, 0.16 * X.S, 0.06 * X.S]); } },
   bandana(X) { const { o, lathe, use, M, T, R } = X; lathe([[1.06, -0.12], [1.08, 0.2], [0.9, 0.58], [0.45, 0.78], [0, 0.8]], { smooth: true, nv: 7 }); M.with(T, () => { M.ball([0, 0, -R * X.sz * 1.08], 0.16, { nu: 8, nv: 6 }); for (const k of [1, -1]) M.tube([[0, 0, -R * X.sz * 1.1], [k * 0.2, -0.4, -R * X.sz * 1.3], [k * 0.3, -0.8, -R * X.sz * 1.3]], t => [0.14 * (1 - t * 0.5), 0.03], { nu: 5, nv: 4, up: [0, 0, 1] }); }); },
   chef(X) { const { lathe } = X; lathe([[1.03, -0.05], [1.05, 0.5], [1.35, 0.9], [1.4, 1.4], [1.0, 1.75], [0, 1.8]], { smooth: true, nv: 10, shape: (a, v) => 1 + 0.06 * Math.sin(a * 10) * ss(0.3, 0.6, v) }); },
-  mortar(X) { const { lathe, M, T, R, use, o } = X; lathe([[1.04, -0.1], [1.05, 0.45], [0, 0.5]]); M.with(T, () => M.box([0, 0.52, 0], [R * 1.45, 0.04, R * 1.45], { R: rot(0, PI / 4, 0), b: 0.02 })); use(G(o.tassel || '#e0b040', 'satin')); M.with(T, () => { M.ball([0, 0.58, 0], 0.08); M.tube([[0, 0.58, 0], [R * 1.0, 0.58, R * 0.6], [R * 1.25, 0.5, R * 0.75], [R * 1.27, -0.1, R * 0.76]], t => 0.025 + 0.06 * ss(0.7, 0.8, t), { nu: 5, nv: 10 }); }); },
+  mortar(X) { const { lathe, M, T, R, use, o } = X; lathe([[1.04, -0.1], [1.05, 0.45], [0, 0.5]]); M.with(T, () => M.box([0, 0.52, 0], [R * 1.4, 0.06, R * 1.4], { R: rot(0, PI / 4, 0), b: 0.03 })); use(G(o.tassel || '#e0b040', 'satin')); M.with(T, () => { M.ball([0, 0.58, 0], 0.08); M.tube([[0, 0.58, 0], [R * 1.0, 0.58, R * 0.6], [R * 1.25, 0.5, R * 0.75], [R * 1.27, -0.1, R * 0.76]], t => 0.025 + 0.06 * ss(0.7, 0.8, t), { nu: 5, nv: 10 }); }); },
   top(X) { const { lathe, brim, o, use } = X, h = o.h ?? 1.5; lathe([[1, 0], [0.95, h * 0.5], [1.08, h], [0, h]]); brim(1.5, 0.05, { curve: -0.05 }); use(G(o.band || '#802020', 'satin')); lathe([[1.02, 0.03], [1.0, 0.3]]); },
   straw(X) { const { lathe, brim, use, o } = X; use(G(o.col || '#d8b868', 'weave' in {} ? '' : 'knit')); lathe([[1.02, 0], [0.98, 0.5], [0.7, 0.8], [0, 0.85]], { smooth: true, nv: 6 }); brim(o.brim ?? 2.3, -0.2, { shape: a => 1 + 0.03 * Math.sin(a * 17) }); use(G(o.band || '#a03030')); lathe([[1.04, 0.04], [1.02, 0.22]]); },
   hennin(X) { HATS.wizard({ ...X, o: { h: 2.4, bend: 0.01, bx: 0, brim: 1.01, ...X.o } }); },
@@ -415,16 +417,17 @@ const HATS = {
       const aa = Math.atan2(d[0], d[2]), bb = Math.asin(clamp(d[1], -1, 1)); return { p: A.W(K.at(aa, bb, puff)), c: s ? shade(m.c, 0.6) : m.c }; }, { flip: !s }); },
   jester(X) { const { lathe, M, T, R, use, o } = X; lathe([[1.05, -0.1], [1.05, 0.3], [0.7, 0.7], [0, 0.8]], { smooth: true, nv: 6 }); const cs = o.cols || ['#b02030', '#e0b020', '#303090']; for (let i = 0; i < 3; i++) { const k = i - 1; use(G(cs[i])); const pts = [[k * 0.4, 0.4, 0], [k * 1.0, 1.2, 0], [k * 1.7, 1.2 - (k ? 0 : -0.6), k ? 0 : -0.6], [k * 2.0, 0.6 + (k ? 0 : 0.6), k ? 0 : -1.2]]; M.with(T, () => M.tube(pts, t => 0.4 * (1 - t) + 0.03, { nu: 8, nv: 8 })); use(G('#e0b040', 'metal')); M.ball(T(pts[3]), 0.13 * X.S, { nu: 6, nv: 4 }); } },
   headband(X) { const { lathe, o, M, T, R } = X; lathe([[1.0, -0.1], [1.05, -0.08], [1.05, 0.14], [1.0, 0.16]].map(([r, y]) => [r * (o.r ?? 1), y])); if (o.tails) M.with(T, () => { for (const k of [1, -1]) M.tube([[0, 0, -R * X.sz], [k * 0.25, -0.3, -R * X.sz - 0.5], [k * 0.4, -0.7, -R * X.sz - 0.8]], t => [0.1, 0.02], { nu: 4, nv: 5, up: [1, 0, 0] }); }); },
-  mushroom(X) { X.lathe([[1, 0], [1.1, 0.3]], {}); },
+  custom(X) { X.o.fn(X); },
 };
 // Glasses, eye patches, earrings.
 export function glasses(A, o = {}) {
   const M = A.M; M.use(G(o.col || '#2a2a2a', 'metal'), 'head'); const r = (o.r ?? 1.25);
-  for (const e of A.eyes) { const c = madd(e.c, e.F[2], e.r * 1.9); const F = [e.F[0], e.F[2], mul(e.F[1], -1)];
+  const fw = o.fwd ?? 1.9;
+  for (const e of A.eyes) { const c = madd(e.c, e.F[2], e.r * fw); const F = [e.F[0], e.F[2], mul(e.F[1], -1)];
     M.torus(A.W(c), e.r * r * A.S, 0.018 * A.S * (o.th || 1), { F: [e.F[0], cross(e.F[1], e.F[0]).map(x => x), e.F[1]].length ? frameY(e.F) : null, nu: 16, nv: 4 });
     if (o.dark) { M.use(mat('gloss', '#101014', { rough: 0.1 }), 'head'); M.ball(A.W(c), [e.r * r * A.S, e.r * r * A.S, 0.02 * A.S], { F: e.F, nu: 12, nv: 6 }); M.use(G(o.col || '#2a2a2a', 'metal'), 'head'); }
     M.tube([A.W(add(c, [e.k * e.r * r, 0, 0])), A.W(A.on([e.k, 0.15, 0.1], 0.04))], 0.015 * A.S, { nu: 4, nv: 1 }); }
-  if (A.eyes.length === 2) { const a = madd(A.eyes[0].c, A.eyes[0].F[2], A.eyes[0].r * 1.9), b = madd(A.eyes[1].c, A.eyes[1].F[2], A.eyes[1].r * 1.9), d = A.eyes[0].r * r; M.tube([A.W(add(a, [-d, 0.02, 0])), A.W(add(mix(a, b, 0.5), [0, 0.06, 0.04])), A.W(add(b, [d, 0.02, 0]))], 0.016 * A.S, { nu: 4, nv: 4 }); }
+  if (A.eyes.length === 2) { const a = madd(A.eyes[0].c, A.eyes[0].F[2], A.eyes[0].r * fw), b = madd(A.eyes[1].c, A.eyes[1].F[2], A.eyes[1].r * fw), d = A.eyes[0].r * r; M.tube([A.W(add(a, [-d, 0.02, 0])), A.W(add(mix(a, b, 0.5), [0, 0.06, 0.04])), A.W(add(b, [d, 0.02, 0]))], 0.016 * A.S, { nu: 4, nv: 4 }); }
 }
 const frameY = F => [F[0], F[2], cross(F[0], F[2])];
 export function eyepatch(A, o = {}) {

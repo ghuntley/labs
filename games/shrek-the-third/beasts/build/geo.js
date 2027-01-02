@@ -25,6 +25,7 @@ const cache = new Map();
 export function col(c) {
   if (Array.isArray(c)) return c;
   let r = cache.get(c); if (r) return r;
+  if (typeof c === 'string' && c.length === 4) c = '#' + c[1] + c[1] + c[2] + c[2] + c[3] + c[3];
   const n = typeof c === 'number' ? c : parseInt(c.slice(1), 16);
   r = [lin(((n >> 16) & 255) / 255), lin(((n >> 8) & 255) / 255), lin((n & 255) / 255)];
   cache.set(c, r); return r;
@@ -249,13 +250,14 @@ export class Model {
       let p = madd(madd(C[rw.j], X[rw.j], ca * r[0] * k), Y[rw.j], sa * r[1] * k);
       if (rw.off) p = madd(p, T[rw.j], rw.off);
       if (o.warp) p = o.warp(p, a, t);
-      return { p, uv: o.uv01 ? [u, t] : [u * circ * (o.uvs || 1), (L[rw.j] + rw.off) * (o.uvs || 1)], w: typeof o.w === 'function' ? o.w(t, a, p) : o.w, c: typeof o.c === 'function' ? o.c(t, a, p) : o.c, ao: typeof o.ao === 'function' ? o.ao(t, a, p) : o.ao };
+      const nn = o.nrm ? o.nrm(p, norm(sub(p, C[rw.j])), t, a) : undefined;
+      return { p, n: nn, uv: o.uv01 ? [u, t] : [u * circ * (o.uvs || 1), (L[rw.j] + rw.off) * (o.uvs || 1)], w: typeof o.w === 'function' ? o.w(t, a, p) : o.w, c: typeof o.c === 'function' ? o.c(t, a, p) : o.c, ao: typeof o.ao === 'function' ? o.ao(t, a, p) : o.ao };
     }, { wrap: full, cap0: o.cap0, cap1: o.cap1, flip: o.flip });
   }
 
   // Lathe around Y. prof: [[r, y], ...] bottom to top. o: {at, sz, R, nu, c}
   lathe(prof, o = {}) {
-    const c = o.at || [0, 0, 0], nu = o.nu || this.seg(16, 6), nv = o.nv || (o.smooth ? this.seg(prof.length * 3, 4) : prof.length - 1), sx = o.sx ?? 1, sz = o.sz ?? 1;
+    const c = o.at || [0, 0, 0], nu = o.nu || this.seg(16, 6), nv = (o.smooth && o.nv) || (o.smooth ? this.seg(prof.length * 3, 4) : prof.length - 1), sx = o.sx ?? 1, sz = o.sz ?? 1;
     const a0 = o.a0 ?? 0, a1 = o.a1 ?? TAU, full = a1 - a0 > TAU - 1e-4;
     return this.grid(nu, nv, (u, v, i, j) => {
       const pr = o.smooth ? spline(prof, v) : prof[j], a = lerp(a0, a1, u) + (o.phase ?? PI), k = o.shape ? o.shape(a, v) : 1;
@@ -308,7 +310,7 @@ export class Model {
 
   // Extruded flat outline [[x,y],...] in local XY, thickness along Z, with a bevel.
   slab(outline, th, o = {}) {
-    const c = o.c || [0, 0, 0], n = outline.length, b = Math.min(o.b ?? th * 0.4, th);
+    const c = o.at || [0, 0, 0], n = outline.length, b = Math.min(o.b ?? th * 0.4, th);
     let cx = 0, cy = 0; for (const p of outline) { cx += p[0] / n; cy += p[1] / n; }
     let area = 0; for (let i = 0; i < n; i++) { const p = outline[i], q = outline[(i + 1) % n]; area += p[0] * q[1] - q[0] * p[1]; }
     const O = area < 0 ? outline.slice().reverse() : outline;

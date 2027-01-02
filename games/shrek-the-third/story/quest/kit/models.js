@@ -14,6 +14,17 @@ function ringMesh(p) {
 }
 // A rope or chain between data.a and data.b (world points), or actors named in data.from / data.to.
 function ropeMesh(V, p) {
+  if (V.fx?.rope && V.R.kit) {
+    const d = p.data, end = (e, o, sock) => (typeof e === 'string' ? (sock ? { actor: e, socket: sock } : () => { const a = V.g.actor(e); return a ? a.at(o?.[0] || 0, o?.[1] ?? a.height * 0.6, o?.[2] || 0) : [0, -100, 0]; }) : e);
+    const grp = new THREE.Group(); grp.userData.fixed = true;
+    const mk = k => (typeof d[k] === 'string' ? end(d[k], d[k + 'o'], d[k + 's']) : () => p.data[k]);
+    const h = V.fx.rope({ from: mk('a'), to: mk('b'), kind: d.kind || (d.chain ? 'chain' : 'rope'), width: d.w ? d.w * 2 : undefined, color: d.col, slack: d.sag ?? 0.1, taut: d.sag === 0, keep: true });
+    if (h?.remove) {
+      if (h.rope && d.sag !== 0) grp.userData.update = () => { const P = h.rope.P, n = P.length - 3; h.rope.len = Math.max(0.1, Math.hypot(P[n] - P[0], P[n + 1] - P[1], P[n + 2] - P[2]) * (1 + (d.sag ?? 0.1) * 0.3)); };
+      const rm = grp.removeFromParent.bind(grp); grp.removeFromParent = () => { h.remove(); return rm(); };
+      return grp;
+    }
+  }
   const n = 12, chain = p.data.chain, geo = new THREE.CylinderGeometry(1, 1, 1, 5, n, true).translate(0, 0.5, 0), base = geo.attributes.position.array.slice();
   const mat = V.R.material(chain ? 'iron' : 'rope'), m = new THREE.Mesh(geo, mat); m.frustumCulled = false; m.castShadow = true;
   const grp = new THREE.Group(); grp.add(m); grp.userData.fixed = true; const w = p.data.w || (chain ? 0.035 : 0.025);
