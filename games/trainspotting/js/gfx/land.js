@@ -5,7 +5,7 @@ import { G, SURF, TIERS, patch, extend, DIRECT, LIGHTS_BEGIN, matQuality, avgCol
 import { buildGrass, rng } from './flora.js';
 import { META } from './meta.js';
 
-const GRASSY = { grass: 1, meadow: 1.2, forest: 0.25, leaves: 0.1 };
+const GRASSY = { grass: 1, meadow: 1.2, forest: 0.25, leaves: 0.1, heather: 0.8 };
 
 export function heightField(meta, data) {
   const { x: x0, z: z0, size, n } = meta, H = Float32Array.from(data, v => v / 100);
@@ -17,7 +17,7 @@ export function heightField(meta, data) {
   return { h, H };
 }
 
-const RELIEF = { grass: 0.03, meadow: 0.04, leaves: 0.045, forest: 0.045, mud: 0.05, soil: 0.06, path: 0.04, gravel: 0.035, shingle: 0.06, sand: 0.025, cobble: 0.06, paving: 0.02, asphalt: 0.012, road: 0.012 };
+const RELIEF = { grass: 0.03, meadow: 0.04, leaves: 0.045, forest: 0.045, mud: 0.05, soil: 0.06, path: 0.04, gravel: 0.035, shingle: 0.06, sand: 0.025, cobble: 0.06, paving: 0.02, asphalt: 0.012, road: 0.012, heather: 0.07, astroturf: 0.01, wettarmac: 0.01, setts: 0.05, concretefloor: 0.01 };
 
 // The heights of the four layers in the four channels of one texture, which keeps the terrain
 // within the sixteen samplers every WebGL 2 device offers.
@@ -42,14 +42,14 @@ async function terrainMaterial(layers, splat, meta, o) {
   const [maps, nors, hs] = await Promise.all([Promise.all(L.map(l => tex(`tex/${SURF[l].tex}.webp`, { repeat: true, max: colorSize(SURF[l]) }))), full ? get('_n', { srgb: false, max: T.nmax }) : [], full ? reliefOf(L, lv >= 3 ? 512 : 256) : null]);
   const steps = [0, 5, 8, 20][lv], reach = [0, 5, 9, 18][lv];
   const U = { tSplat: { value: splat }, uHF: { value: new THREE.Vector3(meta.x, meta.z, meta.size) }, uTile: { value: new THREE.Vector4(...L.map(l => 1 / SURF[l].tile)) },
-    uRel: { value: new THREE.Vector4(...L.map(l => RELIEF[l] ?? 0.03)) }, uHard: { value: new THREE.Vector4(...L.map(l => (/asphalt|road|paving|cobble/.test(l) ? 1 : 0))) },
+    uRel: { value: new THREE.Vector4(...L.map(l => RELIEF[l] ?? 0.03)) }, uHard: { value: new THREE.Vector4(...L.map(l => (/asphalt|road|paving|cobble|tarmac|setts|concrete/.test(l) ? 1 : 0) }), uSoak: { value: new THREE.Vector4(...L.map(l => (SURF[l].wet > 1 ? 1 : 0))))) },
     uFrost: { value: o.frost || 0 }, uGTint: { value: new THREE.Color(...(o.tint || [1, 1, 1])) }, uFar: { value: new THREE.Color(...(L[2] === 'leaves' ? [0.62, 0.85, 1.1] : [1, 1, 1])) }, uT1: { value: new THREE.Color(...(L[1] === 'gravel' ? [0.42, 0.38, 0.33] : L[1] === 'path' || L[1] === 'mud' ? [1.5, 1.6, 1.8] : L[1] === 'sand' ? [0.8, 0.8, 0.85] : [1, 1, 1])) } };
   maps.forEach((m, i) => { U['tL' + i] = { value: m }; if (full) U['tN' + i] = { value: nors[i] }; });
   if (full) U.tRelief = { value: hs };
   const m = simple ? new THREE.MeshLambertMaterial() : new THREE.MeshStandardMaterial({ roughness: 0.9 });
   if (hs) m.addEventListener('dispose', () => hs.dispose());
   patch(m, { key: 'terrain', uniforms: U, bake: false,
-    fhead: `uniform sampler2D tSplat, tL0, tL1, tL2, tL3; ${full ? 'uniform sampler2D tN0, tN1, tN2, tN3, tRelief, tWeather;' : ''} uniform vec3 uHF, uGTint, uFar, uT1; uniform vec4 uTile, uRel, uHard; uniform float uFrost;
+    fhead: `uniform sampler2D tSplat, tL0, tL1, tL2, tL3; ${full ? 'uniform sampler2D tN0, tN1, tN2, tN3, tRelief, tWeather;' : ''} uniform vec3 uHF, uGTint, uFar, uT1; uniform vec4 uTile, uRel, uHard, uSoak; uniform float uFrost;
       vec2 gdx, gdy;
       vec3 lay(sampler2D t, vec2 p, float k, float far){ vec3 a = textureGrad(t, p * k, gdx * k, gdy * k).rgb; ${lv < 2 ? 'return a;' : 'mat2 R = mat2(0.8, -0.6, 0.6, 0.8); vec3 b = textureGrad(t, R * p * k * 0.23, R * gdx * k * 0.23, R * gdy * k * 0.23).rgb; return mix(a, b, 0.25 + far * 0.6);'} }
       ${full ? `vec4 gSel; float gK;
@@ -102,12 +102,13 @@ async function terrainMaterial(layers, splat, meta, o) {
     s.fragmentShader = s.fragmentShader.replace('#include <lights_physical_pars_fragment>', `#include <lights_physical_pars_fragment>\n${DIRECT}`)
       .replace('#include <roughnessmap_fragment>', `
       vec3 pk = sum4(tN0, tN1, tN2, tN3, tp, bw);
-      float roughnessFactor = clamp(pk.b - stain * 0.15, 0.3, 1.0); float puddle = smoothstep(0.5, 0.62, nz.g * 0.5 + texture2D(uNoise, tp * 0.09).g * 0.6 + (0.5 - tHm.r) * 0.12) * uWet;
-      diffuseColor.rgb *= 1.0 - 0.4 * uWet; roughnessFactor = mix(roughnessFactor, 0.35, uWet * 0.6); roughnessFactor = mix(roughnessFactor, 0.05, puddle);`)
+      float soak = dot(bw, uSoak); float wet = max(uWet, soak);
+      float roughnessFactor = clamp(pk.b - stain * 0.15, mix(0.3, 0.05, soak), 1.0); float puddle = smoothstep(0.5, 0.62, nz.g * 0.5 + texture2D(uNoise, tp * 0.09).g * 0.6 + (0.5 - tHm.r) * 0.12) * wet;
+      diffuseColor.rgb *= 1.0 - 0.4 * uWet * (1.0 - soak); roughnessFactor = mix(roughnessFactor, 0.35, uWet * 0.6 * (1.0 - soak)); roughnessFactor = mix(roughnessFactor, 0.05, puddle);`)
       .replace('#include <normal_fragment_maps>', `{ vec2 mn = (pk.xy * 2.0 - 1.0) * (1.0 - far * 0.8) * (1.0 - puddle);
         vec3 wn = inverseTransformDirection(normal, viewMatrix); wn = normalize(wn + vec3(mn.x, 0.0, -mn.y) * 1.1); normal = normalize((viewMatrix * vec4(wn, 0.0)).xyz); }`)
       .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
-        material.specularF90 = mix(0.7, 1.0, max(hard, uWet));
+        material.specularF90 = mix(0.7, 1.0, max(hard, wet));
         ${T.shadow ? `if (tD > 0.006 && uSunDir.y > 0.05) { vec2 sl = uSunDir.xz / max(uSunDir.y, 0.2); float occ = 0.0; float st = tHit / ${lv > 2 ? 6 : 3}.0;
           for (int i = 1; i <= ${lv > 2 ? 6 : 3}; i++) { float r = st * float(i); occ = max(occ, ((tHit - r) - (1.0 - hAt(tp + sl * r)) * tD) / tD * (1.0 - float(i) / ${lv > 2 ? 8 : 5}.0)); }
           gShadow = 1.0 - saturate(occ * 5.0) * 0.8; }` : ''}`)
@@ -250,7 +251,7 @@ export async function buildLand(view, d, opts) {
       for (const q of d.nograss || []) if (x > q[0] && x < q[2] && z > q[1] && z < q[3]) return 0;
       return k * Math.min(1, sp[o + 3] / 200);
     }, update() {} };
-  const grass = await buildGrass(view, land, d.grass ?? 1, season, frost, avgColor('grass').map((c, i) => c * (season === 'autumn' ? [1.2, 0.95, 0.8][i] : season === 'winter' ? [1.2, 0.95, 1.0][i] : 1) * 1.1));
+  const grass = await buildGrass(view, land, d.grass ?? 1, season, frost, avgColor(meta.layers[0] === 'heather' ? 'heather' : 'grass').map((c, i) => c * (season === 'autumn' ? [1.2, 0.95, 0.8][i] : season === 'winter' ? [1.2, 0.95, 1.0][i] : 1) * 1.1));
   if (grass) land.update = () => grass.update();
   return land;
 }

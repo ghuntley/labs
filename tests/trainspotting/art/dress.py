@@ -5,10 +5,10 @@ import numpy as np
 from kit import nrm, V, gridtri
 
 CELLS = ['crack', 'crack2', 'damp', 'drip', 'moss', 'soot', 'leaves', 'oil', 'grate', 'manhole', 'peel', 'scuff', 'notice', 'poster', 'repair', 'mud']
-MASONRY = {'ashlar', 'rubble', 'oldstone', 'drystone', 'mossstone', 'brick', 'stone'}
-PLASTER = {'plaster', 'decay'}
-HARD = {'paving', 'flag', 'slab', 'cobble', 'asphalt', 'road', 'checker'}
-TARMAC = {'asphalt', 'road'}
+MASONRY = {'ashlar', 'rubble', 'oldstone', 'drystone', 'mossstone', 'brick', 'stone', 'sandstone', 'sootstone', 'tenement', 'stockbrick', 'breezeblock', 'concrete'}
+PLASTER = {'plaster', 'decay', 'harling', 'render', 'peeling', 'woodchip'}
+HARD = {'paving', 'flag', 'slab', 'cobble', 'asphalt', 'road', 'checker', 'wettarmac', 'setts', 'concretefloor'}
+TARMAC = {'asphalt', 'road', 'wettarmac'}
 BOARDS = {'boards', 'parquet', 'planks'}
 # how neglected each place is
 CLUTTER = ['pebble', 'twig', 'leaf', 'scrap', 'clod', 'weed', 'chip', 'book']
@@ -172,7 +172,7 @@ class Dresser:
 
     def outside(s):
         st, r, k = s.st, s.r, s.k; x0, z0, x1, z1 = st.meta['bounds']
-        town = st.layers[0] == 'asphalt'
+        town = st.layers[0] in ('asphalt', 'wettarmac', 'setts', 'concretefloor')
         # places people pass: along paths and around anchors
         seeds = [(a[0], a[2]) for a in st.anchors.values()]
         for P in st.paths.values():
@@ -251,7 +251,7 @@ class Dresser:
             elif m in ('leaves', 'forest'): kinds = ['twig', 'twig', 'leaf', 'leaf', 'pebble']
             elif m in ('path', 'mud', 'soil', 'gravel'): kinds = ['pebble', 'pebble', 'pebble', 'twig', 'leaf', 'leaf'] + (['clod'] if m == 'soil' else [])
             elif m in ('shingle', 'sand'): kinds = ['pebble', 'pebble', 'twig', 'weed']
-            elif m in ('grass', 'meadow'):
+            elif m in ('grass', 'meadow', 'heather'):
                 if r.random() < .6 and not edge: continue
                 kinds = ['weed', 'leaf', 'twig', 'pebble'] if not edge else ['weed', 'weed', 'leaf']
             else: continue

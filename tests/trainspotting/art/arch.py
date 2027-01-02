@@ -224,7 +224,7 @@ class Room:
                     m.m('plaster', '#ece8de'); m.box(0, s.H - .12, 0, L, s.H, .08, skip='bt'); m.box(0, s.H - .06, 0, L, s.H, .14, skip='bt')
                     m.box(0, s.H - .17, 0, L, s.H - .12, .035, skip='bt', bev=-1); m.box(0, s.H - .025, 0, L, s.H, .19, skip='bt', bev=-1)
                     m.quad((0, s.H - .12, .08), (L, s.H - .12, .08), (L, s.H - .06, .14), (0, s.H - .06, .14), sub=0)
-                    if s.H > 3 and wm[0] in ('plaster', 'morris'):
+                    if s.H > 3 and wm[0] in ('plaster', 'morris', 'wallpaper', 'wallpaper3', 'wallpaper4', 'flock'):
                         for a, b in runs(s.H - .45): m.m('paint', skirt or '#e0dccf'); m.box(a, s.H - .5, 0, b, s.H - .46, .025, skip='b', bev=-1)
                 m.sub = s0
                 if solid:

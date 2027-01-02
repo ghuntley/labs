@@ -54,3 +54,22 @@ ART = {
 
 from cast_sources import AVATARS, ANIMALS, CLIPS
 from model_sources import MODELS, MODEL_SRC
+
+# Poly Haven scans worked into the period surfaces of build_period.py.
+PERIOD = {
+    'stoneface': 'sandstone_cracks', 'rock': 'rock_surface', 'ashlarscan': 'sandstone_blocks_08', 'rough': 'large_sandstone_blocks_01',
+    'stucco': 'white_stucco_02', 'render': 'grey_plaster_02', 'concrete': 'concrete_wall_006', 'concrete2': 'concrete_floor_02',
+    'peel': 'peeling_painted_wall', 'peel2': 'worn_cracked_plaster', 'carpet': 'dirty_carpet', 'lino': 'linoleum_brown', 'lino2': 'old_linoleum_flooring_01',
+    'grass': 'leafy_grass', 'drygrass': 'withered_grass', 'asphalt': 'asphalt_02', 'road': 'road_damaged_2', 'leather': 'leather_white',
+    'brick': 'yellow_brick', 'shutter': 'painted_metal_shutter', 'ply': 'plywood', 'linen': 'rough_linen', 'velvet': 'velour_velvet',
+    'dirt': 'dirty_concrete', 'plaster': 'damaged_plaster', 'jersey': 'cotton_jersey', 'denim': 'denim_fabric_03', 'cord': 'ribbed_corduroy',
+    'wood': 'oak_veneer_01', 'moss': 'forest_ground_05', 'fleece': 'polar_fleece', 'wool': 'caban',
+}
+# Open-licence typefaces (SIL OFL) used only to draw posters, labels and graffiti into textures.
+FONTS = {
+    'anton': 'anton/Anton-Regular.ttf', 'marker': 'permanentmarker/PermanentMarker-Regular.ttf', 'spray': 'rubikspraypaint/RubikSprayPaint-Regular.ttf',
+    'sedgwick': 'sedgwickavedisplay/SedgwickAveDisplay-Regular.ttf', 'bebas': 'bebasneue/BebasNeue-Regular.ttf', 'alfa': 'alfaslabone/AlfaSlabOne-Regular.ttf',
+    'shrikhand': 'shrikhand/Shrikhand-Regular.ttf', 'elite': 'specialelite/SpecialElite-Regular.ttf', 'bungee': 'bungee/Bungee-Regular.ttf',
+    'pacifico': 'pacifico/Pacifico-Regular.ttf', 'archivo': 'archivoblack/ArchivoBlack-Regular.ttf', 'righteous': 'righteous/Righteous-Regular.ttf',
+    'dmserif': 'dmserifdisplay/DMSerifDisplay-Regular.ttf', 'hand': 'coveredbyyourgrace/CoveredByYourGrace.ttf', 'staat': 'staatliches/Staatliches-Regular.ttf',
+}

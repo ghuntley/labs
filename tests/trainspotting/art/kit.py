@@ -9,6 +9,12 @@ TILE = dict(grass=3, meadow=6, leaves=2.5, forest=3, mud=3, soil=3, path=2.5, gr
             boards=2.4, panel=2.2, wood=1.5, oak=1.5, planks=2, blackwood=2, siding=2, plaster=3, decay=3, slate=3, tiles=3, thatch=3,
             bark=1.6, bark2=1.4, birch=1.5, shingle=2, sand=3, leather=.8, velvet=.6, tweed=.5, linen=.6, carpet=1.5, rust=1.5, iron=2,
             knit=.4, fleece=.4, books=1.4, morris=1.1, chintz=.9, quilt=1.2, stone=1.5, cloth=.5)
+# period surfaces
+TILE.update(
+    sandstone=3.2, sootstone=3.2, tenement=3, stockbrick=2, breezeblock=1.8, harling=1.6, render=2.5, concrete=3, concretefloor=3,
+    peeling=2.4, wallpaper=1.06, wallpaper2=1.06, wallpaper3=1.06, wallpaper4=1.06, trainpaper=1.4, flock=0.9, woodchip=0.8,
+    redcarpet=2, pubcarpet=1.8, lino=1.8, lino2=2, walltile=1.5, formica=0.6, ceilingtile=1.2, astroturf=2, heather=4, wettarmac=4,
+    setts=2, baize=0.8, vinyl=0.5, moquette=0.5, shutter=2, plywood=2.4, goods=1.6, videos=1.1)
 
 
 def col(c):
@@ -23,7 +29,7 @@ _meta = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../games
 AVG = {k: np.array(v) for k, v in json.loads(open(_meta).read().split('=', 1)[1].strip().rstrip(';'))['tex'].items()} if os.path.exists(_meta) else {}
 AVG['stone'] = AVG.get('plaster'); AVG['cloth'] = AVG.get('linen')  # dressed stone keeps the tone of plaster
 # Worked materials take a small chamfer on every arris. Rough masonry stays square and gets its relief in the shader.
-CHAMFER = {'wood', 'oak', 'panel', 'boards', 'planks', 'blackwood', 'paint', 'gloss', 'metal', 'gold', 'chrome', 'marble', 'stone', 'leather', 'matte', 'carpaint', 'rubber', 'slab'}
+CHAMFER = {'wood', 'oak', 'panel', 'boards', 'planks', 'blackwood', 'paint', 'gloss', 'metal', 'gold', 'chrome', 'marble', 'stone', 'leather', 'matte', 'carpaint', 'rubber', 'slab', 'formica', 'vinyl', 'plywood', 'plastic', 'ceramic'}
 
 
 def tintfor(mat, c):
