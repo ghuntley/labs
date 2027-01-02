@@ -2,12 +2,13 @@
 import * as THREE from './three.js';
 import { lib, surface } from './models.js';
 import { rng } from '../core/util.js';
+import { ENV, sim, loadSim, simMaterial, Flames, Debris, Weather } from './fx-sim.js';
 
 const R = rng(1234);
 const rnd = (a = 0, b = 1) => a + (b - a) * R();
 
 // What a particle looks like.
-const GLOW = 0, STREAK = 1, FLAME = 2, WISP = 3, FLARE = 4, PUFF = 5, CHIP = 6;
+const GLOW = 0, STREAK = 1, FLAME = 2, WISP = 3, FLARE = 4, PUFF = 5, CHIP = 6, BLAST = 7, HAZE = 8;
 const STRIDE = 20;
 
 const P_VERT = `attribute vec4 iP, iC, iA, iM; varying vec4 vC; varying vec2 vQ; varying vec4 vM; varying float vK; uniform float uPx;
@@ -92,8 +93,9 @@ class Pool {
     if (this.n >= this.max) return; const o = this.n++ * STRIDE, d = this.d;
     d[o] = x; d[o + 1] = y; d[o + 2] = z; d[o + 3] = vx; d[o + 4] = vy; d[o + 5] = vz; d[o + 6] = 0; d[o + 7] = life; d[o + 8] = s0; d[o + 9] = s1;
     d[o + 10] = c.r * k; d[o + 11] = c.g * k; d[o + 12] = c.b * k; d[o + 13] = a; d[o + 14] = drag; d[o + 15] = grav;
-    d[o + 16] = kind; d[o + 17] = stretch; d[o + 18] = R(); d[o + 19] = kind === PUFF || kind === WISP ? rnd(-0.6, 0.6) : kind === CHIP ? rnd(-12, 12) : 0;
+    d[o + 16] = kind; d[o + 17] = stretch; d[o + 18] = R(); d[o + 19] = kind === PUFF || kind === WISP || kind === HAZE ? rnd(-0.6, 0.6) : kind === CHIP ? rnd(-12, 12) : 0;
   }
+  use(on) { if (!!this.sim === on) return; if (on) this.simM ||= simMaterial(this.def === GLOW); this.sim = on; this.mesh.material = on ? this.simM : this.m; }
   /** Holds back the particle just added. */
   delay(s) { if (this.n) this.d[(this.n - 1) * STRIDE + 6] = -s; }
   update(dt) {
@@ -107,13 +109,13 @@ class Pool {
       if (kind === WISP || (kind === GLOW && d[o + 7] > 0.9)) { const w = d[o + 6] * 3 + seed * 40; d[o + 3] += Math.sin(w) * dt * 1.2; d[o + 5] += Math.cos(w * 0.8) * dt * 1.2; }
       d[o] += d[o + 3] * dt; d[o + 1] += d[o + 4] * dt; d[o + 2] += d[o + 5] * dt;
       if (d[o + 15] > 0 && d[o + 1] < 0.03) { d[o + 1] = 0.03; d[o + 4] *= -0.3; d[o + 3] *= 0.6; d[o + 5] *= 0.6; }
-      const j = i * 16, grow = kind === PUFF || kind === FLAME ? 1 - (1 - t) * (1 - t) : t;
+      const j = i * 16, grow = kind === PUFF || kind === FLAME || kind >= BLAST ? 1 - (1 - t) * (1 - t) : t;
       b[j] = d[o]; b[j + 1] = d[o + 1]; b[j + 2] = d[o + 2]; b[j + 3] = d[o + 8] + (d[o + 9] - d[o + 8]) * grow;
       b[j + 4] = d[o + 10]; b[j + 5] = d[o + 11]; b[j + 6] = d[o + 12];
-      const fade = kind === FLAME ? Math.min(1, t * 8) * (1 - t * t) : kind === CHIP ? Math.min(1, (1 - t) * 5) : kind === PUFF ? Math.min(1, t * 6) * (1 - t) : kind === FLARE ? 1 - t : Math.min(1, t * 12) * (1 - t) * (1 - t * 0.3);
+      const fade = kind === BLAST ? Math.min(1, t * 20) * Math.min(1, (1 - t) * 4) : kind === HAZE ? Math.min(1, t * 5) * (1 - t) : kind === FLAME ? Math.min(1, t * 8) * (1 - t * t) : kind === CHIP ? Math.min(1, (1 - t) * 5) : kind === PUFF ? Math.min(1, t * 6) * (1 - t) : kind === FLARE ? 1 - t : Math.min(1, t * 12) * (1 - t) * (1 - t * 0.3);
       b[j + 7] = d[o + 13] * fade;
       b[j + 8] = d[o + 3] * st; b[j + 9] = d[o + 4] * st; b[j + 10] = d[o + 5] * st; b[j + 11] = kind;
-      b[j + 12] = seed; b[j + 13] = t; b[j + 14] = seed * 6.283 + d[o + 19] * d[o + 6]; b[j + 15] = 0; i++;
+      b[j + 12] = seed; b[j + 13] = t; b[j + 14] = this.sim && kind !== CHIP ? (seed - 0.5) * (kind === BLAST ? 0.8 : 1.6) + d[o + 19] * d[o + 6] * 0.4 : seed * 6.283 + d[o + 19] * d[o + 6]; b[j + 15] = 0; i++;
     }
     this.g.instanceCount = this.n; this.mesh.visible = this.n > 0;
     if (this.n) { this.buf.clearUpdateRanges(); this.buf.addUpdateRange(0, this.n * 16); this.buf.needsUpdate = true; }
@@ -243,7 +245,7 @@ export function heart() {
 }
 
 const col = new THREE.Color(), DUST = new THREE.Color(0.42, 0.36, 0.3), SMOKE = new THREE.Color(0.08, 0.07, 0.07), FIRE = new THREE.Color(1, 0.36, 0.07), WHITE = new THREE.Color(1, 1, 1), SPARK = new THREE.Color(1, 0.8, 0.5);
-const WATER = new THREE.Color(0.6, 0.7, 0.8), STEAM = new THREE.Color(0.8, 0.8, 0.8);
+const EARTH = new THREE.Color(0.62, 0.47, 0.34), WATER = new THREE.Color(0.6, 0.7, 0.8), STEAM = new THREE.Color(0.8, 0.8, 0.8);
 const C = c => col.set(c || '#ffffff');
 const isFire = c => c.r > 0.8 && c.g < 0.45 && c.b < 0.12;
 
@@ -346,10 +348,13 @@ export class Fx {
     this.live = []; this.free = {}; this.marks = []; this.flashK = 1;
     this.lightT = 0; this.lightI = 0;
     this.weather = null; this.rain = this.makeRain(); this.root.add(this.rain); this.ribbon = new Wake(this.root); this.arrows = new Arrows(this.root);
+    this.flames = new Flames(this.root); this.debris = new Debris(this.root); this.sky = new Weather(this.root); this.rich = false; this.lit = []; this.ready();
   }
+  /** Loads the baked effects on every tier but the lowest. */
+  ready() { return this.k < 0.5 ? null : loadSim().then(() => { if (this.W && !this.rich && sim.on) this.setWeather(this.W); }); }
   get k() { return this.g.q.fx; }
   n(v) { return Math.max(1, Math.round(v * this.k)); }
-  clear() { this.glow.n = this.smoke.n = 0; for (const e of this.live) this.drop(e); this.live = []; for (const m of this.marks) this.drop(m); this.marks = []; this.light.intensity = 0; this.lightI = 0; this.ribbon.clear(); this.arrows.clear(); }
+  clear() { this.glow.n = this.smoke.n = 0; for (const e of this.live) this.drop(e); this.live = []; for (const m of this.marks) this.drop(m); this.marks = []; this.light.intensity = 0; this.lightI = 0; this.ribbon.clear(); this.arrows.clear(); this.debris.clear(); this.lit.length = 0; this.flames.n = 0; this.flames.flush(); }
   /** Light streaming behind `p` while it moves fast; pass null to let it die away. */
   wake(p, c, k, dt) {
     this.ribbon.feed(p, c, k, dt);
@@ -363,7 +368,10 @@ export class Fx {
 
   sparks(x, y, z, c, n = 12, sp = 7, dx = 0, dz = 0) { const k = C(c); for (let i = 0; i < this.n(n); i++) this.glow.add(x, y, z, rnd(-1, 1) * sp + dx * sp, rnd(-0.3, 1) * sp, rnd(-1, 1) * sp + dz * sp, rnd(0.2, 0.5), rnd(0.025, 0.05), 0.012, k, 5, 1, 2.5, 12, STREAK, 0.045); }
   flash(x, y, z, c, s = 1.5) { if (this.flashK <= 0) return; this.glow.add(x, y, z, 0, 0, 0, 0.13, s * 0.8, s * 1.1, C(c), 2.2 * this.flashK, 1, 0, 0, FLARE); }
-  dust(x, z, n = 8, sp = 3, s = 1, c = DUST, y = 0.2) { for (let i = 0; i < this.n(n); i++) { const a = rnd(0, 6.28), v = rnd(0.4, 1) * sp; this.smoke.add(x + Math.cos(a) * 0.3, y + rnd(0.1, 0.4) * s, z + Math.sin(a) * 0.3, Math.cos(a) * v, rnd(0.2, 1.0), Math.sin(a) * v, rnd(0.8, 1.6), 0.6 * s, 2.2 * s, c, rnd(0.85, 1.15), 0.4, 2.5, -0.15); } }
+  dust(x, z, n = 8, sp = 3, s = 1, c = DUST, y = 0.2) { for (let i = 0; i < this.n(n); i++) { const a = rnd(0, 6.28), v = rnd(0.4, 1) * sp; this.smoke.add(x + Math.cos(a) * 0.3, y + rnd(0.1, 0.4) * s, z + Math.sin(a) * 0.3, Math.cos(a) * v, rnd(0.2, 1.0), Math.sin(a) * v, rnd(0.8, 1.6), 0.6 * s, (this.rich ? 2.8 : 2.2) * s, c, rnd(0.85, 1.15), this.rich ? (this.indoor ? 0.35 : 0.6) : 0.4, 2.5, -0.15, this.rich && i % 2 ? HAZE : PUFF); } }
+  /** A rolling ball of fire that burns down to soot. */
+  fireball(x, y, z, vx, vy, vz, life, s, c = FIRE, k = 1.4, drag = 2.5) { this.glow.add(x, y, z, vx, vy, vz, life, s * 0.8, s * 1.25, c, k, 1, drag, -1, BLAST); }
+  rubble(x, z, n, sp, s = 0.12, c) { if (!this.rich) return; for (let i = 0; i < this.n(n); i++) { const a = rnd(0, 6.28), v = sp * rnd(0.3, 1); this.debris.add(x, 0.2, z, Math.cos(a) * v, sp * rnd(0.8, 1.8), Math.sin(a) * v, s * rnd(0.4, 1.4), c); } }
   motes(x, y, z, c, n = 10, r = 0.6, up = 1.5, life = 1.2, s = 0.14) { const k = C(c); for (let i = 0; i < this.n(n); i++) { const m = s * rnd(0.5, 1.2); this.glow.add(x + rnd(-r, r), y + rnd(-r, r) * 0.5, z + rnd(-r, r), rnd(-0.3, 0.3), up * rnd(0.5, 1.3), rnd(-0.3, 0.3), life * rnd(0.6, 1.2), up > 3 ? m * 0.3 : m * 1.3, up > 3 ? m * 0.15 : m * 0.4, k, 3, 1, 0.5, 0, up > 3 ? STREAK : GLOW, up > 3 ? 0.05 : 0); } }
   /** Motes wheeling in toward a point. */
   swirl(x, y, z, c, n = 24, r = 0.8) { const k = C(c); for (let i = 0; i < this.n(n); i++) { const a = rnd(0, 6.28), h = rnd(-0.6, 0.6), d = r * rnd(0.7, 1.2); this.glow.add(x + Math.cos(a) * d, y + h, z + Math.sin(a) * d, -Math.sin(a) * 2.2 - Math.cos(a) * d, rnd(0.2, 1) - h, Math.cos(a) * 2.2 - Math.sin(a) * d, rnd(0.6, 1.1), 0.09, 0.02, k, 2.5, 1, 1.5); this.glow.delay(rnd(0, 0.3)); } }
@@ -378,7 +386,7 @@ export class Fx {
   /** The black vapour Nightblood gives off. */
   smokeTrail(x, y, z) { this.smoke.add(x + rnd(-0.05, 0.05), y, z + rnd(-0.05, 0.05), rnd(-0.2, 0.2), rnd(0.3, 0.7), rnd(-0.2, 0.2), rnd(0.8, 1.4), 0.15, 0.6, SMOKE, 0.3, 0.5, 0.5); }
   /** A tongue of flame, or of coloured energy when `c` is given. */
-  flame(x, y, z, vx, vy, vz, life, s0, s1, c = FIRE, k = 2.2, drag = 1) { this.glow.add(x, y, z, vx, vy, vz, life, s0, s1, c, k, 0.8, drag, -1.5, FLAME, 0.05); }
+  flame(x, y, z, vx, vy, vz, life, s0, s1, c = FIRE, k = 2.2, drag = 1) { if (this.rich) { this.glow.add(x, y, z, vx, vy, vz, life * 1.15, s0 * 1.5, s1 * 1.5, c, k, 0.9, drag, -1.5, FLAME); return; } this.glow.add(x, y, z, vx, vy, vz, life, s0, s1, c, k, 0.8, drag, -1.5, FLAME, 0.05); }
   /** A soft ripple, for song and quiet work. */
   ripple(x, z, r, c, dur = 1.2, a = 0.35, y = 0.12) { const o = this.get('ring', c); o.position.set(x, y, z); o.rotation.y = rnd(0, 6); this.run(o, dur, (t, o, u) => { const s = r * (0.2 + 0.8 * (1 - (1 - t) ** 2)); o.scale.set(s, 1, s); u.uA.value = Math.sin(Math.PI * Math.min(1, t)) * a; u.uT.value = t; }); }
   ring(x, z, r, c, dur = 0.5, y = 0.12) { const o = this.get('ring', c); o.position.set(x, y, z); o.rotation.y = rnd(0, 6); this.run(o, dur, (t, o, u) => { const s = r * (1 - (1 - t) ** 3); o.scale.set(s, 1, s); u.uA.value = (1 - t) * (1 - t * 0.5) * 0.8; u.uT.value = t; }); }
@@ -408,10 +416,11 @@ export class Fx {
     for (let i = 0; i < this.n(big ? 70 : 36); i++) { const a = rnd(0, 6.28), v = r * rnd(1.5, 3); this.glow.add(x, rnd(0.2, 1.5), z, Math.cos(a) * v, rnd(0, 2), Math.sin(a) * v, rnd(0.4, 0.8), 0.07, 0.02, k, 4, 1, 3, 0, STREAK, 0.07); }
     for (let i = 0; i < this.n(big ? 30 : 18); i++) {
       const a = rnd(0, 6.28), v = r * rnd(1.2, 2.6);
-      if (hot) this.flame(x + Math.cos(a) * 0.5, rnd(0.3, 1), z + Math.sin(a) * 0.5, Math.cos(a) * v, rnd(0.5, 2), Math.sin(a) * v, rnd(0.5, 0.9), 0.8, 2.2, FIRE, 1.3, 2.5);
+      if (hot && this.rich) { const b = (i / this.n(big ? 30 : 18)) * 6.28 + rnd(-0.2, 0.2); this.glow.add(x + Math.cos(b) * 1.2, rnd(0.5, 1.1), z + Math.sin(b) * 1.2, Math.cos(b) * v * 1.2, rnd(0.5, 1.8), Math.sin(b) * v * 1.2, rnd(0.7, 1.1), 1.6, rnd(3, 4), FIRE, 1.2, 1, 3, -1, i % 3 ? FLAME : BLAST); this.glow.delay(rnd(0, 0.1)); }
+      else if (hot) this.flame(x + Math.cos(a) * 0.5, rnd(0.3, 1), z + Math.sin(a) * 0.5, Math.cos(a) * v, rnd(0.5, 2), Math.sin(a) * v, rnd(0.5, 0.9), 0.8, 2.2, FIRE, 1.3, 2.5);
       else this.glow.add(x + Math.cos(a) * 0.5, rnd(0.2, 1), z + Math.sin(a) * 0.5, Math.cos(a) * v, rnd(0.2, 1), Math.sin(a) * v, rnd(0.5, 0.9), 0.8, 2.4, k, 0.7, 0.5, 2.5, 0, WISP);
     }
-    if (hot) { this.scorch(x, z, r * 0.7); for (let i = 0; i < this.n(6); i++) { this.smoke.add(x + rnd(-r, r) * 0.5, 1, z + rnd(-r, r) * 0.5, 0, rnd(1, 2), 0, 1.6, 1.2, 3, SMOKE, 1.5, 0.3, 1); this.smoke.delay(0.25); } }
+    if (hot) { this.scorch(x, z, r * 0.7); this.rubble(x, z, 14, 5, 0.1, 0x4a403a); for (let i = 0; i < this.n(6); i++) { this.smoke.add(x + rnd(-r, r) * 0.5, 1, z + rnd(-r, r) * 0.5, 0, rnd(1, 2), 0, 1.6, 1.2, 3, SMOKE, 1.5, this.rich ? 0.55 : 0.3, 1); this.smoke.delay(0.25); } }
     if (c === '#a060ff') for (let i = 0; i < this.n(24); i++) { const a = rnd(0, 6.28), v = r * rnd(1, 2.2); this.smoke.add(x, rnd(0.3, 1.5), z, Math.cos(a) * v, rnd(0, 1.5), Math.sin(a) * v, rnd(0.8, 1.5), 1, 3.5, SMOKE, 0.1, 0.8, 2.5); }
     if (big) this.pillar(x, z, Math.min(r * 0.2, 1.8), 40, c, 1.2); this.burstLight(x, 2, z, c, big ? 80 : 40, 0.6);
   }
@@ -421,7 +430,7 @@ export class Fx {
   cone(x, z, yaw, r, c) {
     const k = C(c).clone(), sx = Math.sin(yaw), sz = Math.cos(yaw), ox = x + sx * 0.6, oz = z + sz * 0.6, hot = k.r > 0.8 && k.b < 0.2, f = hot ? FIRE : k;
     // with drag 2.5 a particle covers about 0.3 of its starting speed before it dies
-    for (let i = 0; i < this.n(64); i++) { const a = yaw + rnd(-0.55, 0.55), v = r * rnd(1.0, 3.4); this.flame(ox, 1.25 + rnd(-0.1, 0.1), oz, Math.sin(a) * v, rnd(-1.8, 1.2), Math.cos(a) * v, rnd(0.45, 0.85), 0.3, rnd(1.3, 2.3), f, rnd(0.9, 1.5), 2.5); this.glow.delay(rnd(0, 0.25)); }
+    for (let i = 0; i < this.n(this.rich ? 48 : 64); i++) { const a = yaw + rnd(-0.55, 0.55), v = r * rnd(1.0, 3.4); if (this.rich) { this.glow.add(ox, 1.25 + rnd(-0.1, 0.1), oz, Math.sin(a) * v, rnd(-1.2, 1.2), Math.cos(a) * v, rnd(0.55, 0.9), 0.6, rnd(2.4, 3.6), f, 1.1, 1, 2.5, -1, FLAME, 0.04); this.glow.delay(rnd(0, 0.3)); continue; } this.flame(ox, 1.25 + rnd(-0.1, 0.1), oz, Math.sin(a) * v, rnd(-1.8, 1.2), Math.cos(a) * v, rnd(0.45, 0.85), 0.3, rnd(1.3, 2.3), f, rnd(0.9, 1.5), 2.5); this.glow.delay(rnd(0, 0.25)); }
     for (let i = 0; i < this.n(24); i++) { const a = yaw + rnd(-0.6, 0.6), v = r * rnd(1.5, 3.5); this.glow.add(ox, 1.25, oz, Math.sin(a) * v, rnd(-1, 3), Math.cos(a) * v, rnd(0.4, 0.9), 0.04, 0.015, k, 5, 1, 2, -1, STREAK, 0.05); }
     for (let i = 0; i < this.n(8); i++) { const a = yaw + rnd(-0.5, 0.5), d = r * rnd(0.4, 0.9); this.smoke.add(x + Math.sin(a) * d, rnd(1, 1.8), z + Math.cos(a) * d, Math.sin(a) * 2, rnd(1, 2), Math.cos(a) * 2, rnd(1, 1.8), 1, 3, SMOKE, 1.5, 0.3, 1.5); this.smoke.delay(rnd(0.2, 0.4)); }
     if (hot) this.scorch(x + sx * r * 0.55, z + sz * r * 0.55, r * 0.35);
@@ -438,6 +447,7 @@ export class Fx {
       o.position.set(x + Math.sin(yaw) * d + Math.cos(yaw) * side, -0.1, z + Math.cos(yaw) * d - Math.sin(yaw) * side); o.rotation.set(rnd(0.15, 0.5), yaw + side * 0.8, 0, 'YXZ'); o.rotateY(rnd(0, 6)); this.root.add(o);
       this.run(o, 1.3, t => { const e = Math.max(0, Math.min(1, (t - i * 0.02) * 10)) * (t > 0.7 ? (1 - t) / 0.3 : 1); o.scale.set(s, Math.max(0.001, s * e), s); });
       this.dust(o.position.x, o.position.z, 1, 2); this.motes(o.position.x, 0.5, o.position.z, c, 2);
+      if (this.rich) { this.rubble(o.position.x, o.position.z, 4, 3.5, 0.13); continue; }
       for (let j = 0; j < this.n(3); j++) this.smoke.add(o.position.x, 0.5, o.position.z, rnd(-3, 3), rnd(3, 7), rnd(-3, 3), 0.9, rnd(0.08, 0.2), 0.1, DUST, 0.6, 1, 0, 18, CHIP);
     }
   }
@@ -473,14 +483,19 @@ export class Fx {
   }
   blast(x, z, r, c, kind) {
     if (kind === 'lightning' || kind === 'rain' || kind === 'storm') { this.bolt(x, z, c, 40, 0.16); if (r > 4) for (let i = 0; i < 3; i++) { const a = rnd(0, 6.28), d = r * rnd(0.4, 0.8); this.later(i * 0.08 + 0.05, () => { this.bolt(x + Math.cos(a) * d, z + Math.sin(a) * d, c, 30, 0.1); this.sparks(x + Math.cos(a) * d, 0.3, z + Math.sin(a) * d, c, 10, 7); }); } this.scorch(x, z, r * 0.8); this.burstLight(x, 3, z, c, 70, 0.35); this.flash(x, 0.5, z, c, 3); }
-    if (kind === 'fire') {
+    if (kind === 'fire' && this.rich) {
+      this.fireball(x, 1.6, z, 0, 2.2, 0, 1.3, r * 2.1, FIRE, 1.5, 1);
+      for (let i = 0; i < this.n(5); i++) { this.smoke.add(x + rnd(-1, 1), 1.5, z + rnd(-1, 1), rnd(-0.5, 0.5), rnd(1.5, 3), rnd(-0.5, 0.5), rnd(1.4, 2.2), 1.6, 4.5, SMOKE, 1.3, 0.6, 1); this.smoke.delay(0.45); }
+      for (let i = 0; i < this.n(10); i++) { const a = i * 2.4, d = r * rnd(0.3, 0.7); this.glow.add(x + Math.cos(a) * d, 0.8, z + Math.sin(a) * d, Math.cos(a) * 4, rnd(1, 4), Math.sin(a) * 4, rnd(0.7, 1.1), r * 0.8, r * rnd(1.2, 1.6), FIRE, 1.2, 1, 2.5, -1, i % 3 ? FLAME : BLAST); this.glow.delay(rnd(0, 0.15)); }
+      this.rubble(x, z, 10, 4, 0.09, 0x4a403a); this.scorch(x, z, r); this.burstLight(x, 2, z, '#ff7020', 45);
+    } else if (kind === 'fire') {
       for (let i = 0; i < this.n(26); i++) this.flame(x + rnd(-r, r) * 0.7, 0.3, z + rnd(-r, r) * 0.7, rnd(-1, 1), rnd(2, 6), rnd(-1, 1), rnd(0.5, 1), 1.4, 0.9, FIRE, 1.3);
       for (let i = 0; i < this.n(5); i++) this.smoke.add(x + rnd(-1, 1), 1.5, z + rnd(-1, 1), rnd(-0.5, 0.5), rnd(1.5, 3), rnd(-0.5, 0.5), rnd(1.2, 2), 1.2, 3.5, SMOKE, 1.5, 0.35, 1);
       this.scorch(x, z, r); this.burstLight(x, 2, z, '#ff7020', 45);
     }
     if (kind === 'arrows') { this.dust(x, z, 5, 2, 0.5); return; }
     if (kind === 'flood') { this.dust(x, z, 12, 5, 1.2, WATER); for (let i = 0; i < this.n(20); i++) this.glow.add(x, 0.3, z, rnd(-4, 4), rnd(3, 8), rnd(-4, 4), 0.7, 0.05, 0.03, WATER, 1.5, 1, 0.5, 16, STREAK, 0.04); this.ring(x, z, r, c); return; }
-    if (kind === 'quake' || kind === 'rubble') { this.dust(x, z, 16, r * 2, 1.4); this.scorch(x, z, r * 0.9, '#1a1410'); for (let i = 0; i < this.n(16); i++) this.smoke.add(x, 0.3, z, rnd(-5, 5), rnd(4, 9), rnd(-5, 5), rnd(0.8, 1.2), rnd(0.1, 0.25), 0.15, DUST, 0.6, 1, 0, 20, CHIP); }
+    if (kind === 'quake' || kind === 'rubble') { this.dust(x, z, 16, r * 2, 1.4, this.rich ? EARTH : DUST); if (this.rich) { this.rubble(x, z, 30, 5, 0.14, 0x7a6654); for (let i = 0; i < this.n(6); i++) this.smoke.add(x + rnd(-1, 1), 0.6, z + rnd(-1, 1), rnd(-1.5, 1.5), rnd(2, 5), rnd(-1.5, 1.5), rnd(1.2, 2), 1.4, 4.5, EARTH, 1, 0.7, 2, 0, i % 2 ? HAZE : PUFF); } this.scorch(x, z, r * 0.9, '#1a1410'); if (!this.rich) for (let i = 0; i < this.n(16); i++) this.smoke.add(x, 0.3, z, rnd(-5, 5), rnd(4, 9), rnd(-5, 5), rnd(0.8, 1.2), rnd(0.1, 0.25), 0.15, DUST, 0.6, 1, 0, 20, CHIP); }
     this.ring(x, z, r * 1.1, c, 0.4); this.sparks(x, 0.4, z, c, 18, 8);
     if (kind === 'voidlight' || kind === 'burst' || kind === 'rain') { this.pillar(x, z, r * 0.6, 8, c, 0.6); this.motes(x, 0.5, z, c, 20, r * 0.7, 4); }
   }
@@ -513,6 +528,14 @@ export class Fx {
     this.burstLight(a.x, 3, a.z, c, 50, 2.5);
   }
   fire(f, dt) {
+    if (this.rich) {
+      const s = f.s, sq = Math.sqrt(s), wind = this.weather?.storm ? 0.5 : this.indoor ? 0.05 : 0.15;
+      this.flames.add(f, this.k >= 1 ? 3 : 2, wind); this.lit.push(f);
+      if (R() < dt * 6) this.glow.add(f.x, f.y + 0.6 * s, f.z, 0, 0, 0, 0.6, 2.6 * s, 2.8 * s, FIRE, 0.22, 0.5);
+      if (R() < dt * (f.smoke ? 6 : 3.5) * this.k) this.smoke.add(f.x + rnd(-0.2, 0.2) * s, f.y + 1.3 * s, f.z + rnd(-0.2, 0.2) * s, wind * 5 + rnd(-0.2, 0.2), 2.2 * sq, wind * 2, f.smoke ? 8 : 3.5, 1.2 * s, (f.smoke ? 7 : 4.5) * s, SMOKE, f.smoke ? 1.1 : 2.2, f.smoke ? 0.8 : this.indoor ? 0.3 : 0.7, 0.08, 0, f.smoke ? PUFF : HAZE);
+      if (R() < dt * (f.smoke ? 14 : 6) * this.k) this.glow.add(f.x + rnd(-0.3, 0.3) * s, f.y + 0.6 * s, f.z + rnd(-0.3, 0.3) * s, rnd(-1, 1) + wind * 3, rnd(2, 4.5), rnd(-1, 1), rnd(1, 2.2), 0.035, 0.015, FIRE, 5, 1, 0.4, -0.5, STREAK, 0.05);
+      return;
+    }
     const n = Math.min(f.s, 2) * 22 * this.k * dt, sq = Math.sqrt(f.s); let c = Math.floor(n) + (R() < n % 1 ? 1 : 0);
     while (c-- > 0) { const a = rnd(0, 6.28), d = rnd(0, 0.28) * f.s; this.glow.add(f.x + Math.cos(a) * d, f.y + 0.15 * f.s, f.z + Math.sin(a) * d, -Math.cos(a) * d * 1.2, rnd(1.3, 2.4) * sq, -Math.sin(a) * d * 1.2, rnd(0.45, 0.85), 0.8 * f.s, 0.4 * f.s, FIRE, 1.3, 0.75, 0.3, -0.5, FLAME, 0.22 * sq); }
     if (R() < dt * 8) this.glow.add(f.x, f.y + 0.4 * f.s, f.z, 0, 0, 0, 0.5, 2.4 * f.s, 2.6 * f.s, FIRE, 0.25, 0.6);
@@ -531,14 +554,30 @@ export class Fx {
     const o = new THREE.LineSegments(g, m); o.frustumCulled = false; o.visible = false; o.renderOrder = 7; return o;
   }
   setWeather(W) {
+    this.W = W; this.indoor = !!W.style.indoor; this.lit.length = 0; this.rich = sim.on && this.k >= 0.5; if (!this.rich) this.ready();
+    this.glow.use(this.rich); this.smoke.use(this.rich);
     const M = W.style.indoor && !W.style.openSky ? {} : W.M || {}; this.weather = W.style.indoor ? {} : M; this.moteDef = W.motes; this.fires = W.fires;
     this.rain.visible = !!this.weather.rain; this.rain.geometry.setDrawRange(0, Math.min(5000, Math.floor(3000 * (this.weather.rain || 0) * this.k)));
     this.rain.material.uniforms.uWind.value = this.weather.storm ? 0.9 : 0.15; this.rain.material.uniforms.uC.value.copy(this.g.scene.fog.color).lerp(WHITE, 0.35);
-    this.boltT = 2;
+    this.boltT = 2; this.sky.set(W, this.weather, this.k); if (this.rich) this.rain.visible = false;
     // smoke and dust take the light of the place they hang in
     const g = this.g, e = 1 / Math.max(0.5, g.grade.exposure);
     AIR.uKey.value.copy(g.sun.color).multiplyScalar(Math.min(1.1, g.sun.intensity * 0.3) * e);
     AIR.uAmb.value.copy(g.scene.fog.color).lerp(WHITE, 0.35).multiplyScalar(0.55 * e);
+    ENV.uSky.value.copy(g.scene.fog.color).lerp(WHITE, 0.15).multiplyScalar(0.5 * e);
+    ENV.uFogC.value.copy(g.scene.fog.color); ENV.uFogD.value = g.scene.fog.density || 0;
+  }
+  /** Hands the nearest lamps and fires to the smoke and rain. */
+  air() {
+    const g = this.g, cam = g.cam; cam.updateMatrixWorld();
+    ENV.uPixel.value = AIR.uPx.value; ENV.uSunV.value.copy(g.lightDir || g.skyU.uSun.value).transformDirection(cam.matrixWorldInverse);
+    const ex = Math.max(0.5, g.grade.exposure); ENV.uGain.value = Math.min(1.1, Math.max(0.6, 1 / Math.sqrt(ex)));
+    ENV.uSunC.value.copy(g.sun.color).multiplyScalar(Math.min(1.2, g.sun.intensity * 0.32) / ex);
+    let n = 0; const put = (x, y, z, r, c, k) => { if (n < 6) { ENV.uLP.value[n].set(x, y, z, r); ENV.uLC.value[n++].set(c.r * k, c.g * k, c.b * k); } };
+    if (this.lightI > 0) { const L = this.light; put(L.position.x, L.position.y, L.position.z, 12, L.color, Math.min(1.5, L.intensity * 0.03)); }
+    for (let i = 0; i < Math.min(3, this.lit.length); i++) { const f = this.lit[i]; put(f.x, f.y + 0.5 * f.s, f.z, 2.5 * f.s + 1, FIRE, 0.8); }
+    for (let i = 0; i < g.q.lights - 1; i++) { const L = g.lights[i]; if (L.intensity > 0) put(L.position.x, L.position.y, L.position.z, L.distance * 0.5, L.color, Math.min(1, (L.intensity / (this.W.lampShare || 1)) * 0.03)); }
+    for (; n < 6; n++) ENV.uLP.value[n].w = 0;
   }
   update(dt, focus) {
     AIR.uPx.value = (2 * Math.tan((this.g.cam.fov * Math.PI) / 360)) / (this.g.H || 720);
@@ -550,11 +589,14 @@ export class Fx {
       const W = this.weather || {}, chance = r => R() < r * dt * this.k;
       if (W.embers) for (let i = 0; i < 2; i++) if (chance(20)) this.glow.add(focus.x + rnd(-20, 20), rnd(0, 8), focus.z + rnd(-20, 20), rnd(0.5, 2), rnd(0.5, 2), rnd(-1, 1), 3, 0.12, 0.05, FIRE, 5, 1);
       if (W.motes && chance(25)) this.glow.add(focus.x + rnd(-15, 15), focus.y + rnd(0, 6), focus.z + rnd(-15, 15), rnd(-0.3, 0.3), rnd(0.2, 0.8), rnd(-0.3, 0.3), 3, 0.12, 0.05, C('#ffe8b0'), 4, 1);
-      if (W.storm && chance(18)) this.smoke.add(focus.x - 25, rnd(0, 6), focus.z + rnd(-20, 20), 40, 0, 10, 1.3, 3, 5, WHITE, 0.8, 0.16, 0, 0, PUFF, 0.15);
+      if (W.storm && !this.rich && chance(18)) this.smoke.add(focus.x - 25, rnd(0, 6), focus.z + rnd(-20, 20), 40, 0, 10, 1.3, 3, 5, WHITE, 0.8, 0.16, 0, 0, PUFF, 0.15);
+      if (W.storm && this.rich && chance(14)) this.smoke.add(focus.x - 18, rnd(0.2, 5), focus.z + rnd(-16, 12), rnd(22, 34), rnd(-1, 2), rnd(5, 10), 1.4, rnd(0.04, 0.12), 0.08, SMOKE, 1, 1, 0, 1, CHIP);
       const md = this.moteDef; if (md && chance(md.n / 4)) this.glow.add(focus.x + rnd(-md.r, md.r) * 0.6, rnd(md.y[0], md.y[1]), focus.z + rnd(-md.r, md.r) * 0.6, rnd(-0.2, 0.2), md.flame ? 0.1 : 0.4, rnd(-0.2, 0.2), 4, md.flame ? 0.4 : 0.18, md.flame ? 0.3 : 0.1, C(md.color), 3, 1);
       this.struck = false;
       if (W.bolt && (this.boltT -= dt) <= 0) { this.boltT = rnd(3, 8); const a = rnd(0, 6.28), d = rnd(60, 160); col.setRGB(...W.bolt); this.bolt(focus.x + Math.cos(a) * d, focus.z + Math.sin(a) * d, col.getHex(), 160, 0.7); this.struck = true; }
     }
+    if (this.rich) { if (this.lit.length > 3) this.lit.sort((a, b) => Math.hypot(a.x - this.g.cam.position.x, a.z - this.g.cam.position.z) - Math.hypot(b.x - this.g.cam.position.x, b.z - this.g.cam.position.z)); this.air(); this.sky.u.uFlash.value = this.g.skyU.uFlash.value * 0.6; }
+    this.lit.length = 0; this.flames.flush(); this.debris.update(dt);
     this.glow.update(dt); this.smoke.update(dt); this.arrows.update(dt); this.ribbon.draw(this.g.cam.position);
   }
 }
