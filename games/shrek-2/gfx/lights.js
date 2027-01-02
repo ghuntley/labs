@@ -3,7 +3,7 @@ import * as THREE from '../vendor/three.module.min.js';
 import { GFX_TUNE } from './tiers.js';
 import { toColor, toVec3 } from './shared.js';
 
-const V = new THREE.Vector3(), F = new THREE.Vector3(), C = new THREE.Vector3(), M = new THREE.Matrix4(), MI = new THREE.Matrix4(), UP = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3();
+const V = new THREE.Vector3(), F = new THREE.Vector3(), C = new THREE.Vector3(), M = new THREE.Matrix4(), MI = new THREE.Matrix4(), UP = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(), PL = new THREE.Plane(), DOWN = new THREE.Vector3(0, -1, 0);
 
 export class SunShadows {
   constructor(scene) {
@@ -24,21 +24,34 @@ export class SunShadows {
     if (this.cascades > 1) this.scene.add(this.far); else this.far.removeFromParent();
     this.size = q.shadows || 512; this.force = true;
   }
-  fit(l, center, R, dir, reach) {
+  // cut: a height above which nothing casts (ceilings and beams of a room lit through its roof).
+  fit(l, center, R, dir, reach, cut = null) {
     const s = l.shadow, cam = s.camera, depth = reach;
-    if (cam.right !== R || cam.far !== depth + R * 1.5) { cam.left = -R; cam.right = R; cam.top = R; cam.bottom = -R; cam.near = 0.1; cam.far = depth + R * 1.5; cam.updateProjectionMatrix(); }
+    if (cam.right !== R || cam.far !== depth + R * 1.5 || s.cut) { cam.left = -R; cam.right = R; cam.top = R; cam.bottom = -R; cam.near = 0.1; cam.far = depth + R * 1.5; cam.updateProjectionMatrix(); s.cut = false; }
     // snap to texels in light space so edges hold still as the view moves
     M.lookAt(Z, V.copy(dir).negate(), Math.abs(dir.y) > 0.99 ? F.set(0, 0, 1) : UP); MI.copy(M).invert();
     const texel = 2 * R / this.size;
     C.copy(center).applyMatrix4(MI); C.x = Math.round(C.x / texel) * texel; C.y = Math.round(C.y / texel) * texel; C.applyMatrix4(M);
     l.target.position.copy(C); l.position.copy(C).addScaledVector(dir, depth);
     l.updateMatrixWorld(); l.target.updateMatrixWorld();
-    const range = cam.far - cam.near;
+    let range = cam.far - cam.near;
+    if (cut !== null) {
+      // lay the near plane flat at that height
+      s.updateMatrices(l);
+      PL.set(DOWN, cut).applyMatrix4(cam.matrixWorldInverse);
+      const n = PL.normal; let far = 1;
+      for (const x of [-R, R]) for (const y of [-R, R]) far = Math.max(far, n.x * x + n.y * y - n.z * cam.far + PL.constant);
+      const k = 2 / far, e = cam.projectionMatrix.elements;
+      e[2] = n.x * k; e[6] = n.y * k; e[10] = n.z * k; e[14] = PL.constant * k - 1;
+      cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
+      range = far / Math.max(-n.z, 0.2); s.cut = true;
+    }
     s.bias = -(texel * 1.2) / range; s.normalBias = texel * 1.6;
     s.needsUpdate = true;
   }
   // focus: point of interest. scale: size of the hero relative to a person.
-  update(cam, dir, L, focus, scale = 1, force = false) {
+  // room: { floor, ceiling } around the focus, for lighting indoors.
+  update(cam, dir, L, focus, scale = 1, force = false, room = null) {
     this.frame++;
     const fwd = cam.getWorldDirection(new THREE.Vector3());
     if (!this.cascades) { this.sun.target.position.copy(focus); this.sun.position.copy(focus).addScaledVector(dir, 80); return; }
@@ -51,16 +64,21 @@ export class SunShadows {
     const dist = cam.position.distanceTo(focus);
     near = Math.max(near, Math.min(far * 0.6, Math.ceil(dist * 0.9 / 4) * 4));
     if (!two) near = Math.min(far, near * 2.2);
-    // Indoors only nearby things cast shadows, so a roof or far wall never blacks out the room.
+    // Indoors nothing above head height casts, so a roof never blacks out the room.
     // With full shadow strength the whole building takes part.
-    const open = !inside || L.shadow >= 0.99, reach = open ? 90 * Math.min(k, 3) + near : L.shadowReach || 7;
+    const open = !inside || L.shadow >= 0.99;
+    let reach = open ? 90 * Math.min(k, 3) + near : L.shadowReach || 40, cut = null;
+    if (!open && !L.shadowReach) {
+      const fl = room ? room.floor : focus.y - 1.2, head = room?.ceiling ?? 6;
+      cut = fl + Math.min(GFX_TUNE.shadowIndoorCutM * Math.max(k, 0.6) + Math.max(0, head - 6) * 0.5, head * 0.78);
+    }
     for (const l of [this.sun, this.far]) { l.shadow.intensity = L.shadow; l.shadow.radius = L.soft * (this.size / 2048) * 1.2 + 0.6; }
     const c = new THREE.Vector3().copy(cam.position).addScaledVector(fwd, Math.min(dist, near) * 0.5 + near * 0.25);
     c.lerp(focus, 0.35);
-    this.fit(this.sun, c, near, dir, reach);
+    this.fit(this.sun, c, near, dir, reach, cut);
     if (two && (force || this.force || this.frame % GFX_TUNE.shadowFarEvery === 0 || !this.far.shadow.map)) {
       const f = new THREE.Vector3().copy(cam.position).addScaledVector(fwd, far * 0.55); f.y = focus.y;
-      this.fit(this.far, f, far, dir, open ? reach + far : reach * 1.5);
+      this.fit(this.far, f, far, dir, open ? reach + far : cut !== null ? reach + far : reach * 1.5, cut);
     }
     this.force = false;
     this.reach = two ? far : near;
@@ -115,10 +133,26 @@ export class Lamp extends THREE.Object3D {
   dispose() { this.remove(); }
 }
 
+// Is a wall standing between two points? Furniture and the fitting a lamp sits in do not count.
+function walled(world, a, b) {
+  const d = [b.x - a.x, b.y - a.y, b.z - a.z], len = Math.hypot(d[0], d[1], d[2]);
+  if (len < 1.5) return false;
+  const n = d.map(v => v / len), o = [a.x, a.y, a.z]; let gone = 0;
+  for (let i = 0; i < 3; i++) {
+    const h = world.ray(o, n, len - gone - 0.6, 'cam');
+    if (!h || !h.solid) return false;
+    const s = h.solid, tall = s.y1 - s.y0, wide = s.kind === 'cyl' ? s.r * 2 : Math.max(s.hx, s.hz) * 2;
+    if ((tall > 2.2 && wide > 2.5 && s.kind !== 'cyl') || s.tag === 'ceiling' || (wide > 6 && tall < 1.5)) return true;
+    const adv = h.t + 0.5; gone += adv; if (gone > len - 1) return false;
+    o[0] += n[0] * adv; o[1] += n[1] * adv; o[2] += n[2] * adv;
+  }
+  return false;
+}
+
 const flick = (t, s) => 0.5 * Math.sin(t * 11 + s) * Math.sin(t * 7.3 + s * 2) + 0.3 * Math.sin(t * 23 + s * 3) + 0.4 * Math.sin(t * 3.1 + s * 5);
 
 export class LightPool {
-  constructor(scene) { this.scene = scene; this.lamps = []; this.flashes = []; this.slots = []; this.serial = 0; this.since = 1; this.gain = 1; this.lastFlash = -9; this.clock = 0; }
+  constructor(scene) { this.scene = scene; this.lamps = []; this.flashes = []; this.slots = []; this.serial = 0; this.since = 1; this.gain = 1; this.world = null; this.reach = 1; this.lastFlash = -9; this.clock = 0; }
   setTier(q) {
     for (const s of this.slots) { s.l.removeFromParent(); s.l.target?.removeFromParent(); s.l.dispose?.(); if (s.lamp) s.lamp.slot = null; }
     this.slots = [];
@@ -164,6 +198,15 @@ export class LightPool {
       cand.push(l);
     }
     cand.sort((a, b) => b.score - a.score);
+    // lamps behind a wall would only shine through it
+    for (const l of cand) l.hidden = false;
+    if (this.world && cand.length) {
+      for (const l of cand.slice(0, this.slots.length * 2 + 2)) {
+        l.hidden = !l.spot && !l.def.through && l.def.kind !== 'window' && walled(this.world, l.world, this.eye || cam.position) && walled(this.world, l.world, cam.position);
+        if (l.hidden) l.score *= 0.15;
+      }
+      cand.sort((a, b) => b.score - a.score);
+    }
     const want = new Set();
     const free = { p: this.slots.filter(s => !s.spot).length - (this.flashes.length ? 1 : 0), s: this.slots.filter(s => s.spot).length };
     for (const l of cand) { const k = l.spot && free.s > 0 ? 's' : 'p'; if (free[k] > 0) { free[k]--; want.add(l); l.as = k; } }
@@ -209,8 +252,9 @@ export class LightPool {
       }
       if (!l) { L.intensity = 0; continue; }
       const fl = l.flicker ? 1 + flick(time, l.seed) * l.flicker * calm : 1;
-      l.out = l.intensity * l.w * fl * (l.fixedGain ? 1 : this.gain);
-      L.position.copy(l.world); L.color.copy(l.color); L.intensity = l.out; L.distance = l.distance; L.decay = l.decay;
+      l.veil = snap || l.veil === undefined ? (l.hidden ? 0.3 : 1) : l.veil + ((l.hidden ? 0.3 : 1) - l.veil) * Math.min(1, step);
+      l.out = l.intensity * l.w * fl * l.veil * (l.fixedGain ? 1 : this.gain);
+      L.position.copy(l.world); L.color.copy(l.color); L.intensity = l.out; L.distance = l.distance * (s.spot || l.fixedGain ? 1 : this.reach); L.decay = l.decay;
       if (s.spot) {
         if (l.target.parent) l.target.getWorldPosition(L.target.position); else if (l.parent && !l.def.target) L.target.position.copy(l.world).add(V.subVectors(l.target.position, l.position)); else L.target.position.copy(l.target.position);
         L.angle = l.angle; L.penumbra = l.penumbra;

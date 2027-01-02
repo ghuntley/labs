@@ -37,8 +37,8 @@ const OUT = `
 // Pinocchio's growing nose, running along +Z for data.len metres.
 export function nose(V, p) {
   const g = new THREE.Group(), m = V.R.material('wood_light', { tint: '#c89868', scale: 0.3 });
-  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.04, 1, 10).rotateX(Math.PI / 2).translate(0, 0, 0.5), m);
-  const tip = new THREE.Mesh(new THREE.SphereGeometry(0.035, 10, 8), m);
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.03, 1, 10).rotateX(Math.PI / 2).translate(0, 0, 0.5), m);
+  const tip = new THREE.Mesh(new THREE.SphereGeometry(0.022, 10, 8), m);
   shaft.userData.keepUv = true; shaft.castShadow = tip.castShadow = true; g.add(shaft, tip);
   g.userData.update = (dt, d) => { const l = Math.max(0.02, d.len || 0.1); shaft.scale.z = l; tip.position.z = l; };
   g.userData.update(0, p.data); return g;

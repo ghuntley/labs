@@ -4,9 +4,9 @@ export const MODELS = {
   // tavern and road
   milkjug: [0.2, 0.3, 0.2], vial: [0.1, 0.22, 0.1], roadblock: [8, 1.4, 1],
   // red carpet
-  rope_line: [0.3, 1, 6], grandstand: [12, 4, 4], crumbs: [1, 0.05, 1], litter: [1, 0.8, 2.2], balloon: [10, 16, 10],
+  rope_line: [0.3, 1, 6], grandstand: [12, 4, 4], crumbs: [1, 0.05, 1], litter: [1, 0.8, 2.2], balloon: [10, 16, 10], limo: [2.2, 2.6, 12], fairycar: [2.6, 3.2, 5],
   // swamp house and arrest
-  wings: [0.5, 0.15, 0.5], snack: [0.12, 0.06, 0.06], net: [1.2, 1.2, 1.2], cage: [2, 2.4, 0.1],
+  wings: [0.5, 0.15, 0.5], snack: [0.12, 0.06, 0.06], net: [1.2, 1.2, 1.2], cage: [2, 2.4, 0.1], mirror: [1.6, 2.5, 0.5], wagon: [2.4, 3, 4.5],
   // tea
   teapot: [0.3, 0.25, 0.22], teacup: [0.16, 0.09, 0.16], teatray: [0.6, 0.05, 0.4],
   // prison

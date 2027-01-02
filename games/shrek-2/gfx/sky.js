@@ -16,40 +16,92 @@ export function fullscreen() {
   return (r, mat, target) => { mesh.material = mat; r.setRenderTarget(target); r.render(mesh, cam); };
 }
 
-// Tileable 3D noise: R billowy base shape, G finer erosion.
-function noise3D(N = 48) {
-  const R = rng(11), data = new Uint8Array(N * N * N * 4);
+// Tileable 3D noise: R billowy base shape, G finer billows, B smooth variation.
+function noise3D(N = 64) {
+  const R = rng(11), data = new Uint8Array(N * N * N * 4), M = N ** 3;
+  // Each feature point stamps its distance into the voxels around it.
   const worley = cells => {
-    const pts = Float32Array.from({ length: cells * cells * cells * 3 }, () => R()), out = new Float32Array(N * N * N);
-    for (let z = 0, i = 0; z < N; z++) for (let y = 0; y < N; y++) for (let x = 0; x < N; x++, i++) {
-      const fx = x / N * cells, fy = y / N * cells, fz = z / N * cells, cx = fx | 0, cy = fy | 0, cz = fz | 0; let best = 9;
-      for (let k = -1; k <= 1; k++) for (let j = -1; j <= 1; j++) for (let l = -1; l <= 1; l++) {
-        const a = cx + l, b = cy + j, c = cz + k, p = (((c + cells) % cells * cells + (b + cells) % cells) * cells + (a + cells) % cells) * 3;
-        const dx = a + pts[p] - fx, dy = b + pts[p + 1] - fy, dz = c + pts[p + 2] - fz, d = dx * dx + dy * dy + dz * dz; if (d < best) best = d;
+    const pts = Float32Array.from({ length: cells ** 3 * 3 }, () => 0.1 + R() * 0.8), out = new Float32Array(M).fill(1), per = N / cells, mask = N - 1;
+    const dxs = new Float32Array(2 * per + 1);
+    for (let c = 0; c < cells ** 3; c++) {
+      const px = (c % cells + pts[c * 3]) * per, py = (((c / cells) | 0) % cells + pts[c * 3 + 1]) * per, pz = (((c / (cells * cells)) | 0) + pts[c * 3 + 2]) * per;
+      const x0 = Math.ceil(px - per), x1 = Math.floor(px + per), y0 = Math.ceil(py - per), y1 = Math.floor(py + per), z0 = Math.ceil(pz - per), z1 = Math.floor(pz + per), inv = 1 / (per * per);
+      for (let x = x0; x <= x1; x++) dxs[x - x0] = (x - px) * (x - px) * inv;
+      for (let z = z0; z <= z1; z++) {
+        const dz = (z - pz) * (z - pz) * inv, oz = (z & mask) * N;
+        for (let y = y0; y <= y1; y++) {
+          const dyz = dz + (y - py) * (y - py) * inv; if (dyz >= 1) continue;
+          const o = (oz + (y & mask)) * N;
+          for (let x = x0; x <= x1; x++) { const d = dyz + dxs[x - x0], i = o + (x & mask); if (d < out[i]) out[i] = d; }
+        }
       }
-      out[i] = 1 - Math.min(1, Math.sqrt(best));
     }
+    for (let i = 0; i < M; i++) out[i] = 1 - Math.sqrt(out[i]);
     return out;
   };
   const value = cells => {
-    const g = Float32Array.from({ length: cells ** 3 }, () => R()), out = new Float32Array(N ** 3), at = (x, y, z) => g[((z % cells) * cells + (y % cells)) * cells + (x % cells)];
-    const s = t => t * t * (3 - 2 * t);
-    for (let z = 0, i = 0; z < N; z++) for (let y = 0; y < N; y++) for (let x = 0; x < N; x++, i++) {
-      const fx = x / N * cells, fy = y / N * cells, fz = z / N * cells, a = fx | 0, b = fy | 0, c = fz | 0, tx = s(fx - a), ty = s(fy - b), tz = s(fz - c);
-      const L = (p, q, t) => p + (q - p) * t;
-      out[i] = L(L(L(at(a, b, c), at(a + 1, b, c), tx), L(at(a, b + 1, c), at(a + 1, b + 1, c), tx), ty), L(L(at(a, b, c + 1), at(a + 1, b, c + 1), tx), L(at(a, b + 1, c + 1), at(a + 1, b + 1, c + 1), tx), ty), tz);
+    const g = Float32Array.from({ length: cells ** 3 }, () => R()), out = new Float32Array(M), per = N / cells;
+    const w = Float32Array.from({ length: per }, (_, i) => { const t = i / per; return t * t * (3 - 2 * t); });
+    const at = (x, y, z) => g[((z % cells) * cells + (y % cells)) * cells + (x % cells)];
+    for (let c = 0; c < cells; c++) for (let b = 0; b < cells; b++) for (let a = 0; a < cells; a++) {
+      const p000 = at(a, b, c), p100 = at(a + 1, b, c), p010 = at(a, b + 1, c), p110 = at(a + 1, b + 1, c), p001 = at(a, b, c + 1), p101 = at(a + 1, b, c + 1), p011 = at(a, b + 1, c + 1), p111 = at(a + 1, b + 1, c + 1);
+      for (let z = 0; z < per; z++) {
+        const tz = w[z], q00 = p000 + (p001 - p000) * tz, q10 = p100 + (p101 - p100) * tz, q01 = p010 + (p011 - p010) * tz, q11 = p110 + (p111 - p110) * tz;
+        for (let y = 0; y < per; y++) {
+          const ty = w[y], l = q00 + (q01 - q00) * ty, r = q10 + (q11 - q10) * ty - l, o = ((c * per + z) * N + b * per + y) * N + a * per;
+          for (let x = 0; x < per; x++) out[o + x] = l + r * w[x];
+        }
+      }
     }
     return out;
   };
-  const w1 = worley(4), w2 = worley(8), w3 = worley(12), v1 = value(4), v2 = value(8), v3 = value(16);
-  for (let i = 0; i < N ** 3; i++) {
-    const w = w1[i] * 0.6 + w2[i] * 0.28 + w3[i] * 0.12, v = v1[i] * 0.55 + v2[i] * 0.3 + v3[i] * 0.15;
-    data[i * 4] = Math.min(255, Math.max(0, ((w * 0.6 + v * 0.4 - 0.5) * 2.6 + 0.5) * 255));
-    data[i * 4 + 1] = Math.min(255, Math.max(0, ((w2[i] * 0.5 + w3[i] * 0.5 - 0.48) * 2.2 + 0.5) * 255));
-    data[i * 4 + 2] = v2[i] * 255; data[i * 4 + 3] = 255;
-  }
+  const w1 = worley(4), w2 = worley(8), w3 = worley(16), v1 = value(4), v2 = value(8), v3 = value(16);
+  const a = new Float32Array(M), b = new Float32Array(M), c = new Float32Array(M);
+  for (let i = 0; i < M; i++) { a[i] = w1[i] * 0.55 + w2[i] * 0.3 + w3[i] * 0.15 + (v1[i] - 0.5) * 0.35; b[i] = w2[i] * 0.55 + w3[i] * 0.45; c[i] = v1[i] * 0.5 + v2[i] * 0.3 + v3[i] * 0.2; }
+  [a, b, c].forEach((f, k) => {
+    let mean = 0, sq = 0; for (let i = 0; i < M; i++) mean += f[i]; mean /= M; for (let i = 0; i < M; i++) sq += (f[i] - mean) * (f[i] - mean);
+    const g = 0.16 / Math.sqrt(sq / M);
+    for (let i = 0; i < M; i++) data[i * 4 + k] = Math.min(255, Math.max(0, ((f[i] - mean) * g + 0.5) * 255));
+  });
+  for (let i = 0; i < M; i++) data[i * 4 + 3] = 255;
   const t = new THREE.Data3DTexture(data, N, N, N);
   t.format = THREE.RGBAFormat; t.minFilter = t.magFilter = THREE.LinearFilter; t.wrapS = t.wrapT = t.wrapR = THREE.RepeatWrapping; t.unpackAlignment = 1; t.needsUpdate = true;
+  return t;
+}
+
+// Where clouds gather. R, G: two sets of scattered heaps of puffs; the second joins as cover rises.
+// B: rolling noise for overcast decks and for how tall heaps grow.
+function weatherMap(N = 256) {
+  const R = rng(5), M = N * N, sets = [new Float32Array(M), new Float32Array(M)], c = new Float32Array(M);
+  const value = (cells, out, k) => {
+    const g = Float32Array.from({ length: cells * cells }, () => R()), s = t => t * t * (3 - 2 * t);
+    for (let y = 0, i = 0; y < N; y++) for (let x = 0; x < N; x++, i++) {
+      const fx = x / N * cells, fy = y / N * cells, p = fx | 0, q = fy | 0, tx = s(fx - p), ty = s(fy - q), p1 = (p + 1) % cells, q1 = (q + 1) % cells;
+      const u = g[q * cells + p] + (g[q * cells + p1] - g[q * cells + p]) * tx, v = g[q1 * cells + p] + (g[q1 * cells + p1] - g[q1 * cells + p]) * tx;
+      out[i] += (u + (v - u) * ty) * k;
+    }
+  };
+  value(5, c, 0.4); value(10, c, 0.3); value(20, c, 0.2); value(40, c, 0.1);
+  const puff = (a, cx, cy, r, k) => {
+    const rx = r * 1.5, ry = r;
+    for (let y = Math.floor(cy - ry); y <= cy + ry; y++) for (let x = Math.floor(cx - rx); x <= cx + rx; x++) {
+      const dx = (x - cx) / rx, dy = (y - cy) / ry, d = 1 - dx * dx - dy * dy; if (d <= 0) continue;
+      const i = ((y % N + N) % N) * N + ((x % N + N) % N), v = d * (2 - d) * k, o = a[i];
+      a[i] = Math.min(1, Math.max(o, v) + Math.min(o, v) * 0.35 * (1 - Math.max(o, v)));
+    }
+  };
+  const COUNT = 72;
+  for (let i = 0; i < COUNT; i++) {
+    const a = sets[i % 3 === 0 ? 0 : 1], cx = ((i * 0.7548777 + R() * 0.08) % 1) * N, cy = ((i * 0.5698403 + R() * 0.08) % 1) * N;
+    const big = R() ** 1.6, s = 5 + big * 10, n = 3 + (R() * 4 | 0), k = 0.55 + 0.45 * R();
+    puff(a, cx, cy, s * 1.1, k);
+    for (let j = 0; j < n; j++) puff(a, cx + (R() - 0.5) * s * 3.2, cy + (R() - 0.5) * s * 1.6, s * (0.55 + R() * 0.5), k * 0.85);
+    for (let j = 0; j < 2; j++) if (R() < 0.6) puff(a, cx + (R() - 0.5) * s * 7, cy + (R() - 0.5) * s * 4, 3 + R() * 2.5, k * 0.7);
+  }
+  const data = new Uint8Array(M * 4), q8 = v => Math.min(255, Math.max(0, v * 255));
+  for (let i = 0; i < M; i++) { data[i * 4] = q8(sets[0][i]); data[i * 4 + 1] = q8(sets[1][i]); data[i * 4 + 2] = q8((c[i] - 0.5) * 2.6 + 0.5); data[i * 4 + 3] = 255; }
+  const t = new THREE.DataTexture(data, N, N);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true;
   return t;
 }
 
@@ -71,7 +123,10 @@ vec3 skyBase(vec3 d){
   float s = max(dot(d, L), 0.), k = uP.w;
   // broad glow that hugs the horizon, and a tighter halo
   float band = exp(-h * 5. / k) * pow(max(dot(normalize(vec3(d.x, 0., d.z) + 1e-5), normalize(vec3(L.x, 0., L.z) + 1e-5)) * .5 + .5, 0.), 3.) * (1. - smoothstep(.1, .6, L.y));
-  c += uGlowC * uP.z * (pow(s, 8. / k) * .18 + pow(s, 60. / k) * .4 + band * .25);
+  float low = 1. - smoothstep(.25, .7, L.y);
+  float broad = s2Sat(uP.z * (pow(s, 6. / k) * mix(.12, .3, low) + band * .45));
+  c = mix(c, max(uGlowC, c * .6) * 1.05, broad * .8);
+  c += uGlowC * uP.z * pow(s, 60. / k) * .3;
   return c;
 }
 vec3 skyFog(vec3 c, vec3 d){
@@ -89,60 +144,92 @@ const CLOUDS = steps => /* glsl */`
 precision highp sampler3D;
 varying vec2 vUv;
 ${SKY_PARS}
-uniform sampler3D tN3;
-const float R0 = 22., B0 = 1., B1 = 1.75;
-float cover(vec2 p){
-  vec2 q = p * .022 / uC.x + uC.zw;
-  float n = textureLod(tNoise, q, 0.).r * .6 + textureLod(tNoise, q * 2.3 + .3, 0.).g * .4;
-  n = s2Sat((n - .5) * 2.4 + .5);
-  float k = uQ.w;
-  return s2Sat((n - (1. - k) * .95 + .1) * 3. + max(k - .7, 0.) * 3.) * smoothstep(0., .1, k);
+uniform sampler3D tN3; uniform sampler2D tWeather;
+// kilometres, over a small planet that brings the far clouds down to the horizon
+const float R0 = 60., B0 = 1.6, TH = 1.1;
+float gDeck;
+vec3 cover(vec2 p){
+  vec3 w = textureLod(tWeather, p / (30. * uC.x) + uC.zw, 0.).rgb;
+  // fewer heaps straight overhead, where they would loom
+  float k = uQ.w - .15 * (1. - smoothstep(1., 5., length(p))) * (1. - gDeck);
+  float a = s2Sat((w.r - mix(.75, .1, s2Sat(k * 3.))) * 1.6), b = s2Sat((w.g - mix(1., .1, s2Sat((k - .18) * 1.8))) * 1.6);
+  float c = max(a, b);
+  c = max(c, gDeck * s2Sat(.55 + .7 * (w.b - .4) + max(w.r, w.g) * .3));
+  return vec3(c * smoothstep(0., .06, uQ.w), s2Sat(w.b * .7 + max(w.r, w.g) * .4), w.b);
 }
-float dens(vec3 p, float h, int fine){
+float hgt(vec3 p){ return (length(p) - R0 - B0) / TH; }
+// fine: 0 coarse, 1 with billows
+float dens(vec3 p, float h, float fine){
   if (h < 0. || h > 1.) return 0.;
-  float cv = cover(p.xz);
-  if (cv <= 0.) return 0.;
-  float top = mix(.45, 1., cv);
-  float prof = smoothstep(0., .12, h) * (1. - smoothstep(top * .2, top, h));
-  vec3 q = p * .32 / uC.x + vec3(uC.z, .3, uC.w);
-  float n = textureLod(tN3, q, 0.).r;
-  float d = s2Sat((cv * prof * 1.25 - (1. - n) * .95) * 3.);
-  if (fine > 0 && d > 0. && d < 1.) d = s2Sat((d - (1. - textureLod(tN3, q * 3.7, 0.).g) * .4) * 1.5);
+  vec3 cv = cover(p.xz);
+  if (cv.x <= .001) return 0.;
+  // each column is a dome: flat beneath, rounded above. A deck hangs in lumps instead.
+  float top = min((.4 + .6 * cv.y) * (.15 + .95 * cv.x), .95);
+  float y = h / top;
+  vec3 q = p * .5 / uC.x + vec3(uC.z * 7., .3, uC.w * 7.);
+  float prof = smoothstep(0., .07, h) * (1. - smoothstep(.1, 1.15, y));
+  float body = prof * mix(.3, 1.05, cv.x);
+  if (body <= .01 && gDeck <= 0.) return 0.;
+  vec3 n = textureLod(tN3, q, 0.).rgb;
+  float d = s2Sat((body - (1. - n.r) * .8 - .05) * 3.);
+  if (gDeck > 0.) {
+    float low = .02 + .4 * cv.z + .25 * (1. - n.r);
+    float deck = smoothstep(low, low + .25, h) * (1. - smoothstep(.7, 1., h)) * (.3 + .7 * cv.x);
+    d = mix(d, deck, gDeck);
+  }
+  if (fine > 0. && d > 0. && d < 1.) {
+    float e = 1. - textureLod(tN3, q * 2.7 + .5, 0.).g;
+    e = mix(1. - e, e, smoothstep(.05, .25, h)) * .4 * fine * (1. - gDeck * .7);
+    d = s2Sat((d - e) / (1. - e));
+  }
   return d;
 }
 float shell(vec3 ro, vec3 rd, float r){ float b = dot(ro, rd), c = dot(ro, ro) - r * r; return -b + sqrt(max(b * b - c, 0.)); }
-float hgt(vec3 p){ return (length(p) - R0 - B0) / (B1 - B0); }
+float hg(float mu, float g){ return (1. - g * g) / pow(1. + g * g - 2. * g * mu, 1.5); }
 void main(){
+  gDeck = smoothstep(.6, .9, uQ.w);
   vec3 d = domeDir(vUv);
   vec3 S = uQ.y > 0. && uP.x <= 0. ? uMoonD : uDiscD;
-  vec3 L = normalize(vec3(S.x, max(S.y, .3), S.z));
+  // a low sun still lights the tops of clouds from a little above
+  vec3 L = normalize(vec3(S.x, max(S.y, .28), S.z));
   vec3 ro = vec3(0., R0, 0.);
-  float t0 = shell(ro, d, R0 + B0), t1 = min(shell(ro, d, R0 + B1), t0 + 4.5);
-  float st = (t1 - t0) / ${steps}.;
+  float t0 = shell(ro, d, R0 + B0), t1 = min(shell(ro, d, R0 + B0 + TH), t0 + 7.);
+  float span = t1 - t0, st = max(span / ${steps}., .03);
   float j = s2Ign(gl_FragCoord.xy);
   float T = 1., tHit = 0., wHit = 0.; vec3 acc = vec3(0.);
-  float mu = max(dot(d, S), 0.);
+  float mu = dot(d, S);
+  float phase = mix(hg(mu, .6), hg(mu, -.25), .35);
+  float fine = ${steps > 16 ? '1.' : '0.'} * (1. - smoothstep(8., 16., t0));
+  float t = t0 + st * j;
   for (int i = 0; i < ${steps}; i++) {
-    float t = t0 + (float(i) + j) * st;
     vec3 p = ro + d * t; float h = hgt(p);
-    float dn = dens(p, h, ${steps > 16 ? 1 : 0});
+    float dn = dens(p, h, fine);
     if (dn > .01) {
-      float od = 0.;
-      for (int k = 0; k < ${steps > 20 ? 5 : 3}; k++) { float s = ${steps > 20 ? '.05 * exp2(float(k))' : '.08 * exp2(float(k) * 1.5)'}; vec3 q = p + L * s; od += dens(q, hgt(q), 0) * s * ${steps > 20 ? '.7' : '1.'}; }
-      float lit = max(exp(-od * 5.), exp(-od * 1.2) * .35);
-      float amb = s2Sat(h * 1.6);
-      vec3 c = mix(uCloudS * (.75 + .45 * amb), uCloudC * 1.1, s2Sat(lit * (.6 + .5 * amb) + amb * .12));
-      c += uGlowC * uP.z * (pow(mu, 12.) * .6 * (1. - dn * .6) + pow(mu, 3.) * .1) * (.25 + lit);
-      float a = 1. - exp(-dn * st * 14.);
+      float od = dn * .03, s = .04;
+      for (int k = 0; k < ${steps > 20 ? 6 : 3}; k++) { vec3 q = p + L * s; od += dens(q, hgt(q), 0.) * s * ${steps > 20 ? '.8' : '1.5'}; s *= ${steps > 20 ? '1.9' : '2.8'}; }
+      od *= 14.;
+      // light that gets straight through, and light that has bounced about inside
+      float direct = exp(-od), multi = exp(-od * .25) * .5;
+      float powder = mix(1. - exp(-dn * 2.5 - .3), 1., .45);
+      float lit = (direct * (.8 + .2 * min(phase, 3.)) + multi) * powder;
+      float amb = s2Sat(h * 1.8 + .1);
+      vec3 shade = uCloudS * (.72 + .45 * amb);
+      float kk = s2Sat(lit * (.45 + .7 * amb) - .08);
+      if (gDeck > 0.) { vec3 cv = cover(p.xz); float n = textureLod(tN3, p * vec3(.2, .3, .2) / uC.x, 0.).b; kk = mix(kk, s2Sat((cv.z - .5) * 1.3 + (n - .5) * 1.2 + .45 + (h - .3) * .8), gDeck); }
+      vec3 c = mix(shade, uCloudC * 1.08, kk);
+      // silver lining where thin cloud stands before the sun
+      c += uGlowC * uP.z * min(hg(mu, .75), 10.) * .03 * exp(-od * .5);
+      float a = 1. - exp(-dn * st * mix(18., 6., gDeck));
       acc += T * a * c; tHit += T * a * t; wHit += T * a; T *= 1. - a;
-      if (T < .03) break;
+      if (T < .02) break;
     }
+    t += st;
   }
   float a = 1. - T;
   float dist = wHit > 0. ? tHit / wHit : t0;
-  float haze = 1. - exp(-max(dist - 2., 0.) * .09);
-  acc = mix(acc, skyBase(d) * a, haze * .75);
-  gl_FragColor = vec4(acc, a) * smoothstep(.0, .05, d.y);
+  float haze = 1. - exp(-max(dist - 3., 0.) * .07);
+  acc = mix(acc, skyBase(d) * a, haze * .8);
+  gl_FragColor = vec4(acc, a) * smoothstep(.0, .06, d.y);
 }`;
 
 const DOME_VERT = 'varying vec3 vDir; void main(){ vDir = position; vec4 p = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.); gl_Position = p.xyww; }';
@@ -176,9 +263,9 @@ void main(){
       c += vec3(.02, .025, .05) * mw * uQ.x * up;
     }
     if (uC.y > 0. && d.y > 0.) {
-      vec2 p = mat2(.8, .6, -.6, .8) * (d.xz / (d.y + .3));
-      float n = texture2D(tNoise, p * vec2(.18, .4) + uC.zw).r * .6 + texture2D(tNoise, p * vec2(.35, 1.1)).g * .4;
-      c = mix(c, uCloudC, smoothstep(.55, .9, n) * uC.y * .35 * smoothstep(.08, .4, d.y));
+      vec2 p = mat2(.8, .6, -.6, .8) * (d.xz / (d.y + .6));
+      float n = texture2D(tNoise, p * vec2(.3, .6) + uC.zw).r * .6 + texture2D(tNoise, p * vec2(.5, 1.4)).g * .4;
+      c = mix(c, uCloudC, smoothstep(.5, 1., n) * uC.y * .35 * smoothstep(.1, .45, d.y));
     }
     // sun
     if (uP.x > 0.) {
@@ -187,7 +274,8 @@ void main(){
       float limb = 1. - .3 * smoothstep(0., r, a);
       float big = smoothstep(.04, .1, r);
       c += uDiscC * uP.x * exp(-max(a - r, 0.) / (r * .8 + .01)) * mix(.8, .5, big);
-      c = mix(c, mix(uDiscC, vec3(1.2, 1.1, .8), .6 * big) * mix(16., 4., big) * limb * max(uP.x, .5), disc * smoothstep(-.02, .01, d.y));
+      float faint = 1. - smoothstep(.3, .7, uP.x);
+      c = mix(c, mix(uDiscC, vec3(1.2, 1.1, .8), .6 * big) * mix(mix(16., 4., big), 2.5, faint) * limb * max(uP.x, .5), disc * smoothstep(-.02, .01, d.y) * (1. - faint * .4));
     }
     // moon
     if (uQ.y > 0.) {
@@ -267,7 +355,7 @@ export class Sky {
     this.u = {
       uTop: c3(), uMid: c3(), uHor: c3(), uGround: c3(), uGlowC: c3(), uDiscD: u(new THREE.Vector3(0, 1, 0)), uDiscC: c3(), uMoonD: u(new THREE.Vector3(0, 1, 0)), uCloudC: c3(), uCloudS: c3(),
       uP: u(new THREE.Vector4()), uQ: u(new THREE.Vector4()), uC: u(new THREE.Vector4(1, 0, 0.13, 0.37)),
-      uFog: u(new THREE.Vector4()), uFogP: u(new THREE.Vector4()), uFogSun: U.s2FogSun, uFogD: U.s2SunDir, uTime: U.s2Time, uFlash: u(0), tNoise: U.s2Noise, tClouds: u(null), tN3: u(null),
+      uFog: u(new THREE.Vector4()), uFogP: u(new THREE.Vector4()), uFogSun: U.s2FogSun, uFogD: U.s2SunDir, uTime: U.s2Time, uFlash: u(0), tNoise: U.s2Noise, tClouds: u(null), tN3: u(null), tWeather: u(null),
     };
     this.e = { ...this.u, tHdri: u(null), uAmb: c3(), uHdriK: c3(), uGroundL: c3(), uSkyK: c3(), uKey: c3(), uE: u(new THREE.Vector4()) };
     this.mesh = new THREE.Mesh(new THREE.SphereGeometry(10, 32, 16), new THREE.MeshBasicMaterial());
@@ -283,7 +371,7 @@ export class Sky {
     this.mesh.material.dispose(); this.cloudMat?.dispose(); this.envMat?.dispose(); this.cloudRT?.dispose(); this.cloudRT = null; this.cloudMat = null;
     this.mesh.material = new THREE.ShaderMaterial({ uniforms: this.u, defines, vertexShader: DOME_VERT, fragmentShader: DOME, side: THREE.BackSide, depthWrite: false, depthFunc: THREE.LessEqualDepth, fog: false });
     if (steps) {
-      this.n3 ||= noise3D(); this.u.tN3.value = this.n3;
+      this.n3 ||= noise3D(); this.u.tN3.value = this.n3; this.u.tWeather.value ||= weatherMap();
       const w = Math.round(q.sky * 2.5 / 64) * 64;
       this.cloudRT = new THREE.WebGLRenderTarget(w, w / 4, { type: THREE.HalfFloatType, depthBuffer: false, generateMipmaps: false, wrapS: THREE.RepeatWrapping });
       this.cloudMat = new THREE.ShaderMaterial({ uniforms: this.u, vertexShader: FSQ_VERT, fragmentShader: CLOUDS(steps * 2), depthTest: false, depthWrite: false });

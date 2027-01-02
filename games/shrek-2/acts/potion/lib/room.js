@@ -1,5 +1,5 @@
 // Finds usable spots in fiona-room, which another act owns. Everything derives from its marks and solids.
-import { rel, clear, offset, yawTo, flatDist } from './kit.js';
+import { clear, offset, yawTo, flatDist, W } from './kit.js';
 
 // Top of the furniture just ahead of a mark.
 function surfaceAhead(g, m, fallback, reach = 1.6) {
@@ -37,11 +37,35 @@ export function room(g) {
   R.headWall = (side, u) => [...offset([R.bedMid[0], 0, R.bedMid[2]], l[3], side, u, -head + 0.08), l[3]];
   R.getUp = clear(g, offset([R.bedMid[0], 0, R.bedMid[2]], l[3], R.bedSide * (R.bedHalf + 1.5), 0, 0.6), 0.45, 0);
   R.getUp[3] = yawTo(R.getUp, R.center);
+  // The furnished room has dressing without collision. Keep cameras and feet out of it.
+  R.known = !!g.stageDef.marks.dollhouse && Math.abs(l[0] - 4.3) < 0.3 && Math.abs(l[2] + 2.1) < 0.3;
+  if (R.known) {
+    R.clockAt = [5.92, 1.85, 0.75, W];
+    R.mantelTop = (side = 0) => [-1 - side, 1.4, 4.37, Math.PI];
+    R.hearth = [-1, 0.4, 4.6];
+    R.getUp = [3.6, 0, 0.9, -2.2];
+    if (!g.world.potRoom) {
+      g.world.potRoom = true;
+      const add = (x0, y0, z0, x1, y1, z1, walk = false) => g.world.add({ min: [x0, y0, z0], max: [x1, y1, z1], walk, cam: false, tag: 'dressing' });
+      for (const x of [2.85, 5.75]) for (const z of [-2.75, -0.25]) add(x - 0.22, 0, z - 0.22, x + 0.22, 3.4, z + 0.22);
+      add(2.8, 3.0, -2.8, 5.8, 3.5, -0.2); add(5.7, 0, -2.75, 5.9, 1.7, -0.25);
+      for (const z of [-3.35, 0.35]) add(5.35, 0, z - 0.3, 5.9, 0.7, z + 0.3, true);
+      add(5.05, 0, 1.65, 5.6, 0.95, 2.95, true); add(5.2, 0, 4.2, 5.9, 1.4, 4.9, true); add(2.35, 0, 4.15, 2.85, 0.45, 4.65, true);
+      add(-2.2, 1.4, 4.5, 0.2, 5, 5); add(-0.6, 3.6, -0.3, 0.6, 4.6, 0.9);
+    }
+  }
   R.spot = (x, z) => clear(g, [x, 0, z], 0.45, 0);
   R.between = (a, b, t, side = 0) => { const A = R[a] || a, B = R[b] || b, y = yawTo(A, B); return clear(g, offset([A[0] + (B[0] - A[0]) * t, 0, A[2] + (B[2] - A[2]) * t], y, side, 0, 0), 0.4, 0); };
   return R;
 }
 
 // Lay an actor in bed. Lying poses put the head behind the origin.
-export function inBed(a, m) { a.mode = 'fixed'; a.place(offset(m, m[3], 0, 0.05, 0.3), m[3]); a.idle('sleep'); a.data.seat = 0; return a; }
+export function inBed(a, m) { a.mode = 'fixed'; a.place(offset(m, m[3], 0, 0.08, 0.25), m[3]); a.idle('sleep'); a.data.seat = 0; return a; }
 export function outOfBed(a, at) { a.mode = 'ground'; a.idle('idle'); a.stopMove(); a.roll = 0; a.place(at); return a; }
+
+// Keep the open door leaves out of camera lines.
+export function openLeaves(g, R, on = true) {
+  if (!R.known) return;
+  if (!g.world.potLeaves) g.world.potLeaves = [1.1, 2.9].map(z => g.world.add({ min: [-6.1, 0, z - 0.1], max: [-5.2, 2.8, z + 0.1], walk: false, cam: false, off: true, tag: 'dressing' }));
+  for (const s of g.world.potLeaves) s.off = !on;
+}

@@ -8,6 +8,7 @@ import { PRESETS } from './presets.js';
 import { resolve, blend, sceneLevel, luma } from './look.js';
 import { Sky } from './sky.js';
 import { SunShadows, LightPool } from './lights.js';
+import { chooseFocus } from './focus.js';
 import { Post } from './post.js';
 import { Contacts } from './contacts.js';
 import { makeVolume, Mirrors, VOLUME_LAYER, volumeView } from './effects.js';
@@ -39,7 +40,7 @@ export async function createRenderer(canvas, o = {}) {
   const autoTier = o.tier && TIERS[o.tier] ? null : pickTier(gpuName(gl), { mobile, memory: navigator.deviceMemory || 8, cores: navigator.hardwareConcurrency || 8 });
   let tier = TIERS[o.tier] ? o.tier : capture && !o.tier ? 'high' : autoTier || 'high';
   let auto = !TIERS[o.tier] && !capture;
-  const tierOf = t => { const q = { ...TIERS[t] }; if (!hdr) Object.assign(q, { post: false, mirror: 0, probe: 0, clouds: 0, msaa: 0 }); return q; };
+  const tierOf = t => { const q = { ...TIERS[t] }; if (!hdr) Object.assign(q, { post: false, mirror: 0, clouds: 0, msaa: 0 }); return q; };
   let q = tierOf(tier);
 
   renderer.shadowMap.type = THREE.PCFShadowMap; renderer.info.autoReset = false;
@@ -87,8 +88,8 @@ export async function createRenderer(canvas, o = {}) {
     const fl = stage.floor;
     U.s2Fog.value.set(L.fogC[0], L.fogC[1], L.fogC[2], L.fogD); U.s2FogP.value.set(fl + L.fogH, L.fogFall, L.fogMax, L.fogStart); setC(U.s2FogSun.value, L.fogSun);
     const ws = Math.hypot(L.windX, L.windZ); U.s2Wind.value.set(ws > 1e-4 ? L.windX / ws : 1, ws > 1e-4 ? L.windZ / ws : 0, ws, 0);
-    U.s2Env.value.set(fl, L.wet, L.snow, L.age); U.s2Misc.value.y = L.glowK; U.s2Air.value.set(L.dapple, L.interior ? 1 : 0, 0, 0);
-    pool.gain = L.lamps;
+    U.s2Env.value.set(fl, L.wet, L.snow, L.age); U.s2Misc.value.y = L.glowK; U.s2Air.value.set(L.dapple, L.interior ? 1 : 0, L.gaps, 0);
+    pool.gain = L.lamps; pool.reach = L.lampReach; if (L.interior) stage.indoors = true;
     sky.set(L);
     if (hdr) { hemi.intensity = 0; scene.environmentIntensity = 1; }
     else { setC(hemi.color, L.amb); setC(hemi.groundColor, L.groundLit); hemi.intensity = Math.PI * 1.1; }
@@ -374,7 +375,23 @@ export async function createRenderer(canvas, o = {}) {
       sky.u.uFlash.value = bolt * 0.5;
       if (hdr && (look.pulse > 0 || bolt > 0 || envMoved)) { scene.environmentIntensity = (look.pulse > 0 ? 0.6 + 0.4 * pulse + (pulse - 1) : 1) * (1 + bolt * 1.5); envMoved = look.pulse > 0 || bolt > 0; }
 
-      shadows.update(camera, U.s2SunDir.value, look, focusPt, k, cut || capture);
+      const world = g?.world || null;
+      let room = null;
+      if (look.interior) {
+        if (cut || frame % 15 === 0 || !stage.room) {
+          const x = focusPt.x, z = focusPt.z, y = focusPt.y + 0.3;
+          let fl = world ? world.ground(x, y, z, 0.2)?.y : groundAt(x, z);
+          if (fl === undefined || fl === null || y - fl > 8) fl = stage.floor;
+          // stand on the floor, not on a table under the focus
+          if (world && !(pl && g.cam?.mode === 'follow')) { const b = world.base(x, z); if (b !== null && b !== undefined && fl - b < 1.3) fl = b; }
+          const up = world?.ray([x, fl + 1, z], [0, 1, 0], 40, 'cam');
+          stage.room = { floor: fl, ceiling: up && up.t > 0.8 ? up.t + 1 : undefined };
+        }
+        room = stage.room;
+      }
+      shadows.update(camera, U.s2SunDir.value, look, focusPt, k, cut || capture, room);
+      pool.world = world && (look.interior || stage.indoors) ? world : null;
+      if (pool.world) { pool.eye = (pool.eye || new THREE.Vector3()).copy(focusPt); if (pl && g.cam?.mode === 'follow') pool.eye.y += (pl.height || 1.8) * 0.7; }
       if (g?.emitters) syncEmitters(g); else if (stage.def.emitters && !autoLamps.size) syncEmitters(stage.fake ||= { emitters: new Map(stage.def.emitters.map((e, i) => [i, { name: e.fx, o: e }])) });
       pool.update(rdt, time, camera, focusPt, cut, 0.4 + 0.6 * calm);
       fxUpdate(shadows, pool, look);
@@ -384,7 +401,7 @@ export async function createRenderer(canvas, o = {}) {
       if (f.figs) {
         const near = [];
         for (const [a, e] of f.figs) { const fig = e.fig || e; if (!fig?.root) continue; dressFigure(fig); if (fig.root.visible && !a.mount) near.push(a); }
-        if (stage.scatters.length || stage.waters.length) {
+        if (near.length) {
           near.sort((a, b) => Math.hypot(a.pos[0] - focusPt.x, a.pos[2] - focusPt.z) - Math.hypot(b.pos[0] - focusPt.x, b.pos[2] - focusPt.z));
           for (const a of near) {
             const r = Math.max(0.35, (a.radius || 0.3) * 1.3);
@@ -428,34 +445,25 @@ export async function createRenderer(canvas, o = {}) {
       // depth of field
       const want = f.blur > 0 ? f.blur : g && !g.cine && g.cam?.mode === 'follow' ? GFX_TUNE.gameplayDof * (settings.dof ?? 1) : 0;
       const rate = cut ? 1 : 1 - Math.exp(-GFX_TUNE.focusRate * rdt);
-      let aim = fd, size = k, front = 0, behind = 0;
-      if (f.blur > 0 && f.figs) {
+      subs.length = 0;
+      let F = null;
+      if (f.blur > 0) {
         // find who the shot is about, so faces never fall out of focus
-        subs.length = 0;
-        for (const [a, e] of f.figs) {
+        if (f.figs) for (const [a, e] of f.figs) {
           const fig = e.fig || e; if (!fig?.root?.visible) continue;
           const h = a.height || fig.height || 1.8; tmp.fromArray(a.eye || a.pos); if (!a.eye) tmp.y += h * 0.85;
           tmp.applyMatrix4(camera.matrixWorldInverse); const z = -tmp.z; if (z < 0.1) continue;
           tmp.applyMatrix4(camera.projectionMatrix); const off = Math.max(Math.abs(tmp.x), Math.abs(tmp.y) * 0.8); if (off > 0.95) continue;
           subs.push({ z, h, off, w: h / z * (1.2 - off) });
         }
-        if (subs.length) {
-          const near = subs.reduce((p, s) => (Math.abs(s.z - fd) < Math.abs(p.z - fd) ? s : p));
-          const main = subs.reduce((p, s) => (s.w > p.w ? s : p));
-          const fixed = g?.cam?.focusAt !== undefined;
-          let s = near;
-          if (!fixed && Math.abs(near.z - fd) > Math.max(near.h * 0.8, fd * 0.25) && main.h / main.z > 0.25) { s = main; aim = main.z; }
-          size = clamp(s.h / 1.8, 0.3, 14);
-          if (Math.abs(s.z - aim) < s.h) aim += (s.z - aim) * 0.7;
-          // companions at about the same depth share the focus
-          for (const o of subs) { const d = o.z - aim; if (Math.abs(d) < Math.max(1.6 * size, aim * 0.3) && o.h / o.z > 0.15) { front = Math.max(front, -d + o.h * 0.25); behind = Math.max(behind, d + o.h * 0.3); } }
-        }
+        F = chooseFocus(subs, fd, { fixed: g?.cam?.focusAt !== undefined, blur: g?.cam?.blur || f.blur, k });
       }
-      focusD += (aim - focusD) * rate; dofK += (want - dofK) * rate;
+      const aim = F ? F.aim : fd, size = F ? F.size : k;
+      focusD += (aim - focusD) * rate; dofK += (want * (F ? F.ease : 1) - dofK) * rate;
       // long lenses and near subjects blur more
       const lens = clamp(40 / camera.fov, 0.6, 1.8) * clamp(1.25 - Math.log2(Math.max(focusD / size, 0.5)) * 0.18, 0.45, 1.3);
       G.uDof.value.set(Math.max(focusD, 0.1), dofK * lens, GFX_TUNE.maxCocFrac, f.blur > 0 ? 0 : 1);
-      G.uSlab.value.set(Math.min(Math.max(front, 0.5 * size), focusD * 0.6), Math.max(behind, 0.7 * size));
+      if (F) G.uSlab.value.set(F.front, F.behind); else G.uSlab.value.set(Math.min(0.5 * size, focusD * 0.6), 0.7 * size);
 
       // air
       const sv = tmp.copy(U.s2SunDir.value).transformDirection(camera.matrixWorldInverse); G.uSunV.value.copy(sv);

@@ -24,7 +24,7 @@ export default {
   marks: {
     start: [0, 0, 3.8, N], center: [0, 0, 0, N], shrek: [0.4, 0, -1.2, S], donkey: [-1.8, 0, 0.4, E], puss: [1.9, 0, 0.6, W],
     lookout: [0.6, 0, 4.4, S], door: [0, 0, 4.8, S], outside: [0, 0, 9, S], far: [0, 0, 18, N],
-    foot: [0, 0, -4.4, N], cart: [-3, 0, 2.2, 2.4], under: [...shelfAt(PRIZE.u, 0, 3.6), shelfAngle(PRIZE.u)],
+    foot: [0, 0, -4.4, N], cart: [-3.1, 0, 1.6, 2.0], under: [...shelfAt(PRIZE.u, 0, 3.6), shelfAngle(PRIZE.u)],
   },
   props: {
     door: { kind: 'door', pos: [0, 0, 5.9], yaw: N, size: [3, 3.4, 0.15], state: 1 },

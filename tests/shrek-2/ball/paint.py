@@ -10,7 +10,7 @@ OUT = '/tmp/bal-tex'; os.makedirs(OUT, exist_ok=True)
 GAME = os.path.abspath(os.path.join(HERE, '../../../games/shrek-2'))
 SHARED = os.path.join(GAME, 'assets/ball/tex'); os.makedirs(SHARED, exist_ok=True)
 FONTS = {'deco': 'ofl/cinzeldecorative/CinzelDecorative-Bold.ttf', 'fell': 'ofl/imfellenglishsc/IMFeENsc28P.ttf', 'hand': 'ofl/almendra/Almendra-Bold.ttf',
-         'fat': 'ofl/caprasimo/Caprasimo-Regular.ttf', 'script': 'ofl/greatvibes/GreatVibes-Regular.ttf', 'black': 'ofl/unifrakturmaguntia/UnifrakturMaguntia-Book.ttf'}
+         'fat': 'ofl/caprasimo/Caprasimo-Regular.ttf', 'black': 'ofl/unifrakturmaguntia/UnifrakturMaguntia-Book.ttf'}
 TAU = math.tau
 
 
@@ -533,6 +533,19 @@ def proptex():
     for k in range(1):
         cx = W // 2; d.ellipse([cx - 225, 100, cx + 225, 550], fill=C('#d8b060')); im.paste(logo, (cx - 210, 115), m)
     save('cupwrap', im.convert('RGB'))
+    # the face in the magic mirror, as a height-lit mask
+    W, H = 384, 512; y, x = np.mgrid[0:H, 0:W].astype(np.float32); x = (x / W - 0.5) * 2; y = (y / H - 0.5) * 2.6
+    g2 = lambda cx, cy, sx, sy: np.exp(-(((x - cx) / sx) ** 2 + ((y - cy) / sy) ** 2))
+    wid = 0.52 - 0.16 * np.clip(y, 0, 1.2); face = np.clip(1 - (x / wid) ** 2 - (y / 0.95) ** 2, 0, 1)
+    h = np.sqrt(face) * 0.8
+    for s in (-1, 1):
+        h = h - 0.35 * g2(s * 0.2, -0.12, 0.12, 0.08) + 0.18 * g2(s * 0.2, -0.12, 0.07, 0.035) + 0.15 * g2(s * 0.2, -0.27, 0.16, 0.05) + 0.1 * g2(s * 0.28, 0.12, 0.12, 0.12)
+    h = h + 0.35 * g2(0, 0.02, 0.06, 0.22) + 0.15 * g2(0, 0.18, 0.09, 0.06) + 0.14 * g2(0, 0.42, 0.15, 0.04) + 0.12 * g2(0, 0.5, 0.12, 0.04) - 0.2 * g2(0, 0.46, 0.14, 0.015) + 0.1 * g2(0, 0.72, 0.15, 0.1)
+    h = blur(np.clip(h / 1.3, 0, 1), 3); gy, gx = np.gradient(h)
+    lit = np.clip(0.55 - gx * 40 - gy * 50, 0, 1.3) * np.clip(face * 4, 0, 1)
+    mist = noise(W, H, 5, 9); bg = np.clip(1 - np.hypot(x, y / 1.3), 0, 1)
+    col = arr('#101c2a') + arr('#2a5a6a') * (bg * mist * 1.6)[..., None] + arr('#b8e0d8') * lit[..., None]
+    save('mirrorface', col)
     # gingham for the slingshot blanket
     S = 256; y, x = np.mgrid[0:S, 0:S]; a = ((x // 32) % 2) + ((y // 32) % 2); t = tiled('linen', S, S, 1).mean(2); t = (t / t.mean())[..., None]
     save('gingham', (arr('#f0e8d8') * (1 - a[..., None] / 2) + arr('#b02a2a') * (a[..., None] / 2)) * (0.6 + 0.4 * t))

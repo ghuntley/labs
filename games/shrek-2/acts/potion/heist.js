@@ -1,6 +1,6 @@
 // Chapter 16: The Great Potion Heist.
 import lines from './lines/heist.js';
-import { npc, chapter, cam, L, T, N, S, E, W, rel, pos, up, face, faceAll, clear, prop, banter, pals, gatherAt, settle, hop, bonk, poof, zap, cheer, shotOn, twoShot, extras, note, coinPath, coinRing, patrol, crowd, fairy, glide, perch, attach, brawl, take, offset, yawTo, mix, flatDist, clamp, lerp, damp, angle } from './lib/kit.js';
+import { label, npc, chapter, cam, L, T, N, S, E, W, rel, pos, up, face, faceAll, clear, prop, banter, pals, gatherAt, settle, hop, bonk, poof, zap, cheer, shotOn, twoShot, extras, note, coinPath, coinRing, patrol, crowd, fairy, glide, perch, attach, brawl, take, offset, yawTo, mix, flatDist, clamp, lerp, damp, angle } from './lib/kit.js';
 import { trace, hazards, roam, charge, wiggle, route } from './lib/games.js';
 import { climb, shelfCoins, JARS, STOPS } from './lib/climb.js';
 import { ease, harm } from './lib/tuning.js';
@@ -13,7 +13,7 @@ function vaultSet(g) {
   const cart = prop(g, 'cart', 'cart', 'cart', { size: [1.2, 1.1, 1.8], solid: true });
   const prize = prop(g, 'prize', 'potion', [...prizeAt(), shelfAngle(PRIZE.u) + Math.PI], { size: [0.25, 0.4, 0.25], data: { color: '#40a0ff', glow: 1.4 } });
   const pane = prop(g, 'pane', 'pane', [...shelfAt(PRIZE.u, rowY(PRIZE.row), CLIMB_R + 0.2), shelfAngle(PRIZE.u) + Math.PI], { size: [1.1, 0.8, 0.03], surface: 'glass' });
-  g.emit('sparkles', { pos: up(prizeAt(), 0.3), size: 0.5, color: '#60b0ff' });
+  g.emit('sparkles', { pos: up(prizeAt(), 0.3), size: 0.3, color: '#60b0ff' });
   return { cart, prize, pane };
 }
 function elves(g, n, area, o = {}) { return crowd(g, n, { kind: 'elves', area, mood: 'idle', ...o }); }
@@ -29,12 +29,12 @@ export default chapter({
       elves(g, 30, [-9, -30, -7.2, 28], { face: E });
       g.music('sneak', { level: 0.5 });
       patrol(g, elf, [[9.5, 0, 37], [9.5, 0, 27]], { speed: 1.5, pause: 2 });
-      await g.cinema(async () => { cam(g, { pos: [5, 2, 34], look: [12, 1.3, 34], fov: 45, dur: 2.5, to: { pos: [5.5, 1.8, 35] } }); shrek.play('shush'); await g.wait(2.2); });
+      await g.cinema(async () => { shrek.place([12.5, 0, 37.6, -1.9]); cam(g, { pos: [9, 2, 39.5], look: [13.5, 1.3, 37.5], fov: 45, dur: 2.5, to: { pos: [9.6, 1.9, 39.2] } }); shrek.play('shush'); await g.wait(2.2); });
       await g.use(elf, 'Grab the worker', { text: 'Borrow a uniform from a passing worker', r: 2.6 });
       await g.cinema(async () => {
-        elf.place([10, 0, 33, S]); shrek.place([12, 0, 37.5]); shrek.show(false);
+        elf.place([10, 0, 33, S]); shrek.place([14, 0, 35]); shrek.show(false);
         cam(g, { pos: [4, 1.8, 35], look: [12, 1.4, 35], fov: 45 });
-        await elf.walk([10.5, 0, 37.5]); g.sound('whoosh'); g.say('disguise.1', { wait: false });
+        await elf.walk([10.5, 0, 37]); g.sound('whoosh'); g.say('disguise.1', { wait: false });
         await g.arc(elf, [15, 0, 36], 0.35, { height: 0.5 }); elf.show(false);
         for (let i = 0; i < 4; i++) { g.fx('dust', { pos: [15, 2.5, 35] }); g.sound(i % 2 ? 'cloth' : 'bonk', { vol: 0.6 }); g.shake(0.1); await g.wait(0.35); }
         donkey.show(false); puss.show(false); shrek.wear('hazmat'); shrek.place([3, 0, 36, N]); shrek.show();
@@ -46,10 +46,10 @@ export default chapter({
       coinPath(g, [[0, 0, 30], [0, 0, -38]], 14);
       const B = banter(g);
       g.hint('When a worker stares, press {act} to act natural.', 6);
-      await g.minigame({ kind: 'disguise', control: 'free', buttons: ['act'], labels: { act: 'Wave' }, state: { sus: 0, cool: 0, n: 0 },
+      await g.minigame({ kind: 'disguise', control: 'free', buttons: ['act'], labels: { act: 'Wave' }, state: { sus: 0, peak: 0, cool: 0, n: 0 },
         update(s, dt, g, i) {
           g.goal('Wheel the cart to the Potion Room', 'vault');
-          if (g.quick && s.t > 1) { shrek.place('vault'); return true; }
+          if (g.quick && s.t > 1) { shrek.place('vault'); return { won: true, score: 1 }; }
           s.cool -= dt; let seen = null;
           for (const w of watchers) {
             const d = w.distTo(shrek), cyc = (s.t + w.data.ph) % 5, watching = cyc < 2.6 && !(w.data.calm > s.t);
@@ -63,9 +63,9 @@ export default chapter({
             if (s.n++ === 0) B.add('disguise.2');
             if (seen) { seen.data.calm = s.t + 6; seen.play('wave'); s.sus -= T.greetRelief; g.score(50); g.toast('Nothing to see here', 1.2); }
           }
-          s.sus = clamp(s.sus); g.meter('Suspicion', s.sus, { color: s.sus > 0.6 ? '#e0503a' : '#e0b040' });
+          s.sus = clamp(s.sus); s.peak = Math.max(s.peak, s.sus); g.meter('Suspicion', s.sus, { color: s.sus > 0.6 ? '#e0503a' : '#e0b040' });
           if (s.sus >= 1) { if (g.difficulty === 0) s.sus = 0.5; else g.fail('The workers saw through that tiny uniform. Wave when they stare.'); }
-          if (g.near('vault', 3)) return true;
+          if (g.near('vault', 3)) return { won: true, score: clamp(1.3 - s.peak) };
         },
         bot(s, i, g) { const t = (s.bt ||= { t: 0 }); t.t = s.t; g.botWalk('vault', t); i.down.sprint = false; if (s.sus > 0.15 || (s.t > 2 && !s.n)) i.tap('act'); },
         draw(c, w, h, s, g) { for (const a of watchers) if (a.data.watching) { const q = U.project(g, up(a.pos, 1.7), w, h); if (q[2] > 0) { U.disc(c, q[0], q[1], 15, '#ffb030'); c.fillStyle = '#301800'; c.fillRect(q[0] - 2.5, q[1] - 9, 5, 11); c.fillRect(q[0] - 2.5, q[1] + 5, 5, 5); } } },
@@ -77,16 +77,16 @@ export default chapter({
     { id: 'plan', title: 'The Potion Room', film: [2646, 2702], stage: 'pot-vault', async run(g) {
       const { cart } = vaultSet(g);
       const shrek = g.hero('shrek:hazmat', 'shrek', { control: 'none' });
-      const donkey = g.spawn('donkey', cart.at(0, 0, 1.2), { visible: false }), puss = g.spawn('puss', cart.at(0.5, 0, 1), { visible: false });
+      const donkey = g.spawn('donkey', cart.at(0, 0.4, 0.2), { visible: false }), puss = g.spawn('puss', cart.at(0, 0.4, -0.4), { visible: false });
       g.music('heist', { level: 0.3 }); g.prop('door').set({ state: 0.3 });
       await g.cinema(async () => {
-        cam(g, { pos: cart.at(2.2, 1.6, 4.6), look: cart.at(0, 0.8, 1.2), fov: 45 });
+        cam(g, { pos: [2.2, 1.8, 2.6], look: [-1.6, 0.8, 0.8], fov: 48 });
         cart.to({ state: 1 }, 0.3); g.sound('wood_break', { vol: 0.4 });
-        donkey.show(); puss.show(); await g.arc(donkey, donkey.at(0, 0, 0.8), 0.4, { height: 0.6 });
-        donkey.turn(puss, true); puss.turn(donkey, true);
+        donkey.show(); puss.show(); await g.all(g.arc(donkey, [-1.6, 0, 1.4], 0.5, { height: 0.8 }), g.arc(puss, [-1.2, 0, -0.8], 0.6, { height: 1.2 }));
+        face(donkey, puss);
         await g.talk(['plan.1', 'plan.2'], { shots: ['close', 'close'] });
         shrek.wear('ogre'); g.sound('cloth');
-        donkey.place('donkey'); puss.place('puss');
+        donkey.place(g.mark('donkey')); puss.place(g.mark('puss'));
         cam(g, { pos: [0, 1.2, 4.2], look: [0, 2, -3], fov: 55, to: { pos: [0, 1.0, 3.5], look: [0, 12, -4] }, dur: 4 });
         g.music('wonder', { level: 0.5 }); await g.say('plan.3'); await g.wait(0.8);
         await g.talk(L('plan', 4, 7), { shots: ['close', 'medium', 'two', 'low'] });
@@ -118,7 +118,7 @@ export default chapter({
       g.hint('Avoid the wobbling red jars.', 4);
       for (const t of stops) {
         await climb(g, puss, st, t, { color: t.color, text: 'Climb to the glowing bottle. {move} to climb, {jump} to leap' });
-        g.overlay({ kind: 'note', title: t.label, text: { 'Instant Baldness': 'Results in seconds. Not reversible.', 'Extra Warts': 'Now with 20% more warts.', 'Less Lumpy': 'Some lumps may remain.' }[t.label] });
+        label(g, t.label, { 'Instant Baldness': 'Results in seconds. Not reversible.', 'Extra Warts': 'Now with 20% more warts.', 'Less Lumpy': 'Some lumps may remain.' }[t.label]);
         B.add(t.say); await g.wait(g.quick ? 0.1 : 1.6); g.overlay(null);
       }
       const near = { u: PRIZE.u - 0.9, row: PRIZE.row };
@@ -155,18 +155,17 @@ export default chapter({
       await g.challenge('tug', { text: 'Wrench the bottle free! Mash {act}', label: 'Pull', pull: 0.15, update: v => { prize.pos = shelfAt(PRIZE.u, P[1], CLIMB_R + 0.45 - v * 0.4); prize.rot[2] = Math.sin(g.time * 30) * 0.1 * v; } });
       g.sound('cork'); puss.idle('idle');
       // It slips.
-      const land = [shrek.pos[0] + 1.2, 0, shrek.pos[2] + 1.5];
-      cam(g, { pos: [land[0] - 3, 3, land[2] + 4], look: [land[0], 4, land[2]], fov: 55, track: prize });
+      const land = [shrek.pos[0] - 1.6, 0, shrek.pos[2] + 2.0];
+      cam(g, { pos: [2.5, 1.5, 3.5], look: [land[0], 4, land[2]], fov: 55, track: prize });
       prize.to({ pos: up(land, 3) }, 1.6, 'in'); g.sound('slide_whistle'); g.slowmo(0.5);
-      donkey.place([land[0] + 2.5, 0, land[2] + 2]); donkey.run(land, { speed: 5 });
+      donkey.place([land[0] - 2, 0, land[2] + 2.5]); donkey.run(land, { speed: 5 });
       await g.wait(0.5);
       await g.timing({ action: 'act', label: 'Donkey, catch!', window: 2.4, slow: 0.3 });
       g.slowmo(1);
       await g.cinema(async () => {
-        donkey.place([...land, yawTo(land, shrek.pos) + 1.2]); prize.remove(); donkey.hold('potion', 'mouth'); g.sound('glass_clink'); g.fx('sparkle', { pos: donkey.eye });
-        shrek.turn(donkey, true);
-        twoShot(g, shrek, donkey, { dist: 4.5 }); await g.say('glass.3');
-        await hop(g, puss, mix(shrek.pos, donkey.pos, 0.5).map((v, i) => (i === 2 ? v + 1 : v)), { move: 'flip', dur: 0.9, height: 0.5 });
+        donkey.place(land); face(shrek, donkey); prize.remove(); donkey.hold('potion', 'mouth'); g.sound('glass_clink'); g.fx('sparkle', { pos: donkey.eye });
+        twoShot(g, shrek, donkey); await g.say('glass.3');
+        await hop(g, puss, [1.6, 0, -0.6], { move: 'flip', dur: 0.9, height: 0.5 });
         puss.turn(donkey, true); g.cam.frame(puss, 'medium', { from: donkey }); await g.say('glass.4');
       });
     } },
@@ -187,7 +186,7 @@ export default chapter({
         shrek.play('slide'); g.sound('roll');
         await g.all(g.arc(shrek, [0, 0, 8.5], 0.6), g.arc(donkey, [-0.8, 0, 9.5], 0.7), g.arc(puss, [0.8, 0, 7.6], 0.7));
         const hat = prop(g, 'hat', 'hat', [0.6, 0, 5.4], { size: [0.4, 0.2, 0.4] });
-        cam(g, { pos: [1.3, 0.4, 8.8], look: [0.6, 0.3, 6], fov: 45 });
+        shrek.place([-0.8, 0, 10.5]); cam(g, { pos: [1.4, 0.5, 9.6], look: [0.6, 0.3, 6], fov: 45 });
         await g.arc(puss, [0.7, 0, 5.9], 0.25); hat.remove(); g.sound('whoosh'); await g.arc(puss, [0.8, 0, 7.8], 0.25);
         await gate.to({ state: 1 }, 0.2, 'in'); g.sound('impact_metal'); g.shake(0.5); g.fx('dust', { pos: [0, 0, 6.4] });
         await g.fadeOut(0.3);
@@ -205,7 +204,7 @@ export default chapter({
         onOut: H => { if (g.difficulty === 0) H.lives = H.max; else g.fail('Pinned down by crossbow elves. Keep moving!'); } });
       await g.reach([1, 0, -8], { text: 'Run for it!', r: 4, keep: true });
       await g.reach([3, 0, 26], { text: 'Run for it!', r: 4, keep: true });
-      H.stop();
+      H.stop(); g.feat(1 - (H.hits || 0) / H.max);
       await g.challenge('escape', { to: 'course', text: 'Head for the machinery!', speed: 4.2, r: 3, chasers: [{ type: 'elf', char: 'elf:worker', at: [-6, 0, 30] }, { type: 'elf', char: 'elf:worker', at: [-4, 0, 33] }, { type: 'elf', char: 'elf:worker', at: [-7, 0, 27] }], failText: 'Swarmed by elves!' });
       B.stop();
     } },
@@ -218,7 +217,7 @@ export default chapter({
       const beams = [4, -4].map((z, i) => prop(g, 'beam' + i, 'beam', [16, BELT_Y, z], { size: [4, 0.7, 0.5], solid: true }));
       jets.forEach((j, i) => prop(g, 'vent' + i, 'vent', [16, BELT_Y, j.z], { size: [4, 0.05, 1.2] }));
       coinPath(g, [[16, 0.6, 22], [16, BELT_Y, 13], [16, BELT_Y, -11], [16, DECK_Y, -23]], 5);
-      let lives = 4, mercy = 0;
+      let lives = 4, mercy = 0, scalds = 0;
       g.hint('Time the steam jets. Jump the beams with {jump}.', 5);
       await roam(g, { kind: 'course', text: 'Race along the conveyor to the great cauldron', target: 'deck_in',
         update(s, dt, g) {
@@ -228,7 +227,7 @@ export default chapter({
             const c = (s.t + j.ph) % T.jetPeriodSec, on = c < T.jetOnSec / ease(g) ** 0.5; j.warn = !on && c > T.jetPeriodSec - T.jetWarnSec;
             if (on !== j.on) { j.on = on; if (on) { j.em = g.emit('steam', { pos: [16, BELT_Y, j.z], size: 2.5 }); g.fx('steam_puff', { pos: [16, BELT_Y + 0.5, j.z], scale: 1.5 }); if (Math.abs(p[2] - j.z) < 14) g.sound('fire_whoosh', { pos: [16, BELT_Y, j.z], vol: 0.4 }); } else j.em?.stop(); }
             if (on && onBelt && Math.abs(p[2] - j.z) < 0.6 && mercy <= 0 && !g.auto) {
-              mercy = T.mercySec; lives--; g.sound('sizzle'); g.sound('hurt'); g.post.hurt = 0.5; g.postGoal.hurt = 0; g.shake(0.3); shrek.play('hit', { upper: true }); p[2] += 1.5;
+              mercy = T.mercySec; lives--; scalds++; g.sound('sizzle'); g.sound('hurt'); g.post.hurt = 0.5; g.postGoal.hurt = 0; g.shake(0.3); shrek.play('hit', { upper: true }); p[2] += 1.5;
               if (lives <= 0) { if (g.difficulty === 0) lives = 4; else g.fail('Steamed like a pudding. Wait for the jets to stop.'); }
             }
           }
@@ -244,7 +243,7 @@ export default chapter({
           for (const j of jets) if (j.on || j.warn) U.groundRing(c, g, w, h, [16, BELT_Y, j.z], 1.6, j.on ? '#ff5a3c' : '#ffc040', j.on ? 'rgba(255,80,50,0.35)' : 'rgba(255,200,60,0.2)');
           U.pips(c, U.layout(w, h, g), lives, 4, (c, x, y, r, on) => U.heart(c, x, y, r, on ? '#ff5c6a' : 'rgba(255,255,255,0.25)'));
         } });
-      jets.forEach(j => j.em?.stop()); cheer(g, 200);
+      jets.forEach(j => j.em?.stop()); g.feat(1 - scalds * 0.25); cheer(g, 200);
     } },
 
     { id: 'cauldron', title: 'Bottoms Up', film: [2804, 2825], stage: 'pot-factory', variant: 'alarm', async run(g) {
@@ -258,7 +257,7 @@ export default chapter({
       g.abilities('walk');
       await g.use('lever', 'Heave the cauldron', { text: 'Get behind the great cauldron', r: 2.5 });
       shrek.place('lever'); shrek.idle('push'); g.setControl('none');
-      cam(g, { pos: [23, DECK_Y + 4, -24], look: [16, DECK_Y + 2, -32], fov: 50 });
+      cam(g, { pos: [23.5, DECK_Y + 3, -26], look: [17.5, DECK_Y + 2, -32], fov: 55 });
       await g.challenge('tug', { text: 'Tip it over! Mash {act}', label: 'Heave', pull: 0.14, update: v => { pot.state = v * 0.25; } });
       await g.cinema(async () => {
         shrek.idle('idle'); g.sound('rumble');
@@ -298,14 +297,14 @@ export default chapter({
       g.fx('doves', { pos: mix(A, Z, 0.3), scale: 3 });
       await g.minigame({ kind: 'zip', state: { text: 'Lean with {move} to swing past the hanging crates', u: 0, lean: 0, hits: 0, bars: [{ label: 'Way out', v: 0, color: '#ffd76a' }] },
         update(s, dt, g, i) {
-          if (g.quick && s.t > 0.6) return true;
+          if (g.quick && s.t > 0.6) return { won: true, score: 1 };
           s.u += (dt * T.zipMps) / len; s.lean = damp(s.lean, i.x, 6, dt); s.bars[0].v = s.u;
           trol.pos = mix(A, Z, clamp(s.u)); trol.data.lean = s.lean;
           shrek.mount.seat = [s.lean * 1.6, -2.6 + Math.abs(s.lean) * 0.4, 0]; donkey.mount.seat = [s.lean * 1.9, -3.6, -0.9]; puss.mount.seat = [0.5 + s.lean, -1.2, 0.2];
           for (const o of obs) if (!o.done && s.u >= o.u) { o.done = true; if (s.lean * o.side > -T.zipHitLean * 0.5) { s.hits++; bonk(g, shrek, { sound: 'impact_wood', shake: 0.4 }); g.fx('splinters', { pos: shrek.chest }); o.p.to({ pos: up(o.p.pos, -8) }, 1, 'in'); } else { g.score(50); g.sound('whoosh'); } }
           for (const m of gems) if (!m.done && s.u >= m.u) { m.done = true; if (s.lean * m.side > 0.3) { m.p.remove(); g.stats.coins += 2; g.score(40); g.sound('coin'); g.fx('pickup', { pos: shrek.chest }); } }
           if (Math.floor(s.u * 5) !== s.k) { s.k = Math.floor(s.u * 5); g.fx('doves', { pos: up(mix(A, Z, Math.min(1, s.u + 0.15)), -3), scale: 2 }); }
-          if (s.u >= 0.97) return true;
+          if (s.u >= 0.97) return { won: true, score: clamp(1 - s.hits * 0.2, 0.2, 1) };
         },
         bot(s, i) { const o = obs.find(o => !o.done), m = gems.find(m => !m.done); if (m && (!o || m.u < o.u)) i.x = m.side; else if (o) i.x = -o.side; },
         draw(c, w, h, s, g) { U.frame(c, w, h, s, g); const o = obs.find(o => !o.done); if (o && o.u - s.u < 0.12) U.arrow(c, w / 2 - o.side * w * 0.22, h * 0.5, 26, o.side > 0 ? Math.PI : 0, '#9cff60'); } });
@@ -334,18 +333,19 @@ export default chapter({
         cam(g, { pos: [-2.5, 2.2, -15], look: [0.5, 1.5, -6], fov: 45 });
         await g.say('after.4'); await g.until(() => !ch.trip, 3); ch.place([1.2, 0, -11]); face(gm, ch);
         await g.talk(L('after', 5, 7));
-        ch.hold('sword'); g.sound('sword_draw'); cam(g, { pos: [5, 1.5, -8], look: ch.chest, fov: 45 });
+        ch.hold('sword'); g.sound('sword_draw'); g.cam.frame(ch, 'full', { from: gm, angle: 0.9 });
         ch.play('flourish'); g.after(1.4, () => ch.play('lunge')); await g.say('after.8');
       }, { keepCamera: true });
-      twoShot(g, gm, ch, { side: 1 });
+      twoShot(g, gm, ch);
       await g.use(null, 'Calm your son down');
       await g.cinema(async () => {
         await zap(g, gm, ch.chest); ch.hold(null); g.fx('poof', { pos: ch.chest, scale: 0.5 }); ch.emote('sad'); ch.idle('idle_sad');
         await g.talk(['after.9'], { shots: ['two'] });
         const clerk = g.spawn('clerk', 'dove', [4, 4, -8], { mode: 'fly', held: { hand_r: 'clipboard' } });
-        const board = prop(g, 'board', 'clipboard', [0.5, 0, -9.5, N], { size: [0.5, 1.2, 0.3] });
-        await clerk.go([0.5, 1.3, -9.5], { speed: 5 }); clerk.turn(gm, true);
-        cam(g, { pos: [-0.5, 1.8, -11.5], look: [0.5, 1.2, -9.5], fov: 40 });
+        const board = prop(g, 'board', 'clipboard', [0.2, 0, -9.6, yawTo([0.2, 0, -9.6], gm.pos)], { size: [0.5, 1.2, 0.3] });
+        gm.turn(board, true);
+        await clerk.go([0.2, 1.42, -9.6], { speed: 5 }); clerk.turn(gm, true);
+        cam(g, { pos: board.at(0.5, 1.5, 1.5), look: up(board.pos, 1.3), fov: 40 });
         await g.say('after.10', { actor: clerk });
         g.cam.frame(gm, 'close', { dur: 5, push: 0.25 }); await g.wait(0.8); gm.emote('sly'); g.music('scheme', { level: 0.9 }); g.sound('sting_drama');
         await g.say('after.11'); await g.wait(0.8); await g.fadeOut(0.8);

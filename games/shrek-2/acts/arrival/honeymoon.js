@@ -31,7 +31,7 @@ export default chapter({ id: 'honeymoon', lines, stages: ['arr-cottage', 'arr-be
         sh.play('kiss'); fi.play('kiss'); g.sound('kiss'); g.fx('hearts', { pos: inside(0, 2.3, 0) });
         await g.cam.shot({ pos: inside(0.5, 1.9, 3.4), look: inside(0, 1.8, 0), fov: 42, dur: 2.2, to: { pos: inside(0, 1.9, 2.4) } });
         await cut(g, () => { g.light('dusk'); sh.show(false); fi.show(false); g.hook('title', true); g.emit('fireflies', { pos: [0, 3, 2], size: [8, 5, 4] }); });
-        g.sound('shimmer'); g.banner('Shrek 2', 'The Honeymoon', 3);
+        g.sound('shimmer');
         await g.cam.shot({ pos: [0, 3, 12], look: [0, 3.2, 0], fov: 45, dur: 3, to: { pos: [0, 3, 9] } });
         g.hook('title', false); await g.fadeOut(0.4);
       });
@@ -39,7 +39,7 @@ export default chapter({ id: 'honeymoon', lines, stages: ['arr-cottage', 'arr-be
 
     { id: 'morning', title: 'Room Service', film: [179, 202], stage: 'arr-cottage', variant: 'morning', async run(g) {
       const sh = g.hero('shrek', 'mirror', { control: 'none' }); g.music('comedy', { level: 0.4 });
-      await g.cinema(async () => { await g.cam.shot({ pos: [-6, 3, 22], look: [0, 3, -6], fov: 45, dur: 2.5, to: { pos: [-3, 2.5, 16] } }); });
+      await g.cinema(async () => { await g.cam.shot({ pos: [5, 4, 24], look: [-1, 3, -6], fov: 45, dur: 2.5, to: { pos: [3, 3, 18] } }); });
       g.light('cottage'); sh.effect('flour', 0.5);
       g.cam.shot({ pos: inside(2.2, 2.2, -0.6), look: inside(3.6, 1.8, -3.6), fov: 45 });
       await say(g, 'morning.1');

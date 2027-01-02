@@ -32,7 +32,7 @@ export class Camera {
     const B = o.to ? { pos: P(o.to.pos, A.pos), look: P(o.to.look, A.look), fov: o.to.fov ?? A.fov, roll: o.to.roll ?? A.roll } : A;
     this.endShot(); this.mode = 'shot'; this.custom = null; this.blur = o.blur ?? 0.4; this.focusAt = o.focus; this.cut(o.blend ?? 0);
     const tr = o.track === true ? o.look : o.track || (o.look !== undefined && !Array.isArray(o.look) && this.g.locate(o.look).actor) || null;
-    const s = this.shotState = { A, B, t: 0, dur: o.dur ?? 0, ease: typeof o.ease === 'function' ? o.ease : EASE[o.ease] || EASE.inOut, track: tr, trackUp: o.trackUp, attach: o.attach ? this.g.actor(o.attach) || this.g.thing(o.attach) : null, rel: o.rel, path: o.path?.map(p => this.point(p)) };
+    const s = this.shotState = { A, B, t: 0, dur: o.dur ?? 0, ease: typeof o.ease === 'function' ? o.ease : EASE[o.ease] || EASE.inOut, track: tr, trackUp: o.trackUp, attach: o.attach ? this.g.actor(o.attach) || this.g.thing(o.attach) : null, rel: o.rel, path: o.path?.map(p => this.point(p)), subject: o.subject || (tr && this.g.locate(tr).actor) || null };
     const p = this.g.promise(done => { s.done = done; });
     this.update(0, 0);
     if (!s.dur) this.finish(s);
@@ -56,12 +56,18 @@ export class Camera {
     } else {
       const [d, dy, f, an] = FRAMES[kind] || FRAMES.medium;
       look = [eye[0], eye[1] + dy * k, eye[2]];
-      pos = offset(look, yaw + (o.angle ?? an * side), 0, (kind === 'low' ? -0.9 : kind === 'high' ? 1.8 : 0.03) * k, d * k * (o.zoom ?? 1)); fov = f;
+      let ang = o.angle ?? an * side;
+      // Swing wide of a partner who stands between the subject and the lens.
+      if (b && o.angle === undefined && !a.mount && !b.mount) {
+        const gap = Math.hypot(b.pos[0] - a.pos[0], b.pos[2] - a.pos[2]), clear = (b.radius || 0.35) + 0.35 * k;
+        if (gap < d * k * (o.zoom ?? 1) + clear) ang = side * Math.max(an, Math.min(1.25, Math.asin(Math.min(1, clear / Math.max(gap, 0.01)))));
+      }
+      pos = offset(look, yaw + ang, 0, (kind === 'low' ? -0.9 : kind === 'high' ? 1.8 : 0.03) * k, d * k * (o.zoom ?? 1)); fov = f;
     }
     const dir = sub(pos, look), l = Math.hypot(...dir), n = norm(dir), hit = o.noclip ? null : this.g.world.ray(look, n, l, 'cam');
     if (hit) pos = along(look, n, Math.max(0.3 * k, hit.t - 0.15));
     const push = o.push ?? (o.dur ? 0.08 : 0);
-    return this.shot({ pos, look, fov: o.fov ?? fov, dur: o.dur, blend: o.blend, blur: o.blur ?? (kind === 'wide' || kind === 'full' ? 0.2 : 0.6), to: push ? { pos: mix(pos, look, push) } : undefined, track: o.track, ease: 'linear' });
+    return this.shot({ pos, look, fov: o.fov ?? fov, dur: o.dur, blend: o.blend, blur: o.blur ?? (kind === 'wide' || kind === 'full' ? 0.2 : 0.6), to: push ? { pos: mix(pos, look, push) } : undefined, track: o.track, subject: a, ease: 'linear' });
   }
   orbit(subject, o = {}) {
     this.endShot(); const w = this.g.locate(subject), base = o.abs ? 0 : w.yaw || 0, h = w.actor?.height || 1.8;

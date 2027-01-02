@@ -65,7 +65,7 @@ export default {
   env: { interior: true, reverb: 'hall', outside: 'day', bounce: { intensity: 0.45 }, sun: { dir: [0.7, 0.55, 0.3], intensity: 3.4, shadow: 0.92 }, ambient: { intensity: 0.8 }, fog: { color: '#b8c8d8', density: 0.0008, max: 0.7 }, shadowRange: 40 },
   variants: {
     day: {},
-    night: { lighting: 'palace_night', ambience: 'palace_night', env: { sun: { dir: [0.7, 0.55, 0.3], intensity: 1.2, shadow: 0.6 }, ambient: { intensity: 0.4 } } },
+    night: { lighting: 'palace_night', ambience: 'palace_night', env: { outside: 'night', fog: { color: '#3a2c30', density: 0.003, max: 0.7 }, sun: { dir: [0.7, 0.55, 0.3], intensity: 1.2, shadow: 0.6 }, ambient: { intensity: 0.4 } } },
     storm: { lighting: 'palace_night', ambience: 'storm', env: { outside: 'storm', sun: { dir: [0.5, 0.6, 0.6], color: '#90a8e0', intensity: 1.3, shadow: 0.6 }, ambient: { color: '#a898a8', intensity: 0.38 }, fog: { color: '#2a3040', density: 0.004, max: 0.8 }, lightning: 0.6 } },
   },
   assets: ['assets/potion/hall.glb', 'assets/potion/nature.glb'],

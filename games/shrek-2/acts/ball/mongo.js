@@ -1,13 +1,13 @@
 // Chapter 25: Mongo.
 import lines from './lines/mongo.js';
 import * as K from './lib/kit.js';
-import { L, N, S, E, W, T, HERO, STEED, npc, prop, shared, say, line, scene, shot, push, glide, rel, chase, two, up, P, mix, lerp, clamp, damp, flatDist } from './lib/kit.js';
+import { L, N, S, E, W, T, HERO, STEED, npc, prop, say, line, scene, shot, push, glide, rel, chase, two, up, P, mix, lerp, clamp, damp, flatDist } from './lib/kit.js';
 import { temper, strike, fill, roam } from './lib/games.js';
 import * as U from './lib/ui.js';
 import { giant, smashables, GIANT } from './lib/giant.js';
 import { BAKE, INSIDE } from './stages/bakery.js';
 
-const CAFE = [24, 0, 20];
+const CAFE = [21, 0, 20];
 
 function bakers(g) {
   const s = g.hero(HERO, 'hall', { cam: { dist: 5 } });
@@ -38,11 +38,11 @@ export default {
       await g.use('step', 'Knock', { text: 'Knock on the Muffin Man\'s door', r: 2 });
       offS();
       await g.cinema(async () => {
-        s.place([0, 0, 8.2, N]); shot(g, [0.9, 1.6, 8.6], [0, 1.5, 6.2], { fov: 40 });
+        s.place([-0.5, 0, 8.0, N]); d.leader = p.leader = null; d.place([-3.5, 0, 11, N]); p.place([2.5, 0, 10.5, N]); shot(g, [1.3, 1.7, 9.6], [-0.2, 1.6, 6.2], { fov: 42 });
         s.play('knock'); g.sound('knock'); await g.wait(1.3);
         const mm = npc(g, 'muffinman', [0, 0, 4.8, S], { face: 'grin' });
         g.sound('door_open'); await g.prop('door').to({ state: 1 }, 0.6);
-        shot(g, [0.9, 1.75, 9.4], mm, { fov: 42 }); await say(g, 'door.1', { move: 'present' });
+        s.place([-1.6, 0, 8.2, 2.6]); shot(g, [0.5, 1.7, 8.6], mm, { fov: 40 }); await say(g, 'door.1', { move: 'present' });
         shot(g, s.at(-0.2, 1.9, 1.6), gi, { fov: 36 }); await say(g, 'door.2', { move: 'cheer' });
         g.music('tension', { level: 0.7 });
         await glide(g, [-3.6, 1.8, 26.5], [-4.5, 2.4, 31], [-1.5, 4, 12], [1, 7, -4], 2.5, { fov: 52 });
@@ -86,7 +86,7 @@ export default {
       const gd = prop(g, 'gd', 'gumdrop', s.pos, { scale: 0.3 }); const unglue = K.glue(g, gd, s, 0, 1, 0.7);
       await g.use('tray', 'Decorate', { text: 'Bring the gumdrops to the tray', r: 2.5 });
       unglue(); gd.remove(); s.idle('idle'); s.place([0, 0, -20.5, N]); g.setControl('none');
-      shot(g, [0, 10, -18.5], [0, 0.5, BAKE.tray], { fov: 58, blend: 0.5 });
+      shot(g, [0, 11, -17], [0, 0, BAKE.tray + 1.6], { fov: 58, blend: 0.5 });
       await strike(g, { n: 3, text: 'Press each gumdrop into place with {act}', label: 'Press', bar: 'Gumdrop', color: '#b060e0', onHit: k => { tray.to({ state: 0.5 + (k + 1) / 6 }, 0.3, 'back'); g.sound('boing', { rate: 1 + k * 0.2 }); g.fx('sparkle', { pos: [BAKE.drops[k], 1.6, BAKE.tray], color: '#d080ff' }); } });
       await g.cinema(async () => {
         await line(g, 'bake.4', 'medium');
@@ -95,7 +95,7 @@ export default {
       });
       g.setControl('free'); K.back(g);
       await g.use('bellows', 'Work the bellows', { text: 'Stoke the great oven', r: 2.5 });
-      s.place('bellows'); g.setControl('none'); shot(g, [4, 4, -17], [6, 3, -26], { fov: 55, blend: 0.5 }); B('bake2.3');
+      s.place('bellows'); g.setControl('none'); shot(g, [5.5, 3.2, -19.5], [7.5, 2.2, -26.5], { fov: 60, blend: 0.5 }); B('bake2.3');
       const heat = g.emit('embers', { pos: [0, 4, -26.5], size: 8 });
       await temper(g, { text: 'Hold {act} to pump the bellows. Keep the heat just right.', label: 'Pump', bar: 'Oven heat', goal: 'Golden brown', update: (v, p) => { oven.data.heat = v; oven.data.pump = g.input.down.act ? 1 : 0; s.idle(g.input.down.act ? 'push' : 'idle'); } });
       s.idle('idle'); heat.stop(); oven.data.pump = 0;
@@ -170,17 +170,19 @@ export default {
 
     { id: 'coffee', title: 'Distracted', film: [4225, 4238], stage: 'city', variant: 'night', async run(g) {
       g.music('rampage', { level: 0.5 });
-      const M = giant(g, [0, 0, 48, N], { control: 'none' });
+      const M = giant(g, [0, 0, 40, N], { control: 'none' });
       prop(g, 'cafe', 'cafe', [...CAFE, W]); const cup = prop(g, 'cup', 'bigcup', [CAFE[0] - 2, 9.3, CAFE[2], W]);
       vanguard(g, [-3, 0, -10, S]);
       // Wrestle the giant's attention back to the road. He wins.
       g.setControl('free');
+      // Frame the giant and his temptation together.
+      g.cam.drive(cam => { cam.pos = [-9, 24, 62]; cam.look = [8, 9, 22]; cam.fov = 58; }, {});
       let pull = 0; const B = K.banter(g); B('coffee2.1');
       await roam(g, { kind: 'steer', text: 'Steer Mongo past the giant coffee cup!', buttons: ['act'], label: 'Whoa!',
         update(s, dt, g, i) {
           const tug = i.take('act') || i.take('use');
           pull = clamp(pull + dt * 0.16 - (tug ? 0.05 : 0) + (s.t > 8 ? dt * 0.5 : 0));
-          M.a.pos[0] += dt * (0.6 + pull * 1.5); if (M.a.pos[2] > 24) M.a.pos[2] -= dt * 3; M.a.pos[0] = Math.min(M.a.pos[0], 7);
+          M.a.pos[0] += dt * (0.6 + pull * 1.5); if (M.a.pos[2] > 24) M.a.pos[2] -= dt * 2; M.a.pos[0] = Math.min(M.a.pos[0], 7);
           if (tug) M.s.play('point', { dur: 0.4 });
           g.meter('Coffee craving', pull, { color: '#c8843a' });
           if (pull >= 1 || s.t > 12) return { won: true, score: 0.8 };
@@ -188,16 +190,16 @@ export default {
         paint(c, w, h) { const q = U.at(g, up(cup.pos, 9), w, h); if (q) U.heart(c, q[0], q[1], 20 + Math.sin(g.clock * 8) * 5, '#e0a060'); } });
       g.setControl('none'); B.stop();
       await g.cinema(async () => {
-        M.a.place([6, 0, 22, 1.7]); g.music('comedy', { level: 0.6 });
-        shot(g, [-16, 6, 26], [12, 12, 20], { fov: 60 });
+        M.a.place([5, 0, 22, 1.7]); g.music('comedy', { level: 0.6 });
+        shot(g, [-8, 10, 46], [11, 11, 20], { fov: 55 });
         M.a.play('reach', { dur: 1.5 }); say(g, 'coffee.1', { move: 'point' });
-        const cust = [0, 1, 2, 3].map(i => npc(g, 'cust' + i, i % 2 ? 'townsman' : 'townswoman', [16, 0, 14 + i * 4, W], { face: 'fear' }));
+        const cust = [0, 1, 2, 3].map(i => npc(g, 'cust' + i, i % 2 ? 'townsman' : 'townswoman', [13.5, 0, 14 + i * 4, W], { face: 'fear' }));
         cust.forEach((c, i) => c.go([-8, 0, i % 2 ? 60 : -20], { speed: 8 })); g.sound('crowd_gasp');
         await g.wait(0.8); g.sound('crumble'); g.fx('debris', { pos: cup.pos, scale: 3 });
-        await cup.to({ pos: M.a.at(2, 13, 6) }, 1.2);
+        await cup.to({ pos: M.a.at(3, 12, 6) }, 1.2);
         await g.until(() => !g.line, 4);
-        M.a.play('drink', { dur: 2.5 }); shot(g, [-6, 20, 44], M.a.at(0, 17, 2), { fov: 50 });
-        await cup.to({ pos: M.a.at(1, 16, 5), rot: [-1.6, M.a.yaw, 0] }, 1.2); await g.wait(1);
+        M.a.play('drink', { dur: 2.5 }); shot(g, [-4, 18, 46], M.a.at(0, 16, 3), { fov: 50 });
+        await cup.to({ pos: M.a.at(0, 21, 10), rot: [-2.1, M.a.yaw, 0] }, 1.2); await g.wait(1);
         await say(g, 'coffee.2');
         await cup.to({ pos: M.a.at(6, 0, 8), rot: [1.57, M.a.yaw, 0] }, 0.7, 'in'); K.boom(g, cup.pos, { fx: 'debris', sound: 'crash', scale: 4 }); cup.smash();
         await g.wait(0.8);
@@ -218,7 +220,7 @@ export default {
       K.coins(g, [[0, 0, -15], [4, 0, -50], [-4, 0, -90], [0, 0, -125]], 5, { kind: 'star' });
       d.turn(N, true); K.back(g, { yaw: N, dist: 9, height: 3 });
       // Distractions tug at Mongo along the way.
-      const lures = [[-14, 14, -30], [14, 14, -75]].map((q, i) => prop(g, 'lure' + i, i ? 'cake' : 'bigcup', q, { scale: i ? 5 : 0.8 }));
+      const lures = [[-17.5, 13.8, -32], [15, 14, -75]].map((q, i) => prop(g, 'lure' + i, i ? 'cake' : 'bigcup', q, { scale: i ? 5 : 0.8 }));
       await roam(g, { kind: 'lure', text: 'Lead Mongo to the castle. Press {act} to prance and keep his eye.', buttons: ['act', 'jump'], label: 'Prance', cap: 150,
         update(s, dt, g, i) {
           cool -= dt; const dd = flatDist(d.pos, M.a.pos);

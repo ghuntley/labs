@@ -38,7 +38,7 @@ vec3 s2LightAt(vec3 w, vec3 n){
   c += s2SunColor * .3183 * (puff ? .5 : clamp(dot(n, s2SunDir), 0., 1.)) * s2ShadowAt(w);
   for (int i = 0; i < ${LAMPS}; i++) {
     vec4 L = s2Lamp[i]; if (L.w <= 0.) continue;
-    vec3 d = L.xyz - w; float r = length(d), k = clamp(1. - pow(r / L.w, 4.), 0., 1.);
+    vec3 d = L.xyz - w; float r = length(d), k = clamp(1. - (r / L.w) * (r / L.w), 0., 1.);
     c += s2LampC[i] * .3183 * k * k / (r * r + .8) * (puff ? .6 : clamp(dot(n, d / max(r, 1e-3)), 0., 1.));
   }
   return c;

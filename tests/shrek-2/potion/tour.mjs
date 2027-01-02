@@ -1,6 +1,7 @@
 // Captures frames through autoplayed scenes.
 // node tests/shrek-2/potion/tour.mjs <chapter> [--scene n,m] [--at 2,10,20] [--lines a.1,b.2] [--q medium] [--out /tmp/tour] [--hud]
 // With --lines each capture is taken 0.8 s into that line (append +N for another delay).
+// With --cuts [max] one capture is taken after every camera cut or new minigame.
 import { mkdirSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { open, args } from '../tools/browser.mjs';
@@ -12,6 +13,24 @@ const B = await open({ w, h, query: `trailer=1&q=${A.q || 'medium'}`, touch: !!A
 const files = [];
 for (const i of scenes) {
   await B.page.evaluate(async ([ch, i, A]) => { const T = window.__TRAILER__; await T.load(ch, i, { hud: !!(A.hud || A.touch) }); if (A.touch) T.touch(true); }, [ch, i, A]);
+  if (A.cuts) {
+    for (let n = 0; n < (A.cuts === true ? 12 : +A.cuts); n++) {
+      const st = await B.page.evaluate(async ([n, i]) => {
+        const T = window.__TRAILER__, g = T.app.g, gone = () => g.index !== i || g.state !== 'play';
+        if (n > 0) { const c = g.cam.cuts, s = g.cam.shotState, gm = g.ui.game; await T.until(g => gone() || (g.cam.cuts !== c && g.cam.shotState !== s) || (g.ui.game && g.ui.game !== gm), 7); }
+        if (gone()) return null;
+        const c = g.cam.cuts; await T.until(g => gone() || g.cam.cuts !== c, 0.7);
+        for (let k = 0; k < 10 && g.post.fade > 0.3 && !gone(); k++) await T.until(() => false, 0.3);
+        if (gone()) return null;
+        await T.step(1 / 30, 2);
+        return { ...T.state(), line: g.line?.id, tag: (g.line?.id || g.ui.game?.kind || (g.ui.timing ? 'timing' : g.cam.mode)) };
+      }, [n, i]);
+      if (!st) break;
+      const f = `${out}/${ch}-${i}${def.scenes[i].id}-${String(n).padStart(2, '0')}-${st.tag}.jpg`; await B.page.screenshot({ path: f, type: 'jpeg', quality: 85, timeout: 240000 }); files.push(f);
+      console.log(f, st.line || '', `calls=${st.calls} tris=${st.tris}`, [].concat(st.warnings || [], st.faults || []).join('; '), st.error || '');
+    }
+    continue;
+  }
   const marks = A.lines ? String(A.lines).split(',') : String(A.at || '2,8,16,26').split(',');
   let now = 0;
   for (const m of marks) {

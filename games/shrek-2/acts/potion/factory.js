@@ -37,8 +37,10 @@ export default chapter({
         g.hook('reveal', true);
         const cr = cam(g, { ...c0, to: { pos: [8, 22, 36], look: [-4, 17, -60], fov: 62 }, dur: 6.5, blur: 0 });
         await g.wait(1.5); await g.say('reveal.4'); await cr;
-        g.cam.frame(shrek, 'medium', { side: 1 }); await g.say('reveal.5', { move: 'thumbs_up' });
+        puss.dismount([2.3, 0, 21.2]); puss.turn(shrek, true); donkey.turn(shrek, true); shrek.turn(donkey, true);
+        g.cam.frame(shrek, 'medium', { from: donkey }); await g.say('reveal.5', { move: 'thumbs_up' });
         await g.talk(['reveal.6', 'reveal.7'], { shots: ['close', 'close'] });
+        perch(puss, shrek); shrek.turn(N, true);
       });
       donkey.follow(shrek, { gap: 2 }); g.music('factory', { level: 0.3 });
       coinPath(g, [[0, 0, 18], [0, 0.25, 12], [0, 0.25, 4], [0, 0, -6]], 4);
@@ -60,8 +62,8 @@ export default chapter({
       ]);
       await g.use('desk', 'Ask for the Fairy Godmother', { text: 'Talk to the receptionist', r: 1.8 });
       off();
-      const desk = () => cam(g, { pos: [0.9, 1.7, -1.0], look: [0, 1.15, -2.9], fov: 40 });
-      const rev = () => cam(g, { pos: [-1.0, 1.5, -3.6], look: [0, 1.7, -0.4], fov: 45 });
+      const desk = () => cam(g, { pos: [-0.7, 1.6, -1.0], look: [0.1, 1.1, -2.9], fov: 40 });
+      const rev = () => cam(g, { pos: [-1.1, 1.6, -3.5], look: [0, 1.65, -0.4], fov: 42 });
       const both = () => cam(g, { pos: [3.6, 1.8, -1.2], look: [0, 1.3, -1.6], fov: 48 });
       await g.cinema(async () => {
         place3(g, [shrek, donkey, puss], 'desk', 'donkey', 'puss');
@@ -84,7 +86,7 @@ export default chapter({
         cam(g, { pos: [1.6, 1.6, -3.3], look: [-0.6, 1.5, -0.5], fov: 50 });
         await g.say('jerome.11', { move: 'wink' });
       }, { keepCamera: true });
-      g.cam.frame(donkey, 'close', { angle: 0.3 });
+      g.cam.frame(donkey, 'close', { from: jer });
       await g.timing({ kind: 'mash', label: 'Wink along with Donkey', count: 6, window: 2 });
       await g.cinema(async () => {
         await g.say('jerome.12', { move: 'wink' }); rev(); await g.say('jerome.13');
@@ -132,7 +134,7 @@ export default chapter({
       const gm = fairy(g, 'brewer'); const brew = g.prop('brew');
       g.music('scheme', { level: 0.5 });
       await g.cinema(async () => {
-        cam(g, { pos: shrek.at(0.3, 1.9, 1.6), look: shrek.eye, fov: 38 });
+        cam(g, { pos: shrek.at(0.4, 1.9, 2.0), look: shrek.at(0, 1.85, 0.2), fov: 38 });
         g.flash(0.5, [0.4, 0.7, 1]); g.sound('shimmer'); await g.wait(0.8); g.flash(0.5, [1, 0.4, 0.9]); await g.wait(0.6);
       });
       g.abilities('stroll');
@@ -149,7 +151,7 @@ export default chapter({
       await g.use(null, 'Clear your throat');
       await g.cinema(async () => {
         shrek.play('cough'); g.sound('grunt'); gm.turn(shrek, true); gm.play('startle'); g.music('none', { fade: 0.1 }); brew.to({ state: 0 }, 1);
-        glide(gm, 'hover'); g.cam.frame(gm, 'close', { from: shrek }); await g.say('cauldron.3');
+        gm.place('hover'); gm.turn(shrek, true); g.cam.frame(gm, 'close', { from: shrek }); await g.say('cauldron.3');
         g.music('awkward', { level: 0.4 });
         await g.talk(['cauldron.4', 'cauldron.5'], { shots: ['high', 'low'] });
       });
@@ -162,7 +164,7 @@ export default chapter({
       const pile = () => [-3 + g.rand.range(-0.3, 0.3), 0.95 + Math.min(n, 14) * 0.07, -1.5 + g.rand.range(-0.8, 0.8)];
       const toss = async (i, dur = 0.6) => { const b = book([-7, g.rand.range(2, 5), g.rand.range(-6, 6)], i); g.sound('whoosh', { vol: 0.5 }); g.fx('fairy_dust', { pos: b.pos }); await g.arc(b, pile(), dur, { height: 1.2 }); g.sound('thud', { vol: 0.5, pos: b.pos }); g.fx('paper_burst', { pos: b.pos, scale: 0.5 }); };
       await g.cinema(async () => {
-        cam(g, { pos: [-2.5, 3.2, 0.5], look: gm.chest, fov: 42 }); gm.hold('book', 'hand_l'); g.sound('page_turn');
+        g.cam.frame(gm, 'full', { angle: 0.5 }); gm.hold('book', 'hand_l'); g.sound('page_turn');
         await g.say('books.1'); gm.hold(null, 'hand_l'); toss(0);
         await g.say('books.2');
       });
@@ -194,8 +196,8 @@ export default chapter({
         g.music('none', { fade: 0.1 });
         const elf = g.spawn('elf2', 'elf:worker', 'outside', { held: { hand_r: 'tray' } });
         g.sound('door_open'); g.prop('door').to({ state: 1 }, 0.5);
-        cam(g, { pos: [0, 1.8, 2.5], look: [3, 1, 7], fov: 42 });
-        await elf.walk('waiter'); await g.say('standoff.3');
+        donkey.place([1.2, 0, 4.2, 0.8]); cam(g, { pos: [4.6, 1.6, 2.6], look: [3, 1, 6.5], fov: 42 });
+        await elf.walk('waiter'); elf.turn(shrek, true); await g.say('standoff.3');
         shrek.emote('sly'); g.music('scheme', { level: 0.4 });
         await g.talk(['standoff.4'], { shots: ['medium'] });
         g.cam.frame(gm, 'close', { from: shrek }); await g.say('standoff.5', { move: 'point' });

@@ -6,7 +6,7 @@ import { lower, noseRun, climb, fill, strike } from './lib/games.js';
 import { CELL } from './stages/cell.js';
 import { ISLE } from './stages/isle.js';
 
-const SMALL = { kit: 'tiny', speed: 1.5, cam: { dist: 2.6, height: 0.6 } };
+const SMALL = { kit: 'tiny', speed: 1.5, cam: { dist: 3.2, height: 0.5, pitch: -0.42 } };
 const ROOF = CELL.h + 0.5;
 
 function prisoners(g, hero) {
@@ -62,9 +62,9 @@ export default {
     { id: 'sneak', title: 'The Rescue Party', film: [4048, 4062], stage: 'bal-isle', async run(g) {
       const gi = g.hero('gingy', [0, 0, 50, N], { ...SMALL, respawn: true });
       const crew = K.pals(g, gi, [['pig', 'pig:horst'], 'pinocchio', 'mouse', 'wolf']);
-      crew.forEach((a, i) => a.follow(gi, { gap: 1.5 + i * 0.8, side: (i % 2 ? 1 : -1) * 0.8, speed: 6 }));
+      crew.forEach((a, i) => { a.place([(i % 2 ? 1 : -1) * 1.3, 0, 51.5 + i * 0.9, N]); a.follow(gi, { gap: 4.2 + i * 0.9, side: (i % 2 ? 1 : -1) * 1.2, speed: 6 }); });
       g.music('heist', { level: 0.5 });
-      await g.cinema(async () => { shot(g, [1.2, 0.5, 47.5], [0, 0.6, 51], { fov: 50 }); await say(g, 'sneak.1'); await line(g, 'sneak.2', 'medium'); await line(g, 'sneak.3', 'medium'); });
+      await g.cinema(async () => { shot(g, [1.0, 0.7, 47], [0, 0.7, 52], { fov: 50 }); await say(g, 'sneak.1'); await line(g, 'sneak.2', 'medium'); await line(g, 'sneak.3', 'medium'); });
       K.coins(g, [[0, 0, 47], [0, 0, 28]], 10, { kind: 'gumdrop' });
       await g.reach('gate', { text: 'Cross the causeway to the prison', r: 2.5 });
       const stash = prop(g, 'stash', 'dynamite', [-12, 0, 3.6]);
@@ -110,7 +110,7 @@ export default {
         for (const a of [s, d, p]) a.lookAt([0, CELL.h, 0]);
         await line(g, 'cell.7', HANG.shrek[1]);
       });
-      g.setControl('free'); K.back(g, { dist: 3, pitch: -0.5 });
+      g.setControl('free'); K.back(g, { dist: 3.4, pitch: -0.6 });
       const spots = [[1.9, 1.9], [-1.9, 1.9], [1.9, -1.9]].map(([x, z]) => [x, ROOF, z]);
       // Keep small feet out of the hatch until it blows.
       const lid = g.world.add({ min: [-1.7, CELL.h, -1.7], max: [1.7, ROOF, 1.7], hidden: true }); lid.def = { ...lid.def, off: true };
@@ -174,14 +174,14 @@ export default {
       const { s, d, p, all } = prisoners(g); g.prop('grate').show(false);
       // Pinocchio hangs west of the lock; his nose grows east toward it.
       const lock = P(g, 'lock'), len = 4.2, ny = lock[1] + 0.1, nz = -3.3;
-      const pin = npc(g, 'pinocchio', [lock[0] - len - 0.15, ny - 0.72, nz, E], { mode: 'fixed', pose: 'hang' });
-      const gi = g.hero('gingy', up(pin.pos, 0.95), { mode: 'fixed', control: 'none' }); gi.mode = 'fixed'; gi.place([...pin.at(0.2, 0.62, 0), E]);
+      const pin = npc(g, 'pinocchio', [lock[0] - len - 0.15, ny - 0.72, nz, 0.6], { mode: 'fixed', pose: 'hang' });
+      const gi = g.hero('gingy', up(pin.pos, 0.95), { mode: 'fixed', control: 'none' }); gi.mode = 'fixed'; gi.place([...pin.at(0.2, 0.62, 0), 0.6]);
       K.rope(g, 'strings', () => [pin.pos[0], ROOF + 1, -1], () => up(pin.pos, 0.8), { n: 3, spread: 0.15, width: 0.012 });
       const nose = prop(g, 'nose', 'nose', [pin.pos[0] + 0.12, ny, nz, E], { visible: false, data: { len: 0.1 } });
-      let grown = 0; const grow = async m => { const a = grown; grown = m; nose.show(); g.sound('door_creak', { rate: 1.7, vol: 0.6 }); g.sound('slide_whistle', { vol: 0.3, rate: 1 + m }); await g.tween(0.35, u => { nose.data.len = lerp(a, m, u); }, 'back'); };
+      let grown = 0; const grow = async m => { const a = grown; grown = m; pin.turn(E, true); gi.place([...pin.at(0.2, 0.62, 0), E]); nose.show(); g.sound('door_creak', { rate: 1.7, vol: 0.6 }); g.sound('slide_whistle', { vol: 0.3, rate: 1 + m }); await g.tween(0.35, u => { nose.data.len = lerp(a, m, u); }, 'back'); };
       g.music('comedy', { level: 0.5 });
-      const PINC = { pos: [pin.pos[0] + 1.3, ny + 0.25, nz + 1.5], look: [pin.pos[0] + 0.2, ny + 0.05, nz], fov: 40 };
-      const A = { ...HANG, pinocchio: PINC, gingy: { pos: [pin.pos[0] + 0.9, ny + 0.4, nz + 0.9], look: up(gi.pos, 0.2), fov: 36 } };
+      const PINC = { pos: [pin.pos[0] + 1.0, ny + 0.2, nz + 1.7], look: [pin.pos[0] + 0.2, ny - 0.05, nz], fov: 40 };
+      const A = { ...HANG, pinocchio: PINC, gingy: () => g.cam.shot({ pos: [gi.pos[0] + 0.6, gi.pos[1] + 0.3, gi.pos[2] + 1.0], look: up(gi.pos, 0.18), fov: 36 }) };
       await g.cinema(async () => { await scene(g, ['lie.1', 'lie.2', 'lie.3', 'lie.4', 1.2, 'lie.5'], A); });
       await g.choose([{ text: 'Call his bluff' }, { text: 'Just stare at him' }], { prompt: 'His nose did not grow…' });
       await g.cinema(async () => {
@@ -189,16 +189,16 @@ export default {
         const i = await g.choose([{ line: 'opt.1', value: 0 }, { line: 'opt.2', value: 1 }], { prompt: 'Goad him into a bigger lie' });
         await line(g, 'optr.' + (i + 1), PINC); await grow(1.4);
       }, { keepCamera: true });
-      pin.hold(null); gi.hold('key');
+      pin.hold(null); pin.turn(E, true); gi.hold('key');
       const x0 = pin.pos[0] + 0.12;
-      await K.hop(g, gi, [x0 + 0.3, ny + 0.04, nz], { dur: 0.4, height: 0.3, stay: true });
+      await K.hop(g, gi, [x0 + 0.3, ny + 0.025, nz], { dur: 0.4, height: 0.3, stay: true });
       g.cam.drive((cam, dt) => { const want = [gi.pos[0] - 1.6, ny + 0.7, nz + 2.2]; cam.pos = dt ? K.damp3(cam.pos, want, 6, dt) : want; cam.look = [gi.pos[0] + 0.6, ny + 0.1, nz]; cam.fov = 55; });
       const B = K.banter(g), taunts = [['nose.1', 'nose.2'], ['nose.3', 'nose.4']];
       g.music('swashbuckle', { level: 0.6 });
       await noseRun(g, { len: len - 0.2, speed: 0.6, grow: 0.9, bar: 'To the lock',
         onTaunt: n => { gi.play('point', { dur: 0.5 }); const t = taunts[(n - 1) >> 1]; if (t && n % 2) B(t); },
         onSlip: () => gi.play('stumble', { dur: 0.6 }),
-        place: (dd, len2, tilt, g, mv) => { nose.data.len = Math.max(grown, len2); gi.pos = [x0 + dd, ny + 0.04, nz + tilt * 0.05]; gi.yaw = E; gi.roll = tilt * 0.6; gi.speed = mv ? 0.8 : 0; gi.idle(mv ? 'idle' : 'balance'); } });
+        place: (dd, len2, tilt, g, mv) => { nose.data.len = Math.max(grown, len2); gi.pos = [x0 + dd, ny + 0.025, nz + tilt * 0.05]; gi.yaw = E; gi.roll = tilt * 0.6; gi.speed = mv ? 0.8 : 0; gi.idle(mv ? 'idle' : 'balance'); } });
       gi.roll = 0; gi.speed = 0; gi.idle('idle'); await B.done(3);
       await g.cinema(async () => {
         await K.hop(g, gi, [lock[0], lock[1] + 0.5, lock[2] + 0.1], { dur: 0.4, height: 0.3, stay: true });

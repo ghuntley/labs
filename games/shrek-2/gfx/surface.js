@@ -166,8 +166,8 @@ const LIGHT_POST = (f) => /* glsl */`
   #endif` : ''}
   ${f.char ? `
   // character fill: a soft key from beside the lens keeps faces readable in any light
-  vec3 fd = normalize(vec3(-.55, .55, .62));
-  float fl = saturate(dot(normal, fd) * .7 + .35);
+  vec3 fd = normalize(vec3(-.6, .5, .62));
+  float fl = saturate(dot(normal, fd) * .75 + .3);
   reflectedLight.indirectDiffuse += (alb + material.specularColor * metalnessFactor * .25) * s2Fill * fl * fl * s2FillK * mix(.5, 1., s2Occ);
   ${f.eye ? `// a steady catchlight keeps eyes alive
   float glint = smoothstep(.985, .995, dot(reflect(-V, nonPerturbedNormal), normalize(vec3(-.4, .5, .75))));
@@ -183,7 +183,7 @@ const LIGHT_POST = (f) => /* glsl */`
 }
 `;
 
-const SUN_HOOK = (f) => (`#define S2_SUN_HOOK s2SunFull = directionalLight.color; if (s2Air.x > 0.) { vec2 dq = vS2W.xz - s2SunDir.xz / max(s2SunDir.y, .2) * vS2W.y; float dp = textureLod(s2Noise, dq * .045, 0.).g * .75 + textureLod(s2Noise, dq * .21 + s2Time * .004, 0.).g * .25; float dk = mix(1., .25 + .95 * smoothstep(.42, .6, dp), s2Air.x); directLight.color *= dk; s2SunVis *= min(dk, 1.); } ${f.sss ? `{
+const SUN_HOOK = (f) => (`#define S2_SUN_HOOK s2SunFull = directionalLight.color; if (s2Air.x > 0.) { vec2 dq = vS2W.xz - s2SunDir.xz / max(s2SunDir.y, .2) * vS2W.y; float dp = textureLod(s2Noise, dq * .045, 0.).g * .75 + textureLod(s2Noise, dq * .21 + s2Time * .004, 0.).g * .25; float dk = mix(1., .4 + .8 * smoothstep(.4, .62, dp), s2Air.x); directLight.color *= dk; s2SunVis *= min(dk, 1.); } ${f.sss ? `{
   vec3 sv = directLight.direction; float bk = pow(saturate(dot(geometryViewDir, -normalize(sv + geometryNormal * .4))), 4.);
   s2Scatter += s2SunFull * (1. - s2SunVis) * bk * s2Thin * .35 * s2Sss * s2ScatterC * material.diffuseColor * RECIPROCAL_PI; }` : ''} ${f.sunHook || ''}`).replace(/\n/g, ' ') + '\n';
 
@@ -623,4 +623,37 @@ export function swayDepth(mat) {
     depths.set(mat, d);
   }
   return d;
+}
+
+// Under a wooded sky (dapple) the canopy lets pools of sunlight through to the ground.
+// Wraps the shadow caster of leaf materials, keeping any sway it already has.
+const opened = new WeakSet();
+export function canopyDepth(mesh, mat) {
+  let d = mesh.customDepthMaterial;
+  if (!d) {
+    d = depths.get(mat);
+    if (!d) { d = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); depths.set(mat, d); }
+    mesh.customDepthMaterial = d;
+  }
+  if (opened.has(d) || !d.isMeshDepthMaterial) return;
+  opened.add(d);
+  const prev = d.onBeforeCompile, key = d.customProgramCacheKey();
+  d.onBeforeCompile = function (sh, r) {
+    prev.call(this, sh, r);
+    Object.assign(sh.uniforms, { s2GapA: U.s2Air, s2GapS: U.s2SunDir, s2GapN: U.s2Noise, s2GapE: U.s2Env });
+    sh.vertexShader = 'varying vec3 vS2Gap;\n' + sh.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
+{ vec4 gw = vec4(transformed, 1.);
+#ifdef USE_INSTANCING
+gw = instanceMatrix * gw;
+#endif
+vS2Gap = (modelMatrix * gw).xyz; }`);
+    sh.fragmentShader = 'varying vec3 vS2Gap; uniform vec4 s2GapA, s2GapE; uniform vec3 s2GapS; uniform sampler2D s2GapN;\n' + sh.fragmentShader.replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+if (s2GapA.z > 0. && vS2Gap.y - s2GapE.x > 3.5) {
+  vec2 q = vS2Gap.xz - s2GapS.xz / max(s2GapS.y, .2) * vS2Gap.y;
+  float n = textureLod(s2GapN, q * .045, 0.).g * .7 + textureLod(s2GapN, q * .16, 0.).g * .3;
+  if (n > .78 - s2GapA.z * .4) discard;
+}`);
+  };
+  d.customProgramCacheKey = () => key + '|s2gap';
+  d.needsUpdate = true;
 }

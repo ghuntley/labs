@@ -15,7 +15,7 @@ for (const j of A._) {
 }
 const B = await open({ w, h, touch: !!A.touch, query: `trailer=1&q=${A.q || 'low'}` });
 let bad = 0;
-for (const j of jobs) {
+for (const [n, j] of jobs.entries()) {
   await B.page.evaluate(async ([ch, i, hud, touch]) => { const T = window.__TRAILER__; await T.load(ch, i, { hud }); if (touch) T.touch(true); }, [j.ch, j.i, !!(A.hud || A.touch), !!A.touch]);
   if (j.until) { const r = await B.page.evaluate(u => window.__TRAILER__.until(new Function('g', `return (${u})`), 200), j.until); if (r < 0) console.log('never reached', j.until); }
   let now = 0;
@@ -23,7 +23,7 @@ for (const j of jobs) {
     const st = await B.page.evaluate(async d => { const T = window.__TRAILER__; await T.skip(Math.max(0.05, d), Math.min(0.4, Math.max(0.05, d))); await T.step(1 / 30, 1); return T.state(); }, s.t - now);
     now = s.t;
     if (st.scene !== j.i && !A.follow) break;
-    const f = `${out}/${j.ch}-${String(j.i).padStart(2, '0')}-${String(s.t).padStart(3, '0')}.jpg`;
+    const f = `${out}/${j.ch}-${String(j.i).padStart(2, '0')}-${j.until ? 'q' + String(n).padStart(2, '0') + '-' : ''}${String(s.t).padStart(3, '0')}.jpg`;
     await B.page.screenshot({ path: f, type: 'jpeg', quality: 80, timeout: 240000 });
     if (st.faults.length || st.error || st.warnings.length) { bad++; console.log(f, JSON.stringify(st)); }
     else if (A.v) console.log(f, st.calls, st.tris);

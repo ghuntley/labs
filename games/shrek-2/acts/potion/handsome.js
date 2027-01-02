@@ -9,7 +9,7 @@ const CAM = { dist: 3.6 };
 function girls(g, around) {
   const list = [['maiden', 'maiden:jill', 'Jill'], ['m2', 'maiden:maiden', 'Molly'], ['m3', 'maiden:maiden2', 'Bess']];
   return list.map(([id, ref, name], i) => {
-    const a = [0.3, 2.2, -1.9][i], p = around ? [around[0] + Math.sin(a) * 1.5, 0, around[2] + Math.cos(a) * 1.5] : g.mark('m' + (i + 1));
+    const a = [0, 0.75, -0.75][i], p = around ? [around[0] + Math.sin(a) * 1.7, 0, around[2] + Math.cos(a) * 1.7] : g.mark('m' + (i + 1));
     const m = g.spawn(id, ref, p, { name, face: 'love' }); if (around) m.turn(around, true); return m;
   });
 }
@@ -32,20 +32,20 @@ export default chapter({
     { id: 'wake', title: 'Good Morning, Handsome', film: [3181, 3232], stage: 'pot-barn', variant: 'morning', async run(g) {
       const bed = [-0.5, 0, 0, S];
       const shrek = g.hero('shrek:human_baggy', bed, { control: 'none', pose: 'sleep', cam: CAM });
-      const [jill, m2, m3] = girls(g, [bed[0], 0, bed[2] - 0.6]);
-      const puss = g.spawn('puss', m2.pos); puss.ride(m2, 'carry', { pose: 'carried', yaw: Math.PI });
+      const [jill, m2, m3] = girls(g, [bed[0], 0, bed[2] - 0.8]);
+      const puss = g.spawn('puss', m2.pos); puss.ride(m2, 'carry', { pose: 'carried' });
       g.music('none'); g.post.fade = 1;
-      const pov = () => cam(g, { pos: [bed[0] - 0.2, 0.3, bed[2] - 1.0], look: [bed[0] + 0.5, 1.5, bed[2] + 0.8], fov: 62, roll: 0.4 });
+      const pov = () => cam(g, { pos: [bed[0], 0.35, bed[2] - 0.9], look: [bed[0], 1.35, bed[2] + 0.9], fov: g.aspect < 1 ? 70 : 62, roll: 0.25 });
       await g.cinema(async () => {
         pov(); shrek.show(false); await g.say('wake.1', { vo: true });
         g.grade({ blur: 0.8 }); await g.fadeIn(1.5); g.grade({ blur: 0 }); g.music('comedy', { level: 0.3 });
         await g.say('wake.2'); await g.say('wake.3'); g.sound('purr');
       }, { keepCamera: true });
       await wiggle(g, { text: 'Come round. Wiggle {move}', label: 'Stir', bar: 'Consciousness', gain: 1.8 });
-      const pail = prop(g, 'pail', 'pail', [0.4, 0, 1.0], { size: [0.4, 0.4, 0.4] });
+      const pail = prop(g, 'pail', 'pail', [0.4, 0, 0.8], { size: [0.4, 0.4, 0.4] });
       await g.cinema(async () => {
-        shrek.show(); shrek.idle('sit_floor'); jill.place([0.9, 0, 1.3]); jill.turn(shrek, true); m2.place([-2, 0, 1.2]); m2.turn(shrek, true); m3.place([-1.6, 0, -1.4]); m3.turn(shrek, true);
-        cam(g, { pos: [2.5, 1.6, 3], look: [0, 0.8, 0.3], fov: 45 });
+        shrek.show(); shrek.idle('sit_floor'); jill.place([0.8, 0, 0.4]); jill.turn(shrek, true); m2.place([-1.9, 0, 0.2]); m2.turn(shrek, true); m3.place([-1.3, 0, -1.3]); m3.turn(shrek, true);
+        cam(g, { pos: [0.2, 1.5, 3.4], look: [-0.4, 0.9, 0.1], fov: 48 });
         await g.say('wake.4'); jill.play('give'); await g.say('wake.5');
       }, { keepCamera: true });
       await g.use(null, 'Take the pail');
@@ -65,9 +65,9 @@ export default chapter({
         if (line) await g.say(line); else await g.wait(1.2);
       }
       await g.cinema(async () => {
-        jill.place([0.9, 0, 0.3]); m2.place([-1.5, 0, 0.2]); m3.place([0.2, 0, -1.8]); faceAll([jill, m2, m3], shrek);
+        jill.place([1.0, 0, 0.0]); m2.place([-1.6, 0, 0.0]); m3.place([0.5, 0, -1.7]); faceAll([jill, m2, m3], shrek);
         await g.talk(L('mirror', 4, 7), { shots: ['close', 'two', 'close', 'close'] });
-        cam(g, { pos: [0.5, 1.8, 3.6], look: [-0.3, 1.4, 0], fov: 45 });
+        shrek.turn(S, true); cam(g, { pos: [-0.3, 1.7, 3.4], look: [-0.3, 1.35, -0.3], fov: 50 });
         await g.talk(L('mirror', 8, 10), { cam: false });
       });
     } },
@@ -90,11 +90,11 @@ export default chapter({
       coinPath(g, ['threshold', ...loop, 'yard'], 5);
       await route(g, loop, 'Prance around the farmyard', { r: 3.5, count: 'Laps', each: i => { g.fx('dust', { pos: donkey.pos }); if (i === 1) g.sound('whinny'); } });
       await g.reach('yard', { text: 'Finish in the middle of the yard', r: 3 });
-      donkey.place([0, 0, 20, 0.6]); cam(g, { pos: [4.5, 1.6, 26], look: [0, 0.2, 20], fov: 45, blend: 0.5 });
+      donkey.place([0, 0, 20, 0.6]); cam(g, { pos: [4.5, 1.8, 26.5], look: [0, 0.4, 20], fov: 45, blend: 0.5 });
       await g.challenge('rhythm', { beats: 8, bpm: 120, lanes: ['act', 'jump'], labels: { act: 'Prance', jump: 'Rear' }, text: 'Show-pony routine! Hit the beats', onBeat: (i, hit) => { if (hit) { donkey.play(i % 4 === 3 ? 'rear' : 'stomp', { dur: 0.6 }); g.sound('hoof'); g.fx('sparkle', { actor: donkey }); } } });
       g.sound('applause'); cheer(g, 150, 'Magnificent!');
       await g.cinema(async () => {
-        cam(g, { pos: [4, 2, 30], look: [0, 2.5, 10], fov: 50 }); donkey.run('threshold');
+        cam(g, { pos: [3, 2, 13.5], look: donkey, fov: 45, track: true }); donkey.run([0, 0, 16]);
         await g.say('stallion.5'); await g.wait(0.5);
       });
     } },
@@ -105,13 +105,13 @@ export default chapter({
       const puss = g.spawn('puss', [-1.8, 0, 4.5, 0.8], { held: { hand_r: 'potion' } });
       const gs = girls(g); gs.forEach((m, i) => { m.place([-2 + i * 2, 0, -1.5, S]); });
       g.music('comedy', { level: 0.4 });
-      const onP = () => cam(g, { pos: puss.at(0.3, 1.1, 1.6), look: up(puss.chest, 0.1), fov: 40, blur: 0.2 });
+      const onP = () => g.cam.frame(puss, 'high', { angle: 0.3, zoom: 0.8 });
       await g.cinema(async () => { shrek.turn(puss, true); onP(); await g.say('fineprint.1'); await g.say('fineprint.2'); }, { keepCamera: true });
       // Squint at the tiny print.
-      const b = prop(g, 'bottle', 'potion', puss.at(0, 0.9, 0.6).concat(puss.yaw), { size: [0.25, 0.4, 0.25], data: { color: '#a0c8ff', glow: 0.3, label: 2 } });
-      cam(g, { pos: b.at(0, 0.2, 0.7), look: up(b.pos, 0.18), fov: 35 });
+      const b = prop(g, 'bottle', 'potion', puss.at(0, 0.5, 0.5).concat(puss.yaw), { size: [0.25, 0.4, 0.25], data: { color: '#a0c8ff', glow: 0.3, label: 2 } }); puss.hold(null);
+      cam(g, { pos: b.at(0, 0.2, 0.95), look: up(b.pos, 0.17), fov: 35 });
       await steady(g, { text: 'Focus on the tiny print with {move}', bar: 'Focus', goal: 'Deciphered', dur: 3, update: (d, p) => { g.post.blur = clamp(Math.abs(d) * 1.5) * (1 - p * 0.5); b.rot[1] = b.yaw = puss.yaw + d; } });
-      g.post.blur = 0; b.remove();
+      g.post.blur = 0; b.remove(); puss.hold('potion');
       await g.cinema(async () => {
         cam(g, { pos: [0, 1.7, 4.5], look: [0.5, 1.4, 10.5], fov: 42 }); donkey.play('stomp'); g.sound('hoof'); g.after(0.5, () => g.sound('hoof'));
         await g.say('fineprint.3'); await g.wait(0.6); await g.say('fineprint.4');
@@ -120,25 +120,26 @@ export default chapter({
       });
       // Swarmed by admirers.
       g.music('comedy', { level: 0.6 }); g.setControl('free'); g.abilities('walk');
+      const off = extras(g, [['nook', 'Rummage under the loft', g => note(g, 'Lost property', 'One left boot, a very old turnip and a note: "Back in five minutes." It has been forty years.', 4), 'Back in five minutes']]);
       gs.forEach(m => m.follow(shrek, { gap: 0.9, speed: 3.2 }));
       const B = banter(g); B.add('fineprint.7', 'fineprint.8');
       await roam(g, { kind: 'swarm', text: 'Escape your admirers! Get to the hay and make an announcement', target: [-2.5, 0, -3], state: { hearts: 0 },
         update(s, dt, g) { if ((s.hearts -= dt) <= 0) { s.hearts = 0.8; g.fx('hearts', { actor: g.rand.pick(gs), scale: 0.6 }); } return g.near([-2.5, 0, -3], 1.5); },
         bot: (s, i, g, t) => g.botWalk([-2.5, 0, -3], t), finish: () => shrek.place([-2.5, 0, -3]) });
-      await B.flush(3);
+      off(); await B.flush(3);
       await g.use(null, 'Make an announcement');
       await g.cinema(async () => {
         shrek.place([-1, 0, -1, S]); gs.forEach((m, i) => { m.leader = null; m.place([-2.6 + i * 1.6, 0, 1.2]); m.turn(shrek, true); });
         g.cam.frame(shrek, 'medium', { angle: 0.5 }); await g.say('fineprint.9');
         gs.forEach(m => { m.emote('sad'); m.play('sigh'); }); g.sound('crowd_aww', { vol: 0.4 });
-        cam(g, { pos: [-1, 1.7, -0.2], look: [-1, 1.5, 1.2], fov: 60 }); await g.wait(1);
+        cam(g, { pos: [-1, 1.9, -0.4], look: [-1, 1.3, 1.2], fov: 70 }); shrek.show(false); await g.wait(1); shrek.show();
         gs.forEach((m, i) => m.place([3 + (i % 2), 0, -2 + i * 1.3, W]));
-        shrek.place([0, 0, 3.5, S]); puss.hold(null); puss.place([-1.3, 0, 4.8]); puss.turn(shrek, true); donkey.place([1.6, 0, 6.5]); donkey.turn(shrek, true);
+        shrek.place([0, 0, 3.5, S]); puss.hold(null); puss.place([-1.3, 0, 4.8]); puss.turn(shrek, true); donkey.place([2.0, 0, 6.0]); donkey.turn(shrek, true);
         g.music('tender', { level: 0.4 });
         await g.talk(['fineprint.10'], { shots: ['high'] });
         await g.talk(L('fineprint', 11, 14), { shots: ['medium', 'close', 'close', 'close'] });
       }, { keepCamera: true });
-      cam(g, { pos: [0, 1.3, 7.8], look: [0, 1.1, 3.5], fov: 45 }); donkey.place([2.4, 0, 6.8]); donkey.turn(shrek, true);
+      cam(g, { pos: [-0.3, 1.2, 7.6], look: [0, 1.1, 3.5], fov: 45 }); donkey.place([2.6, 0, 5.5]); donkey.turn(shrek, true);
       await g.use(null, 'Strike a heroic pose');
       await g.cinema(async () => {
         g.music('heroic', { level: 0.8 }); shrek.play('pose_hero'); await g.say('fineprint.15');
@@ -172,15 +173,15 @@ export default chapter({
         const mv = coach.drive([stopAt], 2.5, { ease: 'out' }); await g.wait(0.8); await g.say('sting.2', { vo: true }); await mv; g.sound('carriage_stop'); g.sound('whinny');
         lord.place(road(-1.5, -21.5)); lord.turn(donkey, true); lord.show();
       }, { keepCamera: true });
-      cam(g, { pos: up(road(-3.5, -20), 2.2), look: up(donkey.pos, 0.5), fov: 45 });
+      cam(g, { pos: up(road(3.5, -27.5), 2.2), look: up(road(-0.5, -23), 0.7), fov: 48 });
       await sweet(g, { text: 'Overact! Press {act} in the zone', label: 'Swoon', bar: 'Melodrama', need: 3, sound: 'whinny', onHit: n => { g.fx('tears', { actor: donkey }); if (n === 1) g.say('sting.3', { wait: false }); lord.emote('sad'); }, onMiss: () => g.sound('bray', { vol: 0.5 }) });
       await g.until(() => !g.line, 4);
       await g.cinema(async () => {
         await g.talk(['sting.4'], { shots: ['low'] });
-        cam(g, { pos: up(road(-1.8, -21), 1.8), look: donkey.eye, fov: 40 }); donkey.emote('sly'); await g.say('sting.5');
+        g.cam.frame(donkey, 'close'); donkey.emote('sly'); await g.say('sting.5');
       }, { keepCamera: true });
       puss.place(road(-4, -26)); take(g, puss, { kit: 'walk', control: 'none' }); puss.hold('rapier');
-      cam(g, { pos: up(road(3, -19), 2), look: up(road(-1, -24), 1), fov: 50 });
+      cam(g, { pos: up(road(4, -25), 2), look: up(road(-1.5, -23.5), 1), fov: 55 });
       await g.timing({ action: 'jump', label: 'Spring the trap!', window: 2.2, slow: 0.5 });
       await g.cinema(async () => {
         await hop(g, puss, up(donkey.pos, 0.9), { stay: true, move: 'flip' }); puss.turn(lord, true); g.sound('sword_draw'); g.music('swashbuckle', { level: 0.7 });
@@ -194,23 +195,23 @@ export default chapter({
       roadside(g);
       const coach = coachAt(g, road(0, -13));
       const shrek = g.hero('shrek:human_wig', road(0, -26, S), { control: 'none' });
-      const donkey = g.spawn('donkey', 'donkey:stallion', road(2.5, -22)), puss = g.spawn('puss', road(1, -22.5));
+      const donkey = g.spawn('donkey', 'donkey:stallion', road(2.6, -22.5)), puss = g.spawn('puss', road(-1.2, -23));
       const lord = g.spawn('lord', 'lord:undies', road(-3, -17), { pose: 'cower', face: 'sad' });
       faceAll([donkey, puss, lord], shrek); g.music('comedy', { level: 0.5 });
       await g.cinema(async () => {
         await g.talk(['fit.1', 'fit.2'], { shots: ['medium', 'medium'] });
-        cam(g, { pos: up(road(0.5, -21.5), 1.4), look: shrek.chest, fov: 45 }); shrek.play('twirl'); await g.wait(1.2);
+        g.cam.frame(shrek, 'full', { angle: 0.1 }); shrek.play('twirl'); await g.wait(1.2);
       }, { keepCamera: true });
       await g.use(null, 'Take a bow in these breeches');
       await g.cinema(async () => {
         shrek.play('bow'); await g.wait(0.7); g.sound('cloth', { rate: 0.6 }); g.sound('boing'); g.shake(0.15);
-        cam(g, { pos: up(road(-2, -26), 1.5), look: donkey.chest, fov: 50 });
-        donkey.play('laugh'); puss.play('laugh'); await g.wait(0.6); donkey.idle('lie'); g.sound('body_fall', { vol: 0.5 }); await g.wait(1.2);
-        const heir = g.spawn('heir', road(-1.8, -13.5, W)); heir.turn(shrek, true);
-        cam(g, { pos: up(road(-5, -16), 1.7), look: heir.chest, fov: 42 }); await g.say('fit.3');
+        cam(g, { pos: up(road(-1.5, -28), 1.6), look: up(road(1, -23), 1), fov: 60 }); shrek.show(false);
+        donkey.play('laugh'); puss.play('laugh'); await g.wait(0.6); donkey.idle('lie'); g.sound('body_fall', { vol: 0.5 }); await g.wait(1.2); shrek.show();
+        const heir = g.spawn('heir', road(-1.8, -14.5, W)); heir.turn(shrek, true);
+        cam(g, { pos: up(road(-3.6, -17.5), 1.7), look: up(heir.pos, 1.4), fov: 42 }); lord.place(road(2.6, -17)); await g.say('fit.3');
         g.cam.frame(shrek, 'close'); shrek.emote('sly'); await g.wait(0.8);
         await g.fadeOut(0.4);
-        shrek.wear('human'); shrek.emote('neutral'); heir.wear('undies'); heir.place(road(-3.2, -18.5)); heir.idle('cower'); heir.turn(road(0, -30), true); lord.turn(road(0, -30), true);
+        shrek.wear('human'); shrek.emote('neutral'); heir.wear('undies'); heir.place(road(-3.2, -18.5)); heir.idle('cower'); heir.turn(road(0, -30), true); lord.place(road(-2.2, -17)); lord.turn(road(0, -30), true);
         donkey.idle('idle'); donkey.place(road(0, -30, N)); shrek.ride(donkey, 'saddle'); puss.place(road(1.5, -24, N));
         g.music('heroic', { level: 0.8 }); g.fadeIn(0.4);
         cam(g, { pos: up(road(5, -33), 0.8), look: up(donkey.pos, 2), fov: 45 });

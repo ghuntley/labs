@@ -10,7 +10,9 @@ export function terrain(x, z) {
   const o = rectOut(x, z, -12, -14, 12, 30);
   return o > 0 ? smooth(o / 25) * (2 + 10 * fbm(x / 35, z / 35, 3, 12)) : 0;
 }
-export default { id: 'arr-cottage', lighting: 'sunset', ambience: 'meadow', floor: 0, terrain, surface: 'grass', bounds: [-20, -5, -20, 70, 30, 36],
+export default { id: 'arr-cottage',
+  assets: ['assets/arrival/arr-cottage.glb', 'assets/arrival/props.glb'], view: () => import('./arr-cottage.view.js'),
+  lighting: 'sunset', ambience: 'meadow', floor: 0, terrain, surface: 'grass', bounds: [-20, -5, -20, 70, 30, 36],
   surfaceAt: (x, z) => (x > 45 ? 'wood' : Math.abs(x) < 1.8 && z > -4 ? 'dirt' : 'grass'),
   solids: [box(-5, 0, -12, 5, 6, -4, { surface: 'food' }), post(-4, 12, 0.2, 3, { cam: false }), post(8, -3, 1.8, 3.5, { tag: 'parked' }),
     box(-16, 0, -16, 16, 8, -15, { hidden: true }), box(-16, 0, -16, -15, 8, 34, { hidden: true }), box(15, 0, -16, 16, 8, 34, { hidden: true }),
@@ -20,5 +22,5 @@ export default { id: 'arr-cottage', lighting: 'sunset', ambience: 'meadow', floo
     in: [60, 0, 1.5, N], in_a: [59.2, 0, 0, E], in_b: [60.8, 0, 0, W], mirror: [63.6, 0, -2.4, N] },
   props: { door: { kind: 'door', pos: [0, 0, -3.95], size: [1.7, 2.6, 0.15] } },
   emitters: [{ fx: 'chimney', pos: [3, 7.5, -9] }, { fx: 'fireflies', pos: [0, 2, 6], size: [20, 4, 20] }],
-  env: { sun: { dir: [-0.7, 0.3, 0.5] }, reverb: 'outdoor' },
-  variants: { dusk: {}, morning: { lighting: 'morning', emitters: [{ fx: 'chimney', pos: [3, 7.5, -9] }, { fx: 'pollen', pos: [0, 2, 6], size: [20, 4, 20] }] } } };
+  env: { sun: { dir: [-0.7, 0.3, 0.5] }, reverb: 'outdoor', outside: 'dusk' },
+  variants: { dusk: {}, morning: { lighting: 'morning', env: { outside: 'morning', fog: { density: 0.003 } }, emitters: [{ fx: 'chimney', pos: [3, 7.5, -9] }, { fx: 'pollen', pos: [0, 2, 6], size: [20, 4, 20] }] } } };

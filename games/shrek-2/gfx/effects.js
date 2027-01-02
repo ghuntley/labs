@@ -4,12 +4,12 @@ import { U, GLSL_UNIFORMS, GLSL_COMMON, toColor, toVec3 } from './shared.js';
 import { extend, install } from './surface.js';
 
 const u = value => ({ value });
-const VERT = `varying vec3 vW; varying vec3 vL;
-void main(){ vL = position; vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`;
+const VERT = `varying vec3 vW; varying vec3 vL; varying vec3 vAx;
+void main(){ vL = position; vAx = normalize(mat3(modelMatrix) * vec3(0., -1., 0.)); vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`;
 // Volumes are drawn after the scene, premultiplied, and stop at whatever stands inside them.
 const HEAD = `${GLSL_UNIFORMS}${GLSL_COMMON}
 uniform vec3 uColor; uniform vec4 uP; uniform vec3 uCamL;
-varying vec3 vW; varying vec3 vL;
+varying vec3 vW; varying vec3 vL; varying vec3 vAx;
 uniform sampler2D tDepth; uniform vec4 uView; // 1/size, near, far (far 0: no depth available)
 float reach(){ if (uView.w <= 0.) return 1e3; float z = texture2D(tDepth, gl_FragCoord.xy * uView.xy).x * 2. - 1.; float n = uView.z, f = uView.w;
   float lin = 2. * n * f / (f + n - z * (f - n)); float here = -(viewMatrix * vec4(vW, 1.)).z; return lin / max(here, 1e-4); }
@@ -37,12 +37,14 @@ void main(){
     float t = clamp(-p.y, 0., 1.); vec2 q = p.xz / mix(1., uB.x, t);
     float r = mix(length(q), max(abs(q.x), abs(q.y)), uB.y);
     float m = 1. - smoothstep(1. - uB.w, 1., r); if (m <= 0.) continue;
-    float streak = mix(1., .3 + 1.4 * textureLod(s2Noise, q * .3 + vec2(s2Time * .008, uP.w), 0.).g, uB.z);
-    float dust = .75 + .5 * textureLod(s2Noise, q * .2 + vec2(t * 1.5 - s2Time * .02, uP.w), 0.).r;
-    sum += m * m * streak * dust * smoothstep(0., .1, t) * (1. - smoothstep(.45, 1., t)) / (1. + t * max(uB.x - 1., 0.) * .35);
+    float streak = mix(1., .2 + 1.6 * smoothstep(.3, .8, textureLod(s2Noise, q * .3 + vec2(s2Time * .006, uP.w), 1.5).g), uB.z);
+    float dust = .7 + .6 * textureLod(s2Noise, q * .2 + vec2(t * 1.5 - s2Time * .02, uP.w), 0.).r;
+    sum += m * m * m * streak * dust * smoothstep(0., .25, t) * (1. - smoothstep(.35, 1., t)) / (1. + t * max(uB.x - 1., 0.) * .35);
   }
   float len = sum * st * length(rd * vec3(1., uP.z, 1.));
-  float k = 1. - exp(-len * uP.x * .6);` + OUT_ADD;
+  // dust glows most when looked through toward the source
+  float mu = dot(normalize(vW - cameraPosition), -vAx);
+  float k = (1. - exp(-len * uP.x * .6)) * (.55 + .6 * smoothstep(-.3, .9, mu));` + OUT_ADD;
 
 const FOG = steps => HEAD + `
 void main(){
@@ -112,7 +114,7 @@ export function makeVolume(d, q) {
     const mat = volumeMaterial(uni, BEAM(steps));
     mesh = new THREE.Mesh(g, mat); mesh.position.copy(pos); mesh.scale.set(r0, len, r0);
     mesh.quaternion.setFromUnitVectors(DOWN, dir.normalize());
-    uni.uB.value.set(ratio, d.square || d.shape === 'box' ? 0.8 : 0, d.streaks ?? (cone ? 0.25 : 0.7), d.soft ?? 0.8);
+    uni.uB.value.set(ratio, d.square || d.shape === 'box' ? 0.8 : 0, d.streaks ?? (cone ? 0.25 : 0.8), d.soft ?? 1);
     uni.uP.value.x = d.density ?? 0.5; uni.uP.value.z = len / r0;
     if (!follow) uni.uColor.value = toColor(d.color).multiplyScalar(d.intensity ?? 1);
   }
@@ -121,7 +123,7 @@ export function makeVolume(d, q) {
   const inv = new THREE.Matrix4();
   mesh.onBeforeRender = (r, s, cam) => {
     inv.copy(mesh.matrixWorld).invert(); uni.uCamL.value.setFromMatrixPosition(cam.matrixWorld).applyMatrix4(inv);
-    if (follow) uni.uColor.value.copy(U.s2SunColor.value).multiplyScalar(0.5 * (d.intensity ?? 1));
+    if (follow) uni.uColor.value.copy(U.s2SunColor.value).multiplyScalar((U.s2Air.value.y > 0.5 ? 0.5 : 0.3) * (d.intensity ?? 1));
   };
   const h = {
     object: mesh, mesh, def: d,

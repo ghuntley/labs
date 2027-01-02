@@ -93,7 +93,7 @@ export default {
     day: {},
     dark: { lighting: 'forest_dark', ambience: 'forest_dark', emitters: [{ fx: 'fog', pos: [0, 0.5, 0], size: 30 }] },
     golden: { lighting: 'golden', env: { sun: { dir: [-0.8, 0.3, -0.4] } } },
-    storm: { lighting: 'storm', ambience: 'storm', emitters: [{ fx: 'rain' }], env: { wind: [2.5, 0, 1] } },
+    storm: { lighting: 'storm', ambience: 'storm', emitters: [{ fx: 'rain' }], env: { wind: [2.5, 0, 1], wet: 0.55 } },
     night: { lighting: 'night', ambience: 'forest_dark', emitters: [{ fx: 'fireflies', pos: [0, 1.5, 0], size: 20 }] },
   },
   assets: ['assets/potion/forest.glb', 'assets/potion/nature.glb'],

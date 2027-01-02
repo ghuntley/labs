@@ -393,4 +393,41 @@ with prop('cake'):
     top = P.cake(0, 0, 0, 1.2, 3, '#f8f0e8', '#f080a0')
     with at(0, top + 0.15, 0): prism(M('candy', '#e02040'), heart(0.14, 20), -0.03, 0.03)
 
+# ------------------------------------------------------------------ vehicles and the mirror
+with prop('mirror'):
+    # oval glass centred at y=1.5
+    frame_m = M('wood_dark', '#3a2a1c')
+    ell = lambda rx, ry, n=40: K.circle(rx, n, 0, 1.5, ry)
+    K.frame(frame_m, ell(0.8, 1.0), ell(0.6, 0.8), -0.08, 0.08, back=True)
+    K.frame(gold, ell(0.66, 0.86), ell(0.6, 0.8), 0.06, 0.12)
+    K.frame(gold, ell(0.82, 1.02), ell(0.77, 0.97), 0.06, 0.11)
+    prism(frame_m, ell(0.62, 0.82), -0.08, -0.02)
+    for i in range(20):
+        a = TAU * i / 20; ball(gold, math.cos(a) * 0.715, 1.5 + math.sin(a) * 0.915, 0.09, 0.025, n=6)
+    for s in (-1, 1):
+        tube(gold, K.spline([(0, 2.5, 0.05), (s * 0.2, 2.62, 0.05), (s * 0.38, 2.55, 0.05), (s * 0.36, 2.45, 0.05)], 5), 0.03, 6)
+        tube(gold, K.spline([(s * 0.8, 1.7, 0.03), (s * 0.95, 1.6, 0.03), (s * 0.95, 1.4, 0.03), (s * 0.8, 1.3, 0.03)], 5), 0.03, 6)
+        beam(frame_m, (s * 0.45, 0.9, -0.05), (s * 0.6, 0.05, 0.15), 0.1); box(frame_m, s * 0.6, 0.05, 0, 0.14, 0.1, 0.7, 0.02)
+    beam(frame_m, (0, 1.5, -0.08), (0, 0, -0.6), 0.08)
+    ball(gold, 0, 2.56, 0.05, 0.08, n=8)
+with prop('mirrorglass', noshadow=True):
+    prism(P.painted('mirrorface', 0.2, emit=1.2, kind='glass', tag='face'), K.circle(0.61, 40, 0, 1.5, 0.81), 0.03, 0.03, uvfit=(-0.61, 0.69, 0.61, 2.31))
+
+with prop('wagon'):
+    # prison wagon: hollow box from z=-2.2 to 1.4, floor at 0.5, open at the back
+    body = M('wood_dark', '#3a3430'); W2, F, T = 1.15, 0.5, 2.9
+    slab(body, -W2, F - 0.12, -2.2, W2, F, 1.4, 0.02); slab(body, -W2 - 0.1, T, -2.3, W2 + 0.1, T + 0.15, 1.5, 0.04)
+    slab(body, -W2, F, 1.3, W2, T, 1.4, 0.02)
+    for s in (-1, 1):
+        slab(body, s * W2 - 0.05, F, -2.2, s * W2 + 0.05, 1.9, 1.4, 0.02); slab(body, s * W2 - 0.05, 2.5, -2.2, s * W2 + 0.05, T, 1.4, 0.02)
+        for z in (-2.15, -1.0, 0.2, 1.35): box(iron, s * W2, (F + T) / 2, z, 0.14, T - F, 0.14, 0.02)
+        for k in range(11): rod(iron, (s * W2, 1.9, -2.0 + k * 0.3), (s * W2, 2.5, -2.0 + k * 0.3), 0.02, 5, cap=False)
+        for y in (0.9, 1.5): box(iron, s * (W2 + 0.06), y, -0.4, 0.03, 0.1, 3.6, 0.005)
+        P.wheel(dark, s * 1.3, 0.7, -1.4, 0.7, 0.12, 10, tyre=iron); P.wheel(dark, s * 1.3, 0.55, 1.0, 0.55, 0.12, 10, tyre=iron)
+        rod(dark, (s * 0.45, 0.6, 1.4), (s * 0.45, 0.8, 3.6), 0.05, 5)
+        box(body, s * 0.85, F + 0.4, -0.4, 0.4, 0.06, 3.2, 0.01)
+    box(dark, 0, 1.5, 1.75, 1.8, 0.12, 0.6, 0.02); box(dark, 0, 0.9, 2.1, 1.8, 0.08, 0.5, 0.02)
+    box(iron, 0, F - 0.06, -2.25, 2.4, 0.14, 0.14, 0.02)
+    P.lantern(0, T + 0.15, 1.2, 0.8, '#ff4030')
+
 K.finish('props')

@@ -19,7 +19,7 @@ export const U = {
   s2Wind: u(new THREE.Vector4(0.8, 0.6, 1, 0)),      // direction x,z, strength
   s2Env: u(new THREE.Vector4(0, 0, 0, 1)),           // floor height, wetness, snow, weathering
   s2Misc: u(new THREE.Vector4(1, 1, 1, 1)),          // exposure, glow gain, relief range scale, relief step scale
-  s2Air: u(new THREE.Vector4(0, 0, 0, 0)),           // leaf dapple, indoors, 0, 0
+  s2Air: u(new THREE.Vector4(0, 0, 0, 0)),           // leaf dapple, indoors, gaps in the canopy, 0
   s2Push: u([0, 1, 2, 3].map(() => new THREE.Vector4(0, -1e4, 0, 0))), // bodies parting the grass
   s2Noise: u(null), s2Wear: u(null), s2Water: u(null),
 };
@@ -213,5 +213,7 @@ export function patchChunks(soft = 12) {
 
   // Practical lights fall off a little more gently up close, so a candle never burns a white hole in the wall beside it.
   C.lights_pars_begin = C.lights_pars_begin.replace('float distanceFalloff = 1.0 / max( pow( lightDistance, decayExponent ), 0.01 );',
-    'float distanceFalloff = 1.0 / ( pow( lightDistance, decayExponent ) + 0.8 );');
+    'float distanceFalloff = 1.0 / ( pow( lightDistance, decayExponent ) + 0.8 );')
+    // and gather into pools instead of washing a whole room evenly
+    .replace('distanceFalloff *= pow2( saturate( 1.0 - pow4( lightDistance / cutoffDistance ) ) );', 'distanceFalloff *= pow2( saturate( 1.0 - pow2( lightDistance / cutoffDistance ) ) ) * 1.15;');
 }

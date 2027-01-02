@@ -19,7 +19,11 @@ for (const p of plan) {
           STAGES[p.stage] = { ...STAGES[p.stage], ...(p.def || {}), view: () => import(p.view) };
         }
         if (p.stage) await T.sandbox(p.stage, { variant: p.variant || '', cast: p.cast ?? 'shrek', hud: !!p.hud });
-        else await T.load(p.ch, p.scene || 0, { hud: !!p.hud || touch, auto: !p.manual });
+        else {
+          let i = p.scene || 0;
+          if (typeof i === 'string') { const { loadChapter } = await import('/games/shrek-2/core/registry.js'); i = (await loadChapter(p.ch)).scenes.findIndex(s => s.id === p.scene); if (i < 0) throw new Error('no scene ' + p.scene); }
+          await T.load(p.ch, i, { hud: !!p.hud || touch, auto: !p.manual });
+        }
         if (touch) T.touch(true);
         if (p.setup) { await new Function('g', 'V', 'T', `return (async()=>{${p.setup}})()`)(T.app.g, T.V, T); await T.step(1 / 60, 1, true); await T.settle(); }
       }, { p, touch: !!A.touch });

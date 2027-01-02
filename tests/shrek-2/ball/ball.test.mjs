@@ -24,7 +24,7 @@ test('literal ids are known', () => {
     [/\bg\.music\(\s*'(\w+)'/g, I.MUSIC], [/\bg\.ambience\(\s*'(\w+)'/g, I.AMBIENCE], [/\bg\.light\(\s*'(\w+)'/g, I.LIGHTING],
     [/\.(?:play|idle)\(\s*'(\w+)'/g, I.MOVES], [/\b(?:pose|move):\s*'(\w+)'/g, I.MOVES], [/\.emote\(\s*'(\w+)'/g, I.FACES], [/\bface:\s*'(\w+)'/g, I.FACES],
     [/\.hold\(\s*'(\w+)'/g, I.HAND_PROPS], [/hand_[rl]:\s*'(\w+)'/g, I.HAND_PROPS], [/\.effect\(\s*'(\w+)'/g, I.BODY_FX],
-    [/\bprop\(g,\s*[^,]+,\s*'(\w+)'/g, MODELS], [/\bshared\(g,\s*[^,]+,\s*'(\w+)'/g, I.MODELS], [/\btype:\s*'(\w+)'/g, I.FOES],
+    [/\bprop\(g,\s*[^,]+,\s*'(\w+)'/g, MODELS], [/\btype:\s*'(\w+)'/g, I.FOES],
   ];
   const bad = [];
   for (const f of files) {
@@ -97,3 +97,16 @@ for (const [name, o] of Object.entries(GAMES)) for (const auto of [true, false])
     if (auto) assert.ok(out.score >= 0.7, `score ${out.score}`);
   });
 }
+
+test('every model and stage has art', async () => {
+  const { existsSync } = await import('node:fs');
+  const root = new URL('../../../games/shrek-2/', import.meta.url);
+  const b = readFileSync(new URL('assets/ball/props.glb', root)), gltf = JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)));
+  const live = [...readFileSync(new URL('view/live.js', dir), 'utf8').matchAll(/export (?:async )?function (\w+)/g)].map(m => m[1]);
+  const { ACT_MODELS } = await import('../../../games/shrek-2/core/registry.js');
+  const lent = [...readFileSync(new URL('view/props.js', dir), 'utf8').match(/BORROWED = \{([^}]*)\}/)[1].matchAll(/(\w+): '([\w-]+)'/g)];
+  for (const [, , m] of lent) assert.ok(ACT_MODELS[m], m);
+  const have = new Set([...gltf.nodes.map(n => n.name), ...live, ...lent.map(m => m[1])]);
+  assert.deepEqual(Object.keys(MODELS).filter(k => !have.has(k)), []);
+  for (const s of Object.values(stages)) for (const a of s.assets) assert.ok(existsSync(new URL(a, root)), a);
+});

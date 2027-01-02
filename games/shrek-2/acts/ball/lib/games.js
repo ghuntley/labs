@@ -206,7 +206,7 @@ export function eavesdrop(g, o) {
     draw(c, w, h, s, g) {
       U.lattice(c, w, h, { a: 0.25 + 0.3 * s.lean });
       if (s.lean < 0.95) { c.fillStyle = `rgba(12,8,6,${0.75 * (1 - s.lean)})`; c.fillRect(0, h * (0.35 + 0.65 * s.lean), w, h); }
-      if (s.phase !== 'calm') { const r = Math.min(w, h) * 0.06; U.vignette(c, w, h, 'rgba(255,60,30,0.8)', s.phase === 'look' ? 0.7 : 0.35); U.eye(c, w / 2, h * 0.3, r, s.phase === 'look' ? 1 : 0.3 + s.look * 0.6, s.phase === 'look' ? '#ffb0a0' : U.CREAM); U.arrow(c, w / 2, h * 0.3 + r * 1.8 + Math.sin(s.t * 14) * 5, r * 0.5, Math.PI / 2, U.RED); }
+      if (s.phase !== 'calm') { const r = Math.min(w, h) * 0.06, ex = w - r * 2.4; U.vignette(c, w, h, 'rgba(255,60,30,0.8)', s.phase === 'look' ? 0.7 : 0.35); U.eye(c, ex, h * 0.4, r, s.phase === 'look' ? 1 : 0.3 + s.look * 0.6, s.phase === 'look' ? '#ffb0a0' : U.CREAM); U.arrow(c, ex, h * 0.4 + r * 1.8 + Math.sin(s.t * 14) * 5, r * 0.5, Math.PI / 2, U.RED); }
       U.frame(c, w, h, s, g);
     } });
 }

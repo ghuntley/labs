@@ -1,17 +1,17 @@
 // Chapter 22: Knights on Patrol.
 import lines from './lines/knights.js';
 import * as K from './lib/kit.js';
-import { L, N, S, E, W, HERO, STEED, npc, prop, shared, say, line, scene, shot, push, glide, rel, chase, two, up, P, mix, lerp, clamp, damp } from './lib/kit.js';
+import { L, N, S, E, W, HERO, STEED, npc, prop, say, line, scene, shot, push, glide, rel, chase, two, up, P, mix, lerp, clamp, damp } from './lib/kit.js';
 import { catcher, struggle, rewind, wiggle } from './lib/games.js';
 import * as U from './lib/ui.js';
 
 // The couch faces east toward the mirror. Gingy perches on the armrest.
-const GP = [-3.3, 0.8, 3.25, E];
+const GP = [-3.3, 0.8, 3.2, E];
 function lounge(g) {
-  const mirror = shared(g, 'mirror', 'magic_mirror', [1.2, 0, 2, W], { size: [1.6, 2.4, 0.5], state: 1 });
+  const mirror = prop(g, 'mirror', 'mirror', [1.2, 0, 2, W]);
   const glow = g.emit('magic_aura', { pos: [1, 1.5, 2], color: '#9ac0ff', scale: 0.6 });
   const wolf = K.sit(npc(g, 'wolf', [-3.6, 0, 1.2, E]), null, 0.5, 'sit_slump');
-  const pigs = ['horst', 'dieter', 'heim'].map((p, i) => K.sit(npc(g, i ? 'pig' + (i + 1) : 'pig', 'pig:' + p, [-3.5, 0, 1.95 + i * 0.55, E]), null, 0.5));
+  const pigs = ['horst', 'dieter', 'heim'].map((p, i) => K.sit(npc(g, i ? 'pig' + (i + 1) : 'pig', 'pig:' + p, [-3.5, 0, 1.9 + i * 0.5, E]), null, 0.5));
   const pin = npc(g, 'pinocchio', [-2.4, 0, 3.5, 1.9]);
   const gingy = g.hero('gingy', GP, { mode: 'fixed', control: 'none' });
   gingy.mode = 'fixed'; gingy.place(GP);
@@ -39,7 +39,7 @@ function pursuit(g, steeds, balloons, gap = 10) {
 export default {
   id: 'knights', lines, stages: ['swamp-house', 'forest', 'city'],
   cast: ['gingy', 'pinocchio', 'wolf', 'pig:horst', 'pig:dieter', 'pig:heim', 'mouse', HERO, STEED, 'puss', 'guard', 'guard:visor', 'horse:armored'],
-  moves: ['struggle', 'ride_gallop', 'pounce', 'crossbow_aim'], fx: ['pepper', 'stars'], models: ['magic_mirror', 'prison_wagon'],
+  moves: ['struggle', 'ride_gallop', 'pounce', 'crossbow_aim'], fx: ['pepper', 'stars'],
   scenes: [
     { id: 'couch', title: 'Couch Potatoes', film: [3877, 3903], stage: 'swamp-house', variant: 'night', async run(g) {
       const R = lounge(g); g.music('home', { level: 0.3 });
@@ -86,9 +86,9 @@ export default {
       await g.cinema(async () => {
         d.go(['road1'], { speed: 12 }); ks.forEach((k, i) => k.go(K.off(g, 'road1', i * 2 - 2, 8), { speed: 12, direct: true }));
         // Aerial shot, as from the balloon.
-        g.cam.drive(cam => { cam.pos = [d.pos[0] - 10, 34, d.pos[2] + 14]; cam.look = [...d.pos]; cam.fov = 40; });
+        g.cam.drive(cam => { cam.pos = [d.pos[0] - 2, 16, d.pos[2] + 12]; cam.look = [...d.pos]; cam.fov = 45; });
         await say(g, 'show.3');
-        shot(g, up(d.at(6, 0, 20), 1), bs[0].pos.map((v, i) => v + (i === 1 ? 9 : 0)), { fov: 50 });
+        bs[0].set({ pos: d.at(-4, 30, 40) }); shot(g, d.at(0, 14, 10), up(bs[0].pos, 9), { fov: 50 });
         say(g, 'show.4'); await g.wait(2.5);
       });
       const B = K.banter(g);
@@ -114,7 +114,7 @@ export default {
     { id: 'arrest', title: 'Resisting Arrest', film: [3912, 3943], stage: 'city', variant: 'day', async run(g) {
       g.music('copshow', { level: 0.9 }); broadcast(g);
       prop(g, 'block', 'roadblock', [0, 0, -40, S], { size: [12, 1.4, 1] });
-      const wagon = shared(g, 'wagon', 'prison_wagon', [-5, 0, -36, 0.4], { size: [2.4, 3, 4.5] });
+      const wagon = prop(g, 'wagon', 'wagon', [-5, 0, -36, 0.4]);
       balloon(g, 0, [10, 26, -50]);
       const shrek = g.hero(HERO, [0, 0, -26, N], { kit: 'auto' }), donkey = npc(g, STEED, [3, 0, -24, N]), puss = npc(g, 'puss', [-2, 0, -23, N]);
       const cap = npc(g, 'guard', 'guard', [0, 0, -33, S], { held: { hand_r: 'sword' } });
@@ -165,18 +165,18 @@ export default {
         // Into the wagon.
         await g.fadeOut(0.25); net.remove();
         for (const a of [...hold, ...dh]) a.remove();
-        const rear = wagon.at(0, 0, -3.2);
+        const rear = wagon.at(0, 0, -2.2);
         shrek.idle('idle'); donkey.idle('idle'); puss.idle('idle');
-        shrek.place([...wagon.at(0.5, 0, -4), wagon.yaw + 2.6]); donkey.place([...wagon.at(-1.5, 0, -4.5), wagon.yaw + 3.4]); puss.show(false);
-        cop.place([...wagon.at(1.8, 0, -5)]); cop.turn(shrek, true); cop.hold('pepper');
-        g.fadeIn(0.25); shot(g, wagon.at(3, 1.8, -8.5), up(rear, 1.4), { fov: 48 });
+        shrek.place([...wagon.at(0.5, 0, -3.2), wagon.yaw + 2.6]); donkey.place([...wagon.at(-1.5, 0, -3.8), wagon.yaw + 3.4]); puss.show(false);
+        cop.place([...wagon.at(1.8, 0, -4.2)]); cop.turn(shrek, true); cop.hold('pepper');
+        g.fadeIn(0.25); shot(g, wagon.at(3, 1.8, -7.5), up(rear, 1.4), { fov: 48 });
         await say(g, 'wagon.1'); await say(g, 'wagon.2');
         g.sound('door_close'); g.sound('lock');
-        donkey.show(false); shrek.place([...wagon.at(0, 0, -2.7), wagon.yaw + Math.PI]); shrek.idle('struggle');
-        prop(g, 'bars', 'cage', [...wagon.at(0, 0, -3.1), wagon.yaw]);
-        shot(g, wagon.at(0.4, 1.8, -5.2), shrek.eye, { fov: 38 });
+        donkey.show(false); shrek.mode = 'fixed'; shrek.place([...wagon.at(0, 0.5, -1.7), wagon.yaw + Math.PI]); shrek.idle('struggle');
+        prop(g, 'bars', 'cage', [...wagon.at(0, 0.5, -2.25), wagon.yaw]);
+        shot(g, wagon.at(0.4, 2.2, -4.3), shrek.eye, { fov: 38 });
         const l = say(g, 'wagon.3'); await g.wait(Math.max(0.1, g.lineDur(g.lineDef('wagon.3')) - 0.6));
-        g.fx('pepper', { pos: wagon.at(0.8, 1.7, -3.8), to: shrek.eye }); g.sound('sneeze'); await l;
+        g.fx('pepper', { pos: wagon.at(0.8, 2.2, -3), to: shrek.eye }); g.sound('sneeze'); await l;
         g.grade({ sepia: 0.8, desat: 0.5 }); g.sound('sting_drama'); shrek.timeScale = 0;
         await say(g, 'wagon.4');
       });
@@ -193,14 +193,14 @@ export default {
         await say(g, 'rewind.2', { vo: true });
         for (const a of R.all) a.emote('shock');
         push(g, COUCH.pos, COUCH.look, 3, 0.15, { fov: 50 }); await g.wait(1);
-        await scene(g, ['rewind.3', 'rewind.4'], { '*': 'close' }, { look: false });
+        await scene(g, ['rewind.3', 'rewind.4'], { '*': a => g.cam.shot(K.onto(a, [a.pos[0] + 1.6 * Math.max(0.6, a.k), a.pos[2] - 0.4], 36, 0.08)) }, { look: false });
       }, { keepCamera: true });
       shot(g, COUCH.pos, COUCH.look, { fov: 50 });
       await K.press(g, 'Rally the gang');
       await g.cinema(async () => {
         g.music('heroic', { level: 0.7 });
         await line(g, 'tape.2', PIN, { move: 'point' });
-        R.pigs[0].hold('dynamite'); await line(g, 'tape.3', 'medium', { move: 'cheer' });
+        R.pigs[0].hold('dynamite'); await line(g, 'tape.3', K.onto(R.pigs[0], [-1.6, 1.6], 40, 0.15), { move: 'cheer' });
         for (const a of R.all) { a.emote('focus'); if (a !== R.wolf) a.play('cheer'); }
         shot(g, COUCH.pos, COUCH.look, { fov: 50 }); g.sound('crowd_cheer', { vol: 0.4 }); await g.wait(1.2);
       });

@@ -9,7 +9,7 @@ export const SPAN = 7.5; // climbable half width in metres
 // Gaps in the shelving: [row, u0, u1]. Uprights let Puss climb between rows everywhere else.
 export const GAPS = [[3, -3, 1], [5, 1, 5], [7, -6, -2], [9, -1, 3], [11, 2, 6], [12, -5, -1], [6, -2, 0.5], [10, -7, -4]];
 // Wobbly jars that knock Puss down a row if touched: [row, u]
-export const JARS = [[2, 2.5], [4, -1.5], [6, 4], [8, 0.5], [10, 4.5], [11, -2.5], [4, 5.5], [8, -5]];
+export const JARS = [[2, 2.5], [4, -1.5], [6, 4.6], [8, 0.5], [10, 4.5], [11, -2.5], [4, 5.5], [8, -5]];
 // Labelled bottles Puss stops to read: [row, u]
 export const STOPS = [[2, -3.5], [6, 3.2], [9, -4.5]];
 export const inGap = (row, u) => GAPS.some(([r, a, b]) => r === row && u > a && u < b);
@@ -29,7 +29,7 @@ export function climb(g, puss, st, target, o = {}) {
   return g.minigame({ kind: 'climb', buttons: ['jump'], labels: { jump: 'Leap' },
     state: { text: o.text || 'Climb with {move}. {jump} leaps up.', cool: 0, slip: 0, leap: null, buf: 0 },
     update(s, dt, g, i) {
-      if (g.quick && s.t > 0.5) { st.u = target.u; st.row = target.row; st.y = rowY(st.row); put(); return true; }
+      if (g.quick && s.t > 0.5) { st.u = target.u; st.row = target.row; st.y = rowY(st.row); put(); return { won: true, score: 1 }; }
       s.cool -= dt; s.slip -= dt; s.buf -= dt;
       if (i.take('jump') || i.take('act')) s.buf = T.bufferSec;
       let moving = 0, vert = 0;
@@ -55,7 +55,7 @@ export function climb(g, puss, st, target, o = {}) {
         }
         for (const [r, u] of JARS) if (r === st.row && Math.abs(u - st.u) < 0.3 && !s.leap && (st.mercy || 0) < g.time) {
           st.mercy = g.time + 1.5; g.sound('glass_clink'); g.sound('meow', { vol: 0.5 }); g.fx('potion_splash', { pos: puss.chest, scale: 0.4 }); g.shake(0.15);
-          o.onJar?.(g); go(st.row - 1, st.u < u ? -0.8 : 0.8, true); s.slip = T.slipSec;
+          s.jars = (s.jars || 0) + 1; o.onJar?.(g); go(st.row - 1, st.u < u ? -0.8 : 0.8, true); s.slip = T.slipSec;
         }
       }
       if (!s.leap) { const ty = rowY(st.row); if (Math.abs(ty - st.y) > 0.02) vert = Math.sign(ty - st.y); st.y = damp(st.y, ty, 12, dt); }
@@ -63,7 +63,7 @@ export function climb(g, puss, st, target, o = {}) {
       puss.speed = moving ? T.climbMps : 0; puss.pose = vert || s.leap ? 'climb' : 'idle';
       put();
       for (const c of st.coins || []) if (!c.got && !c.p.got && Math.abs(c.u - st.u) < 0.6 && Math.abs(rowY(c.row) - st.y) < 0.5) { c.got = true; c.p.got = true; g.stats.coins++; g.score(10); g.sound('coin', { vol: 0.5 }); }
-      if (!s.leap && st.row === target.row && Math.abs(st.u - target.u) < T.climbReachM * ease(g)) { g.sound('glass_clink'); g.score(75); return true; }
+      if (!s.leap && Math.abs(st.row - target.row) <= (s.t > T.assistAfterSec ? 1 : 0) && Math.abs(st.u - target.u) < T.climbReachM * ease(g)) { g.sound('glass_clink'); g.score(75); return { won: true, score: clamp(1 - (s.jars || 0) * 0.25, 0.3, 1) }; }
     },
     bot(s, i) {
       st.mercy = g.time + 1;

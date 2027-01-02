@@ -8,8 +8,8 @@ import { lattice } from './lib/ui.js';
 
 const CAM = { dist: 3.8, fov: 58 };
 // Puss on the left of frame, Shrek in the middle, Donkey on the right, as seen from behind the bar.
-const SEAT = { shrek: [0, 0, -3.05, N], donkey: [-1.7, 0, -2.3, N], puss: [1.1, 1.1, -3.85, -2.2] };
-const FRONT = { pos: [0.3, 1.75, -5.6], look: [-0.2, 1.45, -3], fov: 50 };
+const SEAT = { shrek: [0, 0, -3.05, N], donkey: [-2.1, 0, -1.8, N], puss: [1.1, 1.1, -3.85, -2.2] };
+const FRONT = { pos: [0.3, 1.8, -6.1], look: [-0.3, 1.5, -3], fov: 52 };
 
 function tavern(g) {
   const hook = K.sit(npc(g, 'hook', 'piano'), null, 0.5, 'play_piano');
@@ -25,11 +25,14 @@ function trio(g, o = {}) {
   return { shrek, donkey, puss };
 }
 // Angles from behind the bar.
-const ANG = {
-  shrek: [{ pos: [0.5, 1.6, -5.1], look: [0, 1.5, -3], fov: 34 }, { pos: [-0.7, 1.55, -4.9], look: [0, 1.5, -3], fov: 30 }],
-  donkey: [{ pos: [-0.6, 1.9, -5.3], look: [-1.6, 1.8, -3.3], fov: 40 }, FRONT],
-  puss: { pos: [0.5, 1.75, -5.2], look: [1.1, 1.65, -3.85], fov: 32 },
-  doris: [{ pos: [0.9, 1.75, -2.6], look: [1.9, 1.65, -5.2], fov: 36 }, { pos: [2.6, 1.7, -2.4], look: [1.2, 1.5, -4.6], fov: 44 }],
+const angles = g => {
+  const s = g.actor('shrek'), d = g.actor('donkey'), p = g.actor('puss'), o = g.actor('doris');
+  return {
+    shrek: [K.onto(s, [0.5, -5.3], 36), K.onto(s, [-0.6, -5.1], 32)],
+    donkey: [K.onto(d, [-0.3, -5.9], 42, 0.12), FRONT],
+    puss: K.onto(p, [0.4, -5.4], 34, 0.15),
+    doris: [K.onto(o, [0.9, -2.4], 38), K.onto(o, [2.6, -2.2], 46, 0.1)],
+  };
 };
 const bouncers = g => [npc(g, 'brute1', 'henchman', [8.2, 0, -2.4, W], { pose: 'arms_crossed' }), npc(g, 'brute2', 'henchman', [8.2, 0, 0.5, W], { pose: 'arms_crossed' })];
 
@@ -44,7 +47,7 @@ export default {
       const [donkey, puss] = K.pals(g, shrek, [STEED, 'puss']);
       g.music('tavern', { level: 0.4 });
       await g.cinema(async () => {
-        shot(g, [-4.2, 1.5, 1.8], [-6.6, 1.2, 0], { fov: 40, dur: 5, to: { pos: [-4.6, 1.4, 1.2] } });
+        shot(g, [-6.9, 1.5, 2.6], [-6.7, 1.2, 0], { fov: 40, dur: 5, to: { pos: [-6.6, 1.45, 2.1] } });
         await say(g, 'hook.1');
       });
       const B = K.banter(g); B('enter');
@@ -58,12 +61,13 @@ export default {
         shrek.place(SEAT.shrek); donkey.place(SEAT.donkey); puss.mode = 'fixed'; puss.place(SEAT.puss);
         K.sit(shrek, null, 0.75, 'sit_slump'); g.setControl('none'); shot(g, FRONT.pos, FRONT.look, { fov: 50 });
       });
+      const ANG = angles(g);
       await g.cinema(async () => {
-        shot(g, FRONT.pos, FRONT.look, { fov: 50, dur: 4, to: { pos: [0.3, 1.7, -5.3] } });
+        shot(g, FRONT.pos, FRONT.look, { fov: 50, dur: 4, to: { pos: [0.3, 1.75, -5.7] } });
         tv.doris.play('give'); tv.jug.show(); g.sound('glass_clink'); puss.hold('mug'); shrek.hold('mug');
         await scene(g, ['bar.1', 'bar.2'], ANG, { look: false });
       }, { keepCamera: true });
-      shot(g, [0.6, 1.6, -5], [0, 1.45, -3], { fov: 36, blend: 0.5 });
+      g.cam.shot({ ...K.onto(shrek, [0.6, -5.4], 40, 0.16), blend: 0.5 });
       await fill(g, { text: 'Hold {act} to drown your sorrows', label: 'Drink', bar: 'Sorrows drowned', color: '#e8e0c8', sound: 'gulp', tick: 'gulp', rate: 0.5,
         onStart: () => shrek.play('drink', { dur: 2.2 }) });
       g.sound('thud', { vol: 0.5 });
@@ -79,14 +83,14 @@ export default {
     } },
 
     { id: 'letgo', title: 'Letting Her Go', film: [3693, 3729], stage: 'tavern', variant: 'day', async run(g) {
-      const tv = tavern(g), { shrek, donkey, puss } = trio(g), [b1, b2] = bouncers(g);
+      const tv = tavern(g), { shrek, donkey, puss } = trio(g), [b1, b2] = bouncers(g), ANG = angles(g);
       g.music('sorrow', { level: 0.35 });
       const king = npc(g, 'harold:cloak', [0, 0, 6.5, N], { visible: false });
       await g.cinema(async () => {
         await scene(g, ['letgo.1'], ANG);
         king.show(); king.walk([3.6, 0, -2.8], { speed: 1.6 });
         await scene(g, ['letgo.2'], ANG);
-        push(g, [0.2, 1.6, -5], [0, 1.52, -3], 5, 0.25, { fov: 30 }); await say(g, 'letgo.3'); await g.wait(0.8);
+        { const c = K.onto(shrek, [0.2, -5.3], 32, 0.03); push(g, c.pos, c.look, 5, 0.25, { fov: 32 }); } await say(g, 'letgo.3'); await g.wait(0.8);
       }, { keepCamera: true });
       king.place([3.6, 0, -2.8, N]); tv.doris.walk([3.4, 0, -5.1], { speed: 2 });
       shot(g, [-0.8, 1.7, -2.2], [3.6, 1.6, -2.8], { fov: 40, blend: 0.6 });
@@ -128,17 +132,17 @@ export default {
     { id: 'plot', title: 'At the Window', film: [3729, 3811], stage: 'tavern', variant: 'day', async run(g) {
       const shrek = g.hero(HERO, [12, 0, 4.3, N], { control: 'none', cam: CAM });
       const donkey = npc(g, STEED, [13.6, 0, 5.4, -2.6]), puss = npc(g, 'puss', [11, 0, 4.1, N]);
-      const king = npc(g, 'harold', [10.8, 0, 1.2, 1.9]), gm = npc(g, 'godmother', [13, 0, 0.6, -1.6], { held: { hand_r: 'wand' } }), ch = npc(g, 'charming:disguise', [13.6, 0, 1.9, -1.3], { pose: 'arms_crossed' });
+      const king = npc(g, 'harold', [11.1, 0, -0.6, 1.9]), gm = npc(g, 'godmother', [12.7, 0, -2.1, -0.6], { held: { hand_r: 'wand' } }), ch = npc(g, 'charming:disguise', [13.9, 0, -0.5, -1.3], { pose: 'arms_crossed' });
       K.face(king, gm); ch.turn(king, true);
       g.music('scheme', { level: 0.45 });
       const WIN = [12, 1.7, 3.15];
-      // Inside angles. The window is behind the conspirators' left shoulders.
+      // Inside angles, gathered round the table with the window in front of them.
       const A = {
-        harold: [{ pos: [12.6, 1.65, 2.3], look: [10.8, 1.55, 1.2], fov: 34 }, { pos: [12.4, 1.6, 0.2], look: [10.8, 1.55, 1.2], fov: 30 }],
-        godmother: [{ pos: [11.2, 1.6, 2.2], look: [13, 1.45, 0.6], fov: 34 }, { pos: [11.4, 1.55, 1.5], look: [13, 1.45, 0.6], fov: 28 }],
-        charming: [{ pos: [11.8, 1.75, 2.5], look: [13.6, 1.7, 1.9], fov: 32 }, { pos: [11.6, 1.7, 0.9], look: [13.6, 1.65, 1.9], fov: 34 }],
+        harold: [K.onto(king, [13.2, 0.6], 36), K.onto(king, [12.6, 0.9], 30, 0.03)],
+        godmother: [K.onto(gm, [11.9, 0.3], 36), K.onto(gm, [13.2, -0.1], 30, 0.03)],
+        charming: [K.onto(ch, [11.9, 0.8], 34), K.onto(ch, [12.6, 1.2], 30, 0.03)],
       };
-      const WIDE = { pos: [12, 1.75, 2.85], look: [12.1, 1.35, 0.8], fov: 62 };
+      const WIDE = { pos: [12.2, 1.8, 2.7], look: [12.5, 1.3, -1], fov: 58 };
       await g.cinema(async () => {
         shrek.idle('crouch');
         await glide(g, [9, 2.2, 9], [11, 1.9, 6.5], [12, 1.5, 3.5], [12, 1.6, 3.2], 2.2);
@@ -183,7 +187,7 @@ export default {
         // Busted.
         g.music('none', { fade: 0.05 });
         shrek.idle('idle'); donkey.place([12.9, 0, 4.9, N]); puss.ride(shrek, 'shoulder_l');
-        const OUT = { pos: [12, 1.7, 0.6], look: [12.2, 1.65, 4.2], fov: 46 };
+        const OUT = { pos: [12, 1.7, 0.4], look: [12.2, 1.65, 4.2], fov: 46 };
         shot(g, OUT.pos, OUT.look, { fov: 46 }); donkey.play('startle'); await say(g, 'busted.1');
         for (const a of [king, gm, ch]) { a.turn(WIN, true); a.emote('shock'); a.lookAt(shrek); }
         g.sound('record_scratch');
@@ -206,8 +210,8 @@ export default {
       const hm = npc(g, 'horseman', [-3, 0, 10, E]); const gs = [npc(g, 'g1', 'guard', [-1.8, 0, 9.5, W], { held: { hand_r: 'spear' } }), npc(g, 'g2', 'guard', [-2, 0, 11.2, W], { held: { hand_r: 'spear' } })];
       let gm = K.fairy(g, [15, 2.5, 6, W]);
       await g.cinema(async () => {
-        donkey.go([[3, 0, 13], [0, 0, 18], [0, 0, 40]], { speed: 11 });
-        shot(g, [-4, 1.2, 15.5], donkey, { fov: 50, track: true });
+        donkey.go([[3, 0, 13], [0.8, 0, 18], [0.8, 0, 40]], { speed: 11 });
+        shot(g, [-1.8, 1.5, 17], donkey, { fov: 50, track: true });
         await g.wait(0.7); for (const a of [...gs, hm]) { a.play('startle'); a.turn(donkey); }
         K.fly(gm, [3, 3, 12], 9);
         await say(g, 'flee.1');

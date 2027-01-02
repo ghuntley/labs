@@ -1,12 +1,15 @@
 // Loose props for act 3. Most are baked into assets/ball/props.glb; a few are drawn procedurally in live.js.
 import * as live from './live.js';
-import { load, meshes, halos, beam, free, THREE } from './base.js';
+import { load, meshes, own, halos, beam, free, THREE } from './base.js';
 
 let lib = null;
 const library = R => { if (lib?.R !== R) lib = { R, p: load(R, 'props') }; return lib.p; };
 
 const copy = (L, id) => { const g = new THREE.Group(), c = L.parts[id].clone(); c.position.set(0, 0, 0); g.add(c); g.name = 'bal_' + id; return g; };
 const cleanup = g => { g.addEventListener('removed', () => free(g)); return g; };
+
+// Carriages shared with the first act, so that they match across the story.
+const BORROWED = { limo: 'arr-limo', fairycar: 'arr-fairy' };
 
 // Per-model touches after cloning.
 const DRESS = {
@@ -45,6 +48,12 @@ const DRESS = {
   wand(g, V) { g.add(halos(V.R, [[0, 0.05, 0.27, 0.25, '#ffd890']], { k: 0.6 })); return cleanup(g); },
   vial(g, V) { g.add(halos(V.R, [[0, 0.08, 0, 0.14, '#ff4080']], { k: 0.5 })); return cleanup(g); },
   net(g) { let t = 0; g.userData.update = dt => { t += dt; const k = 1 + 0.04 * Math.sin(t * 17); g.children[0].scale.set(k, 2 - k, k); g.children[0].rotation.z = 0.05 * Math.sin(t * 11); }; return g; },
+  mirror(g, V, p, L) {
+    const glass = L.parts.mirrorglass.clone(); g.add(glass); const m = own(V.R, glass, 'face'); let t = 0;
+    V.R.addLight({ pos: [0, 1.6, 0.8], color: '#90c8ff', intensity: 4, range: 6, parent: g, haze: 0.2, priority: 2 });
+    g.userData.update = (dt, d) => { t += dt; const r = Math.abs(d.rew || 0); m.emissiveIntensity = 1.1 + 0.15 * Math.sin(t * 3) + r * 0.6 * Math.sin(t * 40); glass.position.x = r * 0.01 * Math.sin(t * 50); };
+    return g;
+  },
   cafe(g, V) {
     V.R.addLight({ pos: [0, 4, 10], color: '#ffc080', intensity: 80, range: 24, parent: g, haze: 0.3 });
     V.R.addLight({ pos: [0, 16, 10], color: '#ffe0c0', intensity: 120, range: 26, parent: g, haze: 0, priority: 2 });
@@ -54,6 +63,7 @@ const DRESS = {
 
 export async function make(id, V, p) {
   if (live[id]) return live[id](V, p);
+  if (BORROWED[id]) return V.model(BORROWED[id], p);
   const L = await library(V.R), key = id === 'coach' && p.data?.gold ? 'coach_gold' : id;
   if (!L.parts[key]) throw new Error(`no model ${id}`);
   const g = copy(L, key);

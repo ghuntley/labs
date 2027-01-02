@@ -1,7 +1,7 @@
 // Chapter 21: Red Carpet.
 import lines from './lines/red-carpet.js';
 import * as K from './lib/kit.js';
-import { L, N, S, E, W, npc, prop, shared, say, line, scene, shot, push, glide, rel, chase, two, up, P, mix, lerp, clamp, damp } from './lib/kit.js';
+import { L, N, S, E, W, npc, prop, say, line, scene, shot, push, glide, rel, chase, two, up, P, mix, lerp, clamp, damp } from './lib/kit.js';
 import { fill, charm, roam, strike } from './lib/games.js';
 import * as U from './lib/ui.js';
 
@@ -21,7 +21,7 @@ function gala(g, mood = 'cheer') {
 const host = (g, at, o = {}) => { const r = g.hero('reporter', at, { cam: { dist: 4.5 }, ...o }); r.hold('megaphone'); return r; };
 const tv = g => { g.grade({ tv: 0.35 }); };
 async function arrive(g, id, model, dur = 3) {
-  const c = shared(g, id, model, [-34, 0, 25, E], { size: model === 'limo_coach' ? [2.2, 2.6, 8] : [2.2, 2.8, 4.5] });
+  const c = prop(g, id, model, [-34, 0, 25, E]);
   g.sound('carriage_roll', { at: c.pos });
   await c.drive([[-12, 0, 25], STOP], dur, { ease: 'out' }); g.sound('carriage_stop', { at: c.pos });
   return c;
@@ -31,7 +31,7 @@ const flashes = (g, rate = 3) => { let t = 0; return g.every(dt => { if ((t -= d
 export default {
   id: 'red-carpet', lines, stages: ['palace-front'],
   cast: ['reporter', 'guard', 'townsman:gala', 'townswoman:gala', 'kid:hansel', 'kid:gretel', 'tiny:tom', 'tiny:thumbelina', 'servant', 'beauty', 'godmother', 'frog:lady'],
-  moves: ['strut', 'skip', 'sweep_floor', 'faint', 'blow_kiss', 'hover'], fx: ['firework', 'confetti', 'sparkle', 'glitter', 'hearts'], models: ['limo_coach', 'coach', 'fairy_carriage'],
+  moves: ['strut', 'skip', 'sweep_floor', 'faint', 'blow_kiss', 'hover'], fx: ['firework', 'confetti', 'sparkle', 'glitter', 'hearts'],
   scenes: [
     { id: 'arrivals', title: 'Everyone Who Is Anyone', film: [3818, 3837], stage: 'palace-front', variant: 'gala', async run(g) {
       const C = gala(g), rep = host(g, [0, 0, 16, N]);
@@ -64,7 +64,7 @@ export default {
       const C = gala(g, 'applaud'), rep = npc(g, 'reporter', [3.8, 0, 12, -1.2], { held: { hand_r: 'megaphone' } });
       const hans = g.hero('kid:hansel', [-0.5, 0, 21, N], { id: 'hansel', speed: 0.8 }), gret = npc(g, 'gretel', 'kid:gretel', [0.6, 0, 21, N]);
       hans.hold('basket', 'hand_l');
-      shared(g, 'limo', 'limo_coach', STOP, { size: [2.2, 2.6, 8] });
+      prop(g, 'limo', 'limo', STOP);
       g.music('comedy', { level: 0.6 });
       await g.cinema(async () => { await line(g, 'crumbs.1', 'medium'); shot(g, [1.5, 0.5, 15], [0, 0.6, 21], { fov: 45 }); hans.walk([-0.5, 0, 18]); gret.walk([0.6, 0, 18]); await g.wait(1.5); });
       gret.follow(hans, { gap: 1, side: 1 });
@@ -139,7 +139,7 @@ export default {
     { id: 'star', title: 'The One and Only', film: [3853, 3877], stage: 'palace-front', variant: 'gala', async run(g) {
       const C = gala(g, 'idle'), rep = host(g, [-3, 0, 14, 0.6], { control: 'none' });
       g.music('fairy', { level: 0.7 });
-      const car = shared(g, 'fcar', 'fairy_carriage', [30, 30, 60, -2.6], { size: [2.4, 3, 5] });
+      const car = prop(g, 'fcar', 'fairycar', [30, 30, 60, -2.6]);
       const trail = g.emit('magic_trail', { pos: car.pos, color: '#ffb0f0', scale: 3 });
       const follow = g.every(() => trail.set({ pos: up(car.pos, 1.5) }));
       await g.cinema(async () => {

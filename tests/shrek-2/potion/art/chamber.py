@@ -37,8 +37,7 @@ def build(B):
     with on(m, S['n']):
         m.use(*WHITE); frame(m, win, .22, .12, steps=2); m.box(wx, wy - .14, -.15, ww + .8, .14, .7, bev=.02)
         m.box(wx, wy + wh + .2, .1, ww + .9, .25, .25, bev=.03)
-        leaded(m, wx, wy, ww, wh, -.25, .5)
-        m.use('metal', '#2a2a30'); m.box(wx, wy, -.25, .06, wh, .06, bev=0)
+        leaded(m, wx, wy, ww, wh, -.25, .72)
         curtains(m, wx, 0, ww + .3, wy + wh, ('velvet', '#8a5a8a'), z=.3, cw=1.1)
         m.use('silk', '#f0ecf4')
         for s in (-1, 1): m.drape(wx + s * (ww / 2 - .1), wy + wh + .1, .12, .5, wh + .1, 4, .04, tie=(.6, .4, s))

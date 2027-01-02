@@ -19,7 +19,7 @@ function ball(g, o = {}) {
   if (o.show !== 0) { C.set('mood', 'show'); g.emit('stage_lights', { pos: [0, 8, 24], size: [24, 8, 8] }); }
   return { C, k, q, f, c, gm };
 }
-const DANCECAM = (g, o = {}) => K.sway(g, [0, 0, 0], 6.5, 2.2, o.a ?? 0.6, { lookY: 1.1, spin: 0.12, fov: 48, ...o });
+const DANCECAM = (g, o = {}) => K.sway(g, [0, 0, 0], 6.5, 2.0, o.a ?? 0.6, { lookY: 0.35, spin: 0.12, fov: 48, ...o });
 
 // ---------------------------------------------------------------- the walls
 function walls(g, o = {}) {
@@ -228,7 +228,7 @@ export default {
       const r = await g.timing({ action: 'dodge', label: 'Duck!', window: 1.6, slow: 0.35, retry: false });
       await g.cinema(async () => {
         say(g, 'advance.5'); M.s.play('duck', { dur: 1 }); M.gi.play('duck', { dur: 1 });
-        const pour = g.emit('milk_pour', { pos: [0, 21, 1], to: M.a.at(0, 20, 0), size: 5, scale: 5 }); const fall = prop(g, 'fall', 'milkfall', [0, 13, 8], { size: [6, 11, 6], rot: [-0.75, 0, 0] });
+        const pour = g.emit('milk_pour', { pos: [0, 21, 1], to: M.a.at(0, 20, 0), size: 5, scale: 5 }); const fall = prop(g, 'fall', 'milkfall', [0, 12, 8.5], { size: [5, 13.5, 5], rot: [-0.72, 0, 0] });
         g.sound('splash_big'); g.sound('wave');
         shot(g, [24, 16, 30], [0, 14, 6], { fov: 55 });
         await g.wait(1.2); say(g, 'advance.6');
@@ -246,7 +246,7 @@ export default {
       const Wz = K.waltz(g, f, c, [0, 0, 0], { spin: 0.5, gap: 1 }); K.couples(g, 4);
       c.hold('rose', 'mouth');
       await g.cinema(async () => { shot(g, [3, 2, 14], gm, { fov: 45 }); gm.play('kick_high'); await g.wait(1); two(g, f, c, { dist: 3.5 }); await say(g, 'rose2.1'); });
-      K.sway(g, [0, 0, 0], 5, 1.8, 1, { lookY: 1.2, spin: 0.15 });
+      K.sway(g, [0, 0, 0], 5.5, 1.8, 1, { lookY: 0.9, spin: 0.15 });
       const B = K.banter(g);
       await fend(g, { n: 6, text: 'Fend him off! {act} blocks a kiss, {dodge} ducks a dip', label: 'Block', label2: 'Duck', where: () => up(mix(f.pos, c.pos, 0.5), 2.4),
         onLean: (kind, i) => { c.emote('kiss'); if (i === 0) B('dance2.1'); },
@@ -274,9 +274,9 @@ export default {
         shot(g, [28, 14, 36], [0, 10, 8], { fov: 58 }); await g.wait(0.8);
         g.sound('wood_break'); g.sound('crumble'); g.fx('crumbs', { pos: M.a.at(0, 16, 3), scale: 10 }); g.shake(0.7);
         // Top of the half-open leaf. The torn arms stay clamped to its edge.
-        bridge(g, 0.3); const lip = onLeaf(0.3, 2.5, 15.5, -0.4);
+        bridge(g, 0.3); const lip = onLeaf(0.3, 1.5, 15.5, -0.4);
         s.dismount(lip); s.mode = 'fixed'; s.pos = M.a.at(3.5, 17.6, 0);
-        M.a.wear('armless'); arms.forEach((a, i) => { const x = i ? 4.2 : -3.2; a.set({ visible: true, pos: [x, lip[1] - 3.2, lip[2] + 2.4], rot: [-Math.PI / 2 - 0.4, 0, 0] }); });
+        M.a.wear('armless'); arms.forEach((a, i) => { a.set({ visible: true, pos: onLeaf(0.3, i ? 3.8 : -3.2, 12.6, -0.1), rot: [-(0.7 * Math.PI) / 2, 0, 0] }); });
         say(g, 'fall2.1'); K.hop(g, s, lip, { dur: 0.9, height: 2, stay: true });
         g.tween(3, u => { M.a.yaw = lerp(N, Math.PI * 1.5, Math.min(1, u * 2)); M.a.pitch = -u * 1.4; M.a.pos = [u * 8, lerp(-4, -8, u), lerp(9, 8, u)]; }, 'in');
         pour.stop(); vat.to({ state: 0 }, 1);
@@ -308,7 +308,7 @@ export default {
       await g.timing({ label: 'Grab the rose!', window: 1.8, slow: 0.3 });
       await g.cinema(async () => {
         rose.remove(); f.hold('rose', 'mouth'); g.sound('munch', { vol: 0.5 }); c.stopMove(); c.play('recoil'); c.emote('shock');
-        g.cam.frame(f, 'close', { from: c }); await say(g, 'rose.1'); g.cam.frame(c, 'close', { from: f }); g.sound('sting_comic'); await g.wait(1.2);
+        c.place([-0.8, 0, 0, E]); g.cam.frame(f, 'close', { from: c }); await say(g, 'rose.1'); g.cam.frame(c, 'close', { from: f }); g.sound('sting_comic'); await g.wait(1.2);
       });
     } },
 
@@ -316,18 +316,18 @@ export default {
       g.music('siege', { level: 0.9 }); bridge(g, 0.15);
       const s = g.hero(HERO, [3, 12, -11, S], { mode: 'fixed', control: 'none', cam: { dist: 5 } }); s.mode = 'fixed';
       const crew = [0, 1, 2].map(i => npc(g, 'hauler' + i, 'guard', [6 + i * 1.2, 0, -19 - i * 1.3, 0.4], { pose: 'pull' }));
-      K.rope(g, 'chain', [4, 14, -10.5], [9, 1.5, -16], { width: 0.08, color: '#444' });
+      K.rope(g, 'chain', [2.4, 15.5, -10.2], [7.6, 2.2, -19.8], { width: 0.08, color: '#444' });
       await g.cinema(async () => { shot(g, [10, 4, -28], [5, 8, -12], { fov: 55 }); await say(g, 'fall2.3'); });
       await g.timing({ action: 'jump', label: 'Swing down the chain!', window: 1.8 });
       s.idle('zipline'); g.sound('chain');
-      await g.arc(s, [7, 0.5, -19], 1.1, { ease: 'in', land: false });
+      await K.slide(g, s, [7, 0.5, -19], 1.1, { ease: 'in', anim: false });
       s.mode = 'ground'; s.pos[1] = 0; s.idle('idle'); s.grounded = true;
       crew.forEach((a, i) => { K.bonk(g, a, { sound: 'impact_metal' }); a.play('launched'); g.arc(a, [8 + i * 3, 0, -26 - i * 2], 0.7, { height: 1.5 }); });
       g.sound('crash'); await K.beat(g, 0.8);
       g.setControl('free'); g.abilities('auto'); K.back(g, { yaw: S });
       await K.brawl(g, { text: 'Clear the gatehouse!', foes: [{ type: 'guard', at: [[-8, 0, -28], [-4, 0, -32], [12, 0, -30]], n: 3 }, { type: 'guard_heavy', at: [0, 0, -34] }], restore: true });
       await g.use('winch', 'Grab the winch', { text: 'Get to the winch', r: 2.5 });
-      s.place('winch'); g.setControl('none'); shot(g, [3, 3, -24], [9, 1.5, -17], { fov: 50, blend: 0.5 });
+      s.place('winch'); g.setControl('none'); shot(g, [3.5, 3.2, -23], [9, 0.6, -17], { fov: 50, blend: 0.5 });
       const wheel = g.prop('winchwheel');
       await g.challenge('crank', { turns: 5, text: 'Lower the drawbridge!', label: 'Crank', pose: 'push', sound: 'chain', update: (p, a) => { wheel.state = a; bridge(g, 0.15 + p * 0.85); } });
       bridge(g, 1); g.sound('crash'); g.shake(0.5);
@@ -366,7 +366,7 @@ export default {
       await g.challenge('ride', { path: [[-8, 0, 40], [0, 0, 22], [0, 0, -2]], mount: d, speed: 14, width: 3, text: 'Ride for the palace doors!', coins: 14, obstacles: [{ at: 0.45, x: 1.5, look: 'barrel' }, { at: 0.7, kind: 'hurdle', look: 'fence' }],
         onPoint: i => { if (i === 1) B('door2.1'); } });
       g.setControl('none'); B.stop();
-      await g.cinema(async () => { shot(g, [0, 2.5, 2], [0, 1.5, -12], { fov: 45 }); d.go([0, 0, -6], { speed: 8 }); await say(g, 'door.1'); }, { keepCamera: true });
+      await g.cinema(async () => { d.place([0, 0, -3, N]); shot(g, [3.5, 2.8, 3], [0, 1.5, -10], { fov: 48 }); d.go([0, 0, -6], { speed: 8 }); await say(g, 'door.1'); }, { keepCamera: true });
       await g.timing({ action: 'jump', label: 'Leap over the guards!', window: 1.6, slow: 0.3 });
       await g.cinema(async () => {
         shot(g, [12, 3, -12], [0, 3, -13], { fov: 55 }); g.slowmo(0.5, 0.8);

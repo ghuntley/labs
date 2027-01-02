@@ -25,7 +25,7 @@ async function leg(g, name, o) {
     makeBlock: (kind, p, yaw) => prop(g, 'b' + n++, kind === 'low' ? o.low : o.high, [...p, yaw], { size: kind === 'low' ? [4.4, 0.7, 1] : [2.2, 2, 2.2] }),
     marks: o.marks.map(([dist, what]) => [dist, typeof what === 'function' ? what : () => { B(what); B(() => { g.vars.calm = Math.max(0.1, g.vars.calm - 0.12); }); }]),
     onBump: s => { g.vars.calm = Math.max(0.05, g.vars.calm - 0.08); if (B.idle()) B(['bump.1', 'bump.2', 'bump.3'][(s.bumps - 1) % 3]); },
-    cam: (cam, s) => { if (o.side && s.d > o.side[0] && s.d < o.side[1]) { cam.pos = r.R.side(s.d + 2, o.side[2], o.side[3]); cam.look = up(v.pos, 1.8); cam.fov = 45; return true; } return false; },
+    cam: (cam, s) => { if (o.side && s.d > o.side[0] && s.d < o.side[1]) { cam.pos = r.R.side(s.d + 2, o.side[2], o.side[3]); cam.pos[1] = Math.max(cam.pos[1], r.terrain(cam.pos[0], cam.pos[2]) + 1.5); cam.look = up(v.pos, 1.8); cam.fov = 45; return true; } return false; },
     update: s => { gauges[0].v = g.vars.calm; gauges[0].color = g.vars.calm < 0.4 ? C.red : C.green; gauges[1].v = s.d / to; } });
   await B.done(5);
   await g.fadeOut(0.35);
@@ -33,12 +33,12 @@ async function leg(g, name, o) {
 
 function cabin(g) {
   const sh = sit(g.hero('shrek', 'shrek', { control: 'none' }), null, 0.5), fi = sit(npc(g, 'fiona', 'fiona'), null, 0.5), d = npc(g, 'donkey', 'donkey', { mode: 'fixed' });
-  d.pos[1] = 0.35;
+  d.pos[1] = 0.45;
   g.every(() => { g.cam.sway = 1.5; });
   return { sh, fi, d };
 }
 const FRONT = { pos: [0, 1.55, 2.6], look: [0, 1.35, -1], fov: 55 };
-const ANG = { '*': FRONT, donkey: [{ pos: [0.5, 1.8, 0.9], look: [0, 1.6, -0.8], fov: 40 }, FRONT], shrek: [{ pos: [-0.2, 1.6, 1.2], look: [0.95, 1.5, -0.9], fov: 40 }, FRONT], fiona: [{ pos: [0.2, 1.55, 1.2], look: [-0.95, 1.45, -0.9], fov: 40 }, FRONT] };
+const ANG = { '*': FRONT, donkey: [{ pos: [0.3, 1.9, 0.6], look: [0, 1.75, -1.4], fov: 40 }, FRONT], shrek: [{ pos: [-0.2, 1.6, 1.2], look: [0.95, 1.5, -0.9], fov: 40 }, FRONT], fiona: [{ pos: [0.2, 1.55, 1.2], look: [-0.95, 1.45, -0.9], fov: 40 }, FRONT] };
 
 export default chapter({ id: 'journey', lines, vars: { calm: 1 }, stages: ['arr-road', 'arr-cabin'], cast: ['shrek', 'fiona', 'donkey', 'horse:white', 'dwarf:driver'], fx: ['rain', 'snow', 'waterfall'],
   scenes: [
@@ -49,7 +49,7 @@ export default chapter({ id: 'journey', lines, vars: { calm: 1 }, stages: ['arr-
     { id: 'snow', title: 'Snowy Ledge', film: [578, 586], stage: 'arr-road', variant: 'snow', run: g => leg(g, 'snow', { label: 'Snow ledge', low: 'snowdrift', high: 'rock', to: 240, bumpFx: 'snow_puff', text: 'Careful on the icy ledge', tune: { steerRespPerSec: 3.5 },
       signs: [[40, 348]], marks: [[20, 'ask3'], [140, 'calm.1']] }) },
     { id: 'falls', title: 'Waterfall Bridge', film: [586, 591], stage: 'arr-road', variant: 'falls', run: g => leg(g, 'falls', { label: 'Waterfalls', low: 'log', high: 'boulder', to: 290, level: 0.8, text: 'Onward over the falls',
-      signs: [[40, 120], [250, 12]], marks: [[15, 'ask4'], [200, 'ask5']], side: [125, 175, 16, 2] }) },
+      signs: [[40, 120], [250, 12]], marks: [[15, 'ask4'], [200, 'ask5']], side: [125, 175, 30, 4] }) },
 
     { id: 'cabin', title: 'Quit Copying Me', film: [591, 630], stage: 'arr-cabin', async run(g) {
       const { sh, fi, d } = cabin(g); g.music('comedy', { level: 0.4 });
@@ -80,8 +80,8 @@ export default chapter({ id: 'journey', lines, vars: { calm: 1 }, stages: ['arr-
         g.shake(0.6); await converse(g, ['end.1'], { shrek: { pos: [0.6, 1.6, 0.4], look: [0.95, 1.55, -0.9], fov: 40 } });
         g.music('kingdom'); g.hook('vista', true);
         await converse(g, ['end.2', 'end.3'], { fiona: ANG.fiona[0], donkey: ANG.donkey[0] });
-        fi.turn(2.6); sh.turn(-2.6);
-        await g.cam.shot({ pos: [0, 1.7, 1.5], look: [0, 1.8, -3], fov: 50, dur: 2.5, to: { pos: [0, 1.8, -1.2], look: [0, 2, -10] } });
+        fi.turn(2.6); sh.turn(-2.6); d.show(false);
+        await g.cam.shot({ pos: [0, 1.7, 1.5], look: [0, 1.8, -3], fov: 50, dur: 2.5, to: { pos: [0, 1.9, -1.6], look: [0, 2.6, -10] } });
         await g.fadeOut(0.5, [1, 0.9, 0.7]);
       });
     } },

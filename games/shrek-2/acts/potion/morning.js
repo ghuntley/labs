@@ -2,6 +2,7 @@
 import lines from './lines/morning.js';
 import { npc, chapter, cam, L, T, N, S, E, W, rel, pos, up, face, faceAll, clear, prop, banter, gatherAt, settle, hop, bonk, cheer, shotOn, twoShot, extras, note, coinPath, coinRing, patrol, crowd, offset, yawTo, mix, flatDist, clamp } from './lib/kit.js';
 import { room, inBed, outOfBed } from './lib/room.js';
+import { eyes } from './lib/director.js';
 import { pursue, wiggle, route } from './lib/games.js';
 
 function staff(g) {
@@ -23,32 +24,33 @@ export default chapter({
     { id: 'wake', title: 'Rude Awakening', film: [2292, 2313], stage: 'fiona-room', variant: 'morning', async run(g) {
       const R = room(g);
       const fiona = inBed(g.hero('fiona', R.bed_l, { control: 'none', cam: { dist: 3.4 } }), R.bed_l); fiona.emote('sleep');
-      const pup = g.spawn('puppy', [...offset(fiona.pos, fiona.yaw, R.bedSide * 0.55, 0.05, -0.9), fiona.yaw + R.bedSide * 1.6], { mode: 'fixed' });
+      const pup = g.spawn('puppy', [...offset(fiona.pos, fiona.yaw, R.bedSide * 0.6, 0, -0.75), fiona.yaw + R.bedSide * 1.6], { mode: 'fixed' });
       g.music('home', { level: 0.3 });
       g.thing('diary')?.show(false);
       const dAt = clear(g, R.between(R.center, R.door, 0.5, 0.8), 0.3, 0);
       const diary = prop(g, 'dropped', 'diary', dAt, { size: [0.25, 0.06, 0.3] });
       await g.cinema(async () => {
-        const hd = offset(R.bed_l, R.bed_l[3], 0, 0.3, -0.7); cam(g, { pos: offset(hd, R.bed_l[3], 0.3, 1.5, 1.5), look: hd, fov: 42, dur: 3, to: { pos: offset(hd, R.bed_l[3], 0.25, 1.3, 1.2) } });
+        const hd = mix(eyes(fiona), up(pup.pos, 0.2), 0.3); cam(g, { pos: offset(hd, R.bed_l[3], -R.bedSide * 0.2, 1.5, 1.6), look: hd, fov: 42, dur: 3, to: { pos: offset(hd, R.bed_l[3], -R.bedSide * 0.2, 1.3, 1.3) } });
         g.sound('bark', { vol: 0.4, rate: 1.3 }); await g.say('wake.1');
       }, { keepCamera: true });
       await wiggle(g, { text: 'Wake up! Wiggle {move}', label: 'Stir', bar: 'Awake', gain: 1.6, onShake: n => { if (g.rand.chance(0.3)) g.sound('bark', { vol: 0.4, rate: 1.4 }); } });
       await g.cinema(async () => {
         fiona.emote('surprise'); g.sound('bark', { vol: 0.5, rate: 1.3 });
-        cam(g, { pos: offset(R.bedMid, R.bedMid[3], 1.5, 1.8, 3.8), look: up(R.bedMid, 0.4), fov: 45 });
-        outOfBed(fiona, clear(g, R.bed, 0.4, 0)); fiona.turn(R.bed_r, true); fiona.play('stretch');
-        pup.mode = 'ground'; pup.place(clear(g, fiona.at(1, 0, 0.3), 0.2, 0));
+        outOfBed(fiona, clear(g, rel(g, R.bed, 0, -0.6), 0.4, 0)); fiona.turn(R.bed[3] + R.bedSide * 1.9, true); fiona.play('stretch');
+        pup.mode = 'ground'; pup.place(clear(g, fiona.at(-0.9 * R.bedSide, 0, 0.5), 0.2, 0)); pup.turn(fiona, true);
+        cam(g, { pos: fiona.at(0.6 * R.bedSide, 1.7, 3.6), look: fiona.at(-0.6 * R.bedSide, 1.2, 0), fov: 48 });
         await g.say('wake.2', { move: 'look_around' });
       });
       g.setControl('free'); pup.follow(fiona, { gap: 1.5 });
       g.coins([R.between(R.bed, R.balcony_in, 0.5), R.between(R.balcony_in, R.center, 0.5, 1)]);
       await g.reach(clear(g, R.balcony, 0.4, 0), { text: 'Look for Shrek', r: 1.5 });
       fiona.play('look_around'); await g.say('wake.3');
-      g.emit('sparkles', { pos: up(dAt, 0.3), size: 0.4 });
-      await g.use(dAt, 'Pick up the diary', { text: 'Something is lying on the floor', r: 1.8 });
+      const glint = g.emit('sparkles', { pos: up(dAt, 0.3), size: 0.4 });
+      await g.use(dAt, 'Pick up the diary', { text: 'Something is lying on the floor', r: 1.8 }); glint.stop();
       await g.cinema(async () => {
-        cam(g, { pos: offset(dAt, 0.6, 0.6, 0.5, 1.0), look: up(dAt, 0.05), fov: 35 });
-        await g.wait(0.8); fiona.play('pickup'); await g.wait(0.6); diary.remove(); fiona.hold('diary'); g.music('sorrow', { level: 0.4 });
+        fiona.place([...offset(dAt, 0.6, 0, 0, -0.9), 0.6]); pup.place(offset(dAt, 0.6, 1.2, 0, -1));
+        cam(g, { pos: offset(dAt, 0.6, 0.5, 0.6, 1.0), look: up(dAt, 0.05), fov: 35 });
+        await g.wait(0.8); g.cam.frame(fiona, 'full', { angle: 0.8 }); fiona.play('pickup'); await g.wait(0.6); diary.remove(); fiona.hold('diary'); g.music('sorrow', { level: 0.4 });
         g.cam.frame(fiona, 'close', { dur: 3 }); await g.say('wake.4');
       });
       await g.reach(clear(g, R.door, 0.4, 0), { text: 'Go and find your parents', r: 1.6 });
@@ -63,7 +65,7 @@ export default chapter({
       prop(g, 'rug2', 'rugroll', s2.at(0, 1.0, 0.45).concat(s2.yaw), { size: [1.2, 0.25, 0.25], data: { color: '#e8402a' } });
       const off = staff(g); g.music('kingdom', { level: 0.4 });
       await g.cinema(async () => {
-        cam(g, { pos: [0, 1.7, -5.5], look: [0, 1.4, -12], fov: 50, dur: 5, to: { pos: [0, 1.6, -6.8] } });
+        cam(g, { pos: [0, 1.8, -4.5], look: [0, 1.4, -12], fov: 52, dur: 5, to: { pos: [0, 1.7, -5.6] } });
         await g.say('carpets.1', { move: 'present' });
         await g.talk(L('carpets', 2, 4));
       });
@@ -72,7 +74,7 @@ export default chapter({
       await g.reach([0, 0, -18], { text: 'Go down to your parents', r: 2.5 });
       await g.cinema(async () => {
         fiona.place([0, 0, -17.5, S]); faceAll([lil, hal], fiona);
-        cam(g, { pos: [2.5, 1.8, -9], look: [0, 1.8, -16], fov: 45 });
+        cam(g, { pos: [0.4, 1.9, -9.5], look: [0, 1.7, -17], fov: 40 });
         await g.say('carpets.5', { move: 'wave' });
         await g.talk(['carpets.6'], { shots: ['medium'] });
         g.cam.frame(hal, 'close', { from: fiona }); hal.emote('fear'); await g.say('carpets.7', { move: 'point' });
@@ -91,7 +93,7 @@ export default chapter({
       coinPath(g, [[-3, 0, -14], [-14, 0, -12]], 6);
       await g.reach([-13.5, 0, -12], { text: 'Catch up with your father', r: 3 });
       await g.cinema(async () => {
-        twoShot(g, ced, hal, { side: 1, dist: 4 });
+        twoShot(g, ced, hal, { side: 1 });
         await g.say('pursuit.1'); await g.say('pursuit.2', { move: 'take' });
         hal.play('eat'); g.sound('munch'); await g.wait(1);
         await g.talk(['pursuit.3', 'pursuit.4'], { shots: ['close', 'ots'] });
@@ -131,8 +133,8 @@ export default chapter({
         g.memo.potPlea = await g.choose([{ line: 'standoff.3', value: 'love' }, { line: 'xopt.1', value: 'self' }, { line: 'xopt.2', value: 'chance' }], { prompt: 'What do you tell him?' });
         await g.talk(['standoff.4'], { shots: ['ots'] });
         g.cam.frame(fiona, 'close', { from: hal, dur: 3, push: 0.12 }); await g.wait(0.5); await g.say('standoff.5');
-        cam(g, { pos: [5, 2, 4], look: [5, 1.5, -4], fov: 45 });
-        fiona.walk([-2, 0, -17]); await g.wait(2.2); hal.emote('sad'); hal.play('sigh');
+        cam(g, { pos: [2.5, 1.8, -1], look: [5.5, 1.4, -4.5], fov: 45 });
+        fiona.walk([-2, 0, -17]); hal.emote('sad'); hal.turn(fiona); await g.wait(1.2); hal.turn(null); hal.play('sigh'); await g.wait(1.2);
         await g.fadeOut(1);
       });
     } },

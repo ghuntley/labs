@@ -165,6 +165,9 @@ export async function createView(canvas, o = {}) {
     const all = [...g.actors.values(), ...g.peers.values()];
     for (const a of all) if (!a.mount) safe('figure ' + a.char, () => drawFig(a, g, dt, ctx));
     for (const a of all) if (a.mount) safe('figure ' + a.char, () => drawFig(a, g, dt, ctx));
+    // A close shot of a rider follows the seat as drawn.
+    const sub = c.mode === 'shot' && c.shotState?.subject, sf = sub?.mount && c.focus < sub.height * 6 && V.figs.get(sub);
+    if (sf) { const p = sf.fig.root.position; cam.position.x += p.x - sub.pos[0]; cam.position.y += p.y - sub.pos[1]; cam.position.z += p.z - sub.pos[2]; cam.updateMatrixWorld(); }
     for (const [id, e] of V.props) { if (g.props.get(id) !== e.pr) { e.obj.removeFromParent(); V.props.delete(id); continue; } sync(e); if (e.obj.userData.update) safe('prop ' + id, () => e.obj.userData.update(dt, e.pr.data, e.pr)); }
     safe('play view', () => V.play.update(g, dt, rdt));
     if (V.stage?.update) safe('stage ' + g.stageId, () => V.stage.update(dt, rdt, g));

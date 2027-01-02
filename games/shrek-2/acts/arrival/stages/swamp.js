@@ -24,7 +24,7 @@ export function terrain(x, z) {
   const k = pondK(x, z);
   if (k < 1.6) { const w = smooth((x - 16.5) / 3); y *= 1 - w * smooth((1.6 - k) / 0.5); y -= 1.3 * smooth((1.05 - k) / 0.45) * w; }
   const b = Math.hypot(x - BATH[0], z - BATH[1]);
-  if (b < BATH[2] + 1.2) y = Math.min(y, 0.3 - smooth((BATH[2] + 1.2 - b) / 2));
+  if (b < BATH[2] + 1.2) { y = Math.min(y, 0.3 - smooth((BATH[2] + 1.2 - b) / 2)); y += (-0.7 - y) * smooth((BATH[2] + 0.6 - b) / 1.2); }
   return y;
 }
 export const trackDist = (x, z) => Math.min(lineDist(x, z, PATH), lineDist(x, z, TRACK));
