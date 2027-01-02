@@ -1,0 +1,150 @@
+# Combat
+
+Player controller, martial arts, gunplay, bullet time, enemy AI and the gameplay camera.
+Everything the placeholder accepted still works. All tuning lives in `tuning.js` (`g.combat.tune`).
+
+## Quick start
+
+```js
+g.hero('neo:coat', 'start', { kit: 'hero', weapon: 'dual_smg' });
+await g.fight({
+  text: 'Clear the lobby', music: 'lobby',
+  allies: [{ type: 'ally_gunner', actor: 'trinity' }],
+  waves: [
+    { foes: [{ type: 'guard', at: ['g1', 'g2', 'g3'], n: 3 }] },
+    { text: 'Soldiers incoming', foes: [{ type: 'soldier', at: ['s1', 's2'], n: 6 }], maxAlive: 4, stagger: 0.4 },
+  ],
+});
+```
+
+## Controls
+
+| Action | Key | Pad | Use |
+| --- | --- | --- | --- |
+| attack | LMB / J | X | Light strike, or fire |
+| heavy | K / MMB | RB | Heavy strike. After 0–4 lights it picks a different ender (launcher, sweep, spin, flurry). Pull away from the target to throw. Near an armed foe it disarms |
+| counter | F / L | LB | Tap on a telegraph to counter (late = perfect parry). Hold to block |
+| aim | RMB | LT | Aim down sights. Unarmed: hold to block |
+| dodge | C / Alt | B | Dodge. Late = perfect dodge and slow motion. With a gun while firing: dive. Against incoming fire (hero kit): bullet-time evasion |
+| special | R | D-pad up | Finisher, signature move, disarm or throw. The One: stop bullets, enter an Agent, repel |
+| focus | Q | RT | Toggle bullet time |
+| interact | E | Y | Pick up a weapon; otherwise disarm or throw |
+| jump | Space | A | Jump, vault, mantle. Sprint-jump or jump at a gap to leap. Jump again in the air to fly (the One) |
+| crouch | Z / Ctrl | D-pad left | Crouch; slide while sprinting |
+| reload / swap / lock | X / G / T | D-down / D-right / R3 | Reload, cycle weapons and fists, lock on |
+
+Sprint and jump alongside a wall to wall-run. In flight: move, Space up, C down, Shift boost.
+
+## `g.hero(cast, at, o)` extras
+`weapons: [ids]` extra inventory, `floor` (0..1 hp floor), `style` (`neo|trinity|morpheus|agent|one`),
+`leapMode: 'always' | false`, `fly: true` start airborne, `flyCeil`, `noFallKill`.
+Calling `g.abilities()` again keeps health and ammunition.
+
+## `g.fight(spec)` → `'done'`
+
+| Field | Meaning |
+| --- | --- |
+| `kit, add, remove, weapon, ammo, hp` | As in `g.hero`. Without melee or guns the kit becomes `awakened` (`keepKit: true` prevents that) |
+| `weapons, infiniteAmmo, scarce` | Extra guns. By default an empty last gun is resupplied after 2.5 s; `scarce` makes ammo finite |
+| `text, music` | Objective and music |
+| `foes` or `waves` | See below |
+| `allies` | Foe-shaped defs, default type `ally`. Allies soften targets and leave the kill (`alliesKill: true` lifts that) |
+| `until(g, enc)`, `survive` | End conditions. With either, clearing foes does not end the fight |
+| `goal` | `{counter: 3, heavy: 2}` ends when the player has done these. Keys: `light heavy hits kill counter parry block dodge perfectDodge throw disarm finisher guardBreak breakFree focus dive nearMiss headshot special stopped absorb bulletTime wallKick pickup` |
+| `bot` | Hint for the autopilot when using `until`: a goal key, a list, or `'flee'` |
+| `noFail, failText, onDown` | Player at 0 hp emits `kill` and stays down until `g.combat.revive` |
+| `keep` | Leave surviving foes in the world afterwards |
+| `update(g, enc, dt)` | Per-step hook |
+| `duel, lock` | Force one-on-one or crowd rules; `lock:false` disables auto lock-on |
+| `nonlethal` | Knockouts instead of deaths, no blood. Default on for `sparring` and `master` |
+| `checkpoint: true` | Dying in wave 2+ restarts that wave in place |
+| `waveDelay, healOnWave` | Seconds between waves; fraction of hp restored |
+| `pickups` | `[{weapon, at, ammo, auto}]` |
+| `playerFloor, regen, damageTaken, foeHp, focus, focusDrain` | Balance knobs |
+| `meleeTokens, rangedTokens` | Simultaneous attackers |
+| `drops, barks, hints, cam, cineCam, bulletTime, autoStop` | Set `false` to switch off |
+| `disarmEquip` | Equip disarmed guns immediately |
+| `fallKills: false`, `catchKills` | Falling is harmless; being caught by a chaser is fatal |
+| `external, pvp` | Multiplayer, see below |
+
+Resolves `'done'`. `enc.end(value)` ends early.
+
+**Wave**: `{foes | foes(g, enc), text, start(g, enc), update(g, enc, dt), end(g, enc), until, goal, survive, bot, delay, stagger, maxAlive, kit, weapon, heal, clear}`.
+`clear: true` removes leftovers when a scripted wave ends.
+
+**enc**: `{spec, wave, t, waveT, list, waves, counts, taken, dealt, best, alive(), spawn(def), end(v)}`.
+
+### Foe
+`{type, cast, at, n, id, actor, weapon, hp, floor, boss, name, team}` plus:
+
+- `dmg, dmgMul, acc, speed, guard, armor` (0..1), `range: [min, max]`, `gap`, `windupMul`, `block`, `moves`, `heavies`, `heavyChance`
+- `passive`, `hold` (stay put), `turret` (works in `mode:'fixed'`), `delay`, `after` (spawn late), `wait`, `aggressive` (ignores tokens), `target`
+- `style: 'gun'|'melee'` for Agents, `bulletDodge`, `stamina`, `noFinish`, `nonlethal`, `drop` (weapon id or false), `prop`, `stance`, `enter: 'morph'|'code'`
+- `phases: [0.6, 0.3] | [{at, name, clip, weapon, dur, start(g, actor, enc)}] | false`, `onPhase(g, actor, n)`, `onKill(g, actor, enc)`
+- `yield: true` with `floor`: reaching the floor counts as defeated. Without any `until` this happens anyway after 6 s
+- `absorb: true|false`, `absorbAt` for the One's dive
+- chaser: `keepAway`, `relentless`, `catchKills`, `shoot:false`, `leap:false`, `leash`
+- civilian: `calm`, `cower`, `fleeTo`, `vanish`
+- ally: `mortal`, `canKill`. `bark: false | group`
+
+Live switches on `actor.f`: `passive`, `inv` (seconds), `t` (seconds to next attack), `state`, `def`, `noDodge`, `forceTarget`.
+
+### Archetypes
+| Type | Asks the player to |
+| --- | --- |
+| thug, cop_melee | Counter strings, dodge the occasional haymaker or tackle |
+| cop, guard | Close in or outshoot weak pistol fire |
+| soldier, swat | Flank cover users who suppress and flank back |
+| heavy | Break through armour; cannot be launched or disarmed |
+| sparring, master | Duel: guard breaks, parries, punishes mashing. Master has 2 phases and grabs |
+| agent, agent_boss | Dodge bullets in bursts. Wear them down with sustained fire, shoot point blank, or fight in melee |
+| boss_smith | Three phases: composure, contempt, fury |
+| ally, ally_gunner | Support |
+| civilian | Flees or cowers |
+| chaser | Pursues across gaps, rubber-banded to stay close. Emits `caught` |
+
+## Events (`g.on`)
+`hit {target, src, dmg, kind, move, head, dir}` · `kill {target, src, kind}` · `wave {index}` · `waveEnd` · `fightEnd {enc}` · `foeSpawn {actor}` · `bullet {b}` · `shot` ·
+`telegraph {actor, target, kind:'light'|'heavy'|'grab'|'shot', dur}` · `counter` · `parry` · `block` · `dodge` · `perfectDodge` · `guardBreak` · `launch` · `knockdown` · `wallSlam` · `wallKick` ·
+`throw` · `disarm` · `finisher` · `special` · `grabbed` · `breakFree` · `phase {actor, phase, name}` · `floor {target}` · `yield` · `bulletDodge` · `worn` · `evade` ·
+`focus {on}` · `bulletTime {phase}` · `nearMiss` · `dive` · `reload` · `pickup` · `arm` · `lock` · `revive` · `caught` · `panic` · `fled` ·
+`stopBullets` · `bulletStopped` · `bulletsDropped` · `absorb {phase}` · `jump` · `leap` · `land` · `vault` · `slide` · `wallrun` · `takeoff` · `propHit` · `explode` · `bark`.
+
+## `g.combat`
+- `spawnFoe(def, i)`, `dismiss(actor)`, `enemies`, `nearest(a)`, `enc`, `fighters`
+- `damage(t, n, src, o)`, `kill(t, src)`, `heal(n, who?)`, `revive(a, frac=1)`, `stun(a, sec)`
+- `arm`, `give(a, weapon, ammo, {equip})`, `addPickup(weapon, at, {ammo, auto})`
+- `command(foe, move, target)` forces an enemy attack; `perform(hero, move, target)` plays a hero move
+- `lockOn(t)`, `setFocus(bool)`, `focus`, `slow(scale, realSec)`, `explode(at, {radius, dmg})`, `say(barkId, actor)`
+- `kitHud = true` shows the HUD outside fights. `leaps = [[x,y,z],…]` sets leap targets
+
+### Bullets and set pieces
+`fireBullet(from, to, {speed, hostile, life, dmg, harmless, frozen, collide})`. Harmless unless `dmg` is given.
+
+`await g.combat.bulletTime({actor, from, count, dur, clip, qte, label, scale, a0, a1, radius, height, fov, keepCamera, holdPose, result})`
+`qte` may be `false` or a `g.qte` options object. `result:true` returns the QTE grade.
+
+`g.combat.stopBullets({actor, range, dist})` freezes rounds in flight; `dropBullets()` lets them fall.
+`await g.combat.absorb(target)` plays the dive into an Agent.
+
+## Sets
+Collider `tag`: `cover`, `vault`, `climb`, `wallrun`, `novault`, `nowallrun`. Ordinary waist-high geometry is vaultable and used as cover.
+Anchors named `leap*` attract superhuman leaps. Props with `breakable: true, hp` take damage (solid or not); `explosive: true | {radius, dmg}` blows up.
+
+## HUD
+`g.combat.hud` = `{hp, focus, focusing, weapon, ammo, reserve, combo, foes}` plus `label, mag, armed, reloading, aiming, state, slots, guard, locked, target, boss, threats[{actor, kind, p, offscreen, angle}], prompts[{action, label, key, urgent}], touch[actions], callouts, hit, hurt, wave, waves`.
+
+## Multiplayer
+- `spawnFoe({...def, puppet: true})`: valid target, no AI, never moved by combat. `puppetReact: true` lets `kill` play a death clip.
+- `damage(t, n, src, {remote: true})` applies exactly `n`. At `hpFloor` a `hit` is still emitted with the nominal `dmg` and `pinned: true`.
+- `g.fight({external: true, foes: [], until, noFail: true})`; later `spawnFoe` calls append to `enc.list`. `pvp: true` removes difficulty scaling and hidden assists.
+- `revive`, `heal`, `boost = {dmg, taken}`, `focus`, `noSlow`. `boost` and `noSlow` persist across beats.
+- `addHero({id, cast, at, kit, weapon, team})` + `heroInput(a, {mx, my, yaw, down, hit})` for locally simulated extra heroes.
+- `addRemote(def)`, `pack(a)`, `unpack(a, s)`, `snapshot()`, `applySnapshot(s)` for replicated fighters.
+- `remoteDamage(index, n, src)`, `remoteKill(index, src)` by `enc.list` index or id.
+- `g.combat.net = e => send(e)` or `record = true` + `drainEvents()` gives `[kind, who, move, target, dx, dy, dz]`; `playAttack(a, e)` replays one.
+
+## For other systems
+- anim: combat plays clips with `act.root = false` and moves the body itself. `CLIP_META[clip].pose` (0..1) may mark the held lean of `matrix_dodge`.
+- fx: bullets may carry `frozen`, `dropped`, `rest`, `staged`, `trail`, `dir`, `weapon`.
+- audio: barks arrive as `line` events with `chapter: 'barks'`.
