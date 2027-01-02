@@ -536,7 +536,7 @@ class Puppet {
         if (contact(this, a, s, r, ctx, tmpV, tmpV2)) {
           inv.copy(space.matrixWorld).invert(); this.reachP[s].copy(tmpV).applyMatrix4(inv);
           if (tmpV2.lengthSq() > 0) this.reachN[s].copy(tmpV2).transformDirection(inv); else this.reachN[s].set(0, 0, 0);
-          this.reachG[s] = Array.isArray(r) ? null : r; on = Array.isArray(r) ? 1 : clamp(r.twin && a.uid > r.on.uid ? r.twin.w ?? 1 : r.w ?? 1);
+          this.reachG[s] = Array.isArray(r) ? null : r; on = Array.isArray(r) ? 1 : clamp(r.w ?? 1);
           if (on > 0) goals[s] = this.reachG[s] || true;
         }
       }

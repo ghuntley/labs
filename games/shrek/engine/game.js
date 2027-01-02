@@ -204,8 +204,8 @@ export class Game {
   pos(t) { return [...this.spot(t).pos]; }
   mark(n) { const m = this.set?.marks?.[n]; if (!m) { this.warn(`unknown mark ${n} in ${this.setId}`); return [0, 0, 0, 0]; } const s = this.spot(m); return [...s.pos, s.yaw || 0]; }
   prop(id) { let p = this.props.get(id); if (!p) { this.warn(`unknown prop ${id} in ${this.setId}`); this.props.set(id, p = new Prop(this, id, { temp: true, visible: false })); } return p; }
-  addProp(id, d) { const old = this.props.get(id); if (old) this.world.remove(old.col); const s = this.spot(d.at ?? d.pos ?? [0, 0]); const p = new Prop(this, id, { yaw: s.yaw || 0, ...d, pos: s.pos, temp: true }); this.props.set(id, p); return p; }
-  removeProp(id) { const p = this.props.get(id?.id || id); if (p) { if (p.carrier) p.carry(null); this.world.remove(p.col); this.props.delete(p.id); } }
+  addProp(id, d) { const old = this.props.get(id); if (old) { if (old.carrier) old.carry(null); old.gone = true; this.world.remove(old.col); } const s = this.spot(d.at ?? d.pos ?? [0, 0]); const p = new Prop(this, id, { yaw: s.yaw || 0, ...d, pos: s.pos, temp: true }); this.props.set(id, p); return p; }
+  removeProp(id) { const p = this.props.get(id?.id || id); if (p) { if (p.carrier) p.carry(null); p.gone = true; this.world.remove(p.col); this.props.delete(p.id); } }
 
   // ---------------------------------------------------------------- actors
   // add('donkey', at, { id, name, pose, held, fx, mode, data, seed, size })

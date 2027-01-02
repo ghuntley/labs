@@ -177,6 +177,7 @@ export class Actor {
     if (hand === 'near') hand = t ? this.nearHand(t.pos || t) : 'both';
     const R = { ...this.reach };
     for (const h of hand === 'both' ? ['handL', 'handR'] : [hand]) {
+      if (R[h]?.link) { const b = R[h].on; b.reach = { ...b.reach }; delete b.reach['hand' + R[h].other]; }
       if (!t) { delete R[h]; continue; }
       R[h] = Array.isArray(t) ? t : { on: t, part, w: o.w ?? 1, grip: o.grip, at: o.at, side: o.side, lean: o.lean };
     }
@@ -188,13 +189,15 @@ export class Actor {
     const R = { ...this.reach };
     for (const h in R) if (R[h]?.part === 'clasp') { const b = R[h].on; if (b.reach) { b.reach = { ...b.reach }; delete b.reach['hand' + R[h].other]; } delete R[h]; }
     this.reach = R; if (!other) return this;
-    const b = this.g.actor(other), mine = o.both ? ['handL', 'handR'] : [o.hand || this.nearHand(b.pos)];
+    const b = this.g.actor(other); if (!b) return this;
+    const mine = o.both ? ['handL', 'handR'] : [o.hand || this.nearHand(b.pos)];
     b.reach = { ...b.reach };
     const facing = Math.abs(angle(this.yaw - b.yaw)) > Math.PI / 2;
     for (const h of mine) {
       const k = o.both ? (facing ? (h === 'handL' ? 'handR' : 'handL') : h) : b.nearHand(this.pos);
-      const G = { part: 'clasp', w: o.w ?? 1, low: o.low, grip: 0.6 };
-      R[h] = { ...G, on: b, other: k[4] }; b.reach[k] = { ...G, on: this, other: h[4], twin: R[h] }; R[h].twin = b.reach[k];
+      // Both ends share one weight, so easing either eases the pair.
+      const link = { w: o.w ?? 1 }, G = { part: 'clasp', low: o.low, grip: 0.6, link, get w() { return link.w; }, set w(v) { link.w = v; } };
+      R[h] = Object.assign(Object.create(G), { on: b, other: k[4] }); b.reach[k] = Object.assign(Object.create(G), { on: this, other: h[4] });
     }
     return this;
   }
@@ -207,7 +210,8 @@ export class Actor {
   }
   // Walk up close enough to touch someone and face them.
   closeIn(other, o = {}) {
-    const b = this.g.actor(other), gap = o.gap ?? this.reachGap(b), yaw = o.yaw ?? heading(b.pos, this.pos), to = offset(b.pos, yaw, 0, 0, gap);
+    const b = this.g.actor(other); if (!b) return Promise.resolve(false);
+    const gap = o.gap ?? this.reachGap(b), yaw = o.yaw ?? heading(b.pos, this.pos), to = offset(b.pos, yaw, 0, 0, gap);
     if (flat(this.pos, to) < 0.15) { this.turn(b); return Promise.resolve(true); }
     return this.go(to, { avoid: false, speed: o.speed, run: o.run, direct: o.direct }).then(ok => { this.turn(b); return ok; });
   }
@@ -239,7 +243,7 @@ export class Actor {
     return a.loop ? Promise.resolve(true) : this.g.later(done => { a.done = done; });
   }
   halt() { this.act?.done?.(false); this.act = null; return this; }
-  remove() { this.stop(); this.halt(); this.gone = true; if (this.g.actors.get(this.id) === this) this.g.actors.delete(this.id); }
+  remove() { this.stop(); this.halt(); for (const p of [...(this.carried || [])]) p.carry(null); this.gone = true; if (this.g.actors.get(this.id) === this) this.g.actors.delete(this.id); }
 
   update(dt) {
     dt *= this.rate;
