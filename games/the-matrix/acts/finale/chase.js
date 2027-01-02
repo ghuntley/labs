@@ -71,9 +71,10 @@ export default S.chapter({
       g.control('none');
       let sm;
       await scene(g, async () => {
-        neo.place([-44.9, Y, 9.4]); face(neo, suit); neo.anim('take'); await hold(g, 0.3);
+        neo.place([-44.8, Y, 10.1]); face(neo, suit); neo.anim('take'); await hold(g, 0.3);
         suit.hold(null); suit.pose(null); phone(neo); suit.anim('recoil');
-        suit.turn([-36, Y, 11], true); shot(g, [-42.4, 1.65, 8.3], suit.eye, { fov: 40 }); neo.run([-36, Y, 9.3], { direct: true, speed: 5 });
+        // Neo makes off along the wall, behind the man and well clear of the camera by the kerb.
+        suit.turn([-36, Y, 10.8], true); shot(g, [-42.6, 1.65, 8.0], suit.eye, { fov: 40 }); neo.run([[-44.2, Y, 10.9], [-36, Y, 10.8]], { direct: true, speed: 5 });
         await g.say('snatch.2');
         // the man at the corner turns
         const by = npc(g, 'by', 'civilian:suit', [-62, Y, 8.8, PI / 2], { seed: 5 });
@@ -118,7 +119,7 @@ export default S.chapter({
         const by = npc(g, 'by_' + id, 'civilian:casual', at, { seed: id.length * 13 + at[2], solid: false });
         const a = arm(await morph(g, by, id, cast, { dur: 0.9 }), 'deagle'); a.turn(neo, true);
         if (o.shoot) { a.pose('pistol_aim'); volley(g, a, neo, 3, 0.25, { spread: 1.2, hit: true }); await g.wait(0.9); a.pose(null); }
-        const c = pursuer(g, a, { grace: o.grace ?? 1.5, mul: 0.95, shoot: chasers.length < 2 }); chasers.push(c); return a;
+        const c = pursuer(g, a, { grace: o.grace ?? 1.5, mul: 0.95, shoot: chasers.length < 2 }); if (o.hold) c.hold = o.hold; chasers.push(c); return a;
       };
       await scene(g, async () => {
         shot(g, [12.5, 4.6, -28], [8.5, 0.8, -44], { fov: 60, dur: 3, to: { pos: [12, 4.4, -30] } });
@@ -146,11 +147,13 @@ export default S.chapter({
       for (const c of chasers) c.hold = 99;
       smash(1); aside(g, 'market.4', 5); if (!bumped && aside(g, 'market.3', 5)) bumped++;
       // Smith closes in behind the fight
-      const sm = turn([13.4, Y, -46, PI], 'smith', 'smith', { grace: 1 }).then(a => { chasers[chasers.length - 1].hold = 99; chatter(g, 'market.7'); return a; });
+      const sm = turn([13.4, Y, -46, PI], 'smith', 'smith', { grace: 1, hold: 99 }).then(a => { chatter(g, 'market.7'); return a; });
       await duel(g, jo, { text: 'Fight past the Agent', type: 'agent', name: 'Agent Jones', sec: 10, max: 18, floor: 0.4, taken: 0.6, meter: 'Opening', bounds: [5.9, -58, 14.1, -51.5], linger: () => S.chatting(g) });
       await sm;
       g.control('none');
-      for (const c of chasers) c.a.place([7, Y, -42]);
+      // Pursuers wait strung out along the aisle, each in a place of their own.
+      const lane = i => [i % 2 ? 7.2 : 6.5, i * 2.2];
+      chasers.forEach((c, i) => { const [x, dz] = lane(i); c.a.place([x, Y, -42 + dz, PI]); });
       for (const a of [...L, ...R]) if (!a.removed && dist2(a.pos, [9, Y, -54.6]) < 6) a.remove();
       stand(neo, [7.2, Y, -54.6, PI / 2]); stand(jo, [8.3, Y, -54.6, -PI / 2]); neo.pose('fight_idle'); jo.pose('fight_idle_agent');
       shot(g, [8.6, 1.7, -57.8], [8.6, 1.0, -54.6], { fov: 62, keep: [neo, jo, [9.6, 1.0, -54.6]], margin: 0.3, lift: 0.3 });
@@ -161,7 +164,7 @@ export default S.chapter({
         jo.pose(null); neo.pose(null); await hurl(g, jo, [10, Y, -54.6], { dur: 0.3, arc: 0.3 }); smash(0); jo.stopAnim(); jo.pose('down'); jo.solid = false; await hold(g, 0.5);
       });
       F.clear = null; g.abilities(['vault', 'slide'], { speed: S.T.marketSpeedMul }); phone(neo); follow(g, { yaw: 2.2 });
-      for (const c of chasers) { c.hold = 1.5; c.a.place([7, Y, -40]); c.trail = [[7, Y, -52], [...neo.pos]]; }
+      chasers.forEach((c, i) => { const [x, dz] = lane(i); c.hold = 1.5; c.a.place([x, Y, -40 + dz, PI]); c.trail = [[x, Y, -52], [...neo.pos]]; });
       g.bg(async () => { await g.wait(3); stand(jo); chasers.push(pursuer(g, jo, { grace: 1, mul: 0.9, shoot: false })); });
       chatter(g, 'market.6');
       await run(g, [[...neo.pos], [10, Y, -56], [13.2, Y, -57.5], [13.2, Y, -66], [13.2, Y, -74], [11.5, Y, -80], [15.8, Y, -84], [23.5, Y, -84]], { text: 'Take the right-hand aisle', chasers, r: 3, events: {

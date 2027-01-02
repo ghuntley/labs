@@ -350,7 +350,7 @@ export default S.chapter({
         neo.place([-1.8, 0, 10, PI / 2]); sm.place([-0.8, 0, 10, -PI / 2]);
         shot(g, [0.5, 1.6, 14.5], [-3.5, 1.3, 10], { fov: 48, keep: [sm, [-4.4, 1.5, 10]], margin: 0.4 });
         await blow(g, sm, neo, 'kick_front', 'hit_heavy', { k: 0.6, wait: false });
-        await hurl(g, neo, 'kiosk', { dur: 0.35, arc: 0.2 });
+        await hurl(g, neo, 'kiosk', { clip: 'hit_heavy', dur: 0.35, arc: 0.2 });
         g.prop('kioskglass').destroy({ dir: [-1, 0, 0], force: 8 }); F.kioskbroken = 1; g.sfx('glass_break'); g.fx('paper_burst', { pos: [-4.5, 1.5, 10] });
         // pounded into the wall, seen from above
         neo.stopAnim(); neo.place('wall_b'); sm.place([-3.6, 0, -4.8, -PI / 2]); neo.pose('stunned');

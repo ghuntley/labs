@@ -361,10 +361,10 @@ export async function blow(g, a, b, clip, react = 'hit_face', o = {}) {
   }
   if (o.wait !== false) await g.race(done, g.wait(0.5));
 }
-// Send an actor flying to a point.
+// Send an actor flying to a point. Into a wall the body stays upright, ready for the impact.
 export async function hurl(g, a, to, o = {}) {
   const p = g.where(to).pos; a.turn(a.pos.map((v, i) => v * 2 - p[i]), true);
-  a.anim(o.clip || 'launched', { hold: true }); sfx(g, 'whoosh_heavy', { pos: a.pos });
+  a.anim(o.clip || (o.wall ? 'hit_heavy' : 'launched'), { hold: true }); sfx(g, 'whoosh_heavy', { pos: a.pos });
   await g.leap(a, p, o.dur ?? 0.5, { arc: o.arc ?? 0.5, face: false, ease: easeOut });
   g.fx('dust', { pos: p, scale: 0.8 }); g.fx('land_dust', { pos: p }); sfx(g, 'body_fall', { pos: p }); g.shake(o.k ?? 0.45);
   if (o.wall) { g.fx('debris', { pos: add(p, [0, 1.3, 0]), normal: o.wall, surface: 'plaster' }); g.fx('ground_crack', { pos: add(p, [-o.wall[0] * 0.4, 1.4, -o.wall[2] * 0.4]), normal: o.wall, surface: 'plaster' }); sfx(g, 'wall_break', { pos: p }); }
