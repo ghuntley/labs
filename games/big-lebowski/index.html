@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>The Big Lebowski</title>
+<meta name="description" content="Play through The Big Lebowski. Keep your cool, land your lines, roll a few frames and untangle a kidnapping that never was. Fully voiced, with live league bowling.">
+<meta name="theme-color" content="#2a170e">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="modulepreload" href="../skyspine/vendor/three.module.min.js">
+<link rel="preload" href="assets/fonts/fraunces.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="../touch-lock.css">
+<script data-cfasync="false" type="module" src="../touch-lock.js"></script>
+<script data-cfasync="false" type="module" src="js/main.js"></script>
+</head>
+<body data-screen="loading">
+<div id="game">
+  <canvas id="scene" aria-label="Game view"></canvas>
+  <div id="veil"></div>
+  <canvas id="marks" aria-hidden="true"></canvas>
+
+  <div id="hud" hidden>
+    <div id="surface" data-game-controls></div>
+    <div id="touch" data-game-controls hidden>
+      <div id="stickzone"><div id="stick"><i></i></div></div>
+      <div id="pads"><button data-act="alt" aria-pressed="false"><span>Alt</span></button><button data-act="act" aria-pressed="false"><span>Act</span></button></div>
+    </div>
+
+    <section id="tl">
+      <div id="chapter" class="lbl"></div>
+      <div id="goal"></div>
+      <div id="row2"><span id="count"></span><span id="timer"></span><span id="speed"></span></div>
+      <div id="meter" hidden><span id="meterlabel"></span><div class="bar"><i id="meterbar"></i></div></div>
+      <div id="mellow" title="Mellow"><span>Mellow</span><div class="bar"><b id="mellowlag"></b><i id="mellowbar"></i></div><em id="mellowtxt"></em></div>
+    </section>
+    <section id="tr">
+      <div id="trrow">
+        <span id="net">Solo</span>
+        <button id="skip" hidden>Skip</button>
+        <button id="pause" class="icon" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/></svg></button>
+      </div>
+      <div id="party" hidden>
+        <div class="lbl">Good vibes</div><div class="bar"><i id="vibes"></i></div>
+        <ul id="roster"></ul>
+        <button id="aid">Buy a round</button>
+      </div>
+      <div id="panel" hidden></div>
+      <ul id="feed" aria-live="polite"></ul>
+    </section>
+
+    <div id="banner"><div class="lbl" id="bkicker"></div><h2 id="btitle"></h2><p id="bsub"></p></div>
+
+    <div id="dock">
+      <div id="caption"></div>
+      <div id="pop"></div>
+      <div id="card" hidden><h2 id="cardtitle"></h2><p id="cardsub"></p></div>
+      <div id="subs" hidden aria-live="polite"><b id="who"></b><span id="line"></span></div>
+      <button id="cue" hidden data-game-controls><span id="cuering"><i></i><kbd id="cuekey">Space</kbd></span><span id="cuebody"><em id="cuekind"></em><span id="cuetext"></span></span></button>
+      <div id="choices" hidden><div id="askprompt"></div><div class="bar thin" id="asktimer"><i id="askbar"></i></div><div id="choicelist"></div></div>
+      <button id="prompt" hidden><kbd id="promptkey">E</kbd><span id="prompttext"></span></button>
+      <div id="track" hidden data-game-controls>
+        <div id="trackhead"><span id="tracklabel"></span><span id="pips"></span></div>
+        <canvas id="trackcv"></canvas>
+      </div>
+      <div id="hint"></div>
+    </div>
+
+    <aside id="doc" hidden><article class="scroll"><h2 id="doctitle"></h2><canvas id="docart" hidden></canvas><div id="doctext"></div></article><button id="docclose" class="primary">Put it away</button></aside>
+
+    <section id="result" class="modal" hidden>
+      <div class="sheet scroll">
+        <div class="lbl" id="rkicker"></div><h2 id="rtitle"></h2><div id="rscore">0</div>
+        <dl id="rstats"></dl><p id="rnext"></p>
+        <nav class="menu"><button id="rgo" class="primary">Continue</button><div class="row"><button id="ralt">Skip ahead</button><button id="rquit">Chapters</button></div></nav>
+      </div>
+    </section>
+  </div>
+
+  <section id="title" class="screen" hidden aria-label="Main menu">
+    <div class="titlebox scroll">
+      <div class="lbl">Los Angeles, 1991</div>
+      <h1><small>The Big</small>Lebowski</h1>
+      <p class="tag">Somebody ruined a perfectly good rug.</p>
+      <nav class="menu">
+        <button id="play" class="primary"><b id="playlabel">Start</b><small id="playsub"></small></button>
+        <button id="chapters"><b>Chapters</b><small id="chapsub"></small></button>
+        <button id="league"><b>League Night</b><small id="leaguesub">Bowl ten frames with up to three others</small></button>
+      </nav>
+      <div id="modes" role="radiogroup" aria-label="Online play"><button id="m-live" role="radio">With others</button><button id="m-solo" role="radio">Solo</button></div>
+      <div class="row small"><button id="settings">Settings</button><button id="help">How to play</button></div>
+      <div id="record"></div>
+      <div id="host"></div>
+      <p id="built">An unofficial fan adaptation · Built with Fish Audio</p>
+    </div>
+  </section>
+
+  <section id="select" class="screen" hidden aria-label="Chapters">
+    <header><button id="back">Back</button><h2>Chapters</h2><span id="selcount" class="lbl"></span></header>
+    <div id="chaplist" class="scroll"></div>
+  </section>
+
+  <section id="pausemenu" class="screen modal" hidden aria-label="Paused">
+    <div class="sheet scroll">
+      <div class="lbl" id="pausekicker"></div><h2>Take it easy</h2><p id="pausenote"></p>
+      <nav class="menu">
+        <button id="resume" class="primary">Resume</button>
+        <div class="row"><button id="restart">Restart scene</button><button id="skipstep">Skip ahead</button></div>
+        <div class="row"><button id="log">What was said</button><button id="settings2">Settings</button><button id="help2">How to play</button></div>
+        <div id="follow"></div>
+        <div class="row"><button id="tochapters">Chapters</button><button id="quit">Main menu</button></div>
+      </nav>
+    </div>
+  </section>
+
+  <section id="ending" class="screen modal" hidden aria-label="The end">
+    <div class="sheet scroll">
+      <div class="lbl">The end</div><h2>The Dude abides</h2>
+      <p>Strikes and gutters, ups and downs. See you further on down the trail.</p>
+      <dl id="estats"></dl>
+      <nav class="menu"><button id="eleague" class="primary">Go bowling</button><button id="ehome">Main menu</button></nav>
+    </div>
+  </section>
+
+  <dialog id="dlg-log" aria-labelledby="h-log"><header><h2 id="h-log">What was said</h2><button class="close" data-close aria-label="Close">✕</button></header><div class="scroll" id="logbody"></div></dialog>
+  <dialog id="dlg-settings" aria-labelledby="h-settings"><header><h2 id="h-settings">Settings</h2><button class="close" data-close aria-label="Close">✕</button></header><div class="scroll" id="opts"></div></dialog>
+  <dialog id="dlg-help" aria-labelledby="h-help">
+    <header><h2 id="h-help">How to play</h2><button class="close" data-close aria-label="Close">✕</button></header>
+    <div class="scroll help">
+      <table id="helptable"></table>
+      <h3>Timing is everything</h3>
+      <ul>
+        <li>Conversations play out by themselves. When a line is yours, a ring closes around the button. Press as it lands.</li>
+        <li><b>Cut in</b> appears while someone else is talking. Press in the marked stretch to talk over them.</li>
+        <li>Good timing keeps you <b>mellow</b>, and a mellow Dude gets a little more leeway. Nothing is lost by missing; the story carries on.</li>
+        <li>When tempers rise, hold to <b>abide</b> and let it wash over you.</li>
+      </ul>
+      <h3>Getting around</h3>
+      <ul>
+        <li>Follow the gold markers. Pale rings are optional things worth a look.</li>
+        <li>Your place is saved as you play. Every chapter is open from the start, and you can skip ahead from the pause menu.</li>
+        <li><b>Take it easy</b> in Settings widens every timing window and removes time limits.</li>
+      </ul>
+      <h3>With others</h3>
+      <ul>
+        <li><b>League Night</b> puts up to four bowlers on neighbouring lanes. Empty lanes are filled by regulars.</li>
+        <li>In the story, others in the same scene wander alongside you and share what they find. <b>Buy a round</b> to settle everyone's nerves, and join in when a toast is called.</li>
+      </ul>
+      <h3>Credits</h3>
+      <p class="note" id="credits">An unofficial fan adaptation of <i>The Big Lebowski</i> (1998), written and directed by Joel and Ethan Coen. Dialogue is paraphrased, the music is original and some material is left out. All voices are synthetic. <b>Built with Fish Audio</b>. <a href="assets/CREDITS.txt" target="_blank" rel="noopener">Full credits</a>.</p>
+    </div>
+  </dialog>
+
+  <div id="loading"><div class="ball"></div><div class="lbl" id="loadkicker">The Big Lebowski</div><div id="loadtext">Warming up the lanes</div></div>
+  <div id="error" hidden><h2>Well, that's a bummer</h2><p id="errmsg"></p><button id="reload" class="primary">Try again</button></div>
+</div>
+<noscript><p class="noscript">The Big Lebowski needs JavaScript and WebGL 2.</p></noscript>
+</body>
+</html>
