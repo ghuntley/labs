@@ -100,3 +100,24 @@ test('a well-timed dodge pays, and one blow cannot flatten a healthy hero', asyn
   await g.advance(90); g.sys.hurt(p, 500, f); assert.ok(p.up && p.hp <= 1.01);
   await g.advance(60); g.sys.hurt(p, 500, f); assert.ok(!p.up);
 });
+const TALK = Object.fromEntries([1, 2, 3, 4].map(i => ['a.' + i, { who: i % 2 ? 'shrek' : 'donkey', text: 'A line long enough to be heard for a while.', mood: 'warm', power: 0.5, dir: 'x' }]));
+async function talking(play) { const g = new Game(makeEnv(), { headless: true, quiet: true }); await g.start(one(g => { g.hero('shrek', [0, 0, 0, 0]); g.add('donkey', [0, 0, 3, Math.PI]); return play(g); }, 'glade', TALK)); await settle(); return g; }
+test('the camera stays in the conversation through a choice', async () => {
+  const g = await talking(async g => { await g.film(() => g.talk(['a.1'])); await g.choose([{ text: 'Yes', line: 'a.3' }]); await g.reach([5, 0, 5]); });
+  await g.advance(60 * 5); assert.ok(g.ui.choice); assert.equal(g.cam.mode, 'shot');
+  g.input.pick = 0; await g.advance(30); assert.equal(g.line.id, 'a.3'); assert.equal(g.cam.mode, 'shot');
+  await g.advance(60 * 5); assert.equal(g.cam.mode, 'follow');
+});
+test('a shot set between lines is kept for the next line', async () => {
+  const g = await talking(g => g.film(() => g.talk(['a.1', () => { g.cam.shot({ from: [9, 5, 9], at: [0, 1, 0] }); }, 'a.2', 'a.3'])));
+  while (g.line?.id !== 'a.2') await g.advance(5); assert.deepEqual(g.cam.pos, [9, 5, 9]);
+  while (g.line?.id !== 'a.3') await g.advance(5); assert.notDeepEqual(g.cam.pos, [9, 5, 9]);
+});
+test('lines can be advanced while the player is held still', async () => {
+  const g = await talking(async g => { g.control = 'none'; await g.say('a.1'); g.vars.done = 1; await forever(g); });
+  await g.advance(40); g.input.tap('use'); await g.advance(3); assert.equal(g.vars.done, 1);
+});
+test('water regions', () => {
+  const w = new World({ water: [{ kind: 'waterfall', from: [0, 9, 0], to: [0, 0, 0] }, { path: [[0, 2, 0], [10, 0, 0]], width: 2 }, { y: 5, poly: [[20, 20], [30, 20], [30, 30], [20, 30]] }] });
+  assert.equal(w.waterAt(5, 0.5).y, 1); assert.equal(w.waterAt(5, 3), null); assert.equal(w.waterAt(25, 25).y, 5);
+});

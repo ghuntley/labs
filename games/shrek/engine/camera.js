@@ -3,16 +3,16 @@ import { TUNE } from './tune.js';
 import { clamp, mix, mix3, follow, follow3, followAngle, dist, flat, sub, unit, along, offset, heading, ease, spline, EASE, angle, toSegment } from './math.js';
 
 // [distance in head heights, look drop in head heights, fov, angle off the eyeline]
-const FRAMING = { extreme: [2.4, 0, 28, 0.2], close: [4.6, 0.3, 30, 0.35], medium: [7.5, 1.1, 36, 0.45], full: [16, 3, 40, 0.5], wide: [30, 2.5, 48, 0.6], low: [9, 1.2, 40, 0.5], high: [13, 2, 42, 0.5] };
+const FRAMING = { extreme: [2.4, 0, 28, 0.2], close: [4.3, 0.28, 30, 0.35], medium: [6.6, 0.85, 36, 0.45], full: [16, 3, 40, 0.5], wide: [30, 2.5, 48, 0.6], low: [7.6, 1.0, 40, 0.5], high: [12, 1.8, 42, 0.5] };
 
 export class Camera {
-  constructor(g) { this.g = g; this.pos = [0, 2, -6]; this.look = [0, 1.5, 0]; this.fov = TUNE.camFovDeg; this.roll = 0; this.focus = 6; this.blur = 0; this.yaw = 0; this.pitch = -0.18; this.cuts = 0; this.reset(); }
-  reset() { Object.assign(this, { mode: 'follow', opts: {}, target: null, shotNow: null, blendNow: null, driver: null, pivot: null, trauma: 0, sway: 0, shake: [0, 0, 0], idle: 0, group: null, cur: undefined }); }
+  constructor(g) { this.g = g; this.pos = [0, 2, -6]; this.look = [0, 1.5, 0]; this.fov = TUNE.camFovDeg; this.roll = 0; this.focus = 6; this.blur = 0; this.yaw = 0; this.pitch = -0.18; this.cuts = 0; this.takes = 0; this.reset(); }
+  reset() { Object.assign(this, { mode: 'follow', opts: {}, target: null, shotNow: null, blendNow: null, driver: null, pivot: null, trauma: 0, sway: 0, shake: [0, 0, 0], idle: 0, group: null, cur: undefined, back: null }); }
   get forward() { return unit(sub(this.look, this.pos)); }
   snap() { return { pos: [...this.pos], look: [...this.look], fov: this.fov, roll: this.roll }; }
   cut(sec = 0) { if (sec > 0) this.blendNow = { from: this.snap(), t: 0, dur: sec }; else { this.blendNow = null; this.cuts++; } }
   point(t, up) { const s = this.g.spot(t); if (s.actor && up === undefined) return s.actor.eye; return [s.pos[0], s.pos[1] + (up || 0), s.pos[2]]; }
-  finish() { const d = this.shotNow?.done; if (d) { this.shotNow.done = null; d(false); } this.shotNow = null; }
+  finish() { this.takes++; this.back = null; const d = this.shotNow?.done; if (d) { this.shotNow.done = null; d(false); } this.shotNow = null; }
 
   // Gameplay camera. { dist, height, shoulder, fov, yaw, pitch, blend, target, fixedYaw }
   follow(o = {}) {
@@ -31,8 +31,9 @@ export class Camera {
     const P = (v, d) => (v === undefined ? [...d] : this.point(v));
     const a = { pos: P(o.from, this.pos), look: P(o.at, this.look), fov: o.fov ?? 40, roll: o.roll ?? 0 };
     const b = o.to ? { pos: P(o.to.from, a.pos), look: P(o.to.at, a.look), fov: o.to.fov ?? a.fov, roll: o.to.roll ?? a.roll } : a;
-    const s = this.shotNow = { kind: 'shot', a, b, t: 0, dur: o.dur || 0, ease: ease(o.ease || 'inOut'), path: o.path?.map(p => this.point(p)), track: o.track ?? (o.at !== undefined && this.g.spot(o.at).actor) ?? null, ride: o.ride && this.g.actor(o.ride), rel: o.rel, focus: o.focus };
-    this.mode = 'shot'; this.driver = null; this.blur = o.blur ?? 0.5; this.cut(o.blend);
+    const s = this.shotNow = { kind: 'shot', a, b, t: 0, dur: o.dur || 0, ease: ease(o.ease || 'inOut'), path: o.path?.map(p => this.point(p)), track: o.track ?? (o.at !== undefined && this.g.spot(o.at).actor) ?? null, ride: o.ride && this.g.actor(o.ride), rel: o.rel, focus: o.focus, on: o.on || null };
+    s.auto = !s.on && !s.track && o.focus === undefined;
+    this.mode = 'shot'; this.driver = null; this.blur = o.blur ?? (s.auto ? TUNE.shotBlur : 0.5); this.cut(o.blend);
     return this.begin(s);
   }
   begin(s) { const p = this.g.later(done => { s.done = done; }); this.update(0, 0); if (!s.dur) { s.done = null; return Promise.resolve(true); } return p; }
@@ -45,8 +46,9 @@ export class Camera {
     if (b && o.axis) { const l = offset([0, 0, 0], heading(a.pos, b.pos), -1, 0, 0); side = l[0] * o.axis[0] + l[2] * o.axis[2] >= 0 ? 1 : -1; }
     let best = this.compose(a, b, kind, side, o);
     if (!o.noclip && o.angle === undefined && best.cost > 0.25) {
-      const tries = kind === 'over' || kind === 'two' ? [['medium', side], ['medium', side, 1.2], ['close', side], ['medium', -side]] : [[kind, side, 1.3], [kind, side, 0.9], [kind, -side], [kind, -side, 1.2], [kind, side, 0.2]];
-      for (const [k, sd, an] of tries) { const c = this.compose(a, b, k, sd, { ...o, angle: an === undefined ? undefined : an * sd }); c.cost += sd === side ? 0.05 : 0.2; if (c.cost < best.cost) best = c; if (best.cost < 0.25) break; }
+      const tries = kind === 'over' || kind === 'two' ? [['medium', side], ['medium', side, 0.9], ['medium', side, 1.3], ['close', side], ['medium', -side]] : [[kind, side, 0.95], [kind, side, 1.3], [kind, side, 1.6], [kind, -side], [kind, -side, 1.2], [kind, side, 0.2]];
+      if (b && /full|wide|high|low/.test(kind)) tries.push(['two', side], ['medium', side, 1.3]);
+      for (const [k, sd, an] of tries) { const c = this.compose(a, b, k, sd, { ...o, angle: an === undefined ? undefined : an * sd }); c.cost += (sd === side ? 0.05 : 0.2) + (k !== kind && tries.length > 6 ? 0.15 : 0); if (c.cost < best.cost) best = c; if (best.cost < 0.25) break; }
     }
     let { pos, look, fov } = best;
     if (!o.noclip) {
@@ -55,7 +57,7 @@ export class Camera {
       const gy = this.g.world.base(pos[0], pos[2]); if (gy !== null && pos[1] < gy + 0.15) pos[1] = gy + 0.15;
     }
     const push = o.push ?? (o.dur ? 0.08 : 0);
-    return this.shot({ from: pos, at: look, fov: o.fov ?? fov, dur: o.dur, blend: o.blend, ease: 'linear', to: push ? { from: mix3(pos, look, push) } : undefined, track: o.track, blur: o.blur ?? (/wide|full/.test(kind) ? 0.2 : 0.6) });
+    return this.shot({ from: pos, at: look, fov: o.fov ?? fov, dur: o.dur, blend: o.blend, ease: 'linear', to: push ? { from: mix3(pos, look, push) } : undefined, track: o.track, on: best.kind === 'two' && b ? [a, b] : a, blur: o.blur ?? (/wide|full/.test(kind) ? 0.2 : 0.6) });
   }
   compose(a, b, kind, side, o) {
     const eye = a.eye, hs = Math.max(0.05, a.headSize), quad = a.info?.rig === 'own';
@@ -84,18 +86,19 @@ export class Camera {
       fov = clamp(2 * Math.atan(hs * 2.4 / Math.max(0.1, dist(pos, look))) * 57.3, 18, 50);
     } else if (kind === 'two' && b) {
       const be = b.eye, big = Math.max(hs, b.headSize), mid = mix3(eye, be, 0.5);
-      const top = Math.max(eye[1] + hs * 0.9, be[1] + b.headSize * 0.9), bot = Math.max(Math.min(a.pos[1], b.pos[1]), Math.min(eye[1], be[1]) - big * 3.2);
-      const span = flat(eye, be) + big * 4.5;
+      const crown = c => c.eye[1] + c.headSize * (c.info?.rig === 'own' ? 1.1 : 0.95), top = Math.max(crown(a), crown(b)), bot = Math.max(Math.min(a.pos[1], b.pos[1]), Math.min(eye[1], be[1]) - big * 2.4);
+      const span = flat(eye, be) + big * 3.4;
       look = [mid[0], (top + bot) / 2, mid[2]]; fov = 38;
-      const t = Math.tan(fov / 114.6), aspect = Math.min(1.78, Math.max(0.9, this.g.aspect)), d = Math.max(big * 8, span / (2 * t * aspect), (top - bot) * 1.15 / (2 * t));
+      const t = Math.tan(fov / 114.6), aspect = Math.min(1.78, Math.max(0.9, this.g.aspect)), d = Math.max(big * 6.5, span / (2 * t * aspect), (top - bot) * 1.28 / (2 * t));
       pos = down ? offset(look, yaw + side * (o.angle ?? 1.35), 0, d * 0.6, d * 0.8) : offset(look, yaw + side * (o.angle ?? 1.35), 0, big * 0.4, d);
     } else {
       const [d, drop, f, ang] = FRAMING[kind] || FRAMING.medium;
       let dd = d * hs * (o.zoom ?? 1), dr = drop * hs;
+      if (quad && !a.info?.neck && /close|medium|low/.test(kind)) { dd *= 1.2; dr -= hs * 0.3; }
       const giant = !!a.info?.neck;
       if (giant) { dd = ({ extreme: 2.2, close: 3.2, medium: 4.6, low: 5, high: 6 }[kind] || d) * hs * (o.zoom ?? 1); dr *= 0.3; }
-      else if (kind === 'medium' || kind === 'low') { const cap = a.h * a.size * 1.5 * (o.zoom ?? 1); if (dd > cap) { dr *= cap / dd; dd = cap; } }
-      if (kind === 'full' || kind === 'wide') { const body = a.h * a.size; dd = (giant ? body * (kind === 'full' ? 2.6 : 4) : Math.max(dd * 0.8, body * (kind === 'full' ? 2.3 : 4.2))) * (o.zoom ?? 1); dr = Math.min(dr, body * 0.4); }
+      else if (kind === 'medium' || kind === 'low') { const cap = a.h * a.size * (kind === 'low' ? 1.4 : 1.25) * (o.zoom ?? 1); if (dd > cap) { dr *= (cap / dd) ** 1.5; dd = cap; } }
+      if (kind === 'full' || kind === 'wide') { const body = a.h * a.size; dd = (giant ? body * (kind === 'full' ? 2.6 : 4) : Math.max(dd * 0.8, body * (kind === 'full' ? 2.1 : 4.2))) * (o.zoom ?? 1); dr = giant ? Math.min(dr, body * 0.4) : Math.max(0, (eye[1] - a.pos[1]) - body * (kind === 'full' ? 0.52 : 0.6)); }
       look = [eye[0], eye[1] - dr, eye[2]]; fov = f;
       if (giant) look = kind === 'full' || kind === 'wide' ? offset(a.pos, a.yaw, 0, a.h * a.size * 0.45, a.h * a.size * 0.3) : offset(look, yaw, 0, -hs * 0.15, hs * 0.3);
       if (quad && !a.info.neck) { const back = (kind === 'full' || kind === 'wide' ? 0.8 : kind === 'medium' ? 0.3 : 0.1) * (a.info.eye[1] * a.k * a.size); look = offset(look, a.yaw, 0, 0, -back); }
@@ -117,10 +120,19 @@ export class Camera {
       if (hit) cost += 1.5 * (1 - hit.t / l) + 0.1;
       for (const c of this.g.actors.values()) {
         if (c === a || !c.visible || c.mount?.on === a || a.mount?.on === c || (c === b && (kind === 'two' || kind === 'over'))) continue;
+        const rad = c.r * c.size;
+        if (c === b) {
+          // The partner shouldn't crowd the edge of a single.
+          const fw = unit([-dir[0], 0, -dir[2]]), tan = Math.tan(fov / 114.6) * Math.min(1.8, this.g.aspect || 1.78); let worst = 0;
+          for (const [p, rr] of [[c.pos, rad * 1.2], [c.eye, Math.max(c.headSize, rad * 0.8)]]) {
+            const v = sub(p, pos), z = v[0] * fw[0] + v[2] * fw[2], x = Math.abs(v[0] * fw[2] - v[2] * fw[0]), half = tan * Math.max(z, 0);
+            if (z > -rr && z < l + rr && x - rr < half) worst = Math.max(worst, 0.4 + 0.6 * clamp((half - (x - rr)) / (rr + half * 0.5)));
+          }
+          cost += worst; continue;
+        }
         const r = toSegment(c.pos[0], c.pos[2], look, pos); if (r.t <= 0.05) continue;
-        const y = mix(look[1], pos[1], r.t), rad = c.r * c.size;
-        const reachR = rad + hs * 0.4 + (c === b ? r.t * l * 0.25 : 0);
-        if (r.d < reachR && y > c.pos[1] && y < c.pos[1] + c.h * c.size) cost += (c === b ? 0.5 : 1) * (1 - r.d / reachR * 0.6);
+        const y = mix(look[1], pos[1], r.t), reachR = rad + hs * 0.4;
+        if (r.d < reachR && y > c.pos[1] && y < c.pos[1] + c.h * c.size) cost += 1 - r.d / reachR * 0.6;
       }
     }
     return { pos, look, fov, cost, kind };
@@ -134,6 +146,19 @@ export class Camera {
   }
   // fn(cam, dt) writes cam.pos, cam.look, cam.fov.
   drive(fn, o = {}) { this.finish(); this.mode = 'drive'; this.driver = fn; this.blur = o.blur ?? 0; this.cut(o.blend); this.update(0, 0); return this; }
+  // Depth along the view axis of whoever the shot is about.
+  subject(s, pos, look, fov) {
+    const f = unit(sub(look, pos)), depth = p => (p[0] - pos[0]) * f[0] + (p[1] - pos[1]) * f[1] + (p[2] - pos[2]) * f[2];
+    if (s.on) { const L = [].concat(s.on).filter(a => !a.gone); if (!L.length) return 0; const d = L.reduce((n, a) => n + depth(a.eye), 0) / L.length; return d > 0.05 ? d : 0; }
+    const g = this.g, reach = Math.tan(fov / 114.6) * 0.9, far = dist(pos, look); let best = 0, bs = Infinity;
+    for (const a of g.actors.values()) {
+      if (!a.visible) continue;
+      const e = a.eye, d = depth(e); if (d < 0.3 || d > Math.max(far * 1.6, far + 4)) continue;
+      const off = Math.sqrt(Math.max(0, dist(e, pos) ** 2 - d * d)) / (d * reach); if (off > 1) continue;
+      const k = off + Math.abs(d - far) / far - (a.line ? 0.8 : 0) - (a === g.player ? 0.4 : 0); if (k < bs) { bs = k; best = d; }
+    }
+    return best;
+  }
   kick(v) { this.trauma = clamp(this.trauma + v); }
 
   update(dt, rdt = dt) {
@@ -170,6 +195,7 @@ export class Camera {
         if (s.track) { const p = this.point(s.track); look = s.sm = s.sm && rdt ? follow3(s.sm, p, 7, rdt) : p; }
       }
       this.focus = s.focus ?? dist(pos, look);
+      if (s.on || s.auto) { const f = this.subject(s, pos, look, fov); if (f) this.focus = f; }
       if (s.done && s.t >= s.dur) { const d = s.done; s.done = null; d(true); }
     } else if (this.mode === 'drive' && this.driver) { this.driver(this, dt, rdt); ({ pos, look, fov, roll } = this); this.focus = dist(pos, look); }
     const B = this.blendNow;

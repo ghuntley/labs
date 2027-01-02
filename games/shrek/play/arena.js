@@ -14,14 +14,23 @@ export function localReferee(seed = 7) {
   return { seat: 1, local: true, world: w, step(dt, body, ops) { now += dt * 1000; const s = { g: w.g, b: body, n: (n += ops.length), q: ops }; arenaReduce(w, s, prev, { seatId: 1 }); prev = s; arenaTick(w, now); } };
 }
 
+// The first set that offers an `arena` mark hosts the tournament.
+export function arenaPlace(sets = {}) {
+  const id = Object.keys(sets).find(k => sets[k].marks?.arena || sets[k].variants?.tourney?.marks?.arena);
+  return id ? { set: id, variant: sets[id].variants?.tourney ? 'tourney' : undefined } : { set: 'glade' };
+}
 export function arenaChapter(o = {}) {
-  const who = ARENA_HEROES.includes(o.who) ? o.who : 'shrek';
-  return { id: 'arena', mode: true, lines: {}, sets: [o.set || 'glade'], cast: [...ARENA_HEROES, 'knight', 'guard', 'merryman'], scenes: [{ id: 'arena', title: 'Tournament', set: o.set || 'glade', variant: o.variant, play: g => runArena(g, who, o) }] };
+  const who = ARENA_HEROES.includes(o.who) ? o.who : 'shrek', P = o.set ? { set: o.set, variant: o.variant } : arenaPlace(o.sets);
+  return { id: 'arena', mode: true, lines: {}, sets: [P.set], cast: [...ARENA_HEROES, 'knight', 'guard', 'merryman'], scenes: [{ id: 'arena', title: 'Tournament', set: P.set, variant: P.variant, play: g => runArena(g, who, o) }] };
 }
 
 async function runArena(g, who, o) {
-  const S = g.sys, C = o.center || [0, 0, 0], at = (x, z) => [C[0] + x, C[1], C[2] + z];
-  const p = g.hero(who, [...at((g.rand() - 0.5) * 4, -3), 0], { kit: KIT[who] });
+  const m = g.set.marks?.arena ? g.mark('arena') : [0, 0, 0, 0];
+  const S = g.sys, C = o.center || m.slice(0, 3), at = (x, z) => [C[0] + x, C[1], C[2] + z];
+  // Solid clutter would trap foes the referee steers in a straight line.
+  for (const q of g.props.values()) if (q.solid && flat(q.pos, C) < A.radius / 10 + 2) q.set({ solid: false });
+  const yaw = m[3] || 0, back = (x, z) => at(x * Math.cos(yaw) + z * Math.sin(yaw), -x * Math.sin(yaw) + z * Math.cos(yaw));
+  const p = g.hero(who, [...back((g.rand() - 0.5) * 4, -3), yaw], { kit: KIT[who] });
   p.stance = 'brawl_idle';
   S.fight = { spec: { noFail: true }, wave: 0, t: 0, list: [], queue: [], waves: [] };
   g.music('brawl', { energy: 0.8 }); g.goal('Hold the arena together');
@@ -30,7 +39,7 @@ async function runArena(g, who, o) {
   R.use = ref => { clear(); R.ref = ref; R.gen = 0; R.ops = []; R.base = 0; R.wave = 0; };
   const clear = () => { for (const f of R.foes.values()) f.a.remove(); R.foes.clear(); S.fighters = S.fighters.filter(f => !f.f?.puppet); };
   const allies = on => {
-    if (on && !R.allies.length) R.allies = ARENA_HEROES.filter(h => h.split(':')[0] !== who.split(':')[0]).slice(0, 2).map((h, i) => S.spawn({ type: 'ally', who: h, at: at(i ? 2.5 : -2.5, -4), id: 'ally' + i }, i));
+    if (on && !R.allies.length) R.allies = ARENA_HEROES.filter(h => h.split(':')[0] !== who.split(':')[0]).slice(0, 2).map((h, i) => S.spawn({ type: 'ally', who: h, at: back(i ? 2.5 : -2.5, -4), id: 'ally' + i }, i));
     if (!on) { for (const a of R.allies) a.remove(); S.fighters = S.fighters.filter(f => !R.allies.includes(f)); R.allies = []; }
   };
   g.on('strike', e => { const id = e.target.data.foe; if (id === undefined) return; const mine = e.src === p; R.mine.set(id, mine); R.ops.push([e.heavy ? OP.HEAVY : OP.HIT, id, q(e.dmg * (mine ? 1 : 0.6), 1, MAX.hit)]); });
@@ -55,7 +64,7 @@ async function runArena(g, who, o) {
       if (w.ph === PH.FIGHT) g.title(`Round ${w.wave}`, 'Jump right in', 2);
     }
     if (w.ph === PH.FIGHT && w.wave !== R.wave) { if (w.wave > 1) S.heal(30); if (!p.up) S.revive(p, 0.6); R.wave = w.wave; g.title(`Round ${w.wave}`, w.wave % 5 === 0 ? 'Here comes the champion' : '', 1.8); g.sound('trumpet'); g.energy(Math.min(1, 0.6 + w.wave * 0.05)); }
-    if (w.ph === PH.WAIT && R.ph === PH.FIGHT) { g.sound('cheer'); g.toast(`Round ${w.wave} won!`); if (p.up) g.bark(p, p.who + '_win', 0.6, true); for (const a of R.allies) if (!a.up) S.revive(a); }
+    if (w.ph === PH.WAIT && R.ph === PH.FIGHT) { g.sound('cheer'); g.fx('confetti', { pos: [C[0], C[1] + 8, C[2]], scale: 3 }); g.toast(`Round ${w.wave} won!`); if (p.up) g.bark(p, p.who + '_win', 0.6, true); for (const a of R.allies) if (!a.up) S.revive(a); }
     R.ph = w.ph;
     const cleared = Math.max(0, (w.ph === PH.WAIT || w.ph === PH.WON ? w.wave : w.wave - 1) - R.base);
     if (me) g.stats.score = arenaScore(me.k, me.d, cleared);

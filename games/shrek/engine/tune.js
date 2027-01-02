@@ -18,5 +18,6 @@ export const TUNE = {
   // prompts
   promptWindowSec: 1.8, promptPerfectSec: 0.22, mashCount: 8, holdSec: 1,
   hintAfterSec: 40, skipHoldSec: 0.6,
+  camReturnSec: 0.7, shotBlur: 0.3, playBlur: 0.2, lineSkipAfterSec: 0.3,
   timeEaseRate: 9,
 };

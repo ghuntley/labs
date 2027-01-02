@@ -32,6 +32,8 @@ export function dock(ctx, w, h, g) {
   const ui = g?.ui || {};
   let top = pad + (ui.goal || ui.timer || ui.count || ui.meter || ui.boss ? px * 4.2 : px * 2.6);
   let bottom = h - pad - (touch && tall ? Math.min(230, h * 0.28) : 0) - (ui.sub ? px * 5 : 0) - (ui.use || ui.prompt || ui.hint ? px * 3.2 : 0);
+  // The shell reports where its own panels end, so painted ones stack clear of them.
+  const M = g?.hudBox; if (M && M.w === w && M.h === h) { top = Math.max(pad, M.top + pad * 0.5); bottom = Math.min(h - pad, M.bottom - pad * 0.5); }
   const maxW = Math.min(w - pad * 2 - (touch && !tall ? 360 : 0), 620);
   const D = {
     w, h, px, pad, touch, tall, clear,
@@ -52,12 +54,14 @@ export function dock(ctx, w, h, g) {
       return b;
     },
     bar(edge, label, v, o = {}) {
-      if (label) { if (edge === 'top') D.text(edge, label, { size: px * 0.9 }); }
-      const b = D.slot(edge, Math.min(380, w * 0.7), 16);
-      ctx.fillStyle = 'rgba(38,26,14,0.8)'; ctx.fillRect(b.x - 3, b.y - 3, b.w + 6, b.h + 6);
+      const size = Math.max(12, Math.round(px * 0.9)), bh = Math.max(14, size + 2);
+      let lw = 0; if (label) { ctx.font = `700 ${size}px ${FONT}`; lw = Math.min(Math.max(200, maxW) * 0.45, ctx.measureText(label).width + pad * 1.4); }
+      const S = D.slot(edge, Math.min(440, w * 0.86), bh);
+      ctx.fillStyle = 'rgba(38,26,14,0.8)'; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(S.x - 3, S.y - 3, S.w + 6, S.h + 6, 6) : ctx.rect(S.x - 3, S.y - 3, S.w + 6, S.h + 6); ctx.fill();
+      if (label) { ctx.fillStyle = '#fbf1d8'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(label, S.x + lw / 2, S.cy + 1, lw - pad * 0.6); }
+      const b = { ...S, x: S.x + lw, w: S.w - lw, cx: S.x + lw + (S.w - lw) / 2 };
       if (o.lo !== undefined) { ctx.fillStyle = 'rgba(150,200,70,0.55)'; ctx.fillRect(b.x + b.w * o.lo, b.y, b.w * (o.hi - o.lo), b.h); ctx.fillStyle = '#fff6dc'; ctx.fillRect(b.x + b.w * v - 4, b.y - 5, 8, b.h + 10); }
       else { ctx.fillStyle = o.color || '#a8c93a'; ctx.fillRect(b.x, b.y, b.w * Math.max(0, Math.min(1, v)), b.h); }
-      if (label && edge !== 'top') D.text(edge, label, { size: px * 0.9 });
       return b;
     },
   };

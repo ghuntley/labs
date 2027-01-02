@@ -124,3 +124,11 @@ pre { white-space: pre-wrap; font: 12px/1.5 var(--sans); overflow-wrap: anywhere
 #menu.art { background: linear-gradient(90deg, rgba(20, 14, 6, .55), transparent 45%), var(--art) center / cover, var(--bark); }
 .live #menu { background: linear-gradient(90deg, rgba(20, 14, 6, .45), transparent 45%); }
 @media (orientation: portrait) { #menu.art { background: var(--art-tall) center / cover, var(--bark); } .live #menu { background: none; } #menu.art, .live #menu { align-items: flex-end; } #menu.art .page, .live #menu .page { margin-bottom: 0; } }
+/* several equal buttons read left to right, in the same order as the activity draws them */
+.lanes #buttons { flex-direction: row; flex-wrap: nowrap; width: auto; } .lanes .tb, .lanes .tb.main { width: 64px; height: 64px; font-size: 13px; background: rgba(43, 29, 16, .7); border-width: 3px; }
+.lanes .tb[data-i="0"] { border-color: #f6c945; } .lanes .tb[data-i="1"] { border-color: #8fd14f; } .lanes .tb[data-i="2"] { border-color: #6fc3ff; } .lanes .tb[data-i="3"] { border-color: #ff8a7a; }
+.lanes .tb.down { background: rgba(233, 185, 60, .8); }
+@media (orientation: portrait) { .lanes #buttons { right: 0; left: 0; justify-content: center; } }
+@media (max-height: 480px) { .lanes #buttons { flex-wrap: wrap; width: 140px; justify-content: center; } .lanes .tb, .lanes .tb.main { width: 60px; height: 60px; } }
+.choosing #stick { display: none; }
+@media (min-aspect-ratio: 1/1) and (min-height: 481px) { .choosing #bc { bottom: calc(14px + var(--sb)); } #choice { gap: 6px; } #choice button { padding: 5px 14px; } }
