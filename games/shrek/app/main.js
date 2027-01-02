@@ -78,11 +78,11 @@ async function enter(what, scene, o, meta) {
     if (backLoad) { await Promise.race([backLoad, new Promise(r => setTimeout(r, 15000))]); backLoad = null; if (my !== gen) return null; }
     if (!CAPTURE) V.sweep();
     const pack = ch.mode ? 'barks' : ch.id; if (app.pack && app.pack !== pack && app.pack !== 'barks') audio.unload(app.pack);
-    const env = makeEnv({ voice: (c, id) => audio.length(c, id), mouth: l => audio.mouth(l), load: async (g, def) => {
+    const env = makeEnv({ voice: o.plain ? undefined : (c, id) => audio.length(c, id), mouth: l => audio.mouth(l), speech: audio.speech ? l => audio.speech(l) : undefined, load: async (g, def) => {
       const t = setTimeout(() => { if (app.g === g && app.screen === 'play' && !CAPTURE) curtain(true); }, 400);
       try { await V.load(g, def); } finally { clearTimeout(t); if (app.g === g && app.screen === 'play') { curtain(false); last = performance.now(); } } } });
     const g = app.g = new Game(env, { auto: AUTO, quick: QUICK, level: prefs.level, aspect: innerWidth / innerHeight, ...o });
-    tune(g); dev.g = g; hud.reset(); g.tap = e => onEvent(g, e);
+    tune(g); dev.g = g; hud.reset(); g.tap = e => { o.tap?.(e); onEvent(g, e); };
     await Promise.all([V.preload(ch), Promise.resolve(audio.load(pack)).catch(e => console.warn(e)), pack !== 'barks' && Promise.resolve(audio.load('barks')).catch(e => console.warn(e))]); if (my !== gen) return null; app.pack = pack;
     await g.start(ch, scene);
     for (let i = 0; i < 30 && (g.loading || i < 3); i++) { if (g.loading) await g.loading; await settle(); }

@@ -348,6 +348,11 @@ export function installLighting() {
     'float distanceFalloff = 1.0 / ( pow( lightDistance, decayExponent ) + 0.35 );');
 
   C.lights_physical_pars_fragment += `\n#ifdef GFX\n${EXTRA}\n#endif\n`;
+  // Shadow maps are plain depth textures. Filter them here so that every light keeps soft edges.
+  C.shadowmap_pars_fragment = ('float texture2DCompare( sampler2D depths, vec2 uv, float compare ) { return step( compare, textureLod( depths, uv, 0.0 ).r ); }\n' + C.shadowmap_pars_fragment)
+    .replace('shadow = step( shadowCoord.z, depth );', `{ vec2 st = shadowCoord.xy * shadowMapSize - .5, f = fract( st ), b = ( floor( st ) + .5 ) / shadowMapSize, t = 1. / shadowMapSize;
+      shadow = mix( mix( texture2DCompare( shadowMap, b, shadowCoord.z ), texture2DCompare( shadowMap, b + vec2( t.x, 0. ), shadowCoord.z ), f.x ),
+        mix( texture2DCompare( shadowMap, b + vec2( 0., t.y ), shadowCoord.z ), texture2DCompare( shadowMap, b + t, shadowCoord.z ), f.x ), f.y ); }`);
   C.shadowmap_pars_fragment += `\n#ifdef GFX\n${SHADOW}\n#endif\n`;
   C.lights_fragment_maps += `\n#ifdef GFX\n${INDIRECT}\n#endif\n`;
   C.lights_fragment_end += `\n#ifdef GFX\n${AFTER}\n#endif\n`;

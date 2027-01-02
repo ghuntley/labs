@@ -77,6 +77,13 @@ function onBeast(o, fig, part, from, side, out, n) {
   return flank(c.lerp(back, 0.3).addScaledVector(fwd, -girth * 0.5), girth, 0.1);
 }
 
+// A point the figure's author marked: fig.spots[part + 'L' | 'R'] or fig.spots[part] = { bone, at, n } in that bone's space.
+function marked(fig, part, side, out, n) {
+  const M = fig?.spots; if (!M || !part) return false;
+  const m = M[part + (side > 0 ? 'L' : 'R')] || M[part], b = m && fig.bones?.[m.bone]; if (!b) return false;
+  b.updateWorldMatrix(true, false); out.fromArray(m.at).applyMatrix4(b.matrixWorld); n.fromArray(m.n || [0, 1, 0]).transformDirection(b.matrixWorld); return true;
+}
+
 // Resolve one reach goal for hand `s` of puppet `me`. Fills out (world point) and n (outward normal, zero when free).
 // Returns false when there is nothing to touch.
 export function contact(me, a, s, goal, ctx, out, n) {
@@ -107,13 +114,12 @@ export function contact(me, a, s, goal, ctx, out, n) {
       let side = Math.sign(both ? from.x - body.x : from.x) || 1;
       if (both && Math.abs(from.x - body.x) < 0.02) side = d;
       if (goal.side) side = goal.side === 'L' ? 1 : -1;
-      onBiped(Q, goal.part, from, side, out, n);
-      out.applyMatrix4(os.matrixWorld); n.transformDirection(os.matrixWorld);
+      if (!marked(Q.fig, goal.part, side, out, n)) { onBiped(Q, goal.part, from, side, out, n); out.applyMatrix4(os.matrixWorld); n.transformDirection(os.matrixWorld); }
     } else {
       const fig = ctx.figure?.(o); fig?.root.updateMatrixWorld(true);
       const lx = Math.cos(o.yaw), lz = -Math.sin(o.yaw), ref = both ? sh.clone().sub(sp.localToWorld(V())) : sh.clone().sub(V().fromArray(o.pos));
       let side = Math.sign(ref.x * lx + ref.z * lz) || 1; if (goal.side) side = goal.side === 'L' ? 1 : -1;
-      onBeast(o, fig, goal.part, sh, side, out, n);
+      if (!marked(fig, goal.part, side, out, n)) onBeast(o, fig, goal.part, sh, side, out, n);
     }
   } else {
     // A prop: its middle, its top, or the side facing the hand.

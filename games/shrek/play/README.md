@@ -65,3 +65,10 @@ For anything else write `g.minigame({...})`.
 
 ## Touching and carrying
 `await a.closeIn(b); a.touch('near', b, 'shoulder')` walks up and keeps a hand on someone. `a.clasp(b)` holds hands. `prop.carry(a)` puts a world prop in both hands. `donkey.attach(shrek, { hold: 'under' })` tucks a creature under one arm. Parts and options are in `anim/README.md`.
+
+## Light for a shot
+`g.cam.shot`, `frame`, `cover`, `orbit` and `drive` accept `light` and `subject` (an actor or a list). `g.talk(ids, { light })` and `light` on a line do the same for conversation coverage. `g.cam.light(desc, subject)` changes the shot in progress, which suits kit helpers that don't pass options on; `g.cam.light(desc, undefined, true)` sets a default for the rest of the scene. `false` turns shot lighting off. `gfx/README.md` describes what `desc` holds. Without `subject` the engine picks whoever the shot is about.
+The renderer receives `shot: { mode, kind, cine, subject, subjects, figure, figures, light, take }` in `R.render`. `mode` is `follow`, `stroll`, `shot`, `drive` or `lens`.
+
+## Speech
+Every spoken line carries `line.speech` (the whole track: `segs`, `words`, `beats`, `phrases`) and `line.lips` (this instant: coarticulated weights `w` for fourteen shapes, `jaw`, `loud`, `stress`, `pitch`, `round`, `wide`, `shut`). See `engine/speech.js`. `audio.speech(line)` may supply measured data and `audio.mouth(line)` may set `line.heard` to the playback time.

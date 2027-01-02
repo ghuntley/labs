@@ -19,7 +19,7 @@ const url = await page.evaluate(async ({ A, W, H }) => {
   const out = document.createElement('canvas'); out.width = W * 3; out.height = H * Math.ceil(kinds.length * 2 / 3); const x = out.getContext('2d');
   await T.step(1 / 30, 15, true); let i = 0;
   for (const k of kinds) for (const [s, o] of [[a, b], [b, a]]) {
-    g.cam.frame(s, k, { with: o, axis: [1, 0, 0] }); await T.step(1 / 30, 3, true); await T.step(1 / 60, 1);
+    g.cam.frame(s, k, { with: o, axis: [1, 0, 0] }); await T.step(1 / 30, 3, true); await T.step(1 / 60, 1); await T.converge();
     const X = (i % 3) * W, Y = Math.floor(i / 3) * H; i++;
     x.drawImage(T.V.R.renderer.domElement, X, Y, W, H); x.fillStyle = '#ff0'; x.font = '14px sans-serif'; x.fillText(`${s.who} ${k}`, X + 6, Y + 16);
   }

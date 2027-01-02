@@ -21,12 +21,12 @@ export class Camera {
     if (this.mode === 'follow') this.follow(opts); else { this.opts = opts; if (this.back) this.back.opts = { ...this.back.opts, ...opts, blend: this.back.opts.blend }; }
     return this;
   }
-  reset() { Object.assign(this, { mode: 'follow', opts: {}, target: null, shotNow: null, blendNow: null, driver: null, pivot: null, trauma: 0, sway: 0, shake: [0, 0, 0], idle: 0, group: null, cur: undefined, back: null, brawling: 0, pal: null, palT: 0, lean: 0, tilt: 0, watchSd: 1, watchT: 0 }); this.stroll.reset(); this.ring.reset(); }
+  reset() { Object.assign(this, { mode: 'follow', opts: {}, target: null, shotNow: null, blendNow: null, driver: null, pivot: null, trauma: 0, sway: 0, shake: [0, 0, 0], idle: 0, group: null, cur: undefined, back: null, brawling: 0, pal: null, palT: 0, lean: 0, tilt: 0, watchSd: 1, watchT: 0, lit: { light: undefined, subject: null, kind: '' }, sceneLight: undefined }); this.stroll.reset(); this.ring.reset(); }
   get forward() { return unit(sub(this.look, this.pos)); }
   snap() { return { pos: [...this.pos], look: [...this.look], fov: this.fov, roll: this.roll }; }
   cut(sec = 0) { if (sec > 0) this.blendNow = { from: this.snap(), t: 0, dur: sec }; else { this.blendNow = null; this.cuts++; } }
   point(t, up) { const s = this.g.spot(t); if (s.actor && up === undefined) return s.actor.eye; return [s.pos[0], s.pos[1] + (up || 0), s.pos[2]]; }
-  finish() { this.takes++; this.back = null; this.stroll.drop(); const d = this.shotNow?.done; if (d) { this.shotNow.done = null; d(false); } this.shotNow = null; }
+  finish() { this.takes++; this.back = null; this.lit = { light: undefined, subject: null, kind: '' }; this.stroll.drop(); const d = this.shotNow?.done; if (d) { this.shotNow.done = null; d(false); } this.shotNow = null; }
 
   // Gameplay camera. { dist, height, shoulder, fov, yaw, pitch, blend, target, fixedYaw, watch }
   follow(o = {}) {
@@ -39,9 +39,35 @@ export class Camera {
     this.cut(o.blend); if (!o.blend) this.update(0, 0);
     return this;
   }
-  // { from, at, fov, roll, to: { from, at, fov, roll }, path: [points], dur, blend, ease, track, blur, focus, ride: actor, rel: [r,u,f] }
+  // Light for the shot in progress. Every kind of shot takes `light` (described in gfx/README.md, or false) and `subject`
+  // (an actor or several). g.cam.light(desc, subject) sets them for the current shot; g.cam.light(desc, subject, true) for the rest of the scene.
+  light(desc, subject, lasting = false) {
+    if (lasting) this.sceneLight = desc; else this.lit.light = desc;
+    if (subject !== undefined) this.lit.subject = this.cast(subject);
+    return this;
+  }
+  cast(s) { return s == null ? null : [].concat(s).map(a => this.g.actor(a)).filter(Boolean); }
+  dress(o, kind) { this.lit = { light: o.light, subject: this.cast(o.subject), kind: o.kind || kind }; }
+  // What the picture is about, for lighting it: { mode, kind, cine, subjects: [actor], light, cut }.
+  staging(free = false) {
+    const g = this.g, s = free ? null : this.shotNow, W = !free && this.mode === 'follow' ? this.stroll.on : null;
+    let who = free ? null : this.lit.subject, mode = free ? 'lens' : this.mode;
+    if (W) { mode = 'stroll'; who ||= W.cast; }
+    else if (mode === 'follow') who ||= [this.target || g.player];
+    else if (!who) {
+      who = [].concat(s?.on || s?.track || s?.ride || []).map(a => (typeof a === 'string' ? g.actor(a) : a)).filter(a => a?.eye);
+      if (!who.length) {
+        const far = dist(this.pos, this.look), sp = g.line?.by;
+        who = [...g.actors.values()].filter(a => a.visible && dist(a.eye, this.pos) < Math.max(far * 1.6, far + 4) && this.spread(a, this.pos, this.look, this.fov) < 0.95)
+          .map(a => [a, this.spread(a, this.pos, this.look, this.fov) + Math.abs(dist(a.eye, this.pos) - far) / Math.max(1, far) - (a === sp ? 0.8 : 0) - (a === g.player ? 0.4 : 0)])
+          .sort((a, b) => a[1] - b[1]).slice(0, 3).map(x => x[0]);
+      }
+    }
+    return { mode, kind: this.lit.kind || mode, cine: !!g.cine, subjects: who.filter(a => a && !a.gone && a.visible), light: this.lit.light !== undefined ? this.lit.light : this.sceneLight, take: this.takes };
+  }
+  // { from, at, fov, roll, to: { from, at, fov, roll }, path: [points], dur, blend, ease, track, blur, focus, ride: actor, rel: [r,u,f], light, subject }
   shot(o) {
-    this.finish();
+    this.finish(); this.dress(o, 'shot');
     const P = (v, d) => (v === undefined ? [...d] : this.point(v));
     const a = { pos: P(o.from, this.pos), look: P(o.at, this.look), fov: o.fov ?? 40, roll: o.roll ?? 0 };
     const b = o.to ? { pos: P(o.to.from, a.pos), look: P(o.to.at, a.look), fov: o.to.fov ?? a.fov, roll: o.to.roll ?? a.roll } : a;
@@ -89,7 +115,7 @@ export class Camera {
       const gy = this.g.world.base(pos[0], pos[2]); if (gy !== null && pos[1] < gy + 0.15) pos[1] = gy + 0.15;
     }
     const push = o.push ?? (o.dur ? 0.08 : 0);
-    return this.shot({ from: pos, at: look, fov: o.fov ?? fov, dur: o.dur, blend: o.blend, ease: 'linear', to: push ? { from: mix3(pos, look, push) } : undefined, track: o.track, on: best.kind === 'two' && b ? [a, b] : a, blur: o.blur ?? (/wide|full/.test(kind) ? 0.2 : 0.6) });
+    return this.shot({ from: pos, at: look, fov: o.fov ?? fov, dur: o.dur, blend: o.blend, ease: 'linear', to: push ? { from: mix3(pos, look, push) } : undefined, track: o.track, on: best.kind === 'two' && b ? [a, b] : a, light: o.light, subject: o.subject, kind: best.kind, blur: o.blur ?? (/wide|full/.test(kind) ? 0.2 : 0.6) });
   }
   // The way someone faces, or is turning to face.
   facing(a) { const F = a.facing; return F === null || F === undefined || a.goal ? a.yaw : typeof F === 'number' ? F : heading(a.pos, this.g.spot(F).pos); }
@@ -269,7 +295,7 @@ export class Camera {
     const V = this.fit(list, o); if (!V) return Promise.resolve(false);
     const who = list.map(t => this.g.spot(t).actor).filter(Boolean);
     const up = tallLift(this.g); if (up) V.look = [V.look[0], V.look[1] - up * 0.8 * Math.tan(viewFov(V.fov, this.g.aspect) / 114.6) * dist(V.pos, V.look), V.look[2]];
-    return this.shot({ from: V.pos, at: V.look, fov: V.fov, blend: o.blend, dur: o.dur, to: o.push ? { from: mix3(V.pos, V.look, o.push) } : undefined, on: who.length ? who : undefined, blur: o.blur ?? 0.3 });
+    return this.shot({ from: V.pos, at: V.look, fov: V.fov, blend: o.blend, dur: o.dur, to: o.push ? { from: mix3(V.pos, V.look, o.push) } : undefined, on: who.length ? who : undefined, light: o.light, subject: o.subject, kind: 'cover', blur: o.blur ?? 0.3 });
   }
   fit(list, o = {}) {
     const g = this.g, W = g.world, S = list.filter(t => t != null).map(t => { const s = g.spot(t), a = s.actor;
@@ -298,13 +324,13 @@ export class Camera {
   }
   // Circle a subject. Angles relative to its facing.
   orbit(who, o = {}) {
-    this.finish(); const s0 = this.g.spot(who), base = o.abs ? 0 : s0.yaw || 0, h = s0.actor?.h || 1.8;
+    this.finish(); this.dress(o, 'orbit'); const s0 = this.g.spot(who), base = o.abs ? 0 : s0.yaw || 0, h = s0.actor?.h || 1.8;
     const s = this.shotNow = { kind: 'orbit', on: s0.actor || s0, t: 0, dur: o.dur ?? 4, ease: ease(o.ease || 'inOut'), a0: base + (o.from ?? 0), a1: base + (o.to ?? Math.PI), r0: o.radius ?? h * 2.2, r1: o.radiusTo ?? o.radius ?? h * 2.2, h0: o.height ?? h * 0.8, h1: o.heightTo ?? o.height ?? h * 0.8, up: o.up ?? h * 0.6, f0: o.fov ?? 45, f1: o.fovTo ?? o.fov ?? 45 };
     this.mode = 'shot'; this.driver = null; this.blur = o.blur ?? 0.3; this.cut(o.blend);
     return this.begin(s);
   }
   // fn(cam, dt) writes cam.pos, cam.look, cam.fov.
-  drive(fn, o = {}) { this.finish(); this.mode = 'drive'; this.driver = fn; this.blur = o.blur ?? 0; this.cut(o.blend); this.update(0, 0); return this; }
+  drive(fn, o = {}) { this.finish(); this.dress(o, 'drive'); this.mode = 'drive'; this.driver = fn; this.blur = o.blur ?? 0; this.cut(o.blend); this.update(0, 0); return this; }
   // Depth along the view axis of whoever the shot is about.
   subject(s, pos, look, fov) {
     const f = unit(sub(look, pos)), depth = p => (p[0] - pos[0]) * f[0] + (p[1] - pos[1]) * f[1] + (p[2] - pos[2]) * f[2];
