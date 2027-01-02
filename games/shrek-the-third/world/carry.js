@@ -45,6 +45,9 @@ export function carry(R, st, dt) {
   if (!W || W.parent !== g.parent || !W.root.parent) { W = st.who = owner(R, g); if (W) W.parent = g.parent; st.cw = undefined; }
   if (!W || !/^hand[LR]$/.test(W.sock)) { host.position.set(0, 0, 0); host.quaternion.identity(); return; }
   const { a, fig, root } = W, side = W.sock[4], other = side === 'L' ? 'R' : 'L', H = (a.height || fig.height || 1.8);
+  // Figures that aim weapons themselves and put the other hand on the handle know best.
+  const own = fig.grips?.[side]?.G;
+  if (own && (own.aim || own.guard)) { host.position.set(0, 0, 0); host.quaternion.identity(); return; }
   const quad = a.body === 'quad' || a.body === 'dragon' || a.body === 'bird' || a.body === 'frog';
   if (quad) return;
   g.updateWorldMatrix(true, false); g.getWorldPosition(_p); root.getWorldQuaternion(_rq);

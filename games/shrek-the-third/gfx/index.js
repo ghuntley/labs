@@ -78,7 +78,7 @@ export async function createRenderer(canvas, o = {}) {
     G.uFill.value.setRGB(L.sun[0] * 0.5 + 0.5, L.sun[1] * 0.5 + 0.5, L.sun[2] * 0.5 + 0.5).lerp(tmpC.setRGB(...L.amb).multiplyScalar(1 / Math.max(0.2, ...L.amb)), 0.35).multiplyScalar(L.fill * 0.55 * ex);
     G.uFogC.value.setRGB(...L.fog).multiplyScalar(L.flat ? 1 : L.interior > 0.5 ? 1 : L.skyK * 0.95);
     G.uFogS.value.setRGB(...L.glow).multiplyScalar(L.fogSun * 0.4 * Math.min(1, L.power / 2.5));
-    G.uFogP.value.set(L.fogD, Math.max(1e-4, L.fogFall), L.fogY + groundY, L.fogMax); G.uFogStart.value = L.fogStart;
+    G.uFogP.value.set(L.fogD, Math.max(1e-4, L.fogFall), L.fogY + groundY * (1 - (L.fogAbs || 0)), L.fogMax); G.uFogStart.value = L.fogStart;
     G.uAge.value.set(L.age, L.moss, L.dust, L.soot); G.uWet.value = L.interior > 0.5 && !R.lookEnv?.wet ? L.wet * 0.5 : L.wet;
     G.uWind.value.set(L.windDir[0], L.windDir[1], L.wind, 0); G.uLeaf.value.setRGB(...L.leaf); G.uAutumn.value = L.autumn || 0;
     R.wind = G.uWind.value; R.exposure = L.exposure;
@@ -155,6 +155,13 @@ export async function createRenderer(canvas, o = {}) {
   }
 
   // ------------------------------------------------------------ geometry and adoption
+  // The view's draw list is gathered before shadows are drawn, so objects on their own layer can join just that pass.
+  const drawShadows = renderer.shadowMap.render;
+  renderer.shadowMap.render = function (lights, sc, cam) {
+    const mask = cam.layers.mask; cam.layers.enable(SHADE_LAYER);
+    try { drawShadows.call(this, lights, sc, cam); } finally { cam.layers.mask = mask; }
+  };
+
   const prepared = new WeakMap();
   function prepare(mesh) {
     const g = mesh.geometry, m = mesh.material;
@@ -205,7 +212,7 @@ export async function createRenderer(canvas, o = {}) {
       R.tier = tier; R.q = { ...TIERS[tier], tier, handheld, auto };
       const q = R.q;
       cfg.cap = q.texSize; cfg.aniso = Math.min(q.aniso, renderer.capabilities.getMaxAnisotropy());
-      setShadeQuality(q); Mat.setupKit(q); if (!first) { Mat.touchAll(); refreshAll(); }
+      setShadeQuality(q); Mat.setupKit(q, renderer, scene); if (!first) { Mat.touchAll(); refreshAll(); }
       post?.dispose(); post = new Post(renderer, q, floatOK); R.post = post;
       sky.setQuality(q);
       renderer.shadowMap.enabled = q.shadows > 0; sun.castShadow = q.shadows > 0;
@@ -237,7 +244,7 @@ export async function createRenderer(canvas, o = {}) {
     // Lower-level hook for custom surfaces (used by world/ and fx/).
     patch, glsl: { FOG, COMMON },
     fogUniforms: () => ({ uFogC: G.uFogC, uFogS: G.uFogS, uSunD: G.uSunD, uFogP: G.uFogP, uFogStart: G.uFogStart }),
-    kit: { material: o2 => Mat.kitMaterial(o2), index: Mat.kitIndex, use: Mat.kitUse, ids: Mat.KIT_IDS, depth: () => Mat.kitDepthMaterial() },
+    kit: { material: o2 => Mat.kitMaterial(o2), index: Mat.kitIndex, use: Mat.kitUse, ids: Mat.KIT_IDS, depth: () => Mat.kitDepthMaterial(), trim: () => Mat.kitTrim(), keep: obj => Mat.kitKeep(obj || scene), stats: () => Mat.kitStats(), get slots() { return Mat.kitSlots(); } },
     maps: id => Mat.materialMaps(id),
     texture: (path, p) => texture(path, p),
     track, ready: () => settled(),
@@ -276,6 +283,7 @@ export async function createRenderer(canvas, o = {}) {
 
     beginSet(def, variant) {
       env = def?.env || {}; R.def = def; R.variant = variant; R.building = true; R.game = null;
+      Mat.kitPhase(true);
       groundY = typeof def?.floor === 'number' ? def.floor : def?.terrain ? (def.terrain(def.marks?.start?.[0] || 0, def.marks?.start?.[def.marks.start.length > 2 ? 2 : 1] || 0) ?? 0) : 0;
       if (env.groundY !== undefined) groundY = env.groundY;
       for (const l of env.lights || []) addLight(l);
@@ -283,6 +291,7 @@ export async function createRenderer(canvas, o = {}) {
     },
     async endSet(def, root) {
       R.building = false; for (const f of setHooks) f('built', def, root);
+      Mat.kitPhase(false);
       if (root) { root.updateMatrixWorld(true); adopt(root); }
       await settled();
       if (to) await bakeProbe(to);
@@ -291,14 +300,19 @@ export async function createRenderer(canvas, o = {}) {
       gov.grace = Math.max(gov.grace, 1.5);
     },
     clearSet(root) {
-      R.building = false; for (const f of setHooks) f('clear', R.def, root);
+      R.building = false; Mat.kitPhase(false, true); for (const f of setHooks) f('clear', R.def, root);
       root?.removeFromParent();
       for (const L of [...lights]) L.remove();
       for (const t of [...things]) t.remove();
       things.clear(); home.clear(); flashes.length = 0;
+      for (const o of unmirrored) { let p = o; while (p.parent) p = p.parent; if (p !== scene) unmirrored.delete(o); }
       G.uSee.value.w = 0; G.uPush.value.w = 0;
     },
     _drop(t) { things.delete(t); },
+    // Fine ground detail (grass, decals) is left out of water and floor reflections.
+    noReflect(obj) { unmirrored.add(obj); return obj; },
+    // An object drawn only into the shadow map.
+    shadowOnly(obj) { obj.layers.set(SHADE_LAYER); return obj; },
 
     setLook(id, over = {}, dur = 0) {
       if (id && typeof id === 'object') { dur = typeof over === 'number' ? over : 0; over = id; id = to?.id || 'neutral'; }
@@ -361,7 +375,7 @@ export async function createRenderer(canvas, o = {}) {
 
       // adopt late arrivals now and then
       if (f.figs && (frameN % 20 === 1 || f.cut)) for (const e of f.figs.values()) { const r = e.fig?.root; if (r && (!r.userData.s3seen || frameN - r.userData.s3seen > 120)) { r.userData.s3seen = frameN; adopt(r, 'character'); r.traverse(n => { if (n.isMesh && !n.userData.s3r) { n.userData.s3r = 1; n.receiveShadow = true; } }); } }
-      if (frameN % 30 === 5 || (f.cut && frameN > 1)) for (const c of scene.children) if (c !== sky.group && c !== home) adoptLoose(c);
+      if (frameN % 30 === 5 || (f.cut && frameN > 1)) { for (const c of scene.children) if (c !== sky.group && c !== home) adoptLoose(c); if (!R.building) Mat.kitKeep(scene, true); }
 
       fitShadow(L);
       updateLights(dt, R.time);
@@ -403,19 +417,33 @@ export async function createRenderer(canvas, o = {}) {
   }
 
   let mirrorI = 0;
+  const frustum = new THREE.Frustum(), fm = new THREE.Matrix4(), mbox = new THREE.Box3(), unmirrored = new Set();
+  function mirrorReach(t) {
+    if (t.reach) return t.reach(frustum, camera.position);
+    t.frame(); const g = t.object.geometry;
+    if (!g) return t.p.distanceTo(camera.position);
+    if (!g.boundingBox) g.computeBoundingBox();
+    mbox.copy(g.boundingBox).applyMatrix4(t.object.matrixWorld).expandByScalar(0.2);
+    return frustum.intersectsBox(mbox) ? mbox.distanceToPoint(camera.position) : Infinity;
+  }
   function drawMirrors() {
     const list = []; for (const t of things) if (t.mirror && t.object.visible && t.object.parent) list.push(t);
     if (!list.length) return;
     const hide = list.map(t => t.hide || t.object);
-    // one or two mirrors a frame, nearest first
-    for (const t of list) { if (t.frame) t.frame(); t.d = t.frame ? t.p.distanceTo(camera.position) : Math.abs(camera.position.y - t.object.position.y) + (t.object.frustumCulled ? t.object.position.distanceTo(camera.position) * 0.5 : 5); }
+    // one or two mirrors a frame, nearest first; surfaces out of view cost nothing
+    frustum.setFromProjectionMatrix(fm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+    for (const t of list) t.d = mirrorReach(t);
     list.sort((a, b) => a.d - b.d);
+    let plain = null;
     const budget = R.capture ? 4 : R.q.detail >= 4 ? 2 : 1;
     list.forEach((t, i) => {
       const on = i < budget + (R.capture ? 0 : 1) && t.d < 80;
       const draw = on && (R.capture || i === mirrorI % Math.min(list.length, budget + 1) || budget > 1 && i < budget);
-      if (draw) {
-        const ok = t.frame ? t.mirror.render(t.p, t.n, hide) : t.mirror.render(tmp.set(camera.position.x, t.object.getWorldPosition(tmp).y, camera.position.z), YAX, hide);
+      if (!on) t.ok = false; else if (!t.ok && !draw && i === 0) t.stale = true;
+      if (draw || t.stale) {
+        t.stale = false;
+        if (!t.frame || t.n.y > 0.9) plain ||= [...hide, ...[...unmirrored].filter(o => o.parent)];
+        const ok = t.frame ? t.mirror.render(t.p, t.n, t.n.y > 0.9 ? plain : hide) : t.mirror.render(tmp.set(camera.position.x, t.object.getWorldPosition(tmp).y, camera.position.z), YAX, plain);
         t.ok = ok;
       }
       const live = on && t.ok;
@@ -461,6 +489,7 @@ export async function createRenderer(canvas, o = {}) {
   return R;
 }
 
+const SHADE_LAYER = 30;
 const ORIGIN = new THREE.Vector3(), YAX = new THREE.Vector3(0, 1, 0), ZAX = new THREE.Vector3(0, 0, 1);
 function setV(v, c, d) { if (Array.isArray(c)) v.set(c[0], c[1], c[2]); else if (c !== undefined && c !== null) { const k = new THREE.Color(c); v.set(k.r, k.g, k.b); } else v.set(d, d, d); }
 function flipV(g) {

@@ -124,9 +124,13 @@ const SURFACE = /* glsl */`
   {
     vec2 wp2 = abs(gWN.y) > .7 ? vW.xz : vec2(vW.x + vW.z, vW.y);
     vec3 n1 = texture2D(tNoise, wp2 * .23 + 3.1).rgb;
-    vec3 n2 = texture2D(tNoise, wp2 * 1.3 + 7.7).rgb;
     vec3 wr = texture2D(tWear, q0 * .9 + .37).rgb;
+    #if S3Q > 1
+    vec3 n2 = texture2D(tNoise, wp2 * 1.3 + 7.7).rgb;
     float mac = texture2D(tNoise, vW.xz * .031 + vW.y * .02).r;
+    #else
+    vec3 n2 = vec3(wr.b, n1.b, wr.r); float mac = n1.r;
+    #endif
     bool hard = kind == 0 || kind == 1 || kind == 2 || kind == 6 || kind == 9;
     bool soft = kind == 3 || kind == 8;
     a *= mix(1., .84 + .32 * mac, sM.z * (kind == 4 ? 1.6 : 1.)) * mix(1., .93 + .14 * n1.g, sM.z);
@@ -142,7 +146,11 @@ const SURFACE = /* glsl */`
       // grime in hollows and creases, streaks down walls, damp at the foot
       float grime = hollow * .5 + cav * 1.2;
       if (hard && kind != 6) {
+        #if S3Q > 1
         float streak = texture2D(tNoise, vec2((vW.x + vW.z) * .8, vW.y * .06)).g * texture2D(tNoise, vec2((vW.x - vW.z) * .21, vW.y * .04 + .4)).r;
+        #else
+        float streak = texture2D(tNoise, vec2((vW.x + vW.z) * .8, vW.y * .06)).g * n1.r;
+        #endif
         float gy = vW.y - uEnvK.y;
         grime += smoothstep(.28, .55, streak) * wall * .35 + (1. - smoothstep(0., .9 + n1.r, gy)) * step(-.3, gy) * wall * .6 * sGround;
       }
@@ -229,13 +237,13 @@ function maps(id) {
   let h = holders.get(id);
   if (h) { touch(h.a.value); touch(h.n.value); if (!Q.lite && !h.np) loadN(id, h); return h; }
   const t = TEX[id], enc = v => Math.round(255 * Math.min(1, v) ** (1 / 2.2));
-  h = { a: { value: solid(enc(t[1]), enc(t[2]), enc(t[3]), 255, true), shared: true }, n: { value: FLATN, shared: true } };
+  h = { a: { value: solid(enc(t[1]), enc(t[2]), enc(t[3]), 255, true), shared: true }, n: { value: FLATN, shared: true }, id, tile: t[0], mean: [t[1], t[2], t[3]], rough: t[7] };
   h.ap = track(texture(texPath(id), { srgb: true }).then(x => { h.a.value = x; }));
   if (!Q.lite) loadN(id, h);
   holders.set(id, h); return h;
 }
 function loadN(id, h) { h.np = track(texture(texPath(id, 1)).then(x => { h.n.value = x; })); }
-export const materialMaps = id => { const r = resolveId(id); return r ? maps(r) : null; };
+export const materialMaps = id => { const r = resolveId(id); if (!r) return null; const h = maps(r); h.ready = Promise.all([h.ap, h.np]).then(() => h); return h; };
 export function loadMaterials(ids = []) { return Promise.all(ids.map(resolveId).filter(Boolean).map(id => { const h = maps(id); return Promise.all([h.ap, h.np]); })); }
 export function touchAll() { for (const [id, h] of holders) if (!Q.lite && !h.np) loadN(id, h); }
 
@@ -315,18 +323,59 @@ export const KIT_FLAT = { matte: ['paint', 0.85, 0, 0, 0, 0, 0.5], satin: ['soft
 export const KIT_IDS = [...Object.keys(LIB), ...Object.keys(KIT_FLAT)];
 const KIT_INDEX = Object.fromEntries(KIT_IDS.map((k, i) => [k, i]));
 export const kitIndex = id => KIT_INDEX[id] ?? KIT_INDEX[resolveId(id) || 'plaster'];
-const NK = 96;
-let kit = null;
+const NK = 96, KIT_STEP = 8;
+let kit = null, kitScene = null, kitBuilding = false, kitGL = null;
 
-function makeKit(size, slots) {
-  const mk = srgb => { const t = new THREE.DataArrayTexture(new Uint8Array(size * size * 4 * slots), size, size, slots);
-    t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = Math.min(4, Q.level * 2 || 1); t.needsUpdate = true; return t; };
+// Layers live on the GPU alone; pixels pass through on their way there.
+function kitArray(size, slots, srgb) {
+  const t = new THREE.DataArrayTexture(null, size, size, slots);
+  t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = Math.min(4, Q.level * 2 || 1);
+  t.source.dataReady = false; t.needsUpdate = true; t.userData.queue = new Map();
+  return t;
+}
+const glTex = t => { kitGL.initTexture(t); return kitGL.properties.get(t).__webglTexture; };
+function withArray(t, fn) {
+  const r = kitGL, gl = r.getContext(), tex = glTex(t); if (!tex || gl.isContextLost()) return;
+  r.state.activeTexture(gl.TEXTURE0); r.state.bindTexture(gl.TEXTURE_2D_ARRAY, tex);
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+  fn(gl); gl.generateMipmap(gl.TEXTURE_2D_ARRAY); r.state.unbindTexture();
+}
+function upload(t) {
+  const q = t.userData.queue; if (!q.size || !kitGL) return;
+  const n = t.image.width;
+  withArray(t, gl => { for (const [slot, px] of q) gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, slot, n, n, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); });
+  q.clear();
+}
+function makeKit(size, max) {
+  const slots = Math.min(max, KIT_STEP * 2), nSize = Q.lite ? 4 : size;
   const table = new Float32Array(NK * 4 * 6);
   const tt = new THREE.DataTexture(table, NK, 6, THREE.RGBAFormat, THREE.FloatType); tt.needsUpdate = true;
-  const K = { size, slots, A: mk(true), N: mk(false), table, tt, slot: new Map(), used: new Map(), free: [...Array(slots).keys()], epoch: 0, uA: { value: null, shared: true }, uN: { value: null, shared: true }, uTab: { value: tt, shared: true } };
+  const K = { size, nSize, max, slots, A: kitArray(size, slots, true), N: kitArray(nSize, slots, false), table, tt, slot: new Map(), used: new Map(), missed: new Set(), free: [...Array(slots).keys()], epoch: 0, uA: { value: null, shared: true }, uN: { value: null, shared: true }, uTab: { value: tt, shared: true } };
   K.uA.value = K.A; K.uN.value = K.N;
   KIT_IDS.forEach((id, i) => writeRow(K, i, id, -1));
   return K;
+}
+function enlarge(old, n, srgb) {
+  upload(old);
+  const size = old.image.width, count = old.image.depth, t = kitArray(size, n, srgb);
+  if (kitGL) {
+    const src = glTex(old);
+    withArray(t, gl => {
+      // bound directly and put back, so three.js's record of the binding stays true
+      const prev = gl.getParameter(gl.READ_FRAMEBUFFER_BINDING), fb = gl.createFramebuffer();
+      gl.bindFramebuffer(gl.READ_FRAMEBUFFER, fb);
+      for (let i = 0; i < count; i++) { gl.framebufferTextureLayer(gl.READ_FRAMEBUFFER, gl.COLOR_ATTACHMENT0, src, 0, i); gl.copyTexSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, i, 0, 0, size, size); }
+      gl.bindFramebuffer(gl.READ_FRAMEBUFFER, prev); gl.deleteFramebuffer(fb);
+    });
+  }
+  old.dispose(); return t;
+}
+// The array starts small and grows toward the tier's limit as a set asks for more surfaces.
+function growKit(K) {
+  const n = Math.min(K.max, K.slots + KIT_STEP); if (n <= K.slots) return false;
+  K.uA.value = K.A = enlarge(K.A, n, true); K.uN.value = K.N = enlarge(K.N, n, false);
+  for (let i = K.slots; i < n; i++) K.free.push(i);
+  K.slots = n; return true;
 }
 function writeRow(K, i, id, slot) {
   const row = (r, a, b, c, d) => K.table.set([a, b, c, d], (r * NK + i) * 4);
@@ -341,15 +390,11 @@ function writeRow(K, i, id, slot) {
   row(5, KINDS[L.k], L.k === 'polish' ? 0.3 : L.k === 'cloth' ? 0.5 : L.k === 'ground' || L.k === 'foliage' ? 0.3 : 0.8, L.lamp ? 1 : 0, t[7]);
   K.tt.needsUpdate = true;
 }
-function fill(K, arr, slot, px) {
-  const n = K.size * K.size * 4; arr.image.data.set(px, slot * n);
-  if (arr.addLayerUpdate) arr.addLayerUpdate(slot);
-  K.dirty = true;
-}
+function fill(K, arr, slot, px) { arr.userData.queue.set(slot, new Uint8Array(px.buffer, px.byteOffset, px.byteLength)); K.dirty = true; }
 let flushQ = false;
 function flushKit() {
   if (flushQ) return; flushQ = true;
-  queueMicrotask(() => { flushQ = false; if (kit?.dirty) { kit.A.needsUpdate = true; kit.N.needsUpdate = true; kit.dirty = false; } });
+  queueMicrotask(() => { flushQ = false; if (kit?.dirty) { upload(kit.A); upload(kit.N); kit.dirty = false; } });
 }
 // Makes sure these materials have a slot in the kit array.
 export function kitUse(ids) {
@@ -362,10 +407,12 @@ export function kitUse(ids) {
     if (K.slot.has(id)) { jobs.push(K.slot.get(id).p); continue; }
     let s = K.free.shift();
     if (s === undefined) { // evict the least recently used
-      let old = null; for (const [k, e] of K.slot) if (K.used.get(k) < K.epoch && (!old || K.used.get(k) < K.used.get(old))) old = k;
-      if (!old) continue; // stays flat coloured
-      s = K.slot.get(old).s; K.slot.delete(old); writeRow(K, KIT_INDEX[old], old, -1);
+      let old = null; for (const k of K.slot.keys()) if (K.used.get(k) < K.epoch && (!old || K.used.get(k) < K.used.get(old))) old = k;
+      if (old) { s = K.slot.get(old).s; K.slot.delete(old); writeRow(K, KIT_INDEX[old], old, -1); }
+      else if (growKit(K)) s = K.free.shift();
+      else { K.missed.add(id); continue; } // stays flat coloured
     }
+    K.missed.delete(id);
     const e = { s };
     e.p = track(Promise.all([image(texPath(id), K.size), Q.lite ? null : image(texPath(id, 1), K.size)]).then(([a, n]) => {
       if (kit !== K || K.slot.get(id) !== e) return;
@@ -377,16 +424,57 @@ export function kitUse(ids) {
   }
   return Promise.all(jobs);
 }
-export function kitTrim() { if (kit) kit.epoch++; }
+
+// Which textured surfaces a kit geometry draws. Cached per attribute; `fresh` reads it again.
+const kitSeen = new WeakMap();
+function kitIdsOf(a, fresh) {
+  let c = kitSeen.get(a);
+  if (c && !fresh && c.v === a.version) return c;
+  const seen = new Uint8Array(NK), ids = [], arr = a.array, bytes = a.normalized && arr instanceof Uint8Array && !a.isInterleavedBufferAttribute;
+  for (let i = 0; i < a.count; i++) { const id = bytes ? arr[i * 4] : Math.round(a.getX(i) * 255); if (id < NK && !seen[id]) { seen[id] = 1; if (KIT_IDS[id] && !KIT_FLAT[KIT_IDS[id]]) ids.push(id); } }
+  c = { v: a.version, ids, at: -1, K: null }; kitSeen.set(a, c); return c;
+}
+// Claims slots for every kit mesh under `root`. With `late`, only meshes not yet seen this round.
+export function kitKeep(root, late = false) {
+  const K = kit; if (!K || !root?.traverse) return Promise.resolve();
+  const want = new Set(), done = new Set();
+  root.traverse(n => {
+    const a = n.material?.userData?.kit && n.geometry?.attributes?.s3m; if (!a || done.has(a)) return; done.add(a);
+    let c = kitSeen.get(a);
+    if (late && c && c.K === K && c.at === K.epoch && c.v === a.version) return;
+    c = kitIdsOf(a, !late); c.K = K; c.at = K.epoch;
+    for (const id of c.ids) want.add(id);
+  });
+  return want.size ? kitUse(want) : Promise.resolve();
+}
+// Starts a new round: slots claimed before it may be reused, except those of kit meshes still in the scene.
+// The renderer calls this as each set begins, so a repeat call during the same build changes nothing.
+export function kitTrim() {
+  if (!kit) return;
+  if (!(kitBuilding && kit.fresh)) { kit.epoch++; kit.missed.clear(); kit.fresh = kitBuilding; }
+  if (kitScene) kitKeep(kitScene);
+}
+export function kitPhase(building, cleared) {
+  kitBuilding = building;
+  if (kit) kit.fresh = false;
+  if (building) kitTrim(); else if (!cleared) return kitKeep(kitScene);
+}
+export const kitSlots = () => kit?.max || 0;
+export function kitStats() {
+  const K = kit; if (!K) return { slots: 0, allocated: 0, used: 0, missed: [] };
+  let used = 0; for (const k of K.slot.keys()) if (K.used.get(k) === K.epoch) used++;
+  return { slots: K.max, allocated: K.slots, used, missed: [...K.missed], has: id => K.slot.has(KIT_IDS[kitIndex(id)]) };
+}
 
 const kitMats = new Map();
-export function setupKit(q) {
+export function setupKit(q, renderer, scene) {
+  if (renderer) { kitGL = renderer; kitScene = scene; }
   const [size, slots] = q.kit;
-  if (kit && kit.size === size && kit.slots === slots) return;
-  const old = kit ? [...kit.slot.keys()] : [];
-  if (kit) { kit.A.dispose(); kit.N.dispose(); }
-  const prev = kit; kit = makeKit(size, slots);
-  if (prev) { prev.uA.value = kit.A; prev.uN.value = kit.N; prev.uTab.value = kit.tt; kit.uA = prev.uA; kit.uN = prev.uN; kit.uTab = prev.uTab; prev.tt.dispose(); }
+  if (kit && kit.size === size && kit.max === slots) return;
+  const prev = kit, old = prev ? [...prev.used.keys()].filter(k => prev.used.get(k) === prev.epoch) : [];
+  if (prev) { prev.A.dispose(); prev.N.dispose(); }
+  kit = makeKit(size, slots);
+  if (prev) { prev.uA.value = kit.A; prev.uN.value = kit.N; prev.uTab.value = kit.tt; kit.uA = prev.uA; kit.uN = prev.uN; kit.uTab = prev.uTab; kit.fresh = prev.fresh; prev.tt.dispose(); }
   if (old.length) kitUse(old);
 }
 

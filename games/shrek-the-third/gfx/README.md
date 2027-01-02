@@ -51,6 +51,72 @@ Brings any `MeshStandardMaterial` or `MeshPhysicalMaterial` into the shared ligh
 
 Materials named `lib_<id>[__tag]` use the library, with glTF extras as options. Vertex colours on `lib_` meshes multiply the surface colour (`vcol: 0` in extras ignores them). Others go through `R.shade`. Nodes `col_*` are hidden and extras `noshadow` skip shadows. `materials: { id: opts }` overrides per model. Use `tests/shrek-the-third/gfx/s3blend.py` to export from Blender.
 
+## Batched surfaces: `R.kit`
+
+One material that draws many library surfaces in a single call. Each vertex names its surface. `world/` and the quest sets are built on it.
+
+```js
+await R.kit.use(['brick', 'timber']);          // claim texture slots (R.endSet waits for them too)
+geo.setAttribute('s3m', new THREE.BufferAttribute(m, 4, true));   // Uint8Array, see below
+geo.setAttribute('s3c', new THREE.BufferAttribute(c, 4, true));
+geo.setAttribute('s3s', new THREE.BufferAttribute(s, 4));         // Float32Array
+const mesh = new THREE.Mesh(geo, R.kit.material({ grime: 0.6 }));
+mesh.customDepthMaterial = R.kit.depth();      // only needed when vertices sway
+```
+
+| Call | Meaning |
+| --- | --- |
+| `material(o)` | Shared material. `double`, `tint` (recolours vertices flagged tintable), `glow` (emission multiplier), `grime`, `moss`, `wet`, `autumn`, `see` (dissolves between camera and player), `held` (clean, with character fill), `unique`. `mat.u.uKHit.value.set(r, g, b, a)` flashes it. An `InstancedMesh` with `instanceColor` recolours tintable vertices per instance. |
+| `index(id)` | Byte written to `s3m.x` for a library id, alias or finish. |
+| `ids` | Every id in index order. |
+| `use(ids)` | Claims texture slots for ids or indices and resolves once loaded. |
+| `depth()` | Shadow material that follows the same wind. |
+| `trim()` | Starts a new round of slots. `R.beginSet` already does this, and calling it again while that set is being built changes nothing. `kitTrim` exported by `materials.js` is the same function. |
+| `keep(obj)` | Claims slots for every kit mesh under `obj`. |
+| `slots`, `stats()` | Limit for this tier, and `{ slots, allocated, used, missed, has(id) }`. |
+
+Vertex attributes, besides `position`, `normal` and `uv` (metres, +V up):
+
+| Attribute | Contents |
+| --- | --- |
+| `s3m` | Normalised bytes: index, emission × 8, wind × 2, flag bits. |
+| `s3c` | Normalised bytes: sRGB tint and its amount. |
+| `s3s` | Floats: curvature (1/m) for carving round shells, edge exposure 0..1, occlusion 0..1 (0 is open), and 1 when `s3e` holds edges (2 wears those edges without carving). |
+| `s3e` | Optional floats: distance in metres to up to four convex edges of the face, 1000 for none. |
+
+Flag bits: 1 tintable, 2 glossier, 4 matter, 8 never carve, 16 emission follows dusk, 32 keeps its colour in autumn. Keep one index per triangle.
+
+Finishes without a texture cost no slot: `matte satin gloss chrome glow flesh gem rubber gilt`.
+
+**Texture slots.** The array grows as needed up to `R.q.kit[1]`: 40 on `min`, 44 on `low` and `medium`, 48 on `high`, 56 on `ultra`. Each set starts a fresh round, so slots left by earlier sets are reused. Kit meshes still in the scene keep theirs, and meshes present when the set finishes loading, or added later, are claimed automatically. Claim the largest surfaces first; beyond the limit a surface draws in its average colour.
+
+## Shader hooks: `R.patch(mat, spec)` and `R.maps(id)`
+
+`R.patch` puts your own GLSL inside the shared lighting of a `MeshStandardMaterial` and returns the material. `mat.u` holds its uniforms.
+
+| Field | Where it goes |
+| --- | --- |
+| `key` | Required. Materials with the same key share a program. |
+| `uniforms` | `{ name: { value } }`. Add `shared: true` to share one with clones. |
+| `vHead`, `fHead` | Declarations. |
+| `vNormal`, `vBegin` | After `objectNormal` and `transformed` are set. |
+| `vWorld` | Adjust `s3w`, the world position. `windAt(pos, amount)` returns a wind offset. |
+| `fMap` | Replaces `map_fragment`. |
+| `fColor` | Replaces `color_fragment`. |
+| `fSurf` | After vertex colour, before alpha. Set `diffuseColor` and the `g*` values here. |
+| `fRough`, `fMetal`, `fNormal` | Replace those chunks. Declare `float roughnessFactor` or `float metalnessFactor`, or set the view-space `normal`. |
+| `fNormalPost` | After the normal is final. |
+| `fEmit` | After `totalEmissiveRadiance` is set. |
+| `fPre`, `fLight` | Before and after occlusion, fill and rim are applied to `reflectedLight`. |
+| `fEnd` | Before output, on `outgoingLight`. Fog follows. |
+| `chain` | `true` keeps an existing `onBeforeCompile`. |
+
+Values to set per fragment: `gAO`, `gSun` (extra sun shadow), `gRim`, `gSss`, `gSssC`, `gThin` (translucency), `gSkin`, `gSheen`, `gCoat`, `gFill`, `gBounce`, `gFog`, `gAdd` (added indirect light).
+
+Available: `vW` (world position), `gWN` (world normal), `uTime`, `uWind`, `uSunD`, `uSunC`, `uAmb`, `uAmbG`, `uWet`, `uAge`, `uEnvK` (y ground height, w dusk), `uLeaf`, `uPush`, `uSee`, `tNoise`, `tWear`, the helpers `sat sat3 luma hash12 hash13 ign fogAmt applyFog`, and the define `S3Q` (0 on `min` to 4 on `ultra`).
+
+`R.maps(id)` returns the raw textures of a library surface, or null for an unknown id. `a` and `n` are ready-made uniforms that fill in as they load: `a` is sRGB colour, `n` holds the normal's x and y in red and green and height in blue. Rows run top first. Also `tile` (metres per repeat), `mean` (linear rgb), `rough` and `ready`.
+
 ## Looks: `R.setLook(id, over, seconds)` and `def.env`
 
 All 31 looks in `LOOKS` are defined in `looks.js`. `def.env` and the `over` argument of `g.look(id, over, dur)` accept:
@@ -60,17 +126,19 @@ All 31 looks in `LOOKS` are defined in `looks.js`. `def.env` and the `over` argu
 | `interior` | Indoor looks are interiors already. An outdoor look (say `night`) used in a set marked `interior` keeps its sky. `false` turns an indoor look's backdrop off. |
 | `sun` | `false` or `{ dir:[x,y,z]` (toward the sun) or `el, az` in degrees, `color, intensity, shadow` (0..1 or false), `shadowRange, disc }` |
 | `sky` | `'#rrggbb'` flat colour, `false`, a probe name, or `{ zenith, horizon, ground, glow, glowK, intensity, clouds, cloudLit, cloudDark, stars, moon, disc, discSize, probe, visible }` |
-| `fog` | density number, `false`, or `{ color, density, falloff, height, max, sun, start }` |
+| `fog` | density number, `false`, or `{ color, density, falloff, height, max, sun, start }`. `height` is the world height where fog is densest; it defaults to `groundY`. |
 | `ambient` | number or `{ intensity, color, ground }` |
 | `wind` | strength number (1 is a breeze, 3 a storm), `[x, z]` vector, or `{ strength, dir }` |
 | `rim` | number or `{ intensity, color }` |
 | `grade` | `{ exposure, bloom, saturation, contrast, vignette, grain, shadows:[r,g,b], highlights:[r,g,b], lift, gain }` (also accepted at top level) |
-| weather and mood | `wet wind clouds stars lightning waves volumetrics rays bounce fill lamps lampGlow windows dream sepia soft ao gi contact cloudShadow` |
+| weather and mood | `wet wind clouds stars lightning gale waves volumetrics rays bounce fill lamps lampGlow windows dream sepia soft ao gi contact cloudShadow` |
 | ageing | `age moss dust soot` (0..1) applied to every library surface |
 | `autumn` / `leaf` | 0..1 autumn shift, or an `[r,g,b]` multiplier for foliage |
 | `lights`, `volumes` | arrays passed to `addLight` and `addVolume` |
 | `probe` | HDRI used for lighting: `day golden dawn overcast night storm hall chapel hearth tavern crypt theatre studio` |
 | `shadowRange`, `near`, `far`, `groundY` | numbers |
+
+`gale: 0..1` (1 in `storm`) brings a heavy cloud deck down to the horizon and turns the sea slate-coloured. `waves` above 1.3 adds whitecaps and wind-drawn foam to the sea.
 
 Indoor looks let part of the key light through ceilings (`sun.shadow` 0.6) so closed rooms keep their form. Set `sun: { shadow: 1 }` when real window openings should shape the light.
 
@@ -94,7 +162,7 @@ Types: `shaft` (sunbeam), `beam`/`cone`/`spot`, `fog` (a bank filling `size`), `
 `R.addWater({ kind:'sea'|'pond'|'swamp'|'river'|'fountain', y, pos, size:[w,d] | radius, round, yaw, waves, color, shallow, flow:[x,z], foam, ripple, scum, opacity, reflect, ground, geometry })`
 → `{ object, heightAt(x, z), set(o), remove() }`. A `sea` without `size` reaches the horizon. With `def.terrain` (or `ground(x, z)`) shores get depth colour and foam. `R.waterAt(x, z)` returns the surface height or null.
 
-`R.addReflector({ pos, size:[w,h], yaw | normal, round, tint, strength })` makes a mirror. `R.addReflector({ object, strength: 0.4, floor: true })` lays reflections over an existing floor. Below `medium` mirrors fall back to a polished material.
+`R.addReflector({ pos, size:[w,h], yaw | normal, round, tint, strength })` makes a mirror. `R.addReflector({ object, strength: 0.4, floor: true })` lays reflections over an existing floor. Below `medium` mirrors fall back to a polished material. Reflections are drawn only while their surface is in view; `R.noReflect(obj)` leaves fine detail out of water and floor reflections.
 
 ## Frame and quality
 
@@ -107,4 +175,6 @@ Shared state for custom shaders: `R.uniforms` (`uTime uWind uSunD uSunC uAmb uFo
 ## Rebuilding
 
 `python3 tests/shrek-the-third/gfx/textures.py` rebuilds textures and probes (needs numpy, scipy, pillow).
-`node --test tests/shrek-the-third/gfx/*.test.mjs` runs the unit tests. `node tests/shrek-the-third/gfx/shoot.mjs tests/shrek-the-third/gfx/scenes.mjs all` renders the test scenes.
+`node --test tests/shrek-the-third/gfx/*.test.mjs` runs the unit tests and `node tests/shrek-the-third/gfx/browser.mjs [--q low]` checks in a browser that each rendering technique changes the picture.
+
+`node tests/shrek-the-third/tools/shot.mjs --script tests/shrek-the-third/gfx/showcase.mjs` renders the showcase scenes. `node tests/shrek-the-third/gfx/shoot.mjs tests/shrek-the-third/gfx/showcase.mjs street,campfire` picks some and prints draw calls and triangles. `scenes.mjs` beside it holds plainer test scenes.

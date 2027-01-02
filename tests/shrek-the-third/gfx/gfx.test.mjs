@@ -92,3 +92,12 @@ test('swell is bounded and continuous', () => {
   }
   assert.equal(waveHeight(w, 3, 4, 5, 0) + 0, 0);
 });
+
+test('kit slots hold a full set on every tier and the hooks stay exported', async () => {
+  for (const [id, t] of Object.entries(TIERS)) assert.ok(t.kit[1] >= 40, id);
+  const M = await import(G + 'gfx/materials.js'), S = await import(G + 'gfx/shade.js');
+  for (const k of ['kitTrim', 'kitUse', 'kitIndex', 'kitMaterial', 'kitKeep', 'materialMaps']) assert.equal(typeof M[k], 'function', k);
+  assert.equal(typeof S.patch, 'function');
+  assert.ok(M.KIT_IDS.length <= 96);
+  M.kitTrim();
+});

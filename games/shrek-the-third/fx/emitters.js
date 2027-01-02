@@ -46,11 +46,11 @@ function visionLayer(K, e, shape) {
           vec2 fl = vec2(uTime * .03, -uTime * .09);
           vec2 n = texture2D(tNoise, vUv * .9 + fl).rg - .5, n2 = texture2D(tNoise, vUv * 2.3 - fl * 1.7).gr - .5;
           float loose = (1. - uK) + uOut * 1.5;
-          vec2 uv = vUv + (n * .022 + n2 * .01) * (1. + loose * 5.) - uBlow * uOut * uOut * .25;
+          vec2 uv = vUv + (n * .014 + n2 * .006) * (1. + loose * 7.) - uBlow * uOut * uOut * .25;
           vec3 m = texture2D(tM, uv).rgb;
           float w = texture2D(tNoise, vUv * vec2(1.6, 1.1) + fl * 1.3 + n * .3).r;
-          float edge = clamp(m.g * 1.6 - m.r * .9, 0., 1.);
-          float body = m.r * (.3 + .6 * w) + edge * 1.1 + m.b * .22 * w;
+          float edge = clamp(m.g * 1.8 - m.r * 1.1, 0., 1.), rim = m.r * (1. - smoothstep(.55, .95, m.g));
+          float body = m.r * (.22 + .45 * w) + edge * .9 + rim * .5 + m.b * .12 * w;
           float reveal = smoothstep(0., .35, uK * 1.5 - vUv.y * .5 - w * .3 + .3);
           float a = body * reveal * (1. - uOut) * smoothstep(.0, .5, w + .5 - uOut);
           vec2 b = abs(vUv - .5) * 2.; a *= 1. - smoothstep(.75, 1., max(b.x, b.y));
@@ -108,8 +108,8 @@ export const E = {
   falling_petals: falling('petal', (K, e) => (e.o.variant === 'blossom' ? PAL.blossom : PAL.petals), 24, 0.09, 0.9),
   confetti_rain: (() => { const d = falling('confetti', () => PAL.confetti, 90, 0.07, 1.6), f = d.emit; d.emit = (K, e) => { const q = f(K, e); q.flip = K.rr(6, 12); q.spin = K.rr(-6, 6); q.lit = 0.6; }; return d; })(),
   snow: { box: [24, 10, 24], follow: true, rate: e => 400 * areaK(e), warm: 6, emit(K, e) { const p = inBox(K, e); p[1] = e.p[1] + e.box[1] / 2; const big = K.r() < 0.08; const q = K.sp(big ? 'snow' : 'disc', p, 9).s((big ? 0.07 : K.rr(0.035, 0.065)) * e.k).c(K.col(e.o, '#ffffff'), 1.2); q.lit = 0.7; q.vy = -K.rr(0.9, 1.6); q.turb = 0.5; q.wind = 0.8; q.spin = 1; q.floor = e.gy; q.bounce = -1; q.fin = 0.05; q.fout = 0.05; q.a = 0.9; } },
-  rain: { box: [26, 12, 26], follow: true, rate: e => 700 * areaK(e), warm: 1, emit: rainDrop },
-  storm: { box: [30, 14, 30], follow: true, rate: e => 1300 * areaK(e), warm: 1, init(K, e) { e.next = 1.5; e.slant = 2.5; },
+  rain: { box: [26, 12, 26], follow: true, rain: true, rate: e => 700 * areaK(e), warm: 1, emit: rainDrop },
+  storm: { box: [30, 14, 30], follow: true, rain: true, rate: e => 1300 * areaK(e), warm: 1, init(K, e) { e.next = 1.5; e.slant = 2.5; },
     emit(K, e) { rainDrop(K, e); if (K.r() < 0.012) { const p = inBox(K, e); p[1] = e.gy + K.rr(0.5, 3); const q = K.bk('wisp', p, 1.6).s(3, 5).c(C('#a8b4c4')); q.a = 0.12; q.lit = 1; q.asp = 2.5; q.wind = 5; q.fin = 0.4; } },
     tick(K, e, dt) { if (e.o.lightning === false || (e.next -= dt) > 0) return; e.next = K.rr(3, 8) / (e.o.lightning || 1); const f = K.F.fwd(), a = Math.atan2(f[0], f[2]) + K.rr(-0.7, 0.7), d = K.rr(35, 80), c = K.F.cam; const x = c.x + Math.sin(a) * d, z = c.z + Math.cos(a) * d; K.F.spawn('lightning', { pos: [x, K.F.ground(x, c.y + 50, z) ?? e.gy, z], scale: 2.5, height: 70 }); } },
 
@@ -203,14 +203,14 @@ export const E = {
         const kIn = clamp01(L.t / form), out = Math.max(0, L.out), blow = e.o.blow ? [e.o.blow[0] * rx + e.o.blow[2] * rz, e.o.blow[1] ?? 0.3] : [0.4, 0.8];
         const amt = (e.o.amount ?? 1) * e.fade;
         if (L.mesh) { const u = L.mesh.material.uniforms; u.uTime.value = e.t; u.uK.value = kIn * amt; u.uOut.value = out; u.uCol.value.setRGB(col[0], col[1], col[2]).multiplyScalar(1.25 * amt * K.F.gain); u.uBlow.value.set(blow[0], blow[1]); L.mesh.position.set(c[0], c[1] + Math.sin(e.t) * 0.03 * s, c[2]); L.mesh.rotation.set(0, yaw, 0); L.mesh.scale.setScalar(s / 0.72); }
-        const b = e.base || e.p, gain = L.mesh ? 0.16 : 0.8;
+        const b = e.base || e.p, gain = L.mesh ? 0.07 : 0.8;
         for (let i = 0; i < L.pts.length; i++) {
           const [px, py] = L.pts[i], [a, d, z] = L.seeds[i], f = ease((L.t - d * form * 0.5 - (py + 0.5) * form * 0.3) / form); if (f <= 0) continue;
           const wob = 0.012 * s, tx = c[0] + rx * px * s + Math.sin(e.t * 1.7 + a) * wob + Math.sin(yaw) * z * 0.08 * s, ty = c[1] + py * s + Math.cos(e.t * 1.3 + a) * wob, tz = c[2] + rz * px * s + Math.cos(yaw) * z * 0.08 * s;
           const sw = (1 - f) * 4 + a, sr = (1 - f) * 0.5 * s;
           let x = b[0] + (tx - b[0]) * f + Math.cos(sw) * sr, y = b[1] + (ty - b[1]) * f, zz = b[2] + (tz - b[2]) * f + Math.sin(sw) * sr;
           if (out) { const o = out * out * s * (0.6 + d); x += (rx * blow[0] + Math.cos(a) * 0.4) * o; y += (blow[1] + d * 0.5) * o; zz += (rz * blow[0] + Math.sin(a) * 0.4) * o; }
-          const q = K.now(S.puff0 + (i & 3), x, y, zz, s * (0.035 + d * 0.03) * (1 + out * 1.5 + (1 - f)), col, 1.6, gain * (1 - out) * amt * Math.min(1, f * 2), 0.85); q.rot = a + e.t * 0.3;
+          const q = K.now(S.puff0 + (i & 3), x, y, zz, s * (L.mesh ? 0.022 + d * 0.02 : 0.035 + d * 0.03) * (1 + out * 1.5 + (1 - f)), col, 1.6, gain * (1 + (1 - f) * 2 + out * 2) * (1 - out) * amt * Math.min(1, f * 2), 0.85); q.rot = a + e.t * 0.3;
         }
       }
     },
@@ -240,9 +240,9 @@ const auraR = e => e.rad || (e.actor ? e.actor.radius + 0.25 : 0.7 * e.k);
 
 function rainDrop(K, e) {
   const p = inBox(K, e); p[1] = e.p[1] + e.box[1] * K.rr(0.2, 0.5);
-  const w = K.F.R.wind, sl = (e.slant || 1) * (0.6 + w.z), gy = Math.max(K.F.water(p[0], p[2]) ?? -1e9, e.gy);
+  const w = K.F.R.wind, sl = (e.slant || 1) * (0.6 + w.z), gy = K.F.surface(p[0], p[1], p[2]) ?? e.gy;
   const q = K.sp('streak', p, 1.5).s(0.022 * e.k).c(K.col(e.o, '#c8d8f0'), 1.4).v(w.x * sl * 1.5, -K.rr(16, 20), w.y * sl * 1.5);
-  q.mode = STRETCH; q.asp = 0.03; q.a = 0.55; q.lit = 0.4; q.add = 0.3; q.fin = 0; q.fout = 0; q.floor = gy; q.bounce = -1;
+  q.mode = STRETCH; q.asp = 0.03; q.a = 0.45; q.lit = 0.4; q.add = 0.3; q.fin = 0; q.fout = 0; q.floor = gy; q.bounce = -1;
   q.x -= q.vx * 0.4; q.z -= q.vz * 0.4;
   if (K.r() < 0.12) q.onLand = z => { const r = K.sp('ring', [z.x, z.y + 0.03, z.z], 0.3).s(0.03, 0.18).c(WHITE); r.axis(FLAT, 0, 1, 0); r.a = 0.35; r.lit = 0.8; r.fin = 0; };
 }
