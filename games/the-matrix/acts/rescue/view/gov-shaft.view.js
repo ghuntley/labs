@@ -51,7 +51,7 @@ function fireColumn() {
 }
 
 export async function build({ R, root, q, g, V }) {
-  const M = await load(R, 'shaft'), r = rng(5), C = H.car, [cx, cz] = H.cable, [wx, wz] = H.weight;
+  const M = await load(R, 'shaft'), r = rng(5), C = H.car, [cx, cz] = H.cable,
   const env = bare(R) ? envFrom(R, 'shaft', ({ panel, shell }) => {
     shell(0x1c2424, 1); panel(12, 12, [0, 14, 0], 0xd0f0e8, 3);
     for (const s of [-1, 1]) { panel(2, 20, [s * 14, 0, -6], 0xe0f0ff, 5); panel(2, 20, [s * 14, 0, 6], 0xe0f0ff, 5); }
@@ -102,7 +102,7 @@ export async function build({ R, root, q, g, V }) {
   ind.position.set(0, 2.37, C.z1 - 0.012); ind.rotation.y = Math.PI; car.add(ind);
   const scrGlow = glow(0x30c0e0, 0.5, 0.5); scrGlow.position.set(0.95, 1.3, C.z1 - 0.05); car.add(scrGlow);
 
-  const [hx, hz, hs] = H.hatch;
+  const hs = H.hatch[2];
   const hinge = group(take(M, 'hatchlid')); hinge.position.z = hs / 2; props.hatch = group(hinge);
 
   // charge
@@ -125,7 +125,7 @@ export async function build({ R, root, q, g, V }) {
   const cab = props.cable = new THREE.Group(); cab.userData.fixed = true;
   const intact = new THREE.Mesh(bundle(5, 0.06), ropeMat); intact.position.set(cx, C.roof + 0.4, cz); intact.scale.y = H.y1 - C.roof - 0.9; cab.add(intact);
   const live = [0, 1, 2].map(i => { const c = cable(30, i ? 0.011 : 0.016, 0x55585a, 6); c.material.metalness = 0.7; c.material.roughness = 0.4; cab.add(c); return c; });
-  const grip = props.clamp = take(M, 'grip');
+  props.clamp = take(M, 'grip');
 
   // falling junk
   const junk = Array.from({ length: 4 }, (_, i) => { const o = take(M, 'junk' + (i % 3)); o.visible = false; root.add(o); return o; });

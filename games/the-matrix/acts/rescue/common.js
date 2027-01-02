@@ -189,21 +189,39 @@ export function heliPoint(h, p) {
   c = Math.cos(ry); s = Math.sin(ry); [x, z] = [x * c + z * s, -x * s + z * c];
   return [h.pos[0] + x, h.pos[1] + y, h.pos[2] + z];
 }
-// Keep an actor attached to a seat or station on the helicopter.
-export function mount(g, a, h, p, yaw = 0) {
+// Keep an actor attached to a seat or station on the helicopter. hands() may return IK targets in its frame.
+export function mount(g, a, h, p, yaw = 0, hands) {
   a.mode = 'fixed'; a.stop();
-  const f = () => { a.pos = heliPoint(h, p); a.yaw = h.rot[1] + yaw; a.pitch = h.rot[0] * Math.cos(yaw) + h.rot[2] * Math.sin(yaw); a.roll = h.rot[2] * Math.cos(yaw) - h.rot[0] * Math.sin(yaw); };
-  f(); return g.every(f);
+  const f = () => {
+    a.pos = heliPoint(h, p); a.yaw = h.rot[1] + yaw; a.pitch = h.rot[0] * Math.cos(yaw) + h.rot[2] * Math.sin(yaw); a.roll = h.rot[2] * Math.cos(yaw) - h.rot[0] * Math.sin(yaw);
+    if (hands) { const k = hands(); a.ik = k ? { handL: heliPoint(h, k[0]), handR: heliPoint(h, k[1]) } : {}; }
+  };
+  f(); const off = g.every(f);
+  return () => { off(); if (hands) a.ik = {}; };
+}
+// An extra clip from the animation library when it exists.
+export const clipOr = (g, extra, fallback) => (g.env?.clips?.[extra] ? extra : fallback);
+export const pilotHands = (p = B212.pilot) => () => [[p[0] + 0.3, p[1] + 0.53, p[2] + 0.23], [p[0], p[1] + 0.7, p[2] + 0.4]];
+export function seatPilot(g, a, h) { a.data.seat = B212.seat; a.data.gestures = false; a.hands = { L: 'grip', R: 'grip' }; return mount(g, a, h, B212.pilot, 0, pilotHands()); }
+// Point in the door gun's frame (x left, y up, z along the barrels) to the aircraft frame.
+export function gunPoint(h, p) {
+  const y = h.data.gunYaw || 0, t = h.data.gunPitch || 0;
+  const py = p[1] * Math.cos(t) + p[2] * Math.sin(t), pz = p[2] * Math.cos(t) - p[1] * Math.sin(t);
+  // gun forward is -X at yaw 0; gun left is +Z
+  const fx = -Math.cos(y), fz = Math.sin(y), lx = fz, lz = -fx;
+  return [B212.gun[0] + lx * p[0] + fx * pz, B212.gun[1] + py, B212.gun[2] + lz * p[0] + fz * pz];
 }
 export function crew(g, h, o = {}) {
   const t = seat(g, 'trinity', 'trinity:leather', h.pos, 'sit_drive');
   t.glasses = false;
-  mount(g, t, h, B212.pilot);
+  seatPilot(g, t, h);
   let n = null;
   if (o.neo !== false) {
     n = g.hero('neo:black', h.pos, { control: 'none', mode: 'fixed' });
-    n.mode = 'fixed'; n.glasses = false; n.pose(o.pose || 'idle_tense');
-    n.data.unmount = mount(g, n, h, B212.gunner, -Math.PI / 2);
+    n.mode = 'fixed'; n.glasses = false; n.pose('sit'); n.data.seat = B212.seat; n.data.gestures = false; n.data.onGun = true;
+    n.hands = { L: 'grip', R: 'grip' };
+    const [w, up, back] = B212.grip;
+    n.data.unmount = mount(g, n, h, B212.gunner, -Math.PI / 2, () => (n.data.onGun ? [gunPoint(h, [w, up, -back]), gunPoint(h, [-w, up, -back])] : null));
   }
   return { trinity: t, neo: n };
 }

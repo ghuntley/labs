@@ -1,6 +1,6 @@
 // Chapter 24: the helicopter rescue.
 import lines from './lines/helicopter.js';
-import { TUNE, q, pause, scene, cut, cam, push, captive, face, corpse, shoot, burst, arm, morph, ship, TANK, heliPoint, crew, chatter, ride, slow, stop, fresh, recall, remember, loadout,
+import { TUNE, q, pause, scene, cut, cam, push, captive, face, corpse, shoot, burst, arm, morph, ship, TANK, heliPoint, crew, clipOr, chatter, ride, slow, stop, fresh, recall, remember, loadout,
   lerp, local, damp, easeOut, add, sub, norm, madd } from './common.js';
 import { track, strain } from './mech.js';
 import { setHeli, hover, flyTo, rope, noRope, pilot, settle, minigun, sprint, drag, shatterAll, aimGun, gunPivot } from './flight.js';
@@ -18,7 +18,7 @@ function aircraft(g, o = {}) {
   const at = o.at || AIR.hover; setHeli(h, at, at[3]);
   noRope(g);
   const c = crew(g, h, o);
-  if (c.neo) { c.neo.pose('rifle_aim'); aimGun(h, norm(sub([0, 1.3, 0], gunPivot(h)))); }
+  if (c.neo) { aimGun(h, norm(sub([0, 1.3, 0], gunPivot(h)))); }
   return { h, ...c };
 }
 const agent = (g, id, at, o = {}) => { const a = g.spawn(id, id, at, { ...wet, ...o }); return a; };
@@ -27,8 +27,10 @@ function wrecked(g) { shatterAll(g); g.prop('damage').set({ state: 1 }); g.prop(
 const fallen = g => [['cop', [-2.2, 0, -4.6, 0.5]], ['soldier', [2.3, 0, -2.2, 2]], ['soldier', [-1.6, 0, 1.6, 4]]].forEach(([c, p], i) => corpse(g, 'dead' + i, c, p, { front: i % 2, seed: 30 + i, ...wet }));
 // Cameras on the aircraft.
 const onHeli = (g, h, pos, look, fov = 40, o = {}) => ride(g, () => ({ pos: heliPoint(h, pos), look: typeof look === 'function' ? look() : heliPoint(h, look), fov, roll: o.roll }), o);
-const pilotCam = (g, h) => onHeli(g, h, [0.35, 1.95, 3.05], [-0.55, 1.85, 2.35], 40, { aperture: 0.5 });
-const gunnerCam = (g, h) => onHeli(g, h, [-2.3, 2.25, 1.3], [-0.35, 2.3, 0.35], 36, { aperture: 0.5 });
+const [PX, PY, PZ] = B212.pilot, [NX, NY, NZ] = B212.gunner, [GX, GY, GZ] = B212.gun;
+const pilotCam = (g, h) => onHeli(g, h, [PX + 0.8, PY + 1.25, PZ + 0.62], [PX, PY + 1.17, PZ + 0.02], 36, { aperture: 0.5 });
+const gunnerCam = (g, h) => onHeli(g, h, [NX - 1.5, NY + 1.25, NZ + 0.8], [NX, NY + 1.16, NZ], 26, { aperture: 0.5 });
+const barrelCam = (g, h) => onHeli(g, h, [GX - 1.9, GY + 0.08, GZ + 0.45], [GX - 0.6, GY, GZ], 30, { aperture: 0.6 });
 
 // Neo and Morpheus hanging together under the aircraft on a pendulum.
 function dangle(g, h, neo, m, len = 14) {
@@ -54,13 +56,13 @@ function dangle(g, h, neo, m, len = 14) {
   st.drop = () => { st.on = false; st.off(); neo.ik = {}; m.ik = {}; };
   return st;
 }
-const unmount = a => { a.data.unmount?.(); a.data.unmount = null; a.pitch = a.roll = 0; a.aim = null; };
+const unmount = a => { a.data.unmount?.(); a.data.unmount = null; a.pitch = a.roll = 0; a.aim = null; a.lookAt = null; delete a.data.seat; delete a.data.gestures; a.hands = { L: null, R: null }; };
 
 // Neo braced at the edge with Trinity on the line below.
 function lifeline(g, neo, t) {
   const st = { depth: 11, swing: 0, ph: 0, out: 1.6 };
   t.mode = 'fixed'; t.pose('hang'); t.yaw = S;
-  const hand = () => neo.at(0, 0.9, 0.5), lip = [CX, LY + 0.4, L.z0 - 0.05];
+  const hand = () => neo.at(0, 0.62, 0.4), lip = [CX, LY + 0.4, L.z0 - 0.05];
   const upd = dt => {
     st.ph += dt;
     const sw = Math.sin(st.ph * 2.2) * st.swing;
@@ -71,7 +73,8 @@ function lifeline(g, neo, t) {
   upd(0); st.off = g.every(upd); st.upd = upd;
   return st;
 }
-const brace = (g, neo) => { neo.mode = 'fixed'; neo.place([CX, LY, L.z0 + 1.3, N]); neo.pose('sit_floor'); neo.data.seat = 0; };
+const braced = (g, neo) => { neo.pose(clipOr(g, 'sit_brace', 'sit_floor')); neo.data.seat = 0; };
+const brace = (g, neo) => { neo.mode = 'fixed'; neo.place([CX, LY, L.z0 + 1.3, N]); braced(g, neo); };
 
 export default {
   id: 'helicopter', lines, sets: ['gov-air', 'neb-core'],
@@ -129,7 +132,7 @@ export default {
       const smith = arm(agent(g, 'smith', [...spots.e[0], N]), 'deagle'), brown = arm(agent(g, 'brown', [...spots.w[0], N]), 'deagle'), jones = arm(agent(g, 'jones', [...spots.e2[0], N]), 'deagle');
       g.music('rescue', { level: 0.8 });
       await scene(g, async () => {
-        onHeli(g, h, [-2.6, 1.75, 0.75], [-1.6, 1.72, 0.35], 30, { aperture: 0.7 });
+        barrelCam(g, h);
         g.sfx('minigun_spin'); await g.tween(q(g, 1.2), u => { h.data.spin = u * 0.5; });
         face(g, smith, { d: 0.95, ang: 0.2, k: 0.15 });
         await g.say('no.1');
@@ -159,8 +162,8 @@ export default {
         h.data.brass = 1;
         await pause(g, 2);
         h.data.brass = 0;
-        onHeli(g, h, [-2.6, 1.75, 0.75], [-1.6, 1.72, 0.35], 30, { aperture: 0.7 });
-        g.fx('steam_puff', { pos: heliPoint(h, [-2.2, 1.72, 0.35]) });
+        barrelCam(g, h);
+        g.fx('steam_puff', { pos: heliPoint(h, [GX - 1, GY, GZ]) });
         await g.tween(q(g, 1.2), u => { h.data.spin = 0.6 * (1 - u); });
         gunnerCam(g, h);
         await g.say('down.1');
@@ -170,7 +173,7 @@ export default {
     // ------------------------------------------------------------------ 3
     { id: 'breakout', title: 'Get Up', film: [6524, 6565], set: 'gov-air', async run(g) {
       const { h, neo } = aircraft(g); hover(g, h); wrecked(g); fallen(g);
-      neo.pose('idle_tense');
+      neo.data.onGun = false;
       const m = prisoner(g);
       g.music('tension', { level: 0.7 });
       let sol = g.spawn('sol', 'soldier', 'corr_s', { ...wet }), smith;
@@ -210,7 +213,7 @@ export default {
         face(g, m, { d: 1.0, ang: 0.1, up: -0.15, k: 0.2, dur: 1.5 });
         g.shake(0.5); g.fx('splash', { pos: [0, 1.2, 0], scale: 1.5 });
         await g.say('roar.1');
-        onHeli(g, h, [0.6, 2.2, 1.0], () => [0, 1, 0], 30);
+        onHeli(g, h, [0.7, 1.95, 1.0], () => [0, 1, 0], 30);
         m.mode = 'ground'; m.pose('idle'); m.place([0, 0, -0.5, N]);
         g.prop('chair').to({ pos: [0.3, 0.1, 1.2], rot: [-1.4, N + 0.4, 0] }, q(g, 0.4));
         await m.anim('stand_up', { dur: q(g, 1.0) });
@@ -240,7 +243,7 @@ export default {
     { id: 'catch', title: 'The Catch', film: [6565, 6589], set: 'gov-air', async run(g) {
       const { h, neo } = aircraft(g); const hv = hover(g, h); wrecked(g); fallen(g);
       g.prop('holes').set({ state: 1 }); g.prop('chair').set({ pos: [0.3, 0.1, 1.2], rot: [-1.4, N + 0.4, 0] });
-      neo.pose('idle_tense');
+      neo.data.onGun = false;
       const m = g.spawn('morpheus', 'morpheus:captive', [0, 0, -3.5, N], { ...wet, mode: 'fixed' });
       const smith = arm(agent(g, 'smith', 'door_in'), 'deagle'); smith.pose('pistol_aim');
       g.music('rescue', { level: 1 });
@@ -364,7 +367,7 @@ export default {
       const hv = hover(g, h, [CX + 2, LY + 2, L.z0 - 14, N - 0.8], 6);
       const smoke = g.emit('smoke', { pos: heliPoint(h, B212.tail), scale: 2.5, color: '#222222' });
       let sag = 6;
-      const line = g.every(() => { smoke.set({ pos: heliPoint(h, B212.tail) }); rope(g, [neo.at(0, 1, 0), [CX, LY + 0.4, L.z0], heliPoint(h, B212.rope)], sag); });
+      const line = g.every(() => { smoke.set({ pos: heliPoint(h, B212.tail) }); rope(g, [neo.at(0, neo.data.seat === 0 ? 0.62 : 1, 0.3), [CX, LY + 0.4, L.z0], heliPoint(h, B212.rope)], sag); });
       g.music('action_big', { level: 0.8 });
       await scene(g, async () => {
         face(g, neo, { d: 1.0, ang: 0.4 }); neo.emote('fear');
@@ -376,7 +379,7 @@ export default {
       hv.base[1] = LY - 6;
       ride(g, () => ({ pos: [CX + 2.5, LY + 1.0, Math.max(L.z0 + 1, neo.pos[2] - 6)], look: add(neo.pos, [0, 0.8, 0]), fov: 52 }));
       g.sfx('cable_snap', { rate: 0.5 }); g.shake(0.5);
-      neo.mode = 'fixed'; neo.pose('sit_floor'); neo.data.seat = 0;
+      neo.mode = 'fixed'; braced(g, neo);
       const z0 = neo.pos[2]; let dustT = 0;
       g.sfx('skid');
       const r = await drag(g, { update: (s, dt) => {
@@ -463,7 +466,7 @@ export default {
         t.anim('climb_up', { root: false });
         await g.leap(t, [CX, LY, L.z0 + 1.2], q(g, 0.9), { arc: 0.5, face: false });
         t.mode = 'ground'; t.pose('idle');
-        neo.place('embrace'); t.place('embrace2');
+        neo.place('embrace'); const gap = g.env?.clips?.embrace?.pair?.dist; t.place(gap ? [...neo.at(0, 0, gap), W] : 'embrace2');
         neo.anim('embrace', { hold: true }); t.anim('embrace', { hold: true });
         push(g, [CX + 0.35, LY + 1.6, L.z0 + 5.0], [CX + 0.35, LY + 1.6, L.z0 + 3.2], { fov: 34, dur: 4, k: 0.1, aperture: 0.6 });
         m.walk('sage', { speed: 1.2 });

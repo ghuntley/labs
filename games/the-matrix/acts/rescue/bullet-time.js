@@ -1,14 +1,15 @@
 // Chapter 23: the rooftop, the dodge and the flight program.
 import lines from './lines/bullet-time.js';
-import { TUNE, q, pause, scene, cut, cam, push, seat, captive, face, headOf, fall, corpse, shoot, arm, morph, ship, TANK, mount, heliPoint, hurt, slow, stop, squad, fresh, release, loadout, remember, local, lerp } from './common.js';
+import { TUNE, q, pause, scene, cut, cam, push, seat, captive, face, headOf, fall, corpse, shoot, arm, morph, ship, TANK, seatPilot, heliPoint, hurt, slow, stop, squad, fresh, release, loadout, remember, local, lerp } from './common.js';
 import { dodge, volley, search } from './mech.js';
 import { ROOF as R, B212, N, S, E, W } from './layout.js';
 
 const CAM = { dist: 3.6, shoulder: 0.5, height: 1.6 };
 const BODIES = [[-3, 0, 6, 0.5], [-8, 0, 4, 2.2], [4.5, 0, 6.5, 1], [-1, 0, 9, 3], [6, 0, -1, 4]];
-const bodies = g => BODIES.forEach((p, i) => corpse(g, 'body' + i, 'soldier', p, { front: i % 2, seed: 60 + i, data: { lod: 1 } }));
+const bodies = g => { g.prop('debris').set({ state: 1 }); BODIES.forEach((p, i) => corpse(g, 'body' + i, 'soldier', p, { front: i % 2, seed: 60 + i, data: { lod: 1 } })); };
 const [DX, , DZ] = R.duel;
-const cockpit = (g, h, o = {}) => push(g, heliPoint(h, [-2.0, 1.9, 4.4]), heliPoint(h, [-0.55, 1.85, 2.35]), { fov: 32, dur: 3, k: 0.15, ...o });
+const [PX, PY, PZ] = B212.pilot;
+const cockpit = (g, h, o = {}) => push(g, heliPoint(h, [PX - 1.5, PY + 1.3, PZ + 2.0]), heliPoint(h, [PX, PY + 1.15, PZ]), { fov: 30, dur: 3, k: 0.12, ...o });
 const lyingUp = (g, a) => { a.mode = 'fixed'; a.stopAnim(); a.pose('down'); };
 
 export default {
@@ -22,7 +23,7 @@ export default {
     { id: 'rooftop', title: 'On the Roof', film: [6355, 6367], set: 'gov-roof', async run(g) {
       const k = loadout(g);
       const h = fresh(g, 'heli', { rotor: 0.5 });
-      let pilot = seat(g, 'pilot', 'pilot', h.pos, 'sit_drive'); const off = mount(g, pilot, h, B212.pilot);
+      let pilot = seat(g, 'pilot', 'pilot', h.pos, 'sit_drive'); const off = seatPilot(g, pilot, h);
       g.hero('neo:coat', 'start', { kit: 'hero', hp: k.hp, speed: k.speed, cam: CAM, weapons: ['dual_pistol'] });
       const trinity = g.spawn('trinity', 'trinity:leather', 'start2', { team: 'hero' });
       g.music('action', { level: 0.9 });
@@ -49,7 +50,7 @@ export default {
         pilot.look(heliPoint(h, [-3, 1.5, 6])); pilot.emote('fear');
         await pause(g, 0.8);
         off();
-        pilot = await morph(g, pilot, 'jones', 'jones', { dur: 1.6 });
+        pilot = await morph(g, pilot, 'jones', 'jones', { dur: 1.6 }); seatPilot(g, pilot, h);
         pilot.look(heliPoint(h, [-3, 1.8, 6]));
         g.sfx('sting');
         await pause(g, 1.0);

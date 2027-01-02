@@ -73,22 +73,25 @@ export const ROOF = {
 // ---------------------------------------------------------------- helicopter
 // Local frame: origin on the ground under the mast, nose +Z, starboard -X.
 export const B212 = {
-  floor: 0.72, rotorY: 3.85, rotorR: 7.3,
-  pilot: [-0.55, 0.62, 2.35], copilot: [0.55, 0.62, 2.35],
-  gun: [-1.2, 1.72, 0.35],           // pintle pivot
-  gunner: [-0.35, 0.72, 0.35],
-  rope: [-1.0, 0.75, -0.5],
-  door: [-1.35, 0.72, 0.3],
-  tail: [0, 2.3, -7.6],
-  tailRotor: [0.35, 3.3, -8.3],
-  exhaust: [0, 2.75, -2.6],
+  floor: 0.6, ceil: 2.1, rotorY: 3.75, rotorR: 7.3, seat: 0.42,
+  pilot: [-0.58, 0.6, 2.3], copilot: [0.58, 0.6, 2.3],
+  gun: [-1.22, 1.36, 0.35],          // pintle pivot
+  grip: [0.13, 0.02, 0.5],           // spade grips: half spacing, rise, distance behind the pivot
+  muzzle: 0.95,
+  gunner: [-0.36, 0.6, 0.35],
+  rope: [-1.25, 0.62, -0.55],
+  door: [-1.3, 0.6, 0.35],
+  doorZ: [-0.85, 1.55],
+  tail: [0, 2.0, -7.4],
+  tailRotor: [-0.3, 3.55, -8.55],
+  exhaust: [0, 2.62, -2.75],
 };
 
 // ---------------------------------------------------------------- city airspace
 export const AIR = {
   street: -150,
   tower: { x: 22, z0: -6, z1: 34, top: 18 },
-  hover: [0.35, -0.55, -17.5, E],
+  hover: [0.35, -0.2, -17.5, E],
   land: { x0: 30, x1: 44, z0: -392, z1: -358, y: -72 },
   plant: { x0: 44, x1: 54, z0: -384, z1: -366, h: 5 },
   glass: { x: 37, z: -436, w: 44, d: 36, top: 40 },

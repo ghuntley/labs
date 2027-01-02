@@ -1,6 +1,6 @@
 // The downtown skyline seen from every rescue set. One merged mesh with a facade shader
 // that draws windows, parallax interiors, sky reflections and aerial haze.
-import { THREE, rng, canvasTex, mergeGeometries, bare } from './kit.js';
+import { THREE, rng, canvasTex, mergeGeometries, bare, stage, envFrom } from './kit.js';
 import { city, shore, BLOCK, PITCH, GX, GZ } from '../city.js';
 import { AIR, OFFICE as O } from '../layout.js';
 
@@ -11,7 +11,7 @@ export const SKY = { top: 0x6f8f92, hor: 0xc4d4c0, sun: 0xfff4d8, sunDir: [0.45,
 const STYLES = {
   grid: [0x8a8c84, 0x1c2a2c, 3.0, 3.7, 0.62, 0.55, 0.5, 0],
   bands: [0xa8aca2, 0x1a2c30, 1.6, 3.7, 0.96, 0.5, 0.7, 2],
-  stone: [0x8a6a58, 0x1e4a4a, 3.2, 3.8, 0.5, 0.58, 0.4, 0],
+  stone: [0x8a7c6c, 0x1e3a3a, 3.2, 3.8, 0.5, 0.58, 0.4, 0],
   dark: [0x24292b, 0x141c20, 1.5, 3.8, 0.94, 0.86, 0.9, 1],
   bronze: [0x4a4034, 0x2a2620, 1.5, 3.8, 0.92, 0.8, 0.85, 1],
   teal: [0x5a8a88, 0x1f6a6a, 1.8, 3.8, 0.95, 0.9, 1.0, 1],
@@ -20,6 +20,7 @@ const STYLES = {
   spire: [0x9aa09a, 0x1e2c30, 2.0, 3.8, 0.7, 0.7, 0.7, 0],
   dome: [0x8c948c, 0x22343a, 2.5, 3.8, 0.6, 0.65, 0.6, 0],
   gov: [0x1c2022, 0x0e1416, 1.6, 3.8, 0.6, 0.95, 0.6, 3],
+  sand: [0xb0aa94, 0x26302e, 3.0, 3.7, 0.55, 0.55, 0.45, 0],
   low: [0x7a7468, 0x20282a, 3.5, 3.6, 0.5, 0.5, 0.4, 0],
   solid: [0x808480, 0x000000, 4, 4, 0, 0, 0, 0],
 };
@@ -406,3 +407,20 @@ export function makeCity(R, o = {}) {
   root.traverse(c => { c.castShadow = false; c.receiveShadow = false; c.userData.noShadow = true; });
   return root;
 }
+
+// Daylight for exterior sets. Only the stand-in renderer needs it.
+export function daylight(R, root, city, o = {}) {
+  if (!bare(R)) return stage(R, root);
+  const U = city.userData.U, d = U.uSun.value;
+  const env = envFrom(R, 'sky' + (o.key || ''), ({ scene }) => {
+    const dome = skyDome(U); dome.material.vertexShader = 'varying vec3 vD; void main(){ vD = position; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }'; scene.add(dome);
+    const g = new THREE.Mesh(new THREE.CircleGeometry(90, 24), new THREE.MeshBasicMaterial({ color: 0x4a524c })); g.rotation.x = -Math.PI / 2; g.position.y = -12; scene.add(g);
+  });
+  return stage(R, root, { env, envK: o.envK ?? 0.9, hemi: o.hemi ?? 0.35, sky: 0xd8e8e0, ground: 0x50584e, bg: SKY.hor, sun: { dir: d.toArray(), k: o.k ?? 2.6, color: SKY.sun, at: o.at, ext: o.ext ?? 26 } });
+}
+// Expose the facade builder so set views can add matching towers.
+export function towers(city, fn) {
+  const A = new Acc(); fn(A, { rect, chamfer, ngon, building: (b, near, r) => building(A, b, near, r) });
+  const m = new THREE.Mesh(A.geo(), city.userData.inner.children[0].material); m.userData.noShadow = true; return m;
+}
+export const GLSL = { NOISE, SKYFN, OUT };

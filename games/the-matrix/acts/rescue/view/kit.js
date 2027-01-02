@@ -54,7 +54,7 @@ function material(R, src) {
         if (d.env !== undefined) m.envMapIntensity = d.env;
         if (d.emit) { m.emissiveMap = c; m.emissive.set(0xffffff); m.emissiveIntensity = d.emit; }
       }
-      if (d.decal) Object.assign(m, { transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
+      if (d.decal) Object.assign(m, { opacity: d.opacity ?? 1, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
       if (d.cut) m.alphaTest = d.cut;
     } else if (name.startsWith('lib_')) {
       const id = name.slice(4).split(/__|\./)[0];

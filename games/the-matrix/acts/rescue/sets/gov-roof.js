@@ -30,13 +30,18 @@ const colliders = [
   block(13, 4, 1.6, 1.1, 3, { mat: 'metal', tag: 'cover' }),
   block(-13, -3, 1.8, 1.2, 2.6, { mat: 'metal', tag: 'cover' }),
   block(-12.5, 6, 2.4, 1.0, 1.4, { mat: 'concrete', tag: 'vault' }),
+  block(9.25, 14.5, 7.3, 1.1, 0.9, { mat: 'metal', tag: 'cover' }),
+  block(-15.4, 0, 1.2, 0.9, 6.6, { mat: 'metal' }),
+  block(15.4, 6.8, 1.2, 0.7, 7, { mat: 'metal' }),
+  block(15.2, -9, 0.8, 1.5, 0.8, { mat: 'metal', cam: false }), block(-15.2, -9.5, 1, 1.6, 0.8, { mat: 'metal', cam: false }),
+  block(1.5, 15.3, 0.8, 1.6, 1, { mat: 'metal', cam: false }), block(-11, 15.2, 0.9, 1.4, 0.9, { mat: 'metal', cam: false }),
   // parked helicopter body (nose toward +X)
   { box: [hx + 1.0, hy + 1.5, hz, 6.2, 3, 2.6], mat: 'metal', id: 'heli' },
   { box: [hx - 5, hy + 1.8, hz, 6, 1.2, 0.8], mat: 'metal', id: 'heli', cam: false },
 ];
 
 export default {
-  id: 'gov-roof', look: 'rooftop', ambience: 'wind_high', floor: null, floorMat: 'concrete',
+  id: 'gov-roof', look: 'rooftop', assets: ['assets/rescue/roof.glb', 'assets/rescue/heli.glb'], view: () => import('../view/gov-roof.view.js'), ambience: 'wind_high', floor: null, floorMat: 'concrete',
   bounds: [-30, -10, -45, 30, 30, 30], killY: -12,
   colliders,
   anchors: {
@@ -61,7 +66,7 @@ export default {
     debris: { kind: 'marker', pos: [0, 0, 0], hidden3d: true },
   },
   emitters: [{ fx: 'smoke', pos: [R.hut.x + 0.5, 2.4, R.hut.z - 2.2], scale: 1.5 }, { fx: 'wind_debris', pos: [0, 1, 0], size: [30, 3, 30] }],
-  env: { interior: false, sky: 'overcast', sun: { dir: [0.45, 0.7, -0.55], color: '#f4f6dc', intensity: 3 }, fog: { color: '#c4d2bc', density: 0.0011 }, wind: [3, 0, 1.5], reverb: 'open' },
+  env: { interior: false, sky: 'overcast', sun: { dir: [0.45, 0.7, -0.55], color: '#f4f6dc', intensity: 3 }, fog: { color: '#c4d2bc', density: 0.0011 }, wind: [3, 0, 1.5], reverb: 'outdoor' },
   variants: {
     calm: { emitters: [], props: { hutdoor: { kind: 'door', pos: [R.hut.x, 0, R.hut.z - R.hut.sz / 2], yaw: N, size: [1.2, 2.3, 0.1], mat: 'metal', state: 0 } } },
   },

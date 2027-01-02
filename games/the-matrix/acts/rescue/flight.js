@@ -162,7 +162,7 @@ export function minigun(g, h, neo, o) {
   // Over Neo's shoulder, inside the cabin.
   ride(g, () => {
     const y = (st?.y || 0) * 0.35, p = (st?.p || 0) * 0.3, d = dirOf(y, p);
-    const pos = heliPoint(h, [0.75, 2.05, 1.05]);
+    const pos = heliPoint(h, [0.45, 1.86, 1.2]);
     return { pos, look: madd(pos, d, 14), fov: 50 };
   }, { aperture: 0.1 });
   const spawnWave = s => { for (const [i, t] of waves[wi](g).entries()) s.targets.push(mk(t, i)); wi++; };
@@ -183,7 +183,7 @@ export function minigun(g, h, neo, o) {
       if (near && nd < cone && (kx || ky || assist > 1)) { s.y = damp(s.y, na[0], T.gunAssistK * assist * 0.6, dt); s.p = damp(s.p, na[1], T.gunAssistK * assist * 0.6, dt); }
       const d = dirOf(s.y, s.p);
       aimGun(h, d);
-      neo.aim = { to: madd(piv, d, 10), w: 0.6 };
+      neo.lookAt = madd(piv, d, 12);
 
       // trigger and heat
       const trig = held(inp) && s.over <= 0;
@@ -196,7 +196,8 @@ export function minigun(g, h, neo, o) {
       else s.heat = Math.max(0, s.heat - T.gunCoolPerSec * dt);
       if (s.over > 0) s.over -= dt;
       h.data.fire = firing ? 1 : 0; h.data.heat = s.heat;
-      if (firing !== s.firing) { s.firing = firing; neo.pose(firing ? 'minigun_fire' : 'rifle_aim'); }
+      s.firing = firing;
+      if (firing && s.n % 6 === 0) neo.flinch = { dir: [-d[0], 0, -d[2]], k: 0.25, seq: s.n };
 
       // what is under the reticle
       const wh = g.world.raycast(piv, d, 60, 'shot');
@@ -215,7 +216,7 @@ export function minigun(g, h, neo, o) {
         while (s.acc >= 1) {
           s.acc -= 1; s.n++;
           const sd = norm([d[0] + g.rand.range(-0.012, 0.012), d[1] + g.rand.range(-0.012, 0.012), d[2] + g.rand.range(-0.012, 0.012)]);
-          const mz = madd(piv, d, 1.1);
+          const mz = madd(piv, d, B212.muzzle + 0.1);
           if (s.n % 3 === 0) { g.fx('muzzle_big', { pos: mz, dir: d, weapon: 'minigun', scale: 0.8 }); g.fx('tracer', { pos: mz, to: madd(piv, sd, far), dir: sd, weapon: 'minigun' }); }
           if (s.n % 4 === 0) g.sfx('minigun', { pos: piv, vol: 0.9, rate: 0.95 + g.rand() * 0.1 });
           if (s.n % 5 === 0) g.fx('shell', { pos: piv, dir: [0, -1, 0], weapon: 'minigun' });
@@ -282,7 +283,7 @@ export function minigun(g, h, neo, o) {
           t.tele -= dt;
           if (t.tele <= 0) {
             t.shots++; t.fire = T.agentFireEverySec * g.rand.range(0.8, 1.4) * (t.agent ? 1 : 1.3);
-            const from = t.a.at(0.2, 1.45, 0.5), to = heliPoint(h, [-1.3, g.rand.range(1, 2.6), g.rand.range(-1, 2)]);
+            const from = t.a.at(0.2, 1.45, 0.5), to = heliPoint(h, [-1.3, g.rand.range(0.8, 2.4), g.rand.range(-1, 2)]);
             g.fx('muzzle', { pos: from, dir: norm(sub(to, from)) }); g.fx('tracer', { pos: from, to }); g.sfx(t.agent ? 'deagle' : 'rifle', { pos: from, vol: 0.6 });
             t.a.anim(t.agent ? 'pistol_fire' : 'rifle_fire', { upper: true });
             if (t.shots > 1 || g.difficulty === 2) {       // the first shot misses
@@ -309,7 +310,7 @@ export function minigun(g, h, neo, o) {
       inp.mx = clamp(-ey * 25, -1, 1); inp.my = clamp(ep * 25, -1, 1);
       if (Math.abs(ey) < 0.04 && Math.abs(ep) < 0.04 && s.over <= 0 && (s.heat < 0.9 || (inp.down.attack && s.heat < 0.97))) inp.press('attack'); else inp.release('attack');
     },
-    end(s, g) { g.input.release('attack'); h.data.fire = 0; h.data.spin = 0; neo.aim = null; neo.pose('idle_tense'); dmgP.sync(); for (const t of s.targets) t.a.effect('ghost', 0); },
+    end(s, g) { g.input.release('attack'); h.data.fire = 0; h.data.spin = 0; neo.lookAt = null; dmgP.sync(); for (const t of s.targets) t.a.effect('ghost', 0); },
   });
 }
 const inside = p => p[2] > O.bay.z - 0.5 && p[2] < O.z1 + 0.5 && Math.abs(p[0]) < O.x1 + 0.5;

@@ -10,7 +10,7 @@ export const GX = -32, GZ = -14;
 // Centre line of the flight from the office to the landing roof.
 export const ROUTE = [[0, 0, -18], [22, -6, -62], [40, -18, -130], [36, -32, -210], [30, -46, -280], [37, -56, -330], [37, -60, -370]];
 // The approach sweeps in from the west and settles outside the bay.
-export const APPROACH = [[-300, 70, -75], [-220, 58, -62], [-150, 44, -78], [-95, 32, -66], [-50, 20, -48], [-18, 10, -26], [0.35, -0.55, -17.5]];
+export const APPROACH = [[-300, 70, -75], [-220, 58, -62], [-150, 44, -78], [-95, 32, -66], [-50, 20, -48], [-18, 10, -26], [0.35, -0.2, -17.5]];
 
 export function routeX(z) {
   for (let i = 1; i < ROUTE.length; i++) {

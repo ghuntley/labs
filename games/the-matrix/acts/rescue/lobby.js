@@ -1,7 +1,7 @@
 // Chapter 22: the lobby shootout and the cable ride.
 import lines from './lines/lobby.js';
 import { TUNE, q, pause, scene, cut, cam, push, seat, captive, face, fall, corpse, shoot, burst, arm, chatter, ride, glide, hurt, slow, stop, squad, fresh,
-  LOADOUTS, EDGES, setLoadout, hasLoadout, loadout, remember, mount, heliPoint, clamp, lerp, easeOut } from './common.js';
+  LOADOUTS, EDGES, setLoadout, hasLoadout, loadout, remember, seatPilot, heliPoint, clamp, lerp, easeOut } from './common.js';
 import { timing, cableRide } from './mech.js';
 import { assault, preWreck, wear, allyCartwheel } from './assault.js';
 import { LOBBY as L, SHAFT as H, B212, N, S, E, W } from './layout.js';
@@ -476,10 +476,11 @@ export default {
 
       await cut(g, 'gov-roof');
       const h = fresh(g, 'heli', { rotor: 0.6 });
-      const pilot = seat(g, 'pilot', 'pilot', h.pos, 'sit_drive'); mount(g, pilot, h, B212.pilot);
+      const pilot = seat(g, 'pilot', 'pilot', h.pos, 'sit_drive'); seatPilot(g, pilot, h);
       g.music('action', { level: 0.9 });
       await scene(g, async () => {
-        push(g, heliPoint(h, [-2.2, 1.9, 4.6]), heliPoint(h, [-0.55, 1.85, 2.35]), { fov: 34, dur: 3, k: 0.15 });
+        const [px, py, pz] = B212.pilot;
+        push(g, heliPoint(h, [px - 1.6, py + 1.3, pz + 2.1]), heliPoint(h, [px, py + 1.15, pz]), { fov: 32, dur: 3, k: 0.12 });
         for (let i = 0; i < 5; i++) g.after(i * 0.4, () => g.sfx('rifle', { pos: [-4, 1, 0], vol: 0.4 }));
         pilot.emote('fear');
         await g.say('attack.1');
