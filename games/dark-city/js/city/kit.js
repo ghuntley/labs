@@ -326,7 +326,7 @@ def('cupola', m => { m.ref = [8, 12, 8];
   m.set(SL_A); m.cyl(0, 9.6, 0, 0.8, 0.8, 1.2, 8); m.set(SL_B); m.lathe([[1, 10.8], [0.1, 11.5], [0, 12]], 8); });
 def('mast', m => { m.ref = [2, 16, 2]; m.set(SL_IRON);
   for (let i = 0; i < 4; i++) { const a = i * PI / 2 + PI / 4, b = a + PI / 2, P = (t, y) => { const r = 1.3 * (1 - y / 13) + 0.12; return [Math.cos(t) * r, y, Math.sin(t) * r]; };
-    m.beam(P(a, 0), P(a, 12), 0.1); for (let y = 0; y < 12; y += 2) { m.beam(P(a, y), P(b, y + 2), 0.05); m.beam(P(a, y + 2), P(b, y + 2), 0.05); } }
+    m.beam(P(a, 0), P(a, 12), 0.1); for (let y = 0; y < 12; y += 3) { m.beam(P(a, y), P(b, y + 3), 0.06); m.beam(P(a, y + 3), P(b, y + 3), 0.06); } }
   m.cyl(0, 12, 0, 0.08, 0.03, 3.6, 5, ''); m.set(SL_GLOW); m.ball(0, 15.75, 0, 0.25, 6, 4); });
 def('lantern', m => { m.ref = [4, 6, 4]; // glowing deco lantern
   m.cbox(0, 0, 0, 4, 0.6, 4, 'y'); m.set(SL_GLOW); m.cbox(0, 0.6, 0, 3, 3.4, 3, 'yY'); m.set(SL_A);
@@ -334,9 +334,9 @@ def('lantern', m => { m.ref = [4, 6, 4]; // glowing deco lantern
   m.cbox(0, 4, 0, 3.8, 0.5, 3.8); m.cbox(0, 4.5, 0, 2.8, 0.6, 2.8, 'y'); m.set(SL_B); m.lathe([[1.6, 5.1], [0, 6]], 4, { flat: true, a0: PI / 4, a1: PI * 2 + PI / 4 }); });
 def('stack', m => { m.ref = [4, 30, 4]; // factory chimney
   const r = y => 2 - 0.8 * y / 30; const p = [[2.3, 0], [2.3, 3], [r(3.5), 3.5]];
-  for (let y = 6; y < 27; y += 5) p.push([r(y), y], [r(y) + 0.06, y, SL_IRON], [r(y) + 0.06, y + 0.3], [r(y + 0.3), y + 0.3, SL_A]);
+  for (let y = 6; y < 27; y += 5) p.push([r(y), y, SL_IRON], [r(y + 0.35), y + 0.35, SL_A]);
   p.push([r(27), 27], [r(27) + 0.25, 27.6], [r(27) + 0.3, 28.6], [r(27) + 0.1, 28.8], [r(27) + 0.1, 30], [r(27) - 0.25, 30, SL_DARK], [r(27) - 0.3, 27, SL_DARK], [0, 27]);
-  m.lathe(p, 16); });
+  m.lathe(p, 12); });
 
 // ---------------------------------------------------------------- life on roofs and walls
 def('wtank', m => { m.ref = [4, 8, 4];
@@ -394,7 +394,7 @@ def('billframe', m => { m.ref = [10, 7, 2.5]; // scaffold behind a roof sign; bo
 function escape(m, lo, last) {
   m.ref = [4.4, 3.4, 1.2]; m.set(SL_IRON);
   const W = 2.2, D = 1.2;
-  if (lo) { m.box(-W, 0, 0, W, 0.06, D); m.box(-W, 0.95, D - 0.04, W, 1.0, D, 'yY'); for (let i = 0; i <= 6; i++) m.box(-W + i * 4.4 / 6 - 0.02, 0, D - 0.04, -W + i * 4.4 / 6 + 0.02, 1, D, 'yYz');
+  if (lo) { m.box(-W, 0, 0, W, 0.06, D); m.box(-W, 0.95, D - 0.04, W, 1.0, D, 'yY'); for (let i = 0; i <= 5; i++) { const x = -W + i * 4.4 / 5; m.quad([x - 0.03, 0, D], [x + 0.03, 0, D], [x + 0.03, 1, D], [x - 0.03, 1, D], [0, 0, 1]); }
     m.box(-W, 0.95, 0, -W + 0.04, 1, D, 'yY'); m.box(W - 0.04, 0.95, 0, W, 1, D, 'yY');
     if (!last) m.quad([-1.4, 0, 0.3], [1.4, 3.4, 0.3], [1.4, 3.4, 0.9], [-1.4, 0, 0.9]), m.quad([-1.4, 0, 0.9], [1.4, 3.4, 0.9], [1.4, 3.4, 0.3], [-1.4, 0, 0.3]);
     return; }
@@ -422,7 +422,7 @@ def('balcony', m => { m.ref = [3, 1.1, 1.1]; m.set(SL_A); m.bbox(-1.5, -0.18, 0,
   m.set(SL_IRON); m.box(-1.48, 1.0, 1.04, 1.48, 1.05, 1.09); m.box(-1.48, 0.12, 1.05, 1.48, 0.15, 1.08, 'xX');
   for (let i = 0; i <= 20; i++) { const x = -1.46 + i * 0.146; m.box(x - 0.012, 0, 1.055, x + 0.012, 1, 1.078, 'yY'); }
   for (const s of [-1, 1]) { m.box(s * 1.46 - 0.025, 1.0, 0, s * 1.46 + 0.025, 1.05, 1.05); for (let i = 1; i < 7; i++) m.box(s * 1.46 - 0.012, 0, i * 0.15, s * 1.46 + 0.012, 1, i * 0.15 + 0.024, 'yY'); } });
-def('balconyLo', m => { m.ref = [3, 1.1, 1.1]; m.box(-1.5, -0.18, 0, 1.5, 0, 1.1, 'z'); m.set(SL_IRON); m.box(-1.48, 0.95, 1.03, 1.48, 1.05, 1.09, 'xX'); for (let i = 0; i <= 8; i++) m.box(-1.47 + i * 0.365, 0, 1.05, -1.44 + i * 0.365, 1, 1.08, 'yYz');
+def('balconyLo', m => { m.ref = [3, 1.1, 1.1]; m.box(-1.5, -0.18, 0, 1.5, 0, 1.1, 'z'); m.set(SL_IRON); m.box(-1.48, 0.95, 1.03, 1.48, 1.05, 1.09, 'xX'); for (let i = 0; i <= 8; i++) { const x = -1.48 + i * 0.365; m.quad([x, 0, 1.07], [x + 0.04, 0, 1.07], [x + 0.04, 1, 1.07], [x, 1, 1.07], [0, 0, 1]); }
   for (const s of [-1, 1]) m.box(s * 1.46 - 0.03, 0.95, 0, s * 1.46 + 0.03, 1.05, 1.05, 'zZ'); });
 def('oriel', m => { m.ref = [3.2, 3.4, 0.9]; // canted bay window, one storey; glazing uses the front slot
   const P = [[-1.6, 0], [-1.0, 0.9], [1.0, 0.9], [1.6, 0]];
@@ -475,6 +475,9 @@ def('screw', m => { m.ref = [1, 1, 1]; // helical flight around a unit cylinder
   const n = 48, turns = 3; for (let i = 0; i < n; i++) { const f = j => { const t = j / n, a = t * turns * PI * 2; return [Math.sin(a), t, Math.cos(a)]; };
     const A = f(i), B = f(i + 1), P = (q, r, dy) => [q[0] * r, q[1] + dy, q[2] * r];
     m.quadOut(P(A, 0.5, 0), P(B, 0.5, 0), P(B, 0.62, 0.02), P(A, 0.62, 0.02), [0, -1, 0]); m.quadOut(P(A, 0.62, 0.02), P(B, 0.62, 0.02), P(B, 0.5, 0.08), P(A, 0.5, 0.08), [A[0] * 0.5, 0.8, A[2] * 0.5]); } });
+
+// Trim too fine or too flush with a wall to be worth a shadow.
+for (const k of ['quad', 'floor', 'cell', 'cellS', 'cellL', 'cellF', 'cellK', 'cellM', 'wband', 'bracket', 'dentils', 'quoins', 'band', 'plinth', 'ladder', 'rail', 'signwall', 'signbox', 'pediment', 'hood', 'finial', 'urn', 'vent', 'turbine', 'escapeLo', 'balconyLo', 'merlons', 'acbox', 'laundry', 'tube', 'obelisk', 'mast']) if (KIT[k]) KIT[k].shadow = false;
 
 // Reference sizes of compound templates, so callers can place them at natural scale.
 export function buildKit(make) {

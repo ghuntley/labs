@@ -106,24 +106,11 @@ export function hostMaterial(R, key, hooks, o = {}) {
   return m;
 }
 
-// Extend a library material, keeping its own look. Null when the renderer cannot.
-export function extendLib(R, id, opts, key, hooks, o = {}) {
-  if (isBare(R) || !R.extend) return null;
-  try {
-    const m = R.extend(R.material(id, opts), `city:${key}`, s => { inject(s, hooks); }, { shadow: false, ...o });
-    return m && lands(m, hooks) ? m : null;
-  } catch (e) { console.warn('city: R.extend failed', e); return null; }
-}
-
 export function depthMaterials(key, hooks) {
   const h = { vhead: hooks.vhead, vertex: hooks.vertex, uniforms: hooks.uniforms, defines: (hooks.defines || '') + '\n#define CY_DEPTH', fhead: hooks.depthHead, fstart: hooks.depthClip };
   const d = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }), p = new THREE.MeshDistanceMaterial();
   for (const m of [d, p]) { m.onBeforeCompile = s => { inject(s, h); }; m.customProgramCacheKey = () => `citydepth:${key}`; }
   return [d, p];
-}
-
-export function lib(R, id, o) {
-  try { return R.material(id, o || {}); } catch { return new THREE.MeshStandardMaterial({ color: o?.color ?? 0x777777 }); }
 }
 
 export function setting(R, k) { const v = R.settings?.[k]; return v === undefined ? 1 : +v; }

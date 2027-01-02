@@ -41,7 +41,7 @@ All 13 styles in `STYLES`. The front faces local +Z unless a neighbour stands ag
 - `twist` turns the top relative to the base, partly storey by storey. `lean` tilts the top toward local +Z; `leanDir` turns that direction.
 - `morph` lets `style2` consume `style`. `morphMode` picks the path: 0 rising spiral, 1 falling spiral, 2 outward from the middle, 3 across.
 - `glow` and `strain` light the edges and seams. `damage` opens breaches and knocks ornaments askew.
-- `tunable` or `walk` gives a flat, plumb roof at `y + h` with a 0.45 m parapet and a little clutter in the corners.
+- `walk`, or `tunable` declared in the set, gives a flat, plumb roof at `y + h` with a 0.45 m parapet and a little clutter in the corners.
 - `crown` forces one of `CROWNS`: `none flat clutter tank billboard deco spire lantern gothic pinnacles mansard gable turret roofsign cupola mast penthouse chimneys balustrade hip theatre falsefront works sawtooth clock pyramid`.
 - `hero: true` favours full detail; `lod` 0, 1 or 2 pins it.
 
@@ -86,7 +86,7 @@ Without `roads`, a `grid` city gets its own streets and hand-placed buildings ge
 | `boat` | 1.45 × 0.8 × 3.9 | waterline 0.12 m up | 3, rower first |
 | `ferry` | 10 × 10 × 40 | waterline at 0, deck at 1.8 m | 4 |
 
-Options: `variant` (name or index), `color`, `color2`, `seed`, `text` (route or livery), `labels`, `lights`, `cabin`, `beacon`, `door`, `beam` (real lights on or off), `shadow`, `clearGlass`, `swell`, `lod`, `contact`. A bright red `truck` is a fire engine.
+Options: `variant` (name or index), `color`, `color2`, `seed`, `text` (route or livery), `labels`, `lights`, `cabin`, `beacon`, `door`, `beam` (real lights on or off), `shadow`, `clearGlass`, `swell`, `lod`, `contact`. A bright red `truck` is a fire engine. Cars parked with `k.car` are drawn in one piece until driven; `dynamic: true` builds them in parts from the start.
 
 `userData`:
 
@@ -126,7 +126,7 @@ The walled city adrift in space over its machinery. **Radius 250 m** (`ORBIT_RAD
 
 - `breach` opens a hole in the wall at `[0, 20, 250]`, facing +Z.
 - `ocean` spreads a sea from the wall out to 425 m, 6 m below the ground, and swallows the machinery.
-- `shore` raises headlands and islands. Left unset, it follows the last part of `ocean`; `autoShore: false` prevents that.
+- `shore` raises headlands and islands. Left unset in a vista made directly, it follows the last part of `ocean`. Placed with `k.vista` it waits to be set. `autoShore` overrides either.
 - `tilt` rolls the disc 0.22 rad and reveals the star. `dawn` brings daylight. `chaos` churns the towers.
 - Options: `radius`, `seed`, `sunBearing` (yaw toward the star, default -2.75), `tiltBearing`, `stars` (off when placed with `k.vista`).
 

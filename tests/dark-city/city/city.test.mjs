@@ -350,6 +350,15 @@ test('view options switch off streets, traffic and ground', async () => {
   assert.equal(w.root.getObjectByName('city:streets'), undefined); w.dispose();
 });
 
+test('a tower keeps its shape when a task takes hold of it', async () => {
+  const R = stub(), city = new City({ buildings: [{ id: 'a', style: 'deco', w: 20, d: 20, h: 60 }, { id: 'b', x: 50, w: 8, d: 8, h: 2, tunable: true }] });
+  city.get('a').tunable = true;
+  const v = await C.createCityView(R, city, { streets: false, traffic: false }), P = id => v.buildings.items.get(city.get(id)).A.P;
+  assert.equal(P('a').walk, false); assert.equal(P('b').special, 'lift');
+  const was = P('a'); city.get('a').tunable = false; v.update(0.1); assert.equal(P('a'), was);
+  v.dispose();
+});
+
 test('only masses driven into each other grind', async () => {
   const R = stub(), city = new City({ buildings: [{ id: 'a', x: 0, w: 10, d: 10 }, { id: 'b', x: 10.2, w: 10, d: 10 }, { id: 'c', x: -30, w: 10, d: 10 }] });
   const v = await C.createCityView(R, city, { streets: false, traffic: false }), it = id => v.buildings.items.get(city.get(id));
@@ -395,6 +404,17 @@ test('every vehicle has seats, moves and can be cloned', async () => {
   assert.equal(R.lights.size, 0);
 });
 
+test('parked cars are one piece until something moves them', async () => {
+  const R = stub(), op = { t: 'car', x: 5, z: 9, lod: 0, beam: true };
+  const a = await C.vehicle(R, 'sedan', op); R.world.add(a); a.userData.update(0, { speed: 0, lights: 0 });
+  assert.deepEqual(Object.keys(a.userData.parts), ['body']);
+  const g = new THREE.Group(); g.userData.dynamic = true; R.world.add(g);
+  const b = await C.vehicle(R, 'sedan', op); g.add(b);
+  assert.ok(b.userData.parts.doorL && b.userData.parts.body.parent === b);
+  a.userData.update(0.1, { speed: 5, door: 1 }); assert.ok(a.userData.parts.doorL);
+  a.userData.dispose(); b.userData.dispose(); assert.equal(R.lights.size, 0);
+});
+
 test('every street prop loads and answers', async () => {
   const R = stub(), P = await load('streetprops.bin');
   for (const kind of C.STREET_PROPS) {
@@ -431,6 +451,11 @@ test('vistas answer to their settings and measure as documented', async () => {
     if (kind === 'orbit') { assert.equal(v.state.ocean, 0.5); assert.ok(v.disc.quaternion.w < 1); assert.equal(v.anchors.breach[2], C.ORBIT_RADIUS); }
     v.dispose();
   }
+  // in a set the shore waits for its own task
+  const v = await C.createVista(R, 'orbit', { t: 'vista' }), land = () => v.root.getObjectByName('shore').visible;
+  v.set({ ocean: 1 }); v.update(0.1); assert.equal(land(), false);
+  v.set({ shore: 0.5 }); v.update(0.1); assert.equal(land(), true);
+  v.dispose();
   assert.equal(R.world.children.length, 0); assert.equal(R.lights.size, 0);
 });
 

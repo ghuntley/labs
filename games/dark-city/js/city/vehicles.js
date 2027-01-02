@@ -51,30 +51,41 @@ export async function vehicle(R, kind = 'sedan', o = {}) {
     if (kind === 'truck') labels.side ??= lv.r.pick(WORDS);
     if (ROUTES[kind]) labels.route ??= lv.r.pick(ROUTES[kind]);
   }
-  const ob = lib.object(P, name, { tint: lv.tint, tint2: lv.tint2, coat: road, seed: (seed * 0.13) % 1, text: o.text, labels, clearGlass: o.clearGlass });
-  const { root, parts, u, meta } = ob;
+  // A car left at the kerb is drawn in one piece. Should it turn out to belong to something that moves, it is rebuilt in parts.
+  let merged = parked && road && !o.dynamic && !o.door;
+  const make = () => lib.object(P, name, { merged, tint: lv.tint, tint2: lv.tint2, coat: road, seed: (seed * 0.13) % 1, text: o.text, labels, clearGlass: o.clearGlass });
+  let ob = make();
+  const { root, meta } = ob; let { parts, u } = ob;
   root.name = 'vehicle:' + kind; root.userData.dynamic = true;
   const fire = lv.model === 'fireTruck';
   const st = { lights: o.lights === undefined ? 1 : +o.lights, door: 0, doorT: 0, t: seed % 10, speed: 0, roll: 0, pitch: 0, brake: 0, beacon: o.beacon ?? (fire ? 1 : 0), dist: 0, row: 0, ph: 0, yaw: null, steer: 0, cabin: o.cabin ?? 1 };
   st.beacon = +st.beacon;
-  const all = Object.values(parts), of = k => all.filter(p => p.userData.part.kind === k);
-  const wheels = of('wheel'), doors = [...of('door'), ...of('slide')], oars = of('oar');
-  const body = parts.body;
+  let wheels, doors, oars, body;
+  const find = () => {
+    const all = Object.values(parts), of = k => all.filter(p => p.userData.part.kind === k);
+    wheels = of('wheel'); doors = [...of('door'), ...of('slide')]; oars = of('oar'); body = parts.body;
+  };
+  find();
 
   const handles = [], level = R.q?.level ?? 0, full0 = P.models[lv.model] || meta;
   const real = o.beam ?? (!isBare(R) && level >= 1);
   const add = (spec, k, what) => { try { const h = R.light({ parent: root, intensity: k, ...spec }); if (h) handles.push({ h, k, what }); } catch {} };
-  if (real && (road || kind === 'train') && (o.beam || level >= 2 || kind === 'train')) {
-    const h = meta.heads?.[0] || [0.6, 0.8, 2.3];
-    add({ type: 'spot', pos: [0, h[1], h[2] + 0.3], target: [0, 0, h[2] + 14], color: 0xffe2b0, range: 32, angle: 0.42, penumbra: 0.6, shadow: !!o.shadow }, TUNE.headK, 'head');
-  }
-  if (real && full0.cabinLight) {
-    const c = full0.cabinLight;
-    if (kind === 'ferry') for (const x of [-7, 7]) add({ type: 'point', pos: [x, 5, 0], color: 0xffc880, range: 45 }, TUNE.ferryK, 'cabin');
-    else if (kind === 'boat') add({ type: 'point', pos: [c[0], c[1] + 0.1, c[2]], color: 0xffb060, range: 9, flicker: 'candle' }, 5, 'cabin');
-    else if (car) add({ type: 'point', pos: c, color: 0xffd0a0, range: 2.6, haze: 0, bounce: false }, TUNE.cabinK, 'cabin');
-    else add({ type: 'point', pos: c, color: 0xffe0b0, range: kind === 'train' ? 14 : 9 }, kind === 'train' ? 16 : 10, 'cabin');
-  }
+  let lit = false;
+  const light = () => {
+    if (lit || !real) return; lit = true;
+    if ((road || kind === 'train') && (o.beam || level >= 2 || kind === 'train')) {
+      const h = meta.heads?.[0] || [0.6, 0.8, 2.3];
+      add({ type: 'spot', pos: [0, h[1], h[2] + 0.3], target: [0, 0, h[2] + 14], color: 0xffe2b0, range: 32, angle: 0.42, penumbra: 0.6, shadow: !!o.shadow }, TUNE.headK, 'head');
+    }
+    if (full0.cabinLight) {
+      const c = full0.cabinLight;
+      if (kind === 'ferry') for (const x of [-7, 7]) add({ type: 'point', pos: [x, 5, 0], color: 0xffc880, range: 45 }, TUNE.ferryK, 'cabin');
+      else if (kind === 'boat') add({ type: 'point', pos: [c[0], c[1] + 0.1, c[2]], color: 0xffb060, range: 9, flicker: 'candle' }, 5, 'cabin');
+      else if (car) add({ type: 'point', pos: c, color: 0xffd0a0, range: 2.6, haze: 0, bounce: false }, TUNE.cabinK, 'cabin');
+      else add({ type: 'point', pos: c, color: 0xffe0b0, range: kind === 'train' ? 14 : 9 }, kind === 'train' ? 16 : 10, 'cabin');
+    }
+  };
+  if (!merged || o.lights || o.beam) light();
   if (road && o.contact !== false) try { R.contact?.(root, { size: [meta.size[0] * 1.35, meta.size[2] * 1.2], k: 0.7 }); } catch {}
 
   const ud = root.userData;
@@ -86,7 +97,18 @@ export async function vehicle(R, kind = 'sedan', o = {}) {
   ud.seat = (n, drop = 0) => { const i = typeof n === 'number' ? n : ['drive', 'pass', 'back', 'back2'].indexOf(n), s = ud.seats[i] || ud.seats[0]; return s ? [s[0], s[1] - drop, s[2]] : null; };
   ud.size = meta.size; attach(root, 'parts', parts); ud.exits = full.exits; ud.smoke = full.smoke; ud.floor = full.floor ?? full.deck;
   const e = new THREE.Euler();
+  const wake = () => {
+    if (!merged) return;
+    merged = false; root.removeEventListener('added', placed);
+    for (const p of Object.values(parts)) p.removeFromParent();
+    ob.dispose(); ob = make(); ({ parts, u } = ob);
+    root.add(...ob.root.children.slice()); attach(root, 'parts', parts); find(); light();
+  };
+  const placed = () => { for (let p = root.parent; p; p = p.parent) if (p.userData.dynamic) { wake(); ud.update(0, { snap: true }); return; } };
+  if (merged) root.addEventListener('added', placed);
   ud.update = (dt = 0, s = {}) => {
+    if (merged && (dt > 0 || s.speed || s.door)) wake();
+    if (merged && +s.lights > 0) light();
     st.t += dt;
     const speed = s.speed ?? 0, acc = dt > 0 ? clamp((speed - st.speed) / dt, -12, 12) : 0; st.speed = speed; st.dist += speed * dt;
     if (s.lights !== undefined) st.lights = +s.lights;

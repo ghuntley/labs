@@ -339,9 +339,9 @@ export class Models {
     const d = 1 - night; this.U.uKSky.value.set(0.16 + d * 0.6, 0.2 + d * 0.7, 0.22 + d * 0.9); this.U.uKGnd.value.set(0.05 + d * 0.2, 0.04 + d * 0.18, 0.03 + d * 0.15);
   }
 
-  // Decoded geometry of one model, split per part (and glass apart) or whole.
+  // Decoded geometry of one model, split per part (and glass apart) or whole. split 'merged' keeps glass apart only.
   geometry(P, name, split) {
-    const key = name + (split ? '|s' : '|w'); let g = this.geos.get(key); if (g) return g;
+    const key = name + (split === 'merged' ? '|m' : split ? '|s' : '|w'); let g = this.geos.get(key); if (g) return g;
     const M = P.models[name]; if (!M) return null;
     const { v0, nv, i0, ni, lo, ext } = M, tot = P.total;
     const pos = new Float32Array(nv * 3);
@@ -365,7 +365,7 @@ export class Models {
     if (!split) g = { meta: M, geo: mk(idx) };
     else {
       const col = attrs.aCol.array; g = { meta: M, parts: [] };
-      for (const p of M.parts) {
+      for (const p of split === 'merged' ? [{ name: 'body', pivot: [0, 0, 0], start: 0, count: ni }] : M.parts) {
         const solid = [], glass = [];
         for (let i = p.start; i < p.start + p.count; i += 3) (col[idx[i] * 4 + 3] === this.glassId ? glass : solid).push(idx[i], idx[i + 1], idx[i + 2]);
         g.parts.push({ ...p, solid: solid.length ? mk(solid) : null, glass: glass.length ? mk(glass) : null });
@@ -388,9 +388,10 @@ export class Models {
     return { u, mat, glass: () => this.glassMat ||= hostMaterial(this.R, `glass${this.level}`, this.hooks(false, true, u), { units: 3, side: THREE.DoubleSide, params: { transparent: true, depthWrite: false } }) };
   }
 
-  // Builds an Object3D with a child per moving part. o.still folds every part into one mesh and shares the material.
+  // Builds an Object3D with a child per moving part. o.still folds every part into one mesh and shares the material;
+  // o.merged folds them too but keeps glass and material of its own.
   object(P, name, o = {}) {
-    const G = this.geometry(P, name, !o.still); if (!G) return null;
+    const G = this.geometry(P, name, o.merged ? 'merged' : !o.still); if (!G) return null;
     const root = new THREE.Group(); root.name = name;
     const parts = {}, shadows = (this.R.q?.shadows || 0) > 0, own = [];
     let one;

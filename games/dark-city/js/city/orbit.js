@@ -234,16 +234,16 @@ void main(){
   vec4 w1 = texture2D(tW, q * 0.011 + vec2(uT * 0.006, uT * 0.003)), w2 = texture2D(tW, q.yx * 0.027 - vec2(uT * 0.01, 0.004));
   vec2 gr = vrot(-turn) * ((w1.rg - 0.5) + (w2.gr - 0.5) * 0.6);
   float h = w1.b * 0.6 + w2.b * 0.4;
-  float wind = a + t * 2.6 - uT * 0.03;
-  float sw = texture2D(tW, vrot(t * 1.2) * q * 0.004).a;
-  float arms = smoothstep(0.25, 0.95, (0.5 + 0.5 * sin(wind * 5.0 + t * 7.0 + big * 9.0)) * 0.5 + sw * 0.75);
+  float wind = a + t * 1.1 - uT * 0.03;
+  float sw = texture2D(tW, vrot(t * 0.8) * q * 0.004).a * 0.65 + texture2D(tW, vrot(t * 0.8 + 1.0) * q * 0.013).a * 0.35;
+  float arms = smoothstep(0.2, 1.0, (0.5 + 0.5 * sin(wind * 7.0 + big * 8.0)) * 0.35 + sw * 0.85);
   float calm = smoothstep(0.6, 1.0, uOcean);
   float rough = mix(1.2, 0.7, calm);
   vec3 nL = normalize(vec3(-gr.x * rough, 1.0, -gr.y * rough));
   float nv = max(dot(nL, V), 0.0), F = 0.02 + 0.98 * pow(1.0 - nv, 5.0);
   vec3 Rf = reflect(-V, nL);
   vec3 deep = mix(vec3(0.004, 0.016, 0.04), vec3(0.008, 0.035, 0.065), uDawn);
-  vec3 body = deep * (0.7 + 0.6 * h) * (0.5 + arms * 1.2) + uKeyC * vec3(0.006, 0.02, 0.045) * arms * arms + uSunC * vec3(0.003, 0.008, 0.012) * arms;
+  vec3 body = deep * (0.7 + 0.6 * h) * (0.75 + arms * 0.7) + uKeyC * vec3(0.005, 0.016, 0.034) * (0.25 + arms * arms * 0.8) + uSunC * vec3(0.003, 0.008, 0.012) * (0.3 + arms * 0.7);
   body += mix(vec3(0.0, 0.012, 0.02), vec3(0.01, 0.05, 0.05), uDawn) * uShore * exp(-t * 7.0);
   vec3 sky = mix(uHaze * 0.12, uHaze * 0.6, pow(1.0 - max(Rf.y, 0.0), 4.0));
   float toSun = max(dot(Rf, uSunR), 0.0);
@@ -439,6 +439,8 @@ export async function createOrbit(R, o = {}) {
   pinBounds(root, radius, -radius, radius * 0.3);
   (o.parent || R.world).add(root);
 
+  // the story raises the shore as a task of its own, so a vista placed in a set waits to be told
+  const autoShore = o.autoShore ?? !o.t;
   const S = { tilt: 0, ocean: 0, breach: 0, dawn: 0, shore: null, chaos: 0, t: 0, work: 0, spin: 0 };
   // The world rolls about the line of sight of the usual cameras, so that the turn reads in profile
   // and the face of the city stays in view.
@@ -461,7 +463,7 @@ export async function createOrbit(R, o = {}) {
     update(dt = 0, camera = R.camera) {
       if (dt > 0) S.started = true; S.t += dt; S.work = damp(S.work, 0, 0.8, dt);
       const mo = R.settings?.motion ?? 1;
-      const shore = S.shore ?? smooth((S.ocean - 0.6) / 0.4) * (o.autoShore === false ? 0 : 1);
+      const shore = S.shore ?? (autoShore ? smooth((S.ocean - 0.6) / 0.4) : 0);
       const dawn = S.dawn, tilt = smooth(S.tilt);
       u.uT.value = S.t; u.uOcean.value = S.ocean; u.uShore.value = shore; u.uBreach.value = S.breach; u.uDawn.value = dawn; u.uWork.value = Math.max(S.work, S.ocean > 0 && S.ocean < 1 ? 0.6 : 0);
 

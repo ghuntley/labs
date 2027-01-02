@@ -1,22 +1,19 @@
 // Every number that shapes how the city looks and moves. Units are in the names.
 export const TUNE = {
   // switches
-  on: { telescope: true, slide: true, wobble: true, tremor: true, sprout: true, grind: true, dust: true, glow: true, cityLight: true, reflections: true, beacons: true, flicker: true },
+  on: { telescope: true, slide: true, wobble: true, tremor: true, sprout: true, grind: true, dust: true, glow: true, cityLight: true, reflections: true, flicker: true },
 
   // layout
-  storeyM: 3.4,
-  storeyMinM: 2.9,
-  storeyMaxM: 4.3,
   rebuildWidthRatio: 0.28, // width change that triggers a fresh bay layout
   spareStoreys: 6,
 
   // distance levels, metres at q.city = 1
   nearM: 70,
   midM: 170,
-  farM: 900,
   lodHysteresis: 0.12,
   maxNear: [0, 4, 7, 12, 16],
   maxMid: [6, 18, 30, 48, 64],
+  maxLive: [0, 5, 8, 14, 20], // buildings drawn storey by storey while they move
 
   // transformation
   energyRiseHz: 5,

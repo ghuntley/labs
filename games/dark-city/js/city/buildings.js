@@ -54,7 +54,8 @@ export class Buildings {
 
   layer(it, style, salt = 0) {
     const b = it.b, w = Math.max(1, b.w), d = Math.max(1, b.d);
-    const src = salt || it.replanned ? Object.assign(Object.create(b), { home: { h: b.h > 3 ? b.h : (b.anim?.goal?.h ?? b.goal?.h ?? b.home?.h ?? 20) } }) : b;
+    let src = salt || it.replanned ? Object.assign(Object.create(b), { home: { h: b.h > 3 ? b.h : (b.anim?.goal?.h ?? b.goal?.h ?? b.home?.h ?? 20) } }) : b;
+    if (!!b.tunable !== it.tunable) src = Object.assign(src === b ? Object.create(b) : src, { tunable: it.tunable });
     const P = plan(src, style, { w, d, exposed: it.exposed, front: it.front, salt, skew: this.o.skew, replanned: it.replanned });
     const C = new Courses(P.G, P.S0, P.top); C.reset(b.h);
     return { P, C, style, salt, cache: new Map(), cap: 0 };
@@ -62,6 +63,10 @@ export class Buildings {
 
   add(b, initial) {
     const it = { b, slot: this.tables.b.take(), m: new Motion(b), lod: 2, live: false, key: '', grind: [0, 0, 0, 0], dust: 0, seen: true, fresh: true, blackout: 0 };
+    // Tasks mark whatever they move as tunable. Only what the set declared shapes the building,
+    // so that a tower keeps its crown when the player is asked to mend it.
+    const def = this.city.def, spec = def?.buildings?.find((s, i) => (s.id ?? `b${i}`) === b.id);
+    it.tunable = !!(spec ? spec.tunable : def?.grid && /^g\d+_\d+_/.test(String(b.id)) ? def.grid.tunable : b.tunable);
     it.exposed = this.exposure(b);
     // the front is +Z unless a neighbour stands hard against it
     it.front = it.exposed[0] ? 0 : [2, 1, 3].find(i => it.exposed[i]) ?? 0;
@@ -72,7 +77,7 @@ export class Buildings {
     this.items.set(b, it); this.list.push(it); this.dirty = true;
     return it;
   }
-  sig(b) { return `${b.sign}|${b.crown}|${b.seed}|${!!b.tunable}|${!!b.walk}`; }
+  sig(b) { return `${b.sign}|${b.crown}|${b.seed}|${!!b.walk}|${b.form || ''}`; }
   remove(it) { this.tables.b.give(it.slot); this.items.delete(it.b); this.list.splice(this.list.indexOf(it), 1); this.dirty = true; it.gone = true; this.events.push({ type: 'gone', it }); }
 
   sync(initial) {
@@ -87,10 +92,10 @@ export class Buildings {
   pieces(it, Ly) {
     const b = it.b, P = Ly.P;
     const need = Math.ceil(Math.max(0, Math.max(b.h, b.anim?.goal?.h || 0, b.goal?.h || 0) - P.G) / (P.S0 * 0.86)) + 1;
-    if (need > Ly.cap) { Ly.cap = need + (it.live || b.tunable || b.walk || P.dormant ? TUNE.spareStoreys : 1); Ly.cache.clear(); }
+    if (need > Ly.cap) { Ly.cap = need + (b.tunable || b.walk || P.dormant || (it.live && !b.anim) ? TUNE.spareStoreys : it.live ? 2 : 1); Ly.cache.clear(); }
     const bent = Math.abs(b.twist || 0) > 0.01 || Math.abs(b.lean || 0) > 0.01;
     const dmg = (b.damage || 0) > 0.3;
-    const lod = it.lod, live = it.live && lod < 2;
+    const lod = it.lod, live = it.live && lod < 2 && it.rich !== false;
     const key = `${lod}${live ? 'l' : ''}${bent ? 'b' : ''}${dmg ? 'd' : ''}`;
     let pc = Ly.cache.get(key);
     if (!pc) {
@@ -167,18 +172,24 @@ export class Buildings {
       this.sphere.center.set(b.x, b.y + b.h / 2, b.z); this.sphere.radius = Math.hypot(b.w, b.d, b.h) / 2 + 5;
       it.seen = this.frustum.intersectsSphere(this.sphere);
       let score = d * (it.seen ? 1 : 1.8) * (it.lod === 0 ? 1 - hy : 1) * (b.solid === false ? 1.6 : 1) * (b.hero ? 0.5 : 1);
-      if (it.m.active || it.B) score *= 0.7;
+      if (it.m.active || it.B) score *= it.live && it.rich ? 0.6 : 0.7;
       cand.push([score, it]);
     }
     cand.sort((a, b) => a[0] - b[0]);
-    let n = 0, m = 0, budget = force ? 1e9 : 3;
+    let n = 0, m = 0, budget = force ? 1e9 : 3, rich = TUNE.maxLive[lv] ?? 8;
     for (const [s, it] of cand) {
       let lod = 2; const b = it.b;
-      const area = (b.w + b.d) * Math.min(b.h, 80) / 600, cost = clamp(area, 0.5, 2.5);
-      if (s < nearM * (it.lod === 0 ? 1 + hy : 1) && n + cost <= maxN + 0.5) { lod = 0; n += cost; }
+      const area = (b.w + b.d) * Math.min(b.h, 160) / 600, cost = clamp(area, 0.5, 5) * (it.live ? 1.5 : 1);
+      // the nearest is always drawn in full
+      if (s < nearM * (it.lod === 0 ? 1 + hy : 1) && maxN > 0 && (n === 0 || n + cost <= maxN + 0.5)) { lod = 0; n += cost; }
       else if (s < midM * (it.lod <= 1 ? 1 + hy : 1) && m < maxM) { lod = 1; m++; }
-      if ((it.m.active || it.B) && lod === 2 && lv > 0 && s < midM * 1.8) lod = 1;
+      const busy = it.m.active || !!it.B;
+      if (busy && lod === 2 && lv > 0 && rich > 0 && s < midM * 1.8) lod = 1;
       if (b.lod !== undefined) lod = b.lod;
+      // only so many can be worked storey by storey; the rest move as whole masses
+      const r = !busy || lod === 0 || !!it.B || b.lod !== undefined || (rich > 0 && (it.seen || it.dist < 30 || (it.live && it.rich)));
+      if (busy && r) rich--;
+      if (r !== (it.rich !== false)) { it.rich = r; if (it.live) this.dirty = true; }
       if (lod !== it.lod) { if (lod < it.lod && budget-- <= 0) { this.lodClock = 1; continue; } it.lod = lod; this.dirty = true; }
     }
   }
@@ -197,7 +208,7 @@ export class Buildings {
       this.restyle(it, dt);
       const live = (m.active || !!it.B) && this.level > 0;
       if (live !== it.live) { it.live = live; this.dirty = true; }
-      if (m.started) this.events.push({ type: 'start', it });
+      if (m.started) { this.events.push({ type: 'start', it }); this.lodClock = 1; }
       if (m.stopped) this.events.push({ type: 'stop', it });
       let ch = moving || it.fresh || !!it.auto || !!it.touch; it.touch = false;
       if (it.B !== it.wasB) { it.wasB = it.B; ch = true; if (!it.B) this.events.push({ type: 'restyled', it }); }

@@ -298,7 +298,7 @@ function dress(B, P, t, ti, faces, k1, yTop) {
         F.prop('orielFoot', u, yOf(P, kB - 1) - 0.9, 0, { sc: [sx, 0.9, 1], ...trim, f: F_ATTACH });
       }
     }
-    if (P.balcony && main) for (let k = t.k0 + 1; k < k1; k++) {
+    if (P.balcony && main) for (let k = t.k0 + 1; k < Math.min(k1, lod ? 14 : k1); k++) {
       if (k % 2 && P.r % 2) continue;
       for (let c = (k + P.r) % 2; c < cols; c += P.r % 3 ? 2 : 3) F.prop(lod === 0 ? 'balcony' : 'balconyLo', -span / 2 + (c + 0.5) * cw, yOf(P, k) + S0 * P.win.sill - 0.16, 0, { sc: [Math.min(1, cw / 3.1), 0.9, 0.8], ...trim, f: F_ATTACH | F_LOOSE });
     }
@@ -708,7 +708,7 @@ function crown(B, P) {
         B.flags = F_SPROUT; }
       const ns = c === 'works' ? r.int(1, 3) : 1;
       for (let i = 0; i < ns; i++) { const [x, z] = at(-0.6 + i * 0.45 + r.range(0, 0.1), -0.55), k = r.range(0.7, 1.2), hh = r.range(0.6, 1.2);
-        sp(0.2 + i * 0.25).prop('stack', x, 0, z, { sc: [k, hh, k], s: 'brickDark', c: 0x5a4038 }); B.smoke.push([x, 30 * hh, z]); }
+        if (lod === 2) sp(0.2 + i * 0.25).put('cyl8', x, 0, z, 3.4 * k, 30 * hh, 3.4 * k, { s: 'brickDark', c: 0x5a4038, f: F_RIGID }); else sp(0.2 + i * 0.25).prop('stack', x, 0, z, { sc: [k, hh, k], s: 'brickDark', c: 0x5a4038 }); B.smoke.push([x, 30 * hh, z]); }
       if (c === 'works') {
         const [x, z] = at(0.4, 0.35); sp(0.5);
         if (r() < 0.5) { for (let i = 0; i < 2; i++) { B.put('cyl', x - i * 5, 0, z, 4.2, 6, 4.2, { s: 'metal', c: 0x6a5a50, f: F_RIGID }); B.put('dome', x - i * 5, 6, z, 4.2, 1.2, 4.2, { s: 'metal', c: 0x5a4a40, f: F_RIGID }); } }

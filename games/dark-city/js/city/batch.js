@@ -1,6 +1,6 @@
 // Instanced drawing of building pieces and the tables the shaders read.
 import * as THREE from '../vendor/three.js';
-import { STRIDE, REC, FREC } from './layout.js';
+import { STRIDE, REC, FREC, F_BIG } from './layout.js';
 
 // One float texture holds every building record and every facade descriptor.
 export class Store {
@@ -98,13 +98,26 @@ export class BatchSet {
     this.root = root; this.templates = templates; this.mats = mats; this.shadows = shadows; this.batches = new Map();
   }
   begin() { for (const b of this.batches.values()) b.n = 0; }
+  // variant 1 is for a building changing style; only its large masses need cutting per pixel.
   add(list, variant = 0, slot = -1, layer = 0) {
     for (const p of list.parts) {
-      const tpl = this.templates[p.tpl], v = tpl.cut ? 1 : variant, key = v ? p.tpl + '!' : p.tpl;
-      let b = this.batches.get(key); if (!b) this.batches.set(key, b = new Batch(this, tpl, v));
-      const o = b.n; b.push(p.data, 0, p.n);
-      if (slot >= 0) for (let i = 0; i < p.n; i++) { const j = (o + i) * STRIDE; b.arr[j + 7] = slot; if (layer) b.arr[j + 8] += 32; }
+      const tpl = this.templates[p.tpl];
+      if (variant && !tpl.cut) {
+        if (!p.split) {
+          const big = [], small = [];
+          for (let i = 0; i < p.n; i++) (p.data[i * STRIDE + 8] & F_BIG ? big : small).push(i);
+          const take = ix => { const d = new Float32Array(ix.length * STRIDE); ix.forEach((i, j) => d.set(p.data.subarray(i * STRIDE, (i + 1) * STRIDE), j * STRIDE)); return { data: d, n: ix.length }; };
+          p.split = !big.length ? [{ data: p.data, n: p.n }, null] : !small.length ? [null, { data: p.data, n: p.n }] : [take(small), take(big)];
+        }
+        for (let v = 0; v < 2; v++) if (p.split[v]) this.put(p.tpl, tpl, v, p.split[v], slot, layer);
+      } else this.put(p.tpl, tpl, tpl.cut ? 1 : 0, p, slot, layer);
     }
+  }
+  put(name, tpl, v, p, slot, layer) {
+    const key = v ? name + '!' : name;
+    let b = this.batches.get(key); if (!b) this.batches.set(key, b = new Batch(this, tpl, v));
+    const o = b.n; b.push(p.data, 0, p.n);
+    if (slot >= 0) for (let i = 0; i < p.n; i++) { const j = (o + i) * STRIDE; b.arr[j + 7] = slot; if (layer) b.arr[j + 8] += 32; }
   }
   end() { let n = 0, tris = 0, calls = 0; for (const b of this.batches.values()) { b.end(); n += b.n; if (b.n) { calls++; tris += b.n * b.tpl.tris; } } this.stats = { pieces: n, tris, calls }; }
   dispose() { for (const b of this.batches.values()) { b.mesh.removeFromParent(); b.geo.dispose(); } this.batches.clear(); }
