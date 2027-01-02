@@ -91,6 +91,9 @@ test('scoring and saves', () => {
   const t = P.tally(st, { beats: 4 }); assert.equal(t.grade, 4);
   assert.ok(P.tally({ ...st, deaths: 5 }, { beats: 4 }).grade < 4); assert.equal(P.tally(st, { beats: 4, skips: 3 }).grade, 1);
   assert.ok(P.tally({ ...st, score: 1e9 }).score <= 999999);
+  // par levels quiet and loud chapters
+  const quiet = P.tally({ ...st, score: 400 }, { beats: 4, par: 400 }), loud = P.tally({ ...st, score: 12000 }, { beats: 4, par: 12000 });
+  assert.equal(quiet.score, loud.score); assert.equal(quiet.grade, 4); assert.equal(P.tally({ ...st, score: 100 }, { beats: 4, par: 400 }).grade, 3);
   let d = P.complete(blankSave(), 0, t); d = P.complete(d, 0, { score: 10, grade: 1 });
   assert.ok(validSave(d)); assert.equal(d.g[0], '4'); assert.equal(d.ch, 1); assert.equal(P.cleared(d), 1);
   assert.ok(validSave(P.complete(d, 28, t))); assert.ok(validSave(P.at(d, 99, 99)));
