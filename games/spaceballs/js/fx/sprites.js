@@ -231,7 +231,7 @@ export function veilReset() {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3));
   const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ vertexShader: FSQ_VERT, fragmentShader: 'void main(){ gl_FragColor=vec4(0.,0.,0.,1.); }', transparent: true, depthTest: false, depthWrite: false,
     blending: THREE.CustomBlending, blendSrc: THREE.ZeroFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.ZeroFactor }));
-  m.frustumCulled = false; m.renderOrder = 9; m.visible = false; return m;
+  m.frustumCulled = false; m.renderOrder = 9; m.visible = false; m.userData.reactive = 0; return m;
 }
 
 export class Batch {

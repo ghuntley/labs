@@ -51,9 +51,7 @@ try {
     if (key !== opened) { await p.evaluate(q => window.__CAP__.open({ query: q }), key); opened = key; }
     await p.evaluate(async j => {
       const C = window.__CAP__, g = C.g, V = C.V, s = j.s || 1;
-      g.emitters.clear(); V.fx.clear(); V.fx.age = 1; V.R.flashes = [];
-      // skipping draws nothing, so age the flashes by hand
-      if (!V.fx.aged) { V.fx.aged = true; const up = V.fx.update.bind(V.fx); V.fx.update = (dt, g) => { up(dt, g); if (V.fx.skipping) for (const f of V.R.flashes || []) f.life -= dt; }; }
+      g.emitters.clear(); V.fx.clear(); V.fx.age = 1;
       for (const q of [...g.props.values()]) if (q.id.startsWith('fxt')) q.remove();
       g.fxtStop?.(); g.fxtStop = null;
       const [a, b] = [...g.actors.values()], space = g.set.floor === null;
@@ -87,7 +85,7 @@ try {
     for (const t of times) {
       const r = await p.evaluate(async d => {
         const C = window.__CAP__, F = C.V.fx.fx, info = C.V.R.r.info;
-        C.V.fx.skipping = true; if (d > 0) await C.skip(d); C.V.fx.skipping = false;
+        if (d > 0) await C.skip(d);
         info.autoReset = false; info.reset(); await C.step(1 / 60, 1); const calls = info.render.calls; info.autoReset = true;
         return { calls, n: F.glow.g.instanceCount + F.soft.g.instanceCount + F.icon.g.instanceCount, err: C.info().errors };
       }, Math.max(0, t - now)); now = t;

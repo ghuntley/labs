@@ -22,6 +22,6 @@ export function adopt(mat, family = 'other') {
   const own = mat.onBeforeCompile, key = mat.customProgramCacheKey;
   mat.userData.family = family;
   mat.onBeforeCompile = function (sh, r) { own.call(this, sh, r); SEAMS.light?.(sh, this, family); };
-  mat.customProgramCacheKey = function () { const k = key === THREE.Material.prototype.customProgramCacheKey ? own.toString() : key.call(this); return SEAMS.lightKey ? `${k}|${SEAMS.lightKey}|${family}` : k; };
+  mat.customProgramCacheKey = function () { const k = key === THREE.Material.prototype.customProgramCacheKey ? own.toString() : key.call(this); return SEAMS.lightKey ? `${k}|${SEAMS.lightKey}|${family}${SEAMS.lightTag ? SEAMS.lightTag(this) : ''}` : k; };
   return mat;
 }

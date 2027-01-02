@@ -2,7 +2,7 @@
 
 Every builder method, material, decal, look and uniform of the baseline still works. This file covers what was added.
 `tests/spaceballs/gfx/gallery.js` builds a showroom with most of it; render them with `node tests/spaceballs/gfx/shoot.mjs`.
-`node --test tests/spaceballs/gfx/gfx.test.mjs` checks compatibility and that everything builds; `node tests/spaceballs/gfx/cost.mjs` measures each quality tier. `WEBKIT=1` runs the captures in Playwright's WebKit.
+`node --test tests/spaceballs/gfx/*.test.mjs` checks compatibility, lighting logic and that everything builds; `node tests/spaceballs/gfx/cost.mjs` measures each quality tier. `WEBKIT=1` runs the captures in Playwright's WebKit.
 
 | File | Holds |
 | --- | --- |
@@ -12,6 +12,10 @@ Every builder method, material, decal, look and uniform of the baseline still wo
 | `materials.js`, `library.js` | `material(name)`, `MATERIALS`, `U`, `look`, `patch`, the surface table |
 | `build.js`, `dress.js`, `shapes.js` | `Builder` and its dressing tools |
 | `decals.js`, `marks.js`, `cards.js`, `fonts.js` | decals, markings and labels, light cards, signage faces |
+| `taa.js`, `taashaders.js`, `velocity.js`, `redraw.js` | temporal antialiasing, upscaling, motion vectors and motion blur |
+| `shotlight.js`, `light.js`, `seams.js` | light on the people in a shot, and how it reaches every material |
+| `meter.js`, `trims.js`, `fit.js`, `probe.js` | metered exposure, per-place corrections, grade trims |
+| `tuning.js` | `GT` numbers and `GON` switches for all of the above |
 | `ground.js`, `kit.js`, `relief.js`, `contact.js` | terrain and water, Blender models, edge measuring, contact shadows |
 
 ## Surfaces
@@ -92,7 +96,7 @@ Scattered clutter thins out on lower tiers. None of it collides; add `walls` to 
 
 ## Good interiors
 
-The key light of an interior is a shadow-casting sun that shines through the shell. To make that read as room light:
+Where no bake is active, the key light of an interior is a shadow-casting sun that shines through the shell. To make that read as room light:
 
 1. Build walls, floor and ceiling with `B.room` or `{ shell: true }`. The largest `B.room` (or `def.room`) gives the renderer the room's box, which darkens corners, lets light fall off toward the ceiling and gathers the key into soft pools.
 2. Static pieces wholly in the top third of the room stop casting shadows, so beams and ducts leave no bars on the floor. Pass `{ shadow: true }` to keep one, or `B.lighting({ overhead: true })` for all.
@@ -108,10 +112,138 @@ All ids in `core/vocab.js`, plus `hangar engine infrared sunset overcast nebula 
 Fields added: `counter`, `counterC` (shadowless fill light), `fillC`, `rimC`, `iblSat`, `iblRot`, `expK`, `grain`, `halation`, `aberr`, `heat` (shimmer), `lampK`, `lampTint`, `pulse` (throbbing key), `corners`, `ceilFall`, `pools`, `skySat`, `polar: [zenith, horizon, k]` (a polarizing filter that deepens a clear sky without changing the light), `horGlow`, `horGlowFall`, `neb` (nebula strength), `band` (galactic band colour), `sunAt: [az, el]`, `sunDisc`, `starfield` (stars on a `grad` sky).
 `bodies: [[az, el, radius, color, kind]]` kinds: 0 moon, 1 planet, 2 sun, 3 eclipse, 4 gas giant, 5 ringed giant.
 
+## Shot lighting
+
+In staged shots the renderer keys the subject (`R.shot.subject`, and `R.shot.with` or the people beside them) from the side or three-quarter. Side, height and colour lean toward the strongest nearby source in the set. The scene's own light is turned down on those people only, and a controlled fill and one restrained rim complete the rig. On `medium` and up the key casts a real shadow across the face. Flashes, blades and other effect lights are never turned down. `SEAMS.shot.on` is set, so the old lens-side key is off.
+
+```js
+g.cam.frame(starr, 'close', { light: 'side' });
+g.cam.shot('cab', { light: { preset: 'soft', key: 1.1 } });
+g.cam.shot({ pos, at, subject: helmet, light: { preset: 'low', side: 'left', from: [3, 2, -1] } });
+g.cam.drive(fn, 0, { subject: 'vespa', light: false });
+// core/direction.js: 'count.3': { kind: 'close', light: { preset: 'hard', ev: -0.3 } }
+// a set's own shot: shots: { cab: { pos, at, fov, light: 'soft' } }
+g.cam.light = { ...g.cam.light, ev: -1 };      // change the current shot's light
+g.shotLight = 'fire';                          // every shot until the set changes (simulation side)
+R.shotLight({ preset: 'soft' });               // the same from view code; null clears
+// defaults for a place: look or env field `shotLight`, or B.lighting({ shotLight })
+env: { shotLight: { from: [4, 2.5, 0], fill: 0.2 } }
+```
+
+Layers apply in this order, each overriding the fields it names: built-in defaults for the look and set, `shotLight` on the look or `env`, `B.lighting({ shotLight })`, `g.shotLight`, `R.shotLight()`, `g.cam.light`.
+
+A description is `false` (off), `true` (on), a number (`gain`), a preset name or an object.
+
+Presets: `auto` `three` `side` `back` `front` `top` `under` `soft` `hard` `low` (low-key, dramatic) `silhouette` `natural` `fire` `moon` `off`.
+
+| field | meaning |
+| --- | --- |
+| `preset` | Starting point. |
+| `strength` | 0..1 blend from the scene's light to the rig. |
+| `gain`, `ev` | Multiplier and stops on all of the rig's light. |
+| `key` | Key level. 1 is a normally exposed face for this place. |
+| `fill` | Light on the shadow side as a share of the key (0.25 is 4:1). |
+| `rim` | Rim level. 1 is the restrained default, 0 none. |
+| `color`, `fillColor`, `rimColor` | Colours. Default: from the motivating source and the room. |
+| `tint` | 0..1 how much of the source's colour the key takes. |
+| `angle`, `elevation` | Degrees. 0 is from the lens, 90 from the side, 180 from behind. |
+| `range` | `[min, max]` degrees within which the motivating source may move `angle`. |
+| `side` | `'left'`/`-1` or `'right'`/`1` on screen, `'short'` (far side of the face) or `'broad'`. |
+| `from` | World point, mark or light `name` that motivates the key. |
+| `pos` | Exact world position of the key. |
+| `motivate` | 0..1 how far the set's sources steer the key. |
+| `dist`, `soft`, `shadow` | Metres from the face, softness (1 normal), `false` or 0..1. |
+| `reach` | Metres over which the key eases off down the body. |
+| `rimAngle`, `rimElevation`, `rimSide` | Rim placement; `rimSide` -1 opposite the key, 1 the same side. |
+| `keep` | Share of the scene's own light left on the subject. |
+| `subject`, `with`, `second` | Who to light, a second person, and that person's share of the key. |
+| `group` | `true` lights everyone near the subject in a wider shot. |
+| `wide` | `true` keeps the rig at any distance, or `[full, none]` frame height in metres. |
+| `lock` | `'world'` holds the direction through the shot, `'camera'` follows the lens. |
+| `play` | Share kept behind the gameplay camera. |
+| `flicker` | `true` or 0..1 for firelight. Near a fire outdoors the rig turns to `fire` by itself; `fire: { ... }` on a look adjusts that. |
+| `fade` | Seconds to ease a change within a shot. Cuts are instant. |
+| `grade` | A grade trim for this shot (below). `{ grade }` alone leaves the light automatic. |
+
+Without a description the rig runs in close and medium shots and fades out in wide ones. A shot that names its own `light` is lit at any distance. Outdoors in daylight the sun stays the key and the rig only adds a little bounce fill.
+
+`R.shotInfo` reports `{ on, strength, subject, second, side, angle, elevation, key, fill, rim, keep, pos, dir, color, source, shadow, preset }`. `SEAMS.shot` carries `subject`, `keyDir`, `key`, `fill`, `rim`.
+
+## Grade trims
+
+`{ ev, contrast, sat, warm, tint, black, vignette, bloom }`, or a bare number for `ev`. `ev` in stops; `contrast`, `sat`, `vignette`, `bloom` multiply; `warm` runs -1..1; `tint` is a colour or `[r, g, b]`; `black` deepens (+) or lifts (-) the darkest values, up to about 0.1. Sources: `light.grade` on a shot, `g.gradeTrim`, `R.gradeTrim(t)`, and `gradeTrim` on a look, `env` or `B.lighting()`.
+
+## Exposure
+
+Exposure is metered per shot within a range set for each place, weighted toward the subject's face. It holds still through flashes and eases gently across cuts. `meter: false` or `meter: { key, adapt, range: [lo, hi] }` on a look, `env` or `B.lighting()` adjusts it. gfx keeps per-set trims in `js/gfx/trims.js` that correct the bright `exp` and `power` values the first release's sets carry. If you rebuild a set and author its light afresh, set `fresh: true` in its look or `B.lighting()` and those legacy corrections step aside. The general balance of each look (less ambient, deeper blacks) stays.
+
+Looks also take `toe` (black point), `shoulder` (highlight roll-off), `pivot` (the grey contrast turns about), `vibrance` and `shadeDesat`. A look, `env` or `B.lighting()` may set `level` (brightness of a lit face), `fill`, `grad`, `contrast`, `direct` and `fillTint` (balance of a shared set's fill lights), `surf` and `surfSat` (tint and saturation of set surfaces) and `lampSat`.
+
+## Baked light
+
+The interface below is settled; the baker and the first bakes land in the next change.
+
+`node tests/spaceballs/gfx/bake/bake.mjs [set[:variant] ... | all]` builds each set in a headless browser, captures geometry, albedo, emission, lights and sky, path traces it with Embree and writes `assets/gfx/bake/`. Baked light is stored in world space, so it needs no lightmap UVs and survives LOD changes and small edits. When a set has changed a lot since its bake, or has none, the renderer falls back to live light. Ask me for a rebake, or run the command yourself and tell me.
+
+Nothing is required of set authors beyond declaring lights. Optional controls:
+
+```js
+B.light(x, y, z, color, i, range, flicker, {
+  name: 'desk',          // so shot light can say from: 'desk'
+  to: [x, y, z],         // a strip from here to there
+  dir: [0, -1, 0], cone: 70,   // a spot; cone is the full angle in degrees
+  size: 0.3,             // source radius in metres, for softer baked shadows
+  rect: [[hx, 0, 0], [0, 0, hz]], // an area light by its two half axes, emitting along dir
+  bake: 'only',          // 'only': exists in the bake alone. false: stays live and unbaked
+  shadow: true,          // prefer this lamp for a live shadow
+});
+B.lighting({ bake: false | { box: [x0, y0, z0, x1, y1, z1], gain, bounce, emit, sky, sun } });
+mesh.userData.bake = false;      // leave out of the bake (moving or temporary things); 'dynamic' is the same
+mesh.userData.bake = 'occluder'; // blocks light but takes none
+material.userData.bake = { albedo: [r, g, b], emit: [r, g, b], opacity }; // override what is captured
+```
+
+- Every `B.light` and every fixture is baked. There is no limit on how many a set declares; `bake: 'only'` lights cost nothing at runtime. Declare one per visible source, placed just clear of its housing.
+- Emissive surfaces (`glow`, `light`, `neon`, emissive glTF materials, lit layers of `fleet/surf.js`) emit into the bake. Opaque `MeshBasicMaterial` screens count as emitters.
+- Lights that flicker or pulse, and lights switched on later, stay live. Dimming or recolouring baked lights at runtime scales and tints the baked light with them. `R.dim` still works.
+- Transparent and additive things are ignored. Walls and ceilings block light in the bake even where they cast no live shadow.
+- Indoors the bake replaces the sun-through-the-ceiling key, hemisphere and environment fill. Outdoors it adds bounce and sky occlusion and leaves the sun live.
+
+**Shared sets (`sets/stage.js`), proposed to world.** The baker reads `B.out.stage.lights` (and `meta.lights` beyond the live cap) as shadowed point and strip lights with the same falloff. While a bake is active gfx replaces their diffuse contribution and the `uSky`/`uGnd` gradient with baked light, and keeps their specular highlights, masked by baked visibility. Channels 4, 5 and 6 (alarm and switched glows) stay live; a light may say `live: true` or `bake: false` in its meta to stay live too, and accepts the same `dir`, `cone`, `size`, `name` fields. `S.dim()` and `uFill` keep working: the baked light follows the level and tint of the lights it came from. Where a fill light also has `real`, the two are treated as one source. Please keep `B.out.stage` and the `uFA/uFB/uFC/uFill/uSky/uGnd/uDirK` uniforms, or tell me if they move. Extra keyword arguments on `Set.light()` already reach the meta.
+
+**Reading it.** `SEAMS.gi.k.value` is 0..1. `SEAMS.gi.sample(pos, out, normal?)` writes the irradiance arriving at `pos` (average over all directions, or on a surface facing `normal`) into a `THREE.Color` and returns it, or null without a bake. `SEAMS.gi.dir(pos, out)` writes the dominant direction. `R.gi` scales it live: `R.gi.gain`, `R.gi.tint`.
+
+## Shaders
+
+Every `MeshStandardMaterial` or `MeshPhysicalMaterial` passed through `adopt(mat, family)` receives baked light, shot light and extra lamps. Plain standard materials found in the scene are adopted automatically. Families: `body` and `prop` take shot light; `gfx`, `surf`, `ground` and `other` are set surfaces. `material.userData.sbLight = false` opts out.
+
+Inside fragment code of an adopted material these are always defined, with harmless values when the feature is off:
+
+```glsl
+float sbGi;          // 0..1 share of baked light at this pixel. Scale hand-made fill and bounce by (1. - sbGi).
+float sbShot;        // 0..1 how far the shot rig owns this pixel. Scale your own fill and rim by (1. - sbShot).
+vec3  sbIrradiance;  // baked irradiance arriving here (same units as three's `irradiance`)
+vec3  sbKeyDir;      // view-space direction toward the shot key
+vec3  sbKeyColor;    // its colour, in the units of directLight.color
+float sbDither();                        // per-pixel noise that changes every frame under TAA
+bool  sbCover(float alpha, float cut);   // dithered coverage under TAA, a plain cut otherwise
+```
+
+`sbGi`, `sbShot` and the rest are valid after `#include <lights_fragment_end>`. Keep `#include <lights_fragment_begin>`, `<lights_fragment_end>` and `<lights_physical_pars_fragment>` in place (expanding `lights_fragment_begin` yourself is fine). Light added through your own `RE_Direct` override is used for the shot key too, so skin scattering applies. If you handle the fade yourself, set `material.userData.sbOwnFill = true`; otherwise gfx scales the known legacy terms (`uFill`, `uRim`, `uBounce`, `sBounce`, the stage fill lights) for you.
+
+## Temporal antialiasing
+
+On `high` and `ultra` (and `medium` on desktop). `SEAMS.taa.on`, `.frame`, `.jitter`. `R.settle(n)` converges a still and `R.grab(canvas)` copies it out. When frames run slow the scene is drawn smaller and rebuilt at full size. `?gfx=notaa` turns it off; `?gfx=noshot`, `nogi`, `nometer`, `noblur`, `notrim` likewise; `?gfx=upscale=0.7` forces upscaling.
+
+- `alphaTest` and `alphaHash` materials get dithered coverage automatically. `material.userData.dither = false` opts out, or give a width.
+- Transparent effects are detected and shed history. `userData.reactive = 0..1` (or a boolean) on an object or material overrides that.
+- `object.userData.velocity = false` opts out of motion vectors. Vertex-animated geometry can supply `object.userData.velocity = { pars, uniforms, prev }`, where `prev` is GLSL that sets `transformed` to last frame's object-space position.
+
 ## For other view code
 
 - `U.uTime, uSunV, uSunC, uBounce, uRimC, uGlow` and `settings.detail/maps/pom` are unchanged. New: `U.uWash` (light thrown over every shared surface), `settings.mirror` and `MIRROR`. A set with its own floor shader can take the planar reflection by reading `MIRROR` and setting `B.refl = { y, k, blur, hide: [] }`.
 - `g.post` channels `vhs ir desat white warp sepia blur hurt flash` are all drawn by `post.js`.
+- `R.flashLight(pos, color, i, range, life)` adds a brief light. Flashes age with the effects clock and end when the set changes (`R.clearFlashes()`).
 - `R.fxLight(color, i, range)` returns a movable light `{ pos, color, i, range, off() }` that leaves `R.lights` alone.
 - `R.dim` scales the set's own lighting (1 normal, 0.2 blackout).
 - `R.shadowR` may be widened for large hulls. Whoever keeps `R.userShadow.base` finds it updated when the look changes.
