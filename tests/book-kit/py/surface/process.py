@@ -1,0 +1,216 @@
+"""Turns a recipe into finished, normalised maps and packed WebP files."""
+import json, os
+import numpy as np
+from . import sources
+from .recipes import R, IMPACT
+from .texlib import *
+
+VERSION = 3
+
+
+def source_maps(src, n):
+    f = sources.fetch(src, '2k' if n > 1024 else '1k')
+    M = {'c': load(f['c'], n)}
+    M['n'] = unit(load(f['n'], n) * 2 - 1) if 'n' in f else None
+    if 'arm' in f:
+        a = load(f['arm'], n)
+        M['ao'], M['r'], M['m'] = a[..., 0].copy(), a[..., 1].copy(), a[..., 2].copy()
+    else:
+        for k in ('ao', 'r', 'm'):
+            M[k] = load(f[k], n, True) if k in f else None
+    for k in ('h', 'o'):
+        M[k] = load(f[k], n, True) if k in f else None
+    M['e'] = load(f['e'], n) if 'e' in f else None
+    return M
+
+
+def rot90(M, q):
+    for k, v in M.items():
+        if isinstance(v, np.ndarray):
+            M[k] = np.rot90(v, q).copy()
+    for _ in range(q % 4):
+        n = M['n']
+        M['n'] = np.stack([-n[..., 1], n[..., 0], n[..., 2]], -1)
+    return M
+
+
+def grade(c, e, metal):
+    """Normalise albedo in linear light: drop broad blotches, set colour, hold it in a plausible range."""
+    l = to_lin(c)
+    N = l.shape[0]
+    if e.get('flat'):
+        low = blur(resize(l, 128), 128 / 7)
+        low = resize(low, N)
+        m = l.mean((0, 1))
+        l = l * (m / np.maximum(low, 1e-4)) ** e['flat']
+    y = luma(l)[..., None]
+    if 'sat' in e:
+        l = np.maximum(y + (l - y) * e['sat'], 0)
+    if e.get('con', 1) != 1:
+        m = np.maximum(l.mean((0, 1)), 1e-4)
+        l = m * (l / m) ** e['con']
+    if e.get('col'):
+        t = to_lin(hexc(e['col']))
+        m = np.maximum(l.mean((0, 1)), 1e-4)
+        y = luma(l)[..., None]
+        keep = e.get('keep', 0.0)
+        l = t * (y / max(float(luma(m)), 1e-4)) * (1 - keep) + t * (l / m) * keep
+    elif e.get('alb') is not None:
+        a = e['alb']
+        lo, hi = (a, a) if np.isscalar(a) else a
+        ym = max(float(luma(l).mean()), 1e-4)
+        l = l * (min(max(ym, lo), hi) / ym)
+    # soft limits per texel: nothing real is blacker than soot or whiter than fresh snow
+    lo, hi = (0.02, 0.98) if metal else (0.015, 0.9)
+    y = np.maximum(luma(l), 1e-5)[..., None]
+    k = 0.8 * hi
+    over = np.maximum(y - k, 0)
+    y2 = np.where(y > k, k + (hi - k) * (1 - np.exp(-over / (hi - k))), y)
+    y2 = np.sqrt(y2 * y2 + lo * lo * 0.5)
+    l = l * (y2 / y)
+    return np.clip(l, 0, 1)
+
+
+def shape_height(h, n, o):
+    N = h.shape[0]
+    if o.get('raw'):
+        return np.clip(h, 0, 1).astype(np.float32)
+    if h is None:
+        h = height_from_normal(n)
+    hp, keep = o.get('hp', 0.1), o.get('keep', 0.4)
+
+    def high(x):
+        if not hp:
+            return x
+        low = resize(blur(resize(x, 256), hp * 256), N)
+        return x - low * (1 - keep)
+    h = high(h)
+    if o.get('mix'):
+        i = high(height_from_normal(n))
+        h = (h - h.mean()) / (h.std() + 1e-6) * (1 - o['mix']) + (i - i.mean()) / (i.std() + 1e-6) * o['mix']
+    h = blur(h, o.get('soft', 0.8) * N / 1024)
+    return norm01(h, o.get('lo', 1), o.get('hi', 96)) ** o.get('gamma', 1.0)
+
+
+def build(id, n=2048):
+    """-> maps: c (linear rgb), n (xyz), r, ao, m, h, x (aux), o?, e? (srgb)"""
+    e = R[id]
+    kind, name = e['src'].split(':', 1)
+    if kind == 'gen':
+        from . import gen
+        M = gen.make(name, n)
+    else:
+        M = source_maps(e['src'], n)
+    full = lambda v: np.full((n, n), v, np.float32)
+    if M.get('n') is None:
+        M['n'] = normal_from_height(M['h'], max(e['depth'], 0.005) / e['size'] * n) if M.get('h') is not None else np.dstack([full(0), full(0), full(1)])
+    if e.get('rot'):
+        rot90(M, e['rot'])
+    nrm = scale_normal(M['n'], e['k']) if 'k' in e else M['n']
+
+    m = e.get('m', 0.0)
+    m = (M['m'] if M.get('m') is not None else full(0)) if m == 'map' else full(m)
+    m = np.clip(m, 0, 1).astype(np.float32)
+
+    c = M['c'] if kind == 'gen' else grade(M['c'], e, m.mean() > 0.5)
+
+    r = M.get('r')
+    r = full(0.7) if r is None else r
+    rr = e.get('r')
+    if rr is not None:
+        if np.isscalar(rr):
+            r = full(rr)
+        else:
+            lo, hi = np.percentile(r[::4, ::4], [2, 98])
+            if hi - lo < 0.01:
+                r = full((rr[0] + rr[1]) / 2)
+            else:
+                r = rr[0] + (rr[1] - rr[0]) * np.clip((r - lo) / (hi - lo), 0, 1)
+
+    h = shape_height(M.get('h'), nrm, e['h'])
+    depth_px = max(e['depth'], e['size'] * 0.004) / e['size'] * n
+    ao = M.get('ao')
+    if ao is None or ao.std() < 0.01:
+        ao = ao_from_height(h, depth_px, n / 40) if e['depth'] > 0 else full(1)
+    ao = np.clip(1 - (1 - ao) * e.get('ao', 1.0), 0, 1)
+
+    out = dict(c=c.astype(np.float32), n=nrm.astype(np.float32), r=np.clip(r, 0.03, 1).astype(np.float32), ao=ao.astype(np.float32), m=m, h=h.astype(np.float32))
+    if m.std() > 0.05:
+        out['x'], out['aux'] = m, 'metal'
+    else:
+        out['x'], out['aux'] = cavity(h, n / 256), 'cavity'
+    if M.get('o') is not None:
+        out['o'] = M['o']
+    if M.get('e') is not None:
+        out['e'] = M['e']
+    if 'strips' in M:
+        out['strips'] = M['strips']
+    return out
+
+
+def summary(id, M):
+    e = R[id]
+    h = M['h'][::4, ::4]
+    w = M['o'][..., None] if 'o' in M else 1.0
+    avg = (M['c'] * w).sum((0, 1)) / max(float(np.sum(w * np.ones_like(M['r'][..., None]))), 1e-3)
+    s = dict(id=id, group=e['group'], kind=e['kind'], sizeM=e['size'], depthM=e['depth'],
+             avg=[round(float(v), 4) for v in avg], rough=round(float(M['r'].mean()), 3), metal=round(float(M['m'].mean()), 3),
+             tags=e['tags'], impact=IMPACT[e['kind']], tile=e.get('tile', 'none'), aux=M['aux'],
+             hq=[round(float(v), 3) for v in np.percentile(h, [10, 35, 65, 95])], hMean=round(float(h.mean()), 3))
+    if e.get('sub'):
+        col, sr, sm = e['sub']
+        s['sub'] = [round(float(v), 3) for v in to_lin(hexc(col))] + [sr, sm]
+    if 'o' in M:
+        s['cut'] = True
+    if 'e' in M:
+        s['emit'] = [round(float(v), 4) for v in to_lin(M['e']).mean((0, 1))]
+    if 'strips' in M:
+        s['strips'] = M['strips']
+    return s
+
+
+def down(M, n):
+    """Smaller copy. Normal variance lost in minification goes into roughness."""
+    if M['c'].shape[0] == n:
+        return M
+    o = {k: (resize(v, n) if isinstance(v, np.ndarray) else v) for k, v in M.items()}
+    ln = np.linalg.norm(o['n'], axis=-1)
+    var = np.clip((1 - ln) / np.maximum(ln, 0.1), 0, 0.5)
+    a2 = o['r'] ** 4 + var * 0.5
+    o['r'] = np.clip(a2, 0, 1) ** 0.25
+    o['n'] = unit(o['n'])
+    return o
+
+
+def pack(M):
+    """-> {'a','n','h','e'} arrays in file encoding."""
+    a = to_srgb(M['c'])
+    if 'o' in M:
+        a = np.dstack([a, M['o']])
+    P = {'a': a, 'n': np.dstack([M['n'][..., :2] * 0.5 + 0.5, M['r']]), 'h': np.dstack([M['h'], M['ao'], M['x']])}
+    if 'e' in M:
+        P['e'] = M['e']
+    return P
+
+
+# bytes allowed per 1024x1024 texels, and starting quality
+BUDGET = {'a': (230e3, 86), 'n': (230e3, 88), 'h': (110e3, 86), 'e': (60e3, 85)}
+
+
+def write(id, M, folder, n, suffix=''):
+    e = R[id]
+    D = down(M, n)
+    P = pack(D)
+    total = 0
+    for k, a in P.items():
+        size = n
+        if k == 'h' and e['depth'] < 0.015 and n >= 1024:
+            size = n // 2
+        if k == 'e':
+            size = min(n, 512)
+        if size != n:
+            a = resize(a, size)
+        b, q = BUDGET[k]
+        kw = dict(alpha_quality=90, exact=True) if a.shape[-1] == 4 else {}
+        total += save(a, os.path.join(folder, f'{id}_{k}{suffix}.webp'), q, b * (size / 1024) ** 2 * e.get('bits', 1.0), **kw)
+    return total
