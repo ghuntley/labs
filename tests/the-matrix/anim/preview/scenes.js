@@ -72,7 +72,7 @@ export const SCENES = {
   grab: fight({ foe: 'agent', go: (g, S, ML) => ML.startGrab(g.combat, S.e, S.a) }),
   // how a blow is taken: hit:<move> on a tough opponent, knock:<move> on a weak one, kill:<move>
   hit: fight({ foe: 'master', dist: 5.5, at: [0.6, 0.68, 0.74, 0.8, 0.9, 1.0, 1.15, 1.4], go: (g, S, ML) => { S.e.f.arch = { ...S.e.f.arch, poise: 0 }; ML.startMove(g.combat, S.a, S.arg || 'kick_round', { target: S.e, force: true }); } }),
-  knock: fight({ at: [0.7, 0.85, 0.95, 1.05, 1.2, 1.4, 1.8, 2.6], go: (g, S, ML) => ML.startMove(g.combat, S.a, S.arg || 'kick_round', { target: S.e, force: true }) }),
+  knock: fight({ dist: 8.5, at: [0.7, 0.85, 0.95, 1.05, 1.2, 1.4, 1.8, 2.6], go: (g, S, ML) => ML.startMove(g.combat, S.a, S.arg || 'kick_round', { target: S.e, force: true }) }),
   kill: fight({ hp: 5, at: [0.7, 0.85, 1.0, 1.15, 1.3, 1.5, 1.8, 2.4], go: (g, S, ML) => ML.startMove(g.combat, S.a, S.arg || 'cross', { target: S.e, force: true }) }),
   windup: fight({ d: 1.6, dist: 6, at: [0.55, 0.65, 0.75, 0.9, 1.05, 1.15, 1.25, 1.4], go: async (g, S) => { const AI = await import('../../../../games/the-matrix/combat/ai.js'); S.e.f.target = S.a; AI.beginAttack(g.combat, S.e, S.a, S.arg || 'kick_round'); } }),
   // striking someone off to the side

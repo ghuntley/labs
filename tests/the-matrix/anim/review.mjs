@@ -46,13 +46,13 @@ const SHEETS = {
   '17-runtime-acting': live('seated seataim shake hug kiss kissover'),
   '18-runtime-combat': live('finisher:finisher_a finisher:finisher_b counter:0 throw crane', { w: 230, h: 190 }),
   '19-standing-counters': pairs('counter_a counter_b counter_c', { stand: 1 }),
-  '20-directional-throws': pairs('throw_hip throw_side@front throw_shoulder', { dist: 8 }),
+  '20-directional-throws': pairs('throw_hip throw_side@q throw_shoulder', { dist: 7.5 }),
   '21-reaction-variants': strips('hit_heavy2 hit_heavy3 stagger2 stagger3 knockdown_spin knockdown_drop knockdown_swept death_back2 death_back3 death_back4', { view: 'q', dist: 5.2 }),
   '22-telegraphs': grid('windup_light windup_heavy windup_l windup_l_h windup_low windup_high windup_kick windup_kick_h windup_side windup_spin windup_sweep windup_rush windup_grab', { per: 7 }),
   '23-runtime-staged-pairs': live('duel:2 duel:0 duel:1 throw:180 throw:100 throw:-110', { w: 230, h: 190 }),
   '24-runtime-reactions': live('hit:hook knock:sweep knock:kick_round knock:kick_axe windup:kick_round snap hurl:0.6', { w: 210, h: 190 }),
   '25-runtime-transitions': live('shift:kneel shift:sit shift:down hold hold:rear', { w: 180, h: 190 }),
-  '26-close-ups': close('neo/drink/glass_drink@1.0 neo/drink/bottle@1.0 trinity/drink/mug/sit@1.0 smith/phone_talk/cellphone@1.0 neo/phone_talk/handset@1.0 morpheus/glasses_on@0.6 neo/come_on//fight_idle@0.6 smith/earpiece@0.5 morpheus/sit_offer@1.0@2.6'),
+  '26-close-ups': close('neo/drink/glass_drink@1.0 neo/drink/bottle@1.0 trinity/drink/mug/sit@1.0 smith/phone_talk/cellphone@1.0 neo/phone_talk/handset@1.0 morpheus/glasses_on@0.6 neo/come_on//fight_idle@0.6@2.8 smith/earpiece@0.5 morpheus/sit_offer@1.0@3'),
 };
 for (const [name, [fn, arg]] of Object.entries(SHEETS)) if (!only || only.split(',').some(o => name.includes(o))) await b.shot(join(out, name + '.jpg'), fn, arg);
 await b.close();

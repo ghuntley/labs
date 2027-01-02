@@ -26,8 +26,8 @@ st('hook', 'handL', m => strike(m, {
 export const UPPER = g({ hip: [0.02, 0.9, 0.14], rot: [0, 15, 4], spine: [-4, 25, 10], fL: { at: [0.14, 0, 0.4] }, fR: { at: [-0.15, 0, -0.2], yaw: -10, pitch: 40 },
   R: fist('R', [0, 1.55, 0.6], { dir: [0, 1, 0.3], palm: BK, pole: [-0.3, -1, 0.3] }), L: chin('L') });
 st('uppercut', 'handR', m => strike(m, {
-  wind: g({ hip: [-0.03, 0.72, 0.08], rot: [14, -30, -6], spine: [14, 0, -10], R: fist('R', [-0.2, 0.95, 0.3], { dir: FW, palm: UP, pole: [-0.3, -1, -0.5] }) }), windT: 0.09,
-  hit: g({ R: { via: [0, -0.15, 0.15], keep: 1 } }, UPPER), after: g({ hip: [0.02, 0.93, 0.14], R: { at: [0.02, 1.68, 0.56], keep: 1 } }, UPPER), hold: 0.08 }));
+  wind: g({ hip: [-0.03, 0.74, 0.08], rot: [14, -30, -6], spine: [14, 0, -10], R: fist('R', [-0.18, 1.05, 0.32], { dir: [0, 0.4, 1], palm: [0.4, 1, -0.3], pole: [-0.4, -1, -0.4] }) }), windT: 0.1,
+  hit: g({ R: { via: [0, -0.1, 0.12], keep: 1 } }, UPPER), hitE: 'drive', after: g({ hip: [0.02, 0.93, 0.14], R: { at: [0.02, 1.68, 0.56], keep: 1 } }, UPPER), hold: 0.08 }));
 
 export const PALM = g({ hip: [0.02, 0.78, 0.18], rot: [10, 12, 0], spine: [8, 26, 4], fL: { at: [0.14, 0, 0.48], yaw: 0 }, fR: { at: [-0.18, 0, -0.3], yaw: -30, pitch: 20 },
   R: palmS('R', [0, 1.36, 0.86]), L: O([0.12, 1.3, 0.3], { f: 'knife', dir: [-0.3, 1, 0.3], palm: [-0.5, 0, 1], pole: [0.6, -1, 0] }) });
@@ -38,9 +38,9 @@ export const ELBOW = g({ hip: [0.02, 0.84, 0.26], rot: [8, 25, 0], spine: [6, 35
 st('elbow', 'foreArmR', m => strike(m, { hit: ELBOW, after: g({ spine: [6, 42, 8] }, ELBOW) }), { reach: 0.85 });
 
 export const BACKF = g({ hip: [0.02, 0.84, 0.12], rot: [6, -30, 0], spine: [6, 22, 0], fL: { at: [0.13, 0, 0.42] },
-  L: fist('L', [0.06, 1.52, 0.84], { dir: [0.1, 0.4, 1], palm: [-0.6, 0.7, -0.3], pole: [0.5, -1, 0] }), R: chin('R') });
+  L: fist('L', [0.06, 1.52, 0.84], { dir: [0.1, 0.4, 1], palm: [-0.9, 0.4, -0.1], pole: [0.5, -1, 0] }), R: chin('R') });
 st('backfist', 'handL', m => strike(m, {
-  wind: g({ hip: [0, 0.83, 0.06], spine: [6, -4, 0], L: fist('L', [-0.04, 1.45, 0.36], { dir: [-0.4, 0.9, 0.2], palm: [-0.5, 0, -0.8], pole: [0.4, -1, 0.4] }) }), windT: 0.07, windE: 'io',
+  wind: g({ hip: [0, 0.83, 0.06], spine: [6, 4, 0], L: fist('L', [0.0, 1.42, 0.44], { dir: [-0.2, 1, 0.4], palm: [-0.9, 0, 0.2], pole: [0.5, -1, 0.1] }) }), windT: 0.07, windE: 'io', hitE: 'drive',
   hit: BACKF, after: g({ L: { at: [0.16, 1.48, 0.82], keep: 1 } }, BACKF) }));
 
 export const KNIFE = g({ hip: [0.02, 0.8, 0.16], rot: [10, 10, 0], spine: [10, 25, 6], fL: { at: [0.14, 0, 0.44] }, fR: { pitch: 30, yaw: -25 },

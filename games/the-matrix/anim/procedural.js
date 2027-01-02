@@ -635,6 +635,7 @@ export const procedural = {
       sk.ikSwing(P, 0, tx, ty, tz);
     }
     const ik = a.ik;
+    this.ikAge = this.fresh ? 0 : (this.ikAge || 0) + dt;
     for (let i = 0; i < 4; i++) {
       let t = ik ? ik[IKN[i]] : null, w = 1;
       if (t && !Array.isArray(t)) { w = t.w ?? 1; t = t.pos || t.at || (t.isVector3 ? [t.x, t.y, t.z] : null); }
@@ -643,11 +644,11 @@ export const procedural = {
       const O = (this.ikOff ||= [0, 1, 2, 3].map(() => [0, 0, 0]))[i];
       if (t) {
         const p = this.ikP[i];
-        // a target that jumps is glided to
+        // a target that jumps is glided to, except just after a teleport, when scripts are catching up
         this.toModel(t[0], t[1], t[2], _v, 0);
         const M = (this.ikM ||= [0, 1, 2, 3].map(() => [0, 0, 0]))[i];
-        if (cur > 0 && !this.fresh && Math.hypot(_v[0] - M[0], _v[1] - M[1], _v[2] - M[2]) > T.ikJumpM * k) for (let d = 0; d < 3; d++) O[d] += M[d] - _v[d];
-        else if (cur <= 0 || this.fresh) O[0] = O[1] = O[2] = 0;
+        if (cur > 0 && this.ikAge > 0.1 && Math.hypot(_v[0] - M[0], _v[1] - M[1], _v[2] - M[2]) > T.ikJumpM * k) for (let d = 0; d < 3; d++) O[d] += M[d] - _v[d];
+        else if (cur <= 0 || this.ikAge <= 0.1) O[0] = O[1] = O[2] = 0;
         M[0] = _v[0]; M[1] = _v[1]; M[2] = _v[2];
         p[0] = t[0]; p[1] = t[1]; p[2] = t[2];
       }
