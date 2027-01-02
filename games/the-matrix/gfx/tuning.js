@@ -71,6 +71,14 @@ export const TUNE = {
   dofBoost: 1.6,               // exaggeration over a physical 35 mm lens
   dofMaxPx: 14,                // at 1080p
   dofFocusPerSec: 10,
+  // Focus held on the eyes (focus.js).
+  focusOnEyes: true,
+  focusReachM: 0.22, focusReachK: 0.06, // a focus this near a face was meant for it
+  focusSpanM: 2.2,             // height in metres the frame may cover at that face
+  focusFrontM: 0.06, focusBackM: 0.12, // kept sharp in front of and behind the eyes
+  focusGroupM: 0.5, focusFollowPerSec: 8,
+  dofBokehMaxPx: 18,           // widest blur of the finer lens on high and up, at 1080p
+  dofBokehGain: 1.0,           // how much bright points stand out in it
   // Faint softening of the far background behind the gameplay camera.
   playDofPx: 3,                // radius at 1080p
   playDofStartM: 14, playDofRampM: 40,          // metres beyond the player kept sharp, then the ramp
@@ -194,6 +202,22 @@ export const TUNE = {
   groundMax: 0.6,
   groundInShadow: 0.35,        // share kept where a shadow map grounds the body already
   groundProps: 0.8,
+
+  // Characters in close-up (closeup.js). Distances are the height in metres the frame covers at the head.
+  closeupNearM: 2.2, closeupFarM: 3.6,
+  sssStrength: 1,
+  sssProfile: [2.2, 0.8, 0.4], // spread of red, green and blue under skin in mm (mean radius is 2.5 times this)
+  sssShare: [0.9, 0.6, 0.4],  // share of each channel that spreads; the rest keeps fine relief crisp
+  sssDetail: 0.7,              // share of the finest relief (pores, creases) laid back over it
+  sssKeepWrap: 0.6, sssKeepWrapOpen: 0.9, // share of the skin shader's own wrapped diffuse kept while light spreads on screen, in lit shots and outside them
+  fineNearM: 1.4, fineFarM: 2.6,
+  fineLengthM: 0.045, fineThickM: 0.03, fineShadow: 1.0,  // short shadows traced across the face
+  fineAoM: 0.035, fineAo: 1.5, fineAoDirect: 0.45,
+  sssShadow: 0.7,              // crisper face shadows where spreading on screen softens them
+  sssThrough: 2.5,              // light passing through ears, nostrils and fingers, measured in the face shadow map
+  sunFaceM: 3,                 // nearest head the sun's fine shadow follows outside lit shots
+  strandMinPx: 1,              // thinnest a strand is drawn
+  taaHairFrames: 1.6, taaHairClip: 1.8, // longer history and a wider accepted range on hair
 
   // Shot lighting (shotlight.js).
   shotAuto: true,              // light staged shots nobody described

@@ -267,3 +267,42 @@ test('a bright frame is brought down to the lower key and can opt out', { skip: 
   assert.ok(r.on.ex < r.off.ex && r.on.m < r.off.m, why);
   assert.deepEqual(B.errors, []);
 });
+
+test('close-ups: light under skin, strand hair and focus on the eyes', { skip: skip || (process.env.MX_Q === 'min' && 'none of these on min') }, async () => {
+  const r = await run(async () => {
+    const R = L.R, T = R.THREE, P = R.sys.post, t0 = R.tier;
+    await L.load('walls');
+    const fig = L.V.figure(L.g.actor('a0'));
+    const eye = () => fig.bones.eyeL.getWorldPosition(new T.Vector3()).lerp(fig.bones.eyeR.getWorldPosition(new T.Vector3()), 0.5);
+    const e = eye(), d = new T.Vector3(0, 0, 1).transformDirection(fig.bones.head.matrixWorld).setY(0).normalize(), c = e.clone().addScaledVector(d, 0.8);
+    const cam = [c.x, c.y, c.z, e.x, e.y, e.z, 24];
+    // a handful of strands over the head
+    const list = []; for (let i = 0; i < 200; i++) { const x = (i % 20) / 200 - 0.05, z = Math.floor(i / 20) / 100 - 0.05; list.push({ points: [[x, 0, z], [x, 0.03, z - 0.01], [x, 0.05, z - 0.04]], width: 0.0004 }); }
+    const mat = R.hair.strandMaterial({ color: '#402818' }), hair = new T.Mesh(R.hair.strandGeometry(list), mat);
+    hair.customDepthMaterial = R.hair.strandDepth(mat); hair.castShadow = hair.receiveShadow = true; hair.frustumCulled = false;
+    hair.position.set(e.x, e.y + 0.08, e.z); R.scene.add(hair);
+    const out = {};
+    L.cam(cam, 0.8, 0.92); L.g.cam.light = { side: 1, angle: 70 }; await L.step(2);
+    out.focus = P.focus; out.dof = P.dofOn; out.low = mean()[1];
+    R.setTier('high'); await L.step(2);
+    out.info = { ...P.closeup.info }; out.on = R.skinScatter.on; out.shot = R.shotInfo.on;
+    const A = P.closeup.targets.a, buf = new Uint16Array(A.width * A.height * 4);
+    R.renderer.readRenderTargetPixels(A, 0, 0, A.width, A.height, buf);
+    let skin = 0, strands = 0, lit = 0;
+    for (let i = 0; i < buf.length; i += 4) { const a = T.DataUtils.fromHalfFloat(buf[i + 3]); if (a > 0) { skin++; if (T.DataUtils.fromHalfFloat(buf[i]) > 0) lit++; } else if (a < 0) strands++; }
+    Object.assign(out, { skin, strands, lit, high: mean()[1], highDof: P.dofOn });
+    R.setEnv({ skinScatter: false, fineShadows: false, eyeFocus: false }); await L.step(2);
+    out.exact = P.focus; out.strength = P.closeup.strength;
+    R.setTier('min'); await L.step(1); out.min = mean()[1];
+    R.scene.remove(hair); mat.dispose(); hair.geometry.dispose();
+    R.setTier(t0); await L.step(1);
+    return out;
+  });
+  const why = JSON.stringify(r);
+  assert.ok(Math.abs(r.focus - 0.8) < 0.03 && r.dof, why);
+  assert.ok(r.on && r.shot && r.info.on && r.info.draws > 1 && r.info.hair > 0, why);
+  assert.ok(r.skin > 1000 && r.lit > r.skin * 0.5 && r.strands > 20, why);
+  assert.ok(Math.abs(r.exact - 0.92) < 0.01 && r.strength === 0 && r.highDof, why);
+  assert.ok(r.low > 3 && r.high > 3 && r.min > 3, why);
+  assert.deepEqual(B.errors, []);
+});

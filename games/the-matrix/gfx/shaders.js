@@ -54,7 +54,9 @@ export const G = {
   SKIN2: 45,  // the same for colour and level inside the rig; z, w unused
   TAA: 46,    // frame index, noise phase, 1 while temporal antialiasing runs, texture lod bias
   SHOT9: 47,  // how firmly the key models form, share of it left below the chest, gain on skin in its fill, where the falloff starts
-  COUNT: 48,
+  CLOSE: 48,  // share of screen-space scattering in this frame, wrapped diffuse kept under it, light through thin flesh, unused
+  VIEW: 49,   // size of the drawn frame in pixels, thinnest strand in pixels, 1 while the face shadow serves the sun
+  COUNT: 50,
 };
 // Shadow atlas: tiles 0..2 are sun cascades, 3..6 spots, 7 the face in close-up. Per tile: mat4, atlas rect, params.
 export const SH_TILES = 8, SH_STRIDE = 6, SH_SPOT0 = 3, SH_FACE = 7;
@@ -358,6 +360,41 @@ float mxFaceShadow(vec3 wp, vec3 n, vec3 L){
   vec2 e = abs(c.xy - 0.5) * 2.0;
   return mix(v, 1.0, max(smoothstep(0.85, 1.0, max(e.x, e.y)), 1.0 - MX_SHOT8.w));
 }
+// Share of the face light that passes through what lies in front of wp, for hair and thin
+// flesh that absorb k per metre. The depth crossed is bracketed with a few comparisons.
+float mxFaceThrough(vec3 wp, float k, float spread){
+  vec4 P = mxSh[${SH_FACE * SH_STRIDE + 5}], r = mxSh[${SH_FACE * SH_STRIDE + 4}];
+  vec3 c = mxShCoord(${SH_FACE}, wp);
+  if (c.x <= 0.0 || c.y <= 0.0 || c.x >= 1.0 || c.y >= 1.0 || c.z >= 1.0 || c.z <= 0.0) return 1.0;
+  float zm = P.x / (P.y - 0.0006), a = mxIgn(gl_FragCoord.xy + MX_LIGHTS.z) * 6.2831853;
+  vec2 d = vec2(cos(a), sin(a)), lo = vec2(P.w), hi = vec2(1.0 - P.w);
+  const mat2 turn = mat2(-0.7373688, 0.6754903, -0.6754903, -0.7373688);
+  float s0 = 0.7 / k, t = 0.0;
+  for (int i = 0; i < MXN(4); i++) {
+    vec2 uv = clamp(c.xy + d * (P.z * spread * (0.5 + float(i) * 0.4)), lo, hi); d = turn * d;
+    float v = mxShTap(r, uv, c.z - P.x);
+    if (v < 1.0) {
+      float v1 = mxShTap(r, uv, c.z - s0 * zm), v2 = v1 < 1.0 ? mxShTap(r, uv, c.z - s0 * 2.5 * zm) : 1.0, v3 = v2 < 1.0 ? mxShTap(r, uv, c.z - s0 * 5.0 * zm) : 1.0;
+      v += (v1 - v) * 0.7 + (v2 - v1) * 0.33 + (v3 - v2) * 0.08;
+    }
+    t += v;
+  }
+  vec2 e = abs(c.xy - 0.5) * 2.0;
+  return mix(t * 0.25, 1.0, max(smoothstep(0.85, 1.0, max(e.x, e.y)), 1.0 - MX_SHOT8.w));
+}
+#define MX_FACETHROUGH
+// Light that crosses thin flesh to reach wp, per unit of light arriving. Red goes furthest.
+#ifdef MX_CLOSEUP
+vec3 mxFlesh(vec3 wp, vec3 n, vec3 L, vec3 V){
+  mxMeasured = 1.0;
+  float back = clamp(0.2 - dot(n, L) * 1.5, 0.0, 1.0) * mxThin;
+  if (back <= 0.0 || MX_CLOSE.z <= 0.0) return vec3(0.0);
+  float t = mxFaceThrough(wp - n * 0.003, 90.0, 1.2);
+  if (t <= 0.001) return vec3(0.0);
+  float fwd = 0.6 + 0.8 * pow(clamp(dot(V, -L) * 0.5 + 0.5, 0.0, 1.0), 3.0);
+  return vec3(t, t * t * 0.4, t * t * t * 0.2) * (back * fwd * MX_CLOSE.z);
+}
+#endif
 #endif
 `;
 
@@ -447,7 +484,7 @@ MX_BSETUP
     if (mxShotW > 0.0) directLight.color *= mxShotSun();
     #ifdef MX_SHADOW
     float facing = dot(gNw, MX_SUN.xyz);
-    #if defined(MX_SSS)
+    #if defined(MX_SSS) || defined(MX_HAIRMAT)
     bool lit = true;
     #elif defined(MX_OWNBRDF)
     bool lit = facing > -0.5;
@@ -455,6 +492,19 @@ MX_BSETUP
     bool lit = dot(mxWorldN, MX_SUN.xyz) > -0.1 || (mxChar && facing > -0.4);
     #endif
     if (lit && receiveShadow && MX_SUN.w > 0.5) mxSunVis = mxSunShadow(mxWorldPos, gNw);
+    #if defined(MX_CLOSEUP) || defined(MX_FINECHAR)
+    // the nearest head has a finer shadow of its own
+    if (MX_VIEW.w > 0.5 && mxChar && receiveShadow && mxSunVis > 0.0) {
+      #if defined(C_HAIR) || defined(MX_HAIRMAT)
+      mxSunVis *= mix(1.0, mxFaceThrough(mxWorldPos, 60.0, 1.5), MX_SUNC.w);
+      #else
+      #if defined(MX_CLOSEUP) && MX_CLOSEUP == 1
+      mxThrough += directLight.color * mxSunVis * mxFlesh(mxWorldPos, gNw, MX_SUN.xyz, normalize(cameraPosition - mxWorldPos)) * (0.3183 * 0.5 * mxScatter);
+      #endif
+      mxSunVis *= mix(1.0, mxFaceShadow(mxWorldPos, gNw, MX_SUN.xyz), MX_SUNC.w);
+      #endif
+    }
+    #endif
     directLight.color *= mxSunVis;
     #endif
     #ifdef MX_BLIGHT
@@ -538,6 +588,7 @@ MX_BSETUP
           rigD2 *= vec3(1.1, 0.98, 0.93);
           #elif defined(C_EYE)
           att *= mix(1.0, 0.25 + 0.8 * smoothstep(-0.3, 0.5, nlK), MX_SHOT9.x);
+          #elif defined(MX_HAIRMAT)
           #elif defined(C_HAIR)
           att *= mix(1.0, 0.3 + 0.85 * smoothstep(-0.4, 0.6, nlK), MX_SHOT9.x);
           #elif !defined(C_LENS)
@@ -547,10 +598,22 @@ MX_BSETUP
         else att *= mix(1.0, 0.4, smoothstep(0.35, E.z + 0.3, distance(mxWorldPos, A.xyz + C.xyz * E.x)));
         #ifdef MX_SHADOW
         if (flags >= 16) {
+          #if defined(MX_CLOSEUP) && MX_CLOSEUP == 1
+          if (receiveShadow && E.w > 0.0) mxThrough += B.rgb * att * E.w * mxFlesh(mxWorldPos, gNw, L, normalize(cameraPosition - mxWorldPos)) * (0.3183 * 0.5 * mxScatter);
+          #endif
+          #if defined(MX_HAIRMAT) || (defined(C_HAIR) && defined(MX_CLOSEUP))
+          // light sinks some way into hair before it is lost
+          float v = receiveShadow ? mxFaceThrough(mxWorldPos, 70.0, 1.5) : 1.0;
+          #else
           float v = receiveShadow ? mxFaceShadow(mxWorldPos, gNw, L) : 1.0;
+          #endif
           #if defined(C_SKIN)
           // light creeps on under the skin, red furthest; highlights stop at the edge
-          rigD2 *= mix(vec3(0.1, 0.05, 0.035) * MX_SHOT8.z, vec3(1.0), vec3(pow(v, 0.7), v, v * v * 0.5 + v * 0.5));
+          vec3 edgeV = vec3(pow(v, 0.7), v, v * v * 0.5 + v * 0.5);
+          #ifdef MX_CLOSEUP
+          edgeV = mix(edgeV, vec3(v), MX_CLOSE.x * 0.7); // spreading on screen does this now
+          #endif
+          rigD2 *= mix(vec3(0.1, 0.05, 0.035) * MX_SHOT8.z, vec3(1.0), edgeV);
           rigS2 *= v;
           #else
           att *= mix(0.04, 1.0, v);
@@ -853,7 +916,7 @@ const INDIRECT = /* glsl */`
         float nrd = dot(rn, rd), facing = smoothstep(0.0, 0.6, nrd);
         // beside the thin edge, the broader wash a lamp behind and to one side lays over that side
         float wash = saturate((nrd + 0.1) / 1.1); wash *= wash;
-        #if defined(C_HAIR)
+        #if defined(C_HAIR) || defined(MX_HAIRMAT)
         float rimS = edge * facing * 0.8 + wash * 0.5;
         #elif defined(C_SKIN)
         float rimS = edge * facing * 0.7 + wash * 0.22;
@@ -874,7 +937,7 @@ const INDIRECT = /* glsl */`
       reflectedLight.directDiffuse += rimC * 0.5;
       reflectedLight.directSpecular += rimC * 0.4;
       #else
-      #ifdef C_HAIR
+      #if defined(C_HAIR) || defined(MX_HAIRMAT)
       rimC *= 0.7;
       #endif
       reflectedLight.directDiffuse += rimC * material.diffuseColor * 0.6;
@@ -995,7 +1058,7 @@ else
 ${C.alphahash_fragment}`;
 
   // Fog
-  C.fog_pars_vertex += '\n#if defined(MX) && defined(USE_FOG)\n#ifdef MX_LITE\nvarying float vMxFogD; uniform vec4 mxG[' + G.COUNT + '];\n#else\nvarying vec3 vMxFogW;\n#endif\n#endif\n';
+  C.fog_pars_vertex += '\n#if defined(MX) && defined(USE_FOG)\n#ifdef MX_LITE\nvarying float vMxFogD;\n#ifndef MX_COMMON\nuniform vec4 mxG[' + G.COUNT + '];\n#endif\n\n#else\nvarying vec3 vMxFogW;\n#endif\n#endif\n';
   C.fog_vertex += '\n#if defined(MX) && defined(USE_FOG)\n#ifdef MX_LITE\nvMxFogD = max(-mvPosition.z - mxG[' + G.FOG0 + '].w, 0.0) * mxG[' + G.FOG0 + '].x;\n#else\nvMxFogW = cameraPosition + transpose(mat3(viewMatrix)) * mvPosition.xyz;\n#endif\n#endif\n';
   C.fog_pars_fragment += `\n#if defined(MX) && defined(USE_FOG)\n#ifdef MX_LITE\nvarying float vMxFogD;\n#else\nvarying vec3 vMxFogW;\n#endif\n${COMMON}\n#define MX_FOG_ON\n#endif\n`;
   C.fog_fragment = `#if defined(MX_FOG_ON)

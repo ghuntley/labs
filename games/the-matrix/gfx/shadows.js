@@ -240,7 +240,7 @@ export function createShadows(R, globals) {
       const dz = (n * f) / ((f - n) * d * d);
       t.bias = dz * texel * 1.5; t.nbias = texel * 1.5 + 0.0006;
       t.radius = THREE.MathUtils.clamp(soft / texel, 1.5, 14);
-      t.casters = casters; t.texel = texel;
+      t.casters = casters; t.texel = texel; S.faceUsed = true;
       queue(t);
       return SH_FACE;
     },

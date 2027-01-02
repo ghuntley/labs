@@ -22,6 +22,9 @@ import { combineTrims, neutralTrim, easeTrim, isNeutral } from './trims.js';
 import { WEAPONS } from '../core/vocab.js';
 import { createPost } from './post.js';
 import { createVelocity } from './velocity.js';
+import * as hair from './hair.js';
+import { createSunFace } from './closeup.js';
+import { createFocus } from './focus.js';
 import { createModelLoader } from './model.js';
 import { resolveLook, LOOK_DEFS, merge } from './looks.js';
 import { fitGrade, cinematic, lowKeyParams } from './lookfit.js';
@@ -74,7 +77,8 @@ export async function createRenderer(canvas, o = {}) {
   const shot = createShotLight(R, globals, { lights, shadows, gi });
   hook.state.target = () => post.target;
   const velocity = createVelocity(R); velocity.draw = hook.draw; velocity.onReactive = () => post.taa.grabOpaque(post.target);
-  post.taa.velocity = velocity; hook.state.trackCam = camera;
+  post.taa.velocity = velocity; hook.state.trackCam = camera; hook.state.closeup = post.closeup;
+  const sunFace = createSunFace(R, globals, shadows, G.VIEW), focusOn = createFocus(R);
   // Surface relief lives in ../relief and plugs in here.
   let X = {};
   let BK = {};
@@ -958,6 +962,7 @@ export async function createRenderer(canvas, o = {}) {
     try { shot.update({ lowered: Math.max(0, post.lowered || 0) * TUNE.lowKeyFace, g: f.g, figs: f.figs, focus: f.focus, rdt, cut, st, env: S.env, clock, code: Math.max(st.code, fx.code || 0), idle: !!S.idle || !!S.building }); }
     catch (e) { if (!shot.failed) { shot.failed = true; console.warn('gfx: shot light', e); } shot.clear(); }
     frameF.lowKey = lowKeyFor(f, st, rdt, cut || post.snap, Math.max(st.code, fx.code || 0));
+    if (R.q.closeup) sunFace(S.idle ? null : f.figs, camera, st, Math.max(st.code, fx.code || 0)); else globals.get(G.VIEW)[3] = 0;
     if (cut) lights.snap = true;
     lights.shareTrim = S.env.shareTrim !== false; lights.easeDt = rdt;
     lights.update(camera, dt, clock, shadowed);
@@ -992,8 +997,9 @@ export async function createRenderer(canvas, o = {}) {
     fxBuf.inMain = true; fxBuf.n++;
     ext('pass', true);
     const taa = post.taa;
+    post.closeup.begin({ figs: f.figs, camera, st, env: S.env, lights, shadows, shot, gi, code, scene: post.target, on: taa.on && !S.idle });
     if (taa.on) { taaInfo.frame = taa.phase; taaInfo.phase = ((taa.phase % 64) * 0.61803398875) % 1; taaInfo.scale = 1 / taa.ratio; taa.apply(camera); if (taa.still < 0) hook.state.track = velocity; }
-    try { renderer.render(scene, camera); } finally { hook.state.track = null; taa.restore(camera); ext('pass', false); figures.done(); fxBuf.inMain = false; globals.set(G.EXT3, 1, 1, 0, 0); }
+    try { renderer.render(scene, camera); } finally { post.closeup.end(); hook.state.track = null; taa.restore(camera); ext('pass', false); figures.done(); fxBuf.inMain = false; globals.set(G.EXT3, 1, 1, 0, 0); }
     renderer.setRenderTarget(null);
     hook.retain();
     stats.calls = renderer.info.render.calls; stats.tris = renderer.info.render.triangles;
@@ -1016,6 +1022,11 @@ export async function createRenderer(canvas, o = {}) {
       focus: f.focus > 0 ? f.focus : 5, aperture: f.aperture || 0, follow: f.g?.cam?.mode === 'follow', playDof: playDof(f, st, code),
     });
     updateTrim(f, st, rdt, cut);
+    frameF.hold = null;
+    if (R.q.dof && f.aperture > 0.02 && f.focus > 0) {
+      const hold = focusOn({ focus: f.focus, aperture: f.aperture, g: f.g, figs: f.figs, cut, rdt, camera, subject: shot.info.subject, off: (st.raw?.eyeFocus ?? S.env.eyeFocus) === false || shot.eyeFocus === false });
+      frameF.focus = hold.focus; frameF.hold = hold;
+    }
     post.render(camera, frameF);
     publishExposure(st);
   }
@@ -1144,6 +1155,9 @@ export async function createRenderer(canvas, o = {}) {
     // Standing light for staged shots; null hands back to the set's default. See README "Shot lighting".
     shotLight: desc => shot.set(desc),
     shotInfo: shot.info, skinLight: shot.skin,
+    // Light spreading under skin on screen: {strength, scale, profile: [r, g, b] mm}. See README "Skin and hair in close-up".
+    skinScatter: { strength: 1, scale: 1, profile: null, through: 1, detail: 1, always: false, get on() { return !!R.q.closeup && post.taa.on; }, get active() { return post.closeup.info.on; } },
+    hair: { use: hair.useHair, strandMaterial: hair.strandMaterial, strandDepth: hair.strandDepth, strandGeometry: hair.strandGeometry, glsl: { vertex: hair.HAIR_VERT, fragment: hair.HAIR_FRAG, depth: hair.HAIR_DEPTH } },
     // Effects may hold auto exposure (0..1) and bias it in stops: R.fxExposure = {hold, bias}.
     fxExposure: { hold: 0, bias: 0 },
     holdExposure(k = 1) { R.fxExposure = { ...(R.fxExposure || {}), hold: clamp(+k || 0, 0, 1) }; return R.fxExposure; },

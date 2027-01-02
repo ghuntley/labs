@@ -105,10 +105,10 @@ export function mergeShot(base, ...layers) {
   const o = { ...base };
   for (const l of layers) {
     const n = normShot(l); if (!n) continue;
-    if (n.off) { o.off = true; for (const k of ['grade', 'skin']) if (n[k] !== undefined) o[k] = isObj(n[k]) && isObj(o[k]) ? { ...o[k], ...n[k] } : n[k]; continue; }
+    if (n.off) { o.off = true; for (const k of ['grade', 'skin', 'eyeFocus']) if (n[k] !== undefined) o[k] = isObj(n[k]) && isObj(o[k]) ? { ...o[k], ...n[k] } : n[k]; continue; }
     const keys = Object.keys(n);
     // a layer that only trims the grade or skin says nothing about the light
-    const only = keys.length > 0 && keys.every(k => k === 'grade' || k === 'skin' || k === 'hold' || k === 'fade');
+    const only = keys.length > 0 && keys.every(k => k === 'grade' || k === 'skin' || k === 'hold' || k === 'fade' || k === 'eyeFocus');
     if (!only) o.off = false;
     const p = n.preset && SHOT_PRESETS[n.preset];
     if (p) {
@@ -125,7 +125,7 @@ export function mergeShot(base, ...layers) {
   }
   return o;
 }
-const saysLight = d => { const n = normShot(d); return !!n && (Object.keys(n).length === 0 || Object.keys(n).some(k => !['grade', 'skin', 'hold', 'fade', 'zone', 'zones'].includes(k))); };
+const saysLight = d => { const n = normShot(d); return !!n && (Object.keys(n).length === 0 || Object.keys(n).some(k => !['grade', 'skin', 'hold', 'fade', 'eyeFocus', 'zone', 'zones'].includes(k))); };
 
 // {color, exposure} 0..1: how far skin takes on the light around it.
 export function normSkin(s) {
@@ -568,7 +568,7 @@ export function createShotLight(R, globals, { lights, shadows, gi }) {
       else if (Array.isArray(zone)) for (const e of zone) { const b = e?.box; if (b && p[0] >= b[0] && p[1] >= b[1] && p[2] >= b[2] && p[0] <= b[3] && p[1] <= b[4] && p[2] <= b[5]) z = e.light ?? e; }
       if (z) cfg = mergeShot(cfg, z.box ? { ...z, box: undefined } : z);
     }
-    info.grade = cfg.grade || null;
+    info.grade = cfg.grade || null; api.eyeFocus = cfg.eyeFocus !== false;
 
     // skin, everywhere in the set
     const es = normSkin(raw.skinLight) || {}, ss = normSkin(cfg.skin) || {};
@@ -774,7 +774,7 @@ export function createShotLight(R, globals, { lights, shadows, gi }) {
         _b.copy(S.at); if (!S.group.length && !cfg.part) _b.addScaledVector(S.axis, -rad * 0.35);
         for (const c of cands) if (c.fig === S.who.fig || c.p.distanceTo(S.at) < rad + 0.5) casters.push(c.fig.root);
         _c.copy(S.at).addScaledVector(S.dir, Math.max(dist, rad * 1.8));
-        tile = shadows.faceShadow(_c, _b, rad, casters, TUNE.shotSoftM * soft * (rad / 0.4) ** 0.5);
+        tile = shadows.faceShadow(_c, _b, rad, casters, TUNE.shotSoftM * soft * (rad / 0.4) ** 0.5 * (R.q.closeup && !D.nocloseup && !D.nosss ? TUNE.sssShadow : 1));
       }
       const it = rigItem(S.at, S.dir, dist, kc, key * k, { flags: 4 | (tile >= 0 ? (tile + 1) << 4 : 0), reach, rad: 0.08 * soft, spec: cfg.specular, width: 1.1 + S.spread, model: exact ? 1 : skinK });
       lights.rig.push(it);

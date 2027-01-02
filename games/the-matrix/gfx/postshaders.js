@@ -379,6 +379,9 @@ void main(){
 export const COMPOSE = HEAD + DEPTH + /* glsl */`
 uniform sampler2D tColor, tAO, tVol; uniform vec2 half_; uniform vec4 cp; // ao strength, vol on, ao on (2: with contact shadows), exposure
 uniform vec2 aoTexel;
+#ifdef CLOSEUP
+uniform highp sampler2D tSkin; uniform float skinK;
+#endif
 void main(){
   vec3 c = safe(texture2D(tColor, vUv).rgb);
   float z = zAt(vUv);
@@ -412,6 +415,13 @@ void main(){
   occ /= wsum; vol /= wsum;
   #endif
   float ao = occ.x;
+  #ifdef CLOSEUP
+  {
+    // faces in close-up have finer shadows and occlusion of their own
+    float sk = texelFetch(tSkin, ivec2(gl_FragCoord.xy), 0).a;
+    if (sk > 0.0 && abs(sk - z) < 0.004 * z + 0.0015) { occ.y = mix(occ.y, 1.0, 0.7 * skinK); ao = mix(ao, 1.0, 0.35 * skinK); }
+  }
+  #endif
   if (cp.z > 1.5) c *= mix(occ.y, 1.0, smoothstep(3.0, 10.0, lum(c) * cp.w));
   if (cp.z > 0.5) {
     float k = mix(1.0, ao, cp.x);
@@ -455,8 +465,12 @@ void main(){
 
 // Depth of field. coc in half-res pixels, negative in front of the focal plane.
 const COC = /* glsl */`
-uniform vec4 dof; // focus, scale, max coc, unused
-float coc(float z){ return clamp(dof.y * (1.0 - dof.x / max(z, 0.05)), -dof.z, dof.z); }
+uniform vec4 dof; // focus, scale, max coc, metres kept sharp in front of the focus
+uniform float dofBack; // and behind it
+float coc(float z){
+  z = z < dof.x ? min(z + dof.w, dof.x) : max(z - dofBack, dof.x);
+  return clamp(dof.y * (1.0 - dof.x / max(z, 0.05)), -dof.z, dof.z);
+}
 `;
 export const DOFPREP = HEAD + DEPTH + COC + /* glsl */`
 uniform sampler2D tColor; uniform vec2 texel;

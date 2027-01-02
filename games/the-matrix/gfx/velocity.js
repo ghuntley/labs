@@ -52,6 +52,8 @@ function dataTex(n) {
 export function reactive(m, o) {
   const u = o.userData?.reactive ?? m.userData?.reactive;
   if (u !== undefined) return !!u && u > 0;
+  // the soft outer layer of hair belongs to the head it sits on
+  if (m.userData?.kind === 'hair' || m.userData?.strands || m.userData?.hair) return false;
   if ((o.userData?.fx === true || m.userData?.fx === true) && m.colorWrite !== false) return true;
   if (!m.transparent || m.colorWrite === false || m.depthWrite) return false;
   if (m.userData?.mx || m.userData?.kind) return false; // glass of the library, soft hair and lashes
@@ -97,7 +99,7 @@ export function createVelocity(R) {
         let fs = cutAt > 0 ? sh.fragmentShader.slice(0, cutAt).replace(/#if DEPTH_PACKING == 3200[\s\S]*?#endif/g, '') + '}' : FRAG;
         if (!/discard/.test(fs) || /\b(map|alphaMap|alphaTest|opacity)\b/.test(fs.replace(/#include <\w+>/g, ''))) fs = FRAG;
         const s = velocityShader(sh.vertexShader, fs, { prev: own?.prev, pars: own?.pars });
-        if (s) e.sh = { ...s, uniforms: sh.uniforms, defines: { ...(src?.defines || {}), ...(own?.defines || {}) } };
+        if (s) e.sh = { ...s, uniforms: sh.uniforms, defines: { MX_VELOCITY: '', ...(src?.defines || {}), ...(own?.defines || {}) } };
       } catch (err) { console.warn('gfx: velocity', err); }
     }
     if (!e.sh) return null;
@@ -201,7 +203,7 @@ export function createVelocity(R) {
       if (!m) { if (shaped && !o.isSkinnedMesh) continue; m = stock(s.inst); }
       U.mxOldModel.value.fromArray(s.prev);
       U.mxOldData.value = o.isSkinnedMesh && s.k ? s.k.tex : s.inst ? s.itex : none;
-      U.mxVelP.value.set(camera.near, camera.far, tol, own ? 1 : shaped && !o.isSkinnedMesh ? 2 : 1);
+      U.mxVelP.value.set(camera.near, camera.far, tol, own || cd?.userData?.strands ? 1 : shaped && !o.isSkinnedMesh ? 2 : 1);
       m.side = d.m.side; m.uniformsNeedUpdate = true;
       o.modelViewMatrix.multiplyMatrices(camera.matrixWorldInverse, o.matrixWorld);
       const r = g.drawRange, st = r.start, ct = r.count, ix = g.index;

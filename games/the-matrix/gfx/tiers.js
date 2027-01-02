@@ -33,10 +33,12 @@ const MEMORY = {
 };
 // faceShadow: size of the shadow map kept for the face in close-up (shotlight.js).
 // taa: temporal antialiasing in place of multisampling; `msaa` is what remains without it.
+// closeup: light spreading under skin and fine shadows on faces (closeup.js). bokeh: samples of the finer lens blur.
 const EXTRA = {
-  min: { faceShadow: 0, taa: 0 }, low: { faceShadow: 0, taa: 0 }, medium: { faceShadow: 512, taa: 1 }, high: { faceShadow: 1024, taa: 2 }, ultra: { faceShadow: 2048, taa: 2 },
+  min: { faceShadow: 0, taa: 0, closeup: 0, bokeh: 0 }, low: { faceShadow: 0, taa: 0, closeup: 0, bokeh: 0 }, medium: { faceShadow: 512, taa: 1, closeup: 0, bokeh: 0 },
+  high: { faceShadow: 1024, taa: 2, closeup: 1, bokeh: 40 }, ultra: { faceShadow: 2048, taa: 2, closeup: 2, bokeh: 64 },
 };
-const EXTRA_HANDHELD = { faceShadow: 0, taa: 0 };
+const EXTRA_HANDHELD = { faceShadow: 0, taa: 0, closeup: 0, bokeh: 0 };
 // Phones and tablets draw the same effects with smaller buffers and tighter allowances.
 const HANDHELD = {
   min: { texBudget: 16 },
@@ -50,7 +52,7 @@ const HANDHELD = {
 export function qualityFor(t, caps = { hdr: true, samples: 4, maxTexture: 8192 }, dev = {}) {
   const q = { ...QUALITY[t], ...MEMORY[t], ...EXTRA[t], ...(dev.mobile ? { ...HANDHELD[t], ...EXTRA_HANDHELD } : {}), tier: t, handheld: !!dev.mobile, ldr: !caps.hdr };
   // No float render targets: no HDR chain and no prefiltered environment.
-  if (!caps.hdr) Object.assign(q, { taa: 0, msaa: 0, ssr: 0, vol: 0, ao: 0, contact: 0, dof: 0, playDof: 0, mblur: 0, bloom: 0, refl: 0, post: 0, probes: 0, hdri: 0 });
+  if (!caps.hdr) Object.assign(q, { taa: 0, closeup: 0, bokeh: 0, msaa: 0, ssr: 0, vol: 0, ao: 0, contact: 0, dof: 0, playDof: 0, mblur: 0, bloom: 0, refl: 0, post: 0, probes: 0, hdri: 0 });
   q.env = caps.hdr && q.detail > 0;
   q.msaa = Math.min(q.msaa, caps.samples ?? 4); if (q.msaa < 2) q.msaa = 0;
   return q;

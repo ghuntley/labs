@@ -3,6 +3,8 @@ import * as THREE from '../vendor/three.module.min.js';
 import { G, SH_TILES, SH_STRIDE, COMMON, installChunks } from './shaders.js';
 import { classify, patchCard, cardSize, CARD } from './cards.js';
 import { bridgeProbe, bridgeSkin, bridgeHair } from './skinbridge.js';
+import { closeupKind, closeupKey, patchCloseup, overlaid } from './closeup.js';
+import { useHair, wantsHair } from './hair.js';
 
 const HOOK = Symbol('mxHook');
 const MAPS = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap', 'alphaMap', 'lightMap', 'bumpMap', 'clearcoatMap', 'clearcoatNormalMap', 'clearcoatRoughnessMap', 'sheenColorMap', 'sheenRoughnessMap', 'specularMap', 'specularIntensityMap', 'specularColorMap', 'transmissionMap', 'thicknessMap', 'iridescenceMap', 'anisotropyMap'];
@@ -59,6 +61,12 @@ export function installHook(renderer, globals, lib) {
       const dith = m.userData.dither ?? m.userData.coverage;
       if (q.taa && m.alphaTest > 0 && (dith || (dith === undefined && h.char))) d.MX_DITHER = (typeof dith === 'number' ? dith : 0.5).toFixed(3);
       if (m.userData.sunBaked) d.MX_SUNBAKED = '';
+      h.close = 0; h.closeKey = '';
+      if (m.userData.strands || m.userData.hair) d.MX_HAIRMAT = '';
+      if (q.closeup && q.taa && state.closeup) {
+        h.close = closeupKind(m);
+        if (h.close) { d.MX_CLOSEUP = h.close; h.closeKey = closeupKey(m); } else if (h.char) d.MX_FINECHAR = '';
+      }
       if (m.envMap) { d.MX_OWNENV = ''; if (m.envMap.isPMREMTexture && !m.userData.exactEnv) d.MX_FITENV = ''; }
       if (m.isMeshStandardMaterial) {
         let used = 5;
@@ -123,8 +131,10 @@ export function installHook(renderer, globals, lib) {
       if (this.userData.mx && lib) lib.compile(this, shader, state.q);
       if (h.lit) { state.ext?.compile?.(this, shader, state.q, h); state.bake?.compile?.(this, shader, state.q, h); }
       if (h.lit && state.q.taa) shader.fragmentShader = biasTextures(shader.fragmentShader);
+      if (h.inner && wantsHair(shader)) useHair(shader);
+      if (h.close) patchCloseup(shader, h.close, this);
     };
-    h.keyFn = function () { if (h.kbusy) return ''; h.kbusy = true; let k; try { k = h.innerKey ? h.innerKey.call(this) : h.innerStr; } finally { h.kbusy = false; } return k + '|mx' + state.key + (h.card ? 'c' + h.card : '') + (this.userData.mx && lib ? lib.key(this) : '') + (h.lit && state.ext?.key ? state.ext.key(this) : '') + (h.lit && state.bake?.key ? state.bake.key(this) : ''); };
+    h.keyFn = function () { if (h.kbusy) return ''; h.kbusy = true; let k; try { k = h.innerKey ? h.innerKey.call(this) : h.innerStr; } finally { h.kbusy = false; } return k + '|mx' + state.key + (h.card ? 'c' + h.card : '') + (h.closeKey || '') + (this.userData.mx && lib ? lib.key(this) : '') + (h.lit && state.ext?.key ? state.ext.key(this) : '') + (h.lit && state.bake?.key ? state.bake.key(this) : ''); };
     m.onBeforeCompile = h.fn; m.customProgramCacheKey = h.keyFn;
     h.key = state.key;
     definesFor(m, h);
@@ -183,6 +193,12 @@ export function installHook(renderer, globals, lib) {
         want = c ? h.obj : KEEP;
       }
       if (track !== null) track.note(geometry, material, object, group);
+      if (h.close && state.closeup.active && !material.transparent && !(material.defines.C_FX && overlaid(material))) {
+        if (state.closeup.enter(h.close)) {
+          try { draw.call(this, camera, scene, geometry, material, object, group); } finally { state.closeup.leave(); }
+          want = null; return;
+        }
+      }
       draw.call(this, camera, scene, geometry, material, object, group);
       want = null; return;
     }

@@ -10,6 +10,8 @@ import { hdrStandIn } from './hook.js';
 import { trimmedMean } from './exposure.js';
 import { lensFrame, lensBlur } from './frame.js';
 import { createTAA } from './taa.js';
+import { createCloseup } from './closeup.js';
+import * as LENS from './lensglsl.js';
 
 const v4 = (x = 0, y = 0, z = 0, w = 0) => ({ value: new THREE.Vector4(x, y, z, w) });
 const v2 = () => ({ value: new THREE.Vector2() });
@@ -51,7 +53,8 @@ export function createPost(R, globals) {
       };
   let T = {};
   const taa = createTAA(R, { pass, draw, rt, NEAR });
-  const free = () => { for (const k in T) for (const t of [].concat(T[k])) t?.dispose?.(); T = {}; taa.free(); globals.U.mxHist.value = noHist; };
+  const closeup = createCloseup(R, globals, G.CLOSE), ctx = { pass, draw };
+  const free = () => { closeup.free(); for (const k in T) for (const t of [].concat(T[k])) t?.dispose?.(); T = {}; taa.free(); globals.U.mxHist.value = noHist; };
   const vp = new THREE.Matrix4(), prevVP = new THREE.Matrix4(), inv = new THREE.Matrix4();
   let expI = 0, histI = 0, frame = 0, glyphs = null;
   const lens = {}, lensOut = {};
@@ -92,7 +95,7 @@ export function createPost(R, globals) {
     },
     // lutA and lutB are a compatibility surface: fx/grade.js edits lutB in place (see gradetables.js).
     hdr, w: 0, h: 0, lutA: null, lutB: null, grade: luts.api, lutMix: 1, snap: true, histValid: false, focus: 5, playK: 0, farDof: false, debug: R.debug || {},
-    taa, outW: 0, outH: 0, hooks: [],
+    taa, closeup, outW: 0, outH: 0, hooks: [],
     get target() { return T.scene; },
     get targets() { return T; },
     setGrade(grade, instant) {
@@ -137,7 +140,7 @@ export function createPost(R, globals) {
       T.blur = [rt(W / 2, H / 2), rt(W / 4, H / 4), rt(W / 8, H / 8), rt(W / 16, H / 16), rt(W / 4, H / 4), rt(W / 2, H / 2)];
       if (hdr) { T.meter = rt(16, 16, NEAR); T.exp = keepExp || [rt(3, 1, NEAR), rt(3, 1, NEAR)]; if (!keepExp) P.snap = true; }
     },
-    reset() { T = {}; taa.drop(); rbT = null; cubeT = null; rbBusy = false; P.key = ''; P.resnap(); globals.U.mxHist.value = noHist; },
+    reset() { T = {}; taa.drop(); closeup.drop(); rbT = null; cubeT = null; rbBusy = false; P.key = ''; P.resnap(); globals.U.mxHist.value = noHist; },
     trim() { luts.trim([P.lutA, P.lutB]); },
     dispose() { free(); rbGen++; rbT?.dispose(); cubeT?.dispose(); glyphs?.dispose(); one.dispose(); black.dispose(); noHist.dispose(); geo.dispose(); for (const m of mats.values()) m.dispose(); mats.clear(); luts.dispose(); },
 
@@ -157,6 +160,7 @@ export function createPost(R, globals) {
         if (taa.velocity) { if (lost) taa.velocity.reset(); taa.velocity.begin(true); }
       } else { globals.set(G.TAA, 0, 0, 0, 0); globals.get(G.LIGHTS)[2] = 0; if (taa.velocity) taa.velocity.begin(false); }
       globals.U.mxPrevVP.value.copy(prevVP);
+      { const v = globals.get(G.VIEW); v[0] = P.w; v[1] = P.h; v[2] = TUNE.strandMinPx; }
       const s = globals.get(G.MISC2);
       if (T.prep?.length > 1) globals.U.mxHist.value = T.prep[histI].texture;
       if (!P.histValid || !T.prep || T.prep.length < 2 || P.debug.nossr) s[0] = 0;
@@ -202,6 +206,9 @@ export function createPost(R, globals) {
         const hw = T.prep[0].width, hh = T.prep[0].height;
         const ow = Math.ceil(OW / 2), oh = Math.ceil(OH / 2);
         if (temporal) taa.motion(camera, vp, prevVP, tDepth.value);
+        taa.hair = temporal ? closeup.hair : null;
+        let skin = null;
+        if (temporal && closeup.wrote && closeup.render(ctx, src, alt, camera, taa.phase, f.liveExposure || 1)) { swap(); skin = closeup.targets.a.texture; }
         const noise = temporal ? (taa.phase % 64) * 5.588238 : 0;
         const useAO = !!T.ao && q.ao > 0 && L.ao > 0 && !D.noao && !(f.code > 0.99);
         const useCS = !!T.ao && !!f.contact?.on && !(f.code > 0.5);
@@ -265,8 +272,8 @@ export function createPost(R, globals) {
         }
         if (useAO || useCS || useVol) {
           const occ = useAO || useCS;
-          const m = pass('compose', S.COMPOSE, { tColor: tx(), tAO: tx(), tVol: tx(), half_: v2(), aoTexel: v2(), cp: v4() }, occ && T.prep0 ? { SPLIT: '' } : {});
-          const U = m.uniforms; U.tColor.value = src.texture; U.tAO.value = occ ? T.ao.texture : black; U.tVol.value = useVol ? T.vol.texture : black;
+          const m = pass('compose', S.COMPOSE, { tColor: tx(), tAO: tx(), tVol: tx(), half_: v2(), aoTexel: v2(), cp: v4(), tSkin: tx(), skinK: f1(0) }, occ && T.prep0 ? { SPLIT: '' } : skin ? { CLOSEUP: '' } : {});
+          const U = m.uniforms; U.tSkin.value = skin; U.skinK.value = closeup.fineNear; U.tColor.value = src.texture; U.tAO.value = occ ? T.ao.texture : black; U.tVol.value = useVol ? T.vol.texture : black;
           if (occ) U.aoTexel.value.set(1 / T.ao.width, 1 / T.ao.height);
           U.half_.value.set(1 / hw, 1 / hh); U.cp.value.set(useAO ? Math.min(1.5, L.ao) : 0, useVol ? 1 : 0, useCS ? 2 : useAO ? 1 : 0, f.exposure * f.estExposure);
           draw(m, alt); swap();
@@ -347,19 +354,38 @@ export function createPost(R, globals) {
         const play = q.playDof && !D.noplaydof ? (f.playDof || 0) * TUNE.dofStrength * Math.min(L.dof ?? 1, 1.5) : 0;
         P.playK = f.cut || !f.rdt ? play : P.playK + (play - P.playK) * (1 - Math.exp(-f.rdt * TUNE.playDofPerSec));
         const B = T.dof && !D.nodof ? lensBlur({ aperture: ap, focus: P.focus, play: P.playK, inside: L.interior, tanY: oLens.tanY, h: oLens.h, T: TUNE }) : null;
+        const hold = f.hold, hn = hold ? hold.near : 0, hf = hold ? hold.far : 0;
         if (B && B.far > 0) {
           const m = pass('doffar', S.DOFFAR, { tColor: tx(), texel: v2(), dof: v4() }, { TAPS: q.playDof });
           m.uniforms.tColor.value = src.texture; m.uniforms.texel.value.set(1 / OW, 1 / OH); m.uniforms.dof.value.set(B.focus, B.scale * 2, 0, B.far);
           draw(m, alt); swap();
+        } else if (B && q.bokeh && !D.nobokeh) {
+          const S1 = B.focus, scale = B.scale, maxC = (B.max * TUNE.dofBokehMaxPx) / TUNE.dofMaxPx;
+          P.dofOn = true;
+          T.tile ||= rt(Math.ceil(ow / 8), Math.ceil(oh / 8), NEAR); T.tile2 ||= rt(T.tile.width, T.tile.height, NEAR);
+          const ex = Math.max(0.01, f.liveExposure || f.exposure * f.estExposure);
+          const lensU = U => { U.dof.value.set(S1, scale, maxC, ex); U.band.value.set(hn, hf, 0, 0); };
+          const a = pass('lensprep', LENS.LENS_PREP, { tColor: tx(), texel: v2(), dof: v4(), band: v4() });
+          lensU(a.uniforms); a.uniforms.tColor.value = src.texture; a.uniforms.texel.value.set(1 / OW, 1 / OH); draw(a, T.dof);
+          const t = pass('lenstile', LENS.LENS_TILE, { tSrc: tx() }); t.uniforms.tSrc.value = T.dof.texture; draw(t, T.tile);
+          const dl = pass('lensdilate', LENS.LENS_DILATE, { tSrc: tx(), reach: f1(0) }); dl.uniforms.tSrc.value = T.tile.texture; dl.uniforms.reach.value = maxC; draw(dl, T.tile2);
+          const g = pass('lensgather', LENS.LENS_GATHER, { tSrc: tx(), tTile: tx(), texel: v2(), gp: v4() }, { TAPS: q.bokeh });
+          g.uniforms.tSrc.value = T.dof.texture; g.uniforms.tTile.value = T.tile2.texture; g.uniforms.texel.value.set(1 / ow, 1 / oh); g.uniforms.gp.value.set(TUNE.dofBokehGain, 0, 0, 0); draw(g, T.dof2);
+          const fl = pass('lensfill', LENS.LENS_FILL, { tSrc: tx(), texel: v2() }); fl.uniforms.tSrc.value = T.dof2.texture; fl.uniforms.texel.value.set(1 / ow, 1 / oh); draw(fl, T.dof);
+          const x = pass('lensmix', LENS.LENS_MIX, { tColor: tx(), tDof: tx(), tTile: tx(), texel: v2(), full: v2(), dof: v4(), band: v4() });
+          lensU(x.uniforms); x.uniforms.tColor.value = src.texture; x.uniforms.tDof.value = T.dof.texture; x.uniforms.tTile.value = T.tile2.texture; x.uniforms.texel.value.set(1 / ow, 1 / oh); x.uniforms.full.value.set(1 / OW, 1 / OH);
+          draw(x, alt); swap();
         } else if (B) {
           const S1 = B.focus, scale = B.scale, maxC = q.dof < 12 ? B.max * 0.75 : B.max;
           P.dofOn = true;
-          const a = pass('dofprep', S.DOFPREP, { tColor: tx(), texel: v2(), dof: v4() });
-          a.uniforms.tColor.value = src.texture; a.uniforms.texel.value.set(1 / OW, 1 / OH); a.uniforms.dof.value.set(S1, scale, maxC, 0); draw(a, T.dof);
+          const a = pass('dofprep', S.DOFPREP, { tColor: tx(), texel: v2(), dof: v4(), dofBack: f1(0) });
+          a.uniforms.dofBack.value = hf;
+          a.uniforms.tColor.value = src.texture; a.uniforms.texel.value.set(1 / OW, 1 / OH); a.uniforms.dof.value.set(S1, scale, maxC, hn); draw(a, T.dof);
           const g = pass('dofgather', S.DOFGATHER, { tSrc: tx(), texel: v2(), dof: v4() }, { TAPS: q.dof });
           g.uniforms.tSrc.value = T.dof.texture; g.uniforms.texel.value.set(1 / ow, 1 / oh); g.uniforms.dof.value.set(S1, scale, Math.min(maxC, Math.max(2, scale * 1.5)), 0); draw(g, T.dof2);
-          const x = pass('dofmix', S.DOFMIX, { tColor: tx(), tDof: tx(), texel: v2(), dof: v4() });
-          x.uniforms.tColor.value = src.texture; x.uniforms.tDof.value = T.dof2.texture; x.uniforms.texel.value.set(1 / ow, 1 / oh); x.uniforms.dof.value.set(S1, scale, maxC, 0);
+          const x = pass('dofmix', S.DOFMIX, { tColor: tx(), tDof: tx(), texel: v2(), dof: v4(), dofBack: f1(0) });
+          x.uniforms.dofBack.value = hf;
+          x.uniforms.tColor.value = src.texture; x.uniforms.tDof.value = T.dof2.texture; x.uniforms.texel.value.set(1 / ow, 1 / oh); x.uniforms.dof.value.set(S1, scale, maxC, hn);
           draw(x, alt); swap();
         }
         P.farDof = !!(B && B.far > 0);

@@ -102,8 +102,10 @@ export function createTAA(R, { pass, draw, rt, NEAR }) {
         m.uniforms.tOpaque.value = T.opaque.texture; m.uniforms.tFull.value = scene.texture; m.uniforms.rp.value.set(exposure, TUNE.taaReactive, 0.9, 0);
         draw(m, T.react);
       }
-      const m = pass('taa', S.RESOLVE, { tColor: tx(), tHist: tx(), tReact: tx(), tVel: tx(), tOldVel: tx(), inSize: v4(), outSize: v4(), jit: v4(), tp: v4(), tp2: v4() }, A.up ? { UPSCALE: '' } : {});
+      const def = A.up ? { UPSCALE: '' } : {}; if (A.hair) def.HAIR = '';
+      const m = pass('taa', S.RESOLVE, { tColor: tx(), tHist: tx(), tReact: tx(), tVel: tx(), tOldVel: tx(), inSize: v4(), outSize: v4(), jit: v4(), tp: v4(), tp2: v4(), tHair: tx(), hp: v4() }, def);
       const U = m.uniforms, from = T.hist[i], to = T.hist[1 - i];
+      if (A.hair) { U.tHair.value = A.hair; U.hp.value.set(TUNE.taaHairFrames, TUNE.taaHairClip, 0, 0); }
       U.tColor.value = src.texture; U.tHist.value = from.texture; U.tReact.value = react ? T.react.texture : from.texture;
       U.tVel.value = T.vel[vi].texture; U.tOldVel.value = T.vel[1 - vi].texture;
       U.inSize.value.set(T.w, T.h, 1 / T.w, 1 / T.h); U.outSize.value.set(T.W, T.H, 1 / T.W, 1 / T.H);

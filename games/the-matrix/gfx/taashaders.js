@@ -79,6 +79,9 @@ uniform vec4 outSize;
 uniform vec4 jit;      // jitter in input pixels, exposure, reset
 uniform vec4 tp;       // most frames gathered, most under motion, clip width, reactive on
 uniform vec4 tp2;      // still accumulation, kernel scale, disocclusion tolerance, unused
+#ifdef HAIR
+uniform highp sampler2D tHair; uniform vec4 hp; // longer history, wider range
+#endif
 
 float K;
 vec3 tm(vec3 c){ c *= K; return c / (1.0 + max(c.r, max(c.g, c.b))); }
@@ -108,6 +111,15 @@ void main(){
   vec2 pIn = vUv * inSize.xy - 0.5 - jit.xy;
   ivec2 c0 = ivec2(floor(pIn + 0.5));
   vec4 vc = texelFetch(tVel, clamp(c0, ivec2(0), lim), 0);
+  float hair = 0.0;
+  #ifdef HAIR
+  // strands come and go from frame to frame; look around for them
+  for (int i = 0; i < 5; i++) {
+    ivec2 o = i == 0 ? ivec2(0) : ivec2((i & 1) * 4 - 2, ((i - 1) >> 1) * 4 - 2);
+    vec4 hm = texelFetch(tHair, clamp(c0 + o, ivec2(0), lim), 0);
+    if (hm.a < 0.0) hair = max(hair, hm.r < 0.98 ? 1.0 : 0.4);
+  }
+  #endif
   vec4 vn = vc; float zf = vc.b;
   for (int i = 0; i < 4; i++) {
     ivec2 o = ivec2((i & 1) * 2 - 1, (i >> 1) * 2 - 1);
@@ -143,7 +155,7 @@ void main(){
 
   // something nearer stood here a frame ago
   float moving = clamp(speed / 24.0, 0.0, 1.0);
-  if (tp2.x < 0.5) {
+  if (tp2.x < 0.5 && hair < 0.5) {
     vec4 vo = textureLod(tOldVel, huv, 0.0);
     float edge = step(0.05 * vn.b, zf - vn.b);
     if (vo.a > 0.5 && vn.a < 0.5 && vo.b < vn.b * (1.0 - tp2.z) && edge < 0.5) n = 0.0;
@@ -155,7 +167,13 @@ void main(){
   float most = mix(tp.x, tp.y, moving);
   most = mix(most, 1.5, react);
   float gamma = mix(tp.z, 0.8, max(moving, react));
+  #ifdef HAIR
+  most *= mix(1.0, hp.x, hair); gamma *= mix(1.0, hp.y, hair);
+  #endif
   vec3 blo = max(lo, mean - sd * gamma), bhi = min(hi, mean + sd * gamma);
+  #ifdef HAIR
+  if (hair > 0.5) { blo = min(blo, lo - sd * 0.5); bhi = max(bhi, hi + sd * 0.5); }
+  #endif
   if (tp2.x > 0.5) { most = 60.0; blo = lo - sd; bhi = hi + sd; }
   else if (speed < 0.5 && react < 0.1) { blo = min(blo, mix(blo, lo, 0.5)); bhi = max(bhi, mix(bhi, hi, 0.5)); }
   vec3 hc = clipBox(blo, bhi, h);

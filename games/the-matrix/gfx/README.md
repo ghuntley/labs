@@ -97,6 +97,7 @@ Every field is optional. The same fields work as overrides in `g.look(id, overri
 | `ao`, `gi`, `bounce`, `envI`, `refl`, `ssr` | Strength multipliers. `gi: false` disables bounce light; `gi: 'assets/x/y.mxgi'` loads a baked grid; `giBox` bounds it. |
 | `contact`, `grounding` | Strength of contact shadows and of the soft grounding under characters and props; `false` turns them off. See [Contact shadows](#contact-shadows). |
 | `fill` | Character key and rim: number, `false` or `{key, rim, color, rimColor}`. |
+| `skinScatter`, `fineShadows`, `eyeFocus` | Light under skin, fine shadows on faces and focus held on the eyes. See [Skin and hair in close-up](#skin-and-hair-in-close-up) and [Depth of field](#depth-of-field). |
 | `shotLight`, `skinLight`, `gradeTrim` | Default light on the subject of staged shots, how far skin takes the scene's light, and a quick grade trim. See [Shot lighting](#shot-lighting). |
 | `autoLight` | `false`, a number, `true` (force) or `{color, intensity, spacing}`. |
 | `lights`, `volumes`, `probes`, `reflectors` | Arrays of the descriptors below, as pure data. `probes: false` and `reflections: false` disable the automatic ones; `reflections: true` forces a floor reflection. |
@@ -298,6 +299,7 @@ Presets: `auto` `side` `back` `three` `front` `top` `under` `soft` `hard` `noir`
 | `fade` | Seconds to ease changes within a shot. Cuts are instant. |
 | `zones` | `[{box: [x0,y0,z0,x1,y1,z1], light: {...}}]` by where the camera looks. `zone(p, g)` works from code. |
 | `skin` | See below. |
+| `eyeFocus` | `false` leaves the camera's focus exactly where it was set. |
 | `grade` | A grade trim for the shot. See [Grade trims](#grade-trims). |
 | `off` | `true` turns the light off but keeps `grade` and `skin`. |
 
@@ -321,6 +323,45 @@ bool own = mxShotOwn(li);        // a light of the rig: skip visibility tests an
 // MX_SHOT5.xyz direction toward the rim, MX_SHOT6.rgb its colour, MX_SHOT3.w share of MX_KEY1 and MX_RIM kept
 #endif
 ```
+
+## Skin and hair in close-up
+
+On desktop `high` and `ultra`, while a head fills a fair part of the frame, skin and hair write two extra targets beside the picture. What follows from them happens before the rest of post-processing.
+
+**Light under the skin.** The diffuse light on skin, with its surface colour divided out, is spread over the screen along a measured diffusion profile (Burley's normalised diffusion), red furthest. Pores in the colour map, highlights and part of the finest relief stay sharp, and light does not cross gaps in depth or leak out of brows and beards. Light also passes through ears, nostrils and fingers, by the thickness measured in the face shadow map.
+
+- The cast's skin takes part by itself, using its own per-pixel spread (`cSSS`) and thinness (`cThin`). Part of its wrapped diffuse gives way while this runs, and measured transmission joins its `cThru`. A shader that assigns `mxScatter` itself is left to do all of that. That reduction hooks onto `float k = (a + b * cSSS)` in `cDirect`, so keep that form.
+- Any other `MeshStandardMaterial` joins with `material.userData.scatter = true` or 0..1. `false` opts out.
+- In fragment code, under `#ifdef MX_CLOSEUP`, set `mxScatter` (0..1, how freely light spreads here) and `mxThin` (0..1, how thin the flesh is) before lighting. `MX_CLOSE.x` is 0..1 while spreading runs this frame and `MX_CLOSE.y` the share of wrapped diffuse to keep.
+- `R.skinScatter` tunes it globally: `strength`, `scale`, `through`, `detail` (how much of the finest relief is kept) and `profile`, which is `[r, g, b]` in millimetres (the mean spread is 2.5 times that). `always: true` runs it with no head in view. `.on` says the tier offers it and `.active` that it ran this frame.
+- `env.skinScatter` scales or disables it per set.
+
+**Fine shadows on faces.** Short shadows (about 4 cm) from the light that shapes each nearby head, and occlusion at the scale of lids, nostrils and the hairline, are traced through the full-resolution depth buffer. They fall on direct and ambient light separately and before the light spreads. The coarse occlusion of the set steps back on skin. Outside lit shots the sun gets the dedicated face shadow map for the nearest head. `env.fineShadows` scales or disables the traced part.
+
+**Hair.** `R.hair` helps strand and card hair. Mentioning any `mxHair*` or `mxStrand*` function in `onBeforeCompile` code brings the helpers in, or call `R.hair.use(shader)`.
+
+```glsl
+// vertex
+vec4 e = mxStrandEdge(viewPos, viewTangent, side, widthM); // xyz offset to the ribbon's edge, w coverage
+vec2 s = mxStrand(widthM, viewDepth);                      // width to draw (at least a pixel), coverage
+float px = mxPixelM(viewDepth);                            // metres per pixel
+// fragment
+if (!mxHairCover(alpha, strandId, 0.4)) discard;           // per-strand noise, so layers add up correctly
+alpha = mxHairMip(alpha, uv, vec2(textureSize(map, 0)));   // keeps coverage in distant mips
+float edge = mxStrandProfile(x);                           // x -1..1 across a ribbon
+vec3 spec; vec3 diff = mxHairShade(base, rough, L, V, T, N, shift, back, ao, spec); // fibre shading after Karis
+#ifdef MX_FACETHROUGH
+float t = mxFaceThrough(worldPos, 70.0, 1.5);              // light of the face key through hair, absorbing 70 per metre
+#endif
+```
+
+- `material.userData.strands = true` (or `userData.hair = true`) marks a material as hair: the key's light sinks into it instead of stopping at its surface, the rim treats it as hair, and temporal antialiasing gathers longer over it so dithered coverage resolves smoothly. The cast's hair is treated this way already.
+- `R.hair.strandMaterial({color, tip, roughness, width, back, ao, minCover, move, pars, uniforms})` is a ready material for ribbons with attributes `aTangent` (vec3, toward the tip) and `aStrand` (vec4: side -1..1, width in metres, root 0..tip 1, random 0..1). Both vertices of a pair sit on the centre line and `normal` points out of the scalp. `move` is GLSL that may change `p` and `t`. Give the mesh `customDepthMaterial = R.hair.strandDepth(material, {opacity})`, which reuses `move` and `pars` and also carries motion vectors. Uniforms are in `material.userData.u`. `R.hair.strandGeometry([{points, width, tip}])` builds such geometry.
+- In a depth material of your own, `R.hair.glsl.depth` provides `mxHairCast(alpha, id)` for coverage-weighted shadows. Depth materials get none of the other helpers; wrap the discard in `#ifndef MX_VELOCITY` and set `depthMaterial.userData.strands = true` so motion vectors cover every strand. `R.hair.glsl.vertex` and `.fragment` hold the source.
+- Soft blended hair layers keep their history under temporal antialiasing.
+- `mxFaceThrough` describes the light that owns the face shadow: the shot's key, or the sun outside lit shots (`MX_VIEW.w > 0.5`).
+
+`?gfx=nocloseup`, `nosss` and `nofine` switch these off; `showsss` and `showfine` show what they see.
 
 ## Grade trims
 
@@ -411,6 +452,8 @@ mesh.userData.velocity = {
 
 Cinematic shots blur according to camera `focus`, `aperture` and field of view, on every tier from `low` up. `env.dof` scales it.
 
+When that focus lies near a face in a close or medium shot, it is held on the drawn eyes and a band from the nose to the ears stays sharp. A focus set clearly elsewhere is left alone. `env.eyeFocus: false`, or `eyeFocus: false` in a shot's `light`, turns this off. On desktop `high` and `ultra` near and far blur are gathered separately and bright points open into discs.
+
 Behind the gameplay camera only the distance softens, by at most 3 px at 1080p, starting 14 m beyond the player outdoors and 7 m indoors. It fades out while aiming and halves in gunfights. `env.playDof` scales or disables it per set and `R.settings.dof` (0..1) for the player. Without `R.settings.dof` it follows `R.settings.motion`. It runs on `medium` and up on desktops.
 
 ## Post channels
@@ -457,7 +500,7 @@ You may keep library materials and their clones across chapters. Their textures 
 
 ## Quality
 
-Tiers `min low medium high ultra`. `R.q` has the contract fields plus `maxLights`, `perCell`, `texBudget`, `keep`, `probes`, `handheld` and `env`. `?gfx=notaa,noshot,notakeover,nofit,nofaceshadow,noreact,nosharp,noskin,nohdri,nocontact,norim,noplaydof,noao,novol,nossr,norefl,nogi,nobloom,nodof,nomblur,noaa,nograin,noexp,nofill,nolevels,nolimits,nocards,nogov,nofig,noshare` switches features off for comparison. Tunables live in `tuning.js` (`R.tune`).
+Tiers `min low medium high ultra`. `R.q` has the contract fields plus `maxLights`, `perCell`, `texBudget`, `keep`, `probes`, `handheld` and `env`. `?gfx=notaa,noshot,notakeover,nocloseup,nosss,nofine,nofocus,nobokeh,nofit,nofaceshadow,noreact,nosharp,noskin,nohdri,nocontact,norim,noplaydof,noao,novol,nossr,norefl,nogi,nobloom,nodof,nomblur,noaa,nograin,noexp,nofill,nolevels,nolimits,nocards,nogov,nofig,noshare` switches features off for comparison. Tunables live in `tuning.js` (`R.tune`).
 
 With `auto`, a governor lowers resolution and then the tier, never below `low`. A steady 30 Hz that does not respond to lower resolution is taken as a frame cap (iOS Low Power Mode, battery savers) and accepted.
 
