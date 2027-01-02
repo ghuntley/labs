@@ -8,7 +8,7 @@ const some = (...a: any[]) => { const r = a.filter(Boolean); return r.length ? r
 export const explore_the_oasis = actions(() => {
   const u = ui.current, c = u.clicks;
   if (!u.ready || u.loading) return ['Wait'];
-  if (u.dialog) return some(u.close, u.close, c['o-muted'], c['o-auto']);
+  if (u.dialog) return some(u.close, u.close, c['o-muted'], c['o-auto'], ...u.chapters);
   if (u.screen === 'title') return some(c.play, c.play, c.solo, c.solo, c.solo, c.settings, c.help, c.chapters);
   if (u.screen === 'paused') return some(c.resume, c.resume, c.resume, c.skipstep, c.skipstep, c.unstuck, c.quit, c.settings2, ...u.menu);
   if (u.screen === 'play') {

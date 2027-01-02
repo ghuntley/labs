@@ -78,7 +78,7 @@ export class Hud {
   }
   resize(w, h) {
     this.w = w; this.h = h; this.dpr = Math.min(2, devicePixelRatio || 1); this.c.width = w * this.dpr; this.c.height = h * this.dpr;
-    this.lay = arrange(w, h); this.small = this.lay !== 'wide'; this.belowT = 0; this.ctl = 0; this.dock();
+    this.lay = arrange(w, h); this.small = this.lay !== 'wide'; this.belowT = 0; this.ctl = 0; this.unfold(); this.dock();
   }
   /** Long reading goes down the left edge where there is room for it. */
   dock() {
@@ -94,7 +94,7 @@ export class Hud {
   cls(el, c, on) { el.classList.toggle(c, !!on); }
 
   reset() {
-    this.cache = {}; this.seen = new Set(); this.bubbles.clear(); this.slots = null; this.bq = []; this.tq = []; this.crowded = false; this.bT = 0; this.bOn = false; this.shownCr = null; this.mapFor = null; this.hp.l = this.hp.v = 1; this.left = {}; this.foe = null; this.foeT = 0; this.belowT = 0;
+    this.cache = {}; this.seen = new Set(); this.bubbles.clear(); this.slots = null; this.bq = []; this.tq = []; this.crowded = false; this.bT = 0; this.bOn = false; this.shownCr = null; this.mapFor = null; this.hp.l = this.hp.v = 1; this.left = {}; this.foe = null; this.foeT = 0; this.belowT = 0; this.unfold();
     for (const k in $('hud').dataset) delete $('hud').dataset[k];
     $('toasts').replaceChildren(); $('nums').replaceChildren(); $('heronum').textContent = '';
     for (const id of ['banner', 'caption', 'hint', 'warn']) $(id).classList.remove('on', 'out');
@@ -126,7 +126,7 @@ export class Hud {
   num(text, col, size = 1) {
     if (!this.prefs.numbers) return;
     const box = $('nums'), s = document.createElement('span'); s.textContent = text; s.style.setProperty('--c', col); s.style.setProperty('--s', size);
-    s.addEventListener('animationend', () => s.remove()); s.born = this.age || 0; box.append(s); while (box.children.length > (this.small ? 3 : 4)) box.firstChild.remove();
+    s.addEventListener('animationend', () => s.remove()); s.born = this.age || 0; box.append(s); while (box.children.length > (this.tucked ? 1 : this.small ? 3 : 4)) box.firstChild.remove();
   }
   /** Damage taken and healing, beside the hero's own bar. */
   mine(text, col) {
@@ -217,7 +217,8 @@ export class Hud {
     this.crowded = !g.modal && !document.body.classList.contains('tab') && (this.bOn || L.caption > 0 || L.hint > 0);
     if (this.tq.length && !this.crowded && !g.modal && !$('toasts').children.length) this.toast(...this.tq.shift());
     this.cls(hud, 'lore', lore); this.cls(hud, 'down', p.dead > 0);
-    this.cls(hud, 'msg', !g.modal && (this.bOn || cap || L.hint > 0 || p.dead > 0));
+    const msg = !g.modal && (this.bOn || cap || L.hint > 0 || p.dead > 0);
+    this.cls(hud, 'msg', msg || (this.fold > 2 && !g.modal && this.brief));
     if (!p.dead) this.dead(false);
 
     // hero
@@ -233,7 +234,7 @@ export class Hud {
     // objectives
     const G = g.goal, key = a => (dev === 'touch' ? '' : dev === 'pad' ? '<kbd>D-pad ↑</kbd> ' : `<kbd>${keyName(this.prefs.keys[a][0])}</kbd> `);
     if (G) {
-      this.text('qch', G.kind === 'free' ? 'Free roam' : `${g.replay ? 'Replay · ' : ''}${G.ch ? 'Chapter ' + G.ch : 'Prologue'}${G.n ? ` · ${G.i + 1}/${G.n}` : ''}`);
+      this.text('qch', G.kind === 'free' ? 'Free roam' : `${g.replay ? 'Replay · ' : g.o.visit ? 'Visit · ' : ''}${G.ch ? 'Chapter ' + G.ch : 'Prologue'}${G.n ? ` · ${G.i + 1}/${G.n}` : ''}`);
       this.text('qtitle', G.title);
       if (this.cache.qtext !== G.text) { const q = $('qtext'); q.classList.remove('new'); void q.offsetWidth; q.classList.add('new'); }
       this.text('qtext', G.text); this.text('qcount', G.count || '');
@@ -309,12 +310,40 @@ export class Hud {
     this.data('x', p.x.toFixed(1)); this.data('z', p.z.toFixed(1)); this.data('done', g.d.ch);
     if (g.modal) { this.seen.add(g.modal.k === 'game' ? g.modal.phase : g.modal.k); this.data('seen', [...this.seen].join(' ')); }
 
-    if (this.lay === 'tall' && !g.modal && (this.belowT -= dt) <= 0) {
-      this.belowT = 0.15; const y = Math.round(Math.max($('d-tl').getBoundingClientRect().bottom, $('topright').firstElementChild.getBoundingClientRect().bottom) + 6);
-      if (y !== this.below) { this.below = y; hud.style.setProperty('--below', y + 'px'); }
+    if (this.lay === 'tall' && !g.modal) {
+      const phone = !document.body.classList.contains('tab'); this.clock = (this.clock || 0) + dt;
+      // refit at once when something appears, so nothing flashes across the middle
+      const sig = phone ? [msg, !!boss, !!f, raidOn, !!S, !$('qgo').hidden, $('toasts').children.length, !!$('nums').firstChild, L.warn > 0, this.cache.qtext, this.cache.bossmove].join() : '';
+      if ((this.belowT -= dt) <= 0 || sig !== this.fitSig) {
+        this.belowT = 0.15; this.fitSig = sig;
+        if (phone) this.fit(hud, msg, !!boss || f?.team === 1);
+        const y = this.under();
+        if (y !== this.below) { this.below = y; hud.style.setProperty('--below', y + 'px'); }
+      }
     }
     this.draw(g, dt);
     if ((this.lay === 'wide' || (this.lay === 'tall' && Math.min(this.w, this.h) >= 600)) && !g.modal && (this.mmT = (this.mmT || 0) - dt) <= 0) { this.mmT = 0.05; this.minimap(g); }
+  }
+
+  under() { return Math.round(Math.max($('d-tl').getBoundingClientRect().bottom, $('topright').firstElementChild.getBoundingClientRect().bottom) + 6); }
+  unfold() { this.fold = 0; this.foldT = 0; this.fitSig = ''; this.tucked = false; $('hud').classList.remove('snug', 'snugger'); $('nums').classList.remove('tuck', 'lost'); }
+  /** On an upright phone, before the stack reaches the middle of the view: trim the tracker, move damage
+   *  numbers onto their target's bar, then fold the rest of the tracker away. */
+  fit(hud, msg, fighting) {
+    const dock = $('d-tc'), nums = $('nums'), limit = this.h * T.hudReachFrac;
+    const brief = $('toasts').children.length > 0 || this.left.warn > 0, frame = [$('boss'), $('focus')].find(e => e.offsetHeight);
+    if (this.fold > 2 && this.brief && !msg) $('qtext').classList.remove('new'); // measuring would replay its entrance
+    const set = n => { this.cls(hud, 'snug', n > 0); this.cls(nums, 'tuck', n > 1 && !!frame); this.cls(hud, 'snugger', n > 2 && fighting); this.cls(hud, 'msg', msg || (n > 2 && brief)); };
+    const over = n => this.under() + dock.offsetHeight + (fighting && n < 2 && !nums.firstChild && this.prefs.numbers ? 26 : 0) > limit;
+    let n = 0; set(0);
+    while (n < 3 && over(n)) set(++n);
+    if (n >= this.fold) { this.fold = n; this.foldT = this.clock; } else if (this.clock - this.foldT > T.hudUnfoldS) this.fold = n; else set(n = this.fold);
+    this.brief = brief; this.tucked = n > 1 && !!frame;
+    this.cls(nums, 'lost', !frame && n > 2 && over(n));
+    if (!this.tucked) return;
+    while (nums.children.length > 1) nums.firstChild.remove();
+    const bar = frame.querySelector('.bar');
+    nums.style.setProperty('--y', Math.round(frame.offsetTop + (frame.id === 'boss' ? bar.offsetTop + bar.offsetHeight / 2 : frame.offsetHeight / 2)) + 'px');
   }
 
   /** The one figure worth naming: the target, the last foe struck, or whoever is in front of the hero. */

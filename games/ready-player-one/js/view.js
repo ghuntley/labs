@@ -344,7 +344,7 @@ export class View {
       case 'board': this.world.setBoard(g.board()); break;
       case 'swing': {
         const f = this.hero?.f, c = col(e.col);
-        if (f?.weapon) fx.trail(o => f.weapon.localToWorld(o.set(0, f.wlen * 0.35, 0)), o => f.tip(o), dim(c, 0.55), e.fin ? 0.4 : 0.26, 0.16);
+        if (f?.weapon) fx.trail(o => f.weapon.localToWorld(o.set(0, f.wlen * 0.45, 0)), o => f.tip(o), dim(c, 0.45), e.fin ? 0.3 : 0.2, 0.12);
         else if (f) this.slash(p, c, e.fin, k);
         break;
       }
@@ -353,7 +353,7 @@ export class View {
         const h = Math.min(this.heightOf(e.e) * 0.6, 3 * k + 1), c = col(e.col), a = angleTo(e.e, p), x = e.x + Math.sin(a) * e.e.r * 0.6, z = e.z + Math.cos(a) * e.e.r * 0.6;
         if (e.ally) { fx.sparks(x, e.y + h, z, c, 4, 6 * S, null, 0.3, 0.05 * S); break; }
         fx.sparks(x, e.y + h, z, c, e.heavy || e.crit ? 18 : 9, (e.heavy ? 11 : 8) * S, { x: -Math.sin(a), z: -Math.cos(a) }, 0.35, 0.06 * S);
-        if (!(Math.abs(this.t - (this.starT ?? -1)) < 0.05)) { this.starT = this.t; fx.glow(x, e.y + h, z, c, (e.heavy ? 1.5 : 1.0) * S, 0.14, 0.55 * this.opts.flash, 5); }
+        if (!(Math.abs(this.t - (this.starT ?? -1)) < 0.05)) { this.starT = this.t; fx.glow(x, e.y + h, z, c, (e.heavy ? 0.6 : 0.4) * S, 0.1, 0.45 * this.opts.flash, 5); }
         this.shake(e.heavy || e.crit ? T.traumaHeavy : T.traumaLight);
         break;
       }
@@ -392,7 +392,7 @@ export class View {
       }
       case 'cast': {
         const c = col(e.ab.col);
-        if (e.ab.kind === 'nova') { const w = e.ab.col === 'white' ? col(sim.st.col === 'white' ? 'frost' : sim.st.col) : c; fx.wave(e.x, e.z, e.r, dim(w, 0.7), 0.4, e.y, S); for (let i = 0; i < 2; i++) fx.whirl(e.x, e.y + (0.9 + i * 0.35) * k * (k > 1 ? 1.6 : 1), e.z, e.r * (1 - i * 0.2) * (k > 1 ? 0.6 : 1), dim(w, 0.6), 0.34, 1.25, e.a + i * Math.PI); for (let i = 0; i < 24; i++) { const a = i / 24 * 6.283; fx.add.add(e.x + Math.sin(a) * k, e.y + k, e.z + Math.cos(a) * k, Math.sin(a) * e.r * 3.5, 0, Math.cos(a) * e.r * 3.5, 0.3, 0.07 * S, 0.03 * S, ...w, 1, 2, 2, 0, 0.04); } fx.ringDust(e.x, e.z, e.r * 0.6, 12, { y: e.y }); this.shake(0.3); }
+        if (e.ab.kind === 'nova') { const w = e.ab.col === 'white' ? col(sim.st.col === 'white' ? 'frost' : sim.st.col) : c; fx.wave(e.x, e.z, e.r, dim(w, 0.45), 0.4, e.y, S); for (let i = 0; i < 2; i++) fx.whirl(e.x, e.y + (0.95 + i * 0.3) * k * (k > 1 ? 1.6 : 1), e.z, e.r * (0.85 - i * 0.2) * (k > 1 ? 0.7 : 1), dim(w, 0.4), 0.34, 1.1, e.a + i * Math.PI); for (let i = 0; i < 24; i++) { const a = i / 24 * 6.283; fx.add.add(e.x + Math.sin(a) * k, e.y + k, e.z + Math.cos(a) * k, Math.sin(a) * e.r * 3.5, 0, Math.cos(a) * e.r * 3.5, 0.3, 0.07 * S, 0.03 * S, ...w, 1, 2, 2, 0, 0.04); } fx.ringDust(e.x, e.z, e.r * 0.6, 12, { y: e.y }); this.shake(0.3); }
         else if (e.ab.kind === 'rain') fx.decal({ x: e.tx, y: e.ty, z: e.tz, r: e.r, kind: 3, col: dim(c, 0.22), life: 2, s: Math.max(1, e.r / 5) });
         else if (e.ab.kind === 'dash') { fx.ringDust(e.x, e.z, 2 * S, 10, { y: e.y }); fx.burst(e.x, e.y + k, e.z, c, 14, 5 * S, 0.25 * S, 0.5); }
         else fx.glow(e.x, e.y + 1.3 * k, e.z, c, 2 * S, 0.3, 0.6);

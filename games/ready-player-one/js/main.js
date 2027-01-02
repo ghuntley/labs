@@ -1,6 +1,6 @@
 // Boot, screens and the main loop.
 import { T, FEEL, DIFFICULTY } from '../core/tuning.js';
-import { Game, saveAt, huntScore } from '../core/game.js';
+import { Game, saveAt, visitAt, huntScore } from '../core/game.js';
 import { Bot } from '../core/bot.js';
 import { STORY } from '../core/story.js';
 import { ZONES } from '../core/zones.js';
@@ -31,7 +31,7 @@ const PREF = 'ready-player-one.prefs-v1';
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, coarse = isTouchDevice();
 const LEVELS = ['auto', 'min', 'low', 'medium', 'high', 'ultra'];
 const prefs = { quality: 'auto', voice: 1, music: 0.6, sfx: 0.8, muted: false, subs: true, subSize: 1, auto: true, barks: true, shake: calm ? 0 : 1, flash: calm ? 0.3 : 1, motion: calm ? 0.2 : 1,
-  rumble: true, invert: false, sens: 1, toggleSprint: false, diff: 'normal', hints: true, numbers: true, scale: 1, skipGames: false, speed: 1, keys: clone(DEFAULT_KEYS) };
+  rumble: true, invert: false, sens: 1, toggleSprint: false, diff: 'normal', hints: true, numbers: true, scale: 1, skipGames: false, allChapters: false, speed: 1, keys: clone(DEFAULT_KEYS) };
 const saved = TRAILER ? null : store.get(PREF);
 if (saved && typeof saved === 'object') {
   for (const k in prefs) if (k !== 'keys' && typeof saved[k] === typeof prefs[k]) prefs[k] = saved[k];
@@ -137,7 +137,10 @@ async function launch(m, o = {}) {
     if (params.has('zone') && ZONES[params.get('zone')]) start = { zone: params.get('zone'), at: params.get('at') || undefined };
   }
   if (o.replay !== undefined) start = { replay: o.replay };
-  const g = new Game(save, { diff: prefs.diff, seed: QUICK ? 7 : (Math.random() * 1e9) | 0, crowd: app.view.S.q.crowd, god: QUICK || (DEBUG && params.has('god')), quick: QUICK });
+  // a visit to a later chapter plays on a borrowed save and records nothing
+  const visit = !!STORY[o.visit]; document.body.dataset.visit = visit ? '1' : '';
+  if (visit) { app.sandbox = true; save = visitAt(o.visit, progress.data); start = {}; }
+  const g = new Game(save, { visit, diff: prefs.diff, seed: QUICK ? 7 : (Math.random() * 1e9) | 0, crowd: app.view.S.q.crowd, god: QUICK || (DEBUG && params.has('god')), quick: QUICK });
   g.start(start); held = [];
   app.bot = AUTO ? new Bot({ pace: QUICK ? 0.5 : mm => (mm.k === 'talk' ? (app.ui.lineDone && app.ui.after > T.lineGapS ? 0 : 1e9) : 2), dwell: QUICK ? 0.3 : 0.6 }) : null;
   walker = null; taught = {}; app.hud.walking = false;
@@ -158,7 +161,8 @@ function pause() {
   if (screen !== 'play' || !app.game || loading) return;
   const g = app.game; persist();
   const shared = !!g.net; app.link.leave(); app.sound.voice.stop();
-  $('pausenote').textContent = (g.quest ? `${chName(g.quest)} · ${g.quest.title}. ` : '') + (shared ? 'Resume to rejoin the other gunters.' : 'Your progress is saved.');
+  $('pausenote').textContent = (g.quest ? `${chName(g.quest)} · ${g.quest.title}. ` : '') + (g.o.visit ? 'You are visiting this chapter. Your own campaign is untouched.' : shared ? 'Resume to rejoin the other gunters.' : 'Your progress is saved.');
+  $('quit').firstChild.textContent = g.o.visit ? 'Leave visit' : 'Save and quit';
   $('skipstep').hidden = !g.run; $('unstuck').hidden = !!g.modal;
   for (const b of document.querySelectorAll('[data-open]')) b.disabled = !!g.modal && g.modal.k !== 'panel';
   show('paused'); if (app.input.device !== 'touch') $('resume').focus({ preventScroll: true });
@@ -442,9 +446,14 @@ function bindUi() {
   on('unstuck', () => { resume(); const s = app.game.sim; s.place(s.checkpoint || s.L.spawn); app.view.snapCam(app.game); });
   for (const b of document.querySelectorAll('[data-panel]')) onTap(b, () => { b.blur(); action(b.dataset.panel); });
   for (const b of document.querySelectorAll('[data-open]')) b.onclick = () => { app.sound.play('ui'); resume(); app.game.panel(b.dataset.open); handle(app.game); };
-  const open = id => { if (id === 'dlg-settings') buildOptions(); else if (id === 'dlg-help') buildHelp(); else $('chlist').innerHTML = chapterList(progress.data.ch, false); $(id).showModal(); };
+  const open = id => { if (id === 'dlg-settings') buildOptions(); else if (id === 'dlg-help') buildHelp(); else $('chlist').innerHTML = chapterList(progress.data.ch, false, prefs.allChapters); $(id).showModal(); };
   on('settings', () => open('dlg-settings')); on('settings2', () => open('dlg-settings')); on('help', () => open('dlg-help')); on('help2', () => open('dlg-help')); on('chapters', () => open('dlg-chapters'));
-  $('chlist').onclick = e => { const b = e.target.closest('[data-do]'); if (!b) return; $('dlg-chapters').close(); launch('live', b.dataset.do === 'replay' ? { replay: +b.dataset.v } : {}); };
+  $('chlist').onclick = e => {
+    const b = e.target.closest('[data-do]'); if (!b) return;
+    const k = b.dataset.do, v = +b.dataset.v;
+    if (k === 'all') { app.sound.play('ui'); prefs.allChapters = !!v; savePrefs(); $('chlist').innerHTML = chapterList(progress.data.ch, false, prefs.allChapters); if (!e.detail) $('chlist').querySelector('button')?.focus(); return; }
+    $('dlg-chapters').close(); launch('live', k === 'replay' ? { replay: v } : k === 'visit' ? { visit: v } : {});
+  };
   for (const d of document.querySelectorAll('dialog')) {
     d.querySelector('[data-close]').onclick = () => { app.sound.play('back'); d.close(); };
     d.addEventListener('click', e => { if (e.target === d) d.close(); });
@@ -458,6 +467,7 @@ function bindUi() {
     const g = app.game;
     if (screen === 'paused') { if (down && !e.repeat && (code === 'Escape' || a === 'pause')) { resume(); return true; } return false; }
     if (screen !== 'play' || !g || loading) return false;
+    syncInput(); // a key pressed straight after closing a conversation or panel still counts
     if (!g.modal) return false;
     if (!down) { if (g.modal.k === 'game') app.arcade.key(code, false); return false; }
     if (e.repeat && g.modal.k !== 'game') return code === 'Space' || code === 'Enter';

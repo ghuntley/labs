@@ -6,7 +6,7 @@ import { beast } from './beast.js';
 import { MODELS, PACKS } from '../../core/models.js';
 import { clamp, damp, lerp, smooth } from '../../core/util.js';
 
-const GUNS = new Set(['blaster', 'rifle', 'plasmarifle', 'shotgun']);
+const GUNS = new Set(['blaster', 'rifle', 'plasmarifle', 'shotgun']), POLES = new Set(['staff', 'spear']);
 export const packOf = m => PACKS[MODELS[m]?.[0]];
 export function loadLook(l) {
   if (!l) return null;
@@ -204,7 +204,7 @@ export function figure(look, seed = 0, weapon) {
   const a = new Actor(look, seed);
   a.height = a.b.top * a.size;
   const w = weapon === undefined ? look.hold : weapon;
-  if (w && KIT[w]) { const o = model(w); a.weapon = a.hold(o, 'R', GUNS.has(w) ? 'gun' : 'blade'); a.wlen = KIT[w].hi[1]; }
+  if (w && KIT[w]) { const o = model(w); a.weapon = a.hold(o, 'R', GUNS.has(w) ? 'gun' : 'blade'); a.wlen = KIT[w].hi[1]; if (POLES.has(w)) a.pole = -KIT[w].lo[1]; }
   if (look.holdL && KIT[look.holdL] && weapon === undefined) a.hold(model(look.holdL), 'L', GUNS.has(look.holdL) ? 'gun' : 'blade');
   if (look.holo) { a.aura(1.2, [0.2, 0.8, 1.4]); a.holo = true; }
   a.tip = out => (a.weapon ? a.weapon.localToWorld(out.set(0, a.wlen, 0)) : a.bone('handR').getWorldPosition(out));

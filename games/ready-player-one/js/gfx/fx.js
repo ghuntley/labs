@@ -208,7 +208,7 @@ void main(){
   vec3 c = vC.rgb; float a = vC.a;
   if (vU.z > 2.5) { // blade trail: bright along the tip, streaked toward the hilt
     float e = vU.x * 0.5 + 0.5, n = texture2D(tNoise, vec2(vU.y * 0.15, e * 1.7)).g;
-    a *= (e * e * 1.3 + smoothstep(0.8, 0.97, e) * 0.6) * smoothstep(1.0, 0.96, e) * (0.45 + n * 1.1) * smoothstep(0.3, 1.5, vZ / uK.y);
+    a *= (e * e * e * e * 0.8 + smoothstep(0.8, 0.92, e) * 0.5) * smoothstep(1.0, 0.92, e) * (0.3 + n * 1.1) * smoothstep(0.3, 1.5, vZ / uK.y);
   } else if (vU.z > 0.5) {
     float x = abs(vU.x), soft = 1.0 - x; soft *= soft;
     if (vU.z > 1.5) {
@@ -386,9 +386,9 @@ export class FX {
   pillar(x, z, col, h = 12, w = 1, life = 0.8, y = 0) { this.beams.push({ a: new THREE.Vector3(x, y, z), b: new THREE.Vector3(x, y + h, z), col: [col[0] * 0.3, col[1] * 0.3, col[2] * 0.3], w: w * 0.7, t: 0, life, pillar: true }); }
   /** A blade of light whirling outward around a point. */
   whirl(x, y, z, r, col, dur = 0.32, turns = 1.25, a0 = 0) {
-    const at = (o, k, lift) => { const u = Math.min(1, (this.clock - t0) / dur), a = a0 + u * turns * TAU, d = r * (0.45 + 0.55 * Math.sqrt(u)) * k; return o.set(x + Math.sin(a) * d, y + lift * r * (0.5 + u * 0.5) + Math.sin(a - a0) * d * 0.12, z + Math.cos(a) * d); };
     const t0 = this.clock;
-    return this.trail(o => at(o, 0.55, -0.04), o => at(o, 1, 0.05), col, dur, 0.14);
+    const at = (o, k, lift) => { const u = Math.min(1, (this.clock - t0) / dur), a = a0 + u * turns * TAU, d = r * (0.4 + 0.6 * Math.sqrt(u)) * k; return o.set(x + Math.sin(a) * d, y + lift * r + Math.sin(a - a0) * d * 0.07, z + Math.cos(a) * d); };
+    return this.trail(o => at(o, 0.78, -0.015), o => at(o, 1, 0.015), col, dur, 0.1);
   }
   trail(getA, getB, col, dur = 0.3, life = 0.16) { const t = { getA, getB, col, dur, life, t: 0, pts: [] }; this.trails.push(t); return t; }
 
@@ -426,7 +426,7 @@ export class FX {
         _h.copy(p.a); _t.copy(p.b);
         for (let j = 1; j <= n; j++) {
           const u = j / n; curve(_m, o.a, p.a, q.a, r.a, u); curve(_d, o.b, p.b, q.b, r.b, u);
-          const u0 = (j - 1) / n; R.sweep(_h, _t, _d, _m, t.col, (k0 + (k1 - k0) * u0) * 0.8, (k0 + (k1 - k0) * u) * 0.8, (p.t + (q.t - p.t) * u0) * 8, (p.t + (q.t - p.t) * u) * 8);
+          const u0 = (j - 1) / n; R.sweep(_h, _t, _d, _m, t.col, (k0 + (k1 - k0) * u0) ** 1.5 * 0.75, (k0 + (k1 - k0) * u) ** 1.5 * 0.75, (p.t + (q.t - p.t) * u0) * 8, (p.t + (q.t - p.t) * u) * 8);
           _h.copy(_m); _t.copy(_d);
         }
       }

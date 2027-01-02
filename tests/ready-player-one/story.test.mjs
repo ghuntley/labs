@@ -5,7 +5,7 @@ import { layout, ZONES, ZONE_IDS } from '../../games/ready-player-one/core/zones
 import { CAST, FOES, ALLIES, FORMS, OUTFITS, RELICS } from '../../games/ready-player-one/core/data.js';
 import { MODELS } from '../../games/ready-player-one/core/models.js';
 import { GAMES } from '../../games/ready-player-one/core/arcade.js';
-import { Game, saveAt, gearById, MAP_ZONES, loreZone } from '../../games/ready-player-one/core/game.js';
+import { Game, saveAt, visitAt, gearById, MAP_ZONES, loreZone } from '../../games/ready-player-one/core/game.js';
 import { Bot } from '../../games/ready-player-one/core/bot.js';
 import { validSave } from '../../games/ready-player-one/core/live.js';
 import { T } from '../../games/ready-player-one/core/tuning.js';
@@ -70,6 +70,20 @@ test('replaying a chapter leaves progress alone', () => {
   g.start({ replay: 9 }); const b = new Bot({ skipGames: true });
   while (g.modal?.k !== 'chapter') { g.step(1 / 30, b.input(g, 1 / 30)); g.events.length = 0; }
   assert.ok(g.modal.replay); assert.equal(g.d.ch, before.ch); assert.equal(g.d.cr, before.cr); assert.equal(g.cur.ch, 12);
+});
+
+test('any chapter can be visited on a borrowed hero', () => {
+  const mine = saveAt(3); mine.skin = 2; const before = JSON.stringify(mine);
+  for (const q of STORY) {
+    const d = visitAt(q.n, mine); assert.ok(validSave(d));
+    const g = new Game(d, { crowd: 0, visit: true }); g.start();
+    assert.equal(g.cur.ch, q.n); assert.ok(g.level >= q.lvl); assert.equal(g.perkPoints, 0); assert.equal(g.d.skin, 2);
+    if (q.n % 9 !== 8) continue;
+    const b = new Bot({ skipGames: true }), t0 = g.t;
+    while (g.modal?.k !== 'chapter') { assert.ok(g.t - t0 < 900, 'stuck in ' + q.n); g.step(1 / 30, b.input(g, 1 / 30)); g.events.length = 0; }
+    assert.equal(g.d.ch, q.n + 1);
+  }
+  assert.equal(JSON.stringify(mine), before);
 });
 
 test('choices speak the hero line, quizzes forgive, skips advance', () => {
