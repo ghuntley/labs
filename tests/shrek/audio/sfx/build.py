@@ -3,7 +3,7 @@
 
   build.py [--wav DIR] [--only name,name]
 """
-import argparse, json, os, sys
+import argparse, json, os, re, sys
 import numpy as np, soundfile as sf
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE, os.path.dirname(HERE)]
 from fetch import path
@@ -28,12 +28,13 @@ def take(name, S, src):
 
 
 def voiced(name, n):
-    """Roars performed in Shrek's voice (produce.py roars), longest and loudest first."""
+    """Roars performed in Shrek's voice (produce.py roars), the fiercest unbroken ones first. Takes heard as words are left out."""
     f = f'{ROARS}/sfx-{name}.zip'
     if not os.path.exists(f): return []
     sys.path.append(os.path.join(HERE, '../voice/kit')); import studio
-    m, takes, _ = studio.read(f); lo, hi = {'roar': (1.3, 4), 'roar_small': (.5, 1.8), 'growl': (.7, 3)}[name]
-    ok = [(t.get('A', 0) + .3 * t.get('sim', 0) - t.get('gap', 0), a) for t, a in zip(m['takes'], takes) if lo <= t['dur'] <= hi and not t.get('cut') and t.get('gap', 0) < .4]
+    m, takes, _ = studio.read(f); lo, hi = {'roar': (1.2, 4), 'roar_small': (.5, 1.8), 'growl': (.7, 3)}[name]
+    wordless = lambda t: re.fullmatch(r'[gh]*r*a*w*r*g*h*|g*r+|h?[aeiou]*r+m?', re.sub(r'[^a-z]', '', t.get('heard', '').lower()))
+    ok = [(t.get('A', 0) + .3 * t.get('sim', 0) - t.get('gap', 0), a) for t, a in zip(m['takes'], takes) if lo <= t['dur'] <= hi and not t.get('cut') and t.get('gap', 0) < .2 and wordless(t)]
     return [dsp.trim(a, 35) for _, a in sorted(ok, key=lambda x: -x[0])[:n]]
 
 
@@ -45,9 +46,9 @@ def effect(name, S, src):
         if S.get('pitch'): a = dsp.pitch(a, S['pitch'])
         if S.get('cut') == 'bed': a = dsp.fade(a[:N(S['len'])], min(.25, S['len'] * .12), S['len'] * .3)
         a = dsp.filt(a, 'high', 40 if S['db'] >= 0 or name in HEAVY else 90)
-        if own and got:   # the character's own voice in front, the beast behind it
-            v = dsp.level(dsp.filt(dsp.pitch(own[i % len(own)], -2), 'high', 70), to); a = dsp.level(dsp.balance(a, .4), to)
-            a = dsp.mix((v, 1, 0), (dsp.fade(a[:len(v) + N(.4)], .05, .5), S['own'], 0))
+        if own and got:   # the beast in front, the character's own voice deepened beneath it
+            v = dsp.level(dsp.filt(dsp.pitch(own[i % len(own)], -5), 'high', 70), to); a = dsp.level(dsp.balance(a, .6), to)
+            a = dsp.mix((a, 1, 0), (dsp.fade(v[:len(a)], .02, .3), S['own'], 0))
         if name in HIT or name.startswith(('step', 'hoof', 'knock.')): a = dsp.prompt(a, .02 if name.startswith(('step', 'hoof')) else .03, 12)
         elif name in SWING: a = dsp.prompt(a, SWING[name], 10)
         elif S.get('cut') != 'bed': a = dsp.prompt(a, .08, 24)

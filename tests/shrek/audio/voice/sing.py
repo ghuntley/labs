@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Sings every `sung` line to the settings in songs.py and mixes in its backing.
 
-  sing.py REFS LINES [--out /tmp/w/songs] [--only chapter/id,...] [--again]
+  sing.py REFS LINES [--out /tmp/w/songs] [--only chapter/id,...] [--again] [--more N]
+  --more N gives unclear parts N more takes and mixes again.
 
 SoulX-Singer (Apache-2.0) performs the notes in each character's designed voice. A voice learns to sing in two
 steps: its spoken reference is aligned word by word, a practice phrase is sung from that, and the sung phrase
@@ -176,9 +177,18 @@ def retune(a, notes, pull=.7, wobble=0.0, seed=0):
     return master.fit(call(man, 'Get resynthesis (overlap-add)').values[0].astype(np.float32), len(a))
 
 
-def voice_part(v, refs, R, notes, total, text, seed, tries, before=(), alt=None, said=None):
+MORE = 0   # extra takes for parts whose words came out unclear
+
+
+def voice_part(v, refs, R, notes, total, text, seed, tries, before=(), alt=None, said=None, more=None):
+    more = MORE if more is None else more
     key = hashlib.sha1(json.dumps([v, R[v]['h'], notes, seed, tries, 2, *before]).encode()).hexdigest()[:14]; c = f'{WORK}/p-{key}'
-    if os.path.exists(c + '.json'): return json.load(open(c + '.json')), sf.read(c + '.wav', dtype='float32')[0]
+    if os.path.exists(c + '.json'):
+        r, a = json.load(open(c + '.json')), sf.read(c + '.wav', dtype='float32')[0]
+        if not more or before or r['cer'] < .08 or r.get('more', 0) >= more: return r, a
+        r2, a2 = voice_part(v, refs, R, notes, total, text, seed + 5000, more, before, alt, said, 0)
+        if r2['q'] > r['q']: r, a = r2, a2; sf.write(c + '.wav', a, SR, subtype='FLOAT')
+        r = dict(r, more=more); json.dump(r, open(c + '.json', 'w')); return r, a
     ref = singer(v, refs, R); out = np.zeros(int(total * SR) + SR, np.float32); rs = []
     if before:   # a lone note sings poorly: sing a run-up to it and cut that away
         pre = sum(d for d, _ in before) + .3; t = notes[0][0] - pre; lead = []
@@ -260,6 +270,8 @@ def sing(ch, l, refs, R, out, again=False, after=None):
     # in a chorus the clearest voice comes forward
     c = min(range(len(got)), key=lambda i: facts[i]['cer'])
     if c and facts[0]['cer'] - facts[c]['cer'] > .06: got[c][0] = max(got[c][0], got[0][0]); got[0][0] *= .7
+    for n in range(len(got)):   # and a muddled one steps back
+        if facts[n]['cer'] - facts[c]['cer'] > .15: got[n][0] *= .5
     lead = got[0][1]
     for n, (g, a) in enumerate(got):
         lag = int(SR * (.012 + .01 * n)) if n and st in ('party', 'jig') else 0
@@ -290,8 +302,8 @@ def sing(ch, l, refs, R, out, again=False, after=None):
 
 
 if __name__ == '__main__':
-    ap = argparse.ArgumentParser(); ap.add_argument('refs'); ap.add_argument('src'); ap.add_argument('--out', default='/tmp/w/songs'); ap.add_argument('--only'); ap.add_argument('--again', action='store_true')
-    a = ap.parse_args(); lips.fetch(); WORK = a.out + '/work'; os.makedirs(WORK, exist_ok=True)
+    ap = argparse.ArgumentParser(); ap.add_argument('refs'); ap.add_argument('src'); ap.add_argument('--out', default='/tmp/w/songs'); ap.add_argument('--only'); ap.add_argument('--again', action='store_true'); ap.add_argument('--more', type=int, default=0)
+    a = ap.parse_args(); MORE = a.more; lips.fetch(); WORK = a.out + '/work'; os.makedirs(WORK, exist_ok=True)
     if not os.path.exists(MODEL):
         subprocess.run(['curl', '-fsSL', '--retry', '5', '-o', MODEL + '.part', 'https://huggingface.co/audio-cpp/SoulX-Singer-GGUF/resolve/main/SoulX-Singer-GGUF/soulx-singer-q8_0.gguf'], check=True); os.replace(MODEL + '.part', MODEL)
     R = json.load(open(a.refs + '/refs.json'))
@@ -299,4 +311,4 @@ if __name__ == '__main__':
         for i, l in enumerate(L):
             if produce.sung(l) and (not a.only or any(f"{ch}/{l['id']}".startswith(x) for x in a.only.split(','))):
                 nx = L[i + 1] if i + 1 < len(L) and produce.sung(L[i + 1]) else None
-                sing(ch, l, a.refs, R, a.out, a.again, nx)
+                sing(ch, l, a.refs, R, a.out, a.again or bool(a.more), nx)

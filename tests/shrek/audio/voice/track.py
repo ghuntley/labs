@@ -1,7 +1,8 @@
 """Measured speech tracks for lip sync and acting (engine/speech.js, read by audio/pack.js).
 
 Phonemes of the text (CMU dictionary) are force-aligned to the audio with a wav2vec2 phoneme recogniser
-(mouthfool/wav2vec2-xls-r-300m-english-phoneme, Apache-2.0). Stress comes from how loud, high and long each
+(mouthfool/wav2vec2-xls-r-300m-english-phoneme, Apache-2.0). Where the Montreal Forced Aligner (mfa.py) agrees,
+its sharper boundaries are used. Stress comes from how loud, high and long each
 word's main vowel is, together with the word the writer marked. Pitch is measured against the speaker's norm.
 
 Encoding, read by `lips` in games/shrek/audio/pack.js. Every character stands for 0..63.
@@ -24,8 +25,20 @@ IPA = dict(zip(PHONES,
                'ɑ æ ə ɑ aʊ aɪ ɛ ɝ eɪ ɪ i oʊ ɔɪ ʊ u b ʧ d ð f g h ʤ k l m n ŋ p ɹ s ʃ t θ v w j z ʃ'.split()))
 STOPS = {'P', 'B', 'T', 'D', 'K', 'G', 'CH', 'JH'}
 HISS = {'S', 'Z', 'SH', 'ZH', 'F', 'V', 'TH', 'HH'}
-# How far before the recogniser's mark each kind of sound begins.
-LEAD = lambda p: .065 if p in STOPS else .045 if p in HISS or p in VOWELS else .04
+# How far before the recogniser's mark a sound begins after silence.
+LEAD = lambda p: .08 if p in VOWELS else .05
+# Where the boundary between two sounds falls, as a share of the time between their marks plus a shift.
+# Fitted by calibrate.py against forced alignments of read and acted speech.
+BOUNDS = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'bounds.json')))
+
+
+def between(p, q, m0, m1):
+    g = m1 - m0; a, b = BOUNDS['after'][p], BOUNDS['before'][q]; h = min(g, .3)
+    d = (BOUNDS['share'] + a[0] + b[0]) * h + BOUNDS['shift'] + a[1] + b[1]
+    d = min(max(d, -.02), h + .02)
+    if g > .3:   # a long stretch: consonants keep their usual length and the vowel takes the rest
+        d += (g - .3) * (1 if p in VOWELS and q not in VOWELS else 0 if q in VOWELS and p not in VOWELS else .5)
+    return m0 + d
 # Usual length of a sound, seconds.
 USUAL = lambda p: .16 if p in ('AY', 'AW', 'OY', 'EY', 'OW') else .11 if p in VOWELS else .1 if p in ('S', 'SH', 'CH', 'Z') else .075
 
@@ -96,6 +109,16 @@ def spoken(text):
     T = tokens(text); P = [pronounce(w) for w, _ in T]
     for i, m in enumerate(m for m in re.finditer(r"[A-Za-z']+", plain(text)) if m[0].strip("'")):
         if m[0].lower() == "'cause": P[i] = pronounce('because')   # speak.py has it said in full
+    # An accented letter splits a word in two for the engine; share the whole word's sounds between the halves.
+    i = 0
+    for m in re.finditer(r"[^\W\d_]+(?:'[^\W\d_]+)*", text.replace('’', "'")):
+        parts = tokens(m[0])
+        if len(parts) > 1 and [w for w, _ in parts] == [w for w, _ in T[i:i + len(parts)]]:
+            whole = pronounce(''.join(c for c in unicodedata.normalize('NFKD', m[0]) if ord(c) < 128)); at = 0; tot = sum(len(w) for w, _ in parts); seen = 0
+            for k, (w, _) in enumerate(parts):
+                seen += len(w); b = len(whole) if k == len(parts) - 1 else min(len(whole) - (len(parts) - 1 - k), max(at + 1, round(len(whole) * seen / tot)))
+                P[i + k] = whole[at:b] or ['AH0']; at = b
+        i += len(parts)
     for i in range(len(T) - 2, -1, -1):
         a, b = T[i][0].lower(), T[i + 1][0].lower()
         if len(a) <= 2 and b.startswith(a) and re.search(re.escape(T[i][0]) + '-' + re.escape(T[i + 1][0]), text, re.I) and a not in ('i', 'a', 'no', 'so', 'go', 'oh', 'ha', 'ho', 'he', 'we', 'me', 'my', 'to', 'in', 'on', 'is', 'it'):
@@ -131,12 +154,16 @@ def posteriors(x):
     return E
 
 
-def viterbi(E, seq, wild=None):
-    """CTC forced alignment. -> [(first frame, last frame)] per phone, or None."""
+def viterbi(E, seq, wild=None, near=None):
+    """CTC forced alignment. -> [(first frame, last frame)] per phone, or None.
+    `near` gives (first, last) frames within which each phone is expected."""
     T, n = len(E), len(seq); S = 2 * n + 1; blank = len(PHONES)
     if not n or T < n: return None
     lab = np.full(S, blank); lab[1::2] = seq
     em = E[:, lab].copy()
+    if near is not None:
+        t = np.arange(T)[:, None]; lo, hi = np.array(near, float).T
+        em[:, 1::2] -= 30. * ((t < lo) | (t > hi))
     if wild is not None:   # sounds before and after the words are allowed
         em[:, 0] = np.maximum(em[:, 0], wild); em[:, -1] = np.maximum(em[:, -1], wild)
     skip = np.zeros(S, bool); skip[3::2] = lab[3::2] != lab[1:-2:2]
@@ -163,27 +190,23 @@ def energy(a, sr=24000):
 def spans(marks, ph, owner, e, total, ends=()):
     """Turns the recogniser's marks into [t0, t1] for each phone, using the energy to find where speech stops."""
     top = np.percentile(e, 95); sm = np.convolve(np.pad(e, 1, mode='edge'), np.ones(3) / 3, 'valid'); n = len(marks)
-    start = [m - LEAD(p) for m, p in zip(marks, ph)]
-    for i in range(1, n):
-        g = marks[i] - marks[i - 1]
-        # each sound keeps a fair share of the time between two marks
-        keep = .3 if ph[i - 1] in STOPS else .5 if ph[i - 1] in VOWELS else .45
-        start[i] = max(start[i], marks[i - 1] + min(g * keep, .06 if ph[i - 1] in VOWELS else .04))
-    start[0] = max(0, start[0]); end = [0.] * n
-    floor = lambda p: top - (30 if p in HISS or p in STOPS else 24)
+    start = [max(0, marks[0] - LEAD(ph[0]))] + [between(ph[i - 1], ph[i], marks[i - 1], marks[i]) for i in range(1, n)]
+    for i in range(1, n): start[i] = max(start[i], start[i - 1] + .02)
+    end = [0.] * n
+    floor = lambda p: top - (26 if p in HISS or p == 'DH' else 20)
     def run(t, lim, d, fl):   # how far sound continues from t toward lim
         k = int(t * 100); stop = int(lim * 100)
         while (k < stop if d > 0 else k > stop) and 0 <= k < len(sm) and (sm[max(0, k - 2):k + 3] > fl).any(): k += d
         return k / 100
-    most = lambda p: 1.4 if p in VOWELS else .5 if p in ('M', 'N', 'NG', 'S', 'SH', 'Z', 'F', 'L') else .3
-    start[0] = run(start[0], max(0, start[0] - .08), -1, floor(ph[0]))
+    most = lambda p: 3. if p in VOWELS else .5 if p in ('M', 'N', 'NG', 'S', 'SH', 'Z', 'F', 'L') else .15 if p in STOPS else .25
+    start[0] = max(0, run(start[0], max(0, start[0] - .03), -1, top - 24))
     for i in range(n):
         nxt = start[i + 1] if i + 1 < n else total; p = ph[i]
         if i + 1 < n:
             gap = nxt - marks[i]; punct = owner[i] != owner[i + 1] and owner[i] < len(ends) and ends[owner[i]]
-            if (owner[i] == owner[i + 1] and gap < .4) or gap < (.14 if punct else .2): end[i] = nxt; continue
+            if (owner[i] == owner[i + 1] and gap < .4) or gap < (.14 if punct else .16): end[i] = nxt; continue
             # the longest quiet stretch between the two sounds, if there is one
-            q = ph[i + 1]; inner = owner[i] == owner[i + 1]; fl = top - (30 if inner else 18 if punct else 22 if gap > .4 else 26)
+            q = ph[i + 1]; inner = owner[i] == owner[i + 1]; fl = top - (30 if inner else 18 if punct or gap > .35 else 24)
             a, b = int((marks[i] + .04) * 100), min(len(sm), int((marks[i + 1] - .01) * 100)); best, k = (0, 0), a
             while k < b:
                 if sm[k] > fl: k += 1; continue
@@ -193,12 +216,12 @@ def spans(marks, ph, owner, e, total, ends=()):
                 k = j
             if best[1] - best[0] < (25 if inner else 13 if q in STOPS else 9):
                 end[i] = nxt if inner or p in VOWELS or nxt - start[i] < most(p) + .15 else min(nxt, start[i] + most(p)); continue
-            end[i] = min(best[0] / 100 + .02, start[i] + most(p) + .1)
-            on = best[1] / 100
-            start[i + 1] = max(end[i], max(on - .05, nxt - .04) if q in STOPS else max(min(nxt, on), nxt - .1))
+            end[i] = max(marks[i] + .03, min(best[0] / 100 + .01, marks[i] + most(p) + .05))
+            on = best[1] / 100; nxt = marks[i + 1] - LEAD(q)
+            start[i + 1] = max(end[i], max(on - .03, nxt - .03) if q in STOPS else min(marks[i + 1] - .02, max(on, nxt - .05)))
             continue
         stop = run(marks[i] + .04, min(nxt, marks[i] + most(p)), 1, floor(p))
-        end[i] = min(nxt, max(marks[i] + .05, stop))
+        end[i] = min(nxt, max(marks[i] + .04, stop + .02))
     return [[s, max(s + .02, t)] for s, t in zip(start, end)]
 
 
@@ -208,20 +231,40 @@ def hear(a, sr=24000):
     return posteriors(soxr.resample(a, sr, 16000).astype(np.float32))
 
 
-def align(a, W, sr=24000, E=None):
-    """-> ([[t0, t1, phone, word index]], confidence 0..1) or (None, 0)."""
+def fuse(sp, fine, marks):
+    """Takes the finer boundaries of a second aligner wherever it agrees with the recogniser's marks."""
+    n = len(sp)
+    ok = [fine[i][0] - .05 <= marks[i] <= fine[i][1] + .05 and abs(fine[i][0] - sp[i][0]) < .2 and abs(fine[i][1] - sp[i][1]) < .25 for i in range(n)]
+    # a lone agreeing sound in a stretch that disagrees is chance
+    ok = [ok[i] and (n == 1 or (i and ok[i - 1]) or (i + 1 < n and ok[i + 1])) for i in range(n)]
+    out = [list(fine[i][:2]) if ok[i] else list(sp[i]) for i in range(n)]
+    for i in range(1, n):
+        if ok[i] == ok[i - 1]: continue
+        a, b = out[i - 1], out[i]
+        joined = sp[i][0] - sp[i - 1][1] < .005 and fine[i][0] - fine[i - 1][1] < .005
+        if joined or a[1] > b[0]:
+            t = (a[1] + b[0]) / 2; t = min(max(t, a[0] + .02), max(a[0] + .02, b[1] - .02)); a[1] = b[0] = t
+    for i in range(n):
+        if i: out[i][0] = max(out[i][0], out[i - 1][1])
+        out[i][1] = max(out[i][1], out[i][0] + .02)
+    return out
+
+
+def align(a, W, sr=24000, E=None, fine=None, near=None):
+    """-> ([[t0, t1, phone, word index]], confidence 0..1) or (None, 0).
+    `fine` holds spans from mfa.py for the same phones; `near` holds where each is expected."""
     ph, owner = [], []
     for i, (_, _, P) in enumerate(W):
         for p in P: ph.append(p.rstrip('012')); owner.append(i)
     if not ph or len(a) < sr * .15: return None, 0
     if E is None: E = hear(a, sr)
-    seq = [IDX[p] for p in ph]
-    wild = E[:, :-1].max(1) - 4
-    path = viterbi(E, seq, wild)
+    seq = [IDX[p] for p in ph]; hop = len(a) / sr / max(1, len(E))
+    path = viterbi(E, seq, near=[((p - .4) / hop, (q + .4) / hop) for p, q in near]) if near else viterbi(E, seq, E[:, :-1].max(1) - 4)
     if path is None: return None, 0
-    hop = len(a) / sr / len(E)
     conf = float(np.mean([np.exp(E[i:j + 1, q].max()) for (i, j), q in zip(path, seq)]))
-    sp = spans([i * hop for i, _ in path], ph, owner, energy(a, sr), len(a) / sr, [w[1] for w in W])
+    marks = [i * hop for i, _ in path]
+    sp = spans(marks, ph, owner, energy(a, sr), len(a) / sr, [w[1] for w in W])
+    if fine and len(fine) == len(sp): sp = fuse(sp, fine, marks)
     return [[s, t, p, o] for (s, t), p, o in zip(sp, ph, owner)], conf
 
 
@@ -237,17 +280,30 @@ DIPH = {'AY', 'AW', 'EY', 'OW', 'OY'}
 
 def sung(notes):
     """notes: [[t, len, [phonemes], word index, [(t, len, midi)], on the beat]] -> segments.
-    Consonants stay short and the vowel fills the note. A held diphthong lingers on its first sound."""
+    Consonants stay short, a little ahead of the beat, and the vowel fills the note."""
     out = []
     for t, d, P, o, *_ in notes:
-        base = [p.rstrip('012') for p in P]; v = next((i for i, p in enumerate(base) if p in VOWELS), None)
+        base = [p.rstrip('012') for p in P]; v = next((i for i, p in enumerate(base) if p in VOWELS), None); t = max(0, t - .04)
         if v is None: out += [[*s, o] for s in spread(P, t, t + d)]; continue
         c = min(.07, d * .4 / max(1, len(base) - 1)); at = t
         for i, p in enumerate(base):
-            L = d - c * (len(base) - 1) if i == v else c
-            if i == v and p in DIPH and L > .4: out += [[at, at + L - .4, p[0] + 'A' if p[0] == 'A' else p[0] + ('H' if p[0] == 'E' else 'O'), o], [at + L - .4, at + L, p, o]]
-            else: out.append([at, at + L, p, o])
-            at += L
+            L = d - c * (len(base) - 1) if i == v else c; out.append([at, at + L, p, o]); at += L
+    return out
+
+
+def lyrics(notes):
+    """The sung words as `spoken` gives them."""
+    W = {}
+    for _, _, P, o, *_ in notes: W.setdefault(o, []).extend(P)
+    return [('', '', W.get(i, [])) for i in range(max(W) + 1 if W else 0)]
+
+
+def linger(segs):
+    """A held diphthong lingers on its first sound."""
+    out = []
+    for s, t, p, o in segs:
+        if p in DIPH and t - s > .4: out += [[s, t - .4, {'A': 'AA', 'E': 'EH', 'O': 'AO'}[p[0]], o], [t - .4, t, p, o]]
+        else: out.append([s, t, p, o])
     return out
 
 
@@ -412,13 +468,20 @@ def loudness(a, sr=24000, late=0.):
     top = np.percentile(e, 95); return np.clip((e - (top - 30)) / 30, 0, 1) ** 1.3
 
 
-def measure(a, text, stress=None, norm=0, sr=24000, notes=None, E=None, late=0.):
+def measure(a, text, stress=None, norm=0, sr=24000, notes=None, E=None, late=0., fine=None):
     """-> dict(env, phones, pitch, conf). `notes` gives sung timing; `E` is the output of hear() if already at hand;
-    `late` moves the whole track later, to match what a decoder plays."""
+    `fine` holds spans from mfa.py; `late` moves the whole track later, to match what a decoder plays."""
     W = spoken(text); e = energy(a, sr); total = len(a) / sr; want = marked(stress, W)
     v = loudness(a, sr, late)
-    if not notes and E is None: E = hear(a, sr)
-    segs, conf = (sung(notes), 1.) if notes else align(a, W, sr, E)
+    if notes:
+        segs, conf = sung(notes), 1.
+        if E is not None:   # singers stray from the notes, so follow what was sung
+            got, conf = align(a, lyrics(notes), sr, E, fine, [(s, t) for s, t, *_ in segs])
+            if got and conf > .25: segs = got
+        segs = linger(segs)
+    else:
+        if E is None: E = hear(a, sr)
+        segs, conf = align(a, W, sr, E, fine)
     if segs is None:
         on = np.where(e > np.percentile(e, 95) - 30)[0]; t0, t1 = (on[0] / 100, (on[-1] + 1) / 100) if len(on) else (0, total)
         L = np.cumsum([0] + [len(w) for w, _, _ in W]) / max(1, sum(len(w) for w, _, _ in W))

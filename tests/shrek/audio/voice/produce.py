@@ -11,7 +11,7 @@
 LINES is a folder of <chapter>.json files ({chapter, lines: [{id, who, text, mood, power, dir, ...}]}).
 Recordings are keyed by a hash of voice, words and direction, so an edited line re-records only itself.
 """
-import argparse, collections, glob, json, os, pickle, sys, zlib
+import argparse, collections, difflib, glob, json, os, pickle, re, sys, unicodedata, zlib
 import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(HERE, 'kit'))
 import direction as D, judge, studio
@@ -154,10 +154,39 @@ def gather(q, src, only=None):
                 for k, t in enumerate(m['takes']):
                     t = dict(t)
                     if 'attr' in t: t['cer'], t['lost'] = ears.errors(j['want'], t['heard'])
-                    takes.append((ph, k, judge.rate(j, t, e[k], refs[j['voice']], tune), e[k]))
+                    takes.append((ph, k, polish(j, judge.rate(j, t, e[k], refs[j['voice']], tune)), e[k]))
             row.append((j, takes))
         out.append((ch, l, row))
     return out, refs
+
+
+def _words(t):
+    t = unicodedata.normalize('NFKD', t.lower().replace('’', "'")).encode('ascii', 'ignore').decode()
+    t = re.sub(r'\d+', ' ', t)
+    return [re.sub(r'(.)\1{2,}', r'\1', w.strip("'")) for w in re.findall(r"[a-z']+", t)]
+
+
+def slips(want, heard):
+    """Whole words dropped or added, which a character error rate lets through."""
+    import ears
+    b = _words(heard); best = None
+    for w in want:
+        a = _words(re.sub(r'\b(?:[a-z]h?uh|ih), ', '', w.lower())); n = 0
+        for op, i1, i2, j1, j2 in difflib.SequenceMatcher(None, a, b, autojunk=False).get_opcodes():
+            if op in ('delete', 'insert'): n += sum(1 for x in a[i1:i2] + b[j1:j2] if ears.plain(x) and x not in ('ay', 'aye', 'oi', 'oy'))
+        best = n if best is None else min(best, n)
+    return best or 0
+
+
+def polish(j, r):
+    """Adjustments made when choosing, after recording."""
+    if 'attr' not in r: return r
+    if not j.get('noise') and not re.search(r'\d', r.get('heard', '')):
+        r['slips'] = slips(j['want'], r.get('heard', '')); r['score'] -= 3 * r['slips']
+    # A hand-directed take turns partway through, which one score over the whole clip undervalues.
+    hand = D.HAND.get(j['line'])
+    if hand and r['ok'] and r.get('mos', 0) >= 2.5 and r.get('said', '').endswith(hand[-40:]): r['score'] += 1.5
+    return r
 
 
 def choose(j, takes, P=None):
@@ -188,12 +217,12 @@ def review(q, src, bad=False, only=None):
 
 
 def retake(q, src, rnd=1, feel=-0.3, most=150, only=None):
-    G, refs = gather(q, src, only); P = picks(); need = []; seen = set()
+    G, refs = gather(q, src, only); P = picks(); need = []; seen = {j['id'] for f in glob.glob(f'{q}/jobs/c{rnd}-again*.json') for j in json.load(open(f))}
     for ch, l, parts in G:
         j, takes = parts[0]; t = choose(j, takes, P); h = P.get(j['line'], {})
         if not t or 'take' in h or j['id'] in seen: continue
         seen.add(j['id'])
-        if not t[2]['ok'] or h.get('again') == rnd: need.append((-9, ch, l, j, t))
+        if not t[2]['ok'] or t[2].get('slips') or h.get('again') == rnd: need.append((-9, ch, l, j, t))
         elif j['words'] > 2 and not j['whis'] and j['floor'] > -9 and t[2]['feel'] < feel + (0.3 if j.get('key') else 0): need.append((t[2]['feel'], ch, l, j, t))
     need.sort(key=lambda x: x[0]); out = []
     for _, ch, l, j, t in need[:most]:
@@ -205,7 +234,9 @@ def retake(q, src, rnd=1, feel=-0.3, most=150, only=None):
         else: pick = [by.get('bad'), *first, by.get('last')]
         pick = [{k: v for k, v in x.items() if k != 'if'} for x in pick if x] or first
         n.update(takes=pick[:3], min=min(2, len(pick)), floor=-9, grp=n['voice']); out.append(n)
-    if out: studio.put(f'{q}/jobs/c{rnd}-again.json', json.dumps(sorted(out, key=lambda j: j['voice'])).encode())
+    ph = f'c{rnd}-again'; n = 0
+    while os.path.exists(f'{q}/jobs/{ph}.json'): n += 1; ph = f'c{rnd}-again__{n}'
+    if out: studio.put(f'{q}/jobs/{ph}.json', json.dumps(sorted(out, key=lambda j: j['voice'])).encode())
     print(f"{len(out)} of {len(need)} lines, {sum(studio.cost(j) for j in out) / 60:.1f} min queued")
 
 

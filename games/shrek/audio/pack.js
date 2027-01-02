@@ -77,7 +77,7 @@ function decode(c, text, env) {
   }
   const pitch = new Float32Array(env.length);
   for (let i = 0; i < pitch.length && raw.length; i++) { const f = Math.min(raw.length - 1, i / 2), q = Math.floor(f); pitch[i] = raw[q] + (raw[Math.min(raw.length - 1, q + 1)] - raw[q]) * (f - q); }
-  const end = segs.length ? segs[segs.length - 1][1] : 0;
+  const end = Math.max(segs.length ? segs[segs.length - 1][1] : 0, env.length / LIP_FPS > c[2] + 0.05 ? env.length / LIP_FPS : 0);
   return { dur: Math.max(c[2], end), segs, words, beats, phrases, fps: LIP_FPS, loud: env, pitch };
 }
 

@@ -16,7 +16,7 @@ Every voice is an original synthetic voice designed for this game from a written
 - Most reference voices designed with [Qwen3-TTS 1.7B VoiceDesign](https://github.com/QwenLM/Qwen3-TTS) by the Qwen team, Apache License 2.0. The rest were designed with Drama 3 itself.
 - Sung lines performed with [SoulX-Singer](https://github.com/Soul-AILab/SoulX-Singer) by Soul AI Lab, Apache License 2.0.
 - All run through [audio.cpp](https://github.com/0xShug0/audio.cpp).
-- Lip sync timed with [wav2vec2-xls-r-300m-english-phoneme](https://huggingface.co/mouthfool/wav2vec2-xls-r-300m-english-phoneme) by mouthfool, Apache License 2.0, and the [CMU Pronouncing Dictionary](https://github.com/cmusphinx/cmudict).
+- Lip sync timed with [wav2vec2-xls-r-300m-english-phoneme](https://huggingface.co/mouthfool/wav2vec2-xls-r-300m-english-phoneme) by mouthfool (Apache License 2.0), the [Montreal Forced Aligner](https://github.com/MontrealCorpusTools/Montreal-Forced-Aligner) (MIT) with its English (US) ARPA acoustic model v3.0.0 by Michael McAuliffe and Morgan Sonderegger ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), [LibriSpeech Alignments](https://huggingface.co/datasets/ppground/librispeech-alignments) (CC BY 4.0) and the [CMU Pronouncing Dictionary](https://github.com/cmusphinx/cmudict).
 
 ## Music
 
@@ -30,7 +30,7 @@ Celesta, music box, choir and pads are synthesised.
 
 ## Sound effects and ambience
 
-Interface chimes, stings, magic, cartoon noises and some room tones are synthesised or played on the instruments above. Shrek's roars and growls layer his synthetic voice over recordings.
+Interface chimes, stings, magic, cartoon noises and some room tones are synthesised or played on the instruments above. Shrek's roars and growls blend a little of his synthetic voice into recordings.
 
 The recordings below come from [Freesound](https://freesound.org) and are dedicated to the public domain under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). They were cut, pitched, layered and levelled. Each number is a Freesound id (`https://freesound.org/s/<id>/`); titles are listed in `tests/shrek/audio/sfx/sources.json`.
 

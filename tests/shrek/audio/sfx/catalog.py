@@ -14,7 +14,7 @@ R(query, like, len, n, db, **k)
   pitch  semitones applied in build
   under  [(synth layer, gain, delay)] laid beneath
   deep   gain of a copy an octave down; many: stack detuned copies into a crowd
-  own    performed in Shrek's voice, with this much of the recording behind it
+  own    gain of a roar performed in Shrek's voice, laid under the recording
 """
 
 
@@ -61,9 +61,9 @@ SOUNDS = {
     'squeak': R('squeaky toy|rubber squeak|squeak', 'a rubbery squeak', .6, 3, -6, tag='Squeak'),
 
     # ------------------------------------------------------------ bodies
-    'roar': R('monster roar|ogre roar|beast roar', 'a huge monster roaring', 2.6, 3, 3, tag='Roar|Growling', under=[('sub', .2, 0)], deep=.2, own=.5),
-    'roar_small': R('small monster roar|creature roar short|human roar', 'a short creature roar', 1.4, 3, 0, tag='Roar|Growling', own=.5),
-    'growl': R('growl|monster growl|dog growl', 'a low growl', 1.6, 3, -2, tag='Growling', own=.6),
+    'roar': R('monster roar|ogre roar|beast roar|troll|roar', 'a huge monster roaring', 2.6, 3, 3, tag='Roar|Growling', under=[('sub', .2, 0)], deep=.2, own=.3),
+    'roar_small': R('small monster roar|creature roar short|human roar|short roar|lion roar', 'a short creature roar', 1.4, 3, 0, tag='Roar|Growling', own=.3),
+    'growl': R('growl|monster growl|bear growl|lion growl|creature growl', 'a low growl', 1.6, 3, -2, tag='Growling|Roar', own=.3),
     'snore': R('snore|snoring', 'someone snoring', 3.0, 3, -6, tag='Snoring', cut='many', find=(1.5, 30)),
     'burp': R('burp|belch', 'a loud burp', 1.6, 4, -1, tag='Burping, eructation', no='monster|zombie'),
     'fart': R('fart', 'a fart', 1.4, 4, -2, tag='Fart'),
@@ -227,8 +227,8 @@ HEAVY = set('rumble thunder boulder_roll explosion_small dragon_roar dragon_grow
 # Recordings chosen by hand where the tagger misjudged them.
 PICK = {
     'armor': [770072, 361798], 'step_heavy': [75266, 622737], 'land_heavy': [504626, 389636], 'punch': [104183, 423526, 276600, 390462, 460509],
-    'thud': [209012, 209015, 339114, 616295], 'crash_body': [675924, 502553, 447922], 'roar': [489901, 145729, 132874], 'roar_small': [132874, 326288, 537883],
-    'growl': [171178, 233284, 370036], 'sniff': [202101, 151218, 445975], 'gasp_crowd': [635110, 324898], 'laugh_crowd': [242244, 507983, 581528],
+    'thud': [209012, 209015, 339114, 616295], 'crash_body': [675924, 502553, 447922], 'roar': [344903, 410343, 442561], 'roar_small': [326288, 675443, 132874],
+    'growl': [707685, 516829, 763026], 'sniff': [202101, 151218, 445975], 'gasp_crowd': [635110, 324898], 'laugh_crowd': [242244, 507983, 581528],
     'boo': [264378, 619047], 'aww': [124996, 518860], 'bray': [675411, 157763, 759893], 'dragon_roar': [466830, 320345, 504747], 'dragon_growl': [469123, 222523, 368255],
     'fire_breath': [323496, 157616], 'snuff': [242867, 656818], 'wood_break': [66780, 443293, 500901], 'stone_break': [524312, 109360, 711657],
     'door_slam': [164664, 571797], 'door_open': [125957, 125958, 321086], 'drip': [792932, 533146, 166325, 410335], 'lever': [696746, 623712], 'crank': [591528, 395042],

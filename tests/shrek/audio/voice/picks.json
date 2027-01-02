@@ -1,1 +1,8 @@
-{"duloc/again.2": {"tol": 0.7}}
+{
+  "duloc/again.2": {"tol": 0.7},
+  "keep/charm.4": {"again": 1},
+  "bridge/bounce.7": {"again": 1},
+  "bounty/brag.3": {"again": 1},
+  "gingerbread/muffin.3": {"take": "b05-gingerbread:0"},
+  "mob/worse.2": {"take": "b01-mob:1"}
+}

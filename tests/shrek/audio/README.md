@@ -34,6 +34,8 @@ Recordings are keyed by a hash of voice, words and direction, so after an edit `
 | `voice/songs.py`, `sing.py` | Melodies and backing for sung lines, and the singer. |
 | `voice/master.py`, `pack.py` | Mastering, effects and packing. |
 | `voice/track.py`, `lips.py` | Speech tracks: phonemes aligned to each recording, stress, loudness and pitch. `lips.py` holds the dictionary and the aligner the singer uses. |
+| `voice/mfa.py`, `mfa.sh` | Optional second aligner that sharpens phoneme boundaries. Run `sh voice/mfa.sh` once before packing. |
+| `voice/calibrate.py`, `bounds.json` | Measures boundary accuracy against reference alignments and fits where boundaries fall. |
 
 `voice/picks.json`, if present, overrides single lines: `{"chapter/id": {"say": prompt, "take": "phase:i", "heard": [accepted spellings], "again": round}}`.
 
