@@ -204,6 +204,77 @@ def mirror():
     save(Image.fromarray(np.clip(c, 0, 255).astype(np.uint8)), 'mirror')
 
 
+
+def weave(N, k=1.0, seed=0, m=None):
+    m = m or N; y, x = np.mgrid[0:m, 0:N]
+    w = .5 + .25 * np.sin(x * 1.6) * np.sign(np.sin(y * .8)) + .25 * np.sin(y * 1.6) * np.sign(np.sin(x * .8 + 1.5))
+    return w * k
+
+
+def rgbf(a): return Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
+
+
+@job
+def textiles():
+    """2 x 2: braided oval rug, patchwork quilt, woven rug, striped blanket. With normals."""
+    C = 512; y, x = np.mgrid[0:C, 0:C] / C
+    cols = np.array([[112, 88, 64], [132, 116, 88], [98, 98, 76], [120, 100, 78], [100, 80, 66], [140, 128, 106], [96, 94, 92], [118, 104, 84]], float)
+    out = np.zeros((C * 2, C * 2, 3)); H = np.zeros((C * 2, C * 2))
+    # braided rug
+    r = np.hypot(x - .5, y - .5) * 2; a = np.arctan2(y - .5, x - .5); band = r * 22; i = (band.astype(int) // 3 + (band.astype(int) % 7 == 0) * 2) % 8; f = band % 1
+    braid = np.sin(a * (40 + i * 14) + f * 5) * .5 + .5
+    h = np.sin(f * math.pi) * (.6 + .4 * braid)
+    out[:C, :C] = cols[(i * 3) % 8] * (.7 + .35 * h)[..., None]; H[:C, :C] = h
+    # quilt
+    n = 6; q = np.zeros((C, C, 3)); hq = np.zeros((C, C)); s = C // n + 1
+    for j in range(n):
+        for k in range(n):
+            y0, x0 = j * C // n, k * C // n; y1, x1 = (j + 1) * C // n, (k + 1) * C // n
+            yy, xx = np.mgrid[y0:y1, x0:x1]; u = (xx - x0) / (x1 - x0); v = (yy - y0) / (y1 - y0)
+            c = cols[R.randrange(8)] * R.uniform(.85, 1.15); kind = R.randrange(4)
+            pat = [np.ones_like(u), .85 + .2 * (np.sin(u * 30) > 0), .85 + .2 * (((u * 6).astype(int) + (v * 6).astype(int)) % 2), .8 + .3 * (u > v)][kind]
+            e = np.minimum(np.minimum(u, 1 - u), np.minimum(v, 1 - v)); puff = np.clip(e * 6, 0, 1) ** .6
+            st = ((abs(e - .07) < .012) & (((u + v) * 20).astype(int) % 2 == 0))
+            q[y0:y1, x0:x1] = c * (pat * (.6 + .4 * puff))[..., None] + st[..., None] * 50; hq[y0:y1, x0:x1] = puff
+    out[:C, C:] = q; H[:C, C:] = hq
+    # woven rug with border and lozenges
+    e = np.minimum(np.minimum(x, 1 - x), np.minimum(y, 1 - y))
+    base = np.zeros((C, C, 3)) + cols[0]; base[e < .1] = cols[2]; base[(e > .1) & (e < .13)] = cols[5]; base[(e > .03) & (e < .07) & (((x + y) * 24).astype(int) % 2 == 0)] = cols[1]
+    d = abs((x * 3) % 1 - .5) + abs((y * 4) % 1 - .5); inner = e > .15
+    base[inner & (d < .38)] = cols[4]; base[inner & (d < .26)] = cols[1]; base[inner & (d < .12)] = cols[2]
+    w = weave(C); out[C:, :C] = base * (.75 + .35 * w)[..., None]; H[C:, :C] = w * .6
+    # striped blanket
+    sb = (y * 14).astype(int); st = cols[(sb * 5 + sb // 3) % 8]; st = np.where(((y * 14) % 1 < .2)[..., None], cols[5] * .9, st)
+    out[C:, C:] = st * (.75 + .35 * w)[..., None]; H[C:, C:] = w * .6
+    g = fbm(C * 2, 6, 5, 21); g2 = fbm(C * 2, 24, 3, 31); out *= (.62 + .4 * g + .15 * g2)[..., None]
+    save(rgbf(out), 'textiles', 85); save(normal(H, 2.0).resize((512, 512)), 'textiles_n', 80)
+
+
+@job
+def outlook():
+    """What shows through the windows: night woods on the left, grey day on the right."""
+    W, Hh = 256, 384
+    sheet = Image.new('RGB', (W * 2, Hh))
+    for k, (top, bot, tree, moon) in enumerate((((14, 24, 48), (50, 74, 110), (10, 16, 28), True), ((150, 162, 172), (196, 200, 198), (84, 96, 96), False))):
+        y = np.linspace(0, 1, Hh)[:, None, None]; im = rgbf(np.zeros((Hh, W, 3)) + top + (np.array(bot) - np.array(top)) * y); d = ImageDraw.Draw(im)
+        if moon:
+            for _ in range(40): d.point((R.randrange(W), R.randrange(Hh // 2)), fill=(200, 210, 240))
+            d.ellipse([150, 70, 200, 120], fill=(220, 228, 240))
+        for layer in range(3):
+            c = tuple(int(lerp_(b, t, .4 + layer * .3)) for b, t in zip(bot, tree))
+            for _ in range(7 - layer * 2):
+                x0 = R.uniform(0, W); w0 = R.uniform(6, 14) * (1 + layer * .7)
+                d.polygon([(x0 - w0, Hh), (x0 - w0 * .5, 0), (x0 + w0 * .5, 0), (x0 + w0, Hh)], fill=c)
+                for _ in range(4):
+                    cx, cy, r = x0 + R.uniform(-60, 60), R.uniform(0, 90), R.uniform(30, 60); d.ellipse([cx - r, cy - r * .6, cx + r, cy + r * .6], fill=c)
+            d.rectangle([0, Hh - 70 + layer * 20, W, Hh], fill=c)
+        sheet.paste(im.filter(ImageFilter.GaussianBlur(2.5)), (k * W, 0))
+    save(sheet, 'outlook')
+
+
+def lerp_(a, b, t): return a + (b - a) * t
+
+
 if __name__ == '__main__':
     for k, f in JOBS.items():
         if len(sys.argv) < 2 or k in sys.argv[1:]:

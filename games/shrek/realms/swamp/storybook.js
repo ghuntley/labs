@@ -261,39 +261,39 @@ export default chapter('storybook', lines, 'shrek villager villagerf', [
     const s = g.hero('shrek', 'start', { kit: 'stroll', cam: { dist: 3.6 } });
     g.music('swamp', { energy: 0.3 });
     const pan = g.pos('pan');
-    await act(g, 'hearth', 'Fry the fish', () => fry(g, pan, { legs: g.set.marks.pan[1], n: 3, sides: 1, kind: 'fish', size: 0.3, text: 'Flip each fish while it is golden', ang: 1.9 }), { text: 'Cook your supper', pose: 'cook', stand: 'hearth' });
+    await act(g, 'hearth', 'Fry the fish', () => fry(g, pan, { legs: g.set.marks.pan[1], n: 3, sides: 1, kind: 'fish', size: 0.3, text: 'Flip each fish while it is golden', ang: -1.3, el: 0.6, d: 2.6 }), { text: 'Cook your supper', pose: 'cook', stand: 'hearth' });
     await act(g, 'tableBy', 'Make an earwax candle', async () => {
       const spot = g.pos('waxSpot');
       // dig the wax out of his ear
       s.data.still = true;
-      lens(g, s.at(1.5, 2.15, 1.5), s.at(0.15, 1.95, 0.15), 36, { on: s });
-      const ear = [0.36, 2.06, 0.14], wax = tmp(g, 'hp_wax', s.at(...ear), [0.14, 0.14, 0.14], { scale: 0.2 });
-      reachTo(s, 'handR', 0.42, 2.0, 0.2); s.emote('effort'); s.look(s.at(-1, 1.9, 2));
+      lens(g, s.at(0.9, 2.15, 1.8), s.at(0.2, 1.95, 0.2), 34, { on: s });
+      const ear = [0.3, 2.08, 0.16], wax = tmp(g, 'hp_wax', s.at(...ear), [0.14, 0.14, 0.14], { scale: 0.2 });
+      reachTo(s, 'handR', 0.45, 2.02, 0.05); s.emote('effort'); s.look(s.at(-1, 1.9, 2));
       let k = 0;
       await mash(g, 'Dig out some earwax', { count: SWAMP.waxTaps, during: v => {
         const n = Math.floor(v * SWAMP.waxTaps + 0.01); wax.scale = Math.max(wax.scale, 0.2 + v * 0.9);
-        reachTo(s, 'handR', 0.4 + v * 0.12, 1.98 + Math.sin(g.time * 30) * 0.03, 0.2);
-        wax.pos = s.at(ear[0] + v * 0.1, ear[1] - 0.02, ear[2] + 0.04);
+        reachTo(s, 'handR', 0.44 + v * 0.12, 2.0 + Math.sin(g.time * 30) * 0.03, 0.05);
+        wax.pos = s.at(ear[0] + v * 0.1, ear[1] + 0.02, ear[2] + 0.06);
         if (n > k) { k = n; g.sound('mud_squelch', { vol: 0.6, rate: 1.2 + n * 0.08 }); }
       } });
       g.sound('cork'); g.sound('pop'); s.emote('grin'); wax.scale = 1.1;
-      wax.carry(s, 'handR', { at: [0, 0.1, 0.05] }); reachTo(s, 'handR', 0.3, 1.75, 0.75); s.look(s.at(0.3, 1.8, 0.75));
+      wax.carry(s, 'handR', { at: [0, 0.14, 0.05] }); reachTo(s, 'handR', 0.3, 1.75, 0.75); s.look(s.at(0.3, 1.8, 0.75));
       await beat(g, 0.9);
       // roll it into a candle on the table
       s.reach = {}; s.look(spot); clearAway(g, wax);
       const c = tmp(g, 'hp_waxcandle', spot, [0.25, 0.36, 0.25], { scale: 0.5 });
-      g.cam.cover([s, [spot[0], spot[1] + 0.2, spot[2]]], { yaw: s.yaw + 1.2, zoom: 1.05, body: 3, lift: 0.2, r: 0.3 });
+      g.cam.cover([s, [spot[0], spot[1] + 0.2, spot[2]]], { yaw: s.yaw - 0.75, zoom: 1.0, body: 3, lift: 0.15, r: 0.3 });
       await crank(g, { world: true, body: false, text: 'Roll the earwax into a candle', label: 'Candle', turns: 3, sound: 'mud_squelch', button: 'Roll',
-        onUpdate: st => { c.scale = 0.5 + st.p * 0.9; c.rot[1] = st.shown; const w = Math.sin(st.shown) * 0.06;
+        onUpdate: st => { c.scale = 0.4 + st.p * 0.7; c.rot[1] = st.shown; const w = Math.sin(st.shown) * 0.06;
           s.reach = { handR: offset(spot, s.yaw, 0.16, 0.15 + st.p * 0.15, w - 0.05), handL: offset(spot, s.yaw, -0.16, 0.15 + st.p * 0.15, -w - 0.05) }; } });
-      c.scale = 1.4; s.reach = {}; await beat(g, 0.3);
-      g.sound('ignite'); g.fx('sparks', { pos: [spot[0], spot[1] + 0.5, spot[2]], scale: 0.4 }); g.emit('candle', { pos: [spot[0], spot[1] + 0.5, spot[2]], scale: 1.6 });
+      c.scale = 1.1; s.reach = {}; await beat(g, 0.3);
+      g.sound('ignite'); g.fx('sparks', { pos: [spot[0], spot[1] + 0.4, spot[2]], scale: 0.4 }); g.emit('candle', { pos: [spot[0], spot[1] + 0.4, spot[2]], scale: 1.4 });
       s.look(null); delete s.data.still;
       await g.say('wax.1'); s.emote('neutral');
     }, { text: 'Make a candle from earwax', stand: 'waxBy', face: 'waxSpot' });
     await g.use('chairBy', 'Settle into your chair', { text: 'Put your feet up' });
     await film(g, async () => {
-      sit(s, 'chair', 0.58); g.cam.frame(s, 'medium', { push: 0.12, dur: 5 });
+      sit(s, 'chair', 0.58); s.emote('dreamy'); lens(g, s.at(0.8, 1.6, 3.0), s.at(-0.2, 1.4, 0), 40, { on: s, push: 0.15, dur: 5 });
       await g.say('supper.1');
       g.music('none'); g.sound('boo', { vol: 0.5 }); g.sound('knock'); await beat(g, 0.8);
       s.look('door'); await g.say('supper.2'); stand(s, 'chairBy'); s.turn('door', true); g.cam.frame(s, 'close');

@@ -24,14 +24,14 @@ export default set('swamp-hut', {
     window: at(3.4, 3.4, 4.6, 4.4), shelf: at(3.4, -3.4, 4.4, -4.4),
     hide1: at(-1.4, -4.3, -1.6, -5.4), hide2: at(-2.8, 3.9, -3.6, 5), hide3: at(4.6, 3.0, 5.6, 2.9),
     secret: [-5.2, -0.2],
-    pan: at3(1.0, 1.0, -4.6), waxSpot: at3(2.35, 1.0, 0.9), waxBy: at(1.35, 1.0, 2.35, 0.9),
+    pan: at3(0.9, 0.95, -4.75), waxSpot: at3(2.3, 1.0, 0.5), waxBy: at(1.3, 0.5, 2.3, 0.5),
   },
   emitters: [{ fx: 'dust_motes', pos: [0, 2, 0], size: [8, 3, 8] }],
-  env: { interior: true, reverb: 'cottage', sun: { elevation: 35, azimuth: 60, intensity: 0.6 }, ambient: 0.9 },
+  env: { interior: true, reverb: 'cottage', sun: { elevation: 35, azimuth: 60 }, sat: 0.88, contrast: 1.2 },
   look: { glb: ['assets/swamp/hut.glb'], decals: [{ kind: 'mud_splat', pos: [0.3, 0.01, 4.4], size: 1.6 }, { kind: 'soot', pos: [0.6, 0.01, -4.4], size: 2 }] },
   variants: {
     guests: {},
-    alone: { env: { interior: true, reverb: 'cottage', sun: { elevation: 30, azimuth: 60, color: '#a8b8d0', intensity: 1.2 }, ambient: { sky: '#8090a8', ground: '#302820', intensity: 0.8 }, sat: 0.6 },
-      look: { shafts: [{ from: [4.6, 3.2, 4.4], to: [1.5, 0, 1.5], r: 0.9, intensity: 0.8, color: '#b8c8e0' }] } },
+    alone: { env: { interior: true, reverb: 'cottage', sun: { elevation: 30, azimuth: 60, color: '#a8b8d0' }, ambient: { sky: '#8090a8', ground: '#302820', intensity: 0.8 }, sat: 0.6, lamps: 0.6, rig: { tint: '#c8d0e0' } },
+      look: { shafts: [{ from: [4.6, 3.0, 4.4], to: [1.5, 0, 1.5], r: 0.8, intensity: 0.8, color: '#b8c8e0' }, { from: [-4.0, 3.0, -4.8], to: [-1.8, 0, -1.5], r: 0.7, intensity: 0.6, color: '#b8c8e0' }] } },
   },
 });
