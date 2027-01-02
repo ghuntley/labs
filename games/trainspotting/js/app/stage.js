@@ -347,6 +347,8 @@ export class Stage {
     const R = Math.max(r + 2, 6); this.v.world.updateMatrixWorld(true);
     this.seen = { p: p.clone(), r: R, tris: gather([this.v.world], p, R) }; return this.seen.tris;
   }
+  // How much of the way from a to b is clear of scenery, 0..1, for cameras that move about.
+  clear(a, b) { const A = v3(a), B = v3(b), L = A.distanceTo(B); if (L < 0.01) return 1; const t = this.sight(A, L); return t.length ? reach(t, A, B) / L : 1; }
   around(sub, bearing, dist, lift = 0, { keep = [], offs, face } = {}) {
     const w = this.d.w; let best = null; const tris = this.sight(sub, dist + 1);
     for (const o of offs || [0, 0.35, -0.35, 0.7, -0.7, 1.1, -1.1, 1.6, -1.6, 2.2, -2.2, 3.1]) {

@@ -16,10 +16,12 @@ export const ui = extract(({ document: d, window: w }) => {
   const n = (k: string) => Number(b[k] ?? 0);
   const clicks: Record<string, any> = {};
   if (here) {
-    for (const id of ['play', 'select', 'live', 'crew', 'settings', 'about', 'resume', 'restart', 'skipscene', 'pselect', 'psettings', 'prec', 'quit', 'endgo', 'pausebtn', 'skipbtn', 'aidbtn', 'rgo', 'ralt', 'rmenu']) clicks[id] = click(el(id));
+    for (const id of ['play', 'select', 'live', 'crew', 'settings', 'about', 'resume', 'restart', 'skipscene', 'pselect', 'psettings', 'prec', 'quit', 'endgo', 'endabout', 'pausebtn', 'skipbtn', 'aidbtn', 'rgo', 'ralt', 'rmenu']) clicks[id] = click(el(id));
     clicks.back = click(d.querySelector('.screen:not([hidden]) .back'));
     clicks.choice = click(d.querySelector('#opts button'));
     clicks.opt = click(d.querySelector('#optlist button'));
+    clicks.scenes = click(d.querySelector('#chaplist .more'));
+    clicks.scene2 = click(d.querySelectorAll('#infobody .scenes button')[1]);
   }
   const chaps = here ? [...d.querySelectorAll('#chaplist [data-ch]')] : [];
   const dialog = d.querySelector('dialog[open]'), canvas = el('scene') as HTMLCanvasElement | null;
@@ -50,6 +52,9 @@ export const ui = extract(({ document: d, window: w }) => {
     live: b.live === '1', online: b.online === '1', crash: b.crash === '1', netState: b.net ?? '',
     net: text('net'), where: text('where'), sub: shown('sub') ? text('sub') : null, choosing: shown('choices'), choices: el('opts')?.children.length ?? 0,
     board: shown('score') ? text('score') : '', crew: el('crew')?.getAttribute('aria-pressed') ?? '', crewText: text('crew'), label: text('playlabel'),
+    info: here && shown('info') ? text('infotitle') : '',
+    roll: here && shown('ending') ? d.querySelectorAll('#roll dd').length : 0, scenes: here && shown('info') ? d.querySelectorAll('#infobody .scenes button').length : 0,
+    kick: shown('result') ? text('rkick') : '',
     words: here && shown('hud') ? text('tl') + text('bottom') : '',
   };
 });
