@@ -3,6 +3,7 @@
 // node tests/shrek/heroes/snap.mjs face shrek [--faces smile,angry] | visemes shrek | fx shrek | line shrek,fiona,donkey
 // node tests/shrek/heroes/snap.mjs poses donkey --clips idle,sit,buck
 // node tests/shrek/heroes/snap.mjs clips donkey --clips walk,sit [--n 4] [--mode face]
+// node tests/shrek/heroes/snap.mjs props [ids] | held who --props sword,torch[:clip] | crowd duloc,wedding [--moods idle,cheer]
 // --rider farquaad [--socket seat2] mounts someone; --held sword puts a prop in the right hand.
 // --wip name shows /tmp/cast/wip/name.glb in place of the character; --gfx <light> uses the game renderer.
 // node tests/shrek/heroes/snap.mjs one shrek --yaw 0.5 --pitch 0.1 --mode face --face smile --clip idle --size 800x800
@@ -46,6 +47,38 @@ const url = await page.evaluate(async A => {
     S.step(1 / 30, 20); cells.push({ run: () => { S.yaw = num('yaw', 0.15); } }); cols = 1;
   } else if (A.kind === 'grid') {
     for (const [i, id] of A.who.split(',').entries()) cells.push({ label: id, run: async () => { await S.show(id, { ...opts, seed: num('seed', i + 1) }); await pose(A.clip); S.step(1 / 30, 15); } });
+  } else if (A.kind === 'props') {
+    const T = S.THREE, ids = A.who === 'all' ? V.HAND_PROPS : A.who.split(','); cols = num('cols', 10); let cur = null;
+    for (const id of ids) cells.push({ label: id, run: async () => {
+      cur?.removeFromParent(); cur = S.cast.prop(id); await S.cast.ready(); S.R.scene.add(cur); cur.updateMatrixWorld(true);
+      const b = new T.Box3().setFromObject(cur), c = b.getCenter(new T.Vector3()), r = b.getSize(new T.Vector3()).length() / 2;
+      S.target = { at: c, d: r * 4.2 }; S.yaw = num('yaw', 0.6); S.pitch = num('pitch', 0.3); S.frameSun(Math.max(0.3, r * 2));
+    } });
+  } else if (A.kind === 'held') {
+    cols = num('cols', 6);
+    for (const e of (A.props || 'sword').split(',')) cells.push({ label: e, run: async () => {
+      const [id, clip, side] = e.split(':'), slot = side || (id === 'bow' || id === 'shield' ? 'handL' : 'handR');
+      await S.show(A.who, { ...opts, held: { [slot]: id } }); S.step(1 / 30, 20); await pose(clip || A.clip);
+      const m = (clip || A.clip) && S.g.clip(clip || A.clip); S.step(1 / 30, Math.round(30 * (m && !m.loop ? (A.t ? +A.t * m.dur : m.hold ? m.dur : Math.max(m.hit, m.dur * 0.4)) : num('t', 1))));
+      if (A.mode === 'hand') { const f = S.figs[0]; f.fig.root.updateMatrixWorld(true); S.target = { at: f.fig.socket(slot).getWorldPosition(new S.THREE.Vector3()), d: f.fig.height * 0.9 }; }
+    } });
+  } else if (A.kind === 'crowd') {
+    const T = S.THREE, kinds = A.who.split(','), moods = (A.moods || 'idle').split(','), n = num('n', 24); let cur = null, bench = null; cols = num('cols', 3);
+    for (const kind of kinds) for (const mood of moods) cells.push({ label: `${kind} ${mood}`, run: async () => {
+      cur?.dispose(); bench?.removeFromParent();
+      cur = S.crowd = S.cast.crowd(n, { kind, mood, seed: num('seed', 3), ...(A.o ? JSON.parse(A.o) : {}) }); await S.cast.ready(); S.R.scene.add(cur.object);
+      const per = num('per', 6), gap = num('gap', 0.8), rows = Math.ceil(n / per), rise = num('rise', 0.5);
+      bench = new T.Group(); S.R.scene.add(bench); const bm = new T.MeshStandardMaterial({ color: 0x6a5a4a, roughness: 0.8 });
+      for (let r = 0; r < rows; r++) {
+        const z = -r * 1.3, y = r * rise, w = per * gap + 0.4;
+        if (y > 0) { const st = new T.Mesh(new T.BoxGeometry(w, y, 1.3), bm); st.position.set(0, y / 2, z); st.receiveShadow = true; bench.add(st); }
+        if (/sit/.test(mood) || A.o?.includes('seat')) { const st = new T.Mesh(new T.BoxGeometry(w, 0.06, 0.4), bm); st.position.set(0, y + 0.42, z - 0.05); st.receiveShadow = true; bench.add(st); }
+      }
+      for (let i = 0; i < n; i++) { const r = Math.floor(i / per); cur.set(i, [((i % per) - (per - 1) / 2) * gap + (r % 2) * gap * 0.3, r * rise, -r * 1.3], 0); }
+      cur.mood(mood); S.frameSun(per * gap * 0.6);
+      S.target = { at: new T.Vector3(0, 1 + rows * rise * 0.4, -rows * 0.5), d: Math.max(per * gap, rows * 1.3) * 1.5 }; S.yaw = num('yaw', 0.35); S.pitch = num('pitch', 0.18);
+      S.cam(); S.step(1 / 30, Math.round(num('t', 1.5) * 30));
+    } });
   } else {
     await S.show(A.who, opts); await pose(A.clip);
     const F = () => S.figs[0];

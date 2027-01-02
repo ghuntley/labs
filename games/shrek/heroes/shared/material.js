@@ -360,7 +360,7 @@ export function loadCards(R) {
 }
 
 const tables = new Map();
-// o: { classes: {name: {...}}, side, atlas: {map, normal}, shell }
+// o: { classes: {name: {...}}, side, atlas: {map, normal}, cards, sheer, rig: { key, uniforms, vertex(src) } }
 export function bodyMaterial(R, U, o = {}) {
   const lvl = R?.q?.level ?? 3, det = lvl >= 1;
   const tk = JSON.stringify(o.classes || {}); if (!tables.has(tk)) tables.set(tk, classTable(o.classes));
@@ -372,8 +372,10 @@ export function bodyMaterial(R, U, o = {}) {
   if (o.atlas) { uni.uAtlas = { value: o.atlas.map }; uni.uAtlasN = { value: o.atlas.normal }; }
   if (o.cards) uni.uCards = cardsUniform;
   const defs = (det ? '#define C_DETAIL\n' : '') + (o.atlas ? '#define C_ATLAS\n' : '') + (o.cards ? '#define C_CARDS\n' : '') + (o.cards === 'soft' ? '#define C_SOFT\n' : '') + (o.sheer ? '#define C_SHEER\n' : '') + '#define cPatched 1\n';
-  return patch(R, mat, `cast1|${det ? 1 : 0}|${o.atlas ? 1 : 0}|${o.cards || ''}${o.sheer ? 's' : ''}`, uni, sh => {
+  if (o.rig) Object.assign(uni, o.rig.uniforms);
+  return patch(R, mat, `cast1|${det ? 1 : 0}|${o.atlas ? 1 : 0}|${o.cards || ''}${o.sheer ? 's' : ''}${o.rig ? '|' + o.rig.key : ''}`, uni, sh => {
     sh.vertexShader = defs + inject(inject(sh.vertexShader, '#include <common>', VERT_PARS), '#include <begin_vertex>', VERT_MAIN);
+    if (o.rig) sh.vertexShader = o.rig.vertex(sh.vertexShader);
     let f = sh.fragmentShader;
     f = inject(f, '#include <common>', FRAG_PARS);
     f = inject(f, '#include <lights_physical_pars_fragment>', DIRECT);
