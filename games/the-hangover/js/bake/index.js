@@ -128,7 +128,7 @@ export async function createBake(R) {
       U.bkOff.value.set(S[0] / nx, S[1] / ny, S[2] / nz).multiplyScalar(0.6);
       U.bkP.value.set(over.k ?? 1, pk.range, Math.max(0.02, C.level), 0.5 / ny);
       U.bkL.value = T.lamps;
-      U.bkS.value.set(T.shadow, T.charShadow, G.head.indoor ? 1 : 0, 0.12);
+      U.bkS.value.set(T.shadow, T.charShadow, G.head.indoor ? 1 : 0, 0.08);
       api.active = true; api.name = name; api.mean = C.level; api.ref = ref && lum(ref.E);
       return true;
     },

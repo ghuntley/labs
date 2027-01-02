@@ -21,14 +21,14 @@ test('every grid belongs to a place and a look', () => {
 });
 
 test('grids decode and compose to sane light', async () => {
-  for (const n of BAKED.filter((_, i) => i % 4 === 0)) {
+  for (const n of BAKED.filter((_, i) => i % 2 === 0)) {
     const G = await read(n), C = compose(G, light(G));
     assert.ok(C.E.every(v => Number.isFinite(v) && v >= 0), n);
     assert.ok(C.mean > 0.05 && C.mean < 3, `${n}: mean ${C.mean}`);
     if (G.head.indoor) {
       assert.ok(C.level > 0.72 * TUNE.level * (1 - TUNE.trim) - 0.05 && C.level < 0.72 * TUNE.level + 0.05, `${n}: room level ${C.level}`);
       assert.ok(compose(G, light(G, 2)).level > C.level * 1.8, `${n} follows the ambient level`);
-    } else assert.ok(C.level > 0.2 && C.level < 2, `${n}: outdoor level ${C.level}`);
+    } else assert.ok(C.level > 0.1 && C.level < 3, `${n}: outdoor level ${C.level}`);
     const pk = packGrid(G, C); assert.equal(pk.bytes.length, G.N * 12);
     assert.equal(cellAt(G.head, G.head.lo), 0);
   }

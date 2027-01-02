@@ -6,7 +6,7 @@
 Each grid stores how light travels through the place, separately for sky, sun and lamps,
 so the game can recombine it when a look's colours or strengths change.
 """
-import ctypes, glob, gzip, json, math, os, re, struct, sys, time
+import ctypes, glob, gzip, hashlib, json, math, os, re, struct, sys, time
 import numpy as np
 from scipy import ndimage
 
@@ -163,12 +163,33 @@ def inside(out, ok, L, spots, lo, size, n):
     if r.sum() < 0.25 * room.sum(): r = room if room.sum() > 0.2 * ok.sum() else ok
     return r
 
+VERSION = 3   # raise when the tracer or this script changes what it produces
+
+def digest(path, spots):
+    """What a grid depends on, coarsely enough that an unchanged set keeps its grid."""
+    m = json.load(open(path + '.json'))
+    r = lambda v: [r(x) for x in v] if isinstance(v, list) else {k: r(x) for k, x in sorted(v.items())} if isinstance(v, dict) else round(v, 1) if isinstance(v, float) else v
+    keep = {k: r(m.get(k)) for k in ('indoor', 'sun', 'lamps', 'windows', 'bake', 'plan')}
+    keep['box'] = r({k: m['box'][k] for k in ('x0', 'z0', 'x1', 'z1', 'floor', 'ceil')})
+    keep['tris'] = round(math.log(m['tris'] + 10) * 30); keep['sign'] = round(math.log(m.get('sign', 0) + 10) * 30)
+    keep['where'] = sorted({(round(x / 6), round(z / 6)) for x, _, z, w in spots[:25]})
+    return hashlib.sha1(json.dumps([VERSION, keep]).encode()).hexdigest()[:12]
+
+def head_of(f):
+    with gzip.open(f) as g:
+        b = g.read(8); return json.loads(g.read(struct.unpack('<I', b[4:])[0]))
+
 def bake(path, fast=False, spots=()):
     m = json.load(open(path + '.json'))
     pos = np.fromfile(path + '.pos', np.float32).reshape(-1, 9); att = np.fromfile(path + '.att', np.float32).reshape(-1, 8)
     good = np.isfinite(pos).all(1) & np.isfinite(att).all(1); pos, att = np.ascontiguousarray(pos[good]), np.ascontiguousarray(att[good])
     lo, size, n = region(m)
     o = m.get('bake') if isinstance(m.get('bake'), dict) else {}
+    name = os.path.basename(path)
+    # Outdoors the sun and the live solver carry the picture.
+    if not m['indoor'] and not m.get('bake'):
+        if os.path.exists(f'{OUT}/{name}.bin'): os.remove(f'{OUT}/{name}.bin')
+        return None
     L, A = lamps_of(m, pos, att, lo, size)
     sun = m['sun']['power'] > 0.01 and m['sun']['cast']
     f3 = lambda v: (ctypes.c_float * 3)(*[float(x) for x in v]); b = m['box']
@@ -188,15 +209,8 @@ def bake(path, fast=False, spots=()):
     t = time.time()
     if '--reuse' in sys.argv and os.path.exists(path + '.npz'): out = np.load(path + '.npz')['out']
     else: LIB.bake(fp(pos), fp(att), len(att), fp(A), len(A), ctypes.byref(P), fp(out))
-    ok = out[..., 29] > 0.5; name = os.path.basename(path)
+    ok = out[..., 29] > 0.5
     if ok.mean() < 0.05: print(name, 'no open space'); return None
-    # Open ground with nothing to shade it gains nothing from a grid.
-    sk = out[ok][:, :3] @ LUM
-    if not m['indoor'] and not L and np.percentile(sk, 10) > 0.85 * np.median(sk):
-        print(name, 'open ground, skipped')
-        if os.path.exists(f'{OUT}/{name}.bin'): os.remove(f'{OUT}/{name}.bin')
-        return None
-
     K = links(out[..., 35])
     if m['indoor']: ok = inside(out, ok, links(out[..., 35], 3), spots, lo, size, n)
     C = centres(lo, size, n)
@@ -231,7 +245,7 @@ def bake(path, fast=False, spots=()):
 
     # Statistics over where the story happens.
     mean = lambda v: round(float(((v @ LUM) * W).sum() / W.sum()), 5)
-    head = dict(v=3, n=[int(x) for x in n], lo=[round(float(x), 3) for x in lo], size=[round(float(x), 3) for x in size], indoor=m['indoor'], range=rng,
+    head = dict(v=VERSION, key=digest(path, spots), n=[int(x) for x in n], lo=[round(float(x), 3) for x in lo], size=[round(float(x), 3) for x in size], indoor=m['indoor'], range=rng,
                 mean=dict(sky=mean(sky), sun=mean(sb), lamp=mean(lb), open=round(float((op[..., 0] * W).sum() / W.sum()), 3),
                           vis=round(float(out[ok][:, 31].sum() / max(out[ok][:, 27].sum(), 1e-6)) if has.any() else 1.0, 3),
                           sky90=round(float(np.percentile(sky[ok] @ LUM, 90)), 5), cover=round(float(ok.mean()), 3)),
@@ -268,7 +282,7 @@ if __name__ == '__main__':
         if spots and name not in spots: continue
         if len(args) > 1 and not re.search(args[1], name): continue
         o = f'{OUT}/{name}.bin'
-        if '--force' not in sys.argv and os.path.exists(o) and os.path.getmtime(o) > os.path.getmtime(f): continue
+        if '--force' not in sys.argv and os.path.exists(o) and head_of(o).get('key') == digest(p, spots.get(name, ())): continue
         if json.load(open(f)).get('bake') is False:
             if os.path.exists(o): os.remove(o)
             continue

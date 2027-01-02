@@ -1,6 +1,6 @@
 # Baked light
 
-Light for each static place is path traced offline against its real geometry (`sh tests/the-hangover/bake/run.sh [regex]`) and applied through `R.extend`.
+Light for each interior is path traced offline against its real geometry (`sh tests/the-hangover/bake/run.sh [regex]`) and applied through `R.extend`.
 
 Each grid in `assets/bake/<place>[.<variant>].<look>.bin` stores how light travels, separately for daylight through the windows, bounced sunlight, bounced lamp light and emission, local openness, and soft visibility for every static lamp. When the place loads, `compose` in `grid.js` combines those parts with the colours and strengths of the look in use.
 
@@ -16,6 +16,7 @@ Places without a grid, and places whose layout, lamps or geometry have changed s
 - `R.light({ ..., bake: false })` keeps a lamp fully live. Use it for lamps that move or switch during play.
 - `obj.userData.bake = false` leaves an object and its children out. Crowds, decals, clutter, effects, vehicles and doors are left out anyway.
 - `env.probes` with a colour still add their pools of light.
+- Exteriors keep live light unless `env.bake` is set.
 - `env.bake = false` opts a place or variant out. `env.bake = { ... }` overrides values from `TUNE` in `grid.js`, for example `{ level: 1, spread: 0.35, sky: 0.5, shadow: 0.6, lamps: 0.8 }`, or sets `box: [x0,y0,z0,x1,y1,z1]` for the next bake.
 
 ## For other modules

@@ -9,7 +9,7 @@ export const TUNE = {
   bounce: 0.7,          // most of a room's light that bounced lamp and sun light may carry
   bounceMax: 4,         // most that physical bounce may be amplified
   contrast: 1.8,        // how deeply enclosed corners darken
-  adapt: 0.6,           // how far each part of a sprawling interior evens out toward the mean
+  adapt: 0.6,           // how far the balance between rooms follows the live light
   spread: 0.4,          // wanted contrast across a room, as the deviation of log brightness
   floor: 0.3,           // darkest a corner may get, relative to the mean
   top: 2.5,              // brightest a spot may get
@@ -183,18 +183,27 @@ export function compose(G, L) {
   // Hold the level the builder saw, and keep the extremes in hand.
   let raw = Math.max(1e-5, avg(i => at3(E, i)));
   if (H.indoor && T.adapt > 0) {
-    // Rooms away from the windows keep enough light to play in.
-    const [nx, ny, nz] = H.n, col = new Float32Array(nx * nz), cnt = new Float32Array(nx * nz);
-    for (let z = 0; z < nz; z++) for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) { const i = (z * ny + y) * nx + x; if (G.cover[i] > 0.5) { col[z * nx + x] += at3(E, i); cnt[z * nx + x]++; } }
-    const rx = Math.max(1, Math.round(4 / (H.size[0] / nx))), rz = Math.max(1, Math.round(4 / (H.size[2] / nz)));
+    // Across a sprawling interior, keep much of the balance between rooms that the builder tuned.
+    const [nx, ny, nz] = H.n, col = new Float32Array(nx * nz), cnt = new Float32Array(nx * nz), lv = new Float32Array(nx * nz), ln = new Float32Array(nx * nz);
+    const every = Math.max(1, Math.round(1.5 / (H.size[0] / nx))), ym = Math.min(ny - 1, Math.floor(1.3 / (H.size[1] / ny)));
+    for (let z = 0; z < nz; z++) for (let x = 0; x < nx; x++) {
+      const c = z * nx + x;
+      for (let y = 0; y < ny; y++) { const i = (z * ny + y) * nx + x; if (G.cover[i] > 0.5) { col[c] += at3(E, i); cnt[c]++; } }
+      if (L.ref?.at && x % every === 0 && z % every === 0) { const i = (z * ny + ym) * nx + x; if (G.cover[i] > 0.5) { lv[c] = L.ref.at(i); ln[c] = 1; } }
+    }
+    const rx = Math.max(1, Math.round(3 / (H.size[0] / nx))), rz = Math.max(1, Math.round(3 / (H.size[2] / nz)));
     const box = (src, r, along) => {
       const o = new Float32Array(src.length), len = along ? nx : nz, rows = along ? nz : nx, st = along ? 1 : nx, rs = along ? nx : 1;
       for (let q = 0; q < rows; q++) for (let i = 0; i < len; i++) { let s = 0; for (let k = Math.max(0, i - r); k <= Math.min(len - 1, i + r); k++) s += src[q * rs + k * st]; o[q * rs + i] = s; }
       return o;
     };
     const bl = a => { for (let p = 0; p < 2; p++) a = box(box(a, rx, true), rz, false); return a; };
-    const sc = bl(col), sn = bl(cnt);
-    const gain = sc.map((v, i) => (sn[i] > 0 ? clamp((raw / Math.max(1e-5, v / sn[i])) ** T.adapt, 0.6, 2.5) : 1));
+    const sc = bl(col), sn = bl(cnt), sl = bl(lv), sm = bl(ln);
+    const gain = sc.map((v, i) => {
+      if (!(sn[i] > 0)) return 1;
+      const want = sm[i] > 0 ? sl[i] / sm[i] / refL : 1;
+      return clamp((want / Math.max(0.02, v / sn[i] / raw)) ** T.adapt, 0.5, 2.5);
+    });
     for (let z = 0; z < nz; z++) for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) { const j = ((z * ny + y) * nx + x) * 3, k = gain[z * nx + x]; E[j] *= k; E[j + 1] *= k; E[j + 2] *= k; }
     raw = Math.max(1e-5, avg(i => at3(E, i)));
   }
@@ -207,11 +216,7 @@ export function compose(G, L) {
     const k = target / avg(i => c0(at3(E, i)));
     curve = v => c0(v) * k;
   } else {
-    // Match open ground; shade under trees and roofs stays shade.
-    const open = [...new Set(F)].sort((p, q) => at3(G.sky, q) - at3(G.sky, p)).slice(0, Math.max(8, F.length >> 3));
-    const mine = open.reduce((s, i) => s + at3(E, i), 0) / open.length;
-    const theirs = L.ref?.at ? open.reduce((s, i) => s + L.ref.at(i), 0) / open.length : refL;
-    const k = clamp((theirs * T.out) / Math.max(1e-5, mine), 0.75, 1.3);
+    const k = clamp(target / raw, 0.5, 2);
     curve = v => v * k;
   }
   const tint = [0, 1, 2].map(c => avg(i => E[i * 3 + c]));
@@ -228,7 +233,7 @@ export function compose(G, L) {
   return { E, D, mean: sum / N, level: avg(i => at3(E, i)) };
 }
 
-// Three RGBA slabs stacked along y: irradiance + aggregate lamp visibility, direction + sun visibility, visibility per lamp channel.
+// Three RGBA slabs stacked along y: irradiance + aggregate lamp visibility, direction + cover, visibility per lamp channel.
 export function packGrid(G, C) {
   const [nx, ny, nz] = G.head.n, N = G.N, out = new Uint8Array(N * 12);
   const vals = new Float32Array(N); for (let i = 0; i < N; i++) vals[i] = Math.max(C.E[i * 3], C.E[i * 3 + 1], C.E[i * 3 + 2]);
@@ -237,7 +242,7 @@ export function packGrid(G, C) {
   for (let z = 0; z < nz; z++) for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) {
     const i = (z * ny + y) * nx + x, a = ((z * ny * 3 + y) * nx + x) * 4, b = a + ny * nx * 4, c = b + ny * nx * 4;
     for (let k = 0; k < 3; k++) { out[a + k] = q(Math.sqrt(C.E[i * 3 + k] / range)); out[b + k] = q(C.D[i * 3 + k] / 3.2 + 0.5); }
-    out[a + 3] = q(G.agg[i]); out[b + 3] = q(G.sunVis[i]);
+    out[a + 3] = q(G.agg[i]); out[b + 3] = q(G.cover[i]);
     for (let k = 0; k < 4; k++) out[c + k] = q(G.vis[i * 4 + k]);
   }
   return { bytes: out, range };
