@@ -64,7 +64,7 @@ export function chatter(g, refs, min = N.chatterMinSec, max = N.chatterMaxSec) {
 }
 
 // ---- cameras
-const FORM_HEAD = { prone: [0.62, 0.42], proneAim: [0.62, 0.4], proneLook: [0.62, 0.42], dragged: [0.65, 0.35], sprawl: [-0.68, 0.25], lounge: [-0.66, 0.3], press: [-0.68, 0.25] };
+const FORM_HEAD = { dragged: [0.65, 0.35], sprawl: [-0.68, 0.25], lounge: [-0.66, 0.3], press: [-0.68, 0.25] };
 // Where someone's head really is, allowing for lying poses.
 export function headOf(g, who) {
   const p = g.who(who); if (!p) return g.point(who);

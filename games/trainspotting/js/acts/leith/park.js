@@ -2,13 +2,13 @@
 import { chapter, scene } from '../../core/script.js';
 import { Play, dampAngle } from '../../play/base.js';
 import lines from './lines/park.js';
-import { N, PI, ask, over, cuts, cover, camAt, camOn, ride, end, cast, clamp, damp, wrap, dist2, dispose, Parley, quiet, shape, raised, up, pair, twoShot } from './kit.js';
+import { N, PI, ask, over, cuts, cover, camAt, camOn, ride, end, cast, clamp, damp, wrap, dist2, dispose, Parley, quiet, shape, raised, up, pair, twoShot, single, group } from './kit.js';
 import { forms } from './forms.js';
 import { binoculars, tether, onBone } from './fx.js';
 import { STOCK } from './method.js';
 
 const PARK = { set: 'park', look: 'summer', amb: 'park', sun: [38, 150], lookMod: { sat: 1.15, con: 1.1 } };
-const ME = [0.45, 40, PI], SB = [-0.45, 40.1, PI];
+const ME = [0.5, 40, PI], SB = [-0.5, 40.1, PI];
 const FOLK = ['man', 'woman', 'man2', 'woman2', 'oldman', 'woman3', 'oldwoman', 'man3'];
 
 // Sweep the park through binoculars. Resting on something worth a remark earns one.
@@ -87,27 +87,25 @@ function natives(g) {
 }
 
 function hide(g) {
-  const me = shape(g.me, 'prone', ME, 'lieFront'), sb = shape(g.who('sickboy'), 'prone', SB, 'lieFront');
-  me.formTurn = -0.35; sb.formTurn = 0.35;
+  const me = g.me, sb = g.who('sickboy');
+  me.place(ME, 'lieFront'); sb.place(SB, 'lieFront'); me.fixed = sb.fixed = true;
   const y = g.w.height(0, 40);
-  g.prop('n_opencase', [-1.5, 39.8, 1.4]); g.prop('carrier', [1.4, 39.9, 0.6]); g.prop('can', [1.15, 39.4]); g.prop('can2', [1.25, 39.25]);
+  g.prop('n_opencase', [-1.6, 39.9, 1.4]); g.prop('carrier', [1.3, 40.9, 0.6]); g.prop('can', [1.3, 39.2]); g.prop('can2', [1.45, 39.1]);
   const C = (x, h, z, ax, ah, az, fov, o) => camAt([x, y + h, z], [ax, y + ah, az], fov, o);
+  // Both lie facing -Z. Renton is taken from his left, so that the rifle at his right shoulder stays clear of his face.
   const cv = {
-    renton: [C(0.75, 0.45, 37.6, 0.45, 0.38, 39.4, 30), C(0.5, 0.42, 38.1, 0.45, 0.4, 39.4, 28)],
-    sickboy: [C(-0.75, 0.45, 37.7, -0.45, 0.38, 39.5, 30), C(-0.5, 0.42, 38.2, -0.45, 0.4, 39.5, 28)],
+    renton: [single(g, me, { a: 0.6, d: 1.8, h: 0.05, size: 0.85, drop: 0.12, hide: [sb] }), single(g, me, { a: 0.45, d: 1.5, h: 0.08, size: 0.68, drop: 0.1, hide: [sb] })],
+    sickboy: [single(g, sb, { a: 0.3, d: 1.8, h: 0.02, size: 0.85, drop: 0.12, hide: [me] }), single(g, sb, { a: 0.15, d: 1.5, h: 0.02, size: 0.68, drop: 0.1, hide: [me] })],
   };
-  return { me, sb, cv, y, C, two: C(0, 0.5, 36.4, 0, 0.36, 39.5, 30, { dof: 0.6 }), wide: C(0.4, 0.9, 33, 0, 0.5, 40, 34, { dof: 0.3 }), eye: [0.45, y + 0.9, 38.6] };
+  const two = group(g, [me, sb], { a: PI, d: 3.2, h: 0.08, pad: 0.5, min: 1.3, drop: 0.12, dof: 0.6 });
+  return { me, sb, cv, y, C, two, wide: C(0.4, 1.0, 33, 0, 0.55, 40, 34, { dof: 0.3 }), eye: [0.45, y + 0.9, 38.6] };
 }
-// What each of them has in his hands.
+// What each of them has in his hands. The shared prone clip aims or watches to suit.
 function kit(g) {
-  const rifle = {}, glass = { off: true }, glass2 = { off: true };
-  onBone(g, 'me', 'handR', [{ prop: 'airrifle', off: [0.02, 0.0, 0.04] }], rifle);
-  onBone(g, 'me', 'head', [{ prop: 'binoculars', off: [0, 0.06, 0.17] }], glass);
-  onBone(g, 'sickboy', 'head', [{ prop: 'binoculars', off: [0, 0.06, 0.17] }], glass2);
-  const rest = g.prop('airrifle', [1.0, 39.6, PI + 0.2], { dy: 0.03, rz: PI / 2 });
+  const rest = g.prop('airrifle', [1.05, 39.7, PI + 0.2], { dy: 0.03, rz: PI / 2 });
   return {
-    me(k) { g.me.form = k === 'aim' ? 'proneAim' : k === 'look' ? 'proneLook' : 'prone'; rifle.off = k !== 'aim'; glass.off = k !== 'look'; rest.hidden = k === 'aim'; },
-    sb(k) { const s = g.who('sickboy'); s.form = k ? 'proneLook' : 'prone'; glass2.off = !k; },
+    me(k) { g.me.hold(k === 'aim' ? 'airrifle' : k === 'look' ? 'binoculars' : null); rest.hidden = k === 'aim'; },
+    sb(k) { g.who('sickboy').hold(k ? 'binoculars' : null); },
   };
 }
 // A held view through the scope.
@@ -159,7 +157,7 @@ export default chapter({ id: 'park', lines, games: { scan: Scan, parley: Parley 
       let H, K;
       yield g.cut(() => { me.hold(null); sb.hold(null); H = hide(g); K = kit(g); K.me(); g.music(null); });
       const { cv, two, wide, C } = H;
-      yield over(g, 'theoryIntro', C(0.4, 0.9, 33, 0, 0.5, 40, 34, { to: [0.2, H.y + 0.7, 35], dur: 6, dof: 0.3 }), { keep: true });
+      yield over(g, 'theoryIntro', C(0.4, 1.0, 33, 0, 0.55, 40, 34, { to: [0.2, H.y + 0.8, 35], dur: 6, dof: 0.3 }), { keep: true });
       K.me('look');
       yield cover(g, 'theory', cv, { at: { 0: two }, keep: true });
       K.me();
@@ -197,8 +195,8 @@ export default chapter({ id: 'park', lines, games: { scan: Scan, parley: Parley 
       skin.show(); rex.show();
       const can = g.prop('can', [4.7, 14.8], { s: 2.2 });
       const hand = () => skin.form === 'dragged' ? { x: skin.x + Math.sin(skin.ry) * 1.1, y: skin.y + 0.3, z: skin.z + Math.cos(skin.ry) * 1.1 } : { x: skin.x + 0.25, y: skin.y + 0.35, z: skin.z + 0.1 };
-      const collar = () => ({ x: rex.x + Math.sin(rex.ry) * 0.35, y: rex.y + 0.6, z: rex.z + Math.cos(rex.ry) * 0.35 });
-      const rope = tether(g, hand, collar, { sag: 0.25, r: 0.02 });
+      const collar = () => ({ x: rex.x + Math.sin(rex.ry) * 0.25 * rex.scale, y: rex.y + 0.42 * rex.scale, z: rex.z + Math.cos(rex.ry) * 0.25 * rex.scale });
+      const rope = tether(g, hand, collar, { sag: 0.25, r: 0.008, hand: 'man3' });
       let t = 0; const pace = g.every(dt => { t += dt; const a = Math.sin(t * 0.5); rex.b.toward(g.w, { x: 7.6 + a * 0.6, z: 15 + Math.cos(t * 0.5) * 0.4 }, 0.9, dt, { ghost: true }); });
       const S = (dx, h, fov, o) => () => sight(g, eye, up(g, 6.6 + dx, h, 14.5), fov, o);
       yield cuts(g, 'beast', [cv.sickboy[0], S(0.3, 0.6, 10, { fovTo: 8, to: eye, dur: 3 }), () => { g.grade({ scope: 1 }, 0); g.cam({ mode: 'fn', fn: () => ({ pos: eye, at: [rex.x, rex.y + 0.4, rex.z], fov: 5 }) }); }], { on: { 1: () => g.sfx('bark', 0.4) }, keep: true });
@@ -207,7 +205,7 @@ export default chapter({ id: 'park', lines, games: { scan: Scan, parley: Parley 
       unsight(g);
       yield ask(g, 'The plan?', 'plan', 'AB', { cover: cv, hold: cv.sickboy[1], keep: true });
       g.music('heist');
-      yield cover(g, 'bondVoice', { sickboy: cv.sickboy[1], renton: C(1.3, 0.45, 37.8, 0.5, 0.36, 39.3, 28, { push: 0.15 }) });
+      yield cover(g, 'bondVoice', { sickboy: cv.sickboy[1], renton: single(g, g.me, { a: 0.8, d: 1.7, h: 0.05, size: 0.8, drop: 0.12, push: 0.15, hide: ['sickboy'] }) });
       yield g.play('aim', { goal: 'Hit the lager. Only the lager', from: [eye[0], eye[2]], h: eye[1] - g.w.height(eye[0], eye[2]), zoom: 6, sway: 0.009, misses: 4, unit: 'lager', why: 'Rex is getting suspicious',
         targets: [{ at: { x: can.x, y: can.y, z: can.z }, prop: 'can', s: 2.2, h: 0, r: 0.35, fx: 'beer' }, { id: 'man3', avoid: true, r: 0.8, label: 'The can, Mark. The can.' }, { id: 'rex', avoid: true, r: 0.7, label: 'Not the dog!' }],
         barks: 'missBarks', onHit: () => { can.hidden = true; } });
@@ -227,14 +225,14 @@ export default chapter({ id: 'park', lines, games: { scan: Scan, parley: Parley 
         skin.b.ry = dampAngle(skin.ry, Math.atan2(ux, uz), 8, dt);
         if (g.rand() < 0.25) g.burst(Math.abs(skin.z - 6) < 2.5 && Math.abs(Math.abs(skin.x) - 24) < 5 ? 'leaves' : 'earth', { x: skin.x, y: skin.y + 0.2, z: skin.z }, 4, 0.8);
       });
-      rope.remove(); const taut = tether(g, hand, collar, { sag: 0.03, r: 0.02 });
+      rope.remove(); const taut = tether(g, hand, collar, { sag: 0.03, r: 0.008, hand: 'man3' });
       const chase = (a, d, h, fov) => () => { unsight(g); ride(g, rex, { a, d, h, ly: 0.4, fov, ahead: -1.2, sway: 0.04 }); };
       yield cuts(g, ['fire', 'dragged'], [chase(1.2, 4.2, 1.0, 45), () => { g.grade({ scope: 1 }, 0); g.cam({ mode: 'fn', fn: () => ({ pos: eye, at: [skin.x, skin.y + 0.4, skin.z], fov: 9, k: 6 }) }); }, () => { unsight(g); K.sb(); g.cam(two); }], { keep: true });
       unsight(g); K.sb(); tow.remove(); rex.hide(); skin.hide();
       taut.remove();
       K.me(); g.music('swagger'); g.intensity = 0.5;
       yield cover(g, 'after', cv, { at: { 2: two }, keep: true });
-      yield over(g, 'citizen', C(0, 0.6, 36.5, 0, 0.45, 39.5, 32, { to: [0, 6, 28], atTo: [0, 1.5, 42], dur: 7, dof: 0.1 }), { keep: true });
+      yield over(g, 'citizen', C(0, 0.7, 36.5, 0, 0.5, 39.5, 34, { to: [0, 6, 28], atTo: [0, 1.5, 42], dur: 7, dof: 0.1 }), { keep: true });
       yield end(g, 0.6);
     } }),
 ] });

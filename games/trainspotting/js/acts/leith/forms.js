@@ -31,23 +31,6 @@ export const FORMS = {
     const p = t * 4.2, arm = (s, ph) => { const c = Math.cos(ph), u = S(ph); return [[s * (0.16 + 0.08 * Math.max(0, -u)), 0.28 + c * 0.36, 0.12 + Math.max(0, u) * 0.3 - Math.max(0, -u) * 0.2], [s, 0, -0.6], [0, c, 0.4], [-s * 0.3, -0.5, 1], 0.2]; };
     return { y: 1, full: { head: [-0.45, 0, 0], thighL: [S(t * 9) * 0.25, 0, 0.04], shinL: [0.25 + S(t * 9 - 1) * 0.2, 0, 0], footL: [0.7, 0, 0], thighR: [-S(t * 9) * 0.25, 0, -0.04], shinR: [0.25 - S(t * 9 - 1) * 0.2, 0, 0], footR: [0.7, 0, 0] }, reach: { L: arm(1, p), R: arm(-1, p + Math.PI) } };
   },
-  // ---- face down on the grass, propped on the elbows. In this frame +Y runs forward and +Z runs into the ground.
-  prone(t, k, p) {
-    const talk = p.talk ? S(t * 5) : 0;
-    return { y: 0.15, lie: H, full: { spine: [-0.22, 0, 0], chest: [-0.28, 0, 0], neck: [-0.4, 0, 0], head: [-0.35, p.turn || 0, 0],
-      thighL: [0.08, 0, 0.1], shinL: [0.25 + S(t * 1.3) * 0.15, 0, 0], footL: [0.7, 0, 0], thighR: [0.08, 0, -0.1], shinR: [0.15 + Math.max(0, S(t * 0.7)) * 0.4, 0, 0], footR: [0.7, 0, 0] },
-      reach: { L: [[0.06, 0.22, 0.36], [0.8, -0.4, 1], [-0.7, 0.6, 0], [-0.5, 0, 1], 0.5], R: [[-0.06 - (p.talk ? 0.12 : 0), 0.24 + (p.talk ? 0.06 : 0), 0.36 - (p.talk ? 0.1 + talk * 0.03 : 0)], [-0.8, -0.4, 1], [p.talk ? 0.1 : 0.7, 0.8, p.talk ? -0.5 : 0], [0.5, 0, p.talk ? 0.3 : 1], 0.4] } };
-  },
-  proneAim(t) {
-    return { y: 0.15, lie: H, full: { spine: [-0.18, 0, 0], chest: [-0.22, 0, 0], neck: [-0.4, 0, 0], head: [-0.45, 0.05, -0.2],
-      thighL: [0.05, 0, 0.25], shinL: [0.15, 0, 0], footL: [0.6, 0, 0], thighR: [0.05, 0, -0.25], shinR: [0.3 + S(t) * 0.05, 0, 0], footR: [0.6, 0, 0] },
-      reach: { R: [[-0.1, 0.26, 0.1], [-1, -0.3, 0.8], [0.3, 0.9, -0.3], [1, 0, 0], 1.2], L: [[-0.06, 0.5, 0.22], [0.8, -0.2, 1], [-0.8, 0.5, -0.2], [-0.2, -0.4, -1], 0.8] } };
-  },
-  proneLook(t) {
-    return { y: 0.15, lie: H, full: { spine: [-0.22, 0, 0], chest: [-0.28, 0, 0], neck: [-0.4, 0, 0], head: [-0.4, 0, 0],
-      thighL: [0.05, 0, 0.15], shinL: [0.3, 0, 0], footL: [0.6, 0, 0], thighR: [0.05, 0, -0.15], shinR: [0.6 + S(t) * 0.1, 0, 0], footR: [0.6, 0, 0] },
-      reach: both([[0.1, 0.36, 0.02], [0.8, -0.5, 1], [-0.4, 0.6, -0.6], [-1, 0, 0], 0.9]) };
-  },
   // ---- dragged along the ground behind something, head first
   dragged(t) {
     return { y: 0.16, lie: H - 0.05, roll: S(t * 7) * 0.2, full: { spine: [-0.08, 0, S(t * 9) * 0.08], chest: [-0.12, 0, 0], neck: [-0.4, 0, 0], head: [-0.4, S(t * 6) * 0.3, 0],
@@ -65,6 +48,12 @@ export const FORMS = {
   wobble(t, k) { const l = k * 0.3 + S(t * 7) * 0.03; return { over: { spine: [0, 0, l], chest: [0, 0, l * 0.5] }, reach: { L: [[0.6, 0.1 + k * 0.3, 0.1], [0.3, -1, -0.3], [1, 0.2, 0.1], [0, -1, 0], 0.2], R: [[-0.6, 0.1 - k * 0.3, 0.1], [-0.3, -1, -0.3], [-1, 0.2, 0.1], [0, -1, 0], 0.2] } }; },
   // ---- recoiling in a chair
   recoil(t, k) { return { level: true, over: { spine: [-0.18 * k, 0, 0], chest: [-0.1 * k, 0, 0] }, reach: both([[0.2, -0.05 + 0.1 * k, 0.3], [1, -1, 0], [0, 1, 0.2], [0, 0, 1], 0.2]) }; },
+  // ---- horrified in a chair: thrown back, hands up by the face
+  aghast(t) { const a = S(t * 13) * 0.012; return { level: true, over: { spine: [-0.2, 0, a], chest: [-0.12, 0, 0], head: [-0.05, S(t * 5) * 0.15, 0] },
+    reach: { L: [[0.2, 0.1 + a, 0.26], [1, -1, 0], [0.1, 1, 0.1], [-0.2, 0, 1], 0.1], R: [[-0.2, 0.14 - a, 0.24], [-1, -1, 0], [-0.1, 1, 0.1], [0.2, 0, 1], 0.1] } }; },
+  // ---- holding soiled hands away from the body in disgust
+  soiled(t) { const a = S(t * 6) * 0.015; return { level: true, over: { spine: [-0.14, 0, 0], chest: [-0.08, 0.1, 0], head: [0.15, -0.35, 0.1] },
+    reach: { L: [[0.36, -0.08 + a, 0.3], [1, -0.6, -0.4], [0.5, -0.3, 0.8], [0, -0.6, -0.8], 0.15], R: [[-0.38, -0.02 - a, 0.28], [-1, -0.6, -0.4], [-0.5, -0.2, 0.8], [0, -0.6, -0.8], 0.15] } }; },
   // ---- elbows on knees
   hunch(t) { return { level: true, over: { spine: [0.3, 0, 0], chest: [0.15, 0, 0], head: [-0.25, 0, 0] }, reach: both([[0.08, -0.25, 0.36], [1, -1, 0], [-0.5, -0.4, 0.8], [-1, 0, 0], 0.6]) }; },
   // ---- a receiver held to the right ear

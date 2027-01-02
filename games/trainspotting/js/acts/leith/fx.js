@@ -185,13 +185,13 @@ export const pictures = {
   },
 };
 
-// A line strung between two moving points, such as a dog's lead.
-export function tether(g, a, b, { color = 0x8a1a14, sag = 0.3, r = 0.012 } = {}) {
+// A line strung between two moving points, such as a dog's lead. `hand` ties the near end to that person's right hand as drawn.
+export function tether(g, a, b, { color = 0x8a1a14, sag = 0.3, r = 0.012, hand = null } = {}) {
   return g.gfx(kit => {
     const { THREE } = kit, n = 10, geo = new THREE.CylinderGeometry(r, r, 1, 5).translate(0, 0.5, 0).rotateX(Math.PI / 2), mat = kit.mat({ color });
-    const segs = Array.from({ length: n }, () => kit.add(new THREE.Mesh(geo, mat))); const P = new THREE.Vector3(), Q = new THREE.Vector3();
+    const segs = Array.from({ length: n }, () => kit.add(new THREE.Mesh(geo, mat))); const P = new THREE.Vector3(), Q = new THREE.Vector3(), H = new THREE.Vector3();
     const at = (A, B, u, o) => o.set(A.x + (B.x - A.x) * u, A.y + (B.y - A.y) * u - sag * 4 * u * (1 - u), A.z + (B.z - A.z) * u);
-    return { update() { const A = a(), B = b(); for (let i = 0; i < n; i++) { at(A, B, i / n, P); at(A, B, (i + 1) / n, Q); segs[i].position.copy(P); segs[i].lookAt(Q); segs[i].scale.z = P.distanceTo(Q) + 0.01; } }, dispose: () => dispose(kit) };
+    return { update() { const f = hand && kit.figure(hand), A = f?.bonePos ? f.bonePos('handR', H) : a(), B = b(); for (let i = 0; i < n; i++) { at(A, B, i / n, P); at(A, B, (i + 1) / n, Q); segs[i].position.copy(P); segs[i].lookAt(Q); segs[i].scale.z = P.distanceTo(Q) + r; } }, dispose: () => dispose(kit) };
   });
 }
 

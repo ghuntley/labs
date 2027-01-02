@@ -190,12 +190,42 @@ export function sheet(g, a, b, st) {
   });
 }
 
+// Four ragged splats in a 2x2 atlas: a lumpy core smeared one way, spatter thrown off it and, on the lower pair, runs.
+function splatAtlas(THREE) {
+  const N = 256, c = document.createElement('canvas'); c.width = c.height = N * 2; const x = c.getContext('2d'), R = rng(17);
+  const dot = (px, py, r, a = 0, k = 1) => { x.beginPath(); x.ellipse(px, py, r * k, r, a, 0, 7); x.fill(); };
+  const ink = (a = 0.9, l = 0) => `rgba(${62 + l | 0},${40 + l * 0.7 | 0},${16 + l * 0.3 | 0},${a})`;
+  for (let n = 0; n < 4; n++) {
+    x.save(); x.translate((n % 2) * N, Math.floor(n / 2) * N); x.beginPath(); x.rect(4, 4, N - 8, N - 8); x.clip(); x.lineCap = 'round';
+    const runs = n >= 2, cx = N / 2 + (R() - 0.5) * 20, cy = runs ? N * 0.34 : N / 2, dir = R() * 6.283, lumps = [];
+    for (let i = 0; i < 26; i++) { const d = (R() - 0.3) * 70, o = (R() - 0.5) * 40 * (1 - Math.abs(d) / 90); lumps.push([cx + Math.cos(dir) * d - Math.sin(dir) * o, cy + (Math.sin(dir) * d + Math.cos(dir) * o) * 0.8, 6 + R() * 16 * (1 - Math.abs(d) / 80)]); }
+    x.fillStyle = ink(0.35, 40); for (const [a, b, r] of lumps) dot(a, b, r * 1.35, dir, 1.4);
+    x.fillStyle = ink(0.92, 10); for (const [a, b, r] of lumps) dot(a, b, r, dir + (R() - 0.5), 1 + R() * 0.6);
+    x.fillStyle = ink(0.9, -14); for (const [a, b, r] of lumps) if (R() < 0.5) dot(a + 2, b + 2, r * 0.55, dir, 1.3);
+    for (let i = 0; i < 9; i++) { // short thrown tails
+      const [a, b] = lumps[i], q = dir + (R() - 0.5) * 2.6 + (R() < 0.3 ? 3.14 : 0), L = 15 + R() * 35, w = 3 + R() * 5, ca = Math.cos(q), sa = Math.sin(q);
+      x.fillStyle = ink(0.9, 10); x.beginPath(); x.moveTo(a - sa * w, b + ca * w); x.quadraticCurveTo(a + ca * L * 0.6, b + sa * L * 0.6, a + ca * L, b + sa * L); x.lineTo(a + sa * w, b - ca * w); x.fill();
+      dot(a + ca * (L + 5), b + sa * (L + 5), w * 0.45, q, 1.6);
+    }
+    for (let i = 0; i < 70; i++) { const q = dir + (R() - 0.5) * (R() < 0.7 ? 2.2 : 6.3), d = 30 + R() * 85; x.fillStyle = ink(0.5 + R() * 0.45, R() * 35); dot(cx + Math.cos(q) * d, cy + Math.sin(q) * d, 0.8 + R() * R() * 4.5, q, 1 + R() * 1.6); }
+    if (runs) for (let i = 0; i < 3 + n; i++) {
+      const [a, b] = lumps[(R() * lumps.length) | 0], L = 25 + R() * R() * 110, w = 2.5 + R() * 7; let px = a;
+      x.strokeStyle = x.fillStyle = ink(0.88, 6); x.lineWidth = w; x.beginPath(); x.moveTo(px, b);
+      for (let d = 0; d <= L; d += 10) { px += (R() - 0.5) * 3; x.lineTo(px, b + d); } x.stroke(); dot(px, b + L, w * 0.8, 1.57, 1.3);
+    }
+    x.restore();
+  }
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; return tex;
+}
+
 // The contents of the sheets, flung across the kitchen and left where they land. Call st.go(x, y, z).
-export function splatter(g, st, { box = [-1, -2.8, 5.2, 2.8], top = 2.7, table = null } = {}) {
+// `marks` are extra splats placed by hand: [x, y, z, axis (0 wall facing X, 1 floor, 2 wall facing Z), size].
+// `onto(end)` may move a landing place onto furniture, or return null where there is nothing to land on.
+export function splatter(g, st, { box = [-1, -2.8, 5.2, 2.8], top = 2.7, table = null, marks = [], onto = e => e } = {}) {
   st.go = (x, y, z) => { st.at = [x, y, z]; st.t = 0; };
   g.every(dt => { if (st.at) st.t += dt; });
   return g.gfx(kit => {
-    const { THREE } = kit, n = kit.q.mat < 2 ? 90 : 180, R = rng(11);
+    const { THREE } = kit, n = kit.q.mat < 2 ? 70 : 140, R = rng(11);
     const mat = kit.mat({ color: 0x4a2e14, roughness: 0.35 });
     const mesh = kit.add(new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), mat, n)); mesh.frustumCulled = false; mesh.visible = false;
     const bits = Array.from({ length: n }, () => { const a = R() * 6.283, s = 1.5 + R() * 4.5; return { v: [Math.cos(a) * s + 1.5, 1 + R() * 3.5, Math.sin(a) * s], r: 0.01 + R() * R() * 0.03, sp: R() * 6 }; });
@@ -210,20 +240,43 @@ export function splatter(g, st, { box = [-1, -2.8, 5.2, 2.8], top = 2.7, table =
         if (x < box[0] + 0.07 || x > box[2] - 0.01) { b.end = [Math.min(box[2] - 0.01, Math.max(box[0] + 0.07, x)), y, z, 0]; break; }
         if (z < box[1] + 0.01 || z > box[3] - 0.01) { b.end = [x, y, Math.min(box[3] - 0.01, Math.max(box[1] + 0.01, z)), 2]; break; }
       }
-      b.T = t; b.end ||= [x, 0.01, z, 1];
+      b.T = t; b.end = onto(b.end || [x, 0.01, z, 1]) || [x + (x > 0 ? 0.3 : 0), 0.01, z, 1];
+    };
+    const tex = splatAtlas(THREE), smat = kit.mat({ map: tex, transparent: true, depthWrite: false, side: THREE.DoubleSide, roughness: 0.4, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+    let stains = null, quads = [];
+    const build = () => {
+      if (stains) { stains.removeFromParent(); stains.geometry.dispose(); }
+      const r = rng(23); quads = [];
+      bits.forEach((b, i) => { if (i % 2 === 0 || b.end[3] !== 1) quads.push({ at: b.end, s: 0.16 + b.r * 11, t: b.T }); });
+      for (const [x, y, z, ax, s] of marks) quads.push({ at: [x, y, z, ax], s, t: 0.35 + r() * 0.4 });
+      quads.sort((a, b) => a.t - b.t);
+      const P = new Float32Array(quads.length * 12), U = new Float32Array(quads.length * 8), I = [];
+      quads.forEach((q, i) => {
+        const [x, y, z, ax] = q.at, wall = ax !== 1, tile = (wall && r() < 0.5 ? 2 : 0) + (r() < 0.5 ? 1 : 0), ang = tile > 1 ? (r() - 0.5) * 0.4 : r() * 6.283, mir = r() < 0.5 ? -1 : 1, h = q.s / 2, ca = Math.cos(ang), sa = Math.sin(ang), o = (i % 7) * 0.0008;
+        [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([u, v], k) => {
+          const a = (u * mir * ca - v * sa) * h, b = (u * sa + v * ca) * h;
+          P.set(ax === 1 ? [x + a, y + (y > 2 ? -o : o), z + b] : ax === 0 ? [x + (x > 2 ? -o : o), y + b, z + a] : [x + a, y + b, z + (z > 0 ? -o : o)], i * 12 + k * 3);
+          U.set([(tile % 2 + (u + 1) / 2) / 2, (1 - Math.floor(tile / 2) + (v + 1) / 2) / 2], i * 8 + k * 2);
+        });
+        I.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3);
+      });
+      const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(P, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(U, 2)); geo.setIndex(I); geo.computeVertexNormals();
+      stains = kit.add(new THREE.Mesh(geo, smat)); stains.frustumCulled = false; stains.renderOrder = 2;
     };
     const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), P = new THREE.Vector3(), S = new THREE.Vector3();
     return { update() {
-      mesh.visible = !!st.at; if (!st.at) return;
-      if (from !== st.at) { from = st.at; bits.forEach(land); }
+      mesh.visible = !!st.at; if (stains) stains.visible = !!st.at; if (!st.at) return;
+      if (from !== st.at) { from = st.at; bits.forEach(land); build(); }
+      let shown = 0; while (shown < quads.length && quads[shown].t <= st.t) shown++;
+      stains.geometry.setDrawRange(0, shown * 6);
       bits.forEach((b, i) => {
         const t = Math.min(st.t, b.T), r = b.r;
-        if (st.t >= b.T) { P.set(b.end[0], b.end[1], b.end[2]); const f = r * 1.6, th = r * 0.12; S.set(b.end[3] === 0 ? th : f, b.end[3] === 1 ? th : f * 1.3, b.end[3] === 2 ? th : f); }
+        if (st.t >= b.T) { P.set(b.end[0], b.end[1], b.end[2]); const f = i % 3 ? 0 : r * 0.7, th = i % 3 ? 0 : r * 0.35, l = 1 + (b.sp % 1.5); S.set(b.end[3] === 0 ? th : f * l, b.end[3] === 1 ? th : f, b.end[3] === 2 ? th : f); }
         else { P.set(from[0] + b.v[0] * t, from[1] + b.v[1] * t - 4.9 * t * t, from[2] + b.v[2] * t); S.set(r, r, r * 1.3); }
         mesh.setMatrixAt(i, M.compose(P, Q, S));
       });
       mesh.instanceMatrix.needsUpdate = true;
-    }, dispose: () => { mesh.dispose(); dispose(kit); } };
+    }, dispose: () => { mesh.dispose(); tex.dispose(); smat.dispose(); dispose(kit); } };
   });
 }
 
