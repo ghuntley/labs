@@ -225,3 +225,13 @@ test('Emma is driven home and goes in; the cab keeps rolling', () => {
   }
   const c = resumed('bathhouse', 0, 1); run(c, 60, 0.1); assert.ok(c.things.car.pos[2] <= 331 && c.things.car.speed > 5);
 });
+
+test('the doctor walks into the wall at the end of the alley', () => {
+  let opened = false, inside = false;
+  const g = play('bathhouse', 3, g => { const d = g.things.hdoor; if (d.show && d.v >= 1) opened = true; const s = g.actor('schreber'); if (s.show && s.p[2] > d.pos[2] + 1) inside = true; });
+  assert.ok(opened && inside); assert.ok(!g.actor('schreber').show && !g.things.hdoor.show);
+  assert.ok(g.notes.some(n => n.title === 'A door under the city'));
+  const h = resumed('bathhouse', 3, 3); assert.ok(!h.actor('schreber').show && h.me.show); assert.equal(h.things.seam.v + h.things.dim.v, 0);
+  // there is cover along the way
+  const a = h.pos('a4'); a[1] = 1.6; assert.ok(!h.world.clear(a, [2.6, 1.6, 20.5]));
+});

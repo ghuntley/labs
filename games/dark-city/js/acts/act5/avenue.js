@@ -163,7 +163,8 @@ export default base => ({
   
     // ---- the car
     const kind = o.car || 'sedan';
-    vehicleThing(k, 'car', kind, LANE, -30, SOUTH, { ghost: true, color: o.color, variant: o.variant, color2: o.color2, beam: true, seed: 7 });
+    const car = vehicleThing(k, 'car', kind, LANE, -30, SOUTH, { ghost: true, color: o.color, variant: o.variant, color2: o.color2, beam: true, seed: 7 });
+    car.ops[0].lod = 0; // cameras ride inside, so it needs its cabin at every tier
     k.path('route', [[-3, 0, 40], [-3, 0, 120], [-3, 0, 200], [-3, 0, 280], [-3, 0, len - 70]]);
     k.mark('start', LANE, -30, SOUTH); k.mark('drop', -8.5, drop, W, Y);
 

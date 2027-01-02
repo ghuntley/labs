@@ -29,7 +29,10 @@ export function cabin(S, o = {}) {
       if (!m || !dt) c.heads[a.id] = h; else for (let i = 0; i < 3; i++) m[i] = damp(m[i], h[i], 3, dt);
     }
   });
-  if (S.bare) return;
+  if (S.bare) {
+    if (o.kind === 'cab') S.into('car', m => { m.m('matte', 0xd8d4c8).cyl(GLOBE[0], GLOBE[1], GLOBE[2], 0.065, 0.025, { fixed: 12 }); m.glow(0x5070d0, 0.8).ball(GLOBE[0], GLOBE[1] + 0.05, GLOBE[2], 0.058, { from: -0.3, rows: 5 }); }, { shadow: false });
+    return;
+  }
 
   // ---- light
   const K = o.k ?? 1, base = { parent: node, dynamic: true, bounce: false, haze: 0, cast: false, priority: 3 };
