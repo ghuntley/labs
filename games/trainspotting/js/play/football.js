@@ -16,7 +16,7 @@ export class Football extends Play {
     const c = g.has('spot') ? g.pos('spot') : { x: 0, y: 0, z: 0 }; this.ox = o.at ? g.pos(o.at).x : c.x; this.oz = o.at ? g.pos(o.at).z : c.z; this.oy = g.w.height(this.ox, this.oz);
     const keeper = o.keeper || (me.who === 'spud' ? 'renton' : 'spud');
     const mates = (o.mates || GANG.filter(m => m !== me.who && m !== keeper).map(m => g.who(m) ? m : m + '_kit')).filter(m => g.who(m) !== me && g.who(m) !== g.who(keeper) || !g.who(m)).slice(0, 3);
-    const rivals = o.rivals || ['rival', 'rival2', 'rival', 'rival2', 'skinhead'];
+    const rivals = o.rivals || ['rival', 'rival2', 'rival', 'rival2', 'rival'];
     this.sec = o.sec || P.fivesSec;
     this.m = R.createMatch({ seed: Math.floor(this.rand() * 1e6) + 1, seconds: this.sec, endless: !!o.live, skill: [1, this.harder(o.skill ?? 1, 0.6)] });
     const home = [typeof keeper === 'string' && !g.who(keeper) && GANG.includes(keeper) ? keeper + '_kit' : keeper, ...mates];
