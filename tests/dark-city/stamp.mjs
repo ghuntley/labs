@@ -10,7 +10,7 @@ const read = f => readFileSync(new URL(f, root));
 const list = d => readdirSync(new URL(d, root), { withFileTypes: true }).flatMap(e => (e.isDirectory() ? list(d + e.name + '/') : [d + e.name])).sort();
 const hash = (...parts) => { const h = createHash('sha1'); for (const p of parts) h.update(p); return h.digest('hex').slice(0, 8); };
 
-const HEAD = `# Dark City: credits
+const HEAD = () => `# Dark City: credits
 
 An unofficial fan adaptation of *Dark City* (1998, Director's Cut 2008), directed by Alex Proyas and written by Alex Proyas, Lem Dobbs and David S. Goyer. All dialogue is paraphrased. No footage, audio or script text from the film is included.
 
@@ -20,13 +20,21 @@ Built with Fish Audio. Every line was performed with Fish Audio Drama 3 under th
 
 ## Engine and type
 
-- three.js r170, MIT licence.
+- three.js r${threeRev()}, MIT licence.
 - Limelight and Josefin Sans, SIL Open Font License 1.1. Special Elite, Apache License 2.0. Licences are in \`app/\`.
 `;
 
+function threeRev() {
+  for (const f of list('js/vendor/')) {
+    const m = /(?:REVISION\s*=\s*|const \w+\s*=\s*)["'](1[5-9]\d|2\d\d)["']/.exec(String(read(f)));
+    if (m) return m[1];
+  }
+  return /skyspine/.test(String(read('js/vendor/three.js'))) ? '170' : '188';
+}
+
 export function credits() {
   const parts = list('assets/').filter(f => /^assets\/[^/]+\/CREDITS\.(md|txt)$/.test(f));
-  return HEAD + parts.map(f => `\n---\n\n<!-- ${f} -->\n\n` + String(read(f)).trim().replace(/^(#+) /gm, '#$1 ') + '\n').join('');
+  return HEAD() + parts.map(f => `\n---\n\n<!-- ${f} -->\n\n` + String(read(f)).trim().replace(/^(#+) /gm, '#$1 ') + '\n').join('');
 }
 
 export function stamped() {
