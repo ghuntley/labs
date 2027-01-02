@@ -21,6 +21,7 @@ export async function build(ctx) {
   });
   const { M } = S;
   const sash = M.node('sash'); if (sash) sash.visible = !esc;
+  const across = M.node('across'); if (across && !esc) across.removeFromParent();   // the far side of the street, seen only from the alley
   if (!day) { S.glow('tube', 0.08); S.glow('work', 0.15); const m = M.glow.slit; if (m) { m.emissive.set(0x4a90a0); m.emissiveIntensity = 0.8; } }
   else S.glow('sodium', 0.1);
 

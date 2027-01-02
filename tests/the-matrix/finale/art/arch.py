@@ -753,7 +753,10 @@ class Arch(Kit):
                 self.cheap = kw.get('cheap', False)
                 self.facade(a, b, y, y + h, mat, start=5.4 if shops else 1.2, fh=3.5, bay=kw.get('bay', 3.4), win=(1.4, 1.9)); self.cheap = False
                 with self.face(a, b):
-                    if shops: self.shopfront(L, y, gaps=kw.get('gaps', ()))
+                    if shops and kw.get('front'):
+                        with self.ghost(): self.shopfront(L, y, gaps=kw.get('gaps', ()))
+                        kw['front'](L, s)
+                    elif shops: self.shopfront(L, y, gaps=kw.get('gaps', ()))
                     else: self.skirt(L, y, 1.2)
                     self.grime(L, y + 4, y + h, int(L / 6), ('leak0', 'leak1'), s=(2, 4))
                     for f in range(2, int(h / 3.5), 3): self.span('conc', 0, y + f * 3.5 + 1.2, 0, L, y + f * 3.5 + 1.4, .12, skip='z')

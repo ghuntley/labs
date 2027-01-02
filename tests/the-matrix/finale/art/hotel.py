@@ -3,6 +3,7 @@ blender -b --python tests/the-matrix/finale/art/hotel.py"""
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from arch import *
+from streetkit import *
 
 k = Arch('hotel', 303)
 k.m('board'); k.m('timber'); k.m('ply'); k.m('floor', tint='#b4b4a8', s=1.4); k.m('desk', 'wood', '#d8c8b0', s=0.6); k.m('conc'); k.m('plaster'); k.m('peel'); k.m('corr'); k.m('rust')
@@ -11,7 +12,8 @@ k.m('lath', 'timber', '#b0a890'); k.m('ceil', 'conc', '#8a8a80'); k.m('olivew', 
 k.city_mats()
 k.glow('tube', '#e0f0c8', 4); k.glow('tube2', '#e0f0c8', 4); k.glow('bulb', '#ffc890', 5); k.glow('neonb', '#ffd8a0', 4); k.glow('work', '#ffd8a8', 6)
 k.glow('sodium', '#ffb060', 3); k.glow('redl', '#ff3020', 3); k.glow('slit', '#cfe4e0', 1.6, double=1)
-k.glass('glass', '#a8c0b8', 0.18); k.glass('plastic', '#c8ccc4', 0.35, 0.35); k.glass('mesh', '#2a8a80', 0.7, 0.8)
+k.glass('glass', '#a8c0b8', 0.18); k.glass('plastic', '#c8ccc4', 0.35, 0.35)
+street_mats(k); k.m('awning'); k.tex('net', 'net', rough=0.9, double=1)
 k.col('flush', '#6a7060', 'matte'); k.col('liftm', '#a8aca8', 'metal'); k.col('tape', '#d8b820', 'satin')
 
 H = 3.2
@@ -366,20 +368,70 @@ with k.part('outside'):
     k.span('pave', -80, G - .2, -68, 80, G, -64, skip='y'); k.floor('asphalt', -80, -82, 80, -68, G - .15); k.span('pave', -80, G - .2, -86, 80, G, -82, skip='y')
     k.solid(-3.5, G, -64.5, 3.5, 5, -64, clip=True)
     for x in range(-70, 70, 8): k.box('yellow', (x, G - .145, -75), (3, .01, .15), skip='y')
-    # concrete grid car park across the street
-    k.span('void', -30, G, -110, 30, 16, -88, skip='y')
-    for f in range(8):
-        y = G + f * 3.0; k.span('conc', -31, y, -88, 31, y + 1.1, -86, skip='z')
-    for i in range(32): k.span('conc', -31 + i * 2, G, -87.6, -30.5 + i * 2, 17, -85.8, skip='zy')
-    # scaffold with green mesh
-    k.span('dbrick', -60, G, -100, -32, 20, -87, skip='y')
-    k.panel('mesh', -58, G + 4, -34, 18, -86.2)
-    for i in range(13): k.cyl('galv', (-58 + i * 2, G, -86.1), (-58 + i * 2, 18, -86.1), .04, n=4, caps=False)
-    for j in range(8): k.cyl('galv', (-58, G + 4 + j * 2, -86.1), (-34, G + 4 + j * 2, -86.1), .04, n=4, caps=False)
+    # Across the street: a block under wraps with a loading bay, between older frontages of uneven height.
+    with k.own(7301), k.part('across', noshadow=1):
+        RR = random.Random(73); BZ = -87.0
+        # the wrapped building
+        X0, X1, TOP = -22.0, 2.0, G + 21.8
+        k.span('conc', X0, G, -110, X1, TOP, BZ - 1.5, skip='yZ', tint='#8a8a84')
+        with k.face((X0, BZ - 1.5), (X1, BZ - 1.5)):
+            L = X1 - X0
+            k.fwall('block', L, G, G + 5, [(8, 15, G, G + 4.2)], 6, 'conc')
+            k.panel('void', 8, G, 15, G + 4.2, -6); k.floor('conc', 8, -6, 15, 0, G + .01)
+            k.span('shutter', 8, G + 3.2, -.3, 15, G + 4.2, -.2); k.span('yellow', 7.7, G, 0, 8, G + 4.2, .15); k.span('yellow', 15, G, 0, 15.3, G + 4.2, .15)
+            k.box('work', (11.5, G + 3.9, -3), (1.5, .08, .2)); k.sgn('keepout', (16.3, G + 1.8, .02), .8); k.sgn('nopark', (6.8, G + 2, .02), .5)
+            k.fdoor(4.5, G, 1.2, 2.3, 'door3')
+            k.dec('graf1', (2, G + 1.5, .01), 3); k.skirt(8, G, 1)
+            # bare concrete frame behind the netting
+            k.panel('void', 0, G + 5, L, TOP)
+            for f in range(5):
+                v = G + 5 + f * 3.2; k.span('conc', 0, v, 0, L, v + .5, .6, skip='z')
+                for i in range(7): k.span('conc', i * 3.9, v, 0, i * 3.9 + .6, v + 3.2, .5, skip='zyY')
+            scaffold(k, L, G + 5, TOP, RR, 1.6, 2.4, 2.4, gaps=[(12, 19.2, G + 7.4, G + 12.2), (0, 7.2, G + 14.6, G + 22), (19.2, 24, G + 17, G + 22)])
+            # hoarding and a covered walkway
+            for u0, u1 in ((0, 7.5), (15.5, L)):
+                k.span(k.c('#3c5a4c'), u0, G + 4.4, 0, u1, G + 4.7, 3.2); k.span(k.c('#34503f'), u0, G + 4.7, 3.1, u1, G + 5.6, 3.2)
+                for u in np.arange(u0 + .2, u1, 3.0): k.cyl('iron', (u, G, 3.0), (u, G + 4.4, 3.0), .06, n=6, caps=False)
+            k.span('ply', 17.2, G, 1.0, 23.8, G + 2.6, 1.1)
+            for i in range(6): k.sgn(f'poster{(i * 3) % 8}', (17.9 + i * 1.0, G + 1.5 + k.r(-.1, .1), 1.11), .8, roll=k.r(-.05, .05))
+            k.dec('tag2', (20, G + 1.2, 1.13), 2.5)
+            k.span('conc', 4, TOP, -8, 12, TOP + 3.5, -3); k.cyl('iron', (18, TOP, -6), (18, TOP + 9, -6), .12, n=5)
+        # water tank on the roof next door
+        def tank(x, y, z):
+            for i in range(4): a = i * PI / 2 + .78; k.cyl('iron', (x + math.cos(a) * 1.6, y, z + math.sin(a) * 1.6), (x + math.cos(a) * 1.6, y + 3, z + math.sin(a) * 1.6), .1, n=4)
+            k.cyl('timberc', (x, y + 3, z), (x, y + 6.5, z), 2.1, n=12); k.cyl('dgrey', (x, y + 6.5, z), (x, y + 8, z), 2.3, .1, n=12)
+        def house(x0, x1, h, mat, z=BZ, bay=3.0, win=(1.3, 1.9), esc=None, shops=True):
+            k.block_(x0, -110, x1, z, G, G + h, mat, 's', col=False, start=5.2, fh=3.4, bay=bay, win=win, ac=.2)
+            with k.face((x0, z), (x1, z)):
+                L = x1 - x0
+                if shops: frontage(k, L, G, RR, detail=0)
+                k.span('conc', 0, G + 4.6, 0, L, G + 4.9, .5, skip='z')
+                k.grime(L, G + 5, G + h, int(L / 4), ('leak0', 'leak1'), s=(2, 4))
+                for f in range(1, int((h - 5) / 3.4), 2): k.span('conc', 0, G + 4.9 + f * 3.4 - .3, 0, L, G + 4.9 + f * 3.4 - .1, .15, skip='z')
+                if esc:
+                    with k.at(esc, 0, 0): k.fire_escape(4, 1.2, tuple(G + 4.9 + f * 3.4 for f in range(int((h - 6) / 3.4))))
+                k.span(mat, 0, G + h, -.3, L, G + h + .8, 0)
+        house(-44, -22, 17, 'brick', BZ + .5, esc=17)
+        house(-62, -44, 27, 'brick2', BZ - 1, bay=2.6, win=(1.1, 2.1))
+        house(2, 14, 13, 'dbrick', BZ + .8, bay=3.6, win=(1.8, 1.8), esc=8)
+        house(14, 32, 30, 'conc', BZ - 2, bay=4, win=(2.6, 1.7))
+        tank(-36, G + 17, -94); tank(8, G + 13, -96)
+        # a taller slab set back behind the site
+        k.tower(-20, -150, 10, -125, 60, G, 'fac3'); k.tower(-60, -140, -34, -118, 44, G, 'fac4')
+        # blade sign and clutter on the far pavement
+        k.box('red', (-23.2, G + 8, BZ + 1.3), (.2, 3.4, 1.1)); k.sgn('cjk1', (-23.09, G + 8, BZ + 1.3), 1.0, 3.2, PI / 2); k.sgn('cjk1', (-23.31, G + 8, BZ + 1.3), 1.0, 3.2, -PI / 2)
+        k.car((-15.5, G - .15, -80.3), -PI / 2, '#3a4448', 'van', collide=False); k.car((-4, G - .15, -80.2), -PI / 2, '#c8a020', 'taxi', collide=False)
+        k.car((-13, G - .15, -70), PI / 2, '#2e3a34', collide=False); k.car((16, G - .15, -70), PI / 2, '#7a7468', collide=False)
+        k.car((-30, G - .15, -73.2), PI / 2, '#8a9488', 'bus', collide=False)
+        for x in (-12.5, -8.5):
+            for j in range(3): k.cyl(k.c('#c85a20', 'satin'), (x + j * .8, G - .15, -81.5 + j * .3), (x + j * .8, G + .55, -81.5 + j * .3), .16, .03, n=8)
+        k.streetlamp((-24, G, -82.4), 0); k.hydrant((-2, G, -82.6)); k.bin((-21, G, -82.8)); k.mailbox((5, G, -82.8), PI)
+        k.trash((-21, G, -87), 5, .8); k.pallet((-5.8, G, -87.8), .2); k.pallet((-5.8, G + .14, -87.8), .3)
+        for i in range(4): k.carton((-16 + (i % 2) * .7, G + (i // 2) * .5, -87.6), (.6, .5, .6), .1 * i)
     k.tower(32, -110, 60, -86, 40, G, 'fac1'); k.tower(-90, -110, -62, -86, 30, G, 'fac4')
     k.tower(-60, -64, -30, -40, 30, G, 'fac3'); k.tower(30, -64, 60, -40, 24, G, 'fac4')
     for i, x in enumerate((-20, -9, 8, 22)): k.car((x, G - .15, -70 if i % 2 else -80), PI / 2 * (1 if i % 2 else -1), k.pick(['#5a6064', '#6a2a24', '#2a3a4a', '#8a8478']), collide=False)
-    k.streetlamp((-6, G, -67.6), PI); k.streetlamp((14, G, -82.4), 0)
+    k.streetlamp((-11, G, -67.6), PI); k.streetlamp((14, G, -82.4), 0)
     # neon blade sign on the corner
     sx, sy, sz = 3.0, 2.5, -66.0
     with k.at(sx, sy, sz, -0.9):
@@ -395,9 +447,10 @@ with k.part('outside'):
     k.beam('iron', (sx, sy + 1.6, sz), (5.5, sy + 4, -64), .05)
     k.mark('neon', (sx, sy, sz)); k.lamp((sx - 1, sy, sz + 1), '#50f0e0', 30, 16, tag='neon')
     # street name
-    k.cyl('iron', (-3.0, G, -67.5), (-3.0, G + 3.4, -67.5), .04, n=6)
-    k.box('green', (-3.0, G + 3.3, -67.5), (1.0, .22, .02)); k.sgn('st_wabash', (-3.0, G + 3.3, -67.49), 1.0, .21); k.sgn('st_wabash', (-3.0, G + 3.3, -67.51), 1.0, .21, PI)
-    k.box('green', (-3.0, G + 3.05, -67.5), (.02, .22, 1.0)); k.sgn('st_lake', (-2.99, G + 3.05, -67.5), 1.0, .21, PI / 2); k.sgn('st_lake', (-3.01, G + 3.05, -67.5), 1.0, .21, -PI / 2)
+    with k.at(-5, 0, 0):
+        k.cyl('iron', (-3.0, G, -67.5), (-3.0, G + 3.4, -67.5), .04, n=6)
+        k.box('green', (-3.0, G + 3.3, -67.5), (1.0, .22, .02)); k.sgn('st_wabash', (-3.0, G + 3.3, -67.49), 1.0, .21); k.sgn('st_wabash', (-3.0, G + 3.3, -67.51), 1.0, .21, PI)
+        k.box('green', (-3.0, G + 3.05, -67.5), (.02, .22, 1.0)); k.sgn('st_lake', (-2.99, G + 3.05, -67.5), 1.0, .21, PI / 2); k.sgn('st_lake', (-3.01, G + 3.05, -67.5), 1.0, .21, -PI / 2)
 
 with k.part('skyline', noshadow=1):
     k.skyline(0, -30, 110, 220, 46, G, (30, 150))
@@ -410,5 +463,5 @@ k.anchor('room_back', 7.6, 0, -1.2, -2.2); k.anchor('hall_n', 0, 0, -7, 0); k.an
 if 'noao' in ARGS: k.done()
 else:
     a1 = k.bake(('static',), 1.0, 0.6, 10, LIGHTS, amb=0.62, gain=0.9)
-    a2 = k.bake(('outside',), 2.5, 0.5, 8)
+    a2 = k.bake(('outside', 'across'), 2.5, 0.5, 8)
     k.done(ao=lambda n, g: a1(n, g) if n == 'static' else a2(n, g), pbits=16)
