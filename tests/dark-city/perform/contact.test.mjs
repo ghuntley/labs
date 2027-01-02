@@ -154,3 +154,37 @@ test('code in the acts that hooks apply, fingers and reachTo keeps working', asy
 test('a sitter perched before a bench sits back onto it', async () => {
   await one([[1.4, 0.05, 0.4, 0, 0.43, -0.25]], 'woman', { pose: 'sleepSlump' }, r => assert.ok(r.fig.bone('hips').z < -0.15, `hips at ${r.fig.bone('hips').z}`));
 });
+
+test('a body the set draws up onto a stool is not lifted twice', async () => {
+  await one([[0.36, 0.05, 0.36, 0, 0.7, 0]], 'bumstead', { pose: 'sit' }, (r, W) => {
+    const f = r.fig; assert.ok(f.bone('hips').y > 0.75, 'lifted by fitting alone');
+    for (let i = 0; i < 5; i++) { f.root.position.y = 0; W.step(1 / 30); f.root.position.y = 0.27; f.fitDrawn(); }
+    assert.ok(Math.abs(look(r).seat) < 0.05, `seat gap ${look(r).seat}`);
+  });
+});
+
+test('acts allow for what happens in the same moment', async () => {
+  await one([], 'bumstead', {}, (r, W) => {
+    r.a.held = 'crowbar'; r.fig.act('smash'); assert.notEqual(r.fig.acting.c.name, 'pound', 'a tool just handed over is swung');
+    r.a.held = null; r.fig.act('smash'); assert.equal(r.fig.acting.c.name, 'pound');
+  });
+  await one(table(0.8, 0.7), 'john', {}, (r, W) => {
+    r.fig.root.rotation.y = r.a.yaw = -2.5; r.a.faceTo = 0; r.fig.act('reach', { at: [0, 0.8, 0.8] });
+    let d = 9; for (let i = 0; i < 36; i++) { r.a.yaw = Math.min(0, r.a.yaw + 5 / 30); r.fig.root.rotation.y = r.a.yaw; W.step(1 / 30); d = Math.min(d, r.fig.bone('handR').distanceTo(new THREE.Vector3(0, 0.82, 0.8))); }
+    assert.ok(r.fig.acting.step > 0.1 && d < 0.2, `steps in while turning round, ${d} short`);
+  });
+  await one([], 'john', {}, (r, W) => { r.fig.act('reach', { at: [0, 0.1, 1.6] }); W.step(0.3); assert.equal(r.fig.acting.name, 'reach', 'no crouching far from the thing'); });
+});
+
+test('feet on stairs stand on the treads and ignore a slab beneath them', async () => {
+  const run = async treads => {
+    const W = await H.set([FLOOR, [3, 0.1, 8, 0, 0, 0]]);
+    const slab = W.root.children[1]; slab.rotation.x = -Math.atan(0.5); slab.position.set(0, 1.5 - 0.28, 3);
+    if (treads) { const im = new THREE.InstancedMesh(new THREE.BoxGeometry(3, 0.05, 0.3), new THREE.MeshBasicMaterial(), 20); im.userData.dynamic = true; im.frustumCulled = false;
+      for (let i = 0; i < 20; i++) im.setMatrixAt(i, new THREE.Matrix4().makeTranslation(0, (i + 1) * 0.15 - 0.025, i * 0.3 + 0.15)); W.root.add(im); }
+    H.perform.rescan(); W.g.world = new World(); W.g.world.add(solid(0, 0, 3, 3, 3, 6, { ramp: 3 }));
+    const r = await W.put('john', [0, 1.5, 3]); W.step(0.5); const F = r.fig.footing, out = { treads: F.treads, drop: F.drop }; W.done(); return out;
+  };
+  assert.equal((await run(true)).treads, true);
+  const bare = await run(false); assert.equal(bare.treads, false); assert.ok(bare.drop > -0.1, `drop ${bare.drop}`);
+});

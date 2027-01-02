@@ -1,7 +1,7 @@
 // The real surfaces of a built set, gathered around one body so that rays against them are cheap.
 import * as THREE from '../vendor/three.js';
 
-const box = new THREE.Box3(), M = new THREE.Matrix4(), I4 = new THREE.Matrix4();
+const box = new THREE.Box3(), M = new THREE.Matrix4(), I4 = new THREE.Matrix4(), S3 = new THREE.Vector3();
 
 function solidLook(m) {
   if (!m) return false;
@@ -13,16 +13,19 @@ function solidLook(m) {
   return true;
 }
 
+// Panes a back can lean on, though hands and eyes pass them by.
+const pane = m => !!m && !Array.isArray(m) && m.visible !== false && m.transparent && m.blending !== THREE.AdditiveBlending && !m.isShaderMaterial && /glass|pane|window/i.test(m.name || '');
+
 // Every mesh under `root` a body could rest on.
 export class Surfaces {
   // `street` is the city's furniture ({ list: [{ x, y, z, yaw, K }] }), whose instances follow the camera.
   constructor(root, skip = [], street = null) {
     this.street = street?.list || [];
-    this.root = root; this.list = []; this.props = []; this.skip = new Set(skip.filter(Boolean)); this.budget = Infinity;
+    this.root = root; this.list = []; this.props = []; this.loose = []; this.panes = []; this.skip = new Set(skip.filter(Boolean)); this.budget = Infinity;
     this.scan();
   }
   scan() {
-    this.list.length = 0; this.props.length = 0;
+    this.list.length = 0; this.props.length = 0; this.loose.length = 0; this.panes.length = 0;
     this.root.updateMatrixWorld(true);
     const walk = (o, moving) => {
       const u = o.userData;
@@ -34,6 +37,10 @@ export class Surfaces {
         if (!g.boundingBox) g.computeBoundingBox();
         if (o.isInstancedMesh) { if (!o.boundingBox) o.computeBoundingBox(); if (o.boundingBox && !o.boundingBox.isEmpty()) this.list.push({ o, moving, b: o.boundingBox.clone().applyMatrix4(o.matrixWorld) }); }
         else if (!g.boundingBox.isEmpty()) this.list.push({ o, moving, b: g.boundingBox.clone().applyMatrix4(o.matrixWorld) });
+      } else if (o.isMesh && !o.isSkinnedMesh && !o.isBatchedMesh && A && (A.array || A.data?.array) && !u.noBake && !u.decal) {
+        // copies a set moves about itself, and window glass, are looked at only when asked for
+        if (o.isInstancedMesh && u.dynamic && o.count <= 1500 && solidLook(o.material)) { if (!g.boundingBox) g.computeBoundingBox(); if (g.boundingBox.getSize(S3).length() > 0.5) this.loose.push(o); }
+        else if (!o.isInstancedMesh && pane(o.material)) { if (!g.boundingBox) g.computeBoundingBox(); if (!g.boundingBox.isEmpty()) this.panes.push({ o, b: g.boundingBox.clone().applyMatrix4(o.matrixWorld) }); }
       }
       for (const c of o.children) walk(c, moving);
     };
@@ -42,8 +49,8 @@ export class Surfaces {
   }
   shown(o) { for (; o && o !== this.root; o = o.parent) if (!o.visible) return false; return !!o; }
 
-  // Triangles inside a world box, in world space.
-  patch(cx, cy, cz, rx, ry, rz, only = null) {
+  // Triangles inside a world box, in world space. `more` adds 'loose' copies or 'panes'.
+  patch(cx, cy, cz, rx, ry, rz, only = null, more = null) {
     const P = new Patch(cx - rx, cy - ry, cz - rz, cx + rx, cy + ry, cz + rz);
     if (only) { only.updateWorldMatrix(true, true); only.traverse(o => { if (o.isMesh && !o.isSkinnedMesh && o.geometry?.attributes?.position && !o.userData.fx && solidLook(o.material)) this.take(P, o); }); return P.done(); }
     for (const e of this.list) {
@@ -52,6 +59,11 @@ export class Surfaces {
       if (b.max.x < P.x0 || b.min.x > P.x1 || b.max.y < P.y0 || b.min.y > P.y1 || b.max.z < P.z0 || b.min.z > P.z1) continue;
       if (!this.shown(e.o)) continue;
       if (!e.moving) this.take(P, e.o, e); else { const n0 = P.n; this.take(P, e.o, e); if (P.n > n0) P.moving = true; }
+    }
+    if (more === 'loose') for (const o of this.loose) if (this.shown(o)) { o.updateWorldMatrix(true, false); this.take(P, o); }
+    if (more === 'panes') for (const e of this.panes) {
+      const b = e.b; if (b.max.x < P.x0 || b.min.x > P.x1 || b.max.y < P.y0 || b.min.y > P.y1 || b.max.z < P.z0 || b.min.z > P.z1 || !this.shown(e.o)) continue;
+      this.take(P, e.o, e);
     }
     for (const it of this.street) {
       if (Math.abs(it.x - cx) > rx + 2 || Math.abs(it.z - cz) > rz + 2 || Math.abs(it.y - cy) > 4 || it.hide >= 1) continue;
@@ -64,8 +76,11 @@ export class Surfaces {
     const g = o.geometry;
     if (o.isInstancedMesh) {
       if (!g.boundingBox) g.computeBoundingBox();
+      const gb = g.boundingBox, reach = Math.hypot(Math.max(-gb.min.x, gb.max.x), Math.max(-gb.min.y, gb.max.y), Math.max(-gb.min.z, gb.max.z));
       for (let i = 0; i < Math.min(o.count, 4000); i++) {
         o.getMatrixAt(i, I4); M.multiplyMatrices(o.matrixWorld, I4);
+        const q = M.elements, r = reach * Math.max(Math.hypot(q[0], q[1], q[2]), Math.hypot(q[4], q[5], q[6]), Math.hypot(q[8], q[9], q[10]));
+        if (r < 0.01 || q[12] + r < P.x0 || q[12] - r > P.x1 || q[13] + r < P.y0 || q[13] - r > P.y1 || q[14] + r < P.z0 || q[14] - r > P.z1) continue;
         box.copy(g.boundingBox).applyMatrix4(M);
         if (box.max.x < P.x0 || box.min.x > P.x1 || box.max.y < P.y0 || box.min.y > P.y1 || box.max.z < P.z0 || box.min.z > P.z1) continue;
         P.add(g, M);

@@ -52,7 +52,12 @@ export async function createPerform(R, { cast } = {}) {
       ctx = c; world = null; dir.reset(); castBand(c.root, c.kit?.marks); extras = [];
       // bodies placed by the set itself are fitted too
       if (fits && c.root) c.root.traverse(o => { const f = o.userData.figure; if (f?.asset?.shared && f.cur?.seat) extras.push(f); });
-      if (fits && T.autoFit && c.stage?.figs) for (const r of c.stage.figs.values()) if (r.fig?.cur) { r.fig.world = surfaces(); r.fig.update(0, r.fig.state); }
+      if (fits && T.autoFit && c.stage?.figs) {
+        for (const r of c.stage.figs.values()) if (r.fig?.cur) { r.fig.world = surfaces(); r.fig.update(0, r.fig.state); }
+        // after the set's own hooks, which may draw a body elsewhere than it stands
+        const st = c.stage, late = () => { if (ctx !== c) return; for (const r of st.figs.values()) { const f = r.fig; if (f?.seatfit && f.root.visible) try { f.fitDrawn(); } catch (e) { st.fault?.('perform', e); } } };
+        if (Array.isArray(st.extra)) st.extra.push(late); else if (Array.isArray(st.hooks)) st.hooks.push({ update: late });
+      }
     },
     // Per figure per frame, before fig.update(dt, s). May change `s`. info: { a, g, fig, stage }
     drive(dt, s, info) {

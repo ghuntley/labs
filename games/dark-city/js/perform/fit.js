@@ -9,6 +9,7 @@ import { handFrame } from './limbs.js';
 import { TOUCH_HANDS } from './contact.js';
 
 const V = () => new THREE.Vector3(), Q = () => new THREE.Quaternion();
+const M4 = new THREE.Matrix4();
 const a3 = V(), b3 = V(), c3 = V(), p3 = V(), f3 = V(), n3 = V(), e3 = V(), g3 = V(), q1 = Q(), q2 = Q(), qh = Q(), UP = new THREE.Vector3(0, 1, 0);
 const median = a => { if (!a.length) return null; a.sort((x, y) => x - y); return a[a.length >> 1]; };
 
@@ -140,9 +141,13 @@ export class Fit {
     if (!S) { if (off || !kind) return; fresh = this.fitLate !== true; S = this.seatfit = { plan: null, clip: null, at: V(), yaw: 0, off: V(), to: V(), w: 0, lean: 0, leanTo: 0, age: 0, ride: null, still: 0, shape: [null, null] }; }
     const e = this.root.matrixWorld.elements, yaw = Math.atan2(e[8], e[10]);
     a3.set(e[12], e[13], e[14]);
+    (S.posed ||= V()).copy(this.root.position);
+    if (fresh && !S.redraw) S.drawn = null;
+    if (S.drawn) a3.add(S.drawn);
     const ride = s.actor?.ride || null;
     const moved = ride ? ride !== S.ride : S.at.distanceToSquared(a3) > 0.0025 || Math.abs(Math.atan2(Math.sin(yaw - S.yaw), Math.cos(yaw - S.yaw))) > 0.08;
     S.age += dt;
+    if (S.redraw) fresh = true;
     if (fresh) { S.clip = undefined; S.w = 0; S.off.set(0, 0, 0); S.lean = 0; S.plan = S.was = null; S.tried = null; }
     const leave = () => { if (S.plan?.feet) { S.was = S.plan; S.wasW = S.w; } };
     if (S.was && (S.wasW -= dt / 0.3) <= 0) S.was = null;
@@ -178,14 +183,30 @@ export class Fit {
     }
   }
 
+  // Called once the set's own code has run for the frame. A set that draws a body somewhere other than where it
+  // was posed (up onto a tall stool, say) has it fitted there.
+  fitDrawn() {
+    const S = this.seatfit; if (!S?.posed || !this.world || !KIND[this.curName] || this.ride && vehicle(this.ride)) return;
+    const r = this.root.rotation, d = b3.subVectors(this.root.position, S.posed);
+    if (Math.abs(r.x) > 0.01 || Math.abs(r.z) > 0.01 || d.lengthSq() > 1) return; // turned over or carried off
+    if (d.lengthSq() < 1e-4) d.set(0, 0, 0);
+    if (d.distanceToSquared(S.drawn || c3.set(0, 0, 0)) < 0.0004) return;
+    S.drawn = d.lengthSq() ? d.clone() : null;
+    const p = this.root.position, x = p.x, y = p.y, z = p.z;
+    p.copy(S.posed); S.redraw = true;
+    try { this.apply(0, this.state, false); } finally { S.redraw = false; p.set(x, y, z); this.root.updateMatrixWorld(true); }
+  }
+
   // Works out how this body should meet what is around it.
   fitPlan(kind, s) {
-    const W = this.world, m = this.root.matrixWorld, e = m.elements, sc = this.scale, G = girth(this), K = G.k;
+    const W = this.world, m = this.root.matrixWorld, sc = this.scale, G = girth(this), K = G.k, D = this.seatfit?.drawn;
+    let fm = m; if (D) { fm = M4.copy(m); fm.elements[12] += D.x; fm.elements[13] += D.y; fm.elements[14] += D.z; }
+    const e = fm.elements;
     const told = this.fit?.on ? this.fit.t : null;
     if (vehicle(this.ride)) return { kind };
-    const patch = W.patch(e[12], e[13] + 0.8, e[14], 1.15, 1.25, 1.15);
+    const patch = W.patch(e[12], e[13] + 0.8, e[14], 1.15, 1.25, 1.15, null, kind === 'wall' ? 'panes' : null);
     if (!patch.n) return { kind, none: true };
-    const L = new Look(patch, m), plan = { kind, live: patch.moving, dx: 0, dy: 0, dz: 0, lean: 0, hands: [null, null], feet: [null, null] };
+    const L = new Look(patch, fm), plan = { kind, live: patch.moving, dx: 0, dy: 0, dz: 0, lean: 0, hands: [null, null], feet: [null, null] };
     const J = n => this.joint(n, V()).multiplyScalar(sc);
     const hip = J('hips');
     const floorAt = (x, z, top = 0.3) => { const y = L.down(x, z, top, -0.5); return y; };
@@ -286,8 +307,14 @@ export class Fit {
           const H = handsOf(this, this.cur), hy = ((H.L.y + H.R.y) / 2) * sc + plan.dy, hz = ((H.L.z + H.R.z) / 2) * sc + dz;
           const d = top.h + 0.035 - hy;
           plan.lean = clamp(-d / 0.42, -0.4, 0.3); plan.nod = Math.max(0, -plan.lean) * 0.6;
-          const z = clamp(hz, top.edge + 0.1, Math.max(top.edge + 0.1, top.far - 0.08));
-          plan.hands[0] = { x: 0.04, y: top.h + 0.03, z, style: 'fold' }; plan.hands[1] = { x: -0.04, y: top.h + 0.06, z: z + 0.03, style: 'fold' };
+          const z0 = clamp(hz, top.edge + 0.1, Math.max(top.edge + 0.1, top.far - 0.08)); let z = z0, x0 = 0;
+          // beside whatever stands on the table
+          const busy = (x, zz) => { let n = 0; for (const i of [-0.16, -0.1, -0.04, 0, 0.04, 0.1, 0.16]) for (const j of [-0.03, 0, 0.03, 0.07]) { const y = L.down(x + i, zz + j, top.h + 0.3, top.h - 0.05); if (y == null || y > top.h + 0.05) n++; } return n; };
+          let least = busy(0, z);
+          if (least) for (const [ox, oz] of [[0, -0.04], [0.1, 0], [-0.1, 0], [0.16, -0.03], [-0.16, -0.03], [0.22, 0], [-0.22, 0]]) {
+            const zz = Math.max(top.edge + 0.07, z0 + oz), n = busy(ox, zz); if (n < least) { least = n; x0 = ox; z = zz; if (!n) break; }
+          }
+          plan.hands[0] = { x: x0 + 0.04, y: top.h + 0.03, z, style: 'fold' }; plan.hands[1] = { x: x0 - 0.04, y: top.h + 0.06, z: z + 0.03, style: 'fold' };
         } else if (kind === 'keys') {
           this.keysY = Math.abs(top.h - 0.745) < 0.15 ? top.h + 0.015 : null; this.keysZ = this.keysY ? clamp(top.edge + 0.04, 0.3, 0.55) : null;
         }
@@ -297,8 +324,8 @@ export class Fit {
         const H = handsOf(this, this.cur);
         for (let i = 0; i < 2; i++) {
           const q = (i ? H.R : H.L).clone().multiplyScalar(sc); if (Math.abs(q.x) < 0.24 * K) continue;
-          const y = L.down(q.x, q.z + dz, q.y + plan.dy + 0.3, q.y + plan.dy - 0.12) ?? L.down(q.x * 0.9, q.z + dz, q.y + plan.dy + 0.3, q.y + plan.dy - 0.12);
-          if (y != null) plan.hands[i] = { style: 'lap' };
+          const y0 = q.y + plan.dy;
+          for (const [ox, oz] of [[0, 0], [-0.03, 0.04], [0, -0.04], [0.03, 0.04], [0, 0.05]]) if (L.down(q.x + ox * Math.sign(q.x), q.z + dz + oz, y0 + 0.3, y0 - 0.12) != null) { plan.hands[i] = { style: 'lap' }; break; }
         }
       }
       if (kind === 'doze' && seat?.back != null) {
@@ -335,6 +362,8 @@ export class Fit {
       if (ds.length < 3) return plan;
       const wall = median(ds), back = Math.min(ch.z - G.back, hip.z - G.back);
       plan.wall = wall; plan.dz = clamp(wall - back + 0.01, -0.3, 0.25);
+      // a sill or plinth below a recessed window stops the legs short
+      if (plan.dz < 0) for (const y of [0.25, 0.45, 0.65]) { const d = L.along(0, y, 0.1, 0, -1, 0.9); if (d != null) plan.dz = Math.max(plan.dz, Math.min(0, 0.1 - d - (back - 0.1 * K))); }
     } else if (kind === 'bath') {
       for (let i = 0; i < 2; i++) {
         const sg = i ? -1 : 1, p = (i ? H.R : H.L).clone().multiplyScalar(sc); let best = null;

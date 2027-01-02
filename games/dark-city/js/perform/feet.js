@@ -44,13 +44,26 @@ function groundAt(f, W, x, z, y, F) {
   if (!(g > y - 0.5)) return y;
   // stairs are ramps to the game; the feet look for the treads
   if (on?.ramp && f.world) {
-    if (!F.patch || Math.hypot(F.px - x, F.pz - z) > 1.2 || Math.abs(F.py - y) > 0.8) {
-      if (f.world.budget > 0 || f.R.capture || !F.patch) { f.world.budget--; F.patch = f.world.patch(x, y, z, 2.2, 2, 2.2); F.px = x; F.py = y; F.pz = z; }
+    if (!F.patch || F.on !== on || Math.hypot(F.px - x, F.pz - z) > 1.2 || Math.abs(F.py - y) > 0.8) {
+      if (f.world.budget > 0 || f.R.capture || !F.patch) {
+        f.world.budget--; F.patch = f.world.patch(x, y, z, 2.2, 2, 2.2, null, 'loose'); F.px = x; F.py = y; F.pz = z; F.on = on;
+        F.treads = treadsOn(W, F.patch, on, x, z, g); W.under = was;
+      }
     }
-    const h = F.patch?.down(x, z, g + 0.22, g - 0.25);
+    const h = F.treads ? F.patch.down(x, z, g + 0.24, g - 0.16) : null;
     if (h != null) g = h;
   }
   return g;
+}
+// Whether the surfaces found along a ramp are its treads, and not the slab beneath them.
+function treadsOn(W, P, on, x, z, g) {
+  const ux = Math.sin(on.yaw || 0), uz = Math.cos(on.yaw || 0); let n = 0, sum = 0, lo = 9, hi = -9;
+  for (let i = -4; i <= 4; i++) {
+    const px = x + ux * i * 0.09, pz = z + uz * i * 0.09, r = W.floor(px, pz, g, 0.5); if (W.under !== on) continue;
+    const h = P.down(px, pz, r + 0.24, r - 0.3); if (h == null) continue;
+    const d = h - r; n++; sum += d; lo = Math.min(lo, d); hi = Math.max(hi, d);
+  }
+  return n >= 3 && sum / n > -0.08 && sum / n < 0.18 && hi - lo > 0.03;
 }
 
 export class Feet {
@@ -67,7 +80,7 @@ export class Feet {
     const toW = (p, o) => o.set(rx + (p.x * cs + p.z * sn) * sc, ry + p.y * sc, rz + (-p.x * sn + p.z * cs) * sc);
     const toB = (p, o) => { const dx = p.x - rx, dz = p.z - rz; return o.set((dx * cs - dz * sn) * u, (p.y - ry) * u, (dx * sn + dz * cs) * u); };
     if (fresh || !F.live || Math.hypot(rx - F.rx, rz - F.rz) > 1) {
-      F.live = true; F.drop = 0; F.lift = 0; F.lastY = ry; F.init = true;
+      F.live = true; F.slope = false; F.drop = 0; F.lift = 0; F.lastY = ry; F.init = true;
       for (const q of F.feet) { q.lock = false; q.spent = q.tidy = false; q.off.set(0, 0, 0); q.oyaw = 0; q.step = -1; q.g = 0; }
     }
     const moved = Math.hypot(rx - F.rx, rz - F.rz);
@@ -80,7 +93,11 @@ export class Feet {
 
     // the game snaps bodies up steps; let the hips follow smoothly
     const jump = ry - F.lastY; F.lastY = ry;
-    if (Math.abs(jump) > 0.04 && Math.abs(jump) < 0.5) F.lift = clamp(F.lift - jump, -0.4, 0.4);
+    // (a ramp climbed at speed is no jump)
+    const slope = !!me?.under?.ramp, wasSlope = F.slope; F.slope = slope;
+    if (!slope && !wasSlope && Math.abs(jump) > Math.max(0.04, moved * 0.8) && Math.abs(jump) < 0.5) F.lift = clamp(F.lift - jump, -0.4, 0.4);
+    // at a run the stride spans several steps and the legs can only follow them partway
+    const ease = moving ? 1 - 0.5 * smooth(((s.speed || 0) - 2.5) / 2.5) : 1;
     F.lift = damp(F.lift, 0, 14, dt);
 
     const ank = this.rest[B.footL].y;
@@ -112,7 +129,7 @@ export class Feet {
           if (d > 0.6) { q.at.copy(w3); q.yaw = fy; }
           else if ((d > T.stepAfterM * K || dy > T.stepAfterRad || (q.tidy && d > 0.03)) && o.step < 0) {
             const od = o.lock ? Math.hypot(o.at.x - o.prev.x, o.at.z - o.prev.z) : 0;
-            if (d >= od || i === 1 || od < T.stepAfterM * K) { q.lock = false; q.step = 0; q.from.copy(q.at); q.fromYaw = q.yaw; q.tidy = false; o.tidy = true; q.dur = T.stepSec * clamp(0.8 + d * 1.2, 0.8, 1.3); }
+            if (d >= od || i === 1 || od < T.stepAfterM * K) { q.lock = false; q.step = 0; q.from.copy(q.at); q.fromYaw = q.yaw; q.tidy = false; o.tidy = true; q.dur = d > 0.2 * K ? T.stepSec * 0.7 : T.stepSec * clamp(0.8 + d * 1.2, 0.8, 1.3); }
           } else if (q.tidy && o.step < 0 && d <= 0.03) q.tidy = false;
         }
         if (q.lock) { q.off.set(q.at.x - w3.x, 0, q.at.z - w3.z); q.oyaw = wrap(q.yaw - fy); }
@@ -126,8 +143,9 @@ export class Feet {
       q.prev.copy(w3);
       // ground
       let g = 0;
-      if (W && T.groundFit) g = clamp(groundAt(this, W, w3.x + q.off.x, w3.z + q.off.z, ry, F) - ry, -0.35, 0.35);
+      if (W && T.groundFit) g = clamp(groundAt(this, W, w3.x + q.off.x, w3.z + q.off.z, ry, F) - ry, -T.footDropM, T.footRiseM);
       if (Math.abs(g) < 0.01) g = 0;
+      g *= ease;
       // a swinging foot only clears what is under it
       if (moving && !q.lock) { const up = Math.max(0, (a3.y - ank) * sc); g = g > 0 ? Math.max(g * 0.5, g - up * 0.6) : g * 0.7; }
       q.g = F.init ? g : damp(q.g, g, moving ? 18 : 12, dt);

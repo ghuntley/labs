@@ -64,7 +64,11 @@ async function setup(spec) {
     speakerOf(l) { for (const a of this.actors.values()) if (a.model.split('_')[0] === l.who.split('_')[0]) return a; return null; },
     partner(a) { for (const o of this.actors.values()) if (o !== a) return o; return null; },
     actor(id) { return this.actors.get(id); }, aim(x) { return Array.isArray(x) ? x : this.actors.get(x)?.face(); }, pos(x) { return Array.isArray(x) ? x : this.actors.get(x)?.p; } };
-  if (spec.ground) { g.world = new World(); for (const [w, h, d, x, y, z] of spec.props || []) g.world.add(solid(x, y - h / 2, z, w, h, d)); }
+  if (spec.ground) {
+    g.world = new World();
+    if (spec.ramp) { const [z0, len, rise] = spec.ramp; g.world.add(solid(0, 0, z0 + len / 2, 4, rise, len, { ramp: rise })); g.world.add(solid(0, 0, z0 + len + 5, 4, rise, 10)); }
+    else for (const [w, h, d, x, y, z] of spec.props || []) g.world.add(solid(x, y - h / 2, z, w, h, d));
+  }
   const stage = { figs: new Map(), things: new Map(), root, R, cast, g, rig: { mode: 'shot', key: 's1' }, shot: { subject: null, others: [] } };
   S = { spec, root, recs: [], L, g, stage, t: 0, end: spec.dur || (L.length ? t + 0.3 : 3), cam: null };
   await perform.load({ chapter: g.chapter.id, scene: 'studio', set: 'studio', game: g, models: figs.map(f => f.id) });

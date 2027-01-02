@@ -30,7 +30,7 @@ export const TUNE = {
   musicBpm: 96,
   // contact
   seatM: 0.45, touchSec: 0.4, fitPerSec: 10, rescanSec: 6, reachLeanRad: 0.45,
-  autoFit: 1, fitM: 30, fitsPerFrame: 2, seatSinkM: 0.005, seatShiftM: 0.12, palmM: 0.012, tableNearM: 0.5, tableRest: 1, reachStepM: 0.3,
+  autoFit: 1, fitM: 30, fitsPerFrame: 2, seatSinkM: 0.005, seatShiftM: 0.12, palmM: 0.012, tableNearM: 0.5, tableRest: 1, reachStepM: 0.3, guessReachM: 1.1, pickUpM: 0.9, poundLeanRad: 0.22,
   // feet
-  footLock: 1, groundFit: 1, feetM: 14, footSlipM: 0.16, footFreePerSec: 14, stepAfterM: 0.1, stepAfterRad: 0.6, stepSec: 0.26, stepLiftM: 0.06,
+  footLock: 1, groundFit: 1, feetM: 14, footSlipM: 0.16, footFreePerSec: 14, stepAfterM: 0.1, stepAfterRad: 0.6, stepSec: 0.26, stepLiftM: 0.06, footRiseM: 0.28, footDropM: 0.25,
 };
