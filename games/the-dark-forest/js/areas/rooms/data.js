@@ -1,11 +1,13 @@
 // rooms: layout, lighting and surface data. Pure, with no three.js or DOM. See tests/the-dark-forest/tools/README.md.
 import * as cabins from './cabins.js';
+import * as hall from './hall.js';
+import { TILES } from './tiles.js';
 
-export const sets = { sphere: cabins.sphere };
-export const looks = { ...cabins.looks };
+export const sets = { sphere: cabins.sphere, hall: hall.hall };
+export const looks = { ...cabins.looks, ...hall.looks };
 export const solids = {};
-export const surfaces = {};
-export const extras = [];
+export const surfaces = { ...TILES };
+export const extras = ['rooms_dome'];
 export const skies = {};
 
 // Joinery and hangings for each room's windows: [window, hanging, colour of the hanging].

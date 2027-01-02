@@ -22,5 +22,6 @@ export const surfaces = {
     });
   },
   async rooms_paint() { return plain('rooms_paint', { rough: 0.38, wear: 0.25, edge: 0.35, imp: 0.6, worn: [0.45, 0.36, 0.28] }); },
+  async rooms_gilt() { return plain('rooms_gilt', { rough: 0.3, metal: 1, wear: 0.15, edge: 0.5, imp: 0.6, worn: [1, 0.85, 0.55] }); },
   async rooms_brass() { return plain('rooms_brass', { rough: 0.32, metal: 1, wear: 0.35, edge: 0.6, imp: 0.8, worn: [0.9, 0.75, 0.5] }); },
 };

@@ -146,3 +146,66 @@ def build(name, setup=None, rays=12, lite=()):
         if pv: kit.sheet(f'{name}_{g}', ms)
         else: A.export(g, out)
     if not pv: A.manifest()
+
+
+def sheet(m, P, mat='plain', col='#ffffff', toward=None, uv=None, cols=None, smooth=True, tile=None):
+    """A surface through the grid P[nu, nv, 3], facing `toward` (a point, or a function of points).
+    Texture coordinates follow the lengths along the grid unless given."""
+    P = np.asarray(P, float); v, t, u = geo.grid(P)
+    if uv is None:
+        k = tile or kit.SCALE.get(mat, 1.0)
+        a = np.concatenate([np.zeros((1, P.shape[1])), np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=2), 0)], 0)
+        b = np.concatenate([np.zeros((P.shape[0], 1)), np.cumsum(np.linalg.norm(np.diff(P, axis=1), axis=2), 1)], 1)
+        uv = np.stack([a.mean(1)[:, None] * np.ones(P.shape[1]) / k, b.mean(0)[None] * np.ones((P.shape[0], 1)) / k], -1)
+    if toward is not None:
+        c = v[t].mean(1); fn = np.cross(v[t[:, 1]] - v[t[:, 0]], v[t[:, 2]] - v[t[:, 0]])
+        w = toward(c) if callable(toward) else np.asarray(toward, float) - c
+        if (fn * w).sum() < 0: t = t[:, ::-1]
+    return m.raw((v, t, np.asarray(uv).reshape(-1, 2)), mat, col, uv='keep', smooth=smooth, cols=None if cols is None else np.asarray(cols).reshape(-1, 3))
+
+
+def face(m, a, b, c, d, mat='plain', col='#ffffff', n=(1, 1), toward=None):
+    """A flat quad a-b-c-d (a, b along the bottom), subdivided n times."""
+    a, b, c, d = map(np.asarray, (a, b, c, d)); u, v = np.meshgrid(np.linspace(0, 1, n[0] + 1), np.linspace(0, 1, n[1] + 1), indexing='ij')
+    u, v = u[..., None], v[..., None]
+    P = (a * (1 - u) + b * u) * (1 - v) + (d * (1 - u) + c * u) * v
+    if toward is None: toward = (a + c) / 2 + np.cross(b - a, d - a)
+    return sheet(m, P, mat, col, toward, smooth=False)
+
+
+def extrude(m, path, prof, mat='plain', col='#ffffff', closed=False, smooth=False, inward=False):
+    """Runs a vertical profile [(out, y), ...] along a ground path [(x, z), ...]. `out` points along (-dz, dx), so
+    travelling toward +x faces +z. The surface faces outward where the profile climbs."""
+    P = np.asarray(path, float)
+    if closed: P = np.concatenate([P, P[:1]])
+    D = norm(np.diff(P, axis=0)); S = np.stack([-D[:, 1], D[:, 0]], 1) * (-1 if inward else 1)
+    n = len(P); side = np.zeros((n, 2)); k = np.ones(n)
+    for i in range(n):
+        a = S[i - 1] if i > 0 else (S[-1] if closed else S[0]); b = S[i] if i < n - 1 else (S[0] if closed else S[-1])
+        s = norm(a + b); side[i] = s; k[i] = 1 / max(.3, s @ a)
+    pr = np.asarray(prof, float)
+    G = np.zeros((n, len(pr), 3)); off = pr[None, :, 0] * k[:, None]
+    G[..., 0] = P[:, None, 0] + side[:, None, 0] * off; G[..., 2] = P[:, None, 1] + side[:, None, 1] * off; G[..., 1] = pr[None, :, 1]
+    i0 = len(pr) // 2 if len(pr) > 2 else 0; i0 = min(i0, len(pr) - 2)
+    q = G[0, i0], G[1, i0], G[0, i0 + 1]; fn = np.cross(q[1] - q[0], q[2] - q[0])
+    dp = pr[i0 + 1] - pr[i0]; want = np.array([side[0, 0] * dp[1], -dp[0], side[0, 1] * dp[1]])
+    return _sheet_flip(m, G, mat, col, fn @ want < 0, smooth)
+
+
+def _sheet_flip(m, P, mat, col, flip, smooth, cols=None):
+    v, t, _ = geo.grid(P, flip=flip); k = kit.SCALE.get(mat, 1.0)
+    a = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=2).mean(1))]); b = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(P, axis=1), axis=2).mean(0))])
+    U = np.stack(np.meshgrid(a / k, b / k, indexing='ij'), -1).reshape(-1, 2)
+    return m.raw((v, t, U), mat, col, uv='keep', smooth=smooth, cols=cols)
+
+
+def arc(cx, cz, r, a0, a1, n=24):
+    """Points on a circle in plan; angle 0 is +z, turning toward +x."""
+    return [(cx + r * math.sin(a), cz + r * math.cos(a)) for a in np.linspace(a0, a1, n + 1)]
+
+
+def disc(m, c, r, mat='plain', col='#ffffff', n=32, rot=(0, 0, 0)):
+    """A disc facing +z with planar 0..1 coordinates."""
+    a = np.linspace(0, 2 * np.pi, n, endpoint=False); v = np.concatenate([[[0, 0, 0]], np.stack([np.cos(a) * r, np.sin(a) * r, np.zeros(n)], 1)])
+    i = np.arange(n); t = np.stack([np.zeros(n, int), 1 + i, 1 + (i + 1) % n], 1)
+    return m.raw((v, t, v[:, :2] / r * .5 + .5), mat, col, c, rot, uv='keep', smooth=False)

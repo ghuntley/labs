@@ -2,11 +2,12 @@
 import { viewFor, loadView, useView, flashView, windowMaterial } from './views.js';
 import { surfaces as finishes, CLOTH } from './surfaces.js';
 import { cabin } from './cabin.js';
+import { dome, hallScreen } from './fittings.js';
 import { panel, holo, screen, loadHolo } from './holo.js';
 
-export const build = { cabin, panel, holo };
+export const build = { cabin, panel, holo, rooms_dome: dome };
 export const models = {};
-export const surfaces = { pane: windowMaterial, screen, ...finishes };
+export const surfaces = { pane: windowMaterial, screen, rooms_hallscreen: hallScreen, ...finishes };
 export const modes = {};
 export const ground = {};
 export async function fetch(v, g) { const s = viewFor(g.m.L, g.beat.o); await Promise.all([s && loadView(s), loadHolo(g.m.L)]); }
