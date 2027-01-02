@@ -1,4 +1,4 @@
-// Every chapter, set and line against the shared contract. ONLY=<owner> narrows it.
+// Every chapter, set and line against the shared contract. ONLY=<module|group|chapter> narrows it.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, statSync, existsSync, readFileSync } from 'node:fs';
@@ -13,8 +13,11 @@ import { SOURCES, linesOf, check } from './tools/lines.mjs';
 
 const GAME = resolve(import.meta.dirname, '../../games/shrek'), only = process.env.ONLY;
 const files = d => (existsSync(d) ? readdirSync(d, { withFileTypes: true }).flatMap(e => (e.isDirectory() ? files(join(d, e.name)) : [join(d, e.name)])) : []);
-const mine = x => !only || x.realm === only || x.id === only;
 export const BUDGET = { gfx: 16, nature: 14, fx: 6, heroes: 16, beasts: 12, folk: 16, anim: 5, play: 2, audio: 32, swamp: 14, duloc: 14, wilds: 14, app: 3 };
+// Modules built together share one pooled budget.
+export const GROUPS = { world: ['gfx', 'nature', 'fx'], cast: ['heroes', 'beasts', 'folk'], story: ['swamp', 'duloc', 'wilds'] };
+const mods = only ? GROUPS[only] || [only] : Object.keys(BUDGET);
+const mine = x => !only || mods.includes(x.realm) || x.id === only;
 
 test('every chapter loads', () => { for (const c of CHAPTERS) assert.ok(LOADERS[c.id], c.id); });
 
@@ -56,15 +59,17 @@ for (const c of CHAPTERS.filter(mine)) {
 }
 
 test('asset budgets and formats', () => {
-  for (const [o, mb] of Object.entries(BUDGET)) {
-    if (only && o !== only) continue;
-    const fs = files(join(GAME, 'assets', o)), size = fs.reduce((n, f) => n + statSync(f).size, 0) / 2 ** 20;
+  const pooled = new Set(Object.values(GROUPS).flat());
+  const pools = { ...GROUPS, ...Object.fromEntries(Object.keys(BUDGET).filter(o => !pooled.has(o)).map(o => [o, [o]])) };
+  for (const [o, list] of Object.entries(pools)) {
+    if (!list.some(m => mods.includes(m))) continue;
+    const mb = list.reduce((n, m) => n + BUDGET[m], 0), fs = list.flatMap(m => files(join(GAME, 'assets', m))), size = fs.reduce((n, f) => n + statSync(f).size, 0) / 2 ** 20;
     assert.ok(size <= mb * 1.1, `${o}: ${size.toFixed(1)} MB of ${mb} MB`);
     for (const f of fs) { assert.doesNotMatch(f, /\.(blend\d?|psd|exr|wav|py|fbx|obj|tga|zip|srt|pdf|mp4)$/i, f); assert.ok(statSync(f).size < 12 * 2 ** 20, f); }
   }
 });
 
-const scope = () => (only ? [join(GAME, only), join(GAME, 'realms', only)] : [GAME]).flatMap(files).filter(f => /\.m?js$/.test(f) && !f.includes('/vendor/'));
+const scope = () => (only ? mods.flatMap(m => [join(GAME, m), join(GAME, 'realms', m)]) : [GAME]).flatMap(files).filter(f => /\.m?js$/.test(f) && !f.includes('/vendor/'));
 test('simulation stays free of rendering code', () => {
   for (const f of [...files(join(GAME, 'engine')), ...files(join(GAME, 'play')).filter(f => !f.endsWith('view.js')), join(GAME, 'anim/info.js'), join(GAME, 'nature/sets.js')])
     if (f.endsWith('.js')) assert.doesNotMatch(readFileSync(f, 'utf8'), /^import .* from ['"][^'"]*(vendor|\/gfx\/|\/app\/)/m, f);
