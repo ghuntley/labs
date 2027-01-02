@@ -77,6 +77,8 @@ export const TUNE = {
   backBoost: 0.7,
   backBoostSec: 10,
   pointsBet: 300,
+  pointsSpotted: 75,       // for following up a find a friend pointed out
+  spottedReach: 1.5,
 
   // switches for individual feel patterns
   feel: { buffer: true, autoCamera: true, lateHints: true, bodyPush: true, shake: true, hitStop: true },

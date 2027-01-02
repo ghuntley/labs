@@ -8,6 +8,19 @@ import { CHAPTERS } from '../../games/the-hangover/js/core/chapters.js';
 import { loadChapter } from '../../games/the-hangover/js/core/registry.js';
 import { OWNERS } from './owners.mjs';
 import { autoplay } from '../../games/the-hangover/js/core/autoplay.js';
+import * as C from '../../games/the-hangover/js/core/catalog.js';
+
+// Everyone and everything a chapter puts on stage, so it can be fetched up front.
+const shared = new Set([...Object.keys(C.VEHICLES), ...C.MODELS, ...C.ITEMS, 'snapshot']);
+function scout() {
+  const cast = new Set(), props = new Set();
+  const look = g => {
+    for (const a of g.actors.values()) { cast.add(a.creature || `${a.who}:${a.look}`); for (const i of Object.values(a.hands)) if (shared.has(i)) props.add(i); }
+    for (const t of g.things.values()) for (const m of [t.model, t.data.item]) if (shared.has(m)) props.add(m);
+    if (shared.has(g.ui.game?.item)) props.add(g.ui.game.item);
+  };
+  return { look, cast, props };
+}
 
 const root = new URL('../../games/the-hangover/', import.meta.url);
 const has = f => existsSync(new URL(f, root));
@@ -19,9 +32,11 @@ export async function index() {
   const out = {};
   for (const c of CHAPTERS) {
     const ch = await loadChapter(c.id);
-    const par = Math.round((await autoplay(ch, { quick: true, limit: 240 })).stats.score / 50) * 50;
+    const s = scout();
+    const r = await autoplay(ch, { quick: true, limit: 240, each: s.look });
+    const par = Math.round(r.stats.score / 50) * 50;
     out[c.id] = {
-      par,
+      par, cast: [...s.cast].sort(), props: [...s.props].sort(),
       scenes: ch.scenes.map(s => s.title),
       clues: (ch.clues || []).map(({ id, title, text = '', time = '', scene = 0 }) => ({ id, title, text, time, scene })),
       photos: (ch.photos || []).slice(0, 4).map(({ id, title, text = '', art = '' }) => ({ id, title, text, art })),

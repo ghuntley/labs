@@ -148,8 +148,8 @@ export class Hud {
       if (!s) { const f = g.cam.forward, rx = (at[0] - g.cam.pos[0]) * -f[2] + (at[2] - g.cam.pos[2]) * f[0]; s = [rx > 0 ? 0.96 : 0.04, 0.6]; }
       if (p.tag) { e.hidden = edge; e.className = 'pin tag'; e.style.setProperty('--c', p.tag); e.style.transform = `translate(${s[0] * w}px, ${s[1] * h}px)`; return; }
       e.hidden = (edge && (p.extra || p.photo)) || d < 1.2;
-      e.className = 'pin' + (edge ? ' edge' : '') + (p.extra ? ' extra' : '') + (p.photo ? ' photo' : '') + (g.pulse > 0 ? ' lit' : '');
-      e.style.setProperty('--c', PEOPLE[p.need]?.color || '');
+      e.className = 'pin' + (edge ? ' edge' : '') + (p.extra ? ' extra' : '') + (p.photo ? ' photo' : '') + (g.pulse > 0 || p.spotted ? ' lit' : '');
+      e.style.setProperty('--c', p.spotted ? '#5ad1ff' : PEOPLE[p.need]?.color || '');
       e.style.transform = `translate(${Math.max(0.04, Math.min(0.96, s[0])) * w}px, ${Math.max(0.1, Math.min(0.9, s[1])) * h}px)`;
     });
   }

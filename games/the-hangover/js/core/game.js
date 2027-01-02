@@ -485,7 +485,7 @@ export class Game {
     this.unskip();
     const keys = Object.keys(items);
     if (o.text !== undefined) this.goal(o.text, null, o);
-    const pins = this.ui.pins = keys.filter(k => items[k].at != null && !items[k].hidden).map(k => ({ at: items[k].at, key: k, need: items[k].need, extra: !!items[k].extra, up: items[k].up }));
+    const pins = this.ui.pins = keys.filter(k => items[k].at != null && !items[k].hidden).map(k => ({ at: items[k].at, key: k, need: items[k].need, extra: !!items[k].extra, up: items[k].up, spotted: items[k].spotted }));
     const secret = this.secret = keys.filter(k => items[k].at != null && items[k].hidden).map(k => ({ at: items[k].at, key: k, need: items[k].need, extra: !!items[k].extra, up: items[k].up, found: true }));
     let shown = null;
     return this.job((dt, j) => {
@@ -533,14 +533,24 @@ export class Game {
     const left = { ...items }, need = o.count ?? Object.values(items).filter(i => !i.extra).length; let n = 0;
     while (n < need && Object.keys(left).length) {
       // keys friends online have already done; the pack may connect after this starts
-      const theirs = k => o.share !== false && n < need && (this.shared || this.sharedHas) && (this.shared?.has(this.shareKey(k)) || this.sharedHas?.(this.shareKey(k))) && !left[k].extra && !left[k].solo;
-      for (const k of Object.keys(left)) if (theirs(k)) { const it = left[k]; delete left[k]; n++; this.stats.helped++; if (it.clue) this.clue(it.clue); await (it.shared || o.onShared)?.(k, this); }
+      const theirs = k => o.share !== false && n < need && (this.shared || this.sharedHas) && (this.shared?.has(this.shareKey(k)) || this.sharedHas?.(this.shareKey(k))) && !left[k].extra && !left[k].spotted;
+      for (const k of Object.keys(left)) if (theirs(k)) {
+        const it = left[k]; this.stats.helped++;
+        // A find with a moment of its own is pointed out, so that nobody misses it.
+        if ((it.run || it.solo) && !it.shared && !o.onShared) {
+          left[k] = { ...it, spotted: true, hidden: false, r: (it.r ?? TUNE.useRadiusM) * TUNE.spottedReach };
+          this.note(`Your pack spotted this: ${it.label || 'a clue'}`, 2.6, 'pack'); this.sound('cheer', { vol: 0.5 });
+          if (it.at != null && this.me) this.emit('trail', { from: this.me, to: it.at, color: '#5ad1ff' });
+          continue;
+        }
+        delete left[k]; n++; if (it.clue) this.clue(it.clue); await (it.shared || o.onShared)?.(k, this);
+      }
       if (n >= need || !Object.keys(left).some(k => !left[k].extra)) break;
       const label = o.text ? (need > 1 ? `${o.text} (${n}/${need})` : o.text) : undefined;
       const k = await this.pick(left, { ...o, text: label, keep: true, interrupt: () => !!(this.shared || this.sharedHas) && Object.keys(left).some(theirs) });
       if (k === null) continue;
       const it = left[k]; delete left[k];
-      if (it.extra) this.points(TUNE.pointsExtra, 'extra'); else { n++; this.emit('shared', { key: this.shareKey(k) }); }
+      if (it.extra) this.points(TUNE.pointsExtra, 'extra'); else { n++; this.emit('shared', { key: this.shareKey(k) }); if (it.spotted) this.points(TUNE.pointsSpotted, 'teamwork'); }
       if (it.run) await it.run(this, k);
       if (it.clue) this.clue(it.clue);
       await o.onEach?.(k, n);

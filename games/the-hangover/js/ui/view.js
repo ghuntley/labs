@@ -6,6 +6,7 @@ import { createProps } from '../props/index.js';
 import { createPlayView } from '../play/view.js';
 import { assets } from './assets.js';
 import { MODELS } from '../core/registry.js';
+import { INDEX } from './index-data.js';
 
 export async function createView(canvas, o = {}) {
   const R = await createRenderer(canvas, { ...o, assets });
@@ -31,8 +32,8 @@ export async function createView(canvas, o = {}) {
   V.play = await createPlayView(V);
 
   V.prepare = async ch => {
-    const cast = ch.cast || [];
-    await Promise.all([people.load(cast, ch.clips || []), props.load([...(ch.props || []), ...cast]), R.loadSurfaces(ch.surfaces || [])]);
+    const seen = INDEX[ch.id] || {}, cast = [...new Set([...(ch.cast || []), ...(seen.cast || [])])];
+    await Promise.all([people.load(cast, ch.clips || []), props.load([...new Set([...(ch.props || []), ...(seen.props || []), ...cast])]), R.loadSurfaces(ch.surfaces || [])]);
   };
 
   function greybox(def, root) {
@@ -52,9 +53,13 @@ export async function createView(canvas, o = {}) {
     for (const l of loops.values()) l.stop(); loops.clear();
     if (V.place) { safe('dispose', () => V.place.api.dispose?.()); R.clear(V.place.root); V.place = null; }
   }
-  V.unload = () => { unload(); R.trim(); people.trim(); props.trim(); };
+  // One place at a time, even when a game is dropped halfway through loading.
+  let queue = Promise.resolve();
+  const inTurn = fn => (queue = queue.catch(() => {}).then(fn));
+  V.unload = () => inTurn(() => { unload(); R.trim(); people.trim(); props.trim(); });
+  V.load = (g, def) => inTurn(() => (g.state === 'idle' ? undefined : load(g, def)));
 
-  V.load = async (g, def) => {
+  async function load(g, def) {
     V.g = g; unload();
     if (V.loads++ > 0) { R.trim(); props.trim(); }
     const root = new THREE.Group(); root.name = def.id; root.userData.indoor = !!def.indoor;
@@ -69,7 +74,7 @@ export async function createView(canvas, o = {}) {
     props.setPlace(def, g);
     await R.end(def, root);
     R.setLook(g.lookId, g.lookOver, 0);
-  };
+  }
 
   async function bind(t) {
     const api = V.place?.api || {}; let b = { t, obj: null };
