@@ -10,6 +10,14 @@ Every voiced line has a track in `assets/perform/speech/<chapter>.bin`: phonemes
 
 The mouth is driven in the fourteen Oculus visemes `PP FF TH DD kk CH SS nn RR aa E I O U`. Heads that lack them get a mix of `aa oh oo ee ff press`.
 
+## Acting
+
+Each line gets a plan for the face that speaks it, worked out once from the track and the same on every playing. Feeling swells with the voice and follows an arc that suits the mood; a second feeling named in the director's note colours it or comes forward partway through, and what is left lingers after the line. Brows and head strike on stressed words, eyes look away as a thought is gathered and come back to land it, and blinks gather at the ends of phrases. Eyes lead and the head follows.
+
+Whoever hears a line (`s.heard`) answers it in the face and with small nods. `s.attend` (0..1) says how much they are part of the exchange; `drive` sets it from who is addressed and how near they stand. Eyes rest on the other figure's real eyes and hold there through the pause between lines.
+
+`express.js` holds the families of moods and each character's manner. Strangers keep nearly still.
+
 ## Contact: `touch`
 
 `touch(who, spec)` from `js/core/dsl.js`, or `touch` in a cast entry, says how a body meets the world. `touch(who)` lets go. Bodies ease in and out over `blend` seconds.
@@ -53,7 +61,9 @@ A hand target is a world point `[x, y, z]`, an actor, thing or mark id, `'actor:
 
 - `index.js` `createPerform`, the per-scene driver the stage calls.
 - `motion.js`, `face.js`, `contact.js` are mixed into `Figure` (`js/cast/figure.js`).
+- `direct.js` who attends to whom in a scene.
 - `speech.js` tracks and coarticulated viseme curves. `rig.js` maps controls onto the shapes a head has.
+- `express.js` how moods are performed, `score.js` the plan of one line.
 - `surface.js` rays against the built set.
 - `anim.js` clips, `held.js` grips, `ride.js` vehicles, `moods.js` expressions, `tuning.js`.
 
@@ -62,7 +72,7 @@ A hand target is a world point `[x, y, z]`, an actor, thing or mark id, `'actor:
 ```
 sh tests/dark-city/perform/speech/setup.sh
 cd tests/dark-city/perform/speech && python align.py && python build.py
-node --test tests/dark-city/perform/perform.test.mjs
+node --test tests/dark-city/perform/*.test.mjs
 node tests/dark-city/perform/shoot.mjs /tmp/out specs.json [--clip]
 ```
 
