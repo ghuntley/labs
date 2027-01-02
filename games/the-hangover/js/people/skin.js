@@ -2,8 +2,11 @@
 
 export const VPARS = `
 #if defined(PP_FACE)
-varying vec3 vPpView; varying vec3 vPpGaze; attribute vec4 ppX; varying float vPpJoin;
+varying vec3 vPpView; varying vec3 vPpGaze; attribute vec4 ppX; varying float vPpJoin; varying float vPpCurve;
 uniform vec4 ppGaze;
+#ifdef PP_SOFTSH
+varying vec3 vPpShK;
+#endif
 #elif defined(PP_STRAND)
 attribute vec4 ppX; varying vec4 vPpX;
 #endif
@@ -12,7 +15,7 @@ attribute vec4 ppX; varying vec4 vPpX;
 // After skinning: the view direction in the rest frame of whatever this vertex rides, for refracting the iris.
 export const VSKIN = `
 #ifdef PP_FACE
-vPpJoin = ppX.x;
+vPpJoin = ppX.x; vPpCurve = ppX.y;
 #endif
 #if defined(PP_FACE) && defined(USE_SKINNING)
 {
@@ -40,16 +43,16 @@ if (ppMark2.y > 0.5 && mod(vPpK, 16.0) == 12.0 && ppM.w > 0.5) transformed = vec
 
 export const FPARS = `
 #ifdef PP_FACE
-varying vec3 vPpView; varying vec3 vPpGaze; varying float vPpJoin;
-uniform sampler2D ppCav, ppWrinkle, ppPores; uniform vec4 ppLid, ppGaze, ppFold, ppFold2, ppWear; uniform float ppAim;
-float ppCavity = 1.0; float ppCurve = 0.5; float ppIris = 0.0; vec3 ppIrisN = vec3(0.0, 0.0, 1.0);
+varying vec3 vPpView; varying vec3 vPpGaze; varying float vPpJoin; varying float vPpCurve;
+uniform sampler2D ppCav, ppWrinkle, ppPores; uniform vec4 ppLid, ppGaze, ppFold, ppFold2, ppWear; uniform float ppAim, ppIrisR;
+float ppCavity = 1.0; float ppCurve = 0.5; float ppIris = 0.0; float ppTear = 0.0; vec3 ppIrisN = vec3(0.0, 0.0, 1.0); vec3 ppEyeAt = vec3(0.0); vec3 ppEyeV = vec3(0.0, 0.0, 1.0); float ppGlint = 1.0; vec3 ppKey = vec3(0.0); float ppSunVis = 1.0; float ppSunOn = 0.0;
 // Pre-integrated scattering: light that entered the skin leaves a little way past the terminator, red furthest.
 vec3 ppScatter(float nl, float ns, float curv) {
-  vec3 w = mix(vec3(0.22, 0.08, 0.05), vec3(0.62, 0.26, 0.16), curv);
-  vec3 x = vec3(mix(nl, ns, 0.85), mix(nl, ns, 0.5), mix(nl, ns, 0.25));
+  vec3 w = mix(vec3(0.16, 0.08, 0.06), vec3(0.34, 0.17, 0.12), curv);
+  vec3 x = vec3(mix(nl, ns, 0.8), mix(nl, ns, 0.5), mix(nl, ns, 0.3));
   vec3 s = saturate((x + w) / (1.0 + w));
-  s = s * s * (3.0 - 2.0 * s) * 0.35 + s * 0.65;
-  s *= (1.0 + w * 0.25) / (1.0 + w * 0.6);
+  s = s * s * (3.0 - 2.0 * s) * 0.5 + s * 0.5;
+  s *= (1.0 + w * 0.3) / (1.0 + w * 0.6);
   // near the join, match the body's skin
   vec3 wb = vec3(0.5, 0.2, 0.12), b = saturate((vec3(mix(nl, ns, 0.8), mix(nl, ns, 0.4), nl) + wb) / (1.0 + wb));
   b = (b * b * (3.0 - 2.0 * b) * 0.5 + b * 0.5) / (1.0 + wb * 0.35);
@@ -57,7 +60,9 @@ vec3 ppScatter(float nl, float ns, float curv) {
 }
 #endif
 #ifdef PP_STRAND
+#ifndef PP_FIBRE
 varying vec4 vPpX; float ppId = 0.5; float ppDepth = 1.0; float ppAlong = 0.5; float ppCover = 1.0;
+#endif
 #endif
 `;
 
@@ -67,11 +72,13 @@ export const DIRECT = `
     // and light passing through thin edges.
     vec3 alb = M.diffuseContribution;
     float w = saturate((nl + 0.5) / 1.5);
-    float occ = mix(0.5, 1.0, ppDepth);
+    float occ = mix(0.55, 1.0, ppDepth);
     vec3 T = ppTan;
     float tl = dot(T, L.direction);
     float kl = sqrt(max(0.0, 1.0 - tl * tl));
-    out_.directDiffuse += irr * mix(w * w, kl * w, 0.3) * occ * alb * RECIPROCAL_PI * 1.1;
+    // strong sun is held back so that dark hair does not wash out
+    vec3 soft = irr / (1.0 + dot(irr, vec3(0.333)) * 0.12);
+    out_.directDiffuse += soft * mix(w * w, kl * w, 0.3) * occ * alb * RECIPROCAL_PI * 1.25;
     vec3 H = normalize(L.direction + V);
     float sh = (ppId - 0.5) * 0.22;
     vec3 T1 = normalize(T + N * (0.1 + sh)), T2 = normalize(T - N * (0.16 - sh));
@@ -79,19 +86,26 @@ export const DIRECT = `
     float s1 = exp(-a1 * a1 * 110.0), s2 = exp(-a2 * a2 * 28.0);
     float vis = smoothstep(-0.2, 0.45, nl) * occ * occ;
     float glint = 0.4 + 1.2 * ppId;
-    out_.directSpecular += irr * vis * glint * (s1 * 0.016 * vec3(1.0, 0.95, 0.9) + s2 * 0.16 * (alb + 0.006)) * ppSpecK;
+    out_.directSpecular += soft * vis * glint * (s1 * 0.014 * vec3(1.0, 0.95, 0.9) + s2 * 0.14 * (alb + 0.005)) * ppSpecK;
     float back = pow(saturate(dot(V, -L.direction)), 3.0);
     out_.directDiffuse += irr * back * (alb * 0.35 + 0.002) * mix(0.3, 1.0, ppAlong) * ppDepth * ppSpecK;
   #elif defined(PP_FACE)
+    float sv = 1.0;
+    if (ppSunOn > 0.5) { sv = ppSunVis; ppSunOn = 0.25; }
     if (ppSSS > 0.0) {
       vec3 alb = M.diffuseContribution;
       float ns = dot(ppSoftN, L.direction);
       vec3 sc = ppScatter(nl, ns, ppCurve);
+      // red light creeps furthest into a shadow's edge
+      sc *= pow(vec3(sv), vec3(0.75, 1.05, 1.15));
+      irr *= sv;
       // creases hold back some direct light too
-      out_.directDiffuse += irr * sc * mix(vec3(1.0), pow(vec3(ppCavity), vec3(0.5, 0.8, 0.9)), 0.6) * alb * RECIPROCAL_PI;
+      out_.directDiffuse += L.color * ppDirect * sc * mix(vec3(1.0), pow(vec3(ppCavity), vec3(0.5, 0.8, 0.9)), 0.6) * alb * RECIPROCAL_PI;
       if (ppTrans > 0.0) {
-        float tr = pow(saturate(dot(V, -normalize(L.direction + ppSoftN * 0.35))), 3.0) + saturate(-ns) * 0.12;
-        out_.directDiffuse += irr * tr * ppTrans * vec3(1.0, 0.28, 0.12) * alb * RECIPROCAL_PI;
+        // a little warmth through the thin rim of an ear held against the light; never brighter than lit skin
+        float tr = pow(saturate(dot(V, -normalize(L.direction + ppSoftN * 0.3))), 4.0) * saturate(0.6 - ns);
+        vec3 li = irr / (1.0 + dot(irr, vec3(0.333)) * 0.5);
+        out_.directDiffuse += li * tr * ppTrans * vec3(1.0, 0.42, 0.3) * alb * RECIPROCAL_PI;
       }
       float sp = d * ppCavity * ppCavity;
       #if PP_Q >= 2
@@ -101,12 +115,19 @@ export const DIRECT = `
       #else
       out_.directSpecular += irr * sp * BRDF_GGX(L.direction, V, N, M);
       #endif
+    } else if (ppTear > 0.0) {
+      irr *= sv;
+      out_.directDiffuse += irr * saturate((nl + 0.3) / 1.3) * M.diffuseContribution * RECIPROCAL_PI;
+      out_.directSpecular += irr * min(BRDF_GGX(L.direction, V, N, M), vec3(8.0)) * saturate(nl + 0.3) * ppTear;
     } else if (ppWet > 0.0) {
-      // the iris is a bowl: light gathers on the side away from the source
-      float il = mix(saturate((nl + 0.3) / 1.3), saturate(dot(ppIrisN, L.direction) * 0.8 + 0.35), ppIris);
+      irr *= sv;
+      // the iris is a bowl: light focused by the cornea gathers on the side away from the source
+      float il = mix(saturate((nl + 0.3) / 1.3), saturate(dot(ppIrisN, L.direction) * 0.9 + 0.4) * 1.15, ppIris);
       out_.directDiffuse += irr * il * M.diffuseContribution * RECIPROCAL_PI;
-      out_.directSpecular += irr * min(BRDF_GGX(L.direction, V, N, M), vec3(6.0)) * d;
+      ppKey += L.direction * dot(irr, vec3(0.333));
+      out_.directSpecular += irr * min(BRDF_GGX(L.direction, V, N, M), vec3(8.0)) * d * mix(0.5, 1.0, ppIris);
     } else {
+      irr *= sv;
       float wrap = ppFuzz * 0.3;
       out_.directDiffuse += irr * saturate((nl + wrap) / (1.0 + wrap)) * M.diffuseContribution * RECIPROCAL_PI;
       out_.directSpecular += irr * d * BRDF_GGX(L.direction, V, N, M);
@@ -129,12 +150,11 @@ ppBroad = texture2D(ppDetail, (vPpRest.xy + vPpRest.z * vec2(0.7, 0.4)) * 9.0).a
 if (ppKind == 1.0) {
   diffuseColor.rgb *= ppSkin;
   ppSSS = 1.0; ppSpecK = 0.72;
-  ppCavity = ppC.r; ppTrans = ppC.g * 0.5;
+  ppCavity = ppC.r; ppTrans = ppC.g * 0.4;
   ppAO *= mix(1.0, ppC.r, 0.85);
   #if PP_Q >= 2
   // how tightly the surface curves decides how far light spreads
-  ppCurve = saturate(length(fwidth(vPpN)) / max(length(fwidth(vPpRest)), 1e-5) / 90.0) * 0.6 + 0.25 + ppC.g * 0.4;
-  ppCurve = saturate(ppCurve);
+  ppCurve = saturate(vPpCurve * 0.8 + 0.15 + ppC.g * 0.4);
   // folds raised by the expression
   vec3 fold = mix(ppFold2.xyz, ppFold.xyz, ppSide);
   vec3 wr = texture2D(ppWrinkle, ppUV).rgb;
@@ -145,11 +165,14 @@ if (ppKind == 1.0) {
   diffuseColor.rgb *= 1.0 - ppWr * vec3(0.07, 0.11, 0.11);
   ppCavity *= 1.0 - ppWr * 0.25;
   // pores
-  vec3 pr = texture2D(ppPores, ppUV * vec2(22.0, 18.0)).rgb;
-  float dk = ppC.b * ppNear * (1.0 - vPpJoin);
-  ppMapN += (pr.xy * 2.0 - 1.0) * vec2(1.0, -1.0) * 0.55 * dk;
-  ppRough += (0.6 - pr.z) * 0.25 * dk;
-  ppCavity *= 1.0 - saturate(0.6 - pr.z) * 0.5 * dk;
+  // two scales, turned against each other, keep the tile from repeating
+  vec3 pr = texture2D(ppPores, ppUV * vec2(26.0, 21.0)).rgb;
+  vec3 pr2 = texture2D(ppPores, mat2(0.8, 0.6, -0.6, 0.8) * ppUV * 15.0).rgb;
+  float dk = ppC.b * ppNear * (1.0 - vPpJoin) * (0.65 + 0.7 * ppBroad);
+  ppMapN += ((pr.xy * 2.0 - 1.0) * 0.36 + (pr2.xy * 2.0 - 1.0) * 0.2) * vec2(1.0, -1.0) * dk;
+  float pit = saturate(0.6 - min(pr.z, pr2.z + 0.08));
+  ppRough += pit * 0.3 * dk;
+  ppCavity *= 1.0 - pit * 0.3 * dk;
   #else
   ppCurve = 0.5;
   #endif
@@ -185,19 +208,26 @@ if (ppKind == 1.0) {
   }
 } else if (ppKind == 4.0) {
   vec3 c = vec3(sign(vPpRest.x) * ppEye.x, ppEye.yz);
-  vec3 e = (vPpRest - c) / ppEye.w;          // in eyeball radii; the iris spans 0.4
+  vec3 e = (vPpRest - c) / ppEye.w;          // in eyeball radii
   e.y -= ppAim * e.z;
-  float r = length(e.xy);
-  ppIris = (1.0 - smoothstep(0.36, 0.43, r)) * step(0.0, e.z);
+  float r = length(e.xy), ir = r / ppIrisR;
+  ppIris = (1.0 - smoothstep(0.93, 1.08, ir)) * step(0.0, e.z);
+  ppEyeAt = e;
+  ppEyeV = normalize(vPpView); ppEyeV.y -= ppAim * ppEyeV.z;
   #if PP_Q >= 1
   if (ppIris > 0.0) {
-    // look through the cornea onto the iris behind it
-    vec3 rd = refract(-normalize(vPpView), normalize(vPpN), 0.72);
-    float depth = 0.16 * ppEye.w * (1.0 - smoothstep(0.0, 0.42, r));
-    vec2 off = rd.xy / max(-rd.z, 0.35) * depth;
+    // through the cornea (index 1.376) onto the iris, a shallow dish about 3 mm behind its apex
+    vec3 cn = normalize(e - vec3(0.0, 0.0, 0.45));
+    vec3 rd = refract(-ppEyeV, cn, 0.727);
+    float plane = 0.88 - 0.03 * (1.0 - saturate(ir));
+    float hit = max(e.z - plane, 0.0) / max(-rd.z, 0.35);
+    vec2 at = e.xy + rd.xy * hit;
+    // keep what is seen inside the limbus
+    float ar = length(at), lim = ppIrisR * 1.02; if (ar > lim) at *= lim / ar;
+    at = mix(e.xy, at, 1.0 - smoothstep(0.7, 1.05, ir));
     // the eye's tile spans 2.26 radii over 0.168 of the texture
-    vec2 k = vec2(sign(vPpRest.x), -1.0) * (0.168 / (2.26 * ppEye.w));
-    diffuseColor.rgb = mix(diffuseColor.rgb, texture2D(map, ppUV + off * k).rgb, ppIris);
+    vec2 k = vec2(sign(vPpRest.x), -1.0) * (0.168 / 2.26);
+    diffuseColor.rgb = mix(diffuseColor.rgb, texture2D(map, ppUV + (at - e.xy) * k).rgb, ppIris);
   }
   #endif
   // shade from the lids and the corners
@@ -207,17 +237,25 @@ if (ppKind == 1.0) {
   float arch = sqrt(max(0.0, 1.0 - u * u));
   float mid = (top + bot) * 0.5 - 0.1;
   float hi = mid + (top - mid) * arch, lo = mid + (bot - mid) * arch;
-  float occ = mix(0.3, 1.0, smoothstep(-0.02, 0.22, hi - g.y)) * mix(0.6, 1.0, smoothstep(-0.02, 0.12, g.y - lo)) * mix(1.0, 0.45, smoothstep(0.55, 1.05, abs(u)));
-  ppAO = occ; ppDirect = mix(0.35, 0.9, occ);
-  ppRough = 0.07; ppSpecK = 0.9; ppWet = 1.0; ppMapN = vec2(0.0);
+  float under = smoothstep(-0.03, 0.3, hi - g.y);
+  float occ = mix(0.22, 1.0, under) * mix(0.55, 1.0, smoothstep(-0.03, 0.14, g.y - lo)) * mix(1.0, 0.4, smoothstep(0.45, 1.05, abs(u)));
+  ppAO = occ; ppDirect = mix(0.25, 0.85, occ);
+  ppGlint = smoothstep(0.0, 0.1, hi - g.y) * smoothstep(-0.02, 0.06, g.y - lo) * (1.0 - ppGaze.z);
+  ppRough = mix(0.16, 0.05, ppIris); ppSpecK = mix(0.6, 1.0, ppIris); ppWet = 1.0; ppMapN = vec2(0.0);
   diffuseColor.rgb *= mix(vec3(1.0), vec3(1.0, 0.78, 0.75), saturate(ppMark.z + ppWear.x * 0.5) * (1.0 - ppIris) * 0.7);
+} else if (ppKind == 14.0) {
+  // moisture along the lower lid: mostly reflection, broken up along its length
+  float br = 0.5 + 0.5 * sin(vPpRest.x * 1400.0 + sin(vPpRest.x * 530.0) * 2.0);
+  ppTear = max(0.01, br * (1.0 - ppGaze.z) * (1.0 - abs(vPpM.w * 2.0 - 0.8) * 0.6));
+  diffuseColor.rgb = mix(vec3(0.36, 0.17, 0.15), vec3(0.3, 0.25, 0.23), vPpM.w);
+  ppRough = 0.06; ppSpecK = 1.5 * ppTear; ppAO = 0.7; ppDirect = 0.8; ppMapN = vec2(0.0);
 } else if (ppKind == 5.0 || ppKind == 12.0) {
   // the mouth is lit by what gets past the lips
   float open = 0.7 + 0.3 * ppFold.w;
-  ppAO *= open; ppDirect = ppAO * 0.85; ppSpecK = 0.6 * ppAO;
-  ppRough = ppKind == 12.0 ? 0.28 : 0.35; ppMapN = vec2(0.0);
-  if (ppKind == 12.0) { ppFuzz = 0.6; }
-  totalEmissiveRadiance += diffuseColor.rgb * 0.05 * ppAO;
+  ppAO *= open; ppDirect = ppAO * 0.85; ppSpecK = 0.5 * ppAO;
+  ppRough = ppKind == 12.0 ? 0.3 : 0.35; ppMapN = vec2(0.0);
+  if (ppKind == 12.0) { ppFuzz = 0.4; }
+  totalEmissiveRadiance += diffuseColor.rgb * 0.04 * ppAO;
 } else if (ppKind == 6.0) { ppRough = 0.75; ppSpecK = 0.3; ppFuzz = 0.6; }
 else if (ppKind == 3.0) { ppMetal = 1.0; ppRough = max(ppRough, 0.22); }
 else if (ppKind == 8.0) { ppSpecK = 1.0; }
@@ -234,11 +272,12 @@ ppSoftN = normal;
 { vec3 bn = ppBump(-vViewPosition, normal, ppH); if (ppH != 0.0) normal = bn; }
 #endif
 if (ppWet > 0.0) {
-  // bowl normal of the iris, in view space
-  vec3 e = (vPpRest - vec3(sign(vPpRest.x) * ppEye.x, ppEye.yz)) / ppEye.w; e.y -= ppAim * e.z;
+  // bowl normal of the iris and the tighter curve of the cornea, in view space
   #ifdef USE_NORMALMAP
-  vec2 o = e.xy / 0.4; o.x *= sign(vPpRest.x);
-  ppIrisN = normalize(tbn * vec3(-o.x * 0.7, o.y * 0.7, 1.0));
+  vec2 o = ppEyeAt.xy / ppIrisR; o.x *= sign(vPpRest.x);
+  ppIrisN = normalize(tbn * vec3(-o.x * 0.8, o.y * 0.8, 1.0));
+  vec3 cn = normalize(vec3(o * ppIrisR, max(ppEyeAt.z - 0.45, 0.1)));
+  normal = normalize(mix(normal, normalize(tbn * cn), ppIris));
   #else
   ppIrisN = normal;
   #endif
@@ -258,7 +297,7 @@ export const HAIR = `
   col = mix(col, col * vec3(1.12, 1.0, 0.88), smoothstep(0.5, 1.0, ppAlong) * 0.5);
   diffuseColor.rgb = ppSlot > 0.5 ? col : tint;
   ppSpecK = beard ? 0.4 : brow ? 0.2 : ppSlot > 0.5 ? 1.0 : 0.0;
-  ppAO = mix(0.55, 1.0, ppDepth) * vPpM.y;
+  ppAO = mix(0.6, 1.0, ppDepth) * vPpM.y;
   vec2 ts = vec2(textureSize(map, 0)); vec2 dx = dFdx(vMapUv * ts), dy = dFdy(vMapUv * ts);
   float lod = max(0.0, 0.5 * log2(max(dot(dx, dx), dot(dy, dy))));
   float a = min(tx.g * (1.0 + min(lod, 4.0) * 0.2), 1.0) * (1.0 - vPpM.w);
@@ -278,4 +317,95 @@ export const HAIR = `
   if (ppMark.x > 0.0) { diffuseColor.rgb *= 1.0 - 0.25 * ppMark.x; ppSpecK *= 1.0 + ppMark.x; }
   if (ppMark.y > 0.0) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.2, 0.16, 0.11), ppMark.y * 0.3);
 }
+`;
+
+// After lighting: what wet eyes mirror.
+export const AFTER = `
+#ifdef PP_FACE
+if (ppWet > 0.0 || ppTear > 0.0) {
+  vec3 r = reflect(-geometryViewDir, geometryNormal);
+  vec3 alb = max(material.diffuseContribution, vec3(0.05));
+  vec3 amb = reflectedLight.indirectDiffuse / alb / max(ppAO, 0.3), sun = reflectedLight.directDiffuse / alb;
+  float lum = max(dot(amb + sun * 0.25, vec3(0.333)), 0.02);
+  float fr = 0.025 + 0.975 * pow(1.0 - saturate(dot(geometryNormal, geometryViewDir)), 5.0);
+  float sky = smoothstep(-0.2, 0.5, r.y);
+  vec3 tint = mix(vec3(1.0), normalize(amb + sun * 0.25 + 0.02) * 1.73, 0.6);
+  if (ppWet > 0.0) {
+    // A soft window of light up and to one side of the viewer. Its image on the cornea slides with the view
+    // but is held inside the opening, so that eyes stay alive from any angle.
+    vec2 slide = clamp(ppEyeV.xy * 0.6, -0.25, 0.25);
+    vec2 side = vec2(ppKey.x < -0.05 ? -0.3 : 0.3, 0.2);
+    vec2 q = ppEyeAt.xy / ppIrisR - slide - side;
+    float px = max(fwidth(q.x), 0.02);
+    float win = 1.0 - smoothstep(0.08 - px * 0.5, 0.15 + px, length(q * vec2(1.0, 1.2)));
+    float fill = 1.0 - smoothstep(0.05, 0.16 + px, length(q + side * 2.2));
+    float on = ppIris * ppGlint;
+    reflectedLight.indirectSpecular += tint * lum * ((win * 2.6 + fill * 0.4) * on + sky * fr * 1.2 * ppAO * mix(0.4, 1.0, ppIris));
+  } else reflectedLight.indirectSpecular += tint * lum * (0.5 + sky * 0.6) * ppTear;
+}
+#endif
+`;
+
+// Skin looks up the sun's shadow a little off the surface, further where light grazes it, and learns how
+// many metres one unit of the shadow map spans.
+export const VSHADOW = `
+#if defined(PP_FACE) && defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0
+#pragma unroll_loop_start
+for ( int i = 0; i < NUM_DIR_LIGHT_SHADOWS; i ++ ) {
+  vDirectionalShadowCoord[ i ] = directionalShadowMatrix[ i ] * (worldPosition + vec4(shadowWorldNormal * (directionalLightShadows[ i ].shadowNormalBias * 2.0 + 0.005), 0.0));
+}
+#pragma unroll_loop_end
+#ifdef PP_SOFTSH
+{
+  mat4 m = directionalShadowMatrix[0];
+  vPpShK = vec3(length(vec3(m[0][0], m[1][0], m[2][0])), length(vec3(m[0][2], m[1][2], m[2][2])), 0.0);
+  #if NUM_DIR_LIGHT_SHADOWS > 1
+  mat4 m1 = directionalShadowMatrix[1]; vPpShK.z = length(vec3(m1[0][0], m1[1][0], m1[2][0]));
+  #endif
+}
+#endif
+#endif
+`;
+
+// Light spreads under the skin, so shadows on a face have soft, warm edges. The shared lighting asks for
+// the sun's shadow through HG_SH; here that records a wide lookup and leaves the light whole, and
+// ppDirectLight applies it.
+export const SHADOW = `
+#if defined(PP_SOFTSH) && defined(HG_SH) && defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0
+varying vec3 vPpShK;
+float ppTaps(sampler2D map, DirectionalLightShadow S, vec4 sc, float k, float kz, float wide) {
+  sc.xyz /= sc.w; sc.z += S.shadowBias;
+  if (sc.x < 0.0 || sc.x > 1.0 || sc.y < 0.0 || sc.y > 1.0 || sc.z > 1.0) return 1.0;
+  float tx = 1.0 / S.shadowMapSize.x;
+  float r = clamp(wide * k, tx * max(S.shadowRadius, 1.5), tx * 14.0);
+  float a = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) * 6.2832, s = 0.0;
+  for (int i = 0; i < PP_TAPS; i++) {
+    float f = float(i) + 0.5, t = a + f * 2.39996, q = sqrt(f / float(PP_TAPS));
+    // outer taps forgive the slope of the surface itself
+    float z = sc.z - q * r / k * kz * 0.6;
+    s += step(z, textureLod(map, sc.xy + vec2(cos(t), sin(t)) * q * r, 0.0).r);
+  }
+  return s / float(PP_TAPS);
+}
+float ppSunShadow() {
+  float ns = dot(ppSoftN, directionalLights[0].direction);
+  float wide = mix(0.014, 0.007, smoothstep(0.0, 0.6, ns));
+  DirectionalLightShadow s0 = directionalLightShadows[0];
+  vec2 e = abs(vDirectionalShadowCoord[0].xy - 0.5) * 2.0; float edge = max(e.x, e.y);
+  #if NUM_DIR_LIGHT_SHADOWS > 1
+  float a;
+  if (edge < 0.85) a = ppTaps(directionalShadowMap[0], s0, vDirectionalShadowCoord[0], vPpShK.x, vPpShK.y, wide);
+  else {
+    vec2 e1 = abs(vDirectionalShadowCoord[1].xy - 0.5) * 2.0;
+    a = mix(ppTaps(directionalShadowMap[1], directionalLightShadows[1], vDirectionalShadowCoord[1], vPpShK.z, vPpShK.y, wide), 1.0, smoothstep(0.8, 1.0, max(e1.x, e1.y)));
+  }
+  #else
+  float a = mix(ppTaps(directionalShadowMap[0], s0, vDirectionalShadowCoord[0], vPpShK.x, vPpShK.y, wide), 1.0, smoothstep(0.8, 1.0, edge));
+  #endif
+  ppSunVis = mix(1.0, a, s0.shadowIntensity); ppSunOn = 1.0;
+  return 1.0;
+}
+#undef HG_SH
+#define HG_SH(M, S, C) (ppSunOn > 0.0 ? 1.0 : ppSunShadow())
+#endif
 `;

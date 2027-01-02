@@ -24,7 +24,7 @@ def prune(cast):
                     for i in x[k] if isinstance(x[k], list) else [x[k]]:
                         keep |= {f'{k}/{i}.bin', f'{k}/{i}.webp', f'{k}/{i}_n.webp'}
                         m = meta(f'{OUT}/{k}/{i}.bin'); keep |= {m[t] for t in ('hairTex', 'nTex', 'cTex', 'tex') if t in m}
-                        if 'real' in m: keep |= {'skin/wrinkle.webp', 'skin/pores.webp', 'hd/strands.webp', *m.get('hd', []), *m.get('files', [])}
+                        if 'real' in m: keep |= {'skin/wrinkle.webp', 'skin/pores.webp', 'hd/strands.webp', *m.get('hd', []), *m.get('files', []), m.get('fib', '')}
     for f in glob.glob(f'{OUT}/*/*'):
         if os.path.relpath(f, OUT) not in keep: os.remove(f); print('removed', os.path.relpath(f, OUT))
 

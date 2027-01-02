@@ -17,9 +17,15 @@ const studio = {
   },
 };
 
+// Named lighting for judging faces: `side` is one hard key from the side with little fill.
+const LIGHTS = {
+  side: { sun: { az: 105, el: 22, power: 3.4, soft: 0.3 }, ambient: 0.35, skyK: 0.25, autoExposure: 0.2, shadowRange: 3 },
+  soft: { sun: { az: 140, el: 35, power: 2.6, soft: 1.5 }, ambient: 0.8, skyK: 0.4, autoExposure: 0.2, shadowRange: 3 },
+};
+
 window.__studio = {
   async open(o = {}) {
-    c.PLACES.studio = { ...studio.def, id: 'studio', env: { ...studio.def.env, ...o.env }, view: async () => ({ build: studio.build }) };
+    c.PLACES.studio = { ...studio.def, id: 'studio', env: { ...studio.def.env, ...(typeof o.env === 'string' ? LIGHTS[o.env] : o.env) }, view: async () => ({ build: studio.build }) };
     await c.sandbox({ place: 'studio', cast: 'phil', ...(o.look ? { look: o.look } : {}) });
     await c.step(1 / 30, 1);
     for (const a of [...c.g.actors.values()]) a.remove();
@@ -117,8 +123,8 @@ window.__studio = {
     const a = this.actors[i], f = c.view.figs.get(a)?.fig; let eye = a.eye;
     if (f?.anim) { const r = f.anim.rig, F = f.anim.F, o = r.at([0, 0, 0], 5, ...F.eye); const s = Math.sin(a.heading), k = Math.cos(a.heading); eye = [a.pos[0] + o[0] * k + o[2] * s, a.pos[1] + o[1], a.pos[2] - o[0] * s + o[2] * k]; }
     const [kind, ang = '20', zoom = '1'] = String(spec || 'full').split(':'); const an = (a.heading || 0) + (+ang * Math.PI) / 180, z = +zoom;
-    const V = { face: [0.75, -0.03, 24, eye], head: [1.1, -0.06, 26, eye], bust: [1.9, -0.25, 28, eye], full: [4.6, 0, 28, [a.pos[0], a.pos[1] + a.height * 0.5, a.pos[2]]], wide: [6.5, 0, 30, [a.pos[0], 0.8, a.pos[2]]], low: [4.2, 0, 30, [a.pos[0], 0.6, a.pos[2]]] }[kind];
-    const [d, dy, fov, at] = V, up = kind === 'low' ? 1.6 : kind === 'full' || kind === 'wide' ? 0.3 : 0.03;
+    const V = { eyes: [0.75, 0, 8, eye], mouth: [0.75, -0.07, 9, eye], close: [1.1, -0.02, 15, eye], face: [0.75, -0.03, 24, eye], head: [1.1, -0.06, 26, eye], bust: [1.9, -0.25, 28, eye], full: [4.6, 0, 28, [a.pos[0], a.pos[1] + a.height * 0.5, a.pos[2]]], wide: [6.5, 0, 30, [a.pos[0], 0.8, a.pos[2]]], low: [4.2, 0, 30, [a.pos[0], 0.6, a.pos[2]]] }[kind];
+    const [d, dy, fov, at] = V, up = kind === 'low' ? 1.6 : kind === 'full' || kind === 'wide' ? 0.3 : kind === 'eyes' || kind === 'mouth' ? 0 : 0.03;
     set([at[0] + Math.sin(an) * d * z, at[1] + dy + up, at[2] + Math.cos(an) * d * z], [at[0], at[1] + dy, at[2]], fov);
   },
   async draw(n = 2) {

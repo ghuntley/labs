@@ -28,39 +28,41 @@ def groom():
     return styles, strands
 
 
-@lead('phil', tone='#c08a6c', amt=.35, eye='#56697a', eye2='#6e6650', haircol='#4a3626')
+@lead('phil', tone='#c08a6c', amt=.35, eye='#56697a', eye2='#6e6650', haircol='#4a3a2e')
 def _(h, v):
     st, S = groom(); rough = v in ('rough', 'cut')
     if rough: h.tired(.8).stubble('#3a2a1e', .4); h.weather(blotch=.3, grime=.1)
     S.brows(h)
-    st.swept(h, '#4a3626', **(dict(full=1.05, wave=1.2, mess=1.15, loose=4, lift=.8) if rough else {}))
+    st.swept(h, '#4a3a2e', **(dict(full=1.05, wave=1.2, mess=1.15, loose=4, lift=.8) if rough else {}))
     if rough: h.pad()
     if v == 'rough': h.hidden = True
-    if v == 'cut': h.colof = 'phil_rough'
+    if v == 'cut': h.colof = h.fibof = 'phil_rough'
 
 
-@lead('stu', tone='#c99a80', amt=.3, eye='#5a3c26', adj=dict(ears=-1.), haircol='#3a2a20')
+@lead('stu', tone='#c99a80', amt=.3, eye='#5a3c26', adj=dict(ears=-1.), haircol='#3d322b')
 def _(h, v):
     st, S = groom(); rough = v == 'rough'
     if rough: h.tired(.9).stubble('#3a2a20', .4); h.weather(pale=.25, blotch=.3)
     S.brows(h)
-    st.short(h, '#3a2a20', part=None, lean=-.5, back=.3, fwd=.45, lift=.4, recede=.008, **(dict(mess=.8, full=1.1) if rough else {}))
+    st.short(h, '#3d322b', part=None, lean=-.5, back=.3, fwd=.45, lift=.4, recede=.008, piece=.35, **(dict(mess=.8, full=1.1) if rough else {}))
 
 
-@lead('doug', tone='#c49074', amt=.3, eye='#5e4028', haircol='#2e221b')
+@lead('doug', tone='#b9805f', amt=.6, sat=1.08, expo=.93, delight=.6, clarity=.7, relief=1.25, rough=.52, eye='#5e4028', haircol='#3f3129')
 def _(h, v):
     st, S = groom()
+    h.lived(1.)
+    if v != 'burnt': h.stubble('#3a2c24', .16)
     if v == 'burnt': h.burn(.6).tired(.7).stubble('#2a1e18', .4)
-    if v == 'pink': h.burn(.35)
+    if v == 'pink': h.burn(.35); h.fibof = 'doug'
     S.brows(h)
-    st.short(h, '#2e221b', part=.035, back=.7, lift=1., recede=.004, full=1.2, mess=.9 if v == 'burnt' else .5)
+    st.short(h, '#3f3129', part=.035, back=.7, lift=1.1, recede=.004, full=1.2, length=1.1, piece=.8, mess=1. if v == 'burnt' else .8)
 
 
-@lead('alan', tone='#c99478', amt=.3, eye='#6a5a38', eye2='#8a6a30', haircol='#4e3828', bearded=True, scale=1.12,
+@lead('alan', tone='#c99478', amt=.3, eye='#6a5a38', eye2='#8a6a30', haircol='#5e4a3b', bearded=True, scale=1.12, settle=0., lid=(.0006, .0004),
       adj=dict(cheek=1.5, jowl=1.5, width=1., neckw=1.5, dblchin=1.5), form_=dict(heavy=.6, neck=.8))
 def _(h, v):
     st, S = groom(); hat = v == 'hat'
-    S.beard(h, '#54402f', thick=.011, drop=.016, length=.04, cheek=-.004, soft=.022, fill_=.3, width=.014, n=1100, keep=.7)
+    S.beard(h, '#6c5749', thick=.012, drop=.016, length=.04, cheek=-.002, soft=.022, fill_=.15, width=.016, n=850, keep=.7, clear=.005, stache=.8, real=dict(n=6000, grey=.03))
     S.brows(h, amt=.8, length=.009)
-    st.shaggy(h, '#4e3828', **(dict(full=.8, fringe=.05, hat=True) if hat else dict(full=.9, fringe=.018, part=.02)))
+    st.shaggy(h, '#5e4a3b', **(dict(full=.8, fringe=.05, hat=True) if hat else dict(full=1., fringe=.016, part=.02)))
     if hat: h.wearhat('elvs_male_trilby_hat', '#8d8478', '#3a3028', size=.95, lift=-.03, tilt=-.08, snug=True)

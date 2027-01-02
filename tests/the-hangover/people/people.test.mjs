@@ -39,7 +39,7 @@ test('every person and look has a head and a body', () => {
     const key = `${k}/${id}`; if (seen.has(key)) continue; seen.add(key);
     for (const f of [key + '.bin']) assert.ok(existsSync(dir + f), f);
     const pk = read(key + '.bin');
-    for (const f of [pk.tex || key + '.webp', pk.nTex || key + '_n.webp', pk.hairTex, pk.cTex, pk.base && `h/${pk.base}.bin`, ...(pk.hd || []), ...(pk.files || [])]) if (f) assert.ok(existsSync(dir + f), f);
+    for (const f of [pk.tex || key + '.webp', pk.nTex || key + '_n.webp', pk.hairTex, pk.cTex, pk.base && `h/${pk.base}.bin`, pk.fib, ...(pk.hd || []), ...(pk.files || [])]) if (f) assert.ok(existsSync(dir + f), f);
     if (k === 'b') assert.equal(pk.J.length, NB * 3);
     for (const m of pk.mesh) {
       const I = pk.v[m.k + '.i'], J = pk.v[m.k + '.j'];
@@ -317,4 +317,34 @@ test('crowds: staff wear one livery and keep to their posts', async () => {
     assert.ok(new Set(T.list.filter(e => /valet/.test(e.fig)).map(e => e.t1)).size <= 1);
   }
   assert.equal(new Throng(1, { kind: 'tourist', dress: 'valet' }).kind, 'valet');
+});
+
+test('eyes jump in saccades, scan a face and blink quickly shut', async () => {
+  const { Gaze } = await import('../../../games/the-hangover/js/people/gaze.js');
+  const { rng } = await import('../../../games/the-hangover/js/people/rig.js');
+  const G = new Gaze(rng(4));
+  G.jump(0.05, 0); const small = G.dur; G.jump(0.4, 0); assert.ok(G.dur > small && G.dur < 0.15, 'longer saccades take longer');
+  G.hold = 9; for (let i = 0; i < 12; i++) G.move(1 / 60, 0, 0); assert.ok(Math.abs(G.x - 0.4) < 1e-6);
+  const spots = new Set(); G.hold = 0;
+  for (let i = 0; i < 60 * 30; i++) { G.move(1 / 60, 1, 0); if (G.jumped) { spots.add(G.spot); assert.ok(Math.abs(G.tx) < 0.05 && G.ty > -0.09 && G.ty < 0.02); } }
+  assert.ok(spots.size >= 3, 'the gaze visits eyes and mouth');
+  G.startBlink(); const L = []; for (let i = 0; i < 40; i++) L.push(G.lids(1 / 100));
+  const shut = L.indexOf(1), open = L.findIndex((b, i) => i > shut && b < 0.05);
+  assert.ok(shut > 3 && shut < 12 && open - shut > shut, `blink closes at ${shut}, opens by ${open}`);
+});
+
+test('real strand grooms grow from their guides', async () => {
+  const { growFibres, bindFibres } = await import('../../../games/the-hangover/js/people/fibres.js');
+  const { decodeMesh } = await import('../../../games/the-hangover/js/people/model.js');
+  for (const h of ['phil', 'alan']) {
+    const pk = read(`h/${h}.bin`); assert.ok(pk.fib?.startsWith('hd/'), h + ' has a strand groom for desktop tiers');
+    assert.ok(pk.mesh.find(m => m.alpha).under, 'cards remain beneath the strands');
+    const g = read(pk.fib), F = growFibres(g, 0.2), P = F.attrs.position.array;
+    const want = g.sets.reduce((s, x) => s + x.n * 0.2, 0); assert.ok(Math.abs(F.strands - want) < want * 0.05 + 5);
+    assert.ok(P.every(Number.isFinite)); assert.ok(F.index.array.every(i => i < P.length / 3));
+    for (let i = 0; i < P.length; i += 3) assert.ok(Math.abs(P[i + 1] - pk.fit.eye[1]) < 0.6 && Math.abs(P[i]) < 0.4, 'strands stay on the head');
+    const W = F.attrs.skinWeight.array; for (let i = 0; i < W.length; i += 4) assert.equal(W[i] + W[i + 1], 255);
+    const b = bindFibres(F, decodeMesh(pk, pk.mesh[0]));
+    if (h === 'alan') { const n = F.follow.reduce((s, x) => s + x, 0); assert.ok(b.to.filter(i => i >= 0).length > n * 0.8, 'beard strands follow the face'); }
+  }
 });

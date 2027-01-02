@@ -11,6 +11,9 @@ const one = (who, cam, o = {}) => ({ cast: [{ who, warm: 0.6, ...o }], cam });
 const sheets = [];
 
 sheets.push({ name: 'faces', cols: 4, size: [320, 320], shots: LEADS.flatMap(w => [one(w, 'head:15'), one(w, 'head:70')]) });
+sheets.push({ name: 'closeups', cols: 2, size: [720, 720], env: 'side', shots: LEADS.map(w => one(w + ':day', 'close:-20', { marks: { glasses_off: 1 } })) });
+sheets.push({ name: 'eyes', cols: 1, size: [900, 360], env: 'side', shots: LEADS.map(w => one(w + ':day', 'eyes:-10', { marks: { glasses_off: 1 } })) });
+sheets.push({ name: 'visemes', cols: 5, size: [260, 260], shots: 'sil PP FF TH DD kk CH SS nn RR aa E I O U'.split(' ').map(vis => ({ ...one('phil:day', 'close:10:0.8', { vis }), label: vis })) });
 sheets.push({ name: 'leads', cols: 7, size: [220, 380], shots: LEADS.flatMap(looks).map(w => one(w, 'full:20:0.95')) });
 sheets.push({ name: 'leadbacks', cols: 6, size: [220, 380], shots: ['phil:rough', 'stu:rough', 'alan:rough', 'alan:fitting', 'doug:sunburnt', 'phil:tux'].map(w => one(w, 'full:150:0.95')) });
 sheets.push({ name: 'variants', cols: 5, size: [280, 280], shots: ['phil:rough', 'phil:scratched', 'stu:rough', 'alan:gambler', 'doug:sunburnt', 'doug:tux'].flatMap(w => [one(w, 'head:25'), one(w, 'head:100')]) });

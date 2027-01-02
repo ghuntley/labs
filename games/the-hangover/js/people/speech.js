@@ -14,8 +14,8 @@ export const VISEME = {
   nn: { o: 0.42, tongue: 1, lipUp: 0.2, ee: 0.1 },
   RR: { o: 0.4, jaw: 'oo', oo: 0.4, ch: 0.3 },
   aa: { o: 1.15, lipUp: 0.2, lipDown: 0.1 },
-  E: { o: 0.75, jaw: 'ee', ee: 0.45, open: 0.5 },
-  I: { o: 0.5, jaw: 'ee', ee: 0.8 },
+  E: { o: 0.75, jaw: 'ee', ee: 0.35, open: 0.6 },
+  I: { o: 0.5, jaw: 'ee', ee: 0.6, open: 0.3 },
   O: { o: 0.85, jaw: 'oo', oo: 0.75 },
   U: { o: 0.45, jaw: 'oo', oo: 0.6, pucker: 0.45 },
 };
@@ -25,7 +25,7 @@ export const CHANNELS = ['open', 'oo', 'ee', 'mm', 'ff', 'ch', 'lipUp', 'lipDown
 export const SPARE = {
   ff: [['mm', 0.5], ['ee', 0.2]], ch: [['oo', 0.5], ['ee', 0.3]], lipUp: [['ee', 0.5]], lipDown: [['open', 0.25]], tongue: [],
   lookL: [], lookR: [], browUpR: [['browUp', 0.5]], browDownL: [['browDown', 0.5]], browDownR: [['browDown', 0.5]], cheek: [['squint', 0.4]],
-  sneerL: [['sneer', 0.5]], chin: [['press', 0.4]], mouthL: [], mouthR: [],
+  sneerL: [['sneer', 0.5]], chin: [['press', 0.4]], mouthL: [], mouthR: [], grin: [['ee', 0.3]],
 };
 
 // Nuance each mood lays over the expression the game chose, and how the speaker carries it.

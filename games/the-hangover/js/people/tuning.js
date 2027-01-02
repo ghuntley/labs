@@ -43,9 +43,14 @@ export const FEEL = {
   eyePerSec: 30,
   eyeMaxRad: 0.45,
   blinkEverySec: 3.6,
-  blinkSec: 0.16,
-  dartEverySec: 1.1,
+  blinkCloseSec: 0.08,     // lids fall quickly,
+  blinkHoldSec: 0.03,
+  blinkOpenSec: 0.17,      // and rise more slowly
+  dartEverySec: 1.1,       // mean time between saccades
   dartRad: 0.07,
+  saccadeBaseSec: 0.025,   // a saccade lasts this long plus
+  saccadeSecPerRad: 0.13,  // this much per radian travelled
+  microSaccadeRad: 0.006,
 
   // face
   facePerSec: 9,
@@ -102,14 +107,21 @@ export const FEEL = {
   offscreenShadowM: 6,
   faceM: [0, 7, 11, 15, 20],
   softHairM: [0, 0, 3, 5, 7],
-  groomSoftM: [0, 0, 4.5, 7, 10],
-  softHairMax: [0, 0, 3, 4, 6],
+  groomSoftM: [0, 0, 3.5, 4.5, 7],
+  softHairMax: [0, 0, 2, 3, 5],
   hairM: [6, 14, 22, 30, 40],
   gearM: [8, 12, 18, 26, 40],
   farAnimM: [8, 14, 20, 28, 40],
   texMax: [256, 768, 1536, 2048, 2048],
   faceTexMax: [256, 768, 1024, 2048, 2048],
   strandTexMax: [256, 512, 1024, 2048, 2048],
-  fineM: [0, 0, 0, 6, 10],   // within this fitted heads show their finest mesh
+  fineM: [0, 0, 0, 4.5, 8],  // within this fitted heads show their finest mesh
+  fineMax: [0, 0, 0, 3, 5],
+  strandShare: [0, 0, 0, 0.6, 1],   // share of a real strand groom grown
+  strandM: [0, 0, 0, 2.6, 4.5],     // within this real strands replace cards
+  strandMax: [0, 0, 0, 2, 3],
+  strandFullM: 1,
+  strandLeast: 0.35,       // share of the strands still drawn at strandM
+  strandMinPx: 1,          // strands are never drawn thinner than this
   keepUnused: [2, 4, 8, 14, 20],
 };

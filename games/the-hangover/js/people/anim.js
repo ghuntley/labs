@@ -496,13 +496,18 @@ export class Animator {
       qinvrot(v3, 0, r.wq, B.head * 4, v2[0] - v[0], v2[1] - v[1], v2[2] - v[2]);
       ey = clamp(Math.atan2(v3[0], v3[2]), -FEEL.eyeMaxRad, FEEL.eyeMaxRad); ep = clamp(Math.atan2(v3[1], Math.hypot(v3[0], v3[2])), -0.35, 0.35);
     }
+    this.eyeDist = w > 0 ? Math.hypot(v3[0], v3[1], v3[2]) : 0; this.eyeOn = w > 0 && this.eyeDist < 4 && !(Array.isArray(a.gaze) && !a.line);
     this.eyeYaw = this.snap ? ey : damp(this.eyeYaw, ey, FEEL.eyePerSec, dt); this.eyePitch = this.snap ? ep : damp(this.eyePitch, ep, FEEL.eyePerSec, dt);
   }
   toLocal(o, p, a) {
     const dx = p[0] - a.pos[0], dz = p[2] - a.pos[2], s = Math.sin(a.heading || 0), c = Math.cos(a.heading || 0);
     o[0] = dx * c - dz * s; o[1] = p[1] - a.pos[1]; o[2] = dx * s + dz * c; return o;
   }
-  eyes(dx, dy) { for (const S of SIDE) qeuler(this.rig.q, S.eye * 4, -(this.eyePitch + dy), this.eyeYaw + dx, 0); }
+  eyes(dx, dy) {
+    // the eyes converge on what they look at
+    const v = this.eyeDist > 0 ? Math.min(0.08, (this.F.head?.eye?.[0] || 0.032) / Math.max(this.eyeDist, 0.3)) : 0.01;
+    for (const S of SIDE) qeuler(this.rig.q, S.eye * 4, -(this.eyePitch + dy), this.eyeYaw + dx - S.sg * v, 0);
+  }
 
   reachFor(dt, a) {
     for (let s = 0; s < 2; s++) {

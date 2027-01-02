@@ -20,10 +20,11 @@ export function decodeMesh(pk, m) {
   if (m.alpha) out.attrs.ppT = new THREE.BufferAttribute(strands(pos, uv, v[k + '.i']), 3);
   if (v[k + '.x']) out.attrs.ppX = new THREE.BufferAttribute(v[k + '.x'], 4, true);
   // Both levels of detail share one index buffer; swapping buffers on a live geometry is unreliable.
-  const I = v[k + '.i'], Lo = v[k + '.l'], Mid = v[k + '.d'];
-  out.mid = 0;
+  const I = v[k + '.i'], Lo = v[k + '.l'], Mid = v[k + '.d'], Un = v[k + '.u'];
+  out.mid = 0; out.under = 0;
   if (Lo && Mid) {
-    const all = new I.constructor(I.length + Lo.length + Mid.length); all.set(I); all.set(Lo, I.length); all.set(Mid, I.length + Lo.length);
+    const all = new I.constructor(I.length + Lo.length + Mid.length + (Un ? Un.length : 0)); all.set(I); all.set(Lo, I.length); all.set(Mid, I.length + Lo.length);
+    if (Un) { all.set(Un, I.length + Lo.length + Mid.length); out.under = Un.length; }
     out.index = new THREE.BufferAttribute(all, 1); out.far = Lo.length; out.mid = Mid.length;
   } else if (Lo) { const both = new I.constructor(I.length + Lo.length); both.set(I); both.set(Lo, I.length); out.index = new THREE.BufferAttribute(both, 1); out.far = Lo.length; }
   else out.index = new THREE.BufferAttribute(I, 1);
@@ -95,21 +96,36 @@ export function geometry(mesh, own) {
   return g;
 }
 
-// level 0 full, 1 far, 2 the middle level where a mesh has one.
+// level 0 full, 1 far, 2 the middle level where a mesh has one, 3 what stays beneath real strands.
 export function setLevel(g, mesh, far) {
   if (!mesh.far) return;
-  if (far === 2 && mesh.mid) g.setDrawRange(mesh.near + mesh.far, mesh.mid); else if (far === 1) g.setDrawRange(mesh.near, mesh.far); else g.setDrawRange(0, mesh.near);
+  if (far === 3 && mesh.under) g.setDrawRange(mesh.near + mesh.far + mesh.mid, mesh.under);
+  else if (far === 2 && mesh.mid) g.setDrawRange(mesh.near + mesh.far, mesh.mid); else if (far === 1) g.setDrawRange(mesh.near, mesh.far); else g.setDrawRange(0, mesh.near);
 }
 
 // Shadows are cast by the cheaper level of detail. A mesh kept only for its shadow draws nothing to the camera.
-export function cheapShadow(m, mesh) {
-  let s = 0, c = 0; const g = m.geometry, u = m.userData;
+// `main` is the camera that looks at the scene; any other (a mirror) sees a cheaper level, or nothing where `u.skip`.
+export function cheapShadow(m, mesh, main = null) {
+  let s = 0, c = 0, swapped = false; const g = m.geometry, u = m.userData;
   if (mesh.far) {
-    m.onBeforeShadow = () => { s = g.drawRange.start; c = g.drawRange.count; if (!u.fine) g.setDrawRange(mesh.near, mesh.far); else if (mesh.mid && u.fine === 2) g.setDrawRange(mesh.near + mesh.far, mesh.mid); };
+    m.onBeforeShadow = (r, o, cam, sc) => {
+      s = g.drawRange.start; c = g.drawRange.count;
+      // only a close shadow map resolves the middle level of a head
+      if (u.fine === 2 && mesh.mid && sc?.isOrthographicCamera && sc.right - sc.left < 24) g.setDrawRange(mesh.near + mesh.far, mesh.mid);
+      else if (u.fine !== true) g.setDrawRange(mesh.near, mesh.far);
+    };
     m.onAfterShadow = () => g.setDrawRange(s, c);
   }
-  m.onBeforeRender = () => { if (u.unseen) { s = g.drawRange.start; c = g.drawRange.count; g.setDrawRange(0, 0); } };
-  m.onAfterRender = () => { if (u.unseen) g.setDrawRange(s, c); };
+  m.onBeforeRender = (r, sc, cam) => {
+    const other = main && cam !== main;
+    swapped = !!u.unseen || (other && (u.skip || u.cheap || (mesh.mid && g.drawRange.start === 0)));
+    if (!swapped) return;
+    s = g.drawRange.start; c = g.drawRange.count;
+    if (u.unseen || u.skip) g.setDrawRange(0, 0);
+    else if (u.cheap && mesh.far) g.setDrawRange(mesh.near, mesh.far);
+    else g.setDrawRange(mesh.near + mesh.far, mesh.mid);
+  };
+  m.onAfterRender = () => { if (swapped) { g.setDrawRange(s, c); swapped = false; } };
 }
 
 // Mixes facial shapes on the CPU; only the vertices that move are touched.

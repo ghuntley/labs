@@ -128,8 +128,8 @@ def save_sheet():
 # ------------------------------------------------------------------ cards
 class Cards:
     def __init__(s, seed=0):
-        s.V, s.N, s.UV, s.T, s.M, s.F, s.A = [], [], [], [], [], [], []; s.n = 0; s.rng = np.random.default_rng(seed); s.R = []
-    def add(s, P, N, width, cell, depth=1., ao=1., sway=0., fade=(.3, .2), tilt=0., taper=.6, base=.7, arch=0., mid=True, far=False, root=None, tone=None):
+        s.V, s.N, s.UV, s.T, s.M, s.F, s.A, s.U = [], [], [], [], [], [], [], []; s.n = 0; s.rng = np.random.default_rng(seed); s.R = []
+    def add(s, P, N, width, cell, depth=1., ao=1., sway=0., fade=(.3, .2), tilt=0., taper=.6, base=.7, arch=0., mid=True, far=False, root=None, tone=None, under=False):
         k = len(P); t = np.linspace(0, 1, k); d = norm(np.gradient(P, axis=0)); side = norm(np.cross(d, N)); up = norm(np.cross(side, d))
         if tilt: side = norm(side * np.cos(tilt) + up * np.sin(tilt))
         w = width * (1 - (1 - taper) * t ** 1.5) * (base + (1 - base) * ss(0, .2, t))
@@ -146,6 +146,7 @@ class Cards:
         s.T.append(quads(np.arange(k), range(C)))
         half = np.unique(np.r_[np.arange(0, k - 1, 2 if k > 4 else 1), k - 1])
         if mid: s.M.append(quads(half, [0, C - 1]))
+        if under: s.U.append(quads(half, [0, C - 1]))
         if far: s.F.append(quads(np.unique(np.r_[np.arange(0, k - 1, 3 if k > 5 else 2), k - 1]), [0, C - 1]))
         fd = np.asarray(fade) if len(fade) == k and k != 2 else np.maximum(fade[0] * (1 - ss(0, .3, t)), fade[1] * ss(.6, 1, t))
         ramp = lambda v: np.broadcast_to(v, (k,))
@@ -156,7 +157,7 @@ class Cards:
         V = np.concatenate(s.V); A = np.concatenate(s.A); cat = lambda L: np.concatenate(L) if L else np.zeros((0, 3), int)
         p = Part(name, V, np.concatenate(s.T), np.concatenate(s.UV), rigid(len(V), 'head'), norm(np.concatenate(s.N)), kind='hair', alpha=True)
         p.ao, p.aux, p.aux2 = A[:, 0], A[:, 1], A[:, 2]; p.x = np.c_[A[:, 3], A[:, 4], A[:, 5], np.zeros(len(V))]
-        p.roots = np.concatenate(s.R); p.midI, p.farI = cat(s.M), cat(s.F); p.vtint = np.full(len(V), tint); return p
+        p.roots = np.concatenate(s.R); p.midI, p.farI, p.underI = cat(s.M), cat(s.F), cat(s.U); p.vtint = np.full(len(V), tint); return p
 
 
 SHORT = ['short', 'crop', 'tuft3', 'edge']
@@ -188,7 +189,7 @@ class Groom:
     line(q): > 0 where hair grows.  thick(q, az, e): depth of the mass.  flow(q, t): combing direction.
     length(q, e): strand length.  hem(az): height below which strands stop, or None."""
     def __init__(s, h, line, thick, flow, length, hem=None, seed=1, hang=0., taper=.3, flare=0., drop=.22, rise=.03, stop=None, lump=.2):
-        s.h, s.seed, s.line, s.flow, s.length, s.hem, s.stop = h, seed, line, flow, length, hem, stop; s.clip = False
+        s.h, s.seed, s.line, s.flow, s.length, s.hem, s.stop = h, seed, line, flow, length, hem, stop; s.clip = False; s.dress = None
         s.rng = np.random.default_rng(seed); v = s.vol = Volume(h, drop); s.k = v.k
         def th(q, az, m):
             e = line(q); return np.maximum(thick(q, az, e) * (.2 + .8 * ss(-.005, rise, e)) * (1 + lump * fbm3(q * 14, seed + 3, 2)), .0015)
@@ -211,13 +212,16 @@ class Groom:
         if s.clip: d1 = d1 * mix(.35 + .65 * ss(0, .05, e), 1, ss(.0, .04, q0[:, 1]))
         P = v.trace(az, m, L, lambda q, t: norm(s.flow(q, t)) + J, np.full(n, f0), d1, seg=seg, rise=rise, stop=stop if (s.hem or s.stop) else None, stiff=stiff)
         return even(P, seg), g, q0
-    def group(s, n=80, mess=1.):
+    def group(s, n=80, mess=1., rough=1.):
         v, rng = s.vol, s.rng; az, m = roots(v, n, s.where, s.seed + 11); s.C = v.rel(v.at(az, m, 0)); n = len(s.C); s.tree = cKDTree(s.C)
         s.cl, s.ce, s.cj = rng.normal(0, 1, n), rng.normal(0, 1, n), rng.normal(0, .22 * mess, (n, 3))
-        s.cd, s.cp, s.ct, s.ca = rng.uniform(-.12, .12, n), rng.uniform(0, 6.28, n), rng.random(n), rng.uniform(.6, 1.4, n)
+        s.cd, s.cp, s.ct, s.ca = rng.uniform(-.12, .12, n) * rough, rng.uniform(0, 6.28, n), rng.random(n), rng.uniform(.6, 1.4, n)
         s.cf = rng.uniform(-.3, .7, n)
         return s
     def clumps(s, q): return s.tree.query(q)[1]
+    def finish(s, P, g, f1):
+        """Lets a style shape its locks once grown."""
+        return s.dress(P, g, f1) if s.dress else P
 
     def bake(s, n=24000, col=None, amt=.95, soft=.012, shade=.8, length=.5, gather=.5, taper=1.):
         """Paints the grown strands into the scalp's texture."""
@@ -237,10 +241,10 @@ class Groom:
         D = cv2.resize(s.line(q.astype(float)).astype(np.float32), (N, N))
         keep = h.outer * (1 - np.clip(h.ears * 1.5, 0, 1))
         lowq = cv2.resize(ss(.03, -.03, q[..., 1]).astype(np.float32), (N, N)) * taper
-        core = ss(-soft * .3, soft * 2.2, D / (1 + 1.5 * lowq)) * keep; a = np.clip(a, 0, 1) * keep * (1 - .5 * lowq * (1 - core))
+        core = ss(-soft * .1, soft * 2.6, D / (1 + 1.5 * lowq)) * keep; a = np.clip(a, 0, 1) * keep * (1 - .5 * lowq * (1 - core))
         tone = np.where(a > .05, c / np.maximum(a, .05), 1.)
         tone = mix(.8, np.clip(tone, .5, 1.5), np.clip(a * 2, 0, 1))
-        m = np.clip(np.maximum(core, a * .9), 0, 1) * amt
+        m = np.clip(np.maximum(core, a * .9 * (.5 + .5 * ss(-soft, soft, D))), 0, 1) * amt
         # a soft shadow of roots reaches past the line
         h.mul(ss(-soft * 1.5, soft, D) * keep * .5, [.84, .82, .82])
         h.col = over(h.col, np.clip(col * (shade * tone)[..., None], 0, 1), m).astype(np.float32)
@@ -263,14 +267,14 @@ class Groom:
             az, m, _ = v.coord(P); Nn = v.normal(az, m); t = np.linspace(0, 1, P.shape[1])[None, :, None]
             P = P + Nn * (s.cf[g][:, None, None] * flick * k * mess * ss(.5, 1, t) * top)
             if wave: P = groom.waves(v, P, wave * s.ca[g], wavelen, s.cp[g] + rng.normal(0, .35, len(g)), .45)
-            P = even(outside(v, P, .0015), seg); L = along(P)[:, -1]
+            P = even(outside(v, s.finish(P, g, f1), .0015), seg); L = along(P)[:, -1]
             for i in range(len(P)):
                 if L[i] < .008 * k: continue
                 az, m, _ = v.coord(P[i]); nn = norm(v.normal(az, m) + [0, .12, 0])
                 tt = np.linspace(0, 1, seg); dep = np.clip((f1 + s.cd[g[i]]) * (.7 + .3 * ss(0, .5, tt)), 0, 1)
                 cs = SHORT if L[i] < .045 * k and cells[0] not in ('crop', 'tuft', 'tuft2') and seg > 5 else cells
                 C.add(P[i], nn, min(wd * width * k, L[i] * .6) * rng.uniform(.8, 1.25), cs[rng.integers(len(cs))], dep, 1., sway * min(1, L[i] / (.15 * k)),
-                      (.45 + .2 * top, .15 + .25 * top + (.4 if clip and q0[i, 1] < -.02 else 0)), rng.normal(0, tilt), .55, mid=i % mid == 0, far=bool(far) and i % far == 0, arch=.18 if li in (1, 2) and i % 2 == 0 else 0,
+                      (.45 + .2 * top, .15 + .25 * top + (.4 if clip and q0[i, 1] < -.02 else 0)), rng.normal(0, tilt), .55, mid=i % mid == 0, far=bool(far) and i % far == 0, under=li == 0 and (i % 2 == 0 or not clip), arch=.18 if li == 2 and i % 3 == 0 else 0,
                       tone=float(np.clip(s.ct[g[i]] * .7 + rng.random() * .3, 0, 1)))
         if edge:
             # fine hairs rooted on the hairline itself
@@ -284,25 +288,28 @@ class Groom:
         if fly:
             P, g, q0 = s.grow(int(n * fly), .8, 1.15, where, seg=12, scale=1., jit=.25, slack=slack)
             if len(P):
-                P = even(outside(v, groom.waves(v, P, .006 + wave, .06, rng.uniform(0, 6, len(P)), .8), .004), 7)
+                P = even(outside(v, groom.waves(v, P, .004 + wave * .5, .08, rng.uniform(0, 6, len(P)), .5), .004), 7)
                 for i in range(len(P)):
                     az, m, _ = v.coord(P[i]); C.add(P[i], v.normal(az, m), .02 * k, ['fly', 'wisp'][rng.integers(2)], 1., 1., sway * 1.5, (.6, .4), rng.normal(0, .5), mid=False)
         return s
 
-    def wear(s, col, gain=1.):
+    def wear(s, col, gain=1., real=None):
         h = s.h; h.haircol = np.clip(hexc(col) * gain, 0, 1).astype(np.float32)
-        p = s.C_.part('hair'); p.W = h.hang(p.v, p.aux * .5); h.cards.append(p); h.groom = s; return p
+        p = s.C_.part('hair'); p.W = h.hang(p.v, p.aux * .5); h.cards.append(p); h.groom = s
+        if real is not None and h.opt.get('real', True):
+            import fibres; fibres.scalp(s, **{'grey': h.opt.get('grey', 0.), **real})
+        return p
 
 
 # ------------------------------------------------------------------ beards
-def beard(h, col, n=1100, thick=.012, drop=.026, length=.04, cheek=0., neck=-.012, soft=.018, stache=1., wave=1., width=.014, keep=.5, only=None, seed=None, fill_=.4):
+def beard(h, col, n=1100, thick=.012, drop=.026, length=.04, cheek=0., neck=-.012, soft=.018, stache=1., wave=1., width=.014, keep=.5, only=None, seed=None, fill_=.4, real=None, clear=.003, light=1.):
     """A beard grown from the jaw. `keep` is how much of the portrait's own beard shows through the paint."""
     import emote
     from groom import Jaw, beard_zone, strokes, on_jaw
     col = hexc(col); k = h.k; seed = h.seed if seed is None else seed; rng = np.random.default_rng(seed); J = h.jaw(); h.beardcol = col; N = h.N
     wob = lambda P: fbm3((P - h.mouth) / k * 40, seed + 1, 2) * .005
     def zone(P):
-        d, lips = beard_zone(h, J, P, cheek, neck)
+        d, lips = beard_zone(h, J, P, cheek, neck); lips = lips - clear
         if only: d = np.minimum(d, only((P - h.mouth) / k))
         return d + wob(P), lips
     G_ = 512; dg, lg = zone(cv2.resize(h.pos, (G_, G_), interpolation=cv2.INTER_AREA).reshape(-1, 3).astype(float))
@@ -315,7 +322,7 @@ def beard(h, col, n=1100, thick=.012, drop=.026, length=.04, cheek=0., neck=-.01
     A1, G1, A2, G2 = fetch(a1), fetch(g1), fetch(a2), fetch(g2)
     lipm = (ss(-.003, .003, LP) * (1 - np.clip(h.lips * 1.3, 0, 1) * .9)).astype(np.float32); ok = lipm * h.outer * ss(-.005, .02, h.nh)
     core = ss(-soft * .2, soft * 1.8, D); edge = ss(-soft * 1.3, soft * .6, D)
-    cover = np.clip(np.maximum(core * .92, edge * np.clip(A1 * 1.2 + A2 * .3, 0, 1) * .75), 0, 1) * ok
+    cover = np.clip(np.maximum(core * .92, edge * np.clip(A1 * 1.2 + A2 * .3, 0, 1) * .75), 0, 1) * ok * ss(-.002, .006, LP)
     haze = ss(-soft * 1.8, soft * .3, D) * ok * ss(-.03, -.005, D + .03 * (1 - np.clip(h.nw * 2, 0, 1)))
     photo = np.clip(h.seen, 0, 1) * keep
     h.col = over(h.col, h.col * [.76, .74, .78], haze * .7 * (1 - photo)); h.col = over(h.col, col, haze * .2 * (1 - photo))
@@ -323,9 +330,11 @@ def beard(h, col, n=1100, thick=.012, drop=.026, length=.04, cheek=0., neck=-.01
     paint = np.clip(col * (.25 + 1. * tone)[..., None], 0, 1)
     # where the portrait shows beard, its own light and dark lead
     pl = lum(h.col); pm = np.median(pl[(core > .8) & (h.seen > .5)]) if ((core > .8) & (h.seen > .5)).sum() > 100 else 1
-    paint = mix(paint, np.clip(col * np.clip(pl / max(pm, .03), .55, 1.6)[..., None] * .9, 0, 1), photo[..., None])
+    paint = mix(paint, np.clip(col * np.clip(pl / max(pm, .03), .6, 1.6)[..., None] * .9, 0, 1), photo[..., None]) * light
     h.col = over(h.col, paint, cover * (1 - .5 * photo * (1 - core))).astype(np.float32)
-    h.hgt = h.hgt * (1 - core * ok) + (A1 * .5 + A2 * .6) * cover; h.matte = np.maximum(h.matte, np.maximum(cover, haze * .5)); h.beardm = cover
+    # lips framed by a beard are quieter
+    ll = lum(h.col)[..., None]; h.col = mix(h.col, (ll + (h.col - ll) * .7) * .9, (h.lips * .8)[..., None]).astype(np.float32)
+    h.hgt = h.hgt * (1 - core * ok) + (A1 * .3 + A2 * .4) * cover * ss(.0, .03, h.nh); h.matte = np.maximum(h.matte, np.maximum(cover, haze * .5)); h.beardm = cover
     h.cav = mix(h.cav, 1., core * ok)
 
     i, V, T, Nn = h.surface(); A = adjacency(len(V), T); d, l = zone(V); q = (V - h.mouth) / k
@@ -352,7 +361,7 @@ def beard(h, col, n=1100, thick=.012, drop=.026, length=.04, cheek=0., neck=-.01
     M = n * 14; az = rng.uniform(-J.ear, J.ear, M); y = rng.uniform(-.1, .09, M); r0 = J2.look(J2.raw, az, y); Rt = J2.at(az, y, r0)
     d, l = zone(Rt); c = ss(-soft * .7, soft * 1.3, d) * ss(-.001, .006, l) * ss(J.jaw(az) - .012, J.jaw(az) + .004, y)
     qq = (Rt - h.mouth) / k; near = (np.abs(qq[:, 0]) < mw + .008) & (qq[:, 1] > -.025)
-    kp = np.where(rng.random(M) < np.where(near, c ** .8, c ** 1.6 * .6) * (r0 / (.1 * k)))[0][:n]
+    kp = np.where(rng.random(M) < np.where(near, c ** .8, c ** 1.3 * .7) * (r0 / (.1 * k)))[0][:n]
     az, y, r0, Rt, c = az[kp], y[kp], r0[kp], Rt[kp], c[kp]; n = len(c); q = (Rt - h.mouth) / k
     Nr = norm(norm(relax(Nn, A, 10, .5))[h._tree.query(Rt, k=6)[1]].mean(1))
     must = (q[:, 1] > -.001) & (np.abs(q[:, 0]) < mw + .004)
@@ -360,31 +369,49 @@ def beard(h, col, n=1100, thick=.012, drop=.026, length=.04, cheek=0., neck=-.01
     gi = cKDTree(Rt[rng.choice(n, max(n // 12, 1), replace=False)]).query(Rt)[1]; ng = gi.max() + 1
     gd_, gt_, gl_ = rng.normal(0, .2, ng), rng.random(ng), rng.normal(0, .15, ng)
     L = length * (.4 + .6 * c) * (.55 + .7 * low * (.4 + .6 * chin)) * rng.uniform(.8, 1.2, n) * (1 + gl_[gi]) * mix(1, .55, ss(J.ear - .6, J.ear - .15, np.abs(az)))
-    L = np.where(must, np.minimum(.02 * stache * rng.uniform(.8, 1.25, n), (q[:, 1] + .003 + .012 * ss(.6, 1.2, np.abs(q[:, 0]) / mw)) * 1.3), L)
+    L = np.where(must, np.minimum(.02 * stache * rng.uniform(.8, 1.25, n), (q[:, 1] - clear - .001 + .012 * ss(.6, 1.2, np.abs(q[:, 0]) / mw)) * 1.25), L)
     f1 = rng.uniform(.45, 1.08, n) * (.5 + .5 * c); sg = np.sign(q[:, 0] + 1e-5)
     da = np.where(must, sg * (.5 + .8 * np.abs(q[:, 0]) / mw), sg * .25 * ss(.06, .025, np.abs(q[:, 0])) * (q[:, 1] > -.02) - sg * .45 * low) + rng.normal(0, .1, n) + gd_[gi] * wave
     dd = np.hypot(da, 1.); da, dy = da / dd, -1 / dd
     seg = 4; t = np.linspace(0, 1, seg + 1); ph = rng.uniform(0, 6.28, ng)[gi][:, None]
     L = np.minimum(np.maximum(L, .008), np.maximum(y - (hem(az) + rng.normal(0, .007, n) + gl_[gi] * .03), .012) / -dy)
+    L = np.where(must, np.maximum(np.minimum(L, (q[:, 1] - clear + .012 * ss(.6, 1.2, np.abs(q[:, 0]) / mw)) / -dy), .005), L)
     aa = az[:, None] + (da[:, None] * L[:, None] * t + .0018 * wave * np.sin(t * 6 + ph) * t) / .1; yy = y[:, None] + dy[:, None] * L[:, None] * t
     base = J2.look(J2.skin, aa, yy); out = J2.look(O, aa, yy)
     rr = np.maximum(base + (out - base) * f1[:, None] * np.sin(np.minimum(t * 1.6, 1) * 1.57), base + .0012 * k * (t > 0)); rr[:, 0] = r0 - .0008 * k
-    Pts = J2.at(aa, yy, rr); _, lp = beard_zone(h, J, Pts.reshape(-1, 3), cheek, neck); lp = lp.reshape(n, seg + 1)
+    Pts = J2.at(aa, yy, rr); _, lp = zone(Pts.reshape(-1, 3)); lp = lp.reshape(n, seg + 1)
     C = Cards(seed); centre = h.mouth + np.array([0, .0, -.09]) * k
     for cnt, j in enumerate(np.argsort(f1)):
         Pj = Pts[j]; bad = np.where(lp[j, 1:] < (-9 if must[j] else 0.))[0]
         if len(bad):
             if bad[0] < 1: continue
             Pj = even(Pj[None, :bad[0] + 1], seg + 1)[0]
-        nj = norm(norm(Pj - centre) * .6 + Nr[j] * .4 + [0, .2, .15]); e_ = 1 - c[j]
+        nj = norm(norm(Pj - centre) * .6 + Nr[j] * .4 + [0, .35, .2]); e_ = 1 - c[j]
         cs = ['stache', 'tuft2', 'short'] if must[j] else ['sparse', 'sparse2', 'fuzz', 'beard2'] if e_ > .4 else ['beard', 'beard2', 'beard3', 'beard']
         wd = width * (.85 + .4 * low[j]) * k * rng.uniform(.75, 1.25) * (.7 if must[j] else 1)
-        C.add(Pj, nj, wd, cs[rng.integers(len(cs))], np.clip(.5 + .5 * f1[j], 0, 1) * (.8 + .2 * t), 1., .03 * low[j], np.maximum((.5 + .3 * e_) * (1 - ss(0, .4, t)), (.35 + .3 * e_) * ss(.4, 1, t)) + .1 * e_,
-              rng.normal(0, .25), .55, mid=cnt % 3 == 0, far=cnt % 8 == 0 and e_ < .3, root=Rt[j], tone=float(gt_[gi[j]]))
+        C.add(Pj, nj, wd, cs[rng.integers(len(cs))], np.clip(.6 + .4 * f1[j], 0, 1) * (.85 + .15 * t), 1., .03 * low[j], np.maximum((.5 + .3 * e_) * (1 - ss(0, .4, t)), (.35 + .3 * e_) * ss(.4, 1, t)) + .1 * e_,
+              rng.normal(0, .25), .55, mid=cnt % 3 == 0, far=cnt % 8 == 0 and e_ < .3, under=cnt % 3 == 0 and e_ < .4 and f1[j] < .85, root=Rt[j], tone=float(gt_[gi[j]]))
     p = C.part('beard', 2); p.W, E = h.follow(p.roots, 8)
     p.W = p.W * .6 + rigid(len(p.v), 'head') * .4
     p.E = {s_: e for s_, e in E.items() if s_ in emote.LOWER and s_ not in ('cheek', 'mouthL', 'mouthR', 'sneerL', 'lipUp') and np.abs(e).max() > 1.5e-3}
-    h.cards.append(p); return p
+    h.cards.append(p)
+    if real is not False and h.opt.get('real', True):
+        import fibres
+        Q = Pts.copy(); ok = np.ones(n, bool)
+        for j in range(n):
+            bad = np.where(lp[j, 1:] < (-9 if must[j] else 0.))[0]
+            if len(bad):
+                if bad[0] < 1: ok[j] = False
+                else: Q[j] = even(Q[j:j + 1, :bad[0] + 1], seg + 1)[0]
+        Q = even(Q[ok], 5); R_ = Rt[ok]
+        # real strands stand out from the skin and end at uneven depths, so the outline is ragged
+        tt = np.linspace(0, 1, 5)[None, :, None]; outw = norm(Q - centre)
+        Q = Q + outw * (rng.uniform(-.2, 1., (len(Q), 1, 1)) * .004 * k * tt ** 1.5 * (.4 + .6 * low[ok])[:, None, None])
+        Q[:, :, 1] -= (rng.uniform(0, 1, (len(Q), 1)) * .006 * k * tt[..., 0] ** 2 * (low[ok] * chin[ok])[:, None]); Nq = norm(norm(Q - centre) * .6 + Nr[ok][:, None] * .4 + [0, .35, .2])
+        W_, _ = h.follow(R_, 8); W_ = W_ * .6 + rigid(len(R_), 'head') * .4
+        o = dict(n=int(5000 * min(1, n / 1000)), width=.0007 * k, clump=.4, frizz=.0012 * k, vary=.4, sway=.02, flat=.8, grey=h.opt.get('grey', 0.), taper=.7); o.update(real or {})
+        fibres.add(h, 'beard', Q, Nq, np.clip(.55 + .45 * f1[ok], 0, 1), gt_[gi[ok]], np.clip(fibres.spacing(Q) * 1.2, .0015, .006), W_, R_, True, .35 + .65 * c[ok], **o)
+    return p
 
 
 # ------------------------------------------------------------------ brows
@@ -403,6 +430,13 @@ def brows(h, n=60, length=.007, lift=.0008, amt=.6, col=None):
         Q[:, 2] = h.fzs(Q[:, 0], Q[:, 1]) + lift * k * (.2 + t[:, 0])
         nn = norm(Q - h.skull)
         C.add(Q, nn, .004 * k, ['brow', 'brow2'][rng.integers(2)], 1., 1., 0, np.full(4, 1 - .8 * amt), 0, .8, mid=False, root=p)
+    if h.opt.get('real', True):
+        import fibres
+        pick = rng.choice(len(P), 260, p=w / w.sum()); R_ = P[pick]; sg = np.sign(R_[:, 0]); u = np.clip((np.abs(R_[:, 0]) - .012 * k) / (.045 * k), 0, 1)
+        d = norm(np.stack([sg * (.5 + 1.2 * u), .8 * (1 - u) ** 2 - .35 * ss(.55, 1, u) + rng.normal(0, .12, len(u)), 0 * u], 1))
+        t = np.linspace(0, 1, 4)[None, :, None]; Q = R_[:, None] + d[:, None] * t * (length * k * rng.uniform(.6, 1.3, len(u)))[:, None, None]
+        Q[..., 2] = h.fzs(Q[..., 0], Q[..., 1]) + lift * k * (.1 + 1.2 * t[..., 0])
+        fibres.add(h, 'brow', Q, norm(Q - h.skull), 1., .5, .0012 * k, None, R_, True, w[pick], n=700, width=.00022 * k, clump=.3, frizz=.0003 * k, vary=.4, flat=.3, taper=.7, fade=max(0, .6 - .5 * amt))
     p = C.part('brow', 4); p.W, E = h.follow(p.roots, 4)
     p.E = {s_: e for s_, e in E.items() if np.abs(e).max() > 5e-4}
     h.cards.append(p); return p

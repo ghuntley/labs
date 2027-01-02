@@ -54,10 +54,13 @@ def regions():
         t, hit, _ = occ.cast(V[i] - N[i] * .0008, -N[i], .06); th = np.full(H.n, .06); th[i] = np.where(hit >= 0, t, .06)
         th = G.ease(th, 3)
         ear = R['ears'] * np.maximum(ss(.03, .006, th), .7 * ss(.07, .082, np.abs(V[:, 0])))
-        R['thin'] = np.clip(np.maximum.reduce([G.ease(ear, 2) * 1.1, blob(V, [.016, .261, .13], [.008, .008, .012]) * .55,
-                                               blob(V, [0, .264, .145], [.01, .009, .01]) * .25, np.exp(-(R['dup'] / .006) ** 2) * .2]), 0, 1) * ext
+        R['thin'] = np.clip(np.maximum.reduce([G.ease(ear, 2) * (.4 + .6 * ss(.012, .003, th)), blob(V, [.016, .261, .13], [.007, .007, .01]) * .3]), 0, 1) * ext
+        # how tightly the skin curves, for how far light spreads through it
+        A = G.adj().tocoo(); d = V[A.col] - V[A.row]; kk = ((N[A.col] - N[A.row]) * d).sum(1) / ((d * d).sum(1) + 1e-10)
+        cv = np.bincount(A.row, np.clip(kk, -200, 200), H.n) / np.maximum(np.bincount(A.row, minlength=H.n), 1)
+        R['curve'] = ss(4, 60, G.ease(cv, 10)) * ext
         return {k: v.astype(np.float32) for k, v in R.items()}
-    return G.cached('regions1', make)
+    return G.cached('regions3', make)
 
 
 @functools.lru_cache(2)
@@ -246,20 +249,26 @@ def wrinkles(n=1024):
 
 
 def pores(n=512):
-    """Tileable micro skin: normal in red and green, height in blue."""
+    """Tileable micro skin: normal in red and green, height in blue. Pores of uneven size and spacing sit in
+    a net of fine, broken creases."""
     rng = np.random.default_rng(3)
-    def cells(c, seed):
-        r = np.random.default_rng(seed); pts = (np.stack(np.meshgrid(np.arange(c), np.arange(c)), -1).reshape(-1, 2) + r.random((c * c, 2))) / c
-        g = (np.stack(np.meshgrid(np.arange(n), np.arange(n)), -1).reshape(-1, 2) + .5) / n
-        d, i = cKDTree(pts, boxsize=1).query(g, k=2); return (d[:, 0] * c).reshape(n, n), (d[:, 1] * c).reshape(n, n), (i[:, 0]).reshape(n, n)
-    d1, _, i1 = cells(40, 3); e1, e2, _ = cells(16, 4)
-    var = rng.uniform(.3, 1, i1.max() + 1)[i1]
-    h = -np.exp(-(d1 / .22) ** 2) * var - np.exp(-((e2 - e1) / .08) ** 2) * .3 * np.clip(.5 + .5 * noise(n, 20, 8), 0, 1) + noise(n, 3, 5) * .12 + noise(n, 10, 6) * .1
-    h = ndimage.gaussian_filter(h, 1.1, mode='wrap')
+    g = (np.stack(np.meshgrid(np.arange(n), np.arange(n)), -1).reshape(-1, 2) + .5) / n
+    warp = np.stack([noise(n, 14, 21), noise(n, 14, 22)], -1).reshape(-1, 2) * .006
+    def cells(c, seed, w=0.):
+        r = np.random.default_rng(seed); pts = r.random((c * c, 2))
+        d, i = cKDTree(pts, boxsize=1).query((g + warp * w) % 1, k=2); return (d[:, 0] * c).reshape(n, n), (d[:, 1] * c).reshape(n, n), (i[:, 0]).reshape(n, n)
+    d1, _, i1 = cells(44, 3, .3); e1, e2, _ = cells(18, 4, 1.); f1, f2, _ = cells(34, 9, .7)
+    m = i1.max() + 1; var = (rng.uniform(.15, 1, m) ** 1.5 * (rng.random(m) > .25))[i1]; size = rng.uniform(.1, .24, m)[i1]
+    patch = np.clip(.6 + .4 * noise(n, 40, 8), 0, 1)
+    crease = np.exp(-((e2 - e1) / .07) ** 2) * .28 * np.clip(.4 + .6 * noise(n, 24, 11), 0, 1) + np.exp(-((f2 - f1) / .1) ** 2) * .14 * np.clip(.5 + .5 * noise(n, 16, 12), 0, 1)
+    h = -np.exp(-(d1 / size) ** 2) * var * patch - crease + noise(n, 2.5, 5) * .1 + noise(n, 9, 6) * .12
+    h = ndimage.gaussian_filter(h, 1., mode='wrap')
     gx = (np.roll(h, -1, 1) - np.roll(h, 1, 1)) / 2; gy = (np.roll(h, -1, 0) - np.roll(h, 1, 0)) / 2
-    return np.stack([.5 - gx * 1.6, .5 + gy * 1.6, np.clip(.6 + h * .5, 0, 1)], -1)
+    return np.stack([.5 - gx * 1.8, .5 + gy * 1.8, np.clip(.6 + h * .6, 0, 1)], -1)
 
 
 def save_common():
-    if os.path.exists(f'{OUT}/skin/pores.webp') and not os.environ.get('RESHEET'): return 0
-    return save(wrinkles(), 'skin/wrinkle.webp', 88) + save(pores(), 'skin/pores.webp', 90)
+    import hashlib, inspect
+    key = hashlib.sha1((inspect.getsource(pores) + inspect.getsource(wrinkles)).encode()).hexdigest(); stamp = f'{WORK}/common_{hashlib.sha1(OUT.encode()).hexdigest()[:8]}.key'
+    if os.path.exists(f'{OUT}/skin/pores.webp') and os.path.exists(stamp) and open(stamp).read() == key: return 0
+    n = save(wrinkles(), 'skin/wrinkle.webp', 88) + save(pores(), 'skin/pores.webp', 90); open(stamp, 'w').write(key); return n

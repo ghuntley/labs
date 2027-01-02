@@ -16,10 +16,12 @@ import { buildGear, palette, GEAR, chestFit } from './gear.js';
 import { measureBaby } from './drape.js';
 import { resolve, wanted, voiceOf, GENERIC } from './casting.js';
 import { makeCrowd, crowdKit } from './crowd.js';
+import { growFibres, bindFibres, follower, fibreGeometry, thinFibres } from './fibres.js';
 
 const DIR = 'assets/people/';
 let babyFit = null; // measured once from the baby model in use
 const LEADS = new Set(['phil', 'stu', 'alan', 'doug']);
+const FRAMED = [B.head, B.hips, B.handL, B.handR, B.footL, B.footR];
 const srgb = a => new THREE.Color().setRGB(a[0], a[1], a[2], THREE.SRGBColorSpace);
 
 export async function createPeople(R) {
@@ -52,17 +54,18 @@ export async function createPeople(R) {
         if (pk.real && lv >= 3) pk.hairTex = 'hd/strands.webp';
         // a variant of a fitted head borrows the head's shape and maps
         const from = pk.base ? part('h', pk.base) : null; if (from) { from.refs++; e.from = from; }
-        const [map, nrm, hair, cav, base] = await Promise.all([
+        const [map, nrm, hair, cav, base, , fib] = await Promise.all([
           pk.tex ? share(pk.tex, true, cap) : tex(key + '.webp', true, cap),
           lv < 1 ? null : pk.nTex ? share(pk.nTex, false, cap && cap * 0.75) : tex(key + '_n.webp', false, cap && cap * 0.75),
           pk.hairTex ? share(pk.hairTex, false, pk.real ? FEEL.strandTexMax[lv] : 0) : null,
           pk.cTex && lv >= 2 ? share(pk.cTex, false, lv < 3 ? 512 : 1024) : null,
           from ? from.p : null,
           pk.real && lv >= 2 ? (common ||= Promise.all([tex('skin/wrinkle.webp', false, lv < 3 ? 512 : 1024), tex('skin/pores.webp', false, 512)]).then(([w, p]) => { p.wrapS = p.wrapT = THREE.RepeatWrapping; shading.common(w, p); })) : null,
+          pk.fib && FEEL.strandShare[lv] > 0 ? bin(pk.fib).then(f => growFibres(f, FEEL.strandShare[lv])).catch(err => { console.warn('people:', err.message || err); return null; }) : null,
         ]);
         const meshes = pk.mesh.filter(Boolean).map(m => decodeMesh(pk, m));
         if (base) { meshes.unshift(base.meshes[0]); pk.gape ||= base.pk.gape; }
-        e.val = { pk, map, nrm, hair, cav, meshes };
+        e.val = { pk, map, nrm, hair, cav, meshes, fib };
         return e.val;
       }));
       e.p.catch(err => { store.delete(key); console.warn('people:', err.message || err); });
@@ -82,6 +85,7 @@ export async function createPeople(R) {
       if (!v.pk.nTex && v.nrm) { v.nrm.dispose(); forget(e.key + '_n.webp'); }
       for (const path of e.shared) { const s = pool.get(path); if (s && --s.n <= 0) { pool.delete(path); s.p.then(t => { t.dispose(); forget(path); }); } }
       v.meshes.forEach((m, i) => { if (!e.from || i) geometry(m).dispose(); });
+      if (v.fib) fibreGeometry(v.fib).dispose();
     }).catch(() => {});
   }
   function evict(keep) {
@@ -92,7 +96,7 @@ export async function createPeople(R) {
   function create(actor) { return new Figure(actor); }
   // The budget is shared out once a frame, when the first figure comes round again.
   const shown = [], turn = new Set(); let round = 0;
-  function share(f, cam, g) {
+  function share(f, cam, g, subj) {
     if (turn.has(f) || f.round !== round) {
       turn.clear(); shown.length = 0; round++;
       _m.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); _f.setFromProjectionMatrix(_m);
@@ -101,7 +105,14 @@ export async function createPeople(R) {
         if (!o.body || (!o.root.visible && o !== f)) continue;
         const p = o.root.position; _v.set(p.x, p.y + 1, p.z);
         o.real = _v.distanceTo(cam.position); o.dist = o.real * zoom; _s.center.copy(_v); _s.radius = 1.6;
-        o.seen = _f.intersectsSphere(_s); o.star = !!o.a.line || g?.me === o.a; o.round = round; shown.push(o);
+        o.seen = _f.intersectsSphere(_s); o.star = !!o.a.line || g?.me === o.a || subj === o.a;
+        // a closer fit around head and hips tells who is really in frame
+        o.framed = o.seen;
+        // whoever the shot is about may be seen in a mirror
+        if (o.seen && o.anim && !o.star) {
+          const wp = o.anim.rig.wp, M = o.group.matrixWorld; o.framed = false; _s.radius = 0.55;
+          for (const b of FRAMED) { _s.center.set(wp[b * 3], wp[b * 3 + 1], wp[b * 3 + 2]).applyMatrix4(M); if (_f.intersectsSphere(_s)) { o.framed = true; break; } }
+        } o.round = round; shown.push(o);
       }
       budget(shown, level());
     }
@@ -151,6 +162,7 @@ export async function createPeople(R) {
     clear() {
       if (!this.body) return;
       for (const n in this.sockets) this.root.add(this.sockets[n]);
+      this.fibres?.follow?.tex.dispose(); this.fibres = null;
       for (const m of this.meshes) { m.material.dispose(); m.customDepthMaterial?.dispose(); if (m.geometry.userData.morph) { for (const k in m.geometry.attributes) if (k !== 'position') m.geometry.deleteAttribute(k); m.geometry.setIndex(null); m.geometry.dispose(); } }
       this.dropGear();
       this.skel.dispose(); this.group.removeFromParent();
@@ -179,18 +191,31 @@ export async function createPeople(R) {
       this.meshes = []; this.morphs = []; this.soft = null; this.hairMesh = null; this.headMesh = null; this.gearKey = null;
       const add = (src, m) => {
         const real = !!src.pk.real, g = geometry(m, true), mat = m.alpha ? shading.hair(src.hair || hairTex, U, real) : real ? shading.face(src.map, src.nrm, src.cav, U) : shading.body(src.map, src.nrm, src === Bd ? this.bodyU : U);
-        const s = skinned(g, mat, skel); s.userData.src = m; cheapShadow(s, m); this.group.add(s); this.meshes.push(s);
+        const s = skinned(g, mat, skel); s.userData.src = m; cheapShadow(s, m, R.camera); this.group.add(s); this.meshes.push(s);
         if (g.userData.morph) this.morphs.push({ g, map: m.shapes.list.map(x => SH[x.name] ?? 0) });
         return s;
       };
       for (const m of Bd.meshes) add(Bd, m);
       for (const m of H.meshes) {
         const s = add(H, m);
-        if (m.alpha) { this.hairMesh = s; s.customDepthMaterial = hairDepth(H.hair || hairTex); if (FEEL.softHairM[level()] > 0) { const sm = skinned(s.geometry, shading.hairSoft(H.hair || hairTex, U, !!H.pk.real), skel); sm.castShadow = false; sm.renderOrder = 2; sm.userData.soft = true; this.group.add(sm); this.meshes.push(sm); this.soft = sm; } }
+        if (m.alpha) { this.hairMesh = s; s.customDepthMaterial = hairDepth(H.hair || hairTex); if (FEEL.softHairM[level()] > 0) { const sm = skinned(s.geometry, shading.hairSoft(H.hair || hairTex, U, !!H.pk.real), skel); sm.castShadow = false; sm.renderOrder = 2; sm.userData.soft = true; sm.userData.skip = true; cheapShadow(sm, {}, R.camera); this.group.add(sm); this.meshes.push(sm); this.soft = sm; } }
         else if (!this.headMesh) { this.headMesh = s; this.face.bind(m.shapes ? m.shapes.list.map(x => x.name) : [], H.pk.gape || (m.gape ||= measureMouth(m.attrs.ppM.array, m.shapes, fit)), !!H.pk.real); }
       }
-      this.real3 = !!H.pk.real;
-      if (fit.lid) U.ppLid.value.fromArray(fit.lid); U.ppAim.value = fit.iris || 0;
+      this.real3 = !!H.pk.real; this.fibres = null;
+      if (H.fib && this.hairMesh?.userData.src.under) {
+        const F = H.fib, bind = bindFibres(F, H.meshes[0]), follow = bind ? follower(F, bind) : null;
+        const FU = { ...U, ppFib: { value: new THREE.Vector4(F.maxW, 0.001, 1, FEEL.strandMinPx) }, ppMove: { value: follow?.tex || null } };
+        const g = fibreGeometry(F), m = skinned(g, shading.fibres(FU, !!follow), skel);
+        m.castShadow = false; m.userData.U = FU; m.userData.fibre = true; m.visible = false;
+        // mirrors see the cards instead
+        m.onBeforeRender = (r, s, cam) => {
+          if (R.camera && cam !== R.camera) { g.setDrawRange(0, 0); return; }
+          g.setDrawRange(0, m.userData.n ?? F.count);
+          const t = r.getRenderTarget(), h = t ? t.height : r.getDrawingBufferSize(_p).y; FU.ppFib.value.y = 2 / (cam.projectionMatrix.elements[5] * Math.max(h, 1));
+        };
+        this.group.add(m); this.meshes.push(m); this.fibres = { m, F, follow, on: false };
+      }
+      if (fit.lid) U.ppLid.value.fromArray(fit.lid); U.ppAim.value = fit.iris || 0; U.ppIrisR.value = fit.irisR || 0.4;
       const wc = H.pk.wear; U.ppWear.value.set(wc?.[0] || 0, wc?.[1] || 0, wc?.[2] || 0, wc?.[3] || 0);
       this.lod = 0; this.casts = true; this.round = -1; this.groomed = !!H.pk.groom; U.ppCut.value.set(0.42, this.groomed ? 1 : 0, 0, 0);
       // sockets ride the bones
@@ -259,16 +284,23 @@ export async function createPeople(R) {
       // distance decides detail
       let dist = 5, seen = true;
       const cam = ctx.camera;
-      if (cam) { share(this, cam, ctx.g); dist = this.dist; seen = this.seen; }
+      if (cam) { share(this, cam, ctx.g, ctx.subject?.actor); dist = this.dist; seen = this.seen; }
       else { this.wantFar = 0; this.wantCast = true; this.wantSoft = true; }
       const far = this.wantFar, casts = this.wantCast;
       // fitted heads keep their finest level for close views on the upper tiers
-      const lvl = far || (this.real3 && dist > FEEL.fineM[lv] * (this.lod === 2 ? 0.9 : 1.1) ? 2 : 0);
-      if (lvl !== this.lod) { this.lod = lvl; for (const m of this.meshes) { const s = m.userData.src; if (s?.far) setLevel(m.geometry, s, lvl); } }
+      const lvl = far || (this.real3 && (cam ? !this.wantFine : dist > FEEL.fineM[lv] * (this.lod === 2 ? 0.9 : 1.1)) ? 2 : 0);
+      // real strands replace most cards on the nearest leads
+      const fb = this.fibres, strands = !!fb && !lvl && seen && !this.hooded && (cam ? !!this.wantStrands : true);
+      if (lvl !== this.lod || (fb && strands !== fb.on)) {
+        this.lod = lvl; for (const m of this.meshes) { const s = m.userData.src; if (s?.far) setLevel(m.geometry, s, strands && m === this.hairMesh ? 3 : lvl); }
+        if (fb) fb.on = strands;
+      }
+      if (strands) thinFibres(fb.m, fb.F, 1 - (1 - FEEL.strandLeast) * clamp((dist - FEEL.strandFullM) / Math.max(0.1, FEEL.strandM[lv] - FEEL.strandFullM), 0, 1));
       const vis = seen || casts;
       this.casts = casts;
-      for (const m of this.meshes) { m.visible = vis; if (!m.userData.soft) { m.castShadow = casts; m.userData.unseen = !seen; } }
+      for (const m of this.meshes) { if (m.userData.fibre) { m.visible = strands; continue; } m.visible = vis; if (!m.userData.soft) { m.castShadow = casts; m.userData.unseen = !seen; } }
       if (this.headMesh) this.headMesh.userData.fine = !far && dist < FEEL.alwaysFullM && (this.real3 ? 2 : true); // close-ups keep exact self-shadowing on the face
+      if (this.real3) for (const m of this.meshes) if (m.userData.src) m.userData.cheap = this.framed === false;
       if (this.soft) {
         this.soft.visible = seen && this.wantSoft && !this.hooded;
         // with the blended pass on, only the dense core is drawn solid
@@ -291,10 +323,11 @@ export async function createPeople(R) {
       const mk = a.marks || {}, M = n => mk[n] ?? this.marks[n] ?? 0;
       if (dist < FEEL.faceM[lv] || (an.snap)) {
         const f = this.face, more = this.more || (this.more = { yaw: 0, heard: null }), H = ctx.line;
-        more.yaw = an.eyeYaw; more.heard = null;
+        more.yaw = an.eyeYaw; more.dist = an.eyeOn ? an.eyeDist : 0; more.heard = null;
         if (H && H !== a.line && H.body && a.pos && H.body.pos && Math.hypot(H.body.pos[0] - a.pos[0], H.body.pos[2] - a.pos[2]) < FEEL.noticeM) more.heard = H;
         const w = f.update(dt, a.face, a.faceW, an.face, an.faceW, a.mouth, a.line, an.eyePitch, more);
         for (const m of this.morphs) morph(m.g, w, m.map);
+        if (strands && fb.follow) fb.follow.update(this.headMesh.geometry);
         an.eyes(f.dx, f.dy);
         if (this.real3) {
           const F = f.fold, U = this.U;
@@ -354,4 +387,4 @@ export async function createPeople(R) {
     feel: FEEL,
   };
 }
-const _v = new THREE.Vector3(), _x = new THREE.Vector3(), _y = new THREE.Vector3(), _z = new THREE.Vector3(), _m = new THREE.Matrix4(), _f = new THREE.Frustum(), _s = new THREE.Sphere(), _q = new Float32Array(4), _i = new Float32Array([0, 0, 0, 1]);
+const _p = new THREE.Vector2(), _v = new THREE.Vector3(), _x = new THREE.Vector3(), _y = new THREE.Vector3(), _z = new THREE.Vector3(), _m = new THREE.Matrix4(), _f = new THREE.Frustum(), _s = new THREE.Sphere(), _q = new Float32Array(4), _i = new Float32Array([0, 0, 0, 1]);

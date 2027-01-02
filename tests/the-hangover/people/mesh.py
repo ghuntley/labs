@@ -3,7 +3,7 @@ import numpy as np
 from lib import *
 
 # Surface classes understood by js/people/shade.js.
-KIND = dict(cloth=0, skin=1, leather=2, metal=3, eye=4, mouth=5, hair=6, satin=7, gloss=8, knit=9, denim=10, glow=11, tooth=12, glass=13)
+KIND = dict(cloth=0, skin=1, leather=2, metal=3, eye=4, mouth=5, hair=6, satin=7, gloss=8, knit=9, denim=10, glow=11, tooth=12, glass=13, tear=14)
 ROUGH = dict(cloth=.82, skin=.52, leather=.45, metal=.3, eye=.08, mouth=.4, hair=.6, satin=.38, gloss=.25, knit=.95, denim=.85, glow=.5, tooth=.3, glass=.08)
 
 
@@ -32,7 +32,7 @@ class Part:
         s.E = {k: e[idx] for k, e in s.E.items()}; s.t = t; return s
     def keep(s, m):
         t = s.t[m]
-        for nm in ('farI', 'midI'):
+        for nm in ('farI', 'midI', 'underI'):
             F = getattr(s, nm, None)
             if F is not None:
                 u = np.unique(t); ok = np.zeros(len(s.v), bool); ok[u] = True; rank = np.zeros(len(s.v), int); rank[u] = np.arange(len(u))
@@ -157,7 +157,7 @@ def emit(pk, key, parts, shapes=(), lod=.35, lodmin=600, fine=False):
     # far level of detail over the same vertices
     if any(getattr(p, 'midI', None) is not None for p in parts):
         # a middle level for phones and the middle distance, and a far one, both chosen by the builder
-        for nm, tag, mk in (('midI', '.d', 'mid'), ('farI', '.l', 'lod')):
+        for nm, tag, mk in (('midI', '.d', 'mid'), ('farI', '.l', 'lod')) + ((('underI', '.u', 'under'),) if any(getattr(p, 'underI', None) is not None for p in parts) else ()):
             L = np.concatenate([np.zeros((0, 3), int)] + [rank[getattr(p, nm) + o] for p, o in zip(parts, off) if getattr(p, nm, None) is not None and len(getattr(p, nm))])
             if not len(L): L = np.zeros((1, 3), int)
             pk.pack(key + tag, L, it, 1); meta[mk] = len(L)

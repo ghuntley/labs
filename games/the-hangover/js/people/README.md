@@ -17,12 +17,14 @@ Every clip in `CLIPS` is defined in `acting.js`. Captured motion (`anims.bin`) i
 - Held items follow `userData.grip` (`upright flat point swing hang tray palm wear`). `holds.js` keeps a copy of the props table so hands are ready at once. Broad items and bouquets take both hands.
 - `hug`, `kiss`, `handshake` and `high_five` close the gap to whoever stands in front.
 - `clips.js` restates the lengths and contact times of the strike clips.
-- Faces follow `actor.face`, blink and glance about. Speech comes from `actor.line.lips`: all fifteen visemes, full closures on m, b and p, and a restrained jaw. Without a track, faces fall back to `actor.mouth` with `actor.line.viseme` or the line's text. Each head's mouth shapes are measured so that every face opens about `mouthOpenM`.
+- Faces follow `actor.face`. `gaze.js` moves the eyes in saccades whose duration grows with their size, scans another face from eye to eye to mouth, and blinks with a quick close and a slower opening. The eyes converge on what they look at. Speech comes from `actor.line.lips`: all fifteen visemes, full closures on m, b and p, and a restrained jaw. Without a track, faces fall back to `actor.mouth` with `actor.line.viseme` or the line's text. Each head's mouth shapes are measured so that every face opens about `mouthOpenM`.
 - `speech.js` maps visemes to movements and gives each `line.mood` its own colouring, scaled by `line.power` and nudged by words in `line.dir`. Stressed beats move brows, lids and head. Speakers glance away while gathering a thought, the eyes lead the head, and people nearby react to `ctx.line`. `feel.on.perform` turns this off.
 
 ## Fitted heads
 
-Phil, Stu, Alan and Doug wear heads fitted to generated portraits of invented adults (`leads.py`, `portrait.py`). Each has its own colour, normal, roughness and occlusion maps, 35 facial shapes, eyes with a refracted iris and lid shade, lashes, separate teeth and tongue, and hair grown as strands and carried on layered cards. `skin.js` shades them: scattering that follows curvature, light through ears, two specular lobes, pores, and wrinkles that deepen with the expression.
+Phil, Stu, Alan and Doug wear heads fitted to generated portraits of invented adults (`leads.py`, `portrait.py`). Each has its own colour, normal, roughness and occlusion maps, 36 facial shapes, eyes with an iris refracted through the cornea, a catchlight, lid shade and a wet line along the lower lid, lashes, separate teeth and tongue, and hair grown as strands and carried on layered cards. `skin.js` shades them: scattering that follows curvature, soft warm-edged shadows, a little light through ears, two specular lobes, pores, and wrinkles that deepen with the expression.
+
+On `high` and `ultra` the nearest leads wear real strands for hair, beard and brows. `fibres.py` stores guide strands in `hd/<head>_g.bin`; `fibres.js` grows the rest around them at load and draws each as a ribbon facing the camera. Beard and brow strands follow the face. A thin layer of cards stays beneath, and cards take over beyond `strandM` and in mirrors.
 
 ## Marks
 
@@ -36,7 +38,7 @@ Every entry in `MARKS` shows. `sweat dirt sunburn bruise tooth flash` are drawn 
 
 `detail.js` shares a budget among the figures on screen. The nearest and most important keep full detail, shadows and blended hair; extras drop to the cheaper level sooner. Shadows are cast by the cheaper level, and only near the camera.
 
-Fitted heads have three levels of detail. `low` and `medium` use the middle one and 1K maps; `high` and `ultra` load the 2K maps from `assets/people/hd/` and show the finest mesh within `fineM`.
+Fitted heads have three levels of detail. `low` and `medium` use the middle one and 1K maps; `high` and `ultra` load the 2K maps from `assets/people/hd/` and show the finest mesh on the `fineMax` nearest figures in frame within `fineM`. Real strands are limited by `strandMax` and thin out with distance. Mirrors draw the middle level without blended hair, and only a close shadow map gets more than the far level.
 
 ## Tuning
 

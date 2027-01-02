@@ -81,6 +81,7 @@ class Portrait(HD.Head):
         V = H.V + G.calm(H.ident(c), H.ident(typ)) + H.delta(f['expression'][0]) * keep * (1 - G.unseen()[:, None]) + AN.tidy_teeth(); J = H.joints(c)
         V[H.g('upper_teeth_and_gums')] += [0, -.0015, .0008]   # the front teeth show when speaking
         V[H.g('eyes')] = (H.V + H.ident(c))[H.g('eyes')]
+        V = emote.settle(V, J, AN.IRIS, kw.get('settle', 1.))
         if any(lid): V = emote.lids(V, J, *lid)
         # the rig mirrors one eye onto the other
         e = np.array([(J[2, 0] - J[3, 0]) / 2, (J[2, 1] + J[3, 1]) / 2, (J[2, 2] + J[3, 2]) / 2])
@@ -245,17 +246,23 @@ class Portrait(HD.Head):
         lidc = CX.spread_fill(col, src_, N) * [.98, .93, .92] * (1 + gr[..., None] * .5)
         col = mix(col, lidc, (lidz * s.opt.get('cleanlid', .85))[..., None])
         rim = ss(.0016, .0003, dl_) * ext
-        col = mix(col, col * [.4, .34, .32], (rim * upper * .75 * s.opt.get('liner', 1.))[..., None])
-        col = mix(col, col * [1.0, .78, .76], (rim * (1 - upper) * .6)[..., None])
+        # the lash line runs along the front edge of the upper lid's rim
+        line = ss(.0042, .0024, F['dup']) * upper * ext * ss(.002, .008, F['dinner'])
+        col = mix(col, col * [.36, .3, .28], (np.maximum(rim * upper, line * .8) * .75 * s.opt.get('liner', 1.))[..., None])
+        col = mix(col, col * [1.02, .8, .78], (ss(.002, .0004, F['dlo']) * ext * (1 - upper) * .6)[..., None])
         car = ss(.006, .001, F['dinner']) * .6
         col = mix(col, lin(np.array([.62, .36, .33])) * (CX.Y(ref) / .35) ** .5, car[..., None])
-        col = np.where((F['socket'] > .5)[..., None], lin(np.array([.45, .27, .24])) * (CX.Y(ref) / .35) ** .5, col)
+        col = np.where((F['socket'] > .5)[..., None], lin(np.array([.55, .33, .3])) * (CX.Y(ref) / .35) ** .5, col)
         col = np.where((F['nostril'] > .5)[..., None], ref * np.array([.22, .12, .1]), col)
         # inside the lips
         lipc = np.median(c[(F['lips'] > .8) & (w > .5)], 0) if ((F['lips'] > .8) & (w > .5)).sum() > 50 else ref * [.9, .6, .6]
         inner_lip = (ext < .5) & (F['dmouth'] < .03)
         col = np.where(inner_lip[..., None], lipc * (.75 * ss(.03, .0, F['dmouth']) + .1)[..., None], col)
         s.col = s.grade(col, ref); s.ref = s.tone = s.grade(ref[None, None], ref)[0, 0]
+        if s.opt.get('clarity'):
+            # bring out the mottling and fine lines the portrait holds
+            L_ = lum(s.col); u_ = N / 2048; calm_ = (s.trust * ext * (1 - s.lips))[..., None]
+            s.col = np.clip(s.col + ((L_ - gb(L_, 14 * u_)) * .8 + (L_ - gb(L_, 3 * u_)) * .5)[..., None] * calm_ * s.opt['clarity'], 0, 1).astype(np.float32)
         s.lipc = s.grade(lipc[None, None], ref)[0, 0]
         s.h = np.zeros((N, N), np.float32); s.matte = np.zeros((N, N), np.float32); s.gloss = np.full((N, N), .5, np.float32)
         s.sethair(np.zeros((N, N)))
@@ -346,6 +353,26 @@ class Portrait(HD.Head):
         s.col = over(s.col, np.clip(s.col * 1.25 + .08, 0, 1), peel * .5); s.hgt = s.hgt + peel * 1.5; s.matte = np.maximum(s.matte, peel * .6)
         s.red = max(s.red, .6 * amt); return s
 
+    def lived(s, amt=1.):
+        """The uneven colour of real skin: blood in cheeks, nose and ears, faint mottling, a few freckles and blemishes."""
+        F = s.F; N = s.N; skin = s.outer * (1 - s.lips) * ss(.003, .01, F['dlid'])
+        P = F['P']; bl = lambda c, r: CX.blob(P, np.array(c), np.array(r))
+        flush = np.clip(bl([.042, .272, .11], [.02, .016, .04]) + .8 * bl([0, .265, .15], [.014, .014, .03]) + .6 * F['ears'] + .4 * F['chin'], 0, 1)
+        mott = np.clip(.5 + .5 * s.nz(50, 71) + .25 * s.nz(140, 72), 0, 1.5)
+        c = lin(s.col)
+        red = (flush * (.5 + .6 * mott) + .35 * np.clip(mott - .6, 0, 1)) * amt * skin
+        c = c * (1 - red[..., None] * np.array([0, .16, .15]))
+        sallow = np.clip(s.nz(25, 73) * .5, 0, 1) * amt * skin
+        c = c * (1 - sallow[..., None] * np.array([.03, .04, .09]))
+        rng = np.random.default_rng(s.seed + 74); spots = np.zeros((N, N), np.float32)
+        for cnt, rad, k in ((900, 2.2, .5), (60, 5, .8)):
+            m = np.zeros((N, N), np.float32); m[rng.integers(0, N, cnt), rng.integers(0, N, cnt)] = rng.uniform(.4, 1, cnt)
+            spots += gb(m, rad * N / 2048) * (2 * np.pi * (rad * N / 2048) ** 2) * k
+        spots = np.clip(spots, 0, 1) * (.25 + .75 * np.clip(flush * 1.5 + F['fore'] * .5, 0, 1)) * amt * skin
+        c = c * (1 - spots[..., None] * np.array([.18, .28, .34]))
+        s.col = srgb(c); s.hgt = s.hgt + (s.nz(90, 75) * .25 + spots * .5) * amt * skin
+        return s
+
     def tired(s, amt=1.):
         F = s.F; m = np.clip(F['under'] * 1.3, 0, 1) * ss(.0, .006, F['dlo']) * ss(.03, .012, F['dlo'])
         s.mul(m * amt, [.86, .8, .86]); s.red = max(s.red, .5 * amt); return s
@@ -401,7 +428,7 @@ class Portrait(HD.Head):
         sk = Part('skin', s.v[i], rank[a], uv[used], s.W[i], n3, kind='skin', E={n: e[i] for n, e in s.E.items()}); sk.midI, sk.farI = rank[m_], rank[c]
         hm = sample(s.hairm, sk.uv); sk.vkind = np.where(hm > .97, KIND['hair'], KIND['skin'])
         # how near the join with the body this skin is; the shader eases toward the body's shading there
-        sk.x = np.stack([np.maximum(ss(.07, .005, s.neckh[i]) * np.clip(s.neckw[i] * 1.3, 0, 1), ss(.025, .005, s.neckh[i])), np.zeros(len(i)), np.zeros(len(i)), np.zeros(len(i))], 1)
+        sk.x = np.stack([np.maximum(ss(.07, .005, s.neckh[i]) * np.clip(s.neckw[i] * 1.3, 0, 1), ss(.025, .005, s.neckh[i])), R['curve'][i], np.zeros(len(i)), np.zeros(len(i))], 1)
         sk.vkind[H.g('mouth_sock')[i]] = KIND['mouth']
         q = (sk.v - s.eye) / k; ax = np.abs(q[:, 0]); fr = ss(-.08, -.03, q[:, 2])
         g = lambda x, y, rx, ry: np.exp(-(((ax - x) / rx) ** 2 + ((q[:, 1] - y) / ry) ** 2)) * fr
@@ -419,12 +446,20 @@ class Portrait(HD.Head):
         # eyes, turned so that the iris sits in the opening with its top just under the lid
         ev, et, euv = AN.eyeball(); ev2, et2, euv2 = AN.eyeball(12)
         o = s.opening = emote.opening(s.gV, s.gJ); ir = AN.IRIS / G.EYE_R
-        aim = np.clip(min(o[0] - ir * .72, (o[0] + o[1]) / 2 + .08), -.3, .1); s.aim = aim
+        aim = np.clip(min(o[0] - ir * .72, max((o[0] + o[1]) / 2 + .07, o[1] + ir * .95)), -.3, .1); s.aim = aim
         Rt = rot([1, 0, 0], -np.arcsin(aim)); ev, ev2 = ev @ Rt.T, ev2 @ Rt.T
         for sg, j, bone in ((1, 2, 'eyeL'), (-1, 3, 'eyeR')):
             V2 = np.concatenate([ev, ev2]); U2 = np.concatenate([euv, euv2]); U2 = U2 * [sg, 1] + [sg < 0, 0]
             p = Part('eye', s.to(V2 + s.gJ[j]), et, G.in_box(U2, G.EYE_BOX), rigid(len(V2), bone), norm(V2), kind='eye')
             p.midI = et2 + len(ev); p.farI = p.midI; p.aux = np.zeros(len(V2)); parts.append(p)
+
+        # the wet line along the lower lids
+        tv = AN.tear_points(s.gV, s.gJ); tt, tf = AN.tear_mesh(); tc = np.where(tv[:, :1] > 0, s.gJ[2], s.gJ[3])
+        tt = outward(tv, tt, s.gJ[2] * [0, 1, 1] - [0, .02, 0])
+        tn = norm(norm(tv - tc) + np.array([0, 1., 0]) * (1.6 - 1.4 * tf)[:, None])
+        E = {n: d for n, e in s.E.items() for d in [AN.tear_points(s.gV + e / s.sc, s.gJ) - tv] if np.abs(d).max() > 2e-4}
+        tp = Part('tear', s.to(tv), tt, G.in_box(np.tile([.5, .12], (len(tv), 1)), G.EYE_BOX), rigid(len(tv), 'head'), tn, kind='tear', E={n: d * s.sc for n, d in E.items()})
+        tp.midI = tp.farI = np.zeros((0, 3), int); tp.aux2 = tf; parts.append(tp)
 
         # teeth, gums, tongue
         ms, mu, ma, mm, gone_ = mouth_topology(); used = np.unique(np.concatenate([ma, mm])); rank = np.zeros(len(ms), int); rank[used] = np.arange(len(used)); i = ms[used]
@@ -432,7 +467,7 @@ class Portrait(HD.Head):
         mo = Part('mouth', s.v[i], rank[ma], mu[used], rigid(len(i), 'head'), vnorm(s.v, T)[i], kind='mouth', E={n: e[i] for n, e in s.E.items() if np.abs(e[i]).max() > 3e-4})
         mo.midI, mo.farI = rank[mm], np.zeros((0, 3), int)
         mo.vkind = np.where(H.g('teeth')[i] | (gone_[used] > 0), KIND['tooth'], KIND['mouth'])
-        mo.ao = np.clip(.25 + .75 * ss(.085, .125, H.V[i, 2]), 0, 1)
+        mo.ao = np.clip((.25 + .75 * ss(.085, .125, H.V[i, 2])) * (1 - .3 * ss(.01, .028, np.abs(H.V[i, 0]))), 0, 1)
         mo.aux2 = gone_[used]
         parts.append(mo)
         for p in extras:
@@ -452,6 +487,7 @@ class Portrait(HD.Head):
             s.cards.insert(0, lp)
         for c in s.cards:
             c.auv = np.stack([c.uv[:, 0], 1 - c.uv[:, 1]], 1)
+            if getattr(s, 'fibres', None) and getattr(c, 'underI', None) is None: c.underI = c.t
             if getattr(c, 'midI', None) is None: c.midI = c.t
             if getattr(c, 'farI', None) is None: c.farI = np.zeros((0, 3), int)
         # how far each shape parts the lips
@@ -479,7 +515,7 @@ class Portrait(HD.Head):
         v = s.v[H.g('skin_exterior') & ~H.g('ears')]; q = (v - s.eye) / k
         f['temple'] = round(float(np.abs(v[(np.abs(q[:, 1] - .008) < .01) & (q[:, 2] > -.05) & (q[:, 2] < -.01), 0]).max()), 4)
         # the opening of the eye, for shading the eyeball under the lids
-        f['lid'] = r4(s.opening); f['iris'] = round(float(s.aim), 3)
+        f['lid'] = r4(s.opening); f['iris'] = round(float(s.aim), 3); f['irisR'] = round(AN.IRIS / G.EYE_R, 3)
         return f
 
     def save(s):
@@ -507,4 +543,8 @@ class Portrait(HD.Head):
             pk.meta['base'] = base; pk.meta['mesh'] = [emit(pk, 'o', s.parts, s.shapes, fine=True)] if s.parts and not getattr(s, 'hidden', False) else []
         else: pk.meta['mesh'] = [emit(pk, 'o', parts, s.shapes, fine=True)]
         if s.cards: m = emit(pk, 'a', s.cards, s.shapes, 0, fine=True); m['alpha'] = 1; pk.meta['mesh'].append(m)
+        if getattr(s, 'fibres', None):
+            import fibres
+            of = getattr(s, 'fibof', s.name); pk.meta['fib'] = f'hd/{of}_g.bin'
+            if of == s.name: size += fibres.save(s, pk.meta['fib'])
         return size + pk.save(f'h/{s.name}.bin')

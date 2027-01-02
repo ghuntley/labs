@@ -45,9 +45,11 @@ SHAPES = {
     'chin': ({'chin_raiser_b': .5, 'chin_raiser_t': .35}, {}),
     'mouthL': ({'mouth_left': .45, 'jaw_sideways_left': .3}, {}),
     'mouthR': ({'mouth_right': .45, 'jaw_sideways_right': .3}, {}),
+    # what a full, toothy smile adds to smileL and smileR: the upper lip lifts off the teeth and the lower follows their curve
+    'grin': ({'upper_lip_raiser': .4, 'chin_raiser_b': .15}, {'happy': .8, 'smile_wide': .4}),
 }
 SPEECH = ('open', 'oo', 'ee', 'mm', 'ff', 'ch', 'lipUp', 'lipDown', 'tongue')
-LOWER = SPEECH + ('smileL', 'smileR', 'frown', 'sneer', 'sneerL', 'stretch', 'press', 'pucker', 'chin', 'mouthL', 'mouthR', 'cheek')
+LOWER = SPEECH + ('smileL', 'smileR', 'frown', 'sneer', 'sneerL', 'stretch', 'press', 'pucker', 'chin', 'mouthL', 'mouthR', 'cheek', 'grin')
 
 
 @functools.lru_cache(None)
@@ -76,6 +78,9 @@ def shapes():
                 d = d + x
             if n not in SPEECH and not n.startswith('look'): d = G.ease(d, 10 if n.startswith('smile') else 5, soft())
             if n == 'tongue': d = tongue_up()
+            if n == 'grin':
+                d = d - (out['smileL'] + out['smileR']) * .7
+                d = d * ss(.285, .265, H.V[:, 1])[:, None]
             d[H.g('eyes')] = 0; out[n] = d.astype(np.float32)
         return out
     import hashlib
@@ -126,6 +131,13 @@ def lids(V, J, up=0., down=0.):
         Q = rel.copy(); Q[:, 1] = rel[:, 1] * cs + rel[:, 2] * sn; Q[:, 2] = rel[:, 2] * cs - rel[:, 1] * sn
         D += Q - rel
     return V + D
+
+
+def settle(V, J, iris, amt=1.):
+    """Brings the lids to a relaxed opening: the lower lid meets the foot of the iris and the upper covers its top."""
+    o = opening(V, J) * G.EYE_R; h = o[0] - o[1]
+    rise = np.clip(-iris * 1.02 - o[1], 0, .001) * amt; fall = np.clip(h - rise - iris * 1.65, 0, .0006) * amt
+    return lids(V, J, -fall, -rise) if rise + fall > 1e-4 else V
 
 
 def gape(V, D):

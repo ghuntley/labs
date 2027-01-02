@@ -2,9 +2,10 @@
 // and gives each its own response: scattering in skin, fuzz on cloth, wet eyes, sheen along hair.
 import * as THREE from '../../vendor/three.js';
 import * as SKIN from './skin.js';
+import * as FIB from './fibres.js';
 
 // Classes written by tests/the-hangover/people/mesh.py.
-export const KIND = { cloth: 0, skin: 1, leather: 2, metal: 3, eye: 4, mouth: 5, hair: 6, satin: 7, gloss: 8, knit: 9, denim: 10, glow: 11, tooth: 12, glass: 13 };
+export const KIND = { cloth: 0, skin: 1, leather: 2, metal: 3, eye: 4, mouth: 5, hair: 6, satin: 7, gloss: 8, knit: 9, denim: 10, glow: 11, tooth: 12, glass: 13, tear: 14 };
 
 let detailTex = null;
 // Tileable detail: r,g = weave normal-ish heights, b = pores, a = broad noise.
@@ -51,7 +52,7 @@ export function figureUniforms() {
     ppLid: { value: new THREE.Vector4(0.3, -0.35, -0.7, 0.85) }, // opening of the eye in eyeball radii: top, bottom, inner, outer
     ppGaze: { value: new THREE.Vector4() },                    // eye yaw and pitch, lid closure, lid lift
     ppFold: { value: new THREE.Vector4() }, ppFold2: { value: new THREE.Vector4() }, // wrinkles on the left and right; w mouth opening
-    ppAim: { value: 0 },
+    ppAim: { value: 0 }, ppIrisR: { value: 0.4 },
     ppWear: { value: new THREE.Vector4() },                    // what a variant adds: tired, flushed
   };
 }
@@ -332,16 +333,30 @@ const inc = n => `#include <${n}>`;
 
 const shared = { ppWrinkle: { value: null }, ppPores: { value: null } };
 
+function patchFibres(sh, o, U) {
+  Object.assign(sh.uniforms, U);
+  const defs = `#define PP_Q ${o.q}\n#define PP_STRAND\n#define PP_FIBRE\n${o.soft ? '#define PP_SOFT\n' : ''}${o.a2c ? '#define PP_A2C\n' : ''}${o.taa ? '#define PP_TAA\n' : ''}${o.follow ? '#define PP_FOLLOW\n' : ''}`;
+  sh.vertexShader = defs + sh.vertexShader.replace(inc('common'), inc('common') + FIB.VPARS).replace(inc('begin_vertex'), inc('begin_vertex') + FIB.VMOVE).replace(inc('project_vertex'), inc('project_vertex') + FIB.VPROJ);
+  let f = defs + sh.fragmentShader.replace(inc('common'), inc('common') + FIB.FPARS).replace(inc('lights_physical_pars_fragment'), inc('lights_physical_pars_fragment') + DIRECT)
+    .replace(inc('alphatest_fragment'), '').replace(inc('color_fragment'), FIB.SURFACE).replace(inc('normal_fragment_maps'), FIB.NORMAL)
+    .replace(inc('lights_physical_fragment'), (o.taa ? 'if (!hgCover(ppCover, 0.5)) discard;\n' : '') + inc('lights_physical_fragment') + '\nmaterial.roughness = 0.6; material.specularColor *= 0.25; material.specularF90 = 0.2;\n')
+    .replace(inc('aomap_fragment'), FIB.OCCL);
+  if (o.hg) f = f.replace(inc('lights_fragment_begin'), 'vec4 ppObj = vec4(hgObj.x * 0.22, hgObj.yzw);\n#define hgObj ppObj\n' + inc('lights_fragment_begin'));
+  sh.fragmentShader = f;
+}
+
 function patch(sh, o, U) {
+  if (o.fibre) return patchFibres(sh, o, U);
   Object.assign(sh.uniforms, U, { ppDetail: { value: detail() } });
   if (o.face) Object.assign(sh.uniforms, shared, { ppCav: { value: o.cav || detail() } });
-  const defs = `#define PP_Q ${o.q}\n${o.hair ? '#define PP_HAIR\n' : ''}${o.soft ? '#define PP_SOFT\n' : ''}${o.a2c ? '#define PP_A2C\n' : ''}${o.face ? '#define PP_FACE\n' : ''}${o.strand ? '#define PP_STRAND\n' : ''}${o.taa ? '#define PP_TAA\n' : ''}`;
+  const defs = `#define PP_Q ${o.q}\n${o.hair ? '#define PP_HAIR\n' : ''}${o.soft ? '#define PP_SOFT\n' : ''}${o.a2c ? '#define PP_A2C\n' : ''}${o.face ? '#define PP_FACE\n' : ''}${o.strand ? '#define PP_STRAND\n' : ''}${o.taa ? '#define PP_TAA\n' : ''}${o.softsh ? `#define PP_SOFTSH\n#define PP_TAPS ${o.softsh}\n` : ''}`;
   const real = o.face || o.strand;
   sh.vertexShader = defs + sh.vertexShader
     .replace(inc('common'), inc('common') + VPARS + (real ? 'uniform vec4 ppEye;\n' + SKIN.VPARS : ''))
     .replace(inc('begin_vertex'), inc('begin_vertex') + VMAIN + VMOVE + (real ? SKIN.VMOVE : ''))
-    .replace(inc('skinning_vertex'), inc('skinning_vertex') + VSWAY + (real ? SKIN.VSKIN : ''));
-  let f = defs + sh.fragmentShader.replace(inc('common'), inc('common') + FPARS + (real ? SKIN.FPARS : '')).replace(inc('lights_physical_pars_fragment'), inc('lights_physical_pars_fragment') + DIRECT);
+    .replace(inc('skinning_vertex'), inc('skinning_vertex') + VSWAY + (real ? SKIN.VSKIN : ''))
+    .replace(inc('shadowmap_vertex'), inc('shadowmap_vertex') + (o.face ? SKIN.VSHADOW : ''));
+  let f = defs + sh.fragmentShader.replace(inc('common'), inc('common') + FPARS + (real ? SKIN.FPARS : '')).replace(inc('lights_physical_pars_fragment'), inc('lights_physical_pars_fragment') + DIRECT).replace(inc('shadowmap_pars_fragment'), inc('shadowmap_pars_fragment') + (o.softsh ? SKIN.SHADOW : ''));
   if (o.hair) {
     f = f.replace(inc('alphatest_fragment'), '').replace(inc('metalnessmap_fragment'), inc('metalnessmap_fragment') + SURFACE + (o.strand ? SKIN.HAIR : HAIR))
       .replace(inc('normal_fragment_maps'), HAIRN);
@@ -352,10 +367,10 @@ function patch(sh, o, U) {
   } else {
     f = f.replace(inc('metalnessmap_fragment'), inc('metalnessmap_fragment') + SURFACE + BODY).replace(inc('normal_fragment_maps'), BODYN);
   }
-  f = f.replace(inc('lights_physical_fragment'), inc('lights_physical_fragment') + PHYS).replace(inc('aomap_fragment'), OCCL);
+  f = f.replace(inc('lights_physical_fragment'), inc('lights_physical_fragment') + PHYS).replace(inc('aomap_fragment'), o.face ? OCCL.replace('if (ppWet > 0.0) {', 'if (false) {') + SKIN.AFTER : OCCL);
   if (o.hg) {
     // hand our occlusion and rim weight to the shared lighting
-    f = f.replace(inc('lights_fragment_begin'), `vec4 ppObj = vec4(hgObj.x * ${o.hair ? '0.22' : '(ppKind == 4.0 || ppKind == 5.0 || ppKind == 12.0 ? 0.1 : ppKind == 6.0 ? 0.3 : ppKind == 1.0 ? 0.6 : 0.8)'}, hgObj.yzw);\n#define hgObj ppObj\n` + inc('lights_fragment_begin'));
+    f = f.replace(inc('lights_fragment_begin'), `vec4 ppObj = vec4(hgObj.x * ${o.hair ? '0.22' : '(ppKind == 4.0 || ppKind == 5.0 || ppKind == 12.0 || ppKind == 14.0 ? 0.1 : ppKind == 6.0 ? 0.3 : ppKind == 1.0 ? 0.6 : 0.8)'}, hgObj.yzw);\n#define hgObj ppObj\n` + inc('lights_fragment_begin'));
     f = f.replace(inc('lights_fragment_maps'), 'hgAO = min(hgAO, ppAO * 0.999);\n' + inc('lights_fragment_maps'));
     // the shared lighting has applied occlusion already
     f = f.replace('reflectedLight.indirectDiffuse *= ao;', 'reflectedLight.indirectDiffuse *= ao / max(ppAO, 0.01);')
@@ -382,7 +397,7 @@ export function makeShading(R) {
     const m = new THREE.MeshStandardMaterial({ roughness: 0.8, metalness: 0, ...params });
     const opt = { q, hg, ssao: !!R.q?.ao, ...o };
     m.onBeforeCompile = sh => patch(sh, opt, U);
-    const key = `pp${q}${o.hair ? 'h' : 'b'}${o.soft ? 's' : ''}${o.a2c ? 'a' : ''}${o.face ? 'f' : ''}${o.strand ? 't' : ''}${o.taa ? 'd' : ''}`;
+    const key = `pp${q}${o.fibre ? 'F' : ''}${o.follow ? 'm' : ''}${o.hair ? 'h' : 'b'}${o.soft ? 's' : ''}${o.a2c ? 'a' : ''}${o.face ? 'f' : ''}${o.strand ? 't' : ''}${o.taa ? 'd' : ''}${o.softsh || ''}`;
     m.customProgramCacheKey = () => key;
     m.name = o.hair ? 'people_hair' : 'people_body';
     R.treat?.(m, { kind: 'character' });
@@ -397,13 +412,20 @@ export function makeShading(R) {
     },
     common(w, p) { shared.ppWrinkle.value = w; shared.ppPores.value = p; },
     face(map, nrm, cav, U) {
-      const m = make({ face: true, cav }, U, { map, normalMap: level() >= 1 ? nrm : null });
+      const m = make({ face: true, cav, softsh: hg && R.q?.pcf && level() >= 2 ? (level() >= 3 ? 16 : 8) : 0 }, U, { map, normalMap: level() >= 1 ? nrm : null });
       m.normalScale.set(1, -1); m.name = 'people_face';
       return m;
     },
     hair(map, U, strand = false) {
       const taa = strand && !!R.q?.taa, a2c = !taa && (R.q?.msaa || 0) > 0;
       const m = make({ hair: true, a2c, strand, taa }, U, { map, side: THREE.DoubleSide, alphaTest: 0.42 });
+      if (a2c) m.alphaToCoverage = true;
+      return m;
+    },
+    // Real strands. `soft` draws them blended over a thinner solid core.
+    fibres(U, follow, soft = false) {
+      const taa = !soft && !!R.q?.taa, a2c = !soft && !taa && (R.q?.msaa || 0) > 0;
+      const m = make({ hair: true, fibre: true, follow, a2c, taa, soft }, U, soft ? { side: THREE.DoubleSide, transparent: true, depthWrite: false, forceSinglePass: true } : { side: THREE.DoubleSide });
       if (a2c) m.alphaToCoverage = true;
       return m;
     },

@@ -1,11 +1,12 @@
 // Expressions, blinking, eye darts and lip sync.
 import { clamp, damp, mix, rng } from './rig.js';
 import { FEEL } from './tuning.js';
+import { Gaze } from './gaze.js';
 import { VISEMES } from '../core/lips.js';
 import { VISEME, CHANNELS, SPARE, MOOD, cues, HEARD, REACT } from './speech.js';
 
 export const SHAPES = ['open', 'oo', 'ee', 'mm', 'blink', 'squint', 'wide', 'browUp', 'browUpL', 'browIn', 'browDown', 'smileL', 'smileR', 'frown', 'sneer', 'stretch', 'press', 'pucker', 'lookUp', 'lookDown',
-  'ff', 'ch', 'lipUp', 'lipDown', 'tongue', 'lookL', 'lookR', 'browUpR', 'browDownL', 'browDownR', 'cheek', 'sneerL', 'chin', 'mouthL', 'mouthR'];
+  'ff', 'ch', 'lipUp', 'lipDown', 'tongue', 'lookL', 'lookR', 'browUpR', 'browDownL', 'browDownR', 'cheek', 'sneerL', 'chin', 'mouthL', 'mouthR', 'grin'];
 export const S = Object.fromEntries(SHAPES.map((s, i) => [s, i]));
 const NS = SHAPES.length;
 
@@ -44,10 +45,10 @@ E.strain = { squint: 0.9, browDown: 0.9, stretch: 0.9, sneer: 0.5 };
 
 // Fitted heads move further and carry more shapes; this trims the shared table for them.
 const REAL = {
-  smile: { smile: 0.1, cheek: 0.3 }, grin: { smile: 0.1, cheek: 0.4, ee: -0.2, lipUp: 0.3 }, laugh: { cheek: 0.5, ee: -0.2, open: 0.1 },
+  smile: { cheek: 0.3, grin: 0.25 }, grin: { smile: -0.1, cheek: 0.4, ee: -0.45, open: -0.12, grin: 1.1, browUp: -0.1 }, laugh: { smile: -0.2, cheek: 0.5, ee: -0.5, open: -0.2, grin: 1 },
   smirk: { chin: 0.2, mouthL: 0.15, browDownR: 0.2 }, angry: { chin: 0.4, sneer: -0.1 }, furious: { chin: 0.3, lipDown: 0.3 },
   scared: { lipDown: 0.2 }, shocked: { oo: -0.1 }, sad: { chin: 0.5 }, confused: { browDownR: 0.5, browDown: -0.3, mouthR: 0.2 },
-  disgusted: { sneerL: 0.3, sneer: -0.4, chin: 0.3 }, smug: { chin: 0.25 }, pained: { cheek: 0.4 }, sheepish: { chin: 0.2, ee: -0.15 },
+  disgusted: { sneerL: 0.3, sneer: -0.4, chin: 0.3 }, smug: { chin: 0.25 }, pained: { cheek: 0.4 }, sheepish: { chin: 0.2, ee: -0.3, grin: 0.35 },
   determined: { chin: 0.4 }, awed: { cheek: 0.1 }, yell: { lipUp: 0.4, lipDown: 0.4 }, wince: { cheek: 0.4 }, cry: { chin: 0.6 }, strain: { chin: 0.4, lipDown: 0.3 },
 };
 function table(x, into = new Float32Array(NS), k = 1) {
@@ -157,7 +158,7 @@ export class Face {
   constructor(seed = 1, rest = null) {
     this.w = new Float32Array(NS); this.cur = new Float32Array(NS); this.goal = new Float32Array(NS);
     this.r = rng(seed); this.rest = rest; this.m = [0, 0, 0, 0];
-    this.blinkT = 1 + this.r() * 3; this.blink = -1; this.dartT = 0.5; this.dx = this.dy = this.tx = this.ty = 0;
+    this.gaze = new Gaze(this.r); this.dx = this.dy = 0;
     this.track = null; this.line = null; this.energy = 0; this.t = this.r() * 10; this.have = null; this.snap = true;
     this.gape = TYPICAL; this.even = JAW.map(() => 1); this.tgt = [0, 0, 0, 0];
     this.real = false; this.say = new Float32Array(NC); this.want = new Float32Array(NC); this.talkW = 0;
@@ -178,7 +179,7 @@ export class Face {
   stress(L, line) {
     const B = L.track?.beats; if (!B) return 0;
     let i = -1; for (let j = 0; j < B.length; j++) { if (B[j].t - 0.25 > L.t) break; i = j; }
-    if (i !== this.beatN) { this.beatN = i; const h = hashOf((line.id || line.text || '') + i); this.beatSide = h % 2 ? 1 : -1; this.beatKind = (h >> 3) % 4; if (i >= 0 && (h >> 5) % 3 === 0 && this.blink < 0) this.blink = 0; }
+    if (i !== this.beatN) { this.beatN = i; const h = hashOf((line.id || line.text || '') + i); this.beatSide = h % 2 ? 1 : -1; this.beatKind = (h >> 3) % 4; if (i >= 0 && (h >> 5) % 3 === 0) this.gaze.startBlink(); }
     if (i < 0) return 0;
     // brows lead the word a little and let go slowly
     const d = L.t - B[i].t + 0.08, u = d < 0 ? 1 + d / 0.17 : Math.exp(-d / 0.45);
@@ -186,7 +187,7 @@ export class Face {
   }
 
   // o: { face, w, extra, extraW, mouth, line, yaw, pitch (eye direction relative to the head) }
-  // more: { yaw, heard (someone else's line), near }
+  // more: { yaw, dist (metres to whoever is looked at), heard (someone else's line) }
   update(dt, face, w, extra, extraW, mouth, line, pitch, more) {
     const r = this.r, g = this.goal, cur = this.cur, out = this.w, T = this.real ? EXPR2 : EXPR;
     this.t += dt;
@@ -215,7 +216,7 @@ export class Face {
     let m0 = 0, m1 = 0, m2 = 0, m3 = 0, talk = 0, pulse = 0;
     if (line && line !== this.line) {
       this.line = line; this.track = L ? null : lipTrack(line.text); this.beatN = -1;
-      if (this.blink < 0 && r() < 0.5) this.blink = 0;
+      if (r() < 0.5) this.gaze.startBlink();
       if (L) { this.mood = MOOD[line.mood] || MOOD.neutral; this.moodT = MOODS[line.mood] || MOODS.neutral; const c = cues(line.dir); this.cue = c ? table(c) : null; this.power = 0.55 + 0.25 * (line.power || 2); this.ask = /\?\s*$/.test(line.text || ''); }
     }
     if (L) {
@@ -293,9 +294,11 @@ export class Face {
 
     if (talk) { // let the mouth speak through the expression
       g[S.open] *= 0.2; g[S.press] *= 0.2; g[S.ee] *= 0.3; g[S.oo] *= 0.2; g[S.sneer] *= 0.5; g[S.stretch] *= 0.5; g[S.pucker] = 0;
-      g[S.chin] *= 0.4; g[S.lipUp] *= 0.6; g[S.lipDown] *= 0.5; g[S.sneerL] *= 0.6;
+      g[S.chin] *= 0.4; g[S.grin] *= 0.85; g[S.smileL] *= 1.1; g[S.smileR] *= 1.1; g[S.lipUp] *= 0.6; g[S.lipDown] *= 0.5; g[S.sneerL] *= 0.6;
       if (!L) g[S.browUp] += this.energy * 0.3 * (0.5 + 0.5 * Math.sin(this.t * 2.3));
     }
+    // however many causes stack up, a smile stays within what a face does
+    if (this.real) for (const i of [S.smileL, S.smileR]) if (g[i] > 0.8) g[i] = 0.8 + 0.4 * (1 - Math.exp((g[i] - 0.8) / 0.4));
     // no face is quite even
     if (live && this.real) {
       const a = this.lean * FEEL.asymmetry * (1 + 0.5 * Math.sin(this.t * 0.37));
@@ -312,32 +315,24 @@ export class Face {
     if (this.talkW > 0.001 || L) {
       const shut = this.say[CI.mm], round = clamp(this.say[CI.oo] + this.say[CI.pucker], 0, 1);
       out[S.open] *= 1 - shut; out[S.ee] *= 1 - shut; out[S.stretch] *= 1 - shut * 0.7; out[S.lipUp] *= 1 - shut; out[S.lipDown] *= 1 - shut; out[S.sneer] *= 1 - shut * 0.6;
-      out[S.smileL] *= 1 - round * 0.5; out[S.smileR] *= 1 - round * 0.5;
+      out[S.smileL] *= 1 - round * 0.4; out[S.smileR] *= 1 - round * 0.4; out[S.grin] *= (1 - shut) * (1 - round * 0.6);
       for (let i = 0; i < NC; i++) out[CH[i]] += this.say[i];
     }
 
-    // blinks and darts
+    // blinks and saccades
     let b = 0;
-    const yaw = more?.yaw || 0;
-    if (Math.abs(yaw - this.lastYaw) > 0.25) { if (this.blink < 0 && r() < 0.6) this.blink = 0; this.lastYaw = yaw; }
-    if (FEEL.on.blink) {
-      if (this.blink < 0 && (this.blinkT -= dt) <= 0) this.blink = 0;
-      if (this.blink >= 0) {
-        this.blink += dt / FEEL.blinkSec; const u = this.blink;
-        b = u < 0.4 ? u / 0.4 : Math.max(0, 1 - (u - 0.4) / 0.6);
-        if (u >= 1) { this.blink = -1; this.blinkT = r() < 0.15 ? 0.15 : FEEL.blinkEverySec * (0.5 + r()); }
-      }
-    }
+    const yaw = more?.yaw || 0, G = this.gaze;
+    if (Math.abs(yaw - this.lastYaw) > 0.25) { if (r() < 0.6) G.startBlink(); this.lastYaw = yaw; }
     if (FEEL.on.darts) {
-      if ((this.dartT -= dt) <= 0) {
-        this.dartT = FEEL.dartEverySec * (0.3 + r() * 1.6);
-        const big = r() < 0.2 ? 2.5 : 1; this.tx = (r() - 0.5) * 2 * FEEL.dartRad * big; this.ty = (r() - 0.5) * FEEL.dartRad * big;
-        if (r() < 0.4) this.tx = this.ty = 0;
-        // speakers glance away while they gather a thought
-        const away = L && live ? (this.mood.away || 0.15) : 0;
-        if (away && r() < away * 0.5) { this.tx = (r() < 0.5 ? -1 : 1) * (0.15 + r() * 0.15); this.ty = (r() - 0.6) * 0.2; this.dartT = 0.4 + r() * 0.6; }
-      }
-      this.dx = damp(this.dx, this.tx, 35, dt); this.dy = damp(this.dy, this.ty, 35, dt);
+      // speakers glance away while they gather a thought
+      G.move(dt, more?.dist || 0, L && live ? (this.mood.away || 0.15) : 0, L ? 1.2 : 1);
+      this.dx = G.dx; this.dy = G.dy;
+      if (G.jumped > 0.18 && r() < 0.5) G.startBlink();
+    }
+    if (FEEL.on.blink) {
+      // people blink more while talking and less while staring; tired lids move slowly
+      const drowsy = kind === 'tired' || (L && (line.mood === 'drunk' || line.mood === 'weary'));
+      b = G.lids(dt, L ? 1.4 : kind === 'shocked' || kind === 'scared' || kind === 'awed' ? 0.5 : 1, drowsy ? 1.6 : 1);
     }
     const p = (pitch || 0) + this.dy, y = yaw + this.dx;
     out[S.lookUp] = clamp(p / 0.35, 0, 1); out[S.lookDown] = clamp(-p / 0.35, 0, 1);
@@ -352,7 +347,7 @@ export class Face {
       const F = this.fold, up = out[S.browUp] + out[S.browIn] * 0.6, sq = out[S.squint] * 0.7 + out[S.cheek] * 0.6, dn = out[S.browDown] * 0.8 + out[S.sneer] * 0.8;
       F[0] = clamp(up + out[S.browUpL], 0, 1.2); F[1] = clamp(sq + out[S.smileL] * 0.6, 0, 1.2); F[2] = clamp(dn + out[S.smileL] * 0.7 + out[S.sneerL] * 0.8 + out[S.browDownL] * 0.8, 0, 1.2);
       F[3] = clamp(up + out[S.browUpR], 0, 1.2); F[4] = clamp(sq + out[S.smileR] * 0.6, 0, 1.2); F[5] = clamp(dn + out[S.smileR] * 0.7 + out[S.browDownR] * 0.8, 0, 1.2);
-      F[6] = clamp((out[S.open] * this.gape.open + out[S.oo] * this.gape.oo + out[S.ee] * this.gape.ee + out[S.lipUp] * (this.gape.lipUp || 0)) / 0.015, 0, 1);
+      F[6] = clamp((out[S.open] * this.gape.open + out[S.oo] * this.gape.oo + out[S.ee] * this.gape.ee + out[S.lipUp] * (this.gape.lipUp || 0) + out[S.grin] * (this.gape.grin || 0)) / 0.015, 0, 1);
     }
     if (this.have) {
       for (const k in FALLBACK) if (!this.have.has(k)) { const [f, s] = FALLBACK[k]; out[S[f]] += out[S[k]] * s; }
@@ -362,4 +357,4 @@ export class Face {
     return out;
   }
 }
-const LOWER = SHAPES.map(n => /^(open|oo|ee|mm|smile|frown|stretch|press|pucker|chin|mouth|lip|ff|ch)/.test(n));
+const LOWER = SHAPES.map(n => /^(open|oo|ee|mm|smile|grin|frown|stretch|press|pucker|chin|mouth|lip|ff|ch)/.test(n));
