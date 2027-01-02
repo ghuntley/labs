@@ -1,0 +1,93 @@
+# 2 | Peter | Home again, where the most dangerous enemy shares his room.
+
+== committee | The committee
+set briefing
+music tense
+play graff a
+cast officer b
+talk
+officer:ask/brisk | The monitor's off. How is he?
+graff:think/musing, unsettled | After years inside his head, looking at his face from outside feels strange.
+officer:cross/impatient | We're soldiers. He took apart the leader of a gang. That's what I saw.
+graff:grave/quietly impressed | He was thorough. Like Mazer Rackham. Now let's see what he does with his brother.
+officer:tense/uneasy | Aren't you afraid of what the brother will do to him? I've watched the tapes. I like this kid. I think we'll ruin him.
+graff:bitter/dark, sardonic | Of course we will. We're the witch in the story. We offer gingerbread, and then we eat the children.
+end
+
+== home | Like us now
+set home
+music home
+play ender:enderhome a
+cast val b
+talk
+val:tender/soft, sympathetic | I'm sorry, Ender.
+ender:flat/guarded shrug | I don't care. I'm glad it's gone.
+! show peter peter c
+peter:ask/mouth half full, suspicious | What's gone?
+n:dread/low | Peter was ten, with thick dark hair and a face grown-ups adored. Ender watched that face only for signs of anger.
+val:warm/hurried, soothing | He's just like us now, Peter.
+peter:bitter/sneering | Like us? I lost mine before I was five. You were three. He kept his until six.
+peter:menace/soft, savoring it | And now nobody's watching over you, little brother.
+peter:joke/false, bright cheer | Let's play Formics and astronauts!
+val:tense/wary | Where's Mom?
+peter:smug/smug | Out. I'm in charge. And don't bother calling Dad. He's never in.
+ender:calm/resigned | I'll play.
+val:plead/protesting | Let him be the astronaut, just once.
+peter:cmd/bossy | He's the Formic. Upstairs.
+end
+
+== mask | Formics and astronauts
+set bedroom
+music dread
+play ender:enderhome a
+cast peter b, val c
+talk
+n:dread/uneasy | Peter took the rubber Formic mask from his bottom drawer. Mother had hated it. Father said hiding masks wouldn't make the war go away.
+think:ask/wondering, uneasy | This isn't what it feels like to be one of them. For them it isn't a mask. Do they put on human faces and play, on their worlds? What do they call us?
+ender:tease/muffled, cheeky | Look out, Slimy!
+! act peter punch
+! act ender knock
+! sfx thud
+! pose ender lie
+peter:menace/gloating | Can't see much through there, can you? Leave the mask on.
+ender:fear/frightened | Peter, stop.
+peter:menace*/a chilling whisper | I could end this right now and tell them it was an accident. They only let you be born because I was so promising. I never wanted a better little brother.
+end
+game quiz secret | Valentine's secret file
+cfg {"soft":true,"theme":"val"}
+tip Choose the answer that makes Peter stop.
+ask peter:scorn/scornful | Go on, tell. Who would ever believe you? | They'd believe me. | I'll call Daddy. | You're being mean.
+ask peter:menace/menacing | Then there'll be an accident for you too, sweet sister. | Two accidents? Nobody would believe that. | You wouldn't dare. | Please don't.
+ask peter:cross/irritated | Why shouldn't I mean it? | You want to be elected someday. | Because Mom would be sad. | Because you're too scared.
+end
+talk
+val:firm*/cool, precise, holding her ground | There's a letter in my secret file. If anything happens to either of us, it names you. Not enough to convict you. Enough to keep you out of office forever.
+peter:bitter/grudging | So you're his monitor now. You'd better never look away.
+val:defy/sharp and proud | We scored as high as you did, Peter. You're not the smartest. You're only the biggest.
+! pose ender idle
+peter:joy*/bursting into laughter | {laugh} You two are unbelievable! I can make you dance like puppets!
+val:wry/flat, unimpressed | And now he'll say it was a joke.
+peter:smug/gleeful | Not a joke. A game.
+think:bitter/cold, inward | Stilson didn't deserve what I did. Peter does.
+val:whisper/urgent whisper | No, Ender.
+peter:tease/taunting | Oh yes, Ender. Any time you like.
+ender:cold/quiet, holding up a shoe | Look at my shoe, Peter. Ask Stilson what happened today.
+peter:joke/mock terror | {laugh} Ooh, I'm terrified!
+n:grave/grave | Nothing could touch him. Only his brother and sister knew what he was.
+end
+
+== night | In the dark
+set bedroom night
+music sad
+play ender:enderhome s1 lie
+cast peter b
+talk
+mom:tender/off to the side, consoling | Oh, Andrew. I'm so sorry about the monitor.
+dad:hope/overly hearty | What a surprise, eh? The government asked us for a third child, and now we get to keep all three!
+! fade
+! fx dark 0.4
+n:dread/hushed | That night Ender lay awake beneath Peter's bunk. Footsteps crossed the room and stopped beside his bed.
+think:fear/frozen with fear | He thinks I'm asleep. This is it.
+peter:grief*/a broken, tearful whisper | Ender, I'm sorry. I know how it feels. I'm your brother. I love you.
+n:sad/very soft | Long after Peter had fallen asleep, Ender peeled the bandage from his neck and cried for the second time that day.
+end

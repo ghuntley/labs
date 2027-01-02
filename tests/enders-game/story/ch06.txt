@@ -1,0 +1,116 @@
+# 6 | The Giant's Drink | First flight in the Battle Room, and a game that cannot be won.
+
+== orders | Hold him there
+set briefing
+music tense
+play graff a
+cast officer b
+talk
+officer:cross/exasperated | The Giant's Drink has him trapped, and he keeps going back. His whole launch is split down the middle.
+graff:firm/defensive | I split it. I was isolating him, and it worked. I won't keep him there long.
+officer:stern/authoritative | You'll keep him there until we see how he handles it. That's an order. You give me ulcers, Graff.
+graff:cross/snapping back | Then leave the school to me and mind the fleet.
+officer:angry/thunderous | The fleet is waiting for a commander! There's nothing to mind until you find me one!
+end
+
+== first | First flight
+set battle
+music battle
+play ender:flash a float
+cast alai:flash b float, shen:flash c float, bernard:flash d float
+talk
+n:awe/wide-eyed wonder | The Battle Room was a vast hollow cube without gravity. The children clung to the handholds like swimmers afraid of deep water.
+think:ask/intrigued | The suit resists at first, and then it pushes harder than I do.
+! fx jolt
+n:tense/tumbling | One hard kick tore him loose and flung him across the room.
+think:firm*/sudden clarity | That wall is down. I'm falling toward it. Now I'm in control.
+end
+game battle first | Learn to fly
+cfg {"m":"first"}
+tip Launch toward the rings. Push off walls to change course.
+cue 0.05 shen:shock/alarmed | Are you trying to get yourself hurt?
+cue 0.2 ender:joy/exhilarated | Try it! The suit protects you. Steer with your legs!
+cue 0.5 n:tell/admiring | Bernard flailed. His friend Alai aimed for a corner and rebounded cleanly off three walls.
+on end alai:urgent/calling out | Here, grab my hand!
+end
+talk
+alai:warm/friendly, eager | Everybody else is turning to butter. What if we push off each other out in the middle?
+ender:hope/cautious warmth | Then meet me in that corner.
+alai:tease/playful challenge | Last one there cleans the other's locker!
+end
+game battle race | Race to the corner
+cfg {"m":"race"}
+tip Race Alai across the room.
+on end alai:tease/smug, pretending to yawn | {sigh} Took you long enough.
+end
+talk
+ender:explain/demonstrating | The red button fires a narrow beam. The white one is just a lamp.
+alai:ask/mischievous | What happens if you aim it at somebody? Let's shoot each other in the foot.
+! sfx freeze
+alai:joy/delighted | Frozen stiff! Let's have our first war. Us against all of them.
+ender:think/shrewd | Better invite Bernard. And Shen.
+end
+game battle war | The first war
+cfg {"m":"war"}
+tip Hold the beam on a target until their suit freezes.
+cue 0.1 alai:joy/whooping | Us against them! Go!
+on end dap:wry/dryly amused | I see you've worked out your equipment.
+end
+talk
+dap:stern/to the grumbling crowd | Why weren't you ready? You had the same suits and the same time. Stop moaning.
+n:hope/warm resolution | Soon after, the launch elected Alai as its leader. He became the bridge between both sides.
+end
+
+== giant | The Giant's Drink
+set fairy
+music fairy
+play ender:mouse a
+talk
+n:eerie/storybook wonder | During private study, Ender played Free Play, a shifting world the computer built around him. Today his figure was a mouse with long, delicate hands.
+think:weary/tired and stubborn | Not the mousehole again. I'm sick of the Giant. Whatever I choose is wrong.
+end
+game arena landslide | Through the garden and up the slope
+cfg {"theme":"resist","count":6,"hazards":4,"radius":10}
+tip Gather the lights and dodge the falling rocks. Dash to slip through.
+cue 0.1 n:tell/brisk storybook | Over the garden bridge, past the ducks and the diving mosquitoes, and up the hillside as the rocks came down.
+cue 0.7 n:awe/strange wonder | Then the rock turned to soft white bread, and below lay a table spread with butter.
+end
+
+== table | Two glasses
+set giant
+music dread
+play ender:mouse a
+cast giant b sit
+talk
+giant:menace/gleeful, rumbling | I think I'll gobble you up.
+giant:sly/sly and booming | Or shall we play a guessing game? One glass is poison. Choose well, and I'll carry you into Fairyland.
+? Which glass?
+* The creamy glass
+! sfx pop
+! fx jolt
+giant:joke/booming laughter | {laugh} Wrong again!
+* The foaming glass
+! sfx zap
+! fx jolt
+giant:joke/booming laughter | {laugh} Wrong again, little mouse!
+end?
+think:bitter/angry realization | It's rigged. It was always rigged. Then I won't play by his rules.
+! sfx smash
+! fx smash
+giant:angry/outraged roar | Cheater! Cheater!
+end
+game rhythm topple | Topple the Giant
+cfg {"bpm":108,"beats":14,"label":"Climb","color":"#ffb060"}
+tip Dodge the Giant's hands and climb.
+cue 0.1 n:tense/breathless | He kicked both glasses over, slipped past the huge hands, and scrambled up the Giant's face.
+end
+talk
+! sfx boom
+! fx jolt
+! hide giant
+! look fallen
+n:awe/hushed astonishment | The Giant toppled backward, and all around him rose a forest of lacy trees.
+game:shock/small, astonished creature | How did you get here? Nobody ever comes here. Welcome to Fairyland!
+! fade
+n:sad/heavy | Ender switched off his desk and pulled the blanket over his head. Even in a game, he had found only one way to win.
+end

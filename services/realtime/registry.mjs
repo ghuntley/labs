@@ -23,6 +23,7 @@ import { leftHandOfDarkness } from './left-hand-of-darkness.mjs';
 import { antimemetics } from './antimemetics.mjs';
 import { rendezvousWithRama } from './rendezvous-with-rama.mjs';
 import { templeos } from './templeos.mjs';
+import { endersGame } from './enders-game.mjs';
 import { wrinkleInTime } from './wrinkle-in-time.mjs';
 import { neuromancer } from './neuromancer.mjs';
 import { recursion } from './recursion.mjs';
@@ -716,6 +717,7 @@ export const registry = new Map([
   ['antimemetics', antimemetics(exact, integer)],
   ['rendezvous-with-rama', rendezvousWithRama(exact, integer)],
   ['templeos', templeos(exact, integer)],
+  ['enders-game', endersGame(exact, integer)],
   ['wrinkle-in-time', wrinkleInTime(exact, integer)],
   ['neuromancer', neuromancer(exact, integer)],
   ['recursion', recursion(exact, integer)],

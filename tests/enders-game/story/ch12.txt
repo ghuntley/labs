@@ -1,0 +1,166 @@
+# 12 | Bonzo | An old enemy closes in, and the teachers send two armies at once.
+
+== pace | General Pace
+set briefing
+music dread
+play graff a
+cast pace b
+talk
+pace:stern/formal indignation | Dap has filed a report. For eight days you've known that Bonito de Madrid plans to attack Ender Wiggin. What have you done?
+graff:flat/flat | Nothing.
+pace:angry/outraged | Unconscionable! Why not simply graduate Bonzo?
+graff:firm/unyielding | Because Ender would know we rescued him. When he holds our fleets, no military police will come to save him.
+pace:grave/grave warning | God help you if you're wrong.
+graff:grave/quiet | God help us all if I'm wrong.
+end
+
+== warning | Don't be alone
+set corridor
+music tense
+play ender:ender a
+cast petra b, tom c
+talk
+n:tell/intrigued | Bean's squad had found a new toy, a nearly invisible tether that let a soldier swing around a corner in midair.
+petra:tense/urgent, low | Ender, can we talk? Alone, just for a moment.
+ender:cold/wary | Walk with me.
+petra:urgent/hushed warning | A friend asked me to warn you. Some boys are planning to hurt you badly.
+ender:cold/suspicious | If I'd stopped with you just now, a dozen of them would have had me. You didn't notice?
+petra:angry/hurt and furious | No! Don't you even know who your friends are?
+! hide petra
+tom:firm/loyal | Your five toon leaders are walking you to your room tonight. Humor us.
+n:tell/quiet | On his desk waited a message from Dink. Don't be alone. Ever.
+end
+
+== badger | Badger Army
+set battle
+music battle
+play ender:flashdragon a float
+cast tom:flashdragon b float
+talk
+n:tense/grim | The next morning brought Pol Slattery's Badger Army and a labyrinth of stars.
+end
+game battle badger | The labyrinth
+cfg {"m":"badger"}
+tip Damaged enemies thaw after a while. Freeze them completely.
+on thaw tom:shock/alarmed | They're thawing! The ones we hit are coming back!
+end
+talk
+ender:weary/tired kindness | Today you know everything. No practice. Go rest.
+end
+
+== gym | Alone in the gym
+set gym
+music dread
+play ender:ender a
+cast bonzo b, bernard:kid2 c, gang1:kid3 d, gang2:kid4 e
+talk
+n:dread/ominous | At lunchtime Ender went alone to the gym to climb the rope. When he dropped back to the mat, seven older boys were waiting.
+ender:calm/level | Ho. Your move.
+bernard:menace/sneering | This isn't a game. We're sick of you, Ender.
+ender:scorn*/soft, cutting | Bonzo. Your father would be so proud. You came to fight a boy half your size, and you brought six friends. Such honor.
+bonzo:angry/snapping | Shut up, all of you! Stand back. Just him and me.
+! show dink dink door
+dink:shout/desperate shout | Stop! Don't hurt him, Bonzo! He's the best we've got! Who else can fight the Formics?
+think:dread/sinking | That's the one thing Bonzo can't bear to hear.
+ender:fear/feigned fear, trembling | Bonzo, please. Don't hurt me.
+end
+game rhythm bonzo | One against one
+cfg {"bpm":112,"beats":14,"label":"Counter","fight":"bonzo","color":"#ff8060"}
+tip Read Bonzo's moves and counter on the beat.
+end
+talk
+! sfx thud
+! pose bonzo lie
+! fade
+n:grave/restrained | Bonzo fell and did not get up. Only then did the adults come running.
+think:cold/bleak certainty | No one will ever save me. Not now, not ever.
+end
+
+== after | Afterward
+set cabin
+music sad
+play ender:ender a
+cast dink b
+talk
+dink:tense/shaken | I told you not to be alone.
+ender:grief*/sobbing | I didn't want to hurt him! Why couldn't he just leave me alone?
+! fade
+! hide dink
+! sfx slide
+n:dread/heavy | That same evening another slip slid under the door. William Bee, Griffin Army. Talo Momoe, Tiger Army. Nineteen hundred.
+ender:weary/hollow | I can't do this.
+tom:shout/distant, outraged | Two armies at once?
+bean:wry/distant, unimpressed | They'll only trip over each other.
+end
+
+== griffin | Griffin and Tiger
+set battle dim
+music dragon
+play ender:flashdragon a float
+cast bean:flashdragon b float
+talk
+n:tense/grim | Four stars walled off the view from Dragon's door.
+ender:cmd/terse | Bean, find out what's behind that wall.
+bean:explain/rapid report | Dim light. Open space all the way across. Eight stars ringing their door. They're just waiting.
+ender:bitter/bitter | In a real war any sane commander would retreat.
+bean:wry/shrug | It's only a game.
+ender:bitter/hard | It stopped being a game when they threw out the rules.
+bean:sly/sly | So throw them out too.
+ender:sly/a thin smile | All right. Let's see how they handle a formation.
+bean:shock/appalled | A formation? We've never done one!
+end
+game battle griffin | Two armies
+cfg {"m":"griffin"}
+tip Advance inside the formation, then break for the enemy gate and take it.
+on rush ender:cmd/sharp | Now! Go for the gate!
+on end n:triumph/astonished | Four helmets on the corners, one soldier through. The lights came up. The game was over.
+end
+talk
+! show anderson anderson c
+! pose anderson float
+ender:smug*/quiet triumph | I beat you again, sir.
+anderson:stern/announcing stiffly | New rule. No one touches the gate until every enemy soldier is out of action.
+ender:wry/dry | It could only work once anyway.
+ender:angry/shouting after him | What's next? My army in a cage against the whole school? How about some equality?
+kid:warm/admiring | Ender, with you on one side, it'll never be equal!
+n:grand/swelling | Both enemy armies began to chant his name.
+end
+
+== over | The game is over
+set cabin night
+music sad
+play ender:ender a
+cast bean b
+talk
+ender:angry*/explosive | I don't care about the game anymore!
+ender:whisper/a whisper | The game is over.
+! fade
+bean:weary/exhausted | They've transferred me. To Rabbit Army. As commander. Every toon leader and assistant is gone.
+ender:bitter/hollow | Of course. They couldn't beat my army, so they took it away.
+ender:sad/haunted | I hurt Bonzo badly today, Bean.
+bean:calm/quietly | They sent him home. The notice just says Cartagena.
+ender:grave/grave | He fought with honor. I didn't.
+! show graff graff c
+! show anderson anderson d
+graff:stern/formal | Your outburst today was insubordinate. Here are your orders.
+bean:shock/amazed | Graduated? Where to?
+ender:flat/flat | Command School.
+! hide ender
+bean:shock/incredulous | Nobody goes to Command School before sixteen!
+! hide graff
+! hide anderson
+n:sad/tender | Alone in the dark, Bean finally understood the feeling in his chest, and held back his tears.
+end
+
+== earthside | Earthside
+set briefing
+music mystery
+play anderson a
+cast imbu b
+talk
+n:tell/subdued | Ender rode down to Florida with Graff and a silent General Pace. Anderson, now a colonel, took over the school.
+imbu:ask/cautious | Is Graff being promoted or court-martialed? There was a death here.
+anderson:grave/low | They didn't tell Ender. They never told him about Stilson either.
+imbu:dread/uneasy | That boy frightens me.
+anderson:firm/firm | Ender isn't a killer. He simply wins thoroughly. I've seen the fleet reports now. He reached Command School not a day too soon. Perhaps two years too late.
+end

@@ -1,0 +1,103 @@
+# 10 | Dragon | At nine and a half, Ender takes command of an army with a cursed name.
+
+== command | Dragon Army
+set office
+music dragon
+play ender:enderphx a
+cast graff b, anderson c
+talk
+anderson:explain/brisk | Usually they take command at eleven. At nine and a half, he's ready.
+graff:weary/wry, tired | We mend a broken child just so we can throw him back in. Call him in.
+! fade
+ender:ask/puzzled | Dragon Army? I've never heard of it.
+anderson:explain/dry | We retired the name four years ago. No Dragon Army ever won a third of its games.
+ender:ask/suspicious | Then why bring it back?
+anderson:wry/deadpan | We had spare uniforms.
+graff:explain/bored, official | Here's your hook. It moves you anywhere in the room during practice. One unusual condition. No trades.
+ender:ask/frowning | What if there's a soldier I can't work with?
+graff:flat/curt | Work with him.
+end
+
+== muster | Grey, orange, grey
+set army dragon
+music dragon
+play ender:ender a
+cast tom b, kid:kid1 c, bean d
+talk
+n:tell/appraising | Nearly thirty were fresh recruits. None of the veterans had ever led a toon, and not one soldier was older than Ender.
+ender:cmd/crisp command | Newest soldiers take the front bunks. Flash suits on. You have three minutes to be out that door. Next week it's two. Move!
+end
+
+== drill | Which way is down?
+set battle
+music dragon
+play ender:flashdragon a float
+cast bean:flashdragon b float, tom:flashdragon c float, kid:flashdragon d float
+talk
+ender:calm/offhand | You can use a side handhold.
+bean:defy/cheeky defiance | No thanks!
+n:wry/amused | The smallest boy leapt, brushed the ceiling hold with one fingertip, and tumbled through the door spinning.
+ender:cmd*/sharp, commanding | Why is every one of you upside down? Forget the corridor. The enemy's gate is down!
+ender:ask/pointing | You. Which way is down?
+bean:smug/quick and surly | Toward the enemy door.
+ender:ask/curt | Name?
+bean:proud/crisp | This soldier's name is Bean, sir.
+ender:tease/mocking | For your size or your brains?
+end
+game quiz lesson | Ender's first lesson
+cfg {"soft":true}
+tip Teach Dragon Army how to think in zero gravity.
+ask kid:ask/uncertain | Sir, what happens to you when you're frozen? | You keep moving at the same speed and heading. | You stop dead. | You drift back to your gate.
+ask tom:ask/curious | Why kneel in the air and freeze your own legs? | They shield your body while you fire between them. | It makes you faster. | It saves battery.
+ask kid:ask/curious | What good does spinning do? | At long range the beam can't stay on one spot. | It makes your own aim steadier. | It thaws your suit.
+end
+game battle drill | Drill Dragon Army
+cfg {"m":"drill"}
+tip Use the shield stance and spin while you clear the targets and lead your toons.
+cue 0.05 ender:cmd/commanding | Kneel, freeze your legs, and fire between them! No lanes. Learn to handle collisions!
+cue 0.6 think:proud/quietly pleased | Not a crop of fools after all. I can work with this.
+end
+
+== bean | Bean wants a toon
+set corridor
+music tense
+play ender:ender a
+cast bean b
+talk
+ender:calm/casual | Ho, Bean.
+bean:cross/curt | Ho, Ender.
+ender:cold/softly | Sir.
+bean:defy/fierce | I see what you're doing, sir. I can be your best soldier or your worst. Don't play games with me.
+ender:cross/irritated | What do you want?
+bean:firm*/blunt | A toon.
+ender:scorn/challenging | Why would anyone follow a little squirt like you?
+bean:smug/needling | I hear they used to call you that. I hear Bonzo still does.
+ender:cold/hard | I made sure they all noticed you. Now all you have to do is be perfect. Prove you can fight, prove you can lead, and prove someone will follow you.
+bean:smug/confident smile | Fair enough. I'll have a toon in a month.
+! hide bean
+think:shock/shaken realization | I'm doing to him exactly what Graff did to me. Isolating him to make him better.
+think:tender/a private promise | I'll be watching over you, Bean, more kindly than you know.
+! show anderson anderson b
+anderson:stern/official | New rule. Only members of the same army may practice together.
+ender:cross/protesting | You gave me a green army. I need Alai and Shen.
+anderson:firm/firm | Nobody here is less than brilliant. Make them good.
+end
+
+== peace | What salaam means
+set gameroom
+music sad
+play ender:ender a
+cast alai b
+talk
+alai:tease/teasing | You'll never win playing like that.
+ender:warm/fond | I missed you at practice.
+alai:tease/bantering with an edge | Haven't you heard? We're enemies now. Next battle, I'll crush you.
+ender:tease/lightly | You can try. I taught you everything you know, but not everything I know.
+ender:tender/suddenly sincere | I never held anything back, Alai.
+alai:tender/soft | I know. Neither did I.
+ender:tender/soft | Salaam, Alai.
+alai:sad*/gentle sorrow | Sadly, that can't be. Salaam means peace. Peace be with you.
+! hide alai
+n:sad/mournful | When Ender turned around, Alai was gone. A wall stood between them now.
+think:cold*/cold, gathering anger | They won't make me cry again. And with this anger, I'm strong enough to beat them.
+end
