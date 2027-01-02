@@ -38,7 +38,7 @@ class Combat {
     if (this.g.cam) this.camera?.reset();
     this.barks?.reset(); this.dir?.reset();
     Object.assign(this, { fighters: [], bullets: [], pickups: [], enc: null, focus: TUNE.focus.startFrac, focusing: false, combo: 0, cool: 0, coyote: 0, buffer: 0, hud: null, waves: 0,
-      slowmo: null, ownScale: null, ramp: null, focusRest: 0, hitMark: null, callouts: [], counts: {}, alarmAt: null, thr: {}, pathBudget: 2, pressure: 1, staged: null, corpses: [], propHp: new Map(), outbox: [], roster: [], botS: {}, seq: 0, swapPad: false, specialPad: false, extraPad: null, roam: null, roamT: 0, respawning: null, hbT: 0, lockT: 0, prT: 0, prCache: null, nBlocked: 0, nHurt: 0, _soft: null, _softN: -1, lastHurt: null, intensityT: 0, beatT: 0, ring: null });
+      slowmo: null, ownScale: null, ramp: null, focusRest: 0, hitMark: null, callouts: [], counts: {}, alarmAt: null, thr: {}, pathBudget: 2, pressure: 1, staged: null, corpses: [], propHp: new Map(), outbox: [], roster: [], botS: {}, seq: 0, swapPad: false, specialPad: false, extraPad: null, roam: null, roamT: 0, hintLog: null, respawning: null, hbT: 0, lockT: 0, prT: 0, prCache: null, nBlocked: 0, nHurt: 0, _soft: null, _softN: -1, lastHurt: null, intensityT: 0, beatT: 0, ring: null });
     for (const k of COUNTED) this.counts[k] = 0;
   }
 
@@ -252,6 +252,27 @@ class Combat {
       return raw(a);
     };
     I.namer.combat = true;
+  }
+  // Scripts often give a hint just before starting a fight. g.objective would erase it, so carry it over.
+  objective(text, keep) {
+    const g = this.g, hint = g.ui.hint, left = g.hintT;
+    g.objective(text);
+    if (keep && hint) { g.ui.hint = hint; g.hintT = left; }
+  }
+  freshHint() {
+    const g = this.g, L = this.hintLog; if (!g.ui.hint) return false;
+    return !L || L.shown !== g.ui.hint || g.hintT > L.left || g.realTime - L.at <= TUNE.flow.hintCarrySec;
+  }
+  // Follow the hint on screen and word it for the controls in use.
+  syncHint() {
+    const g = this.g, u = g.ui, I = g.input; let L = this.hintLog;
+    if (!u.hint) { this.hintLog = null; return; }
+    if (!L || L.shown !== u.hint || g.hintT > L.left) L = this.hintLog = { src: u.hint, shown: u.hint, at: g.realTime, left: 0, touch: false };
+    L.left = g.hintT;
+    if (typeof L.src !== 'string' || !L.src.includes('{')) return;
+    if (I.device === 'touch') { if (!L.touch && !g.auto) { L.touch = true; u.hint = L.shown = touchHint(this, L.src); } return; }
+    const swap = I.device === 'pad' && this.hud && !u.activity && P.padFocus(this, g.player);
+    u.hint = L.shown = swap ? L.src.replace(/\{(focus|attack)\}/g, (m, a) => I.namer?.(a) || this.key(a)) : L.src;
   }
   hintOnce(id, text, dur = 5) { if (!TUNE.on.hints || !TUNE.opts.hints || this.g.opts.hints === false || this.taught.has(id) || this.enc?.spec.hints === false || this.g.auto) return; this.taught.add(id);
     // the shell fills in {focus} and {attack} from the fixed bindings, so name swapped pad buttons here
@@ -544,7 +565,8 @@ class Combat {
     g.control('walk'); this.camera.attach(); this.dir.reset(); this.botS = {}; this.extraPad = null; this.specialPad = false;
     const fails = this.fails[this.beatKey()] || 0;
     this.pressure = TUNE.on.adaptive && !spec.pvp && g.difficulty < 2 ? 1 - Math.min(TUNE.flow.adaptiveMax, fails * TUNE.flow.adaptiveStep) : 1;
-    if (spec.text) g.objective(spec.text);
+    const carry = this.freshHint(); if (carry) enc.hint = this.hintLog?.shown === g.ui.hint ? this.hintLog.src : g.ui.hint;
+    if (spec.text) this.objective(spec.text, carry);
     if (spec.music) g.music(spec.music, { level: 1 });
     this.spawning = true;
     try { for (const [i, d] of (spec.allies || []).entries()) this.spawnFoe({ type: 'ally', ...d }, 100 + i); } finally { this.spawning = false; }
@@ -566,7 +588,7 @@ class Combat {
           else enc.list.push(this.spawnFoe(f, i));
         });
       } finally { this.spawning = false; }
-      if (w.text) g.objective(w.text);
+      if (w.text) this.objective(w.text, carry && enc.t === 0);
       if (w.kit) g.abilities(w.kit, w);
       if (w.weapon) this.arm(g.player, w.weapon, w.ammo);
       if (enc.wave > 0) { const h = w.heal ?? spec.healOnWave ?? TUNE.flow.healOnWaveFrac; if (h) this.heal(g.player.maxHp * h); }
@@ -628,6 +650,7 @@ class Combat {
     const g = this.g, spec = enc.spec, p = g.player;
     if (this.enc === enc) this.enc = null;
     g.ui.boss = null; if (spec.text || enc.waves.some(w => w.text)) g.ui.objective = '';
+    if (enc.hint && g.ui.hint && (g.ui.hint === enc.hint || (this.hintLog?.src === enc.hint && this.hintLog.shown === g.ui.hint))) g.hint('');
     if (this.focusing) this.setFocus(false);
     this.respawning = null; this.ckpt = null; this.camera.endInsert();
     if (this.slowmo && this.slowmo.left > 1.5) this.endSlow();
@@ -722,8 +745,8 @@ class Combat {
     }
     this.hud = p && (this.enc || this.kitHud) ? this.buildHud(p) : null;
     if (this.roam || g.input.device === 'touch') syncRoam(this, rdt);
-    if (g.input.device === 'touch' && g.ui.hint && g.ui.hint !== this.hintSeen && !g.auto) g.ui.hint = this.hintSeen = touchHint(this, g.ui.hint);
     if (this.hud && g.input.namer) this.nameKeys();
+    if (g.ui.hint || this.hintLog) this.syncHint();
     if (this.hud && this.enc && g.input.device === 'pad' && this.enc.t > 6 && !g.ui.hint && !this.taught.has('padfocus') && P.padFocus(this, p)) this.hintOnce('padfocus', 'While armed, press {focus} for bullet time.');
   }
   tickFighter(a, dt, rdt) {

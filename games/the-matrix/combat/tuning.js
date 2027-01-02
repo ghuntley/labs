@@ -170,7 +170,7 @@ export const TUNE = {
     quickKillSec: 2, quickWaveSec: 1, waveDelaySec: 0, regenDelaySec: 5, lastSliverFrac: 0.25, lastSliverMul: 0.6,
     floorYieldSec: 6, botStallSec: 12, botMaxSec: 150, botDmgTakenMul: 0.15, botDmgMul: 1.15,
     barkGapSec: 5, barkChance: 0.6, hintAfterFails: 3, maxCorpses: 14, adaptiveStep: 0.08, adaptiveMax: 0.24,
-    healOnWaveFrac: 0,
+    healOnWaveFrac: 0, hintCarrySec: 1,
   },
 
   // Keeping duels on open floor (combat/ring.js).

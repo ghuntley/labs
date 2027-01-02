@@ -75,7 +75,7 @@ Calling `g.abilities()` again keeps health and ammunition.
 | --- | --- |
 | `kit, add, remove, weapon, ammo, hp` | As in `g.hero`. Without melee or guns the kit becomes `awakened` (`keepKit: true` prevents that) |
 | `weapons, infiniteAmmo, scarce` | Extra guns. By default an empty last gun is resupplied after 2.5 s; `scarce` makes ammo finite |
-| `text, music` | Objective and music |
+| `text, music` | Objective and music. A `g.hint` given within a second before the fight stays on screen until it expires or the fight ends |
 | `foes` or `waves` | See below |
 | `allies` | Foe-shaped defs, default type `ally`. Allies soften targets and leave the kill (`alliesKill: true` lifts that) |
 | `until(g, enc)`, `survive` | End conditions. With either, clearing foes does not end the fight |

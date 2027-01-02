@@ -123,6 +123,16 @@ test('gamepad: special doubles as bullet time while armed, and sprint latches', 
   h.g.setMove(0, 0); await h.run(0.1); h.g.setMove(1, 0); await h.run(0.2); assert.ok(!h.p.f.sprinting);
 });
 
+test('a hint given just before a fight stays up, and names the right pad buttons', async () => {
+  const h = await setup({ run: g => { g.hint('{attack} to fire. {focus} slows time.', 5); g.fight(open({ text: 'Hold', weapon: 'rifle', waves: [{ text: 'First', foes: [] }] })); } });
+  h.g.input.device = 'pad'; h.g.input.namer = a => `<${a}>`; await h.run(0.5);
+  assert.equal(h.g.ui.objective, 'First'); assert.equal(h.g.ui.hint, '<focus> to fire. <special> slows time.');
+  h.c.equip(h.p, 'fists'); await h.run(0.1); assert.equal(h.g.ui.hint, '{attack} to fire. {focus} slows time.');
+  h.c.enc.end(); await h.run(0.1); assert.equal(h.g.ui.hint, '', 'it ends with the fight');
+  h.g.hint('An older hint', 8); await h.run(TUNE.flow.hintCarrySec + 0.5);
+  h.g.fight(open({ text: 'Next' })); await h.run(0.1); assert.equal(h.g.ui.hint, '');
+});
+
 test('simulated players finish a fight and skill shows', async () => {
   const ch = { id: 'sim', lines: {}, beats: [{ id: 'b', set: 'construct', async run(g) { g.hero('neo', [0, 0, 0, 0], { kit: 'hero' }); await g.fight({ foes: [{ type: 'sparring', at: [0, 0, 4], hp: 300 }] }); } }] };
   const took = {};
