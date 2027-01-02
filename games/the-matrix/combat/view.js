@@ -179,8 +179,12 @@ export async function createCombatView(V) {
   // The substitution lasts only for the animator's own update.
   const lib = V.anim?.lib;
   const hasClip = n => { try { return !!(lib && typeof lib.get === 'function' && lib.get(n)); } catch { return false; } };
+  // A newer animator adapts clips itself. Combat drives its own paired moves. The latest animator respects that
+  // and uses the same switch for holds, so only the earlier fallback pairing is turned off.
+  const AT = V.anim?.tuning, adaptive = !!AT && 'liftComp' in AT, keepsLift = adaptive && 'contact' in AT;
+  if (adaptive && !keepsLift && 'autoPair' in AT) AT.autoPair = false;
   function bridge(an) {
-    if (!lib || !an || an.combatBridge || typeof an.update !== 'function') return;
+    if (adaptive || !lib || !an || an.combatBridge || typeof an.update !== 'function') return;
     const up = an.update; an.combatBridge = true;
     an.update = function (dt, a, ctx) {
       const act = a?.act, base = a?.base;
@@ -295,7 +299,7 @@ export async function createCombatView(V) {
           animate(o, dt * (a.timeScale ?? 1), a);
         }
       }
-      if (g.combat?.pickups) world(g, g.combat);
+      if (g.combat?.pickups) { g.combat.adaptive = adaptive; g.combat.keepsLift = keepsLift; world(g, g.combat); }
       cues.update(g, rdt);
       if (g.combat) g.combat.ownCues = !!cues.active;
     },

@@ -5,6 +5,7 @@ import { WEAPONS } from '../core/vocab.js';
 import { clamp, damp, easeOut } from '../core/util.js';
 import { TUNE, GUNS } from './tuning.js';
 import { currentSpread, assistTarget, nearestPickup } from './guns.js';
+import { eyeFrom } from './cover.js';
 
 const W = TUNE.view;
 const C = { green: '#5dffa0', ink: '#e6f5ec', dim: '#93b3a1', red: '#ff4d4d', amber: '#ffc65c', blue: '#8fd3ff', violet: '#d59bff', dark: 'rgba(0,0,0,.72)' };
@@ -28,7 +29,7 @@ export function createCues(V) {
   function label(g, a) {
     const dev = window.__MX__?.dev;
     if (g.input.device === 'touch' && a === 'interact') a = 'swap';
-    return (dev?.label?.(a)) || g.combat.key(a);
+    return (g.input.namer?.(a) || dev?.label?.(a)) || g.combat.key(a);
   }
 
   // ------------------------------------------------------------ primitives
@@ -145,12 +146,13 @@ export function createCues(V) {
     stroke(color, lw);
   }
   function boss(g, H) {
-    const B = H.boss, el = dom('boss'); if (!B || !el || el.hidden) return;
+    // a script may clear the boss between the last simulation step and this draw
+    const B = H.boss, e = g.ui.boss?.actor, el = dom('boss'); if (!B || !e || e.removed || !el || el.hidden) return;
     const r = el.getBoundingClientRect(); if (!r.width) return;
-    const e = g.ui.boss.actor, y = r.bottom - 8;
+    const y = r.bottom - 8;
     ctx.fillStyle = '#fff'; for (const ph of B.phases) ctx.fillRect(r.left + r.width * ph - 1, y - 4, 2, 16);
     let yy = r.bottom + 5;
-    if (B.guard != null && !e.f?.puppet) { const bw = r.width * 0.6; bar(r.left + (r.width - bw) / 2, yy, bw, 4, e.f.state === 'broken' ? (e.f.st / e.f.dur) : B.guard, e.f.state === 'broken' ? '#fff' : C.amber); yy += 9; }
+    if (B.guard != null && e.f && !e.f.puppet) { const bw = r.width * 0.6; bar(r.left + (r.width - bw) / 2, yy, bw, 4, e.f.state === 'broken' ? (e.f.st / e.f.dur) : B.guard, e.f.state === 'broken' ? '#fff' : C.amber); yy += 9; }
     if (B.stamina != null && H.armed) { const bw = r.width * 0.4; bar(r.left + (r.width - bw) / 2, yy, bw, 3, B.stamina, C.blue); yy += 8; }
     const name = e.f?.state === 'broken' ? 'GUARD BROKEN' : seen.phaseOf === e ? seen.phase : '';
     if (name) text(name.toUpperCase(), w / 2, yy + 9 * u, 14, e.f?.state === 'broken' ? C.amber : C.dim);
@@ -160,9 +162,10 @@ export function createCues(V) {
   function aim(g, H, dt) {
     const c = g.combat, p = g.player, f = p.f;
     if ((aimT -= dt) <= 0) {
-      aimT = 0.1; const r = c.viewRay(p), dev = g.input.device, loose = dev !== 'keys';
-      aimAt = f.lock || (TUNE.on.autoTarget && g.opts.assist !== false ? assistTarget(c, p, f.aiming ? r.o : p.chest, r.d, f.aiming ? (loose ? TUNE.gun.padAssistRad : TUNE.gun.aimAssistRad) : (dev === 'touch' ? TUNE.gun.autoAssistRad * 1.6 : loose ? TUNE.gun.autoAssistRad : TUNE.gun.hipAssistRad) * Math.min(1.3, c.diff.assistMul)) : null);
-      if (!aimAt && !f.aiming && dev === 'touch' && g.input.assist) aimAt = c.nearestVisible(p, 40);
+      aimT = 0.1; const r = c.viewRay(p), dev = g.input.device, loose = dev !== 'keys' && (g.input.assist ?? g.opts.assist ?? true);
+      const k = TUNE.on.aimAssist && g.opts.assist !== false ? TUNE.opts.aimAssistMul * c.diff.assistMul : 0;
+      aimAt = f.lock || (TUNE.on.autoTarget && k > 0 ? assistTarget(c, p, f.aiming ? r.o : eyeFrom(p), r.d, f.aiming ? (loose ? TUNE.gun.padAssistRad : TUNE.gun.aimAssistRad) * k : (dev === 'touch' ? TUNE.gun.autoAssistRad * 1.6 : loose ? TUNE.gun.autoAssistRad : TUNE.gun.hipAssistRad) * Math.min(1.3, k)) : null);
+      if (!aimAt && !f.aiming && k > 0 && dev === 'touch' && g.input.assist) aimAt = c.nearestVisible(p, 40);
     }
     if (aimAt && (!aimAt.alive || aimAt.removed)) aimAt = null;
     const px = Math.tan(currentSpread(c, p)) / Math.tan(cam.fov * Math.PI / 360) * h / 2;
@@ -247,6 +250,7 @@ export function createCues(V) {
         if (P.on) text(`${GUNS[q.weapon]?.label || q.weapon}`.toUpperCase() + (d > 6 ? `  ${Math.round(d)} M` : ''), P.x, P.y, 14, C.green);
         else if (q.t < 6) { const a = bearing(g, q.pos); ctx.save(); ctx.translate(w / 2 + Math.cos(a) * R * 1.4, h / 2 + Math.sin(a) * R * 1.1); ctx.rotate(Math.PI / 4); ctx.beginPath(); ctx.rect(-6, -6, 12, 12); fill(C.green); ctx.restore(); }
       }
+      if (H.cover) shelter(g, H, dt);
       prompts(g, H);
       // guard left while blocking
       if (H.blocking || H.guard < 0.98) { const ch = p.chest; proj(ch[0], ch[1], ch[2]); if (P.on) bar(P.x - 70 * u, P.y, 40 * u, 4 * u, H.guard, H.guard < 0.35 ? C.red : C.blue); }
@@ -272,6 +276,20 @@ export function createCues(V) {
     }
   }
 
+  // A shield beside the hero while in cover: solid when ducked, hollow when leaning out, broken when flanked.
+  function shelter(g, H, dt) {
+    const p = g.player, S = H.cover; seen.coverT = (seen.coverT || 0) + dt; seen.coverHit = Math.max(0, (seen.coverHit || 0) - dt * 4);
+    proj(p.pos[0], p.pos[1] + 1.0, p.pos[2]); if (!P.on) return;
+    const x = P.x - 90 * u, y = P.y, s = 12 * u * (1 + seen.coverHit * 0.2 * (prefs().motion ?? 1)), col = S.flanked ? C.amber : seen.coverHit > 0.3 ? '#fff' : C.blue;
+    const say = S.flanked ? 'FLANKED' : seen.coverT < 1.6 || (taught.cover || 0) <= 2 ? (S.peek ? '' : 'IN COVER') : '';
+    ctx.font = `600 ${Math.round(15 * u)}px ${FONT}`; const tw = say ? ctx.measureText(say).width + 10 * u : 0;
+    ctx.fillStyle = 'rgba(0,10,5,.72)'; ctx.fillRect(x - 18 * u - tw, y - 18 * u, 36 * u + tw, 36 * u);
+    if (say) text(say, x - 18 * u, y + 1, 15, col, 'right');
+    ctx.beginPath(); ctx.moveTo(x, y - s); ctx.lineTo(x + s * 0.85, y - s * 0.6); ctx.lineTo(x + s * 0.7, y + s * 0.35); ctx.lineTo(x, y + s); ctx.lineTo(x - s * 0.7, y + s * 0.35); ctx.lineTo(x - s * 0.85, y - s * 0.6); ctx.closePath();
+    if (S.peek || S.flanked) stroke(col, 2.5); else fill(col);
+    if (S.flanked) { ctx.beginPath(); ctx.moveTo(x - s, y + s); ctx.lineTo(x + s, y - s); stroke(col, 2.5); }
+  }
+
   function prompts(g, H) {
     const p = g.player, taken = g.ui.prompt?.action, touch = g.input.device === 'touch';
     let act = '';
@@ -289,16 +307,18 @@ export function createCues(V) {
       if (q.urgent) {
         act ||= q.action;
         if (q.kind === 'shot' && hints(g) && (taught.evade || 0) < W.teachPrompts) prompt(g, q.action, q.label, w / 2, h * 0.64, C.red);
+        if (q.kind === 'clash' && hints(g)) prompt(g, q.action, q.label, w / 2, h * 0.64, C.amber);
         continue;
       }
       if (q.action === 'reload') continue;
       const big = q.kind === 'finisher' || q.kind === 'absorb' || q.kind === 'stop', id = q.kind || q.action;
       if (!big && (!hints(g) || (taught[id] || 0) >= W.teachPrompts) && q.action !== 'interact') continue;
       if (q.action === 'interact' && !hints(g)) continue;
+      if (q.kind === 'cover' && (!hints(g) || (taught.cover || 0) >= W.teachPrompts)) continue;
       act ||= touch && q.action === 'interact' ? 'swap' : q.action;
       let x = w / 2, y = h * 0.66;
-      const at = q.action === 'interact' ? nearestPickup(g.combat, p)?.pos : null;
-      if (at) { proj(at[0], at[1] + 0.5, at[2]); if (P.on) { x = P.x; y = P.y; } }
+      const at = q.at || (q.action === 'interact' ? nearestPickup(g.combat, p)?.pos : null);
+      if (at) { proj(at[0], at[1] + (q.at ? 0 : 0.5), at[2]); if (P.on) { x = P.x; y = P.y; if (q.at) { x = Math.max(x, w / 2 + 110 * u); y = Math.max(y, h * 0.58); } } }
       else if (q.actor) { const ch = q.actor.chest; proj(ch[0], ch[1], ch[2]); if (P.on) { x = P.x + (big ? 0 : 90 * u); y = P.y + (big ? 34 * u : 0); } }
       const pulse = big ? 0.8 + 0.2 * Math.sin(clock * 10) : 0.9;
       prompt(g, q.action, q.label, x, y, q.kind === 'finisher' ? C.amber : q.kind === 'absorb' ? '#fff' : C.green, pulse);
@@ -318,6 +338,8 @@ export function createCues(V) {
           else if (e.src === g.player && e.target?.pos) seen.hitAt = e.point ? [...e.point] : e.target.chest;
           break;
         case 'lock': lockT = 0; break;
+        case 'cover': if (me && e.on) { learn('cover'); seen.coverT = 0; } break;
+        case 'coverHit': if (me) seen.coverHit = 1; break;
         case 'phase': seen.phaseOf = e.actor; seen.phase = e.name; break;
         case 'counter': if (me) learn('counter'); break;
         case 'dodge': if (me) learn('dodge'); break;

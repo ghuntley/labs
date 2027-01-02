@@ -13,11 +13,13 @@ import { CombatCam } from './camera.js';
 import { Barks } from './barks.js';
 import { bot } from './bot.js';
 import { net } from './net.js';
+import { updateRing } from './ring.js';
+import { leaveCover, coverAllowed, findCover, eyeFrom, ducked } from './cover.js';
 
 export { TUNE, ARCH, MOVES };
 export function create(g) { return new Combat(g); }
 
-const COUNTED = ['light', 'heavy', 'counter', 'parry', 'dodge', 'perfectDodge', 'block', 'throw', 'disarm', 'finisher', 'kill', 'focus', 'dive', 'nearMiss', 'headshot', 'breakFree', 'guardBreak', 'special', 'stopped', 'absorb', 'bulletTime'];
+const COUNTED = ['light', 'heavy', 'counter', 'parry', 'dodge', 'perfectDodge', 'block', 'throw', 'disarm', 'finisher', 'kill', 'focus', 'dive', 'nearMiss', 'headshot', 'breakFree', 'guardBreak', 'special', 'stopped', 'absorb', 'bulletTime', 'cover', 'clash'];
 
 class Combat {
   constructor(g) {
@@ -35,7 +37,7 @@ class Combat {
     if (this.g.cam) this.camera?.reset();
     this.barks?.reset(); this.dir?.reset();
     Object.assign(this, { fighters: [], bullets: [], pickups: [], enc: null, focus: TUNE.focus.startFrac, focusing: false, combo: 0, cool: 0, coyote: 0, buffer: 0, hud: null, waves: 0,
-      slowmo: null, ownScale: null, ramp: null, focusRest: 0, hitMark: null, callouts: [], counts: {}, alarmAt: null, thr: {}, pathBudget: 2, pressure: 1, staged: null, corpses: [], propHp: new Map(), outbox: [], roster: [], botS: {}, seq: 0, swapPad: false, respawning: null, hbT: 0, lockT: 0, prT: 0, prCache: null, nBlocked: 0, nHurt: 0, _soft: null, _softN: -1, lastHurt: null, intensityT: 0, beatT: 0 });
+      slowmo: null, ownScale: null, ramp: null, focusRest: 0, hitMark: null, callouts: [], counts: {}, alarmAt: null, thr: {}, pathBudget: 2, pressure: 1, staged: null, corpses: [], propHp: new Map(), outbox: [], roster: [], botS: {}, seq: 0, swapPad: false, respawning: null, hbT: 0, lockT: 0, prT: 0, prCache: null, nBlocked: 0, nHurt: 0, _soft: null, _softN: -1, lastHurt: null, intensityT: 0, beatT: 0, ring: null });
     for (const k of COUNTED) this.counts[k] = 0;
   }
 
@@ -153,6 +155,7 @@ class Combat {
     const f = a?.f; if (!f || f.puppet) return;
     if (f.mv) ML.endMove(this, a, true);
     if (f.hero) {
+      if (f.shelter) leaveCover(this, a, 'broken');
       if (f.state === 'grabbed') ML.endGrab(this, a, false);
       if (f.state === 'absorb' && f.ab) this.endAbsorb(a, false);
       if (f.mx) { for (const b of f.mx.list) b.alive = false; f.mx = null; this.endSlow(); }
@@ -165,6 +168,7 @@ class Combat {
       if (f.grabbing?.f?.state === 'grabbed') { const h = f.grabbing; f.grabbing = null; f.state = 'idle'; ML.endGrab(this, h, false); a.base = f.stance; }
       if (f.state === 'bdodge') a.effect('ghost', 0);
       if (f.state === 'leap') { a.grounded = false; f.leap = null; }
+      f.clashNext = false;
       if (a.base === 'stunned' || a.base === 'choke') a.base = f.stance;
       if (f.state === 'broken') f.guard = f.guardMax;
       if (f.state === 'windup' || f.state === 'aim') stopOwn(a);
@@ -179,7 +183,8 @@ class Combat {
   nearest(a, max = 1e9) { let b = null, bd = max; for (const f of this.foes(a)) { const d = dist(a.pos, f.pos); if (d < bd) { bd = d; b = f; } } return b; }
   nearestVisible(a, max = 60) {
     let b = null, bd = max;
-    for (const f of this.foes(a)) { if (!ML.targetable(f)) continue; const d = dist(a.pos, f.pos) + (f.f.yielded ? 50 : 0) - (f === a.f?.aimAt ? 2 : 0); if (d < bd && this.g.world.clear(a.eye, f.chest)) { bd = d; b = f; } }
+    const eye = a.f?.shelter ? eyeFrom(a) : a.eye;
+    for (const f of this.foes(a)) { if (!ML.targetable(f)) continue; const d = dist(a.pos, f.pos) + (f.f.yielded ? 50 : 0) - (f === a.f?.aimAt ? 2 : 0); if (d < bd && this.g.world.clear(eye, f.chest)) { bd = d; b = f; } }
     return b;
   }
   get enemies() { return this.fighters.filter(f => f.alive && !f.removed && f.team === 'foe'); }
@@ -229,8 +234,23 @@ class Combat {
   count(k, a) { if (a && a !== this.g.player) return; this.counts[k] = (this.counts[k] || 0) + 1; if (this.enc) this.enc.counts[k] = (this.enc.counts[k] || 0) + 1; }
   bark(a, trig, force) { return this.barks.say(a, trig, force); }
   say(id, a) { return this.barks.play(id, a ? this.g.actor(a) : null, true); }
-  key(action) { return KEYS[this.g.input.device]?.[action] || KEYS.keys[action] || action; }
-  hintOnce(id, text, dur = 5) { if (!TUNE.on.hints || !TUNE.opts.hints || this.g.opts.hints === false || this.taught.has(id) || this.enc?.spec.hints === false || this.g.auto) return; this.taught.add(id); this.g.hint(text, dur); }
+  key(action) {
+    const I = this.g.input;
+    if (I.device === 'pad' && P.padFocus(this, this.g.player)) { if (action === 'focus') action = 'special'; else if (action === 'attack') action = 'focus'; }
+    return KEYS[I.device]?.[action] || KEYS.keys[action] || action;
+  }
+  // Keep every hint honest about the gamepad's swapped triggers while armed.
+  nameKeys() {
+    const I = this.g.input, raw = I.namer; if (!raw || raw.combat) return;
+    const c = this;
+    I.namer = a => { if (I.device === 'pad' && (a === 'focus' || a === 'attack') && c.hud && P.padFocus(c, c.g.player)) return raw(a === 'focus' ? 'special' : 'focus'); return raw(a); };
+    I.namer.combat = true;
+  }
+  hintOnce(id, text, dur = 5) { if (!TUNE.on.hints || !TUNE.opts.hints || this.g.opts.hints === false || this.taught.has(id) || this.enc?.spec.hints === false || this.g.auto) return; this.taught.add(id);
+    // the shell fills in {focus} and {attack} from the fixed bindings, so name swapped pad buttons here
+    const I = this.g.input;
+    if (I.device === 'pad' && P.padFocus(this, this.g.player)) text = text.replace(/\{(focus|attack)\}/g, (m, a) => I.namer?.(a) || this.key(a));
+    this.g.hint(text, dur); }
   alarm(pos) { this.alarmAt = pos; }
   noteBlocked(a, e) { if (a !== this.g.player) return; this.nBlocked = (this.nBlocked || 0) + 1; if (this.nBlocked >= TUNE.flow.hintAfterFails) this.hintOnce('guard', 'Break a guard with heavy strikes ({heavy}) or counter their attack.'); }
 
@@ -318,8 +338,8 @@ class Combat {
     const g = this.g; t = g.actor(t) || t; if (!t) return;
     if (!t.alive && t.f?.dead) return;
     const f = t.f;
-    const keep = f?.pair && f.pair.by === src && t.act === f.pair.act && f.pair.meta.hold && !f.def?.deathClip && !o.clip;
-    if (f) { f.wasDown = f.state === 'down' && t.grounded; f.pair = null; }
+    const keep = f?.pair && f.pair.by === src && t.act === f.pair.act && (f.pair.meta.hold || f.pair.stand) && !f.def?.deathClip && !o.clip;
+    if (f) { f.wasDown = f.state === 'down' && t.grounded; f.wasAir = f.state === 'air'; f.pair = null; }
     if (f && !f.puppet) { this.interrupt(t); f.dead = true; f.deadT = 0; f.settled = false; f.tele = null; f.lock = null; f.queue = null; f.jbuf = 0; f.blocking = f.aiming = false; f.stop = 0; setState(t, 'dead'); if (f.scaled) { t.timeScale = 1; f.scaled = false; } }
     else if (f) f.dead = true;
     t.alive = false; t.hp = 0; t.aim = null;
@@ -329,6 +349,8 @@ class Combat {
       if (keep) f.thud = 0.5;
       else if (f?.wasDown && !o.clip && !f.def?.deathClip) { f.thud = 0; f.kv = [0, 0, 0]; play(t, 'knockdown', { hold: true, from: this.g.clip('knockdown').dur, fade: 0.1 }); }   // already on the floor
       else if (f) { play(t, clip, { hold: true }); f.thud = 0.5; } else t.anim(clip, { hold: true });
+      const b = f?.blow; if (f) f.blow = null;
+      if (b && !o.kind && !o.clip && !f.def?.deathClip && g.realTime - b.at < 1.5) ML.deathReact(this, t, b.src, b.m, b.dir);
     }
     for (const h of this.fighters) if (h.f?.lock === t) P.setLock(this, h, null);
     g.event('kill', { target: t, src, ...(o.kind ? { kind: o.kind } : {}), ...(o.remote ? { remote: true } : {}) });
@@ -336,9 +358,11 @@ class Combat {
       if (this.focusing) this.setFocus(false);
       this.camera.endInsert(); this.sfx('ko', t);
       const spec = this.enc?.spec;
-      if (spec?.noFail) { spec.onDown?.(g, this.enc, src); return; }
+      if (spec?.noFail) { spec.onDown?.(g, this.enc, src, o); return; }
       if (this.canCheckpoint()) { this.respawnAtCheckpoint(src); return; }
-      g.fail(spec?.failText || this.failText(src, o));
+      const why = spec?.failText || this.failText(src, o);
+      spec?.onFail?.(g, this.enc, src, why);
+      g.fail(why);
       if (!t.alive) { const k = this.beatKey(); this.fails[k] = (this.fails[k] || 0) + 1; }
       return;
     }
@@ -378,7 +402,7 @@ class Combat {
     a.alive = true; a.hp = Math.max(1, a.maxHp * clamp(frac, 0, 1)); a.visible = true; a.ragdoll = null;
     this.corpses = this.corpses.filter(x => x !== a);
     if (f) {
-      Object.assign(f, { dead: false, settled: false, kv: [0, 0, 0], inv: f.puppet ? 0 : 1.5, tele: null, mv: null, stop: 0, floored: false, yielded: false, thud: 0, queue: null });
+      Object.assign(f, { dead: false, settled: false, rag: null, ragOwn: null, root: null, wasDown: false, wasAir: false, kv: [0, 0, 0], inv: f.puppet ? 0 : 1.5, tele: null, mv: null, stop: 0, floored: false, yielded: false, thud: 0, queue: null });
       setState(a, 'idle');
       if (!f.puppet) { a.stopAnim(); if (f.hero) { f.hurtT = 9; if (was) { play(a, 'get_up', { dur: 0.8 }); setState(a, 'recover', 0.5); } else f.inv = 0; } else { a.base = f.stance || 'fight_idle'; f.t = 1; } }
       if (!this.fighters.includes(a) && (this.enc || !f.main)) this.fighters.push(a);
@@ -410,7 +434,7 @@ class Combat {
     g.event('explode', { pos: [...c], radius: R });
     for (const e of [...this.fighters]) {
       if (!live(e) || !e.f) continue; const d = dist(e.chest, c); if (d > R) continue;
-      const k = 1 - d / R * 0.7, dir = dirTo(c, e.pos), m = { tier: 'heavy', react: 'down', knock: 10 * k, dmg: dmg * k, breaks: true };
+      const k = 1 - d / R * 0.7, dir = dirTo(c, e.pos), m = { tier: 'heavy', react: 'down', knock: 10 * k, dmg: dmg * k, breaks: true, kind: 'blast' };
       this.damage(e, dmg * k * (e.f.hero ? 0.35 : 1), o.src || null, { kind: 'explosion', dir, quiet: true });
       if (e.f.puppet || (e.alive && e.invulnerable)) continue;
       if (!e.alive) ML.deathReact(this, e, null, m, dir); else if (e.f.hero) ML.hurtHero(this, e, o.src, m, dir); else ML.react(this, e, o.src, m, dir);
@@ -462,6 +486,7 @@ class Combat {
       phases: d.phases === false ? null : d.phases || A.phases || null, phase: 0, stamMax: d.stamina || TUNE.ai.agentDodgeBurst * (A.boss ? 1.3 : 1), ringJ: g.rand() * TUNE.ai.ringJitterM, delay: d.delay || 0,
       passive: !!d.passive, range: d.range, anchored: !!d.hold, index: this.roster.length, shootable: !!d.shootable });
     f.stam = f.stamMax; this.roster.push(a);
+    if (A.role === 'gunner' && a.team === 'foe' && d.wait === undefined && g.player && isGun(g.player.weapon)) f.t = TUNE.firefight.waitSec + g.rand() * TUNE.firefight.waitJitterSec;
     f.stance = d.stance || (A.role === 'civilian' ? 'idle' : A.stance || (g.rand() < 0.5 ? 'fight_idle' : 'fight_idle_b'));
     const w = d.weapon || (d.actor && isGun(a.weapon) && d.weapon === undefined ? a.weapon : A.weapon) || 'fists';
     this.arm(a, w);
@@ -598,7 +623,7 @@ class Combat {
     if (this.focusing) this.setFocus(false);
     this.respawning = null; this.ckpt = null; this.camera.endInsert();
     if (this.slowmo && this.slowmo.left > 1.5) this.endSlow();
-    this.dir.reset();
+    this.dir.reset(); this.ring = null;
     for (const f of [...this.fighters]) {
       if (f === p || f.removed) continue;
       if (f.f?.hero) continue;
@@ -675,6 +700,7 @@ class Combat {
     if (this.pickups.length) updatePickups(this, dt);
     this.dir.update(dt);
     if (this.fighters.length > 1) separate(g, this.fighters, dt);
+    if (this.enc || this.ring) updateRing(this, dt);
     for (const a of this.fighters) this.tickFighter(a, dt, rdt);
     if (p?.f && !this.fighters.includes(p)) this.tickFighter(p, dt, rdt);
     this.barks.update(rdt); this.camera.update(rdt);
@@ -687,6 +713,8 @@ class Combat {
       if (TUNE.on.musicIntensity && this.enc.spec.music && g.musicId === this.enc.spec.music) { const lv = clamp(0.55 + n * 0.08 + this.combo * 0.02 + (g.ui.boss ? 0.3 : 0), 0, 1); if (Math.abs(lv - g.musicLevel) > 0.1) g.intensity(lv); }
     }
     this.hud = p && (this.enc || this.kitHud) ? this.buildHud(p) : null;
+    if (this.hud && g.input.namer) this.nameKeys();
+    if (this.hud && this.enc && g.input.device === 'pad' && this.enc.t > 6 && !g.ui.hint && !this.taught.has('padfocus') && P.padFocus(this, p)) this.hintOnce('padfocus', 'While armed, press {focus} for bullet time.');
   }
   tickFighter(a, dt, rdt) {
     const f = a.f;
@@ -700,8 +728,8 @@ class Combat {
   upkeep(p, dt, rdt) {
     const g = this.g, f = p.f, D = this.diff, spec = this.enc?.spec;
     if (spec && !spec.pvp) {
-      const rate = spec.regen ?? D.regenPerSec, cap = p.maxHp * (spec.regen ? 1 : D.regenCapFrac);
-      if (rate > 0 && f.hurtT > TUNE.flow.regenDelaySec && p.hp < cap) p.hp = Math.min(cap, p.hp + rate * dt);
+      const hid = ducked(p), rate = (spec.regen ?? D.regenPerSec) * (hid ? TUNE.cover.regenMul : 1), cap = p.maxHp * (spec.regen ? 1 : D.regenCapFrac);
+      if (rate > 0 && f.hurtT > (hid ? TUNE.cover.regenDelaySec : TUNE.flow.regenDelaySec) && p.hp < cap) p.hp = Math.min(cap, p.hp + rate * dt);
       if (p.hp < p.maxHp * TUNE.feel.lowHpFrac && (this.hbT = (this.hbT || 0) - rdt) <= 0) { this.hbT = TUNE.feel.heartbeatSec; g.sfx('heartbeat', { vol: 0.6 }); }
       if (!f.lock && (this.lockT = (this.lockT || 0) - dt) <= 0) { this.lockT = 0.5; this.autoLock(p); }
       if (f.lock && f.autoLock && !spec.lock && isGun(p.weapon)) P.setLock(this, p, null);
@@ -719,6 +747,7 @@ class Combat {
       hpNow: Math.ceil(p.hp), hpMax: p.maxHp, armed, label: armed ? gunOf(p.weapon).label : 'Unarmed', mag: W?.mag || 0, reloading: f.reload > 0 ? 1 - f.reload / f.reloadDur : 0,
       aiming: !!f.aiming, state: f.state, slots: f.slots.map(s => s.weapon), guard: f.pguard / TUNE.defend.playerGuardMax, blocking: f.blocking,
       comboT: clamp(1 - f.comboT / TUNE.melee.comboDropSec, 0, 1), locked: !!f.lock, riposte: f.riposte > 0,
+      cover: f.shelter ? { low: f.shelter.low, peek: f.shelter.peek, flanked: !!f.shelter.flank } : null,
       target: tgt ? { actor: tgt, name: tgt.f?.def?.name || tgt.name, hp: clamp(tgt.hp / tgt.maxHp, 0, 1), guard: tgt.f?.guardMax ? tgt.f.guard / tgt.f.guardMax : null } : null,
       boss: boss ? { name: g.ui.boss.name, hp: clamp(boss.hp / boss.maxHp, 0, 1), guard: boss.f?.guardMax ? boss.f.guard / boss.f.guardMax : null, phase: boss.f?.phase || 0, phases: g.ui.boss.phases || [], stamina: boss.f?.arch?.bulletDodge ? (boss.f.tired > 0 ? 0 : boss.f.stam / boss.f.stamMax) : null } : null,
       hit: this.hitMark, hurt: this.lastHurt, callouts: this.callouts, wave: this.enc ? this.enc.wave : 0, waves: this.enc ? this.enc.waves.length : 0,
@@ -736,14 +765,19 @@ class Combat {
     if (!p.alive || !g.free) return out;
     if (f.state === 'grabbed') { add('attack', 'Break free', { urgent: true, p: (f.mash || 0) / (f.mashNeed || TUNE.defend.breakFreePresses) }); return out; }
     const th = ML.threats(this, p)[0];
-    if (th && !g.can('onehand')) { if (th.f.tele.unblockable || !g.can('counter')) { if (g.can('dodge')) add('dodge', 'Dodge', { urgent: true, kind: 'heavy', actor: th }); } else add('counter', 'Counter', { urgent: true, kind: 'light', actor: th }); }
+    if (th && !g.can('onehand') && !armed && ML.clashFrom(this, p)) add('attack', 'Clash', { urgent: true, kind: 'clash', actor: th });
+    else if (th && !g.can('onehand')) { if (th.f.tele.unblockable || !g.can('counter')) { if (g.can('dodge')) add('dodge', 'Dodge', { urgent: true, kind: 'heavy', actor: th }); } else add('counter', 'Counter', { urgent: true, kind: 'light', actor: th }); }
     else if (g.can('bullettime') && !(f.btCool > 0) && !this.noSlow && f.state === 'idle') { const s = this.aimer(p); if (s && (s.f.arch?.role === 'agent' || s.weapon === 'deagle')) add('dodge', 'Evade', { urgent: true, kind: 'shot', actor: s }); }
     if ((this.prT = (this.prT || 0) - 1) <= 0 || !this.prCache) {
       this.prT = 6; const c = this.prCache = [];
       const pk = g.can('guns') ? nearestPickup(this, p) : null; if (pk) c.push({ action: 'interact', label: `Take ${gunOf(pk.weapon).label.toLowerCase()}` });
-      const s = P.specialFor(this, p, f.dirIn); if (s && (s.kind !== 'super' && s.kind !== 'push' || f.combo >= 6)) c.push({ action: 'special', label: s.label, actor: s.e, kind: s.kind });
+      const s = P.specialFor(this, p, f.dirIn); if (s && (s.kind !== 'super' && s.kind !== 'push' || f.combo >= 6) && (!P.padFocus(this, p) || (P.PAD_SPECIAL.includes(s.kind) && !this.focusing))) c.push({ action: 'special', label: s.label, actor: s.e, kind: s.kind });
       if (armed && f.ammo === 0 && !(f.reload > 0) && f.reserve > 0) c.push({ action: 'reload', label: 'Reload' });
       if (!armed && f.slots.length && g.can('guns') && this.enc?.waveT < 6) c.push({ action: 'swap', label: 'Draw weapon' });
+      if (!f.shelter && f.state === 'idle' && !pk && (this.counts.cover || 0) < 6 && coverAllowed(this, p) && this.foes(p).some(e => isGun(e.weapon))) {
+        const dev = g.input.device, touch = dev === 'touch', F = findCover(this, p, touch ? { dir: f.dirIn, strict: !!f.dirIn, shield: true, reach: f.dirIn ? TUNE.cover.reachM : 1.2 } : { dir: f.dirIn, shield: true });
+        if (F && (!touch || g.can('dodge'))) c.push({ action: touch ? 'dodge' : dev === 'pad' && armed ? 'interact' : 'crouch', label: 'Take cover', kind: 'cover', at: [F.pos[0] - F.n[0] * TUNE.cover.gapM, F.pos[1] + Math.min(F.h, 1.4) + 0.25, F.pos[2] - F.n[2] * TUNE.cover.gapM] });
+      }
     }
     for (const c of this.prCache) if (!c.actor || live(c.actor)) add(c.action, c.label, c);
     return out;

@@ -1,9 +1,11 @@
 // Hero controller: locomotion, traversal, and the mapping from buttons to combat verbs.
 import { WEAPONS } from '../core/vocab.js';
 import { clamp, damp, dampAngle, dist2, yawTo, wrap, approach, turnTo, lerp, smooth } from '../core/util.js';
-import { TUNE, MOVES } from './tuning.js';
+import { TUNE, MOVES, STYLES } from './tuning.js';
 import { live, isGun, gunOf, dirTo, flat, setState, play, stopOwn, ownAct, safeMove, slideMove, knockback, wallAhead, wallAround, safeGround, isClip, surfaceOf, clearSpot, authored } from './body.js';
 import * as ML from './melee.js';
+import { bestWay } from './ring.js';
+import { coverAllowed, findCover, takeCover, leaveCover, toggleCover, coverTrigger, updateCover } from './cover.js';
 import { updateTrigger, startReload, aimClip, idleClip, nearestPickup, assistTarget } from './guns.js';
 
 const V = TUNE.move, M = TUNE.melee, D = TUNE.defend, G = TUNE.gun;
@@ -36,7 +38,7 @@ export function controlHero(c, a, dt) {
   if (!free) {
     if (f.state === 'cine' || f.state === 'absorb') return true;
     if (f.state !== 'idle') c.interrupt(a);
-    f.queue = null; f.jbuf = 0; f.blocking = false; f.aiming = false;
+    f.queue = null; f.jbuf = 0; f.blocking = false; f.aiming = false; if (!TUNE.opts.toggleSprint) f.sprintT = false;
     a.speed = approach(a.speed, 0, 30 * dt); a.vel[0] = a.vel[2] = 0;
     if (a.mode === 'ground') a.settle(dt);
     return !(a.faceTarget !== null);
@@ -46,7 +48,7 @@ export function controlHero(c, a, dt) {
   const { dir, mag } = readMove(c, a, inp);
   f.dirIn = dir; f.magIn = mag;
   f.st += dt;
-  for (const k of ['inv', 'riposte', 'mercy', 'whiff', 'wallCool', 'slideCool', 'dodgeCool', 'aimHold', 'btCool', 'specCool']) if (f[k] > 0) f[k] -= dt;
+  for (const k of ['inv', 'riposte', 'mercy', 'whiff', 'wallCool', 'slideCool', 'dodgeCool', 'aimHold', 'btCool', 'specCool', 'coverCool']) if (f[k] > 0) f[k] -= dt;
   f.counterT += dt; f.chainT += dt; f.dodgeT += dt; f.pguardT += dt; f.comboT += dt; f.hurtT += dt;
   if (f.pguardT > 1.2) f.pguard = Math.min(D.playerGuardMax, f.pguard + 30 * dt);
   if (f.comboT > M.comboDropSec && f.combo) c.dropCombo(a);
@@ -55,7 +57,7 @@ export function controlHero(c, a, dt) {
 
   const fighting = c.engaged(a);
   const armed = isGun(a.weapon) && c.can(a, 'guns');
-  if (!armed) { f.aiming = false; f.reload = 0; }
+  if (!armed) { f.aiming = false; f.reload = 0; f.coverFire = false; if (f.shelter?.peek) coverTrigger(c, a, false, 9); }
 
   // ---- verbs
   if (f.state === 'grabbed') {
@@ -65,6 +67,7 @@ export function controlHero(c, a, dt) {
     ML.updateGrabbed(c, a, dt, mash); return true;
   }
   handleVerbs(c, a, inp, dt, dir, mag, armed, fighting);
+  if (c.enc?.spec.pvp && a.f) ML.watchPvp(c, a);
   if (!a.alive || !a.f) return true;
 
   // ---- state motion
@@ -100,7 +103,17 @@ export function controlHero(c, a, dt) {
     case 'recover': a.speed = 0; gravity(c, a, dt); if (f.st >= f.dur) { setState(a, 'idle'); if (f.queue) runQueue(c, a, dir); } break;
     default: setState(a, 'idle'); loco = true;
   }
-  if (loco && f.state === 'idle') { if (f.queue) runQueue(c, a, dir); if (f.state === 'idle') (a.mode === 'fly' ? fly : walk)(c, a, inp, dt, dir, mag, armed, fighting); }
+  if (f.shelter && f.state !== 'idle') leaveCover(c, a, 'broken');
+  if (loco && f.state === 'idle') {
+    if (f.queue) runQueue(c, a, dir);
+    if (f.state === 'idle' && f.shelter && f.jbuf > 0) {
+      // jump in cover vaults over it, or hops away
+      const C = f.shelter, into = [-C.n[0], 0, -C.n[2]], ob = C.low && c.can(a, 'vault') ? findVault(c, a, into, true) : null;
+      leaveCover(c, a, 'jump');
+      if (ob) { f.jbuf = 0; startVault(c, a, ob); }
+    }
+    if (f.state === 'idle' && !(f.shelter && updateCover(c, a, inp, dt, dir, mag, armed))) (a.mode === 'fly' ? fly : walk)(c, a, inp, dt, dir, mag, armed, fighting);
+  }
   if (a.pos[1] < g.world.killY && !f.fell) { f.fell = true; g.event('fell', { actor: a }); if (main && c.enc?.spec.fallKills !== false && !f.noFallKill) g.fail('You fell.'); }
   else if (a.pos[1] >= g.world.killY) f.fell = false;
 
@@ -114,6 +127,8 @@ function stance(c, a, dt, armed, fighting) {
   const f = a.f;
   let want = null;
   if (a.mode === 'fly') want = c.can(a, 'fly') ? (a.speed > 6 ? 'fly' : 'fly_hover') : null;
+  else if (f.shelter && !f.shelter.peek) want = f.shelter.low ? (armed ? 'cover_idle' : 'crouch_idle') : armed ? idleClip(a.weapon, a) : ML.styleOf(c, a).stance;
+  else if (f.shelter && armed) want = aimClip(a.weapon, a);
   else if (armed) want = f.aiming || f.aimHold > 0 ? aimClip(a.weapon, a) : fighting ? idleClip(a.weapon, a) : null;
   else if (f.blocking) want = c.can(a, 'onehand') ? 'guard_one' : 'guard';
   else if (fighting && c.can(a, 'melee')) want = ML.styleOf(c, a).stance;
@@ -121,7 +136,7 @@ function stance(c, a, dt, armed, fighting) {
   else if (f.ownBase) { if (a.base === f.ownBase) a.base = f.scriptBase || 'idle'; f.ownBase = null; }
   const look = fighting ? (f.lock || (live(f.target) && dist2(a.pos, f.target.pos) < 8 ? f.target : null)) : null;
   if (look !== f.ownLook) { if (look || a.lookAt === f.ownLook) a.lookAt = look; f.ownLook = look; }
-  if (armed && (f.aiming || f.aimHold > 0)) { if (f.aiming || !a.aim) { const v = c.viewRay(a).d; a.aim = { yaw: Math.atan2(v[0], v[2]), pitch: Math.asin(clamp(v[1], -1, 1)), w: 1 }; } }
+  if (armed && (f.aiming || f.aimHold > 0) && !(f.shelter && !f.shelter.peek)) { if (f.aiming || !a.aim) { const v = c.viewRay(a).d; a.aim = { yaw: Math.atan2(v[0], v[2]), pitch: Math.asin(clamp(v[1], -1, 1)), w: 1 }; } }
   else if (a.aim && f.state !== 'dive') a.aim = null;
 }
 
@@ -164,15 +179,18 @@ function handleVerbs(c, a, inp, dt, dir, mag, armed, fighting) {
   }
   // on a gamepad the right trigger fires while armed, so an otherwise idle special press toggles bullet time
   let sp = has(inp, 'special');
-  if (sp && main && armed && inp.device === 'pad' && can('focus') && (c.focusing || specialFor(c, a, dir)?.kind !== 'finisher')) { c.setFocus(!c.focusing); sp = false; }
+  if (sp && padFocus(c, a) && (c.focusing || !PAD_SPECIAL.includes(specialFor(c, a, dir)?.kind))) { take(inp, 'special'); c.setFocus(!c.focusing); sp = false; }
   if (sp && (can('melee') || can('stopbullets'))) { take(inp, 'special'); if (canAct(f) || ((canDefend(f) || f.state === 'stopping') && can('stopbullets'))) verb(c, a, 'special', dir); else queue(a, 'special'); }
 
   if (armed) {
     if (take(inp, 'reload') && !startReload(c, a) && f.ammo < WEAPONS[a.weapon].mag && f.reserve <= 0) c.sfx('dry_fire', a);
     if (f.autoReload > 0 && (f.autoReload -= dt) <= 0) startReload(c, a);
     const pressed = take(inp, 'attack');
-    if (['idle', 'dive', 'slide', 'wallrun'].includes(f.state)) {
-      updateTrigger(c, a, dt, pressed, !!inp.down.attack);
+    if (f.shelter && !coverTrigger(c, a, f.aiming || pressed || !!inp.down.attack || f.trigBuf > 0 || f.coverFire, dt)) {
+      if (pressed) f.coverFire = true; f.cool = Math.max(0, f.cool - dt);
+    } else if (['idle', 'dive', 'slide', 'wallrun'].includes(f.state)) {
+      const held = f.coverFire; f.coverFire = false;
+      updateTrigger(c, a, dt, pressed || !!held, !!inp.down.attack);
     } else f.cool -= dt;
   } else {
     f.cool -= dt;
@@ -186,10 +204,17 @@ function handleVerbs(c, a, inp, dt, dir, mag, armed, fighting) {
   }
   if (has(inp, 'swap') && main && inp.device === 'touch' && can('guns') && f.state === 'idle' && nearestPickup(c, a)) c.take(a, nearestPickup(c, a));   // touch has no spare button
   else if (has(inp, 'swap') && (f.slots.length || isGun(a.weapon))) { take(inp, 'swap'); if (canAct(f)) c.swap(a); }
-  if (has(inp, 'interact') && !(main && (g.ui.prompt || g.tasks.some(t => t.kind === 'interact'))) && f.state === 'idle') {
+  const freeUse = has(inp, 'interact') && !(main && (g.ui.prompt || g.tasks.some(t => t.kind === 'interact')));
+  if (freeUse && f.state !== 'idle' && fighting && can('melee') && (f.state === 'attack' || f.state === 'dodge') && !f.finishing) {
+    // a throw or disarm pressed mid-string waits for the cancel window like any strike
+    if (canAct(f)) verb(c, a, 'interact', dir); else queue(a, 'interact');
+  } else if (freeUse && f.state === 'idle') {
     const p = can('guns') ? nearestPickup(c, a) : null;
     if (p) { take(inp, 'interact'); c.take(a, p); }
-    else if (fighting && can('melee')) { const e = ML.pickTarget(c, a, dir, M.disarmRangeM); if (e && contextual(c, a, e, dir)) take(inp, 'interact'); }
+    else {
+      const e = fighting && can('melee') ? ML.pickTarget(c, a, dir, M.disarmRangeM) : null;
+      if (!(e && contextual(c, a, e, dir)) && (armed || f.shelter)) toggleCover(c, a, dir);
+    }
   }
   if (has(inp, 'jump')) {
     if (f.walkOnly) { /* ignored, as before */ }
@@ -197,11 +222,19 @@ function handleVerbs(c, a, inp, dt, dir, mag, armed, fighting) {
   } else f.jbuf -= dt;
   if (take(inp, 'crouch')) {
     if (f.state === 'idle' && a.grounded) {
-      if (can('slide') && a.speed >= V.slideMinMps && !(f.slideCool > 0)) startSlide(c, a);
+      const slide = can('slide') && a.speed >= V.slideMinMps && !(f.slideCool > 0);
+      // crouching takes cover when some is near; at a sprint only cover straight ahead beats a slide
+      if (f.shelter) leaveCover(c, a);
+      else if (!a.crouch && toggleCover(c, a, dir, slide ? { strict: true, reach: 2.2 } : {})) { /* taken */ }
+      else if (slide) startSlide(c, a);
       else if (a.mode === 'ground') a.crouch = !a.crouch;
     }
   }
 }
+
+// Whether the special button doubles as bullet time. Only these moves outrank it.
+export const PAD_SPECIAL = ['finisher', 'absorb', 'stop'];
+export const padFocus = (c, a) => a === c.g.player && (a.f?.input || c.g.input).device === 'pad' && isGun(a.weapon) && c.can(a, 'guns') && c.can(a, 'focus');
 
 function contextual(c, a, e, dir) {
   if (isGun(e.weapon) && !e.f.holstered && !e.f.puppet && !e.f.hero && !e.f.arch?.bulletDodge && !e.f.arch?.relentless && !e.f.arch?.noLaunch && e.f.arch?.role !== 'boss') { ML.startDisarm(c, a, e); return true; }
@@ -225,6 +258,7 @@ export function verb(c, a, k, dir) {
     case 'dodge': return dodge(c, a, dir);
     case 'counter': return ML.tryCounter(c, a);
     case 'special': return special(c, a, dir);
+    case 'interact': { const e = ML.pickTarget(c, a, dir, M.disarmRangeM); if (e) contextual(c, a, e, dir); return; }
   }
 }
 
@@ -233,7 +267,8 @@ function attack(c, a, dir, heavy) {
   const g = c.g, f = a.f, S = ML.styleOf(c, a), armed = isGun(a.weapon) && c.can(a, 'guns');
   const duel = c.isDuel(a), flow = c.can(a, 'sprint') || c.can(a, 'leap') || c.can(a, 'finisher') ? M.flowM : M.flowM * 0.6;
   const range = armed ? 3.5 : duel ? (heavy || f.chain === 0 ? M.gapCloseM * 0.75 : M.duelMagnetM + 1.5) : heavy ? M.gapCloseM : flow;
-  if (f.chainT > M.comboResetSec) { f.chain = 0; }
+  if (f.chainT > M.comboResetSec) { f.chain = 0; f.full = false; }
+  const depth = f.full ? S.light.length : f.chain;
   const wasSlide = f.state === 'slide', wasDodge = f.state === 'dodge' || f.sinceDodge > g.time - 0.25;
   let e = ML.pickTarget(c, a, dir, range, { lockRange: range + 2 });
   if (!e && dir && !duel) e = ML.pickTarget(c, a, null, 2.2);
@@ -243,6 +278,7 @@ function attack(c, a, dir, heavy) {
   if (!e && dir) a.yaw = Math.atan2(dir[0], dir[2]);
   const d = e ? dist2(a.pos, e.pos) : 0;
   let id, o = { target: e };
+  if (!armed && a.grounded) { const k = ML.clashFrom(c, a); if (k) { f.chain = 0; f.full = false; if (a === g.player) c.count(heavy ? 'heavy' : 'light'); return ML.meetClash(c, a, k); } }
 
   // follow a launched foe into the air
   if (e && e.f.state === 'air' && !e.f.spiked) {
@@ -258,31 +294,39 @@ function attack(c, a, dir, heavy) {
   } else if (wasSlide) id = 'slide_kick';
   else if (e && d > M.flowMinM + (duel ? 0.6 : 0)) {
     const big = d > 4.5 || heavy;
-    if (big) { f.closeN = ((f.closeN ?? -1) + 1) % S.close.length; id = heavy && c.can(a, 'leap') ? 'flying_kick' : S.close[f.closeN]; o = { target: e, travelMps: heavy ? M.gapCloseMps : M.flowMps, maxTravel: 0.55 }; if (duel && !heavy) id = 'dash_palm'; }
+    if (big) { f.closeN = ((f.closeN ?? -1) + 1) % S.close.length; id = heavy && c.can(a, 'leap') ? 'flying_kick' : S.close[f.closeN]; o = { target: e, travelMps: heavy ? M.gapCloseMps : M.flowMps, maxTravel: 0.55 }; if (duel && !heavy) id = S.close.includes('dash_palm') || f.closeN % 2 ? 'dash_palm' : id; }
     else id = nextInString(f, S, heavy);
     if (!heavy && !big) o.maxTravel = 0.3;
-  } else if (heavy && e && dir && isAway(a, e, dir) && ML.canThrow(e)) { f.chain = 0; return ML.startThrow(c, a, e, dir); }
-  else if (heavy && e && isGun(e.weapon) && !e.f.holstered && d < M.disarmRangeM && f.chain === 0 && !e.f.arch?.bulletDodge && !e.f.arch?.noLaunch && !e.f.puppet && !e.f.hero && !e.f.arch?.relentless) { f.chainT = 0; f.chain = 1; return ML.startDisarm(c, a, e); }
-  else if (heavy && e && f.chain === 0 && (f.wkCool || 0) < g.time && !duel) {
+  } else if (heavy && e && dir && isAway(a, e, dir) && ML.canThrow(e)) { f.chain = 0; f.full = false; return ML.startThrow(c, a, e, dir); }
+  else if (heavy && e && isGun(e.weapon) && !e.f.holstered && d < M.disarmRangeM && depth === 0 && !e.f.arch?.bulletDodge && !e.f.arch?.noLaunch && !e.f.puppet && !e.f.hero && !e.f.arch?.relentless) { f.chainT = 0; f.chain = 1; return ML.startDisarm(c, a, e); }
+  else if (heavy && e && depth === 0 && (f.wkCool || 0) < g.time && !duel) {
     const w = (f.combo >= 3 || d > 2) && g.rand() < 0.5 ? ML.findWallKick(c, a, e) : null;
     if (w) { f.wkCool = g.time + 6; f.chainT = 0; c.count('wallKick', a); return ML.startWallKick(c, a, e, w); }
     id = nextInString(f, S, heavy);
-  } else if (!heavy && e && wasDodge && f.riposte > 0) id = 'elbow';
+  } else if (!heavy && e && wasDodge && f.riposte > 0) { id = (f.ripN = (f.ripN || 0) + 1) % 2 ? 'elbow' : 'knee'; }
   else id = nextInString(f, S, heavy);
 
   const m = ML.moveDef(id);
-  f.repeat = f.lastId === id ? f.repeat + 1 : 0; f.lastId = id;
-  if (heavy || m.heavy) { f.chain = 0; f.alt = (f.alt + 1) % 2; } else f.chain = (f.chain + 1) % S.light.length;
+  f.repeat = f.lastId === id && f.chainT < 2.5 ? f.repeat + 1 : 0; f.lastId = id;
+  const strung = heavy && !armed && !o.hover && S !== STYLES.one && S.heavy.includes(id) && a.grounded;
+  if (strung) {
+    if (depth === 0 && !(f.riposte > 0)) { o.power = M.openerMul * (f.repeat >= M.repeatReadAt ? M.repeatMul : 1); o.opener = true; }
+    else if (depth > 0) o.power = 1 + Math.min(depth, 4) * M.stringBonusMul;
+  }
+  // the last light of a string may itself be a heavy blow; a heavy pressed after it still earns the final ender
+  const closes = !heavy && f.chain === S.light.length - 1 && (f.alt ? S.alt : S.light)[f.chain] === id;
+  if (heavy || (m.heavy && !closes)) { f.chain = 0; f.full = false; f.alt = (f.alt + 1) % 2; } else { f.chain = (f.chain + 1) % S.light.length; f.full = f.chain === 0; }
   if (!heavy && f.chain === 0) f.alt = (f.alt + 1) % 2;
   f.chainT = -(0.4);
-  if (f.riposte > 0 && !o.hover) o.power = 1.1;
+  if (f.riposte > 0 && !o.hover) o.power = (o.power || 1) * 1.1;
   const mv = ML.startMove(c, a, id, o);
+  if (o.opener) { mv.cancel += M.openerRecoverSec; mv.end = Math.max(mv.end, mv.cancel + 0.05); f.dur = mv.end; }
   if (a === g.player) c.count(heavy ? 'heavy' : 'light');
   return mv;
 }
 const isAway = (a, e, dir) => { const t = dirTo(a.pos, e.pos); return t[0] * dir[0] + t[2] * dir[2] < -0.5; };
 function nextInString(f, S, heavy) {
-  if (heavy) return S.heavy[Math.min(f.chain, S.heavy.length - 1)];
+  if (heavy) return S.heavy[Math.min(f.full ? S.light.length : f.chain, S.heavy.length - 1)];
   const L = f.alt ? S.alt : S.light; return L[f.chain % L.length];
 }
 
@@ -312,7 +356,7 @@ function special(c, a, dir) {
     case 'absorb': return c.startAbsorb(a, s.e);
     case 'stop': return c.startStop(a);
     case 'finisher': return ML.startFinisher(c, a, s.e);
-    case 'push': f.specCool = 3; return c.repel(a);
+    case 'push': f.specCool = TUNE.one.pushCoolSec; return c.repel(a);
     case 'disarm': return ML.startDisarm(c, a, s.e);
     case 'throw': return ML.startThrow(c, a, s.e, dir);
     case 'super': {
@@ -320,7 +364,7 @@ function special(c, a, dir) {
       const id = ML.styleOf(c, a).special || (c.foes(a).filter(x => dist2(x.pos, a.pos) < M.specialRadiusM).length >= 3 ? 'ground_pound' : 'flurry');
       g.event('special', { actor: a, target: s.e, move: id }); c.count('special', a);
       if (a === g.player) { c.slow(0.5, 0.4); if (id === 'crane_kick') c.cine(a, s.e, { dur: 1.0 }); }
-      const mv = ML.startMove(c, a, id, { target: s.e, force: true, power: 1.3, def: { ...MOVES[id], breaks: id !== 'flurry', ...(id === 'ground_pound' ? { radius: M.specialRadiusM, dmg: M.specialDmg } : {}) } });
+      const mv = ML.startMove(c, a, id, { target: s.e, force: true, power: id === 'crane_kick' ? M.signaturePowerMul : M.specialPowerMul, def: { ...MOVES[id], breaks: id !== 'flurry', ...(id === 'ground_pound' ? { radius: M.specialRadiusM, dmg: M.specialDmg } : {}) } });
       mv.cancel = mv.hits[mv.hits.length - 1] + 0.15; return mv;
     }
   }
@@ -331,6 +375,13 @@ function dodge(c, a, dir) {
   const g = c.g, f = a.f, armed = isGun(a.weapon) && c.can(a, 'guns');
   if (a.mode === 'fly') return;
   if (!c.can(a, 'dodge')) { if (c.can(a, 'slide') && a.grounded && a.speed > V.slideMinMps) startSlide(c, a); return; }
+  if (f.shelter && !dir) { leaveCover(c, a); f.dodgeCool = 0.2; return; }
+  // touch has no spare button: dodge toward cover, or in place beside it, takes cover
+  if (!f.shelter && armed && (f.input || g.input).device === 'touch' && a.grounded && !(f.coverCool > 0) && !f.aiming && !ML.threats(c, a, 6).length && coverAllowed(c, a)
+    && !(a === g.player && !dir && c.can(a, 'bullettime') && c.aimer(a))) {
+    const F = findCover(c, a, dir ? { dir, strict: true, shield: true } : { shield: true, reach: 1.2 });
+    if (F && takeCover(c, a, F)) { f.dodgeCool = 0.25; return; }
+  }
   // signature evasion of incoming fire
   if (a === g.player && c.can(a, 'bullettime') && !dir && c.tryMatrix(a)) return;
   if (a === g.player && c.can(a, 'bullettime') && dir && !armed && c.tryMatrix(a, true)) return;
@@ -342,6 +393,12 @@ function dodge(c, a, dir) {
   const threat = ML.threats(c, a, 6)[0];
   const ref = threat || f.lock || (live(f.target) && dist2(a.pos, f.target.pos) < 5 ? f.target : null);
   let d = dir || (ref ? dirTo(ref.pos, a.pos) : [-Math.sin(a.yaw), 0, -Math.cos(a.yaw)]);
+  if (ref && c.ring?.on) {
+    // with no direction given, step toward open floor; a step straight into a wall is turned aside
+    const b = dirTo(ref.pos, a.pos), l = [-b[2], 0, b[0]], r = [b[2], 0, -b[0]];
+    if (!dir) d = bestWay(c, a, [d, l, r], D.evadeM, 0.6);
+    else if (wallAhead(g, a.pos, dir, 1.0)) d = bestWay(c, a, [d, l, r, b].filter(w => w === d || w[0] * dir[0] + w[2] * dir[2] > -0.3), D.evadeM, 0.3);
+  }
   if (f.dodgeT > D.dodgeChainResetSec) f.dodges = 0;
   f.dodges++; f.dodgeT = 0;
   const tiredK = f.dodges > D.dodgeChainMax ? 0.7 : 1;
@@ -385,7 +442,7 @@ function updateDodge(c, a, dt, dir) {
   a.moveDir = f.ddir; a.speed = s / Math.max(dt, 1e-4);
   if (!a.grounded) gravity(c, a, dt);
   if (f.queue && u > 0.55 && f.queue.k !== 'dodge') { f.sinceDodge = c.g.time; setState(a, 'idle'); runQueue(c, a, dir); return; }
-  if (u >= 1) { f.sinceDodge = c.g.time; setState(a, 'idle'); a.speed = dir ? Math.min(a.speed, V.jogMps) : 0; a.vel[0] = f.ddir[0] * a.speed; a.vel[2] = f.ddir[2] * a.speed; }
+  if (u >= 1) { f.sinceDodge = c.g.time; setState(a, 'idle'); a.speed = dir ? Math.min(a.speed, V.jogMps) : 0; a.vel[0] = f.ddir[0] * a.speed; a.vel[2] = f.ddir[2] * a.speed; if (f.ddist > D.evadeM) settle(c, a); }
 }
 
 function startDive(c, a, dir) {
@@ -424,7 +481,7 @@ function updateDive(c, a, dt, inp) {
     return;
   }
   const s = Math.max(0, 1 - f.st / 0.25) * 4; safeMove(g, a, f.ddir[0] * s * dt, f.ddir[2] * s * dt); a.speed = s;
-  if (f.st >= G.diveRecoverSec) { setState(a, 'idle'); a.vel = [0, 0, 0]; a.speed = 0; f.dodgeCool = 0.2; }
+  if (f.st >= G.diveRecoverSec) { setState(a, 'idle'); a.vel = [0, 0, 0]; a.speed = 0; f.dodgeCool = 0.2; settle(c, a); }
 }
 
 // ---------------------------------------------------------------- walking, running, jumping
@@ -432,6 +489,12 @@ function walk(c, a, inp, dt, dir, mag, armed, fighting) {
   const g = c.g, f = a.f, can = k => c.can(a, k);
   let sprint = !!inp.down.sprint;
   if (TUNE.opts.toggleSprint) { if (has(inp, 'sprint')) f.sprintT = !f.sprintT; if (!dir) f.sprintT = false; sprint = !!f.sprintT; }
+  else if (inp.device === 'pad' && !g.auto) {
+    // a clicked stick keeps sprinting until the stick is let go or the hero aims
+    if (has(inp, 'sprint')) f.sprintT = !f.sprintT;
+    if (!dir || f.aiming || f.blocking || (f.aimHold > 0 && armed)) f.sprintT = false;
+    sprint = !!f.sprintT || sprint;
+  }
   if (sprint && a.crouch && dir) a.crouch = false;
   const lockOn = live(f.lock) && !sprint;
   const strafing = (armed && (f.aiming || f.aimHold > 0)) || lockOn || f.blocking;
@@ -667,8 +730,15 @@ function updateSlide(c, a, dt, dir) {
   const blocked = hit && (hit.normal[0] * f.ddir[0] + hit.normal[2] * f.ddir[2]) < -0.6;
   if (u >= 1 || blocked || !a.grounded) {
     if (u >= 1 && g.world.ceiling(a.pos[0], a.pos[1] + 0.5, a.pos[2]) < a.pos[1] + a.height && f.st < 2) { f.dur += 0.1; return; }
-    endSlide(c, a, false); if (blocked) { a.vel[0] = a.vel[2] = 0; }
+    endSlide(c, a, false); if (blocked) { a.vel[0] = a.vel[2] = 0; a.speed = 0; } settle(c, a);
   }
+}
+// A roll, slide or dive that ends against cover settles in behind it.
+function settle(c, a) {
+  if (a === c.g.player && c.g.auto) return;
+  if (!isGun(a.weapon) || !a.grounded || !coverAllowed(c, a)) return;
+  const F = findCover(c, a, { dir: a.f.ddir, strict: true, shield: true, reach: TUNE.cover.settleM });
+  if (F) takeCover(c, a, F);
 }
 function endSlide(c, a, keep) { const f = a.f; setState(a, 'idle'); f.slideCool = V.slideCoolSec; if (!keep) stopOwn(a); }
 

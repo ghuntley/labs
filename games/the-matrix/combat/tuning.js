@@ -8,7 +8,7 @@ export const TUNE = {
     hitStop: true, shake: true, hitFlash: true, magnetism: true, aimAssist: true, autoTarget: true,
     firstShotMiss: true, lastSliver: true, offscreenMercy: true, adaptive: true, finisherCam: true,
     killSlowmo: true, speedFov: true, autoVault: true, coyote: true, barks: true, hints: true, drops: true,
-    ragdoll: false, blood: true, musicIntensity: true, checkpoints: true, autoCounter: true, paired: true,
+    ragdoll: true, blood: true, musicIntensity: true, checkpoints: true, autoCounter: true, paired: true, ring: true, cover: true,
   },
 
   // Player-facing options. The shell may write these.
@@ -53,17 +53,19 @@ export const TUNE = {
     knockDecayK: 9, knockFastMps: 6, knockFastDecayK: 3.2, launchMps: 4.4, juggleGravityMul: 0.36, jugglePopMps: 2.3, juggleMaxHits: 6,
     downSec: 1.1, getUpSec: 0.6, stunSec: 0.42, heavyStunSec: 0.75, breakStunSec: 1.8,
     wallSlamM: 2.6, wallSlamDmg: 22, wallSlamMinMps: 5, propSlamDmg: 60,
-    wallKickM: 3.5, wallKickRangeM: 7,
+    wallKickM: 3.5, wallKickRangeM: 7, clashRangeM: 10, clashLiftM: 0.8, clashGapM: 1.9, clashDmg: 40,
     throwRangeM: 2.2, throwDmg: 26, throwSplashM: 1.4, throwSplashDmg: 14, throwDistM: 3.2,
     disarmRangeM: 3.2, disarmDmg: 16,
-    finisherHpFrac: 0.35, finisherRangeM: 4, finisherCombo: 10, specialCostFrac: 0.5, specialCoolSec: 8, bossFinishFrac: 0.08, toughFinishFrac: 0.15, specialRadiusM: 4.5, specialDmg: 40,
+    finisherHpFrac: 0.35, finisherRangeM: 4, finisherCombo: 10, specialCostFrac: 0.5, specialCoolSec: 8, bossFinishFrac: 0.08, toughFinishFrac: 0.15, specialRadiusM: 4.5, specialDmg: 40, specialPowerMul: 1.3, signaturePowerMul: 1.7,
     guardRegenPerSec: 14, guardRegenDelaySec: 1.6,
+    // a heavy thrown cold is weaker and slower to recover; each light before it adds weight
+    openerMul: 0.8, openerRecoverSec: 0.22, stringBonusMul: 0.08, repeatReadAt: 2, repeatMul: 0.85,
     varietyBonusMul: 0.03, varietyMax: 5, toughTakenMul: 0.75, bossTakenMul: 0.6,
     poiseDecayPerSec: 10,
     // duels: how many staggers in a row a skilled opponent accepts before breaking out
     duelStringMax: 3, duelStringMaxEasy: 4, duelGuardChipMul: 0.15, duelRiseArmorSec: 0.7, duelCounterGapSec: 0.15, duelFirstSec: 0.7, duelArmorMul: 0.5,
     // fitting authored animation
-    reachPadM: 0.12, bakedLiftMul: 0.35, pairSpeedMax: 1.6, pairAlignK: 20, pairSnapM: 0.25, pairTurnMaxRad: 1.2, pairDownSec: 0.5, airPoseSec: 0.24,
+    reachPadM: 0.12, bakedLiftMul: 0.35, pairSpeedMax: 1.6, pairAlignK: 20, pairSnapM: 0.25, pairTurnMaxRad: 1.2, pairDownSec: 0.5, pairStandSpeedMax: 2.2, pairStandM: 0.45, airPoseSec: 0.24,
   },
 
   defend: {
@@ -73,6 +75,8 @@ export const TUNE = {
     dodgeM: 3.0, dodgeSec: 0.36, dodgeInvulnSec: 0.3, dodgeCoolSec: 0.12, dodgeChainMax: 3, dodgeChainResetSec: 1.2,
     evadeM: 1.8, evadeSec: 0.3, perfectDodgeMs: 280, perfectSlowScale: 0.25, perfectSlowSec: 0.9, perfectFocus: 0.2,
     riposteSec: 1.4, riposteMul: 1.5,
+    // live duels, where the rival's swing is seen late
+    pvpRangeM: 3.4, pvpGraceSec: 0.25, pvpEarlySec: 0.25, pvpCounterInvSec: 0.5,
     mercySec: 0.45, hurtStunSec: 0.28, hurtHeavySec: 0.6, breakFreePresses: 5, grabbedMaxSec: 3, holdMashSec: 0.25,
   },
 
@@ -110,14 +114,16 @@ export const TUNE = {
     swapSec: 0.3, pickupM: 2.0, autoPickupM: 1.4, dropAmmoMags: 2, maxSlots: 3, resupplySec: 2.5,
     diveMps: 8.5, diveUpMps: 3.6, diveSec: 0.75, diveScale: 0.3, diveRecoverSec: 0.45, diveCost: 0.12, diveGravityMul: 0.55,
     propDmgMul: 1, defaultPropHp: 40, explodeRadiusM: 5, explodeDmg: 90,
-    foeDmgMul: 0.32, allyDmgMul: 0.45, playerDmgMul: 1.0, toughGunMul: 0.6, spinUpSec: 0.5, chainM: 5, chainFrac: 0.5,
+    foeDmgMul: 0.28, leadFrac: 0.9, aimedHurtM: 0.4, moveAccMul: 0.7, sprintAccMul: 0.45, allyDmgMul: 0.45, playerDmgMul: 1.0, gruntGunMul: 0.65, toughGunMul: 0.6, spinUpSec: 0.5, chainM: 5, chainFrac: 0.5,
     aimHoldSec: 1.2, tracerEvery: 1, falloffStartFrac: 0.5, falloffMinMul: 0.5,
   },
 
   one: {
     stopRangeM: 30, stopDistM: 1.3, stopConeRad: 1.3, stopHoldSec: 1.6, stopDecelK: 7, dropLifeSec: 2.5, dropGravity: 9.8,
     dmgMul: 2.2, takenMul: 0.25, absorbRangeM: 14, absorbSec: 0.45, absorbHoldSec: 1.1, absorbHpFrac: 0.6,
-    pushRadiusM: 7, pushDmg: 60, pushMps: 14, autoStop: true,
+    pushRadiusM: 7, pushDmg: 60, pushMps: 14, pushCoolSec: 5, autoStop: true,
+    // against a boss: most blows stagger, every few send him flying, and he keeps coming back for more
+    bossTakenMul: 0.45, bossFloorEvery: 8, bossStaggerMps: 4, bossGapSec: 0.4,
   },
 
   ai: {
@@ -132,6 +138,13 @@ export const TUNE = {
     fleeMps: 5.5, fleeM: 22, cowerM: 5, panicM: 25,
     chaseGapM: 7, chaseCatchM: 1.4, chaseMinMul: 0.75, chaseMaxMul: 1.25, chaseDmg: 12, chaseShootM: 30, chaseLeapM: 18,
     stuckSec: 2.5, tauntChance: 0.25, leashM: 60,
+    clashFirstSec: 6, clashGapSec: 14, clashBackM: 6,
+  },
+
+  // Gunners facing an armed hero. Guns kill in well under a second, so they open fire sooner and trade shots in the open.
+  firefight: {
+    waitSec: 0.3, waitJitterSec: 0.7, aimMul: 0.85, minAimSec: 0.4, gapMul: 0.7, openGapSec: 0.4, tokenGapMul: 0.45,
+    coverFirstM: 5, coverLaterM: 7, strafeMps: 1.8, extraTokens: 1, extraTokensFrom: 5, flinchGapSec: 1.3, rushMul: 1.25, rushM: 14,
   },
 
   cam: {
@@ -150,6 +163,25 @@ export const TUNE = {
     healOnWaveFrac: 0,
   },
 
+  // Keeping duels on open floor (combat/ring.js).
+  ring: {
+    probeM: 5, cellM: 0.5, surveyM: 12, homeSearchM: 5, roomyM: 4.5, homeStayW: 0.25, radiusFrac: 0.6, minRadiusM: 1, maxRadiusM: 5,
+    wantM: 2.6, strayW: 0.6, engageM: 4.5, driftMps: 1.3, driftK: 1.0, turnRadPerSec: 1.8, knockMinMul: 0.3,
+    cornerM: 1.6, escapeSec: 1.2, escapeGapSec: 5, slamGapSec: 12,
+  },
+
+  // Player cover (combat/cover.js).
+  cover: {
+    reachM: 3.2, gapM: 0.42, minM: 0.8, lowMaxM: 1.55, minHalfM: 0.4, minRoundM: 0.4, edgeInsetM: 0.3, cornerM: 1.0, cornerReachM: 1.6,
+    dashMps: 11, moveMps: 2.3, moveTallMps: 3, leaveDot: 0.7, leaveSec: 0.1, roundSec: 0.25, regrabSec: 0.3, settleM: 1.3,
+    riseSec: 0.05, leanSec: 0.12, leanM: 0.55, peekHoldSec: 0.7,
+    shieldDot: 0.35, minShieldM: 2.2, peekAccMul: 0.35, spreadMul: 0.65, reloadMul: 0.75, regenDelaySec: 2.5, regenMul: 1.5,
+    focusPerRound: 0.012, suppressFrac: 0.6, campSec: 5, campFlankFrac: 0.7, camDropM: 0.1, camLeanM: 0.95,
+  },
+
+  // Physics for violently killed bodies. impulseMul maps knockback onto the animator's ragdoll.
+  ragdoll: { minMps: 6, impulseMul: 0.8, maxMps: 10, limitMps: 15, liftMps: 2.4, liftHighMps: 4.5, delaySec: 0, blendSec: 0.08, maxActive: 4, busySec: 3, maxDropM: 2.5 },
+
   // Presentation only (combat/view.js and combat/cues.js).
   view: {
     weaponLift: 2.2, weaponLiftLit: 2, weaponMetalMul: 0.7, lodM: 16, lodHystM: 2, kickModelMul: 0.6, kickPitchRad: 2.2, kickRecoverK: 22, slideSec: 0.09,
@@ -157,6 +189,7 @@ export const TUNE = {
     muzzleSnapM: 1.3, pickupHoverM: 0.9, pickupSpinRadPerSec: 1.4, pickupScale: 1.5, 
     cueAboveM: 0.12, cuePx: 20, barShowSec: 3.5, barLagSec: 0.4, barDrainPerSec: 0.9, barWidthPx: 64,
     edgeRadiusFrac: 0.3, hurtShowSec: 1.1, calloutSec: 1.4, reticleMinPx: 6, reticleMaxPx: 60, reticleK: 24,
+    loadSec: 0.7, curtainM: 8, curtainAlpha: 0.85,
     teachTelegraphs: 6, teachPrompts: 4, lockRingM: 0.55, aimLineHeavyOnly: true,
   },
 
@@ -164,32 +197,36 @@ export const TUNE = {
   modes: {
     introSec: 2.2, outroSec: 2.6, challengeScore: 400, rankScore: 150, cleanFrac: 0.2, hurtFrac: 0.6,
     // survival
-    arenaM: 17, spawnM: 14, waves: 20, botWaves: 6, quickWaves: 3, budgetBase: 7, budgetPerWave: 2, maxFoes: 22,
-    maxAlive: 6, maxAliveLate: 8, staggerSec: 0.7, hpBase: 1.5, hpPerWave: 0.08, armedHpMul: 1.8, armedBudgetMul: 1.3, dmgPerWave: 0.05, bossEvery: 5, dropEvery: 3,
+    arenaM: 17, edgeM: 19, spawnM: 16, waves: 20, botWaves: 6, quickWaves: 3, budgetBase: 6, budgetPerWave: 1.8, maxFoes: 18, veteranMax: 1.4,
+    maxAlive: 5, maxAliveLate: 8, staggerSec: 0.7, hpBase: 1.4, hpPerWave: 0.13, armedHpMul: 1.25, armedDmgMul: 0.85, armedBossHpMul: 0.9, armedBossGunMul: 0.55, armedBudgetMul: 1.3, fistLateFrom: 8, fistLatePerWave: 0.1, escortMul: 0.25, escortAlive: 3, escortDelaySec: 8, dmgPerWave: 0.09, breatherMul: 0.8,
+    budgetByDiff: [0.9, 1, 1], dmgByDiff: [1.7, 1, 0.8], bossEvery: 5, dropEvery: 3,
     healPerWaveFrac: 0.3, waveScore: 250, breakSec: 1.6, surgeSec: 12, surgeWarnSec: 3, surgeDmgMul: 2, surgeTakenMul: 0.3,
     stragglerSec: 25, crateHp: 30, crateRadiusM: 5.5, crateDmg: 110,
   },
+
+  // Live co-op Siege (combat/siege.js).
+  siege: { radiusM: 23, spawnM: 19.5, spreadM: 2.2, hpMul: 1.5, hpPerWave: 0.05, chiefHp: 600, bossHpPerWave: 0.03, bossPerPlayer: 0.5, kneeWave: 14, lateMul: 0.7, dmgMul: 0.95, dmgPerWave: 0.08, dmgMax: 3, agentStamina: 7, breatherMul: 0.9, agentMeleeMul: 1.2 },
 
   // 0 story, 1 normal, 2 hard
   difficulty: [
     { name: 'story', takenMul: 0.4, dealtMul: 1.35, windupMul: 1.35, meleeTokens: 1, rangedTokens: 1, gapMul: 1.5, accuracyMul: 0.6, windowMul: 1.6, regenPerSec: 6, regenCapFrac: 1, focusMul: 1.5, guardMul: 0.7, autoCounter: true, assistMul: 1.5 },
     { name: 'normal', takenMul: 1, dealtMul: 1, windupMul: 1, meleeTokens: 2, rangedTokens: 2, gapMul: 1, accuracyMul: 1, windowMul: 1, regenPerSec: 3, regenCapFrac: 0.5, focusMul: 1, guardMul: 1, autoCounter: false, assistMul: 1 },
-    { name: 'hard', takenMul: 1.5, dealtMul: 0.9, windupMul: 0.85, meleeTokens: 3, rangedTokens: 3, gapMul: 0.7, accuracyMul: 1.3, windowMul: 0.8, regenPerSec: 0, regenCapFrac: 0, focusMul: 0.8, guardMul: 1.25, autoCounter: false, assistMul: 0.7 },
+    { name: 'hard', takenMul: 1.35, dealtMul: 0.9, windupMul: 0.85, meleeTokens: 3, rangedTokens: 3, gapMul: 0.75, accuracyMul: 1.2, windowMul: 0.8, regenPerSec: 0, regenCapFrac: 0, focusMul: 0.8, guardMul: 1.25, autoCounter: false, assistMul: 0.7 },
   ],
 };
 
 // Per-weapon handling. Core stats (mag, rpm, dmg, auto, pellets) come from core/vocab.js WEAPONS.
-// spread/bloom/recoil in radians, kick in metres of model travel.
+// spread/bloom/recoil in radians, kick in metres of model travel. dmgMul and rateMul scale the player's use, foeMul an enemy's.
 export const GUNS = {
-  pistol: { label: 'Pistol', cls: 'pistol', spreadRad: 0.012, bloomRad: 0.008, bloomMaxRad: 0.04, recoilRad: 0.012, kickM: 0.04, reloadSec: 1.1, rangeM: 60, burst: 3, burstGapSec: 0.32, shake: 0.08, knockMps: 1.5, sfx: 'pistol', muzzleM: 0.16 },
+  pistol: { label: 'Pistol', cls: 'pistol', foeMul: 0.85, spreadRad: 0.012, bloomRad: 0.008, bloomMaxRad: 0.04, recoilRad: 0.012, kickM: 0.04, reloadSec: 1.1, rangeM: 60, burst: 3, burstGapSec: 0.32, shake: 0.08, knockMps: 1.5, sfx: 'pistol', muzzleM: 0.16 },
   deagle: { label: 'Hand cannon', cls: 'pistol', spreadRad: 0.01, bloomRad: 0.02, bloomMaxRad: 0.06, recoilRad: 0.035, kickM: 0.07, reloadSec: 1.4, rangeM: 70, burst: 2, burstGapSec: 0.55, shake: 0.2, knockMps: 4, sfx: 'deagle', muzzleM: 0.22, heavy: true },
   dual_pistol: { label: 'Twin pistols', cls: 'dual', spreadRad: 0.022, bloomRad: 0.006, bloomMaxRad: 0.05, recoilRad: 0.008, kickM: 0.04, reloadSec: 1.5, rangeM: 50, burst: 4, burstGapSec: 0.2, shake: 0.07, knockMps: 1.5, sfx: 'pistol', muzzleM: 0.16 },
-  smg: { label: 'SMG', cls: 'smg', spreadRad: 0.03, bloomRad: 0.004, bloomMaxRad: 0.05, recoilRad: 0.005, kickM: 0.025, reloadSec: 1.4, rangeM: 40, burst: 5, burstGapSec: 0.09, shake: 0.05, knockMps: 0.8, sfx: 'smg', muzzleM: 0.26 },
+  smg: { label: 'SMG', cls: 'smg', foeMul: 1.05, spreadRad: 0.03, bloomRad: 0.004, bloomMaxRad: 0.05, recoilRad: 0.005, kickM: 0.025, reloadSec: 1.4, rangeM: 40, burst: 5, burstGapSec: 0.09, shake: 0.05, knockMps: 0.8, sfx: 'smg', muzzleM: 0.26 },
   dual_smg: { label: 'Twin SMGs', cls: 'dual', spreadRad: 0.04, bloomRad: 0.003, bloomMaxRad: 0.06, recoilRad: 0.004, kickM: 0.025, reloadSec: 1.8, rangeM: 40, burst: 8, burstGapSec: 0.07, shake: 0.05, knockMps: 0.8, sfx: 'smg', muzzleM: 0.26 },
-  rifle: { label: 'Rifle', cls: 'rifle', spreadRad: 0.014, bloomRad: 0.004, bloomMaxRad: 0.04, recoilRad: 0.007, kickM: 0.035, reloadSec: 1.7, rangeM: 90, burst: 4, burstGapSec: 0.1, shake: 0.07, knockMps: 1.4, sfx: 'rifle', muzzleM: 0.62 },
-  shotgun: { label: 'Shotgun', cls: 'rifle', spreadRad: 0.065, bloomRad: 0, bloomMaxRad: 0, recoilRad: 0.05, kickM: 0.09, reloadSec: 2.0, rangeM: 22, burst: 1, burstGapSec: 0.9, shake: 0.3, knockMps: 7, sfx: 'shotgun', muzzleM: 0.66, heavy: true },
+  rifle: { label: 'Rifle', cls: 'rifle', foeMul: 1.15, spreadRad: 0.014, bloomRad: 0.004, bloomMaxRad: 0.04, recoilRad: 0.007, kickM: 0.035, reloadSec: 1.7, rangeM: 90, burst: 4, burstGapSec: 0.1, shake: 0.07, knockMps: 1.4, sfx: 'rifle', muzzleM: 0.62 },
+  shotgun: { label: 'Shotgun', cls: 'rifle', spreadRad: 0.05, bloomRad: 0, bloomMaxRad: 0, recoilRad: 0.05, kickM: 0.09, reloadSec: 1.8, rangeM: 28, dmgMul: 1.5, rateMul: 1.25, burst: 1, burstGapSec: 0.9, shake: 0.3, knockMps: 7, sfx: 'shotgun', muzzleM: 0.66, heavy: true },
   minigun: { label: 'Minigun', cls: 'heavy', spreadRad: 0.04, bloomRad: 0.0005, bloomMaxRad: 0.03, recoilRad: 0.002, kickM: 0.02, reloadSec: 3, rangeM: 120, burst: 20, burstGapSec: 0.05, shake: 0.06, knockMps: 2, sfx: 'minigun', muzzleM: 0.75, spinUp: true, shred: 3 },
-  lightning_rifle: { label: 'Arc rifle', cls: 'rifle', spreadRad: 0, bloomRad: 0, bloomMaxRad: 0, recoilRad: 0.04, kickM: 0.08, reloadSec: 2.2, rangeM: 60, burst: 1, burstGapSec: 1.5, shake: 0.35, knockMps: 6, sfx: 'zap', muzzleM: 0.7, heavy: true, arc: true },
+  lightning_rifle: { label: 'Arc rifle', cls: 'rifle', dmgMul: 1.2, spreadRad: 0, bloomRad: 0, bloomMaxRad: 0, recoilRad: 0.04, kickM: 0.08, reloadSec: 2.2, rangeM: 60, burst: 1, burstGapSec: 1.5, shake: 0.35, knockMps: 6, sfx: 'zap', muzzleM: 0.7, heavy: true, arc: true },
 };
 
 // Strike table. dmg in hp, knock in m/s, guard = guard damage, stop = feel tier.
@@ -208,10 +245,10 @@ export const MOVES = {
   kick_low: K('kick_low', 9, { tier: 'light', react: 'gut', knock: 1.2 }), kick_front: K('kick_front', 13, { react: 'body', knock: 5, guard: 22 }),
   knee: K('knee', 14, { react: 'gut', reach: 0.85, knock: 1.5 }),
   kick_side: K('kick_side', 22, { ...H, knock: 10, guard: 38, reach: 1.3 }), kick_round: K('kick_round', 20, { ...H, knock: 7, react: 'spin', guard: 34 }),
-  kick_high: K('kick_high', 20, { ...H, knock: 5, guard: 34 }), kick_spin: K('kick_spin', 26, { ...H, knock: 9, react: 'spin', guard: 45, arc: 3.2, cleave: true }),
-  kick_axe: K('kick_axe', 24, { ...H, knock: 2, guard: 50, spike: true }), sweep: K('sweep', 14, { tier: 'medium', react: 'sweep', knock: 1, guard: 30, heavy: true, unblockLow: true }),
+  kick_high: K('kick_high', 20, { ...H, knock: 5, guard: 34 }), kick_spin: K('kick_spin', 24, { ...H, knock: 9, react: 'spin', guard: 45, arc: 3.2, cleave: true }),
+  kick_axe: K('kick_axe', 24, { ...H, knock: 2, guard: 50, spike: true }), sweep: K('sweep', 17, { tier: 'medium', react: 'sweep', knock: 1, guard: 30, heavy: true, unblockLow: true }),
   flurry: S('flurry', 5, { tier: 'flurry', knock: 0.5, guard: 6, last: { tier: 'heavy', react: 'down', knock: 8, dmg: 14 } }),
-  combo3: S('combo3', 9, { tier: 'medium', knock: 1, last: { tier: 'heavy', react: 'down', knock: 8, dmg: 16 } }),
+  combo3: S('combo3', 13, { tier: 'medium', knock: 1, last: { tier: 'heavy', react: 'down', knock: 8, dmg: 22 } }),
   charge_punch: S('charge_punch', 34, { ...H, knock: 13, guard: 80, contact: 0.3, breaks: true }),
   one_inch: S('one_inch', 30, { ...H, knock: 14, guard: 70, reach: 0.8, contact: 0.22, breaks: true, oneAlt: 'one_inch1' }),
   // gap closers and aerials
@@ -275,7 +312,7 @@ export const ARCH = {
 // Enemy-only attacks, merged over MOVES when an enemy uses them.
 export const FOE_MOVES = {
   haymaker: { clip: 'hook', heavy: true, unblockable: true, mul: 1.8, react: 'heavy', knock: 6 },
-  tackle: { clip: 'shove', heavy: true, unblockable: true, mul: 1.4, react: 'down', knock: 7, lunge: 5 },
+  tackle: { clip: 'shove', heavy: true, unblockable: true, mul: 1.2, react: 'down', knock: 7, lunge: 5 },
   grab: { clip: 'grab', heavy: true, unblockable: true, mul: 0.6, grab: true, reach: 1.0 },
   charge_punch: { heavy: true, unblockable: true, mul: 2, react: 'down', knock: 14, lunge: 3 },
   kick_side: { heavy: true, mul: 1.6, react: 'heavy', knock: 7 },

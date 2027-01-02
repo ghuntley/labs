@@ -2,7 +2,7 @@
 import { TUNE } from './tuning.js';
 
 export const sets = {};
-export const models = { 'combat-block': () => import('./props.js').then(m => m.block) };
+export const models = { 'combat-block': () => import('./props.js').then(m => m.block), 'combat-arena': () => import('./props.js').then(m => m.arena) };
 
 export const MODES = {
   ladder: { title: 'Dojo ladder', blurb: 'Climb eight bouts from street brawlers to Agent Smith. Each win loads a new skill.' },
@@ -20,9 +20,11 @@ export const HELP = [
   'Special finishes a weakened enemy, or spends half your focus on a signature move.',
   'Bullet time drains focus. Hits, counters, kills and near misses refill it.',
   'Dodge while firing to dive in slow motion. Dodge without moving as an Agent opens fire to bend away from the bullets.',
+  'When Smith springs back and leaps at you, strike to meet him in mid-air.',
   'Agents slip past gunfire. Keep shooting until they tire, shoot point blank, or fight them hand to hand.',
+  'Near cover, crouch or interact to get behind it. Fire or aim to look out, jump to vault over, and pull away to leave. Slides and dives that end at cover settle in behind it.',
   'Sprint and jump beside a wall to run along it. Crouch while sprinting to slide.',
-  'On a gamepad the right trigger fires while armed, and D-pad up toggles bullet time.',
+  'On a gamepad the right trigger fires while armed, and D-pad up toggles bullet time. Click the left stick once to sprint.',
 ];
 
 export const chapters = {
@@ -45,4 +47,10 @@ export function record(g, key, value, lower = false) {
   if (best && !g.auto) { R[key] = value; g.event('record', { key, value }); }
   return { best: best && old !== undefined, old };
 }
+// Summary the shell shows on the result screen. The shell prints the score itself and has room for six stats.
+export const RANKS = ['', 'C', 'B', 'A', 'S'];
+export function setResult(g, won, title, text, stats, grade) { return (g.vars.result = { won: !!won, title, text, stats: stats.filter(Boolean).slice(0, 6).map(([k, v]) => [k, String(v)]), ...(grade ? { grade } : {}) }); }
+export const num = n => Math.round(n).toLocaleString('en-US');
+export const clock = sec => { const s = Math.round(sec); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+export const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 export const pause = (g, s) => g.wait(g.quick ? Math.min(s, 0.1) : s);

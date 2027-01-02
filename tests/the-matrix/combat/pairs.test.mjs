@@ -78,3 +78,65 @@ test('a foe killed on the floor stays down', async () => {
   ML.knockDown(h.c, e); await h.run(0.8); h.c.kill(e, h.p);
   assert.equal(e.act.clip, 'knockdown'); assert.ok(e.act.t >= e.act.dur - 1e-6);
 });
+
+// The later library: counters that end standing and throws to the side and behind.
+function wider() {
+  const L = library(), path = (dur, last, x, z) => Array.from({ length: 12 }, (_, i) => { const u = Math.min(1, Math.max(0, (dur * (i + 1) / 12 - last) / 0.5)); return [x * u, 0, z * u]; }).flat();
+  for (const id of ['counter_a', 'counter_b', 'counter_c']) {
+    const c = L[id], dur = c.hits[0] + 0.95;
+    L[id] = { ...c, pair: { ...c.pair, stand: id + '_up_v' } };
+    L[id + '_up_v'] = { dur, loop: false, hold: false, upper: false, root: false, hits: [], kind: 'paired', move: 0.7, path: path(dur, c.hits[0], 0, -0.7) };
+  }
+  L.throw_hip = { ...L.throw_hip, dir: 0, throws: ['throw_side', 'throw_shoulder'] };
+  for (const [id, dir, x, z] of [['throw_side', Math.PI / 2, -2.8, 0], ['throw_shoulder', Math.PI, 0, 3.2]]) {
+    const c = CLIPS.throw_hip, dur = c.dur + 0.4;
+    L[id] = { ...c, dir, pair: { clip: id + '_v', dist: 0.8, yaw: Math.PI } };
+    L[id + '_v'] = { dur, loop: false, hold: true, upper: false, root: false, hits: [], kind: 'paired', move: Math.hypot(x, z), path: path(dur, c.hits[0], x, z) };
+  }
+  return L;
+}
+async function widerArena(o) { const h = await arena(o); h.g.env.clips = wider(); return h; }
+
+test('a countered duelist reels through the standing half and keeps the usual stun', async () => {
+  const h = await widerArena(); const e = h.dummy({ type: 'master', hp: 900 });
+  e.f.guard = e.f.guardMax = 200;
+  const mv = ML.doCounter(h.c, h.p, [e], false), id = h.p.act.clip;
+  assert.equal(e.act.clip, id + '_up_v');
+  await h.until(() => mv.hi > 0, 2);
+  assert.equal(e.f.state, 'hurt'); assert.equal(e.act.clip, id + '_up_v'); assert.equal(e.f.dur, h.c.tune.melee.heavyStunSec);
+  assert.ok(Math.abs((e.act.dur - e.act.t) / e.act.speed - e.f.dur) < 0.05);
+  assert.ok(e.f.open > 0);
+  const d0 = gap(h.p, e); await h.run(e.f.dur); assert.ok(gap(h.p, e) > d0 + 0.2);
+  await h.run(0.5); assert.notEqual(e.f.state, 'hurt');
+});
+
+test('a standing counter gives way to a guard break or a killing blow', async () => {
+  let h = await widerArena(); let e = h.dummy({ type: 'master', hp: 900 });
+  e.f.guard = 10; let mv = ML.doCounter(h.c, h.p, [e], false);
+  await h.until(() => mv.hi > 0, 2);
+  assert.equal(e.f.state, 'broken'); assert.equal(e.act.clip, 'guard_break');
+  h = await widerArena(); e = h.dummy({ type: 'master', hp: 900 }); e.f.guard = e.f.guardMax = 200; e.hp = 2; e.f.phases = null;
+  mv = ML.doCounter(h.c, h.p, [e], false); const id = h.p.act.clip;
+  await h.until(() => mv.hi > 0, 2);
+  assert.ok(!e.alive); assert.equal(e.act.clip, id + '_v'); assert.ok(e.act.hold);
+});
+
+test('throws pick the authored move nearest the wanted direction', async () => {
+  for (const [rel, clip, flip] of [[0.2, 'throw_hip', false], [1.4, 'throw_side', false], [-1.8, 'throw_side', true], [3.0, 'throw_shoulder', false]]) {
+    const h = await widerArena(); const e = h.dummy();
+    const to = [Math.sin(rel), 0, Math.cos(rel)];
+    ML.startThrow(h.c, h.p, e, to);
+    assert.equal(h.p.act.clip, clip); assert.equal(e.act.clip, clip + '_v');
+    assert.equal(!!h.p.act.mirror, flip); assert.equal(!!e.act.mirror, flip);
+    await h.run(1.4); assert.equal(e.f.state, 'down');
+    const dx = e.pos[0] - h.p.pos[0], dz = e.pos[2] - h.p.pos[2], d = Math.hypot(dx, dz);
+    assert.ok(d > 2, `${clip} travels ${d}`); assert.ok((dx * to[0] + dz * to[2]) / d > 0.95, `${clip} lands along ${rel}`);
+  }
+  const h = await arena(); assert.equal(ML.throwFor(h.g, 1.5), null);
+});
+
+test('a backward throw slams a wall behind the thrower', async () => {
+  const h = await widerArena({ set: { colliders: [{ box: [0, 2, -1.8, 10, 4, 0.5] }] } }); const e = h.dummy();
+  ML.startThrow(h.c, h.p, e, [0, 0, -1]); assert.equal(h.p.act.clip, 'throw_shoulder');
+  await h.run(1.5); assert.equal(h.of('wallSlam').length, 1);
+});

@@ -8,7 +8,7 @@ const C = TUNE.cam;
 
 export class CombatCam {
   constructor(c) { this.c = c; this.g = c.g; this.fn = (cam, a, rdt) => this.assist(cam, a, rdt); this.reset(); }
-  reset() { this.base = null; this.wrote = null; this.kick = 0; this.rec = 0; this.recV = 0; this.idle = 9; this.cineT = -99; this.ins = null; this.shift = [0, 0]; this.w = 0; this.n = 0; this.flick = 0; this.aimW = 0; this.side = 1; this.avoid = 0; this.sightT = 0; this.spread = 1; }
+  reset() { this.base = null; this.wrote = null; this.kick = 0; this.rec = 0; this.recV = 0; this.idle = 9; this.cineT = -99; this.ins = null; this.shift = [0, 0]; this.w = 0; this.n = 0; this.flick = 0; this.aimW = 0; this.side = 1; this.avoid = 0; this.sightT = 0; this.spread = 1; this.lean = 1; }
 
   attach() { const cam = this.g.cam; if (!cam.assist) cam.assist = this.fn; }
   detach() {
@@ -35,7 +35,17 @@ export class CombatCam {
       const foes = c.foes(a).filter(e => dist2(e.pos, a.pos) < C.groupRadiusM * 1.5);
       const duel = c.isDuel(a);
       if (armed) { dist_ = C.gunDistM; sh = C.gunShoulderM; }
-      else {
+      if (f.shelter) {
+        const K = TUNE.cover, cv = f.shelter;
+        // the core camera drops with a crouch; hold it high enough to see over the cover
+        if (cv.low) h = (Math.max(h, cv.h + 0.45) - K.camDropM) / (a.crouch ? 0.7 : 1);
+        else {
+          const sd = cv.side || (cv.ends[0] && !cv.ends[1] ? -1 : cv.ends[1] && !cv.ends[0] ? 1 : cv.lastSide || 1);
+          const r = -Math.cos(cam.yaw) * cv.t[0] + Math.sin(cam.yaw) * cv.t[2];
+          this.lean = (r < 0 ? -sd : sd); sh = this.lean * K.camLeanM;
+        }
+      }
+      else if (!armed) {
         const near = foes.filter(e => dist2(e.pos, a.pos) < C.groupRadiusM);
         dist_ = (duel ? C.duelDistM : C.fightDistM) + Math.min(C.crowdMaxM, Math.max(0, near.length - 1) * C.crowdPerFoeM) + (c.enc?.spec.camDist || 0);
         sh = C.fightShoulderM; h = C.fightHeightM;
@@ -85,14 +95,15 @@ export class CombatCam {
     // over-the-shoulder aim
     this.aimW = damp(this.aimW, f.aiming ? 1 : 0, C.aimK, rdt);
     if (this.aimW > 0.01) {
-      dist_ = lerp(dist_, C.aimDistM, this.aimW); sh = lerp(sh, C.aimShoulderM, this.aimW); h = lerp(h, C.aimHeightM, this.aimW); fov = lerp(fov, C.aimFovDeg, this.aimW); k = C.aimK;
+      dist_ = lerp(dist_, C.aimDistM, this.aimW); sh = lerp(sh, f.shelter && !f.shelter.low ? this.lean * Math.max(C.aimShoulderM, TUNE.cover.camLeanM * 0.85) : C.aimShoulderM, this.aimW); h = lerp(h, f.shelter?.low ? Math.max(C.aimHeightM, f.shelter.h + 0.35) : C.aimHeightM, this.aimW); fov = lerp(fov, C.aimFovDeg, this.aimW); k = C.aimK;
       // stick friction and gentle pull
-      if (f.aiming && TUNE.on.aimAssist && (inp.assist ?? (inp.device === 'pad' || inp.device === 'touch'))) {
-        const v = c.viewRay(a), t = assistTarget(c, a, v.o, v.d, TUNE.gun.padAssistRad);
+      const help = TUNE.opts.aimAssistMul;
+      if (f.aiming && TUNE.on.aimAssist && help > 0 && (inp.assist ?? (inp.device === 'pad' || inp.device === 'touch'))) {
+        const v = c.viewRay(a), t = assistTarget(c, a, v.o, v.d, TUNE.gun.padAssistRad * help);
         if (t) {
-          const s = 1 - TUNE.gun.assistSlowMul; cam.yaw += inp.lookX * s; cam.pitch += inp.lookY * s;
+          const s = Math.min(0.7, (1 - TUNE.gun.assistSlowMul) * help); cam.yaw += inp.lookX * s; cam.pitch += inp.lookY * s;
           const dd = sub(t.chest, v.o), ty = Math.atan2(dd[0], dd[2]), tp = Math.atan2(dd[1], Math.hypot(dd[0], dd[2]));
-          if (look > 0 || a.speed > 0.5) { cam.yaw = dampAngle(cam.yaw, ty, TUNE.gun.assistPullK, rdt); cam.pitch = damp(cam.pitch, tp, TUNE.gun.assistPullK, rdt); }
+          if (look > 0 || a.speed > 0.5) { cam.yaw = dampAngle(cam.yaw, ty, TUNE.gun.assistPullK * help, rdt); cam.pitch = damp(cam.pitch, tp, TUNE.gun.assistPullK * help, rdt); }
         }
       }
     }
