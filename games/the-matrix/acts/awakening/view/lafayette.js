@@ -113,7 +113,7 @@ export async function build(ctx) {
       leads.visible = !!s.wired;
       if (mirror.material.uniforms) { const u = mirror.material.uniforms; u.time.value = t; u.ripple.value = damp(u.ripple.value, s.touch ? 1 : (g.props.get('mirror')?.state || 0) * 0.35, 4, rdt || 1); }
       const neo = g.actor('neo'), hand = neo?.ik?.handR;
-      strands.forEach((m, i) => { m.visible = !!(s.touch && hand); if (!m.visible) return; const a = i * 1.3; v1.set(11.62 + Math.cos(a) * 0.02, 1.25 + Math.sin(a) * 0.06, 1.68 + Math.cos(a) * 0.05); v2.set(hand[0], hand[1] + Math.sin(a) * 0.03, hand[2] + Math.cos(a) * 0.03); const len = v1.distanceTo(v2), r = 0.03 * (1 - (s.pull || 0) * 0.75) * (0.6 + (i % 3) * 0.3); m.position.lerpVectors(v1, v2, 0.5); m.scale.set(r, len, r); m.quaternion.setFromUnitVectors(up, v2.sub(v1).normalize()); });
+      strands.forEach((m, i) => { m.visible = !!(s.touch && hand); if (!m.visible) return; const a = i * 1.3; v1.set(11.67 + Math.cos(a) * 0.02, 1.25 + Math.sin(a) * 0.06, 1.74 + Math.cos(a) * 0.05); const hb = V.figure(neo)?.bones?.handR; if (hb) hb.getWorldPosition(v2); else v2.fromArray(hand); v2.y += Math.sin(a) * 0.03; v2.z += Math.cos(a) * 0.03; const len = v1.distanceTo(v2), r = 0.03 * (1 - (s.pull || 0) * 0.75) * (0.6 + (i % 3) * 0.3); m.position.lerpVectors(v1, v2, 0.5); m.scale.set(r, len, r); m.quaternion.setFromUnitVectors(up, v2.sub(v1).normalize()); });
       const lk = s.lock || 0; if (s.alarm || lastScope < 0) { if (Math.abs(t - lastScope) > 0.1) { scope.userData.draw(lk, t); lastScope = t; } }
       alarm.material.opacity = s.alarm ? (0.25 + 0.25 * Math.sin(t * 8)) * Math.max(0.3, flashK(ctx)) : 0;
       // pills rest in Morpheus's palms

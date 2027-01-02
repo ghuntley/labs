@@ -175,4 +175,5 @@ def build():
     b.export('vehicles')
 
 
-build()
+if __name__ == '__main__':
+    build()

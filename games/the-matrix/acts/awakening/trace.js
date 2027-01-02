@@ -3,10 +3,10 @@ import { begin, hold, q, hero, scene, seat, stand, npc, shot, shotOn, cover, rep
 import { overlay, trace, holdFill } from './play.js';
 
 const NIGHT = { variant: 'night' };
-// Dress the shared hotel set for the opening: torch beams, debris, a bare bulb.
+// Dress the shared hotel set for the opening: torch beams, debris, the stencilled wall.
 function dress(g, o = {}) {
-  const st = begin(g, { torches: [], dropped: [], bulb: 1, ...o });
-  g.view((V, g) => { let up = null, dead = false; const gen = g.gen; import('./view/hotel303.js').then(m => { if (!dead && g.gen === gen) up = m.dress(V, g, st); }).catch(e => console.error(e)); return (dt, rdt) => { if (g.gen !== gen || g.setId !== 'hotel') { dead = true; up?.dispose?.(); up = null; return; } up?.update(dt, rdt); }; });
+  const st = begin(g, { torches: [], dropped: [], bulb: 1, room: roomBox(g), ...o });
+  g.addProp('awk303', { model: 'awk303', pos: [0, 0, 0], size: [0.1, 0.1, 0.1] });
   return st;
 }
 // Probe the hotel room so staging fits whatever layout finale ships.
@@ -21,7 +21,7 @@ function cops(g, spots) {
 }
 function bodies(g) {
   const R = roomBox(g), c = R.c;
-  return [[c[0] + 1.2, 0, R.n + 0.8, 0.4], [c[0] - 1.3, 0, c[2] + 1.2, 2], [c[0] + 0.5, 0, c[2] - 1.4, 4], [R.w + 1, 0, R.n + 1.2, 1]].map((p, i) => npc(g, 'body' + i, i ? 'cop' : 'bigcop', p, { base: i % 2 ? 'dead_front' : 'dead_back', solid: false, seed: 30 + i }));
+  return [[c[0] + 1.2, 0, R.n + 0.8, 0.4], [c[0] - 1.3, 0, c[2] + 1.2, 2], [c[0] + 0.5, 0, c[2] - 1.4, 4], [R.w + 1, 0, R.n + 1.2, 1]].map((p, i) => { const c = i % 2 ? 'dead_front' : 'dead_back', known = !g.env.clips || g.env.clips[c]; return npc(g, 'body' + i, i ? 'cop' : 'bigcop', p, { base: known ? c : 'down', solid: false, seed: 30 + i }); });
 }
 
 export default {
@@ -48,8 +48,7 @@ export default {
         overlay(g, 'term', { lines: ['> 312-555-0690', '> TRACE COMPLETE', '> origin: room 303'], cps: 40, big: true, zoom: 0.05 });
         g.sfx('click'); await g.talk('heard', { cam: false, gap: 0.1 }); g.sfx('phone_hangup');
         g.screen(null); st.mode = 'tunnel'; g.sfx('riser'); g.sfx('whoosh_cine'); g.music('tension', { level: 0.6 });
-        g.emit('code_rain', { pos: [0, 4.5, 60], size: [6, 6, 120] });
-        await shot(g, [0, 4.5, -6], [0, 4.5, 100], { fov: 60, dur: q(g, 3.2), to: { pos: [0, 4.5, 150], look: [0, 4.5, 300], fov: 95, roll: 0.6 }, ease: t => t * t, aperture: 0 });
+        await shot(g, [0, 4.5, -14], [0, 4.5, 100], { fov: 50, dur: q(g, 3.4), to: { pos: [0, 4.5, 175], look: [0, 4.5, 300], fov: 95, roll: 0.6 }, ease: t => t * t, aperture: 0 });
         g.flash(0.8); await g.fadeOut(q(g, 0.25), [0.8, 1, 0.95]);
       });
     } },
@@ -79,8 +78,9 @@ export default {
         C.forEach((c, i) => { c.place(spots[i]); c.turn(tr, true); });
         g.cam.frame(C[1], 'close', { from: tr }); await g.say('breach.2');
       }, { keep: true });
-      shotOn(g, tr, [0.15, 0.05, 1.1], { fov: 32, look: [0, -0.1, 0] });
-      await holdFill(g, { label: 'Hold {interact} to raise your hands', sec: 1.1, sfx: 'cloth', onStep: v => { if (v > 0.4 && tr.base !== 'hands_up') { stand(tr); tr.turn(C[0], true); tr.pose('hands_up'); shotOn(g, tr, [0.3, 0, 1.3], { fov: 34 }); } } });
+      C[0].place(local(tr.pos, tr.yaw, 1.3, 0, -1.6)); C[0].turn(tr, true);
+      shotOn(g, tr, [0.5, 0.05, 0.95], { fov: 36, look: [0, -0.05, 0] });
+      await holdFill(g, { label: 'Hold {interact} to raise your hands', sec: 1.1, sfx: 'cloth', onStep: v => { if (v > 0.4 && tr.base !== 'hands_up') { stand(tr); tr.turn(C[0], true); tr.pose('hands_up'); shotOn(g, tr, [0.5, 0, 1.4], { fov: 36 }); } } });
       tr.pose('hands_head'); await hold(g, 0.8); await g.fadeOut(q(g, 0.3));
     } },
 
@@ -134,14 +134,16 @@ export default {
       await g.wait(0.5);
       await qte(g, { action: 'heavy', label: 'Crane kick', slow: 0.3 });
       // The first bullet-time shot: freeze at the apex and orbit.
-      const meta = g.clip('crane_kick'), apex = Math.max(0.3, (meta.hits?.[0] || 1.1) - 0.35);
-      tr.anim('crane_kick'); g.leap(tr, [c[0], 0.45, c[2]], apex, { face: false, stay: true });
+      const meta = g.clip('crane_kick'), hit = meta.hits?.[0] || 1.1, apex = meta.pose ?? Math.max(0.3, hit - 0.35), lift = meta.pose !== undefined ? 0.15 : 0.45;
+      big.place(local(c, tr.yaw, 0, 0, (meta.reach || 1.1) + 0.1)); big.turn(tr, true);
+      tr.anim('crane_kick'); g.leap(tr, [c[0], lift, c[2]], apex, { face: false, stay: true });
       await g.wait(apex);
       g.slowmo(0.02, 0, { now: true }); g.sfx('slow_in'); g.music('bullet_time', { level: 0.8 });
       const rad = clamp(Math.min(c[0] - R.w, R.e - c[0], c[2] - R.n, R.s - c[2]) - 0.3, 1.8, 3.2);
-      await g.cam.orbit(tr, { from: 1.9, to: -1.3, radius: rad, height: 0.9, heightTo: 1.3, up: 1.0, dur: q(g, 3.6), fov: 55 });
+      C.slice(1).forEach((k, i) => { k.place([R.w + 0.8 + i * 0.5, 0, R.n + 0.7 + (i % 2) * 0.4 + (i === 2 ? R.s - R.n - 2.2 : 0)]); k.turn(tr, true); });
+      await g.cam.orbit(tr, { from: 1.9, to: -1.3, radius: rad, height: 1.0, heightTo: 1.4, up: 1.25, dur: q(g, 3.6), fov: 55 });
       g.slowmo(1); g.sfx('slow_out'); g.music('action', { level: 1 });
-      await g.wait(0.3); g.leap(tr, c, 0.3, { face: false });
+      await g.wait(Math.max(0.1, hit - apex)); g.leap(tr, c, 0.3, { face: false });
       g.sfx('kick_heavy'); impact(g, big.chest, 0.8); big.anim('launched', { hold: true });
       const wall = [R.w + 0.5, 0, clamp(c[2] + 1.6, R.n + 0.6, R.s - 0.6)];
       await g.leap(big, wall, 0.45, { arc: 0.5, face: false });

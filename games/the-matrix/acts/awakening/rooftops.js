@@ -14,7 +14,7 @@ export default {
   beats: [
     { id: 'escape', title: 'Up the fire escape', film: [226, 242], set: 'hotel', stage: { variant: 'night' }, async run(g) {
       begin(g); g.music('chase', { level: 0.8 });
-      const tr = hero(g, 'trinity', [-95.5, 1, 12, Math.PI / 2], { kit: 'awakened' });
+      const tr = hero(g, 'trinity', [0.3, 0, 0.5, 0], { kit: 'awakened' });
       const br = npc(g, 'brown', 'brown', 'lift', { base: 'idle_cool' });
       const C = [armed(g, 'cop1', 'agent2', 1), armed(g, 'cop2', 'agent3', 2)];
       await scene(g, async () => {

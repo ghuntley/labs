@@ -11,7 +11,7 @@ import interrogation from './sets/interrogation.js';
 import bridge from './sets/bridge.js';
 
 // set id -> [view module, ...models]
-const VIEWS = { "lafayette": [ "lafayette", "lafayette", "lafayette_wings" ], "awk-street": [ "street", "street", "street_heart", "vehicles" ], "awk-roofs": [ "roofs", "roofs" ], "awk-booth": [ "booth", "booth", "vehicles" ], "awk-apartment": [ "apartment", "apartment" ] };
+const VIEWS = { "lafayette": [ "lafayette", "lafayette", "lafayette_wings" ], "awk-street": [ "street", "street", "street_heart", "vehicles" ], "awk-roofs": [ "roofs", "roofs" ], "awk-booth": [ "booth", "booth", "vehicles" ], "awk-apartment": [ "apartment", "apartment" ], "awk-club": [ "club", "club" ], "awk-office": [ "office", "office" ], "awk-interrogation": [ "interrogation", "interrogation" ], "awk-bridge": [ "bridge", "bridge", "interrogation" ], "awk-code": [ "code" ] };
 for (const d of [lafayette, code, street, roofs, booth, apartment, club, office, interrogation, bridge]) {
   const v = VIEWS[d.id]; if (!v) continue;
   d.assets = v.slice(1).map(n => `assets/awakening/${n}.glb`); d.view = () => import(`./view/${v[0]}.js`);
@@ -26,3 +26,4 @@ export const chapters = {
   'adams-street': () => import('./adams-street.js'),
   'red-pill': () => import('./red-pill.js'),
 };
+export const models = { awk303: () => import('./view/hotel303.js').then(m => m.dress) };

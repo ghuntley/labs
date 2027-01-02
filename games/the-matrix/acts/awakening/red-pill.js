@@ -143,22 +143,22 @@ export default {
       const mir = g.prop('mirror'), M = [11.7, 1.3, 1.7];
       await scene(g, async () => { g.tween(3, u => { neo.effect('sweat', u); g.grade({ blur: u * 0.4, aberration: u * 0.4 }); }); shot(g, [8.6, 1.3, 0.2], [9.6, 1.25, 0.4], { fov: 32, dur: 3, to: { fov: 26 } }); g.sfx('heartbeat'); await hold(g, 2.5); }, { keep: true });
       // Neo has turned toward the mirror.
-      neo.place([10.75, 0, 1.3, 1.19]); g.prop('opschair').set({ pos: [10.75, 0, 1.3], yaw: 1.19 });
+      const at = [11.1, 0, 1.46, 1.19]; neo.place(at); g.prop('opschair').set({ pos: at.slice(0, 3), yaw: 1.19 });
       neo.show(false);
       await lookAround(g, [10.6, 1.3, 1.25], 0.2, [{ at: M, label: 'The mirror', r: 0.2 }], { label: 'Something in the room is moving', limit: 1.8, dwell: 0.5 });
       await holdFill(g, { label: 'Hold {interact} to watch the cracks heal', sec: 3, drain: 0, sfx: 'mirror', color: '#cfe8ff', onStep: v => { mir.state = v; camSet(g, [lerp(10.3, 10.8, v), 1.35, lerp(1.1, 1.33, v)], M, 45); } });
       mir.set({ state: 1 }); g.grade({ blur: 0.1, aberration: 0.2 }); neo.show();
-      await scene(g, async () => { shot(g, [11.4, 1.35, 0.6], [10.75, 1.25, 1.3], { fov: 35 }); await g.say('mirror.1'); }, { keep: true });
-      shot(g, [10.9, 1.6, 0.3], [11.5, 1.25, 1.6], { fov: 40 });
-      await holdFill(g, { label: 'Hold {interact} to touch the glass', sec: 1.2, sfx: 'splash', color: '#cfe8ff', onStep: v => { st.reach = v; neo.ik.handR = [lerp(11.0, 11.6, v), 1.25, lerp(1.5, 1.68, v)]; } });
-      g.fx('ripple', { pos: [11.62, 1.25, 1.68], normal: [-0.93, 0, -0.37], kind: 'mirror' }); st.touch = 1;
+      await scene(g, async () => { shot(g, [11.2, 1.4, 0.4], [11.1, 1.25, 1.46], { fov: 38 }); await g.say('mirror.1'); }, { keep: true });
+      shot(g, [10.9, 1.5, 0.45], [11.45, 1.2, 1.65], { fov: 42 });
+      await holdFill(g, { label: 'Hold {interact} to touch the glass', sec: 1.2, sfx: 'splash', color: '#cfe8ff', onStep: v => { st.reach = v; neo.ik.handR = [lerp(11.3, 11.6, v), lerp(1.0, 1.25, v), lerp(1.7, 1.72, v)]; } });
+      g.fx('ripple', { pos: [11.66, 1.25, 1.74], normal: [-0.93, 0, -0.37], kind: 'mirror' }); st.touch = 1;
       g.bg(() => g.talk(['dream.1', 'dream.2'], { cam: false }));
-      await holdFill(g, { label: 'Hold {interact} to pull your hand away', sec: 2.5, drain: 0.5, sfx: 'goo', color: '#cfe8ff', onStep: v => { st.pull = v; neo.ik.handR = [lerp(11.6, 11.1, v), 1.25 + v * 0.1, lerp(1.68, 1.5, v)]; neo.effect('chrome', v * 0.15); } });
-      st.touch = 0; delete neo.ik.handR; g.fx('goo', { pos: [11.1, 1.35, 1.5], kind: 'chrome' }); thunder(g);
+      await holdFill(g, { label: 'Hold {interact} to pull your hand away', sec: 2.5, drain: 0.5, sfx: 'goo', color: '#cfe8ff', onStep: v => { st.pull = v; neo.ik.handR = [lerp(11.6, 11.3, v), 1.25 + v * 0.05, lerp(1.72, 1.62, v)]; neo.effect('chrome', v * 0.15); } });
+      st.touch = 0; delete neo.ik.handR; g.fx('goo', { pos: [11.3, 1.3, 1.62], kind: 'chrome', scale: 0.5 }); thunder(g);
       await g.until(() => !g.line, 8);
       await scene(g, async () => {
         neo.anim('look_hands'); g.tween(5, u => neo.effect('chrome', 0.15 + u * 0.2));
-        await cover(g, ['dream.3', 'dream.4'], { neo: D([11.5, 1.5, 1.0], [10.9, 1.2, 1.4], 40), morpheus: D([9.2, 1.6, 0.6], [7.6, 1.7, 0.2], 34) });
+        await cover(g, ['dream.3', 'dream.4'], { neo: D([11.3, 1.5, 0.5], [11.2, 1.2, 1.5], 42), morpheus: D([9.2, 1.6, 0.6], [7.6, 1.7, 0.2], 34) });
       }, { keep: true });
     } },
 

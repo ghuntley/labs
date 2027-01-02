@@ -162,3 +162,17 @@ export function crowd(ctx, n, o = {}) {
   if (!n || !ctx.V.cast?.crowd) return null;
   try { const c = ctx.V.cast.crowd(n, o); if (c?.object) ctx.root.add(c.object); return c; } catch (e) { console.warn('crowd', e); return null; }
 }
+
+// Repeat a template node at many places with one draw call per material. list: [[x, y, z, yaw, scale]]
+export function scatter(tpl, list, parent) {
+  tpl.updateMatrixWorld(true);
+  const inv = new THREE.Matrix4().copy(tpl.matrixWorld).invert(), M = new THREE.Matrix4(), L = new THREE.Matrix4(), out = [];
+  tpl.traverse(o => {
+    if (!o.isMesh || !list.length) return;
+    L.multiplyMatrices(inv, o.matrixWorld);
+    const im = new THREE.InstancedMesh(o.geometry, o.material, list.length);
+    list.forEach(([x, y, z, yaw = 0, s = 1], i) => { M.makeRotationY(yaw); if (s !== 1) M.scale(new THREE.Vector3(s, s, s)); M.setPosition(x, y, z).multiply(L); im.setMatrixAt(i, M); });
+    im.castShadow = o.castShadow; im.receiveShadow = true; im.computeBoundingSphere(); parent.add(im); out.push(im);
+  });
+  return out;
+}

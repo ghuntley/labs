@@ -11,7 +11,7 @@ function workers(g, n = 7) {
 }
 const agents = (g, at = ['lift', 'lift2', 'lift3', 'lift4', 'lift5']) => ['smith', 'brown', 'jones', 'cop', 'cop'].map((c, i) => npc(g, i > 2 ? 'cop' + (i - 2) : c, c, at[i], { seed: 90 + i }));
 const onPhone = a => { a.hold('cellphone', 'handL'); return a; };
-const deskCam = (g, d = 4) => shot(g, [2.6, 1.15, -3.5], [1.5, 1.15, -3.9], { fov: 35, dur: d, to: { pos: [2.5, 1.15, -3.55] } });
+const deskCam = (g, d = 4) => shot(g, [0.3, 1.2, -3.3], [1.5, 1.15, -3.9], { fov: 38, dur: d, to: { pos: [0.4, 1.2, -3.35] } });
 
 export default {
   id: 'metacortex', lines, sets: ['awk-apartment', 'awk-office', 'awk-street'], cast: ['neo:office', 'neo:casual', 'rhineheart', 'courier', 'smith', 'brown', 'jones', 'cop', 'trinity', 'civilian:suit', 'civilianf:suit', 'civilian:vendor'],
@@ -27,18 +27,19 @@ export default {
       await cut(g, 'awk-office'); begin(g, { wash: 1 }); g.music('noir', { level: 0.25 });
       neo = hero(g, 'neo:office', 'start', { control: 'none' });
       const boss = npc(g, 'rhineheart', 'rhineheart', 'boss', { base: 'sit_talk' });
-      npc(g, 'ww1', 'civilian:vendor', 'washer1', { base: 'operate', mode: 'fixed', seed: 7 }); npc(g, 'ww2', 'civilian:vendor', 'washer2', { base: 'operate', mode: 'fixed', seed: 8 });
+      const ww = [1, 2].map(i => npc(g, 'ww' + i, 'civilian:vendor', 'washer' + i, { base: 'idle', mode: 'fixed', seed: 6 + i }));
+      g.every(() => ww.forEach((w, i) => { const a = g.time * 2.2 + i * 2; w.ik = { handR: [w.pos[0] + Math.sin(a) * 0.35, 1.6 + Math.sin(a * 2) * 0.15, -12.5] }; }));
       const map = { rhineheart: (a, o, i, d) => shot(g, [-15.7, 1.3, -8.3], [-16, 1.2, -10.2], { fov: 32, dur: d, to: { pos: [-15.75, 1.3, -8.5] } }), neo: (a, o, i, d) => shot(g, [-16.3, 1.6, -8.9], [-16, 1.68, -7.4], { fov: 32, dur: d }) };
       await scene(g, async () => {
         reveal(g, 0.4);
         await shot(g, [34, -110, 30], [10, 0, 0], { fov: 60, dur: q(g, 2.4), to: { pos: [32, -100, 26] } });
-        await shot(g, [-14, 1.6, -10.5], [20, 5, -60], { fov: 50, dur: q(g, 1.2), to: { look: [-16, 1.3, -13] } });
-        shot(g, [-17.6, 0.95, -10.8], [-16, 1.4, -7.4], { fov: 45 });
+        await shot(g, [-14.5, 1.3, -8], [30, 8, -60], { fov: 50, dur: q(g, 1.2), to: { pos: [-15.2, 1.1, -8.2], look: [-16, 1.3, -11] } });
+        shot(g, [-15.0, 0.95, -8.3], [-16.1, 1.25, -10.5], { fov: 48 });
         await cover(g, ['boss.1', 'boss.2'], { '*': () => {} }, { pair: [neo, boss] });
         await cover(g, ['boss.3'], map, { pair: [neo, boss] });
       }, { keep: true });
       g.say('boss.4', { wait: false });
-      shot(g, [-15.2, 1.75, -7.2], [-16, 1.3, -11], { fov: 50 });
+      shot(g, [-15.3, 1.75, -7.9], [-16, 1.3, -11], { fov: 50 });
       await steady(g, { label: 'Left and right: keep your eyes on the boss, not the window washers', sec: 3, width: 0.2 });
       await g.until(() => !g.line, 6);
       await scene(g, () => cover(g, ['boss.5'], map, { pair: [neo, boss] }), { keep: true });
@@ -115,7 +116,7 @@ export default {
     { id: 'office', title: 'Two ways out', film: [918, 960], set: 'awk-office', async run(g) {
       begin(g); g.music('tension', { level: 0.5 }); g.prop('officedoor').set({ state: 0 });
       const neo = onPhone(hero(g, 'neo:office', [15.6, 0, -9.5, PI / 2])); neo.pose('phone_talk');
-      await scene(g, async () => { g.cam.frame(neo, 'medium', { angle: 0.5 }); await g.say('office.1'); await shot(g, [19, 1.6, -9], [21, 1.5, -9], { fov: 45, dur: q(g, 0.8), to: { pos: [21.5, 1.8, -9], look: [21.2, 1.5, 4.5] } }); await hold(g, 1); }, { keep: true });
+      await scene(g, async () => { g.cam.frame(neo, 'medium', { angle: 0.5 }); await g.say('office.1'); await shot(g, [19, 1.6, -9], [21, 1.5, -9], { fov: 45, dur: q(g, 0.8), to: { pos: [21.5, 1.8, -9], look: [21.9, 1.5, 4.5] } }); await hold(g, 1); }, { keep: true });
       g.cam.frame(neo, 'close'); await reply(g, [['officeask.1', 0], ['officeask2.1', 1]]);
       follow(g); chatter(g, 'office2');
       await g.interact('window', 'Open the window', { text: 'Open the window', r: 1.5 });
@@ -135,7 +136,7 @@ export default {
     { id: 'ledge', title: 'The ledge', film: [960, 1008], set: 'awk-office', stage: { ambience: 'wind_high', look: 'matrix-day' }, async run(g) {
       begin(g, { outside: 1 }); g.music('dread', { level: 0.6 }); g.prop('window').set({ state: 1 });
       const neo = onPhone(hero(g, 'neo:office', 'ledge', { control: 'none' })); neo.mode = 'fixed'; neo.pose('balance'); neo.yaw = PI / 2;
-      g.emit('wind_debris', { pos: [23, 0, -4], size: [6, 8, 20] });
+      g.emit('wind_debris', { pos: [23, 0, -4], size: [6, 8, 20], kind: 'grit' });
       await scene(g, async () => {
         shot(g, [21.6, 0.9, -8.2], [20.75, 0.65, -9], { fov: 35 }); await hold(g, 1.2);
         // Dolly zoom straight down the facade.
@@ -144,7 +145,7 @@ export default {
         shot(g, [23, 2.2, -10.5], [20.8, 1.8, -9], { fov: 40 }); await g.say('ledge.1');
       }, { keep: true });
       let z = LEDGE.z0, sw = 0;
-      g.cam.drive(c => { c.pos = [24.2, 2.6, z - 2.6]; c.look = [20.8, 1.3, z + 1.5]; c.fov = 55; c.roll = sw * 0.12; c.aperture = 0.1; });
+      g.cam.drive(c => { c.pos = [23.2, 3.4, z - 3.4]; c.look = [21.0, 0.2, z + 1.6]; c.fov = 60; c.roll = sw * 0.12; c.aperture = 0.1; });
       const r = await ledge(g, { onMove: (u, s, mv) => { z = lerp(LEDGE.z0, LEDGE.z0 + 7, u); sw = s; neo.pos = [LEDGE.x, LEDGE.y, z]; neo.roll = s * 0.15; const b = mv ? 'strafe_r' : 'balance'; if (neo.base !== b) neo.pose(b); } });
       if (r === 'end') g.score(200, 'ledge');
       await scene(g, async () => {

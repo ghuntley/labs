@@ -1,0 +1,228 @@
+"""Adams Street bridge, the looping night avenue, the crew's car and the extractor."""
+import sys, os, math
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from kit import *
+import props as pr
+import city
+from vehicles import wheel, section
+
+LY = layout('bridge')['default']['layout']
+b = B(99); P = pr.pal(); C = city.cm()
+AR = LY['arch']; R, SP, RISE, Z0, Z1 = AR['w'] / 2, AR['spring'], AR['h'] - AR['spring'], AR['z0'], AR['z1']
+road = L('asphalt_wet', wet=1); walk = L('pavement', 'wet', wet=0.8)
+stone = L('concrete_rough', 'bridgestone', tint='#55524a', wet=0.6, grime=0.7); dstone = L('concrete_dark', 'bridge2', wet=0.6)
+brick = L('brick_dark', 'wetbrick', wet=0.7); iron = L('metal_dark')
+paintw = M('roadpaint', '#8a8878', 0.5)
+
+
+def street(x, z0, z1, half=6, wk=4):
+    b.quad(road, (x - half, 0, z1), (x + half, 0, z1), (x + half, 0, z0), (x - half, 0, z0))
+    for s in (-1, 1):
+        a, c = sorted((x + s * half, x + s * (half + wk)))
+        b.bx(walk, a, -0.1, z0, c, 0.04, z1, skip='y')
+        a, c = sorted((x + s * half, x + s * (half + 0.2))); b.bx(C['kerb'], a, -0.1, z0, c, 0.05, z1, skip='y')
+    z = z0 + 3
+    while z < z1: b.flat(paintw, x, 0.008, z, 0.14, 3, None); z += 6
+
+
+def arch_pt(u, k=0.0):
+    a = PI * u; return ((R + k) * math.cos(a), SP + (RISE + k) * math.sin(a))
+
+
+# ---------------------------------------------------------------- underpass
+street(0, -260, 130)
+n = 24
+for s in (-1, 1):
+    a, c = sorted((s * R, s * 30)); b.bx(stone, a, 0, Z0, c, 11, Z1, skip='y')
+    # rusticated courses on the inner wall
+    for j in range(5):
+        for i in range(20):
+            z = Z0 + i * 1.6 + (0.8 if j % 2 else 0)
+            if z + 1.6 > Z1 + 0.01: continue
+            b.bx(stone, s * R, j * 0.5 + 0.02, z + 0.02, s * (R - 0.06), j * 0.5 + 0.48, z + 1.58, skip='X' if s > 0 else 'x')
+    b.bx(dstone, s * R, SP - 0.1, Z0, s * (R - 0.2), SP + 0.15, Z1)
+for i in range(n):
+    (xa, ya), (xb, yb) = arch_pt(i / n), arch_pt((i + 1) / n)
+    b.slab(stone, [(xb, yb), (xa, ya), (xa, 11), (xb, 11)], Z0, Z1)
+# ribs inside the vault and voussoirs on both faces
+def ring(mat, z0, z1, k0, k1, gap=0.0, cnt=n):
+    for i in range(cnt):
+        u0, u1 = (i + gap) / cnt, (i + 1 - gap) / cnt
+        b.slab(mat, [arch_pt(u0, k0), arch_pt(u1, k0), arch_pt(u1, k1), arch_pt(u0, k1)], z0, z1)
+for z in (-10, -3.5, 3.5, 10):
+    ring(dstone, z - 0.4, z + 0.4, -0.25, 0.05)
+    for s in (-1, 1): b.bx(dstone, s * R, 0, z - 0.4, s * (R - 0.25), SP, z + 0.4)
+for z, d in ((Z1, 1), (Z0, -1)):
+    ring(dstone, min(z, z + d * 0.3), max(z, z + d * 0.3), 0, 1.1, 0.06, 19)
+    b.bx(dstone, -0.6, AR['h'] - 0.2, min(z, z + d * 0.45), 0.6, AR['h'] + 1.5, max(z, z + d * 0.45), 0.05)
+    b.bx(dstone, -30, 9.2, min(z, z + d * 0.5), 30, 9.8, max(z, z + d * 0.5))
+    for i in range(-30, 31, 2): b.bx(stone, i - 0.3, 11, z - 0.4, i + 0.3, 12.4, z + 0.4)
+    b.bx(dstone, -30, 12.4, z - 0.5, 30, 12.8, z + 0.5)
+    for s in (-1, 1):
+        for j in range(5): b.bx(dstone, s * R, j * 0.5 + 0.02, z, s * (R + (1.4 if j % 2 else 1.0)), j * 0.5 + 0.48, z + d * 0.3)
+# caged lamps and pipes in the tunnel
+for z in (-7, 7):
+    for s in (-1, 1):
+        b.box(iron, s * (R - 0.15), 2.2, z, 0.2, 0.4, 0.3); b.box(E('tunlamp', '#ffb070', 3), s * (R - 0.27), 2.2, z, 0.06, 0.28, 0.2)
+b.rod(L('metal_rust'), (R - 0.4, 3.0, Z0), (R - 0.4, 3.0, Z1), 0.12, 8)
+for i in range(8): stain(b, (R - 0.08) * (1 if i % 2 else -1), 1.4, -14 + i * 4, 3, 2.4, 1, -PI / 2 if i % 2 else PI / 2)
+b.panel(M('graffiti', tex=tex('graffiti'), alpha='tex', rough=0.8), -R + 0.08, 1.4, -6.5, 4, 2, yaw=PI / 2)
+# drain spouts over the north mouth
+for i in range(12): b.rod(iron, (-5.5 + i, 9.0, Z0), (-5.5 + i, 8.9, Z0 - 0.8), 0.08, 6)
+
+# ---------------------------------------------------------------- approach from the south
+with b.at(-10, 0, 80, PI / 2):
+    x = 0
+    for w, f, m in ((22, 5, brick), (18, 6, C['dbrick']), (24, 4, brick)):
+        with b.at(x): city.facade(b, C, w, f, m, lit=0.12, detail=1, shops=x == 0, fire=x == 22, signs=0.3)
+        x += w
+with b.at(10, 0, 16, -PI / 2):
+    x = 0
+    for w, f, m in ((20, 5, C['brick']), (24, 6, brick), (20, 5, C['dstone'])):
+        with b.at(x): city.facade(b, C, w, f, m, lit=0.12, detail=1, shops=x != 20, fire=x == 0, signs=0.3)
+        x += w
+# the watcher's doorway
+with b.at(10, 0, 40, -PI / 2):
+    b.bx(dstone, -1.6, 0, 0, -1.2, 3.2, 1.6); b.bx(dstone, 1.2, 0, 0, 1.6, 3.2, 1.6); b.bx(dstone, -1.7, 3.0, 0, 1.7, 3.4, 1.8)
+    b.panel(M('void', '#030404', 1), 0, 1.5, 0.3, 2.4, 3, None)
+for z in LY['lamps']:
+    with b.at(-6.4, 0, z, PI / 2): pr.street_lamp(b, P)
+with b.at(-9.2, 0, 34, PI / 2): pr.dumpster(b, L('metal_painted', 'dump', tint='#2c3a30'), P)
+for i in range(5):
+    with b.at(-9.4 + b.rnd(-0.2, 0.2), 0, 36 + i * 0.5): pr.trash_bag(b, P, b.rnd(0.25, 0.35))
+with b.at(-6.6, 0, 38): pr.hydrant(b, M('hyd', '#7a2a20', 0.5))
+with b.at(-6.3, 0, 19):
+    b.cyl(iron, 0, 0, 0, 0.04, 3.2, 6); b.box(iron, 0, 3.1, 0, 1.2, 0.3, 0.02)
+    for s in (0, 1): b.panel(SIGNS(), 0, 3.1, 0.012 if s else -0.012, 1.18, 0.29, sign_uv('adams'), 0 if s else PI)
+# red signal beyond the tunnel
+for s in (-1, 1):
+    b.cyl(iron, s * 6.5, 0, -40, 0.08, 5, 6); b.box(iron, s * 6.5, 5, -40, 0.4, 1.1, 0.35); b.box(E('signal', '#ff2010', 5), s * 6.5, 5.3, -39.8, 0.22, 0.22, 0.05)
+city.far_row(b, -10, -20, PI / 2, 240, (20, 50)); city.far_row(b, 10, -260, -PI / 2, 240, (20, 50))
+city.far_row(b, -10, 130, PI / 2, 50); city.far_row(b, 10, 80, -PI / 2, 50)
+b.bx(L('facade_old'), -40, 0, 130, 40, 40, 140); b.bx(L('facade_old'), -40, 0, -270, 40, 50, -260)
+
+# ---------------------------------------------------------------- looping avenue (one 120 m tile around the origin)
+LOOP = LY['loop']
+with b.group('loop'):
+    street(0, -LOOP / 2, LOOP / 2, 7, 4)
+    city.row(b, C, -11, 0, LOOP / 2, PI / 2, LOOP, (3, 6), lit=0.15, detail=1, signs=0.2)
+    city.row(b, C, 11, 0, -LOOP / 2, -PI / 2, LOOP, (3, 6), lit=0.15, detail=1, signs=0.2)
+    for i, z in enumerate(LY['loopLamps']):
+        s = 1 if i % 2 else -1
+        with b.at(s * 7.4, 0, z, -s * PI / 2): pr.street_lamp(b, P)
+    for z in (-30, 30):
+        for i in range(10): b.flat(paintw, -6 + i * 1.33, 0.008, z, 0.6, 3, None)
+
+# ---------------------------------------------------------------- the car
+with b.group('car'):
+    paint = M('paint_black', '#0b0d0f', 0.18, 0.6); chrome = L('chrome'); trim = M('cartrim', '#101112', 0.6)
+    lea = L('leather_black'); lin = M('headliner', '#232322', 0.95)
+    gl = M('carglass_clear', '#1a2426', 0.05, 0.3, alpha=0.3, double=True)
+    hl, tl = E('headlamp', '#fff2dc', 4), E('taillamp', '#ff1a10', 2.5)
+    W, h, belt, top = 1.1, 3.15, 0.95, 1.64
+    c0, c1, r0, r1 = -1.85, 1.25, -1.5, 0.8
+    gw, rw = 1.02, 0.9
+    D0, D1 = -1.6, -0.15   # rear door span
+    b.loft(paint, [section(W * k, a, c, z, 0.04, 0.02) for z, k, a, c in ((-h, 0.95, 0.36, 0.9), (-h + 0.06, 1, 0.28, belt), (c0, 1, 0.26, belt))])
+    b.loft(paint, [section(W * k, a, c, z, 0.04, 0.02) for z, k, a, c in ((c1, 1, 0.26, belt), (h - 0.06, 1, 0.28, belt - 0.03), (h, 0.96, 0.34, belt - 0.08))])
+    b.bx(trim, -W + 0.05, 0.2, c0, W - 0.05, 0.3, c1)
+    b.quad(L('carpet', 'carcarpet', tint='#202020'), (-1.0, 0.305, c1), (1.0, 0.305, c1), (1.0, 0.305, c0), (-1.0, 0.305, c0))
+
+    def side(s, z0, z1, ox=0.0, oz=0.0):
+        """Door skin and trim for one stretch of flank."""
+        X = lambda v: s * v - ox
+        b.bx(paint, X(W - 0.07), 0.26, z0 - oz, X(W), belt, z1 - oz, 0.02)
+        b.bx(paint, X(gw - 0.02), belt - 0.03, z0 - oz, X(W - 0.02), belt + 0.01, z1 - oz)
+        b.bx(chrome, X(W), belt - 0.06, z0 - oz, X(W + 0.012), belt - 0.035, z1 - oz)
+        b.bx(lea, X(W - 0.1), 0.32, z0 - oz + 0.01, X(W - 0.07), belt - 0.02, z1 - oz - 0.01)
+        m = (z0 + z1) / 2 - oz
+        b.rbox(lea, X(W - 0.14), 0.72, m, 0.1, 0.07, (z1 - z0) * 0.6, 0.03, 1)
+        b.box(chrome, X(W - 0.105), 0.86, m, 0.01, 0.015, z1 - z0 - 0.1)
+        b.box(chrome, X(W - 0.12), 0.8, m + 0.25, 0.03, 0.02, 0.12)
+
+    side(1, c0, D1); side(1, D1, c1); side(-1, D1, c1); side(-1, c0, D0)
+    gx = lambda y: gw + (rw - gw) * (y - belt) / (top - belt)
+    def pane(s, za, zb, zc, zd, ox=0, oz=0):
+        q = [(s * gw - ox, belt, za - oz), (s * gw - ox, belt, zb - oz), (s * rw - ox, top - 0.03, zc - oz), (s * rw - ox, top - 0.03, zd - oz)]
+        b.add(gl, q, [(0, 1, 2, 3)])
+    pane(1, c0, D1, r0, D1); pane(1, D1, c1, r1, D1); pane(-1, D1, c1, r1, D1); pane(-1, c0, D0, r0, D0)
+    b.add(gl, [(-gw, belt, c1), (gw, belt, c1), (rw, top - 0.03, r1), (-rw, top - 0.03, r1), (gw, belt, c0), (-gw, belt, c0), (-rw, top - 0.03, r0), (rw, top - 0.03, r0)], [(0, 1, 2, 3), (4, 5, 6, 7)])
+    b.loft(paint, [[(-rw - 0.02, top - 0.05, z), (rw + 0.02, top - 0.05, z), (rw, top, z), (rw * 0.5, top + 0.03, z), (-rw * 0.5, top + 0.03, z), (-rw, top, z)] for z in (r0 - 0.03, r1 + 0.03)], smooth=False)
+    b.quad(lin, (-rw, top - 0.055, r0), (rw, top - 0.055, r0), (rw, top - 0.055, r1), (-rw, top - 0.055, r1))
+    for s in (-1, 1):
+        b.tube(paint, [(s * gw, belt, c1), (s * rw, top - 0.03, r1)], 0.035, 4, smooth=False)
+        b.tube(paint, [(s * gw, belt, c0 + 0.06), (s * rw, top - 0.03, r0 + 0.02)], 0.09, 4, smooth=False)
+        b.tube(chrome, [(s * gw, belt, D1), (s * rw, top - 0.03, D1)], 0.025, 4, smooth=False)
+        b.rod(chrome, (s * (rw + 0.02), top - 0.04, r0), (s * (rw + 0.02), top - 0.04, r1), 0.012, 4)
+        b.box(chrome, s * (W + 0.08), belt + 0.08, c1 - 0.2, 0.14, 0.1, 0.06, 0.02)
+        b.box(chrome, s * (W + 0.01), belt - 0.14, D1 + 0.15, 0.02, 0.025, 0.14)
+        for d in (0, 0.18):
+            with b.at(s * (0.68 + d), 0.72, h, rx=PI / 2): b.cyl(chrome, 0, -0.02, 0, 0.09, 0.03, 12); b.cyl(hl, 0, 0, 0, 0.075, 0.03, 12)
+        b.box(tl, s * 0.92, 0.72, -h + 0.01, 0.12, 0.32, 0.06)
+        for z in (h - 1.05, -h + 1.0):
+            wheel(b, s * (W - 0.1), 0.35, z, 0.35, 0.24, s)
+            with b.at(s * (W + 0.004), 0.37, z, rz=-s * PI / 2): b.lathe(trim, [(0.42, 0), (0.001, 0.001)], n=14, a0=PI / 2 if s > 0 else -PI / 2, a1=1.5 * PI if s > 0 else PI / 2)
+    b.box(chrome, 0, 0.42, h - 0.02, W * 1.95, 0.16, 0.16, 0.04); b.box(chrome, 0, 0.45, -h + 0.02, W * 1.95, 0.16, 0.16, 0.04)
+    b.box(trim, 0, 0.72, h, 1.15, 0.2, 0.03)
+    for i in range(14): b.box(chrome, -0.55 + i * 0.085, 0.72, h + 0.02, 0.015, 0.2, 0.02)
+    b.box(M('plate', '#c8c8b8', 0.5), 0, 0.66, -h - 0.01, 0.32, 0.15, 0.02)
+    # benches
+    for z, bh in ((0.4, 0.58), (-1.0, 0.62)):
+        b.rbox(lea, 0, 0.43, z + 0.05, 1.95, 0.18, 0.58, 0.07, 2, 0.01)
+        b.bx(trim, -0.95, 0.3, z - 0.2, 0.95, 0.36, z + 0.3)
+        with b.at(0, 0.48, z - 0.3, rx=-0.18):
+            b.rbox(lea, 0, bh / 2, 0, 1.95, bh, 0.16, 0.07, 2)
+            for i in range(10): b.rbox(lea, -0.81 + i * 0.18, bh / 2, 0.08, 0.16, bh - 0.12, 0.04, 0.02, 1)
+        for i in range(10): b.box(trim, -0.9 + i * 0.2, 0.525, z + 0.05, 0.008, 0.004, 0.45)
+    b.bx(lea, -1.0, 0.3, c0, 1.0, belt, -1.45)
+    b.rbox(lea, 0, 0.86, 1.1, 2.0, 0.26, 0.34, 0.05, 2); b.bx(trim, -1.0, 0.3, 1.1, 1.0, 0.8, 1.25)
+    b.box(chrome, 0, 0.84, 0.925, 1.9, 0.02, 0.01)
+    for i in range(4):
+        with b.at(0.3 + i * 0.13, 0.9, 0.928, rx=-PI / 2): b.cyl(E('dash', '#60ffb0', 1.2), 0, 0, 0, 0.04, 0.005, 10)
+    with b.at(0.5, 0.93, 0.86, rx=-1.2):
+        b.tube(P['black'], [(math.cos(a / 10 * PI) * 0.19, 0, math.sin(a / 10 * PI) * 0.19) for a in range(21)], 0.016, 6); b.rod(chrome, (-0.19, 0, 0), (0.19, 0, 0), 0.012); b.rod(P['black'], (0, 0, 0), (0, -0.3, 0), 0.03)
+    b.box(M('glow_dome', '#222222', emit='#ffd9a0', k=3), 0, top - 0.06, -0.5, 0.16, 0.015, 0.1)
+    b.box(P['black'], 0, top - 0.14, r1 - 0.05, 0.24, 0.06, 0.02)
+    # rear-hinged door on the kerb side
+    with b.group('car_door', (-W + 0.04, 0, D0), parent='car'):
+        ox = -W + 0.04
+        side(-1, D0, D1, ox, D0); pane(-1, D0, D1, D1, D0 + 0.08, ox, D0)
+        b.box(chrome, -W - ox - 0.01, belt - 0.14, D1 - D0 - 0.15, 0.02, 0.025, 0.14)
+        b.tube(chrome, [(-gw - ox, belt, 0), (-rw - ox, top - 0.03, 0.08), (-rw - ox, top - 0.03, D1 - D0), (-gw - ox, belt, D1 - D0)], 0.012, 4)
+
+# ---------------------------------------------------------------- extractor. Cup at the origin facing +Z.
+with b.group('extractor'):
+    ch, br, dk = L('chrome'), L('brass'), M('exdark', '#1a1c1e', 0.4, 0.6)
+    tube = M('extube', '#b8d0d0', 0.05, 0.2, alpha=0.25, double=True)
+    with b.at(0, 0, 0, rx=PI / 2):   # local +Y = +Z
+        b.lathe(ch, [(0.03, -0.07), (0.05, -0.05), (0.075, -0.015), (0.08, 0), (0.074, 0.002), (0.045, -0.04)], n=24)
+        b.lathe(P['rubber'], [(0.076, -0.004), (0.083, 0), (0.076, 0.006)], n=24)
+        b.cyl(br, 0, -0.1, 0, 0.036, 0.035, 16)
+        b.cyl(tube, 0, -0.3, 0, 0.04, 0.2, 20, caps=False)
+        for y in (-0.31, -0.105): b.cyl(ch, 0, y - 0.01, 0, 0.047, 0.02, 20)
+        for i in range(4):
+            a = i * PI / 2 + 0.78; b.rod(br, (math.cos(a) * 0.046, -0.31, math.sin(a) * 0.046), (math.cos(a) * 0.046, -0.1, math.sin(a) * 0.046), 0.004, 5)
+        b.lathe(dk, [(0.001, -0.46), (0.03, -0.46), (0.05, -0.43), (0.05, -0.32), (0.001, -0.32)], n=16)
+        for i in range(5): b.cyl(ch, 0, -0.42 + i * 0.02, 0, 0.053, 0.006, 16)
+    with b.at(0, -0.04, -0.38, rx=0.3): b.rbox(P['rubber'], 0, -0.07, 0, 0.035, 0.14, 0.05, 0.012, 2)
+    b.tube(ch, [(0, -0.05, -0.33), (0, -0.1, -0.31), (0, -0.11, -0.36)], 0.004, 5)
+    # gauge on top, facing back toward the operator
+    with b.at(0, 0.1, -0.37, rx=-0.5):
+        with b.at(0, 0, 0, rx=-PI / 2): b.cyl(ch, 0, -0.02, 0, 0.045, 0.03, 20); b.cyl(M('dial', '#d8d4c0', 0.5), 0, 0.01, 0, 0.039, 0.002, 20)
+        for i in range(9):
+            a = -2.2 + i * 0.55; b.box(P['red'] if i > 6 else P['black'], -math.sin(a) * 0.031, math.cos(a) * 0.031, -0.013, 0.004, 0.006, 0.001)
+        b.rod(ch, (0, -0.04, 0), (0, -0.07, 0.02), 0.008)
+    with b.group('needle', (0, 0.1, -0.37), parent='extractor'):
+        b.box(P['red'], 0, 0.014, 0, 0.003, 0.032, 0.002)
+    # small monitor on the side
+    with b.at(0.1, 0.03, -0.36, -0.5):
+        b.rbox(dk, 0, 0, 0, 0.11, 0.09, 0.06, 0.01, 1); b.panel(E('exscreen', '#40c8e0', 1.6), 0, 0, -0.032, 0.085, 0.065, None, PI)
+    b.rod(ch, (0.04, 0.02, -0.36), (0.07, 0.03, -0.36), 0.008)
+    b.box(E('led_r', '#ff3020', 4), -0.03, 0.05, -0.42, 0.01, 0.01, 0.01)
+    # coiled cable
+    pts = []
+    for i in range(120):
+        u = i / 119; a = u * 2 * PI * 14
+        pts.append((math.cos(a) * 0.015 - u * 0.1, -0.02 - u * 0.35 + math.sin(a) * 0.015, -0.46 - u * 0.15))
+    b.tube(P['rubber'], pts, 0.004, 4)
+b.export('bridge')

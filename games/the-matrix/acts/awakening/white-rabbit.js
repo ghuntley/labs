@@ -12,7 +12,11 @@ const screenCam = (g, d = 0.75, o = {}) => { const s = g.setDef.layout.screen; r
 function visitors(g) {
   return [npc(g, 'choi', 'choi', 'door_out'), npc(g, 'dujour', 'dujour', 'dujour'), npc(g, 'f1', 'civilian:club', 'friend1', { seed: 11, base: 'arms_crossed' }), npc(g, 'f2', 'civilianf:club', 'friend2', { seed: 12 })];
 }
-const doorCover = g => ({ neo: (a, o, i, d) => shot(g, [2.35, 1.7, 4.3], [1.8, 1.65, 2.2], { fov: 32, dur: d, to: { pos: [2.3, 1.7, 4.15] } }), choi: (a, o, i, d) => shot(g, [1.3, 1.75, 1.5], [1.85, 1.6, 3.6], { fov: 34, dur: d, to: { pos: [1.35, 1.75, 1.65] } }), dujour: (a, o, i, d) => shot(g, [1.6, 1.65, 2.0], [2.55, 1.5, 3.75], { fov: 30, dur: d }) });
+// A few full characters among the instanced crowd, near the paths the camera takes.
+function dancers(g, n = 8) {
+  [[8.2, -1.6], [9.5, 3.8], [2.6, -3.2], [-1.2, 4.6], [-6.5, 1.5], [5.5, 4.5]].slice(0, n).forEach(([x, z], i) => npc(g, 'dancer' + i, i % 2 ? 'civilianf:club' : 'civilian:club', [x, 0, z, i * 2.1], { base: i % 3 ? 'dance' : 'dance2', seed: 90 + i, solid: false, data: { lod: 1 } }));
+}
+const doorCover = g => ({ neo: (a, o, i, d) => shot(g, [1.45, 1.7, 4.3], [1.8, 1.65, 2.2], { fov: 32, dur: d, to: { pos: [1.5, 1.7, 4.15] } }), choi: (a, o, i, d) => shot(g, [2.2, 1.75, 1.5], [1.85, 1.6, 3.6], { fov: 34, dur: d, to: { pos: [2.15, 1.75, 1.65] } }), dujour: (a, o, i, d) => shot(g, [1.6, 1.65, 2.0], [2.55, 1.5, 3.75], { fov: 30, dur: d }) });
 
 export default {
   id: 'white-rabbit', lines, sets: ['awk-apartment', 'awk-club'], cast: ['neo:casual', 'choi', 'dujour', 'trinity:club', 'civilian:club', 'civilianf:club'],
@@ -23,18 +27,18 @@ export default {
       const neo = seat(hero(g, 'neo:casual', 'desk', { control: 'none' }), 'desk', 'sit_slump'); neo.emote('sleep');
       await scene(g, async () => {
         overlay(g, 'search'); g.sfx('typing', { vol: 0.4 }); await hold(g, 3); g.screen(null);
-        await shot(g, [-0.5, 1.0, -2.0], [-1.3, 0.95, -1.7], { fov: 35, dur: q(g, 2.5), to: { pos: [-0.6, 1.05, -1.95] } });
+        await shot(g, [-0.1, 1.45, -1.75], [-1.3, 1.0, -1.85], { fov: 40, dur: q(g, 2.5), to: { pos: [-0.25, 1.4, -1.8] } });
         await shot(g, [-1.3, 2.8, -1.2], [-1.3, 0, -1.6], { fov: 70, dur: q(g, 2.5), to: { roll: 0.4 } });
         st.screen = ''; g.sfx('click'); screenCam(g); await hold(g, 0.8);
         st.screen = MSG[0]; g.sfx('typing'); await hold(g, 1.8);
       }, { keep: true });
-      shot(g, [-0.6, 1.15, -2.05], [-1.3, 1.05, -1.65], { fov: 35 });
+      shot(g, [-0.35, 1.35, -2.2], [-1.3, 1.05, -1.85], { fov: 40 });
       await holdFill(g, { label: 'Hold {interact} to open your eyes', sec: 0.8, sfx: 'breath', onStep: v => g.grade({ blur: 1 - v }) });
       g.grade({ blur: 0 }); neo.emote('surprise', 0.6); neo.pose('sit');
       await scene(g, async () => { await g.say('wake.1'); screenCam(g, 0.9); await hold(g, 1); }, { keep: true });
       neo.pose('sit_type');
       await possessed(g, MSG[1]); st.screen = MSG[1];
-      await scene(g, async () => { shot(g, [-0.7, 1.3, -2.1], [-1.3, 1.22, -1.65], { fov: 35 }); await g.say('wake.2'); }, { keep: true });
+      await scene(g, async () => { shot(g, [-0.75, 1.4, -2.55], [-1.3, 1.22, -1.7], { fov: 38 }); await g.say('wake.2'); }, { keep: true });
       await possessed(g, MSG[2], 'Try to cancel it'); st.screen = MSG[2];
       await scene(g, async () => {
         await g.say('wake.3'); neo.pose('sit'); await g.say('wake.4');
@@ -53,8 +57,10 @@ export default {
       const knock = g.every(dt => { st.k = (st.k || 0) - dt; if (st.k <= 0) { st.k = 6; g.sfx('knock', { pos: [1.8, 1.2, 2.9] }); } });
       await explore(g, { at: 'door_in', label: 'Answer the door', text: 'Answer the door', r: 1.3 }, extras()); knock();
       await scene(g, async () => {
-        neo.place('door_in'); g.sfx('lock'); await door.to({ state: 0.25 }, 0.5);
-        await cover(g, ['door.1', 'door.2', 'door.3', 'door.4'], doorCover(g), { pair: [neo, choi] });
+        neo.place([1.5, 0, 2.1, 0.1]); choi.place([1.5, 0, 3.4, Math.PI]); g.sfx('lock'); await door.to({ state: 0.3 }, 0.5);
+        // Through the gap on the chain.
+        const gap = { neo: (a, o, i, d) => shot(g, [1.36, 1.68, 3.15], [1.5, 1.66, 2.1], { fov: 30, dur: d, to: { fov: 28 } }), '*': (a, o, i, d) => shot(g, [1.3, 1.68, 2.35], [1.55, 1.62, 3.4], { fov: 34, dur: d, to: { fov: 31 } }) };
+        await cover(g, ['door.1', 'door.2', 'door.3', 'door.4'], gap, { pair: [neo, choi] });
         choi.anim('give'); neo.anim('take'); await hold(g, 0.8); await g.say('door.5'); g.sfx('door_close'); await door.to({ state: 0 }, 0.3);
       });
       neo.look(null); neo.turn(Math.PI, true); follow(g, { snap: true });
@@ -103,6 +109,7 @@ export default {
       const choi = npc(g, 'choi', 'choi', 'choi', { held: { handR: 'bottle' } }), dj = npc(g, 'dujour', 'dujour', 'dujour', { base: 'dance2' });
       npc(g, 'bartender', 'civilian:club', 'bartender', { seed: 5, name: 'Bartender' });
       [[-2.5, -6.5], [3, -6.5], [8.5, -5]].forEach(([x, z], i) => npc(g, 'd' + i, 'civilianf:club', [x, 0.5, z, i], { base: 'dance', mode: 'fixed', seed: 20 + i, solid: false }));
+      dancers(g);
       await scene(g, async () => { reveal(g, 0.5); await shot(g, [-6, 1.5, 6], [0, 1.6, -4], { path: [[-6, 1.5, 6], [-2, 1.7, 3], [2, 1.6, 0], [4, 1.8, -2]], to: { look: [8, 1.6, -5] }, fov: 55, dur: q(g, 4.5) }); });
       g.banner('The club', 'Find Choi');
       await explore(g, { at: [-7.6, 0, -1.4], label: 'Talk to Choi', text: 'Find Choi by the bar', r: 1.8 }, {
@@ -123,7 +130,7 @@ export default {
     } },
 
     { id: 'meet', title: 'Trinity', film: [605, 659], set: 'awk-club', async run(g) {
-      begin(g, { energy: 0.7 }); g.music('club', { level: 0.4 });
+      begin(g, { energy: 0.7 }); g.music('club', { level: 0.4 }); dancers(g, 8);
       const neo = seat(hero(g, 'neo:casual', 'alcove', { control: 'none' }), 'alcove', 'idle'), tr = npc(g, 'trinity', 'trinity:club', 'meet');
       const map = { trinity: (a, o, i, d) => shot(g, [14.0, 1.62, 1.45], [13.1, 1.58, 1.05], { fov: 34, dur: d, to: { pos: [13.95, 1.62, 1.42] } }), neo: (a, o, i, d) => shot(g, [12.5, 1.7, 0.55], [14.05, 1.68, 1], { fov: 30, dur: d, to: { pos: [12.6, 1.7, 0.6] } }) };
       const o = { pair: [neo, tr] };
@@ -140,7 +147,7 @@ export default {
     } },
 
     { id: 'question', title: 'The question', film: [659, 717], set: 'awk-club', async run(g) {
-      const st = begin(g, { energy: 0.5 }); g.music('club', { level: 0.25 });
+      const st = begin(g, { energy: 0.5 }); g.music('club', { level: 0.25 }); dancers(g, 7);
       const neo = seat(hero(g, 'neo:casual', 'alcove', { control: 'none' }), [13.95, 0, 1, -Math.PI / 2], 'idle'), tr = npc(g, 'trinity', 'trinity:club', [13.6, 0, 1.2, Math.PI / 2 + 0.5], { mode: 'fixed' });
       const side = k => (a, o, i, d) => shot(g, [13.5, 1.66, 1.1 + k * 0.85], [13.8, 1.64, 1.1], { fov: 30, dur: d, aperture: 0.8, to: { pos: [13.55, 1.66, 1.1 + k * 0.75] } });
       await scene(g, () => cover(g, ['search.1', 'search.2'], { '*': [side(1), side(-1)] }, { look: false }), { keep: true });

@@ -26,7 +26,7 @@ def band(b, mat, w, y, d=0.12, h=0.2):
     b.bx(mat, 0, y, 0, w, y + h, d)
 
 
-def facade(b, C, w, floors, mat=None, fh=3.4, base=4.2, bay=3.0, lit=0.2, detail=1, shops=True, depth=12, fire=False, trim=None):
+def facade(b, C, w, floors, mat=None, fh=3.4, base=4.2, bay=3.0, lit=0.2, detail=1, shops=True, depth=12, fire=False, trim=None, signs=0.45):
     """Masonry block occupying x 0..w, z -depth..0."""
     mat = mat or b.r.choice([C['brick'], C['dbrick'], C['stone'], C['pbrick']]); trim = trim or C['stone']
     H = base + floors * fh
@@ -53,15 +53,17 @@ def facade(b, C, w, floors, mat=None, fh=3.4, base=4.2, bay=3.0, lit=0.2, detail
     if shops:
         ns = max(1, int(w / 6)); sw = w / ns
         for i in range(ns):
-            x = sw * (i + 0.5); on = b.rnd() < 0.45
+            x = sw * (i + 0.5); on = b.rnd() < signs
             b.bx(C['dstone'], x - sw / 2, 0, 0, x - sw / 2 + 0.4, base, 0.25)
             if on or b.rnd() < 0.3:
                 b.panel(C['shop'] if on else C['win'], x + 0.2, 1.7, 0.03, sw - 0.8, 2.4, cell(b.r.randrange(4), 2, 2) if on else None)
                 b.bx(C['iron'], x - sw / 2 + 0.5, 0, 0, x + sw / 2 - 0.1, 0.5, 0.12)
                 for k in (-1, 0, 1): b.box(C['iron'], x + 0.2 + k * sw * 0.25, 1.7, 0.06, 0.08, 2.4, 0.08)
             else: b.bx(L('corrugated'), x - sw / 2 + 0.5, 0, 0, x + sw / 2 - 0.1, 3.0, 0.06)
-            nm = b.r.choice(SHOPS[:5]); b.box(C['iron'], x + 0.2, 3.5, 0.1, 3.4, 0.85, 0.2)
-            b.panel(SIGNS(1.2) if on else SIGNS(), x + 0.2, 3.5, 0.21, 3.3, 0.8, sign_uv(nm))
+            nm = b.r.choice(SHOPS[:5])
+            if on or signs >= 0.45:
+                b.box(C['iron'], x + 0.2, 3.5, 0.1, 3.4, 0.85, 0.2)
+                b.panel(SIGNS(1.2) if on else SIGNS(), x + 0.2, 3.5, 0.21, 3.3, 0.8, sign_uv(nm))
             if b.rnd() < 0.3 and detail:
                 aw = b.r.choice([M('awn1', '#4a1a18', 0.9, double=True), M('awn2', '#1c3a2c', 0.9, double=True)])
                 b.quad(aw, (x - sw / 2 + 0.6, 2.5, 1.4), (x + sw / 2 - 0.2, 2.5, 1.4), (x + sw / 2 - 0.2, 3.05, 0.05), (x - sw / 2 + 0.6, 3.05, 0.05))

@@ -1,6 +1,7 @@
 import lines from './lines/interrogation.js';
 import { begin, hold, q, hero, scene, seat, stand, npc, shot, shotOn, cover, reply, qte, cut, reveal, follow, lerp, camSet } from './lib.js';
 import { overlay, holdFill, steady, lookAround } from './play.js';
+import { device, fmt } from './hud.js';
 
 function cast(g, o = {}) {
   const neo = seat(hero(g, 'neo:office', 'neo', { control: 'none' }), 'neo', 'sit');
@@ -10,7 +11,7 @@ function cast(g, o = {}) {
 }
 const single = { smith: (a, o, i, d) => shot(a.g, [0.12, 1.3, 0.55], [0, 1.24, -0.95], { fov: 30, dur: d, to: { pos: [0.1, 1.3, 0.4] } }), neo: (a, o, i, d) => shot(a.g, [-0.12, 1.3, -0.55], [0, 1.24, 0.95], { fov: 30, dur: d, to: { pos: [-0.1, 1.3, -0.4] } }) };
 const tight = { smith: (a, o, i, d) => shot(a.g, [0.05, 1.28, 0.1], [0, 1.25, -0.95], { fov: 30, dur: d, to: { fov: 27 } }), neo: (a, o, i, d) => shot(a.g, [-0.05, 1.28, -0.1], [0, 1.25, 0.95], { fov: 30, dur: d, to: { fov: 27 } }) };
-const top = g => shot(g, [0.3, 1.5, 0.35], [0.1, 0.8, -0.15], { fov: 40 });
+const top = g => shot(g, [0.75, 1.45, 0.2], [0.15, 0.8, -0.12], { fov: 38 });
 const PAGES = [
   { title: 'ANDERSON, THOMAS A.', lines: ['Occupation: programmer', 'Employer: Metacortex', 'Taxes: filed, on time', 'Record: none', 'Notes: assists landlady'], stamp: 'COVER' },
   { title: 'ALIAS: NEO', lines: ['Intrusion: 41 counts', 'Forged credentials', 'Contraband software', 'Contact: unknown parties', 'Status: monitored'], stamp: 'ACTIVE' },
@@ -27,7 +28,7 @@ export default {
       await scene(g, async () => { g.say('cctv.1', { wait: false }); await shot(g, [x - 1.5, y + 0.4, z + 6], [x, y, z], { fov: 45, dur: q(g, 3), to: { pos: [x, y, z + 3.5] } }); }, { keep: true });
       await holdFill(g, { label: 'Hold {interact} to push into the feed', sec: 1.6, sfx: 'glitch', onStep: v => camSet(g, [x, y, lerp(z + 3.5, z + 0.45, v * v)], [x, y, z], 45) });
       await scene(g, async () => {
-        g.screen({ kind: 'cctv', label: 'ROOM 7  //  FEED 12' }); shot(g, cam, [0.3, 0.6, -0.2], { fov: 70, aperture: 0 });
+        st.cctv = 0; g.screen({ kind: 'cctv', label: 'ROOM 7  //  FEED 12' }); shot(g, cam, [0.3, 0.6, -0.2], { fov: 70, aperture: 0 });
         g.sfx('door_open'); await g.prop('door').to({ state: 1 }, 0.6);
         sm.walk([[2, 0, 1.2], [1.4, 0, -1], [0, 0, -0.95]], { direct: true }); g.after(0.8, () => br.walk([[2, 0, 1.2], [1.5, 0, 2], [-1.7, 0, 1.8], [-1.7, 0, -1.6]], { direct: true, speed: 2 })); g.after(1.4, () => jo.walk([[2, 0, 1.2], [1.7, 0, -1.5]], { direct: true }));
         await hold(g, 4); seat(sm, 'smith'); br.place('brown'); jo.place('jones'); g.prop('door').set({ state: 0 }); g.sfx('door_close');
@@ -78,9 +79,9 @@ export default {
       }, { keep: true });
       g.sfx('goo'); g.sfx('heartbeat'); neo.emote('fear'); neo.pose('sit');
       // Struggle as you like: the mouth closes anyway.
-      await g.activity({ kind: 'seal', control: 'none', touch: ['interact'], state: { v: 0, text: 'Shout! Press Use or E', bars: [{ label: 'Voice', v: 1, color: '#ff6a50' }] },
+      await g.activity({ kind: 'seal', control: 'none', touch: ['interact'], state: { v: 0, text: '', bars: [{ label: 'Voice', v: 1, color: '#ff6a50' }] },
         update(s, dt, g, inp) {
-          s.v = Math.min(1, s.v + dt / (g.quick ? 0.3 : 5)); if (inp.consume('interact') || inp.consume('attack') || inp.consume('jump')) { s.k = 1; g.sfx('grunt', { vol: 0.6 * (1 - s.v), rate: 0.7 }); g.shake(0.1); }
+          device(g); s.text = fmt('Shout! Press {interact}'); s.v = Math.min(1, s.v + dt / (g.quick ? 0.3 : 5)); if (inp.consume('interact') || inp.consume('attack') || inp.consume('jump')) { s.k = 1; g.sfx('grunt', { vol: 0.6 * (1 - s.v), rate: 0.7 }); g.shake(0.1); }
           s.k = Math.max(0, (s.k || 0) - dt * 3); s.bars[0].v = Math.max(0, 1 - s.v + s.k * 0.05); if (s.v > 0.5) s.text = '...';
           neo.effect('mouthseal', s.v); camSet(g, [0, 1.27, lerp(-0.3, 0.45, s.v)], [0, 1.2, 0.95], 30); g.grade({ vignette: s.v * 0.8, aberration: s.v * 0.5 });
           if (s.v >= 1) return true;
@@ -104,19 +105,19 @@ export default {
         neo.wear('shirtless'); g.sfx('cloth');
         br.place('hold1'); jo.place('hold2'); stand(sm, 'hold3'); br.pose('operate'); jo.pose('operate');
         g.cam.handheld = 0; g.music('dread', { level: 0.8 });
-        shot(g, [0.3, 1.0, 0.2], [1.35, 1.7, 0], { fov: 50 }); await g.say('bug.1');
+        g.prop('case').show(); shot(g, [-0.6, 1.25, 0.1], [1.35, 1.65, 0], { fov: 55 }); await g.say('bug.1');
       }, { keep: true });
-      const bug = g.prop('bug'), belly = [0.05, 1.0, 0];
+      const bug = g.prop('bug'), belly = [-0.08, 1.0, 0];
       await scene(g, async () => {
-        sm.anim('give'); bug.set({ pos: [0.6, 1.45, 0], rot: [1.4, 0, 0], visible: true, state: 0 });
-        shot(g, [0.6, 1.45, 0.45], [0.6, 1.4, 0], { fov: 35, aperture: 0.8 }); g.sfx('servo'); g.sfx('morph');
-        await bug.to({ state: 1 }, q(g, 2.2)); await bug.to({ pos: [belly[0], 1.2, 0] }, 0.8);
+        sm.anim('give'); sm.ik = { handR: [0.75, 1.5, 0] }; bug.set({ pos: [0.7, 1.42, 0], rot: [1.4, 0, 0], visible: true, state: 0 });
+        shot(g, [0.55, 1.45, 0.4], [0.7, 1.45, 0], { fov: 35, aperture: 0.8 }); g.sfx('servo'); g.sfx('morph');
+        await bug.to({ state: 1 }, q(g, 2.2)); sm.ik = {}; await bug.to({ pos: [belly[0], 1.25, 0] }, 0.8);
       }, { keep: true });
       shot(g, [0.5, 1.75, 0.6], [0, 0.95, 0], { fov: 45 });
       await qte(g, { kind: 'mash', action: 'interact', label: 'Struggle', count: 10, window: 1.6, retry: false, onMiss: () => g.shake(0.3) });
       await scene(g, async () => {
-        await bug.to({ pos: [belly[0], belly[1] + 0.02, 0], rot: [0.2, 1.57, 0] }, 0.3); g.sfx('goo');
-        shot(g, [0.35, 1.35, 0.3], belly, { fov: 35, aperture: 0.8 }); st.burrow = 0;
+        g.tween(0.3, u => { st.onBelly = u; }); await bug.to({ pos: [belly[0], belly[1] + 0.02, 0], rot: [0.2, 1.57, 0] }, 0.3); st.onBelly = 1; g.sfx('goo');
+        shot(g, [0.25, 1.4, 0.3], belly, { fov: 35, aperture: 0.8 }); st.burrow = 0;
         await g.tween(q(g, 3), u => { st.burrow = u; bug.pos = [belly[0], belly[1] + 0.02 - u * 0.2, 0]; bug.rot = [lerp(0.2, 1.5, Math.min(1, u * 3)), 1.57, 0]; g.cam.trauma = 0.2; });
         g.sfx('heartbeat'); bug.show(false); await g.fadeOut(0.1);
         await g.stage('awk-apartment', { fadeIn: false }); begin(g, { screen: '' }); g.music('none');
