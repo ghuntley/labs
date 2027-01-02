@@ -85,6 +85,8 @@ function shoot([s, settle, hud, strip, gap]) {
     }
     if (s.eval) await new Function('A', 'V', 'g', `return (async()=>{${s.eval}})()`)(A, V, g);
     A.skip(s.at ?? 1.0);
+    // stills wait out a blink
+    if (!((s.strip ?? strip) > 1)) for (let i = 0; i < 30 && [...V.figs.values()].some(f => f.actor?.face?.blink >= 0 && f.root.visible); i++) A.skip(1 / 60);
     await R.ready?.();
     const N = R.settleFrames ? (settle ?? R.settleFrames) : 0;
     for (let i = 0; i < N; i++) A.step(0);
