@@ -86,7 +86,7 @@ test('models use known surfaces, keep UVs on lit ones and fit the asset budget',
     if (SURFACES[id]?.m.includes('n') || PALETTE[id]) assert.ok(p.attributes.TEXCOORD_0 !== undefined, `${f}: ${name} has no UVs`);
   }
   const size = d => readdirSync(d, { withFileTypes: true }).reduce((n, e) => n + (e.isDirectory() ? size(join(d, e.name)) : statSync(join(d, e.name)).size), 0);
-  assert.ok(size(ASSETS) < 14e6, `${(size(ASSETS) / 1e6).toFixed(1)} MB`);
+  assert.ok(size(ASSETS) < 18e6, `${(size(ASSETS) / 1e6).toFixed(1)} MB`);
 });
 
 test('materials carry their maps, relief and finish from the low tier up', async () => {

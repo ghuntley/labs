@@ -177,12 +177,12 @@ export default {
       const neo = posed(g, 'neo:ship', 'bed_edge', 'sit_slump', { seat: 0.5 });
       const mor = sit(g, 'morpheus:ship', 'chair', 'sit'); mor.turn(neo, true);
       g.music('sorrow', { level: 0.4 }); black(g); g.fadeIn(2);
-      shot(g, [0.6, 1.5, 1.7], [-0.2, 1, -0.7], 6, [0.5, 1.4, 1.4], 55, { tall: { keep: [neo, mor], swing: 0.7, widen: 1.3 } });
+      shot(g, [0.4, 1.3, 1.8], [0.1, 1.05, -0.8], 6, [0.35, 1.28, 1.6], 46, { tall: { keep: [neo, mor], swing: 0.7, widen: 1.3 } });
       await W(g, 1.5);
-      await cut(g, () => talk(g, 'back', { cam: false }), { keepCamera: true });
+      await cut(g, () => talk(g, 'back', { kinds: ['close', 'mcu'] }), { keepCamera: true });
       neo.pose('sit');
       await reply(g, [['stay.1', [], 'no'], ['go.1', ['go.2'], 'yes']], { key: 'back', keepCamera: true, kind: 'close' });
-      await cut(g, () => talk(g, 'sorry', { kinds: ['close', 'medium'] }), { keepCamera: true });
+      await cut(g, () => talk(g, 'sorry', { kinds: ['close', 'mcu'] }), { keepCamera: true });
       const ask = (text, then) => reply(g, [[null, then, 0, text]], { keepCamera: true, kinds: ['close', 'ots'], with: 'neo' });
       await ask('Why break the rule for me?', ['one.1', 'one.2']);
       await ask('What became of him?', ['one.3', 'one.4']);

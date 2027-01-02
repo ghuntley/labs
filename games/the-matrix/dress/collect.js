@@ -236,6 +236,7 @@ export function collect(root, o = {}) {
 export function crowds(root) {
   const out = [];
   root.traverse(n => {
+    if (n.userData?.crowdEach) { out.push(n); return; }
     if (!n.isInstancedMesh || !n.instanceMatrix) return;
     const a = n.geometry?.attributes || {};
     if (n.parent?.userData?.character === true || n.userData.character === true || a.iAnim || (a.part && a.seed) || /crowd/i.test(n.name)) out.push(n);
@@ -244,6 +245,7 @@ export function crowds(root) {
 }
 export function eachPerson(list, fn) {
   for (const n of list) {
+    if (n.userData?.crowdEach) { if (n.parent?.visible === false) continue; const e = n.matrixWorld.elements; n.userData.crowdEach((x, y, z) => fn(e[0] * x + e[4] * y + e[8] * z + e[12], e[1] * x + e[5] * y + e[9] * z + e[13], e[2] * x + e[6] * y + e[10] * z + e[14])); continue; }
     if (!n.visible || n.parent?.visible === false) continue;
     const A = n.instanceMatrix.array, e = n.matrixWorld.elements;
     for (let i = 0; i < n.count; i++) {

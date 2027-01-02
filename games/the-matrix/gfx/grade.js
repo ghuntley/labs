@@ -99,6 +99,7 @@ export const DEFAULT_GRADE = {
   mono: null,               // [r,g,b] monochrome tint
   monoAmt: 0,
   black: 0,                 // crush
+  tone: null, toneAt: null, // [r, b] gains in shadows, mids and highlights, and where those sit
 };
 
 // Per-look trims fitted on frames of the game so that each look keeps the brightness and colour
@@ -126,6 +127,7 @@ export function resolveGrade(g = {}) {
   o.gains = o.bands ? bandGains(o.bands, o.strength) : m ? bandGains(m.rb, o.strength) : null;
   // band centres in display luma, stretched to the brighter gameplay exposure
   o.centres = o.centresOverride || [0.06, 0.16, 0.32, 0.55, 0.82];
+  o.tones = Array.isArray(o.tone) && o.tone.length === 3 ? o.tone.map(([r, b]) => { const l = lum(r, 1, b); return [r / l, 1 / l, b / l]; }) : null;
   o.stops = stopsFor(o.pivot);
   o.trim = trimFor(o);
   return o;
@@ -140,7 +142,7 @@ function hueOf(r, g, b) {
 }
 const hueW = (h, c, w) => { const d = Math.abs(((h - c + 540) % 360) - 180); return 1 - sstep(w * 0.4, w, d); };
 
-const _a = [0, 0, 0];
+const _a = [0, 0, 0], TONE_AT = [0.06, 0.2, 0.5];
 // Scene-linear RGB -> display sRGB.
 export function gradeColor(r, g, b, G, out = [0, 0, 0]) {
   r = Math.max(0, r * G.balance[0]); g = Math.max(0, g * G.balance[1]); b = Math.max(0, b * G.balance[2]);
@@ -184,6 +186,13 @@ export function gradeColor(r, g, b, G, out = [0, 0, 0]) {
     while (i < C.length - 2 && y > C[i + 1]) i++;
     const t = sstep(C[i], C[i + 1], y), a = G.gains[i], c = G.gains[i + 1];
     const k = (1 - G.skin * skinW) * (1 - sstep(0.86, 1.0, y) * 0.7);
+    R *= 1 + (a[0] + (c[0] - a[0]) * t - 1) * k;
+    Gc *= 1 + (a[1] + (c[1] - a[1]) * t - 1) * k;
+    B *= 1 + (a[2] + (c[2] - a[2]) * t - 1) * k;
+  }
+  if (G.tones) {
+    const C = G.toneAt || TONE_AT, i = y > C[1] ? 1 : 0, t = sstep(C[i], C[i + 1], y), a = G.tones[i], c = G.tones[i + 1];
+    const k = (1 - G.skin * 0.6 * skinW) * (1 - sstep(0.86, 1.0, y) * 0.8);
     R *= 1 + (a[0] + (c[0] - a[0]) * t - 1) * k;
     Gc *= 1 + (a[1] + (c[1] - a[1]) * t - 1) * k;
     B *= 1 + (a[2] + (c[2] - a[2]) * t - 1) * k;

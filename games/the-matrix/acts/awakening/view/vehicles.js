@@ -45,10 +45,10 @@ export async function garage(ctx) {
       };
     }
     if (type === 'truck') {
-      const h = glows([[0, 3.15, 2.8, 1.2, 0xffa020, 1], [-1.02, 1.75, 3.8, 0.5, 0xffa020, 1], [1.02, 1.75, 3.8, 0.5, 0xffa020, 1]]); g.add(h);
+      const h = glows([[0, 3.15, 2.5, 1.2, 0xffa020, 1], [-1.02, 1.58, 4.35, 0.4, 0xffa020, 1], [1.02, 1.58, 4.35, 0.4, 0xffa020, 1], ...[-0.8, -0.4, 0, 0.4, 0.8].map(x => [x, 3.07, 3.02, 0.25, 0xffa020, 0.7])]); g.add(h);
       const heads = sides.map(s => { const f = halo(0xfff0d8, 2.3, 0.8, [s * front[0], front[1], front[2] + 0.2]); g.add(f); fx.push(f); return f; });
       g.userData.tick = t => { h.material.uniforms.k.value = G() * (0.6 + 0.4 * Math.sin(t * 9) * flashK(ctx)); };
-      g.userData.glare = k => { for (const f of heads) f.scale.setScalar(1.8 + k * 5); };
+      g.userData.glare = k => { for (const f of heads) f.scale.setScalar(1.3 + k * 5.5); };
     }
     if (type === 'lincoln') {
       g.userData.door = m.getObjectByName('lincoln_door'); const d = own(m, /glow_dome/); d.emissiveIntensity = 0;

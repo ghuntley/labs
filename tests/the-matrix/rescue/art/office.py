@@ -2,6 +2,7 @@
 import sys, os, math, random
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from kit import *
+import interrogation as I
 
 Lo = layout(); O = Lo['OFFICE']; bay = O['bay']; C = O['corr']; D = O['door']
 b = B('office', micro=0.005, least=0.01); R = random.Random(4)
@@ -11,7 +12,7 @@ x0, x1, z0, z1, H, CV = O['x0'], O['x1'], O['z0'], O['z1'], O['h'], O['cove']
 WALL = T('panel', 2.0, '#84968a'); CEIL = T('panel', 2.0, '#98a69c'); GAP = P('#2a302c', 'matte')
 CARPET = T('carpet', 1.5, '#c8ccc8'); STONE = T('marble', 2.5, '#9aa49e'); WOOD = T('wood', 1.2)
 LEATHER = T('leather', 0.6, '#2c2e2e'); CHROME = P('#c9cfcc', 'chrome'); STEEL = P('#8d9492', 'metal'); DARK = P('#23272a', 'metal')
-BRONZE = P('#2a2a26', 'metal'); BLACK = P('#141616', 'satin'); GLOW = P('#d8f0e4', 'glow'); WARM = P('#fff0d0', 'glow')
+BRONZE = P('#2a2a26', 'metal'); BLACK = P('#141616', 'satin'); GLOW = P('#d8f0e4', 'glow'); WARM = P('#c8bca4', 'glow')
 SCREEN = T('screens', 1, ao=False)
 
 # ------------------------------------------------------------------ shell
@@ -171,175 +172,449 @@ with b.at(C['x1'], 0, 6.8, ry=-PI / 2):   # hose cabinet
     b.box(0, 1.2, 0.05, 0.7, 0.8, 0.1, P('#6a1c16'), bev=0.01); b.box(0, 1.2, 0.102, 0.56, 0.64, 0.006, P('#8a908c', 'gloss')); b.box(0.24, 1.2, 0.11, 0.02, 0.1, 0.02, CHROME)
 for z in (-2.5, 4.5, 9): b.fmark('scuff', C['x1'] - 0.4, 0.004, z, 1.0, 1.0, z, SOFT)
 
-# ------------------------------------------------------------------ furniture
-def floorlamp(x, z):
-    b.lathe([(0.16, 0), (0.16, 0.015), (0.14, 0.03), (0.02, 0.035)], DARK, 20, x, 0, z)
-    b.cyl(x, 0.03, z, 0.012, 1.5, DARK, 8)
-    shade(x, 1.42, z, 0.2, 0.3)
 
-def shade(x, y, z, r, h):
+# ------------------------------------------------------------------ furniture
+# Each group is built twice: whole, and torn apart by the door gun (`<name>_x`, swapped in by view/office.js).
+FOAM = P('#a8a48c', 'cloth'); RAW = P('#8a7458', 'matte'); CORE = P('#6e6a60', 'matte'); DEAD = P('#0c0e0e', 'gloss')
+PAPER = P('#b4b8b0', 'matte')
+
+
+def jag(w, h, R, bite=0.25, n=14, cx=0, cy=0):
+    """Outline of a rectangle with bites torn out of its edges."""
+    pts = []
+    corners = [(-w / 2, -h / 2), (w / 2, -h / 2), (w / 2, h / 2), (-w / 2, h / 2)]
+    for k in range(4):
+        (ax, ay), (bx, by) = corners[k], corners[(k + 1) % 4]
+        m = max(2, int(n * math.hypot(bx - ax, by - ay) / (w + h)))
+        nx, ny = -(by - ay), bx - ax; l = math.hypot(nx, ny); nx, ny = nx / l, ny / l
+        depth = 0
+        for i in range(m):
+            t = i / m; depth = max(0, min(bite, depth + R.uniform(-0.6, 0.7) * bite)) if R.random() < 0.8 else 0
+            d = depth * min(w, h) * R.uniform(0.6, 1.2)
+            pts.append((cx + ax + (bx - ax) * t + nx * d, cy + ay + (by - ay) * t + ny * d))
+    return pts
+
+
+def holes_in(w, h, R, k, r=(0.015, 0.05), cx=0, cy=0):
+    out, placed = [], []
+    for _ in range(k * 6):
+        if len(out) >= k: break
+        rr = R.uniform(*r); x = R.uniform(-w / 2 + rr, w / 2 - rr); y = R.uniform(-h / 2 + rr, h / 2 - rr)
+        if any(math.hypot(x - a, y - c) < rr + q + 0.01 for a, c, q in placed): continue
+        placed.append((x, y, rr)); m = 7
+        out.append([(cx + x + math.cos(i * 2 * PI / m) * rr * R.uniform(0.6, 1), cy + y + math.sin(i * 2 * PI / m) * rr * R.uniform(0.6, 1)) for i in range(m)])
+    return out
+
+
+def riddled(w, h, d, m, R, k=10, bite=0.12, r=(0.015, 0.05)):
+    """A shot-through board in the XY plane."""
+    if b.lo: k //= 2
+    b.slab(jag(w, h, R, bite), d, m, holes=holes_in(w - 2.5 * bite * min(w, h) - 0.02, h - 2.5 * bite * min(w, h) - 0.02, R, k, r) if k and min(w, h) * (1 - 2.5 * bite) > 0.2 else None)
+
+
+def splinters(R, x, y, z, sx, sz, k, m=RAW, L=0.2):
+    for _ in range(k // 3 if b.lo else k):
+        l = L * R.uniform(0.3, 1.3); w = l * R.uniform(0.08, 0.25)
+        with b.at(x + R.uniform(-sx, sx), y + 0.006, z + R.uniform(-sz, sz), ry=R.uniform(0, 6.3), rx=-PI / 2 + R.uniform(-0.15, 0.15)):
+            b.slab([(-l / 2, 0), (-l * 0.2, -w / 2), (l / 2, -w * 0.1), (l * 0.1, w / 2)], 0.01, m)
+
+
+def tuft(R, x, y, z, r, m=FOAM):
+    """A lump of torn stuffing."""
+    bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=1 if b.lo or r < 0.05 else 2, radius=1)
+    o = R.uniform(0, 50); s = (R.uniform(0.8, 1.4), R.uniform(0.5, 0.9), R.uniform(0.8, 1.3))
+    for v in bm.verts:
+        c = v.co; f = 1 + 0.45 * fbm3(c.x * 1.8 + o, c.y * 1.8, c.z * 1.8, 2)
+        v.co = Vector((x + c.x * r * s[0] * f, y + c.y * r * s[1] * f, z + c.z * r * s[2] * f))
+    b.bm(bm, m, 80)
+
+
+def cushion(x, y, z, sx, sy, sz, m=LEATHER, R=None, torn=0.0, n=8):
+    """Upholstered cushion with softened edges and creases. `torn` rips it open and spills stuffing."""
+    if b.lo and not torn: return b.rbox(x, y, z, sx, sy, sz, min(sx, sy, sz) * 0.3, m, 1, bulge=0.012)
+    if b.lo: n = max(3, n // 2)
+    h = (sx / 2, sy / 2, sz / 2); seed = (R.random() * 40) if R else x * 3.1 + y
+    rips = [(R.uniform(-0.6, 0.6), R.uniform(-0.3, 0.9), R.uniform(0.3, 1.0), R.uniform(0.3, 0.5)) for _ in range(3)] if torn else []
+    bm = bmesh.new(); bmesh.ops.create_cube(bm, size=2)
+    bmesh.ops.subdivide_edges(bm, edges=bm.edges[:], cuts=n, use_grid_fill=True)
+    rr = min(h) * 0.7
+    def rip(c): return max([1 - math.dist(c, r[:3]) / r[3] for r in rips] + [0])
+    ax = min(range(3), key=lambda i: h[i])
+    bm.verts.index_update(); V, C = [], []
+    for v in bm.verts:
+        c = v.co.copy()
+        p = Vector([c[i] * h[i] for i in range(3)]); q = Vector([max(-(h[i] - rr), min(h[i] - rr, p[i])) for i in range(3)])
+        d = (p - q).normalized(); o = q + d * rr
+        bulge = 1.0
+        for i in range(3):
+            if i != ax: bulge *= max(0, 1 - c[i] ** 2)
+        o[ax] += math.copysign(1, c[ax]) * h[ax] * 0.25 * bulge
+        o += d * (0.006 * fbm3(c.x * 2.5 + seed, c.y * 2.5, c.z * 2.5, 2))
+        k = 0
+        if torn:
+            k = rip(c)
+            if k > 0: o -= d * min(h) * 0.9 * min(1, k * 2)
+            o += d * 0.02 * fbm3(c.x * 5 + seed, c.y * 5, c.z * 5, 2)
+        V.append((o.x + x, o.y + y, o.z + z)); C.append(1 - 0.5 * min(1, k * 2))
+    F = [tuple(v.index for v in f.verts) for f in bm.faces]
+    bm.free()
+    b.emit(V, F, m, 70, cols=C if torn else None)
+    for r in rips:
+        c = Vector(r[:3]); a = max(range(3), key=lambda i: abs(c[i])); c[a] = math.copysign(1, c[a])
+        for _ in range(2 if b.lo else 4):
+            tuft(R, x + c.x * h[0] * 0.9 + R.uniform(-0.08, 0.08), y + c.y * h[1] * 0.9 + R.uniform(-0.03, 0.05), z + c.z * h[2] * 0.9 + R.uniform(-0.05, 0.05), R.uniform(0.05, 0.11))
+        # flaps of torn hide curling out of the rip
+        for _ in range(0 if b.lo else 3):
+            cx, cy, cz = x + c.x * h[0], y + c.y * h[1], z + c.z * h[2]
+            a1 = R.uniform(0, 6.3); l = R.uniform(0.08, 0.16)
+            with b.at(cx, cy, cz, ry=a1, rx=R.uniform(-1.2, 1.2)):
+                b.emit([(-0.04, 0, 0), (0.04, 0, 0), (0.02, l * 0.6, 0.03), (0, l, 0.07), (-0.02, l * 0.6, 0.03)], [(0, 1, 2, 4), (4, 2, 3), (4, 2, 1, 0), (3, 2, 4)], m)
+
+
+def shade(x, y, z, r, h, dead=False):
     b.lathe([(r, 0), (r, h * 0.2)], BLACK, 24, x, y, z); b.lathe([(r, h * 0.3), (r, h)], BLACK, 24, x, y, z)
-    b.lathe([(r - 0.004, h * 0.2), (r - 0.004, h * 0.3)], WARM, 24, x, y, z)
+    b.lathe([(r - 0.004, h * 0.2), (r - 0.004, h * 0.3)], DEAD if dead else WARM, 24, x, y, z)
     for i in range(24):
         a = 2 * PI * i / 24
-        with b.at(x + math.cos(a) * r, y + h * 0.25, z + math.sin(a) * r, ry=-a): b.box(0, 0, 0, 0.006, h * 0.1, r * 0.13, BLACK)
-    b.lathe([(r - 0.01, h), (r - 0.01, 0)], P('#c8b898', 'glow'), 24, x, y, z)
+        with b.at(x + math.cos(a) * r, y + h * 0.25, z + math.sin(a) * r, ry=-a): b.box(0, 0, 0, 0.006, h * 0.1, r * 0.13, BLACK, skip='x')
+    b.lathe([(r - 0.01, h), (r - 0.01, 0)], CORE if dead else P('#8a8070', 'glow'), 24, x, y, z)
     for yy in (0, h): b.lathe([(r - 0.004, yy - 0.006), (r + 0.005, yy - 0.004), (r + 0.005, yy + 0.004), (r - 0.004, yy + 0.006)], CHROME, 24, x, y, z)
 
-for x, z in O['lamps']: floorlamp(x, z)
 
-# credenza
-cr = O['credenza']; cx0, cx1, cz0, cz1 = cr['x'] - cr['sx'] / 2, cr['x'] + cr['sx'] / 2, cr['z'] - cr['sz'] / 2, z1
-b.mm(cx0 + 0.05, 0, cz0 + 0.06, cx1 - 0.05, 0.1, cz1, GAP, skip='yZ')
-b.mm(cx0, 0.1, cz0 + 0.02, cx1, cr['h'] - 0.05, cz1, WOOD, skip='Z')
-for i in range(8):
-    w = cr['sx'] / 8; b.jit(); b.mm(cx0 + i * w + 0.004, 0.11, cz0, cx0 + (i + 1) * w - 0.004, cr['h'] - 0.06, cz0 + 0.02, WOOD, bev=0.004, skip='Z')
-    b.box(cx0 + i * w + (w - 0.06 if i % 2 == 0 else 0.06), 0.62, cz0 - 0.01, 0.012, 0.16, 0.02, CHROME)
-b.uvoff = (0, 0); b.mm(cx0 - 0.02, cr['h'] - 0.05, cz0 - 0.02, cx1 + 0.02, cr['h'], cz1, STONE, bev=0.008, skip='Z')
-# bar lamp
-top = cr['h']; lx, lz = cr['x'], cr['z'] + 0.05
-b.blk(lx, top, lz, 1.1, 0.04, 0.16, DARK, bev=0.008)
-for s in (-0.4, 0.4): b.cyl(lx + s, top + 0.04, lz, 0.008, 0.3, CHROME, 8)
-with b.at(lx - 0.9, top + 0.36, lz, rz=-PI / 2):
-    b.lathe([(0, 0), (0.035, 0), (0.04, 0.01), (0.04, 1.79), (0.035, 1.8), (0, 1.8)], DARK, 16)
-    b.lathe([(0.041, 0.88), (0.041, 0.92)], CHROME, 16)
-b.box(lx, top + 0.325, lz - 0.01, 1.7, 0.012, 0.03, WARM)
-for s in (-1, 1):
-    x = cr['x'] + s * 2.15
-    b.lathe([(0.09, 0), (0.09, 0.02), (0.01, 0.03)], DARK, 16, x, top, lz); b.cyl(x, top, lz, 0.01, 0.4, DARK, 8); shade(x, top + 0.33, lz, 0.14, 0.22)
-# a few books and an object
-for i in range(5): b.blk(lx + 1.2 + i * 0.045, top, lz, 0.04, 0.26 + (i % 3) * 0.02, 0.2, P(['#3a2a24', '#26302c', '#4a4438', '#1e2228', '#5a5040'][i], 'matte'), bev=0.003)
-b.lathe([(0.05, 0), (0.09, 0.08), (0.08, 0.2), (0.04, 0.28), (0.045, 0.32), (0.035, 0.32), (0.03, 0.25)], P('#20282a', 'gloss'), 20, lx - 1.35, top, lz)
-with b.fine(0):
-    for i in range(5): b.box(lx + 1.2 + i * 0.045, top + 0.2, lz - 0.101, 0.03, 0.012, 0.004, P('#a08a50', 'metal'))
-    # decanter and tumblers on a tray
-    with b.at(lx - 1.75, top, lz - 0.05):
-        b.box(0, 0.008, 0, 0.4, 0.016, 0.26, CHROME)
-        b.lathe([(0, 0.016), (0.06, 0.016), (0.065, 0.1), (0.02, 0.17), (0.018, 0.24), (0.03, 0.26), (0, 0.29)], P('#5a3a18', 'gloss'), 14, -0.09, 0, 0)
-        for k in range(3): b.lathe([(0, 0.016), (0.03, 0.016), (0.036, 0.1), (0.032, 0.1), (0.027, 0.03), (0, 0.03)], P('#7a8a86', 'gloss'), 12, 0.04 + (k % 2) * 0.09, 0, -0.05 + (k // 2) * 0.1)
-    for i in range(3): b.blk(lx + 1.7, top + i * 0.035, lz, 0.28 - i * 0.02, 0.033, 0.2, P(['#2a3034', '#4a3a30', '#3a4038'][i], 'matte'))
+def lamps(X):
+    R = random.Random(21)
+    for i, (x, z) in enumerate(O['lamps']):
+        with b.at(x, 0, z):
+            b.lathe([(0.16, 0), (0.16, 0.015), (0.14, 0.03), (0.02, 0.035)], DARK, 20)
+            if not X:
+                b.cyl(0, 0.03, 0, 0.012, 1.5, DARK, 8); shade(0, 1.42, 0, 0.2, 0.3)
+            else:
+                s = 1 if x < 0 else -1
+                b.tube(spline([(0, 0.03, 0), (0, 0.6, 0), (s * 0.1, 0.95, 0.1), (s * 0.45, 1.0, 0.4)], 5), 0.012, DARK, 8, True)
+                with b.at(s * 0.5, 0.2, 0.75, ry=i, rz=PI / 2):
+                    mk = b.since(); shade(0, -0.15, 0, 0.2, 0.3, True)
+                    b.warp(mk, lambda p: (p.x * 0.7, p.y, p.z * 1.1 + 0.03 * math.sin(p.y * 20)))
 
-def scr(i, w, h, x=0, y=0, z=0):
-    """Screen quad facing +Z showing cell i of the 2x2 screen atlas."""
-    u, v = (i % 2) * 0.5, 0.5 - (i // 2) * 0.5
-    b.quad((x - w / 2, y - h / 2, z), (x + w / 2, y - h / 2, z), (x + w / 2, y + h / 2, z), (x - w / 2, y + h / 2, z), SCREEN, uv=(u + 0.01, v + 0.01, u + 0.49, v + 0.49))
 
-def laptop(i):
-    b.box(0, 0.015, 0, 0.36, 0.03, 0.27, BLACK, bev=0.006)
-    b.box(0, 0.031, -0.02, 0.3, 0.004, 0.12, P('#30343a'))
-    for k in range(5): b.box(0, 0.034, -0.07 + k * 0.024, 0.29, 0.003, 0.016, P('#1c1e20'))
-    b.box(0, 0.031, 0.09, 0.07, 0.003, 0.05, P('#30343a'))
-    with b.at(0, 0.03, -0.13, rx=-0.22):
-        b.box(0, 0.13, 0, 0.36, 0.26, 0.014, BLACK, bev=0.005); scr(i, 0.31, 0.22, 0, 0.135, 0.0075)
+def credenza(X):
+    R = random.Random(22)
+    cr = O['credenza']; cx0, cx1, cz0, cz1 = cr['x'] - cr['sx'] / 2, cr['x'] + cr['sx'] / 2, cr['z'] - cr['sz'] / 2, z1
+    b.mm(cx0 + 0.05, 0, cz0 + 0.06, cx1 - 0.05, 0.1, cz1, GAP, skip='yZ')
+    w = cr['sx'] / 8
+    if not X:
+        b.mm(cx0, 0.1, cz0 + 0.02, cx1, cr['h'] - 0.05, cz1, WOOD, skip='Z')
+        for i in range(8):
+            b.jit(); b.mm(cx0 + i * w + 0.004, 0.11, cz0, cx0 + (i + 1) * w - 0.004, cr['h'] - 0.06, cz0 + 0.02, WOOD, bev=0.004, skip='Z')
+            b.box(cx0 + i * w + (w - 0.06 if i % 2 == 0 else 0.06), 0.62, cz0 - 0.01, 0.012, 0.16, 0.02, CHROME)
+        b.uvoff = (0, 0); b.mm(cx0 - 0.02, cr['h'] - 0.05, cz0 - 0.02, cx1 + 0.02, cr['h'], cz1, STONE, bev=0.008, skip='Z')
+    else:
+        b.mm(cx0, 0.1, cz1 - 0.05, cx1, cr['h'] - 0.05, cz1, GAP, skip='Z'); b.mm(cx0, 0.1, cz0 + 0.02, cx1, 0.13, cz1, WOOD)
+        b.mm(cx0, 0.45, cz0 + 0.05, cx1, 0.47, cz1, WOOD.k(0.7))
+        for i in range(9): b.mm(cx0 + i * w - 0.012, 0.1, cz0 + 0.03, cx0 + i * w + 0.012, cr['h'] - 0.05, cz1, WOOD.k(0.8))
+        for i in range(8):
+            cx = cx0 + (i + 0.5) * w; roll = R.random()
+            for k in range(R.randint(2, 6)):   # files inside
+                b.blk(cx - 0.25 + k * 0.07, 0.13 if k % 2 else 0.47, cz0 + 0.25, 0.06, 0.28, 0.26, P(R.choice(['#3a4038', '#5a5040', '#2a3034']), 'matte'))
+            if roll < 0.3:   # blown onto the floor
+                with b.at(cx + R.uniform(-0.2, 0.2), 0.02, cz0 - R.uniform(0.3, 0.7), ry=R.uniform(-1, 1), rx=-PI / 2): riddled(w - 0.02, 0.66, 0.02, WOOD, R, 8)
+            elif roll < 0.6:   # hanging off one hinge
+                with b.at(cx0 + i * w, 0.44, cz0, ry=R.uniform(0.6, 1.6), rz=-0.12):
+                    with b.at(w / 2, 0, 0): riddled(w - 0.02, 0.66, 0.02, WOOD, R, 10)
+            else:
+                with b.at(cx, 0.45, cz0 + 0.01, ry=PI): riddled(w - 0.02, 0.66, 0.02, WOOD, R, 14, 0.2)
+        # the stone top cracked into slabs
+        xs = [cx0 - 0.02, cx0 + 1.3, cx0 + 2.2, cx0 + 3.6, cx1 + 0.02]
+        for i in range(4):
+            with b.at((xs[i] + xs[i + 1]) / 2, cr['h'] - 0.025 - (0.03 if i == 1 else 0), (cz0 + cz1) / 2, rz=0.05 if i == 1 else 0, rx=-PI / 2):
+                b.slab(jag(xs[i + 1] - xs[i] - 0.02, cz1 - cz0, R, 0.25 if i in (1, 2) else 0.08), 0.05, STONE)
+        splinters(R, cr['x'], 0, cz0 - 0.5, 2.6, 0.45, 60)
+        for _ in range(14): b.rock(R.uniform(cx0, cx1), 0.02, cz0 - R.uniform(0.05, 0.8), R.uniform(0.02, 0.07), STONE, 0.5)
+    top = cr['h']; lx, lz = cr['x'], cr['z'] + 0.05
+    b.blk(lx, top, lz, 1.1, 0.04, 0.16, DARK, bev=0.008)
+    if not X:
+        for s in (-0.4, 0.4): b.cyl(lx + s, top + 0.04, lz, 0.008, 0.3, CHROME, 8)
+        with b.at(lx - 0.9, top + 0.36, lz, rz=-PI / 2):
+            b.lathe([(0, 0), (0.035, 0), (0.04, 0.01), (0.04, 1.79), (0.035, 1.8), (0, 1.8)], DARK, 16)
+            b.lathe([(0.041, 0.88), (0.041, 0.92)], CHROME, 16)
+        b.box(lx, top + 0.325, lz - 0.01, 1.7, 0.012, 0.03, WARM)
+    else:
+        b.cyl(lx + 0.4, top + 0.04, lz, 0.008, 0.3, CHROME, 8); b.rod((lx - 0.4, top + 0.04, lz), (lx - 0.5, top + 0.2, lz - 0.05), 0.008, CHROME, 8)
+        with b.at(lx - 0.9, top + 0.08, lz - 0.12, rz=-PI / 2 + 0.16): b.lathe([(0, 0), (0.035, 0), (0.04, 0.01), (0.04, 1.79), (0.035, 1.8), (0, 1.8)], DARK, 12)
+    for s in (-1, 1):
+        x = cr['x'] + s * 2.15
+        b.lathe([(0.09, 0), (0.09, 0.02), (0.01, 0.03)], DARK, 16, x, top, lz)
+        if not X: b.cyl(x, top, lz, 0.01, 0.4, DARK, 8); shade(x, top + 0.33, lz, 0.14, 0.22)
+        else:
+            b.rod((x, top, lz), (x + 0.1, top + 0.25, lz), 0.01, DARK, 8)
+            with b.at(x - 0.2, 0.14, cz0 - 0.5, ry=s, rz=PI / 2): shade(0, -0.1, 0, 0.14, 0.22, True)
+    for i in range(5):
+        m = P(['#3a2a24', '#26302c', '#4a4438', '#1e2228', '#5a5040'][i], 'matte')
+        if not X:
+            b.blk(lx + 1.2 + i * 0.045, top, lz, 0.04, 0.26 + (i % 3) * 0.02, 0.2, m, bev=0.003)
+            b.box(lx + 1.2 + i * 0.045, top + 0.2, lz - 0.101, 0.03, 0.012, 0.004, P('#a08a50', 'metal'))
+        else:
+            on = i < 2
+            with b.at(lx + 1.0 + i * 0.2, (top if on else 0) + 0.02, lz if on else cz0 - R.uniform(0.2, 0.9), ry=R.uniform(0, 3)): b.box(0, 0, 0, 0.26, 0.04, 0.2, m); b.box(0.005, 0, 0, 0.255, 0.03, 0.205, PAPER)
+    if not X:
+        b.lathe([(0.05, 0), (0.09, 0.08), (0.08, 0.2), (0.04, 0.28), (0.045, 0.32), (0.035, 0.32), (0.03, 0.25)], P('#20282a', 'gloss'), 20, lx - 1.35, top, lz)
+        with b.at(lx - 1.75, top, lz - 0.05):
+            b.box(0, 0.008, 0, 0.4, 0.016, 0.26, CHROME)
+            b.lathe([(0, 0.016), (0.06, 0.016), (0.065, 0.1), (0.02, 0.17), (0.018, 0.24), (0.03, 0.26), (0, 0.29)], P('#5a3a18', 'gloss'), 14, -0.09, 0, 0)
+            for k in range(3): b.lathe([(0, 0.016), (0.03, 0.016), (0.036, 0.1), (0.032, 0.1), (0.027, 0.03), (0, 0.03)], P('#7a8a86', 'gloss'), 12, 0.04 + (k % 2) * 0.09, 0, -0.05 + (k // 2) * 0.1)
+        for i in range(3): b.blk(lx + 1.7, top + i * 0.035, lz, 0.28 - i * 0.02, 0.033, 0.2, P(['#2a3034', '#4a3a30', '#3a4038'][i], 'matte'))
+    else:
+        b.lathe([(0.05, 0), (0.09, 0.08), (0.085, 0.11), (0.075, 0.1), (0.04, 0.01)], P('#20282a', 'gloss'), 14, lx - 1.35, top, lz)
+        splinters(R, lx - 1.5, top, lz, 0.4, 0.15, 12, P('#20282a', 'gloss'), 0.06); splinters(R, lx - 1.5, 0, cz0 - 0.4, 0.6, 0.3, 16, P('#5a3a18', 'gloss'), 0.05)
 
-def crt(i):
-    b.box(0, 0.02, 0, 0.26, 0.04, 0.24, P('#2a2c2c'), bev=0.01)
-    b.box(0, 0.22, 0.08, 0.42, 0.36, 0.12, P('#2a2c2c'), bev=0.015)
-    b.loft([[(x, y + 0.22, 0.03) for x, y in rrect(0.4, 0.34, 0.03, 2)][::-1], [(x, y + 0.22, -0.25) for x, y in rrect(0.24, 0.2, 0.04, 2)][::-1]], P('#2a2c2c'), cap1=True, smooth=40)
-    scr(i, 0.34, 0.27, 0, 0.23, 0.142)
 
-def execchair():
+def execchair(X=False, R=None):
     for k in range(5):
         with b.at(ry=k * 2 * PI / 5):
             b.box(0, 0.08, 0.16, 0.04, 0.03, 0.32, CHROME, bev=0.008); b.ball(0, 0.03, 0.3, 0.03, BLACK, 8)
     b.cyl(0, 0.08, 0, 0.025, 0.3, CHROME, 10)
-    b.rbox(0, 0.41, 0, 0.52, 0.1, 0.5, 0.04, LEATHER, bulge=0.01)
-    with b.at(0, 0.45, -0.25, rx=-0.15):
-        for k in range(4): b.rbox(0, 0.1 + k * 0.16, 0, 0.5, 0.165, 0.1, 0.04, LEATHER, bulge=0.01)
+    if X: cushion(0, 0.41, 0, 0.52, 0.1, 0.5, LEATHER, R, 1, 6)
+    else: b.rbox(0, 0.41, 0, 0.52, 0.1, 0.5, 0.04, LEATHER, bulge=0.01)
+    with b.at(0, 0.45, -0.25, rx=-0.15 - (0.3 if X else 0)):
+        for k in range(4):
+            if X and k == 2: continue
+            b.rbox(0, 0.1 + k * 0.16, 0, 0.5, 0.165, 0.1, 0.04, LEATHER, 2, bulge=0.01)
+        if X: tuft(R, 0.05, 0.42, 0, 0.1); tuft(R, -0.1, 0.4, 0.02, 0.08)
         b.box(0, 0.3, -0.055, 0.46, 0.62, 0.02, LEATHER)
     for s in (-1, 1):
         b.tube(bend([(s * 0.27, 0.4, -0.15), (s * 0.29, 0.62, -0.15), (s * 0.29, 0.62, 0.15), (s * 0.27, 0.4, 0.15)], 0.05), 0.012, CHROME)
         b.rbox(s * 0.29, 0.64, 0, 0.06, 0.03, 0.26, 0.012, LEATHER, 2)
 
-# desk
-dk = O['desk']
-with b.at(dk['x'], 0, dk['z'], ry=PI / 2):   # local +Z faces into the room
-    w, d, h = dk['sz'], dk['sx'], dk['h']
-    b.mm(-w / 2, h - 0.05, -d / 2, w / 2, h, d / 2, STONE, bev=0.01)
-    for s in (-1, 1):
-        px = s * (w / 2 - 0.28)
-        b.blk(px, 0, 0, 0.46, h - 0.05, d - 0.1, WOOD, bev=0.005)
-        for k in range(3):
-            b.box(px, 0.17 + k * 0.21, -d / 2 + 0.04, 0.42, 0.19, 0.02, WOOD, bev=0.004); b.box(px, 0.2 + k * 0.21, -d / 2 + 0.025, 0.14, 0.012, 0.015, CHROME)
-    b.mm(-w / 2 + 0.5, 0.15, d / 2 - 0.1, w / 2 - 0.5, h - 0.05, d / 2 - 0.06, WOOD)
-    b.mm(-w / 2 + 0.55, 0.2, d / 2 - 0.06, w / 2 - 0.55, h - 0.1, d / 2 - 0.05, STONE)
-    b.mm(-w / 2 + 0.02, h - 0.065, -d / 2 + 0.02, w / 2 - 0.02, h - 0.05, d / 2 - 0.02, CHROME)   # reveal under the top
-    for s in (-1, 1): b.mm(s * (w / 2 - 0.28) - 0.2, 0.2, d / 2 - 0.05, s * (w / 2 - 0.28) + 0.2, h - 0.1, d / 2 - 0.04, WOOD.k(1.2))
-    b.mm(-0.4, h, -0.4, 0.4, h + 0.005, 0.05, LEATHER)
-    with b.at(0, h + 0.005, -0.2, ry=PI): laptop(0)
-    with b.at(0.6, h, 0.05, ry=PI + 0.4): crt(1)
-    # desk lamp
-    b.cyl(-0.8, h, 0.2, 0.08, 0.02, DARK); b.tube([(-0.8, h, 0.2), (-0.85, h + 0.3, 0.25), (-0.7, h + 0.45, 0.1)], 0.008, CHROME)
-    b.lathe([(0.07, 0), (0.03, 0.1), (0, 0.11)], DARK, 14, -0.7, h + 0.38, 0.1)
-    # phone, papers, pen cup
-    b.box(-0.55, h + 0.03, -0.2, 0.2, 0.06, 0.22, BLACK, bev=0.01); b.rbox(-0.6, h + 0.075, -0.2, 0.05, 0.04, 0.22, 0.015, BLACK, 2)
-    for k in range(6):
-        with b.at(0.75 + R.uniform(-0.02, 0.02), h + 0.004 * k, -0.3, ry=R.uniform(-0.1, 0.1)): b.box(0, 0.002, 0, 0.21, 0.004, 0.29, P('#c8ccc4', 'matte'))
-    b.cyl(-0.35, h, 0.25, 0.035, 0.1, DARK, 12)
-    b.fmark('paper', 0.75, h + 0.025, -0.3, 0.36, 0.36, 0.05)
-    with b.fine(0):
-        for k in range(4): b.rod((-0.35 + 0.012 * math.cos(k * 1.7), h + 0.05, 0.25 + 0.012 * math.sin(k * 1.7)), (-0.35 + 0.03 * math.cos(k * 1.7), h + 0.16, 0.25 + 0.03 * math.sin(k * 1.7)), 0.004, [CHROME, BLACK, P('#6a1c16'), CHROME][k], 5)
-        for i in range(3):
-            for j in range(4): b.box(-0.53 + i * 0.025, h + 0.062, -0.25 + j * 0.028, 0.018, 0.006, 0.018, P('#8a8e8a'))
-        with b.at(0.3, h + 0.005, -0.05, ry=0.3): b.box(0, 0.006, 0, 0.23, 0.012, 0.31, P('#6a5c40', 'matte')); b.box(0.01, 0.013, 0, 0.2, 0.003, 0.28, P('#c8ccc4', 'matte'))
-        b.lathe([(0, 0), (0.03, 0), (0.04, 0.12), (0.042, 0.12), (0.042, 0.125), (0, 0.13)], P('#b8b4a8', 'matte'), 12, -0.95, h, -0.25)   # coffee cup
-        b.box(0.95, h + 0.02, 0.3, 0.05, 0.04, 0.14, BLACK)   # stapler
-        b.box(0.0, h + 0.03, 0.38, 0.3, 0.06, 0.04, WOOD)     # name block
-with b.at(-4.15, 0, dk['z'], ry=PI / 2): execchair()
 
-# sofa
-sf = O['sofa']
-with b.at(sf['x'], 0, sf['z'], ry=-PI / 2):
-    w, d = sf['sz'], sf['sx']
-    for sx in (-1, 1):
-        for sz in (-1, 1): b.cyl(sx * (w / 2 - 0.08), 0, sz * (d / 2 - 0.08), 0.02, 0.12, CHROME, 8)
-    b.box(0, 0.2, 0, w, 0.16, d, LEATHER, bev=0.02, seg=2)
-    for s in (-1, 1):
-        b.rbox(s * (w / 2 - 0.09), 0.45, 0, 0.18, 0.36, d, 0.04, LEATHER)
-        b.rbox(s * (w / 4 - 0.045), 0.36, 0.08, w / 2 - 0.19, 0.16, d - 0.2, 0.05, LEATHER, bulge=0.015)
-        with b.at(s * (w / 4 - 0.045), 0.62, -d / 2 + 0.2, rx=-0.18): b.rbox(0, 0, 0, w / 2 - 0.19, 0.42, 0.16, 0.06, LEATHER, bulge=0.02)
-    b.rbox(0, 0.5, -d / 2 + 0.07, w, 0.5, 0.14, 0.04, LEATHER)
-    with b.fine(0):   # piping along the cushions
-        cw, cd = w / 2 - 0.19, d - 0.2
-        for s in (-1, 1):
-            cx_ = s * (w / 4 - 0.045)
-            for yy in (0.31, 0.415): b.tube([(px_, yy, pz_) for px_, pz_ in rrect(cw - 0.01, cd - 0.01, 0.05, 3, cx_, 0.08)], 0.005, LEATHER.k(1.6), 4, closed=True)
-            with b.at(cx_, 0.62, -d / 2 + 0.2, rx=-0.18): b.tube([(px_, py_, 0.06) for px_, py_ in rrect(cw - 0.02, 0.4, 0.06, 3)], 0.005, LEATHER.k(1.6), 4, closed=True)
-# side table
-with b.at(4.1, 0, -0.9):
-    b.cyl(0, 0, 0, 0.2, 0.02, CHROME, 20); b.cyl(0, 0, 0, 0.02, 0.5, CHROME, 8); b.cyl(0, 0.5, 0, 0.3, 0.03, STONE, 28, bev=0.008)
-    with b.fine(0):
-        for i in range(3):
-            with b.at(-0.05, 0.53 + i * 0.008, 0.05, ry=0.3 + i * 0.25): b.box(0, 0.004, 0, 0.21, 0.008, 0.28, P(['#5a5e5c', '#7a7468', '#3a4448'][i], 'satin'))
-        b.lathe([(0, 0), (0.05, 0), (0.07, 0.025), (0.06, 0.025), (0.045, 0.01), (0, 0.01)], P('#1a2022', 'gloss'), 16, 0.12, 0.53, -0.12)
+def deadtop(R):
+    """A laptop shot through, lid snapped back."""
+    C = P('#1e2022', 'satin')
+    with b.at(0, 0.015, 0, rx=-PI / 2): b.slab(jag(0.32, 0.26, R, 0.15), 0.03, C)
+    with b.at(0, 0.03, -0.13, rx=-1.1, rz=0.2):
+        with b.at(0, 0.12, 0): riddled(0.32, 0.25, 0.012, C, R, 3, 0.3, (0.02, 0.04))
+    splinters(R, 0, 0, 0, 0.3, 0.3, 8, C, 0.05)
 
-# instrument trolley
-ct = O['cart']
-with b.at(ct['x'], 0, ct['z']):
-    w, d, h = ct['sx'], ct['sz'], ct['h']
-    for sx in (-1, 1):
-        for sz in (-1, 1):
-            b.cyl(sx * (w / 2 - 0.02), 0.08, sz * (d / 2 - 0.02), 0.014, h - 0.08, CHROME, 8)
-            b.ball(sx * (w / 2 - 0.02), 0.04, sz * (d / 2 - 0.02), 0.04, BLACK, 8)
-    b.box(0, h - 0.015, 0, w, 0.03, d, P('#1a1c1c', 'matte'), bev=0.005)
-    b.box(0, 0.3, 0, w - 0.04, 0.02, d - 0.04, STEEL, bev=0.004)
-    b.tube(bend([(-w / 2 + 0.02, h, d / 2 - 0.02), (-w / 2 + 0.02, h + 0.08, d / 2 + 0.06), (w / 2 - 0.02, h + 0.08, d / 2 + 0.06), (w / 2 - 0.02, h, d / 2 - 0.02)], 0.04), 0.012, CHROME)
-    # monitor unit on the lower shelf and an amplifier
-    b.blk(0, 0.31, 0.1, 0.45, 0.2, 0.5, P('#3a3e40'), bev=0.01)
-    for k in range(6): b.box(0.228, 0.36 + (k % 2) * 0.08, -0.08 + (k // 2) * 0.12, 0.01, 0.02, 0.06, P('#40ff90' if k % 3 else '#ffb040', 'glow'))
-    b.blk(0, 0.31, -0.35, 0.4, 0.28, 0.25, P('#8a8e8a'), bev=0.01)
-    with b.fine(0):
-        with b.at(0.2, 0.45, -0.35, ry=PI / 2):
+
+def desk(X):
+    R = random.Random(23); dk = O['desk']
+    with b.at(dk['x'], 0, dk['z'], ry=PI / 2):   # local +Z faces into the room; local +X is toward the window
+        w, d, h = dk['sz'], dk['sx'], dk['h']
+        if not X:
+            b.mm(-w / 2, h - 0.05, -d / 2, w / 2, h, d / 2, STONE, bev=0.01)
+            for s in (-1, 1):
+                px = s * (w / 2 - 0.28)
+                b.blk(px, 0, 0, 0.46, h - 0.05, d - 0.1, WOOD, bev=0.005)
+                for k in range(3):
+                    b.box(px, 0.17 + k * 0.21, -d / 2 + 0.04, 0.42, 0.19, 0.02, WOOD, bev=0.004); b.box(px, 0.2 + k * 0.21, -d / 2 + 0.025, 0.14, 0.012, 0.015, CHROME)
+            b.mm(-w / 2 + 0.5, 0.15, d / 2 - 0.1, w / 2 - 0.5, h - 0.05, d / 2 - 0.06, WOOD)
+            b.mm(-w / 2 + 0.55, 0.2, d / 2 - 0.06, w / 2 - 0.55, h - 0.1, d / 2 - 0.05, STONE)
+            b.mm(-w / 2 + 0.02, h - 0.065, -d / 2 + 0.02, w / 2 - 0.02, h - 0.05, d / 2 - 0.02, CHROME)   # reveal under the top
+            for s in (-1, 1): b.mm(s * (w / 2 - 0.28) - 0.2, 0.2, d / 2 - 0.05, s * (w / 2 - 0.28) + 0.2, h - 0.1, d / 2 - 0.04, WOOD.k(1.2))
+            b.mm(-0.45, h, -0.45, 0.45, h + 0.005, 0.05, LEATHER)
+            # twin notebooks facing the seat, as the Agents work
+            with b.at(-0.17, h + 0.005, -0.2, ry=PI - 0.12): I.laptop(b, 0)
+            with b.at(0.19, h + 0.005, -0.18, ry=PI + 0.18): I.laptop(b, 1)
+            b.tube(spline([(-0.17, h + 0.01, -0.05), (-0.1, h + 0.01, 0.15), (0.1, h + 0.01, 0.2), (0.2, h + 0.01, -0.03)], 5), 0.005, BLACK, 5)
+            b.tube(spline([(0.0, h + 0.01, 0.18), (0.3, h + 0.01, 0.4), (0.45, h - 0.02, 0.52), (0.5, 0.3, 0.53), (0.6, 0.01, 0.6)], 5), 0.006, BLACK, 5)
+            with b.at(0.72, h, 0.15, ry=PI + 0.5): I.unit(b, 0.36, 0.16, 0.3, 1)
+            # desk lamp
+            b.cyl(-0.8, h, 0.2, 0.08, 0.02, DARK); b.tube([(-0.8, h, 0.2), (-0.85, h + 0.3, 0.25), (-0.7, h + 0.45, 0.1)], 0.008, CHROME)
+            b.lathe([(0.07, 0), (0.03, 0.1), (0, 0.11)], DARK, 14, -0.7, h + 0.38, 0.1)
+            b.lathe([(0, 0.01), (0.06, 0.01)], WARM, 14, -0.7, h + 0.38, 0.1)
+            b.box(-0.62, h + 0.03, -0.2, 0.2, 0.06, 0.22, BLACK, bev=0.01); b.rbox(-0.67, h + 0.075, -0.2, 0.05, 0.04, 0.22, 0.015, BLACK, 2)
+            for k in range(6):
+                with b.at(0.75 + R.uniform(-0.02, 0.02), h + 0.004 * k, -0.28, ry=R.uniform(-0.1, 0.1)): b.box(0, 0.002, 0, 0.21, 0.004, 0.29, PAPER)
+            b.cyl(-0.45, h, 0.25, 0.035, 0.1, DARK, 12)
+            b.fmark('paper', 0.75, h + 0.025, -0.28, 0.36, 0.36, 0.05)
+            for k in range(4): b.rod((-0.45 + 0.012 * math.cos(k * 1.7), h + 0.05, 0.25 + 0.012 * math.sin(k * 1.7)), (-0.45 + 0.03 * math.cos(k * 1.7), h + 0.16, 0.25 + 0.03 * math.sin(k * 1.7)), 0.004, [CHROME, BLACK, P('#6a1c16'), CHROME][k], 5)
+            for i in range(3):
+                for j in range(4): b.box(-0.6 + i * 0.025, h + 0.062, -0.25 + j * 0.028, 0.018, 0.006, 0.018, P('#8a8e8a'))
+            b.lathe([(0, 0), (0.03, 0), (0.04, 0.12), (0.042, 0.12), (0.042, 0.125), (0, 0.13)], P('#b8b4a8', 'matte'), 12, -0.95, h, -0.25)
+            b.box(0.0, h + 0.03, 0.38, 0.3, 0.06, 0.04, WOOD)
+        else:
+            # the window end has collapsed
+            px = -(w / 2 - 0.28)
+            b.blk(px, 0, 0, 0.46, h - 0.05, d - 0.1, WOOD, bev=0.005)
+            with b.at(px, 0.4, d / 2 - 0.045): riddled(0.44, 0.6, 0.015, WOOD, R, 10, 0.2)
             for k in range(3):
-                with b.at(-0.07 + k * 0.07, -0.06, 0, rx=PI / 2): b.cyl(0, 0, 0, 0.018, 0.02, BLACK, 10)
-            b.box(0, 0.05, 0.003, 0.18, 0.07, 0.006, BLACK); b.box(-0.04, 0.05, 0.007, 0.06, 0.04, 0.004, P('#40ff90', 'glow'))
-        with b.at(0.225, 0.41, 0.1, ry=PI / 2): b.mark('vent', 0.17, 0, 0.003, 0.14)
-        b.tube(spline([(0.2, 0.4, -0.3), (0.3, 0.36, -0.25), (0.3, 0.34, -0.1), (0.2, 0.45, -0.12)], 5), 0.006, BLACK, 5)
-        b.tube(spline([(-0.2, 0.5, -0.35), (-0.36, 0.3, -0.4), (-0.5, 0.01, -0.5), (-1.4, 0.01, -0.9), (-2.8, 0.01, -0.6)], 6), 0.007, BLACK, 5)   # mains lead to the wall
-    # pole-mounted screen
-    b.cyl(-w / 2 + 0.05, h, -d / 2 + 0.05, 0.012, 0.45, CHROME, 8)
-    with b.at(-w / 2 + 0.08, h + 0.5, -d / 2 + 0.08, ry=PI / 2 + 0.5):
-        b.box(0, 0, 0, 0.4, 0.3, 0.05, BLACK, bev=0.01); scr(2, 0.36, 0.26, 0, 0, 0.026)
+                with b.at(px + R.uniform(-0.05, 0.05), 0.17 + k * 0.21, -d / 2 - R.uniform(0, 0.08), rz=R.uniform(-0.1, 0.1)): b.box(0, 0, 0, 0.42, 0.19, 0.02, WOOD); b.box(0, -0.02, 0.15, 0.38, 0.12, 0.3, RAW)
+            px = w / 2 - 0.28
+            with b.at(px, 0, 0.05, ry=0.2, rz=-0.12):
+                b.blk(0, 0, 0, 0.44, 0.4, d - 0.14, WOOD.k(0.8))
+                for s in (-1, 1):
+                    with b.at(s * 0.22, 0.3, 0, ry=PI / 2): riddled(d - 0.1, 0.6, 0.02, WOOD, R, 8, 0.35)
+            with b.at(-0.1, 0.42, d / 2 - 0.08, rz=-0.06): riddled(1.1, 0.52, 0.03, WOOD, R, 16, 0.3, (0.02, 0.07))
+            with b.at(-0.45, h - 0.025, 0, rx=-PI / 2): b.slab(jag(1.3, d, R, 0.12), 0.05, STONE)
+            with b.at(0.62, 0.5, 0.05, rz=-0.5):
+                with b.at(rx=-PI / 2): b.slab(jag(0.95, d * 0.95, R, 0.2), 0.05, STONE)
+            with b.at(-0.3, h, -0.15, ry=2.6): deadtop(R)
+            with b.at(-0.75, h, 0.1, ry=0.8): deadtop(R)
+            with b.at(0.3, 0.0, 0.85, ry=0.7, rz=0.1): I.unit(b, 0.36, 0.16, 0.3, 2, P('#22262a', 'satin'), True)
+            splinters(R, 0.2, 0, 0.8, 1.2, 0.5, 50); splinters(R, 0.6, 0, -0.6, 0.6, 0.2, 12)
+            for _ in range(16): b.rock(R.uniform(-0.6, 1.4), 0.02, R.uniform(0.5, 1.3), R.uniform(0.02, 0.08), STONE, 0.5)
+            b.tube(spline([(-0.2, h, 0.3), (0.0, h - 0.1, 0.55), (0.2, 0.2, 0.7), (0.3, 0.02, 0.8)], 5), 0.006, BLACK, 5)
+    if not X:
+        with b.at(-4.15, 0, dk['z'], ry=PI / 2): execchair()
+    else:
+        with b.at(-4.1, 0.3, dk['z'] + 0.2, ry=1.2, rx=-1.45):
+            with b.at(0, -0.4, 0): execchair(True, R)
+
+
+def sofa(X):
+    R = random.Random(24); sf = O['sofa']
+    with b.at(sf['x'], 0, sf['z'], ry=-PI / 2):   # local +Z into the room; local -X toward the window
+        w, d = sf['sz'], sf['sx']
+        for sx in (-1, 1):
+            for sz in (-1, 1): b.cyl(sx * (w / 2 - 0.08), 0, sz * (d / 2 - 0.08), 0.02, 0.12, CHROME, 8)
+        cw, cd = w / 2 - 0.19, d - 0.2
+        if not X:
+            b.box(0, 0.2, 0, w, 0.16, d, LEATHER, bev=0.02, seg=2)
+            b.box(0, 0.125, 0, w + 0.01, 0.02, d + 0.01, CHROME)
+            for s in (-1, 1):
+                cushion(s * (w / 2 - 0.09), 0.45, 0, 0.18, 0.36, d, n=6)
+                cushion(s * (w / 4 - 0.045), 0.36, 0.08, cw, 0.16, cd)
+                with b.at(s * (w / 4 - 0.045), 0.62, -d / 2 + 0.2, rx=-0.18): cushion(0, 0, 0, cw, 0.42, 0.16)
+            b.rbox(0, 0.5, -d / 2 + 0.07, w, 0.5, 0.14, 0.04, LEATHER)
+            for s in (-1, 1):
+                cx_ = s * (w / 4 - 0.045)
+                for yy in (0.31, 0.415): b.tube([(px_, yy, pz_) for px_, pz_ in rrect(cw - 0.01, cd - 0.01, 0.05, 3, cx_, 0.08)], 0.005, LEATHER.k(1.6), 4, closed=True)
+        else:
+            with b.at(0, 0, 0, rz=0.04):
+                b.box(0, 0.2, 0, w, 0.14, d - 0.04, LEATHER.k(0.8), bev=0.02)
+                with b.at(0, 0.2, d / 2 - 0.015): riddled(w, 0.16, 0.02, LEATHER, R, 0, 0.4)
+                cushion(w / 2 - 0.09, 0.45, 0, 0.18, 0.36, d, LEATHER, R, 1, 8)
+                cushion(-w / 2 + 0.09, 0.4, 0.05, 0.18, 0.26, d * 0.9, LEATHER, R, 1, 8)
+                cushion(w / 4 - 0.045, 0.35, 0.08, cw, 0.15, cd, LEATHER, R, 1, 10)
+                with b.at(w / 4 - 0.045, 0.6, -d / 2 + 0.22, rx=-0.1, rz=0.08): cushion(0, 0, 0, cw, 0.4, 0.16, LEATHER, R, 1, 10)
+                with b.at(0, 0.5, -d / 2 + 0.07): riddled(w, 0.5, 0.1, LEATHER, R, 14, 0.3, (0.03, 0.08))
+                # bare springs where the near cushion was
+                for i in range(0 if b.lo else 5):
+                    for j in range(3):
+                        sx_, sz_ = -w / 2 + 0.3 + i * 0.18, -0.15 + j * 0.2
+                        b.tube([(sx_ + 0.04 * math.cos(t * 0.9), 0.27 + t * 0.006, sz_ + 0.04 * math.sin(t * 0.9)) for t in range(18)], 0.004, STEEL, 3)
+                for _ in range(8): tuft(R, R.uniform(-1, 1), R.uniform(0.3, 0.7), -d / 2 + 0.14, R.uniform(0.05, 0.11))
+            with b.at(-0.5, 0.1, d / 2 + 0.45, ry=0.5, rz=0.08): cushion(0, 0, 0, cw, 0.15, cd, LEATHER, R, 1, 10)
+            with b.at(0.5, 0.09, d / 2 + 0.3, ry=-0.3, rx=-PI / 2 + 0.1): cushion(0, 0, 0, cw * 0.9, 0.4, 0.15, LEATHER, R, 1, 8)
+            for _ in range(10 if b.lo else 26): tuft(R, R.uniform(-1.5, 1.5), 0.02, d / 2 + R.uniform(0, 1.3), R.uniform(0.02, 0.06))
+    # side table
+    if not X:
+        with b.at(4.1, 0, -0.9):
+            b.cyl(0, 0, 0, 0.2, 0.02, CHROME, 20); b.cyl(0, 0, 0, 0.02, 0.5, CHROME, 8); b.cyl(0, 0.5, 0, 0.3, 0.03, STONE, 28, bev=0.008)
+            for i in range(3):
+                with b.at(-0.05, 0.53 + i * 0.008, 0.05, ry=0.3 + i * 0.25): b.box(0, 0.004, 0, 0.21, 0.008, 0.28, P(['#5a5e5c', '#7a7468', '#3a4448'][i], 'satin'))
+            b.lathe([(0, 0), (0.05, 0), (0.07, 0.025), (0.06, 0.025), (0.045, 0.01), (0, 0.01)], P('#1a2022', 'gloss'), 16, 0.12, 0.53, -0.12)
+    else:
+        with b.at(4.2, 0.25, -1.0, ry=2.2, rz=1.38):
+            b.cyl(0, 0, 0, 0.2, 0.02, CHROME, 16); b.cyl(0, 0, 0, 0.02, 0.5, CHROME, 8)
+            with b.at(0, 0.51, 0, rx=-PI / 2): b.slab(jag(0.5, 0.5, R, 0.3), 0.03, STONE)
+
+
+def cart(X):
+    R = random.Random(25); ct = O['cart']
+    if not X:
+        with b.at(ct['x'], 0, ct['z']):
+            I.trolley(b, ct['sx'], ct['sz'], ct['h'])
+            b.tube(spline([(-0.2, 0.4, -0.35), (-0.36, 0.25, -0.4), (-0.5, 0.01, -0.5), (-1.4, 0.01, -0.9), (-2.8, 0.01, -0.6)], 6), 0.007, BLACK, 5)   # mains lead to the wall
+        return
+    # knocked onto its side, gear spilled
+    with b.at(ct['x'] - 0.3, 0.36, ct['z'] + 0.3, ry=0.5, rz=PI / 2 - 0.05):
+        w, d, h = ct['sx'], ct['sz'], ct['h']
+        mk = b.since()
+        for sx in (-1, 1):
+            for sz in (-1, 1): b.cyl(sx * (w / 2 - 0.025), 0.1, sz * (d / 2 - 0.025), 0.014, h - 0.1, CHROME, 8); b.ball(sx * (w / 2 - 0.025), 0.05, sz * (d / 2 - 0.025), 0.04, BLACK, 8)
+        for y in (0.26, 0.59, h - 0.012): b.box(0, y, 0, w, 0.022, d, STEEL.k(0.8))
+        with b.at(0, 0.272, -0.2, ry=PI / 2): I.unit(b, 0.42, 0.2, 0.4, 3, dead=True)
+        b.warp(mk, lambda p: (p.x, p.y, p.z + 0.06 * math.sin(p.y * 4) * p.y))
+    with b.at(ct['x'] + 0.3, 0, ct['z'] - 0.5, ry=0.8): I.unit(b, 0.46, 0.22, 0.42, 2, dead=True)
+    with b.at(ct['x'] - 0.2, 0.2, ct['z'] - 0.7, ry=2.0, rz=PI / 2): I.unit(b, 0.4, 0.14, 0.4, 1, dead=True)
+    with b.at(ct['x'] + 0.5, 0.06, ct['z'] + 0.9, ry=1.0, rx=-PI / 2 + 0.1): riddled(0.44, 0.33, 0.035, P('#2a2d2e', 'satin'), R, 5, 0.2)
+    for i in range(6):
+        a = R.uniform(0, 6.3)
+        b.tube(spline([(ct['x'] - 0.5, 0.3, ct['z'] + 0.2), (ct['x'] - 0.2, 0.02, ct['z'] + R.uniform(-0.3, 0.5)), (ct['x'] + 0.6 * math.cos(a), 0.012, ct['z'] + 0.8 * math.sin(a)), (ct['x'] + 0.9 * math.cos(a + 0.5), 0.012, ct['z'] + math.sin(a + 0.5))], 5), 0.005, [BLACK, P('#6a6c66')][i % 2], 4)
+    splinters(R, ct['x'], 0, ct['z'], 0.9, 1.0, 30, STEEL, 0.1)
+
+
+def breach(R, w, h, m=WALL):
+    """A wall panel blown open in the XY plane. The wall behind stays whole, so the cavity is painted dark
+    and framed by a ragged lip of broken board that stands proud of it."""
+    k = 14 if b.lo else 26; inner, outer = [], []
+    ph = R.uniform(0, 6)
+    for i in range(k):
+        a = i * 2 * PI / k; f = 0.62 + 0.16 * math.sin(a * 2 + ph) + 0.1 * math.sin(a * 5 + ph * 2) + R.uniform(-0.12, 0.12)
+        c, s_ = math.cos(a) * w / 2, math.sin(a) * h / 2
+        inner.append((c * f, s_ * f)); g = f + R.uniform(0.12, 0.3); outer.append((c * g, s_ * g))
+    # cavity: black in the middle, a little lighter toward the rim
+    V = [(0, 0, 0.006)] + [(x, y, 0.006) for x, y in inner]
+    b.emit(V, [(0, 1 + i, 1 + (i + 1) % k) for i in range(k)], P('#1c1e1c', 'matte'), cols=[0.25] + [1.0] * k)
+    # studs and cable seen through the hole, kept flat against it
+    for s_ in (-0.14, 0.12):
+        x = s_ * w + R.uniform(-0.03, 0.03)
+        b.quad((x - 0.02, -h * 0.24, 0.009), (x + 0.02, -h * 0.24, 0.009), (x + 0.02, h * 0.24, 0.009), (x - 0.02, h * 0.24, 0.009), STEEL.k(0.35))
+    b.tube(spline([(-w * 0.28, h * 0.12, 0.012), (-w * 0.1, -h * 0.16, 0.05), (w * 0.12, -h * 0.08, 0.03), (w * 0.28, h * 0.14, 0.012)], 5), 0.008, BLACK, 4)
+    b.tube(spline([(w * 0.05, h * 0.25, 0.012), (w * 0.08, 0, 0.08), (0, -h * 0.5, 0.1)], 5), 0.006, P('#5a5040'), 4)
+    # lip: crumbled gypsum sloping from the wall up to the broken edge, then down into the dark
+    V, C, F = [], [], []
+    for i in range(k):
+        (ox, oy), (ix, iy) = outer[i], inner[i]; t = R.uniform(0.012, 0.035)
+        V += [(ox, oy, 0.002), (ix, iy, t), (ix * 0.97, iy * 0.97, 0.006)]; C += [1.0, 1.25, 0.5]
+    for i in range(k):
+        a, c = i * 3, ((i + 1) % k) * 3
+        F += [(a, c, c + 1, a + 1), (a + 1, c + 1, c + 2, a + 2)]
+    b.emit(V, F, CORE, cols=C)
+    # flaps hanging out
+    for i in range(0, k, 3):
+        (ax, ay), (bx, by) = inner[i], inner[(i + 1) % k]
+        f = R.uniform(0.55, 0.85); o = R.uniform(0.02, 0.14)
+        tip = ((ax + bx) / 2 * f, (ay + by) / 2 * f - R.uniform(0, 0.05), 0.02 + o)
+        b.emit([(ax, ay, 0.025), (bx, by, 0.025), tip], [(0, 1, 2), (1, 0, 2)], CORE if i % 2 else m)
+
+
+def scars():
+    """What the gun leaves in the shell of the room."""
+    R = random.Random(26)
+    for (x, y, z, ry, w, h) in ((-2.6, 1.7, z1, PI, 1.1, 0.75), (-0.9, 2.1, z1, PI, 0.9, 0.7), (0.9, 1.6, z1, PI, 1.15, 0.75), (2.9, 1.9, z1, PI, 1.0, 0.75), (3.6, 1.1, z1, PI, 0.8, 0.6),
+                                (x0, 1.7, -0.6, PI / 2, 1.1, 0.75), (x0, 1.9, 1.4, PI / 2, 0.9, 0.7), (x1, 1.8, -1.0, -PI / 2, 1.1, 0.75), (x1, 1.6, -4.4, -PI / 2, 0.9, 0.7)):
+        with b.at(x, y, z, ry=ry): breach(R, w, h)
+        nx, nz = math.sin(ry), math.cos(ry)
+        for _ in range(5 if b.lo else 14):
+            o = R.uniform(0.1, 1.0); t = R.uniform(-0.7, 0.7)
+            px, pz = x + nx * o + nz * t, z + nz * o + nx * t
+            if pz > cz_limit(px): continue
+            with b.at(px, 0.012, pz, ry=R.uniform(0, 6), rx=-PI / 2 + R.uniform(-0.2, 0.2)): b.slab(jag(R.uniform(0.05, 0.2), R.uniform(0.04, 0.14), R, 0.3, 8), 0.015, WALL if R.random() < 0.6 else CORE)
+    # ceiling boards hanging loose and dangling cable
+    for (x, z, a) in ((-1.6, -0.2, 0.9), (1.5, 0.6, 1.2), (0.4, -2.6, 0.7), (-2.0, -3.0, 1.3)):
+        with b.at(x, H + 0.11, z, ry=R.uniform(0, 6)):
+            b.floor(-0.6, 0, 0.6, 0.9, 0, P('#0b0c0c', 'matte'), down=True)
+            with b.at(0, 0, 0, rx=a):
+                with b.at(0, 0, 0.45, rx=-PI / 2): b.slab(jag(1.2, 0.9, R, 0.25), 0.015, CEIL)
+            for k in range(2): b.tube(spline([(R.uniform(-0.4, 0.4), 0, 0.4), (R.uniform(-0.3, 0.3), -0.4, 0.5), (R.uniform(-0.3, 0.3), -0.7 - k * 0.2, 0.45)], 5), 0.007, BLACK, 4)
+    # strips of glazing bead peeled off the mullions
+    for i, px in enumerate((-1.5, 0.5, 1.5)):
+        with b.at(px, 0, bay['z'] + 0.08):
+            b.tube(spline([(0, 2.6, 0), (0.04, 2.0, 0.1), (0.15 * (i - 1 or 1), 1.5, 0.35), (0.2 * (i - 1 or 1), 1.2, 0.4)], 4), 0.012, DARK, 5, True)
+
+
+def cz_limit(x):
+    cr = O['credenza']
+    return cr['z'] - cr['sz'] / 2 if abs(x - cr['x']) < cr['sx'] / 2 else z1
+
+
+GROUPS = [('lamps', lamps), ('desk', desk), ('sofa', sofa), ('cart', cart), ('credenza', credenza)]
+for name, fn in GROUPS:
+    b.tiers(name, lambda lo: fn(False))
+# The wrecked twins go to a file of their own that only gov-air loads.
+shell_b = b
+b = B('wreck', micro=0.004, least=0.02)
+for name, fn in GROUPS:
+    b.tiers(name + '_x', lambda lo: fn(True))
+b.tiers('scars', lambda lo: scars())
+# Occluders for the wreck's own bake: floor and walls of the room.
+room = [((x0, 0, z0 - 2), (x1, 0, z0 - 2), (x1, 0, z1), (x0, 0, z1)), ((x0, 0, z1), (x1, 0, z1), (x1, H, z1), (x0, H, z1)),
+        ((x0, 0, z0), (x0, 0, z1), (x0, H, z1), (x0, H, z0)), ((x1, 0, z0), (x1, 0, z1), (x1, H, z1), (x1, H, z0))]
+names = [n + '_x' for n, _ in GROUPS] + ['scars']
+b.finish(ao=dict(dist=0.8, rays=14, k=0.7, groups=[names, [n + '_hi' for n in names]]), occluders=room)
+b = shell_b
+b.part('static')
+
 
 # wall fittings and wear, kept sparse in this clean room
 b.wmark('vent', x0, 2.75, 1.6, PI / 2, 0.7); b.wmark('vent', x1, 2.75, -4.6, -PI / 2, 0.7)
@@ -350,23 +625,6 @@ for (x, z, ry) in ((x0, -0.05, PI / 2), (x0, -4.9, PI / 2), (3.2, z1, PI)):
 b.fmark('scuff', 3.9, 0.004, D['z'], 1.2, 1.2, 0.4, SOFT); b.fmark('scuff', -2.4, 0.004, -3.2, 1.2, 1.4, 1.2, SOFT)
 b.wmark('scuff', x1, 0.35, dz0 - 0.5, -PI / 2, 0.8, 0.4, SOFT)
 
-# ------------------------------------------------------------------ movable props (origin at base centre, facing +Z)
-b.part('chair', solo=1)
-def tubechair():
-    for s in (-1, 1):
-        x = s * 0.24
-        b.tube(bend([(x, 0, 0.24), (x, 0.42, 0.2), (x, 0.42, -0.2), (x, 0, -0.26)], 0.06), 0.013, CHROME, 10, True)
-        b.tube(spline([(x, 0.42, -0.2), (x * 1.08, 0.6, -0.2), (x * 1.12, 0.66, 0.0), (x * 1.1, 0.62, 0.18), (x, 0.44, 0.2)], 5), 0.012, CHROME, 8)
-        b.rbox(x * 1.12, 0.672, 0.0, 0.045, 0.018, 0.2, 0.008, LEATHER, 2)
-        b.tube([(x, 0.42, -0.2), (x * 0.9, 0.6, -0.25), (x * 0.85, 0.86, -0.3)], 0.012, CHROME, 8)
-    b.rod((-0.24, 0.41, 0.18), (0.24, 0.41, 0.18), 0.012, CHROME); b.rod((-0.24, 0.41, -0.18), (0.24, 0.41, -0.18), 0.012, CHROME)
-    b.rbox(0, 0.425, 0.0, 0.46, 0.05, 0.44, 0.02, LEATHER, bulge=0.005)
-    with b.at(0, 0.72, -0.265, rx=-0.2):
-        holes = [circle(0.017, 10, (i - 2) * 0.065, (j - 1.5) * 0.06) for i in range(5) for j in range(4)]
-        holes.append(rrect(0.2, 0.03, 0.014, 3, 0, 0.15))
-        b.slab(rrect(0.42, 0.36, 0.06, 4, 0, 0.02), 0.008, STEEL, holes=holes)
-tubechair()
-
 b.part('door', solo=1)   # hinge at origin, leaf extends toward +Z... built along X then turned
 with b.at(ry=-PI / 2):
     w = D['w'] - 0.01
@@ -376,41 +634,14 @@ with b.at(ry=-PI / 2):
         b.box(w / 2, 0.13, s * 0.027, w - 0.06, 0.2, 0.004, CHROME)
         for yy in (0.86, 1.64): b.box(w / 2, yy, s * 0.0255, w - 0.02, 0.008, 0.002, CHROME.k(0.3))
 
-b.part('tray', solo=1)
-with b.at(ry=PI / 2):
-    b.box(0, 0.004, 0, 0.9, 0.008, 0.5, P('#101212', 'matte'))
-    # vial rack
-    with b.at(-0.3, 0.008, 0):
-        hs = [circle(0.022, 12, (i - 1) * 0.06, (j - 1.5) * 0.07) for i in range(3) for j in range(4)]
-        with b.at(0, 0.06, 0, rx=-PI / 2): b.slab(rrect(0.2, 0.32, 0.02, 3), 0.006, STEEL, holes=hs)
-        b.box(0, 0.004, 0, 0.2, 0.008, 0.32, STEEL)
-        for sx in (-1, 1):
-            for sz in (-1, 1): b.cyl(sx * 0.09, 0, sz * 0.15, 0.006, 0.07, CHROME, 8)
-        for i in range(3):
-            for j in range(4):
-                if (i + j) % 3 == 2: continue
-                vx, vz = (i - 1) * 0.06, -(j - 1.5) * 0.07
-                b.lathe([(0, 0.008), (0.018, 0.008), (0.018, 0.05)], P('#6a3a10', 'gloss'), 12, vx, 0, vz)
-                b.lathe([(0.018, 0.05), (0.018, 0.07), (0.012, 0.08)], P('#9aa8a0', 'gloss'), 12, vx, 0, vz)
-                b.cyl(vx, 0.08, vz, 0.015, 0.018, CHROME, 12, bev=0.003)
-    # kidney dishes with syringes
-    for k, zz in enumerate((-0.12, 0.12)):
-        with b.at(0.0, 0.008, zz):
-            b.box(0, 0.003, 0, 0.26, 0.006, 0.16, CHROME)
-            for s in (-1, 1): b.box(0, 0.015, s * 0.08, 0.26, 0.03, 0.005, CHROME); b.box(s * 0.13, 0.015, 0, 0.005, 0.03, 0.16, CHROME)
-            for q in range(3):
-                with b.at(-0.1, 0.02, -0.045 + q * 0.045, rz=-PI / 2):
-                    b.lathe([(0, 0), (0.012, 0), (0.012, 0.004), (0.004, 0.005), (0.004, 0.04), (0.016, 0.042), (0.016, 0.046), (0.011, 0.047)], CHROME, 10)
-                    b.cyl(0, 0.047, 0, 0.0105, 0.08, P('#b8c8c0' if q else '#a06020', 'gloss'), 10)
-                    for t in range(6): b.cyl(0, 0.055 + t * 0.012, 0, 0.0108, 0.002, BLACK, 10, caps=False)
-                    b.lathe([(0.011, 0.127), (0.006, 0.135), (0.003, 0.145), (0.0008, 0.15), (0.0005, 0.2), (0, 0.2)], CHROME, 8)
-    # sculpted tools
-    with b.at(0.3, 0.012, -0.1, rx=-PI / 2, rz=0.2):
-        out = [(-0.13, -0.01), (-0.05, -0.012), (-0.02, -0.03), (0.06, -0.03), (0.09, -0.01), (0.14, -0.004), (0.14, 0.004), (0.09, 0.01), (0.06, 0.03), (-0.02, 0.03), (-0.05, 0.012), (-0.13, 0.01)]
-        b.slab(out, 0.008, CHROME, holes=[circle(0.016, 12, 0.0, 0), circle(0.016, 12, 0.045, 0)])
-    b.tube(spline([(0.18, 0.02, 0.05), (0.26, 0.025, 0.08), (0.36, 0.02, 0.06), (0.42, 0.02, 0.1)], 6), 0.012, CHROME, 10, True, 0.004)
-    b.tube(spline([(0.18, 0.015, 0.16), (0.3, 0.015, 0.18), (0.42, 0.015, 0.15)], 6), 0.006, STEEL, 8, True, 0.002)
-    for k in range(8): b.ball(0.24 + k * 0.02, 0.022, 0.172 - abs(k - 3) * 0.002, 0.006, STEEL, 6)
+# ------------------------------------------------------------------ movable props (origin at base centre, facing +Z)
+b.tiers('chair', lambda lo: I.chair(b, lo=lo), solo=1, aod=0.25)
+b.tiers('tray', lambda lo: I.tray(b), solo=1, aod=0.12)
+b.tiers('cuff', lambda lo: I.cuff(b), solo=1, aod=0.03)
+b.part('link', solo=1, noao=1); I.link(b)
+b.part('pad', solo=1, noao=1); I.pad(b)
+b.part('syringe', solo=1, noao=1); I.injector(b)
 
-
-b.finish(ao=dict(dist=1.2, rays=20, k=0.7))
+whole = [n for n, _ in GROUPS]; hi = [n + '_hi' for n in whole]; shell = ['static', 'floor', 'cove']
+solo = [[n] for n in b.order if b.meta[n].get('solo')]
+b.finish(ao=dict(dist=1.2, rays=20, k=0.7, groups=[shell + hi, *solo], also=[dict(groups=[shell + whole], only=whole)]))
