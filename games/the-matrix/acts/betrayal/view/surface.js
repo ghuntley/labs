@@ -55,3 +55,16 @@ export function surface(name) {
     finish: { kind: KIND[tex] || 'plastic', ...FINISH[tex], ...FINISH[id], ...FINISH[variant] },
   };
 }
+
+/**
+ * Longest side kept for a texture on a tier. Phones and `low` hold roughness maps and faint normals at
+ * 256 px and keep 512 px for the normals of deeper relief. 0 means the full size.
+ */
+export function texCap(name, q) {
+  if (!q) return 0;
+  const data = /_[no]$/.test(name), tex = name.replace(/_[no]$/, '');
+  if (tex === 'marks' && !data) return q.texSize || 0;
+  if (q.detail < 2) return data ? 256 : q.texSize || 0;
+  if (q.handheld && q.detail < 3) return !data ? Math.min(512, q.texSize || 512) : name.endsWith('_n') && RELIEF[tex] >= 0.008 ? 512 : 256;
+  return (data && q.handheld && q.dataSize) || q.texSize || 0;
+}

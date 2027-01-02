@@ -159,7 +159,7 @@ export default chapter({
         spoon: { x: 0.15, y: 0.25, size: 0.62, turn: -0.2, bend: [-0.8, 0, 0.6], max: 1.3, hold: 0.7, see: 'neo', hide: 'neo', even: 0.6, gain: 1.1 },
         tall: { spoon: { x: 0.15, y: 0.15, size: 0.36 } } }); };
       const folding = () => { neo.look(local(E, neo.yaw, 0, -0.05, 0.4)); boy.look(E); insert(boy, { ang: -0.3, d: 1.05, lift: 0.05, fov: 20, sx: 0.5, sy: 0.05, ap: 0.05, focus: 0.92,
-        spoon: { dist: 0.85, x: -0.4, y: 0.1, size: 0.66, turn: 0.5, tilt: -0.1, bend: [-1, 0, 0.25], base: 0.4, max: 1.3, hold: 0.15, see: 'neo', hide: 'neo', face: 0.45, span: 0.58, from: 0.8, even: 0.8, gain: 1.0, glint: 0.4, sat: 0.45, cool: 1.2 },
+        spoon: { dist: 0.85, x: -0.4, y: 0.1, size: 0.66, turn: 0.5, tilt: -0.1, bend: [-1, 0, 0.25], base: 0.4, max: 1.3, hold: 0.15, see: 'neo', hide: 'neo', face: 0.3, span: 0.62, from: 0.8, even: 0.8, gain: 1.1, glint: 0.4, sat: 0.6, cool: 0.7 },
         tall: { sx: 0.3, sy: 0.45, fov: 24, spoon: { x: -0.15, y: -0.15, size: 0.28 } } }); };
       // Cooler, harder light for the close work, as in the film.
       g.look(g.lookId, { fill: { key: 0.08, rim: 0.25, color: '#e8f0f0', rimColor: '#f0f4e8' }, grade: { sat: 0.8, contrast: 1.15, strength: 0.3, balance: [0.92, 1.03, 0.98] } });

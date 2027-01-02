@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { sets } from '../../../games/the-matrix/acts/betrayal/index.js';
-import { KIND, RELIEF, surface } from '../../../games/the-matrix/acts/betrayal/view/surface.js';
+import { KIND, RELIEF, surface, texCap } from '../../../games/the-matrix/acts/betrayal/view/surface.js';
 import { SHAFTS } from '../../../games/the-matrix/acts/betrayal/view/shafts.js';
 
 const DIR = fileURLToPath(new URL('../../../games/the-matrix/assets/betrayal/', import.meta.url));
@@ -59,7 +59,31 @@ test('light shafts have a direction and a strength', () => {
     assert.ok(names.includes(name), name);
     for (const s of list) {
       assert.ok([...s.pos, ...s.target].every(Number.isFinite) && s.pos.length === 3 && s.target.length === 3, name);
-      assert.ok(Math.hypot(...s.pos.map((v, i) => v - s.target[i])) > 0.2 && s.intensity > 0 && s.intensity <= 1, name);
+      assert.ok(Math.hypot(...s.pos.map((v, i) => v - s.target[i])) > 0.2 && s.intensity > 0 && s.intensity <= 3, name);
     }
   }
+});
+
+test('phones keep smaller maps, with the most for deep relief', () => {
+  const phone = { detail: 2, handheld: true, texSize: 768, dataSize: 512 }, desk = { detail: 2, texSize: 1024 }, low = { detail: 1, texSize: 512 };
+  assert.equal(texCap('brick_n', desk), 1024);
+  assert.equal(texCap('brick', phone), 512);
+  assert.equal(texCap('brick_n', phone), 512);
+  assert.equal(texCap('wood_n', phone), 256);
+  assert.equal(texCap('brick_o', phone), 256);
+  assert.equal(texCap('brick_n', low), 256);
+});
+
+test('shared dressing keeps clear of scripted spots', () => {
+  assert.equal(sets['btr-drive'].env.dress, false);
+  const inside = (id, p) => sets[id].env.dress.keepOut.some(k => { const b = k.box || k; return [0, 1, 2].every(i => p[i] >= b[i] && p[i] <= b[i + 3]); });
+  for (const [id, def] of Object.entries(sets)) {
+    if (def.env.dress === false) continue;
+    for (const k of def.env.dress.keepOut) {
+      const b = k.box || k;
+      assert.ok(b.length === 6 && b.every(Number.isFinite) && [0, 1, 2].every(i => b[i] < b[i + 3]), `${id}: ${b}`);
+    }
+  }
+  for (const [id, prop] of [['btr-walls', 'plaster'], ['btr-walls', 'grate'], ['btr-stairs', 'cat'], ['btr-streets', 'manhole'], ['btr-eighth', 'drape'], ['btr-eighth', 'hole'], ['btr-alley', 'dropbin'], ['btr-tvshop', 'phone'], ['btr-oracle', 'vase']]) assert.ok(inside(id, sets[id].props[prop].pos), `${id} ${prop}`);
+  for (const a of ['cat_a', 'cat_b']) assert.ok(inside('btr-stairs', sets['btr-stairs'].anchors[a]), a);
 });

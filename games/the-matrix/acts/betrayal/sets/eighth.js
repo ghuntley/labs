@@ -74,15 +74,16 @@ P.item('litter', 0, -2, [2.4, 0.02, 26], 0, { n: 30 });
 P.item('litter', -5.6, -2, [7, 0.02, 26], 0, { n: 40 });
 
 // One pool of light per room, kept inside it, so the floor falls away into the dark between them.
-const L8 = { radius: 0.4, volumetric: 0.2, fxShare: 0 };
+// Unshadowed lamps reach through walls, where their highlights would sparkle along the mouldings next door.
+const L8 = { radius: 0.4, volumetric: 0.2, fxShare: 0, specular: 0.2 };
 P.light([-5.4, 3.0, 9.6], '#e0d4b0', 18, 9, { ...L8, target: [-9.2, 1.2, 8], angle: 0.75, penumbra: 0.8 });   // rakes across the bricked-up window
-P.light([-4.2, 2.6, 7.2], '#d8d8b8', 9, 7, { ...L8, volumetric: 0 });
+P.light([-4.2, 2.6, 7.2], '#d8d8b8', 6, 7, { ...L8, volumetric: 0 });
 P.light([-5.6, 2.9, -1.5], '#c0ccb0', 12, 8, L8);
 P.light([-5.6, 2.9, -11.5], '#d0ccb0', 11, 8, L8);
 P.light([-12.4, 2.8, -11.2], '#d8e0c8', 6, 6, L8);
 P.light([5.3, 2.9, 4.5], '#c0ccb0', 8, 7, L8);
 P.light([5.3, 2.9, -6], '#c0ccb0', 8, 7, L8);
-for (const z of [6, -4, -14]) P.light([0, 3.1, z], '#c8ccb0', 7, 7.5, { ...L8, ...(z === -4 ? { flicker: 'fluorescent' } : {}) });
+for (const z of [6, -4, -14]) P.light([0, 3.1, z], '#c8ccb0', 7, 7.5, { ...L8, specular: 0, ...(z === -4 ? { flicker: 'fluorescent' } : {}) });
 P.light([-7, 3.4, 6], '#e8e0c0', 12, 6, { target: [-7.2, 0, 6.4], angle: 0.4, penumbra: 0.9, volumetric: 0, fxShare: 0 });
 P.light([-7.5, 3.4, -14], '#e8e0c0', 18, 6, { target: [-7.2, 0, -13.2], angle: 0.4, penumbra: 0.9, volumetric: 0, fxShare: 0 });
 

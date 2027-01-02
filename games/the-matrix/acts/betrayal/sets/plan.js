@@ -2,6 +2,7 @@
 // and geometry in Blender (tests/the-matrix/betrayal/build dumps `layout` to JSON).
 // Items stand on their base centre and face +Z at yaw 0; size is [width, height, depth].
 import { N, S, E, W } from '../../../core/kit.js';
+import { DRESSING } from './dressing.js';
 export { N, S, E, W };
 
 const SURF = m => /brick/.test(m) ? 'brick' : /wood/.test(m) ? 'wood' : /tile|checker|mosaic/.test(m) ? 'tile' : /metal|corrug/.test(m) ? 'metal' : /carpet|rug/.test(m) ? 'carpet' : /plaster|wall|paint|block/.test(m) ? 'plaster' : /marble|terrazzo/.test(m) ? 'stone' : /glass/.test(m) ? 'glass' : 'concrete';
@@ -90,7 +91,7 @@ export function plan() {
     clip(x0, y0, z0, x1, y1, z1, o = {}) { colliders.push({ min: [x0, y0, z0], max: [x1, y1, z1], clip: true, ...o }); },
     col(c) { colliders.push(c); },
     light(pos, color = '#ffe2b8', intensity = 8, range = 8, o = {}) { L.lights.push({ type: o.target ? 'spot' : 'point', pos, color, intensity, range, ...o }); },
-    done(def) { for (const R of L.rooms) if (!R.nocol && !R.open) for (const s of R.skip) P.seal(R.id, s); return { floor: 0, ...def, colliders: [...colliders, ...(def.colliders || [])], layout: L, assets: [`assets/betrayal/${def.id.replace('btr-', '')}.glb`, 'assets/betrayal/kit.glb'], view: () => import('../view/set.js') }; },
+    done(def) { for (const R of L.rooms) if (!R.nocol && !R.open) for (const s of R.skip) P.seal(R.id, s); return { floor: 0, ...def, ...(def.id in DRESSING ? { env: { dress: DRESSING[def.id], ...def.env } } : {}), colliders: [...colliders, ...(def.colliders || [])], layout: L, assets: [`assets/betrayal/${def.id.replace('btr-', '')}.glb`, 'assets/betrayal/kit.glb'], view: () => import('../view/set.js') }; },
   };
   return P;
 }

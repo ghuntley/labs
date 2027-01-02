@@ -116,7 +116,7 @@ function guest(V) {
   if (id === 'neb-core') {
     // Seven wide lamps overlap everywhere on the deck. Shorter reach leaves room for the shot's own.
     for (const l of room) l.distance = Math.min(l.distance, l.kind === 'spot' ? 9 : 7.5);
-    shotRig(S, { key: '#e4eeec', rim: '#60c8d8', k: 1.0, r: 1.3, ang: 62, el: 28, zone: p => (p[2] < -5 && Math.abs(p[0]) < 1.2 ? { key: '#c8e4f0', k: 1.7, ang: 80, el: 12, track: false, r: 1.7, rang: 35 } : null) });
+    shotRig(S, { key: '#e4eeec', rim: '#60c8d8', k: 1.0, r: 1.3, ang: 62, el: 28, zone: p => (p[2] < -5 && Math.abs(p[0]) < 1.2 ? { key: '#e0ece8', k: 1.5, ang: 85, el: 25, side: -1, track: false, r: 1.7, rang: 35 } : null) });
   }
   if (id === 'lafayette') {
     // Daylight from the windows carries the room; the overhead fill steps back.

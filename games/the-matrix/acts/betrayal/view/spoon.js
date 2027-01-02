@@ -57,13 +57,14 @@ function build() {
   return g;
 }
 
-// The live reflection rides on a standard metal material: it replaces most of the probe reflection and
-// keeps a share of the renderer's own highlights.
+// The live reflection rides on a standard metal material. It replaces the probe reflection inside the bowl,
+// where a second highlight would smear the mirrored face, and keeps a share of the renderer's own on the
+// rim and handle.
 const PARS = /* glsl */`
 uniform sampler2D spMap; uniform vec4 spLook; uniform vec4 spWave; uniform vec3 spTint; uniform float spGlint; uniform vec3 spEven;   // levelling, and the scale that keeps the mirrored view in proportion
 varying vec4 vB;
 // Polished steel: cooler and harder than the room it mirrors.
-float spK = 1.0;
+float spK = 1.0, spRim = 0.0;
 vec3 spSteel(vec3 c) {
   c *= spK / spGlint;
   float l = dot(c, vec3(0.3, 0.59, 0.11));
@@ -98,6 +99,7 @@ vec3 spMirror(vec3 N, vec3 V) {
   vec2 gq = q - vec2(0.38, 0.66); gq = mat2(0.8, 0.6, -0.6, 0.8) * gq * vec2(1.0, 2.4);
   float spec = (1.0 - smoothstep(0.04, 0.28, length(gq))) * inBowl * spWave.w;
   float edge = smoothstep(0.9, 1.0, r) * inBowl * (0.25 + 0.75 * smoothstep(-0.6, 0.8, q.y + q.x * 0.5));
+  spRim = max(1.0 - inBowl, smoothstep(0.85, 1.0, r));
   c += (spec * 1.1 + edge * 0.35) * vec3(0.9, 0.97, 1.0);
   return c * spGlint;
 }
@@ -108,7 +110,7 @@ function mirrorMat(U) {
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, U);
     sh.vertexShader = 'attribute vec4 bowl; varying vec4 vB;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvB = bowl;');
-    sh.fragmentShader = PARS + sh.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight = spMirror(normalize(vNormal), normalize(vViewPosition)) + min(outgoingLight * 0.08, vec3(0.3 * spGlint));\n#include <opaque_fragment>');
+    sh.fragmentShader = PARS + sh.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight = spMirror(normalize(vNormal), normalize(vViewPosition)) + min(outgoingLight * 0.08, vec3(0.3 * spGlint)) * spRim;\n#include <opaque_fragment>');
   };
   m.customProgramCacheKey = () => 'btr-spoon';
   return m;
@@ -204,7 +206,7 @@ export function spoon(V) {
     m.matrix.multiplyMatrices(inv, W); m.matrixWorldNeedsUpdate = true;
     if (!root.visible) { due = true; show(); }
     if (lamp) {
-      const on = lampOn && root.visible && !!st; lamp.intensity = on ? lampFor(V.R, 1.3, 1.2) : 0;
+      const on = lampOn && root.visible && !!st; lamp.intensity = on ? lampFor(V.R, 0.95, 1.2) : 0;
       if (on) { lamp.position.copy(lampAt).applyMatrix4(inv); lamp.target.position.copy(lampTo).applyMatrix4(inv); lamp.fade = 1; }
     }
   };

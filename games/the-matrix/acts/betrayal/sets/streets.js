@@ -97,7 +97,7 @@ for (const [x, z] of [[-33, -20], [20, -16], [20, -30], [34, -34], [48, -34], [5
 export default P.done({
   id: 'btr-streets', look: 'matrix-day', ambience: 'city_day', floorMat: 'concrete',
   bounds: [-60, -2, -70, 70, 40, 12],
-  env: { finish: { weather: 1.3, wear: 1.2 }, sky: 'overcast', sun: { dir: [0.45, 1, 0.35], color: '#fff6e6', intensity: 3.2, soft: 2 }, ambient: { intensity: 1.1, fill: 0.3 }, fog: { color: '#8e9892', density: 0.0012, max: 0.5 }, vol: { density: 0.003, sun: 0.6, lights: 0.2, ambient: 0.05 }, key: 0.16, ev: [-1.5, 2], wet: 0.25, reverb: 'outdoor', bloom: 0.04, halation: 0.06, grade: { sat: 1.05, strength: 0.5, teal: 0.5, contrast: 1.2 }, giBox: [-50, -0.5, -68, 64, 10, 8], shadowRange: 60 },
+  env: { finish: { weather: 1.3, wear: 1.2 }, sky: 'overcast', sun: { dir: [0.45, 1, 0.35], color: '#fff6e6', intensity: 3.2, soft: 2 }, ambient: { intensity: 1.1, fill: 0.3 }, fog: { color: '#98a29c', density: 0.004, max: 0.75 }, vol: { density: 0.003, sun: 0.6, lights: 0.2, ambient: 0.05 }, key: 0.16, ev: [-1.5, 2], wet: 0.25, reverb: 'outdoor', bloom: 0.04, halation: 0.06, grade: { sat: 1.05, strength: 0.5, teal: 0.5, contrast: 1.2 }, giBox: [-50, -0.5, -68, 64, 10, 8], shadowRange: 60 },
   anchors: {
     start: [2, 0, 1.5, -2.2],
     manhole: [2, 0, 1.5, -2.2], cy_call: [5.4, 0, -5.8, -1.6],

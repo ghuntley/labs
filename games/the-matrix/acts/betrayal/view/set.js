@@ -67,8 +67,8 @@ export async function build({ V, R, root, def, q, g }) {
     }
   }
   for (const l of list) S.light(l);
-  // The renderer's light grid is flat and holds few lamps per cell, so sets stacked over several floors
-  // burn only the lamps around the camera. All of them stay on while bounce light is solved at load.
+  // The renderer's light grid holds few lamps per cell, so large and stacked sets burn only the lamps
+  // around the camera. All of them stay on while bounce light is solved at load.
   S.cull = on => {
     if (fb) return;
     S.ups.push((dt, g) => { const c = R.camera.position; for (const e of S.lights) e.l.visible = !!on(e.o, c, g); });
@@ -140,9 +140,10 @@ export function torches(S) {
 }
 
 // A light shaft: volumetric where the renderer can draw one, crossed cards otherwise.
-function shaft(S, a, b, w, h, color, k, o = {}) {
+// `o.card` is the strength of the cards where it differs from that of the volume.
+function shaft(S, a, b, w, h, color, k, { card = k, ...o } = {}) {
   if (!S.fb && S.q.vol > 0) return S.R.addVolume({ type: 'shaft', pos: a, target: b, size: [w, h], color, intensity: k * S.dim, ...o });
-  if (o.side) w = h; return beam(S.root, a, b, w, w * 1.6, color, 0.12 * k * S.dim);
+  if (o.side) w = h; return beam(S.root, a, b, w, w * 1.6, color, 0.12 * card * S.dim);
 }
 const haze = (S, d) => (!S.fb && S.q.vol > 0 ? S.R.addVolume({ type: 'fog', ...d }) : null);
 
@@ -176,8 +177,10 @@ const EXTRA = {
     const dimK = S.dim < 1 ? 0.8 : 1, kitchen = { from: [7, 2, -7.6], k: 1.8 * dimK, ang: 60, el: 22 }, hall = { from: [-2, 2, -3], k: 1.2, key: '#f4e4cc' };
     shotRig(S, { key: '#ffe0b8', rim: '#ffe8cc', k: 1.5 * dimK, r: 0.9, ang: 68, el: 26, rang: 22, from: [5, 2, 0], play: 0.3,
       zone: p => (p[2] < -4.7 && p[0] > 0.5 ? kitchen : p[2] < -3.1 && p[0] < -1.8 ? hall : null) });
-    if (S.q.detail > 0) for (const z of [-1.3, 1.3]) shaft(S, [4, 1.75, z], [0.6, 0.05, z + 0.85], 1.3, 1.5, 0xffe4c0, 0.5, { type: 'blinds', slats: 2, open: 0.92, panes: 2 });
-    if (S.q.detail > 0) shaft(S, [6.2, 1.75, -7.6], [3.0, 0.35, -7.2], 1.5, 1.1, 0xffdcb0, 0.45);
+    // Warm daylight through the window panes. These rooms are bright, so the beams need weight to read.
+    const pane = { type: 'blinds', slats: 2, open: 0.85, panes: 3, soft: 0.25, falloff: 0.9, aniso: 0.2, noise: 0.6, card: 0.5 };
+    if (S.q.detail > 0) for (const z of [-1.3, 1.3]) shaft(S, [4, 1.75, z], [0.2, 0.05, z + 0.95], 1.3, 1.4, 0xffdcb0, 2.6, pane);
+    if (S.q.detail > 0) shaft(S, [6.2, 1.8, -7.6], [2.4, 0.1, -7.5], 1.5, 1.0, 0xffd8a8, 2.8, pane);
     if (S.fb) sprite(S.root, [1.4, 0.7, 2.2], 0x4a90ff, 1.6, 0.25);
   },
   stairs(S) {
@@ -212,6 +215,8 @@ const EXTRA = {
     S.ups.push((dt, g) => { const on = g.props.get('lift1')?.data.ride; strip.material.opacity = on ? 0.35 : 0; strip.position.y = 14.4 - ((S.t * 1.6) % 2.4); });
   },
   eighth(S) {
+    // Lamps down the far end of the floor rest, so the ones in view keep their full reach.
+    S.cull((o, c, g) => Math.min(Math.hypot(o.pos[0] - c.x, o.pos[2] - c.z), Math.hypot(o.pos[0] - g.cam.look[0], o.pos[2] - g.cam.look[2])) < 14);
     shotRig(S, { key: '#e4dcc0', rim: '#b0d8d0', k: 0.8, r: 1.3, ang: 64, el: 34, play: 0.5 });
     if (haze(S, { box: [-1.4, 0, -22, 1.4, 1.6, 12], density: 0.03, color: '#a8b8a0' })) { haze(S, { box: [-9.5, 0, -16, -1.7, 1.2, 12], density: 0.015, color: '#a8b8a0' }); return; }
     for (let i = 0; i < 6; i++) sprite(S.root, [0, 1.2, 10 - i * 5], 0x60705c, 4, 0.1, puffTex(), false);
@@ -279,7 +284,7 @@ const EXTRA = {
       holds(g, d.risers, dt);
       const fg = d.fg && d.fg.cut === g.cam.cuts ? d.fg : null;
       for (const [o, p] of [[fgP, fg?.pipes], [fgW, fg?.wall]]) if (o) { o.visible = !!p; if (p) { o.position.set(p[0], p[1], p[2]); o.rotation.y = p[3]; } }
-      if ((d.shots || 0) !== shots) { shots = d.shots || 0; if (shots) { fl = 1; const m = S.V.figs?.get(g.player)?.held?.handR?.obj?.userData?.muzzle; if (m?.isObject3D) { m.getWorldPosition(mz); flash.position.copy(mz); } else flash.position.set(0.25, S.R.camera.position.y - 0.15, 0.2); flash.material.rotation = S.t * 7; if (!S.fb) S.R.flashLight?.(flash.position.toArray(), '#ffb060', 4, 0.06, 3); } }
+      if ((d.shots || 0) !== shots) { shots = d.shots || 0; if (shots) { fl = 1; const m = S.V.figs?.get(g.player)?.held?.handR?.obj?.userData?.muzzle; if (m?.isObject3D) { m.getWorldPosition(mz); flash.position.copy(mz); } else flash.position.set(0.25, S.R.camera.position.y - 0.15, 0.2); flash.material.rotation = S.t * 7; if (!S.fb) S.R.flashLight?.(flash.position.toArray(), '#ffb060', 1.5, 0.06, 3); } }
       fl = Math.max(0, fl - dt * 14); flash.visible = fl > 0 && !!d.gun; flash.material.opacity = fl * (0.4 + 0.6 * S.flash); flash.scale.setScalar(0.12 + fl * 0.14);
       leak.visible = k > 0.02; leak.position.set(0, (d.sweepY || 0) + Math.sin(S.t * 1.5) * 0.15, -2.2); leak.children.forEach(b => { b.userData.mat.opacity = 0.5 * k; });
       const c = S.R.camera.position, on = cutOn = !!sec?.visible, L = g.cam.look;
@@ -297,7 +302,7 @@ const EXTRA = {
       if (on) { fill.intensity = S.fb ? 6 : 9; fill.position.set(0.3, y + 1.4, -4.4); }
       else if (inShaft) {
         if (S.fb) { fill.intensity = 5; fill.position.set(0.3, L[1] + 1.2, Math.max(-1.7, Math.min(1.7, c.z + (L[2] - c.z) * 0.6))); }
-        else if (d.gun) { fill.intensity = 0.5; fill.position.set(0.1, c.y + 1.2, -0.6); }
+        else if (d.gun) { fill.intensity = 1.2; fill.position.set(0.0, c.y + 0.95, 0.5); }
         else if (Math.abs(L[1] - c.y) > 3) { fill.intensity = lampFor(S.R, 1.0, 3); fill.position.set(0.3, c.y - 2.5, 0.8); }
         else { fill.intensity = lampFor(S.R, 1.6, 1.4); fill.position.set(0.35, L[1] + 0.9, Math.max(-1.75, Math.min(1.75, L[2] + Math.sign(L[2] - c.z || 1) * 0.9))); }
       } else fill.intensity = 0;
@@ -307,7 +312,7 @@ const EXTRA = {
         else front.intensity = 0;
         if (!on) front.distance = 4; else front.distance = 12;
       }
-      if (!S.fb) { fill.only = on || d.gun || Math.abs(L[1] - c.y) > 3 || !S.rig ? null : 'world'; fill.distance = on ? 8 : 6; }
+      if (!S.fb) { fill.only = on || d.gun || Math.abs(L[1] - c.y) > 3 || !S.rig ? null : 'world'; fill.distance = on ? 8 : 6; fill.specular = d.gun ? 0.4 : 0.8; }
     });
   },
   streets(S) {

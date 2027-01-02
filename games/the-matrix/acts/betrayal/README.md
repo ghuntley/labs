@@ -23,15 +23,16 @@ Chapters `back-in`, `oracle`, `ambush`, `walls` and `unplugged` (film 4028–548
 
 ## Surfaces and dressing
 
-- `view/surface.js` describes each texture: its maps, its relief depth for parallax occlusion mapping (`userData.pom`) and its finish (`userData.finish`). `view/core.js` binds them. Each texture in `assets/betrayal/tex/` has `<name>.webp` (colour), `<name>_n.webp` (normal, with height in blue where `RELIEF` lists it) and `<name>_o.webp` (occlusion, roughness, metalness). Keep `RELIEF` and `FINISH2` in step with `build/textures.py`.
+- `view/surface.js` describes each texture: its maps, its relief depth for parallax occlusion mapping (`userData.pom`) and its finish (`userData.finish`). `view/core.js` binds them. Each texture in `assets/betrayal/tex/` has `<name>.webp` (colour), `<name>_n.webp` (normal, with height in blue where `RELIEF` lists it) and `<name>_o.webp` (occlusion, roughness, metalness). Keep `RELIEF` and `FINISH2` in step with `build/textures.py`. `texCap` holds maps smaller on phones and `low`.
 - `build/detail.py` runs after each set is assembled. It turns on automatic chamfers near the play area and adds weathering decals from the `marks` atlas, clutter kept clear of anchors and props, and trim. Small dressing sits in the `fine1` and `fine2` groups; phones and `low` draw only the first, `min` neither.
+- `sets/dressing.js` adjusts the shared automatic dressing (`env.dress`): areas kept clear for scripted moments and things that don't belong in a set.
 - `view/shafts.js` lists secondary light shafts per set, drawn near the camera up to a cap per tier.
 - `view/damp.js` adds grime and running water to the wet wall and its climbers, dust in the cavity and the spray of a burst pipe.
 - `view/batch.js` merges the signs and glows of each passing street block in `btr-drive`.
 
 ## Light
 
-`view/rig.js` lights whoever a cinematic shot looks at with a key well off the lens axis and a rim from behind, and holds the room's lamps off characters meanwhile. Strengths are in exposed units, so one value reads alike in every set. A beat adjusts it with `g.btr.light`, a single shot with `lit(g, {...})` after the cut, and `g.btr.rig` scales or disables it. Lights tagged `zone` in `btr-walls`, `btr-stairs` and `btr-oracle` burn only around the camera, which keeps the renderer's light grid from cutting their reach.
+`view/rig.js` lights whoever a cinematic shot looks at with a key well off the lens axis and a rim from behind, and holds the room's lamps off characters meanwhile. Strengths are in exposed units, so one value reads alike in every set. A beat adjusts it with `g.btr.light`, a single shot with `lit(g, {...})` after the cut, and `g.btr.rig` scales or disables it. Lights tagged `zone` in `btr-walls`, `btr-stairs` and `btr-oracle`, and the lamps of `btr-eighth`, burn only around the camera, which keeps the renderer's light grid from cutting their reach.
 
 ## Shared models
 
@@ -63,7 +64,7 @@ node tests/the-matrix/betrayal/trace.mjs <chapter>         # autoplay with timin
 node tests/the-matrix/betrayal/shots.mjs list.json out/    # batch captures
 node tests/the-matrix/betrayal/clutter.mjs neb-core        # regenerate clutter.js
 node --test tests/the-matrix/betrayal/play.test.mjs        # touch play, overlays, lines heard out, fight balance
-node --test tests/the-matrix/betrayal/surface.test.mjs     # maps, relief and finish of every surface
+node --test tests/the-matrix/betrayal/surface.test.mjs     # maps, relief, finish, shafts and dressing limits
 node tests/the-matrix/betrayal/touch.mjs [--size 844x390]  # the same mechanics in a real browser
 node tests/the-matrix/betrayal/live.mjs <chapter> [--mouse] # whole chapter by keyboard and mouse
 node tests/the-matrix/betrayal/cache.mjs [--webkit]        # set caches load, expire and reload

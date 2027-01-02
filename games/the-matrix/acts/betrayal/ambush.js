@@ -94,7 +94,7 @@ export default chapter({
       g.control('none');
       for (const id in STAIR_CREW) A[id].follow(null).place(STAIR_CREW[id]);
       neo.place('cat_watch');
-      const pov = () => shot(g, [-0.15, 2.72, -3.95], [0.15, 2.24, -6.6], { fov: 30, aperture: 0.3, tall: { pos: [-0.1, 2.85, -3.8], look: [0.1, 2.25, -6.6] }, fit: 1.2 });
+      const pov = () => shot(g, [-0.1, 2.6, -4.2], [0.12, 2.22, -6.6], { fov: 27, aperture: 0.3, tall: { pos: [-0.1, 2.85, -3.8], look: [0.1, 2.25, -6.6] }, fit: 1.2 });
       neo.show(false);
       await scene(g, async () => { pov(); await catPass(g, cat); });
       // Look away, then back.
@@ -252,7 +252,7 @@ export default chapter({
         const gc = [-8.9, 1.6, 9.3], gy = yawTo(gc, [-6.2, 0, 7.8]), wide = isTall(g) ? 0.8 : 1;
         for (const [a, d, sx] of [[A.morpheus, 2.1, -0.28], [A.trinity, 2.5, 0.32], [neo, 3.6, 0.7], [A.switch, 4.0, 0.02], [A.apoc, 3.5, -0.7]]) { const p = mark(g, gc, gy, 42, d, sx * wide); a.place(p, yawTo(p, [-8.9, 0, 7.6])); }
         A.cypher.place([-8.9, 0, 7.6], yawTo([-8.9, 0, 7.6], A.morpheus.pos)); A.cypher.turn(A.morpheus); A.morpheus.turn(A.cypher, true);
-        drift(g, gc, local(gc, gy, 0, -0.2, 3), { fov: 42, push: 0.06 }); lit(g, { side: -1, k: 1.1, ang: 80, r: 1.6, pool: 0.5, poolW: 1.5 });
+        drift(g, gc, local(gc, gy, 0, -0.2, 3), { fov: 42, push: 0.06 }); lit(g, { side: -1, k: 1.2, ang: 80, r: 1.6, pool: 0.2, poolW: 1.5 });
         await say(g, 'bricked.1');
         for (const id of ['apoc', 'switch', 'trinity']) { A[id].hold('pistol'); A[id].anim('draw'); }
         g.sfx('cock');

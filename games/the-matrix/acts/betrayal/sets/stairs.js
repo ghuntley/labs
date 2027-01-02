@@ -38,7 +38,7 @@ P.base = 2;
 P.item('cables', 1.2, -5.0, [0.9, 0.25, 0.8], 0.3, { solid: false });
 P.item('scaffold', 1.9, -5.3, [1.0, 2.2, 0.5], S, { mat: 'metal' });
 P.light([-1.6, 4.6, -7.6], '#f0e4c8', 11, 7, { target: [0.4, 2, -6.6], angle: 0.9, penumbra: 0.7, volumetric: 0.2, zone: 'cat' });
-P.light([0.8, 3.4, -6.2], '#e0e4d0', 1.6, 4, { volumetric: 0, zone: 'cat' });
+P.light([0.2, 3.0, -7.6], '#e0e4d0', 3.5, 4, { volumetric: 0, zone: 'cat' });   // lifts the wall behind the cat
 
 // Eighth-floor vestibule.
 P.room('vest8', 0, 5.9, 3, 9, 3.2, { y: 4, wall: 'panel_old', floor: 'carpet_dirty', ceil: 'plaster_dirty', skip: 'n', style: 'grand' });

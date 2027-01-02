@@ -2,7 +2,7 @@
 import * as THREE from '../../../vendor/three.module.min.js';
 import { RoomEnvironment } from '../../../vendor/addons/environments/RoomEnvironment.js';
 import { canvasTex, once, decalMat, trimCache, dropCached } from './decals.js';
-import { surface } from './surface.js';
+import { surface, texCap } from './surface.js';
 export { THREE, canvasTex, once };
 
 const DIR = 'assets/betrayal/';
@@ -26,10 +26,8 @@ const mats = new Map(), texs = new Map(), models = new Map();
 let epoch = 0, chapter = null, users = 0, idleT = 0, host = null, swept = false, hooked = null;
 const IDLE_MS = 20000;
 
-/** Longest side kept for normal and surface maps: smaller on phones and low tiers. */
-const dataCap = q => (q?.detail < 2 ? 256 : q?.handheld ? Math.min(512, q.dataSize || 512) : q?.texSize);
 function texture(V, name, o) {
-  if (!texs.has(name)) texs.set(name, V.assets.texture(`${DIR}tex/${name}.webp`, o).then(t => shrink(t, o.srgb || name.startsWith('marks') ? V.q?.texSize : dataCap(V.q))).catch(e => { texs.delete(name); throw e; }));
+  if (!texs.has(name)) texs.set(name, V.assets.texture(`${DIR}tex/${name}.webp`, o).then(t => shrink(t, texCap(name, V.q))).catch(e => { texs.delete(name); throw e; }));
   return texs.get(name);
 }
 /** Keep decoded textures within the tier's limit on small devices. */
