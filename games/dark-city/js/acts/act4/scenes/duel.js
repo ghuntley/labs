@@ -1,5 +1,5 @@
-import { restage, cmds, say, over, place, pose, act, show, hide, cam, set, shift, city, sfx, fx, music, all, seq, shake, flash, debris, strain, lift, glide, heard,
-  shot, close, mid, low, two, orbit, track, duelCam, look2, mood, actor, quiet } from '../stage.js';
+import { restage, cmds, over, place, pose, act, show, hide, cam, set, shift, city, sfx, fx, music, all, seq, shake, flash, debris, strain, glide, heard,
+  shot, close, orbit, track, duelCam, look2, mood, actor, quiet } from '../stage.js';
 
 const topple = i => [city('p' + i, b => ({ h: b.h * 0.5, damage: 1, lean: 0.3, twist: 0.5 }), 3, { bg: true, sfx: 'collapse', shake: 0.4 }),
   g => { if (g.fast) return; const b = g.city.get('p' + i); g.emit('fx', { name: 'explosion', pos: [b.x, b.top, b.z], scale: 6 }); g.emit('debris', { pos: [b.x, b.top, b.z], kind: 'stone', count: 24, size: 2 }); }];
@@ -8,26 +8,6 @@ const air = { fit: false };
 const mended = g => { const m = g.things.mend; m.n = (m.n || 0) + 1; g.exec({ set: ['mend', m.n / 5], dur: 2, bg: true }); };
 
 export default {
-  'duel/below': s => restage(s, {
-    beats: {
-      1: b => ({ ...b, cam: orbit('me', [3.2, 2.2], [1.6, 0.8], 0.4, 1.4, { dur: 5, fov: 50, roll: 0.12 }) }),
-      2: cmds(actor('me', { fixed: false }), place('me', 'foot', { pose: null }), set('slab', 1, 0.4), debris([0, 1, -4], 'metal', 24), shake(0.7), fx('shockwave', 'me', 4),
-        cam(low('me', { ang: 0.5, dist: 3.5, seek: true, push: -0.3, dur: 2 })), act('me', 'tuneBurst'),
-        glide('book', [0, 3, -14], 1.2), pose('book', 'float'), set('engine', 2, 2, { bg: true }), sfx('machineStart')),
-      4: cmds(hide(['f1', 'f2', 'f3', 'f4', 'f5']), 'free:2'),
-      6: b => ({ ...b, cmds: [cam(mid('schreber', { from: 'me', ang: 0.5, seek: true })), ...b.cmds] }),
-      7: b => ({ ...b, cmds: [cam(two('me', 'book', { seek: true, dist: 12, up: -0.8, fov: 55 })), ...b.cmds] }),
-      10: b => ({ ...b, cam: duelCam('me', 'book', { ang: 2.3, k: 0.9, up: 0.8, bias: true, roll: 0.06 }) }),
-      11: cmds(cam('vast'), pose('me', 'float'), pose('book', 'float'), sfx('collapse'), shake(1), debris([0, 20, 0], 'stone', 40, 1), fx('shockwave', [0, 2, 1], 8),
-        all(lift('me', 30, 4, { ease: 'in' }), lift('book', 34, 4, { ease: 'in' }), seq(0.5, say('rise', { cam: 'vast' }))), flash(1, 0xa0c0ff)),
-    },
-    say: {
-      free: { 1: close('me', { abs: 0.6, dist: 1.3, up: 1.0, drop: 0, push: 0.25, dur: 2.5, roll: 0.1 }), 2: mid('schreber', { from: 'me', ang: 0.4, seek: true, roll: -0.08 }) },
-      freed: { 1: close('schreber', { from: 'me', ang: 0.4, seek: true }) },
-      book1: { 1: low('book', { from: 'me', ang: 0.35, dist: 2.6, push: 0.25, dur: 4, roll: -0.08 }), 2: close('me', { from: 'book', ang: -0.35, up: -0.25, push: 0.2, dur: 3 }) },
-    },
-  }),
-
   'duel/sky': s => restage(s, {
     beats: {
       0: cmds(place('me', [3, 5, 8, 3.14]), place('book', [-3, 8, -6, 0]), cam('burst'), sfx('collapse'), sfx('impact'), fx('shockwave', [0, 10, 0], 12), fx('explosion', [0, 6, 0], 4), debris([0, 15, 0], 'stone', 40, 2), shake(0.8),

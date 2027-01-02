@@ -55,7 +55,7 @@ export function frame(id, o = {}) {
     const h = headOf(a);
     if (base === null || t < last || o.track) {
       const f = o.from && who(g, o.from);
-      base = o.abs ?? ((f ? yawTo(a.p, f.p) : a.faceTo ?? a.yaw) + (o.ang ?? 0.4));
+      base = o.abs ?? ((f ? yawTo(a.p, f.p) : o.from && g.things[o.from] ? yawTo(a.p, g.pos(o.from)) : a.faceTo ?? a.yaw) + (o.ang ?? 0.4));
       if (o.seek && rig?.around) base = seek(g, rig, h, base, o.dist ?? 1.8, o.up ?? 0, [0, 0.35, -0.35, 0.7, -0.7, 1.1, -1.1, 1.6, -1.6], [a]);
     }
     last = t;

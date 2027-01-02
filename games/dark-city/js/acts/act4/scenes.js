@@ -8,5 +8,6 @@ import fringe from './scenes/fringe.js';
 import orbit from './scenes/orbit.js';
 import lessons from './scenes/lessons.js';
 import shared from './scenes/shared.js';
+import below from './scenes/below.js';
 
-export default { ...edge, ...canal, ...duel, ...dawn, ...station, ...rooms, ...fringe, ...orbit, ...lessons, ...shared };
+export default { ...edge, ...canal, ...duel, ...dawn, ...station, ...rooms, ...fringe, ...orbit, ...lessons, ...shared, ...below };
