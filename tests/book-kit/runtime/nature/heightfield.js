@@ -53,12 +53,16 @@ export function decodeTerrain(pack, offset = [0, 0, 0]) {
   const F = new Field(m.nx, m.nz, cell, c[0] - m.sizeM[0] / 2 + (offset[0] || 0), c[1] - m.sizeM[1] / 2 + (offset[2] || 0), data);
   F.meta = m;
   if (pack.arrays.masks) { const r = m.maskRes || Math.round(Math.sqrt(pack.arrays.masks.length / 4)); F.masks = { res: r, data: pack.arrays.masks }; }
+  if (pack.arrays.cover) F.cover = { res: m.maskRes || Math.round(Math.sqrt(pack.arrays.cover.length / 4)), data: pack.arrays.cover, x0: F.x0, z0: F.z0, x1: F.x1, z1: F.z1 };
   return F;
 }
 
+// Land cover baked into a pack: channel 0 forest, 1 rock, 2 alt, 3 scree.
+export function coverAt(F, ch, x, z) { return maskAt(F, ch, x, z, F.cover); }
+
 // channel 0 flow, 1 moisture, 2 sediment, 3 ao
-export function maskAt(F, ch, x, z) {
-  const { res, data } = F.masks;
+export function maskAt(F, ch, x, z, src = F.masks) {
+  const { res, data } = src;
   const fx = clamp((x - F.x0) / (F.x1 - F.x0) * res - 0.5, 0, res - 1.001), fz = clamp((z - F.z0) / (F.z1 - F.z0) * res - 0.5, 0, res - 1.001);
   const i = fx | 0, j = fz | 0, u = fx - i, v = fz - j, k = (j * res + i) * 4 + ch, r = res * 4;
   return ((data[k] * (1 - u) + data[k + 4] * u) * (1 - v) + (data[k + r] * (1 - u) + data[k + r + 4] * u) * v) / 255;

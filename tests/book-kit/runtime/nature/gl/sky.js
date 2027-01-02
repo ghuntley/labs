@@ -43,13 +43,13 @@ float sat(float v) { return clamp(v, 0.0, 1.0); }
 vec4 weatherAt(vec2 xz) {
   vec2 p = (xz + uWind.xy) / uCloud2.w;
   vec4 a = textureLod(uWeather, p, 0.0);
-  vec4 b = textureLod(uWeather, mat2(0.6, 0.8, -0.8, 0.6) * p * 2.7 + 0.37, 0.0);
-  return vec4(a.r * 0.82 + b.r * 0.18, a.g, b.b, a.a);
+  vec4 b = textureLod(uWeather, mat2(0.6, 0.8, -0.8, 0.6) * p * 2.3 + 0.37, 0.0);
+  return vec4(a.r * 0.75 + b.r * 0.25, a.g, b.b, a.a);
 }
 float coverAt(vec4 w) {
   float c = uCloud.x;
-  float f = (w.r - 0.5) * 1.35 + 0.5;
-  return sat((f - (1.0 - c)) / mix(0.25, 0.45, c) + c * c * 0.3);
+  float f = (w.r - 0.5) * 1.5 + 0.5;
+  return sat((f - (0.93 - c)) / mix(0.28, 0.5, c) + c * c * c * 0.4);
 }
 float density(vec3 p, float h, bool cheap) {
   if (h <= 0.0 || h >= 1.0) return 0.0;
@@ -57,25 +57,30 @@ float density(vec3 p, float h, bool cheap) {
   float cov = coverAt(w);
   if (cov <= 0.001) return 0.0;
   float shape = uCloud2.x;
-  // cumulus: domed tops that rise with local coverage; stratus: even slab
-  float top = mix(0.75, mix(0.3, 1.0, sat(cov * (0.3 + 0.9 * w.g * w.g + 0.2 * w.b))), shape);
-  float bot = smoothstep(0.0, mix(0.2, 0.07, shape), h);
+  // cumulus: flat base and a dome that rises with local coverage; stratus: even slab
+  float top = mix(0.8, 0.3 + 0.7 * pow(cov, 0.9) * (0.4 + 0.8 * w.g), shape);
+  top = min(top, 1.0);
   float hn = h / top;
-  if (hn >= 1.0) return 0.0;
-  vec3 q = (p + vec3(uWind.x, 0.0, uWind.y)) / (3.4 * uCloud2.y);
-  q.xz += h * 0.25; q.y -= uWind.z;
+  if (hn >= 1.15) return 0.0;
+  float bot = smoothstep(0.0, mix(0.2, 0.06, shape), h);
+  vec3 q = (p + vec3(uWind.x, 0.0, uWind.y)) / (2.6 * uCloud2.y);
+  q.xz += h * 0.12; q.y -= uWind.z;
   vec4 n = texture(uShape, q);
   float wf = n.g * 0.625 + n.b * 0.25 + n.a * 0.125;
-  float base = n.r * 0.55 + wf * 0.45;
-  // erode more toward the top so towers narrow
-  float thr = 1.0 - cov * mix(1.0, 0.9, shape) + hn * hn * mix(0.5, 0.6, shape);
-  float c = sat((base * bot + (1.0 - bot) * 0.0 - thr * 0.85) * 3.0) * bot;
-  c *= sat(cov * 3.0);
+  float base = n.r * 0.45 + wf * 0.55;
+  // dimensional profile: full in the core, falling off to the sides and the top
+  float prof = sat(cov * 2.2) * (1.0 - smoothstep(mix(0.5, 0.25, shape), 1.1, hn));
+  float c = sat((base - (1.0 - prof) * 0.9 - 0.05) * 2.6) * bot;
   if (cheap || c <= 0.0) return c;
-  vec4 dn = texture(uShape, q * 4.7 + vec3(0.0, -uWind.z * 2.0, 0.0));
+  vec3 dq = q * 3.3 + vec3(0.0, -uWind.z * 2.0, 0.0) + (n.gba - 0.5) * 0.25;
+  vec4 dn = texture(uShape, dq);
   float hf = dn.g * 0.55 + dn.b * 0.3 + dn.a * 0.15;
-  float er = mix(hf, 1.0 - hf, sat(h * 8.0));
-  return sat(remap(c, er * 0.6, 1.0, 0.0, 1.0));
+  float hf2 = texture(uShape, dq * 2.9 + 0.31).g;
+  hf = hf * 0.75 + hf2 * 0.25;
+  // wispy underneath, billowy above
+  float er = mix(hf, 1.0 - hf, sat(h * 7.0));
+  c = sat(remap(c, er * 0.8, 1.0, 0.0, 1.0) * 1.6);
+  return c;
 }
 `;
 
@@ -95,42 +100,51 @@ void main() {
   vec3 L = vec3(0.0); float T = 1.0, dsum = 0.0, wsum = 0.0;
   float R = uWind.w;
   if (uCloud.x > 0.001) {
-    float t0 = shell(d, uCloud.y), t1 = min(shell(d, uCloud.y + uCloud.z), t0 + 14.0);
+    float t0 = shell(d, uCloud.y), t1 = min(shell(d, uCloud.y + uCloud.z), t0 + 16.0);
     if (t0 < uMarch.w) {
       int N = int(uMarch.x);
       float dt = (t1 - t0) / float(N);
+      float fine = max(min(dt, 0.045 * 64.0 / float(N)), dt * 0.3);
       float j = hash(gl_FragCoord.xy + uMarch.z);
-      float sigma = 60.0 * uCloud.w;
+      float sigma = 70.0 * uCloud.w;
       float t = t0 + dt * j;
-      for (int i = 0; i < 160; i++) {
-        if (i >= N || T < 0.01) break;
+      int empty = 4;
+      for (int i = 0; i < 220; i++) {
+        if (i >= N * 2 || t > t1 || T < 0.01) break;
         vec3 p = d * t; float alt = length(p + vec3(0.0, R + 0.05, 0.0)) - R;
         float h = (alt - uCloud.y) / uCloud.z;
+        if (empty > 3) {
+          if (density(p, h, true) > 0.0) { t = max(t0, t - dt * (1.0 - j * 0.3)); empty = 0; }
+          else t += dt;
+          continue;
+        }
         float den = density(p, h, false);
+        float st_ = max(fine, t * 0.004 * 64.0 / float(N));
         if (den > 0.002) {
-          float od = 0.0, ls = 0.05, lt = 0.0;
+          empty = 0;
+          float od = 0.0, ls = 0.025, lt = 0.0;
           for (int k = 0; k < 8; k++) {
             if (float(k) >= uMarch.y) break;
             vec3 lp = p + uCSunDir * (lt + ls * 0.5);
             float lh = (length(lp + vec3(0.0, R + 0.05, 0.0)) - R - uCloud.y) / uCloud.z;
-            od += density(lp, lh, k > 1) * ls; lt += ls; ls *= 2.0;
+            od += density(lp, lh, k > 2) * ls; lt += ls; ls *= 2.1;
           }
           od *= sigma;
           float ms = 0.0, a = 1.0, b = 1.0, c = 1.0;
-          for (int o = 0; o < 6; o++) { ms += a * exp(-od * b) * phase(cth, c); a *= 0.72; b *= 0.4; c *= 0.6; }
-          float powder = mix(1.0, 0.4 + 0.6 * (1.0 - exp(-den * sigma * 0.15)), 1.0 - sat(cth));
-          vec3 S = uCSun * ms * powder * 1.25;
-          S += mix(uCAmbBot, uCAmbTop, sat(sqrt(h * 1.5))) * mix(1.0, 0.6, sat(den * 1.5));
-          float ext = den * sigma, st = exp(-ext * dt);
+          for (int o = 0; o < 6; o++) { ms += a * exp(-od * b) * phase(cth, c); a *= 0.62; b *= 0.42; c *= 0.6; }
+          float powder = mix(1.0, 0.35 + 0.65 * (1.0 - exp(-den * sigma * 0.12)), 1.0 - sat(cth));
+          vec3 S = uCSun * ms * powder * 1.7;
+          S += mix(uCAmbBot, uCAmbTop, sat(sqrt(h * 1.6))) * mix(1.0, 0.55, sat(den * 1.5));
+          float ext = den * sigma, st = exp(-ext * st_);
           L += T * S * (1.0 - st);
           dsum += T * (1.0 - st) * t; wsum += T * (1.0 - st);
           T *= st;
-        }
-        t += dt;
+        } else empty++;
+        t += st_;
       }
       if (wsum > 0.0) {
         float dist = dsum / wsum, A = 1.0 - T;
-        float ap = 1.0 - exp(-dist / 45.0);
+        float ap = 1.0 - exp(-dist / 40.0);
         ap = max(ap, smoothstep(uMarch.w * 0.5, uMarch.w, dist));
         L = L * uCTint * (1.0 - ap) + sky * ap * A;
       }
@@ -142,9 +156,10 @@ void main() {
     vec2 q = mat2(0.8, 0.6, -0.6, 0.8) * p / 45.0;
     vec4 w0 = textureLod(uWeather, q * 0.5, 0.0);
     vec2 wq = q + (w0.g - 0.5) * 0.1;
+    wq += (textureLod(uWeather, q * 1.7 + 0.2, 0.0).g - 0.5) * 0.05;
     float c = textureLod(uWeather, wq, 0.0).a;
-    float fine = texture(uShape, vec3(wq * vec2(3.0, 9.0), 0.3)).r * 0.6 + texture(uShape, vec3(wq * vec2(7.0, 20.0), 0.6)).r * 0.4;
-    c = smoothstep(0.0, 1.0, (c * (0.55 + 0.9 * fine) - (0.85 - uCloud2.z)) * 2.0) * 0.32 * (1.0 - smoothstep(40.0, 140.0, t));
+    float fine = texture(uShape, vec3(wq * vec2(2.0, 6.0), 0.3)).r * 0.6 + texture(uShape, vec3(wq * vec2(5.0, 14.0), 0.6)).r * 0.4;
+    c = smoothstep(0.0, 1.0, (c * (0.6 + 0.8 * fine) - (0.8 - uCloud2.z)) * 1.6) * 0.3 * (1.0 - smoothstep(40.0, 140.0, t));
     vec3 cl = uCSun * (0.12 + phase(cth, 0.8) * 1.0) + uCAmbTop * 0.8;
     L += T * cl * c * uCTint; T *= 1.0 - c;
   }
@@ -153,7 +168,7 @@ void main() {
 
 const BLUR = /* glsl */`
 varying vec2 vUv; uniform sampler2D uSrc; uniform vec2 uDir;
-void main() { vec4 c = texture2D(uSrc, vUv) * 0.4; c += (texture2D(uSrc, vUv + uDir) + texture2D(uSrc, vUv - uDir)) * 0.24; c += (texture2D(uSrc, vUv + uDir * 2.0) + texture2D(uSrc, vUv - uDir * 2.0)) * 0.06; gl_FragColor = c; }`;
+void main() { vec4 c = texture2D(uSrc, vUv) * 0.5; c += (texture2D(uSrc, vUv + uDir) + texture2D(uSrc, vUv - uDir)) * 0.25; gl_FragColor = c; }`;
 
 const SHADOW = /* glsl */`
 ${SKY_COMMON}${CLOUD}

@@ -19,6 +19,11 @@ uniform vec4 uAer;                 // rock layer, 1/size, ground layer, 1/size (
 uniform vec3 uAerA, uAerB;         // 1 / mean albedo
 uniform vec4 uGDry;                // dry grass rgb, dryness
 uniform float uShadowR;
+uniform vec4 uCliff;               // relief depth / size, bump, ledge cover, contrast
+uniform vec4 uForm;                // formation tint rgb, height where it begins
+uniform vec4 uForm2;               // formation blend width, macro tone, scrub amount, scrub scale
+uniform vec3 uScrub, uCrownA;
+uniform vec4 uCrown;               // layer, 1/forest size, scrub start, 1/scrub size
 ${NOISE}${WEATHER}
 
 vec4 ctl(vec2 uv, float l) { return texture(uTC, vec3(uv, l)); }
@@ -82,6 +87,45 @@ TS layerAt(int l, vec3 P, vec3 dPx, vec3 dPy, vec3 N, float v, float farK, bool 
   o.a = A.rgb * uLay[l].rgb; o.h = A.a; o.n = pert; o.r = uLay2[l].z > 0.0 ? uLay2[l].z : B.z; o.ao = B.a;
   return o;
 }
+
+#if NT_CLIFF
+// One projection of the cliff wall texture. Returns albedo and height; pert in tangent space; sh = self shadow.
+void cliffTap(vec2 uv, vec2 dx, vec2 dy, vec3 Lt, float L, out vec4 A, out vec3 T, out float ao, out float sh) {
+  A = textureGrad(uTA, vec3(uv, L), dx, dy);
+  vec4 B = textureGrad(uTN, vec3(uv, L), dx, dy);
+  vec2 t = B.xy * 2.0 - 1.0; T = vec3(t.x, -t.y, sqrt(max(1.0 - dot(t, t), 0.05))); ao = B.a; sh = 1.0;
+#if NT_CLIFF > 1
+  if (Lt.z > 0.02) {
+    // march toward the sun through the wall's relief
+    float k = uCliff.x / max(Lt.z, 0.15); float occ = 0.0;
+    for (int i = 1; i <= 5; i++) {
+      float d = float(i * i) * 0.0016 + 0.002;
+      float h = textureGrad(uTA, vec3(uv + Lt.xy * d, L), dx * 2.0, dy * 2.0).a;
+      occ = max(occ, ((h - A.a) * k - d) / (d * 0.5 + 0.002));
+    }
+    sh = 1.0 - nSat(occ) * 0.85;
+  }
+#endif
+}
+// Biplanar cliff sample. uv runs right and down as seen from outside.
+void cliffAt(vec3 P, vec3 dPx, vec3 dPy, vec3 N, float sc, vec2 o, vec3 Ls, out vec4 A, out vec3 pert, out float ao, out float sh) {
+  float L = uAer.x;
+  vec2 w = abs(N.xz) + 1e-4; w = w * w; w = w * w; w /= w.x + w.y;
+  A = vec4(0.0); pert = vec3(0.0); ao = 0.0; sh = 0.0; float ws = 0.0;
+  vec4 a; vec3 t; float q, s;
+  if (w.x > 0.1) {
+    float sg = N.x > 0.0 ? -1.0 : 1.0; vec2 m = vec2(sg, -1.0) * sc;
+    cliffTap(P.zy * m + o, dPx.zy * m, dPy.zy * m, vec3(Ls.z * sg, -Ls.y, abs(Ls.x) * step(0.0, Ls.x * N.x)), L, a, t, q, s);
+    A += a * w.x; pert += vec3(0.0, -t.y, t.x * sg) * w.x; ao += q * w.x; sh += s * w.x; ws += w.x;
+  }
+  if (w.y > 0.1) {
+    float sg = N.z > 0.0 ? 1.0 : -1.0; vec2 m = vec2(sg, -1.0) * sc;
+    cliffTap(P.xy * m + o + 0.37, dPx.xy * m, dPy.xy * m, vec3(Ls.x * sg, -Ls.y, abs(Ls.z) * step(0.0, Ls.z * N.z)), L, a, t, q, s);
+    A += a * w.y; pert += vec3(t.x * sg, -t.y, 0.0) * w.y; ao += q * w.y; sh += s * w.y; ws += w.y;
+  }
+  A /= ws; pert /= ws; ao /= ws; sh /= ws;
+}
+#endif
 
 float caustic(vec2 p, float t) {
   vec2 i = p; float c = 1.0;
@@ -187,11 +231,50 @@ if (uRule.w > 0.0) {
   float sx_ = abs(N.x) / (abs(N.x) + abs(N.z) + 1e-4);
   float streak = mix(texture(uTN0, vec2(P.x * 0.012, P.y * 0.0015)).b, texture(uTN0, vec2(P.z * 0.012 + 0.5, P.y * 0.0015)).b, sx_);
   band *= mix(1.0, 0.65 + 0.55 * streak, 0.8);
+#if NT_CLIFF
+  alb *= mix(vec3(1.0), band, uRule.w * (0.5 * rockW + 0.15 * (1.0 - rockW)));
+#else
   alb *= mix(vec3(1.0), band, uRule.w * (rockW + 0.2 * (1.0 - rockW)));
+#endif
 }
 
 vec3 pert = A.n;
-float relief = 0.0;
+float relief = 0.0, cliffSh = 1.0;
+
+#if NT_CLIFF
+// landscape-scale walls take over from the close rock texture
+float wallK = rockW * smoothstep(8.0, 60.0, dist) * (1.0 - smoothstep(0.72, 0.9, N.y));
+if (wallK > 0.01) {
+  vec3 Ls = kitSunDir();
+  vec4 a1; vec3 p1; float o1, s1;
+  float big = smoothstep(250.0, 1400.0, dist);
+  cliffAt(P, dPx, dPy, N, uAer.y, vec2(0.0), Ls, a1, p1, o1, s1);
+  if (big > 0.01) {
+    vec4 a2; vec3 p2; float o2, s2;
+    cliffAt(P, dPx, dPy, N, uAer.y * 0.31, vec2(0.53, 0.21), Ls, a2, p2, o2, s2);
+    float k = big * 0.65;
+    a1 = mix(a1, a2, k); p1 = mix(p1, p2 * 1.2 + p1 * 0.5, k); o1 = mix(o1, o2, k); s1 = mix(s1, s2, k);
+  }
+  vec3 ratio = a1.rgb * uAerA;
+  ratio = max(1.0 + (ratio - 1.0) * uCliff.w, 0.15);
+  vec3 wall = uAvg[2] * ratio;
+  // broad tonal drift across the massif
+  wall *= 1.0 + (m2.r - 0.5) * uForm2.y + (m2.g - 0.5) * uForm2.y * vec3(0.3, 0.0, -0.3);
+  if (uForm.w < 1e5) {
+    float fk = smoothstep(uForm.w - uForm2.x, uForm.w + uForm2.x, P.y + (m2.b - 0.5) * uForm2.x * 3.0 + (a1.a - 0.5) * uForm2.x);
+    wall *= mix(vec3(1.0), uForm.rgb, fk);
+  }
+  vec3 wn = normalize(N + p1 * uCliff.y);
+  // soil and scrub lodge on ledges
+  float ledge = smoothstep(0.45, 0.8, wn.y + (m1.g - 0.5) * 0.5 + (m3.b - 0.5) * 0.3) * uCliff.z;
+  wall = mix(wall, uScrub * (0.6 + 0.8 * m3.r), ledge);
+  alb = mix(alb, wall, wallK);
+  pert = mix(pert, p1 * uCliff.y + pert * 0.3 * (1.0 - big), wallK);
+  A.ao = mix(A.ao, o1, wallK); A.r = mix(A.r, 0.88, wallK);
+  cliffSh = mix(1.0, s1, wallK);
+  relief = (a1.a - 0.5) * wallK;
+}
+#endif
 
 // aerial-scale structure for the middle and far distance
 #if NT_AER
@@ -202,6 +285,15 @@ if (aerK > 0.01) {
   float L = isRock ? uAer.x : uAer.z, sc = isRock ? uAer.y : uAer.w;
   float big = smoothstep(300.0, 1500.0, dist);
   vec4 a1, b1; vec3 p2;
+#if NT_CLIFF
+  if (isRock) {
+    // gentler rock seen from above
+    float s3 = uAer.y * 1.3;
+    a1 = textureGrad(uTA, vec3(P.xz * s3, L), dPx.xz * s3, dPy.xz * s3); b1 = textureGrad(uTN, vec3(P.xz * s3, L), dPx.xz * s3, dPy.xz * s3);
+    vec2 t = b1.xy * 2.0 - 1.0; p2 = vec3(t.x, 0.0, -t.y);
+    aerK *= 1.0 - wallK;
+  }
+#else
   if (isRock) {
     aerK *= smoothstep(40.0, 250.0, dist);
     vec3 w = pow(abs(N), vec3(4.0)); w /= w.x + w.y + w.z;
@@ -216,7 +308,9 @@ if (aerK > 0.01) {
       vec4 a2 = textureGrad(uTA, vec3(P.zy * vec2(s4, -s4), L), dPx.zy * s4, dPy.zy * s4) * w.x + textureGrad(uTA, vec3(P.xz * s4, L), dPx.xz * s4, dPy.xz * s4) * w.y + textureGrad(uTA, vec3(P.xy * vec2(s4, -s4), L), dPx.xy * s4, dPy.xy * s4) * w.z;
       a1 = mix(a1, a2, big * 0.6);
     }
-  } else {
+  }
+#endif
+  else {
     a1 = textureGrad(uTA, vec3(P.xz * sc, L), dPx.xz * sc, dPy.xz * sc); b1 = textureGrad(uTN, vec3(P.xz * sc, L), dPx.xz * sc, dPy.xz * sc);
     if (big > 0.01) {
       float s3 = sc * 0.21; mat2 R = mat2(0.8, 0.6, -0.6, 0.8);
@@ -229,7 +323,7 @@ if (aerK > 0.01) {
   alb *= aerMod;
   pert += p2 * aerK * (isRock ? 1.1 : 0.7);
   A.ao *= mix(1.0, b1.a, aerK * 0.8);
-  relief = (a1.a - 0.5) * aerK;
+  relief += (a1.a - 0.5) * aerK;
   // snow thins over ribs of rock
   if (snowW > 0.01 && c1.g < 0.98) { float bare = smoothstep(0.1, 0.35, relief + (1.0 - c1.g) * 0.6) * snowW; alb = mix(alb, uAvg[2] * aerMod, bare); }
 }
@@ -259,6 +353,34 @@ if (uGrassP.y > 0.0) {
 }
 s.custom1.y = gk;
 
+#if NT_CROWNS
+// vegetation beyond the reach of real plants: whole crowns appear as cover rises
+{
+  float fc = canopy * smoothstep(uGrassP.z * 0.7, uGrassP.z, dist) * uGrassP.w;
+  float sc = 0.0;
+  if (uForm2.z > 0.0) sc = uForm2.z * (1.0 - rockW * 0.9) * (1.0 - snowW) * (1.0 - c1.r) * (1.0 - c0.b) * (0.3 + 1.4 * nSat(c3.b * 0.6 + m1.g * 0.6 + m2.g * 0.4 - 0.3)) * smoothstep(uCrown.z * 0.6, uCrown.z, dist);
+  bool forest = fc > sc;
+  float amt = forest ? nSat(fc * 1.15) : nSat(sc);
+  if (amt > 0.01) {
+    float k = forest ? uCrown.y : uCrown.w;
+    vec2 q = P.xz * k; vec2 gx = dPx.xz * k, gy = dPy.xz * k;
+    vec4 ca = textureGrad(uTA, vec3(q, uCrown.x), gx, gy), cb = textureGrad(uTN, vec3(q, uCrown.x), gx, gy);
+    float px = smoothstep(0.012, 0.05, max(length(gx), length(gy)));
+    float cov = mix(1.0 - smoothstep(amt - 0.04, amt + 0.04, ca.a), amt * 0.85, px);
+    if (forest) cov = max(cov, smoothstep(0.6, 1.0, amt));
+    vec3 Ls = kitSunDir(); vec2 sd = Ls.xz / max(Ls.y, 0.3) * 0.018;
+    float sa = textureGrad(uTA, vec3(q + sd, uCrown.x), gx, gy).a;
+    float shade = (1.0 - smoothstep(amt - 0.04, amt + 0.04, sa)) * (1.0 - px);
+    vec3 cc = (forest ? uCanopy : uScrub) * clamp(ca.rgb * uCrownA, 0.4, 1.8) * (0.8 + 0.4 * m2.r);
+    cc *= mix(vec3(1.0), vec3(1.2, 1.08, 0.85), m2.g * 0.5);
+    alb = mix(alb, cc, cov); A.r = mix(A.r, 0.95, cov); A.ao = mix(A.ao, cb.a, cov);
+    vec2 t = cb.xy * 2.0 - 1.0;
+    pert = mix(pert, vec3(t.x, 0.0, -t.y) * 1.3, cov);
+    s.custom1.z = max(shade * (1.0 - cov) * 0.75, cov * (1.0 - cb.a) * 0.8);
+    gk *= 1.0 - cov; s.custom1.y = gk;
+  }
+}
+#else
 // distant forest canopy painted on the ground
 float fc = canopy * smoothstep(uGrassP.z * 0.7, uGrassP.z, dist) * uGrassP.w;
 if (fc > 0.01) {
@@ -274,6 +396,9 @@ if (fc > 0.01) {
   pert = mix(pert, vec3(0.0), k);
 }
 
+#endif
+float fcK = canopy * smoothstep(uGrassP.z * 0.7, uGrassP.z, dist) * uGrassP.w;
+
 // weather
 float wet = max(max(c1.b, kitWet()), uWeatherN.y) * (1.0 - snowW);
 if (uWeatherN.x > 0.0) alb = mix(alb, vec3(0.32, 0.25, 0.18), uWeatherN.x * smoothstep(0.5, 0.95, N.y) * (0.5 + 0.5 * m3.r) * 0.7);
@@ -286,11 +411,11 @@ if (wet > 0.0) {
 s.Ng = N;
 s.N = normalize(N + pert * (1.0 - 0.3 * farK * (1.0 - rockW)));
 s.albedo = alb; s.rough = clamp(A.r, 0.05, 1.0);
-float occ = mix(1.0, c2.b, 0.9) * (1.0 - 0.45 * canopy * (1.0 - fc));
+float occ = mix(1.0, c2.b, 0.9) * (1.0 - 0.45 * canopy * (1.0 - fcK));
 s.ao = A.ao * occ;
 s.specular = mix(0.8, 0.3, grassW);
 // baked terrain shadow reaches beyond the cascades
-s.sunVis = c2.a * mix(1.0, 0.35, canopy * smoothstep(uShadowR * 0.6, uShadowR, dist) * (1.0 - fc)) * (1.0 - s.custom1.z);
+s.sunVis = c2.a * cliffSh * mix(1.0, 0.35, canopy * smoothstep(uShadowR * 0.6, uShadowR, dist) * (1.0 - fcK)) * (1.0 - s.custom1.z);
 
 // under water: caustics and absorption of sunlight
 if (uRule2.w > 0.5 && P.y < uRule2.z) {
@@ -349,7 +474,7 @@ kitAmbient(s, i, diffuse, specular);
 const POROUS = { sand: 1, dirt: 1, mud: 0.8, gravel: 0.8, rock: 0.6, grass: 0.3, leaves: 0.5, snow: 0, ice: 0 };
 
 export function terrainMaterial(ctx, o) {
-  const Q = ctx.tier, L = o.tex.layers, R = o.rules, lvl = ctx.engine.q.level, aer = o.tex.aerial || [];
+  const Q = ctx.tier, L = o.tex.layers, R = o.rules, lvl = ctx.engine.q.level, aer = o.tex.aerial || [], cr = aer.find(l => l.crowns);
   const v4 = (a, b, c, d) => new THREE.Vector4(a, b, c, d), v3 = a => new THREE.Vector3(...a);
   const cosd = d => Math.cos(d * Math.PI / 180);
   const U = Object.assign(o.uniforms, {
@@ -366,15 +491,20 @@ export function terrainMaterial(ctx, o) {
     uAer: { value: aer.length ? v4(aer[0].layer, 1 / aer[0].sizeM, (aer[1] || aer[0]).layer, 1 / (aer[1] || aer[0]).sizeM) : v4(-1, 1, -1, 1) },
     uAerA: { value: v3(aer[0] ? aer[0].avg.map(c => 1 / c) : [1, 1, 1]) }, uAerB: { value: v3(aer[0] ? (aer[1] || aer[0]).avg.map(c => 1 / c) : [1, 1, 1]) },
     uShadowR: { value: lvl ? Q.shadowRangeM : 1 },
+    uCliff: { value: v4(aer[0] ? aer[0].depthM / aer[0].sizeM : 0.05, R.cliffBump ?? 1.3, R.ledgeCover ?? 0.5, R.cliffContrast ?? 1.1) },
+    uForm: { value: v4(...(R.capTint || [1, 1, 1]), R.capM ?? 1e6) },
+    uForm2: { value: v4(R.capBlendM ?? 40, R.cliffTone ?? 0.5, R.scrub ?? 0, R.scrubM ?? 60) },
+    uCrown: { value: v4(cr ? cr.layer : 0, 1 / (R.crownM ?? 220), R.scrubFromM ?? 90, 1 / (R.scrubM ?? 90)) }, uCrownA: { value: v3(cr ? cr.avg.map(c => 1 / c) : [1, 1, 1]) },
+    uScrub: { value: v3(R.scrubColor || o.biome.canopyColor || [0.05, 0.07, 0.03]) },
     uCrag: { value: v4(R.cragM || 0, 1 / (R.cragScaleM || 14), cosd(R.rockSlopeDeg[0] + 4), cosd(R.rockSlopeDeg[1] + 14)) }, uEye: ctx.shared.uEye,
     uGrassP: o.uniforms.uGrassP || { value: v4(30, 0, 1e6, 0) },
     uWaterA: o.uniforms.uWaterA || { value: v4(0.4, 0.08, 0.05, 0) },
-        uWeatherN: ctx.shared.uWeatherN,
+    uWeatherN: ctx.shared.uWeatherN,
   });
-  const defines = { NT_ANTI: Q.antiTile, NT_TRI: Q.triplanar, NT_FAR: lvl >= 1 ? 1 : 0, NT_AER: aer.length ? 1 : 0, NT_POM: Q.pom, NT_CAUSTIC: Q.caustics, NT_SPARKLE: lvl >= 2 ? 1 : 0 };
+  const defines = { NT_ANTI: Q.antiTile, NT_TRI: Q.triplanar, NT_FAR: lvl >= 1 ? 1 : 0, NT_AER: aer.length ? 1 : 0, NT_CLIFF: aer[0]?.cliff ? (lvl >= 2 ? 2 : 1) : 0, NT_CROWNS: cr ? 1 : 0, NT_POM: Q.pom, NT_CAUSTIC: Q.caustics, NT_SPARKLE: lvl >= 2 ? 1 : 0 };
   if (o.holes) defines.NT_HOLES = 1;
   const crag = lvl >= 2 && R.cragM > 0;
-  const m = ctx.bridge.lit({ key: `terrain${lvl}${o.holes ? 'h' : ''}${aer.length ? 'a' : ''}${crag ? 'c' : ''}`, defines, uniforms: U, pars: PARS, ...(crag ? { vpars: CRAG_PARS, world: CRAG } : {}), surface: SURF, direct: DIRECT, indirect: INDIRECT, samplers: 4, avg: L[0].avg, reflections: true });
+  const m = ctx.bridge.lit({ key: `terrain${lvl}${o.holes ? 'h' : ''}${aer.length ? 'a' : ''}${defines.NT_CLIFF}${defines.NT_CROWNS}${crag ? 'c' : ''}`, defines, uniforms: U, pars: PARS, ...(crag ? { vpars: CRAG_PARS, world: CRAG } : {}), surface: SURF, direct: DIRECT, indirect: INDIRECT, samplers: 4, avg: L[0].avg, reflections: true });
   m.userData.setWater = w => { U.uRule2.value.z = w.level; U.uRule2.value.w = 1; U.uWaterA.value.set(...w.absorb, w.caustics ? 1 : 0); };
   m.userData.update = () => { U.uRule.value.set(cosd(R.rockSlopeDeg[0]), cosd(R.rockSlopeDeg[1]), R.macro, R.strata || 0); };
   return m;

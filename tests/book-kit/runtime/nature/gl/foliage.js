@@ -1,6 +1,6 @@
 // Materials for leaves, bark, rocks and impostors.
 import * as THREE from '../../three.gl.js';
-import { NOISE, WEATHER, TBN, WIND, LEAF_LIGHT, LEAF_PARS } from './common.js';
+import { NOISE, WEATHER, TBN, WIND, LEAF_LIGHT, LEAF_PARS, CANOPY_LIGHT, CANOPY_PARS } from './common.js';
 import { macroNoise } from '../noise.js';
 import { TUNING } from '../tuning.js';
 
@@ -57,10 +57,79 @@ if (A.a < 0.5 + (kitNoise() - 0.5) * 0.6) discard;
 if (A.a < 0.5) discard;
 #endif
 `;
+// Canopy leaves (v2 assets): volume form plus per-leaf response.
+const CANOPY_SURF = `
+vec4 A = texture(uA, vNUv);
+vec3 fn = normalize(cross(dFdx(s.P), dFdy(s.P)));
+float facing = abs(dot(fn, s.V));
+A.a *= mix(0.3, 1.0, smoothstep(0.06, 0.35, facing));
+${ALPHA}
+vec3 N = normalize(vNatN);
+vec3 alb = A.rgb * vNCol.rgb * uTint;
+alb = nSeason(mix(vec3(nLum(alb)), alb, ${f(TUNING.leafSaturation)}), fract(vNCol.r * 3.7 + vNCol.g * 5.1));
+float tr = uFol.x; vec3 pn = vec3(0.0); float jit = 0.5;
+#ifdef NF_NM
+vec3 nm = texture(uNm, vNUv).xyz; tr *= nm.z;
+vec2 tn = nm.xy * 2.0 - 1.0;
+pn = nPerturb(fn, s.P, vNUv, tn) - fn;
+jit = nSat(0.5 + tn.x * 1.3 + tn.y * 0.7);
+#else
+jit = nSat(nLum(A.rgb) * 9.0 - 0.1);
+#endif
+// leaves mostly face up and out; the map tilts each one
+vec3 nl = normalize(N * 0.7 + fn * 0.25 + vec3(0.0, 0.3, 0.0) + pn * 1.8);
+// leaves deeper in the spray were baked darker; they also sit in the shade of those in front
+float relief = clamp(nLum(A.rgb) * uFol2.z, 0.3, 1.8); relief = clamp(1.0 + (relief - 1.0) * 1.1, 0.4, 1.4);
+s.rough = uFol.y;
+float wet = max(kitWet(), uWeatherN.y); alb *= 1.0 - 0.25 * wet; s.rough = mix(s.rough, 0.25, wet);
+float sn = nSnowMask(max(max(kitSnow(), uWeatherN.z), uFol.z), N.y * 0.5 + 0.5, fract(A.g * 37.0));
+alb = mix(alb, vec3(0.8, 0.83, 0.88), sn); tr *= 1.0 - sn;
+float ao = vNCol.a, open = nSat((ao - 0.25) / 0.75);
+vec3 L = kitSunDir();
+// beyond the shadow maps the crown shades itself
+float self_ = smoothstep(-0.7, 0.6, dot(N, L) + (jit - 0.5) * 0.5) * mix(0.35, 1.0, open);
+float vis = self_; nDeep = self_;
+#if !defined(KIT_HOST)
+#ifdef KIT_SHADOWS
+{
+  // every leaf looks up the shadow a little apart, which breaks up the outline of the cards
+  float reach = uFol2.x;
+  vec2 k0 = kit_sunShadow2(s.P + L * (reach * (0.05 + jit * relief * 0.6)), L);
+  nSunC = kitSunColor() * kit_sunMask(s.P);
+  vis = k0.x - (1.0 - k0.y) * (1.0 - self_);
+#if KIT_Q >= 3
+  float k1 = k0.y > 0.0 && k0.x < 0.9 ? kit_sunShadow2(s.P + L * (reach * (2.5 + jit * 2.0)), L).x : 1.0;
+  nDeep = max(vis, mix(self_, max(k1 * 0.5, 0.12 * open), k0.y));
+#else
+  nDeep = max(vis, self_ * 0.35 * open);
+#endif
+}
+#else
+nSunC = kitSun(s.P, L).unshadowed;
+#endif
+s.sunVis = 0.0;
+#endif
+s.N = N; s.Ng = N; s.albedo = alb; s.ao = mix(0.38, 1.0, open * open * (3.0 - 2.0 * open)) * mix(0.7, 1.1, nSat(relief - 0.3)); s.specular = uFol2.y;
+s.custom0 = vec4(tr * mix(0.5, 1.0, open), open, vNSun, relief);
+s.custom1 = vec4(nl, vis);`;
+
 export function leafMaterial(ctx, o) {
   const Q = ctx.tier;
+  if (o.v === 2) {
+    const U = { uA: { value: o.map }, uNm: { value: o.nmap || o.map }, uFol: { value: new THREE.Vector4(o.translucency ?? 1, o.roughness ?? 0.5, o.snow ?? 0, o.wind ?? 1) },
+      uFol2: { value: new THREE.Vector4(o.small ? 0.2 : 0.6, o.gloss ?? 1, 1 / Math.max(0.01, o.avg ? 0.2126 * o.avg[0] + 0.7152 * o.avg[1] + 0.0722 * o.avg[2] : 0.06), 0) },
+      uTint: { value: new THREE.Vector3(...(o.tint || [1, 1, 1])).multiplyScalar(o.gain ?? TUNING.canopyAlbedoGain) }, uSeason: { value: new THREE.Vector4(...(o.season || [0, 0, 0, 0])) }, ...ctx.shared };
+    const defines = { NF_WIND: 1 }; if (o.small) defines.NF_SMALL = 1; if (Q.foliageNormal && o.nmap) defines.NF_NM = 1;
+    return ctx.bridge.lit({
+      key: 'canopy', defines, uniforms: U, attrs: ATTR, varyings: VARY, vpars: VPARS, world: VERT, params: { tint: 'uTint' },
+      pars: `uniform sampler2D uA, uNm; uniform vec4 uFol, uFol2; uniform vec3 uTint;\n${NOISE}${WEATHER}${TBN}${SEASON}${CANOPY_PARS}`,
+      surface: CANOPY_SURF, direct: CANOPY_LIGHT.direct, indirect: CANOPY_LIGHT.indirect,
+      spars: 'uniform sampler2D uA;', shadow: 'if (texture(uA, vNUv).a < 0.45) discard;',
+      side: THREE.DoubleSide, backLight: true, samplers: 2, avg: o.avg, bake: o.bake, cutaway: o.cutaway ?? true,
+    });
+  }
   const U = { uA: { value: o.map }, uNm: { value: o.nmap || o.map }, uFol: { value: new THREE.Vector4(o.translucency ?? 1, o.roughness ?? 0.55, o.snow ?? 0, o.wind ?? 1) },
-    uTint: { value: new THREE.Vector3(...(o.tint || [1, 1, 1])) }, uSeason: { value: new THREE.Vector4(...(o.season || [0, 0, 0, 0])) }, ...ctx.shared };
+    uTint: { value: new THREE.Vector3(...(o.tint || [1, 1, 1])).multiplyScalar(o.gain ?? TUNING.leafAlbedoGain) }, uSeason: { value: new THREE.Vector4(...(o.season || [0, 0, 0, 0])) }, ...ctx.shared };
   const defines = { NF_WIND: 1 }; if (o.small) defines.NF_SMALL = 1; if (o.card) defines.NF_CARD = 1; if (Q.foliageNormal && o.nmap) defines.NF_NM = 1;
   return ctx.bridge.lit({
     key: 'leaf', defines, uniforms: U, attrs: ATTR, varyings: VARY, vpars: VPARS, world: VERT,
@@ -88,11 +157,11 @@ float wet = max(kitWet(), uWeatherN.y); alb *= 1.0 - 0.25 * wet; s.rough = mix(s
 float sn = nSnowMask(max(max(kitSnow(), uWeatherN.z), uFol.z), N.y * 0.5 + 0.5, fract(A.g * 37.0));
 alb = mix(alb, vec3(0.8, 0.83, 0.88), sn); tr *= 1.0 - sn;
 float ao = vNCol.a;
-s.N = N; s.Ng = normalize(mix(N, kitSunDir(), 0.5)); s.albedo = alb * ${f(TUNING.leafAlbedoGain)}; s.ao = mix(0.3, 1.0, ao); s.specular = 0.6;
+s.N = N; s.Ng = normalize(mix(N, kitSunDir(), 0.5)); s.albedo = alb; s.ao = mix(0.3, 1.0, ao); s.specular = 0.6;
 s.custom0 = vec4(tr * mix(0.4, 1.0, ao), ao, vNSun * mix(0.55, 1.0, smoothstep(0.25, 0.85, ao)), 1.0);`,
     direct: LEAF_LIGHT.direct, indirect: LEAF_LIGHT.indirect,
     spars: 'uniform sampler2D uA;', shadow: 'if (texture(uA, vNUv).a < 0.5) discard;',
-    side: THREE.DoubleSide, backLight: true, samplers: 2, avg: o.avg, bake: o.bake,
+    side: THREE.DoubleSide, backLight: true, samplers: 2, avg: o.avg, bake: o.bake, cutaway: o.cutaway ?? true,
   });
 }
 
@@ -110,8 +179,8 @@ vec3 nm = texture(uNm, vNUv).xyz; s.N = nPerturb(s.N, s.P, vNUv, (nm.xy * 2.0 - 
 #endif
 nWet(alb, s.rough, max(kitWet(), uWeatherN.y), 0.8);
 alb = mix(alb, vec3(0.8, 0.83, 0.88), nSnowMask(max(max(kitSnow(), uWeatherN.z), uFol.z), s.N.y, 0.4));
-s.albedo = alb; s.ao = vNCol.a; s.sunVis = vNSun * mix(0.5, 1.0, vNCol.a); s.specular = 0.7;`,
-    samplers: 2, avg: o.avg, bake: o.bake,
+s.albedo = alb; s.ao = vNCol.a; s.sunVis = vNSun * mix(0.4, 1.0, smoothstep(0.35, 1.0, vNCol.a)); s.specular = 0.5;`,
+    samplers: 2, avg: o.avg, bake: o.bake, cutaway: o.cutaway ?? true,
   });
 }
 
@@ -158,7 +227,7 @@ float sea = 1.0 - smoothstep(0.3, 2.2, s.P.y - uSeaN + (nz.r - 0.5) * 1.2);
 nWet(alb, s.rough, max(max(kitWet(), uWeatherN.y), sea * 0.8), 0.8);
 alb = mix(alb, vec3(0.8, 0.83, 0.88), nSnowMask(max(kitSnow(), uWeatherN.z), up, nz.g));
 s.albedo = alb; s.ao = vNCol.a * (1.0 - vNCol.g * 0.3); s.sunVis = vNSun;`,
-    samplers: 3, avg: o.avg, bake: o.bake,
+    samplers: 3, avg: o.avg, bake: o.bake, cutaway: o.cutaway ?? true,
   });
 }
 
@@ -166,10 +235,10 @@ s.albedo = alb; s.ao = vNCol.a * (1.0 - vNCol.g * 0.3); s.sunVis = vNSun;`,
 // uImp[layer] = (centre y, half size, 0, 0). Frames: 4x4, two rings of 8.
 export function impostorMaterial(ctx, o) {
   const n = o.frames.length;
-  const U = { uIA: { value: o.a }, uIN: { value: o.n }, uImp: { value: o.frames.map((fr, i) => new THREE.Vector4(fr.center[1], fr.half, i % o.grid[0], Math.floor(i / o.grid[0]))) }, uImpG: { value: new THREE.Vector2(1 / o.grid[0], 1 / o.grid[1]) }, uEye: ctx.shared.uEye, uSeason: { value: new THREE.Vector4(...(o.season || [0, 0, 0, 0])) }, uFol: { value: new THREE.Vector4(o.translucency ?? 0.6, 0, 0, 0) }, ...ctx.shared };
-  const blend = ctx.engine.q.level >= 2;
+  const U = { uIA: { value: o.a }, uIN: { value: o.n }, uImp: { value: o.frames.map((fr, i) => new THREE.Vector4(fr.center[1], fr.half, (i % o.grid[0]) + Math.floor(i / o.grid[0]) * 64, fr.gain ?? TUNING.leafAlbedoGain)) }, uImpG: { value: new THREE.Vector2(1 / o.grid[0], 1 / o.grid[1]) }, uEye: ctx.shared.uEye, uSeason: { value: new THREE.Vector4(...(o.season || [0, 0, 0, 0])) }, uFol: { value: new THREE.Vector4(o.translucency ?? 0.6, 0, 0, 0) }, ...ctx.shared };
+  const blend = ctx.engine.q.level >= 2, v2 = o.oct && o.frames.some(fr => fr.v2);
   return ctx.bridge.lit({
-    key: 'imp' + n, defines: { NI_N: n, ...(blend ? { NI_BLEND: 1 } : {}), ...(o.oct ? { NI_OCT: 1 } : {}) }, uniforms: U,
+    key: 'imp' + n, defines: { NI_N: n, ...(blend ? { NI_BLEND: 1 } : {}), ...(o.oct ? { NI_OCT: 1 } : {}), ...(v2 ? { NI_V2: 1 } : {}) }, uniforms: U,
     attrs: { iA: 'vec4', iB: 'vec4', iC: 'vec3' }, varyings: { vI0: 'vec4', vI1: 'vec4', vI2: 'vec4' },
     vpars: `uniform vec4 uImp[NI_N]; uniform vec2 uImpG; uniform vec3 uEye;`,
     world: `
@@ -192,10 +261,11 @@ float fi = az / 6.2831853 * 8.0; fi = mod(fi + 16.0, 8.0);
 float f0 = floor(fi), f1 = mod(f0 + 1.0, 8.0), fb = fi - f0;
 vec2 q = vec2(position.x * 0.5 + 0.5, 0.5 - position.y * 0.5) * 0.98 + 0.01;
 f0 += ring * 8.0; f1 += ring * 8.0;
-vI0 = (vec4((vec2(mod(f0, 4.0), floor(f0 / 4.0)) + q) / 4.0, (vec2(mod(f1, 4.0), floor(f1 / 4.0)) + q) / 4.0) + fr.zwzw) * uImpG.xyxy;
+vec2 cellI = vec2(mod(fr.z, 64.0), floor(fr.z / 64.0 + 0.01));
+vI0 = (vec4((vec2(mod(f0, 4.0), floor(f0 / 4.0)) + q) / 4.0, (vec2(mod(f1, 4.0), floor(f1 / 4.0)) + q) / 4.0) + cellI.xyxy) * uImpG.xyxy;
 vI1 = vec4(iB.y, fb, cos(iB.x), sin(iB.x));
-vI2 = vec4(iC, iB.z);`,
-    pars: `uniform sampler2D uIA, uIN; uniform vec4 uFol;\n${NOISE}${WEATHER}${SEASON}${LEAF_PARS}`,
+vI2 = vec4(iC * fr.w, iB.z);`,
+    pars: `uniform sampler2D uIA, uIN; uniform vec4 uFol;\n${NOISE}${WEATHER}${SEASON}${v2 ? CANOPY_PARS : LEAF_PARS}`,
     surface: `
 #ifdef NI_BLEND
 vec4 A0 = texture(uIA, vI0.xy), A1 = texture(uIA, vI0.zw);
@@ -219,10 +289,28 @@ float leafy = nSat((A.g - A.r) * 30.0 + 0.3);
 vec3 alb = A.rgb * vI2.rgb;
 alb = nSeason(mix(vec3(nLum(alb)), alb, ${f(TUNING.leafSaturation)}), fract(vI2.r * 7.0));
 alb = mix(alb, vec3(0.8, 0.83, 0.88), nSnowMask(max(kitSnow(), uWeatherN.z), n.y * 0.5 + 0.5, 0.5) * 0.8);
+#ifdef NI_V2
+{
+  // the same model as the meshes these replace, so the switch does not show
+  float open = nSat((ao - 0.25) / 0.75);
+  float jit = nSat(0.5 + (n.x - n.z) * 0.8 + fract(A.g * 91.7) * 0.5 - 0.25);
+  float relief = 0.85 + 0.3 * jit;
+  float self_ = smoothstep(-0.7, 0.6, dot(n, kitSunDir()) + (jit - 0.5) * 0.4) * mix(0.35, 1.0, open);
+  nDeep = self_;
+#ifndef KIT_HOST
+  vec3 Ls = kitSunDir(); nSunC = kitSunColor() * kit_sunMask(s.P); s.sunVis = 0.0;
+  float vis = min(self_, kit_sunShadow2(s.P + Ls * 4.0, Ls).x); nDeep = max(vis, self_ * 0.3); self_ = vis;
+#endif
+  s.N = n; s.Ng = n; s.albedo = alb; s.ao = mix(0.38, 1.0, open * open * (3.0 - 2.0 * open)); s.rough = 0.6; s.specular = 0.4;
+  s.custom0 = vec4(uFol.x * 1.4 * leafy * mix(0.5, 1.0, open), open, vI2.a, relief);
+  s.custom1 = vec4(normalize(n + vec3(0.0, 0.3, 0.0)), self_);
+}
+#else
 // stands in for the crown's own shadow
 float self_ = smoothstep(-0.6, 0.5, dot(n, kitSunDir()));
-s.N = n; s.Ng = n; s.albedo = alb * ${f(TUNING.leafAlbedoGain)}; s.ao = mix(0.3, 1.0, ao); s.rough = 0.7; s.specular = 0.3;
-s.custom0 = vec4(uFol.x * leafy, ao, vI2.a * mix(0.55, 1.0, smoothstep(0.25, 0.85, ao)) * mix(0.45, 1.0, self_), 0.0);`,
-    direct: LEAF_LIGHT.direct, indirect: LEAF_LIGHT.indirect, side: THREE.DoubleSide, backLight: true, samplers: 2, avg: o.avg, castShadow: false,
+s.N = n; s.Ng = n; s.albedo = alb; s.ao = mix(0.3, 1.0, ao); s.rough = 0.7; s.specular = 0.3;
+s.custom0 = vec4(uFol.x * leafy, ao, vI2.a * mix(0.55, 1.0, smoothstep(0.25, 0.85, ao)) * mix(0.45, 1.0, self_), 0.0);
+#endif`,
+    direct: v2 ? CANOPY_LIGHT.direct : LEAF_LIGHT.direct, indirect: v2 ? CANOPY_LIGHT.indirect : LEAF_LIGHT.indirect, side: THREE.DoubleSide, backLight: true, samplers: 2, avg: o.avg, castShadow: false,
   });
 }

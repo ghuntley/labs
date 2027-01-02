@@ -50,7 +50,7 @@ export function createGrass(ctx, land, o, parent) {
   const res = Math.min(512, C.res), data = new Uint8Array(res * res * 4), st = C.res / res, base = new Float32Array(res * res);
   for (let j = 0; j < res; j++) for (let i = 0; i < res; i++) {
     const k = (Math.floor(j * st) * C.res + Math.floor(i * st)) * 4, x = C.x0 + (i + 0.5) / res * C.size, z = C.z0 + (j + 0.5) / res * C.size, q = (j * res + i) * 4;
-    let d = o.override ? 1 - Math.max(C.L[0][k + 2], C.L[1][k + 1]) / 255 : C.L[1][k + 3] / 255;
+    let d = o.override ? 1 - Math.max(C.L[0][k + 2], C.L[1][k + 1], C.L[0][k + 1], C.L[1][k]) / 255 : C.L[1][k + 3] / 255;
     if (o.mask) d *= o.mask(x, z);
     if (o.exclude) d *= 1 - o.exclude(x, z);
     const can = C.L[3][k] / 255, moist = C.L[3][k + 2] / 255;

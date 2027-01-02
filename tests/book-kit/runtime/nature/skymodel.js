@@ -5,7 +5,7 @@ import { clamp, lerp, smooth, D2R, dirArr, anglesOf, rgb, kelvin, merge, lum, eq
 
 const CLOUDS = { coverage: 0.4, type: 'cumulus', baseM: 1400, thicknessM: 1600, density: 1, cirrus: 0.12, speedMps: 8, shadows: true, tint: [1, 1, 1], seed: 1, scale: 1 };
 export const CLOUD_TYPES = {
-  cumulus: { baseM: 1300, thicknessM: 1500, density: 1, shape: 0.8 },
+  cumulus: { baseM: 1400, thicknessM: 1300, density: 1, shape: 0.8 },
   stratocumulus: { baseM: 900, thicknessM: 900, density: 1, shape: 0.45 },
   stratus: { baseM: 500, thicknessM: 700, density: 1.2, shape: 0.1 },
   cumulonimbus: { baseM: 1000, thicknessM: 5000, density: 1.4, shape: 1 },
@@ -255,7 +255,7 @@ export class SkyModel {
       sunDir: sdir, trueSunDir: keyDir, sunColor: k.color, sunIntensity: k.intensity, sunSizeDeg: isMoon ? 0.5 : key.sizeDeg, moon: isMoon,
       suns: [{ dir: sdir, ...k, sizeDeg: key.sizeDeg }, ...others.map(s => ({ dir: s.dir, ...split(scale3(s.light, directK)), sizeDeg: s.sizeDeg }))],
       sky: amb, ground, zenith: zen, horizon: hor,
-      fog: { color: fogCol, sunColor: fogSun, density, heightM: F.heightM ?? 0, falloff: F.falloff ?? 1 / Math.max(150, Math.min(1500, A.p.mieHeightKm * 400)), anisotropy: F.anisotropy ?? 0.6, sunScatter: F.sunScatter ?? 1 },
+      fog: { color: fogCol, sunColor: fogSun, density, heightM: F.heightM ?? 0, falloff: F.falloff ?? 1 / Math.max(300, Math.min(3000, A.p.mieHeightKm * 1000)), anisotropy: F.anisotropy ?? 0.6, sunScatter: F.sunScatter ?? 1 },
       exposure, ev: Math.log2(exposure), night: this.night, cloudCover: cover, sunThrough: 1 - block,
     };
     this.state.sh = shFromEquirect(this.environment({ width: 64 }));

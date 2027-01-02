@@ -6,9 +6,9 @@ import { standIn, standInLeaf } from './standin.js';
 
 // Generic ids resolve to the biome's own set when that is installed.
 const THEMED = { desert: { boulder: 'boulder_desert', rock_slab: 'slab_desert', outcrop: 'outcrop_desert', cliff_face: 'cliff_desert', pebbles: 'pebbles_desert' }, coast: { boulder: 'boulder_coast', rock_slab: 'boulder_coast', outcrop: 'outcrop_coast', grass_tuft: 'marram' } };
-THEMED.temperate = { grass_tuft: 'meadow_tuft' };
+for (const b of ['temperate', 'meadow', 'boreal', 'autumn', 'jungle', 'swamp', 'tundra', 'alpine', 'alien']) THEMED[b] = { grass_tuft: 'meadow_tuft' };
 THEMED.mars = THEMED.wasteland = THEMED.savanna = THEMED.desert; THEMED.volcanic = THEMED.glacier = THEMED.coast;
-const ALIAS = { fir: 'spruce', larch: 'spruce', scots_pine: 'pine', redwood: 'spruce', cypress: 'spruce', maple: 'beech', ash: 'oak', willow: 'birch', poplar: 'birch', apple: 'oak', olive: 'juniper', acacia: 'oak',
+const ALIAS = { fir: 'spruce', larch: 'spruce', scots_pine: 'pine', redwood: 'spruce', cypress: 'pine', pinyon: 'juniper', herb: 'meadow_tuft', maple: 'beech', ash: 'oak', willow: 'birch', poplar: 'birch', apple: 'oak', olive: 'juniper', acacia: 'oak',
   bracken: 'fern', poppy: 'flowers_mixed', lupin: 'flowers_mixed', reeds: 'marram', cattail: 'marram', heather: 'sage', cliff_face: 'outcrop', erratic: 'boulder', scree: 'rock_slab', kapok: 'beech', fig: 'oak' };
 
 export function resolveId(assets, id, biome) {
@@ -37,17 +37,17 @@ export function createModels(ctx) {
   const plain = (rel, srgb, repeat = true, max = maxTex) => once(texs, rel + srgb + repeat, async () => { const t = await assets.tex(rel, { srgb, repeat, max }); if (t) ctx.texBytes += t.image.width * t.image.height * 5.33; return t; });
 
   function material(family, p, o) {
-    const key = JSON.stringify([family, p.kind, p.tex, p.translucency, o]);
+    const key = JSON.stringify([family, p.kind, p.tex, p.translucency, p.gain, p.tint, p.v, p.rough, p.v ? p.avg : 0, o]);
     return once(mats, key, async () => {
       const info = assets.info(p.tex) || {};
       let m;
       if (p.kind === 'leaf') {
         const size = Math.min(info.res || 1024, Math.max(512, maxTex));
         const [map, nmap] = p.tex ? await Promise.all([cutoutTex(`tex/${p.tex}_a.webp`, size), ctx.tier.foliageNormal ? plain(`tex/${p.tex}_n.webp`, false, false, 1024) : null]) : [assets.own(standInLeaf(p.leaf)), null];
-        m = ctx.gfx.leafMaterial(ctx, { map: map || assets.own(standInLeaf()), nmap, translucency: p.translucency ?? 1, avg: p.avg, ...o });
+        m = ctx.gfx.leafMaterial(ctx, { map: map || assets.own(standInLeaf()), nmap, translucency: p.translucency ?? 1, avg: p.avg, gain: p.gain, tint: p.tint, v: p.v, roughness: p.rough, ...o });
       } else if (p.kind === 'bark') {
         const [map, nmap] = info.id ? await Promise.all([plain(`tex/${p.tex}_a.webp`, true, true, Math.min(maxTex, 1024)), plain(`tex/${p.tex}_n.webp`, false, true, 512)]) : [solid(p.avg || [0.12, 0.1, 0.08]), null];
-        m = ctx.gfx.barkMaterial(ctx, { map, nmap, avg: info.avg || p.avg, wind: o.wind });
+        m = ctx.gfx.barkMaterial(ctx, { map, nmap, avg: info.avg || p.avg, wind: o.wind, tint: p.tint });
       } else {
         const [map, nmap] = info.id ? await Promise.all([plain(`tex/${p.tex}_a.webp`, true, !!p.triplanar, Math.min(maxTex, 1024)), plain(`tex/${p.tex}_n.webp`, false, !!p.triplanar, Math.min(maxTex, 1024))]) : [solid(p.avg || [0.2, 0.19, 0.17]), null];
         m = ctx.gfx.rockMaterial(ctx, { map, nmap, triplanar: !!p.triplanar, sizeM: (info.sizeM || 4) * 1.3, avg: info.avg || p.avg, ...o });
@@ -91,7 +91,7 @@ export function createModels(ctx) {
           const g = new THREE.BufferGeometry(); g.attributes = { ...base.attributes };
           g.setIndex(new THREE.BufferAttribute(n < 65536 ? Uint16Array.from(D.index.subarray(s, s + c)) : D.index.slice(s, s + c), 1));
           g.boundingSphere = sphere; assets.own(g);
-          return { geometry: g, material: gm[gi], tris: c / 3, kind: D.groups[gi].params.kind };
+          return { geometry: g, material: gm[gi], tris: c / 3, kind: D.groups[gi].params.kind, v2: D.groups[gi].params.v === 2 };
         }).filter(Boolean));
         variants.push({ heightM: v.heightM ?? b[4], radiusM: v.radiusM ?? Math.max(b[3], b[5]), trunkM: v.trunkM || 0, lods, D });
       }

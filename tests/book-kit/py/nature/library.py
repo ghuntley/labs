@@ -1,12 +1,11 @@
 """Builds nature library content and its manifest.
 
-  python -m nature.library build [terrain|tex|plants|rocks|all] [--only id,id]
+  python -m nature.library build [tex|cliffs|foliage|plants|rocks|terrain|all] [--only id,id]
   python -m nature.library manifest
   python -m nature.library publish <dir>      # tar archives + catalog.json
 """
-import argparse, glob, json, os, sys, tarfile, time
-import numpy as np
-from .common import OUT, WORK, out_path, kitpack, smooth
+import argparse, glob, json, os, tarfile, time
+from .common import OUT, WORK, out_path, kitpack
 
 
 def record(meta, root=None):
@@ -29,84 +28,72 @@ def manifest(root=None):
 
 
 # ------------------------------------------------------------------ terrains
-def _save_pair(id, far, near, biome, tags, view=None):
-    from . import terrain as T
-    files = []
+def _save_pair(id, far, near, biome, tags, view=None, credits=(), step=None):
     near.meta['far'] = id + '_far'
     if view: near.meta['view'] = view
     for tid, t, mr in ((id + '_far', far, 512), (id, near, 512)):
-        f = f'terrain/{tid}.bin'; b = t.save(out_path(f), mr)
+        f = f'terrain/{tid}.bin'; b = t.save(out_path(f), mr, step and (step[0] if tid != id else step[1]))
         t.preview(os.path.join(WORK, tid + '.jpg'))
         record(dict(id=tid, kind='terrain', file=f, files=[f], bytes=b, biome=biome, shape=t.shape, sizeM=t.size, tags=tags,
-                    deps=[id + '_far'] if tid == id else [], credits=[]))
+                    deps=[id + '_far'] if tid == id else [], credits=list(credits)))
         print(tid, b // 1024, 'KB', f'{t.height.min():.0f}..{t.height.max():.0f}')
 
 
-def t_meadow_valley():
-    from . import terrain as T, noise as N
-    far = T.generate('vista', 12000, 1024, seed=5, relief=1500)
-    c = float(far.sample([0], [0])[0]); far.height -= c
-
-    def shape(X, Z, h):
-        # gentle swells and a shallow swale for the path
-        return h + N.fbm(X / 70, Z / 70, 3, 4) * 2.2 + N.fbm(X / 14, Z / 14, 4, 3) * 0.25
-    near = T.refine(far, 1024, 1024, seed=5, center=(0, -200), detail=0.5, drops=0.3, shape_fn=shape)
-    _save_pair('meadow_valley', far, near, 'temperate', ['temperate', 'valley'])
+def _site(id, biome, tags):
+    def run():
+        from . import sites, dem
+        far, near = getattr(sites, id)()
+        _save_pair(id, far, near, biome, tags, credits=[dem.CREDIT], step=(0.12, 0.015))
+    return run
 
 
-def t_red_canyon():
-    from . import terrain as T, noise as N
-    S = 5000
-    far = T.generate('canyon', S, 1024, seed=8, relief=280, width=0.03, wall=1.5, layers=5, wander=0.05, buttes=8, steep=0.12)
-    zc = 300.0; xc = float(T._valley_axis(np.array([[zc]]), S, 8, 0.05)[0, 0])
-    c = float(far.sample([xc], [zc])[0]); far.height -= c
-    far_c = (round(xc), zc - 150)
-
-    def shape(X, Z, h):
-        # drifted sand, low ledges of bedrock and a braided wash on the floor
-        floor = 1 - smooth(8, 30, h)
-        drift = N.fbm(X / 60, Z / 45, 3, 4) * 2.2
-        ledge = smooth(0.12, 0.2, N.fbm(X / 50, Z / 50, 9, 4)) * 1.6 + smooth(0.3, 0.36, N.fbm(X / 50, Z / 50, 9, 4)) * 1.4
-        wash = -1.2 * (1 - smooth(0.0, 0.08, np.abs(N.fbm(X / 160, Z / 400, 12, 3))))
-        return h + (drift + ledge + wash) * floor + N.fbm(X / 40, Z / 40, 3, 4) * 0.8 * (1 - floor)
-    near = T.refine(far, 1024, 1024, seed=8, center=far_c, detail=0.8, drops=0.4, shape_fn=shape)
-    _save_pair('red_canyon', far, near, 'desert', ['desert', 'canyon'], view=[xc, zc])
+TERRAINS = dict(meadow_valley=_site('meadow_valley', 'temperate', ['temperate', 'valley']), red_canyon=_site('red_canyon', 'desert', ['desert', 'canyon']), north_coast=_site('north_coast', 'coast', ['coast']))
 
 
-def t_north_coast():
-    from . import terrain as T, noise as N
-    S = 6000
-    far = T.generate('coast', S, 1024, seed=4, relief=420, beach_w=90, beach_s=0.045, cliffs=0.9, cliff_h=0.2, drops=0.5, strength=0.6)
-    # find the shoreline on x = 0
-    zs = np.linspace(-600, 900, 600); hs = far.sample(np.zeros_like(zs), zs)
-    zc = float(zs[np.argmax(hs > 0.5)])
-    def shape(X, Z, h):
-        # low dunes behind the beach
-        dune = (N.ridged(X / 30, Z / 30, 5, 3) - 0.3) * 2.5 * smooth(2.5, 5, h) * (1 - smooth(10, 20, h))
-        return h + dune
-    near = T.refine(far, 1024, 1024, seed=4, center=(100, round(zc) - 100), detail=0.35, drops=0.15, shape_fn=shape)
-    _save_pair('north_coast', far, near, 'coast', ['coast'], view=[0, zc])
+def _jobs(what):
+    if what == 'tex':
+        from . import textures as X
+        return {**{i: (lambda i=i: X.process(i)) for i in X.T}, **{i: (lambda i=i: X.procedural(i)) for i in X.PROC}}
+    if what == 'cliffs':
+        from . import cliffs as X
+        return {**{i: (lambda i=i: X.build(i)) for i in X.KINDS}, 'crowns_aerial': X.crowns}
+    if what == 'foliage':
+        from . import foliage as X
+        return {i: (lambda i=i: X.build(i)) for i, a in X.ATLASES.items() if a.get('v2')}
+    if what == 'plants':
+        from . import tree as X
+        return {i: (lambda i=i: X.build(i)) for i in X.SPECIES}
+    if what == 'rocks':
+        from . import rock as X
+        return {i: (lambda i=i: X.build(i)) for i in X.SETS}
+    if what == 'terrain': return TERRAINS
+    raise SystemExit(f'unknown part {what}')
 
 
-TERRAINS = dict(meadow_valley=t_meadow_valley, red_canyon=t_red_canyon, north_coast=t_north_coast)
+PARTS = ('tex', 'cliffs', 'foliage', 'plants', 'rocks', 'terrain')
+# built for earlier generators; nothing in the library uses them
+RETIRED = ('foliage_temperate', 'foliage_dry', 'foliage_coast')
 
 
 def build(what, only=None):
-    if what in ('tex', 'all'):
-        from . import textures
-        for i in textures.T:
-            if not only or i in only: textures.process(i)
-    if what in ('terrain', 'all'):
-        for k, f in TERRAINS.items():
-            if not only or k in only: t = time.time(); f(); print(k, f'{time.time() - t:.0f}s')
-    manifest()
+    for part in PARTS if what == 'all' else what.split(','):
+        for k, f in _jobs(part).items():
+            if only and k not in only: continue
+            t = time.time(); f(); print(part, k, f'{time.time() - t:.0f}s', flush=True)
+        manifest()
+
+
+OWN = dict(source='nature kit', id='procedural', author='labs book-kit', licence='CC0 1.0', url='')
 
 
 def publish(dest):
     """Packs the built library into themed tar archives with a catalog."""
     os.makedirs(dest, exist_ok=True)
-    it = items(); groups = {}
+    it = {k: m for k, m in items().items() if k not in RETIRED}; groups = {}
     for k, m in it.items():
+        # plants and rocks inherit the credits of the textures they use
+        if not m.get('credits'): m['credits'] = [c for d in m.get('deps', []) for c in it.get(d, {}).get('credits', [])]
+        if not m['credits']: m['credits'] = [OWN]
         g = m.get('theme') or {'ground': 'ground', 'atlas': 'foliage', 'terrain': 'terrain'}.get(m['kind'], m['kind'])
         groups.setdefault(g, []).append(m)
     cat = {'v': 1, 'archives': {}, 'items': {}}

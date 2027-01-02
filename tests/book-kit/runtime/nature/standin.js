@@ -4,7 +4,7 @@ import { rng, makeNoise, hash } from './util.js';
 
 const ROCKS = /rock|boulder|slab|outcrop|cliff|hoodoo|scree|stack|stone|pebble|erratic|basalt|serac|ice/;
 const CONIFER = /spruce|fir|pine|larch|cypress|redwood|cedar/;
-const SMALL = /bush|shrub|fern|bracken|flower|grass|tuft|sage|gorse|reed|heather|hazel|poppy|lupin|cattail|marram/;
+const SMALL = /bush|shrub|fern|bracken|flower|grass|tuft|sage|gorse|reed|heather|hazel|poppy|lupin|cattail|marram|scrub|herb/;
 
 class Geo {
   constructor() { this.p = []; this.n = []; this.uv = []; this.c = []; this.m = []; this.w = []; this.i = [[], []]; }

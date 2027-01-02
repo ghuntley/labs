@@ -16,7 +16,7 @@ export async function createSky(ctx, desc) {
   if (view) h.root.add(view.dome);
   const listeners = new Set();
   let version = 0, envTex = null, envImg = null, sinceRefresh = 0, flashK = 0, lastFlash = -1;
-  let weather = null, windOff = [0, 0], cur = 0, slice = -1, fade = 0, cycle = 0, dirty = true, shadowAge = 1e9;
+  let cleared = false, weather = null, windOff = [0, 0], cur = 0, slice = -1, fade = 0, cycle = 0, dirty = true, shadowAge = 1e9;
   const shadowM = new THREE.Matrix4();
   const drive = k => { const d = user.drive ?? !(bridge?.host); return typeof d === 'object' ? d[k] ?? true : !!d; };
 
@@ -109,14 +109,35 @@ export async function createSky(ctx, desc) {
       U.uCloud2.value.set(C.shape, C.scale, C.cirrus, 36 * C.scale);
       U.uWind.value.w = Math.max(A.R, 2000);
       if (C.offset) { windOff = [C.offset[0] / 1000, C.offset[1] / 1000]; }
+      else if (C.clearing && !cleared) { cleared = true; windOff = findGap(C, [].concat(C.clearing === true ? [0, 0] : C.clearing)); }
       U.uCSunDir.value.fromArray(model.cloudSunDir);
       U.uCSun.value.fromArray(model.cloudSun).multiplyScalar(C.light ?? 1);
       const top = model.cloudAmbientTop, bot = model.cloudBase;
-      U.uCAmbTop.value.set(top[0] * 1.1 + 0.0, top[1] * 1.1, top[2] * 1.1);
+      const tl = lum(top); U.uCAmbTop.value.set((top[0] * 0.7 + tl * 0.3) * 1.5, (top[1] * 0.7 + tl * 0.3) * 1.5, (top[2] * 0.7 + tl * 0.3) * 1.5);
       const g = model.groundRad;
       U.uCAmbBot.value.set(bot[0] * 0.45 + g[0] * 0.3 + top[0] * 0.3, bot[1] * 0.45 + g[1] * 0.3 + top[1] * 0.3, bot[2] * 0.45 + g[2] * 0.3 + top[2] * 0.3);
       U.uCTint.value.fromArray(C.tint);
     }
+  }
+
+  // cover of the cloud field over a ground point, mirroring the shader's weather lookup
+  function fieldAt(C, x, z, ox, oz) {
+    const L = model.cloudSunDir, alt = (C.baseM + C.thicknessM * 0.3) / 1000, k = alt / Math.max(L[1], 0.12), span = 36 * C.scale, n = weather.n;
+    const at = (u, v) => weather.cov[(((Math.floor(v * n)) % n) + n) % n * n + (((Math.floor(u * n)) % n) + n) % n];
+    const u = (x / 1000 + L[0] * k + ox) / span, v = (z / 1000 + L[2] * k + oz) / span;
+    const f = at(u, v) * 0.75 + at((0.6 * u - 0.8 * v) * 2.3 + 0.37, (0.8 * u + 0.6 * v) * 2.3 + 0.37) * 0.25;
+    return (f - 0.5) * 1.5 + 0.5 - (0.93 - C.coverage);
+  }
+  // shifts the cloud field so that the sun reaches this point
+  function findGap(C, [x, z]) {
+    let best = [0, 0], lo = Infinity;
+    for (let i = 0; i < 400; i++) {
+      const a = i * 2.39996, r = 0.25 * Math.sqrt(i), ox = Math.cos(a) * r, oz = Math.sin(a) * r; let m = -9;
+      for (let j = 0; j < 9; j++) m = Math.max(m, fieldAt(C, x + ((j % 3) - 1) * 350, z + (((j / 3) | 0) - 1) * 350, ox, oz));
+      if (m < lo) { lo = m; best = [ox, oz]; }
+      if (m < -0.15) break;
+    }
+    return best;
   }
 
   function syncWind() { view.U.uWind.value.x = windOff[0]; view.U.uWind.value.y = windOff[1]; view.U.uWind.value.z = cycle * 0.002; }
@@ -137,6 +158,7 @@ export async function createSky(ctx, desc) {
   function rebuild(p, first = false) {
     user = merge(user, p);
     if (p.time !== undefined && !p.sun) delete user.sun;
+    if (p.clouds || p.sun || p.preset) cleared = false;
     if (p.preset && p.preset !== model.desc.preset) user = { ...p, drive: user.drive, parent: user.parent };
     h.desc = user; model.set(user); apply(first);
   }
@@ -149,10 +171,7 @@ export async function createSky(ctx, desc) {
     radiance: d => model.radiance(dirArr(d)),
     cloudShadowAt(x, z) {
       const C = model.desc.clouds; if (!weather || C.coverage < 0.02) return 1;
-      const L = model.cloudSunDir, alt = (C.baseM + C.thicknessM * 0.3) / 1000, k = alt / Math.max(L[1], 0.12), span = 36 * C.scale;
-      const u = (x / 1000 + L[0] * k + windOff[0]) / span, v = (z / 1000 + L[2] * k + windOff[1]) / span, n = weather.n;
-      const f = weather.cov[(((v * n) | 0) % n + n) % n * n + (((u * n) | 0) % n + n) % n];
-      const c = clamp(((f - 0.5) * 1.25 + 0.5 - (1 - C.coverage) * 1.05) / 0.3);
+      const c = clamp(fieldAt(C, x, z, windOff[0], windOff[1]) / (0.28 + 0.22 * C.coverage));
       return 1 - c * TUNING.cloudShadowStrength;
     },
     flash(k = 1) { if (engine.time - lastFlash < 0.34) return; lastFlash = engine.time; flashK = Math.max(flashK, k * (engine.comfort.flash ?? 1)); },

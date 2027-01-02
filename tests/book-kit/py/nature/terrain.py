@@ -378,8 +378,11 @@ class Terrain:
         a = self.height if a is None else a; n = a.shape[0]
         return ndimage.map_coordinates(a, [(np.asarray(z) / self.size + 0.5) * (n - 1), (np.asarray(x) / self.size + 0.5) * (n - 1)], order=1, mode='nearest')
 
-    def save(self, path, mask_res=512):
+    def save(self, path, mask_res=512, step=None):
+        """step: coarsest acceptable height quantum in metres; larger steps compress better."""
         h = self.height; lo, hi = float(h.min()), float(h.max())
+        top = 65535
+        if step: top = int(min(65535, max(1024, np.ceil((hi - lo) / step)))); hi = lo + (hi - lo) * 65535 / top
         q = np.round((h - lo) / max(1e-6, hi - lo) * 65535).astype(np.int64)
         # planar prediction, zigzag, split into byte planes
         p = np.zeros_like(q); p[1:, 1:] = q[1:, :-1] + q[:-1, 1:] - q[:-1, :-1]; p[0, 1:] = q[0, :-1]; p[1:, 0] = q[:-1, 0]
@@ -393,7 +396,12 @@ class Terrain:
             pk.meta['enc'] = 'u16'; pk.add('height', q.astype(np.uint16).ravel())
         mr = min(mask_res, h.shape[0]); pk.meta['maskRes'] = mr
         M = np.dstack([cv2.resize(a.astype(np.float32), (mr, mr), interpolation=cv2.INTER_AREA) for a in (self.flow, self.moisture, self.sediment, self.ao)])
-        pk.add('masks', (np.clip(M, 0, 1) * 255 + 0.5).astype(np.uint8).reshape(-1, 4))
+        qz = (lambda a: np.round(np.clip(a, 0, 1) * 63) * (255 / 63)) if step else (lambda a: np.clip(a, 0, 1) * 255)
+        pk.add('masks', (qz(M) + 0.5).astype(np.uint8).reshape(-1, 4))
+        if getattr(self, 'cover', None) is not None:
+            C = cv2.resize(self.cover.astype(np.float32), (mr, mr), interpolation=cv2.INTER_AREA)
+            pk.meta['cover'] = ['forest', 'rock', 'alt', 'scree']
+            pk.add('cover', (np.round(np.clip(C, 0, 1) * 63) * (255 / 63) + 0.5).astype(np.uint8).reshape(-1, 4))
         return pk.save(path)
 
     def preview(self, path, res=768):

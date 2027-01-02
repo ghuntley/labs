@@ -31,6 +31,7 @@ export const TUNING = {
 
   // vegetation
   leafAlbedoGain: 1.3,            // stands in for light bounced between leaves
+  canopyAlbedoGain: 1.15,         // the same for grown canopies
   leafSaturation: 0.9,
   windDefaultMps: 3,
   windGustM: 38,

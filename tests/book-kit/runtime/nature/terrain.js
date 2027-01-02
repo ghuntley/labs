@@ -1,7 +1,7 @@
 // Terrain handle: height sources, chunked LOD geometry, material masks and queries.
 import * as THREE from '../three.js';
 import { TUNING } from './tuning.js';
-import { Field, decodeTerrain, maskAt, shapeFn, analyse, shadowCeiling, boxBlur, RELIEF } from './heightfield.js';
+import { Field, decodeTerrain, maskAt, coverAt, shapeFn, analyse, shadowCeiling, boxBlur, RELIEF } from './heightfield.js';
 import { biomeOf, SLOTS, GROUND_FALLBACK } from './biomes.js';
 import { arrayTex, groundPixels } from './assets.js';
 import { macroNoise, fbmField, stretch } from './noise.js';
@@ -41,7 +41,7 @@ async function loadLayers(ctx, specs, extra = []) {
     let tint = rgb(s.tint);
     if (s.color) { const t = rgb(s.color); tint = tint.map((v, i) => v * t[i] / Math.max(1e-3, avg[i])); }
     (slot < specs.length ? layers : far).push({ slot: SLOTS[slot] || 'aerial', layer: l, id: s.id, tint, avg: avg.map((v, i) => v * tint[i]), sizeM: s.sizeM ?? g?.info?.sizeM ?? 3, depthM: s.depthM ?? g?.info?.depthM ?? 0.06,
-      rough: s.rough ?? 0, surface: s.surface || g?.info?.surface || fb[1], rotate: (g?.info?.tile || 'hex') === 'hex' ? 1 : 0, loaded: !!g });
+      rough: s.rough ?? 0, surface: s.surface || g?.info?.surface || fb[1], rotate: (g?.info?.tile || 'hex') === 'hex' ? 1 : 0, loaded: !!g, cliff: !!g?.info?.cliff, crowns: g?.info?.aux === 'crowns' });
   });
   ctx.assets.trim();
   const aniso = ctx.engine.q.aniso || 4;
@@ -103,7 +103,7 @@ export async function createTerrain(ctx, desc) {
   let shaped = base;
   if (modify && (paths.some(p => p.flatten) || clears.some(c => c.flatten))) {
     const mods = [];
-    for (const c of clears) if (c.flatten) { const b = c.R.box, y = c.y ?? base((b[0] + b[2]) / 2, (b[1] + b[3]) / 2), k = c.flatten === true ? 1 : c.flatten, f = c.blendM ?? 6; mods.push((x, z, h) => lerp(h, y, k * (1 - smooth(0, f, c.R.dist(x, z))))); }
+    for (const c of clears) if (c.flatten && c.R.box) { const b = c.R.box, y = c.y ?? base((b[0] + b[2]) / 2, (b[1] + b[3]) / 2), k = c.flatten === true ? 1 : c.flatten, f = c.blendM ?? 6; mods.push((x, z, h) => lerp(h, y, k * (1 - smooth(0, f, c.R.dist(x, z))))); }
     for (const p of paths) if (p.flatten) {
       const P = spline(p.points, 4), w = (p.widthM ?? 3) / 2, k = p.flatten === true ? 1 : p.flatten;
       let Y = P.map(q => base(q[0], q[1])); for (let it = 0; it < 6; it++) Y = Y.map((y, i) => (Y[Math.max(0, i - 1)] + y * 2 + Y[Math.min(Y.length - 1, i + 1)]) / 4);
@@ -161,6 +161,7 @@ export async function createTerrain(ctx, desc) {
   const hn = Math.min(res, exact ? 257 : 513);
   const nearH = near && !exact && shaped === base ? near : sampleField(nearBox, Math.min(hn, 513) | 1, heightAt);
   if (!nearH.masks) { const A = analyse(sampleField(nearBox, Math.min(128, res), (x, z) => nearH.at(x, z))); nearH.masks = A.masks; }
+  if (near?.cover && !exact && desc.landCover !== false) nearH.cover = near.cover; else if (desc.landCover === false) nearH.cover = null;
   let farH = null;
   if (farD) {
     const fbox = far ? far.bounds : [cx - farR, cz - farR, cx + farR, cz + farR];
@@ -171,7 +172,9 @@ export async function createTerrain(ctx, desc) {
 
   const used = { snow: rules.snowLineM !== undefined || desc.snowLayer || desc.paint || desc.splat, shore: water !== undefined || desc.paint || desc.splat || desc.shoreLayer, path: paths.length || clears.length || desc.paint || desc.splat || desc.pathLayer };
   const specs = SLOTS.map(s => { const k = used[s] === false && !desc.layers?.[s] ? (s === 'path' ? 'floor' : 'base') : s; const v = desc.layers?.[k] ?? biome.layers[k] ?? biome.layers.base; return typeof v === 'string' ? { id: v } : v; });
-  const tex = ctx.bridge ? await loadLayers(ctx, specs, engine.q.level >= 1 ? (desc.aerial || biome.aerial || ['rock_aerial', 'ground_aerial']) : []) : { layers: specs.map((s, i) => ({ slot: SLOTS[i], id: s.id, avg: (GROUND_FALLBACK[s.id] || GROUND_FALLBACK.soil)[0], surface: (GROUND_FALLBACK[s.id] || GROUND_FALLBACK.soil)[1], sizeM: 3 })), bytes: 0 };
+  const aerial = (desc.aerial || biome.aerial || ['rock_aerial', 'ground_aerial']).map((id, i) => (assets.has(id) ? id : i ? 'ground_aerial' : 'rock_aerial')).slice(0, 2);
+  if (aerial.length === 2 && aerial.every(id => assets.has(id))) aerial.push('crowns_aerial');
+  const tex = ctx.bridge ? await loadLayers(ctx, specs, engine.q.level >= 1 ? aerial : []) : { layers: specs.map((s, i) => ({ slot: SLOTS[i], id: s.id, avg: (GROUND_FALLBACK[s.id] || GROUND_FALLBACK.soil)[0], surface: (GROUND_FALLBACK[s.id] || GROUND_FALLBACK.soil)[1], sizeM: 3 })), bytes: 0 };
   const grassy = l => (tex.layers[l].surface === 'grass' ? 1 : 0);
 
   const splatIn = desc.splat;
@@ -184,7 +187,8 @@ export async function createTerrain(ctx, desc) {
     const a = rules.altAmount;
     o.alt = a <= 0 ? 0 : smooth(0.5 - a * 0.5 - 0.12, 0.5 - a * 0.5 + 0.12, 0.5 + n1 * 0.55 + n2 * 0.4 + (0.5 - moist) * 0.5 + sed * 0.3 - 0.1);
     o.rock = 0;
-    o.scree = clamp(smooth(rules.screeSlopeDeg[0], rules.screeSlopeDeg[1], slope + n1 * 6) * 0.9 + smooth(0.55, 0.9, flow) * (rules.flowScree ?? 0.5) + (rules.strata ? sed * 0.5 : 0));
+    if (F.cover) { o.alt = clamp(coverAt(F, 2, x, z) * (rules.altScale ?? 1)); o.rock = coverAt(F, 1, x, z); o.scree = coverAt(F, 3, x, z); }
+    else o.scree = clamp(smooth(rules.screeSlopeDeg[0], rules.screeSlopeDeg[1], slope + n1 * 6) * 0.9 + smooth(0.55, 0.9, flow) * (rules.flowScree ?? 0.5) + (rules.strata ? sed * 0.5 : 0));
     o.path = 0; o.shore = 0; o.wet = 0; o.snow = 0;
     if (water !== undefined) {
       const dy = y - water, band = rules.shoreM * (0.7 + 0.6 * (n1 + 0.5));
@@ -202,7 +206,7 @@ export async function createTerrain(ctx, desc) {
       }
       for (const oc of desc.occluders || []) { const d = Math.hypot(x - oc.x, z - oc.z) / (oc.radiusM || 2); if (d < 1.6) o.ao *= 1 - (oc.k ?? 0.5) * (1 - smooth(0.5, 1.6, d)); }
     }
-    const rk = smooth(rules.rockSlopeDeg[0], rules.rockSlopeDeg[1], slope);
+    const rk = Math.max(o.rock, smooth(rules.rockSlopeDeg[0], rules.rockSlopeDeg[1], slope));
     o.grass = g * lerp(grassy(0), grassy(1) * 0.7, o.alt) * (1 - rk) * (1 - o.scree) * (1 - smooth(0.2, 0.7, o.path)) * (1 - o.shore) * (1 - o.snow);
     if (rules.treeLineM !== undefined) o.grass *= 1 - smooth(rules.treeLineM, rules.treeLineM + 250, y) * 0.8;
     if (desc.paint) desc.paint(x, z, o);
@@ -292,8 +296,10 @@ export async function createTerrain(ctx, desc) {
   const wcx = far ? (far.x0 + far.x1) / 2 : cx, wcz = far ? (far.z0 + far.z1) / 2 : cz;
   let levels, root, index;
   const group = new THREE.Group(); h.root.add(group);
+  // selected chunks are merged into a few meshes, one per sector around the camera
+  let merged = new Map(), active = 0;
   function setupLod() {
-    for (const c of chunks.values()) { c.geometry.dispose(); group.remove(c); } chunks = new Map();
+    for (const m of merged.values()) { m.geometry.dispose(); group.remove(m); } merged = new Map(); chunks = new Map();
     G = ctx.tier.terrainGrid; cell0 = desc.cellM ?? ctx.tier.terrainCellM;
     levels = Math.max(0, Math.ceil(Math.log2(world / (G * cell0)))); root = G * cell0 * 2 ** levels;
     index = gridIndex(G);
@@ -303,7 +309,7 @@ export async function createTerrain(ctx, desc) {
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const a = j * w + i, b = a + 1, c = a + w, d = c + 1; if ((i + j) & 1) I.push(a, c, b, b, c, d); else I.push(a, c, d, a, d, b); }
     const ring = edgeRing(n), base = w * w;
     for (let e = 0; e < ring.length; e++) { const a = ring[e], b = ring[(e + 1) % ring.length], c = base + e, d = base + (e + 1) % ring.length; I.push(a, b, c, b, d, c); }
-    return new THREE.BufferAttribute(new Uint16Array(I), 1);
+    return new Uint16Array(I);
   }
   function edgeRing(n) { const w = n + 1, r = []; for (let i = 0; i < n; i++) r.push(i); for (let j = 0; j < n; j++) r.push(j * w + n); for (let i = n; i > 0; i--) r.push(n * w + i); for (let j = n; j > 0; j--) r.push(j * w); return r; }
 
@@ -329,11 +335,17 @@ export async function createTerrain(ctx, desc) {
     }
     const drop = cell * 1.5 + 0.2;
     ring.forEach((v, e) => { const k = (w * w + e) * 3; P[k] = P[v * 3]; P[k + 1] = P[v * 3 + 1] - drop; P[k + 2] = P[v * 3 + 2]; Nn[k] = Nn[v * 3]; Nn[k + 1] = Nn[v * 3 + 1]; Nn[k + 2] = Nn[v * 3 + 2]; });
+    return { P, N: Nn, box: new THREE.Box3(new THREE.Vector3(x0, lo - drop, z0), new THREE.Vector3(x0 + size, hi, z0 + size)), cast: (desc.castShadow ?? hi - lo > size * 0.08) && size < 300, used: 0, l, ix, iz };
+  }
+  function mergeChunks(list) {
+    const nv = list[0].P.length / 3, ni = index.length, P = new Float32Array(nv * 3 * list.length), Nn = new Float32Array(P.length);
+    const I = nv * list.length < 65536 ? new Uint16Array(ni * list.length) : new Uint32Array(ni * list.length), box = new THREE.Box3();
+    list.forEach((c, k) => { P.set(c.P, k * nv * 3); Nn.set(c.N, k * nv * 3); const o = k * nv, b = k * ni; for (let i = 0; i < ni; i++) I[b + i] = index[i] + o; box.union(c.box); });
     const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(Nn, 3)); g.setIndex(index);
-    g.boundingBox = new THREE.Box3(new THREE.Vector3(x0, lo - drop, z0), new THREE.Vector3(x0 + size, hi, z0 + size)); g.boundingSphere = g.boundingBox.getBoundingSphere(new THREE.Sphere());
-    const m = new THREE.Mesh(g, mat); m.matrixAutoUpdate = false; m.receiveShadow = desc.receiveShadow ?? true; m.castShadow = (desc.castShadow ?? hi - lo > size * 0.08) && size < 300;
-    m.userData.kit = { static: true }; m.userData.used = 0; m.name = 'terrain-chunk';
+    g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(Nn, 3)); g.setIndex(new THREE.BufferAttribute(I, 1));
+    g.boundingBox = box; g.boundingSphere = box.getBoundingSphere(new THREE.Sphere());
+    const m = new THREE.Mesh(g, mat); m.matrixAutoUpdate = false; m.receiveShadow = desc.receiveShadow ?? true; m.castShadow = list[0].cast;
+    m.userData.kit = { static: true }; m.name = 'terrain-chunk';
     return m;
   }
   // height range per node for distance tests
@@ -365,11 +377,26 @@ export async function createTerrain(ctx, desc) {
     };
     visit(levels, 0, 0);
     const missing = want.filter(([l, ix, iz]) => !chunks.has(l * 1e10 + ix * 1e5 + iz));
-    for (const [l, ix, iz] of missing) { if (budget-- <= 0) break; const m = buildChunk(l, ix, iz); m.visible = false; chunks.set(l * 1e10 + ix * 1e5 + iz, m); group.add(m); }
+    for (const [l, ix, iz] of missing) { if (budget-- <= 0) break; const m = buildChunk(l, ix, iz); m.used = tick; chunks.set(l * 1e10 + ix * 1e5 + iz, m); }
     if (budget < 0) { lastP.x = 1e9; return; }   // keep the old set until the new one is complete
-    for (const c of chunks.values()) c.visible = false;
-    for (const [l, ix, iz] of want) { const c = chunks.get(l * 1e10 + ix * 1e5 + iz); c.visible = true; c.userData.used = tick; }
-    if (chunks.size > want.length * 2 + 40) for (const [k, c] of chunks) if (!c.visible && tick - c.userData.used > 20) { group.remove(c); c.geometry.dispose(); chunks.delete(k); }
+    // group by the quadtree ancestor a few levels up, so groups stay stable while the camera moves
+    const sets = new Map(), up = 2;
+    for (const [l, ix, iz] of want) {
+      const c = chunks.get(l * 1e10 + ix * 1e5 + iz); c.used = tick;
+      const key = `${Math.min(levels, l + up)}:${ix >> up}:${iz >> up}:${c.cast ? 1 : 0}`;
+      (sets.get(key) || sets.set(key, []).get(key)).push(c);
+    }
+    active = want.length;
+    const next = new Map();
+    for (const [key, list] of sets) {
+      const sig = key + '|' + list.map(c => `${c.l}.${c.ix}.${c.iz}`).join();
+      let m = merged.get(sig);
+      if (m) merged.delete(sig); else { m = mergeChunks(list); group.add(m); }
+      next.set(sig, m);
+    }
+    for (const m of merged.values()) { group.remove(m); m.geometry.dispose(); }
+    merged = next;
+    if (chunks.size > want.length * 2 + 40) for (const [k, c] of chunks) if (tick - c.used > 20) chunks.delete(k);
   }
 
   const uniforms = {};
@@ -377,7 +404,7 @@ export async function createTerrain(ctx, desc) {
     if (!ctx.bridge) return;
     mat?.dispose();
     mat = ctx.gfx.terrainMaterial(ctx, { tex, ctlTex, near: cNear, far: cFar || cNear, hasFar: !!cFar, rules, biome, water, noise: macroNoise(), holes: !!desc.holes, uniforms, desc });
-    for (const c of chunks.values()) c.material = mat;
+    for (const c of merged.values()) c.material = mat;
   }
   makeMaterial(); setupLod();
 
@@ -388,6 +415,9 @@ export async function createTerrain(ctx, desc) {
     heightTexture: { texture: hTex, bounds: [cNear.x0, cNear.z0, cNear.x0 + cNear.size, cNear.z0 + cNear.size], minM: hmin, maxM: hmax, res: hr },
     control: { near: cNear, far: cFar, texture: ctlTex, dirty() { ctlDirty = true; } },
     uniforms,
+    // forest cover baked into the pack, or null when the pack has none
+    coverAt: nearH.cover || farH?.cover ? (x, z) => { const F = nearH.inside(x, z) || !farH ? nearH : farH; return F.cover ? coverAt(F, 0, x, z) : 0; } : null,
+    meta: near?.meta || null,
     raycast(o, d, maxM = 2000) {
       const O = o.isVector3 ? o : new THREE.Vector3(...o), D = (d.isVector3 ? d.clone() : new THREE.Vector3(...d)).normalize();
       let t = 0, prev = 0;
@@ -429,9 +459,9 @@ export async function createTerrain(ctx, desc) {
     setWater(w) { mat?.userData.setWater?.(w); },
     beforeRender() { if (bakeSun(false)) ctlDirty = true; if (ctlDirty) { upload(); ctlDirty = false; } select(false); },
     setTier() { makeMaterial(); setupLod(); ranges.clear(); select(true); },
-    onDispose() { for (const c of chunks.values()) c.geometry.dispose(); mat?.dispose(); tex.a?.dispose(); tex.n?.dispose(); ctlTex?.dispose(); hTex.dispose(); if (ctx.land === h) ctx.land = null; },
+    onDispose() { for (const c of merged.values()) c.geometry.dispose(); mat?.dispose(); tex.a?.dispose(); tex.n?.dispose(); ctlTex?.dispose(); hTex.dispose(); if (ctx.land === h) ctx.land = null; },
   });
-  const st = h.stats; h.stats = () => ({ ...st(), texMB: +((tex.bytes + (ctlData ? ctlData.length * 1.33 : 0) + hd.byteLength) / 1e6).toFixed(1), chunks: group.children.filter(c => c.visible).length });
+  const st = h.stats; h.stats = () => ({ ...st(), texMB: +((tex.bytes + (ctlData ? ctlData.length * 1.33 : 0) + hd.byteLength) / 1e6).toFixed(1), chunks: active });
   ctx.land = h;
   select(true);
   return h;

@@ -87,3 +87,48 @@ vec3 F = kitEnvBRDF(vec3(0.04), s.rough, nSat(dot(s.N, s.V)));
 specular += i.radiance * F * i.specOcc * s.specular * 0.35;
 `,
 };
+
+// Canopy lighting for trees. s.N is the volume normal of the crown; s.custom1.xyz the normal of the single leaf.
+// s.custom0: x translucency, y openness, z sun visibility, w relief inside the spray. s.custom1.w: sun reaching this leaf.
+export const CANOPY_PARS = /* glsl */`
+float nDeep = 1.0; vec3 nSunC = vec3(0.0);
+vec3 nCanopy(KitSurface s, vec3 L, vec3 lc, float vis, float deep, inout vec3 spec) {
+  vec3 nl = s.custom1.xyz;
+  float vol = nSat((dot(s.N, L) + 0.35) / 1.35), lf = dot(nl, L);
+  // each leaf catches the sun on its own, inside the broader form of the crown
+  float dif = vol * (0.4 + 0.95 * nSat(lf)) * s.custom0.w;
+  vec3 o = s.albedo * (dif * vis);
+  float tr = s.custom0.x;
+  float VoL = nSat(dot(s.V, -L)), v2 = VoL * VoL;
+  float back = nSat(0.35 - lf * 0.65);
+  o += s.albedo * vec3(1.35, 1.4, 0.45) * (tr * deep * (back * 0.3 + (0.25 + 0.75 * back) * (v2 * 0.6 + v2 * v2 * v2 * 1.6)));
+  vec3 H = normalize(s.V + L); float nh = nSat(dot(nl, H)), a = max(s.rough * s.rough, 0.12);
+  float fr = 0.04 + 0.5 * pow(1.0 - nSat(dot(s.V, H)), 5.0);
+  spec += lc * (min(kitD_GGX(nh, a), 6.0) * fr * 0.12 * nSat(lf) * vis * s.specular * s.custom0.w);
+  return o * lc * 0.31831;
+}
+`;
+export const CANOPY_LIGHT = {
+  direct: /* glsl */`
+#ifdef KIT_HOST
+diffuse += nCanopy(s, l.L, l.color * (l.type == KIT_SUN ? s.custom0.z : 1.0), 1.0, 1.0, specular);
+#else
+if (l.type != KIT_SUN || dot(l.L, kitSunDir()) < 0.9999) diffuse += nCanopy(s, l.L, l.color * l.diffuse, 1.0, 1.0, specular);
+#endif
+`,
+  indirect: /* glsl */`
+#ifndef KIT_HOST
+{
+  // the key light is shaded here so that light filtering through the crown survives full shadow
+  vec3 L = kitSunDir(); vec3 sc = nSunC;
+  if (sc.r + sc.g + sc.b > 0.0) diffuse += nCanopy(s, L, sc * s.custom0.z, s.custom1.w, nDeep, specular);
+}
+#endif
+vec3 E = mix(i.E, kitIrradiance(s.P, normalize(s.custom1.xyz + vec3(0.0, 0.8, 0.0))), 0.5);
+diffuse += s.albedo * E * (i.ao * 0.31831);
+// sky light passing through the leaves
+diffuse += s.albedo * vec3(1.25, 1.35, 0.55) * kitIrradiance(s.P, vec3(0.0, 1.0, 0.0)) * (s.custom0.x * 0.22 * i.ao * 0.31831 * nSat(0.6 - s.custom1.y * 0.4 + 0.3));
+vec3 F = kitEnvBRDF(vec3(0.04), s.rough, nSat(dot(s.custom1.xyz, s.V)));
+specular += i.radiance * F * (i.ao * i.ao) * s.specular * 0.25;
+`,
+};

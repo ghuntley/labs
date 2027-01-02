@@ -412,12 +412,36 @@ ATLASES = {
 }
 
 
+def _row(y, *names):
+    """One atlas row of equal cells: 'oak' or 'oak:1'."""
+    w = 4 / len(names)
+    return [(n.split(':')[0], int(n.split(':')[1]) if ':' in n else 0, k * w, y, w, 1) for k, n in enumerate(names)]
+
+
+ATLASES['canopy_temperate'] = dict(theme='temperate', size=2048, grid=(4, 4), v2=True, cells=[
+    *_row(0, 'oak', 'oak:1', 'oak_b', 'oak_b:1'), *_row(1, 'beech', 'beech:1', 'beech_b', 'beech_b:1'),
+    *_row(2, 'birch', 'birch:1', 'birch_b', 'pine_b'), *_row(3, 'spruce', 'spruce:1', 'spruce_b', 'pine')])
+
+ATLASES['canopy_under'] = dict(theme='temperate', size=2048, grid=(4, 4), v2=True, cells=[
+    *_row(0, 'bush', 'bush:1', 'bush_b', 'bush_b:1'), *_row(1, 'hazel', 'hazel:1', 'hazel_b', 'herb'),
+    *_row(2, 'sward', 'sward:1', 'sward2', 'weeds'),
+    ('fern', 0, 0, 3, 0.5, 1), ('fern', 1, 0.5, 3, 0.5, 1), ('fern', 2, 1, 3, 0.5, 1), ('fern', 3, 1.5, 3, 0.5, 1), ('flowers', 0, 2, 3), ('flowers', 1, 3, 3)])
+ATLASES['canopy_dry'] = dict(theme='desert', size=2048, grid=(4, 4), v2=True, cells=[
+    *_row(0, 'juniper', 'juniper:1', 'juniper_b', 'juniper_b:1'), *_row(1, 'sage', 'sage:1', 'sage_b', 'drygrass'),
+    *_row(2, 'scrub', 'scrub:1', 'scrub_b', 'drygrass:1'), *_row(3, 'pine', 'pine_b', 'pine:1', 'pine_b:1')])
+ATLASES['canopy_coast'] = dict(theme='coast', size=1024, grid=(2, 2), v2=True, cells=[
+    ('cypress', 0, 0, 0), ('cypress_b', 0, 1, 0), ('gorse', 0, 0, 1), ('marram', 0, 1, 1)])
+
+
 def _cell(job):
-    name, i, w, h = job
-    cache = os.path.join(WORK, 'cells', f'{name}{i}_{w}x{h}.npz')
+    name, i, w, h = job[:4]; v2 = len(job) > 4
+    cache = os.path.join(WORK, 'cells', f"{'v2_' if v2 else ''}{name}{i}_{w}x{h}.npz")
     if os.path.exists(cache) and not os.environ.get('REBAKE'):
         d = np.load(cache); return {k: d[k] for k in d}
-    b = bake(RECIPES[name](i), w, h)
+    if v2:
+        from . import sprays
+        b = bake(sprays.RECIPES[name](i), w, h, ao=0.6, margin=0.015)
+    else: b = bake(RECIPES[name](i), w, h)
     os.makedirs(os.path.dirname(cache), exist_ok=True)
     np.savez(cache, **{k: np.asarray(v, np.float32) for k, v in b.items()})
     return b
@@ -428,12 +452,12 @@ def build(atlas, root=None, preview=None):
     jobs, rects = [], []
     for c in A['cells']:
         name, i, x, y = c[:4]; w, h = (c[4], c[5]) if len(c) > 4 else (1, 1)
-        px = (int(x * cw), int(y * ch), int(w * cw), int(h * ch)); rects.append(px); jobs.append((name, i, px[2], px[3]))
+        px = (int(x * cw), int(y * ch), int(w * cw), int(h * ch)); rects.append(px); jobs.append((name, i, px[2], px[3]) + ((2,) if A.get('v2') else ()))
     from multiprocessing import Pool
     with Pool(4) as p: res = p.map(_cell, jobs)
     alb = np.zeros((N, N, 3), np.float32); al = np.zeros((N, N), np.float32); nn = np.zeros((N, N, 3), np.float32)
     cells = {}
-    for (name, i, w, h), (x, y, _, _), b in zip(jobs, rects, res):
+    for (name, i, w, h, *_), (x, y, _, _), b in zip(jobs, rects, res):
         a = b['alpha'].copy(); a[:2] = a[-2:] = 0; a[:, :2] = a[:, -2:] = 0
         m = a > 0.3
         alb[y:y + h, x:x + w] = dilate(b['albedo'], m)
@@ -449,7 +473,11 @@ def build(atlas, root=None, preview=None):
     if preview:
         os.makedirs(preview, exist_ok=True)
         save(os.path.join(preview, atlas + '.jpg'), lin_to_srgb(alb * 2.2) * al[..., None] + np.array([0.35, 0.4, 0.5]) * (1 - al[..., None]))
-    srcs = sorted({s for c in A['cells'] for s in SRC.get(c[0], [])})
+    table = SRC
+    if A.get('v2'):
+        from . import sprays
+        table = {k: [v] for k, v in sprays.SOURCES.items()}
+    srcs = sorted({s for c in A['cells'] for s in table.get(c[0].removesuffix('_b'), [])})
     meta = dict(id=atlas, kind='atlas', theme=A['theme'], res=N, bytes=nb, files=[fa, fn], cells=cells, credits=[sources.credit(s) for s in srcs])
     json.dump(meta, open(out_path(f'tex/{atlas}.json', root), 'w'))
     return meta

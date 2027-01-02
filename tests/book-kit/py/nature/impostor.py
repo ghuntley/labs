@@ -108,9 +108,35 @@ def preview(m, path, res=512, levels=(0,)):
     c, half = frame_of(m); tiles = []
     for lv in levels:
         S = scene_of(m, lv)
-        for az in (0.3, 2.2):
-            v = np.array([math.sin(az), 0.12, math.cos(az)]); R = basis(-v)
-            g = S.render(R, c, half, res * 2, res * 2)
-            img, cov = downsample(shade(g, R), g['mask'], 2)
-            tiles.append(lin_to_srgb(img) * cov[..., None] + np.array([0.55, 0.62, 0.72]) * (1 - cov[..., None]))
+        for az in ((0.0, 2.6) if lv == 0 else (0.0,)):
+            tiles.append(lit_view(S, c, half, (math.sin(az), 0.08, math.cos(az)), res))
     save(path, np.hstack(tiles))
+
+
+def lit_view(S, c, half, v, res=512, L=(-0.6, 0.6, 0.5), ss=2, gain=1.0):
+    """Preview with sun shadows and transmission, close to how the runtime shades foliage."""
+    from scipy import ndimage
+    L = nrm(np.array(L, float)); RL = basis(-L); M = 1024
+    sm = S.render(RL, c, half * 1.3, M, M, cut=0.5)['z']
+    R = basis(-np.asarray(v, float)); W = res * ss
+    g = S.render(R, c, half, W, W, cut=0.5); m = g['mask']
+    yy, xx = np.nonzero(m)
+    q = np.stack([((xx + 0.5) / W - 0.5) * 2 * half, (0.5 - (yy + 0.5) / W) * 2 * half, g['z'][m]], 1)
+    P = q @ R; lq = P @ RL.T
+    vis = np.zeros(len(P)); deep = np.zeros(len(P))
+    for ox, oy in ((0, 0), (2, 1), (-2, 1), (1, -2), (-1, -2), (3, -1), (-3, 0)):
+        ix = np.clip(((lq[:, 0] / (half * 1.3) * 0.5 + 0.5) * M + ox).astype(int), 0, M - 1); iy = np.clip(((0.5 - lq[:, 1] / (half * 1.3) * 0.5) * M + oy).astype(int), 0, M - 1)
+        d = lq[:, 2] - sm[iy, ix]; vis += (d < half * 0.02) / 7; deep += np.exp(-np.maximum(d, 0) / (half * 0.12)) / 7
+    n = nrm(g['n'][m] + 1e-6); leaf = g['ex'][m][:, 1] > 0.5; ao = g['ex'][m][:, 0]
+    alb = g['tex'][m][:, :3] * g['col'][m] * np.where(leaf, gain, 1)[:, None]
+    nl = n @ L; sun = np.array([3.6, 3.3, 2.9])
+    dif = np.where(leaf, np.clip((nl + 0.3) / 1.3, 0, 1), np.clip(nl, 0, 1))
+    sh = np.where(leaf, vis * 0.85 + deep * 0.15, vis)
+    vol = max(0.0, float(np.dot(R[2], L)))
+    tr = np.where(leaf, np.clip(0.5 - nl * 0.5, 0, 1) * (0.3 + 2.0 * vol ** 4) * deep, 0)
+    amb = (0.55 + 0.45 * n[:, 1:2]) * np.array([0.8, 1.0, 1.4]) + 0.1
+    col = alb * (dif[:, None] * sh[:, None] * sun + tr[:, None] * sun * [1.3, 1.3, 0.5] + amb * ao[:, None]) / np.pi
+    img = np.zeros((W, W, 3)); img[m] = col
+    img, cov = downsample(img, m, ss)
+    x = img * 1.6; x = x / (1 + x * 0.6)
+    return lin_to_srgb(x / np.maximum(1e-6, 1)) * cov[..., None] + np.array([0.55, 0.68, 0.85]) * (1 - cov[..., None])

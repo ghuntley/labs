@@ -135,7 +135,7 @@ export function region(r, feather = 2) {
   return { dist, box: B, src: r, feather: f, at: (x, z) => (x < B[0] || z < B[1] || x > B[2] || z > B[3] ? 0 : 1 - smooth(-f / 2, f / 2, dist(x, z))) };
 }
 export function regions(list, feather) {
-  const R = (list || []).map(r => region(r, feather));
+  const R = (Array.isArray(list) ? list : list ? [list] : []).map(r => region(r, feather));
   const at = (x, z) => { let m = 0; for (const r of R) { const v = r.at(x, z); if (v > m) m = v; } return m; };
   at.list = R; return at;
 }

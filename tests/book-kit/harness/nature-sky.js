@@ -15,5 +15,5 @@ export default async (engine, P) => {
     cam.position.set(0, 2, 0); cam.lookAt(Math.sin(a) * Math.cos(p), 2 + Math.sin(p), Math.cos(a) * Math.cos(p));
   };
   look(num('off', 20), num('pitch', 14));
-  return { shot(n) { const [o, p] = n.split('_').map(Number); look(o, p); } };
+  return { sky, shot(n) { const [o, p] = n.split('_').map(Number); look(o, p); } };
 };

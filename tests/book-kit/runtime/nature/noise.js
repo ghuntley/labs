@@ -76,14 +76,14 @@ export function macroNoise() {
 export function weatherField(seed = 1) {
   return memo('weather' + seed, () => {
     const n = 256, s = seed * 17;
-    const a = fbmField(n, 4, 6, s + 1, 0.5), w = worleyField(n, 7, s + 2), w2 = worleyField(n, 13, s + 3);
-    const cov = equalize(a.map((v, i) => v * 1.2 - w[i] * 0.6 - w2[i] * 0.3));
+    const a = fbmField(n, 4, 6, s + 1, 0.5), w = worleyField(n, 14, s + 2), w2 = worleyField(n, 26, s + 3), w3 = worleyField(n, 8, s + 11);
+    const cov = equalize(a.map((v, i) => v * 1.0 - w[i] * 0.7 - w2[i] * 0.35 - w3[i] * 0.4));
     const typ = equalize(fbmField(n, 3, 3, s + 4));
     const det = equalize(fbmField(n, 12, 4, s + 5, 0.6));
     const N = perlin2(s + 6), W = fbmField(n, 3, 4, s + 7), W2 = fbmField(n, 3, 4, s + 9), cir = new Float32Array(n * n), env = equalize(fbmField(n, 3, 5, s + 8));
     for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
       const i = y * n + x, u = x / n + W2[i] * 0.06, v = y / n + W[i] * 0.08; let acc = 0, amp = 1;
-      for (let o = 0; o < 5; o++) { const px = 4 << o, py = Math.min(128, 10 << o); acc += (0.5 - Math.abs(N(u * px + o * 3.1, v * py, px, py)) * 1.6) * amp; amp *= 0.65; }
+      for (let o = 0; o < 5; o++) { const px = 3 << o, py = Math.min(128, 8 << o); acc += N(u * px + o * 3.1, v * py, px, py) * amp; amp *= 0.6; }
       cir[i] = acc;
     }
     const c = equalize(cir).map((v, i) => clamp(v * 0.6 + env[i] * 0.6 - 0.15));

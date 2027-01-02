@@ -423,7 +423,7 @@ def cactus(pl):
 
 
 # ------------------------------------------------------------------ species
-T_, D_, C_ = 'foliage_temperate', 'foliage_dry', 'foliage_coast'
+T_, D_, C_, G_ = 'foliage_temperate', 'foliage_dry', 'foliage_coast', 'canopy_temperate'
 SPECIES = {
     'oak': dict(kind='broad', h=16, w=0.48, girth=0.03, bole=0.2, fork=0.18, leader=0.7, clumps=26, clump=0.26, flat=0.78, gnarl=1.6, out=1.2, lift=0.6, rise=0.7, arch=0.15, subs=5,
                 leaf=1.7, dens=1.3, max_cards=2600, quads=True, atlas=T_, cell='oak', bark='bark_oak', flare=0.6, limb_r=0.5, face_rand=0.7,
@@ -439,18 +439,22 @@ SPECIES = {
     'hazel': dict(kind='broad', h=4.5, w=0.5, girth=0.014, bole=0.15, fork=0.2, leader=0.8, stems=6, clumps=10, clump=0.42, flat=0.8, subs=3,
                   leaf=0.9, dens=1.8, atlas=T_, cell='hazel', bark='bark_smooth', small=True, max_cards=360, quads=True),
     'bush': dict(kind='mound', h=1.6, w=0.8, n=130, leaf=0.8, quads=True, atlas=T_, cell='bush', small=True),
-    'fern': dict(hero=True, kind='rosette', h=0.8, n=14, el=(50, 80), lenk=1.3, bend=0.4, fold=0.15, atlas=T_, cell='fern', small=True, lods=2, keep1=0.6),
-    'flowers_mixed': dict(kind='rosette', h=0.5, n=7, el=(78, 90), cross=1, spread=1.1, atlas=T_, cell='flowers', small=True, lods=2, simple=True, keep1=0.6, aok=0.3),
-    'meadow_tuft': dict(kind='rosette', h=0.6, n=5, el=(72, 88), cross=1, spread=0.3, atlas=T_, cell='grass', small=True, lods=2, simple=True, keep1=0.6, aok=0.3),
+    'fern': dict(hero=True, kind='rosette', h=0.8, n=14, el=(50, 80), lenk=1.3, bend=0.4, fold=0.15, atlas='canopy_under', cell='fern', small=True, lods=2, keep1=0.6),
+    'flowers_mixed': dict(kind='rosette', h=0.5, n=7, el=(78, 90), cross=1, spread=1.1, atlas='canopy_under', cell='flowers', small=True, lods=2, simple=True, keep1=0.6, aok=0.3),
+    'meadow_tuft': dict(kind='rosette', h=0.65, n=5, el=(72, 88), cross=1, spread=0.4, atlas='canopy_under', cell='sward', small=True, lods=2, simple=True, keep1=0.6, aok=0.3,
+                        forms=[{}, dict(cell='sward2', h=0.75), dict(cell='weeds', h=0.5)]),
+    'herb': dict(kind='rosette', h=0.5, n=5, el=(60, 85), cross=1, spread=0.2, atlas='canopy_under', cell='herb', small=True, lods=2, simple=True, keep1=0.6, aok=0.4),
     'scrub': dict(kind='mound', h=1.1, w=0.9, n=70, leaf=0.7, quads=True, atlas=D_, cell='scrub', small=True, lods=2),
-    'grass_tuft': dict(kind='rosette', h=0.6, n=5, el=(70, 88), cross=1, spread=0.2, atlas=D_, cell='drygrass', small=True, lods=2, simple=True, keep1=0.6, aok=0.3),
+    'grass_tuft': dict(kind='rosette', h=0.6, n=5, el=(70, 88), cross=1, spread=0.25, atlas='canopy_dry', cell='drygrass', small=True, lods=2, simple=True, keep1=0.6, aok=0.3),
     'sage': dict(kind='mound', h=0.9, w=0.85, n=70, leaf=0.55, quads=True, atlas=D_, cell='sage', small=True, lods=2),
     'juniper': dict(kind='broad', h=4.5, w=0.55, girth=0.035, bole=0.15, fork=0.15, leader=0.75, stems=3, clumps=11, clump=0.36, flat=0.8, gnarl=2.0, subs=4, spacing=1.3,
                     leaf=0.8, dens=2.6, atlas=D_, cell='juniper', bark='bark_rough', max_cards=1100, quads=True, trans=0.4, face_rand=0.9),
     'saguaro': dict(kind='cactus', h=6.5, bark='cactus'),
     'gorse': dict(kind='mound', h=1.3, w=0.9, n=100, leaf=0.7, quads=True, atlas=C_, cell='gorse', small=True, lods=2),
-    'marram': dict(kind='rosette', h=0.8, n=6, el=(68, 88), cross=1, spread=0.25, atlas=C_, cell='marram', small=True, lods=2, simple=True, keep1=0.6, aok=0.3),
+    'marram': dict(kind='rosette', h=0.8, n=6, el=(68, 88), cross=1, spread=0.3, atlas='canopy_coast', cell='marram', small=True, lods=2, simple=True, keep1=0.6, aok=0.3),
 }
+from .arbor import SPECIES as _GROWN
+SPECIES.update(_GROWN)
 GEN = dict(broad=broadleaf, conifer=conifer, rosette=rosette, mound=mound, cactus=cactus)
 
 
@@ -465,7 +469,7 @@ def to_mesh(parts, mats):
             if p is None: ent[k] = np.zeros((0, 3), int); continue
             n = len(p['pos'])
             A['pos'].append(p['pos']); A['nrm'].append(p['nrm']); A['uv'].append(p['uv']); A['col'].append(p['col'])
-            A['mask'].append(np.hstack([np.zeros((n, 3)), p['ao']])); A['wind'].append(np.round(np.clip(p['wind'], 0, 1) * 255).astype(np.uint8))
+            A['mask'].append(np.hstack([p['ex'], np.zeros((n, 1)), p['ao']])); A['wind'].append(np.round(np.clip(p['wind'], 0, 1) * 255).astype(np.uint8))
             ent[k] = p['idx'] + off; off += n
         per.append(ent)
     A = {k: np.concatenate(v) for k, v in A.items()}
@@ -496,6 +500,7 @@ def generate(species, seed=1, season='summer', state='live', **over):
     forms = s.pop('forms', None)
     if forms: s.update(forms[(seed % 100) % len(forms)])
     s.update(over)
+    if s['kind'] in ('grown', 'conifer2', 'shrub'): return generate_grown(species, s, seed, season, state)
     pl = Plant(s, seed); GEN[s['kind']](pl)
     atlas = None; cells = []
     if s.get('atlas'):
@@ -523,6 +528,22 @@ def generate(species, seed=1, season='summer', state='live', **over):
     return m, pl, parts, avg
 
 
+def generate_grown(species, s, seed, season='summer', state='live'):
+    from . import arbor
+    atlas = json.load(open(os.path.join(OUT, f"tex/{s['atlas']}.json")))['cells']
+    cells = atlas[s['cell']]; big = atlas.get(s['cell'] + '_b', cells)
+    bare = state in ('dead', 'burnt') or (season == 'winter' and not s.get('evergreen'))
+    parts, info = arbor.build_parts({**s, 'kind': {'conifer2': 'conifer', 'shrub': 'shrub'}.get(s['kind'], 'broad')}, seed, cells, big, bare)
+    avg = np.mean([c['avg'] for c in cells], 0).round(4).tolist()
+    leaf = dict(kind='leaf', tex=s['atlas'], avg=avg, translucency=s.get('trans', 1.0), v=2)
+    if 'rough' in s: leaf['rough'] = s['rough']
+    bark = dict(kind='bark', tex=s.get('bark', 'bark_oak'))
+    if 'bark_tint' in s: bark['tint'] = list(s['bark_tint'])
+    m = to_mesh(parts, [('foliage', bark), ('foliage', leaf)])
+    pl = Plant(s, seed); pl.H = info['H']; pl.radius = info['radius']; pl.branches = [Branch(np.zeros((2, 3)) + [[0, 0, 0], [0, 1, 0]], [info['trunk']] * 2, 0)]
+    return m, pl, parts, avg
+
+
 def build(species, seed=1, variants=None, root=None, preview=None, imp=True, **kw):
     s = SPECIES[species]; small = s.get('small', False)
     variants = variants or (3 if small or s.get('forms') else 2)
@@ -530,16 +551,17 @@ def build(species, seed=1, variants=None, root=None, preview=None, imp=True, **k
     for v in range(variants):
         m, pl, parts, avg = generate(species, seed * 100 + v, **kw)
         lo, hi = m.bounds
-        info = dict(heightM=round(float(hi[1]), 2), radiusM=round(float(max(abs(lo[0]), abs(hi[0]), abs(lo[2]), abs(hi[2]))), 2),
+        grown = hasattr(pl, 'radius')
+        info = dict(heightM=round(float(pl.H if grown else hi[1]), 2), radiusM=round(float(pl.radius if grown else max(abs(lo[0]), abs(hi[0]), abs(lo[2]), abs(hi[2]))), 2),
                     trunkM=round(float(pl.branches[0].R[0]) if pl.branches else 0, 3), tris=[len(m.idx)] + [len(l) for l in m.lods])
         m.meta['nature'] = dict(id=species, kind='plant', **info)
-        info['mesh'] = kitgeo.encode(pk, m, key=f'v{v}', normal_bits=8, precision=2 ** -10 if not small else 2 ** -12, uv_step=2 ** -10)
+        info['mesh'] = kitgeo.encode(pk, m, key=f'v{v}', normal_bits=7 if grown else 8, precision=(2 ** -8 if not small else 2 ** -10) if grown else 2 ** -10 if not small else 2 ** -12, uv_step=2 ** -8 if grown else 2 ** -10)
         if imp and not small: imps.append(impostor.bake(m, res=s.get('imp_res', 128)))
         if preview and v == 0: impostor.preview(m, os.path.join(preview, f'{species}.jpg'))
         vs.append(info)
     files = [f'mesh/{species}.bin']; nb = 0
     meta = dict(id=species, kind='plant', file=files[0], cls='small' if small else 'tree', heightM=vs[0]['heightM'], radiusM=vs[0]['radiusM'], tris=vs[0]['tris'], variants=len(vs), avg=avg,
-                deps=[d for d in (s.get('atlas'), 'cactus_skin' if s['kind'] == 'cactus' else s.get('bark')) if d], theme={T_: 'temperate', D_: 'desert', C_: 'coast'}.get(s.get('atlas'), 'desert'), tags=[s['kind']])
+                deps=[d for d in (s.get('atlas'), 'cactus_skin' if s['kind'] == 'cactus' else s.get('bark')) if d], theme=s.get('theme') or {T_: 'temperate', G_: 'temperate', 'canopy_under': 'temperate', D_: 'desert', 'canopy_dry': 'desert', C_: 'coast', 'canopy_coast': 'coast'}.get(s.get('atlas'), 'desert'), tags=[{'grown': 'broad', 'conifer2': 'conifer', 'shrub': 'mound'}.get(s['kind'], s['kind'])])
     if imps:
         im, b = impostor.write(species, imps, root); pk.meta['impostor'] = im; meta['impostor'] = im; files += im['files']; nb += b
     pk.meta['variants'] = vs; pk.meta['nature'] = {k: meta[k] for k in ('id', 'kind', 'cls', 'avg')}

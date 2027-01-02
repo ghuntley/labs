@@ -37,6 +37,7 @@ worldPosition.xyz = nPos; vNatN = nNrm;`,
     for (const k of ['direct', 'indirect', 'output']) if (spec[k]) hooks[k] = spec[k];
     if (spec.shadow) { hooks.shadow = spec.shadow; hooks.shadowPars = `${vary}\n${spec.spars || ''}`; }
     if (spec.castShadow === false) hooks.castShadow = false;
+    if (spec.cutaway && engine.services.nature?.options.cutaway !== false) hooks.cutaway = true;
     if (spec.bake) hooks.bake = spec.bake;
     const m = impl.lit(base, hooks);
     m.name = 'nature:' + spec.key;

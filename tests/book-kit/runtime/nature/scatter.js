@@ -7,7 +7,7 @@ import { createGrass } from './grass.js';
 import { clamp, lerp, smooth, D2R, rng, hash, makeNoise, regions, rgb, dataTex } from './util.js';
 
 const SEASONS = { spring: [0, 0.6, 0, 0], summer: [0, 0, 0, 0], autumn: [1, 0, 0, 0], winter: [0, 0, 0.5, 0] };
-const EVERGREEN = /spruce|fir|pine|juniper|cypress|gorse|saguaro|sage|redwood/;
+const EVERGREEN = /spruce|fir|pine|juniper|pinyon|cypress|gorse|saguaro|sage|redwood/;
 
 function pickWeighted(ids, r) {
   if (typeof ids === 'string') return ids;
@@ -21,6 +21,7 @@ const idsOf = l => (l.id ? [l.id] : typeof l.ids === 'string' ? [l.ids] : Array.
 // Forest cover field for a terrain and biome.
 export function coverField(land, desc, biome) {
   if (typeof desc.cover === 'function') return desc.cover;
+  if (land.coverAt && desc.cover === undefined) return land.coverAt;
   const c = desc.cover ?? biome.cover ?? 0.5, N = makeNoise((desc.seed ?? 1) * 13 + 5), S = desc.coverScaleM || 260;
   if (c <= 0) return () => 0;
   const tl = land.rules?.treeLineM;
@@ -94,7 +95,7 @@ export async function createScatter(ctx, desc) {
   }
   for (const i of desc.instances || []) {
     const it = add(i.id, i.x, i.y ?? land.heightAt(i.x, i.z) - (i.sink || 0), i.z, { ...i, yaw: i.yawDeg !== undefined ? i.yawDeg * D2R : sets.get(i.id)?.faced ? Math.atan2(cx - i.x, cz - i.z) + (r() - 0.5) * 0.8 : undefined, sp: 3 });
-    if (it) { const k = gk(it.x, it.z); (grid.get(k) || grid.set(k, []).get(k)).push(it); }
+    if (it) { it.hero = i.hero ?? desc.instances.length <= 64; const k = gk(it.x, it.z); (grid.get(k) || grid.set(k, []).get(k)).push(it); }
   }
 
   const dens = (desc.density ?? 1) * Q.density;
@@ -178,12 +179,13 @@ export async function createScatter(ctx, desc) {
   // canopy on the terrain
   if (land.setCanopy && desc.canopy !== false) {
     const list = inst.filter(i => i.set.cls === 'tree').map(i => ({ x: i.x, z: i.z, r: i.radiusM * 0.75, k: 0.55 }));
-    const tl = land.rules.treeLineM ?? 1e9, far = (biome.cover ?? 0) > 0.1 || desc.cover;
+    const tl = land.rules.treeLineM ?? 1e9, far = ((biome.cover ?? 0) > 0.1 || desc.cover || land.coverAt) && layers.some(isBig), ck = biome.canopyK ?? 1;
     land.setCanopy(list, far && !desc.replace ? (x, z, C, k) => {
       const d = Math.hypot(x - cx, z - cz), w = desc.bounds ? 0 : smooth(Q.treeThinM, Q.treeThinM * 2.5, d); if (w <= 0) return 0;
+      if (land.coverAt && desc.cover === undefined) return C.L[1][k * 4 + 1] > 100 ? 0 : cover(x, z) * w * ck;
       const ny = 1 - Math.hypot(C.L[2][k * 4] / 127.5 - 1, C.L[2][k * 4 + 1] / 127.5 - 1);
       if (C.h[k] > tl + 100 || C.L[1][k * 4 + 1] > 100 || C.L[1][k * 4] > 100) return 0;
-      return cover(x, z) * w * smooth(0.55, 0.75, ny);
+      return cover(x, z) * w * ck * smooth(0.55, 0.75, ny);
     } : null);
     if (land.uniforms?.uGrassP) { land.uniforms.uGrassP.value.z = Math.min(range * 0.8, Q.treeThinM * 2.5); land.uniforms.uGrassP.value.w = 1; }
   }
@@ -222,17 +224,18 @@ export async function createScatter(ctx, desc) {
       const meshes = parts.map(p => {
         const g = new THREE.BufferGeometry(); g.attributes = { ...p.geometry.attributes, nInst: ia }; g.setIndex(p.geometry.index); g.boundingSphere = p.geometry.boundingSphere;
         const m = new THREE.InstancedMesh(g, p.material, cap); m.instanceMatrix = im; m.count = 0; m.frustumCulled = false; m.visible = false;
-        m.castShadow = desc.shadows !== false && !!Q.treeShadow && (S.cls === 'tree' ? li < 2 : S.cls !== 'small' ? li < 2 : li === 0 && size > 1 && engine.q.level >= 3);
+        m.castShadow = desc.shadows !== false && !!Q.treeShadow && (S.cls === 'tree' ? li < 2 || engine.q.level >= 3 : S.cls !== 'small' ? li < 2 : li === 0 && size > 1 && engine.q.level >= 3);
         m.receiveShadow = true; m.name = `${S.id}:${v}:${li}`; h.root.add(m); return m;
       });
       B.lods.push({ ia, im, meshes, cap, n: 0 });
     });
+    B.caster = -1; B.lods.forEach((l, i) => { if (l.meshes[0]?.castShadow) B.caster = i; });
     for (const it of items) it.b = B;
     batches.push(B);
   });
 
   const frustum = new THREE.Frustum(), pv = new THREE.Matrix4(), sph = new THREE.Sphere(), lastP = new THREE.Vector3(1e9, 0, 0), lastQ = new THREE.Quaternion(), lastSun = new THREE.Vector3();
-  let dirty = true;
+  let dirty = true, shadowLen = 1; const sunH = new THREE.Vector2();
   const shadowR = desc.shadowRangeM ?? (engine.q.level ? Q.shadowRangeM : 0);
   const budget = (desc.triBudget ?? Q.treeTris ?? 1e9); let lodK = 1;
   function sort(force) {
@@ -242,7 +245,8 @@ export async function createScatter(ctx, desc) {
     if (!force && !dirty && !sunMoved && camP.distanceToSquared(lastP) < TUNING.scatterResortM ** 2 * 0.2 && Math.abs(cam.quaternion.dot(lastQ)) > 0.9995) return;
     if (sunMoved || force) {
       lastSun.copy(engine.env.sunDir);
-      const lh = Math.hypot(lastSun.x, lastSun.z) || 1, reach = Math.min(30, 8 * lh / Math.max(0.15, lastSun.y)), sx = lastSun.x / lh * reach, sz = lastSun.z / lh * reach;
+      const lh = Math.hypot(lastSun.x, lastSun.z) || 1; sunH.set(lastSun.x / lh, lastSun.z / lh); shadowLen = lh / Math.max(0.12, lastSun.y);
+      const reach = Math.min(30, 8 * lh / Math.max(0.15, lastSun.y)), sx = lastSun.x / lh * reach, sz = lastSun.z / lh * reach;
       const shade = !!(land.control && desc.canopy !== false);
       for (const it of inst) {
         it.sun = land.sunVisibility(it.x, it.y + it.heightM * 0.6, it.z);
@@ -253,39 +257,71 @@ export async function createScatter(ctx, desc) {
     }
     lastP.copy(camP); lastQ.copy(cam.quaternion); dirty = false;
     frustum.setFromProjectionMatrix(pv.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
-    // pull detail in when the view is over its triangle budget
-    for (let pass = 0; pass < (force || engine.fixedStep ? 6 : 1); pass++) {
-      const used = fill();
-      if (used > budget * 1.1 && lodK > 0.3) lodK = Math.max(0.3, lodK * clamp((budget / used) ** 0.5, 0.7, 0.95));
-      else if (used < budget * 0.6 && lodK < 1 && pass === 0) lodK = Math.min(1, lodK * 1.1);
-      else break;
-      if (!(force || engine.fixedStep)) dirty = true;
+    // pull detail in when the view is over its triangle budget; the nearest level gives way last
+    const full = force || engine.fixedStep;
+    gather();
+    if (full) {
+      if (cost(1) <= budget) lodK = 1;
+      else { let lo = 0.12, hi = 1; for (let i = 0; i < 8; i++) { const m = (lo + hi) / 2; if (cost(m) > budget) hi = m; else lo = m; } lodK = lo; }
+    } else {
+      const used = cost(lodK);
+      if (used > budget * 1.08 && lodK > 0.12) { lodK = Math.max(0.12, lodK * clamp((budget / used) ** 0.6, 0.9, 0.97)); dirty = true; }
+      else if (used < budget * 0.75 && lodK < 1) { lodK = Math.min(1, lodK * 1.04); dirty = true; }
     }
+    fill();
   }
-  function fill() {
-    let ni = 0, used = 0; const hy = TUNING.lodHysteresis;
+  // candidates near enough to be drawn as meshes: distance and whether only their shadow shows
+  const cand = [];
+  function gather() {
+    cand.length = 0;
     for (const B of batches) {
-      for (const l of B.lods) l.n = 0;
-      const nl = B.lods.length, tree = B.S.cls === 'tree';
+      const nl = B.lods.length, tree = B.S.cls === 'tree', reachD = B.dist[nl - 1] * 1.7;
+      B.near = []; B.rest = [];
       for (const it of B.items) {
         if (it.dead) continue;
         const d = Math.hypot(it.x - camP.x, it.y + it.heightM / 2 - camP.y, it.z - camP.z);
-        let l = 0; while (l < nl && d > B.dist[l] * (l === nl - 1 && B.imp < 0 ? Math.max(lodK, 0.7) : lodK) * (it.lod === l ? 1 + hy : it.lod > l ? 1 - hy : 1)) l++;
+        if (B.imp < 0 ? d > reachD && desc.lod === undefined : d > range * 1.3 + 200) { it.lod = nl; continue; }
+        sph.center.set(it.x, it.y + it.heightM / 2, it.z); sph.radius = Math.max(it.radiusM, it.heightM * 0.6) + 2;
+        it.d = d; it.vis = frustum.intersectsSphere(sph);
+        if (!it.vis) {
+          if (!(d < shadowR && d < reachD && (tree || B.S.cls !== 'small'))) continue;
+          // only its shadow can be seen: keep it when the shadow can reach the view
+          const reach = Math.min(80, it.heightM * shadowLen); let hit = false;
+          for (let q = 1; q <= 3 && !hit; q++) { sph.center.set(it.x - sunH.x * reach * q / 3, it.y + it.heightM * 0.3, it.z - sunH.y * reach * q / 3); hit = frustum.intersectsSphere(sph); }
+          if (!hit) continue;
+        }
+        if (d > reachD && desc.lod === undefined) { B.rest.push(it); it.lod = nl; } else { B.near.push(it); cand.push(it); }
+      }
+    }
+  }
+  function lodOf(it, k) {
+    const B = it.b, nl = B.lods.length, hy = TUNING.lodHysteresis, k0 = Math.max(k ** 0.45, it.hero ? 1.5 : 0.5);
+    let l = 0;
+    while (l < nl && it.d > B.dist[l] * (l === 0 && nl > 1 ? k0 : l === nl - 1 && B.imp < 0 ? Math.max(k, 0.7) : k) * (it.lod === l ? 1 + hy : it.lod > l ? 1 - hy : 1)) l++;
+    if (desc.lod !== undefined) l = Math.min(desc.lod, B.imp < 0 ? nl - 1 : nl);
+    return l;
+  }
+  // unseen casters use the coarsest level that still casts
+  const casterLod = (B, l, d) => (l > B.caster ? -1 : d < 30 ? Math.min(B.caster, Math.max(l, 1)) : B.caster);
+  function cost(k) {
+    let used = 0;
+    for (const it of cand) { const B = it.b; let l = lodOf(it, k); if (l >= B.lods.length) continue; if (!it.vis) { l = casterLod(B, l, it.d); if (l < 0) continue; } used += B.tris[l] * (it.vis ? 1 : 0.5); }
+    return used;
+  }
+  function fill() {
+    let ni = 0;
+    for (const B of batches) {
+      for (const l of B.lods) l.n = 0;
+      const nl = B.lods.length, tree = B.S.cls === 'tree';
+      for (let pass = 0; pass < 2; pass++) for (const it of pass ? B.rest : B.near) {
+        let l = pass ? nl : lodOf(it, lodK);
         while (l < nl && B.lods[l].n >= B.lods[l].cap) l++;
         it.lod = l;
-        if (l >= nl && B.imp < 0) continue;
-        if (l >= nl && d > range * 1.3 + 200) continue;
-        sph.center.set(it.x, it.y + it.heightM / 2, it.z); sph.radius = Math.max(it.radiusM, it.heightM * 0.6) + 2;
-        const vis = frustum.intersectsSphere(sph);
-        if (!vis) {
-          if (!(l < nl && d < shadowR && (tree || B.S.cls !== 'small'))) continue;
-          // only its shadow can be seen
-          if (d > 25 && nl > 1) l = Math.max(l, Math.min(1, nl - 1));
-        }
+        if (!it.vis) { if (l >= nl) continue; l = casterLod(B, l, it.d); if (l < 0) continue; }
         if (l < nl) {
-          const L = B.lods[l], i = L.n++; used += B.tris[l];
-          L.im.array.set(it.m, i * 16); L.ia.array[i * 4] = it.tint[0] / 2; L.ia.array[i * 4 + 1] = it.tint[1] / 2; L.ia.array[i * 4 + 2] = it.tint[2] / 2; L.ia.array[i * 4 + 3] = l >= 2 && tree ? it.far : it.sun;
-        } else if (ni < imp.cap) {
+          const L = B.lods[l], i = L.n++;
+          L.im.array.set(it.m, i * 16); L.ia.array[i * 4] = it.tint[0] / 2; L.ia.array[i * 4 + 1] = it.tint[1] / 2; L.ia.array[i * 4 + 2] = it.tint[2] / 2; L.ia.array[i * 4 + 3] = tree && (l > B.caster || it.d > shadowR) ? it.far : it.sun;
+        } else if (B.imp >= 0 && ni < imp.cap) {
           const a = imp.a.array, b = imp.b.array, c = imp.c.array;
           a[ni * 4] = it.x; a[ni * 4 + 1] = it.y; a[ni * 4 + 2] = it.z; a[ni * 4 + 3] = it.scale;
           b[ni * 4] = it.yaw; b[ni * 4 + 1] = B.imp; b[ni * 4 + 2] = it.far; b[ni * 4 + 3] = 1;
@@ -298,13 +334,12 @@ export async function createScatter(ctx, desc) {
       }
     }
     if (imp) { imp.mesh.geometry.instanceCount = ni; imp.mesh.visible = ni > 0; for (const a of [imp.a, imp.b, imp.c]) { a.clearUpdateRanges(); a.addUpdateRange(0, Math.max(1, ni) * a.itemSize); a.needsUpdate = true; } }
-    return used;
   }
 
   // grass
   let grass = null;
   const gd = desc.grass === false ? null : desc.grass || biome.grass ? { ...(biome.grass || {}), ...(typeof desc.grass === 'object' ? desc.grass : {}) } : null;
-  if (gd && land.control && (biome.grass || typeof desc.grass === 'object')) grass = createGrass(ctx, land, { exclude: exc, ...gd }, h.root);
+  if (gd && land.control && (biome.grass || typeof desc.grass === 'object')) grass = createGrass(ctx, land, { exclude: exc, ...gd, ...(gd.exclude && typeof gd.exclude !== 'function' ? { exclude: regions(gd.exclude, 4) } : {}) }, h.root);
 
   const pub = i => ({ id: i.id, x: i.x, y: i.y, z: i.z, scale: i.scale, yaw: i.yaw, radiusM: i.radiusM, heightM: i.heightM, variant: i.v });
   Object.assign(h, {
@@ -332,7 +367,7 @@ async function buildImpostors(ctx, sets, res, season) {
   for (const S of sets) {
     const [a, n] = S._imp; if (!a || !n) continue;
     const ids = [];
-    S.impostor.frames.forEach((fr, v) => { ids.push(frames.length); frames.push(fr); imgs.push({ a, n, v, nv: S.impostor.frames.length }); });
+    S.impostor.frames.forEach((fr, v) => { ids.push(frames.length); const v2 = S.variants[0].lods[0].find(p => p.kind === 'leaf')?.v2; frames.push({ ...fr, gain: S.impostor.gain ?? (v2 ? TUNING.canopyAlbedoGain : undefined), v2 }); imgs.push({ a, n, v, nv: S.impostor.frames.length }); });
     layer.set(S, ids);
   }
   if (!frames.length) return null;
