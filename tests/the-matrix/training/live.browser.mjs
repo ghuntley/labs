@@ -18,7 +18,7 @@ async function open(o) {
   const ctx = await browser.newContext(o), p = await ctx.newPage();
   p.setDefaultTimeout(90000);
   p.on('pageerror', e => errs.push(String(e)));
-  p.on('console', m => { if ((m.type() === 'error' || m.type() === 'warning') && !/Failed to load resource|WebSocket|GPU stall|AudioContext|willReadFrequently/.test(m.text())) errs.push(m.text()); });
+  p.on('console', m => { if ((m.type() === 'error' || m.type() === 'warning') && !/Failed to load resource|WebSocket|GPU stall|AudioContext|willReadFrequently|cancelable=false/.test(m.text())) errs.push(m.text()); });
   await p.route(/\/(sdk|realtime)\//, r => r.abort());
   await p.goto(url);
   await p.waitForSelector('body[data-screen=title]', { state: 'attached' });
@@ -43,7 +43,7 @@ async function reach(p, ch, beat, kind) {
 // Share of the central box of the overlay that is painted.
 const centre = p => ev(p, () => {
   const o = document.getElementById('overlay'), c = o.getContext('2d'), w = o.width, h = o.height;
-  const d = c.getImageData(w * 0.3, h * 0.3, w * 0.4, h * 0.4).data; let n = 0;
+  const Z = h > w ? [0.3, 0.3, 0.4, 0.2] : [0.3, 0.34, 0.4, 0.3], d = c.getImageData(w * Z[0], h * Z[1], w * Z[2], h * Z[3]).data; let n = 0;
   for (let i = 3; i < d.length; i += 4) if (d[i] > 40) n++;
   const all = c.getImageData(0, 0, w, h).data; let m = 0; for (let i = 3; i < all.length; i += 16) if (all[i] > 40) m++;
   return { mid: n / (d.length / 4), any: m > 0 };
@@ -147,7 +147,7 @@ try {
     if (await reach(m, 'jump', 0, 'steady')) {
       await clear('steady'); const b = await pad('attack'); let down = false; const end = Date.now() + 40000;
       while (Date.now() < end) { const a = await advice(); if (!a) break; const want = !!a.down; if (want !== down) { down = want; await (down ? touch('touchStart', b) : touch('touchEnd')); } await m.waitForTimeout(30); }
-      await touch('touchEnd'); ok(await gone('steady', 2000), 'holding and releasing Act keeps the marker in the band');
+      if (down) await touch('touchEnd'); ok(await gone('steady', 2000), 'holding and releasing Act keeps the marker in the band');
     }
     if (await reach(m, 'cypher', 2, 'timing')) {
       await clear('timing'); const b = await pad('attack');

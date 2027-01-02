@@ -133,7 +133,7 @@ export function frameFor(g, a, other, kind = 'close', o = {}) {
 // What the portrait reframer needs to know about bodies and rooms.
 // Only chapters that spawn through these helpers are reframed.
 const reframeFor = g => { g.reframed = g.chapter; watch(g, framingEnv(g), g => g.reframed === g.chapter); };
-export const framingEnv = g => ({ eyeOf, blocked: (pos, look, skip) => blocked(g, pos, look, skip),
+const framingEnv = g => ({ eyeOf, blocked: (pos, look, skip) => blocked(g, pos, look, skip),
   room(from, to, skip = 0.1) { const d = sub(to, from), l = Math.hypot(...d); if (l < 1e-3) return l; const hit = g.world.raycast(from, norm(d), l + 0.1, 'cam'); return Math.min(hit ? hit.t - 0.15 : l, clearRun(g, from, to, skip)); } });
 // A two-shot for upright screens: from behind the listener's shoulder, so both stack in depth.
 function deepTwo(g, a, other) {

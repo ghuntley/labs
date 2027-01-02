@@ -23,7 +23,7 @@ function basis(pos, look) {
 const local3 = (B, pos, p) => { const d = sub(p, pos); return [dot(d, B.r), dot(d, B.u), dot(d, B.f)]; };
 const rotY = (v, a) => { const c = Math.cos(a), s = Math.sin(a); return [v[0] * c + v[2] * s, v[1], v[2] * c - v[0] * s]; };
 
-export const optionsOf = cam => (cam.mode === 'custom' ? cam.custom?.tall : cam.mode === 'shot' || cam.mode === 'orbit' ? cam.s?.tall : undefined);
+const optionsOf = cam => (cam.mode === 'custom' ? cam.custom?.tall : cam.mode === 'shot' || cam.mode === 'orbit' ? cam.s?.tall : undefined);
 
 // What a shot is about, when nobody said: the few people it was composed around.
 function guess(g, cam, eyeOf) {
@@ -50,6 +50,9 @@ function pointOf(k, eyeOf) {
   return { p: typeof k.at === 'function' ? k.at() : k.at, r: k.r ?? 0.3 };
 }
 
+// With touch controls up, gauges fill the band under the middle, so subjects ride higher.
+const lift = g => (g.input.device === 'touch' && !g.cine ? TUNE.tallLift : 0);
+
 // Horizontal extent of the subjects seen from `pos`, in tangent units: [lo, hi, mean depth].
 function extent(B, pos, pts) {
   let lo = 1e9, hi = -1e9, zs = 0;
@@ -61,7 +64,7 @@ function extent(B, pos, pts) {
  * Decide once per shot how to recompose it. `env` supplies {eyeOf, room(from, to), blocked(pos, look, skip)}.
  * Returns a plan for `reframe`, or null to leave the shot as it is.
  */
-export function compose(g, aspect, env) {
+function compose(g, aspect, env) {
   const cam = g.cam, k = narrowness(aspect); if (k <= 0 || !TUNE.on.reframe) return null;
   const o = optionsOf(cam);
   if (o === false || o?.keep === false || cam.mode === 'follow') return null;
@@ -103,17 +106,18 @@ export function compose(g, aspect, env) {
  * The camera to draw for this frame: {pos, look, fov} with fov the vertical angle actually drawn.
  * `state` carries smoothing between frames.
  */
-export function reframe(g, plan, state, dt) {
+function reframe(g, plan, state, dt) {
   const cam = g.cam, { k, aspect } = plan, vf = viewFov(cam.fov, aspect);
   let pos = cam.pos, look = cam.look, fov = vf;
   if (plan.fixed) {
     const o = plan.fixed, F = typeof o.pos === 'function' ? o.pos() : o.pos, L = typeof o.look === 'function' ? o.look() : o.look || look;
-    return { pos: mix3(pos, F, k), look: mix3(look, L, k), fov: lerp(vf, o.fov ? viewFov(o.fov, aspect) : vf, k) };
+    const P = mix3(pos, F, k), Q = mix3(look, L, k), V = lerp(vf, o.fov ? viewFov(o.fov, aspect) : vf, k), up = Math.tan(V * RAD) * dist(P, Q) * lift(g) * k;
+    return { pos: P, look: up ? madd(Q, basis(P, Q).u, -up) : Q, fov: V };
   }
   if (plan.single) {
     // Close coverage: tighten the lens a little and set the eyes above the middle of the taller frame.
     const e = plan.single.eye, d = dist(pos, look), t = Math.tan(vf * RAD) * lerp(1, TUNE.tallClose, k);
-    const drop = clamp(t * d * TUNE.tallDrop - (e[1] - look[1]), 0, 0.6) * k;
+    const drop = clamp(t * d * (TUNE.tallDrop + lift(g)) - (e[1] - look[1]), 0, 0.8) * k;
     return { pos, look: [look[0], look[1] - drop, look[2]], fov: Math.atan(t) / RAD };
   }
   const pts = plan.keep.map(q => pointOf(q, plan.env.eyeOf)).filter(Boolean);
@@ -129,13 +133,14 @@ export function reframe(g, plan, state, dt) {
   const widen = Math.max(1, Math.min(o.widen ?? TUNE.tallWiden, Math.tan(TUNE.tallMaxFov * RAD) / t0));
   const pull = clamp(z * (Math.sqrt(scale) - 1) * 1.5, 0, plan.pull), lens = clamp(scale / (1 + pull / z), 1, widen);
   // Smooth the correction so walking subjects do not shake the frame.
-  const want = [Math.atan(panT) * k, lerp(1, lens, k), pull * k];
+  const want = [Math.atan(panT) * k, lerp(1, lens, k), pull * k, Math.atan(t0 * lens * lift(g)) * k];
   if (!state.v || !dt) state.v = want; else { const e = 1 - Math.exp(-TUNE.tallFollowK * dt); state.v = state.v.map((v, i) => v + (want[i] - v) * e); }
-  const [pan, zm, back] = state.v, d = dist(pos, look);
+  const [pan, zm, back, up] = state.v, d = dist(pos, look);
   let f = B.f;
   if (pan) { const side = norm(cross(f, B.u)); f = norm(add(mul(f, Math.cos(pan)), mul(side, Math.sin(pan)))); }
-  const target = madd(pos, f, d);
-  pos = madd(pos, f, -back); look = target;
+  pos = madd(pos, f, -back);
+  if (up) f = norm(add(mul(f, Math.cos(up)), mul(B.u, -Math.sin(up))));
+  look = madd(pos, f, d + back);
   fov = Math.atan(t0 * zm) / RAD;
   return { pos, look, fov };
 }

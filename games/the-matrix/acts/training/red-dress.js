@@ -62,7 +62,7 @@ export default {
       const c = chatter(g, ['sys.1', 1.6, 'sys.2', 1.6, 'sys.3', 1.6, 'sys.4']);
       let bumps = 0, cool = 0, lagT = 0, nag = 0;
       g.objective('Keep up with Morpheus through the crowd', mor, { hint: 'Weave through the gaps. Bumping into people slows you down.' });
-      g.hint('Slip through the gaps in the crowd', 6);
+      g.hint('Slip through the gaps. Bumping into people slows you down.', 6);
       const end = g.quick ? -30 : 10;
       await g.task((dt, rdt, t) => {
         const gap = mor.pos[2] - neo.pos[2];

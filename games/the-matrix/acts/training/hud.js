@@ -4,7 +4,7 @@ import { layout, project as projectCore, wrapText, viewFov, thumbH } from '../..
 import { TUNE, clamp } from './lib.js';
 
 export const GREEN = '#7dffa8', AMBER = '#ffc46b', RED = '#ff6a5a';
-export const FONT = '"MX Cond", "Arial Narrow", system-ui, sans-serif';
+const FONT = '"MX Cond", "Arial Narrow", system-ui, sans-serif';
 export const MONO = '"MX Mono", ui-monospace, Menlo, Consolas, monospace';
 const INK = 'rgba(0,10,6,.66)', EDGE = 'rgba(125,255,168,.55)';
 
@@ -66,7 +66,7 @@ function shellSpace(L, g, w, h) {
  * Edge regions for one frame, built on core/layout.js.
  * `regions` maps top, bottom, left, right to rectangles outside the clear middle; `taken` lists what is occupied.
  */
-export function frame(w, h, g) {
+function frame(w, h, g) {
   const L = layout(w, h, g), taken = shellSpace(L, g || {}, w, h);
   const m = L.pad, x0 = L.safe.l + m, x1 = w - L.safe.r - m, y0 = L.safe.t + m, y1 = h - L.safe.b - m, C = L.clear;
   const regions = { top: box(L.top.x, Math.min(L.top.y, C.y), L.top.r, C.y), bottom: box(L.bottom.x, C.b, L.bottom.r, Math.max(L.bottom.b, C.b)) };
@@ -75,7 +75,7 @@ export function frame(w, h, g) {
     regions.left = box(x0, y0, C.x - L.gap, y1); regions.right = box(C.r + L.gap, y0, x1, y1);
   }
   const px = Math.max(14, L.px);
-  return { ...L, L, px, small: Math.max(13, Math.round(px * 0.82)), regions, taken };
+  return { ...L, px, small: Math.max(13, Math.round(px * 0.82)), regions, taken };
 }
 
 // Largest free rectangles left inside R once the taken ones are cut away.
@@ -112,7 +112,7 @@ function seat(F, taken, b, dock, level) {
 }
 
 // Place blocks together. They keep to their home docks and grow more compact before moving elsewhere.
-export function arrange(F, blocks) {
+function arrange(F, blocks) {
   const homes = blocks.map(b => b.docks.filter(d => F.regions[d]));
   const run = (level, home, strict) => {
     const taken = [...F.taken], out = [];
@@ -133,7 +133,7 @@ export function arrange(F, blocks) {
 // ---------------------------------------------------------------- text
 const font = (c, size, weight = 600, fam = FONT) => { c.font = `${weight} ${Math.round(size)}px ${fam}`; };
 // Wrapped lines no wider than `max`.
-export function lines(c, text, max, size, weight = 600, fam = FONT) {
+function lines(c, text, max, size, weight = 600, fam = FONT) {
   font(c, size, weight, fam);
   const l = wrapText(c, text, max);
   return { l, size: Math.round(size), weight, fam, max, w: Math.min(max, Math.max(0, ...l.map(s => c.measureText(s).width))), lh: Math.round(size * 1.22), get h() { return this.l.length * this.lh; } };
@@ -149,7 +149,7 @@ export function fitLine(c, text, max, size, weight = 600, fam = FONT) {
   font(c, s, weight, fam);
   return { l: [text], size: s, weight, fam, max, w: Math.min(max, c.measureText(text).width), lh: Math.round(s * 1.22), h: Math.round(s * 1.22) };
 }
-export function panel(c, r, accent = 'left') {
+function panel(c, r, accent = 'left') {
   c.fillStyle = INK; c.fillRect(r.x, r.y, r.w, r.h); c.fillStyle = EDGE;
   if (accent === 'left') c.fillRect(r.x, r.y, 2, r.h); else if (accent === 'bottom') c.fillRect(r.x, r.b - 2, r.w, 2); else if (accent === 'top') c.fillRect(r.x, r.y, r.w, 2);
 }

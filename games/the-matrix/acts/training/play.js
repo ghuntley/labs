@@ -2,7 +2,7 @@
 // Every one accepts jump, attack or interact, works on touch, times out safely and has an autopilot.
 import { TUNE, clamp, damp, diff, wrap, D, shake } from './lib.js';
 import { hud, project, scaleAt, keyName, moveName, steerName, GREEN, AMBER, RED } from './hud.js';
-export { hud, project, keyName, moveName, steerName, GREEN, AMBER, RED };
+export { hud, keyName, moveName, steerName, GREEN, AMBER, RED };
 
 const ACTS = ['attack', 'interact', 'jump'];
 export const hit = inp => { let h = false; for (const a of ACTS) if (inp.consume(a)) h = true; return h; };
