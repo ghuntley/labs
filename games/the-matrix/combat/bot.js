@@ -59,7 +59,7 @@ export function bot(c, inp) {
   const d = dist2(p.pos, e.pos), to = dirTo(p.pos, e.pos), A = e.f?.arch || {};
 
   // camera
-  if (g.cam.mode === 'follow') { g.cam.yaw = dampAngle(g.cam.yaw, yawTo(p.pos, e.pos), armed ? 8 : 4, dt); if (armed) g.cam.pitch = dampAngle(g.cam.pitch, clamp(Math.atan2(e.pos[1] - p.pos[1], Math.max(d, 2)) - 0.08, -0.6, 0.5), 5, dt); }
+  if (g.cam.mode === 'follow' && (armed || !live(f.lock))) { g.cam.yaw = dampAngle(g.cam.yaw, yawTo(p.pos, e.pos), armed ? 8 : 4, dt); if (armed) g.cam.pitch = dampAngle(g.cam.pitch, clamp(Math.atan2(e.pos[1] - p.pos[1], Math.max(d, 2)) - 0.08, -0.6, 0.5), 5, dt); }
 
   // fleeing chasers
   if ((A.role === 'chaser' || spec.bot === 'flee') && (spec.survive || spec.until || spec.bot === 'flee')) {

@@ -8,7 +8,7 @@ const C = TUNE.cam;
 
 export class CombatCam {
   constructor(c) { this.c = c; this.g = c.g; this.fn = (cam, a, rdt) => this.assist(cam, a, rdt); this.reset(); }
-  reset() { this.base = null; this.wrote = null; this.kick = 0; this.rec = 0; this.recV = 0; this.idle = 9; this.cineT = -99; this.ins = null; this.shift = [0, 0]; this.w = 0; this.n = 0; this.flick = 0; this.aimW = 0; this.side = 1; this.avoid = 0; this.sightT = 0; }
+  reset() { this.base = null; this.wrote = null; this.kick = 0; this.rec = 0; this.recV = 0; this.idle = 9; this.cineT = -99; this.ins = null; this.shift = [0, 0]; this.w = 0; this.n = 0; this.flick = 0; this.aimW = 0; this.side = 1; this.avoid = 0; this.sightT = 0; this.spread = 1; }
 
   attach() { const cam = this.g.cam; if (!cam.assist) cam.assist = this.fn; }
   detach() {
@@ -65,14 +65,17 @@ export class CombatCam {
       if (armed) { cam.yaw = dampAngle(cam.yaw, to - Math.atan2(sh, Math.max(d, 2)), C.lockK, rdt); cam.pitch = damp(cam.pitch, Math.atan2(e.chest[1] - (a.pos[1] + h), d + dist_), C.lockK, rdt); }
       else {
         const rel = wrap(cam.yaw - to), off = C.lockOffsetRad * clamp(1.6 - d / 6, 0.4, 1.3);
-        if (this.avoid > 0) this.avoid -= rdt; else if (Math.abs(rel) > 0.15) this.side = Math.sign(rel);
-        // swing to the other shoulder when a post or wall hides the opponent
+        if (this.avoid > 0) this.avoid -= rdt; else { this.spread = 1; if (Math.abs(rel) > 0.15) this.side = Math.sign(rel); }
+        // move around the pair when a post or wall hides the opponent
         if ((this.sightT = (this.sightT || 0) - rdt) <= 0) {
           this.sightT = C.sightCheckSec;
-          const sees = s => { const y = to + s * off, o = [a.pos[0] - Math.sin(y) * dist_, a.pos[1] + h + 0.6, a.pos[2] - Math.cos(y) * dist_]; return g.world.clear(o, e.chest, 'cam') && g.world.clear([a.pos[0], o[1], a.pos[2]], o, 'cam'); };
-          if (!sees(this.side) && sees(-this.side)) { this.side = -this.side; this.avoid = 2; }
+          const sees = (s, k) => { const y = to + s * off * k, o = [a.pos[0] - Math.sin(y) * dist_, a.pos[1] + h + 0.6, a.pos[2] - Math.cos(y) * dist_]; return g.world.clear(o, e.chest, 'cam') && g.world.clear(o, e.eye, 'cam') && g.world.clear([a.pos[0], o[1], a.pos[2]], o, 'cam'); };
+          if (!sees(this.side, this.spread)) {
+            const s = this.side, alt = [[-s, 1], [s, 1.6], [-s, 1.6], [s, 0.6], [-s, 0.6]].find(([s2, k]) => sees(s2, k));
+            if (alt) { [this.side, this.spread] = alt; this.avoid = 2.5; }
+          } else if (this.avoid > 0 && this.avoid < 0.5 && !sees(this.side, 1)) this.avoid = 1;
         }
-        const want = to + this.side * off;
+        const want = to + this.side * off * this.spread;
         if (d > 0.8) cam.yaw = dampAngle(cam.yaw, want, C.lockK * (d < 2 ? 0.6 : 1), rdt);
         cam.pitch = damp(cam.pitch, C.duelPitchRad - 0.06 + clamp((e.pos[1] - a.pos[1]) * 0.08, -0.2, 0.25), 4, rdt);
         dist_ = Math.max(dist_, C.duelDistM + clamp(d - 3, 0, 6) * 0.25);
