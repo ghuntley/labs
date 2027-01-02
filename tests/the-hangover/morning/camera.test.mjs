@@ -134,12 +134,18 @@ test('car talk frames each passenger from inside the cabin or a clear mount', as
       const c = K.crew(g, ['phil', 'stu', 'alan'], [0, 10], 'day', { idle: false });
       K.load(g, car, [c.phil, c.stu, c.alan]);
       g.car('other', 'sedan', [car.at(-1.5, 0, 0.5)[0], 0, 10.5, 0], { solid: false });
-      g.on('line', e => { const a = e.line.body; queueMicrotask(() => shots.push({ id: a.id, off: a.ride.off, rel: g.cam.shotNow.rel, eyes: !!a.gaze?.car })); });
+      g.on('line', e => { const a = e.line.body; queueMicrotask(() => shots.push({ id: a.id, off: a.ride.off, rel: g.cam.shotNow.rel, fov: g.cam.fov, eyes: !!a.gaze?.car })); });
       await K.carTalk(g, car, 'ride');
       for (const a of c.all) assert.equal(a.gaze?.car, undefined);
     }, { lines: L });
     assert.equal(shots.length, 5);
-    for (const s of shots) if (s.id === 'alan') { assert.ok(Math.abs(s.rel[0]) < 0.9 && s.rel[2] > s.off[2] && s.rel[2] < 0.2, `${model}: ${s.rel}`); assert.ok(s.eyes); }
+    for (const s of shots) if (s.id === 'alan') {
+      // across the bench from the far side: behind the cage in the cruiser, on a long lens outside the convertible
+      assert.ok(Math.sign(s.rel[0]) !== Math.sign(s.off[0]) && s.rel[2] > s.off[2], `${model}: ${s.rel}`);
+      if (model === 'cruiser') assert.ok(Math.abs(s.rel[0]) < 0.9 && s.rel[2] < -0.36, `${model}: ${s.rel}`);
+      else assert.ok(s.fov < 22, `${model}: fov ${s.fov}`);
+      assert.ok(s.eyes);
+    }
     assert.ok(shots.every(s => s.rel[0] > -1.4), `${model}: a mount sits inside the next car`);
   }
 });

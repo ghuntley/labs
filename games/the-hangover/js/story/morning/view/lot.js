@@ -16,7 +16,7 @@ export const build = place(async k => {
   const slate = k.m('roof_tile', '#5a6068', { recolor: 1 }), conc = k.m('concrete', '#b8b2a8', { dirt: 1.2 }), grass = k.m('grass', '#5c7a34');
 
   // ---------------- ground
-  k.floor(k.m('asphalt', '#6a6a6c', { scale: 2, wear: 1.5, dirt: 1.4 }), -60, -40, 70, 24, 0);
+  k.floor(k.m('asphalt', '#4c4c4e', { scale: 2, wear: 1.5, dirt: 1.4 }), -60, -40, 70, 24, 0);
   k.floor(k.m('asphalt', '#5e5e62'), -600, 24, 600, 38, 0);
   k.floor(k.m('dirt', '#a89880', { scale: 3 }), -600, -600, 600, 600, -0.06);
   for (const z of [30.8, 31.1]) k.floor(k.c('#d8a830', 'matte'), -400, z, 400, z + 0.12, 0.012);

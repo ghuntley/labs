@@ -8,7 +8,7 @@ const HUB = [0, 0, -6.4];
 // The circle near the parapet. Alan stands on the south side, the others against the skyline.
 const RING = { alan: 'w1', stu: 'w2', doug: 'w3', phil: 'w4' };
 const VIEW = { stu: 'v1', doug: 'v2', phil: 'v3', alan: 'v4' };
-const WIDE = { shots: ['medium', 'over', 'close', 'two', 'close'] };
+const WIDE = {};
 
 function circle(g, lead, o = {}) {
   const order = [lead, ...FOUR.filter(n => n !== lead)];
@@ -20,7 +20,7 @@ function circle(g, lead, o = {}) {
   return c;
 }
 // A slow arc around the circle with the skyline behind.
-const arc = (g, a0 = -0.5, a1 = 0.3, sec = 12, r = 4.6) => g.cam.orbit(HUB, { abs: true, a0, a1, r, h: 1.6, up: 1.35, sec, fov: 40, ease: 'linear', blur: 0.2 });
+const arc = (g, a0 = -0.5, a1 = 0.3, sec = 12, r = 4.6) => g.cam.orbit(HUB, { abs: true, a0, a1, r: r * 1.6, h: 1.55, up: 1.4, sec, fov: 22, ease: 'linear', blur: 0.45 });
 const raise = (g, c) => { c.all.forEach((a, i) => g.after(i * 0.08, () => a.play('toast', { upper: true }))); g.after(0.6, () => g.sound('glass_clink')); };
 
 export default {
@@ -39,7 +39,7 @@ export default {
       K.open(g, 'The Wolf Pack', 'Friday, 7:45 PM', 'sneak'); g.energy(0.3);
       await g.cut(async () => {
         K.stage(g, { phil: [0, 0, -8, K.PI], stu: [-0.6, 0, -6.6, K.PI], doug: [0.6, 0, -6.2, K.PI], alan: [0, 0, -5.2, K.PI] });
-        g.cam.shot({ from: [0.3, 1.5, -15], at: [0, 1.4, -8], fov: 32, sec: 6, to: { from: [0.3, 1.5, -17.5], at: [0, 1.4, -12] } });
+        g.cam.shot({ from: [0.3, 1.5, -17], at: [0, 1.45, -8], fov: 20, blur: 0.5, sec: 6, to: { from: [0.3, 1.5, -19.5], at: [0, 1.45, -12] } });
         K.moveAll(g, { phil: [0, 0, -13, K.PI], stu: [-0.6, 0, -11.8, K.PI], doug: [0.6, 0, -11.4, K.PI], alan: [0, 0, -10.4, K.PI] }, { speed: 1.5 });
         await g.talk(['sneak.1'], { cam: false });
       });
@@ -86,7 +86,7 @@ export default {
       const c = K.crew(g, ['phil', 'doug', 'stu', 'alan'], [7.6, 0, 5.4, K.PI], 'night', { spots: [[8.4, 0, 6.2, K.PI], [7.2, 0, 6.3, K.PI], [8, 0, 6.6, K.PI]], swap: false });
       g.thing('roofdoor').open = 1; g.music('rooftop', { energy: 0.5 });
       await g.cut(async () => {
-        g.cam.shot({ from: [5.5, 1.3, 1.5], at: [7.8, 1.4, 6], fov: 45, sec: 8, to: { from: [4.6, 1.5, 0.2], at: [6.5, 1.4, 4] } });
+        g.cam.shot({ from: [3.5, 1.4, -1.5], at: [7.8, 1.4, 6], fov: 24, sec: 8, blur: 0.4, to: { from: [3.0, 1.5, -2.2], at: [6.5, 1.4, 4] } });
         K.moveAll(g, { phil: [6.2, 0, 3.4, 2.2], doug: [7.2, 0, 4.6, -0.9], stu: [6.0, 0, 5.4, 2.6], alan: [8.0, 0, 6.0, K.PI] }, { speed: 1.6 });
         await g.wait(1);
         await g.talk('roof', WIDE);
@@ -106,14 +106,14 @@ export default {
       g.leave(c.alan); c.alan.place('prep'); c.alan.setPose('rummage'); c.alan.hold('bottle');
       for (let i = 0; i < 4; i++) K.item(g, 'glass' + i, 'shot_glass', [8.45, 1.06, 0.1 + i * 0.25], { lie: false, scale: 1.4 });
       await g.cut(async () => {
-        K.stage(g, { stu: [-1.2, 0, -3.4, K.PI], doug: [0, 0, -3.6, K.PI], phil: [1.2, 0, -3.5, K.PI] });
-        g.cam.shot({ from: [0, 1.8, 1.5], at: [0, 1.6, -20], fov: 50, sec: 7, blur: 0, to: { from: [0, 3.2, -1], at: [0, 0, -80] } });
+        K.stage(g, { stu: [-1.6, 0, -4.6, K.PI], doug: [0.4, 0, -5.6, K.PI], phil: [1.9, 0, -4.2, K.PI] });
+        g.cam.shot({ from: [-2.5, 1.5, 3.5], at: [1.5, 2.2, -20], fov: 32, sec: 7, blur: 0.1, to: { from: [-1.5, 1.8, 1.5], at: [1.5, 1.5, -40] } });
         await g.talk(['view.1'], { cam: false });
       });
       await g.reach('edge', 'Go to the edge', { r: 2.2 });
       await g.cut(async () => {
         K.stage(g, { stu: 'v1', doug: 'v2', phil: 'v3' });
-        K.shot(g, [-0.5, 1.6, -12.5], [-0.6, 1.5, -9], { fov: 40, sec: 5, fit: 3.2 });
+        K.shot(g, [1.5, 1.6, -15.5], [-0.6, 1.5, -9], { fov: 20, sec: 5, fit: 3.2, blur: 0.5, subject: 'doug' });
         await g.talk(['view.2'], { cam: false });
       });
       K.stay([c.stu, c.doug]);
@@ -138,7 +138,7 @@ export default {
         await g.fadeOut(0.3);
         K.stage(g, RING, HUB); c.all.forEach(a => a.hold('shot_glass')); g.fadeIn(0.3);
         arc(g);
-        await g.talk('pour', { cam: false });
+        await g.talk('pour');
       });
       g.clue('shots');
     } },
@@ -146,7 +146,7 @@ export default {
     { id: 'toast', title: 'One tiny pothole', place: 'roof', with: NIGHT, script: [648, 658], film: [1224, 1246], async run(g) {
       const c = circle(g, 'stu');
       await g.use(c.doug, 'Propose a toast', { text: 'Say a few words for the groom', r: 4 });
-      await g.cut(async () => { K.stage(g, RING, HUB); arc(g, 0.6, 0.2, 20, 4.2); }, { keepCam: true });
+      await g.cut(async () => { K.stage(g, RING, HUB); g.cam.frame(c.stu, 'over', { with: c.doug, h: 0.85, sec: 20, push: 0.06 }); }, { keepCam: true });
       await g.play('deduce', { rounds: [
         { ask: 'stu.1', q: 'Finish the toast with a tasteful image', answer: 1, options: [
           { text: 'A sinkhole on a doomed highway', why: 'Too grim, even for a dentist' },
@@ -165,7 +165,7 @@ export default {
       await g.use(null, 'Unfold your remarks', { text: 'Alan has prepared something' });
       c.alan.hold('paper', 'L'); g.sound('paper');
       await g.cut(async () => { await g.talk('prepare', { shots: ['medium'] }); }, { keepCam: true });
-      g.cam.frame(c.alan, 'medium', { with: c.phil, sec: 30, push: 0.15 });
+      g.cam.frame(c.alan, 'mcu', { with: c.phil, sec: 30, push: 0.1 });
       await g.play('deduce', { text: 'Help Alan through his speech', rounds: [
         { q: 'Open with something breezy', answer: 0, options: ['Comment on the drive in', { text: 'Read the dedication page', why: 'That alone is four pages' }, { text: 'Start with a howl', why: 'The notes say optional' }], right: 'speech1' },
         { q: 'How do people see Alan?', answer: 2, options: [{ text: 'A social butterfly', why: 'Nobody has ever said that' }, { text: 'A team player', why: 'Too ordinary' }, 'A lone wolf'], right: 'speech2' },
@@ -176,7 +176,7 @@ export default {
       arc(g, -0.8, -0.3, 12, 4.5);
       await g.play('catch', { item: 'paper', count: 3, from: c.alan, label: 'Catch the pages', text: 'Catch Alan’s runaway pages' });
       g.memo.helped = 1;
-      g.cam.frame(c.alan, 'low', { with: c.phil, sec: 20, push: 0.2 });
+      g.cam.frame(c.alan, 'low', { with: c.phil, sec: 20, push: 0.12, h: 1.0 });
       g.energy(0.8);
       await g.play('deduce', { rounds: [
         { q: 'Build to the big finish', answer: 1, options: [{ text: 'Recount the wolves once more', why: 'The crowd has the numbers' }, 'Could the pack be growing again?'], right: 'speech5' },
@@ -184,9 +184,9 @@ export default {
       await g.react({ label: 'Deliver the big finish', sec: 2.6 });
       await g.cut(async () => {
         // Alan takes the stage against the skyline; his audience stands behind the lens.
-        K.stage(g, { alan: [0, 0, -7.6, 0], doug: [-1.5, 0, -3.6], phil: [0.1, 0, -3.3], stu: [1.6, 0, -3.7] });
+        K.stage(g, { alan: [0, 0, -8.2, 0], doug: [-3.6, 0, -2.0], phil: [0.1, 0, -1.2], stu: [3.6, 0, -2.0] });
         for (const a of [c.doug, c.phil, c.stu]) a.turn(c.alan, true);
-        g.cam.orbit(c.alan, { a0: -0.55, a1: 0.35, r: 2.7, r1: 2.3, h: 1.05, up: 1.45, sec: 7, fov: 40, ease: 'linear' });
+        g.cam.orbit(c.alan, { a0: 0.15, a1: 0.5, r: 5, r1: 4.4, h: 1.35, up: 1.48, sec: 7, fov: 13, blur: 0.8, ease: 'linear', subject: c.alan });
         c.alan.play('fist_pump', { upper: true });
         await g.talk('speech6', { cam: false });
         g.sound('applause', { vol: 0.25 });
@@ -204,7 +204,7 @@ export default {
         c.alan.setPose('idle'); c.alan.hold('paper'); g.sound('sting_dread', { vol: 0.6 });
         for (const a of [c.phil, c.stu, c.doug]) a.play('recoil');
         arc(g, 0.4, 0.1, 8, 4.2);
-        await g.talk(['oath.2', 'oath.3'], { cam: false });
+        await g.talk(['oath.2', 'oath.3']);
       }, { keepCam: true });
       await K.inspect(g, 'The sacred pact', 'Nine pages, notarized.', C.pact, [
         { id: 'art', label: 'Article 2: no take-backs', x: 0.5, y: 0.72, text: 'Legally dubious. Emotionally binding.' },
@@ -230,21 +230,21 @@ export default {
       const c = circle(g, 'phil', { energy: 0.5 });
       await g.use(null, 'Gather the pack', { text: 'Phil has the last word' });
       await g.cut(async () => {
-        g.cam.frame(c.phil, 'medium', { with: c.alan, sec: 14, push: 0.2 });
-        await g.talk('memory', { cam: false });
+        g.cam.frame(c.phil, 'mcu', { with: c.alan, sec: 14, push: 0.1 });
+        await g.talk('memory');
         await g.talk('deal', WIDE);
       }, { keepCam: true });
-      arc(g, -0.4, 0.2, 14, 4.4);
+      g.cam.frame(c.phil, 'two', { with: c.alan, sec: 14, push: 0.05 });
       await g.play('deduce', { rounds: [
         { q: 'Somebody is still outside the circle', answer: 1, options: [{ text: 'Leave Alan to his paperwork', why: 'A pack of three isn’t a pack' }, 'Pull the wolf in'], right: 'toast.1' },
       ] });
       await g.cut(async () => {
         await K.moveAll(g, { alan: [-0.3, 0, -6.0] }, { speed: 1.2, limit: 1.5 }); c.alan.turn(c.phil);
-        g.cam.frame(c.phil, 'close', { with: c.alan, sec: 7, push: 0.15 });
+        g.cam.frame(c.phil, 'over', { with: c.alan, side: -1, fixedSide: true, force: true, soft: true, h: 0.6, sec: 7, push: 0.08 });
         await g.talk(['toast.2'], { cam: false });
       }, { keepCam: true });
       g.clue('forget');
-      g.cam.shot({ from: [0.2, 2.6, -4.6], at: [0, 1.5, -6.6], fov: 45, blur: 0.3 });
+      g.cam.shot({ from: [1.6, 1.9, -2.2], at: [0, 1.5, -6.6], fov: 26, blur: 0.5 });
       await g.react({ kind: 'hold', label: 'Raise your glass', hold: 0.8, sec: 3 });
       await g.cut(async () => {
         raise(g, c); g.music('party', { energy: 1 });

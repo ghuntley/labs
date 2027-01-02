@@ -43,14 +43,14 @@ export default {
       const { phil } = K.crew(g, ['phil', 'alan', 'stu'], [1.5, 0, -6.8, 0], 'rough', { baby: true, swap: false });
       const valet = g.add('valet', 'valet'); workers(g);
       K.open(g, 'Your Car, Officers', '', 'caper'); g.energy(0.3);
-      await g.cut(() => K.establish(g, [16, 6, 14], [0, 2, -6], [8, 3, 8], { sec: 3 }));
+      await g.cut(() => K.establish(g, [18, 2.2, 16], [0, 2.2, -6], [13, 1.8, 12], { sec: 3, fov: 32, blur: 0.15 }));
       await g.reach([-1.5, -4.2], 'Walk out to the valet stand');
       await g.cut(async () => {
         K.stage(g, { phil: [-1.9, 0, -5.4, 1.4], alan: [0.3, 0, -5.2, -1.6], stu: [-0.7, 0, -6.9, -0.2] });
         await g.talk('valet');
       });
       await g.use('valet_front', 'Hand over the valet ticket', { text: 'Give the ticket to the valet', r: 2.2 });
-      phil.hold('ticket'); await phil.play('give', { sec: 0.8 }); phil.hold(null); valet.hold('ticket'); valet.play('nod');
+      phil.hold('ticket'); await phil.play('give', { sec: 0.8, with: valet }); phil.hold(null); valet.hold('ticket'); valet.play('nod');
       g.sound('paper'); valet.run([-20, -2], { speed: 4 }).then(() => valet.hide());
       await g.wait(0.8);
     } },
@@ -98,32 +98,35 @@ export default {
       const car = g.car('cruiser', 'cruiser', 'car_in'); const valet = g.add('valet', 'car_in'); car.seat(valet, 0);
       g.music('none');
       await g.cut(async () => {
-        g.cam.shot({ from: [6.5, 1.0, 6.2], at: [-10, 1, 3], fov: 36, track: car });
+        g.cam.shot({ from: [11, 1.1, 7.5], at: [-10, 1, 3], fov: 20, track: car, trackUp: 0.8, blur: 0.4 });
         await K.drive(g, car, 'car', { sec: g.quick ? 0.1 : 4 });
-        g.sound('car_door'); car.unseat(valet); valet.place([-1.2, 0, 0.6, K.PI]); valet.hold('keys');
-        g.cam.shot({ from: [-5.5, 1.4, 0.2], at: [-0.3, 1.2, 0.8], fov: 52 });
+        g.sound('car_door'); car.unseat(valet); valet.place([-2.9, 0, 0.8, K.PI - 0.5]); valet.hold('keys');
+        // past the friends' backs onto the valet and the cruiser
+        K.stage(g, { phil: [-0.9, 0, -1.7, -0.6], alan: [-2.0, 0, -2.4, -0.3], stu: [0.3, 0, -2.4, -0.7] });
+        K.shot(g, [1.2, 1.55, -7.2], [-1.9, 1.3, 0.8], { fov: 24, sec: 4, push: 0.04, fit: 3.2, blur: 0.5, subject: valet });
         await g.talk('arrive', { cam: false });
         g.sound('sting_comic');
-        g.cam.shot({ from: [0.5, 1.6, 1.6], at: [0, 1.6, -1.8], fov: 55 });
+        K.shot(g, [0.5, 1.65, 1.7], [-0.9, 1.5, -2.1], { fov: 30, sec: 4, push: 0.04, fit: 3.2, blur: 0.5, subject: phil });
         for (const a of [phil, stu, alan]) a.emote('shocked');
         await g.wait(1); await g.talk('cool', { cam: false });
       }, { keepCam: true });
       g.clue('squadcar'); g.music('sneak', { energy: 0.5 });
-      g.cam.shot({ from: [0.7, 1.6, 1.5], at: [0, 1.5, -1.8], fov: 54 });
+      K.shot(g, [0.3, 1.65, 1.6], [-0.9, 1.45, -2.1], { fov: 32, sec: 6, push: 0.03, fit: 3.2, blur: 0.5, subject: phil });
       await K.strain(g, { text: 'Act like a police officer', label: 'Look official', meter: 'Cool', sec: 5, onPress: s => { if (!s.p || s.t - s.p > 1.5) { s.p = s.t; phil.emote('smug'); } },
         step: s => stu.emote(s.v < 0.4 ? 'scared' : 'determined', 0.8) });
       for (const a of [phil, stu, alan]) a.emote('neutral');
       await g.cut(async () => {
+        valet.place([-1.5, 0, -0.5, K.PI - 0.4]); phil.place([-0.9, 0, -1.7, -0.46]);
         await g.talk('tip'); valet.hold(null); phil.hold('keys'); valet.walk(g.spot('valet'));
       });
       await g.use([1.0, 1.3], 'Get in the cruiser', { text: 'Get in before anyone asks questions', r: 2.5 });
       K.control(g, alan); alan.place([-1.2, 0, 5.0, K.PI]); car.seat(phil, 0); car.seat(stu, 1); phil.hold(null);
-      g.cam.shot({ from: [-3.5, 1.8, 7.5], at: [-1, 1, 4], fov: 45 });
+      g.cam.shot({ from: [-5, 1.6, 9.5], at: [-1, 1.1, 4], fov: 28, blur: 0.4 });
       await g.play('fiddle', { kind: 'pack', verb: 'Buckle', sound: 'lock', label: 'Buckle Carlos in', steps: 3, text: 'Buckle Carlos into his car seat' });
       baby.carriedBy(null); car.seat(baby, 3); g.sound('lock'); g.sound('baby_coo');
       await K.over(g, 'buckle');
       car.seat(alan, 2); g.sound('car_door'); g.sound('engine_start');
-      g.cam.shot({ from: [-6, 1.4, -1], at: [4, 1, 3], fov: 45, track: car });
+      g.cam.shot({ from: [-6, 1.4, -1], at: [4, 1, 3], fov: 36, track: car, trackUp: 0.8 });
       await g.race(K.drive(g, car, 'car_out', { speed: 9, through: true }), g.wait(2.5));
       await g.fadeOut(0.4);
     } },

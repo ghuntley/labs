@@ -44,13 +44,14 @@ export default {
       const baby = g.add('baby', car.pos); K.load(g, car, [c.phil, c.stu, c.alan, baby]);
       K.open(g, 'Just Married', '', 'mystery');
       await g.cut(async () => {
-        g.cam.shot({ from: [-3, 1.6, 15], at: [2.5, 2.6, -4], fov: 46, sec: 5, blur: 0.05, to: { from: [-1.5, 1.4, 12.5] } });
+        g.cam.shot({ from: [-9, 1.3, 24], at: [2.5, 2.8, -4], fov: 28, sec: 5, blur: 0.15, to: { from: [-7.5, 1.3, 22] } });
         await K.drive(g, car, [[14, 14], [10, 5], 'car'], { sec: 4 });
         car.place('car'); K.unload(g, car); g.sound('car_door');
-        K.stage(g, { stu: [-2.0, 0, 1.2, 1.0], phil: [0.6, 0, 1.0, -1.0], alan: [-0.7, 0, 0.2, 0] });
+        K.stage(g, { stu: [-1.8, 0, 1.2, 1.0], phil: [0.4, 0, 1.0, -1.0], alan: [-0.7, 0, 0.2, 0] });
         baby.carriedBy(c.alan);
-        K.shot(g, [-1.0, 1.5, 5.4], [-0.8, 2.1, -1.2], { fov: 52, sec: 8, fit: 3.4 });
-        await g.talk('arrive', { cam: false });
+        K.shot(g, [1.5, 1.5, 10], [-0.8, 1.7, 0.5], { fov: 24, sec: 8, fit: 3.2, blur: 0.4, push: 0.04 });
+        await g.talk(['arrive.1'], { cam: false });
+        await g.talk(['arrive.2', 'arrive.3']);
       });
       g.photo('goat', 'photo'); g.flank?.([c.phil, c.alan]);
       await g.reach('door', 'Go inside the chapel', { r: 1.8 });
@@ -63,12 +64,12 @@ export default {
       g.music('lounge', { energy: 0.4 });
       await g.reach([0, 0.5], 'Walk up the aisle', { r: 1.6 });
       await g.cut(async () => {
-        g.cam.shot({ from: [0.8, 1.6, 3.5], at: [0, 1.6, -5], fov: 40 }); eddie.emote('grin');
+        g.cam.shot({ from: [0.6, 1.6, -1.4], at: [0, 1.5, -5], fov: 24, blur: 0.5, subject: eddie }); eddie.emote('grin');
         await eddie.walk([0, -4.6], { speed: 2 });
         await g.talk(['eddie.1'], { cam: false });
         front(g); await g.talk(['eddie.2', 'eddie.3', 'nohug.1']);
         await K.pickOne(g, 'Eddie wants a hug', [
-          { text: 'Give Eddie a hug', value: 'hug', good: true, then: async () => { c.phil.play('hug'); eddie.play('hug'); await g.wait(1.4); } },
+          { text: 'Give Eddie a hug', value: 'hug', good: true, then: async () => { c.phil.play('hug', { with: eddie }); eddie.play('hug', { with: c.phil }); await g.wait(1.4); } },
           { text: 'Keep a professional distance', value: 'no', then: () => K.react(g, eddie, 'sad', { sec: 0.7 }) },
         ]);
         await g.talk(['nohug.2', 'nohug.3', 'nohug.4']);
@@ -84,7 +85,7 @@ export default {
       eddie.hold('frame');
       await g.use(eddie, 'Take the photo from Eddie', { text: 'See what Eddie is holding', r: 3.5 });
       eddie.hold(null); stu.hold('frame'); g.music('none'); g.sound('sting_reveal');
-      K.stage(g, { stu: 'a', phil: 'b', alan: [0.2, 0, -2.3, K.PI], eddie: [0, 0, -5.6, 0] }); g.cam.shot({ from: [-0.5, 1.7, -5.0], at: [-0.6, 1.5, -3], fov: 50 });
+      K.stage(g, { stu: 'a', phil: 'b', alan: [0.2, 0, -2.3, K.PI], eddie: [0, 0, -5.6, 0] }); g.cam.shot({ from: [-0.2, 1.65, -5.9], at: [-0.8, 1.5, -3.2], fov: 34, blur: 0.5 });
       await K.inspect(g, 'Wedding photo', 'Fresh from the Littlest Chapel darkroom.', C.wedding, [
         { id: 'groom', label: 'The groom', x: 0.62, y: 0.42, line: 'photo.1', clue: 'married' },
         { id: 'face', label: 'The bride', x: 0.44, y: 0.46, line: 'photo.3' },
@@ -96,9 +97,9 @@ export default {
       asst.place([-3.2, 0, -6.6, 1.2]);
       await g.use('merch', 'Look at the merchandise', { text: 'See what else you bought', r: 2.4 });
       await g.cut(async () => {
-        K.stage(g, { stu: [-3.2, 0, -4.2, -2.4], phil: [-3.1, 0, -6.8, -0.8], alan: [-2.5, 0, -3.9, -2.4], eddie: [-4.3, 0, -7.3, 0.9] });
+        K.stage(g, { stu: [-2.9, 0, -4.7, -2.6], phil: [-2.3, 0, -4.0, -2.7], alan: [-3.2, 0, -3.6, -2.9], eddie: [-3.1, 0, -6.6, 0.5] });
         asst.place('assist');
-        K.shot(g, [-0.3, 1.75, -6.4], [-4.2, 1.3, -5.4], { fov: 55, sec: 5 });
+        K.shot(g, [1.2, 1.6, -5.0], [-3.4, 1.4, -5.4], { fov: 30, sec: 5, fit: 3, blur: 0.45, push: 0.04, subject: eddie });
         g.card({ title: 'High Roller package', text: 'Mugs, caps and calendars.', paint: C.merch });
         await g.talk(['merch.1'], { cam: false }); g.card(null);
         await g.talk(['merch.2', 'merch.3', 'merch.4']);
@@ -125,7 +126,7 @@ export default {
       await g.choose([{ text: 'Hand Carlos to the assistant', need: 'alan' }], { title: 'The back office is quiet and cool' });
       await g.cut(async () => {
         baby.carriedBy(asst); g.sound('baby_coo'); alan.play('wave');
-        g.cam.shot({ from: [0.6, 1.75, -0.6], at: [4.2, 1.3, -4.3], fov: 48 });
+        g.cam.shot({ from: [-1.5, 1.6, 0.5], at: [4.2, 1.3, -4.3], fov: 30, blur: 0.4 });
         await asst.walk([[4.2, -4.5], [7, -4.5]], { speed: 2, limit: 4 });
         await K.door(g, 'officedoor', 0);
       });
@@ -170,13 +171,13 @@ export default {
       const suv = g.car('suv', 'suv', [-25, 0, 28, K.PI / 2]);
       await g.cut(async () => {
         g.music('menace', { energy: 0.6 });
-        g.cam.shot({ from: [1, 1.8, -1.5], at: [-6, 1, 10], fov: 50 });
+        g.cam.shot({ from: [3, 1.6, -3], at: [-6, 1.1, 10], fov: 34, blur: 0.3 });
         K.drive(g, suv, [[-12, 16], [-3.5, 0, 7.5]], { sec: 3 }); g.after(2.4, () => g.sound('skid'));
         await g.talk('tractor', { cam: false });
       });
       suv.remove(); const { t1 } = ambushers(g, car);
       await g.cut(async () => {
-        g.cam.shot({ from: [3.5, 1.8, -0.5], at: [1, 1.2, 4], fov: 50 });
+        g.cam.shot({ from: [6, 1.6, -3], at: [2, 1.2, 4], fov: 30, blur: 0.4 });
         t1.play('swing'); await g.wait(0.4); K.impact(g, car.at(0, 1, 2), { sound: 'bat_hit', shake: 0.5 });
         await g.talk(['ambush.1', 'ambush.2'], { cam: false });
       }, { keepCam: true });
@@ -189,7 +190,7 @@ export default {
     { id: 'ambush', title: 'Start the tractor', place: 'mor-lot', script: [1308, 1345], film: [2485, 2532], async run(g) {
       const { car, stu, phil, alan } = outside(g); K.load(g, car, [phil, stu, alan]); stu.hold('phone'); g.hold(true);
       const { t1, t2 } = ambushers(g, car); g.music('panic', { energy: 0.8 });
-      const ext = () => g.cam.shot({ from: [8.5, 2.0, 9.5], at: [3, 1.1, 4.5], fov: 48 });
+      const ext = () => g.cam.shot({ from: [12, 1.7, 13], at: [3, 1.1, 4.5], fov: 26, blur: 0.35 });
       await g.cut(async () => { ext(); await g.talk('where', { cam: false }); }, { keepCam: true });
       g.clue('thugs');
       bleat(g); await g.wait(0.8); K.carCam(g, car, 'dash');
@@ -204,12 +205,12 @@ export default {
       await g.cut(async () => {
         await K.carTalk(g, car, 'babygoat'); g.sound('hangup'); stu.hold(null);
         const eddie = g.add('eddie', 'door');
-        g.cam.shot({ from: [-0.5, 1.7, 3.5], at: [-3, 1.4, -4], fov: 55, track: eddie });
+        g.cam.shot({ from: [1.5, 1.6, 7], at: [-3, 1.4, -4], fov: 28, track: eddie, trackUp: 1.3 });
         eddie.run([-5.6, 1.2], { speed: 4.5 }); t1.run([-4.6, 2.2], { speed: 4 });
         await g.talk('eddieout', { cam: false });
         eddie.place([-5.9, 0, 0.6]); t1.place([-5.0, 0, 1.4]); eddie.turn(t1, true); t1.turn(eddie, true);
-        g.cam.shot({ from: [-3, 2.2, -4.5], at: [-7.5, 1, -0.5], fov: 50 });
-        t1.play('shove'); await g.wait(0.35); g.hitStop(0.1);
+        g.cam.shot({ from: [-4, 2.2, 6], at: [-6.8, 1.0, 0.2], fov: 32, blur: 0.3 });
+        t1.play('shove', { with: eddie }); await g.wait(0.35); g.hitStop(0.1);
         if (K.FEEL.on.slowmo) g.slow(0.4, 0.5);
         eddie.fixed = true; eddie.play('knockdown');
         await eddie.glide([-8.0, 0.35, -0.6], 0.7, { arc: 0.8 });
@@ -238,13 +239,13 @@ export default {
       await g.cut(async () => {
         await g.fadeOut(0.25); car.place([12, 0, -30, -K.PI / 2]); car.unseat(alan); alan.place([10, 0, -27.4]); asst.place([9, 0, -26.4]);
         alan.turn(asst, true); asst.turn(alan, true); g.music('sentimental', { energy: 0.2 }); g.fadeIn(0.3);
-        K.shot(g, [11.6, 1.6, -24.6], [9.5, 1.4, -26.9], { fov: 45, sec: 8, fit: 2 });
+        K.shot(g, [13.5, 1.6, -22.8], [9.5, 1.4, -26.9], { fov: 20, sec: 8, fit: 2, blur: 0.5, subject: asst });
         await g.talk(['collect.1'], { cam: false }); baby.carriedBy(alan); g.sound('baby_laugh'); await g.talk(['collect.2'], { cam: false });
         baby.carriedBy(null); car.seat(baby, 3); car.seat(alan, 2); g.sound('car_door');
         g.sound('phone_ring'); stu.hold('phone');
         await K.carTalk(g, car, 'voicemail');
         g.music('caper', { energy: 0.5 });
-        g.cam.shot({ from: [18, 3, -24], at: car.pos, fov: 45, track: car });
+        g.cam.shot({ from: [18, 2.2, -24], at: car.pos, fov: 36, track: car, trackUp: 0.8 });
         await g.race(K.drive(g, car, [[-10, -30], [-26, -30]], { speed: 10, through: true }), g.wait(2.5));
         await g.fadeOut(0.6);
       });
