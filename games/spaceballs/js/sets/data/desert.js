@@ -58,7 +58,7 @@ export const desert = {
   bounds: [-110, -90, 110, 150], terrain: dune, cam: { dist: 5 }, place: { ground: 0xc8a078, age: 0.8 },
   walls: [box(tx, tz + 7, 10, 9, 4), ...ROCKS.map(([x, z, r]) => cyl(x, z, r * 0.7, 20, { y0: -50, y1: 60 }))],
   marks: {
-    camp: [0, 0, 0, N], fire: [0, 0, 0, N], sit1: [1.3, 0, 1.2, -2.3], sit2: [0.4, 0, 1.8, -2.9], sit3: [-1.8, 0, -0.6, 1.3], sit4: [1.6, 0, -1.6, -0.8],
+    camp: [0, 0, 0, N], fire: [0, 0, 0, N], sit1: [0.55, 0, 2.2, S], sit2: [-0.55, 0, 2.2, S], sit3: [-4, 0, -1.5, 1.2], sit4: [4, 0, -1, -1.3],
     landing: [lx, 0, lz, E], shipDoor: [lx, 0, lz + 3.5, N], trek1: on(-25, -15, 0.9), trek2: on(15, 15, 0.8), trek3: on(30, 28, 0.8),
     temple: [tx, 0, tz, S], templeOut: [tx, 0, tz - 6, N], lure: [tx + 8, 0, tz - 16, -2.6], field: [fx, 0, fz, N], cruiser: [fx - 20, 0, fz - 20, 0.6],
     ...many('row', 4, i => [fx - 18 + i * 12, 0, fz + 5, S]),

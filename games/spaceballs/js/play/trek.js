@@ -370,7 +370,7 @@ export const run = activity({
   follow(g, s, dt, sp) {
     for (const c of [...s.crew, ...s.chasers]) {
       c.gap = damp(c.gap, c.gap0, 0.3, dt);
-      const side = ((c.i % 2 ? 1 : -1) * 0.55) * s.w, d = s.d - c.gap, q = this.at(s, Math.max(0, d), side);
+      const side = ((c.i % 2 ? 1 : -1) * 0.55) * s.w + (s.crew.includes(c) ? s.x * 0.8 + (c.i % 2 ? 0.6 : -0.6) : 0), d = s.d - c.gap, q = this.at(s, Math.max(0, d), side);
       if (d < 0) { q.x += Math.sin(q.yaw) * d; q.z += Math.cos(q.yaw) * d; }
       c.a.x = damp(c.a.x, q.x, 10, dt); c.a.z = damp(c.a.z, q.z, 10, dt); c.a.y = g.world.ground(c.a.x, c.a.z, q.y + 0.5); c.a.yaw = turn(c.a.yaw, q.yaw, 8, dt); c.a.speed = sp;
       for (const b of s.obs) if (Math.abs(b.d - d) < 1.2 && (b.kind === 'hurdle' || b.kind === 'high') && c.ob !== b) { c.ob = b; c.a.do(b.kind === 'high' ? 'dive' : 'jump', { speed: 1.4 }); }

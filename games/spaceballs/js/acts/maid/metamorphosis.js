@@ -84,7 +84,7 @@ const sweep = scene('sweep', 'Operation Clean Sweep', 66, [3968, 4033], 'bridge'
   await g.play('rhythm', { text: 'Lead the chant', style: 'chant', crew: [B.helmet, B.sandurz], labels: ['Suck!'], onBeat: (g, s, i) => { if (i === 6) g.bark('chant.1'); } });
   await g.cut(async () => {
     g.music('sad');
-    const roland = await study(g); roland.pose('choke');
+    const roland = await study(g); roland.pose('choke'); g.prop('fx').set('gale', 1);
     g.emitter('sandBlow', roland, { off: [0, 1.5, 0], scale: 1 }); g.fx('papers', { at: roland });
     await g.talk('roland');
     roland.pose('idle'); await g.flatten(roland, { act: 'fall', wait: 1 });

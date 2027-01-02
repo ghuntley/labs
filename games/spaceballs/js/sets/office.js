@@ -79,8 +79,7 @@ export default built('office', { art, sky: 0x9098a8, gnd: 0x404248, amb: 0.25, g
       slide(S, 'door', st.door, 1.0, 0, 1);
       S.chan[7] = 0.4 + st.door; S.dim(l => l.ch === 7, st.door);
       S.move('drawer', 0, 0, st.drawer * 0.42);
-      let other = false; for (const p of g.props.values()) if (p.temp && p.visible && (p.model === 'slab' || p.id === 'slab')) other = true;
-      const kit = mine || other || !!fx.surgery || !!def.surgery;
+      const kit = mine || !!fx.surgery || !!def.surgery;
       S.show('surgery', kit); S.show('slab', mine); S.show('slabbase', mine);
       S.P.slab.rotation.z = -(st.tilt * 1.45 + 0.12);
       S.chan[6] = kit ? 1 : 0; S.dim(l => l.ch === 6, kit ? 1 : 0);

@@ -1,5 +1,5 @@
 // 30. The Short Short Version.
-import { scene, wedding } from '../../core/blocking.js';
+import { scene, wedding, setFx } from '../../core/blocking.js';
 
 const AGAIN = { stage: { variant: 'again' } };
 function altar(g) {
@@ -69,7 +69,7 @@ const vows = scene('vows', 'The extremely abridged edition', 102, [5400, 5455], 
   await g.cut(async () => {
     await g.talk('vows', { after: 3, turn: false,
       kiss: async () => { g.cam.frame(vespa, 'two', { from: starr }); await starr.go(vespa, { near: 0.45, face: vespa }); starr.pose('kiss'); vespa.pose('kiss'); g.fx('hearts', { at: vespa.head }); g.sfx('kiss'); g.sfx('aww'); await g.wait(2); },
-      applause: async () => { g.cam.shot('back'); g.music('triumph'); g.sfx('applause'); g.sfx('cheer'); g.emitter('confettiFall', g.by('bride', 0, 0, 0, 6), { scale: 2 }); g.react(guests, 'cheerOnce', { pose: 'clap' }); roland.pose('clap'); barf.pose('cry'); g.fx('tears', { at: barf.eye }); await g.wait(2); } });
+      applause: async () => { g.cam.shot('back'); g.music('triumph'); g.sfx('applause'); g.sfx('cheer'); setFx(g, 'petals', 1); g.emitter('confettiFall', g.by('bride', 0, 0, 0, 6), { scale: 2 }); g.react(guests, 'cheerOnce', { pose: 'clap' }); roland.pose('clap'); barf.pose('cry'); g.fx('tears', { at: barf.eye }); await g.wait(2); } });
     await g.stage('space');
     g.prop('world', { model: 'druidia', at: [0, -1500, -2500] });
     const ship = g.ship('eagle', 'eagle5', [0, 0, 0], { st: { married: 1 } });

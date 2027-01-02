@@ -1,5 +1,5 @@
 // 10. Crash Landing.
-import { scene, cab, cabin, planet, jolt, flight, rideOf } from '../../core/blocking.js';
+import { scene, cab, cabin, planet, jolt, flight, rideOf, setFx } from '../../core/blocking.js';
 import { party, tag, halt, parked, along, lead } from './common.js';
 import { v3, vadd } from '../../core/util.js';
 
@@ -9,7 +9,7 @@ const descent = scene('descent', 'Nose up!', 32, [1860, 1898], 'space', async g 
   const e = g.ship('eagle', 'eagle5', [0, 0, 0], { pitch: -0.3, st: { damage: 1 } });
   g.emitter('smoke', e, { off: [0, 0, -4], scale: 2 });
   await g.cut(async () => { g.drift(e, 30); await g.shipShot(e, { a: 1.0, a2: 1.6, d: 2.2, d2: 1.8, h: 0.4, dur: 2.5 }); });
-  await g.stage('desert', { cut: true });
+  await g.stage('desert', { cut: true }); setFx(g, 'wreck', 0);
   const L = g.mark('landing'), P = (d, y, x = 0) => { const px = L.x - Math.sin(L.yaw) * d + Math.cos(L.yaw) * x, pz = L.z - Math.cos(L.yaw) * d - Math.sin(L.yaw) * x; return [px, Math.max(L.y, g.world.ground(px, pz)) + y, pz]; };
   const ship = g.ship('eagle', 'eagle5', P(900, 70), { st: { damage: 1 } });
   g.emitter('smoke', ship, { off: [0, 0, -4], scale: 1.5 });
@@ -19,7 +19,7 @@ const descent = scene('descent', 'Nose up!', 32, [1860, 1898], 'space', async g 
     const h = rideOf(g), end = v3(L.x, L.y + h, L.z);
     g.cam.shot({ pos: vadd(end, v3(Math.cos(L.yaw) * 22, 3, -Math.sin(L.yaw) * 22)), at: ship, fov: 50 });
     const hit = P(60, h); await ship.move({ to: hit, pitch: 0 }, 0.8, 'in');
-    g.sfx('crash'); g.shake(1); g.fx('sand', { at: hit, scale: 8 }); const dust = g.emitter('sandBlow', ship, { scale: 5 }); g.sfx('skid');
+    g.sfx('crash'); g.shake(1); setFx(g, 'wreck', 1); g.fx('sand', { at: hit, scale: 8 }); const dust = g.emitter('sandBlow', ship, { scale: 5 }); g.sfx('skid');
     await ship.move({ to: end, roll: 0 }, 2.2, 'out'); dust.stop(); ship.set('thrust', 0);
     g.fx('dust', { at: end, scale: 6 }); g.fx('debris', { at: end, scale: 2 }); await g.wait(1.5);
   });

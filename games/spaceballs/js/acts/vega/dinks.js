@@ -1,5 +1,5 @@
 // 13. One More Dune.
-import { scene, drive } from '../../core/blocking.js';
+import { scene, drive, setFx } from '../../core/blocking.js';
 import { party, tag, halt, dinks, cruiser, along, lead } from './common.js';
 import { v3, vadd } from '../../core/util.js';
 
@@ -10,7 +10,7 @@ const march = scene('march', 'Water. Water.', 37, [2446, 2525], 'desert', async 
   g.music('desert');
   const start = along(g, 'camp', 'trek2', 0.2), mid = along(g, 'trek2', 'trek3', 0.2), end = along(g, 'trek2', 'trek3', 0.8);
   const { starr, barf, vespa, dot } = party(g, start, { pose: 'exhausted' });
-  g.emitter('sandBlow', g.pos(mid), { scale: 4 });
+  g.emitter('sandBlow', g.pos(mid), { scale: 4 }); setFx(g, 'wind', 1.6);
   await g.cut(async () => {
     g.cam.shot({ pos: vadd(g.pos(start), v3(0, 2, 0)), at: vadd(g.pos(start), v3(20, 30, 30)), fov: 40 }); g.post({ white: 0.25 }, 0); await g.wait(1.5); g.post({ white: 0 }, 0.5);
     for (const a of [starr, barf, vespa, dot]) { a.pose('stagger'); a.go(g.by(a, 0, 12), { speed: 0.8 }); }

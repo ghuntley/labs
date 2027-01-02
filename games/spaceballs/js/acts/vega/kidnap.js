@@ -20,9 +20,9 @@ const hunt = scene('hunt', 'How I loathe Yogurt', 45, [2995, 3062], 'desert', as
   await g.play('search', { text: 'Sense where the Schwartz is hiding', style: 'sense', items: [{ at: 'temple', hidden: true, label: 'Here!' }], scan: true, scanR: 30, scanLabel: 'Schwartz tingle', r: 3 });
   nag(); sandurz.follow(null);
   await g.cut(async () => {
-    helmet.place(g.at('temple', 0.8, 2.2, Math.PI)); sandurz.place(g.at('temple', -0.8, 2.2, Math.PI));
+    helmet.place(g.at('temple', 2.3, 0.6, Math.PI + 0.8)); sandurz.place(g.at('temple', -1.9, 0.8, Math.PI - 0.7));
     const h = g.props.get('hatch');
-    await g.talk('hatch', { brush: async () => { sandurz.pose('kneel'); g.insert('temple', { d: 4, up: 2.5, yaw: helmet.yaw + Math.PI }); g.fx('sand', { at: 'temple', scale: 1.5 }); g.sfx('sandstep'); h?.set('found', 1); g.screen({ kind: 'card', lines: ['Y', 'Private hatch. No solicitors.'] }); await g.wait(1.6); g.screen(null); sandurz.pose('idle'); g.pair(helmet, sandurz); } });
+    await g.talk('hatch', { brush: async () => { sandurz.pose('kneel'); g.push('hatch', 2.5, 0.2); g.fx('sand', { at: h, scale: 1.5 }); g.sfx('sandstep'); h?.set('found', 1); await g.wait(2); sandurz.pose('idle'); g.pair(helmet, sandurz); } });
   });
 }, NIGHT);
 
@@ -73,8 +73,8 @@ const farewell = scene('farewell', 'See you in the sequel', 49, [3132, 3213], 't
     await g.stage('desert', { variant: 'night' });
     g.props.get('hatch')?.set({ found: 1, open: 1 });
     const starr = g.spawn('starr', 'starr', g.at('temple', 0.6, 1)), barf = g.spawn('barf', 'barf', g.at('temple', -0.8, 0.5));
-    const up = vadd(g.mark('temple'), v3(200, 300, 600)), big = g.ship('sb1', 'spaceball1', up, { scale: 0.3 }); big.aimAt(vadd(up, v3(100, 300, 300)));
-    g.cam.shot({ pos: g.by(starr, 1, -4, 0, 1.5), at: vadd(g.pos(starr), v3(60, 70, 180)), fov: 55 }); g.drift(big, 80); g.sfx('rumble'); await g.wait(2.5); big.remove();
+    const up = vadd(g.mark('temple'), v3(-120, 190, -480)), big = g.ship('sb1', 'spaceball1', up, { scale: 0.4 }); big.aimAt(vadd(up, v3(-300, 120, -120)));
+    g.cam.shot({ pos: g.by(starr, 0.6, -2.4, 0, 1.2), at: vadd(g.pos(starr), v3(-45, 62, -180)), fov: 55 }); g.drift(big, 60); g.sfx('rumble'); await g.wait(2.5); big.remove();
     g.pair(starr, barf); await g.talk('late');
   });
   const starr = g.actor('starr'), barf = g.actor('barf');

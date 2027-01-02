@@ -20,16 +20,19 @@ const knock = scene('knock', 'Who knocks in space?', 23, [1361, 1418], 'space', 
   await g.play('focus', { text: 'Dock Eagle 5 over the princess’s car', style: 'dock', label: 'Docking', color: '#60b0ff', dur: 5, button: 'Steady',
     onK: (g, s, k, on) => { const w = on ? 0.1 : 0.8; e.x = lerp(14, home.x, k) + Math.sin(s.t * 3) * w; e.y = lerp(16, home.y, k); e.z = lerp(-25, home.z, k); e.roll = Math.sin(s.t * 2) * 0.1 * (1 - k); } });
   await g.stage('car', { cut: true });
-  const { vespa, dot } = car(g), cover = cabin(g, 'est');
-  const roof = g.mark('roof'), barf = g.spawn('barf', 'barf', [roof.x, roof.y + 0.6, roof.z - 0.3], { fixed: true, visible: false, yaw: roof.yaw, solid: false, pose: 'crouch' });
-  await g.chat('knock', { cover: (a, L, pre) => { if (a === barf) { const e = barf.eye; g.cam.shot({ pos: v3(e.x + 0.1, e.y - 0.25, e.z + 1.3), at: v3(e.x, e.y - 0.1, e.z), fov: 45 }); return true; } return cover(a, L, pre); },
+  const { vespa, dot } = car(g), cover = cabin(g, 'est'); g.prop('fx').set('beam', 0.5);
+  // Barf hangs upside down through the sunroof.
+  const roof = g.mark('roof'), barf = g.spawn('barf', 'barf', [roof.x, 0, roof.z - 0.25], { fixed: true, visible: false, yaw: roof.yaw, solid: false, attend: false });
+  const hang = 1.0 + barf.h * 0.93; barf.y = hang + 1.2; barf.roll = Math.PI;
+  const peek = () => g.cam.shot({ pos: v3(0.1, 1.2, 0.55), at: v3(barf.x, 1.15, barf.z), fov: 50 });
+  await g.chat('knock', { cover: (a, L, pre) => { if (a === barf) { peek(); return true; } return cover(a, L, pre); },
     thump: async () => { jolt(g, 0.6); await g.wait(0.5); },
     knock: async () => { vespa.look(roof); dot.look(roof); g.sfx('knock'); await g.wait(1.2); },
-    open: async () => { g.cam.shot('up'); g.sfx('servo'); await g.props.get('roof')?.tween({ open: 1 }, 0.8); barf.show(); await g.slide(barf, [roof.x, roof.y - 0.9, roof.z - 0.3], 0.6); vespa.look(null); dot.look(null); },
+    open: async () => { g.cam.shot('up'); g.sfx('servo'); await g.props.get('roof')?.tween({ open: 1 }, 0.8); barf.show(); peek(); await g.slide(barf, [barf.x, hang, barf.z], 0.6); vespa.look(null); dot.look(null); },
   });
   await g.cut(async () => {
     // He drops into the back seat.
-    barf.place([roof.x, 0, roof.z - 0.3], roof.yaw); barf.pose('crouch');
+    barf.roll = 0; barf.o.attend = true; barf.place([roof.x, 0, roof.z - 0.3], roof.yaw); barf.pose('crouch');
     vespa.look(barf); dot.look(barf);
     await g.talk('meet', { turn: false, whimper: async () => { g.cam.frame(barf, 'close'); g.sfx('whimper'); g.emote(barf, 'sad'); await g.wait(1.2); } });
   });

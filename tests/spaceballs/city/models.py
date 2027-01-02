@@ -99,23 +99,6 @@ def roll(m):
     m.cyl(plain('#f4f4f0'), -.09, -.05, .045, .1, .18, ry=90, n=24)
     m.box(plain('#f4f4f0'), 0, -.15, -.35, .17, .005, .4)
 
-# ---- surgery
-@model()
-def slabbase(m):
-    m.cyl(G3, 0, 0, 0, .45, .08, n=24, b=.02); m.cyl(CHROME, 0, 0, .08, .1, .9)
-    m.cyl(G2, 0, 0, .08, .16, .4, n=16, b=.02)
-    for s in (-1, 1): m.beam(CHROME, (s * .1, 0, .8), (s * .5, 0, 1.05), .06); m.cyl(G2, s * .5 - .04, 0, 1.05, .1, .08, ry=90)
-
-@model(ground=False)
-def slab(m):
-    # upright board centred on its pivot, front -Y
-    m.cbox(G3, 0, 0, 0, .9, .08, 2.1, b=.03)
-    m.cbox(M('cloth', '#c8d8e0'), 0, -.08, 0, .8, .1, 2.0, b=.04, seg=2)
-    m.cbox(M('cloth', '#e0e8f0'), 0, -.15, .75, .5, .08, .3, b=.03)
-    m.cbox(CHROME, 0, -.2, -.92, .7, .35, .05, b=.01)
-    for z in (-.5, .05, .4):
-        for s in (-1, 1): m.cbox(M('leather', '#ffffff'), s * .42, -.1, z, .06, .2, .1); m.cbox(CHROME, s * .45, -.15, z, .03, .06, .08)
-
 # ---- city
 @model()
 def dome(m):
