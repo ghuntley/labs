@@ -105,10 +105,13 @@ export class Pen {
   lathe(prof, x, y, z, n = 12, a0 = 0, arc = Math.PI * 2) {
     const o = this.P.g.count, m = prof.length;
     for (let j = 0; j < m; j++) {
-      const [r, h] = prof[j], A = prof[Math.max(0, j - 1)], B = prof[Math.min(m - 1, j + 1)], dr = B[0] - A[0], dh = B[1] - A[1], l = Math.hypot(dr, dh) || 1;
+      const [r, h] = prof[j]; let A = prof[Math.max(0, j - 1)], B = prof[Math.min(m - 1, j + 1)];
+      // a doubled point makes a crease
+      if (A[0] === r && A[1] === h) A = prof[j]; if (B[0] === r && B[1] === h) B = prof[j];
+      const dr = B[0] - A[0], dh = B[1] - A[1], l = Math.hypot(dr, dh) || 1;
       for (let i = 0; i <= n; i++) { const a = a0 + arc * i / n, c = Math.cos(a), s = Math.sin(a); this.v(x + c * r, y + h, z + s * r, c * dh / l, -dr / l, s * dh / l, i / n * Math.max(1, Math.round(r * 3)), -h / this.P.scale); }
     }
-    for (let j = 0; j < m - 1; j++) for (let i = 0; i < n; i++) { const a = o + j * (n + 1) + i; this.t(a, a + n + 1, a + 1); this.t(a + 1, a + n + 1, a + n + 2); }
+    for (let j = 0; j < m - 1; j++) if (prof[j][0] !== prof[j + 1][0] || prof[j][1] !== prof[j + 1][1]) for (let i = 0; i < n; i++) { const a = o + j * (n + 1) + i; this.t(a, a + n + 1, a + 1); this.t(a + 1, a + n + 1, a + n + 2); }
   }
   // tube along points
   tube(pts, r, n = 6, r1 = r) {

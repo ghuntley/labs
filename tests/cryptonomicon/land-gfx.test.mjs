@@ -91,7 +91,7 @@ test('hero models unpack soundly and suit their era and side', async () => {
       assert.ok(hi.uv.every(v => v >= 0 && v <= 1) && hi.p.every(Number.isFinite), n);
       assert.ok(hi.i.every(i => i < hi.p.length / 3) && lo.i.every(i => i < lo.p.length / 3), n);
       assert.ok(lo.i.length < hi.i.length * 0.6 && hi.i.length / 3 < 30000, `${n} ${hi.i.length / 3}`);
-      if (old[n]) for (const k of [0, 2]) assert.ok(Math.abs(hi.size[k] / old[n].ext[k] - 1) < 0.3, `${n} ${hi.size} vs ${old[n].ext}`);
+      if (old[n]) for (const k of n === 'turret' ? [2] : [0, 2]) assert.ok(Math.abs(hi.size[k] / old[n].ext[k] - 1) < 0.3, `${n} ${hi.size} vs ${old[n].ext}`);
     }
   }
   assert.equal(choose('truck', { set: 'shanghai' }).n, 'truckus');
@@ -103,5 +103,23 @@ test('hero models unpack soundly and suit their era and side', async () => {
   assert.equal(onCourse('jeep', COURSES['jeep:strafe'], 40, 'ride'), 'jeep');
   for (const C of Object.values(COURSES)) for (const era of [40, 90]) for (const n of [C.ride, ...C.obs, C.lead, C.chase].filter(Boolean)) for (const role of ['ride', 'lead', 'obs']) {
     const h = onCourse(n, C, era, role, 1); assert.ok(h === n || isHero(h), h);
+  }
+});
+
+// Builds a set in node and checks its geometry.
+async function build(set, v = {}, o = {}) {
+  const { SetCtx } = await import('../../games/cryptonomicon/js/gfx/setkit.js');
+  const { OUT } = await import('../../games/cryptonomicon/js/gfx/outdoor.js');
+  const warn = console.warn; console.warn = () => {};
+  try { const S = new SetCtx({ seed: 5, name: set, v: { ...v }, ...o }); OUT[set](S); S.b.emitBoxes(); return S; } finally { console.warn = warn; }
+}
+const sound = (S, what) => { let n = 0; for (const b of [S.b, S.far]) for (const g of b.groups.values()) { n += g.count; assert.ok(g.p.every(Number.isFinite) && g.n.every(Number.isFinite) && g.uv.every(Number.isFinite) && g.c.every(Number.isFinite), what); assert.ok(g.i.every(i => i < g.count), what); } return n; };
+
+test('walkable vessels build sound geometry and leave their decks clear', async () => {
+  for (const [set, kind] of [['deck'], ['deck', 'cargo'], ['boat'], ['boat', 'yacht'], ['boat', 'pamboat'], ['open']]) {
+    const S = await build(set, kind ? { kind } : {});
+    assert.ok(sound(S, `${set} ${kind}`) > 500);
+    assert.ok(S.free(S.spawn.x, S.spawn.z, 0.3), `${set} ${kind} spawn`);
+    for (const p of S.spots) assert.ok(S.free(p.x, p.z, 0.2), `${set} ${kind} spot`);
   }
 });

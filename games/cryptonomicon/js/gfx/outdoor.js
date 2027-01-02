@@ -3,6 +3,7 @@ import { THREE, plain, smooth, clamp, instanced, grove, density } from './setkit
 import { cliffs, falls, gorgeBack } from './gorge.js';
 import { shaftMat } from './dress.js';
 import { sf } from './land/surfaces.js';
+import { shipDeck, boatDeck, raft, quay } from './land/ships.js';
 
 const PI = Math.PI;
 const flatGround = (S, mat, size = 400, o = {}) => { S.b.box(mat, size, 0.2, size, 0, -0.2, 0, o); };
@@ -304,28 +305,17 @@ export const OUT = {
   },
   docks(S) {
     const R = S.arena ? 24 : 15; S.look = S.v.night ? 'night' : S.v.look || 'golden'; S.lookX = { az: 110, vol: 0.003, dust: 0.4 }; S.amb = S.v.burn ? 'battle' : 'harbor';
-    S.b.box(['concrete', { desat: 0.8, alb: 0.17, macro: 0.35, seam: 4 }], 300, 4, 200, 0, -4, 100 - R);
-    for (const z of [-R + 4, -R + 5.5]) S.b.box(plain(0x555555, 0.4, 0.8), 300, 0.06, 0.1, 0, 0, z);
+    S.b.box(sf('cracked', { desat: 0.6, alb: 0.16, macro: 0.4, seam: 5 }), 300, 4, 199, 0, -4, 100.5 - R);
+    quay(S, R);
     S.sea({ y: -2.5, size: 3000, amp: 0.15, color: 0x14303a, opacity: 1 });
     S.area(-R - 4, R + 4, -R + 0.5, R); S.spawn = { x: 0, z: R - 3, yaw: PI };
     for (let x = -60; x <= 60; x += 8) S.put('bollard', x, -R + 0.8);
     S.put('warship', -30, -R - 40, PI / 2 + 0.15, { y: -2.5, abs: true, solid: false }); S.put('warship', 150, -300, 0.8, { y: -2.5, abs: true, far: true });
     if (S.v.burn) { S.look = 'smoke'; for (const [x, z] of [[-70, -R - 40], [10, -R - 40], [150, -300], [-200, -250]]) { S.emit('column', x, 8, z, 6); S.emit('fire', x, 6, z, 6); } S.weather = 'ash'; }
-    for (let i = -3; i <= 3; i++) S.shed(i * 26, R + 14, 0, 20, 16, 7, i % 2 ? 'iron' : 'brick', 'iron', { color: 0xa09888 });
+    for (let i = -3; i <= 3; i++) S.shed(i * 26, R + 14, 0, 20, 16, 7, i % 2 ? sf('corrugated', { alb: 0.16 }) : 'brick', sf('corrugated', { alb: 0.16 }), { color: 0xa09888 });
     for (let i = 0; i < 6; i++) { const x = (i % 2 ? 1 : -1) * (R - 1 + (i % 3)), z = -R + 9 + i * 5; S.box('planks', 2.4, 2 + (i % 3) * 0.8, 2.4, x, 0, z, { ry: i * 0.3 }); S.b.box('planks', 1.6, 1.4, 1.6, x, 2 + (i % 3) * 0.8, z, { ry: i });
       frame(S, x, 0, z, 2.4, 2 + (i % 3) * 0.8, i * 0.3); frame(S, x, 2 + (i % 3) * 0.8, z, 1.6, 1.4, i); }
     for (let i = 0; i < 24; i++) { const x = S.r.range(-R, R), z = S.r.range(-R + 7, R - 6); if (!S.free(x, z, 3) || Math.abs(x) < 3) continue; const n = S.r.pick(['crate', 'mcrate', 'mcrate', 'crate', 'wbarrel']); S.put(n, x, z, S.r() * 3, { s: 1.4 }); S.put(n, x + 1.3, z + 0.3, S.r() * 3, { s: 1.4 }); S.put(n, x + 0.5, z, S.r() * 3, { s: 1.4, y: n === 'wbarrel' ? 1.23 : n === 'sack' ? 0.25 : 0.45 }); }
-    // gantry crane
-    for (const s of [-1, 1]) { S.b.box('paint', 0.8, 16, 0.8, 40 + s * 5, 0, -R + 6); S.b.box('paint', 0.8, 16, 0.8, 40 + s * 5, 0, -R + 14); }
-    S.b.box('paint', 12, 3, 10, 40, 16, -R + 10); S.b.box('paint', 1.5, 1.5, 40, 40, 22, -R - 8, { rx: 0.3 });
-    if (S.ornate) {
-      for (const s of [-1, 1]) { S.b.box('paint', 0.5, 0.5, 8, 40 + s * 5, 8, -R + 10); S.b.box('paint', 0.4, 11, 0.4, 40 + s * 5, 4, -R + 6.2, { rx: 0.75 }); S.b.box('paint', 1, 1, 14, 40 + s * 2.5, 19, -R + 8); S.b.box('paint', 0.6, 10, 0.6, 40 + s * 2, 19, -R + 10); }
-      S.b.box('paint', 10, 0.5, 0.5, 40, 10, -R + 6); S.b.box('paint', 10, 0.5, 0.5, 40, 10, -R + 14); S.b.box('paint', 5, 0.8, 1, 40, 29, -R + 10);
-      S.b.box('paint', 6, 4, 5, 40, 19, -R + 16); S.b.box(plain(0x151c22, 0.1, 0.6), 3, 1.2, 0.1, 40, 17, -R + 4.97);
-      S.b.box(plain(0x222222, 0.6), 0.08, 14, 0.08, 40, 13, -R - 24); S.b.box('paint', 1, 0.8, 1, 40, 12.5, -R - 24);
-      for (const s of [-1, 1]) S.b.cyl(plain(0x222222, 0.6), 0.06, 30, 40 + s * 2, 29, -R + 10, { rx: -1.62, n: 4 });
-      S.b.box('concrete', 300, 0.3, 0.5, 0, -0.1, -R + 0.2, { k: 0.8 });
-    }
     S.put('truck', -R + 2, R - 4, 1.4);
     if (S.v.night) for (let x = -20; x <= 20; x += 13) { S.put('lamppost', x, R - 1); S.lamp(x, 4, R - 1, 0xffc080, 50, 22); }
     S.extras = ['sailor', 'sailor', 'worker'];
@@ -342,59 +332,27 @@ export const OUT = {
       S.spots = [{ x: -0.6, z: -1 }, { x: 0.7, z: -4 }, { x: 0, z: -6.5 }];
       return;
     }
-    const hull = k === 'cargo' ? ['rust', { color: 0x8a8078, desat: 0.6, alb: 0.15 }] : ['concrete', { color: 0xa8b4c0, desat: 1, alb: 0.2, seam: 2, metal: 0.25, rough: 0.6 }];
-    const deckM = k === 'cargo' ? ['rust', { color: 0x9a8a80, desat: 0.6, alb: 0.14 }] : ['floor', { color: 0xd8c8b0, desat: 0.6, alb: 0.17, macro: 0.15 }];
-    const outline = [[-9, -40], [9, -40], [9, 30], [6, 52], [0, 66], [-6, 52], [-9, 30]];
-    S.b.prism(hull, outline, 8, 0, -4.3, 0, { rx: -PI / 2 }); S.b.prism(deckM, outline, 0.3, 0, -0.15, 0, { rx: -PI / 2 });
     S.area(-8.3, 8.3, -22, 14); S.spawn = { x: 0, z: 11, yaw: PI };
-    const rail = plain(0x8a9096, 0.5, 0.5);
-    for (const s of [-1, 1]) { for (let z = -30; z <= 40; z += 2.5) S.b.box(rail, 0.05, 1.1, 0.05, s * 8.9, 0, z); for (const y of [0.55, 1.1]) S.b.box(rail, 0.04, 0.04, 70, s * 8.9, y, 5); }
-    // superstructure aft
-    S.box(hull, 12, 4, 14, 0, 0, 22); S.b.box(hull, 9, 4, 10, 0, 4, 23); S.b.box(hull, 14, 0.4, 4, 0, 8, 20); S.b.box(hull, 6, 4, 6, 0, 8, 23); S.b.box(plain(0x101820, 0.1, 0.6), 6.1, 0.8, 6.1, 0, 10.5, 23);
-    S.b.cyl(hull, 2.5, 10, 0, 4, 32); S.b.cyl(plain(0x151515, 0.8), 2.55, 1.5, 0, 13, 32); S.b.cyl(hull, 0.3, 16, 0, 12, 24, { r2: 0.15 }); S.b.box(hull, 10, 0.3, 0.3, 0, 22, 24);
-    S.emit('smoke', 0, 15, 32, 3);
-    if (S.ornate) {
-      const dk = plain(0x2a3036, 0.6, 0.4);
-      for (let i = -2; i <= 2; i++) { S.b.box(plain(0x101820, 0.1, 0.6), 1.1, 0.8, 0.1, i * 1.7, 6, 17.98); S.b.box(hull, 1.3, 0.08, 0.25, i * 1.7, 6.85, 17.9); }
-      for (const s of [-1, 1]) { S.b.box(dk, 1, 2, 0.1, s * 3.5, 0.2, 14.98); S.b.box(hull, 1.3, 0.1, 0.2, s * 3.5, 2.2, 14.95); for (const t of [-1, 1]) S.b.box(hull, 0.1, 2.1, 0.2, s * 3.5 + t * 0.58, 0.15, 14.95);
-        for (let i = 0; i < 4; i++) S.b.cyl(plain(0x101820, 0.1, 0.6), 0.25, 0.1, s * (i < 2 ? 1 + i * 1.2 : 4.8 + (i - 2) * 0.7), 2.6, 14.93, { rx: PI / 2, n: 10 });
-        S.b.cyl(dk, 0.08, 4, s * 5.9, 0, 14.9, { n: 6 }); S.b.box(hull, 0.3, 0.3, 14.2, s * 6, 3.9, 22); }
-      for (let x = -6; x <= 6; x += 1.5) S.b.box(rail, 0.04, 1, 0.04, x, 4, 15.05); S.b.box(rail, 12, 0.04, 0.04, 0, 5, 15.05);
-      for (let x = -7; x <= 7; x += 1.75) S.b.box(rail, 0.04, 1, 0.04, x, 8.4, 18.05); S.b.box(rail, 14, 0.04, 0.04, 0, 9.4, 18.05);
-      S.b.box(hull, 0.25, 0.25, 6, 0, 25, 24); S.b.box(hull, 2, 0.2, 2, 0, 18, 24); S.b.box(dk, 3, 0.8, 0.15, 0, 26.5, 24);
-      for (const s of [-1, 1]) S.b.cyl(dk, 0.02, 16, s * 5, 8.4, 20, { n: 4, rz: s * 0.3, rx: 0.25 });
-      for (const y of [7, 10]) S.b.cyl(hull, 2.6, 0.2, 0, y, 32, { n: 16 });
-      for (const s of [-1, 1]) S.b.box(hull, 0.15, 0.25, 60, s * 8.95, 0, 0);
-    }
-    if (k === 'cargo') { S.box(hull, 7, 1, 9, 0, 0, -8); S.b.box('cloth', 6.6, 0.2, 8.6, 0, 1, -8); S.b.cyl(hull, 0.4, 16, 0, 0, -26); S.post(0, -26, 0.5); for (const s of [-1, 1]) S.b.cyl(hull, 0.15, 14, s * 1, 2, -25, { rx: 0.9 }); for (let i = 0; i < 8; i++) S.put(S.r.pick(['crate', 'wbarrel', 'mcrate']), (i % 2 ? 1 : -1) * 6.5, -18 + i * 4, i, { s: 1.3 }); }
-    else { S.put('turret', 0, -30, PI, { s: 0.9, tint: 0x8890a0 }); S.b.cyl(hull, 3.6, 4.2, 0, 0, -44, { n: 24 }); S.put('turret', 0, -44, PI, { y: 4.2, s: 0.8, tint: 0x8890a0 }); for (const s of [-1, 1]) { S.b.box(plain(0x222222, 0.6, 0.6), 0.3, 0.2, 30, s * 2.5, 0, -38); S.box(hull, 1.6, 1.2, 2.4, s * 5.5, 0, -4); S.put('liferaft', s * 6.8, -18, 0, { tint: 0x707880, s: 0.7 }); }  for (const s of [-1, 1]) { S.put('vent', s * 6.5, 8, s); S.put('bollard', s * 7.5, -12, PI / 2); S.put('bollard', s * 7.5, 4, PI / 2); S.put('mcrate', s * 4, 13.8, 0, { s: 1.3 }); } }
+    S.emit('smoke', 0, 17.5, 33, 3);
+    if (k === 'cargo') { S.post(0, -26, 0.5); for (let i = 0; i < 8; i++) S.put(S.r.pick(['crate', 'wbarrel', 'mcrate']), (i % 2 ? 1 : -1) * 6.5, -18 + i * 4, i, { s: 1.3 }); }
+    else { S.put('turret', 0, -30, PI, { s: 0.9, tint: 0x8890a0 }); S.put('turret', 0, -44, PI, { y: 4.2, s: 0.8, tint: 0x8890a0 }); for (const s of [-1, 1]) S.put('liferaft', s * 6.8, -18, 0, { tint: 0x707880, s: 0.7 }); for (const s of [-1, 1]) { S.put('vent', s * 6.5, 8, s); S.put('bollard', s * 7.5, -12, PI / 2); S.put('bollard', s * 7.5, 4, PI / 2); S.put('mcrate', s * 4, 13.8, 0, { s: 1.3 }); } }
+    shipDeck(S, k);
     S.put('warship', -220, -350, 0.3, { y: -6, abs: true, far: true }); S.put('warship', 260, -200, -0.2, { y: -6, abs: true, far: true });
     if (S.v.burn) { S.emit('column', -220, 10, -350, 8); S.emit('fire', -220, 8, -350, 8); }
     S.extras = k === 'cargo' ? ['jsoldier', 'jsoldier'] : ['sailor', 'sailor', 'sailor'];
   },
   boat(S) {
     const k = S.v.kind || 'work'; S.look = S.v.look || 'tropic'; S.lookX = { az: 100 };
-    const teak = ['floor', { color: 0xc8b8a0, desat: 0.5, alb: 0.16 }]; S.amb = 'sea';
+    S.amb = 'sea';
     S.sea({ y: -1.3, size: 4000, amp: 0.25, color: 0x0a4058, opacity: 1 });
-    const white = plain(k === 'pamboat' ? 0x6a4a30 : 0xb8b8b0, 0.45), hullc = plain(k === 'yacht' ? 0x101820 : 0x1f3f6a, 0.35);
     const w = k === 'pamboat' ? 3.2 : k === 'yacht' ? 9 : 6.5, L = k === 'yacht' ? 30 : 18;
-    S.b.box(teak, w, 0.2, L, 0, -0.2, 0); S.b.box(k === 'pamboat' ? 'planks' : hullc, w + 0.2, 2.5, L + 0.2, 0, -2.7, 0);
-    S.b.prism(k === 'pamboat' ? 'planks' : hullc, [[-w / 2 - 0.1, 0], [w / 2 + 0.1, 0], [0, w * 1.1]], 2.7, 0, -1.35, -L / 2, { rx: -PI / 2 });
-    S.b.prism(teak, [[-w / 2, 0], [w / 2, 0], [0, w * 1.05]], 0.05, 0, 0.02, -L / 2, { rx: -PI / 2 });
-    for (const s of [-1, 1]) { S.b.box(white, 0.15, k === 'yacht' ? 0.1 : 0.9, L, s * w / 2, k === 'yacht' ? 1 : 0, 0); if (k === 'yacht') for (let z = -L / 2; z <= L / 2; z += 2) S.b.box(white, 0.05, 1, 0.05, s * w / 2, 0, z); }
-    S.b.box(white, w, 0.9, 0.15, 0, 0, L / 2);
-    if (k === 'pamboat') {
-      for (const s of [-1, 1]) { S.b.cyl('bamboo', 0.15, 14, s * 5, -1.2, -7, { rx: PI / 2 }); for (const z of [-5, 0, 5]) S.b.cyl('bamboo', 0.07, 10, 5, 0.6, z, { rz: PI / 2 }); }
-      for (const s of [-1, 1]) for (const z of [-6, 0]) S.b.cyl('bamboo', 0.06, 2.3, s * 1.5, 0, z, { n: 6 });
-      S.b.roof('thatch', 3.4, 0.8, 7, 0, 2.3, -3, { over: 0.2 });
-      S.area(-1.3, 1.3, -8, 8); S.spots = [{ x: -0.5, z: 2 }, { x: 0.5, z: -1 }, { x: 0, z: -4 }];
-    } else {
-      const cz = -L / 2 + 4; S.box(white, w - 1.6, 2.6, 6, 0, 0, cz); S.b.box(plain(0x101820, 0.08, 0.7), w - 1.5, 0.9, 5, 0, 1.4, cz - 0.3); S.b.box(white, w - 1.2, 0.2, 8, 0, 2.6, cz + 0.8);
-      S.b.cyl(white, 0.1, 5, 0, 2.8, cz); S.b.box(white, 2.5, 0.1, 0.1, 0, 6.5, cz);
-      S.area(-w / 2 + 0.3, w / 2 - 0.3, cz + 3.2, L / 2 - 0.3);
-      if (k === 'yacht') { S.box(white, w - 3, 2.4, 8, 0, 2.8, cz + 2, { solid: false }); for (let i = 0; i < 4; i++) S.put('roundtable', (i % 2 ? 2.6 : -2.6), -2 + i * 4); S.extras = ['suit', 'woman90', 'suit']; S.look = 'golden'; S.lookX = { az: 130 }; }
-      else { const y = plain(0xd0a020, 0.5, 0.3); for (const s of [-1, 1]) S.b.box(y, 0.2, 4, 0.2, s * 2.8, 0, L / 2 - 1, { rx: 0.3 }); S.b.box(y, 5.8, 0.2, 0.2, 0, 3.8, L / 2 + 0.2); S.put('rov', 1.8, 5, 0.5); S.put('crate', -2.2, 0, 0.2); S.put('case', -2.3, 3, 1.4); for (let i = 0; i < 4; i++) S.b.cyl(plain(0xd8c020, 0.4, 0.5), 0.1, 0.7, -2.9, 0, -1 + i * 0.25 - 1); }
+    if (k === 'pamboat') { S.area(-1.3, 1.3, -8, 8); S.spots = [{ x: -0.5, z: 2 }, { x: 0.5, z: -1 }, { x: 0, z: -4 }]; }
+    else {
+      const cz = -L / 2 + 4; S.area(-w / 2 + 0.3, w / 2 - 0.3, cz + 3.2, L / 2 - 0.3);
+      if (k === 'yacht') { for (let i = 0; i < 4; i++) S.put('roundtable', (i % 2 ? 2.6 : -2.6), -2 + i * 4); S.extras = ['suit', 'woman90', 'suit']; S.look = 'golden'; S.lookX = { az: 130 }; }
+      else { S.put('rov', 1.8, 5, 0.5); S.put('crate', -2.2, 0, 0.2); S.put('case', -2.3, 3, 1.4); }
     }
+    boatDeck(S, k);
     S.spawn = { x: 0, z: S.bounds.z1 - 1.5, yaw: PI }; S.camMax = 5;
     island(S, -250, -400, 220, 70); island(S, 300, -500, 260, 110); island(S, 100, 500, 200, 50);
     if (S.look === 'fire') { S.emit('column', -250, 20, -300, 12); S.emit('column', -150, 10, -280, 10); S.emit('fire', -200, 5, -260, 15); S.lamp(-100, 30, -150, 0xff6020, 20000, 400); }
@@ -402,7 +360,7 @@ export const OUT = {
   open(S) { // adrift
     S.look = S.v.look || 'tropic'; S.amb = 'sea'; S.lookX = { az: 40 };
     S.sea({ y: -0.25, size: 4000, amp: 0.12, color: 0x08304a, opacity: 1 });
-    S.b.box('planks', 5, 0.3, 6, 0, -0.3, 0); for (const [x, z] of [[-2, -2.5], [2, -2.5], [-2, 2.5], [2, 2.5]]) S.b.put('wbarrel', x, -0.4, z, 0, 1, { rx: PI / 2 });
+    raft(S);
     S.put('liferaft', 6, -4, 0.5, { y: -0.3, abs: true, solid: false, tint: 0x6a6a58 });
     for (let i = 0; i < 12; i++) S.b.put(i % 3 ? 'crate' : 'wbarrel', S.r.range(-25, 25), -0.4, S.r.range(-30, -8), i, 1, { rx: 0.3 * i });
     S.emit('column', 100, 0, -400, 10);

@@ -61,7 +61,7 @@ def bake(work, pack, only):
                     for l in g.loops: l[uvl].uv *= k
         bm.to_mesh(me); bm.free()
         bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.select_all(action='SELECT')
-        bpy.ops.uv.pack_islands(margin_method='FRACTION', margin=4 / res, rotate=True, shape_method='CONCAVE')
+        bpy.ops.uv.pack_islands(margin_method='FRACTION', margin=4 / res, rotate=True, shape_method=o.get('pack', 'CONCAVE'))
         bpy.ops.object.mode_set(mode='OBJECT')
         nv, nl, nt = len(me.vertices), len(me.loops), len(me.polygons)
         co = np.zeros(nv * 3, np.float32); me.vertices.foreach_get('co', co); co = co.reshape(-1, 3)
@@ -237,6 +237,8 @@ def paint(work, pack, only):
                     q = ss(.56, .6, N.fbm(p * mt.get('cs', .9) / sc + 20 * j + 4, 3))[:, None]; c = c * (1 - q) + np.array(cc) * q
             if 'under' in mt:  # two-tone: another colour below a line or on downward faces
                 cc, lim = mt['under']; q = (ss(.1, -.3, u_) if lim is None else ss(lim + .03, lim - .03, p[:, 1] + (a2 - .5) * .05))[:, None]; c = c * (1 - q) + np.array(cc) * q
+            for y0, y1, cc in mt.get('stripes', []):  # horizontal bands
+                q = (ss(y0 - px, y0 + px, p[:, 1]) * ss(y1 + px, y1 - px, p[:, 1]))[:, None]; c = c * (1 - q) + np.array(cc) * q
             if kind in ('paint', 'metal', 'gloss'):
                 ratio, raw, hh, rr = tri(work, mt.get('tex', 'b_paint'), p, n, mt.get('ts', 1.2) * sc)
                 amt = mt.get('amt', .18 if kind != 'gloss' else .03)
@@ -311,6 +313,14 @@ def paint(work, pack, only):
                 r = r + (a2 - .5) * .12 + ss(.7, .9, a4) * .2 * wear; dirt *= .4
             else:
                 c *= (.9 + .2 * a2)[:, None]; h += (a3 - .5) * .3
+            if 'foul' in mt:  # marine growth and corrosion over a wreck
+                amt = mt['foul']; _, gc, gh, _ = tri(work, 'b_growth', p, n, 1.5 * sc)
+                q = (ss(.45, .85, a1 * .5 + a2 * .5 + u_ * .2 + (amt - .6) + gh * .05) * .85)[:, None]
+                g2 = gc.mean(1, keepdims=True) * np.array([.42, .46, .36]) * (.7 + .6 * a4[:, None])
+                c = c * (1 - q) + g2 * q; r = r * (1 - q[:, 0]) + .95 * q[:, 0]; m = m * (1 - q[:, 0]); h += gh * q[:, 0] * 1.5
+            if 'wet' in o:  # slime and wetness about the waterline
+                wl, wh = o['wet']; q = ss(wl + wh, wl, p[:, 1] + (a2 - .5) * wh)
+                c = c * (1 - .5 * q[:, None]) + np.array([.12, .14, .08]) * .5 * q[:, None] * (.6 + .8 * a4[:, None]); r = r * (1 - q * .6) + .3 * q * .6
             if dirt > 0:
                 cav = np.clip((1 - ao) * 1.3, 0, 1)
                 grime = np.clip(cav * .7 + (a2 - .5) * .5, 0, 1)[:, None] * .55 * min(1.2, dirt)

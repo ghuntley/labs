@@ -14,6 +14,8 @@ export const PACKS = {
   motors: ['truck', 'truckus', 'jeep', 'car40', 'cart', 'truckburnt'],
   motors90: ['car90', 'humvee', 'jeepney', 'lorry', 'pigtruck'],
   planes: ['dakota', 'dakotap', 'p38p', 'zero'],
+  fleet: ['warship', 'freighter', 'uboat', 'vmillion'],
+  craft: ['workboat', 'pamboat', 'turret', 'wreck', 'liferaft', 'rov', 'vent', 'bollard'],
 };
 const PACK_OF = {};
 for (const [p, l] of Object.entries(PACKS)) for (const n of l) PACK_OF[n] = p;
@@ -25,6 +27,7 @@ export const PAINT = {
   car40: [0x1c2028, 0x4a1c1a, 0x24382c, 0x2a3448],
   lorry: [0x2e5a8a, 0xa8a8a4, 0x8a3228, 0x3a6a48],
   pigtruck: [0x3e6a8a],
+  liferaft: [0x6a6a58],
 };
 const OLD_TINT = { 0xffffff: 0, 0x6080ff: 1, 0x7090ff: 1, 0x888888: 2, 0x80c080: 3, 0x80a080: 3, 0xc08060: 6 };
 const ALLIED = new Set(['shanghai', 'med', 'docks']);
@@ -45,9 +48,13 @@ export function choose(name, { set, era = 40, v = {}, tint, i = 0, parked = fals
   else if (name === 'dakota' && parked) n = 'dakotap';
   else if (name === 'p38' && parked) n = 'p38p';
   else if (name === 'zero' && tint) k = 0.25;
+  else if (name === 'vmillion' && set === 'dive') n = 'wreck';
+  else if (name === 'workboat' && (set === 'deck' || set === 'docks')) n = 'freighter';
+  else if (name === 'warship' && set === 'deck' && v.kind === 'cargo') n = 'freighter';
+  else if (name === 'turret' && tint === 0x706860) k = 0.6;
   if (!isHero(n)) return null;
-  if (PAINT[n]) paint = pick(n, tint in OLD_TINT ? OLD_TINT[tint] : i);
-  return { n, paint, k, park: PARKED[n] || null };
+  if (PAINT[n]) paint = n === 'liferaft' && tint ? tint : pick(n, tint in OLD_TINT ? OLD_TINT[tint] : i);
+  return { n, paint, k, park: PARKED[n] || null, s: n === 'freighter' && name === 'workboat' ? 0.3 : 1 };
 }
 
 // The same choice along a driving course. role: 'ride', 'lead' or 'obs'.
@@ -147,7 +154,7 @@ export function claim(S, ctx = {}) {
       count++;
       let rx = o.rx || 0;
       if (c.park) { y = y - (o.y ?? y) + c.park[0]; rx = c.park[1]; }
-      b.push(x, y, z, ry, rx, o.rz || 0, s); const M = b.M.clone(); b.pop();
+      b.push(x, y, z, ry, rx, o.rz || 0, c.s && c.s !== 1 ? s * c.s : s); const M = b.M.clone(); b.pop();
       const d = LIB.models.get(name), e = M.elements;
       if (d) b.items.push({ name, x: e[12], y: e[13], z: e[14], ry: Math.atan2(e[8], e[10]), s: Math.hypot(e[0], e[1], e[2]), size: d.size, lo: d.g.boundingBox.min, hi: d.g.boundingBox.max, tilted: !!(rx || o.rz) });
       list.push({ ...c, name, M, far: b.far, args: [name, x, y, z, ry, s, o] });
@@ -182,7 +189,7 @@ export function merge(items) {
 
 // Loads what the set asked for and adds it. `into` receives the near meshes.
 export async function fill(S, into = S.built, outer = S.root) {
-  const list = S.heroes || [], extra = S.arena && S.name === 'jungle' && S.era === 40 ? ['truck'] : [];
+  const list = S.heroes || [], extra = !S.arena ? [] : S.name === 'jungle' && S.era === 40 ? ['truck'] : S.name === 'dive' ? ['rov'] : [];
   if (!list.length && !extra.length) return;
   await loadHeroes([...list.map(i => i.n), ...extra]);
   for (const m of merge(list)) {
@@ -192,6 +199,6 @@ export async function fill(S, into = S.built, outer = S.root) {
   // the one vehicle an operation places by itself
   for (const n of extra) {
     const h = get(n), d = LIB.models.get(n); if (!h || !d) continue;
-    LIB.models.set(n, { g: solo(h, 0x6a5c3c), kind: 'p', marks: d.marks, size: d.size, name: n, at: { key: quality(), mat: heroMat(h.pack) } });
+    LIB.models.set(n, { g: solo(h, n === 'truck' ? 0x6a5c3c : null), kind: 'p', marks: d.marks, size: d.size, name: n, at: { key: quality(), mat: heroMat(h.pack) } });
   }
 }

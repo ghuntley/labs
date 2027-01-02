@@ -93,7 +93,7 @@ export class DriveView {
     const w = this.w, m = this.m, L = this.L, C = m.C; w.clearStage();
     const g = grade(L.look, era, { ground: L.ground ? groundColor(L.ground[0], L.albedo) : L.city ? [0.16, 0.15, 0.13] : [0.05, 0.1, 0.12], ...(L.x || {}) }); this.era = era; w.R.lens.play = 0.5; if (!g.sunDir) { const E = ENVS[g.env].sun, az = 2.3; g.rot = Math.atan2(E[2], E[0]) - Math.atan2(-Math.cos(az), Math.sin(az)); }
     this.ride = (n, role, i) => onCourse(n, C, era, role, i);
-    await Promise.all([w.R.setLook(g), loadHeroes([this.ride(C.ride, 'ride'), ...C.obs.flatMap(n => [this.ride(n, 'obs', 0), this.ride(n, 'obs', 1)]), (C.lead || C.chase) && this.ride(C.lead || C.chase, 'lead'), ...(L.planes ? ['dakotap'] : []), ...(C.strikes && !C.air && C.ride !== 'uboat' ? ['zero'] : []), ...(C.land === 'sky' ? ['warship'] : []), ...(C.lead === 'shadow' || L.burn ? ['workboat'] : [])])]);
+    await Promise.all([w.R.setLook(g), loadHeroes([this.ride(C.ride, 'ride'), ...C.obs.flatMap(n => [this.ride(n, 'obs', 0), this.ride(n, 'obs', 1)]), (C.lead || C.chase) && this.ride(C.lead || C.chase, 'lead'), ...(L.planes ? ['dakotap'] : []), ...(C.strikes && !C.air && C.ride !== 'uboat' ? ['zero'] : []), ...(C.land === 'sky' ? ['warship'] : []), ...(C.lead === 'shadow' || L.burn ? ['freighter'] : [])])]);
     this.root = w.add(new THREE.Group()); this.track = new THREE.Group(); this.root.add(this.track);
     const r = rng(m.def.seed || 3), half = L.wide || m.half + 1.5; this.half = half;
     if (L.sea !== undefined) { this.sea = water({ y: L.sea, size: 3000, amp: C.ride === 'swim' ? 0.08 : C.air ? 0 : 0.3, chop: C.air ? 1.8 : 1, color: L.water || 0x0a3a50, opacity: 1, rough: C.ride === 'swim' ? 0.22 : 0.06, flow: [0.02, -C.speed * 0.045] }); this.root.add(this.sea); }
@@ -130,7 +130,7 @@ export class DriveView {
     this.pack = [];
     for (let i = 0; i < (C.pack || 0); i++) { const p = new THREE.Group(), b = model('bicycle'); b.rotation.y = PI; p.add(b); this.root.add(p); const a = w.actor(extraLook('student', i, 40), 0, 0, PI); a.play('ride'); this.pack.push({ p, a, o: i ? 2.6 : -2.6 }); }
     if (m.lead) {
-      if (C.lead === 'shadow') { this.leadM = new THREE.Group(); const hull = hero('workboat', { far: true }); hull.scale.set(1.1, 1, 2.2); hull.position.y = 12; hull.rotation.y = PI; this.leadM.add(hull); const sh = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 70).rotateX(-PI / 2), zoneMat()); sh.userData.own = true; sh.position.y = -1.5; this.leadM.add(sh); this.zone = sh; }
+      if (C.lead === 'shadow') { this.leadM = new THREE.Group(); const hull = hero('freighter', { far: true, or: 'workboat' }); hull.userData.def?.name === 'freighter' ? hull.scale.set(0.4, 0.5, 0.4) : hull.scale.set(1.1, 1, 2.2); hull.position.y = 12; hull.rotation.y = PI; this.leadM.add(hull); const sh = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 70).rotateX(-PI / 2), zoneMat()); sh.userData.own = true; sh.position.y = -1.5; this.leadM.add(sh); this.zone = sh; }
       else { this.leadM = hero(this.ride(C.lead || C.chase, 'lead'), { or: C.lead || C.chase, i: 4 }); this.leadM.rotation.y = PI; if (this.onLand) w.cast(this.leadM, C.lead || C.chase, 1, 0.02); }
       this.root.add(this.leadM);
     }
@@ -216,7 +216,7 @@ export class DriveView {
       this.shaft = shaftMat(0x80d0ff, 0.03); const y = this.m.C.air ? 30 : 8;
       for (let i = 0; i < 6; i++) { const s = new THREE.Mesh(new THREE.CylinderGeometry(1, 4, 40, 10, 1, true), this.shaft); s.position.set((i % 2 ? 1 : -1) * r.range(6, 30), y, r() * len - len / 2); s.rotation.z = 0.2; s.renderOrder = 5; g.add(s); }
     }
-    if (L.burn) { S.far.put('workboat', 70, -2, -20, 0.4, 2.2, { rz: 0.3, tint: 0x302820 }); S.far.put('workboat', -60, -1, 30, 2, 1.8, { rz: -0.3, tint: 0x302820 }); }
+    if (L.burn) { S.far.put('workboat', 70, -3, -20, 0.4, 0.4, { rz: 0.3, hero: 'freighter', k: 0.3 }); S.far.put('workboat', -60, -2, 30, 2, 0.35, { rz: -0.3, hero: 'freighter', k: 0.3 }); }
     if (this.onLand) { S.name = L.city ? 'shanghai' : L.road ? 'road' : L.trees?.includes('palm') ? 'jungle' : 'forest'; S.area(-half - 6, half + 6, -len / 2 + 3, len / 2 - 3); S.lane = half; S.grade = {}; g.add(dress(S)); }
     g.add(S.b.build(), S.far.build({ shadow: false }));
     if (S.fronts) g.add(S.fronts.build());

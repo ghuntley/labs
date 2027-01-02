@@ -25,10 +25,13 @@ TEX = {
     'ashlar': 'seaworn_sandstone_brick', 'render': 'worn_plaster_wall', 'lime': 'plaster_stone_wall_01', 'stock': 'yellow_brick',
     'tilewall': 'rectangular_facade_tiles', 'greytile': 'grey_roof_tiles', 'setts': 'cobblestone_pavement', 'paving': 'concrete_pavement',
     'siding': 'weathered_plank_siding', 'louvre': 'worn_shutter', 'roller': 'painted_metal_shutter', 'boards': 'dark_wooden_planks',
+    'peel': 'distressed_painted_planks', 'greywood': 'wood_planks_grey', 'weave': 'bamboo_wall_03', 'tread': 'metal_plate', 'corrugated': 'worn_corrugated_iron',
+    'debris': 'concrete_debris', 'scarred': 'damaged_plaster', 'cracked': 'damaged_concrete_floor', 'smashbrick': 'broken_brick_wall',
 }
 # grain for the painted surfaces of hero models
 BAKESRC = {'b_paint': 'green_metal_rust', 'b_rust': 'rust_coarse_01', 'b_wood': 'weathered_brown_planks', 'b_plank': 'wood_planks', 'b_fine': 'oak_veneer_01', 'b_cloth': 'rough_linen',
-           'b_hess': 'hessian_380', 'b_leather': 'brown_leather', 'b_stone': 'concrete_wall_008', 'b_plate': 'metal_plate_02', 'b_hull': 'rusty_metal_04', 'b_deck': 'wood_floor_deck', 'b_tread': 'metal_plate'}
+           'b_hess': 'hessian_380', 'b_leather': 'brown_leather', 'b_stone': 'concrete_wall_008', 'b_plate': 'metal_plate_02', 'b_hull': 'rusty_metal_04', 'b_deck': 'wood_floor_deck', 'b_tread': 'metal_plate',
+           'b_teak': 'teak_veneer', 'b_blue': 'blue_metal_plate', 'b_sheet': 'rusty_metal_sheet', 'b_streak': 'rusty_painted_metal', 'b_canvas': 'denim_fabric', 'b_bamboo': 'bamboo_veneer', 'b_growth': 'coral_ground_02', 'b_weave': 'bamboo_wall_03', 'b_thatch': 'reed_roof_04', 'b_peel': 'distressed_painted_planks'}
 # scanned only to furnish the rooms rendered behind windows
 ROOMSRC = {'wallpaper': 'decrepit_wallpaper', 'oldfloor': 'old_wood_floor', 'ceiling': 'ceiling_interior', 'velvet': 'velour_velvet', 'linen': 'rough_linen',
            'satin': 'crepe_satin', 'walnut': 'lacquered_cherry_wood', 'panel': 'dark_paneled_wood', 'terrazzo': 'terrazzo_tiles', 'hessian': 'hessian_230',
