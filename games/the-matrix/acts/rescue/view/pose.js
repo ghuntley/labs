@@ -81,9 +81,34 @@ export class Poser {
   foot(s, dir, sole = [0, -1, 0]) { return this.point('foot' + s, [0, 0, 1], [0, -1, 0], dir, sole); }
   // Face toward `dir` with the crown toward `up`.
   face(n, dir, up) { return this.point(n, [0, 0, 1], [0, 1, 0], dir, up); }
+  // Set several bones' own rotations: { bone: [pitch, yaw, roll] }.
+  own(map) { for (const n in map) this.b[n].quaternion.copy(rot(...map[n])); return this; }
+  // Slide the whole body so that bone `n` lands on `p`.
+  anchor(n, p) { const d = (Array.isArray(p) ? V3(p) : p.clone()).sub(this.at(n)); this.b.hips.position.add(d); return this; }
+  // Turn neck and head toward a point, `share` of the way.
+  gaze(target, share = 1) {
+    const T = Array.isArray(target) ? V3(target) : target;
+    for (const [n, k] of [['neck', 0.4], ['head', 1]]) {
+      const from = this.at('head'), cur = this.q(n), fwd = Z.clone().applyQuaternion(this.q('head'));
+      const want = T.clone().sub(from).normalize(), d = new THREE.Quaternion().setFromUnitVectors(fwd, want);
+      this.set(n, cur.premultiply(new THREE.Quaternion().slerp(d, k * share)));
+    }
+    return this;
+  }
+  // Reach with the palm rather than the wrist.
+  grasp(s, palmAt, dir, palm, pole) {
+    const d = V3(dir).normalize(), n = V3(palm).normalize(), T = Array.isArray(palmAt) ? V3(palmAt) : palmAt.clone();
+    this.reach('arm' + s, T.addScaledVector(d, -0.08 * this.k).addScaledVector(n, -0.025 * this.k), pole);
+    return this.hand(s, dir, palm);
+  }
+  // A point given relative to a bone, `len` metres along `dir` from it.
+  off(n, dir, len) { return this.at(n).addScaledVector(V3(dir).normalize(), len); }
+  span(limb) { const [, b, c] = LIMBS[limb]; return this.b[b].position.length() + this.b[c].position.length(); }
   // World point into this frame and back.
-  toLocal(p) { this.fig.root.updateMatrixWorld(); return this.fig.root.worldToLocal(Array.isArray(p) ? V3(p) : p.clone()); }
-  toWorld(p) { this.fig.root.updateMatrixWorld(); return this.fig.root.localToWorld(Array.isArray(p) ? V3(p) : p.clone()); }
+  toLocal(p) { const r = this.fig.root; r.updateMatrix(); return (Array.isArray(p) ? V3(p) : p.clone()).applyMatrix4(_m.copy(r.matrix).invert()); }
+  toWorld(p) { const r = this.fig.root; r.updateMatrix(); return (Array.isArray(p) ? V3(p) : p.clone()).applyMatrix4(r.matrix); }
+  // A point on another posed body, in this frame.
+  of(O, n, off) { return this.toLocal(O.toWorld(O.at(n, off))); }
 }
 
 // Run `shape(poser, dt, actor, ctx, w)` between the animator and the figure's own update, so cloth follows it.

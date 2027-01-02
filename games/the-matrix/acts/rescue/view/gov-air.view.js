@@ -4,6 +4,7 @@ import { buildOffice } from './office.js';
 import { crashFacade } from './facade.js';
 import { AIR, OFFICE as O } from '../layout.js';
 import { AIR_ENV, GUN_LOOK } from '../looks.js';
+import { pairDriver } from './pairs.js';
 
 
 // A column of smoke that is always full, so it survives cuts and cold starts.
@@ -133,6 +134,7 @@ export async function build(ctx) {
   };
 
   let live = false, t = 0, since = 99, gunning = false;
+  const pairs = pairDriver(V);
   const api = {
     cache: true, noPlaceholders: true, props,
     held: id => (id === 'harness' ? take(M, 'strapsheld') : null),
@@ -145,7 +147,7 @@ export async function build(ctx) {
     update(dt, rdt, g) {
       t += dt;
       const cam = R.camera.position, nearOffice = cam.z > -150;
-      crowd(dt, g);
+      crowd(dt, g); pairs(dt, rdt, g);
       if (q.detail < 2) deck.visible = cam.z < -120;
       off.group.visible = nearOffice;
       lightFx(cam.z > -32 && Math.abs(cam.x) < 20 && Math.abs(cam.y) < 12, rdt ?? dt);

@@ -6,6 +6,7 @@ import { track, strain } from './mech.js';
 import { setHeli, hover, flyTo, rope, noRope, pilot, settle, minigun, sprint, drag, shatterAll, aimGun, gunPivot } from './flight.js';
 import { AIR, OFFICE as O, B212, N, S, E, W } from './layout.js';
 import { ROUTE, APPROACH } from './city.js';
+import { HANG, HOLD } from './pairs.js';
 
 const say = (g, id, o) => g.say(id, { wait: false, ...o });
 const L = AIR.land, CX = (L.x0 + L.x1) / 2, LY = L.y;
@@ -32,20 +33,24 @@ const pilotCam = (g, h) => onHeli(g, h, [PX + 0.8, PY + 1.25, PZ + 0.62], [PX, P
 const gunnerCam = (g, h) => onHeli(g, h, [NX - 1.5, NY + 1.22, NZ + 0.8], [NX, NY + 1.14, NZ], 22, { aperture: 0.5 });
 const barrelCam = (g, h) => onHeli(g, h, [GX - 1.9, GY + 0.08, GZ + 0.45], [GX - 0.6, GY, GZ], 30, { aperture: 0.6 });
 
-// Neo and Morpheus hanging together under the aircraft on a pendulum.
-function dangle(g, h, neo, m, len = 14) {
-  neo.mode = m.mode = 'fixed'; neo.pose('hang'); m.pose('fall'); neo.aim = null;
+// Neo on the rope under the aircraft with Morpheus hanging from his hand, swinging as a pendulum.
+function dangle(g, h, neo, m, len = 14, turn = Math.PI / 2) {
+  neo.mode = m.mode = 'fixed'; neo.pose('hang'); m.pose('hang'); neo.aim = null; neo.look(null); m.look(null);
+  neo.hands = { L: 'grip', R: 'grip' }; m.hands = { L: 'relaxed', R: 'grip' };
+  neo.data.gestures = m.data.gestures = false;
+  const pair = neo.data.pair = { kind: 'hang', with: m.id, t: 0 };
   const st = { len, p: add(heliPoint(h, B212.rope), [0, -len, 0]), v: [0, 0, 0], on: true };
   const place = () => {
-    const a = heliPoint(h, B212.rope), yaw = h.rot[1] + Math.PI / 2;
-    neo.yaw = yaw; neo.pos = local(st.p, yaw, -0.2, -2.05, -0.28);
-    m.pos = local(neo.pos, yaw, -0.42, -0.28, 0.18); m.yaw = yaw + 0.7;
-    neo.ik = { handR: st.p, handL: m.at(0.1, 1.3, -0.12) }; m.ik = { handR: neo.at(-0.15, 1.45, 0.1), handL: neo.at(0.1, 1.35, 0.18) };
-    rope(g, [a, st.p], 0);
+    const a = heliPoint(h, B212.rope), yaw = h.rot[1] + turn, [r, u, f] = HANG.rope;
+    neo.yaw = yaw; neo.pos = local(st.p, yaw, -r, -u, -f);
+    m.pos = neo.at(...HANG.below); m.yaw = yaw + HANG.turn;
+    rope(g, [a, st.p, neo.at(r, u - 0.12, f)], 0);
   };
   place();
+  st.place = place;
   st.off = g.every(dt => {
     if (!st.on || dt <= 0) return;
+    pair.t += dt;
     const a = heliPoint(h, B212.rope);
     st.v[1] -= 14 * dt; for (let i = 0; i < 3; i++) { st.v[i] *= Math.exp(-0.9 * dt); st.p[i] += st.v[i] * dt; }
     const d = sub(st.p, a), l = Math.hypot(...d);
@@ -53,7 +58,7 @@ function dangle(g, h, neo, m, len = 14) {
     place();
   });
   st.snap = () => { st.p = add(heliPoint(h, B212.rope), [0, -st.len, 0]); st.v = [0, 0, 0]; place(); };
-  st.drop = () => { st.on = false; st.off(); neo.ik = {}; m.ik = {}; };
+  st.drop = () => { st.on = false; st.off(); delete neo.data.pair; for (const a of [neo, m]) { a.hands = { L: null, R: null }; delete a.data.gestures; } };
   return st;
 }
 const unmount = a => { a.data.unmount?.(); a.data.unmount = null; a.pitch = a.roll = 0; a.aim = null; a.lookAt = null; delete a.data.seat; delete a.data.gestures; a.hands = { L: null, R: null }; };
@@ -75,13 +80,15 @@ function lifeline(g, neo, t) {
   upd(0); st.off = g.every(upd); st.upd = upd;
   return st;
 }
+const spot = [CX + 0.6, LY, L.z0 + 3.2];
+function part(...who) { for (const a of who) { delete a.data.pair; delete a.data.gestures; delete a.data.shift; a.hands = { L: null, R: null }; a.mode = 'ground'; a.emote('neutral'); } }
 const braced = (g, neo) => { neo.pose(clipOr(g, 'sit_brace', 'sit_floor')); neo.data.seat = 0; };
 const brace = (g, neo) => { neo.mode = 'fixed'; neo.place([EX, LY, L.z0 + 1.3, N]); braced(g, neo); };
 
 export default chapter({
   id: 'helicopter', lines, sets: ['gov-air', 'neb-core'],
   cast: ['neo:black', 'trinity:assault', 'morpheus:captive', 'smith', 'brown', 'jones', 'soldier', 'cop', TANK, 'neo:ship', 'trinity:ship', 'morpheus:ship'],
-  clips: ['minigun_fire', 'hang', 'sit_drive', 'agent_dodge', 'struggle', 'dive', 'roll', 'embrace', 'sit_floor'],
+  clips: ['minigun_fire', 'hang', 'sit_drive', 'agent_dodge', 'struggle', 'dive', 'roll', 'sit_floor'],
   fx: ['glass_shatter', 'muzzle_big', 'brass_rain', 'explosion', 'fireball', 'splash', 'debris'],
 
   beats: [
@@ -288,11 +295,20 @@ export default chapter({
         const k0 = k; await g.tween(q(g, 0.3), u => place(lerp(k0, 1, u)));
         stop(g, TUNE.hitStopHeavyMs); g.sfx('punch'); g.shake(0.4); g.score(300, 'catch');
         neo.stopAnim(); m.stopAnim(); neo.pitch = m.pitch = 0;
-        const d = dangle(g, h, neo, m, 9);
-        d.p = [0, meet[1] + 1.5, meet[2]]; d.v = [0, -8, 0];
-        ride(g, () => ({ pos: neo.at(1.6, 1.7, 2.6), look: neo.at(-0.2, 1.25, 0.1), fov: 44 }), { aperture: 0.4, keep: [neo, m] });
+        // Turned out from the tower, into the light.
+        const d = dangle(g, h, neo, m, 9, Math.PI / 2 + 0.9);
+        d.p = [0, meet[1] + 1.5, meet[2]]; d.v = [0, -6, 0]; d.place();
+        m.emote('pain', 0.7);
+        const on = (p, r = 0, u = 0, f = 0) => neo.at(p[0] + r, p[1] + u, p[2] + f);
+        // The rope snaps taut with both of them on it.
+        ride(g, () => ({ pos: on(HANG.clasp, 1.8, 0.2, 5.6), look: on(HANG.clasp, 0.05, -0.35), fov: 46, roll: 0.25 * (1 - narrow(g)) }), { aperture: 0.1, fixed: true });
         g.sfx('cable_snap', { rate: 0.6 });
+        await pause(g, 1.0);
+        // Neo straining above, his arm running down to the grip.
+        ride(g, () => ({ pos: on(HANG.neo, 0.3, -0.25, 1.7), look: on(HANG.neo, -0.1, -0.12), fov: 40, roll: 0.15 }), { aperture: 0.4, fixed: true });
         await g.say('got.1');
+        ride(g, () => ({ pos: on(HANG.morpheus, 0.8, 0.4, 1.4), look: on(HANG.morpheus, 0.08, 0.05), fov: 38, roll: 0.15 }), { aperture: 0.4, fixed: true });
+        await pause(g, 1.2);
         pilotCam(g, h);
         await pause(g, 0.8);
         hv.off(); g.sfx('heli');
@@ -308,7 +324,7 @@ export default chapter({
       const { h, neo, trinity } = aircraft(g, { at: start }); wrecked(g);
       unmount(neo);
       const m = g.spawn('morpheus', 'morpheus:captive', [0, 0, 0], { ...wet, mode: 'fixed' });
-      const d = dangle(g, h, neo, m, 12);
+      const d = dangle(g, h, neo, m, 10);
       const smith = arm(agent(g, 'smith', [0.3, 0, -5.7, N + 0.3]), 'deagle'); smith.pose('pistol_aim'); smith.turn(h.pos, true);
       g.music('action_big', { level: 0.9 });
       let smoke = null;
@@ -487,12 +503,23 @@ export default chapter({
         t.anim('climb_up', { root: false });
         await g.leap(t, at(0, 0, 1.2), q(g, 0.9), { arc: 0.5, face: false });
         t.mode = 'ground'; t.pose('idle');
-        neo.place('embrace'); const gap = g.env?.clips?.embrace?.pair?.dist; t.place(gap ? [...neo.at(0, 0, gap), W] : 'embrace2');
-        neo.anim('embrace', { hold: true }); t.anim('embrace', { hold: true });
-        push(g, [CX + 0.35, LY + 1.6, L.z0 + 5.0], [CX + 0.35, LY + 1.6, L.z0 + 3.2], { fov: 34, dur: 4, k: 0.1, aperture: 0.6, keep: [neo, t] });
-        m.walk('sage', { speed: 1.2 });
-        await pause(g, 3);
-        neo.stopAnim(); t.stopAnim();
+        // A moment in each other's arms, then a step apart, face to face.
+        t.stopAnim();
+        for (const a of [neo, t]) { a.mode = 'fixed'; a.data.gestures = false; a.data.shift = false; a.hands = { L: 'relaxed', R: 'relaxed' }; a.emote('smile', 0.35); }
+        neo.place([...spot, W]); t.place([...neo.at(0, 0, HOLD.close), E]);
+        const hold = neo.data.pair = { kind: 'hold', with: t.id, t: 0, open: 0 };
+        const breathe = g.every(dt => { hold.t += dt; });
+        push(g, neo.at(0.95, 1.68, 1.75), neo.at(0.04, 1.58, 0.1), { fov: 34, dur: 3, k: 0.08, aperture: 0.6, fixed: true });
+        m.place([CX - 1.5, LY, L.z0 + 9.5, N]); m.walk('sage', { speed: 1.2 });
+        await pause(g, 1.8);
+        hold.open = 1; t.place([...neo.at(0, 0, HOLD.apart), E]);
+        neo.emote('neutral'); t.emote('smile', 0.25);
+        const mid = neo.at(0, 1.67, HOLD.apart / 2);
+        if (narrow(g) > 0.4) push(g, neo.at(-0.7, 1.68, -0.8), neo.at(0.02, 1.62, HOLD.apart), { fov: 36, dur: 3, k: 0.06, aperture: 0.6, fixed: true });
+        else push(g, neo.at(-1.5, 1.67, HOLD.apart / 2), mid, { fov: 27, dur: 3, k: 0.06, aperture: 0.6, fixed: true });
+        await pause(g, 2);
+        breathe();
+        part(neo, t);
         neo.place([CX - 0.2, LY, L.z0 + 3.2]); t.place([CX + 1.0, LY, L.z0 + 3.4]); m.place('sage');
         neo.turn(m, true); t.turn(m, true); m.turn(t, true);
         // The three of them small against the skyline.
@@ -501,7 +528,7 @@ export default chapter({
         m.look(t); t.look(m); neo.look(m);
         await g.say('path.1');
       }, { keepCamera: true });
-      ll.off(); noRope(g); t.ik = {}; neo.stopAnim(); t.stopAnim(); delete neo.data.seat;
+      ll.off(); noRope(g); t.ik = {}; neo.stopAnim(); t.stopAnim(); delete neo.data.seat; part(neo, t);
       neo.mode = t.mode = 'ground'; neo.pose('idle'); t.pose('idle');
       neo.place([CX - 0.2, LY, L.z0 + 3.2]); t.place([CX + 1.0, LY, L.z0 + 3.4]); m.place('sage');
       neo.turn(m, true); t.turn(m, true); m.turn(neo, true);
