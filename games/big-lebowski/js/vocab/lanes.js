@@ -3,8 +3,8 @@
 export default {
   models: {},
   moves: {
-    sitBall: 'sit', sitPolish: 'sit', sitArms: 'sit', sitWrite: 'sitTable', sitLap: 'sitRead', sitSprawl: 'sitSlouch', sitHunch: 'sitStool', sitDespair: 'sitStool',
-    dryer: 'feel', oneUp: 'raise', spread: 'shoo', restrain: 'grab', strain: 'rant', easy: 'shoo', brandish: 'raise', blade: 'menace',
+    sitBall: 'sit', sitPolish: 'sit', sitArms: 'sit', sitWrite: 'sitTable', sitLap: 'sitRead', sitSprawl: 'sitSlouch', sitHunch: 'sitStool', sitDespair: 'sitStool', sitTurned: 'sitStool', sitStoolPhone: 'sitStool',
+    phoneLow: 'idle', dryer: 'feel', oneUp: 'raise', spread: 'shoo', restrain: 'grab', strain: 'rant', easy: 'shoo', brandish: 'raise', blade: 'menace',
     bagSwing: 'idle', bagArms: 'carry', chamber: 'karate', kickOut: 'karate', flyKick: 'air', winded: 'lean', doubled: 'clutch', reel: 'flail', evade: 'cower',
     lieHeld: 'recline', kneelCradle: 'kneelHold',
   },

@@ -219,3 +219,142 @@ export function stroll(g, o) {
     end(g) { place(R.len, 0); },
   });
 }
+
+// Muffle a ringing phone. Hold while it rings; in the gaps you can let go and rest your grip.
+// o: { n, onRing(g, i, held), onHold(g, held, ringing, G), say, plan }
+export function smother(g, o = {}) {
+  const n = o.n || K.smotherRings;
+  return game(g, {
+    kind: 'smother', mode: 'hold', cam: o.cam, buttons: { act: o.verb || 'Muffle' }, goal: o.goal || 'Muffle the phone',
+    help: HELP.hold('muffle each ring. Let go between rings'),
+    start(g, G) {
+      Object.assign(G, { i: -1, ph: -K.smotherLeadSec, grip: 1, cov: 0, ringing: false, spent: false });
+      if (o.say && !g.ff) say(g, o.say, o.plan || {});
+    },
+    update(dt, inp, g, G) {
+      const on = K.smotherOnSec, cyc = on + K.smotherOffSec;
+      G.ph += dt;
+      if (G.ph >= 0 && (G.i < 0 || G.ph >= cyc)) {
+        if (G.i >= 0) G.ph -= cyc;
+        G.i++; if (G.i >= n) return G.result();
+        G.cov = 0; G.ringing = true; o.onRing?.(g, G.i, !!inp.held);
+      }
+      let held = !!inp.held && !G.spent;
+      G.grip = clamp(G.grip + (held ? -K.smotherTirePerSec / g.ease : K.smotherRestPerSec) * dt, 0, 1);
+      if (G.grip <= 0) { G.spent = true; held = false; g.sfx('groan', 0.3); }
+      if (G.spent && G.grip > 0.5) G.spent = false;
+      if (G.ringing) {
+        if (held) G.cov += dt;
+        if ((G.buzz = (G.buzz || 0) - dt) <= 0) { G.buzz = 0.25; g.rumble(held ? 0.15 : 0.4, 120); }
+        if (G.ph >= on) {
+          G.ringing = false; const f = G.cov / on;
+          if (f > K.smotherGood) G.hit(f > 0.85 ? 2 : 1, f > 0.85 ? 'Not a peep' : 'Muffled'); else G.miss('Everybody heard that');
+          o.onEnd?.(g, G.i, f > K.smotherGood);
+        }
+      }
+      o.onHold?.(g, held, G.ringing, G);
+      const warn = !G.ringing && (G.i < 0 ? -G.ph : cyc - G.ph) < 0.6;
+      g.hud.track = { label: G.spent ? 'Cramped. Let go' : G.ringing ? 'Muffle it!' : warn ? 'Here it comes…' : 'Rest your hands', pips: [Math.max(0, G.i + (G.ringing ? 0 : 1)), n], draw: (c, w, h, C) => {
+        const span = 5, x0 = w * 0.2, px = w * 0.8 / span, now = G.i < 0 ? G.ph : G.i * cyc + G.ph;
+        rr(c, 0, h * 0.15, w, h * 0.55, C.dim);
+        for (let i = 0; i < n; i++) {
+          const a = x0 + (i * cyc - now) * px, b = a + on * px; if (b < 0 || a > w) continue;
+          const live = i === G.i && G.ringing, j = live && !held ? Math.sin(G.t * 60) * 2 : 0;
+          rr(c, a, h * 0.15 + j, b - a, h * 0.55, live ? (held ? C.teal : C.rust) : i < G.i || (i === G.i && !G.ringing) ? 'rgba(246,232,200,.25)' : C.mustard);
+        }
+        rr(c, x0 - 3, 2, 6, h * 0.8, held ? C.cream : C.mustard, 3);
+        rr(c, 0, h - 6, w * G.grip, 5, G.spent ? C.rust : C.avocado, 2);
+      } };
+    },
+    auto: (g, G) => ({ held: G.ringing }),
+    skip: skipSay(o),
+    end(g) { o.onHold?.(g, false, false, null); },
+  });
+}
+
+// Keep a straight face while someone watches you. Lean against the drift; each glance makes it harder.
+// o: { say, plan, sec, onMove(g, x, inside), label }
+export function poker(g, o) {
+  return game(g, {
+    kind: 'poker', mode: 'move', cam: o.cam, buttons: {}, goal: o.goal || 'Keep a straight face', help: HELP.lr('keep a straight face'),
+    start(g, G) { Object.assign(G, { x: 0, v: 0, out: 0, warn: 0, half: clamp(K.pokerZone * g.window, 0.25, 0.7), kick: 0 }); under(g, G, o); },
+    update(dt, inp, g, G) {
+      const d = (Math.sin(G.t * 1.1 + 1) + Math.sin(G.t * 2.3) * 0.6 + Math.sin(G.t * 0.5 + 2) * 0.9) * K.pokerDriftPerSec / g.ease;
+      G.v += (d * 1.8 + (inp.x || 0) * K.pokerPushPerSec * 2) * dt; G.v *= Math.exp(-1.8 * dt);
+      G.x = clamp(G.x + G.v * dt, -1, 1); if (Math.abs(G.x) >= 1) G.v *= -0.3;
+      const inside = Math.abs(G.x) < G.half;
+      if (!inside) { G.out += dt; if ((G.warn -= dt) <= 0) { G.warn = 2; G.miss(o.slip || 'Twitchy'); } } else G.warn = Math.max(0, G.warn - dt);
+      o.onMove?.(g, G.x, inside, G);
+      g.hud.track = { kind: 'balance', label: o.label || 'Straight face', pos: G.x / 2 + 0.5, lo: 0.5 - G.half / 2, hi: 0.5 + G.half / 2, prog: G.t / G.len };
+      if (over(G)) { G.hit(G.out < 0.8 ? 2 : 1, G.out < 0.8 ? o.good || 'Butter wouldn’t melt' : o.ok || 'Mostly convincing'); return G.result(); }
+    },
+    auto: (g, G) => ({ x: clamp(-G.x * 4 - G.v * 2, -1, 1) }),
+    skip: skipSay(o),
+    end(g) { o.onMove?.(g, 0, true, null); },
+  });
+}
+
+// Swirl the ice in a glass while the talk goes on. Circle the stick, drag in circles, or keep pressing.
+// o: { say, plan, onSwirl(g, angle, speed) }
+export function swirl(g, o) {
+  return game(g, {
+    kind: 'swirl', mode: 'move', cam: o.cam, buttons: { act: o.verb || 'Swirl' }, goal: o.goal || 'Swirl your drink',
+    help: help('Circle with WASD, drag in circles, or hold Space', 'Circle with your thumb, or hold Swirl', 'Circle the stick, or hold A'),
+    start(g, G) { Object.assign(G, { a: 0, w: 0, last: null, on: 0, clink: 0 }); under(g, G, o); },
+    update(dt, inp, g, G) {
+      const x = inp.x || 0, y = inp.y || 0;
+      if (Math.hypot(x, y) > 0.4) {
+        const a = Math.atan2(y, x);
+        if (G.last !== null) { let d = a - G.last; d = Math.atan2(Math.sin(d), Math.cos(d)); G.w += Math.min(Math.abs(d), 1.7) * K.swirlKick; }
+        else G.w += K.swirlKick;
+        G.last = a;
+      } else G.last = null;
+      if (inp.press) G.w += K.swirlKick * 1.5;
+      if (inp.held) G.w = damp(G.w, Math.max(G.w, K.swirlCruise), 4, dt);
+      G.w = Math.min(K.swirlMax, G.w * Math.exp(-K.swirlDragPerSec * dt));
+      G.a += G.w * dt;
+      if (G.w > K.swirlMin) G.on += dt;
+      if ((G.clink += G.w * dt) > 5) { G.clink = 0; g.sfx('ice', 0.25, 0.9 + g.rand() * 0.3); }
+      o.onSwirl?.(g, G.a, G.w);
+      const f = G.w / K.swirlMax;
+      g.hud.track = { label: o.label || 'Swirl the ice', draw: (c, w, h, C) => {
+        rr(c, h + 8, h * 0.35, w - h - 8, h * 0.3, C.dim); rr(c, h + 8, h * 0.35, (w - h - 8) * f, h * 0.3, G.w > K.swirlMin ? C.teal : C.mustard);
+        const mx = h + 8 + (w - h - 8) * K.swirlMin / K.swirlMax; rr(c, mx - 1, h * 0.2, 3, h * 0.6, C.cream, 1);
+        ring(c, h / 2, h / 2, h * 0.4, C.cream, 2);
+        for (let i = 0; i < 3; i++) { const a = -G.a + i * 2.1; dot(c, h / 2 + Math.cos(a) * h * 0.22, h / 2 + Math.sin(a) * h * 0.22, h * 0.1, '#dfe8ea'); }
+      } };
+      if (over(G)) { const q = G.on / Math.max(1, G.t); G.hit(q > 0.6 ? 2 : 1, q > 0.6 ? o.good || 'Well stirred' : o.ok || 'Stirred, somewhat'); return G.result(); }
+    },
+    auto: () => ({ held: true }),
+    skip: skipSay(o),
+    end(g) { o.onSwirl?.(g, 0, 0); },
+  });
+}
+
+// Breathe slowly with someone. Hold as the breath comes in, let go as it goes out. No penalty for missing.
+// o: { say, plan, onBreath(g, v, good) }
+export function breathe(g, o) {
+  return game(g, {
+    kind: 'breathe', mode: 'hold', cam: o.cam, buttons: { act: o.verb || 'Breathe in' }, goal: o.goal || 'Take it easy',
+    help: help('Hold Space to breathe in, let go to breathe out', 'Hold to breathe in, let go to breathe out', 'Hold A to breathe in, let go to breathe out'),
+    start(g, G) { Object.assign(G, { v: 0, good: 0, n: -1, cyc: 0 }); under(g, G, o); },
+    update(dt, inp, g, G) {
+      const P = K.breathSec, n = Math.floor(G.t / P), u = (G.t % P) / P, inhale = u < 0.45;
+      const want = inhale ? 0.5 - 0.5 * Math.cos(u / 0.45 * Math.PI) : 0.5 + 0.5 * Math.cos((u - 0.45) / 0.55 * Math.PI);
+      if (n !== G.n) { if (G.n >= 0 && G.cyc / P > 0.6) { G.hits++; g.award(K.breathPoints); g.chill(0.05); g.sfx('chime', 0.12, 0.7); } G.n = n; G.cyc = 0; }
+      const ok = !!inp.held === inhale; if (ok) { G.good += dt; G.cyc += dt; }
+      G.v = clamp(G.v + (inp.held ? dt / (P * 0.45) : -dt / (P * 0.55)), 0, 1);
+      o.onBreath?.(g, G.v, ok);
+      g.hud.track = { label: inhale ? 'Breathe in' : 'Let it out', draw: (c, w, h, C) => {
+        const m = w / 2, half = w * 0.45;
+        rr(c, m - half, h * 0.4, half * 2, h * 0.2, C.dim);
+        rr(c, m - half * G.v, h * 0.3, half * 2 * G.v, h * 0.4, ok ? C.mustard : C.teal);
+        for (const s of [-1, 1]) rr(c, m + s * half * want - 2, h * 0.1, 4, h * 0.8, C.cream, 2);
+      } };
+      if (over(G)) { G.hit(G.good / Math.max(1, G.t) > 0.6 ? 2 : 1, o.good || 'Easy does it'); return G.result(); }
+    },
+    auto: (g, G) => ({ held: (G.t % K.breathSec) / K.breathSec < 0.45 }),
+    skip: skipSay(o),
+    end(g) { o.onBreath?.(g, 0, true); },
+  });
+}

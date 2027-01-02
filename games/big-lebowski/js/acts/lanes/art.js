@@ -127,3 +127,37 @@ export function sarsa(x, w, h) {
   x.strokeStyle = '#8a2a20'; x.lineWidth = 5; x.strokeRect(72, 52, w - 144, h - 104);
   text(x, 'Prairie Rose', w / 2, 120, `italic bold 48px Georgia,serif`, '#8a2a20', 'center'); text(x, 'SARSAPARILLA', w / 2, 180, `bold 30px ${SANS}`, '#3a2410', 'center'); text(x, 'Old-fashioned · Since 1904', w / 2, 225, `18px Georgia,serif`, '#3a2410', 'center');
 }
+
+export function oil(x, w, h) {
+  const r = rnd(17);
+  for (let i = 0; i < 26; i++) {
+    const a = r() * 7, d = r() * w * 0.22, X = w / 2 + Math.cos(a) * d, Y = h / 2 + Math.sin(a) * d * 1.3, R = w * (0.08 + r() * 0.16);
+    const g = x.createRadialGradient(X, Y, 0, X, Y, R); g.addColorStop(0, 'rgba(8,6,6,.75)'); g.addColorStop(0.6, 'rgba(12,10,10,.5)'); g.addColorStop(1, 'rgba(12,10,10,0)');
+    x.fillStyle = g; x.fillRect(X - R, Y - R, R * 2, R * 2);
+  }
+  for (let i = 0; i < 7; i++) { x.strokeStyle = `hsla(${i * 50},70%,55%,.12)`; x.lineWidth = 3; x.beginPath(); x.ellipse(w * 0.52, h * 0.48, w * (0.05 + i * 0.02), h * (0.04 + i * 0.017), 0.4, 0, 7); x.stroke(); }
+  for (let i = 0; i < 30; i++) { x.fillStyle = 'rgba(8,6,6,.7)'; x.beginPath(); x.arc(w * (0.2 + r() * 0.6), h * (0.15 + r() * 0.7), 1 + r() * 3, 0, 7); x.fill(); }
+}
+// Painted lines of an empty bay, open toward the top.
+export function bay(x, w, h) {
+  const r = rnd(5); x.fillStyle = 'rgba(215,210,195,.85)';
+  for (const X of [2, w - 12]) for (let y = 0; y < h; y += 8) { x.globalAlpha = 0.55 + r() * 0.45; x.fillRect(X, y, 10, 8); }
+  x.globalAlpha = 1;
+}
+export function tow(x, w, h) {
+  x.fillStyle = '#f2f0e8'; x.fillRect(0, 0, w, h); x.fillStyle = '#c0201a'; x.fillRect(0, 0, w, h * 0.3);
+  text(x, 'TOW AWAY', w / 2, h * 0.15, `bold ${w * 0.17}px ${SANS}`, '#fff', 'center');
+  ['LOADING ZONE', 'ONLY', '15 MINUTES', 'VIOLATORS TOWED', 'AT OWNER’S EXPENSE'].forEach((s, i) => text(x, s, w / 2, h * (0.4 + i * 0.12), `bold ${w * (i < 3 ? 0.1 : 0.075)}px Arial,sans-serif`, i < 3 ? '#c0201a' : '#222', 'center'));
+}
+export function schedule(x, w, h, v, d = {}) {
+  paper(x, w, h, '#fbf6e6', 13);
+  text(x, 'TOURNAMENT SCHEDULE', w / 2, 34, `bold 30px ${SANS}`, '#1c2a5a', 'center');
+  text(x, 'SEMIFINAL ROUND', w / 2, 74, `bold 18px ${TYPE}`, '#444', 'center');
+  text(x, 'Sobchak / Lebowski / K.', w / 2, 120, `bold 22px ${TYPE}`, '#222', 'center'); text(x, 'versus', w / 2, 150, `italic 18px Georgia,serif`, '#444', 'center');
+  text(x, 'Quintana / O’Brien', w / 2, 180, `bold 22px ${TYPE}`, '#222', 'center');
+  text(x, 'SATURDAY 8 PM', w / 2, 245, `bold 44px ${SANS}`, '#c0201a', 'center');
+  if (d.moved) {
+    x.strokeStyle = '#1a2a7a'; x.lineWidth = 6; x.beginPath(); x.moveTo(90, 255); x.lineTo(w - 90, 235); x.moveTo(100, 232); x.lineTo(w - 100, 258); x.stroke();
+    x.save(); x.translate(w / 2, 292); x.rotate(-0.04); text(x, 'WEDNESDAY!!', 0, 0, `bold 38px ${HAND}`, '#1a2a7a', 'center'); x.restore();
+  } else text(x, 'No changes without written approval.', w / 2, 295, `14px ${TYPE}`, '#666', 'center');
+}

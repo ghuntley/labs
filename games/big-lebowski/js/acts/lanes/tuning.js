@@ -22,7 +22,15 @@ export const K = {
   polishStrokes: 12,
 
   // the ringing phone
-  ringEverySec: 3.2, ringVolume: 0.35, smotherSec: 2.2,
+  ringEverySec: 3.4, ringVolume: 0.3, ringQuietVolume: 0.12,
+  smotherRings: 4, smotherLeadSec: 1.4, smotherOnSec: 1.5, smotherOffSec: 1.3, smotherTirePerSec: 0.3, smotherRestPerSec: 0.6, smotherGood: 0.55,
+
+  // keeping a straight face
+  pokerZone: 0.4, pokerDriftPerSec: 1.1, pokerPushPerSec: 2.6,
+
+  // at the bar
+  swirlKick: 3.2, swirlCruise: 7, swirlMax: 12, swirlMin: 3, swirlDragPerSec: 1.1,
+  breathSec: 4.4, breathPoints: 10,
 
   // counting loose change
   coinGoodMs: 300, coinPerfectMs: 110, coinPeriodSec: 1.1,

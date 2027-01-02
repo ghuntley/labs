@@ -72,22 +72,35 @@ function define(L, Bw) {
     if (A.talk > 0.05) P.arm(0, [0.25, -0.15 + Math.sin(t * 3) * 0.04, 0.3], { f: [0.2, 0.3, 1], p: [0, 1, 0], g: 'open', w: 0.7 * A.talk });
   }, { seat: true, clip: null });
 
-  // on a bar stool, hunched over a glass
+  // on a bar stool, hunched over a glass. p.swirl turns the glass; p.slump deepens the hunch.
   M('sitHunch', (P, t, p, A) => {
-    stool(P, p, 0.34); breathe(P, t, 1.3, A.seed);
-    const bar = (p.seat ?? 0.75) + 0.36;
-    P.reachTo(0, [0.14, bar, 0.46], { f: [-0.8, 0, 0.6], p: [-0.2, -1, 0], e: [1, -0.3, 0] });
-    P.reachTo(1, [-0.1, bar + 0.02, 0.46], { f: [-0.5, 0, 1], p: [-1, 0, -0.3], e: [1, -0.4, 0], g: 'glass' });
-    P.head(A.talk > 0.3 ? 0.05 : 0.25); talkHead(P, t, A, 0.6); P.look(0.7);
+    stool(P, p, 0.3 + (p.slump || 0) * 0.12); breathe(P, t, 1.3, A.seed);
+    const bar = 1.1, a = (p.swirl || 0), m = p.stir ? 0.025 : 0;
+    P.reachTo(0, [0.1, bar, 0.47], { f: [-0.9, 0, 0.5], p: [-0.2, -1, 0], e: [1, -0.3, 0] });
+    P.reachTo(1, [-0.08 + Math.cos(a) * m, bar + 0.03, 0.48 + Math.sin(a) * m], { f: [-0.5, 0, 1], p: [-1, 0, -0.4], e: [1, -0.4, 0], g: 'glass' });
+    P.head(A.talk > 0.3 ? 0.02 : 0.2); talkHead(P, t, A, 0.6); P.look(0.8);
   }, { seat: true, clip: null });
   // on a bar stool with the head in one hand
   M('sitDespair', (P, t, p, A) => {
-    stool(P, p, 0.36); breathe(P, t, 1.4, A.seed);
-    const bar = (p.seat ?? 0.75) + 0.36;
-    P.head(0.3);
+    stool(P, p, 0.34); breathe(P, t, 1.4, A.seed);
+    P.head(0.25, 0, 0.1);
     P.touch(0, 'brow', [0.0, 0.0, 0.04], { f: [-0.5, 1, 0], p: [0, 0, -1], e: [0.3, -1, 0.6], g: 'flat' });
-    P.reachTo(1, [-0.12, bar + 0.02, 0.46], { f: [-0.5, 0, 1], p: [-1, 0, -0.3], e: [1, -0.4, 0], g: 'glass' });
+    P.reachTo(1, [-0.12, 1.13, 0.48], { f: [-0.5, 0, 1], p: [-1, 0, -0.3], e: [1, -0.4, 0], g: 'glass' });
     P.look(0);
+  }, { seat: true, clip: null });
+  // on a bar stool, turned toward a neighbour (p.turn > 0 to the left), one elbow on the bar
+  M('sitTurned', (P, t, p, A) => {
+    const s = p.turn ?? 0.6, i = s > 0 ? 1 : 0, o = 1 - i;
+    stool(P, p, 0.1); P.spine(0.05, s * 0.6); P.head(0, s * 0.3); breathe(P, t, 1.1, A.seed); talkHead(P, t, A, 0.7);
+    P.reachTo(i, [side(i) * 0.16, 1.13, 0.46], { f: [-0.5, 0, 1], p: [-1, 0, -0.4], e: [1, -0.4, 0], g: 'glass' });
+    P.reachTo(o, P.lap(o, 0.6), { f: [-0.3, -0.2, 1], p: [-0.3, -1, 0], e: [0.8, -0.5, -0.3] });
+    if (A.talk > 0.05) chatter(P, t, A.seed, 0.6, 0.5 * A.talk, -0.18);
+  }, { seat: true, clip: null });
+  // taking a call on a bar stool
+  M('sitStoolPhone', (P, t, p, A) => {
+    stool(P, p, 0.2); breathe(P, t, 1, A.seed); talkHead(P, t, A, 0.6); P.head(0, 0, 0.1);
+    P.reachTo(0, [0.12, 1.1, 0.47], { f: [-0.8, 0, 0.6], p: [-0.2, -1, 0], e: [1, -0.3, 0] });
+    P.touch(1, 'ear', [0.035, -0.04, 0.03], { f: [0, 0.8, -0.6], p: [-1, 0, 0], e: [0.5, -1, 0.4], g: 'phone' });
   }, { seat: true, clip: null });
   function stool(P, p, lean) {
     const h = p.seat ?? 0.75; P.sit(h, { back: 0, lean, nofeet: true });
@@ -149,6 +162,9 @@ function define(L, Bw) {
     P.arm(0, [0.35, -0.15, 0.1], { f: [0.5, -0.3, 0.8], p: [0, -1, 0], g: 'open' });
     P.emote('angry', 0.7);
   });
+
+  // a phone carried low at the side, ignored
+  M('phoneLow', (P, t) => { P.hang(1, 0.04, 0.06); P.fingers(1, 'phone'); }, { mask: 'armR' });
 
   // ---- the brawl
   // Both hands on the handle of a heavy bag. p.bag = [x, y, z] in model space; p.twist, p.lean, p.duck.

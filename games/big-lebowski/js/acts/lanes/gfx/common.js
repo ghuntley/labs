@@ -1,6 +1,6 @@
 // Runtime graphics shared by the alley chapters: a key light on the subject, clear sight lines,
 // coloured balls, a filling glass, parked cars and a few one-off objects.
-import { THREE, lit, mesh, pbr, canvasTex, dispose, propMesh, carMesh, loadProps, clearGlass, matQuality } from '../../../app/kit.js';
+import { THREE, lit, mesh, pbr, canvasTex, dispose, propMesh, carMesh, loadProps, clearGlass, matQuality, G } from '../../../app/kit.js';
 import { ballMaterial } from '../../../bowl/look.js';
 import { installPoses } from './poses.js';
 import * as ART from '../art.js';
@@ -64,6 +64,16 @@ function tint(S, g, st) {
   const T = g.vars.tint; if (!T && !st.tinted) return;
   const base = S.v.ins?.tint || S.v.look?.tint || [1, 1, 1], k = T || [1, 1, 1];
   u.value.setRGB(base[0] * k[0], base[1] * k[1], base[2] * k[2]); st.tinted = !!T;
+}
+
+// g.vars.room = { r, g, b, k } recolours and dims the room's own light, smoothly.
+function room(S, g, st) {
+  const R = g.vars.room, v = S.v; if (!R || !v.ins) return;
+  if (st.ins !== v.ins) { st.ins = v.ins; st.base = { a: G.uBake.value.clone(), b: G.uBake2.value.clone(), k: v.lightK, e: v.scene.environmentIntensity }; }
+  const B = st.base, k = R.k ?? 1;
+  G.uBake.value.setRGB(B.a.r * R.r * k, B.a.g * R.g * k, B.a.b * R.b * k);
+  G.uBake2.value.setRGB(B.b.r * R.r * k, B.b.g * R.g * k, B.b.b * R.b * k);
+  v.lightK = B.k * k; v.scene.environmentIntensity = B.e * k;
 }
 
 const _v = new THREE.Vector3(), _w = new THREE.Vector3();
@@ -149,6 +159,40 @@ function easelObj(B, p, art) {
   return G;
 }
 
+// A brick phone lying in someone's hands. p.data: hold, buzz 0..1, lit.
+function brickObj(B, S) {
+  const m = propMesh('cellphone', { shadow: false }); m.position.y = -0.1;
+  const inner = B.group(m); inner.rotation.x = -1.2;
+  const led = B.ball(0.008, '#ff3020', 0, 0.2, 0.03, { glow: 4 }, 8); m.add(led);
+  const G = B.group(inner); let t = 0;
+  G.userData.update = (dt, p) => {
+    t += dt; const f = p.data.hold && S.fig(p.data.hold), a = p.data.hold && S.g.who(p.data.hold);
+    if (f && a) {
+      f.bonePos('handR', _v); f.bonePos('handL', _w); _v.lerp(_w, 0.5);
+      G.position.set(_v.x, _v.y + 0.05, _v.z); G.rotation.set(0, a.ry + 0.5, 0);
+    }
+    const k = p.data.buzz || 0; inner.position.set(Math.sin(t * 90) * 0.006 * k, Math.abs(Math.sin(t * 70)) * 0.006 * k, 0); inner.rotation.z = Math.sin(t * 80) * 0.08 * k;
+    led.visible = k > 0 && (t * 6) % 1 < 0.6;
+  };
+  return G;
+}
+
+// A painted patch on the ground: p.data.art, w, h, opacity.
+function patchObj(B, p, art) {
+  const { w = 1, h = 1, px = 256 } = p.data, fn = art[p.data.art] || (() => {});
+  const tex = canvasTex(px, Math.round(px * h / w), (x, W, H) => fn(x, W, H, p.data.v ?? 1, p.data));
+  const mat = lit('#ffffff', { map: tex, transparent: true, depthWrite: false, roughness: p.data.rough ?? 0.5, opacity: p.data.o ?? 1, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat); m.rotation.x = -Math.PI / 2; m.receiveShadow = true; m.renderOrder = 1;
+  return B.group(m);
+}
+
+// A sign on a post, facing +Z.
+function signObj(B, p, art) {
+  const { w = 0.5, h = 0.65, y = 1.7 } = p.data;
+  const c = cardObj(B, { data: { w, h, art: p.data.art, px: 256 } }, art); c.position.set(0, y, 0.03);
+  return B.group(B.cyl(0.025, 0.025, y + h / 2, '#8a8c8e', 0, (y + h / 2) / 2, 0, { metalness: 0.6, roughness: 0.5 }, 8), B.box(w, h, 0.012, '#9a9a98', 0, y, 0.022, { metalness: 0.5 }), c, B.cyl(0.22, 0.18, 0.08, '#2a2a2a', 0, 0.04, 0));
+}
+
 // Wraps a chapter's module with the shared pieces.
 export function chapter(make = () => ({})) {
   return (S, g) => {
@@ -158,13 +202,13 @@ export function chapter(make = () => ({})) {
       async load(S, g) {
         await installPoses();
         const need = new Set(m.need || []);
-        for (const id in g.props) { const p = g.props[id]; if (p.data.car) need.add(p.data.car); if (p.model === '@glass') ['bottle_v', 'bottle_k', 'carton'].forEach(n => need.add(n)); if (p.model === '@phone') need.add('handset'); }
+        for (const id in g.props) { const p = g.props[id]; if (p.data.car) need.add(p.data.car); if (p.model === '@glass') ['bottle_v', 'bottle_k', 'carton'].forEach(n => need.add(n)); if (p.model === '@phone') need.add('handset'); if (p.model === '@brick') need.add('cellphone'); }
         if (need.size) await loadProps([...need]);
         await m.load?.(S, g);
       },
-      build: { ball: p => ballObj(B, p, S, cache), glass: () => B.keep(glassObj(B)), parked: p => parked(p), phone: p => B.keep(phoneObj(B, p)), card: p => B.keep(cardObj(B, p, ART)), easel: p => B.keep(easelObj(B, p, ART)), ...m.build },
-      after(dt, S, g) { unclutter(S, g); keyLight(S, g, B, st, dt); tint(S, g, st); m.after?.(dt, S, g); },
-      dispose(S, g) { m.dispose?.(S, g); B.free(); },
+      build: { ball: p => ballObj(B, p, S, cache), glass: () => B.keep(glassObj(B)), parked: p => parked(p), phone: p => B.keep(phoneObj(B, p)), card: p => B.keep(cardObj(B, p, ART)), easel: p => B.keep(easelObj(B, p, ART)), brick: () => B.keep(brickObj(B, S)), peanut: () => { const n = B.ball(0.012, '#c89050', 0, 0.01, 0, { roughness: 0.8 }, 10); n.scale.set(1.6, 0.8, 1); const m2 = B.ball(0.011, '#c08848', 0.016, 0.01, 0, { roughness: 0.8 }, 10); return B.keep(B.group(n, m2)); }, patch: p => B.keep(patchObj(B, p, ART)), sign: p => B.keep(signObj(B, p, ART)), ...m.build },
+      after(dt, S, g) { unclutter(S, g); keyLight(S, g, B, st, dt); tint(S, g, st); room(S, g, st); m.after?.(dt, S, g); },
+      dispose(S, g) { if (st.base && st.ins === S.v.ins) { G.uBake.value.copy(st.base.a); G.uBake2.value.copy(st.base.b); S.v.lightK = st.base.k; S.v.scene.environmentIntensity = st.base.e; } m.dispose?.(S, g); B.free(); },
     };
   };
 }

@@ -36,7 +36,7 @@ export const onBar = (x, dz = 0, ry = 0) => [x, 1.07, 13.62 + dz, ry];
 export const onReturn = (i = 0, cx = 0.85) => [cx, 0.5, 3.52 - i * 0.225, 0];
 
 // ------------------------------------------------------------------ cameras
-const HEADS = [[/^(lie|fall)/, 0.25], [/^sitGround/, 0.85], [/^kneel/, 1.15], [/^crouch/, 1.0], [/^sitStool/, 1.55], [/^sitSlouch/, 1.15], [/^(sit|slump|drive)/, 1.25]];
+const HEADS = [[/^(lie|fall)/, 0.25], [/^sitGround/, 0.85], [/^kneel/, 1.15], [/^crouch/, 1.0], [/^(sitStool|sitHunch|sitDespair|sitTurned)/, 1.55], [/^sitSlouch/, 1.15], [/^(sit|slump|drive)/, 1.25]];
 export function head(g, who, St) {
   if (Array.isArray(who) && typeof who[0] === 'number') return who.length === 3 ? who : [who[0], 1.2, who[1]];
   const a = g.who(who);
