@@ -61,7 +61,7 @@ export const procedural = {
     if (Math.abs(this.shiftYaw) > 1e-3) { qaxis(_q, 0, 0, 1, 0, this.shiftYaw); qmul(P.q, 0, _q, 0, P.q, 0); }
 
     const onFoot = a.mode !== 'fly' && a.mode !== 'fixed' && !this.full && !m.noik && !m.air && seat === undefined && !this.shifted;
-    const standing = onFoot && !this.moving && this.moveW < 0.5 && this.actW === 0 && !this.auto;
+    const standing = onFoot && !this.moving && this.moveW < 0.5 && this.actW === 0 && !this.auto && !this.tr;
     this.standing = standing;
 
     // ---- turning in place: the body trails the actor's yaw, then steps round
@@ -94,7 +94,7 @@ export const procedural = {
     sk.fk(P);
     // remember animated feet before the body is disturbed
     for (let i = 0; i < 2; i++) { const e = sk.limbs[2 + i].e, f = _feet[i]; f[0] = sk.wp[e * 3]; f[1] = sk.wp[e * 3 + 1]; f[2] = sk.wp[e * 3 + 2]; qcopy(f, 3, sk.wq, e * 4); }
-    if (this.strideK * this.slowK < 0.999 && this.moveW > 0 && this.actW === 0) {
+    if (Math.abs(this.strideK * this.slowK - 1) > 0.001 && this.moveW > 0 && this.actW === 0 && !this.tr) {
       // shorter steps when creeping, and on slopes and stairs
       const mx = Math.sin(this.dir), mz = Math.cos(this.dir), s = (1 - this.strideK * this.slowK) * this.moveW;
       for (let i = 0; i < 2; i++) { const f = _feet[i], d = ((f[0] - P.p[0]) * mx + (f[2] - P.p[2]) * mz) * s; f[0] -= mx * d; f[2] -= mz * d; }
@@ -595,9 +595,9 @@ export const procedural = {
           if (F.lock) {
             const err = Math.hypot(wx - F.x, wz - F.z);
             // coming to a stop, a trailing foot is gathered in rather than left behind
-            if (plant < 0.4 || err > T.lockReleaseM * k || (!this.moving && this.moveW > 0 && this.actW === 0 && err > 0.12 * k) || (this.pivot && err > 0.08 * k)) F.lock = false;
+            if (plant < 0.4 || err > T.lockReleaseM * k || (!this.moving && this.moveW > 0 && this.actW === 0 && !this.tr && err > 0.12 * k) || (this.pivot && err > 0.08 * k)) F.lock = false;
             else { F.ox = F.x - wx; F.oz = F.z - wz; F.w = 1; }
-          } else if (plant > 0.6 && !this.inert.on && !this.pivot && (this.moving || this.moveW === 0 || this.actW > 0)) {
+          } else if (plant > 0.6 && (!this.inert.on || this.tr || this.handT > 0) && !this.pivot && (this.moving || this.moveW === 0 || this.actW > 0 || this.tr)) {
             F.x = wx + F.ox * F.w; F.z = wz + F.oz * F.w; F.ox = F.x - wx; F.oz = F.z - wz; F.w = 1; F.lock = true;
             if (this.moveW > 0.5) this.stepped(i, this.speed);
           }
