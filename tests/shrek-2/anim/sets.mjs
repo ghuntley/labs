@@ -19,7 +19,37 @@ const DT = [0.2, 0.6, 1.0, 1.5, 4.6, 5.1, 8.7, 9.3];
 const groove = (name, ref, o, ts = DT) => seq(name, ref, { yaw: 20, zoom: 1.1, script: [], ...o }, ts);
 const shot = (name, ref, o) => move(name, ref, { yaw: 25, zoom: 1.05, hold: false, ...o }, 0.1, 0.85);
 
+// A strike as a fight plays it, landing on the other.
+const duel = (name, ref, who, other, m, gap, o = {}) => {
+  const dur = o.dur || 0.6, h = dur * 0.4;
+  return seq(name, ref, { ref: who, pair: other, gap, duel: 1, pose: 'fight_idle', pairPose: 'fight_idle', yaw: o.yaw ?? 75, zoom: o.zoom ?? 1.05, held: o.held, side: o.side,
+    script: [[0, 'play', m, { dur, hitAt: 0.4, fade: 0.05 }], [h, 'strike', o.react || 'hit', o.heavy]] }, [0.3, 0.6, 0.85, 1, 1.2, 1.5, 1.9, 2.4].map(k => +(k * h).toFixed(3)));
+};
+const foes = `const p = g.player, a = g.actor('npc0'); p.f = { kind: {}, tgt: a }; a.f = { kind: {}, tgt: p }; p.idle('fight_idle'); a.idle('fight_idle');`;
+
 export const SETS = {
+  brawl: {
+    rows: [
+      duel('Shrek punches', 2050, 'shrek', 'guard', 'punch', 1.8),
+      duel('uppercut', 3920, 'shrek', 'guard', 'uppercut', 1.7, { heavy: 1, react: 'hit_heavy' }),
+      duel('Fiona kicks', 4685, 'fiona', 'guard', 'kick_high', 1.7),
+      duel('sword cut', 2029, 'charming', 'guard', 'slash', 2.2, { held: 'sword', zoom: 1 }),
+      duel('struck from the side', 3934, 'shrek:human', 'charming', 'hook', 1.6, { side: 1.57 }),
+      duel('Donkey bucks', 2047, 'donkey', 'guard', 'buck', 2.1, { dur: 0.7, zoom: 0.85, heavy: 1, react: 'hit_heavy' }),
+      gait('Donkey walks', 2160, { ref: 'donkey', speed: 1.7, yaw: 75 }),
+      gait('stallion gallops', 3247, { ref: 'donkey:stallion', speed: 10, yaw: 75 }),
+      say('Donkey, excited', 2964, 'donkey', 'excited', 'Oh man, look at that castle over there! This is the greatest day of my whole life, can you believe it?', { yaw: 35, zoom: 1.1, power: 0.95 }),
+      say('Donkey, afraid', 2044, 'donkey', 'panicked', 'No, no, no! Get it off me! Somebody help, that crazy cat is going to eat us alive!', { yaw: 35, zoom: 1.1, power: 0.95 }),
+    ],
+    game: [
+      { id: 'brawl-kick', stage: 'palace-front', cast: 'fiona,guard', ref: 4685, at: 0.27, warm: 0.27,
+        eval: foes + `p.place([0, 0, 10, 0]); a.place([0, 0, 11.7, Math.PI]); p.play('kick_high', { dur: 0.6, hitAt: 0.4 });`,
+        lens: '({ pos: p.at(4.2, 1.3, 1.6), look: p.at(0, 1.0, 0.85), fov: 42 })' },
+      { id: 'brawl-gallop', stage: 'palace-front', cast: 'shrek:human,donkey:stallion', ref: 3247, at: 1.3, warm: 1.3,
+        eval: `const p = g.player, a = g.actor('npc0'); a.place([0, 0, 4, 0]); p.ride(a, 'saddle', { pose: 'ride_gallop' }); a.go([0, 0, 40], { direct: true, speed: 10 });`,
+        lens: `({ pos: g.actor('npc0').at(5.5, 1.6, 2.5), look: g.actor('npc0').at(0, 1.3, 0.2), fov: 42 })` },
+    ],
+  },
   perform: {
     rows: [
       groove('Shrek dances', 4916, { ref: 'shrek', move: 'dance_party' }),

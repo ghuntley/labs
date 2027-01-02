@@ -1,5 +1,5 @@
 // Drives one biped: base pose, gait, one-shots, speech, props and partners.
-import { clamp, damp, smooth } from '../core/math.js';
+import { clamp, damp, smooth, angle } from '../core/math.js';
 import { MOVES } from '../core/ids.js';
 import { Body, C, A, G, SIZE, LEG0, LEGN, LOWER, armAt, mix, mixUpper } from './body.js';
 import { Pose, sin, ease, TAU } from './pose.js';
@@ -19,6 +19,7 @@ import { V } from './skel.js';
 import { Steps } from './steps.js';
 import { clip, play, layer, MASK } from './motion.js';
 import { beats, tempoOf } from './perform.js';
+import { Brawl } from './brawl.js';
 
 const buf = () => new Float32Array(SIZE);
 
@@ -32,11 +33,11 @@ export class Biped {
     this.P = mk(); this.Q = mk(); this.R = mk(); this.out = buf(); this.from = buf(); this.baseFrom = buf(); this.base = buf();;
     this.eyes = [0, 0, 0]; this.eyeL = V().copy(this.B.eye);
     this.c = { B: this.B, st: this.st, a, life: this.life, me: this, seed: this.life.seed, side: 1, v: Math.floor(this.life.rand() * 4) };
-    this.act = new Acting(this); this.proxy = new Proxy(fig, this.B.S, () => bipedCaps(this.B)); this.touch = new Contact(this);
+    this.act = new Acting(this); this.proxy = new Proxy(fig, this.B.S, () => bipedCaps(this.B)); this.touch = new Contact(this); this.brawl = new Brawl(this);
     this.reset();
   }
   reset() {
-    this.life.reset(); this.steps.reset(); this.act.reset(); this.touch.reset();
+    this.life.reset(); this.steps.reset(); this.act.reset(); this.touch.reset(); this.brawl.reset();
     Object.assign(this, { key: '', seq: -1, mname: '', fade: 1, fadeDur: 0.2, bfade: 1, bfadeDur: 0.3, moving: 0, baseT: this.life.rand() * 10, fidget: null, fidgetT: 0,
       nextFidget: this.life.rand.range(...T.fidgetAfterSec), gOff: [0, 0], turnAcc: 0, stepping: 0, wasDown: false, wasFront: false, liftW: 0 });
     this.c.pair = null; this.c.carrying = 0; this.c.lain = null; this.c.show = null; this.floorW = 0;
@@ -161,6 +162,7 @@ export class Biped {
         this.from.set(this.out); this.fade = 0;
         this.fadeDur = M ? clamp(mv.fade ?? 0.15, 0.03, T.moveInMaxSec) * (M.strike ? 0.6 : 1) : (LIB[this.mname]?.out ?? T.moveOutSec);
         if (M && M.strike) this.fadeDur = Math.min(this.fadeDur, T.attackInSec);
+        this.turnIn = !!M && M.strike && T.on.brawl;
         // Dropped out of a dip, the body keeps falling from where it hung.
         if (M && M.down && M.show && T.on.perform && this.from[C.pitch] < -0.4) this.fadeDur = T.dropBlendSec;
         // Keyed moves that start from the pose underneath need no fade of their own.
@@ -223,6 +225,9 @@ export class Biped {
     if (c.prop) P.grip(-1, Math.max(P.v[armAt(-1) + A.curl], firm(c.prop)));
     if (c.propL) P.grip(1, Math.max(P.v[armAt(1) + A.curl], firm(c.propL)));
 
+    // Chaining into a strike that faces another way takes a moment longer.
+    if (this.turnIn) { this.turnIn = false; const d = Math.abs(angle(P.v[C.yaw] - this.from[C.yaw])); if (d > 0.6) this.fadeDur = Math.max(this.fadeDur, Math.min(0.12, d / 14)); }
+    this.brawl.begin(dt, a, g, M || null, mv, fresh);
     if (this.fade < 1) { this.fade = Math.min(1, this.fade + dt / this.fadeDur); mix(P.v, this.from, P.v, ease(this.fade), true); }
     this.out.set(P.v);
 
@@ -237,6 +242,7 @@ export class Biped {
       }
       if (Math.abs(L.land) > 0.002 && !c.floorW) { v[C.hy] -= L.land * T.landSquashFrac * B.leg * 2.2; v[C.bend] += L.land * 0.3; }
     }
+    if (T.on.brawl) this.brawl.apply(dt, v, a, fresh);
     if (stepping) {
       const free = 1 - this.full;
       if (T.on.lean) this.steps.overlay(v, free * (1 - L.air), !D.upper);
@@ -267,10 +273,14 @@ export class Biped {
     else { this.touch.begin(null, 0, null); this.touch.hasRaw = false; }
     if (this.touch.active) this.touch.solve(v, so, dt, fresh);
     else { B.solve(v, so); this.proxy.moved(); }
+    if (this.brawl.E && lod < 2) this.brawl.finish();
 
     // squash and stretch, scaled about the feet
     // A body lying down would squash along its length.
-    const sq = T.on.squash ? clamp(v[C.squash] + (L.land * 0.5 - (L.inAir ? clamp((a.vel?.[1] || 0) * 0.08, -0.3, 0.6) : 0)) * (1 - this.floorW) * T.squashAmt * (this.st.weight < 0.8 ? 1.6 : 1), -0.3, 0.5) : 0;
+    // Only being flattened squashes at full strength.
+    if (M || this.fade >= 1) this.pancake = !!M?.pancake;
+    const keyed = this.pancake ? v[C.squash] : 0;
+    const sq = T.on.squash ? clamp(keyed + (v[C.squash] - keyed + L.land * 0.5 - (L.inAir ? clamp((a.vel?.[1] || 0) * 0.08, -0.3, 0.6) : 0)) * (1 - this.floorW) * T.squashAmt * (this.st.weight < 0.8 ? 1.6 : 1), -0.3, 0.5) : 0;
     const hips = this.fig.bones.hips;
     if (Math.abs(sq) > 1e-3 || this.squashed) {
       this.squashed = Math.abs(sq) > 1e-3; const y = 1 - sq, xz = 1 + sq * 0.5;

@@ -3,6 +3,8 @@ import { easeInOut, easeOut } from '../core/math.js';
 import { once, keys, hold, strike } from './clip.js';
 import * as K from './shapes.js';
 import { gripOf, armed } from './hold.js';
+import { ANIM as T } from './tuning.js';
+import { ARM0, ARMN } from './body.js';
 
 const { L, R, C, sin, cos, ease, seg, env, lerp, TAU, palmFwd, guardUp, squat, stand, hop } = K;
 const M = {};
@@ -109,9 +111,16 @@ M.kick = hit(chamber(R, 1.3), extend(R, 1.45), chamber(R, 1.2));
 M.kick_door = hit(chamber(R, 1.5), extend(R, 1.5), extend(R, 1.3));
 M.kick_high = hit(chamber(R, 1.7), extend(R, 2.1, 1), chamber(R, 1.5));
 // Spin through a full turn while kicking.
-const spinBy = (a, b, n = 1, e = easeInOut) => (P, u) => { P.spin(e(seg(u, a, b)) * TAU * n); };
+// A turn that gathers and sheds speed without a violent middle.
+const whirlE = t => { t = seg(t, 0, 1); return t - sin(t * TAU) / TAU * 0.6; };
+// Spread over the whole move, passing through the authored angle on contact.
+function calmSpin(u, h, a, b) {
+  const m = easeInOut(seg(h, a, b));
+  return u < h ? m * whirlE(seg(u, 0.03, h)) : m + (1 - m) * whirlE(seg(u, h, 0.97));
+}
+const spinBy = (a, b, h) => (P, u) => { P.spin((T.on.brawl ? calmSpin(u, h, a, b) : easeInOut(seg(u, a, b))) * TAU); };
 const sideKick = key((P, c) => { if (grounded(c)) { P.foot(L, 0, 0, 0); P.leg(R, 0.3, 1.35, 0.1, 0.6); P.v[C.plant] = 1; P.rot(0, 0, 0.35); P.shift(0, 0.15, 0); P.step(L, 0, 0.15, 0); } P.arms(0.6, -0.2, 0.2); P.fists(); P.spine(0, 0, 0.15); });
-M.kick_spin = keys([[0, null], [0.15, key(chamber(R, 1.2)), 'o'], ['h', sideKick, 'o'], ['f', sideKick], [1, null]], { strike: true, face: 'effort', over: spinBy(0.1, 0.85) });
+M.kick_spin = keys([[0, null], [0.15, key(chamber(R, 1.2)), 'o'], ['h', sideKick, 'o'], ['f', sideKick], [1, null]], { strike: true, face: 'effort', over: spinBy(0.1, 0.85, 0.42 / 0.85) });
 const lowSweep = key((P, c) => {
   if (c.B.H > 8) { smashSweep(P, c, 0); return; }
   if (grounded(c)) { squat(P, 0.6); P.foot(L, 0.1, 0, 0); P.leg(R, 0.9, 0.9, 0.05, 0.3); P.v[C.plant] = 0; }
@@ -120,7 +129,7 @@ const lowSweep = key((P, c) => {
 // A giant swats across the ground.
 function smashSweep(P, c, k) { step(P, c, 0.1, 0.3); P.spine(0.7, k * 0.7, 0); at(P, R, k * 0.9, -0.8, 0.8); P.elbow(R, 1, 0.3, 0); P.aim(R, -0.3, -0.5, 1, -1, 0, 0); P.open(R); P.arm(L, 0.6, -0.3, -0.2); }
 M.sweep = keys([[0, null], ['w', key((P, c) => { if (c.B.H > 8) return smashSweep(P, c, -1); if (grounded(c)) squat(P, 0.5); P.spine(0.4, -0.5, 0); }), 'o'], ['h', lowSweep, 'whip'],
-  ['f', key((P, c) => (c.B.H > 8 ? smashSweep(P, c, 1) : lowSweep(P, c))), 'o'], [1, null]], { strike: true, face: 'effort', over: (P, u, c) => { if (c.B.H <= 8) P.spin(easeInOut(seg(u, 0.2, 0.8)) * TAU); } });
+  ['f', key((P, c) => (c.B.H > 8 ? smashSweep(P, c, 1) : lowSweep(P, c))), 'o'], [1, null]], { strike: true, face: 'effort', over: (P, u, c) => { if (c.B.H <= 8) P.spin((T.on.brawl ? calmSpin(u, 0.33 / 0.75, 0.2, 0.8) : easeInOut(seg(u, 0.2, 0.8))) * TAU); } });
 const flyKick = key((P, c) => {
   if (grounded(c)) { P.rot(-0.35, -0.5, 0.2); P.leg(R, 1.9, 0.1, 0.05, 0.1).leg(L, 1.3, 0.2, 2.1, 0.6); hop(P, c.lifted ? 0 : 0.8); }
   P.spine(0.1); P.head(0.1, 0.5, 0); P.arm(L, 0.2, 0, 0.7).arm(R, 0.6, 0.3, -0.4); P.opens();
@@ -142,6 +151,12 @@ function whirl(P, u, c, turns, blade) {
   if (grounded(c)) { P.leg(L, 0.1, 0.1, 0.3, 0.5).leg(R, 0.5, 0.4, 1.2, 0.6); P.shift(0, 0.05, 0); }
   P.arms(0.95, 0, 0.15); P.fists(); P.spine(0.05, 0.2, 0.08); P.look(0);
   if (blade) { P.edge(R, -1, 0, 0.3, -0.3, 0, 1); P.arm(L, 0.6, 0.3, 0); }
+  if (T.on.brawl) {
+    // No faster than the eye can follow, and the whole turn fits inside the move.
+    const n = Math.max(1, Math.min(turns, Math.floor((c.dur || 1) * 0.9 * T.spinMaxRadps * 0.6 / TAU)));
+    P.v[C.yaw] = whirlE(seg(u, 0.05, 0.95)) * TAU * n; P.v[C.turn] = 0.5 * Math.sin(u * Math.PI);
+    return;
+  }
   P.v[C.yaw] = seg(u, 0.08, 0.9) * TAU * turns;
 }
 M.spin_attack = once((P, u, c) => whirl(P, u, c, 3, false), { strike: true, in: 0.08, out: 0.15, face: 'effort' });
@@ -224,7 +239,16 @@ M.taunt = hold(key((P, c) => {
 
 // ------------------------------------------------------------ taking hits
 const react = (fn, fn2, o = {}) => keys([[0, null], [0.15, fn, 'snap'], [0.45, fn2 || fn, 'o'], [1, null]], { face: 'pain', soft: true, strike: true, ...o });
-const hurt = fn => (P, c) => { if (grounded(c)) { stand(P, c); P.stance(L, 0.25, 0.14, 0.12); } fn(P, c, c.flip ? 1 : -1); };
+const hurt = fn => (P, c) => {
+  if (grounded(c)) { stand(P, c); P.stance(L, 0.25, 0.14, 0.12); } fn(P, c, c.flip ? 1 : -1);
+  // The springs in brawl.js carry most of the blow, along its true direction.
+  if (T.on.brawl) {
+    for (const n of REEL) P.v[C[n]] *= T.reelKeyed;
+    // Keep the arms nearer the guard they were holding.
+    if (!c.upper) for (let i = 0; i < 2; i++) { const o = ARM0 + i * ARMN; P.v[o + 1] = lerp(P.v[o + 1], P.B.sh.y - P.B.arm * 0.35, 0.4); P.v[o] *= 0.85; }
+  }
+};
+const REEL = ['bend', 'twist', 'lean', 'nod', 'turn', 'tilt', 'pitch', 'hz'];
 M.hit = react(hurt((P, c, s) => { P.spine(-0.25, s * 0.4, s * 0.1); P.head(-0.25, s * 0.3, 0); P.arms(0.5, -0.3, 0.3); P.opens(); step(P, c, -0.15); P.squash(0.4); }),
   hurt((P, c, s) => { P.spine(-0.12, s * 0.2, 0); P.head(-0.1, s * 0.15, 0); P.arms(0.4, -0.45, 0.3); step(P, c, -0.12); }));
 M.hit_head = react(hurt((P, c, s) => { P.spine(-0.2, s * 0.3, 0); P.head(-0.45, s * 0.7, s * 0.2); P.arms(0.55, -0.2, 0.2); P.opens(); step(P, c, -0.15); P.look(0); }),

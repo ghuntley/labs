@@ -18,19 +18,19 @@ Takes used: Angry_FR, Angry_FW, BigSteps_FW, Cat_FW, Crouched_FW, Depressed_FW, 
 
 The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217. Free for all uses. BVH conversion by Bruce Hahne.
 
-Takes used: 05_02, 104_13, 113_02, 113_03, 113_08, 113_23, 113_27, 120_02, 120_04, 120_05, 120_06, 120_15, 120_16, 137_15, 137_42, 139_25, 13_14, 140_01, 140_08, 141_12, 141_13, 141_16, 141_21, 141_26, 142_02, 142_08, 142_09, 142_10, 142_16, 142_17, 143_30, 143_34, 14_18, 17_08, 18_03, 18_10, 18_11, 19_03, 19_04, 19_08, 19_10, 19_11, 20_06, 23_21, 55_01, 55_12, 55_22, 60_01, 61_01, 62_01, 62_03, 62_07, 75_09, 76_03, 76_06, 76_11, 77_06, 77_16, 79_10, 79_13, 79_14, 79_18, 79_19, 79_45, 79_69, 79_70, 79_71, 79_72, 79_73, 79_74, 79_76, 79_84, 79_94, 80_13, 80_14, 80_16, 80_17, 80_45, 80_48, 80_70, 81_07, 82_06, 82_16, 85_03, 85_11, 90_16, 90_18, 93_03, 93_04, 93_05, 93_06.
+Takes used: 05_02, 104_13, 113_02, 113_03, 113_08, 113_23, 113_27, 120_02, 120_04, 120_05, 120_06, 120_15, 120_16, 137_15, 137_42, 139_25, 13_14, 140_01, 140_08, 141_12, 141_13, 141_16, 141_21, 141_26, 142_02, 142_08, 142_09, 142_10, 142_16, 142_17, 143_30, 143_34, 14_01, 14_18, 17_08, 18_03, 18_10, 18_11, 19_03, 19_04, 19_08, 19_10, 19_11, 20_06, 23_21, 55_01, 55_12, 55_22, 60_01, 61_01, 62_01, 62_03, 62_07, 75_09, 76_03, 76_06, 76_11, 77_06, 77_16, 79_10, 79_13, 79_14, 79_18, 79_19, 79_45, 79_69, 79_70, 79_71, 79_72, 79_73, 79_74, 79_76, 79_84, 79_94, 80_13, 80_14, 80_16, 80_17, 80_45, 80_48, 80_70, 81_07, 82_06, 82_16, 85_03, 85_11, 90_16, 90_18, 93_03, 93_04, 93_05, 93_06.
 
 ## Open Motion Project by ACCAD/The Ohio State University
 
 Licensed under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/). https://accad.osu.edu/research/motion-lab/mocap-system-and-data
 
-Takes used: Female1_A05_PickUpBox, Female1_D3_ConversationGestures, Male1_B20_WalkWithBox, Male1_C03_Run, Male2_A5_PickUpBox, Male2_B15_WalkTurnAround, Male2_B2_WalkToStand, Male2_B3_Walk, Male2_C1_StandToRun, Male2_C2_RunToStand, Male2_C3_Run.
+Takes used: Female1_A05_PickUpBox, Female1_D3_ConversationGestures, Male1_B20_WalkWithBox, Male1_C03_Run, Male2_A5_PickUpBox, Male2_B15_WalkTurnAround, Male2_B2_WalkToStand, Male2_B3_Walk, Male2_C1_StandToRun, Male2_C2_RunToStand, Male2_C3_Run, Male2_D11_ReadyToTaunt1ToReady, Male2_D12_ReadyToTaunt1ToReady, Male2_E14_BodyCrossRight, Male2_E1_JabLeft, Male2_E4_CrossRight, Male2_E5_HookLeft, Male2_E6_HookRight, Male2_E7_UppercutLeft, Male2_E8_Bounce, Male2_E8_UppercutRight, Male2_G15_RoundhouseBodyRight, Male2_G18_PushKickRight, Male2_G2_FrontKick, Male2_G9_RoundhouseRight.
 
 ## Universal Animation Library 1 and 2 by Quaternius
 
 Dedicated to the public domain under CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/). https://quaternius.com/packs/universalanimationlibrary.html
 
-Takes used: 1_Death01, 2_Hit_Knockback_RM, 2_Idle_Shield_Break, 2_LayToIdle.
+Takes used: 1_Death01, 1_Punch_Cross, 1_Punch_Jab, 1_Sword_Attack, 2_Hit_Knockback_RM, 2_Idle_Shield_Break, 2_LayToIdle, 2_Melee_Hook, 2_Melee_Hook_Rec, 2_OverhandThrow, 2_Sword_Block, 2_Sword_Regular_A, 2_Sword_Regular_A_Rec, 2_Sword_Regular_B, 2_Sword_Regular_B_Rec, 2_Sword_Regular_C.
 
 ## MIT License (Microsoft Rocketbox)
 

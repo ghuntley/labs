@@ -18,11 +18,13 @@ anim.bake(fig, 'walk', { frames: 24 }); // { dur, loop, speed, bones, frames: [{
 
 ## What it does by itself
 
-- **Locomotion** from `actor.speed` and actual travel, in any direction. Bipeds walk, run and sprint on captured cycles, with a gait of their own for each lead and build, coloured by sadness, anger or joy. Starts, stops and reversals carry weight through the body. Planted feet stay locked to the ground, settle with a step after stopping and step round when turning on the spot. Quadrupeds walk, trot and gallop. Bodies lean into turns, feet follow slopes, and jumps and landings come from `actor.grounded`.
+- **Locomotion** from `actor.speed` and actual travel, in any direction. Bipeds walk, run and sprint on captured cycles, with a gait of their own for each lead and build, coloured by sadness, anger or joy. Starts, stops and reversals carry weight through the body. Planted feet stay locked to the ground, settle with a step after stopping and step round when turning on the spot. Quadrupeds walk in four beats, trot and gallop, changing gait cleanly with speed; the trunk, head, ears and tail ride on each footfall, hooves lock to the ground and step home after stopping. Bodies lean into turns, feet follow slopes, and jumps and landings come from `actor.grounded`.
 - **Performance**: about 80 moves play captured motion (`perform.js`), 180 clips in all. Repeated moves cycle through variations, mirrored at random, with the peak of each clip landing on the move's own beat. Gestures carry through the legs of someone standing at ease. Moves that must keep an exact shape, such as pointing or clapping, take captured weight shift and sway under the authored pose. Each character has a repertoire of dances that keep time with `g.musicId` or a running rhythm game and change figure every eight beats.
 - **Falls**: captured knockdowns, collapses and faints land when the fall is heard, lie in the usual direction with limbs kept above the floor, and get up from where they fell.
+- **Fighting**: punches, kicks and cuts blend captured strikes, varied from blow to blow, with each clip's contact on the move's. A strike finds its target (the one the fight picked, a foe's quarry, or whoever stands just ahead in a scene), steps in, stoops or stretches, and puts fist, foot, blade, head or hoof on the target's surface. Donkey wheels round to buck. Bodies reel along the direction of each `hit` event, fold over blows to the belly and catch themselves with a step. Sudden turns and hops of a fighter are spread over several frames, and spins are capped.
 - **Idling**: captured shifts of weight under each character's stance, and captured fidgets.
 - **Acting** while `actor.line` is set. Each line is read for stressed words, pauses, questions, telling words ("stop", "there", "love") and stage directions in `dir`, then given a plan of gestures whose strokes land on the stresses. Gestures mix 224 captured phrases with about 80 authored ones, chosen by mood, power, posture and character. The body takes the bearing of the mood and may step into or away from a strong line. `line.beats`, `line.stress` and `line.words` are used when audio supplies them.
+- **Quadruped acting**: over 30 gestures of head, ears, hooves and tail, planned on stressed words like a biped's, with bearing per mood, reactions while listening and idle business such as pawing, swishing and resting a hoof.
 - **Listening**: people near a speaker take up a posture, feel something about what is said and react to its stresses with nods, flinches, laughs, shrugs and the like.
 - **Lip sync**: blended, coarticulated visemes. `line.visemes` passes straight through; otherwise shapes are built from the words and any single `line.viseme`. Rigs with `fig.mouth(open, viseme, weights, stress)` get all thirteen; older rigs get the same blend folded onto theirs.
 - **Attention**: heads follow `actor.gaze`, a fighter's target, whoever is speaking, or someone nearby.
@@ -46,6 +48,7 @@ anim.bake(fig, 'walk', { frames: 24 }); // { dur, loop, speed, bones, frames: [{
 | `play(name, { hitAt })` | Share of the move (0..1) at which its first contact lands. |
 | `play(name, { hold: true })` | Any move stays in its last pose. |
 | `play(name, { upper: true })` | Upper body only. Seated, riding and lying poses do this anyway. Standing at ease, captured gestures also move the legs. |
+| `actor.data.target` | Whom a strike is aimed at (actor or id). |
 | `actor.f.atk` | Shapes `windup` and `windup_heavy` to the coming attack. |
 
 `info.js` publishes durations and contacts; they equal the defaults in `core/ids.js`.
@@ -68,11 +71,12 @@ anim.bake(fig, 'walk', { frames: 24 }); // { dur, loop, speed, bones, frames: [{
 | `stances.js`, `gestures.js`, `actions.js`, `combat.js` | The biped library, assembled in `moves.js` |
 | `motion.js`, `crowd.js` | Captured motion bank, fitting to each body, baking for crowds |
 | `perform.js` | Captured reactions, dances, work, falls and get-ups over the library |
+| `brawl.js`, `quadbrawl.js` | Captured strikes, reaching targets, hit reactions, steadied turns |
 | `steps.js` | Planted feet, starts, stops and turns |
 | `biped.js`, `gait.js`, `hold.js`, `pairs.js` | Biped controller and its layers |
 | `proxy.js`, `contact.js`, `touch.js`, `handle.js` | Body volumes, the contact solver, and what touches what in each move and with each prop |
 | `speech.js`, `act.js`, `talk.js`, `face.js` | Reading lines, lip sync, performance in conversation, authored gestures, facial life |
-| `quad.js`, `quadmoves.js` | Quadruped controller and library |
+| `quad.js`, `quadmoves.js`, `hooves.js`, `quadact.js` | Quadruped controller, library, gaits and acting |
 | `life.js` | Sensing, attention, speech rhythm and listening |
 
 ## Testing

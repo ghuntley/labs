@@ -4,17 +4,20 @@ import { MOVES } from '../core/ids.js';
 import { SOCKETS } from '../core/rig.js';
 import { Euler } from '../vendor/three.module.min.js';
 import { Skel, Limb, V, Q, X, Y, euler } from './skel.js';
-import { sin, cos, ease, frac, nz, TAU } from './pose.js';
+import { ease } from './pose.js';
 import { Life, cutShort } from './life.js';
 import { Proxy, quadCaps } from './proxy.js';
 import { ANIM as T } from './tuning.js';
-import { QC, QL, QN, Q0, QSIZE, QPose, QLIB, quadIdle, qmix, qsample } from './quadmoves.js';
+import { QC, QL, QN, Q0, QSIZE, QPose, QLIB, qmix, qsample } from './quadmoves.js';
+import { Hooves, kindOf } from './hooves.js';
+import { beats } from './perform.js';
+import { QuadActing } from './quadact.js';
+import { QuadBrawl } from './quadbrawl.js';
 
 const buf = () => new Float32Array(QSIZE);
 const t1 = V(), t2 = V(), t3 = V(), tT = V(), tP = V(), tC = V(), q1 = Q(), q2 = Q(), q3 = Q(), q4 = Q();
-// Phase offsets: front left, front right, hind left, hind right.
-const GAIT = { walk: [0.25, 0.75, 0, 0.5], trot: [0, 0.5, 0.5, 0], gallop: [0.55, 0.65, 0, 0.1] };
-const NOMINAL = { walk: 2, jog: 4.5, run: 8, sprint: 11, sneak: 1.4, tiptoe: 1.4, strut: 2.2, skip: 4.5, limp: 1.3, crouch_walk: 1.6 };
+// Speeds for gaits played on the spot, in m/s for a leg of 0.7 m.
+const NOMINAL = { walk: 1.3, jog: 2.8, run: 5.5, sprint: 7.5, sneak: 0.9, tiptoe: 0.9, strut: 1.3, skip: 2.6, limp: 0.9, crouch_walk: 1.1 };
 
 class Frame {
   constructor(fig) {
@@ -34,7 +37,7 @@ class Frame {
         L.can = j4.off.clone(); L.canL = L.can.length(); L.can.normalize();
         L.span = V().subVectors(j4.rest, j1.rest); L.spanL = L.span.length(); L.span.normalize();
       }
-      L.len = j1.rest.y - j4.rest.y;
+      L.len = j1.rest.y - j4.rest.y; L.span0 = j1.rest.distanceTo(j4.rest);
       this.legs.push(L);
     }
     this.leg = (this.legs[0].len + this.legs[2].len) / 2;
@@ -46,19 +49,23 @@ class Frame {
     const eye = J.eye_l ? J.eye_l.rest : V(0, J.head.rest.y + 0.05 * this.k, J.head.rest.z + 0.1 * this.k);
     this.eye = V(0, eye.y, eye.z); this.head = J.head.rest.clone();
     const m = fig.def?.sockets?.mouth; this.mouth = this.head.clone().add(m ? V(...m.pos) : V(...SOCKETS.quad.mouth.pos).multiplyScalar(this.k));
-    this.rq = Q(); this.eyes = V(); this.piv = V();
+    this.rq = Q(); this.eyes = V(); this.piv = V(); this.off = V();
+    this.stride = 0; this.tailLag = 0; this.earSwing = [0, 0];
+     }
+  place(v) {
+    const C = QC, L = this.leg, pv = v[C.pivot];
+    // Pivot between the hind and fore feet.
+    this.piv.set(0, lerp(this.mid.y, this.legs[0].rest.y, Math.min(1, Math.abs(pv))), this.mid.z + pv * this.len * 0.5);
+    euler(this.rq, v[C.pitch], v[C.yaw], v[C.roll]);
+    this.off.set(v[C.hx] * L, v[C.hy] * L, v[C.hz] * L);
   }
 
   // Model-space point carried by the whole body.
   carry(out, x, y, z) { return out.set(x - this.piv.x, y - this.piv.y, z - this.piv.z).applyQuaternion(this.rq).add(this.piv).add(this.off); }
 
   solve(v, lookYaw = 0, lookPitch = 0) {
-    const S = this.S, J = S.j, L = this.leg, C = QC;
-    // Pivot between the hind and fore feet.
-    const pv = v[C.pivot];
-    this.piv.set(0, lerp(this.mid.y, this.legs[0].rest.y, Math.min(1, Math.abs(pv))), this.mid.z + pv * this.len * 0.5);
-    euler(this.rq, v[C.pitch], v[C.yaw], v[C.roll]);
-    this.off = (this.off || V()).set(v[C.hx] * L, v[C.hy] * L, v[C.hz] * L);
+    const S = this.S, J = S.j, C = QC;
+    this.place(v);
     const hips = J.hips;
     this.carry(hips.p, this.hip.x, this.hip.y, this.hip.z);
     S.set(hips, this.rq);
@@ -73,10 +80,11 @@ class Frame {
 
     for (let i = 0; i < 2; i++) {
       const e = this.ears[i]; if (!e) continue; const s = i ? -1 : 1, own = v[i ? C.earR : C.earL];
-      e.l.setFromEuler(E3.set(-v[C.earBack] - own * 0.3, 0, -s * (v[C.earDown] + own), 'YXZ'));
-      const e2 = this.ears2[i]; if (e2) e2.l.setFromEuler(E3.set(-v[C.earBack] * 0.3, 0, -s * v[C.earDown] * 0.4));
+      const back = clamp(v[C.earBack], -0.6, 1.3), down = clamp(v[C.earDown] + own, -0.5, 1.4);
+      e.l.setFromEuler(E3.set(-back - own * 0.3, s * this.earSwing[i], -s * down, 'YXZ'));
+      const e2 = this.ears2[i]; if (e2) e2.l.setFromEuler(E3.set(-back * 0.3, 0, -s * down * 0.4));
     }
-    for (let i = 0; i < this.tails.length; i++) { const j = this.tails[i]; j.l.setFromEuler(E3.set(clamp(v[C.tailUp], -0.5, 1.2) * (i ? 0.15 : 0.5), 0, v[C.tail] * (0.5 + i * 0.25))); }
+    for (let i = 0; i < this.tails.length; i++) { const j = this.tails[i]; j.l.setFromEuler(E3.set(clamp(v[C.tailUp], -0.5, 1.2) * (i ? 0.15 : 0.5), 0, v[C.tail] * (0.5 + i * 0.25) + this.tailLag * i * 0.6)); }
 
     for (let i = 0; i < 4; i++) this.solveLeg(this.legs[i], v, Q0 + i * QN);
     S.write();
@@ -93,6 +101,11 @@ class Frame {
       S.place(g.j1);
       t2.subVectors(T0, g.j1.p).applyQuaternion(q1.copy(par.q).invert()).normalize();
       q2.setFromUnitVectors(g.up, t2); g.j1.l.identity().slerp(q2, 0.45); S.fk(g.j1);
+      if (this.stride > 0.01 && fold >= 0) {
+        // Striding, the shoulder blade swings further so the hoof can reach.
+        S.place(g.j2); const over = (g.j2.p.distanceTo(T0) - g.ik.len * 0.93) / (g.ik.len * 0.12);
+        if (over > 0) { g.j1.l.identity().slerp(q2, 0.45 + 0.5 * clamp(over) * this.stride); S.fk(g.j1); }
+      }
       // A negative fold on a foreleg hangs it from the hoof, knee down like an elbow.
       if (fold < 0) tP.set(g.s * 0.3, -1, 0.2); else tP.set(g.s * 0.05, 0.1, 1).applyQuaternion(par.q);
       g.ik.solve(T0, tP, 0.02);
@@ -126,17 +139,20 @@ export class Quad {
     this.fig = fig; this.a = a; this.reg = reg;
     this.F = new Frame(fig); this.width = this.F.girth * 0.9; this.proxy = new Proxy(fig, this.F.S, () => quadCaps(this.F, fig));
     this.life = new Life(fig, a, reg);
-    this.lively = fig.id === 'donkey' ? 1.3 : fig.id === 'puppy' ? 1.2 : 0.7;
+    this.kind = kindOf(fig); this.hooves = new Hooves(this);
     const mk = () => new QPose(this.F, buf());
     this.P = mk(); this.Q = mk(); this.out = buf(); this.from = buf(); this.base = buf(); this.baseFrom = buf();
     this.eyes = [0, 0, 0]; this.eyeL = V().copy(this.F.eye);
     this.c = { F: this.F, a, life: this.life, seed: this.life.seed, v: Math.floor(this.life.rand() * 3) };
-    this.ph = this.life.rand(); this.offs = [...GAIT.walk];
+    this.c.kind = this.kind; this.act = new QuadActing(this); this.brawl = new QuadBrawl(this);
     this.reset();
   }
+  get ph() { return this.hooves.ph; } set ph(x) { this.hooves.ph = x; }
+  get trot() { return this.hooves.trot; } get gallop() { return this.hooves.gallop; }
+  get cyc() { return this.hooves.cyc; } get duty() { return this.hooves.duty; }
   reset() {
-    this.life.reset();
-    Object.assign(this, { key: '', seq: -1, mname: '', fade: 1, fadeDur: 0.2, bfade: 1, bfadeDur: 0.3, moving: 0, gv: 0, trot: 0, gallop: 0, baseT: this.life.rand() * 10, stepping: 0, turnAcc: 0 });
+    this.life.reset(); this.hooves.reset(); this.act.reset(); this.brawl.reset();
+    Object.assign(this, { key: '', seq: -1, mname: '', fade: 1, fadeDur: 0.2, bfade: 1, bfadeDur: 0.3, moving: 0, gv: 0, baseT: this.life.rand() * 10, stepping: 0, turnAcc: 0, tread: 0 });
     this.c.chained = false; for (const g of this.F.legs) g.lift = 0;
   }
 
@@ -155,7 +171,7 @@ export class Quad {
     if (a.mode === 'fly' && pose === 'idle') pose = 'hover';
     if (pose === 'shackled' || a.data?.chained) c.chained = true; else if (a.mode !== 'fixed') c.chained = false;
     const D = QLIB[pose];
-    c.t = L.t; c.pose = pose; c.speed = L.speed; c.beat = (g?.time ?? L.t) * 2;
+    c.t = L.t; c.pose = pose; c.speed = L.speed; c.beat = beats(this, g, dt, fresh); c.dt = dt; c.g = g;
     c.seat = a.data?.seat != null ? a.data.seat / (L.sc || 1) : null;
 
     if (pose !== this.key) {
@@ -168,47 +184,45 @@ export class Quad {
     // gait
     const canWalk = T.on.gait && !D.lock && !a.mount && a.mode !== 'fly';
     let sp = L.speed;
-    if (D.gait && sp < 0.1) sp = NOMINAL[D.gait] * F.leg;
-    const want = canWalk && sp > F.leg * T.moveStartFrac && !L.inAir ? 1 : 0;
-    if (canWalk && !want && !fresh) {
+    const H = this.hooves, onSpot = !!D.gait && sp < 0.1;
+    if (onSpot) sp = NOMINAL[D.gait] * H.k;
+    let want = canWalk && sp > F.leg * T.moveStartFrac && !L.inAir ? 1 : 0;
+    const stepping = T.on.steps && canWalk && !onSpot && a.mode === 'ground' && lod < 2;
+    if (stepping) {
+      const told = (a.speed || 0) / (L.sc || 1);
+      if (!want && told > F.leg * T.moveStartFrac && !L.inAir) { want = 1; sp = Math.max(sp, told); }
+      want = H.sense(dt, L, a, want, fresh) ? 1 : 0;
+    }
+    if (canWalk && !want && !fresh && !stepping) {
       this.turnAcc = Math.abs(L.turn) > 1.2 ? this.turnAcc + Math.abs(L.turn) * dt : damp(this.turnAcc, 0, 3, dt);
       if (this.turnAcc > T.turnStepRad) { this.stepping = 0.4; this.turnAcc = 0; }
     }
     this.stepping -= dt;
     const shuffle = !want && this.stepping > 0 && canWalk;
-    this.moving = !canWalk ? 0 : fresh ? want : damp(this.moving, want || (shuffle ? 0.6 : 0), T.moveBlendRate, dt);
+    this.moving = !canWalk ? 0 : fresh ? want : damp(this.moving, want || (shuffle ? 0.6 : 0), stepping ? (want ? T.moveBlendRate * 1.3 : T.stopBlendRate) : T.moveBlendRate, dt);
+    c.moving = this.moving;
     if (this.moving > 0.01) {
-      this.gv = want ? sp : shuffle ? F.leg : damp(this.gv, 0, 6, dt);
+      this.gv = want ? sp : shuffle ? F.leg : damp(this.gv, 0, stepping ? 8 : 6, dt);
+      if (want && stepping) this.gv = Math.max(this.gv, Math.min(L.raw, ((a.speed || 0) / (L.sc || 1))));
       const Qp = this.Q; Qp.copy(P);
-      this.gait(Qp, dt, this.gv, shuffle ? 0 : L.dx, shuffle ? 0 : L.dz, fresh);
+      // Setting off, judge the gait by where the trip is headed.
+      const goal = want && a.trip?.speed ? Math.max(this.gv, (a.trip.speed / (L.sc || 1)) * 0.8) : this.gv;
+      H.advance(stepping && !want ? dt * 0.3 : dt, this.gv, D.gait, fresh || this.moving < 0.05 && !this.strode, !!want, goal);
+      this.strode = true;
+      H.apply(Qp, shuffle ? 0 : L.dx, shuffle ? 0 : L.dz);
       qmix(P.v, P.v, Qp.v, smooth(this.moving) * P.v[C.gait]);
-    }
+    } else this.strode = false;
     if (L.air > 0.01 && canWalk) {
       const Qp = this.Q; Qp.rest(); const up = clamp((a.vel?.[1] || 0) / 5, -1, 1);
       Qp.fore(0.05, 0.45, 0.35, 1, 0.9); Qp.hind(0.08, 0.3, -0.5, 1, 0.4); Qp.rot(-0.2 * up); Qp.tail(0, 0.6);
       qmix(P.v, P.v, Qp.v, L.air);
     }
     const v = P.v;
-    if (!D.down) { v[C.npitch] += L.bear[0] * 1.5; v[C.nod] += L.bear[1]; }
     if (this.bfade < 1) { this.bfade = Math.min(1, this.bfade + dt / this.bfadeDur); qmix(v, this.baseFrom, v, ease(this.bfade)); }
     this.base.set(v);
 
-    // speech, carried by the head and ears
-    if (L.talk > 0.01) {
-      const e = Math.min(1.6, L.energy * this.lively), w = L.talk, b = L.beat * e * w, t = L.t, s = L.side || 1;
-      v[C.nod] += (b * 0.14 + nz(t * 1.6, c.seed) * 0.06 * e) * w - 0.04 * w;
-      v[C.npitch] += (L.beat * 0.06 * e - 0.05 * e) * w;
-      v[C.turn] += nz(t * 1.1, c.seed + 3) * 0.18 * w * e;
-      v[C.tilt] += (nz(t * 0.8, c.seed + 5) * 0.14 + s * 0.06 * (L.gest % 2 ? 1 : -1)) * w * e;
-      v[C.earL] += Math.max(0, b * (L.beatSide || 1)) * 0.3; v[C.earR] += Math.max(0, -b * (L.beatSide || 1)) * 0.3;
-      if (!D.lock) { v[C.hy] += b * 0.03 * (1 - this.moving); if (e > 1 && L.gest % 3 === 0 && this.moving < 0.1) { const o = Q0 + QN; v[o + 1] += (0.15 + L.beat * 0.1) * w; v[o + 2] += 0.1 * w; v[o + QL.fold] += 0.5 * w; } }
-      v[C.tail] += sin(t * 4) * 0.2 * w * e;
-    }
-
-    if (L.listen > 0.01 && !D.down) {
-      const w = L.listen * (1 - L.talk), r = L.react || 0;
-      v[C.nod] += r * 0.12 * w; v[C.tilt] += (0.08 + r * 0.06) * w * (L.heardN % 2 ? 1 : -1); v[C.earL] -= r * 0.2 * w; v[C.earR] -= r * 0.2 * w;
-    }
+    // speech, listening and idling, carried by the whole body
+    if (lod < 2 || L.talk > 0.01) this.act.apply(dt, v, a, D, fresh);
 
     // one-shot
     let over = c.over, overW = c.overW ?? 1;
@@ -223,8 +237,9 @@ export class Quad {
       if (!c.lifted) c.lifted = L.inAir || a.grounded === false || (a.mode === 'fixed' && (Math.abs(L.vy) > F.H * 0.4 || L.raw > F.H * 1.5));
       let u = clamp(mv.t / (mv.dur || 1));
       if (mv.hitAt !== undefined && M.strike) { const at = clamp(mv.hitAt, 0.05, 0.9); u = u < at ? (u / at) * M.h : M.h + ((u - at) / (1 - at)) * (1 - M.h); }
-      c.mv = mv; c.dur = mv.dur / (mv.speed || 1); c.over = null;
+      c.mv = mv; c.dur = mv.dur / (mv.speed || 1); c.over = null; c.u = u;
       const Qp = this.Q, upper = M.upper || ((mv.upper || D.lock) && !M.force) || (this.moving > 0.5 && M.soft);
+      c.upper = !!upper;
       if (M.upper) Qp.copy(P); else Qp.rest();
       const w = qsample(M, Qp, u, c);
       qmix(v, v, Qp.v, w, !!upper);
@@ -232,22 +247,38 @@ export class Quad {
       if (c.over) { over = c.over; overW = c.overW; } else if (M.face) { over = M.face; overW = (M.faceW ?? 0.9) * (M.upper || M.strike ? env1(u, mv.hold) : w); }
     } else c.mv = null;
     if (!over && D.face) { over = D.face; overW = D.faceW ?? 0.8; }
+    c.locked = !!D.lock || !!a.mount || c.chained;
+    this.brawl.begin(dt, a, g, M || null, mv, fresh);
     if (this.fade < 1) { this.fade = Math.min(1, this.fade + dt / this.fadeDur); qmix(v, this.from, v, ease(this.fade)); }
     this.out.set(v);
 
     // additive
+    const loose = canWalk ? (1 - full) * clamp(v[C.gait]) : 0;
     if (canWalk && T.on.lean) {
-      const k = this.moving * (1 - full);
-      v[C.roll] += clamp(L.turn * T.turnLeanPerRadps * clamp(L.speed / (F.leg * 5)), -T.maxTurnLeanRad, T.maxTurnLeanRad) * k;
-      const bendIn = clamp(L.turn * 0.1, -0.4, 0.4) * k; v[C.twist] += bendIn; v[C.nyaw] += bendIn * 0.6;
-      v[C.npitch] += clamp(L.accel * T.leanPerAccel, -0.15, 0.15) * k;
-      if (Math.abs(L.land) > 0.002) v[C.hy] -= L.land * T.landSquashFrac;
+      if (stepping) H.overlay(v, loose * (1 - L.air), L);
+      else {
+        const k = this.moving * (1 - full);
+        v[C.roll] += clamp(L.turn * T.turnLeanPerRadps * clamp(L.speed / (F.leg * 5)), -T.maxTurnLeanRad, T.maxTurnLeanRad) * k;
+        const bendIn = clamp(L.turn * 0.1, -0.4, 0.4) * k; v[C.twist] += bendIn; v[C.nyaw] += bendIn * 0.6;
+        v[C.npitch] += clamp(L.accel * T.leanPerAccel, -0.15, 0.15) * k;
+      }
+      if (Math.abs(L.land) > 0.002) { v[C.hy] -= L.land * T.landSquashFrac; v[C.npitch] += L.land * 0.3; v[C.pitch] += L.land * 0.08; }
     }
+    if (T.on.brawl) this.brawl.apply(dt, v, a, fresh);
+    if (stepping) {
+      const grounded = loose > 0.98 && !this.brawl.busy && L.air < 0.05 && this.bfade > 0.5 && !L.inAir && Math.abs(v[C.pitch]) < 0.5;
+      this.tread = want && L.raw < L.speed * 0.3 ? this.tread + dt : 0;
+      H.plant(dt, v, this.fig.root.position, a.yaw, L.sc || 1, !grounded || this.tread >= 0.25 ? null : want ? 'walk' : 'stand', fresh);
+    } else if (H.on || H.f[0].rel > 0) H.plant(dt, v, null, 0, 1, null, fresh);
     if (T.on.ground && lod === 0 && a.mode === 'ground' && !a.mount && ctx.world?.ground && !D.lock) this.ground(dt, v, a, ctx, fresh);
     else for (const l of F.legs) l.lift = 0;
+    F.stride = canWalk ? Math.max(this.moving, H.settle > 0 ? 0.6 : 0) * loose : 0;
+    H.ground(dt, v, lod < 2 ? F.stride : 0, fresh);
+    if (lod < 2) H.follow(dt, v, L, fresh, D.down ? 0.3 : 1); else F.tailLag = 0;
 
     L.attend(dt, a, g, this.eyeL, clamp(v[C.look]) * (1 - full * 0.7) * (lod > 1 ? 0 : 1));
     F.solve(v, L.lookYaw, L.lookPitch * 0.8); this.proxy.moved();
+    if (this.brawl.E && lod < 2) this.brawl.finish(v, L.lookYaw, L.lookPitch * 0.8);
 
     const sq = T.on.squash ? clamp((v[C.squash] * 0.6 + L.land * 0.4) * T.squashAmt, -0.2, 0.3) : 0;
     if (Math.abs(sq) > 1e-3 || this.squashed) { this.squashed = Math.abs(sq) > 1e-3; const y = 1 - sq, xz = 1 + sq * 0.5; this.fig.bones.hips.scale.set(xz, y, xz); this.fig.bones.hips.position.y *= y; }
@@ -255,41 +286,6 @@ export class Quad {
     L.publish(this.eyeL.copy(F.eyes), this.eyes);
     L.express(dt, a, over, overW, v[C.jaw]);
     L.fresh = false;
-  }
-
-  gait(P, dt, speed, dx, dz, fresh) {
-    const F = this.F, L = F.leg, n = speed / L, v = P.v, C = QC;
-    const trot = smooth((n - T.quadTrotAt * 0.8) / (T.quadTrotAt * 0.5)), gal = smooth((n - T.quadGallopAt * 0.85) / (T.quadGallopAt * 0.3));
-    this.trot = fresh ? trot : damp(this.trot, trot, 6, dt); this.gallop = fresh ? gal : damp(this.gallop, gal, 5, dt);
-    const tr = this.trot, gl = this.gallop;
-    let duty = lerp(lerp(T.quadWalkDuty, T.quadTrotDuty, tr), T.quadGallopDuty, gl);
-    const reach = L * lerp(T.quadReachFrac, T.quadGallopReachFrac, gl), scale = Math.sqrt(clamp(L / 0.7, 0.15, 6));
-    let cyc = lerp(lerp(1.0, 0.62, tr), 0.48, gl) * scale;
-    if (speed * cyc * duty > reach) { duty = Math.max(lerp(0.5, 0.18, tr), reach / (speed * cyc)); if (speed * cyc * duty > reach) cyc = Math.max(T.quadMinCycleSec * Math.min(1, scale), reach / (speed * duty)); }
-    else if (tr < 0.5) cyc = Math.min(T.quadMaxCycleSec * scale, Math.max(cyc, (reach * 0.7) / Math.max(0.1, speed * duty)));
-    const sweep = Math.min((speed * cyc * duty) / L, 1.4) * (dx || dz ? 1 : 0), amp = clamp(n / 1.5);
-    this.ph = frac(this.ph + dt / cyc);
-    const lift = lerp(lerp(0.14, 0.28, tr), 0.36, gl) * Math.max(0.4, amp);
-    for (let i = 0; i < 4; i++) {
-      const goal = lerp(lerp(GAIT.walk[i], GAIT.trot[i], tr), GAIT.gallop[i], gl);
-      let d = goal - this.offs[i]; d -= Math.round(d); this.offs[i] = fresh ? goal : frac(this.offs[i] + d * (1 - Math.exp(-8 * dt)));
-      const u = frac(this.ph + this.offs[i]), o = Q0 + i * QN, front = i < 2;
-      let along, up = 0, fold = 0;
-      if (u < duty) { const w = u / duty; along = (0.5 - w) * sweep; fold = w > 0.8 ? (w - 0.8) * 2 : 0; }
-      else { const w = (u - duty) / (1 - duty); along = (ease(w) - 0.5) * sweep; up = sin(Math.PI * w) * lift * (front ? 1.1 : 0.9); fold = sin(Math.PI * Math.min(1, w * 1.2)) * (front ? 1 : 0.6) * (0.6 + tr * 0.4); }
-      const s = i % 2 ? -1 : 1, bias = front ? 0.05 * gl : -0.02;
-      v[o] = s * dx * along; v[o + 1] = up; v[o + 2] = dz * along + bias; v[o + 3] = 0; v[o + 4] = fold; v[o + 5] = 0;
-    }
-    const ph = this.ph * TAU, two = sin(ph * 2), one = sin(ph - 1.2);
-    v[C.hx] = sin(ph) * 0.02 * (1 - tr) * amp;
-    v[C.hy] += (lerp(two * lerp(0.015, 0.05, tr), one * 0.08, gl) - lerp(0.03, 0.08, tr)) * amp;
-    v[C.pitch] += (one * 0.1 * gl + two * 0.015 * tr) * amp; v[C.pivot] = 0;
-    v[C.bend] += -cos(ph - 1.2) * 0.12 * gl * amp;
-    v[C.roll] += sin(ph) * 0.03 * (1 - gl) * amp;
-    v[C.npitch] += (two * T.quadNodRad * (1 - tr * 0.6) + gl * 0.3 - one * 0.12 * gl) * amp;
-    v[C.nod] -= gl * 0.2 * amp;
-    v[C.tailUp] += gl * 0.6 + tr * 0.2; v[C.tail] += sin(ph) * T.quadTailRad * amp;
-    v[C.earBack] += gl * 0.4;
   }
 
   ground(dt, v, a, ctx, fresh) {

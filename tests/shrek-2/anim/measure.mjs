@@ -45,3 +45,16 @@ export function astrideGap(S, a, b, from = 0.4) {
   }
   return m;
 }
+// Gap between whatever a strikes with and b's body. by: 'hand', 'foot', 'blade', 'head' or 'hoof'.
+export function strikeGap(S, a, b, by = 'hand') {
+  const { A, O } = seen(S, a, b), list = O.caps.filter(c => c.part !== 'skirt' && c.part !== 'tail'); let m = Infinity;
+  if (by === 'head') return bodyGap(S, a, b, ['head'], ['torso', 'head', 'neck', 'leg']);
+  if (by === 'hoof') { for (const g of A.F.legs) m = Math.min(m, O.near(g.j4.p, H, list).d); return m; }
+  if (by === 'blade') {
+    const inv = A.fig.root.matrixWorld.clone().invert(), g = propPoint(S, a, new THREE.Vector3()).applyMatrix4(inv), tip = propPoint(S, a, new THREE.Vector3(0, 0, A.c.shapes[1].max.z)).applyMatrix4(inv);
+    for (const c of list) m = Math.min(m, segDist(g, tip, c.A, c.B) - (c.r + c.r2) / 2);
+    return m;
+  }
+  for (const k of [0, 1]) m = Math.min(m, O.near(by === 'foot' ? A.B.legs[k].end : A.B.gripOf(v, k), H, list).d);
+  return m;
+}

@@ -274,6 +274,6 @@ M.ko_front = keys([[0, null], [0.15, key(P => { P.spine(0.4); P.head(0.3); P.mid
 M.trip = keys([[0, null], [0.25, key(P => { P.rot(0.5); P.leg(L, 0.6, 0.1, 0.8).leg(R, -0.6, 0.1, 0.6); P.arms(0.6, 0.5, 0.5); P.opens(); P.head(-0.4); P.shift(0, -0.1, 0.2); }), 'o'],
   [0.55, downF, 'i'], [0.65, bounce(downF), 'o'], [0.78, downF, 'i'], [1, downF]], falling(null, { front: true, early: 'shock' }));
 function flat(P) { P.rest(); const B = P.B; supine(P); P.hips(0, B.lieUp * 0.6, P.v[C.hz]); P.legs(0, 0.6, 0.05); P.arms(0.9, 0.4, 0); P.opens(); P.head(0); P.squash(1); }
-M.flattened = keys([[0, null], [0.15, flat, 'snap'], [0.3, bounce(flat, 0.06), 'o'], [0.45, flat, 'i'], [1, flat]], falling(null, { face: 'dizzy' }));
+M.flattened = keys([[0, null], [0.15, flat, 'snap'], [0.3, bounce(flat, 0.06), 'o'], [0.45, flat, 'i'], [1, flat]], falling(null, { face: 'dizzy', pancake: true }));
 
 export default M;

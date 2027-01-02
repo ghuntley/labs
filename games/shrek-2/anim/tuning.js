@@ -1,7 +1,7 @@
 // Feel values for animation. Lengths given as `Frac` are shares of a limb or body length.
 export const ANIM = {
   // switches
-  on: { gait: true, talk: true, gaze: true, fidget: true, ground: true, lean: true, squash: true, pairs: true, lod: true, props: true, mocap: true, steps: true, lips: true, face: true, listen: true, contact: true, perform: true },
+  on: { gait: true, talk: true, gaze: true, fidget: true, ground: true, lean: true, squash: true, pairs: true, lod: true, props: true, mocap: true, steps: true, lips: true, face: true, listen: true, contact: true, perform: true, brawl: true },
 
   // blending
   poseBlendSec: 0.28,        // between base poses
@@ -75,11 +75,23 @@ export const ANIM = {
   showBig: 1.05, showSkirt: 0.6, showSwapSec: 0.8, dropBlendSec: 0.3,
   danceBpm: 120, dancePhraseBeats: 8, danceSwapBeats: 1, dancePace: 0.95, dancePulse: 1, danceFill: 1,
 
+  // fighting
+  blowBody: 0.6, blowLegs: 0.7, blowArms: 0.55, blowBlade: 0.35, blowMaxRate: 3.2,   // share of captured motion in a strike
+  lungeMaxFrac: 1.3, lungeMaxBodies: 0.55, lungeOutRate: 10, lungeBodiesPerSec: 5,   // furthest and fastest a body steps in to land a blow
+  blowHoldSec: 0.05, blowOutSec: 0.16,
+  reelAmt: 1.25, reelHz: 3, reelDamp: 0.45, reelKeyed: 0.45,
+  snapRad: 0.35, snapRate: 22, snapMinRadps: 6, snapMaxRadps: 20, hopRate: 14, spinMaxRadps: 22, turnMaxRadps: 26,
+
   // quadrupeds
-  quadWalkDuty: 0.65, quadTrotDuty: 0.42, quadGallopDuty: 0.3,
-  quadReachFrac: 0.85, quadGallopReachFrac: 1.15, quadMinCycleSec: 0.36, quadMaxCycleSec: 1.4,
-  quadTrotAt: 2.2, quadGallopAt: 6.5,   // leg lengths per second
-  quadNodRad: 0.06, quadTailRad: 0.25,
+  quadWalkDuty: 0.62, quadTrotDuty: 0.42, quadGallopDuty: 0.3,
+  quadReachFrac: 1, quadTrotReachFrac: 1.05, quadGallopReachFrac: 1.25, quadMinCycleSec: 0.34, quadMaxCycleSec: 1.4,
+  quadWalkSec: 0.9, quadTrotSec: 0.6, quadGallopSec: 0.5,
+  quadTrotFroude: 0.55, quadGallopFroude: 2.2, quadHyst: 0.75, quadChangeSec: 0.3,   // v^2 / (g L) at which gaits change
+  quadWalkLift: 0.15, quadTrotLift: 0.28, quadGallopLift: 0.36,
+  quadWalkBob: 0.025, quadTrotBob: 0.06, quadGallopBob: 0.085, quadFlexRad: 0.14,
+  quadWeight: 1, quadFlop: 1, quadStopRad: 0.14, quadStopDip: 0.1,
+  quadNodRad: 0.08, quadTailRad: 0.2,
+  quadTalkAmt: 1, quadTalkNodRad: 0.13, quadGestureGap: 0.85,
 
   // level of detail: fraction of screen height below which figures update less often
   lodHalfFrac: 0.12, lodQuarterFrac: 0.05, lodFingerFrac: 0.15, offscreenSec: 0.25,

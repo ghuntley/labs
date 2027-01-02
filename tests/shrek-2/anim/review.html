@@ -54,19 +54,23 @@ async function cell(o) {
   const spk = o.hear && b ? b : a;
   if (o.say) S.g.say({ id: o.line || 'x', who: spk.char, actor: spk.id, text: o.text || 'Well now, this is a rather long sentence to keep the talking going for a while.', mood: o.say, power: o.power ?? 0.8, dir: o.dir }, { wait: false });
   if (o.air) { a.driver = () => { a.grounded = false; a.vel[1] = o.air; a.pos[1] = 0.5; }; }
-  if (o.fidget) { const d = S.driver(a); d.st = { ...d.st, fidgets: [o.fidget] }; d.nextFidget = 0; }
+  if (o.fidget && S.driver(a).F) { const A = S.driver(a).act; if (A) { A.force = o.fidget; A.next = 0; } }
+  else if (o.fidget) { const d = S.driver(a); d.st = { ...d.st, fidgets: [o.fidget] }; d.nextFidget = 0; }
   if (o.gest) { // force one authored gesture or captured phrase
     const d = S.driver(a), A = d.act; if (A) { const mk = A.make.bind(A); A.make = (L, sc) => { const pl = mk(L, sc), k = S.anim.motion.clips[o.gest]; pl.items = [{ t: 0.4, t0: 0, t1: 9, pre: 0.3, post: 9, s: 1, side: o.side || -1, name: k ? null : o.gest, clip: k || null, rate: 1, amp: 1.1, arms: 0 }]; return pl; }; }
   }
   if (o.look) { a.lookAt(b); b?.lookAt(a); }
   if (o.clip && S.driver(a)?.c) S.driver(a).c.force = o.clip;
+  if (o.duel && b) { a.f = { kind: {}, tgt: b }; b.f = { kind: {}, tgt: a }; if (o.side) b.yaw = Math.PI + o.side; }
   if (o.n && S.driver(a)?.c) S.driver(a).c.n = o.n;
   if (o.gait) { const d = S.driver(a); d.st = d.c.st = d.gait.st = { ...d.st, gait: o.gait }; }
   S.step(1 / 30, o.warm ?? (o.speed || o.say ? 30 : 12));
   const dt = 1 / 30;
   cur = { o, a, b, m, body, t: 0, done: new Set() };
   if (o.script) advance(o.t || 0);
-  else if (o.ph !== undefined) { const g = S.driver(a).gait; g.ph = o.ph; S.step(1e-4); }
+  else if (o.ph !== undefined) { const d = S.driver(a);
+    if (d.gait) { d.gait.ph = o.ph; S.step(1e-4); }
+    else for (let i = 0; i < 400 && Math.abs(((d.ph - o.ph + 1.5) % 1) - 0.5) > 0.012; i++) S.step(1 / 240); }
   else if (o.move && !looped) {
     a.play(o.move, { hold: o.hold ?? true });
     if (b && o.pairMove !== '-') b.play(o.pairMove || o.move, { hold: true });
@@ -86,6 +90,11 @@ function advance(T) {
       else if (k === 'turn') who.turn(x);
       else if (k === 'play') who.play(x, y || {});
       else if (k === 'idle') who.idle(x);
+      else if (k === 'strike') { // land a blow on the other, as a fight would
+        const o2 = who === a ? b : a, dx = o2.pos[0] - who.pos[0], dz = o2.pos[2] - who.pos[2], l = Math.hypot(dx, dz) || 1;
+        S.g.emitEvent('hit', { target: o2, src: who, dir: [dx / l, 0, dz / l], heavy: !!y }); if (x) o2.play(x, { dur: y ? 0.6 : 0.4 });
+      }
+      else if (k === 'face') who.yaw = x;
       else if (k === 'halt') { body.driver = null; body.halt(); }
       else if (k === 'drive') { // player-like: accelerate hard toward speed x along yaw y
         const st = (cur.drive ||= { v: 0, yaw: 0 }); st.goal = x; st.yaw = y ?? st.yaw;

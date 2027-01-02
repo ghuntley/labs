@@ -2,6 +2,7 @@
 import { MOVES } from '../core/ids.js';
 import { clamp, lerp, easeOut, easeInOut } from '../core/math.js';
 import { sin, cos, ease, seg, env, bump, frac, nz, TAU } from './pose.js';
+import { ANIM as T } from './tuning.js';
 
 const BODY = ['hx', 'hy', 'hz', 'pitch', 'yaw', 'roll', 'pivot', 'bend', 'twist', 'side', 'npitch', 'nyaw', 'nod', 'turn', 'tilt', 'earBack', 'earDown', 'earL', 'earR', 'tail', 'tailUp', 'jaw', 'look', 'level', 'squash', 'gait'];
 const LEG = ['x', 'y', 'z', 'free', 'fold', 'toe'];
@@ -49,8 +50,12 @@ const face = (c, f, w = 0.9) => { c.over = f; c.overW = w; };
 const breathe = (P, t, k = 1) => { P.add('bend', sin(t * 1.8) * 0.015 * k); P.add('npitch', sin(t * 1.8) * 0.02 * k); };
 
 export function quadIdle(P, t, c) {
-  breathe(P, t); P.add('hx', sin(t * 0.5 + c.seed) * 0.02);
-  P.add('turn', nz(t * 0.3, c.seed) * 0.1); P.add('nod', nz(t * 0.25, c.seed + 1) * 0.05);
+  breathe(P, t);
+  // Weight drifts from side to side and settles.
+  const w = Math.tanh(sin(t * 0.45 + c.seed) * 2) * 0.8 + sin(t * 0.9 + c.seed) * 0.2;
+  P.add('hx', w * 0.03); P.add('roll', w * 0.02); P.add('hz', sin(t * 0.31 + c.seed * 2) * 0.015);
+  P.add('turn', nz(t * 0.3, c.seed) * 0.1); P.add('nod', nz(t * 0.25, c.seed + 1) * 0.05); P.add('tilt', -w * 0.03);
+  if (c.kind) { P.add('npitch', c.kind.neck * 0.6); P.add('nod', c.kind.chin * 0.6); }
   P.tail(sin(t * 1.3 + c.seed) * 0.15 * Math.max(0, sin(t * 0.4)), 0);
   // Now and then an ear flicks or a hoof paws.
   const f = frac((t + c.seed) / 7); if (f < 0.06) P.set(c.v % 2 ? 'earL' : 'earR', bump(f, 0, 0.06) * 0.5);
@@ -112,7 +117,12 @@ function shackled(P, t, k = 0) {
   P.legAt(2, F.legs[2].rest.x * 1.5, hy, 0.15 * F.leg + w * sw, 0.6).legAt(3, F.legs[3].rest.x * 1.5, hy, 0.15 * F.leg - w * sw, 0.6);
   P.set('level', 1); P.neck(0.45); P.spine(0, 0, w * 0.15 * k); P.head(0.05, w * 0.4 * k, 0); P.still();
 }
-function fight(P, t) { const b = sin(t * 8); P.move(0, -0.1 + b * 0.02, 0); P.fore(0.1, 0, 0.12); P.hind(0.1, 0, -0.1); P.neck(0.35); P.head(-0.15); P.ears(0.7); P.tail(sin(t * 5) * 0.3, 0.3); }
+function fight(P, t, c) {
+  const b = sin(t * 7), s = sin(t * 3.5), f = frac((t + (c?.seed || 0)) / 2.6), paw = bump(f, 0, 0.3);
+  P.move(s * 0.04, -0.12 + b * 0.025, b * 0.02); P.rot(b * 0.02, 0, s * 0.03); P.fore(0.1, 0, 0.12); P.hind(0.1, 0, -0.1);
+  P.leg(1, 0.1, paw * 0.16, 0.12 + sin(t * 14) * 0.14 * paw, 0, paw * 0.5);
+  P.neck(0.3 + b * 0.04, -s * 0.06); P.head(-0.15 + b * 0.03); P.ears(0.7); P.tail(sin(t * 5) * 0.35, 0.3);
+}
 let ALT;
 function dance(P, t, c) {
   const n = Math.floor(c.beat / 8), w = (c.beat - n * 8) / 1.2;
@@ -132,7 +142,8 @@ function groove(P, t, c, part, k = 1) {
 const LIB = {};
 const def = (names, fn, o = {}) => { for (const n of names.split(' ')) LIB[n] = { loop: true, fn, ...o }; };
 
-def('idle listen arms_crossed hands_hips lean think carry carry_person', quadIdle);
+def('idle listen arms_crossed hands_hips lean think', quadIdle, { free: true });
+def('carry carry_person', quadIdle, { talk: 0.5 });
 for (const g of 'walk jog run sprint sneak tiptoe strut skip limp crouch_walk'.split(' ')) def(g, (P, t, c) => { quadIdle(P, t, c); if (/sneak|crouch/.test(g)) low(P, 0.6); if (g === 'strut') { P.neck(-0.2); P.tail(0, 0.6); } }, { gait: g });
 def('idle_nervous', (P, t, c) => { quadIdle(P, t, c); P.ears(0.5, 0.2); P.neck(0.1, sin(t * 1.5) * 0.4); P.add('hx', sin(t * 3) * 0.03); }, { face: 'fear', faceW: 0.4 });
 def('idle_proud', (P, t, c) => { quadIdle(P, t, c); P.neck(-0.25); P.head(0.1); P.tail(0.1, 0.6); P.leg(0, 0, 0.15, 0.15, 0, 0.5); });
@@ -145,7 +156,7 @@ def('swim tread', (P, t) => { for (let i = 0; i < 4; i++) { const a = t * 8 + i 
 def('hang swing zipline climb shimmy', (P, t) => dangle(P, t), { lock: true });
 def('balance', (P, t) => { P.rot(0, 0, sin(t * 3.5) * 0.12); P.fore(-0.1, 0, 0); P.hind(-0.1, 0, 0); P.neck(0.2, sin(t * 3.5) * 0.2); });
 for (const [n, k, f] of [['talk', 1, null], ['talk_calm', 0.6, null], ['talk_excited', 1.5, 'grin'], ['talk_angry', 1.4, 'angry'], ['talk_explain', 1, null]])
-  def(n, (P, t, c) => { quadIdle(P, t, c); const b = Math.max(0, sin(t * 7)); P.add('nod', b * 0.12 * k); P.add('turn', nz(t, c.seed) * 0.25 * k); P.add('tilt', nz(t * 0.8, 3) * 0.15 * k); if (!c.a.line) P.jaw(Math.max(0, sin(t * 11) * sin(t * 3.1)) * 0.5); if (k > 1.2) P.add('hy', b * 0.04); }, { face: f, faceW: 0.7 });
+  def(n, (P, t, c) => { quadIdle(P, t, c); if (c.a.line) return; const b = Math.max(0, sin(t * 7)); P.add('nod', b * 0.12 * k); P.add('turn', nz(t, c.seed) * 0.25 * k); P.add('tilt', nz(t * 0.8, 3) * 0.15 * k); if (!c.a.line) P.jaw(Math.max(0, sin(t * 11) * sin(t * 3.1)) * 0.5); if (k > 1.2) P.add('hy', b * 0.04); }, { face: f, faceW: 0.7 });
 const SEAT = { lock: true, slow: true };
 def('sit sit_table sit_talk sit_slump sit_eat sit_drive sit_throne ride ride_gallop ride_shoulder', (P, t, c) => {
   const seat = c.seat ?? (c.a.mode === 'fixed' && !c.a.mount ? 0.5 * Math.min(1.2, P.F.k) : 0);
@@ -179,7 +190,8 @@ def('dizzy', (P, t) => { const a = t * 3.5; P.move(cos(a) * 0.1, -0.08, sin(a) *
 def('push', (P, t) => { P.move(0, -0.12, 0.1); P.rot(0.1); P.hind(0.05, 0, -0.3); P.neck(0.5); P.head(0.3); P.ears(0.5); P.add('hz', sin(t * 5) * 0.02); }, { face: 'effort', faceW: 0.7 });
 def('pull tug', (P, t) => { const w = sin(t * 5); P.move(0, -0.15, -0.25 - w * 0.05); P.rot(-0.12, 0, 0, -1); P.fore(0.1, 0, 0.3); P.neck(0.4); P.head(-0.1, w * 0.15, 0); P.ears(0.6); P.jaw(0.2); }, { face: 'effort', faceW: 0.8 });
 def('search', (P, t) => { P.neck(0.9, sin(t * 2) * 0.4); P.head(0.2); P.look(0); });
-def('fight_idle fence_idle guard bow_aim crossbow_aim', fight, { face: 'focus', faceW: 0.5 });
+def('fight_idle fence_idle guard bow_aim crossbow_aim', fight, { face: 'focus', faceW: 0.5, talk: 0.4 });
+for (const n of ['push', 'pull', 'tug', 'struggle', 'trapped', 'panic', 'dizzy', 'balance', 'crouch', 'cower', 'search']) LIB[n].talk = 0.3;
 
 // ------------------------------------------------------------ one-shots
 // fn(P, k, u, c, t): k rises and falls over the move.
@@ -219,7 +231,7 @@ one('jump leap vault pounce mount dismount takeoff climb_up', (P, k, u, c) => {
 one('land land_hard', (P, k, u, c) => { P.move(0, -(c.name === 'land' ? 0.2 : 0.35) * k, 0); P.neck(0.3 * k); P.set('squash', k); }, { in: 0.05, soft: true });
 one('roll flip dive', (P, k, u, c) => { air(P, k); P.move(0, c.name === 'roll' ? -0.4 * k : c.lifted ? 0 : 0.6 * bump(u, 0, 1), 0); P.set(c.name === 'roll' ? 'roll' : 'pitch', easeInOut(seg(u, 0.1, 0.9)) * TAU); }, { in: 0.08, out: 0.12 });
 one('cartwheel twirl spin_attack spin_slash', (P, k, u, c) => {
-  const n = c.name === 'spin_attack' ? 2 : 1; air(P, 0.5 * k); P.hind(0.05, 0.1 * k, 0, 1); P.move(0, 0.15 * bump(u, 0, 1), 0); P.rot(-0.2 * k, easeInOut(seg(u, 0.05, 0.95)) * TAU * n);
+  const n = c.name === 'spin_attack' && (!T.on.brawl || (c.dur || 1) > 1) ? 2 : 1; air(P, 0.5 * k); P.hind(0.05, 0.1 * k, 0, 1); P.move(0, 0.15 * bump(u, 0, 1), 0); const r = seg(u, 0.05, 0.95); P.rot(-0.2 * k, (T.on.brawl ? r - (sin(r * TAU) / TAU) * 0.6 : easeInOut(r)) * TAU * n);
 }, { in: 0.08, out: 0.12, face: 'grin', faceW: 0.6 });
 one('slide', (P, k) => { P.move(0, -0.45 * k, 0); P.rot(-0.2 * k); P.fore(0.1, 0, 0.5 * k); P.hind(0.1, 0, 0.4 * k); P.ears(0.6); });
 one('stumble stagger', (P, k, u, c, t) => { const w = sin(t * 10); P.move(w * 0.12 * k, -0.1 * k, 0); P.rot(0.1 * k, 0, w * 0.15 * k); P.leg(0, 0.15, Math.max(0, w) * 0.2 * k, 0.1).leg(1, 0.15, Math.max(0, -w) * 0.2 * k, 0.1); P.neck(0.2 * k, -w * 0.3 * k); }, { face: 'surprise' });
@@ -244,9 +256,14 @@ one('plead', (P, k) => { sit(P); P.head(-0.25, 0, 0.25); P.ears(0, 0.5); }, { fa
 one('transform', (P, k, u, c, t) => { rearUp(P, 0.6 * k, t * 0.5); P.set('yaw', easeInOut(seg(u, 0.2, 0.8)) * TAU); P.hind(0.05, 0, 0, 1); P.neck(-0.2); P.head(-0.3); }, { face: 'awe', in: 0.2, out: 0.3 });
 
 // fighting
-hit('buck kick kick_high kick_spin kick_door sweep flying_kick', (P, k) => { buckUp(P, up(k)); if (k < 0) { P.move(0, -0.15 * dn(k), 0.1 * dn(k)); P.hind(0, 0, 0.2 * dn(k)); P.neck(0.3 * dn(k)); } });
+hit('buck kick kick_high kick_spin kick_door sweep flying_kick', (P, k, u) => {
+  buckUp(P, up(k)); if (k < 0) { P.move(0, -0.15 * dn(k), 0.1 * dn(k)); P.hind(0, 0, 0.2 * dn(k)); P.neck(0.3 * dn(k)); }
+  // Land heavily back on the hind legs.
+  const land = bump(u, 0.72, 1); P.add('hy', -0.1 * land); P.add('pitch', -0.05 * land); P.add('npitch', -0.15 * land);
+});
 hit('headbutt charge belly_bump shove bite grab throw toss', (P, k, u, c) => {
   P.move(0, -0.1 * Math.abs(k), k * 0.35); P.rot(k * 0.12); P.neck(0.3 + k * 0.4); P.head(c.name === 'headbutt' ? 0.5 * up(k) : -0.2 * up(k)); P.ears(0.8);
+  P.spine(0.12 * dn(k) - 0.06 * up(k)); P.tail(0, 0.5 * up(k)); P.leg(0, 0.05, 0.12 * bump(u, 0.2, 0.4), 0.3 * up(k)); P.leg(1, 0.05, 0, 0.15 * up(k));
   if (c.name === 'bite' || c.name === 'grab') P.jaw(dn(k) + (u < 0.4 ? 0.8 : 0));
   if (c.name === 'throw' || c.name === 'toss') { P.neck(0.5 * dn(k) - 0.4 * up(k)); P.head(0.3 * dn(k) - 0.4 * up(k)); }
 });
@@ -257,7 +274,7 @@ hit('stomp slam uppercut hammer overhead punch punch2 hook slap claw slash slash
 one('block parry', (P, k) => { P.move(0, -0.15 * k, -0.1 * k); P.neck(0.4 * k); P.head(0.4 * k); P.leg(1, 0, 0.4 * k, 0.3 * k, 0, 0.6); }, { in: 0.06 });
 one('windup windup_heavy', (P, k, u, c, t) => { if (c.name === 'windup_heavy') rearUp(P, 0.7 * k, t); else { P.move(0, -0.15 * k, -0.15 * k); P.neck(0.5 * k); P.ears(0.8 * k); P.leg(1, 0, 0.15 * k, sin(t * 14) * 0.2 * k, 0, 0.5); } }, { stay: true, face: 'angry' });
 one('taunt', (P, k, u, c, t) => { P.neck(-0.2 * k); P.head(-0.2 * k, sin(t * 8) * 0.3 * k, 0); P.leg(1, 0, 0.2 * k, sin(t * 10) * 0.2 * k, 0, 0.5); P.tail(sin(t * 10) * 0.6, 0.6); P.jaw(0.4 * k); }, { face: 'smirk' });
-one('hit hit_head hit_gut hit_heavy', (P, k, u, c) => { const m = c.name === 'hit_heavy' ? 1.6 : 1; P.move(0.08 * k, -0.1 * k, -0.25 * k * m); P.rot(-0.12 * k * m, 0, 0.1 * k, -1); P.neck(-0.3 * k * m, 0.3 * k); P.head(-0.3 * k, 0.3 * k, 0.2 * k); P.ears(0.8 * k); P.jaw(0.5 * k); if (c.name === 'hit_gut') { P.spine(0.3 * k); P.neck(0.5 * k); } }, { in: 0.05, face: 'pain', soft: true });
+one('hit hit_head hit_gut hit_heavy', (P, k0, u, c) => { const m = c.name === 'hit_heavy' ? 1.6 : 1, k = T.on.brawl ? k0 * T.reelKeyed : k0; P.move(0.08 * k, -0.1 * k, -0.25 * k * m); P.rot(-0.12 * k * m, 0, 0.1 * k, -1); P.neck(-0.3 * k * m, 0.3 * k); P.head(-0.3 * k, 0.3 * k, 0.2 * k); P.ears(0.8 * k0); P.jaw(0.5 * k0); if (c.name === 'hit_gut') { P.spine(0.3 * k); P.neck(0.5 * k); } }, { in: 0.05, face: 'pain', soft: true });
 one('zapped', (P, k, u, c) => { const j = sin(c.t * 60); P.move(j * 0.04, 0.15 * k, 0); for (let i = 0; i < 4; i++) P.leg(i, 0.3 * k, 0.1 * k, (i < 2 ? 0.3 : -0.3) * k, 1); P.neck(-0.3 * k, j * 0.1); P.jaw(k); P.ears(-0.3, -0.3); P.tail(j, 1.2); }, { in: 0.05, face: 'shock', faceW: 1 });
 one('collapse faint knockdown launched tossed ko ko_front flattened trip', (P, k, u, c) => {
   if (c.name === 'ko_front' || c.name === 'trip') { lieDown(P); P.neck(0.8); P.fore(0.1, 0, 0.6); P.look(0); }

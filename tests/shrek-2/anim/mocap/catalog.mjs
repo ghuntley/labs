@@ -1,8 +1,9 @@
 // Every captured clip in the game and where it comes from.
-// rb = Microsoft Rocketbox, s100 = 100STYLE, cmu = CMU Graphics Lab, accad = ACCAD Open Motion Project.
+// rb = Microsoft Rocketbox, s100 = 100STYLE, cmu = CMU Graphics Lab, accad = ACCAD Open Motion Project, ual = Quaternius.
 import { G, K, Lp, Act, many, custom, arms, legs, M, MA, MG } from './recipes.mjs';
 import { talk, Up, React } from './acting.mjs';
 import { SHOWS } from './shows.mjs';
+import { FIGHTS } from './fights.mjs';
 
 export const CATALOG = {};
 const add = o => Object.assign(CATALOG, o);
@@ -165,3 +166,4 @@ add({
 });
 
 add(SHOWS);
+add(FIGHTS);
