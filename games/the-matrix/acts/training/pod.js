@@ -1,60 +1,107 @@
 import lines from './lines/pod.js';
 import { pipePath } from './sets/own.js';
-import { ch, ramp, A, W, D, TUNE, npc, posed, shot, rshot, cut, talk, cover, to, black, shake, clamp, lerp, damp, mix3, blur, clipOr, heard, hold } from './lib.js';
+import { inhabit, markOf, solved } from './womb.js';
+import { ch, ramp, W, D, TUNE, npc, posed, shot, cut, talk, cover, to, black, shake, clamp, lerp, damp, mix3, blur, heard, hold } from './lib.js';
 import { struggle, lookAround, glide, act, hit, held, keyName, timing, RED } from './play.js';
 
 // The line a body takes down the waste pipe, just above the torrent.
 const ride = u => { const p = pipePath(u); return [p[0], p[1] - 1.5, p[2]]; };
 const neoIn = (g, at = 'pod', pose = 'kneel') => posed(g, 'neo:pod', at, pose, { fx: { wet: 1 } });
+// A close shot on a landmark of one of the poses Neo takes in the pod. Offsets are in pod space.
+function near(g, pose, from, look, dur, to, fov, { mark = 'eye', shift = [0, 0, 0], ...o } = {}) {
+  const m = markOf(pose, mark).map((v, i) => v + shift[i]), at = d => m.map((v, i) => v + d[i]);
+  return shot(g, at(from), at(look), dur, to && at(to), fov, { aperture: 0.6, tall: { keep: [{ at: at(look), r: 0.2 }], pull: 0.5 }, ...o });
+}
 
 export default {
   id: 'pod', lines, sets: ['tr-pods', 'tr-drain', 'tr-infirmary'], cast: ['neo:pod', 'morpheus:ship', 'trinity:ship', 'dozer:ship', 'tank:ship'],
   beats: [
     { id: 'membrane', title: 'Under the skin', film: [1942, 1972], set: 'tr-pods', async run(g) {
-      const neo = neoIn(g, [0, -0.25, -0.1, 0], 'lie'); neo.emote('sleep');
-      ch(g, { skin: 1, under: 1 }); g.music('dread', { level: 0.3 }); black(g, [0.1, 0, 0]);
+      const neo = neoIn(g, 'pod', 'kneel'); neo.emote('sleep');
+      const B = inhabit(g, neo, ch, 'asleep', { skin: 1, under: 1, tube: 1 });
+      g.music('dread', { level: 0.3 }); black(g, [0.1, 0, 0]);
       g.grade({ vignette: 0.7, blur: blur(0.5) }, true);
-      shot(g, [0.5, 0.75, 0.9], [0, 0.4, -0.7], 4, [0.3, 0.8, 0.3], 50);
-      g.fadeIn(2); g.sfx('heartbeat');
-      await W(g, 1.5);
-      g.grade({ blur: blur(0.1), vignette: 0.5 });
-      neo.emote('fear'); g.cam.handheld = 1.5;
-      shot(g, [0.55, 1.7, 1.9], [0, 0.6, -0.2], 0, null, 50);
+      // Adrift in the fluid, close on his face.
+      near(g, 'asleep', [0.3, 0.36, 0.36], [0, -0.04, 0.06], 4, [0.2, 0.3, 0.22], 50, { roll: 0.25 });
+      g.fadeIn(1.5); g.sfx('heartbeat');
+      await W(g, 1.6);
+      g.grade({ blur: blur(0.1), vignette: 0.55 });
+      neo.emote('fear'); g.cam.handheld = 0.6; g.sfx('heartbeat', { rate: 1.3 });
+      await W(g, 0.6);
+      // From outside: hands claw up against the skin.
+      ch(g, { under: 0 }); B.scrub('asleep', 'claw', 0.6);
+      g.cam.drive(c => { const k = ch(g).strain || 0; c.pos = [lerp(0.5, 0.85, k), lerp(1.2, 1.15, k), lerp(0.25, 1.0, k)]; c.look = [0.03, lerp(0.74, 1.02, k), -0.48]; c.fov = 40; c.roll = 0.08; c.aperture = 0.5; });
+      hold(g, { keep: [{ at: [0.03, 0.85, -0.48], r: 0.3 }], pull: 0.6 });
       await struggle(g, { title: 'Break through the membrane', ease: 0.8,
-        onPress: () => { shake(g, 0.12); if (g.rand() < 0.3) g.sfx('goo'); },
-        update: s => { ch(g, { strain: s.p }); neo.pos[1] = -0.25 + s.p * 0.15; g.intensity(0.3 + s.p * 0.5); } });
-      ch(g, { skin: 0, under: 0, strain: 0 }); g.fx('goo', { pos: [0, 0.7, 0], scale: 2, color: 0x8a1820 }); g.sfx('splash'); g.flash(0.3);
-      g.grade({ vignette: 0.3, blur: 0 });
-      neo.place(A(g, 'pod')); neo.pose('kneel'); neo.anim('emerge', { speed: 1.6 });
-      shot(g, [0, 1.9, 2.6], [0, 1.0, 0], 3, [0, 1.6, 2.0], 42);
-      await W(g, 1.2);
-      ch(g, { tube: 1 });
+        onPress: () => { shake(g, 0.1); if (g.rand() < 0.3) g.sfx('goo'); },
+        update: s => { ch(g, { strain: s.p }); if (s.p < 0.4) B.scrub('asleep', 'claw', 0.6 + s.p / 0.4 * 0.4); else B.scrub('claw', 'tent', (s.p - 0.4) / 0.6); g.intensity(0.3 + s.p * 0.5); } });
+      g.cam.roll = 0;
+      ch(g, { skin: 0, strain: 0, burst: g.time }); g.fx('goo', { pos: [0, 0.8, -0.4], scale: 1.2, color: 0x8a1820 }); g.sfx('splash'); g.sfx('goo'); g.flash(0.15); shake(g, 0.3);
+      g.grade({ vignette: 0.4, blur: 0 });
+      B.to('burst', D(g, 0.45), 'out');
+      near(g, 'burst', [0.3, 0.3, 1.3], [0, -0.22, 0], 1.5, [0.25, 0.25, 1.15], 42);
+      await W(g, 0.9);
+      // He folds over, choking on the tube.
+      B.cut('hunch'); ch(g, { pull: 0, held: 0 });
+      near(g, 'grip', [0.5, 0.22, 1.0], [0, -0.02, -0.05], 6, [0.4, 0.18, 0.9], 38);
+      await W(g, 0.5);
+      ramp(g, 'held', 0, 1, D(g, 0.6));
+      await B.to('grip', D(g, 0.6));
+      const off = g.every(dt => { const c = ch(g); c.pull = damp(c.pull, g.ui.qte?.p || 0, 10, dt); B.scrub('grip', 'pull', c.pull); c.churn = c.pull * 0.5; });
       await g.qte({ kind: 'hold', action: 'interact', label: 'Pull out the breathing tube', holdSec: 1.2 });
-      ch(g, { tube: 0 }); g.sfx('goo'); g.sfx('breath'); neo.anim('gasp'); shake(g, 0.3);
-      await g.say('air.1'); g.cam.handheld = 0.4;
+      off();
+      ch(g, { tube: 0, tubeOut: g.time, churn: 0.3 }); g.sfx('goo'); g.sfx('breath'); shake(g, 0.25);
+      g.fx('goo', { pos: B.eye, scale: 0.4, color: 0x8a1820 });
+      await B.to('gasp', D(g, 0.35), 'out');
+      ch(g, { churn: 0 });
+      near(g, 'pant', [-0.3, 0.06, 0.8], [0, -0.06, 0], 4, [-0.22, 0.05, 0.68], 36);
+      B.to('pant', D(g, 0.8));
+      await g.say('air.1'); neo.emote('fear'); g.cam.handheld = 0.3;
     } },
 
     { id: 'look', title: 'Cables', film: [1972, 2007], set: 'tr-pods', async run(g) {
-      const neo = neoIn(g); neo.emote('fear'); g.music('dread', { level: 0.4 });
+      const neo = neoIn(g); neo.emote('fear'); g.music('dread', { level: 0.4 }); g.cam.handheld = 0.4;
+      const B = inhabit(g, neo, ch, 'pant', { fresh: 0.5 });
       await cut(g, async () => {
-        rshot(g, neo, [0.9, 1.5, 2.0], [0, 1.0, 0.1], 3, [0.7, 1.4, 1.7], 40); neo.anim('look_hands');
-        await talk(g, 'arm.1', { cam: false });
+        B.to('arm', D(g, 0.7));
+        // Insert on the line plugged into his forearm.
+        const K = solved('arm'), at = K.at('foreArmL', [0.104, 0.028, 0.011]), up = K.dir('foreArmL', [0, 1, 0.1]);
+        const off = (d, s) => [up[0] * d + s, Math.max(0.1, up[1] * d) + 0.08, up[2] * d + 0.22];
+        shot(g, at.map((v, i) => v + off(0.5, 0.1)[i]), at, 1.6, at.map((v, i) => v + off(0.44, 0.08)[i]), 34, { aperture: 0.6, tall: { keep: [{ at, r: 0.15 }], pull: 0.5 } });
+        await W(g, 1.3);
+        near(g, 'arm', [-0.3, 0.15, 0.85], [0, -0.1, 0], 4, [-0.25, 0.13, 0.75], 38);
+        await talk(g, 'arm.1', { cam: false }); neo.emote('fear');
       }, { keepCamera: true });
-      rshot(g, neo, [-0.8, 1.7, -1.1], [0, 1.1, 0.1], 0, null, 45);
+      B.to('sit', 0.6);
+      near(g, 'skull', [0.5, 0.1, 1.15], [0, -0.14, -0.05], 8, [0.42, 0.08, 1.0], 38);
       await g.qte({ kind: 'press', label: 'Feel the back of your head', window: 2.5 });
-      neo.anim(clipOr(g, 'earpiece', 'reach')); await talk(g, 'skull.1', { cam: false });
+      B.to('skull', D(g, 0.5)); await talk(g, 'skull.1', { cam: false }); neo.emote('fear');
+      let tug = 0;
+      const off = g.every(dt => { tug = damp(tug, g.ui.qte?.p || 0, 12, dt); B.scrub('skull', 'tug', clamp(tug * 1.2 + Math.sin(g.time * 14) * 0.15 * tug, 0, 1)); ch(g, { strain: tug * 0.6 }); });
       await g.qte({ kind: 'mash', label: 'Tug at the cable', count: 6, window: 1.5, retry: false });
-      g.sfx('zap'); g.fx('electric', { pos: neo.eye, scale: 0.4 }); shake(g, 0.4); neo.anim('recoil');
-      await W(g, 0.6);
-      neo.show(false);
-      await lookAround(g, { eye: [0, 1.35, 0.2], yaw: 0, title: 'Look around you', guide: true, targets: [
+      off(); ch(g, { strain: 0 });
+      g.sfx('zap'); g.fx('electric', { pos: markOf('tug', 'plug'), scale: 0.4 }); shake(g, 0.35); neo.emote('pain');
+      await B.to('shock', D(g, 0.15), 'out'); await W(g, 0.5);
+      // Over his shoulder, along the curve of the tower.
+      neo.emote('awe'); B.cut('peer');
+      await cut(g, async () => {
+        const e = markOf('peer');
+        shot(g, [e[0] + 1.2, e[1] + 0.25, e[2] + 0.95], [e[0] - 3, e[1] - 1.1, e[2] - 0.6], D(g, 3), [e[0] + 1.1, e[1] + 0.22, e[2] + 0.88], 45, { tall: { pos: [e[0] + 1.1, e[1] + 0.4, e[2] + 0.5], look: [e[0] - 3, e[1] - 1.5, e[2] - 1.3], fov: 45 } });
+        await W(g, 2.6);
+      }, { keepCamera: true });
+      neo.show(false); ch(g, { close: 0 }); g.cam.handheld = 0;
+      await lookAround(g, { eye: [0, 1.35, 0.2], yaw: -0.6, title: 'Look around you', guide: true, targets: [
         { at: [6.8, 0.7, -1.5], label: 'Another pod', fn: () => g.say('pods.1', { wait: false }) },
         { at: [-3.5, 0.7, -0.4], label: 'Someone inside', fn: () => g.toast('They are all asleep.') },
         { at: [-8.2, 6.6, -2.3], label: 'More pods above', fn: () => { g.sfx('sting'); g.toast('Row after row, without end.'); } },
       ] });
       await heard(g);
-      neo.show(true); neo.place(A(g, 'lip'));
-      await cut(g, async () => { await shot(g, [6, 3, 9], [0, 0.5, -1], D(g, 3), [3, 2.2, 7], 50, { tall: false }); await shot(g, [0, 1.5, 3], neo.eye, D(g, 2), [0, 1.45, 1.8], 35); });
+      neo.show(true); B.cut('lip');
+      await cut(g, async () => {
+        await shot(g, [6, 3, 9], [0, 0.5, -1], D(g, 3), [3, 2.2, 7], 50, { tall: false });
+        ch(g, { close: 1 });
+        await near(g, 'lip', [0.15, 0.12, 1.8], [0, -0.08, 0], D(g, 2.5), [0.05, 0.05, 0.8], 35);
+      });
     } },
 
     { id: 'towers', title: 'The towers', film: [2007, 2022], set: 'tr-pods', async run(g) {

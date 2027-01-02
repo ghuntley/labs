@@ -259,7 +259,7 @@ export default {
       const neo = hero(g, 'neo:ship', [4.5, 0, 5, -2.4], { walkOnly: true, cam: TUNE.deckCam });
       const tank = npc(g, 'tank:ship', [3.6, 0, 5.6, 1.2], { held: { handR: 'disk' } }); face(neo, tank);
       g.music('ship', { level: 0.4 });
-      await cut(g, () => talk(g, ['load.1', () => tank.anim('give'), 'load.2'], { kinds: ['medium', 'close'] }));
+      await cut(g, () => talk(g, ['load.1', () => tank.anim('shrug'), 'load.2'], { kinds: ['medium', 'close'] }));
       tank.walk([0, 0, -5.6, Math.PI], { speed: 2.4 });
       await use(g, 'beside0', 'Jack in', 'Get in the chair');
       g.control('none');
@@ -467,7 +467,7 @@ export default {
 
     { id: 'door', title: 'The door', film: [3200, 3220], set: 'dojo', async run(g) {
       const [neo, mor] = pair(g, 'civilian'); reset(neo, mor, 1.8); g.music('resolve', { level: 0.5 });
-      g.look('dojo', { exposure: -0.6, grade: { warm: -0.6, sat: 0.7 } }, 0);
+      g.look('dojo', { exposure: -0.4, grade: { warm: -0.4, sat: 0.75 }, fill: { key: 0.8 } }, 0);
       g.control('none'); cover(g, neo, mor, 'close');
       await reply(g, [['door.1', ['door.2']]], { keepCamera: true, kinds: ['close', 'close'] });
       await cut(g, async () => {

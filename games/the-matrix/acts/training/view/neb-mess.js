@@ -22,22 +22,29 @@ const boardTex = () => TX.once('messboard', () => TX.canvas(512, 320, (x, w, h) 
 }));
 
 export async function build(ctx) {
-  const S = await stage(ctx, 'neb-mess', { rt: { board: () => new THREE.MeshStandardMaterial({ map: boardTex(), roughness: 0.8 }) } });
+  const S = await stage(ctx, 'neb-mess', { rt: { board: () => Object.assign(new THREE.MeshStandardMaterial({ name: 'noticeboard', map: boardTex(), roughness: 0.8 }), { userData: { finish: false } }) } });
   S.bind('bowl', 'bowl');
   S.ambient({ sky: 0x80b8c8, ground: 0x202a2c, hemi: 0.9, env: 0.4, bg: 0x05080c, fog: [0x0c1c22, 0.02] });
-  // Cool key over the table, warm practicals in the galley and by the hatch.
-  S.light([-1.2, 2.35, 0], 0xc8ecff, 14, 9, { target: [-1.2, 0, 0], angle: 1.25, penumbra: 0.8, shadow: true, beam: false });
-  S.light([1.2, 2.35, 0], 0xc8ecff, 14, 9, { target: [1.2, 0, 0], angle: 1.25, penumbra: 0.8, beam: false });
-  S.light([0, 1.9, 2.3], 0xa8d8f0, 4, 7);
-  S.light([0, 1.9, -2.0], 0xa8d8f0, 3.5, 7);
-  S.light([-1.5, 2.0, -3.0], 0xffd8a8, 7, 6);
-  S.light([0.6, 1.45, -3.2], 0xffd8a8, 3, 4);
-  S.light([3.6, 2.6, 0.5], 0xc0e4ff, 7, 7);
-  S.light([-3.6, 2.6, 0.6], 0xc0e4ff, 7, 7);
-  S.light([4.4, 2.2, 1.3], 0xffc890, 3, 4);
-  S.light([2.4, 2.3, 2.2], 0xd8ecff, 6, 5);
+  // Near-neutral key over the table, cool tubes at either end, warm practicals in the galley and on the walls.
+  S.light([-1.2, 2.35, 0], 0xe8f0f0, 10, 9, { target: [-1.2, 0, 0], angle: 1.25, penumbra: 0.8, shadow: true, beam: false });
+  S.light([1.2, 2.35, 0], 0xe8f0f0, 10, 9, { target: [1.2, 0, 0], angle: 1.25, penumbra: 0.8, beam: false });
+  S.light([0, 1.9, 2.3], 0xa8d4e4, 4.5, 7);
+  S.light([0, 1.9, -2.0], 0xd8e4e4, 3.5, 7);
+  S.light([-1.5, 2.0, -3.0], 0xffcc9c, 7, 5.5);
+  S.light([0.6, 1.45, -3.2], 0xffcc9c, 3, 4);
+  S.light([3.6, 2.6, 0.5], 0x9cd4e8, 8, 7);
+  S.light([-3.6, 2.6, 0.6], 0x9cd4e8, 8, 7);
+  S.light([4.4, 2.2, 1.3], 0xffcc9c, 3.5, 4);
+  S.light([-0.6, 2.1, 3.2], 0xffcc9c, 2.5, 4, { priority: 0.7 });
+  S.light([-4.4, 2.2, -1.3], 0xffcc9c, 2.5, 4, { priority: 0.7 });
+  S.light([2.4, 2.3, 2.2], 0xe0ecee, 4.5, 5);
   S.light([-3.1, 1.2, -1.9], 0xd0e0a0, 2, 3);
-  for (const x of [-1.2, 1.2]) S.sprite([x, 2.4, 0], 0xcfe6ff, 2.2, 0.14);
+  for (const x of [-1.2, 1.2]) S.sprite([x, 2.4, 0], 0xeef2f0, 2.2, 0.14);
+  // Cold light in through the portholes, warm light under the hood and soft cones over the table.
+  for (const x of [-1.8, 0.6]) S.beam([x, 1.65, 3.45], [x + 0.5, 0.3, 1.2], { r0: 0.3, radius: 0.6, color: 0x7ab8d8, intensity: 0.7, falloff: 1.4 });
+  S.beam([-1.5, 2.1, -3.1], [-1.5, 1.0, -3.1], { size: [1.4, 0.4], side: [1, 0, 0], spread: 1.3, color: 0xffcc9c, intensity: 0.6 });
+  for (const x of [-1.2, 1.2]) S.beam([x, 2.42, 0], [x, 0.76, 0], { size: [1.6, 0.4], side: [1, 0, 0], spread: 1.7, color: 0xe8f0f0, intensity: 0.3 });
+  for (const [x, z] of [[3.6, 0.5], [-3.6, 0.6]]) S.beam([x, 2.72, z], [x, 0, z], { r0: 0.4, radius: 1.1, color: 0x9cd4e8, intensity: 0.3 });
   S.blob([0, 0, 0], 6, 3, 0.5);
   S.motes([0, 1.5, 0], [7, 2.5, 5], 100, 0xc0e0f0, 0.012, 0.4);
   return S.done();
