@@ -1,0 +1,17 @@
+# Fixed comparison shots for the redcoast area. See shoot.mjs.
+a-peak       redcoast1/peak        open
+b-peakgo     redcoast1/peak        go:0:1.5
+c-beam       redcoast1/peak        line:23:1.5
+d-dawn       redcoast6/dawn        open
+e-cliff      redcoast2/cliff       open
+f-edge       deaths/edge           open
+g-ruins      ruins/ruins           open
+h-monitor    redcoast2/monitor     open
+j-transmit   redcoast5/transmit    open
+k-office     redcoast2/office      open
+l-archive    redcoast3/archive     open
+m-library    redcoast5/library     open
+n-space      redcoast5/signal      fly:0:1.5
+o-etch       sophon/etch           fly:0:2
+p-collider   sophon/collider       fly:0:2
+q-cut        guzheng/canal         line:18:6
