@@ -19,7 +19,7 @@ const MAP = { hips: 'hips', spine: 'spine', chest: 'upperchest', neck: 'neck', n
 for (const [s, t] of [['L', '_l'], ['R', '_r']]) for (const [a, b] of [['eye', 'eye'], ['ear', 'ear'], ['shoulder', 'clavicle'], ['upperArm', 'upperarm'], ['foreArm', 'forearm'], ['hand', 'hand'],
   ['fingers', 'fingers1'], ['fingers2', 'fingers2'], ['index', 'index1'], ['thumb', 'thumb1'], ['thigh', 'thigh'], ['shin', 'shin'], ['foot', 'foot'], ['toe', 'toe'],
   ['frontUpper', 'fleg1'], ['frontLower', 'fleg3'], ['frontFoot', 'fhoof'], ['backUpper', 'bleg1'], ['backLower', 'bleg3'], ['backFoot', 'bhoof']]) MAP[a + s] = b + t;
-const BACK = Object.fromEntries(Object.entries(MAP).map(([a, b]) => [b, a]));
+export const BACK = Object.fromEntries(Object.entries(MAP).map(([a, b]) => [b, a]));
 
 export const heroLooks = () => Object.keys(LOOKS).filter(k => FIT[k]);
 // A character is replaced only when every costume has a hero model, so nobody changes style between scenes.
@@ -54,7 +54,7 @@ export function createHeroes(R) {
         const def = { ...L, ...(F.def || {}), bones: SKELS[L.b], base: `assets/${CAST[id][4]}/`, face: { ...(L.face || {}), ...(F.face || {}) }, eyes: L.eyes && { ...L.eyes, ...(F.eyes || {}) } };
         const { bones, idx } = solverBones(def.bones);
         const sockets = {}; for (const [n, [b, p, q]] of Object.entries(F.sockets)) sockets[n] = { bone: idx[b], p, q: q || null };
-        m = { hero: true, key, def, bones, index_: idx, sockets, springs: [], info: { ...F.info, id, costume }, _back: F.back ? { ...F.back, top: Float32Array.from(F.back.top), bone: Int16Array.from(F.back.bone, b => idx[b]) } : undefined };
+        m = { hero: true, key, def, bones, proxy: F.proxy || [], index_: idx, sockets, springs: [], info: { ...F.info, id, costume }, _back: F.back ? { ...F.back, top: Float32Array.from(F.back.top), bone: Int16Array.from(F.back.bone, b => idx[b]) } : undefined };
         models.set(key, m);
       }
       return m;

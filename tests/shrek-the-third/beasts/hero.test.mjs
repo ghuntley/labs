@@ -150,3 +150,29 @@ test('a missed preload animates at once and fills in; a failed one falls back', 
     await B.preload([k]);
   } finally { console.warn = warn; }
 });
+
+test('motion hooks run on hero figures and their edits reach the bones', async () => {
+  const { HOOKS } = await import('../../../games/shrek-the-third/app/hooks.js');
+  const seen = new Set();
+  for (const h of ['mount', 'unmount', 'teleport', 'clip', 'loco', 'pose', 'solve', 'face', 'post']) HOOKS[h] = (f, x) => { seen.add(h); if (h === 'face') assert.ok('lips' in x && 'line' in x); if (h === 'post') { const i = f.S.i('head'); f.S.p[i].y += 0.1; f.S.fkAll(); } };
+  try {
+    const s = spawn(K, first(ids[0]), { speed: 2 }); s.step(0.3); s.f.teleport();
+    assert.ok(s.at('head').distanceTo(s.f.S.wp[s.f.S.i('head')]) < 1e-4); s.f.dispose();
+    for (const h of ['mount', 'unmount', 'teleport', 'clip', 'loco', 'pose', 'solve', 'face', 'post']) assert.ok(seen.has(h), h);
+  } finally { for (const h in HOOKS) delete HOOKS[h]; }
+});
+
+test('the body proxy follows the posed surface of hero and generated figures', async () => {
+  const { makeCast } = await import('./harness.mjs'); const O = await makeCast(0);
+  for (const [C, id] of [...ids.map(i => [K, first(i)]), [O, 'shrek'], [O, 'donkey'], [O, 'charming']]) {
+    const s = spawn(C, id, { speed: 1.5 }); s.step(0.4); const B = s.f.body.update(), H = s.f.height;
+    for (const n of ['hips', 'chest', 'head']) {
+      const p = B.part(n); assert.ok(p && p.r > H * 0.02 && p.r < H * 0.4, `${id} ${n} radius ${p?.r}`);
+      const mid = p.a.clone().lerp(p.b, 0.5); assert.ok(B.dist(n, mid) < 0, `${id} ${n} inside`);
+      assert.ok(B.push(mid, 0.01) && B.nearest(mid).d > -0.01, `${id} ${n} push`);
+    }
+    assert.ok(B.nearest(new THREE.Vector3(H * 3, 1, 0)).d > H);
+    assert.ok(B.toLocal(B.toWorld(new THREE.Vector3(0.1, 0.5, 0.2))).distanceTo(new THREE.Vector3(0.1, 0.5, 0.2)) < 1e-6);
+    s.f.dispose();
+  }
+});

@@ -17,6 +17,7 @@ import { holdPose, keepHeld, adjustHeld } from './grips.js';
 import { settle, seatLift, bearLoad } from './mounts.js';
 import { makeRig } from './rigs.js';
 import { BodyFx } from './bodyfx.js';
+import { BodyProxy } from './proxy.js';
 import { Hero } from '../hero/index.js';
 import { TUNE as HERO } from '../hero/tuning.js';
 import { HOOKS } from '../../app/hooks.js';
@@ -50,7 +51,7 @@ export class Figure {
   mount(model) {
     if (this.disposed) return;
     if (this.mesh) this.unmount();
-    this.model = model; const info = this.info = model.info;
+    this.model = model; const info = this.info = model.info; this._body = null;
     this.U = castUniforms(model.table, info);
     let bones;
     if (model.hero) { // baked model: the skeleton is live at once, meshes may follow
@@ -104,6 +105,8 @@ export class Figure {
     obj.traverse?.(m => { if (m.isMesh) m.castShadow = true; });
     return obj;
   }
+  // Measured shape of the dressed body, for contact solving (see proxy.js).
+  get body() { if (!this.model) return null; return this._body ||= new BodyProxy(this); }
   setLod(n) { this.lod = n ?? -1; }
   teleport() { HOOKS.teleport?.(this); this.fresh = true; this.springs?.reset(); this.st.yaw = null; }
   clipMeta(n) { return meta(n); }

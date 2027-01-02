@@ -10,6 +10,8 @@ import { buildModel } from '../../../../games/shrek-the-third/beasts/build/index
 import { readPack } from '../../../../games/shrek-the-third/beasts/hero/pack.js';
 import { SKELS, LOOKS } from '../../../../games/shrek-the-third/beasts/hero/looks.js';
 import { TWEAKS } from './tweaks.mjs';
+import { measure, owners, tableFor } from '../../../../games/shrek-the-third/beasts/rt/proxy.js';
+import { BACK } from '../../../../games/shrek-the-third/beasts/hero/index.js';
 
 const G = fileURLToPath(new URL('../../../../games/shrek-the-third/', import.meta.url));
 const r3 = v => Math.round(v * 1000) / 1000, R = a => Array.from(a, r3);
@@ -86,6 +88,10 @@ async function fit(key) {
     each((x, y, z, b, cls) => { if (Math.abs(x) > wide * 0.35 || !ours[b] || cls === 6 || cls === 19) return; const k = Math.floor((z - b0) / dz); if (k >= 0 && k < n && y > tp[k]) { tp[k] = r3(y); bone[k] = ours[b]; } });
     out.back = { z0: r3(b0), dz: r3(dz), bone, n, top: tp };
   }
+  // body proxy for contact solving
+  const mine = {}; for (const [n, p, x, y, z] of SKELS[L.b]) if (BACK[n]) mine[BACK[n]] = [x, y, z];
+  const own = owners(SKELS[L.b].map(b => [b[0], b[1]]), tableFor(L.rig), n => BACK[n] || n);
+  out.proxy = measure(L.rig, mine, fn => each((x, y, z, b, cls) => { if (cls !== 17 && cls !== 24 && cls !== 25) fn(x, y, z, own[b]); }), H);
   const T = { ...(TWEAKS[id] || {}), ...(TWEAKS[key] || {}) };
   const rest = T.rest ?? restFace(O.rest, O.restW ?? 1);
   if (rest) out.face = { rest: { ...(T.keepRest === false ? {} : L.face?.rest || {}), ...rest } };
