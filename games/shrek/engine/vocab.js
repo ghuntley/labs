@@ -88,7 +88,7 @@ export const BODY_FX = words('mud soot wet sparkle magic flash blush tears infla
 // clip: { dur, loop, hold, upper, hit }
 // Bipeds: anim/. Donkey, Dragon and other 'own' rigs map every clip they are given to their nearest equivalent.
 export const CLIPS = {};
-const clips = (flags, s) => { for (const e of words(s)) { const [n, d, hit] = e.split(':'); CLIPS[n] = { dur: +d, loop: flags.includes('l'), hold: flags.includes('h'), upper: flags.includes('u'), hit: hit ? +hit : +d * 0.45 }; } };
+const clips = (flags, s) => { for (const e of words(s)) { const [n, d, hit] = e.split(/[:,]/); CLIPS[n] = { dur: +d, loop: flags.includes('l'), hold: flags.includes('h'), upper: flags.includes('u'), hit: hit ? +hit : +d * 0.45 }; } };
 // moving
 clips('l', 'idle:4 walk:1.1 run:0.7 sneak:1.3 strut:1.1 stomp:1.2 tiptoe:1.2 carry_walk:1.2 carried:2 fall:1 fly:1.2 hover:2 swim:1.5 hang:2 climb:1.2 slide:1 balance:1.6 ride:2 dangle:1.5 swing:1.4');
 clips('', 'jump:0.6 land:0.4 land_hard:1.0 leap:1.0 trip:1.2 tumble:1.4 hop:0.6 skid:0.7');
