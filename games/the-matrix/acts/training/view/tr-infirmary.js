@@ -2,24 +2,30 @@ import { stage } from './kit.js';
 
 export async function build(ctx) {
   const S = await stage(ctx, 'tr-infirmary');
-  S.ambient({ sky: 0x8aa8d0, ground: 0x2a1a18, hemi: 0.5, env: 0.3, bg: 0x05080c, fog: [0x0a121c, 0.04] });
-  const key = S.light([0, 2.7, 0.2], 0xd0e6ec, 6, 9, { target: [0, 0, 0.2], angle: 1.1, shadow: true, beam: false });
-  S.light([0, 1.35, 0.6], 0xe8e8e8, 1.4, 3, { only: 'chars' });
-  S.light([1.5, 2.5, 0.3], 0xffe8d4, 2.2, 5);
-  S.light([-3, 1.8, 0], 0x70c4dc, 5, 6);
-  S.light([-2.6, 1.85, -2.9], 0xffd4ac, 3, 5);
-  for (const [x, y, z] of [[3.5, 2.2, -1.3], [2.6, 2.1, 3.0], [-1.5, 2.1, 3.0], [2.6, 2.1, -3.0]]) S.light([x, y, z], 0xffcc9c, 2.6, 4.5, { priority: 0.7 });
-  S.light([10, 3.8, 1.5], 0xb0d6e2, 22, 10, { target: [10, 0, 0], angle: 0.9 });
-  S.light([12, 2.4, -3.0], 0xffc898, 6, 7);
-  S.light([10, 2.4, -3.4], 0xffcc9c, 4, 6, { priority: 0.7 });
-  S.light([13.4, 2.4, 0], 0xffcc9c, 4, 6, { priority: 0.7 });
-  S.light([8, 2.6, 3.3], 0x98cce0, 5, 7);
-  S.light([12.5, 2.6, 2.5], 0xf0e4d8, 6, 8, { only: 'chars' });
-  const gl = [-1, -0.3, 0.4, 1.1].map(z => S.sprite([0, 2.8, z], 0xd8ecee, 2.2, 0.2));
-  S.shaft([10, 4.5, 0], [10, 0, 0], 1.5, 4, 0xa8d0dc, 0.08);
-  const over = S.beam([0, 2.8, 0.05], [0, 0.8, 0.05], { size: [1.5, 2.1], side: [1, 0, 0], spread: 1.2, color: 0xd0e6ec, intensity: 0.5, fixed: true });
-  S.beam([-2.6, 1.97, -3.3], [-2.6, 0.9, -3.1], { size: [1.1, 0.2], side: [1, 0, 0], spread: 1.8, color: 0xffd4ac, intensity: 0.6 });
-  for (const [p, t] of [[[12, 3, -3.8], [11.6, 0, -2.6]], [[8, 3, 3.8], [8.4, 0, 2.6]], [[13.8, 2.6, 0], [12.6, 0, 0]], [[10, 2.6, -3.8], [10, 0, -2.6]]]) S.beam(p, t, { r0: 0.12, radius: 1.0, color: p[2] > 3 ? 0x98cce0 : 0xffc898, intensity: 0.5 });
+  S.ambient({ sky: 0x7aa4c0, ground: 0x1c2226, hemi: 0.5, env: 0.3, bg: 0x05080c, fog: [0x0a1620, 0.04] });
+  S.tintGlow('lamp', 0xc8e4ee); if (S.emis.warm) { S.emis.warm.userData.k *= 0.6; S.tintGlow('warm', 0xffc090); }
+  // Cold light over the table and under the winch. The walls fall away, with a few small warm accents.
+  const accent = { priority: 0.7, volumetric: 0, bounce: 0 }, skin = { only: 'chars', volumetric: 0, bounce: 0, fxShare: 0 };
+  const key = S.light([0, 2.7, 0.2], 0xc8e0ea, 7, 9, { target: [0, 0, 0.2], angle: 1.05, shadow: true, beam: false });
+  S.light([0, 1.35, 0.6], 0xeeeae6, 1.4, 3, skin);
+  S.light([1.5, 2.5, 0.3], 0xf2eeea, 2.2, 5, skin);
+  S.light([2.2, 2.4, 1.8], 0x90c4d8, 2.5, 6); S.light([1.5, 2.4, -2.2], 0x90c4d8, 2, 5);
+  S.light([-3, 1.8, 0], 0x60bcd4, 5, 5);
+  S.light([-2.6, 1.85, -3.0], 0xa8d4e4, 1.6, 3);
+  S.light([3.6, 2.2, -1.3], 0xffc898, 0.7, 2, accent);
+  S.light([-1.5, 2.1, 3.1], 0xffc898, 0.7, 2, accent);
+  S.light([10, 3.8, 1.5], 0xb0d4e2, 24, 10, { target: [10, 0, 0], angle: 0.9 });
+  S.light([12, 2.8, -3.5], 0xffc898, 0.5, 1.8, accent);
+  S.light([13.5, 2.5, 0], 0xffc898, 0.5, 1.8, accent);
+  S.light([8, 2.6, 3.3], 0x90c6da, 5, 7);
+  S.light([8.5, 3.0, -2.2], 0x88c0d6, 6, 7);
+  S.light([12, 3.0, -1.8], 0x88c0d6, 6, 7);
+  S.light([12.5, 2.6, 2.5], 0xf2eeea, 6, 8, skin);
+  const gl = [-1, -0.3, 0.4, 1.1].map(z => S.sprite([0, 2.8, z], 0xc8e4ec, 2.0, 0.2));
+  S.shaft([10, 4.5, 0], [10, 0, 0], 1.5, 4, 0x98c8dc, 0.08);
+  const over = S.beam([0, 2.8, 0.05], [0, 0.8, 0.05], { size: [1.5, 2.1], side: [1, 0, 0], spread: 1.2, color: 0xc0dce8, intensity: 0.45, fixed: true });
+  S.beam([-2.6, 1.97, -3.3], [-2.6, 0.9, -3.1], { size: [1.1, 0.2], side: [1, 0, 0], spread: 1.8, color: 0xa8d4e4, intensity: 0.35 });
+  S.beam([8, 3, 3.8], [8.4, 0, 2.6], { r0: 0.12, radius: 1.0, color: 0x80c0d8, intensity: 0.35 });
   S.blob([0, 0, 0], 1.8, 3, 0.7);
   const needles = S.node('needles'), har = S.node('harness');
   S.motes([10, 2, 0], [6, 4, 6], 150, 0xa0d0e0, 0.015, 0.5);

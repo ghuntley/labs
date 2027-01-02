@@ -73,7 +73,8 @@ export default {
         await talk(g, 'arm.1', { cam: false }); neo.emote('fear');
       }, { keepCamera: true });
       B.to('sit', 0.6);
-      near(g, 'skull', [0.5, 0.1, 1.15], [0, -0.14, -0.05], 8, [0.42, 0.08, 1.0], 38);
+      // Three-quarter on, so the hand clawing at the plug shows beside his face.
+      near(g, 'skull', [1.02, 0.14, 0.52], [0, -0.08, -0.1], 8, [0.95, 0.12, 0.34], 36);
       await g.qte({ kind: 'press', label: 'Feel the back of your head', window: 2.5 });
       B.to('skull', D(g, 0.5)); await talk(g, 'skull.1', { cam: false }); neo.emote('fear');
       let tug = 0;
