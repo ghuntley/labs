@@ -20,7 +20,7 @@ FLEET = {'torino': (fleet.torino,), 'torino_wreck': (fleet.torino, 'wreck'), 'to
 for n, (f, *a) in FLEET.items():
     if not want(n): continue
     c = f(*a)
-    car(n, c.m, c.wheels, r=c.wr, L=c.L, W=c.W, H=c.H, wheel=c.wname, seats=c.seats)
+    car(n, c.m, c.wheels, r=c.wr, L=c.L, W=c.W, H=c.H, wheel=c.wname, seats=c.seats, **({'dash': c.dash} if hasattr(c, 'dash') else {}))
     print(n, sum(len(e[4]) for L in c.m.g.values() for e in L), flush=True)
 
 import things

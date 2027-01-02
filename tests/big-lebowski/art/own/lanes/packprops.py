@@ -66,4 +66,5 @@ for name, (fn, kw) in getattr(mod, 'PROPS', {}).items():
 for name, (body, c) in getattr(mod, 'CARS', {}).items():
     store(name, body, soft=.85); pk.meta['cars'][name] = c
 pk.save(f'{GAME}/assets/props/{owner}.bin')
-extkit.note(owner, props=sorted(pk.meta['props']), cars=sorted(pk.meta['cars']), seats={k: c['seats'] for k, c in pk.meta['cars'].items() if 'seats' in c})
+extkit.note(owner, props=sorted(pk.meta['props']), cars=sorted(pk.meta['cars']), seats={k: c['seats'] for k, c in pk.meta['cars'].items() if 'seats' in c},
+            dash={k: c['dash'] for k, c in pk.meta['cars'].items() if 'dash' in c})

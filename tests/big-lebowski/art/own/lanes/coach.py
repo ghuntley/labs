@@ -316,6 +316,7 @@ class Car:
         if rear and rz is not False: cushion(-w + .02, w - .02, rz, .55, .2, False)
         # dashboard
         dy = min(top + .02, y + 1.08); dz = z + .62
+        s.dash = [round(-x, 3), round(dy, 3), round(dz + .1, 3)]
         with m.use(*dash):
             m.extrude_x([(dz, dy - .28), (dz, dy - .04), (dz + .06, dy), (max(front + .15, dz + .3), dy - .01), (max(front + .15, dz + .3), dy - .3)], -w, w)
             if console: m.rbox(-.1, floor, z - .2, .1, c + .02, dz, .03)

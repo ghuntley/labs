@@ -19,7 +19,7 @@ def torino(state=''):
             sill=[(-2.6, .36), (-2.0, .24), (0, .22), (2.0, .23), (2.6, .3)],
             prof=[(0, .09), (.1, .05), (.35, .022), (.62, .012), (.66, 0), (.72, .006), (.9, .03), (.97, .06), (1, .1)],
             crown=.035, paint=paint, crease=4, nose=(.05, 0), tail=(.04, 0), trim=('chrome', '#a8a8a0') if not burnt else ('rust', '#3a3028'),
-            n=34 if wreck else None, lean=(.08, -.06), deck=lambda z, x, u: .02 * sm(.5, .4, abs(x)) * sm(1.0, 1.3, z))
+            n=36 if wreck else None, lean=(.08, -.06), deck=lambda z, x, u: .02 * sm(.5, .4, abs(x)) * sm(1.0, 1.3, z))
     c.inner = ('vinyl', '#7a6a50') if not burnt else ('matte', '#151210')
     cuts = [c.tub(-1.45, .78, .82, .2), (B.cube(-.86, .56, 2.5, .86, .8, 3), 'recess'), (B.cube(-.84, .6, -3, .84, .78, -2.52), 'recess')]
     c.hull(cuts)
@@ -73,7 +73,7 @@ def torino(state=''):
         with m.use('matte', '#1a1816'):  # ash on the floor and engine bay
             m.box(-.8, .2, -1.4, .8, .3, .7)
     c.wstyle, c.wname = 'steel', 'look_w_burnt' if burnt else 'look_w_steel'
-    if burnt: c.wheels = [(x, .25, z) for x, y, z in c.wheels]; warp(m, lambda p: p - [0, .09, 0]); c.seats = [[x, y - .09, z] for x, y, z in c.seats]
+    if burnt: c.wheels = [(x, .25, z) for x, y, z in c.wheels]; warp(m, lambda p: p - [0, .09, 0]); c.seats = [[x, round(y - .09, 3), z] for x, y, z in c.seats]; c.dash[1] = round(c.dash[1] - .09, 3)
     return c
 
 
@@ -191,8 +191,8 @@ def vette(state=''):
             top=[(-2.25, .8), (-2.1, .86), (-1.2, .88), (-.3, .82), (.5, .82), (1.3, .8), (1.9, .66), (2.25, .52)],
             wid=[(-2.25, .78), (-1.9, .87), (-1.15, .91), (-.2, .86), (1.3, .9), (1.9, .85), (2.25, .74)],
             sill=[(-2.25, .36), (-1.8, .2), (0, .17), (1.8, .17), (2.25, .24)],
-            prof=[(0, .1), (.12, .05), (.4, .015), (.6, 0), (.8, .02), (.93, .06), (1, .13)], crown=.03, paint='#b01214', crease=3,
-            nose=(.06, 0), tail=(.05, 0), trim=BLACK, arch=.035, n=32 if wreck else None, deck=lambda z, x, u: -.04 * sm(.62, .4, abs(x)) * sm(.6, 1.0, z) * sm(2.2, 1.8, z))
+            prof=[(0, .1), (.12, .05), (.26, .03), (.4, .015), (.5, .005), (.6, 0), (.7, .008), (.8, .02), (.87, .037), (.93, .06), (.97, .09), (1, .13)], crown=.03, paint='#b01214', crease=5,
+            nose=(.06, 0), tail=(.05, 0), trim=BLACK, arch=.035, n=34, deck=lambda z, x, u: -.04 * sm(.62, .4, abs(x)) * sm(.6, 1.0, z) * sm(2.2, 1.8, z))
     c.inner = ('leather', '#8a1a18')
     c.hull([c.tub(-1.0, .55, .72, .2)])
     g = 'o' if wreck else 'g'
