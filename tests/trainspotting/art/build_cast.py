@@ -9,7 +9,11 @@ from scipy.spatial import cKDTree
 from rig import BONES, TRACKS, PARENT, BI, map_bone, tpose, norm
 from pack import Pack
 from cast import CAST, ANIMALS
+if os.environ.get('CAST'):
+    import importlib.util
+    _s = importlib.util.spec_from_file_location('xcast', os.environ['CAST']); _m = importlib.util.module_from_spec(_s); _s.loader.exec_module(_m); CAST, ANIMALS = _m.CAST, {}
 import face as faces
+import wardrobe, groom
 
 SRC, OUT = sys.argv[1], sys.argv[2]
 ONLY = set(sys.argv[3:])
@@ -23,9 +27,28 @@ def img(path, size, mode='RGB'):
     return np.asarray(Image.open(path).convert(mode).resize((size, size), Image.LANCZOS), np.float32) / 255
 
 
-def webp(a, q=80):
-    b = io.BytesIO(); Image.fromarray((np.clip(a, 0, 1) * 255 + .5).astype(np.uint8)).save(b, 'WEBP', quality=q, method=5)
+def webp(a, q=80, cap=None):
+    im = Image.fromarray((np.clip(a, 0, 1) * 255 + .5).astype(np.uint8))
+    while True:
+        b = io.BytesIO(); im.save(b, 'WEBP', quality=q, method=5, **({'alpha_quality': 60} if a.shape[2] == 4 else {}))
+        if not cap or b.tell() <= cap * 1000 or q <= 40: break
+        q -= 8
     return np.frombuffer(b.getvalue(), np.uint8)
+
+
+def tidy(p):
+    """Flattens whatever of a texture no triangle uses, which saves bytes."""
+    if p.col is None or p.col.shape[0] != p.col.shape[1]: return
+    S = p.col.shape[0]; im = Image.new('L', (S, S), 0); d = ImageDraw.Draw(im)
+    P = np.stack([p.uv[:, 0] * S, (1 - p.uv[:, 1]) * S], 1)
+    for tri in p.t: d.polygon([tuple(q) for q in P[tri]], fill=255)
+    hit = np.asarray(im) > 0
+    if not hit.any(): return
+    dist, ix = ndimage.distance_transform_edt(~hit, return_indices=True)
+    c = p.col[ix[0], ix[1]]; far = dist > max(4, S // 64)
+    c[far] = np.median(p.col[hit], 0); p.col = c
+    if p.nor is not None:
+        N = p.nor.shape[0]; f2 = up(far.astype(np.float32), N) > .5; p.nor = p.nor.copy(); p.nor[f2] = [.5, .5, .8]
 
 
 def lum(a): return a[..., :3] @ np.array([.3, .59, .11], np.float32)
@@ -337,7 +360,25 @@ def dress_head(p, hair, d, o):
     inner = (~hitS) & (np.arange(S)[None, :] < S * .4) & (np.arange(S)[:, None] > S * .55)
     inner = inner | ((np.arange(S)[None, :] < S * .36) & (np.arange(S)[:, None] > S * .72))
     hm[inner] = 0
-    if 'hair' in o:
+    if 'w' in o:
+        # hair only where hair grows
+        inner = inner | ((np.arange(S)[None, :] < S * .36) & (np.arange(S)[:, None] > S * .6))
+        hm = groom.hair_mask(a, x, y, z, hitS & ~inner, skin, o) * ~inner
+        hm = np.where(hitS, hm, hm[ix[0], ix[1]]) * ~inner
+    if o.get('wig') and 'w' in o:
+        # under a borrowed head of hair the wearer's own is shaved back, so that no second hairline shows
+        keep = groom.scalp_mask(x, y, z, o.get('under', .012)); keep = np.where(hitS, keep, keep[ix[0], ix[1]])
+        gone = (hm * (1 - keep) * ~inner)[..., None]
+        a = a * (1 - gone) + (skin * np.array([.93, .9, .9])) * gone; hm = hm * keep
+    if 'hair' in o and o.get('tone'):
+        a = groom.tone(a, hm * ~inner, o['hair'], o.get('root'), o.get('hc', 1.))
+        if hair is not None:
+            lash = (np.abs(hair.v[:, 1] - eye[1] - .01) < .03) & (hair.v[:, 2] > eye[2] - .01) & (np.abs(hair.v[:, 0]) < .062)
+            L, _ = raster(hair, lash[:, None].astype(float), 128); hs = hair.col.shape[0]
+            m = ((hair.col[..., 3] > .2) & (up(L[..., 0], hs) < .5)).astype(np.float32)
+            hc = groom.tone(hair.col[..., :3], m, o['hair'], o.get('root'), o.get('hc', 1.))
+            hair.col = np.concatenate([hc, hair.col[..., 3:]], -1)
+    elif 'hair' in o:
         dm = hm
         if o.get('hairall'):  # let the dye thin out along the hairline
             dm = hm * np.clip(1.15 - (L0 - lum(skin) * .35) / (lum(skin) * .5), .25, 1)
@@ -407,6 +448,7 @@ def dress_head(p, hair, d, o):
         hollow = np.exp(-((np.abs(x) - .032) / .02) ** 2 - ((y + .018) / .01) ** 2) * front
         aged = aged * (1 - .18 * o['age'] * hollow[..., None])
         a = a * (1 - sm) + aged * sm
+    p.hairy = hm[np.clip(((1 - p.uv[:, 1]) * S).astype(int), 0, S - 1), np.clip((p.uv[:, 0] * S).astype(int), 0, S - 1)]
     F, _ = raster(p, p.face, M); F = np.stack([up(F[..., i], S) for i in range(3)], -1)
     eyeball, lips, tongue = F[..., 0] > .5, np.clip(F[..., 1] * 1.5, 0, 1), F[..., 2] > .5
     painted = np.zeros((S, S), np.float32)
@@ -436,6 +478,25 @@ def dress_head(p, hair, d, o):
         m = m * np.clip(.9 + n1 * .05 + n3 * .04, .65, .97) * (1 - .5 * np.clip((er - .012) / -.004, 0, 1))
         painted = m.astype(np.float32); m = m[..., None]
         a = a * (1 - m) + base * sh * (.95 + .05 * n3[..., None]) * m
+    ctx = dict(x=x, y=y, z=z, S=S, hm=hm, hit=hitS, front=front, skin=skin, lips=lips, eyeball=eyeball, inner=inner | tongue, P=d['P'], F=groom.frame(d), painted=painted, mk=groom.marks(p, d))
+    a = groom.paint_face(a, ctx, o); painted = ctx['painted']
+    if 'w' in o and not o.get('keepneck'):
+        nk = (y < -.1) & hitS & ~inner
+        if not o.get('longhair'):
+            good = nk & (skinlike(p.src, skin) > .6) & (y > -.17)
+            ref = np.median(a[good], 0) if good.sum() > 50 else skin * .95
+            ch = p.src / (p.src.sum(-1, keepdims=True) + 1e-3); odd = (np.linalg.norm(ch - skin / skin.sum(), axis=-1) > .05) | (lum(p.src) < lum(skin) * .4) | (y < -.185)
+            bad = nk & (y < o.get('necky', -.135)) & odd & ~((hm > .5) & (z < -.1) & (y > -.14))
+            bad = ndimage.binary_dilation(bad, iterations=max(2, S // 128)) & nk & (y < o.get('necky', -.135) + .005)
+            bm = ndimage.gaussian_filter(bad.astype(np.float32), S / 200)[..., None]
+            if bad.any():
+                ok = (nk & ~bad).astype(np.float32); q4 = 4; sg = S / 4 / 12
+                num = np.stack([ndimage.gaussian_filter((a[..., c] * ok)[::q4, ::q4], sg) for c in range(3)], -1); den = ndimage.gaussian_filter(ok[::q4, ::q4], sg)[..., None]
+                fillc = (num + ref * .02) / (den + .02); fillc = np.stack([up(fillc[..., c], S) for c in range(3)], -1)
+                a = a * (1 - bm) + fillc * bm
+            hm = hm * (1 - bm[..., 0])
+            if p.nor is not None:
+                nm = up(bm[..., 0], p.nor.shape[0])[..., None]; p.nor = p.nor * (1 - nm) + np.array([.5, .5, 1.]) * nm
     if o.get('throat'):  # lift a painted necklace off the throat
         low = ((y < -.13) & hitS).astype(np.float32)
         odd = (np.abs(lum(a) - ndimage.median_filter(lum(a)[::4, ::4], 9).repeat(4, 0).repeat(4, 1)) > .035) | (nonskin > .3)
@@ -460,7 +521,7 @@ def dress_head(p, hair, d, o):
     r = r * (1 - hmn) + ((.85 if o.get('curls') else .6) + .1 * (1 - gloss(spec))) * hmn
     other = np.clip(1 - skn - hmn, 0, 1); r = r * (1 - other) + (.8 - .4 * np.clip((spec - 20) / 60, 0, 1)) * other
     r = np.where(dn(mouth) > .5, .6, r); r = np.where(dn(tongue) > .5, .45, r); r = np.where(dn(eyeball) > .4, .08, r)
-    pm = dn(painted); r = r * (1 - pm) + .5 * pm
+    pm = dn(painted); r = r * (1 - pm) + (.5 if o.get('paint') else .8) * pm
     finish(p, r, skn * (1 - pm * .6))
     return skin
 
@@ -782,6 +843,20 @@ def yoke(body, d, col):
     return [garment(v, t, uv, W, col, (0, 0, nk[2]), (3, 2))]
 
 
+def tuck(head, d, drop=.035):
+    """Draws the foot of the neck down inside the collar, so that a head sits on any body without a chink."""
+    nk = d['T']['neck']; _, w = np.unique(np.round(head.v * 5000), axis=0, return_inverse=True); w = w.ravel()
+    e = np.sort(w[np.concatenate([head.t[:, [0, 1]], head.t[:, [1, 2]], head.t[:, [2, 0]]])], 1); E, cnt = np.unique(e, axis=0, return_counts=True)
+    rim = np.zeros(w.max() + 1, bool); rim[E[cnt == 1].ravel()] = True
+    q = head.v - nk; r = np.hypot(q[:, 0], q[:, 2])
+    sel = rim[w] & (q[:, 1] < .06) & (r < .14) & (head.mouth < .5)
+    if sel.sum() < 6: return
+    dist, _ = cKDTree(head.v[sel]).query(head.v)
+    k = np.clip(1 - dist / .03, 0, 1) * (q[:, 1] < .08)
+    out = np.stack([q[:, 0], np.zeros(len(q)), q[:, 2]], 1) / np.maximum(r, 1e-3)[:, None]
+    head.v = head.v + k[:, None] * (np.array([0, -drop, 0]) + out * .004)
+
+
 def bag(body, d, col):
     """A soft leather bag slung from the left shoulder, resting against the hip."""
     H = d['T']['hips'][1] / .9; rx, rz, cz = profile(body, .95 * H); sh = d['T']['upperArmL']
@@ -821,58 +896,154 @@ def deform(p, d, o):
         k = np.exp(-((v[:, 1] - 1.07 * H) / .13) ** 2) * np.exp(-(v[:, 0] / .15) ** 2) * np.clip((v[:, 2] + .02) / .1, 0, 1) * torso
         v[:, 2] += k * o['belly']; v[:, 0] *= 1 + k * .25
         # below the bump, let cloth hang
+    if o.get('build'): build_up(p, d, o['build'])
     if o.get('girth'):
         g = o['girth']; k = np.exp(-((v[:, 1] - 1.1 * H) / .25) ** 2) * torso
         v[:, 0] *= 1 + g * k; v[:, 2] *= 1 + g * 1.3 * k
         v += p.n * (g * .04) * (1 - torso)[:, None] * (wsum(p, HANDS) < .5)[:, None]
 
 
+def build_up(p, d, b):
+    """Build of the body and cut of the clothes. chest, waist, hip, arm, leg, flare, baggy, seat in fractions."""
+    T = d['T']; H = T['hips'][1] / .9; v = p.v; x, y, z = v[:, 0], v[:, 1], v[:, 2]
+    arm = np.clip(wsum(p, ARMS), 0, 1); hand = np.clip(wsum(p, HANDS) * 1.5, 0, 1); leg = np.clip(wsum(p, LEGS), 0, 1); foot = np.clip(wsum(p, FEET) * 1.5, 0, 1)
+    neck = np.clip((y - (T['neck'][1] - .06)) / .06, 0, 1)
+    torso = (1 - arm) * (1 - neck)
+    g = lambda c, w: np.exp(-((y - c * H) / w) ** 2)
+    k = (b.get('chest', 0) * g(1.3, .13) + b.get('waist', 0) * g(1.08, .12) + b.get('hip', 0) * g(.92, .1) + b.get('all', 0)) * torso * (1 - leg * .7)
+    cz = .01
+    v[:, 0] = x * (1 + k); v[:, 2] = cz + (z - cz) * (1 + k * 1.15)
+    if b.get('gut'):
+        q = g(1.1, .12) * np.clip((z + .02) / .1, 0, 1) * torso * np.exp(-(x / .16) ** 2); v[:, 2] += q * b['gut']
+    ua, ha = T['upperArmL'], T['handL']; ax = np.abs(v[:, 0]); t = (ax - ua[0]) / (ha[0] - ua[0])
+    ka = (b.get('arm', 0) + b.get('all', 0) + b.get('sleeve', 0) * np.clip(1 - (t - .85) / .15, 0, 1)) * arm * (1 - hand) * np.clip(t * 5 + .3, 0, 1)
+    v[:, 1] = ua[1] + (v[:, 1] - ua[1]) * (1 + ka); v[:, 2] = ua[2] + (v[:, 2] - ua[2]) * (1 + ka)
+    th = T['thighL']; lx = np.sign(v[:, 0]) * th[0]
+    down = np.clip((th[1] - y) / th[1], 0, 1)
+    kl = (b.get('leg', 0) + b.get('all', 0)) * np.clip(down * 6, 0, 1) + b.get('flare', 0) * np.clip((down - .45) / .5, 0, 1) ** 1.5 + b.get('baggy', 0) * np.sin(np.clip(down, 0, 1) * 3.14) ** .7
+    kl = kl * leg * (1 - foot)
+    v[:, 0] = lx + (v[:, 0] - lx) * (1 + kl); v[:, 2] = th[2] + (v[:, 2] - th[2]) * (1 + kl)
+
+
 # ---------------------------------------------------------------- output
-def emit(pk, key, p, q=80):
+def emit(pk, key, p, q=80, lean=False):
     idx = np.argsort(-p.W, 1)[:, :4]; w = np.take_along_axis(p.W, idx, 1); w /= np.maximum(w.sum(1, keepdims=True), 1e-6)
-    w8 = np.round(w * 255).astype(int); w8[:, 0] += 255 - w8.sum(1)
-    pk.add(key + '.p', np.round(p.v * 8000), 'i2'); pk.add(key + '.n', np.round(norm(p.n) * 127), 'i1')
+    w8 = np.round(w * 255).astype(int); w8[:, 0] += 255 - w8.sum(1); idx = np.where(w8 > 0, idx, 0)
+    pk.add(key + '.p', np.round(p.v * 8000), 'i2'); pk.add(key + '.n', np.round(norm(p.n) * (63 if lean else 127)) * (2 if lean else 1), 'i1')
     pk.add(key + '.uv', np.round(p.uv * (1000 if p.kind == 'cloth' else 32000)), 'i2')
     pk.add(key + '.j', idx, 'u1'); pk.add(key + '.w', w8, 'u1'); pk.add(key + '.i', p.t, 'u2')
     meta = dict(k=key, kind=p.kind)
     if p.kind == 'cloth': meta['tint'] = [round(float(c), 3) for c in p.tint]
+    elif p.kind == 'kit':
+        pk.add(key + '.col', np.round(np.clip(p.vc, 0, 1) * 255), 'u1'); pk.add(key + '.s', np.round(np.clip(p.gloss, 0, 1) * 255), 'u1')
     else:
-        pk.add(key + '.c', webp(p.col, q))
-        if p.nor is not None: pk.add(key + '.m', webp(p.nor, 72))
+        cap = getattr(p, 'cap', None)
+        pk.add(key + '.c', webp(p.col, q, cap))
+        if p.nor is not None: pk.add(key + '.m', webp(p.nor, 60 if lean else 70, cap and cap * .4))
         if getattr(p, 'skin', None) is not None: pk.add(key + '.s', np.round(np.clip(p.skin, 0, 1) * 255), 'u1')
         if getattr(p, 'hollow', None) is not None and p.hollow.any(): pk.add(key + '.o', np.round(p.hollow * 255), 'u1')
     ks = []
     for m, dl in p.k.items():
-        sel = np.where(np.abs(dl).max(1) > .0005)[0]
+        sel = np.where(np.abs(dl).max(1) > (.001 if lean else .0005))[0]
         if len(sel) == 0: continue
         pk.add(f'{key}.{m}.i', sel, 'u2'); pk.add(f'{key}.{m}.d', np.round(dl[sel] * 20000), 'i2'); ks.append(m)
     if ks: meta['morphs'] = ks
     return meta
 
 
-def build(cid, o):
-    hero = o.get('hero', False)
-    bd = load(o['body']); hd = load(o.get('head', o['body']))
-    bs, hs = (768, 1024) if hero else (512, 512)
-    if hero == 2: bs, hs = 512, 768
-    body = sub(bd, lambda m: m.endswith('_body'), bs, 'body', 512 if hero == 1 else 256)
+def compact(p):
+    """Drops vertices no triangle uses."""
+    u, inv = np.unique(p.t, return_inverse=True)
+    if len(u) == len(p.v): return p
+    for k in ('v', 'n', 'uv', 'W', 'skin', 'hairy', 'face', 'mouth', 'hollow', 'vc', 'gloss'):
+        if getattr(p, k, None) is not None: setattr(p, k, getattr(p, k)[u])
+    p.k = {m: a[u] for m, a in p.k.items()}; p.t = inv.reshape(-1, 3); return p
+
+
+def dress_any(p, d, name, o, skin_new):
+    if 'w' in o: return wardrobe.dress(sys.modules[__name__], p, d, name, o, skin_new)
+    dress_body(p, d, o, skin_new)
+
+
+def graft(body, K, o, bs, ns, skin_new):
+    """Legs and shoes from another body, under this one's top."""
+    name, lo = o['legs']; ld = load(name)
+    q = sub(ld, lambda m: m.endswith('_body'), bs, 'body', ns)
+    L = wardrobe.dress(sys.modules[__name__], q, ld, name, lo, skin_new)
+    lower = lambda R, P: np.isin(R.vreg, [wardrobe.RI[k] for k in ('low', 'sock', 'shoe', 'sole')]) | ((R.vreg == wardrobe.RI['skin']) & (P.v[:, 1] < 1.0))
+    body.t = body.t[~lower(K, body)[body.t].all(1)]; q.t = q.t[lower(L, q)[q.t].all(1)]
+    compact(body); compact(q)
+    # both halves share one texture, side by side
+    half = lambda a: np.asarray(Image.fromarray((np.clip(a, 0, 1) * 255).astype(np.uint8)).resize((a.shape[1] // 2, a.shape[0]), Image.LANCZOS), np.float32) / 255
+    col = np.concatenate([half(body.col), half(q.col)], 1); nor = np.concatenate([half(body.nor), half(q.nor)], 1)
+    uv = np.concatenate([body.uv * [.5, 1], q.uv * [.5, 1] + [.5, 0]])
+    m = Part(np.concatenate([body.v, q.v]), np.concatenate([body.n, q.n]), uv, np.concatenate([body.t, q.t + len(body.v)]), np.concatenate([body.W, q.W]), col, nor, 'body')
+    m.skin = np.concatenate([body.skin, q.skin]); return m
+
+
+def make_head(o, hd, hero, hs):
     head = sub(hd, lambda m: m.endswith('_head'), hs, 'head', 512 if hero == 1 else 256, morph=True)
     hair = sub(hd, lambda m: m.endswith('_opacity'), 512 if hero == 1 else 256, 'hair', morph=True)
     if not hero: head.k = {k: v for k, v in head.k.items() if k in faces.FEW}
     if hair: hair.k = faces.follow(hair, head, ['blink', 'talk', 'smile', 'sad', 'angry', 'fear', 'brow'] if hero else ['blink'])
+    if 'MNose' in hd['P'] and 'LEye' in hd['P']: dress_head(head, hair, hd, o); head.hollow = faces.hollow(head)
+    else: finish(head, .85 - .4 * np.clip(((head.spec if head.spec is not None else np.zeros((256, 256))) - 10) / 40, 0, 1))
+    if o.get('nohair'): hair = None
+    if o.get('trim'):  # draw voluminous hair in toward the skull
+        c = np.array([0, hd['P']['LEye'][1] + .02, hd['P']['LEye'][2] - .08])
+        for q in (head, hair):
+            if q is None: continue
+            r = q.v - c; l = np.linalg.norm(r, axis=1, keepdims=True)
+            k = np.where(l > .1, (.1 + (l - .1) * o['trim']) / np.maximum(l, 1e-6), 1)
+            k = np.where(r[:, 2:3] > .05, 1, k)
+            q.v = c + r * k
+    groom.shape_face([head, hair], hd, o)
+    if 'w' in o and hd is not None and not o.get('notuck'): tuck(head, hd)
+    if o.get('swell'):
+        F = groom.frame(hd); _, w = np.unique(np.round(head.v * 5000), axis=0, return_inverse=True); w = w.ravel()
+        hw = np.bincount(w, head.hairy) / np.bincount(w); head.v = groom.swell(head.v, F, o['swell'], hw[w])
+        if hair is not None:
+            q = hair.v - F; lash = (np.abs(q[:, 1] - .01) < .035) & (q[:, 2] > -.01) & (np.abs(q[:, 0]) < .065)
+            hair.v = groom.swell(hair.v, F, o['swell'], (~lash) * 1.)
+    if o.get('wig'):
+        hair = groom.wig(head, hd, o['wig'], 512 if hero else 256)
+    if o.get('grow'):
+        g = dict(o['grow']); g.setdefault('res', 512 if hero else 256)
+        if g.get('only') and hair is not None:  # keep only lashes and brows of the source
+            F = groom.frame(hd); q = hair.v - F; keep = (np.abs(q[:, 1] - .01) < .035) & (q[:, 2] > -.01) & (np.abs(q[:, 0]) < .065)
+            hair.t = hair.t[keep[hair.t].all(1)]; hair = compact(hair) if len(hair.t) else None
+        hair = groom.merge_hair(hair, groom.grow(head, hd, g))
+    return head, hair
+
+
+def sizes(hero):
+    if hero == 1: return 1024, 1024
+    if hero == 2: return 768, 768
+    if hero == 3: return 512, 512
+    return 512, 512
+
+
+def build(cid, o):
+    hero = o.get('hero', False)
+    bd = load(o['body']); hd = load(o.get('head', o['body']))
+    bs, hs = sizes(hero); ns = 512 if hero in (1, 2) else 256
+    if hero == 2 and o.get('same'): ns = 256
+    body = sub(bd, lambda m: m.endswith('_body'), bs, 'body', ns)
+    same = o.get('same')
+    if same: head, hair = make_head(CAST[same], hd, CAST[same].get('hero', False), 256) if any(g[0] in groom.ON_HEAD for g in o.get('wear', [])) else (None, None)
+    else: head, hair = make_head(o, hd, hero, hs)
     extra = [sub(hd, lambda m, k=k: m.endswith(k), 256, 'extra') for k in o.get('hextra', [])]
     extra += [sub(bd, lambda m, k=k: m.endswith(k), 256, 'extra') for k in o.get('bextra', [])]
     skin_new = None
-    if hd is not bd or 'skin' in o:
+    if hd is not bd or 'skin' in o or 'legs' in o:
         skin_new = skin_of(sub(hd, lambda m: m.endswith('_body'), 256, 'body')) * np.array(o.get('skin', [1, 1, 1]))
-    dress_body(body, bd, o, skin_new)
-    if 'MNose' in hd['P'] and 'LEye' in hd['P']: dress_head(head, hair, hd, o); head.hollow = faces.hollow(head)
-    else: finish(head, .85 - .4 * np.clip(((head.spec if head.spec is not None else np.zeros((256, 256))) - 10) / 40, 0, 1))
+    K = dress_any(body, bd, o['body'], o, skin_new)
+    if 'legs' in o: body = graft(body, K, o, bs, ns, skin_new)
     for e in extra:
         if e: finish(e)
     deform(body, bd, o)
     if o.get('tails'): lengthen(body, bd, *o['tails'])
-    G = []
+    G = []; kit = groom.Kit()
     for g in o.get('wear', []):
         kind, col, *rest = g; kw = rest[0] if rest else {}
         if kind == 'skirt': G.append(skirt(body, bd, col, **kw))
@@ -884,29 +1055,38 @@ def build(cid, o):
         elif kind == 'shell': G.append(shell(body, bd, col, **kw))
         elif kind == 'bag': G += bag(body, bd, col)
         elif kind == 'yoke': G += yoke(body, bd, col)
+        elif kind in groom.ON_HEAD: r = groom.ON_HEAD[kind](kit, head, hd, col, **kw); G += r or []
+        elif kind in groom.ON_BODY: r = groom.ON_BODY[kind](kit, body, bd, col, **kw); G += r or []
         else: G += cap(head, hd, col, kind)
-    if o.get('nohair'): hair = None
-    if o.get('trim'):  # draw voluminous hair in toward the skull
-        c = np.array([0, hd['P']['LEye'][1] + .02, hd['P']['LEye'][2] - .08])
-        for q in (head, hair):
-            if q is None: continue
-            r = q.v - c; l = np.linalg.norm(r, axis=1, keepdims=True)
-            k = np.where(l > .1, (.1 + (l - .1) * o['trim']) / np.maximum(l, 1e-6), 1)
-            k = np.where(r[:, 2:3] > .05, 1, k)
-            q.v = c + r * k
     T = dict(bd['T']); hp = T['hips']
     T.update(skirtF=hp + [0, 0, .1], skirtB=hp + [0, 0, -.1], skirtL=hp + [.15, 0, 0], skirtR=hp + [-.15, 0, 0])
     pk = Pack(id=cid, sex=o.get('sex', 'f' if 'Female' in o['body'] else 'm'), joints=[[round(float(c), 4) for c in T[b]] for b in BONES],
               eye=[round(float(c), 4) for c in hd['P']['LEye']])
-    parts = [body, head] + ([hair] if hair else []) + [e for e in extra if e]
+    if o.get('tall'): pk.meta['tall'] = o['tall']
+    for k in ('idle', 'gait', 'stoop'):
+        if k in o: pk.meta[k] = o[k]
+    parts = [('p0', body)]
+    if same: pk.meta['head'] = same
+    else: parts += [('p1', head)] + ([('p2', hair)] if hair else [])
+    parts += [(f'p{3 + i}', e) for i, e in enumerate(extra) if e]
     # merge garments into one part with vertex colours
     if G:
         off = 0; V, N, U, Tt, W, Cc = [], [], [], [], [], []
         for g in G:
             V.append(g.v); N.append(g.n); U.append(g.uv); Tt.append(g.t + off); W.append(g.W); Cc.append(np.repeat(g.tint[None], len(g.v), 0) * getattr(g, 'shade', np.ones(len(g.v)))[:, None]); off += len(g.v)
         gm = Part(np.concatenate(V), np.concatenate(N), np.concatenate(U), np.concatenate(Tt), np.concatenate(W), kind='cloth'); gm.tint = np.ones(3)
-        pk.add('g.col', np.round(np.clip(np.concatenate(Cc), 0, 1) * 255), 'u1'); parts.append(gm)
-    pk.meta['parts'] = [emit(pk, 'g' if p.kind == 'cloth' else f'p{i}', p, 74 if hero else 70) for i, p in enumerate(parts)]
+        pk.add('g.col', np.round(np.clip(np.concatenate(Cc), 0, 1) * 255), 'u1'); parts.append(('g', gm))
+    kp = kit.part()
+    if kp: parts.append(('k', kp))
+    q = {1: 78, 2: 72}.get(hero, 68); budget = {1: 110, 2: 48}.get(hero, 26)
+    for k, p in parts:
+        compact(p)
+        if p.kind in ('body', 'head'): tidy(p); p.cap = budget
+        if p.kind == 'hair':
+            p.cap = budget * .6; c = p.col.copy(); on = c[..., 3] > .3
+            if on.any():
+                far = ndimage.distance_transform_edt(~on) > 6; c[far, :3] = np.median(c[on, :3], 0); c[far, 3] = 0; p.col = c
+    pk.meta['parts'] = [emit(pk, k, p, q, lean=hero != 1) for k, p in parts]
     pk.meta['fabric'] = o.get('fabric', 'tweed')
     pk.save(f'{OUT}/cast/{cid}.bin')
 
@@ -926,9 +1106,23 @@ def animal(aid, name):
     pk.save(f'{OUT}/cast/{aid}.bin')
 
 
+groom.B = sys.modules[__name__]
+
+
+def one(cid):
+    try: build(cid, CAST[cid])
+    except Exception:
+        import traceback; traceback.print_exc(); print('FAILED', cid, flush=True); return 1
+    return 0
+
+
 if __name__ == '__main__':
-    for cid, o in CAST.items():
-        if not ONLY or cid in ONLY: build(cid, o)
+    todo = [c for c in CAST if not ONLY or c in ONLY]
+    if len(todo) > 3:
+        import multiprocessing
+        with multiprocessing.get_context('fork').Pool(4) as pool: bad = sum(pool.map(one, todo, 1))
+    else: bad = sum(map(one, todo))
     for aid, n in ANIMALS.items():
         if not ONLY or aid in ONLY: animal(aid, n)
+    if bad: sys.exit(1)
     json.dump(dict(bones=BONES, parent=[BI[PARENT[b]] if PARENT[b] else -1 for b in BONES]), open(f'{OUT}/cast/rig.json', 'w'))
