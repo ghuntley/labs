@@ -111,7 +111,7 @@ export function createShotLight(R, ctx) {
   }
 
   function axes(cam) {
-    S.axis.copy(Math.abs(S.up.y) < 0.5 && S.subs.length === 1 ? S.up : UP);
+    S.axis.copy(UP);
     S.toCam.subVectors(cam.position, S.at); S.toCam.addScaledVector(S.axis, -S.toCam.dot(S.axis));
     if (S.toCam.lengthSq() < 1e-4) { cam.getWorldDirection(S.toCam).negate(); S.toCam.addScaledVector(S.axis, -S.toCam.dot(S.axis)); if (S.toCam.lengthSq() < 1e-4) S.toCam.set(0, 0, 1); }
     S.toCam.normalize(); S.right.crossVectors(S.axis, S.toCam).normalize();
@@ -137,6 +137,7 @@ export function createShotLight(R, ctx) {
     try { return out.fromArray(g.where(v).pos); } catch { return v.pos ? out.fromArray(v.pos) : null; }
   }
 
+  const asked0 = f => saysLight(f.shot?.light ?? null);
   const sub = (c, share) => ({ a: c.a, fig: c.fig, size: c.size, share, p: c.p.clone(), f: c.f.clone(), u: c.u.clone(), dir: V3(), side: 1 });
   const alive = s => s.fixed || (s.fig.root.visible && s.fig.root.parent && !s.fig.disposed && !s.a.removed);
 
@@ -165,7 +166,7 @@ export function createShotLight(R, ctx) {
       S.subs.push(sub(best, 1));
       const depth = best.p.distanceTo(cam.position);
       const extra = [].concat(cfg.with || []);
-      for (const w of extra) { const c = find(w, g); if (c && c !== best && S.subs.length < RIG_N) S.subs.push(sub(c, cfg.second || 0.85)); }
+      for (const w of extra) { const c = find(w, g); if (c && c !== best && S.subs.length < RIG_N) S.subs.push(sub(c, cfg.second || 0.92)); }
       if (!play && !extra.length && cfg.second > 0 && cfg.group !== false) {
         const roomy = (depth * span) / best.size > 1.6;
         for (const e of list) {
@@ -217,11 +218,14 @@ export function createShotLight(R, ctx) {
     // others in a two-shot are keyed from the side they face when that reads better
     S.subs.forEach((s, i) => {
       s.side = S.side;
-      if (i > 0 && cfg.side === undefined && !cfg.from && !S.realSun && cfg.cross !== false) {
+      const firm = S.src?.l && S.src.w > m.total * 0.6 && cfg.cross !== true;
+      if (i > 0 && cfg.side === undefined && !cfg.from && !S.realSun && cfg.cross !== false && !firm) {
         const t = s.f.dot(S.right) * S.side;
         if (t < -0.45) s.side = -S.side;
       }
     });
+    // seen from high above or lying down, a subject keeps more of the scene's own light
+    S.ease = asked0(f) || S.fixed ? 1 : (1 - 0.5 * smooth(0.55, 0.9, Math.abs(_a.subVectors(cam.position, S.at).normalize().y))) * (Math.abs(S.up.y) < 0.5 ? 0.6 : 1);
     S.locked = cfg.lock === 'world' || cfg.lock === true || (cfg.lock === undefined && shot.mode === 'orbit');
     place(cfg, cam);
     return true;
@@ -376,7 +380,7 @@ export function createShotLight(R, ctx) {
 
       const s0 = S.subs[0], depth = s0.p.distanceTo(cam.position);
       const span = (2 * depth * Math.tan((cam.fov * RAD) / 2)) / s0.size;
-      const target = want * (asked || !staged || cfg.at ? 1 : framing(span, cfg.wide));
+      const target = want * (asked || !staged || cfg.at ? 1 : framing(span, cfg.wide) * S.ease);
       if (S.k < 0 || cut) S.k = target;
       else S.k += (target - S.k) * (1 - Math.exp((-dt * 3) / Math.max(0.02, cfg.fade ?? SHOT_TUNE.fadeSec)));
       if (S.k < 0.01) { for (let i = 0; i < RIG_N; i++) row('P', i).w = 0; info.on = false; info.strength = 0; shadowOn = false; live = false; return; }

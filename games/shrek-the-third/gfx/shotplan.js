@@ -24,7 +24,7 @@ export const SHOT_BASE = {
   rimAngle: 125, rimElevation: 30, rimSide: -1,
   soft: 1.3, shadow: 0.65, specular: 0.8, reach: 1.4,
   keep: 0.35, motivate: 0.6, tint: 0.8,
-  second: 0.85, group: true, play: 0,
+  second: 0.92, group: true, play: 0,
   wide: [2.4, 6],
 };
 
