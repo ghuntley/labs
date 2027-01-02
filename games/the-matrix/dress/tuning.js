@@ -96,4 +96,10 @@ export const TUNE = {
   wear: 0.6,
   aoStrength: 0.85,
   bump: 1.0,
+  // restraint of automatically placed clutter and marks; hand placements keep their colours
+  mute: 1,                  // default strength, 0..1 in thirds; a theme's `mute` overrides it
+  muteChroma: [0.2, 0.62],  // share of colour taken from quiet and from loud hues
+  muteSat: [0.45, 0.85],    // saturation over which a hue counts as loud
+  muteKnee: 0.2,            // linear albedo above which brightness rolls off
+  muteSlope: 0.5,           // share of the brightness kept above the knee
 };

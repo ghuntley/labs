@@ -38,7 +38,7 @@ export async function surveySet(page, id, variant = '') {
     // solid clutter on the floor fights use
     if (s) {
       const { TRACES } = await import('./dress/traces.js'), { decodeTrace } = await import('./dress/trace.js'), { hullDist } = await import('./dress/arena.js'), { areaBox } = await import('./dress/util.js');
-      const cfg = D.config, rec = cfg.arenas === false || cfg.aftermath || cfg.traces === false ? [] : decodeTrace(TRACES[id]).arenas;
+      const cfg = D.config, rec = cfg.arenas === false || cfg.aftermath || cfg.traces === false ? [] : decodeTrace(TRACES[id], variant).arenas;
       const boxes = (Array.isArray(cfg.arenas) ? cfg.arenas : []).map(areaBox).filter(Boolean);
       const inside = i => rec.some(a => Math.abs(a.y - i.box[1]) < 1 && hullDist(a.hull, i.c[0], i.c[2]) === 0) || boxes.some(b => i.c[0] > b[0] && i.c[0] < b[3] && i.c[2] > b[2] && i.c[2] < b[5] && i.box[1] > b[1] - 0.3 && i.box[1] < b[4]);
       s.inArena = D.items.filter(i => !i.isDecal && !i.manual && !i.flat && !i.gen && i.on === 'floor' && inside(i)).length;

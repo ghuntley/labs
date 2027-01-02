@@ -74,11 +74,11 @@ def build(G):
         for i in range(13): G.box('rust', -0.6 + i * 0.1, 0.05, 0, 0.025, 0.012, 1.4, skip='b')
         G.torus('brass', 0.4, 0.07, 0.4, 0.07, 0.012, n=12)
     with N('k_manhole'):
-        G.lathe('dull', 0, 0, 0, [(0, 0), (0.4, 0), (0.4, 0.04), (0.39, 0.05), (0, 0.05)], '#5a5c5a', n=32)
-        for R in (0.36, 0.24, 0.12): G.torus('dull', 0, 0.05, 0, R, 0.008, '#6a6c6a', n=32, k=4)
+        G.lathe('dull', 0, 0, 0, [(0, 0), (0.39, 0), (0.4, 0.01), (0.4, 0.07), (0.39, 0.08), (0, 0.08)], '#4a4c4a', n=32)
+        for R in (0.36, 0.24, 0.12): G.torus('dull', 0, 0.08, 0, R, 0.008, '#5e605e', n=32, k=4)
         for i in range(16):
-            with G.at(0, 0.05, 0, ry=i * pi / 8): G.box('dull', 0.24, -0.004, 0, 0.24, 0.012, 0.014, '#6a6c6a', skip='b')
-        for s in (-1, 1): G.box('rubber', s * 0.3, 0.05, 0.06, 0.05, 0.004, 0.02)
+            with G.at(0, 0.08, 0, ry=i * pi / 8): G.box('dull', 0.24, -0.004, 0, 0.24, 0.012, 0.014, '#5e605e', skip='b')
+        for s in (-1, 1): G.box('rubber', s * 0.3, 0.08, 0.06, 0.05, 0.004, 0.02)
     with N('k_deskphone'): phone(G, False)
     with N('k_rotary'): phone(G, True)
     with N('k_handset'): handset(G)

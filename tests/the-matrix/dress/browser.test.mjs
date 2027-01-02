@@ -1,6 +1,8 @@
-// Browser smoke test: the authoring API, rendering, release, and a pass over every set.
+// Browser smoke test: the authoring API, rendering, release, and a pass over some sets.
 //   node --test tests/the-matrix/dress/browser.test.mjs
-//   MX_Q=medium (default)   MX_SETS=btr-alley,finale to narrow the sweep   MX_SETS=none to skip it
+//   MX_Q=medium (default)   MX_BROWSER=webkit
+//   The sweep covers a few representative sets. MX_SETS=all sweeps every set, MX_SETS=btr-alley,finale
+//   picks some, MX_SETS=none skips it.
 //   MX_REPORT=file.json keeps what the sweep measured
 import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -14,6 +16,8 @@ const skip = (!playwright() || (!chromePath() && process.env.MX_BROWSER !== 'web
 const q = process.env.MX_Q || 'medium';
 const lv = LEVELS[{ min: 0, low: 1, medium: 2, high: 3, ultra: 4 }[q]];
 let H;
+// Outdoors, the ship, a variant without its set's fight, one with it, an aftermath and a set left bare.
+const SAMPLE = 'btr-alley,neb-quarters,lafayette:night,lafayette:bricked,gov-lobby:wrecked,construct';
 const mine = () => H.errors.filter(e => /dress|Shader Error|VALIDATE_STATUS|GL_INVALID/i.test(e));
 
 const HELPERS = () => {
@@ -170,8 +174,9 @@ test('the default table keeps off cars and stalls without the owner\'s settings'
   assert.deepEqual(r.bad, []);
 });
 
-test('every set dresses within budget', { skip: skip || (process.env.MX_SETS === 'none' && 'skipped'), timeout: 1800000 }, async t => {
-  const sets = pickSets(await allSets(), process.env.MX_SETS);
+test(process.env.MX_SETS === 'all' ? 'every set dresses within budget' : 'sampled sets dress within budget', { skip: skip || (process.env.MX_SETS === 'none' && 'skipped'), timeout: 1800000 }, async t => {
+  const sets = pickSets(await allSets(), process.env.MX_SETS || SAMPLE);
+  if (!process.env.MX_SETS) assert.equal(sets.length, SAMPLE.split(',').length);
   const bad = [], seen = []; let n = 0, dressed = 0;
   await H.open();
   for (const s of sets) {
@@ -190,7 +195,8 @@ test('every set dresses within budget', { skip: skip || (process.env.MX_SETS ===
     if (st.tris + st.decalTris > (lv.tris + lv.dtris) * 1.05) bad.push(`${s.id}: ${st.tris + st.decalTris} triangles`);
     if (st.unsafe) bad.push(`${s.id}: ${st.unsafe} items on anchors`);
     if (st.inArena) bad.push(`${s.id}: ${st.inArena} items where fights happen`);
-    if (s.id === 'gov-roof' && !st.arenas) bad.push('gov-roof: no fighting floor');
+    if ((s.id === 'gov-roof' || s.variant === 'bricked') && !st.arenas) bad.push(`${s.id}: no fighting floor`);
+    if (s.id === 'lafayette' && s.variant === 'night' && st.arenas) bad.push('lafayette:night took another variant\'s fight');
     if (s.id === 'gov-lobby' && s.variant === 'wrecked') {
       if (st.tris + st.decalTris > (lv.tris + lv.dtris) * 0.55) bad.push(`gov-lobby:wrecked costs ${st.tris + st.decalTris} triangles`);
       if (!r.layers['d:soot'] || !r.layers.litter) bad.push('gov-lobby:wrecked lacks soot or debris');

@@ -47,7 +47,9 @@ export function setShown(it, on) {
   it.shown = on; it.batch.dirty = true;
 }
 
-// list: [{src, m, tint, shade, pivot, range}] where src is unpacked kit geometry.
+const thirds = v => Math.round(clamp(v || 0) * 3);
+
+// list: [{src, m, tint, shade, mute, pivot, range}] where src is unpacked kit geometry.
 export function kitGeometry(list) {
   let nv = 0, ni = 0;
   for (const it of list) { nv += it.src.n; ni += it.src.idx.length; }
@@ -62,7 +64,7 @@ export function kitGeometry(list) {
     // normals take the inverse transpose; columns are orthogonal, so dividing by squared length does
     const l0 = 1 / (m[0] ** 2 + m[1] ** 2 + m[2] ** 2 || 1), l1 = 1 / (m[4] ** 2 + m[5] ** 2 + m[6] ** 2 || 1), l2 = 1 / (m[8] ** 2 + m[9] ** 2 + m[10] ** 2 || 1);
     const flip = (m[0] * (m[5] * m[10] - m[6] * m[9]) - m[4] * (m[1] * m[10] - m[2] * m[9]) + m[8] * (m[1] * m[6] - m[2] * m[5])) < 0;
-    const ao = it.ao ?? 1;
+    const ao = it.ao ?? 1, mute = thirds(it.mute) * 64;
     for (let i = 0; i < s.n; i++, v++) {
       const px = s.pos[i * 3], py = s.pos[i * 3 + 1], pz = s.pos[i * 3 + 2];
       P[v * 3] = m[0] * px + m[4] * py + m[8] * pz + m[12];
@@ -78,7 +80,7 @@ export function kitGeometry(list) {
       if (tint && (fl & 1 || it.tintAll)) { if (fl & 1) { r = tint[0]; g = tint[1]; bl = tint[2]; } else { r = r * tint[0] / 255; g = g * tint[1] / 255; bl = bl * tint[2] / 255; } }
       if (!plain) { r = Math.min(255, r * shade[0]); g = Math.min(255, g * shade[1]); bl = Math.min(255, bl * shade[2]); }
       C[q] = r; C[q + 1] = g; C[q + 2] = bl; C[q + 3] = s.col[o + 3] * ao;
-      S[q] = s.srf[o]; S[q + 1] = s.srf[o + 1]; S[q + 2] = s.srf[o + 2]; S[q + 3] = (fl >> 1) * 2;
+      S[q] = s.srf[o] + mute; S[q + 1] = s.srf[o + 1]; S[q + 2] = s.srf[o + 2]; S[q + 3] = (fl >> 1) * 2;
       I[q] = piv[0]; I[q + 1] = piv[1]; I[q + 2] = piv[2]; I[q + 3] = range;
     }
     const base = v - s.n;
@@ -119,14 +121,14 @@ export function decalGeometry(list) {
     const tint = srgb(it.tint).map(b8), op = clamp(it.opacity ?? 1);
     const base = (it.base || [0.2, 0.2, 0.2]).map(c => b8(toSrgb(clamp(c))));
     const kind = KIND[d.mode] || 0, par = kind === 0 ? (it.metal ?? d.metal ?? 0) : kind === 2 ? (it.gloss ?? d.gloss ?? 0.8) : 0;
-    const relief = d.relief ? 1 : kind === 1 ? 0.5 : 0;
+    const relief = d.relief ? 1 : kind === 1 ? 0.5 : 0, code = kind + (kind === 0 ? thirds(it.mute) * 4 : 0);
     it.start = v; it.count = n;
     for (let i = 0; i < n; i++, v++) {
       for (let k = 0; k < 3; k++) { P[v * 3 + k] = M.pos[i * 3 + k]; N[v * 4 + k] = s8(M.nor[i * 3 + k]); T[v * 4 + k] = s8(it.hand < 0 ? -it.t[k] : it.t[k]); }
       T[v * 4 + 3] = it.hand < 0 ? -127 : 127;
       UV[v * 2] = u0 + (u1 - u0) * M.uv[i * 2]; UV[v * 2 + 1] = v1 + (v0 - v1) * M.uv[i * 2 + 1];
       C[v * 4] = tint[0]; C[v * 4 + 1] = tint[1]; C[v * 4 + 2] = tint[2]; C[v * 4 + 3] = b8(op * (M.alpha ? M.alpha[i] : 1));
-      A[v * 4] = kind; A[v * 4 + 1] = par; A[v * 4 + 2] = relief; A[v * 4 + 3] = it.sink || 0;
+      A[v * 4] = code; A[v * 4 + 1] = par; A[v * 4 + 2] = relief; A[v * 4 + 3] = it.sink || 0;
       B[v * 4] = base[0]; B[v * 4 + 1] = base[1]; B[v * 4 + 2] = base[2]; B[v * 4 + 3] = Math.min(255, Math.round(it.range || 0));
       X[v] = v;
     }

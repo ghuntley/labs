@@ -72,7 +72,7 @@ def doorleaf(G, m, w, h, col=None, knob='brass', t=0.045, panels=(2, 3)):
                 G.lathe(knob, 0, 0, 0, [(0.035, 0), (0.035, 0.008), (0.012, 0.012), (0.012, 0.035), (0.03, 0.05), (0.032, 0.065), (0.02, 0.08), (0, 0.083)], n=14)
 
 
-def curtain(G, x, y0, y1, w, z, col, folds=6, depth=0.05, tie=0.0, m='cloth2', seed=0):
+def curtain(G, x, y0, y1, w, z, col, folds=6, depth=0.05, tie=0.0, m='curtain', seed=0):
     def f(u, v):
         pinch = 1 - tie * math.exp(-((v - 0.4) / 0.22) ** 2)
         return (x + (u - 0.5) * w * pinch, y0 + (y1 - y0) * v, z + math.sin(u * folds * math.tau + seed) * depth * (0.7 + 0.5 * (1 - v)) + 0.01 * math.sin(v * 9 + u * 20))

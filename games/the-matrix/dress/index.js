@@ -154,7 +154,7 @@ export function createDress(R) {
       if (cfg.bevel && lv.detail >= 2) this.bevelled = geo.autoBevel(root, typeof cfg.bevel === 'object' ? cfg.bevel : typeof cfg.bevel === 'number' ? { width: cfg.bevel } : {});
 
       const traces = auto && cfg.traces !== false ? await loadTraces() : {};
-      const trace = decodeTrace(traces[def.id]);
+      const trace = decodeTrace(traces[def.id], ctx.variant || '');
       const seeds = seedsFor(def, trace, cfg);
       const box = regionFor(def, seeds, cfg, lv, manual);
       if (!box) return;

@@ -86,14 +86,15 @@ export class Placer {
     const b = xbox(m, p.b), lo = o.lo ?? this.useLo(p, o.far);
     const size = Math.max(p.size[0], p.size[1], p.size[2]) * (o.scale || 1);
     const it = { id: p.id, p, m, box: b, lo, on: o.on || p.on, tint: o.tint || null, shade: o.shade || null, size, flat: !!o.flat, manual: !!o.manual, layer: o.layer || '', pivot: o.pivot || [m[12], m[13], m[14]], shadow: o.shadow ?? (!!p.shadow && size >= TUNE.shadowMinM), range: o.range, tag: o.tag };
+    if (this.mute && !o.manual) it.mute = this.mute;
     this.tris += lo ? p.lo : p.tris;
     this.counts[p.id] = (this.counts[p.id] || 0) + 1;
     this.props.push(it);
     return it;
   }
   vary(p, r, o = {}) {
-    const tint = o.tint || (p.tints ? r.pick(p.tints) : null);
-    const k = o.manual ? 1 : r.range(0.88, 1.06), m = p.shade || [1, 1, 1];
+    const tints = (this.mute && p.quiet) || p.tints, tint = o.tint || (tints ? r.pick(tints) : null);
+    const k = o.manual ? 1 : r.range(0.88, 1.06) * (this.dim || 1), m = p.shade || [1, 1, 1];
     return { tint, shade: o.manual ? null : [k * m[0] * r.range(0.97, 1.03), k * m[1], k * m[2] * r.range(0.97, 1.03)] };
   }
 
@@ -263,7 +264,7 @@ export class Placer {
   // Place decal d centred at c. o: {n, up, yaw, rot, scale, w, h, opacity, tint, flip, anchor, manual, depth}
   decal(d, c, r, o = {}) {
     if (!o.manual && this.full()) return this.no('dbudget');
-    const sc = o.scale || 1;
+    const sc = (o.scale || 1) * (o.manual || this.damage ? 1 : d.scale || 1);
     let w = o.w || d.size[0] * sc, h = o.h || (o.w ? o.w * d.size[1] / d.size[0] : d.size[1] * sc);
     const fr = frame(o.n || [0, 1, 0], o);
     const anchor = o.anchor === undefined ? (o.manual ? null : d.anchor) : o.anchor;
@@ -303,6 +304,7 @@ export class Placer {
     const sink = relief > 0.003 ? relief * TUNE.pomSink * (hard ? 0.5 : 1) : 0;
     const dc = { d, mesh, t: fr.t, hand: flip ? -1 : 1, c: ctr, n: fr.n, w, h, tint, opacity: clamp((o.opacity ?? 1) * (d.op ?? 1) * (o.manual ? 1 : this.damage ? 1 : d.auto ?? 1)), base: s ? s.albedo : [0.2, 0.2, 0.2], sink, relief, layer: o.layer ?? d.layer ?? (d.mode === 'over' ? 1 : 0), size: Math.max(w, h), manual: !!o.manual, tag: o.tag, kind: s?.kind };
     if (o.gloss !== undefined) dc.gloss = o.gloss;
+    if (this.mute && !o.manual && !o.tint && d.mode === 'over') dc.mute = Math.min(this.mute, d.mute ?? 1);
     this.decals.push(dc); this.dtris += mesh.pos.length / 9;
     this.marks.push({ c: ctr, r: Math.min(w, h) * 0.5 + rad * 0.3, hard, g: d.group, id: d.id });
     return dc;
@@ -347,6 +349,10 @@ export class Placer {
       return Z.pickNode(r, list, f);
     };
 
+    this.mute = clamp(this.cfg.mute ?? theme.mute ?? TUNE.mute);
+    // one material serves the whole set, so a grimier part of it, such as the alley outside, is darkened here
+    const main = this.cfg.recipe?.grime;
+    this.dim = main !== undefined && this.cfg.grime === undefined && this.cfg.look?.grime === undefined ? 1 - clamp(((theme.grime || 0) - main) * 0.8, 0, 0.2) : 1;
     if (k.clutter > 0) {
       // share the budget so that no layer starves the rest
       const total = this.budget, start = this.tris, room = Math.max(0, total - start) * (k.share ?? 1) * (theme.budget ?? 1);
@@ -360,7 +366,7 @@ export class Placer {
     }
     this.damage = !!theme.damage; this.tone = theme.tone || null;
     if (k.decals > 0 && theme.decals) this.decalsFor(Z, theme.decals);
-    this.damage = false; this.tone = null;
+    this.damage = false; this.tone = null; this.mute = 0; this.dim = 1;
   }
 
   dominantYaw(walls) {
@@ -583,10 +589,76 @@ export class Placer {
     for (let t = 0; t < want * 5 && got < want; t++) {
       const n = Z.pickNode(r, list); if (!n) continue;
       const p = PROPS[r.weighted(mix).id];
+      if (p.id === 'hanging_cables') { if (this.cables(n, Z, r, layer)) got++; continue; }
       const long = p.size[2] > 2;
       const yaw = Z.yaw + (long ? r.int(0, 1) * Math.PI / 2 : r() * TAU);
       if (this.hang(p, n.x, n.z, n, yaw, r, { zone: Z.zone, far: Z.far(n), slack: Z.theme.slack, clear: layer.clear })) got++;
     }
+  }
+
+  // A bundle of cables carried under the ceiling on hangers, parallel to the walls. Each end runs
+  // into a wall or turns up into the slab.
+  cables(node, Z, r, layer = {}) {
+    const soup = this.soup, up = soup.above(node.x, node.y + 1.8, node.z, 10);
+    if (!up) return this.no('noceil');
+    const cy = up.y, tol = Z.theme.slack ? 0.15 : 0.06, clear = layer.clear ?? TUNE.ceilClearM;
+    const room = cy - node.y - clear - tol * 0.5; if (room < 0.3) return this.no('lowceil');
+    const flat = (x, z) => { const q = soup.above(x, cy - 0.4, z, 0.8); return q && Math.abs(q.y - cy) <= tol && !(soup.flags[q.t] & (F.GLOW | F.GLASS | F.MOVING | F.SOFT)); };
+    if (!flat(node.x, node.z)) return this.no('ceilsurf');
+    const drop = Math.min(r.range(0.1, 0.18), room * 0.4), y = cy - drop - tol * 0.5;
+    const reach = (dx, dz) => {
+      const hit = soup.ray(node.x, y, node.z, dx, 0, dz, 13, BLOCK);
+      let d = 0; const lim = Math.min(hit ? hit.d : 13, 12.5);
+      while (d + 0.4 <= lim && flat(node.x + dx * (d + 0.4), node.z + dz * (d + 0.4)) && (!Z.zone || Z.zone(node.x + dx * (d + 0.4), cy, node.z + dz * (d + 0.4)))) d += 0.4;
+      const wall = !!hit && hit.d - d < 0.45 && !(hit.flags & (F.GLASS | F.MOVING | F.GLOW | F.THING));
+      return { d: wall ? hit.d : d, wall };
+    };
+    // services mostly follow the long way of a room
+    const axes = [0, 1].map(i => { const a = Z.yaw + i * Math.PI / 2, dx = Math.sin(a), dz = Math.cos(a), A = reach(-dx, -dz), B = reach(dx, dz); const len = A.d + B.d; return { a, dx, dz, A, B, len, score: Math.min(len, 12) + (A.wall && B.wall && len <= 13 ? 6 : 0) }; });
+    axes.sort((p, q) => q.score - p.score);
+    const X = axes[r() < 0.75 || axes[1].len < 2.5 ? 0 : 1];
+    if (X.len < 2.5) return this.no('short');
+    let s0 = -X.A.d, s1 = X.B.d, w0 = X.A.wall, w1 = X.B.wall; const most = w0 && w1 && X.len <= 13 ? 13 : r.range(5, 8);
+    if (s1 - s0 > most) {
+      if (w0 && (!w1 || r() < 0.5)) { s1 = s0 + most; w1 = false; }
+      else if (w1) { s0 = s1 - most; w0 = false; }
+      else { const m = clamp(0, s0 + most / 2, s1 - most / 2); s0 = m - most / 2; s1 = m + most / 2; }
+    }
+    const len = s1 - s0, sx = X.dz, sz = -X.dx;
+    const at = (s, o = 0, h = y) => [node.x + X.dx * s + sx * o, h, node.z + X.dz * s + sz * o];
+    const mid = at((s0 + s1) / 2), sag = Math.min(r.range(0.1, 0.2), (room - drop - 0.1) / 1.3);
+    const extra = Math.max(0, Math.min(0.12, room - drop - sag * 1.3 - 0.06)), low = y - sag * 1.3 - extra - 0.03;
+    if (this.hits(mid[0], mid[2], X.a, 0.1, len / 2, low, cy, 1.2)) return this.no('occupied');
+    if (soup.overlaps(mid[0], (y + low) / 2, mid[2], sx, sz, 0.09, (y - low) / 2 + 0.03, Math.max(0.1, len / 2 - 0.15), BLOCK)) return this.no('blocked');
+    const lo = this.lv.lod >= 0.5, n = lo ? 3 : r.int(4, 5);
+    const h0 = s0 + (w0 ? 0.25 : 0.35), h1 = s1 - (w1 ? 0.25 : 0.35), bays = Math.max(1, Math.round((h1 - h0) / r.range(1.2, 1.7))), bay = (h1 - h0) / bays;
+    const sags = Array.from({ length: bays }, () => sag * r.range(0.85, 1.1));
+    const loose = r.int(0, n - 1), looseBay = r.int(0, bays - 1);
+    const parts = sags.map((_, k) => { const a = at(h0 + k * bay, -0.1), b = at(h0 + (k + 1) * bay, 0.1); return [Math.min(a[0], b[0]), low, Math.min(a[2], b[2]), Math.max(a[0], b[0]), cy, Math.max(a[2], b[2])]; });
+    const cols = ['#1a1a1a', '#26282b', '#1e1f21', '#2e3033', '#232a30', '#332e29'];
+    const it = this.run(b => {
+      for (let i = 0; i < n; i++) {
+        const an = i / n * TAU, o = Math.cos(an) * 0.04, h = y + Math.sin(an) * 0.018, rad = r.range(0.01, 0.018) * (lo ? 1.3 : 1), slack = 1 + r() * 0.15;
+        const P = w0 ? [at(s0 - 0.02, o, h)] : [at(s0, o * 0.8, cy + 0.02), at(s0 + 0.03, o * 0.8, cy - drop * 0.45), at(s0 + 0.14, o, h + 0.02)];
+        for (let k = 0; k < bays; k++) {
+          const d = sags[k] * slack + (i === loose && k === looseBay ? extra : 0), seg = lo ? 4 : 5;
+          for (let j = k ? 1 : 0; j <= seg; j++) { const t = j / seg, w = 4 * t * (1 - t); P.push(at(h0 + (k + t) * bay, o * (1 + 0.4 * w), h - d * w)); }
+        }
+        if (w1) P.push(at(s1 + 0.02, o, h)); else P.push(at(s1 - 0.14, o, h + 0.02), at(s1 - 0.03, o * 0.8, cy - drop * 0.45), at(s1, o * 0.8, cy + 0.02));
+        b.mat('rubber', cols[(i + loose) % cols.length]); b.tube(P, rad, { sides: lo ? 4 : 5, caps: false });
+      }
+      b.mat('steel', '#3c3e3e');
+      const d = cy - y + 0.04;
+      for (let k = 0; k <= bays; k++) b.with(trs(at(h0 + k * bay, 0, cy), X.a), () => {
+        b.box([0, -d, 0], [0.16, 0.014, 0.03], { bevel: 0 });
+        for (const o of [-0.075, 0.075]) b.box([o, -d / 2, 0], [0.012, d, 0.03], { bevel: 0 });
+      });
+      for (const [s, w] of [[s0, w0], [s1, w1]]) if (!w) b.cyl(at(s, 0, cy), at(s, 0, cy - 0.03), 0.085, { sides: 8, bevel: 0 });
+    }, { id: 'hanging_cables', on: 'ceil', parts });
+    if (!it) return null;
+    it.layer = 'ceil'; it.pivot = [mid[0], cy, mid[2]];
+    this.occupy(mid[0], mid[2], X.a, 0.1, len / 2, low, cy);
+    return it;
   }
 
   // ------------------------------------------------------------ generated runs
@@ -611,7 +683,7 @@ export class Placer {
     const len = walls.reduce((s, w) => s + w.len, 0);
     const want = Math.min(14, r.count(layer.rate * Math.min(len, 150) / 10 * Z.k.clutter));
     const ship = (Z.theme.family || Z.theme.name) === 'ship';
-    const pipeCol = ship ? ['#4c5a5c', '#5a4a3c', '#3e4a50', '#6a6a60'] : ['#5c5e5a', '#6a4a3a', '#7a7466', '#3e4a44', '#8a7a4a'];
+    const pipeCol = ship ? ['#4c5a5c', '#5a4a3c', '#3e4a50', '#6a6a60'] : ['#5c5e5a', '#5e4a40', '#6e6a60', '#3e4a44', '#6e6650'];
     let got = 0;
     for (let t = 0; t < want * 5 && got < want; t++) {
       if (this.tris > this.budget - 100) break;
@@ -657,7 +729,7 @@ export class Placer {
         const mk = i => { const hh = h + i * gapR, e = u1 - i * gapR; const P = [w.at(u0, inn, hh), w.at(u0, d, hh), w.at(e, d, hh)]; if (dropEnd) { P.push(w.at(e, d, hd)); if (conduit) P.push(w.at(e, inn, hd)); } else P.push(w.at(e, inn, hh)); return P; };
         const all = Array.from({ length: n }, (_, i) => mk(i)); pts = all[0];
         if (!all.every(P => clearRun(P.slice(1, dropEnd && !conduit && P[2][1] !== P[3][1] ? 4 : 3), rad))) continue;
-        const col = conduit ? r.pick(['#8a8c8a', '#6e706c', '#4a4c4a']) : r.pick(pipeCol);
+        const col = conduit ? r.pick(['#767876', '#62645f', '#4a4c4a']) : r.pick(pipeCol);
         it = this.run(b => { b.mat(conduit ? 'galv' : r.chance(0.3) ? 'rust' : 'paint', col); for (const P of all) b.pipe(P, rad, { flanges: conduit ? 2.5 : 1.6, sides: conduit ? 6 : 8, caps: false, wall: toWall, standoff: 0.025 }); }, { id: kind, thin: conduit, parts: segBoxes(all[0], rad + gapR * (n - 1)) });
         if (it) { all.forEach(claim); pts = null; }
       } else if (kind === 'cable') {
@@ -669,7 +741,7 @@ export class Placer {
         if (!clearRun(pts, 0.12)) continue;
         it = this.run(b => {
           for (let i = 0; i < n; i++) {
-            b.mat('rubber', r.pick(['#1c1c1c', '#26282a', '#3a3a36', ship ? '#2c3e4a' : '#4a2c24']));
+            b.mat('rubber', r.pick(['#1c1c1c', '#26282a', '#3a3a36', ship ? '#28323a' : '#3a2c28']));
             const sag = r.range(0.06, 0.2), P = [];
             for (let s = 0; s < segs; s++) { const c = catenary(w.at(u0 + span * s / segs, d + i * 0.012, h - i * 0.01), w.at(u0 + span * (s + 1) / segs, d + i * 0.012, h - i * 0.01), sag * r.range(0.7, 1.3), 6); P.push(...(s ? c.slice(1) : c)); }
             b.tube(P, r.range(0.007, 0.014), { sides: 5, caps: false });
@@ -698,11 +770,9 @@ export class Placer {
           const col = r.pick(pipeCol);
           it = this.run(b => { b.mat('paint', col); b.pipe(pts, rad, { flanges: 1.8, sides: 8, caps: false, wall: [0, 1, 0], standoff: 0.12 }); }, { id: 'ceilpipe', on: 'ceil' });
         } else {
-          const sag = Math.min(r.range(0.25, 0.6), ceil - TUNE.ceilClearM - 0.05); if (sag < 0.15) continue;
-          const n = r.int(2, 4), L = Math.min(span, 3);
-          pts = [w.at(u0, d, ceil - sag / 2), w.at(u0 + L, d, ceil - sag / 2)];
-          if (!clearRun(pts, 0.1)) continue;
-          it = this.run(b => { for (let i = 0; i < n; i++) { b.mat('rubber', r.pick(['#1c1c1c', '#2a2c2e', '#2c3e4a'])); b.tube(catenary(w.at(u0 + r() * 0.3, d + i * 0.05, ceil + 0.01), w.at(u0 + L - r() * 0.4, d + r.jit(0.3), ceil + 0.01), sag * r.range(0.5, 1), 10), r.range(0.01, 0.02), { sides: 5, caps: false }); } }, { id: 'droop', on: 'ceil' });
+          const q = w.at(u0 + span / 2, d), g = this.L.find(q[0], w.y, q[2], 0.5);
+          if (g && !this.avoidP?.('hanging_cables') && (this.counts.hanging_cables || 0) < (Z.theme.ceil?.max || 2)) it = this.cables(g, Z, r, Z.theme.ceil || {});
+          if (it) it.layer = 'run';
         }
       } else if (kind === 'floorpipe') {
         const span = Math.min(w.len - 0.6, r.range(3, 7)), u0 = r.range(0.3, Math.max(0.3, w.len - 0.3 - span)), rad = 0.04, d = Math.max(0, w.front) + 0.25;
@@ -711,7 +781,7 @@ export class Placer {
         if (!ok) continue;
         pts = [w.at(u0, d, -0.02), w.at(u0, d, 0.16), w.at(u0 + span, d, 0.16), w.at(u0 + span, d, -0.02)];
         if (!clearRun(pts.slice(1, 3), rad)) continue;
-        it = this.run(b => { b.mat('galv', '#8a8a84'); b.pipe(pts, rad, { flanges: 2, sides: 8, caps: false }); b.mat('wood', '#5a4a3a'); for (let u = u0 + 0.5; u < u0 + span; u += 1.5) b.with(trs(w.at(u, d, 0.06), w.yaw), () => b.box([0, 0, 0], [0.1, 0.12, 0.3], { bevel: 0.005 })); }, { id: 'floorpipe', on: 'floor' });
+        it = this.run(b => { b.mat('galv', '#70706c'); b.pipe(pts, rad, { flanges: 2, sides: 8, caps: false }); b.mat('wood', '#5a4a3a'); for (let u = u0 + 0.5; u < u0 + span; u += 1.5) b.with(trs(w.at(u, d, 0.06), w.yaw), () => b.box([0, 0, 0], [0.1, 0.12, 0.3], { bevel: 0.005 })); }, { id: 'floorpipe', on: 'floor' });
       }
       if (it) { got++; if (pts) claim(pts); }
     }

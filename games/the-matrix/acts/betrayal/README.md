@@ -8,7 +8,7 @@ Chapters `back-in`, `oracle`, `ambush`, `walls` and `unplugged` (film 4028–548
 | --- | --- |
 | `index.js` | Registry of sets, chapters and shared models. |
 | `<chapter>.js`, `lines/<chapter>.js` | Beats and dialogue. |
-| `lib.js` | Staging helpers: costumes, cutscenes, exploration, the ship's deck, last-stand fights. |
+| `lib.js` | Staging helpers: costumes, cutscenes, exploration, the ship's deck, last-stand fights, a pack running behind a leader. |
 | `director.js` | Camera placement that avoids walls, bystanders and shared-set clutter; reframing for narrow screens. |
 | `play.js` | Bespoke mechanics built on `g.activity`. |
 | `draw.js` | Their 2D overlays. Words go in the edge docks of `core/layout.js`. |
@@ -20,6 +20,19 @@ Chapters `back-in`, `oracle`, `ambush`, `walls` and `unplugged` (film 4028–548
 ## Sets
 
 `btr-alley`, `btr-drive`, `btr-tenement`, `btr-oracle` (variant `dim`), `btr-stairs` (`dark`), `btr-eighth`, `btr-walls`, `btr-streets` (`chase`), `btr-tvshop`. The shared `neb-core` and `lafayette` (`day`, `bricked`) are also used. Every set view returns `cache: true`. Models, materials and textures unused for a chapter or two are released (`trim` in `view/core.js`), also after the act has ended, through `assets.onTrim`. Baked occlusion travels in vertex alpha and is folded in at a strength that suits the renderer and tier.
+
+## Surfaces and dressing
+
+- `view/surface.js` describes each texture: its maps, its relief depth for parallax occlusion mapping (`userData.pom`) and its finish (`userData.finish`). `view/core.js` binds them. Each texture in `assets/betrayal/tex/` has `<name>.webp` (colour), `<name>_n.webp` (normal, with height in blue where `RELIEF` lists it) and `<name>_o.webp` (occlusion, roughness, metalness). Keep `RELIEF` and `FINISH2` in step with `build/textures.py`. `texCap` holds maps smaller on phones and `low`.
+- `build/detail.py` runs after each set is assembled. It turns on automatic chamfers near the play area and adds weathering decals from the `marks` atlas, clutter kept clear of anchors and props, and trim. Small dressing sits in the `fine1` and `fine2` groups; phones and `low` draw only the first, `min` neither.
+- `sets/dressing.js` adjusts the shared automatic dressing (`env.dress`): areas kept clear for scripted moments and things that don't belong in a set.
+- `view/shafts.js` lists secondary light shafts per set, drawn near the camera up to a cap per tier.
+- `view/damp.js` adds grime and running water to the wet wall and its climbers, dust in the cavity and the spray of a burst pipe.
+- `view/batch.js` merges the signs and glows of each passing street block in `btr-drive`.
+
+## Light
+
+`view/rig.js` lights whoever a cinematic shot looks at with a key well off the lens axis and a rim from behind, holds the room's lamps off characters meanwhile, and gives a second face well in front of or behind the subject a key of its own. Strengths are in exposed units, so one value reads alike in every set. A beat adjusts it with `g.btr.light`, a single shot with `lit(g, {...})` after the cut, and `g.btr.rig` scales or disables it. Lights tagged `zone` in `btr-walls`, `btr-stairs` and `btr-oracle`, and the lamps of `btr-eighth`, burn only around the camera, which keeps the renderer's light grid from cutting their reach. `chars` on a layout light sets the share of it that reaches characters.
 
 ## Shared models
 
@@ -35,6 +48,7 @@ Lines started over play are heard out: `say`, `talk` and the end of every beat w
 
 - `actor.data.torch` draws a flashlight beam; `data.sweep`, `data.pitch` and `data.alert` steer and tint it.
 - `actor.data.wear = 'btr-headset'` adds an operator's headset in shared sets.
+- `actor.data.grime` (0..1) soils an actor in `btr-walls`. The plaster prop's `data.spray` runs the burst pipe.
 - The spoon prop's `data.stage` composes it in front of the lens for one camera cut; see `view/spoon.js`.
 - `g.carry` keeps `btrMemories`, `btrAnswer`, `btrSpoon`, `btrHand` and `btr_<secret>` flags. Nothing later depends on them.
 
@@ -49,7 +63,8 @@ sh tests/the-matrix/betrayal/build/build.sh [set ...]      # rebuild models and 
 node tests/the-matrix/betrayal/trace.mjs <chapter>         # autoplay with timing, unsaid lines, teleports
 node tests/the-matrix/betrayal/shots.mjs list.json out/    # batch captures
 node tests/the-matrix/betrayal/clutter.mjs neb-core        # regenerate clutter.js
-node --test tests/the-matrix/betrayal/play.test.mjs        # touch play, overlay placement, lines heard out
+node --test tests/the-matrix/betrayal/play.test.mjs        # touch play, overlays, lines heard out, fight balance
+node --test tests/the-matrix/betrayal/surface.test.mjs     # maps, relief, finish, shafts and dressing limits
 node tests/the-matrix/betrayal/touch.mjs [--size 844x390]  # the same mechanics in a real browser
 node tests/the-matrix/betrayal/live.mjs <chapter> [--mouse] # whole chapter by keyboard and mouse
 node tests/the-matrix/betrayal/cache.mjs [--webkit]        # set caches load, expire and reload

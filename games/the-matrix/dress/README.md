@@ -30,7 +30,7 @@ export async function build({ root, dress }) {
 | `seed` | Any string or number. Defaults to the set id, so variants share a layout. |
 | `area` | Limit automatic dressing to `[x0,y0,z0,x1,y1,z1]`, `[x0,z0,x1,z1]` or a list of them. |
 | `zones` | `[{area, theme, density, share, avoid, layers, ...}]` gives parts of a set their own theme. `share` is the fraction of the budget it may use. |
-| `outside` | Theme for open ground around an indoor set, such as `'alley'` or `{theme: 'alley', density: 0.6}`. Office, home and hotel themes split this off by themselves. `'none'` leaves it bare, `false` treats it like the inside. |
+| `outside` | Theme for open ground around an indoor set, such as `'alley'` or `{theme: 'alley', density: 0.6, avoid: ['drum']}`. Office, home and hotel themes split this off by themselves. `'none'` leaves it bare, `false` treats it like the inside. |
 | `keepOut` | Areas to leave clear. See below. |
 | `arenas` | More fighting floors, in any keep-out form, optionally with `pad`. `false` ignores recorded fights. See below. |
 | `lanes` | `[{a, b, w}]`: straight paths `w` metres wide that stay clear, for background crowds. |
@@ -43,7 +43,7 @@ export async function build({ root, dress }) {
 | `reach` | Metres from play that get dressed. `seeds` adds starting points. |
 | `budget`, `maxDecals`, `distance` | Triangle cap, decal cap, multiplier on draw distance. |
 | `clearance` | Multiplier on safety margins. `passage` scales the gap kept beside items. |
-| `opacity` | Multiplier for automatic decals. `grime`, `wear`, `tint` adjust clutter. `look: {grime, wear, wet, tint, bump, decalOpacity}`. |
+| `opacity` | Multiplier for automatic decals. `grime`, `wear`, `tint` adjust clutter. `mute` (0..1) sets how far loud colours and bright whites of automatic dressing are held back. `look: {grime, wear, wet, tint, bump, decalOpacity}`. |
 | `skip`, `dynamic`, `static` | Node names (or `'prefix*'`) to ignore, treat as moving, or treat as fixed. |
 | `contact: false`, `guard: false`, `routes: false`, `traces: false` | Turn off contact shadows, the live safety net, routes between anchors, recorded play traces. |
 | `bevel` | `true`, a width or options: run `geo.autoBevel` on the set. |
@@ -58,7 +58,7 @@ Your settings merge over the table. Lists (`keepOut`, `arenas`, `place`, `avoid`
 `[x0,y0,z0,x1,y1,z1]`, `[x0,z0,x1,z1]`, `'anchor'`, `{at, r, h}`, `{pos, size}`, `{min, max}`, `{path: [a, b, c], r}`. Add `what: 'decals' | 'all' | 'solid'` (solid still allows flat litter). Default is clutter only.
 
 ### Fighting floors
-`trace.mjs` plays every fight in every chapter with the autopilot and with simulated players, and stores the outline of the floor each encounter covered. That whole floor, a margin of 1.5 to 3 m around it, strips left against walls and any small room it mostly fills stay free of solid clutter and deep wall fittings. Flat litter and decals may remain. `sets.js` adds the bounds some chapters enforce. Declare your own with `arenas: [[-10, -10, 10, 10], {at: 'duel', r: 6}]`. Rerun `trace.mjs` after moving or adding fights.
+`trace.mjs` plays every fight in every chapter with the autopilot and with simulated players, and stores the outline of the floor each encounter covered. That whole floor, a margin of 1.5 to 3 m around it, strips left against walls and any small room it mostly fills stay free of solid clutter and deep wall fittings. Flat litter and decals may remain. When a set is played in several variants, each keeps only its own fights, so a variant used for conversation stays dressed. `sets.js` adds the bounds some chapters enforce. Declare your own with `arenas: [[-10, -10, 10, 10], {at: 'duel', r: 6}]`. Rerun `trace.mjs` after moving or adding fights.
 
 ### Per object
 `obj.userData.dress = false` keeps dressing off an object, `'skip'` ignores it, `'moving'` treats it as moving. On an `InstancedMesh` with `frustumCulled = false`, `'props'` says it holds fixed props that the set culls itself; fully filled opaque ones are recognised without it. On a material, `userData.dress = {kind: 'brick', decal: false}` or `false`.
@@ -81,6 +81,8 @@ Names may be exact ids, groups (`crack`, `poster`), prop tags (`#litter`) or pre
 ## Library
 
 Decal groups: `crack impact stain grime spill dust contact leak drip salt damp mould edge peel exposed spall scuff scratches soot moss rust corrode oil puddle tyre gum manhole cover drain grate patch pothole line crossing arrow roadtext roadbox spraymark leaves litter poster bills torn flyer notice memo tag graffiti stencil buff vent diffuser hatch access seam panel stencil_ind stencil_ship hazard tape_line sign plate tape`. Full ids are in `decalmanifest.js`.
+
+Automatic dressing holds loud colours and bright whites back to suit the film's palette. Hand placements keep their exact colours.
 
 Stains darken the surface beneath and keep its texture and lighting. Oil, puddles and wet leaks add sheen. Everything else is lit paint with its own normal and roughness.
 
@@ -135,4 +137,4 @@ In `tests/the-matrix/dress/`:
 - `survey.mjs` reports what every set got and what it cost.
 - `shoot.mjs` renders before and after, from chosen viewpoints or inside chapters. `showcase.mjs` renders demo scenes. `gallery.mjs` shows the library.
 - `replay.mjs [chapters] [--fights]` replays whole chapters against placed clutter and reports conflicts.
-- `node --test tests/the-matrix/dress/*.test.mjs` runs the tests. `MX_BLENDER=1` includes the Blender helper, `MX_SETS=none` skips the sweep over all sets.
+- `node --test tests/the-matrix/dress/*.test.mjs` runs the tests. `MX_BLENDER=1` includes the Blender helper. The browser test sweeps a few representative sets; `MX_SETS=all` sweeps every set, `MX_SETS=none` none, and `MX_BROWSER=webkit` runs it in WebKit.

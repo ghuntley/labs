@@ -39,12 +39,12 @@ P.item('bags', -6.4, -4.0, [0.7, 0.5, 0.6], 0, { y: 1.1, solid: false });
 P.item('litter', 0, 0, [30, 0.02, 8.5], 0, { n: 70 });
 P.item('puddles', 0, 0, [28, 0.01, 8], 0, { n: 7 });
 
-P.light([-1, 3.8, -3.8], '#ffd9a0', 4, 6);
+P.light([-1, 3.8, -3.8], '#ffd9a0', 2, 5, { only: 'world', fxShare: 0 });
 
 export default P.done({
   id: 'btr-alley', look: 'matrix-day', ambience: 'city_day', floorMat: 'concrete',
   bounds: [-24, -2, -8, 24, 30, 8],
-  env: { sky: 'overcast', sun: { dir: [0.35, 1, 0.6], color: '#fff4e4', intensity: 3.4, soft: 2.5 }, ambient: { sky: '#d0d4c8', ground: '#6a5c50', intensity: 1.3, fill: 0.3 }, fog: { density: 0.0012 }, key: 0.2, ev: [-1, 2], wet: 0.15, reflectors: [{ y: 0, strength: 0.5 }], reverb: 'outdoor', grade: { sat: 1.05, strength: 0.35, teal: 0.25, warm: 0.1, contrast: 1.08 }, giBox: [-20, -0.5, -6, 20, 12, 6] },
+  env: { finish: { weather: 1.3, wear: 1.2 }, sky: 'overcast', sun: { dir: [0.35, 1, 0.6], color: '#fff4e4', intensity: 3.2, soft: 2.5 }, ambient: { sky: '#c8d4c8', ground: '#5a5448', intensity: 1.05, fill: 0.2 }, fog: { density: 0.0012 }, vol: { density: 0.003, sun: 0.6, lights: 0.2, ambient: 0.05 }, key: 0.16, ev: [-1, 1.5], charLimit: 0.7, wet: 0.15, reflectors: [{ y: 0, strength: 0.5 }], reverb: 'outdoor', grade: { sat: 0.95, strength: 0.6, teal: 0.6, warm: 0, contrast: 1.14 }, giBox: [-20, -0.5, -6, 20, 12, 6] },
   anchors: {
     start: [-1, 1.1, -4.0, S],
     door: [-1, 1.1, -4.1, S], dock: [-0.4, 1.1, -3.3, E], dock2: [-2.2, 1.1, -3.4, E], dock3: [-3.4, 1.1, -3.6, E], dock4: [-4.6, 1.1, -3.3, E],

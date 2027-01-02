@@ -78,21 +78,20 @@ P.item('sidetable', 5.3, -5.05, [1.1, 0.85, 0.45], N, { top: 'bowl' });
 P.item('plant', 5.85, -5.9, [0.5, 1.3, 0.5]);
 P.item('stool', 2.55, -8.55, [0.38, 0.5, 0.38], N, { solid: false });
 
-P.light([-5, 2.5, -4.4], '#ffe8cc', 6, 7);
-P.light([3.2, 2.0, 0], '#fff0d8', 16, 10, { target: [-1, 0.5, 0], angle: 1.1, shadow: true });
-P.light([-1.5, 2.4, 0.5], '#fff0dc', 3, 8);
-P.light([-1.6, 2.0, 0.6], '#fff0dc', 3, 5);
-P.light([1.4, 0.8, 2.0], '#5aa8ff', 2.5, 3.5, { flicker: 'tv' });
-P.light([3.4, 1.2, 2.3], '#ffc890', 3, 4);
-P.light([5.6, 2.0, -7.6], '#fff0dc', 16, 9, { target: [2.5, 0.6, -7.0], angle: 1.1, shadow: true });
-P.light([3.0, 2.5, -6.8], '#ffe8cc', 4, 7);
-P.light([2.55, 1.2, -8.8], '#ff9a40', 1.5, 2);
-P.light([3.0, 2.1, -7.3], '#fff0dc', 3, 4, { only: 'chars', volumetric: 0, radius: 0.5 });   // lifts faces at the table
+// Daylight from the east windows carries both rooms and falls off toward their far walls.
+P.light([-5, 2.5, -4.4], '#ffe4c0', 5, 6, { fxShare: 0.3, zone: 'hall' });
+P.light([3.6, 2.1, -0.6], '#ffdcae', 30, 11, { target: [-2.5, 0.9, 0.8], angle: 1.0, penumbra: 0.7, shadow: true, volumetric: 0.4, fxShare: 0.2, zone: 'wait' });
+P.light([-1.8, 2.4, 0.5], '#f0e4d0', 2.5, 6, { volumetric: 0, zone: 'wait' });
+P.light([1.4, 0.8, 2.0], '#5aa8ff', 2.5, 3.5, { flicker: 'tv', zone: 'wait' });
+P.light([3.4, 1.2, 2.3], '#ffc890', 2.5, 3.5, { zone: 'wait' });
+P.light([5.9, 2.1, -7.6], '#ffd8a4', 30, 10, { target: [2.0, 1.0, -7.4], angle: 0.95, penumbra: 0.7, shadow: true, volumetric: 0.4, fxShare: 0.2, zone: 'kitchen' });
+P.light([3.0, 2.5, -6.4], '#f0e4d0', 3, 6, { volumetric: 0, zone: 'kitchen' });
+P.light([2.55, 1.2, -8.8], '#ff9a40', 1.5, 2, { zone: 'kitchen' });
 
 export default P.done({
   id: 'btr-oracle', look: 'oracle', ambience: 'apartment', floorMat: 'wood',
   bounds: [-10, -2, -11, 10, 6, 5],
-  env: { interior: true, sun: { dir: [1, 0.5, -0.25], color: '#fff4e4', intensity: 3.2 }, ambient: { sky: '#d8d8c4', ground: '#5a4c3c', intensity: 0.45, fill: 0.3 }, fog: { density: 0.003 }, vol: { density: 0.006, lights: 0.6 }, key: 0.13, bounce: 0.8, bloom: 0.06, reverb: 'room', grade: { sat: 0.95, contrast: 1.12, strength: 0.45, balance: [0.98, 1.02, 0.95] }, probes: [{ pos: [0, 1.5, 0], box: [-4, 0, -3, 4, 2.9, 3] }, { pos: [3.5, 1.5, -7], box: [1, 0, -9.6, 6.2, 2.75, -4.8] }, { pos: [-5, 1.5, -4.4], box: [-8.5, 0, -5.6, -1.9, 2.8, -3.2] }] },
+  env: { finish: { weather: 0.6, wear: 0.7, imperfect: 0.8 }, interior: true, sun: { dir: [1, 0.45, -0.25], color: '#ffe2bc', intensity: 3.6 }, ambient: { sky: '#d0d0c0', ground: '#5a4c3c', intensity: 0.25, fill: 0.1 }, fog: { density: 0.003 }, vol: { density: 0.006, lights: 0.6 }, key: 0.105, ev: [-1, 2], bounce: 0.8, gi: 0.55, fill: { key: 0.06, rim: 0.2 }, charLimit: 1.8, fxShare: 0.5, vignette: 0.4, bloom: 0.06, reverb: 'room', grade: { sat: 0.85, contrast: 1.14, strength: 0.4, balance: [0.95, 1.03, 0.98] }, probes: [{ pos: [0, 1.5, 0], box: [-4, 0, -3, 4, 2.9, 3] }, { pos: [3.5, 1.5, -7], box: [1, 0, -9.6, 6.2, 2.75, -4.8] }, { pos: [-5, 1.5, -4.4], box: [-8.5, 0, -5.6, -1.9, 2.8, -3.2] }] },
   anchors: {
     start: [-7.7, 0, -4.3, E], start2: [-8.0, 0, -3.9, E],
     greet: [-6.3, 0, -4.4, W], bench: [-5.6, 0, -5.25, S], bench_at: [-5.3, 0, -4.1, N],
@@ -121,5 +120,5 @@ export default P.done({
     tvscreen: { kind: 'tvscreen', pos: [1.4, 0.42, 2.33], yaw: N, size: [0.72, 0.54, 0.01], state: 1 },
   },
   emitters: [{ fx: 'dust_motes', pos: [1.5, 1.5, 0], size: [4, 2.5, 5] }, { fx: 'steam', pos: [3.49, 1.08, -9.4], scale: 0.2, opacity: 0.18, speed: 1.2, life: 1.6, perSec: 8 }],
-  variants: { dim: { look: 'matrix-interior', env: { dim: 0.6, grade: { sat: 0.85, strength: 0.5, balance: [0.95, 1.02, 0.97] } } } },
+  variants: { dim: { look: 'matrix-interior', env: { dim: 0.6, key: 0.06, ev: [-1.5, 1.2], grade: { sat: 0.85, strength: 0.5, balance: [0.95, 1.02, 0.97] } } } },
 });
