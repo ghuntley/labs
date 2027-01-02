@@ -72,7 +72,8 @@ try {
     await a.reload(); await screen(a, 'title');
     assert.match(await a.textContent('#record'), /1\/29 cleared/); assert.match(await a.textContent('#playsub'), /^2\./);
     await a.click('#chapters'); assert.equal(await a.locator('.ch').count(), 29); await snap(a, 'chapters');
-    await a.click('[data-ch="dojo"]'); await playing(a, 'dojo');
+    await a.click('[data-scenes="dojo"]'); await a.waitForSelector('[data-scene="0"]'); await snap(a, 'scenes');
+    await a.click('#chlist .back'); await a.click('[data-scenes="dojo"]'); await a.click('[data-scene="0"]'); await playing(a, 'dojo');
     // mouse look
     await range(a); await ev(a, () => { __MX__.settings.dragLook = true; });
     await a.mouse.move(600, 300); await a.mouse.down(); await a.mouse.move(720, 300, { steps: 6 }); await a.mouse.up();
