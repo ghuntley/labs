@@ -12,7 +12,7 @@ export const T = {
   shakeDecay: 1.6, shakeMaxM: 0.12, shakeMaxRad: 0.03,
   lineCharsPerSec: 15, lineMinSec: 1.4, linePadSec: 0.35, lineGapSec: 0.25,
   qteWindowSec: 1.6, qtePerfectSec: 0.25,
-  hintAfterSec: 45,
+  hintAfterSec: 45, hintCarrySec: 0.5,
   skipHoldSec: 0.6,
   slowEaseK: 10,
   subMinSec: 1.3, subReadCps: 18, subLingerSec: 0.3,

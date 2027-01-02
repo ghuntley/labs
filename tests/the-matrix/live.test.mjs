@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as N from '../../games/the-matrix/core/net.js';
 import { LinkSession, SparSession, SiegeSession, poseOf, lookOf, CLIP_IDS, LOOKS_IX } from '../../games/the-matrix/core/arena.js';
+import * as siegeKit from '../../games/the-matrix/combat/siege.js';
 import { CHAPTERS } from '../../games/the-matrix/core/chapters.js';
 import { Game, flush } from '../../games/the-matrix/core/game.js';
 import { makeEnv } from '../../games/the-matrix/core/headless.js';
@@ -87,7 +88,7 @@ test('sparring alone gives a training partner', async () => {
 });
 
 test('siege: shared foes fall for everyone and waves advance', async () => {
-  const a = new SiegeSession(), b = new SiegeSession({}, { who: 1 });
+  const a = new SiegeSession({}, { help: siegeKit }), b = new SiegeSession({}, { who: 1, help: siegeKit });
   const ga = await host(a, a.chapter('construct')); await host(b, b.chapter('construct'));
   const H = hub(N.siege, N.validArena, [a, b]); await H.step(15);
   assert.equal(H.w.ph, 1); assert.equal(a.foes.length, N.waveSize(0, 2)); assert.equal(b.foes.length, a.foes.length);
@@ -98,7 +99,7 @@ test('siege: shared foes fall for everyone and waves advance', async () => {
 });
 
 test('siege offline: the autopilot clears a wave', async () => {
-  const a = new SiegeSession(); const g = await host(a, a.chapter('dojo'), { auto: true });
+  const a = new SiegeSession({}, { help: siegeKit }); const g = await host(a, a.chapter('dojo'), { auto: true });
   for (let i = 0; i < 30 * 120 && a.best < 1; i++) { g.step(1 / 30); await flush(); a.update(1 / 30); }
   assert.equal(a.best, 1);
 });
@@ -153,7 +154,7 @@ test('sparring: unanswered claims land after the timeout', () => {
 });
 
 test('siege: crewmates carry their guns and revive the fallen', async () => {
-  const a = new SiegeSession(), b = new SiegeSession({}, { who: 1 });
+  const a = new SiegeSession({}, { help: siegeKit }), b = new SiegeSession({}, { who: 1, help: siegeKit });
   const ga = await host(a, a.chapter('construct')), gb = await host(b, b.chapter('construct'));
   ga.player.invulnerable = true;
   const H = hub(N.siege, N.validArena, [a, b]); await H.step(15);
