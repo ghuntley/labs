@@ -36,8 +36,8 @@ export default async ctx => {
 
 | member | purpose |
 | --- | --- |
-| `slug title query tierParam tiers hook path` | Static strings read before the page opens. `query` defaults to `trailer=1`, `tierParam` to `q`. `tiers: { min: 'minimal' }` renames tiers. `export const query = ({tier, gfx}) => '...'` builds it dynamically. `clock: true` replaces `performance.now` and `Date` with a stepped clock. |
-| `ready(ctx)`, `init(ctx)` | Wait for the hook; run once per page. |
+| `slug title query tierParam tiers hook path gfxParam gfxValues` | Static strings read before the page opens. `query` defaults to `trailer=1`, `tierParam` to `q`. `tiers: { min: 'minimal' }` renames tiers. `--gfx` always sets `?gfx=webgl\|webgpu`; if the game has a switch of its own, add `gfxParam: 'backend', gfxValues: { webgl: 'kit', webgpu: 'kit' }`. `export const query = ({tier, gfx}) => '...'` builds it dynamically. `clock: true` replaces `performance.now` and `Date` with a stepped clock. |
+| `ready(ctx)`, `init(ctx)` | Wait for the hook; run once per page. A factory may read `ctx.T` at once. If the game has no hook, add `export const waitForHook = false`. |
 | `load(shot, ctx)` | Open the scene. `shot.hud` and `shot.seed` are always set. |
 | `step(dt, {speed, draw}, ctx)`, `skip(sec, ctx)` | Advance. Return event names for `until`. |
 | `camera(fn, ctx)` | Install `fn(dt) -> pose`, or release with `null`. `ctx.nativePose(p)` gives THREE vectors under the usual names; `ctx.applyPose(cam, p)` sets a camera. |
@@ -47,21 +47,40 @@ export default async ctx => {
 | `clampCamera(from, to, ctx)` | Pull a derived camera in front of walls. |
 | `hud(on, ctx)`, `settle(ctx)`, `after(shot, ctx)` | Hooks around loading. |
 | `stats(ctx)`, `state(ctx)` | Extra numbers and state saved per shot. |
-| `capture({type, quality}, ctx)`, `grab` | Custom readback. `grab: 'canvas' \| 'page'`. |
-| `settleFrames`, `redraw(ctx)` | Frames drawn before a still, and how to redraw without advancing. |
+| `capture({type, quality, settle}, ctx)`, `grab` | Custom readback. Pass `settle` on to the engine; it is 0 for video frames. `grab: 'canvas' \| 'page'`. |
+| `settleFrames`, `redraw(ctx)` | Frames drawn before a still, and how to redraw without advancing when the kit engine does not draw the frame. |
+| `audio`, `say`, `cues` | Voice, music and effects for trailers. See [Audio](#audio). |
 | `scenes(ctx)` | Shot list for `survey`. |
 | `actions` | `{ name(args, ctx) }` for `actions` in shots. |
 | `css`, `reuse`, `rig` | Always-on CSS; shots per page; `{ forward, eyeUp, eyeFwd }` for odd rigs. |
 
-`ctx` has `T` (the hook), `g` (game), `view`, `engine`, `gfx3d`, `shot`, `t`, `events`, `tier`, `gfx`, `baseline`, `generic` (the defaults), `import(path)`, `url(path)`, `actors()`, `actor(name)`, `pose()`, `step()`, `skip()`, `idle()`, `v3()`, `cam` (vector helpers).
+`ctx` has `T` (the hook), `attempt` (0, then 1 on the first retry), `g` (game), `view`, `engine`, `gfx3d`, `shot`, `t`, `events`, `tier`, `gfx`, `baseline`, `generic` (the defaults), `import(path)`, `url(path)`, `actors()`, `actor(name)`, `pose()`, `step()`, `skip()`, `idle()`, `v3()`, `cam` (vector helpers).
 
-With a kit engine, studio calls `prepare()` and `cut()`, reads `stats()`, `capture()` and `readPixels()`, and feeds `setFocus` and `setSubject` from the shot camera. If the engine is hidden in a closure, implement `engine(ctx)` or set `window.__KIT__ = engine` under `?trailer=1`.
+With a kit engine, create it with `fixedStep: true` under `?trailer=1`. Studio finds `window.__KIT__`, calls `prepare()` and `cut()`, reads `stats()`, `capture()` and `readPixels()`, and feeds `setFocus` and `setSubject` from the shot camera. An embedded engine (`attachEngine`) is treated as the owner of the frame only with `post: true`; `engineCapture: true|false` and `engineFocus: false` override that. If skipped frames stub your renderer's `render`, call `engine.update(dt)` there so kit systems keep moving.
+
+### Audio
+
+```js
+audio: {
+  lines: () => [{ id, text, speaker, direction, file, offset, duration, byteOffset, byteLength }],
+  voice: id => ({ file: 'assets/voice/c01.bin', byteOffset: 25632, byteLength: 48000, duration: 11.9, text: '...' }),
+  music: (name, seconds) => ({ file: `assets/audio/${name}.mp3`, offset: 0.5, bpm: 120, loop: true }),
+  tracks: () => [{ id: 'theme', bpm: 120, duration: 90 }],
+  sfx: (cues, seconds) => ctx.T.mix(cues, seconds),   // cues: [{ t, name, gain, ...original fields }]
+},
+cues: () => ctx.T.cues(),                              // [{ t, name | n, gain | v }] or [{ t, voice: id }]
+say: (line, { delay, env, who }) => {},                // lip sync; env holds 50 loudness values a second
+```
+
+The fields are those of the face module's manifest. `offset` and `duration` are seconds. `byteOffset` and `byteLength` select one self-contained clip inside a pack. The older `{ offset, bytes, unit: 'bytes' }` is read the same way. Paths are relative to the game folder or the repo root. Instead of a file, return an `AudioBuffer`, encoded bytes, `{ pcm: Float32Array | Int16Array, rate, channels }`, or base64 16-bit PCM.
+
+A manifest at `tests/<slug>/v2/inventory/voices.jsonl` (also `voice.jsonl`, `lines.jsonl`, or the same names in `tests/<slug>/v2/` or `tests/<slug>/`) is found automatically, so `audio.lines` and `audio.voice` are then optional. Without `say`, studio drives `engine.services.face` when the kit's face module is installed.
 
 ## Shot list
 
 ```json
 {
-  "game": "red-rising", "adapter": "./adapter.mjs", "settle": 16,
+  "game": "red-rising", "adapter": "./adapter.mjs",
   "defaults": { "at": 1, "seed": 7 },
   "shots": [
     { "id": "lykos", "label": "Lykos", "group": "lykos", "tags": ["interior"], "scene": "2.3", "opts": { "until": "explore" }, "pick": 1 },
@@ -81,12 +100,12 @@ With a kit engine, studio calls `prepare()` and `cut()`, reads `stats()`, `captu
 | `pre` | Seconds simulated with the shot camera already bound. |
 | `hud seed size dpr tier query css hide` | Per-shot overrides. |
 | `device` | `phone`, `phone-landscape`, `tablet`, `tablet-landscape`, `desktop`. |
-| `settle` | Frames drawn before the still (TAA convergence). Default 16 on the kit engine, 2 otherwise. |
+| `settle` | Frames drawn before the still. Default 12 when the kit engine uses temporal antialiasing, otherwise 1–2. A value of 1 or 2 in a list is ignored on a temporal engine, since lists written for older renderers carry it; use `--settle` or `0` to force fewer. |
 | `setup(ctx)`, `each(ctx, t, dt)` | Code hooks in `.mjs` lists. They are serialised, so use only arguments and globals. |
 | `actions` | `[{ t, do, args }]`. |
 | `motion` | `{ dur, frames, fps, video, cols }` writes `<id>.strip.jpg` and optionally `<id>.mp4`. |
 | `speed` | Time scale during motion. |
-| `look exposure` | Kit engine look and exposure offset in stops. |
+| `look env exposure` | Kit engine look, environment and exposure offset in stops. |
 | `ref` | Reference image for review sheets. |
 | `pick` | `true` or an order number: include in the deliverable. |
 | `expect` | Flags to tolerate: `dark fog snow mono neon space sky dof same` or flag names. |
@@ -102,7 +121,7 @@ Angles are degrees, distances metres. Any number may be `[from, to]` or `{ keys:
 - `{ two: [a, b], side, angle, dist, height }`, `{ over: [a, b], side, dist }`
 - `{ game: true, push, zoom, offset, pan, tilt }`
 - `{ path: [{ t, pos, look, fov }], ease, curve }`, `{ native: ... }`, or `(t, ctx, u) => pose`
-- Common: `ease` (`smooth linear in out inout glide`), `dur`, `shake`, `free` (skip clamping), `damping`.
+- Common: `ease` (`smooth linear in out inout glide`), `dur`, `shake`, `free` (skip clamping), `damping`, `dof` (0..1; 0.5 is the kit engine's default strength), `aperture` (f-number).
 
 Actors: an id, `hero`, `speaker`, `foe`, `nearest`, or an index.
 
@@ -111,7 +130,9 @@ Actors: an id, `hero`, `speaker`, `foe`, `nearest`, or an index.
 `--tier high --size 1280x720 --gfx webgl|webgpu|auto --scale 0.5 --settle N --format png`
 `--baseline` (commit `13086b15`), `--rev <sha>` or `--root <checkout>` choose what is rendered.
 `--only a,b* --skip c --tag face --hud on|off --motion --video --jobs N --retries 2 --timeout 600 --reuse 10 --force --force-tier --strict --no-metrics --sheet --against <dir>`
-`--lock <dir>` reuses the camera poses recorded in another capture.
+`--lock <dir>` reuses the camera poses recorded in another capture. `--query k=v`, or `"query"` at the top of a list, adds URL parameters to every shot.
+
+Kit owners can capture the harness with `"game": "kit-harness", "demo": "cast"`; see `adapters/kit-harness/`.
 
 Output: `<id>.jpg`, `manifest.json`, `metrics.json`, `metrics.md`. Rerunning recaptures only what changed. Exit code 2 means some shots failed.
 

@@ -18,9 +18,8 @@ export function findAdapter(slug, repo) {
 export function adapterMeta(file) {
   if (!file) return {};
   const src = fs.readFileSync(file, 'utf8'), str = k => new RegExp(`(?:^|[\\s,{])${k}\\s*:\\s*(['"\`])([^'"\`]*)\\1`, 'm').exec(src)?.[2];
-  const meta = { slug: str('slug'), title: str('title'), query: str('query'), tierParam: str('tierParam'), hook: str('hook'), path: str('path') };
-  const tiers = /(?:^|[\s,{])tiers\s*:\s*(\{[^}]*\})/m.exec(src)?.[1];
-  if (tiers) try { meta.tiers = new Function(`return ${tiers}`)(); } catch {}
+  const meta = { slug: str('slug'), title: str('title'), query: str('query'), tierParam: str('tierParam'), gfxParam: str('gfxParam'), hook: str('hook'), path: str('path') };
+  for (const k of ['tiers', 'gfxValues']) { const v = new RegExp(`(?:^|[\\s,{])${k}\\s*:\\s*(\\{[^}]*\\})`, 'm').exec(src)?.[1]; if (v) try { meta[k] = new Function(`return ${v}`)(); } catch {} }
   const reuse = /(?:^|[\s,{])reuse\s*:\s*(\d+)/m.exec(src.replace(/\/\/.*$/gm, ''))?.[1]; if (reuse) meta.reuse = +reuse;
   const clock = /(?:^|[\s,{])clock\s*:\s*true/m.test(src); if (clock) meta.clock = true;
   const dyn = /export\s+(?:const|function)\s+query\b/.test(src); if (dyn) meta.dynQuery = true;
@@ -55,10 +54,14 @@ export async function resolveTarget(target, repo, o = {}) {
   return { slug, adapter, doc, listFile, meta: adapterMeta(adapter) };
 }
 
+const qs = q => (!q ? '' : typeof q === 'string' ? q.replace(/^[?&]/, '') : new URLSearchParams(q).toString());
+
 export function normalise(doc, o = {}) {
   const seen = new Set(), defs = doc.defaults || {};
   return (doc.shots || []).map((raw, i) => {
     const s = { ...defs, ...raw };
+    if (doc.demo !== undefined) s.demo ??= doc.demo;
+    if (doc.query) s.query = [qs(doc.query), qs(s.query)].filter(Boolean).join('&');
     if (defs.opts || raw.opts) s.opts = { ...(defs.opts || {}), ...(raw.opts || {}) };
     s.id = String(raw.id ?? slugify(raw.label || `shot-${i + 1}`));
     if (!/^[\w.-]+$/.test(s.id)) fail(`shot id "${s.id}" may only use letters, digits, dot, dash and underscore`);

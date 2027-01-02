@@ -31,6 +31,8 @@ export async function openStage({ root, slug, adapter, meta = {}, gfx = 'webgl',
       const p = new URLSearchParams(dyn ? dyn({ tier, gfx, shot, baseline }) : meta.query ?? 'trailer=1');
       if (tier && meta.tierParam !== '') for (const k of (meta.tierParam || 'q').split(',')) p.set(k, meta.tiers?.[tier] || tier);
       if (gfx && gfx !== 'auto' && !p.has('gfx')) p.set('gfx', gfx);
+      // A game's own backend switch, separate from the kit's ?gfx.
+      if (meta.gfxParam && gfx) { const v = meta.gfxValues ? meta.gfxValues[gfx] : gfx; if (v) p.set(meta.gfxParam, v); }
       for (const q of [query, shot?.query]) if (q) for (const [k, v] of new URLSearchParams(typeof q === 'string' ? q.replace(/^[?&]/, '') : q)) p.set(k, v);
       return p.toString();
     },
@@ -98,7 +100,7 @@ export class Session {
   run(fn, arg) { return this.call('run', fn.toString(), arg); }
   take() { const r = { errors: [...new Set(this.errors)], warnings: [...new Set(this.warnings)], missing: [...new Set(this.missing)] }; this.errors = []; this.warnings = []; this.missing = []; return r; }
 
-  async load(shot, o) { this.used++; this.mark = this.bytes; return this.call('open', packFns(shot), o); }
+  async load(shot, o) { this.used++; this.mark = this.bytes; return this.call('open', packFns(shot), { attempt: this.attempt || 0, ...o }); }
   async screenshot({ type = 'image/jpeg', quality = 0.92 } = {}) {
     const png = type === 'image/png';
     if (this.context.screenshot) return this.guard(this.context.screenshot({ type, quality }), 'screenshot');
@@ -135,6 +137,7 @@ export async function pool(stage, jobs, work, { parallel = 2, retries = 2, reuse
         const limit = reuse ?? s?.info?.reuse ?? 10;
         if (s && (s.key !== Session.key(q.job.view) || s.used >= limit || s.dead)) await drop();
         if (!s) { s = new Session(stage, { ...q.job.view, mode, own: ownBrowser }); await s.open(); }
+        s.attempt = q.tries;
         results.set(q.job.id, await work(s, q.job, q.tries));
       } catch (e) {
         const logs = s?.take();

@@ -4,7 +4,6 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import http from 'node:http';
 import { spawn, execFileSync } from 'node:child_process';
 import { has, exists, KIT } from '../tools/studio/lib/util.mjs';
 import { chromePath } from '../tools/studio/lib/browser.mjs';
@@ -22,8 +21,6 @@ test('capture, compare and loop end to end', { skip, timeout: 240000 }, async ()
   const ok = async (...a) => { const r = await cli(...a); assert.equal(r.code, 0, r.out); return r.out; };
   const json = f => JSON.parse(fs.readFileSync(f, 'utf8'));
   const look = l => fs.writeFileSync(path.join(root, 'games/fixture/look.js'), `export const LOOK = ${JSON.stringify(l)};\n`);
-  let hits = 0; const flaky = http.createServer((q, s) => { s.writeHead(hits++ ? 200 : 500, { 'access-control-allow-origin': '*' }).end('x'); }).listen(0);
-  await new Promise(r => flaky.once('listening', r));
   try {
     const small = ['--size', '320x180', '--jobs', '2'];
     await ok('capture', 'shots.json', path.join(tmp, 'a'), '--baseline', ...small);
@@ -39,12 +36,12 @@ test('capture, compare and loop end to end', { skip, timeout: 240000 }, async ()
     const extra = path.join(root, 'extra.json');
     fs.writeFileSync(extra, JSON.stringify({ game: 'fixture', adapter: './adapter.mjs', shots: [
       { id: 'one', scene: 'one', at: 0.5 }, { id: 'mov', scene: 'two', cam: { orbit: 'ann', angle: [0, 90] }, motion: { dur: 0.5, frames: 3, video: true, fps: 10 }, actions: [{ t: 0, do: 'jump', args: 1 }] },
-      { id: 'flaky', scene: 'x', opts: { flaky: `http://127.0.0.1:${flaky.address().port}/` } }, { id: 'bad', scene: 'broken' }] }));
-    const r = await cli('capture', extra, path.join(tmp, 'b'), '--retries', '1', '--reuse', '5', '--settle', '4', ...small);
+      { id: 'flaky', scene: 'x', opts: { failFirst: true } }, { id: 'bad', scene: 'broken' }] }));
+    const r = await cli('capture', extra, path.join(tmp, 'b'), '--retries', '1', '--settle', '4', ...small);
     assert.equal(r.code, 2, r.out); assert.match(r.out, /retry flaky/);
     const B = json(path.join(tmp, 'b/manifest.json'));
     assert.ok(B.shots[1].motion.video && exists(path.join(tmp, 'b/mov.strip.jpg'))); assert.equal(B.shots[1].settled, 4); assert.ok(B.shots[1].state.t >= 1);
-    assert.ok(B.shots[2].file); assert.match(B.shots[3].failed, /no such scene/);
+    assert.ok(B.shots[2].file); assert.equal(B.shots[2].retries, 1); assert.match(B.shots[3].failed, /no such scene/);
     const M = JSON.parse((await ok('metrics', path.join(tmp, 'b'), '--baseline', path.join(tmp, 'a'), '--json')).replace(/^[^{]*/, ''));
     assert.ok(M.shots[0].diff.ssim > 0.99, 'deterministic');
 
@@ -68,5 +65,5 @@ test('capture, compare and loop end to end', { skip, timeout: 240000 }, async ()
     await ok('loop', 'review', path.join(tmp, 'review.jpg'));
     await ok('compare', path.join(tmp, 'a'), st.frames, path.join(tmp, 'x-comparison.jpg'), '--width', '1200');
     assert.ok(fs.statSync(path.join(tmp, 'x-comparison.jpg')).size > 10000);
-  } finally { flaky.close(); fs.rmSync(tmp, { recursive: true, force: true }); }
+  } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
 });

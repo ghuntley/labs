@@ -39,7 +39,7 @@ export default async ctx => {
     // Named triggers usable from shots and trailers: { "do": "wave" }
     actions: {},
 
-    // Trailer audio. Without these, the hook's mix()/audio()/sfx()/music() are used.
+    // Trailer audio. Without these, the hook's mix()/audio()/sfx()/music() and a voices.jsonl manifest are used.
     // audio: {
     //   lines: () => [...],                       // [{ id, text, speaker, file, offset, duration, byteOffset, byteLength }]
     //   voice: line => ({ file: 'assets/voice/c01.bin', byteOffset: 0, byteLength: 9000, text: '...' }),

@@ -232,6 +232,7 @@ export function makeCamera(spec, env = {}) {
     if (typeof spec === 'function') p = { roll: 0, dof: 0, fov: 45, ...spec(t, env.ctx, u) };
     else {
       p = evalSpec(spec, tt, u);
+      if (spec.aperture !== undefined || spec.fstop !== undefined) p.aperture = anim(spec.aperture ?? spec.fstop, u, undefined, tt);
       if (spec.focus !== undefined) p.focus = typeof spec.focus === 'string' ? dist(p.pos, actor(spec.focus).head) : anim(spec.focus, u, undefined, tt);
       if (spec.shake) {
         const k = anim(spec.shake, u, 0, tt), L = dist(p.pos, p.look), f = spec.shakeHz || 1;

@@ -1,6 +1,7 @@
 // Runs inside the game page. Wraps the game's ?trailer=1 hook and the per-game adapter
 // behind one interface that the node side drives through window.studio.
 import * as C from '../shared/camera.mjs';
+import { audioRef, isAudioPath } from '../shared/audio.mjs';
 
 const S = window.__studio;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -161,21 +162,25 @@ const unb64 = s => { if (Uint8Array.fromBase64) return Uint8Array.fromBase64(s);
 // Normalises the many shapes game hooks return audio in.
 export function toAudio(a, def = {}) {
   if (a == null) return null;
-  if (typeof a === 'string') return /\.(mp3|ogg|opus|wav|m4a|webm|flac|bin|aac)(\?|$)/i.test(a) && a.length < 500 ? { file: a } : { pcm: unb64(a), format: 's16', channels: def.channels || 2, rate: def.rate || 48000 };
+  if (typeof a === 'string') return isAudioPath(a) ? { file: a } : { pcm: unb64(a), format: 's16', channels: def.channels || 2, rate: def.rate || 48000 };
   if (typeof AudioBuffer !== 'undefined' && a instanceof AudioBuffer) {
     const ch = Math.min(2, a.numberOfChannels), f = new Float32Array(a.length * ch);
     for (let c = 0; c < ch; c++) { const d = a.getChannelData(c); for (let i = 0; i < a.length; i++) f[i * ch + c] = d[i]; }
     return { pcm: new Uint8Array(f.buffer), format: 'f32', channels: ch, rate: a.sampleRate };
   }
   if (a instanceof ArrayBuffer) return { bytes: new Uint8Array(a) };
+  if (a instanceof Uint8Array) return { bytes: a };
   if (ArrayBuffer.isView(a) || Array.isArray(a)) a = { pcm: a };
   const { pcm, data, bytes, samples, ...meta } = a;
-  if (a.file || a.url) return { ...meta, file: a.file || a.url };
+  const ref = audioRef(a);
+  if (ref) { delete ref.pcm; delete ref.data; delete ref.samples; if (ref.bytes !== undefined) delete ref.bytes; return ref; }
   if (bytes) return { ...meta, bytes: typeof bytes === 'string' ? unb64(bytes) : bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes.buffer || bytes, bytes.byteOffset || 0, bytes.byteLength) };
   let p = pcm ?? data ?? samples; const rate = a.rate || a.sr || a.sampleRate || def.rate || 48000;
   if (Array.isArray(p)) p = Float32Array.from(p);
   if (typeof p === 'string') return { ...meta, pcm: unb64(p), format: a.format || 's16', channels: a.channels || def.channels || 1, rate };
   if (p instanceof Float32Array) return { ...meta, pcm: new Uint8Array(p.buffer, p.byteOffset, p.byteLength), format: 'f32', channels: a.channels || def.channels || 1, rate };
+  if (p instanceof ArrayBuffer) return { ...meta, bytes: new Uint8Array(p) };
+  if (p instanceof Uint8Array) return { ...meta, bytes: p };
   if (p instanceof Int16Array) return { ...meta, pcm: new Uint8Array(p.buffer, p.byteOffset, p.byteLength), format: 's16', channels: a.channels || def.channels || 1, rate };
   throw new Error('unrecognised audio result');
 }
@@ -222,7 +227,7 @@ function generic(ctx) {
       if (typeof t.dry === 'function' && t.dry.length >= 1) return t.dry(fn);
       const g = ctx.gfx3d, e = ctx.engine;
       const host = g.host && typeof g.host.render === 'function' && !(e && !e.embedded && A.dry !== 'host') ? g.host : null;
-      if (host) { const r = host.render, own = Object.hasOwn(host, 'render'); host.render = function () { g.camera?.updateMatrixWorld?.(); }; try { return settleAfter(fn(), () => { if (own) host.render = r; else delete host.render; }); } catch (err) { if (own) host.render = r; else delete host.render; throw err; } }
+      if (host) { const r = host.render, own = Object.hasOwn(host, 'render'); host.render = function (dt) { g.camera?.updateMatrixWorld?.(); if (e && typeof e.update === 'function') { if (e.time === S.dryT) e.update(typeof dt === 'number' && dt < 1 ? dt : S.dryDt || 0); S.dryT = e.time; } }; S.dryT = e?.time; try { return settleAfter(fn(), () => { if (own) host.render = r; else delete host.render; }); } catch (err) { if (own) host.render = r; else delete host.render; throw err; } }
       if (e?.impl?.render && !e.embedded) { const r = e.impl.render; e.impl.render = function () { for (const s of e.systems) if (s.__studio) s.beforeRender(e); e.camera?.updateMatrixWorld(); }; const back = () => { e.impl.render = r; }; try { return settleAfter(fn(), back); } catch (err) { back(); throw err; } }
       S.mute = true; const back = () => { S.mute = false; };
       try { return settleAfter(fn(), back); } catch (err) { back(); throw err; }
@@ -283,28 +288,37 @@ export async function start(cfg) {
     },
   };
   window.studio = ctx;
-  if (cfg.adapter) {
-    const m = await import(cfg.adapter);
-    A = m.default || m.adapter || m;
-    if (typeof A === 'function') A = await A(ctx);
-  }
-  ctx.A = A;
   const G = generic(ctx); ctx.generic = G;
   const call = (k, ...a) => (A[k] ? A[k](...a, ctx) : G[k]?.(...a));
 
-  // Wait for the hook.
-  const t0 = S.realNow();
-  const ready = () => { if (A.ready) return A.ready(ctx); const t = ctx.T; return isObj(t) && get(t, 'ready') !== false; };
-  while (!(await ready())) {
-    const scr = document.body?.dataset.screen;
-    if (scr === 'error' || scr === 'fail' || scr === 'nogl') throw new Error('game failed to start: ' + (document.body.innerText || '').trim().slice(0, 300));
-    if (S.realNow() - t0 > (cfg.bootMs || 240000)) throw new Error(`timed out waiting for ${A.hook || 'window.__TRAILER__'}${S.errors.length ? ': ' + S.errors[0] : ''}`);
-    await sleep(100);
+  const waitFor = async (ready, limit = cfg.bootMs || 240000, soft = false) => {
+    const s0 = S.realNow();
+    while (!(await ready())) {
+      const scr = document.body?.dataset.screen;
+      if (scr === 'error' || scr === 'fail' || scr === 'nogl') throw new Error('game failed to start: ' + (document.body.innerText || '').trim().slice(0, 300));
+      if (S.realNow() - s0 > limit) { if (soft) return false; throw new Error(`timed out waiting for ${A.hook || cfg.hook || 'window.__TRAILER__'}${S.errors.length ? ': ' + S.errors[0] : ''}`); }
+      await sleep(100);
+    }
+    return true;
+  };
+  const hookUp = () => { const t = ctx.T; return isObj(t) && get(t, 'ready') !== false; };
+  if (cfg.adapter) {
+    const m = await import(cfg.adapter);
+    A = m.default || m.adapter || m;
+    if (typeof A === 'function') {
+      // Factories usually grab the hook straight away, so let it appear first.
+      const f = A; A = {};
+      if (m.waitForHook !== false) await waitFor(() => hookUp() || !!get(ctx.T, 'error'), typeof m.waitForHook === 'number' ? m.waitForHook : Math.min(cfg.bootMs || 60000, 60000), true);
+      A = (await f(ctx)) || {};
+    }
   }
+  ctx.A = A;
+  await waitFor(() => (A.ready ? A.ready(ctx) : hookUp()));
 
   // ---------------------------------------------------------------- graphics discovery
   let engine, gfx;
   Object.defineProperty(ctx, 'engine', { get() {
+    if (engine?.fallingBack && window.__KIT__ && window.__KIT__ !== engine) { engine = undefined; gfx = null; }
     if (engine !== undefined) return engine;
     engine = (A.engine ? A.engine(ctx) : null) || [window.__KIT__, window.__kit__, window.KIT?.engine, window.kit, window.engine].find(isEngine) || [window.__KIT_ENGINE__, ...S.renderers.map(r => r.__kitEngine || r.kitEngine || r.userData?.engine), ...S.scenes.slice(-50).map(r => r.deref()?.userData?.engine)].find(isEngine) || search([ctx.T, ctx.view], isEngine, 4) || null;
     return engine;
@@ -336,7 +350,7 @@ export async function start(cfg) {
     return { host, renderer, scene, camera, canvas };
   };
   Object.defineProperty(ctx, 'gfx3d', { get: () => (gfx ||= discover()) });
-  ctx.rediscover = () => { gfx = null; if (!engine) engine = undefined; return ctx.gfx3d; };
+  ctx.rediscover = () => { gfx = null; if (!engine || A.engine || (window.__KIT__ && window.__KIT__ !== engine && isEngine(window.__KIT__))) engine = undefined; return ctx.gfx3d; };
   const V3 = a => { const c = ctx.gfx3d.camera; const K = c?.position?.constructor || ctx.T?.THREE?.Vector3; return K ? new K(a[0], a[1], a[2]) : { x: a[0], y: a[1], z: a[2] }; };
   ctx.v3 = V3;
   ctx.nativePose = p => { const pos = V3(p.pos), look = V3(p.look); return { pos, look, p: pos, l: look, at: look, target: look, fov: p.fov, roll: C.rad(p.roll || 0), dof: p.dof || 0, focus: p.focus, aperture: p.dof || 0, k: 1e6 }; };
@@ -345,7 +359,7 @@ export async function start(cfg) {
     if (cam.parent && !cam.parent.isScene) { const v = V3(p.pos); cam.parent.updateMatrixWorld(); cam.position.copy(cam.parent.worldToLocal(v)); } else cam.position.set(p.pos[0], p.pos[1], p.pos[2]);
     cam.up.set(0, 1, 0); cam.lookAt(p.look[0], p.look[1], p.look[2]);
     if (p.roll) cam.rotateZ(C.rad(p.roll));
-    if (cam.isPerspectiveCamera && p.fov) cam.fov = p.fov;
+    if (cam.isPerspectiveCamera && p.fov) { cam.fov = p.fov; if (p.focus < 2 && cam.near > 0.05) cam.near = 0.05; }
     if (cam.view?.enabled) cam.clearViewOffset();
     cam.updateProjectionMatrix(); cam.updateMatrixWorld(true);
   };
@@ -386,14 +400,16 @@ export async function start(cfg) {
   ctx.step = async (dt, { speed = 1, draw = true } = {}) => {
     if (S.vt !== undefined) S.vt += dt * 1000;
     actorCache = null;
+    S.dryDt = dt * speed;
     const r = await call('step', dt, { speed, draw });
+    if (talkers.length) talk(dt * speed);
     ctx.gt += dt * speed; note(r); actorCache = null;
     return r;
   };
   ctx.skip = async sec => {
     if (!(sec > 0)) return;
     const g0 = ctx.gt;
-    if (A.skip || (!A.step && typeof ctx.T?.skip === 'function')) { if (S.vt !== undefined) S.vt += sec * 1000; await call('skip', sec); ctx.gt = g0 + sec; }
+    if (A.skip || (!A.step && typeof ctx.T?.skip === 'function')) { if (S.vt !== undefined) S.vt += sec * 1000; await call('skip', sec); ctx.gt = g0 + sec; if (talkers.length) talk(sec); }
     else await G.skip(sec);
     actorCache = null;
   };
@@ -408,7 +424,7 @@ export async function start(cfg) {
   function forceCam() {
     const { host, camera } = ctx.gfx3d, e = ctx.engine;
     const apply = () => { if (camFn) { const p = evalCam(1 / 60); if (p) ctx.applyPose(ctx.gfx3d.camera, p); } };
-    if (e && !e.embedded && typeof e.add === 'function') { const sys = e.add({ __studio: true, beforeRender: apply }); undo.push(() => e.remove?.(sys)); camMode = 'engine'; return; }
+    if (e && ownsFrame() && typeof e.add === 'function') { const sys = e.add({ __studio: true, beforeRender: apply }); undo.push(() => e.remove?.(sys)); camMode = 'engine'; return; }
     if (host && typeof host.render === 'function') {
       const r = host.render, own = Object.hasOwn(host, 'render');
       host.render = function (...a) { apply(); return r.apply(this, a); };
@@ -445,13 +461,14 @@ export async function start(cfg) {
     }
     if (!ok) forceCam();
     if (ctx.view && 'snap' in ctx.view) ctx.view.snap = true;
-    if (e?.impl && A.engineFocus !== false) {
+    if (e?.impl && A.engineFocus !== false && ownsFrame()) {
       // Drive the kit's depth of field and subject metering from the pose.
       const subject = isObj(spec) && (spec.face !== undefined || spec.over || spec.subject);
       let on = false;
       const lens = () => {
         const p = lastPose; if (!p) return;
-        if (p.dof > 0) { e.impl.setFocus?.({ distance: p.focus, strength: p.dof, ...(p.aperture ? { aperture: p.aperture } : {}) }); on = true; }
+        // dof 0..1 maps onto the engine's strength, where 1 is its default look.
+        if (p.dof > 0 || (p.aperture && spec.dof === undefined)) { e.impl.setFocus?.({ distance: p.focus, strength: Math.min(2, (p.dof || 0.5) * 2), aperture: p.aperture || 2.8 }); on = true; }
         else if (on) { e.impl.setFocus?.(null); on = false; }
         if (subject) e.impl.setSubject?.(V3(p.look));
       };
@@ -467,7 +484,9 @@ export async function start(cfg) {
   // ---------------------------------------------------------------- readback
   let scratch = null;
   const scratch2d = (w, h) => { if (!scratch) scratch = document.createElement('canvas'); if (scratch.width !== w || scratch.height !== h) { scratch.width = w; scratch.height = h; } return scratch; };
-  const engineCap = () => { const e = ctx.engine; return e?.impl?.capture && !e.embedded && A.engineCapture !== false ? e.impl : null; };
+  // Does the kit engine draw the final frame? Embedded engines do only when they run the post chain.
+  const ownsFrame = () => { const e = ctx.engine; if (!e?.impl) return false; if (A.engineCapture !== undefined) return !!A.engineCapture; return !e.embedded || !!(e.impl.mode?.post ?? e.options?.post); };
+  const engineCap = () => (ownsFrame() && ctx.engine.impl.capture ? ctx.engine.impl : null);
   const custom = () => A.capture || (engineCap() ? (o => engineCap().capture(o.type, { quality: o.quality, settle: o.settle || 0 })) : null);
   async function toCanvas(r) {
     if (r instanceof HTMLCanvasElement || (window.OffscreenCanvas && r instanceof OffscreenCanvas)) return r;
@@ -480,12 +499,14 @@ export async function start(cfg) {
   }
   // Games often probe a throwaway context and release it, so only the live one counts.
   const liveGL = () => { const c = ctx.gfx3d.canvas; return S.contexts.find(x => x.gl.canvas === c)?.gl || null; };
-  const lost = () => !!liveGL()?.isContextLost();
+  const lost = () => !!liveGL()?.isContextLost() || !!ctx.engine?.impl?.contextLost || !!ctx.engine?.fallingBack;
   const sync = () => { const gl = liveGL(); if (gl && !gl.isContextLost()) { const px = new Uint8Array(4); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); } };
   // Must be called in the same task as the draw for canvases without preserveDrawingBuffer.
   async function grab({ type = 'image/jpeg', quality = 0.92, converge = 0 } = {}) {
     const cu = custom();
     if (cu) {
+      // Reuse the frame already drawn when nothing more has to converge.
+      if (!converge && !A.capture && engineCap()?.readPixels && ctx.engine.fixedStep) { const r = await engineCap().readPixels({ settle: 0 }); if (r?.data) return (await toCanvas(r)).toDataURL(type, quality); }
       const r = await cu({ type, quality, settle: converge }, ctx);
       if (typeof r === 'string' && r.startsWith('data:' + type)) return r;
       if (r instanceof Blob && r.type === type) return `data:${type};base64,` + b64(new Uint8Array(await r.arrayBuffer()));
@@ -500,8 +521,8 @@ export async function start(cfg) {
     const cu = custom();
     if (cu) {
       const im = !A.capture && engineCap();
-      if (im?.readPixels) { const r = await im.readPixels(); if (r?.data && r.width) return { width: r.width, height: r.height, data: new Uint8Array(r.data.buffer, r.data.byteOffset, r.width * r.height * 4) }; }
-      const r = await cu({ type: A.capture ? 'raw' : 'image/png', quality: 1 }, ctx);
+      if (im?.readPixels) { const r = await im.readPixels({ settle: 0 }); if (r?.data && r.width) return { width: r.width, height: r.height, data: new Uint8Array(r.data.buffer, r.data.byteOffset, r.width * r.height * 4) }; }
+      const r = await cu({ type: A.capture ? 'raw' : 'image/png', quality: 1, settle: 0 }, ctx);
       if (r?.data && r.width) return { width: r.width, height: r.height, data: new Uint8Array(r.data.buffer, r.data.byteOffset, r.width * r.height * 4) };
       const c = await toCanvas(r), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
       return { width: c.width, height: c.height, data: new Uint8Array(d.buffer) };
@@ -563,15 +584,18 @@ export async function start(cfg) {
       const calls = alias(es, 'calls', 'drawCalls', 'draws', 'render.calls'), tris = alias(es, 'tris', 'triangles', 'render.triangles', 'render.tris');
       let tex = alias(es, 'texMB', 'textureMB', 'texturesMB', 'mem.texMB', 'memory.texMB');
       const tb = alias(es, 'texBytes', 'textureBytes', 'texturesBytes', 'mem.tex', 'memory.textures', 'bytes.tex'); if (tex === undefined && tb > 4096) tex = tb / 1048576;
-      if (!ctx.engine.embedded) {
-        if (calls) { out.calls = calls; out.mainCalls = calls; }
-        if (tris) { out.tris = tris; out.mainTris = tris; }
-        for (const k of ['shadowCalls', 'targetMB', 'geoMB', 'lights', 'cpuMs', 'exposure']) if (typeof es[k] === 'number') out[k] = +es[k].toFixed(2);
+      if (ownsFrame()) {
+        // The gl engine counts its main pass only; what was measured at the API covers every pass.
+        if (calls && !S.frame.calls) { out.calls = calls + (es.shadowCalls || 0); out.tris = tris || 0; }
+        const mp = S.passes.filter(p => p.camera === ctx.engine.camera && p.scene === ctx.engine.scene).sort((a, b) => b.calls - a.calls)[0];
+        if (mp?.calls) { out.mainCalls = mp.calls; out.mainTris = Math.round(mp.tris); } else if (calls) { out.mainCalls = calls; out.mainTris = tris; }
+        if (out.passes >= 256) delete out.passes;
+        for (const k of ['shadowCalls', 'targetMB', 'geoMB', 'lights', 'exposure']) if (typeof es[k] === 'number') out[k] = +es[k].toFixed(2);
       }
-      if (tex && !ctx.engine.embedded) out.texMB = +tex.toFixed(1);
+      if (tex && ownsFrame()) out.texMB = +tex.toFixed(1);
       out.engine = plain(es);
     }
-    if (A.stats) try { Object.assign(out, A.stats(ctx)); } catch (e) { ctx.warn('stats(): ' + e.message); }
+    if (A.stats) try { const x = A.stats(ctx) || {}; for (const [k, v] of Object.entries(x)) if (v !== undefined && !(k === 'frameMs' || k === 'fps')) out[k] = v; } catch (e) { ctx.warn('stats(): ' + e.message); }
     return out;
   }
 
@@ -590,10 +614,30 @@ export async function start(cfg) {
   async function act(a) {
     const f = typeof a.do === 'function' ? a.do : A.actions?.[a.do];
     if (f) return typeof a.do === 'function' ? f(ctx, a.args || {}) : f(a.args ?? {}, ctx);
-    if (a.do === 'say' && A.say) return A.say(a.args, { delay: 0, ...(a.args || {}) }, ctx);
+    if (a.do === 'say') {
+      const { delay = 0, env, who, ...line } = isObj(a.args) ? a.args : { id: a.args };
+      const q = line.line ?? (line.file || line.text ? line : line.id);
+      if (A.say) { try { return await A.say(q, { ...line, who, delay, env }, ctx); } catch (e) { if (!ctx.engine?.services?.face) { ctx.warn('say: ' + e.message); return; } } }
+      return kitSay({ ...line, id: line.id ?? line.line }, { delay, env, who });
+    }
     if (a.do === 'call') { const [name, ...args] = [].concat(a.args); return ctx.T[name](...args); }
     if (typeof ctx.T?.[a.do] === 'function') return ctx.T[a.do](...(Array.isArray(a.args) ? a.args : a.args === undefined ? [] : [a.args]));
     throw new Error(`unknown action "${a.do}"`);
+  }
+  // Lip sync through the kit's face module when the adapter has no say().
+  let talkers = [];
+  function kitSay(line, { delay, env, who }) {
+    const face = ctx.engine?.services?.face; if (!face) return;
+    const a = ctx.actor(who ?? line.speaker) || (who === undefined ? null : ctx.actor('speaker'));
+    const f = a?.figure || a?.root?.userData?.figure; if (!f) { ctx.warn(`say: no figure for "${who ?? line.speaker}"`); return; }
+    const p = f.performer || face.performer?.(f); if (!p?.sync) return;
+    const dur = line.duration || (env ? env.length / 50 : 2), k = { p, id: line.id ?? 'line', t: -delay, dur, opts: { text: line.text, duration: dur, direction: line.direction } };
+    if (env?.length && !face.has?.(k.id)) k.opts.audio = () => env[Math.max(0, Math.floor(k.t * 50))] || 0;
+    talkers.push(k); return dur;
+  }
+  function talk(dt) {
+    for (const k of talkers) { k.t += dt; try { if (k.t > k.dur) k.p.sync(null); else if (k.t >= 0) k.p.sync(k.id, k.t, k.opts); } catch (e) { ctx.warn('say: ' + e.message); k.t = Infinity; } }
+    talkers = talkers.filter(k => k.t <= k.dur);
   }
   const fire = async t => { for (let i = 0; i < actions.length; i++) if (!fired.has(i) && (actions[i].t || 0) <= t + 1e-6) { fired.add(i); await act(actions[i]); } };
   // Some hooks return the whole log each time, others empty it.
@@ -609,8 +653,10 @@ export async function start(cfg) {
   async function open(packed, o = {}) {
     const shot = unpack(packed);
     releaseCam();
-    Object.assign(ctx, { shot, t: 0, gt: 0, events: {}, log: [], mem: {}, warnings: [], width: innerWidth, height: innerHeight });
+    Object.assign(ctx, { shot, attempt: o.attempt || 0, t: 0, gt: 0, events: {}, log: [], mem: {}, warnings: [], width: innerWidth, height: innerHeight });
     actorCache = null; fired = new Set(); cueList = []; clip = null; cueBase = 0;
+    for (const k of talkers) try { k.p.sync(null); } catch {}
+    talkers = [];
     const css = (shot.css || '') + [].concat(shot.hide || []).map(s => `${s}{display:none!important}`).join('');
     style('__studio_shot', css);
     const seed = typeof shot.seed === 'number' ? shot.seed : [...String(shot.seed ?? 7)].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0, 2166136261);
@@ -652,7 +698,13 @@ export async function start(cfg) {
     await ctx.idle(60, o.idleMax ?? 60000);
     if (A.settle) await A.settle(ctx);
     const eng = ctx.engine;
+    if (eng && !eng.fixedStep && ownsFrame() && A.fixedStep !== false) {
+      // Without fixedStep the engine meters asynchronously and may scale resolution down.
+      eng.fixedStep = true; eng.resize?.(eng.width, eng.height, eng.dpr);
+      ctx.warn('engine was created without fixedStep; pass fixedStep: true to createEngine under ?trailer=1');
+    }
     if (eng?.impl?.prepare && A.prepare !== false) await eng.impl.prepare();
+    if (eng && shot.env && !A.ownsLook) eng.setEnvironment?.(shot.env);
     if (eng && shot.look) eng.impl?.setLook?.(shot.look);
     if (eng?.post && shot.exposure !== undefined) eng.post.exposure = shot.exposure; else if (eng?.post && ctx._exposed) eng.post.exposure = 0;
     ctx._exposed = shot.exposure !== undefined;
@@ -665,7 +717,11 @@ export async function start(cfg) {
     ctx.t = 0;
     await fire(0);
     if (eachFn) await eachFn(ctx, 0, 0);
-    if (eng?.impl?.cut) { if (camFn) await ctx.step(1 / 60, { draw: false }); eng.impl.cut(); }
+    if (eng?.impl?.cut) {
+      // Land the camera first so level of detail and culling follow it.
+      if (camFn) { if (camMode === 'engine') ctx.applyPose(eng.camera, lastPose); await ctx.step(1 / 60, { draw: false }); }
+      eng.impl.cut();
+    }
     drainCues();
     ctx.gt0 = ctx.gt;
     return { loadMs: Math.round(loadMs), advanced: +advanced.toFixed(2), loaded: plain(loaded), camMode };
@@ -682,37 +738,43 @@ export async function start(cfg) {
     return ms;
   }
   // Frames drawn before a still so temporal antialiasing, exposure and history effects converge.
-  const defaultSettle = () => A.settleFrames ?? cfg.settle ?? (ctx.engine && !ctx.engine.embedded ? 16 : 2);
+  const temporal = () => { const im = engineCap(); if (!im) return false; const F = im.features; if (!F) return true; return /taa|traa|tsr|taau/i.test(String(F.aa)) || F.aa === true || !!F.taau; };
+  const defaultSettle = () => { if (A.settleFrames !== undefined) return A.settleFrames; if (temporal()) return 12; const F = engineCap()?.features; return F ? (F.ao || F.ssr ? 2 : 1) : 2; };
   // Redraws the current moment without advancing the game.
   async function hold(n) {
-    const e = ctx.engine;
-    if (A.redraw) { for (let i = 0; i < n; i++) await A.redraw(ctx); return; }
-    if (e && !e.embedded && e.impl?.render) { for (let i = 0; i < n; i++) { for (const s of e.systems) s.beforeRender?.(e); e.impl.render(0); } return; }
+    const im = engineCap();
+    if (A.redraw && !im) { for (let i = 0; i < n; i++) await A.redraw(ctx); return; }
+    if (im?.readPixels) { await im.readPixels({ settle: n }); return; }
+    if (im) { await im.capture('image/jpeg', { quality: 0.1, settle: n }); return; }
     const keep = ctx.t;
     for (let i = 0; i < n; i++) { await drawFrame(1 / 60, 0); ctx.t = keep; }
   }
 
   // Renders the still for the open shot.
   async function still(o = {}) {
-    const n = Math.max(1, Math.round(o.settle ?? ctx.shot.settle ?? defaultSettle()));
     const im = !A.capture && engineCap();
-    const mode0 = () => grabMode(o.grab);
-    // Two ordinary frames let lazily created things and the camera land.
-    const lead = Math.min(n, 2);
+    const asked = o.settle ?? ctx.shot.settle ?? o.listSettle;
+    let n = Math.max(im ? 0 : 1, Math.round(asked ?? defaultSettle()));
+    // Lists written for a game's old renderer often say settle: 1. On a temporal engine that would
+    // switch antialiasing off, so only --settle, settleFrames or an explicit 0 go below 3 there.
+    if (im && o.settle === undefined && asked > 0 && asked < 3 && temporal() && A.settleFrames === undefined) n = defaultSettle();
+    // Ordinary frames let lazily created things and the camera land.
+    const lead = im ? 1 : Math.min(n, 2);
     for (let i = 0; i < lead - 1; i++) { const keep = ctx.t; await tick(1 / 60, true); ctx.t = keep; if (S.pending > 0) await ctx.idle(100, 30000); }
     await ctx.idle(30, 20000); sync();
     const keep = ctx.t; let ms = await tick(1 / 60, true); ctx.t = keep;
-    if (lost()) throw new Error('WebGL context lost');
-    const mode = mode0(), extra = n - lead, frame = { ...S.frame }, passes = S.passes;
+    if (lost()) throw new Error('graphics context lost');
+    const mode = grabMode(o.grab), extra = im ? n : n - lead, frame = { ...S.frame }, passes = S.passes;
     let data = null;
     const s = S.realNow();
     if (mode === 'canvas') {
-      if (extra > 0 && !(im && !A.redraw)) await hold(extra);
-      data = await grab({ ...o, converge: im && !A.redraw ? extra : 0 });
+      if (extra > 0 && !im) await hold(extra);
+      if (im && extra > 0) { sync(); ms += S.realNow() - s; }
+      data = await grab({ ...o, converge: im ? extra : 0 });
       if (!extra) ms += S.realNow() - s;
     } else { sync(); ms += S.realNow() - s; if (extra > 0) await hold(extra); }
     Object.assign(S.frame, frame); S.passes = passes;
-    if (lost()) throw new Error('WebGL context lost');
+    if (lost()) throw new Error('graphics context lost');
     return { mode, data, frameMs: Math.round(ms), settled: n, ...report() };
   }
   function grabMode(want) {
@@ -733,11 +795,12 @@ export async function start(cfg) {
   // Frames are produced in order; `from` fast-forwards deterministically.
   async function beginClip(o) {
     const fps = o.fps || 60, n = o.frames;
-    clip = { fps, n, i: 0, o, map: [0], cues: [], warm: o.warm ?? (ctx.engine && !ctx.engine.embedded ? 8 : 0) };
+    clip = { fps, n, i: 0, o, map: [0], cues: [], warm: o.warm ?? (temporal() ? 8 : 0) };
     clip.mode = grabMode(o.grab);
     // Let temporal effects converge on the first framing.
-    const im = ctx.engine && !ctx.engine.embedded ? ctx.engine.impl : null;
-    for (let i = 0; i < clip.warm; i++) { if (im?.render) { for (const s of ctx.engine.systems) if (s.__studio) s.beforeRender(ctx.engine); im.render(0); } else await drawFrame(1 / 60, 1e-4); }
+    const im = engineCap();
+    if (im && clip.warm) { ctx.engine.render(0); await hold(clip.warm); }
+    else for (let i = 0; i < clip.warm; i++) { if (A.redraw) await A.redraw(ctx); else await drawFrame(1 / 60, 1e-4); }
     ctx.t = 0;
     return { mode: clip.mode };
   }
@@ -761,7 +824,7 @@ export async function start(cfg) {
     }
     const ms = await tick(dt, true);
     collect(); clip.i++; clip.map.push(ctx.gt - ctx.gt0);
-    if (lost()) throw new Error('WebGL context lost');
+    if (lost()) throw new Error('graphics context lost');
     return ms;
   }
   async function clipStill(i, o = {}) { const ms = await frameAt(i, o); return { ms, data: clip.mode === 'canvas' ? await grab(o) : null }; }
@@ -792,7 +855,8 @@ export async function start(cfg) {
         const body = fr.data === rawBuf ? fr.data.slice() : fr.data;
         await send(body, { 'x-w': fr.width, 'x-h': fr.height, 'x-flip': fr.flip ? '1' : '0', 'x-i': i }); sendMs += S.realNow() - s1;
       } else {
-        const c = custom() ? await toCanvas(await custom()({ type: 'image/jpeg', quality }, ctx)) : ctx.gfx3d.canvas;
+        const im = !A.capture && engineCap();
+        const c = im?.readPixels ? await toCanvas(await im.readPixels({ settle: 0 })) : custom() ? await toCanvas(await custom()({ type: 'image/jpeg', quality, settle: 0 }, ctx)) : ctx.gfx3d.canvas;
         const url = c.toDataURL('image/jpeg', quality); const s1 = S.realNow(); renderMs += s1 - s0;
         await send(unb64(url.slice(url.indexOf(',') + 1)), { 'x-i': i, 'x-jpeg': '1' }); sendMs += S.realNow() - s1;
       }
@@ -813,10 +877,12 @@ export async function start(cfg) {
       else if (typeof t.sfx === 'function') return { each: true };
       else return null;
     } else if (kind === 'one' && typeof t.sfx === 'function') { r = await t.sfx(args[0]); def = { channels: 1, rate: 44100 }; }
+    else if (kind === 'voice' && typeof t?.voice === 'function' && t.voice.length >= 1) r = await t.voice(args[0]);
     else if (kind === 'music' && typeof t.music === 'function') { r = await t.music(args[0]); def = { channels: 1, rate: 44100 }; }
     else return null;
     if (kind === 'lines' || kind === 'tracks') return plain(r);
     if (kind === 'sfx' && !au.sfx) def = { channels: 2, rate: 48000 };
+    if (typeof Blob !== 'undefined' && r instanceof Blob) r = await r.arrayBuffer();
     const a = toAudio(r, { channels: kind === 'sfx' ? 2 : 1, rate: 48000, ...def });
     if (!a) return null;
     const { pcm, bytes, ...meta } = a;
@@ -844,14 +910,14 @@ export async function start(cfg) {
 
   const api = {
     open, still, beginClip, clipStill, clipRun, frameAt, endClip, audio, savings, report, grab, stats,
-    hasAudio: () => ({ ...Object.fromEntries(Object.keys(A.audio || {}).map(k => [k, true])), generic: ['mix', 'audio', 'sfx', 'music'].filter(k => typeof ctx.T?.[k] === 'function') }),
+    hasAudio: () => ({ ...Object.fromEntries(Object.keys(A.audio || {}).map(k => [k, true])), say: !!A.say || !!ctx.engine?.services?.face, generic: ['mix', 'audio', 'sfx', 'music', 'voice'].filter(k => typeof ctx.T?.[k] === 'function') }),
     listSavings: () => Object.fromEntries(Object.entries({ ...builtinSavings(), ...(A.savings || {}) }).map(([k, v]) => [k, { about: v.about || '', default: !!v.default }])),
     async scenes() { return A.scenes ? (await A.scenes(ctx)) : null; },
     info() {
       const g = ctx.rediscover(), gl = liveGL(); let gpu = '';
       try { const x = gl.getExtension('WEBGL_debug_renderer_info'); gpu = gl.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : gl.RENDERER); } catch {}
       const e = ctx.engine;
-      return { backend: e?.backend || (S.webgpu ? 'gpu' : 'gl'), engine: !!e, tier: e?.q?.name || g.host?.level || g.host?.tier || g.host?.quality || null, three: S.revision, gpu, title: A.title || document.title, reuse: A.reuse, custom: !!custom(), buffer: g.canvas && [g.canvas.width, g.canvas.height] };
+      return { backend: e?.backend || (S.webgpu ? 'gpu' : 'gl'), engine: !!e, tier: e?.q?.name || g.host?.level || g.host?.tier || g.host?.quality || null, three: S.revision, gpu, title: A.title || document.title, reuse: A.reuse, custom: !!custom(), temporal: temporal(), buffer: g.canvas && [g.canvas.width, g.canvas.height] };
     },
     probe() {
       const t = ctx.T || {}, keys = {};
@@ -862,7 +928,7 @@ export async function start(cfg) {
         actions: Object.keys(A.actions || {}), events: ctx.events, overlay: overlays(), ...report() };
     },
     async run(src, arg) { return plain(await (0, eval)(`(${src})`)(ctx, arg)); },
-    async resize(w, h) { ctx.width = w; ctx.height = h; if (A.resize) await A.resize(w, h, ctx); else { const v = ctx.view, g = ctx.gfx3d; if (ctx.engine && !ctx.engine.embedded) ctx.engine.resize(w, h, 1); else if (v?.resize) v.resize(w, h, 1); else g.host?.resize?.(w, h, 1); } },
+    async resize(w, h) { ctx.width = w; ctx.height = h; if (A.resize) await A.resize(w, h, ctx); else { const v = ctx.view, g = ctx.gfx3d; if (ownsFrame()) ctx.engine.resize(w, h, 1); else if (v?.resize) v.resize(w, h, 1); else g.host?.resize?.(w, h, 1); } },
     eval: src => (0, eval)(src),
   };
   ctx.api = api; ctx.drawFrame = drawFrame; ctx.bindCam = bindCam; ctx.releaseCam = releaseCam; ctx.act = act;

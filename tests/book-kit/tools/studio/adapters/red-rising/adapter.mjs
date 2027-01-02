@@ -43,6 +43,8 @@ export default async ctx => {
       if (!C.sceneById(shot.scene) && shot.scene !== 'cross') throw new Error(`unknown scene ${shot.scene}`);
       if (v.R && 'time' in v.R) v.R.time = 10;
       v.time = 10; v.keyK = 0.5; v.dof = 0;
+      // The original renderer captures an empty environment when the previous scene hid the sky.
+      if (v.R?.sky?.mesh) v.R.sky.mesh.visible = true;
       return T.scene(shot.scene, { seed: shot.seed, ...shot.opts, hud: shot.hud });
     },
     step(dt, { speed, draw }) {

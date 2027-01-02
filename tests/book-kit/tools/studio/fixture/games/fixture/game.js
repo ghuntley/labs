@@ -34,7 +34,6 @@ if (q.has('trailer')) window.__TRAILER__ = {
   game, tier: q.get('q'),
   async scene(id, o = {}) {
     if (id === 'broken') throw new Error('no such scene');
-    if (o.flaky && !(await fetch(o.flaky)).ok) throw new Error('flaky load');
     t = 0; log = []; cam = null; seed = [...String(id)].reduce((a, ch) => a + ch.charCodeAt(0), 0) % 17 + Math.random();
     document.getElementById('hud').hidden = !o.hud; return { id };
   },

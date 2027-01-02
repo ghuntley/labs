@@ -13,12 +13,13 @@ import { diff } from './metrics.mjs';
 export async function leakCheck(stage, shots, { tier = 'high', key, samples = 3 } = {}) {
   const file = path.join(WORK, 'leaks.json'), memo = readJSON(file, {});
   if (key && memo[key]) return memo[key];
-  const plain = shots.filter(s => !s.device && !s.size && !s.query);
+  const q0 = shots[0]?.query, d0 = shots[0]?.demo;
+  const plain = shots.filter(s => !s.device && !s.size && s.query === q0 && s.demo === d0);
   if (plain.length < 2) return { leaks: false, worst: 0 };
   const pick = Array.from({ length: Math.min(samples, plain.length) }, (_, i) => ({ ...plain[Math.floor((i * plain.length) / Math.min(samples, plain.length))], motion: null, hud: false }));
   const shoot = async order => {
-    const s = await new Session(stage, { tier, w: 384, h: 216 }).open(), out = {};
-    try { for (const sh of order) { await s.load(sh); out[sh.id] = await decode((await s.still({ settle: 2, grab: 'canvas' })).image, { width: 192, height: 108 }); } } finally { await s.close(); }
+    const s = await new Session(stage, { tier, w: 384, h: 216, query: stage.query(tier, pick[0]) }).open(), out = {};
+    try { for (const sh of order) { await s.load(sh); out[sh.id] = await decode((await s.still({ settle: s.info.temporal ? 8 : 2, grab: 'canvas' })).image, { width: 192, height: 108 }); } } finally { await s.close(); }
     return out;
   };
   let res;
@@ -107,7 +108,7 @@ async function motion(s, shot, out) {
     const tmp = fs.mkdtempSync(path.join(mkdir(WORK), 'strip-'));
     await ffmpeg(['-i', file, '-vf', `select='${picks.map(i => `eq(n\\,${i})`).join('+')}'`, '-fps_mode', 'passthrough', '-q:v', '3', path.join(tmp, '%03d.jpg')]);
     imgs = fs.readdirSync(tmp).sort().map(f => fs.readFileSync(path.join(tmp, f))); fs.rmSync(tmp, { recursive: true });
-  } else for (const i of picks) imgs.push(await s.frame(i, { quality: 0.9, lead: s.info.engine ? 3 : 0 }));
+  } else for (const i of picks) imgs.push(await s.frame(i, { quality: 0.9, lead: s.info.temporal ? 3 : 0 }));
   const [w, h] = await imageSize(imgs[0]);
   const cols = M.cols || (w < h ? k : k > 4 ? Math.ceil(k / 2) : k);
   await encode(await tile(imgs, { cols, cell: Math.min(w, w < h ? 270 : 640) }), path.join(out, `${shot.id}.strip.jpg`));
@@ -167,7 +168,7 @@ export async function capture(target, out, o = {}) {
       if (!doc.title && !X.meta.title && s.info.title) manifest.title = s.info.title;
       const a = Date.now();
       const L = await s.load(j.shot);
-      const r = await s.still({ type, quality: o.quality || 0.93, settle: o.settle ?? doc.settle, grab: o.grab });
+      const r = await s.still({ type, quality: o.quality || 0.93, settle: o.settle, listSettle: doc.settle, grab: o.grab });
       const file = `${j.id}.${ext}`;
       writeAtomic(path.join(out, file), r.image);
       const [width, height] = await imageSize(r.image);
@@ -175,7 +176,7 @@ export async function capture(target, out, o = {}) {
       const logs = s.take();
       for (const [f, b] of s.files) files.set(f, b);
       boot = Math.max(boot, s.bootBytes);
-      const e = { ...j.meta, key: j.key, file, width, height, tier: j.view.tier, backend: r.backend, ms: Date.now() - a, loadMs: L.loadMs, frameMs: r.frameMs, settled: r.settled, cam: r.cam, camMode: r.camMode || undefined, stats: r.stats, state: r.state, download: { bytes: s.bytes - s.mark, total: s.bytes }, motion: mo, errors: logs.errors, warnings: [...r.warnings, ...logs.missing, ...logs.warnings].slice(0, 20) };
+      const e = { ...j.meta, key: j.key, file, retries: s.attempt || undefined, width, height, tier: j.view.tier, backend: r.backend, ms: Date.now() - a, loadMs: L.loadMs, frameMs: r.frameMs, settled: r.settled, cam: r.cam, camMode: r.camMode || undefined, stats: r.stats, state: r.state, download: { bytes: s.bytes - s.mark, total: s.bytes }, motion: mo, errors: logs.errors, warnings: [...r.warnings, ...logs.missing, ...logs.warnings].slice(0, 20) };
       entries.set(j.id, e); save(); done++;
       const eta = ((Date.now() - t0) / done) * (jobs.length - done) / 1000;
       log(`[${done}/${jobs.length}] ${j.id}  ${fmtDur(e.ms / 1000)}  ${r.stats.calls} calls ${fmtNum(r.stats.tris)} tris ${Math.round(r.stats.texMB)}MB${e.errors.length ? `  ! ${e.errors[0].slice(0, 100)}` : ''}${r.warnings.length ? `  (${r.warnings[0]})` : ''}${jobs.length - done > 2 ? `  ~${fmtDur(eta)} left` : ''}`);

@@ -143,7 +143,8 @@ async function probe(o) {
   const X = await stageFor(o._[0], capOpts(o));
   const [w, h] = parseSize(o.size, [640, 360]);
   try {
-    const s = await new Session(X.stage, { tier: o.tier || 'low', w, h }).open();
+    const first = X.doc?.shots?.length ? normalise(X.doc).find(x => !o.shot || x.id === o.shot) : null;
+    const s = await new Session(X.stage, { tier: o.tier || 'low', w, h, query: X.stage.query(o.tier || 'low', first) }).open();
     const out = { adapter: X.adapter || '(generic)', url: s.url, info: s.info, bootMs: s.bootMs };
     const scenes = await s.call('scenes').catch(e => { out.scenesError = e.message; return null; });
     if (scenes) out.scenes = o.scenes ? scenes : { count: scenes.length, first: scenes.slice(0, 8) };
