@@ -1,0 +1,56 @@
+Azad: credits and licences
+
+An unofficial, non-commercial fan recreation of the game of Azad from
+The Player of Games by Iain M. Banks (1988). The novel gives only part of
+the rules; the rest were invented for this game. Dialogue and narration are
+written anew.
+
+Pieces, props, halls, costumes, effects, sound and the score were made for
+this game. The following freely licensed assets and models were used,
+adapted, recoloured, redressed or retargeted for it.
+
+VOICES
+Built with Fish Audio.
+Every line was performed with Fish Audio Drama 3 (https://huggingface.co/fishaudio/drama-3),
+in the compressed drama3-small edition (https://huggingface.co/pentacoxian-dev/drama3-small-GGUF),
+under the Fish Audio Community License 1.0. Fish Audio does not sponsor or endorse this game.
+Each character's voice is an original synthetic voice designed from a text description
+with Qwen3-TTS 12Hz 1.7B VoiceDesign (https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign),
+Apache License 2.0. No real person's voice was cloned.
+Both models ran on audio.cpp (https://github.com/0xShug0/audio.cpp), Apache License 2.0.
+
+CHARACTERS
+MakeHuman base mesh, targets, rig, skins, hair, eyes and eyebrows, and the
+MPFB 2 data (https://static.makehumancommunity.org,
+https://github.com/makehumancommunity/mpfb2). CC0 1.0 Universal.
+Community assets from the MakeHuman CC0 packs: face units by Mika Suominen,
+beards and moustache by WDG and RehmanPolanski.
+
+ANIMATION
+Universal Animation Library and Universal Animation Library 2 by Quaternius
+https://quaternius.com
+CC0 1.0 Universal.
+
+SURFACES
+Poly Haven, https://polyhaven.com, CC0 1.0 Universal.
+burned_ground_01, castle_brick_01, concrete_wall_008, dark_wood, dirty_carpet,
+leafy_grass, marble_01, marble_rock_01, marble_tiles, metal_plate_02,
+monastery_stone_floor, rough_linen, stone_block_wall, velour_velvet,
+white_plaster_02, wooden_floor_02, wooden_panels
+
+ENVIRONMENT LIGHTING
+Poly Haven, https://polyhaven.com, CC0 1.0 Universal.
+afrikaans_church_interior, ballroom, belfast_sunset_puresky,
+kloofendal_48d_partly_cloudy_puresky, studio_small_09
+
+MUSIC
+Original score rendered with FluidSynth and the GeneralUser GS soundfont by
+S. Christian Collins.
+
+FONTS
+Cinzel (The Cinzel Project Authors) and Alegreya Sans (The Alegreya Sans
+Project Authors), SIL Open Font License 1.1. See OFL-Cinzel.txt and
+OFL-AlegreyaSans.txt.
+
+ENGINE
+three.js r170, MIT License.

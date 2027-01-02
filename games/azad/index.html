@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Azad</title>
+<meta name="description" content="Play Azad, the room-sized strategy game from Iain M. Banks' The Player of Games. Walk the three great boards, grow living pieces and face the Emperor, alone or against live rivals.">
+<meta name="theme-color" content="#0d0b09">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="format-detection" content="telephone=no">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="modulepreload" href="../skyspine/vendor/three.module.min.js">
+<link rel="preload" href="assets/cinzel.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css?v=586071ac">
+<link rel="stylesheet" href="../touch-lock.css">
+<script data-cfasync="false" type="importmap">{"imports":{
+"./core/ai.js":"./core/ai.js?v=3bafc890",
+"./core/board.js":"./core/board.js?v=52cdc6b6",
+"./core/data.js":"./core/data.js?v=dc0229ad",
+"./core/engine.js":"./core/engine.js?v=486683d9",
+"./core/lesser.js":"./core/lesser.js?v=2fc389f8",
+"./core/record.js":"./core/record.js?v=cafa18a8",
+"./core/referee.js":"./core/referee.js?v=1aa35739",
+"./core/rules.js":"./core/rules.js?v=da3f4c9f",
+"./core/wire.js":"./core/wire.js?v=440996c6",
+"./js/audio.js":"./js/audio.js?v=afb9684c",
+"./js/campaign.js":"./js/campaign.js?v=cc336334",
+"./js/codex.js":"./js/codex.js?v=de54c94b",
+"./js/director.js":"./js/director.js?v=0cf9b733",
+"./js/game.js":"./js/game.js?v=5dec405b",
+"./js/gfx/actors.js":"./js/gfx/actors.js?v=9a34244d",
+"./js/gfx/arch.js":"./js/gfx/arch.js?v=7d960d98",
+"./js/gfx/assets.js":"./js/gfx/assets.js?v=5cf21ca5",
+"./js/gfx/board.js":"./js/gfx/board.js?v=3a034684",
+"./js/gfx/boardshader.js":"./js/gfx/boardshader.js?v=36a93eda",
+"./js/gfx/cast.js":"./js/gfx/cast.js?v=b3924f29",
+"./js/gfx/decals.js":"./js/gfx/decals.js?v=4638f6f3",
+"./js/gfx/dress.js":"./js/gfx/dress.js?v=7f9f78c7",
+"./js/gfx/fx.js":"./js/gfx/fx.js?v=7d6eaace",
+"./js/gfx/glsl.js":"./js/gfx/glsl.js?v=957be4c8",
+"./js/gfx/models.js":"./js/gfx/models.js?v=a5e99296",
+"./js/gfx/people.js":"./js/gfx/people.js?v=0d607bde",
+"./js/gfx/pieces.js":"./js/gfx/pieces.js?v=86b947ed",
+"./js/gfx/post.js":"./js/gfx/post.js?v=4953557a",
+"./js/gfx/renderer.js":"./js/gfx/renderer.js?v=bf8b07ae",
+"./js/gfx/shade.js":"./js/gfx/shade.js?v=873d6a57",
+"./js/gfx/three.js":"./js/gfx/three.js?v=730c7ba1",
+"./js/gfx/venues.js":"./js/gfx/venues.js?v=210c9c36",
+"./js/hud.js":"./js/hud.js?v=4754731b",
+"./js/input.js":"./js/input.js?v=03e8c4e1",
+"./js/lesser-ui.js":"./js/lesser-ui.js?v=b35f2263",
+"./js/lines.js":"./js/lines.js?v=67c56d6a",
+"./js/main.js":"./js/main.js?v=c40c2631",
+"./js/menus.js":"./js/menus.js?v=ec82cf2a",
+"./js/net.js":"./js/net.js?v=bb32f2e5",
+"./js/prefs.js":"./js/prefs.js?v=bf150d9f",
+"./js/puzzles.js":"./js/puzzles.js?v=c5a77705",
+"./js/rig.js":"./js/rig.js?v=2fd6669d",
+"./js/script.js":"./js/script.js?v=9ead0c2d",
+"./js/session.js":"./js/session.js?v=ac1017b3",
+"./js/solve.js":"./js/solve.js?v=73a2ffeb",
+"./js/stage.js":"./js/stage.js?v=adebc124",
+"./js/synth.js":"./js/synth.js?v=b88aabc7",
+"./js/talk.js":"./js/talk.js?v=2b7f3098",
+"./js/tracks.js":"./js/tracks.js?v=e6f6c01d",
+"./js/trailer.js":"./js/trailer.js?v=629d37ea",
+"./js/tuning.js":"./js/tuning.js?v=bf543b92",
+"./js/tutorial.js":"./js/tutorial.js?v=da49558c",
+"./js/ui.js":"./js/ui.js?v=5f14f7a4",
+"./js/voice.js":"./js/voice.js?v=bb7c96b1",
+"./js/voices.js":"./js/voices.js?v=f16c0a16"
+}}</script>
+<script data-cfasync="false" type="module" src="../touch-lock.js"></script>
+<script data-cfasync="false" type="module" src="js/main.js?v=c40c2631"></script>
+</head>
+<body data-screen="loading">
+<div id="game"><canvas id="scene" data-game-controls aria-label="The board of Azad"></canvas></div>
+
+<div id="hud" hidden>
+  <div id="upper">
+    <div id="tl" class="edge">
+      <div id="head"><div id="title"></div><div id="round"></div></div>
+      <div id="goal"></div>
+      <ol id="scores" aria-label="Standings" role="button"></ol>
+      <div id="net" role="status"></div>
+    </div>
+    <div id="tr" class="edge"><div id="tools"></div></div>
+    <div id="top" class="edge">
+      <div id="banner" role="status" aria-live="polite"></div>
+      <div id="feed" aria-live="polite"></div>
+      <div id="offer" hidden></div>
+    </div>
+  </div>
+  <div id="bottom">
+    <div id="row">
+      <div id="bl" class="edge"><div id="controls" data-game-controls><div id="stick" aria-label="Walk"><i></i></div></div><div id="tip"></div></div>
+      <div id="mid"><div id="bark" class="edge" hidden aria-live="polite"><b></b><span></span></div><div id="hand" class="edge" aria-label="Cards and reserves"></div></div>
+      <div id="br" class="edge">
+        <div id="panel" hidden></div>
+        <div id="orders"><div id="pips"></div><div id="acts"></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="talk" hidden>
+  <div id="caption" class="edge"></div>
+  <div id="sub" class="edge" aria-live="polite"><b id="who"></b><p id="line"></p></div>
+  <div id="talkbar" class="edge"></div>
+</div>
+
+<div id="lesser" hidden></div>
+<div id="screen"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<noscript><p class="noscript">Azad needs JavaScript and WebGL 2.</p></noscript>
+</body>
+</html>

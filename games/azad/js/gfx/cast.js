@@ -1,0 +1,33 @@
+// Who wears what.
+const az = { skin: 'pale', brow: 0 };
+export const CAST = {
+  gurgeh: { frame: 'man', skin: 'dark', hair: 'crop', hairCol: '#15100d', beard: ['beard', 'tache'], wear: ['jacket'], c1: '#4a3b30', c2: '#26242a', c3: '#6b5a44' },
+  gurgehRobe: { frame: 'man', skin: 'dark', hair: 'crop', hairCol: '#15100d', beard: ['beard', 'tache'], wear: ['robe'], c1: '#3a2f4a', c2: '#1e1a26', c3: '#b08d48', c6: '#5a2a3a' },
+  gurgehPlay: { frame: 'man', skin: 'dark', hair: 'crop', hairCol: '#15100d', beard: ['beard', 'tache'], wear: ['player'], c1: '#3d4650', c2: '#2a3038', c3: '#7d7466', c7: '#8a8478' },
+  za: { frame: 'man2', skin: 'tan', tint: '#d8b8a0', hair: 'short', hairCol: '#5a3a20', beard: ['beard2', 'tache'], wear: ['flow', 'bun'], c1: '#8a2a58', c2: '#2a8080', c3: '#d0a840', c6: '#b8602a', sheen: 0.6 },
+  officer: { ...az, frame: 'apex', hair: 'short', hairCol: '#3a3430', wear: ['dress_uniform', 'cap'], c1: '#2a3550', c2: '#1c2030', c3: '#a02030', c6: '#a02030' },
+  minister: { ...az, frame: 'stout', wear: ['grand'], c1: '#5a1a2a', c2: '#2a1020', c3: '#c8a040', c6: '#2a3a6a' },
+  pequil: { ...az, frame: 'apex', hair: 'short2', hairCol: '#6a5a48', wear: ['uniform'], c1: '#5a5040', c2: '#3a342c', c3: '#8a7040' },
+  nicosar: { ...az, frame: 'apex', hair: 'short2', hairCol: '#1c1a1a', wear: ['robe'], c1: '#121214', c2: '#121214', c3: '#1c1c20', c6: '#16161a', c5: '#8a8a90', stoop: 0.12, scale: 0.98 },
+  nicosarWar: { ...az, frame: 'apex', hair: 'short2', hairCol: '#1c1a1a', wear: ['dress_uniform', 'cape'], c1: '#16161a', c2: '#3a0c10', c3: '#7a1018', c6: '#7a1018', c5: '#b0b0b8' },
+  hamin: { ...az, frame: 'elder', skin: 'old', wear: ['grand'], c1: '#3a2a50', c3: '#b09050', c6: '#5a1a30', stoop: 0.15 },
+  haminOld: { ...az, frame: 'elder', skin: 'old', tint: '#c8b890', wear: ['robe'], c1: '#3a3634', c3: '#4a4440', c6: '#3a3634', stoop: 0.5, scale: 0.9 },
+  trinev: { ...az, frame: 'lady', skin: 'pale2', hair: 'tail', hairCol: '#121014', wear: ['dress'], c1: '#4a5468', c2: '#8a8478' },
+  lady1: { ...az, frame: 'lady', skin: 'pale2', hair: 'tail', hairCol: '#2a1a14', wear: ['gown', 'bun', 'circlet'], c6: '#8a1a3a', c2: '#d8b060', c3: '#e0c070' },
+  lady2: { ...az, frame: 'lady', skin: 'pale2', hair: 'bob', hairCol: '#6a4a2a', wear: ['gown'], c6: '#1a5a6a', c2: '#c0c8d0', c3: '#d0d8e0', c5: '#d0d4dc' },
+  guard: { ...az, frame: 'guard', wear: ['dress_uniform', 'cap'], c1: '#8a1a1a', c2: '#1a1a22', c3: '#d8b040', c6: '#d8b040' },
+  impguard: { ...az, frame: 'guard', wear: ['dress_uniform'], c1: '#1a1a1e', c2: '#1a1a1e', c3: '#8a1420', c6: '#8a1420', c5: '#a0a0a8' },
+  tounse: { ...az, frame: 'apex', wear: ['grand', 'mitre'], c1: '#c8b890', c2: '#7a1a1a', c3: '#c89a30', c6: '#8a1a2a' },
+  rival1: { ...az, frame: 'apex', hair: 'short', hairCol: '#4a3a2a', wear: ['player'], c1: '#6a2a2a', c2: '#a08040', c3: '#c8a040' },
+  rival2: { ...az, frame: 'stout', wear: ['player'], c1: '#2a4a3a', c2: '#7a8a50', c3: '#c8c0a0' },
+  rival3: { ...az, frame: 'apex', hair: 'short2', hairCol: '#2a2420', wear: ['player'], c1: '#3a3a6a', c2: '#8a6aa0', c3: '#c0c0c8', scale: 1.03 },
+  ram: { ...az, frame: 'stout', hair: 'short2', hairCol: '#3a3028', wear: ['dress_uniform'], c1: '#4a3a2a', c2: '#2a2420', c3: '#a08040', c6: '#3a5a3a' },
+  bermoiya: { ...az, frame: 'elder', skin: 'old', hair: 'short', hairCol: '#c8c8cc', wear: ['robe'], c1: '#4a0e14', c3: '#c0c0c8', c6: '#1a1a1e', c5: '#c0c0c8', scale: 1.1 },
+  admiral: { ...az, frame: 'stout', hair: 'short2', hairCol: '#8a8a8a', wear: ['dress_uniform'], c1: '#1a2a4a', c2: '#141a2a', c3: '#d0b050', c6: '#2a6a8a' },
+  colonel: { ...az, frame: 'apex', hair: 'short2', hairCol: '#2a2420', wear: ['dress_uniform'], c1: '#4a4a2a', c2: '#2a2a1a', c3: '#a08040', c6: '#7a2a1a' },
+  yomonul: { ...az, frame: 'elder', skin: 'old', hair: 'short2', hairCol: '#9a9a9a', wear: ['uniform', 'exo'], c1: '#1e2a44', c2: '#161c2a', c3: '#b09040', scale: 1.04 },
+  krowo: { ...az, frame: 'stout', hair: 'short', hairCol: '#5a4030', wear: ['robe'], c1: '#2a5a5a', c3: '#d0a040', c6: '#a04a2a', scale: 1.05 },
+  traff: { ...az, frame: 'apex', hair: 'short2', hairCol: '#1a1410', wear: ['dress_uniform'], c1: '#5a1a14', c2: '#1e1a18', c3: '#c0a060', c6: '#1a1a1a', scale: 1.04 },
+  adj: { ...az, frame: 'elder', skin: 'old', wear: ['robe'], c1: '#d8d4c8', c3: '#8a7a50', c6: '#6a6a70' },
+};
+export const RIVALS = ['rival1', 'rival2', 'rival3', 'officer', 'minister', 'colonel'];

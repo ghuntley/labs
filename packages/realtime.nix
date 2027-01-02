@@ -346,6 +346,17 @@ buildNpmPackage {
     cp ${../games/anathem/core/save.js} "$an/save.js"
     cp ${../games/anathem/core/tuning.js} "$an/tuning.js"
     cp ${../games/anathem/core/util.js} "$an/util.js"
+    # The Azad referee runs the same rules and house players as offline play.
+    azad=$out/games/azad/core
+    mkdir -p "$azad"
+    cp ${../games/azad/core/data.js} "$azad/data.js"
+    cp ${../games/azad/core/rules.js} "$azad/rules.js"
+    cp ${../games/azad/core/board.js} "$azad/board.js"
+    cp ${../games/azad/core/engine.js} "$azad/engine.js"
+    cp ${../games/azad/core/ai.js} "$azad/ai.js"
+    cp ${../games/azad/core/wire.js} "$azad/wire.js"
+    cp ${../games/azad/core/referee.js} "$azad/referee.js"
+    cp ${../games/azad/core/record.js} "$azad/record.js"
     ln -s ${nodejs_22}/bin/node $out/bin/node
     runHook postInstall
   '';
