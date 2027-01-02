@@ -12,6 +12,11 @@ import { STAGING } from './staging.js';
 const NEVER = new Promise(() => {});
 export const GRADE0 = { fade: 0, flash: 0, blur: 0, hurt: 0, vhs: 0, ir: 0, desat: 0, white: 0, bars: 0, warp: 0, sepia: 0 };
 
+// Standing poses in which a speaker may still turn to face whoever they address.
+const TURNS = new Set(['swagger', 'think', 'fret', 'seethe', 'crossed', 'hips', 'attention', 'shiver', 'laughLoop', 'cry', 'mourn', 'hold', 'read', 'phone', 'carry']);
+const FRAMED = new Set(['medium', 'full', 'wide']);
+const STUNTED = new Set(['shoot', 'brawl', 'duel', 'dodge']);
+
 export class Game {
   // o: { sets, lines, durs, seed, diff, auto, quick, scene, assist, autoTalk, cine, hooks, merch }
   constructor(ch, o = {}) {
@@ -358,6 +363,12 @@ export class Game {
       if (cur.ended) return true;
       cur.t += this.o.voiceClock && !this.quick ? (this.o.voiceClock(cur, dt) ?? dt) : dt;
       if (this.line !== cur) return true;
+      // keep a speaker who walks off in the picture
+      const S = this.cam.s;
+      if (a?.path && this.cutscene && S?.auto && S.on === a && S.o && !S.name && this.cam.mode === 'shot' && S.t > 0.3 && !a.feed) {
+        const q = this.cam.project(a.eye);
+        if (q.z < 0 || Math.abs(q.x) > 0.8 || Math.abs(q.y) > 0.9) this.cam.frame(a, S.kind === 'close' ? 'medium' : FRAMED.has(S.kind) ? S.kind : 'medium', { angle: 0.5, track: true });
+      }
       if (!o.bg && cur.t > T.advanceLockS && this.cutscene && (this.input.take('n') || this.input.take('a'))) { cur.cutShort = true; this.emit('hush'); return true; }
       if (cur.t >= dur) return this.autoTalk || o.bg || this.auto || !this.cutscene ? true : (cur.waiting = true, false);
     }, Infinity, { skip: end }).then(end);
@@ -406,7 +417,7 @@ export class Game {
     // keep to one side of the line between the pair
     let side = C.side ?? 1;
     if (to && C.side === undefined) { const key = [a.id, to.id].sort(); side = key[0] === a.id ? 1 : -1; if (k === 'two') side = -side; }
-    if (to && a.isActor && !a.path && !a.fixed && a.loop === 'idle' && C.turn !== false && !pre) { const want = Math.atan2(to.x - a.x, to.z - a.z); if (Math.abs(Math.atan2(Math.sin(want - a.yaw), Math.cos(want - a.yaw))) > 1.2) a.face(want); }
+    if (to && a.isActor && !a.path && !a.fixed && !a.attach && (a.loop === 'idle' || TURNS.has(a.loop)) && C.turn !== false) { const want = Math.atan2(to.x - a.x, to.z - a.z); if (Math.abs(Math.atan2(Math.sin(want - a.yaw), Math.cos(want - a.yaw))) > 1.2) a.face(want); }
     this.cam.frame(a, k, { from: to || undefined, side: k === 'ots' ? -side : side, push: pre ? 0.12 : 0.05 });
   }
   // The beat before a punchline. The player lands it.
@@ -609,6 +620,12 @@ export class Game {
       if (this.cutscene && !def.inCut) return;
       s.t += dt;
       if (typeof o.until === 'function' && o.until()) return 'until';
+      // a fight that cannot be lost should not last forever either
+      if (!this.auto && s.winds >= T.stuntWindsMax && def.bot && STUNTED.has(def.id)) {
+        if (!A.stunt) { A.stunt = true; this.toast('Your stunt double finishes the fight.'); }
+        const I = this.input; I.x = I.y = I.lx = I.ly = 0; for (const b in I.down) I.down[b] = I.hit[b] = false;
+        this.auto = true; try { def.bot(this, s, I, dt); return def.update(this, s, dt, I) || undefined; } finally { this.auto = false; }
+      }
       const v = def.update(this, s, dt, this.input);
       if (v !== undefined && v !== null && v !== false) return v;
       if (o.max && s.t > o.max) return 'time';

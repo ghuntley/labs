@@ -6,10 +6,15 @@ const news = scene('news', 'Off the menu', 90, [4810, 4864], 'rv', async g => {
   g.music('none');
   const { starr, barf } = cab(g), cover = cabin(g);
   const f = g.feed('main', 'news', { newscaster: 'host' }); f.close('newscaster', 1.8);
+  // Tune in the evening news.
+  g.possess(barf, { control: 'none' }); g.cam.shot('feed');
+  await g.play('scrub', { text: 'Tune in the evening news', style: 'dial', label: 'Channel', start: 0.15, stops: [{ at: 0.55, label: 'Find a signal' }, { at: 0.8, label: 'Clear the picture' }],
+    onScrub: (g, s, v, d) => { g.grade.vhs = Math.max(Math.abs(d) * 0.7, (1 - s.i / 2) * 0.5); } });
+  g.grade.vhs = 0;
   await g.chat('news', { upto: 4, cover, turn: false, each: L => { if (L.id === 'news.2') g.screen({ kind: 'news', msg: 'PIZZA THE HUTT FOUND DEAD' }); if (L.id === 'news.4') g.screen(null); } });
   g.possess(barf, { control: 'none' }); g.cam.shot('cab');
   await g.act('Switch off the news');
-  await g.chat('news', { after: 4, cover, turn: false, off: async () => { barf.do('press', { upper: true }); g.sfx('tvOff'); f.end(); await g.wait(0.4); } });
+  await g.chat('news', { after: 4, cover, turn: false, off: async () => { barf.do('press', { upper: true }); g.sfx('tvOff'); f.end(); g.props.get('fx')?.set('tv', 0); await g.wait(0.4); } });
 }, { stage: { variant: 'day' } });
 
 const home = scene('home', 'Home again', 91, [4864, 4906], 'grounds', async g => {

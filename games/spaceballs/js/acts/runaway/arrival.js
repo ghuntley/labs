@@ -1,5 +1,5 @@
 // 1. We Brake for Nobody.
-import { scene, bridge, pump } from '../../core/blocking.js';
+import { scene, bridge, shotOf } from '../../core/blocking.js';
 import { v3, lerp } from '../../core/util.js';
 
 const crawl = scene('crawl', 'Once upon a wrinkle in time', 1, [0, 112], 'space', async g => {
@@ -31,23 +31,26 @@ const flyby = scene('flyby', 'The endless ship', 2, [112, 214], 'space', async g
   const big = g.ship('sb1', 'spaceball1', [0, 0, 0], { yaw: Math.PI });
   await g.cut(async () => {
     // the nose slides in overhead
-    big.place([0, H * 0.75, L / 2 + 500]);
-    g.cam.shot({ pos: [60, 0, 0], at: [-40, 60, 600], fov: 55 });
+    big.place([0, H * 0.62, L / 2 + 420]);
+    g.cam.shot({ pos: [25, 0, 0], at: [-10, 90, 500], fov: 60 });
     g.rumble(6, 0.25); const hum = g.loop('engine', 0.8, 0.5);
-    big.move({ z: L / 2 - 500 }, 7, 'linear');
+    big.move({ z: L / 2 - 560 }, 7, 'linear');
     await g.wait(2.5); await g.say('flyby.1', { nocam: true }); await g.wait(2.5);
     hum.stop();
   });
   // An escort fighter has to fly the whole length of it.
   big.place([0, 0, 0], Math.PI);
-  const y = H * 0.5 + 30, z0 = -L / 2 + 60, z1 = L / 2 - 40;
+  // Skim the flank of the hull, climbing over its widest shoulders.
+  const W = g.models.spaceball1.size[0] * 0.5, z0 = -L / 2 + 20, z1 = L / 2 + 40;
   const say = (at, n) => ({ at, fn: () => g.bark('flyby.' + n, { force: true }) });
-  await g.play('fly', { text: 'Escort Spaceball One. All of it.', model: 'fighter', path: [[0, y, z0], [20, y + 10, lerp(z0, z1, 0.33)], [-20, y, lerp(z0, z1, 0.66)], [0, y + 5, z1]], speed: 55, rings: 12, hazards: 10, fire: false, soft: true, hpLabel: 'Escort',
+  await g.play('fly', { text: 'Escort Spaceball One. All of it.', model: 'fighter', preset: 'hull', path: [[W * 0.7, 45, z0], [W + 22, 55, lerp(z0, z1, 0.2)], [W + 5, 75, lerp(z0, z1, 0.4)], [W - 5, 85, lerp(z0, z1, 0.55)], [W + 15, 105, lerp(z0, z1, 0.75)], [W * 0.8, 115, z1]], speed: 60, rings: 12, hazards: 10, fire: false, soft: true, hpLabel: 'Escort',
     onAt: [say(0.3, 2), say(0.58, 3), say(0.82, 4)] });
   await g.cut(async () => {
-    const tail = big.mark('tail');
-    g.cam.shot({ pos: [tail.x + 160, tail.y + 30, tail.z + 120], at: [tail.x, tail.y, tail.z + 60], to: { pos: [tail.x + 60, tail.y + 10, tail.z + 330], at: [tail.x, tail.y, tail.z] }, dur: 6, fov: 50 });
-    g.drift(big, 40); g.sfx('rumble');
+    const key = big.def.marks.sticker ? 'sticker' : 'tail';
+    // Hold on the bumper sticker, then let the ship pull away.
+    let t = 0; g.cam.drive((c, dt) => { t += dt; const u = Math.min(1, t / 7), e = u * u * (3 - 2 * u), q = big.mark(key);
+      c.pos = v3(q.x + lerp(150, 20, e), q.y + lerp(90, 20, e), q.z + lerp(170, 230, e) + Math.max(0, t - 5) * 20); c.at = v3(q.x, q.y + lerp(50, 25, e), q.z); c.fov = 50; });
+    g.drift(big, 30); g.sfx('rumble');
     await g.wait(1.5);
     await g.say('flyby.5', { nocam: true });
     await g.wait(1.5);
@@ -60,7 +63,7 @@ const sighting = scene('sighting', 'Planet Druidia has come into view', 3, [214,
   const rico = g.spawn('rico', 'rico', g.at('mid', 2, 0));
   await g.cut(async () => { await g.push('est', 3); rico.hurry(g.at('front', 0.6, -1.6)); await g.wait(1); await g.talk('sighting'); });
   // Dark Helmet's entrance is the player's to make.
-  const helmet = g.spawn('helmet', 'helmet', 'door', { visible: false, st: { visor: 0 } });
+  const helmet = g.spawn('helmet', 'helmet', g.at('door', 0, 0.6), { visible: false, st: { visor: 0 } });
   await g.cut(async () => {
     g.cam.shot('door');
     await g.talk('entrance', { upto: 2, nocam: true, each: L => { if (L.who === 'sandurz') { g.cam.frame(sandurz, 'medium'); g.react(crew, null, { pose: 'attention', face: g.at('mid', 0, 4) }); } } });
@@ -97,7 +100,7 @@ const zap = scene('zap', 'Anything but that', 3, [300, 345], 'bridge', async g =
   helmet.face(rico, true); g.cam.frame(rico, 'two', { from: helmet, push: 0 });
   const low = () => v3(rico.x, rico.y + rico.h * 0.47, rico.z);
   let n = 0;
-  await g.play(pump, { text: 'Give Sergeant Rico the Schwartz', label: 'Zap!', goalLabel: 'Schwartz', need: 12, sfx: 'zap', onPress: () => {
+  await g.play('mash', { text: 'Give Sergeant Rico the Schwartz', label: 'Zap!', goalLabel: 'Schwartz', need: 12, sfx: 'zap', onPress: () => {
     g.fx('zap', { at: helmet.rel(0.25, 1.3, 0.5), to: low(), dur: 0.25 }); g.shake(0.12);
     if (n++ % 3 === 0) { rico.pose('idle'); rico.do('groin'); rico.effect('flash', 0.6); g.after(0.1, () => rico.effect('flash', 0)); }
     if (n === 4) g.bark('zap.1', { force: true });
@@ -126,18 +129,20 @@ const coffee = scene('coffee', 'Mister Mocha', 3, [345, 433], 'bridge', async g 
   await g.use('coffee', 'Consult the radar', { text: 'Find the radar yourself', act: 'press' });
   const cm = g.prop('coffee');
   await g.cut(async () => {
-    helmet.place('coffee'); sandurz.follow(null); sandurz.place(g.at('coffee', 1.3, -0.3)); sandurz.face(helmet, true);
-    g.insert(cm, { yaw: helmet.yaw + Math.PI, d: 1.3, lift: 0.3 }); g.fx('steam', { at: v3(cm.x, cm.y + 0.5, cm.z), scale: 0.5 }); g.sfx('pour'); await g.wait(1.2);
+    helmet.place('coffee'); sandurz.follow(null); sandurz.place(g.at('coffee', -1.3, -0.5)); sandurz.face(helmet, true);
+    cm.set('on', 1); g.insert(cm, { yaw: helmet.yaw + Math.PI, d: 1.6, lift: 0.3, angle: 0.6 }); g.fx('steam', { at: v3(cm.x, cm.y + 0.5, cm.z), scale: 0.5 }); g.sfx('pour'); await g.wait(1.2);
     helmet.face(sandurz);
-    await g.talk('coffee', { each: L => { if (L.who === 'crowd') { g.cam.shot('est'); g.react(crew, null, { face: helmet, pose: 'cover' }); } } });
+    await g.talk('coffee', { cams: { 1: shotOf(g, 'coffee', 'medium') }, each: L => { if (L.who === 'crowd') { g.cam.shot('est'); g.react(crew, null, { face: helmet, pose: 'cover' }); } } });
     sandurz.do('give'); g.sfx('pour', { vol: 0.5 }); await g.wait(0.5); helmet.hold('mug');
   });
   sandurz.hurry(g.at('radar', -1.3, -0.4));
-  await g.use('radar', 'Consult the actual radar', { text: 'Take your coffee to the radar', act: 'press' });
+  await g.play('balance', { text: 'Carry your scalding coffee over to the radar', hint: 'Lean against the tilt. Do not spill a drop.', style: 'tray', load: null, pose: 'carry', path: [g.free(g.at('coffee', -1, -2.5)), g.free(g.at('front', 0, -1.5)), g.free('radar')], speed: 1.8, label: 'Coffee', goalLabel: 'To the radar', sfx: 'splash', fx: 'steam' });
+  helmet.hold('mug');
   await g.cut(async () => {
     helmet.place('radar'); sandurz.place(g.at('radar', -1.3, -0.3)); g.pair(helmet, sandurz, true);
     const rd = g.prop('radar');
     await g.talk('radar', {
+      cams: { 2: shotOf(g, 'radar', 'medium') },
       viewer: async () => { sandurz.do('press'); g.sfx('tvOn'); rd.set('on', 1); g.screen({ kind: 'radar', mode: 'planet' }); g.cam.shot('radar'); await g.wait(2); g.screen(null); },
       sip: async () => { g.cam.frame(helmet, 'close'); helmet.do('drink'); await g.wait(0.8); },
       slap: async () => { await g.smack(sandurz, helmet, 'slap', { wait: 0 }); g.fx('spit', { at: helmet.eye, to: helmet.rel(0, 1.4, 1) }); g.sfx('spit'); await g.wait(0.4); },

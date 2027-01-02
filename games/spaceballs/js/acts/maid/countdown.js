@@ -3,11 +3,11 @@ import { scene, bridge, jolt } from '../../core/blocking.js';
 import { orbit, crew, hover } from './common.js';
 import { v3, vadd, vsub, vnorm } from '../../core/util.js';
 
-const ALARM = { stage: { variant: 'alarm' } };
+const ALARM = { stage: { variant: 'maidAlarm' } };
 const clock = (g, t) => g.screen({ kind: 'readout', title: 'SELF DESTRUCT', rows: [t, 'HAVE A NICE DAY'], color: '#ff4030', blink: true });
 function panic(g, men) {
   for (const a of men) { a.pose('panic'); a.solid = false; }
-  g.bg(async h => { while (!h.dead) { for (const a of men) if (!a.path && !a.gone) a.run(g.free([g.rand.range(-5, 5), g.rand.range(-14, 10)])); await g.wait(0.5); } });
+  g.bg(async h => { while (!h.dead) { for (const a of men) if (!a.path && !a.gone) a.run(g.free([g.rand.range(-5, 5), g.rand.range(-14, 3)])); await g.wait(0.5); } });
 }
 
 const red = scene('red', 'Abandon ship!', 81, [4590, 4662], 'bridge', async g => {
@@ -39,7 +39,7 @@ const red = scene('red', 'Abandon ship!', 81, [4590, 4662], 'bridge', async g =>
   C.starr.pose('idle'); C.starr.place(g.free('aisle'));
   await g.chat('aboard', { ...o, upto: 2, each: L => { if (L.id === 'aboard.2') { C.starr.place('pilot'); C.starr.pose('drive'); } } });
   g.possess(C.starr, { control: 'none' }); g.cam.shot('cab');
-  await g.play('steps', { text: 'Get us out of here', limit: 4, steps: [{ label: 'Full throttle', sfx: 'lever', fn: () => { g.bark('aboard.3', { force: true }); g.prop('lever').tween({ on: 1 }, 0.3); } }, { label: 'Hyperjets', button: 'b', sfx: 'ignite', fn: () => g.bark('aboard.4', { force: true }) }] });
+  await g.play('steps', { text: 'Get us out of here', limit: 4, steps: [{ label: 'Full throttle', sfx: 'lever', fn: () => { g.bark('aboard.3', { force: true }); g.prop('lever').tween({ on: 1 }, 0.3); } }, { label: 'Hyperjets', button: 'b', sfx: 'ignite', fn: () => g.bark('aboard.4', { force: true }) }], gap: 1 });
   await g.cut(async () => { g.cam.shot('cab'); jolt(g, 0.8); g.rumble(1.5, 0.5, 'warp'); for (const a of Object.values(C)) a.do?.('recoil', { upper: true }); await g.wait(1.5); });
 }, ALARM);
 
@@ -95,7 +95,7 @@ const boom = scene('boom', 'Have a pleasant afternoon', 86, [4772, 4810], 'space
   g.music('escape');
   await g.play('fly', { text: 'Race out of the ear canal before it blows', preset: 'escape', curve: 'weave', len: 1300, soft: true, onAt: [{ at: 0.05, fn: () => g.bark('run.1', { force: true }) }, { at: 0.55, fn: () => g.bark('run.2', { force: true }) }] });
   await g.cut(async () => {
-    await g.stage('bridge', { variant: 'alarm' });
+    await g.stage('bridge', { variant: 'maidAlarm' });
     const B = bridge(g, { crew: 0, skroob: true, cap: true, visor: 1 }), trio = [B.sandurz, B.skroob, B.helmet];
     trio.forEach((a, i) => { a.place(g.at('mid', (i - 1) * 0.9, 0, Math.PI)); a.pose('cower'); });
     clock(g, '0:04'); g.group(trio, { yaw: Math.PI, d: 4 });
@@ -103,14 +103,14 @@ const boom = scene('boom', 'Have a pleasant afternoon', 86, [4772, 4810], 'space
     g.screen(null);
     await g.stage('space', { cut: true });
     const { maid } = orbit(g, { flow: false, st: { vacuum: 0, damage: 1 } });
-    const e = maid.mark('earR'), out = vnorm(vsub(e, maid.mark('head'))), end = vadd(vadd(e, out, 900), v3(0, 100, 500));
+    const e = maid.mark('earR'), out = vnorm(v3(e.x - maid.mark('head').x, 0, 0)), end = vadd(vadd(e, out, 900), v3(0, 100, 700));
     const ship = g.ship('eagle', 'eagle5', e, { scale: 4, st: { hyper: 1 } }); ship.aimAt(end); ship.move({ to: end }, 5, 'linear');
-    g.cam.shot({ pos: vadd(vadd(e, out, 1100), v3(0, 200, 900)), at: [0, 50, 0], fov: 55 });
-    await g.wait(1.2);
-    maid.tween({ explode: 1 }, 3, 'linear'); g.boom(maid.mark('chest'), 150, { big: true, shake: 1 }); g.flash(0.8);
-    for (let i = 0; i < 5; i++) { g.after(0.3 + i * 0.35, () => g.boom(vadd(maid, v3(g.rand.range(-150, 150), g.rand.range(-350, 350), 100)), 80, { vol: 0.6 })); }
+    g.cam.shot({ pos: vadd(vadd(e, out, 1000), v3(0, 100, 1200)), at: [0, 50, 0], fov: 55 });
+    for (let i = 0; i < 4; i++) { g.after(i * 0.3, () => g.boom(vadd(maid, v3(g.rand.range(-120, 120), g.rand.range(-300, 300), 100)), 40, { vol: 0.6 })); }
+    await g.wait(1.4);
+    maid.tween({ explode: 1 }, 6, 'linear'); g.sfx('bigExplode'); g.shake(1); g.flash(0.6);
     g.fx('shockwave', { at: maid, scale: 400 });
-    await g.wait(2.5); maid.hide();
+    await g.wait(3.5);
     await g.talk('boom', { nocam: true });
     g.music('triumph');
     await g.stage('rv');

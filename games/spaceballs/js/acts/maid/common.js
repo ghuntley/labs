@@ -2,20 +2,22 @@
 import { bridge, cab, cabin, planet } from '../../core/blocking.js';
 import { v3, vadd } from '../../core/util.js';
 
-// Mega Maid looming over Druidia.
+// Mega Maid looming over Druidia, her nozzle above the open hatch in the air shield.
 export function orbit(g, o = {}) {
-  const world = planet(g, 'druidia', [-150, -1650, 250], { st: { shield: 1, open: 1, air: o.air ?? 1 } });
   const maid = g.ship('maid', 'megamaid', [0, 0, 0], { st: { morph: 1, vacuum: 1, bag: 0.5, ...o.st } });
-  const ground = v3(maid.mark('nozzle').x, -640, maid.mark('nozzle').z + 60);
+  const n = maid.mark('nozzle'), D = g.models.druidia, hd = D.hatchDir || [0, 1, 0], R = 1000 * (D.shieldR || 1);
+  const ground = v3(n.x, n.y - 260, n.z);
+  const world = planet(g, 'druidia', [n.x, ground.y - R, n.z], { pitch: -Math.atan2(-hd[2], hd[1]), st: { shield: 1, open: o.open ?? 1, air: o.air ?? 1 } });
+  const own = 'glow' in maid.st; // the built model draws its own column of air
   const out = { world, maid, ground, flow: null };
-  out.suck = () => { out.stop(); out.flow = g.emitter('vortex', ground, { to: maid.mark('nozzle'), scale: 60 }); maid.set({ vacuum: 1, sw: 0 }); return out.flow; };
-  out.blow = () => { out.stop(); out.flow = g.emitter('blow', maid.mark('nozzle'), { to: ground, scale: 60 }); maid.set({ vacuum: 1, sw: 1 }); return out.flow; };
+  out.suck = () => { out.stop(); if (!own) out.flow = g.emitter('vortex', ground, { to: maid.mark('nozzle'), scale: 60 }); maid.set({ vacuum: 1, sw: 0 }); return out.flow; };
+  out.blow = () => { out.stop(); if (!own) out.flow = g.emitter('blow', maid.mark('nozzle'), { to: ground, scale: 60 }); maid.set({ vacuum: 1, sw: 1 }); return out.flow; };
   out.stop = () => { out.flow?.stop(); out.flow = null; };
   if (o.flow === 'blow') out.blow(); else if (o.flow !== null && o.flow !== false) out.suck();
   return out;
 }
 // A wide view of the maid at work.
-export const wide = (g, maid, o = {}) => g.shipShot(maid, { a: -0.5, a2: -0.35, d: 1.7, d2: 1.55, h: 0.05, look: [-0.08, -0.1, 0.1], dur: 6, wait: 0, ...o });
+export const wide = (g, maid, o = {}) => g.shipShot(maid, { a: -0.5, a2: -0.35, d: 2.3, d2: o.d ? o.d * 0.92 : 2.15, h: 0.2, look: [0.08, -0.14, 0.1], dur: 6, wait: 0, ...o });
 
 // The villains on Mega Maid's bridge.
 export function command(g, o = {}) {
@@ -28,10 +30,13 @@ export const MAID = { stage: { variant: 'maid' } };
 // All four in the cab.
 export function crew(g, o = {}) { const C = cab(g, { back: true, ...o }); C.cover = cabin(g); return C; }
 
-// The oversized switch on the vacuum, staged apart for close-ups.
-export function bigSwitch(g, sw = 0) {
-  const p = g.prop('bigswitch', { model: 'bigswitch', at: [0, 3000, 0], st: { sw, glow: 0 } });
-  p.view = (o = {}) => g.cam.shot({ pos: vadd(p, v3(o.x ?? 14, o.y ?? 10, o.z ?? 30)), at: vadd(p, v3(0, 0, 0)), fov: 40, to: { pos: vadd(p, v3((o.x ?? 14) * 0.8, (o.y ?? 10) * 0.8, (o.z ?? 30) * 0.85)) }, dur: o.dur || 6 });
+// The oversized switch on the vacuum's handle, framed for close-ups. Its face looks along +z.
+export function bigSwitch(maid, g, sw = 0) {
+  const m = maid.mark('switch'), c = vadd(m, v3(35, 3, 12));
+  maid.set({ sw, glow: 0 });
+  const p = { x: c.x, y: c.y, z: c.z, thing: maid };
+  p.set = (k, v) => maid.set(k, v); p.tween = (st, d, e) => maid.tween(st, d, e);
+  p.view = (o = {}) => { const k = 4.6, at = v3(c.x + (o.dx || 0), c.y + (o.dy || 0), c.z), off = v3((o.x ?? -14) * k, (o.y ?? 10) * k, (o.z ?? 30) * k); return g.cam.shot({ pos: vadd(at, off), at, fov: 40, to: { pos: vadd(at, off, 0.85) }, dur: o.dur || 6 }); };
   return p;
 }
 

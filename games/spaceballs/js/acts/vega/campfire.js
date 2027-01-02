@@ -1,5 +1,5 @@
 // 12. Under the Stars.
-import { scene, scan, dirOf } from '../../core/blocking.js';
+import { scene, dirOf } from '../../core/blocking.js';
 import { v3, vadd, lerp } from '../../core/util.js';
 
 function camp(g, coat) {
@@ -27,11 +27,13 @@ const stars = scene('stars', 'The bright blue one', 36, [2233, 2290], 'desert', 
     await g.talk('stars');
   });
   g.possess(starr, { control: 'none' });
-  const from = v3(c.x, c.y + 1.6, c.z + 1.5), star = (yaw, pitch, color, ok, s = 3) => ({ yaw, pitch, ok, prop: { shape: 'orb', size: [s, s, s], color, glow: 6 } });
-  await g.play(scan, { text: 'Find Druidia among the stars', label: 'That one', from, yaw: Math.PI, pitch: 0.45, fov: 40, dist: 400, range: [0.9, 0.3], meter: 'Familiarity', barks: { miss: 'starMiss' },
-    spots: [star(-0.5, 0.1, 0xff6040), star(0.1, -0.15, 0xffe080), star(-0.2, 0.22, 0xffffff), star(0.75, -0.1, 0x80ff90), star(0.45, 0.12, 0x50a0ff, true, 4.5)] });
+  const from = v3(c.x, c.y + 1.6, c.z + 1.5);
+  await g.play('scan', { text: 'Find Druidia among the stars', label: 'That one', style: 'stars', from, yaw: Math.PI, pitch: 0.45, fov: 40, dist: 400, range: [0.9, 0.3], meter: 'Familiarity', barks: { miss: 'starMiss' },
+    spots: [{ yaw: -0.5, pitch: 0.1, look: 'world', color: 0xff6040 }, { yaw: 0.05, pitch: -0.15, look: 'sat' }, { yaw: -0.2, pitch: 0.22, look: 'star' }, { yaw: 0.8, pitch: -0.15, look: 'world', color: 0x60e0c0 }, { yaw: -0.8, pitch: -0.12, look: 'red' },
+      { yaw: 0.32, pitch: 0.16, look: 'cluster' }, { yaw: 0.45, pitch: 0.12, look: 'planet', ok: true }] });
   await g.cut(async () => {
-    const d = dirOf(Math.PI + 0.45, 0.57); g.prop('druidiaStar', { shape: 'orb', size: [4.5, 4.5, 4.5], color: 0x50a0ff, glow: 6, at: vadd(from, d, 400) });
+    const d = dirOf(Math.PI + 0.45, 0.57); g.prop('druidiaStar', { shape: 'orb', size: [5, 5, 5], color: 0x50a0ff, glow: 6, at: vadd(from, d, 400) });
+    for (let i = 0; i < 9; i++) g.prop('cluster' + i, { shape: 'orb', size: [1.6, 1.6, 1.6], color: 0xfff0d0, glow: 6, at: vadd(from, dirOf(Math.PI + 0.32 + g.rand.range(-0.03, 0.03), 0.61 + g.rand.range(-0.025, 0.025)), 400) });
     starr.do('point');
     await g.talk('starFound', { cover: (a, L) => { if (L.id !== 'starFound.2') return false; g.cam.shot({ pos: from, at: vadd(from, d, 100), fov: 30 }); return true; } });
   });
@@ -63,7 +65,7 @@ const closer = scene('closer', 'The chaperone alarm', 36, [2350, 2446], 'desert'
   await g.chat('closer', { upto: 8, turn: false, each: (L, i) => lean(i / 16) });
   g.possess(starr, { control: 'none' });
   g.cam.shot({ pos: [c.x, c.y + 1.3, c.z - 0.6], at: [c.x, c.y + 1.1, c.z + 2.2], fov: 38, dof: 0.5 });
-  await g.play('focus', { text: 'Lean in. Slowly.', label: 'Romance', color: '#ff7ab0', dur: 5, drift: 0.6, r: 0.4, buttons: { a: 'Lean in' }, onK: (g, s, k) => lean(0.5 + k * 0.4) });
+  await g.play('focus', { text: 'Lean in. Slowly.', label: 'Romance', color: '#ff7ab0', dur: 5, drift: 0.6, r: 0.4, button: 'Lean in', onK: (g, s, k) => lean(0.5 + k * 0.4) });
   let siren;
   await g.cut(async () => {
     await g.talk('closer', { after: 8, turn: false, each: (L, i) => lean(0.9 + (i - 8) * 0.02),

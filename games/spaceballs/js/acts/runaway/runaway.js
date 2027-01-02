@@ -21,7 +21,7 @@ const aisle = scene('aisle', 'Left foot first', 5, [447, 545], 'chapel', async g
   await g.cut(async () => {
     g.push('back', 2.5, 0.1); await g.wait(2);
     await g.talk('vestry', {
-      dot: async () => { await g.door('door', 1, 0.5); dot.show(); g.cam.frame(dot, 'medium', { track: true }); await dot.hurry(g.free(g.at('vestry3', 0.8, 0.3)), { face: vespa }); g.door('door', 0); },
+      dot: async () => { await g.door('door', 1, 0.5); dot.show(); g.cam.frame(dot, 'medium'); const come = dot.hurry(g.free(g.at('vestry3', 0.8, 0.3)), { face: vespa }); await g.wait(0.8); g.group([vespa, roland, dot], { yaw: g.mark('vestry').yaw }); await come; g.door('door', 0); },
       foot: async () => { vespa.face(g.mark('vestry').yaw); roland.face(g.mark('vestry2').yaw); g.insert(roland, { lift: -1.0, d: 1.8, up: 0.2 }); roland.do('stomp', { speed: 0.8 }); g.sfx('squeak'); await g.wait(1); },
     });
   });
@@ -63,7 +63,7 @@ const getaway = scene('getaway', 'The getaway', 6, [545, 578], 'grounds', async 
   await g.chat('flee');
   const stop = g.nag('fleeBarks', 5, 1);
   const a = g.pos(vespa), b = g.mark('steps'), c = g.mark('carDoor');
-  await g.play('run', { text: 'Run for the car!', path: [a, b, vmix(b, c, 0.5), c], speed: 6, obstacles: 5, width: 1.6, color: 0xf0e8e0, size: [1, 0.8, 1], label: 'Getaway' });
+  await g.play('run', { text: 'Run for the car!', path: [a, b, vmix(b, c, 0.5), c], style: 'wedding', crew: [dot], speed: 6, obstacles: 5, width: 1.6, label: 'Getaway' });
   stop();
   const crowd = [];
   await g.cut(async () => {
@@ -86,7 +86,7 @@ const getaway = scene('getaway', 'The getaway', 6, [545, 578], 'grounds', async 
   // Fly the sedan out of the atmosphere.
   const from = g.pos(car), f = car.fwd, P = (d, y, x = 0) => [from.x + f.x * d - f.z * x, from.y + y, from.z + f.z * d + f.x * x];
   g.sfx('whoosh');
-  await g.play('fly', { text: 'Floor it into space', ship: car, path: [P(0, 2), P(150, 60, 20), P(400, 200, -30), P(700, 420, 20), P(1000, 700)], speed: 70, rings: 10, hazards: 0, fire: false, box: [12, 7], soft: true });
+  await g.play('fly', { text: 'Floor it into space', ship: car, theme: 'sky', path: [P(0, 2), P(150, 60, 20), P(400, 200, -30), P(700, 420, 20), P(1000, 700)], speed: 70, rings: 10, hazards: 5, fire: false, box: [12, 7], soft: true });
   await g.cut(async () => {
     const roland = g.actor('roland'), valium = g.actor('valium');
     g.cam.frame(valium, 'two', { from: roland }); valium.do('yawn'); g.fx('zzz', { at: valium.head }); roland.do('facepalm'); await g.wait(2);

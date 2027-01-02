@@ -23,7 +23,7 @@ const order = scene('order', 'A warning shot', 14, [1019, 1033], 'space', async 
   const P = pursuit(g, 70);
   const eye = vadd(P.nose, v3(0, 14, 10));
   g.cam.shot({ pos: eye, at: P.c, fov: 30 });
-  await g.play('aim', { text: 'Fire warning shots across her nose. Do not hit her!', hint: 'Aim near the car, never at it.', miss: true, need: 5, targets: [{ thing: P.c, move: [8, 3, 0, 0.8], r: 0.12 }], scale: 5, sfx: 'laserBig', range: 70, gap: 0.6, barks: { hit: 'near', oops: 'oops' }, time: 30, soft: true });
+  await g.play('aim', { text: 'Fire warning shots across her nose. Do not hit her!', hint: 'Aim near the car, never at it.', preset: 'warning', miss: true, need: 5, targets: [{ thing: P.c, move: [8, 3, 0, 0.8], r: 0.12 }], scale: 5, sfx: 'laserBig', range: 70, gap: 0.6, barks: { hit: 'near', oops: 'oops' }, time: 30, soft: true });
   await g.cut(async () => {
     g.shipShot(P.c, { a: 1.2, d: 3, dur: 2, wait: 0 });
     g.bolt(vadd(P.nose, v3(0, 14, 0)), P.c, { scale: 6, sfx: 'laserBig' }); g.boom(P.c.mark('nose'), 0.6); await g.wait(1.5);
@@ -56,6 +56,7 @@ const cousin = scene('cousin', 'Major who?', 16, [1056, 1095], 'bridge', async g
 });
 
 const plea = scene('plea', 'Hurry, Daddy', 17, [1095, 1104], 'car', async g => {
+  g.music('tension');
   const { vespa, dot } = car(g); vespa.hold('phone'); flak(g, 0.7);
   await g.cut(async () => { jolt(g, 0.7); await g.talk('plea', { cover: cabin(g, 'est') }); dot.do('facepalm'); jolt(g, 0.8); await g.wait(1); });
 });

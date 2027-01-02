@@ -19,6 +19,14 @@ const office = scene('office', 'No shortage of air', 9, [826, 929], 'space', asy
     g.sfx('creak', { vol: 0.5 }); g.insert(drawer, { yaw: skroob.yaw + Math.PI, d: 1.2, up: 0.6 }); await drawer.tween({ open: 1 }, 0.5); await g.wait(0.5);
     skroob.hold('aircan'); g.sfx('can'); g.fx('puff', { at: skroob.eye, scale: 0.3 }); skroob.do('drink');
     await g.talk('air');
+    g.sfx('intercom'); g.emote(skroob, 'panic'); g.cam.frame(skroob, 'close'); skroob.do('startle'); await g.wait(0.8);
+  });
+  // Stash the private reserve before answering.
+  skroob.hold(null); g.take(skroob);
+  const cans = [[3, -1], [-3, 3.5], [1.5, 4], [-2, -0.5], [4.5, 1.5]].map(([x, z]) => ({ at: g.free(g.at('mid', x, z)), look: 'canister' }));
+  await g.play('stash', { text: 'Hide the contraband air before you answer the call', hint: 'Grab the cans and stash them behind the desk.', style: 'contraband', items: cans, to: g.free(g.at('chair', -1.6, -0.5)), time: 30, carry: 2 });
+  await g.cut(async () => {
+    skroob.place(g.free(g.at('chair', 0.9, 0))); skroob.hold('aircan');
     await g.talk('summon', {
       screen: async () => { g.sfx('intercom'); g.feed('main', 'comms', { zircon: 'host' }).close('zircon', 1.8); g.cam.shot('feed'); await g.wait(0.7); },
       hide: async () => { g.cam.frame(skroob, 'medium'); skroob.do('startle'); g.toss(null, skroob, g.by(skroob, 0.5, -2), { shape: 'cyl', size: [0.08, 0.2, 0.08], color: 0x40a060 }); drawer.tween({ open: 0 }, 0.2); g.sfx('doorSlam', { vol: 0.4 }); await g.wait(0.6); skroob.face('wall'); },
@@ -27,7 +35,7 @@ const office = scene('office', 'No shortage of air', 9, [826, 929], 'space', asy
   });
   g.cam.frame(skroob, 'full');
   const e = g.emitter('electric', skroob, { off: [0, 1, 0] });
-  await g.play('focus', { text: 'Hold still for the transporter', label: 'Transporter lock', color: '#60c0ff', dur: 4, buttons: { a: 'Hold still' }, onK: (g, s, k) => { skroob.effect('dissolve', k * 0.8); e.k = 0.3 + k; } });
+  await g.play('focus', { text: 'Hold still for the transporter', style: 'beam', pose: null, hint: 'Hold still and keep the spark in the ring.', label: 'Transporter lock', color: '#60c0ff', dur: 4, button: 'Hold still', onK: (g, s, k) => { skroob.effect('dissolve', k * 0.8); e.k = 0.3 + k; } });
   e.stop();
   await g.cut(async () => { await g.beam(skroob, false); await g.wait(0.4); });
 });

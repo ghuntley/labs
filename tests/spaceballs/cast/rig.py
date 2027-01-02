@@ -1,4 +1,4 @@
-# Fits Rocketbox avatars onto the shared 26-bone T-pose rig used by assets/anim.bin (reused from games/inception/assets).
+# Fits Rocketbox avatars onto the shared 26-bone T-pose rig used by assets/anim/anim.bin.
 # Model space: +y up, facing +z, left side +x.
 import json, re, glob, os
 import numpy as np
@@ -85,6 +85,14 @@ def tpose(S, sj):
     return R, T
 
 
+_RAW = {}
+def raw(cache, name):
+    if name not in _RAW:
+        if len(_RAW) > 6: _RAW.clear()
+        _RAW[name] = Raw(cache, name)
+    return _RAW[name]
+
+
 class Raw:
     def __init__(self, cache, name):
         d = np.load(f'{cache}/face/{name}.npz'); meta = json.loads(str(d['meta']))
@@ -112,7 +120,12 @@ class Raw:
             P2 += w * ((P - S[i]) @ R[i].T + T[i]); N2 += w * (N @ R[i].T)
         self.P, self.N, self.W, self.J = P2, norm(N2), W, T
         self.UV = d['UV'].astype(float); self.M = d['M']
-        self.S = d['S']; self.keys = meta['keys']
+        self.S = d['S']; self.SI = d['SI']; self.keys = meta['keys']
+        # index fingers, kept apart so that hands can point
+        self.IDX = np.zeros((len(W0), 4), np.float32)
+        for i, b in enumerate(bones):
+            m = re.match(r'Bip01 ([LR]) Finger1(\d?)', b)
+            if m: self.IDX[:, (0 if m[1] == 'L' else 2) + (1 if m[2] else 0)] += W0[:, i]
         self.sj = lambda n: SJ[idx['Bip01 ' + n]].copy()
         self.eye = sj('Bip01 LEye') if 'Bip01 LEye' in idx else T[5] + [0.03, 0.1, 0.09]
         self.kinds = []
@@ -127,17 +140,32 @@ class Raw:
 
     def shapes(self, kind):
         sel = np.isin(self.M, [i for i, k in enumerate(self.kinds) if k == kind])
-        return conv(self.S[np.repeat(sel, 3)].astype(np.float32))
+        si = self.SI[np.repeat(sel, 3)]
+        out = np.zeros((len(si),) + self.S.shape[1:], np.float32); out[si >= 0] = self.S[si[si >= 0]]
+        return conv(out)
+
+    def index_fingers(self, kind='body'):
+        sel = np.isin(self.M, [i for i, k in enumerate(self.kinds) if k == kind])
+        return self.IDX[np.repeat(sel, 3)].copy()
 
     def image(self, kind, what='color', size=1024, which=None):
+        key = (kind, what, size, which); c = self.__dict__.setdefault('_im', {})
+        if key not in c: c[key] = self._image(kind, what, size, which)
+        return c[key]
+
+    def _image(self, kind, what='color', size=1024, which=None):
         for i, (m, k) in enumerate(zip(self.mats, self.kinds)):
             if k != kind or (which and which not in m['name']): continue
             stem = m['name']
             cands = sorted(glob.glob(f'{self.dir}/{stem}*_{what}*.tga'), key=len) or sorted(glob.glob(f'{self.dir}/*{stem.split("_", 1)[1]}*{what}*.tga'), key=len)
             if not cands: return None
+            small = f'{cands[0][:-4]}_{size}.png'
+            if os.path.exists(small): return Image.open(small).copy()
             im = Image.open(cands[0])
             im = im.convert('RGBA' if kind == 'hair' else 'RGB')
-            return im.resize((size, size), Image.LANCZOS)
+            im = im.resize((size, size), Image.LANCZOS)
+            tmp = f'{small}.{os.getpid()}.png'; im.save(tmp, compress_level=1); os.replace(tmp, small)
+            return im
         return None
 
     def extra(self, which):
@@ -148,21 +176,5 @@ class Raw:
 
 def raster_smooth(UV, val, size=256):
     """Rasterise per-corner values (n*3 x c) into UV space with interpolation. Returns (image, mask)."""
-    c = val.shape[1]
-    out = np.zeros((size, size, c), np.float32); mask = np.zeros((size, size), bool)
-    T = (np.stack([UV[:, 0], 1 - UV[:, 1]], 1) * size - .5).reshape(-1, 3, 2); V = val.reshape(-1, 3, c)
-    for t, v in zip(T, V):
-        x0, y0 = np.maximum(np.floor(t.min(0)).astype(int), 0); x1, y1 = np.minimum(np.ceil(t.max(0)).astype(int), size - 1)
-        if x1 < x0 or y1 < y0: continue
-        (ax, ay), (bx, by), (cx, cy) = t
-        det = (by - cy) * (ax - cx) + (cx - bx) * (ay - cy)
-        if abs(det) < 1e-9: continue
-        yy, xx = np.mgrid[y0:y1 + 1, x0:x1 + 1]
-        w0 = ((by - cy) * (xx - cx) + (cx - bx) * (yy - cy)) / det
-        w1 = ((cy - ay) * (xx - cx) + (ax - cx) * (yy - cy)) / det
-        w2 = 1 - w0 - w1
-        m = (w0 >= -.02) & (w1 >= -.02) & (w2 >= -.02)
-        if not m.any(): continue
-        out[yy[m], xx[m]] = w0[m, None] * v[0] + w1[m, None] * v[1] + w2[m, None] * v[2]
-        mask[yy[m], xx[m]] = True
-    return out, mask
+    from geo import raster
+    return raster(UV, val, size)

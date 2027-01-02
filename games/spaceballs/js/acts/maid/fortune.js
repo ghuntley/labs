@@ -1,5 +1,5 @@
 // 29. Check the Cookie.
-import { scene, cab, cabin, wedding, pump } from '../../core/blocking.js';
+import { scene, cab, cabin, wedding } from '../../core/blocking.js';
 import { v3, vadd } from '../../core/util.js';
 
 const again = scene('again', 'Take two', 96, [5070, 5108], 'grounds', async g => {
@@ -20,7 +20,7 @@ const cookie = scene('cookie', 'Check the cookie', 98, [5108, 5186], 'rv', async
   const { starr, barf } = cab(g), cover = cabin(g), o = { cover, turn: false };
   await g.chat('hungry', { ...o, upto: 5, each: L => { if (L.id === 'hungry.3') { starr.do('give', { upper: true }); barf.hold('cookie'); } } });
   g.possess(barf, { control: 'none' }); g.cam.frame(barf, 'close');
-  await g.act('Crack open the fortune cookie', null, { kind: 'tap', quiet: false });
+  await g.play('mash', { text: 'Crack open the fortune cookie', label: 'Squeeze', goalLabel: 'Cracking', need: 14, sfx: 'crunch', onPress: (g, s, n) => { if (n % 3 === 1) barf.do('bump', { upper: true }); g.fx('crumbs', { at: barf.chest, scale: 0.2 }); } });
   let yogurt, aura;
   await g.cut(async () => {
     await g.talk('hungry', { ...o, after: 5, crack: async () => {
@@ -48,16 +48,16 @@ const fuel = scene('fuel', 'Liquid Schwartz', 98, [5186, 5226], 'rv', async g =>
   await g.chat('fuel', { ...o, upto: 2 });
   g.possess(barf, { control: 'none' }); g.cam.shot('cab');
   await g.act('Open the glove box');
-  await g.chat('fuel', { ...o, after: 2, upto: 4, open: async () => { barf.do('reach', { upper: true }); g.sfx('click'); await g.prop('glovebox').tween({ open: 1 }, 0.4); barf.hold('can'); g.fx('glitter', { at: barf.chest, color: 0xffc040, scale: 0.5 }); } });
+  await g.chat('fuel', { ...o, after: 2, upto: 4, open: async () => { barf.do('reach', { upper: true }); g.sfx('click'); await g.prop('glovebox').tween({ open: 1 }, 0.4); g.prop('glovebox').set('empty', 1); barf.hold('can'); g.fx('glitter', { at: barf.chest, color: 0xffc040, scale: 0.5 }); } });
   g.take(barf, { walk: true, at: g.free('aisle') });
   g.merch('m', g.free('rear'), 'Spaceballs: the Schwartz air freshener');
   await g.use('tank', 'Open the reserve tank', { text: 'Pour the liquid Schwartz into the reserve tank', r: 1.5 });
   const tank = g.prop('tank'); tank.tween({ open: 1 }, 0.4);
   barf.pose('kneel'); g.cam.frame(barf, 'medium', { angle: 1.2 });
   const glow = g.emitter('glitter', tank, { color: 0xffc040 });
-  await g.play(pump, { text: 'Fill her up', label: 'Pour', goalLabel: 'Reserve tank', need: 12, sfx: 'pour', decay: 0.03, onK: (g, s, k) => { tank.set('glow', k); glow.k = k; } });
+  await g.play('mash', { text: 'Fill her up', label: 'Pour', goalLabel: 'Reserve tank', need: 12, sfx: 'pour', decay: 0.03, onK: (g, s, k) => { tank.set('glow', k); glow.k = k; } });
   await g.cut(async () => {
-    await g.talk('fuel', { ...o, after: 4, pour: async () => { g.sfx('pour'); g.fx('glitter', { at: tank, color: 0xffc040 }); await g.wait(0.8); }, each: L => { if (L.id === 'fuel.7') { barf.hold(null); tank.set('open', 0); glow.stop(); barf.place('copilot'); barf.pose('sit'); } } });
+    await g.talk('fuel', { ...o, after: 4, pour: async () => { g.sfx('pour'); g.fx('glitter', { at: tank, color: 0xffc040 }); await g.wait(0.8); }, each: L => { if (L.id === 'fuel.7') { barf.hold(null); tank.set('open', 0); glow.stop(); tank.set('glow', 0); barf.place('copilot'); barf.pose('sit'); } } });
   });
   await g.stage('space');
   await g.play('fly', { text: 'Lay some rubber on the cosmos', preset: 'uturn', len: 1600, soft: true, st: { hyper: 1 } });
@@ -66,7 +66,7 @@ const fuel = scene('fuel', 'Liquid Schwartz', 98, [5186, 5226], 'rv', async g =>
 const apes = scene('apes', 'So much for the neighborhood', 100, [5226, 5285], 'beach', async g => {
   g.music('none');
   const H = g.mark('head'), gy = g.world.ground(H.x, H.z);
-  const head = g.prop('head', { model: 'maidHead', at: [H.x, gy + 500, H.z + 100], yaw: H.yaw, roll: 0.3 });
+  const head = g.prop('head', { model: 'maidHead', at: [H.x, gy + 500, H.z + 100], yaw: H.yaw, roll: 0.3, st: { noArm: 1 } });
   const riders = [['ape', 'ape', 0], ['ape2', 'ape:b', 3]].map(([id, cast, dx]) => {
     const p = g.at('ride', dx, -dx), horse = g.prop('horse_' + id, { model: 'horse', at: p });
     const a = g.spawn(id, cast, p, { pose: 'ride', solid: false }), s = horse.def.marks.saddle; a.ride(horse, s[0], s[1] - 0.45, s[2]);
@@ -76,7 +76,7 @@ const apes = scene('apes', 'So much for the neighborhood', 100, [5226, 5285], 'b
   await g.cut(async () => {
     g.cam.shot({ pos: vadd(g.pos('stop'), v3(10, 4, -20)), at: head, fov: 55 }); g.sfx('slideDown');
     const smoke = g.emitter('smoke', head, { off: [0, 40, 0], scale: 20 });
-    await head.move({ to: [H.x, gy - 6, H.z], roll: 0.2 }, 2.5, 'in'); smoke.stop();
+    await head.move({ to: [H.x, gy - 0.3, H.z], roll: 0 }, 2.5, 'in'); smoke.stop(); head.set('noArm', 0);
     g.cam.shot('est'); g.sfx('crash'); g.sfx('bigExplode'); g.shake(1); g.fx('sand', { at: [H.x, gy, H.z], scale: 40 }); g.fx('dust', { at: [H.x, gy, H.z], scale: 40 }); head.set('rope', 1);
     await g.wait(1.5);
   });
@@ -85,15 +85,17 @@ const apes = scene('apes', 'So much for the neighborhood', 100, [5226, 5285], 'b
   g.cam.drive(c => { c.at = v3(lead.x, lead.y + 2, lead.z + 4); c.pos = v3(lead.x + 5, lead.y + 3, lead.z - 8); c.fov = 55; });
   const z0 = lead.z, z1 = g.mark('stop').z;
   for (const r of riders) r.horse.set('gallop', 1);
-  await g.play(pump, { text: 'Ride out to investigate the wreck', label: 'Gallop', goalLabel: 'Beach', need: 16, decay: 0, sfx: 'gallop', par: 6,
+  await g.play('mash', { text: 'Ride out to investigate the wreck', label: 'Gallop', goalLabel: 'Beach', need: 16, decay: 0, sfx: 'gallop', par: 6,
     onK: (g, s, k, dt) => { s.d = (s.d || 0) + (k - (s.d || 0)) * Math.min(1, dt * 3); for (const r of riders) { r.horse.z = z0 + (z1 - z0) * s.d - r.dx; r.horse.y = g.world.ground(r.horse.x, r.horse.z); } } });
   for (const r of riders) { r.horse.set('gallop', 0); r.horse.z = z1 - r.dx; r.horse.y = g.world.ground(r.horse.x, r.horse.z); r.horse.face(head); r.a.syncRide(); }
   g.sfx('neigh');
-  const nose = head.mark('nose'), base = [nose.x, g.world.ground(nose.x, nose.z - 6), nose.z - 6, Math.PI];
-  const skroob = g.spawn('skroob', 'skroob:cap', [nose.x, nose.y - 8, nose.z - 1, Math.PI], { pose: 'climb', fixed: true, solid: false });
-  const helmet = g.spawn('helmet', 'helmet', [nose.x, nose.y - 10, nose.z - 1, Math.PI], { pose: 'climb', fixed: true, solid: false, st: { visor: 1 } });
-  g.spawn('sandurz', 'sandurz', base, { face: lead });
-  const scope = () => { g.cam.shot({ pos: [nose.x + 4, nose.y - 8, nose.z - 16], at: [nose.x, nose.y - 9, nose.z], fov: 40 }); };
+  // The survivors climb down the rope from her nostril.
+  const nose = head.mark('nose');
+  const on = k => { const q = head.rel(-1.2, (nose.y - head.y) * k, 37.7 - k * 0.8); return [q.x, q.y, q.z, head.yaw + Math.PI]; };
+  const skroob = g.spawn('skroob', 'skroob:cap', on(0.62), { pose: 'climb', fixed: true, solid: false });
+  const helmet = g.spawn('helmet', 'helmet', on(0.47), { pose: 'climb', fixed: true, solid: false, st: { visor: 1 } });
+  g.spawn('sandurz', 'sandurz', g.by(head, -4, 42), { face: lead });
+  const scope = () => { g.cam.shot({ pos: head.rel(-9, 9, 52), at: head.rel(-1.2, 8.5, 37), fov: 32 }); };
   await g.chat('apes', { turn: false, crashdown: () => {}, cover: a => { if (a === skroob || a === helmet) { scope(); return true; } return false; },
     look: async () => { B.a.hold('binoculars'); g.cam.frame(B.a, 'close'); await g.wait(0.8); scope(); await g.wait(0.8); },
     each: L => { if (L.id === 'apes.4') B.a.hold(null); } });

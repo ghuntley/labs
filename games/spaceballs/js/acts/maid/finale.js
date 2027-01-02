@@ -42,7 +42,7 @@ const entrance = scene('entrance', 'She declines!', 102, [5350, 5400], 'chapel',
   await g.chat('entrance', { upto: 2, doors: async () => { g.cam.shot('back'); g.sfx('doorSlam'); await g.door('door', 1, 0.3); starr.show(); barf.show(); g.music('heroic'); g.sfx('gasp'); g.react(guests, 'gasp', { look: starr }); for (const a of [vespa, roland, valium, dot]) a.face(starr); await g.wait(0.4); } });
   g.take(starr); barf.follow(starr, 2, 1);
   g.merch('m', g.free('side'), 'Spaceballs: the wedding cake topper');
-  await g.reach('halfway', 'Stride down the aisle', { r: 2 });
+  await g.play('balance', { text: 'Stride down the aisle like royalty', hint: 'You have been a prince for ten minutes. Keep your composure.', style: 'march', pose: 'swagger', crew: [barf], path: ['aisle', 'halfway'], speed: 2.2, tip: 0.8, label: 'Composure', goalLabel: 'Aisle', sfx: 'gasp', fx: 'sweat', loops: false });
   await g.cut(async () => {
     barf.follow(null);
     await g.talk('entrance', { after: 2, stride: async () => { g.cam.frame(starr, 'medium', { track: true }); await starr.go(g.at('bride', 0, -5), { speed: 2.5 }); },

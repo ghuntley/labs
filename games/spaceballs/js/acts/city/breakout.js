@@ -1,5 +1,5 @@
 // 21. Stunt Doubles.
-import { scene, pump } from '../../core/blocking.js';
+import { scene } from '../../core/blocking.js';
 import { party, tag, halt, crossfire } from './common.js';
 
 const FOES = { cast: 'trooper:black', weapon: 'rifle' };
@@ -44,7 +44,7 @@ const pipe = scene('pipe', 'Return to sender', 57, [3690, 3712], 'innerhall', as
   await g.use('pipes', 'Grab the plumbing', { text: 'Barf has a notion. Get to the pipes!', r: 2.2 });
   await g.chat('empty', { after: 3 });
   g.cam.frame(barf, 'medium', { angle: 1.2 }); barf.pose('pull');
-  await g.play(pump, { text: 'Wrench the pipes off the wall', label: 'Heave', goalLabel: 'Plumbing', need: 12, sfx: 'clang', onPress: () => { g.fx('steam', { at: [9.8, 1.2, -6], scale: 0.6 }); g.shake(0.1); } });
+  await g.play('mash', { text: 'Wrench the pipes off the wall', label: 'Heave', goalLabel: 'Plumbing', need: 12, sfx: 'clang', onPress: () => { g.fx('steam', { at: [9.8, 1.2, -6], scale: 0.6 }); g.shake(0.1); } });
   fire(); g.prop('pipes').hide(); g.sfx('crash'); g.fx('steam', { at: [9.8, 1.2, -6], scale: 2 });
   barf.pose('idle');
   await g.cut(async () => { g.cam.shot('est'); await barf.run([0, 0, -3, 0]); });
@@ -59,11 +59,10 @@ const dive = scene('dive', 'Everybody dive!', 57, [3712, 3728], 'innerhall', asy
   const P = party(g, 'run'), { starr } = P, all = Object.values(P), rest = all.slice(1);
   g.possess(starr, { control: 'none' });
   const fire = crossfire(g, [[0, 0]], () => ({ x: starr.x, y: 0, z: starr.z + 12 }), 0.5, { r: 2 });
-  const keep = g.every(dt => rest.forEach((a, i) => { a.driven = true; a.speed = starr.speed; a.yaw = 0; a.x += ([-1.3, 1.3, 0][i] - a.x) * Math.min(1, dt * 3); a.z = starr.z - 1.5 - i * 0.8; }));
-  await g.play('run', { text: 'Run for it!', path: [[0, 12], [0, 40], [0, 70]], speed: 7, width: 1.8, obstacles: 7, model: 'city/barrier', size: [1.2, 0.7, 0.6], label: 'Blast door', onK: (g, s, k) => { g.prop('blast').set('open', 1 - k * 0.45); } });
-  keep(); fire(); rest.forEach(a => { a.driven = false; a.speed = 0; });
+  await g.play('run', { text: 'Run for it!', path: [[0, 12], [0, 40], [0, 70]], style: 'escape', crew: rest, speed: 7, width: 1.8, obstacles: 7, label: 'Blast door', onK: (g, s, k) => { g.prop('blast').set('open', 1 - k * 0.45); } });
+  fire();
   const B = g.prop('blast');
-  await g.chat('door', { upto: 2, turn: false, cover: (a, L) => { if (L.id !== 'door.1') return false; g.cam.shot({ pos: [1, 1.8, 68], at: [0, 1.5, 80], fov: 50 }); B.tween({ open: 0.4 }, 1.5); g.sfx('gears'); return true; } });
+  await g.chat('door', { upto: 2, turn: false, cover: (a, L) => { if (L.id !== 'door.1') return false; g.cam.shot({ pos: [1, 1.8, 72], at: [0, 1.5, 80], fov: 50 }); B.tween({ open: 0.4 }, 1.5); g.sfx('gears'); return true; } });
   g.cam.shot({ pos: [2, 1.2, 86], at: [0, 1, 76], fov: 55 });
   await g.act('Dive!', null, { kind: 'tap', quiet: false });
   await g.cut(() => g.talk('door', { after: 2, dive: async () => {
@@ -96,4 +95,4 @@ const doubles = scene('doubles', 'The stunt doubles', 58, [3728, 3773], 'guardro
   } }, each: L => { if (L.id === 'doubles.5') { captain.do('tantrum'); G.forEach((a, i) => { a.pose('idle'); a.run([i % 2 ? 1 : -1, 5.5]).then(() => a.remove()); }); } } });
 });
 
-export default { id: 'breakout', cast: ['starr:guard', 'barf:guard', 'vespa', 'dot', 'trooper:undies', 'trooper2:undies', 'trooper:black', 'captain', 'starr:stunt', 'barf:stunt', 'vespa:stunt', 'dot:stunt'], models: ['city/barrier'], scenes: [ambush, pipe, dive, doubles] };
+export default { id: 'breakout', cast: ['starr:guard', 'barf:guard', 'vespa', 'dot', 'trooper:undies', 'trooper2:undies', 'trooper:black', 'captain', 'starr:stunt', 'barf:stunt', 'vespa:stunt', 'dot:stunt'], scenes: [ambush, pipe, dive, doubles] };

@@ -1,5 +1,5 @@
 // 3. A Million Spacebucks.
-import { scene, cab, car, cabin, planet, pump } from '../../core/blocking.js';
+import { scene, cab, car, cabin, planet } from '../../core/blocking.js';
 
 const cruise = scene('cruise', 'Our hero', 7, [578, 608], 'space', async g => {
   g.music('cruise');
@@ -82,7 +82,7 @@ const glad = scene('glad', 'Delighted', 8, [765, 826], 'space', async g => {
   let t = 0; const notes = g.every(dt => { if ((t -= dt) <= 0) { t = 0.8; g.fx('notes', { at: vespa.head, scale: 0.6 }); } });
   await g.chat('lecture', { cover });
   g.possess(dot, { control: 'none' }); g.cam.shot('est');
-  await g.play(pump, { text: 'Get the princess’s attention', label: 'Yoo-hoo!', goalLabel: 'Attention', need: 16, decay: 0.12,
+  await g.play('mash', { text: 'Get the princess’s attention', label: 'Yoo-hoo!', goalLabel: 'Attention', need: 16, decay: 0.12,
     onPress: (g, s, n) => { if (n % 4 === 1) { dot.do(['wave', 'point', 'tantrum'][(n >> 2) % 3], { upper: true }); g.bark('lectureBarks'); } g.sfx('honk', { vol: 0.15, rate: 1.5 }); } });
   notes(); g.music('none'); vespa.act = null; vespa.o.attend = true; g.sfx('scratch');
   await g.chat('glad', { cover, phones: async () => { vespa.look(null); vespa.o.attend = false; vespa.do('nod', { loop: true, upper: true, speed: 1.5 }); g.music('funk'); g.fx('notes', { at: vespa.head }); await g.wait(0.8); } });

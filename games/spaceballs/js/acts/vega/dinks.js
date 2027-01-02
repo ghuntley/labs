@@ -1,5 +1,5 @@
 // 13. One More Dune.
-import { scene } from '../../core/blocking.js';
+import { scene, drive } from '../../core/blocking.js';
 import { party, tag, halt, dinks, cruiser, along, lead } from './common.js';
 import { v3, vadd } from '../../core/util.js';
 
@@ -21,7 +21,7 @@ const march = scene('march', 'Water. Water.', 37, [2446, 2525], 'desert', async 
   tag(g, [barf, vespa, dot]);
   lead(g, starr, { ahead: 5, side: 2, up: 1.6 });
   const route = [along(g, starr, mid, 0.5), mid];
-  await g.play('balance', { text: 'Stagger on through the heat', path: route, speed: 1.3, tip: 1.1, label: 'Footing', goalLabel: 'One more dune', onLeg: (g, s, i) => { if (i === 1) { halt([vespa, dot]); carry(starr, vespa); carry(barf, dot); } } });
+  await g.play('balance', { text: 'Stagger on through the heat', style: 'march', pose: null, keepCam: true, path: route, speed: 1.3, tip: 1.1, label: 'Footing', goalLabel: 'One more dune', onLeg: (g, s, i) => { if (i === 1) { halt([vespa, dot]); carry(starr, vespa); carry(barf, dot); } } });
   if (!vespa.attach) { halt([vespa, dot]); carry(starr, vespa); carry(barf, dot); }
   halt([barf]);
   await g.cut(async () => {
@@ -43,8 +43,8 @@ const rescue = scene('rescue', 'Dink, dink, dink', 38, [2525, 2608], 'desert', a
   lead(g, D[0], { ahead: -4, side: 1.5, up: 1.6, look: 0.6 });
   D.forEach((d, i) => { d.stop(); d.place(g.by(from, (i % 2) * 1 - 0.5, 8 - i * 1.1)); });
   g.bark('march.2', { force: true });
-  await g.play('rhythm', { text: 'March with the Dinks', bpm: 120, pattern: 'x.x.x.x.xxxx.x.x.xxxx', names: ['Dink!'], sfx: ['squeak'],
-    onBeat: (g, s, i, r) => { for (const d of D) { const q = d.rel(0, 0, r === 'miss' ? 0.3 : 0.9); d.do('jump', { speed: 1.8 }); g.slide(d, [q.x, q.z], 0.35); } if (i === 6) g.bark('march.1'); } });
+  await g.play('rhythm', { text: 'March with the Dinks', style: 'dinks',
+    onBeat: (g, s, i, r) => { for (const d of D) { const q = d.rel(0, 0, r === 'miss' ? 0.3 : 0.9); if (d !== D[0]) d.do('jump', { speed: 1.8 }); g.slide(d, [q.x, q.z], 0.35); } if (i === 6) g.bark('march.1'); } });
   await g.chat('chief', { each: L => { if (L.id === 'chief.1') D[0].do('gasp'); else D[0].do('point'); } });
   g.take(D[0], { speed: 3.2 });
   D.slice(1).forEach((d, i) => d.follow(D[0], 1.2 + i * 0.5, (i % 3) - 1));
@@ -64,7 +64,7 @@ const rescue = scene('rescue', 'Dink, dink, dink', 38, [2525, 2608], 'desert', a
 
 const patrol = scene('patrol', 'Drive the thing!', 39, [2608, 2626], 'desert', async g => {
   g.music('villain');
-  const { c, helmet, driver } = cruiser(g, 'cruiser');
+  const { c, helmet, sandurz, driver } = cruiser(g, 'cruiser');
   await g.chat('cruiser', { turn: false, upto: 7 });
   g.possess(driver, { control: 'none' });
   await g.act('Floor it', null, { kind: 'tap', quiet: false });
@@ -72,8 +72,13 @@ const patrol = scene('patrol', 'Drive the thing!', 39, [2608, 2626], 'desert', a
     g.shipShot(c, { a: 1.2, a2: 1.8, d: 2, h: 0.4, dur: 3, wait: 0 });
     c.set('thrust', 1); g.sfx('ignite'); g.sfx('skid'); g.fx('sand', { at: c, scale: 3 });
     helmet.do('recoil'); g.tween(1.2, u => { helmet.pitch = -0.6 * (1 - u); }, 'elastic');
-    const to = c.rel(0, 0, 40); await c.move({ to: [to.x, to.z] }, 2.2, 'in');
+    const to = c.rel(0, 0, 14); await c.move({ to: [to.x, to.z] }, 1.3, 'in');
   });
+  helmet.pitch = 0; g.music('chase');
+  const f = g.mark('field'), P = (x, z) => [f.x + x, f.z + z];
+  await g.play(drive, { text: 'Drive the thing across the dunes', car: c, riders: [helmet, sandurz], path: [P(10, 10), P(30, 40), P(-10, 50), P(-60, 20), P(-80, -40), P(-70, -110)], speed: 15, rocks: 10, goalLabel: 'Grid seventy-eight',
+    onBump: () => { g.toast(g.rand.pick(['Lord Helmet felt that.', 'Sandurz makes a note.', 'The suspension files a complaint.'])); } });
+  await g.cut(async () => { g.cam.frame(helmet, 'close'); g.emote(helmet, 'annoy'); g.fx('dust', { at: c, scale: 2 }); await g.wait(1.2); });
 });
 
-export default { id: 'dinks', cast: ['starr', 'barf', 'vespa', 'dot', 'dink', 'dink:chief', 'helmet:desert', 'sandurz:desert', 'trooper:desert'], models: ['cruiser'], scenes: [march, rescue, patrol] };
+export default { id: 'dinks', cast: ['starr', 'barf', 'vespa', 'dot', 'dink', 'dink:chief', 'helmet:desert', 'sandurz:desert', 'trooper:desert'], models: ['cruiser', 'play/boulder'], scenes: [march, rescue, patrol] };

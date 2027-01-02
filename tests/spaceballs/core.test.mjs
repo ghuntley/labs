@@ -100,9 +100,9 @@ test('the script compiles and matches what ships', () => {
 });
 
 test('small shared activities can be won', async () => {
-  const cases = [[B.holdWalk, { to: 'b' }], [B.timing, { n: 2 }], [B.pump, {}], [B.scan, { from: [0, 1, 0], spots: [{ yaw: 0.3, pitch: 0.1, ok: true }, { yaw: -0.3, pitch: 0 }] }]];
+  const cases = [[B.holdWalk, { to: 'b' }], [B.timing, { n: 2 }], [B.drive, g => ({ car: g.prop('car', { shape: 'box', at: [0, 0, 0] }), path: [[0, 60], [30, 120]], rocks: 4 })]];
   for (const [def, o] of cases) {
-    let r; const g = await autoplay({ id: 't', scenes: [{ id: 's', set: 'room', run: async g => { g.hero('starr', 'a'); r = await g.play(def, o); } }] }, { sets, quick: false, limit: 60 });
+    let r; const g = await autoplay({ id: 't', scenes: [{ id: 's', set: 'room', run: async g => { g.hero('starr', 'a'); r = await g.play(def, typeof o === 'function' ? o(g) : o); } }] }, { sets, quick: false, limit: 60 });
     assert.deepEqual(g.errors, []); assert.ok(r, def.id);
   }
 });
@@ -115,4 +115,11 @@ test('every scene can be started on its own', async () => {
       assert.deepEqual(g.errors.map(String), [], `${c.id}/${ch.scenes[i].id}`); assert.ok(g.done || g.sceneI > i, `${c.id}/${ch.scenes[i].id} stuck`);
     }
   }
+});
+
+test('a stunt double finishes a fight that cannot be lost', async () => {
+  const { ch, lines } = await loadChapter('duel');
+  let took = false;
+  const g = await autoplay(ch, { ...content, plays: { ...content.plays, ...(ch.plays || {}) }, lines, scene: 0, stopAt: 0, input: g => { if (g.activity?.stunt) took = true; g.auto = g.activity?.def.id !== 'duel'; return {}; } });
+  assert.deepEqual(g.errors.map(String), []); assert.ok(took); assert.ok(g.sceneI > 0);
 });

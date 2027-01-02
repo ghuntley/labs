@@ -107,7 +107,7 @@ function help() {
 <h3>Controls</h3><p>${k('up')}${k('left')}${k('down')}${k('right')} move. Drag with the mouse or use ${k('lookL')}${k('lookR')} to look around. ${k('a')} acts, fires and advances dialogue. ${k('b')} dodges. ${k('c')} is the special action. Hold ${k('skip')} to skip a cutscene. ${k('pause')} pauses.</p>
 <p>On a touch screen, use the stick on the left, drag on the right to look, and tap the buttons. Gamepads work too.</p>
 <h3>Cut!</h3><p>Blow a take and the director calls cut. You go again from the top of that scene. Matinee difficulty and timing assist make everything gentler.</p>
-<h3>Merchandising</h3><p>A piece of official merchandise is hidden in most chapters. Find it for a bonus.</p>
+<h3>Merchandising</h3><p>A piece of official merchandise is hidden in every chapter. Find it for a bonus.</p>
 <h3>Live studio audience</h3><p>When others are watching too, your landed jokes fill a shared laugh meter. Cheer with ${k('cheer')} or the 👏 button. Answer a studio call together for a bonus, and spot fellow viewers as stunt doubles on the same set.</p>`;
 }
 function sheet(name) { back = screen === 'paused' ? 'paused' : 'menu'; if (name === 'scenes') sceneList(); if (name === 'settings') settings(); if (name === 'help') help(); if (name === 'credits') assets.text('CREDITS.txt').then(t => { $('creditBody').textContent = t; }, () => { $('creditBody').textContent = 'Spaceballs: an unofficial fan game.'; }); show(name); }
