@@ -1,0 +1,231 @@
+// Where clutter must not go. Marks floor cells and keeps volumes and sight lines for 3D tests. Pure.
+import { K } from './layout.js';
+import { TUNE } from './tuning.js';
+import { areaBox, vec, segBox, boxHit, boxDist, dist, clamp } from './util.js';
+
+// Bits that forbid anything with height, and bits that forbid even flat litter.
+export const NO_SOLID = K.ROUTE | K.WALK | K.ANCHOR | K.USE | K.FIGHT | K.LIE | K.DOOR | K.STAIR | K.COVER | K.PROP | K.KEEP | K.HARD;
+export const NO_FLAT = K.LIE | K.USE | K.PROP | K.KEEP | K.HARD | K.STAIR;
+
+// Keep-out in any accepted form -> {box, r, c, what}
+export function keepOut(k, anchors = {}) {
+  if (!k) return null;
+  if (typeof k === 'string') k = { at: k };
+  if (Array.isArray(k) && k.length === 3) k = { at: k, r: 1 };
+  if (Array.isArray(k)) { const box = areaBox(k); return box && { box, what: 'clutter' }; }
+  const what = k.what || (k.decals === true ? 'all' : k.only) || 'clutter';
+  const w = what === 'both' ? 'all' : what;
+  if (k.path) { const pts = k.path.map(p => vec(typeof p === 'string' ? anchors[p] : p)).filter(Boolean); return pts.length > 1 ? { path: pts, r: k.r ?? k.radius ?? (k.width ? k.width / 2 : 0.8), what: w } : null; }
+  const at = k.at ?? k.pos ?? k.center ?? k.anchor;
+  if (at !== undefined && !k.size && !k.box && !k.min) {
+    const c = vec(typeof at === 'string' ? anchors[at] : at); if (!c) return null;
+    return { c, r: k.r ?? k.radius ?? 1, h: k.h ?? k.height ?? 2.5, what: w };
+  }
+  const box = areaBox(k); return box && { box, what: w };
+}
+
+export class Safety {
+  constructor(L, o = {}) {
+    this.L = L; this.T = { ...TUNE, ...(o.tune || {}) };
+    this.vols = [];   // {box, flat} volumes nothing may enter
+    this.cams = [];   // {a, b, len}
+    this.spots = [];  // {c, r, what} 3D keep-outs
+    this.k = o.clearance ?? 1;
+    this.routes = [];
+  }
+  mark(x, y, z, r, bit, tol = 1.2) {
+    const L = this.L; r = Math.max(r, L.cell * 0.75);
+    L.around(x, y, z, r, n => { n.k |= bit; }, tol);
+  }
+  markBox(b, pad, bit) {
+    const L = this.L;
+    if (!b.every(Number.isFinite)) return;
+    const i0 = Math.max(0, Math.floor((b[0] - pad - L.x0) / L.cell)), i1 = Math.min(L.W - 1, Math.floor((b[3] + pad - L.x0) / L.cell));
+    const j0 = Math.max(0, Math.floor((b[2] - pad - L.z0) / L.cell)), j1 = Math.min(L.H - 1, Math.floor((b[5] + pad - L.z0) / L.cell));
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+      const c = L.cols.get(j * L.W + i); if (!c) continue;
+      for (const n of c) {
+        if (n.y > b[4] + 0.3 || n.y + 1.8 < b[1]) continue;
+        const dx = Math.max(b[0] - n.x, 0, n.x - b[3]), dz = Math.max(b[2] - n.z, 0, n.z - b[5]);
+        if (dx * dx + dz * dz <= pad * pad + 1e-9) n.k |= bit;
+      }
+    }
+  }
+  markLine(a, b, r, bit) {
+    const n = Math.max(1, Math.ceil(dist(a, b) / Math.max(0.2, this.L.cell)));
+    for (let i = 0; i <= n; i++) { const t = i / n; this.mark(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t, r, bit); }
+  }
+
+  // Fill from everything known about play in this set.
+  // src: {anchors, colliders, props:[{box,moving,kind}], trace, keepOut, emitters}
+  gather(src) {
+    const T = this.T, k = this.k, L = this.L, tr = src.trace;
+    const anchors = Object.entries(src.anchors || {}).filter(([, a]) => Array.isArray(a) && a.length >= 3);
+    for (const [name, a] of anchors) {
+      const door = /door|gate|entry|entrance|exit|lift|hatch/i.test(name);
+      this.mark(a[0], a[1], a[2], (door ? T.doorClearM : T.anchorClearM) * k, K.ANCHOR, 1.5);
+      this.spots.push({ c: [a[0], a[1], a[2]], r: 0.5 * k, h: 2, what: 'clutter', soft: true });
+    }
+    if (src.routes !== false) this.route(anchors.map(a => a[1]), T.routeClearM * k);
+    if (tr) {
+      for (const p of tr.walk) this.mark(p[0], p[1], p[2], T.walkClearM * k, K.WALK, 1.0);
+      for (const p of tr.lie) this.mark(p[0], p[1], p[2], T.lieClearM * k, K.LIE, 1.0);
+      for (const p of tr.fight) this.mark(p[0], p[1], p[2], T.fightClearM * k, K.FIGHT, 1.5);
+      for (const u of tr.use) { this.mark(u.pos[0], u.pos[1], u.pos[2], Math.max(u.r, T.useClearM * 0.6) * k, K.USE, 2); this.spots.push({ c: u.pos, r: 0.6 * k, h: 2.2, what: 'clutter' }); }
+      for (const b of tr.props) { this.markBox(b, 0.3, K.PROP); this.vols.push({ box: b, pad: 0.15 }); }
+      for (const c of tr.cams) this.camera(c.pos, c.look);
+    }
+    for (const e of src.emitters || []) {
+      const p = vec(e.pos); if (!p || /motes|rain|fog|mist|dust|leaves|ash|snow|ember/.test(e.fx || '')) continue;
+      this.spots.push({ c: [p[0], p[1] - 0.5, p[2]], r: 0.6, h: 1.5, what: 'clutter' });
+    }
+    for (const c of src.colliders || []) this.collider(c);
+    for (const p of src.props || []) {
+      if (!p.box) continue;
+      const b = p.box, big = b[3] - b[0] > 40 || b[5] - b[2] > 40; if (big) continue;
+      const door = /door|gate|lift|hatch|elevator/i.test(p.kind + ' ' + p.id);
+      const pad = (door ? T.doorClearM : p.moving ? T.movingClearM : T.propClearM) * k;
+      this.markBox(b, pad, door ? K.DOOR : K.PROP);
+      this.vols.push({ box: b, pad: door ? Math.max(0.5, Math.min(1.1, Math.max(b[3] - b[0], b[5] - b[2]))) : p.moving ? 0.3 : 0.08 });
+    }
+    for (const d of L.doors) this.mark(d.x, d.y, d.z, Math.max(T.doorClearM, d.w * 0.6) * k, K.DOOR);
+    const stairs = L.nodes.filter(n => n.k & K.STAIR);
+    const st = Math.max(1, Math.floor(stairs.length / 1500));
+    for (let i = 0; i < stairs.length; i += st) this.mark(stairs[i].x, stairs[i].y, stairs[i].z, T.stairClearM * 0.7 * k, K.COVER);
+    for (const z of [].concat(src.keepOut || [])) this.keep(keepOut(z, src.anchors));
+    return this;
+  }
+
+  keep(z) {
+    if (!z) return;
+    const bit = z.what === 'decals' ? K.NODECAL : z.what === 'all' ? K.KEEP | K.NODECAL : z.what === 'solid' ? K.ROUTE : K.KEEP;
+    if (z.box) { this.markBox(z.box, 0, bit); if (z.what !== 'solid') this.vols.push({ box: z.box, pad: 0, what: z.what }); }
+    else if (z.path) for (let i = 1; i < z.path.length; i++) this.markLine(z.path[i - 1], z.path[i], z.r, bit);
+    else { this.mark(z.c[0], z.c[1], z.c[2], z.r, bit, Math.max(1.2, z.h)); if (z.what !== 'solid') this.spots.push({ c: z.c, r: z.r, h: z.h, what: z.what }); }
+  }
+
+  collider(c) {
+    const T = this.T, k = this.k, tag = c.tag || '';
+    if (c.off) return;
+    let pad = 0, bit = K.COVER;
+    if (c.type === 'ramp') { pad = T.stairClearM; bit = K.STAIR; }
+    else if (tag === 'cover') pad = T.coverClearM;
+    else if (tag === 'vault' || tag === 'climb') pad = T.vaultClearM;
+    else if (tag === 'wallrun') pad = 0.8;
+    else if (/stair|step|ladder/i.test(tag + c.id)) { pad = T.stairClearM; bit = K.STAIR; }
+    else return;
+    if (c.rad > 30 && c.type !== 'ramp') return;
+    pad *= k;
+    const ex = Math.abs(c.cos) * c.hx + Math.abs(c.sin) * c.hz, ez = Math.abs(c.sin) * c.hx + Math.abs(c.cos) * c.hz;
+    const L = this.L, R = Math.max(ex, ez) + pad;
+    const i0 = Math.max(0, Math.floor((c.x - R - L.x0) / L.cell)), i1 = Math.min(L.W - 1, Math.floor((c.x + R - L.x0) / L.cell));
+    const j0 = Math.max(0, Math.floor((c.z - R - L.z0) / L.cell)), j1 = Math.min(L.H - 1, Math.floor((c.z + R - L.z0) / L.cell));
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+      const col = L.cols.get(j * L.W + i); if (!col) continue;
+      for (const n of col) {
+        if (n.y > c.y1 + 0.4 || n.y < c.y0 - 1.5) continue;
+        const dx = n.x - c.x, dz = n.z - c.z;
+        let d;
+        if (c.type === 'cyl') d = Math.hypot(dx, dz) - c.r;
+        else { const lx = Math.abs(dx * c.cos - dz * c.sin) - c.hx, lz = Math.abs(dx * c.sin + dz * c.cos) - c.hz; d = Math.hypot(Math.max(lx, 0), Math.max(lz, 0)); }
+        if (d <= pad) n.k |= c.type === 'ramp' && d > 0.05 ? K.COVER : bit;
+      }
+    }
+    if (tag === 'wallrun' || tag === 'climb' || tag === 'vault') this.vols.push({ box: [c.x - ex, c.y0, c.z - ez, c.x + ex, c.y1 + (tag === 'vault' ? 1 : 0), c.z + ez], pad: 0.25, what: 'clutter' });
+  }
+
+  camera(a, b) {
+    const len = dist(a, b); if (len < 0.05) return;
+    const r = this.T.camClearM + this.T.sightSpreadMaxM;
+    this.cams.push({ a, b, len, box: [Math.min(a[0], b[0]) - r, Math.min(a[1], b[1]) - r, Math.min(a[2], b[2]) - r, Math.max(a[0], b[0]) + r, Math.max(a[1], b[1]) + r, Math.max(a[2], b[2]) + r] });
+  }
+
+  // Walking routes: a spanning tree over the anchors, traced across the floor grid.
+  route(points, r) {
+    const L = this.L, nodes = [];
+    for (const p of points) { const n = L.near(p[0], p[1], p[2], 1.2, 1.5); if (n && !nodes.includes(n)) nodes.push(n); }
+    if (nodes.length < 2) return;
+    const list = nodes.length > 48 ? nodes.filter((_, i) => i % Math.ceil(nodes.length / 48) === 0) : nodes;
+    // Prim's tree gives the pairs; each pair is then walked on the grid.
+    const rest = list.slice(1), pairs = [];
+    const gap = (p, q) => Math.hypot(p.x - q.x, (p.y - q.y) * 3, p.z - q.z);
+    const best = rest.map(n => [gap(n, list[0]), list[0]]);
+    while (rest.length) {
+      let bi = 0; for (let i = 1; i < rest.length; i++) if (best[i][0] < best[bi][0]) bi = i;
+      const [n] = rest.splice(bi, 1), [d, from] = best.splice(bi, 1)[0];
+      if (d < 80) pairs.push([from, n]);
+      for (let i = 0; i < rest.length; i++) { const e = gap(rest[i], n); if (e < best[i][0]) best[i] = [e, n]; }
+    }
+    for (const [a, b] of pairs) {
+      const path = gridPath(L, a, b);
+      if (!path) continue;
+      this.routes.push(path);
+      const st = Math.max(1, Math.floor(r / L.cell / 2));
+      for (let i = 0; i < path.length; i += st) this.mark(path[i].x, path[i].y, path[i].z, r, K.ROUTE, 0.6);
+    }
+  }
+
+  // Is the floor under an oriented footprint free? Returns 0 or the offending bits.
+  floor(x, y, z, yaw, hx, hz, mask = NO_SOLID) {
+    const L = this.L, c = Math.cos(yaw), s = Math.sin(yaw);
+    const n = Math.max(1, Math.ceil(hx * 2 / (L.cell * 0.8))), m = Math.max(1, Math.ceil(hz * 2 / (L.cell * 0.8)));
+    let bits = 0;
+    for (let i = 0; i <= n; i++) for (let j = 0; j <= m; j++) {
+      const lx = -hx + 2 * hx * i / n, lz = -hz + 2 * hz * j / m;
+      const px = x + lx * c + lz * s, pz = z - lx * s + lz * c;
+      const node = L.find(px, y, pz, 0.5);
+      if (node) bits |= node.k & mask;
+    }
+    return bits;
+  }
+
+  // Is a volume clear of cameras, moving things and keep-outs?
+  volume(b, o = {}) {
+    const T = this.T, what = o.what || 'clutter';
+    for (const v of this.vols) {
+      const w = v.what || 'clutter';
+      if (w !== 'all' && w !== what) continue;
+      if (boxHit(b, v.box, v.pad)) return false;
+    }
+    const cx = (b[0] + b[3]) / 2, cz = (b[2] + b[5]) / 2, rad = Math.hypot(b[3] - b[0], b[5] - b[2]) / 2;
+    for (const s of this.spots) {
+      if (s.what !== 'all' && s.what !== what) continue;
+      if (s.soft && (o.flat || o.mounted)) continue;
+      if (b[1] > s.c[1] + s.h || b[4] < s.c[1] - 0.6) continue;
+      const dx = Math.max(b[0] - s.c[0], 0, s.c[0] - b[3]), dz = Math.max(b[2] - s.c[2], 0, s.c[2] - b[5]);
+      if (dx * dx + dz * dz < s.r * s.r) return false;
+    }
+    if (what === 'clutter' && !o.flat && o.cams !== false) {
+      for (const c of this.cams) {
+        if (!boxHit(b, c.box)) continue;
+        if (boxDist(c.a, b) < T.camClearM * this.k) return false;
+        // clearance grows along the sight line
+        const t = clamp(((cx - c.a[0]) * (c.b[0] - c.a[0]) + ((b[1] + b[4]) / 2 - c.a[1]) * (c.b[1] - c.a[1]) + (cz - c.a[2]) * (c.b[2] - c.a[2])) / (c.len * c.len));
+        const r = (T.sightClearM + Math.min(T.sightSpreadMaxM, t * c.len * T.sightSpread)) * this.k * (o.mounted ? 0.6 : 1);
+        if (segBox(c.a, c.b, b, Math.min(r, 0.2 + rad + 0.5))) return false;
+      }
+    }
+    return true;
+  }
+}
+
+// A* over the floor grid, preferring the middle of passages.
+export function gridPath(L, a, b, limit = 20000) {
+  const g = new Map([[a, 0]]), from = new Map(), heap = [[0, a]];
+  const h = n => Math.hypot(n.x - b.x, n.z - b.z) + Math.abs(n.y - b.y);
+  const push = e => { heap.push(e); let i = heap.length - 1; while (i > 0) { const p = (i - 1) >> 1; if (heap[p][0] <= heap[i][0]) break; [heap[p], heap[i]] = [heap[i], heap[p]]; i = p; } };
+  const pop = () => { const top = heap[0], last = heap.pop(); if (heap.length) { heap[0] = last; let i = 0; for (;;) { let m = i; const l = 2 * i + 1, r = l + 1; if (l < heap.length && heap[l][0] < heap[m][0]) m = l; if (r < heap.length && heap[r][0] < heap[m][0]) m = r; if (m === i) break; [heap[m], heap[i]] = [heap[i], heap[m]]; i = m; } } return top; };
+  let n = 0; const done = new Set();
+  while (heap.length && n++ < limit) {
+    const [, c] = pop();
+    if (c === b) { const out = []; for (let p = b; p; p = from.get(p)) out.push(p); return out.reverse(); }
+    if (done.has(c)) continue; done.add(c);
+    const gc = g.get(c);
+    for (const m of c.nb) {
+      if (!m || done.has(m)) continue;
+      const cost = gc + L.cell * (1 + Math.max(0, 1.2 - m.clear) * 2);
+      if (cost < (g.get(m) ?? Infinity)) { g.set(m, cost); from.set(m, c); push([cost + h(m) * 1.2, m]); }
+    }
+  }
+  return null;
+}
