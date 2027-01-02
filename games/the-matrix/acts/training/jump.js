@@ -1,5 +1,5 @@
 import lines from './lines/jump.js';
-import { ch, A, W, D, TUNE, WHITE, npc, hero, posed, stand, sit, shot, rshot, cut, talk, cover, reply, go, use, to, black, shake, face, intercut, watchers, deckCam, clamp, damp, lerp, eyeOf, aimAt, heard, hold, atJack, pullJack } from './lib.js';
+import { ch, A, W, D, TUNE, WHITE, npc, hero, posed, stand, sit, shot, rshot, cut, talk, cover, reply, go, use, to, black, shake, face, intercut, watchers, deckCam, clamp, damp, lerp, eyeOf, aimAt, heard, hold, atJack, pullJack, single } from './lib.js';
 import { act, keyName, moveName, steerName, steerAxis, say, balance, steady, AMBER, RED } from './play.js';
 
 const NEO = 'neo:dojo', MOR = 'morpheus:coat';
@@ -145,7 +145,7 @@ export default {
       await W(g, 0.4);
       await g.interact(null, 'Wipe your mouth');
       neo.effect('blood', 0.3);
-      await cut(g, async () => { stand(C.tank, A(g, 'head0')); C.tank.turn(neo, true); rshot(g, neo, [0.6, 1.6, 0.8], [0, 1.0, -0.5], 2, [0.5, 1.5, 0.6], 35, { tall: false }); await W(g, 0.8); await talk(g, 'blood', { kinds: ['close', 'low'] }); }, { keepCamera: true });
+      await cut(g, async () => { stand(C.tank, A(g, 'head0')); C.tank.turn(neo, true); const close = () => single(g, neo, [0.75, 1.42, 0.8], 0.44, { dur: 4, eyes: 0.08, x: 0.15 }); close(); await W(g, 0.8); await talk(g, 'blood.1', { cam: false }); await talk(g, 'blood.2', { kind: 'mcu' }); }, { keepCamera: true });
       await reply(g, [['die.1', ['die.2']]], { keepCamera: true, kinds: ['close', 'low'] });
       await g.fadeOut(0.8);
     } },
@@ -173,7 +173,7 @@ export default {
       });
       await go(g, [0.8, 0, 1.5], 'Slip back out', 0.8);
       const cy = npc(g, 'cypher:ship', 'lurk', { base: 'arms_crossed' });
-      await cut(g, async () => { g.sfx('door_close'); door.to({ state: 1 }, 0.6); trin.place([1.2, 0, 3.2]); face(trin, cy); await talk(g, ['hall.1', 'hall.2'], { kinds: ['medium', 'close'], with: 'trinity' }); }, { keepCamera: true });
+      await cut(g, async () => { g.sfx('door_close'); door.to({ state: 1 }, 0.6); trin.place([1.2, 0, 3.2]); face(trin, cy); await talk(g, ['hall.1', 'hall.2'], { kinds: ['mcu', 'close'], with: 'trinity' }); }, { keepCamera: true });
       await reply(g, [['hall.3', [], 'ask'], ['mind.1', [], 'brush']], { keepCamera: true, kind: 'close', key: 'cypher' });
       await cut(g, async () => {
         await talk(g, ['hall.4', 'hall.5'], { kinds: ['close', 'ots'] });
