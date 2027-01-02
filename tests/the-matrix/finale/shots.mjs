@@ -20,7 +20,7 @@ const srv = await serve(0), port = srv.address().port;
 const browser = await pw.chromium.launch({ executablePath: process.env.CHROME || '/usr/local/bin/google-chrome', args: !process.env.SWIFTSHADER && existsSync('/usr/lib/x86_64-linux-gnu/libEGL_mesa.so.0') ? ['--use-gl=angle', '--use-angle=gl', '--ignore-gpu-blocklist'] : ['--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--use-angle=swiftshader'] });
 const page = await browser.newPage({ viewport: { width: w, height: h }, ...(A.touch ? { hasTouch: true, isMobile: true } : {}) });
 let errs = 0; const seen = new Set();
-const log = (...a) => { const s = a.join(' ').slice(0, 600); if (!seen.has(s)) { seen.add(s); console.log(s); } };
+const log = (...a) => { const s = a.join(' ').slice(0, +(process.env.LOGLEN || 600)); if (!seen.has(s)) { seen.add(s); console.log(s); } };
 page.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') { if (m.type() === 'error') errs++; log(`[${m.type()}]`, m.text()); } });
 page.on('pageerror', e => { errs++; log('[pageerror]', e.stack || e); });
 page.on('response', r => { if (r.status() >= 400) log('[http]', r.status(), r.url()); });

@@ -4,6 +4,8 @@ export const T = {
   quickWaitSec: 0.05, quickScale: 0.1, cutBlendSec: 0.5, pushFrac: 0.08,
   hitStopLightSec: 0.05, hitStopHeavySec: 0.14, shakeLight: 0.2, shakeHeavy: 0.5, slowScale: 0.3, slowSec: 0.6,
   pitchJitter: 0.08, chatterGapSec: 0.15, morphSec: 1.2, jackSec: 1.3, tallMaxFovDeg: 58,
+  // close-ups show at least this much height at the subject, from at least this far off the face's axis
+  closeMinSpanM: 0.62, closeMinAngleRad: 0.42,
 
   // boss phases
   duelDps: 22, phaseMaxSec: 50,
@@ -30,6 +32,8 @@ export const T = {
   surveyTouchGain: 1.3,
 
   // flight
+  // how much room the crowd leaves Neo while he looks around, while the player surveys, and in close-up
+  crowdRoomM: 3.2, crowdSurveyM: 4.6, crowdCloseM: 2.6,
   flyCruiseMps: 42, flyBoostMps: 78, flyMinMps: 18, flyAccelK: 1.8, flyTurnRadPerSec: 1.6, flyPitchRadPerSec: 1.3, flyMaxPitchRad: 1.15,
   flySteerK: 6, flyMouseGain: 1.6, flyBankRad: 0.6, flyCamDistM: 6.5, flyCamUpM: 1.6, flyCamTiltRad: 0.16, flyCamK: 7, flyFovDeg: 62, flyFovBoostDeg: 14,
   flyRingM: 13, flyRingGrowPerSec: 0.6, flyCeilM: 620, flyFloorM: 7, flyEdgeM: 500, flyAssist: 0.7, flyAssistIdle: 1.6, flyAssistAfterSec: 14,

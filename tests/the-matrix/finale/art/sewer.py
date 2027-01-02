@@ -13,6 +13,7 @@ k.tex('void', 'cavern', U, tint='#1c1e22', box=True)
 k.tex('rock', 'rock', 1 / 16, box=True)
 k.col('iron', '#2a2c2e', 'dull'); k.col('rust', '#4a3226', 'dull'); k.col('cable', '#121314', 'dull')
 k.glow('lamp', '#ffb070', 4); k.glow('cold', '#7fb0ff', 3)
+k.surf_m = 5; k.bev = 0.25; k.bev_min = 0.9
 
 WATER = -20
 RX, RZ, TOP = 78, 92, 62   # cavern half extents
@@ -114,9 +115,12 @@ def vault(a, u):
 
 A = np.linspace(0, TAU, 56, endpoint=False); Us = np.linspace(0, 1, 10)
 G = np.array([[vault(a, u) for a in A] for u in Us])
-g = grid(G, closed=True)
-if g.n[:, 1].mean() > 0: g = grid(G, closed=True, flip=True)
-k.add('wall', g)
+# unrolled in whole repeats around the vault
+du = np.linspace(0, 18 / U, 57); dv = np.r_[0, np.cumsum(np.linalg.norm(np.diff(G, axis=0), axis=2).mean(1))]
+UV = np.stack(np.meshgrid(du, dv), -1)
+g = grid(G, closed=True, uv=UV)
+if g.n[:, 1].mean() > 0: g = grid(G, closed=True, flip=True, uv=UV)
+k.add('wall', g, world_uv=False)
 for i in range(NB):
     a = (i + 0.5) * TAU / NB
     pts = [vault(a, u) - np.array([0, 1.2, 0]) for u in np.linspace(0, 0.8, 9)]
@@ -159,8 +163,10 @@ with k.proto('seg'):
     n = 28; th = np.linspace(-0.35 * math.pi, 1.35 * math.pi, n)
     zs = np.linspace(0, SEG, 6)
     G = np.array([[(TR * math.cos(t) * (1 + 0.03 * math.sin(t * 5 + z * TAU / SEG)), TR * math.sin(t), z) for t in th] for z in zs])
-    g = grid(G, flip=True)
-    k.add('wall', g)
+    # u runs along the tunnel in whole repeats, v around it
+    UV = np.stack(np.meshgrid(th * TR, zs / SEG * 2 / U, indexing='ij'), -1)[..., ::-1]
+    g = grid(G, flip=True, uv=UV)
+    k.add('wall', g, world_uv=False)
     for z in (4, 24):
         k.lathe('pier', [(TR + 1, z - 2), (TR - 2.2, z - 1.2), (TR - 2.2, z + 1.2), (TR + 1, z + 2)], n=28, axis=(0, 0, 1))
     for t in (0.05, 0.16, math.pi - 0.1):
@@ -170,6 +176,15 @@ with k.proto('seg'):
         k.span('dark', sx * (TR - 12), WATER - TY - 3, 0, sx * (TR + 2), WATER - TY + 3, SEG, skip='y')
         k.box('lamp', (sx * (TR - 2.6), 6, 14), (0.6, 1.2, 2))
     k.tube('cable', sag((-27, 14, 4), (-27, 14, 24), 3, 8), 0.25, n=4, caps=False)
+    k.tube('cable', sag((28, 12, 24), (28, 12, 40), 2.5, 6), 0.2, n=3, caps=False)
+    for z in (12, 32):
+        for t in (0.05, 0.16): k.cyl('iron', ((TR - 3) * math.cos(t), (TR - 3) * math.sin(t), z), ((TR - 3) * math.cos(t), (TR - 3) * math.sin(t), z + .8), 1.45, n=8, caps=False)
+    for sx in (1, -1):
+        # walkway rail and a side outfall
+        k.span('rust', sx * (TR - 11.8), WATER - TY + 5, 0, sx * (TR - 11.5), WATER - TY + 5.3, SEG, -1, skip='zZ')
+        for z in range(0, SEG, 8): k.span('iron', sx * (TR - 11.8), WATER - TY + 3, z, sx * (TR - 11.5), WATER - TY + 5, z + .3, -1, skip='yY')
+        k.lathe('dark', [(4.5, 0), (4.5, 5), (5, 5), (5, 6), (3.6, 6), (3.6, 3)], (sx * (TR + 2), -8, 14 if sx > 0 else 34), 10, axis=(-sx, 0, 0))
+        k.cyl('void', (sx * (TR - 1.2), -8, 14 if sx > 0 else 34), (sx * (TR - 1.3), -8, 14 if sx > 0 else 34), 3.7, n=10)
 for i in range(10):
     k.inst('seg', 0, TY, RZ - 12 + i * SEG)
     k.inst('seg', 0, TY, -(RZ - 12) - i * SEG, yaw=math.pi)
@@ -211,6 +226,52 @@ with k.part('shoal'):
     for i in range(12):
         a = i * 2.4; r = 4 + i * 1.3; s = k.r(7, 12)
         k.add('rock', crag(i), T(math.cos(a) * r * 0.7, WATER - 1.2, math.sin(a) * r * 1.3) @ R(a) @ S(s, 3.0, s))
+
+# later additions: ledges, keystones, pipe collars, hanging gantries and debris
+with k.own(65), k.sharp():
+    for i in range(NB):
+        a0, a1 = (i - 0.5) * TAU / NB, (i + 0.5) * TAU / NB; am = (a0 + a1) / 2
+        p0, p1, pm = ell(a0), ell(a1), ell(am)
+        if abs(pm[0]) < TR + 4: continue
+        W = np.linalg.norm(p1 - p0); yaw = math.atan2(-pm[0], -pm[1]); aw, ah = W * 0.62, 30; kind = (i * 7) % 5
+        with k.at(pm[0], 0, pm[1], yaw):
+            px = W / 2
+            if i % 3: k.ext('dark', [(-1.4, 0), (1.4, 0), (2.0, 4.5), (-2.0, 4.5)], 5, (0, WATER - 2 + ah - .8, -9.6), b=-1)
+            for j in range(5): x = -W / 2 + (j + .5) * W / 5; k.span('dark', x - .7, 9.2, -8.6, x + .7, 10.8, -6.6, -1, skip='zY')
+            k.span('dark', -W / 2, 32.8, -8.6, W / 2, 34, -6.8, -1, skip='zxXY')
+            for y in (-4, 8, 20): k.cyl('dark', (px, y, -3), (px, y + 1, -3), 2.2, n=10, caps=False)
+            if i % 4 == 2:
+                for y in (-8, 4, 22, 32):
+                    k.span('iron', px - 9.2, y, -8.5, px - 4.2, y + .6, -5.7, -1, skip='z')
+            if i % 3 == 0:
+                for z in (-8, -5): k.lathe('iron', [(5.9, 0), (5.9, .8)], (0, 2, z), 16, axis=(0, 0, 1))
+                k.span('dark', -1.5, WATER - 3, -8, 1.5, -3, -5, -1, skip='yY')
+            elif i % 3 == 2:
+                k.span('rust', -aw / 2, -6, -10.8, aw / 2, -5.2, -10, -1, skip='zxX')
+                for j in range(-2, 3): k.span('iron', j * aw / 6 - .25, WATER, -10.6, j * aw / 6 + .25, 6, -10.2, -1, skip='zyY')
+            if kind in (1, 3):
+                for j in range(4): x = -W / 2 + (j + .5) * W / 4; k.beam('iron', (x, 11, -6), (x, 14.5, -2.8), .3)
+                k.span('rust', -W / 2, 15.9, -2.65, W / 2, 16.05, -2.55, -1, skip='xX')
+            if kind >= 3:
+                k.tube('cable', sag((-W / 2, 28, -2), (W / 2, 26, -2), 4, 8), .2, n=3, caps=False)
+    # gantries slung under the vault
+    for a in (0.9, 2.3, 4.0, 5.4):
+        p = vault(a, .3); L = k.r(10, 16); q = p - (0, L, 0)
+        with k.at(*q, a):
+            k.box('iron', (0, 0, 0), (9, .5, 3), -1)
+            for x in (-4, 4):
+                for z in (-1.2, 1.2): k.cyl('cable', (x, 0, z), (x, L + 2, z), .12, n=3, caps=False)
+                k.box('rust', (x, 1, 0), (.2, 2, 3), -1, skip='y')
+            for z in (-1.4, 1.4): k.box('rust', (0, 2, z), (9, .2, .2), -1)
+            k.box('rust', (1.5, 1.2, 0), (2.5, 2, 2), -1, skip='y')
+            k.tube('cable', [(0, 0, 0), (.3, -5, .2), (0, -9, 0)], .15, n=3, caps=False); k.box('iron', (0, -9.5, 0), (1, 1.2, 1), -1)
+    # broken slabs and drums at the water's edge
+    for i in range(26):
+        a = k.r(0, TAU); e_ = ell(a, k.r(.7, .9))
+        if abs(e_[0]) < 30: continue
+        s = k.r(2, 6)
+        if i % 3: k.box(k.rnd.choice(['dark', 'pier']), (e_[0], WATER + s * .1, e_[1]), (s * 1.6, s * .4, s), yaw=k.r(0, 3), pitch=k.r(-.5, .5), roll=k.r(-.4, .4), skip='y')
+        else: k.cyl(k.rnd.choice(['rust', 'iron']), (e_[0], WATER - .5, e_[1]), (e_[0] + s, WATER + k.r(.5, 2.5), e_[1] + k.r(-2, 2)), s * .35, n=8)
 
 bpy.context.scene['spouts'] = json.dumps(spouts)
 k.export(pbits=15)

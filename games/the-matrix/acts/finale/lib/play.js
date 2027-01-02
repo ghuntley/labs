@@ -16,11 +16,11 @@ export function holding(s, inp, a) {
 }
 export const ease = (g, s) => diff(g, 1.4, 1, 0.85) * (s.t > T.assistAfterSec ? 1.8 : 1) * (g.input.assist ? 1.3 : 1);
 const isTouch = g => g.input.device === 'touch';
-const press = g => (isTouch(g) ? 'Tap' : 'Press');
 // How to move a cursor on this device.
 const steerBy = g => (isTouch(g) ? 'Drag or use the stick' : g.input.device === 'pad' ? `Steer with ${keyName(g, 'move')}` : `Mouse or ${keyName(g, 'move')}`);
 
-export const act = (g, def) => g.activity({ control: 'none', real: true, touch: ['attack'], ...def, state: { ...def.state, draw: def.draw }, update: (s, dt, g, inp) => { if (g.quick && s.t > 0.3) { def.finish?.(s); return def.quickResult ?? true; } return def.update(s, dt, g, inp); } });
+// `name` labels the mechanic's one button.
+export const act = (g, { name, ...def }) => { const touch = def.touch || ['attack']; return g.activity({ control: 'none', real: true, touch, labels: name && touch.length ? { [touch[0]]: name } : null, ...def, state: { ...def.state, draw: def.draw }, update: (s, dt, g, inp) => { if (g.quick && s.t > 0.3) { def.finish?.(s); return def.quickResult ?? true; } return def.update(s, dt, g, inp); } }); };
 
 // A ring that closes onto a gauge.
 function closing(c, G, k, col = '#fff') { c.strokeStyle = col; c.lineWidth = 3; c.beginPath(); c.arc(G.x, G.y, G.r * Math.max(1, k), 0, 7); c.stroke(); }
@@ -28,7 +28,7 @@ function closing(c, G, k, col = '#fff') { c.strokeStyle = col; c.lineWidth = 3; 
 // Tap repeatedly to fill a meter.
 export function struggle(g, o = {}) {
   const a = o.action || 'attack';
-  return act(g, { kind: 'struggle', touch: [a], state: { v: o.from ?? 0.15, n: 0, kick: 0 },
+  return act(g, { kind: 'struggle', touch: [a], name: o.btn || 'Fight', tap: true, state: { v: o.from ?? 0.15, n: 0, kick: 0 },
     update(s, dt, g, inp) {
       s.kick = damp(s.kick, 0, 10, dt);
       let tap = pressed(inp); if (!tap && g.opts.autoMash && held(inp) && (s.auto = (s.auto || 0) + dt) > 0.14) { s.auto = 0; tap = true; }
@@ -42,7 +42,7 @@ export function struggle(g, o = {}) {
     bot(s, inp) { const k = Math.floor(s.t * 9); if (k !== s.k) { s.k = k; inp.tap(a); } },
     draw(c, w, h, s, g) {
       const D = hud(c, w, h, g);
-      D.caption(o.text, `Tap ${keyName(g, a)} rapidly${g.opts.autoMash ? ' or hold it' : ''}`);
+      D.caption(o.text, D.touch ? `Tap anywhere rapidly${g.opts.autoMash ? ` or hold ${keyName(g, a)}` : ''}` : `Tap ${keyName(g, a)} rapidly${g.opts.autoMash ? ' or hold it' : ''}`);
       const G = D.gauge(1.25); ring(c, G.x, G.y, G.r * (1 + s.kick * 0.15), Math.min(1, s.v / (o.to ?? 1)), D.key(G, a), o.color);
     } });
 }
@@ -50,7 +50,7 @@ export function struggle(g, o = {}) {
 // Hold a button to fill.
 export function holdOn(g, o = {}) {
   const a = o.action || 'interact';
-  return act(g, { kind: 'hold', touch: [a], state: { v: 0 },
+  return act(g, { kind: 'hold', touch: [a], name: o.btn || 'Hold', state: { v: 0 },
     update(s, dt, g, inp) {
       const on = holding(s, inp, a); if (on && !s.on) g.sfx(o.sfx || 'riser', { vol: 0.5 }); s.on = on;
       s.v = clamp(s.v + (on ? dt / (o.sec ?? T.holdFillSec) : -dt / T.holdDrainSec), 0, 1); o.step?.(s.v, dt);
@@ -59,7 +59,7 @@ export function holdOn(g, o = {}) {
     finish(s) { o.step?.(1, 0); },
     bot(s, inp) { inp.press(a); }, end() { g.input.release(a); },
     draw(c, w, h, s, g) {
-      const D = hud(c, w, h, g); D.caption(o.text, `Hold ${keyName(g, a)}`);
+      const D = hud(c, w, h, g); D.caption(o.text, D.touch && !o.btn ? 'Press and hold the button' : `Hold ${keyName(g, a)}`);
       const G = D.gauge(1.2); ring(c, G.x, G.y, G.r, s.v, D.key(G, a), o.color);
     } });
 }
@@ -93,7 +93,7 @@ export function steady(g, o = {}) {
 // Answer a string of telegraphed attacks in rhythm. o.moves: [{wind(i), hit(i, grade), miss(i)}]
 export function parry(g, o) {
   const n = o.n ?? 6, win = (o.window ?? T.parryWindowSec) * diff(g, 1.4, 1, 0.85);
-  return act(g, { kind: 'parry', touch: ['attack'], state: { i: 0, ph: 'gap', u: 0, good: 0, perfect: 0, streak: 0, msg: '', msgT: 0, buf: 0 }, quickResult: { good: n, perfect: n },
+  return act(g, { kind: 'parry', touch: ['attack'], name: o.btn || 'Block', tap: true, state: { i: 0, ph: 'gap', u: 0, good: 0, perfect: 0, streak: 0, msg: '', msgT: 0, buf: 0 }, quickResult: { good: n, perfect: n },
     update(s, dt, g, inp) {
       s.u += dt; s.msgT -= dt; s.buf -= dt; const hit = pressed(inp, ['attack', 'counter', 'interact', 'heavy', 'dodge', 'jump']);
       const W = win * (s.misses > 3 ? 1.4 : 1); s.W = W;
@@ -113,7 +113,7 @@ export function parry(g, o) {
     draw(c, w, h, s, g) {
       const D = hud(c, w, h, g), said = s.msgT > 0;
       // the verdict takes the place of the instruction, so the plate keeps its size
-      D.caption(o.text, said ? s.msg : `${press(g)} ${keyName(g, 'attack')} as each strike comes in`, said ? { subColor: s.msg === 'Too slow' ? '#ff9a8a' : s.msg === 'Effortless' ? '#ffffff' : '#8dffb0' } : {});
+      D.caption(o.text, said ? s.msg : `${D.touch ? 'Tap anywhere' : `Press ${keyName(g, 'attack')}`} as each strike comes in`, said ? { subColor: s.msg === 'Too slow' ? '#ff9a8a' : s.msg === 'Effortless' ? '#ffffff' : '#8dffb0' } : {});
       D.pips(n, s.i);
       const G = D.gauge(1.5, 0.85);
       if (s.ph === 'wind') { const k = clamp(s.u / (s.W * 0.7), 0, 1.4); ring(c, G.x, G.y, G.r, 1, D.key(G, 'attack'), k > 0.75 ? '#ffffff' : '#4dff88'); closing(c, G, 2.2 - 1.2 * k); }
@@ -144,7 +144,7 @@ export function seek(g, o) {
   const tg = o.targets.map(t => ({ ...t })), world = tg.some(t => t.at);
   const pin = s => { if (!world || !s.view) return; const V = s.view; for (const t of tg) if (t.at) { const [x, y] = toScreen(g, t.at, V.w, V.h); t.x = clamp((x - V.cx) / V.S, -V.ex + 0.2, V.ex - 0.2); t.y = clamp((V.cy - y) / V.S, -V.ey + 0.2, V.ey - 0.2); } };
   const start = o.from || [0, 0];
-  return act(g, { kind: 'seek', touch: ['attack'], state: { i: 0, lock: 0, x: start[0], y: start[1], ax: 0, ay: 0, blips: tg, reach: 0 },
+  return act(g, { kind: 'seek', touch: ['attack'], name: o.btn || 'Lock', state: { i: 0, lock: 0, x: start[0], y: start[1], ax: 0, ay: 0, blips: tg, reach: 0 },
     update(s, dt, g, inp) {
       const V = s.view, t = tg[s.i]; pin(s);
       let r = (o.r ?? T.aimRadius) * Math.min(1.8, ease(g, s));
@@ -192,7 +192,7 @@ export function seek(g, o) {
 // Press in time with a returning heartbeat.
 export function heartbeat(g, o = {}) {
   const n = o.n ?? 5, per = T.beatPeriodSec;
-  return act(g, { kind: 'heartbeat', touch: ['attack'], state: { beats: 0, last: -1, pulse: 0, scr: { t0: g.realTime, full: false, mode: 'flat', bpm: 60 } },
+  return act(g, { kind: 'heartbeat', touch: ['attack'], name: o.btn || 'Beat', tap: true, state: { beats: 0, last: -1, pulse: 0, scr: { t0: g.realTime, full: false, mode: 'flat', bpm: 60 } },
     update(s, dt, g, inp) {
       const k = Math.floor(s.t / per), ph = s.t / per - k, off = Math.min(ph, 1 - ph) * per, idx = ph < 0.5 ? k : k + 1;
       if (k !== s.k) { s.k = k; s.pulse = 1; g.sfx('heartbeat', { vol: 0.4 + s.beats / n * 0.6 }); }
@@ -208,7 +208,7 @@ export function heartbeat(g, o = {}) {
     bot(s, inp) { const ph = (s.t / per) % 1; if (s.t > 0.5 && ph < 0.06) inp.tap('attack'); },
     draw(c, w, h, s, g) {
       const D = hud(c, w, h, g);
-      D.caption(o.text, `${press(g)} ${keyName(g, 'attack')} on each beat`);
+      D.caption(o.text, `${D.touch ? 'Tap anywhere' : `Press ${keyName(g, 'attack')}`} on each beat`);
       const { G, box } = D.side ? { G: D.gauge(1.5, 0.85), box: D.panel() } : D.pair(), from = D.side ? 2.2 : 1.8;
       ecg(c, w, h, s.scr, g, box); c.shadowBlur = 0;
       const ph = (s.t / per) % 1; ring(c, G.x, G.y, G.r * (1 + s.pulse * 0.2), s.beats / n, '♥', '#ff6a5a');
@@ -227,7 +227,7 @@ export function survey(g, a, o) {
     c.look = [c.pos[0] + f[0] * 10, c.pos[1] + f[1] * 10 - 0.9, c.pos[2] + f[2] * 10]; c.fov = 55; c.roll = 0;
   }, { blend: 0.6 });
   const rel = m => { let d = (Math.atan2(m.at[0] - a.pos[0], m.at[2] - a.pos[2]) - yaw) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; return d; };
-  return act(g, { kind: 'survey', touch: ['attack'], state: { seen: 0, dwell: 0 },
+  return act(g, { kind: 'survey', touch: ['attack'], name: o.btn || 'Look', tap: true, state: { seen: 0, dwell: 0 },
     update(s, dt, g, inp) {
       const k = inp.device === 'touch' ? T.surveyTouchGain : 1;
       yaw -= inp.lookX * k + inp.mx * 1.8 * dt; pitch = clamp(pitch - inp.lookY * k + inp.my * 1.0 * dt, -0.3, 0.9);
@@ -282,7 +282,7 @@ export function turret(g, o) {
     t.sx = z <= 0 ? 0.5 : clamp(x, e, 1 - e); t.sy = z <= 0 ? top : clamp(y, top, low);
     return t;
   };
-  return act(g, { kind: 'turret', touch: ['attack'], state: { x: 0.5, y: 0.5, cool: 0, hits: 0, aspect: g.aspect, heat: 0, rest: 0, quiet: 0 },
+  return act(g, { kind: 'turret', touch: ['attack'], name: o.btn || 'Fire', tap: true, state: { x: 0.5, y: 0.5, cool: 0, hits: 0, aspect: g.aspect, heat: 0, rest: 0, quiet: 0 },
     update(s, dt, g, inp) {
       const touch = inp.device === 'touch' && !g.auto, help = !g.auto && inp.device !== 'keys';
       s.cool -= dt; s.quiet += dt; s.heat = damp(s.heat, 0, 8, dt);

@@ -1,6 +1,6 @@
 // Chapter 23: the rooftop, the dodge and the flight program.
 import lines from './lines/bullet-time.js';
-import { chapter, tallOr, TUNE, q, pause, scene, cut, cam, push, seat, captive, face, fall, corpse, shoot, arm, morph, ship, TANK, seatPilot, heliPoint, reclined, sub, norm, madd, mix3, hurt, slow, stop, squad, fresh, release, loadout, remember, local, lerp } from './common.js';
+import { chapter, tallOr, TUNE, q, pause, heard, scene, cut, cam, push, seat, captive, face, fall, corpse, shoot, arm, morph, ship, TANK, seatPilot, heliPoint, reclined, sub, norm, madd, mix3, hurt, slow, stop, squad, fresh, release, loadout, remember, local, lerp } from './common.js';
 import { dodge, volley, search } from './mech.js';
 import { bulletOrbit } from './orbit.js';
 import { ROOF as R, duelAt as D, B212, N, S, E, W } from './layout.js';
@@ -72,7 +72,7 @@ export default chapter({
         jones.walk('agent', { speed: 1.5 });
         await pause(g, 0.3);
         const jp = [...jones.pos], jy = jones.yaw;
-        await g.cam.shot({ pos: local(jp, jy, 0.5, 0.22, -1.5), look: local(jp, jy, -0.6, 0.75, 12), fov: 46, dur: q(g, 2), linear: true, to: { pos: local(jp, jy, 0.5, 0.22, 0.6) }, aperture: 0.4 });
+        await cam(g, local(jp, jy, 0.5, 0.22, -1.5), local(jp, jy, -0.6, 0.75, 12), { fov: 46, dur: q(g, 2), linear: true, to: { pos: local(jp, jy, 0.5, 0.22, 0.6) }, aperture: 0.4, focus: jones });
         face(g, trinity, { d: 1.0, ang: 0.2 }); trinity.emote('surprise');
         await pause(g, 0.8);
         face(g, neo, { yaw: E, d: 1.3, ang: 0.5 }); neo.turn(jones);
@@ -140,11 +140,11 @@ export default chapter({
 
       await scene(g, async () => {
         // Grazed.
-        cam(g, D(2.2, 1.1, 0.6), D(0.1, 0.75, -0.4), { fov: 40, aperture: 0.5 });
+        cam(g, D(2.5, 1.0, 0.5), D(0.1, 0.62, -0.3), { fov: 40, aperture: 0.5 });
         g.fx('blood_mist', { pos: D(0.15, 0.65, -0.2) }); g.sfx('impact_flesh'); g.sfx('hurt'); hurt(g, 0.7);
         neo.effect('blood', 0.3);
         await pause(g, 0.5);
-        neo.anim('knockdown', { hold: true }); neo.data.ragdoll = false;
+        neo.anim('knockdown', { hold: true }); neo.data.ragdoll = false; neo.effect('coatPart', 0);
         g.after(0.6, () => g.sfx('body_fall', { pos: neo.pos }));
         await g.cam.shot({ pos: D(0.2, 3.4, 0.3), look: D(0, 0.2, -0.5), fov: 44, dur: q(g, 1.8), to: { pos: D(0.15, 2.8, 0.2) } });
         jones.place('agent_near'); jones.turn(neo, true); jones.look(D(0, 0.2, -0.6));
@@ -156,7 +156,7 @@ export default chapter({
         face(g, jones, { d: 1.4, ang: -0.75, up: -0.3 });
         await g.say('human.1');
       }, { keepCamera: true });
-      neo.stopAnim(); lyingUp(g, neo); neo.place('duel'); neo.effect('blood', 0.3);
+      neo.stopAnim(); delete neo.data.arch; neo.effect('coatPart', 0); lyingUp(g, neo); neo.place('duel'); neo.effect('blood', 0.3);
       jones.place('agent_near'); jones.turn(neo, true); jones.aim = { to: D(0, 0.3, -0.5), w: 1 };
 
       // Hand over to Trinity for the finish.
@@ -213,7 +213,7 @@ export default chapter({
       await scene(g, async () => {
         await g.talk(['how2.1', 'how2.2'], { kinds: ['close', 'ots'] });
         neo.look(h.pos); neo.turn(h.pos);
-        push(g, [-5, 1.0, -6], heliPoint(h, [0, 2.2, -1.8]), { fov: 40, dur: 4, k: 0.08, aperture: 0.1 });
+        push(g, [-5, 1.0, -6], heliPoint(h, [0, 2.2, -1.8]), { fov: 40, dur: 4, k: 0.08, aperture: 0.1, focus: heliPoint(h, [0, 2.2, -1.8]) });
         await g.say('fly.1');
         trinity.turn(neo, true); face(g, trinity, { d: 1.0, ang: 0.3 });
         trinity.anim('glasses_off'); await pause(g, 0.6); trinity.glasses = false;
@@ -236,7 +236,7 @@ export default chapter({
       cam(g, local(o, o[3], 0.7, 1.9, -1.4), local(o, o[3], 0, 1.7, 1.4), { fov: 46 });
       g.sfx('typing');
       await search(g, { onFound: () => g.say('call.4', { wait: false }) });
-      await g.until(() => !g.line, 3);
+      await heard(g);
       await scene(g, async () => {
         reclined(g, c.trinity, { d: 0.75, dur: 1.5 });
         c.trinity.effect('code', 0.6); c.trinity.anim('spasm', { dur: 1, upper: true });

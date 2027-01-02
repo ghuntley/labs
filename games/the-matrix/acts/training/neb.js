@@ -163,7 +163,7 @@ export default {
       const neo = hero(g, NEO, [5.4, 0, 4.2, -2.4], { walkOnly: true, cam: TUNE.deckCam });
       const mor = npc(g, MOR, [4.6, 0, 3.4]); const C = deckCrew(g); face(neo, mor); C.mouse.place([6.8, 0, 2.2, -1.2]);
       C.trinity.place([3.6, 0, 5.0, 1.9]);
-      await cut(g, async () => { mor.anim('give'); await talk(g, 'ready', { kinds: ['close', 'two'] }); });
+      await cut(g, async () => { await talk(g, 'ready.1', { kind: 'close' }); mor.anim('nod'); await talk(g, 'ready.2', { kind: 'two', with: 'trinity' }); });
       C.trinity.walk(A(g, 'head0')); mor.walk([0.9, 0, 5.2, 2.2]);
       await use(g, 'beside0', 'Sit in the chair', 'Take your seat', { r: 2 });
       g.control('none'); seat(neo, A(g, 'chair0'), 'lie_chair'); g.sfx('cloth');

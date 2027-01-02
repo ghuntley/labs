@@ -4,12 +4,17 @@ import { viewFov } from '../../../core/layout.js';
 import { clamp, lerp, damp, dist, dist2, mix3, add, sub, norm, madd, local, yawTo, fwd, smooth, easeOut, easeInOut, turnTo, wrap } from '../../../core/util.js';
 export { T, clamp, lerp, damp, dist, dist2, mix3, add, sub, norm, madd, local, yawTo, fwd, smooth, easeOut, easeInOut, turnTo, wrap };
 
+// View code shared by every finale chapter, including beats on other acts' sets. Loaded with the chapter in a browser.
+const viewKit = {};
+export const loadView = () => import('../view/portrait.js').then(m => { viewKit.portrait = m.portrait; }, err => console.warn(err));
+
 // ------------------------------------------------------------------ state and time
 // Per-beat presentation state read by the set views.
 export function begin(g, o = {}) {
   if (g.fin?.chat) close(g, g.fin.chat);
   g.fin = { gen: g.gen, rounds: [], rings: [], bursts: [], ...o };
   guardLines(g);
+  if (g.keepEvents && !g.finLit) { g.finLit = true; g.view(V => { if (V.finPortrait) return; if (viewKit.portrait) viewKit.portrait(V); else loadView().then(() => viewKit.portrait?.(V)); }); }
   for (const c of g.world.cols) if (c.src) c.off = !!c.src.off;
   g.carry.finale ||= {};
   return g.fin;
@@ -61,17 +66,54 @@ export async function rise(g, a, clip = 'get_up') { const p = a.anim(clip); a.po
 // ------------------------------------------------------------------ camera
 export const narrow = g => g.aspect < 1.2;
 // o.keep: subjects that must stay in frame on narrow screens. o.tall: {pos, look, fov, to} replaces the shot there.
+// Other shots on narrow screens pan and widen a little to hold whoever the 16:9 frame held; keep:false opts out.
 export function shot(g, pos, look, o = {}) {
   const d = o.dur ? q(g, o.dur) : 0;
   let to = o.to, fov = o.fov ?? 40;
   if (narrow(g) && o.tall) ({ pos = pos, look = look, fov = fov, to } = o.tall);
   if (!to && o.push) to = { pos: mix3(pos, g.cam.pt(look), o.push) };
-  if (narrow(g) && o.keep) {
-    const pts = o.keep.map(k => (k.eye ? k.eye : g.cam.pt(k))), A = reframe(g, g.cam.pt(pos), g.cam.pt(look), fov, pts, o);
-    if (to) { const B = reframe(g, to.pos ? g.cam.pt(to.pos) : g.cam.pt(pos), to.look ? g.cam.pt(to.look) : g.cam.pt(look), to.fov ?? fov, pts, { ...o, swing: A.swing }); to = { ...to, pos: B.pos, look: B.look, fov: B.fov }; }
-    ({ pos, look, fov } = A);
+  if (narrow(g) && !o.tall && o.keep !== false && !o.track && !o.path && !o.attach) {
+    const P0 = g.cam.pt(pos), L0 = g.cam.pt(look);
+    const pts = o.keep ? o.keep.map(k => (k.eye ? k.eye : g.cam.pt(k))) : subjects(g, P0, L0, fov);
+    if (pts.length) {
+      const how = o.keep ? o : { ...o, fixed: true, margin: 0.25, lift: 0.25, maxFov: Math.min(T.tallMaxFovDeg, fov * 1.35) };
+      const A = reframe(g, P0, L0, fov, pts, how);
+      if (to) { const B = reframe(g, to.pos ? g.cam.pt(to.pos) : P0, to.look ? g.cam.pt(to.look) : L0, to.fov ?? fov, pts, { ...how, swing: A.swing }); to = { ...to, pos: B.pos, look: B.look, fov: B.fov }; }
+      ({ pos, look, fov } = A);
+    }
   }
-  return g.cam.shot({ ...o, fov, pos, look, to, dur: d || (to ? q(g, 4) : 0) });
+  const { lit, ...rest } = o;
+  const p = g.cam.shot({ ...rest, fov, pos, look, to, dur: d || (to ? q(g, 4) : 0) });
+  // o.lit tunes the portrait light for this shot (see ../view/portrait.js); false turns it off
+  if (g.fin) g.fin.lit = lit === undefined ? null : { ...(lit || { off: true }), s: g.cam.s };
+  return p;
+}
+// The people a 16:9 shot is about, when a narrow screen would crop them.
+function subjects(g, pos, look, fov) {
+  const rad = Math.PI / 180, f = norm(sub(look, pos)), r = norm([-f[2], 0, f[0]]);
+  if (Math.abs(f[1]) > 0.8) return [];
+  const u = [r[1] * f[2] - r[2] * f[1], r[2] * f[0] - r[0] * f[2], r[0] * f[1] - r[1] * f[0]];
+  const tv = Math.tan(fov * rad / 2), tw = tv * 16 / 9, tn = Math.tan(viewFov(fov, g.aspect) * rad / 2) * g.aspect, dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  let list = [];
+  for (const a of g.actors.values()) {
+    if (!a.visible || a.removed || a.data.ped || a.data.extra) continue;
+    const e = a.eye, d = sub(e, pos), z = dot(d, f); if (z < 0.5 || z > 30) continue;
+    const x = dot(d, r) / z, y = dot(d, u) / z;
+    if (Math.abs(x) > tw * 0.85 || Math.abs(y) > tv * 0.95 || !g.world.clear(pos, e, 'cam')) continue;
+    list.push({ e, x, z, lead: a === g.player });
+  }
+  if (!list.length) return [];
+  // whoever stands nearest the centre leads; others count when they share that depth
+  list.sort((a, b) => Math.abs(a.x) - Math.abs(b.x));
+  const main = list[0];
+  list = list.filter(s => s === main || (s.z < main.z * 1.5 + 0.5 && s.z > main.z / 1.5 - 0.5));
+  if (list.every(s => Math.abs(s.x) < tn * 0.7)) return [];
+  // a centred close-up keeps its subject
+  if (Math.abs(main.x) < tn * 0.3 && main.z < 2.2) return [];
+  const span = l => Math.max(...l.map(s => s.x)) - Math.min(...l.map(s => s.x));
+  const most = 2 * 0.8 * Math.tan(viewFov(Math.max(fov, Math.min(T.tallMaxFovDeg, fov * 1.35)), g.aspect) * rad / 2) * g.aspect;
+  while (list.length > 1 && span(list) > most) list.pop();
+  return list.every(s => Math.abs(s.x) < tn * 0.7) ? [] : list.map(s => s.e);
 }
 // Refit a 16:9 shot for a narrow screen: centre the subjects, swing toward the line between them
 // when they stand too far apart, then widen the lens.
@@ -97,7 +139,7 @@ export function reframe(g, pos, look, fov, pts, o = {}) {
   let P = pos, swing = o.swing || 0;
   const base = [pos[0] - mid[0], 0, pos[2] - mid[2]], R0 = Math.hypot(base[0], base[2]) || 1, a0 = Math.atan2(base[0], base[2]);
   const around = (sw, R = R0) => safe(g, mid, [mid[0] + Math.sin(a0 + sw) * R, pos[1], mid[2] + Math.cos(a0 + sw) * R]);
-  if (o.swing === undefined && pts.length > 1 && need(P) > halfW(cap)) {
+  if (o.swing === undefined && !o.fixed && pts.length > 1 && need(P) > halfW(cap)) {
     // the axis joining the two subjects furthest apart
     let A = pts[0], B = pts[1], far = -1;
     for (const p of pts) for (const q2 of pts) { const l = dist2(p, q2); if (l > far) { far = l; A = p; B = q2; } }
@@ -116,16 +158,36 @@ export function reframe(g, pos, look, fov, pts, o = {}) {
   }
   if (swing) P = around(swing);
   // still too tight: back away as far as the room allows
-  for (let i = 1; i <= 4 && pts.length > 1 && need(P) > halfW(cap); i++) { const C = around(swing, R0 * (1 + i * 0.2)); if (dist2(C, mid) <= dist2(P, mid) + 0.05) break; P = C; }
+  for (let i = 1; i <= 4 && !o.fixed && pts.length > 1 && need(P) > halfW(cap); i++) { const C = around(swing, R0 * (1 + i * 0.2)); if (dist2(C, mid) <= dist2(P, mid) + 0.05) break; P = C; }
   const w = need(P);
   return { pos: P, look: aim(P), fov: clamp(fovFor(w), fov, cap), swing };
 }
-// Camera placed in an actor's frame: [right, up from eye, forward].
+// Loosen a close-up that sits too tight or too square on the face. Returns {off, look, fov}.
+export function loosen(off, look, fov, push = 0) {
+  let [r, u, f] = off, d = Math.hypot(r, f); const rad = Math.PI / 180;
+  if (f <= 0 || d < 0.1) return { off, look, fov };
+  const tan = Math.tan(fov * rad / 2), span = 2 * tan * d * (1 - push);
+  if (span > 1.6) return { off, look, fov };
+  let an = Math.atan2(r, f);
+  if (Math.abs(an) < T.closeMinAngleRad) an = (an < 0 ? -1 : 1) * lerp(Math.abs(an), T.closeMinAngleRad, 0.85);
+  if (span < T.closeMinSpanM) {
+    // keep the order of tight and tighter shots, giving most of the room back through distance
+    const want = T.closeMinSpanM + (span - T.closeMinSpanM) * 0.35, k = want / span, kd = Math.sqrt(k);
+    d *= kd; fov = 2 * Math.atan(tan * kd) / rad; look = [look[0], look[1] - (want - span) * 0.25, look[2]];
+  }
+  return { off: [Math.sin(an) * d, u, Math.cos(an) * d], look, fov };
+}
+// Camera placed in an actor's frame: [right, up from eye, forward]. o.exact keeps the framing as given.
 export function on(g, a, off, o = {}) {
-  const e = a.eye, yaw = o.yaw ?? a.yaw, l = o.look || [0, -0.05, 0];
+  const e = a.eye, yaw = o.yaw ?? a.yaw; let l = o.look || [0, -0.05, 0], fov = o.fov ?? 35;
+  const { exact, ...rest } = o;
+  if (!exact) ({ off, look: l, fov } = loosen(off, l, fov, o.push || 0));
   let pos = local(e, yaw, off[0], off[1], off[2]); const look = local(e, yaw, l[0], l[1], l[2]);
-  if (!o.noclip) pos = safe(g, look, pos);
-  return shot(g, pos, look, { fov: 35, aperture: 0.6, ...o, look, to: o.to || (o.push ? { pos: mix3(pos, look, o.push) } : undefined) });
+  if (!o.noclip) {
+    const p = safe(g, look, pos);
+    if (!exact && dist(p, look) < dist(pos, look) * 0.8) { const m = safe(g, look, local(e, yaw, -off[0], off[1], off[2])); pos = dist(m, look) > dist(p, look) + 0.1 ? m : p; } else pos = p;
+  }
+  return shot(g, pos, look, { aperture: 0.6, ...rest, fov, look, to: o.to || (o.push ? { pos: mix3(pos, look, o.push) } : undefined) });
 }
 export function safe(g, from, pos) {
   const d = sub(pos, from), l = Math.hypot(...d); if (l < 0.01) return pos;
@@ -299,10 +361,10 @@ export async function blow(g, a, b, clip, react = 'hit_face', o = {}) {
   }
   if (o.wait !== false) await g.race(done, g.wait(0.5));
 }
-// Send an actor flying to a point.
+// Send an actor flying to a point. Into a wall the body stays upright, ready for the impact.
 export async function hurl(g, a, to, o = {}) {
   const p = g.where(to).pos; a.turn(a.pos.map((v, i) => v * 2 - p[i]), true);
-  a.anim(o.clip || 'launched', { hold: true }); sfx(g, 'whoosh_heavy', { pos: a.pos });
+  a.anim(o.clip || (o.wall ? 'hit_heavy' : 'launched'), { hold: true }); sfx(g, 'whoosh_heavy', { pos: a.pos });
   await g.leap(a, p, o.dur ?? 0.5, { arc: o.arc ?? 0.5, face: false, ease: easeOut });
   g.fx('dust', { pos: p, scale: 0.8 }); g.fx('land_dust', { pos: p }); sfx(g, 'body_fall', { pos: p }); g.shake(o.k ?? 0.45);
   if (o.wall) { g.fx('debris', { pos: add(p, [0, 1.3, 0]), normal: o.wall, surface: 'plaster' }); g.fx('ground_crack', { pos: add(p, [-o.wall[0] * 0.4, 1.4, -o.wall[2] * 0.4]), normal: o.wall, surface: 'plaster' }); sfx(g, 'wall_break', { pos: p }); }
@@ -396,13 +458,14 @@ export function headOf(g) {
 export const chairCam = (g, r, u, f, chair = 'chair0') => { const c = g.anchor(chair); return local(c, c[3], r, u, f); };
 // Coverage on the deck.
 export const deckShot = {
-  face: (g, a, d = 4, chair = 'chair0') => shot(g, chairCam(g, 0.55, 1.75, 0.15, chair), a.eye, { fov: 34, dur: d, push: 0.1 }),
+  face: (g, a, d = 4, chair = 'chair0') => shot(g, chairCam(g, 0.65, 1.72, 0.2, chair), a.eye, { fov: 34, dur: d, push: 0.1 }),
   two: (g, a, b, d = 5) => shot(g, chairCam(g, 1.5, 1.5, 0.7), mix3(a.eye, b.eye, 0.55), { fov: 40, dur: d, push: 0.08, keep: [a, b], margin: 0.2 }),
-  over: (g, a, b, d = 4) => shot(g, chairCam(g, 0.75, 1.15, -0.05), add(b.eye, [0, -0.06, 0]), { fov: 30, dur: d, push: 0.08 }),
+  over: (g, a, b, d = 4) => shot(g, chairCam(g, 0.78, 1.18, 0.12), add(b.eye, [0, -0.08, 0]), { fov: 31, dur: d, push: 0.08 }),
   kiss: (g, a, b, d = 4) => shot(g, chairCam(g, 0.6, 1.35, 0.8), add(a.eye, [0, 0.2, 0]), { fov: 40, dur: d, push: 0.1, keep: [a, madd(a.eye, norm([b.pos[0] - a.eye[0], 0, b.pos[2] - a.eye[2]]), 0.45).map((v, i) => v + (i === 1 ? 0.3 : 0))], margin: 0.2 }),
   wide: (g, d = 6) => shot(g, [-2.6, 2.1, -3.6], [0.2, 1.3, -6.0], { fov: 55, dur: d, to: { pos: [-2.4, 2.0, -3.9] } }),
   deck: (g, d = 4) => shot(g, [4.6, 3.0, 5.4], chairCam(g, -0.3, 1, 0), { fov: 48, dur: d, push: 0.1 }),
-  tank: (g, a, d = 4) => shot(g, [0.6, 1.72, -6.75], add(a.eye, [0, -0.05, 0]), { fov: 40, dur: d, push: 0.06 }),
+  // the operator lifts his eyes to the upper screens, so the reverse shot sees his face
+  tank: (g, a, d = 4) => { a.look([0.2, 2.1, -7.5]); return shot(g, [0.6, 1.72, -6.75], add(a.eye, [0, -0.05, 0]), { fov: 40, dur: d, push: 0.06 }); },
   one: (g, a, d = 4) => on(g, a, [a.pos[0] > 0 ? 0.3 : -0.3, 0, 1.15], { fov: 34, dur: d, push: 0.08 }),
 };
 // Lean over someone lying in a chair and kiss them.
@@ -425,18 +488,28 @@ export function lamps(g, list) {
   });
 }
 // Quiet the alarm wash on the wrecked deck and light Neo's chair coolly from above.
-export function hush(g) {
-  shipSet(g, { alarm: 0.15, power: 0.25 });
+// `siege` keeps the beacons pulsing and lights the machines coming through the breach.
+export function hush(g, siege = false) {
+  shipSet(g, siege ? { alarm: 0.35, power: 0.35 } : { alarm: 0.15, power: 0.25 });
   for (const e of [...g.emitters.values()]) if (e.name === 'fire' || e.name === 'smoke') {
     e.stop();
     // withdraw it before the view prewarms a column of smoke
     if (g.events?.some(v => v.type === 'emit' && v.id === e.id)) g.events = g.events.filter(v => !((v.type === 'emit' || v.type === 'emitStop') && v.id === e.id));
   }
-  g.look('real-world', { grade: { strength: 0.6, sat: 0.75, balance: [0.9, 1.0, 1.1] }, fill: { key: 0.6, rim: 0.4, color: '#d8e4f4', rimColor: '#80b8ff' } });
+  if (siege) {
+    g.look('real-world', { key: 0.06, ev: [-2, 2.5], fxShare: 0.3, ambient: { sky: '#60a8b0', intensity: 0.8, fill: 0.6 }, grade: { strength: 0.7, sat: 0.85, balance: [0.75, 1.05, 1.0] }, fill: { key: 0.6, rim: 0.8, color: '#d0e8ec', rimColor: '#60c8e0' } });
+    lamps(g, [{ pos: [-2.2, 1.6, 4.6], color: '#a0d8e8', intensity: 14, range: 9, specular: 0.6 }, { pos: [-6, 3.5, 3.5], color: '#60c0e0', intensity: 20, range: 9 }, { pos: [-2, 4, -1], color: '#70c8e0', intensity: 14, range: 9 }]);
+  } else g.look('real-world', { grade: { strength: 0.6, sat: 0.75, balance: [0.9, 1.0, 1.1] }, fill: { key: 0.6, rim: 0.4, color: '#d8e4f4', rimColor: '#80b8ff' } });
   lamps(g, [{ pos: chairCam(g, 0.8, 3.4, 0.8), target: chairCam(g, -0.4, 1, -0.5), color: '#b8d4ff', intensity: 14, range: 9, specular: 0.3 },
     { pos: chairCam(g, -1.6, 2.6, -1.8), color: '#80b0ff', intensity: 4, range: 6, specular: 0.3 },
     { pos: chairCam(g, 0.6, 1.8, 0.4), color: '#c8d8f0', intensity: 2.5, range: 4, specular: 0.2 },
     { pos: [0, 3.2, -4.6], color: '#a8c8ff', intensity: 14, range: 9 }, { pos: [3, 3, -5.5], color: '#a8c8ff', intensity: 8, range: 7 }, { pos: [3.5, 3, 4], color: '#a8c8ff', intensity: 8, range: 7 }]);
+}
+// Proximity alarm on the intact deck: beacons pulse and the room dims, but stays in the film's teal.
+export const ALARM = { ambience: 'ship_alarm' };
+export function alertDeck(g, dur = 0) {
+  shipSet(g, { alarm: 0.7, power: 0.6 }); g.emit('alarm_light', { pos: [0, 4.5, -4] });
+  g.look('real-world', { grade: { strength: 0.7, sat: 0.9, balance: [0.8, 1.05, 1.0] }, fill: { key: 0.6, rim: 0.8, color: '#d0e8ec', rimColor: '#60c8e0' } }, dur);
 }
 export function sparks(g, n = 3) {
   const spots = [[-5, 4.5, -3], [5, 4.8, 2], [-2, 5, 6], [4, 4, -5], [-6, 3.5, 3]];

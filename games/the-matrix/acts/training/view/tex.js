@@ -9,7 +9,7 @@ export const once = (k, f) => { if (!cache.has(k)) cache.set(k, f()); return cac
 let users = 0;
 export function retain() {
   users++; let on = true;
-  const free = x => { if (x?.isTexture || x?.isMaterial || x?.isBufferGeometry) x.dispose(); else if (x?.map?.isTexture) { free(x.map); free(x.nrm); } };
+  const free = x => { if (x?.isTexture || x?.isMaterial || x?.isBufferGeometry) x.dispose(); else if (x?.map?.isTexture) for (const t of Object.values(x)) free(t); };
   return () => { if (!on) return; on = false; if (--users === 0) for (const x of cache.values()) free(x); };
 }
 export function rng(s = 1) { return () => { s = (s + 0x6d2b79f5) >>> 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
@@ -104,7 +104,7 @@ export const plaqueTex = () => once('plaque', () => canvas(512, 320, (x, w, h) =
 }));
 
 // ------------------------------------------------------------ noise
-function noiseField(N, seed, oct = 5, base = 4) {
+export function noiseField(N, seed, oct = 5, base = 4) {
   const r = rng(seed), out = new Float32Array(N * N); let amp = 0.5, tot = 0;
   for (let o = 0; o < oct; o++) {
     const P = base << o, L = new Float32Array(P * P).map(() => r());

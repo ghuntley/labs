@@ -1,11 +1,13 @@
 import * as THREE from '../../../vendor/three.module.min.js';
 import { stage } from '../view/set.js';
 import { texMaterial } from '../view/kit.js';
-import { crowd } from '../view/crowd.js';
+import { crowd, crowdLod } from '../view/crowd.js';
+import { trimFigures } from '../view/lod.js';
+import { lanes, ground, BLOCKS, BOOTH, KERB } from '../lib/city-crowd.js';
 import { cityPlan, bakeShade, inset, PITCH, N, SUN, SUN_ROOF } from '../lib/city-plan.js';
 import { rng } from '../../../core/util.js';
 
-const SCALE = { fac1: 14, fac2: 24, fac3: 14, fac4: 12, asphalt: 8, pave: 6, plant: 6, trim: 8, tank: 4, sprawl: 640 };
+const SCALE = { fac1: 14, fac2: 24, fac3: 14, fac4: 12, far1: 14, far3: 14, far4: 12, asphalt: 8, pave: 6, plant: 6, trim: 8, tank: 4, sprawl: 640 };
 const WARM = [[1, 0.97, 0.92], [1.02, 0.95, 0.86], [0.94, 0.96, 0.97], [1.04, 0.96, 0.9], [0.95, 0.97, 0.93]];
 
 // Accumulates prisms into one geometry per material.
@@ -65,6 +67,9 @@ function batch() {
   };
 }
 
+// Scale the sun by cSun. The renderer carries this statement over to its own sun.
+export const sunless = chunk => chunk.replace('getDirectionalLightInfo( directionalLight, directLight );', '$& directLight.color *= cSun;');
+
 // Apply the baked city shade to a lit material, so towers cast long shadows on every quality tier.
 function shader(bake) {
   const tex = new THREE.DataTexture(bake.data, bake.n, bake.n, THREE.RGBAFormat);
@@ -74,10 +79,9 @@ function shader(bake) {
   const apply = src => {
     if (!src?.isMeshStandardMaterial || src.transparent) return src;
     if (done.has(src)) return done.get(src);
-    const m = src.clone(); m.userData = { ...src.userData };
+    const m = src.clone(), leaf = src.userData?.tex === 'leaves'; m.userData = { ...src.userData };
     m.onBeforeCompile = sh => {
       Object.assign(sh.uniforms, U);
-      const dl = 'getDirectionalLightInfo( directionalLight, directLight );';
       sh.fragmentShader = sh.fragmentShader
         .replace('#include <common>', '#include <common>\nuniform sampler2D cityShade; uniform vec4 cityBox;')
         .replace('#include <lights_fragment_begin>', `
@@ -86,16 +90,19 @@ vec3 cN = inverseTransformDirection(nonPerturbedNormal, viewMatrix);
 vec2 cUv = (cW.xz + cN.xz * cityBox.z * 1.3 + cityBox.x) * cityBox.y;
 vec3 cS = texture2D(cityShade, cUv).rgb;
 float cIn = step(max(abs(cUv.x - 0.5), abs(cUv.y - 0.5)), 0.5);
-float cSun = mix(1.0, smoothstep(-1.2, 1.8, cW.y - cS.r * 320.0 + 1.6), cIn * cityBox.w);
+float cSun = mix(1.0, 0.12 + 0.88 * smoothstep(-1.2, 1.8, cW.y - cS.r * 320.0 + 1.6), cIn * cityBox.w);
 float cAo = mix(1.0, clamp(1.0 - max(cS.g * 160.0 - cW.y, 0.0) / 60.0, 0.5, 1.0) * clamp(1.0 - max(cS.b * 160.0 - cW.y, 0.0) / 25.0, 0.65, 1.0), cIn);
-` + THREE.ShaderChunk.lights_fragment_begin.replace(dl, dl + ' directLight.color *= cSun;'))
+` + sunless(THREE.ShaderChunk.lights_fragment_begin))
         .replace('#include <aomap_fragment>', `#include <aomap_fragment>
 reflectedLight.indirectDiffuse *= cAo;
 #if defined( USE_ENVMAP ) && defined( STANDARD )
 reflectedLight.indirectSpecular *= cAo * cAo;
-#endif`);
+#endif` + (leaf ? `
+// leaves scatter light through the crown and have next to no sheen
+reflectedLight.directSpecular *= 0.15; reflectedLight.indirectSpecular *= 0.3;
+reflectedLight.indirectDiffuse *= 1.2 + 0.3 * cSun;` : ''));
     };
-    m.customProgramCacheKey = () => 'fin-city-shade';
+    m.customProgramCacheKey = () => (leaf ? 'fin-city-leaf' : 'fin-city-shade');
     done.set(src, m); return m;
   };
   return { apply, U, dispose() { tex.dispose(); for (const m of done.values()) m.dispose(); } };
@@ -110,6 +117,8 @@ export async function build(ctx) {
   const plan = cityPlan(), E = PITCH * N, G = batch(), r = rng(5);
   const shade = shader(bakeShade(plan, sun, q.detail > 1 ? 1024 : 640));
   S.M.root.traverse(n => { if (n.isMesh && !Array.isArray(n.material) && !n.material.userData?.mx && !n.material.name.startsWith('glow_')) n.material = shade.apply(n.material); });
+  // foliage is shaded by its own normals; shadow maps on the cards only muddy it
+  S.M.node('leaves')?.traverse(n => { if (n.isMesh) n.receiveShadow = false; });
 
   const glass = S.M.glow.glass_glass; if (glass) glass.opacity = 0.08;
   const detail = q.detail > 0;
@@ -135,19 +144,25 @@ export async function build(ctx) {
     const x = r.range(-2200, 2200), z = r.range(-2200, 2200), s = r.range(20, 50), d = r.range(20, 50);
     if (Math.abs(x) < E + 40 && Math.abs(z) < E + 40) continue;
     const poly = [[x - s / 2, z - d / 2], [x + s / 2, z - d / 2], [x + s / 2, z + d / 2], [x - s / 2, z + d / 2]], h = r() < 0.04 ? r.range(70, 130) : r.range(10, 40);
-    G.walls(r.pick(['fac1', 'fac3', 'fac4']), poly, 0, h, r.range(0.7, 1.1), 0.5, r.pick(WARM)); G.cap('roofs', poly, h, r.range(0.7, 1.2), r.pick(WARM), r.int(0, 15));
+    G.walls(r.pick(['far1', 'far3', 'far4']), poly, 0, h, r.range(0.7, 1.1), 0.5, r.pick(WARM)); G.cap('roofs', poly, h, r.range(0.7, 1.2), r.pick(WARM), r.int(0, 15));
   }
+  // The sprawl on the horizon keeps flat facades. Relief is marched only on the higher tiers, where
+  // it reaches far enough to show on towers flown past.
   const MAT = {
-    plant: ['conc', { color: '#c8c0b4', rough: 0.8, metal: 0 }], trim: ['conc', { color: '#d8ccb8', rough: 0.85, metal: 0 }], tank: ['wood', { color: '#c0a080', rough: 0.9 }],
+    plant: ['conc', { color: '#c8c0b4', whole: 1 }], trim: ['conc', { color: '#d8ccb8', whole: 1 }], tank: ['wood', { color: '#c0a080' }],
     roofs: ['roofs', { rough: 0.92, clamp: true, gain: 1.25 }], sprawl: ['sprawl', { rough: 0.95, gain: 0.7 }],
-    fac2: ['fac2', { color: '#c8c4b8', metal: 0.25 }], asphalt: ['asphalt', { rough: 0.9, metal: 0 }], pave: ['pave', { rough: 0.9, metal: 0 }],
+    fac2: ['fac2', { color: '#c8c4b8' }],
+    far1: ['fac1', { maps: 'co' }], far3: ['fac3', { maps: 'co' }], far4: ['fac4', { maps: 'co' }],
   };
+  const march = q.detail >= 3 && !q.handheld;
   await Promise.all(Object.entries(G.B).map(async ([m, b]) => {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(b.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(b.n, 3));
     g.setAttribute('uv', new THREE.Float32BufferAttribute(b.u, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(b.c, 3)); g.setIndex(b.i);
-    const [name, ex] = MAT[m] || [m, { metal: 0.1 }];
+    const [name, ex] = MAT[m] || [m, {}];
     const mesh = new THREE.Mesh(g, shade.apply(S.M.hold(await texMaterial(R, name, ex, true))));
+    if (!march || !name.startsWith('fac')) mesh.userData.pom = false;
+    if (m.startsWith('far')) mesh.userData.finish = false;
     mesh.castShadow = false; mesh.receiveShadow = false; mesh.matrixAutoUpdate = false; root.add(mesh);
   }));
 
@@ -161,24 +176,23 @@ export async function build(ctx) {
   }
   const prism = (pts, w) => { const sh = new THREE.Shape(pts.map(([z, y]) => new THREE.Vector2(z, y))); const g = new THREE.ExtrudeGeometry(sh, { depth: w, bevelEnabled: false }); g.rotateY(-Math.PI / 2); g.translate(w / 2, 0, 0); return g; };
   const body = prism([[-2.3, 0.25], [2.3, 0.25], [2.3, 0.75], [2.0, 0.95], [-2.1, 1.0], [-2.3, 0.8]], 1.8), cab = prism([[-1.5, 0.98], [1.1, 0.95], [0.5, 1.45], [-1.0, 1.45]], 1.5);
-  const fleet = [new THREE.InstancedMesh(body, shade.apply(new THREE.MeshStandardMaterial({ roughness: 0.4, metalness: 0.3 })), n), new THREE.InstancedMesh(cab, shade.apply(new THREE.MeshStandardMaterial({ color: 0x1a2024, roughness: 0.2 })), n)];
+  const fleet = [new THREE.InstancedMesh(body, shade.apply(new THREE.MeshStandardMaterial({ roughness: 0.35, metalness: 0 })), n), new THREE.InstancedMesh(cab, shade.apply(new THREE.MeshStandardMaterial({ color: 0x1a2024, roughness: 0.2 })), n)];
+  for (const f of fleet) f.material.userData.finish = false;
   cars.forEach((_, i) => fleet[0].setColorAt(i, new THREE.Color(cols[i % cols.length])));
   for (const f of fleet) { f.frustumCulled = false; root.add(f); }
   const m4 = new THREE.Matrix4();
 
-  const Y = 0.15, o = 12;
-  const C = variant === 'roof' ? null : crowd([
-    { a: [o, Y, 18], b: [o, Y, 75], w: 3.5, n: 26 }, { a: [18, Y, o + 2], b: [75, Y, o + 2], w: 2.5, n: 22 },
-    { a: [10.5, Y, 10.5], b: [10.5, Y, 40], w: 1.5, n: 10 }, { a: [10.5, Y, 10.5], b: [40, Y, 10.5], w: 1.5, n: 10 }, { a: [16, Y, 24], b: [16, Y, 70], w: 2, n: 12 }, { a: [24, Y, 16.5], b: [70, Y, 16.5], w: 2, n: 12 },
-    { a: [-o, Y, 12], b: [-o, Y, 75], w: 3, n: 18 }, { a: [-24, Y, o], b: [-75, Y, o], w: 3, n: 14 },
-    { a: [o, Y, -12], b: [o, Y, -75], w: 3, n: 16 }, { a: [-o, Y, -12], b: [-o, Y, -75], w: 3, n: 16 },
-    { a: [12, Y, -o], b: [75, Y, -o], w: 3, n: 16 }, { a: [-12, Y, -o], b: [-75, Y, -o], w: 3, n: 16 },
-    { a: [21, Y, 26], b: [21, Y, 70], w: 2, n: 10 }, { a: [26, Y, 21], b: [70, Y, 21], w: 2, n: 10 },
-    { a: [-9, 0.02, 12], b: [9, 0.02, 12], w: 3, n: 16 }, { a: [12, 0.02, -9], b: [12, 0.02, 9], w: 3, n: 16 }, { a: [-9, 0.02, -12], b: [9, 0.02, -12], w: 3, n: 10 }, { a: [-12, 0.02, -9], b: [-12, 0.02, 9], w: 3, n: 10 },
-  ], { cast: ctx.V.cast, kind: 'business', density: Math.min(0.7, Math.max(0.3, q.crowd ?? 1)), bags: 0.2, shadow: q.detail > 2, coats: [0x24282c, 0x3a3c40, 0x2e3440, 0x4a443c, 0x1c1c20, 0x6a6458, 0x5a2e2a] });
+  // Pedestrians gather around the booth. Only those in view are drawn, and the nearest few in full.
+  const lod = crowdLod(q), full = !!ctx.V.cast?.crowd;
+  const C = variant === 'roof' ? null : crowd(lanes(), { cast: ctx.V.cast, kind: 'business', density: full ? [0.4, 0.55, 0.8, 1, 1.15][q.detail] ?? 0.8 : 0.4, bags: 0.2, shadow: q.detail > 1,
+    cam: R.camera, lod: { ...lod, near: lod.near * 1.4, budget: Math.round(lod.budget * 1.6), mid: lod.mid * 1.3, far: 230, reps: lod.reps + 2, tris: [520, 120], shade: 18 },
+    flow: true, blocks: BLOCKS, ground, lens: 1.1, coats: [0x24282c, 0x3a3c40, 0x2e3440, 0x4a443c, 0x1c1c20, 0x6a6458, 0x5a2e2a] });
+  const trim = trimFigures(ctx.V, q);
   if (C) root.add(C.object);
 
   const sd = new THREE.Vector3(...sun).normalize(), tgt = new THREE.Vector3();
+  // where the cord leaves the payphone, on the back wall of the booth
+  const cordEnd = new THREE.Vector3(BOOTH[0] + 0.32, KERB + 1.15, BOOTH[1] + 0.2);
   return S.view({
     dispose() { C?.dispose(); shade.dispose(); },
     update(dt, rdt, g, F) {
@@ -188,8 +202,16 @@ export async function build(ctx) {
         for (const f of fleet) f.setMatrixAt(i, m4);
       });
       for (const f of fleet) f.instanceMatrix.needsUpdate = true;
+      const held = g.player && ctx.V.figs?.get(g.player)?.held?.handR;
+      if (held?.id === 'handset' && held.obj) held.obj.userData.cordEnd = cordEnd;
       const cam = R.camera.position;
-      if (C) { C.gaze = F.gawk || null; C.clear = F.clear || null; C.object.visible = cam.y < 160; if (C.object.visible) C.update(dt, g.player ? [g.player.pos] : null); }
+      if (C) {
+        const grp = F.throng || null, clr = F.clear || null;
+        if (grp !== C.group || (clr && F.snapClear !== C.snapped)) C.snap = true;
+        C.snapped = F.snapClear; C.group = grp; C.wedge = F.wedge || null; C.gaze = F.gawk || null; C.clear = clr; C.object.visible = cam.y < 220 && !F.noCrowd;
+        if (C.object.visible) C.update(dt, g.player && !clr ? [g.player.pos] : null);
+        trim(g);
+      }
       // keep the stand-in sun's shadow frustum around the action
       const s = S.env?.sun;
       if (s) { tgt.set(Math.round(cam.x / 4) * 4, 0, Math.round(cam.z / 4) * 4); s.target.position.copy(tgt); s.position.copy(tgt).addScaledVector(sd, 180); }

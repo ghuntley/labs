@@ -5,6 +5,8 @@ import * as THREE from '../../../vendor/three.module.min.js';
 import { RoomEnvironment } from '../../../vendor/addons/environments/RoomEnvironment.js';
 import * as TX from './tex.js';
 import { peek, TUNE } from '../lib.js';
+import { decalMat } from './decals.js';
+import { useRenderer } from './pbr.js';
 
 let fallback = null;
 // True while gfx/ is still the engine skeleton's stand-in renderer.
@@ -22,17 +24,53 @@ export function screenMat(k = 1.3, tint) {
   m.userData.base = k; return m;
 }
 
+// Concatenate indexed geometries that share an attribute layout, keeping their raw storage.
+function concat(list) {
+  const out = new THREE.BufferGeometry(), g0 = list[0];
+  let nv = 0, ni = 0; for (const g of list) { nv += g.attributes.position.count; ni += g.index.count; }
+  for (const key of Object.keys(g0.attributes)) {
+    const a0 = g0.attributes[key], n = a0.itemSize, arr = new a0.array.constructor(nv * n); let o = 0;
+    for (const g of list) {
+      const a = g.attributes[key];
+      if (a.isInterleavedBufferAttribute) { const s = a.data.stride, src = a.data.array; for (let i = 0; i < a.count; i++) for (let c = 0; c < n; c++) arr[o++] = src[i * s + a.offset + c]; }
+      else { arr.set(a.array.subarray(0, a.count * n), o); o += a.count * n; }
+    }
+    out.setAttribute(key, new THREE.BufferAttribute(arr, n, a0.normalized));
+  }
+  const idx = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni); let o = 0, b = 0;
+  for (const g of list) { const s = g.index.array; for (let i = 0; i < g.index.count; i++) idx[o++] = s[i] + b; b += g.attributes.position.count; }
+  out.setIndex(new THREE.BufferAttribute(idx, 1)); out.computeBoundingSphere(); out.computeBoundingBox();
+  return out;
+}
+const layout = g => Object.entries(g.attributes).map(([k, a]) => `${k}${a.itemSize}${a.array.constructor.name}${a.normalized}`).sort().join();
+// Fold the detail groups this tier keeps into the static mesh of the same material, so extra
+// dressing costs no extra draw calls.
+function foldDetail(model, keep) {
+  const meshes = n => (!n ? [] : n.isMesh ? [n] : n.children.filter(c => c.isMesh));
+  const host = new Map(); for (const c of meshes(model.getObjectByName('static'))) host.set(c.material, [c]);
+  const groups = model.children.filter(c => /^(fine|clutter)\d/.test(c.name));
+  for (const g of groups) for (const c of meshes(g)) {
+    const L = host.get(c.material);
+    if (!L) host.set(c.material, [c]); else if (c.geometry.index && L[0].geometry.index && layout(L[0].geometry) === layout(c.geometry)) L.push(c);
+  }
+  for (const [h, ...rest] of host.values()) if (rest.length) { h.geometry = keep(concat([h, ...rest].map(c => c.geometry))); for (const c of rest) c.removeFromParent(); }
+  for (const g of groups) if (g.parent && !g.isMesh && !g.children.length) g.removeFromParent();
+}
+
 export async function stage(ctx, name, o = {}) {
   const { V, R, root, def, variant, q } = ctx;
-  const fb = isFallback(R), letGo = TX.retain();
+  const fb = isFallback(R), letGo = TX.retain(); useRenderer(R, q);
   const S = { V, R, root, def, variant, q, fb, g: ctx.g, t: 0, lights: [], emis: {}, mats: {}, nodes: {}, ups: [], resets: [], props: {}, own: [], dim: def.env?.dim ?? 1, power: 1 };
   S.ext = {};
+  S.tier = Math.min(4, q.detail ?? 2);
   S.ch = () => { const c = peek(S.g); return S.hasExt ? Object.assign(S.mix ||= {}, S.ext, c) : c; };
   S.add = (obj, parent = root) => { parent.add(obj); return obj; };
   S.keep = x => { S.own.push(x); return x; };
   S.on = f => { S.ups.push(f); return f; };
   S.onReset = f => { S.resets.push(f); };
 
+  // Library materials belong to the renderer.
+  const own = m => (m.userData?.mx ? m : S.keep(m));
   S.load = async (n, parent = root) => {
     const path = `assets/training/${n}.glb`;
     const src = await V.assets.gltf(path);
@@ -41,20 +79,33 @@ export async function stage(ctx, name, o = {}) {
       model = src.scene.clone(true);
       model.traverse(c => { if (!c.isMesh) return; const m = c.material; if (m.name.startsWith('lib_')) c.material = TX.fallbackMaterial(m.name.slice(4).split('__')[0], m.userData); c.castShadow = !c.userData.noshadow && !c.parent?.userData.noshadow; c.receiveShadow = true; });
     } else model = await R.loadModel(path);
+    // Detail groups above this tier are dropped outright.
+    const drop = [], atlases = new Set();
+    model.traverse(c => {
+      if (c.userData.mx_detail > S.tier) drop.push(c);
+      else if (c.isMesh && c.material.name?.startsWith('rt_decal_')) atlases.add(c.material.name.slice(9).split('.')[0]);
+    });
+    for (const c of drop) c.removeFromParent();
+    for (const a of atlases) if (!S.mats['decal_' + a]) {
+      try { S.mats['decal_' + a] = S.keep(await decalMat(S, a)); } catch (e) { console.warn('decals', e); S.mats['decal_' + a] = S.keep(new THREE.MeshBasicMaterial({ visible: false })); }
+    }
     model.traverse(c => {
       if (c.name) S.nodes[c.name] ||= c;
       if (!c.isMesh) return;
       const nm = c.material.name || '';
       if (nm.startsWith('rt_')) {
         const key = nm.slice(3).split('.')[0];
-        S.mats[key] ||= S.keep(o.rt?.[key]?.(S) || (key === 'screen' ? screenMat() : key === 'plaque' ? new THREE.MeshStandardMaterial({ map: TX.plaqueTex(), roughness: .4, metalness: .6 }) : new THREE.MeshStandardMaterial({ color: 0x444444 })));
-        c.material = S.mats[key]; c.castShadow = false;
+        if (key.startsWith('decal_')) { c.material = S.mats[key]; c.castShadow = false; c.receiveShadow = true; c.renderOrder = 1; c.userData.noGI = true; c.userData.pom = false; return; }
+        S.mats[key] ||= own(o.rt?.[key]?.(S) || (key === 'screen' ? screenMat() : key === 'plaque' ? new THREE.MeshStandardMaterial({ map: TX.plaqueTex(), roughness: .4, metalness: .6 }) : new THREE.MeshStandardMaterial({ color: 0x444444 })));
+        c.material = S.mats[key]; c.castShadow = !!o.casters?.includes(key) && !c.userData.noshadow && !c.parent?.userData.noshadow;
       } else if (nm.startsWith('em_')) {
         const key = nm.slice(3).split('.')[0];
         if (!S.emis[key]) { const e = c.material, col = e.emissive.clone(), k = e.emissiveIntensity || 1; S.emis[key] = S.keep(new THREE.MeshBasicMaterial({ color: col.clone().multiplyScalar(k) })); S.emis[key].userData = { col, k }; }
         c.material = S.emis[key]; c.castShadow = false;
       } else if (nm.startsWith('ds_')) c.material.side = THREE.DoubleSide;
+      else if (c.material.userData?.finish && typeof c.material.userData.finish === 'string') c.material.userData.finish = JSON.parse(c.material.userData.finish);
     });
+    foldDetail(model, S.keep);
     if (parent) parent.add(model);
     return model;
   };
@@ -124,7 +175,7 @@ export async function stage(ctx, name, o = {}) {
     S.on(() => { if (R.scene.environment !== envTex || R.scene.children.some(c => c.isLight && c.visible)) apply(); });
     S.cleanup = () => { for (const c of R.scene.children) if (c.isLight && c.userData.tv !== undefined) { c.intensity = c.userData.tv; c.visible = c.userData.tvv; delete c.userData.tv; delete c.userData.tvv; } R.scene.environment = null; R.scene.fog = null; };
   };
-  S.setPower = p => { S.power = p; for (const e of S.lights) if (!e.fixed) e.set(p); for (const k in S.emis) if (!S.emis[k].userData.fixed) S.glow(k, 0.08 + 0.92 * p); if (S.hemi) { S.hemi.intensity = S.hemiBase * (0.2 + 0.8 * p); R.scene.environmentIntensity = (S.envBase ??= R.scene.environmentIntensity) * (0.15 + 0.85 * p); } };
+  S.setPower = p => { S.power = p; for (const e of S.lights) if (!e.fixed) e.set(p); for (const b of S.beams) if (!b.fixed) b.set(p); for (const k in S.emis) if (!S.emis[k].userData.fixed) S.glow(k, 0.08 + 0.92 * p); if (S.hemi) { S.hemi.intensity = S.hemiBase * (0.2 + 0.8 * p); R.scene.environmentIntensity = (S.envBase ??= R.scene.environmentIntensity) * (0.15 + 0.85 * p); } };
 
   // ---------------------------------------------------------- dressing helpers
   S.sprite = (pos, color, size, opacity = 0.5, parent = root) => {
@@ -150,6 +201,19 @@ export async function stage(ctx, name, o = {}) {
     const m = S.keep(new THREE.MeshBasicMaterial({ map: TX.beamTex(), color, opacity, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false }));
     for (let i = 0; i < n; i++) { const p = new THREE.Mesh(geo, m); p.rotation.y = i * Math.PI / n; g.add(p); }
     g.userData.mat = m; g.userData.o = opacity; root.add(g); return g;
+  };
+  // A shaft of light where it enters through an opening or falls from a lamp. List the most
+  // important first: lower tiers and handhelds keep only the first few. Returns {set(k)} or null.
+  S.beams = [];
+  // `intensity` is the brightness seen across the beam, whatever its thickness; `raw` passes it on unscaled.
+  S.beam = (pos, target, { intensity = 0.5, fixed = false, raw = false, ...d } = {}) => {
+    if (fb || !R.addVolume || !q.vol || S.beams.length >= [0, 2, q.handheld ? 4 : 6, 10, 12][S.tier]) return null;
+    const across = d.size ? Math.sqrt(d.size[0] * d.size[1]) * Math.sqrt(d.spread ?? 1.15) : ((d.r0 ?? 0.1) + (d.radius ?? 1)) * 0.8;
+    const k0 = raw ? intensity : intensity * 3 / Math.max(0.5, across);
+    const v = R.addVolume({ type: d.size ? 'shaft' : 'cone', pos, target, intensity: k0, soft: 0.7, falloff: 1.1, noise: 0.5, aniso: 0.25, ...d });
+    if (!v) return null;
+    const b = { v, fixed, set(k) { v.intensity = k0 * k; v.enabled = k > 0.01; } };
+    S.beams.push(b); return b;
   };
   S.motes = (center, size, n = 200, color = 0xffffff, sz = 0.02, opacity = 0.5) => {
     if (!fxFallback(V) && def.emitters?.some(e => e.fx === 'dust_motes')) return null;
@@ -268,7 +332,7 @@ export function lightning(S, o = {}) {
 export function liquid(S, { w = 10, d = 10, seg = 32, color = 0x882244, glow = 0x000000, opacity = 0.85, amp = 0.03, freq = 3, circle = false, rough = 0.08 } = {}) {
   const geo = S.keep(circle ? new THREE.CircleGeometry(w / 2, seg) : new THREE.PlaneGeometry(w, d, seg, seg)); geo.rotateX(-Math.PI / 2);
   const u = { uT: { value: 0 }, uAmp: { value: amp }, uF: { value: freq } };
-  const m = S.keep(new THREE.MeshStandardMaterial({ color, emissive: glow, roughness: rough, metalness: 0.2, transparent: opacity < 1, opacity, side: THREE.DoubleSide }));
+  const m = S.keep(new THREE.MeshStandardMaterial({ color, emissive: glow, roughness: rough, metalness: 0, transparent: opacity < 1, opacity, side: THREE.DoubleSide }));
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, u);
     sh.vertexShader = 'uniform float uT,uAmp,uF;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed.y += uAmp*(sin(position.x*uF+uT*1.7)+sin(position.z*uF*1.3-uT*1.3)+sin((position.x+position.z)*uF*2.1+uT*2.3)*.5);');
@@ -281,14 +345,14 @@ export function liquid(S, { w = 10, d = 10, seg = 32, color = 0x882244, glow = 0
 
 // Storm sky of the machine world: a heavy, churning deck with one cold break low on the horizon.
 // Returns its uniforms: `flash`, `fdir` and `burn` are driven by the view.
-export function stormSky(S, { dark = 0x04080a, lit = 0x1e343c, horizon = 0x14222a, glow = 0x70d0e0, glowK = 0.9, dir = [0.1, 0.16, 1], gap = [0.55, 0.16], cover = 0.62, scale = 1, speed = 0.012, gain = 1, r = 900 } = {}) {
+export function stormSky(S, { dark = 0x04080a, lit = 0x1e343c, horizon = 0x14222a, glow = 0x70d0e0, glowK = 0.9, dir = [0.1, 0.16, 1], gap = [0.55, 0.16], cover = 0.62, scale = 1, speed = 0.012, gain = 1, r = 900, haze = 0.1, fogBelow = false } = {}) {
   const C = c => ({ value: new THREE.Color(c).multiplyScalar(gain) });
   const u = { dark: C(dark), lit: C(lit), hor: C(horizon), glow: { value: new THREE.Color(glow).multiplyScalar(glowK * gain) }, sd: { value: new THREE.Vector3(...dir).normalize() }, gapS: { value: new THREE.Vector2(...gap) },
-    P: { value: new THREE.Vector3(cover, scale, gain) }, t: { value: 0 }, flash: { value: 0 }, burn: { value: 0 }, fdir: { value: new THREE.Vector3(0, .3, 1) }, tex: { value: TX.noise4() } };
+    P: { value: new THREE.Vector3(cover, scale, gain) }, hzK: { value: new THREE.Vector2(haze, fogBelow ? 1 : 0) }, t: { value: 0 }, flash: { value: 0 }, burn: { value: 0 }, fdir: { value: new THREE.Vector3(0, .3, 1) }, tex: { value: TX.noise4() } };
   const oct = (S.q.detail ?? 2) < 2 ? 3 : 4;
   const m = S.keep(new THREE.ShaderMaterial({ uniforms: u, side: THREE.BackSide, depthWrite: false, fog: false,
     vertexShader: 'varying vec3 vD; void main(){ vD=position; vec4 p=projectionMatrix*modelViewMatrix*vec4(position,1.); gl_Position=p.xyww; }',
-    fragmentShader: `uniform vec3 dark,lit,hor,glow,sd,fdir,P; uniform vec2 gapS; uniform float t,flash,burn; uniform sampler2D tex; varying vec3 vD;
+    fragmentShader: `uniform vec3 dark,lit,hor,glow,sd,fdir,P; uniform vec2 gapS,hzK; uniform float t,flash,burn; uniform sampler2D tex; varying vec3 vD;
     float fbm(vec2 p){ float a=.5,s=0.,n=0.; for(int i=0;i<${oct};i++){ vec4 q=texture2D(tex,p); s+=(i==0?q.a:q.g)*a; n+=a; p=mat2(1.7,1.25,-1.25,1.7)*p+vec2(.17,.31)+t*.3; a*=.52; } return s/n; }
     void main(){ vec3 d=normalize(vD); float h=max(d.y,0.);
       // angular offset from the break
@@ -307,8 +371,8 @@ export function stormSky(S, { dark = 0x04080a, lit = 0x1e343c, horizon = 0x14222
       float f=flash*(pow(max(dot(d,normalize(fdir)),0.),8.)+.05);
       c+=vec3(.55,.8,1.)*f*(.15+(1.-dens)*.9+l*.6)*P.z;
       vec3 hz=hor+glow*gw*.04;
-      c=mix(hz,c,smoothstep(0.,.1,h));
-      if(d.y<0.) c=mix(hz,dark,smoothstep(0.,.25,-d.y));
+      c=mix(hz,c,smoothstep(0.,hzK.x,h));
+      if(d.y<0.) c=mix(hz,dark,smoothstep(0.,.25,-d.y)*(1.-hzK.y));
       if(burn>0.){ float e=smoothstep(.3,.8,n*.8+l*.4); c=mix(c,mix(vec3(.04,.006,.0),vec3(1.8,.4,.05),e*e)*smoothstep(-.05,.2,h),burn); }
       gl_FragColor=vec4(c,1.);
       #include <tonemapping_fragment>
@@ -328,40 +392,6 @@ export function drift(S, n = 500, color = 0x999999, size = 0.05, box = 30, vel =
   p.frustumCulled = false; S.root.add(p);
   S.on(dt => { const c = S.R.camera.position; p.position.set(c.x - box / 2, c.y - box / 2, c.z - box / 2); for (let i = 0; i < n * 3; i++) { const j = i % 3; a[i] = (a[i] + vel[j] * dt * (0.6 + (i % 7) / 7) + box) % box; } geo.attributes.position.needsUpdate = true; });
   return p;
-}
-
-// Translucent organic membrane lit from within: pod hulls and gestation sacs.
-// Light gathers in the middle of `core` ([x, y, z, radius] in object space) and dies toward the edges.
-export function membrane(S, { color = 0x5a1018, glow = 0xc02028, rim = 0x608890, k = 1, opacity = 0.75, veins = 1, scale = 3, side = THREE.FrontSide, core = [0, 0.5, 0, 1.2], stretch = [1, 1, 0.5], bump = 1, rough = 0.22 } = {}) {
-  const u = { uT: { value: 0 }, uGlow: { value: new THREE.Color(glow).multiplyScalar(k) }, uRim: { value: new THREE.Color(rim) }, uTex: { value: TX.noise4() }, uP: { value: new THREE.Vector4(veins, scale, 1, bump) },
-    uCore: { value: new THREE.Vector4(...core) }, uStr: { value: new THREE.Vector3(...stretch) } };
-  const m = S.keep(new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: 0, transparent: opacity < 1, opacity, depthWrite: opacity >= 1, side }));
-  m.onBeforeCompile = sh => {
-    Object.assign(sh.uniforms, u);
-    sh.vertexShader = 'varying vec3 vL; varying float vSeed;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
-vL=position; vSeed=0.;
-#ifdef USE_INSTANCING
-vSeed=fract(sin(dot(instanceMatrix[3].xyz,vec3(12.9,78.2,37.7)))*437.5);
-#endif`);
-    sh.fragmentShader = 'uniform float uT; uniform vec3 uGlow,uRim,uStr; uniform vec4 uP,uCore; uniform sampler2D uTex; varying vec3 vL; varying float vSeed;\n' + sh.fragmentShader
-      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-      vec2 mq=(vL.xy+vL.z*vec2(.61,.83))*uP.y*.16+vSeed*3.7;
-      vec4 mA=texture2D(uTex,mq); vec4 mB=texture2D(uTex,mq*2.7+mA.ra*.12+vec2(uT*.004,0.));
-      float mH=mA.a*.5+mB.a*.35+mB.b*.15;
-      { vec3 sx=dFdx(-vViewPosition), sy=dFdy(-vViewPosition); vec3 r1=cross(sy,normal), r2=cross(normal,sx); float det=dot(sx,r1)*faceDirection;
-        vec2 dh=vec2(dFdx(mH),dFdy(mH))*.03*uP.w; vec3 gr=sign(det)*(dh.x*r1+dh.y*r2); normal=normalize(abs(det)*normal-gr); }`)
-      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-      { float vein=max(mA.b,mB.b*.7)*uP.x; float fr=1.-abs(dot(normalize(normal),normalize(vViewPosition)));
-        vec3 dc=(vL-uCore.xyz)*uStr/uCore.w; float body=exp(-dot(dc,dc)*.9);
-        float cloud=smoothstep(.2,.85,mA.r*.65+mB.g*.45);
-        float pulse=(.88+.12*sin(uT*1.7+vSeed*40.))*(.75+.5*vSeed);
-        vec3 deep=uGlow*vec3(.45,.25,.3), hot=uGlow*vec3(1.25,1.5,1.1);
-        totalEmissiveRadiance+=mix(deep,hot,cloud)*(.2+body*1.1)*(.4+cloud)*(1.-fr*.75)*(1.-vein*.6)*pulse*uP.z+uRim*pow(fr,4.)*.5*uP.z;
-        diffuseColor.rgb*=(.6+.7*cloud)*(1.-vein*.45); diffuseColor.a=clamp(diffuseColor.a*(.75+.5*cloud)+fr*fr*.45+vein*.25,0.,1.); }`);
-  };
-  m.customProgramCacheKey = () => 'tr-membrane2';
-  m.userData.u = u; S.on(dt => { u.uT.value += dt; });
-  return m;
 }
 
 // Liquid surface: the fx library's when present, else our own. Returns {object, level(y), amp(a), ripple(p,k)}.

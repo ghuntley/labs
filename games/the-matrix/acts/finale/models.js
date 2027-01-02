@@ -1,6 +1,6 @@
 // Shared models: the Nebuchadnezzar exterior and the Sentinel.
 import * as THREE from '../../vendor/three.module.min.js';
-import { load, halos, autoAnimate, texMaterial, bare, envMap, sprite, shaft } from './view/kit.js';
+import { load, halos, autoAnimate, texMaterial, bare, envMap, sprite } from './view/kit.js';
 
 // V.model passes the Prop itself when a model backs a prop; accept options on either.
 const opts = p => ({ ...(p?.data || {}), ...(p || {}) });
@@ -33,6 +33,7 @@ export async function neb(V, p) {
   const body = new THREE.Group(); root.add(body); body.add(M.root);
   if (o.origin === 'base') body.position.y = 6;
   if (o.scale) body.scale.setScalar(o.scale);
+  if (R.q.handheld && R.q.detail < 3) M.node('fittings')?.removeFromParent();
   const pads = JSON.parse(M.extras.pads || '[]');
   const glowList = pads.map(([x, y, z, dx, dy, dz]) => [x + dx * 0.9, y + dy * 0.9, z + dz * 0.9, 8, [0.08, 0.42, 1.0]]);
   glowList.push([0, 0.1, -20.6, 5, [0.15, 0.5, 1]], [2.9, -1, 17, 3, [0.8, 0.9, 1]], [-2.9, -1, 17, 3, [0.8, 0.9, 1]], [0, 2.1, 15.4, 4, [0.5, 0.3, 0.12]]);
@@ -151,14 +152,19 @@ export async function sentinel(V, p) {
   const take = n => { const x = M.node(n); x.removeFromParent(); return x; };
   const head = take(lod ? 'head_lo' : 'head'); body.add(head);
   if (lod) head.traverse(n => { n.castShadow = false; });
+  const fit = M.node('fittings');
+  if (fit && !lod && !(R.q.handheld && R.q.detail < 3)) { head.add(fit); fit.traverse(n => { n.castShadow = false; }); }
   const key = lod ? 'lo' : 'hi';
   geoCache[key] ||= lod ? tentGeometry(roots, 8, 14, 4) : tentGeometry(roots, 14, 32, 7);
   const seed = o.seed ?? Math.random() * 100;
   const U = { uPose: { value: new THREE.Vector4() }, uTime: { value: seed }, uAmp: { value: 1 } };
-  const base = M.hold(await texMaterial(R, 'tent', { rough: 0.45, metal: 0.6, emit_k: 3, gain: 0.6 }, false));
+  const base = M.hold(await texMaterial(R, 'tent', { emit_k: 3, gain: 0.6 }, false));
   if (bare(R)) { base.envMap = envMap(R); base.envMapIntensity = 0.7; }
   const [tm, td] = tentMaterial(base, U);
+  tm.userData.finish = { kind: 'metal', wear: 0, weather: 0.3 };
   const tent = new THREE.Mesh(geoCache[key], tm); tent.customDepthMaterial = td; tent.castShadow = !lod && R.q.detail > 1; tent.frustumCulled = false; tent.name = 'tentacles';
+  // The strands are shaped in the vertex shader, so relief cannot read their outline; distant ones skip it.
+  if (lod || R.q.detail < 3) tent.userData.pom = false;
   body.add(tent);
   const halo = halos(eyes.filter((e, i) => !lod || e[3] > 0.09).map(e => [e[0], e[1], e[2] + 0.1, e[3] * 6, [1, 0.03, 0.04]]), { k: 0.6 }); body.add(halo);
 

@@ -6,13 +6,13 @@ from kit import *
 from roofkit import *
 
 Lo = layout(); A = Lo['AIR']; L = A['land']; PL = A['plant']; G = A['glass']
-b = B('air'); R = random.Random(44)
+b = B('air', micro=0.012, least=0.025, most=40); R = random.Random(44)
 CX, CZ = (L['x0'] + L['x1']) / 2, (L['z0'] + L['z1']) / 2
 x0, x1, z0, z1 = L['x0'] - CX, L['x1'] - CX, L['z0'] - CZ, L['z1'] - CZ
 px1, pz0, pz1, ph = PL['x1'] - CX, PL['z0'] - CZ, PL['z1'] - CZ, PL['h']
 DZ = (pz0 + pz1) / 2 - 4
 
-PAV = T('pavers', 3.2, '#e8e8e0'); WHITE = T('concrete', 3, '#f0f0e8'); ALU = T('grime', 2, '#a8b0ac', tag='galv', roughK=0.8)
+PAV = T('pavers', 3.2, '#e8e8e0'); WHITE = T('concrete', 3, '#f0f0e8'); ALU = T('grime', 2, '#a8b0ac')   # painted cladding
 LV = T('louvre', 1.0, '#d0d6d2')
 
 b.part('floor', noshadow=1)
@@ -89,8 +89,21 @@ with b.at(x1, 0, 0, ry=-PI / 2):   # local +x = world +z, local +z = outward (we
     b.tube(bend([(u1 - 0.4, ph, 0.15), (u1 - 0.4, 0.3, 0.15), (u1 - 0.4, 0.15, 0.4)], 0.15), 0.07, ALU, 10)
     b.box(du - 1.6, 1.3, 0.2, 0.5, 0.7, 0.25, RED, bev=0.02); b.box(du - 1.6, 1.35, 0.33, 0.36, 0.45, 0.01, P('#c8ccc4'))
     b.box(du + 1.5, 1.4, 0.12, 0.12, 0.18, 0.06, DARK)
+    # weathering on the plinth, a threshold strip and fittings
+    for i in range(len(bays) - 1):
+        mid, w = (bays[i] + bays[i + 1]) / 2, bays[i + 1] - bays[i]
+        if abs(mid - du) < 0.1: continue
+        b.mark('rust' if i % 2 else 'moss', mid + R.uniform(-0.5, 0.5), 0.2, 0.056, min(w, 2.0), 0.4, SOFT)
+    b.fmark('hazard', du, 0.012, 0.75, 1.6, 1.0, 0, SOFT)
+    with b.fine():
+        b.box(du, 0.01, 0.0, dw, 0.02, 0.3, STEEL)
+        for s in (-1, 1): b.box(du + s * 1.0, dh + 1.3, 0.08, 0.1, 0.14, 0.04, DARK)
+        for yy in (1.2, 2.6, 4.0): b.box(u1 - 0.4, yy, 0.12, 0.2, 0.05, 0.2, DARK)
+        b.tube([(du + 1.5, 1.49, 0.1), (du + 1.5, dh + 0.5, 0.1)], 0.012, STEEL, 5)
+        b.box((u0 + u1) / 2, ph - 0.01, 0.2, u1 - u0 + 0.3, 0.04, 0.03, ALU.k(0.7))   # drip flashing
 for zz, s in ((pz0, -1), (pz1, 1)):
     for i in range(3): b.box(x1 + 1.7 + i * 3.3, ph / 2 + 0.1, zz + s * 0.02, 2.9, ph - 0.8, 0.05, LV)
+    for i in range(4): b.blk(x1 + 0.05 + i * 3.3, 0, zz + s * 0.05, 0.2, ph, 0.14, ALU)
 # plant on and around the room
 hvac(b, x1 + 5, 3, 5, 1.8, 2.5, ph + 0.25, fans=3); vent(b, x1 + 3, -6, ph + 0.25, 0.5, 1.4); vent(b, x1 + 7, -5, ph + 0.25, 0.4, 1.0)
 mast(b, x1 + 8, 7, 9, ph + 0.25, 0.6)
@@ -104,28 +117,35 @@ cooler(b, x1 + 6.5, -1.5, ph + 0.25, 3.2); dish(b, x1 + 2, 7, ph + 0.25, -1.2, 1
 for i in range(3): turbine(b, x1 + 8.5, -15 + i * 1.6)
 # warning plate on the door
 b.box(x1 - 0.12, 1.6, DZ + 2.6, 0.02, 0.4, 0.6, P('#20262a', 'satin'))
+b.wmark('warning', x1 - 0.13, 1.6, DZ + 2.6, -PI / 2, 0.5)
+# guard rail on the plant room roof
+railing(b, (x1 + 0.1, pz1 - 0.1), (x1 + 0.1, pz0 + 0.1), ph + 0.25, 1.0, STEEL, 3.0, 2)
+for (x, z) in ((x0 + 1.5, -8), (x0 + 1.5, 7)): b.fmark('damp', x, 0.01, z, 2.2, 2.2, z, SOFT)
+b.fmark('hatch', x1 - 3.5, 0.01, 9.8, 0.9); b.fmark('drain', 1.5, 0.01, 4.5, 0.4)
 
-b.part('plantleaf', solo=1); steeldoor(b, dw - 0.02, dh - 0.02, ALU.k(0.8), mesh=True)
+b.part('plantleaf', solo=1)
+with b.sharp(): steeldoor(b, dw - 0.02, dh - 0.02, ALU.k(0.8), mesh=True)
 
 # ------------------------------------------------------------------ facade below the north edge
 b.part('face', solo=1, noao=1, noshadow=1)
 FR = P('#8c9492', 'metal'); SP = T('concrete', 3, '#d8dcd4')
 FH = 3.6; W_ = px1 - x0; nb = 12; bw = W_ / nb
 with b.at(px1, 0, z0, ry=PI):  # local +x = world -x, local +z = north
+    # The glazing behind these is drawn by the view (glazing() in view/city.js).
     for f in range(8):
         y = -0.5 - (f + 1) * FH
-        b.mm(0, y, -0.3, W_, y + 0.9, 0.12, SP, skip='z')
-        b.mm(0, y + 0.9, -0.3, W_, y + 0.98, 0.2, FR, skip='z')
-        for i in range(nb):
-            k = R.uniform(0.7, 1.5)
-            b.quad((i * bw, y + 0.98, -0.05), ((i + 1) * bw, y + 0.98, -0.05), ((i + 1) * bw, y + FH, -0.05), (i * bw, y + FH, -0.05), P('#2a4448', 'gloss').k(k))
-            if R.random() < 0.3:
-                yb = y + FH - R.uniform(0.5, 1.6); b.quad((i * bw + 0.08, yb, -0.04), ((i + 1) * bw - 0.08, yb, -0.04), ((i + 1) * bw - 0.08, y + FH, -0.04), (i * bw + 0.08, y + FH, -0.04), P('#5c625c', 'matte'))
-    for i in range(nb + 1): b.box(i * bw, -0.5 - 4 * FH, 0.02, 0.1, 8 * FH, 0.2, FR, skip='z')
+        for i in range(nb // 2):
+            b.jit(); b.mm(i * 2 * bw + 0.008, y, -0.3, (i + 1) * 2 * bw - 0.008, y + 0.9, 0.12, SP.k(R.uniform(0.93, 1.04)), bev=0.02, skip='z')
+            if f < 5 and R.random() < 0.5: b.mark('rust' if R.random() < 0.3 else 'leak', (i * 2 + 1) * bw + R.uniform(-1, 1), y + 0.45, 0.125, 2.2, 0.85, SOFT)
+        b.uvoff = (0, 0)
+        b.mm(0, y, -0.3, W_, y + 0.9, 0.08, COND.k(0.5), skip='z')
+        b.mm(0, y + 0.9, -0.3, W_, y + 0.98, 0.2, FR, bev=0.015, skip='z')
+        b.mm(0, y + FH - 0.07, -0.1, W_, y + FH, 0.06, FR, bev=0.01, skip='zY')
+    for i in range(nb + 1): b.box(i * bw, -0.5 - 4 * FH, 0.02, 0.1, 8 * FH, 0.2, FR, bev=0.02, skip='z')
     b.mm(-0.05, -0.5, -0.3, W_ + 0.05, 0, 0.15, WHITE)
 
 # ------------------------------------------------------------------ gutted floors behind the glass tower's face (origin at the impact point)
-b.part('guts', solo=1, noao=1, noshadow=1)
+b.part('guts', solo=1, noao=1, noshadow=1); b.micro = 0
 CH = T('concrete', 4, '#3a3634'); CH2 = P('#1a1816', 'matte')
 GW, GH, GD = G['w'] - 0.4, 44, 14
 b.quad((-GW / 2, -GH / 2, -GD), (GW / 2, -GH / 2, -GD), (GW / 2, GH / 2, -GD), (-GW / 2, GH / 2, -GD), CH2)
