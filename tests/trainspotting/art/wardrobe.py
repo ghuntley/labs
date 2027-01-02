@@ -16,7 +16,7 @@ INNER = {
     'Male_Adult_07': dict(inner=warm, noskin=1), 'Male_Adult_12': dict(inner=pale), 'Male_Adult_04': dict(inner=lambda c: c[2] - c[0] > .15),
     'Male_Adult_05': dict(inner=lambda c: c[1] > c[0] and lum(c) < .3, noskin=1),
     'Male_Adult_02': dict(noskin=1), 'Male_Adult_14': dict(noskin=1), 'Male_Adult_01': dict(fix=lambda r, lo, hi, c: 'inner' if r == 'top' and lum(c) < .2 else None, nomix=1),
-    'Female_Adult_01': dict(nomix=1), 'Female_Adult_11': dict(fix=lambda r, lo, hi, c: 'skin' if r == 'low' else None, nomix=1),
+    'Female_Adult_01': dict(nomix=1), 'Female_Adult_11': dict(fix=lambda r, lo, hi, c: 'sock' if r == 'low' else None, nomix=1),
     'Construction_Male_02': dict(inner=lambda c: lum(c) > .35), 'Wood_Male_01': dict(noskin=1),
     'Business_Male_04': dict(fix=lambda r, lo, hi, c: 'inner' if r == 'top' and (lo[1] > 1.44 or (lo[1] > 1.28 and hi[0] < .1)) else None),
     'Business_Male_02': dict(inner=pale, tie=lambda c: c[2] - c[0] > .05 and lum(c) > .2, innersleeve=1), 'Male_Adult_13': dict(inner=lambda c: np.abs(c[0] - c[2]) < .03 and lum(c) > .3),
@@ -220,6 +220,16 @@ def pattern(K, g, m, limb):
         elif kind == 'sash': t = 1 - ss(b / 2, b / 2 + .004, np.abs((y - a) - x * .9)) if limb == 'body' else np.zeros_like(x)
         elif kind == 'half': t = ss(0, .004, x)
         elif kind == 'sparkle': t = ss(1.3, 2.2, K.gr) * a; K.rough = np.where(m > .5, K.rough - t * .3, K.rough)
+        elif kind == 'sequin':  # rows of small discs, a few of them flashing
+            row = np.floor(v / a); du = u / a + .5 * (row % 2); cl = np.floor(du)
+            h = np.sin(cl * 12.9898 + row * 78.233) * 43758.5453; h = h - np.floor(h)
+            fu, fv = du - cl - .5, v / a - row - .5; disc_ = 1 - ss(.25, .5, np.hypot(fu, fv))
+            c = c * (.82 + .3 * disc_ * (.5 + h))[..., None]
+            t = ss(.7, 1., h) * disc_ * .85
+            K.bump += (disc_ * .5 + (h - .5) * .8) * m; K.seq = (h, m)
+            if b: c = mix(c, C(b), (h < .1) * disc_ * .8)
+        elif kind == 'strap':  # a narrow strap from one shoulder to the other hip
+            t = (1 - ss(b / 2, b / 2 + .003, np.abs((y - a) + x * 1.6) / 1.9)) if limb == 'body' else np.zeros_like(x)
         elif kind == 'tie':  # tie-dye
             n = noise3(x, y, z, 1 / a * 2, 31); t = .5 + .5 * np.sin(n * 5); c = mix(c, col, t); t = ss(.2, .8, noise3(x, y, z, 1 / a * 2.5, 32)); col = C(b or '#30c0c0')
         elif kind == 'knit':
@@ -294,7 +304,7 @@ def garment(K, g, m, limb, extent=None):
     sh = K.shade(m, g.get('k', .75), flat)
     if g.get('keep'):  # the source's own colours, shifted
         c = K.src * C(g['keep']) / np.maximum(sh[..., None], .3); sh = sh
-    else: c = pattern(K, g, m, limb)
+    else: K.seq = None; c = pattern(K, g, m, limb)
     x, y, z = K.x, K.y, K.z
     y0, y1 = np.percentile(y[w], [1, 99.5])
     if limb == 'arm': a0, a1 = np.percentile(K.ax[w], [1, 99])
@@ -356,6 +366,7 @@ def garment(K, g, m, limb, extent=None):
     K.out = mix(K.out, out, m)
     r = g.get('r', fab[4]); K.rough = K.rough * (1 - m) + (r + (K.n2 - .5) * .08 - (sh - 1) * .1) * m
     if g.get('boots') and limb == 'leg': K.rough = K.rough * (1 - K.bootm) + .4 * K.bootm
+    if not g.get('keep') and K.seq is not None: K.rough = K.rough * (1 - m) + (.28 + .2 * (1 - K.seq[0])) * m
     K.flat = np.maximum(K.flat, m * g.get('nflat', min(1, flat * 1.1)))
     K.fabn = K.fabn * (1 - m[..., None]) + nn * fab[3] * .6 * m[..., None]
 
@@ -396,6 +407,15 @@ def dress(B, p, d, name, o, skin_new=None):
             col = skin_new * (1 + (sh - 1) * .8) * (1 + (sh - 1) * np.array([-.1, .1, .15]))
         else: col = col * g
     K.out = mix(K.out, col, sk)
+    if 'cutaway' in W:  # sleeves taken off beyond this point along the arm
+        cut_ = (K.armT > W['cutaway']) & (K.y > 1.1) & np.isin(K.reg, [RI['sleeve'], RI['top']])
+        if 'unbuttoned' in W:  # a collar worn open this far down
+            e = K.T['neck'][1] - .02 - K.y; cut_ |= (K.z > 0) & (e > -.05) & (K.ax < .065 * (1 - e / W['unbuttoned'])) & np.isin(K.reg, [RI['top'], RI['inner']])
+        m = ndimage.gaussian_filter(cut_.astype(np.float32), .7)
+        tone_ = skin_new if skin_new is not None else K.ref
+        sh = K.shade(m, .25, 1.) * (.94 + .08 * K.n2)
+        K.out = mix(K.out, np.minimum(tone_ * sh[..., None], 1), m); sk = np.maximum(sk, m)
+        K.flat = np.maximum(K.flat, m); K.fabn = K.fabn * (1 - m[..., None]); K.bump = K.bump * (1 - m)
     # cloth painted over bare limbs
     bare = sk.copy()
     if 'legs' in W:  # trousers or socks over bare legs: (garment, from, to)

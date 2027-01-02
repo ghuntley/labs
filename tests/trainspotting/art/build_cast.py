@@ -215,6 +215,15 @@ def jacket(p):
     return lab == np.bincount(lab[torso]).argmax()
 
 
+def rehem(p, K, to, flare=0., top=.9):
+    """Takes the hem of a skirt up or lets it down to height `to`, easing it out below the hip."""
+    j = K.vreg == wardrobe.RI['low']
+    if not j.any(): return
+    v = p.v; hem = v[j, 1].min(); s = np.clip((top - v[:, 1]) / (top - hem), 0, 1) * j
+    cz = v[j, 2].mean(); v[:, 1] += (to - hem) * s
+    k = 1 + flare * s ** 1.2; v[:, 0] *= k; v[:, 2] = cz + (v[:, 2] - cz) * (1 + (k - 1) * 1.2)
+
+
 def lengthen(p, d, drop=.25, flare=.12):
     """Lets a jacket down into a longer coat, cut from the same cloth."""
     j = jacket(p); v = p.v; hip = d['T']['hips'][1]; hem = v[j, 1].min(); top = hip + .12
@@ -1142,6 +1151,7 @@ def build(cid, o):
         if e: finish(e)
     J = deform(body, bd, o); bd = {**bd, 'T': J}
     if o.get('tails'): lengthen(body, bd, *o['tails'])
+    if o.get('hem') and K is not None: rehem(body, K, *o['hem'])
     G = []; kit = groom.Kit()
     for g in o.get('wear', []):
         kind, col, *rest = g; kw = rest[0] if rest else {}
