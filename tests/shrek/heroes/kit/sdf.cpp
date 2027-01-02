@@ -123,28 +123,37 @@ static float sdLoft(const Scene &sc, const Prim &q, V w) {
   float best = 1e30f;
   for (int i = 0; i < n - 1; i++) {
     const float *A = L + i * LS, *B = A + LS;
-    V a = ld(A), b = ld(B), ab = b - a; float l2 = max(dot(ab, ab), 1e-20f);
-    float t = dot(w - a, ab) / l2, tc = clampf(t, 0, 1);
-    V c = a + ab * tc, d = w - c;
+    V a = ld(A), b = ld(B), ab = b - a; float l2 = max(dot(ab, ab), 1e-20f), il = 1 / sqrtf(l2); V T = ab * il;
+    float t = dot(w - a, ab) / l2;
     float rm = max(max(max(A[9], A[10]), max(A[11], B[9])), max(B[10], B[11])) * max(1.f, max(q.a[2], q.a[3]));
-    float dl = len(d); if (dl - rm > best) continue;
+    float tc = clampf(t, 0, 1);
+    float dl = len(w - (a + ab * tc)); if (dl - rm > best) continue;
+    // interior joints are shared mitre planes, so neighbouring spans meet without bulges
+    float s1 = dot(w - a, i > 0 ? norm(norm(a - ld(A - LS)) + T) : T), s2 = dot(w - b, i < n - 2 ? norm(T + norm(ld(B + LS) - b)) : T);
+    bool before = i > 0 && s1 < 0, after = i < n - 2 && s2 > 0;
+    tc = clampf(s1 / max(s1 - s2, 1e-9f), 0, 1);
     V X = norm(mixv(ld(A + 3), ld(B + 3), tc)), Z = norm(mixv(ld(A + 6), ld(B + 6), tc));
+    V c = a + ab * tc, d = w - c;
     float rx = mixf(A[9], B[9], tc), e = mixf(A[12], B[12], tc);
-    float x = dot(d, X), z = dot(d, Z), rz = z > 0 ? mixf(A[10], B[10], tc) : mixf(A[11], B[11], tc);
+    float x = dot(d, X), z = dot(d, Z), rf = mixf(A[10], B[10], tc), rb = mixf(A[11], B[11], tc), rz = mixf(rb, rf, sstep(-0.35f, 0.35f, z / (0.5f * (rf + rb))));
+    // slope correction for tapering spans
+    float slope = (max(B[9], B[10]) - max(A[9], A[10])) * il, corr = 1 / sqrtf(1 + slope * slope);
     float res;
     bool endc = (i == 0 && t < 0) || (i == n - 2 && t > 1);
-    if (t == tc) res = sdEll2(x, z, rx, rz, e);
-    else {
-      V T = ab * (1 / sqrtf(l2)); float o = fabsf(dot(d, T));
-      float cap = endc ? (i == 0 && t < 0 ? q.a[2] : q.a[3]) : 0.6f;
-      float rc = min(rx, rz) * cap;
+    if (endc) {
+      float o = fabsf(dot(d, T)), cap = t < 0 ? q.a[2] : q.a[3], rc = min(rx, rz) * cap;
       if (rc < 1e-3f * rm) { float d2 = sdEll2(x, z, rx, rz, e); res = d2 > 0 ? sqrtf(d2 * d2 + o * o) : o; }
       else {
         float k0 = k3(x / rx, o / rc, z / rz, e);
-        float g = len(v3(x / (rx * rx), o / (rc * rc), z / (rz * rz))) / max(k0, 1e-6f);
+        float g = len(v3(x / (rx * rx), o / (rc * rc), z / (rz * rz))) / max(k0, 1e-9f);
         res = (k0 - 1) / max(g, 1e-9f);
       }
-    }
+    } else if (before || after) {
+      // outside this span's slab: only matters far from the surface on the outer side of a bend
+      float o = fabsf(dot(d, T)); float d2 = sdEll2(x, z, rx, rz, e);
+      if (d2 <= 0) continue;
+      res = sqrtf(d2 * d2 + o * o);
+    } else res = sdEll2(x, z, rx, rz, e) * corr;
     best = min(best, res);
   }
   return best;
@@ -157,7 +166,7 @@ static float primD(const Scene &sc, const Prim &q, V w) {
   switch (q.type) {
     case T_ELL: {
       // a0..2 radii, a3 back z radius, a4 superellipse exponent, a5 taper (x scale change along y), a6 lower y radius
-      float rz = p.z >= 0 ? a[2] : a[3], ry = p.y >= 0 ? a[1] : a[6], rx = a[0];
+      float rz = a[2] == a[3] ? a[2] : mixf(a[3], a[2], sstep(-0.3f, 0.3f, p.z / (0.5f * (a[2] + a[3])))), ry = a[1] == a[6] ? a[1] : mixf(a[6], a[1], sstep(-0.3f, 0.3f, p.y / (0.5f * (a[1] + a[6])))), rx = a[0];
       if (a[5] != 0) { float s = max(0.2f, 1 + a[5] * clampf(p.y / ry, -1, 1)); rx *= s; rz *= 1 + (s - 1) * a[7]; }
       if (a[4] == 2) return sdEll(p, v3(rx, ry, rz));
       float e = a[4]; V u = v3(fabsf(p.x) / rx, fabsf(p.y) / ry, fabsf(p.z) / rz);

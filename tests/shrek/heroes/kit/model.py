@@ -110,7 +110,7 @@ class Model:
             if self.bones and not p.get('static'): n['skin'] = 0
             roots.append(len(nodes)); nodes.append(n)
         G.j['nodes'] = nodes; G.j['scenes'] = [{'nodes': roots}]; G.j['scene'] = 0
-        meta = {k: v for k, v in self.meta.items() if v not in ([], {}, None)}
+        meta = {k: v for k, v in self.meta.items() if not (v is None or (isinstance(v, (list, dict)) and not v))}
         meta.update(extras or {})
         G.j['extras'] = {'cast': r5(dict(meta, name=self.name, lo=lo, ext=ext, parts=info, v=1))}
         G.j['extensionsUsed'] = ['KHR_mesh_quantization']

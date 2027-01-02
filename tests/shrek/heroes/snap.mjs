@@ -1,6 +1,7 @@
 // Renders review sheets through the viewer.
 // node tests/shrek/heroes/snap.mjs turn shrek --out /tmp/a.png
 // node tests/shrek/heroes/snap.mjs face shrek [--faces smile,angry] | visemes shrek | fx shrek | line shrek,fiona,donkey
+// node tests/shrek/heroes/snap.mjs poses donkey --clips idle,sit,buck
 // node tests/shrek/heroes/snap.mjs clips donkey --clips walk,sit [--n 4] [--mode face]
 // node tests/shrek/heroes/snap.mjs one shrek --yaw 0.5 --pitch 0.1 --mode face --face smile --clip idle --size 800x800
 import { writeFileSync, mkdirSync } from 'node:fs';
@@ -58,6 +59,13 @@ const url = await page.evaluate(async A => {
       for (const f of (A.list || 'none,mud,soot,wet,sparkle,magic,flash,blush,tears,dizzy,shadow,fade,inflate,droop,ears,nose').split(',')) cells.push({ label: f, run: async () => { await S.show(A.who, opts); if (f !== 'none') F().fig.setFx(f, f === 'fade' ? 0.5 : 1); S.step(1 / 30, 20); } });
     }
     if (A.kind === 'lods') { S.step(1 / 30, 10); cols = 3; for (const l of [0, 1, 2]) cells.push({ label: 'lod ' + l, run: () => F().fig.setDetail(l) }); }
+    if (A.kind === 'poses') {
+      cols = num('cols', 6);
+      for (const c of A.clips.split(',')) cells.push({ label: c, run: async () => {
+        const m = S.g.clip(c); await S.show(A.who, opts); S.step(1 / 30, 3); await pose(c);
+        S.step(1 / 30, Math.max(1, Math.round(30 * (m.loop ? num('t', 1.1) : (A.t ? +A.t * m.dur : m.hold ? m.dur : Math.max(m.hit, m.dur * 0.4))))));
+      } });
+    }
     if (A.kind === 'clips') {
       const n = num('n', 4); cols = n;
       for (const c of A.clips.split(',')) {
@@ -70,6 +78,7 @@ const url = await page.evaluate(async A => {
       }
     }
   }
+  if (A.eval) { const f = new Function('S', A.eval); for (const c of cells) { const r = c.run; c.run = async () => { await r(); f(S); }; } }
   return S.sheet(cells, Math.min(cols, cells.length), w, h);
 }, A);
 const out = A.out || `/tmp/${kind}.png`; mkdirSync(dirname(out), { recursive: true });

@@ -240,3 +240,48 @@ def run(build, module, name, looks, out=None):
         fn = f'{name}_{lk}' if name else lk
         if '-p' in args: preview(M, f'/tmp/cast/out/{fn}.png'); print(fn, sum(len(p['mesh'].f) for p in M.parts), 'tris', f'{time.time() - t:.1f}s')
         if '-p' not in args or '-s' in args: M.save(f'assets/{module}/{fn}.glb')
+
+
+TESTS = {'neutral': {}, 'open': {'jawOpen': 1}, 'blink': {'blink': 1}, 'smile': {'smile': 1, 'cheek': 1}, 'grin': {'smile': 1, 'cheek': .8, 'jawOpen': .25, 'upperUp': .6, 'lowerDown': .5, 'stretch': .25},
+         'sad': {'frown': .8, 'browIn': 1, 'chinUp': .5}, 'angry': {'browDown': 1, 'sneer': .6, 'frown': .6, 'squint': .4, 'upperUp': .35}, 'surprise': {'browUp': 1, 'wide': .8, 'jawOpen': .45, 'funnel': .45},
+         'O': {'jawOpen': .5, 'funnel': .85}, 'U': {'jawOpen': .15, 'pucker': .9}, 'E': {'jawOpen': .3, 'stretch': .6, 'smile': .25}, 'roar': {'jawOpen': 1.1, 'upperUp': 1, 'lowerDown': .9, 'stretch': .5, 'sneer': 1, 'browDown': 1}}
+
+
+def expr(d):
+    o = {}
+    for k, v in d.items():
+        if k + 'L' in SHAPES: o[k + 'L'] = o[k + 'R'] = v
+        else: o[k] = v
+    return o
+
+
+def face_sheet(F, path, at, dist, yaw=20, pitch=5, extra=(), names=None, size=320, eye=None):
+    m = F.mesh(); ey = eyes(F.H, 20, **(eye or {})); n0 = vnormals(m.v, m.f); ims = []
+    y, p = math.radians(yaw), math.radians(pitch); cam = A(at) + dist * A([math.sin(y) * math.cos(p), math.sin(p), math.cos(y) * math.cos(p)])
+    for k in names or TESTS:
+        q = Mesh(m.posed(**expr(TESTS[k])), m.f, col=m['col'], ao=m.get('ao', 1.0)); q.a['n'] = unit(m['n'] + vnormals(q.v, m.f) - n0)
+        ims.append(view([q, ey, *extra], cam, at, 30, (size, size)))
+    contact(path, ims, 4 if len(ims) <= 12 else 6)
+
+
+def split_face(M, F, eye, rigid=None, n_eye=24, lods=(0.45, 0.18), extra=()):
+    """For creatures skinned in one piece: export the moving face region as its own part and return the rest."""
+    H = F.H; skin = H.skin
+    hw = np.clip(np.maximum(H.jw * 2, (skin['feat'] > 0).astype(float)), 0, 1)
+    if rigid is not None: hw = np.maximum(hw, rigid(skin.v))
+    skin.blend('head', smooth(hw, H.adj, 5, 0.5))
+    for p in F.parts:
+        if not p.w or set(p.w) == {'head'}: p.bind('head')
+    fm = merge([F.mesh(), *extra])
+    moving = np.zeros(len(fm), bool)
+    for d in fm.k.values(): moving |= np.linalg.norm(d, axis=1) > H.size * 2e-4
+    isf = moving[fm.f].any(1)
+    head, body = fm.sub(isf), fm.sub(~isf); body.k = {}
+    c = H.eye.c
+    if 'jaw' not in M.J: M.bone('jaw', H.mouth.hinge, 'head')
+    M.bone('eyeL', c, 'head'); M.bone('eyeR', c * [-1, 1, 1], 'head')
+    body.meta['lock'] = True
+    M.add(head, 'face', 'face', lods=lods, lock=True, lids=[[*(c * [k, 1, 1]), H.eye.r * 1.03] for k in (1, -1)])
+    M.add(eyes(H, n_eye, **{k: v for k, v in eye.items() if k not in ('glow', 'shade')}), 'eye', 'eyes', lods=(0.5, 0.25))
+    M.meta['eye'] = eye; M.meta['eyeR'] = H.eye.r
+    return body

@@ -24,8 +24,8 @@ cast.parts.forEach((p, i) => {
   const levels = [idx], ranges = [[0, idx.length]]; let total = idx.length;
   (p.lods || []).forEach((r, l) => {
     const target = Math.max(36, Math.floor(idx.length * r / 3) * 3);
-    let [s] = MeshoptSimplifier.simplifyWithAttributes(idx, pos, 3, att, 6, [0.6, 0.6, 0.6, 0.3, 0.3, 0.3], null, target, l ? 0.08 : 0.03, ['Prune', 'Permissive']);
-    if (s.length > target * 1.6 && l > 0) [s] = MeshoptSimplifier.simplifySloppy ? MeshoptSimplifier.simplifySloppy(idx, pos, 3, null, target, 0.1) : [s];
+    let [s] = MeshoptSimplifier.simplifyWithAttributes(idx, pos, 3, att, 6, [0.6, 0.6, 0.6, 0.3, 0.3, 0.3], null, target, l ? 0.08 : 0.03, p.lock ? ['LockBorder', 'Prune'] : ['Prune', 'Permissive']);
+    if (s.length > target * 1.6 && l > 0 && !p.lock) [s] = MeshoptSimplifier.simplifySloppy ? MeshoptSimplifier.simplifySloppy(idx, pos, 3, null, target, 0.1) : [s];
     if (s.length < 3) s = levels[levels.length - 1];
     levels.push(s); ranges.push([total, s.length]); total += s.length;
   });
