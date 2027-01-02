@@ -24,3 +24,41 @@ meshoptimizer decoder (MIT License).
 ART
 Models built in Blender for this game. Textures, skies and scanned models from
 Poly Haven (polyhaven.com) and ambientCG (ambientcg.com), CC0.
+
+# Renderer
+
+The noise, grime, wave and detail textures in this folder are generated procedurally by `tests/gravitys-rainbow/art/gfx/textures.py`.
+Rendering uses three.js (MIT licence), see `js/vendor/LICENSE-three.txt`.
+
+# london: sources
+
+
+Pictures: Seascape, Henry Ward Ranger (Cleveland Museum of Art 1967.21, CC0); Boats at Berck-sur-Mer, Édouard Manet (Cleveland Museum of Art 1940.534, CC0); Europe in 1923 (Wikimedia Commons, Public domain); 1920 Bacon Pocket Map of London, England and Environs - Geographicus - London-bacon-1920 (Wikimedia Commons, Public domain); INF3-96 Food Production Dig for Victory Artist Peter Fraser (Wikimedia Commons, Public domain); INF3-227 Anti-rumour and careless talk Pay no heed to rumour - official news will be issued freely (Wikimedia Commons, Public domain); INF3-275 Anti-rumour and careless talk Keep it under your - hat (Wikimedia Commons, Public domain); INF3-237 Anti-rumour and careless talk Be careful what you say over the telephone (Wikimedia Commons, Public domain); INF3-128 War Effort Stand Firm (Lion) Artist Tom Purvis (Wikimedia Commons, Public domain); INF3-272 Anti-rumour and careless talk The chatterbug will get you if you don't watch out (Wikimedia Commons, Public domain); INF3-226 Make do and mend (Running figure composed of needlework mending materials) (Wikimedia Commons, Public domain); INF3-278 Anti-rumour and careless talk Careless talk costs lives Artist Reeves (Wikimedia Commons, Public domain); Classical Turkish Carpet with the Lotto Pattern (Cleveland Museum of Art 2015.61, CC0).
+
+CC0 textures, models and skies from Poly Haven (polyhaven.com): ArmChair_01, CheeseBox_01, Ukulele_01, WoodenTable_03, american_walnut_veneer, barrel_stove, brick_gravel, brick_wall_07, brick_wall_10, broken_brick_wall, cardboard_box_01, cobblestone_floor_05, cobblestone_pavement, concrete_wall_008, covered_car, dark_wood, desk_lamp_arm_01, fine_grained_wood, floor_tiles_06, hessian_230, leather_white, magnifying_glass_01, mantel_clock_01, metal_trash_can, old_bed_frame, old_military_crate, old_planks_02, old_wood_floor, overcast_soil_puresky, painted_plaster_wall, painted_wooden_chair_01, poly_wool_herringbone, raw_plank_wall, red_brick_03, red_bricks_04, roof_slates_03, rough_linen, rough_plaster_broken, rubble, rusty_corrugated_iron, side_table_01, vintage_radio_transceiver, wall_clock, weathered_planks, white_sandstone_bricks_03, white_stucco, wicker_basket_02, wine_barrel_01, wood_table_001, wooden_barrels_01, wooden_military_crate, worn_plaster_wall, yellow_brick.
+
+CC0 materials from ambientCG (ambientcg.com): Cork002, Fabric036, Metal009, Metal032, PaintedPlaster017, Paper001, Plastic010, Porcelain001, Rubber004.
+
+Lettering set in openly licensed fonts from Google Fonts. Everything else was modelled and drawn for this game.
+
+# roof: sources
+
+
+Pictures: Still Life with Herrings, Jean-Siméon Chardin (Cleveland Museum of Art 1974.1, CC0); Eruption of Mount Vesuvius in 1769, Thomas Sutherland (Cleveland Museum of Art 1959.294, CC0); The Burning of the Houses of Lords and Commons, 16 October 1834, Joseph Mallord William Turner (Cleveland Museum of Art 1942.647, CC0); Europe in 1923 (Wikimedia Commons, Public domain); Rue de la Montagne-Sainte-Geneviève, Eugène Atget (Cleveland Museum of Art 1985.115, CC0); Street Advertising, John Thomson (Cleveland Museum of Art 2022.78, CC0); INF3-278 Anti-rumour and careless talk Careless talk costs lives Artist Reeves (Wikimedia Commons, Public domain); Classical Turkish Carpet with the Lotto Pattern (Cleveland Museum of Art 2015.61, CC0).
+
+CC0 textures, models and skies from Poly Haven (polyhaven.com): Camera_01, WoodenTable_03, american_walnut_veneer, anthurium_botany_01, bananas, bark_brown_02, barrel_stove, belfast_sunset_puresky, bitumen, brass_pot_01, brick_floor_003, calathea_orbifolia_01, can_rusted, coast_sand_01, concrete_wall_008, dark_wood, distressed_painted_planks, fern_02, fine_grained_wood, forest_ground_04, hessian_230, japanese_zelkova_bark, jug_01, leather_white, long_white_tiles, old_planks_02, pachira_aquatica_01, painted_plaster_wall, painted_wooden_chair_01, planter_pot_clay, poly_wool_herringbone, pot_enamel_01, potted_plant_04, raw_plank_wall, red_brick_03, roof_slates_03, rough_linen, rusted_spade_01, seeding_tray_01, trowel_01, velour_velvet, vintage_binocular, vintage_suitcase, wall_clock, watering_can_metal_01, weathered_brown_planks, weathered_planks, white_sandstone_bricks_03, white_stucco, wicker_basket_02, wine_barrel_01, wood_table_001, wooden_bowl_01, wooden_bucket_01, wooden_bucket_02, wooden_cutting_board, wooden_ladder_02, wooden_stool_01, yellow_brick.
+
+CC0 materials from ambientCG (ambientcg.com): Cork002, Fabric036, Fabric055, Metal009, Metal032, PaintedPlaster017, Paper001, Porcelain001, Rubber004, Wicker010A.
+
+Lettering set in openly licensed fonts from Google Fonts. Everything else was modelled and drawn for this game.
+
+# visitation: sources
+
+
+Pictures: Point Judith, Rhode Island, Martin Johnson Heade (Cleveland Museum of Art 1970.161, CC0); A Young Man with a Chain, Rembrandt van Rijn (Cleveland Museum of Art 1942.644, CC0); Still Life with Fish, Bread, and Kettle, Luis Meléndez (Cleveland Museum of Art 1983.97, CC0); Portrait of a Woman, Gerard ter Borch (Cleveland Museum of Art 1944.93, CC0); The Burning of the Houses of Lords and Commons, 16 October 1834, Joseph Mallord William Turner (Cleveland Museum of Art 1942.647, CC0); 1920 Bacon Pocket Map of London, England and Environs - Geographicus - London-bacon-1920 (Wikimedia Commons, Public domain); 1923 Geographica Pocket Map of London, England - Geographicus - London-geographica-1923 (Wikimedia Commons, Public domain); Ordnance Survey One-Inch Tourist Map of Country Round London, Published 1921 (Wikimedia Commons, Public domain); INF3-237 Anti-rumour and careless talk Be careful what you say over the telephone (Wikimedia Commons, Public domain); INF3-278 Anti-rumour and careless talk Careless talk costs lives Artist Reeves (Wikimedia Commons, Public domain); Classical Turkish Carpet with the Lotto Pattern (Cleveland Museum of Art 2015.61, CC0).
+
+CC0 textures, models and skies from Poly Haven (polyhaven.com): Chandelier_01, GothicCabinet_01, GothicCommode_01, Sofa_01, WoodenChair_01, bark_brown_02, brass_candleholders, bunsen_burner, chemistry_set, clipboard, dark_paneled_wood, dark_wood, dark_wooden_planks, dining_chair_02, filmstrip_projector_8mm, fine_grained_wood, floor_tiles_02, floor_tiles_06, ganges_river_pebbles, herringbone_parquet, hessian_230, industrial_microscope, leather_white, long_white_tiles, mantel_clock_01, ornate_mirror_01, painted_plaster_wall, plastered_wall_04, retro_multimeter, rock_face_03, rough_linen, sandstone_blocks_08, snow_02, snow_field_puresky, velour_velvet, vintage_cabinet_01, vintage_grandfather_clock_01, vintage_microscope, vintage_radio_transceiver, white_stucco, wooden_stool_01.
+
+CC0 materials from ambientCG (ambientcg.com): Carpet016, Cork002, Metal009, Metal032, PaintedPlaster017, Paper001, Porcelain001, Rubber004.
+
+Lettering set in openly licensed fonts from Google Fonts. Everything else was modelled and drawn for this game.

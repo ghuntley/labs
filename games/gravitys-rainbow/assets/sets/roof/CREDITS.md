@@ -1,0 +1,10 @@
+# roof: sources
+
+
+Pictures: Still Life with Herrings, Jean-Siméon Chardin (Cleveland Museum of Art 1974.1, CC0); Eruption of Mount Vesuvius in 1769, Thomas Sutherland (Cleveland Museum of Art 1959.294, CC0); The Burning of the Houses of Lords and Commons, 16 October 1834, Joseph Mallord William Turner (Cleveland Museum of Art 1942.647, CC0); Europe in 1923 (Wikimedia Commons, Public domain); Rue de la Montagne-Sainte-Geneviève, Eugène Atget (Cleveland Museum of Art 1985.115, CC0); Street Advertising, John Thomson (Cleveland Museum of Art 2022.78, CC0); INF3-278 Anti-rumour and careless talk Careless talk costs lives Artist Reeves (Wikimedia Commons, Public domain); Classical Turkish Carpet with the Lotto Pattern (Cleveland Museum of Art 2015.61, CC0).
+
+CC0 textures, models and skies from Poly Haven (polyhaven.com): Camera_01, WoodenTable_03, american_walnut_veneer, anthurium_botany_01, bananas, bark_brown_02, barrel_stove, belfast_sunset_puresky, bitumen, brass_pot_01, brick_floor_003, calathea_orbifolia_01, can_rusted, coast_sand_01, concrete_wall_008, dark_wood, distressed_painted_planks, fern_02, fine_grained_wood, forest_ground_04, hessian_230, japanese_zelkova_bark, jug_01, leather_white, long_white_tiles, old_planks_02, pachira_aquatica_01, painted_plaster_wall, painted_wooden_chair_01, planter_pot_clay, poly_wool_herringbone, pot_enamel_01, potted_plant_04, raw_plank_wall, red_brick_03, roof_slates_03, rough_linen, rusted_spade_01, seeding_tray_01, trowel_01, velour_velvet, vintage_binocular, vintage_suitcase, wall_clock, watering_can_metal_01, weathered_brown_planks, weathered_planks, white_sandstone_bricks_03, white_stucco, wicker_basket_02, wine_barrel_01, wood_table_001, wooden_bowl_01, wooden_bucket_01, wooden_bucket_02, wooden_cutting_board, wooden_ladder_02, wooden_stool_01, yellow_brick.
+
+CC0 materials from ambientCG (ambientcg.com): Cork002, Fabric036, Fabric055, Metal009, Metal032, PaintedPlaster017, Paper001, Porcelain001, Rubber004, Wicker010A.
+
+Lettering set in openly licensed fonts from Google Fonts. Everything else was modelled and drawn for this game.

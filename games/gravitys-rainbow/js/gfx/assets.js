@@ -3,7 +3,7 @@ import * as THREE from './three.js';
 import { GLTFLoader } from '../vendor/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from '../vendor/addons/libs/meshopt_decoder.module.js';
 
-const REV = 'dev'; // set by tests/gravitys-rainbow/stamp.mjs
+const REV = '6ad0cc33'; // set by tests/gravitys-rainbow/stamp.mjs
 export const url = p => (/^(https?:|blob:|\/)/.test(p) ? p : new URL(`../../assets/${p}?v=${REV}`, import.meta.url).href);
 
 export async function bytes(p) {
