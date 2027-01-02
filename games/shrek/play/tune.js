@@ -23,6 +23,7 @@ export const BRAWL = {
   stageArcRad: 1.5, stagePace: 0.8, tauntEverySec: [4, 9],
   koFlyM: 3.2, koFlyUpM: 1.1, koFlySec: 0.6,   // a heavy knockout sends the foe sailing
   counterSec: 1.2, counterMul: 1.5,            // the blow after a perfect dodge
+  swingSec: 0.15, foeStepMps: 6, foeStepFrac: 0.55,   // a foe's blow lands this long after its windup, stepping in to meet its mark
   flash: 0.35, flashHeavy: 0.55, impactScale: 0.6,
 };
 export const MOVES = {

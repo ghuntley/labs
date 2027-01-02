@@ -11,6 +11,7 @@ import { fitHands, ease as easeBend, REF } from './fit.js';
 import { CLIP_INFO } from './info.js';
 import { measureShape } from './shape.js';
 import { PUPPETS, contact } from './contact.js';
+import { warpBlow, coming } from './brawl.js';
 import { ACTING, REST, MOOD, FACE_MOOD, BEATS, ONE_HAND, REACT, habitsOf, planBeats, stressAt } from './acting.js';
 
 export { decode, merge };
@@ -160,7 +161,11 @@ class Puppet {
     };
   }
 
-  clip(name) { const C = this.lib.clips; return (this.c.fem && C[name + 'F']) || (this.c.heavy && C[name + 'H']) || C[name] || (name.endsWith('2') && this.c.fem && C[name.slice(0, -1) + 'F']) || null; }
+  clip(name) {
+    const C = this.lib.clips, own = this.c.heavy ? 'H' : this.c.fem ? 'F' : '';
+    if (own) { const m = /^(.*)_\d$/.exec(name), o = C[name + own] || (m && C[m[1] + own]); if (o) return o; }
+    return C[name] || (name.endsWith('2') && this.c.fem && C[name.slice(0, -1) + 'F']) || null;
+  }
   srcOf(d, n = 0) {
     let s = typeof d.src === 'function' ? d.src(this.c) : d.src;
     if (Array.isArray(s)) s = s[(n + Math.floor(this.seed * 7)) % s.length];
@@ -168,7 +173,7 @@ class Puppet {
   }
   take(c, t, P, fit) {
     const S = this.S; S.adapt(sample(this.lib, c, t, P, S));
-    if (fit) { easeBend(S, P); if (!this.far) fitHands(S, P, c, t, fit === true ? undefined : fit); }
+    if (fit) { if (fit.bend !== 0) easeBend(S, P); if (!this.far) fitHands(S, P, c, t, fit === true ? undefined : fit); }
     if (S.proud > 0) {
       // Big heads keep their faces up: soften the forward bow of captured motion.
       S.fk(P, 0, 6); v1.set(0, 0, 1).applyQuaternion(S.W[B.head]); const up = v2.set(0, 1, 0).applyQuaternion(S.W[0]).y;
@@ -479,7 +484,7 @@ class Puppet {
     }
 
     // --- action layer
-    let act = a.act, full = false, keepGaze = 0;
+    let act = a.act, full = false, keepGaze = 0; c.next = coming(a);
     // A held pose gives way once the script moves on to another stance or walks off.
     if (act !== this.act) { this.act = act; this.actStance = null; this.dropped = false; }
     if (act?.ended) {
@@ -502,6 +507,7 @@ class Puppet {
           // Whole-body actions replace the base and cross-fade through the state key.
           const saved = [this.wantFace, this.wantFaceW];
           this.evalDef(ad, am, this.C, act.t, u, act.n, P, loop);
+          if (ad.fight && c.src?.k && !this.far && !ad.nowarp) warpBlow(this, this.C, a, act, c.src, u, space, PUPPETS);
           if (gR || gL) { for (const [s, g] of [['R', gR], ['L', gL]]) if (g) this.poser.begin(this.C, c).grip(s, 0.85); }
           if (w <= 0.001) [this.wantFace, this.wantFaceW] = saved;
           P.blend(this.C, w); full = w > 0.5;

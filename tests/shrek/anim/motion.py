@@ -1,6 +1,7 @@
 """More motion sources (generated takes, Project Motion) and the tools that fit them to the game's clips.
 Names: 'gen:point.3' a generated sample, 'pm:cmu-111-25' a Project Motion clip, 'rb:m_wave_01' Rocketbox,
-'ual:Idle_Loop' Quaternius. A leading '~' mirrors; '@a:b' trims in seconds."""
+'ual:Idle_Loop' Quaternius, 'cmu:140_08' an original CMU take,
+'ff:cross' an ACCAD strike already trimmed for Freeflow. A leading '~' mirrors; '@a:b' trims in seconds."""
 import csv, glob, json, os, re, subprocess, sys, zlib
 import numpy as np
 from scipy.spatial.transform import Rotation as Rot
@@ -109,10 +110,10 @@ def pm_fetch(ids):
     with ThreadPoolExecutor(8) as ex: list(ex.map(pm_file, ids))
 
 
-def read_bvh(path, fps=30):
+def read_bvh(path, fps=30, M=PMAP, first=0):
     head, mot = open(path).read().split('MOTION'); lines = mot.strip().splitlines()
     dt = float(lines[1].split()[-1]); step = max(1, round(1 / fps / dt))
-    rows = [l for l in lines[2::step] if l.strip()]
+    rows = lines[2:2 + first] + [l for l in lines[2 + first::step] if l.strip()]
     D = np.array(' '.join(rows).split(), float).reshape(len(rows), -1)
     names, par, off, ch, stack, end = [], [], [], [], [], False
     for t in re.finditer(r'(ROOT|JOINT)\s+(\S+)|(End)\s+Site|OFFSET\s+(\S+)\s+(\S+)\s+(\S+)|CHANNELS\s+\d+([^\n]*)|(\{)|(\})', head):
@@ -129,7 +130,7 @@ def read_bvh(path, fps=30):
         L = Rot.from_euler(''.join(c[i][0] for i in rot), d[:, rot], degrees=True).as_matrix()
         if par[j] < 0: G[n] = L; P[n] = d[:, pos] + off[j]
         else: p = names[par[j]]; G[n] = G[p] @ L; P[n] = P[p] + G[p] @ np.array(off[j])
-    return {b: G[PMAP[b]] for b in BONES}, {b: P[PMAP[b]] for b in BONES}, 1 / dt / step
+    return {b: G[M[b]] for b in BONES}, {b: P[M[b]] for b in BONES}, 1 / dt / step
 
 
 def hinge(s, kind): return np.array([0, -1. if s == 'L' else 1., 0]) if kind == 'arm' else np.array([1., 0, 0])
@@ -202,6 +203,33 @@ def from_pm(i):
     return make(W, root, fps)
 
 
+# ------------------------------------------------------------------ original CMU takes, for those Project Motion lacks
+CMAP = {'hips': 'Hips', 'spine': 'LowerBack', 'chest': 'Spine', 'chest2': 'Spine1', 'neck': 'Neck1', 'head': 'Head'}
+for _s, _w in (('L', 'Left'), ('R', 'Right')):
+    for _a, _b in zip(('clav', 'arm', 'fore', 'hand', 'thigh', 'shin', 'foot', 'toe'), ('Shoulder', 'Arm', 'ForeArm', 'Hand', 'UpLeg', 'Leg', 'Foot', 'ToeBase')): CMAP[_a + _s] = _w + _b
+
+
+def from_cmu(i):
+    f = f'{CACHE}/cmu/{i}.bvh'
+    if not os.path.exists(f):
+        os.makedirs(CACHE + '/cmu', exist_ok=True)
+        subprocess.run(['curl', '-sfL', '--retry', '4', '-o', f + '.part', f'https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/master/data/{int(i.split("_")[0]):03d}/{i}.bvh'], check=True); os.replace(f + '.part', f)
+    G, P, fps = read_bvh(f, 30, CMAP, 1)   # the first frame is a T-pose
+    C = {b: G[b][0].T.copy() for b in BONES}
+    for s in 'LR':
+        d = norm((P['toe' + s][0] - P['foot' + s][0]) * [1, 0, 1]); C['foot' + s] = G['foot' + s][0].T @ np.stack([np.cross([0, 1., 0], d), [0, 1., 0], d], 1)
+        for kind, (u, l, e) in (('arm', ARM[s][1:]), ('leg', LEG[s][:3])):
+            F = basis(cdir(s, kind), hinge(s, kind)).T
+            for a, b in ((u, l), (l, e)): C[a] = basis(G[a][0].T @ (P[b][0] - P[a][0]), G[a][0].T @ hinge(s, kind)) @ F
+    leg = np.linalg.norm(P['shinL'][0] - P['thighL'][0]) + np.linalg.norm(P['footL'][0] - P['shinL'][0])
+    W = {b: G[b][1:] @ C[b] for b in BONES}
+    W['spine'] = slerp(W['hips'], W['chest'], .5); W['neck'] = slerp(W['chest2'], W['head'], .5)
+    for s in 'LR': W['hand' + s] = W['fore' + s]; W['toe' + s] = W['foot' + s]; W['clav' + s] = slerp(W['chest2'], W['clav' + s], .6)
+    W = {b: smoothq(v, .8) for b, v in W.items()}
+    fl = np.percentile(np.minimum(P['footL'][1:, 1], P['footR'][1:, 1]), 10)
+    return make(W, ((P['thighL'][1:] + P['thighR'][1:]) / 2 - [0, fl, 0]) * (.889 / leg) + [0, .11, 0], fps)
+
+
 # ------------------------------------------------------------------ loading
 _src, _mem = {}, {}
 def load(name):
@@ -217,6 +245,10 @@ def load(name):
         kind, i = n.split(':')
         if kind == 'gen': c = from_soma(*soma.read(f'{CACHE}/gen/out/{i}.bin'))
         elif kind == 'pm': c = from_pm(i)
+        elif kind == 'cmu': c = from_cmu(i)
+        elif kind == 'ff':
+            if 'ff' not in _src: _src['ff'] = Freeflow()
+            c, h = _src['ff'].clip(i); c.hit = h
         elif kind == 'rb':
             if 'rb' not in _src: _src['rb'] = Rocket(CACHE + '/npz')
             c = _src['rb'].clip(i); c = refit(c)

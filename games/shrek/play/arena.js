@@ -96,7 +96,7 @@ async function runArena(g, who, o) {
         const was = e.st; e.st = st; a.f.st = st === ST.WIND ? 'windup' : 'idle'; a.f.t = 0; a.f.dur = e.K[4] / 1000;
         if (was === ST.STUN) { a.fx('dizzy', 0); a.stance = 'brawl_idle'; }
         if (was === ST.DOWN && st !== ST.DEAD) a.play('get_up', { dur: 0.4 });
-        if (st === ST.WIND) { a.play('windup', { dur: a.f.dur }); if (tgt === p) { g.sound('cloth', { pos: a.pos, vol: 0.7 }); g.bark(a, voiceOf(a) + '_hit', 0.25); } }
+        if (st === ST.WIND) { a.f.clip = a.f.def.moves[((swing + 1) & 255) % a.f.def.moves.length]; a.f.foe = tgt; a.play('windup', { dur: a.f.dur }); if (tgt === p) { g.sound('cloth', { pos: a.pos, vol: 0.7 }); g.bark(a, voiceOf(a) + '_hit', 0.25); } }
         else if (st === ST.REEL) a.play('hit', { dur: 0.35 });
         else if (st === ST.DOWN) a.play('knockdown', { dur: 0.7 });
         else if (st === ST.STUN) { a.halt(); a.stance = 'dizzy'; a.fx('dizzy', 1); }
@@ -105,7 +105,7 @@ async function runArena(g, who, o) {
       a.f.t += dt;
       if (swing !== e.swing) {
         e.swing = swing; const D = a.f.def, clip = D.moves[swing % D.moves.length], c = g.clip(clip);
-        a.play(clip, { rate: 1.2, from: c.hit * 0.5 });
+        a.f.foe = tgt; a.play(clip, { rate: 1.2, from: Math.max(0, c.hit - 0.18) });
         if (tgt === p && p.up) {
           const dmg = D.dmg * (0.8 + 0.08 * w.wave);
           if (D.ranged) S.shoot(a, p, dmg);

@@ -1,9 +1,27 @@
 {
+"armed": [
+"pm:accad-male2-e8-bounce"
+],
+"armed_2": [
+"x_guard.3"
+],
+"armed_3": [
+"pm:cmu-139-02"
+],
+"axe_kick": [
+"ff:axeKick"
+],
 "beckon": [
 "beckon.3"
 ],
 "beckon_2": [
 "beckon.0"
+],
+"belly_bump": [
+"bellybump.5"
+],
+"belly_bump_2": [
+"x_bump.0"
 ],
 "blow": [
 "blow.1"
@@ -17,11 +35,44 @@
 "bow_2": [
 "bow.3"
 ],
+"brawl": [
+"pm:accad-male2-e8-bounce"
+],
+"brawlH": [
+"pm:accad-male2-e8-bounce"
+],
+"brawl_2": [
+"pm:accad-male2-e8-bounce"
+],
+"brawl_2H": [
+"pm:accad-male2-e8-bounce"
+],
+"brawl_3": [
+"x_brawl.4"
+],
 "celebrate": [
 "celebrate.2"
 ],
 "celebrate_2": [
 "celebrate.0"
+],
+"chop": [
+"ff:cross"
+],
+"chop_2": [
+"ff:cross"
+],
+"chop_3": [
+"ff:backfist"
+],
+"chop_4": [
+"ff:bodyBlow"
+],
+"clothesline": [
+"lariat.1"
+],
+"clothesline_2": [
+"x_hook.2"
 ],
 "clutch": [
 "clutch.3"
@@ -47,11 +98,26 @@
 "curtsy": [
 "x_curtsy.2"
 ],
+"dash": [
+"x_dash.1"
+],
 "dismiss": [
 "dismiss.1"
 ],
 "dismiss_2": [
 "dismiss2.5"
+],
+"dodge": [
+"dodge.4"
+],
+"dodgeF": [
+"ff:duck"
+],
+"dodge_2": [
+"dodge.1"
+],
+"dodge_2F": [
+"ff:dodgeL"
 ],
 "eat": [
 "eat.1"
@@ -80,6 +146,9 @@
 "flex_2": [
 "flex.3"
 ],
+"flurry": [
+"flurry.0"
+],
 "folded": [
 "crossed.0"
 ],
@@ -97,6 +166,12 @@
 ],
 "grab_2": [
 "grab.5"
+],
+"ground_pound": [
+"pound.2"
+],
+"ground_pound_2": [
+"x_pound.4"
 ],
 "guard": [
 "rb:m_idle_neutral_04"
@@ -116,6 +191,24 @@
 "hands_out": [
 "handsout.3"
 ],
+"haymaker": [
+"haymaker.2"
+],
+"haymakerH": [
+"haymaker.2"
+],
+"haymaker_2": [
+"x_hook.5"
+],
+"haymaker_2H": [
+"x_hook.3"
+],
+"headbutt": [
+"x_butt.4"
+],
+"headbutt_2": [
+"x_butt.0"
+],
 "held_back": [
 "heldback.2"
 ],
@@ -127,6 +220,39 @@
 ],
 "hop_2": [
 "hop.0"
+],
+"hurl": [
+"x_hurl.1"
+],
+"kick": [
+"ff:frontKick"
+],
+"kickH": [
+"ff:frontKick"
+],
+"kick_2": [
+"pm:pad-0001"
+],
+"kick_2H": [
+"ff:frontKick"
+],
+"kick_3": [
+"ff:lowRound"
+],
+"kick_3H": [
+"pm:pad-0001"
+],
+"kick_4": [
+"pm:pad-0061"
+],
+"kick_high": [
+"ff:roundhouse"
+],
+"kick_high_2": [
+"ff:sideKick"
+],
+"kick_high_3": [
+"pm:pad-0013"
 ],
 "kneel": [
 "kneel.0"
@@ -221,6 +347,9 @@
 "point_2": [
 "point2.2"
 ],
+"pole": [
+"pm:accad-male2-e8-bounce"
+],
 "present": [
 "present.0"
 ],
@@ -232,6 +361,42 @@
 ],
 "pull_2": [
 "pull.5"
+],
+"punch": [
+"ff:cross"
+],
+"punch2": [
+"ff:hook"
+],
+"punch2H": [
+"ff:hook"
+],
+"punch2_2": [
+"ff:bodyBlow"
+],
+"punch2_2H": [
+"ff:hook"
+],
+"punch2_3": [
+"ff:bodyHook"
+],
+"punch2_3H": [
+"ff:uppercut"
+],
+"punchH": [
+"ff:cross"
+],
+"punch_2": [
+"ff:jab"
+],
+"punch_2H": [
+"ff:cross"
+],
+"punch_3": [
+"ff:cross"
+],
+"punch_3H": [
+"ff:bodyBlow"
 ],
 "put_down": [
 "putdown.0"
@@ -269,6 +434,12 @@
 "shiver_2": [
 "shiver.1"
 ],
+"shove": [
+"x_shove.0"
+],
+"shove_2": [
+"shove.3"
+],
 "shrug": [
 "shrug.1"
 ],
@@ -296,11 +467,29 @@
 "sleep": [
 "sleep.1"
 ],
+"smash_prop": [
+"x_chop.0"
+],
+"smash_prop_2": [
+"x_chop.3"
+],
+"smash_two": [
+"x_chop.2"
+],
 "snap": [
 "snap.2"
 ],
 "spin": [
 "x_spin.1"
+],
+"spin_kick": [
+"ff:spinKick"
+],
+"spin_kick_2": [
+"ff:crescent"
+],
+"spin_kick_3": [
+"pm:solo-0019"
 ],
 "startle": [
 "x_startle.4"
@@ -332,6 +521,30 @@
 "swat": [
 "swat.0"
 ],
+"sweep": [
+"x_sweep.2"
+],
+"sweepF": [
+"x_sweep.2"
+],
+"sweep_2": [
+"x_sweep.5"
+],
+"swing_prop": [
+"x_slash.1"
+],
+"swing_prop_2": [
+"x_slash.2"
+],
+"swing_prop_3": [
+"x_slash.5"
+],
+"swing_two": [
+"swing2.4"
+],
+"swing_two_2": [
+"swing2.4"
+],
 "tag": [
 "x_give.1"
 ],
@@ -340,6 +553,27 @@
 ],
 "tantrum": [
 "tantrum.2"
+],
+"taunt": [
+"taunt.1"
+],
+"tauntH": [
+"x_taunt.2"
+],
+"taunt_old": [
+"ff:taunt"
+],
+"thrust": [
+"x_thrust.4"
+],
+"thrust_2": [
+"thrust.1"
+],
+"thrust_pole": [
+"x_thrust.3"
+],
+"thrust_pole_2": [
+"x_thrust.2"
 ],
 "toss": [
 "toss.5"
@@ -353,6 +587,12 @@
 "tug": [
 "tug.2"
 ],
+"uppercut": [
+"ff:uppercut"
+],
+"uppercutH": [
+"x_upper.0"
+],
 "wave": [
 "wave.1"
 ],
@@ -364,6 +604,24 @@
 ],
 "whistle": [
 "whistle.3"
+],
+"windup": [
+"x_windup.5"
+],
+"windup_2": [
+"windup.3"
+],
+"windup_cut": [
+"x_windup.3"
+],
+"windup_kick": [
+"windup.3"
+],
+"windup_over": [
+"x_windup.0"
+],
+"windup_pole": [
+"x_windup.4"
 ],
 "wipe_face": [
 "wipe.2"

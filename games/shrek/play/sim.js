@@ -333,14 +333,18 @@ class Play {
     if (f.st === 'windup') {
       a.speed = 0; if (f.t < f.dur * 0.7) a.yaw = turn(a.yaw, yaw, 5 * dt);
       if (f.t >= f.dur) {
-        const c = g.clip(f.clip); a.play(f.clip, { rate: 1.2, from: c.hit * 0.5 }); this.set(a, 'swing', { dur: 0.6, on: t });
+        const c = g.clip(f.clip); a.play(f.clip, { rate: 1.2, from: Math.max(0, c.hit - B.swingSec * 1.2) }); this.set(a, 'swing', { dur: 0.6, on: t, stepped: 0 });
         if (D.ranged) this.shoot(a, t, D.dmg * f.dmgMul);
       }
       return end();
     }
     if (f.st === 'swing') {
       if (D.charge && !f.done) { const v = ahead(a.yaw); if (this.footing(a, v[0], v[2])) { a.pos[0] += v[0] * 9 * dt; a.pos[2] += v[2] * 9 * dt; } }
-      if (!f.done && f.t > 0.15) { f.done = true; if (!D.ranged && f.on.up && flat(a.pos, f.on.pos) - f.on.r < D.reach + 0.5) this.hurt(f.on, D.dmg * f.dmgMul, a, { knock: 6, heavy: D.armor }); }
+      else if (!f.done && !D.ranged && f.on.up) {
+        const left = flat(a.pos, f.on.pos) - f.on.r - D.reach * B.foeStepFrac, v = ahead(a.yaw), s = Math.min(left, B.foeStepMps * dt);
+        if (s > 0 && Math.abs(angle(heading(a.pos, f.on.pos) - a.yaw)) < 0.8 && this.footing(a, v[0], v[2])) { a.pos[0] += v[0] * s; a.pos[2] += v[2] * s; f.stepped += s; }
+      }
+      if (!f.done && f.t > B.swingSec) { f.done = true; if (!D.ranged && f.on.up && flat(a.pos, f.on.pos) + f.stepped - f.on.r < D.reach + 0.5) this.hurt(f.on, D.dmg * f.dmgMul, a, { knock: 6, heavy: D.armor, clip: f.clip }); }
       if (f.t >= f.dur) { f.token = false; this.set(a, 'idle'); f.wait = (B.gapSec[g.level] ?? 1) * g.rand.range(0.8, 1.8); }
       return end();
     }

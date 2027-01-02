@@ -24,6 +24,10 @@ const live = (n, src, life) => { const { src: _s, fn, t, ...rest } = DEFS[n]; re
 // Performed, except on bodies for which `unless` holds.
 const but = (n, unless, src, o, alt = 'life_sit', life = { k: 1.2, arms: 0.4 }) => L(c => (unless(c) ? null : src), { ...o, alt: { ...live(n, alt, life), was: DEFS[n], perf: true } });
 const gown = c => c.skirt, bulk = c => c.heavy || c.skirt;
+// A blow. Hands on the way to an opponent keep clear of the face-fitting that suits gestures.
+const hit = (n, o) => ({ src: n, fight: true, fit: { head: 0, pair: 0.5, bend: 0 }, face: (u, t, c) => (Math.abs(u - c.h) < 0.15 ? ['shout', 0.7, 0.35] : ['angry', 0.8]), ...o });
+const big = (u, t, c) => (u > c.h * 0.8 && u < c.h + 0.3 ? ['shout', 1, 0.7] : ['angry', 1]);
+const ranged = c => c.grip === 'bow' || c.grip === 'gun';
 const ha = (u, t) => ['laugh', 1, 0.45 + 0.3 * S(t * 22)];
 
 export const PERFORMED = {
@@ -122,4 +126,27 @@ export const PERFORMED = {
   look_up: live('look_up', 'life_stand', { k: 1, arms: 0.8 }),
   hover: live('hover', 'life_calm', { k: 1.5, arms: 1, legs: 1 }),
   swoon: live('swoon', 'life_sit', { k: 1, arms: 0.4 }),
+
+  // fighting
+  brawl_idle: L(c => (ranged(c) || c.grip === 'two' ? null : c.grip === 'weapon' ? v('armed', 3) : c.grip === 'pole' ? 'pole' : c.nimble ? 'stance' : v('brawl', 3)), { over: 'legs', own: true, fit: { head: 0 }, face: ['determined', 0.8] }),
+  punch: hit(v('punch', 3)), punch2: hit(v('punch2', 3)),
+  haymaker: hit(v('haymaker'), { face: big }),
+  uppercut: hit('uppercut', { face: big }),
+  chop: hit(v('chop', 4)),
+  kick: hit(v('kick', 4)), kick_high: hit(v('kick_high', 3)), spin_kick: hit(v('spin_kick', 3), { face: big }), axe_kick: hit('axe_kick', { face: big }),
+  sweep: hit(v('sweep'), { nolook: true, nowarp: true, face: big }),
+  flurry: hit('flurry', { face: ['determined'] }),
+  shove: hit(v('shove')),
+  headbutt: hit(v('headbutt'), { nolook: true, face: big }),
+  belly_bump: hit(v('belly_bump'), { face: big, fit: { trunk: 0, pair: 0, bend: 0 } }),
+  clothesline: hit(v('clothesline'), { face: big }),
+  ground_pound: hit(v('ground_pound'), { air: true, nowarp: true, face: big }),
+  hurl: hit('hurl', { face: big }),
+  thrust: hit(c => (ranged(c) ? null : c.grip === 'pole' ? v('thrust_pole') : v('thrust'))),
+  swing_prop: hit(c => (c.grip === 'two' ? v('swing_two') : v('swing_prop', 3))),
+  smash_prop: hit(c => (c.grip === 'two' ? 'smash_two' : v('smash_prop')), { face: big }),
+  windup: hit(c => (ranged(c) ? null : c.grip === 'pole' ? 'windup_pole' : c.next === 'smash_prop' || c.grip === 'two' ? 'windup_over' : c.grip === 'weapon' ? 'windup_cut' : /kick|sweep/.test(c.next || '') ? 'windup_kick' : v('windup')), { raw: true, face: ['angry'] }),
+  dodge: hit(v('dodge'), { face: null }),
+  dash: hit('dash', { face: null }),
+  taunt: F(c => (c.nimble ? null : c.heavy ? 'taunt' : ['taunt', 'taunt_old']), { face: (u, t, c) => (c.heavy ? ['shout', 0.8, 0.4] : ['smirk']) }),
 };

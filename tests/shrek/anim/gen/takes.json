@@ -14,6 +14,11 @@
 "prompt": "A person beckons someone over with the right hand.",
 "score": 0.9245
 },
+"bellybump.5": {
+"model": "ardy",
+"prompt": "A person jumps forward thrusting the hips and belly out.",
+"score": 0.6508
+},
 "blow.1": {
 "model": "ardy",
 "prompt": "A person takes a deep breath and blows forward.",
@@ -89,6 +94,16 @@
 "prompt": "A person shoos someone away with the right hand.",
 "score": 0.9014
 },
+"dodge.1": {
+"model": "ardy",
+"prompt": "A person jumps back to avoid an attack.",
+"score": 0.8161
+},
+"dodge.4": {
+"model": "ardy",
+"prompt": "A person jumps back to avoid an attack.",
+"score": 0.8741
+},
 "ears.3": {
 "model": "ardy",
 "prompt": "A person covers their ears to block out noise.",
@@ -128,6 +143,11 @@
 "model": "ardy",
 "prompt": "A person flexes both biceps.",
 "score": 0.5265
+},
+"flurry.0": {
+"model": "ardy",
+"prompt": "A person throws a rapid flurry of punches.",
+"score": 0.6867
 },
 "gasp.1": {
 "model": "ardy",
@@ -174,6 +194,11 @@
 "prompt": "A person spreads both hands out with palms up.",
 "score": 0.8599
 },
+"haymaker.2": {
+"model": "ardy",
+"prompt": "A person winds up and throws a powerful right hook.",
+"score": 0.9694
+},
 "heldback.2": {
 "model": "ardy",
 "prompt": "A person tries to lunge forward while restrained.",
@@ -203,6 +228,11 @@
 "model": "ardy",
 "prompt": "A person kneels on one knee.",
 "score": 0.8844
+},
+"lariat.1": {
+"model": "ardy",
+"prompt": "A person charges forward swinging the right arm wide.",
+"score": 0.6099
 },
 "laugh.3": {
 "model": "ardy",
@@ -279,6 +309,11 @@
 "prompt": "A person points forward angrily with the right hand.",
 "score": 0.7815
 },
+"pound.2": {
+"model": "ardy",
+"prompt": "A person leaps up and pounds the ground with both fists.",
+"score": 0.6791
+},
 "present.0": {
 "model": "ardy",
 "prompt": "A person presents something to the right with an open hand.",
@@ -328,6 +363,11 @@
 "model": "ardy",
 "prompt": "A person rubs their arms and shivers in the cold.",
 "score": 0.9701
+},
+"shove.3": {
+"model": "ardy",
+"prompt": "A person pushes someone away hard with both hands.",
+"score": 0.9578
 },
 "shrug.1": {
 "model": "ardy",
@@ -394,10 +434,25 @@
 "prompt": "A person swats at a fly with the right hand.",
 "score": 0.3727
 },
+"swing2.4": {
+"model": "ardy",
+"prompt": "A person swings a baseball bat hard.",
+"score": 0.6056
+},
 "tantrum.2": {
 "model": "ardy",
 "prompt": "A person throws a tantrum stomping their feet.",
 "score": 0.5791
+},
+"taunt.1": {
+"model": "ardy",
+"prompt": "A person beckons an opponent with both hands in a fighting stance.",
+"score": 0.81
+},
+"thrust.1": {
+"model": "ardy",
+"prompt": "A person lunges and stabs forward with a sword in the right hand.",
+"score": 0.9066
 },
 "toss.1": {
 "model": "ardy",
@@ -434,15 +489,60 @@
 "prompt": "A person puts fingers in mouth and whistles.",
 "score": 0.7556
 },
+"windup.3": {
+"model": "ardy",
+"prompt": "A person winds up for a big punch with the right arm.",
+"score": 0.7396
+},
 "wipe.2": {
 "model": "ardy",
 "prompt": "A person wipes their mouth with the back of their right hand.",
 "score": 0.5775
 },
+"x_brawl.4": {
+"model": "ardy",
+"prompt": "A person shifts from foot to foot with fists raised.",
+"score": 0.558
+},
+"x_bump.0": {
+"model": "ardy",
+"prompt": "A person jumps forward and thrusts their hips forward.",
+"score": 0.6007
+},
+"x_butt.0": {
+"model": "ardy",
+"prompt": "A person leans back and then slams their head forward.",
+"score": 0.5002
+},
+"x_butt.4": {
+"model": "ardy",
+"prompt": "A person lunges forward head first.",
+"score": 0.7115
+},
+"x_chop.0": {
+"model": "ardy",
+"prompt": "A person swings an axe overhead and chops down hard.",
+"score": 0.8366
+},
+"x_chop.2": {
+"model": "ardy",
+"prompt": "A person raises both hands overhead and strikes downward.",
+"score": 0.6543
+},
+"x_chop.3": {
+"model": "ardy",
+"prompt": "A person swings an axe overhead and chops down hard.",
+"score": 0.855
+},
 "x_curtsy.2": {
 "model": "ardy",
 "prompt": "A person performs a curtsy.",
 "score": 0.736
+},
+"x_dash.1": {
+"model": "ardy",
+"prompt": "A person leaps forward in a quick dash.",
+"score": 0.6709
 },
 "x_give.0": {
 "model": "ardy",
@@ -454,6 +554,36 @@
 "prompt": "A person reaches forward with the right hand and offers an object.",
 "score": 0.4921
 },
+"x_guard.3": {
+"model": "ardy",
+"prompt": "A person stands in a sword fighting stance.",
+"score": 0.6494
+},
+"x_hook.2": {
+"model": "ardy",
+"prompt": "A person swings a wide roundhouse punch with the right arm.",
+"score": 0.951
+},
+"x_hook.3": {
+"model": "ardy",
+"prompt": "A person throws a wide left hook punch.",
+"score": 0.8931
+},
+"x_hook.5": {
+"model": "ardy",
+"prompt": "A person swings a wide roundhouse punch with the right arm.",
+"score": 0.9267
+},
+"x_hurl.1": {
+"model": "ardy",
+"prompt": "A person performs a judo throw.",
+"score": 0.6694
+},
+"x_pound.4": {
+"model": "ardy",
+"prompt": "A person jumps high and lands slamming both fists on the ground.",
+"score": 0.5427
+},
 "x_recoil.0": {
 "model": "ardy",
 "prompt": "A person leans back in disgust with both hands raised in front.",
@@ -463,6 +593,26 @@
 "model": "ardy",
 "prompt": "A person leans back in disgust with both hands raised in front.",
 "score": 0.512
+},
+"x_shove.0": {
+"model": "ardy",
+"prompt": "A person lunges forward and shoves hard with both hands.",
+"score": 0.5842
+},
+"x_slash.1": {
+"model": "ardy",
+"prompt": "A person swings a sword horizontally with the right hand.",
+"score": 0.8003
+},
+"x_slash.2": {
+"model": "ardy",
+"prompt": "A person swings a sword downward with the right hand.",
+"score": 0.7973
+},
+"x_slash.5": {
+"model": "ardy",
+"prompt": "A person swings a sword horizontally with the right hand.",
+"score": 0.7917
 },
 "x_spin.1": {
 "model": "ardy",
@@ -478,6 +628,61 @@
 "model": "ardy",
 "prompt": "A person is startled and throws both hands up.",
 "score": 0.6972
+},
+"x_sweep.2": {
+"model": "ardy",
+"prompt": "A person performs a spinning low kick.",
+"score": 0.8772
+},
+"x_sweep.5": {
+"model": "ardy",
+"prompt": "A person performs a spinning low kick.",
+"score": 0.8298
+},
+"x_taunt.2": {
+"model": "ardy",
+"prompt": "A person waves an opponent forward with both hands.",
+"score": 0.6876
+},
+"x_thrust.2": {
+"model": "ardy",
+"prompt": "A person jabs a spear forward.",
+"score": 0.9235
+},
+"x_thrust.3": {
+"model": "ardy",
+"prompt": "A person thrusts a spear forward with both hands.",
+"score": 0.7718
+},
+"x_thrust.4": {
+"model": "ardy",
+"prompt": "A person lunges forward and stabs with a sword.",
+"score": 0.9496
+},
+"x_upper.0": {
+"model": "ardy",
+"prompt": "A person throws a powerful uppercut with the right hand.",
+"score": 0.9346
+},
+"x_windup.0": {
+"model": "ardy",
+"prompt": "A person raises a sword overhead with both hands preparing to strike.",
+"score": 0.8047
+},
+"x_windup.3": {
+"model": "ardy",
+"prompt": "A person raises a sword overhead with both hands preparing to strike.",
+"score": 0.8224
+},
+"x_windup.4": {
+"model": "ardy",
+"prompt": "A person draws back a spear preparing to thrust.",
+"score": 0.4566
+},
+"x_windup.5": {
+"model": "ardy",
+"prompt": "A person pulls back the right fist preparing to punch.",
+"score": 0.8058
 },
 "x_yank.0": {
 "model": "ardy",

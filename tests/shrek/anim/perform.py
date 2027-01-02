@@ -184,6 +184,9 @@ def loop(name, src, sec=4, fade=.6, one=False, g=None, k=1., kt=1., keep=.5, mos
     return put(name, cycle(c, sec, fade), loop=True, fps=fps, **meta)
 
 
+def wanted(name): return not (_only and not re.search(_only, name))
+
+
 def custom(name):
     def deco(fn):
         if not (_only and not re.search(_only, name)):

@@ -126,3 +126,33 @@ x_sigh|3|6|slumps their shoulders and drops their head in disappointment|exhales
 x_curtsy|3|4|performs a curtsy|curtsies gracefully
 x_spin|3|4|spins 360 degrees in place|does a full twirl
 x_give|3|4|extends the right arm forward to hand over an object|reaches forward with the right hand and offers an object
+# fighting, second round
+x_cross|2|6|throws a powerful right cross punch|steps in and throws a hard straight punch with the right hand|throws a big overhand right punch
+x_hook|2|6|throws a wide left hook punch|throws a big right hook punch|swings a wide roundhouse punch with the right arm
+x_upper|2|6|throws a powerful uppercut with the right hand|crouches and throws a rising uppercut
+x_shove|2|6|lunges forward and shoves hard with both hands|pushes someone away forcefully with both arms
+x_butt|2|6|leans back and then slams their head forward|lunges forward head first|bows forward sharply and quickly
+x_bump|2|6|jumps forward and thrusts their hips forward|leans back and pushes their stomach forward|does a chest bump
+x_line|2|6|swings their extended right arm horizontally across their body|spins and swings the right arm wide at shoulder height|sweeps their straight right arm from right to left
+x_pound|3|8|jumps high and lands slamming both fists on the ground|jumps up and smashes both fists down into the ground
+x_chop|2|6|swings an axe overhead and chops down hard|swings a hammer down with both hands|raises both hands overhead and strikes downward
+x_slash|2|8|slashes diagonally with a sword in the right hand|swings a sword horizontally with the right hand|swings a sword downward with the right hand|swings a club with the right hand
+x_thrust|2|6|thrusts a spear forward with both hands|lunges forward and stabs with a sword|jabs a spear forward
+x_windup|2|6|raises a sword overhead with both hands preparing to strike|draws back a spear preparing to thrust|pulls back the right fist preparing to punch
+x_hurl|2|6|twists and throws something heavy to the side with both hands|performs a judo throw|swings both arms around to throw a heavy sack
+x_sweep|2|6|crouches low and sweeps the right leg around in a circle|does a breakdance leg sweep|performs a spinning low kick
+x_hit|2|8|gets hit hard in the face and snaps their head back|is punched in the jaw and twists away|gets hit in the chest and stumbles back|gets hit from the side and staggers
+x_hitback|2|6|is hit from behind and stumbles forward|is shoved from behind and staggers forward
+x_dodge|2|6|ducks quickly to avoid a punch|dodges sideways quickly|jumps backward quickly
+x_dash|2|4|dashes forward quickly|leaps forward in a quick dash
+x_wrestle|5|8|bounces in a wrestling stance with arms spread wide|moves side to side in a sumo stance|circles in a grappling stance with hands out|shifts weight in a fighting stance with arms out wide
+x_brawl|5|6|bounces in a boxing stance|shifts from foot to foot with fists raised|moves restlessly in a fighting stance
+x_guard|5|6|stands in a sword fighting stance|holds a sword ready to fight|holds a spear ready with both hands
+x_ko|5|6|lies knocked out on their back with arms spread|lies unconscious on the ground|lies sprawled on their back
+x_kof|5|4|lies unconscious face down|lies sprawled face down on the ground
+x_dizzy|5|6|staggers around dizzily|sways dizzily holding their head
+x_bonk|3|6|holds their head with both hands in pain|rubs the top of their head with both hands
+x_flail|4|6|flails their arms and legs wildly|kicks and struggles while being lifted
+x_knock|3|8|is blasted backward and falls on their back|is thrown backward through the air and lands on their back|gets hit hard and spins and falls to the ground|is knocked off their feet and falls sideways
+x_taunt|3|6|beats their chest with both fists|taunts with arms spread wide|waves an opponent forward with both hands
+x_block|2|4|blocks an attack with both forearms|raises both arms to block

@@ -4,7 +4,7 @@
 
 Every clip in `CLIPS` (`engine/vocab.js`) has a definition in `clips.js`: motion capture from `assets/anim/clips.bin`, authored motion solved with IK on the body at hand, or both. Rebuild the pack with `tests/shrek/anim/`.
 
-`performed.js` replaces authored clips with performed takes from `assets/anim/acts.bin`, and `fit.js` carries them onto bodies of other builds so hands still meet the face, the trunk and each other. Recipes are in `tests/shrek/anim/acts*.py`, built by `python3 tests/shrek/anim/perform.py` (needs numpy and scipy; `more.sh` fetches extra Rocketbox takes). New takes can be generated with `tests/shrek/anim/gen/`. Review with `node tests/shrek/anim/film.mjs out.jpg shrek/laugh,fiona/shrug --old HEAD`.
+`performed.js` replaces authored clips with performed takes from `assets/anim/acts.bin`, and `fit.js` carries them onto bodies of other builds so hands still meet the face, the trunk and each other. `brawl.js` bends blows onto opponents. Recipes are in `tests/shrek/anim/acts*.py`, built by `python3 tests/shrek/anim/perform.py` (needs numpy and scipy; `more.sh` fetches extra Rocketbox takes). New takes can be generated with `tests/shrek/anim/gen/`. Review with `node tests/shrek/anim/film.mjs out.jpg shrek/laugh,fiona/shrug --old HEAD`.
 
 ## For scene authors
 
@@ -16,6 +16,7 @@ Every clip in `CLIPS` (`engine/vocab.js`) has a definition in `clips.js`: motion
 - A held clip (`sit_down`, `lie_down`, `knockdown`, `propose`, or `play(c, { hold: true })`) stays until the next clip, a change of stance, or walking away.
 - `actor.attach(carrier)` rides a creature's seat. `actor.attach(shrek, { socket: 'shoulder' })` slings someone over a shoulder, face forward; give the carrier `pose('carry_shoulder')`.
 - Two actors who both `play('kiss')` while facing each other within about 2 m meet mouth to mouth, the taller stooping and the other rising. A lone `kiss` puckers at the air. `laugh_loop` rocks and jeers; `hover` drifts as if borne up by magic.
+- Blows bend to land on whoever is being struck: in brawls automatically, in scenes on someone just ahead who is fighting, being watched or about to react. `actor.data.opponent = other` names the target.
 - `actor.reach = { handR: [x, y, z] }` pulls a hand to a world point.
 - `await a.closeIn(b); a.touch('handR', b, 'shoulder')` walks within reach and keeps a hand on someone. Hands: `handR handL both near`. Parts: `head brow cheek chin neck shoulder arm elbow hand chest belly waist back hip`; on creatures `head muzzle cheek chin neck back side chest belly tail`; on props `top`. Options `{ w, grip, at: [right, up, fwd], side: 'L'|'R', lean: false }`. The body leans and stoops to reach. `a.touch('both', null)` lets go. `a.reachGap(b)` gives the distance.
 - `a.clasp(b, { both, hand, w, low })` joins hands; set `.w` on either end (`a.reach.handR` or `handL`) to ease in. `a.clasp(null)` lets go.
