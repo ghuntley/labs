@@ -21,7 +21,7 @@ export const own = [
   def('tr-drain', { look: 'pod', ambience: 'sewer', floor: -8, floorMat: 'water', killY: -50, bounds: [-60, -20, -20, 60, 100, 260],
     anchors: { start: [0, -1.4, 200, S], mouth: [0, 9, 186, S], sump: [0, -1.4, 200, S], hatch: [0, 16, 200, S] },
     props: { claw: { kind: 'claw', pos: [0, 16, 200], size: [1.5, 1.5, 1.5], visible: false } },
-    emitters: [{ fx: 'drip', pos: [0, 12, 200], size: [20, 1, 20], floorY: 0 }, { fx: 'waterfall', pos: [0, 6.6, 186.8], width: 4, dir: [0, 0, 1], speed: 3.5, floorY: 0, color: '#7aa8b8' }],
+    emitters: [{ fx: 'drip', pos: [0, 12, 200], size: [20, 1, 20], floorY: 0 }, { fx: 'steam', pos: [0, 0.3, 190.8], size: [4.5, 0.4, 1.5], dir: [0, 1, 0.6], speed: 1.6, spread: 0.8, life: 1.8, scale: 2.2, perSec: 7, opacity: 0.16, color: '#7aa8b8' }],
     env: { interior: true, fog: { color: '#0c2430', density: 0.02 }, sun: false, giBox: [-17, -8, 183, 17, 18, 217], ambient: { sky: '#5a90b0', ground: '#1a2830', intensity: 0.5, fill: 0.6 }, key: 0.09, vol: { density: 0.008 }, fill: { key: 0.9, rim: 1.4, color: '#c8e4ff', rimColor: '#90d0ff' }, finish: { imperfect: 1, weather: 1.5, wear: 1.2, damp: 1, dust: 0.2 } } }),
 
   // Infirmary (x -4..4) with the winch bay to the east (x 6..14).

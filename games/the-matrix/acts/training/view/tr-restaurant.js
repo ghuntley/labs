@@ -27,7 +27,7 @@ export async function build(ctx) {
   for (const t of [{ p: [0, 0, 0] }, ...tables]) { S.sprite([t.p[0], 1.0, t.p[2] + (t.p[0] || t.p[2] ? 0 : 0.12)], 0xffc080, 0.8, 0.3); S.blob(t.p, 2.4, 2.4, 0.6); }
   for (const [x, z] of [[-5, 0], [5, 0], [0, 5], [0, -5]]) S.sprite([x, 3.9, z], 0xffc080, 2.2, 0.2);
   // City glow slanting in through the tall windows, and soft cones under the chandeliers.
-  for (const z of [-4.5, 1.5, -1.5, 4.5]) S.beam([-9.9, 2.9, z], [-5.5, 0.2, z + 1.2], { size: [1.8, 2.6], color: 0x70b0a0, intensity: 0.6, spread: 1.3 });
-  for (const [x, z] of [[-5, 0], [5, 0], [0, 5], [0, -5]]) S.beam([x, 3.8, z], [x, 0.5, z], { r0: 0.5, radius: 1.6, color: 0xffc890, intensity: 0.4 });
+  for (const z of [-4.5, 1.5, -1.5, 4.5]) S.beam([-9.9, 2.9, z], [-5.5, 0.2, z + 1.2], { size: [1.8, 2.6], color: 0x70b0a0, intensity: 0.45, spread: 1.3 });
+  for (const [x, z] of [[-5, 0], [5, 0], [0, 5], [0, -5]]) S.beam([x, 3.8, z], [x, 0.5, z], { r0: 0.5, radius: 1.6, color: 0xffc890, intensity: 0.3 });
   return S.done();
 }

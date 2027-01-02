@@ -18,7 +18,7 @@ export async function build(ctx) {
   const gl = [-8, -4, 0, 4, 8].map(x => S.sprite([x, 2.0, 4.05], warmX(x) ? 0xffc088 : 0xa8d4e0, 1.0, 0.3));
   S.blob([-1.3, 0, -0.5], 1.5, 2.6, 0.7); S.blob([1.3, 0, -1.3], 0.8, 0.8, 0.5);
   // Light through the ceiling grille and from the lamps along the corridor.
-  S.beam([0.8, 2.56, -0.6], [-0.3, 0, -0.5], { size: [0.7, 0.6], spread: 1.8, color: 0xb4d4dc, intensity: 0.6, soft: 0.6, noise: 0.7 });
+  S.beam([0.8, 2.56, -0.6], [-0.3, 0, -0.5], { size: [0.7, 0.6], spread: 1.8, color: 0xb4d4dc, intensity: 0.45, soft: 0.6, noise: 0.7 });
   for (const x of [0, -4, 4, -8, 8]) S.beam([x, 2.0, 4.05], [x, 0, 3.2], { r0: 0.08, radius: 0.8, color: warmX(x) ? 0xffc088 : 0xa8d4e0, intensity: 0.4 });
   S.beam([-1.85, 1.75, 0.8], [-1.2, 0.4, 0.4], { r0: 0.08, radius: 0.6, color: 0xffc088, intensity: 0.3 });
   const door = S.pivot('door'), leaf = door?.children[0], x0 = leaf?.position.x;

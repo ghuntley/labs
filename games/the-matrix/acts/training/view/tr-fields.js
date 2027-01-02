@@ -61,7 +61,9 @@ function sacMat(S, G, kind, murk = 0.36) {
         float hd=length((q-vec2(.25,.17))*vec2(1.,2.6)), bd=length((q-vec2(-.2,-.08))*vec2(1.1,1.7));
         float inner=(1.-smoothstep(.3,.8,min(hd,bd)))*smoothstep(.2,.7,ndv);
         g*=1.-.55*inner;
-        totalEmissiveRadiance+=g*(.35+.65*ndv*ndv)+uRim*pow(fr,3.)*(1.+uFlash*2.);`} }` } }));
+        totalEmissiveRadiance+=g*(.35+.65*ndv*ndv)+uRim*pow(fr,3.)*(1.+uFlash*2.);`} }`,
+    // Lamps passing close would turn a sac flat red; roll that off.
+    light: 'reflectedLight.directDiffuse/=1.+reflectedLight.directDiffuse.r*8.;' } }));
 }
 // The glow inside a clear sac.
 function fluidMat(S, G) {
@@ -236,7 +238,7 @@ export async function build(ctx) {
   const hp = proto('harvester'), hlo = proto('harvlo');
   // Cold light breaking through the cloud deck over the rows.
   for (const [u, dx] of [[0.3, -14], [0.55, 16], [0.15, 12], [0.8, -18], [1.1, 20], [0.45, -30]]) {
-    const p = beside(u, dx, 60); S.beam(p, [p[0] + 12, 0, p[2] - 25], { r0: 3, radius: 9, color: 0x70b0b8, intensity: 0.6, raw: true, density: 0.06, falloff: 0.9, soft: 1, noise: 0.7, noiseScale: 0.12 });
+    const p = beside(u, dx, 60); S.beam(p, [p[0] + 12, 0, p[2] - 25], { r0: 3, radius: 9, color: 0x70b0b8, intensity: 1.2, raw: true, density: 0.06, falloff: 0.9, soft: 1, noise: 0.7, noiseScale: 0.12 });
   }
   const beamGeo = S.keep(new THREE.CylinderGeometry(0.4, 4, 26, 20, 1, true).translate(0, -13, 0));
   const beamMat = S.keep(new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, uniforms: { c: { value: new THREE.Color(1, 0.93, 0.8).multiplyScalar(0.16) } },
@@ -250,10 +252,11 @@ export async function build(ctx) {
     if (pr.sacs.length) { const im = S.keep(new THREE.InstancedMesh(gMid, solid, pr.sacs.length / 4)); for (let i = 0; i < pr.sacs.length; i += 4) im.setMatrixAt(i / 4, sacXf(new THREE.Matrix4(), pr.sacs, i, M4)); im.computeBoundingSphere(); w.add(im); }
     S.sprite([0, -0.9, 7], 0x70e0ff, 5, 0.5, w);
     const piv = new THREE.Group(); piv.position.set(0, -2.5, 5.9); w.add(piv);
-    // The searchlight is a true volume where the tier allows, otherwise a soft cone.
-    const vol = lit && !S.fb && S.q.vol ? S.R.addVolume({ type: 'cone', parent: piv, pos: [0, 0, 0], target: [0, -26, 0], r0: 0.5, radius: 5, color: 0xfff0d8, intensity: 0.3, density: 0.12, soft: 0.9, falloff: 1.8, noise: 0.5, noiseScale: 0.3, aniso: 0.3 }) : null;
+    // The searchlight is a true volume where the tier allows, otherwise a soft cone. Its lamp stays out
+    // of the haze, or the renderer would hang a second, far brighter cone on it.
+    const vol = lit && !S.fb && S.q.vol ? S.R.addVolume({ type: 'cone', parent: piv, pos: [0, 0, 0], target: [0, -26, 0], r0: 0.5, radius: 5, color: 0xfff0d8, intensity: 2.6, density: 0.12, soft: 0.9, falloff: 1.5, noise: 0.5, noiseScale: 0.3, aniso: 0.3 }) : null;
     if (lit) { if (!vol) piv.add(new THREE.Mesh(beamGeo, beamMat)); S.sprite([0, 0, 0], 0xfff0d0, 4, 0.8, piv); }
-    const h = { w, piv, vol, light: lit ? S.light([0, 10, 0], 0xffe8c8, 120, 40, { target: [0, 0, 0], angle: 0.3, penumbra: 0.8, beam: false, bounce: 0, specular: 0.2, volumetric: 0.15 }) : null, fill: lit ? S.light([0, 10, 0], 0x80c0c8, 40, 18, { bounce: 0, volumetric: 0.2 }) : null };
+    const h = { w, piv, vol, light: lit ? S.light([0, 10, 0], 0xffe8c8, 120, 40, { target: [0, 0, 0], angle: 0.3, penumbra: 0.8, beam: false, bounce: 0, specular: 0.2, volumetric: 0 }) : null, fill: lit ? S.light([0, 10, 0], 0x80c0c8, 40, 18, { bounce: 0, volumetric: 0.2 }) : null };
     harv.push(h); return h;
   };
   for (const [u, dx, y, yaw, s] of HARVESTERS) { const h = Object.assign(makeHarv(tier ? hp : hlo, S.root, true), { home: beside(u, dx, y), yaw }); h.w.scale.setScalar(s); }
@@ -262,7 +265,8 @@ export async function build(ctx) {
 
 
   // ---- light that travels with the camera
-  const warm = S.light([0, 2, 0], 0xff7040, 8, 16, { bounce: 0, volumetric: 0.3 });
+  // A broad source, so a sac it passes close to is never scorched.
+  const warm = S.light([0, 2, 0], 0xff7040, 8, 16, { bounce: 0, volumetric: 0.3, radius: 3 });
   const cold = S.light([0, 14, 0], 0x80c0c8, 40, 34, { bounce: 0, volumetric: 0.3 });
   const fl = S.fb ? S.light([0, 80, 100], 0xb0d0ff, 5000, 400, { fixed: true }) : null; fl?.set(0);
   lightning(S, { sky, light: fl, power: 0.3, where: (c, cam) => [c.boltX || 0, 120, 0, cam.z + 200, 1.2] });

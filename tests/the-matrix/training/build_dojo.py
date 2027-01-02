@@ -47,10 +47,10 @@ def shoji(w, h, nx=4, ny=8, mat=paper, kick=0.3, grp='static'):
 
 
 def bar(x, y, w, h):
-    """A kumiko bar: a shallow ridge on the room side of the paper."""
+    """A kumiko bar: a shallow ridge on the room side of the paper, closed behind so it casts a shadow."""
     if w < h: v = [(x - w / 2, y - h / 2, 0.005), (x + w / 2, y - h / 2, 0.005), (x + w / 2, y + h / 2, 0.005), (x - w / 2, y + h / 2, 0.005), (x - w / 4, y - h / 2, 0.022), (x + w / 4, y - h / 2, 0.022), (x + w / 4, y + h / 2, 0.022), (x - w / 4, y + h / 2, 0.022)]
     else: v = [(x - w / 2, y - h / 2, 0.005), (x + w / 2, y - h / 2, 0.005), (x + w / 2, y + h / 2, 0.005), (x - w / 2, y + h / 2, 0.005), (x - w / 2, y - h / 4, 0.02), (x + w / 2, y - h / 4, 0.02), (x + w / 2, y + h / 4, 0.02), (x - w / 2, y + h / 4, 0.02)]
-    k.add(wood, v, [(4, 5, 6, 7)] + ([(1, 2, 6, 5), (3, 0, 4, 7)] if w < h else [(0, 1, 5, 4), (2, 3, 7, 6)]))
+    k.add(wood, v, [(4, 5, 6, 7)] + ([(1, 2, 6, 5), (3, 0, 4, 7)] if w < h else [(0, 1, 5, 4), (2, 3, 7, 6)]) + [(3, 2, 1, 0)])
 
 
 def lattice(w, h, nx, ny, kick):

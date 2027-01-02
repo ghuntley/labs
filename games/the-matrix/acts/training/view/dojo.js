@@ -68,8 +68,8 @@ const shoji = (name, color, sky, emit, glow, gain) => S => {
 };
 
 export async function build(ctx) {
-  // Ground-floor paper stops direct sun; the clerestory above is built without shadows and lets it through.
-  const S = await stage(ctx, 'dojo', { casters: ['shoji', 'shoji2', 'shoji3', 'leaf'], rt: { mats, scroll: () => named(new THREE.MeshStandardMaterial({ map: scroll(), roughness: 0.9 }), 'scroll', false), leaf: S => foliage(S, 0x3c5428),
+  // The paper casts no shadow, so the sun reaches the floor through the lattice.
+  const S = await stage(ctx, 'dojo', { casters: ['leaf'], rt: { mats, scroll: () => named(new THREE.MeshStandardMaterial({ map: scroll(), roughness: 0.9 }), 'scroll', false), leaf: S => foliage(S, 0x3c5428),
     shoji: shoji('shoji', 0xf2e2c4, 0xffe6c0, 0.8, 0.45, 1.2), shoji2: shoji('shoji2', 0xc0b098, 0xf0dcc0, 0.14, 0.15, 0.8), shoji3: shoji('shoji3', 0xecdcc0, 0xffe2b8, 0.4, 0.3, 1.2) } });
   const dir = S.def.env.sun.dir;
   S.ambient({ sky: 0xffe6c4, ground: 0x4a3420, hemi: 1.3, env: 0.5, bg: 0x2a2018, fog: [0x3a2c1e, 0.012], sun: { dir, color: 0xffdcae, i: 2.6, r: 13 } });
