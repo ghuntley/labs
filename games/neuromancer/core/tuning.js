@@ -19,6 +19,7 @@ export const T = {
   shotDmg: 26, shotCoolSec: 0.4, shotRangeM: 22, aimConeDeg: 14,
   knockMps: 5, knockDecay: 10, attackTokens: 2, offscreenGraceSec: 0.6, regenPerSec: 6, regenDelaySec: 4,
   recoilRad: 0.42, recoilSec: 0.35, hitFlash: 0.3, traumaDecay: 1.6, shakeM: 0.12, shakeDeg: 1.5,
+  blowM: 0.34, blowSec: 0.14, fallSec: 0.5, muzzleLight: 14, muzzleSec: 0.09, strideM: 0.9, runStrideM: 1.5,
 
   // stealth and chases
   sightM: 11, sightDeg: 55, noticePerSec: 1.3, forgetPerSec: 0.5, cloakSec: 5, cloakRegen: 0.25,

@@ -82,7 +82,8 @@ export class Renderer {
   focus(p) {
     if (this.world) {
       const W = this.world; W.extra.length = 0;
-      for (const l of W.flick ? [...this.extra, ...W.flick.filter(l => l.real > 0).sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z)).slice(0, 2)] : this.extra) { const k = (l.real ?? l.i * 2.5); W.extra.push({ p: [l.x, l.y, l.z], c: [l.c[0] * k, l.c[1] * k, l.c[2] * k], r: l.r * 1.5, full: true }); }
+      const now = this.flashes?.length ? [...this.flashes, ...this.extra] : this.extra;
+      for (const l of W.flick ? [...now, ...W.flick.filter(l => l.real > 0).sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z)).slice(0, 2)] : now) { const k = (l.real ?? l.i * 2.5); W.extra.push({ p: [l.x, l.y, l.z], c: [l.c[0] * k, l.c[1] * k, l.c[2] * k], r: l.r * 1.5, full: true }); }
       W.focus(p); focusEnv(W.env, p); (this.focusAt ||= new THREE.Vector3()).copy(p);
     }
     const R = this.shadowR, texel = 2 * R / (this.q.shadow || 1024);
