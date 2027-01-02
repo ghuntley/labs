@@ -25,3 +25,7 @@ export const choices_offer_options = playing(u => u.choices !== 0);
 export const results_match_outcome = ok(u => u.screen !== 'result' || (u.kind === 'done' ? u.final >= 0 && /complete|Signal lost|The end/.test(u.kicker) : u.final === 0));
 export const checkpoint_follows_the_scene = playing(u => !u.saved || u.state !== 'play' || (u.saved.ch === u.saved.i && u.saved.b === Math.min(31, u.beat)));
 export const title_offers_the_saved_scene = ok(u => u.screen !== 'title' || !u.savedBeat || (u.resumeLbl === 'Continue' && u.resumeSub.endsWith(`scene ${u.savedBeat + 1}`)));
+export const renderer_runs_on_current_three = ok(u => u.revision === 0 || u.revision >= 188);
+export const view_hooks_never_fail = ok(u => u.faults === 0);
+export const lighting_crowd_and_machine_layers_are_installed = ok(u => u.plugged);
+export const gameplay_camera_drops_shot_lighting = playing(u => u.hints);
