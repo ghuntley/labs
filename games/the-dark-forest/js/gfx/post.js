@@ -2,6 +2,7 @@
 // bounced light, volumetric light, bloom, depth of field and an ACES filmic grade.
 import * as THREE from './three.js';
 import { COMMON, FSQ_VERT } from './glsl.js';
+import { JITTER, MOVERS, TAA_GLSL } from './taa.js';
 
 export function fullscreen() {
   const g = new THREE.BufferGeometry();
@@ -11,7 +12,10 @@ export function fullscreen() {
   return { mesh, cam, geo: g };
 }
 
-const HEAD = `precision highp float; varying vec2 vUv; ${COMMON}\n`;
+const HEAD = `precision highp float; varying vec2 vUv; ${COMMON}
+uniform float uFrame;
+#define ign(p) ign((p) + 5.588238 * uFrame)
+`;
 const pass = (frag, uniforms, extra = {}) => new THREE.ShaderMaterial({ vertexShader: FSQ_VERT, fragmentShader: HEAD + frag, uniforms, depthTest: false, depthWrite: false, ...extra });
 
 const DEPTH = `
@@ -59,9 +63,11 @@ export class Post {
     this.expRT = q.meter ? [new THREE.WebGLRenderTarget(1, 1, near1), new THREE.WebGLRenderTarget(1, 1, near1)] : null;
     this.expI = 0; this.fresh = true; this.ev = 0;
     this.ldr = new THREE.WebGLRenderTarget(4, 4, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false });
+    this.hist = q.taa ? [0, 1].map(() => new THREE.WebGLRenderTarget(4, 4, hdr)) : null;
+    this.hi = 0; this.frame = 0; this.acc = 0; this.jit = new THREE.Vector2(); this.vp = new THREE.Matrix4(); this.prevVP = new THREE.Matrix4(); this.movers = [];
 
     const U = v => ({ value: v });
-    this.common = { tDepth: U(this.scene.depthTexture), uNF: U(new THREE.Vector2(1, 1000)), uTan: U(new THREE.Vector2(1, 1)) };
+    this.common = { uFrame: U(0), tDepth: U(this.scene.depthTexture), uNF: U(new THREE.Vector2(1, 1000)), uTan: U(new THREE.Vector2(1, 1)) };
 
     this.down = pass(`
       uniform sampler2D tSrc; uniform vec2 uPx; uniform float uFirst; uniform vec2 uThr;
@@ -261,7 +267,7 @@ export class Post {
     };
     for (const k of ['uCamW', 'uCamP', 'uSunD', 'uFog', 'uFogSun', 'uFogP', 'tVol']) this.lum.uniforms[k] = this.grade[k];
     const defs = {};
-    if (q.bloom) defs.BLOOM = 1; if (q.ao) defs.AO = 1; if (q.rays) defs.RAYS = 1; if (q.flare) defs.FLARE = 1; if (q.blur) defs.BLUR = 1; if (q.dof) defs.DOF = q.dof > 1 ? 14 : 8; if (this.giRT) defs.GI = 1; if (this.expRT) defs.METER = 1; if (this.volRT) defs.VOL = 1;
+    if (q.bloom) defs.BLOOM = 1; if (q.ao) defs.AO = 1; if (q.rays) defs.RAYS = 1; if (q.flare) defs.FLARE = 1; if (q.blur) defs.BLUR = 1; if (q.dof) defs.DOF = q.dof > 1 ? 14 : 8; if (this.giRT) defs.GI = 1; if (this.expRT) defs.METER = 1; if (this.volRT) defs.VOL = 1; if (this.hist) defs.TAA = 1;
     this.comp = pass(DEPTH + FOG + `
       uniform sampler2D tSrc, tBloom, tAO, tRays, tStreak, tGI, tVol, tExp; uniform float uGI;
       uniform float uExp,uBloom,uTime,uAsp; uniform vec2 uPx;
@@ -386,18 +392,29 @@ export class Post {
         c=toSRGB(c);
         c=sat3((c-.5)*uLook.y+.5);
         c=uLift+c*(1.-uLift);
+        #ifndef TAA
         float gr=(hash12(gl_FragCoord.xy+fract(uTime)*311.)-.5)*uLook.w;
         c+=gr*(1.-abs(luma(c)*2.-1.)*.6);
+        #endif
         c*=1.-uFx.w;
         gl_FragColor=vec4(c,luma(c));
       }`, this.grade, { defines: defs });
 
+    this.taa = pass(DEPTH + TAA_GLSL, { ...this.common, tSrc: U(this.ldr.texture), tHist: U(null), uPx: U(new THREE.Vector2()), uInvVP: U(new THREE.Matrix4()), uPrevVP: U(this.prevVP), uT: U(new THREE.Vector4(0.1, 1, 0.15, 0)),
+      uMov: U(Array.from({ length: MOVERS }, () => new THREE.Vector4())), uMovD: U(Array.from({ length: MOVERS }, () => new THREE.Vector4())) });
     this.fxaa = pass(`
-      uniform sampler2D tSrc; uniform vec2 uPx; uniform float uSharp; uniform float uOn;
+      uniform sampler2D tSrc; uniform vec2 uPx; uniform float uSharp; uniform float uOn; uniform vec3 uGrain;
       void main(){
         vec4 M=texture2D(tSrc,vUv);
         vec3 c=M.rgb;
-        if (uOn>0.){
+        if (uGrain.z>0.){ // contrast-adaptive sharpening after the temporal blend
+          vec3 n=texture2D(tSrc,vUv+vec2(0,uPx.y)).rgb, s=texture2D(tSrc,vUv-vec2(0,uPx.y)).rgb, e=texture2D(tSrc,vUv+vec2(uPx.x,0)).rgb, w=texture2D(tSrc,vUv-vec2(uPx.x,0)).rgb;
+          vec3 mn=min(c,min(min(n,s),min(e,w))), mx=max(c,max(max(n,s),max(e,w)));
+          vec3 amp=sqrt(sat3(min(mn,1.-mx)/max(mx,1e-3))); vec3 wt=-amp*uSharp;
+          c=sat3((c+(n+s+e+w)*wt)/(1.+4.*wt));
+          float gr=(hash12(gl_FragCoord.xy+fract(uGrain.y)*311.)-.5)*uGrain.x;
+          c+=gr*(1.-abs(luma(c)*2.-1.)*.6)*step(.002,luma(c));
+        } else if (uOn>0.){
           float nw=texture2D(tSrc,vUv+vec2(-1,-1)*uPx).a, ne=texture2D(tSrc,vUv+vec2(1,-1)*uPx).a, sw=texture2D(tSrc,vUv+vec2(-1,1)*uPx).a, se=texture2D(tSrc,vUv+vec2(1,1)*uPx).a;
           float mn=min(M.a,min(min(nw,ne),min(sw,se))), mx=max(M.a,max(max(nw,ne),max(sw,se)));
           if (mx-mn>max(.03,mx*.1)){
@@ -413,12 +430,13 @@ export class Post {
           }
         }
         gl_FragColor=vec4(c,1.);
-      }`, { tSrc: U(this.ldr.texture), uPx: U(new THREE.Vector2()), uSharp: U(0.25), uOn: U(1) });
+      }`, { tSrc: U(this.ldr.texture), uPx: U(new THREE.Vector2()), uSharp: U(this.hist ? 0.13 : 0.25), uOn: U(1), uGrain: U(new THREE.Vector3(0, 0, this.hist ? 1 : 0)) });
   }
 
   setSize(w, h) {
     this.w = w; this.h = h;
     this.scene.setSize(w, h); this.ldr.setSize(w, h);
+    if (this.hist) { for (const t of this.hist) t.setSize(w, h); this.taa.uniforms.uPx.value.set(1 / w, 1 / h); this.acc = 0; }
     let mw = w, mh = h;
     for (const m of this.mips) { mw = Math.max(2, mw >> 1); mh = Math.max(2, mh >> 1); m.setSize(mw, mh); }
     if (this.aoRT) for (const t of this.aoRT) t.setSize(w >> 1, h >> 1);
@@ -432,8 +450,25 @@ export class Post {
     this.fs.mesh.material = mat; this.r.setRenderTarget(target); this.r.render(this.fs.mesh, this.fs.cam);
   }
 
+  // Shift the projection by a fraction of a pixel before the scene is drawn; `unjitter` restores it.
+  jitter(cam) {
+    if (!this.hist) return;
+    this.vp.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
+    const [x, y] = JITTER[this.frame % JITTER.length], e = cam.projectionMatrix.elements;
+    this.jit.set(x, y); this.keep = [e[8], e[9]];
+    e[8] += x * 2 / this.w; e[9] += y * 2 / this.h;
+    cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
+  }
+  unjitter(cam) {
+    if (!this.hist || !this.keep) return;
+    const e = cam.projectionMatrix.elements; [e[8], e[9]] = this.keep; this.keep = null;
+    cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
+  }
+  cut() { this.acc = 0; }
+
   render(cam, dt = 1 / 60) {
     const r = this.r, g = this.grade;
+    if (this.hist) this.common.uFrame.value = this.frame % 16;
     r.autoClear = false;
     this.common.uNF.value.set(cam.near, cam.far);
     const t = Math.tan(THREE.MathUtils.degToRad(cam.fov) / 2);
@@ -482,11 +517,19 @@ export class Post {
     }
     if (this.q.fxaa === false) { this.draw(this.comp, null); return; }
     this.draw(this.comp, this.ldr);
+    if (this.hist) {
+      const u = this.taa.uniforms, a = this.hist[this.hi], b = this.hist[this.hi ^= 1];
+      u.tHist.value = a.texture; u.uInvVP.value.copy(this.vp).invert();
+      u.uT.value.set(Math.max(this.still ? 0.08 : 0.1, 1 / (this.acc + 1)), this.acc ? 0 : 1, this.still ? 0 : 0.25, 0);
+      for (let i = 0; i < MOVERS; i++) { const m = this.movers[i]; if (m && !this.still) { u.uMov.value[i].set(m.p.x, m.p.y, m.p.z, m.r); u.uMovD.value[i].set(m.d.x, m.d.y, m.d.z, m.h || 0); } else u.uMov.value[i].w = 0; }
+      this.draw(this.taa, b); this.prevVP.copy(this.vp); this.acc++; this.frame++;
+      this.fxaa.uniforms.tSrc.value = b.texture; this.fxaa.uniforms.uGrain.value.set(g.uLook.value.w * (1 - g.uFx.value.w), g.uTime.value, 1);
+    }
     this.draw(this.fxaa, null);
   }
 
   dispose() {
-    for (const t of [this.scene, this.ldr, ...this.mips, ...(this.aoRT || []), ...(this.giRT || []), ...(this.volRT || []), this.rayRT, this.lumRT, ...(this.expRT || [])]) t?.dispose();
-    for (const m of [this.down, this.up, this.ao, this.aoBlur, this.gi, this.vol, this.rays, this.comp, this.fxaa, this.lum, this.adapt]) m.dispose();
+    for (const t of [this.scene, this.ldr, ...this.mips, ...(this.aoRT || []), ...(this.giRT || []), ...(this.volRT || []), this.rayRT, this.lumRT, ...(this.hist || []), ...(this.expRT || [])]) t?.dispose();
+    for (const m of [this.down, this.up, this.ao, this.aoBlur, this.gi, this.vol, this.rays, this.comp, this.fxaa, this.lum, this.adapt, this.taa]) m.dispose();
   }
 }
