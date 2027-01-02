@@ -6,7 +6,7 @@ import fetch, glb
 
 HERE = os.path.dirname(os.path.abspath(__file__)); WORK = os.environ.get('HG_WORK', '/tmp/hgwork')
 # build script -> the area its output ships in
-AREA = {'villa': 'morning', 'wreck': 'morning', 'villa_tex': 'morning'}
+AREA = {'villa': 'morning', 'wreck': 'morning', 'villa_tex': 'morning', 'city_tex': 'morning', 'roof': 'friday', 'roof_tex': 'friday'}
 HEAD = {
     'morning': """# Credits: morning
 

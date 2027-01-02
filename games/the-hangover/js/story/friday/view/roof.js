@@ -5,7 +5,10 @@ import { skyline, facade } from '../../morning/arch/city.js';
 
 const PI = Math.PI;
 
-export const build = place(async (k, { def }) => {
+// From `medium` up the roof carries authored plant above the modelled city (roof-rich.js).
+export const build = place(async (k, ctx) => (k.has('rtu_a') ? (await import('./roof-rich.js')).rich(k, ctx) : lite(k, ctx)), { packMin: 1, packs: ['assets/friday/roof'] });
+
+async function lite(k, { def }) {
   const night = k.night, r = k.rand, Y = -60;
   const deck = k.m('concrete', night ? '#55585e' : '#8e8c88', { wear: 0.5, dirt: 0.6, scale: 1.5 }), wall = k.m('stucco', '#b8a890', { dirt: 0.5, wear: 0.4 }), cap = k.m('concrete', '#c8c0b4', { dirt: 0.4 });
   const metal = k.m('painted_metal', '#a8aca8', { wear: 0.5, dirt: 0.5 }), galv = k.m('steel', '#9a9ea0', { dirt: 0.4 }), rust = k.m('painted_metal', '#8a4a34', { wear: 0.7, dirt: 0.6 });
@@ -109,4 +112,4 @@ export const build = place(async (k, { def }) => {
     k.light([-4.5, 2.6, -3.5], '#80b8e0', 5, 10, { pri: 16, glow: 0, motivate: false });
   }
   return { env: night ? { fog: { density: 0.0006 } } : { sun: { az: 300, el: 40 }, shadowRange: 40 } };
-});
+}

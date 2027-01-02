@@ -58,8 +58,8 @@ export const LIGHT = {
     lamps: 0.7, cool: 0.5,
     keys: [[[3.5, 5.5, -4.5], [0, 1.2, -7.5], '#fff0dc', 70, 14, { angle: 0.6, shadow: true, pri: 60 }], [[-3, 6.5, 6], [0, 1.5, 3], '#fff0dc', 80, 14, { angle: 0.55, shadow: true, pri: 50 }]],
   },
-  'roof@vegas_night': { env: { ...NIGHT, ambient: 0.24, exposure: 0.4, key: 0.06, charFill: 0.22, shotLight: { fill: 0.16, rim: 1.6, rimColor: '#58c8ff' } } },
-  'roof@vegas_day': { env: { ...VEGAS, exposure: -0.4, ambient: 0.55, shotLight: { fill: 0.3 } } },
+  'roof@vegas_night': { env: { ...NIGHT, ambient: 0.24, exposure: 0.4, key: 0.06, charFill: 0.22, shotLight: { fill: 0.16, rim: 1.6, rimColor: '#58c8ff' } }, rich: { fog: { density: 0.00035 } } },
+  'roof@vegas_day': { env: { ...VEGAS, exposure: -0.4, ambient: 0.55, shotLight: { fill: 0.3 } }, rich: { ambient: 0.42, exposure: -0.35, sun: { az: 105, el: 36, power: 4.8 }, fog: { density: 0.00022, color: '#a8bccc' }, haze: 0.0006 } },
 
   // ------------------------------------------------------------ morning
   'villa@villa_night': {

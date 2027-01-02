@@ -27,9 +27,9 @@ function detail() {
 }
 
 const HOOK = (orm, o, rich) => ({
-  key: 'obpack' + (rich ? 1 : 0),
-  uniforms: { obOrm: { value: orm }, obDet: { value: rich ? detail() : orm }, obK: { value: new THREE.Vector4(o.weave ?? 0.5, o.ao ?? 1, o.sheen ?? 0.25, o.gain ?? 1) } },
-  fhead: 'uniform sampler2D obOrm, obDet; uniform vec4 obK;',
+  key: 'obpack' + (rich ? 1 : 0) + (o.x ? o.x.key : ''),
+  uniforms: { obOrm: { value: orm }, obDet: { value: rich ? detail() : orm }, obK: { value: new THREE.Vector4(o.weave ?? 0.5, o.ao ?? 1, o.sheen ?? 0.25, o.gain ?? 1) }, ...o.x?.uniforms },
+  fhead: 'uniform sampler2D obOrm, obDet; uniform vec4 obK;' + (o.x?.fhead || ''),
   sample: `
 vec3 obM = texture2D(obOrm, vHgUv).rgb; sRough = obM.g; sMetal = obM.b; sOcc = mix(1.0, obM.r, obK.y);
 float obCloth = smoothstep(0.62, 0.8, obM.g) * (1.0 - obM.b);
@@ -39,7 +39,7 @@ ${rich ? `{ vec3 an = abs(transformNormalByInverseViewMatrix(sN, viewMatrix)); v
   age: 'foot *= 0.3; cav *= 0.4;',
   after: 'diffuseColor.rgb *= obK.w;',
   pre: 'hgLampK = mix(1.0, sOcc, 0.55);',
-  post: rich ? `{ float fr = pow(1.0 - saturate(dot(normal, geometryViewDir)), 4.0) * obCloth * obK.z; reflectedLight.indirectDiffuse += (reflectedLight.indirectDiffuse + reflectedLight.directDiffuse * 0.3) * fr * 2.0; }` : '',
+  post: (rich ? `{ float fr = pow(1.0 - saturate(dot(normal, geometryViewDir)), 4.0) * obCloth * obK.z; reflectedLight.indirectDiffuse += (reflectedLight.indirectDiffuse + reflectedLight.directDiffuse * 0.3) * fr * 2.0; }` : '') + (o.x?.post || ''),
 });
 
 function read(geo, fromThree, xform, M) { const g = fromThree(geo); xform(g, M); return g; }

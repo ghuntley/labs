@@ -1,4 +1,25 @@
 {
+ "city_tex": [
+  "Concrete034"
+ ],
+ "roof": [
+  "Metal009",
+  "Metal032",
+  "Wood049",
+  "barrel_03",
+  "blue_metal_plate",
+  "concrete_floor_02",
+  "granular_concrete",
+  "metal_toolbox",
+  "utility_box_01",
+  "utility_box_02"
+ ],
+ "roof_tex": [
+  "bitumen",
+  "concrete_floor_02",
+  "granular_concrete",
+  "white_stucco_02"
+ ],
  "villa": [
   "Fabric062",
   "Marble006",

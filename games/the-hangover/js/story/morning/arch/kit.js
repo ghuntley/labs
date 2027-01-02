@@ -624,6 +624,7 @@ export class Kit {
 
   // ---- finish
   done(api = {}) {
+    for (const f of this.late || []) f();
     this.flush(this.root);
     // stand-in extras of every crowd in the place share one mesh, unless a crowd moves on its own
     const groups = this.standIns || [], fixed = groups.filter(q => !q.o.roam);

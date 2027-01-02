@@ -107,7 +107,7 @@ export default {
       for (let i = 0; i < 4; i++) K.item(g, 'glass' + i, 'shot_glass', [8.45, 1.06, 0.1 + i * 0.25], { lie: false, scale: 1.4 });
       await g.cut(async () => {
         K.stage(g, { stu: [-1.6, 0, -4.6, K.PI], doug: [0.4, 0, -5.6, K.PI], phil: [1.9, 0, -4.2, K.PI] });
-        g.cam.shot({ from: [-2.5, 1.5, 3.5], at: [1.5, 2.2, -20], fov: 32, sec: 7, blur: 0.1, to: { from: [-1.5, 1.8, 1.5], at: [1.5, 1.5, -40] } });
+        g.cam.shot({ from: [-3.2, 1.7, 4.0], at: [1.5, 1.6, -20], fov: 34, sec: 7, blur: 0.1, to: { from: [-1.8, 2.3, 1.5], at: [1.5, 0.6, -40] } });
         await g.talk(['view.1'], { cam: false });
       });
       await g.reach('edge', 'Go to the edge', { r: 2.2 });
@@ -120,7 +120,7 @@ export default {
       await g.gather({
         tower: { at: 'edge2', label: 'Spot the little tower', solo: true, run: () => g.cut(async () => {
           K.stage(g, { stu: 'v1', doug: 'v2', phil: 'v3' });
-          g.cam.shot({ from: [-1.8, 1.8, -7.6], at: [-160, 20, -700], fov: 40, sec: 5, blur: 0, to: { fov: 28 } });
+          g.cam.shot({ from: [-1.8, 1.9, -7.6], at: [-150, 15, -700], fov: 36, sec: 5, blur: 0, to: { fov: 24 } });
           await g.talk(['view.3'], { cam: false });
         }) },
         lights: { at: 'edge3', label: 'Admire the lights', solo: true, run: () => g.cut(() => K.establish(g, [8, 2.5, -6], [150, -10, -600], [4, 4, -8], { sec: 3, fov: 45, look2: [250, 0, -600] })) },
@@ -186,7 +186,7 @@ export default {
         // Alan takes the stage against the skyline; his audience stands behind the lens.
         K.stage(g, { alan: [0, 0, -8.2, 0], doug: [-3.6, 0, -2.0], phil: [0.1, 0, -1.2], stu: [3.6, 0, -2.0] });
         for (const a of [c.doug, c.phil, c.stu]) a.turn(c.alan, true);
-        g.cam.orbit(c.alan, { a0: 0.15, a1: 0.5, r: 5, r1: 4.4, h: 1.35, up: 1.48, sec: 7, fov: 13, blur: 0.8, ease: 'linear', subject: c.alan });
+        g.cam.orbit(c.alan, { a0: -0.25, a1: 0.1, r: 5, r1: 4.4, h: 1.85, up: 1.45, sec: 7, fov: 14, blur: 0.8, ease: 'linear', subject: c.alan });
         c.alan.play('fist_pump', { upper: true });
         await g.talk('speech6', { cam: false });
         g.sound('applause', { vol: 0.25 });

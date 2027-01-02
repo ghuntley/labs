@@ -15,6 +15,7 @@ const DOORS = {
   closet: k => ({ m: k.m('wood_dark', '#4a2c1c'), handle: k.m('chrome') }),
   bath: k => ({ m: k.m('wood_dark', '#3a2418'), handle: k.m('chrome') }),
   steel: k => ({ m: k.m('painted_metal', '#7a4a3a', { wear: 0.6, dirt: 0.5 }), handle: k.m('steel'), panels: false }),
+  roof: k => ({ m: k.m('painted_metal', '#7a5a4c', { wear: 0.5, dirt: 0.5, local: true }), handle: k.m('steel'), panels: false }),
   chapel: k => ({ m: k.c('#f0ebe0', 'satin'), handle: k.m('gold') }),
   wood: k => ({ m: k.m('wood_light'), handle: k.m('steel') }),
 };
@@ -23,7 +24,15 @@ export function door(V, p) {
   const [w, h] = p.size || [1, 2.2], d = p.data || {}, root = new THREE.Group(), k = kitFor(V), st = (DOORS[d.style] || DOORS.wood)(k);
   const leaves = (d.double ? [-1, 1] : [-1]).map(s => {
     const lw = d.double ? w / 2 : w, hinge = new THREE.Group(); hinge.position.x = s * w / 2;
-    hinge.add(build(V, k => { doorLeaf(k, lw - 0.01, h, -s * lw / 2, { ...st, left: s > 0 }); if (d.style === 'steel') { k.box(k.m('steel'), lw * 0.7, 0.05, 0.08, -s * lw / 2, 1.0, 0.06); k.box(k.m('steel'), lw - 0.05, 0.25, 0.06, -s * lw / 2, 0.02, 0); } }));
+    hinge.add(build(V, k => { doorLeaf(k, lw - 0.01, h, -s * lw / 2, { ...st, left: s > 0 }); if (d.style === 'steel') { k.box(k.m('steel'), lw * 0.7, 0.05, 0.08, -s * lw / 2, 1.0, 0.06); k.box(k.m('steel'), lw - 0.05, 0.25, 0.06, -s * lw / 2, 0.02, 0); }
+      if (d.style === 'roof') {
+        const cx = -s * lw / 2, st2 = k.m('brushed_metal', '#8a8c8e', { dirt: 0.5 });
+        k.box(st2, lw - 0.06, 0.3, 0.058, cx, 0.02, 0, 0.004); k.box(st2, lw * 0.72, 0.06, 0.07, cx, 0.98, -0.07, 0.01);
+        for (const e of [-1, 1]) k.box(st2, 0.08, 0.1, 0.08, cx + e * lw * 0.36, 0.96, -0.06, 0.01);
+        k.box(st2, 0.2, 0.7, 0.06, cx + lw * 0.15, 1.3, 0, 0.005); k.box(k.c('#1a2024', 'gloss'), 0.14, 0.64, 0.064, cx + lw * 0.15, 1.33, 0, 0);
+        k.box(st2, 0.3, 0.07, 0.06, cx - lw * 0.25, h - 0.16, -0.055, 0.01);
+        for (const y of [0.3, 1.1, 1.9]) k.cyl(st2, 0.012, 0.12, cx - lw / 2, y, 0.03, { seg: 6 });
+      } }));
     root.add(hinge); return { hinge, s };
   });
   const sw = d.swing ?? 1;

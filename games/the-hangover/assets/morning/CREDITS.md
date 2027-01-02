@@ -13,6 +13,7 @@ image generation tool (sources and descriptions in `art2/gen/`). Lettering was d
 
 - Cardboard002 (ambientCG, CC0)
 - Carpet016 (ambientCG, CC0)
+- Concrete034 (ambientCG, CC0)
 - Fabric062 (ambientCG, CC0)
 - Marble006 (ambientCG, CC0)
 - Marble020 (ambientCG, CC0)

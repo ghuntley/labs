@@ -1,9 +1,11 @@
 // Outdoors: casino towers, the skyline, mountains, terrain and streets.
+// From `medium` up the city itself is built by skyline.js; what is here serves the lighter tiers.
 import * as THREE from '../../../../vendor/three.js';
 import { random } from '../../../core/math.js';
 import { canvas, canvasTex, text, SERIF, SANS } from './art.js';
 import { fbm, fbm2, ridged, noise2, dataTex, normalTex } from './mats.js';
 import { geo } from './kit.js';
+import * as S from './skyline.js';
 
 const PI = Math.PI, TAU = PI * 2;
 
@@ -75,6 +77,7 @@ export const FACADES = KEYS;
 
 // A tower block with a crown. Footprint w x d centred at x, z.
 export function tower(k, x, z, w, d, h, kind = 'cream', o = {}) {
+  if (S.richCity(k)) return S.tower(k, x, z, w, d, h, kind, o);
   const y = o.y || 0, f = facade(k, kind, o), night = o.night ?? k.night, trim = night ? k.glow(FAC[kind][0], 0.22, o.far) : k.c(o.trim || FAC[kind][0], o.far ? 'far' : 'matte');
   const neon = o.neon || '#ffcc66';
   k.at(x, y, z, o.ry || 0, () => {
@@ -104,6 +107,7 @@ export function tower(k, x, z, w, d, h, kind = 'cream', o = {}) {
 
 // The little lattice tower.
 export function lattice(k, x, y, z, h = 160, o = {}) {
+  if (S.richCity(k)) return S.lattice(k, x, y, z, h, o);
   const night = o.night ?? k.night, m = night ? k.glow('#ffb850', 1.8, o.far) : k.c('#6a5a48', 'far'), s = h / 160;
   const W = t => (2 + 26 * (1 - t) ** 2.6) * s;
   k.at(x, y, z, o.ry || 0.4, () => {
@@ -115,11 +119,13 @@ export function lattice(k, x, y, z, h = 160, o = {}) {
   });
 }
 export function pyramid(k, x, y, z, w = 180, o = {}) {
+  if (S.richCity(k)) { S.pyramid(k, x, y, z, w, o); if (o.night ?? k.night) beam(k, [x, y + w * 0.6, z], 900, 5, '#cfe0ff', 0.35); return; }
   const night = o.night ?? k.night, h = w * 0.6;
   k.cyl(k.c('#1a1c22', 'gloss'), w * 0.7, h, x, y, z, { r2: 0, seg: 4, ry: PI / 4 });
   if (night) { for (let i = 0; i < 4; i++) { const a = PI / 4 + i * PI / 2; k.rod(k.glow('#ffe0a0', 2, o.far), [x + Math.sin(a) * w * 0.7, y, z + Math.cos(a) * w * 0.7], [x, y + h, z], 0.8, 3); } beam(k, [x, y + h, z], 900, 6, '#cfe0ff', 0.5); }
 }
 export function needle(k, x, y, z, h = 300, o = {}) {
+  if (S.richCity(k)) return S.needle(k, x, y, z, h, o);
   const night = o.night ?? k.night, m = k.c('#d8d4cc', 'far');
   k.cyl(m, 9, h * 0.8, x, y, z, { r2: 6, seg: 10 });
   for (let i = 0; i < 3; i++) { const a = i * TAU / 3; k.rod(m, [x + Math.sin(a) * 22, y, z + Math.cos(a) * 22], [x + Math.sin(a) * 5, y + h * 0.6, z + Math.cos(a) * 5], 3, 5); }
@@ -128,6 +134,7 @@ export function needle(k, x, y, z, h = 300, o = {}) {
   if (night) { k.cyl(k.glow('#ff60c0', 3, o.far), 22.4, 3, x, y + h * 0.78 + 13, z, { seg: 16, open: true }); k.cyl(k.glow('#60c0ff', 3, o.far), 19, 2, x, y + h * 0.78 + 24, z, { seg: 16, open: true }); }
 }
 export function wheel(k, x, y, z, r = 70, o = {}) {
+  if (S.richCity(k)) return S.wheel(k, x, y, z, r, o);
   const night = o.night ?? k.night, m = night ? k.glow('#ff4080', 2.5, o.far) : k.c('#e8e8e8', 'far');
   k.at(x, y + r + 10, z, o.ry || 0, () => {
     k.torus(m, r, 1.2, 0, 0, 0, { rx: PI / 2, seg: 40 });
@@ -149,6 +156,7 @@ export function beam(k, from, len, r, color, a = 0.3, tilt = [0, 0]) {
 // Ground far below, sprinkled with lights at night.
 let gridTex;
 export function cityGround(k, night) {
+  if (S.richCity(k)) return S.ground(k, night);
   return k.custom('cityground' + night, T => {
     if (!gridTex) {
       const S = 512, A = canvas(S, S), E = canvas(S, S), a = A.getContext('2d'), e = E.getContext('2d'), r = random(3);
@@ -195,6 +203,7 @@ export function mountains(k, o = {}) {
 
 // The whole valley seen from height. `y` is street level (negative). The boulevard runs north from the origin.
 export function skyline(k, o = {}) {
+  if (S.richCity(k)) return S.skyline(k, o, beam);
   const y = o.y ?? -90, r = random(o.seed || 21), night = o.night ?? k.night, far = true, opt = { y, far, night };
   const dens = k.lite ? 0.3 : k.lo ? 0.6 : 1, ox = o.x || 0, oz = o.z || 0;
   k.in('far', () => {

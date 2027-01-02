@@ -392,7 +392,8 @@ export async function rich(k, { V, variant, def }) {
     key([3.5, 2.9, -4.5], [1.5, 1.0, 1.5], '#eef4ff', 18, 14, { angle: 0.85, pri: 25 });
     key([11.6, 2.4, -3.4], [8.8, 1.0, -2.4], '#f0f4ff', 18, 7, { shadow: true, pri: 30 });
     k.light([0, 3, 1.5], '#fff4e8', wreck ? 7 : 10, 14, { pri: 20 });
-    key([1.5, 0.6, -1.5], [0, 3.5, 1.5], '#fff0e0', 10, 10, { angle: 1.2, pri: 10, motivate: false }); // bounce off the sunlit floor k.down(0, 2.9, 7.5, '#fff0e0', 7, 7);
+    key([1.5, 0.6, -1.5], [0, 3.5, 1.5], '#fff0e0', 10, 10, { angle: 1.2, pri: 10, motivate: false }); // bounce off the sunlit floor
+    k.down(0, 2.9, 7.5, '#fff0e0', 7, 7);
     k.light([-6.2, 1.8, -1.0], '#ff9040', 4, 6); k.light([5.6, 2.2, 4.2], '#ff9a50', 5, 6);
     key([-10.2, 2.4, -1.6], [-10.5, 0.8, 2.5], '#eef4ff', 14, 9, { pri: 15 });
     k.light([-10, 2.7, 2], '#fff0e0', 5, 9); k.light([10, 2.7, 3], '#fff0e0', 9, 9); k.light([8.3, 2.6, -1.9], '#fff2e4', 8, 7, { pri: 20 });

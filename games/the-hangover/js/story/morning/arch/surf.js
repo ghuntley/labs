@@ -18,18 +18,22 @@ export function tex(k, path, o = {}) {
 export const preload = (k, list) => Promise.all(list.flatMap(p => (p.includes('/tex/') ? [tex(k, p), tex(k, p + '_n', { srgb: false, max: nmax(k) }), tex(k, p + '_h', { srgb: false, max: nmax(k) })] : [tex(k, p, { repeat: false })])));
 const nmax = k => (k.d >= 3 ? 1024 : k.d === 2 ? 512 : 256);
 
-const HOOK = (u, o) => ({
-  key: 'obsurf' + (o.glow ? 'g' : ''),
-  uniforms: u,
-  fhead: 'uniform sampler2D obH; uniform vec4 obS; uniform vec3 obGlow;',
-  sample: `vec3 obM = textureGrad(obH, sUv, sGx, sGy).rgb; sOcc = mix(1.0, obM.g, obS.z); sRough = clamp(obS.x + (obM.b - 0.5) * obS.y, 0.03, 1.0); sH = obM.r; sCrest = obM.r;`,
-  emit: o.glow ? 'totalEmissiveRadiance += diffuseColor.rgb * obGlow;' : '',
+// Broad mottling in world space that hides the repeat of a tiled scan.
+const MACRO = `{ float mq = texture2D(hgNoise, vHgW.xz * 0.043 + vHgW.y * 0.031).r, mq2 = texture2D(hgNoise, vHgW.zx * 0.17 + vHgW.y * 0.11).g; diffuseColor.rgb *= 1.0 + ((mq - 0.5) * 1.4 + (mq2 - 0.5) * 0.6) * obS.w; }`;
+const HOOK = (u, o, x) => ({
+  key: 'obsurf' + (o.glow ? 'g' : '') + (o.macro ? 'm' : '') + (x ? x.key : ''),
+  uniforms: x ? { ...u, ...x.uniforms } : u,
+  fhead: 'uniform sampler2D obH; uniform vec4 obS; uniform vec3 obGlow;' + (x?.fhead || ''),
+  sample: `vec3 obM = textureGrad(obH, sUv, sGx, sGy).rgb; sOcc = mix(1.0, obM.g, obS.z); sRough = clamp(obS.x + (obM.b - 0.5) * obS.y, 0.03, 1.0); sH = obM.r; sCrest = obM.r;` + (o.macro ? MACRO : '') + (x?.sample || ''),
+  emit: (o.glow ? 'totalEmissiveRadiance += diffuseColor.rgb * obGlow;' : '') + (x?.emit || ''),
+  post: x?.post || '',
 });
 
-// o: { tile (m), color, rough, spread, relief, bump, kind, wear, dirt, glow: [r,g,b] | k, avg, ao, coat, double, vc, opacity }
-export function surf(k, path, o = {}) {
+// o: { tile (m), color, rough, spread, relief, bump, kind, wear, dirt, glow: [r,g,b] | k, avg, ao, coat, double, vc, opacity, macro }
+// x: extra shader code { key, uniforms, fhead, sample, emit, post }, such as strips() returns.
+export function surf(k, path, o = {}, x) {
   if (k.lite || !k.real) return k.m(o.fallback || 'plaster', o.avg || o.color || '#8a8078');
-  const key = `surf:${path}:${JSON.stringify(o)}`;
+  const key = `surf:${path}:${JSON.stringify(o)}${x ? x.key + (x.id || '') : ''}`;
   const tile = o.tile || 2;
   return k.custom(key, T => {
     const H = hold(), P = { color: o.color || '#ffffff', map: H.c, normalMap: H.n, roughness: o.rough ?? 0.6, metalness: o.metal || 0, vertexColors: !!o.vc };
@@ -38,9 +42,9 @@ export function surf(k, path, o = {}) {
     if (o.double) m.side = T.DoubleSide;
     if (o.opacity !== undefined) { m.transparent = true; m.opacity = o.opacity; m.depthWrite = false; }
     const g = o.glow === undefined ? [0, 0, 0] : Array.isArray(o.glow) ? o.glow : [o.glow, o.glow, o.glow];
-    const u = { obH: { value: H.h }, obS: { value: new T.Vector4(o.rough ?? 0.6, o.spread ?? 0.6, o.ao ?? 1, 0) }, obGlow: { value: new T.Vector3(...g) } };
+    const u = { obH: { value: H.h }, obS: { value: new T.Vector4(o.rough ?? 0.6, o.spread ?? 0.6, o.ao ?? 1, o.macro || 0) }, obGlow: { value: new T.Vector3(...g) } };
     m.userData.avg = new T.Color(o.avg || '#7a7068'); m.userData.u = u;
-    const t = { kind: o.kind || 'plain', wear: o.wear ?? 0.4, dirt: o.dirt ?? 0.4, hook: HOOK(u, o), ...(o.treat || {}) };
+    const t = { kind: o.kind || 'plain', wear: o.wear ?? 0.4, dirt: o.dirt ?? 0.4, hook: HOOK(u, o, x), ...(o.treat || {}) };
     for (const f of ['scatter', 'trans', 'scatterColor', 'imperfections', 'dust', 'reflect', 'clip', 'wearColor', 'dirtColor']) if (o[f] !== undefined) t[f] = o[f];
     if (o.relief) { t.relief = o.relief; t.height = `assets/${path}_h.webp`; }
     k.R.treat(m, t);
@@ -63,6 +67,8 @@ export function sheet(k, path, cells, o = {}) {
     const h = k.custom(`sheet:${path}:${key}`, T => {
       let m;
       if (kind === 'lit') m = new T.MeshBasicMaterial({ vertexColors: true, fog: o.fog ?? true, map: hold().c });
+      else if (kind === 'neon') m = new T.MeshBasicMaterial({ vertexColors: true, fog: false, map: hold().c, transparent: true, depthWrite: false, blending: T.AdditiveBlending });
+      else if (kind === 'soft') m = new T.MeshBasicMaterial({ vertexColors: true, fog: o.fog ?? true, map: hold().c, transparent: true, depthWrite: false });
       else {
         m = new T.MeshStandardMaterial({ map: hold().c, vertexColors: true, roughness: { matte: 0.85, satin: 0.5, gloss: 0.22, cut: 0.7, leaf: 0.6, decal: 0.8 }[kind] ?? 0.7 });
         if (glow) { m.emissive.set(0xffffff); m.emissiveIntensity = glow; m.emissiveMap = hold().c; }
@@ -73,7 +79,7 @@ export function sheet(k, path, cells, o = {}) {
       const set = t => { if (!t) return; m.map = t; if (glow && m.emissiveMap) m.emissiveMap = t; };
       map ? set(map) : waiting.push(set);
       m.userData.avg = new T.Color(0.3, 0.28, 0.26);
-      if (kind !== 'lit' && kind !== 'decal' && k.real) k.R.treat(m, kind === 'leaf' ? { kind: 'foliage', scatter: 0.6, wear: 0, dirt: 0, edges: false, sway: !!o.sway } : { kind: 'paper', wear: 0, dirt: 0.15, edges: false, ...(o.treat || {}) });
+      if (!m.isMeshBasicMaterial && kind !== 'decal' && k.real) k.R.treat(m, kind === 'leaf' ? { kind: 'foliage', scatter: 0.6, wear: 0, dirt: 0, edges: false, sway: !!o.sway } : { kind: 'paper', wear: 0, dirt: 0.15, edges: false, ...(o.treat || {}) });
       return m;
     }, { vc: true, noShadow: kind === 'decal' || kind === 'lit' });
     mats.set(key, h); return h;
@@ -149,4 +155,20 @@ export function backdrop(k, path, o = {}) {
     }
   }
   k.in('far_view', () => k.put(picture(k, path, { lit: o.lit ?? 1, color: o.color, double: true, max: o.max }), g.done()));
+}
+
+// Light cast by straight strips of lamps, worked out per pixel so that long coves and kerbs glow evenly.
+// list: [{ a: [x,y,z], b: [x,y,z], color, k, reach }]. Returns extra shader code for surf() and packOpts.
+export function strips(list, id = '') {
+  const n = list.length, V4 = (v, w) => new THREE.Vector4(v[0], v[1], v[2], w);
+  return {
+    key: 'st' + n, id,
+    uniforms: { obA: { value: list.map(s => V4(s.a, s.reach || 1.5)) }, obB: { value: list.map(s => V4(s.b, 0)) }, obC: { value: list.map(s => { const c = new THREE.Color(s.color).multiplyScalar(s.k ?? 1); return new THREE.Vector3(c.r, c.g, c.b); }) } },
+    fhead: `uniform vec4 obA[${n}], obB[${n}]; uniform vec3 obC[${n}];`,
+    post: `{ vec3 wN = transformNormalByInverseViewMatrix(normal, viewMatrix); vec3 acc = vec3(0.0);
+  for (int i = 0; i < ${n}; i++) { vec3 ab = obB[i].xyz - obA[i].xyz; float t = clamp(dot(vHgW - obA[i].xyz, ab) / dot(ab, ab), 0.0, 1.0);
+    vec3 d = obA[i].xyz + ab * t - vHgW; float l = length(d); float f = obA[i].w * obA[i].w / (l * l + obA[i].w * obA[i].w * 0.15);
+    acc += obC[i] * f * (0.25 + 0.75 * saturate(dot(wN, d / max(l, 1e-3)) * 0.8 + 0.2)) * (1.0 - smoothstep(obA[i].w * 3.0, obA[i].w * 6.0, l)); }
+  reflectedLight.directDiffuse += acc * material.diffuseContribution * mix(1.0, sOcc, 0.7); }`,
+  };
 }
