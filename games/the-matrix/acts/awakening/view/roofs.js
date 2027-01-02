@@ -1,4 +1,4 @@
-import { THREE, load, take, node, lights, view, halo, pool, beam, aimBeam, damp, glows, gain, lux, dome, gfxStub, rng, full, lean, leanEnv, pools, meshes } from './kit.js';
+import { THREE, load, take, node, lights, view, halo, pool, beam, aimBeam, damp, glows, gain, lux, dome, gfxStub, rng, full, lean, leanEnv, pools, meshes, shaft as volume, shafts, lampCone } from './kit.js';
 import { nightCity } from './city.js';
 import { canyonLight } from './canyon.js';
 
@@ -60,7 +60,22 @@ export async function build(ctx) {
   ];
   const SL = lights(ctx, stage); SL.forEach(l => l.set(0));
   const L = lights(ctx, [...fixed, ...(rich ? (lean(q) ? accents.filter((a, i) => i % 2 === 0) : accents) : accents.slice(0, 1)).map(a => ({ pos: a.p, color: a.c, intensity: a.i, range: 13 }))]);
-  const shaft = aimBeam(beam(0x60c0c0, 8, 0.9, 1.8, 0.3), [wx, wy, wz + 0.3], [2.5, -6, 213]); root.add(shaft);
+  let shaft;
+  if (rich && q.detail > 0) shaft = volume(ctx, { pos: [wx + 0.2, wy + 0.2, wz + 0.3], target: [4.6, -6, 213.5], size: [1.8, 1.8], color: 0x60c0c0, intensity: 1.3, soft: 0.6, spread: 1.5, falloff: 0.8 });
+  else { const m = aimBeam(beam(0x60c0c0, 8, 0.9, 1.8, 0.3), [wx, wy, wz + 0.3], [2.5, -6, 213]); root.add(m); shaft = { set: k => { m.visible = k > 0; } }; }
+  // Light in the air over the lit skylights and under the hut lamps nearest the camera. A few volumes travel between them.
+  const glades = [...LY.obst.filter(o => o[5] === 'sky' && (Math.trunc(o[0]) + Math.trunc(o[1])) % 2).map(o => { const y = yAt(o[0], o[1]); return { type: 'cone', pos: [o[0], y + 0.5, o[1]], target: [o[0] + 0.3, y + 5, o[1] + 0.2], r0: 1.1, radius: 2.2, color: 0xffb870, intensity: 3, soft: 0.9, falloff: 1.8, noise: 0.4 }; }),
+    ...lamps.map(p => lampCone(p[0], p[1], p[2], { to: p[1] - 2.4, r0: 0.12, radius: 1.3, color: 0xffc890, k: 0.35 }))];
+  const rovers = shafts(ctx, glades.slice(0, 4)).map((r, i) => ({ r, at: glades[i] }));
+  const rove = cam => {
+    const near = glades.map(d => [Math.hypot(d.pos[0] - cam.x, d.pos[2] - cam.z), d]).filter(e => e[0] < 40).sort((a, b) => a[0] - b[0]).slice(0, rovers.length).map(e => e[1]);
+    const fresh = near.filter(d => !rovers.some(v => v.at === d));
+    for (const v of rovers) {
+      if (!near.includes(v.at)) { if (!fresh.length) { v.r.set(0); continue; } v.at = fresh.pop(); v.r.v.set(v.at); }
+      v.r.v.intensity = v.at.intensity;
+    }
+  };
+  const escRays = shafts(ctx, E.lamps.slice(0, 2).map(([x, y]) => { const p = onWall(x, y - 0.1, 0.7); return lampCone(p[0], p[1], p[2], { to: p[1] - 3.5, r0: 0.1, radius: 1.4, color: 0xffd8b0, k: 0.4 }); }));
   let k = 1;
   return view(ctx, { props: { glass },
     tick(dt, rdt, g, s, t) {
@@ -71,13 +86,14 @@ export async function build(ctx) {
         street.set(1.4, 0.8 + (s.chasm || 0) * 3.2);
       }
       for (const p of veil) { p.visible = nearC; p.material.opacity = p.userData.o * gain(R); }
-      const up = s.escape || 0; for (const l of SL) l.set(up);
-      if (esc.userData.cast !== !!up) { esc.userData.cast = !!up; esc.traverse(o => { if (o.isMesh && /esciron/.test(o.material.name)) o.castShadow = !!up; }); }
+      const lit = s.escape || 0; for (const l of SL) l.set(lit); for (const r of escRays) r.set(lit);
+      if (rovers.length) rove(cam);
+      if (esc.userData.cast !== !!lit) { esc.userData.cast = !!lit; esc.traverse(o => { if (o.isMesh && /esciron/.test(o.material.name)) o.castShadow = !!lit; }); }
       city.userData.tick(t); gl.material.uniforms.k.value = gain(R);
       if (!rich && L[4]) { const c = V.camera.position; let best = accents[0], bd = 1e9; for (const a of accents) { const d = (a.p[0] - c.x) ** 2 + (a.p[2] - c.z) ** 2; if (d < bd) { bd = d; best = a; } } L[4].move(best.p); }
       const p = g.props.get('glass'), on = p && p.visible && !p.broken;
       k = damp(k, on ? (s.beacon ? 1.5 : 1) : 0, 6, rdt || 1); L[2].set(k); gh.material.opacity = 0.35 * k; glow.visible = gh.visible = on;
-      shaft.visible = !on;
+      shaft.set(on ? 0 : 1);
     },
     dispose() { street.dispose(); } });
 }

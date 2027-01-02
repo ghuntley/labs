@@ -107,6 +107,6 @@ export default {
   emitters: [{ fx: 'steam', pos: [-5, 1.2, 20] }, { fx: 'steam', pos: [-49, 1.7, 16] }, { fx: 'steam', pos: [7, 0.7, 106] }, { fx: 'steam', pos: [-2, 1.2, 127] }],
   env: { interior: false, sky: { type: 'night', zenith: '#050a0a', horizon: '#24382f', glow: '#7a6a48', gain: 0.7 }, fog: { density: 0.0035, color: '#16241f', falloff: 0.01, height: -30 }, wind: [1, 0, 0.4], wet: 0.45,
     sun: { dir: [0.5, 0.6, 0.6], color: '#8cc8c0', intensity: 0.8 }, ambient: { sky: '#4a7068', ground: '#2a241c', intensity: 0.6 },
-    vol: { density: 0.004, lights: 0.6 }, autoExposure: [-0.3, 1.2], key: 0.085, windows: 0.12, windowGlow: 1.1, far: 2400 },
+    vol: { density: 0.004, lights: 0.6 }, autoExposure: [-0.3, 1.2], key: 0.085, windows: 0.12, windowGlow: 1.1, far: 2400, finish: { imperfect: 1, weather: 1.25, wear: 1.2, damp: 0.8, dust: 0.6 } },
   layout: { roofs: ROOFS, obst: OBST, clutter: CLUTTER, route: ROUTE, tanks: TANKS, ground: GROUND, stair: STAIR, escape: ESCAPE, canyon: CANYON },
 };

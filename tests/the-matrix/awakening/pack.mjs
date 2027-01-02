@@ -69,7 +69,7 @@ for (const f of process.argv.slice(2)) {
   if (!process.env.NOFOLD) fold(doc);
   for (const mesh of doc.getRoot().listMeshes()) for (const p of mesh.listPrimitives()) {
     const m = p.getMaterial();
-    if (m && !m.getName().startsWith('lib_') && !m.getBaseColorTexture() && !m.getEmissiveTexture()) p.setAttribute('TEXCOORD_0', null);
+    if (m && !m.getName().startsWith('lib_') && !m.getBaseColorTexture() && !m.getEmissiveTexture() && !m.getExtras().surf) p.setAttribute('TEXCOORD_0', null);
     else { const uv = p.getAttribute('TEXCOORD_0'); if (uv) { const a = uv.getArray(); for (let i = 0; i < a.length; i++) a[i] = Math.round(a[i] * 512) / 512; } }
   }
   await doc.transform(prune({ keepLeaves: true, keepAttributes: true, keepExtras: true, keepSolidTextures: true }), weld(), reorder({ encoder: MeshoptEncoder }), quantize({ pattern: /^NORMAL$/, quantizeNormal: 8, cleanup: true }));

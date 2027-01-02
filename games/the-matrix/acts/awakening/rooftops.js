@@ -1,5 +1,5 @@
 import lines from './lines/rooftops.js';
-import { A, frame, begin, hold, q, hero, scene, seat, stand, npc, shot, cover, qte, reveal, drive, follow, diff, clamp, lerp, scrub, mood, sfx, chatter, aside, tallness, aspectOf, HOTEL_NIGHT, fitFov, roomBox } from './lib.js';
+import { A, frame, begin, hold, q, hero, scene, seat, stand, npc, shot, cover, qte, reveal, drive, follow, diff, clamp, lerp, scrub, mood, sfx, chatter, aside, tallness, aspectOf, HOTEL_NIGHT, fitFov, roomBox, softLens } from './lib.js';
 import { overlay, climb, lookAround, struggle, timing, spots } from './play.js';
 import { chase } from './run.js';
 import { ROUTE, ESCAPE, STAIR, GROUND } from './sets/roofs.js';
@@ -51,7 +51,7 @@ export default {
       g.cam.drive(c => {
         const u = clamp((t2.pos[1] - ESCAPE.y) / 8, 0, 1), y = t2.pos[1];
         c.pos = [lerp(-99.3, -99.8, u), y + lerp(2.3, 1.6, u), lerp(16.0, 15.6, u)];
-        c.look = [lx, y + 0.9, lerp(11.3, 12, tall)]; c.fov = fitFov(54, 2.6, 5, aspectOf(g)); c.roll = 0.06; c.aperture = 0.03;
+        c.look = [lx, y + 0.9, lerp(11.3, 12, tall)]; c.fov = fitFov(54, 2.6, 5, aspectOf(g)); c.roll = 0.06; softLens(c);
       });
       // Gunfire from the window below hurries the climb.
       let ft = 1.5; const stop = g.every(dt => { ft -= dt; if (ft <= 0) { ft = 1.2 + g.rand(); const to = [-96.3, t2.pos[1] + 1 + g.rand(), 12 + (g.rand() - 0.5) * 2]; g.fx('sparks', { pos: to }); sfx(g, 'pistol', { vol: 0.5 }); sfx(g, 'ricochet', { vol: 0.5 }); } });
@@ -66,7 +66,7 @@ export default {
       const C = [1, 2, 3].map(i => { const c = armed(g, 'cop' + i, [-95.5, 1, 12, Math.PI / 2], i); c.show(false); return c; });
       await scene(g, async () => {
         tr.run([-86, 1, 12], { direct: true });
-        await shot(g, [-83, 4.2, 13], [-92, 2, 12], { fov: 45, dur: q(g, 2), to: { pos: [-81, 3.4, 12.5] }, track: tr, trackUp: 1.1, aperture: 0 });
+        await shot(g, [-83, 4.2, 13], [-92, 2, 12], { fov: 45, dur: q(g, 2), to: { pos: [-81, 3.4, 12.5] }, track: tr, trackUp: 1.1, aperture: 'wide' });
         br.show(); br.place([-95.4, 1, 13, Math.PI / 2]); C[0].show(); C[0].place([-95.2, 1, 11.4, Math.PI / 2]);
         frame(g, C[0], 'ms', { at: [-92.3, 1.6, 12.6], h: 1.6, x: -0.2 }); await g.say('chase.1');
       });
@@ -96,18 +96,18 @@ export default {
         const roll = lerp(1.45, 0.15, tallness(aspectOf(g)));
         g.cam.drive(c => {
           const u = clamp((tr.pos[2] - 150) / 20, 0, 1), p = tr.pos;
-          c.pos = [p[0] + 1.7, p[1] + 3.3, p[2] + lerp(1.3, -1.3, u)]; c.look = [p[0], p[1] + 0.85, p[2] + 0.3]; c.fov = 58; c.roll = roll; c.aperture = 0.04;
+          c.pos = [p[0] + 1.7, p[1] + 3.3, p[2] + lerp(1.3, -1.3, u)]; c.look = [p[0], p[1] + 0.85, p[2] + 0.3]; c.fov = 58; c.roll = roll; softLens(c);
         });
         await fly; st.lit = null; st.chasm = 0; g.slowmo(1); g.cam.roll = 0; g.music('chase', { level: 0.8 });
         shot(g, [6, -2.5, 176.5], [3, -2.3, 171.5], { fov: 45, aperture: 0.1 }); g.sfx('land_hard'); g.fx('land_dust', { pos: [...tr.pos], scale: 1.5 }); g.shake(0.4);
         tr.anim('roll'); await g.leap(tr, [3, -3, 174], 0.7); tr.mode = 'ground';
         C.forEach((c, i) => c.place('cop' + (i + 1)));
         const br = npc(g, 'brown', 'brown', [4, 0, 140, 0]);
-        shot(g, [8, 1.6, 153], [4, 1.4, 148], { fov: 40, aperture: 0 });
+        shot(g, [8, 1.6, 153], [4, 1.4, 148], { fov: 40, aperture: 0.15 });
         await br.run([4, 0, 149.6], { speed: 9, direct: true });
         st.chasm = 0.8; st.lit = { who: 'brown', h: 2.4, key: 1.8, rim: 3.2, color: '#ffe0c0', ang: 40, el: 20 }; br.anim('leap', { dur: 1.8, hold: true });
         // Alongside and a little above, with the lit street and facades behind him.
-        g.cam.drive(c => { const u = clamp((br.pos[2] - 150) / 20, 0, 1); c.pos = [br.pos[0] + 3.2, br.pos[1] + 3.6, br.pos[2] + lerp(2.5, -1, u)]; c.look = [br.pos[0], br.pos[1] + 1.1, br.pos[2]]; c.fov = 50; c.roll = 0; c.aperture = 0.04; });
+        g.cam.drive(c => { const u = clamp((br.pos[2] - 150) / 20, 0, 1); c.pos = [br.pos[0] + 3.2, br.pos[1] + 3.6, br.pos[2] + lerp(2.5, -1, u)]; c.look = [br.pos[0], br.pos[1] + 1.1, br.pos[2]]; c.fov = 50; c.roll = 0; softLens(c); });
         await g.leap(br, [4, -3, 170.5], 1.8, { arc: 4.5 }); br.anim('roll'); g.sfx('land_hard', { pos: br.pos }); st.chasm = 0; st.lit = null;
         await boast; frame(g, C[1], 'ms', { ang: 25, el: -8, clip: false, h: 1.3 }); C.forEach(c => c.emote('surprise')); await g.say('leap.1');
       });
@@ -134,11 +134,11 @@ export default {
         g.slowmo(0.5, 0, { now: true }); g.sfx('whoosh_heavy'); tr.anim('dive', { dur: 1.1, hold: true });
         st.lit = { who: 'trinity', h: 2, key: 1.1, rim: 2.4, color: '#ffd8b0', ang: 50, el: 15 };
         const roll = lerp(-0.9, -0.15, tallness(aspectOf(g)));
-        g.cam.drive(c => { c.pos = [tr.pos[0] - 2.4, tr.pos[1] + 1.4, tr.pos[2] - 2.2]; c.look = [tr.pos[0], tr.pos[1] + 1, tr.pos[2] + 1.5]; c.fov = 55; c.roll = roll; c.aperture = 0; });
+        g.cam.drive(c => { c.pos = [tr.pos[0] - 2.4, tr.pos[1] + 1.4, tr.pos[2] - 2.2]; c.look = [tr.pos[0], tr.pos[1] + 1, tr.pos[2] + 1.5]; c.fov = 55; c.roll = roll; softLens(c); });
         await g.leap(tr, [2, -0.6, 207.6], 1.1, { arc: 1.5, stay: true });
         g.slowmo(1); g.cam.roll = 0; st.beacon = 0; mood(g, INSIDE);
         g.prop('glass').destroy({ dir: [0, 0, 1], force: 8 }); g.sfx('glass_break'); g.sfx('wood_break'); g.shake(0.8); g.freeze(0.08);
-        shot(g, [5.5, 2.5, 216.5], [2, -3, 211], { fov: 65, aperture: 0 });
+        shot(g, [5.5, 2.5, 216.5], [2, -3, 211], { fov: 65, aperture: 'wide' });
         tr.anim('roll', { dur: 1 }); await g.leap(tr, [0, -3, 212], 0.5, { arc: 0.3, stay: true }); g.sfx('body_fall');
         await g.leap(tr, [2, -6, 213.5], 0.6, { arc: 0.4, stay: true }); g.sfx('body_fall'); g.shake(0.4);
         tr.stopAnim(); tr.pose('down'); tr.yaw = Math.PI; await hold(g, 0.6);
@@ -154,7 +154,7 @@ export default {
       tr.hold('pistol'); tr.hold('pistol', 'handL'); tr.aim = { to: STAIR.win, w: 1 }; tr.effect('blood', 0.3); tr.emote('pain', 0.6);
       g.emit('dust_motes', { pos: [2, -2, 210], size: [3, 4, 4] });
       const eye = [2.6, -5.6, 214.6];
-      await scene(g, async () => { tr.show(false); shot(g, eye, STAIR.win, { fov: 50, dur: 2, to: { fov: 44 }, aperture: 0 }); g.sfx('breath'); await hold(g, 1.2); }, { keep: true });
+      await scene(g, async () => { tr.show(false); shot(g, eye, STAIR.win, { fov: 50, dur: 2, to: { fov: 44 }, aperture: 'wide' }); g.sfx('breath'); await hold(g, 1.2); }, { keep: true });
       // Cover the window until it is clear nobody followed.
       await lookAround(g, eye, Math.PI + 0.25, [{ at: STAIR.win, label: 'Hold your aim on the window', r: 0.2 }], { label: 'Cover the window', limit: 0.8, pitch: 0.3, dwell: 1.6, fov: 50 });
       tr.show();
@@ -177,7 +177,7 @@ export default {
         reveal(g, 0.4); tr.place([8.6, 0, -0.3, -0.8]); tr.walk([7.4, 0, 2.5], { direct: true });
         await shot(g, [8.6, 1.5, -3.2], [7.6, 1.4, 4], { fov: 42, dur: q(g, 1.8), aperture: 0.2 });
         g.sfx('skid'); g.sfx('engine'); truck.set({ pos: [-7, 0, 96], yaw: Math.PI });
-        shot(g, [3.5, 1.0, 70], [-3, 2.2, 84], { fov: 45, aperture: 0 });
+        shot(g, [3.5, 1.0, 70], [-3, 2.2, 84], { fov: 45, aperture: 'wide' });
         await drive(g, truck, [[-6, 0, 86], [-3, 0, 80], [0, 0, 76]], 10, { from: 8 });
         st.ring = 1; g.sfx('phone_ring', { pos: BOOTH });
         truck.set({ pos: [-1, 0, 110], yaw: Math.PI }); shot(g, [3.2, 1.5, 57.5], [5.8, 1.4, 62], { fov: 34, dur: 1.6, to: { fov: 26 } }); await hold(g, 1.3);
@@ -208,7 +208,7 @@ export default {
         truck.to({ pos: [5.2, 0, 67] }, 1.3, t => t); st.head = 0.3; g.tween(1.3, u => { st.glare = u; g.grade({ exposure: u * u * 1.2, whiteout: u ** 4 * 0.8 }, true); });
         await hold(g, 1.2); g.fx('jack_out', { actor: tr, dur: 0.5 }); g.sfx('jack_out'); g.after(0.1, () => tr.show(false));
         g.grade({ exposure: 0, whiteout: 0 }, true); g.flash(1);
-        shot(g, [-4, 2, 52], [6, 1.2, 62], { fov: 50, aperture: 0 });
+        shot(g, [-4, 2, 52], [6, 1.2, 62], { fov: 50, aperture: 'wide' });
         g.prop('booth').destroy({ dir: [0.6, 0.2, -1], force: 14 }); g.sfx('crash'); g.sfx('glass_break'); g.sfx('wall_break'); g.shake(1);
         g.fx('debris', { pos: [6, 1, 62], scale: 3, surface: 'brick' }); g.fx('sparks', { pos: [6, 1, 62], scale: 2 }); g.fx('smoke_puff', { pos: [6, 1, 62], scale: 2 });
         await truck.to({ pos: [5.6, 0, 64.5], yaw: Math.PI - 0.4 }, 0.35); g.prop('wreck').show(); st.glare = 0.3;

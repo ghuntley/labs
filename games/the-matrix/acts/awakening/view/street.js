@@ -1,4 +1,4 @@
-import { THREE, load, lights, view, pools, haze, rain, fxStub, gfxStub, backdrop, crowd, rng, flashK, glows, gain, scatter, dome, feed, lean, byTier, thinReflections, meshes } from './kit.js';
+import { THREE, load, lights, view, pools, haze, rain, fxStub, gfxStub, backdrop, crowd, rng, flashK, glows, gain, scatter, dome, feed, lean, byTier, thinReflections, meshes, shafts, lampCone } from './kit.js';
 import { garage } from './vehicles.js';
 import { nightCity } from './city.js';
 
@@ -81,6 +81,12 @@ export async function build(ctx) {
     }
     gl = glows(G); root.add(gl, pools(P));
   }
+  // Light in the air: under the nearest lamps and out of the entrance.
+  if (day) shafts(ctx, [{ pos: [-14, 34, -8], target: [4, 0, 4], size: [7, 5], color: 0xf0f4e8, intensity: 3, density: 0.08, soft: 1, falloff: 0.6 }, { pos: [16, 30, -9], target: [30, 0, 3], size: [6, 5], color: 0xf0f4e8, intensity: 2.5, density: 0.08, soft: 1, falloff: 0.6 }]);
+  else shafts(ctx, [
+    laf ? { pos: [0, 3.9, 8.4], target: [0, 0, 7.6], size: [7, 2.6], color: 0xffc890, intensity: 1.2, soft: 0.9, spread: 1.3 } : { pos: [0, 2.95, 9.2], target: [0, 0, 8.2], size: [2.4, 1.1], color: 0xffd8a0, intensity: 1.5, soft: 0.9, spread: 1.5 },
+    lampCone(18, 6.2, 4.6), lampCone(-18, 6.2, 4.6), lampCone(-9, 6.2, -4.6), lampCone(27, 6.2, -4.6), lampCone(-27, 6.2, -4.6),
+  ]);
   // Keep the stretch in front of the entrance clear for the arrest.
   const peds = day ? crowd(ctx, byTier(q, [20, 20, 18, 30, 30]), { shadow: !cheap, kind: 'business', seed: 4, lanes: [{ a: [-45, 0, -8], b: [45, 0, -8], w: 2.4 }, { a: [-45, 0, 8.3], b: [-6, 0, 8.3], w: 2 }, { a: [7, 0, 8.3], b: [45, 0, 8.3], w: 2 }] }) : null;
   const mir = day ? bikeMirror(ctx) : null;

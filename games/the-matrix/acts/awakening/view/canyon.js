@@ -60,12 +60,12 @@ vec3 awShop(float i){ float h=awH(i); return h<.35? vec3(.55,1.,.8) : h<.7? vec3
   const apply = src => {
     if (!src?.isMeshStandardMaterial || src.transparent || /^scr_|^glow/.test(src.name)) return src;
     if (done.has(src)) return done.get(src);
-    const m = src.userData.mx && R.cloneMaterial ? R.cloneMaterial(src) : src.clone();
+    const m = src.userData.mx && R.cloneMaterial ? R.cloneMaterial(src) : src.clone(), inner = src.awHook;
     m.onBeforeCompile = sh => {
-      Object.assign(sh.uniforms, U);
+      inner?.(sh); Object.assign(sh.uniforms, U);
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + PARS).replace('#include <lights_fragment_begin>', '#include <lights_fragment_begin>\n' + BODY);
     };
-    m.customProgramCacheKey = () => 'awk-canyon';
+    m.customProgramCacheKey = () => (inner ? 'awk-canyon|awDetail' : 'awk-canyon');
     done.set(src, m); return m;
   };
   return {

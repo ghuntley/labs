@@ -1,4 +1,4 @@
-import { THREE, asset, take, pool, beam, flare, state, damp, full, gain, lux, clamp, own } from './kit.js';
+import { THREE, model, take, pool, beam, flare, state, damp, full, gain, lux, clamp, own } from './kit.js';
 import { pointOf } from './rig.js';
 
 // Dressing for the shared hotel set on the night of the opening. Bound to a temporary prop, so it leaves with the beat.
@@ -7,7 +7,7 @@ import { pointOf } from './rig.js';
 // stage {at, k} (key and wall wash that travel with the camera for the frozen kick).
 export async function dress(V) {
   const g = V.g, R = V.R, st = state(g), root = new THREE.Group(); root.userData.fixed = true;
-  const M = await R.loadModel(asset('hotel303.glb'));
+  const M = await model(R, 'hotel303');
   const B = st.room, real = !!g.setDef.anchors.room_back, rich = full(R);
   const put = (n, x, y, z, yaw = 0) => { const o = take(M, n); o.position.set(x, y, z); o.rotation.y = yaw; root.add(o); return o; };
   let boards = null;
@@ -70,6 +70,10 @@ export async function dress(V) {
   const key = B && st.bulb ? mkLight({ type: 'spot', pos: [0, 2, 0], target: [0, 1, 1], color: 0xe8f0e0, intensity: 0, range: 10, angle: 0.5, penumbra: 0.7, radius: 0.08, shadow: V.q.detail > 1, volumetric: 0, priority: 6, specular: 0.8, fxShare: 0 }, 0) : null;
   const wallK = B && st.bulb ? mkLight({ type: 'spot', pos: [0, 2, 0], target: [0, 1, 1], color: 0x90d0d0, intensity: 0, range: 9, angle: 0.7, penumbra: 1, only: 'world', volumetric: 0, priority: 5, fxShare: 0 }, 5) : null;
 
+  // Cold light slanting in from the east side, and down the corridor.
+  const vol = d => { if (!rich || !det) return null; const v = R.addVolume({ type: 'shaft', temp: true, ...d }); owned.push(v); return v; };
+  const ray = B ? vol({ pos: [B.e - 0.2, 2.5, (B.n + B.s) / 2], target: [B.w + 2, 0, (B.n + B.s) / 2 - 0.5], size: [1.1, 1.6], color: 0x60c8d8, intensity: 0, soft: 0.7 }) : null;
+  const hallRay = B && st.hall ? vol({ pos: [0, 2.6, 13.5], target: [0, 0.2, 5], size: [1.6, 1.8], color: 0x70c8d0, intensity: 0, soft: 0.8 }) : null;
   const cleanup = () => { for (const l of owned) if (!l.dead) l.remove(); owned.length = 0; for (const f of undo.splice(0)) f(); };
   root.addEventListener('removed', cleanup);
 
@@ -150,6 +154,8 @@ export async function dress(V) {
       }
     }
     if (back) back.intensity = S0 || !inRoom ? 0 : lux(R, 0.8, 5) * (st.back ?? fk);
+    if (ray) ray.intensity = S0 || !inRoom ? 0 : 1.2 * Math.min(1, st.back ?? fk);
+    if (hallRay) hallRay.intensity = 1.2 * hk;
   };
   return root;
 }

@@ -1,6 +1,7 @@
 import { mergeGeometries } from '../../../vendor/addons/utils/BufferGeometryUtils.js';
 import { THREE, load, take, lights, view, door, halo, clamp, lerp, damp, feed, gain, canvasTex, rng, shaft, full, glowTex } from './kit.js';
 import { makeBug } from './bug.js';
+import { paperMaterial } from './surfaces.js';
 import { dresser } from './garment.js';
 import { pointOf, torso, bend } from './rig.js';
 import { PAGES } from '../sets/interrogation.js';
@@ -87,9 +88,9 @@ function drawPage(c, w, h, i = 0, side = 0) {
   }
 }
 // A sheet of paper lying face up with its top toward -Z.
-function sheet(w, d, side) {
+function sheet(R, w, d, side) {
   const t = canvasTex(512, 640, (c, W, H, i) => drawPage(c, W, H, i, side));
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshStandardMaterial({ map: t, roughness: 0.85 })); m.rotation.x = -Math.PI / 2; m.userData.tex = t; m.receiveShadow = true; return m;
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), paperMaterial(R, t)); m.rotation.x = -Math.PI / 2; m.userData.tex = t; m.receiveShadow = true; return m;
 }
 
 export async function build(ctx) {
@@ -99,14 +100,14 @@ export async function build(ctx) {
   const props = { chair_n: chair, chair_s: chair.clone(), door: door(M, 'door', 1.6), dossier: take(M, 'dossier'), bug, case: take(M, 'case') };
   const lid = props.dossier.getObjectByName('dossier_lid');
   // Pages inside the binder, and one loose leaf that turns.
-  const right = sheet(0.24, 0.295, 0); right.position.set(0.005, 0.0815, 0); right.rotation.z = Math.PI; props.dossier.add(right);
-  if (lid) { const left = sheet(0.24, 0.295, 1); left.rotation.set(Math.PI / 2, 0, 0); left.position.set(0.15, -0.0015, 0); lid.add(left); props.dossier.userData.left = left; }
+  const right = sheet(R, 0.24, 0.295, 0); right.position.set(0.005, 0.0815, 0); right.rotation.z = Math.PI; props.dossier.add(right);
+  if (lid) { const left = sheet(R, 0.24, 0.295, 1); left.rotation.set(Math.PI / 2, 0, 0); left.position.set(0.15, -0.0015, 0); lid.add(left); props.dossier.userData.left = left; }
   const hinge = new THREE.Group(); hinge.position.set(-0.115, 0.084, 0); props.dossier.add(hinge);
   const lg = new THREE.PlaneGeometry(0.24, 0.295, 10, 1); lg.rotateX(-Math.PI / 2); lg.translate(0.12, 0, 0);
   const lp = lg.attributes.position; for (let i = 0; i < lp.count; i++) lp.setY(i, Math.sin(lp.getX(i) / 0.24 * Math.PI) * 0.03); lg.computeVertexNormals();
-  const leaf = new THREE.Mesh(lg, new THREE.MeshStandardMaterial({ map: right.userData.tex, roughness: 0.85, side: THREE.DoubleSide })); hinge.add(leaf); hinge.visible = false;
+  const leaf = new THREE.Mesh(lg, paperMaterial(R, right.userData.tex, { side: THREE.DoubleSide })); hinge.add(leaf); hinge.visible = false;
   // Loose prints spread on the table for the player to pick from.
-  const prints = PAGES.map((P, i) => { const s = sheet(0.2, 0.25, 0); s.userData.tex.redraw(i); s.visible = false; root.add(s); return s; });
+  const prints = PAGES.map((P, i) => { const s = sheet(R, 0.2, 0.25, 0); s.userData.tex.redraw(i); s.visible = false; root.add(s); return s; });
 
   const wall = monitorWall(ctx, LY.cctv, LY.cam); root.add(wall.mesh);
   const [cx, cy, cz] = LY.cctv;

@@ -120,7 +120,7 @@ export default {
         reveal(g, 0.6);
         // Tilt down the blade sign to the neon.
         await shot(g, [L.sign[0] - 4.5, 11.5, 5.2], [L.sign[0], 12, L.sign[2]], { fov: 42, dur: q(g, 3.4), to: { pos: [0.6, 2.6, 5.4], look: [L.neon[0], L.neon[1], L.neon[2]] }, aperture: 0.1 });
-        g.sfx('engine'); shot(g, [12, 5.5, -6], [-8, 0.5, 1], { fov: 42, to: { look: [0, 0.8, 1] }, dur: 3.5, aperture: 0 });
+        g.sfx('engine'); shot(g, [12, 5.5, -6], [-8, 0.5, 1], { fov: 42, to: { look: [0, 0.8, 1] }, dur: 3.5, aperture: 'wide' });
         await g.all(drive(g, s1, [h1], 14, { stop: true, brake: 16 }), drive(g, s2, [h2], 14, { stop: true, brake: 16 }));
         g.sfx('car_door');
         sm = hero(g, 'smith', 'exit1', { walkOnly: true, outdoor: true }); br = npc(g, 'brown', 'brown', 'exit2', { data: { extra: 1 } }); jo = npc(g, 'jones', 'jones', 'exit3', { data: { extra: 1 } });
@@ -243,9 +243,9 @@ export default {
       C.slice(1).forEach((k, i) => { k.hold(null, 'handL'); const p = k.at(0.4, 0.05, 0.3); st.dropped.push([p[0], 0.05, p[2], yawTo(p, inRoom(R, 0.5, 0.3)) + i * 0.5]); }); st.torches = [];
       st.bulb = 1.5; st.house = 1; st.torch = 1; st.wash = 1; st.lit = { who: 'trinity', h: 3, key: 0.6, rim: 1.4, follow: true }; g.grade({ exposure: 0.3 });
       follow(g, { blend: 0.4 });
-      await g.fight({ kit: 'awakened', style: 'trinity', damageTaken: 0.6, text: 'Take down the officers', failText: 'The officers overwhelmed Trinity.', barks: false, waves: [
-        { foes: [{ type: 'cop_melee', actor: C[1], hp: 70 }, { type: 'cop_melee', actor: C[2], hp: 70, delay: 1.5 }] },
-        { text: 'Take a gun and finish it', foes: [{ type: 'cop', actor: C[3], hp: 80 }], start: () => { g.arm(tr, 'pistol'); g.sfx('cock'); cries.swap('fight.2'); } },
+      await g.fight({ kit: 'awakened', style: 'trinity', damageTaken: A.fightDamageTaken, text: 'Take down the officers', failText: 'The officers overwhelmed Trinity.', barks: false, waves: [
+        { foes: [{ type: 'cop_melee', actor: C[1], hp: A.officerHp }, { type: 'cop_melee', actor: C[2], hp: A.officerHp, delay: 1.5 }] },
+        { text: 'Take a gun and finish it', foes: [{ type: 'cop', actor: C[3], hp: A.officerHp }], start: () => { g.arm(tr, 'pistol'); g.sfx('cock'); cries.swap('fight.2'); } },
       ] });
       g.slowmo(0.3, 0.8); await g.all(hold(g, 1.2), cries.cancel());
     } },
@@ -255,7 +255,7 @@ export default {
       const st = dress(g, { dropped: B.map((b, i) => { const p = b.at(0.6, 0.05, 0.3); return [p[0], 0.05, p[2], [1.2, 2.4, 4.4, 0.6][i]]; }), bulb: 1.0, back: 0.8, house: 0.6 });
       g.music('tension', { level: 0.3 });
       const tr = hero(g, 'trinity', [...inRoom(R, 0.55, 0.45), -2], { kit: 'awakened', glasses: false }); tr.hold('pistol');
-      await scene(g, async () => { shot(g, [R.e - 0.4, 2.9, R.n + 0.4], inRoom(R, 0.45, 0.5, 0.2), { fov: 58, dur: 3.5, to: { pos: [R.e - 0.8, 2.8, R.n + 0.8] }, aperture: 0 }); await hold(g, 0.8); await g.say('after.1'); });
+      await scene(g, async () => { shot(g, [R.e - 0.4, 2.9, R.n + 0.4], inRoom(R, 0.45, 0.5, 0.2), { fov: 58, dur: 3.5, to: { pos: [R.e - 0.8, 2.8, R.n + 0.8] }, aperture: 'wide' }); await hold(g, 0.8); await g.say('after.1'); });
       await explore(g, { at: 'desk', label: 'Check the hardline', text: 'Get back to the hardline' }, {
         badge: { at: B[0].pos, label: 'Search the officer', text: 'Orders countersigned an hour ago. Someone knew you would be here.' },
         window: { at: [R.e - 0.8, 0, R.c[2]], label: 'Listen at the boards', text: 'Sirens below. More cars than one squad needs.' },

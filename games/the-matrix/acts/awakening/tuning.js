@@ -35,6 +35,8 @@ export const A = {
   cursorSpeed: 1.6, repeatDelaySec: 0.25, repeatEverySec: 0.12,
   indoorCamDistM: 2.5, indoorCamShoulderM: 0.4,
   hitStopSec: 0.09, craneGapM: 1.25, craneOrbitM: 3.3, craneOrbitSec: 4.2,
+  // The fight in room 303: long enough for the officers to fight back, gentle for a first fight.
+  officerHp: 160, fightDamageTaken: 1,
   // Agency
   talkPaceMin: 0.4, huntSlipAt: 0.62, huntSlipSec: 0.9,
   attendDwellSec: 0.6, noticeScore: 40, focusRadius: 0.1, focusPull: 0.32, focusPullEverySec: 1.3, focusControl: 0.9,
@@ -42,5 +44,5 @@ export const A = {
   // Touch
   touchLookGain: 1.6, touchSwipe: 0.3, touchTargetPx: 36,
   // Camera
-  shotPush: 0.06, dofScale: 14, rigSettleSec: 0.25, rigFollowK: 6, rigMaxFixM: 1.2, tallMaxFov: 95, secretScore: 100,
+  shotPush: 0.06, dofScale: 14, dofWide: 0.08, rigSettleSec: 0.25, rigFollowK: 6, rigMaxFixM: 1.2, tallMaxFov: 95, secretScore: 100,
 };

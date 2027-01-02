@@ -1,4 +1,4 @@
-import { THREE, asset, load, take, own, meshes, lights, view, halo, pool, beam, haze, backdrop, canvasTex, screen, rng, damp, clamp, lerp, flashK, glows, gain, lux, full } from './kit.js';
+import { THREE, model, load, take, own, meshes, lights, view, halo, pool, beam, haze, backdrop, canvasTex, screen, rng, damp, clamp, lerp, flashK, glows, gain, lux, full, shafts, lampCone } from './kit.js';
 import { makeBug } from './bug.js';
 import { dresser } from './garment.js';
 import { pointOf, torso, bend } from './rig.js';
@@ -109,7 +109,7 @@ function bell() {
 
 export async function build(ctx) {
   const { root, def, q, V, R } = ctx, LY = def.layout, [rx] = LY.road, AR = LY.arch;
-  const [M, bugSrc] = await Promise.all([load(ctx, 'bridge'), R.loadModel(asset('interrogation.glb'))]);
+  const [M, bugSrc] = await Promise.all([load(ctx, 'bridge'), model(R, 'interrogation', { bare: true })]);
   backdrop(ctx, 'night', { r0: 260, r1: 600, y: -5, cx: 100, cz: -50, h0: 40, h1: 140 });
   const det = q.detail > 0, np = q.particles ?? 1, rich = full(R);
 
@@ -143,7 +143,7 @@ export async function build(ctx) {
     const g2 = glows(T); tile.add(g2); gl.push(g2);
   }
   for (let i = 0; i < 3; i++) { const T = i ? tile.clone() : tile; root.add(T); tiles.push(T); }
-  const far = new THREE.Mesh(new THREE.PlaneGeometry(60, 2000), new THREE.MeshLambertMaterial({ color: 0x0c0f0f })); far.rotation.x = -Math.PI / 2; far.position.set(rx, -0.05, 0); root.add(far);
+  const far = new THREE.Mesh(new THREE.PlaneGeometry(60, 2000), new THREE.MeshStandardMaterial({ color: 0x0c0f0f, roughness: 0.5 })); far.rotation.x = -Math.PI / 2; far.position.set(rx, -0.05, 0); root.add(far);
   const rainB = rainBox(Math.round(3500 * np), [rx - 12, 0, -14, rx + 12, 10, 22], { dry: [rx - 1.15, -1, -3.1, rx + 1.15, 1.75, 3.1], k: 0.3 }); root.add(rainB);
 
   // ---- car
@@ -184,6 +184,9 @@ export async function build(ctx) {
     { pos: [5.5, 2.4, -7], color: 0xffb070, intensity: 6, range: 10 },
     { pos: [0, -50, 0], color: 0x40c0ff, intensity: 0.3, range: 1.5, volumetric: 0 },
   ]);
+  // Cold light reaching in through the far mouth, and cones under the street lamps.
+  const rays = shafts(ctx, [{ pos: [0, 4.5, AR.z0 - 2], target: [0, 0.5, 4], size: [9, 4], color: 0x60d0b0, intensity: 1.8, density: 0.12, soft: 1, falloff: 1.4 },
+    ...LY.lamps.map(z => lampCone(-4.6, 6.2, z, { k: 0.35 })), lampCone(-6.5, 2.1, 7, { radius: 1.2, color: 0xffb070, k: 0.3 })]);
   // Cabin light levels follow the set's exposure so faces stay readable without burning out.
   const cabin = (h, k, d) => { if (rich && h.l) h.l.intensity = lux(R, k, d); else h.set(k); };
   const dress = dresser();
@@ -197,6 +200,7 @@ export async function build(ctx) {
       if ((s.bolt || 0) !== bolt) { if ((s.bolt || 0) > bolt) fl = 1; bolt = s.bolt || 0; }
       fl = Math.max(0, fl - rdt * 2); const f = fl * flashK(ctx);
       home.visible = !onRoad; far.visible = onRoad;
+      rays.forEach((r, i) => r.set(onRoad ? 0 : i ? 1 : 1 + f * 2));
       for (const o of gl) o.material.uniforms.k.value = E * 0.8;
       sheet.material.uniforms.t.value = t; sheet.material.uniforms.k.value = 1 + f * 2; mist.userData.tick(t);
       if (rainA) rainA.userData.U.t.value = t;

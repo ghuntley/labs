@@ -1,10 +1,11 @@
 """Night rooftops for the chase, the fire escape and the stairwell."""
-import sys, os, math
+import sys, os, math, random
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from kit import *
 import props as pr
 from city import *
 import canyon
+import clutter as cl
 
 D = layout('roofs')['default']; LY = D['layout']; ROOFS, G, ST, ESC = LY['roofs'], LY['ground'], LY['stair'], LY['escape']
 b = B(21); C = cm(); P = pr.pal()
@@ -185,7 +186,7 @@ def dress(i, x0, z0, x1, z1, y):
         if alongX: b.box(tar, x0 + j * 4, y + 0.01, (z0 + z1) / 2, 0.12, 0.02, z1 - z0 - 0.6, skip='y')
         else: b.box(tar, (x0 + x1) / 2, y + 0.01, z0 + j * 4, x1 - x0 - 0.6, 0.02, 0.12, skip='y')
     # puddles
-    pud = M('puddle', '#0a0e10', 0.04, 0.9)
+    pud = M('puddle', '#0a0e10', 0.05, 0.0)
     for _ in range(5):
         cx, cz, r = b.rnd(x0 + 3, x1 - 3), b.rnd(z0 + 3, z1 - 3), b.rnd(0.6, 1.8)
         pts = [(cx + math.cos(a * 0.628) * r * b.rnd(0.7, 1.3) * 1.4, y + 0.012, cz + math.sin(a * 0.628) * r * b.rnd(0.7, 1.2)) for a in range(10)]
@@ -214,7 +215,9 @@ def dress(i, x0, z0, x1, z1, y):
 
 for i, r in enumerate(ROOFS):
     if i != 6: block(i, *r); dress(i, *r)
-for o in LY['obst']: obstacle(*o)
+b.least, b.most = 0.25, 7
+with b.plain(0.02):
+    for o in LY['obst']: obstacle(*o)
 for i, o in enumerate(LY['clutter']): clutter(i, *o)
 for t in LY['tanks']: tank(*t)
 # overhead cables strung between tall pieces on the same roof
@@ -224,6 +227,42 @@ for j, (x, z, h) in enumerate(tall):
         d = math.hypot(x2 - x, z2 - z)
         if 6 < d < 22 and yat(x, z) == yat(x2, z2) and b.rnd() < 0.5:
             b.cable(C['iron'], (x, yat(x, z) + min(h, 5), z), (x2, yat(x2, z2) + min(h2, 5), z2), 0.6, 0.015, 8, 3); break
+
+# ---- wear on the obstacles and loose debris off the racing line
+Q = random.Random(21)
+for n_, (x, z, sx, sy, sz, k) in enumerate(LY['obst']):
+    y = yat(x, z); along = sx >= sz; Ln, Wd = (sx, sz) if along else (sz, sx)
+    with b.at(x, y, z, 0 if along else PI / 2):
+        floor_decal(b, 'oil' if k in ('ac', 'duct') else 'dirt', Q.uniform(-0.5, 0.5), 0.016, Wd / 2 + 0.7, 1.8, 1.4, Q.uniform(-0.3, 0.3))
+        for s in (-1, 1):
+            with b.at(0, 0, s * (Wd / 2 + 0.008), 0 if s > 0 else PI):
+                if k == 'duct': decal(b, 'rust', Q.uniform(-Ln / 3, Ln / 3), sy - 0.3, 0, 1.2, 0.6)
+                elif k == 'ac':
+                    if s < 0: decal(b, 'rust', 0, 0.65, 0, Ln * 0.8, 0.8); cl.seams(b, C['iron'], -Ln / 2, Ln / 2, 0.15, sy - 0.03, Ln / 2)
+                elif k == 'sky': decal(b, 'drip', 0, 0.2, 0, Ln * 0.8, 0.38)
+                elif k == 'hut':
+                    if s > 0: decal(b, 'soot', 0, 2.45, 0, 0.9, 0.55); decal(b, 'notice', 1.0, 1.5, 0, 0.35, 0.42); b.frame(conc, 1.0, 2.1, 0.1, 0.06, bottom=False, bev=0)
+                    else: decal(b, 'tag' if n_ % 2 else 'tag2', 0, 1.4, 0, 2.4, 1.8)
+                    decal(b, 'drip', -1.15 if s > 0 else 0.8, 2.2, 0.003, 1.0, 1.1)
+                elif k == 'wall': decal(b, 'drip', 0, sy - 0.45, 0, Ln * 0.7, 0.85); decal(b, 'crack2', Ln * 0.2, 0.5, 0, 1.2, 0.9)
+        if k == 'hut':
+            with b.at(Ln / 2 + 0.008, 0, 0, PI / 2): cl.junction(b, galv, 0.6, 1.4, 0.4, 0.5, 0.1); cl.conduit(b, C['iron'], [(0.6, 1.65, 0.05), (0.6, sy, 0.05)], 0.02); decal(b, 'crack', -0.5, 1.6, 0, 1.4)
+            b.cyl(galv, 0.8, sy + 0.2, -0.5, 0.15, 0.8, 8); b.cyl(galv, 0.8, sy + 1.0, -0.5, 0.25, 0.15, 8, 0.05)
+        elif k == 'ac':
+            b.tube(C['iron'], [(Ln / 2, 0.5, 0), (Ln / 2 + 0.1, 0.5, 0), (Ln / 2 + 0.1, 0, 0)], 0.03, 4)
+S = cl.Scatter(b, 'roofs', 21, 2.0)
+for L_ in ([(p[0], p[2]) for p in ROUTE], [(2, 180), (-3, 182), (-3, 196)], [(-3, 186), (3, 186)]): S.path(L_, 2.6)
+for x, z, r in ((-91, 15, 2.5), (6, 176, 3), (8, 149, 3), (4, 147, 5), (-80, 20, 3), (-78, 19, 3), (1.5, 186, 3), (4, 182, 3), (-2.5, 178, 3)): S.keep(x, z, r)
+for i, (x0, z0, x1, z1, y) in enumerate(ROOFS):
+    if i == 6: continue
+    for j in range(8): floor_decal(b, ['crack', 'patch', 'damp', 'crack2', 'oil', 'rust', 'dirt', 'crack'][j], Q.uniform(x0 + 2, x1 - 2), y + 0.024 + j * 0.0005, Q.uniform(z0 + 2, z1 - 2), Q.uniform(1.5, 3), yaw=Q.uniform(0, 6))
+    mx, mz = (3, 1) if i >= 7 else (3, 3) if i == 0 else (1, 3)
+    with b.extra(2): S.fill('roof', 10, x0 + mx, z0 + mz, x1 - mx, z1 - mz, y, cluster=4)
+for o in LY['clutter']:
+    if o[5] in ('chim', 'fan', 'crates', 'vents'): floor_decal(b, 'soot' if o[5] == 'chim' else 'oil' if o[5] in ('fan', 'vents') else 'dirt', o[0], yat(o[0], o[1]) + 0.022, o[1], max(o[2], o[4]) + 1.4, yaw=Q.uniform(0, 6))
+    if o[5] == 'chim':
+        for a in range(4):
+            with b.at(o[0], yat(o[0], o[1]), o[1], a * PI / 2): decal(b, 'soot' if a % 2 else 'drip', 0, o[3] - 0.9, 0.508, 0.9, 0.95)
 
 # ---- fire escape on the west face of roof 7. The old front drew these random numbers; spend them to keep the rest.
 for _ in range(32):
@@ -302,6 +341,21 @@ for j in range(N):
     b.rod(P['wood'], (px, yy, pz), (px, yy + 0.95, pz), 0.02, 4); rail.append((px, yy + 0.95, pz))
 b.tube(P['wood'], rail, 0.04, 6)
 b.rod(C['iron'], (3, top, 213), (3, top - 3, 213), 0.01, 3); b.lathe(C['iron'], [(0.3, 0), (0.05, 0.25)], 3, top - 3.2, 213, 12); b.ball(E('hutlamp', '#ffd8a0', 6), 3, top - 3.2, 213, 0.09, 8)
+# stairwell wear and leavings
+for (a, c) in (((ST['x0'], ST['z0']), (ST['x1'], ST['z0'])), ((ST['x1'], ST['z0']), (ST['x1'], ST['z1'])), ((ST['x1'], ST['z1']), (ST['x0'], ST['z1'])), ((ST['x0'], ST['z1']), (ST['x0'], ST['z0']))):
+    Ln = math.hypot(c[0] - a[0], c[1] - a[1])
+    with b.at(a[0], F, a[1], math.atan2(-(c[1] - a[1]), c[0] - a[0])):
+        b.bx(inner, 0, 0, 0, Ln, 0.18, 0.05, 0.01); b.bx(inner, 0, 9.7, 0, Ln, 10, 0.15, 0.02)
+        for j, k in enumerate(('damp', 'crack', 'drip', 'crack2')):
+            xx = Ln * (0.13 + j * 0.245); yy = 3.0 + (j % 2) * 3.6 + Q.uniform(-0.5, 0.5)
+            if a[1] == c[1] == ST['z0'] and j % 2 and abs(xx - (wx - ST['x0'])) < 2.2: xx = Ln - 1.0
+            if a[1] == c[1] == ST['z1'] and not j % 2 and abs(xx - (ST['x1'] - 2)) < 1.8: xx = 1.2
+            decal(b, k, xx, yy, 0.006 + j * 0.001, 1.8, 2.4 if k == 'drip' else 1.8)
+for j, (x, z) in enumerate(((4.6, 209.5), (4.8, 213), (0, 214.5), (3.8, 215.6), (1.2, 212.8))): floor_decal(b, ['dirt', 'damp', 'dirt', 'soot', 'dirt'][j], x, F + 0.006 + j * 0.0005, z, 1.8, yaw=j)
+ceil_decal(b, 'damp', 4, top - 0.006, 210, 3); ceil_decal(b, 'crack2', 0.5, top - 0.006, 214.5, 3, yaw=1)
+decal(b, 'notice', 3.2, F + 1.7, ST['z1'] - 0.008, 0.4, 0.5, PI)
+S2 = cl.Scatter(b, None, 6).keep(2, 213.5, 1.8).keep(2.6, 214.3, 1.8).path([(2, 212), (2, 217)], 1.3).keep(cx, cz, 2.1)
+with b.extra(2): S2.fill([('plaster', 4), ('sheet', 2), ('box', 1.5), ('paintcan', 1), ('plank', 1), ('bucket', 0.6)], 14, ST['x0'] + 0.1, ST['z0'] + 0.1, ST['x1'] - 0.1, ST['z1'] - 0.1, F, edge=0.8)
 with b.group('glass'):
     gl = M('winglass', '#8aa0a0', 0.1, 0.3, alpha=0.35, double=True)
     b.panel(gl, 0, 1, 0, 2, 2, None)

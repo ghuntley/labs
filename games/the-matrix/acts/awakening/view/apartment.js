@@ -1,5 +1,6 @@
-import { THREE, load, take, own, lights, view, halo, door, screen, place, canvasTex, beam, aimBeam, rng, shaft, full, gain, lerp } from './kit.js';
+import { THREE, load, take, own, lights, view, halo, door, screen, place, beam, aimBeam, rng, shaft, full, gain, lerp } from './kit.js';
 import { loadInk, inkSkin } from './tattoo.js';
+import { surfaceMaterial } from './surfaces.js';
 
 function drawTerm(c, w, h, mode = '', n = 0, t = 0) {
   c.fillStyle = '#020805'; c.fillRect(0, 0, w, h);
@@ -29,7 +30,10 @@ export async function build(ctx) {
   const [wx, wy, wz] = LY.window;
   const out = new THREE.Mesh(new THREE.PlaneGeometry(3, 3), new THREE.MeshBasicMaterial({ color: morning ? new THREE.Color(1.6, 1.8, 1.7) : new THREE.Color(0.04, 0.07, 0.1) })); place(out, [wx - 0.6, wy, wz], Math.PI / 2, root);
   if (full(ctx.R)) shaft(ctx, { type: 'blinds', pos: [wx, wy, wz], target: [-0.5, 0.2, wz + 0.4], size: [1.2, 1.3], color: morning ? 0xdff0e8 : 0x6080b0, intensity: morning ? 0.6 : 0.25 });
-  else if (ctx.q.detail > 0) root.add(aimBeam(beam(morning ? 0xdff0e8 : 0x5080a0, 4, 0.6, 1.2, morning ? 0.2 : 0.1), [wx, wy + 0.3, wz], [-0.5, 0, wz + 0.3]));
+  // Hall light falling through the doorway while the door stands open.
+  const spill = full(ctx.R) && ctx.q.detail > 0 ? shaft(ctx, { pos: [1.8, 1.3, 3.0], target: [1.6, 0, 0.9], size: [1.0, 1.6], color: 0xd8e4c8, intensity: 1.2, soft: 0.7 }) : null; spill?.set(0);
+  if (!morning && full(ctx.R) && ctx.q.detail > 1) shaft(ctx, { type: 'cone', pos: [-1.43, 1.24, 2.55], target: [-1.4, 0.9, 2.45], r0: 0.07, radius: 0.3, color: 0xe8dcc0, intensity: 2, soft: 0.8 });
+  if (!full(ctx.R) && ctx.q.detail > 0) root.add(aimBeam(beam(morning ? 0xdff0e8 : 0x5080a0, 4, 0.6, 1.2, morning ? 0.2 : 0.1), [wx, wy + 0.3, wz], [-0.5, 0, wz + 0.3]));
   // Lamps are only faintly warm under the green cast of the room.
   const L = lights(ctx, [
     { pos: [-1.3, 1.25, -2.0], color: 0x70f0b0, intensity: morning ? 0.4 : 1.1, range: 6, specular: 0.2 },
@@ -46,7 +50,7 @@ export async function build(ctx) {
   else atlas.emissiveIntensity = a0 * 0.1;
   const inkTex = morning ? null : await loadInk(ctx.R); let ink = null, inked = null;
   // Security chain across the gap, and the wad of cash passed through it.
-  const brass = new THREE.MeshStandardMaterial({ color: 0x8a7040, metalness: 0.8, roughness: 0.4 }), NL = 56;
+  const brass = new THREE.MeshStandardMaterial({ color: 0x9a8048, metalness: 1, roughness: 0.4 }), NL = 56;
   const chain = new THREE.InstancedMesh(new THREE.TorusGeometry(0.007, 0.002, 4, 8).scale(1.5, 1, 1), brass, NL); chain.frustumCulled = false; chain.visible = false; root.add(chain);
   const plate = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.07, 0.012), brass); place(plate, [1.2, 1.42, 2.755], 0, root);
   const cm = new THREE.Matrix4(), cq = new THREE.Quaternion(), ce = new THREE.Euler(), cv = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1);
@@ -56,8 +60,7 @@ export async function build(ctx) {
     for (let i = 0; i < NL; i++) { const u = (i + 0.5) / NL; cv.set(lerp(ax, bx, u), 1.42 - sag * 4 * u * (1 - u), lerp(az, bz, u)); ce.set(i % 2 ? Math.PI / 2 : 0, yaw, Math.atan2(-sag * 4 * (1 - 2 * u), len), 'YZX'); chain.setMatrixAt(i, cm.compose(cv, cq.setFromEuler(ce), one)); }
     chain.instanceMatrix.needsUpdate = true;
   };
-  const cashTex = canvasTex(128, 56, (c, w, h) => { c.fillStyle = '#8fa088'; c.fillRect(0, 0, w, h); c.strokeStyle = '#3d5440'; c.lineWidth = 3.4; c.strokeRect(5, 5, w - 10, h - 10); c.fillStyle = '#5d7460'; c.beginPath(); c.ellipse(w / 2, h / 2, 16, 20, 0, 0, 7); c.fill(); c.fillStyle = '#2c4030'; c.font = 'bold 14px serif'; c.fillText('100', 10, 22); c.fillText('100', w - 36, h - 10); }, 'cash');
-  const cash = new THREE.Group(), bill = new THREE.MeshStandardMaterial({ map: cashTex, roughness: 0.9 }), edge = new THREE.MeshStandardMaterial({ color: 0x9aa890, roughness: 0.9 });
+  const cash = new THREE.Group(), bill = await surfaceMaterial(ctx.R, 'cash'), edge = new THREE.MeshStandardMaterial({ color: 0x9aa890, roughness: 0.9 });
   const wad = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.03, 0.07), [edge, edge, bill, bill, edge, edge]); cash.add(wad, new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.032, 0.072), new THREE.MeshStandardMaterial({ color: 0xc8b080, roughness: 0.8 })));
   cash.visible = false; root.add(cash);
   let mode = null, t0 = 0, key = '', blink = null;
@@ -78,7 +81,7 @@ export async function build(ctx) {
       const held = s.offHook && V.figs?.get(g.actor('neo'))?.held?.handR?.obj;
       if (rx) rx.visible = !s.offHook;
       if (held?.userData) held.userData.cordEnd = props.phone.getWorldPosition(cordAt);
-      const dr = g.props.get('door'); chain.visible = !!s.chain && !!dr; if (chain.visible) layChain(dr.state);
+      const dr = g.props.get('door'); spill?.set(dr && !s.hush ? dr.state : 0); chain.visible = !!s.chain && !!dr; if (chain.visible) layChain(dr.state);
       cash.visible = !!s.cash; if (s.cash) { cash.position.fromArray(s.cash); cash.rotation.set(-1.25, 0.2, 0.5); }
       const dj = s.tattoo && g.actor('dujour'), f = dj && V.figure(dj);
       if (f && inked !== f) { ink?.drop(); inked = f; ink = inkSkin(f, inkTex); }

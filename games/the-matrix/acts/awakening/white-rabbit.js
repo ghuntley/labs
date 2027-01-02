@@ -1,5 +1,5 @@
 import lines from './lines/white-rabbit.js';
-import { frame, cov, ots, begin, hold, q, hero, scene, seat, npc, shot, cover, reply, explore, follow, reveal, local, bend, still, unbend } from './lib.js';
+import { frame, cov, ots, begin, hold, q, hero, scene, seat, npc, shot, cover, reply, explore, follow, reveal, local, bend, still, unbend, softLens } from './lib.js';
 import { overlay, possessed, lookAround, swipe, spots, rhythm, focus, attend } from './play.js';
 
 const MSG = ['Wake up, Neo...', 'You belong to the Matrix...', 'Go after the white rabbit.', 'Knock, knock, Neo.'];
@@ -43,7 +43,7 @@ export default {
       await scene(g, async () => {
         overlay(g, 'search'); g.sfx('typing', { vol: 0.4 }); await hold(g, 2.6); g.screen(null);
         asleep({ dur: 2.5, push: 0.1 }); await hold(g, 2);
-        await shot(g, [-1.3, 2.8, -1.3], [-1.3, 0, -1.7], { fov: 70, dur: q(g, 2.4), to: { roll: 0.4 }, aperture: 0 });
+        await shot(g, [-1.3, 2.8, -1.3], [-1.3, 0, -1.7], { fov: 70, dur: q(g, 2.4), to: { roll: 0.4 }, aperture: 'wide' });
         st.screen = ''; g.sfx('click'); neo.show(false); screenCam(g); await hold(g, 0.7);
         st.screen = MSG[0]; g.sfx('typing'); await hold(g, 1.8);
       }, { keep: true });
@@ -172,7 +172,7 @@ export default {
         neo.place('alcove'); neo.pose('idle'); neo.mode = 'fixed';
         const tr = npc(g, 'trinity', 'trinity:club', 'arrive');
         tr.walk('meet', { speed: 1.6, direct: true });
-        g.cam.drive(c => { c.pos = local(tr.pos, tr.yaw, -0.7, 0.5, 2.0); c.look = [tr.pos[0], 0.65, tr.pos[2]]; c.fov = 40; c.roll = 0; c.aperture = 0.2; });
+        g.cam.drive(c => { c.pos = local(tr.pos, tr.yaw, -0.7, 0.5, 2.0); c.look = [tr.pos[0], 0.65, tr.pos[2]]; c.fov = 40; c.roll = 0; softLens(c, 0.3); });
         await hold(g, 2.4); frame(g, neo, 'ms', { ang: 35, x: 0.3, h: 1.3 });
         await g.until(() => !tr.goal, 4); tr.place('meet');
       }, { keep: true });

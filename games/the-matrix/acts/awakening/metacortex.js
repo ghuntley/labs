@@ -45,7 +45,7 @@ export default {
       await scene(g, async () => {
         reveal(g, 0.4);
         g.look('matrix-day', OUTSIDE);
-        await shot(g, [30, -112, 22], [12, 0, 4], { fov: 62, dur: q(g, 2.4), to: { pos: [29, -104, 20], roll: 0.12 }, aperture: 0 });
+        await shot(g, [30, -112, 22], [12, 0, 4], { fov: 62, dur: q(g, 2.4), to: { pos: [29, -104, 20], roll: 0.12 }, aperture: 'wide' });
         g.look('office');
         await shot(g, [-14.2, 1.4, -8.4], [30, 8, -60], { fov: 50, dur: q(g, 1.1), to: { pos: [-15.0, 1.15, -8.3], look: [-16, 1.3, -11] }, aperture: 0.1 });
         await cover(g, ['boss.1'], { '*': (a, b, i, d) => shot(g, [-15.1, 1.0, -8.1], [-16.05, 1.3, -10.6], { fov: 46, dur: d, to: { pos: [-15.2, 1.0, -8.3] }, linear: true, span: 2.2, tall: { look: [-16.05, 1.25, -10.6], span: 1.3 } }) }, o);
@@ -134,7 +134,7 @@ export default {
       const neo = onPhone(hero(g, 'neo:office', [1.9, 0, -3.0, 0], { control: 'none' })); neo.mode = 'fixed'; neo.pose('crouch_idle');
       const [sm, br, jo, c1, c2] = agents(g, [[-4, 0, 7, PI], [-4.3, 0, 8, PI], [-3.7, 0, 8.6, PI], [4, 0, 9, PI], [12.8, 0, 7, PI]]);
       st.guards = [sm, br, jo, c1, c2].map(a => a.id);
-      await scene(g, async () => { shot(g, [1.7, 2.9, -2.9], [1.7, 0, -3.3], { fov: 64, dur: 8, to: { roll: 0.3 }, aperture: 0, span: 2.6 }); await g.talk(['rise.3', 'rise.4'], { cam: false }); }, { keep: true });
+      await scene(g, async () => { shot(g, [1.7, 2.9, -2.9], [1.7, 0, -3.3], { fov: 64, dur: 8, to: { roll: 0.3 }, aperture: 'wide', span: 2.6 }); await g.talk(['rise.3', 'rise.4'], { cam: false }); }, { keep: true });
       const cell = i => [CELLS[i].x, 0, CELLS[i].z];
       const leg = async o => { const r = await sneak(g, neo, { warnLine: 'warn.1', r: 0.7, ...o }); if (r === 'caught') { g.endLine(); /* the attempt is over: the shout cuts across the call */ const seen = aside(g, 'spotted.1', { actor: 'cop1', gap: 0 }); g.sfx('sting'); g.control('none'); await g.all(g.wait(1.1), seen); await g.fail('They saw you. Wait for Morpheus and stay behind the partitions.'); } };
       const sp = g.quick ? 4 : 1;
@@ -160,7 +160,7 @@ export default {
         frame(g, neo, 'ms', { ang: 15, h: 1.2, el: 8, dur: 5 }); await g.say('office.1');
         // Whip out through the glass to the platform.
         g.sfx('whoosh_cine', { vol: 0.5 });
-        await shot(g, [19, 1.6, -9], [21, 1.5, -9], { fov: 45, dur: q(g, 0.7), to: { pos: [23.5, 2.2, -8], look: [21.9, 1.0, 4.5] }, aperture: 0 });
+        await shot(g, [19, 1.6, -9], [21, 1.5, -9], { fov: 45, dur: q(g, 0.7), to: { pos: [23.5, 2.2, -8], look: [21.9, 1.0, 4.5] }, focus: 8, aperture: 'wide' });
         await shot(g, [23.5, 2.2, -8], [21.9, 1.0, 4.5], { fov: 40, dur: q(g, 1.2), to: { fov: 24 }, aperture: 0.1 });
       }, { keep: true });
       await reply(g, [['officeask.1', 0], ['officeask2.1', 1]], { who: neo, cam: { ang: 25 } });

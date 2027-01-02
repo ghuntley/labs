@@ -1,4 +1,4 @@
-import { THREE, load, own, lights, view, pools, byTier, lean, beam, haze, damp, rng, flashK, lerp, glows, gain, full, crowd as castCrowd } from './kit.js';
+import { THREE, load, own, lights, view, pools, byTier, lean, beam, haze, damp, rng, flashK, lerp, glows, gain, full, shafts, lampCone, crowd as castCrowd } from './kit.js';
 import { people } from './crowd.js';
 
 const segDist = (x, z, [ax, az, bx, bz]) => { const dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz))); return Math.hypot(x - ax - dx * t, z - az - dz * t); };
@@ -73,6 +73,14 @@ export async function build(ctx) {
   ]);
   L[6].base = 50; L[6].set(0);
   const rich = full(R);
+  // Light pouring through the mesh walls and down the entrance stair.
+  const rays = shafts(ctx, [
+    { type: 'blinds', pos: [0, 2.8, -8.6], target: [0, 0.4, -1.5], size: [3, 3], color: 0x30d8c0, intensity: 1.4, slats: 8, open: 0.6, panes: 6, soft: 0.6 },
+    { pos: [-2, 3.8, 15.6], target: [-2, 0.3, 9.5], size: [1.4, 2], color: 0xff5030, intensity: 1.5, soft: 0.7 },
+    { type: 'blinds', pos: [11.8, 2.4, -6], target: [6, 0.3, -4.5], size: [2.4, 3], color: 0xff7a40, intensity: 1.3, slats: 8, open: 0.6, soft: 0.6 },
+    { type: 'blinds', pos: [-4, 2.8, -8.6], target: [-5, 0.4, -2], size: [3, 3], color: 0xff7a40, intensity: 1.3, slats: 8, open: 0.6, panes: 6, soft: 0.6 },
+    ...[-3, -1, 1, 3].map(z => lampCone(-9.6, 2.35, z, { to: 1.1, r0: 0.15, radius: 0.6, color: 0xffa860, k: 0.4 })),
+  ]);
   let e = 1; const tgt = new THREE.Vector3();
   return view(ctx, {
     tick(dt, rdt, g, s, t) {
@@ -83,6 +91,7 @@ export async function build(ctx) {
       const strobe = (t % 8) < 1.2 && e > 0.8 && (t * 3) % 1 < 0.25 ? k : 0; L[6].set(strobe + (s.kick || 0) * 0.3 * k);
       for (const b of beams) { const i = b.userData.i; tgt.set(b.position.x + Math.sin(t * 0.7 + i) * 3, 0, b.position.z + 1.5 + Math.cos(t * 0.5 + i * 2) * 2.5); b.lookAt(tgt); b.material.uniforms.opacity.value = E * (0.15 + 0.4 * e) * (0.6 + 0.4 * Math.sin(t * 2 + i)); }
       for (const b of rakes) { const i = b.userData.i; tgt.set(b.position.x * 2 + Math.sin(t * 0.4 + i) * 4, 1 + Math.sin(t * 0.6 + i * 2) * 1.5, 6); b.lookAt(tgt); b.material.uniforms.opacity.value = E * (0.1 + 0.25 * e) * pk; }
+      for (const v of rays) v.set(0.6 + 0.4 * pk * e);
       gl.material.uniforms.k.value = E * (0.4 + 0.3 * e); gl.material.uniforms.t.value = t;
       hz.userData.tick(t); hz2.userData.tick(t);
       // Part around the player, the camera and anyone walking through.

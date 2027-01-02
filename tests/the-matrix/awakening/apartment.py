@@ -3,24 +3,33 @@ import sys, os, math
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from kit import *
 import props as pr
+import clutter as cl
 
-b = B(101); P = pr.pal(); BK = pr.book_mats()
+b = B(101, micro=0.005, least=0.1); b.minbev = 0.04; P = pr.pal(); BK = pr.book_mats()
 x0, z0, x1, z1, H = -3.4, -2.8, 3.4, 2.8, 2.9
-wall = L('plaster_dirty', 'apt', tint='#8c8a74'); trim = PAINT('apt_trim', '#8a8a78'); bead = L('wood_worn', 'bead', tint='#7a8070')
+wall = L('plaster_dirty', 'apt', tint='#8c8a74'); trim = PAINT('apt_trim', '#8a8a78'); bead = PAINT('apt_dado', '#a4a898', 'panelling')
 W = b.room(wall, x0, z0, x1, z1, H, {'s': [(1.8, 1.1, 0, 2.15)], 'w': [(0.9, 1.3, 1.0, 2.4)], 'n': []}, floor=L('wood_floor', 'aptfloor', tint='#6a5a48'), ceil=L('plaster_dirty'))
 for k, (a, yaw, f, Ln) in W.items():
     with b.side(W, k):
         spans = [(0, Ln)] if k != 's' else [(0, f(1.8) - 0.6), (f(1.8) + 0.6, Ln)]
         for s0, s1 in spans:
-            b.bx(bead, s0, 0, 0, s1, 0.95, 0.015); b.bx(trim, s0, 0.95, 0, s1, 1.0, 0.035); b.bx(trim, s0, 0, 0, s1, 0.12, 0.03)
-            for i in range(int((s1 - s0) / 0.1)): b.box(trim, s0 + 0.05 + i * 0.1, 0.53, 0.017, 0.012, 0.82, 0.006)
-        b.bx(trim, 0, H - 0.1, 0, Ln, H, 0.06)
-        stain(b, b.rnd(1, Ln - 1), 2.2, 0.004, 1.8, 1.4, 1)
+            b.bx(bead, s0, 0, 0, s1, 0.95, 0.015, skip='zyY'); b.bx(trim, s0, 0.95, 0, s1, 1.0, 0.035); b.bx(trim, s0, 0, 0, s1, 0.12, 0.03)
+            b.bx(trim, s0, 0.92, 0, s1, 0.95, 0.024, skip='z')
+        b.sweep(trim, [(0, -0.12), (0.015, -0.12), (0.02, -0.09), (0.05, -0.05), (0.07, -0.02), (0.08, 0)], [(0, H, 0), (Ln, H, 0)])
+        sx = b.rnd(1, Ln - 1)
+        if k == 'w': sx = 1.0
+        stain(b, sx, 2.2, 0.004, 1.4, 1.2, 1)
 with b.side(W, 's', 1.8): b.frame(trim, 1.1, 2.15, 0.09, 0.04, bottom=False)
 # window with blinds
 with b.side(W, 'w', 0.9):
     with b.at(0, 1.0, -0.08): pr.window_frame(b, trim, None, 1.3, 1.4, 2, 2)
     b.frame(trim, 1.3, 1.4, 0.08, 0.04, 0, 1.0, 0); b.bx(trim, -0.75, 0.96, -0.1, 0.75, 1.0, 0.08)
+    # thin curtains drawn aside, letting light through
+    b.rod(P['dark'], (-1.15, 2.6, 0.14), (1.15, 2.6, 0.14), 0.012, 6, True)
+    cur = CLOTH('curtain', '#a8a48c', finish=dict(sss=0.8))
+    for s in (-1, 1):
+        with b.at(s * 0.92, 0.75, 0.14, sc=(-s, 1, 1)): pr.drape(b, cur, 0.42, 1.84, 4, 0.035, 0.3, s)
+    decal(b, 'drip', 0.1, 0.62, 0.018, 1.1, 0.6)
     for i in range(26):
         with b.at(0, 1.08 + i * 0.05, 0.06, rx=0.5 + (0.5 if i in (9, 10) else 0)): b.box(M('blind', '#a8a898', 0.6), 0, 0, 0, 1.3, 0.004, 0.05)
 with b.at(-3.25, 0, 0.9, PI / 2): pr.radiator(b, trim, 1.0, 0.6)
@@ -135,8 +144,8 @@ with b.at(-2.55, 0, 1.6):
     ph = b.rnd(0, 6)
     def blanket(u, v):
         x = (u - 0.5) * 1.6; z = -1.08 + v * 1.45 + 0.08 * math.sin(u * 7)
-        over = max(0, abs(x) - 0.68); y = 0.5 - over * 2.5 - max(0, -1.0 - z) * 2
-        y += 0.025 * math.sin(u * 17 + v * 5 + ph) * math.sin(v * 11) + 0.03 * math.sin(v * 23 + u * 3)
+        over = max(0, abs(x) - 0.68); y = 0.545 - over * 2.5 - max(0, -1.0 - z) * 2
+        y += 0.02 * math.sin(u * 17 + v * 5 + ph) * math.sin(v * 11) + 0.022 * math.sin(v * 23 + u * 3)
         return (max(-0.76, min(0.76, x)), y, max(-1.07, z))
     b.grid(CLOTH('blanket', '#3c4a44'), 24, 20, blanket, uv=False, flip=True)
 with b.at(-1.2, 0, 2.52, PI):
@@ -209,7 +218,7 @@ def heap(x, z, m, r=0.3):
     ph = b.rnd(0, 6)
     b.grid(m, 10, 10, lambda u, v: (x + (u - .5) * r * 2, max(0.005, r * 0.5 * (1 - ((u - .5) ** 2 + (v - .5) ** 2) * 4) + 0.03 * math.sin(u * 13 + ph) * math.sin(v * 11)), z + (v - .5) * r * 2), uv=False, flip=True)
 heap(-1.5, 0.45, CLOTH('coat', '#1a1c1c'), 0.35); heap(-2.3, 0.95, CLOTH('blanket', '#3c4a44'), 0.3); heap(0.2, 2.3, CLOTH('shirt', '#5a3030'), 0.3)
-b.grid(CLOTH('coat', '#1a1c1c'), 6, 6, lambda u, v: (-2.2 + u * 0.5, 0.56 + 0.04 * math.sin(u * 9 + v * 5), 1.0 + v * 0.4), uv=False, flip=True)
+b.grid(CLOTH('coat', '#1a1c1c'), 6, 6, lambda u, v: (-2.2 + u * 0.5, 0.61 + 0.03 * math.sin(u * 9 + v * 5), 1.0 + v * 0.4), uv=False, flip=True)
 for (x, z) in ((3.1, 2.2), (3.1, -1.8), (-3.1, 0.0)):
     with b.at(x, 0, z, b.rnd(-0.4, 0.4)): pr.tower(b, P, P['beige'])
 with b.at(3.05, 0.4, 1.0, -1.4): pr.crt(b, P, 0.36)
@@ -248,6 +257,36 @@ for k, (a, yaw, f, Ln) in HW.items():
             b.bx(P['wood'], s0, 0, 0, s1, 0.9, 0.015); b.bx(P['wood'], s0, 0.9, 0, s1, 0.95, 0.03); b.bx(trim, s0, H - 0.12, 0, s1, H, 0.06)
 with b.side(HW, 's', 1.5): b.frame(P['brass'], 0.5, 0.6, 0.04, 0.03, 0, 1.3); b.panel(PAPER(), 0, 1.6, 0.01, 0.5, 0.6, cell(15))
 
+# ---- wear and dressing
+with b.side(W, 's', 2.9): decal(b, 'crack', 0, 1.9, 0.004, 0.9, roll=0.4); decal(b, 'dirt', 0, 0.5, 0.018, 0.8, 0.7)
+with b.side(W, 's', -1.9): decal(b, 'damp', 0, 2.35, 0.004, 1.1, 0.8)
+with b.side(W, 'e', 1.6): decal(b, 'crack2', 0, 1.8, 0.004, 1.1); decal(b, 'damp', 0.6, 2.3, 0.004, 0.9)
+with b.side(W, 'w', 2.3): decal(b, 'damp', 0, 1.8, 0.004, 0.8, 1.1)
+with b.side(W, 's', 1.8): decal(b, 'dirt', -0.75, 1.3, 0.004, 0.3, 0.5)
+for i, (x, z, k) in enumerate(((1.8, 2.2, 'dirt'), (0.3, 0.6, 'damp'), (-1.3, -1.4, 'dirt'), (2.2, -1.6, 'dirt'), (-0.4, 1.8, 'soot'))): floor_decal(b, k, x, 0.003, z, 1.3 if k != 'soot' else 0.6, yaw=i * 1.7)
+for i, (x, z) in enumerate(((2.4, 1.8), (-2.2, -0.4), (0.2, 1.6))): ceil_decal(b, 'damp' if i != 1 else 'crack', x, H - 0.004, z, 1.5, yaw=i * 2)
+with b.side(HW, 's', -0.2): decal(b, 'notice', 0, 1.45, 0.006, 0.3, 0.36, roll=0.04); decal(b, 'crack', -0.3, 2.3, 0.005, 0.7)
+with b.side(HW, 'n', -1.5): decal(b, 'damp', 0, 2.0, 0.005, 1.6); decal(b, 'drip', 1.8, 2.1, 0.005, 1.2, 1.3); decal(b, 'poster', 1.6, 1.5, 0.006, 0.45, 0.55)
+with b.side(HW, 'n', 4.2): decal(b, 'crack2', 0, 1.9, 0.005, 1.0)
+floor_decal(b, 'dirt', 1.8, 0.003, 3.7, 1.6); floor_decal(b, 'damp', -2.5, 0.003, 4.1, 1.4)
+S = cl.Scatter(b, 'apartment', 101, 0.6).path([(-1.3, -0.6), (0.6, 0.4), (1.8, 2.2)], 0.5).path([(-1.3, -0.6), (-1.35, 1.5), (-1.2, 1.85)], 0.45).path([(0.6, 0.4), (2.2, -1.85)], 0.45).path([(0.6, 0.4), (2.3, -0.6)], 0.4)
+S.keep(1.4, 2.0, 0.7).keep(1.6, -1.2, 0.6).keep(-1.15, 1.75, 0.6).keep(3.1, 2.2, 0.35).keep(3.1, -1.8, 0.35).keep(-3.1, 0, 0.35).keep(2.6, 0.6, 0.35).keep(-3.25, 0.9, 0.5).keep(-0.9, 0.2, 0.25).keep(1.4, -1.2, 0.25).keep(2.4, 0.4, 0.25)
+with b.extra(2):
+    S.fill('home', 26, x0 + 0.05, z0 + 0.05, x1 - 0.05, z1 - 0.05, edge=1.0)
+    S.fill([('box', 2), ('books', 1), ('gear', 1)], 3, 1.4, -2.72, 3.0, -2.44, 2.095, loose=True)
+    S.fill([('books', 1), ('mug', 1), ('pens', 1)], 1, -1.68, 2.6, -1.6, 2.72, 0.9, loose=True)
+    S.fill([('newspaper', 2), ('sheet', 2), ('box', 1), ('umbrella', 1)], 7, -4.9, 3.05, 5.9, 5.15, edge=0.3)
+    C = S.C
+    with b.plain():
+        with b.side(W, 's', 2.75): cl.switch(b, C['pale'], 0); cl.outlet(b, C['pale'], C['black'], -0.2)
+        with b.side(W, 'e', 0.5): cl.outlet(b, C['pale'], C['black'], 0, 0.35); cl.vent(b, C['pale'], C['black'], 0.9, 2.55, 0.4, 0.2, 5)
+        with b.side(W, 'w', -0.1): cl.outlet(b, C['pale'], C['black'], 0, 0.4)
+        with b.side(HW, 'n', -3.2): cl.junction(b, C['grey'], 0, 1.6); cl.conduit(b, C['grey'], [(0, 1.8, 0.03), (0, 2.7, 0.03), (3.5, 2.7, 0.03)])
+        S.put('extinguisher', -0.6, 0, 3.15)
+        for x in (-2.2, 0, 2.2): b.cyl(C['iron'], x, H - 0.15, 2.7, 0.04, 0.05, 8)
+        # blind cords and a smoke alarm
+        b.rod(C['pale'], (-3.32, 2.38, 1.45), (-3.32, 1.3, 1.45), 0.004, 3); b.cyl(C['white'], -0.6, H - 0.04, 1.0, 0.07, 0.04, 10)
+
 # ---- props
 with b.group('door'):
     b.box(trim, 0, 2.16, 0, 1.1, 0.02, 0.2)
@@ -261,13 +300,13 @@ with b.group('book'):
     b.bx(cov, -0.1, 0, -0.13, 0.1, 0.006, 0.13)
     for (a, c, d, e) in ((-0.095, -0.07, -0.125, 0.125), (0.07, 0.095, -0.125, 0.125), (-0.07, 0.07, -0.125, -0.09), (-0.07, 0.07, 0.09, 0.125)): b.bx(pg, a, 0.006, d, c, 0.05, e)
     b.bx(pg, -0.07, 0.006, -0.09, 0.07, 0.012, 0.09)
-    b.bx(M('cash', '#8a9a80', 0.9), -0.064, 0.012, -0.075, -0.004, 0.034, 0.07); b.flat(M('cashface', tex=tex('cash'), rough=0.9), -0.034, 0.0345, -0.0025, 0.145, 0.06, yaw=PI / 2)
+    b.bx(M('cash', '#8a9a80', 0.9), -0.064, 0.012, -0.075, -0.004, 0.034, 0.07); b.flat(SURF('cashface', 'cash'), -0.034, 0.0345, -0.0025, 0.145, 0.06, yaw=PI / 2)
     for i in range(3):
         with b.at(0.036, 0.016 + i * 0.007, 0.03 - i * 0.03, i * 0.25 - 0.2):
             b.box(P['black'], 0, 0, 0, 0.058, 0.006, 0.064); b.box(P['steel'], 0.012, 0.0035, -0.022, 0.026, 0.001, 0.018); b.box([P['white'], P['blue'], P['red']][i], 0, 0.0035, 0.012, 0.04, 0.001, 0.026)
     b.bx(cov, -0.106, 0, -0.13, -0.1, 0.056, 0.13)
     with b.group('book_lid', (-0.1, 0.05, 0), parent='book'):
-        b.bx(cov, 0, 0, -0.13, 0.2, 0.006, 0.13); b.flat(M('bookcover', tex=tex('book'), rough=0.6), 0.1, 0.0065, 0, 0.2, 0.26)
+        b.bx(cov, 0, 0, -0.13, 0.2, 0.006, 0.13); b.flat(SURF('bookcover', 'book'), 0.1, 0.0065, 0, 0.2, 0.26)
 with b.group('phone'):
     pg = M('phonegreen', '#1e3a30', 0.35); pr.desk_phone(b, pg, P, False)
     b.box(E('phoneled', '#ff3020', 2), 0.08, 0.085, -0.07, 0.012, 0.008, 0.012)

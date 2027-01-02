@@ -90,7 +90,7 @@ export default {
       const st = begin(g, { mood: RAIN }); g.music('noir', { level: 0.4 });
       const neo = hero(g, 'neo:casual', [-7.2, 0, 44, PI], { outdoor: true }); neo.effect('wet', 1);
       const w = npc(g, 'watcher', 'civilian:old', 'watcher', { seed: 9 }); w.look(neo); w.turn(neo);
-      await scene(g, async () => { reveal(g, 0.8); thunder(g); neo.show(false); await shot(g, [0, 1.2, 12], [0, 2.5, -16], { fov: 55, dur: q(g, 3), to: { pos: [0, 1.4, 9] }, aperture: 0 }); }); neo.show();
+      await scene(g, async () => { reveal(g, 0.8); thunder(g); neo.show(false); await shot(g, [0, 1.2, 12], [0, 2.5, -16], { fov: 55, dur: q(g, 3), to: { pos: [0, 1.4, 9] }, aperture: 'wide' }); }); neo.show();
       const mutter = chatter(g, [1, 'street.1']);
       await explore(g, { at: 'wait', label: 'Wait under the bridge', text: 'Wait under the Adams Street bridge', r: 2.5, autoExtras: 0 }, {
         watcher: { at: [5, 0, 40], label: 'Look at the stranger', text: 'When you look again, the doorway is empty.', r: 3.5, fn: () => { w.show(false); g.sfx('glitch', { vol: 0.4 }); } },
@@ -227,7 +227,7 @@ export default {
         await bug.to({ state: 0 }, q(g, 2.5));
         await cut(g, 'awk-street', { variant: 'lafayette' }); begin(g);
         reveal(g, 0.6); thunder(g, 0.7);
-        await shot(g, [-9, 1.0, -4], [0, 6, 9], { fov: 60, roll: 0.3, dur: q(g, 3.2), to: { pos: [-8, 1.0, -3], look: [0, 16, 10], roll: 0.45 }, aperture: 0 });
+        await shot(g, [-9, 1.0, -4], [0, 6, 9], { fov: 60, roll: 0.3, dur: q(g, 3.2), to: { pos: [-8, 1.0, -3], look: [0, 16, 10], roll: 0.45 }, aperture: 'wide' });
         await g.fadeOut(q(g, 0.6));
       }, { keep: true });
     } },

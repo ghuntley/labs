@@ -57,7 +57,7 @@ export default {
         // Straight down the well, turning as it sinks.
         reveal(g, 0.8); neo.place([wx + 1.5, 0, wz + 1.2, PI]); tr.place([wx + 1.5, 0, wz + 0.2, PI]);
         neo.walk([wx + 1.4, 0, wz - 0.2], { speed: 0.5, direct: true }); tr.walk([wx + 1.9, 0, wz - 0.6], { speed: 0.5, direct: true });
-        await shot(g, [wx - 0.1, 5.5, wz + 0.2], [wx, -25, wz + 0.25], { fov: 46, roll: 1.2, dur: q(g, 4), to: { pos: [wx, 2.5, wz + 0.05], roll: 2.1 }, linear: true, aperture: 0 });
+        await shot(g, [wx - 0.1, 5.5, wz + 0.2], [wx, -25, wz + 0.25], { fov: 46, roll: 1.2, dur: q(g, 4), to: { pos: [wx, 2.5, wz + 0.05], roll: 2.1 }, linear: true, focus: 12, aperture: 'wide' });
         neo.place('stairs'); tr.place([-8.6, 0, 5.6, PI / 2]);
       });
       tr.walk('hall_door2', { speed: 1.5 });

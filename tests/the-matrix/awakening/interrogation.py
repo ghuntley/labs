@@ -3,9 +3,10 @@ import sys, os, math
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from kit import *
 import props as pr
+import clutter as cl
 
 LY = layout('interrogation')['default']['layout']
-b = B(88); P = pr.pal()
+b = B(88, micro=0.004, least=0.04, near=[(-3, -1, -6, 3, 4, 3)]); P = pr.pal()
 R, H = 2.6, 3.0
 pan, seam = L('paint', 'intpanel', tint='#c4d2b8', rough=0.5, grime=0.03, macro=0.08, bump=0.3), M('seam', '#5c6a58', 0.8)
 flr = L('linoleum', 'intfloor', tint='#b4bcaa', rough=0.4, grime=0.08)
@@ -75,6 +76,42 @@ for sx in (-1, 1):
 b.bx(st, -0.91, 0.16, -0.015, 0.91, 0.19, 0.015)
 for sx in (-1, 1): b.bx(st, sx * 0.91 - 0.015, 0.16, -0.41, sx * 0.91 + 0.015, 0.19, 0.41)
 
+# A sterile room: joints in the floor and ceiling, fixings, and only the faintest scuffs.
+joint = M('joint', '#8c9484', 0.8)
+for i in range(1, 5):
+    t = -R + i * 1.04
+    b.flat(joint, t, 0.0015, 0, 0.006, 2 * R, None); b.flat(joint, 0, 0.0015, t, 2 * R, 0.006, None)
+    b.flat(seam, t, H - 0.002, 0, 0.008, 2 * R, None, down=True); b.flat(seam, 0, H - 0.002, t, 2 * R, 0.008, None, down=True)
+for k in 'nesw':
+    with b.side(W, k):
+        if k == 'n': b.bx(P['steel'], 0, 0.08, 0, DX + R - 0.6, 0.09, 0.022); b.bx(P['steel'], DX + R + 0.6, 0.08, 0, 2 * R, 0.09, 0.022)
+        else: b.bx(P['steel'], 0, 0.08, 0, 2 * R, 0.09, 0.022)
+        b.bx(P['steel'], 0, H - 0.02, 0, 2 * R, H, 0.02)
+for sx in (-1, 1):
+    for sz in (-1, 1): b.bx(st, sx * 0.91 - 0.06, 0, sz * 0.41 - 0.06, sx * 0.91 + 0.06, 0.012, sz * 0.41 + 0.06)
+DECALS(0.35)
+floor_decal(b, 'skid', 0.1, 0.003, 1.0, 0.7, 0.9, 0.2); floor_decal(b, 'dirt', 1.2, 0.003, -2.1, 1.0); floor_decal(b, 'skid', -0.1, 0.003, -1.0, 0.6, 0.8, 2.9)
+with b.side(W, 'n', DX): decal(b, 'dirt', -0.8, 1.2, 0.016, 0.35, 0.5)
+with b.side(W, 'e', -1.6): decal(b, 'drip', 0, 2.2, 0.016, 0.6, 0.5)
+with b.side(W, 's', -0.5): decal(b, 'dirt', 0, 0.4, 0.016, 1.2, 0.5)
+with b.extra(2), b.plain():
+    C = cl.pal()
+    for k in 'nesw':
+        with b.side(W, k):
+            pts = []
+            for i in range(5):
+                for (y0, y1) in ((0.08, 1.5), (1.5, 2.98)):
+                    for (px, py) in ((i * 1.04 + 0.05, y0 + 0.05), (i * 1.04 + 0.99, y1 - 0.05)):
+                        if not any(a - 0.08 < px < c + 0.08 and lo - 0.1 < py < hi + 0.08 for a, c, lo, hi in holes.get(k, [])): pts.append((px, py, 0.014))
+            cl.bolts(b, C['tin'], pts, 0.008)
+    with b.side(W, 'n', 0.3): cl.switch(b, C['white'], 0)
+    with b.side(W, 's', -1.9): cl.vent(b, C['white'], C['grey'], 0, 0.4, 0.5, 0.25)
+    with b.side(W, 'e', 1.5): cl.conduit(b, C['pale'], [(0, 0.1, 0.03), (0, 2.98, 0.03)], 0.012); cl.junction(b, C['pale'], 0, 1.4, 0.16, 0.2, 0.06)
+    b.cyl(C['white'], 1.8, H - 0.04, -1.6, 0.06, 0.04, 10); b.cyl(C['tin'], -1.8, H - 0.05, -1.6, 0.015, 0.05, 6); b.cyl(C['tin'], -1.8, H - 0.055, -1.6, 0.03, 0.005, 8)
+    S = cl.Scatter(b, 'interrogation', 88)
+    S.put('wastebin', 2.35, 0, 2.35); S.put('extinguisher', 0.35, 0, -5.0)
+    with b.at(2.2, H, -5.19): cl.vent(b, C['white'], C['grey'], -1.0, -0.5, 0.5, 0.25)
+
 # ---------------------------------------------------------------- monitor wall
 cx, cy, cz = LY['cctv']
 bez = M('bezel', '#0b0d0d', 0.35, 0.2)
@@ -95,7 +132,7 @@ for i in range(-6, 7):
 
 # ---------------------------------------------------------------- props
 with b.group('chair'):
-    seatm = M('chairwhite', '#b8bcb0', 0.4)
+    seatm = L('plastic', 'intchair', tint='#b8bcb0', rough=0.4, grime=0.02)
     b.rbox(seatm, 0, 0.43, 0, 0.44, 0.04, 0.42, 0.015, 2)
     for sx in (-1, 1):
         b.tube(P['chrome'], [(sx * 0.2, 0, 0.2), (sx * 0.2, 0.41, 0.19), (sx * 0.2, 0.41, -0.19), (sx * 0.2, 0.85, -0.25)], 0.013, 8)
@@ -107,14 +144,14 @@ with b.group('door'):
         b.bx(pan, 0, 0, -0.025, 1.1, 2.2, 0.025, 0.005)
         for s in (-1, 1): b.box(P['steel'], 1.0, 1.05, s * 0.03, 0.08, 0.3, 0.01); b.box(P['chrome'], 0.95, 1.05, s * 0.07, 0.13, 0.025, 0.025); b.box(P['chrome'], 1.0, 1.05, s * 0.05, 0.025, 0.025, 0.05)
 with b.group('dossier'):
-    cov = M('binder', '#1c462c', 0.45); pg = M('pages', '#d4d4c4', 0.9)
+    cov = L('leather_black', 'binder', tint='#1c462c', rough=0.45); pg = M('pages', '#d4d4c4', 0.9)
     b.bx(cov, -0.14, 0, -0.16, 0.14, 0.008, 0.16); b.bx(cov, -0.15, 0, -0.16, -0.14, 0.09, 0.16)
     b.bx(pg, -0.12, 0.008, -0.15, 0.13, 0.08, 0.15)
     for k in range(5): b.box([P['red'], P['blue'], M('taby', '#c8b040', 0.6)][k % 3], 0.14, 0.015 + k * 0.013, -0.12 + k * 0.06, 0.02, 0.002, 0.04)
     for z in (-0.1, 0, 0.1): b.tube(P['chrome'], [(-0.11 + 0.035 * math.cos(a / 8 * 2 * PI), 0.045 + 0.035 * math.sin(a / 8 * 2 * PI), z) for a in range(9)], 0.003, 5)
     b.flat(PAPER(), 0.01, 0.0805, 0, 0.22, 0.28, cell(6))
     with b.group('dossier_lid', (-0.145, 0.082, 0), parent='dossier'):
-        b.bx(cov, 0.005, 0, -0.16, 0.285, 0.008, 0.16); b.flat(M('dossiercover', tex=tex('dossier'), rough=0.5), 0.145, 0.0085, 0, 0.27, 0.31)
+        b.bx(cov, 0.005, 0, -0.16, 0.285, 0.008, 0.16); b.flat(SURF('dossiercover', 'dossier'), 0.145, 0.0085, 0, 0.27, 0.31)
 with b.group('case'):
     b.rbox(P['black'], 0, 0.02, 0, 0.1, 0.04, 0.2, 0.01, 2); b.bx(M('foam', '#303030', 1), -0.04, 0.04, -0.09, 0.04, 0.042, 0.09)
     with b.at(-0.05, 0.04, 0, rz=1.9): b.rbox(P['black'], 0.05, 0.008, 0, 0.1, 0.016, 0.2, 0.006, 1)

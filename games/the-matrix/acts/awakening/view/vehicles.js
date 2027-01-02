@@ -1,8 +1,8 @@
-import { THREE, asset, own, halo, beam, pools, flashK, glows, gain, meshes, lean } from './kit.js';
+import { THREE, model, own, halo, beam, pools, flashK, glows, gain, meshes, lean } from './kit.js';
 
 // Returns make(type, {lit, beams, shadow}) -> Group with userData.tick(t). make.src is the template root.
 export async function garage(ctx) {
-  const src = await ctx.R.loadModel(asset('vehicles.glb'));
+  const src = await model(ctx.R, 'vehicles', { scale: 1.6, detail: 0.7 });
   let n = 0;
   const G = () => gain(ctx.R), cheap = lean(ctx.q);
   const dimmed = new Map();
@@ -12,7 +12,7 @@ export async function garage(ctx) {
     const ph = (n++) * 0.37, lit = o.lit ?? true, fx = [];
     // Only the body casts shadows.
     const ms = meshes(m).sort((a, b) => b.geometry.attributes.position.count - a.geometry.attributes.position.count);
-    ms.forEach((k, i) => { k.castShadow = o.shadow !== false && i < (o.shadow === 'all' ? 99 : 1) && !/^glow/.test(k.material.name); });
+    ms.forEach((k, i) => { k.castShadow = o.shadow !== false && i < (o.shadow === 'all' ? 99 : 1) && !/^glow/.test(k.material.name) && !k.material.transparent; });
     const front = { truck: [1.02, 1.3, 4.6], bike: [0, 0.9, 0.75], lincoln: [0.7, 0.72, 2.85], bus: [0.9, 0.9, 5.55] }[type] || [0.58, 0.66, 2.55];
     const back = { truck: [1, 1.2, -4.7], bike: [0, 0.95, -1], lincoln: [0.8, 0.72, -2.85], bus: [1, 1, -5.55] }[type] || [0.58, 0.78, -2.55];
     const big = type === 'truck' ? 1.8 : 1, sides = type === 'bike' ? [0] : [-1, 1];

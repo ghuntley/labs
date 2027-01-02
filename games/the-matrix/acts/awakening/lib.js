@@ -83,8 +83,10 @@ export function shotOn(g, a, [r, u, f], o = {}) {
 }
 const dist3 = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 export const lens = (ap, d, fov = 40) => aperture(ap, d, fov);
+// Gentle depth of field for wide and travelling shots driven by hand.
+export const softLens = (c, soft = A.dofWide) => { c.aperture = aperture(soft, dist3(c.pos, c.look), c.fov); };
 export const shot = (g, pos, look, o = {}) => {
-  const { span, tall, ...rest } = o;
+  const { span, tall, ...rest } = o; if (o.aperture === 'wide') o = { ...rest, aperture: A.dofWide };
   const p = g.cam.shot({ pos, look, fov: 40, ...rest, aperture: Array.isArray(pos) && Array.isArray(look) ? lens(o.aperture ?? 0.3, o.focus ?? dist3(pos, look), o.fov ?? 40) : o.aperture });
   if (span || tall) fit(g, span, tall);
   return p;

@@ -1,4 +1,4 @@
-import { THREE, load, node, take, own, meshes, lights, view, canvasTex, halo, pool, shaft, door, screen, place, haze, damp, lerp, clamp, rng, flashK, gain, liveGain, lux, full } from './kit.js';
+import { THREE, load, node, take, own, meshes, lights, view, canvasTex, halo, pool, shaft, door, screen, place, haze, damp, lerp, clamp, rng, flashK, gain, liveGain, lux, full, shafts as fixedShafts } from './kit.js';
 import { chevalGlass, strands, lenses } from './mirrors.js';
 import { bend, pointOf } from './rig.js';
 
@@ -101,6 +101,13 @@ export async function build(ctx) {
     { pos: [-7.5, 2.5, 5.5], color: 0xffc890, intensity: 3, range: 7 },
     { pos: [7.2, 2.8, 0.5], color: 0xd0dcd8, intensity: 5, range: 8 },
   ]);
+  // Light down the stairwell from its skylight, through the operations room window and from the work lights.
+  const work = (x, z, yaw) => ({ type: 'cone', pos: [x + Math.sin(yaw) * 0.1, 2.25, z + Math.cos(yaw) * 0.1], target: [x + Math.sin(yaw) * 4, 0.8, z + Math.cos(yaw) * 4], r0: 0.2, radius: 1.5, color: 0xd8f0f0, intensity: 1.0, soft: 0.9, falloff: 1.6 });
+  const [wellRay, ...opsRays] = W ? fixedShafts(ctx, [
+    { pos: [wx - 0.3, 7.9, wz - 0.4], target: [wx + 0.3, -12, wz + 0.4], size: [1.8, 3], color: 0x9fc4d0, intensity: 3, density: 0.12, soft: 0.8, falloff: 1.2 },
+    { pos: [9.2, 2.3, -4.1], target: [9.8, 0, 0.2], size: [1.3, 2.4], color: 0x78b8c0, intensity: 0.9, soft: 0.6 },
+    work(6.2, -2.6, 0.9), work(11.2, -3.3, -0.6), work(6.0, 3.2, 2.2),
+  ]) : [];
   // Lights that serve one shot. They are dark at load so they do not shift the room's exposure.
   const spot = (color, o = {}) => (rich && q.detail > 0 ? R.addLight({ type: 'point', pos: [0, -60, 0], color, intensity: 0, range: 4, volumetric: 0, priority: 3, ...o }) : null);
   const hz = haze(q.detail && !rich ? 8 : 0, [-4, 1, -3, 4, 3, 2], day ? 0xcccccc : 0x6a90a0, 0.25, 4); root.add(hz);
@@ -160,6 +167,9 @@ export async function build(ctx) {
       opsRoom.visible = inOps || sideOpen; scope.visible = vitals.visible = opsRoom.visible;
       hall.visible = inHall || frontOpen; well.visible = hall.visible && (inHall || cx < 0);
       M.visible = !(inOps && !sideOpen) && !(inHall && !frontOpen);
+      // Seen end-on from inside the well the shaft would only veil the view, so it thins there.
+      if (wellRay) wellRay.set(well.visible ? (Math.abs(cx - wx) < 1.4 && Math.abs(cz - wz) < 2.2 ? 0.25 : 1) * (1 + f * 1.5) : 0);
+      opsRays.forEach((r, i) => r.set(opsRoom.visible ? (i ? 1 : 1 + f * 2) : 0));
       props.chair_a.visible = props.chair_b.visible = M.visible && (g.props.get('chair_a')?.visible ?? true);
       if (!opsRoom.visible) { props.opschair.visible = props.mirror.visible = false; }
       leads.visible = !!s.wired;
