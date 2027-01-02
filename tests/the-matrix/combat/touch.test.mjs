@@ -204,6 +204,20 @@ test('upright screens keep a duel and a group in frame, above the thumbs', async
   }
 });
 
+test('backed against a wall on an upright screen, the hero stays in frame', async () => {
+  const [w, hgt] = TALL[0], set = { colliders: [{ box: [0, 2, -1.5, 30, 4, 0.5] }] };
+  // the player holds the camera against the wall
+  let h = await framed(w, hgt, { set, fight: open({ duel: false }) });
+  h.dummy({ at: [-2.5, 0, 2.5] }); h.dummy({ at: [-3, 0, 3.5] });
+  await h.run(2, i => { h.g.input.lookX = i % 2 ? 0.001 : -0.001; });
+  assert.ok(h.g.cam.curDist < 2); assert.ok(inside(project(h.g, h.p.chest, w, hgt), w, hgt, 0.1), 'hero in frame');
+  // left alone, the camera swings along the wall to find room
+  h = await framed(w, hgt, { set, fight: open({ duel: false }) });
+  const e = h.dummy({ at: [-1.2, 0, 1.6] }); await h.run(3);
+  assert.ok(h.g.cam.curDist > 2.5, `room ${h.g.cam.curDist}`);
+  for (const a of [h.p, e]) assert.ok(inside(project(h.g, a.chest, w, hgt), w, hgt, 0.05));
+});
+
 test('cinematic inserts keep both fighters in an upright frame', async () => {
   const [w, hgt] = TALL[0], h = await framed(w, hgt); const e = h.dummy({ at: [0, 0, 1.4] }); await h.run(1);
   for (let i = 0; i < 2; i++) {

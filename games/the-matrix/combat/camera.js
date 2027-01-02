@@ -16,7 +16,7 @@ export const halfWidth = (fov, aspect) => Math.tan(viewFov(fov, aspect) * Math.P
 
 export class CombatCam {
   constructor(c) { this.c = c; this.g = c.g; this.fn = (cam, a, rdt) => this.assist(cam, a, rdt); this.reset(); }
-  reset() { this.base = null; this.wrote = null; this.kick = 0; this.rec = 0; this.recV = 0; this.idle = 9; this.cineT = -99; this.ins = null; this.shift = [0, 0]; this.w = 0; this.n = 0; this.flick = 0; this.aimW = 0; this.side = 1; this.avoid = 0; this.fit = 0; this.mid = 0; this.squeeze = 0; this.seek = null; this.seekT = 0; this.sightT = 0; this.spread = 1; this.lean = 1; }
+  reset() { this.base = null; this.wrote = null; this.kick = 0; this.rec = 0; this.recV = 0; this.idle = 9; this.cineT = -99; this.ins = null; this.shift = [0, 0]; this.w = 0; this.n = 0; this.flick = 0; this.aimW = 0; this.side = 1; this.avoid = 0; this.fit = 0; this.mid = 0; this.squeeze = 0; this.seek = null; this.seekT = 0; this.sightT = 0; this.spread = 1; this.lean = 1; this.way = null; this.wayT = 0; this.wayHold = 0; }
 
   attach() { const cam = this.g.cam; if (!cam.assist) cam.assist = this.fn; }
   detach() {
@@ -40,7 +40,7 @@ export class CombatCam {
     if (!this.mine(cam)) this.base = { dist: cam.dist, shoulder: cam.shoulder, height: cam.height, baseFov: cam.baseFov ?? 55 };
     const B = this.base; if (!rdt) return;
     const inp = g.input, look = Math.abs(inp.lookX) + Math.abs(inp.lookY);
-    this.idle = look > 1e-4 ? 0 : this.idle + rdt; if (!this.idle) this.seek = null;
+    this.idle = look > 1e-4 ? 0 : this.idle + rdt; if (!this.idle) this.seek = this.way = null;
     const engaged = c.engaged(a) && g.free !== undefined && !g.cine && c.enc?.spec.cam !== false;
     const armed = isGun(a.weapon) && g.can('guns');
     const motion = TUNE.opts.motionMul;
@@ -90,15 +90,18 @@ export class CombatCam {
         if (this.idle > (touch ? TUNE.touch.followIdleSec : C.autoFollowDelaySec) && !live(f.lock)) {
           cam.pitch = damp(cam.pitch, (duel ? C.duelPitchRad : C.fightPitchRad) + C.tallPitchRad * tall, 1.5, rdt);
           // drift to keep the opposition in view
-          const src = near.length ? near : foes;
+          const src = near.length ? near : foes; let want = null;
           if (src.length && (a.speed > 1 || f.state !== 'idle' || g.auto || inp.device === 'touch')) {
             let mx = 0, mz = 0; for (const e of src) { const d = Math.max(1, dist2(e.pos, a.pos)); mx += (e.pos[0] - a.pos[0]) / d / d; mz += (e.pos[2] - a.pos[2]) / d / d; }
-            if (Math.hypot(mx, mz) > 0.05) { const want = Math.atan2(mx, mz), off = wrap(want - cam.yaw); if (Math.abs(off) > lerp(0.5, C.tallFollowRad, tall)) cam.yaw += clamp(off, -1, 1) * C.autoFollowK * rdt * (inp.device === 'touch' || g.auto ? 1.5 : 0.8) * lerp(1, 1.4, tall); }
+            if (Math.hypot(mx, mz) > 0.05) want = Math.atan2(mx, mz);
           }
+          const way = tall > 0.4 ? this.findRoom(cam, a, want ?? cam.yaw, src, rdt) : null;
+          if (way !== null) cam.yaw = dampAngle(cam.yaw, way, C.tallRoomK, rdt);
+          else if (want !== null) { const off = wrap(want - cam.yaw); if (Math.abs(off) > lerp(0.5, C.tallFollowRad, tall)) cam.yaw += clamp(off, -1, 1) * C.autoFollowK * rdt * (inp.device === 'touch' || g.auto ? 1.5 : 0.8) * lerp(1, 1.4, tall); }
         }
       }
       if (armed && !f.aiming && (inp.device === 'touch') && this.idle > 0.5) {
-        if (live(f.aimAt)) cam.yaw = dampAngle(cam.yaw, yawTo(a.pos, f.aimAt.pos), 3, rdt);
+        if (live(f.aimAt)) cam.yaw = dampAngle(cam.yaw, yawTo(a.pos, f.aimAt.pos) - tall * Math.atan2(sh, Math.max(dist2(a.pos, f.aimAt.pos), 3)), lerp(3, C.tallAimK, tall), rdt);
         else if (touch && !f.shelter && this.idle > 1.5 && !live(f.lock) && (inp.assist ?? true)) {
           // nobody in view: bring the nearest opponent round
           if ((this.seekT = (this.seekT || 0) - rdt) <= 0) { this.seekT = 0.3; this.seek = c.foes(a).some(e => c.onScreen(e, true)) && !this.seek ? null : c.nearestVisible(a, 30); }
@@ -110,6 +113,7 @@ export class CombatCam {
 
     // lock-on
     if (live(f.lock) && !g.cine) {
+      this.way = null;
       const e = f.lock, d = dist2(a.pos, e.pos);
       if (Math.abs(inp.lookX) > C.switchFlick * 0.2) { this.flick = (this.flick || 0) + inp.lookX; if (Math.abs(this.flick) > C.switchFlick) { this.switchTarget(a, Math.sign(this.flick)); this.flick = 0; } } else this.flick = damp(this.flick || 0, 0, 8, rdt);
       const to = yawTo(a.pos, e.pos);
@@ -144,6 +148,11 @@ export class CombatCam {
       const lost = cam.curDist !== undefined && cam.dist > 0 ? clamp(1 - cam.curDist / cam.dist, 0, 1) : 0;
       this.squeeze = damp(this.squeeze || 0, clamp((lost - 0.1) * 2.5, 0, 1), 3, rdt);
       fov += C.tallSqueezeFovDeg * this.squeeze * tall;
+      // and the frame moves back over the hero, who would otherwise leave it
+      if (!f.shelter && cam.curDist !== undefined) {
+        const lim = Math.min(cam.curDist, dist_) * halfWidth(fov, asp) * C.tallHeroFrac;
+        sh = lerp(sh, clamp(sh, -lim, lim), tall);
+      }
     }
     // while held, swing aside so that both bodies show
     if (f.state === 'grabbed' && live(f.grabBy) && !g.cine && this.idle > 0.3) {
@@ -152,7 +161,12 @@ export class CombatCam {
     }
 
     // a lower pivot lifts the fighters clear of the thumbs
-    if (tall > 0 && engaged && !f.shelter) h -= (C.tallDropM + (touch ? C.tallThumbDropM : 0)) * tall * (armed ? 0.8 : 1);
+    // (less so up close, where it would put the lens inside the hero)
+    if (tall > 0 && engaged && !f.shelter) {
+      const room = clamp((cam.curDist ?? dist_) / C.tallDropFullM, 0, 1);
+      h -= (C.tallDropM + (touch ? C.tallThumbDropM : 0)) * tall * (armed ? 0.8 : 1) * room;
+      if (f.state === 'dive') h += 0.3 * tall * (1 - room);
+    }
     else if (tall > 0 && engaged && f.shelter?.low) h -= C.tallDropM * 0.4 * tall;
 
     // over-the-shoulder aim
@@ -190,6 +204,37 @@ export class CombatCam {
     cam.shoulder = sh; cam.height = damp(cam.height, h, k, rdt); cam.baseFov = fov - this.kick * motion;
     if (this.kick > 0.05) cam.fovNow = Math.min(cam.fovNow ?? fov, cam.baseFov + 1);
     this.wrote = { dist: cam.dist, shoulder: cam.shoulder, height: cam.height, baseFov: cam.baseFov };
+  }
+
+  // How far back the camera can sit when looking along `yaw`.
+  roomBehind(a, yaw, pitch, y, max) {
+    const cp = Math.cos(pitch), hit = this.g.world.raycast([a.pos[0], y, a.pos[2]], [-Math.sin(yaw) * cp, -Math.sin(pitch), -Math.cos(yaw) * cp], max + C.collidePadM, 'cam');
+    return hit ? Math.max(0, hit.t - C.collidePadM) : max;
+  }
+  // With a wall or post close behind, a heading near `want` that has room and still shows the opponents.
+  findRoom(cam, a, want, foes, rdt) {
+    this.wayHold -= rdt;
+    if ((this.wayT -= rdt) > 0) return this.way;
+    this.wayT = C.sightCheckSec;
+    const y = cam.pivot?.[1] ?? a.pos[1] + cam.height, room = yaw => this.roomBehind(a, yaw, cam.pitch, y, C.tallRoomM);
+    const open = room(want);
+    if (open >= C.tallCrampM && (this.way === null || this.wayHold <= 0)) return (this.way = null);
+    const half = Math.atan(halfWidth(cam.fov || 60, aspectOf(this.g)));
+    const near = foes.filter(e => dist2(e.pos, a.pos) < C.tallFitRangeM);
+    const score = (yaw, r = room(yaw)) => {
+      let seen = 0;
+      for (const e of near) {
+        const d = dist2(e.pos, a.pos), off = wrap(yawTo(a.pos, e.pos) - yaw), at = Math.abs(Math.atan2(Math.sin(off) * d, Math.cos(off) * d + r));
+        seen += clamp(1.5 - at / half, 0, 1) / Math.max(1, d * 0.5);
+      }
+      return r + C.tallRoomFoeW * seen / Math.max(1, near.length * 0.6) - C.tallRoomTurnW * Math.abs(wrap(yaw - cam.yaw));
+    };
+    // a new heading has to be clearly better, so the camera does not hunt
+    let best = this.way, top = (best === null ? score(want, open) : score(best)) + C.tallRoomGain;
+    if (best !== null) { const s = score(want, open); if (s > top) { best = null; top = s; } }
+    for (const o of [0.4, -0.4, 0.8, -0.8, 1.2, -1.2, 1.6, -1.6]) { const yaw = want + o, s = score(yaw); if (s > top) { top = s; best = yaw; } }
+    if (best !== this.way) this.wayHold = C.tallRoomHoldSec;
+    return (this.way = best);
   }
 
   switchTarget(a, sgn) {

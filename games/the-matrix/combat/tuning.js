@@ -160,6 +160,8 @@ export const TUNE = {
     // narrow (portrait) screens, blended in from aspect 1.2 down to 0.5
     tallFrom: 1.2, tallFull: 0.5, tallDistMul: 1.12, tallFovDeg: 5, tallSqueezeFovDeg: 6, tallGunDistMul: 1.2, tallShoulderMul: 0.35, tallGunShoulderM: 0.42, tallDropM: 0.45, tallThumbDropM: 0.25,
     tallPitchRad: -0.1, tallLockOffsetMul: 0.6, tallFitMaxM: 1.8, tallFitRangeM: 6, tallShiftM: 1.1, tallFollowRad: 0.22, tallCineMul: 1.45, tallOrbitFovDeg: 8, tallConeMin: 0.4,
+    // cramped by walls on narrow screens: keep the hero in frame and look for a heading with room
+    tallHeroFrac: 0.6, tallCrampM: 3.2, tallRoomM: 4.2, tallRoomGain: 0.8, tallRoomFoeW: 1.6, tallRoomTurnW: 0.7, tallRoomK: 2.5, tallRoomHoldSec: 1.2, tallDropFullM: 3.4, tallAimK: 5,
     grabOffsetRad: 0.9,
   },
 
