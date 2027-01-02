@@ -59,10 +59,11 @@ export function problems(boxes, w, h, thumbs) {
   return bad;
 }
 
-export async function audit(id, { quick = false, sizes = SIZES, every = 0.5 } = {}) {
+export async function audit(id, { quick = false, sizes = SIZES, every = 0.5, env, tap } = {}) {
   const ch = typeof id === 'string' ? await loadChapter(id) : id;
   const views = sizes.split(',').map(v => { const [w, h] = v.replace('t', '').split('x').map(Number); return { v, w, h, touch: v.endsWith('t') }; });
-  const g = new Game(makeEnv(), { headless: true, auto: true, quiet: true, quick, hints: true, assist: true, autoMash: true });
+  const g = new Game(makeEnv(env), { headless: true, auto: true, quiet: true, quick, hints: true, assist: true, autoMash: true });
+  if (tap) g.tap = e => tap(e, g);
   const found = new Map(); let n = 0, seen = 0;
   const note = (kind, what, src, view, b) => { const k = `${kind}|${what}|${src}|${view}`; if (!found.has(k)) found.set(k, { ch: ch.id, beat: ch.beats[g.beat].id, src, what, view, text: b?.s?.slice(0, 60), at: b && `${Math.round(b.x)},${Math.round(b.y)} ${Math.round(b.w)}x${Math.round(b.h)} ${Math.round(b.fs)}px` }); };
   await g.start(ch);
@@ -81,7 +82,7 @@ export async function audit(id, { quick = false, sizes = SIZES, every = 0.5 } = 
     }
     g.input.device = 'keys';
   }
-  return { found: [...found.values()], seen, state: g.state };
+  return { found: [...found.values()], seen, state: g.state, game: g };
 }
 
 if (process.argv[1] === import.meta.filename) {
