@@ -9,3 +9,8 @@ The miniatures and ornaments in `book/` are original illustrations generated for
 Lettering is baked into the pages from two fonts under the SIL Open Font License 1.1 (the font files are not shipped):
 - MedievalSharp, Copyright (c) 2011 wmk69
 - Uncial Antiqua, Copyright (c) 2011 Brian J. Bonislawsky DBA Astigmatic (AOETI)
+
+## Signs and posters
+
+Lettering on the swamp's warning boards and notices is baked into textures by `tests/shrek/swamp/paint.py` (the font files are not shipped):
+- Caveat Brush, Copyright 2015 Google Inc., SIL Open Font License 1.1

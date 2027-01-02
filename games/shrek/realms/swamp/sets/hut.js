@@ -24,6 +24,7 @@ export default set('swamp-hut', {
     window: at(3.4, 3.4, 4.6, 4.4), shelf: at(3.4, -3.4, 4.4, -4.4),
     hide1: at(-1.4, -4.3, -1.6, -5.4), hide2: at(-2.8, 3.9, -3.6, 5), hide3: at(4.6, 3.0, 5.6, 2.9),
     secret: [-5.2, -0.2],
+    pan: at3(1.0, 1.0, -4.6), waxSpot: at3(2.35, 1.0, 0.9), waxBy: at(1.35, 1.0, 2.35, 0.9),
   },
   emitters: [{ fx: 'dust_motes', pos: [0, 2, 0], size: [8, 3, 8] }],
   env: { interior: true, reverb: 'cottage', sun: { elevation: 35, azimuth: 60, intensity: 0.6 }, ambient: 0.9 },
