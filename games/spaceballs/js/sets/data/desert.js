@@ -6,11 +6,14 @@ export const DUNES = { camp: [0, 0], landing: [-40, -30], temple: [45, 40], fiel
 const RAD = { camp: 14, landing: 14, temple: 14, field: 40, lure: 9 };
 // The route the travellers walk. Dunes along it stay gentle.
 export const TRAIL = [[-40, -26], [-25, -15], [0, 0], [15, 15], [30, 28], [45, 40]];
+// The patrol route across the western dunes.
+export const ROUTE = [[-20, 70], [10, 100], [30, 130], [-10, 140], [-60, 110], [-80, 50], [-70, -20]];
 
-export function trailDist(x, z) {
+export const trailDist = (x, z) => Math.min(lineDist(TRAIL, x, z), lineDist(ROUTE, x, z) - 6);
+function lineDist(L, x, z) {
   let best = 1e9;
-  for (let i = 0; i < TRAIL.length - 1; i++) {
-    const [ax, az] = TRAIL[i], [bx, bz] = TRAIL[i + 1], dx = bx - ax, dz = bz - az, t = clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz), 0, 1);
+  for (let i = 0; i < L.length - 1; i++) {
+    const [ax, az] = L[i], [bx, bz] = L[i + 1], dx = bx - ax, dz = bz - az, t = clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz), 0, 1);
     best = Math.min(best, Math.hypot(x - ax - dx * t, z - az - dz * t));
   }
   return best;
@@ -37,7 +40,10 @@ export function dune(x, z) {
   }
   // the skid furrow behind the landing site
   if (x < -44 && x > -110 && Math.abs(z + 30) < 6) { const k = smooth(clamp((x + 110) / 30, 0, 1)) * smooth(clamp((-44 - x) / 8, 0, 1)), d = Math.abs(z + 30); h += k * (-0.35 * (1 - smooth(clamp(d / 2.5, 0, 1))) + 0.3 * Math.exp(-((d - 3.2) ** 2) * 1.5)); }
-  return h + (far > 0 ? far * (fbm(x * 0.004, z * 0.004, 3, 3) * 50 + crest((x * 0.7 + z * 0.7) / 220 + noise(x * 0.005, z * 0.005, 5) * 2) * 22) : 0);
+  if (far <= 0) return h;
+  // ships come in low from the west
+  const lane = x < 0 ? 0.15 + 0.85 * smooth((Math.abs(z + 30) - 90) / 150) : 1;
+  return h + far * lane * (fbm(x * 0.004, z * 0.004, 3, 3) * 50 + crest((x * 0.7 + z * 0.7) / 220 + noise(x * 0.005, z * 0.005, 5) * 2) * 22);
 }
 
 const [lx, lz] = DUNES.landing, [tx, tz] = DUNES.temple, [fx, fz] = DUNES.field;
@@ -45,7 +51,7 @@ const on = (x, z, yaw) => [x, +dune(x, z).toFixed(3), z, yaw];
 const up = (x, y, z) => [x, +(dune(x, z) + y).toFixed(2), z];
 
 // Rock outcrops, kept off the trail and out of the clearings: [x, z, radius]
-export const ROCKS = [[-78, 15, 6], [-30, 48, 4], [40, -50, 6], [88, -10, 7], [90, 80, 7], [-80, 85, 8], [-20, -75, 5]];
+export const ROCKS = [[-108, 20, 6], [-30, 48, 4], [40, -50, 6], [88, -10, 7], [90, 80, 7], [-108, 100, 8], [-20, -75, 5]];
 
 export const desert = {
   look: { base: 'desert', el: 0.62, az: -2.3, bodies: [[-1.2, 0.3, 0.09, 0xd0b0a0, 1], [0.6, 0.22, 0.04, 0xc8c0b8, 0]] }, amb: 'desert',

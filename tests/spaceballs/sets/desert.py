@@ -58,11 +58,12 @@ def hatch(m, x, z):
         def surf(px, pz):
             # the face of the dune follows the slant of the door, easing out to either side
             cut = (-pz) / tl - .15
-            k = smooth((abs(px) - hw) / 6)
-            return max(-.2, min(dune_y(px, pz), lerp(cut, cut + 6, k * k) if pz > -6 else 99))
-        xs = np.concatenate([np.linspace(-15, -hw, 16 if m.hi else 8), np.linspace(-hw, hw, 6)[1:], np.linspace(hw, 15, 16 if m.hi else 8)[1:]])
+            k = smooth((abs(px) - hw) / 7)
+            soft_ = (-pz + 4 * k) * lerp(1 / tl, .55, k) - .15
+            return max(-.3, min(dune_y(px, pz), soft_ if pz > -7 else 99))
+        xs = np.concatenate([np.linspace(-15, -hw, 24 if m.hi else 10), np.linspace(-hw, hw, 6)[1:], np.linspace(hw, 15, 24 if m.hi else 10)[1:]])
         zf = -Hh * tl
-        zs = np.concatenate([np.linspace(5, .2, 8 if m.hi else 4), np.linspace(.2, zf, 6)[1:], np.linspace(zf, -15, 16 if m.hi else 8)[1:]])
+        zs = np.concatenate([np.linspace(5, .2, 12 if m.hi else 6), np.linspace(.2, zf, 6)[1:], np.linspace(zf, -15, 16 if m.hi else 8)[1:]])
         P = np.array([[(px, surf(px, pz) - .05, pz) for px in xs] for pz in zs])
         g = skin(P, out=(0, 1, 0)); C = g.P[g.I].mean(1)
         g.I = g.I[~((np.abs(C[:, 0]) < hw) & (C[:, 2] < .2) & (C[:, 2] > zf))]
@@ -101,8 +102,10 @@ def hatch(m, x, z):
             def d(u, v):
                 xx = lerp(-8, 8, u); e = (1 - (abs(u - .5) * 2) ** 2)
                 pz = lerp(5 * (.4 + .6 * e), -5, v)
-                return (xx, max(surf(xx, pz) - .1, lerp(surf(xx, pz) - .15, dune_y(xx, pz) - .1, smooth(min(1, v * 1.6)) * min(1, e * 2.5))) + .2 * math.sin(v * math.pi) * e, pz)
-            m.add(skin(patch(d, 16, 10), out=(0, .6, 1)), SAND)
+                edge = smooth(min(v * 5, (1 - v) * 5, e * 4))
+                cover = max(surf(xx, pz), min(dune_y(xx, pz), (-pz + 1.2) * 1.1)) + .35
+                return (xx, lerp(min(surf(xx, pz), max(surf(xx, pz), -.3)) - .25, cover, edge), pz)
+            m.add(skin(patch(d, 24 if m.hi else 12, 16 if m.hi else 8), out=(0, .6, 1)), SAND)
 
 
 def campfire(m):
@@ -115,6 +118,11 @@ def campfire(m):
         for i in range(5):
             a = i / 5 * TAU; m.rod(M_('bark', '#4a3428', .9, tile=.5), (math.cos(a) * .42, .05, math.sin(a) * .42), (math.cos(a) * .05, .5, math.sin(a) * .05), .06, .04, 6)
         m.lamp((0, .5, 0), '#ff8030', 1.6, 5, k=.5, soft=1)
+        # seats for the sitters
+        bark = M_('bark', '#6a5440', .9, tile=.8)
+        for (x, z, yaw) in ((1.3, 1.2, -2.3), (.4, 1.8, -2.9), (-1.8, -.6, 1.3), (1.6, -1.6, -.8)):
+            with m.place((x, 0, z), deg(yaw)):
+                m.cyl(bark, (-.5, .22, -.08), .23, 1.0, 10, axis='x')
 
 
 def bones(m):
@@ -176,13 +184,13 @@ def build():
             if r.random() < .55: m.put(r.choice(('rock', 'rock2')), (x, y - .1, z), r.uniform(0, 360), r.uniform(.25, 1.3) ** 1.5, r.uniform(.8, 1.1))
             else: m.put('scrub', (x, y, z), r.uniform(0, 360), r.uniform(.8, 1.8))
         m.clutter += n
-        with m.place((-55, H(-55, 40) - .8, 40), 40): bones(m)
+        with m.place((-48, H(-48, 22) - .8, 22), 40): bones(m)
         # a lonely signpost
         with m.place((24, H(24, 8), 8), -120):
             m.box(woodm('#7a5a3a'), (0, 1, 0), (.12, 2.6, .12), rot=(0, 0, 4))
             m.box(woodm('#8a6a48'), (0, 2.0, .08), (1.5, .4, .05), rot=(0, 0, 5)); m.label('post1', (0, 2.0, .11), 1.4, .34, (0, 0, 1), (-.087, 1, 0))
             m.box(woodm('#8a6a48'), (.1, 1.5, .08), (1.3, .35, .05), rot=(0, 0, -6)); m.label('post2', (.1, 1.5, .11), 1.2, .3, (0, 0, 1), (.1, 1, 0))
         for i in range(6):
-            a = i / 6 * TAU + r.uniform(-.2, .2); d = r.uniform(520, 800)
+            a = -2.5 + i * 1.0 + r.uniform(-.15, .15); d = r.uniform(520, 800)
             with m.part('far', noshadow=1): mesa(m, math.cos(a) * d, 20 + math.sin(a) * d, r.uniform(50, 110), r.uniform(70, 150), i)
     export_set(f, 'desert', reach=2., ground=False)

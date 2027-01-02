@@ -5,6 +5,7 @@ import { rig, loadModel } from '../fleet/rig.js';
 import { Atlas, Quads, decalMaterial, loadFonts } from '../fleet/decal.js';
 import { glows, beam } from '../fleet/glow.js';
 import { F, ON, bank, seg } from '../fleet/feel.js';
+import * as GFX from '../gfx/materials.js';
 import { LAYERS } from './layers.js';
 import { COMMON } from './art.js';
 
@@ -24,8 +25,8 @@ const V3 = a => new THREE.Vector3(a[0], a[1], a[2]);
 const col = (c, k = 1) => new THREE.Color().setRGB(c[0], c[1], c[2], THREE.SRGBColorSpace).multiplyScalar(k);
 
 // Fill lights evaluated per pixel: points and strips with a soft falloff, plus a sky/ground gradient.
-function fillLights(n) {
-  return {
+function fillLights(n, mirror) {
+  const X = {
     key: 'fill' + n, defs: `#define LITCOL\n#define NF ${n}`,
     uniforms: {
       uFA: { value: Array.from({ length: Math.max(1, n) }, () => new THREE.Vector4()) }, uFB: { value: Array.from({ length: Math.max(1, n) }, () => new THREE.Vector4()) },
@@ -58,6 +59,21 @@ function fillLights(n) {
       reflectedLight.indirectSpecular += base * metalnessFactor * dif * uFill.rgb * uFill.w * oc * .5;
     }`,
   };
+  if (mirror) {
+    // polished floors take the renderer's planar reflection
+    X.key += 'm'; Object.assign(X.uniforms, GFX.MIRROR);
+    X.fhead += ' uniform sampler2D tMirror; uniform mat4 uMirrorM; uniform vec4 uMirror;';
+    X.light += `
+    if (uMirror.x > 0. && abs(vW.y - uMirror.y) < .05 && roughnessFactor < .6) {
+      vec4 mc = uMirrorM * vec4(vW, 1.); vec2 muv = mc.xy / mc.w + (normal - nonPerturbedNormal).xy * .06;
+      vec3 mr = min(textureLod(tMirror, muv, uMirror.z + roughnessFactor * 9.).rgb, vec3(6.));
+      float up = smoothstep(.8, .97, wN.y), fr = .06 + .94 * pow(1. - saturate(dot(normal, normalize(vViewPosition))), 5.);
+      float k = uMirror.x * up * (1. - smoothstep(.3, .6, roughnessFactor));
+      reflectedLight.indirectSpecular = mix(reflectedLight.indirectSpecular, mr * mix(vec3(max(fr, .12)), base, metalnessFactor) * (.5 + .5 * sAO), k);
+      reflectedLight.directDiffuse *= 1. - k * fr * .5; reflectedLight.indirectDiffuse *= 1. - k * fr * .5;
+    }`;
+  }
+  return X;
 }
 
 // A quad frame from a recorded label or screen.
@@ -81,7 +97,8 @@ export async function stage(B, name, o = {}) {
   const cap = !T.maps ? 6 : T.detail ? 20 : 10;
   if (lights.length > cap) lights = lights.map((l, i) => [l, (l.pri || 0) * 100 + l.i * l.r - i * 0.001]).sort((a, b) => b[1] - a[1]).slice(0, cap).map(a => a[0]);
   const n = lights.length ? (lights.length <= 6 ? 6 : lights.length <= 10 ? 10 : 20) : 0;
-  const X = fillLights(n);
+  const mirror = o.mirror && GFX.MIRROR && GFX.settings?.mirror ? o.mirror : null;
+  const X = fillLights(n, mirror);
   const mat = surface(pk, { unit: 1, dao: 0.55, dust: 0.15, low: 0.5, rim: 0.5, ...(o.surf || {}), extra: X });
   const U = mat.userData.u;
   U.uSky.value.set(o.sky ?? 0x000000).multiplyScalar(o.amb ?? 1); U.uGnd.value.set(o.gnd ?? o.sky ?? 0x000000).multiplyScalar(o.amb ?? 1);
@@ -99,6 +116,8 @@ export async function stage(B, name, o = {}) {
 
   const R = await rig('sets/' + name, { pack: pk, mat, instShadow: o.instShadow ?? true, shadow: o.shadow });
   B.root.add(R.root);
+  for (const p of Object.values(R.parts)) if (p.userData.meta.noshadow) for (const c of p.children) c.castShadow = false;
+  if (mirror) B.refl = { y: mirror.y || 0, k: mirror.k ?? 0.8, blur: mirror.blur ?? 0.5, hide: [] };
   const trash = [mat];
 
   // labels, including those carried by instanced pieces

@@ -68,7 +68,12 @@ const view = (B, def, ground) => built('desert', { art, gain: 1.2, surf: { grime
       st.step({ open: h.open, found: Math.max(h.found || 0, h.open ? 1 : 0), fire: mine ? (S.st(g, 'fire').on ?? 1) : 0, wind: fx.wind ?? 1 }, dt);
       P.hatchL.quaternion.setFromAxisAngle(axis, st.open * 1.9); P.hatchR.quaternion.setFromAxisAngle(axis, -st.open * 1.9);
       P.drift.visible = st.found < 0.98; P.drift.scale.y = Math.max(0.02, 1 - st.found); S.move('drift', 0, -st.found * 0.3);
-      S.show('hatchL', st.found > 0.05); S.show('hatchR', st.found > 0.05);
+      // a shot staged behind the door would sit inside the dune: fold it away while the lens is in there
+      const cam = B.R.cam.position, dx = cam.x - DUNES.temple[0], dz = cam.z - (DUNES.temple[1] + 2.2);
+      const inside = Math.abs(dx) < 9 && dz > -1.5 && dz < 14 && cam.y < 5;
+      S.show('mound', !inside); S.show('body', !inside || Math.hypot(cam.x - DUNES.temple[0], cam.z - DUNES.temple[1]) > 20);
+      if (inside) P.drift.visible = false;
+      S.show('hatchL', st.found > 0.05 && !inside); S.show('hatchR', st.found > 0.05 && !inside);
       S.chan[3] = st.open; S.dim(l => l.ch === 3, st.open);
       S.show('fire', mine); S.chan[5] = st.fire;
       fl.forEach((f, i) => { f.visible = st.fire > 0.02; f.scale.setScalar(0.3 + 0.7 * st.fire); });

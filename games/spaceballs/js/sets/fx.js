@@ -86,3 +86,39 @@ export function pane(w, h, color = 0x8090a0, opacity = 0.12) {
 }
 
 export const free = o => ({ dispose() { o.geometry?.dispose(); o.material?.dispose(); } });
+
+// Golden threads winding around someone in a transporter.
+export function threads(r, h, color = 0xffb040) {
+  const g = new THREE.CylinderGeometry(r, r, h, 32, 1, true); g.translate(0, h / 2, 0);
+  return card(1, 1, `float f = abs(dot(normalize(vN), normalize(vV)));
+    float ang = vUv.x * 6.2832; vec2 q = vec2(cos(ang), sin(ang));
+    float n1 = vn(vec2(q.x * 2. + sTime * 2.5, vUv.y * 60. + q.y * 2.)), n2 = vn(vec2(q.y * 3. - sTime * 3., vUv.y * 90. + q.x * 3.));
+    float th = smoothstep(.62, .9, n1) + smoothstep(.68, .92, n2) * .8;
+    float spk = smoothstep(.8, 1., vn(vec2(q.x * 14. + q.y * 9., vUv.y * 50. - sTime * 6.)));
+    float v = smoothstep(0., .08, vUv.y) * smoothstep(.95, .6, vUv.y);
+    o = vec4(uC * (th * 1.3 + spk * 1.2 + .06 + (1. - f) * .12) * v * uA.x, 1.);`, { geo: g, color });
+}
+
+// Drifting motes, petals or confetti inside a box. u.uA.x fades them.
+export function drift(n, box, { color = 0xffe8f0, size = 0.05, fall = 0.6, sway = 0.5, add = false, colors } = {}) {
+  const g = new THREE.InstancedBufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
+  const A = new Float32Array(n * 4), C = new Float32Array(n * 3); let s = 7; const r = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+  const cs = (colors || [color]).map(c => new THREE.Color(c));
+  for (let i = 0; i < n; i++) { A.set([r(), r(), r(), r()], i * 4); const c = cs[i % cs.length]; C.set([c.r, c.g, c.b], i * 3); }
+  g.setAttribute('iA', new THREE.InstancedBufferAttribute(A, 4)); g.setAttribute('iC', new THREE.InstancedBufferAttribute(C, 3)); g.instanceCount = n;
+  const u = { sTime: SU.sTime, uA: { value: new THREE.Vector4(1, size, fall, sway) }, uLo: { value: new THREE.Vector3(box[0], box[1], box[2]) }, uSz: { value: new THREE.Vector3(box[3] - box[0], box[4] - box[1], box[5] - box[2]) } };
+  const m = new THREE.ShaderMaterial({
+    uniforms: u, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: add ? THREE.AdditiveBlending : THREE.NormalBlending,
+    vertexShader: `attribute vec4 iA; attribute vec3 iC; uniform float sTime; uniform vec4 uA; uniform vec3 uLo, uSz; varying vec2 vQ; varying vec3 vC; varying float vF;
+      void main(){ float t = sTime * (.6 + iA.w * .8); vec3 p = iA.xyz;
+        p.y = fract(p.y - t * uA.z / uSz.y);
+        vec3 w = uLo + p * uSz; w.x += sin(t + iA.w * 40.) * uA.w; w.z += cos(t * .8 + iA.x * 40.) * uA.w;
+        vec4 mv = modelViewMatrix * vec4(w, 1.); float a = t * 3. + iA.w * 20.;
+        vec2 q = position.xy * vec2(1., .4 + .6 * abs(sin(a))); q = mat2(cos(a * .3), sin(a * .3), -sin(a * .3), cos(a * .3)) * q;
+        mv.xy += q * uA.y * (.6 + iA.w * .8); vQ = position.xy; vC = iC; vF = smoothstep(0., .1, p.y) * smoothstep(1., .85, p.y) * uA.x * smoothstep(.3, 1.5, -mv.z);
+        gl_Position = projectionMatrix * mv; }`,
+    fragmentShader: `varying vec2 vQ; varying vec3 vC; varying float vF; void main(){ float d = length(vQ); if (d > 1.) discard; gl_FragColor = ${add ? 'vec4(vC * (1. - d) * vF, 1.)' : 'vec4(vC, smoothstep(1., .6, d) * vF)'}; }`,
+  });
+  const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.renderOrder = 9; mesh.userData.u = u; return mesh;
+}
