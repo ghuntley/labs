@@ -22,16 +22,18 @@ def texture(n=512, braces=False):
     P = m.get(V, T); t = ss(0.25, 0.75, m.get(ist, T)); oc = m.get(ao, T)
     ac, cr, tn = m.get(across, T), m.get(crown, T), m.get(tone, T)
     low = m.get(H.g('lower_teeth_and_gums').astype(float), T) > 0.5; tongue = m.get(H.g('tongue').astype(float), T) > 0.5
-    enamel = lerp(np.array([0.70, 0.60, 0.48]), np.array([0.78, 0.73, 0.65]), ss(0.1, 0.6, cr)[:, None])
-    enamel = lerp(enamel, np.array([0.68, 0.67, 0.66]), (ss(0.75, 1.0, cr) * 0.6)[:, None])
-    enamel = enamel * (tn * (1 - 0.16 * np.abs(ac) ** 2.5))[:, None]
-    col = lerp(np.array([0.62, 0.30, 0.29]), enamel, t[:, None])
+    enamel = lerp(np.array([0.66, 0.55, 0.42]), np.array([0.74, 0.68, 0.58]), ss(0.15, 0.65, cr)[:, None])
+    enamel = lerp(enamel, np.array([0.64, 0.62, 0.59]), (ss(0.8, 1.0, cr) * 0.5)[:, None])
+    enamel = enamel * (tn * (1 - 0.16 * np.abs(ac) ** 3))[:, None]
+    col = lerp(np.array([0.56, 0.28, 0.27]), enamel, t[:, None])
     if braces:   # a bracket on each front tooth and the wire through them
         front = ss(0.098, 0.104, P[:, 2]) * t
         br = ss(0.5, 0.4, np.abs(ac)) * ss(0.16, 0.12, np.abs(cr - 0.5)); wire = ss(0.06, 0.03, np.abs(cr - 0.5))
         col = lerp(col, np.array([0.55, 0.56, 0.58]), (np.maximum(br, wire) * front)[:, None])
     g = fbm3(P, 900, 2, 3)
-    col[tongue] = (np.array([0.66, 0.34, 0.33]) * (0.92 + 0.16 * g[tongue])[:, None])
-    depth = ss(0.085, 0.122, P[:, 2]); side = 1 - 0.35 * ss(0.010, 0.028, np.abs(P[:, 0]))
-    lip = np.where(low, 0.8 * (0.85 + 0.15 * ss(0.0, 0.7, cr)), 0.82 + 0.18 * ss(0.1, 0.8, cr)); lip = np.where(tongue, 0.8, lip)
-    return m.img(col * ((0.8 + 0.2 * oc) * (0.25 + 0.75 * depth) * side * lip)[:, None])
+    col[tongue] = (np.array([0.55, 0.30, 0.29]) * (0.92 + 0.16 * g[tongue])[:, None])
+    depth = ss(0.088, 0.122, P[:, 2]); side = 1 - 0.6 * ss(0.006, 0.026, np.abs(P[:, 0]))
+    lip = np.where(low, 0.8 * (0.75 + 0.25 * ss(0.0, 0.7, cr)), 0.65 + 0.35 * ss(0.2, 0.9, cr)); lip = np.where(tongue, 0.8, lip)
+    occ = ((0.85 + 0.15 * oc) * (0.2 + 0.8 * depth) * side * lip)[:, None]
+    # light deep in the mouth has bounced off flesh
+    return m.img(col * occ ** np.array([0.85, 1.05, 1.1]))

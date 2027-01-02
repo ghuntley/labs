@@ -9,12 +9,12 @@ import { studio, frame } from './cast-studio.js';
 const both = o => Object.fromEntries(Object.entries(o).flatMap(([k, v]) => k.endsWith('*') ? [[k.slice(0, -1) + 'L', v], [k.slice(0, -1) + 'R', v]] : [[k, v]]));
 export const EXPR = {
   neutral: {},
-  smile: both({ 'mouthSmile*': 0.6, 'cheekSquint*': 0.45, 'eyeSquint*': 0.2, browInnerUp: 0.15 }),
-  joy: both({ 'mouthSmile*': 0.85, 'cheekSquint*': 0.65, 'eyeSquint*': 0.3, 'browOuterUp*': 0.25, 'mouthUpperUp*': 0.25, 'mouthLowerDown*': 0.2, jawOpen: 0.15 }),
-  angry: both({ 'browDown*': 0.9, 'eyeWide*': 0.3, 'eyeSquint*': 0.3, 'noseSneer*': 0.4, 'mouthUpperUp*': 0.3, 'mouthFrown*': 0.3, 'mouthLowerDown*': 0.25, jawOpen: 0.08, nostrilDilate: 0.6 }),
-  afraid: both({ browInnerUp: 0.85, 'browDown*': 0.3, 'eyeWide*': 0.7, 'mouthStretch*': 0.45, 'mouthFrown*': 0.2, 'mouthLowerDown*': 0.2, jawOpen: 0.12 }),
-  surprised: both({ browInnerUp: 0.65, 'browOuterUp*': 0.8, 'eyeWide*': 0.7, jawOpen: 0.25, mouthFunnel: 0.18 }),
-  sad: both({ browInnerUp: 0.8, 'browDown*': 0.2, 'mouthFrown*': 0.55, mouthShrugLower: 0.35, 'eyeBlink*': 0.15 }),
+  smile: both({ mouthSmileL: 0.62, mouthSmileR: 0.55, cheekSquintL: 0.7, cheekSquintR: 0.6, 'eyeSquint*': 0.5, browInnerUp: 0.12, 'mouthDimple*': 0.12 }),
+  joy: both({ mouthSmileL: 1, mouthSmileR: 0.96, 'mouthDimple*': 0.25, cheekSquintL: 1, cheekSquintR: 0.95, 'eyeSquint*': 0.85, 'eyeBlink*': 0.1, 'browOuterUp*': 0.12, 'mouthUpperUp*': 0.5, 'mouthLowerDown*': 0.2, jawOpen: 0.2 }),
+  angry: both({ 'browDown*': 1, 'eyeWide*': 1, 'eyeSquint*': 0.2, noseSneerL: 0.75, noseSneerR: 0.65, mouthUpperUpL: 0.55, mouthUpperUpR: 0.48, 'mouthLowerDown*': 0.1, 'mouthStretch*': 0.12, 'mouthFrown*': 0.5, jawOpen: 0.1, jawForward: 0.2, nostrilDilate: 0.7 }),
+  afraid: both({ browInnerUp: 1, browOuterUpL: 0.8, browOuterUpR: 0.72, 'browDown*': 0.28, 'eyeWide*': 0.97, mouthStretchL: 0.45, mouthStretchR: 0.4, 'mouthFrown*': 0.3, 'mouthLowerDown*': 0.12, mouthFunnel: 0.1, jawOpen: 0.2, nostrilDilate: 0.5 }),
+  surprised: both({ browInnerUp: 0.7, 'browOuterUp*': 1, 'eyeWide*': 0.85, jawOpen: 0.26, mouthFunnel: 0.3, mouthPucker: 0.25 }),
+  sad: both({ browInnerUp: 1, browDownL: 0.4, browDownR: 0.36, 'mouthFrown*': 0.75, mouthShrugLower: 0.55, 'eyeSquint*': 0.15 }),
   blink: both({ 'eyeBlink*': 1 }),
   open: { jawOpen: 0.6 },
   talk: { aa: 0.8, browInnerUp: 0.2 },
@@ -59,7 +59,7 @@ export default async (engine, params, { THREE }) => {
     const f = show[0], cam = engine.camera, c = new THREE.Vector3();
     let size, radius = 0.35;
     if (o.view === 'body') { const h = Math.max(...show.map(f => f.height)); c.set(0, h * 0.5, 0); size = Math.max(h * 1.1, show.length * gap / cam.aspect); radius = Math.max(1.3, show.length * gap * 0.6); }
-    else if (o.view === 'hand' || o.view === 'palm') { f.landmark(o.view === 'hand' ? 'backOfHandL' : 'palmL', c); size = 0.26; }
+    else if (o.view === 'hand' || o.view === 'palm') { f.landmark(o.view === 'hand' ? 'backOfHandL' : 'palmL', c); size = 0.24 * f.height / 1.7; if (o.pose === 't') c.x += 0.035 * f.height / 1.7; }
     else {
       f.landmark('eyeL', c); c.x = show.length > 1 ? 0 : f.root.position.x; c.y -= 0.025; c.z -= 0.03;
       size = { face: 0.3, head: 0.42, eyes: 0.11, eye: 0.05, mouth: 0.1, bust: 0.7 }[o.view] || 0.4;

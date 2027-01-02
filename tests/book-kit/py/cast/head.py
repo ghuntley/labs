@@ -247,14 +247,11 @@ def make_head(male=1.0, anc=None, seed=0, age=30, face=None, coef=None, post=(),
     for p in post: V, J = p(V, J)
     fem = 1 - male
     V = tuck(V, 0.5 * (1 - max(face.get('ears', 0), 0)))
-    V = open_eyes(V, J, lerp(0.8, 1.0, fem))
-    V = lids.socket(V, J, lerp(0.6, 0.45, fem) * (1 - 0.6 * min(kid, 1)))
+    V = open_eyes(V, J, lerp(0.6, 0.8, fem))
+    V = lids.socket(V, J, lerp(0.5, 0.4, fem) * (1 - 0.6 * min(kid, 1)))
     if rest: V = V + gnm.xr().xr(rest)
-    own = (lids.opening(V, J[2], 1) + lids.opening(V, J[3], -1)) / 2
-    want = np.array([lerp(0.24, 0.27, fem) + 0.04 * kid - 0.05 * old + 0.08 * face.get('eyeOpen', 0), -0.37 - 0.02 * kid])
-    top, bot = lerp(own[2:], want, 0.6 + 0.3 * min(kid, 1))
-    V = lids.fit_opening(V, J, top, bot, 0.003 + 0.002 * min(kid, 1), 1.1 - 0.5 * min(kid, 1))
-    return dict(V=V, J=J, coef=c, N=shading_normals(V, 0.35 + 0.4 * min(kid, 1)), eye=1 + 0.12 * kid)
+    V, J = settle_eyes(V, J, fem, old, min(kid, 1), face.get('eyeOpen', 0), 0.6 + 0.3 * min(kid, 1))
+    return dict(V=V, J=J, coef=c, N=shading_normals(V, 0.35 + 0.4 * min(kid, 1)), eye=EYE_GROW + 0.12 * kid)
 
 
 def fitted_head(name, male=1.0, seed=0, age=30, face=None, fat=0.0):
@@ -282,12 +279,29 @@ def fitted_head(name, male=1.0, seed=0, age=30, face=None, fat=0.0):
     if a: V, J = asym(seed, a * 1.6)(V, J)
     fem = 1 - male; old = age_k(age)[1]
     V = tuck(V, 0.6)
-    V = lids.socket(V, J, 0.4)
+    V = lids.socket(V, J, 0.35)
+    V, J = settle_eyes(V, J, fem, old, 0.0, face.get('eyeOpen', 0), 0.55)
+    return dict(V=V, J=J, coef=c, N=shading_normals(V, 0.35), identity=name, eye=EYE_GROW)
+
+
+EYE_GROW = 1.05   # the model's fissures are short for the face
+
+
+def settle_eyes(V, J, fem, old, kid, more, k):
+    """Give the eyes a natural resting shape: a fissure wide enough for its caruncle, the iris centred in it,
+    a relaxed upper lid over the top of the iris and the lower lid at its bottom edge."""
+    V = lids.shelf(lids.widen(V, J, 0.0020, 0.0012))
     own = (lids.opening(V, J[2], 1) + lids.opening(V, J[3], -1)) / 2
-    want = np.array([lerp(0.25, 0.29, fem) - 0.04 * old, -0.36])
-    top, bot = lerp(own[2:], want, 0.6); top += 0.08 * face.get('eyeOpen', 0)
-    V = lids.fit_opening(V, J, top, bot)
-    return dict(V=V, J=J, coef=c, N=shading_normals(V, 0.35), identity=name)
+    # centre the globe so that the iris sits where photographs show it
+    dy = np.clip(((own[2] + own[3]) / 2 + 0.06) * lids.EYE_R, -0.0015, 0.0005)
+    V, J = lids.seat(V, J, [0.0006, dy, 0])
+    own = (lids.opening(V, J[2], 1) + lids.opening(V, J[3], -1)) / 2
+    want = np.array([lerp(0.22, 0.25, fem) + 0.05 * kid - 0.02 * old, -0.355 - 0.03 * kid])
+    top, bot = lerp(own[2:], want, k); top = float(np.clip(top, 0.19, 0.27 + 0.05 * kid)) + 0.08 * more; bot = float(np.clip(bot, -0.38 - 0.03 * kid, -0.32))
+    V = lids.fit_opening(V, J, top, bot, 0.003 + 0.002 * kid, 1.0 - 0.4 * kid)
+    tp, bt = lids.profile(top, bot)
+    for _ in range(2): V = lids.shape(V, J, tp, bt, 0.5)
+    return V, J
 
 
 def enlarge_eyes(P, J, k):

@@ -64,7 +64,7 @@ def eye_mesh(seg=24, rings=12):
     A = np.r_[0, np.repeat(ang, seg)]
     d = norm(np.c_[V[:, :2], np.zeros(len(V))])[:, :2]
     uv = 0.5 + d * (A / 2.3 * 0.5)[:, None]
-    bulge = 1 + 0.09 * ss(0.62, 0.0, A)
+    bulge = 1 + 0.04 * ss(0.5, 0.0, A)   # kept shallow so that it never cuts through the lids; the shader bends the normal further
     return V * bulge[:, None], uv, np.array(T)
 
 
@@ -79,7 +79,7 @@ def figure_meta(p, body, look):
                 landmarks={k: r4(v) for k, v in d['landmarks'].items()}, lmbone=d['lmbone'], sockets={**d['sockets'], **look.get('sockets', {})},
                 colliders=d['colliders'], shapes=names, attire=r.get('attire'), fitted=look.get('fitted'), state=r.get('state'),
                 face=dict(kind='human' if names else 'none', profile='human', channels=names, speech='shapes', lids='cast', maxActive=64,
-                          jawRad=round(p.jaw, 4), calRev=faces.CAL_REV, calibrate=faces.CALIBRATE, strength=faces.STRENGTH, jaw={k: v for k, v in faces.jaw_share().items() if k in p.morphs},
+                          jawRad=round(p.jaw, 4), calRev=faces.CAL_REV, calibrate=faces.CALIBRATE, strength=faces.STRENGTH, boost=faces.BOOST, jaw={k: v for k, v in faces.jaw_share().items() if k in p.morphs},
                           correctives={k: v[0] for k, v in faces.CORRECTIVES.items() if k in p.morphs}))
 
 
@@ -184,7 +184,7 @@ def write(p, body, look, path, rig=None):
         w.pk.meta['graft'] = graft(p, upper)
         w.pk.meta['colliders'] = [c for c in w.pk.meta['colliders'] if c['bone'][:-1] not in ('th', 'sh') and c['bone'] != 'hips']
     if minor:
-        worn = look.get('fitted') or any(pt.slot not in ('hair', 'beard', 'brows', 'head', 'face') for pt in body.parts)
+        worn = look.get('fitted') or look.get('worn') or any(pt.slot not in ('hair', 'beard', 'brows', 'head', 'face') for pt in body.parts)
         own.append(base.modest(p, L, nb, base.worn_colors(body) if worn else None, tex, upper))
         sh = None if worn or upper is not None else base.shoes(p, L, nb, tex)
         if sh: own.append(sh)

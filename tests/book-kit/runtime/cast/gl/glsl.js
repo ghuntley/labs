@@ -5,7 +5,7 @@ uniform vec4 cS0;   // wet sweat dirt frost
 uniform vec4 cS1;   // pallor flush hologram dissolve
 uniform vec4 cS2;   // flash fade height seed
 uniform vec4 cS3;   // glow shimmer tint eyeTint
-uniform vec4 cS4;   // eyeGlow pupil bruise
+uniform vec4 cS4;   // eyeGlow pupil bruise mono
 uniform vec3 cGlowC, cShimC, cTintC, cEyeO, cEyeG;
 uniform vec4 cGain; // rgb gain, light level at the face
 uniform vec4 cKey;  // direction to the key light, time
@@ -30,8 +30,16 @@ vec3 cCap(vec3 c, float k){ float l = max(max(c.r, c.g), c.b) * cKeyC.w; return 
 float cCut = 0.0; float cShim = 0.0;
 `;
 
-export const VERT_PARS = `attribute vec4 aux; varying vec4 vRest; varying vec4 vAux;`;
-export const VERT = `vRest = vec4(position, normal.y); vAux = aux;`;
+export const VERT_PARS = `attribute vec4 aux; varying vec4 vRest; varying vec4 vAux; uniform vec4 cS5;`;
+export const VERT = `vRest = vec4(position, normal.y); vAux = aux;
+#ifndef KIT_SHADOWPASS
+if (cS5.x > 0.0) {
+  float tk = floor(kitTime() * 12.0), row = floor(transformed.y * 14.0);
+  float h = fract(sin(row * 12.9898 + tk * 78.233) * 43758.5453);
+  transformed.x += (h - 0.5) * 0.16 * cS5.x * step(0.72, fract(h * 7.31));
+}
+#endif
+`;
 
 // Whole-figure effects, shared by every material of a figure.
 export const FX_CUT = /* glsl */`
@@ -71,6 +79,7 @@ if (cS0.x + cS0.z + cS0.w > 0.0) {
   #endif
 }
 `;
+export const FX_TINT = `if (cS3.z > 0.0) s.albedo = mix(s.albedo, cTintC * (0.25 + 1.6 * kitLum(s.albedo)), cS3.z);`;
 export const FX_OUT = /* glsl */`
 {
   float fr = 1.0 - kitSat(dot(s.Ng, s.V)); float ex = 1.0 / max(cKeyC.w, 0.02);
@@ -79,7 +88,6 @@ export const FX_OUT = /* glsl */`
     vec3 h = cHoloC * (0.12 + 1.6 * fr * fr + 0.5 * min(kitLum(color) * cKeyC.w, 1.0)) * scan * ex;
     color = mix(color, h, cS1.z);
   }
-  if (cS3.z > 0.0) color = mix(color, cTintC * kitLum(color) * 1.6, cS3.z);
   if (cS3.y > 0.0) {
     float l = min(kitLum(color) * cKeyC.w, 1.5);
     vec3 pearl = cShimC * (0.85 + 0.3 * cos(6.2832 * (cShim * 1.5 + fr + vec3(0.0, 0.33, 0.67))) * 0.5);
@@ -89,38 +97,90 @@ export const FX_OUT = /* glsl */`
   if (cS3.x > 0.0) color += cGlowC * cS3.x * (0.05 + 1.3 * fr * fr * fr + 0.2 * fr) * ex;
   color += cDissC * cCut * 4.0 * ex;
   color += cFlashC * cS2.x * (0.25 + 0.8 * fr) * ex;
+  if (cS4.w > 0.0) {
+    float g = cHash(vec3(floor(gl_FragCoord.xy / 2.0), floor(cKey.w * 24.0)));
+    float l = floor(clamp(kitLum(color) / ex, 0.0, 2.0) * 6.0 + g) / 6.0;
+    color = mix(color, vec3(l * ex), cS4.w);
+  }
 }
 `;
 
 // ------------------------------------------------------------------ skin
 export const SKIN_PARS = /* glsl */`
 #define C_SKIN
-uniform sampler2D cLut, cMask, cDetail, cWrinkle, cBody, cBodyN;
+uniform sampler2D cLut, cMask, cDetail, cWrinkle, cBody, cBodyN, cBodyC;
 uniform vec4 cAvg;     // mean albedo, deepness
 uniform vec4 cP;       // detail, wrinkle, scatter, specular
 uniform vec4 cP2;      // transmission, fuzz, normal strength, detail scale
-uniform vec4 cP3;      // second lobe weight, its roughness scale, cavity, 0
+uniform vec4 cP3;      // second lobe weight, its roughness scale, cavity, body relief
+uniform vec4 cP4;      // normal unpack, micro strength, body colour unpack, wrinkle unpack
+uniform sampler2D cNorm;
 uniform vec3 cTrans;
 uniform vec4 cWrL, cWrR; // raise, lower, squint, smile
 uniform vec4 cWrC;     // sneer, pucker, neck, open
 uniform vec2 cBlink;
-uniform vec4 cScalp;
+uniform vec4 cScalp; uniform sampler2D cScalpMap;
 #ifdef C_MARK
 varying float vMark;
 #endif
 float cScatter = 1.0, cSpecK = 1.0, cThin = 0.0, cWet = 0.0, cIn = 0.0, cCurv = 0.3;
-vec3 cNd = vec3(0.0, 1.0, 0.0);   // softened normal for diffuse
+vec3 cNd = vec3(0.0, 1.0, 0.0);   // normal for diffuse: the broad relief without pores
+vec3 cNb = vec3(0.0, 1.0, 0.0);   // broader still, for red
+float cMicro = 1.0;
 vec3 cScatterD(float nl, float ng, float curv){
   #if KIT_Q == 0
   return vec3(kitSat(nl * 0.85 + 0.15));
   #else
   float y = clamp(curv, 0.02, 0.98);
-  vec3 a = vec3(mix(nl, ng, 0.7), mix(nl, ng, 0.35), mix(nl, ng, 0.15));
+  vec3 a = vec3(ng, mix(nl, ng, 0.45), mix(nl, ng, 0.2));
   return vec3(textureLod(cLut, vec2(a.r * 0.5 + 0.5, y), 0.0).r, textureLod(cLut, vec2(a.g * 0.5 + 0.5, y), 0.0).g, textureLod(cLut, vec2(a.b * 0.5 + 0.5, y), 0.0).b);
   #endif
 }
-vec3 cSkinAO(float a){ return max(vec3(a), kitMultiBounce(a, vec3(0.85, 0.45, 0.35))); }
+vec3 cSkinAO(float a){ return max(vec3(a), kitMultiBounce(a, vec3(0.9, 0.42, 0.32))); }
 float cGGX(float NoH, float NoV, float NoL, float r){ float a = max(r * r, 0.01); return kitD_GGX(NoH, a) * kitV_Smith(NoV, NoL, a); }
+uniform vec4 cHead;   // centre of the head, half width (0 = none)
+uniform mat3 cHeadR;  // world to head
+// Lights without a shadow map would shine through the skull onto the far side of the nose.
+float cHeadVis(vec3 P, vec3 L){
+  if (cHead.w <= 0.0) return 1.0;
+  vec3 o = (cHeadR * (P - cHead.xyz)) / cHead.w, d = cHeadR * L;
+  float r = length(o);
+  if (r > 2.4) return 1.0;
+  // the middle of the face is shielded by the cheeks from light behind and beside the head
+  float front = smoothstep(0.5, 1.1, o.z) * smoothstep(0.95, 0.5, abs(o.x));
+  float back = smoothstep(0.25, -0.35, d.z);
+  // and the far side of the head by the skull
+  float across = smoothstep(-0.2, -0.8, dot(normalize(o), d));
+  return mix(1.0, (1.0 - 0.9 * front * back) * (1.0 - 0.8 * across), smoothstep(2.4, 2.0, r));
+}
+#ifdef C_RELIEF
+uniform sampler2D cRelief; uniform vec4 cReliefB; uniform vec3 cReliefK;   // box; strength, softness, depth origin
+// Soft shadow the face casts on itself, marched through its own depth map.
+float cFaceVis(vec3 L, vec3 Ng, float soft){
+  vec2 uv = (vRest.xy - cReliefB.xy) * cReliefB.z;
+  if (uv.x < 0.0 || uv.y < 0.0 || uv.x > 1.0 || uv.y > 1.0) return 1.0;
+  float sc = cReliefB.w;
+  vec3 d = cHeadR * L, n = cHeadR * Ng;
+  float h0 = textureLod(cRelief, uv, 0.0).r;
+  float z0 = vRest.z - cReliefK.z, behind = (h0 - z0) / sc;
+  // only the front surface itself; what lies behind it is left to the scene's shadows
+  float own = smoothstep(0.016, 0.004, behind) * smoothstep(-0.15, 0.4, n.z);
+  if (own <= 0.0) return 1.0;
+  vec3 o = vec3(vRest.xy, max(z0, h0)) + n * (0.0015 * sc);
+  float vis = 1.0, t = 0.003 * sc, k = soft * cReliefK.y;
+  for (int i = 0; i < C_RELIEF; i++) {
+    vec3 q = o + d * t;
+    vec2 w = (q.xy - cReliefB.xy) * cReliefB.z;
+    vec2 hh = textureLod(cRelief, w, 0.0).rg;
+    float h = mix(hh.r, hh.g, smoothstep(0.008, 0.04, t / sc) * 0.8);
+    float c = (q.z - h) / (t * k + 0.0012 * sc);
+    vis = min(vis, smoothstep(-1.0, 1.0, c + 0.5));
+    t *= 1.0 + 3.4 / float(C_RELIEF);
+  }
+  vec2 e = smoothstep(vec2(0.0), vec2(0.08), uv) * smoothstep(vec2(0.0), vec2(0.08), 1.0 - uv);
+  return mix(1.0, vis, cReliefK.x * e.x * e.y * own);
+}
+#endif
 vec3 cThrough(vec3 L, vec3 V, vec3 N){
   float fwd = pow(kitSat(dot(V, -kitNorm(L + N * 0.35))), 3.0);
   float back = kitSat(0.3 - dot(N, L));
@@ -140,20 +200,34 @@ mk = texture(cMask, uv).rgb;
 #endif
 mat3 tb = cTBN(s.P - cameraPosition, s.Ng, uv);
 vec3 tn = vec3(0.0, 0.0, 1.0);
-tn = transpose(tb) * s.N; tn.xy *= cP2.z;
-float cav = mk.b;
+float cav = mk.b, pore = 0.0; vec2 tbroad = vec2(0.0), tmicro = vec2(0.0);
+#ifdef C_NPACK
+{
+  vec3 nm = texture(cNorm, uv).rgb;
+  tn.xy = (nm.xy * 2.0 - 1.0) * cP4.x * cP2.z; pore = nm.z;
+  #if KIT_Q >= 2
+  tbroad = (texture(cNorm, uv, 3.0).xy * 2.0 - 1.0) * cP4.x * cP2.z;
+  #endif
+}
+#else
+tn = transpose(tb) * s.N; tn.xy *= cP2.z; tbroad = tn.xy * 0.4;
+pore = smoothstep(0.3, 0.8, mk.b) * (1.0 - smoothstep(0.62, 0.8, mk.g)) * smoothstep(0.3, 0.4, mk.g) * 0.7;
+#endif
+float rgh = mk.g;
 #if KIT_Q >= 2 && defined(C_MAPS)
 {
   vec3 dt = texture(cDetail, uv * cP2.w).rgb;
-  float dk = cP.x * smoothstep(0.3, 0.8, mk.b) * (1.0 - smoothstep(0.62, 0.8, mk.g)) * smoothstep(0.3, 0.4, mk.g);
-  tn.xy += (dt.xy * 2.0 - 1.0) * dk * 0.35;
-  cav *= mix(1.0, 0.6 + 0.5 * dt.z, dk * 0.7);
+  float dk = cP.x * pore;
+  tmicro = (dt.xy * 2.0 - 1.0) * dk * cP4.y;
+  cMicro = mix(1.0, 0.35 + 0.8 * dt.z, kitSat(dk));
+  rgh += (0.8 - dt.z) * 0.12 * dk;
 }
 #ifdef C_WRINKLE
 {
   vec4 w = mix(cWrR, cWrL, side);
-  vec3 wk = vec3(w.x, w.z, max(w.y, w.w) + cWrC.x * 0.5) * cP.y;
-  if (wk.x + wk.y + wk.z > 0.01) {
+  // the third channel holds frown lines above the eyes and the smile fold below them
+  vec3 wk = vec3(w.x, w.z, mix(w.w + cWrC.x * 0.4, max(w.y, cWrC.x * 0.6), smoothstep(0.44, 0.40, uv.y))) * cP.y * cP4.w;
+  if (wk.x + wk.y + wk.z > 0.01 * cP4.w) {
     const float e = 1.5 / 512.0;
     float h0 = dot(texture(cWrinkle, uv).rgb - 0.5, wk), hx = dot(texture(cWrinkle, uv + vec2(e, 0.0)).rgb - 0.5, wk), hy = dot(texture(cWrinkle, uv + vec2(0.0, e)).rgb - 0.5, wk);
     tn.xy -= vec2(hx - h0, h0 - hy) * 4.0;
@@ -162,8 +236,11 @@ float cav = mk.b;
 }
 #endif
 #endif
-s.N = kitNorm(tb * tn);
-s.ao = mk.r; s.rough = mk.g;
+cNd = kitNorm(tb * vec3(tn.xy + tmicro * 0.3, 1.0));
+cNb = kitNorm(tb * vec3(tbroad + (tn.xy - tbroad) * 0.25, 1.0));
+s.N = kitNorm(tb * vec3(tn.xy + tmicro, 1.0));
+s.ao = mk.r; s.rough = rgh;
+if (cScalp.a > 0.0) { float sc = texture(cScalpMap, uv).r * cScalp.a; alb = mix(alb, cScalp.rgb * 0.8, sc * 0.92); s.rough = mix(s.rough, 0.8, sc); cav *= 1.0 - 0.6 * sc; }
 cSpecK = mix(1.0, cav, cP3.z);
 float blood = vAux.z;
 `;
@@ -177,19 +254,29 @@ float blood = vAux.z;
 {
   vec3 bm = texture(cBody, uv).rgb, bn = texture(cBodyN, uv).rgb;
   alb *= bm.r * 1.25;
-  alb *= mix(vec3(1.0), vec3(1.06, 0.84, 0.82), kitSat(bm.g - 0.1) * (1.0 - 0.5 * cAvg.w));
+  vec3 ratio = vec3(1.0);
+  #ifdef C_BODYC
+  ratio = 1.0 + (texture(cBodyC, uv).rgb - 0.5) * cP4.z;
+  alb *= mix(vec3(1.0), ratio, min(cP3.w, 1.2) * (1.0 - bm.b) * (1.0 - 0.35 * cAvg.w));
+  #endif
+  alb *= mix(vec3(1.0), vec3(1.05, 0.86, 0.85), kitSat(bm.g - 0.1) * (1.0 - 0.5 * cAvg.w) * 0.8);
   // palms and soles carry less pigment
-  alb = mix(alb, mix(alb * vec3(1.08, 1.02, 1.02), vec3(0.42, 0.25, 0.19), 0.55 * cAvg.w), bn.b);
-  alb = mix(alb, mix(alb, vec3(0.62, 0.40, 0.38), 0.45 + 0.2 * cAvg.w), bm.b);
-  s.rough = mix(s.rough, 0.28, bm.b) + bn.b * 0.05;
+  alb = mix(alb, mix(alb * vec3(1.06, 1.0, 1.0), vec3(0.36, 0.21, 0.16), 0.5 * cAvg.w), bn.b);
+  alb = mix(alb, mix(alb, mix(vec3(0.58, 0.35, 0.33), vec3(0.22, 0.12, 0.105), cAvg.w), 0.4 + 0.1 * cAvg.w) * mix(vec3(1.0), ratio, 0.6), bm.b * 0.9);
+  s.rough = mix(s.rough + 0.04, 0.32, bm.b) + bn.b * 0.05;
   blood = max(blood, bm.g);
   mat3 tb = cTBN(s.P - cameraPosition, s.Ng, uv);
-  vec2 tn = (bn.xy * 2.0 - 1.0) * cP2.z;
+  vec2 tn = (bn.xy * 2.0 - 1.0) * cP2.z * mix(cP3.w * 0.7, 1.0, bm.b);
+  vec2 tm = vec2(0.0);
   #if KIT_Q >= 2
-  tn += (texture(cDetail, uv * cP2.w * 1.6).rg * 2.0 - 1.0) * cP.x * 0.5 * (1.0 - bm.b);
+  vec3 dt = texture(cDetail, uv * cP2.w * 2.2).rgb; float dk = cP.x * 0.6 * (1.0 - bm.b);
+  tm = (dt.xy * 2.0 - 1.0) * dk * cP4.y; cMicro = mix(1.0, 0.35 + 0.8 * dt.z, dk);
   #endif
-  s.N = kitNorm(tb * vec3(tn, 1.0));
+  cNd = kitNorm(tb * vec3(tn + tm * 0.3, 1.0)); cNb = kitNorm(tb * vec3(tn * 0.4, 1.0));
+  s.N = kitNorm(tb * vec3(tn + tm, 1.0));
 }
+#else
+cNd = s.N; cNb = s.N;
 #endif
 `;
 
@@ -202,19 +289,28 @@ alb *= mix(vec3(1.0), mix(vec3(0.85, 0.8, 0.6), vec3(0.6, 0.42, 0.62), smoothste
 #endif
 s.albedo = alb;
 cScatter = cP.z * (1.0 - cIn); cThin *= 1.0 - cIn;
-cNd = kitNorm(mix(s.Ng, s.N, 0.5));
+cSpecK *= cMicro;
 `;
 
 export const SKIN_DIRECT = /* glsl */`
-float nl = dot(s.N, l.L), ng = dot(s.Ng, l.L);
-vec3 sh = vec3(l.shadow);
+float nl = dot(s.N, l.L), ng = dot(s.Ng, l.L), nd = dot(cNd, l.L), nb = dot(cNb, l.L);
+float vis = l.shadow, fv = 1.0;
+#ifdef C_RELIEF
+if (ng > -0.35 && vis > 0.01 && cIn < 0.5) { fv = cFaceVis(l.L, s.Ng, l.type == KIT_SUN ? 0.28 : clamp(0.2 + l.radius / max(l.dist, 0.3), 0.25, 0.6)); vis = min(vis, fv); }
+#endif
+vec3 sh = vec3(vis);
 #if KIT_Q >= 2
 // red creeps past the edge of a cast shadow
-sh = pow(vec3(max(l.shadow, 1e-4)), mix(vec3(1.0), vec3(0.6, 0.95, 1.05), kitSat(cScatter)));
+sh = pow(vec3(max(vis, 1e-4)), mix(vec3(1.0), vec3(0.55, 0.95, 1.1), kitSat(cScatter)));
 #endif
-vec3 E = l.unshadowed * sh;
-vec3 d = mix(vec3(kitSat(nl)), cScatterD(nl, ng, 0.25 + 0.75 * cCurv), kitSat(cScatter));
-d *= mix(vec3(1.0), cSkinAO(s.ao), 0.35);
+vec3 E = l.unshadowed * sh, C = l.color * fv;
+// keep the engine's limit on lights that reach characters
+float lim = kitLum(l.unshadowed) * l.shadow; if (lim > 1e-5) E *= min(kitLum(l.color) / lim, 1.0);
+#if !defined(KIT_HOST)
+if (l.type != KIT_SUN && (l.type == KIT_KEY || kit_shadowTile < 0)) { float hv = cHeadVis(s.P, l.L); E *= hv; C *= hv; }
+#endif
+vec3 d = mix(vec3(kitSat(nd)), cScatterD(nd, nb, 0.3 + 0.7 * cCurv), kitSat(cScatter));
+d *= mix(vec3(1.0), cSkinAO(s.ao), 0.4);
 vec3 dif = s.albedo * d * E * (l.diffuse * KIT_INV_PI);
 #if KIT_Q > 0
 float NoL = kitSat(nl);
@@ -223,15 +319,17 @@ if (NoL > 0.0) {
   vec3 H = kitNorm(s.V + l.L); float NoH = kitSat(dot(s.N, H)), VoH = kitSat(dot(s.V, H));
   float r = max(s.rough, l.type == KIT_KEY ? 0.35 : 0.0);
   if (l.radius > 0.0) r = kitSat(r + l.radius / max(l.dist, 0.2) * 0.5);
-  float F = 0.028 + 0.972 * pow(1.0 - VoH, 5.0);
-  float sp = cGGX(NoH, NoV, max(NoL, 0.02), r);
+  // skin's relief shadows itself at grazing angles, so the Fresnel rise stays well short of a mirror's
+  float F = 0.028 + mix(mix(0.42, 0.32, cAvg.w), 0.9, cWet) * pow(1.0 - VoH, 5.0);
+  float sp = cGGX(NoH, max(NoV, 0.08), max(NoL, 0.05), r);
   #if KIT_Q >= 2
-  sp = mix(sp, cGGX(NoH, NoV, max(NoL, 0.02), r * cP3.y), cP3.x + cWet * 0.4);
+  sp = mix(sp, cGGX(NoH, max(NoV, 0.08), max(NoL, 0.05), r * cP3.y), cP3.x + cWet * 0.4);
   #endif
-  sp *= F * NoL * cP.w * cSpecK * smoothstep(-0.05, 0.2, ng) * (1.0 + cWet);
+  sp *= F * NoL * cP.w * cSpecK * smoothstep(0.0, 0.3, ng) * (1.0 + cWet);
+  sp = sp / (1.0 + sp * mix(4.0, 1.5, cWet));
   // fine hairs catch light at grazing angles
   float fz = pow(1.0 - NoV, 4.0) * cP2.y * kitSat(ng * 0.5 + 0.5) * cSpecK;
-  specular += cCap(l.color * (sp * l.specular), 3.0) + l.color * mix(vec3(1.0), s.albedo * 2.0, 0.6) * (fz * 0.25 * l.specular * KIT_INV_PI);
+  specular += cCap(C * (sp * l.specular), 1.5) + C * mix(vec3(1.0), s.albedo * 2.0, 0.6) * (fz * 0.25 * l.specular * KIT_INV_PI);
   dif *= 1.0 - F * 0.5;
 }
 #ifdef KIT_HOST
@@ -250,7 +348,7 @@ diffuse += s.albedo * irr * i.ao;
 #else
 vec2 ab = kitEnvAB(s.rough, NoV);
 float k = cP.w * cSpecK * (1.0 + cWet * 0.8);
-float F = (0.028 * ab.x + ab.y * mix(0.5, 0.3, cAvg.w)) * k;
+float F = (0.028 * ab.x * mix(1.0, 0.85, cAvg.w) + ab.y * mix(0.45, 0.22, cAvg.w)) * k;
 vec3 d = s.albedo * irr * occ * (1.0 - F);
 // a soft fill that keeps the scene's colour
 float fd = kitSat(dot(cNd, cFill.xyz) * 0.6 + 0.4);
@@ -274,8 +372,9 @@ specular += cCap(i.radiance * F * i.specOcc, 1.0) * mix(vec3(1.0), vec3(1.0, 0.9
 
 // ------------------------------------------------------------------ mouth
 export const MOUTH_DIRECT = /* glsl */`
-float nl = kitSat(dot(s.N, l.L) * 0.7 + 0.3);
-diffuse += s.albedo * l.color * (nl * l.diffuse * KIT_INV_PI * cM.x);
+float nl = kitSat(dot(s.N, l.L) * 0.8 + 0.2);
+// teeth sit in the shade of the lips; a share of the light reaches them regardless
+diffuse += s.albedo * mix(l.color, l.unshadowed, 0.35) * (nl * l.diffuse * KIT_INV_PI * cM.x);
 #if KIT_Q > 0
 vec3 H = kitNorm(s.V + l.L); float a = 0.08;
 specular += l.color * (kitD_GGX(kitSat(dot(s.N, H)), a) * 0.03 * 0.25 * nl * cM.x * l.specular);
@@ -283,7 +382,8 @@ specular += l.color * (kitD_GGX(kitSat(dot(s.N, H)), a) * 0.03 * 0.25 * nl * cM.
 `;
 export const MOUTH_INDIRECT = /* glsl */`
 // inside the mouth light is soft, bounced, and a share of what falls on the face
-diffuse += s.albedo * mix(i.E, cTot.rgb, 0.6) * (KIT_INV_PI * cM.y) * (0.7 + 0.3 * kitSat(dot(s.N, cFill.xyz) * 0.5 + 0.5));
+float open = mix(0.85, 1.1, kitSat(cM.z * 3.0));
+diffuse += s.albedo * mix(i.E, cTot.rgb, 0.7) * (KIT_INV_PI * cM.y * open) * (0.5 + 0.5 * kitSat(dot(s.N, cFill.xyz) * 0.6 + 0.4));
 `;
 
 // ------------------------------------------------------------------ eyes
@@ -303,100 +403,127 @@ vEyeH = vec4((sd > 0.0 ? cEyeL : cEyeR) * e, sd);
 export const EYE_PARS = /* glsl */`
 varying vec3 vEye; varying vec3 vEyeV; varying vec4 vEyeH;
 uniform sampler2D cEye; uniform vec3 cIris, cIris2; uniform vec4 cEyeP; uniform vec4 cLids; uniform vec4 cEyeQ; uniform vec2 cBlink; uniform vec3 cFwd;
-float cOcc = 1.0, cIrisM = 0.0; vec3 cEmit = vec3(0.0); vec3 cNc = vec3(0.0, 0.0, 1.0), cNi = vec3(0.0, 0.0, 1.0);
+uniform vec4 cLidT[2], cLidB[2];   // upper and lower edge of the opening at eight places across it
+uniform vec4 cEyeS;                // iris radius, velvet, squint left, squint right
+float cOcc = 1.0, cIrisM = 0.0, cTop = 1.0; vec3 cEmit = vec3(0.0); vec3 cNc = vec3(0.0, 0.0, 1.0), cNi = vec3(0.0, 0.0, 1.0);
 vec3 cToLin(vec3 c){ return c * c * (c * 0.305306011 + 0.682171111) + c * 0.012522878; }
+float cEdge(vec4 a, vec4 b, float u, float e0, float e1){
+  float v[10] = float[10](e0, a.x, a.y, a.z, a.w, b.x, b.y, b.z, b.w, e1);
+  float f = clamp(u, 0.0, 1.0) * 9.0; int i = min(int(f), 8); float t = f - float(i);
+  float p0 = v[max(i - 1, 0)], p1 = v[i], p2 = v[i + 1], p3 = v[min(i + 2, 9)];
+  return p1 + 0.5 * t * (p2 - p0 + t * (2.0 * p0 - 5.0 * p1 + 4.0 * p2 - p3 + t * (3.0 * (p1 - p2) + p3 - p0)));
+}
 `;
 export const EYE_SURF = /* glsl */`
 vec3 e = normalize(vEye), v = normalize(vEyeV);
-const float IR = 0.44;
+float IR = cEyeS.x;
 float r0 = length(e.xy), aa = max(fwidth(r0), 0.003);
+// the cornea is a cap of smaller radius; light bends through it onto the iris behind
+vec3 cn = normalize(vec3(e.xy * 1.55, max(e.z, 0.2)));
 vec2 ip = e.xy;
 #if KIT_Q > 0
-vec3 rd = refract(-v, e, 1.0 / 1.376);
-float zp = sqrt(1.0 - IR * IR) - 0.08 * cEyeQ.x;
-ip += rd.xy * clamp((zp - e.z) / min(rd.z, -0.15), 0.0, 0.6);
+vec3 rd = refract(-v, cn, 1.0 / 1.376);
+float zp = sqrt(1.0 - IR * IR) - 0.10 * cEyeQ.x;
+ip += rd.xy * clamp((zp - e.z) / min(rd.z, -0.2), 0.0, 0.5);
+ip *= 1.0 + 0.06 * cEyeQ.x;   // the cornea magnifies a little
 #endif
 float soft = max(0.06, aa);
-cIrisM = (1.0 - smoothstep(IR - soft, IR + soft * 0.7, r0)) * step(0.0, e.z);
+cIrisM = (1.0 - smoothstep(IR - soft, IR + soft * 0.8, r0)) * step(0.0, e.z);
 vec2 q = ip / IR; float r = length(q); float pu = cEyeP.x, pr = max(pu, 0.02);
 float rr = r < pr ? r / pr * 0.32 : 0.32 + (r - pr) / (1.0 - pr) * 0.68;
 vec2 qd = q / max(r, 1e-4); qd.x *= vEyeH.w;
 vec2 iu = qd * min(rr, 0.99);
 vec3 it = texture(cEye, vec2(0.25 + iu.x * 0.245, 0.5 - iu.y * 0.49)).rgb;
 vec3 ic = mix(mix(cIris, cIris2, it.g), cEyeO, cS3.w);
-vec3 iris = ic * mix(it.r * 2.0, 0.6 + it.r * 0.8, cS3.w * 0.6);
-iris *= 1.0 - 0.55 * smoothstep(0.65, 1.05, r);                     // limbal ring
-iris *= 0.8 + 0.35 * smoothstep(0.5, -0.8, q.y);
-iris = mix(iris, vec3(0.3, 0.32, 0.34), cEyeQ.z * smoothstep(0.75, 0.95, r) * 0.25);
-float pw = max(pu * 0.12, aa / IR);
+float ish = mix(it.r, it.b, cEyeS.y * (1.0 - cS3.w));
+vec3 iris = ic * mix(ish * 2.0, 0.6 + ish * 0.8, cS3.w * 0.6);
+iris *= 1.0 - mix(0.35, 0.2, cEyeS.y) * smoothstep(0.65, 1.05, r);   // limbal ring
+iris = mix(iris, vec3(0.3, 0.32, 0.34), cEyeQ.z * smoothstep(0.75, 0.98, r) * 0.2);
+float pw = max(pu * 0.16, aa / IR);
 float open = pu < 0.03 ? 1.0 : smoothstep(pu - pw, pu + pw, r);
 iris *= open;
 if (cS4.x > 0.0) {
   vec3 gc = cEyeG.r + cEyeG.g + cEyeG.b > 0.0 ? cEyeG : ic / max(max(ic.r, max(ic.g, ic.b)), 1e-3);
-  cEmit = gc * cS4.x * (cIrisM * open * (0.5 + it.r) * (1.2 - 0.6 * r) * 2.5 + 0.25 * exp(-max(r0 - IR, 0.0) * 8.0) * (1.0 - cIrisM) * step(0.0, e.z));
+  cEmit = gc * cS4.x * (cIrisM * open * (0.5 + ish) * (1.2 - 0.6 * r) * 2.5 + 0.25 * exp(-max(r0 - IR, 0.0) * 8.0) * (1.0 - cIrisM) * step(0.0, e.z));
 }
 
 vec3 h = normalize(vEyeH.xyz); float hx = h.x * vEyeH.w;
-float shut = vEyeH.w > 0.0 ? cBlink.x : cBlink.y;
+float shut = vEyeH.w > 0.0 ? cBlink.x : cBlink.y, sq = vEyeH.w > 0.0 ? cEyeS.z : cEyeS.w;
 float u = clamp((hx - cLids.x) / (cLids.y - cLids.x), 0.0, 1.0);
-float uc = clamp(-cLids.x / (cLids.y - cLids.x), 0.1, 0.9);
-float arc = pow(max(u < uc ? sin(1.5708 * u / uc) : sin(1.5708 * (1.0 - u) / (1.0 - uc)), 0.0), 0.7);
-float top0 = cLids.z + cEyeP.w, bot0 = cLids.w + cEyeP.w * 0.4;
-top0 = mix(top0, bot0 + 0.1, shut);
-float mid = mix(bot0, top0, 0.25);
-float dTop = mix(mid, top0, arc) - h.y, dBot = h.y - mix(mid, bot0, arc);
+float e0 = mix(cLidB[0].x, cLidT[0].x, 0.5), e1 = mix(cLidB[1].w, cLidT[1].w, 0.5);
+float top0 = cEdge(cLidT[0], cLidT[1], u, e0, e1) + cEyeP.w - sq * 0.02, bot0 = cEdge(cLidB[0], cLidB[1], u, e0, e1) + cEyeP.w * 0.4 + sq * 0.09;
+top0 = mix(top0, bot0 + 0.05, shut);
+float dTop = top0 - h.y, dBot = h.y - bot0, span = max(top0 - bot0, 0.05);
+cTop = dTop;
 float edge = min(u, 1.0 - u);
-cOcc = mix(0.2, 1.0, smoothstep(-0.02, 0.42, dTop)) * mix(0.65, 1.0, smoothstep(-0.02, 0.14, dBot)) * mix(0.4, 1.0, smoothstep(0.0, 0.36, edge));
-cOcc = mix(1.0, cOcc, cEyeQ.y);
+// the lids and lashes shade the globe: deepest under the upper lid, softly into the corners
+float oT = mix(0.32, 1.0, smoothstep(-0.04, 0.5, dTop)), oB = mix(0.78, 1.0, smoothstep(-0.02, 0.12, dBot));
+float oC = mix(0.62, 1.0, smoothstep(-0.02, 0.45, edge));
+cOcc = mix(1.0, oT * oB * oC, cEyeQ.y);
 
 vec2 su = clamp(e.xy, -0.99, 0.99);
 vec3 scl = cToLin(texture(cEye, vec2(0.75 + su.x * 0.245 * vEyeH.w, 0.5 - su.y * 0.49)).rgb) * cEyeP.y;
-scl = mix(scl * vec3(0.85, 0.88, 0.95), scl, smoothstep(IR, IR * 1.35, r0));
+// the limbus fades into the white through a grey-blue haze
+scl *= mix(vec3(0.62, 0.64, 0.70), vec3(1.0), smoothstep(IR * 0.95, IR * 1.45, r0));
 float corner = 1.0 - smoothstep(0.0, 0.35, edge);
-scl = mix(scl, scl * vec3(1.0, 0.72, 0.68), clamp(corner * 0.6 + cEyeP.z * 0.6 + cEyeQ.z * 0.15, 0.0, 0.8));
-float car = 1.0 - smoothstep(0.0, 0.13, u + (h.y - mid) * 0.1);   // caruncle
-scl = mix(scl, vec3(0.26, 0.12, 0.10) * cEyeP.y, car * car * 0.85);
-s.albedo = max(mix(scl, iris, cIrisM), vec3(0.004));
-// the cornea bulges; the iris is a shallow bowl, so light lands on its far side
+scl = mix(scl, scl * vec3(1.0, 0.86, 0.82), clamp(corner * 0.5 + cEyeP.z * 0.6 + cEyeQ.z * 0.2, 0.0, 0.8));
+// caruncle: a soft pink mound in the inner corner, with the paler fold beside it
+float cy = (h.y - bot0) / span;
+float car = 1.0 - smoothstep(0.06, 0.14, u - 0.03 * (1.0 - abs(cy - 0.4) * 2.0));
+float fq = (u - 0.16) / 0.03, fold = exp(-fq * fq);
+scl = mix(scl, scl * vec3(1.0, 0.82, 0.80), fold * 0.6);
+scl = mix(scl, vec3(0.40, 0.21, 0.19) * cEyeP.y * (0.85 + 0.3 * cy), car);
+s.albedo = max(mix(scl, iris, cIrisM), vec3(0.006));
+// the iris is a shallow bowl, so light lands on its far side
 vec3 off = s.Ng - cFwd * dot(s.Ng, cFwd);
-cNc = kitNorm(s.Ng + off * 0.5 * cIrisM);
-cNi = kitNorm(mix(s.Ng, cFwd - off * 1.2, cIrisM));
+cNc = kitNorm(s.Ng + off * 0.55 * cIrisM);
+// the white is translucent and reads flatter than a ball
+cNi = kitNorm(mix(mix(s.Ng, cFwd, 0.45), cFwd - off * 0.8, cIrisM));
 s.N = s.Ng; s.rough = 0.05;
 s.emissive += cEmit * mix(0.5, 1.0, cOcc) / max(cKeyC.w, 0.02);
 `;
 export const EYE_DIRECT = /* glsl */`
 float nl = dot(cNi, l.L);
-float wrap = mix(kitSat(nl * 0.65 + 0.35), kitSat(nl * 0.8 + 0.35), cIrisM);
-vec3 occ = cOcc + (1.0 - cOcc) * vec3(0.12, 0.06, 0.05);
-diffuse += s.albedo * l.color * occ * (wrap * 0.75 * l.diffuse * KIT_INV_PI);
+float wrap = mix(kitSat(nl * 0.55 + 0.45), kitSat(nl * 0.6 + 0.45), cIrisM);
+vec3 occ = cOcc + (1.0 - cOcc) * vec3(0.14, 0.09, 0.08);
+// the shadow the upper lid and lashes throw grows as the light rises
+float lidSh = mix(0.4, 1.0, smoothstep(0.0, 0.15 + 0.35 * max(l.L.y, 0.0), cTop));
+diffuse += s.albedo * l.color * occ * (wrap * lidSh * 0.8 * l.diffuse * KIT_INV_PI);
 #if KIT_Q > 0
 vec3 H = kitNorm(s.V + l.L); float NoH = kitSat(dot(cNc, H));
-float a = clamp(0.03 + l.radius / max(l.dist, 0.3) * 0.5, 0.03, 0.12);
+float a = clamp(0.07 + l.radius / max(l.dist, 0.3) * 0.5, 0.07, 0.16);
 float F = 0.025 + 0.975 * pow(1.0 - kitSat(dot(s.V, H)), 5.0);
 float g = kitD_GGX(NoH, a) * F * 0.25 / max(dot(s.V, H) * dot(s.V, H), 0.1);
-specular += cCap(l.color * g * l.specular, 4.0) * smoothstep(0.25, 0.7, cOcc) * step(0.0, dot(s.Ng, l.L));
+specular += cCap(l.color * g * l.specular, 1.6) * smoothstep(0.3, 0.7, cOcc) * step(0.0, dot(s.Ng, l.L)) * mix(0.3, 0.7, cIrisM);
 #endif
 `;
 export const EYE_INDIRECT = /* glsl */`
-vec3 occ = cOcc + (1.0 - cOcc) * vec3(0.12, 0.06, 0.05);
+vec3 occ = cOcc + (1.0 - cOcc) * vec3(0.14, 0.09, 0.08);
 diffuse += s.albedo * (i.E + cFillC.rgb * 0.6) * occ * KIT_INV_PI;
 float NoV = kitSat(dot(cNc, s.V));
 float F = 0.025 + 0.6 * pow(1.0 - NoV, 5.0);
 vec3 R = reflect(-s.V, cNc);
 #if KIT_Q > 0 && !defined(KIT_HOST)
-vec3 env = kitReflection(s.P, R, 0.08) * clamp(kitLum(i.E) * KIT_INV_PI / max(kitLum(kitEnv(vec3(0.0, 1.0, 0.0), 1.0)), 1e-3), 0.1, 2.0);
+vec3 env = kitReflection(s.P, R, mix(0.2, 0.06, cIrisM)) * clamp(kitLum(i.E) * KIT_INV_PI / max(kitLum(kitEnv(vec3(0.0, 1.0, 0.0), 1.0)), 1e-3), 0.1, 2.0);
 #else
 vec3 env = i.radiance;
 #endif
-float vis = smoothstep(0.2, 0.75, cOcc);
-// a small steady catchlight, placed toward the key light and scaled by the light on the face
+float vis = smoothstep(0.3, 0.75, cOcc);
+// a steady catchlight toward the key light, scaled by the light on the face
 vec3 kv = mat3(viewMatrix) * cKey.xyz;
-vec3 W = kitNorm(vec3(clamp(kv.x, -0.6, 0.6) * 0.5 + (kv.x < 0.0 ? -0.18 : 0.18), 0.3, 0.9));
+vec3 W = kitNorm(vec3(clamp(kv.x, -0.6, 0.6) * 0.35 + (kv.x < 0.0 ? -0.14 : 0.14), 0.17, 0.95));
 vec3 Rv = mat3(viewMatrix) * R;
-float dd = length(Rv - W), foot = length(fwidth(R));
-float rad = 0.085, rr = max(rad, foot);
-float win = (1.0 - smoothstep(rr * 0.5, rr * 1.1, dd)) * (rad * rad) / (rr * rr);
-specular += env * F * vis * 1.5 + cTot.rgb * (win * cEyeQ.w * (0.4 + 0.6 * cIrisM) * mix(0.5, 1.0, vis) + exp(-dd * dd * 8.0) * 0.025 * vis);
+vec2 wq = (Rv - W).xy; float foot = length(fwidth(R));
+// a soft rounded window
+vec2 hs = vec2(0.12, 0.12); float fe = max(0.05, foot);
+vec2 bq = abs(wq) - hs + 0.09; float sd = length(max(bq, 0.0)) + min(max(bq.x, bq.y), 0.0) - 0.09;
+float win = (1.0 - smoothstep(-fe, fe, sd)) * (hs.x * hs.y) / ((hs.x + fe * 0.7) * (hs.y + fe * 0.7));
+win *= 0.8 + 0.3 * smoothstep(-hs.y, hs.y, wq.y);
+float dd = dot(wq, wq);
+// the surroundings: brighter above the horizon, darker below
+float sky = smoothstep(-0.2, 0.7, Rv.y);
+float wet = mix(0.4, 1.0, cIrisM);
+specular += env * F * vis * 1.2 * wet + cTot.rgb * (win * cEyeQ.w * wet * mix(0.6, 1.0, vis) + (exp(-dd * 6.0) * 0.016 + sky * 0.012) * wet * vis);
 `;
 
 export const TEAR_PARS = `uniform vec4 cEyeP; uniform vec2 cBlink;`;
@@ -406,18 +533,18 @@ s.alpha = (1.0 - vKitUv.y) * sin(3.14159 * vKitUv.x) * (1.0 - shut);
 s.albedo = vec3(0.0); s.N = kitNorm(s.Ng + vec3(0.0, 0.8, 0.0));`;
 export const TEAR_DIRECT = `
 vec3 H = kitNorm(s.V + l.L);
-specular += cCap(l.color * pow(kitSat(dot(s.N, H)), 60.0) * 0.6, 2.0) + l.color * 0.012;`;
-export const TEAR_INDIRECT = `specular += i.radiance * 0.12 + cTot.rgb * 0.01;`;
+specular += cCap(l.color * pow(kitSat(dot(s.N, H)), 60.0) * 0.4, 1.5) + l.color * 0.006;`;
+export const TEAR_INDIRECT = `specular += i.radiance * 0.08 + cTot.rgb * 0.006;`;
 export const TEAR_OUT = `color *= s.alpha * (1.0 + cEyeP.z * 2.0); alpha = 1.0;`;
 
 // ------------------------------------------------------------------ lashes and stand-in hair
 export const LASH_PARS = `uniform sampler2D cTex; uniform vec4 cL; uniform vec2 cBlink;`;
 export const LASH_SURF = `
 float shut = vRest.x > 0.0 ? cBlink.x : cBlink.y;
-s.alpha = kitSat(texture(cTex, vKitUv).r * cL.x * (vAux.x > 0.5 ? 0.55 * (1.0 - shut) : 1.0));
+s.alpha = kitSat(texture(cTex, vKitUv).r * cL.x * (vAux.x > 0.5 ? 0.6 * (1.0 - shut) : 1.25));
 if (s.alpha < 0.02) discard;`;
-export const LASH_DIRECT = `diffuse += s.albedo * l.color * 0.12;`;
-export const LASH_INDIRECT = `diffuse += s.albedo * i.E * 0.2;`;
+export const LASH_DIRECT = `diffuse += s.albedo * l.color * 0.08;`;
+export const LASH_INDIRECT = `diffuse += s.albedo * i.E * 0.15;`;
 
 export const GROOM_VPARS = `attribute vec3 flow; varying vec3 vFlow; varying vec3 vNw;`;
 export const GROOM_VERT = `

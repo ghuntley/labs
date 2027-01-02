@@ -9,7 +9,8 @@ HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.jo
 from cast.geo import SRC
 
 REV = 'c252d1fc7f00ba59d87b66b3d32fa3471fc6ee44'
-MAPS = ['Light_Skin_Color.1001', 'Dark_Skin_Color.1001', 'Skin_Height.1001', 'Skin_Age_Height.1001', 'Skin_Roughness.1001', 'Iris_Color.1007', 'Sclera_Color.1005']
+MAPS = ['Light_Skin_Color.1001', 'Dark_Skin_Color.1001', 'Skin_Height.1001', 'Skin_Age_Height.1001', 'Skin_Roughness.1001', 'Iris_Color.1007', 'Sclera_Color.1005',
+        'Light_Skin_Color.1003', 'Skin_Height.1003', 'Light_Skin_Color.1004', 'Skin_Height.1004']
 BLENDER = r'''
 import bpy, os, sys, numpy as np
 src, out, *maps = sys.argv[sys.argv.index('--') + 1:]
@@ -31,7 +32,7 @@ ap = argparse.ArgumentParser(description=__doc__); ap.add_argument('--out'); a =
 D, X = f'{SRC}/vitruvian', f'{SRC}/vit'
 if not os.path.isdir(D):
     subprocess.run(['git', 'clone', '-q', '--filter=blob:none', '--no-checkout', 'https://github.com/Upliner/CharMorph-Vitruvian', D], check=True)
-    subprocess.run(['git', '-C', D, 'sparse-checkout', 'set', '--no-cone', 'char.blend', 'config.yaml', 'morphs/L1/Default.npy', *[f'textures/4K/{m}.exr' for m in MAPS]], check=True)
+    subprocess.run(['git', '-C', D, 'sparse-checkout', 'set', '--no-cone', 'char.blend', 'config.yaml', 'morphs/L1/Default.npy', 'joints/Mixamo.npz', 'weights/mixamo.npz', *[f'textures/4K/{m}.exr' for m in MAPS]], check=True)
     subprocess.run(['git', '-C', D, 'checkout', '-q', REV], check=True)
     subprocess.run(['git', '-C', D, 'lfs', 'pull', '--include=char.blend'], check=True)
 os.makedirs(X, exist_ok=True)

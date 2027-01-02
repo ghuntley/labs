@@ -8,26 +8,22 @@ from . import gnm, lids
 
 @functools.lru_cache(None)
 def curves():
-    """Per lid: side, up, margin ids, sample positions, and the vertex on the front edge of the lid above each sample."""
+    """Per lid: side, up, margin ids, sample positions, and for each sample a few vertices on the visible edge of the lid."""
+    from scipy.spatial import cKDTree
     H = gnm.head(); V = H.V
-    skin = np.where(H.g('skin_exterior'))[0]
+    skin = np.where(H.g('skin_exterior'))[0]; tree = cKDTree(V[skin])
     out = []
     for sg in (1, -1):
         c = H.J[lids.eye_of(sg)]
-        for up, ring in zip((1, -1), lids.margins(sg)):
+        for up, ring, rim in zip((1, -1), lids.margins(sg), lids.rim(sg)):
             K = 16 if up > 0 else 12
             u = np.linspace(0.10 if up > 0 else 0.22, 0.95, K)
-            p, t, r, away = frame_at(V, ring, c, up, u)
-            front, depth = [], []
-            for j in range(K):
-                d = V[skin] - p[j]; along, o = d @ away[j], d @ r[j]
-                ok = (np.abs(d @ t[j]) < 0.0016) & (along > -0.0015) & (along < 0.0008) & (o > 0) & (o < 0.0032)
-                if ok.any():
-                    i = np.argmax(np.where(ok, o, -1)); front.append(skin[i]); depth.append(o[i])
-                else:
-                    front.append(ring[np.argmin(np.linalg.norm(V[ring] - p[j], axis=1))]); depth.append(0.0012)
-            depth = np.clip(gaussian_filter1d(np.array(depth), 1.5, mode='nearest'), 0.0008, 0.0011 if up > 0 else 0.0014)
-            out.append(dict(sg=sg, up=up, ring=ring, u=u, front=np.array(front), depth=depth, j=lids.eye_of(sg)))
+            x = lerp(rim[0, 0], rim[-1, 0], u)
+            o = np.argsort(rim[:, 0]); q = np.stack([x] + [np.interp(x, rim[o, 0], rim[o, i]) for i in (1, 2)], 1)
+            q[:, 1] += up * (0.0002 if up > 0 else 0.0008)
+            d, i = tree.query(q, k=6); w = 1 / (d + 0.0004) ** 2; w /= w.sum(1, keepdims=True)
+            ids = skin[i]
+            out.append(dict(sg=sg, up=up, ring=ring, u=u, ids=ids, w=w, front=ids[:, 0], j=lids.eye_of(sg)))
     return out
 
 
@@ -43,20 +39,23 @@ def place(V, J, scale=1.0, shut=0.0):
     out = []
     for cv in curves():
         up, u = cv['up'], cv['u']; c = J[cv['j']]
-        p, t, r, away = frame_at(V, cv['ring'], c, up, u)
-        mid = np.sin(np.pi * np.clip(u, 0, 1) ** 0.85)
-        L = ((0.0078 if up > 0 else 0.0038) * (0.45 + 0.55 * mid) * scale)[:, None]
-        root = p + r * cv['depth'][:, None] + away * 0.0001
-        lean = np.tan(np.radians(-18 + 48 * u))[:, None]
-        a0, a1 = (np.radians(-18), np.radians(14)) if up > 0 else (np.radians(-5), np.radians(15))
-        if up > 0:  # closed: the lashes hang down and forward over the lower lid
-            a0, a1 = lerp(a0, np.radians(-45), shut), lerp(a1, np.radians(-30), shut); L = L * (1 - 0.2 * shut)
+        root = gaussian_filter1d((V[cv['ids']] * cv['w'][..., None]).sum(1), 1.0, axis=0, mode='nearest')
+        t = norm(np.gradient(root, axis=0)); r = norm(root - c)
+        away = norm(np.cross(t, r)); away = away * np.sign(away[:, 1:2] + 1e-9) * up
+        mid = np.sin(np.pi * np.clip(u, 0, 1) ** 1.1)
+        L = ((0.0072 if up > 0 else 0.0034) * (0.45 + 0.55 * mid) * scale)[:, None]
+        root = root + r * 0.0003 - away * 0.0001
+        fwd = norm(r * [0.5, 0.2, 1.0] + [0, 0, 0.5])
+        lean = np.tan(np.radians(-12 + 40 * u))[:, None]
+        if up > 0:   # forward and a little down over the eye, then curling up
+            a = np.radians([-14, 0, 24])
+            a = lerp(a, np.radians([-50, -42, -32]), shut); L = L * (1 - 0.2 * shut)
         else:
-            L = L * (1 - 0.7 * shut)
-        d0 = norm(np.cos(a0) * r + np.sin(a0) * away + lean * 0.5 * t)
-        d1 = norm(np.cos(a1) * r + np.sin(a1) * away + lean * t)
-        p1 = root + d0 * L * 0.5; p2 = p1 + d1 * L * 0.55
-        out += [root, p1, p2]
+            a = np.radians([15, 25, 35]); L = L * (1 - 0.7 * shut)
+        q = root; out.append(q)
+        for i, ai in enumerate(a):
+            d = norm(np.cos(ai) * fwd + np.sin(ai) * away + lean * (0.4 + 0.3 * i) * t)
+            q = q + d * L / 3; out.append(q)
     return np.concatenate(out)
 
 
@@ -75,7 +74,7 @@ def build():
     for cv in curves():
         up, u, sg = cv['up'], cv['u'], cv['sg']
         v0, v1 = (0.5, 1.0) if up > 0 else (0.25, 0.5)
-        strip(cv['front'], [[(x, lerp(v0, v1, f)) for x in u] for f in (0.02, 0.5, 0.98)], 0 if up > 0 else 1, sg * up < 0)
+        strip(cv['front'], [[(x, lerp(v0, v1, f)) for x in u] for f in (0.02, 0.34, 0.66, 0.98)], 0 if up > 0 else 1, sg * up < 0)
     return np.array(anc), place(H.V, H.J), np.array(uv), np.array(T), np.array(kind)
 
 
@@ -96,24 +95,26 @@ def morphs(V, J, M, scale=1.0):
 def texture():
     W, Hh = 1024, 512; S = 2
     img = np.zeros((Hh * S, W * S), np.float32); rng = np.random.default_rng(2)
-    def row(y0, y1, n, wmax, alpha, spread):
+    def row(y0, y1, n, wmax, alpha, spread, group):
         # y0 root, y1 tip in pixels (image space); neighbours gather into small clumps
-        clump = 0.0
-        for i in range(n):
-            if i % 4 == 0: clump = rng.normal(0, spread * 0.6) * S; cx = (i + 2) / n * W * S
-            u = (i + rng.random()) / n
-            x = u * W * S; L = (y0 - y1) * rng.uniform(0.55, 1.0)
-            lean = clump + (cx - x) * 0.5 + rng.normal(0, spread * S)
-            t = np.linspace(0, 1, 14)
-            xs = x + lean * t ** 1.4; ys = y0 - L * t
-            for k in range(13):
-                w = max(1, int(round(wmax * S * (1 - t[k] ** 2 * 0.85))))
-                cv2.line(img, (int(xs[k]), int(ys[k])), (int(xs[k + 1]), int(ys[k + 1])), float(alpha * (1 - 0.6 * t[k] ** 1.5)), w, cv2.LINE_AA)
-    row(Hh * S * 0.5, 4, 230, 4.2, 1.0, 9)
-    row(Hh * S * 0.75, Hh * S * 0.5 + 4, 50, 2.2, 0.5, 16)
+        i = 0
+        while i < n:
+            g = rng.integers(max(1, group - 2), group + 3); cx = (i + g / 2) / n * W * S + rng.normal(0, spread * S)
+            gl = rng.uniform(0.6, 1.0)
+            for _ in range(g):
+                x = (i + rng.random()) / n * W * S; i += 1
+                L = (y0 - y1) * gl * rng.uniform(0.7, 1.0); w0 = wmax * rng.uniform(0.7, 1.2); a0 = alpha * rng.uniform(0.6, 1.0)
+                pull = rng.uniform(0.3, 0.9); jit = rng.normal(0, spread * 0.4 * S)
+                t = np.linspace(0, 1, 16)
+                xs = x + ((cx - x) * pull + jit) * t ** 1.3; ys = y0 - L * t
+                for k in range(15):
+                    w = max(1, int(round(w0 * S * (1 - t[k] ** 1.5 * 0.8))))
+                    cv2.line(img, (int(xs[k] * 8), int(ys[k] * 8)), (int(xs[k + 1] * 8), int(ys[k + 1] * 8)), float(a0 * (1 - 0.6 * t[k] ** 2)), w, cv2.LINE_AA, 3)
+    row(Hh * S * 0.5, 4, 300, 2.6, 0.85, 26, 7)
+    row(Hh * S * 0.75, Hh * S * 0.5 + 4, 70, 2.2, 0.6, 16, 3)
     yy = np.arange(Hh * S)[:, None] / (Hh * S); xx = np.arange(W * S)[None] / (W * S)
-    ends = ss(0.08, 0.25, xx) * ss(0.97, 0.88, xx)
-    img = np.maximum(img, (ss(0.43, 0.5, yy) * (yy < 0.5)) * 0.85) * ends
+    ends = ss(0.1, 0.32, xx) * ss(0.97, 0.82, xx)
+    img = np.maximum(img, (ss(0.42, 0.5, yy) * (yy < 0.5)) * 0.55) * ends
     img[int(Hh * S * 0.78):] = 1.0
     a = cv2.resize(img, (W, Hh), interpolation=cv2.INTER_AREA)
     return np.stack([a, a, a], -1)
