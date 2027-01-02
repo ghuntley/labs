@@ -11,6 +11,7 @@ import { who } from '../core/ids.js';
 import { viewFov } from '../core/layout.js';
 import { assets } from './assets.js';
 import { standIn } from './standin.js';
+import { createReframe } from './reframe.js';
 
 const tmp = new THREE.Vector3();
 
@@ -135,6 +136,7 @@ export async function createView(canvas, o = {}) {
     }
     V.play.event(e, g);
   }
+  const reframe = createReframe();
   const ground = (x, y, z) => V.g.world.ground(x, y, z)?.y ?? y;
   function drawFig(a, g, dt, ctx) {
     const f = figFor(a), fig = f.fig; fig.root.visible = a.visible; if (!a.visible) return;
@@ -158,7 +160,7 @@ export async function createView(canvas, o = {}) {
     const c = g.cam, cam = R.camera, sh = V.settings.shake ?? 1, mo = V.settings.motion ?? 1;
     cam.position.set(c.pos[0] + c.shake[0] * sh, c.pos[1] + c.shake[1] * sh, c.pos[2]); cam.up.set(0, 1, 0); cam.lookAt(tmp.fromArray(c.look)); cam.rotateZ(c.roll * mo + c.shake[2] * sh);
     const fov = viewFov(c.fov, cam.aspect), near = Math.min(0.3, Math.max(0.02, c.focus * 0.02));
-    if (Math.abs(cam.fov - fov) > 1e-3 || Math.abs(cam.near - near) > near * 0.3) { cam.fov = fov; cam.near = near; cam.updateProjectionMatrix(); }
+    if (V.refov || Math.abs(cam.fov - fov) > 1e-3 || Math.abs(cam.near - near) > near * 0.3) { V.refov = false; cam.fov = fov; cam.near = near; cam.updateProjectionMatrix(); }
     cam.updateMatrixWorld();
     const cut = c.cuts !== V.cuts; if (!skipDraw) V.cuts = c.cuts;
     for (const a of [...V.figs.keys()]) if (a.gone || (g.actors.get(a.id) !== a && g.peers.get(a.id) !== a)) dropFig(a);
@@ -166,16 +168,18 @@ export async function createView(canvas, o = {}) {
     const all = [...g.actors.values(), ...g.peers.values()];
     for (const a of all) if (!a.mount) safe('figure ' + a.char, () => drawFig(a, g, dt, ctx));
     for (const a of all) if (a.mount) safe('figure ' + a.char, () => drawFig(a, g, dt, ctx));
+    let focus = c.focus;
+    if (!c.lensed) focus = safe('reframe', () => reframe(V, g, rdt, cut)) ?? c.focus;
     // A close shot of a rider follows the seat as drawn.
     const sub = c.mode === 'shot' && c.shotState?.subject, sf = sub?.mount && c.focus < sub.height * 6 && V.figs.get(sub);
-    if (sf) { const p = sf.fig.root.position; cam.position.x += p.x - sub.pos[0]; cam.position.y += p.y - sub.pos[1]; cam.position.z += p.z - sub.pos[2]; cam.updateMatrixWorld(); }
+    if (sf && (sf.fig.animate || c.shotState.fit || !c.shotState.faces?.list.length)) { const p = sf.fig.root.position; cam.position.x += p.x - sub.pos[0]; cam.position.y += p.y - sub.pos[1]; cam.position.z += p.z - sub.pos[2]; cam.updateMatrixWorld(); }
     for (const [id, e] of V.props) { if (g.props.get(id) !== e.pr) { e.obj.removeFromParent(); V.props.delete(id); continue; } sync(e); if (e.obj.userData.update) safe('prop ' + id, () => e.obj.userData.update(dt, e.pr.data, e.pr)); }
     safe('play view', () => V.play.update(g, dt, rdt));
     if (V.stage?.update) safe('stage ' + g.stageId, () => V.stage.update(dt, rdt, g));
     for (const h of V.hooks) safe('view hook', () => h(dt, rdt, g));
     safe('fx', () => fx.update(dt, rdt, cam));
     if (V.audio) safe('audio', () => V.audio.update(rdt, { pos: c.pos, fwd: c.forward }, { scale: g.timeScale, g }));
-    if (!skipDraw) R.render({ dt, rdt, time: g.time, clock: g.clock, post: g.post, focus: c.focus, blur: (c.blur || 0) * (V.settings.dof ?? 1), cut, g, figs: V.figs });
+    if (!skipDraw) R.render({ dt, rdt, time: g.time, clock: g.clock, post: g.post, focus, blur: (c.blur || 0) * (V.settings.dof ?? 1), cut, g, figs: V.figs });
   }
   return V;
 }

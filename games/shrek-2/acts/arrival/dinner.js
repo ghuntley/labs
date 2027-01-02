@@ -1,5 +1,5 @@
 import lines from './lines/dinner.js';
-import { chapter, npc, P, at, up, prop, say, chat, bark, banter, line, converse, sit, stand, glide, cut, door, shut, opened, secret, pick, ids, N, S, E, W, lerp, mix, clamp } from './lib/kit.js';
+import { chapter, fit, npc, P, at, up, prop, say, chat, bark, banter, line, converse, sit, stand, glide, cut, door, shut, opened, secret, pick, ids, N, S, E, W, lerp, mix, clamp } from './lib/kit.js';
 import { choose3, duel, strike, nerve, crank, steady } from './lib/games.js';
 import { TOP } from './stages/arr-dining.js';
 
@@ -12,11 +12,11 @@ function table(g, o = {}) {
 }
 // Authored angles down and across the table.
 const A = {
-  shrek: [{ pos: [0.9, 1.9, -1.6], look: [0, 1.6, -4.9], fov: 36 }, { pos: [-1.2, 1.7, -2.6], look: [0, 1.65, -4.9], fov: 34 }],
-  harold: [{ pos: [-0.8, 1.7, 2], look: [0, 1.45, 4.9], fov: 36 }, { pos: [1, 1.6, 2.9], look: [0, 1.5, 4.9], fov: 32 }],
-  fiona: [{ pos: [0.9, 1.8, -1.4], look: [-1.8, 1.55, -2], fov: 36 }, { pos: [0.4, 1.7, -3.2], look: [-1.8, 1.55, -2], fov: 34 }],
-  lillian: [{ pos: [-0.8, 1.7, 1.4], look: [1.8, 1.45, 2], fov: 36 }, { pos: [-0.3, 1.6, 3.2], look: [1.8, 1.45, 2], fov: 34 }],
-  donkey: [{ pos: [-0.6, 1.8, -0.6], look: [1.8, 1.3, 0], fov: 38 }, { pos: [0.2, 1.9, 2.6], look: [1.2, 1.3, 1.5], fov: 45 }],
+  shrek: [{ pos: [0.9, 1.85, -1.6], look: [0, 1.5, -4.9], fov: 36 }, { pos: [-1.2, 1.7, -2.6], look: [0, 1.45, -4.9], fov: 38 }],
+  harold: [{ pos: [-0.8, 1.65, 2], look: [0, 1.35, 4.9], fov: 36 }, { pos: [1, 1.55, 2.9], look: [0, 1.4, 4.9], fov: 32 }],
+  fiona: [{ pos: [0.9, 1.65, -1.4], look: [-1.8, 1.3, -2], fov: 38 }, { pos: [0.4, 1.6, -3.2], look: [-1.8, 1.3, -2], fov: 36 }],
+  lillian: [{ pos: [-0.8, 1.65, 1.4], look: [1.8, 1.35, 2], fov: 36 }, { pos: [-0.3, 1.55, 3.2], look: [1.8, 1.35, 2], fov: 34 }],
+  donkey: [{ pos: [-0.8, 1.9, -0.9], look: [1.4, 1.3, 0], fov: 40 }, { pos: [-0.6, 1.9, 1.2], look: [1.4, 1.3, 0], fov: 42 }],
   '*': { pos: [7, 2.4, 0], look: [0, 1.2, 0], fov: 55 },
 };
 const WIDE = { pos: [-6.8, 2.6, 3], look: [0, 1.2, -0.5], fov: 55 };
@@ -31,12 +31,11 @@ export default chapter({ id: 'dinner', lines, stages: ['arr-dining'], cast: ['sh
         await g.cam.shot({ pos: [0, 1.8, -2.5], look: [0, 1.7, -5], fov: 40, dur: 3.5, to: { pos: [0, 2.2, 6.5], look: [0, 1.6, -5] } });
         g.cam.shot(A.lillian[0]); await g.wait(1); g.cam.shot(A.harold[0]); await g.wait(1);
       });
-      // Place setting seen from above Shrek's end. Screen right is -x when looking north from above? Looking down toward -z, right is +x.
+      // Place setting seen from above Shrek's end. Looking toward -z, screen right is +x.
       const z = -3.6, names = ['Tiny fork', 'Soup spoon', 'Fish knife', 'Butter knife', 'Your hands'];
       const items = names.map((label, i) => { const x = (i - 2) * 0.38, p = [x, TOP, z]; if (i < 4) prop(g, 'cut' + i, 'cutlery', p, { size: [0.08, 0.03, 0.3], data: { v: i } }); return { label, pos: up(p, 0.05) }; });
       const esc = prop(g, 'esc', 'escargot', [0, TOP, -3.1], { size: [0.4, 0.1, 0.4] });
-      g.cam.shot({ pos: [0, 3.3, -2.2], look: [0, TOP, -3.5], fov: 45 });
-      // Looking toward -z from +z: screen right = +x.
+      g.cam.shot({ pos: [0, 3.3, -2.2], look: [0, TOP, -3.5], fov: fit(g, 45, 2.1, 2.7) });
       await choose3(g, { items, any: true, label: 'Use', pause: 1, rounds: [
         { want: 0, text: 'Which utensil for escargot?' }, { want: 1, text: 'And for the soup?' }, { want: 3, text: 'Now butter the roll.' }],
         onPick: (it, ok, r, i) => { if (ok) { g.toast('Fiona nods approvingly', 1.2); g.sound('glass_clink'); } else { g.toast(i === 4 ? 'Classic ogre technique' : 'The king winces', 1.2); g.sound(i === 4 ? 'munch' : 'sting_comic', { vol: 0.5 }); } } });
@@ -69,7 +68,7 @@ export default chapter({ id: 'dinner', lines, stages: ['arr-dining'], cast: ['sh
         g.sound('glass_clink'); g.sound('crash', { vol: 0.5 });
         await say(g, 'donkey.2');
         await talk(g, ['donkey.3', 'donkey.4']);
-        await g.arc(d, 'donkey', 0.6, { height: 0.6, stay: true }); d.yaw = W;
+        await g.arc(d, g.stageDef.marks.donkey, 0.6, { height: 0.6, stay: true }); d.yaw = W;
         await talk(g, ['donkey.5']);
       });
     } },
@@ -95,7 +94,7 @@ export default chapter({ id: 'dinner', lines, stages: ['arr-dining'], cast: ['sh
         await talk(g, ids(g, 'children', 2, 4));
       });
       view(g, 'shrek', 1);
-      await nerve(g, { dur: 6, text: 'Keep your temper. Hold {act} to breathe', label: 'Breathe', gauge: 'Temper', pokes: [[1, () => g.say('children.5', { wait: false })], [3, () => g.say('children.6', { wait: false })]] });
+      await nerve(g, { dur: 6, text: 'Keep your temper. Hold {act} to breathe', label: 'Breathe', gauge: 'Temper', pokes: [[1, () => g.say('children.5', { wait: false })], [3, () => { view(g, 'harold', 1); g.say('children.6', { wait: false }); }]] });
       await g.until(() => !g.line, 4);
       await g.cinema(() => talk(g, ['children.7', 'children.8']));
     } },
@@ -113,12 +112,14 @@ export default chapter({ id: 'dinner', lines, stages: ['arr-dining'], cast: ['sh
       });
       // Donkey samples the spread.
       g.possess(d, { control: 'none' }); g.music('comedy', { level: 0.5 });
-      g.cam.shot({ pos: [-1.5, 3.6, 0], look: [0.6, TOP, 0], fov: 50, blend: 0.4 });
+      g.cam.shot({ pos: [-1.6, 3.2, 0], look: [0.8, TOP, 0], fov: fit(g, 50, 3.1, 3.3) });
       // Looking toward +x: screen right = +z.
       const dishes = [['Oysters', 'food'], ['Lobster', 'lobster'], ['Mystery jelly', 'pie'], ['Fancy tacos', 'food'], ['Roast', 'roast']].map(([label, m], i) => { const p = [0.6, TOP + 0.05, (i - 2) * 0.6]; prop(g, 'dish' + i, m, p, { size: [0.35, 0.25, 0.35], data: { v: i } }); return { label, pos: up(p, 0.2) }; });
+      let found = false;
       await choose3(g, { items: dishes, label: 'Sniff', tries: 3, pause: 0.9, rounds: [{ want: 3, text: "Help Donkey find his favourite dish" }],
-        onPick: (it, ok) => { d.play(ok ? 'eat' : 'shake_head'); g.sound(ok ? 'munch' : 'sniff'); if (!ok) g.toast('Not that one', 1); } });
-      g.secret('Fancy tacos'); await say(g, 'secret.1');
+        onPick: (it, ok) => { found ||= ok; d.play(ok ? 'eat' : 'shake_head'); g.sound(ok ? 'munch' : 'sniff'); if (!ok) g.toast('Not that one', 1); } });
+      if (found) g.secret('Fancy tacos');
+      view(g, 'donkey'); await say(g, 'secret.1');
       g.possess(sh, { control: 'none' });
     } },
 
@@ -131,7 +132,7 @@ export default chapter({ id: 'dinner', lines, stages: ['arr-dining'], cast: ['sh
       stand(sh); stand(k); sh.idle('fight_idle'); k.idle('fight_idle'); g.music('fight', { level: 0.9 });
       // Seen from behind Shrek looking +z: screen right = -x.
       const X = l => -(l - 1) * 1.1;
-      g.cam.shot({ pos: [0, 3.6, -9], look: [0, 1.2, 2], fov: 50, blend: 0.5 });
+      g.cam.shot({ pos: [0, 4.4, -9.3], look: [0, 1.0, 1], fov: 52, blend: 0.5 });
       const B = banter(g); let n = 0;
       const beats = { 2: 'fight.8', 4: 'hit.2', 5: 'fight.9', 7: 'fight.10', 9: 'fight.11' };
       await duel(g, { me: sh, foe: k, hp: 10, foeName: "Harold's dignity", meName: "Shrek's shirt", kinds: ['food', 'pie', 'lobster', 'food'],
@@ -151,7 +152,7 @@ export default chapter({ id: 'dinner', lines, stages: ['arr-dining'], cast: ['sh
       await g.cinema(async () => {
         g.sound('splat'); g.fx('food_splat', { pos: pig.pos, scale: 2 }); pig.remove(); sh.idle('idle'); k.idle('idle'); sh.play('stagger'); k.play('stagger');
         g.music('none', { fade: 0.1 });
-        for (const id of g.group('names')) { const a = g.speaker(g.lineDef(id)); g.cam.frame(a, 'close', { angle: 0.3 }); await g.say(id, { gap: 0.05 }); }
+        for (const id of g.group('names')) { const a = g.speaker(g.lineDef(id)); g.cam.frame(a, 'close', { angle: 0.3, zoom: 1.35 }); await g.say(id, { gap: 0.05 }); }
         await g.wait(0.8);
       });
     } },

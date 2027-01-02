@@ -133,19 +133,19 @@ def head_clay2(p):
     zc = (zf + zb) / 2 - 0.01; cz_ = g('chinz'); my, mw = g('my'), g('mw'); sq, jsq = g('sq'), g('jsq')
     muz = 0.004 * g('muzzle')
     # one continuous mass, trimmed underneath along the jaw line
-    tp = g('taper'); jz = g('jawz', -0.01); cf = fz - 0.004 + cz_
+    tp = g('taper'); jz = g('jawz', -0.01); cf = fz - 0.010 + cz_
     rows = [(ch - 0.03, cw * 0.8, cf - 0.012, zb + 0.07, jsq),
             (ch + 0.004, cw * 1.05, cf - 0.006, zb + 0.07, jsq),
             (lerp(ch, jy, 0.40), lerp(cw, jw, tp * 0.75), cf - 0.001, zb + 0.068, jsq),
             (lerp(ch, jy, 0.72), lerp(cw, jw, tp), cf - 0.002 - cz_ * 0.3, zb + 0.064, jsq),
-            (jy, jw, fz - 0.002 + cz_ * 0.35 + muz * 0.4, zb + 0.058, lerp(jsq, sq, 0.5)),
-            (lerp(jy, cy, 0.5), lerp(jw, ckw, 0.6), fz + 0.003 + muz, zb + 0.038, sq),
-            (cy, ckw, fz + 0.004, zb + 0.018, sq),
-            (0.0, W * 0.99, zf - 0.001, zb + 0.002, sq),
-            (cr * 0.28, W, zf + g('fore'), zb, lerp(sq, 2.2, 0.5)),
-            (cr * 0.56, W * 0.94, zf - 0.011 + g('fore') * 0.5, zb + 0.008, 2.1),
-            (cr * 0.79, W * 0.78, lerp(zc, zf, 0.73), lerp(zc, zb, 0.77), 2.0),
-            (cr * 0.93, W * 0.50, lerp(zc, zf, 0.45), lerp(zc, zb, 0.48), 2.0),
+            (jy, jw, fz - 0.006 + cz_ * 0.35 + muz * 0.4, zb + 0.058, lerp(jsq, sq, 0.5)),
+            (lerp(jy, cy, 0.5), lerp(jw, ckw, 0.6), fz - 0.003 + muz, zb + 0.038, sq),
+            (cy, ckw, fz - 0.001, zb + 0.018, sq),
+            (0.0, lerp(ckw, W, 0.6), zf - 0.001, zb + 0.002, sq),
+            (cr * 0.28, W, zf + 0.002 + g('fore'), zb, lerp(sq, 2.2, 0.5)),
+            (cr * 0.56, W * 0.95, zf - 0.005 + g('fore') * 0.7, zb + 0.008, 2.15),
+            (cr * 0.79, W * 0.80, lerp(zc, zf, 0.80) + g('fore') * 0.3, lerp(zc, zb, 0.78), 2.0),
+            (cr * 0.93, W * 0.52, lerp(zc, zf, 0.52), lerp(zc, zb, 0.50), 2.0),
             (cr, 0.006, zc + 0.006, zc - 0.006, 2.0)]
     with c.group('add', k=0.01):
         c.loft(silhouette(sorted(rows)), k=0.01, res=96)
@@ -158,23 +158,23 @@ def head_clay2(p):
     ex, er = g('ex'), g('er')
     F = lambda x, y: c.surf(x, y, 0.5)[2]
     # muzzle barrel and chin pad
-    c.ell((0, my + 0.006, fz - 0.030 + muz), (mw * 1.3 * g('muzw'), 0.032, 0.040), k=0.022)
+    c.ell((0, my + 0.006, fz - 0.036 + muz), (mw * 1.35 * g('muzw'), 0.032, 0.040), k=0.026)
     chy = lerp(ch, my, 0.30)
-    c.ell((0, chy + 0.004, fz - 0.021 + cz_), (max(cw * 0.8, 0.015) * g('chinr'), 0.017 * g('chinh'), 0.024), k=0.016, e=g('chine', jsq))
+    c.ell((0, chy + 0.004, fz - 0.027 + cz_), (max(cw * 0.8, 0.015) * g('chinr'), 0.017 * g('chinh'), 0.024), k=0.016, e=g('chine', jsq))
     ym = lerp(my, chy, 0.50)
-    c.ell((0, ym, F(0, ym) + 0.010), (mw * 0.6, 0.006, 0.012), k=0.016, mode='sub') if g('crease', 1.0) > 0 else None
+    c.ell((0, ym, F(0, ym) + 0.011), (mw * 0.6, 0.007, 0.012), k=0.018, mode='sub') if g('crease', 1.0) > 0 else None
     if g('cleft'): c.ell((0, chy - 0.002, F(0, chy - 0.002) + 0.006), (0.0025, 0.010, 0.006 + 0.003 * g('cleft')), k=0.006, mode='sub')
     cx = W * g('cheekx')
     with c.mirror():
         z0 = F(cx, cy); ck = g('cheek')
-        c.ell((cx * 0.95, cy - 0.002, z0 - 0.027 + 0.005 * ck), (0.024, 0.021, 0.028), k=0.026)
-        c.bump((W * 0.80, cy + 0.012, F(W * 0.80, cy + 0.012) - 0.005), (0.022, 0.016, 0.035), 0.005 * g('bone'))
+        c.ell((cx * 0.92, cy - 0.002, z0 - 0.028 + 0.005 * ck), (0.024, 0.022, 0.028), k=0.03)
+        c.bump((W * 0.80, cy + 0.012, F(W * 0.80, cy + 0.012) - 0.005), (0.026, 0.020, 0.04), 0.0035 * g('bone'))
         if g('jowl'):
             j = g('jowl'); jx = jw * 0.60; jyy = lerp(my, jy, 0.7)
             c.ell((jx, jyy, F(jx, jyy) - 0.028 + 0.006 * j), (0.022, 0.026, 0.03), k=0.025)
         if g('hollow'):
-            hx = W * 0.68; hy = lerp(cy, my, 0.9); c.bump((hx, hy, F(hx, hy)), (0.024, 0.024, 0.04), -0.006 * g('hollow'))
-        if g('temple'): c.bump((W * 0.95, 0.022, 0.035), (0.02, 0.03, 0.03), -0.004 * g('temple'))
+            hx = W * 0.68; hy = lerp(cy, my, 0.9); c.bump((hx, hy, F(hx, hy)), (0.028, 0.028, 0.045), -0.005 * g('hollow'))
+        if g('temple'): c.bump((W * 0.95, 0.022, 0.035), (0.025, 0.035, 0.035), -0.003 * g('temple'))
         b = g('brow'); by = g('browy')
         if b > 0:
             pts = [(x, by + dy, F(x, by + dy) - 0.012 + 0.004 * b) for x, dy in ((ex * 0.45, -0.002), (ex, 0.003), (ex + er * 1.2, 0.0))]
@@ -189,7 +189,7 @@ def head_clay2(p):
     # nose
     ny, nz, nw, nt = g('ny'), g('nz'), g('nw'), g('ntip')
     zr = F(0, 0.004); zt = F(0, ny - nt * 0.5)
-    root = A(0, 0.008, zr - 0.008 + g('nroot')); tip = A(0, ny + g('nup'), zt + nz * 1.15 - nt)
+    root = A(0, 0.008, zr - 0.008 + g('nroot')); tip = A(0, ny + g('nup'), zt + nz * 1.05 - nt)
     mid = lerp(root, tip, 0.5) + A(0, 0, g('nbump'))
     nb = g('nbridge')
     c.tube([root, mid, tip], [nb, lerp(nb, nt, 0.45) * 0.88, nt * 0.95], k=0.012)
@@ -198,12 +198,12 @@ def head_clay2(p):
     wr = nt * 0.68 * g('nwing')
     nos = A(nw * 0.45, tip[1] - nt * 1.0, tip[2] - nt * 0.35)
     with c.mirror():
-        c.ell((nw - wr * 0.85, ny - nt * 0.38, tip[2] - nt * 0.85), (wr, wr * 0.85, wr * 1.3), k=0.004)
-        c.ell(nos, (nt * 0.28, nt * 0.24, nt * 0.40), k=0.003, mode='sub')
+        c.ell((nw - wr * 0.85, ny - nt * 0.38, tip[2] - nt * 0.85), (wr, wr * 0.85, wr * 1.3), k=0.006)
+        c.ell(nos - A(0, nt * 0.2, 0), (nt * 0.32, nt * 0.28, nt * 0.42), k=0.006, mode='sub')
         if g('fold'):
             f = g('fold'); pts = []
-            for x, y in ((nw + 0.004, ny + 0.001), (mw + 0.009, lerp(ny, my, 0.65)), (mw + 0.013, my - 0.012)): pts.append((x, y, F(x, y) + 0.005))
-            c.tube(pts, [0.002 + 0.003 * f, 0.002 + 0.004 * f, 0.001], k=0.014, mode='sub')
+            for x, y in ((nw + 0.007, ny - 0.002), (mw + 0.010, lerp(ny, my, 0.65)), (mw + 0.013, my - 0.012)): pts.append((x, y, F(x, y) + 0.009))
+            c.tube(pts, [0.004 + 0.003 * f, 0.004 + 0.004 * f, 0.002], k=0.016, mode='sub')
     if 'extra' in p: p['extra'](c, p)
     info = dict(p=p, eye=A(ex, 0, ez), er=er, tip=tip + A(0, 0, nt), nos=nos, cheek=A(cx, cy, F(cx, cy)),
                 brow=A(ex, g('browy') + 0.002, F(ex, g('browy'))), crown=cr, chin=ch, W=W, zc=zc, ear=A(c.hit([[0.5, -0.01, -0.005]], [[-1, 0, 0]], 1)[0][0], -0.012, -0.008))
@@ -222,20 +222,21 @@ def make_face(p, sk, origin, scale, skin, brows=None, paint=None, lashes=None, t
     er, mw, my = I['er'], g('mw'), g('my')
     ch = neck_chart(c, g('chin'), g('crown'), g('W') * 1.15, zc=I['zc'] + 0.01, neck=g('chin') - g('necklen'), zn=g('neckz'), tilt=g('tilt', 30))
     eye = D(dict(c=tuple(I['eye']), r=er, yaw=4, up=24, lo=20, w_in=56, w_out=60, tilt=3, thick=0.12, lid_up=36, lid_lo=18, crease=0.4, bulge=0.6, reach=(1.7, 1.75, 1.5)), g('eye'))
-    if v2: eye = D(D(eye, dict(yaw=6, w_in=62, w_out=68, up_pw=0.7, lo_pw=0.75, thick=0.11, lid_up=32, lid_lo=16, crease=0.5, bulge=0.4, low_th=0.35, reach=(1.75, 1.7, 1.5))), g('eye'))
+    if v2: eye = D(D(eye, dict(yaw=5, w_in=58, w_out=64, up_pw=0.7, lo_pw=0.75, thick=0.11, lid_up=32, lid_lo=16, crease=0.4, bulge=0.4, low_th=0.3, reach=(1.75, 1.7, 1.5))), g('eye'))
     gapn = (g('ny') - g('ntip')) - my
     mouth = D(dict(y=my, w=mw, curve=0.0015, lip_u=0.0065, lip_l=0.0085, full_u=0.003, full_l=0.0038, bow=0.12, roll=0.0025, gap=0.0001, depth=0.045, open_h=0.022,
                    reach=(1.4, min(0.016, gapn * 0.75), min(0.022, (my - g('chin')) * 0.5)), corner_in=0.0015), g('mouth'))
     if v2:
-        mouth = D(D(mouth, dict(taper_u=0.7, taper_l=0.75, corner_in=0.002, roll=0.003)), g('mouth')); mouth['full_u'] *= 1.3; mouth['full_l'] *= 1.3
+        mouth = D(D(mouth, dict(taper_u=0.7, taper_l=0.75, corner_in=0.002, roll=0.003, fan=0.003, open_h=0.02)), g('mouth')); mouth['full_u'] *= 1.15; mouth['full_l'] *= 1.15
+        if 'reach' not in g('mouth'): mouth['reach'] = (1.45, max(min(0.016, gapn * 0.8), mouth['lip_u'] + 0.006), max(min(0.022, (my - g('chin')) * 0.5), mouth['lip_l'] + 0.007))
     jaw = D(dict(hinge=(0, -0.03, -0.005), open=17, neck=((0, g('chin') - 0.012, 0.0), (0, 1, 0.7)), neck_w=0.03, corner=0.35), g('jawd'))
     topo = D(dict(r_mid=10, c_ew=12, c_side=12, r_top=10, r_nk=6, r_ch=6, c_m=12), g('topo'))
     h = Head(c, ch, eye, mouth, jaw, res=res, chin=(0, g('chin') - 0.002, g('zf') - 0.04), **topo)
-    r = FaceRig(h, **D(dict(cheek=tuple(I['cheek']), brow=tuple(I['brow']), nose=tuple(I['tip'])), g('rig')))
+    r = FaceRig(h, **D(dict(cheek=tuple(I['cheek']), brow=tuple(I['brow']), nose=tuple(I['tip']), **(dict(lipup=1.3, wide=0.8) if v2 else {})), g('rig')))
     fp = FaceParts(h, r, sk, origin, {'seamA': 0.6, **skin}, scale); fp.I = I
 
     def pt(t, Q, L):
-        t.mix(skin.get('nostril', '#3a1a14'), falloff(Q, I['nos'] + A(0, 0.002, 0), A(g('ntip') * 0.45, g('ntip') * 0.35, g('ntip') * 0.7)) * 0.8)
+        t.mix(skin.get('nostril', '#3a1a14'), falloff(Q, I['nos'] + A(0, 0.002 if not v2 else 0.0, 0), A(g('ntip') * 0.45, g('ntip') * 0.35, g('ntip') * 0.7)) * (0.8 if not v2 else 0.6))
         if paint: paint(t, Q, L)
     if brows is not None:
         b = D(dict(w=0.0028, col='#3a2418', arch=0.004, y=0.0, x0=0.55, x1=1.55, tilt=0.0, taper=(0.8, 1.0, 0.3), hairs=0, th=None), brows)
@@ -245,7 +246,7 @@ def make_face(p, sk, origin, scale, skin, brows=None, paint=None, lashes=None, t
         if fp.S.get('brow') is None: fp.S['brow'] = b['col']
     fp.skin(pt)
     if lashes is not None: fp.lashes(**lashes)
-    fp.teeth(**D(dict(n=10, h=mw * 0.30, w=mw * 0.78), teeth)); fp.tongue()
+    fp.teeth(**D(D(dict(n=10, h=mw * 0.30, w=mw * 0.78), {'tuck': 0.002, 'strip': True, 'w': mw * 0.86, 'h': mw * 0.32, 'arch': 0.9, 'sweep_': 1.3, 'depth': 0.004, 'over': 0.45} if v2 else {}), teeth)); fp.tongue()
     return fp
 
 
@@ -342,7 +343,7 @@ def make_body(p, **kw):
         r = g('bust'); b.blob((g('bustx'), Y(0.70), C[1] - r * 0.45), (r * 1.05, r * 0.95, r), sym=True, k=r * 0.7)
         b.blob((0, Y(0.70), C[1] - r * 0.75), (g('bustx'), r * 0.8, r * 0.8), k=r * 0.6)
     if g('pecs'):
-        r = g('pecs'); b.blob((C[0] * 0.48, Y(0.76), C[1] - 0.03 * k), (C[0] * 0.5, 0.07 * k, 0.03 * k + r), sym=True, k=0.04 * k)
+        r = g('pecs'); b.blob((C[0] * 0.45, Y(0.76), C[1] - 0.04 * k), (C[0] * 0.55, 0.08 * k, 0.04 * k + r), sym=True, k=0.06 * k)
     if g('butt'): b.blob((Hp[0] * 0.45, Y(-0.04), -Hp[2] * 0.55), (Hp[0] * 0.52, 0.10 * k, Hp[2] * 0.55 * g('butt') + 0.01), sym=True, k=0.05 * k)
     if g('trap'): b.blob((sh * 0.5, sy + sl * 0.6, -0.03 * k), (sh * 0.5, 0.035 * k * g('trap'), 0.06 * k), sym=True, k=0.04 * k, rot=(0, 0, -18))
     for bl in g('blobs', []): b.blob(*bl[:2], **(bl[2] if len(bl) > 2 else {}))
@@ -379,7 +380,7 @@ class Char:
             fp.sk = b.sk
         self.b = b; fp.place()
         self.skin = skin
-        if graft: neck_graft(b, fp.h.clay, o, k, top=fp.I['chin'] + 0.03, inset=0.002, blend=0.03 * b.H / 1.8)
+        if graft: neck_graft(b, fp.h.clay, o, k, top=fp.I['chin'] + (0.03 if fp.I['p'].get('v') != 2 else -0.012), inset=0.002, blend=0.03 * b.H / 1.8)
         b.mesh(b.H / 220, mesh)
         std_helpers(b, belly=belly)
         hk = dict(L=p['hand'], W=p['handw'], T=p['handt'], nf=p['nf'], tris=1100, wrist=p['armr'][2] * 0.95, curl=0.15, spread=1.2); hk.update(hand_kw or {})
@@ -427,7 +428,7 @@ class Char:
         for m in lk.meshes(): apply_helpers(self.b, m)
         lk.ao(extra=self.base.meshes())
         self.__dict__.setdefault('shared', {})
-        if not PREVIEW: lk.pack(f'{self.packname}_{name}', size, **kw)
+        if not PREVIEW: lk.pack(f'{self.packname}_{name}', size, **{**getattr(lk, 'ex', {}), **kw})
         self.shared[name] = (lk.meta['parts'], lk.items, lk.meta.get('colliders'))
         return name
 
@@ -451,8 +452,9 @@ class Char:
 
 def human_skin(col, fem=False, **kw):
     c = rgb(col); hx = lambda v: '#%02x%02x%02x' % tuple(int(x * 255) for x in np.clip(v, 0, 1))
-    base = dict(col=col, col2=hx(c * A(1.0, 0.93, 0.92)), col2A=0.3, lip=hx(c * A(0.86, 0.66, 0.66)), lipA=0.6, blush=hx(c * A(1.0, 0.70, 0.68)), blushA=0.35,
-                shadow=hx(c * A(0.62, 0.52, 0.52)), socketA=0.28, lid=hx(c * A(0.85, 0.74, 0.74)), lidA=0.35, liner='#3a2018', linerA=0.55, rough=0.5, mottle=0.03, blushR=0.40, noseA=0.6, dk=1.6, seamA=0.8)
+    base = dict(col=col, col2=hx(c * A(1.0, 0.93, 0.92)), col2A=0.3, lip=hx(c * A(0.86, 0.68, 0.68)), lipA=0.6, blush=hx(c * A(1.0, 0.74, 0.72)), blushA=0.32,
+                shadow=hx(c * A(0.66, 0.55, 0.55)), socketA=0.22, lid=hx(c * A(0.88, 0.78, 0.78)), lidA=0.3, liner='#3a2018', linerA=0.55, rough=0.5, mottle=0.025, blushR=0.5, noseA=0.5, dk=1.6, seamA=0.8,
+                lipE=(0.3, 0.85), linerLo=0.15, lidLo=0.15, aoF=0.4, cavity='#4a1414')
     if fem: base.update(lip=hx(lerp(c, rgb('#b04048'), 0.6)), lipA=0.8, lipR=0.33, blushA=0.4, liner='#2a1810', linerA=1.0, lidA=0.45)
     return D(base, kw)
 
@@ -461,7 +463,7 @@ def human(p, sk, o, k, col, fem=False, skin=None, brows=None, lash=0.42, ears=1.
     """One-call human face. hairline_: (line, colour) tints the scalp."""
     p = dict(p, v=2)
     b = D(dict(w=0.0024, col='#4a2c18', arch=0.0045, taper=(0.8, 1.0, 0.25), th=0.0010, sink=0.45) if fem else dict(w=0.0040, col='#3e2414', arch=0.003, taper=(0.9, 1.0, 0.4), hairs=0, th=0.0016, sink=0.45), brows)
-    fp = make_face(p, sk, o, k, human_skin(col, fem, **(skin or {})), brows=b, lashes=dict(length=lash, col='#24140c', n=24) if (fem and lash) else (dict(length=0.16, col='#2a1a12', n=14, clump=0) if lash else None), teeth=teeth)
+    fp = make_face(p, sk, o, k, human_skin(col, fem, **(skin or {})), brows=b, lashes=dict(length=lash * 0.85, col='#24140c', n=30, curl=0.35, flare=0.6) if (fem and lash) else (dict(length=0.16, col='#2a1a12', n=14, clump=0) if lash else None), teeth=teeth)
     fp.extra_paint.append(face_tone(fp))
     if age: fp.extra_paint.append(wrinkles(fp, age, 3 if age > 0.8 else 0, 1.0, 0.8))
     for q in paints: fp.extra_paint.append(q(fp))
@@ -480,18 +482,18 @@ def face_tone(fp):
         x, y = Q[:, 0], Q[:, 1]; fr = sstep(0.02, 0.05, L[:, 2])
         # nasolabial line
         u = np.clip((ny - y) / (ny - my + 0.012), 0, 1); lx = lerp(nw + 0.004, mw + 0.013, u ** 0.8)
-        ln = np.exp(-((x - lx) / 0.0035) ** 2) * sstep(ny + 0.006, ny - 0.004, y) * sstep(my - 0.018, my - 0.004, y) * fr
+        ln = np.exp(-((x - lx) / 0.0045) ** 2) * sstep(ny + 0.006, ny - 0.004, y) * sstep(my - 0.018, my - 0.004, y) * fr
         k = min(1.2, 0.25 + f * 0.6)
-        t.mix(sh, ln * 0.22 * k); t.h = t.h - ln * 0.0005 * k
+        t.mix(sh, ln * 0.2 * k); t.h = t.h - ln * 0.0004 * k
         # under the lower lip and at the corners
         ul = np.exp(-((y - (my - 0.016)) / 0.005) ** 2 - (x / (mw * 0.6)) ** 2) * fr
         t.mix(sh, ul * 0.25)
-        co = np.exp(-(((x - mw) / 0.004) ** 2 + ((y - my) / 0.004) ** 2)) * fr; t.mix(sh, co * 0.5)
+        co = np.exp(-(((x - mw) / 0.005) ** 2 + ((y - my) / 0.005) ** 2)) * fr; t.mix(sh, co * 0.3)
         # philtrum
-        ph = np.exp(-((x - 0.005) / 0.002) ** 2) * sstep(my + 0.006, my + 0.010, y) * sstep(ny - 0.008, ny - 0.013, y) * fr; t.h = t.h + ph * 0.0004
+        ph = np.exp(-((x - 0.005) / 0.003) ** 2) * np.exp(-((y - lerp(my, ny, 0.5)) / 0.006) ** 2) * fr; t.h = t.h + ph * 0.0003
         # lid crease and a cooler tone under the eyes
         q = (Q[:, :2] - A(ex, 0)) / er; d = np.hypot(q[:, 0] / 1.25, q[:, 1] / 0.95)
-        cr_ = np.exp(-((d - 1.0) / 0.10) ** 2) * sstep(0.1, 0.5, q[:, 1]) * fr; t.mix(sh, cr_ * 0.35)
+        cr_ = np.exp(-((d - 1.0) / 0.10) ** 2) * sstep(0.1, 0.5, q[:, 1]) * fr; t.mix(sh, cr_ * 0.28)
         t.mix(sh * A(1.0, 0.95, 1.1), np.exp(-((d - 1.15) / 0.3) ** 2) * (q[:, 1] < 0) * fr * 0.18)
         # warmer ears-to-nose band, slightly cooler jaw
         t.col = t.col * (1 + (A(0.97, 0.99, 1.03) - 1) * (sstep(my, my - 0.04, y) * 1.0)[:, None])

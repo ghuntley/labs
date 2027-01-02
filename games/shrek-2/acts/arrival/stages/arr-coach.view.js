@@ -52,7 +52,7 @@ export async function build(ctx) {
     for (let i = 0; i < 40; i++) { const a = r() * 6.283, d = r.range(40, 120); F.put(K, d > 70 ? 'lib_far' + (i % 2) : 'lib_h' + (1 + i % 5), xf(Math.cos(a) * d, 0, Math.sin(a) * d, r() * 3, 1.1)); }
     S.add(moonfill(S, F.build({ shadow: false })));
     await plant(S, 'cypress', Array.from({ length: 10 }, (_, i) => [-24 - r() * 6, 0, -30 + i * 6.5, r.range(1.1, 1.5)]), { lo: true, shadow: false });
-    return done(S, { cache: true, resume: () => S.hooks.menu(null) });
+    return done(S, { cache: true, reset: () => S.hooks.menu(null) });
   }
 
   // In flight the rooftops slide past below, northward to southward.
@@ -72,5 +72,5 @@ export async function build(ctx) {
   let off = 0, speed = 14, want = 14;
   S.hooks.halt = on => { want = on === false ? 14 : 0; };
   S.tick(dt => { speed += (want - speed) * Math.min(1, dt * 4); off = (off + dt * speed) % SPAN; world.position.z = off - SPAN / 2; });
-  return done(S, { cache: true, resume: () => { speed = want = 14; } });
+  return done(S, { cache: true, reset: () => { speed = want = 14; } });
 }

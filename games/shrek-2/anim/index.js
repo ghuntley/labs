@@ -1,28 +1,64 @@
-// Animator. PLACEHOLDER: the anim owner replaces it, keeping this interface.
+// Procedural animator for bipeds and quadrupeds. See README.md.
+import * as THREE from '../vendor/three.module.min.js';
+import { required } from '../core/rig.js';
+import { MOVES } from '../core/ids.js';
+import { Biped } from './biped.js';
+import { Quad } from './quad.js';
+import { LIB } from './moves.js';
+import { ANIM as T } from './tuning.js';
+
+const frustum = new THREE.Frustum(), m4 = new THREE.Matrix4(), ball = new THREE.Sphere();
+let seen = null, seenAt = -1;
+
 export async function createAnim(R) {
+  const reg = new Map(); let count = 0;
   return {
-    async preload(moves) {},
-    has: () => true,
+    tuning: T,
+    async preload() {},
+    has: name => !!(LIB[name] || MOVES[name]),
+    // Where an actor's eyes are drawn, in world space.
+    eyes: a => reg.get(a)?.eyes || null,
     bind(fig, actor) {
-      const B = fig.bones, k = fig.scale; let ph = 0, t = Math.random() * 9;
+      const rig = fig.rig;
+      if ((rig !== 'biped' && rig !== 'quad') || !required(rig).every(n => fig.bones?.[n])) return plain(fig);
+      const D = rig === 'biped' ? new Biped(fig, actor, reg) : new Quad(fig, actor, reg);
+      reg.set(actor, D);
+      let owed = 0, n = count++, cuts = -1;
       return {
-        update(dt, a, ctx) {
-          t += dt; const mv = Math.min(1, a.speed / (3 * a.k)); ph += dt * (4 + a.speed * 2.2 / a.k); const sw = Math.sin(ph) * 0.7 * mv, act = a.move && !a.move.ended ? Math.sin((Math.PI * a.move.t) / a.move.dur) : 0;
-          fig.mouth(a.mouth, a.line?.viseme); fig.face({ [a.face]: a.faceW });
-          if (fig.rig === 'biped' && B.upperarm_l) {
-            const down = /^(lie|sleep|knocked_out)/.test(a.pose) || (a.move?.ended && /ko|knock|collapse|faint|launch|toss|flat|trip/.test(a.move.name)), sit = /^(sit|ride$|ride_g)/.test(a.pose);
-            B.hips.position.y = fig.rest.hips.y + (down ? -0.8 * k : a.pose.startsWith('ride') && sit ? -0.9 * k : sit ? -0.45 * k : Math.abs(Math.cos(ph)) * 0.04 * mv * k);
-            B.hips.rotation.x = down ? -1.5 : 0;
-            B.thigh_l.rotation.x = sit ? -1.5 : sw; B.thigh_r.rotation.x = sit ? -1.5 : -sw; B.shin_l.rotation.x = B.shin_r.rotation.x = sit ? 1.5 : 0.1;
-            B.upperarm_l.rotation.set(-sw * 0.8, 0, -1.3); B.upperarm_r.rotation.set(sw * 0.8 - act * 1.6 - (a.line ? 0.5 + Math.sin(t * 5) * 0.2 : 0), 0, 1.3);
-            B.chest.rotation.x = Math.sin(t * 2) * 0.02 + act * 0.2;
-          } else if (fig.rig === 'quad' && B.fleg1_l) {
-            B.fleg1_l.rotation.x = B.bleg1_r.rotation.x = sw; B.fleg1_r.rotation.x = B.bleg1_l.rotation.x = -sw; B.head.rotation.x = a.mouth * 0.2 - act * 0.4;
-            B.hips.position.y = fig.rest.hips.y * (/^(lie|sleep|knocked_out)/.test(a.pose) || !a.alive ? 0.35 : 1);
+        driver: D, eyes: D.eyes,
+        update(dt, a, ctx = {}) {
+          dt = Math.max(0, Math.min(dt || 0, 0.5));
+          const cam = ctx.camera, g = ctx.g;
+          let lod = 0, every = 1;
+          if (T.on.lod && cam && !D.life.fresh && a !== g?.player && !a.line && a !== g?.cam?.shotState?.subject) {
+            const h = a.height, d = Math.max(0.05, ctx.dist ?? cam.position.distanceTo(fig.root.position));
+            const f = h / (d * 2 * Math.tan(((cam.fov || 50) * Math.PI) / 360));
+            lod = f < T.lodQuarterFrac ? 2 : f < T.lodHalfFrac ? 1 : 0;
+            every = [1, 2, 4][lod];
+            D.coarse = f < T.lodFingerFrac;
+            const now = g?.clock ?? 0;
+            if (seen !== cam || seenAt !== now) { frustum.setFromProjectionMatrix(m4.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); seen = cam; seenAt = now; }
+            ball.center.copy(fig.root.position); ball.center.y += h * 0.5; ball.radius = h * 1.3;
+            const cut = g && g.cam?.cuts !== cuts;
+            if (cut) { cuts = g.cam.cuts; every = 1; }
+            else if (!frustum.intersectsSphere(ball)) { owed += dt; if (owed < T.offscreenSec) return; lod = 2; every = 1; }
           }
+          else D.coarse = false;
+          owed += dt;
+          if (every > 1 && dt > 0 && ++n % every) return;
+          D.update(owed, a, ctx, lod); owed = 0;
         },
-        reset() {}, dispose() {},
+        reset() { D.reset(); owed = 0; },
+        dispose() { if (reg.get(actor) === D) reg.delete(actor); },
       };
     },
+  };
+}
+
+// Figures without a full skeleton still speak and emote.
+function plain(fig) {
+  return {
+    update(dt, a) { fig.face?.(a.face && a.face !== 'neutral' ? { [a.face]: a.faceW ?? 1 } : {}); fig.mouth?.(a.mouth || 0, a.line?.viseme); },
+    reset() {}, dispose() {},
   };
 }

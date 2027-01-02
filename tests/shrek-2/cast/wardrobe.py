@@ -126,8 +126,11 @@ def surf_pt(c, x, y, gap=0.01, back=False):
 
 def on_mesh(src, P, d=(0, 0, -1), gap=0.0):
     """Project points onto a mesh along d. Returns (points, normals)."""
+    if not isinstance(src, BVH) and src.meta.get('frontonly') and abs(d[2]) > 0.9:
+        # never fall through an opening onto the far side of the garment
+        C_ = src.centers(); src = src.sub((C_[:, 2] - src.meta.get('zc', 0.0)) * d[2] < 0)
     bv = src if isinstance(src, BVH) else src.bvh(); P = np.atleast_2d(np.asarray(P, float)); d = norm(d)
-    D_ = np.broadcast_to(d, P.shape); O = P - D_ * 1.5
+    D_ = np.broadcast_to(d, P.shape); O = P - D_ * 1.5 + A(1.3e-4, 0.7e-4, 0) * (abs(d[2]) > 0.9)
     t, i, uv = bv.cast(O, D_, 4); Q = O + D_ * t[:, None]; N = -D_.copy(); ok = i >= 0
     if ok.any(): N[ok] = norm(bv.sample(bv.m.n, i[ok], uv[ok]))
     if (~ok).any():
@@ -467,5 +470,5 @@ def dress(c, lk, m, mat, name='bodice', hem=False, **kw):
         y0 = raw.v[:, 1].min(); G = m.meta.get('G'); yb = G[0][:, 1].max() if G is not None else y0
         mat = edged(mat, raw, skip=lambda P: P[:, 1].max() < yb + 0.01 and np.ptp(P[:, 0]) > 0.1)
     else: mat = edged(mat, raw)
-    m.meta.pop('raw', None)
+    m.meta.pop('raw', None); m.meta['frontonly'] = True
     return lk.add(m, mat, name=name, **kw)

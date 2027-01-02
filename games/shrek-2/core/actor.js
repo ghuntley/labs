@@ -116,11 +116,11 @@ export class Actor {
     const { on, seat, yaw } = this.mount, s = Array.isArray(seat) ? seat : on instanceof Actor ? seatOf(on, seat) : on.seats?.[seat] || [0, on.size3[1], 0];
     this.pos = offset(on.pos, on.yaw || 0, ...s); this.yaw = (on.yaw || 0) + yaw; this.speed = on.speed || 0;
   }
-  // One-shot move. o: { speed, dur, hold, upper, loop, fade, from }
+  // One-shot move. o: { speed, dur, hold, upper, loop, fade, from, hitAt (share of the move at which contact lands) }
   play(name, o = {}) {
     const m = this.g.moveInfo(name), speed = o.dur ? m.dur / o.dur : o.speed || 1;
     this.move?.done?.(false);
-    const mv = this.move = { name, t: o.from || 0, dur: m.dur, speed, hold: o.hold ?? m.hold, loop: o.loop ?? false, upper: o.upper ?? m.upper, fade: o.fade ?? 0.15, seq: ++this.moveSeq, hits: m.hits, done: null, ended: false };
+    const mv = this.move = { name, t: o.from || 0, dur: m.dur, speed, hold: o.hold ?? m.hold, loop: o.loop ?? false, upper: o.upper ?? m.upper, fade: o.fade ?? 0.15, hitAt: o.hitAt, seq: ++this.moveSeq, hits: m.hits, done: null, ended: false };
     if (mv.loop) return this.g.promise(r => r(true));
     return this.g.promise(done => { mv.done = done; });
   }
