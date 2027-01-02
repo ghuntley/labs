@@ -438,7 +438,8 @@ def get(url, path=None):
         except Exception:
             if i == 3: raise
     if not path: return json.loads(data)
-    os.makedirs(os.path.dirname(path), exist_ok=True); open(path, 'wb').write(data)
+    import threading
+    os.makedirs(os.path.dirname(path), exist_ok=True); tmp = f'{path}.{os.getpid()}.{threading.get_ident()}'; open(tmp, 'wb').write(data); os.replace(tmp, path)
     return path
 
 
@@ -455,9 +456,9 @@ def maps(src, res='1k'):
             z = get(f'https://ambientcg.com/get?file={i}_{res.upper()}-JPG.zip', d + '.zip')
             with zipfile.ZipFile(z) as Z: Z.extractall(d, [n for n in Z.namelist() if n.endswith('.jpg') and '/' not in n])
         return {k: g[0] for k, v in ACG.items() if (g := glob.glob(f'{d}/*_{v}.jpg'))}
-    f = get(f'https://api.polyhaven.com/files/{src}', f'{CACHE}/tex/{src}.json'); out = {}
+    f = json.load(open(get(f'https://api.polyhaven.com/files/{src}', f'{CACHE}/tex/{src}.json'))); out = {}
     for k in ('Diffuse', 'nor_gl', 'arm', 'Displacement', 'Rough', 'AO', 'Metal'):
-        kk = k if k in f else next((q for q in f if q.lower().startswith('col')), None) if k == 'Diffuse' else None
+        kk = k if k in f else (next((q for q in f if q.lower().startswith('col')), None) if k == 'Diffuse' else None)
         if kk and res in f[kk]:
             e = f[kk][res]; e = e.get('jpg') or e.get('png')
             out[k] = get(e['url'], f'{CACHE}/tex/{src}_{kk}{"" if res == "1k" else "_" + res}.{e["url"].rsplit(".", 1)[1]}')
