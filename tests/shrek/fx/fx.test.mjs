@@ -155,3 +155,21 @@ test('standing fires dim only when well in front of the hero', () => {
   assert.equal(sightClear(c, h, 1.3, [6, 1.5, 5], 1), 1);
   assert.equal(sightClear(c, h, 1.3, [0, 1, -5], 1), 1);
 });
+
+test('grand transformation and ground wave', async () => {
+  const { fx, run, R } = await rig();
+  const a = { pos: [0, 3, 0], h: 1.8, r: .3, size: 1, visible: true, effects: {}, held: {}, eye: [0, 4.6, 0], yaw: 0 }; R.g.actors.set('a', a);
+  const h = fx.emit('magic_swirl', { actor: a, kind: 'grand', power: .3 }); run(1);
+  assert.ok(h.E.grand); assert.ok(h.E.vol.position.y < .1, 'reaches the floor'); assert.ok(h.E.vol.material.uniforms.uV.value.y > 10);
+  h.set({ power: 1 }); run(1); sane(fx);
+  h.stop(); run(1);
+  assert.equal(fx.emitters.filter(e => e.wave).length, 1);
+  run(TUNE.magicWaveSec + 1); assert.equal(fx.emitters.length, 0);
+  fx.spawn('magic_burst', { pos: [0, 0, 0], kind: 'wave', to: [0, 0, 30] }); run(.5); sane(fx);
+  assert.equal(fx.emitters[0].wave.reach, 30);
+  fx.spawn('shockwave', { pos: [0, 0, 0], kind: 'magic' }); run(.2); assert.equal(fx.emitters.length, 2);
+  fx.clear();
+  fx.spawn('transform', { pos: [0, 3.9, 0], actor: a, up: .9, kind: 'grand' }); run(TUNE.magicGrandSec * .9);
+  assert.ok(fx.emitters.some(e => e.wave));
+  fx.clear(); assert.equal(fx.emitters.length, 0);
+});

@@ -19,7 +19,7 @@ const fly = (p, t, w = 1) => { air(p, w); p.wing = w; p.flap = w; legs(p, F, 0, 
 const rear = (p, w = 1) => { p.pitch += 0.55 * w; p.y += 0.25 * w; p.z -= 0.2 * w; p.fFree = Math.max(p.fFree, w); legs(p, F, 0.15 * w, 0.3 * w, 0.3 * w, 0.5 * w); p.wing = Math.max(p.wing, w); p.wingUp += 0.4 * w; p.hy2 += 0.3 * w; };
 
 const DMOVES = {
-  idle: { loop: 1, f(p, u, t) { p.hx += 0.08 * S(t * 0.5); p.hy2 += 0.05 * S(t * 0.7); p.hr += 0.05 * S(t * 0.4); } },
+  idle: { loop: 1, f(p, u, t) { p.hp -= 0.15; p.hx += 0.08 * S(t * 0.5); p.hy2 += 0.05 * S(t * 0.7); p.hr += 0.05 * S(t * 0.4); } },
   walk: { loop: 1, gait: 'walk', f(p) { p.hy2 -= 0.3; p.hz += 0.3; } },
   run: { loop: 1, gait: 'gallop', f(p) { p.hy2 -= 0.6; p.hz += 0.5; p.wing = 0.3; } },
   gallop: { loop: 1, gait: 'gallop', f(p) { p.hy2 -= 0.6; p.hz += 0.5; p.wing = 0.3; } },
@@ -265,18 +265,18 @@ class DragonRig {
       const up = (this._wu ||= V());
       const set = (j, fold, spread, parentQ) => {
         const dir = (this._d ||= V()).set(mix(fold[0], spread[0], o) * k, mix(fold[1], spread[1], o), mix(fold[2], spread[2], o)).normalize();
-        up.set(mix(1, 0, o) * k, mix(0.2, 1, o), 0).normalize();
+        up.set(mix(-0.8, 0, o) * k, mix(0.6, 1, o), 0).normalize();
         const wq = frameQ(j.q ||= Q(), dir, up).multiply(j.inv).premultiply(cw);
         j.b.quaternion.copy(parentQ).invert().multiply(wq); return wq;
       };
       const lift = fl + P.wingUp * 0.8, sw = P.wingSweep;
       const s1 = W.w1.dir, s2 = W.w2.dir;
-      const A = set(W.w1, [0.5, 0.35, -0.8], [Math.abs(s1.x), s1.y + lift, s1.z + sw * 0.6], cw);
-      const Bq = set(W.w2, [0.12, 0.25, 1], [Math.abs(s2.x), s2.y + lift + lag * 0.4, s2.z + sw * 0.9], A);
+      const A = set(W.w1, [0.5, 0.4, -0.8], [Math.abs(s1.x), s1.y + lift, s1.z + sw * 0.6], cw);
+      const Bq = set(W.w2, [0.05, 0.45, 1], [Math.abs(s2.x), s2.y + lift + lag * 0.4, s2.z + sw * 0.9], A);
       W.w3.quaternion.identity();
       W.f.forEach((f, i) => {
         const s = f.a.dir;
-        set(f.a, [0.1 + i * 0.02, -0.12 - i * 0.1, -1], [Math.abs(s.x) * (1 - 0.3 * Math.max(0, -lag)), s.y + lift * 0.8 + lag * 0.6, s.z + sw * 0.8], Bq);
+        set(f.a, [0.1 + i * 0.03, -0.3 - i * 0.1, -1], [Math.abs(s.x) * (1 - 0.3 * Math.max(0, -lag)), s.y + lift * 0.8 + lag * 0.6, s.z + sw * 0.8], Bq);
         f.b.quaternion.setFromEuler(e1.set(0, 0, k * (lag * 0.35 - (1 - o) * 0.1)));
       });
     }
@@ -297,7 +297,11 @@ export const dragonStyle = {
   map: { sneak: 'prowl', tiptoe: 'prowl', lurk: 'lurk', glide: 'glide', hover: 'hover', hover_flap: 'hover', fly: 'fly', takeoff: 'takeoff', touchdown: 'touchdown',
     snatch: 'snatch', grab: 'snatch', smoke_ring: 'smoke', blow: 'smoke', cough: 'smoke', perch: 'perch', carry: 'carry', carry_walk: 'carry', bray: 'roar', search: 'prowl', kiss: 'nuzzle' },
   fidgets: ['look_around', 'stretch', 'shake_off', 'yawn'],
-  def: () => ({ faces: { roar: { jawOpen: 1.0 }, love: { blush: 1 } } }),
+  def: () => ({ rest: { smile: 0.2 }, faces: {
+    roar: { jawOpen: 1.1 }, love: { blush: 1, smile: 1, blink: 0.3 }, smug: { smileL: 1, smileR: 0.7, blink: 0.4 }, sly: { smileL: 1, smileR: 0.8 },
+    smile: { smile: 1 }, grin: { upperUp: 0.8, lowerDown: 0.6 }, angry: { upperUp: 0.8, lowerDown: 0.6, frown: 0.8, jawOpen: 0.1 },
+    sad: { frown: 1.1, browIn: 0.8, chinUp: 0 }, pucker: { pucker: 1.1 }, dreamy: { smile: 0.9 },
+  } }),
   init(an) { const D = an.dragon = new DragonRig(an); an.neckSolver = (R, P) => D.neck(R, P); an.tailSolver = (R, P) => D.tail(R, P); const r = an.reset.bind(an); an.reset = () => { r(); D.reset(); }; },
   pre(an, P, a, dt) { an.dragon.pre(P, a, dt); },
   post(an, P, a, dt) { an.dragon.post(P, a, dt); },

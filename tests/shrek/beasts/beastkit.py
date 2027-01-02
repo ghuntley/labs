@@ -180,3 +180,77 @@ def robust_head(*a, margin, **kw):
         try: return Head(*a, margin=margin * k, **kw)
         except (RuntimeError, StopIteration, IndexError, ValueError) as e: err = e
     raise err
+
+
+def bare_teeth(F, up=0.25, down=0.18, reach=1.0, span=(0.45, 0.95), deep=(0.2, 0.6)):
+    """Replace the lip-raising shapes with broad ones that uncover a long row of teeth. Call before F.build()."""
+    H, u = F.H, F.u; a = np.clip(F.fa, 0, 1)
+    prof = np.where(F.ismouth, 1 - sstep(span[0], span[1], a), 1 - sstep(0.6 * u, 1.6 * u, np.linalg.norm(F.Vm - H.lm['mouth'], axis=1)))
+    fall_u = (1 - sstep(0.15 * u, 1.3 * u * reach, H.du)) * (1 - F.lower); fall_l = (1 - sstep(0.15 * u, 0.9 * u * reach, H.dl)) * F.lower
+    inner = np.where(F.inner, 1 - sstep(deep[0], deep[1], -F.ft), 1.0)
+    wu = np.where(F.inner, F.uplip * inner, fall_u * H.rimfade) * prof; wl = np.where(F.inner, F.lolip * inner, fall_l * H.rimfade) * prof
+    out = np.where(F.ismouth[:, None], F.out, F.Nm)
+    Du = (F.upv * up + out * up * 0.1) * u * wu[:, None]; Dl = (-F.upv * down + out * down * 0.2) * u * wl[:, None]
+    for s, sd in (('L', 1), ('R', -1)):
+        F.custom['upperUp' + s] = (lambda sd: lambda F, K: F.soft(F.sided(Du, sd), 3))(sd)
+    F.custom['lowerDown'] = lambda F, K: F.soft(F.sided(Dl, 0), 3)
+
+
+def broad_smile(F, lift=0.22, back=0.15, out=0.08, r=1.3, name='smile'):
+    """A smile that draws the whole side of a long mouth up and back without kinking the corner."""
+    H, u = F.H, F.u; c = H.lm['corner']; ct = unit(H.seam3[-1] - H.seam3[-4]); ct = unit(ct - F.upv * (ct @ F.upv))
+    a = np.clip(F.fa, 0, 1)
+    w = facelib.gauss(F.Vm, c - ct * 0.3 * u, u * r)
+    wl = sstep(0.15, 1.0, a)
+    w = np.where(F.ismouth, mix(w, wl, F.lipness * 0.7), w)
+    w = np.where(F.inner, wl * (1 - sstep(0.2, 0.7, -F.ft)), w * H.rimfade)
+    D = w[:, None] * (F.upv * lift + ct * back + A([1, 0, 0]) * out) * u
+    for s, sd in (('L', 1), ('R', -1)):
+        F.custom[name + s] = (lambda sd: lambda F, K: smooth(F.sided(D, sd), H.adj, 6, 0.5))(sd)
+
+
+def chompers(F, widths, h, inset, col='#f2e8cc', gum='#9a5050', drop=0.3, lower=0.8, lback=0.006, gap=0.06, depth=None, point=0.0, seed=1, jitter=0.05, clear=None, lift=0.0):
+    """Teeth set just inside the lips, following the mouth seam. widths: per tooth from the centre, in metres."""
+    H = F.H; up = H.mup; rng = np.random.default_rng(seed)
+    S = H.seam3; sn = H.sn - np.outer(H.sn @ up, up); sn[0] = -H.inward; sn = unit(sn)
+    for _ in range(4): sn[1:-1] = unit(sn[:-2] + sn[1:-1] * 2 + sn[2:])
+    path = S - sn * inset; path[0] = S[0] + H.inward * inset; path[0, 0] = 0
+    for _ in range(3): path[1:-1] = (path[:-2] + path[1:-1] * 2 + path[2:]) / 4
+    L = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(path, axis=0), axis=1))])
+    at = lambda d: np.array([np.interp(d, L, path[:, c]) for c in range(3)])
+    clear = H.thick * 0.5 if clear is None else clear
+    out = []
+    for row in (1, -1):
+        if row < 0 and not lower: continue
+        k = 1.0 if row > 0 else lower; parts = []; d = 0.0; roots = []
+        for i, w in enumerate(widths):
+            c = d + w / 2; d += w
+            if c > L[-1]: break
+            p = at(c); t = at(min(c + w * 0.3, L[-1])) - at(max(c - w * 0.3, 0)); t = unit(t - up * (t @ up)); o = unit(np.cross(up, t))
+            if o @ (p - H.bagc) < 0: o = -o
+            hh = h * k * (1 + jitter * rng.uniform(-1, 1)) * (1 - 0.25 * (i / len(widths)) ** 2); dp = depth or w * 0.55
+            base = p - o * (0 if row > 0 else lback)
+            tip = base - up * row * h * (drop if row > 0 else drop * 0.4 - lift)
+            root = tip + up * row * hh * 1.25
+            ts = np.array([0, 0.45, 0.8, 0.95, 1.0]); C = root + (tip - root) * ts[:, None]
+            prof = (1 - 0.15 * ts ** 8) * (1 - point * ts ** 1.5 * 0.92)
+            sec = np.array([(math.cos(a), math.sin(a)) for a in (np.arange(10) + 0.5) / 10 * TAU])
+            if not point: sec = np.sign(sec) * np.abs(sec) ** 0.5
+            G = C[:, None] + t * (sec[None, :, :1] * w * (1 - gap) * 0.5 * prof[:, None, None]) + o * (sec[None, :, 1:] * dp * 0.5 * (prof * (1 - 0.4 * ts))[:, None, None])
+            m = grid(G, close_u=True, cap1=True).outward(C.mean(0)).paint(col, 'teeth')
+            # light the faces as if they looked outward, so teeth read inside a shadowed mouth
+            m.a['n'] = unit(m.n * 0.8 + o * 0.4 + up * 0.15)
+            side = np.concatenate([np.tile(np.abs(sec[:, 0]), len(ts)), [0]])
+            m.a['ao'] = (0.7 + 0.3 * sstep(0.3, 0.8, m['t'])) * (1 - 0.35 * (i / len(widths)) ** 1.5) * (1 - 0.35 * sstep(0.7, 1.0, side))
+            m.tint(hexc(col) * [0.92, 0.84, 0.7], (1 - m['t']) * 0.6)
+            # keep the tooth whole: slide it inward until it clears the skin
+            for _ in range(6):
+                if H.sc.d(m.v).max() < -clear: break
+                m.v -= o * h * 0.06
+            m.v[:, 0] = np.maximum(m.v[:, 0], 0)
+            parts.append(m); roots.append(m.v.mean(0) + up * row * hh * 0.4 - o * dp * 0.2)
+        R = np.array([[0, *roots[0][1:]], *roots])
+        g = sweep(R, h * 0.3, 6, up=up, caps=(False, True)).paint(gum, 'mouth'); g['ao'] = 0.7; parts.append(g)
+        mm = join(parts)
+        out.append(F.ride(mm.both(), 0.0 if row > 0 else 1.0))
+    return out

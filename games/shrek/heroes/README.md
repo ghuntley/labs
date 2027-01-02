@@ -21,7 +21,7 @@
 | `effects.js` | body effects |
 | `tune.js` | feel values and switches |
 
-A module maps a character to a definition: `{ model, show, hide, pal, look, classes, eye, faces, faceGain, mouthGain, rest, girth, style, body, materials, setup }`. `castModule` turns that table into `preload create ready trim`.
+A module maps a character to a definition: `{ model, show, hide, pal, look, classes, eye, faces, visemes, faceGain, mouthGain, rest, girth, style, body, materials, setup }`. `castModule` turns that table into `preload create ready trim`.
 
 ## Shape keys
 
@@ -29,16 +29,17 @@ Paired keys end in `L` or `R`: `blink wide squint browUp browDown browIn cheek s
 Single keys: `lookUp lookDown lookL lookR jawOpen jawFwd stretch pucker funnel press lowerDown roll mouthL mouthR chinUp puff tongueUp tongueOut browKnit`.
 Optional: `inflate`, `nose`.
 
-`expressions.js` holds one recipe per expression and viseme. A recipe may also drive `ears` (+perk, −droop), `earSplit`, `blush`, `tears`, `pupil`, `gazeX` and `gazeY`. Lighter faces carry a reduced set and missing keys fold onto it (`FALLBACK`). Override recipes per character with `faces`.
+`expressions.js` holds one recipe per expression and viseme. A recipe may also drive `ears` (+perk, −droop), `earSplit`, `blush`, `tears`, `pupil`, `gazeX` and `gazeY`. Lighter faces carry a reduced set and missing keys fold onto it (`FALLBACK`). Override recipes per character with `faces` and `visemes`. A resting smile (`rest`) fades out under frowns.
 
 ## Materials
 
 Geometry carries `cCol` (sRGB colour, ambient occlusion in alpha) and `cSurf` (class, thinness, mask, tint slot).
 Classes are listed in `CLASSES` in `material.js`: `skin cloth linen velvet leather croc metal gold hair fur scale wood mouth teeth gloss membrane mail brocade silk straw cookie rope glow horn plain knit plaid lace mud feather satin stone`. A model may override any of their values in `classes`.
 
-- Skin gets wrapped per-channel scattering and transmission through thin parts; cloth gets sheen; hair and fur get anisotropic highlights; scales get iridescence.
+- Skin gets wrapped per-channel scattering and transmission through thin parts; cloth gets sheen; hair and fur get anisotropic highlights; scales get iridescence. Modes 10 and 11 are Dragon's hide and 12 her translucent wing membrane. `fill` lifts teeth out of the shadow of the lips.
 - Tiling relief comes from `assets/heroes/detail.webp`. Heroes add a baked colour, normal and roughness atlas. Strand cards sample `assets/heroes/cards.webp`.
 - Tint slots recolour shared models: slot 1 is authored on `#d8a488`, the others on `#b4b4b4`. `pal: { 3: '#7a4034' }` sets them.
+- `meta.fur` (`{ parts, len, density }`) grows shell fur over `fur` triangles, with length per vertex in the thinness channel.
 - Part kinds: `body eye cards soft sheer`, or a custom kind with its own material.
 - Materials are adopted by `R.surface(mat, { character: true })`.
 

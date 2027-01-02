@@ -2,6 +2,7 @@
 // { x, y, z, s (scale), dir, to, from, c (colour or null), surf, gy (ground), o, F }
 import { v, vd, col2, set, lit, glow, toon, smoke, fire, spark, SPR, STRETCH, FLAT, PLANE, UPRIGHT, TUMBLE, AXIS } from './kit.js';
 import { TUNE } from './tune.js';
+import { isGrand, isWave } from './magic.js';
 
 const UP = [0, 1, 0];
 export const SURF = {
@@ -214,6 +215,7 @@ export const BURSTS = {
   hit(K, e) { impact(K, e, 1); },
   hit_big(K, e) { impact(K, e, 1.8); },
   shockwave(K, e) {
+    if (isWave(e.o)) return BURSTS.magic_wave(K, e);
     const S = surfOf(e), s = e.s;
     ring(K, e.x, e.gy + .08, e.z, 1 * s, 10 * s, .55, e.c || '#fff0d8', 1.2, .6, 'shock');
     set(ring(K, e.x, e.gy + .12, e.z, .5 * s, 7 * s, .7, e.c || '#ffe0b0', 1, .5, 'ring'), { delay: .08 });
@@ -288,6 +290,7 @@ export const BURSTS = {
     e.F.light([e.x, e.y, e.z], c, 8, 1, 6);
   },
   magic_burst(K, e) {
+    if (isWave(e.o)) return BURSTS.magic_wave(K, e);
     const c = e.c || GOLD;
     flashAt(K, e, 4, c, 3, .4, 'glow'); flashAt(K, e, 5, c, 1.5, .6, 'rays');
     e.F.light([e.x, e.y, e.z], c, 60 * e.s, .8, 14);
@@ -295,13 +298,25 @@ export const BURSTS = {
     twinkles(K, e, 70, .4, c, 1.4, 6, .25, 5);
     for (let i = 0, N = K.n(10); i < N; i++) { const d = K.ball(), p = fire(K, e.x, e.y, e.z, K.rr(.6, 1), .6 * e.s, 1.8 * e.s, 1, 1, 1); vd(p, d, 3 * e.s); p.drag = 3; p.add = .6; p.a = .5; }
   },
-  transform(K, e) {
-    const dur = e.o.dur || TUNE.transformSec, kind = e.o.kind || (e.o.sunset ? 'sunset' : e.o.sunrise ? 'sunrise' : '');
-    const c = e.c || (kind === 'sunset' ? '#ff9a50' : kind === 'sunrise' ? '#ffe0b0' : GOLD);
-    const h = e.F.timed('magic_swirl', { pos: [e.x, e.y, e.z], actor: e.o.actor, figure: e.o.figure, scale: e.s, color: e.c ?? undefined, kind, up: e.o.actor ? e.y - e.o.actor.pos[1] : 0 }, dur);
-    twinkles(K, e, 20, .6, c, 1, 1.5);
-    if (h) e.F.after(dur * .85, () => !h.E.dead && e.F.spawn('magic_burst', { pos: e.o.actor ? [e.o.actor.pos[0], e.o.actor.pos[1] + e.o.actor.h * .5, e.o.actor.pos[2]] : [e.x, e.y, e.z], scale: e.s, color: c }));
+  // A wave of golden light rolling out along the floor. `to` or `dir` sends it one way.
+  magic_wave(K, e) {
+    const o = e.o, dur = o.dur || TUNE.magicWaveSec;
+    e.F.timed('magic_wave', { pos: [e.x, e.gy > e.y - 30 ? e.gy : e.y, e.z], scale: e.s, color: e.c ?? undefined, to: e.to || undefined, dir: e.dir || undefined, radius: o.radius, height: o.height, palette: o.palette, light: o.light }, dur);
+    flashAt(K, { ...e, y: (e.gy > e.y - 30 ? e.gy : e.y) + 1 }, 5, e.c || GOLD, 2, .6, 'glow');
   },
+  transform(K, e) {
+    const grand = isGrand({ ...e.o, scale: e.s }), dur = e.o.dur || (grand ? TUNE.magicGrandSec : TUNE.transformSec), kind = e.o.kind || (e.o.sunset ? 'sunset' : e.o.sunrise ? 'sunrise' : '');
+    const c = e.c || (kind === 'sunset' ? '#ff9a50' : kind === 'sunrise' ? '#ffe0b0' : GOLD);
+    const h = e.F.timed('magic_swirl', { pos: [e.x, e.y, e.z], actor: e.o.actor, figure: e.o.figure, scale: e.s, color: e.c ?? undefined, kind, grand, palette: e.o.palette, height: e.o.height, up: e.o.actor ? e.y - e.o.actor.pos[1] : 0 }, dur);
+    twinkles(K, e, 20, .6, c, 1, 1.5);
+    if (h) e.F.after(dur * .85, () => {
+      if (h.E.dead) return;
+      const a = e.o.actor, pos = a ? [a.pos[0], a.pos[1] + a.h * .5, a.pos[2]] : [e.x, e.y, e.z];
+      e.F.spawn('magic_burst', { pos, scale: grand ? 1.6 : e.s, color: c });
+      if (e.o.wave ?? grand) e.F.spawn('magic_wave', { pos, color: e.c ?? undefined, to: e.to || undefined, radius: e.o.radius || (typeof e.o.wave === 'number' ? e.o.wave : undefined) });
+    });
+  },
+  transform_grand(K, e) { BURSTS.transform(K, { ...e, o: { ...e.o, grand: true } }); },
   transform_sunset(K, e) { BURSTS.transform(K, { ...e, o: { ...e.o, kind: 'sunset' } }); },
   transform_sunrise(K, e) { BURSTS.transform(K, { ...e, o: { ...e.o, kind: 'sunrise' } }); },
   heart_smoke(K, e) {
