@@ -159,6 +159,7 @@ export async function morph(g, from, id, cast, o = {}) {
 
 // ------------------------------------------------------------ the ship
 export const TANK = 'tank:burned';
+export const SHROUDS = [[-3.3, -6.9, 1.57], [-3.5, -6.0, 1.62], [-5.9, -5.6, 0.78]];
 export function ship(g, o = {}) {
   const out = {};
   out.morpheus = seat(g, 'morpheus', 'morpheus:ship', 'chair1', 'lie_chair');
@@ -167,8 +168,8 @@ export function ship(g, o = {}) {
     out.neo = seat(g, 'neo', 'neo:ship', 'chair0', 'lie_chair'); out.neo.emote('sleep');
     out.trinity = seat(g, 'trinity', 'trinity:ship', 'chair2', 'lie_chair'); out.trinity.emote('sleep');
   }
-  // Sheet-covered crew along the west wall.
-  for (let i = 0; i < 3; i++) g.addProp('shroud' + i, { kind: 'shroud', model: 'rescue-kit', pos: [-6.6, 0, -1.2 + i * 1.1], yaw: Math.PI / 2, size: [0.7, 0.3, 1.9] });
+  // Sheet-covered crew.
+  SHROUDS.forEach(([x, z, yaw], i) => g.addProp('shroud' + i, { kind: 'shroud', model: 'rescue-kit', pos: [x, 0, z], yaw, size: [0.7, 0.3, 1.9], data: { i } }));
   return out;
 }
 // Spot beside a jack chair: r metres to its right, f forward.

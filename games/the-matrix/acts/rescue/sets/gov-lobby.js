@@ -83,7 +83,7 @@ anchors.n4 = [-1, 0, -27, S]; anchors.n5 = [1, 0, -26, S];
 });
 
 export default {
-  id: 'gov-lobby', look: 'lobby', ambience: 'lobby', floor: 0, floorMat: 'stone',
+  id: 'gov-lobby', look: 'lobby', assets: ['assets/rescue/lobby.glb'], view: () => import('../view/gov-lobby.view.js'), ambience: 'lobby', floor: 0, floorMat: 'stone',
   bounds: [-12, -2, -44, 12, 10, 28], killY: -20,
   colliders, anchors, props,
   emitters: [{ fx: 'dust_motes', pos: [0, 2.5, -6], size: [14, 4, 30] }, { fx: 'god_rays', pos: [0, 4, 18], size: [14, 7, 10], dir: [0, -0.5, -1] }],

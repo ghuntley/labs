@@ -159,7 +159,7 @@ export default {
       });
       neo.place(beside(g, 'chair1', -0.9, -0.9));
       const stopEx = examine(g, {
-        bodies: { at: [-5.6, 0, 0], label: 'Look at the fallen crew', run: async () => { await g.say('bodies.1'); } },
+        bodies: { at: [-3.6, 0, -5.0], label: 'Look at the fallen crew', run: async () => { await g.say('bodies.1'); } },
       });
       await g.interact(tank, 'Ask Tank', { text: 'Find out what is happening to Morpheus', r: 2.6 });
       await scene(g, async () => {
@@ -188,7 +188,7 @@ export default {
         await g.talk(['codes.1'], { kinds: ['close'] });
         trinity.pose('idle'); trinity.look(tank);
         await g.talk(['codes.2'], { kinds: ['ots'] });
-        cam(g, [-3.6, 1.7, 2.6], [-6.6, 0.2, 0], { fov: 40 });
+        cam(g, [-1.6, 2.0, -3.9], [-3.8, 0.2, -6.4], { fov: 44 });
         await pause(g, 1.6);
       });
       await g.choose([{ line: 'plug.1' }], { prompt: 'There has to be a way.' });
