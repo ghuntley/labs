@@ -3,7 +3,7 @@
 import * as THREE from '../vendor/three.js';
 import { GLSL_LIGHT, GLSL_DEPTH } from './env.js';
 
-export const S = { GLOW: 0, SMOKE: 1, SPARK: 2, FLAME: 3, DROP: 4, BUBBLE: 5, GLINT: 6, CHIP: 7, RING: 8, WISP: 9, STAR: 10, ENERGY: 11, STREAK: 12, FLAKE: 13, HALO: 14, MIST: 15, RAYS: 16, FIREBALL: 17 };
+export const S = { GLOW: 0, SMOKE: 1, SPARK: 2, FLAME: 3, DROP: 4, BUBBLE: 5, GLINT: 6, CHIP: 7, RING: 8, WISP: 9, STAR: 10, ENERGY: 11, STREAK: 12, FLAKE: 13, HALO: 14, MIST: 15, RAYS: 16, FIREBALL: 17, SPECK: 18, VAPOUR: 19 };
 export const O = { FACE: 0, STRETCH: 1, PLANE: 2, AXIS: 3 };
 // motion
 export const M = { FREE: 0, ORBIT: 1, HOME: 2, HANG: 3 };
@@ -71,7 +71,7 @@ void main() {
 }`;
 
 const FS = /* glsl */`
-uniform sampler2D fxSmoke, fxFire, fxDetail;
+uniform sampler2D fxSmoke, fxFire, fxDetail, fxFlow, fxForce;
 varying vec2 vUv; varying vec4 vCol; varying vec4 vA; varying vec4 vB;
 varying vec3 vL0, vL1, vLd; varying float vZ, vSoft;
 ${GLSL_DEPTH}
@@ -92,7 +92,21 @@ void main() {
   vec3 col = vCol.rgb; float a = 0.0; vec3 light = vec3(1.0);
   float occ = 1.0 - emit;
 
-  if (shape < 0.5) {                       // glow
+  if (shape > 18.5) {                      // vapour of compressed air: folded, torn, lit from within
+    vec2 w = uv * 0.55 + seed * 9.17;
+    vec3 f = texture2D(fxFlow, w + vec2(life * 0.12, -life * 0.2)).rgb;
+    vec2 w2 = uv * 0.8 + (f.rg - 0.5) * 0.35 + seed * 3.3 - vec2(life * 0.1, life * 0.25);
+    float n = texture2D(fxFlow, w2).b, cr = texture2D(fxForce, w2 * 0.8).g;
+    float rr = r + (f.b - 0.5) * 0.9;
+    float body = smoothstep(0.95, 0.15, rr) * smoothstep(1.0, 0.75, r);
+    float d = clamp((body * (0.35 + n * 1.3) - erode) * 1.3, 0.0, 1.0);
+    float h = d * (0.25 + 0.75 * n * n * 1.6) + d * cr * cr * 0.5;
+    a = h;
+    col = mix(vCol.rgb, vec3(max(vCol.r, max(vCol.g, vCol.b))), clamp(h - 0.6, 0.0, 1.0) * 0.5);
+  } else if (shape > 17.5) {               // speck of dust in the air
+    a = smoothstep(1.0, 0.1, r);
+    light = vL0 * 2.2 + vL1 * 2.0;
+  } else if (shape < 0.5) {                // glow
     float g = max(0.0, 1.0 - r); a = g * g * (0.6 + 0.4 * g);
     a += exp(-r * r * 18.0) * erode;
     a *= smoothstep(1.0, 0.8, r);
@@ -104,17 +118,16 @@ void main() {
     a = clamp(d * 1.2 - erode * 0.5 * (1.0 - n), 0.0, 1.0);
     col = heatRamp(h) * vCol.rgb * smoothstep(0.0, 0.25, h);
     occ = 0.6 * (1.0 - h) + 0.15;
-  } else if (shape > 15.5) {               // rays of force flung from a centre
+  } else if (shape > 15.5) {               // force flung outward in uneven, curling plumes
     float an = atan(q.y, q.x) / 6.28318 + 0.5;
-    float tw = texture2D(fxNoise, uv * 0.5 + seed * 3.3 + life * 0.1).r - 0.5;
-    an += tw * 0.08 * r;
-    float s1 = texture2D(fxNoise, vec2(an * 2.0 + seed, r * 0.2 - life * 0.6 + seed)).g;
-    float s2 = texture2D(fxNoise, vec2(an * 5.0 - seed, r * 0.35 - life * 1.1)).r;
-    float ray = smoothstep(0.5, 0.95, s1 * 0.65 + s2 * 0.6);
-    float reach = 0.4 + 0.6 * texture2D(fxNoise, vec2(an, seed * 3.0)).r;
-    float h = ray * smoothstep(reach, reach * 0.25, r) * smoothstep(0.02, 0.3, r) * (1.0 - erode);
-    a = h * 1.1;
-    col = mix(vCol.rgb, vec3(max(vCol.r, max(vCol.g, vCol.b))), clamp(0.8 - r * 2.5, 0.0, 1.0) * 0.5);
+    vec3 f = texture2D(fxFlow, uv * 0.6 + seed * 3.3 + life * 0.1).rgb;
+    an += (f.r - 0.5) * 0.12 * r + (f.b - 0.5) * 0.1;
+    float s1 = texture2D(fxFlow, vec2(an * 2.0 + seed, r * 0.3 - life * 0.5 + seed)).b;
+    float s2 = texture2D(fxForce, vec2(an * 3.0 - seed, r * 0.4 - life * 0.8)).g;
+    float reach = 0.35 + 0.65 * texture2D(fxForce, vec2(an, seed * 3.0)).b;
+    float h = smoothstep(0.45, 0.9, s1 * 0.8 + s2 * 0.4) * smoothstep(reach, reach * 0.2, r) * smoothstep(0.0, 0.25, r) * (1.0 - erode);
+    a = h;
+    col = mix(vCol.rgb, vec3(max(vCol.r, max(vCol.g, vCol.b))), clamp(0.6 - r * 2.0, 0.0, 1.0) * 0.4);
   } else if (shape < 1.5 || shape > 14.5) { // smoke, mist
     vec2 su = smokeUv(clamp(uv, 0.01, 0.99), frame);
     vec3 A = texture2D(fxSmoke, su).rgb, B = texture2D(fxSmoke, su - vec2(0.0, 0.5)).rgb;
@@ -169,11 +182,15 @@ void main() {
     float e = 0.62 + 0.2 * sin(an * 3.0 + seed * 40.0) + 0.12 * sin(an * 5.0 + seed * 17.0);
     a = smoothstep(e, e - 0.15, r);
     light = vL0 * 1.5 + vL1 * (0.3 + 0.9 * max(0.0, dot(normalize(vec3(q, 0.6)), vLd)));
-  } else if (shape < 8.5) {                // ring
+  } else if (shape < 8.5) {                // ring, never a true circle
+    vec2 dd = q / max(r, 1e-4);
+    float lobe = texture2D(fxForce, dd * 0.18 + seed * 7.0).b - 0.5;
+    float n = texture2D(fxFlow, uv * 0.8 + seed * 5.0).b;
     float w = 0.03 + erode * 0.2;
-    float x = (r - 0.8) / w;
-    a = exp(-x * x) + 0.3 * exp(-(x + 3.0) * (x + 3.0) * 0.5);
-    a *= smoothstep(1.0, 0.92, r) * (0.45 + 0.9 * texture2D(fxNoise, vec2(atan(q.y, q.x) * 0.3183, seed)).r);
+    float irr = emit > 0.5 ? 1.0 : 0.35;
+    float x = (r + (lobe * 0.22 + (n - 0.5) * 0.12) * irr - 0.72) / (w * (0.7 + n));
+    a = exp(-x * x) + 0.25 * exp(-(x + 3.0) * (x + 3.0) * 0.4);
+    a *= smoothstep(1.0, 0.9, r) * mix(0.6 + 0.6 * n, smoothstep(0.3, 0.8, n + lobe * 0.8) * 1.3, irr);
     light = vL0 * 1.5 + vL1;
   } else if (shape < 9.5) {                // wisp of vapour
     vec2 w = vec2(uv.x * 0.5 + seed * 3.7, uv.y * 0.35 - life * 0.5 + seed);
@@ -189,17 +206,16 @@ void main() {
     float h = clamp(1.0 - r / e, 0.0, 1.0);
     a = smoothstep(0.0, 0.5, h) + exp(-r * r * 6.0) * 0.35 * smoothstep(1.0, 0.7, r);
     col = heatRamp(clamp(h * 1.3 + 0.2, 0.0, 1.0)) * vCol.rgb;
-  } else if (shape < 11.5) {               // turbulent energy: a billow lit from inside, veined with filaments
+  } else if (shape < 11.5) {               // turbulent energy: a billow lit from inside
     vec2 su = smokeUv(clamp(uv, 0.01, 0.99), frame);
     vec3 A = texture2D(fxSmoke, su).rgb; float d = texture2D(fxSmoke, su - vec2(0.0, 0.5)).b;
     vec2 w = uv * 0.5 + seed * 9.17;
-    float n = texture2D(fxNoise, w + vec2(life * 0.2, -life * 0.4)).r;
-    float n2 = texture2D(fxNoise, w * 1.9 + (n - 0.5) * 0.5 - life * 0.3).g;
-    float fil = 1.0 - abs(n2 * 2.0 - 1.0); fil *= fil; fil *= fil;
-    float body = clamp(d * (0.5 + n) - erode * (1.2 - n), 0.0, 1.0);
-    float h = body * (0.3 + 0.7 * (1.0 - A.b * 0.7)) * (0.3 + fil * 2.2 + n * n * 0.6) * max(0.0, 1.25 - r * 0.8);
+    vec3 f = texture2D(fxFlow, w + vec2(life * 0.15, -life * 0.3)).rgb;
+    float n2 = texture2D(fxForce, w * 1.4 + (f.rg - 0.5) * 0.3 - life * 0.2).g;
+    float body = clamp(d * (0.4 + f.b * 1.2) - erode * (1.2 - f.b), 0.0, 1.0);
+    float h = body * (0.35 + 0.65 * (1.0 - A.b * 0.7)) * (0.25 + n2 * n2 * 1.3 + f.b * f.b * 1.2) * max(0.0, 1.25 - r * 0.8);
     a = max(h, 0.0);
-    col = mix(vCol.rgb, vec3(max(vCol.r, max(vCol.g, vCol.b))), clamp(h - 0.5, 0.0, 1.0) * 0.6);
+    col = mix(vCol.rgb, vec3(max(vCol.r, max(vCol.g, vCol.b))), clamp(h - 0.5, 0.0, 1.0) * 0.5);
   } else if (shape < 12.5) {               // streak of falling dust
     float n = texture2D(fxNoise, vec2(uv.x * 0.3 + seed * 5.3, uv.y * 0.25 + seed + life * 0.2)).g;
     float x = exp(-q.x * q.x * 4.0) * smoothstep(1.0, 0.6, abs(q.x));
@@ -225,6 +241,8 @@ void main() {
   if (a < 0.002) discard;
   vec3 lit = col * light, glow = col * fxGlow;
   vec3 rgb = mix(lit, glow, emit);
+  if (shape > 17.5 && shape < 18.5) { rgb = lit + glow * emit; occ = 0.7; }
+  else if (shape > 11.5 && shape < 12.5 && emit > 0.0 && emit < 0.99) { rgb = lit + glow * emit * 1.5; occ = 0.5; }
   float al = clamp(a, 0.0, 1.0);
   gl_FragColor = vec4(rgb * (emit > 0.5 ? a : al), al * occ);
   /*OUT*/

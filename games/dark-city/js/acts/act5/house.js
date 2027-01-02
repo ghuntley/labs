@@ -110,7 +110,7 @@ function storey(m, P, i, lit) {
   });
   COLS.forEach((x, j) => {
     const v = lit[j];
-    A.window_(m, x, wy, ww, wh, { depth: 0.26, tint: 0x2a2620, view: P(v), k: v === 'pale' ? 1.25 : [0.6, 0.55, 0.45][i] * (0.85 + ((j * 3 + i) % 4) * 0.07), cols: 3, rows: i === 2 ? 4 : 6, fw: 0.08,
+    A.window_(m, x, wy, ww, wh, { depth: 0.26, tint: 0x2a2620, view: P(v), k: v === 'pale' ? 0.9 : [0.6, 0.55, 0.45][i] * (0.85 + ((j * 3 + i) % 4) * 0.07), cols: 3, rows: i === 2 ? 4 : 6, fw: 0.08,
       trim: 'hStone', head: ['key', j % 3 ? 'ped' : 'hood', 'hood'][i], sw: 0.16 });
     if (i === 1) { m.use('hStone'); m.on(x, wy - 0.75, ww + 0.2, 0.6, 0.08); m.on(x, wy - 0.62, ww - 0.2, 0.34, 0.12); }
     if (i === 0 && m.hi) { m.use('iron'); A.railing(m, [[x - ww / 2, wy, 0.05], [x + ww / 2, wy, 0.05]], 0.7, { gap: 0.12 }); }
@@ -277,10 +277,10 @@ export function house(S, f, P, o = {}) {
     poorL.push(S.light(...W(poor.door, 3.2, 1.0), { color: 0xffc080, intensity: 10, range: 7 }));
   }
   if (rich || live) {
-    richL.push(S.light(...W(0, F1 - 2.0, 1.6), { color: 0xffe0b0, intensity: 14, range: 10, priority: 2, haze: 0.4 }));
-    for (const s of [-1, 1]) richL.push(S.through(W(s * 4.2, G0 + 2.1, 0.05), fwd(s * 0.1, -0.4, 1), { size: [1.45, 3.2], color: 0xffe8c8, intensity: 180, beam: 0.2, len: 7, slats: 3, cast: false, shadow: s > 0, haze: 0.3 }));
-    richL.push(S.light(...W(0, 8, 9), { color: 0xffd8a8, intensity: 40, range: 20, haze: 0, min: 1 }));
-    richL.push(S.light(...W(-14, 6, 10), { color: 0x9ab8c8, intensity: 80, range: 30, haze: 0, cast: false, min: 1 }));
+    richL.push(S.light(...W(0, F1 - 2.0, 1.6), { target: W(0, 0, 2.6), angle: 1.1, penumbra: 0.7, color: 0xffd8a0, intensity: 16, range: 9, priority: 2, haze: 0.3 }));
+    for (const s of [-1, 1]) richL.push(S.through(W(s * 4.2, G0 + 2.1, 0.05), fwd(s * 0.1, -0.4, 1), { size: [1.45, 3.2], color: 0xf0e8c8, intensity: 110, beam: 0.12, len: 6, slats: 3, cast: false, shadow: s > 0, haze: 0.2 }));
+    // a little light grazing the front from one side
+    richL.push(S.light(...W(-16, 9, 7), { target: W(0, 6, 0), angle: 0.6, penumbra: 0.8, color: 0xa8b8b0, intensity: 160, range: 34, haze: 0, cast: false, min: 1 }));
     // the lantern under the bay
     const lan = piece(m => { m.use('iron').rod([0, F1 - 0.75, 1.3], [0, F1 - 1.1, 1.3], 0.015); A.lantern(m, 0, F1 - 1.75, 1.3, 0.7, { color: 0xffd8a0, k: 2 }); });
     if (parts) parts.lan = lan;

@@ -3,10 +3,10 @@ import json, struct
 import numpy as np
 from scipy.spatial.transform import Rotation as Rot
 from scipy.ndimage import gaussian_filter1d
-from common import SRC, norm
-from rig import TRACKS, PARENT, RB, align, swing
-from sources import RB_REF
-from frames import frame
+from skel import SRC, norm
+from skel import TRACKS, PARENT, RB, align, swing
+from skel import RB_REF
+from skel import frame
 
 F0 = frame('m')
 HIP = float(F0.J['hips'][1])
@@ -210,3 +210,64 @@ _U = []
 def ual(name, **kw):
     if not _U: _U.extend([Ual(f'{SRC}/ual1.glb'), Ual(f'{SRC}/ual2.glb')])
     return next(u for u in _U if name in u.anims).clip(name, **kw)
+
+
+# ------------------------------------------------------------------ Project Motion (CMU, ACCAD, 100STYLE, DeCIMo, Quaternius)
+PM_REV = '7ea7075bc4dc0f09c19a70a4c7663109d0cd21cd'
+PM_URL = f'https://huggingface.co/datasets/jakewv/project-motion/resolve/{PM_REV}/bvh/'
+PM_DIR = {'cmu': 'cmu', 'accad': 'accad', 'style': '100style', 'push': 'push', 'anim': 'anim', 'work': 'work'}
+PM_MAP = {'hips': 'Hips', 'spine': 'Spine', 'upperChest': 'Chest', 'neck': 'Neck', 'head': 'Head'}
+for _s, _n in (('L', 'Left'), ('R', 'Right')):
+    for _b, _r in (('shoulder', 'Shoulder'), ('upperArm', 'UpperArm'), ('foreArm', 'LowerArm'), ('hand', 'Hand'), ('thigh', 'UpperLeg'), ('shin', 'LowerLeg'), ('foot', 'Foot'), ('toe', 'Toes')):
+        PM_MAP[_b + _s] = _n + _r
+
+
+def pm_path(name):
+    import os, urllib.request
+    rel = f"{PM_DIR[name.split('-')[0]]}/{name}.bvh"; p = f'{SRC}/pm/bvh/{rel}'
+    if not os.path.exists(p):
+        os.makedirs(os.path.dirname(p), exist_ok=True)
+        d = urllib.request.urlopen(urllib.request.Request(PM_URL + rel, headers={'User-Agent': 'dark-city-asset-build/1.0'}), timeout=300).read()
+        open(p + '.part', 'wb').write(d); os.replace(p + '.part', p)
+    return p
+
+
+def bvh(path, fps=30):
+    """World rotations and positions of every joint of a BVH file, resampled near `fps`."""
+    txt = open(path).read(); head, body = txt.split('MOTION', 1)
+    J, stack, cur, nch = [], [], None, 0
+    for line in head.splitlines():
+        w = line.split()
+        if not w: continue
+        if w[0] in ('ROOT', 'JOINT'): J.append(dict(n=w[1], p=stack[-1] if stack else -1, ch=[])); cur = len(J) - 1
+        elif w[0] == 'End': cur = None
+        elif w[0] == '{': stack.append(cur)
+        elif w[0] == '}': stack.pop()
+        elif w[0] == 'OFFSET' and stack[-1] is not None: J[stack[-1]]['o'] = np.array(w[1:4], float)
+        elif w[0] == 'CHANNELS': J[stack[-1]]['ch'] = w[2:]; J[stack[-1]]['c0'] = nch; nch += int(w[1])
+    L = body.strip().splitlines(); dt = float(L[1].split()[-1])
+    D = np.array(' '.join(L[2:]).split(), float).reshape(-1, nch)
+    step = max(1, int(round(1 / (dt * fps)))); D = D[::step]
+    G, P = [], []
+    for j in J:
+        ch, c0 = j['ch'], j['c0']; rot = [i for i, c in enumerate(ch) if c.endswith('rotation')]
+        R = Rot.from_euler(''.join(ch[i][0] for i in rot), D[:, [c0 + i for i in rot]], degrees=True).as_matrix()
+        pos = [i for i, c in enumerate(ch) if c.endswith('position')]
+        t = D[:, [c0 + i for i in pos]] if pos else np.broadcast_to(j['o'], (len(D), 3))
+        if j['p'] < 0: G.append(R); P.append(t)
+        else: g, p = G[j['p']], P[j['p']]; G.append(g @ R); P.append(p + np.einsum('fij,fj->fi', g, t))
+    return {j['n']: g for j, g in zip(J, G)}, {j['n']: p for j, p in zip(J, P)}, {j['n']: j['o'] for j in J}, 1 / (dt * step)
+
+
+def pm(name, fps=30):
+    """A Project Motion clip on the shared skeleton. Both rest in the T-pose, so world rotations carry over."""
+    if name in _cache: return _cache[name].copy()
+    G, P, O, f = bvh(pm_path(name), fps)
+    W = {b: G[n] for b, n in PM_MAP.items()}
+    # the source has one joint fewer in the back: share the bend
+    W['chest'] = slerp(W['spine'], W['upperChest'], .5)
+    leg = np.linalg.norm(O['LeftLowerLeg']) + np.linalg.norm(O['LeftFoot']); k = LEG / leg; ank = -O['LeftToes'][1]
+    p = P['Hips']; root = p * k; root[:, 1] = (p[:, 1] - ank) * k + ANK + DROP
+    c = Clip(W, root, f, grip=np.full((len(root), 2), .3))
+    _cache[name] = c
+    return c.copy()

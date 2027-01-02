@@ -5,7 +5,7 @@ import { T } from './tuning.js';
 import { shader, sprites, U, v3 } from './kit.js';
 
 const MAXL = 6;
-const KINDS = { cloud: [0, 4], steam: [4, 2], wisp: [6, 2], any: [0, 6] };
+const KINDS = { cloud: [0, 4], steam: [4, 2], wisp: [6, 2], any: [0, 6], soft: [3, 3] };
 
 export class Vapour {
   // o: amb (light from all round), sky { dir, color } (a broad light from one side), fog, fogCol, near, floor
@@ -31,6 +31,12 @@ export class Vapour {
       const p = [0, 1, 2].map(j => at[j] + (q() - 0.5) * size[j] - drift[j] * life / 2), s = r * q.range(0.7, 1.3);
       this.add(p, drift.map(v => v * life), s, s * 1.15, (i + q()) / n, life, color, alpha, kind, 0.03, stretch, 1);
     }
+    return this;
+  }
+  // One puff hanging at `at`, fully formed at time `when` of the reel.
+  hold(at, r, when, { color = [1, 1, 1], alpha = 0.6, drift = [T.cloudDriftMps, 0, 0], life = 20, kind = 'cloud', stretch = 1 } = {}) {
+    const l = 0.45, ph = (((l - when / life) % 1) + 1) % 1;
+    this.add(at.map((v, j) => v - drift[j] * life * l), drift.map(v => v * life), r, r, ph, life, color, alpha, kind, 0, stretch, 1);
     return this;
   }
   add(p, v, r0, r1, ph, life, c, a, kind, curl, stretch, bank = 0) {
@@ -114,51 +120,4 @@ export class Vapour {
     P.mesh(sprites(this.n, { pa: [4, this.a], pb: [4, this.b], pc: [4, this.c], pd: [4, this.d], pe: [4, this.e] }), m, { always: true, order: this.o.order ?? 5 });
     return out;
   }
-}
-
-// A deck of cloud the eye falls through, marched through a slab of drifting noise.
-// o: { y0, y1, scale, cover, top, bottom, glow, glowAt }
-export function deck(P, o) {
-  const D = P.D, steps = [8, 12, 20, 28, 36][D.lv];
-  const u = { uClock: D.clock, tN: U(D.air.noise), uK: U(1), uSlab: U(new THREE.Vector4(o.y0, o.y1, o.scale ?? 0.01, o.cover ?? 0.5)), uTop: U(v3(o.top)), uBot: U(v3(o.bottom)), uOff: U(v3(P.w([0, 0, 0]))), uFar: U(o.far ?? 300), uDen: U(o.density ?? 0.15), uClear: U(new THREE.Vector4(...(o.clear || [0, 0, 0, 0]))) };
-  const m = shader(D, {
-    transparent: true, depthWrite: false, depthTest: false, side: THREE.BackSide, uniforms: u,
-    vertexShader: 'varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
-    fragmentShader: `uniform sampler2D tN; uniform float uClock, uK, uFar, uDen; uniform vec4 uSlab, uClear; uniform vec3 uTop, uBot, uOff; varying vec3 vW;
-      float dens(vec3 p){
-        float h = (p.y - uSlab.x) / (uSlab.y - uSlab.x);
-        vec2 q = p.xz * uSlab.z + vec2(uClock * 0.004, uClock * 0.002);
-        float a = texture2D(tN, q + h * 0.05).r, b = texture2D(tN, q * 3.1 + vec2(h * 0.3, h * 0.2)).b;
-        float prof = smoothstep(0.0, 0.35, h) * smoothstep(1.0, 0.5, h);
-        float c = a * 0.75 + b * 0.35 - (1.0 - uSlab.w) - (1.0 - prof) * 0.5;
-        if (uClear.z > 0.0) c -= uClear.w * (1.0 - smoothstep(uClear.z * 0.4, uClear.z, length(p.xz - uClear.xy)));
-        return clamp(c * 3.0, 0.0, 1.0);
-      }
-      void main(){
-        vec3 ro = cameraPosition - uOff, rd = normalize(vW - cameraPosition);
-        float t0 = (uSlab.x - ro.y) / rd.y, t1 = (uSlab.y - ro.y) / rd.y;
-        float ta = max(min(t0, t1), 0.0), tb = min(max(t0, t1), uFar);
-        if (abs(rd.y) < 1e-4) { ta = 0.0; tb = (ro.y > uSlab.x && ro.y < uSlab.y) ? uFar : -1.0; }
-        if (tb <= ta) discard;
-        float dt = (tb - ta) / ${steps}.0;
-        float j = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
-        float tr = 1.0; vec3 acc = vec3(0.0);
-        for (int i = 0; i < ${steps}; i++) {
-          vec3 p = ro + rd * (ta + (float(i) + j) * dt);
-          float d = dens(p);
-          if (d > 0.01) {
-            float h = clamp((p.y - uSlab.x) / (uSlab.y - uSlab.x), 0.0, 1.0);
-            float below = dens(p - vec3(0.0, (uSlab.y - uSlab.x) * 0.2, 0.0));
-            vec3 c = mix(uBot * (1.0 - below * 0.6), uTop, h);
-            float a = 1.0 - exp(-d * uDen * dt);
-            acc += c * a * tr; tr *= 1.0 - a;
-            if (tr < 0.03) break;
-          }
-        }
-        float al = (1.0 - tr) * uK;
-        gl_FragColor = vec4(acc / max(1.0 - tr, 1e-3), al); OUT; }`,
-  });
-  const far = o.far ?? 300;
-  const me = P.mesh(new THREE.BoxGeometry(far * 2, o.y1 - o.y0, far * 2), m, { at: [0, (o.y0 + o.y1) / 2, 0], always: true, order: o.order ?? 4 });
-  return { ...u, mesh: me };
 }
