@@ -20,6 +20,7 @@ export const T = {
   camAutoFollowPerSec: 0.9, lookRadPerPx: 0.0042, touchLookRadPerPx: 0.006, pitchMinRad: -0.45, pitchMaxRad: 1.1,
   fovDeg: 55, fovIndoorDeg: 62, fovRunAddDeg: 7, fovBlendPerSec: 5, lookAheadM: 0.7, camBlendPerSec: 6,
   tallShotKeep: 0.45, tallShotMaxDeg: 92, tallPlayKeep: 0.6, tallPlayMaxDeg: 100, tallFollowMaxDeg: 84,
+  gaugeLift: 0.1,
   shakeDecayPerSec: 1.6, shakeMaxM: 0.14, shakeMaxRad: 0.03, hitStopMs: 70, fadeSec: 0.4,
 
   // retries and scoring

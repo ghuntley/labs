@@ -18,6 +18,9 @@ export class Wait {
   finish(v) { if (!this.done) { this.done = true; this.value = v; } return this; }
 }
 const now = v => new Wait(() => true).finish(v);
+// Flags that can be written down: plain values and lists of them.
+const plain = v => typeof v === 'boolean' || typeof v === 'string' || Number.isFinite(v) || Array.isArray(v) && v.every(x => !Array.isArray(x) && plain(x));
+const copyFlags = f => { try { return structuredClone(f); } catch { return { ...f }; } };
 const isGen = v => v && typeof v.next === 'function' && typeof v[Symbol.iterator] === 'function';
 
 // A running generator.
@@ -156,10 +159,27 @@ export class Director {
   get ease() { return Math.min(0.6, Math.min(T.easeMax, (this.fails || 0) * T.easePerFail) + (this.assist ? T.assistEase : 0) + this.boost); }
   get sc() { return this.ch.scenes[this.si]; }
 
-  start(si = 0) { this.si = clamp(si, 0, this.ch.scenes.length - 1); this.enter(); }
+  start(si = 0) {
+    this.si = clamp(si, 0, this.ch.scenes.length - 1);
+    if (this.entry?.si === this.si) { this.teardown(); Object.assign(this, this.entry.n, { flags: copyFlags(this.entry.flags) }); } // a restart takes back what the scene gave
+    this.enter();
+  }
+  // What the chapter has gathered up to the start of this scene, for resuming later.
+  memo() {
+    const e = this.entry, flags = {}; for (const k in e.flags) if (plain(e.flags[k])) flags[k] = e.flags[k];
+    return { ch: this.ch.id, si: e.si, ...e.n, flags };
+  }
+  recall(m) {
+    if (!m || m.ch !== this.ch.id) return false;
+    const num = (v, max) => (Number.isFinite(v) ? clamp(v, 0, max) : 0);
+    this.score = Math.round(num(m.score, T.scoreMax)); this.stake = num(m.stake, 1000); this.merit = num(m.merit, this.stake); this.cleared = Math.round(num(m.cleared, m.si || 0));
+    this.flags = {}; if (m.flags && typeof m.flags === 'object') for (const k in m.flags) if (plain(m.flags[k])) this.flags[k] = m.flags[k];
+    return true;
+  }
   enter() {
     this.teardown();
     for (const k of Object.keys(this)) if (typeof Director.prototype[k] === 'function') delete this[k]; // methods a scene overrode
+    this.entry = { si: this.si, n: { score: this.score, merit: this.merit, stake: this.stake, cleared: this.cleared }, flags: copyFlags(this.flags) };
     const sc = this.sc; this.mode = 'load';
     const L = this.layouts[sc.set]; if (!L) throw new Error(`No layout for set ${sc.set}`);
     this.w = new World(L); this.w.wading = !!sc.wading;

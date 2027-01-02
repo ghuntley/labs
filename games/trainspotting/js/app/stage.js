@@ -67,7 +67,8 @@ export class Stage {
     this.shot = null; this.camN = -1; this.seen = null; this.partner = null; this.fill = null; this.gameDraw = null; this.trauma = 0; this.flashV = 0; this.tagKey = null; this.propN = 0;
   }
   dispose() {
-    for (const id in this.figs) this.figs[id].f.dispose();
+    for (const id in this.figs) this.unfigure(id);
+    for (const o of this.marks) for (const m of [o.b, o.b.children[0], o.s]) { m.geometry.dispose(); m.material.dispose(); }
     for (const g of this.peers.values()) g.f.dispose();
     for (const h of this.draws.values()) this.undraw(h);
     if (this.gameDraw) this.undraw(this.gameDraw);
@@ -168,13 +169,15 @@ export class Stage {
     };
   }
   draw(fn) { const kit = this.kit(); let h = {}; try { h = fn(kit) || {}; } catch (e) { console.error(e); } if (typeof h === 'function') h = { update: h }; return { kit, h }; }
+  // A broken effect is dropped; it must not stop the picture.
+  redraw(D, dt, real) { if (!D.h.update) return; try { D.h.update(dt, real); } catch (e) { console.error(e); D.h.update = null; D.kit.root.visible = false; } }
   undraw(D) { try { D.h.dispose?.(); } catch (e) { console.error(e); } D.kit.root.removeFromParent(); }
 
   // ------------------------------------------------------------ frame
   update(dt, peers = []) {
     const d = this.d; if (!d) return;
     const wdt = d.mode === 'play' ? (d.frozen ? 0 : d.stopT > 0 ? 0 : dt * d.scaleT) : 0;
-    this.v.motion = this.opts.motion;
+    this.v.motion = Math.min(this.opts.motion, this.opts.flash); this.v.flashK = this.opts.flash;
     const key = [...d.tags].sort().join();
     if (key !== this.tagKey) { this.tagKey = key; for (const t in this.v.set.tagged) for (const o of this.v.set.tagged[t]) o.visible = d.tags.has(t); for (const e of this.v.fx.emitters) if (e.t) this.v.fx.tag(e.t, d.tags.has(e.t)); this.seen = null; }
     if (d.lookName !== this.lookName) { this.lookName = d.lookName; this.v.relight(d.lookName); }
@@ -190,15 +193,17 @@ export class Stage {
       const W = o.m.userData.wheels; if (W && P.v) for (const w of W) w.children[0].rotation.x += P.v * wdt / o.m.userData.car.r;
     }
     for (const id in this.props) if (!d.props[id]) { this.props[id].m.removeFromParent(); delete this.props[id]; }
-    for (const id in d.lights) { const L = d.lights[id]; const l = this.lights[id] ||= this.v.addLight(L.p, L.c, L.i, L.r, L.k); l.p = L.p; l.c = L.c; l.i = L.i; l.r = L.r; l.off = L.off; }
+    for (const id in d.lights) { const L = d.lights[id]; const l = this.lights[id] ||= this.v.addLight(L.p, L.c, L.i, L.r, L.k); l.p = L.p; l.c = L.c; l.r = L.r; l.off = L.off;
+      // with flashes turned down, pulsing lights are evened out
+      if (this.opts.flash < 1) { l.avg = damp(l.avg ?? L.i, L.i, 1.5, dt); l.i = l.avg + (L.i - l.avg) * this.opts.flash; } else l.i = L.i; }
     for (const id in this.lights) if (!d.lights[id]) { this.v.removeLight(this.lights[id]); delete this.lights[id]; }
     for (const id in d.emitters) { const E = d.emitters[id]; const e = this.emitters[id] ||= this.v.fx.add({ ...E }); e.p = E.p; e.on = !E.off; if (e.obj) { e.obj.position.set(...E.p); e.obj.visible = !E.off; } }
     for (const id in this.emitters) if (!d.emitters[id]) { this.v.fx.remove(this.emitters[id]); delete this.emitters[id]; }
     for (const h of d.draws) if (!this.draws.has(h)) this.draws.set(h, this.draw(h.fn));
-    for (const [h, D] of this.draws) { if (!d.draws.includes(h)) { this.undraw(D); this.draws.delete(h); } else D.h.update?.(wdt, dt); }
+    for (const [h, D] of this.draws) { if (!d.draws.includes(h)) { this.undraw(D); this.draws.delete(h); } else this.redraw(D, wdt, dt); }
     if (this.gameDraw && this.gameDraw.G !== d.game) { this.undraw(this.gameDraw); this.gameDraw = null; }
     if (d.game?.draw && !this.gameDraw) { const g = d.game; this.gameDraw = this.draw(k => g.draw(k)); this.gameDraw.G = g; }
-    this.gameDraw?.h.update?.(wdt, dt);
+    if (this.gameDraw) this.redraw(this.gameDraw, wdt, dt);
 
     this.beacons(dt); this.company(peers, dt);
     this.camera(dt); this.lighting(); this.seat();
@@ -496,7 +501,14 @@ export class Stage {
     this.trauma = Math.max(0, this.trauma - T.shakeDecayPerSec * dt);
     const s = this.trauma * this.trauma * this.opts.shake, t = this.v.time * 30;
     if (s > 0.001) { cam.position.x += Math.sin(t * 1.1) * s * T.shakeMaxM; cam.position.y += Math.sin(t * 1.7 + 1) * s * T.shakeMaxM; cam.rotateZ(Math.sin(t * 0.9 + 2) * s * T.shakeMaxRad); }
-    if (Math.abs(cam.fov - this.fov) > 0.01) { cam.fov = this.fov; cam.updateProjectionMatrix(); }
+    // lift the subject clear of a tall gauge along the bottom
+    const W = d.widget, lift = W && d.game && !d.talk && !this.cine && C.mode === 'fn' ? (W.k === 'beats' && W.lanes > 1 ? T.gaugeLift : W.k === 'grid' && portrait ? T.gaugeLift : 0) : 0;
+    this.lift = this.lift === undefined ? lift : damp(this.lift, lift, 4, dt); if (Math.abs(this.lift - lift) < 0.002) this.lift = lift;
+    if (Math.abs(cam.fov - this.fov) > 0.01 || this.lift !== (this.lifted || 0) || this.lift && cam.aspect !== this.liftA) {
+      cam.fov = this.fov; this.lifted = this.lift; this.liftA = cam.aspect;
+      if (this.lift) cam.setViewOffset(cam.aspect, 1, 0, this.lift, cam.aspect, 1); else if (cam.view?.enabled) cam.clearViewOffset();
+      cam.updateProjectionMatrix();
+    }
     cam.updateMatrixWorld();
     const f = this.shot || this.cine || C.mode === 'fn' ? this.at : b;
     this.v.focus.set(f.x, w.height(f.x, f.z, f.y), f.z);

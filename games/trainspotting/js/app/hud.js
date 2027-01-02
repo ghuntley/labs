@@ -30,6 +30,7 @@ export class Hud {
   choose(c, pick) {
     this.choice = c; this.sel = 0; this.pick = pick; this.vis('choices', !!c); $('hud').classList.toggle('choosing', !!c);
     if (!c) return;
+    this.vis('prompt', false); this.under = null;
     $('ask').textContent = c.q || ''; this.vis('askbar', c.limit > 0);
     const box = $('opts'); box.textContent = '';
     c.list.forEach((o, i) => { const b = el('button'); b.type = 'button'; if (this.input.device === 'keys') b.append(el('kbd', '', String(i + 1))); b.append(el('span', '', o.text)); b.onclick = () => pick(i); box.append(b); });
@@ -84,7 +85,7 @@ export class Hud {
     const kk = controls && this.input.device !== 'touch' ? JSON.stringify([controls, this.input.device]) : '';
     if (kk !== this.kk) {
       this.kk = kk; const box = $('keys'); box.textContent = '';
-      if (kk) for (const [a, l] of [['move', controls.move && (controls.moveLabel || (controls.move === 'x' ? 'Left / right' : 'Move'))], ['act', controls.act], ['alt', controls.alt], ['run', controls.run && 'Run']]) {
+      if (kk) for (const [a, l] of [['move', controls.move && (controls.moveLabel || (controls.move === 'x' ? 'Left / right' : 'Move'))], ...(controls.pair ? [['alt', controls.alt], ['act', controls.act]] : [['act', controls.act], ['alt', controls.alt]]), ['run', controls.run && 'Run']]) {
         if (!l) continue; const sp = el('span'); sp.append(el('kbd', '', a === 'move' ? (this.input.device === 'pad' ? 'L' : controls.move === 'x' ? 'A D' : 'WASD') : this.input.label(a)), l); box.append(sp);
       }
     }
@@ -147,7 +148,7 @@ export class Hud {
     else if (w.k === 'beats') {
       const n = w.lanes || 1, y = l => `${(l + 0.5) / n * 100}%`;
       if (this.wsig !== w.list) {
-        this.wsig = w.list; this.wb.textContent = ''; this.wb.style.height = `${Math.max(30, n * 22)}px`; this.wb.append(el('div', 'hit'));
+        this.wsig = w.list; this.wb.textContent = ''; this.wb.style.height = `${Math.max(28, n * (innerHeight < 500 ? 16 : 19))}px`; this.wb.append(el('div', 'hit'));
         for (let l = 0; l < n; l++) { const b = el('b', '', n > 1 ? ['←', '●', '→'][l] : '●'); b.style.top = y(l); this.wb.append(b); }
         this.dots = w.list.map(b => { const i = el('i'); i.dataset.l = b.lane; i.style.top = y(b.lane); this.wb.append(i); return i; });
       }
