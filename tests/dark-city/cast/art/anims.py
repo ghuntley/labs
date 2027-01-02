@@ -251,8 +251,9 @@ add('sitTalk', lambda: graft(seated(cap('m_sit_chair_idle_neutral_01', 0, 7, 10)
 @clip('sitSlump', seat=1, shut=1)
 def _():
     def fn(t, ph):
-        b = S(ph, 2); p = sit0(48 + b, 6, 4, 30, 25, 10, pitch=10, fz=.4)
-        p.reach('L', V(.12, .8, .5), (1, 0, 0), (0, -1, 0), (-1, 0, .3), .3); p.reach('R', V(-.2, .79, .55), (.8, -.3, 0), (0, -1, 0), (.2, 0, 1), .3)
+        # folded over a table or counter, the head resting on crossed forearms
+        b = S(ph, 2); p = sit0(40 + b, 4, 3, 22, 30, 12, pitch=8, fz=.36)
+        p.reach('L', V(.1, .86, .42), (1, -.2, 0), (0, -1, 0), (-1, 0, .2), .3); p.reach('R', V(-.1, .88, .46), (1, -.2, 0), (0, -1, 0), (-1, 0, .1), .3)
         return p
     return bake(fn, 6, 6)
 
@@ -260,9 +261,11 @@ def _():
 @clip('sitDrive', seat=1)
 def _():
     def fn(t, ph):
-        a = 8 * S(ph); p = sit0(-4, 0, 0, 4, 4 * S(ph, 1, .2), pitch=-8, fz=.55)
+        a = 8 * S(ph); p = sit0(0, 0, 0, 4, 4 * S(ph, 1, .2), pitch=-8, fz=.55)
         for sd, sg in (('L', 1), ('R', -1)):
-            c = V(0, SEAT + .42, .36); o = R(0, 0, a) @ V(sg * .17, .06, 0); p.reach(sd, c + o, (.6, -1, 0), (-1, 0, .3), (0, .5, 1), .85)
+            # hands at ten and two on a wheel 0.44 m above and 0.42 m ahead of the hips
+            c = V(0, SEAT + .44, .42); o = R(-30) @ R(0, 0, a) @ V(sg * .175, .07, 0)
+            grasp(p, sd, c + o, (.6, -1, -.2), (-1, 0, .4), (-.2, .5, 1), .85)
         return p
     return bake(fn, 6, 8)
 
@@ -479,7 +482,18 @@ def _():
     return bake(fn, 4, 12)
 
 
-@clip('sing', mood='tender')
+@clip('sitAccordion', seat=1, over='arms')
+def _():
+    """Playing an accordion on the lap."""
+    def fn(t, ph):
+        o = .5 + .5 * S(ph, 2); p = sit0(4, 0, 3 * S(ph), 10, 6 * S(ph, 1, .2), 5 * S(ph), pitch=-4, spread=.16, fz=.42)
+        grasp(p, 'R', V(-.21, SEAT + .27, .3), (.8, -1, -.2), (-1, 0, 0), (0, .2, 1), .5)
+        grasp(p, 'L', V(.17 + .12 * o, SEAT + .26 - .03 * o, .3), (.8, -1, -.2), (-1, 0, 0), (0, .2, 1), .5)
+        return p
+    return bake(fn, 4, 12)
+
+
+@clip('sing', mood='tender', sing=1)
 def _():
     def fn(p, t, ph):
         p.bend(-4 + 3 * S(ph, 2), 6 * S(ph), 3 * S(ph, 1, .25)); p.look(-6 + 4 * S(ph, 2), 8 * S(ph), 5 * S(ph, 1, .1))
@@ -493,7 +507,7 @@ def _():
     def fn(t, ph):
         p = sit0(10, 4 * S(ph), 3 * S(ph), 12, 10 * S(ph))
         for sd, sg in (('L', 1), ('R', -1)):
-            p.reach(sd, V(sg * .16 + .08 * S(ph, 1, .3 * sg), .8 + .02 * max(0, S(ph, 8, .5 * sg)), .36), (.6, -1, -.3), (0, -1, 0), (0, -.3, 1), .35)
+            p.reach(sd, V(sg * .16 + .08 * S(ph, 1, .3 * sg), .78 + .02 * max(0, S(ph, 8, .5 * sg)), .35), (.6, -1, -.3), (0, -1, 0), (0, -.3, 1), .35)
         return p
     return bake(fn, 4, 15)
 
@@ -640,11 +654,12 @@ def _():
 def _():
     def fn(t, ph):
         # drive: legs push, back swings, arms draw in
-        k = .5 - .5 * np.cos(ph * 2 * np.pi); p = Pose((0, SEAT - .03, -.05 - .08 * k), R(18 - 34 * k)); p.torso(14 - 16 * k, 0, 0, -14 + 22 * k)
+        # phase 0 is the catch, as the oars of the city's rowboat have it
+        k = .5 - .5 * np.cos(ph * 2 * np.pi); p = Pose((0, SEAT - .03, -.02 - .05 * k), R(16 - 28 * k)); p.torso(12 - 14 * k, 0, 0, -14 + 20 * k)
         for sd, sg in (('L', 1), ('R', -1)):
-            p.leg(sd, (sg * .14, .3, .66), 0, (sg * .3, 1, .3), pitch=-30)
-            a = np.clip((k - .3) / .7, 0, 1); y = SEAT + .24 + .06 * np.sin(ph * 2 * np.pi)
-            p.reach(sd, V(sg * (.2 + .08 * a), y, .62 - .5 * k - .05), (1, -.4, -.6), (0, -1, 0), (0, 0, 1), .95)
+            p.leg(sd, (sg * .14, .4, .68), 0, (sg * .3, 1, .3), pitch=-25)
+            a = np.clip((k - .3) / .7, 0, 1); y = SEAT + .34 + .05 * np.sin(ph * 2 * np.pi)
+            p.reach(sd, V(sg * (.28 - .04 * (1 - abs(2 * k - 1))), y, .54 - .5 * k), (1, -.5 - .3 * a, -.6), (0, -1, 0), (0, 0, 1), .95)
         return p
     return bake(fn, 2.4, 15)
 
@@ -653,8 +668,8 @@ def swim_(name, y):
     c = U(name, 15); c.root[:, 1] += y - c.root[:, 1].mean(); return c
 def tread_():
     """Treading water with the surface 1.1 m above the root."""
-    c = U('Swim_Idle_Loop', 15); c.root[:, 1] += 1.1 + .17 - c.P()['head'][:, 1].mean(); return c
-add('swim', lambda: swim_('Swim_Fwd_Loop', 1.0), air=1); add('tread', tread_, air=1)
+    c = U('Swim_Idle_Loop', 15); c.root[:, 1] += 1.1 + .21 - c.P()['head'][:, 1].mean(); return c
+add('swim', lambda: swim_('Swim_Fwd_Loop', 1.0), air=1, water=1.0); add('tread', tread_, air=1, water=1.1)
 
 
 @clip('carryBody')
@@ -677,8 +692,9 @@ def _():
 @clip('embrace', mood='tender')
 def _():
     def fn(t, ph):
-        p = stand(ph, .2, .02, lean=6, nod=8, look=28, tilt=8, sway=.5)
-        p.reach('L', p.chest(.1, .08, .5), (1, -.4, 0), (-.3, 0, -1), (-1, 0, .2), .35, fwd=12); p.reach('R', p.chest(-.1, -.08, .5), (1, -.5, 0), (-.3, 0, -1), (-1, .1, .2), .35, fwd=12)
+        # arms round someone standing a third of a metre ahead, chins passing each other's shoulder
+        p = stand(ph, .2, .02, lean=8, nod=10, look=30, tilt=10, sway=.5)
+        p.reach('L', p.chest(.17, .06, .44), (1, -.3, 0), (-.6, 0, -1), (-1, .1, .3), .3, fwd=12); p.reach('R', p.chest(-.17, -.12, .44), (1, -.5, 0), (-.6, 0, -1), (-1, .1, .3), .3, fwd=12)
         return p
     return bake(fn, 5, 6)
 

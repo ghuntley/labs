@@ -27,7 +27,7 @@ export async function createCast(R, opts = {}) {
   let propsP = opts.props ? Promise.resolve(usable(opts.props)) : null, tick = 0, clock = 0, clockBy = null;
 
   const cast = {
-    R, kit, anims, atlas, weave, count: 0, lodK: [0.5, 0.7, 0.85, 1, 1.3][level],
+    R, kit, anims, atlas, weave, live, count: 0, lodK: [0.5, 0.7, 0.85, 1, 1.3][level],
     props() {
       if (opts.props === false || level === 0 && !propsP) return null;
       return (propsP ||= import('../props/index.js').then((m) => (/R\.box\(0\.05, 0\.05, 0\.25/.test(String(m.createProps)) ? { held: () => null } : m.createProps(R).then((p) => (cast.ownProps = p)))).catch(() => ({ held: () => null })));

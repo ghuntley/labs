@@ -107,3 +107,43 @@ test('crowds walk and fall asleep', async () => {
   assert.ok(c.figures.every((f) => f.state.asleep && /^sleep/.test(f.curName)));
   c.dispose();
 });
+
+test('bodies carried keep their pose on the move, and pairs close in to embrace', async () => {
+  const f = await make('man', { pose: 'carried' }); run(f, { pose: 'carried', speed: 1.2 }, 0.5);
+  assert.equal(f.curName, 'carried'); f.dispose();
+  const a = await make('john'), b = await make('emma');
+  b.root.position.z = 0.6; b.root.rotation.y = Math.PI;
+  for (let i = 0; i < 45; i++) { a.update(1 / 30, { pose: 'embrace' }); b.update(1 / 30, { pose: 'embrace' }); }
+  assert.ok(a.bone('hips').distanceTo(b.bone('hips')) < 0.5);
+  run(a, {}, 1); assert.ok(Math.abs(a.bone('hips').z) < 0.08);
+  a.dispose(); b.dispose();
+});
+
+test('writers get a notebook and accordion players sit', async () => {
+  const f = await make('walenski', { pose: 'write' });
+  assert.equal(f.slots.pad?.id, 'pad'); run(f, {}, 0.5); assert.equal(Object.keys(f.slots).length, 0);
+  f.hold('accordion');
+  for (const pose of ['playAccordion', 'sitDrive']) { run(f, { pose }, 1); assert.equal(f.curName, 'sitAccordion'); finite(f, pose); }
+  f.hold(null); run(f, { pose: 'playAccordion' }, 1); assert.equal(f.curName, 'playAccordion');
+  f.dispose();
+});
+
+test('riders fit their car and keep hold of the oars', async () => {
+  const host = new THREE.Group(); R.scene.add(host);
+  const thing = (kind, size, seats) => { const g = new THREE.Group(), car = new THREE.Group(); g.userData.dynamic = true; Object.assign(car.userData, { kind, size, seats }); g.add(car); host.add(g); return car; };
+  const seat = async (id, pose, at, yaw = 0) => { const f = await cast.create(id); host.add(f.root); f.root.position.set(...at); f.root.rotation.y = yaw; f.teleport(); return run(f, { pose }, 1); };
+  thing('police', [1.9, 1.66, 4.95], [[0.4, 0.56, 0.1], [-0.4, 0.56, 0.1]]);
+  const d = await seat('bumstead', 'sitDrive', [0.4, 0.08, 0.1]);
+  assert.equal(d.ride?.kind, 'police'); finite(d, 'driver');
+  assert.ok(d.bone('footL').y > 0.3, 'feet above the floor');
+  assert.ok(d.bone('handL').distanceTo(new THREE.Vector3(0.4, 1.0, 0.52)) < 0.3, 'hands on the wheel');
+  const boat = thing('boat', [1.45, 0.8, 3.9], [[0, 0.4, 0.1]]); boat.parent.position.x = 20;
+  boat.userData.parts = {};
+  for (const sd of [1, -1]) { const o = new THREE.Group(); o.position.set(sd * 0.72, 0.7, -0.25); o.userData.part = { kind: 'oar', side: sd }; boat.add(o); boat.userData.parts['oar' + sd] = o; }
+  const r = await seat('bumstead', 'row', [20, -0.1, 0.1], Math.PI);
+  assert.equal(r.ride?.oars?.length, 2); finite(r, 'rower');
+  for (const o of r.ride.oars) { const g = o.o.localToWorld(o.grip.clone()); assert.ok(Math.min(r.bone('handL').distanceTo(g), r.bone('handR').distanceTo(g)) < 0.08); }
+  const away = await seat('john', 'sit', [10, 0, 0]); assert.equal(away.ride, null);
+  for (const f of [d, r, away]) f.dispose();
+  host.removeFromParent();
+});

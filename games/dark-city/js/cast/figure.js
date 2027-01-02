@@ -7,7 +7,8 @@ import { MOODS, CARRIAGE } from './moods.js';
 import { blendFrom } from './anim.js';
 import { morph, setLod, headGeometry } from './build.js';
 import { clothMaterial, headMaterial, hairMaterial, figureUniforms, shared } from './shade.js';
-import { GRIPS, IMPLIED, standIn, freeStandIn, cordless } from './held.js';
+import { GRIPS, IMPLIED, IMPLIED_L, standIn, freeStandIn, cordless } from './held.js';
+import { findRide, toBody } from './ride.js';
 
 const V = () => new THREE.Vector3(), Q = () => new THREE.Quaternion(), Q_ = Q, bx = V(), by = V();
 const qa = Q(), qb = Q(), qc = Q(), qd = Q(), e3 = new THREE.Euler(), va = V(), vb = V(), vc = V(), vd = V(), m4 = new THREE.Matrix4();
@@ -16,9 +17,9 @@ const IDENT = new THREE.Matrix4();
 
 // Finger shapes: [thumb, index, others] curl 0..1, spread.
 const HANDS = { point: [0.7, 0.02, 1, 0], temple: [0.8, 0.12, 0.75, 0], spread: [0.05, 0.05, 0.08, 1], claw: [0.35, 0.4, 0.5, 1], fist: [0.9, 1, 1, 0], gun: [0.6, 0.45, 1, 0], open: [0.1, 0.08, 0.12, 0.3] };
-const LOCO_OK = /^(float|floatTune|hover|swim|tread|climb|carryBody|row|cower|sneak)/; // poses that persist while moving
+const LOCO_OK = /^(float|floatTune|hover|swim|tread|climb|carryBody|carried|row|cower|sneak)/; // poses that persist while moving
 const UPPER_WHILE_MOVING = /^(aim|aimRifle|holdPhone|holdUp|handsUp|read|tune|tunePush|tuneStrain|command|smoke|drink|carryBody|armsCrossed)/;
-const SLOTS = { handR: 'handR', handL: 'handL', right: 'handR', left: 'handL', R: 'handR', L: 'handL', r: 'handR', l: 'handL', head: 'head', chest: 'upperChest', back: 'upperChest', hips: 'hips', hip: 'hips', mouth: 'head' };
+const SLOTS = { pad: 'handL', handR: 'handR', handL: 'handL', right: 'handR', left: 'handL', R: 'handR', L: 'handL', r: 'handR', l: 'handL', head: 'head', chest: 'upperChest', back: 'upperChest', hips: 'hips', hip: 'hips', mouth: 'head' };
 
 export class Figure {
   constructor(cast, id, asset, o = {}) {
@@ -170,7 +171,7 @@ export class Figure {
   hold(id, slot = 'handR') {
     slot = slot || 'handR';
     this.attach(slot, null); if (!id) return null;
-    const props = id === 'pencil' ? null : this.cast.props?.();
+    const props = id === 'pencil' || id === 'pad' ? null : this.cast.props?.();
     if (props) {
       this.mount(slot, null, id); const s = this.slots[slot]; s.lent = true;
       Promise.resolve(props).then((p) => p.held(id)).then((obj) => (obj && !obj.userData.missing ? obj : standIn(this.R, id)), () => standIn(this.R, id)).then((obj) => {
@@ -188,6 +189,7 @@ export class Figure {
     const want = IMPLIED[name] && !this.slots.handR && !this.slots.handL && !this.def.alien ? IMPLIED[name] : null;
     if (want === (this.slots.implied?.id || null)) return;
     this.hold(want, 'implied');
+    const also = want && IMPLIED_L[name]; if (also || this.slots.pad) this.hold(also || null, 'pad');
   }
 
   dispose() {
@@ -229,7 +231,7 @@ export class Figure {
       if (this.tuneK > 0.001 || this.ghost) shared.uCClock.value = this.cast.clock(this, dt);
     }
     if (this.contact) {
-      const k = this.cur?.air || this.ghost || s.air ? 0 : 0.55;
+      const k = this.cur?.air || this.ghost || s.air || this.ride ? 0 : 0.55;
       if (k !== this.contactK || !!this.cur?.lie !== this.contactLie) { this.contactK = k; this.contactLie = !!this.cur?.lie; this.contact.set({ k, size: this.contactLie ? [0.8 * this.scale, 1.9 * this.scale] : undefined }); }
     }
     this.fresh = false;
@@ -263,6 +265,8 @@ export class Figure {
     if (name && this.def.poses?.[name]) name = this.def.poses[name];
     else if (name === 'talk' && this.def.alien) name = this.clip('talkAlien') ? 'talkAlien' : null;
     else if (name === 'sleepStand' && s.asleep) name = this.sleepClip;
+    // whoever holds an accordion plays it seated, on a chair or behind the wheel
+    if ((name === 'playAccordion' || name === 'sitDrive') && (this.slots.handR?.id === 'accordion' || this.slots.handL?.id === 'accordion') && this.clip('sitAccordion')) name = 'sitAccordion';
     if (name && moving && !s.asleep && !LOCO_OK.test(name)) return { name: null, over: UPPER_WHILE_MOVING.test(name) ? name : null };
     return { name, over: null };
   }
@@ -287,6 +291,11 @@ export class Figure {
     const sp = Math.max(0, +s.speed || 0);
     const before = this.speed; this.speed = fresh ? sp : damp(this.speed, sp, T.speedDampPerSec, dt);
     this.t += dt * (s.rate || 1);
+
+    // aboard a car or boat
+    if (!this.cur?.seat || this.asset.shared) this.ride = null;
+    else if (fresh || (this.rideT = (this.rideT || 0) - dt) <= 0 || this.rideFor !== this.cur) { this.ride = s.ride === false ? null : findRide(this.root); this.rideT = 1 + this.rand() * 0.5; this.rideFor = this.cur; }
+    if (this.ride?.oars && this.curName === 'row') this.stroke(dt, fresh);
 
     if (this.cur) {
       A.sample(this.cur, this.t, P, 1); this.seatK = this.cur.seat ? 1 : 0;
@@ -368,7 +377,10 @@ export class Figure {
     // hips: scaled with the body, except that every sitter meets the same seat
     let y = P[e + 1] * this.hip;
     if (this.seatK > 0) { const ref = P[e + 1] * this.anims.hip; y = lerp(y, (ref - 0.105) / this.scale + 0.105 * (this.hip / this.anims.hip), this.seatK); }
+    else if (c?.water != null) y += c.water / this.scale - c.water * (this.hip / this.anims.hip); // every swimmer meets the same surface
     bones[0].position.set(P[e] * this.hip + this.rest[0].x, y, P[e + 2] * this.hip + this.rest[0].z);
+    this.closeIn(dt, fresh);
+    if (this.ride) this.aboard();
 
     // how the root itself is moving
     this.root.updateWorldMatrix(true, false);
@@ -403,7 +415,7 @@ export class Figure {
     // gaze
     const C = this.carry; let ty = 0, tp = 0, on = 0, gy = 0, gp = 0;
     const look = s.look;
-    if (look && !s.asleep && !(c?.shut) && !(this.acting && !this.acting.mask && this.acting.w > 0.5)) {
+    if (look && !s.asleep && !(c?.shut) && this.curName !== 'embrace' && !(this.acting && !this.acting.mask && this.acting.w > 0.5)) {
       if (look.isVector3) vb.copy(look); else vb.set(look[0], look[1], look[2]);
       this.root.worldToLocal(vb); vb.divideScalar(this.scale);
       // direction in the frame of the chest
@@ -444,7 +456,108 @@ export class Figure {
         this.reachTo(sd, o, w, (this._f ||= V()).set(-sg * 0.3, 0.05, 1).normalize(), (this._n ||= V()).set(-sg, 0, -0.3).normalize());
       }
     }
-    for (const k in this.slots) { const sl = this.slots[k]; if (sl.base) this.settle(sl); }
+    if (this.ride) this.steer();
+    if (this.slots.pad) this.settle(this.slots.pad);
+    for (const k in this.slots) { const sl = this.slots[k]; if (sl.base && k !== 'pad') this.settle(sl); }
+  }
+
+  // Two who embrace step in to meet, however far apart they were stood.
+  closeIn(dt, fresh) {
+    let want = 0;
+    if (this.curName === 'embrace' && this.cast.live) {
+      this.root.updateWorldMatrix(true, false);
+      let best = T.embraceReachM;
+      for (const o of this.cast.live) {
+        if (o === this || o.root.parent !== this.root.parent || (o.state?.pose !== 'embrace')) continue;
+        o.root.getWorldPosition(vb); this.root.worldToLocal(vb);
+        const d = Math.hypot(vb.x, vb.z);
+        if (d < best && vb.z > 0) { best = d; want = clamp((d - T.embraceGapM) / 2, 0, T.embraceStepM); }
+      }
+    }
+    this.inK = fresh || !this.inK && !want ? want : damp(this.inK || 0, want, 8, dt);
+    if (this.inK > 1e-3) this.bones[0].position.z += this.inK / this.scale;
+  }
+
+  // Keeps time with the oars: the catch when they are drawn furthest forward.
+  stroke(dt, fresh) {
+    const o = this.ride.oars[0], z = toBody(this, o.o, o.grip, vb).z * this.scale;
+    // handles run from about 0.62 m ahead at the catch to 0.08 m at the finish
+    const k = clamp((0.62 - z) / 0.54, 0, 1), ph = Math.acos(1 - 2 * k) / (2 * Math.PI);
+    if (this.oarZ != null && Math.abs(z - this.oarZ) > 1e-4) this.oarBack = z > this.oarZ;
+    this.oarZ = z;
+    const want = (this.oarBack ? 1 - ph : ph) * this.cur.dur;
+    this.t = fresh ? want : this.t + wrap(((want - this.t) / this.cur.dur) * 2 * Math.PI) / (2 * Math.PI) * this.cur.dur * Math.min(1, dt * 12);
+  }
+
+  // Sinks a tall rider under the roof and sets the feet on the floorboards.
+  aboard() {
+    const r = this.ride, B = this.B, bn = this.bones, u = 1 / this.scale;
+    if (r.roof != null) {
+      const roof = toBody(this, r.car, [r.seat[0], r.roof, r.seat[2]], vb).y;
+      this.chain(B.head, qc, vc);
+      const over = vc.y + this.crown() - roof;
+      if (over > 0) bn[0].position.y -= Math.min(over, 0.1 * u);
+    }
+    if (r.floor != null) {
+      const fl = toBody(this, r.car, [r.seat[0], r.floor, r.seat[2]], vb).y + this.rest[B.footL].y;
+      for (const sd of 'LR') {
+        const t = B['thigh' + sd], k = B['shin' + sd], f = B['foot' + sd];
+        this.chain(f, qc, vc); if (vc.y >= fl - 0.01) continue;
+        const F = (this._lf ||= Q()).copy(qc), G = (this._lg ||= V()).copy(vc);
+        this.chain(t, qb, va); const H = (this._lh ||= V()).copy(va);
+        const l1 = bn[k].position.length(), l2 = bn[f].position.length();
+        G.y = fl; G.z = Math.max(G.z, H.z + Math.sqrt(Math.max(0, ((l1 + l2) * 0.86) ** 2 - (G.y - H.y) ** 2)) * 0.95);
+        this.plant(t, k, f, G, F);
+      }
+    }
+  }
+  // Height of the top of the head, hat and all, above the head joint.
+  crown() {
+    if (this._crown == null) {
+      let top = this.rest[this.B.head].y + this.faceOff.y + 0.13 * (this.hip / 0.98);
+      const P = this.asset.geo.attributes.position;
+      for (let i = 0; i < P.count; i++) if (P.getY(i) > top) top = P.getY(i);
+      this._crown = top - this.rest[this.B.head].y;
+    }
+    return this._crown;
+  }
+  // Sets a foot at a point in body space, the knee rising forward.
+  plant(t, k, f, G, F) {
+    const bn = this.bones, I = this._lk ||= { qp: Q(), qt: Q(), qk: Q(), r: Q(), a: V(), e: V(), c: V(), d: V(), n: V(), E: V(), x: V(), y: V() };
+    this.chain(this.kit.parent[t], I.qp, I.a); I.a.add(I.d.copy(bn[t].position).applyQuaternion(I.qp));
+    I.qt.copy(I.qp).multiply(bn[t].quaternion); I.e.copy(bn[k].position).applyQuaternion(I.qt).add(I.a);
+    I.qk.copy(I.qt).multiply(bn[k].quaternion); I.c.copy(bn[f].position).applyQuaternion(I.qk).add(I.e);
+    const l1 = bn[k].position.length(), l2 = bn[f].position.length();
+    I.d.subVectors(G, I.a); let L = I.d.length() || 1e-4; I.d.divideScalar(L); L = clamp(L, Math.abs(l1 - l2) + 0.02, (l1 + l2) * 0.995);
+    const x = (l1 * l1 - l2 * l2 + L * L) / (2 * L), y = Math.sqrt(Math.max(0, l1 * l1 - x * x));
+    I.n.set(I.a.x * 0.6, 1, 0.4); I.n.addScaledVector(I.d, -I.n.dot(I.d)).normalize();
+    I.E.copy(I.a).addScaledVector(I.d, x).addScaledVector(I.n, y);
+    I.r.setFromUnitVectors(I.x.subVectors(I.e, I.a).normalize(), I.y.subVectors(I.E, I.a).normalize()); I.qt.premultiply(I.r); I.qk.premultiply(I.r);
+    I.x.subVectors(I.c, I.e).normalize().applyQuaternion(I.r); I.y.copy(I.a).addScaledVector(I.d, L).sub(I.E).normalize();
+    I.qk.premultiply(I.r.setFromUnitVectors(I.x, I.y));
+    bn[t].quaternion.copy(I.qp).invert().multiply(I.qt); bn[k].quaternion.copy(I.qt).invert().multiply(I.qk); bn[f].quaternion.copy(I.qk).invert().multiply(F);
+  }
+
+  // Hands on the wheel or the oars.
+  steer() {
+    const r = this.ride, u = 1 / this.scale, w = smooth(this.fade) * (1 - this.overW) * (this.acting && this.acting.mask !== 'head' ? 1 - this.acting.w : 1);
+    if (w < 0.01) return;
+    const G = (this._sg ||= V()), Fw = (this._sf ||= V()), N = (this._sn ||= V());
+    if (r.oars && this.curName === 'row') {
+      for (const o of r.oars) {
+        toBody(this, o.o, o.grip, G);
+        this.reachTo(G.x > 0 ? 'L' : 'R', G, w, Fw.set(0, -0.15, 1).normalize(), N.set(0, -1, -0.15).normalize());
+      }
+    } else if (r.wheel && this.curName === 'sitDrive') {
+      const a = Math.sin((this.t / this.cur.dur) * Math.PI * 2) * 0.12;
+      for (const sd of 'LR') {
+        const sg = sd === 'L' ? 1 : -1, th = (sg > 0 ? 0.4 : Math.PI - 0.4) + a, h = Math.sin(th) * 0.19;
+        // the rim leans back toward the driver
+        toBody(this, r.car, [r.wheel[0] + Math.cos(th) * 0.19, r.wheel[1] + h * 0.87, r.wheel[2] + h * 0.5], G);
+        G.z -= 0.01 * u;
+        this.reachTo(sd, G, w, Fw.set(-sg * 0.25, 0.45, 1).normalize(), N.set(-sg, -0.1, 0.35).normalize());
+      }
+    }
   }
 
   // Rotation and position of a bone in body space.
@@ -519,28 +632,57 @@ export class Figure {
         this.reachTo(sl.bone[4], O.copy(P).addScaledVector(Yd, 0.02), w); this.chain(B[sl.bone], qc, vc);
       }
     } else if (m === 'pinch') {
-      if (pose === 'read' || pose === 'examine' || pose === 'write') {
+      const u = 1 / this.scale, Fw = (this._hf ||= V()), N = (this._hn ||= V());
+      const w = (this.overName === pose && this.overW > 0.5 ? this.overW : smooth(this.fade)) * (this.acting && this.acting.mask !== 'head' ? 1 - this.acting.w : 1);
+      if (sl.id === 'pad') {
+        // a notebook on the left palm, tipped toward the writer
+        this.chain(B.head, qb, O); O.add(vd.copy(this.faceOff).applyQuaternion(qb));
+        Yd.subVectors(O, P).normalize().lerp(Y, 0.35).normalize(); Zd.set(-0.25, 0, 1); Zd.addScaledVector(Yd, -Zd.dot(Yd)).normalize();
+        basis(Q, Yd, Zd); P.addScaledVector(Zd, -0.07 * u).addScaledVector(Yd, 0.02 * u);
+        this.reachTo('L', O.set(0.01 * u, -0.025 * u, 0.06 * u).applyQuaternion(Q).add(P), w, Fw.set(-0.5, 0, 1).normalize().applyQuaternion(Q), N.copy(Yd));
+        this.chain(B[sl.bone], qc, vc);
+      } else if (pose === 'read' || pose === 'examine' || pose === 'write') {
         this.palm(other, O); P.lerp(O, 0.5);
         this.chain(B.head, qb, O); O.add(vd.copy(this.faceOff).applyQuaternion(qb));
         Yd.subVectors(O, P).normalize(); Zd.set(0, 1, 0).addScaledVector(Yd, -Yd.y).normalize();
-        const b = sl.obj?.userData.bounds, len = (b ? b[5] : 0.2) / this.scale, hw = (b ? (b[3] - b[0]) / 2 : 0.1) / this.scale;
-        P.addScaledVector(Zd, -len * 0.45).addScaledVector(Yd, 0.02); basis(Q, Yd, Zd);
-        if (pose === 'read') { // both hands take its edges
-          const w = this.overName === pose && this.overW > 0.5 ? this.overW : smooth(this.fade);
-          for (const sd of 'LR') { O.set((sd === 'L' ? -1 : 1) * Math.min(hw, 0.16) * 0.95, -0.015, len * 0.4).applyQuaternion(Q).add(P); this.reachTo(sd, O, w); }
+        const b = sl.obj?.userData.bounds, len = (b ? b[5] : 0.2) * u, hw = (b ? (b[3] - b[0]) / 2 : 0.1) * u, cx = (b ? (b[3] + b[0]) / 2 : 0) * u;
+        basis(Q, Yd, Zd); P.sub(O.set(cx, -0.02, len * 0.45).applyQuaternion(Q));
+        if (pose === 'read' && w > 0.01) { // both hands cradle its lower corners, fingers behind and thumbs before
+          const ex = Math.min(hw, 0.17 * u), small = hw < 0.08 * u;
+          for (const sd of 'LR') {
+            const o = sd === 'L' ? 1 : -1; // the page's +X is the reader's left
+            O.set(cx + o * (ex - 0.005 * u), -0.022 * u, len * (small ? 0.15 : 0.22)).applyQuaternion(Q).add(P);
+            Fw.set(-o * 0.7, -0.05, 0.7).normalize().applyQuaternion(Q); N.set(-o * 0.3, 1, 0).normalize().applyQuaternion(Q);
+            this.reachTo(sd, O, w, Fw, N);
+          }
           this.chain(B[sl.bone], qc, vc);
         }
       } else if (pose === 'holdUp') basis(Q, Yd.set(0, 0.1, 1).normalize(), Y);
+    } else if (m === 'smoke' && sl.id === 'pencil' && this.slots.pad) {
+      // the point scribbles across the page
+      const pad = this.slots.pad.pivot, u = 1 / this.scale, Fw = (this._hf ||= V()), N = (this._hn ||= V());
+      this.chain(B.handL, qb, O); Q.copy(qb).multiply(pad.quaternion); O.add(vd.copy(pad.position).applyQuaternion(qb));
+      const t = this.time, line = (t * 0.5) % 1;
+      Yd.set((0.035 - line * 0.07 + Math.sin(t * 23) * 0.004) * u, 0.012 * u, (0.1 + Math.sin(t * 17) * 0.006 - ((t * 0.1) % 1) * 0.05) * u).applyQuaternion(Q).add(O);
+      Zd.set(0.5, -0.6, 0.6).normalize().applyQuaternion(Q);
+      P.copy(Yd).addScaledVector(Zd, -0.07 * u);
+      this.reachTo('R', P, smooth(this.fade), Fw.set(0.5, -0.35, 0.8).normalize().applyQuaternion(Q), N.set(0.5, -0.85, 0).normalize().applyQuaternion(Q));
+      basis(Q, Y, Zd); this.chain(B[sl.bone], qc, vc);
     } else if (m === 'chest') {
-      if (pose === 'playAccordion') {
+      if (pose === 'playAccordion' || pose === 'sitAccordion') {
         this.palm('handR', P); this.palm('handL', O);
         // the keyboard stays in the right hand and the left draws the bellows out
         const u = 1 / this.scale, open = clamp((P.distanceTo(O) * this.scale - 0.38) / 0.14, 0, 1) * 0.6, real = !sl.obj?.userData.standIn;
         Q.setFromEuler(e3.set(-0.1, 0, 0.05));
         P.add(Yd.set((real ? 0.2 : 0.22) * u, -0.02, -0.12 * u).applyQuaternion(Q));
+        if (this.ride?.closed) { // behind a wheel there is little room: held high, close and turned a little aside
+          this.chain(0, qb, O); Q.setFromEuler(e3.set(-0.35, -0.5, 0.15, 'YXZ'));
+          P.set(O.x - 0.1 * u, O.y + 0.34 * u, O.z + 0.14 * u);
+          this.reachTo('R', O.set(-(real ? 0.22 : 0.22) * u, 0.02, 0.12 * u).applyQuaternion(Q).add(P), smooth(this.fade));
+        }
         sl.obj?.userData.set?.({ open });
         O.set((real ? 0.24 + 0.22 * open : 0.22) * u, 0.02, 0.12 * u).applyQuaternion(Q).add(P); this.reachTo('L', O, smooth(this.fade));
-      } else if (this.cur?.seat) { this.chain(0, qb, O); P.set(0.42, O.y + 0.12, O.z); Q.identity(); } // set down beside the driver
+      } else if (this.cur?.seat) { this.chain(0, qb, O); P.set(0, O.y + 0.27 * k, O.z + 0.16 * k); Q.identity(); } // resting on the lap
     }
     qd.copy(qc).invert(); pv.quaternion.copy(qd).multiply(Q); pv.position.copy(P).sub(vc).applyQuaternion(qd);
   }
@@ -554,7 +696,12 @@ export class Figure {
       const shape = src && (src.hand === 'temple' || src.hand === 'point' ? (i ? HANDS[src.hand] : src.hand === 'temple' ? HANDS.spread : null) : HANDS[src.hand]);
       if (shape) [th, ix, ot, sp] = shape;
       if (i && src?.gripR && HANDS[src.gripR]) [th, ix, ot, sp] = HANDS[src.gripR];
-      for (const k in this.slots) { const sl = this.slots[k]; if (sl.bone === 'hand' + sd) { th = sl.curl * 0.7; ix = sl.mode === 'gun' ? 0.5 : sl.curl; ot = sl.mode === 'pinch' ? 0.7 : sl.curl; sp = 0; } }
+      for (const k in this.slots) {
+        const sl = this.slots[k];
+        if (sl.bone === 'hand' + sd) { th = sl.curl * 0.7; ix = sl.mode === 'gun' ? 0.5 : sl.curl; ot = sl.mode === 'pinch' ? 0.7 : sl.curl; sp = 0; }
+        // reading, both hands lie softly against the page
+        if (sl.mode === 'pinch' && sl.base && (this.overW > 0.5 && this.overName ? this.overName : this.curName) === 'read') { th = 0.3; ix = 0.12; ot = 0.16; sp = 0; }
+      }
       const h = this.hands[i], r = fresh ? 1 : 1 - Math.exp(-14 * dt);
       h[0] += (th - h[0]) * r; h[1] += (ix - h[1]) * r; h[2] += (ot - h[2]) * r; h[3] += (sp - h[3]) * r;
       const bn = this.bones;
@@ -585,7 +732,7 @@ export class Figure {
     const drag = clamp(vz * T.clothDragPerMps, -T.clothMaxRad, T.clothMaxRad), side = clamp(-this.vel.x * T.clothDragPerMps, -0.3, 0.3);
     const lift = clamp(-this.vel.y * 0.08, -0.2, 0.5) + (this.cur?.air ? 0.12 : 0) + this.tuneK * 0.12;
     const len = clamp((this.hip - this.hem) / 0.8, 0.3, 1.2), h = Math.min(dt, 1 / 30), steps = dt > 1 / 30 ? 2 : 1;
-    const long = this.hem < this.rest[B.shinL].y;
+    const long = this.hem < this.rest[B.shinL].y, drape = this.seatK * T.seatDrape * (1 - lying);
     for (let i = 0; i < this.np; i++) {
       const p = this.pan[i];
       // rest direction: mostly plumb, a little with the pelvis
@@ -595,17 +742,38 @@ export class Figure {
       this.push(d, p, legs[0], legs[1], 1);
       const e = vb.copy(grav).lerp(d, 0.35 + 0.65 * lying); e.x += (side + wx * wk) * 0.6 + p.x * flut * 1.5; e.z += (-drag + wz * wk) * 0.8 + p.z * flut * 1.5; e.normalize();
       if (long) this.push(e, p, legs[2], legs[3], 0.8);
+      if (drape > 0.01) this.drape(d, e, p, legs, grav, drape);
       if (fresh) { p.d.copy(d); p.e.copy(e); p.v.set(0, 0, 0); p.ev.set(0, 0, 0); }
       else for (let k = 0; k < steps; k++) {
         const st = steps > 1 ? dt / 2 : h;
         p.v.addScaledVector(vc.subVectors(d, p.d), T.clothStiff * st).multiplyScalar(Math.exp(-T.clothDamp * st)); p.d.addScaledVector(p.v, st).normalize();
         p.ev.addScaledVector(vc.subVectors(e, p.e), T.clothStiff * 0.6 * st).multiplyScalar(Math.exp(-T.clothDamp * 0.8 * st)); p.e.addScaledVector(p.ev, st).normalize();
       }
-      if (!fresh) this.push(p.d, p, legs[0], legs[1], 1);
+      if (!fresh && drape < 0.5) this.push(p.d, p, legs[0], legs[1], 1);
       const a = bn[B.c0 + i * 2], b = bn[B.c0 + i * 2 + 1];
       a.quaternion.setFromUnitVectors(DOWN, p.d);
+      // cloth cut to stand off the leg would balloon over a raised lap; let it settle
+      const ci = B.c0 + i * 2; a.position.subVectors(this.rest[ci], this.rest[0]);
+      a.scale.setScalar(this.ride ? lerp(1, p.z > 0.5 ? 0.85 : 0.7, drape) : 1); // gathered in out of sight
+      if (drape > 0.01 && (p.z > -0.5 || this.ride)) {
+        vc.set(p.x, 0, p.z).applyQuaternion(a.quaternion);
+        const up = -vc.dot(grav);
+        if (up > 0) a.position.addScaledVector(grav, up * T.lapSettleM * (this.hip / 0.98) * drape).addScaledVector(p.d, -up * T.lapSettleM * (long ? 1 : 0.5) * (this.hip / 0.98) * drape);
+      }
       b.quaternion.setFromUnitVectors(DOWN, p.e); b.quaternion.premultiply(qa.copy(a.quaternion).invert());
     }
+  }
+  // Seated, cloth lies along the thighs and falls from the knees; in a car or boat all of it is tucked forward.
+  drape(d, e, p, legs, grav, w) {
+    const tucked = !!this.ride, L = this._dl ||= V(), S = this._ds ||= V(), D = this._dd ||= V(), E = this._de ||= V();
+    const side = clamp(p.x * 1.5, -1, 1) * 0.5 + 0.5;
+    L.lerpVectors(legs[1], legs[0], side).normalize(); S.lerpVectors(legs[3], legs[2], side).normalize();
+    let k;
+    if (p.z > 0.5) { k = 1; D.copy(L); D.x += p.x * 0.12; E.copy(S).lerp(grav, 0.3); E.z += 0.12; }
+    else if (p.z > -0.5) { k = tucked ? 1 : 0.85; D.copy(L); D.x += p.x * (tucked ? 0.05 : 0.15); D.addScaledVector(grav, tucked ? 0.15 : 0.45); E.copy(S).lerp(grav, 0.5); }
+    else if (tucked) { k = 1; D.copy(L).addScaledVector(grav, 0.5); E.copy(S); }
+    else return;
+    d.lerp(D.normalize(), k * w).normalize(); e.lerp(E.normalize(), k * w).normalize();
   }
   push(d, p, L, Rr, k) {
     // how much each leg bears on this panel
@@ -656,6 +824,7 @@ export class Figure {
 
     // speech
     const L = s.lips; this.talkHold = +s.talk > 0.02 ? 0.15 : Math.max(0, (this.talkHold || 0) - dt); const tv = L ? 1 : this.talkHold > 0 ? 0.8 : 0;
+    const singing = !!c?.sing && !tv && !asleep;
     this.talk = fresh ? tv : damp(this.talk, tv > 0 ? 1 : 0, 10, dt);
     let open = 0, round = 0, wide = 0, stress = 0;
     if (L) { open = +L.open || 0; round = +L.round || 0; wide = +L.wide || 0; stress = +L.stress || 0; }
@@ -666,7 +835,14 @@ export class Figure {
         this.sylV = pause ? [0, 0, 0, 0] : this.syl % 2 ? [0.35 + r() * 0.6, v < 0.3 ? 0.8 : 0, v > 0.65 ? 0.8 : 0, r() < 0.3 ? 1 : 0.2] : [0.08, this.sylV[1] * 0.5, this.sylV[2] * 0.5, 0]; }
       [open, round, wide, stress] = this.sylV; open *= 0.4 + 0.6 * tv;
     }
-    const m = this.mouth, lr = fresh ? 1e3 : T.lipPerSec;
+    if (singing) {
+      // held notes, with a breath between phrases
+      this.sylT -= dt;
+      if (this.sylT <= 0) { this.syl++; const v = r(), rest = this.syl % 6 === 0; this.sylT = rest ? 0.5 + r() * 0.5 : 0.25 + r() * 0.7;
+        this.sylV = rest ? [0.04, 0, 0, 0] : [0.22 + r() * 0.3, v < 0.3 ? 0.4 : 0, v > 0.6 ? 0.45 : 0.15, 0]; }
+      [open, round, wide] = this.sylV;
+    }
+    const m = this.mouth, lr = fresh ? 1e3 : singing ? T.lipPerSec * 0.35 : T.lipPerSec;
     m.open = damp(m.open, open, lr, dt); m.round = damp(m.round, round, lr * 0.7, dt); m.wide = damp(m.wide, wide, lr * 0.7, dt);
     this.stress = damp(this.stress, stress, 8, dt);
 

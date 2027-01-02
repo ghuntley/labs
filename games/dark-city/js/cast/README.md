@@ -23,7 +23,7 @@ const fig = await cast.create('john', { hero: true });
 - `bone` also knows `mouth`, `eyes` and every skeleton bone (`upperChest`, `footL`, ...). `head` is between the eyes.
 - Slots: `handR` (default), `handL`, `head`, `mouth`, `chest`, `back`, `hips`, or a bone name.
 - Held things follow the frames of the prop library and settle to suit the pose: papers turn to the reader, a receiver meets the ear, a broom passes through both hands, a shotgun rests across a sitter's lap.
-- With empty hands, `holdPhone`, `read`, `write`, `smoke`, `drink` and `sweep` supply a phone, papers, a pencil, a cigarette, a cup and a broom.
+- With empty hands, `holdPhone`, `read`, `write`, `smoke`, `drink` and `sweep` supply a phone, papers, a pencil, a cigarette, a cup and a broom, and `write` a notebook for the other hand.
 - `s` also takes `rate` (pose playback speed). `wind` may be a number or a world vector.
 - `fade` runs from 0 (solid) to 1 (gone). Partway, a figure becomes a faint, pale presence that thins toward the feet. The hero fades plainly, as when the camera crowds in, unless created with `ghost: true`.
 
@@ -33,7 +33,11 @@ const fig = await cast.create('john', { hero: true });
 - `lie*`: on the back along Z, centred on the root, head toward -Z.
 - `hang`: the ledge is 1.8 m above and 0.25 m ahead of the root.
 - `tread`, `swim`: the water surface is 1.1 m above the root.
-- `carried`: shares the root of the figure in `carryBody`.
+- `carried`: shares the root of the figure in `carryBody`, and stays carried while that root moves.
+- `playAccordion` or `sitDrive` with an accordion in hand is played seated (`sitAccordion`). Empty-handed, `playAccordion` stands.
+- `embrace`: two figures embracing within 0.9 m of each other step in to meet.
+- `sing` moves the mouth through held notes.
+- A sitter whose root lies under a seat of a vehicle (`userData.kind` and `seats`) beside it in the scene rides in it: feet on the floor, coat tucked in, head under the roof, hands on the wheel or the oars. `s.ride = false` turns this off.
 - `knockdown`, `fallBack`, `collapse` hold their last frame unless `hold: false`. A fall flows on into a `lie*` pose, and any other change of pose gets the figure up again.
 - An act done seated, kneeling, lying, afloat or on the move keeps to the upper body.
 - Extra poses: `idle3 sadIdle proud angryIdle still stoop elder sit2 kneel2 sleepStand2 sleepCounter talkAlien`. Extra gaits: `jog stroll`.
@@ -44,7 +48,7 @@ const fig = await cast.create('john', { hero: true });
 
 ## Files
 
-`kit.js` loading and the shared garment atlas, `build.js` assembly, `shade.js` materials, `anim.js` clips, `figure.js` behaviour, `moods.js` faces, `held.js` grips, `crowd.js`, `tuning.js`.
+`kit.js` loading and the shared garment atlas, `build.js` assembly, `shade.js` materials, `anim.js` clips, `figure.js` behaviour, `moods.js` faces, `held.js` grips, `ride.js` vehicles, `crowd.js`, `tuning.js`.
 
 ## Rebuilding and checking
 

@@ -17,7 +17,9 @@ export const TUNE = {
   // cloth
   clothStiff: 70, clothDamp: 9, clothDragPerMps: 0.07, clothMaxRad: 0.55, clothWind: 0.35, hairStiff: 90, hairDamp: 8, hairMaxRad: 0.3,
   // light
-  rim: 0.22, fill: 0.05, tuneGlow: 1.0,
+  rim: 0.22, fill: 0.05, tuneGlow: 0.45,
+  // fitting into places
+  embraceGapM: 0.37, embraceReachM: 0.9, embraceStepM: 0.2, seatDrape: 1, lapSettleM: 0.07,
   // distance
   lodM: 14, faceM: 16, farM: 45, shadowM: 30,
 };

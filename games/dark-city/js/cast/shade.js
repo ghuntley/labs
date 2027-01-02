@@ -71,12 +71,11 @@ void cDirect(${ARGS}) { gDirect(l, P, N, V, CN, m, o); cExtra(l, N, V, m, o); }
 
 const GLOW = `
   if (uCFx.y > 0.001) {
-    // tuning: a cold light from within the brow, crawling outward in a slow spiral
+    // tuning: a cold light from within the brow, rippling outward and catching the outline of the head and shoulders
     vec3 q = vW - uCBrow; float d = length(q);
-    float sp = sin(d * 38.0 - uCClock * 7.0 + atan(q.x, q.z + 1e-4) * 2.0) * 0.5 + 0.5;
-    float veins = smoothstep(0.55, 0.75, cNoise(vRest * 28.0 + uCClock * 0.6));
-    float near = exp(-d * 9.0);
-    totalEmissiveRadiance += uCGlow * uCFx.y * ${TUNE.tuneGlow.toFixed(2)} * (near * (0.25 + 0.5 * sp) * 0.9 + fr * (0.25 + 0.5 * sp) * 0.8 + veins * exp(-d * 3.0) * 0.35);
+    float sp = sin(d * 30.0 - uCClock * 6.0 + atan(q.x, q.z + 1e-4) * 2.0) * 0.5 + 0.5;
+    float near = exp(-d * 16.0), edge = pow(1.0 - saturate(dot(nonPerturbedNormal, V)), 4.0);
+    totalEmissiveRadiance += uCGlow * uCFx.y * ${TUNE.tuneGlow.toFixed(2)} * (near * (0.5 + 0.5 * sp) * 0.6 + edge * (0.4 + 0.6 * sp) * (0.15 + 0.85 * exp(-d * 2.2)));
   }`;
 const FINISH = `
 {
@@ -90,7 +89,7 @@ const FINISH = `
 const FINISH_G = `
 {
   reflectedLight.directSpecular *= mix(0.4, 1.0, cAO);
-  vec3 V = normalize(vViewPosition); float fr = pow(1.0 - saturate(dot(normal, V)), 3.0);${GLOW}
+  vec3 V = normalize(vViewPosition);${GLOW}
 }
 `;
 
@@ -273,5 +272,5 @@ export function hairMaterial(R, tex, color, U, soft = false, core = false) {
     f = patch(f, 'roughnessmap_fragment', `float roughnessFactor = mix(0.65, 0.45, uCFx.x);`, 'replace');
     f = patch(f, 'lights_physical_fragment', `material.specularColor = vec3(0.012); material.specularF90 = 0.25;`);
     s.fragmentShader = f;
-  }, { rim: 0.5 });
+  }, { rim: 0.3 });
 }
