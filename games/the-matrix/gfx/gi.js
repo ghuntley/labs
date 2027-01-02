@@ -89,7 +89,8 @@ function sphereDirs(n) {
 }
 
 // Direct light on voxels -> outgoing radiance.
-export function lightVoxels(V, lights, sun) {
+// `skyE` (optional, [c, x, y, z] x 3 as gather() writes) adds unshadowed sky light to the voxels.
+export function lightVoxels(V, lights, sun, skyE = null, skyK = 1) {
   const [nx, ny, nz] = V.n, c = V.cell;
   for (let k = 0, i = 0; k < nz; k++) for (let j = 0; j < ny; j++) for (let ii = 0; ii < nx; ii++, i++) {
     if (!V.occ[i]) continue;
@@ -102,6 +103,22 @@ export function lightVoxels(V, lights, sun) {
     if (sun) {
       const nl = hasN ? Math.max(0, mx * sun.d[0] + my * sun.d[1] + mz * sun.d[2]) : 0.5;
       if (nl > 0 && V.trace(x + sun.d[0] * c * 0.5, y + sun.d[1] * c * 0.5, z + sun.d[2] * c * 0.5, sun.d[0], sun.d[1], sun.d[2], 1e3) < 0) { r += sun.c[0] * nl; g += sun.c[1] * nl; b += sun.c[2] * nl; }
+    }
+    if (skyE) {
+      // how open the voxel is, from three rays leaning around its normal
+      let open = 0;
+      const ux = hasN ? mx : 0, uy = hasN ? my : 1, uz = hasN ? mz : 0;
+      for (let q = 0; q < 3; q++) {
+        let dx = ux + (q === 0 ? 0.7 : -0.35), dy = uy + 0.5, dz = uz + (q === 1 ? 0.6 : q === 2 ? -0.6 : 0);
+        const l = Math.hypot(dx, dy, dz) || 1; dx /= l; dy /= l; dz /= l;
+        if (V.trace(x + dx * c, y + dy * c, z + dz * c, dx, dy, dz, 30) < 0) open += 1 / 3;
+      }
+      if (open > 0) {
+        const k = open * skyK;
+        r += k * Math.max(0, skyE[0] + skyE[1] * mx + skyE[2] * my + skyE[3] * mz);
+        g += k * Math.max(0, skyE[4] + skyE[5] * mx + skyE[6] * my + skyE[7] * mz);
+        b += k * Math.max(0, skyE[8] + skyE[9] * mx + skyE[10] * my + skyE[11] * mz);
+      }
     }
     for (const L of lights) {
       let dx = L.p[0] - x, dy = L.p[1] - y, dz = L.p[2] - z; const d2 = dx * dx + dy * dy + dz * dz;
@@ -177,6 +194,24 @@ export function gather(V, P, sky, { rays = 64, bounces = 2, bounce = 1, maxT = 6
   }
   dilate(sh, valid, P.n);
   return { sh, vis, valid };
+}
+// L1 of a whole environment function, in gather()'s units.
+export function envSH(sky, rays = 64) {
+  const d = sphereDirs(rays), sh = new Float32Array(12), t = [0, 0, 0], w0 = Math.PI / rays;
+  for (let r = 0; r < rays; r++) {
+    const x = d[r * 3], y = d[r * 3 + 1], z = d[r * 3 + 2]; sky(x, y, z, t);
+    for (let c = 0; c < 3; c++) { const q = c * 4, L = t[c] * w0; sh[q] += L; sh[q + 1] += 2 * L * x; sh[q + 2] += 2 * L * y; sh[q + 3] += 2 * L * z; }
+  }
+  return sh;
+}
+// Lend every probe some of an environment's direction. `shape` is ambientShape()'s output.
+// The constant term, and so the level, stays.
+export function lendShape(sh, shape, k) {
+  for (let o = 0; o < sh.length; o += 12) for (let c = 0; c < 12; c += 4) {
+    const m = sh[o + c] * k;
+    sh[o + c + 1] += m * shape[c]; sh[o + c + 2] += m * shape[c + 1]; sh[o + c + 3] += m * shape[c + 2];
+  }
+  return sh;
 }
 export function evalSH(sh, i, x, y, z, out) {
   for (let c = 0; c < 3; c++) { const q = i * 12 + c * 4; out[c] = Math.max(0, sh[q] + sh[q + 1] * x + sh[q + 2] * y + sh[q + 3] * z); }
@@ -325,8 +360,9 @@ export function createGI(R, globals) {
       if (!gi.V) return null;
       const t0 = performance.now();
       if (gi.V.rad) gi.V.rad.fill(0); else gi.V.rad = new Float32Array(gi.V.N * 3);
-      lightVoxels(gi.V, lights, sun);
+      lightVoxels(gi.V, lights, sun, o.skyBounce > 0 ? envSH(sky) : null, o.skyBounce);
       const r = gather(gi.V, gi.P, sky, o);
+      if (o.lend && o.lendK > 0) lendShape(r.sh, o.lend, o.lendK);
       gi.V.rad = gi.V.cnt = null; // scratch, rebuilt for the next solve
       gi.upload({ ...gi.P, sh: r.sh, vis: r.vis });
       gi.ms += performance.now() - t0;

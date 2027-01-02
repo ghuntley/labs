@@ -13,6 +13,7 @@
 //   legacy   Lambert, Phong, Toon or Matcap
 //   unlit    MeshBasicMaterial
 //   shader   custom ShaderMaterial outside the renderer's lighting
+// With relief installed it also reports the share drawn with parallax relief, finish and scattering.
 import { createRequire } from 'node:module';
 import { writeFileSync, existsSync } from 'node:fs';
 import { serve } from './serve.mjs';
@@ -36,6 +37,7 @@ async function open() {
 async function survey([id, variant]) {
   const T = window.__TRAILER__, V = T.V, THREE = V.THREE;
   await T.sandbox(id, { variant }); await T.skip(0.5, 0.1);
+  const X = V.R.ext || {}, fx = { relief: 0, finish: 0, sss: 0, cut: 0 };
   const def = T.app.g.setDef, root = V.root; root.updateMatrixWorld(true);
   const hook = m => String(m.customProgramCacheKey?.() || '').split('|mx')[0];
   const kind = m => {
@@ -67,14 +69,18 @@ async function survey([id, variant]) {
     if (!h) continue;
     const o = h.object, m = Array.isArray(o.material) ? o.material[h.face.materialIndex] : o.material, c = kind(m);
     by[c] = (by[c] || 0) + 1; hits++;
+    const P = X.info?.(m), F = X.finish?.(m);
+    if (P) fx.relief++; if (F && (F.imperfect > 0 || F.weather > 0 || F.wear > 0)) fx.finish++; if (F?.sss > 0) fx.sss++; if (X.geometry?.(o)?.clipping) fx.cut++;
     if (c === 'lib' || c === 'pom' || c === 'full' || c === 'emissive') continue;
     const key = `${c}:${m.name || o.name || o.parent?.name || '?'}${c === 'hooked' ? `[${hook(m).slice(0, 30)}]` : ''}`;
     ex[key] = (ex[key] || 0) + 1;
   }
-  return { hits, by, top: Object.entries(ex).sort((a, b) => b[1] - a[1]).slice(0, 8) };
+  const st = X.stats?.(); if (st?.set?.off) fx.finish = 0;
+  return { hits, by, fx: X.info ? fx : null, ms: st?.ms, top: Object.entries(ex).sort((a, b) => b[1] - a[1]).slice(0, 8) };
 }
 
 const share = (by, hits) => Object.entries(by).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${Math.round(100 * v / hits)}%`).join(', ');
+const extra = r => (r.fx && r.hits ? ' | ' + Object.entries(r.fx).map(([k, v]) => `${k} ${Math.round(100 * v / r.hits)}%`).join(', ') + (r.ms ? ` (${r.ms} ms)` : '') : '');
 await open();
 const sets = await page.evaluate(async () => {
   const r = [];
@@ -91,9 +97,10 @@ for (const [act, key] of sets) {
     const [id, variant = ''] = key.split(':'), r = await page.evaluate(survey, [id, variant]);
     res.push({ act, set: key, ...r });
     const S = sum[act] ||= { hits: 0, by: {} }; S.hits += r.hits; for (const k in r.by) S.by[k] = (S.by[k] || 0) + r.by[k];
-    console.log(`${act} ${key}: ${share(r.by, r.hits) || 'nothing hit'}${r.top.length ? '\n    ' + r.top.map(([k, v]) => `${k}=${v}`).join(' ') : ''}`);
+    if (r.fx) { S.fx ||= {}; for (const k in r.fx) S.fx[k] = (S.fx[k] || 0) + r.fx[k]; }
+    console.log(`${act} ${key}: ${share(r.by, r.hits) || 'nothing hit'}${extra(r)}${r.top.length ? '\n    ' + r.top.map(([k, v]) => `${k}=${v}`).join(' ') : ''}`);
   } catch (e) { console.log(act, key, 'FAIL', String(e.message).slice(0, 200)); await open(); }
 }
-for (const act in sum) console.log(`TOTAL ${act}: ${share(sum[act].by, sum[act].hits)}`);
+for (const act in sum) console.log(`TOTAL ${act}: ${share(sum[act].by, sum[act].hits)}${extra(sum[act])}`);
 if (out) writeFileSync(out, JSON.stringify(res, null, 1));
 await browser.close(); srv.close(); process.exit(0);
