@@ -20,7 +20,7 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
 
 const prefs = { tier: 'auto', master: 0.9, music: 0.6, sfx: 0.85, voice: 1, muted: false, subs: true, subSize: 1, captions: false, shake: calm ? 0 : 1, flash: calm ? 0.2 : 1, motion: calm ? 0.2 : 1, dof: 1,
-  level: 1, speed: 1, sens: 1, invert: false, assist: true, holdCombo: false, toggleRun: false, rumble: true, dragLook: false, online: true, keys: structuredClone(KEYS) };
+  level: 1, speed: 1, sens: 1, invert: false, assist: true, holdCombo: false, toggleRun: false, strollCam: true, rumble: true, dragLook: false, online: true, keys: structuredClone(KEYS) };
 const old = CAPTURE ? null : store.get('shrek.prefs');
 if (old && typeof old === 'object') for (const k in prefs) {
   if (k === 'keys') { for (const a in KEYS) if (Array.isArray(old.keys?.[a]) && old.keys[a].length) prefs.keys[a] = old.keys[a].filter(s => typeof s === 'string').slice(0, 3); }
@@ -40,7 +40,7 @@ function applyPrefs() {
   if (app.g) tune(app.g);
   if (!CAPTURE) store.set('shrek.prefs', prefs);
 }
-function tune(g) { g.userSpeed = prefs.speed; g.o.holdCombo = prefs.holdCombo; g.input.assist = prefs.assist; }
+function tune(g) { g.userSpeed = prefs.speed; g.o.holdCombo = prefs.holdCombo; g.input.assist = prefs.assist; g.o.strollCam = prefs.strollCam; g.o.motion = prefs.motion; }
 
 function show(s) {
   app.screen = s; document.body.dataset.screen = s;
@@ -242,7 +242,7 @@ function buildOptions() {
   slider('shake', 'Screen shake'); slider('flash', 'Flashes'); slider('motion', 'Camera motion'); slider('dof', 'Depth of field');
   box.append(el('h3', '', 'Play'));
   select('level', 'Challenge', [[0, 'Relaxed'], [1, 'Normal'], [2, 'Tough']]); slider('speed', 'Game speed', 0.5, 1, 0.1);
-  check('assist', 'Assists (hold instead of tapping, aim help)'); check('holdCombo', 'Hold to keep attacking'); check('online', 'Play alongside other travellers');
+  check('assist', 'Assists (hold instead of tapping, aim help)'); check('holdCombo', 'Hold to keep attacking'); check('strollCam', 'Film-style camera on guided walks'); check('online', 'Play alongside other travellers');
   box.append(el('h3', '', 'Controls'));
   slider('sens', 'Look sensitivity', 0.3, 2.5); check('invert', 'Invert look'); check('rumble', 'Vibration');
   if (dev.device !== 'touch') {
