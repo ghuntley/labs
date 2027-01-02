@@ -9,14 +9,14 @@ const u = value => ({ value });
 // deep, shallow colours; clarity in metres; wave height (m), length (m), speed; chop of ripples; foam; flow m/s
 export const WATERS = {
   sea: { deep: '#0c4a6e', shallow: '#48b0b0', clarity: 2.5, amp: 0.3, len: 12, speed: 1, chop: 0.8, foam: 0.8, rough: 0.08, scale: 1, refl: 1 },
-  lake: { deep: '#12343a', shallow: '#5a8a78', clarity: 2, amp: 0.03, len: 5, speed: 0.6, chop: 0.45, foam: 0.25, rough: 0.05, scale: 0.6, refl: 1 },
+  lake: { deep: '#143c40', shallow: '#4e7a62', clarity: 1.6, amp: 0.03, len: 5, speed: 0.6, chop: 0.45, foam: 0.25, rough: 0.05, scale: 0.6, refl: 1 },
   pond: { deep: '#1a3028', shallow: '#5a7050', clarity: 1.2, amp: 0.01, len: 3, speed: 0.5, chop: 0.3, foam: 0.1, rough: 0.05, scale: 0.4, refl: 1 },
-  swamp: { deep: '#1e2410', shallow: '#4a4a22', clarity: 0.5, amp: 0.008, len: 3, speed: 0.3, chop: 0.2, foam: 0, rough: 0.08, scale: 0.5, refl: 1, scum: 0.6, scumC: '#5a6a22' },
+  swamp: { deep: '#1c1c0c', shallow: '#4a4020', clarity: 0.5, amp: 0.008, len: 3, speed: 0.3, chop: 0.2, foam: 0, rough: 0.08, scale: 0.5, refl: 1, scum: 0.35, scumC: '#4e5420' },
   moat: { deep: '#14282a', shallow: '#3e5a50', clarity: 1, amp: 0.03, len: 4, speed: 0.6, chop: 0.5, foam: 0.3, rough: 0.07, scale: 0.5, refl: 1, scum: 0.15, scumC: '#4a5a30' },
   river: { deep: '#143a40', shallow: '#6a9a88', clarity: 1.5, amp: 0.04, len: 3, speed: 1, chop: 0.9, foam: 0.7, rough: 0.08, scale: 0.45, refl: 1, flow: 1.5 },
   fountain: { deep: '#2a6a80', shallow: '#80c0c8', clarity: 1.5, amp: 0.01, len: 1, speed: 1.2, chop: 0.8, foam: 0.3, rough: 0.05, scale: 0.2, refl: 1 },
-  lava: { deep: '#ff4a10', shallow: '#ffb040', clarity: 0, amp: 0.05, len: 6, speed: 0.2, chop: 1, foam: 0, rough: 0.8, scale: 1, mode: 1, glow: 3, flow: 0.25 },
-  potion: { deep: '#40e080', shallow: '#c0ffd0', clarity: 0, amp: 0.01, len: 0.8, speed: 0.8, chop: 0.6, foam: 0, rough: 0.15, scale: 0.15, mode: 2, glow: 1.6, swirl: 1 },
+  lava: { deep: '#ff3c08', shallow: '#ffa030', clarity: 0, amp: 0.05, len: 6, speed: 0.2, chop: 1, foam: 0, rough: 0.8, scale: 1, mode: 1, glow: 3, flow: 0.25 },
+  potion: { deep: '#30d870', shallow: '#a0ffb8', clarity: 0, amp: 0.01, len: 0.8, speed: 0.8, chop: 0.5, foam: 0, rough: 0.15, scale: 0.15, mode: 2, glow: 1, swirl: 1 },
   milk: { deep: '#f2ece0', shallow: '#fffaf0', clarity: 0, amp: 0.01, len: 1, speed: 1, chop: 0.5, foam: 0.6, rough: 0.25, scale: 0.2, mode: 3, bubbles: 1 },
   mud: { deep: '#3a2a1a', shallow: '#5a4430', clarity: 0, amp: 0.005, len: 1.5, speed: 0.3, chop: 0.5, foam: 0, rough: 0.3, scale: 0.3, mode: 3, bubbles: 0.5 },
 };
@@ -28,7 +28,7 @@ export function makeWater(d, ctx) {
   const { mats, q, def, mirrors } = ctx;
   const kind = WATERS[d.kind] ? d.kind : ALIAS[d.kind] || 'lake', K = { ...WATERS[kind] };
   const mode = K.mode || 0;
-  const pos = toVec3(d.pos || [0, typeof def?.water === 'number' ? def.water : 0, 0]);
+  const pos = toVec3(d.pos || [0, typeof def?.water === 'number' ? def.water : typeof def?.env?.water === 'number' ? def.env.water : 0, 0]);
   if (d.y !== undefined) pos.y = d.y;
   let sx, sz, radius = d.radius ?? d.r;
   if (d.bounds) { const b = d.bounds.length === 6 ? [d.bounds[0], d.bounds[2], d.bounds[3], d.bounds[5]] : d.bounds; sx = b[2] - b[0]; sz = b[3] - b[1]; pos.x = (b[0] + b[2]) / 2; pos.z = (b[1] + b[3]) / 2; }
@@ -112,7 +112,7 @@ export function makeWater(d, ctx) {
     let [ax, az, bx, bz] = [pos.x - sx / 2, pos.z - sz / 2, pos.x + sx / 2, pos.z + sz / 2];
     if (d.yaw) { const r = Math.hypot(sx, sz) / 2; [ax, az, bx, bz] = [pos.x - r, pos.z - r, pos.x + r, pos.z + r]; }
     const lim = ctx.groundBounds || (def?.bounds && [def.bounds[0], def.bounds[2], def.bounds[3], def.bounds[5]]);
-    if (lim && !d.ground && Math.max(bx - ax, bz - az) > 300) { ax = Math.max(ax, lim[0] - 40); az = Math.max(az, lim[1] - 40); bx = Math.min(bx, lim[2] + 40); bz = Math.min(bz, lim[3] + 40); }
+    if (lim && Math.max(bx - ax, bz - az) > 300) { ax = Math.max(ax, lim[0] - 40); az = Math.max(az, lim[1] - 40); bx = Math.min(bx, lim[2] + 40); bz = Math.min(bz, lim[3] + 40); }
     if (bx > ax && bz > az) {
       const n = q.level > 1 ? 192 : 96, cell = Math.max(0.25, Math.max(bx - ax, bz - az) / n), w = Math.max(2, Math.ceil((bx - ax) / cell)), h = Math.max(2, Math.ceil((bz - az) / cell)), data = new Uint8Array(w * h * 4);
       for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const v = Math.sqrt(Math.min(1, Math.max(0, (pos.y - ground(ax + (i + 0.5) / w * (bx - ax), az + (j + 0.5) / h * (bz - az)) + 0.5) / 16))); data[(j * w + i) * 4] = Math.round(v * 255); }
@@ -203,13 +203,13 @@ float sc = 1. / (s2W2.w * 6.);
   wFoam += s2W2.y * step(.01, s2W2.z) * smoothstep(.75, 1.1, foamN + nz * .3) * .6;
   wFoam += s2W4.w * smoothstep(.9, 1., vWat.w) * foamN;
   wFoam = s2Sat(wFoam + ring * foamN * .8);
-  float scum = s2W3.y > 0. ? smoothstep(1. - s2W3.y, 1.15 - s2W3.y, texture2D(s2Noise, wp.xz * .11).r * .7 + texture2D(s2Noise, wp.xz * .9).g * .35 + texture2D(s2Noise, wp.xz * 4.).b * .2 + shore * .25) : 0.;
+  float scum = s2W3.y > 0. ? smoothstep(.6, .7, (texture2D(s2Noise, wp.xz * .11).r - .5) * 1.2 + (texture2D(s2Noise, wp.xz * .7).g - .5) * .6 + (texture2D(s2Noise, wp.xz * 3.).b - .5) * .4 + .3 + s2W3.y * .6 + shore * .12) : 0.;
   col = mix(col, s2Scum * (.6 + .8 * texture2D(s2Noise, wp.xz * 2.3).b), scum);
   col = mix(col, vec3(.9), wFoam);
   float cover = max(wFoam, scum);
   wN = normalize(mix(wN, vec3(0., 1., 0.), cover * .7));
   wR = mix(roughness + (1. - near) * .12, .8, cover);
-  wA = max(mix(.25, .96, absorb), cover) * smoothstep(-.02, .12, wDepth + .02);
+  wA = max(mix(.12, .97, absorb), cover) * smoothstep(0., .1, wDepth);
   diffuseColor.rgb = col;
 }`;
   else if (mode === 1) body = `{${head}
@@ -217,19 +217,19 @@ float sc = 1. / (s2W2.w * 6.);
   float n = texture2D(s2Noise, q * .5 + mv * .5).r, n2 = texture2D(s2Noise, q * 1.3 - mv + n * .3).g;
   vec2 wq = q + (vec2(n, n2) - .5) * .25 - mv;
   vec3 c = texture2D(s2LavaC, wq).rgb; float crust = texture2D(s2LavaM, wq).b; vec3 nn = texture2D(s2LavaN, wq).xyz;
-  float heat = s2Sat(crust * 1.2 + (n - .5) * 1.1 + (n2 - .5) * .5);
+  float heat = s2Sat(crust * 1.2 + (n - .5) * 1.1 + (n2 - .5) * .45 + .02);
   float pulse = .8 + .4 * sin(t * 1.2 + n * 10.);
   vec3 hot = mix(s2Deep * .5, s2Deep, smoothstep(0., .5, heat)); hot = mix(hot, s2Shal, smoothstep(.55, 1., heat));
-  wE = hot * heat * heat * s2W3.x * pulse * 1.5 + s2Deep * .04 * s2W3.x;
-  diffuseColor.rgb = mix(vec3(.03, .025, .025), c * .3, .5) * (1. - heat);
+  wE = hot * heat * heat * s2W3.x * pulse * 1.1 + s2Deep * (.02 + .06 * heat) * s2W3.x;
+  diffuseColor.rgb = mix(vec3(.02, .015, .015), c * .2, .5) * (1. - heat);
   wN = normalize(vec3((nn.x * 2. - 1.), 1.2, -(nn.y * 2. - 1.)));
-  wR = mix(.85, .4, heat);
+  wR = mix(.9, .6, heat);
 }`;
   else body = `{${head}
   vec2 rel = (wp.xz - s2WC.xz) / max(s2W4.z, .1); float r = length(rel);
-  float ang = s2W3.z * (t * .4 + (1. - r) * 1.5); mat2 rot = mat2(cos(ang), sin(ang), -sin(ang), cos(ang));
-  vec2 q = (s2W3.z > 0. ? rot * rel * .8 : p * sc) - fdir * s2W2.z * t * sc;
-  float n = texture2D(s2Noise, q * .6 + t * .02).r, n2 = texture2D(s2Noise, q * 1.4 - t * .03 + n * .5).g;
+  float ang = s2W3.z * t * .35; mat2 rot = mat2(cos(ang), sin(ang), -sin(ang), cos(ang));
+  vec2 q = (s2W3.z > 0. ? rot * rel * .5 : p * sc) - fdir * s2W2.z * t * sc;
+  float n = texture2D(s2Noise, q * .5 + t * .015).r; n = texture2D(s2Noise, q * .7 + n * .35 - t * .01).r; float n2 = texture2D(s2Noise, q * 1.1 - t * .02 + n * .4).g;
   vec3 a = wTap(q - fdir * t * .05);
   float id = 0., b = s2W3.z > 0. ? wCells(wp.xz * sc * 9., t, id) * s2W3.z : 0.;
   vec2 pert = a.xy * s2W1.w * .5;
@@ -237,10 +237,12 @@ float sc = 1. / (s2W2.w * 6.);
   wN = normalize(vec3(pert.x, 1., pert.y));
   float sw = smoothstep(.3, .75, n * .6 + n2 * .5);
   ${mode === 2 ? `
-  vec3 col = mix(s2Deep, s2Shal, sw * .7);
-  float veins = smoothstep(.06, 0., abs(n2 - .5)) * .8;
-  wE = (col * (.35 + .65 * sw) + s2Shal * veins * .5 + s2Shal * smoothstep(.0, .5, b) * .6) * s2W3.x * (.85 + .15 * sin(t * 2. + r * 4.));
-  diffuseColor.rgb = col * .5; wR = roughness;` : `
+  vec3 rich = s2Deep * s2Deep / max(max(s2Deep.r, s2Deep.g), max(s2Deep.b, .01));
+  vec3 col = mix(rich * .5, s2Deep, sw);
+  float veins = smoothstep(.04, 0., abs(n2 - .5));
+  float rimB = b > 0. ? (1. - smoothstep(0., .35, b)) * .7 + .15 : 0.;
+  wE = (col * (.25 + .55 * sw) + mix(s2Deep, s2Shal, .5) * (veins * .25 + rimB * .45)) * s2W3.x * (.7 + .3 * (1. - min(r * r, 1.) * .5)) * (.9 + .1 * sin(t * 2. + r * 4.));
+  diffuseColor.rgb = col * .12; wR = roughness;` : `
   float froth = s2Sat(s2W2.y * (smoothstep(.55, .9, a.z + n2 * .4) + smoothstep(.8, 1., vWat.w) * .8 + step(.001, b) * (1. - smoothstep(0., .3, b))));
   diffuseColor.rgb = mix(mix(s2Deep, s2Shal, sw * .5), min(s2Shal * 1.05 + .03, vec3(1.)), froth);
   wE = s2Deep * s2W3.x; wR = mix(roughness, .7, froth);`}

@@ -81,12 +81,12 @@ export default {
       // Slingshot.
       const pad = [3, 0, -7];
       G.pig.place([1.5, 0, -7, S]); G.pig3.place([4.5, 0, -7, S]); G.pig2.place([3, 0, -8.5, S]);
-      const bl = prop(g, 'blanket', 'blanket', [3, 0.6, -7.6], { size: [3, 0.1, 1] });
+      const bl = prop(g, 'blanket', 'blanket', [3, 0.6, -7.2], { size: [3, 0.1, 0.6], data: { pull: 1 } });
       G.pig.idle('pull'); G.pig3.idle('pull');
       await g.cinema(async () => { shot(g, [6, 1.6, -3.5], [3, 0.8, -7.5], { fov: 48 }); await say(g, 'launch.1'); });
       shot(g, [4.5, 2.6, -13], [0, 3.5, 6], { fov: 55, blend: 0.5 });
       await strike(g, { text: 'Launch a pig! Press {act} when the power is right', label: 'Launch', bar: 'Slingshot', strict: true, color: '#ff9ab0',
-        update: v => { G.pig2.pos = [3, 0, -8 - v * 1.5]; }, onMiss: () => G.pig2.play('stumble') });
+        update: v => { G.pig2.pos = [3, 0, -8 - v * 1.5]; bl.data.pull = 1.1 + v * 1.5; }, onMiss: () => G.pig2.play('stumble') });
       await g.cinema(async () => {
         g.sound('boing'); g.sound('oink'); bl.show(false); G.pig.idle('cheer_loop'); G.pig3.idle('cheer_loop');
         shot(g, [10, 4, -2], [1, 3, 2], { fov: 55 }); weave = 0;
@@ -117,8 +117,8 @@ export default {
         // She shakes the pig loose, into a lit window.
         const lady = npc(g, 'lady', 'townswoman:gala', 'window_e', { mode: 'fixed' });
         gm.play('kick'); const from = [...G.pig2.pos]; G.pig2.dismount(from); G.pig2.pos = from; G.pig2.mode = 'fixed';
-        shot(g, [4, 5, -12], [11, 10, -31], { fov: 50 }); g.sound('oink'); g.sound('slide_whistle');
-        await g.arc(G.pig2, [11, 9, -32.5], 1.3, { height: 4, stay: true }); G.pig2.show(false); lady.play('startle'); g.sound('crash', { pos: lady.pos }); g.fx('feathers', { pos: lady.chest, scale: 2 });
+        shot(g, [6, 7, -16], [11.5, 10.5, -32], { fov: 45 }); g.sound('oink'); g.sound('slide_whistle');
+        await g.arc(G.pig2, [11.5, 9.5, -35], 1.3, { height: 4, stay: true }); G.pig2.show(false); lady.play('startle'); g.sound('crash', { pos: lady.pos }); g.fx('feathers', { pos: lady.chest, scale: 2 });
         await g.wait(0.7); lady.remove();
       });
       // The wolf steps up.

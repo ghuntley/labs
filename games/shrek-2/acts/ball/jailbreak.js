@@ -42,7 +42,7 @@ export default {
     { id: 'cell', title: 'Hanging Around', film: [4044, 4048], stage: 'bal-isle', async run(g) {
       g.music('tension', { level: 0.4 });
       await g.cinema(async () => {
-        await glide(g, [30, 6, 90], [12, 14, 60], [0, 25, -15], [0, 30, -15], 4, { fov: 50 });
+        await glide(g, [34, 8, 92], [14, 14, 64], [0, 28, -15], [0, 32, -15], 4, { fov: 55 });
         await K.cutTo(g, 'bal-cell');
       });
       const { s, d, p } = prisoners(g, HERO);
@@ -83,20 +83,20 @@ export default {
       await g.use(stash, 'Grab the explosives', { r: 2 });
       stash.show(false); crew[0].hold('dynamite'); g.sound('pickup'); K.win(g, 100);
       B('sneak.6'); g.intensity(0.8);
-      K.coins(g, [[-8, 0, 6], [0, 0, 6], [10, 0, 7]], 5, { kind: 'gumdrop' });
+      K.coins(g, [[-8, 0, 6], [0, 0, 6], [10, 0, 6], [12, 0, -2]], 4, { kind: 'gumdrop' });
       await g.challenge('searchlights', { to: 'foot', r: 2.2, text: 'Reach the foot of the tower', noFail: true,
         lights: [{ path: [[-6, 0, 4], [-6, 0, 12]], r: 2.4, speed: 0.45 }, { path: [[4, 0, 12], [4, 0, 1]], r: 2.4, speed: 0.4, phase: 0.5 }] });
-      await g.cinema(async () => { crew[1].place([10.5, 0, 5.5, N]); shot(g, [9, 0.8, 8], [12, 6, -6], { fov: 55 }); await say(g, 'climb.1'); await line(g, 'climb.2', 'close'); });
-      // Scramble up the scaffold.
+      const [nx, nz] = ISLE.net, topY = ISLE.roof;
+      await g.cinema(async () => { gi.place([nx, 0, nz + 1.5, N]); crew[1].place([nx - 1.2, 0, nz + 2, N]); shot(g, [nx + 2, 0.6, nz + 6], [nx, 5, nz], { fov: 60 }); await say(g, 'climb.1'); await line(g, 'climb.2', 'close'); });
+      // Scramble up the net. The climb runs in its own units, scaled down for small legs.
       g.setControl('none'); gi.mode = 'fixed'; gi.idle('climb');
-      const base = [12.5, 0, 3.6], topY = ISLE.roof;
-      const where = (x, y) => [base[0] + x * 0.5, y, lerp(base[2], -13.3, y / topY) + 0.2];
-      const lad = K.rope(g, 'ladder', where(0, topY + 1), where(0, 0), { width: 0.04, n: 2, spread: 0.3 });
-      g.cam.drive((cam, dt) => { const want = [gi.pos[0] + 1.5, gi.pos[1] + 1.2, gi.pos[2] + 4.5]; cam.pos = dt ? K.damp3(cam.pos, want, 6, dt) : want; cam.look = up(gi.pos, 0.8); cam.fov = 55; });
-      await climb(g, { height: topY, width: 3, speed: 0.8, text: 'Climb with {move} or hold {act}. Dodge the slop buckets!', bar: 'Up the tower',
+      const H = 18, where = (x, y) => [nx + x * 0.5, (y / H) * topY, nz + 0.35];
+      gi.pos = where(0, 0);
+      g.cam.drive((cam, dt) => { const want = [nx + (gi.pos[0] - nx) * 0.6 + 0.4, gi.pos[1] + 0.5, nz + 3.6]; cam.pos = dt ? K.damp3(cam.pos, want, 6, dt) : want; cam.look = [cam.pos[0] - 0.4, gi.pos[1] + 0.6, nz]; cam.fov = 55; });
+      await climb(g, { height: H, width: 3, speed: 0.8, text: 'Climb with {move} or hold {act}. Dodge the slop buckets!', bar: 'Up the tower', spill: 'rgba(150,130,70,0.7)',
         where, place: (x, y, mv) => { gi.pos = where(x, y); gi.yaw = N; gi.speed = mv ? 1 : 0; },
-        onSpill: sp => g.fx('splash', { pos: where(sp.x, gi.pos[1] + 2), color: '#8a7a50', scale: 1.5 }) });
-      lad.remove(); gi.idle('idle');
+        onSpill: sp => g.fx('splash', { pos: [nx + sp.x * 0.5, gi.pos[1] + 1.5, nz + 0.5], color: '#8a7a50', scale: 1 }) });
+      gi.idle('idle');
       await g.fadeOut(0.4);
     } },
 
@@ -154,7 +154,7 @@ export default {
       const B = K.banter(g);
       await lower(g, { depth: top - bot, span: 3, rows: 5, speed: 0.55, where, bar: 'Down the shaft',
         setup: (obs, stars) => { obs.forEach((b, i) => { b.p = prop(g, 'beam' + i, 'beam', up(where(b.x, b.d), 0.3), { size: [b.w * 2, 0.3, 0.3] }); K.rope(g, 'bc' + i, up(b.p.pos, 20), () => b.p.pos, { width: 0.03, color: '#555' }); });
-          stars.forEach((st, i) => { st.p = prop(g, 'st' + i, 'gumdrop', up(where(st.x, st.d), 0.3), { scale: 0.12 }); }); },
+          stars.forEach((st, i) => { st.p = prop(g, 'st' + i, 'gumdrop', up(where(st.x, st.d), 0.3), { scale: 0.12, data: { spin: true, color: ['#ff4060', '#40d070', '#ffa030'][i % 3] } }); }); },
         place: (x, dd, st) => { pin.pos = where(x, dd); pin.roll = -(st.vx || 0) * 0.08; pin.yaw = Math.sin(g.time) * 0.4; },
         onBump: (b, n) => { pin.play('hit'); g.fx('splinters', { pos: b.p.pos, scale: 0.5 }); if (n === 1) B('lower2.2'); },
         onStar: st => { st.p.show(false); g.fx('pickup', { pos: st.p.pos }); } });
@@ -226,8 +226,8 @@ export default {
       await g.reach('window', { text: 'Look out of the window', r: 1.4 });
       offS();
       await g.cinema(async () => {
-        s.place([-0.8, 0, 4.6, S]); p.place([1.6, 0, 3.6, -0.5]); d.place([-2.6, 0, 2.4, 0.8]);
-        await glide(g, [0, 2.2, 2], [0, 2.3, 5], [0, 2.5, 20], [0, 4, 60], 2.5, { fov: 45 });
+        s.place([-0.8, 0, 5.2, S]); p.place([1.6, 0, 4.2, -0.5]); d.place([-2.6, 0, 3, 0.8]);
+        await glide(g, [0, 2.2, 2.6], [0, 2.3, 5.6], [0, 2.5, 20], [0, 4, 60], 2.5, { fov: 45 });
         await say(g, 'mouse.1'); s.turn(p);
         await line(g, 'mouse.2', 'close', { from: p });
         g.cam.frame(p, 'medium', { from: s }); p.play('cough', { dur: 0.8 }); await g.wait(0.5);
@@ -242,7 +242,7 @@ export default {
         await scene(g, ['resolve.1', 'resolve.2', 'resolve.3', () => { d.play('rear'); g.sound('whinny', { vol: 0.5 }); }, 'resolve.4'], { '*': ['medium', 'close', 'two'] });
         s.turn(p); await line(g, 'resolve.5', 'medium', { from: s });
         // Gingy on the sill, the palace glittering behind.
-        const SILLC = { pos: [0.5, 1.35, 5.2], look: [0.6, 1.2, 6.3], fov: 40 };
+        const SILLC = { pos: [0.45, 1.3, 5.9], look: [0.6, 1.2, 6.9], fov: 40 };
         gi.turn(s, true);
         await scene(g, ['resolve.6'], { gingy: SILLC }, { look: false });
         g.music('none', { fade: 0.8 }); s.turn(gi); s.lookAt(gi); s.emote('sly');
@@ -252,7 +252,7 @@ export default {
       await K.press(g, 'Share your brilliant idea');
       await g.cinema(async () => {
         g.music('scheme', { level: 0.6 });
-        const SILLC = { pos: [0.5, 1.35, 5.2], look: [0.6, 1.2, 6.3], fov: 40 };
+        const SILLC = { pos: [0.45, 1.3, 5.9], look: [0.6, 1.2, 6.9], fov: 40 };
         await scene(g, ['resolve.8', 'resolve.9'], { gingy: SILLC, shrek: 'close' });
         push(g, s.at(0.2, 1.7, 1.5), s.eye, 4, 0.3, { fov: 32 }); await say(g, 'resolve.10');
         g.sound('thunder'); g.flash(0.5, [0.8, 0.85, 1]); await g.wait(0.6);

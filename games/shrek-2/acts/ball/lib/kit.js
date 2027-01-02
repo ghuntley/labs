@@ -3,6 +3,7 @@ import { mix, offset, yawTo, flatDist, dist } from '../../../core/math.js';
 import * as audioExtra from '../../../audio/extra.js';
 import { T, ease } from './tuning.js';
 import { MODELS } from './models.js';
+import { LOOKS } from '../stages/court.js';
 export * from '../../../core/math.js';
 export { T, ease };
 
@@ -256,10 +257,11 @@ export const hand = (a, r = 0.25, u = 0.6, f = 0.2) => () => a.at(r * a.k, a.hei
 export function court(g, o = {}) {
   const rig = g.prop('rig'), mood = o.mood || 'ball';
   Object.assign(rig.data, { mood, show: o.show ?? (mood === 'party' ? 1 : 0), clock: o.clock ?? 30, pulse: 0, spot: null });
-  if (mood === 'party') { g.light('party'); g.ambience('party'); }
-  if (mood === 'after') { g.light('moonlit'); g.ambience('palace_night'); }
+  g.light(...LOOKS[mood]);
+  if (mood === 'party') g.ambience('party');
+  if (mood === 'after') g.ambience('palace_night');
   g.prop('doors').set({ state: o.doors ?? 1 });
-  const C = { rig, set(k, v) { rig.data[k] = v; }, pulse() { rig.data.pulse = 1; } };
+  const C = { rig, set(k, v) { if (k === 'mood' && v !== rig.data.mood) g.light(...LOOKS[v], 1.2); rig.data[k] = v; }, pulse() { rig.data.pulse = 1; } };
   g.every(dt => { if (rig.data.pulse > 0) rig.data.pulse = Math.max(0, rig.data.pulse - dt * 3); });
   if (o.crowd !== false && mood !== 'after') {
     const m = o.crowdMood || (mood === 'party' ? 'dance' : 'idle'), n = o.n || 1;

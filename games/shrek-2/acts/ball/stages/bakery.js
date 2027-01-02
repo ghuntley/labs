@@ -1,43 +1,64 @@
 // The Muffin Man's bakery on Drury Lane. North is -Z.
-// Lane and front garden z 6..34. Shop x -6..6, z -4..6 with the front door at (0,6).
-// Behind it the great bakehouse x -14..14, z -30..-4.3, 16 m tall: mixing vat in the middle,
-// the giant oven in the north wall, stores along both sides.
-import { B, inv, walls, post, block, N, S, E, W } from './geo.js';
+// Lane and front garden z 6..34 with an arched gate at z=15. Shop x -4.2..4.2, z -4..6 with the front door at (0,6).
+// Behind it the great bakehouse x -14..14, z -34..-4.3: mixing vat in the middle,
+// the giant oven across the north end (mouth at z=-27), stores along both sides.
+import { B, inv, walls, post, block, rectOut, N, S, E, W } from './geo.js';
+import { smooth } from '../../../core/math.js';
 
-export const BAKE = { vat: [0, -15, 3.2, 1.6], oven: [0, -30], tray: [0, -23] };
+export const BAKE = { shop: 4.2, gate: 15, vat: [0, -15, 3.2, 1.6], oven: -27, tray: -23.6, back: -34, h: 14, bellows: [10.8, -26.5], mill: [13.5, 13, -9.5], stacks: [[-0.6, 19, -12], [1.6, 20, -13]], drops: [-1.05, 0.2, 1.45] };
+
+// The bakery sits on a knoll; the country falls away around it.
+const ramp = (a, b, v) => smooth((v - a) / (b - a));
+export function terrain(x, z) {
+  const d = rectOut(x, z, -14, -36, 17, 36);
+  if (d <= 0) return 0;
+  return -7 * ramp(1, 30, d) + 34 * ramp(50, 240, d) + ramp(0, 40, d) * (2.5 * Math.sin(x * 0.07 + z * 0.05) + 1.5 * Math.sin(z * 0.13 - x * 0.09));
+}
+
+// Lighting inside the bakehouse.
+export const INSIDE = ['forge', { interior: true, sun: { dir: [0.35, 0.8, 0.45], color: '#ffc890', intensity: 1.5, shadow: 0.6 },
+  ambient: { color: '#c0a088', intensity: 0.42, ground: '#6a4a30' }, fog: { color: '#3e2c22', density: 0.008, max: 0.5, start: 6, falloff: 0.01 },
+  fill: { color: '#ffd8b8', intensity: 0.4 }, rim: { color: '#ffa060', intensity: 0.8 }, haze: 0.7, vol: 0.5, shadowRange: 30, wind: [0.1, 0, 0.1] }];
 
 export default {
-  id: 'bal-bakery', lighting: 'night', ambience: 'bakery', floor: 0, surface: 'wood', bounds: [-16, -2, -32, 16, 30, 36],
-  surfaceAt: (x, z) => (z > 6 ? (Math.abs(x) < 1.5 ? 'dirt' : 'grass') : z < -4 ? 'stone' : 'wood'),
+  id: 'bal-bakery', lighting: 'night', ambience: 'bakery', floor: 0, surface: 'wood', bounds: [-16, -2, -36, 16, 30, 36],
+  surfaceAt: (x, z) => (z > 6 ? (Math.abs(x) < 1.5 ? 'stone' : 'grass') : z < -4 ? 'stone' : 'wood'),
   solids: [
-    ...walls(-6, -4, 6, 6, 4.5, { surface: 'wood', doors: [{ side: 's', at: 0, w: 2.2, h: 3 }, { side: 'n', at: 0, w: 3.4, h: 3.6 }] }),
-    ...walls(-14, -30, 14, -4.3, 16, { t: 0.5, doors: [{ side: 's', at: 0, w: 3.4, h: 3.6 }] }),
+    ...walls(-BAKE.shop, -4, BAKE.shop, 6, 4.2, { surface: 'wood', doors: [{ side: 's', at: 0, w: 2.2, h: 3 }, { side: 'n', at: 0, w: 3.4, h: 3.6 }] }),
+    ...walls(-14, BAKE.back, 14, -4.3, BAKE.h, { t: 0.5, doors: [{ side: 's', at: 0, w: 3.4, h: 3.6 }] }),
     // shop counter and shelves
-    block(-3.6, 0.5, 1, 1, 5, { surface: 'wood', tag: 'counter', cam: false }), B(5.3, 0, -3.5, 6, 3, 5, { surface: 'wood', tag: 'shelf' }), B(-6, 0, -3.5, -5.4, 3, 5, { surface: 'wood', tag: 'shelf' }),
+    block(-2.6, 0.5, 0.9, 1, 4.4, { surface: 'wood', tag: 'counter', cam: false }), B(3.6, 0, -3.5, 4.2, 3, 5, { surface: 'wood', tag: 'shelf' }),
     // bakehouse
     post(0, -15, 3.2, 1.6, { surface: 'wood', tag: 'vat', cam: false }),
-    B(-9, 0, -30, 9, 12, -27, { tag: 'oven' }),
+    B(-9, 0, BAKE.back, 9, 14, BAKE.oven, { tag: 'oven' }),
+    B(-5, 0, BAKE.tray - 2.9, 5, 0.5, BAKE.tray + 2.9, { id: 'tray', tag: 'tray', surface: 'metal', cam: false }),
     B(-14, 0, -24, -12.6, 5, -8, { surface: 'wood', tag: 'racks' }), B(12.6, 0, -24, 14, 5, -8, { surface: 'wood', tag: 'racks' }),
     block(8, -9, 4, 1, 1.6, { surface: 'wood', tag: 'bench', cam: false }), block(-8, -9, 4, 1, 1.6, { surface: 'wood', tag: 'bench', cam: false }),
-    post(10.5, -25.5, 1, 1.6, { surface: 'metal', tag: 'bellows', cam: false }),
+    post(BAKE.bellows[0], BAKE.bellows[1], 1.1, 1.6, { surface: 'wood', tag: 'bellows', cam: false }),
+    B(-14, 0, -34, -9, 4, -28.5, { tag: 'stores' }), B(9, 0, -34, 14, 4, -29, { tag: 'stores' }),
     // garden
-    inv(-12, -1, 6, -11, 6, 36), inv(11, -1, 6, 12, 6, 36), inv(-12, -1, 34, 12, 6, 35), inv(-12, -1, 5.5, -6, 6, 6.3), inv(6, -1, 5.5, 12, 6, 6.3),
-    post(-3, 20, 0.15, 3, { tag: 'signpost', cam: false }),
+    inv(-12, -1, 6, -11, 6, 36), inv(11, -1, 6, 12, 6, 36), inv(-12, -1, 34, 12, 6, 35), inv(-12, -1, 5.5, -BAKE.shop, 6, 6.3), inv(BAKE.shop, -1, 5.5, 12, 6, 6.3),
+    post(-2.3, BAKE.gate, 0.5, 3, { tag: 'pier' }), post(2.3, BAKE.gate, 0.5, 3, { tag: 'pier' }),
+    post(-6.2, 21, 0.15, 4, { tag: 'signpost', cam: false }), block(-7.8, 12.5, 1, 1, 1.2, { tag: 'bin', surface: 'wood', cam: false }),
   ],
   marks: {
-    start: [0, 0, 28, N], lane: [0, 0, 20, N], step: [0, 0, 7.6, N], doorway: [0, 0, 5, S], shop: [0, 0, 1, N], counter: [-3.6, 1, 0.5, E],
+    start: [0, 0, 29, N], lane: [0, 0, 20, N], step: [0, 0, 7.6, N], doorway: [0, 0, 5, S], shop: [0, 0, 1, N], counter: [-2.6, 1, 0.5, E],
     hall: [0, 0, -7, N], vat: [0, 0, -10.8, N], vat_e: [4.2, 0, -15, W], vat_w: [-4.2, 0, -15, E], perch: [-7, 1, -9, E],
     flour: [-11.5, 0, -12, W], butter: [-11.5, 0, -20, W], spice: [11.5, 0, -13, E], sugar: [11.5, 0, -20, E], sweets: [8, 0, -10.6, S],
-    tray: [0, 0, -21.5, N], oven: [0, 0, -25.5, N], bellows: [10.5, 0, -23.6, N],
+    tray: [0, 0, -19.9, N], oven: [6.5, 0, -25.5, N], bellows: [10.8, 0, -24.6, N],
   },
   props: {
     door: { kind: 'door', pos: [0, 0, 6.15], size: [2.2, 3, 0.12], state: 0 },
     dough: { kind: 'dough', pos: [0, 1.3, -15], size: [5.6, 0.6, 5.6], state: 0 },
     spoon: { kind: 'bigspoon', pos: [0, 1.2, -15], size: [0.4, 6, 0.4], state: 0 },
-    tray: { kind: 'tray', pos: [0, 0, -24], size: [10, 0.4, 5], state: 0 },
-    oven: { kind: 'ovendoor', pos: [0, 0, -26.9], size: [12, 8, 0.4], state: 0 },
+    // tray state: 0 empty, 0.5 dough, then one gumdrop per sixth
+    tray: { kind: 'tray', pos: [0, 0, BAKE.tray], size: [10, 0.5, 5.8], state: 0 },
+    oven: { kind: 'ovendoor', pos: [0, 0, BAKE.oven], size: [12, 10, 0.4], state: 0 },
   },
-  emitters: [{ fx: 'fireflies', pos: [0, 1.5, 20], size: 16 }, { fx: 'heat_haze', pos: [0, 4, -26], size: 8 }, { fx: 'dust_motes', pos: [0, 5, -16], size: [20, 8, 20] }],
-  env: { interior: false, reverb: 'hall' },
+  emitters: [{ fx: 'fireflies', pos: [0, 1.5, 22], size: 16 }, ...BAKE.stacks.map(pos => ({ fx: 'chimney', pos, scale: 1.5 })), { fx: 'dust_motes', pos: [0, 5, -16], size: [20, 8, 20] }],
+  env: { interior: false, reverb: 'hall', autoLights: false, sun: { dir: [-0.5, 0.6, 0.6], color: '#9ab0ff', intensity: 1.8 },
+    sky: { top: '#0a1230', mid: '#1a2a58', horizon: '#34487a', clouds: 0.7, cloudColor: '#5a6a9a', cloudShade: '#141c3a', moonDir: [-0.55, 0.4, -0.75], moonSize: 5 },
+    ambient: { color: '#6a80c8', intensity: 0.42 }, fog: { color: '#24325a', density: 0.006, falloff: 0.03, start: 15 }, rim: { color: '#90b0ff', intensity: 1 }, wind: [0.8, 0, 0.3], shadowRange: 40 },
+  assets: ['assets/ball/bakery.glb'],
   view: () => import('../view/bakery.js'),
 };

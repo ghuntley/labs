@@ -28,6 +28,7 @@ export default {
     ...TOWERS.map(([x, z, r]) => post(x, z, r, 40, { y: -10, tag: 'tower' })),
     // parapet
     B(-80, M.wallH, -0.8, 80, M.wallH + 1.2, 0, { tag: 'parapet', cam: false }),
+    post(-6.5, M.span + 1, 1.3, 5, { tag: 'post' }), post(6.5, M.span + 1, 1.3, 5, { tag: 'post' }),
     // bridge deck and the raised leaf
     B(-5, -1, 0, 5, 0, M.span + 0.5, { id: 'deck', off: true, surface: 'wood', tag: 'deck' }),
     inv(-5, 0, -0.2, 5, M.gateH, 0.6, { id: 'leaf' }),
@@ -49,11 +50,13 @@ export default {
   },
   props: {
     bridge: { kind: 'bridge', pos: [0, 0, 0], size: [10, 16, 1], state: 0 },
-    vat: { kind: 'vat', pos: [0, M.wallH, -2], size: [6, 4, 4], state: 0 },
+    vat: { kind: 'vat', pos: [0, M.wallH, -2], size: [5, 4, 3.5], state: 0 },
     winchwheel: { kind: 'winch', pos: [9, 1.4, -16], size: [3, 2, 2], state: 0 },
     ...Object.fromEntries(CATAPULTS.map((p, i) => ['cat' + i, { kind: 'catapult', pos: p, yaw: S, size: [4, 5, 6], surface: 'wood', breakable: false }])),
   },
-  emitters: [{ fx: 'torch', pos: [-6.5, 6, 1.8] }, { fx: 'torch', pos: [6.5, 6, 1.8] }, { fx: 'fog', pos: [0, -4, 8], size: [100, 3, 14] }],
-  env: { reverb: 'outdoor', sun: { dir: [-0.5, 0.6, 0.6] }, wind: [1, 0, 0.4] },
+  emitters: [{ fx: 'fire', pos: [-6.5, 6, 17], scale: 1.2 }, { fx: 'fire', pos: [6.5, 6, 17], scale: 1.2 }, { fx: 'steam', pos: [0, 24, -2], scale: 2 }],
+  env: { reverb: 'outdoor', autoLights: false, sun: { dir: [-0.55, 0.55, 0.6], color: '#9fb4ff', intensity: 1.9 }, sky: { top: '#0a1230', mid: '#1a2a58', horizon: '#34487a', clouds: 0.6, cloudColor: '#5a6a9a', cloudShade: '#141c3a', moonDir: [0.45, 0.4, -0.8], moonSize: 6 },
+    ambient: { color: '#6a80c8', intensity: 0.42 }, fog: { color: '#24325a', density: 0.0022, falloff: 0.015, start: 30 }, rim: { color: '#90b0ff', intensity: 1 }, wind: [1, 0, 0.4], shadowRange: 90 },
+  assets: ['assets/ball/moat.glb'],
   view: () => import('../view/moat.js'),
 };

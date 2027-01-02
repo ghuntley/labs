@@ -171,20 +171,26 @@ export function analyzeArrays(pos, nrm, uv, idx, scale = 1) {
   for (let t = 0; t < nt; t++) if (strip[t]) for (let k = 0; k < 3; k++) { const v = idx[t * 3 + k]; form[v * 4 + 1] = 1; edge.fill(0, v * 4, v * 4 + 4); }
 
   // curvature of smooth surfaces
-  const cs = new Float32Array(nv), cw = new Float32Array(nv);
+  const cs = new Float32Array(nv), cw = new Float32Array(nv), bad = new Uint8Array(nv);
   for (let t = 0; t < nt; t++) {
     if (flatTri[t] || strip[t]) continue;
+    // coarsely faceted shapes with smoothed normals are not really round
+    let coarse = false;
+    for (let k = 0; k < 3; k++) { const v = idx[t * 3 + k] * 3; if (nrm[v] * fn[t * 3] + nrm[v + 1] * fn[t * 3 + 1] + nrm[v + 2] * fn[t * 3 + 2] < 0.94) coarse = true; }
+    if (coarse) for (let k = 0; k < 3; k++) bad[weld[idx[t * 3 + k]]] = 1;
     for (let e = 0; e < 3; e++) {
       const a = idx[t * 3 + e], b = idx[t * 3 + ((e + 1) % 3)];
       const dx = pos[b * 3] - pos[a * 3], dy = pos[b * 3 + 1] - pos[a * 3 + 1], dz = pos[b * 3 + 2] - pos[a * 3 + 2], d2 = dx * dx + dy * dy + dz * dz;
       if (d2 < 1e-14) continue;
       const k = ((nrm[b * 3] - nrm[a * 3]) * dx + (nrm[b * 3 + 1] - nrm[a * 3 + 1]) * dy + (nrm[b * 3 + 2] - nrm[a * 3 + 2]) * dz) / d2;
-      cs[a] += k; cw[a]++; cs[b] += k; cw[b]++;
+      // weight toward the direction of greatest bend, so cylinders keep their true radius
+      const wgt = 0.15 + Math.min(1, Math.abs(k) * Math.sqrt(d2) * 8);
+      cs[a] += k * wgt; cw[a] += wgt; cs[b] += k * wgt; cw[b] += wgt;
     }
   }
   for (let i = 0; i < nv; i++) if (cw[i] && !form[i * 4 + 1]) {
     const k = cs[i] / cw[i], km = k * unit; // per metre
-    form[i * 4] = k;
+    form[i * 4] = bad[weld[i]] ? 0 : k;
     // tight convex rounding on dense meshes reads as a worn edge; hollows gather dirt
     form[i * 4 + 1] = Math.min(1, Math.max(0, (km - 12) / 30));
     form[i * 4 + 2] = Math.min(1, Math.max(0, (-km - 3) / 15));

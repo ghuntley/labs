@@ -3,18 +3,22 @@ import * as THREE from '../vendor/three.module.min.js';
 import { clone } from '../vendor/addons/utils/SkeletonUtils.js';
 import { analyze, needsMetricUv, metricUv, boxUv } from './geometry.js';
 import { resolveId } from './materials.js';
+import { swayDepth } from './surface.js';
 
 const S = new THREE.Vector3();
 const libId = name => (name && /^lib_/i.test(name) ? name.slice(4).split(/__|\./)[0] : null);
 const under = (n, re) => { for (let o = n; o; o = o.parent) if (re.test(o.name)) return o; return null; };
 const flag = (n, k) => { for (let o = n; o; o = o.parent) if (o.userData?.[k] !== undefined) return o.userData[k]; return undefined; };
 
+let adopt = null;
+export const setAdopter = fn => { adopt = fn; };
+
 // Brings one mesh in line with what its material expects.
 export function prepare(mesh, q, budget) {
   const g = mesh.geometry; if (!g || !g.attributes.position || mesh.userData.gfx) return;
   const ms = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
   let lib = false, form = false;
-  for (const m of ms) { const f = m?.s2?.f; if (!f) continue; if (f.lib) lib = true; if (f.form) form = true; }
+  for (const m of ms) { if (m && !m.s2 && m.userData?.lib && m.userData.params && adopt) adopt(m); const f = m?.s2?.f; if (!f) continue; if (f.lib) lib = true; if (f.form) form = true; if (f.sway && ms.length === 1 && !mesh.customDepthMaterial && !mesh.isSkinnedMesh) mesh.customDepthMaterial = swayDepth(m); }
   if (!lib && !form) return;
   if (mesh.isSkinnedMesh || mesh.isBatchedMesh) { if (lib && needsMetricUv(g) && !g.attributes.uv) mesh.geometry = metricUv(g); return; }
   mesh.getWorldScale(S);

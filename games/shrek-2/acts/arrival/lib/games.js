@@ -22,7 +22,7 @@ export function game(g, def) {
 export function strike(g, o = {}) {
   const Q = T.gauge, n = o.n || 3, a = o.action || 'act';
   const place = (s) => { s.c = g.rand.range(0.3, 0.75); };
-  return game(g, { kind: o.kind || 'strike', buttons: [a], labels: { [a]: o.label || 'Hit' },
+  return game(g, { kind: o.kind || 'strike', stick: false, buttons: [a], labels: { [a]: o.label || 'Hit' },
     state: { text: o.text || `Press {${a}} in the green`, k: 0, miss: 0, ph: 0, v: 0, c: 0.6, wait: 0, pips: [0, n], gauges: [{ label: o.gauge || '', v: 0, lo: 0, hi: 1 }], cues: o.cues },
     init: place,
     update: (s, dt, g, i) => {
@@ -62,7 +62,7 @@ export function crank(g, o = {}) {
 // Hold to build power, release inside the zone. o: { text, label, update(v), onWeak, n }
 export function charge(g, o = {}) {
   const Q = T.charge, a = o.action || 'act', n = o.n || 1;
-  return game(g, { kind: o.kind || 'charge', buttons: [a], labels: { [a]: o.label || 'Hold' }, tap: false,
+  return game(g, { kind: o.kind || 'charge', stick: false, buttons: [a], labels: { [a]: o.label || 'Hold' }, tap: false,
     state: { text: o.text || `Hold {${a}} and let go in the green`, v: 0, dir: 1, on: false, k: 0, miss: 0, gauges: [{ label: o.gauge || 'Power', v: 0, lo: Q.zoneLo, hi: Q.zoneHi, fill: true }], pips: n > 1 ? [0, n] : null, cues: o.cues },
     update: (s, dt, g, i) => {
       const grow = (wide(g) - 1) * 0.1 + s.miss * 0.06, lo = clamp(Q.zoneLo - grow, 0.3, 0.8), hi = clamp(Q.zoneHi + grow, 0.8, 1), b = s.gauges[0];
@@ -330,7 +330,7 @@ export async function sneak(g, o) {
   g.hint('{sneak} to tiptoe. Stay out of the lit cones.', 6);
   for (const leg of [].concat(Array.isArray(o.to) && typeof o.to[0] === 'number' ? [o.to] : o.to)) await g.reach(leg, { text: o.text || 'Sneak past', r: o.r || 1.5 });
   live = false; stop(); g.meter(null); if (g.ui.overlay === ov) g.overlay(null); p.crouch = false; for (const w of W) if (w.path) w.a.halt();
-  g.score(Math.max(50, 200 - caught * 50)); return { won: true, score: clamp(1 - caught * 0.25), caught };
+  g.score(Math.max(50, 200 - caught * 50)); g.feat?.(1 - caught * 0.25); return { won: true, score: clamp(1 - caught * 0.25), caught };
 }
 
 // ---------------------------------------------------------------- herding
@@ -402,7 +402,7 @@ export function fly(g, v, o) {
 // A meter drains; hold to recover, but holding too long overheats. Pokes arrive on a schedule. o: { dur, pokes:[[t,fn]], }
 export function nerve(g, o = {}) {
   const Q = T.calm, dur = o.dur || 14, pokes = [...(o.pokes || [])];
-  return game(g, { kind: o.kind || 'nerve', buttons: ['act'], labels: { act: o.label || 'Breathe' }, tap: false,
+  return game(g, { kind: o.kind || 'nerve', stick: false, buttons: ['act'], labels: { act: o.label || 'Breathe' }, tap: false,
     state: { text: o.text || 'Hold {act} to keep calm. Let go before you run out of breath.', v: 0.7, br: 1, tired: false, low: 0, gauges: [{ label: o.gauge || 'Patience', v: 0.7, color: C.green }, { label: o.gauge2 || 'Breath', v: 1, color: C.blue }], cues: o.cues },
     update: (s, dt, g, i) => {
       while (pokes.length && pokes[0][0] <= s.t) { pokes.shift()[1](s); s.v -= Q.pokeCost * press(g); }

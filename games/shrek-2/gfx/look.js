@@ -95,26 +95,45 @@ export function measured(id) {
   const span = (m.p90 - m.p10) / Math.max(m.luma, 20);
   return {
     // the reference frames run dark; keep their order but lift the low end so play stays readable
-    target: 34 + m.luma * 0.82,
-    saturation: clamp(1.04 + (m.sat - 0.48) * 0.4, 0.9, 1.14),
-    contrast: clamp(1.06 + (span - 1.3) * 0.08, 1.02, 1.14),
-    shade: soft(m.shade, 0.15), high: soft(m.high, 0.18),
-    lift: clamp((m.p10 - 20) / 255 * 0.15, 0, 0.015),
+    target: 40 + m.luma * 0.78,
+    saturation: clamp(1.0 + (m.sat - 0.5) * 0.3, 0.9, 1.08),
+    chroma: clamp(m.sat + 0.04, 0.3, 0.72),
+    contrast: clamp(1.13 + (span - 1.3) * 0.08, 1.08, 1.2),
+    shade: soft(m.shade, 0.1), high: soft(m.high, 0.12),
+    lift: clamp((m.p10 - 30) / 255 * 0.08, 0, 0.006),
   };
 }
 
-export function resolve(id, env = {}, over = {}) {
+// Scene-linear mean that displays at about `target` (0..255).
+export const sceneLevel = target => { const t = target / 255; return untone(t <= 0.04045 ? t / 12.92 : ((t + 0.055) / 1.055) ** 2.4); };
+function balance(P, target) {
+  const energy = num(P.ambient.intensity, 0.5) * luma(mix3(norm3(linear(P.ambient.color)), [1, 1, 1], 0.3)) + num(P.sun.intensity, 3) * luma(mix3(linear(P.sun.color), [1, 1, 1], 0.15)) / Math.PI * 0.5;
+  const typical = P.interior ? 0.3 : 0.2; // share of that energy a typical frame returns
+  return clamp((sceneLevel(target) / (energy * typical)) ** 0.85, 0.3, 1.6);
+}
+
+// `home` is the stage's own lighting id. `env` was written for it; when a scene calls for a preset of the
+// other sort (stepping out of the tavern into moonlight, or into a bakehouse from the street) the preset decides.
+export function resolve(id, env = {}, over = {}, home = null) {
   const base = PRESETS[id] || PRESETS.day;
-  const E = tidy(env), O = tidy(over);
-  let P = mergeLook(base, E); P = mergeLook(P, O);
+  const E = tidy(env), O = tidy(over), H = PRESETS[home];
+  if (H && H !== base && !!H.interior !== !!base.interior) {
+    delete E.interior; delete E.hdri; delete E.fog; delete E.ambient; delete E.rim; delete E.fill; delete E.bounce; delete E.vol; delete E.dapple; E.grade = {};
+    if (E.sun) { E.sun = { ...E.sun }; for (const k of ['color', 'intensity', 'shadow', 'soft']) delete E.sun[k]; }
+    if (E.sky && !E.sky.preset) { const { moonDir, moonSize, sunDir } = E.sky; E.sky = { ...(moonDir ? { moonDir } : {}), ...(moonSize ? { moonSize } : {}), ...(sunDir ? { sunDir } : {}) }; }
+  }
+  // An outdoor preset asked for inside a room: the weather stays outside.
+  let B0 = base;
+  if ((O.interior ?? E.interior) && !base.interior) B0 = { ...base, wet: 0, snow: 0, dapple: 0, rays: 0, vol: Math.min(base.vol, 0.6), wind: 0.15, lightning: base.lightning * 0.5, fog: { ...base.fog, density: Math.min(base.fog.density, 0.008), max: 0.5 } };
+  let P = mergeLook(B0, E); P = mergeLook(P, O);
   if ((O.sun?.az !== undefined || O.sun?.el !== undefined) && !O.sun.dir) P.sun = { ...P.sun, dir: null };
   const interior = !!P.interior;
 
   // sky: interiors borrow the sky of an outdoor preset
-  let S = P.sky, skySun = P.sun;
-  const borrow = S.preset || (base.interior ? (O.outside || E.outside || base.outside) : null);
+  let S = P.sky, skySun = P.sun, skyOf = base;
+  const borrow = S.preset || (base.interior ? (O.outside || E.outside || (H && !H.interior && home !== 'neutral' ? home : base.outside)) : null);
   if (borrow && PRESETS[borrow]) {
-    const B = PRESETS[borrow];
+    const B = skyOf = PRESETS[borrow];
     S = { ...B.sky, ...E.sky, ...O.sky };
     skySun = { ...B.sun };
   }
@@ -125,17 +144,30 @@ export function resolve(id, env = {}, over = {}) {
     hor = S.horizon && (O.sky?.horizon || E.sky?.horizon) ? seen(S.horizon, gain) : c;
     top = (O.sky?.top || E.sky?.top || S.zenith) ? seen(S.zenith || S.top, gain) : mul(c, 0.6);
     mid = (O.sky?.mid || E.sky?.mid) ? seen(S.mid, gain) : mix3(hor, top, 0.5);
-  } else { top = seen(S.zenith || S.top, gain); hor = seen(S.horizon, gain); mid = S.mid ? seen(S.mid, gain) : mix3(hor, top, 0.5); }
+  } else {
+    top = seen(S.zenith || S.top, gain); hor = seen(S.horizon, gain);
+    const own = { ...E.sky, ...O.sky }, given = (own.top || own.zenith || own.horizon) && !own.mid;
+    mid = S.mid && !given ? seen(S.mid, gain) : mix3(hor, top, 0.5);
+  }
 
-  const sunDir = unit(vec(P.sun.dir) || dirFrom(num(P.sun.az, 35), num(P.sun.el, 45)));
-  const sunC = mix3(linear(P.sun.color), [1, 1, 1], 0.15), sunI = num(P.sun.intensity, 3);
+  let sunDir = unit(vec(P.sun.dir) || dirFrom(num(P.sun.az, 35), num(P.sun.el, 45)));
+  // A stage fixes where the light comes from; a low-sun preset still brings it down toward the horizon.
+  if (vec(E.sun?.dir) && !vec(O.sun?.dir) && !interior && base.sun.el <= 18 && E.sun.keep !== true) {
+    const flat = Math.hypot(sunDir[0], sunDir[2]), el = Math.asin(clamp(sunDir[1], -1, 1)) * 180 / Math.PI;
+    if (flat > 0.1 && el > base.sun.el + 6) sunDir = dirFrom(Math.atan2(sunDir[0], sunDir[2]) * 180 / Math.PI, base.sun.el + 3);
+  }
+  const sunC = mix3(linear(P.sun.color), [1, 1, 1], interior ? 0.25 : 0.15);
+  // Presets are balanced so that a typical scene lands near the brightness measured in the film.
+  // The balance comes from the preset alone, so overrides keep their relative effect.
+  const M0 = measured(base.grade.from || id), goal = base.grade.target ?? M0?.target, bal = base.balance ?? (goal ? balance(base, goal) : 1);
+  const sunI = num(P.sun.intensity, 3) * bal;
   // the disc in the sky follows the key light unless told otherwise
   let discDir = vec(S.sunDir) ? unit(vec(S.sunDir)) : borrow && !vec(P.sun.dir) ? dirFrom(skySun.az, skySun.el) : sunDir;
   const moon = num(S.moon, 0);
   const moonDir = vec(S.moonDir) ? unit(vec(S.moonDir)) : discDir;
   const keyDir = sunDir[1] < 0.12 ? unit([sunDir[0], Math.max(0.12, 0.2 * Math.hypot(sunDir[0], sunDir[2])), sunDir[2]]) : sunDir;
 
-  const A = P.ambient, ambC = mix3(norm3(linear(A.color)), [1, 1, 1], 0.25), ambI = num(A.intensity, 0.5);
+  const A = P.ambient, ambC = mix3(norm3(linear(A.color)), [1, 1, 1], 0.3), ambI = num(A.intensity, 0.5) * bal;
   const amb = mul(ambC, ambI), groundAlb = linear(A.ground || '#706050');
   const sunL = mul(sunC, sunI);
   const lit = [0, 1, 2].map(i => groundAlb[i] * (sunL[i] * Math.max(keyDir[1], 0.2) / Math.PI + amb[i]));
@@ -145,7 +177,11 @@ export function resolve(id, env = {}, over = {}) {
   const fill = mul(linear(P.fill.color), num(P.fill.intensity, 0.25) * scale);
 
   const F = P.fog, fogC = F.color !== undefined && srgb(F.color) ? seen(F.color) : mul(hor, 0.95);
-  const G = P.grade, M = measured(G.from || id) || { target: 90, saturation: 1, contrast: 1, shade: [1, 1, 1], high: [1, 1, 1], lift: 0 };
+  const G = P.grade, M = measured(G.from || id) || { target: 90, saturation: 1, chroma: 0, contrast: 1, shade: [1, 1, 1], high: [1, 1, 1], lift: 0 };
+  // the moon stands in for the sun unless the preset itself shows both
+  const both = !!skyOf.sky.moonDir || (!!vec(S.sunDir) && !!vec(S.moonDir));
+  const ownFog = O.fog?.color !== undefined || E.fog?.color !== undefined;
+  const farC = interior && !ownFog ? (borrow && skyOf.fog.color ? seen(skyOf.fog.color) : mul(hor, 0.95)) : fogC;
   const w = num(G.warmth, 0);
   const g3 = (v, d) => (Array.isArray(v) ? v : v !== undefined ? norm3(linear(v)) : d);
   const gainC = g3(G.gain, [1, 1, 1]);
@@ -156,22 +192,22 @@ export function resolve(id, env = {}, over = {}) {
   const clouds = num(S.clouds, 0.3);
 
   return {
-    id: PRESETS[id] ? id : 'day', interior, hdri: HDRI[P.hdri] ? P.hdri : base.hdri, skyOff: !!S.off, shadowRange: num(P.shadowRange ?? P.sun.range, 0),
-    dir: keyDir, sun: sunL, shadow: clamp(num(P.sun.shadow, 1)), soft: num(P.sun.soft, 1.6),
-    discDir, disc: moon > 0 && !S.moonDir ? 0 : num(skySun.disc, 1) * (S.sun === false ? 0 : 1), discSize: num(S.sunSize ?? skySun.size, 1.6) * Math.PI / 180,
+    id: PRESETS[id] ? id : 'day', interior, hdri: HDRI[P.hdri] ? P.hdri : base.hdri, skyOff: !!S.off, shadowRange: num(P.shadowRange ?? P.sun.range, 0), shadowReach: num(P.sun.reach, 0),
+    dir: keyDir, sun: sunL, shadow: clamp(num(interior && !base.interior && O.sun?.shadow === undefined && E.sun?.shadow === undefined ? 0.8 : P.sun.shadow, 1)), soft: num(P.sun.soft, 1.6),
+    discDir, disc: moon > 0 && !both ? 0 : num(skySun.disc, 1) * (S.sun === false ? 0 : 1), discSize: num(S.sunSize ?? skySun.size, 1.6) * Math.PI / 180,
     discC: norm3(linear(skySun.color)), glowC: seen(S.glow, gain), glow: num(S.glowStrength ?? skySun.glow, 0.5), glowSize: num(S.glowSize, 1),
     top, mid, hor, ground: seen(S.ground, gain), stars: num(S.stars, 0), moon, moonDir, moonSize: num(S.moonSize, 5) * Math.PI / 180,
     clouds, cloudC: seen(S.cloudColor, gain), cloudS: seen(S.cloudShade, gain), cloudScale: num(S.cloudScale, 1), cirrus: num(S.cirrus, 0.2),
     amb, groundLit: lit, hdriMix: num(A.hdriMix, 0.5), bounce, rim, fill,
-    fogC, fogD: dens, fogFall: num(F.falloff, 0.015), fogH: num(F.height, 0), fogMax: num(F.max, 0.92), fogStart: num(F.start, 5),
+    fogC, farC, indoors: interior ? 1 : 0, fogD: dens, fogFall: num(F.falloff, 0.015), fogH: num(F.height, 0), fogMax: num(F.max, 0.92), fogStart: num(F.start, 5),
     fogSun: mul(norm3(sunC), num(F.sun, 0.5) * Math.min(1, sunI / 2.5) * Math.max(0.08, luma(fogC)) * 1.2),
     exposure: num(G.exposure, 1), sat: num(G.saturation, M.saturation), con: num(G.contrast, M.contrast), vig: num(G.vignette, 0.3),
     bloom: num(G.bloom, 0.06), thr: num(G.threshold, 1.2), grain: num(G.grain, 0.012),
     shade: g3(G.shade, M.shade), high: g3(G.high, M.high), gain: [gainC[0] * (1 + w * 0.12), gainC[1], gainC[2] * (1 - w * 0.12)],
-    lift: num(G.lift, M.lift), target: num(G.target, M.target) / 255, adapt: num(G.adapt, 0.6),
+    lift: num(G.lift, M.lift), chroma: num(G.chroma, O.grade.saturation !== undefined || E.grade.saturation !== undefined ? 0 : M.chroma), target: num(G.target, M.target) / 255, adapt: num(G.adapt, 0.6),
     vol: num(P.vol, 0.5), rays: num(P.rays, 0.3), haze: num(P.haze, 0.5), dapple: num(P.dapple, 0), wet: num(P.wet, 0), snow: num(P.snow, 0),
     age: num(P.age ?? P.weathering, 1), windX: wind[0], windZ: wind[1], lightning: num(P.lightning, 0), pulse: num(P.pulse, 0), cycle: num(P.cycle, 0),
-    tv: num(P.tv, 0), glowK: num(P.glow, 1), lamps: num(P.lamps, 1), contact: num(P.contact, 1), gi: num(P.gi, 0.6),
+    tv: num(P.tv, 0), glowK: num(P.glow, 1), lamps: num(P.lamps, 1) * (0.5 + 0.5 * Math.min(bal, 1.2)), contact: num(P.contact, 1), gi: num(P.gi, 0.6),
   };
 }
 

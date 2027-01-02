@@ -120,7 +120,7 @@ export default {
       const R = party(g), { C, d, p, s, f, q, G } = R;
       // The whole cast joins them on stage.
       const row = [s, f, q, G.wolf, G.pig, G.pig2, G.pig3, G.pinocchio, R.gi];
-      row.forEach((a, i) => { a.place([(i % 2 ? 1 : -1) * (3 + Math.floor(i / 2) * 1.5), Y, 23 + (i % 3) * 0.8, N]); a.idle('dance_party'); });
+      row.forEach((a, i) => { a.place([(i % 2 ? 1 : -1) * (3 + Math.floor(i / 2) * (i % 2 ? 1.5 : 0.9)), Y, 23.5 + (i % 3) * 0.9 + (i > 5 && !(i % 2) ? 2 : 0), N]); a.idle('dance_party'); });
       R.gi.place([0, Y, 20.5, N]);
       await g.cinema(async () => {
         shot(g, [0, 3.2, 15.5], [0, 2.5, 21.5], { fov: 45 });
