@@ -170,3 +170,39 @@ test('every effect runs with depth-projected fields', async () => {
   for (const p of fx._fx.P.live) assert.ok(Number.isFinite(p.x + p.y + p.z + p.s1));
   fx.clear(); assert.equal(fx._fx.F.live.length, 0); assert.equal(fx.stats().debris, 0);
 });
+
+test('the goal mark draws every kind of move', async () => {
+  const { fx } = await make();
+  const m = fx.goalMark(), b = { x: 0, y: 0, z: -20, w: 12, h: 10, d: 10, yaw: 0.3 };
+  for (const [key, to] of [['h', 20], ['h', 0], ['h', 4], ['z', -10], ['x', 8], ['yaw', 1]]) {
+    const h = { b, key, spec: { to }, ok: false };
+    for (let i = 0; i < 10; i++) m.userData.show(h, i / 30, i > 5);
+    h.ok = true; m.userData.show(h, 0.4, true);
+    const n = m.geometry.drawRange.count, P = m.geometry.attributes.position.array;
+    assert.ok(n > 0 && n < 6000, key);
+    for (let i = 0; i < n * 3; i++) assert.ok(Number.isFinite(P[i]));
+  }
+  m.material.dispose();
+});
+
+test('missiles fly, end and survive a change of scene', async () => {
+  for (const { R, fx } of [await make(), await deep('medium')]) {
+    await fx.load({ game: { scene: { beats: [{ k: 'duel' }] } } });
+    const M = fx.missiles(); fx.setGround(0);
+    const o = { id: 1, foe: true, wait: 0.5, size: 0.6 }, rock = M.rock(o), bolt = M.bolt(), ring = M.ring(), mote = M.mote();
+    const w = { p: [0, 1.2, -8], r: 0, warn: 0.3 };
+    R.world.add(rock, bolt, ring, mote); rock.position.set(0, 1.5, -10); bolt.position.set(1, 1.5, -10);
+    for (let i = 0; i < 40; i++) {
+      o.wait -= 1 / 30; if (o.wait < 0) rock.position.z += 0.4; if (i === 30) o.held = true;
+      bolt.position.z += 0.4; w.warn -= 1 / 30; if (w.warn < 0) w.r += 0.4;
+      M.moveRock(rock, o, 1 / 30, i / 30); ring.position.set(...w.p); M.moveRing(ring, w, i / 30, false); fx.update(1 / 30);
+    }
+    assert.equal(M.live.size, 4);
+    for (const g of [rock, bolt, ring, mote]) { M.drop(g); assert.equal(g.parent, null); }
+    assert.ok(fx.stats().particles > 0);
+    const r2 = M.ring(); R.world.add(r2); M.moveRing(r2, { p: [0, 50, 0], r: 20, warn: 0 }, 1, true); fx.update(1 / 30);
+    fx.clear(); assert.equal(M.live.size, 0); M.drop(r2);
+    assert.equal(fx.missiles(), M);
+    fx.dispose();
+  }
+});

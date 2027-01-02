@@ -63,6 +63,12 @@ export const TUNING = {
   auraInS: 0.35, auraOutS: 0.4, auraBreatheS: 3.2, auraMinPx: 46,
   auraLargeM: 5,          // beyond this radius a held aura gathers about the point of contact
 
+  // marks of play
+  goalOffM: 0.6,          // how far off the masonry the intended roofline is drawn
+  goalGain: 1, goalWidthPx: 6,
+  rockTrailPerS: 40, rockRim: 0.7,
+  boltSizeM: 0.55,
+
   // impact
   sparkLifeS: 0.55, sparkSpeedMs: 7,
   impactS: 0.35, impactTrauma: 0.12,

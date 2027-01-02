@@ -1,0 +1,13 @@
+[
+{"name": "homecoming_card.2", "id": "emma_robe", "lines": [["homecoming/card.2"]], "lead": 0.3, "s": {}, "view": "mid", "ang": 0.5, "dur": 2.23, "times": [0.2, 0.48, 0.75, 1.03, 1.3, 1.58, 1.85, 2.13]},
+{"name": "goodwins_explain.3", "id": "schreber", "lines": [["goodwins/explain.3"]], "lead": 0.3, "s": {"pose": "sitGround"}, "view": "mid", "ang": 0.5, "dur": 5.34, "times": [0.2, 0.92, 1.64, 2.36, 3.08, 3.8, 4.52, 5.24]},
+{"name": "interrogation_pages.5", "id": "bumstead_home", "lines": [["interrogation/pages.5"]], "lead": 0.3, "s": {}, "view": "mid", "ang": 0.5, "dur": 4.89, "times": [0.2, 0.86, 1.51, 2.17, 2.82, 3.48, 4.13, 4.79]},
+{"name": "riverside_ferry.4", "id": "emma", "lines": [["riverside/ferry.4"]], "lead": 0.3, "s": {}, "view": "mid", "ang": 0.5, "dur": 4.05, "times": [0.2, 0.74, 1.27, 1.81, 2.34, 2.88, 3.41, 3.95]},
+{"name": "limbo_warning.1", "id": "schreber", "lines": [["limbo/warning.1"]], "lead": 0.3, "s": {}, "view": "mid", "ang": 0.5, "dur": 5.85, "times": [0.2, 0.99, 1.79, 2.58, 3.37, 4.16, 4.96, 5.75]},
+{"name": "homecoming_police.6", "id": "john", "lines": [["homecoming/police.6"]], "lead": 0.3, "s": {}, "view": "mid", "ang": 0.5, "dur": 5.43, "times": [0.2, 0.93, 1.67, 2.4, 3.13, 3.86, 4.6, 5.33]},
+{"name": "walenski_past.5", "id": "walenski", "lines": [["walenski/past.5"]], "lead": 0.3, "s": {}, "view": "mid", "ang": 0.5, "dur": 4.5, "times": [0.2, 0.8, 1.4, 2.0, 2.6, 3.2, 3.8, 4.4]},
+{"name": "neptune_scar.3", "id": "karl", "lines": [["neptune/scar.3"]], "lead": 0.3, "s": {"pose": "sitWheelchair"}, "view": "mid", "ang": 0.5, "dur": 2.91, "times": [0.2, 0.57, 0.95, 1.32, 1.69, 2.06, 2.44, 2.81]},
+{"name": "dawn_meet.5", "id": "anna", "lines": [["dawn/meet.5"]], "lead": 0.3, "s": {}, "view": "mid", "ang": 0.5, "dur": 3.95, "times": [0.2, 0.72, 1.24, 1.76, 2.29, 2.81, 3.33, 3.85]},
+{"name": "rooftops_made.6", "id": "hand", "lines": [["rooftops/made.6"]], "lead": 0.3, "s": {}, "view": "mid", "ang": 0.5, "dur": 2.9, "times": [0.2, 0.57, 0.94, 1.31, 1.69, 2.06, 2.43, 2.8]},
+{"name": "seated", "id": "emma", "lines": [["limbo/song.1"]], "lead": 0.3, "s": {"pose": "sit"}, "view": "mid", "ang": 0.5, "dur": 6.6, "times": [0.2, 1.1, 2.0, 2.9, 3.8, 4.7, 5.6, 6.5]}
+]

@@ -33,6 +33,9 @@ Colours may be hex numbers, CSS strings, `THREE.Color` or linear `[r, g, b]`. Ev
   Extra options: `shape` ('rect' | 'round' | 'tub'), `depth`, `color`, `yaw`, `shore` ([x, z] toward land, `{ dir, at }` or false), `surf`, `front`, `surge` (s or false), `glow`, `caustics`, `clarity`, `mirror`.
   Extra on the handle: `heightAt(x, z)`, `contains(x, z)`, `set({ front, surge, instant })`.
 - `fx.weather(kind | null, k, { add, instant })`.
+- `fx.goalMark()` and `fx.missiles()` stand in for `goalMark` and `Missiles` of `js/view/marks.js`, with the same calls. The stage uses them by itself.
+  The goal is the intended roofline drawn just off the masonry, with corner ticks and chevrons for the way to travel. It is hidden by whatever stands in front.
+  Hurled masonry comes in six broken pieces of facade that trail grit. Bolts and waves of force are torn, refractive fronts. Tune them under "marks of play" in `tuning.js`.
 
 ## Extras
 

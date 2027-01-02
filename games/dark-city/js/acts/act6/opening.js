@@ -20,7 +20,7 @@ const lookOf = (id, shot) => { const m = BUILD[id], [name, o] = m.looks?.[shot] 
 
 export default def('opening', {
   name: 'Midnight', look: 'void', lookOpts: lookOf('sky')[1], interior: false, amb: 'space', music: 'dread',
-  env: { bake: false, reflect: false, autoFill: false, shadowRange: 30, ground: 0 },
+  env: { bake: false, reflect: false, autoFill: false, trim: false, shadowRange: 30, ground: 0 },
   ready: dress,
   mats: ['concrete', 'plaster', 'plasterWorn', 'painted', 'metal'],
 }, k => {

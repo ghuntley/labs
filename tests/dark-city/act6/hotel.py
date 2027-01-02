@@ -9,7 +9,7 @@ from common import WORK, HW, SW, WIN_R, CORNICE, ROOF, UPPER, LOWER
 from bl import *
 
 DEEP, SINK, FOOT = 12., .4, -30.
-SIGN = (HW + 1.35, CORNICE - 1.6, -.6)      # top middle of the sign
+SIGN = (HW + 1.25, CORNICE - 1.5, .2)      # top middle of the sign
 SIGN_W, SIGN_H = 1.7, 8.5
 
 
