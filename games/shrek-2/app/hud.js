@@ -142,7 +142,7 @@ export class Hud {
     [...this.tags.children].forEach((e, i) => { const a = ps[i]; vis(e, a); if (!a) return; e.style.setProperty('--c', a.data.color); e.classList.toggle('down', !a.alive); this.place(e, a.pos[0], a.pos[1] + a.height + 0.35 * Math.max(0.5, a.k), a.pos[2]); });
   }
   paint(g) {
-    const u = g.ui, s = u.overlay, a = u.game, p = s && (this.app.V.stage?.overlays?.[s.kind] || s.paint || OVERLAYS[s.kind]), d = a && (a.draw || ((a.bars || a.text || a.cursor) && drawGame)), extra = g.play?.draw;
+    const clean = this.app.clean, u = g.ui, s = clean && u.overlay?.kind === 'note' ? null : u.overlay, a = clean ? null : u.game, p = s && (this.app.V.stage?.overlays?.[s.kind] || s.paint || OVERLAYS[s.kind]), d = a && (a.draw || ((a.bars || a.text || a.cursor) && drawGame)), extra = clean ? null : g.play?.draw;
     if (!p && !d && !extra && !this.painted) return;
     const c = this.cv, r = Math.min(2, devicePixelRatio || 1), w = innerWidth, h = innerHeight;
     if (c.width !== Math.round(w * r) || c.height !== Math.round(h * r)) { c.width = Math.round(w * r); c.height = Math.round(h * r); }

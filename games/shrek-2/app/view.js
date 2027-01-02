@@ -146,7 +146,7 @@ export async function createView(canvas, o = {}) {
     fig.root.position.fromArray(a.pos); fig.root.rotation.set(a.pitch, a.yaw, a.roll, 'YXZ');
     if (a.size !== (f.size || 1)) { f.size = a.size; fig.root.scale.setScalar(a.size); }
     // Riders follow the mount's real socket.
-    if (a.mount && typeof a.mount.seat === 'string') { const m = V.figs.get(a.mount.on)?.fig; const s = m?.socket?.(a.mount.seat); if (s && !m.root.userData.noSeat) { m.root.updateMatrixWorld(true); s.getWorldPosition(fig.root.position); } }
+    if (a.mount && typeof a.mount.seat === 'string') { const m = V.figs.get(a.mount.on)?.fig; const s = m?.socket?.(a.mount.seat); if (s && !m.root.userData.noSeat) { m.root.updateMatrixWorld(true); s.getWorldPosition(fig.root.position); fig.root.position.y += a.data.lift || 0; } }
     if (f.warped !== a.warped) { f.warped = a.warped; f.an?.reset(); fig.reset?.(); }
     for (const s in f.held) if (f.held[s].id !== a.held[s]) { f.held[s].obj?.removeFromParent(); delete f.held[s]; }
     for (const s in a.held) if (!f.held[s]) { const obj = V.held(a.held[s], { char: a.char, look: a.look, height: fig.height || a.height, socket: s }); if (obj) fig.attach(s, obj); f.held[s] = { id: a.held[s], obj }; }

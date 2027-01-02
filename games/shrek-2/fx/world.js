@@ -11,30 +11,36 @@ const CRUMB = palette(['#b8742e', '#d89a50', '#8a5424']), WHITES = palette(['#ff
 // Colours of a fire: flame, cooling flame, smoke.
 export function fireOf(c) {
   if (!c) return { hot: [1, 0.55, 0.12], cool: [0.9, 0.22, 0.04], smoke: SOOT, spark: color('#ffb050'), magic: false };
-  const v = vivid(c, 1.15);
-  return { hot: v, cool: mul(vivid(hue(v, 0.06)), 0.6), smoke: mix(mul(v, 0.25), SOOT, 0.5), spark: pale(v, 0.4), magic: true };
+  // enchanted fire burns bright, with a second hue in its heart
+  const v = vivid(c, 1.1), alt = vivid(hue(v, -0.14), 1.1);
+  return { hot: v, alt, cool: mul(vivid(hue(v, 0.07)), 0.8), smoke: mix(mul(v, 0.3), [0.12, 0.12, 0.14], 0.65), spark: pale(alt, 0.4), magic: true };
 }
 
 function explode(K, e, o = {}) {
   const r = e.r, F = fireOf(e.c), s = e.radius ? clamp(lerp(e.s, e.radius / 1.6, 0.7), 0.2, 30) : e.s, R = e.radius || 1.6 * s;
   const v = sp(s), t = tm(s), ground = e.alt < R * 0.8, p = ground ? up([e.p[0], e.floor, e.p[2]], Math.max(e.alt, 0.6 * s)) : e.at('chest');
+  const M = F.magic, big = s > 2.5 ? 1.25 : 1;
   K.flash(p, F.hot, 2.6 * s, 0.4 * t, 2.6, { push: s });
   K.glow(p, pale(F.hot, 0.4), 1 * s, 0.22, { to: 1.6 * s, gain: 4, push: s });
-  K.glow(p, F.hot, 2.4 * s, 0.9 * t, { a: 0.4, gain: 1.6, push: s * 0.5 });
-  for (let i = 0, n = K.n(o.small ? 8 : 16); i < n; i++) {
-    const d = r.dir(); if (ground) d[1] = Math.abs(d[1]) * 0.9 + 0.1;
-    K.flame(add(p, d, 0.3 * s), mul(d, r.range(2, 5.5) * s / t), F.hot, r.range(0.7, 1.2) * s, r.range(0.5, 0.9) * t, { to: F.cool, drag: 4 / t, grav: -2 * v, gain: 2.5, delay: r() * 0.08, from: 0.4 });
+  K.glow(p, F.hot, 2.6 * s * big, 0.9 * t, { a: M ? 0.55 : 0.4, gain: 1.8, push: s * 0.5 });
+  for (let i = 0, n = K.n(o.small ? 8 : 18); i < n; i++) {
+    const d = r.dir(); if (ground) d[1] = Math.abs(d[1]) * 1.1 + 0.15;
+    K.flame(add(p, d, 0.3 * s), mul(d, r.range(2, 5.5) * s * big / t), M && i % 2 ? F.alt : F.hot, r.range(0.7, 1.2) * s * big, r.range(0.55, 1) * t, { to: F.cool, drag: 4 / t, grav: -2.5 * v, gain: M ? 3.6 : 2.6, add: M ? 0.75 : 0.55, delay: r() * 0.08, from: 0.4 });
+  }
+  if (ground && !o.small && s > 2) {
+    // a column of flame climbs out of a large blast
+    for (let i = 0, n = K.n(8); i < n; i++) K.flame(add(p, r.disc(0.5 * s)), [r.sym(1) * v, r.range(5, 9) * s / t, r.sym(1) * v], M && i % 2 ? F.alt : F.hot, r.range(0.7, 1.1) * s, r.range(0.6, 1) * t, { to: F.cool, drag: 3 / t, grav: -2 * v, gain: M ? 3.6 : 2.6, add: M ? 0.75 : 0.55, delay: i * 0.03 });
   }
   for (let i = 0, n = K.n(o.small ? 4 : 12); i < n; i++) {
     const d = r.dir(); if (ground) d[1] = Math.abs(d[1]) + 0.2;
-    K.puff(add(p, d, 0.5 * s), mul(d, r.range(1.5, 4) * s / t), mix(F.smoke, F.cool, 0.35), r.range(0.9, 1.5) * s, r.range(1.4, 2.4) * t, { to: F.smoke, a: 0.7, drag: 2.5 / t, grav: -1.2 * v, delay: 0.12 + r() * 0.2, fin: 0.15 });
+    K.puff(add(p, d, 0.5 * s), mul(d, r.range(1.5, 4) * s / t), mix(F.smoke, F.cool, M ? 0.2 : 0.35), r.range(0.9, 1.5) * s, r.range(1.4, 2.4) * t, { to: F.smoke, a: M ? 0.4 : 0.7, drag: 2.5 / t, grav: -1.2 * v, delay: (M ? 0.3 : 0.12) + r() * 0.2, fin: 0.15 });
   }
-  K.sparks(p, F.spark, o.small ? 14 : 36, 11 * v, { dir: ground ? UP : null, spread: 1.4, size: 0.035 * Math.sqrt(s) * (s > 1 ? 1.3 : 1), life: 0.9 * t, grav: 8 * v * 0.8, drag: 1.2, to: F.cool, floor: e.floor, str: 0.05 * Math.sqrt(s) });
-  K.ring(p, F.hot, 0.4 * s, R * 1.6, 0.35 * t, { cell: C.shock, gain: 2.2, a: 0.6, push: s * 0.5 });
-  if (F.magic) {
-    const tn = tints(F.hot);
-    K.glitter(p, tn, o.small ? 20 : 60, 6 * s / t, { size: 0.06 * s, life: 1.5 * t, drag: 2.5 / t, grav: 0.5 });
-    const g = K.glow(p, tn[3], 1.5 * s, 0.5, { cell: C.rays, to: 3.5 * s, gain: 2, push: s }); g.rot = r() * 3;
+  K.sparks(p, F.spark, o.small ? 14 : 36, 11 * v, { dir: ground ? UP : null, spread: 1.4, size: 0.035 * Math.sqrt(s) * (s > 1 ? 1.5 : 1), life: 0.9 * t, grav: 8 * v * 0.8, drag: 1.2, to: F.cool, floor: e.floor, str: 0.05 * Math.sqrt(s) });
+  K.ring(p, F.hot, 0.4 * s, R * 1.6, 0.35 * t, { cell: C.shock, gain: 2.2, a: 0.5, push: s * 0.5 });
+  if (M) {
+    const tn = [F.hot, F.alt, pale(F.alt, 0.5), pale(F.hot, 0.5)];
+    K.glitter(p, tn, o.small ? 20 : 80, 6 * s / t, { size: 0.06 * s, life: 1.6 * t, drag: 2.5 / t, grav: 0.5 * v, gain: 3 });
+    const g = K.glow(p, F.alt, 1.5 * s, 0.6, { cell: C.rays, to: 3.5 * s, gain: 1.8, a: 0.6, push: s, k: -0.4 }); g.rot = r() * 3;
   }
   if (ground && !o.small) {
     const g = [p[0], e.floor + 0.08, p[2]];
@@ -44,7 +50,7 @@ function explode(K, e, o = {}) {
       K.mark(C.scorch, g, [0.03, 0.025, 0.02], R * 0.9, T.markSec, { y: e.floor, a: 0.75 });
       K.mark(C.scorch, g, F.hot, R * 0.7, 1.5, { y: e.floor + 0.02, a: 0.8, lit: 0, add: 1, gain: 2, end: mul(F.cool, 0.2), fout: 0.9 });
     }
-    if (!F.magic) K.chunks('rock', p, palette(['#403830', '#605850']), 8, 8 * v, 0.1 * s, { spread: 1.1 });
+    if (!M) K.chunks('rock', p, palette(['#403830', '#605850']), 8, 8 * v, 0.1 * s, { spread: 1.1 });
   }
   K.light(up(p, 0.5 * s), F.hot, 60 * Math.min(4, Math.sqrt(s)), 0.7, 14 * Math.max(1, s * 0.8));
 }

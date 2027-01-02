@@ -8,6 +8,9 @@ import { room } from '../core/director.js';
 const KIND = { ecu: [1, 0.95], close: [1, 1.45], medium: [0.85, 2.3], ots: [0.9, 2.2], low: [0.7, 2.2], high: [0.6, 0], two: [0.7, 0], full: [0.4, 0], wide: [0, 0], track: [0.7, 0] };
 const RESTLESS = /jump|leap|flip|roll|twirl|spin|cartwheel|vault|dive|transform|pounce|zapped|tantrum|celebrat|cheer|rear|buck/;
 
+// Bodies may still be leaving the pose they held at the cut.
+const SETTLE = 0.8;
+
 export function createReframe() {
   const cur = new THREE.Vector3(), want = new THREE.Vector3(), prev = new THREE.Vector3(), d = new THREE.Vector3(), look = new THREE.Vector3(), dir = new THREE.Vector3();
   let shot = null, age = 0, zoom = 1, from = 1, lens = 1, lensFrom = 1;
@@ -19,11 +22,13 @@ export function createReframe() {
     let goalZoom = 1, goalLens = 1;
     d.set(0, 0, 0);
     if (F && F.list.length) {
-      const [share, need] = F.fit ? [1, 0] : KIND[F.kind] || KIND.medium; let n = 0, H = 0, face = 0.4, loose = false;
+      // A rider on something huge goes wherever its shoulder goes.
+      const r0 = F.list[0].a, carried = F.list.length === 1 && r0.mount?.on?.height > r0.height * 5;
+      const [share, need] = carried ? [1, 0] : F.fit ? [1, 0] : KIND[F.kind] || KIND.medium; let n = 0, H = 0, face = 0.4, loose = false;
       for (const f of F.list) {
         const a = f.a, e = V.figs.get(a), eyes = e?.an?.eyes;
         if (!eyes || a.gone || !a.visible) continue;
-        const x = f.at ? f.at() : F.live ? a.eye : [a.pos[0] + f.eye[0], a.pos[1] + f.eye[1], a.pos[2] + f.eye[2]];
+        const x = f.at ? f.at() : F.live ? a.eye : carried && f.was ? f.was : [a.pos[0] + f.eye[0], a.pos[1] + f.eye[1], a.pos[2] + f.eye[2]];
         // Passing acrobatics shouldn't drag the camera about.
         const busy = a.move && !a.move.hold && RESTLESS.test(a.move.name);
         if (busy && !fresh && age > 0.1) { n = -1; break; }
@@ -37,12 +42,13 @@ export function createReframe() {
           goalZoom = clamp((real * need) / Math.max(seen, 1e-3), 1, 1.7);
         }
       }
-      if (n > 0 && F.fit) {
+      if (n > 0 && carried) { want.copy(d); cur.copy(d); zoom = lens = 1; }
+      else if (n > 0 && F.fit) {
         d.multiplyScalar(1 / n);
         const len = d.length(); d.clampLength(0, Math.max(0.6, face * 3, H * 0.5));
         // Standing bodies keep the composed frame unless they differ clearly; posed ones are followed.
         if (!loose) { if (len < face * 0.22) d.set(0, 0, 0); else { d.x *= 0.6; d.z *= 0.6; } }
-        if (fresh || age < 0.15 || d.distanceTo(want) > face * 0.35) want.copy(d);
+        if (fresh || age < SETTLE || d.distanceTo(want) > face * 0.35) want.copy(d);
       } else if (n > 0) {
         d.multiplyScalar(1 / n);
         if (F.kind === 'track' && c.focus > H * 4) d.set(0, 0, 0);
@@ -53,7 +59,7 @@ export function createReframe() {
       else goalLens = lens;
     } else want.set(0, 0, 0);
     if (fresh || cut || age < 0.15) { cur.copy(want); zoom = goalZoom; lens = goalLens; }
-    else cur.lerp(want, 1 - Math.exp(-2.5 * rdt));
+    else cur.lerp(want, 1 - Math.exp(-(age < SETTLE ? 12 : 2.5) * rdt));
 
     // Ease across blended cuts.
     const b = c.blendState, u = b ? clamp(b.t / b.dur) : 1, off = u < 1 ? d.lerpVectors(prev, cur, u) : d.copy(cur), z = u < 1 ? from + (zoom - from) * u : zoom, w = u < 1 ? lensFrom + (lens - lensFrom) * u : lens;

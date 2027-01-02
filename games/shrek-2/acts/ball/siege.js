@@ -149,7 +149,7 @@ export default {
       await g.cinema(async () => {
         M.face(); await say(g, 'walls.1', { move: 'point' });
         await glide(g, [20, 6, 150], [10, 30, 120], [0, 15, 0], [0, 18, 0], 2.2, { fov: 50 });
-        shot(g, Wl.cap.at(2, 1.5, 4), Wl.cap, { fov: 45 }); await say(g, 'walls.2', { move: 'point' });
+        shot(g, [-21, 22.6, 3.5], Wl.cap, { fov: 45 }); await say(g, 'walls.2', { move: 'point' });
       });
       g.setControl('free');
       const follow = g.every(() => { const z = M.a.pos[2] + 22; R.all.forEach((a, i) => { if (a.pos[2] > z + 6 && !a.trip) a.go([-16 + (i % 4) * 2 - (i ? 0 : -3), 0, z + Math.floor(i / 4) * 2.5], { speed: 12, direct: true }); }); });
@@ -178,14 +178,14 @@ export default {
       await fill(g, { text: 'Hold {act} to unleash Mongo\'s fury', label: 'Roar', bar: 'Gumdrop rage', color: '#ff5a3a', rate: 0.8, sound: 'riser' });
       M.a.play('roar'); g.sound('roar_giant'); g.fx('roar', { actor: M.a, scale: 10, radius: 40 }); g.shake(1); await K.beat(g, 1.4);
       B('walls2.2');
-      shot(g, M.a.at(8, 12, -22), [CATAPULTS[0][0] * 0.5, 14, 40], { fov: 60, blend: 0.5 });
+      M.a.turn(N, true); shot(g, [Math.min(40, M.a.pos[0] + 30), 20, M.a.pos[2] + 44], [M.a.pos[0] - 6, 8, M.a.pos[2] - 16], { fov: 60 });
       await strike(g, { text: 'Kick the gumdrop back! Press {act} in the zone', label: 'Kick!', bar: 'Aim for the catapult', strict: true, color: '#b070ff' });
       await g.cinema(async () => {
         B.stop(); M.a.play('kick', { dur: 0.9 }); await g.wait(0.35); g.sound('kick_heavy'); g.sound('whoosh_heavy'); g.hitstop(0.08);
         const tgt = up(CATAPULTS[0], 2);
         g.cam.drive(cam => { cam.pos = [drop.pos[0] + 6, drop.pos[1] + 4, drop.pos[2] + 16]; cam.look = [...drop.pos]; cam.fov = 60; });
         const fl = g.arc(drop, tgt, 2.2, { height: 22 });
-        await g.wait(1); Wl.g2.place([-19, 20, -3, 0.3]); shot(g, [-16, 21.5, 3], Wl.g2, { fov: 50 });
+        await g.wait(1); Wl.g2.place([-27, 20, -2.5, 0.5]); Wl.cap.place([-30, 20, -6, 1]); shot(g, [-31, 23.5, 7], [-24, 22, -4], { fov: 55 });
         say(g, 'walls.6'); Wl.crew[0].run([-30, 20, -8]); await fl;
         tr(); burn.stop(); drop.remove(); Wl.cats[0].show(false);
         K.boom(g, tgt, { scale: 6, color: FIRE, sound: 'explosion_big', shake: 1 }); g.fx('splinters', { pos: tgt, scale: 6 }); g.flash(0.5, [0.7, 0.5, 1]);
@@ -213,7 +213,7 @@ export default {
       g.after(5, () => B('advance.2'));
       await advance(g, M, Wl, [0, 0, 26], 'Push on to the drawbridge', { gap: 1.1, extra: 2 });
       await B.done(2); B.stop();
-      await g.cinema(async () => { M.a.place([0, 0, 22, N]); M.face(); await say(g, 'advance.3', { move: 'present' }); });
+      await g.cinema(async () => { M.a.place([0, 0, 24, N]); M.face(); await say(g, 'advance.3', { move: 'present' }); });
       // Wade in and haul.
       g.setControl('none'); M.stop();
       await K.slide(g, M.a, [0, -4, 9], 1.5); g.fx('splash', { pos: [0, -5, 9], scale: 8 }); g.sound('splash_big');
@@ -235,8 +235,8 @@ export default {
         g.fx('milk_splash', { pos: M.a.eye, scale: 8 }); g.fx('foam_burst', { pos: M.a.eye, scale: 8 }); g.flash(r === 'miss' ? 0.9 : 0.5);
         M.a.wear('foam'); M.a.pitch = 0; bridge(g, 0); await g.wait(1.2); pour.stop(); fall.remove(); vat.to({ state: 0 }, 1);
         M.a.idle('idle'); await g.until(() => !g.line, 2);
-        shot(g, M.a.at(5, 19, 15), M.a.eye, { fov: 45 }); M.a.play('shake_off'); await say(g, 'advance2.2');
-        shot(g, Wl.g2.at(1.5, 1.6, 3.5), Wl.g2, { fov: 42 }); await say(g, 'advance.7', { move: 'tantrum' });
+        shot(g, [20, 17, 20], [0, 13, 9], { fov: 50 }); M.a.play('shake_off'); await say(g, 'advance2.2');
+        shot(g, [2, 22.8, 3], Wl.g2, { fov: 42 }); await say(g, 'advance.7', { move: 'tantrum' });
       });
     } },
 
@@ -275,7 +275,7 @@ export default {
         g.sound('wood_break'); g.sound('crumble'); g.fx('crumbs', { pos: M.a.at(0, 16, 3), scale: 10 }); g.shake(0.7);
         // Top of the half-open leaf. The torn arms stay clamped to its edge.
         bridge(g, 0.3); const lip = onLeaf(0.3, 1.5, 15.5, -0.4);
-        s.dismount(lip); s.mode = 'fixed'; s.pos = M.a.at(3.5, 17.6, 0);
+        s.dismount(lip); s.mode = 'fixed'; s.pos = M.a.at(3.7, 15.3, 1);
         M.a.wear('armless'); arms.forEach((a, i) => { a.set({ visible: true, pos: onLeaf(0.3, i ? 3.8 : -3.2, 12.6, -0.1), rot: [-(0.7 * Math.PI) / 2, 0, 0] }); });
         say(g, 'fall2.1'); K.hop(g, s, lip, { dur: 0.9, height: 2, stay: true });
         g.tween(3, u => { M.a.yaw = lerp(N, Math.PI * 1.5, Math.min(1, u * 2)); M.a.pitch = -u * 1.4; M.a.pos = [u * 8, lerp(-4, -8, u), lerp(9, 8, u)]; }, 'in');
@@ -314,10 +314,10 @@ export default {
 
     { id: 'bridge', title: 'Be Nice', film: [4460, 4478], stage: 'bal-moat', async run(g) {
       g.music('siege', { level: 0.9 }); bridge(g, 0.15);
-      const s = g.hero(HERO, [3, 12, -11, S], { mode: 'fixed', control: 'none', cam: { dist: 5 } }); s.mode = 'fixed';
+      const s = g.hero(HERO, [2.6, 12.6, -11.2, 0.6], { mode: 'fixed', control: 'none', cam: { dist: 5 } }); s.mode = 'fixed'; s.idle('hang');
       const crew = [0, 1, 2].map(i => npc(g, 'hauler' + i, 'guard', [6 + i * 1.2, 0, -19 - i * 1.3, 0.4], { pose: 'pull' }));
       K.rope(g, 'chain', [2.4, 15.5, -10.2], [7.6, 2.2, -19.8], { width: 0.08, color: '#444' });
-      await g.cinema(async () => { shot(g, [10, 4, -28], [5, 8, -12], { fov: 55 }); await say(g, 'fall2.3'); });
+      await g.cinema(async () => { shot(g, [7, 12, -19], s, { fov: 50 }); await say(g, 'fall2.3'); });
       await g.timing({ action: 'jump', label: 'Swing down the chain!', window: 1.8 });
       s.idle('zipline'); g.sound('chain');
       await K.slide(g, s, [7, 0.5, -19], 1.1, { ease: 'in', anim: false });
@@ -333,15 +333,15 @@ export default {
       bridge(g, 1); g.sound('crash'); g.shake(0.5);
       const R = rearguard(g, [-6, 0, 26, N]);
       // Mongo floats on his back in the moat, head toward the bridge.
-      const M = npc(g, 'mongo:armless', [31, -6, 9, E], { mode: 'fixed' }); M.pitch = -1.5;
-      const face = [12.5, -3.4, 9], gi = npc(g, 'gingy', [...face, W], { mode: 'fixed', face: 'cry' });
+      const M = npc(g, 'mongo:armless', [31, -5.8, 9, E], { mode: 'fixed' }); M.pitch = -Math.PI / 2;
+      const face = [14.2, -4.05, 10.2], gi = npc(g, 'gingy', [...face, 2.4], { mode: 'fixed', face: 'cry', size: 4 });
       await g.cinema(async () => {
         s.place([0, 0, 2, S]); g.sound('whistle'); shot(g, [3, 2, 8], s, { fov: 45 }); await say(g, 'gate.1', { move: 'beckon' });
         R.all.forEach((a, i) => { a.play('cheer'); a.go([(i % 3 - 1) * 2, 0, -14 - i], { speed: 9 }); });
         shot(g, [-8, 5, 30], [0, 2, 8], { fov: 55 }); g.sound('crowd_cheer', { vol: 0.5 }); await g.wait(1.8);
         g.music('sorrow', { level: 0.6 });
-        shot(g, [face[0] - 1.2, face[1] + 0.5, face[2] + 1.4], up(face, 0.2), { fov: 45 });
-        K.slide(g, M, up(M.pos, -1.2), 6, { anim: false, face: false }); const sink = g.every(dt => { gi.pos[1] -= dt * 0.2; });
+        shot(g, [18.5, -0.6, 13.5], [13, -3.4, 9.6], { fov: 50 });
+        K.slide(g, M, up(M.pos, -0.3), 6, { anim: false, face: false }); const sink = g.every(dt => { gi.pos[1] -= dt * 0.05; });
         await say(g, 'gate.2'); await g.wait(0.6); sink();
       }, { keepCamera: true });
       // Puss fishes Gingy out.
@@ -351,7 +351,7 @@ export default {
       await g.timing({ label: 'Scoop up Gingy!', window: 2 });
       await g.cinema(async () => {
         R.p.play('slash'); g.sound('sword_swing'); await K.hop(g, gi, pin.at(0, 0.6, 0.3), { dur: 0.8, height: 2.5, stay: true });
-        gi.ride(pin, 'carry', { pose: 'struggle' }); pin.idle('carry_person');
+        gi.resize(1); gi.ride(pin, 'carry', { pose: 'struggle' }); pin.idle('carry_person');
         g.cam.frame(pin, 'medium', { from: R.p }); await say(g, 'gate.3');
         g.emit('bubbles', { pos: [14, -5, 9], size: 4 }); await g.wait(0.5);
       });

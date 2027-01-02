@@ -116,6 +116,8 @@ def('hang', (P, t, c) => {
     const w = sin(t * 2.4);
     P.arms(0.45, -0.35 + w * 0.05, 0.25); P.elbows(0.6, 1, 0); P.aims(0.2, -1, 0.2, -0.5, 0, -1); P.grips(0.3);
     P.leg(L, 0.35 + w * 0.08, 0.1, 0.6, 0.8).leg(R, 0.25 - w * 0.08, 0.1, 0.5, 0.8); P.rot(0); P.shrug(0.1);
+    // An arm held out level for someone small to stand on.
+    if (c.a.data?.perch) { P.arm(R, 0.95, 0, 0.05).elbow(R, 0, 0, -1).aim(R, 1, 0, 0, 0, -1, 0); P.look(0.5); }
     return;
   }
   if (c.a.mount?.on?.char && c.B.id === 'puss') { // held up by the scruff
@@ -199,7 +201,9 @@ def('ride_gallop', (P, t, c) => {
 }, { lock: true, talk: 0.3 });
 def('ride_shoulder', (P, t, c) => {
   const B = P.B, on = c.a.mount?.on, big = on && on.height > c.a.height * 5;
-  if (big || c.a.mount?.seat === 'head') { // perched on something broad: sit with legs over the edge
+  if (big && on.height > c.a.height * 20) { // small enough to stand on the shoulder
+    P.feet(0.15, 0, 0); P.drop(0.08); P.arms(0.5, -0.5, 0.2); P.spine(0.1); breathe(P, t, c);
+  } else if (big || c.a.mount?.seat === 'head') { // perched on something broad: sit with legs over the edge
     seated(P, 0, { dangle: true, back: 0.05, spread: 0.15 });
     const w = sin(t * 3) * 0.06; P.step(L, 0, 0, w).step(R, 0, 0, -w);
     P.arm(L, 0.35, -0.8, 0.1).arm(R, 0.35, -0.8, 0.1); P.aims(0.3, -0.5, 0.5, 0, -1, 0); P.spine(0.1 + clamp(c.speed / 10) * 0.1);

@@ -1,7 +1,8 @@
 // Mongo: a 22 m gingerbread man with passengers on his shoulders.
 import { T } from './tuning.js';
+import { vantage } from '../../../core/director.js';
 import * as K from './kit.js';
-import { HERO, npc, prop, flatDist, clamp } from './kit.js';
+import { HERO, npc, prop, flatDist, clamp, up } from './kit.js';
 
 export const GIANT = { kit: 'giant', speed: T.giantSpeedMul, cam: { dist: T.giantCamM, height: 15, shoulder: 0, pitch: -0.22, fov: 58 }, data: { radius: 3.2, seats: { shoulder_l: [-3.7, 15.3, 1], shoulder_r: [3.7, 15.3, 1] } } };
 
@@ -11,7 +12,7 @@ export function giant(g, at, o = {}) {
   const a = o.npc ? npc(g, 'mongo', ref, at, { data: { ...GIANT.data } }) : g.hero(ref, at, opts);
   const M = { a, s: null, gi: null, steps: 0 };
   if (o.riders !== false) { M.s = npc(g, 'shrek', HERO, a.pos); M.s.ride(a, 'shoulder_r'); }
-  if (o.riders !== false && o.gingy !== false) { M.gi = npc(g, 'gingy', a.pos); M.gi.ride(a, 'shoulder_l'); }
+  if (o.riders !== false && o.gingy !== false) { M.gi = npc(g, 'gingy', a.pos, { size: 1.6, data: { lift: 0.3 } }); M.gi.ride(a, 'shoulder_l'); }
   // Each footfall lands with weight.
   let acc = 0, side = 1;
   M.stop = g.every(dt => {
@@ -21,7 +22,11 @@ export function giant(g, at, o = {}) {
       const c = g.body(); const near = c ? clamp(1 - flatDist(c.pos, a.pos) / 60) : 0.5; g.shake(T.giantStrideShake * (0.4 + near)); }
   });
   // Over-the-shoulder close shot of the riders.
-  M.face = (who = M.s) => g.cam.shot({ pos: who.at(who === M.s ? 1.2 : -0.8, who === M.s ? 1.2 : 0.4, who === M.s ? 3.2 : 1.3), look: who, fov: 45 });
+  M.face = (who = M.s) => {
+    who.stick(); const h = who.height, out = who.mount?.seat === 'shoulder_l' ? -1 : 1, small = h < 1, look = up(who.pos, h * (small ? 0.68 : 0.4));
+    const want = small ? K.offset(look, who.yaw, out * h * 1.5, h * 0.5, h * 2.4) : K.offset(look, who.yaw, out * h * 0.75, h * 0.1, h * 1.9);
+    return g.cam.shot({ pos: vantage(g, look, want, { skip: [who] }), look, fov: 42, faces: [who], kind: 'close' });
+  };
   if (g.stageId === 'city') {
     g.world.enable('palm', false); g.world.enable('gate', false);
     // Keep the lens over the street, clear of the rooftops.

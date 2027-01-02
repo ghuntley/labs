@@ -30,6 +30,7 @@ anim.eyes(actor);                   // where the eyes are drawn, [x, y, z] (also
 | --- | --- |
 | `actor.data.seat` | Seat or mattress height. Below 0.3 leg lengths the body sits on the floor. |
 | `actor.data.climb` | Negative climbs downward. |
+| `actor.data.perch` | A hanging Pinocchio holds his right arm out level, for a passenger. |
 | `actor.data.chained` | A quadruped's `struggle` happens in shackles. |
 | `play(name, { hitAt })` | Share of the move (0..1) at which its first contact lands. |
 | `play(name, { hold: true })` | Any move stays in its last pose. |

@@ -1,5 +1,5 @@
 // Lasting sources: weather, fires, smoke, ambience, magic and pouring liquids.
-import { C, UP, GOLD, WHITE, PARTY, MAGIC, tints, UPRIGHT, FIRE, MARK, BEAM, WISP, STREAM, BOLT, CONE, T, TAU, clamp, lerp, smooth, outQuad, add, mul, mix, len, dist, norm, up, color, pale, vivid, hue, palette } from './kit.js';
+import { C, UP, GOLD, WHITE, PARTY, MAGIC, tints, UPRIGHT, FIRE, TONGUE, MARK, BEAM, WISP, GLITTER, STREAM, BOLT, CONE, T, TAU, clamp, lerp, smooth, outQuad, add, mul, mix, len, dist, norm, up, color, pale, vivid, hue, palette } from './kit.js';
 import { dizzy, crown } from './combat.js';
 import { fireOf, shell, fly } from './world.js';
 import { WATER, MILK } from './liquid.js';
@@ -41,20 +41,20 @@ const floorUnder = (K, p, d) => K.fx.floorAt(p[0], p[1] + 1, p[2]) ?? d;
 function flames(K, e, dt, R, o = {}) {
   const r = K.r, st = e.st, F = st.F ||= fireOf(e.c), k = e.k, base = up(e.p, -(o.sink ?? 0.25) * R), H = R * (o.tall || 1.5);
   const lod = e.dist > 40 ? 0.5 : 1, fl = flick(e.t, st.seed ??= r() * 10);
-  // standing tongues
-  const n = K.low ? 2 : o.tongues || 5;
+  // standing tongues, animated in the shader
+  const n = K.low ? 1 : o.tongues || 4, gain = F.magic ? 3.4 : 2.6, ad = F.magic ? 0.7 : 0.55;
   for (let i = 0; i < n; i++) {
-    const a = i * 2.4 + st.seed, w = i ? R * 0.4 : 0, f = flick(e.t * 0.8, st.seed + i * 3.1);
-    const p = [base[0] + Math.cos(a) * w, base[1], base[2] + Math.sin(a) * w], h = H * (i ? 0.42 : 0.6) * (0.75 + 0.5 * f) * k;
-    K.now(C.flame0 + (i % 3), p, F.hot, h, 0.85 * k, { style: FIRE, add: 0.55, gain: 2.5, upright: 0.72, aspect: 1 + 0.25 * f, flip: i % 2, t: 0.1 + 0.2 * f, k: 0.5 });
+    const a = i * 2.4 + st.seed, w = i ? R * 0.38 : 0, f = flick(e.t * 0.6, st.seed + i * 3.1);
+    const p = [base[0] + Math.cos(a) * w, base[1], base[2] + Math.sin(a) * w], h = H * (i ? 0.5 : 0.72) * (0.9 + 0.2 * f) * k;
+    K.now(C.glow, p, i % 2 ? F.alt || F.hot : F.hot, h, 0.9 * k, { style: TONGUE, add: ad, gain, upright: 0.95, aspect: o.wide || 0.95, seed: (st.seed * 0.137 + i * 0.29) % 1, k: 0.6, soft: R * 0.3 });
   }
-  K.now(C.glow, up(base, H * 0.35), F.hot, R * 2.6 * (0.9 + 0.2 * fl), 0.35 * k, { gain: 1.3, soft: R });
-  K.now(C.glow, up(base, H * 0.15), pale(F.hot, 0.3), R * 0.9, 0.6 * k, { gain: 2, push: R * 0.3 });
+  K.now(C.glow, up(base, H * 0.4), F.hot, R * 2.8 * (0.9 + 0.2 * fl), 0.35 * k, { gain: 1.3, soft: R });
+  K.now(C.glow, up(base, H * 0.2), pale(F.hot, 0.3), R * 1, 0.5 * k, { gain: 2, push: R * 0.3 });
   const v = Math.sqrt(R);
-  for (let i = 0, m = rate(K, e, (o.rate || 16) * lod, dt); i < m; i++) {
-    const q = add(up(base, H * 0.15), r.disc(R * 0.45));
-    const f = K.flame(q, [r.sym(0.3) * v - e.vel[0] * 0.1, H * r.range(1.6, 2.6), r.sym(0.3) * v - e.vel[2] * 0.1], F.hot, R * r.range(0.35, 0.6), r.range(0.4, 0.7), { cell: C.flame0 + r.int(0, 2), to: F.cool, drag: 1, grav: -1.5 * v, from: 1, gain: 2.5 });
-    f.s1 = R * 0.15; f.grow = 1; f.rot = r.sym(0.3); f.spin = r.sym(0.8);
+  for (let i = 0, m = rate(K, e, (o.rate || 12) * lod, dt); i < m; i++) {
+    const q = add(up(base, H * 0.3), r.disc(R * 0.4));
+    const f = K.flame(q, [r.sym(0.3) * v - e.vel[0] * 0.1, H * r.range(1.6, 2.6), r.sym(0.3) * v - e.vel[2] * 0.1], F.hot, R * r.range(0.3, 0.5), r.range(0.4, 0.7), { cell: C.flame0 + r.int(0, 2), to: F.cool, drag: 1, grav: -1.5 * v, from: 1, gain, add: ad, a: 0.7 });
+    f.s1 = R * 0.12; f.grow = 1; f.rot = r.sym(0.3); f.spin = r.sym(0.8);
   }
   for (let i = 0, m = rate(K, e, (o.embers ?? 5) * lod * (F.magic ? 3 : 1), dt, 'em'); i < m; i++)
     K.mote(add(up(base, H * 0.4), r.disc(R * 0.4)), [r.sym(0.6) * v, r.range(1.5, 3.5) * v, r.sym(0.6) * v], F.spark, Math.max(0.015, 0.03 * v) * (F.magic ? 1.5 : 1), r.range(0.8, 1.8), { drag: 0.6, grav: -0.5, turb: 0.8 * v, twinkle: 12, to: F.cool, gain: 3, cell: F.magic && r() < 0.3 ? C.glint : C.mote });
@@ -171,7 +171,7 @@ export const EMITTER_FX = {
 
   // fire
   fire: { warm: 1, set(K, e) { e.st.F = null; }, tick(K, e, dt) { const R = rad(e, 0.8); flames(K, e, dt, R, { smoke: K.fx.indoors && !e.c ? 0 : 2.5, sink: e.moved ? 0.5 : 0.25 }); } },
-  torch: { warm: 0.6, set(K, e) { e.st.F = null; }, tick(K, e, dt) { flames(K, e, dt, rad(e, 0.24), { tall: 1.7, tongues: 2, rate: 12, embers: 2, sink: 0.5, smoke: 1 }); } },
+  torch: { warm: 0.6, set(K, e) { e.st.F = null; }, tick(K, e, dt) { flames(K, e, dt, rad(e, 0.24), { tall: 1.8, tongues: 2, rate: 8, embers: 2, sink: 0.5, smoke: 1, wide: 0.75 }); } },
   candle: {
     tick(K, e) {
       const s = rad(e, 1), c = e.c ? vivid(e.c) : [1, 0.65, 0.25], f = flick(e.t * 0.7, e.st.seed ??= K.r() * 9), h = 0.045 * s * (0.9 + 0.2 * f) * e.k;
@@ -434,12 +434,20 @@ export const EMITTER_FX = {
         K.now(C.glint6, mid, tn[3], W * 1.4, 0.8 * k, { gain: 2.5, rot: -e.t });
         if (!K.low) { const sd = Math.floor(e.t * 10); for (let i = 0; i < 2; i++) { const a = sd * 2.4 + i * 3; K.B.strip(K.jag(mid, add(mid, [Math.cos(a), Math.sin(a * 1.7) * 0.7, Math.sin(a)], W * 1.3), 6, 0.2, sd + i), q => 0.06 * s * (1 - q), k, { color: tn[0], gain: 2.5, style: BOLT }); } }
       }
-      if (base[1] - e.floor < 0.3 || b) {
-        K.now(C.sigil, up(base, 0.05), tn[0], W * 1.7, 0.55 * k * pulse, { n: UP, rot: e.t * 0.8, gain: 1.6 });
-        K.now(C.glow, up(base, 0.04), tn[0], W * 2.4, 0.35 * k, { n: UP, gain: 1.2 });
+      const grounded = b ? base[1] - floorUnder(K, base, -1e9) < 0.4 : base[1] - e.floor < 0.3;
+      if (grounded) {
+        const q = e.size >= 3 ? 0.5 : 1;
+        K.now(C.sigil, up(base, 0.05), tn[0], W * 1.6, 0.45 * k * pulse * q, { n: UP, rot: e.t * 0.8, gain: 1.6 });
+        K.now(C.glow, up(base, 0.04), tn[0], W * 2.2, 0.3 * k * q, { n: UP, gain: 1.2 });
       }
-      K.helix(base, W * 1.05, H * 1.15, e.t, { tints: tn, arms: K.low ? 2 : 3, width: 0.035 * z * Math.sqrt(z), a: 0.8 * k, gain: 2.6, speed: 0.5, spin: 2.5, turns: 1, span: 0.5, profile: q => 1 - 0.3 * q });
-      if (!K.low) K.helix(base, W, H * 1.1, e.t * 0.7, { tints: tn, arms: 2, width: 0.3 * z, a: 0.6 * k, style: WISP, k: 1.5, gain: 2, speed: 0.35, spin: -1.5, turns: 0.8 });
+      if (b) {
+        // glitter clinging to the body and lifting off it
+        K.helix(up(base, grounded ? 0 : -H * 0.15), W * 0.95, H * 1.35, e.t, { tints: tn, arms: K.low ? 2 : 4, width: 0.3 * z, a: k, style: GLITTER, k: 1.5, gain: 2.6, speed: 0.4, spin: 2.2, turns: 1.1, span: 0.7, tile: 1.3 / z, profile: q => 0.8 + 0.4 * q });
+        for (let i = 0, n = rate(K, e, 40, dt, 'bd'); i < n; i++) K.mote(b.any(r, 1.25), [0, r.range(0.3, 1) * z, 0], r() < 0.5 ? tn[3] : r.pick(tn), 0.035 * z * r.range(0.6, 1.5), r.range(0.6, 1.3), { drag: 0.5, twinkle: 14, cell: r() < 0.12 ? C.glint : C.mote }).around([0, 0, 0], 1.5, 0, live);
+      } else {
+        K.helix(base, W * 1.05, H * 1.15, e.t, { tints: tn, arms: K.low ? 2 : 3, width: 0.03 * z * Math.sqrt(z), a: 0.7 * k, gain: 2.4, speed: 0.5, spin: 2.5, turns: 1, span: 0.5, profile: q => 1 - 0.3 * q });
+        if (!K.low) K.helix(base, W, H * 1.1, e.t * 0.7, { tints: tn, arms: 3, width: 0.3 * z * Math.sqrt(z), a: 0.8 * k, style: GLITTER, k: 1.5, gain: 2.2, speed: 0.35, spin: -1.5, turns: 0.8, tile: 1.2 / z });
+      }
       for (let i = 0, n = rate(K, e, 30 * Math.min(z, 2.5), dt); i < n; i++) {
         const a = r() * TAU, w = W * r.range(0.5, 1.3), star = r() < 0.2;
         K.mote([base[0] + Math.cos(a) * w, base[1] + r() * H * 0.8, base[2] + Math.sin(a) * w], [0, r.range(0.5, 1.5) * z, 0], r.pick(tn), (star ? 0.12 : 0.045) * z, r.range(0.8, 1.6), { cell: star ? C.glint : C.mote, drag: 0.5, twinkle: 12 }).around([0, 0, 0], 2.5, 0, live);
@@ -474,7 +482,7 @@ export const EMITTER_FX = {
         const pts = hist.map(h => h.p); if (e.on) pts.push(p);
         const age = i => (i < hist.length ? 1 - (e.t - hist[i].t) / life : 1), w = (st.fire ? 0.22 : 0.12) * s;
         K.B.strip(pts, (q, i) => w * age(i), (q, i) => age(i) * 0.9, { color: tn[0], gain: 2.2, style: BEAM });
-        K.B.strip(pts, (q, i) => w * (st.fire ? 2.5 : 3) * (0.4 + 0.6 * age(i)), (q, i) => age(i) * 0.8 * Math.min(1, (1 - q) * 8 + 0.3), { color: st.fire ? tn[0] : tn[1], gain: 2.2, style: WISP, k: 2, tile: 1 / s });
+        K.B.strip(pts, (q, i) => w * (st.fire ? 2.5 : 3) * (0.4 + 0.6 * age(i)), (q, i) => age(i) * 0.8 * Math.min(1, (1 - q) * 8 + 0.3), { color: st.fire ? tn[0] : tn[1], gain: 2.4, style: st.fire ? WISP : GLITTER, k: 2, tile: 1 / s });
         if (!K.low && !st.fire) for (let j = 0; j < 2; j++) {
           const sp = pts.map((q, i) => { const a = (hist[i]?.t ?? e.t) * 12 + j * Math.PI, o = 0.25 * s * age(i); return [q[0] + Math.cos(a) * o, q[1] + Math.sin(a) * o, q[2] + Math.sin(a + 1) * o]; });
           K.B.strip(sp, (q, i) => w * 0.4 * age(i), (q, i) => age(i) * 0.8, { color: tn[1 + j], gain: 2.2, style: BEAM });
@@ -488,7 +496,7 @@ export const EMITTER_FX = {
         K.mote(q, mul(r.dir(), 0.6 * s), r.pick(tn), (star ? 0.14 : 0.055) * s * r.range(0.6, 1.3), r.range(0.6, 1.4), { cell: star ? C.glint : C.mote, grav: 0.7 * s, drag: 1.5, twinkle: 14 });
       }
       for (let i = 0, n = rate(K, e, 4 + 10 * moving, dt, 'cl'); i < n; i++) K.dust(mix(from, p, r()), mul(r.dir(), 0.3 * s), r.pick(tn), 0.4 * s, 1, { grav: 0.5 * s });
-      if (st.fire) for (let i = 0, n = rate(K, e, 50 * moving, dt, 'f'); i < n; i++) { const f = K.flame(mix(from, p, r()), mul(r.dir(), 0.5 * s), tn[0], 0.35 * s, 0.5, { from: 1, to: mul(tn[1], 0.5), grav: -1 }); f.s1 = 0.1 * s; }
+      if (st.fire) for (let i = 0, n = rate(K, e, 60 * moving, dt, 'f'); i < n; i++) { const F = st.F ||= fireOf(e.c); const f = K.flame(mix(from, p, r()), mul(r.dir(), 0.5 * s), i % 2 ? F.alt || F.hot : F.hot, 0.4 * s, 0.5, { from: 1, to: F.cool, grav: -1, gain: 3.2, add: 0.7 }); f.s1 = 0.1 * s; }
     },
   },
   bubbles: {
@@ -498,10 +506,14 @@ export const EMITTER_FX = {
       const ext = e.box ? e.extent() : [rad(e, 1) * 2, rad(e, 1), rad(e, 1) * 2], wet = !b && K.fx.surfaceAt(e.p) === 'water' && Math.abs(e.p[1] - e.floor) < 1;
       const k = b ? b.k * Math.sqrt(e.scale) : clamp(Math.sqrt(ext[0] / 3), 0.6, 2);
       // dissolving: more and more as the body goes
-      const amt = b ? 0.5 + 1.5 * (e.actor.fx?.bubbles ?? 0.5) : 1;
-      for (let i = 0, n = rate(K, e, (b ? 30 * amt : clamp(ext[0] * ext[2] * 0.6, 5, 24)), dt); i < n; i++) {
-        const p = b ? b.any(r, 1.1) : e.box ? [e.p[0] + r.sym(ext[0] / 2), Math.max(e.floor, e.p[1] - ext[1] / 2) + r() * ext[1] * 0.5, e.p[2] + r.sym(ext[2] / 2)] : add(wet ? [e.p[0], e.floor, e.p[2]] : e.p, r.disc(ext[0] / 2));
-        const sz = r.range(0.06, 0.2) * k * (r() < 0.1 ? 1.7 : 1);
+      const amt = b ? 0.4 + 1.6 * (e.actor.fx?.bubbles ?? 0.5) : 1;
+      if (b) for (let i = 0, n = rate(K, e, 70 * amt, dt); i < n; i++) {
+        const p = b.any(r, 1.15), sz = r.range(0.02, 0.055) * k * (r() < 0.08 ? 1.6 : 1);
+        K.bubble(p, [r.sym(0.25) * k, r.range(0.15, 0.6) * k, r.sym(0.25) * k], c, sz, r.range(0.8, 1.8), { drag: 0.8, grav: -0.15 * k, turb: 0.2 * k, gain: 1.4, pops: 0.15 });
+      }
+      else for (let i = 0, n = rate(K, e, clamp(ext[0] * ext[2] * 0.6, 5, 20), dt); i < n; i++) {
+        const p = e.box ? [e.p[0] + r.sym(ext[0] / 2), Math.max(e.floor, e.p[1] - ext[1] / 2) + r() * ext[1] * 0.5, e.p[2] + r.sym(ext[2] / 2)] : add(wet ? [e.p[0], e.floor, e.p[2]] : e.p, r.disc(ext[0] / 2));
+        const sz = r.range(0.05, 0.16) * k * (r() < 0.1 ? 1.6 : 1);
         if (wet) {
           const q = K.bubble(up(p, sz * 0.3), [0, 0.05, 0], c, sz * 1.3, r.range(0.5, 1.4), { grav: 0, turb: 0, pop: false });
           q.onEnd = o => { K.ring([o.x, e.floor + 0.04, o.z], WHITE, sz, sz * 5, 0.8, { n: UP, cell: C.ripple, a: 0.5, lit: 0.6, add: 0.4, gain: 1 }); };

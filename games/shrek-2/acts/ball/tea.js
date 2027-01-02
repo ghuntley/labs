@@ -51,7 +51,7 @@ export default {
       await g.cinema(async () => { await glide(g, [-3, 2.4, 9], [-1.5, 1.8, 11.5], [0, 1, 14.6], [1.5, 1.4, 12], 3); });
       await g.use('desk', 'Prepare the tea', { text: 'Go to your desk', r: 1.6 });
       k.place('desk'); g.setControl('none');
-      g.cam.shot({ ...K.onto(k, [0.9, 13.2], 42, 0.15), blend: 0.6 });
+      g.cam.shot({ ...K.onto(k, [1.0, 13.4], 34, 0.08), blend: 0.6 });
       await say(g, 'prep.1');
       const DESK = { pos: [0.5, 1.6, 13.7], look: [0, 0.9, 14.7] };
       shot(g, DESK.pos, DESK.look, { fov: 40, blend: 0.6 });

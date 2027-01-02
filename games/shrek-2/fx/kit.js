@@ -1,10 +1,10 @@
 // Building blocks shared by the effect recipes.
-import { FACE, STRETCH, FLAT, UPRIGHT, TUMBLE, AXIS, GLOW, SMOKE, FIRE, SOLID, BUBBLE, MARK, CELL } from './sprites.js';
-import { BEAM, WISP, BLADE, STREAM, BOLT, CONE } from './ribbons.js';
+import { FACE, STRETCH, FLAT, UPRIGHT, TUMBLE, AXIS, GLOW, SMOKE, FIRE, SOLID, BUBBLE, MARK, TONGUE, VEIL, CELL } from './sprites.js';
+import { BEAM, WISP, BLADE, STREAM, BOLT, CONE, GLITTER } from './ribbons.js';
 import * as M from './util.js';
 import { FX_TUNE as T } from './tuning.js';
 
-export { FACE, STRETCH, FLAT, UPRIGHT, TUMBLE, AXIS, GLOW, SMOKE, FIRE, SOLID, BUBBLE, MARK, CELL as C, BEAM, WISP, BLADE, STREAM, BOLT, CONE, T };
+export { FACE, STRETCH, FLAT, UPRIGHT, TUMBLE, AXIS, GLOW, SMOKE, FIRE, SOLID, BUBBLE, MARK, TONGUE, VEIL, CELL as C, BEAM, WISP, BLADE, STREAM, BOLT, CONE, GLITTER, T };
 export * from './util.js';
 const { TAU, clamp, lerp, add, mul, mix, sub, norm, len, basis, color, pale, vivid, hue, palette } = M;
 
@@ -32,6 +32,10 @@ export class Kit {
   rate(st, rate, dt, key = 'acc') { st[key] = (st[key] || 0) + rate * this.fx.density * dt; const n = Math.floor(st[key]); st[key] -= n; return Math.min(n, 200); }
 
   ground(p) { return this.fx.ground(p[0], p[1], p[2]); }
+  // Half the height of the view at a point, in metres.
+  room(p) { return Math.max(0.05, len(sub(this.cam, p)) * this.fx.U.uCam.value.w); }
+  // Grows small things seen from far off, so they still read.
+  legible(p, s = 1, max = 2.5) { return clamp((this.room(p) / (2.2 * s)) ** 0.6, 1, max); }
   toCam(p) { return norm(sub(this.cam, p), [0, 0, 1]); }
   // Horizontal right and forward as seen from the camera.
   view(p) { const d = this.toCam(p), f = norm([d[0], 0, d[2]], [0, 0, 1]); return { f, r: [f[2], 0, -f[0]], d }; }
@@ -273,7 +277,7 @@ export class Kit {
         pts.push([center[0] + Math.cos(a) * w, center[1] + q * height, center[2] + Math.sin(a) * w]);
       }
       const c = o.tints[j % 3];
-      this.B.strip(pts, q => (o.width ?? 0.08) * Math.sin(Math.PI * q), q => (o.a ?? 1) * q, { color: c, gain: o.gain ?? 2, style: o.style ?? BEAM, k: o.k ?? 0.6, seed: j * 0.37, tile: o.style === WISP ? (o.tile ?? 1.5) : 0, add: o.add });
+      this.B.strip(pts, q => (o.width ?? 0.08) * Math.sin(Math.PI * q), q => (o.a ?? 1) * q, { color: c, gain: o.gain ?? 2, style: o.style ?? BEAM, k: o.k ?? 0.6, seed: j * 0.37, tile: o.style === WISP || o.style === GLITTER ? (o.tile ?? 1.5) : 0, add: o.add });
     }
   }
 

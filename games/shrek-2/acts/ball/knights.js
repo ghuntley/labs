@@ -24,7 +24,7 @@ const MIRROR = { pos: [-2.2, 1.5, 2.3], look: [1.2, 1.5, 2], fov: 45 };
 // A close angle in front of a lounger.
 const near = (a, r, u, f, drop, fov) => { const e = a.eye; a.g.cam.shot({ pos: a.at(r, e[1] - a.pos[1] + u, f), look: [e[0], e[1] - drop * a.height, e[2]], fov, faces: [a], kind: 'close' }); };
 const GINGY = a => near(a, 0.3, 0.03, 0.75, 0.2, 36);
-const PIN = a => near(a, -0.35, 0.05, 1.3, 0.3, 38);
+const PIN = a => near(a, -0.3, 0.05, 1.0, 0.12, 38);
 
 function broadcast(g, label = 'Knights on Patrol') { g.grade({ tv: 0.6, vignette: 0.4 }); g.cam.sway = 1; return g.overlay({ kind: 'copcam', label, paint: U.copcam }); }
 function balloon(g, i, at) { return prop(g, 'balloon' + i, 'balloon', at); }

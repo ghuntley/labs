@@ -34,7 +34,7 @@ export class Camera {
     // Remember where the shot expects faces, so the view can settle it on the drawn ones.
     const faces = o.faces || (s.subject && !o.attach && o.trackUp === undefined ? [s.subject] : null);
     if (o.fit && typeof o.fit === 'object') s.faces = o.fit;
-    else if (faces) s.faces = { kind: o.kind || 'track', live: !!tr, list: faces.map(a => ({ a, eye: sub(a.eye, a.pos) })) };
+    else if (faces) s.faces = { kind: o.kind || 'track', live: !!tr, list: faces.map(a => ({ a, eye: sub(a.eye, a.pos), was: [...a.eye] })) };
     const p = this.g.promise(done => { s.done = done; });
     this.update(0, 0);
     if (!s.dur) this.finish(s);
