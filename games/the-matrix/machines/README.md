@@ -19,6 +19,16 @@ Same size, origin, facing, options and state as the first release: head 2.5 m ac
 
 Detailed Sentinels have simulated tentacles that lag, follow through, plant their feet on the floor or the hull of a `neb` prop, and bend away from the camera. Only a few per set get this treatment; the rest, and every `lod: 1` machine outdoors, share one instanced draw.
 
+### `neb`
+
+The Nebuchadnezzar from outside, with the same size, origin, facing, options and state as the first release: 14 × 12 × 40 m, nose toward +Z, origin at the hull centre.
+
+- Options: `scale`, `origin` (`'base'` puts the origin under the landing gear), `hover`. New: `lod` (1 is the reduced hull), `seed`.
+- State: `power`, `charge`, `hover`, `lights`, each 0..1.
+- `userData.marks` (`emp`, `top`, `belly`, `nose`, `cockpit`) and `userData.pads` ([x, y, z, dx, dy, dz] each).
+
+Powered pads carry a turbulent sheath of discharge, tendrils and bolts between neighbours and onto the hull. In flight, above about 8 m/s, discharge trails astern. Flicker follows the flash setting.
+
 ## Swarm
 
 A swarm of instanced machines attaches by itself in `sewer` once four or more scripted Sentinels are visible. It follows them, gathers around the ship (or their `sq.look`) when they arrive, keeps the view of a detailed Sentinel held close to the camera clear, and dies outward from an `emp` effect, a `g.call('emp')`, or when most of the scripted ones die. Followers jump with their leaders on a cut. If the leaders start already gathered, so does the swarm.
@@ -52,7 +62,8 @@ Controls, all optional:
 - `chain.js`, `flock.js`, `hull.js`: pure simulation.
 - `gpu.js`: the flocking as a WebGPU compute kernel.
 - `kit.js`, `material.js`, `fx.js`, `shoal.js`: loading, rigging, shading, effects, instancing.
-- `sentinel.js`, `swarm.js`, `system.js`: models and per-set upkeep.
+- `sentinel.js`, `neb.js`, `swarm.js`, `system.js`: models and per-set upkeep.
+- `discharge.js`: the ship's electromagnetic discharge.
 - `window.js`: staging and light for a Sentinel seen through the cockpit glass.
 
 Assets are rebuilt with `sh tests/the-matrix/machines/build.sh`.

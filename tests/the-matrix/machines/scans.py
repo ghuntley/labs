@@ -14,6 +14,11 @@ USED = {
     'Metal063': ('acg', '1K'),            # dark, oily aged steel
     'Metal064': ('acg', '1K'),            # damaged, rusting steel
     'rusty_metal_02': ('ph', '1k'),       # streaked wear
+    'rusty_metal_03': ('ph', '1k'),       # rain streaks and flaking paint
+    'rusty_metal_04': ('ph', '1k'),       # chipped paint over rust
+    'rusty_metal_05': ('ph', '1k'),       # mottled corrosion
+    'rust_coarse_01': ('ph', '1k'),       # coarse rust
+    'green_metal_rust': ('ph', '1k'),     # worn ship paint with drips
 }
 
 
@@ -97,6 +102,59 @@ def tri_bump(img, P, N, tile, off=0.0):
         s = at(img, q[:, i] + a * 0.37, -q[:, j] + a * 0.61)
         d[:, i] += s[:, 0] * w[:, a]; d[:, j] += s[:, 1] * w[:, a]
     return d - N * (d * N).sum(1, keepdims=True)
+
+
+def blur(a, r):
+    """Wrapping Gaussian blur through the frequency domain."""
+    H, W = a.shape; fy = np.fft.fftfreq(H)[:, None]; fx = np.fft.fftfreq(W)[None]
+    return np.real(np.fft.ifft2(np.fft.fft2(a) * np.exp(-2 * (np.pi * r) ** 2 * (fx ** 2 + fy ** 2)))).astype(F)
+
+
+def z(a): return ((a - a.mean()) / (a.std() + 1e-6)).astype(F)
+
+
+def lum(c): return (c @ np.array([0.3, 0.59, 0.11], F)).astype(F)
+
+
+def shrink(a, size):
+    """Box-filter a square map down, so lookups from coarse texels do not alias."""
+    k = a.shape[0] // size
+    if k <= 1: return a
+    return a.reshape(size, k, size, k, *a.shape[2:]).mean((1, 3)).astype(F)
+
+
+_layers = {}
+
+
+def layers(i, size=512):
+    """Normalised layers of one scan: tone (around 0, broad shading removed), rough, height, and
+    `rust` 0..1 where the surface has corroded."""
+    key = (i, size)
+    if key in _layers: return _layers[key]
+    m = scan(i); c = shrink(m['c'], size); r = shrink(m['r'], size); h = shrink(m.get('h', m['r']), size); s = size / 1024
+    l = lum(c); warm = c[..., 0] - c[..., 2]
+    rust = z(warm - blur(warm, 120 * s) * 0.5) * 0.6 + z(-l + blur(l, 120 * s) * 0.5) * 0.5 + z(r) * 0.3
+    if 'm' in m and m['m'].std() > 0.05: rust = rust * 0.5 + z(-shrink(m['m'], size))
+    rust = z(rust)
+    out = dict(c=c, tone=np.clip(z(l - blur(l, 90 * s)), -3, 3), broad=np.clip(z(blur(l, 12 * s)), -3, 3), rough=np.clip(z(r - blur(r, 120 * s) * 0.6), -3, 3),
+               h=np.clip(z(h - blur(h, 40 * s)), -3, 3), rust=rust)
+    _layers[key] = out; return out
+
+
+def stack(i, size=512):
+    L = layers(i, size); return np.dstack([L['tone'], L['rough'], L['h'], L['rust']])
+
+
+def tri_fast(img, P, N, tile, off=0.0):
+    """Like tri, evaluating each projection only where it counts."""
+    w = np.abs(N) ** 6; w /= w.sum(1, keepdims=True) + 1e-6; q = P / tile + off
+    out = np.zeros((len(P),) + img.shape[2:], F)
+    for a, (i, j) in enumerate(((2, 1), (0, 2), (0, 1))):
+        s = np.nonzero(w[:, a] > 0.02)[0]
+        if not len(s): continue
+        v = at(img, q[s, i] + a * 0.37, -q[s, j] + a * 0.61)
+        out[s] += v * (w[s, a:a + 1] if img.ndim == 3 else w[s, a])
+    return out
 
 
 if __name__ == '__main__':

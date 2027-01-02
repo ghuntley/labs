@@ -62,10 +62,10 @@ export function loadMaps(R, name, o = {}) {
 }
 
 /** Tiling close-up detail from scanned steel, for desktop tiers. */
-export function loadDetail(R) {
+export function loadDetail(R, name = 'detail') {
   if (!budgetFor(R.q).detail) return Promise.resolve(null);
-  return hold('t:detail:1024', async () => {
-    const get = s => R.assets.texture(`${DIR}detail_${s}.webp`, { srgb: false, repeat: true, flipY: false, aniso: R.q.aniso || 4 });
+  return hold(`t:${name}:1024`, async () => {
+    const get = s => R.assets.texture(`${DIR}${name}_${s}.webp`, { srgb: false, repeat: true, flipY: false, aniso: R.q.aniso || 4 });
     const [c, o] = await Promise.all([get('c'), get('o')]); return { c, o, n: null };
   });
 }
