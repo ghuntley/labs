@@ -24,6 +24,13 @@ export const TUNE = {
   aoDirect: 0.35,
   glowScale: 1,
   rim: 0.12,
+  // baked props
+  baked: true,
+  detailScale: 1,       // shared grain laid over baked maps up close
+  bakedAO: 0.9,
+  bakedAODirect: 0.3,
+  recolor: 1,
+  bakeScale: 1,         // multiplies the size of baked maps for models loaded from now on
   // how worn each variant looks
   age: { poor: 1.5, plain: 1, grand: 0.55 },
   varyTone: 0.06,

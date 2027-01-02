@@ -44,7 +44,7 @@ function subset(a, list, g) {
   const map = new Int32Array(a.n).fill(-1); let n = 0;
   const idx = new (a.n > 65535 ? Uint32Array : Uint16Array)(list.length);
   list.forEach((v, i) => { if (map[v] < 0) map[v] = n++; idx[i] = map[v]; });
-  const o = { g, n, idx, tint: a.tint && new Uint8Array(n) };
+  const o = { g, n, idx, tint: a.tint && new Uint8Array(n), baked: a.baked };
   for (const [k, w] of ATTR) { o[k] = new Float32Array(n * w); for (let i = 0; i < a.n; i++) if (map[i] >= 0) for (let j = 0; j < w; j++) o[k][map[i] * w + j] = a[k][i * w + j]; }
   if (a.tint) for (let i = 0; i < a.n; i++) if (map[i] >= 0) o.tint[map[i]] = a.tint[i];
   return o;
@@ -66,6 +66,13 @@ export function geometry(a, simple, col = a.col) {
 // A copy of the colours with the marked surfaces recoloured, keeping their shading.
 export function recolor(a, color, k = 1) {
   const out = a.col.slice(); let mean = 0, cnt = 0;
+  if (a.baked) {
+    for (let i = 0; i < a.n; i++) {
+      const j = i * 3;
+      if (color && a.tint?.[i]) { out[j] = color.r * k; out[j + 1] = color.g * k; out[j + 2] = color.b * k; } else out[j] = out[j + 1] = out[j + 2] = k;
+    }
+    return out;
+  }
   if (a.tint && color) {
     for (let i = 0; i < a.n; i++) if (a.tint[i]) { mean += a.col[i * 3] * 0.3 + a.col[i * 3 + 1] * 0.6 + a.col[i * 3 + 2] * 0.1; cnt++; }
     mean = Math.max(mean / cnt, 1e-3);
@@ -101,4 +108,77 @@ export function merge(list) {
     }
     return o;
   });
+}
+
+// ---- baked models, written by tests/dark-city/props/v2/ship.py
+function unq(P, n, rec, pivot) {
+  const pos = new Float32Array(n * 3), [lx, ly, lz] = rec.lo, [sx, sy, sz] = rec.sc.map(v => v * 65535 / rec.qz[0]); let x = 0, y = 0, z = 0;
+  for (let i = 0; i < n; i++) {
+    x = (x + P[i]) & 0xffff; y = (y + P[n + i]) & 0xffff; z = (z + P[2 * n + i]) & 0xffff;
+    pos[i * 3] = lx + x * sx - pivot[0]; pos[i * 3 + 1] = ly + y * sy - pivot[1]; pos[i * 3 + 2] = lz + z * sz - pivot[2];
+  }
+  return pos;
+}
+function unidx(I) {
+  if (!(I instanceof Uint16Array)) return I;
+  const idx = new Uint16Array(I.length); let a = 0; for (let i = 0; i < I.length; i++) idx[i] = a = (a + I[i]) & 0xffff; return idx;
+}
+// A baked model reused under another id, turned about Y and shifted: [ry, x, y, z, meta].
+const mover = ([ry, x, y, z]) => { const c = Math.cos(ry), s = Math.sin(ry); return { d: p => [c * p[0] + s * p[2], p[1], -s * p[0] + c * p[2]], p: p => [c * p[0] + s * p[2] + x, p[1] + y, -s * p[0] + c * p[2] + z] }; };
+export function moved(rec, mv) {
+  const M = mover(mv), r4 = p => p.map(v => +v.toFixed(4)), hi = rec.lo.map((c, i) => c + rec.sc[i] * 65535);
+  const a = M.p(rec.lo), b = M.p(hi), o = { ...rec, ...mv[4], lo2: a.map((v, i) => Math.min(v, b[i])), hi2: a.map((v, i) => Math.max(v, b[i])) };
+  o.parts = rec.parts.map(p => { const q = { ...p, p: r4(M.p(p.p)) }; for (const k of ['rot', 'turn', 'move', 'spin']) if (p[k]) q[k] = r4(M.d(p[k])); return q; });
+  if (rec.at) o.at = Object.fromEntries(Object.entries(rec.at).map(([k, p]) => [k, r4(M.p(p))]));
+  if (rec.light) o.light = { ...rec.light, pos: r4(M.p(rec.light.pos)) };
+  delete o.seats; delete o.contact;
+  return o;
+}
+// `slot` is where the model's maps sit among the pages; `base` the first surface row of the baked classes.
+// Baked vertices carry: pSurf = (row, 1, mean luminance when recolourable, 1), pEdge = (page, metres per unit of uv, recolouring, 0).
+export function decodeBaked(rec, tag, pi, g, pivot, slot, base, simple, mv) {
+  const V = rec.v, k = `a${pi}${g}`, P = V[k + 'p'], N = V[k + 'n'], n = P.length / 3, I = V[`${tag}${pi}${g}i`], [, uq, nq] = rec.qz;
+  const pos = unq(P, n, rec, mv ? [0, 0, 0] : pivot), nor = new Float32Array(n * 3), uv = new Float32Array(n * 2), col = new Float32Array(n * 3);
+  const srf = new Float32Array(n * 4), edge = new Float32Array(n * 4);
+  for (let i = 0; i < n; i++) { nor[i * 3] = N[i] / nq; nor[i * 3 + 1] = N[n + i] / nq; nor[i * 3 + 2] = N[2 * n + i] / nq; }
+  if (mv) {
+    const c = Math.cos(mv[0]), s = Math.sin(mv[0]);
+    for (let i = 0; i < n * 3; i += 3) {
+      const x = pos[i], z = pos[i + 2], nx = nor[i], nz = nor[i + 2];
+      pos[i] = c * x + s * z + mv[1] - pivot[0]; pos[i + 1] += mv[2] - pivot[1]; pos[i + 2] = -s * x + c * z + mv[3] - pivot[2];
+      nor[i] = c * nx + s * nz; nor[i + 2] = -s * nx + c * nz;
+    }
+  }
+  const C = V[k + 'c'];
+  if (g !== 'o' && g !== 'c') {
+    const th = V[k + 't'];
+    for (let i = 0; i < n; i++) {
+      col[i * 3] = LIN[C[i]]; col[i * 3 + 1] = LIN[C[n + i]]; col[i * 3 + 2] = LIN[C[2 * n + i]];
+      uv[i * 2] = th ? th[i] / 2000 : 0; uv[i * 2 + 1] = th ? 1 : 0;
+      srf[i * 4 + 1] = 1; srf[i * 4 + 3] = 1; edge.fill(16, i * 4, i * 4 + 4);
+    }
+    return { g, n, pos, nor, uv, col, srf, edge, idx: unidx(I), tint: null };
+  }
+  const U = V[k + 'u'], S = V[k + 's'], tint = new Uint8Array(n); let u = 0, v = 0, any = false;
+  const G = rec.grp.map(([c, t, r, gg, b]) => ({ row: base + c, t, r, g: gg, b, l: Math.max(r * 0.2126 + gg * 0.7152 + b * 0.0722, 0.004) }));
+  const mpu = slot ? rec.mpu / slot.k : 1;
+  for (let i = 0; i < n; i++) {
+    u = (u + U[i]) & 0xffff; v = (v + U[n + i]) & 0xffff;
+    const q = G[S[i]];
+    if (q.t) { tint[i] = 1; any = true; }
+    srf[i * 4] = q.row; srf[i * 4 + 1] = 1; srf[i * 4 + 2] = q.l; srf[i * 4 + 3] = 1;
+    if (simple || !slot) {
+      if (C) { col[i * 3] = LIN[C[i]]; col[i * 3 + 1] = LIN[C[n + i]]; col[i * 3 + 2] = LIN[C[2 * n + i]]; } else { col[i * 3] = q.r; col[i * 3 + 1] = q.g; col[i * 3 + 2] = q.b; }
+      continue;
+    }
+    uv[i * 2] = slot.u + (u / uq) * slot.k; uv[i * 2 + 1] = slot.v + (v / uq) * slot.k;
+    col[i * 3] = col[i * 3 + 1] = col[i * 3 + 2] = 1;
+    edge[i * 4] = slot.layer; edge[i * 4 + 1] = mpu;
+  }
+  const a = { g, n, pos, nor, uv, col, srf, edge, idx: unidx(I), tint: any ? tint : null, baked: !simple && !!slot };
+  return tag === 'a' ? a : subset(a, a.idx, g);
+}
+// The edge channel of a recoloured copy, which switches recolouring on for the marked vertices.
+export function recolorEdge(a) {
+  const e = a.edge.slice(); for (let i = 0; i < a.n; i++) if (a.tint[i]) e[i * 4 + 2] = 1; return e;
 }

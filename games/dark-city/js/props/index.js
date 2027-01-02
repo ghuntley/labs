@@ -4,13 +4,17 @@ import * as THREE from '../vendor/three.js';
 import * as assets from '../core/assets.js';
 import { PROPS } from '../core/vocab.js';
 import { clamp, rng, hash, EASE } from '../core/util.js';
-import { LIB, AVG } from './meta.js';
+import { LIB as OLD, AVG } from './meta.js';
+import { BAKED, MOVED } from './baked.js';
 import { TUNE } from './tuning.js';
-import { createMaterials, isAtlas } from './material.js';
-import { decode, splitGlow, geometry, recolor, merge } from './decode.js';
+import { createMaterials, isAtlas, BAKED0 } from './material.js';
+import { decode, decodeBaked, splitGlow, geometry, recolor, recolorEdge, merge, moved } from './decode.js';
 import { THEMES, scatter } from './clutter.js';
 
 export { TUNE };
+// Every id with its bundle and variants: those of the first generation, then any that only exist baked.
+export const LIB = { ...OLD };
+for (const id in BAKED) LIB[id] = OLD[id] ? [...OLD[id], ...Object.keys(BAKED[id]).filter(v => !OLD[id].includes(v))] : ['', ...Object.keys(BAKED[id])];
 export const VARIANTS = Object.fromEntries(Object.entries(LIB).filter(([k]) => !k.includes(':')).map(([k, e]) => [k, e.slice(1)]));
 const ALIAS = { shabby: 'poor', cheap: 'poor', worn: 'poor', ordinary: 'plain', normal: 'plain', default: 'plain', rich: 'grand', fancy: 'grand', luxury: 'grand' };
 const num = v => (v === true ? 1 : v === false || v == null ? 0 : +v || 0);
@@ -28,7 +32,7 @@ const LAMPS = new Set(['bulb', 'lampTable', 'lampFloor', 'lampDesk', 'chandelier
 
 export function pickVariant(id, variant, seed) {
   const list = LIB[id]?.slice(1) || ['plain'];
-  const mix = (MIX[id] || list).filter(v => list.includes(v));
+  const mix = (MIX[id] || (OLD[id] ? OLD[id].slice(1) : list)).filter(v => list.includes(v));
   if (typeof variant === 'number') return mix[((Math.floor(variant) % mix.length) + mix.length) % mix.length];
   if (variant === 'any' || variant === 'random') return mix[Math.floor(rng(seed ?? 1)() * mix.length)];
   if (list.includes(variant)) return variant;
@@ -42,12 +46,57 @@ export async function createProps(R) {
   const models = new Map(), live = new Set(), owned = new Set();
   let clock = 0, driven = false, lastAuto = null;
   const file = b => `props/${b}${low ? '_lo' : ''}.bin`;
+  const bfile = n => `props/b/${n}${low ? '_l' : ''}.bin`;
   const settings = () => R.settings || {};
+  const off = /[?&]props=old\b/.test(globalThis.location?.search || '');
+  const bakedOf = (id, v) => (TUNE.baked && !off ? BAKED[id]?.[v] : null) || (!OLD[id]?.includes(v) ? BAKED[id]?.[v] : null);
+  let setSeen = R.set;
+  const watch = () => { if (R.set !== setSeen) { setSeen = R.set; if (R.set) mats.pages?.next(); } };
 
-  function model(id, v) {
-    const key = `${id}.${v}`;
+  // A model with maps of its own. `lod` 0 is the fullest; phones take the middle one.
+  async function bakedModel(id, v, name, lod) {
+    const key = `${id}.${v}${lod === 0 && level < 3 ? '!' : ''}`;
+    let rec = await assets.pack(bfile(name));
+    const mv = MOVED[`${id}.${v}`]; if (mv) rec = moved(rec, mv);
+    const li = lod > 0 && rec.g.length > 1 ? 1 : 0, tag = li ? 'b' : 'a';
+    let slot = null;
+    if (mats.pages) {
+      slot = mats.pages.touch(name);
+      if (slot?.wait) await slot.wait;
+      else if (!slot) {
+        const w = mats.pages.place(name, rec.res * mats.bakeScale * TUNE.bakeScale * (key.endsWith('!') ? 2 : 1), [rec.v.tc, rec.v.tn, rec.v.tm], { gone: () => { for (const [k, p] of models) if (p.baked === name) { models.delete(k); p.then(free).catch(() => {}); } } });
+        const q = mats.pages.touch(name); if (q) q.wait = w;
+        slot = await w; slot.wait = null;
+      }
+    }
+    const parts = rec.parts.map((p, i) => ({ ...p, groups: [...rec.g[0][i]].flatMap(g => {
+      if (li && (g === 'o' || g === 'c') && !rec.g[1][i].includes(g)) return [];
+      if (mats.simple && g === 'c') return [];
+      const a = decodeBaked(rec, g === 'o' || g === 'c' ? tag : 'a', i, g, p.p, slot, BAKED0, mats.simple, mv);
+      return splitGlow(a, mats.simple);
+    }).map(a => ({ a, geo: geometry(a, mats.simple), tints: new Map() })) }));
+    return { id, v, rec, parts, lo: rec.lo2 || rec.lo, hi: rec.hi2 || rec.lo.map((c, i) => c + rec.sc[i] * 65535), baked: name, lod: li };
+  }
+  const free = M => M.parts.forEach(q => q.groups.forEach(G => { G.geo.dispose(); G.tints.forEach(g => g.dispose()); }));
+
+  function model(id, v, lod = level >= 3 ? 0 : 1) {
+    watch();
+    const b = bakedOf(id, v);
+    if (b) {
+      const key = `${id}.${v}${lod === 0 && level === 2 ? '!' : ''}`;
+      if (level < 2) lod = 1;
+      if (!models.has(key)) {
+        const p = bakedModel(id, v, b, lod).catch(e => { models.delete(key); if (OLD[id]?.includes(v)) { console.warn(`props: ${key} fell back`, e); return legacy(id, v); } throw e; });
+        p.baked = b; models.set(key, p);
+      } else mats.pages?.touch(b);
+      return models.get(key);
+    }
+    return legacy(id, v);
+  }
+  function legacy(id, v) {
+    const key = `${id}.${v}~`;
     if (!models.has(key)) models.set(key, assets.pack(file(LIB[id][0])).then(pk => {
-      const rec = pk.m[key], age = rec.age ?? TUNE.age[v] ?? 1;
+      const rec = pk.m[`${id}.${v}`], age = rec.age ?? TUNE.age[v] ?? 1;
       const parts = rec.parts.map((p, i) => ({ ...p, groups: [...p.g].flatMap(g => {
         if (mats.simple && g === 'c') return [];
         const a = decode(pk, rec, i, g, p.p, age);
@@ -77,6 +126,7 @@ export async function createProps(R) {
       const g = new THREE.BufferGeometry();
       for (const n in G.geo.attributes) g.setAttribute(n, G.geo.attributes[n]);
       g.setAttribute('color', new THREE.BufferAttribute(recolor(G.a, color, k), 3));
+      if (color && G.a.baked && G.a.tint) g.setAttribute('pEdge', new THREE.BufferAttribute(recolorEdge(G.a), 4));
       g.setIndex(G.geo.index); g.boundingBox = G.geo.boundingBox; g.boundingSphere = G.geo.boundingSphere;
       G.tints.set(key, g);
     }
@@ -160,6 +210,9 @@ export async function createProps(R) {
         if (d.inv) x = 1 - x;
         if (d.lag) x = clamp((x - d.lag) / (1 - d.lag), 0, 1);
         if (d.show) { node.visible = x >= d.show[0] && x <= d.show[1]; }
+        // a receiver off its cradle is in someone's hand if anyone holds one, and otherwise lies beside the set
+        if (d.taken) node.visible = x < 0.5;
+        if (d.left) node.visible = x >= 0.5 && !inHand();
         node.position.copy(base); node.rotation.set(0, 0, 0); node.scale.set(1, 1, 1);
         if (d.rot) node.rotation.set(d.rot[0] * x, d.rot[1] * x, d.rot[2] * x);
         if (d.turn) { _ax.set(d.turn[0], d.turn[1], d.turn[2]); const a = _ax.length(); node.quaternion.setFromAxisAngle(_ax.divideScalar(a), a * x); }
@@ -197,7 +250,7 @@ export async function createProps(R) {
 
     const ud = root.userData;
     Object.assign(ud, {
-      id: M.id, variant: M.v, size: PROPS[M.id] || M.hi.map((c, i) => +(c - M.lo[i]).toFixed(3)), mount: rec.mount, kind: rec.kind || 'wood',
+      id: M.id, variant: M.v, ...(M.baked ? { baked: true } : {}), size: PROPS[M.id] || M.hi.map((c, i) => +(c - M.lo[i]).toFixed(3)), mount: rec.mount, kind: rec.kind || 'wood',
       bounds: [...M.lo, ...M.hi].map(c => +c.toFixed(3)), state: st,
       // set({ open, on, t, over }) — `over` eases there across that many seconds (true picks a natural pace).
       set(p = {}) {
@@ -213,11 +266,11 @@ export async function createProps(R) {
         apply(); return root;
       },
       update: step,
-      dispose() { live.delete(inst); inst.dead = true; lamp?.remove(); lamp = null; root.removeFromParent(); },
+      dispose() { live.delete(inst); watchers?.delete(inst); inst.dead = true; lamp?.remove(); lamp = null; root.removeFromParent(); },
     });
     // One value for the whole prop, sent to the channel that suits it.
     function drive(v) {
-      const uses = c => moving.some(q => (q.d.by || 'open') === c && (q.d.rot || q.d.turn || q.d.move || q.d.scale || q.d.show));
+      const uses = c => moving.some(q => (q.d.by || 'open') === c && (q.d.rot || q.d.turn || q.d.move || q.d.scale || q.d.show || q.d.taken));
       const ch = o.drive || DRIVE[M.id] || (uses('open') ? 'open' : uses('t') ? 't' : null);
       if (!ch || ch === 'none') return {};
       if (ch === 'clock') return { t: (rec.t ?? 0) + v };
@@ -238,7 +291,9 @@ export async function createProps(R) {
     if (rec.sfx) ud.sfx = rec.sfx;
     if (rec.fx) ud.emitters = rec.fx;
     for (const k of ['grip', 'axis', 'ramp', 'water', 'beam']) if (rec[k]) ud[k] = rec[k];
-    const inst = { root, step, busy: () => !!(idle || flick || Object.keys(ease).length) };
+    const inst = { root, step, apply, busy: () => !!(idle || flick || Object.keys(ease).length) };
+    const watchers = M.id === 'h:phone' && !o.frame ? hands : moving.some(q => q.d.left) ? cradles : null;
+    watchers?.add(inst);
     let first = null;
     // keeps moving even where nobody calls update
     const hook = () => { if (inst.dead) return; if (!live.has(inst) && inst.busy()) live.add(inst); auto(); };
@@ -253,8 +308,11 @@ export async function createProps(R) {
     return root;
   }
 
+  const hands = new Set(), cradles = new Set(); let held_ = false;
+  const inHand = () => { for (const h of hands) { let p = h.root; while (p.parent) p = p.parent; if (p.isScene) return true; } return false; };
   function tick(dt) {
     clock += dt; mats.tick(clock);
+    if (cradles.size) { const h = inHand(); if (h !== held_) { held_ = h; for (const c of cradles) c.apply(); } }
     for (const i of live) { if (!i.root.parent) { if (i.seen) live.delete(i); continue; } i.seen = true; i.step(dt); if (!i.busy()) live.delete(i); }
   }
   function auto() {
@@ -272,6 +330,7 @@ export async function createProps(R) {
     return g;
   }
 
+  const lodOf = o => (o.detail === 'high' ? 0 : o.detail === 'low' ? 1 : undefined);
   const resolve = id => (LIB[id] ? id : LIB['c:' + id] ? 'c:' + id : null);
 
   const api = {
@@ -280,19 +339,26 @@ export async function createProps(R) {
     variants: id => (LIB[resolve(id)] || []).slice(1),
     themes: () => Object.keys(THEMES),
     async preload(ids) {
+      watch();
       const want = (ids || Object.keys(LIB)).map(i => resolve(i) || (LIB['h:' + i] ? 'h:' + i : null)).filter(Boolean);
-      await Promise.all([...new Set(want.map(i => LIB[i][0]))].map(b => assets.pack(file(b))));
+      const files = new Set();
+      for (const i of want) {
+        const b = bakedOf(i, LIB[i][1]);
+        if (b && ids) files.add(bfile(b));
+        if (LIB[i][0] && (!b || !ids || LIB[i].slice(1).some(v => !bakedOf(i, v)))) files.add(file(LIB[i][0]));
+      }
+      await Promise.all([...files].map(f => assets.pack(f).catch(() => null)));
     },
     async get(id, o = {}) {
       const key = resolve(id);
       if (!key) { console.warn(`props: unknown prop "${id}"`); return fallback(id, o); }
-      try { return build(await model(key, pickVariant(key, o.variant, o.seed)), o); }
+      try { return build(await model(key, pickVariant(key, o.variant, o.seed), lodOf(o)), o); }
       catch (e) { console.warn(`props: ${id} failed to load`, e); return fallback(id, o); }
     },
     async held(id, o = {}) {
       const key = 'h:' + id;
       if (!LIB[key]) { console.warn(`props: unknown held item "${id}"`); return fallback(id, o); }
-      const g = build(await model(key, pickVariant(key, o.variant, o.seed)), { contact: false, dynamic: true, ...o });
+      const g = build(await model(key, pickVariant(key, o.variant, o.seed), lodOf(o)), { contact: false, dynamic: true, ...o });
       g.name = id; g.userData.id = id; g.userData.held = true;
       if (!o.frame || o.frame === 'natural') return g;
       // 'axis' runs every item's length along +Z; 'rest' sets it down on y = 0, centred
@@ -338,11 +404,12 @@ export async function createProps(R) {
     // Advances easing and idle motion. Optional: props also follow R.shared.uTime on their own.
     update(dt) { driven = true; tick(dt); },
     tune: TUNE,
+    stats: () => ({ ...(mats.pages?.stats() || {}), models: models.size }),
     refresh() { mats.tick(clock); },
     dispose() {
       for (const i of live) i.root.userData.lamp?.remove();
-      live.clear();
-      for (const p of models.values()) p.then(M => M.parts.forEach(q => q.groups.forEach(G => { G.geo.dispose(); G.tints.forEach(g => g.dispose()); }))).catch(() => {});
+      live.clear(); hands.clear(); cradles.clear();
+      for (const p of models.values()) p.then(free).catch(() => {});
       models.clear(); owned.forEach(g => g.dispose()); owned.clear();
       if (blob) { blob.t.dispose(); blob.mat.dispose(); blob.geo.dispose(); blob = null; }
       mats.dispose(); assets.drop('props/');

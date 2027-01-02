@@ -1,0 +1,187 @@
+Props ranked by screen presence. seen: minutes in view (summed over copies). close: minutes where the frame is under 1.6 m tall at the prop.
+span: least frame height in metres. n: copies placed.
+
+## Props
+  # id                  score   seen  close   span    n  sets  [variants]
+  1 armchair               38    5.4    0.7   0.36   26  goodwin may karl lobby  [poor plain wing]
+  2 wheelchair             37    1.5    1.0   0.56    3  karl aquarium  [plain]
+  3 chair                  30    4.7    1.3   0.43   29  grill precinct club hotel  [plain bentwood poor]
+  4 desk                   17    1.9    0.4   0.36   13  precinct station karl flat  [plain poor grand]
+  5 phone                  17    4.0    1.2   0.15   19  hotel karl precinct lobby  [plain]
+  6 bookshelf              16    1.9    0.1   1.22   11  office karl precinct station  [grand plain]
+  7 filing                 16    3.6    0.2   1.12   25  office precinct station grill  [grand plain poor]
+  8 slab                   15    1.2    0.5   0.40    3  chamber  [plain]
+  9 frame                  14    2.5    0.2   0.85    9  hotel lobby station  [sea poor gent]
+ 10 sideboard              13    1.7    0.3   0.75    9  karl may goodwin precinct  [plain grand]
+ 11 coatRack               13    2.2    0.3   0.20   10  karl home precinct station  [plain grand]
+ 12 bench                  13    4.2    0.2   1.27   28  river subway aquarium fremont  [plain poor grand]
+ 13 suitcase               12    0.9    0.2   0.23    8  hotel lobby karl fremont  [plain brown]
+ 14 door                   12    1.0    0.0   1.86    2  karl  [plain]
+ 15 sofa                   11    1.6    0.2   0.50    9  may home lobby karl  [poor plain]
+ 16 doctorBag              10    1.5    0.4   0.47    8  works goodwin baths goodwinSt  [plain]
+ 17 plant                  10    2.6    0.1   1.55   20  may lobby karl home  [poor plain grand]
+ 18 cabinet                10    1.1    0.6   1.16    6  karl station office  [plain grand]
+ 19 clockWall              10    1.6    0.2   0.58   13  karl may school visit  [plain station poor]
+ 20 nightstand              8    1.5    0.4   0.52    9  hotel may eddie karl  [poor plain]
+ 21 barrel                  7    2.2    0.3   1.33   23  edge bridge stairwell street  [drum plain poor]
+ 22 trash                   7    3.6    0.1   1.28   53  grill street subway alley  [plain open poor]
+ 23 deskChair               6    0.8    0.4   0.62    8  precinct flat station  [plain poor grand]
+ 24 wallMirror              6    0.8    0.3   1.01    4  hotel home  [round plain]
+ 25 dresser                 6    0.9    0.1   1.48    6  hotel may karl  [plain poor]
+ 26 vase                    6    2.8    0.4   0.67   17  may home hotel goodwin  [plain empty poor]
+ 27 tableRound              6    1.4    0.0   1.74    8  goodwin karl eddie flat  [poor plain]
+ 28 papers                  6    2.9    0.5   0.71   26  grill karl hotel station  [evidence letters plain]
+ 29 wardrobe                6    0.7    0.1   0.72    3  home may  [plain poor]
+ 30 sink                    5    1.0    0.1   1.17    5  hotel home station  [plain]
+ 31 lampTable               5    0.8    0.3   0.37    3  hotel supper  [plain grand]
+ 32 books                   5    2.5    0.1   0.96   21  karl office aquarium station  [plain grand ledger]
+ 33 clockGrand              5    0.6    0.0   1.69    5  karl flat  [plain]
+ 34 clothes                 5    0.8    0.2   1.25   10  hotel may baths karl  [plain folded poor]
+ 35 bedSingle               4    0.6    0.0   1.03    6  eddie station karl  [poor plain]
+ 36 radio                   4    1.9    0.1   1.00   10  karl goodwin home eddie  [cathedral poor plain]
+ 37 fridge                  4    0.8    0.1   1.41    1  home  [plain]
+ 38 coffeeTable             4    0.7    0.0   1.92    6  may flat karl lobby  [poor plain]
+ 39 files                   3    1.5    0.0   1.38   12  station office eddie flat  [plain tray box]
+ 40 teddy                   3    1.0    0.0   1.58    6  goodwin may  [plain]
+ 41 ashtray                 2    1.5    0.4   0.57   10  grill hotel home may  [plain poor]
+ 42 cup                     2    1.1    0.5   0.72   14  grill hotel station club  [mug glass wine]
+ 43 lampDesk                2    1.2    0.0   0.97    9  station precinct karl aquarium  [plain]
+ 44 stove                   2    0.8    0.0   1.66    1  home  [plain]
+ 45 rug                     2    0.9    0.2   0.61    8  precinct karl lobby station  [plain poor grand]
+ 46 boxes                   2    0.8    0.0   1.62    9  precinct edge stairwell alley  [open poor plain]
+ 47 bottle                  2    1.2    0.2   0.79   10  hotel may eddie supper  [poor wine plain]
+ 48 projector               2    0.5    0.1   1.47    2  karl  [plain]
+ 49 photo                   2    0.9    0.0   1.59    7  karl station may  [family]
+ 50 doorDouble              2    0.4    0.0   4.40    2  aquarium precinct  [plain]
+ 51 lampFloor               2    0.6    0.0   1.71    5  lobby karl office eddie  [poor plain grand]
+ 52 glassware               2    0.8    0.1   1.11    2  works office  [plain poor]
+ 53 shoes                   1    0.9    0.0   1.48   14  may goodwin karl home  [heels plain slippers]
+ 54 bed                     1    0.4    0.0   1.74    1  home  [plain]
+ 55 bucket                  1    1.0    0.0   1.18   10  baths edge aquarium stairwell  [plain mop poor]
+ 56 typewriter              1    1.1    0.0   1.84    8  precinct flat  [plain]
+ 57 vials                   1    0.3    0.0   2.63    1  works  [case]
+ 58 accordion               1    0.2    0.0   2.68    2  precinct  [plain]
+ 59 basket                  1    0.2    0.0   2.44    2  goodwin  [a]
+ 60 toilet                  1    0.3    0.0   1.88    5  home station hotel  [plain poor]
+ 61 fishbowl                0    0.2    0.0   1.36    4  karl hotel  [plain]
+ 62 benchPlain              0    0.2    0.0   3.01    2  station  [plain]
+ 63 bathtub                 0    0.1    0.0   4.25    2  home  [plain]
+ 64 radiator                0    0.1    0.0   2.51    2  karl  [plain]
+ 65 sconce                  0    0.3    0.0   3.83    4  supper  [plain]
+ 66 crate                   0    0.1    0.0   6.86    7  edge  [slatted]
+ 67 fan                     0    0.2    0.0   4.86    3  precinct fremont  [plain]
+ 68 slippers                0    0.1    0.0   3.23    3  home  [a]
+ 69 piano                   0    0.0    0.0   8.05    1  supper  [grand]
+ 70 plate                   0    0.1    0.0   2.13    1  eddie  [meal]
+ 71 table                   0    0.0    0.0   0.00    1    []
+
+## Held in a hand
+  # id                  score   seen  close   span    n  sets  [variants]
+  1 held:phone             84    1.9    1.7   0.19    0  visit hotel home flat  [emma john bumstead_home]
+  2 held:cane              48    2.7    1.0   0.27    0  chamber works  [book]
+  3 held:suitcase          33    1.5    0.3   0.48    0  lobby fremont bridge corridor  [john anna man3]
+  4 held:doctorBag         24    2.4    0.5   0.47    0  street goodwinSt alley midnight  [schreber]
+  5 held:papers            18    1.1    0.6   0.55    0  eddie precinct shore street  [bumstead newsvendor husselbeck]
+  6 held:accordion         17    0.5    0.3   0.48    0  avenue flat  [bumstead bumstead_home]
+  7 held:knife             15    1.2    0.4   0.66    0  edge roofs neptuneSt billboard  [hand john stranger]
+  8 held:revolver          15    1.0    0.7   0.57    0  baths stairwell edge  [bumstead schreber]
+  9 held:syringe           13    1.1    0.6   0.58    0  chamber hotel works baths  [schreber hand schreber_cage]
+ 10 held:crowbar            6    0.3    0.2   0.54    0  edge  [john]
+ 11 held:notebook           4    0.4    0.2   1.12    0  hotel lobby  [husselbeck cop]
+ 12 held:shotgun            2    0.1    0.0   0.72    0  aquarium  [karl]
+ 13 held:clipboard          2    0.4    0.1   1.24    0  goodwin station precinct  [schreber cop2 cop]
+ 14 held:photo              1    0.1    0.1   1.34    0  grill  [bumstead_home]
+ 15 held:key                1    0.2    0.2   0.65    0  home hotel station  [john bumstead]
+ 16 held:card               1    0.2    0.0   0.83    0  club home office  [waitress emma_robe emma]
+ 17 held:postcard           1    0.1    0.0   1.11    0  street  [john]
+ 18 held:book               1    0.1    0.1   0.67    0  street  [john]
+ 19 held:wallet             1    0.0    0.0   0.79    0  automat may  [john]
+ 20 held:broom              1    0.2    0.0   4.13    0  street subway  [sweeper]
+ 21 held:pipe               0    0.0    0.0   4.98    0  edge  [bumstead]
+
+## Held items lying about
+  # id                  score   seen  close   span    n  sets  [variants]
+  1 h:syringe               3    1.3    0.4   1.15   12  works hotel baths  [plain]
+  2 h:wallet                2    0.3    0.2   0.55    1  automat  [plain]
+  3 h:knife                 1    0.2    0.1   1.15    2  hotel  [plain]
+  4 h:crowbar               0    0.1    0.0   3.36    3  edge  [plain]
+  5 h:umbrella              0    0.0    0.0   3.56    2  flat lobby  [plain furled]
+  6 h:pipe                  0    0.1    0.0   3.16    3  edge  [plain]
+  7 h:card                  0    0.0    0.0   1.29    3  stairwell  [plain]
+  8 h:clipboard             0    0.0    0.0   0.00    1    []
+  9 h:magnifier             0    0.0    0.0   0.00    1    []
+
+## Clutter placed singly
+  # id                  score   seen  close   span    n  sets  [variants]
+  1 c:hatbox                3    1.5    0.1   1.51    9  hotel karl home may  [a b]
+  2 c:wastebin              3    1.6    0.0   1.66   12  hotel precinct karl  [b a]
+  3 c:chairDown             2    0.5    0.1   0.56    4  may precinct stairwell alley  [a b]
+  4 c:case                  2    0.6    0.0   1.66    2  hotel  [b]
+  5 c:filebox               2    0.9    0.0   2.02    3  office precinct  [a b]
+  6 c:newspaper             1    1.0    0.1   1.53   12  hotel goodwin home automat  [a c b]
+  7 c:towel                 1    0.6    0.1   0.30    8  baths hotel  [a]
+  8 c:bookpile              1    0.6    0.0   2.19    8  karl office home  [a]
+  9 c:clothes               1    0.4    0.0   1.67    2  hotel  [a]
+ 10 c:bottleDown            1    0.6    0.0   2.25    4  hotel precinct may  [a b]
+ 11 c:basket                1    0.4    0.0   3.10    4  may karl  [a b]
+ 12 c:folders               1    0.6    0.0   2.90    2  office precinct  [b]
+ 13 c:briefcase             1    0.2    0.0   2.73    1  lobby  [b]
+ 14 c:mat                   0    0.6    0.0   2.59    4  may home lobby  [a b]
+ 15 c:soap                  0    0.2    0.0   1.89    2  hotel  [b]
+ 16 c:trashbag              0    0.1    0.0   2.68    3  alley  [a]
+ 17 c:towelstack            0    0.2    0.0   2.24    2  baths  [a]
+ 18 c:toys                  0    0.2    0.0   2.31    6  goodwin may karl  [a]
+ 19 c:bottlecrate           0    0.1    0.0   3.34    2  club alley  [a]
+ 20 c:bucket                0    0.3    0.0   2.49    1  billboard  [a]
+ 21 c:coil                  0    0.1    0.0   4.85    1  billboard  [a]
+ 22 c:slippers              0    0.1    0.0   4.57    2  karl  [a]
+ 23 c:pallet                0    0.1    0.0   4.51    2  alley  [a]
+ 24 c:butts                 0    0.1    0.0   1.16    3  hotel  [c]
+ 25 c:keg                   0    0.0    0.0   2.37    2  club  [b]
+
+## By set
+karl         wheelchair door cabinet sideboard clockWall armchair coatRack clockGrand phone bookshelf tableRound books radio projector
+hotel        held:phone suitcase frame nightstand wallMirror lampTable phone sink dresser chair armchair clothes c:case held:syringe
+chamber      held:cane slab held:syringe held:knife
+visit        held:phone bench clockWall chair
+precinct     desk chair deskChair held:papers filing phone bookshelf coatRack boxes rug c:wastebin sideboard accordion c:filebox
+may          armchair sofa plant wardrobe sideboard coffeeTable clothes vase dresser phone teddy c:chairDown clockWall shoes
+home         held:phone fridge coatRack wardrobe armchair stove vase sofa bed held:key phone radio plant sink
+lobby        held:suitcase armchair frame phone held:notebook plant sofa suitcase lampFloor c:briefcase coffeeTable rug papers c:mat
+goodwin      armchair tableRound doctorBag teddy held:clipboard sideboard radio vase held:syringe basket shoes c:newspaper c:toys
+office       bookshelf filing books armchair files c:filebox cabinet c:folders plant lampFloor c:bookpile coatRack held:card vase
+grill        chair papers trash cup held:photo filing ashtray
+edge         held:knife held:crowbar barrel boxes bucket held:pipe h:crowbar crate h:pipe held:revolver
+street       held:doctorBag held:papers trash held:postcard held:book held:broom barrel
+works        held:cane doctorBag h:syringe held:syringe glassware vials
+flat         held:accordion held:phone chair armchair filing deskChair desk coffeeTable clockGrand phone typewriter files sideboard h:umbrella
+station      filing bookshelf files desk lampDesk phone chair bedSingle cabinet coatRack deskChair sofa held:clipboard plant
+baths        held:revolver doctorBag held:syringe c:towel clothes bucket c:towelstack h:syringe
+eddie        held:papers bedSingle files coatRack sofa filing papers bottle nightstand radio lampFloor armchair tableRound plate
+aquarium     wheelchair held:shotgun bench doorDouble bucket books lampDesk
+goodwinSt    held:doctorBag doctorBag trash barrel coatRack radio
+avenue       held:accordion
+fremont      held:suitcase bench suitcase papers fan
+roofs        held:knife
+club         chair held:card plant c:bottlecrate cup held:papers ashtray c:keg
+stairwell    held:revolver barrel c:chairDown boxes h:card bucket trash
+river        bench trash c:newspaper
+alley        held:doctorBag trash c:trashbag c:chairDown barrel c:pallet bucket c:bottlecrate boxes
+subway       bench trash clockWall held:broom held:papers
+bridge       held:suitcase barrel suitcase
+automat      h:wallet held:wallet clockWall c:newspaper c:scraps
+shore        held:papers bench plant trash
+billboard    held:papers held:knife c:bucket c:coil c:cable c:tin
+corridor     held:suitcase c:tray shoes c:newspaper
+school       bookshelf desk clockWall books lampDesk trash papers
+midnight     held:papers held:doctorBag
+supper       plant vase bottle sconce sideboard piano lampTable
+neptuneSt    held:knife
+
+## Clutter themes
+bar          club automat
+alley        street alley goodwinSt subway neptuneSt canalEnd outskirts
+police       precinct grill visit station
+derelict     billboard stairwell alley aquarium station canalEnd outskirts edge
+bath         baths
+office       eddie visit station

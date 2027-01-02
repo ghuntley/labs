@@ -4,20 +4,29 @@ import * as THREE from '../vendor/three.js';
 import * as assets from '../core/assets.js';
 import { LAYERS, COLS, SURF, NAMES } from './meta.js';
 import { TUNE } from './tuning.js';
+import { CLASSES, CLASS_NAMES } from './baked.js';
+import { createPages } from './pages.js';
 
 const C = Object.fromEntries(COLS.map((c, i) => [c, i]));
-export const surf = i => { const r = SURF[i]; return Object.fromEntries(COLS.map((c, j) => [c, r[j]])); };
-export const isAtlas = i => SURF[i][C.layer] < 0;
-export const isGlow = i => SURF[i][C.glow] > 0;
-export const emitOf = i => SURF[i][C.emit];
-export const nameOf = i => NAMES[i];
+// Baked classes follow the shared surfaces in the table, marked by layer -2.
+export const BAKED0 = SURF.length;
+const ROWS = [...SURF, ...CLASSES.map(([layer, tile, k, sheen, sss, coat, emit, glow, cut]) => {
+  const r = { layer: -2, tile, rough: 0.5, metal: layer, bump: k, depth: 0, wear: 0, kind: 0, vary: 0, tone: 0, sheen, sss, imp: 0, grime: 0, emit, glow, seams: 0, coat, clip: cut };
+  return COLS.map(c => r[c]);
+})];
+export const surf = i => { const r = ROWS[i]; return Object.fromEntries(COLS.map((c, j) => [c, r[j]])); };
+export const isAtlas = i => ROWS[i][C.layer] === -1;
+export const isGlow = i => ROWS[i][C.glow] > 0;
+export const emitOf = i => ROWS[i][C.emit];
+export const nameOf = i => NAMES[i] || CLASS_NAMES[i - BAKED0];
 
 // Per tier: layer size, atlas size, relief steps, relief reach in metres, self-shadow taps.
+// `bake` scales the maps of baked models; `pages` is how many pages they may fill before older ones are given up.
 const TIERS = [null,
-  { layer: 256, atlas: 1024, steps: 0, reach: 0, shadow: 0 },
-  { layer: 256, atlas: 1024, steps: 10, reach: 6, shadow: 0 },
-  { layer: 512, atlas: 2048, steps: 18, reach: 10, shadow: 4, rich: true },
-  { layer: 512, atlas: 2048, steps: 26, reach: 14, shadow: 6, rich: true }];
+  { layer: 256, atlas: 1024, steps: 0, reach: 0, shadow: 0, bake: 1, pages: 1, detail: 0 },
+  { layer: 256, atlas: 1024, steps: 10, reach: 6, shadow: 0, bake: 0.5, pages: 3, detail: 0 },
+  { layer: 512, atlas: 2048, steps: 18, reach: 10, shadow: 4, rich: true, bake: 1, pages: 4, detail: 3.5 },
+  { layer: 512, atlas: 2048, steps: 26, reach: 14, shadow: 6, rich: true, bake: 1, pages: 6, detail: 5 }];
 
 async function pixels(path, w, h) {
   const t = await assets.texture(path, { srgb: false, flip: false, mips: false, max: 8192 });
@@ -57,9 +66,9 @@ function array(out, S, count, srgb, aniso) {
 
 function table() {
   const rows = [['layer', 'tile', 'rough', 'metal'], ['bump', 'depth', 'wear', 'kind'], ['vary', 'tone', 'sheen', 'sss'], ['imp', 'grime', 'emit', 'glow'], ['seams', 'coat', 'clip', null]];
-  const d = new Float32Array(SURF.length * rows.length * 4);
-  SURF.forEach((r, i) => rows.forEach((row, j) => row.forEach((c, k) => { d[(i * rows.length + j) * 4 + k] = !c ? 0 : c === 'tile' ? 1 / r[C[c]] : r[C[c]]; })));
-  const t = new THREE.DataTexture(d, rows.length, SURF.length, THREE.RGBAFormat, THREE.FloatType);
+  const d = new Float32Array(ROWS.length * rows.length * 4);
+  ROWS.forEach((r, i) => rows.forEach((row, j) => row.forEach((c, k) => { d[(i * rows.length + j) * 4 + k] = !c ? 0 : c === 'tile' ? 1 / r[C[c]] : r[C[c]]; })));
+  const t = new THREE.DataTexture(d, rows.length, ROWS.length, THREE.RGBAFormat, THREE.FloatType);
   t.needsUpdate = true; return t;
 }
 
@@ -88,9 +97,11 @@ vPBare = pBare ? 1.0 : 0.0;
 { int i = int(vPSurf.x + 0.5); pA = texelFetch(tPTab, ivec2(0, i), 0); pB = texelFetch(tPTab, ivec2(1, i), 0); pC = texelFetch(tPTab, ivec2(2, i), 0); pD = texelFetch(tPTab, ivec2(3, i), 0); pE = texelFetch(tPTab, ivec2(4, i), 0); }`;
 const GRIME = `vec3 pGrime(vec2 q) { return texture(tPNor, vec3(q, ${LAYERS}.0)).rgb; }`;
 
-const FHEAD = T => `
+const FHEAD = (T, cut) => `
 uniform highp sampler2DArray tPCol; uniform highp sampler2DArray tPNor;
-uniform sampler2D tPAtl; uniform sampler2D tPAtlN; uniform sampler2D tPAtlM;
+uniform highp sampler2DArray tPPgC; uniform highp sampler2DArray tPPgN;
+${cut ? 'uniform sampler2D tPAtl;' : ''}
+uniform vec4 uPTune3; // detail, baked occlusion, baked occlusion of direct light, recolouring
 uniform vec4 uPTune; // relief, wear, grime, glow
 uniform vec4 uPTune2; // occlusion, occlusion of direct light, rim, time
 uniform float uPOn;
@@ -98,11 +109,11 @@ ${VARY}
 ${GRIME}
 float pIgn(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }
 float pLayer; vec2 pGx; vec2 pGy;
-float pHeight(vec2 q) { return pLayer < 0.0 ? textureGrad(tPAtlN, q, pGx, pGy).b : textureGrad(tPNor, vec3(q, pLayer), pGx, pGy).b; }
+float pHeight(vec2 q) { return pLayer < 0.0 ? 0.5 : textureGrad(tPNor, vec3(q, pLayer), pGx, pGy).b; }
 `;
 
 const surface = (T, cut) => `
-pLayer = pA.x; bool pAtl = pLayer < 0.0;
+pLayer = pA.x; bool pAtl = pLayer < 0.0; bool pBaked = pLayer < -1.5;
 vec3 pTint = vec3(1.0);
 #if defined( USE_COLOR ) || defined( USE_COLOR_ALPHA )
 pTint = vColor.rgb;
@@ -117,11 +128,19 @@ pdet = abs(pdet) < 1e-14 ? 1e-14 : pdet;
 vec3 pgu = (pr1 * pGx.x + pr2 * pGy.x) / pdet, pgv = (pr1 * pGx.y + pr2 * pGy.y) / pdet;
 vec2 pgs = max(vec2(length(pgu), length(pgv)), vec2(1e-4)); vec3 pT = pgu / pgs.x, pB_ = pgv / pgs.y;
 float pAA = max(length(pdx) + length(pdy), 1e-5);
-bool pRound = vPEdge.x < -0.0004; bool pSq = vPSurf.z >= 0.0;
+bool pRound = !pBaked && vPEdge.x < -0.0004; bool pSq = !pBaked && vPSurf.z >= 0.0;
 float pAge = vPSurf.w;
 vec2 pUv = pUv0; vec2 pOff = vec2(0.0); float pHit = 0.0; float pDep = 0.0;
+vec4 pTex = vec4(1.0); vec4 pNm = vec4(0.5); vec3 pCol; float pRough, pMetal, pCav;
+float pH = 0.5, pCrest = 0.5; vec2 pMap; float pCoat = pE.y; vec3 pBev = vec3(0.0); float pAO = vPSurf.y;
+vec3 pWN = inverseTransformDirection(pN, viewMatrix);
+vec3 pG = vec3(0.5); vec3 pGlow; float pEmit = pD.z * (pD.w > 0.5 ? uPOn : 1.0) * uPTune.w;
+float pDirect = uPTune2.y * 0.7; vec2 pRx = dFdx(vPUv), pRy = dFdy(vPUv);
+if (pBaked) {
+${baked(T, cut)}
+} else {
 ${T.steps && !cut ? `
-pDep = min(pB.y * uPTune.x, abs(vPSurf.z)) * (1.0 - smoothstep(${(T.reach * 0.6).toFixed(1)}, ${T.reach.toFixed(1)}, pDist));
+pDep = pAtl ? 0.0 : min(pB.y * uPTune.x, abs(vPSurf.z)) * (1.0 - smoothstep(${(T.reach * 0.6).toFixed(1)}, ${T.reach.toFixed(1)}, pDist));
 if (pDep > ${(T.steps > 12 ? 0.0012 : 0.004).toFixed(4)}) {
   float cv = max(dot(pN, pV), 0.0); vec2 dir = -vec2(dot(pV, pT), dot(pV, pB_));
   float n = floor(mix(${T.steps.toFixed(1)}, ${Math.ceil(T.steps * 0.4).toFixed(1)}, cv)); float jit = pIgn(gl_FragCoord.xy) * 0.6;
@@ -155,22 +174,19 @@ if (pDep > ${(T.steps > 12 ? 0.0012 : 0.004).toFixed(4)}) {
   }
   pUv = pUv0 + pOff * pgs;
 } else pDep = 0.0;` : ''}
-vec4 pTex; vec4 pNm; vec3 pCol; float pRough, pMetal, pCav;
-if (pAtl) { pTex = textureGrad(tPAtl, pUv, pGx, pGy); pNm = textureGrad(tPAtlN, pUv, pGx, pGy); vec3 m = textureGrad(tPAtlM, pUv, pGx, pGy).xyz; pCol = pTex.rgb * pTint; pRough = m.r; pMetal = m.g; pCav = m.b; }
+if (pAtl) { vec3 q = vec3(pUv, 0.0); pTex = textureGrad(tPPgC, q, pGx, pGy); pNm = textureGrad(tPPgN, q, pGx, pGy); pCol = pTex.rgb * pTint; pRough = pTex.a; pMetal = pNm.a; pCav = pNm.b; pNm.b = 0.5;
+  ${cut ? 'pTex.a = textureGrad(tPAtl, pUv, pGx, pGy).a;' : ''} }
 else { vec3 q = vec3(pUv, pLayer); pTex = textureGrad(tPCol, q, pGx, pGy); pNm = textureGrad(tPNor, q, pGx, pGy);
   pCol = pTint * max(mix(vec3(1.0), pTex.rgb * 4.0, pC.y), 0.0); pRough = pA.z + (pTex.a - 0.5) * pC.x * 1.6; pMetal = pA.w;
   pCav = mix(1.0, pNm.a, saturate(pB.x * 1.3)); } // smooth finishes have no hollows to speak of
 ${cut ? 'if (pTex.a < 0.45) discard;' : ''}
-float pH = pNm.b, pCrest = pH;
-vec2 pMap = (pNm.xy * 2.0 - 1.0) * pB.x;
-float pCoat = pE.y; vec3 pBev = vec3(0.0); float pAO = vPSurf.y;
-vec3 pWN = inverseTransformDirection(pN, viewMatrix);
+pH = pNm.b; pCrest = pH;
+pMap = (pNm.xy * 2.0 - 1.0) * pB.x;
 float pUp = smoothstep(0.6, 0.95, pWN.y);
 vec2 pM = pAtl ? (vPObj.xy + vPObj.z * vec2(0.71, 0.37)) : pUv / pgs;
-vec3 pG = pGrime(pM * 1.3 + 0.37);
+pG = pGrime(pM * 1.3 + 0.37);
 vec3 pG2 = pGrime(pM * 0.31 + 0.11);
-float pEmit = pD.z * (pD.w > 0.5 ? uPOn : 1.0) * uPTune.w;
-vec3 pGlow = pCol * pEmit;
+pGlow = pCol * pEmit;
 if (pD.z > 0.0) {
   // light through cloth and opal glass is strongest face on; embers glow in their hollows
   float facing = saturate(dot(pN, pV));
@@ -236,7 +252,56 @@ if (pD.z > 0.0) {
   float lmax = max(pCol.r, max(pCol.g, pCol.b));
   if (lmax > 0.75 && pMetal < 0.5) pCol *= (0.75 + 0.2 * (1.0 - exp(-(lmax - 0.75) / 0.2))) / lmax;
 }
+}
 diffuseColor.rgb = pCol;
+`;
+
+// Surfaces with maps of their own. Wear and dirt are in the maps; up close a shared grain is laid over them.
+const baked = (T, cut) => `
+  vec2 gx = pRx, gy = pRy;
+  #ifdef G_TAA
+  float bias = exp2(G_LODBIAS); gx *= bias; gy *= bias;
+  #endif
+  // the frame the maps were baked in: gradients of u and v laid flat on the surface
+  float sg = dot(pdx, pr1) < 0.0 ? -1.0 : 1.0;
+  vec3 gu = (pr1 * pRx.x + pr2 * pRy.x) * sg, gv = (pr1 * pRx.y + pr2 * pRy.y) * sg;
+  float lu = max(max(abs(gu.x), abs(gu.y)), abs(gu.z)), lv = max(max(abs(gv.x), abs(gv.y)), abs(gv.z));
+  pT = lu > 0.0 ? normalize(gu / lu) : vec3(0.0); pB_ = lv > 0.0 ? normalize(gv / lv) : vec3(0.0);
+  vec3 q = vec3(vPUv, floor(vPEdge.x + 0.5));
+  pTex = textureGrad(tPPgC, q, gx, gy); pNm = textureGrad(tPPgN, q, gx, gy);
+  pCol = pTex.rgb; pRough = pTex.a; pAO = pNm.b; pMetal = pNm.a; pCav = 1.0;
+  ${cut ? `pMetal = 0.0;
+  #ifdef G_TAA
+  if (!gCover(pNm.a, 0.45)) discard;
+  #else
+  if (pNm.a < 0.45) discard;
+  #endif` : ''}
+  pMap = pNm.xy * 2.0 - 1.0;
+  if (vPEdge.z > 0.5) {
+    float l = dot(pCol, vec3(0.2126, 0.7152, 0.0722)) / vPSurf.z;
+    pCol = pTint * min(l, 3.0);
+    pCol = mix(pTex.rgb, pCol, uPTune3.w);
+  } else pCol *= pTint;
+  ${T.detail && !cut ? `float near = (1.0 - smoothstep(${(T.detail * 0.4).toFixed(2)}, ${T.detail.toFixed(2)}, pDist)) * pB.x * uPTune3.x;
+  if (near > 0.01 && pA.w >= 0.0) {
+    float k = vPEdge.y * pA.y; vec3 d = vec3(vPUv * k, pA.w);
+    vec4 dc = textureGrad(tPCol, d, gx * k, gy * k); vec4 dn = textureGrad(tPNor, d, gx * k, gy * k);
+    pMap += (dn.xy * 2.0 - 1.0) * near;
+    pCol *= mix(1.0, clamp(dot(dc.rgb, vec3(0.333)) * 4.0, 0.6, 1.5), near * 0.6);
+    pRough += (dc.a - 0.5) * 0.25 * near;
+  }` : ''}
+  pG.r = 0.5 + (pRough - 0.4) * 0.5;
+  pCoat *= 1.0 - smoothstep(0.35, 0.6, pRough);
+  pGlow = pCol * pEmit;
+  if (pD.z > 0.0) {
+    float facing = saturate(dot(pN, pV));
+    if (pC.w > 0.5) pGlow *= 0.55 + 0.6 * facing;
+    pGlow *= (1.0 - pMetal) * mix(0.6, 1.0, pAO);
+    pCol *= mix(0.85, pD.z > 2.0 ? 0.3 : 0.6, saturate(pEmit));
+  }
+  float lmax = max(pCol.r, max(pCol.g, pCol.b));
+  if (lmax > 0.8 && pMetal < 0.5) pCol *= (0.8 + 0.15 * (1.0 - exp(-(lmax - 0.8) / 0.15))) / lmax;
+  pAO = mix(1.0, pAO, uPTune3.y); pDirect = uPTune3.z;
 `;
 
 // Wraps whatever direct lighting the renderer installed: relief shadows itself, light scatters under the
@@ -283,10 +348,10 @@ const LIGHT = `
 
 // Under the game's renderer, occlusion and rim light go through its own channels.
 const HOSTED = `
-{ gAO *= mix(1.0, pAO, uPTune2.x) * mix(1.0, pCav, pB.y > 0.004 ? 0.8 : 0.45); gRimK = uPTune2.z * (1.0 + pSheen) * (1.0 - pMetal); }
+{ gAO *= (pBaked ? pAO : mix(1.0, pAO, uPTune2.x)) * mix(1.0, pCav, pB.y > 0.004 ? 0.8 : 0.45); gRimK = uPTune2.z * (1.0 + pSheen) * (1.0 - pMetal); }
 `;
 const HOSTED_AFTER = `
-{ float d = mix(1.0, mix(1.0, pAO, uPTune2.x) * mix(1.0, pCav, 0.5), uPTune2.y * 0.7);
+{ float d = mix(1.0, (pBaked ? pAO : mix(1.0, pAO, uPTune2.x)) * mix(1.0, pCav, 0.5), pDirect);
   reflectedLight.directDiffuse *= d; reflectedLight.directSpecular *= d;
   #ifdef USE_CLEARCOAT
   clearcoatSpecularDirect *= d;
@@ -297,14 +362,14 @@ const HOSTED_AFTER = `
 `;
 
 const OCCLUDE = `
-{ float ao = mix(1.0, pAO, uPTune2.x) * mix(1.0, pCav, pB.y > 0.004 ? 0.8 : 0.45);
+{ float ao = (pBaked ? pAO : mix(1.0, pAO, uPTune2.x)) * mix(1.0, pCav, pB.y > 0.004 ? 0.8 : 0.45);
   reflectedLight.indirectDiffuse *= ao;
   float nv = saturate(dot(geometryNormal, geometryViewDir));
   reflectedLight.indirectSpecular *= saturate(pow(nv + ao, exp2(-16.0 * material.roughness - 1.0)) - 1.0 + ao);
   #ifdef USE_CLEARCOAT
   clearcoatSpecularIndirect *= ao; clearcoatSpecularDirect *= mix(1.0, pAO, uPTune2.y);
   #endif
-  float d = mix(1.0, ao, uPTune2.y);
+  float d = mix(1.0, ao, pBaked ? pDirect : uPTune2.y);
   reflectedLight.directDiffuse *= d; reflectedLight.directSpecular *= d;
   // cloth and outlines pick up a little of the surrounding light
   float fr = pow(1.0 - nv, 3.0);
@@ -333,13 +398,16 @@ export async function createMaterials(R) {
 
   const aniso = Math.min(level > 2 ? 8 : 4, R.renderer?.capabilities?.getMaxAnisotropy?.() || 4);
   const tx = (p, o) => assets.texture('props/' + p, o).then(t => { t.anisotropy = aniso; return keep(t); });
-  const [[col, nor], atl, atlN, atlM] = await Promise.all([
+  const [[col, nor], atl, pages] = await Promise.all([
     layers(T.layer, aniso).then(a => a.map(keep)),
-    tx('atlas.webp', { max: T.atlas }), tx('atlas_n.webp', { srgb: false, max: T.atlas / 2 }), tx('atlas_m.webp', { srgb: false, max: T.atlas / 2 })]);
+    tx('atlas.webp', { max: T.atlas / 2 }),
+    createPages(R, { size: T.atlas, first: 1, start: 1, max: T.pages, aniso, legacy: ['props/atlas.webp', 'props/atlas_n.webp', 'props/atlas_m.webp'] }).then(keep)]);
   const U = v => ({ value: v });
-  const shared = { tPCol: U(col), tPNor: U(nor), tPAtl: U(atl), tPAtlN: U(atlN), tPAtlM: U(atlM), tPTab: U(keep(table())),
-    uPTune: U(new THREE.Vector4()), uPTune2: U(new THREE.Vector4()) };
+  const shared = { tPCol: U(col), tPNor: U(nor), tPAtl: U(atl), tPPgC: pages.uA, tPPgN: pages.uB, tPTab: U(keep(table())),
+    uPTune: U(new THREE.Vector4()), uPTune2: U(new THREE.Vector4()), uPTune3: U(new THREE.Vector4()) };
   const tick = (t = 0) => {
+    pages.flush();
+    shared.uPTune3.value.set(TUNE.detailScale, TUNE.bakedAO, TUNE.bakedAODirect, TUNE.recolor);
     shared.uPTune.value.set(TUNE.relief ? TUNE.reliefScale : 0, TUNE.wearScale, TUNE.grimeScale, TUNE.glowScale);
     shared.uPTune2.value.set(TUNE.aoStrength, TUNE.aoDirect, TUNE.rim, t);
   };
@@ -359,7 +427,7 @@ export async function createMaterials(R) {
       s.vertexShader = put(put(s.vertexShader, 'common', VHEAD), ['begin_vertex', 'project_vertex'], VMAIN, false);
       let f = s.fragmentShader;
       const host = f.includes('void gDirect(') && f.includes('float gAO') && f.includes('float gRimK');
-      f = put(f, 'common', FHEAD(T));
+      f = put(f, 'common', FHEAD(T, cut));
       const wrap = direct(cut ? { shadow: 0 } : T, host);
       if (host) { // after the end of the renderer's own lighting function
         let i = f.indexOf('{', f.indexOf('void gDirect(')), depth = 0;
@@ -407,13 +475,23 @@ export async function createMaterials(R) {
   // cut-out leaves and grilles cast their own shapes
   const depth = keep(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: atl, alphaTest: 0.45, side: THREE.DoubleSide }));
   const dist = keep(new THREE.MeshDistanceMaterial({ map: atl, alphaTest: 0.45, side: THREE.DoubleSide }));
+  // one pair serves both kinds: baked cut-outs keep their coverage in the pages
+  const clip = (m, key) => {
+    m.onBeforeCompile = s => {
+      s.uniforms.tPPgN = shared.tPPgN;
+      s.vertexShader = put(put(s.vertexShader, 'common', 'attribute vec4 pSurf; attribute vec4 pEdge; varying vec4 vPCut;'), 'begin_vertex', `vPCut = vec4(uv, floor(pEdge.x + 0.5), pSurf.x > ${(BAKED0 - 0.5).toFixed(1)} ? 1.0 : 0.0);`);
+      s.fragmentShader = put(put(s.fragmentShader, 'common', 'uniform highp sampler2DArray tPPgN; varying vec4 vPCut;'), 'alphatest_fragment', 'if (vPCut.w > 0.5) diffuseColor.a = texture(tPPgN, vPCut.xyz).a;', true);
+    };
+    m.customProgramCacheKey = () => key; return m;
+  };
+  clip(depth, 'propsdepth'); clip(dist, 'propsdist');
   let mirror = null;
   try { mirror = R.material?.('mirror'); } catch { mirror = null; }
   if (!mirror || mirror.metalness === 0) mirror = keep(new THREE.MeshStandardMaterial({ color: 0xb8c0c4, roughness: 0.06, metalness: 1 }));
   mats.m = mirror;
   const levels = new Map([[8, mats.o]]);
   return Object.assign(api, {
-    simple: false, tick, uniforms: shared, depth, dist,
+    simple: false, tick, uniforms: shared, depth, dist, pages, bakeScale: T.bake,
     get: g => mats[g] || mats.o,
     // switchable light comes in a few shared steps of brightness
     glow(on) {

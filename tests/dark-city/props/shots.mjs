@@ -1,7 +1,7 @@
 // node tests/dark-city/props/shots.mjs outdir 'name?query' ...   or   --all [perSheet] [extra query]
 import fs from 'node:fs';
 import { launch, serve, open } from '../tools/browser.mjs';
-import { LIB } from '../../../games/dark-city/js/props/meta.js';
+import { LIB } from '../../../games/dark-city/js/props/index.js';
 const [dir, ...rest] = process.argv.slice(2);
 fs.mkdirSync(dir, { recursive: true });
 let jobs = rest.map(a => [a.slice(0, a.indexOf('?')), a.slice(a.indexOf('?') + 1)]);

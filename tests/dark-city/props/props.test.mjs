@@ -12,8 +12,11 @@ const THREE = await import(G + 'vendor/three.js');
 const { PROPS, HELD } = await import(G + 'core/vocab.js');
 const { tier } = await import(G + 'core/quality.js');
 const { solid } = await import(G + 'core/world.js');
-const { createProps, pickVariant, VARIANTS, TUNE } = await import(G + 'props/index.js');
-const { LIB } = await import(G + 'props/meta.js');
+const { createProps, pickVariant, VARIANTS, TUNE, LIB } = await import(G + 'props/index.js');
+const { LIB: OLD } = await import(G + 'props/meta.js');
+const { BAKED, MOVED, CLASSES } = await import(G + 'props/baked.js');
+const { decodeBaked } = await import(G + 'props/decode.js');
+const assets = await import(G + 'core/assets.js');
 const { THEMES, scatter } = await import(G + 'props/clutter.js');
 
 const R = { q: tier('min'), settings: { motion: 1, flash: 1, shake: 1 }, shared: { uTime: { value: 0 } }, material: () => new THREE.MeshBasicMaterial(),
@@ -109,9 +112,61 @@ test('clutter is repeatable and keeps clear', async () => {
   c.userData.dispose();
 });
 
+test('baked props keep what the first generation offered', async () => {
+  const tris = o => { let n = 0; o.traverse(m => { if (m.isMesh && !m.userData.contact) n += m.geometry.index.count / 3; }); return n; };
+  const make = (id, variant) => (id.startsWith('h:') ? props.held(id.slice(2), { variant }) : props.get(id, { variant }));
+  let now = 0, was = 0;
+  for (const [id, vs] of Object.entries(BAKED)) for (const [v, name] of Object.entries(vs)) {
+    const key = `${id}.${v}`, a = await make(id, v), A = a.userData;
+    assert.ok(A.baked, key);
+    const rec = await assets.pack(`props/b/${name}.bin`);
+    for (const g of rec.grp) assert.ok(CLASSES[g[0]], key);
+    assert.ok(rec.v.tc.length > 100 && rec.v.tn.length > 50 && rec.v.tm.length > 20, key);
+    rec.parts.forEach((p, i) => { for (const g of rec.g[0][i]) for (const tag of rec.g.length > 1 && rec.g[1][i].includes(g) ? ['a', 'b'] : ['a']) {
+      const d = decodeBaked(rec, tag, i, g, p.p, { u: 0, v: 0, k: 0.5, layer: 1 }, 100, false, MOVED[key]);
+      for (let j = 0; j < d.idx.length; j++) if (d.idx[j] >= d.n) assert.fail(`${key} index`);
+      for (let j = 0; j < d.uv.length; j += 17) if (!(d.uv[j] >= 0 && d.uv[j] <= 1)) assert.fail(`${key} uv`);
+    } });
+    if (!OLD[id]?.includes(v)) continue;
+    TUNE.baked = false; const b = await make(id, v); TUNE.baked = true; const B = b.userData;
+    assert.ok(!B.baked);
+    now += tris(a); was += tris(b);
+    assert.equal(A.mount, B.mount, key); assert.equal(A.grip, B.grip, key);
+    for (const k of Object.keys(B.anchors || {})) assert.ok(A.anchors?.[k], `${key} anchor ${k}`);
+    assert.equal(!!A.light, !!B.light, `${key} light`);
+    assert.equal(A.seats?.length, B.seats?.length, `${key} seats`);
+    (B.seats || []).forEach((s, i) => assert.ok(Math.abs(s[1] - A.seats[i][1]) < 0.03, `${key} seat height`));
+    for (const k of ['water', 'beam', 'ramp']) assert.equal(!!A[k], !!B[k], `${key} ${k}`);
+    assert.deepEqual(A.state, B.state, `${key} resting state`);
+    for (const k of Object.keys(B.parts)) assert.ok(A.parts[k], `${key} part ${k}`);
+    for (let i = 0; i < 3; i++) {
+      const x = A.bounds[i + 3] - A.bounds[i], y = B.bounds[i + 3] - B.bounds[i];
+      assert.ok(Math.abs(x - y) <= Math.max(y * 0.3, 0.08) || key === 'h:phone.plain', `${key} axis ${i}: ${x} for ${y}`);
+    }
+    a.userData.dispose(); b.userData.dispose();
+  }
+  assert.ok(now < was * 1.5, `light geometry ${now} triangles against ${was}`);
+});
+
+test('a receiver off the hook lies beside the set unless someone holds one', async () => {
+  const scene = new THREE.Scene(), p = await props.get('phone'); scene.add(p);
+  const { receiver, offhook } = p.userData.parts;
+  assert.ok(receiver.visible && !offhook.visible);
+  p.userData.set({ open: 1, t: 1 }); assert.ok(!receiver.visible && offhook.visible);
+  const h = await props.held('phone'); scene.add(h); props.update(0.1); assert.ok(!offhook.visible);
+  h.userData.dispose(); props.update(0.1); assert.ok(offhook.visible);
+  p.userData.dispose();
+});
+
 test('assets fit the budget', () => {
-  const d = new URL('../../../games/dark-city/assets/props/', import.meta.url);
-  const n = fs.readdirSync(d).reduce((s, f) => s + fs.statSync(new URL(f, d)).size, 0);
-  assert.ok(n < 12e6, `${n} bytes`);
+  const d = fileURLToPath(new URL('../../../games/dark-city/assets/props/', import.meta.url));
+  let n = 0;
+  for (const f of fs.readdirSync(d, { recursive: true })) {
+    const s = fs.statSync(d + f); if (!s.isFile()) continue;
+    assert.ok(s.size < 12e6, f); n += s.size;
+  }
+  assert.ok(n < 20e6, `${n} bytes`);
+  const used = new Set(Object.values(BAKED).flatMap(v => Object.values(v)));
+  for (const f of fs.readdirSync(d + 'b')) assert.ok(used.has(f.replace(/(_l)?\.bin$/, '')), `${f} is unused`);
   props.dispose();
 });

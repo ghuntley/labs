@@ -16,6 +16,7 @@ Every id in `PROPS` and `HELD` has a model. Props stand on y = 0, centred, facin
 | `update(dt)` | Advances easing and idle motion. Without it, props follow `R.shared.uTime`. |
 | `ids()`, `variants(id)`, `themes()` | Lists. `VARIANTS` is also exported. |
 | `tune`, `refresh()` | Live tuning values from `tuning.js`. |
+| `stats()` | Models loaded and texture memory in use. |
 | `dispose()` | Frees everything. |
 
 Options of `get`:
@@ -25,6 +26,7 @@ Options of `get`:
 - `seed`: varies the tone slightly.
 - `open`, `on`, `t`: initial state.
 - `dynamic`: keep out of batching and bakes. `contact: false`, `shadow: false`, `reflect` (live mirror, on by default for `wallMirror`).
+- `detail`: `'high'` takes the fullest mesh even on `medium`, for a prop the camera comes close to; `'low'` takes the lighter mesh on `high`.
 - `drive`: which channel the stage's single value moves, `'none'`, or `false` to take `set` arguments literally.
 
 ## `obj.userData`
@@ -33,6 +35,7 @@ Options of `get`:
 - `set({ v })` sends one value to the channel that suits the prop. The stage's `set({ open: v, t: v })` is treated the same way, so `k.item('x', 'radio', ...)` switches the radio on. Pass `drive: v => ({ open: v })` to a thing, or `o: { drive: false }` to a prop, for exact control.
 - `state` holds the current values. `parts` maps part names to their nodes.
 - `light` suggests `{ pos, color, intensity, range, type?, dir?, angle? }`. `illuminate(extra)` creates it in the renderer and keeps it in step with `on`. In sets, `k.prop(id, x, z, yaw, { glowOn: true })` does this.
+- `baked`: present on props of the second generation (see Rendering).
 - `id variant size bounds` (`[x0, y0, z0, x1, y1, z1]`) `mount kind`.
 - `seats`: `[x, y, z, yaw]` hip positions. `anchors`: named points such as `top`, `lie`, `handle`, `receiver`, `lens`, `user`, `keeper`.
 - `sfx`: a suggested sound. `emitters`: suggested effects `[{ name, pos, size }]`.
@@ -46,7 +49,7 @@ Options of `get`:
 | `nightstand wardrobe dresser vanity desk cabinet filing sideboard counter stove fridge locker elevator phoneBooth` | `open` |
 | `window` / `windowBlinds` / `curtains` | `open` raises the sash / raises the blind / draws apart (0.7 at rest). |
 | `clockWall clockGrand` | `t` is the time in hours, 11.92 at rest. The stage value adds hours. `clockGrand` also opens. |
-| `phone` | `open` lifts the receiver, `t` turns the dial. |
+| `phone` | `open` takes the receiver off its cradle: it is gone while anyone in the scene holds a `phone`, and otherwise lies beside the set. `t` turns the dial. |
 | `fishbowl` | `open` removes the fish, `t` shows the water. |
 | `suitcase doctorBag accordion mousetrap trash toilet piano deskChair microphone` | `open` |
 | `guidebook`, `books` variant `guide` | `open` turns the cover, `t` turns a page. |
@@ -145,20 +148,35 @@ Options: `seed`, `density` (1 is about one item per square metre, at most 60), `
 
 ## Rendering
 
-All opaque surfaces share one shader, hosted through `R.extend`, so static props batch into very few draws. Each vertex picks a surface from a table: a tileable PBR layer or a tile of the shared atlas, with its own wear, grime, sheen, scattering and relief. Occlusion is baked per vertex.
+All opaque surfaces share one shader, hosted through `R.extend`, so static props batch into very few draws.
 
-| Tier | Geometry | Textures | Relief |
-| --- | --- | --- | --- |
-| `min` | light | none, flat colours | none |
-| `low` | light | 256 px layers, 1024 atlas | none |
-| `medium` | full | 256 px layers, 1024 atlas | parallax within 6 m |
-| `high`, `ultra` | full | 512 px layers, 2048 atlas | parallax with self-shadowing, clear coat |
+**Baked props.** The props seen most and closest have been rebuilt from high-detail or scanned models, each with maps of its own: colour, roughness, metalness, normals and occlusion, with wear, tarnish and grime painted in where that object would gather them. Their files are in `assets/props/b/`, one per model, and load only when a set asks for them. At runtime the maps are packed into shared texture pages, so these props still batch with all the others. Pages fill as a set loads and are reused by later sets. `?props=old` in the address, or `TUNE.baked = false`, shows the earlier models.
+
+**Earlier props.** Everything not yet rebuilt keeps its first-generation model. Each vertex picks a surface from a table: a tileable PBR layer or a tile of the shared atlas, with its own wear, grime, sheen, scattering and relief. Occlusion is baked per vertex.
+
+| Tier | Baked props | Earlier props |
+| --- | --- | --- |
+| `min` | light mesh, flat colours | light mesh, flat colours |
+| `low` | light mesh, quarter-size maps | light mesh, 256 px layers, 1024 atlas |
+| `medium` | middle mesh, half-size maps | full mesh, 256 px layers, 1024 atlas, parallax within 6 m |
+| `high`, `ultra` | full mesh and maps, fine grain up close, clear coat | full mesh, 512 px layers, 2048 atlas, parallax with self-shadowing, clear coat |
 
 Idle motion follows `R.settings.motion` and flicker follows `R.settings.flash`.
 
 ## Rebuilding
 
-Scripts are in `tests/dark-city/props/`. They need Python with numpy, scipy and Pillow, and Blender.
+Baked props are built by the scripts in `tests/dark-city/props/v2/`. They need a C++ compiler, Python and, for cloth, Blender. Sources are cached in `/tmp/dcprops` (`PROPS_SRC`).
+
+```
+sh setup.sh && export PATH=/tmp/dcprops/bin:$PATH
+py forge.py [names...]     # models in m_*.py, written against forge.py, craft.py, sdf.py, sim.py and scans.py
+py bake.py [names...]      # game mesh, levels of detail and baked maps (baker.cpp, compose.py, mats.py, fx.py)
+py ship.py                 # assets/props/b/, js/props/baked.js and CREDITS.md; ship_list.py holds aliases
+```
+
+`tests/dark-city/props/survey.txt` ranks props by how much of the picture they fill (`survey.mjs`). `review.mjs` draws single props and `inset.mjs` photographs them in their sets.
+
+The earlier props are built by the scripts in `tests/dark-city/props/`. They need Python with numpy, scipy and Pillow, and Blender.
 
 ```
 python3 fetch.py && python3 tex.py && python3 art.py     # textures; sources are cached in /tmp/dcprops

@@ -1,0 +1,40 @@
+// Written by tests/dark-city/props/v2/ship.py.
+// detail layer, detail tile (m), detail strength, sheen, scattering, coat, emission, switched, cut out
+export const CLASS_NAMES = ["plain", "wood", "polish", "raw", "leather", "cloth", "velvet", "wool", "fur", "satin", "paint", "gloss", "glaze", "metal", "iron", "paper", "matte", "stone", "wax", "leaf", "glow", "shade", "opal", "lit", "litsoft", "fluid", "ember", "lume", "cut"];
+export const CLASSES = [[-1,1,0,0,0,0,0,0,0],[0,0.45,0.3,0,0,0.2,0,0,0],[0,0.45,0.2,0,0,0.7,0,0,0],[2,0.5,0.5,0,0,0,0,0,0],[5,0.22,0.5,0,0,0,0,0,0],[7,0.16,0.6,0.5,0.25,0,0,0,0],[6,0.25,0.5,1,0,0,0,0,0],[8,0.16,0.7,0.5,0,0,0,0,0],[9,0.14,0.8,0.9,0.3,0,0,0,0],[7,0.2,0.15,1,0,0,0,0,0],[12,0.4,0.25,0,0,0.15,0,0,0],[12,0.3,0.1,0,0,0.6,0,0,0],[12,0.4,0.05,0,0.3,0.5,0,0,0],[14,0.25,0.3,0,0,0,0,0,0],[16,0.3,0.5,0,0,0,0,0,0],[13,0.2,0.3,0,0.35,0,0,0,0],[13,0.3,0.4,0,0,0,0,0,0],[20,0.6,0.6,0,0,0,0,0,0],[-1,1,0,0,1,0,0,0,0],[-1,1,0,0,0.8,0,0,0,0],[-1,1,0,0,0,0,4,1,0],[7,0.16,0.4,0,1,0,0.9,1,0],[-1,1,0,0,1,0,1.6,1,0],[-1,1,0,0,0,0,1.6,1,0],[-1,1,0,0,0,0,0.7,1,0],[-1,1,0,0,0.6,0,1.1,1,0],[-1,1,0,0,0,0,3,1,0],[-1,1,0,0,0,0,1.3,0,0],[-1,1,0,0,0.5,0,0,0,1]];
+export const MOVED = {"h:suitcase.plain":[1.570796,0.03,-0.444,0,{"mount":"held","grip":"hang","axis":[0,-1,0]}],"h:suitcase.brown":[1.570796,0.03,-0.444,0,{"mount":"held","grip":"hang","axis":[0,-1,0]}],"h:doctorBag.plain":[1.570796,0,-0.292,0,{"mount":"held","grip":"hang","axis":[0,-1,0]}]};
+export const BAKED = {
+"armchair": {"grand":"armchair.grand","plain":"armchair.plain","poor":"armchair.poor","wing":"armchair.wing"},
+"barrel": {"drum":"barrel.drum","plain":"barrel.plain","poor":"barrel.poor"},
+"bathtub": {"plain":"bathtub.plain"},
+"bookshelf": {"plain":"bookshelf.plain"},
+"cabinet": {"plain":"cabinet.plain"},
+"chair": {"bentwood":"chair.bentwood","metal":"chair.metal","plain":"chair.plain","poor":"chair.poor"},
+"coffeeTable": {"plain":"coffeeTable.plain","poor":"coffeeTable.poor"},
+"desk": {"metal":"desk.metal","plain":"desk.plain","poor":"desk.poor"},
+"deskChair": {"plain":"deskChair.plain","poor":"deskChair.poor"},
+"doctorBag": {"plain":"doctorBag.plain"},
+"dresser": {"plain":"dresser.plain","poor":"dresser.poor"},
+"filing": {"plain":"filing.plain","poor":"filing.poor"},
+"h:cane": {"plain":"h-cane.plain"},
+"h:crowbar": {"plain":"h-crowbar.plain"},
+"h:doctorBag": {"plain":"doctorBag.plain"},
+"h:knife": {"plain":"h-knife.plain"},
+"h:phone": {"plain":"h-phone.plain"},
+"h:revolver": {"plain":"h-revolver.plain"},
+"h:suitcase": {"plain":"suitcase.plain","brown":"suitcase.brown"},
+"h:syringe": {"plain":"h-syringe.plain"},
+"nightstand": {"plain":"nightstand.plain","poor":"nightstand.poor"},
+"phone": {"plain":"phone.plain"},
+"shoes": {"plain":"shoes.plain","poor":"shoes.plain"},
+"sideboard": {"plain":"sideboard.plain"},
+"sink": {"plain":"sink.plain"},
+"sofa": {"grand":"sofa.grand","plain":"sofa.plain","poor":"sofa.poor"},
+"suitcase": {"brown":"suitcase.brown","plain":"suitcase.plain"},
+"tableRound": {"plain":"tableRound.plain"},
+"toilet": {"plain":"toilet.plain","poor":"toilet.plain"},
+"trash": {"open":"trash.open","plain":"trash.plain","poor":"trash.poor"},
+"vase": {"empty":"vase.empty"},
+"wallMirror": {"plain":"wallMirror.plain","round":"wallMirror.round"},
+"wardrobe": {"plain":"wardrobe.plain","poor":"wardrobe.poor"},
+"wheelchair": {"plain":"wheelchair.plain"}};

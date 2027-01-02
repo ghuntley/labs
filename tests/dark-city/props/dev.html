@@ -5,8 +5,7 @@
 // ?ids=chair,bed.grand,h:knife  or ?pack=furn&from=0&n=12   &q=high &open=1 &on=1 &yaw=.6 &pitch=.3 &cols=4 &clutter=bar &gfx=1 &room=1
 const G = '/games/dark-city/js/', P = new URLSearchParams(location.search), f = (k, d) => (P.has(k) ? +P.get(k) : d);
 const THREE = await import(G + 'vendor/three.js');
-const { createProps, VARIANTS, TUNE } = await import(G + 'props/index.js');
-const { LIB } = await import(G + 'props/meta.js');
+const { createProps, VARIANTS, TUNE, LIB } = await import(G + 'props/index.js');
 const { tier } = await import(G + 'core/quality.js');
 const canvas = document.querySelector('canvas'), q = P.get('q') || 'high';
 let R;
@@ -19,7 +18,7 @@ if (P.has('gfx')) {
 } else {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
   renderer.setSize(innerWidth, innerHeight, false); renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = f('exp', 1.1);
-  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(35, innerWidth / innerHeight, 0.01, 200), world = new THREE.Group();
   scene.add(world); scene.background = new THREE.Color(0x1c1e20);
   // a dim room with a few bright panels, so that metal and polish have something to mirror
@@ -38,9 +37,32 @@ if (P.has('gfx')) {
 }
 if (P.has('norelief')) TUNE.relief = false;
 const props = await createProps(R);
+if (P.has('batch')) {
+  // window.shoot(id, { yaw, pitch, zoom, ... }) draws one prop and returns the picture
+  let cur = null;
+  window.shoot = async (s, o = {}) => {
+    if (cur) { cur.o.userData.dispose(); cur.piv.removeFromParent(); }
+    const [id, variant] = s.split('.'); const q = { variant, contact: false, color: o.color };
+    const obj = id.startsWith('h:') ? await props.held(id.slice(2), q) : await props.get(id, q);
+    const b = obj.userData.bounds, c = new THREE.Vector3((b[0] + b[3]) / 2, (b[1] + b[4]) / 2, (b[2] + b[5]) / 2), W = Math.hypot(b[3] - b[0], b[4] - b[1], b[5] - b[2]);
+    const st = {}; for (const k of ['open', 'on', 't']) if (o[k] !== undefined) st[k] = o[k]; obj.userData.set(st);
+    const holder = new THREE.Group(), tilt = new THREE.Group(), piv = new THREE.Group();
+    obj.position.copy(c).negate(); holder.add(obj); holder.rotation.y = -(o.yaw ?? 0.6); tilt.rotation.x = o.pitch ?? 0.28; tilt.add(holder); piv.add(tilt); R.world.add(piv);
+    const t = Math.tan(THREE.MathUtils.degToRad(R.camera.fov / 2)), dist = W / 2 / t * 1.12 * (o.zoom ?? 1);
+    const cx = (o.cx || 0) * W, cy = (o.cy || 0) * W;
+    R.camera.near = W * 0.01; R.camera.far = W * 20; R.camera.updateProjectionMatrix();
+    R.camera.position.set(cx, cy, dist); R.camera.lookAt(cx, cy, 0);
+    const e = W * 0.75; R.key.position.set(e * 0.8, e * 1.2, e * 1.4); Object.assign(R.key.shadow.camera, { left: -e, right: e, top: e, bottom: -e, near: e * 0.01, far: e * 6 }); R.key.shadow.camera.updateProjectionMatrix(); R.key.shadow.normalBias = e * 0.008;
+    props.update(0.01); R.render({ dt: 0.01, time: 0.01 }); R.render({ dt: 0.01, time: 0.02 });
+    cur = { o: obj, piv };
+    return { url: canvas.toDataURL('image/jpeg', 0.9), tris: R.renderer.info.render.triangles, baked: !!obj.userData.baked, missing: !!obj.userData.missing };
+  };
+  Object.assign(window, { R, props, ready: true });
+  await new Promise(() => {});
+}
 const all = Object.entries(LIB).filter(([k, e]) => !P.get('pack') || e[0] === P.get('pack')).flatMap(([k, e]) => (P.has('one') ? e.slice(1, 2) : e.slice(1)).map(v => `${k}.${v}`));
 let ids = P.has('ids') ? P.get('ids').split(',').flatMap(i => (i.endsWith('.*') ? LIB[i.slice(0, -2)].slice(1).map(v => i.slice(0, -1) + v) : [i])) : P.has('clutter') || P.has('room') ? [] : all.slice(f('from', 0), f('from', 0) + f('n', 12));
-const objs = await Promise.all(ids.map(s => { const [id, variant] = s.split('.'); const o = { variant, contact: !P.has('nocontact') }; return id.startsWith('h:') ? props.held(id.slice(2), o) : props.get(id, o); }));
+const objs = await Promise.all(ids.map(s => { const [id, variant] = s.split('.'); const o = { variant, contact: !P.has('nocontact') }; if (P.has('color')) o.color = '#' + P.get('color'); if (P.has('detail')) o.detail = P.get('detail'); return id.startsWith('h:') ? props.held(id.slice(2), o) : props.get(id, o); }));
 const labels = [];
 const floorMat = P.has('gfx') ? R.material('floorboards') : new THREE.MeshStandardMaterial({ color: 0x3a3632, roughness: 0.8 });
 const yaw = f('yaw', 0.6), pitch = f('pitch', 0.28);
@@ -61,7 +83,7 @@ if (objs.length) {
   const W = one ? Math.hypot(b[3] - b[0], b[4] - b[1], b[5] - b[2]) : cols * cell, H = one ? W : rows * cell;
   const t = Math.tan(THREE.MathUtils.degToRad(R.camera.fov / 2)), dist = Math.max(H / 2 / t, W / 2 / t / R.camera.aspect) * (one ? 1.05 : 1.0) * f('zoom', 1) + (one ? W * 0.2 : 0.5);
   R.camera.position.set(f('cx', 0), f('cy', 0), dist); R.camera.lookAt(f('cx', 0), f('cy', 0), 0);
-  if (R.key && !P.has('gfx')) { const e = Math.max(W, H) * 0.75; R.key.position.set(e * 0.8, e * 1.2, e * 1.4); Object.assign(R.key.shadow.camera, { left: -e, right: e, top: e, bottom: -e, near: 0.01, far: e * 6 }); R.key.shadow.camera.updateProjectionMatrix(); R.key.shadow.normalBias = e * 0.002; }
+  if (R.key && !P.has('gfx')) { const e = Math.max(W, H) * 0.75; R.key.position.set(e * 0.8, e * 1.2, e * 1.4); Object.assign(R.key.shadow.camera, { left: -e, right: e, top: e, bottom: -e, near: 0.01, far: e * 6 }); R.key.shadow.camera.updateProjectionMatrix(); R.key.shadow.normalBias = e * 0.008; }
 } else {
   const floor = P.has('gfx') ? R.box(12, 0.1, 12, floorMat) : new THREE.Mesh(new THREE.PlaneGeometry(30, 30).rotateX(-Math.PI / 2), floorMat);
   if (P.has('gfx')) floor.position.y = -0.05; floor.receiveShadow = true; R.world.add(floor);
