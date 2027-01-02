@@ -355,3 +355,131 @@ def find(m):
     """A half-buried keepsake."""
     m.box(M('leather', '#7a4a2a'), 0, 0, 0, .4, .28, .22, .03); m.box(GOLD, 0, 0, .15, .42, .3, .03); m.box(GOLD, 0, -.15, .1, .06, .02, .08)
     m.torus(GOLD, 0, 0, .23, .06, .012, 10, 4, rx=90)
+
+
+# ---------------------------------------------------------------- luggage, hurdles and loot
+def suitcase(m, c, w=.7, d=.42, h=.24, trim=GOLD):
+    m.box(gloss(c), 0, 0, 0, w, d, h, .03, seg=2)
+    m.box(trim, 0, 0, h * .48, w + .008, d + .008, .015)
+    for x in (-.28, .28): m.box(plain('#5a3420'), x * w, 0, -.004, .05, d + .012, h + .008)
+    for x in (-1, 1):
+        for y in (-1, 1): m.box(trim, x * (w / 2 - .03), y * (d / 2 - .03), -.005, .07, .07, .05, .01)
+    m.tube(M('leather', '#3a2014'), curve([(-.09, -d / 2, h / 2), (-.06, -d / 2 - .05, h / 2), (.06, -d / 2 - .05, h / 2), (.09, -d / 2, h / 2)], 3), .014, 6)
+
+
+for i, (c, w, d, h) in enumerate([('#a8683a', .8, .5, .28), ('#b03a58', .68, .44, .24), ('#d8c098', .58, .4, .22), ('#4a78b0', .5, .36, .2)]):
+    model(.6, False, f'case{i}')(lambda m, c=c, w=w, d=d, h=h: suitcase(m, c, w, d, h))
+
+
+@model(.6, False)
+def hatbox(m):
+    m.cyl(M('cloth', '#e8a8b8'), 0, 0, 0, .2, .26, n=20, b=.01); m.cyl(M('cloth', '#f0c0cc'), 0, 0, .22, .21, .07, n=20, b=.01)
+    m.box(GOLD, 0, 0, .29, .42, .04, .01); m.box(GOLD, 0, 0, .29, .04, .42, .01)
+    for s in (-1, 1): m.ball(GOLD, s * .06, 0, .32, .05, (1.3, .6, .7), 1)
+
+
+@model(.4, False)
+def tray(m):
+    m.lathe(CHROME, [(0, 0), (.3, 0), (.33, .03), (.31, .03), (.29, .01), (0, .01)], n=28)
+    for i in range(5):
+        a = i * TAU / 5; x, y = .17 * math.cos(a), .17 * math.sin(a)
+        with m.at(x, y, .01):
+            m.lathe(glass('#e0f0ff'), [(0, 0), (.04, 0), (.006, .015), (.006, .1), (.03, .13), (.035, .26)], n=10)
+            m.lathe(gloss('#f0c860'), [(0, .11), (.026, .135), (.03, .22), (0, .22)], n=10)
+
+
+@model()
+def gifts(m):
+    for (x, y, z, w, d, h, c, r) in [(0, 0, 0, .8, .6, .4, '#c8a0e0', 5), (.45, -.1, 0, .4, .4, .3, '#f0d890', 30), (-.45, .05, 0, .35, .45, .35, '#a0c8e8', -15), (.02, 0, .4, .5, .45, .32, '#f0b0c0', 20)]:
+        with m.at(x, y, z, rz=r):
+            m.box(gloss(c), 0, 0, 0, w, d, h, .01); m.box(WHITE, 0, 0, -.003, .07, d + .01, h + .008); m.box(WHITE, 0, 0, -.003, w + .01, .07, h + .008)
+            for s in (-1, 1): m.ball(WHITE, s * .07, 0, h + .04, .06, (1.3, .5, .8), 1)
+
+
+@model(.6)
+def post(m):
+    """Brass stanchion, 0.95 tall."""
+    m.lathe(GOLD, [(0, 0), (.17, 0), (.16, .03), (.05, .08), (.03, .12), (.03, .88), (.05, .9)], n=16); m.ball(GOLD, 0, 0, .95, .06, sub=2)
+
+
+@model(.6, False)
+def rope(m):
+    """Velvet rope spanning 2 m, hung at 0.85."""
+    m.tube(M('cloth', '#a01830'), [(-1 + i / 6, 0, .85 - .18 * math.sin(i / 12 * math.pi)) for i in range(13)], .035, 8)
+
+
+@model(.6)
+def pole(m):
+    m.lathe(GOLD, [(0, 0), (.2, 0), (.18, .05), (.05, .12), (.04, 2.6)], n=12); m.ball(GOLD, 0, 0, 2.66, .08, sub=2)
+
+
+@model(.5, False)
+def banner(m):
+    """A swagged garland 4 m wide, hanging between 1.2 and 2.5."""
+    m.rod(GOLD, (-2, 0, 2.5), (2, 0, 2.5), .03)
+    for i in range(4):
+        x0 = -2 + i
+        m.sheet(M('cloth', '#f4e8f0'), lambda u, v, x0=x0: (x0 + u, .03 * math.sin(u * 18), 2.5 - v * (.35 + .85 * math.sin(u * math.pi) ** .8)), 12, 5)
+        m.tube(M('cloth', '#d080a0'), [(x0 + k / 10, -.04, 2.5 - (.35 + .85 * math.sin(k / 10 * math.pi) ** .8)) for k in range(11)], .04, 6)
+        m.ball(plain('#e05070'), x0 + .5, -.06, 1.33, .09, sub=1)
+    for i in range(5): m.ball(GOLD, -2 + i, -.03, 2.45, .07, sub=1)
+
+
+@model()
+def log(m):
+    """A bleached desert log, 2 m long."""
+    m.tube(M('wood', '#b09880'), [(-1, 0, .25), (-.3, .05, .28), (.4, -.03, .26), (1, 0, .24)], [.26, .28, .26, .22], 10, jit=.1)
+    m.rod(M('wood', '#a08870'), (.2, 0, .4), (.5, .2, .75), .08, .03); m.rod(M('wood', '#a08870'), (-.5, -.1, .35), (-.7, -.4, .6), .07, .03)
+
+
+@model()
+def rubble(m):
+    rnd = random.Random(5)
+    m.cbox(HULL.t('#70757c'), 0, 0, .35, 1.1, .6, .5, b=.04, rz=10, ry=8); m.cbox(DARK, .3, .1, .7, .6, .5, .25, b=.03, rz=-20, rx=15)
+    for i in range(6): m.cbox(rnd.choice([GREY, DARK, RUST]), rnd.uniform(-.6, .6), rnd.uniform(-.35, .35), .12, rnd.uniform(.15, .35), .2, .2, rz=rnd.uniform(0, 90), rx=rnd.uniform(-20, 20))
+    m.beam(RUST, (-.5, 0, .5), (-.7, .1, 1.0), .07); m.cbox(AMBER, 0, -.32, .4, .3, .03, .06, rz=10)
+
+
+@model(1, False)
+def blastdoor(m):
+    """Lower edge of a descending blast door, 4 m wide, bottom at 0."""
+    m.box(HULL.t('#6a7078'), 0, 0, 0, 4, .35, 3, .04)
+    for i in range(10): m.box(YEL if i % 2 else BLACK, -1.8 + i * .4, -.18, .02, .4, .04, .3); m.box(YEL if i % 2 else BLACK, -1.8 + i * .4, .18, .02, .4, .04, .3)
+    for z in (.7, 1.5, 2.3):
+        for s in (-1, 1): m.box(DARK, 0, s * .19, z, 3.6, .06, .12)
+    for s in (-1, 1): m.box(HOT, 0, s * .2, .45, 1.2, .04, .1)
+
+
+@model(.6)
+def mound(m):
+    m.ball(plain('#c8a070'), 0, 0, -.05, .6, (1.2, 1, .45), 3, jit=.12, flat=-.02)
+    for i in range(7):
+        a = i * .9; m.rock(M('rock', '#c8a888'), .6 * math.cos(a), .5 * math.sin(a), 0, .07, seed=i, sub=1)
+    m.cbox(GOLD, .12, -.1, .17, .12, .08, .05, rz=30, rx=25); m.rod(STEEL, (-.2, .1, .1), (-.3, .15, .32), .02)
+
+
+@model(.5)
+def toys(m):
+    """A heap of action figures."""
+    rnd = random.Random(3)
+    for i in range(6):
+        a = i * 1.1; c = ['#202024', '#f0f0f0', '#c8a060', '#d0a040', '#a06030', '#8090a0'][i]
+        with m.at(.16 * math.cos(a), .14 * math.sin(a), .04 + (i % 2) * .06, rz=rnd.uniform(0, 360), rx=80 if i % 3 else 0):
+            m.box(gloss(c), 0, 0, 0, .08, .05, .16, .015); m.ball(gloss('#e8b890' if i else '#151518'), 0, 0, .2, .07 if i == 0 else .04, sub=2)
+            for s in (-1, 1): m.box(gloss(c), s * .06, 0, .07, .03, .03, .09)
+
+
+@model(.5)
+def doll(m):
+    """A boxed collectible with an oversized black helmet."""
+    m.box(gloss('#18181c'), 0, 0, 0, .14, .1, .22, .03); m.box(M('cloth', '#101012'), 0, .06, .02, .2, .02, .22, top=(.7, 1))
+    m.ball(gloss('#0e0f12'), 0, 0, .33, .15, (1.15, 1, 1), 3); m.box(gloss('#0e0f12'), 0, 0, .22, .36, .28, .06, .02)
+    m.box(glow('#40ff60'), 0, -.15, .33, .12, .01, .025); m.rod(glow('#40ff60'), (.12, -.05, .12), (.14, -.08, .45), .012)
+
+
+@model()
+def pen(m):
+    """A rally flag."""
+    m.cyl(WOOD, 0, 0, 0, .04, 2.6, n=8); m.ball(GOLD, 0, 0, 2.65, .07, sub=2)
+    m.sheet(M('cloth', '#e8a030'), lambda u, v: (.04 + u * .9, .08 * math.sin(u * 7), 2.5 - v * .6 * (1 - u * .7) - u * .2), 10, 4)
+    for i in range(6): a = i * TAU / 6; m.rock(ROCK, .25 * math.cos(a), .25 * math.sin(a), .05, .14, seed=i, sub=1)
