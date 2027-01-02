@@ -22,6 +22,7 @@ export const CHANNELS = {
   fFree: 0, bFree: 0,
   // wings and extras
   wing: 0, flap: 0, flapRate: 1, wingUp: 0, wingSweep: 0, glow: 0, puff: 0, lick: 0,
+  hx: 0, hy2: 0, hz: 0, curl: 0, aim: 0, snap: 0, flutter: 0,   // long-necked creatures: head offset, tail curl
 };
 export const KEYS = Object.keys(CHANNELS);
 export const newPose = () => ({ ...CHANNELS });

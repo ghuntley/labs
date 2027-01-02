@@ -109,7 +109,7 @@ uniform vec4 uFx1;   // mud soot wet flash
 uniform vec4 uFx2;   // sparkle magic blush fade
 uniform vec4 uFx3;   // shadow tears glow time
 uniform vec3 uScatter; uniform vec3 uAccent; uniform vec3 uBlush; uniform vec4 uBody; // x: 1/height, y: rim, z: detail scale, w: seed
-uniform float uTime;
+uniform float uTime; uniform float uGlow;
 varying vec4 vC; varying vec4 vS; varying vec3 vBind; varying vec3 vBindN; varying vec2 vCUv;
 flat varying float vClass;
 #ifdef C_ATLAS
@@ -258,6 +258,7 @@ const EMIT = /* glsl */`
   }
   totalEmissiveRadiance += vec3(1.0, 0.95, 0.9) * uFx1.w * (0.35 + fr0 * 0.8);
   totalEmissiveRadiance += albedo * uFx3.z;
+if (uGlow > 0.001) totalEmissiveRadiance += vec3(1.0, 0.35, 0.06) * uGlow * (ci == 12 ? 3.0 : mode == 6 || ci == 23 ? vS.y * (1.2 - h) * 0.8 : 0.0);
 }
 `;
 
@@ -307,7 +308,7 @@ export function patch(R, mat, key, uniforms, fn, opts = {}) {
 export function figureUniforms(o = {}) {
   const tints = Array.from({ length: 8 }, (_, i) => { const t = o.tints?.[i]; return t ? new THREE.Vector4(t[0], t[1], t[2], t[3] ?? 1) : new THREE.Vector4(1, 1, 1, 0); });
   return {
-    uFx1: { value: new THREE.Vector4(0, 0, 0, 0) }, uFx2: { value: new THREE.Vector4(0, 0, 0, 0) }, uFx3: { value: new THREE.Vector4(0, 0, 0, 0) },
+    uFx1: { value: new THREE.Vector4(0, 0, 0, 0) }, uFx2: { value: new THREE.Vector4(0, 0, 0, 0) }, uFx3: { value: new THREE.Vector4(0, 0, 0, 0) }, uGlow: { value: 0 },
     uTint: { value: tints },
     uScatter: { value: new THREE.Color(...(o.scatter || [1.0, 0.42, 0.3])) },
     uAccent: { value: new THREE.Color(o.accent ?? 0xc8a040) },

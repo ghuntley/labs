@@ -34,7 +34,8 @@ class Face:
         self.Vm = V * [1, 1, 1]; self.Vm[:, 0] = np.abs(V[:, 0])
         self.Nm = self.N.copy(); self.Nm[V[:, 0] < 0, 0] *= -1
         E, M = H.eye, H.mouth
-        self.u = H.mw                       # mouth unit: half width
+        self.u = M.kw.get('unit', H.mw)     # mouth unit: half width (or a set amplitude for long snouts)
+        self.long = 'unit' in M.kw
         self.e = E.r                        # eye unit
         self.inner = (self.feat == 2) & (self.ft < 0)
         self.outer = self.ft >= 0
@@ -116,6 +117,7 @@ class Face:
         """Pull the mouth corner, carrying the lips and nearby cheek."""
         c = self.H.lm['corner']; u = self.u
         w = gauss(self.Vm, c, np.array([0.7, 0.62, 0.9]) * u * r)
+        if self.long: along = 0.45 + along * 0.5
         wl = sstep(along, 1.0, np.clip(self.fa, 0, 1)) ** 1.2
         w = np.where(self.ismouth, mix(w, wl, self.lipness), w)
         w = w * self.keep
@@ -183,7 +185,7 @@ class Face:
 
         # ---- mouth corners
         cs = self.sn[-1]; ct = unit(H.seam3[-1] - H.seam3[-3])
-        out_c = unit(ct * 0.7 + X * 0.5)
+        out_c = unit(ct * 0.7 + X * 0.5) if not self.long else unit(ct * 0.5 + X * 0.8)
         pair('smile', lambda g: (self.corner((up * 0.27 + out_c * 0.17 - cs * 0.10) * u, 1.15, 0.2)
                                  + self.field(ck, cr * 1.1, (up * 0.16 + fwd * 0.08 + X * 0.04) * cr, notlip)
                                  + self.lipmove((0, 0.025 * u, -0.02 * u), (0, 0.0, -0.02 * u))) * g)
@@ -208,6 +210,9 @@ class Face:
             w = np.where(self.inner, self.lipness, w)
             across = np.outer(rel @ X, X) * k
             back = (rel - np.outer(rel @ up, up) - np.outer(rel @ X, X))
+            if self.long:
+                w = w * (1 - sstep(0.2, 0.7, np.clip(self.fa, 0, 1))) * sstep(u * 2.5, u * 0.5, np.linalg.norm(rel, axis=1))
+                back = back * 0.3
             D = (-across - back * k * 0.6 + fwd * push * u * (1 - 0.3 * np.clip(rel @ X / u, 0, 1))[:, None]) * w[:, None]
             return D + self.lipmove((0, openu * u, 0.02 * u), (0, -openl * u, 0.02 * u), lambda a: np.clip(1 - a ** 1.6, 0, 1))
         if 'pucker' in want: g = self.g('pucker'); put('pucker', B(narrow(0.42 * g, 0.26 * g, 0.02, 0.02)))

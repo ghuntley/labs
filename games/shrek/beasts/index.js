@@ -3,7 +3,7 @@ import { castModule } from '../heroes/shared/index.js';
 import { BeastAnimator } from './animator.js';
 import { STYLES } from './styles.js';
 
-const BUILT = { donkey: ['plain'], dragon: [], horse: [] };
+const BUILT = { donkey: ['plain'], dragon: ['plain'], horse: [] };
 
 export function beast(id, look) {
   const have = BUILT[id]; if (!have?.length) return null;

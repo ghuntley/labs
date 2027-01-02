@@ -13,7 +13,7 @@ const smoothstep = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t *
 const LOW = /sit|lie|sleep|lounge|knock|faint|flat|launch|stargaze|beg|cower_low|ride|bathe|clap|conduct|perch/;
 const POSTURE = /stand_up|get_up|wake|sit_down|lie_down|knock|faint|launch|flat|propose|takeoff|touchdown/;
 const FIGHT = /headbutt|buck|kick|swipe|slam|charge|bite|tail|hit|dodge|roll|spin|tumble|jump|leap|hop|land|skid|trip|rear|gust|startle/;
-const UPPER = ['np', 'ny', 'nr', 'reach', 'hp', 'hy', 'hr', 'tp', 'ty', 'tw', 'ears', 'earL', 'earR', 'jaw', 'lick', 'glow', 'puff', 'squash', 'arch', 'bend', 'wing', 'flap', 'wingUp', 'wingSweep'];
+const UPPER = ['np', 'ny', 'nr', 'reach', 'hp', 'hy', 'hr', 'tp', 'ty', 'tw', 'ears', 'earL', 'earR', 'jaw', 'lick', 'glow', 'puff', 'squash', 'arch', 'bend', 'wing', 'flap', 'wingUp', 'wingSweep', 'hx', 'hy2', 'hz', 'aim', 'snap', 'flutter'];
 const FRONT = ['fLx', 'fLy', 'fLz', 'fLc', 'fRx', 'fRy', 'fRz', 'fRc'];
 const SPINS = ['yaw', 'pitch', 'roll'];
 const info = c => CLIPS[c] || CLIP_INFO[c];
