@@ -58,7 +58,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   let list = args[0].endsWith('.mjs') ? (await import(pathToFileURL(path.resolve(args[0])).href)).default : JSON.parse(args[0].trim().startsWith('[') ? args[0] : fs.readFileSync(args[0], 'utf8'));
   const dir = args[1] || '/tmp/shots'; fs.mkdirSync(dir, { recursive: true });
   list = (await Promise.all(list.map(s => (s.tour ? tour(s.tour, per) : [s])))).flat();
-  const { page, errors, close } = await open({ w, h, q }), files = [];
+  const { page, errors, close } = await open({ w, h, q }), files = [], stats = {};
   for (const [i, s] of list.entries()) {
     const name = s.name || `shot${i}`, t0 = Date.now(), { fn, ...o } = s;
     try {
@@ -68,14 +68,18 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
         else if (!o.same) await T.scene(o.ch, o.s || 0, { ...o, skip: o.at ?? o.skip });
         else { if (o.cam) T.camera(o.cam); if (o.skip) T.skip(o.skip); }
         if (fn) await (0, eval)(`(${fn})`)(T, T.game);
-        T.step(); T.step();
-        return T.state();
+        T.step(); if (T.still && (T.view.settle || T.view.settleFrames)) T.still(); else T.step();
+        const I = T.view.r?.info; let cost = {};
+        if (o.cost && I) { I.autoReset = false; I.reset(); T.view.render(1 / 60); cost = { calls: I.render.calls, tris: I.render.triangles, tex: I.memory.textures }; I.autoReset = true; }
+        return { ...T.state(), ...cost };
       }, [o, fn ? fn.toString() : null]);
       const f = path.join(dir, `${name}.jpg`); await page.screenshot({ path: f, type: 'jpeg', quality: 88 }); files.push(f);
       console.log(name, `${Date.now() - t0}ms`, st.ctl || '', st.game || '', (st.line || '').slice(0, 60));
+      stats[name] = { ms: Date.now() - t0, ...st };
     } catch (e) { errors.push(String(e)); console.error(name, 'FAILED', e.message); }
   }
   await close();
+  fs.writeFileSync(path.join(dir, 'stats.json'), JSON.stringify(stats, null, 1));
   if (cols && files.length > 1) {
     const W = 480, H = Math.round(W * h / w), lay = files.map((_, i) => `${(i % cols) * W}_${Math.floor(i / cols) * H}`).join('|');
     execFileSync('ffmpeg', ['-loglevel', 'error', '-y', ...files.flatMap(f => ['-i', f]), '-filter_complex', `${files.map((_, i) => `[${i}:v]scale=${W}:${H}[v${i}]`).join(';')};${files.map((_, i) => `[v${i}]`).join('')}xstack=inputs=${files.length}:layout=${lay}:fill=black`, '-frames:v', '1', path.join(dir, 'sheet.jpg')]);

@@ -130,4 +130,6 @@ for d in sorted(os.listdir(SRC)):
 for f in sorted(glob.glob(f'{SRC}/anim/*.fbx')):
     name = os.path.basename(f).replace('.max.fbx', '')
     if only and name not in only and 'anim' not in only: continue
+    k, n = map(int, os.environ.get('SHARD', '0/1').split('/'))
+    if sum(map(ord, name)) % n != k: continue
     if not os.path.exists(f'{OUT}/anim_{name}.npz'): clip(f); print('done', name, flush=True)

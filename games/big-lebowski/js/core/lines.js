@@ -8,7 +8,7 @@
 //   +donny [innocent | blurting]: ...      overlaps the line before by itself
 //   =dude [flat | ...]: ...                follows with no gap
 //   @slam                                  runs the cue `slam` given to g.talk
-//   !close walter                          camera: !close id, !two a b, !wide, !react id, !punch id, !hold, !auto, !cam name
+//   !close walter                          camera: !close id, !tight id, !mid id, !full id, !two a b, !over a b, !low id, !wide, !react id, !punch id, !hold, !auto, !cam name
 //   brandt/phone [flustered | ...]: ...    heard through phone, tv, radio, door, echo or tape
 //   // a comment
 //
@@ -24,7 +24,7 @@ export function hash(s) {
 }
 export const keyOf = (role, text) => hash(role + '|' + text);
 export const FILTERS = ['phone', 'tv', 'radio', 'door', 'echo', 'tape'];
-export const SHOTS = ['close', 'two', 'wide', 'react', 'punch', 'hold', 'auto', 'cam', 'low', 'over'];
+export const SHOTS = ['close', 'two', 'wide', 'react', 'punch', 'hold', 'auto', 'cam', 'low', 'over', 'tight', 'mid', 'full'];
 
 const HEAD = /^([*+>=]?)\s*([a-z][a-z0-9_]*)(?:\/([a-z]+))?\s*\[/;
 

@@ -189,7 +189,7 @@ export function abide(o = {}) {
     skip: skipped(1), v: 0.7, low: 1, i: 0, sum: 0,
     skip(g) { if (o.say) g.say(o.say, o.cues || {}); return skipped(1); },
     start(g) {
-      if (o.say) { G.talk = g.say(o.say, { now: true, ...o.cues }); G.len = g.block(o.say).reduce((s, e) => s + (e.k === 'say' ? g.length(e) + T.lineGapSec : e.sec || 0), 0); }
+      if (o.say && !g.ff) { G.talk = g.say(o.say, { now: true, ...o.cues }); G.len = g.block(o.say).reduce((s, e) => s + (e.k === 'say' ? g.length(e) + T.lineGapSec : e.sec || 0), 0); }
       else G.len = o.sec || 8;
       G.jabs = o.jabs || Array.from({ length: Math.max(2, Math.floor(G.len / 2.2)) }, (_, i) => 1 + i * (G.len - 1.5) / Math.max(2, Math.floor(G.len / 2.2)));
     },

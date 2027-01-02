@@ -56,7 +56,7 @@ export class Person {
     this.held = o.hold || null; this.mood = o.mood || null; this.hidden = !!o.hidden; this.scale = o.scale || 1; this.dy = o.dy || 0;
     this.animal = ANIMALS.includes(model); this.extra = !!o.extra; this.eyes = !!o.eyes; this.fixed = !!o.fixed;
     this.walker = null; this.faceTo = undefined; this.lookAt = o.look || null; this.follow = o.follow || null; this.once = null; this.ride = null;
-    this.gait = o.gait || 'walk'; this.over = o.over || null; this.rate = o.rate || 1; this.tilt = [0, 0]; this.v = {};
+    this.with = o.with || null; this.gait = o.gait || 'walk'; this.over = o.over || null; this.rate = o.rate || 1; this.tilt = [0, 0]; this.v = {};
     if (o.ride) this.mount(...[].concat(o.ride));
     if (o.seat) this.board(...[].concat(o.seat));
   }
@@ -66,7 +66,9 @@ export class Person {
   place(at, anim) { this.walker = null; this.faceTo = undefined; this.b.place(this.g.pos(at)); if (anim) this.anim = anim; this.jumped = true; return this; }
   pose(anim, o) { this.anim = anim; this.once = null; if (o?.rate) this.rate = o.rate; return this; }
   // A gesture played once over whatever the person is doing.
-  act(anim, sec = 1.4) { if (!this.g.ff) this.once = { anim, t: sec, n: (this.n = (this.n || 0) + 1) }; return this; }
+  act(anim, sec) { if (!this.g.ff) this.once = { anim, t: sec ?? 1.4, sec: sec ?? 1.4, auto: sec === undefined, n: (this.n = (this.n || 0) + 1) }; return this; }
+  // Ties this person to another for moves made together (an embrace, a grapple). null lets go.
+  pair(who) { this.with = who ? this.g.who(who)?.id || null : null; return this; }
   feel(mood) { this.mood = mood; return this; }
   hold(prop) { this.held = prop || null; return this; }
   overlay(name) { this.over = name || null; return this; }
@@ -168,7 +170,7 @@ export class Director {
     this.score = o.score || 0; this.mellow = o.mellow ?? T.mellowStart; this.stats = o.stats || { perfect: 0, good: 0, miss: 0, found: 0, fails: 0 };
     this.assist = !!o.assist; this.autoTalk = o.autoTalk ?? true; this.fails = o.fails || 0; this.quick = !!o.quick;
     this.dlg = null; this.ask = null; this.bg = null; this.bgQ = []; this.game = null; this.items = []; this.focus = null; this.free = false;
-    this.cam = null; this.camYaw = 0; this.shot = null; this.shotN = 0; this.fadeV = 0; this.grade = { mem: 0, sat: 1, exp: 1, hurt: 0, dof: 0, bars: 0 };
+    this.lighting = this.sc.light ?? null; this.cam = null; this.camYaw = 0; this.shot = null; this.shotN = 0; this.fadeV = 0; this.grade = { mem: 0, sat: 1, exp: 1, hurt: 0, dof: 0, bars: 0 };
     this.hud = { goal: '', count: '', meter: null, track: null, timer: null, hint: '', panel: null, speed: null, buttons: null };
     this.loops = {}; this.look = this.sc.look || 'day'; this.inside = null; this.music = this.sc.music ?? null; this.amb = this.sc.amb || null; this.ctl = '';
     this.aspect = o.aspect || 16 / 9; this.heard = []; this.abideCd = 0; this.idleT = 0; this.buf = 0; this.card_ = null; this.doc_ = null;
@@ -355,6 +357,8 @@ export class Director {
   up(at, dx = 0, dy = 0, dz = 0) { const p = this.pos(at), c = Math.cos(p.ry), s = Math.sin(p.ry); return [p.x + dx * c + dz * s, p.y + dy, p.z - dx * s + dz * c]; }
   // Frames people or places: g.frame('close', 'walter'), g.frame('two', 'me', 'walter'), g.frame('wide').
   frame(shot, ...args) { this.shot = shot ? { shot, args, n: ++this.shotN } : null; }
+  // How the people in shot are lit: free-form settings read by the renderer, false for none, null for the default.
+  light(o) { this.lighting = o ?? null; return this; }
 
   // ------------------------------------------------------------ scoring and mellow
   award(n) { if (!this.ff) this.score = Math.max(0, Math.min(20000, Math.round(this.score + n))); }
@@ -415,7 +419,7 @@ export class Director {
         if (this.skipTalk) continue;
       }
       carry = null;
-      const s = this.dlg = this.speak(e); s.free = !!o.free;
+      const s = this.dlg = this.speak(e); s.free = !!o.free; s.next = nx;
       const cut = nx?.how === 'cut' && j === i + 1;
       if (cut) this.cueS = { kind: 'cut', line: nx, t: 0, at: s.dur * T.cutSweet, from: s.dur * T.cutFrom, live: false };
       let ended = false;
