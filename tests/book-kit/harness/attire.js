@@ -47,8 +47,8 @@ export default async (engine, P, { THREE }) => {
   let cast = null;
   async function castBody(name) {
     if (!cast) cast = await (await import('../runtime/cast/index.js')).install(engine, { manifest: P.get('cast') || ((await has('/lib/cast/cast/cast.bin')) ? '/lib/cast/cast/cast.bin' : 'cast/cast.bin'), auto: false, strict: true });
+    if (name === 'base_m' && !cast.has(name)) name = 'adult';
     await cast.load([name]);
-    if (!cast.has?.(name) && name === 'base_m') name = 'adult';
     return cast.create(name, { lod: 0, manual: true });
   }
 
