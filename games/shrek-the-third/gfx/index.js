@@ -31,7 +31,7 @@ export function flicker(t, seed, kind = 1) {
 
 export async function createRenderer(canvas, o = {}) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, stencil: false, preserveDrawingBuffer: !!o.capture, powerPreference: 'high-performance' });
-  renderer.toneMapping = THREE.NoToneMapping; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.toneMapping = THREE.NoToneMapping; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.autoClear = false; renderer.info.autoReset = false; renderer.setPixelRatio(1);
   const gl = renderer.getContext();
   let gpu = ''; try { const e = gl.getExtension('WEBGL_debug_renderer_info'); gpu = String(gl.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : gl.RENDERER)); } catch { /* hidden */ }
@@ -216,7 +216,7 @@ export async function createRenderer(canvas, o = {}) {
       post?.dispose(); post = new Post(renderer, q, floatOK); R.post = post;
       sky.setQuality(q);
       renderer.shadowMap.enabled = q.shadows > 0; sun.castShadow = q.shadows > 0;
-      if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; }
+      if (sun.shadow.map) { sun.shadow.map.depthTexture?.dispose(); sun.shadow.map.dispose(); sun.shadow.map = null; }
       sun.shadow.mapSize.set(q.shadows || 512, q.shadows || 512);
       gov.reset();
       if (cur) apply(cur);
@@ -466,7 +466,7 @@ export async function createRenderer(canvas, o = {}) {
     pf.focus = f.focus || 6; pf.aperture = Math.max(0, f.aperture || 0);
     if (post.aoRT) { tmp.copy(lightDir).transformDirection(camera.matrixWorldInverse); post.ao.uniforms.uL.value.set(tmp.x, tmp.y, tmp.z, lit ? L.contact * Math.min(1, sunBase / 1.5) : 0); }
     if (post.volRT) {
-      const u = post.vol.uniforms, map = lit && sun.shadow.map?.texture;
+      const u = post.vol.uniforms, map = lit && sun.shadow.map?.depthTexture;
       const inside = L.interior > 0.5;
       u.uVol.value.set(map ? L.vol * (inside ? 0.003 : 0.0012 + Math.min(0.003, L.fogD * 0.2)) : 0, Math.min(70, sun.shadow.camera.right * 2.2), groundY, inside ? 0.02 : 0.06);
       u.tShadow.value = map || null; if (map) u.uShadowM.value.copy(sun.shadow.matrix);

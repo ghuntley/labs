@@ -63,7 +63,7 @@ export function leafMaterial(o = {}) {
         cutA = mix(1.05, .5, keep); boost = mix(1., boost, keep);
       }
       if (lt.a * boost < cutA) discard;
-      gWN = inverseTransformDirection(normalize(vNormal), viewMatrix);
+      gWN = transformDirectionByInverseViewMatrix(normalize(vNormal), viewMatrix);
       float L = lt.r, warm = lt.g - .5, vr = lt.b / .9 - .5;
       vec3 col = vLC * (.28 + L * 1.2);
       col *= vec3(1. + warm * .45 + vr * .18, 1. + vr * .06 - warm * .04, 1. - warm * .4 - vr * .1);

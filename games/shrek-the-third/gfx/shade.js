@@ -98,17 +98,17 @@ void s3Direct(const in IncidentLight L, const in vec3 P, const in vec3 N, const 
 #define RE_Direct s3Direct
 `;
 
-// Softer, rotated sun shadow filter.
+// Softer, rotated sun shadow filter over hardware-filtered comparisons.
 const SOFT_SHADOW = /* glsl */`
 #if defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0
-float s3Shadow(sampler2D sm, vec2 size, float inten, float bias, vec4 sc){
+float s3Shadow(highp sampler2DShadow sm, vec2 size, float inten, float bias, vec4 sc){
   sc.xyz /= sc.w; sc.z += bias;
   if (sc.x < 0. || sc.x > 1. || sc.y < 0. || sc.y > 1. || sc.z > 1.) return 1.;
   vec2 tx = 1. / size; float a = ign(gl_FragCoord.xy) * 6.2832; float s = 0.;
   const int NS = S3Q >= 3 ? 12 : 6;
   for (int i = 0; i < NS; i++) {
     float r = sqrt((float(i) + .5) / float(NS)) * 2., t = float(i) * 2.4 + a;
-    s += texture2DCompare(sm, sc.xy + vec2(cos(t), sin(t)) * r * tx, sc.z - r * .00008);
+    s += texture(sm, vec3(sc.xy + vec2(cos(t), sin(t)) * r * tx, sc.z - r * .00008));
   }
   s /= float(NS);
   vec2 e = min(sc.xy, 1. - sc.xy); s = mix(1., s, smoothstep(0., .08, min(e.x, e.y)));
@@ -152,7 +152,7 @@ function lightsChunk() {
 
 const INDIRECT = /* glsl */`
 {
-  vec3 wn = inverseTransformDirection(normal, viewMatrix);
+  vec3 wn = transformDirectionByInverseViewMatrix(normal, viewMatrix);
   iblIrradiance *= uEnvK.x;
   irradiance += mix(uAmbG, uAmb, wn.y * .5 + .5);
   // sunlight thrown back up off the ground, strongest low down and on the side away from the sun
@@ -163,7 +163,7 @@ const INDIRECT = /* glsl */`
 
 const FINISH = /* glsl */`
 {
-  vec3 V = geometryViewDir; vec3 N = normal; vec3 wn = inverseTransformDirection(N, viewMatrix);
+  vec3 V = geometryViewDir; vec3 N = normal; vec3 wn = transformDirectionByInverseViewMatrix(N, viewMatrix);
   reflectedLight.indirectDiffuse *= gAO;
   reflectedLight.indirectSpecular *= mix(gAO, 1., .2 * (1. - material.roughness));
   reflectedLight.directDiffuse *= mix(1., gAO, .4); reflectedLight.directSpecular *= mix(1., gAO, .5);
@@ -184,7 +184,7 @@ const FINISH = /* glsl */`
   if (gSss > 0.) reflectedLight.indirectDiffuse += material.diffuseColor * gSssC * uAmb * .12 * gSss * gAO;
   if (gCoat > 0.) {
     float fc = .04 + .96 * pow(1. - sat(dot(N, V)), 5.);
-    #if defined( USE_ENVMAP ) && defined( ENVMAP_TYPE_CUBE_UV )
+    #if defined( USE_ENVMAP ) && defined( ENVMAP_TYPE_PMREM )
     reflectedLight.indirectSpecular += getIBLRadiance(V, N, .08) * fc * gCoat * gAO;
     #endif
     vec3 sv = (viewMatrix * vec4(uSunD, 0.)).xyz; float sp = pow(sat(dot(reflect(-V, N), sv)), 180.);
@@ -245,7 +245,7 @@ export function patch(mat, s) {
       #ifdef FLAT_SHADED
       gWN = normalize(cross(dFdx(vW), dFdy(vW)));
       #else
-      gWN = inverseTransformDirection(normalize(vNormal), viewMatrix);
+      gWN = transformDirectionByInverseViewMatrix(normalize(vNormal), viewMatrix);
       #ifdef DOUBLE_SIDED
       gWN *= gl_FrontFacing ? 1. : -1.;
       #endif
@@ -281,7 +281,7 @@ export function patch(mat, s) {
 
 // A depth material that follows the same vertex motion, for shadows of swaying things.
 export function depthFor(key, s) {
-  const m = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, ...(s.params || {}) });
+  const m = new THREE.MeshDepthMaterial({ ...(s.params || {}) });
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, G, s.uniforms || {});
     sh.vertexShader = sh.vertexShader.replace('#include <common>', () => `#include <common>\n${WIND}\n${s.vHead || ''}`)

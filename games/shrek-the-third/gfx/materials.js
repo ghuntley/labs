@@ -337,7 +337,7 @@ const glTex = t => { kitGL.initTexture(t); return kitGL.properties.get(t).__webg
 function withArray(t, fn) {
   const r = kitGL, gl = r.getContext(), tex = glTex(t); if (!tex || gl.isContextLost()) return;
   r.state.activeTexture(gl.TEXTURE0); r.state.bindTexture(gl.TEXTURE_2D_ARRAY, tex);
-  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+  r.state.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); r.state.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); r.state.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
   fn(gl); gl.generateMipmap(gl.TEXTURE_2D_ARRAY); r.state.unbindTexture();
 }
 function upload(t) {

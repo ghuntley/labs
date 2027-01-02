@@ -178,3 +178,7 @@ Shared state for custom shaders: `R.uniforms` (`uTime uWind uSunD uSunC uAmb uFo
 `node --test tests/shrek-the-third/gfx/*.test.mjs` runs the unit tests and `node tests/shrek-the-third/gfx/browser.mjs [--q low]` checks in a browser that each rendering technique changes the picture.
 
 `node tests/shrek-the-third/tools/shot.mjs --script tests/shrek-the-third/gfx/showcase.mjs` renders the showcase scenes. `node tests/shrek-the-third/gfx/shoot.mjs tests/shrek-the-third/gfx/showcase.mjs street,campfire` picks some and prints draw calls and triangles. `scenes.mjs` beside it holds plainer test scenes.
+
+## three.js
+
+`vendor/` holds three.js r188, rebuilt by `node tests/shrek-the-third/vendor/vendor.mjs`. The physical BRDF keeps the r180 interface: `material.diffuseColor` excludes metal, `material.specularColor` includes it, `BRDF_GGX(L, V, N, material)` and `iblIrradiance` exist, and `textureCubeUV` samples the cube PMREM. Shadow maps are depth textures read through `sampler2DShadow`.

@@ -80,3 +80,7 @@ Parts of the shader and post-processing code adapt techniques from other games i
 - `crypt`: Poly Haven [castle_zavelstein_cellar](https://polyhaven.com/a/castle_zavelstein_cellar) (CC0)
 - `theatre`: Poly Haven [theater_01](https://polyhaven.com/a/theater_01) (CC0)
 - `studio`: Poly Haven [studio_small_09](https://polyhaven.com/a/studio_small_09) (CC0)
+
+## Code
+
+three.js r188 (MIT, see `vendor/three.LICENSE.txt`) is bundled with the physical BRDF chunks of three.js r180 (MIT). The build script in `tests/shrek-the-third/vendor/` adapts generic build code from other games in this repository.
