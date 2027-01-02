@@ -118,7 +118,7 @@ export class View {
   constructor(g) {
     this.g = g; this.fx = new Fx(g); this.bodies = new Map(); this.props = new Map(); this.zones = new Map(); this.peers = new Map();
     this.cam = { yaw: Math.PI, pitch: 0.28, dist: T.camDist, cur: T.camDist, focus: V(), trauma: 0, idle: 9, fov: T.camFov, mode: 'follow', pos: V(), look: V(), blend: 1 };
-    this.opts = { shake: 1, flash: 1, fov: 1, autoCam: true, dof: 1 }; this.time = 0; this.layer = new THREE.Group(); g.scene.add(this.layer);
+    this.opts = { shake: 1, flash: 1, fov: 1, autoCam: true, dof: 1 }; this.time = 0; this.layer = new THREE.Group(); g.scene.add(this.layer); g.hideForCapture = [this.layer, this.fx.root];
     this.shotMesh = new THREE.InstancedMesh(new THREE.SphereGeometry(0.12, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffffff }), 64); this.shotMesh.frustumCulled = false; this.shotMesh.count = 0; this.shotMesh.setColorAt(0, new THREE.Color()); g.scene.add(this.shotMesh);
     this.hurt = 0; this.flashV = 0; this.boltV = 0; this.gen = 0; this.fixedCam = null;
   }
@@ -898,7 +898,7 @@ export class View {
   lights(dt, focus) {
     const W = this.W, g = this.g; if (!W) return; const n = Math.max(0, g.q.lights - 1);
     if ((this.lampT -= dt) <= 0) { this.lampT = 0.5; this.lamps = W.lamps.filter(l => l.always || W.lampK > 0.3).map(l => [Math.hypot(l.x - focus.x, l.z - focus.z), l]).sort((a, b) => a[0] - b[0]).slice(0, n).map(l => l[1]); }
-    for (let i = 0; i < n; i++) { const L = g.lights[i], s = this.lamps[i]; if (!s) { L.intensity = 0; continue; } L.position.set(s.x, s.y, s.z); L.color.copy(s.color); L.distance = s.d; L.intensity = s.I * (s.always ? 1 : W.lampK) * (s.color.r > s.color.b ? 0.9 + Math.sin(this.time * 11 + s.fl) * 0.06 + Math.sin(this.time * 23 + s.fl) * 0.04 : 1); }
+    for (let i = 0; i < n; i++) { const L = g.lights[i], s = this.lamps[i]; if (!s) { L.intensity = 0; continue; } L.position.set(s.x, s.y, s.z); L.color.copy(s.color); L.distance = s.d; L.intensity = s.I * (s.always ? 1 : W.lampK) * (W.lampShare ?? 1) * (s.color.r > s.color.b ? 0.9 + Math.sin(this.time * 11 + s.fl) * 0.06 + Math.sin(this.time * 23 + s.fl) * 0.04 : 1); }
   }
 
   frame(dt, draw = true) {

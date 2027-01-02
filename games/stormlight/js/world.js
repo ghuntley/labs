@@ -7,6 +7,7 @@ import { DRESS } from '../core/dress.js';
 import * as A from './arch.js';
 import * as Fu from './furnish.js';
 import * as Sets from './sets.js';
+import { relight, paneFor } from './bake.js';
 import { rng, clamp } from '../core/util.js';
 import { fracture, weather, edgeOf } from '../core/fracture.js';
 
@@ -84,6 +85,7 @@ export async function applyMood(g, W, mood) {
   U.uHaze.value.w = S.mode === 1 || S.indoor ? 0 : S.haze ?? 0.85;
   W.lampK = lamps; W.baseI = g.sun.intensity;
   lightScene(g, W, M, mood);
+  relight(g, W, mood);
   for (const w of W.water || []) { w.uniforms.uSky.value.copy(g.scene.fog.color); w.uniforms.uSunC.value.copy(g.sun.color).multiplyScalar(g.sun.intensity * 0.5); w.uniforms.uSunD.value.copy(g.lightDir); w.uniforms.uFogD.value = g.scene.fog.density; }
   for (const f of W.fogs || []) f.color.copy(g.scene.fog.color).multiplyScalar(f.k ?? 1.1);
   // windows and lamps shine out at night and rest by day
@@ -909,7 +911,7 @@ const BUILD = {
     W.style = { indoor: true, light: { I: 0.7, env: 0.45, hemi: 0.5, sun: '#90a8d0', sky: '#8090b0', fog: '#0a0c10', fogD: 0.03, exp: 1.5 } };
     const pw = W.site.kind === 'tower' ? 'bands' : 'stone'; const { X, Z } = room(W, B, L, { h: 5, wall: pw, floor: 'stone', ceil: pw, wc: '#8a8480', fc: '#807870', vault: true });
     for (let z = -Z + 3; z < Z - 2; z += 5) for (const s of [-1, 1]) { B.add('bars', s * (X - 1.6), 0, z, Math.PI / 2, [1.2, 1.5, 1]); B.box('stone', 1.8, 5, 0.5, s * (X - 0.8), 0, z + 2.5, '#8a8480'); A.quoins(B, s * (X - 1.75), z + 2.5, 4.6, 'stone', '#9a948e', 0, 0.5); B.box('stone', 0.5, 0.5, 5, s * (X - 1.6), 4.6, z, '#8a8480');
-        if (Math.round((z + Z - 3) / 5) % 2 === (s > 0 ? 1 : 0)) { B.box('glow', 0.05, 0.5, 0.9, s * (X - 0.03), 3.6, z, '#3a4a66'); for (let k = -1; k <= 1; k++) B.box('iron', 0.08, 0.5, 0.04, s * (X - 0.06), 3.6, z + k * 0.25); beamOf(W, [s * (X - 0.2), 3.85, z], [s * (X - 5), 0, z + 0.8], 0.4, 1.3, '#90a8e0', 0.06); } }
+        if (Math.round((z + Z - 3) / 5) % 2 === (s > 0 ? 1 : 0)) { B.box('glow', 0.05, 0.5, 0.9, s * (X - 0.03), 3.6, z, '#3a4a66'); for (let k = -1; k <= 1; k++) B.box('iron', 0.08, 0.5, 0.04, s * (X - 0.06), 3.6, z + k * 0.25); (B.openings ||= []).push({ side: s < 0 ? 0 : 1, a: z, y: 3.6, w: 0.9, h: 0.5, color: '#90a8e0', nv: 2, nh: 0 }); beamOf(W, [s * (X - 0.2), 3.85, z], [s * (X - 5), 0, z + 0.8], 0.4, 1.3, '#90a8e0', 0.06); } }
     for (let i = 0; i < 5; i++) { const s = i % 2 ? 1 : -1, z = -14 + i * 7; B.add('brazier', s * (X - 2.4), 0, z, 0, 0.9); W.fires.push({ x: s * (X - 2.4), y: 1.1, z, s: 0.8 }); lamp(W, s * (X - 3), 2.2, z, '#ff8030', 26, 16, true); }
     for (const f of W.fires) W.decals.wall('soot', Math.sign(f.x) * X, 2.6, f.z, -Math.sign(f.x), 0, 1.6, 1.6);
     W.swapScale = 0.62; W.box.x = X - 1.9;
@@ -957,7 +959,7 @@ export async function buildWorld(g, L) {
   if (!lib.waterN) lib.waterN = await loadTex('water_n');
   const root = new THREE.Group(), R = rng(L.env + L.seed * 101);
   const W = { root, L, site: L.site || {}, q: g.q, lamps: [], fires: [], beams: [], pre: [], decals: new Decals(), feet: [], style: {}, h: () => 0, add: o => (root.add(o), o), sunAz: [0.7, 2.3, 4.0][L.seed % 3] + R.range(-0.3, 0.3) };
-  const B = new Batch();
+  const B = new Batch(); B.pane = paneFor(W);
   if (Sets.BUILD[L.env]) await Sets.BUILD[L.env](W, L, R, B, KIT, () => BUILD[L.env](W, L, R, B)); else await BUILD[L.env](W, L, R, B);
   await Sets.SETS[L.env]?.(W, L, rng(`sets:${L.env}:${L.seed}`), B, KIT);
   const flat = W.h; if (!L.def.out || W.flat || ['plains', 'shadesmar', 'vision', 'ship', 'city', 'market', 'chasm'].includes(L.env)) W.floor = () => 0; else W.floor = (x, z) => Math.max(-0.05, Math.min(0.05, flat(x, z)));
@@ -968,10 +970,11 @@ export async function buildWorld(g, L) {
   } else W.put = (n, x, z, ry, s = 1) => B.add(n, x, 0, z, ry, s);
   for (const [n, x, z] of W.pre) W.put(n, x, z, 0);
   await dressWorld(W, B);
+  W.openings = B.openings || [];
   const stat = B.build(true); root.add(stat);
   // Indoors the key light stands in for window light, so the shell itself casts no shadow.
   if (W.shell) root.add(W.shell.build(false));
   if (g.q.post && !g.q.vol) W.shaftMeshes = W.beams.map(s => W.add(shaftMesh(s)));
-  W.dispose = () => { W.dead = true; W.field?.t.dispose(); if (g.shafts === W.beams) g.shafts = []; root.removeFromParent(); root.traverse(o => { if (o.isMesh && !o.userData.shared) { o.geometry.dispose(); if (lib.mats[o.material.name] !== o.material) o.material.dispose(); } if (o.isInstancedMesh) o.dispose(); }); };
+  W.dispose = () => { W.dead = true; W.field?.t.dispose(); W.probes?.tex.dispose(); W.refl?.dispose(); if (g.shafts === W.beams) g.shafts = []; root.removeFromParent(); root.traverse(o => { if (o.isMesh && !o.userData.shared) { o.geometry.dispose(); if (lib.mats[o.material.name] !== o.material) o.material.dispose(); } if (o.isInstancedMesh) o.dispose(); }); };
   return W;
 }

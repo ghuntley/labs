@@ -1,0 +1,5 @@
+[["palace-walk","wok-024",0,"play",1.5],["palace-talk","wor-038",0,"talk",1],["tower-walk","ob-039",4,"play",1.5],["tower-talk","row-027",0,"talk",1],
+["chamber-tower","ob-016",2,"talk",1],["chamber-manor","wok-029",0,"talk",1],["chamber-night","wor-060",0,"play",1],["barrack","wok-051",1,"talk",1],
+["library","wok-007",1,"play",1.5],["library-tower","row-049",1,"talk",0],["prison","wor-062",1,"talk",1],["tavern","wor-049",1,"talk",0],
+["feast","wok-022",0,"play",1.5],["infirmary","wok-050",2,"talk",1],["cabin","wor-003",0,"play",1],
+["v-manor","chamber/manor","day","view",{"a":2.2,"d":8,"h":2.6,"ly":1.2}],["v-tower","chamber/tower","day","view",{"a":2.2,"d":8,"h":2.6,"ly":1.2}],["v-lib","library","day","view",{"a":2.2,"d":7,"h":3,"ly":2}]]
