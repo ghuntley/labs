@@ -33,8 +33,33 @@ def deck(s, L, floors=4, door_x=None):
         s.m('paint', '#2a4a6a'); flat(s, door_x - .9, 0, door_x + .9, 2.2, .07); s.m('window', '#1c2228'); flat(s, door_x - .7, 1.0, door_x - .1, 2.0, .08); flat(s, door_x + .1, 1.0, door_x + .7, 2.0, .08)
         s.m('concrete', '#6a6864'); bx(s, door_x - 1.6, 2.6, 0, door_x + 1.6, 2.9, 1.8)
         s.m('lamp', '#ffe0b0'); s.cbox(door_x, 2.5, 1.0, .4, .1, .2, bev=-1); s.light(door_x, 2.3, 1.2, '#ffd8a0', 1, 7)
-        stain(s, 'graffiti', door_x + 3.2, 1.3, 2.2, None, .8, .08)
     s.solid(0, -10, L, .2, 12)
+
+
+def booth(s):
+    """A red telephone kiosk with clear glass and its door standing open, so someone can be seen inside."""
+    red = ('gloss', '#a01818'); s.m(*red); s.cbox(0, 0, 0, 1.1, .06, 1.1); s.cbox(0, 2.3, 0, 1.14, .22, 1.14); s.ball(0, 2.52, 0, .56, 12, sy=.3)
+    for sx in (-1, 1):
+        for sz in (-1, 1): s.cbox(sx * .5, 0, sz * .5, .1, 2.3, .1)
+
+    def side(glass=True):
+        s.m(*red); s.box(-.45, .06, -.02, .45, .35, .02); s.box(-.45, 2.12, -.02, .45, 2.3, .02)
+        for i in (1, 2, 3, 5): s.box(-.45, .35 + i * .295, -.015, .45, .375 + i * .295, .015, bev=-1)
+        for x in (-.25, .25): s.box(x - .012, .35, -.015, x + .012, 2.12, .015, bev=-1)
+        if glass: s.m('clear'); flat(s, -.45, .35, .45, 2.12, 0)
+    for k in (1, 3):
+        with s.at(ry=k * PI / 2):
+            with s.at(0, 0, .5): side()
+    with s.at(0, 0, -.5):
+        s.m('paint', '#6a6a64'); s.box(-.45, .06, -.02, .45, 2.3, .02)
+        s.m('metal', '#8a8c90'); rc(s, .1, 1.15, .1, .26, .5, .16, .02); s.m('matte', '#222222'); flat(s, .02, 1.3, .18, 1.5, .182)
+        s.m('plastic', '#151515'); rc(s, -.1, 1.3, .1, .06, .22, .06, .02); s.tube([(-.1, 1.3, .1), (-.12, 1.0, .14), (0, 1.0, .12), (.02, 1.18, .1)], .008, 4)
+        for i in range(10): s.m('matte', s.rng.choice(['#e8e0c0', '#e8a0c0', '#a0d0e8', '#f0f0f0'])); x, y = -.4 + (i % 2) * .1 + (i // 6) * .6, 1.2 + (i % 5) * .12; flat(s, x, y, x + .08, y + .06, .025)
+    with s.at(-.45, 0, .5, ry=-1.9):
+        with s.at(.45, 0, 0): side()
+    for k in range(4):
+        with s.at(ry=k * PI / 2): s.m('glow', '#807868'); flat(s, -.4, 2.34, .4, 2.48, .575); s.m('matte', '#111111'); letters(s, 'TELEPHONE', 0, 2.375, .07, .58)
+    s.solid(-.55, -.55, .55, -.45, 2.5); s.solid(-.55, -.55, -.45, .55, 1.0); s.solid(.45, -.55, .55, .55, 1.0)
 
 
 def build():
@@ -162,7 +187,8 @@ def build():
     for i in range(12): farblock(s, (1 if i % 2 else -1) * r.uniform(45, 80), -120 + i * 22, 20, 16, r.uniform(14, 40 if i % 5 == 0 else 20), '#6e6860', 0, .25)
 
     # ---- street furniture
-    s.prop('phonebox', 8.3, .12, 40, W_); s.prop('phonebox', 8.3, .12, 41.1, W_)
+    with s.at(8.3, .12, 40, ry=W_): booth(s)
+    s.prop('phonebox', 8.3, .12, 41.3, W_); A(s, 'booth', 8.25, 40, ry=E)
     s.light(7.8, 2.2, 40, '#fff0d0', .8, 5)
     s.prop('postbox', 5.6, .12, 52); s.prop('bin', 5.5, .12, 16); s.prop('bin', -5.5, .12, -30); s.prop('bin', -5.5, .12, 12)
     with s.at(-5.5, .12, -36, ry=E): busstop(s)

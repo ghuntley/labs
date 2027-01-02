@@ -17,8 +17,11 @@ export const N = {
   saveShots: 3, saveFlightSec: 1.1, saveReachM: 1.0, saveMps: 5.5,
   // bracing in the wall
   braceSec: 2.2,
+  // laying out supplies, one press at a time
+  layGapSec: 0.6, layHoldSec: 2.5, layDropSec: 0.28, layDropM: 0.5,
   // the dive through the bowl
-  plungeSec: 2.6,
+  plungeSec: 2.4, reachSec: 9, reachGain: 0.05, reachSlipPerSec: 0.12, reachLurchEverySec: 2.2,
+  swimPace: 0.5,
   // Spud's runaway patter
   patterSec: 14, patterGain: 0.11, patterDrainPerSec: 0.16, patterLo: 0.35, patterHi: 0.8,
   // the falling glass
@@ -58,7 +61,7 @@ export function chatter(g, refs, min = N.chatterMinSec, max = N.chatterMaxSec) {
 // Where someone's head really is, allowing for lying poses.
 export function headOf(g, who) {
   const p = g.who(who); if (!p) return g.point(who);
-  const a = p.anim, [f, h] = /fall/.test(a) ? [-1.1, 0.25] : /lie|sleep|sprawl/.test(a) ? [-0.68, 0.25] : /recline|bonnet/.test(a) ? [-0.28, 0.9] : /sitGround/.test(a) ? [0.15, 0.88] : /kneel|crouch/.test(a) ? [0.3, 1.0] : /sit|slump|drive/.test(a) ? [0, 1.3] : [0, 1.62];
+  const a = p.anim, [f, h] = /fall/.test(a) ? [-1.1, 0.25] : /lie|sleep|sprawl/.test(a) ? [-0.68, 0.25] : /recline|bonnet/.test(a) ? [-0.28, 0.9] : /sitGround/.test(a) ? [0.15, 0.88] : /kneelUp/.test(a) ? [0, 1.25] : /kneel|crouch/.test(a) ? [0.3, 1.0] : /sit|slump|drive/.test(a) ? [0, 1.3] : [0, 1.62];
   return { x: p.x + Math.sin(p.ry) * f, y: p.y + p.dy + h * p.scale, z: p.z + Math.cos(p.ry) * f };
 }
 // A fixed shot on someone from `a` radians round from their facing.
@@ -159,14 +162,6 @@ export class Parley extends Talk {
   }
 }
 
-// g.play from inside a task: the engine clears the task list and goal when a game ends, so put them back.
-export function* playIn(g, name, o) {
-  const items = g.items, goal = g.goalText, counter = g.counter, order = g.order;
-  const r = yield g.play(name, o);
-  g.items = items; g.goal(goal); g.counter = counter; g.order = order;
-  return r;
-}
-
 // g.tasks for staged encounters: while one plays out, nothing else can be started and the counter stays hidden.
 export function* roam(g, goal, list, o = {}) {
   const W = g.tasks(goal, list.map(it => ({ ...it, say: undefined, run: function* (g, x) {
@@ -179,6 +174,22 @@ export function* roam(g, goal, list, o = {}) {
   } })), o);
   return yield W;
 }
+
+// Narration that survives a retry: lines already heard in this scene are skipped.
+export function narrate(G, ref, on = {}) {
+  const g = G.g; g.hush();
+  const all = g.lines(ref), heard = (g.flags['heard:' + g.sc.id + ':' + all[0]?.id] ||= new Set()), rest = all.filter(l => !heard.has(l.id)), cb = {};
+  rest.forEach((l, i) => { cb[i] = () => { heard.add(l.id); on[all.indexOf(l)]?.(G); }; });
+  G.own({ remove: () => { if (!G.result) g.hush(); } });
+  return g.over(rest, { on: cb });
+}
+// A pose that tips someone about their hips: `tilt` > 0 leans them forward.
+export function tip(p, x, y, z, ry, tilt, hip = 0.95) {
+  const up = Math.cos(tilt) * hip, fw = Math.sin(tilt) * hip;
+  p.b.free = true; p.lockPose = true; p.tilt = tilt; p.b.ry = ry;
+  p.b.x = x - Math.sin(ry) * fw; p.b.y = y - up; p.b.z = z - Math.cos(ry) * fw;
+}
+export function untip(p, at, anim = 'idle') { p.b.free = false; p.lockPose = false; p.tilt = 0; p.roll = 0; p.dy = 0; p.place(at, anim); return p; }
 
 // ---- blocking
 export const cast = (g, ...ids) => ids.map(i => g.who(i));
