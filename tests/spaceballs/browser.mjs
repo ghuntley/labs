@@ -119,7 +119,7 @@ try {
     const m = await open(phone, { offline: true });
     const cdp = await m.context().newCDPSession(m);
     const touch = (type, ...pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([x, y, id = 0]) => ({ x, y, id })) });
-    const mid = async (sel, id = 1) => { const b = await m.locator(sel).first().boundingBox(); assert.ok(b.width >= 40 && b.height >= 40, sel); return [b.x + b.width / 2, b.y + b.height / 2, id]; };
+    const mid = async (sel, id = 1) => { await m.locator(sel).first().waitFor(); const b = await m.locator(sel).first().boundingBox(); assert.ok(b.width >= 40 && b.height >= 40, sel); return [b.x + b.width / 2, b.y + b.height / 2, id]; };
     const tap = async sel => { await touch('touchStart', await mid(sel)); await frames(m, 2); await touch('touchEnd'); };
     await m.tap('#mScenes'); await m.waitForSelector('.chap');
     await touch('touchStart', [195, 700]); for (let y = 690; y > 250; y -= 20) await touch('touchMove', [195, y]); await m.waitForTimeout(200); await touch('touchEnd');
