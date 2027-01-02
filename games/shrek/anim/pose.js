@@ -115,6 +115,10 @@ export class Skeleton {
     if (joints.eyeL && body.head) this.headC.set(0, this.eye.y - this.headR * 0.05, this.eye.z - this.headR * 0.7);
     // 0 for human proportions, 1 for a big head on short arms.
     this.chibi = Math.min(1, Math.max(0, (this.headR / this.arm - 0.36) / 0.1));
+    // How far captured motion should keep the face up.
+    this.proud = Math.max(this.chibi, 0.75 * Math.min(1, Math.max(0, (this.headR / this.arm - 0.28) / 0.07)));
+    // 0 for human shoulders, 1 when the hands of captured motion can no longer meet.
+    this.broad = Math.min(1, Math.max(0, (this.shoulder / this.arm - 0.4) / 0.12));
     this.belly = this.front / this.arm; this.skirt = false;
     this.rest = this.back * 0.9;   // hip height above the floor when lying on the back
     this.limb = {};

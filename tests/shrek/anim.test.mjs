@@ -98,3 +98,11 @@ test('every mood has acting, and gestures land on the stressed word', async () =
   for (const n in REST) { a.data.rest = n; run(1.5, 1 / 15); assert.equal(an.rest.name, n); assert.ok(Number.isFinite(at(fig, 'handR').x)); }
   for (const n in BEATS) { an.beats = [{ name: n, t0: 0, dur: 1, w: 1, flip: true }]; an.beatT = 0; run(0.5, 1 / 10); assert.ok(Number.isFinite(at(fig, 'handL').y), n); }
 });
+test('heavy bodies cheer overhead, clap hand to hand and punch forward', () => {
+  const { a, fig, an, run } = S.make('shrek'); a.brain = () => true; run(0.3);
+  a.pose('cheer'); run(1); assert.ok(Math.max(at(fig, 'handL').y, at(fig, 'handR').y) > at(fig, 'head').y);
+  a.pose('clap'); let gap = 9; for (let i = 0; i < 30; i++) { run(1 / 30); if (i > 12) gap = Math.min(gap, at(fig, 'handL').distanceTo(at(fig, 'handR'))); }
+  assert.ok(gap < an.S.arm * 0.45, String(gap));
+  a.pose('idle'); run(0.5);
+  for (const n of ['punch', 'punch2', 'haymaker']) { a.play(n); run(ALL[n].hit, 1 / 60); assert.ok(Math.max(at(fig, 'handL').z, at(fig, 'handR').z) > 0.5, n); assert.ok(fwd(fig, 'head').y > -0.5, n); run(1.2); }
+});

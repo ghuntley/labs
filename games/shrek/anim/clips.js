@@ -23,6 +23,8 @@ const guard = (p, k = 0) => { p.mid('L', 0.55, -0.12 + k, 0.55, o([-0.2, 0.6, 1]
 const ready = (p, k = 0) => { p.move(0, -0.1 + k * 0.02, 0).turn(0.1, -0.35).spine(0.15, 0.2).look(-0.15, 0.15); p.foot('L', 0.15, 0, 0.25); p.foot('R', 0.2, 0, -0.25, { y: 0.6 }); };
 const crouch = (p, k, fwd = 0) => { p.move(0, -0.4 * k, -0.12 * k + fwd).spine(0.6 * k).look(-0.4 * k); };
 const plant = (p, wide = 0.05) => p.stand(wide + p.g * 0.1);
+// Bending in a long gown: from the waist, knees together.
+const stoop = (p, k) => { p.move(0, -0.16 * k, -0.15 * k).turn(0.45 * k).spine(0.6 * k).look(-0.3 * k); p.foot('L', 0.03, 0, 0.05); p.foot('R', 0.03, 0, -0.08); };
 
 // Lying on the back, head toward -Z.
 function lie(p, c, k = 1) {
@@ -69,6 +71,21 @@ function shootPose(p, c, draw, kick = 0) {
   p.turn(0, -1.1).look(0, 1.1); p.stand(0.2);
   p.arm('L', 0.95, 0.05, 0.25, wield([0, 1, 0], [0, 0, 1], { level: true }));
   p.arm('R', -0.2 - 0.5 * (1 - draw) + 0.2 * kick, 0.05, 0.35, { g: 0.7 * draw, e: [1, 0.2, -0.3] });
+}
+// A heavyweight's blow. side: the striking hand. kind: 'cross' | 'hook' | 'upper' | 'hammer'.
+function blow(p, u, h, s, kind) {
+  const d = s === 'R' ? 1 : -1, other = s === 'R' ? 'L' : 'R', k = K(u, 0, 0, h * 0.55, -1, h, 1, Math.min(0.9, h + 0.25), 0.85, 1, 0.2);
+  const big = kind === 'hammer' ? 1.4 : 1, tw = k * (k < 0 ? 0.35 : 0.25) * big * d, f = Math.max(0, k);
+  p.move(0, -0.1 - 0.04 * f, 0.22 * f * big - 0.06 * Math.max(0, -k)).turn(0.06 + 0.06 * f, tw * 0.8).spine(0.08 + 0.1 * f * big - 0.1 * Math.max(0, -k), tw).look(-0.12 - 0.1 * f, -tw * 1.5);
+  p.foot('L', 0.15, 0, 0.25); p.foot('R', 0.2, 0, -0.25, { y: 0.6 });
+  const A = { cross: [[0.35, -0.35, 0.5], [0.4, -0.3, 0.1], [-0.3, -0.05, 1.05]], hook: [[0.35, -0.35, 0.5], [0.8, -0.15, 0.1], [-0.4, -0.05, 0.95]],
+    upper: [[0.35, -0.35, 0.5], [0.3, -0.8, 0.35], [-0.25, 0.25, 0.95]], hammer: [[0.35, -0.3, 0.5], [0.7, 0.5, -0.3], [-0.35, -0.1, 1.05]] }[kind];
+  const q = k < 0 ? A[0].map((v, i) => mix(v, A[1][i], -k)) : A[1].map((v, i) => mix(v, A[2][i], k));
+  if (u > h) for (let i = 0; i < 3; i++) q[i] = mix(A[0][i], A[2][i], k);
+  if (kind === 'hook' || kind === 'hammer') q[2] += 0.25 * bump(k, 0, 1);
+  p.out(s, q[0], q[1], q[2], o([-0.2, kind === 'upper' ? 0.8 : 0.1, 1], kind === 'upper' ? [-0.5, 0.5, -0.7] : [-0.4, -1, 0], 1, { e: kind === 'cross' || kind === 'upper' ? [0.6, -1, -0.2] : [1, 0.2, -0.3] }));
+  p.out(other, 0.35 + 0.15 * f, -0.45, 0.5 - 0.4 * f, o([-0.3, 0.2, 1], [-1, -0.3, 0], 1, { e: [1, -0.4, -0.5] }));
+  p.emote(k > 0.5 ? 'shout' : 'angry', 0.8, k > 0.5 ? 0.5 * (big - 0.5) : 0);
 }
 const strike = (u, h) => K(u, 0, 0, h * 0.6, -1, h, 1, Math.min(0.95, h + 0.2), 0.9, 1, 0);   // wind up, strike, recover
 
@@ -128,14 +145,25 @@ export const DEFS = {
   knocked_out: { src: 'knock', t: [0.8, 0.83], lie: true, nolook: true, fn: p => p.emote('sleep') },
   kneel: { talk: 'still', fn: (p, u, t, c) => { kneel(p, c); p.at('L', 0.25, 0.62, 0.45, palmDown(0.3)); hang(p, 'R', 0.1); } },
   cower: { nolook: true, fn: (p, u, t) => { const j = 0.01 * S(t * 40); crouch(p, 1.1); p.move(j).spine(0.3).look(0.3).shrug(0.3); plant(p, 0.1); p.both(s => p.head(s, 0.7, 0.7, 0.5, o([-0.5, 0.6, -0.5], [-0.5, -0.5, -0.5], 0.4, { e: [0.5, -1, 0.5] }))); p.emote('fear'); } },
-  cheer: { src: ['cheer', 'cheer2'], fn: p => p.emote('grin') },
+  cheer: { src: c => (c.fem ? 'cheerF' : c.heavy || c.seed < 0.6 ? null : 'cheer2'), fn: (p, u, t, c) => {
+    p.emote('grin', 1, 0.35);
+    if (c.src) return;
+    const a = t * 9, k = S(a), both = c.seed < 0.35 || c.who === 'shrek';
+    p.dip(0.06 + 0.05 * k).spine(-0.12, 0.12 * S(a / 2)).look(-0.18);
+    if (both) p.both((s, d) => p.arm(s, 0.5 + 0.05 * k, 0.72 + 0.14 * S(a + d * 0.6), 0.15, { g: 1, e: [1, -0.5, 0] }));
+    else { p.arm('R', 0.4, 0.7 + 0.2 * k, 0.2, { g: 1, e: [1, -0.5, 0] }); p.arm('L', 0.3, -0.45 - 0.1 * k, 0.45, { g: 1 }); }
+  } },
   dance: { src: ['danceA', 'danceD'], nolook: true, fn: p => p.emote('grin', 0.8) },
   dance2: { src: c => (c.fem ? 'danceBF' : 'danceB'), nolook: true, fn: p => p.emote('smirk', 0.8) },
   dance3: { src: ['danceU', 'danceC'], nolook: true, fn: p => p.emote('grin', 0.8) },
-  clap: { src: 'clap', over: true, fn: p => p.emote('smile') },
-  cry: { nolook: true, over: true, fn: (p, u, t) => { const s = Math.max(0, S(t * 7)) * (0.5 + 0.5 * S(t * 1.7)); p.spine(0.3 + 0.05 * s).look(0.35).shrug(0.15 + 0.15 * s); p.both(k => p.head(k, 0.4, -0.1, 1.15, toFace(0.3, { e: [0.3, -1, 0.2] }))); p.emote('cry'); } },
+  clap: { src: c => (c.g > 0.4 || c.heavy ? null : 'clap'), over: true, fn: (p, u, t, c) => {
+    p.emote('smile'); if (c.src) return;
+    const k = Math.abs(S(t * 9)); p.spine(0.03 * k);
+    p.both((s, d) => p.mid(s, (0.04 + 0.3 * k) * p.S.arm / p.S.wide, -0.25 + 0.04 * d, 0.18 + 0.25 * (1 - p.deep), o([-0.2, 0.5, 1], [-1, 0, 0], 0.1, { e: [1, -1, 0] })));
+  } },
+  cry: { nolook: true, over: true, fn: (p, u, t) => { const s = Math.max(0, S(t * 7)) * (0.5 + 0.5 * S(t * 1.7)); p.spine(0.3 + 0.05 * s).look(0.35).shrug(0.15 + 0.15 * s); p.both(k => p.head(k, 0.4 + 0.25 * p.deep, -0.1 - 0.35 * p.deep, 1.15, toFace(0.3, { e: [0.3 + 0.4 * p.deep, -1, 0.2] }))); p.emote('cry'); } },
   laugh_loop: { src: ['laugh', 'laughBig'], over: true, fn: (p, u, t) => { p.spine(0.05 * S(t * 22)).shrug(0.08 * S(t * 22)); p.emote('laugh', 1, 0.5 + 0.3 * S(t * 22)); } },
-  plead: { over: true, talk: 'still', fn: (p, u, t) => { p.spine(0.15).look(-0.2, 0, 0.1).shrug(0.15); p.both(s => p.mid(s, 0.12, -0.15 + 0.06 * S(t * 8), 0.4, o([0, 1, 0.3], [-1, 0, 0], 0.3))); p.emote('worried'); } },
+  plead: { over: true, talk: 'still', fn: (p, u, t) => { p.spine(0.15).look(-0.2, 0, 0.1).shrug(0.15); p.both(s => p.mid(s, 0.12, -0.15 - 0.2 * p.deep + 0.06 * S(t * 8), 0.4 - 0.2 * p.deep, o([0, 1, 0.3], [-1, 0, 0], 0.3))); p.emote('worried'); } },
   struggle: { nolook: true, fn: (p, u, t) => { p.turn(0, 0.3 * S(t * 9), 0.1 * S(t * 7)).spine(0.1, -0.4 * S(t * 9)); flail(p, t); p.emote('effort'); } },
   held_back: { fn: (p, u, t) => { const k = S(t * 6); p.move(0, -0.12, 0.1 + 0.05 * k).spine(0.4, 0.3 * k).look(-0.35); p.foot('L', 0.1, 0, 0.35); p.foot('R', 0.1, 0, -0.3); p.both((s, d) => p.arm(s, 0.35, -0.5, -0.45 + 0.1 * k * d, { g: 1, e: [0.5, 0, -1] })); p.emote('angry'); } },
   push: { src: 'push', nolook: true, fn: p => p.emote('effort') },
@@ -181,24 +209,24 @@ export const DEFS = {
   // ------------------------------------------------------------ gestures
   nod: { keep: true, nolook: true, fn: (p, u) => p.look(0.32 * Math.max(0, S(u * TAU * 2)) * env(u, 0.1, 0.2) + 0.05) },
   shake_head: { keep: true, nolook: true, fn: (p, u) => p.look(0.05, 0.45 * S(u * TAU * 2.5)) },
-  shrug: { keep: true, fn: (p, u) => { p.shrug(0.3).look(0, 0, 0.15); p.both(s => p.arm(s, 0.5, -0.5, 0.4, palmUp(0.1, { e: [0.2, -1, -0.3] }))); p.emote('confused', 0.6); } },
+  shrug: { keep: true, fn: (p, u) => { p.shrug(0.3).look(0, 0, 0.15); p.both(s => p.arm(s, 0.6, -0.4, 0.4, o([0.6, 0.15, 0.8], [0, 1, 0.1], 0.1, { e: [0.2, -1, -0.3] }))); p.emote('confused', 0.6); } },
   point: { keep: true, fn: (p, u, t, c) => { p.spine(0.05, 0.2); if (c.gaze) p.pointAt('R', c.gaze); else p.arm('R', 0.1, 0, 0.97, o([0, 0, 1], [-0.5, -1, 0], 1, { i: 0 })); } },
   wave: { keep: true, fn: (p, u) => { p.arm('R', 0.5 + 0.2 * S(u * TAU * 3), 0.6, 0.25, palmFwd(0.05, { e: [1, -1, 0] })); p.emote('smile'); } },
-  beckon: { keep: true, fn: (p, u) => { const k = 0.5 + 0.5 * S(u * TAU * 2.5); p.arm('R', 0.1, -0.3 + 0.15 * k, 0.7 - 0.25 * k, o([0, 0.3 + k, 1 - k], [0, 1, -k], 0.2 + 0.6 * k)); p.look(-0.1 * k); } },
+  beckon: { keep: true, fn: (p, u) => { const k = 0.5 + 0.5 * S(u * TAU * 2.5); p.spine(0, 0.15); p.arm('R', 0.25, -0.2 + 0.2 * k, 0.85 - 0.3 * k, o([0, 0.3 + k, 1 - k], [0, 1, -k], 0.2 + 0.6 * k, { e: [0.8, -1, 0] })); p.look(-0.1 * k); } },
   facepalm: { keep: true, nolook: true, fn: p => { p.spine(0.12).look(0.3); p.head('R', 0.1, 0.1, 1.15, toFace(0.15, { e: [0.3, -1, 0.3] })); p.emote('annoyed'); } },
-  gasp: { keep: true, in: 0.1, fn: p => { p.spine(-0.15).look(-0.1).shrug(0.2); p.both(s => p.lips(s, 0.45, -0.1, 0.45, toFace(0.15))); p.emote('shock', 1, 0.6); } },
+  gasp: { keep: true, in: 0.1, fn: p => { p.spine(-0.15).look(-0.1).shrug(0.2); if (p.deep > 0.5) p.both((s, d) => p.trunk(s, 0.72 + 0.05 * d, 0.3, 0.15, o([-0.8, 0.6, 0], [0, 0, -1], 0.2, { e: [0.8, -1, 0] }))); else p.both(s => p.lips(s, 0.5, -0.15, 0.4, toFace(0.15))); p.emote('shock', 1, 0.6); } },
   laugh: { keep: true, fn: (p, u, t) => { const b = S(t * 24), k = K(u, 0, 0, 0.25, -1, 0.6, 0.6, 1, 0.3); p.spine(0.25 * k + 0.04 * b).look(0.3 * k - 0.1).shrug(0.1 + 0.08 * b); p.mid('R', 0.3, -0.65, 0.06, o([-1, 0, 0], [0, 0, -1], 0.3)); p.emote('laugh', 1, 0.5 + 0.3 * b); } },
   sigh: { keep: true, fn: (p, u) => { const k = K(u, 0, 0, 0.35, 1, 0.7, -1, 1, -0.5); p.shrug(0.25 * k).spine(-0.1 * k).look(-0.15 * k); p.emote('bored', 0.8, k < 0 ? 0.3 : 0); } },
   scoff: { keep: true, nolook: true, fn: p => { p.spine(-0.08, -0.2).look(-0.2, -0.5, 0.1); p.arm('R', 0.4, -0.4, 0.4, o([0.5, 0.5, 0.5], [0.3, -0.5, 0.5], 0.3)); p.emote('annoyed'); } },
-  eat: { keep: true, nolook: true, fn: (p, u) => { const k = K(u, 0, 0, 0.3, 1, 0.45, 1, 0.7, 0.2); p.look(0.1 * k); p.lips('R', 0.2, -0.3 - 1.5 * (1 - k), 0.6 + 0.8 * (1 - k), o([-0.3, 0.6, -0.6], [-1, 0, -0.3], 0.6)); p.emote('smile', 0.5, u < 0.4 ? 0.7 * k : 0.25 * Math.abs(S(u * 30))); } },
+  eat: { keep: true, nolook: true, fn: (p, u) => { const k = K(u, 0, 0, 0.3, 1, 0.45, 1, 0.7, 0.2); p.look(0.12 * k + 0.1 * k * p.deep).spine(0.05 * k); p.lips('R', 0.25, -0.35 - 1.3 * (1 - k), 0.55 + 0.7 * (1 - k), o([-0.4, 0.6, -0.6], [-1, 0, -0.3], 0.6, { e: [0.9, -1, 0.1] })); p.emote('smile', 0.5, u < 0.4 ? 0.7 * k : 0.25 * Math.abs(S(u * 30))); } },
   drink: { keep: true, nolook: true, fn: (p, u) => { const k = K(u, 0.2, 0, 0.6, 1, 0.8, 1); p.spine(-0.1 * k).look(-0.45 * k); p.lips('R', 0.3, -0.4 + 0.5 * k, 0.9, wield([-0.2, 1 - 1.3 * k, -0.3 - k], [-0.5, 0, -1], { e: [0.8, -1, 0.2] })); } },
   sniff: { keep: true, nolook: true, fn: (p, u) => { const k = Math.max(0, S(u * TAU * 3)); p.spine(0.2).look(-0.25 - 0.1 * k, 0.2 * S(u * 5)).shrug(0.1 * k); p.emote('confused', 0.7); } },
   wipe_face: { keep: true, nolook: true, fn: (p, u) => { const k = K(u, 0.2, 1, 0.7, -1); p.look(0.1, -0.2 * k); p.head('R', 0.7 * k, -0.3, 1.2, o([-1, 0.3, 0], [0, 0, -1], 0.4, { e: [1, -0.5, 0] })); } },
   flex: { keep: true, fn: p => { p.spine(-0.12).shrug(0.1); p.both(s => p.arm(s, 0.55, 0.42, 0.05, o([-0.4, 1, 0], [-1, 0, 0.3], 1, { e: [1, -0.4, 0] }))); p.emote('smug'); } },
-  fist_pump: { keep: true, in: 0.1, fn: (p, u) => { const k = K(u, 0.1, 1, 0.35, 0, 0.5, 0.3, 0.6, 0); p.spine(0.2 * (1 - k), -0.2); p.arm('R', 0.3, -0.35 + 0.8 * k, 0.4, o([0, 1, 0.3], [-1, 0, -0.3], 1)); p.emote('grin', 1, 0.4); } },
+  fist_pump: { keep: true, in: 0.1, fn: (p, u) => { const k = K(u, 0, 0.2, 0.15, 1, 0.35, 0.35, 0.5, 1, 0.7, 0.4, 1, 0.2); p.spine(-0.1 * k + 0.08, -0.15); p.arm('R', 0.4, -0.1 + 0.85 * k, 0.4 - 0.2 * k, o([0, 1, 0.3], [-1, 0, -0.3], 1, { e: [1, -0.8, 0] })); p.emote('grin', 1, 0.4); } },
   shush: { keep: true, fn: p => { p.spine(0.1); p.lips('R', 0.05, -0.35, 0.4, o([0, 1, 0], [-1, 0, 0], 1, { i: 0 })); p.emote('pucker', 0.6); } },
   scratch: { keep: true, fn: (p, u, t) => { p.look(0.1, 0, -0.15); p.head('R', 0.9, 0.8 + 0.12 * S(t * 25), 0, o([-0.6, 0.8, 0], [-1, -0.3, 0], 0.5, { e: [1, 0, 0.2] })); p.emote('confused', 0.8); } },
-  hands_out: { keep: true, fn: p => { p.spine(0.08); p.both(s => p.arm(s, 0.35, -0.45, 0.65, palmUp(0.1))); } },
+  hands_out: { keep: true, fn: p => { p.spine(0.08); p.both(s => p.arm(s, 0.5, -0.35, 0.65, o([0.4, 0.15, 1], [0, 1, 0.1], 0.1))); } },
   cross_heart: { keep: true, fn: (p, u) => { const a = K(u, 0.2, 0, 0.8, 1); p.look(0.15); p.mid('R', -0.5 + 0.3 * S(a * TAU * 2), -0.25 + 0.1 * C(a * TAU), 0.08, o([-1, 0.3, 0], [0, 0, -1], 0.6, { i: 0 })); } },
   blow_kiss: { keep: true, fn: (p, u) => { const k = sm(0.4, 0.65, u); p.lips('R', 0.1, -0.1, 0.4, toFace(0.1)); if (k > 0) p.arm('R', 0.3, -0.05, 0.85, palmUp(0.05, { w: k })); p.spine(0.1 * k); p.emote(k < 0.5 ? 'pucker' : 'wink'); } },
   fix_hair: { keep: true, fn: (p, u) => { const k = sm(0.2, 0.8, u); p.look(0, 0.2, -0.12); p.head('R', 0.9 + 0.2 * k, 0.7 - 0.9 * k, 0.6 - 1.1 * k, o([-0.3, 0.8, -0.4], [-1, 0, 0], 0.2, { e: [1, -0.2, 0.3] })); p.emote('smug', 0.6); } },
@@ -211,7 +239,7 @@ export const DEFS = {
   burp: { keep: true, fn: (p, u) => { const k = bump(u, 0.2, 0.8); p.spine(-0.1 * k).look(-0.25 * k); p.mid('R', 0.2, -0.6, 0.06, o([-1, 0, 0], [0, 0, -1], 0.2)); p.emote('smug', 0.7, k); } },
   look_around: { keep: true, nolook: true, fn: (p, u) => { const k = K(u, 0, 0, 0.2, 1, 0.4, 1, 0.6, -1, 0.8, -1, 1, 0); p.spine(0, 0.4 * k).look(-0.05, 0.8 * k); } },
   present: { keep: true, fn: p => { p.spine(-0.05, 0.25).look(0, 0.2); p.arm('R', 0.75, -0.2, 0.5, o([0.7, 0.1, 0.7], [0, 1, 0.2], 0.05)); p.arm('L', -0.1, -0.4, 0.6, palmUp(0.1)); p.emote('grin', 0.8); } },
-  dismiss: { keep: true, fn: (p, u) => { const k = sm(0.25, 0.5, u); p.look(-0.1, 0.3 * k); p.arm('R', -0.1 + 0.6 * k, -0.15 - 0.2 * k, 0.55 - 0.2 * k, o([k, 0.6 - k, 0.6], [0.5 * k, -k, 1 - k], 0.2)); p.emote('bored'); } },
+  dismiss: { keep: true, fn: (p, u) => { const k = sm(0.25, 0.5, u); p.look(-0.1, 0.3 * k); p.arm('R', 0.1 + 0.6 * k, -0.1 - 0.25 * k, 0.6 - 0.25 * k, o([k, 0.6 - k, 0.6], [0.5 * k, -k, 1 - k], 0.2, { e: [0.8, -1, 0] })); p.emote('bored'); } },
   clutch: { keep: true, fn: p => { p.spine(0.2).shrug(0.2); p.both((s, d) => p.mid(s, 0.15, -0.25 + 0.05 * d, 0.15, palmIn(0.9))); p.emote('worried'); } },
   helmet_off: { keep: true, nolook: true, fn: (p, u) => { const k = sm(0.35, 0.8, u); p.look(0.15 * (1 - k)); p.both(s => { p.head(s, 1.2, 0.2 + k, 0.1, o([0, 1, 0], [-1, 0, 0], 0.5, { e: [1, -0.6, 0.2] })); p.mid(s, 0.7, -0.5, 0.45, palmIn(0.5, { w: k })); }); } },
   helmet_on: { keep: true, nolook: true, fn: (p, u) => { const k = 1 - sm(0.3, 0.75, u); p.both(s => { p.head(s, 1.2, 0.2 + k, 0.1, o([0, 1, 0], [-1, 0, 0], 0.5, { e: [1, -0.6, 0.2] })); p.mid(s, 0.7, -0.5, 0.45, palmIn(0.5, { w: k })); }); } },
@@ -219,8 +247,8 @@ export const DEFS = {
 
   // ------------------------------------------------------------ actions
   use: { src: 'use', t: [0.1, 1.2], hit: 0.5 },
-  pick_up: { nolook: true, fn: (p, u, t, c) => { const k = K(u, 0, 0, c.h, 1, c.h + 0.1, 1, 1, 0); crouch(p, k); p.spine(0.4 * k); plant(p, 0.12); p.at('R', 0.15, mix(1, 0.12, k), 0.55, { g: u > c.h ? 0.8 : 0.2, w: sm(0, 0.2, u) }); p.at('L', 0.3, 0.6, 0.35, { w: k }); } },
-  put_down: { nolook: true, fn: (p, u, t, c) => { const k = K(u, 0, 0, c.h, 1, c.h + 0.1, 1, 1, 0); crouch(p, k); p.spine(0.4 * k); plant(p, 0.12); p.both(s => p.at(s, 0.22, mix(1.1, 0.15, k), 0.55, palmIn(0.5))); } },
+  pick_up: { nolook: true, fn: (p, u, t, c) => { const k = K(u, 0, 0, c.h, 1, c.h + 0.1, 1, 1, 0); if (c.skirt) { stoop(p, k); p.at('R', 0.15, mix(1, 0.3, k), 0.5, { g: u > c.h ? 0.8 : 0.2, w: sm(0, 0.2, u) }); p.at('L', 0.3, 0.75, 0.3, { w: k }); return; } crouch(p, k); p.spine(0.4 * k); plant(p, 0.12); p.at('R', 0.15, mix(1, 0.12, k), 0.55, { g: u > c.h ? 0.8 : 0.2, w: sm(0, 0.2, u) }); p.at('L', 0.3, 0.6, 0.35, { w: k }); } },
+  put_down: { nolook: true, fn: (p, u, t, c) => { const k = K(u, 0, 0, c.h, 1, c.h + 0.1, 1, 1, 0); if (c.skirt) { stoop(p, k); p.both(s => p.at(s, 0.2, mix(1.1, 0.35, k), 0.5, palmIn(0.5))); return; } crouch(p, k); p.spine(0.4 * k); plant(p, 0.12); p.both(s => p.at(s, 0.22, mix(1.1, 0.15, k), 0.55, palmIn(0.5))); } },
   give: { keep: true, fn: (p, u, t, c) => { const k = K(u, 0, 0.3, c.h, 1, 0.7, 1, 1, 0.3); p.spine(0.12 * k); p.mid('R', 0.3, -0.4, 0.3 + 0.5 * k, palmUp(u < c.h ? 0.5 : 0.1)); } },
   take: { keep: true, fn: (p, u, t, c) => { const k = K(u, 0, 0.3, c.h, 1, 1, 0.2); p.spine(0.12 * k); p.mid('R', 0.3, -0.4, 0.3 + 0.5 * k, palmDown(u < c.h ? 0.1 : 0.8)); } },
   open: { keep: true, fn: (p, u, t, c) => { const k = K(u, 0, 0.5, c.h, 1, 0.8, 0.3); p.spine(0.1, -0.3 * sm(c.h, 0.8, u)); p.arm('R', 0.1 * (1 - k) + 0.4 * sm(c.h, 0.8, u), -0.45, 0.4 + 0.5 * k, palmIn(0.9)); } },
@@ -234,12 +262,17 @@ export const DEFS = {
   recoil: { in: 0.1, fn: p => { p.move(0, -0.08, -0.2).spine(-0.3, -0.3).look(-0.1, -0.4); p.stand(0.1, 0.15); p.both(s => p.arm(s, 0.2, -0.05, 0.6, palmFwd(0.1))); p.emote('disgust'); } },
   double_take: { nolook: true, fn: (p, u) => { const y = K(u, 0, 0, 0.15, 0.8, 0.3, -0.3, 0.45, -0.3, 0.55, 1, 1, 1), k = sm(0.5, 0.6, u); p.spine(-0.2 * k, 0.4 * y).look(0, 0.8 * y).shrug(0.25 * k); p.move(0, 0.08 * bump(u, 0.5, 0.7)); plant(p); p.both(s => p.arm(s, 0.5, -0.2, 0.4, { g: 0, w: k })); p.emote(k > 0.5 ? 'shock' : 'neutral', 1, 0.5 * k); } },
   bow: { nolook: true, fn: p => { p.move(0, -0.03, -0.12).turn(0.5).spine(0.5).look(0.1); p.foot('L', 0.05, 0, 0.1); p.foot('R', 0.05, 0, -0.15); p.mid('R', -0.3, -0.5, 0.1, o([-1, 0, 0], [0, 0, -1], 0.1)); p.arm('L', 0.8, -0.2, -0.3, palmUp(0.1)); } },
-  curtsy: { fn: p => { p.move(0, -0.25).spine(0.15).look(0.25); p.foot('L', 0.05, 0, 0.1); p.foot('R', -0.2, 0.05, -0.35, { p: 0.8 }); p.both(s => p.arm(s, 0.6, -0.75, 0.1, { g: 0.6 })); p.emote('smile'); } },
+  curtsy: { fn: p => { p.move(0, -0.16).spine(0.12).look(0.25); p.foot('L', 0.02, 0, 0.08); p.foot('R', -0.12, 0.04, -0.25, { p: 0.7 }); p.both(s => p.arm(s, 0.5, -0.82, 0.12, { g: 0.6 })); p.emote('smile'); } },
   hug: { nolook: true, fn: (p, u, t) => { const k = sm(0.15, 0.4, u); p.move(0, 0, 0.1).spine(0.15, 0, 0.06 * S(t * 3)).look(0.1, 0.5, -0.15); plant(p); p.both((s, d) => p.mid(s, mix(1.8, -0.3, k), -0.2 + 0.12 * d, mix(0.6, 0.75, k), o([-1, 0, 0.2], [0, 0, -1], 0.2, { e: [1, -0.3, 0.3] }))); p.emote('love'); } },
   kiss: { nolook: true, fn: (p, u) => { const k = sm(0.2, 0.5, u); p.move(0, 0, 0.12 * k).spine(0.2 * k).look(0.05, 0, 0.25 * k); plant(p); p.both(s => p.mid(s, 1.1, -0.55, 0.6, palmIn(0.2))); p.emote(k > 0.5 ? 'pucker' : 'love'); } },
-  lift: { fn: (p, u, t, c) => { const d = K(u, 0, 0, 0.3, 1, c.h, 0.2, 1, 0), k = sm(0.3, c.h + 0.2, u); crouch(p, d * 0.8); plant(p, 0.15); p.both(s => p.arm(s, mix(-0.05, 0.15, k), mix(-0.9, 0.88, k), mix(0.5, 0.15, k) + 0.3 * S(k * PI), { g: 0.7, e: [1, -0.3, 0] })); p.emote('effort'); } },
+  lift: { fn: (p, u, t, c) => { const d = K(u, 0, 0, 0.3, 1, c.h, 0.2, 1, 0), k = sm(0.3, c.h + 0.2, u); crouch(p, d * 0.8); plant(p, 0.15); p.both(s => p.arm(s, mix(-0.05, 0.2, k), mix(-0.9, 0.9, k), mix(0.5, 0.2, k) + 0.4 * S(k * PI), { g: 0.7, e: [1, -0.3, 0] })); p.emote('effort'); } },
   toss: { in: 0.08, fn: (p, u, t, c) => { const k = strike(u, c.h); p.move(0, -0.1, 0.1 * k).spine(0.4 * k); p.stand(0.12, 0.2); p.both(s => p.arm(s, 0.1, 0.7 - 0.6 * Math.max(0, k), 0.2 + 0.7 * k, { g: k > 0.5 ? 0 : 0.7, e: [1, -0.3, 0] })); p.emote('effort'); } },
-  throw: { src: 'throw' },
+  throw: { src: c => (c.heavy ? null : 'throw'), fn: (p, u, t, c) => {
+    if (c.src) return; const k = strike(u, c.h), w = Math.max(0, -k), f = Math.max(0, k);
+    p.move(0, -0.1, 0.15 * f).turn(0, -0.4 * w + 0.25 * f).spine(-0.2 * w + 0.2 * f, -0.35 * w + 0.25 * f).look(-0.15 * f, 0.6 * w - 0.4 * f); p.stand(0.15, 0.25);
+    p.out('R', 0.4 - 0.6 * f, 0.1 + 0.5 * w + 0.3 * bump(u, c.h * 0.6, c.h + 0.1) - 0.1 * f, 0.3 - 0.7 * w + 0.6 * f, { g: u < c.h ? 0.8 : 0.1, e: [1, -0.2, -0.3] });
+    p.arm('L', 0.2, -0.3 + 0.2 * w, 0.3 + 0.5 * w - 0.4 * f, { g: 0.3 });
+  } },
   roar: { in: 0.1, nolook: true, fn: (p, u, t, c) => { const a = K(u, 0, 0, c.h * 0.8, 1, c.h + 0.05, 0), k = sm(c.h * 0.8, c.h + 0.08, u); p.move(0, -0.12 * k, 0.08 * k).spine(-0.3 * a).look(-0.4 * a); plant(p, 0.2); roar(p, k, t); if (a > 0.01) p.both(s => p.arm(s, 0.3, -0.4, 0.4, { g: 1, w: a })); p.emote(k > 0.3 ? 'roar' : 'angry', 1, k); } },
   celebrate: { fn: (p, u, t) => { const k = Math.abs(S(u * PI * 3)); p.move(0, 0.25 * k - 0.08).spine(-0.15).look(-0.2); p.both(s => p.foot(s, 0.1, 0.3 * k, 0, { p: 0.5 * k })); cheerArms(p, t); p.emote('laugh', 1, 0.6); } },
   tantrum: { nolook: true, fn: (p, u, t) => { const a = S(t * 14); p.move(0.05 * a, -0.05).spine(0.2, 0.2 * a, 0.1 * a).look(0.1, 0.3 * S(t * 20)).shrug(0.3); p.both((s, d) => { p.foot(s, 0.1, 0.25 * Math.max(0, a * d), 0.05); p.arm(s, 0.35, -0.6 + 0.3 * a * d, 0.3, { g: 1, e: [1, 0, -0.5] }); }); p.emote('shout', 1, 0.7); } },
@@ -250,7 +283,7 @@ export const DEFS = {
   transform: { air: true, nolook: true, fn: (p, u, t) => { const k = env(u, 0.3, 0.2); p.move(0, 0.6 * k).turn(-0.15 * k, TAU * 2 * sm(0.15, 0.85, u)); p.spine(-0.25 * k).look(-0.4 * k); p.both(s => { p.arm(s, 0.85, -0.3 + 0.3 * k, -0.1, palmUp(0.1)); p.leg(s, 0.05, -0.97, 0.05, { p: 0.9 }); }); p.emote('dreamy'); } },
   pluck: { keep: true, fn: (p, u, t, c) => { const k = K(u, 0, 0.4, c.h, 1, c.h + 0.15, 0.5); p.mid('R', 0.2, -0.35, 0.2 + 0.5 * k, o([-0.3, 0.2, 1], [-1, -0.5, 0], 0.7, { i: u > c.h ? 0.6 : 0.2 })); p.mid('L', 0.2, -0.45, 0.45, palmIn(0.7)); p.look(0.25); } },
   blow: { keep: true, nolook: true, fn: (p, u, t, c) => { const k = sm(c.h * 0.7, c.h + 0.1, u); p.spine(0.3 * k - 0.15).look(-0.15 * k).shrug(0.2 * (1 - k)); p.lips('R', 0.3, -0.9, 1.2, palmUp(0.4)); p.emote('pucker', 1, 0.2 * k); } },
-  swat: { keep: true, in: 0.1, fn: (p, u, t, c) => { const k = sm(c.h * 0.5, c.h + 0.1, u); p.spine(0, 0.3 * k - 0.1); p.arm('R', 0.7 - 1.2 * k, 0.2 - 0.4 * k, 0.5 + 0.2 * S(k * PI), o([-0.5, 0.3, 1], [-1, -0.3, 0], 0.05)); } },
+  swat: { keep: true, in: 0.1, fn: (p, u, t, c) => { const k = sm(c.h * 0.5, c.h + 0.12, u); p.spine(0.1 * k, 0.45 * k - 0.25).look(0, -0.3 * k); p.out('R', 0.85 - 1.4 * k, 0.2 - 0.5 * k, 0.3 + 0.65 * S(k * PI * 0.75), o([0.3 - 0.9 * k, 0.2, 1], [-1 + k, -0.3, 0.5 - k], 0.05, { e: [0.8, -0.6, -0.2] })); } },
   yank: { fn: (p, u, t, c) => { const k = sm(c.h - 0.1, c.h + 0.1, u), j = u < c.h ? 0.02 * S(u * 90) : 0; p.move(0, -0.15, 0.1 - 0.35 * k + j).turn(0.15 - 0.45 * k).spine(0.2 - 0.3 * k); p.foot('L', 0.1, 0.2 * bump(u, c.h, 1), 0.3); p.foot('R', 0.1, 0, -0.3); p.both(s => p.mid(s, 0.2, -0.4 + 0.3 * k, 0.8 - 0.5 * k, palmIn(1))); p.emote(k > 0.5 ? 'surprise' : 'effort'); } },
   noogie: { fn: (p, u, t) => { p.move(0, -0.1).spine(0.4, 0.2); plant(p, 0.15); p.mid('L', -0.2, -0.4, 0.55, o([-1, 0, 0], [0, 0, -1], 0.8, { e: [1, 0, 0.5] })); p.mid('R', -0.1 + 0.3 * S(t * 25), -0.2, 0.5, o([-1, -0.3, 0.3], [0, -1, 0], 1, { e: [1, 0.3, 0] })); p.emote('grin'); } },
   propose: { fn: (p, u, t, c) => { kneel(p, c); p.look(-0.25); p.both(s => p.mid(s, 0.25, -0.3, 0.6, palmUp(0.4))); p.emote('love'); } },
@@ -260,10 +293,10 @@ export const DEFS = {
   tag: { keep: true, in: 0.1, fn: (p, u, t, c) => { const k = strike(u, c.h); p.spine(0.1 * k, 0.3 * k); p.arm('R', 0, -0.1, 0.65 + 0.3 * k, palmFwd(0)); } },
 
   // ------------------------------------------------------------ brawling
-  punch: { src: c => (c.g > 0.6 ? ['cross', 'hookR'] : ['jab', 'cross']), fight: true },
-  punch2: { src: c => (c.g > 0.6 ? ['hook', 'uppercut'] : ['hookR', 'bodyBlow']), fight: true },
-  haymaker: { src: c => (c.g > 0.6 ? 'hook' : 'uppercut'), fight: true },
-  shove: { fight: true, fn: (p, u, t, c) => { const k = strike(u, c.h); p.move(0, -0.12, 0.2 * k).spine(0.3 * k + 0.1); p.stand(0.15, 0.25); p.both(s => p.mid(s, 0.6, -0.2, 0.5 + 0.35 * k, palmFwd(0.1))); } },
+  punch: { src: c => (c.heavy ? null : ['jab', 'cross']), fight: true, fn: (p, u, t, c) => { if (!c.src) blow(p, u, c.h, c.n % 2 ? 'L' : 'R', 'cross'); } },
+  punch2: { src: c => (c.heavy ? null : ['hookR', 'bodyBlow']), fight: true, fn: (p, u, t, c) => { if (!c.src) blow(p, u, c.h, c.n % 2 ? 'R' : 'L', c.n % 4 < 2 ? 'hook' : 'upper'); } },
+  haymaker: { src: c => (c.heavy ? null : 'uppercut'), fight: true, fn: (p, u, t, c) => { if (!c.src) blow(p, u, c.h, 'R', 'hammer'); } },
+  shove: { fight: true, fn: (p, u, t, c) => { const k = strike(u, c.h); p.move(0, -0.12, 0.2 * k).spine(0.2 * k + 0.08).look(-0.15 * k); p.stand(0.15, 0.25); p.both(s => p.out(s, -0.15, -0.2, 0.6 + 0.4 * k, palmFwd(0.1))); } },
   belly_bump: { fight: true, fn: (p, u, t, c) => { const k = strike(u, c.h); p.move(0, -0.1 + 0.08 * Math.max(0, k), 0.4 * k).turn(-0.25 * k).spine(-0.35 * k).look(0.4 * k); p.stand(0.2, 0.15); p.both(s => p.arm(s, 0.7, -0.4, -0.4 * k, { g: 0.8, e: [1, 0, -0.5] })); } },
   clothesline: { fight: true, fn: (p, u, t, c) => { const k = strike(u, c.h); p.move(0, -0.12, 0.25 * k).turn(0, 0.5 * k).spine(0.15, 0.6 * k).look(0, -0.6 * k); p.stand(0.15, 0.25); p.arm('R', 0.9 - 0.5 * Math.max(0, k), 0.05, 0.1 + 0.6 * k, { g: 1, e: [0, -1, 0] }); p.arm('L', 0.3, -0.5, 0.3, FIST); } },
   body_slam: { fight: true, nolook: true, fn: (p, u, t, c) => { const up = K(u, 0, 0, 0.2, -0.3, c.h * 0.7, 0.9, c.h, 0), f = sm(c.h * 0.55, c.h, u) * (1 - sm(0.8, 1, u)); p.between(f, () => { p.move(0, up); p.both(s => { p.leg(s, 0.15, -0.95 + Math.min(0, up), 0.1); p.arm(s, 0.6, 0.5, 0.2, OPEN); }); }, () => { lieFront(p, c); p.move(0, Math.max(0, up)); p.both(s => p.arm(s, 0.8, 0.4, 0, OPEN)); }); } },
@@ -272,11 +305,11 @@ export const DEFS = {
   kick: { src: ['kick', 'pushKick', 'lowKick'], fight: true },
   kick_high: { src: ['roundhouse', 'sideKick'], fight: true },
   spin_kick: { src: ['spinKick', 'crescent'], fight: true },
-  flip_kick: { fight: true, air: true, nolook: true, fn: (p, u, t, c) => { const up = bump(u, 0.1, 0.9); p.move(0, 0.8 * up - 0.2 * bump(u, 0, 0.2)).turn(-TAU * sm(0.15, 0.85, u)); p.leg('R', 0.05, mix(-0.9, 0.1, up), mix(0.05, 0.95, up), { p: 0.8 }); p.leg('L', 0.05, mix(-0.9, -0.5, up), 0.3 * up); p.both(s => p.arm(s, 0.7, -0.3 + 0.6 * up, 0.1, FIST)); } },
+  flip_kick: { src: c => (c.skirt ? 'doubleKick' : null), fight: true, air: true, nolook: true, fn: (p, u, t, c) => { if (c.src) { p.move(0, 0.25 * bump(u, 0.1, 0.9)); return; } const up = bump(u, 0.1, 0.9); p.move(0, 0.8 * up - 0.2 * bump(u, 0, 0.2)).turn(-TAU * sm(0.15, 0.85, u)); p.leg('R', 0.05, mix(-0.9, 0.1, up), mix(0.05, 0.95, up), { p: 0.8 }); p.leg('L', 0.05, mix(-0.9, -0.5, up), 0.3 * up); p.both(s => p.arm(s, 0.7, -0.3 + 0.6 * up, 0.1, FIST)); } },
   chop: { src: ['backfist', 'jabR'], fight: true, fn: p => { p.grip('R', 0.05); p.grip('L', 0.05); } },
   sweep: { fight: true, nolook: true, fn: (p, u, t, c) => { const k = env(u, 0.2, 0.25); p.move(0, -0.6 * k).turn(0.3 * k, TAU * sm(0.15, 0.8, u)); p.leg('L', 0.1, mix(-0.97, -0.4, k), 0.15 * k, { p: 0 }); p.leg('R', 0.85 * k, mix(-0.97, -0.35, k), 0.3 * k, { p: 0.5 }); p.both(s => p.arm(s, 0.6, -0.6, 0.4, { w: k })); } },
   flurry: { fight: true, fn: (p, u, t) => { const a = S(t * 40); ready(p); p.spine(0.1, 0.4 * a); p.both((s, d) => p.arm(s, -0.1, -0.1 + 0.15 * S(t * 17 + d), 0.65 + 0.33 * a * d, o([0, 0, 1], [0, -1, 0], 0.6))); } },
-  swing_prop: { src: c => (c.n % 2 ? 'chop' : c.grip === 'weapon' ? 'cutA' : null), t: [0.03, 0.85], fight: true, fn: (p, u, t, c) => { if (c.src) return; const k = strike(u, c.h); p.move(0, -0.12, 0.15 * k).turn(0, 0.5 * k).spine(0.15, 0.7 * k).look(0, -0.7 * k); p.stand(0.15, 0.25); const x = 0.6 - 1.0 * k, z = 0.5 + 0.4 * (1 - Math.abs(k)); p.arm('R', x, -0.2, z, wield([0.8 - 1.6 * k, 0.3 - 0.3 * k, 0.3 + 0.7 * (1 - Math.abs(k))], [-1, 0, 0.3 * -k])); p.mid('L', 0.5 - 1.2 * k, -0.3, 0.5, { g: 0.9 }); } },
+  swing_prop: { src: c => (c.n % 2 && c.grip ? 'chop' : c.grip === 'weapon' ? 'cutA' : null), t: [0.03, 0.85], fight: true, fn: (p, u, t, c) => { if (c.src) return; const k = strike(u, c.h); p.move(0, -0.12, 0.15 * k).turn(0, 0.5 * k).spine(0.15, 0.7 * k).look(0, -0.7 * k); p.stand(0.15, 0.25); const x = 0.6 - 1.0 * k, z = 0.5 + 0.4 * (1 - Math.abs(k)); p.arm('R', x, -0.2, z, wield([0.8 - 1.6 * k, 0.3 - 0.3 * k, 0.3 + 0.7 * (1 - Math.abs(k))], [-1, 0, 0.3 * -k])); p.mid('L', 0.5 - 1.2 * k, -0.3, 0.5, { g: 0.9 }); } },
   smash_prop: { src: c => (c.grip === 'weapon' && c.g < 0.6 ? 'cutC' : null), fight: true, fn: (p, u, t, c) => { if (c.src) return; const k = K(u, 0, 0, c.h * 0.65, 0.1, c.h, 1, 0.8, 1, 1, 0.6), up = K(u, 0, 0.5, c.h * 0.65, 1, c.h, 0); p.move(0, -0.05 - 0.25 * k, 0.2 * k).spine(-0.3 * up + 0.6 * k).look(-0.3 * k); p.stand(0.2, 0.25); p.both(s => p.mid(s, 0.2, 0.5 * up - 0.7 * k, 0.3 + 0.4 * k, wield([0, 1 - 1.2 * k, -0.6 + 1.6 * k], [0, -k, 1 - k], { e: [1, -0.5, 0], level: true }))); } },
   thrust: { fight: true, fn: (p, u, t, c) => {
     if (c.grip === 'bow' || c.grip === 'gun') { const k = bump(u, c.h, 1); shootPose(p, c, 1 - sm(c.h - 0.05, c.h + 0.05, u), k); return; }
@@ -284,7 +317,7 @@ export const DEFS = {
     if (c.grip === 'pole') { p.mid('R', 0.8, -0.55, 0.05 + 0.35 * k, wield([-0.1, 0.05, 1], [0, -1, 0], { level: true })); p.mid('L', -0.1, -0.5, 0.5 + 0.3 * k, wield([0.1, 0.05, 1], [0, -1, 0], { level: true })); }
     else { p.arm('R', 0.1 - 0.2 * k, -0.3 + 0.2 * k, 0.55 + 0.42 * k, wield([0, 0.05, 1], [0, -1, 0.2], { level: true })); p.arm('L', 0.5, -0.4, -0.2 * k, FIST); }
   } },
-  grab: { fight: true, fn: (p, u, t, c) => { const k = K(u, 0, 0, c.h, 1, 1, 0.6); p.move(0, -0.1, 0.15 * k).spine(0.3 * k); p.stand(0.12, 0.2); p.both(s => p.mid(s, 1.2 - 0.6 * sm(c.h, c.h + 0.2, u), -0.25, 0.4 + 0.4 * k, palmIn(u > c.h ? 1 : 0.2))); } },
+  grab: { fight: true, fn: (p, u, t, c) => { const k = K(u, 0, 0, c.h, 1, 1, 0.6); p.move(0, -0.1, 0.15 * k).spine(0.2 * k).look(-0.15 * k); p.stand(0.12, 0.2); p.both(s => p.out(s, 0.25 - 0.4 * sm(c.h, c.h + 0.2, u), -0.3, 0.5 + 0.45 * k, palmIn(u > c.h ? 1 : 0.2))); } },
   hurl: { fight: true, fn: (p, u, t, c) => { const k = strike(u, c.h); p.move(0, -0.15, 0.15 * k).turn(0, 0.8 * k).spine(0.3 * k, 0.6 * k); p.stand(0.2, 0.2); p.both(s => p.mid(s, 0.6, 0.1 - 0.3 * k, 0.6 + 0.2 * k, palmIn(k > 0.5 ? 0 : 1))); } },
   ground_pound: { fight: true, fn: (p, u, t, c) => { const up = K(u, 0, 0, 0.15, -0.3, c.h * 0.7, 0.9, c.h, -0.5, 0.8, -0.5, 1, 0), k = sm(c.h * 0.8, c.h, u); p.move(0, up).spine(-0.2 + 0.9 * k); p.both(s => { p.foot(s, 0.25, Math.max(0, up) + 0.1 * clamp(up * 3), 0); p.arm(s, 0.1, 0.9 - 1.85 * k, 0.2 + 0.2 * k, { g: 1, e: [1, 0, -0.3] }); }); } },
   windup: { fight: true, raw: true, in: 0.3, fn: (p, u, t, c) => { if (c.grip === 'bow' || c.grip === 'gun') { shootPose(p, c, sm(0, 0.8, u)); p.emote('determined'); return; } const k = sm(0, 0.6, u), j = 0.015 * S(t * 50) * k; p.move(j, -0.15 * k, -0.15 * k).turn(0, -0.5 * k).spine(-0.15 * k, -0.5 * k).look(0, 0.8 * k); p.stand(0.15, 0.25); p.arm('R', 0.5, 0.3 * k, -0.4 * k, { g: 1, e: [1, -0.3, -0.5] }); p.arm('L', -0.3, -0.1, 0.8, { g: 0.6 }); p.emote('angry'); } },
@@ -317,7 +350,7 @@ export const DEFS = {
     p.head('R', 1.0, 0.6 - 0.7 * sm(0.3, 0.7, u), 0.5 - 0.9 * sm(0.3, 0.7, u), o([-0.3, 0.8, -0.4], [-1, 0, 0], 0.2, { e: [1, -0.2, 0.3] })); p.arm('L', 0.8, 0.3, -0.2, palmDown(0.2)); p.emote('smug');
   } },
   carry_shoulder: { over: true, talk: 'still', fn: p => { p.spine(0.05, 0, -0.08); p.arm('R', 0.12, -0.12, 0.42, o([-0.6, 0.6, 0.2], [-0.3, 0.3, -1], 0.6, { e: [0.6, -1, 0.3] })); } },
-  stargaze: { lie: true, talk: 'still', fn: (p, u, t, c) => { lie(p, c); p.both(s => p.head(s, 0.6, 0.2, -0.9, o([-1, 0.3, 0], [0, 0, 1], 0.3, { e: [1, 0.2, 0] }))); p.leg('L', 0.1, -0.6, 0.05, { e: [0.2, 0, 1] }); } },
+  stargaze: { lie: true, talk: 'still', fn: (p, u, t, c) => { lie(p, c); if (p.deep > 0.5) { p.trunk('R', 0.4, 0.3, 0.1, o([-1, 0.2, 0], [0, 0, -1], 0.3, { e: [1, -0.5, -0.3] })); p.arm('L', 0.55, -0.7, -0.3, { g: 0.3 }); } else p.both(s => p.head(s, 0.6, 0.2, -0.9, o([-1, 0.3, 0], [0, 0, 1], 0.3, { e: [1, 0.2, 0] }))); p.leg('L', 0.1, -0.6, 0.05, { e: [0.2, 0, 1] }); } },
   sad: { src: 'mourn', over: true, talk: 'saySad', fn: p => { p.spine(0.2).look(0.3).shrug(-0.05); p.emote('sad', 0.8); } },
   angry: { src: 'seethe', over: true, talk: 'sayAngry', fn: p => p.emote('angry', 0.8) },
   nervous: { src: 'fret', over: true, talk: 'sayNervous', fn: p => p.emote('worried', 0.8) },

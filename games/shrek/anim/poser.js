@@ -30,6 +30,8 @@ export class Poser {
   begin(P, ctx) { this.P = P; this.face = null; this.faceW = 0; this.mouth = 0; this.squash = 0; this.dirty = true; this.touched = 0; this.c = ctx; return this; }
   fk() { if (this.dirty) { this.S.fk(this.P); this.dirty = false; } return this.S; }
   get g() { return this.S.girth; }
+  // 0 slim, 1 a deep belly in front of the shoulders.
+  get deep() { return clamp((this.S.belly - 0.42) / 0.25); }
 
   // ---- trunk
   // Shift the hips, in leg lengths.
@@ -53,13 +55,28 @@ export class Poser {
     T.set(x * d * S.arm, y * S.arm, z * S.arm).applyQuaternion(fr).add(S.P[a]);
     return this.place(s, o);
   }
+  // Like arm, but in the body's ground frame whatever the trunk is doing.
+  out(s, x, y, z, o) {
+    const S = this.fk(), d = sgn(s); fr.identity();
+    T.set(x * d * S.arm, y * S.arm, z * S.arm).add(S.P[ARM[s][1]]);
+    return this.place(s, o);
+  }
   // In front of the trunk. x in half trunk widths from the centre, y in arm lengths from shoulder height, z in arm lengths beyond the belly.
   mid(s, x, y, z, o) {
     const S = this.fk(), d = sgn(s); fr.copy(S.W[B.chest2]);
     const sy = S.J[B.armL].y - S.J[B.chest2].y;
     let front = S.front * mix(0.75, 1, clamp(-y * 1.6)) + S.J[B.chest].z - S.J[B.chest2].z;
     if (S.shape) { const at = S.J[B.armL].y + y * S.arm; front = Math.max(S.row(at)[1], S.row(at - S.arm * 0.15)[1], S.row(at + S.arm * 0.1)[1]) + S.J[0].z - S.J[B.chest2].z; }
-    T.set(x * d * S.wide, sy + y * S.arm, front + z * S.arm).applyQuaternion(fr).add(S.P[B.chest2]);
+    let xx = x * S.wide, zz = z * S.arm;
+    const deep = this.deep;
+    if (deep > 0 && z > 0.25) {
+      // Beyond a deep belly the reach is short: keep the motion inside it and each hand toward its own side.
+      const sh = S.J[ARM[s][1]], dx = (sh.x * d - xx) / S.arm, dy = y, room = Math.sqrt(Math.max(0.09, 1.0 - dx * dx - dy * dy)) * S.arm;
+      const most = Math.max(0.25 * S.arm, room - (front - (sh.z - S.J[B.chest2].z)));
+      zz = mix(zz, 0.25 * S.arm + (z - 0.25) / 0.6 * Math.max(0.05 * S.arm, most - 0.25 * S.arm), deep);
+      if (x > -0.2) xx = mix(xx, (0.35 + x * 0.65) * S.wide, deep);
+    }
+    T.set(xx * d, sy + y * S.arm, front + zz).applyQuaternion(fr).add(S.P[B.chest2]);
     return this.place(s, o);
   }
   // Around the head's centre, in head radii.
