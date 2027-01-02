@@ -73,7 +73,7 @@ export const actorLight = shared;
 
 // Skin scatters red light past the terminator; cloth takes a soft sheen and a fine weave; eyes stay wet.
 const SKIN_DIRECT = `
-float gSkin = 0.0; float gSheen = 0.0; float gHair = 0.0;
+float gSkin = 0.0; float gSheen = 0.0; float gHair = 0.0; float gLock = 0.0;
 void RE_Direct_S(const in IncidentLight l, const in vec3 P, const in vec3 N, const in vec3 V, const in vec3 CN, const in PhysicalMaterial material, inout ReflectedLight out_){
   RE_Direct_Physical(l, P, N, V, CN, material, out_);
   float nl = dot(N, l.direction);
@@ -86,6 +86,7 @@ void RE_Direct_S(const in IncidentLight l, const in vec3 P, const in vec3 N, con
   }
   if (gSheen > 0.0) { float f = pow(1.0 - saturate(dot(N, V)), 4.0);
     out_.directDiffuse += l.color * f * gSheen * saturate(nl * 0.5 + 0.5) * (material.diffuseColor * 1.5 + 0.03) * RECIPROCAL_PI; }
+  if (gLock > 0.0) out_.directDiffuse += l.color * max(saturate((nl + 0.4) / 1.4) - max(nl, 0.0), 0.0) * material.diffuseColor * RECIPROCAL_PI * 0.7 * gLock;
   if (gHair > 0.0) { // a broad band of sheen across the strands
     vec3 T = normalize(cross(N, cross(vec3(0.0, 1.0, 0.0), N)) + N * 0.15); vec3 H = normalize(l.direction + V); float th = dot(T, H);
     out_.directSpecular += l.color * pow(sqrt(max(0.0, 1.0 - th * th)), 60.0) * 0.02 * gHair * saturate(nl + 0.3) * (material.diffuseColor * 3.0 + 0.3); }
@@ -101,7 +102,7 @@ function skinShader(m, kind, o = {}) {
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${VOL_PARS}\nuniform vec4 uWear; uniform vec3 uBake, uBake2; uniform float uFillK; attribute float skin; attribute float hollow;
       varying vec3 vAW; varying vec3 vAE; varying vec3 vAL; varying float vSkin; varying float vLow; varying float vHol;`)
       .replace('#include <project_vertex>', `#include <project_vertex>
-      vAW = (modelMatrix * vec4(transformed, 1.0)).xyz; vSkin = ${o.skin ? 'skin' : '0.0'}; vHol = ${o.hollow ? 'hollow' : '0.0'}; vLow = position.y; vAE = vec3(0.0); vAL = vec3(0.0, 0.5, 0.0);
+      vAW = (modelMatrix * vec4(transformed, 1.0)).xyz; vSkin = ${o.skin ? 'skin' : '0.0'}; vHol = ${o.hollow ? 'hollow' : '0.0'}; vLow = ${o.fur ? 'position.y * 4.0 + 0.3' : 'position.y'}; vAE = vec3(0.0); vAL = vec3(0.0, 0.5, 0.0);
       if (uWear.w > 0.5) { vec3 q = volAt(vAW + inverseTransformDirection(transformedNormal, viewMatrix) * 0.15); vec2 e = texture(tVol, q).xy;
         vAE = (uBake * e.x + uBake2 * e.y) * uFillK; vAL = texture(tDir, q).xyz * 2.0 - 1.0; }`);
     let f = s.fragmentShader.replace('#include <common>', `#include <common>
@@ -110,6 +111,7 @@ function skinShader(m, kind, o = {}) {
       .replace('#include <lights_physical_pars_fragment>', `#include <lights_physical_pars_fragment>\n${IND_PARS}\n${SKIN_DIRECT}`)
       .replace('#include <roughnessmap_fragment>', `float roughnessFactor = roughness; float aAO = 1.0; vec3 pk = vec3(0.5, 0.5, roughness); vec2 weave = vec2(0.0);
         ${mapped ? 'pk = texture2D(normalMap, vNormalMapUv).xyz; roughnessFactor = pk.b;' : ''}
+        float lockK = ${o.locks ? (hair ? '1.0' : 'smoothstep(0.8, 0.95, pk.b)') : '0.0'}; ${o.locks && !hair ? 'roughnessFactor = mix(min(roughnessFactor, 0.8), 0.62, lockK);' : ''}
         ${kit ? 'roughnessFactor = mix(0.95, 0.16, vSkin);' : ''}
         ${cloth && mapped ? 'vec3 ch = texture2D(tH, vNormalMapUv).xyz; aAO = mix(1.0, ch.g, 0.6); diffuseColor.rgb *= 0.85 + 0.3 * ch.r;' : ''}
         ${o.weave ? `{ float nearK = 1.0 - smoothstep(1.5, 5.0, length(vViewPosition));
@@ -117,12 +119,13 @@ function skinShader(m, kind, o = {}) {
           ${kind === 'head' ? 'weave = (wv.xy * 2.0 - 1.0) * 0.5 * nearK * vSkin; roughnessFactor += (wv.z - 0.5) * 0.15 * nearK * vSkin;'
             : 'float cl = (1.0 - vSkin) * smoothstep(0.55, 0.7, roughnessFactor); weave = (wv.xy * 2.0 - 1.0) * 1.6 * nearK * cl; diffuseColor.rgb *= 1.0 + (wv.z - 0.9) * 1.5 * nearK * cl;'} }` : ''}
         roughnessFactor = mix(roughnessFactor, roughnessFactor * 0.55, uWet * (1.0 - uWear.y)); diffuseColor.rgb *= 1.0 - 0.25 * uWet * (1.0 - vSkin);`)
+      .replace('#include <normal_fragment_begin>', (o.locks || o.soft) && hair ? '#include <normal_fragment_begin>\nnormal = normalize(vNormal);' : '#include <normal_fragment_begin>')
       .replace('#include <normal_fragment_maps>', mapped ? `{ vec3 mapN; mapN.xy = (pk.xy * 2.0 - 1.0) * normalScale + weave; mapN.z = sqrt(max(0.05, 1.0 - dot(mapN.xy, mapN.xy))); normal = normalize(tbn * mapN); }` : '')
       .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
         { float eye = 1.0 - step(0.15, roughnessFactor);
-          gSkin = ${kit ? '0.0' : 'vSkin * (1.0 - eye)'}; gSheen = ${hair || kit ? '0.0' : cloth ? '0.8' : '(1.0 - vSkin) * smoothstep(0.6, 0.8, roughnessFactor) * 0.6'}; gHair = ${hair ? '1.0' : '0.0'};
+          gSkin = ${kit ? '0.0' : 'vSkin * (1.0 - eye)'}; gSheen = ${hair || kit ? '0.0' : cloth ? '0.8' : o.fur ? 'smoothstep(0.6, 0.8, roughnessFactor) * 1.1' : '(1.0 - vSkin) * smoothstep(0.6, 0.8, roughnessFactor) * 0.6 * (1.0 - lockK)'}; gHair = ${o.locks ? '1.3 * lockK' : hair ? '1.0' : '0.0'}; gLock = lockK;
           material.specularColor = mix(vec3(0.028), vec3(0.04), 1.0 - gSkin) * (1.0 - vHol); material.specularF90 = mix(1.0, 0.5, gSheen) * (1.0 - vHol);
-          ${hair ? 'material.specularColor *= 0.5; material.specularF90 = 0.4;' : ''} }`)
+          ${hair ? 'material.specularColor *= 0.5; material.specularF90 = 0.4;' : o.locks ? 'material.specularColor *= 1.0 - 0.5 * lockK; material.specularF90 *= 1.0 - 0.6 * lockK;' : ''} }`)
       .replace('#include <lights_fragment_end>', `vec3 gP = vAW; vec3 gL = vAL; float gAO = aAO * mix(0.6, 1.0, smoothstep(0.0, 0.7, vLow)) * (1.0 - vHol);
         vec3 gE = (vAE + uFill * PI * (uWear.y > 0.5 ? 1.0 : 0.0)) * (1.0 - vHol);
         ${INDIRECT}
@@ -135,7 +138,7 @@ function skinShader(m, kind, o = {}) {
         reflectedLight.indirectDiffuse += uRim * fr * side * (0.35 + diffuseColor.rgb) + gE * RECIPROCAL_PI * fr * fr * 0.3 * side * (0.3 + diffuseColor.rgb); }`);
     s.fragmentShader = f;
   };
-  m.customProgramCacheKey = () => `actor-${kind}${mapped}${!!o.skin}${!!o.weave}${!!o.hollow}${rich}`;
+  m.customProgramCacheKey = () => `actor-${kind}${mapped}${!!o.skin}${!!o.weave}${!!o.hollow}${!!o.locks}${!!o.soft}${!!o.fur}${rich}`;
 }
 
 const used = new Map(); let tick = 0;
@@ -160,9 +163,10 @@ export function loadActor(id) {
     const d = await pack(`cast/${fileFor(id)}.bin`), need = [];
     // costumes borrow the head of the person who wears them
     const list = d.parts.map(p => [d, p]);
+    if (d.body) { const b = await pack(`cast/${d.body}.bin`); list.unshift(...b.parts.filter(p => p.kind !== 'head' && p.kind !== 'hair').map(p => [b, p])); }
     if (d.head) { const h = await pack(`cast/${d.head}.bin`); for (const p of h.parts) if (p.kind === 'head' || p.kind === 'hair') list.push([h, p]); }
     const parts = await Promise.all(list.map(async ([d, p]) => {
-      const morphs = !actorQuality.morphs || !p.morphs ? null : actorQuality.morphs === 'few' ? (p.kind === 'head' ? ['blink', 'talk', 'oo', 'smile', 'sad', 'angry', 'fear'] : ['blink']) : p.morphs;
+      const morphs = !actorQuality.morphs || !p.morphs ? null : actorQuality.morphs === 'few' ? (p.kind === 'head' ? ['blink', 'talk', 'oo', 'smile', 'sad', 'angry', 'fear'] : p.locks ? ['blink', 'talk', 'oo', 'smile'] : ['blink']) : p.morphs;
       const { g, names } = geometry(d, p, morphs);
       let m;
       const M = actorQuality.simple ? THREE.MeshLambertMaterial : THREE.MeshStandardMaterial;
@@ -176,13 +180,14 @@ export function loadActor(id) {
       } else {
         const low = matQuality.level === 1, map = await hold(d.v[p.k + '.c'], { max: low ? 512 : 0 }); need.push(map);
         m = new M({ map });
+        if (p.kind === 'hair' && d.v[p.k + '.col']) m.vertexColors = true;
         if (p.kind === 'hair') { m.alphaTest = 0.35; m.side = THREE.DoubleSide; m.alphaToCoverage = !!actorQuality.msaa; }
         if (!actorQuality.simple) {
-          m.roughness = p.kind === 'head' ? 0.55 : p.kind === 'hair' ? 0.6 : 0.8; m.metalness = 0;
+          m.roughness = p.kind === 'head' ? 0.55 : p.kind === 'hair' ? (p.locks ? 0.62 : 0.6) : 0.8; m.metalness = 0;
           if (d.v[p.k + '.m']) { m.normalMap = await hold(d.v[p.k + '.m'], { srgb: false, max: low ? 256 : 0 }); need.push(m.normalMap); m.normalScale.set(1, 1); }
           const skin = !!d.v[p.k + '.s'], weave = skin && !low && !!m.normalMap;
           const cloth = weave ? await tex(`tex/${p.kind === 'head' ? 'tooth' : 'wool'}_n.webp`, { srgb: false, repeat: true, max: TIERS[matQuality.level].nmax }) : null; need.push(cloth);
-          skinShader(m, p.kind, { skin, weave, hollow: !!d.v[p.k + '.o'], uniforms: weave ? { tWeave: { value: cloth } } : {} });
+          skinShader(m, p.kind, { skin, weave, locks: !!p.locks, soft: !!p.soft, fur: !!p.fur, hollow: !!d.v[p.k + '.o'], uniforms: weave ? { tWeave: { value: cloth } } : {} });
         }
       }
       return { g, m, names, kind: p.kind };
@@ -287,7 +292,7 @@ export class Actor {
       if (p.names.length) m.morphTargetDictionary = Object.fromEntries(p.names.map((n, i) => [n, i]));
       m.userData.kind = p.kind; this.body.add(m); return m;
     });
-    this.hasCloth = asset.parts.some(p => p.kind === 'cloth');
+    this.hasCloth = asset.parts.some(p => p.kind === 'cloth'); this.tether = d.tether || null;
     this.hasShape = Object.fromEntries(asset.parts.flatMap(p => p.names).map(n => [n, true]));
     this.pose = new Float32Array(NT * 4); this.prev = new Float32Array(NT * 4); this.rp = [0, 1, 0]; this.prp = [0, 1, 0];
     this.cur = null; this.fade = 1; this.fadeDur = 0.3; this.t = Math.random() * 5; this.phase = Math.random();
@@ -511,6 +516,7 @@ export class Actor {
 
     if (this.grip) this.grip.place(this, dt);
     if (this.hasCloth) this.cloth(dt);
+    if (this.tether) this.drag(dt, clip);
     this.faceUpdate(dt);
   }
 
@@ -526,6 +532,24 @@ export class Actor {
 
   applyOver(o, w) {
     for (const n in o) { const k = B[n] * 4; qa.setFromEuler(e3.set(o[n][0] * w, o[n][1] * w, o[n][2] * w, 'YZX')); qb.fromArray(this.pose, k).multiply(qa).toArray(this.pose, k); }
+  }
+
+  // A ball on a chain from one ankle: dragged along beside the foot, or left dangling when the foot is off the ground.
+  drag(dt, clip) {
+    const T = this.tether, ball = this.bones[B.skirtL], link = this.bones[B.skirtR], hip = this.bones[0];
+    const a = this.fk(T.bone, V3a, qa); v3.fromArray(T.at).applyQuaternion(qa).add(a);
+    // perched well above the ground (on top of a door, say), it hangs free
+    const reachL = T.len + T.r, free = !!clip?.seat && this.root.position.y > 1, floor = free ? -9 : T.r, hang = free || v3.y > reachL + 0.12 ? 1 : 0;
+    const to = V3b.set(v3.x + 0.2 * (1 - hang) + 0.04, Math.max(floor, v3.y - reachL), v3.z + 0.1 * (1 - hang) - 0.12 * (this.moveW || 0) * (this.loco ? 1 : 0));
+    if (!this.ballAt || this.ballAt.distanceTo(to) > 1) this.ballAt = to.clone(); else this.ballAt.lerp(to, 1 - Math.exp(-8 * dt));
+    const b = V3c.copy(this.ballAt).sub(v3); const l = b.length();
+    if (l > reachL) b.multiplyScalar(reachL / l); else if (l < 0.15) b.set(0.15, -0.05, 0);
+    b.add(v3); b.y = Math.max(b.y, floor); this.ballAt.copy(b);
+    const inv = qb.copy(hip.quaternion).invert();
+    ball.position.copy(b).sub(hip.position).applyQuaternion(inv); ball.quaternion.copy(inv);
+    link.position.copy(v3).sub(hip.position).applyQuaternion(inv);
+    const dir = V3d.subVectors(b, v3); dir.y += T.r; const len = Math.max(0.02, dir.length());
+    link.quaternion.setFromUnitVectors(V3e.set(0, -1, 0), dir.normalize()).premultiply(inv); link.scale.set(1, len / T.len, 1);
   }
 
   cloth(dt) {
@@ -619,12 +643,16 @@ export class Animal {
     this.hipY = d.joints[0][1];
     this.root.updateMatrixWorld(true);
     const skel = new THREE.Skeleton(this.bones);
-    for (const p of asset.parts) { const m = new THREE.SkinnedMesh(p.g, p.m); m.bind(skel, new THREE.Matrix4()); m.castShadow = actorQuality.shadows; m.frustumCulled = false; this.body.add(m); }
+    for (const p of asset.parts) { const m = new THREE.SkinnedMesh(p.g, p.m); m.bind(skel, new THREE.Matrix4()); m.castShadow = actorQuality.shadows; m.receiveShadow = !!d.beast && actorQuality.shadows; m.frustumCulled = false; this.body.add(m); }
     this.quad = !!this.by['L UpperArm']; this.t = Math.random() * 9; this.phase = 0; this.speed = 0; this.graze = 0; this.w = 0;
+    this.kind = d.kind || null; this.rest = d.poses?.[d.rest] || null; this.seat = this.rest ? 1 : 0; this.still = 9; this.run = 0;
+    this.tail = d.bones.filter(n => n.startsWith('Tail'));
+    if (this.rest) this.seatQ = this.bones.map(b => new THREE.Quaternion().setFromEuler(new THREE.Euler(...(this.rest.r[b.name] || [0, 0, 0]))));
   }
   dispose() { this.body.children.find(c => c.skeleton)?.skeleton.dispose(); }
   r(n, x, y = 0, z = 0) { const b = this.by[n]; if (b) b.rotation.set(x, y, z); }
   update(dt) {
+    if (this.kind) return this.prowl(dt);
     this.t += dt; this.w = damp(this.w, this.speed > 0.05 ? 1 : 0, 8, dt);
     const stride = this.hipY * (this.speed > 3 ? 5 : 2.2);
     this.phase += dt * this.speed / stride * Math.PI * 2;
@@ -643,6 +671,43 @@ export class Animal {
     this.r('Neck', g * 0.7 + Math.sin(ph * 2) * 0.05 * this.w, look * 0.5);
     this.r('Neck1', g * 0.4, look * 0.5);
     this.r('Head', g * 0.3 + Math.sin(this.t * 3) * 0.04 * g, look * 0.4);
+  }
+  // Dogs and cats: a walk that breaks into a gallop, a wagging tail, and for some a seat when left standing.
+  prowl(dt) {
+    this.t += dt; const t = this.t, cat = this.kind === 'kitten', moving = this.speed > 0.05;
+    this.still = moving ? 0 : this.still + dt;
+    this.w = damp(this.w, moving ? 1 : 0, 8, dt); this.run = damp(this.run, this.speed > this.hipY * 8 ? 1 : 0, 6, dt);
+    if (this.rest) this.seat = damp(this.seat, this.still > 1.2 ? 1 : 0, moving ? 9 : 4, dt);
+    const w = this.w, g = this.run, H = this.hipY;
+    this.phase = (this.phase + dt * this.speed / (H * (2.6 + 3.4 * g))) % 1;
+    const A = (0.36 + 0.4 * g) * w, duty = 0.62 - 0.24 * g;
+    // each foot pushes back along the ground, then lifts and swings through
+    const leg = (s, fore, walk, gallop) => {
+      const u = (this.phase + walk + (gallop - walk) * g) % 1, sw = u < duty ? 0 : (u - duty) / (1 - duty);
+      const a = u < duty ? -1 + 2 * u / duty : Math.cos(sw * Math.PI), lift = Math.sin(sw * Math.PI) * w * (1 + 0.5 * g);
+      if (fore) { this.r(s + ' UpperArm', a * A - lift * 0.25); this.r(s + ' Forearm', lift * 0.55); this.r(s + ' Hand', lift * 0.9); }
+      else { this.r(s + ' Thigh', a * A - lift * 0.3); this.r(s + ' Calf', lift * 0.6); this.r(s + ' Foot', -lift * 0.5); }
+    };
+    leg('L', 0, 0, 0); leg('L', 1, 0.25, 0.5); leg('R', 0, 0.5, 0.1); leg('R', 1, 0.75, 0.6);
+    const ph = this.phase * Math.PI * 2, breath = Math.sin(t * (cat ? 2.4 : 5)) * 0.012;
+    this.body.position.set(0, (Math.cos(ph * 2) * 0.02 * (1 - g) + Math.sin(ph) * 0.1 * g) * w * H, 0);
+    this.body.rotation.set(Math.cos(ph) * 0.1 * g * w, 0, Math.sin(ph) * 0.025 * w * (1 - g));
+    this.r('Spine1', Math.sin(ph) * 0.08 * g * w + breath); this.r('Spine2', Math.sin(ph) * 0.08 * g * w - breath);
+    const look = (Math.sin(t * 0.7) * 0.6 + Math.sin(t * 0.31 + 1) * 0.4) * 0.45 * (1 - w), nod = Math.sin(ph * 2) * 0.04 * w + g * 0.25 * w + this.graze * 0.6;
+    const tilt = cat ? Math.sin(t * 0.43) * 0.12 * (1 - w) : 0;
+    this.r('Neck', nod, look * 0.4); this.r('Neck1', 0, look * 0.4); this.r('Head', -nod * 0.6 + Math.sin(t * 0.9) * 0.04, look * 0.5, tilt);
+    const flick = Math.max(0, Math.sin(t * 1.3) * Math.sin(t * 7.1) - 0.6) * 0.8;
+    this.r('EarL', -g * 0.4 * w, 0, flick); this.r('EarR', -g * 0.4 * w, 0, -flick * 0.3);
+    const wag = cat ? 0.12 : 0.35 * (1 - g * 0.7), beat = cat ? 1.8 : 11;
+    this.tail.forEach((n, i) => this.r(n, cat ? -0.05 * g * w : 0.1 * g * w, Math.sin(t * beat - i * 0.7) * wag * (cat ? 0.5 + i * 0.3 : 1 - i * 0.15), 0));
+    if (this.rest && this.seat > 0.002) {
+      const k = this.seat * this.seat * (3 - 2 * this.seat);
+      this.bones.forEach((b, i) => {
+        const n = b.name, live = n === 'Head' || n === 'Neck1' || n.startsWith('Ear') || n === 'Tail4' || n === 'Tail3' || n === 'Spine1';
+        if (live) { qa.copy(this.seatQ[i]).multiply(b.quaternion); b.quaternion.slerp(qa, k); } else b.quaternion.slerp(this.seatQ[i], k);
+      });
+      const o = this.rest.off; this.body.position.x += o[0] * k; this.body.position.y += o[1] * k; this.body.position.z += o[2] * k;
+    }
   }
 }
 export async function makeAnimal(id) { return new Animal(await loadActor(id), id); }
