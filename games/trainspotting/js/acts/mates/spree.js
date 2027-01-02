@@ -1,5 +1,6 @@
 // Custom drawing for the relapse montage. Everything here runs only inside g.gfx().
 import { halo } from '../../play/base.js';
+import { asset } from '../../core/rev.js';
 import { dispose } from '../leith/kit.js';
 import { painted } from './fx.js';
 
@@ -195,27 +196,64 @@ export function festival(g, lines, flyers = []) {
 }
 
 // A ledger of everything taken, chalked up line by line. st.n is how many lines show.
+// at.hand names a mask of the same rows handwritten in chalk (art/north/rooms.py), laid out as below.
 export function ledger(g, at, rows, st) {
   return g.gfx(kit => {
-    const s = kit.screen(at.w, at.h, 1024); s.mesh.position.set(at.x, at.y, at.z); s.mesh.rotation.y = at.ry || 0; s.mesh.material.color.setScalar(at.gain ?? 0.6);
-    let shown = -1;
+    const s = kit.screen(at.w, at.h, 1024), c = s.ctx, W = s.canvas.width, H = s.canvas.height;
+    s.mesh.position.set(at.x, at.y, at.z); s.mesh.rotation.y = at.ry || 0;
+    s.mesh.material.dispose();
+    const m = s.mesh.material = kit.mat({ map: s.tex, transparent: true, depthWrite: false, roughness: 0.95, ...(kit.q.mat ? { emissive: 0xffffff, emissiveMap: s.tex, emissiveIntensity: at.gain ?? 0.15 } : {}) });
+    m.polygonOffset = true; m.polygonOffsetFactor = -2; m.polygonOffsetUnits = -4; s.mesh.renderOrder = 2;
+    // the ground the chalk is written on, and the tooth that breaks up every stroke
+    const layer = () => { const k = document.createElement('canvas'); k.width = W; k.height = H; return [k, k.getContext('2d')]; };
+    const [ground, gc] = layer(), [ink, ic] = layer(), [tooth, tc] = layer(), R = rng(4);
+    for (let i = 0; i < 90; i++) {
+      const x = W * (0.1 + R() * 0.8), y = H * (0.1 + R() * 0.8), r = 90 + R() * 120, gr = gc.createRadialGradient(x, y, 0, x, y, r);
+      gr.addColorStop(0, 'rgba(14,30,24,.5)'); gr.addColorStop(1, 'rgba(14,30,24,0)'); gc.fillStyle = gr; gc.fillRect(x - r, y - r, r * 2, r * 2);
+    }
+    gc.fillStyle = 'rgb(16,34,27)'; gc.fillRect(0, 0, W, H);
+    gc.globalCompositeOperation = 'destination-in';
+    const fade = (x0, y0, x1, y1, e) => { const gr = gc.createLinearGradient(x0, y0, x1, y1); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(e * 0.4, 'rgba(0,0,0,.4)'); gr.addColorStop(e, '#000'); gr.addColorStop(1 - e, '#000'); gr.addColorStop(1 - e * 0.4, 'rgba(0,0,0,.4)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); gc.fillStyle = gr; gc.fillRect(0, 0, W, H); };
+    fade(0, 0, W, 0, 0.03); fade(0, 0, 0, H, 0.14); gc.globalCompositeOperation = 'source-over';
+    for (let i = 0; i < 60; i++) { gc.strokeStyle = `rgba(220,230,220,${0.01 + R() * 0.025})`; gc.lineWidth = 20 + R() * 50; gc.lineCap = 'round'; const x = W * (0.1 + R() * 0.7), y = H * (0.1 + R() * 0.8); gc.beginPath(); gc.moveTo(x, y); gc.quadraticCurveTo(x + 80, y - 40 + R() * 80, x + 60 + R() * 160, y + (R() - 0.5) * 60); gc.stroke(); }
+    const im = tc.createImageData(W, H);
+    for (let i = 0; i < W * H; i++) im.data[i * 4 + 3] = R() < 0.45 ? R() * 200 : 0;
+    tc.putImageData(im, 0, 0);
+    const hand = px => `${px}px "Segoe Print", "Bradley Hand", "Chalkboard SE", "Comic Sans MS", cursive`;
+    const write = (t, x, y, px, align, max) => {
+      ic.font = hand(px); ic.textAlign = align; ic.textBaseline = 'middle';
+      for (let k = 0; k < 3; k++) { ic.fillStyle = `rgba(232,232,222,${0.45 - k * 0.1})`; ic.fillText(t, x + k * 1.3, y + (k % 2) * 1.2, max); }
+    };
+    const rule = (x0, y0, x1, y1) => { ic.strokeStyle = 'rgba(232,232,222,.7)'; ic.lineWidth = 5; ic.lineCap = 'round'; ic.beginPath(); ic.moveTo(x0, y0); ic.quadraticCurveTo((x0 + x1) / 2, y0 + 6, x1, y1); ic.stroke(); };
+    let shown = -1, chalk = null, gone = false;
+    if (at.hand) {
+      const img = new Image();
+      img.onload = () => {
+        if (gone) return;
+        const [k, kc] = layer(); kc.drawImage(img, 0, 0, W, H); const d = kc.getImageData(0, 0, W, H), q = d.data;
+        for (let i = 0; i < q.length; i += 4) { q[i + 3] = q[i] * 0.92; q[i] = 232; q[i + 1] = 232; q[i + 2] = 222; }
+        kc.putImageData(d, 0, 0); chalk = k; shown = -1;
+      };
+      img.src = asset(`tex/${at.hand}.webp`);
+    }
     const draw = n => {
-      const c = s.ctx, W = s.canvas.width, H = s.canvas.height, R = rng(4);
-      c.fillStyle = '#1c2420'; c.fillRect(0, 0, W, H);
-      for (let i = 0; i < 40; i++) { c.fillStyle = 'rgba(255,255,255,.025)'; c.beginPath(); c.ellipse(R() * W, R() * H, 60 + R() * 120, 20 + R() * 40, R() * 3, 0, 7); c.fill(); }
-      c.strokeStyle = '#6a4a2a'; c.lineWidth = 24; c.strokeRect(0, 0, W, H);
-      c.fillStyle = 'rgba(240,236,220,.9)'; c.textBaseline = 'middle';
-      c.font = `bold ${H * 0.1}px "Comic Sans MS", "Chalkboard SE", cursive`; c.textAlign = 'left'; c.fillText('TAKINGS', W * 0.06, H * 0.12);
-      c.fillRect(W * 0.06, H * 0.19, W * 0.4, 4);
+      if (chalk) {
+        const y = Math.round(H * (0.29 + (n - 0.5) * (0.64 / rows.length)));
+        c.clearRect(0, 0, W, H); c.drawImage(ground, 0, 0); c.drawImage(chalk, 0, 0, W, y, 0, 0, W, y);
+        s.tex.needsUpdate = true; return;
+      }
+      const J = rng(9); ic.globalCompositeOperation = 'source-over'; ic.clearRect(0, 0, W, H);
+      write('Takings', W * 0.1, H * 0.13, H * 0.1, 'left', W * 0.6); rule(W * 0.1, H * 0.2, W * 0.5, H * 0.195);
       rows.forEach(([what, price], i) => {
-        const x = W * 0.08, y = H * (0.28 + i * (0.68 / rows.length)), j = (R() - 0.5) * 4;
+        const x = W * 0.11 + J() * 10, y = H * (0.29 + i * (0.64 / rows.length)), j = (J() - 0.5) * 6, a = (J() - 0.5) * 0.04;
         if (i >= n) return;
-        c.save(); c.translate(x, y + j); c.rotate((R() - 0.5) * 0.03); c.font = `${H * 0.07}px "Comic Sans MS", "Chalkboard SE", cursive`;
-        c.textAlign = 'left'; c.fillText(what, 0, 0, W * 0.6); c.textAlign = 'right'; c.fillText(price, W * 0.84, 0); c.restore();
+        ic.save(); ic.translate(x, y + j); ic.rotate(a); write(what, 0, 0, H * 0.068, 'left', W * 0.58); write(price, W * 0.78, 0, H * 0.068, 'right', W * 0.18); ic.restore();
       });
+      ic.globalCompositeOperation = 'destination-out'; ic.drawImage(tooth, 0, 0);
+      c.clearRect(0, 0, W, H); c.drawImage(ground, 0, 0); c.drawImage(ink, 0, 0);
       s.tex.needsUpdate = true;
     };
-    return { update() { if (st.n !== shown) { shown = st.n; draw(shown); } }, dispose: () => dispose(kit) };
+    return { update() { if (st.n !== shown) { shown = st.n; draw(shown); } }, dispose: () => { gone = true; dispose(kit); } };
   });
 }
 

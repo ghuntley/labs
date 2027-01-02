@@ -24,6 +24,11 @@ class Atlas:
             out = list(dict.fromkeys(out))
             free = [a for a in out if not any(a != b and b[0] <= a[0] and b[1] <= a[1] and b[0] + b[2] >= a[0] + a[2] and b[1] + b[3] >= a[1] + a[3] for b in out)]
 
+    @classmethod
+    def fixed(c, name, W, H, box):
+        """A sheet laid out by hand: {name: (x, y, w, h)}."""
+        s = c.__new__(c); s.name, s.W, s.H, s.box = name, W, H, dict(box); s.sizes = {k: (b[2], b[3]) for k, b in box.items()}; s.used = max(b[1] + b[3] for b in box.values()); return s
+
     def rect(s, k, a=0, b=0, c=1, d=1, e=2.):
         """(u0, v0, u1, v1), or a part of it given in 0..1 from the lower left."""
         x, y, w, h = s.box[k]
@@ -112,3 +117,8 @@ FRONTS = Atlas('n_front', 2048, 2048, {'grand': (1020, 1020), 'modern': (1020, 1
                                         'blind': (500, 320), 'net': (500, 320)}, 4)
 # bays across and storeys up in each front
 BAYS = {'grand': (4, 2), 'modern': (10, 4), 'stone': (4, 4)}
+
+# ------------------------------------------------------------ Swanney's room and other squats
+DEN = Atlas.fixed('n_den', 1024, 1024, {'chalk': (0, 0, 600, 800), 'mattress': (604, 0, 420, 746), 'tick': (0, 804, 600, 80), 'tick2': (604, 750, 420, 274), 'fizz': (0, 888, 298, 136), 'scrawl': (302, 888, 298, 136)})
+# back-lit glazing: red paint on glass, the tenements across the street, plain sky
+GLAZE = Atlas.fixed('n_glaze', 1024, 512, {'red': (0, 0, 284, 512), 'across': (288, 0, 736, 414), 'day': (288, 418, 736, 94)})

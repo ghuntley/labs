@@ -6,9 +6,12 @@ import { Sneak, Carry, Search } from '../../play/sneak.js';
 import lines from './lines/relapse.js';
 import { M, PI, ask, over, cuts, cover, camAt, end, cast, clamp, lerp, damp, dist2, dur, quiet, narrate, forms, face, single, group, singles, traffic } from './kit.js';
 import { telly, pictures, vignette } from '../leith/fx.js';
+import { shot, shoulder, together } from '../leith/look.js';
+import { DEN, DEN_COLD, DAYKEY, REDKEY, REDRIM, COLDKEY, den } from '../leith/den.js';
 import { dimmer, juggle, fist, chips, street, STREET, hazards, glassLight, festival, ledger, underDoor, inHand, passport } from './spree.js';
 
-const ROOM = { set: 'swanney', look: 'overcast', inside: 'squalid', amb: 'flat', grade: { haze: 0.25, grain: 0.2 }, place: "Swanney's, Leith" };
+const ROOM = { ...DEN, place: "Swanney's, Leith" };
+const SOFA = { seatY: 0.47 };
 const MAT = { dy: 0.13 };
 
 // ---------------------------------------------------------------- games
@@ -256,7 +259,7 @@ function* montage(g, ref, shots, o = {}) {
   yield g.say(L, { cam: false, on: o.on });
   run.cancel(); if (!o.keep) g.autoCam();
 }
-const sleepers = () => ({ nod: ['man2', 'f1', 'recline', { extra: true, eyes: true }], nod2: ['woman3', 'f3', 'recline', { extra: true, eyes: true }] });
+const sleepers = () => ({ nod: ['man2', 'f4', 'recline', { extra: true, eyes: true }], nod2: ['woman3', 'f3', 'recline', { extra: true, eyes: true }] });
 
 // The five along one bench, as on the first day of the Festival.
 const ROW = ['spud', 'tommy', 'begbie', 'renton', 'sickboy'], BX = -0.4, BZ = -2.25;
@@ -264,30 +267,31 @@ const seat = i => [BX - 1.3 + i * 0.65, BZ, 0];
 
 export default chapter({ id: 'relapse', lines, games: { lift: Lift, snoop: Snoop, haul: Haul, kitchen: Kitchen, crack: Crack, rock: Rock }, scenes: [
   scene({ id: 'back', title: 'Twelve hours later', ...ROOM, music: null, me: ['renton', [1.5, 3.4, PI]],
-    cast: { swanney: ['swanney', [-1.6, -2.4, 0.6], 'arms'], sickboy: ['sickboy', [0.8, 3.7, PI], 'idle'], spud: ['spud', [2.1, 3.8, PI], 'nervous'], allison: ['allison', 'sofa', 'slump', { eyes: true }], ...sleepers() },
+    cast: { swanney: ['swanney', [-1.6, -2.4, 0.6], 'arms'], sickboy: ['sickboy', [0.8, 3.7, PI], 'idle'], spud: ['spud', [2.1, 3.8, PI], 'nervous'], allison: ['allison', 'sofa', 'slump', { eyes: true, ...SOFA }], ...sleepers() },
     *run(g) {
-      forms(g); const me = g.me, [swan, sick, spud] = cast(g, 'swanney', 'sickboy', 'spud');
-      g.sfx('door'); me.walk([0.9, 1.6], { speed: 1.1 }); sick.walk([0.1, 2.0], { speed: 1.0 }); spud.walk([1.8, 2.2], { speed: 1.0 });
-      yield over(g, 'open.0', camAt([-1.2, 0.5, -0.6], [1.2, 1.2, 3.0], 50, { to: [-1.0, 0.6, -0.2], dur: 6, dof: 0.3 }));
+      forms(g); const air = den(g); const me = g.me, [swan, sick, spud] = cast(g, 'swanney', 'sickboy', 'spud');
+      g.sfx('door'); me.walk([0.9, 1.6], { speed: 1.1 }); sick.walk([0.1, 2.0], { speed: 1.0 }); spud.walk([1.7, 2.5], { speed: 1.0 });
+      yield over(g, 'open.0', camAt([0.2, 0.6, -1.0], [1.1, 1.25, 3.0], 46, { to: [0.3, 0.7, -0.6], dur: 6, dof: 0.4, focus: me, rig: { on: [me, sick, spud], ...DAYKEY } }));
       g.music('drift'); g.intensity = 0.3;
       swan.face(me, true); swan.pose('idle');
-      yield over(g, 'open.1', single(g, swan, { a: 0.3, d: 1.8, h: -0.2, size: 1.3, push: 0.12 }), { on: { 0: () => { swan.form = 'wide'; g.after(2.2, () => { swan.form = null; }); } } });
+      yield over(g, 'open.1', shot(g, swan, { a: 0.45, d: 1.9, h: -0.25, size: 1.15, eye: 0.4, push: 0.12, rig: REDKEY }), { on: { 0: () => { swan.form = 'wide'; g.after(2.2, () => { swan.form = null; }); } } });
       swan.form = null;
       sick.walk([-0.9, -1.5], { speed: 1.3, face: swan }); spud.walk([0.2, 0.6], { speed: 1.2, face: swan });
       g.over('business.0');
       yield g.use(swan, 'Pay Swanney', { goal: "Go and see Swanney", quiet: true, r: 1.9, act: 'reach', sfx: 'cash', cam: { dist: 2.8, pitch: 0.25, shoulder: 0.6, yaw: -0.5 } });
       yield quiet(g, 3);
       jump(g, () => { me.place([-1.5, -1.1, 0], 'idle'); sick.place([-0.6, -1.7, 0], 'idle'); spud.place([-0.3, -0.6, 0], 'nervous'); face(sick, swan); me.face(swan, true); spud.face(swan, true); sick.hold('cash'); sick.form = 'offer'; sick.formK = 0.6; });
-      yield over(g, 'open.2', single(g, sick, { a: 0.5, d: 1.5, size: 1.0 }), { keep: true });
+      yield over(g, 'open.2', shoulder(g, swan, sick, { side: 1, size: 0.85, back: 0.7, rig: REDRIM }), { keep: true });
       sick.form = null; sick.hold(null); swan.hold('cash'); g.sfx('cash');
       g.fade(1, 0); g.music(null); yield 0.8;
       // afterwards
       jump(g, () => { swan.hold(null); swan.place('host', 'arms'); me.place([0.2, 1.3, 0], 'lie'); sick.place([-1.0, 0.9, 0.5], 'recline'); spud.place([1.7, 1.5, 0.6], 'sprawl'); me.eyes = sick.eyes = spud.eyes = true; });
       g.grade({ haze: 0.4, drain: 0.25 }, 0); g.music('spree'); g.intensity = 0.4;
-      g.light([-0.6, 1.9, 0.3], '#ffe0c0', 0.55, 4); dimmer(g, { k: 1.15, fill: [0.05, 0.045, 0.04] });
-      g.cam(camAt([0.2, 1.3, 0.9], [0.2, 0.1, 0.65], 55, { to: [0.6, 3.1, 1.6], atTo: [0.4, 0, 0.2], dur: 8, dof: 0 }));
+      air.day = 1.15;
+      const top = { on: [me, sick, spud], ...DAYKEY, lift: 0.8, spill: 0.4 };
+      g.cam(camAt([0.2, 1.3, 0.9], [0.2, 0.1, 0.65], 55, { to: [0.6, 3.1, 1.6], atTo: [0.4, 0, 0.6], dur: 8, dof: 0, rig: top }));
       yield g.fade(0, 1.0);
-      yield montage(g, 'business.1', [null, camAt([0.3, 0.75, 3.3], [0.2, 0.35, 0.6], 48, { to: [0.9, 0.7, 3.0], dur: 4, dof: 0.3 }), () => { me.eyes = false; return single(g, me, { a: 0.1, d: 0.3, h: 1.0, size: 0.75, drop: 0.12, push: 0.15, hide: [spud, sick] }); }], { keep: true });
+      yield montage(g, 'business.1', [null, camAt([0.3, 0.6, 3.3], [0.2, 0.35, 0.6], 46, { to: [0.9, 0.6, 3.0], dur: 4, dof: 0.5, focus: me, rig: { on: [me, sick, spud], ...DAYKEY } }), () => { me.eyes = false; return single(g, me, { a: 0.1, d: 0.3, h: 1.0, size: 0.7, drop: 0.12, push: 0.15, hide: [spud, sick], rig: DAYKEY }); }], { keep: true });
     } }),
 
   scene({ id: 'shop', title: 'Acquisitions', place: 'Caledonian Stores, morning', set: 'shop', look: 'overcast', inside: 'day', ins: { bake: [1, 1, 1.02], bakeI: 1.2, lampI: 1.1, lamp: [1, 0.97, 0.9], amb: 0.25 }, amb: 'room', music: 'spree', card: false,
@@ -345,24 +349,24 @@ export default chapter({ id: 'relapse', lines, games: { lift: Lift, snoop: Snoop
     } }),
 
   scene({ id: 'dumped', title: 'Lizzy has gone', ...ROOM, music: 'drift', card: false, me: ['renton', [0.3, 1.2, 0], 'lie'],
-    cast: { sickboy: ['sickboy', [-0.6, -1.6, 0.3], 'talk'], allison: ['allison', 'sofa', 'slump', { eyes: true }], spud: ['spud', 'f0', 'sleep', MAT], tommy: ['tommy', 'door', 'sad', { hidden: true }] },
+    cast: { sickboy: ['sickboy', [-0.6, -1.6, 0.3], 'talk'], allison: ['allison', 'sofa', 'slump', { eyes: true, ...SOFA }], spud: ['spud', 'f0', 'sleep', MAT], tommy: ['tommy', 'door', 'sad', { hidden: true }] },
     *run(g) {
-      forms(g); const me = g.me, [sick, tom] = cast(g, 'sickboy', 'tommy'); g.intensity = 0.3;
-      const low = camAt([1.3, 0.45, 2.2], [-0.9, 1.0, -0.6], 50, { dof: 0.3 });
-      const lect = () => single(g, sick, { a: 0.25, d: 2.6, h: -0.5, size: 2.1, dof: 0.3 });
+      forms(g); den(g); const me = g.me, [sick, tom] = cast(g, 'sickboy', 'tommy'); g.intensity = 0.3;
+      const low = camAt([1.2, 0.35, 2.0], [-0.9, 1.0, -0.6], 48, { dof: 0.5, focus: sick, rig: { on: sick, ...REDRIM } });
+      const lect = () => shot(g, sick, { a: 0.35, d: 2.6, h: -0.6, size: 1.9, eye: 0.55, dof: 0.4, rig: REDRIM });
       sick.form = 'rant'; const wave = g.every(() => { sick.formK = 0.4 + 0.4 * Math.sin(g.time * 2.3); });
-      yield cuts(g, 'bondgirl', [lect(), single(g, sick, { a: -0.35, d: 1.6, h: -0.3, size: 1.1 }), camAt([0.9, 0.9, 1.2], [0.3, 0.2, 0.5], 42), () => { sick.walk([-1.4, -0.8], { speed: 0.8, face: me }); return low; }], { keep: true });
+      yield cuts(g, 'bondgirl', [lect(), shot(g, sick, { a: 0.6, d: 1.7, h: -0.35, size: 0.9, rig: REDRIM }), camAt([0.95, 0.75, 1.1], [0.3, 0.2, 0.55], 40, { dof: 0.7, focus: me, rig: { on: me, ...DAYKEY } }), () => { sick.walk([-1.4, -0.8], { speed: 0.8, face: me }); return low; }], { keep: true });
       wave.remove(); sick.form = null;
       // Tommy lets himself in
       g.music(null); g.sfx('door'); tom.show(); tom.place([1.5, 3.6, PI], 'sad'); tom.gait = 'walkSlow'; tom.walk([1.2, 1.6], { speed: 0.9 });
-      g.cam(camAt([-0.6, 0.5, 0.2], [1.4, 1.2, 3.0], 45)); yield 2.0;
+      g.cam(camAt([-0.6, 0.5, 0.2], [1.4, 1.2, 3.0], 45, { dof: 0.4, focus: tom, rig: { on: tom, ...DAYKEY } })); yield 2.0;
       yield g.cut(() => { sick.place('f4', 'recline'); sick.eyes = true; me.place([-0.4, 0.9, 1.0], 'recline'); tom.place([0.9, 1.0, 0], 'sitGround'); tom.face([-0.4, 1.7], true); tom.look(me); me.look(tom); });
       g.music('numb'); g.intensity = 0.2;
-      const two = group(g, [me, tom], { a: 0.1, d: 3.0, h: 0.15, pad: 0.6 });
-      const cv = { ...singles(g, { tommy: { a: 0.15, d: 1.5, size: 0.85 }, renton: { a: -0.1, d: 1.5, size: 0.9 } }), '*': two };
+      const two = together(g, [me, tom], { a: 0.1, d: 3.0, h: 0.05, pad: 0.5, eye: 0.25, rig: DAYKEY });
+      const cv = { tommy: [shot(g, tom, { a: 0.3, d: 1.8, size: 0.7, rig: DAYKEY }), shot(g, tom, { a: 0.2, d: 1.8, size: 0.52, push: 0.08, rig: DAYKEY })], renton: [shot(g, me, { a: -0.2, d: 1.7, size: 0.75, rig: DAYKEY })], '*': two };
       yield cover(g, 'tom1', cv, { keep: true, at: { 0: two } });
       yield ask(g, 'What do you say to Tommy?', 'tom', 'AB', { cover: cv, hold: cv.tommy[0], keep: true, flags: ['confessed'] });
-      yield cover(g, 'tom2', cv, { keep: true, at: { 1: { ...two } }, on: { 1: () => { me.look(null); me.eyes = true; } } });
+      yield cover(g, 'tom2', cv, { keep: true, at: { 1: { ...two } }, on: { 0: () => tom.react('sigh'), 1: () => { me.look(null); me.eyes = true; } } });
       yield end(g, 0.5);
     } }),
 
@@ -544,29 +548,30 @@ export default chapter({ id: 'relapse', lines, games: { lift: Lift, snoop: Snoop
       yield quiet(g, 8); yield 0.5;
     } }),
 
-  scene({ id: 'takings', title: 'Takings', ...ROOM, music: 'numb', card: false, grade: { haze: 0.2, grain: 0.25, drain: 0.3 },
+  scene({ id: 'takings', title: 'Takings', ...ROOM, music: 'numb', card: false, grade: { haze: 0.12, grain: 0.25, drain: 0.25 },
     me: ['renton', [-1.0, -1.6, 0], 'idle'], cast: { swanney: ['swanney', [-2.0, -3.0, 0.5], 'arms'], sickboy: ['sickboy', [0.9, 0.6, -2.2], 'talk'], tommy: ['tommy', 'f2', 'sprawl', { ...MAT, eyes: true }], spud: ['spud', 'f0', 'recline', { eyes: true }] },
     *run(g) {
-      forms(g); const me = g.me, [swan, sick, tom] = cast(g, 'swanney', 'sickboy', 'tommy'); g.intensity = 0.3;
-      g.prop('n_hoard', [-1.7, 0, 3.75, PI], { s: 0.85 });
+      forms(g); const air = den(g, { red: 1.2 }); const me = g.me, [swan, sick, tom] = cast(g, 'swanney', 'sickboy', 'tommy'); g.intensity = 0.3;
+      // a week's takings heaped in the corner
+      for (const [k, x, y, z, r, s] of [['bigtv', -2.2, 0, 3.6, 2.5, 1], ['bigtv', -2.25, 0.52, 3.65, 2.8, 0.75], ['n_carton', -1.6, 0, 3.95, 3.0, 1], ['n_boombox', -1.6, 0.34, 3.95, 2.9, 0.8], ['n_carton', -2.75, 0, 3.1, 2.0, 1.1],
+        ['n_kettle', -2.75, 0.37, 3.1, 2.2, 1], ['n_crate', -1.75, 0, 3.3, 2.6, 1], ['videos', -1.8, 0.25, 3.42, 2.6, 0.5], ['n_books', -2.3, 0, 3.05, 2.7, 0.8], ['n_alarm', -2.0, 0, 2.95, 2.5, 1.2], ['n_meter', -1.45, 0, 3.55, 2.8, 1], ['n_tin', -1.6, 0.25, 3.25, 2.6, 1], ['n_raffle', -1.85, 0.25, 3.2, 2.2, 1.3], ['n_binbag', -3.1, 0, 2.6, 1, 0.9]]) g.prop(k, [x, y, z, r], { s });
       const book = { n: 0 }, rows = [['Televisions', '£40'], ['Video recorders', '£25'], ['Wedding rings', '£15'], ['Gas meters', '£8'], ['Collection tins', '£6'], ['School raffle', '£30'], ['Guide dog fund', '£22']];
-      ledger(g, { x: 0, y: 1.4, z: 4.22, ry: PI, w: 1.95, h: 1.6, gain: 0.5 }, rows, book);
-      g.light([-1.4, 2.0, 2.2], '#ffd0a0', 1.8, 5);
+      ledger(g, { x: -0.05, y: 1.48, z: 4.28, ry: PI, w: 1.9, h: 1.75, gain: 0.12, hand: 'n_tally' }, rows, book);
+      g.light([-0.6, 2.6, 1.8], '#ffe0c0', 0.7, 5, { to: [-1.0, 1.0, 4.0], angle: 0.7, soft: 0.8 });
       face(me, swan);
       // Sick Boy holds forth one more time
-      sick.place([0.6, -0.6, -2.4], 'talk'); me.place([-0.6, -0.2, 1.9], 'sitGround'); swan.place('host', 'arms');
-      yield cuts(g, 'persona', [single(g, sick, { a: 0.3, d: 2.8, h: -0.5, size: 2.2, dof: 0.3 }), single(g, sick, { a: -0.3, d: 1.5, h: -0.2, size: 0.9 }),
-        () => { sick.place([0.75, 1.35, 1.0], 'sprawl'); sick.eyes = true; return camAt([0.8, 2.8, 1.9], [0.7, 0.1, 1.4], 52, { to: [0.7, 2.3, 1.8], dur: 7, dof: 0 }); }], { keep: true });
+      sick.place([1.2, -0.5, -1.6], 'talk'); me.place([-0.6, 1.6, 1.9], 'sitGround'); swan.place('host', 'arms');
+      yield cuts(g, 'persona', [camAt([-1.9, 0.95, -0.9], [3.8, 1.25, -1.3], 44, { to: [-1.6, 0.95, -0.9], dur: 6, dof: 0.2, focus: sick, rig: { on: sick, ...DAYKEY, side: -1 } }), shot(g, sick, { a: -0.5, d: 1.7, h: -0.2, size: 0.7, rig: DAYKEY }),
+        () => { sick.place([0.75, 1.35, 1.0], 'sprawl'); sick.eyes = true; return camAt([0.8, 2.8, 1.9], [0.7, 0.1, 1.4], 52, { to: [0.7, 2.3, 1.8], dur: 7, dof: 0, rig: { on: sick, ...DAYKEY, spill: 0.4 } }); }], { keep: true });
       // the inventory
-      jump(g, () => { me.hide(); });
+      jump(g, () => { me.hide(); air.day = 1.3; });
       const [cat] = g.lines('cat2'), total = g.durOf(cat), parts = cat.text.split('. ');
       g.fork(function* () { for (let i = 0; i < rows.length; i++) { book.n = i + 1; g.sfx('stamp', 0.5, 0.9 + i * 0.04); const n = (parts[i] || '').length + 2; yield total * n / cat.text.length; } });
-      yield montage(g, 'cat2', [camAt([0.2, 1.45, 1.5], [0.1, 1.42, 4.2], 40, { to: [-0.2, 1.42, 1.8], atTo: [-0.1, 1.4, 4.2], dur: 5, dof: 0.1 }), camAt([-1.0, 1.0, 2.0], [-1.8, 0.45, 3.7], 50, { to: [-1.6, 0.95, 2.1], dur: 4, dof: 0.3 })], { keep: true });
+      yield montage(g, 'cat2', [camAt([0.2, 1.5, 1.5], [0.0, 1.47, 4.2], 40, { to: [-0.2, 1.47, 1.8], atTo: [-0.1, 1.45, 4.2], dur: 5, dof: 0.1, rig: false }), camAt([-0.9, 0.9, 2.0], [-2.1, 0.4, 3.5], 46, { to: [-1.3, 0.85, 2.0], dur: 4, dof: 0.5, rig: false })], { keep: true });
       book.n = rows.length;
-      jump(g, () => { me.show(); swan.place([-2.0, -3.1, 0.55], 'idle'); me.place([-1.3, -2.0, 0], 'idle'); face(me, swan); me.hold('cash'); me.form = 'offer'; me.formK = 0.8; });
-      const red = g.light([-1.6, 2.2, -2.6], '#ff3020', 0.25, 3.5);
-      yield montage(g, 'cat4', [group(g, [me, swan], { a: 2.0, d: 2.6, h: 0 }), () => { me.hold(null); me.form = null; swan.hold('cash'); g.sfx('cash', 0.6); return single(g, swan, { a: -0.4, d: 1.3, size: 0.8, push: 0.12 }); },
-        () => { red.remove(); return camAt([-0.6, 1.9, 1.9], [-2.5, 0.3, 0.8], 48, { push: 0.12 }); }], { keep: true });
+      jump(g, () => { air.day = 1; me.show(); swan.place([-2.3, -3.2, 0.55], 'idle'); me.place([-1.5, -2.5, 0], 'idle'); face(me, swan); me.hold('cash'); me.form = 'offer'; me.formK = 0.8; });
+      yield montage(g, 'cat4', [together(g, [swan, me], { from: [-1.2, 1.45, -1.2], pad: 0.4, min: 1.3, eye: 0.4, rig: REDKEY }), () => { me.hold(null); me.form = null; swan.hold('cash'); g.sfx('cash', 0.6); return shot(g, swan, { a: -0.4, d: 1.5, size: 0.65, push: 0.12, rig: REDKEY }); },
+        () => { air.lamp = 0.3; return camAt([-0.9, 1.9, 1.6], [-2.5, 0.3, 0.8], 48, { push: 0.12, rig: { on: tom, ...DAYKEY } }); }], { keep: true });
       yield end(g, 0.5);
     } }),
 
@@ -643,51 +648,53 @@ export default chapter({ id: 'relapse', lines, games: { lift: Lift, snoop: Snoop
     } }),
 
   // Dawn. Nothing is played and nothing is scored. The door stays shut.
-  scene({ id: 'dawn', title: 'Dawn', ...ROOM, inside: 'dim', ins: { bake: [0.7, 0.78, 0.9], bakeI: 1.0, lampI: 0.35, lamp: [0.8, 0.8, 0.9], sun: 0.3 }, lookMod: { sat: 0.6, con: 1.06 }, grade: { drain: 0.4, grain: 0.25, haze: 0.15 },
+  scene({ id: 'dawn', title: 'Dawn', ...ROOM, ...DEN_COLD, grade: { drain: 0.3, grain: 0.25, haze: 0.1 },
     music: null, amb: 'drone', card: false, solemn: true, me: ['renton', [0.3, 1.0, 0.4], 'lie', { eyes: true }],
     cast: { sickboy: ['sickboy', [-1.0, -0.6, 1.0], 'recline', { eyes: true }], spud: ['spud', 'f0', 'lieSide', { ...MAT, eyes: true }], tommy: ['tommy', 'f1', 'recline', { eyes: true }], allison: ['allison', 'back', 'mourn', { hidden: true }] },
     *run(g) {
       forms(g); const me = g.me, [sick, spud, tom, ali] = cast(g, 'sickboy', 'spud', 'tommy', 'allison');
-      const DOOR = [-3.8, 1.2, -2.5], under = { k: 0.5 }; const dim = { k: 1, tint: [0.82, 0.95, 1.1], sat: 0.75, fill: [0.04, 0.045, 0.055], rim: [0.03, 0.035, 0.045] }; dimmer(g, dim); underDoor(g, { x: -3.78, z: -2.5, w: 0.95, ry: PI / 2 }, under);
+      const air = den(g, { cold: true, day: 1.2 });
+      const DOOR = [-3.8, 1.2, -2.5], under = { k: 0.5 }; underDoor(g, { x: -3.88, z: -2.5, w: 0.92, ry: PI / 2 }, under);
       const vig = { k: 0.35 }; vignette(g, vig);
       // grey daylight over the floor while we look down on it
-      const sky = g.light([0.4, 2.6, 0.2], '#b8c8e8', 0, 6);
-      const above = on => { sky.i = on ? 0.9 : 0; dim.k = on ? 1.5 : 1; dim.fill = on ? [0.12, 0.13, 0.16] : [0.04, 0.045, 0.055]; dim.rim = on ? [0.08, 0.09, 0.12] : [0.03, 0.035, 0.045]; };
+      const above = on => { air.day = on ? 1.35 : 1; };
+      const top = on => ({ on, ...COLDKEY, lift: 0.8, spill: 0.5, key: 1.2 });
+      const one = (who, o) => shot(g, who, { handheld: 0.06, rig: COLDKEY, ...o, size: (o.size || 0.9) * 0.85 });
       above(true);
-      const door = (d = 3, o = {}) => camAt([-3.8 + d, 1.3, -2.5 + d * 0.35], DOOR, 40, { dof: 0.3, ...o });
-      g.fade(1, 0); g.cam(camAt([0.6, 2.9, 1.6], [0.1, 0.1, 0.4], 50, { to: [0.5, 2.3, 1.3], dur: 10, dof: 0 }));
+      const door = (d = 3, o = {}) => camAt([-3.8 + d, 1.3, -2.5 + d * 0.35], DOOR, 40, { dof: 0.3, rig: false, ...o });
+      g.fade(1, 0); g.cam(camAt([0.6, 2.9, 1.6], [0.1, 0.1, 0.4], 50, { to: [0.5, 2.3, 1.3], dur: 10, dof: 0, rig: top([me, sick]) }));
       yield 1.0; yield g.fade(0, 2.5);
       yield cuts(g, 'd1', [null, door(3.6, { to: [-1.0, 1.3, -1.5], dur: 9 })], { keep: true, gap: 1.0, on: { 1: () => above(false) } });
-      above(false); g.ungrade(0.5); g.grade({ drain: 0.45 }, 1);
-      yield cuts(g, 'd2', [camAt([-2.2, 0.3, -1.8], [-3.8, 0.3, -2.5], 40, { push: 0.1 }), () => { sick.eyes = false; sick.place([-1.2, -0.9, -2.3], 'kneelUp'); sick.face('back', true); return single(g, sick, { a: 0.5, d: 1.5, size: 0.9 }); }], { keep: true });
+      above(false); g.ungrade(0.5); g.grade({ drain: 0.35 }, 1);
+      yield cuts(g, 'd2', [camAt([-2.2, 0.3, -1.8], [-3.8, 0.3, -2.5], 40, { push: 0.1, rig: false }), () => { sick.eyes = false; sick.place([-1.2, -0.9, -2.3], 'kneelUp'); sick.face('back', true); return one(sick, { a: 0.5, size: 0.9 }); }], { keep: true });
       jump(g, () => { for (const p of [me, spud, tom]) { p.eyes = false; p.dy = 0; } sick.place([-2.7, -2.3, 0], 'idle'); sick.face(DOOR, true); spud.place([-1.7, -1.6, 0], 'nervous'); spud.face(DOOR, true); me.place([0.2, 0.6, 0], 'sitGround'); me.face(DOOR, true); tom.place([1.6, 0.2, 0], 'sitGround'); tom.face(DOOR, true); });
-      yield cuts(g, 'd3', [single(g, spud, { a: 0.6, d: 1.5, size: 1.0 }), () => { sick.walk([-3.3, -2.5], { speed: 0.8, direct: true }); return camAt([1.4, 1.0, 1.6], [-3.4, 1.2, -2.4], 40, { push: 0.15, dof: 0.2 }); }], { keep: true });
+      yield cuts(g, 'd3', [one(spud, { a: 0.6, size: 1.0 }), () => { sick.walk([-3.3, -2.5], { speed: 0.8, direct: true }); return camAt([1.4, 1.0, 1.6], [-3.4, 1.2, -2.4], 40, { push: 0.15, dof: 0.3, focus: sick, rig: { on: [sick, spud], ...COLDKEY } }); }], { keep: true });
       // Sick Boy looks in. We stay on this side.
       g.sfx('creak', 0.6, 0.8); sick.hide(); g.cam(door(2.2)); yield 1.6;
-      yield cuts(g, 'd4', [door(1.8, { push: 0.1 }), () => { tom.place([1.2, 0.0, 0], 'nervous'); tom.face(me, true); me.place([0.0, 0.3, 0], 'idle'); me.face(DOOR, true); return single(g, tom, { a: 0.4, d: 1.5, size: 0.9 }); }], { keep: true });
+      yield cuts(g, 'd4', [door(1.8, { push: 0.1 }), () => { tom.place([1.2, 0.0, 0], 'nervous'); tom.face(me, true); me.place([0.0, 0.3, 0], 'idle'); me.face(DOOR, true); return one(tom, { a: 0.4, size: 0.9 }); }], { keep: true });
       g.sfx('door', 0.4, 0.8);
       jump(g, () => { sick.show(); sick.place([-2.9, -1.9, 1.2], 'sitGround'); sick.form = 'weep'; spud.place([-2.2, -2.9, 0], 'mourn'); spud.face(DOOR, true); me.place([-0.8, -0.6, 0], 'idle'); me.face(DOOR, true); tom.place([0.4, -0.2, 0], 'sad'); tom.face(DOOR, true); });
       g.music('grief'); g.intensity = 0.2;
-      yield cuts(g, 'd5', [camAt([1.8, 1.7, 1.8], [-2.8, 0.9, -2.2], 45, { to: [1.2, 1.6, 1.3], dur: 8, dof: 0.1 }), single(g, me, { a: 0.35, d: 1.4, size: 0.8, push: 0.1 })], { keep: true, gap: 0.8 });
-      yield cuts(g, 'd6', [door(2.0), single(g, spud, { a: 0.7, d: 1.3, size: 0.85 })], { keep: true, on: { 1: () => { spud.form = 'weep'; } } });
+      yield cuts(g, 'd5', [camAt([1.8, 1.7, 1.8], [-2.8, 0.9, -2.2], 45, { to: [1.2, 1.6, 1.3], dur: 8, dof: 0.1, rig: { on: [me, sick, spud], ...COLDKEY } }), one(me, { a: 0.35, size: 0.8, push: 0.1 })], { keep: true, gap: 0.8 });
+      yield cuts(g, 'd6', [door(2.0), one(spud, { a: 0.7, size: 0.85 })], { keep: true, on: { 1: () => { spud.form = 'weep'; } } });
       jump(g, () => { sick.form = null; sick.place([-1.9, -1.5, 0], 'sad'); face(sick, me); });
-      yield cuts(g, 'd7', [single(g, me, { a: -0.3, d: 1.3, size: 0.75, push: 0.12 }), single(g, sick, { a: 0.35, d: 1.2, size: 0.75 })], { keep: true, gap: 0.8 });
-      g.cam(single(g, me, { a: -0.15, d: 1.2, size: 0.65, push: 0.05 })); yield 2.2;
+      yield cuts(g, 'd7', [one(me, { a: -0.3, size: 0.75, push: 0.12 }), one(sick, { a: 0.35, size: 0.75 })], { keep: true, gap: 0.8 });
+      g.cam(one(me, { a: -0.15, size: 0.65, push: 0.05 })); yield 2.2;
       yield g.say('d8', { cam: false });
       g.music(null);
       // Allison comes out to him
       g.sfx('creak', 0.5, 0.8);
       jump(g, () => { ali.show(); ali.place([-2.6, -2.4, 0], 'sad'); ali.mood('grief'); me.place([-1.5, -1.7, 0], 'idle'); face(ali, me); sick.place([-2.6, -0.9, 2.0], 'sitGround'); sick.form = 'weep'; spud.place([-0.9, -3.0, 0], 'mourn'); spud.face(ali, true); });
-      yield cuts(g, 'd9', [single(g, ali, { a: 0.4, d: 1.3, size: 0.85 }), single(g, me, { a: -0.4, d: 1.3, size: 0.75, push: 0.1 })], { keep: true, gap: 0.8 });
+      yield cuts(g, 'd9', [one(ali, { a: 0.4, size: 0.85 }), one(me, { a: -0.4, size: 0.75, push: 0.1 })], { keep: true, gap: 0.8 });
       yield g.fade(1, 1.0);
-      jump(g, () => { me.place([0.7, 1.3, 0.3], 'lie'); me.eyes = true; ali.place([-0.2, 1.3, 0.2], 'lieSide'); ali.eyes = true; ali.mood(''); spud.form = null; spud.place('f4', 'sitGround'); spud.form = 'hunch'; tom.place('sofa', 'sit'); tom.form = 'hunch'; sky.p = [0.3, 2.6, 0.9]; above(true); });
-      g.cam(camAt([0.25, 3.1, 2.2], [0.25, 0, 1.2], 58, { to: [0.25, 2.8, 2.0], dur: 9, dof: 0 }));
+      jump(g, () => { me.place([0.7, 1.3, 0.3], 'lie'); me.eyes = true; ali.place([-0.2, 1.3, 0.2], 'lieSide'); ali.eyes = true; ali.mood(''); spud.form = null; spud.place('f4', 'sitGround'); spud.form = 'hunch'; tom.place('sofa', 'sit'); tom.seatY = SOFA.seatY; tom.form = 'hunch'; above(true); });
+      g.cam(camAt([0.25, 3.1, 2.2], [0.25, 0, 1.2], 58, { to: [0.25, 2.8, 2.0], dur: 9, dof: 0, rig: top([me, ali]) }));
       yield 0.8; yield g.fade(0, 1.5);
       yield g.say('d10', { cam: false, gap: 0.8 });
       g.music('grief');
       sick.form = null; sick.form = 'hunch'; sick.mood('grief'); sick.look([-1.5, 0.2, -0.2]);
       above(false);
-      yield over(g, 'd11', single(g, sick, { a: 0.3, d: 2.2, h: 0.1, size: 1.3, push: 0.3, dur: 9, dof: 0.6 }), { keep: true });
+      yield over(g, 'd11', one(sick, { a: 0.3, h: 0.1, size: 1.3, push: 0.3, dur: 9, dof: 0.6 }), { keep: true });
       yield 2.0; g.tween(3, u => { under.k = 0.5 * (1 - u); });
       yield end(g, 3); yield 1.0;
     } }),

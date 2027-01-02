@@ -14,7 +14,7 @@ export const N = {
   chatterMinSec: 6, chatterMaxSec: 11,
   choiceSec: 8,
   // keeping a hundred worries at bay
-  worrySec: 22, worryEverySec: 1.0, worrySpeed: 0.42, worryZone: 0.2, worryCoolSec: 0.15, worryShutSec: 0.7, redGlareK: 0.4,
+  worrySec: 22, worryEverySec: 1.0, worrySpeed: 0.42, worryZone: 0.2, worryCoolSec: 0.15, worryShutSec: 0.7,
   // the goalkeeper's one save
   saveShots: 3, saveFlightSec: 1.1, saveReachM: 1.0, saveMps: 5.5,
   // bracing in the wall
@@ -36,6 +36,8 @@ export const N = {
   ropeKeen: 0.45, ropeZone: 0.4, ropeChoiceSec: 14,
   // the falling glass
   glassFallSec: 3.2,
+  // composed coverage
+  coverPush: 0.05, coverPushSec: 9, coverDof: 0.8, coverShake: 0.12, coverLead: 0.28, coverEye: 0.32,
 };
 
 // A choice between lettered lines: ask(g, 'Well?', 'bond') offers bondA, bondB, bondC and plays bondAr and so on.
@@ -305,7 +307,7 @@ function lens(g) {
   });
   g.lensOn.sc = g.sc;
 }
-function framed(g, who, lay, { push = 0.06, dur = 10, dof = 0.5, k = 2.5, clear = 0.55, roll, blend, hide, alone = false, handheld, rig, focus, pull, dead } = {}) {
+export function framed(g, who, lay, { push = 0.06, dur = 10, dof = 0.5, k = 2.5, clear = 0.55, roll, blend, hide, alone = false, handheld, rig, focus, pull, dead } = {}) {
   lens(g);
   const C = { mode: 'shot', pos: [0, 0, 0], at: [0, 0, 0], to: [0, 0, 0], atTo: [0, 0, 0], fov: 40, dur, dof, roll, blend, handheld, rig, focus: focus ?? (who.length === 1 ? who[0] : undefined), pull, dead };
   C.lens = { who, k, clear, deep: alone ? 1.2 : 0, hide: hide && hide.map(h => g.who(h)?.id || h), lay: H => { const r = lay(H); for (let i = 0; i < 3; i++) { C.pos[i] = r.pos[i]; C.at[i] = C.atTo[i] = r.at[i]; C.to[i] = r.pos[i] + (r.at[i] - r.pos[i]) * push; } C.fov = C.fovTo = r.fov; } };
@@ -313,12 +315,12 @@ function framed(g, who, lay, { push = 0.06, dur = 10, dof = 0.5, k = 2.5, clear 
   return C;
 }
 // Pulls a camera in from walls, widening the lens to keep the framing.
-function fit(g, c, ang, d, fov, free) {
+export function fit(g, c, ang, d, fov, free) {
   const w = g.w; if (!w.indoor || free) return [d, fov];
   const r = Math.max(0.5, Math.min(d, w.ray(c.x, c.z, Math.sin(ang), Math.cos(ang), d + 0.25, 1.7) - 0.25));
   return r < d ? [r, Math.min(85, fov * Math.pow(d / r, 0.8))] : [d, fov];
 }
-const roof = (g, y, c) => g.w.indoor ? clamp(y, 0.15, g.w.ceil - 0.15) : Math.max(y, g.w.height(c.x, c.z) + 0.15);
+export const roof = (g, y, c) => g.w.indoor ? clamp(y, 0.15, g.w.ceil - 0.15) : Math.max(y, g.w.height(c.x, c.z) + 0.15);
 // A single on someone, `a` round from their facing (or from the world's +Z with `abs`, or from a fixed `from` point).
 // `size` is the height of the frame in metres at the subject; the eyes sit a little above the middle.
 // Anyone else standing between the lens and the subject is left out of the shot unless `clear` is 0; `alone` leaves out neighbours too.
