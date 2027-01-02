@@ -18,6 +18,16 @@ export default {
     late_raise: 'hoist',       // lifting a bowling ball overhead; params.k 0..1
     late_partner: 'embrace',   // guiding a bowler from behind; params.k 0..1
     lieGlass: 'lieFront',      // sprawled face down on a glass table
+    late_stir: 'stir',         // stirring a cup on the counter
+    late_present: 'cradle',    // holding a small animal up
+    bathFlail: 'bath',         // thrashing in the tub
+    sitExam: 'sit',            // on an examination table; params.k kicks
+    late_tap: 'feel',          // tapping a knee with a reflex hammer
+    sitLame: 'sitTable',       // one foot stuck out from under the table
+    late_haul: 'grab',         // hauling someone up under the arms
+    late_dangle: 'dangle',     // held up, legs hanging
+    lieHeap: 'lieSide',        // crumpled on the floor
+    late_restrain: 'grab',     // holding someone back from behind
     late_hug: 'embrace',       // a long embrace
   },
   once: {},

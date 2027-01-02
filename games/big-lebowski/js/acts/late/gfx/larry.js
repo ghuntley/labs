@@ -41,7 +41,7 @@ export default function (S, g) {
       }
       if (id === 'vette') {
         const n = S.v.q.mat > 1 ? 260 : 100;
-        glass = new Debris(S, n, '#8fa4c0', 0.022); trim = new Debris(S, 60, '#8a1010', 0.07); B.add(glass.mesh); B.add(trim.mesh);
+        glass = new Debris(S, n, '#8fa4c0', 0.022); trim = new Debris(S, 60, '#5a1010', 0.04); B.add(glass.mesh); B.add(trim.mesh);
         const ct = B.own(crackTex(S));
         cracks = new THREE.MeshBasicMaterial({ map: ct, transparent: true, depthWrite: false, opacity: 0.75, polygonOffset: true, polygonOffsetFactor: -4, side: THREE.DoubleSide });
         const st = canvasTex(128, 128, (c) => {

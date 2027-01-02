@@ -28,7 +28,7 @@ export const K = {
 
   // treehorn
   nails: 5, blowsPerNail: 3, hammerCoolSec: 0.22, hammerSweetSec: 0.55, hammerWindowMs: 200,
-  tossCount: 3, tossApexM: 3.2, tossSec: 2.6,
+  tossCount: 3, tossApexM: 2.2, tossSec: 2.6,
   sneakNoisePerSec: 0.9, sneakQuietPerSec: 0.5, sneakStrokes: 16,
   woozySec: 8, woozyDriftPerSec: 1.1, woozyPushPerSec: 2.6,
 

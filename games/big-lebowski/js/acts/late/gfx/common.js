@@ -160,3 +160,6 @@ export function carLamps(S, id, on = false) {
     c.material = on ? c.userData.lit : c.userData.dark;
   }
 }
+
+// Keeps the people named in g.vars.unseen out of the shot. Call from after().
+export function unseen(S, g) { for (const id of g.vars.unseen || []) { const f = S.fig(id); if (f) f.root.visible = false; } }

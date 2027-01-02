@@ -34,6 +34,11 @@ export default {
       opts: { sun: [22, 255], ins: { sun: 0.9, bakeI: 1.1, lampI: 1.0, lamp: [1.0, 0.85, 0.65], con: 1.1, sat: 0.95 } },
       me: ['dude_cardigan', 'door', 'idle', { mood: 'dazed' }], cast: { chief: ['chief', 'sitRead', { mood: 'contempt' }], cop2: ['cop', 'push'] },
       props: { mug: ['late_mug', [0.4, 0.775, -0.7, 0.5]] }, need: ['late_card', 'sheet'],
+      cams: {
+        dude: { pos: [-0.5, 1.25, -1.3], at: [0.1, 1.08, 0.25], fov: 36, dof: 0.6 },
+        chief: { pos: [0.5, 1.3, -0.1], at: [0, 1.18, -1.55], fov: 38, dof: 0.6 },
+        chiefclose: { pos: [0.25, 1.25, -0.1], at: [0, 1.2, -1.55], fov: 28, dof: 0.8 },
+      },
       *run(g) {
         const me = g.me, ch = g.a('chief'), cop = g.a('cop2'), mug = g.p('mug');
         key(g, 0.3, '#ffe4c4', { r: 5, dist: 1.8, up: 0.8 });
@@ -58,9 +63,9 @@ export default {
         yield talk(g, 'charge', { 0: ['chief', pose('chief', 'sitRead')], 1: ['dude', pose('me', 'sitAngry')] });
         ch.pose('sit'); me.pose('sitSlouch');
         g.mark('rant');
-        g.camera(named(g, 'chief', { fov: [42, 32], sec: 20 }));
+        g.camera(named(g, 'chief', { fov: [38, 30], sec: 20 }));
         yield g.abide({ say: 'rant', goal: 'Sit through the lecture', verb: 'Stay awake',
-          onJab(g, i) { ch.act(i % 2 ? 'point' : 'slam', 1); if (i % 2 === 0) g.sfx('thud', 0.3); if (i === 4) g.camera('dude'); if (i === 6) g.camera(named(g, 'chiefclose', { fov: [30, 24], sec: 6 })); },
+          onJab(g, i) { ch.act(i % 2 ? 'point' : 'slam', 1); if (i % 2 === 0) g.sfx('thud', 0.3); if (i === 4) g.camera('dude'); if (i === 6) g.camera(named(g, 'chiefclose', { fov: [28, 23], sec: 6 })); },
           onMove(g, v) { const p = v < 0.35 ? 'slump' : 'sitSlouch'; if (me.anim !== p) me.pose(p); me.shut(v < 0.4); g.grade.mem = (1 - v) * 0.5; } });
         me.shut(false).pose('sit'); g.grade.mem = 0;
         g.camera('chiefclose');
@@ -72,7 +77,7 @@ export default {
         const r = yield react(g, 'Duck', { sec: K.duckSec, goal: 'Here comes the coffee', good: 'Ducked. Sort of', bad: 'Scalded' });
         ch.overlay(null).act('throw', 0.6).hold(null);
         mug.place([0.2, 1.3, -1.1, 0]).show();
-        yield mug.move([0.1, 1.25, 0.2], { sec: 0.3, arc: 0.15, spin: 8 });
+        g.slow(0.5, 0.5); yield mug.move([0.1, 1.25, 0.1], { sec: 0.3, arc: 0.15, spin: 8 });
         g.sfx('bonk'); g.sfx('splat'); g.sfx('smash', 0.5); g.shake(0.6); g.freeze(80); g.rumble(0.7, 150);
         g.burst('coffee', [0.1, 1.25, 0.2], { n: r.ok ? 20 : 40 }); g.cue('shatter', [0.1, 1.2, 0.15]); mug.hide();
         me.act('recoil', 0.8);
@@ -80,7 +85,7 @@ export default {
         me.stand([0.0, 1.1]); yield me.move('floor', { sec: 0.5, ease: 'in' }); me.place('floor', 'lie'); g.sfx('thud'); g.shake(0.3);
         ch.stand('chiefstand'); g.camera('down');
         ch.walk([[1.3, 0.3], 'loom'], { speed: 2.5 }); yield 1.3; ch.place('loom', 'lean');
-        yield talk(g, 'out', { 0: [cam([-0.9, 0.3, 1.9], [0.8, 1.35, 1.0], 58, { dof: 0.3 }), act('chief', 'point', 2)] });
+        yield talk(g, 'out', { 0: [cam([-0.5, 0.4, 1.7], [0.7, 1.45, 1.2], 55, { dof: 0.3 }), act('chief', 'point', 2)] });
         g.camera('down'); yield 1.2; yield fadeOut(g, 0.5);
       },
     },
@@ -136,21 +141,21 @@ export default {
         car.place([-70, 5.6, PI / 2]).show(); bunny.show().board('car', 0);
         let v = 16; g.tick(dt => { car.x += v * dt; car.v = v; });
         g.setMusic('theme');
-        g.camera(shot(() => ({ pos: [26, 0.7, 10.5], at: [Math.max(car.x, -30), 0.8, 5.6], fov: 30 })));
+        g.camera(shot(() => ({ pos: [27, 0.8, 8.2], at: [Math.max(car.x, -30), 0.8, 5.6], fov: 24 })));
         yield 2.5; g.sfx('passby');
         v = 6; bunny.v.wind = [-5, 0, 0]; bunny.feel('joy');
-        g.camera(ride('car', [-0.75, 1.12, -0.75], [0.36, 0.98, -0.3], 44, { dof: 0.5 }));
+        g.camera(ride('car', [-0.9, 1.35, 1.5], [0.35, 1.0, -0.4], 30, { dof: 0.5 }));
         g.vars.key.i = 0;
-        g.effect('dash', 'light', g.up(car, -0.2, 1.5, 0.3), { c: '#ffc890', i: 0.2, r: 4, kind: 'fill' });
-        g.tick(() => { if (g.fx.dash) g.fx.dash.p = g.up(car, -0.2 + Math.sin(g.time) * 0.3, 1.7, 0.5); });
-        yield talk(g, 'bunny', { 0: () => { bunny.act('nod', 1.2); g.after(2.2, () => { if (g.talking) g.camera(ride('car', [-0.5, 1.08, 0.25], [0.36, 1.0, -0.45], 42, { dof: 0.5 })); }); } });
+        g.effect('dash', 'light', g.up(car, 0, 1.9, 1.2), { c: '#ffc890', i: 0.3, r: 5, kind: 'fill' });
+        g.tick(() => { if (g.fx.dash) g.fx.dash.p = g.up(car, Math.sin(g.time) * 0.6, 1.9, 1.2); });
+        yield talk(g, 'bunny', { 0: () => { bunny.act('nod', 1.2); g.after(2.2, () => { if (g.talking) g.camera(ride('car', [1.5, 1.25, 0.6], [0.35, 1.02, -0.4], 34, { dof: 0.5 })); }); } });
         // ten green toes, in a footwell of their own
         g.mark('toes');
         const F = [0, 60, 60];
         g.prop('well', 'late_footwell', [...F, 0]);
         g.prop('footL', 'late_footL', [F[0] + 0.075, F[1] + 0.12, F[2] + 0.17, 0.1], { rx: -0.75 });
         g.prop('footR', 'late_footR', [F[0] - 0.075, F[1] + 0.12, F[2] + 0.15, -0.1], { rx: -0.75 });
-        g.effect('wellL', 'light', [F[0] + 0.3, F[1] + 0.7, F[2] - 0.2], { c: '#ffd0a0', i: 0.1, r: 2, kind: 'fill' });
+        g.effect('wellL', 'light', [F[0] + 0.3, F[1] + 0.7, F[2] - 0.2], { c: '#ffd0a0', i: 0.14, r: 2.5, kind: 'fill' });
         const toes = (dx, d) => cam([F[0] + dx + 0.12, F[1] + 0.2 + d * 0.95, F[2] + 0.2 - d * 0.3], [F[0] + dx * 0.6, F[1] + 0.2, F[2] + 0.22], 40, { dof: 0.4 });
         g.camera(toes(0, 0.5));
         yield 1;

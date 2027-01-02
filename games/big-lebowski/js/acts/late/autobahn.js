@@ -118,7 +118,7 @@ export default {
   lines,
   scenes: [
     {
-      id: 'loft', title: 'Knox Harrington', set: 'loft', look: 'dusk', inside: 'warm', music: 'avant', amb: 'gallery', gfx,
+      id: 'loft', title: 'Knox Harrington', set: 'loft', look: 'dusk', music: 'avant', amb: 'gallery', gfx,
       me: ['dude_cardigan', 'start'],
       cast: { knox: ['seat1', 'sitRead', { hold: 'notebook' }], maude: ['back', 'idle', { model: 'maude_day', hidden: true }] },
       need: ['late_crate', 'late_sculpture', 'late_canvas', 'late_record', 'drink', 'handset', 'bottle_v', 'bottle_k', 'carton'],
@@ -128,8 +128,11 @@ export default {
         g.prop('crate', 'late_crate', g.rel('records', 0, 0.75, PI));
         const midp = g.pos('mid');
         const free = (dx, dz) => g.w.free(g.rel(midp, dx, dz), 1.1);
-        const sc = g.prop('sculpt', 'late_sculpture', { ...free(-3.2, -2.5), ry: 0.6 }, { solid: [0.35, 0.35, 1] });
-        const cv = g.prop('canvas', 'late_canvas', { ...free(3.4, -1.5), ry: midp.ry - 0.9 }, { solid: [0.6, 0.3, 1] });
+        // the built loft has art of its own
+        const built = g.has('sculpt');
+        if (!built) g.setInside('warm');
+        const sc = built ? g.rel('sculpt', 0, 1.3, PI) : g.prop('sculpt', 'late_sculpture', { ...free(-3.2, -2.5), ry: 0.6 }, { solid: [0.35, 0.35, 1] });
+        const cv = built ? g.rel('art', 0, 2.6, PI) : g.prop('canvas', 'late_canvas', { ...free(3.4, -1.5), ry: midp.ry - 0.9 }, { solid: [0.6, 0.3, 1] });
         g.camera(named(g, 'wide', { push: 0.1, sec: 6 }));
         const by = spot(g, 'seat2', 0, 1.0);
         yield 2.5;
@@ -148,7 +151,7 @@ export default {
         yield roam(g, [
           { at: 'bar', label: 'Fix yourself a drink' },
           { at: spot(g, sc, 0, 1.3, PI), label: 'Study the sculpture', opt: true, line: 'find1', *do() { me.face(sc); g.camera(rel(g, sc, [1.6, 1.8, 2.6], [0, 1.4, 0], { fov: 45, safe: true })); yield g.talk('find1'); g.camera(null); } },
-          { at: spot(g, cv, 0, 1.5, PI), label: 'Study the painting', opt: true, line: 'find2', *do() { me.face(cv); g.camera(rel(g, cv, [1.2, 1.6, 2.8], [0, 1.5, 0], { fov: 45, safe: true })); yield g.talk('find2'); g.camera(null); } },
+          { at: built ? 'art' : spot(g, cv, 0, 1.5, PI), label: 'Study the painting', opt: true, line: 'find2', *do() { me.face(cv); g.camera(built ? rel(g, cv, [1.0, 1.9, 4.6], [0, 2.0, 0], { fov: 50 }) : rel(g, cv, [1.2, 1.6, 2.8], [0, 1.5, 0], { fov: 45, safe: true })); yield g.talk('find2'); g.camera(null); } },
         ], { goal: 'The bar’s just there' });
         me.place('bar', 'pour');
         const bottles = ['bottle_v', 'bottle_k', 'carton']; me.hold(bottles[0]);
@@ -200,25 +203,32 @@ export default {
       },
     },
     {
-      id: 'doctor', title: 'A thorough check-up', set: 'doctor', look: 'day', inside: 'fluor', amb: 'room',
+      id: 'doctor', title: 'A thorough check-up', set: 'doctor', look: 'day', inside: 'fluor', amb: 'room', gfx,
+      cams: { knee: { pos: [1.15, 1.25, 1.75], at: [0.2, 1.0, 0.25], fov: 46, dof: 0.4 } },
       opts: { ins: { bake: [0.8, 0.92, 1.1], lamp: [0.85, 0.95, 1.05] }, look: { sat: 0.8, tint: [0.96, 1, 1.06] } },
-      me: ['dude_cardigan', 'patient', 'sit', { hold: 'phones', eyes: true }], cast: { doctor: ['doc', 'idle'] }, need: ['late_reflex', 'clipboard'],
+      me: ['dude_cardigan', 'patient', 'sitExam', { hold: 'phones', eyes: true }], cast: { doctor: ['doc', 'idle'] }, need: ['late_reflex', 'clipboard'],
       *run(g) {
         const me = g.me, doc = g.a('doctor');
         g.camera(named(g, 'close', { push: 0.1, sec: 8 })); fadeIn(g, 0.8);
         yield 1; g.say('doc');
         g.mark('breathe');
         yield g.charge({ goal: 'Breathe for the doctor', verb: 'Breathe in', n: 2, sec: K.breathSec, band: [0.6, 0.9], under: 'Shallow', over: 'Too deep',
-          onFill(g, v) { me.tilt[0] = -v * 0.05; g.vars.breath = v; }, onHit() { g.sfx('heartbeat', 0.5); g.burst('breath', g.up(me, 0, 1.2, 0.2), { n: 4 }); } });
+          onFill(g, v) { me.v.b = v; g.vars.breath = v; }, onHit() { g.sfx('heartbeat', 0.5); g.burst('breath', g.up(me, 0, 1.2, 0.2), { n: 4 }); } });
         me.tilt[0] = 0; yield hush(g, 5);
-        g.camera('side'); yield doc.walk('doc2', { speed: 1.3 }); doc.face(me).hold('late_reflex');
+        me.v.b = 0; me.v.k = 0;
+        // the Dude's right knee, and where the doctor stands to tap it
+        const knee = g.rel(me, -0.17, 0.45), by = g.rel(me, -0.75, 0.85); by.ry = Math.atan2(knee.x - by.x, knee.z - by.z);
+        g.camera('side'); yield doc.walk(by, { speed: 1.3 }); doc.place(by, 'late_tap').hold('late_reflex');
+        doc.v.at = [0, me.y + 0.52, Math.hypot(knee.x - by.x, knee.z - by.z)]; doc.v.k = 0.6;
         g.say('doc2'); g.camera('knee');
         g.mark('reflex');
         for (let i = 0; i < 2; i++) {
-          yield 0.8 + g.rand() * 0.8; doc.act('knock', 0.5); g.sfx('tick', 0.8, 0.6);
+          g.tween(doc.v, { k: 1 }, 0.4); yield 0.8 + g.rand() * 0.8;
+          yield g.tween(doc.v, { k: 0 }, 0.08, 'in'); g.sfx('tick', 0.8, 0.6); g.sfx('bump', 0.3, 1.6); g.tween(doc.v, { k: 0.6 }, 0.3);
           const r = yield react(g, 'Kick', { goal: 'Reflex test', sec: K.reflexSec, good: 'Good reflexes', bad: 'Sluggish' });
-          if (r.ok) { g.sfx('boing', 0.25, 1.5); g.over(0.35, u => { me.tilt[0] = -Math.sin(u * PI) * 0.08; }); }
+          if (r.ok) { g.sfx('boing', 0.25, 1.5); g.over(0.5, u => { me.v.k = Math.sin(Math.min(1, u * 1.0) * PI) ** 0.6; }, 'linear'); }
         }
+        doc.pose('idle');
         yield hush(g, 4);
         doc.hold('clipboard').walk('doc'); g.camera('close'); yield 1.2;
         g.mark('complete');
@@ -280,7 +290,7 @@ export default {
         g.camera(rel(g, car, [1.8, 1.2, 0.6], [0.4, 1.12, -0.3], { fov: 38, dof: 0.5 }));
         yield talk(g, 'crash');
         g.sfx('cardoor'); me.stand('out'); me.face(0, true); me.act('headshake');
-        g.camera(rel(g, me, [1.2, 1.7, -3.2], [0.3, 1.3, 12], { fov: 45 }));
+        g.camera(rel(g, me, [1.0, 1.75, 2.6], [0, 1.5, 0], { fov: 40, dof: 0.4 }));
         yield 1; yield talk(g, 'gone'); yield 0.8; yield fadeOut(g);
       },
     },

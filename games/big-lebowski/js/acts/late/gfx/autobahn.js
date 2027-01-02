@@ -1,12 +1,14 @@
 // Records flipping in the rack; cones and passing traffic on the boulevard.
-import { bag, rnd } from './common.js';
+import { bag, rnd, unseen } from './common.js';
+import { loadPoses } from './poses.js';
 import { RECORDS, record } from '../art.js';
 
 export default function (S, g) {
   const { THREE, lit, mesh, card, propMesh, carMesh } = S.kit, B = bag(S);
   let rack = null, sleeves = [], traffic = [];
   return {
-    load() {
+    async load() {
+      if (g.sc.id === 'doctor') await loadPoses(S);
       const crate = g.props.crate;
       if (crate) {
         rack = B.add(new THREE.Group()); rack.position.set(crate.x, crate.y, crate.z); rack.rotation.y = crate.ry; rack.visible = false;
@@ -40,7 +42,7 @@ export default function (S, g) {
       if (rack) {
         const on = g.vars.flip != null; rack.visible = on;
         const c = S.obj('crate'); if (c) c.visible = !on;
-        const me = S.fig('me'); if (me && on) me.root.visible = false;
+        g.vars.unseen = on ? ['me'] : null;
         if (on) sleeves.forEach((s, i) => { s.a += ((i < g.vars.flip ? 0.95 : -0.3) - s.a) * Math.min(1, dt * 14); s.piv.rotation.x = s.a; });
       }
       const car = g.props.car;
@@ -49,6 +51,7 @@ export default function (S, g) {
         if (t.on) { t.x += t.d * (car.z - t.z < 45 && Math.abs(t.x) < 14 ? 30 : 14) * dt; t.c.visible = Math.abs(t.x) < 160; t.c.position.set(t.x, 0, t.z); t.c.rotation.y = t.d * Math.PI / 2; }
       }
     },
+    after() { unseen(S, g); },
     dispose() { B.free(); },
   };
 }

@@ -163,7 +163,86 @@ M('late_hug', (P, t, p, A) => {
 // Sprawled face down across a glass table, one cheek on the pane.
 SEAT('lieGlass', (P, t, p, A) => {
   P.clear(); P.hip(0, 0.12 + P.deep * 0.7, -0.05); P.tilt(Math.PI / 2);
-  P.leg(0, -0.05, 0.12, 0.15, 0.9); P.leg(1, -0.1, 0.15, 0.4, 0.9); P.head(-0.15, 0.55, 0.1);
+  P.leg(0, -0.05, 0.12, 0.15, 0.9); P.leg(1, -0.1, 0.15, 0.4, 0.9); P.head(-0.1, 0.3, 0.1);
   P.arms([0.4, 0.22, 0.06], { f: [-0.3, 0.9, 0.1], p: [0, 0, 1], e: [1, -0.6, 0], g: 'relaxed' });
   breathe(P, t, 1, A.seed); P.look(0);
 }, { lie: true });
+
+// Stirring a cup on the counter. p.at is the cup in the sitter's frame, p.a the angle of the spoon.
+M('late_stir', (P, t, p) => {
+  const c = p.at || [-0.05, 0.74, 0.5], a = p.a || 0;
+  P.spine(0.18); P.head(0.35);
+  P.reachTo(1, [c[0] - 0.03 + Math.cos(a) * 0.02, c[1] + 0.2, c[2] - 0.05 + Math.sin(a) * 0.02], { f: [-0.3, -0.5, 1], p: [-1, -0.3, 0], e: [1, -0.5, -0.4], g: 'pinch' });
+  P.reachTo(0, [c[0] + 0.09, c[1] + 0.04, c[2] - 0.04], { f: [-0.5, 0, 1], p: [-1, -0.2, 0], e: [1, -0.6, -0.3], g: 'cup' });
+  P.look(0);
+});
+// Holding a small animal up for inspection, its belly near (0, 1.2, 0.45).
+M('late_present', (P, t) => {
+  const y = 1.19 + wave(t, 0.7) * 0.01; P.spine(-0.06); P.head(-0.05);
+  for (let i = 0; i < 2; i++) P.reachTo(i, [side(i) * 0.13, y, 0.45], { f: [-0.7, 0.1, 1], p: [-0.3, 1, 0], e: [0.8, -1, -0.2], g: 'cup' });
+  P.emote('grin', 0.5).look(0.5);
+});
+// Thrashing in the bath. p.k is the strength of a splash, p.s its side.
+SEAT('bathFlail', (P, t, p) => {
+  const k = p.k || 0, s = p.s || 0;
+  P.clear(); P.hip(0, P.seatLift + 0.04, -0.04); P.tilt(-0.3 + k * 0.15, 0, Math.sin(t * 9) * 0.05); P.spine(0.35 + k * 0.2, s * 0.3); P.head(0.1, s * 0.4);
+  for (let i = 0; i < 2; i++) {
+    P.foot(i, side(i) * 0.16, 0.08, P.legLen * 0.75, { knee: [0.4, 1, 0.2], pitch: -0.6, yaw: 0.3 });
+    const w = Math.sin(t * 13 + i * 2.4);
+    P.reachTo(i, [side(i) * (0.2 + 0.06 * w) + s * 0.15, 0.58 + 0.1 * w * (1 - k) + 0.1 * k, 0.36 + k * 0.12], { f: [-0.2, 0.2 + k * 0.6, 1], p: [-0.3, -1 + k, k], e: [1, -0.3, -0.4], g: 'splay' });
+  }
+  P.emote('fear', 0.9).look(0);
+});
+// Perched on an examination table. p.k kicks the right leg out.
+SEAT('sitExam', (P, t, p, A) => {
+  const k = p.k || 0, h = 0.45;
+  P.sit(h, { back: 0.05, lean: 0.08, spread: 0.16, nofeet: true }); breathe(P, t, 1 + (p.b || 0) * 2, A.seed); P.spine(-(p.b || 0) * 0.12); P.shoulders((p.b || 0) * 0.12);
+  const hy = h + P.seatLift - P.drop, sp = 0.16 * P.k + P.broad * 0.5;
+  P.foot(0, sp, hy - P.shin * 0.98, P.thigh * 0.98, { knee: [0.25, 0.3, 1], pitch: 0.3 });
+  const a = k * 1.3;
+  P.foot(1, -sp, hy - Math.cos(a) * P.shin * 0.98, P.thigh * 0.98 + Math.sin(a) * P.shin, { knee: [0.25, 0.6, 1], pitch: 0.3 - k * 1.3 });
+  for (let i = 0; i < 2; i++) P.reachTo(i, [side(i) * (0.27 + P.broad), h + 0.03, 0.02], { f: [0, -0.2, 1], p: [0, -1, 0], e: [0.6, 0, -1], g: 'relaxed' });
+});
+// Tapping a knee with a reflex hammer. p.at is the knee in the doctor's frame, p.k the lift.
+M('late_tap', (P, t, p) => {
+  const c = p.at || [0, 0.8, 0.7], k = p.k || 0;
+  sink(P, 0, -0.12, -0.05); P.spine(0.55); P.head(0.05);
+  P.reachTo(1, [c[0], c[1] + 0.1 + k * 0.14, c[2] - 0.2 - k * 0.06], { f: [0, -0.3 + k * 0.8, 1], p: [-1, 0, 0], e: [1, -0.6, -0.3], g: 'grip' });
+  P.reachTo(0, [c[0] + 0.12, c[1] + 0.1, c[2] - 0.05], { f: [-0.3, -0.2, 1], p: [0, -1, 0], e: [1, -0.4, -0.3], g: 'relaxed' });
+  P.look(0.2);
+});
+// A bandaged foot stuck out from under a booth table.
+SEAT('sitLame', (P, t, p, A) => {
+  MOVES.sitTable.fn(P, t, p, A);
+  const i = p.leg ?? 0;
+  P.foot(i, side(i) * 0.4, P.ankle + 0.02, 0.6, { knee: [0.6, 0.6, 1], turn: side(i) * 0.5, pitch: -0.1 });
+});
+// Hauling a grown man up under the arms. The other stands 0.5 m ahead.
+M('late_haul', (P, t) => {
+  const j = n1(t * 3) * 0.02;
+  sink(P, 0, -0.08, -0.06, 0.1); P.spine(-0.12 + j, j * 3); P.head(0.05); P.shoulders(0.2);
+  for (let i = 0; i < 2; i++) P.reachTo(i, [side(i) * 0.2, 1.45 + j, 0.5], { f: [-0.2, 0.6, 1], p: [-1, 0.3, 0], e: [1, -0.8, -0.2], g: 'grip' });
+  P.emote('rage', 0.7).emote('effort', 0.6).look(0.4);
+});
+// Held up off the floor, legs hanging useless.
+FULL('late_dangle', (P, t) => {
+  const s = wave(t, 0.8);
+  P.clear(); P.hip(s * 0.02, P.hip0 + 0.22, 0); P.tilt(0.12, 0, s * 0.04); P.spine(0.05); P.shoulders(0.35, 0.1); P.head(-0.15, n1(t) * 0.25);
+  for (let i = 0; i < 2; i++) { P.leg(i, 0.3 + 0.06 * wave(t, 0.8, i * 0.4), 0.05, 0.55, 0.9); P.arm(i, [0.2, -0.02, 0.3], { f: [-0.4, 0.4, 0.6], p: [0, -0.5, 1], e: [1, -0.3, 0], g: 'grip' }); }
+  P.emote('fear', 1).look(0.5);
+}, { air: true });
+// Crumpled on the carpet, half on one side, propped on an elbow.
+SEAT('lieHeap', (P, t, p, A) => {
+  P.clear(); P.hip(0, 0.18 * P.k + P.broad * 0.5, -0.05); P.tilt(-Math.PI / 2 + 0.25, 0, 0); P.rot('hips', 0, -1.0, 0);
+  P.leg(0, 0.7, -0.05, 1.0, 0.5); P.leg(1, 0.5, 0.08, 0.8, 0.5); P.spine(0.25); P.head(0.2, 0.5, 0.1);
+  P.arm(1, [0.25, -0.2, 0.15], { f: [-0.5, 0.6, 0.6], p: [0, 0, 1], e: [1, -0.6, -0.3], g: 'relaxed' });
+  P.arm(0, [0.0, -0.25, 0.3], { f: [-0.8, 0.2, 0.4], p: [-0.4, 0, -1], g: 'relaxed' });
+  breathe(P, t, 1.6, A.seed); P.emote('browSad', 0.8).look(0);
+}, { lie: true });
+// Holding someone back from behind, arms round their chest.
+M('late_restrain', (P, t, p) => {
+  const k = p.k || 0, j = n1(t * 4) * 0.03;
+  sink(P, 0, -0.1, -0.1, 0.1); P.spine(-0.15 - k * 0.1, j * 4); P.head(0.15, 0.5);
+  for (let i = 0; i < 2; i++) P.reachTo(i, [side(i) * 0.14 - 0.08, 1.25 + i * 0.08 + j, 0.6], { f: [-1, 0, 0.3], p: [0, 0, -1], e: [1, -0.3, 0.2], g: 'grip' });
+  P.emote('effort', 0.8).look(0.3);
+});

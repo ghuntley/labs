@@ -68,7 +68,7 @@ export default function (S, g) {
         if (Math.random() < dt * 25) puff(S, [-6 + rnd(1), 2.5, 8 + rnd(1)], [rnd(1), 1.5 + Math.random() * 2, rnd(1)], { add: true, c: [6, 2.2, 0.5], s: 0.06, s2: 0.02, a: 1, life: 3, drag: 0.3 });
       }
       if (pool) pool.material.uniforms.uT.value = g.time;
-      if (g.vars.fallen && g.x.table) { const [tx, ty, tz] = g.x.table; pinHead(S, 'me', [tx - 0.3, ty + 0.14, tz - 0.02]); }
+      if (g.vars.fallen && g.x.table) { const [tx, ty, tz] = g.x.table; pinHead(S, 'me', [tx - 0.3, ty + 0.16, tz - 0.02]); }
     },
     after() {
       keyLight(S, g);

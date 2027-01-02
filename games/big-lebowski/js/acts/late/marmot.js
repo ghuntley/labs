@@ -1,6 +1,6 @@
 // 12. Nice Marmot
 import lines from './lines/marmot.js';
-import { talk, pick, act, pose, look, idle, extra, single, pair, rel, named, cam, bed, fadeIn, fadeOut, hush, lerp, PI } from './lib.js';
+import { say, talk, pick, act, pose, look, idle, extra, single, pair, rel, named, cam, bed, fadeIn, fadeOut, hush, lerp, PI } from './lib.js';
 import { stir, soothe, fend } from './play.js';
 
 const gfx = () => import('./gfx/marmot.js');
@@ -16,8 +16,14 @@ export default {
         walter: ['stool1', 'sit'], waitress: ['serve3', 'work', { fixed: true }],
         x1: extra('patron', 'stool4', 'sit'), x2: extra('patron2', 'x1', 'sit'), x3: extra('bowler', 'x2', 'sit'), x4: extra('bowler2', 'x3', 'sit'), x5: extra('man2', 'x5', 'sitRead'),
       },
-      props: { cup1: ['coffee', [0.4, 1.04, -1.78, 0]], cup2: ['coffee', [-0.5, 1.04, -1.78, 0]], spoon: ['late_spoon', [-0.5, 1.08, -1.78, 0]] },
+      props: { cup1: ['coffee', [0.4, 1.04, -1.78, 0]], cup2: ['coffee', [-0.36, 1.04, -1.7, 0]], spoon: ['late_spoon', [-0.36, 1.07, -1.7, 0]] },
       cam: 'counter',
+      cams: {
+        counter: { pos: [0.75, 1.6, -3.3], at: [0, 1.42, -1.25], fov: 30, dof: 0.35 },
+        walter: { pos: [0.2, 1.6, -3.0], at: [0.45, 1.5, -1.25], fov: 25, dof: 0.6 },
+        dude: { pos: [-0.2, 1.6, -3.0], at: [-0.45, 1.5, -1.25], fov: 25, dof: 0.6 },
+        cups: { pos: [-0.05, 1.42, -2.25], at: [-0.38, 1.17, -1.68], fov: 38, dof: 0.6 },
+      },
       *run(g) {
         const me = g.me, walter = g.a('walter'), wt = g.a('waitress'), spoon = g.p('spoon');
         const crowd = ['x1', 'x2', 'x3', 'x4', 'x5'];
@@ -26,33 +32,35 @@ export default {
         g.camera(named(g, 'wide', { push: 0.12, sec: 5 }));
         yield 2.2;
         g.mark('stir');
-        g.camera('cups'); me.overlay('stir');
-        g.after(1, () => g.say('stir'));
         const c = g.p('cup2');
-        yield stir(g, { goal: 'Stir your coffee', label: 'Stir', onStir(g, a, sp) { spoon.x = c.x + Math.cos(a) * 0.018; spoon.z = c.z + Math.sin(a) * 0.018; spoon.rz = Math.cos(a) * 0.25; spoon.rx = Math.sin(a) * 0.25; } });
+        // the cup in the Dude's own frame; he faces -Z
+        me.v.at = [me.x - c.x, c.y - me.y, me.z - c.z]; me.v.a = 0;
+        g.camera('cups'); me.overlay('late_stir');
+        g.after(1, () => g.say('stir'));
+        yield stir(g, { goal: 'Stir your coffee', label: 'Stir', onStir(g, a) { me.v.a = a; spoon.x = c.x - Math.cos(a) * 0.015; spoon.z = c.z - Math.sin(a) * 0.015; spoon.rz = -0.2 + Math.cos(a) * 0.1; spoon.rx = 0.3 + Math.sin(a) * 0.1; } });
         yield hush(g, 4);
         me.overlay(null); spoon.hide(); g.camera('counter');
         yield 1.2;
         g.mark('toe');
         yield talk(g, 'toe', {
           0: ['counter', act('walter', 'laughOnce')], 1: ['dude', look('me', 'walter')], 2: ['walter', act('walter', 'shrug')], 3: ['counter', act('me', 'point')],
-          4: ['walter', act('walter', 'shrug')], 5: 'dude', 6: [named(g, 'counter', { fov: [33, 27], sec: 5 }), () => { walter.face(PI + 0.7); walter.look('me'); }],
+          4: ['walter', act('walter', 'shrug')], 5: 'dude', 6: [named(g, 'counter', { fov: [30, 25], sec: 5 }), () => { walter.face(PI + 0.7); walter.look('me'); }],
         });
         yield pick(g, [['ask', 2, { 0: 'dude', 1: ['walter', act('walter', 'no')] }], ['pass', 1, { 0: ['counter', act('me', 'no')] }]], { who: 'walter' });
         g.mark('rant');
         g.camera('counter');
-        const sootheWalter = (block, goal) => soothe(g, {
-          say: block, goal, verb: 'Shush', label: 'Walter’s volume', now: 'Shush him!', good: 'Easy, Walter', bad: 'People are staring', every: 2.4,
+        const sootheWalter = (block, goal, plan) => soothe(g, {
+          say: block, speak: g => say(g, block, plan, { now: true }), goal, verb: 'Shush', label: 'Walter’s volume', now: 'Shush him!', good: 'Easy, Walter', bad: 'People are staring', every: 2.4,
           onSurge() { walter.act(g.rand() < 0.5 ? 'fist' : 'point', 1.2); walter.pose('sitAngry'); },
           onCalm() { me.act('no', 0.8); walter.pose('sit'); stare(false); },
           onBoil() { stare(true); g.sfx('murmur', 0.5); g.shake(0.15); },
           onLevel(g, v) { g.vars.heat = v; },
         });
-        yield sootheWalter('rant', 'Keep Walter’s voice down');
+        yield sootheWalter('rant', 'Keep Walter’s voice down', { 0: 'counter', 1: 'dude', 2: cam([-1.9, 1.55, -2.9], [0.2, 1.45, -1.25], 30, { dof: 0.4 }) });
         walter.pose('sit');
         yield talk(g, 'victim', {
           0: ['dude', act('me', 'shrug')],
-          slam() { walter.act('slam', 1); g.sfx('slam'); g.sfx('clink'); g.shake(0.5); g.burst('coffee', 'cup1', { n: 16, dy: 0.1, s: 0.6 }); stare(true); g.camera(named(g, 'walter', { fov: [32, 25], sec: 0.3 })); },
+          slam() { walter.act('slam', 1); g.sfx('slam'); g.sfx('clink'); g.shake(0.5); g.burst('coffee', 'cup1', { n: 16, dy: 0.1, s: 0.6 }); stare(true); g.camera(named(g, 'walter', { fov: [24, 19], sec: 0.3 })); },
         });
         wt.pose('idle'); yield 0.6;
         g.camera('along');
@@ -63,13 +71,13 @@ export default {
         yield talk(g, 'waitress', { 0: wcam, 1: [wrev, act('walter', 'point')] });
         yield pick(g, [['calm1', 2, { 0: ['counter', act('me', 'shrug')] }], ['calm2', 1, { 0: ['dude', act('me', 'shrug')] }]], { who: 'walter', sec: 8 });
         g.camera('counter');
-        yield sootheWalter('rant2', 'This is not working. Try anyway');
+        yield sootheWalter('rant2', 'This is not working. Try anyway', { 0: wcam, 1: named(g, 'counter', { fov: [30, 25], sec: 8 }) });
         stare(true);
         g.mark('leave');
         yield talk(g, 'leave', {
           0: ['dude', act('me', 'headshake')],
           *leave() {
-            me.look(null).stand('stool2@-0.3,-0.8'); g.camera(cam([-3.6, 1.5, -1.7], [3, 1.3, -0.4], 40));
+            me.look(null).stand('stool2@-0.3,-0.8'); g.camera(cam([-2.3, 1.6, -2.9], [2.5, 1.35, -0.6], 40));
             me.walk([[1.5, 0.3], 'exit', 'door'], { speed: 1.6 }); walter.face(2.2).look('me'); yield 1.3;
           },
           1: act('walter', 'wave', 2),
@@ -84,10 +92,10 @@ export default {
     },
     {
       id: 'bath', title: 'A relaxing bath', set: 'bungalow', look: 'night', inside: 'candle', amb: 'bath', tags: ['candles', 'bubbles', 'holes'], gfx,
-      opts: { ins: { bake: [0.3, 0.36, 0.6], bakeI: 0.2, lampI: 0.55, lamp: [1.0, 0.58, 0.28], amb: 0.04, exp: 1.0, con: 1.12 } },
+      opts: { ins: { bake: [0.3, 0.36, 0.6], bakeI: 0.15, lampI: 0.3, lamp: [1.0, 0.55, 0.25], amb: 0.03, exp: 0.95, con: 1.15 } },
       me: ['dude_bath', 'tub', 'bath', { eyes: true, fixed: true }],
       cast: { uli: ['mid', 'idle', { hidden: true }], kiefer: ['mid', 'idle', { hidden: true }], franz: ['mid', 'idle', { hidden: true }], ferret: ['mid', 'held', { hidden: true }] },
-      need: ['late_deck', 'late_candles', 'marmot'],
+      need: ['late_deck', 'late_candles'],
       *run(g) {
         const me = g.me, uli = g.a('uli'), ki = g.a('kiefer'), fr = g.a('franz'), fe = g.a('ferret'), tub = g.pos('tub');
         const gang = [uli, ki, fr];
@@ -124,53 +132,60 @@ export default {
         g.camera('doorway');
         yield g.till(() => walks.every(w => w.done), 5);
         gang.forEach((a, i) => { a.place(spots[i]).face('me', true); });
-        g.sfx('switch'); g.setInside({ bake: [0.9, 0.9, 1], bakeI: 1.3, lampI: 1.0, lamp: [1, 0.95, 0.85], amb: 0.2, exp: 1.1 });
+        g.sfx('switch'); g.setInside({ bake: [0.9, 0.9, 1], bakeI: 0.9, lampI: 0.9, lamp: [1, 0.92, 0.8], amb: 0.14, exp: 0.95, con: 1.12 });
         g.effect('bulb', 'light', T(0.9, 2.3, 0.3), { c: '#fff0dc', i: 0.45, r: 6 });
         g.mark('ferret');
         // the ferret, held up
-        const [hx, hy, hz] = g.up(ki, 0, 1.2, 0.36); fe.place({ x: hx, y: hy, z: hz, ry: ki.ry + 1.2 });
-        ki.hold('marmot');
-        g.camera(cam(g.up(ki, 0.45, 1.4, 1.25), g.up(ki, 0, 1.3, 0.3), 40, { dof: 0.7 }));
-        g.sfx('squeal', 0.4, 1.3); yield 1;
+        const [hx, hy, hz] = g.up(ki, 0, 1.2, 0.45); fe.place({ x: hx, y: hy, z: hz, ry: ki.ry + 1.4 }, 'held').show();
+        ki.pose('late_present'); g.vars.unseen = ['uli', 'franz'];
+        g.camera(cam(g.up(ki, 0.4, 1.5, 1.5), g.up(ki, 0, 1.4, 0.3), 42, { dof: 0.6 }));
+        g.sfx('squeal', 0.4, 1.3); yield 1.8;
         yield talk(g, 'marmot', { 0: face });
-        ki.hold(null).act('toss', 0.8); fe.show().pose('flail'); g.setMusic('brawl');
+        ki.pose('idle').act('toss', 0.8); fe.pose('flail'); g.setMusic('brawl'); g.vars.unseen = null;
         g.camera(high);
-        yield fe.move(at(0, 0.45, PI), { sec: 0.5, arc: 0.4, dy: 0.42 });
+        yield fe.move(at(0, 0.6, PI), { sec: 0.5, arc: 0.4, dy: 0.55 });
         g.sfx('splashbig'); g.sfx('squeal', 0.8, 1.2); g.burst('splash', T(0, 0.5, 0.4), { n: 30, s: 1 }); g.burst('bubbles', T(0, 0.5, 0.3), { n: 12, s: 1 }); g.shake(0.5);
         fe.pose('flail'); g.vars.foam = 1;
         g.say('splash');
         g.mark('fend');
-        const arena = cam(T(1.3, 1.7, 0.5), T(0, 0.5, 0.5), 55, { dof: 0 });
-        // From the tub's left, looking across it, the foot of the tub is on screen left.
-        const lr = sd > 0 ? -1 : 1;
-        const home = at(0, L, PI), from = d => (d === 'up' ? at(-0.25, 0.45, PI / 2) : at(0.05, 0.4 + (d === 'right' ? lr : -lr) * 0.75, (d === 'right' ? lr : -lr) > 0 ? PI : 0));
-        const put = (p, dy = 0.5) => { fe.b.x = p.x; fe.b.y = tub.y + dy; fe.b.z = p.z; fe.b.ry = p.ry; };
+        // From the open side, looking across the tub, its foot lies on screen left when sd > 0.
+        const arena = cam(T(1.35, 1.75, 0.45), T(0, 0.5, 0.45), 52, { dof: 0 });
+        const lr = sd > 0 ? -1 : 1, fy = 0.56;
+        const home = at(0, L, PI), mid = 0.6;
+        const from = d => (d === 'up' ? at(-0.28, mid + 0.1, PI / 2) : at(0.08, mid + (d === 'right' ? lr : -lr) * 0.6, (d === 'right' ? lr : -lr) > 0 ? PI : 0));
+        const put = (p, dy = fy) => { fe.b.x = p.x; fe.b.y = tub.y + dy; fe.b.z = p.z; fe.b.ry = p.ry; };
         const lines3 = ['fend1', 'fend2', 'fend3'];
         let splashT = 0;
-        g.camera(arena); gang.forEach(a => a.pose('menace')); g.vars.hideGang = true;
+        g.camera(arena); gang.forEach(a => a.pose('menace')); g.vars.unseen = ['uli', 'kiefer', 'franz'];
+        me.pose('bathFlail'); me.v.k = 0; me.v.s = 0; g.p('deck').hide();
         const r = yield fend(g, {
           goal: 'Fend off the marmot', label: 'Splash it away', what: 'marmot', verb: 'Splash', warnSfx: 'squeal', great: 'Splashed!', good: 'Back off', bad: 'Nibbled', any: false,
-          onWarn(g, d, i) { if (i % 2 === 1 && lines3[(i - 1) / 2]) { g.say(lines3[(i - 1) / 2], { drop: true }); gang[(i >> 1) % 3].act('point', 1.2); } put(from(d)); },
-          onWind(g, d, u) { const a = from(d), b = at(0, 0.05); put({ x: lerp(a.x, b.x, u * 0.8), z: lerp(a.z, b.z, u * 0.8), ry: Math.atan2(b.x - a.x, b.z - a.z) }, 0.5 + Math.abs(Math.sin(u * 12)) * 0.06); },
-          onSwing(g, d) { const p = d === 'any' ? at(0, 0.4) : from(d); g.sfx('splash', 0.6, 0.9 + g.rand() * 0.3); g.burst('splash', [p.x, tub.y + 0.5, p.z], { n: 18, s: 0.8 }); me.act('shrug', 0.4); },
-          onBlock(g, d) { g.sfx('squeal', 0.6, 1.5); g.freeze(50); fe.move(home, { sec: 0.35, arc: 0.35, dy: 0.5 }); g.burst('bubbles', [fe.x, fe.y, fe.z], { n: 6, s: 0.8 }); },
-          onStruck() { g.sfx('splashbig', 0.6); me.act('flinch', 0.8); g.burst('splash', T(0, 0.6, 0), { n: 30 }); fe.move(home, { sec: 0.4, arc: 0.2, dy: 0.5 }); },
-          each(dt) { if ((splashT -= dt) <= 0) { splashT = 0.4; g.burst('splash', [fe.x, fe.y + 0.05, fe.z], { n: 3, s: 0.4 }); } me.tilt[1] = Math.sin(g.time * 14) * 0.05; },
+          onWarn(g, d, i) { if (i % 2 === 1 && lines3[(i - 1) / 2]) { g.say(lines3[(i - 1) / 2], { drop: true }); gang[(i >> 1) % 3].act('point', 1.2); } put(from(d)); g.burst('splash', [fe.x, fe.y, fe.z], { n: 8, s: 0.5 }); },
+          onWind(g, d, u) { const a = from(d), b = at(0, 0.25); put({ x: lerp(a.x, b.x, u * 0.8), z: lerp(a.z, b.z, u * 0.8), ry: Math.atan2(b.x - a.x, b.z - a.z) }, fy + Math.abs(Math.sin(u * 12)) * 0.08); },
+          onSwing(g, d) {
+            const p = d === 'any' ? at(0, mid) : from(d); g.sfx('splash', 0.6, 0.9 + g.rand() * 0.3); g.burst('splash', [p.x, tub.y + 0.5, p.z], { n: 16, s: 0.7 });
+            me.v.s = d === 'up' ? -sd : 0; g.over(0.4, u => { me.v.k = Math.sin(u * PI); }, 'linear');
+          },
+          onBlock(g, d) { g.sfx('squeal', 0.6, 1.5); g.freeze(50); fe.move(home, { sec: 0.35, arc: 0.35, dy: fy }); g.burst('bubbles', [fe.x, fe.y, fe.z], { n: 6, s: 0.8 }); },
+          onStruck() { g.sfx('splashbig', 0.6); me.act('flinch', 0.8); g.burst('splash', T(0, 0.6, 0.1), { n: 24, s: 0.8 }); fe.move(home, { sec: 0.4, arc: 0.2, dy: fy }); },
+          each(dt) { if ((splashT -= dt) <= 0) { splashT = 0.4; g.burst('splash', [fe.x, fe.y, fe.z], { n: 3, s: 0.4 }); } },
         });
-        me.tilt[1] = 0; g.flags.fended = r.hits; g.vars.hideGang = false;
+        me.pose('bath'); g.flags.fended = r.hits; g.p('deck').show();
         for (const b of lines3) g.block(b);
         yield hush(g, 3);
-        fr.act('pick', 0.8); yield 0.4; fe.hide(); g.vars.foam = 0.3; g.setMusic(null);
+        g.vars.unseen = null; g.camera(high); fr.act('pick', 0.8); yield 0.4; fe.hide(); g.vars.foam = 0.3; g.setMusic(null);
         g.mark('threat');
         gang.forEach(a => a.pose('idle')); uli.pose('menace');
-        const low = who => single(who, { from: 'me', a: 0.25, d: 1.5, h: -0.55, fov: 44 });
+        // seen from down in the water, one intruder at a time
+        const low = (who, o = {}) => [() => { g.vars.unseen = gang.map(a => a.id).filter(i => i !== who).concat('me'); }, single(who, { from: 'me', a: 0.15, d: 1.4, h: -0.6, fov: 46, free: true, ...o })];
         yield talk(g, 'threat', {
-          0: low('kiefer'), 1: [low('franz'), pose('franz', 'menace')], 2: [low('uli'), () => { uli.pose('lean'); g.shake(0.3); }], 3: [single('uli', { from: 'me', a: -0.2, d: 1.2, h: -0.4, fov: 40, push: 0.3 }), pose('uli', 'menace')],
-          4: high, 5: [low('uli'), act('uli', 'fist')],
+          0: low('kiefer'), 1: [...low('franz'), pose('franz', 'menace')], 2: [...low('uli'), () => { uli.pose('lean'); g.shake(0.3); }], 3: [...low('uli', { a: -0.2, d: 1.15, h: -0.45, fov: 42, push: 0.25 }), pose('uli', 'menace')],
+          4: [() => { g.vars.unseen = null; }, face], 5: [...low('uli'), act('uli', 'fist')],
         });
         // and out
+        g.vars.unseen = null;
         gang.forEach((a, i) => { a.pose('idle'); a.walk(['bathdoor', 'hall', `mid@${i - 1},0`], { speed: 1.8 }); });
-        yield 1.2; g.sfx('switch'); g.effect('bulb', null); g.setInside('candle');
+        yield 1.2; g.sfx('switch'); g.effect('bulb', null); g.setInside({});
         g.camera('doorway');
         yield talk(g, 'exit', { 1: () => { g.sfx('smash', 0.7); g.after(0.8, () => g.sfx('glass', 0.6)); } });
         g.sfx('slam', 0.7); gang.forEach(a => a.hide());
@@ -206,16 +221,16 @@ export default {
         yield talk(g, 'mirror', { 0: single('lotcop', { from: 'me' }) });
         cop.hold('clipboard'); me.act('shrug');
         yield g.press('Climb in', { cam: two });
-        g.sfx('cardoor'); me.board('car', 0); cop.place(g.rel(car, 1.55, -0.1, -PI / 2));
+        g.sfx('cardoor'); me.board('car', 0); cop.place(g.rel(car, 1.75, -0.3, -PI / 2 + 0.5));
         // the driver's side: look in through the window
         const inCar = rel(g, car, [1.7, 1.2, 0.75], [0.4, 1.1, -0.3], { fov: 40, dof: 0.5 });
-        const upAt = rel(g, car, [0.15, 1.05, -0.75], [1.55, 1.55, -0.1], { fov: 55 });
+        const upAt = rel(g, car, [1.02, 0.95, 0.75], [1.75, 1.5, -0.3], { fov: 48, dof: 0.4 });
         const screen = rel(g, car, [0.75, 1.3, 2.2], [0.42, 1.12, -0.3], { fov: 26, dof: 0.5 });
         g.camera(screen); yield 0.8;
         yield talk(g, 'smell', { 0: [screen, () => { me.act('recoil', 1); g.cue('stink'); }], 1: [upAt, act('lotcop', 'shrug')] });
         yield talk(g, 'leads', { 0: [() => cop.place(g.rel(car, 1.7, -1.0, -PI / 2 - 0.4)), inCar] });
         yield 0.6;
-        yield talk(g, 'laugh', { 0: [() => cop.place(g.rel(car, 1.55, -0.1, -PI / 2)), upAt, act('lotcop', 'laughOnce', 2)], 1: [rel(g, car, [4.5, 1.5, 3.5], [0.8, 1.0, 0], { fov: 40, to: g.up(car, 7, 3.5, 6), sec: 8 }), () => { cop.pose('laugh'); g.setMusic('theme'); }] });
+        yield talk(g, 'laugh', { 0: [() => cop.place(g.rel(car, 1.75, -0.3, -PI / 2 + 0.5)), upAt, act('lotcop', 'laughOnce', 2)], 1: [rel(g, car, [4.5, 1.5, 3.5], [0.8, 1.0, 0], { fov: 40, to: g.up(car, 7, 3.5, 6), sec: 8 }), () => { cop.pose('laugh'); g.setMusic('theme'); }] });
         yield 2.5; yield fadeOut(g, 1.2);
       },
     },

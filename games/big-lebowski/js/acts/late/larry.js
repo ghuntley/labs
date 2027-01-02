@@ -1,7 +1,7 @@
 // 15. Is This Your Homework?
 import lines from './lines/larry.js';
 import { K } from './tuning.js';
-import { roam, talk, say, pick, act, pose, look, single, pair, rel, named, shot, cam, bed, fadeIn, fadeOut, hush, clamp, damp, lerp, PI, game, help, bar, dot, panel, extra, forever, driving, key, grade, metronome, toward } from './lib.js';
+import { seatCam, roam, talk, say, pick, act, pose, look, single, pair, rel, named, shot, cam, bed, fadeIn, fadeOut, hush, clamp, damp, lerp, PI, game, help, bar, dot, panel, extra, forever, driving, key, grade, metronome, toward } from './lib.js';
 import { heave } from './play.js';
 import * as art from './art.js';
 
@@ -116,7 +116,7 @@ function shield(g) {
   return game(g, {
     kind: 'shield', mode: 'move', buttons: {}, goal: 'Keep him off your car',
     help: help('A / D to jump in his way', 'Swipe left or right to jump in his way', 'Stick to jump in his way'),
-    cam: rel(g, car, [6.4, 2.5, 1.2], [1.0, 0.9, 0], { fov: 46, dof: 0 }),
+    cam: rel(g, car, [5.2, 2.0, -4.6], [1.4, 1.0, 0.2], { fov: 48, dof: 0 }),
     skip() { for (let i = 0; i < 3; i++) (g.vars.dents.car ||= []).push({ at: AT[i], kind: KIND[i], k: 0.12, r: 0.7 }); },
     start(g, G) { Object.assign(G, { at: 1, i: 0, gap: 0.8, th: null, x: me.x }); me.pose('late_shield'); own.pose('late_heave'); own.v.k = 0; },
     update(dt, inp, g, G) {
@@ -134,7 +134,7 @@ function shield(g) {
         }
       } else {
         const T = G.th; T.t += dt; const u = Math.min(1, T.t / T.win), q = spot(T.lane, 2.3);
-        own.b.x = damp(own.x, q.x + 0.9, 8, dt); own.b.z = damp(own.z, q.z, 8, dt); own.b.ry = toward(own.b, spot(T.lane, 0)); own.v.k = u;
+        own.b.x = damp(own.x, q.x + 0.8, 8, dt); own.b.z = damp(own.z, q.z, 8, dt); own.b.ry = toward(own.b, spot(T.lane, 0)); own.v.k = u;
         g.hud.marks = [{ ...spot(T.lane, 0.5), h: 1.6 }];
         if (u >= 1) {
           own.v.hit = 0.01; g.over(0.12, u => { own.v.hit = Math.max(0.01, u); }, 'in'); g.after(0.5, () => { own.v.hit = 0; own.v.k = 0; }); g.hud.marks = null;
@@ -170,7 +170,7 @@ export default {
         g.camera(named(g, 'stagewide', { push: 0.15, sec: 6 })); fadeIn(g, 1.2); yield 2.5;
         yield g.read('Tonight’s programme', 'A dance quintet. For one.', { art: art.programme, sec: 8 });
         g.mark('dance');
-        const over = cam([-0.2, 2.1, 4.6], [0, 1.5, -3], 34, { dof: 0 });
+        const over = cam([-0.2, 2.5, 4.2], [0, 1.6, -4], 28, { dof: 0 });
         yield recital(g, { clock, goal: 'Appreciate Marty’s dance', order: ['left', 'up', 'right', 'down', 'up'], cam: over });
         yield talk(g, 'recital', { 0: ['donny', look('donny', 'me')] });
         donny.look(null);
@@ -183,7 +183,7 @@ export default {
         yield talk(g, 'lead', { ...W, 0: 'front', 3: ['front', act('walter', 'no')] });
         yield talk(g, 'father', { ...W, 0: 'front', 2: [named(g, 'walter', { fov: [32, 26], sec: 0.4 }), () => { glare(true); walter.act('fist', 1.2); }], 3: ['dude', () => glare(false)], 4: 'front' });
         g.mark('hush');
-        yield recital(g, { clock, hush: true, stare: glare, goal: 'Watch the dance and keep Walter quiet', order: ['right', 'left', 'up', 'down', 'right', 'up', 'left', 'down', 'up'], cam: over, say: 'plan', plan: { 2: () => { glare(true); g.sfx('murmur', 0.5); }, 3: () => glare(false) } });
+        yield recital(g, { clock, hush: true, stare: glare, goal: 'Watch the dance and keep Walter quiet', order: ['right', 'left', 'up', 'down', 'right', 'up', 'left', 'down', 'up'], cam: over, say: 'plan', plan: { 2: ['front', () => { glare(true); g.sfx('murmur', 0.5); }], 3: [over, () => glare(false)] } });
         glare(false);
         yield talk(g, 'hush', { 0: ['front', act('me', 'point')] });
         // the finale
@@ -215,7 +215,7 @@ export default {
         me.stand([4.5, -8.2]); walter.stand([3.6, -7.6]).hold('case'); me.face('vette', true); walter.face('vette', true);
         g.camera(cam([-1, 1.2, 1.5], [-2.5, 0.7, -4.3], 40, { to: [-3.5, 1.1, 1.0], sec: 8 }));
         g.mark('vette');
-        yield talk(g, 'vette', { 0: [cam([2.5, 1.1, 1.5], [0, 1.0, -6], 50)], 1: [single('walter', { a: 0.5, d: 2.2 }), act('walter', 'shrug')] });
+        yield talk(g, 'vette', { 0: [cam([2.0, 1.2, 0.8], [-0.5, 1.0, -6], 46)], 1: [() => { me.place([4.6, -7.2]).face('walter', true); walter.face('me', true); }, single('walter', { from: 'me', a: 0.6, d: 2.2, free: true }), act('walter', 'nod')] });
         walter.walk([0.6, -12.8], { speed: 1.3, face: 'door' });
         g.mark('lawn');
         yield roam(g, [
@@ -225,13 +225,13 @@ export default {
         ], { goal: 'Go up to the front door' });
         g.sfx('doorbell'); me.place('door2'); walter.place('door');
         yield 1; g.sfx('door'); g.a('pilar').show();
-        yield talk(g, 'door', { 0: [cam([0.3, 1.9, -13.6], [1.7, 1.75, -16.2], 45), act('walter', 'offerUp')] });
+        yield talk(g, 'door', { 0: [() => { walter.place([2.3, 0.3, -14.6, 0]).face('pilar', true); }, cam([0.6, 1.9, -13.4], [1.7, 1.75, -16.4], 42), act('walter', 'nod')] });
         yield fadeOut(g);
       },
     },
     {
       id: 'house', title: 'The Sellers house', set: 'sellers', look: 'night', inside: 'night', amb: 'room', gfx,
-      opts: { ins: { lampI: 1.15, exp: 1.1 } },
+      opts: { ins: { lampI: 1.0, bakeI: 0.3, exp: 1.0, con: 1.12 } },
       me: ['dude_cardigan', 'in2'], cast: { walter: ['in1', 'idle', { model: 'walter_suit', hold: 'case' }], pilar: ['pilar'], digby: ['lung', 'lie', { fixed: true }], larry: ['hall', 'idle', { hidden: true, look: 'none', mood: 'flat' }] },
       props: { bellows: ['late_bellows', 'bellows'] }, need: ['sheet'],
       *run(g) {
@@ -245,12 +245,12 @@ export default {
         yield talk(g, 'lung', {
           0: [two, look('walter', 'me')],
           *bellow() { walter.look(null); g.camera(named(g, 'lung', { push: 0.15, sec: 3 })); yield 1.8; },
-          1: [cam([0.9, 1.6, 0.9], [0.1, 1.6, 2.6], 40, { dof: 0.5 }), act('walter', 'wave')],
+          1: [cam([0.9, 1.6, 0.9], [0.1, 1.6, 2.6], 40, { dof: 0.5 }), () => { walter.hold(null); g.prop('case', 'case', [-0.2, 2.5, 0.4]); walter.act('wave'); }],
           2: [cam([0.9, 1.6, 1.9], [-0.6, 1.5, 0], 40, { dof: 0.5 }), () => { pilar.act('offerUp'); g.after(2, () => pilar.face('hall')); }],
-          3: [() => { walter.place('visit'); walter.face('lung', true); }, cam([-0.6, 1.3, -1.6], [0.9, 1.6, -1.3], 45)],
+          3: [() => { walter.place('visit'); walter.face('lung', true); }, cam([0.2, 1.35, -2.2], [0.9, 1.6, -1.3], 50)],
         });
         // settle in
-        walter.hold(null); g.prop('case', 'case', [-0.75, 0.42, 1.2, PI / 2]);
+        walter.hold(null); g.prop('case', 'case', [-1.3, 0.0, -0.25, 0.3]);
         walter.sit('sofa1'); me.sit('sofa2', 'sitSlouch'); g.sfx('crinkle', 0.6); g.sfx('squeal', 0.15, 0.5);
         g.camera('deep');
         larry.place([-3.6, -3.1, PI / 2]).show(); pilar.place('hall2');
@@ -289,7 +289,7 @@ export default {
         walter.overlay(null).hold(null); g.sfx('click'); g.sfx('thud', 0.5);
         yield talk(g, 'planb', {
           0: ['walter', pose('walter', 'sitAngry')],
-          1: [() => { g.drop('case'); walter.stand('in1').hold('case').face('larry', true); me.stand([0.4, 2.8]).face('walter', true); }, single('walter', { from: 'larry', a: 0.35, d: 2.2 }), act('walter', 'point')],
+          1: [() => { g.drop('case'); walter.stand('in1').face('larry', true); me.stand([1.3, 4.3]).face('walter', true); }, single('walter', { from: 'larry', a: 0.35, d: 2.2 }), act('walter', 'point')],
         });
         g.sfx('slam'); g.camera('larry'); yield 1.2; yield fadeOut(g, 0.5);
       },
@@ -315,6 +315,7 @@ export default {
         const stand = i => { const [dx, dz] = BLOWS[i][0], p = g.rel(vette, dx, dz), [, at] = BLOWS[i], t = g.rel(vette, at[0] * 0.9, at[2] * 2.2); return { ...p, ry: toward(p, t) }; };
         walter.place(stand(0)); walter.face('window', true); walter.pose('late_heave'); walter.v.k = 0.8;
         g.setMusic('brawl');
+        g.camera(rel(g, walter, [1.2, 1.3, 3.0], [0, 1.4, 0], { fov: 45 }));
         yield talk(g, 's1');
         g.camera('window'); yield 1.4;
         g.mark('smash');
@@ -345,9 +346,9 @@ export default {
           2: [() => { walter.hold(null); own.hold('crowbar'); own.face(car); }, single('neighbor', { from: 'car', a: 0.5, d: 2 })],
         });
         own.run(g.rel(car, 2.6, 2.5)); dude.run(g.rel(car, 1.45, 0));
-        g.camera(rel(g, car, [6.4, 2.5, 1.2], [1.0, 0.9, 0], { fov: 46, dof: 0 }));
+        g.camera(rel(g, car, [5.2, 2.0, -4.6], [1.4, 1.0, 0.2], { fov: 48, dof: 0 }));
         g.say('shield1'); yield 1.8;
-        dude.place(g.rel(car, 1.45, 0, PI / 2), 'idle'); walter.place([5.2, -6.4, 1.2], 'cower');
+        dude.place(g.rel(car, 1.45, 0, PI / 2), 'idle'); walter.place([5.0, -6.8, 1.2], 'cower');
         own.place(g.rel(car, 2.6, 2.5)).face(car, true);
         g.mark('shield');
         yield shield(g);
@@ -367,7 +368,8 @@ export default {
         yield g.press('Take a grim bite', { sec: 6 });
         g.me.act('eat', 1.5); g.sfx('munch', 0.6); yield 2;
         g.a('donny').act('eat', 1.2); g.sfx('munch', 0.6); yield 1;
-        yield talk(g, 'drive');
+        yield talk(g, 'drive', { 0: seatCam('donny') });
+        g.camera('front');
         yield 2.5; yield fadeOut(g, 1.2);
       },
     },
