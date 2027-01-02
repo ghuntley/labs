@@ -150,7 +150,7 @@ export default S.chapter({
       await scene(g, async () => { C.trinity.look(C.neo.eye); C.trinity.emote('smile', 0.6); shot(g, chairCam(g, 0.9, 1.0, 0.6), add(C.trinity.eye, [0, -0.1, 0]), { fov: 34, dur: 3, push: 0.12 }); await g.say('love.8'); }, { keep: true });
 
       const G = await cut(g, 'hotel', 'day', { state: { blood: 1 } }); g.prop('door303').set({ state: 1 });
-      neo = corpse(g); A = trio(g, 9.6); A.forEach(a => { a.turn(0, true); a.pose(null); });
+      neo = corpse(g).emote('focus'); A = trio(g, 9.6); A.forEach(a => { a.turn(0, true); a.pose(null); });
       shot(g, [0.9, 0.8, 3.2], [-0.5, 0.6, 0.8], { fov: 45, tall: { pos: [0.3, 2.2, 4.2], look: [-0.3, 0.3, 0.8] } });
       await holdOn(g, { text: 'Rise', btn: 'Rise', sec: 1.4, action: 'jump' });
       await scene(g, async () => {
