@@ -1,6 +1,7 @@
 """Helpers shared by the sets and props of the `leith` and `mates` acts.
 Furniture is modelled in the current frame, standing on y=0 and facing +Z."""
-import math, random, contextlib, os
+import math, random, contextlib, os, sys
+sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'north'))
 import numpy as np
 from common import *
 from common import room as _room

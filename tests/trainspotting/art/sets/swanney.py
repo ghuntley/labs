@@ -1,163 +1,247 @@
-"""Swanney's room: red carpet, one window painted red, a green door to the back room."""
+"""Swanney's room: a gutted tenement parlour. One corner burns red through a painted window; the rest lies in sickly daylight
+under a ceiling that is letting go. Red carpet, mattresses, a green door to the back room."""
 from _north import *
+import indoors as I
+from indoors import put, pic, AT
+from bake import Bake, tessellate
+
+PAPER, DIST, CEIL = ('n_paper', (.8, .74, .68)), ('n_distemper', (.72, .68, .62)), ('n_flakes', (.8, .76, .7))
+WOOD, SKIRT, COVE = '#a89c80', '#4e5a48', '#9a8c72'
+RX = -1.95  # the red window
+CX0, CZ0, CX1, CZ1 = -1.25, -3.7, 2.85, 2.75  # the carpet
 
 
-def redwin(s, o):
-    """A sash window whose glass has been painted over in red."""
-    x, y, w, h = o['x'], o['y'], o['w'], o['h']
-    u, v = np.meshgrid(np.linspace(0, 1, 7), np.linspace(0, 1, 11))
-    G = np.stack([x - w / 2 + u * w, y + v * h, np.full_like(u, -.16)], -1)
-    k = .75 + .35 * fbm(u * 3, v * 5, 1.3, 3, 4) + .15 * v
-    s.m('glow', '#8a0603'); s.sheet(G, (0, 0, 1), c=s.tint * k[..., None])
-    s.m('paint', '#3a1410'); f = .06; x0, x1 = x - w / 2, x + w / 2
-    s.box(x0, y, -.2, x1, y + f, -.1); s.box(x0, y + h - f, -.2, x1, y + h, -.1); s.box(x0, y, -.2, x0 + f, y + h, -.1); s.box(x1 - f, y, -.2, x1, y + h, -.1)
-    s.box(x0, y + h / 2 - .03, -.2, x1, y + h / 2 + .03, -.1); s.box(x - .015, y, -.18, x + .015, y + h, -.13, bev=-1)
-    for j in (1, 3): s.box(x0, y + h * j / 4 - .015, -.18, x1, y + h * j / 4 + .015, -.13, bev=-1)
-    s.box(x0 - .08, y - .04, -.2, x1 + .08, y + .01, .06)
+def fy(x, z): return .012 if CX0 < x < CX1 and CZ0 < z < CZ1 else 0.
+
+
+def shelving(s, w=.9, y0=1.0, y1=2.5, d=.26, seed=1):
+    """Swanney's stock: bottles on open shelves over a cupboard."""
+    r = random.Random(seed); mat = ('paint', '#5e4a3a')
+    s.m(*mat); s.box(-w / 2, 0, 0, w / 2, y0 - .03, d + .14, skip='bd'); s.box(-w / 2 - .02, y0 - .03, 0, w / 2 + .02, y0, d + .17, skip='b')
+    for i in range(2):
+        x0 = -w / 2 + .05 + i * w / 2; I.fielded(s, x0, .14, x0 + w / 2 - .1, y0 - .1, d + .14)
+        s.m('gold', '#9a8040'); s.ball((i * 2 - 1) * .06, y0 - .25, d + .17, .016, 8); s.m(*mat)
+    s.box(-w / 2, y0, 0, w / 2, y1, .015, skip='b', sub=.4)
+    for sg in (-1, 1): s.box(sg * w / 2 - .015, y0, 0, sg * w / 2 + .015, y1, d, skip='b')
+    s.box(-w / 2 - .03, y1, 0, w / 2 + .03, y1 + .06, d + .04, skip='b')
+    n = 4
+    for j in range(n):
+        y = y0 + j * (y1 - y0) / n
+        if j: s.m(*mat); s.box(-w / 2, y - .022, 0, w / 2, y, d - .01, skip='blr')
+        x = -w / 2 + .07
+        while x < w / 2 - .06:
+            t = r.random()
+            if j == 3 and t < .5: put(s, 'can', x, y, .14, r.uniform(0, 6)); x += .09
+            elif t < .12: I.tumbler(s, x, y, .15); x += .09
+            elif t < .2: put(s, 'soup', x, y, .14, r.uniform(0, 6)); x += .1
+            else:
+                I.glassbottle(s, x, y, r.uniform(.1, .17), r.choice(['#3a2410', '#1e3a1e', '#5a3a14', '#6a6a60', '#2a1a14']), r.uniform(.22, .31), r.uniform(.032, .04), r.choice(['whisky', 'beer1', 'beer2', 'tonic', None]), 8, r.uniform(-.5, .5))
+                x += r.uniform(.085, .12)
+    s.solid(-w / 2, 0, w / 2, d + .14, 2.5)
 
 
 def build():
     Wd, Dp, H = 7.6, 8.6, 3.4
-    red = W(-2.2, 1.3, 2.3, .7, fit='none')
-    ops = {'n': [red, W(.2, 1.3, 2.3, .7), W(2.5, 1.3, 2.3, .7)],
-           's': [D_(1.5, 1.0, 2.3, '#1e6a3a', d=dict(frame='#8a7a50'))],
-           'w': [D_(-2.5, .95, 2.25, '#1f5a48', d=dict(frame='#b8a880'))]}
-    walls = {'n': ('wallpaper4', (.75, .62, .5)), 'e': ('peeling', '#7a6454'), 'w': ('wallpaper2', (.55, .4, .36)), 's': ('peeling', '#6a5a60')}
-    s = interior('swanney', Wd, Dp, H, walls, ('boards', '#7a6450'), ops, 'street', neglect=1.0, ceil=('plaster', '#8a7a62'), cornice=False, skirt='#4a3424',
-                 light=1.2, rng=8, fit=dict(frame='#a89878', cols=2, rows=4), seed=31, reveal=('plaster', '#8a7a68'))
-    cornice(s, '#8a7a62')
-    s.meta['viewY'] = -7; s.meta['sun'] = [28, 200]
-    with s.R_.side('n'):
-        redwin(s, red)
-        # a sheet nailed half across the east window
-        drape(s, 5.6, 6.4, 1.5, 3.05, '#7a6a50', z=.06, sag=.25)
-    s.light(-2.2, 1.8, -3.5, '#ff1a10', 4, 8); s.light(-1.2, 1.4, -2.0, '#ff2a18', 2.5, 6, 'fill')
-    s.effect('shaft', -2.2, 2.0, -4.2, d=[.25, -.45, 1], len=4.5, w=1.0, i=.16, c='#ff2010')
-    s.effect('shaft', .2, 2.2, -4.2, d=[.3, -.5, 1], len=4.5, w=.9, i=.06, c='#ffe8c0')
-    s.effect('glow', -2.2, 1.9, -4.1, s=3.2, i=.35, c='#ff1808')
-    s.effect('motes', .5, 0, -2, r=2.5)
+    red, mid, east = W(RX, 1.25, 2.25, .75, fit='none'), W(.35, 1.25, 2.25, .75, fit='none'), W(2.55, 1.25, 2.25, .75, fit='none')
+    front, back = D_(1.5, .95, 2.25, fit='none'), D_(-2.5, .95, 2.25, fit='none')
+    press = D_(3.1, .9, 2.2, fit='none')
+    ops = {'n': [red, mid, east], 's': [front], 'w': [back], 'e': [press]}
+    walls = {'n': PAPER, 'e': DIST, 'w': PAPER, 's': DIST}
+    s = interior('swanney', Wd, Dp, H, walls, ('boards', '#8a745c'), ops, None, neglect=.9, ceil=CEIL, cornice=False, skirt=None, light=0, seed=31, th=.42, reveal=('paint', WOOD))
+    s.meta['sun'] = [26, 200]; s.meta.pop('view', None)
+    R = s.R_; Bk = Bake(s, bounce=.5, floor=(.03, .0), gamma=.75, gain=(1, 1.1))
+    I.trim(s, R, ops, SKIRT, COVE, rail=(SKIRT, 2.75))
 
-    # the red carpet, laid short of the walls
-    s.m('redcarpet'); ground(s, -3.1, -3.5, 3.2, 3.4, .012, sub=.5)
-    s.m('cloth', '#5a1410')
-    for a in ((-3.12, -3.52, 3.22, -3.48), (-3.12, 3.38, 3.22, 3.42), (-3.12, -3.5, -3.08, 3.4), (3.18, -3.5, 3.22, 3.4)): ground(s, *a, .014)
-    for x, z, r in ((1.2, 1.5, 1.2), (-1.8, -1.2, 1.0), (.3, -1.8, .9), (-1.5, 2.6, 1.1)): spill(s, 'damp', x, z, r, a=.6, y=.016, rot=x)
+    # ---- windows
+    with R.side('n'):
+        I.sashwin(s, red['x'], .75, 1.25, 2.25, .32, '#6a4a3a', 3, 4, ('n_glaze', 'red'), .62)
+        Bk.panel((red['x'], 1.9, .05), (.6, 0, 0), (0, 1.1, 0), 1.6, 1, reach=5.5, lean=((.2, -.35, 1), .5))
+        I.sashwin(s, mid['x'], .75, 1.25, 2.25, .32, WOOD, 3, 4, ('clear', None))
+        Bk.panel((mid['x'], 1.9, .05), (.6, 0, 0), (0, 1.1, 0), 1.3, 0, reach=13, lean=((.15, -.45, 1), .55))
+        Bk.beam((mid['x'], 1.9, .02), (.6, 0, 0), (0, 1.1, 0), (.25, -.62, 1), .32, soft=.07, reach=9)
+        I.sashwin(s, east['x'], .75, 1.25, 2.25, .32, WOOD, 3, 4, ('clear', None), lift=.25)
+        Bk.panel((east['x'] - .2, 1.9, .05), (.4, 0, 0), (0, 1.1, 0), 1.1, 0, reach=13, lean=((-.1, -.45, 1), .55))
+        Bk.beam((east['x'] - .25, 1.9, .02), (.35, 0, 0), (0, 1.1, 0), (.25, -.62, 1), .28, soft=.07, reach=9)
+        I.outside(s, 5.2, 1.0, 6, 16, 9, AT.GLAZE, 'across', 1.25)
+        # a sheet nailed across half the east window
+        I.curtain(s, east['x'] + .05, east['x'] + .85, 3.05, 1.1, .12, 'n_duvet', (.7, .65, .6), .7, 3, .12, 3)
+    # live light for the people in the room
+    s.light(RX + .1, 2.2, -3.8, '#ff2414', 1.6, 6, 'lamp'); s.lights[-1].update(to=[-1.3, .6, -1.4], angle=.9, soft=.9)
+    s.light(.5, 2.3, -3.6, '#d8dcc8', 1.3, 7, 'window'); s.lights[-1].update(to=[.9, .2, -.6], angle=.8, soft=.8)
+    s.effect('motes', .8, 0, -2.2, r=1.8)
+    s.effect('shaft', .35, 1.9, -4.3, d=[.25, -.62, 1], len=6, w=1.0, h=1.05, i=.03, c='#e8e4cc', shape='hazy', free=1)
+    s.effect('shaft', RX, 1.9, -4.3, d=[.2, -.4, 1], len=4, w=1.0, h=1.05, i=.05, c='#ff2010', shape='hazy', free=1)
 
-    # ceiling coming away, a dead paper lantern
-    peel(s, -3, 3, H, 14, '#8a7a62', 3, -3.8, 3.5)
-    s.m('plaster', '#8a7a62'); s.lathe([(.45, H), (.4, H - .04), (.2, H - .06), (.08, H - .1)], 16)
-    shade(s, 0, 2.55, 0, H - .1, '#3a2410', .35, 6, '#ff9a50', 'ball', .18)
-    wire(s, (-3.8, 3.0, 1), (0, 3.3, 0), .35); wire(s, (0, 3.3, 0), (3.8, 2.9, -1.5), .4)
+    # ---- doors
+    with R.side('s'): I.doorway(s, front['x'], .95, 2.25, '#2c5a3c', '#8a8068')
+    with R.side('e'): I.doorway(s, press['x'], .9, 2.2, '#3a3e44', '#7e7460')
+    with R.side('w'):
+        I.doorway(s, back['x'], .95, 2.25, '#1f5a50', '#7a9a78')
+        I.switch2(s, back['x'] + .72, 1.3)
 
-    # Swanney's corner: shelves in the alcove, a cluttered sideboard
-    with wallat(s, 'w', -3.75):
-        with s.at(0, 0, .17): shelfunit(s, .9, 2.3, .3, 6, ('paint', '#6a2a20'), ['bottles', 'bits', 'glasses', 'bottles', 'bits', 'books'])
-    with wallat(s, 'n', -2.2):
-        with s.at(0, 0, .3):
-            cabinet(s, 1.3, .62, .45, ('paint', '#7a3a20'), 2)
-            fizzy(s, -.45, .645, 0, '#d87a10'); fizzy(s, -.3, .645, .08, '#3a1a10', label='#c02020'); mug(s, .4, .645, .05, '#c8c0a0'); ashtray(s, .1, .645, .05)
-            s.m('gloss', '#8a1a14'); rc(s, .3, .645, -.1, .26, .12, .16, .01)  # the cash tin
-            s.m('gold', '#b09040'); s.cbox(.3, .7, -.018, .04, .03, .01, bev=-1)
-    with wallat(s, 'n', -1.0): switch(s, 0, 1.3, '#b8a888'); stain(s, 'damp', 0, 2.6, .8, 1.2, .7)
-    with wallat(s, 'n', 1.35):
-        with s.at(0, 0, .25): radiator(s, .8, .6, '#a89a80')
-    with wallat(s, 'n', .2):
-        can(s, -.3, .71, -.05); bottle(s, .35, .71, -.05, '#1e3a1a'); ashtray(s, .05, .71, -.06)
+    # ---- the carpet, cut short of the walls and curling at one corner
+    u, v = np.meshgrid(np.linspace(0, 1, 25), np.linspace(0, 1, 27))
+    x0, z0, x1, z1 = CX0, CZ0, CX1, CZ1
+    X, Z = x0 + u * (x1 - x0) + .02 * np.sin(v * 20), z0 + v * (z1 - z0) + .02 * np.sin(u * 17)
+    curl = np.clip((u - .88) * 8, 0, 1) * np.clip((v - .9) * 10, 0, 1)
+    Y = .012 + .004 * np.sin(u * 9 + v * 5) + curl * .05
+    wear = .7 + .4 * fbm(X, Z, .8, 3, 4) - .2 * np.exp(-((X - .6) ** 2 + (Z - 1) ** 2) / 2)
+    s.m('n_carpet', '#6e2c24'); s.sheet(np.stack([X, Y, Z], -1), (0, 1, 0), np.stack([X, Z], -1), s.tint * wear[..., None])
+    s.m('cloth', '#3a1612')
+    for a, b in (((x0, z0), (x1, z0)), ((x0, z1), (x1 - .6, z1)), ((x0, z0), (x0, z1)), ((x1, z0), (x1, z1 - .6))): s.rod((a[0], .01, a[1]), (b[0], .01, b[1]), .01, 4, caps=False)
+    for x, z, q in ((1.1, 1.9, 1.0), (-.5, -1.3, .9), (.9, -1.9, .7), (-.4, 1.6, .8)): spill(s, 'spill', x, z, q, a=.55, y=.024, rot=x)
 
-    # the back door, shut, a draught excluder along its foot
-    with wallat(s, 'w', -2.5):
-        s.m('cloth', '#8a6a8a'); s.rod((-.45, .05, .08), (.45, .05, .08), .05, 8)
-        s.m('matte', '#e8d8e0'); flat(s, -.12, 1.5, .12, 1.68, -.07)
-        s.m('matte', '#c06080'); disc(s, 0, 1.59, -.068, .05, 10)
+    # ---- ceiling
+    I.rose(s, 0, H, 0, .42, COVE); I.lantern(s, 0, 2.72, 0, H - .08, .2, '#5a6a58')
+    I.flakes(s, -3.2, -3.8, 3.2, 3.8, H, 14, 3, ('plaster', '#8e826c'), ('matte', '#6a5e4e'), 1.5)
+    I.flakes(s, -.5, -3.6, 2.5, -1.5, H, 7, 8, ('plaster', '#8e826c'), ('matte', '#6a5e4e'), 1.7)
+    I.cable(s, [(-3.8, 3.05, 1.2), (-1.8, 3.36, .6), (0, 3.33, 0)], .007, sag=.08); I.cable(s, [(0, 3.33, 0), (1.6, 3.37, -.8), (3.8, 3.0, -1.6)], .007, sag=.1)
+    I.cable(s, [(-3.3, 3.3, -4.2), (-1, 3.3, -4.2), (1.4, 3.3, -4.2), (3.7, 3.1, -3.5)], .008, '#8a8478', .06)
 
-    # fireplace on the west wall with a two-bar fire
+    # ---- Swanney's corner
+    with wallat(s, 'n', -3.25): shelving(s, .85, .95, 2.45)
+    with wallat(s, 'n', RX):
+        with s.at(0, 0, .27):
+            s.m('paint', '#5a2e22'); s.box(-.6, .08, -.22, .6, .66, .22); s.box(-.63, .66, -.24, .63, .69, .25)
+            for i in range(3): I.fielded(s, -.56 + i * .38, .14, -.24 + i * .38, .6, .22, .01, .03)
+            s.m('wood', '#2a1a12')
+            for sx in (-1, 1):
+                for sz in (-1, 1): s.cyl(sx * .55, 0, sz * .18, .02, .08, 6, .03)
+            s.solid(-.6, -.22, .6, .22, .7)
+            I.fizzy(s, -.45, .69, .05); I.fizzy(s, -.3, .69, -.08, '#3a1a10', .4, '#c02020'); I.cashtin(s, .25, .69, -.05, .2)
+            put(s, 'ashtray', -.05, .69, .08); put(s, 'cigs', .08, .69, .12, .5); I.mug(s, .48, .69, .1, '#b8b098', 2); put(s, 'can2', .5, .69, -.1)
+            I.sheetpaper(s, -.15, .69, -.1, .15, .2, .3, 'letter')
+    with wallat(s, 'n', -.8):
+        with s.at(0, 1.75, 0, rz=.06): pic(s, AT.DEN, 'scrawl', -.16, -.07, .16, .07, .006)
+        I.socket2(s, 0, .35, plug=True); stain(s, 'damp', 0, 2.4, .7, .6, .6)
+    with wallat(s, 'n', 1.45):
+        with s.at(0, 0, .14): I.columnrad(s, .6, .7)
+    with wallat(s, 'n', .35):
+        put(s, 'can', -.35, .754, -.1); put(s, 'bottle', .4, .754, -.12); put(s, 'ashtray', .1, .754, -.12); put(s, 'bottle2', .3, .754, -.05)
+    # red light held in the corner
+    Bk.bulb((RX + .3, 2.6, -3.3), .4, 1, .3, reach=4)
+
+    # ---- the chimney breast
     with wallat(s, 'w', -.9):
-        s.m('wallpaper2', (.55, .4, .36)); s.box(-1.0, 0, 0, 1.0, H, .3, skip='bdt'); s.solid(-1, 0, 1, .3, 3)
-        with s.at(0, 0, .3):
-            fireplace(s, 'wood', False, '#4a2c20', 1.5)
-            with s.at(0, .03, .3): efire(s)
-            s.light(0, .5, .9, '#ff6a30', 1.0, 4.5, 'fire')
-            for i, x in enumerate((-.6, -.45, .5)): can(s, x, 1.21, .15)
-            bottle(s, .65, 1.21, .15); mug(s, -.2, 1.21, .15, '#3a6a8a')
-            poster(s, .1, 1.9, .6, .85, 'film', 4, .04, ('#1a1410', '#c8a040', '#8a1a14'), fade=.5)
-        stain(s, 'soot', 0, 1.6, 1.2, .8, .5, .31)
+        I.breast(s, 1.9, .28, H, PAPER, SKIRT, COVE)
+        with s.at(0, 0, .28):
+            I.surround(s, 1.45, 1.22, ('paint', '#3e2e26'))
+            with s.at(0, .035, .34): I.barfire(s, True)
+            s.light(0, .45, .8, '#ff6a30', .5, 3.5, 'fire'); Bk.bulb((0, .4, .6), .25, 1, .1, reach=3)
+            for i, x in enumerate((-.62, -.5, .55)): put(s, ['can', 'can3', 'can2'][i], x, 1.22, .14, i)
+            put(s, 'bottle', .66, 1.22, .12); put(s, 'n_alarm', .3, 1.22, .14, .3); I.mug(s, -.3, 1.22, .14, '#3a5a6a', 1)
+            put(s, 'n_mirror', 0, 1.5, .02, 0, 1.25)
+            I.flap(s, .7, 2.9, .4, .7, .5, 2, mat=PAPER)
+    with wallat(s, 'w', -3.5):
+        put(s, 'n_shelf', 0, 0, .22, 0, 1, solid=True); put(s, 'n_books', 0, 1.13, .2, 0, .85)
+        put(s, 'whisky', -.1, .75, .2); put(s, 'tonic', .08, .75, .22); put(s, 'videos', 0, .45, .2, 0, .55)
+        I.flap(s, .1, 2.7, .45, .8, .5, 9, mat=PAPER); stain(s, 'damp', 0, 1.9, .8, .9, .7)
+    with wallat(s, 'w', 2.9):
+        put(s, 'n_dresser', 0, 0, .38, 0, .95, solid=True)
+        put(s, 'n_kettle', -.2, 1.11, .45); put(s, 'soup', .2, 1.11, .5); put(s, 'soup', .3, 1.11, .42, 1); I.mug(s, .1, 1.11, .55, '#a89a80')
+        for i in range(4): I.glassbottle(s, -.3 + i * .12, 1.51, .22, ['#2a3a1a', '#3a2410'][i % 2], .24, .035, 'beer1', 8)
+        put(s, 'n_books', .1, 1.8, .22, 0, .9)
+        I.flap(s, -.9, 2.6, .5, .9, .6, 5, mat=PAPER); stain(s, 'damp', -1.1, 1.6, 1.0, 1.2, .7)
 
-    # the turquoise sofa on the east wall
-    with s.at(3.3, 0, -.75, ry=W_):
-        sofa(s, 2.0, '#1f8a90', 'velvet', 3, True)
-        cushion(s, -.6, .45, -.05, .45, .16, .45, '#c8a030', rx=.9, ry=.3)
-        cloth_over(s, .2, -.3, .8, .5, .5, '#6a3a5a', 'cloth', 5, .03, drop=.3)
+    # ---- the settee
+    put(s, 'n_settee', 3.33, 0, -.85, W_, .86); s.solid(2.95, -2.0, 3.8, .3, .8)
     A(s, 'sofa', 3.2, -1.05, ry=W_)
-    with wallat(s, 'e', -.75):
-        poster(s, -.5, 1.9, .7, 1.0, 'sun', 2, -.03, ('#2a1a3a', '#e06a20', '#e8c040'), fade=.55); poster(s, .6, 1.8, .5, .7, 'gig', 7, .05, fade=.55)
-        stain(s, 'drip', 1.4, 2.5, 1.0, 1.6, .8)
-    with s.at(3.4, 0, 1.2, ry=W_):
-        cabinet(s, .8, .5, .45, ('wood', '#6a4a30'), 2)
-        with s.at(-.12, .525, 0): tv(s, .5, None, aerial=True)
-        for i in range(4): vhs(s, .3, .525 + i * .027, .1, 1.5 + i * .1)
-    # mattress under the east window side, and another in the south-west
-    x, z, r = P_('swanney', 'f0')
-    with s.at(x, .012, z, ry=r): mattress(s, 1.0, 1.95, .13, '#b8a888', '#4a5a3a', '#c8bca0', 3)
-    x, z, r = P_('swanney', 'f2')
-    with s.at(x - .2, .012, z, ry=r): mattress(s, 1.25, 1.95, .13, '#a89c88', '#7a4a2a', '#b8b0a0', 8, 'tweed')
-    A(s, 'mattress', x - .2, z, ry=r)
-    # cushions
-    x, z, r = P_('swanney', 'cushion')
-    with s.at(x, .012, z, ry=r):
-        cushion(s, 0, 0, -.05, .8, .16, .75, '#1a7a7a'); cushion(s, .05, .12, -.5, .75, .26, .5, '#146468', rx=1.0)
-    x, z, r = P_('swanney', 'f1')
-    with s.at(x, .012, z, ry=r):
-        cushion(s, 0, 0, 0, .7, .15, .7, '#8a6a2a'); cushion(s, 0, .1, -.42, .7, .24, .5, '#8a3a2a', rx=1.0)
-    x, z, r = P_('swanney', 'f3')
-    with s.at(x, .012, z, ry=r):
-        s.m('cloth', '#5a4a7a'); heapof(s, 0, .22, -.5, .85, .5, .6, seed=4, sq=.9); cushion(s, 0, 0, 0, .7, .12, .7, '#6a5a8a')
-    x, z, r = P_('swanney', 'f4')
-    with s.at(x, .012, z, ry=r):
-        cushion(s, 0, 0, 0, .7, .13, .7, '#a84a2a'); cushion(s, 0, .1, -.45, .7, .24, .5, '#3a5a44', rx=1.0)
-    x, z, r = P_('swanney', 'f5')
-    with s.at(x, .012, z, ry=r): cushion(s, 0, 0, 0, .65, .1, .65, '#8a7a48', ry=.4)
+    with s.at(3.33, 0, -.85, ry=W_):
+        I.cushion(s, -.62, .54, -.12, .46, .16, .44, '#7a6034', 'velvet', 1.0, .3, .1, 3)
+        I.blanket(s, .9, 1.0, [(-.8, 0, -.2, .8, .47, .3), (-.8, 0, -.38, .8, .85, -.22)], (.5, -.05), .4, 'n_check', (.6, .56, .52), 4, .7)
+    with wallat(s, 'e', -.85):
+        with s.at(-.1, 1.35, 0): I.overmantel(s, 1.5, .85)
+        stain(s, 'drip', 1.2, 2.2, 1.0, 1.0, .7); stain(s, 'crack', -1.6, 2.0, 1.2, 1.2, .7); I.flap(s, .9, 2.72, .5, .8, .5, 14, mat=DIST)
+    # television in the north-east corner, facing in
+    with s.at(3.4, 0, -3.8, ry=-.8):
+        put(s, 'n_bedside', 0, 0, 0, 0, 1, solid=True); put(s, 'bigtv', 0, .62, 0, 0, .85)
+        s.m('chrome', '#999999'); s.rod((0, 1.05, -.05), (.22, 1.45, -.1), .004, 4); s.rod((0, 1.05, -.05), (-.2, 1.4, -.1), .004, 4)
+        for i in range(5): put(s, 'vhs' if i % 2 else 'vhscase', .42, i * .028, .1, i * .4)
+    # a row of odd chairs
+    with wallat(s, 'e', 1.55):
+        for i, (x, k, t) in enumerate(((-.62, 'n_schoolchair', '#b89898'), (0, 'n_chair', None), (.62, 'n_schoolchair', '#90a8b0'))): put(s, k, x, 0, .36, (i - 1) * .12, .95, tint=t)
+        s.solid(-.9, 0, .9, .58, .9)
+        stain(s, 'stain', .2, 1.9, 1.2, 1.2, .5); I.cable(s, [(.9, 3.1, .02), (.95, 2.2, .03), (.9, 1.0, .02), (.8, .4, .02)], .007, '#8a8478', .02)
+
+    # ---- mattresses
+    x, z, a = P_('swanney', 'f0')
+    with s.at(x, .008, z, ry=a):
+        I.tick(s, 1.0, 1.95, .14, 3)
+        I.cushion(s, 0, .13, -.72, .62, .13, .4, '#9a907a', ry=.1, seed=2, press=.3)
+        I.blanket(s, 1.1, .8, [(-.5, 0, -.97, .5, .13, .97)], (.4, .7), .5, 'n_duvet', (.6, .58, .55), 5, .6)
+    x, z, a = P_('swanney', 'f2')
+    with s.at(x - .2, .008, z, ry=a):
+        I.tick(s, 1.25, 1.95, .14, 8, 'mattress', (.8, .75, .68), (1, 1, 0, 0))
+        I.cushion(s, -.25, .13, -.72, .6, .13, .4, '#8e8676', ry=-.15, seed=5, press=.3); I.cushion(s, .35, .13, -.7, .55, .12, .38, '#7a6a5c', ry=.3, seed=6, press=.2)
+        I.blanket(s, 1.3, .9, [(-.62, 0, -.97, .62, .13, .97)], (-.3, .8), -.3, 'n_check', (.6, .58, .55), 9, .6)
+    A(s, 'mattress', x - .2, z, ry=a)
+
+    # ---- cushions to sit on
+    def nest(k, c1, c2, m1='velvet', m2='cloth', seed=0):
+        x, z, a = P_('swanney', k)
+        with s.at(x, fy(x, z), z, ry=a):
+            I.cushion(s, 0, 0, 0, .74, .15, .72, c1, m1, ry=.2, seed=seed, press=.5)
+            I.cushion(s, .03, .1, -.5, .68, .24, .56, c2, m2, .8, .15, .08, seed + 1, .25)
+    nest('f1', '#6a5634', '#5e3a2e', 'tweed', 'cloth', 3)
+    nest('f4', '#6e4432', '#3c4c40', 'cloth', 'velvet', 5)
+    nest('f3', '#4a4250', '#6a645a', 'tweed', 'n_check', 6)
+    # a spare cushion thrown down by the settee
+    I.cushion(s, 2.5, .012, -1.3, .52, .16, .52, '#2e6264', 'velvet', ry=.6, seed=1)
 
     # a crate for a table
-    with s.at(1.5, .012, -1.3, ry=.3):
-        crate(s, '#8a2a20'); s.m('plywood'); s.cbox(0, .3, 0, .55, .02, .45)
-        ashtray(s, 0, .32, 0); can(s, .15, .32, .1); can(s, -.15, .32, -.1); mug(s, -.12, .32, .12, '#a83a2a'); cigs(s, .12, .32, -.1, .4)
+    with s.at(1.55, .012, -1.3, ry=.3):
+        put(s, 'n_crate', 0, 0, 0); s.m('plywood', '#8a7458'); s.cbox(0, .25, 0, .6, .018, .48)
+        put(s, 'ashtray', 0, .268, 0); put(s, 'can', .18, .268, .12); put(s, 'can3', -.18, .268, -.12, 2); I.mug(s, -.14, .268, .12, '#8a3a2a', 1); put(s, 'cigs', .14, .268, -.12, .4)
+        I.butts(s, .3, 0, .3, .3, 8)
 
-    # the telephone on the floor by the south wall
+    # the dead telephone
     with s.at(-2.6, 0, 3.75, ry=2.6):
-        crate(s, '#2a4a8a'); s.m('plywood'); s.cbox(0, .3, 0, .46, .02, .36)
-        with s.at(0, .32, 0): phone(s, '#b8a888')
-    floorwire(s, [(-2.6, 3.9), (-2.9, 4.2), (-3.4, 4.25), (-3.7, 3.6)])
+        put(s, 'n_stool', 0, 0, 0, 0, .75); put(s, 'phone', 0, .435, 0, 0)
+    I.flex(s, [(-2.6, 3.9), (-2.9, 4.2), (-3.4, 4.25), (-3.7, 3.9)])
     A(s, 'phone', -2.3, 3.2, -2.6, 3.75)
 
-    # chalk on the green panel inside the front door
-    with wallat(s, 's', 0):
-        s.m('paint', '#1c5a50'); s.box(-.85, .5, 0, .85, 2.1, .03, skip='b')
-        s.m('paint', '#3a9a4a'); s.box(-.92, .43, 0, .92, .5, .05, skip='b'); s.box(-.92, 2.1, 0, .92, 2.17, .05, skip='b')
-        for k in (-1, 1): s.box(k * .885 - .035, .5, 0, k * .885 + .035, 2.1, .05, skip='b', bev=-1)
-        s.m('matte', '#c8d8d0')
-        letters(s, 'WELCOME TO', 0, 1.55, .17, .034, .018, .12, .1, seed=1); letters(s, "MOTHER", 0, 1.2, .22, .034, .022, .12, .1, seed=2); letters(s, "SUPERIOR'S", 0, .85, .17, .034, .018, .12, .1, seed=3)
+    # ---- the chalk wall inside the front door
+    with wallat(s, 's', -.05):
+        # one stretch of wall painted green between the door and a pier
+        u, v = np.meshgrid(np.linspace(0, 1, 9), np.linspace(0, 1, 11))
+        s.m('n_den', 1.0); s.sheet(np.stack([-.95 + u * 1.9, .22 + v * 2.53, np.full_like(u, .006)], -1), (0, 0, 1), I.uvmap(AT.DEN, 'chalk', u, v))
+        s.m('paint', '#2f6a40'); I.run(s, -.95, .95, I.SKIRT, 0, .008)
+        with s.at(.95, 0, 0):
+            s.m(*DIST); s.box(0, 0, 0, .3, H, .16, skip='bdt'); s.m('paint', SKIRT); I.run(s, 0, .3, I.SKIRT, 0, .16)
+            s.m('plaster', COVE); I.run(s, 0, .3, I.COVE, H - .24, .16)
+            with s.at(0, 0, 0, ry=-PI / 2): s.m('paint', SKIRT); I.run(s, 0, .16, I.SKIRT)
+            s.solid(0, 0, .3, .16, 3)
+        with s.at(0, 0, .008): I.socket2(s, -.72, .45)
     A(s, 'chalk', 0, 3.1, ry=0)
+    Bk.bulb((-.3, 2.4, 2.4), 1.0, 0, .3, to=(0, 1.3, 4.3), cone=.7, reach=4)
     with wallat(s, 's', -2.2):
-        wallpeel(s, 0, 1.8, .9, 1.2, '#8a7a8a', ('plaster', '#7a6a58'), 2); wallpeel(s, .9, .9, .5, .6, '#8a7a8a', ('plaster', '#7a6a58'), 5)
-        s.prop('coatrack', 0, 0, .05, 0, solid=False)
+        stain(s, 'mould', .6, 2.3, 1.0, .8, .6)
+        # coats on hooks
+        s.m('wood', '#4a3424'); s.box(-.6, 1.7, 0, .2, 1.8, .025, skip='b')
+        for i, c in enumerate(('#3a3a30', '#5a2a22')):
+            I.curtain(s, -.55 + i * .4, -.25 + i * .4, 1.75, .95 + i * .1, .1, 'tweed', c, .45, 20 + i, .05, 2)
     with wallat(s, 's', 3.0):
-        s.m('matte', '#3a3a3a'); s.box(-.2, 1.6, 0, .2, 2.1, .15, skip='b'); s.m('gloss', '#888880'); flat(s, -.1, 1.85, .1, 1.95, .152)  # the meter
-        pipe(s, [(.1, 2.1, .05), (.1, H, .05)], .015, '#222222', 'matte')
-    with wallat(s, 'w', 2.6):
-        stain(s, 'damp', 0, 2.4, 1.6, 1.4, .8); poster(s, .3, 1.5, .45, .6, 'stripes', 9, -.06, fade=.5)
-    with wallat(s, 'e', 2.7):
-        wallpeel(s, 0, 2.0, 1.0, 1.3, '#9a7a68', ('plaster', '#6a5a50'), 7)
-        with s.at(0, 0, .25): drawers(s, 1.0, .85, .45, 3, ('paint', '#8a7a50'), out=(1,))
-        with s.at(-.2, .88, .25): tablelamp(s, '#8a2a14', '#3a4a3a')
-        s.light(-.2, 1.4, .7, '#ff5a30', .9, 5)
-        fizzy(s, .3, .88, .25, '#a8c0c8', cap='#2a5a9a')
-    A(s, 'redwin', -1.5, -3.0, -2.2, -4.3)
+        s.m('matte', '#2a2a2a'); I.SH.rc(s, 0, 1.7, .08, .3, .4, .16, .02)  # the meter
+        s.m('gloss', '#8a8a80'); flat(s, -.09, 1.92, .09, 2.0, .162); s.m('plastic', '#b8b0a0'); s.box(-.15, 2.2, 0, .15, 2.4, .1, skip='b')
+        for q in (-.08, 0, .08): I.cable(s, [(q, 2.1, .05), (q, 2.2, .05)], .01)
+        I.cable(s, [(.05, 2.4, .03), (.05, H - .2, .03)], .012, '#8a8478'); I.cable(s, [(0, 1.7, .05), (.02, .3, .04)], .014, '#333333')
+    A(s, 'redwin', -1.5, -3.0, RX, -4.3)
 
-    heap(s, 2.9, 0, 3.7, .8, .3, .6, seed=3); heap(s, -3.4, 0, 2.1, .6, .25, .6, ('#4a4a3a', '#7a6a5a'), 5)
-    binbag(s, 3.4, 0, -3.9); binbag(s, 3.0, 0, -4.0, .8); carton(s, -3.4, 0, 3.9, .5, .4, .4, .3)
-    with s.at(-3.3, 0, 2.9, ry=E + .3): stackchair(s, '#a84a2a')
-    keep_ = [(v[0], v[1], .75) for v in PLAN['swanney']['a'].values()]
-    litter(s, -3.5, -4, 3.5, 4, 46, ('can', 'can', 'bottle', 'paper', 'crisps', 'take', 'news', 'fizzy', 'mug', 'pizza'), .012, keep_)
-    litter(s, -3.7, -4.2, 3.7, -3.6, 10, ('can', 'bottle', 'fizzy'))
-    grime(s, .8, seed=3); wash(s, (-2.2, 1.7, -4.0), '#ff2010', 4.6, .75)
+    # ---- the rest of the squalor
+    with s.at(2.7, 0, 3.95): I.washing(s, seed=3)
+    with s.at(-3.4, 0, 1.95): I.washing(s, (('cloth', '#4a4a3a'), ('n_duvet', (.7, .7, .7))), .3, .14, 5)
+    put(s, 'n_binbag', 3.45, 0, -2.5, 2.5, .9); put(s, 'n_binbag', -3.45, 0, 3.95, 1)
+    put(s, 'n_carton', 2.75, 0, -4.0, 1.4, .9)
+    put(s, 'carrier', 2.2, 0, -4.05, .4); put(s, 'sportsbag', -1.6, 0, 3.95, .3, .8)
+    put(s, 'empties', -.95, 0, -4.0, .5); put(s, 'empties', 3.5, 0, 3.95, 2)
+    keep_ = [(v[0], v[1], .7) for v in PLAN['swanney']['a'].values()] + [(.2, 1.2, 1.1), (1.5, 3.6, .8), (-3.2, -2.5, .8)]
+    K = ('can', 'can2', 'can3', 'bottle', 'bottle2', 'crisps', 'paper', 'news', 'take', 'fizz', 'mug', 'fizzy')
+    for i, (x, z, q, n) in enumerate(((1.6, -3.85, .5, 5), (-.6, -3.9, .4, 3), (3.4, -3.0, .3, 3), (2.2, 3.3, .4, 4), (-2.9, 2.3, .3, 3), (1.9, -.6, .4, 3), (-1.9, -.3, .4, 3), (-.4, 3.8, .4, 4), (-2.9, -3.6, .25, 3))):
+        I.scatter(s, x, z, q, n, K, fy(x, z), i, keep_)
+    I.chips(s, -3.2, -3.3, .25, 12, 2); I.chips(s, 3.3, 2.5, .2, 10, 3)
+
+    tessellate(s, .4)
+    grime(s, .7, {'n_paper', 'n_distemper', 'n_flakes', 'boards', 'n_carpet', 'paint', 'plaster'}, seed=3)
+    wash(s, (RX, 1.8, -4.1), '#ff3020', 2.8, .25, skip=('glow', 'pane', 'clear', 'decal', 'decal2', 'lamp', 'window', 'n_glaze'))
+    Bk.install()
     return planned(s)
