@@ -40,7 +40,7 @@ test('sparring pairs two players and referees a round', async t => {
   const a = await seat(app, SPAR), b = await seat(app, SPAR);
   await a.put(st()); await b.put(st());
   const w = await until(a, w => w.ph === 1); wait(app, NET.readyMs); await until(a, w => w.ph === 2);
-  for (let n = 1; n <= 8; n++) { await a.put(st({ r: w.r, n, h: [0, 250] })); wait(app, 1000); }
+  for (let n = 1; n <= 12; n++) { await a.put(st({ r: w.r, n, h: [0, 160] })); wait(app, 2000); }
   const end = await until(b, w => w.ph === 3); assert.equal(end.win, a.id); assert.equal(end.seats[b.id].hp, 0);
   await b.leave(); await until(a, w => w.ph === 0); await a.leave();
 });
@@ -50,7 +50,8 @@ test('siege shares a wave', async t => {
   const a = await seat(app, SIEGE), b = await seat(app, SIEGE);
   await a.put(st()); await b.put(st());
   const w = await until(b, w => w.ph === 1); assert.equal(w.foes.length, waveSize(0, 2));
-  await a.put(st({ r: w.r, n: 1, h: [0, 1000, 1, 1000, 2, 1000] })); await b.put(st({ r: w.r, n: 1, h: [3, 1000, 4, 1000] }));
+  const all = w.foes.map((_, i) => [i, 1000]);
+  await a.put(st({ r: w.r, n: 1, h: all.slice(0, 4).flat() })); await b.put(st({ r: w.r, n: 1, h: all.slice(4).flat() }));
   await until(a, w => w.ph === 2); wait(app, NET.breakMs); await until(b, w => w.wave === 1 && w.ph === 1);
   await a.leave(); await b.leave();
 });
