@@ -426,3 +426,19 @@ def band_on(G, C, N, w, col, mat='gold', th=0.003, weigh=True, add=True):
     m.paint(col, mat)
     if G is not None and add: G.add(m, weigh=weigh)
     return m
+
+
+def edge_trim(G, o, w, col, mat='gold', pick=None, off=0.012, th=0.003, n=120, inset=0.45, smooth_it=20):
+    """Bands following the open edges of garment `o` that satisfy pick(points)."""
+    from scipy.spatial import cKDTree
+    o = o.meta.get('open', o); tr = cKDTree(o.v); out = []; N0 = o.n
+    sm = lambda X, it: [X := 0.5 * X + 0.25 * (np.roll(X, 1, 0) + np.roll(X, -1, 0)) for _ in range(it)][-1]
+    for L in loops(o.f):
+        P = o.v[L]
+        if len(L) < 8 or (pick is not None and not pick(P)): continue
+        Q = resample(np.concatenate([sm(P, smooth_it), unit(sm(N0[L], smooth_it))], 1), n, True); C, N = Q[:, :3], unit(Q[:, 3:])
+        T = unit(np.roll(C, -1, 0) - np.roll(C, 1, 0)); X = unit(np.cross(N, T))
+        sgn = 1 if tr.query(C + X * w)[0].mean() < tr.query(C - X * w)[0].mean() else -1
+        C = G.sc.proj(C + X * sgn * w * inset, off, it=10); C = sm(C, 8); N = unit(sm(G.sc.n(C, 0.015 * G.k), 8))
+        out.append(band_on(G, np.concatenate([C, C[:1]]), np.concatenate([N, N[:1]]), w, col, mat, th))
+    return out

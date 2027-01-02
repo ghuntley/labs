@@ -300,3 +300,60 @@ def pulled(S, line, to, thick, col, n=64, rows=20, ridge=0.002, nr=24, seed=0, s
     m.a['ao'] = np.concatenate([(1 - 0.3 * sstep(0.8, 1, T) - 0.3 * (1 - sstep(0, 0.2, T)) - 0.12 * np.clip(-w, 0, 1)).ravel(), [0.7]])
     m.meta['grid'] = P
     return m
+
+
+def bob(S, length, col, open_=0.75, fringe=0.25, thick=0.015, flare=0.0, curl=0.0, n=64, rows=22, ridge=0.002, nr=28, seed=0, mat='hair', wave=0.0, jag=0.0, soft=0.25, inner=True, back=None, puff=0.0):
+    """Hair falling from the crown. length(az)->y of the ends (head space). In front (|az|<open_) it stops at elevation `fringe`.
+    flare pushes the ends out; curl tucks them in."""
+    az = -math.pi + (np.arange(n) + 0.5) / n * TAU
+    a = np.abs(az); fr = 1 - sstep(open_ - soft * 0.5, open_ + soft * 0.5, a)
+    rng = np.random.default_rng(seed)
+    end = np.array([length(x) if callable(length) else length for x in az]) + jag * rng.uniform(-1, 1, n)
+    t = np.linspace(0, 1, rows)
+    # equator radius per column
+    D0 = S.dir(az, np.full(n, 0.15)); r0 = S.rad(D0)
+    from scipy import ndimage
+    r0 = ndimage.uniform_filter1d(r0, 5, mode='wrap')
+    P = np.zeros((rows, n, 3)); 
+    th_ = (lambda T: thick(az[None], T)) if callable(thick) else (lambda T: thick + 0 * T)
+    T = t[:, None] * np.ones(n)
+    # hanging columns: over the dome then straight down
+    ytop = S.c[1] + S.rad(np.array([[0, 1.0, 0]]))[0]
+    dome = 0.45
+    for i, tt in enumerate(t):
+        # dome part
+        u = min(tt / dome, 1); el = 1.5 + (0.15 - 1.5) * u
+        D = S.dir(az, np.full(n, el)); r = S.rad(D)
+        thk = th_(T[i:i + 1])[0]
+        if tt <= dome: Q = S.c + D * (r + thk + puff * math.sin(math.pi * u * 0.5))[:, None]
+        else:
+            v = (tt - dome) / (1 - dome); y0 = S.c[1] + math.sin(0.15) * r0
+            rr = r0 * math.cos(0.15) + thk + puff * (1 - v * 0.5) + flare * v ** 1.6 - curl * sstep(0.8, 1, v) ** 2 + wave * np.sin(v * 9 + az * 3)
+            y = y0 + (end - y0) * v
+            Q = np.stack([S.c[0] + np.sin(az) * rr, y, S.c[2] + np.cos(az) * rr], 1)
+            # stay outside the head
+            d = S.sc.d(Q); push = d < thk * 0.6
+            if push.any(): Q[push] += S.sc.n(Q[push]) * (thk[push] * 0.6 - d[push])[:, None]
+        # fringe columns
+        el2 = 1.5 + (fringe - 1.5) * tt; D2 = S.dir(az, np.full(n, el2)); Q2 = S.c + D2 * (S.rad(D2) + thk * (1 - 0.5 * sstep(0.8, 1, tt)))[:, None]
+        P[i] = mix(Q, Q2, fr[:, None])
+    P = ndimage.uniform_filter1d(P, 3, axis=1, mode='wrap'); P = ndimage.uniform_filter1d(P, 3, axis=0, mode='nearest')
+    w = np.sin(az * nr + seed + 1.5 * np.sin(az * 3))[None] * np.ones((rows, 1))
+    rad = P - S.c; rad[..., 1] *= 0.3; P = P + unit(rad) * (ridge * w * sstep(0, 0.3, T))[..., None]
+    L = np.concatenate([np.zeros((1, n)), np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=2), 0)])
+    uv = np.stack([np.broadcast_to(az, T.shape) * S.R * 1.2, L], -1)
+    m = grid(P, close_u=True, uv=uv, cap0=True).outward(S.c)
+    hair_col(m, col, 0.08, seed); m.paint(mat=mat)
+    m.a['ao'] = np.concatenate([(1 - 0.15 * np.clip(-w, 0, 1)).ravel(), [1]])
+    if inner:
+        # rolled edge and an inner wall
+        Q = P[rows // 3:].copy(); cen = np.array([S.c[0], 0, S.c[2]])
+        dd = (Q - cen) * [1, 0, 1]; Q2 = Q - unit(dd) * 0.012 * (S.R / 0.1)
+        Q2[-1, :, 1] += 0.004
+        edge = np.concatenate([P[-1:], (P[-1:] + Q2[-1:]) / 2 - [0, 0.004, 0], Q2[::-1]])
+        im = grid(edge, close_u=True); im.paint(hexc(col) * 0.6, mat); im.a['ao'] = np.full(len(im), 0.5)
+        # match winding with the outer surface
+        if (im.fnormals()[n * 4:n * 6] * ((im.centers()[n * 4:n * 6] - cen) * [1, 0, 1])).sum() > 0: im.flip()
+        m = join([m, im])
+    m.meta['grid'] = P
+    return m

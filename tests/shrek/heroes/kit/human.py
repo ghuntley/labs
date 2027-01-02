@@ -117,7 +117,7 @@ def sculpt_head(P, extra=None, pre=None):
         def folds(_):
             pts = [s.front(0.021 * nw, ny - 0.002), s.front(P['mouthw'] + 0.010, my + 0.004), s.front(P['mouthw'] + 0.012, my - 0.014)]
             s.tube(pts, [0.0015, 0.0025 * g, 0.0015], op='sub', k=0.010)
-            s.ell(s.front(ex, -er * 1.25) - [0, 0, 0.004], (er * 1.0, 0.005 * g + 0.002, 0.007), k=0.008)
+            s.ell(s.front(ex, -er * 1.3) - [0, 0, 0.006], (er * 1.0, 0.004 * g + 0.003, 0.008), k=0.012)
         s.sym(folds)
     if extra: extra(s, P, L)
     s.P, s.L, s.eye = P, L, A([ex, 0.0, ez])
