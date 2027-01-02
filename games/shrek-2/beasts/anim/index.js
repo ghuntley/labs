@@ -83,6 +83,22 @@ class Rig {
     }
   }
 
+  // Aim a limb's segments along directions given for the left side in its parent's frame, blended by w.
+  aim(prefix, s, dirs, w, tip) {
+    if (w < 0.005) return;
+    const key = prefix + s, L = (this.limbs ||= {})[key] ||= (() => {
+      const sf = s > 0 ? '_l' : '_r', names = dirs.map((_, i) => prefix + (i + 1) + sf), P = names.map(n => this.world[n]);
+      P.push(new THREE.Vector3(tip[0] * s, tip[1], tip[2]));
+      return { names, rest: names.map((_, i) => P[i + 1].clone().sub(P[i]).normalize()) };
+    })();
+    _q2.identity();
+    L.names.forEach((n, i) => {
+      const d = dirs[i]; _q.setFromUnitVectors(L.rest[i], _v.set(d[0] * s, d[1], d[2]).normalize());
+      const loc = (this._lq ||= new THREE.Quaternion()).copy(_q2).invert().multiply(_q); _q2.copy(_q);
+      this.B[n].quaternion.slerp(loc, clamp(w));
+    });
+  }
+
   // ---- sensing
   sense(dt, a, ctx) {
     const p = this.fig.root.position, sc = this.fig.root.scale.x || 1, H = this.H, yaw = a.yaw || 0;
@@ -177,6 +193,7 @@ class Rig {
       const r = this.acc[n]; this.B[n].quaternion.setFromEuler(_e.set(r[0], r[1], r[2], 'YXZ'));
     }
     const hb = this.B.hips; hb.position.copy(this.R.hips); hb.position.x += this.off[0]; hb.position.y += this.off[1]; hb.position.z += this.off[2];
+    this.drv.after?.(this, c, dt, a);
     hb.scale.set(this.scale[0], this.scale[1], this.scale[2]);
     if (this.B.sac) this.B.sac.scale.setScalar(this.sac || 1);
     this.fresh = false;

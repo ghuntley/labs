@@ -5,6 +5,7 @@ const TAU = PI * 2;
 
 // Resting bat wing, half open and swept back: [direction, normal] per segment of the left wing.
 const BAT_FOLD = [[[0.7, 0.6, -0.4], [0.6, 0.3, 0.7]], [[0.5, 0.6, -0.3], [0.8, 0.2, 0.5]], [[0.3, -0.25, -1], [1, 0.3, 0.2]]];
+const FROG_KICK = [[0.5, -0.35, -0.8], [0.15, -0.3, -1], [0.1, -0.2, -1]];
 const BIRD_FOLD = [[[0.3, 0.1, -0.95], [1, 0.4, 0]], [[0.1, 0.3, 0.9], [1, 0.4, 0]], [[0.05, -0.2, -1], [1, 0.4, 0]]];
 
 function body(r, c, hop = 0.3) {
@@ -92,7 +93,8 @@ export const DRIVERS = {
     },
   },
   frog: {
-    gaze: 0.7, init(r) { r.croakT = 2 + r.rand() * 4; r.croak = 0; },
+    gaze: 0.7, init(r) { r.croakT = 2 + r.rand() * 4; r.croak = 0; r.ext = [0, 0]; },
+    after(r) { for (const s of [1, -1]) r.aim('bleg', s, FROG_KICK, r.ext[s > 0 ? 0 : 1], r.def.dims.foot); },
     pose(r, c, dt, a) {
       const K = r.K, w = r.move;
       // hopping gait
@@ -103,7 +105,7 @@ export const DRIVERS = {
       const air = max(hop, r.air, clamp(c.lift));
       const ext = clamp(max(air, c.kick));
       r.move3(c.side, hop * K.hopBodies + c.lift * K.jumpBodies - (c.crouch + pre * 0.6) * 0.08, c.fwd);
-      const hp = hop > 0 ? (u / 0.8 - 0.4) * 0.7 * hw : 0;
+      const hp = hop > 0 ? (u / 0.8 - 0.6) * 0.7 * hw : 0;
       r.rot('hips', c.pitch + hp - clamp(r.vy / r.H * 0.08, -0.35, 0.35) * r.air + c.crouch * 0.12 - ext * 0.1, c.yaw, c.roll);
       if (c.down > 0.01) { r.rot('hips', 0, 0, 2.6 * c.down); r.move3(0, 0.3 * c.down, 0); }
       // squash and stretch
@@ -113,11 +115,11 @@ export const DRIVERS = {
       for (const s of [1, -1]) {
         const dance = r.poseKind === 'dance' || r.poseKind === 'party' ? max(0, sin(r.t * TAU * 1.25) * s) * 0.5 : 0;
         const e = clamp(ext + dance);
-        r.side('bleg1', s, 1.9 * e, 0.5 * e, 0); r.side('bleg2', s, -2.2 * e); r.side('bleg3', s, 1.6 * e);
+        r.ext[s > 0 ? 0 : 1] = e;
         const up = clamp(s > 0 ? c.armL : c.armR, 0, 1.2), re = c.reach;
         const talkG = s < 0 ? r.talk * (0.35 + 0.15 * sin(r.t * 4)) : 0;
         const g = max(up, talkG);
-        r.side('fleg1', s, -1.6 * g - 1.0 * re + 0.7 * hop, 0, 0.7 * g + 0.2 * hop); r.side('fleg2', s, -0.6 * g - 0.3 * re); r.side('fleg3', s, 0.5 * g);
+        r.side('fleg1', s, -1.5 * g - 0.8 * re + 0.5 * hop, 0, 0.9 * g + 0.2 * hop); r.side('fleg2', s, -0.5 * g - 0.3 * re); r.side('fleg3', s, 0.4 * g);
       }
       // throat sac: breathing, speech and the odd croak
       r.croakT -= dt;

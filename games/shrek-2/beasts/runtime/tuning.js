@@ -51,6 +51,6 @@ export const MOVE = {
   dragon: { flapHz: 0.75, flapRad: 0.6, breathHz: 0.22, strideBodies: 0.35, tailHz: 0.25, tailRad: 0.08, nodRad: 0.4, restNodRad: 0.1, bobBodies: 0.03 },
   dronkey: { flapHz: 3.2, flapRad: 0.75, breathHz: 0.6, strideBodies: 0.7, tailHz: 1.6, tailRad: 0.25, nodRad: 0.35, restNodRad: 0, bobBodies: 0.06, hoverPitchRad: -0.45 },
   dove: { flapHz: 5, flapRad: 0.85, breathHz: 0.7, strideBodies: 0.5, tailHz: 0.8, tailRad: 0.08, nodRad: 0.5, restNodRad: 0, bobBodies: 0.06, hoverPitchRad: -0.5 },
-  frog: { hopSec: 0.5, hopBodies: 0.45, jumpBodies: 0.9, flipBodies: 1.3, breathHz: 0.5, croakEverySec: [3, 7], croakSec: 0.5, danceHz: 1.25, partyHz: 1.67, nodRad: 0.3 },
+  frog: { hopSec: 0.5, hopBodies: 0.5, jumpBodies: 0.8, breathHz: 0.5, croakEverySec: [3, 7], croakSec: 0.5, nodRad: 0.3 },
   mermaid: { breathHz: 0.3, tailHz: 0.5, tailRad: 0.12, nodRad: 0.3, swimHz: 1.2 },
 };

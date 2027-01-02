@@ -38,6 +38,13 @@ class Beast:
         m = self.clay.mesh(self.H / res, tris=tris).largest(); self.m = m
         self.weigh(m, soft, it); self._bvh = m.bvh(); return m
 
+    def part(self, prefix, radii, tris=800, res=120, soft=None, extra=None):
+        """A separate left limb mesh along a chain, weighted to it."""
+        names, P = self.chains[prefix]; c = Clay(); c.k = radii[0] * 0.4
+        for i, n in enumerate(names): c.cone(P[i], P[i + 1], radii[i], radii[i + 1], tag=n + '_l')
+        if extra: extra(c)
+        m = c.mesh(self.H / res, tris=tris).largest(); self.sk.from_clay(m, c, soft or radii[1] * 0.5, 6); return m
+
     def weigh(self, m, soft=None, it=8):
         return self.sk.from_clay(m, self.clay, soft or self.H * 0.025, it)
 
