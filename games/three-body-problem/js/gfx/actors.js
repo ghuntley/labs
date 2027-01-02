@@ -146,7 +146,7 @@ function bodyMaterial(def, o) {
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(clamp((nT.b - .25) / .75, .15, 1.), clamp((nT.b - .1) * 10., .12, .8), isMet);')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = isMet * .85;')
       .replace('#include <normal_fragment_maps>', def.nmap ? `{ vec3 mapN; mapN.xy = nT.xy * 2.0 - 1.0; mapN.z = sqrt(max(0.0, 1.0 - dot(mapN.xy, mapN.xy)));
-        mapN.xy *= normalScale; normal = normalize(tbn * mapN); }` : '')
+        mapN.xy *= normalScale; vec3 pn = tbn * mapN; float pl = dot(pn, pn); if (pl > 1e-8 && pl < 1e8) normal = pn * inversesqrt(pl); }` : '')
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         totalEmissiveRadiance += diffuseColor.rgb * 3.0 * isGlow;
         gSss = vec4(0.5, 0.25, 0.17, skin * 0.7); gSssN = normalize(mix(nonPerturbedNormal, normal, 0.35)); gThru = 0.12;

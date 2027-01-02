@@ -1,7 +1,7 @@
 // Loads packed meshes and textures from assets/.
 import * as THREE from './three.js';
 const BASE = new URL('../../assets/', import.meta.url).href;
-const REV = 'd86db0da'; // content hash written by tests/three-body-problem/stamp.mjs
+const REV = '3117a607'; // content hash written by tests/three-body-problem/stamp.mjs
 export const url = p => `${BASE}${p}?v=${REV}`;
 export const progress = { asked: 0, got: 0 };
 export const texOpts = { max: 1024, aniso: 4 };

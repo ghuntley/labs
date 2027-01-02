@@ -737,6 +737,11 @@ export class View {
         if (B.k === 'sketch') {
           // frame every subject at once
           const p = S.L.cams.aim ? V3(...S.L.cams.aim.p) : H.clone();
+          if (S.L.cams.aim && this.w < this.h) {
+            // on a tall screen no lens holds a wide panorama, so step back from it
+            const M = V3(); for (const m of B.motes) M.add(V3(m.at.x, m.at.fy + m.at.y, m.at.z)); M.divideScalar(B.motes.length);
+            const d = M.clone().sub(p).setY(0); p.addScaledVector(d, -0.6);
+          }
           const ds = B.motes.map(m => V3(m.at.x, m.at.fy + m.at.y, m.at.z).sub(p).normalize());
           const yaws = [], pits = [], asp = this.w / this.h, y0 = Math.atan2(ds[0].x, -ds[0].z);
           B.motes.forEach((m, i) => {
@@ -746,7 +751,7 @@ export class View {
           const mid = a => (Math.min(...a) + Math.max(...a)) / 2, half2 = a => (Math.max(...a) - Math.min(...a)) / 2;
           const ya = mid(yaws), pi = mid(pits), dir = V3(Math.sin(ya) * Math.cos(pi), Math.sin(pi), -Math.cos(ya) * Math.cos(pi));
           const tx = Math.tan(half2(yaws)), ty = Math.tan(half2(pits));
-          const half = Math.atan(Math.max(ty * 1.15, tx * 1.1 / asp));
+          const half = Math.atan(Math.max(ty * 1.15, tx * (asp < 1 ? 1.25 : 1.1) / asp));
           return { p, l: p.clone().addScaledVector(dir, 100), fov: clamp(half * 114.6, 30, 110), push: 0, t: 0, still: true, raw: true, pov: true };
         }
         if (B.k === 'shoot') { const c = S.L.cams.shoot; return this.lookShot(F, c ? V3(...c.p) : H.clone(), 0.95, 1.05); }
