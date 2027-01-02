@@ -135,7 +135,7 @@ export const OUT = {
     S.area(-R, R, -R * 0.6 + 1, R); S.spawn = { x: 0, z: R - 4, yaw: PI };
     const land = (x, z) => S.height(x, z) > 1.25;
     if (cold) { S.trees('pine', 10, R + 10, 80, { ok: land }); S.trees('bush', 30, R, 60, { ok: land }); }
-    else { S.trees('palm', 60, R * 0.5, 70, { ok: (x, z) => S.height(x, z) > 0.8 && (Math.abs(x) > R * 0.6 || z > R * 0.8), post: 0.3, clear: 3 }); S.trees('jungle', 25, R + 15, 110, { ok: land }); S.trees('far', 120, 90, 300, { ok: land, s0: 1.2, s1: 2 }); S.trees('bush', 40, R, 50, { ok: land }); }
+    else { S.trees('palm', 60, R * 0.5, 70, { ok: (x, z) => S.height(x, z) > 0.8 && (Math.abs(x) > R * 0.6 || z > R * 0.8), post: 0.3, clear: 3 }); S.trees('jungle', 25, R + 15, 110, { ok: land }); S.trees('farjungle', 120, 90, 300, { ok: land, s0: 1.2, s1: 2 }); S.trees('bush', 40, R, 50, { ok: land }); }
     S.props('rock', 14, R, 60, { s0: 1, s1: 4, sink: 0.3, ok: (x, z) => Math.abs(x) > R * 0.8 });
     if (S.v.kind === 'citadel') { S.put('pamboat', 6, -R * 0.6 - 6, 1.2, { y: 0, abs: true, solid: false }); S.put('goldcrate', 3, -2, 0.3); S.put('goldcrate', 3.8, -1.5, 1); S.put('humvee', -8, R - 2, 2.5); }
     else if (S.era === 40 && !cold) { S.put('sandbags', -6, 4, 0.3); S.put('mcrate', 6, 6, 0.5); S.put('mcrate', 6.3, 6.8, 0.2); S.put('liferaft', -9, -R * 0.6 + 1, 0.4, { tint: 0x6a6a58 }); S.put('warship', 80, -400, 1.2, { y: 0, abs: true, far: true }); }
@@ -167,7 +167,7 @@ export const OUT = {
     S.trees('banana', 40 * thin, inner * (S.arena ? 1.4 : 0.8), 40, { ok: edge, clear: 1.5 });
     S.trees('bush', 160 * thin, open ? R * 0.8 : R * (S.arena ? 0.6 : 0.3), 45, { ok: path }); S.trees('fern', 260 * thin, 2, 32, { ok: (x, z) => path(x, z) && (!open || Math.hypot(x, z) > 8), shadow: false, s0: 1, s1: S.arena ? 1.5 : 2.2 });
     S.trees('grass', 300, 2, 28, { ok: path, shadow: false });
-    S.trees('far', 220, 60, 320, { s0: 1.5, s1: 2.6, ok });
+    S.trees('farjungle', 220, 60, 320, { s0: 1.5, s1: 2.6, ok });
     S.props('rock', 10, 6, 40, { s0: 0.6, s1: 1.5, sink: 0.3, ok: edge, post: 0.8, clear: 2, low: true });
     if (!night && !['ridge', 'range', 'mission', 'swamp'].includes(k) && !S.v.burnt) shafts(S, 6, 0xfff0c0, { h: 22, r0: 0.6, r1: 2.2, tilt: -0.5, k: 0.035, at: [[-6, 9, -8], [5, 9, -14], [-2, 9, 2], [9, 9, -2], [-11, 9, -18], [3, 9, -24]] });
     if (k === 'swamp') { S.hut(-R - 4, -6, PI / 2); S.hut(-R - 2, 8, PI / 2 + 0.4); S.put('campfire', -4, -2); S.emit('fire', -4, S.height(-4, -2), -2, 0.8); S.lamp(-4, 1, -2, 0xff8030, 15, 10, { flicker: 0.3 }); }
@@ -223,7 +223,7 @@ export const OUT = {
     S.sea({ y: 0, size: 400, z: -70, amp: 0.04, chop: 0.35, color: 0x10282a, opacity: 1 });
     S.area(-14, 14, -6, 12); S.spawn = { x: 0, z: 9, yaw: PI };
     const land = (x, z) => S.height(x, z) > 0.9;
-    S.trees('jungle', 60, 16, 200, { ok: land, cz: -40 }); S.trees('jungle', 30, 15, 45, { ok: land, post: 0.8 }); S.trees('fern', 80, 4, 25, { ok: (x, z) => S.height(x, z) > 0.95 && Math.abs(x) > 5, shadow: false, s0: 1, s1: 2 }); S.trees('palm', 30, 14, 40, { ok: land }); S.trees('far', 350, 80, 350, { ok: land, cz: -60, s0: 1.8, s1: 3 }); S.trees('bush', 50, 12, 40, { ok: land });
+    S.trees('jungle', 60, 16, 200, { ok: land, cz: -40 }); S.trees('jungle', 30, 15, 45, { ok: land, post: 0.8 }); S.trees('fern', 80, 4, 25, { ok: (x, z) => S.height(x, z) > 0.95 && Math.abs(x) > 5, shadow: false, s0: 1, s1: 2 }); S.trees('palm', 30, 14, 40, { ok: land }); S.trees('farjungle', 350, 80, 350, { ok: land, cz: -60, s0: 1.8, s1: 3 }); S.trees('bush', 50, 12, 40, { ok: land });
     S.put('pamboat', -8, -14, 1.3, { y: 0, abs: true, s: 0.6, solid: false });
     S.props('rock', 8, 10, 30, { s0: 0.8, s1: 2, sink: 0.3 });
   },
@@ -420,7 +420,7 @@ export const OUT = {
     if (k !== 'tropic') for (let z = -300; z < 200; z += 9) S.b.box(plain(k === 'airfield' ? 0xdddddd : 0xd8b040, 0.7), 0.15 * (k === 'airfield' ? 5 : 1), 0.02, 4, 0, 0.04, z);
     S.area(-14, 14, -18, 16); S.spawn = { x: 6, z: 12, yaw: PI };
     const off = (x, z) => Math.abs(x) > (k === 'airfield' ? 40 : 9);
-    if (tropic) { S.trees('palm', 70, 10, 90, { ok: off, post: 0.3 }); S.trees('jungle', 80, 24, 120, { ok: off }); S.trees('banana', 50, 10, 40, { ok: off }); S.trees('bush', 100, 9, 50, { ok: off }); S.trees('far', 350, 90, 350, { ok: off, s0: 1.8, s1: 3 }); }
+    if (tropic) { S.trees('palm', 70, 10, 90, { ok: off, post: 0.3 }); S.trees('jungle', 80, 24, 120, { ok: off }); S.trees('banana', 50, 10, 40, { ok: off }); S.trees('bush', 100, 9, 50, { ok: off }); S.trees('farjungle', 350, 90, 350, { ok: off, s0: 1.8, s1: 3 }); }
     else if (k !== 'palouse') { S.trees('pine', 80, 20, 120, { ok: off }); S.trees('farpine', 200, 100, 350, { ok: off, s0: 1.2, s1: 2 }); S.trees('bush', 40, 8, 50, { ok: off }); }
     S.trees('grass', 400, 6, 35, { ok: (x, z) => Math.abs(x) > (k === 'palouse' ? 21 : wide + 1), shadow: false, tint: tropic ? undefined : 0xd8c080 });
     if (k === 'tropic') { S.put(S.era === 40 ? 'truck' : 'humvee', -2, -4, 0.1); S.put(S.era === 40 ? 'jeep' : 'truck', 2, -16, PI); S.hut(-16, -10, PI / 2); S.hut(18, 4, -PI / 2); }
@@ -525,8 +525,8 @@ export const OUT = {
     const keep = [[-24, 14], [24, 12], [0, -6], [0, 26]], clear = (x, z) => keep.every(([a, b]) => Math.hypot(x - a, z - b) > 6);
     S.trees('jungle', 90, 40, 110, { post: 0.8 }); S.trees('under', 60, 36, 70); S.trees('palm', 30, 35, 60);
     S.trees('bush', 120, 30, 60, { ok: clear }); S.trees('fern', 260, 4, 40, { ok: clear, shadow: false, s0: 0.8, s1: 1.8 }); S.trees('grass', 400, 3, 36, { ok: clear, shadow: false });
-    S.trees('far', 260, 90, 320, { s0: 1.8, s1: 3 });
-    if (S.ornate) { const l = []; for (let i = 0; i < density(160); i++) { const a = S.dr() * 6.283, d = S.dr.range(55, 130), x = Math.cos(a) * d, z = Math.sin(a) * d; l.push({ x, z, y: S.height(x, z) - 0.5, s: S.dr.range(1.4, 2.4) }); } S.add(grove('far', l, { shadow: false })); }
+    S.trees('farjungle', 260, 90, 320, { s0: 1.8, s1: 3 });
+    if (S.ornate) { const l = []; for (let i = 0; i < density(160); i++) { const a = S.dr() * 6.283, d = S.dr.range(55, 130), x = Math.cos(a) * d, z = Math.sin(a) * d; l.push({ x, z, y: S.height(x, z) - 0.5, s: S.dr.range(1.4, 2.4) }); } S.add(grove('farjungle', l, { shadow: false })); }
     // the drop
     S.put('tent', -8, 31, 2.6); S.put('tent', 9, 31, -2.6); S.put('humvee', 13, 25, 2.2); S.put('generator', -5, 28, 0.5);
     S.b.box('planks', 4, 0.15, 3, 0, 0, 28.5); S.put('goldcrate', -1.2, 29, 0.2); S.put('goldcrate', 1.3, 29.2, -0.3);

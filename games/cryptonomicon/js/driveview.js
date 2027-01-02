@@ -6,6 +6,7 @@ import { grove, water, terrain, density } from './gfx/nature.js';
 import { grade } from './gfx/looks.js';
 import { settled, plain, U, groundColor } from './gfx/materials.js';
 import { cable } from './gfx/trim.js';
+import { budget } from './gfx/land/budget.js';
 import { dress, shaftMat } from './gfx/dress.js';
 import { ENVS } from './gfx/manifest.js';
 import { rng, damp, clamp, noise2, smooth } from '../core/util.js';
@@ -171,10 +172,10 @@ export class DriveView {
       // normals from the height field itself, so neighbouring tiles meet without a crease
       const N = t.geometry.attributes.normal; for (let i = 0; i < P.count; i++) { const x = P.getX(i), z = P.getZ(i), nx = hgt(x - 1, z) - hgt(x + 1, z), nz = hgt(x, z - 1) - hgt(x, z + 1), l = Math.hypot(nx, 2, nz); N.setXYZ(i, nx / l, 2 / l, nz / l); }
       t.geometry.computeBoundingSphere(); g.add(t);
-      if (L.trees) L.trees.forEach((k, ki) => { const l = []; const n = density(L.sparse ? 10 : L.planes ? 14 : 34); for (let i = 0; i < n; i++) { const x = (i % 2 ? 1 : -1) * (half + (L.planes ? 40 : 5) + r() ** 1.5 * 70), z = r() * len - len / 2; l.push({ x, z, y: hgt(x, z) - 0.2, s: r.range(0.8, 1.4), ry: r() * 6 }); } g.add(grove(k, l, { variants: 1, shadow: ki === 0 })); });
+      if (L.trees) L.trees.forEach((k, ki) => { const l = []; const n = density(L.sparse ? 10 : L.planes ? 14 : 34); for (let i = 0; i < n; i++) { const x = (i % 2 ? 1 : -1) * (half + (L.planes ? 40 : 5) + r() ** 1.5 * 70), z = r() * len - len / 2; l.push({ x, z, y: hgt(x, z) - 0.2, s: r.range(0.8, 1.4), ry: r() * 6 }); } g.add(grove(k, l, { variants: 1, shadow: ki === 0, lod: Math.min(1, budget().lod) })); });
       if (!L.floor) {
         const d = rng(77), tropic = L.trees.includes('jungle'), dry = L.ground[0] === 'sand';
-        const sow = (kind, n, a, c, s0, s1, o = {}) => { const l = []; for (let i = 0; i < density(n); i++) { const x = (i % 2 ? 1 : -1) * (half + a + d() ** 1.3 * (c - a)), z = d() * len - len / 2; l.push({ x, z, y: hgt(x, z) - (o.sink || 0.05), s: d.range(s0, s1), ry: d() * 6 }); } g.add(kind === 'rock' ? instanced(kind, l, { shadow: false }) : grove(kind, l, { shadow: false, variants: 1, tint: o.tint })); };
+        const sow = (kind, n, a, c, s0, s1, o = {}) => { const l = []; for (let i = 0; i < density(n); i++) { const x = (i % 2 ? 1 : -1) * (half + a + d() ** 1.3 * (c - a)), z = d() * len - len / 2; l.push({ x, z, y: hgt(x, z) - (o.sink || 0.05), s: d.range(s0, s1), ry: d() * 6 }); } g.add(kind === 'rock' ? instanced(kind, l, { shadow: false }) : grove(kind, l, { shadow: false, variants: 1, tint: o.tint, lod: 0 })); };
         if (!dry) sow(tropic ? 'fern' : 'grass', 260, 1, 28, 0.9, 1.8, { tint: L.sparse ? 0xd8c080 : undefined });
         sow('bush', dry ? 30 : 50, 4, 50, 0.7, 1.6);
         sow('rock', dry ? 30 : 12, 8, 70, 0.6, dry ? 3.5 : 2.2, { sink: 0.4 });

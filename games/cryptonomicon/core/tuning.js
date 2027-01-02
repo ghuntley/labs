@@ -23,6 +23,7 @@ export const T = {
   // rooms
 
   // land
+  coverK: 1,
 
   // cast
 
