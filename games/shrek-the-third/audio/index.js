@@ -184,7 +184,7 @@ export function createAudio(o = {}) {
       const ch = line && where(line), e = ch && entry(ch, line.id); if (!e) return null;
       const v = voice?.line === line ? voice : bark?.line === line ? bark : null;
       const t = v?.src ? ctx.currentTime - v.t0 : line.t, i = Math.floor(t * FPS);
-      if (!line.track) { const P = packs.get(ch); (P.tracks ||= {})[line.id] ||= makeTrack(e); line.track = P.tracks[line.id]; }
+      if (!line.track || line.track.guessed) { const P = packs.get(ch); (P.tracks ||= {})[line.id] ||= makeTrack(e); line.track = P.tracks[line.id]; }
       line.lips = line.track.at(t, line.lips || undefined);
       if (i < 0 || i >= e[3].length) { line.viseme = 'M'; return 0; }
       line.viseme = line.track.aligned ? line.lips.viseme : e[4][i] || 'M';

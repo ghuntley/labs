@@ -284,6 +284,10 @@ class Worker:
         halt(); s.dead = set(); st, idle, errs = s.stamp(), time.time(), 0
         s.say('starting'); threading.Thread(target=s.beat, daemon=True).start()
         while not os.path.exists(f'{s.q}/STOP'):
+            if os.path.exists(f'{s.q}/STOP-{s.name}'):   # this worker leaves: keep what is usable, hand back the rest
+                for key, S in list(s.open.items()):
+                    if any(t[0]['ok'] for t in S['takes']): s.finish(key)
+                s.open = {}; s.keep(); break
             now = s.stamp()
             if now and st and now != st: log('kit changed'); halt(); return 3
             try: cfg = {**CFG, **json.load(open(f'{s.q}/engine.json'))}
@@ -299,7 +303,7 @@ class Worker:
                     if f"{ph}/{j['id']}" in taken: del s.open[(ph, j['id'])]
             if not s.open:
                 halt(); s.say('idle')
-                if time.time() - idle > IDLE: break
+                if time.time() - idle > cfg.get('idle', {}).get(s.name, IDLE): break
                 time.sleep(12); continue
             s.say('claimed'); s.keep()
             try: s.round(cfg); errs = 0

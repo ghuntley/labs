@@ -2,6 +2,7 @@
 import { Game, flush } from '../core/game.js';
 import { loadChapter, SETS } from '../core/registry.js';
 import { CHAPTERS } from '../core/chapters.js';
+import { guessLips } from '../audio/lips.js';
 
 export async function install({ V, hud, dev, audio, env, draw, prefs }) {
   document.body.classList.add('capture'); hud.instant = true;
@@ -19,7 +20,7 @@ export async function install({ V, hud, dev, audio, env, draw, prefs }) {
       hud.clearOverlay(); hud.reset(); hud.instant = true; log = []; t = 0; director = null;
       const ch = typeof id === 'string' ? await loadChapter(id) : id;
       await Promise.all([V.preload(ch), ...[ch.id, ...(ch.packs || []), 'barks'].map(p => Promise.resolve(audio?.loadChapter?.(p)).catch(() => {}))]);
-      const E = env(); if (o.plain) { E.voice = () => 0; E.mouth = () => null; }
+      const E = env(); if (o.plain) { E.voice = () => 0; E.mouth = guessLips; }
       g = new Game(E, { auto: o.auto ?? true, autoSkip: !!o.skip, seed: o.seed ?? 1, vars: o.vars, carry: o.carry, quick: !!o.quick, aspect: innerWidth / innerHeight, hints: false });
       g.tap = note; dev.g = g; C.mode(o.hud || 'clean');
       await g.start(ch, o.beat || 0); await settle(); await V.cast.ready();
