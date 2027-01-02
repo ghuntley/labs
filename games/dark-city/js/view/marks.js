@@ -54,7 +54,7 @@ export class Missiles {
 
   rockGeo(i) {
     if (this.geos[i]) return this.geos[i];
-    const T = this.T; let g = new T.IcosahedronGeometry(1, 3);
+    const T = this.T; let g = new T.SphereGeometry(1, 28, 18);
     // a broken slab: a box with chipped corners and a rough face
     const p = g.attributes.position, v = new T.Vector3(), s = [1, 0.55 + i * 0.12, 0.8 - i * 0.07];
     const n = (x, y, z) => Math.sin(x * 3.1 + i) * Math.sin(y * 2.7 + i * 2) * Math.sin(z * 3.3 + i * 3);
@@ -67,7 +67,8 @@ export class Missiles {
       p.setXYZ(k, v.x * s[0], v.y * s[1], v.z * s[2]);
     }
     g.deleteAttribute('uv'); g.computeVertexNormals();
-    return (this.geos[i] = this.R.geo?.prepare ? this.R.geo.prepare(g, { uv: 'box' }) : g);
+    (this.skins ||= [])[i] = g;
+    return (this.geos[i] = this.R.geo?.prepare ? this.R.geo.prepare(g.clone(), { uv: 'box' }) : g);
   }
 
   halo(color, k = 1) {
@@ -84,15 +85,22 @@ export class Missiles {
     const T = this.T, g = new T.Group(), i = (o.id || 0) % 4;
     const m = new T.Mesh(this.rockGeo(i), this.R.material(i % 2 ? 'concrete' : i ? 'stone' : 'brick'));
     m.castShadow = this.R.q.shadows > 0; g.add(m);
-    const h = this.halo(o.foe ? 0x4a90ff : 0xffb060, 0.3); h.scale.setScalar(1.5); g.add(h);
-    g.scale.setScalar(o.size); g.userData = { body: m, halo: h };
+    // the will that holds it shows as a rim of light over the stone, so the stone itself stays readable
+    const u = { uC: { value: new T.Color(o.foe ? 0x4a90ff : 0xffb060) }, uK: { value: 0.5 }, uT: { value: 0 } };
+    const skin = new T.ShaderMaterial({ uniforms: u, transparent: true, depthWrite: false, blending: T.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4,
+      vertexShader: `varying vec3 vN; varying vec3 vV; varying vec3 vP; void main(){ vec4 mv=modelViewMatrix*vec4(position,1.); vP=position; vN=normalMatrix*normal; vV=-mv.xyz; gl_Position=projectionMatrix*mv; }`,
+      fragmentShader: `uniform vec3 uC; uniform float uK,uT; varying vec3 vN; varying vec3 vV; varying vec3 vP;
+      void main(){ float f=1.-abs(dot(normalize(vN),normalize(vV))); f=f*f*f; float w=.5+.5*sin(vP.y*9.+vP.x*5.-uT*7.); gl_FragColor=vec4(uC*(.04+(.9+.6*w)*f)*uK,1.); }` });
+    m.add(new T.Mesh(this.skins[i], skin));
+    const h = this.halo(0xffffff, 0.1); h.material.uniforms.uC = u.uC; h.scale.setScalar(1.9); g.add(h);
+    g.scale.setScalar(o.size); g.userData = { body: m, halo: h, u };
     return g;
   }
   moveRock(g, o, dt, t) {
-    const { body, halo } = g.userData; body.rotation.x += dt * 2.6; body.rotation.y += dt * 1.9;
-    const c = halo.material.uniforms.uC.value;
-    if (o.foe && !o.held) c.setHex(0x4a90ff); else c.setHex(0xffb060);
-    halo.material.uniforms.uK.value = (o.held ? 0.7 : o.wait > 0 ? 0.5 : 0.25) * (0.85 + 0.15 * Math.sin(t * 20 + o.id));
+    const { body, halo, u } = g.userData; body.rotation.x += dt * 2.6; body.rotation.y += dt * 1.9;
+    if (o.foe && !o.held) u.uC.value.setHex(0x4a90ff); else u.uC.value.setHex(0xffb060);
+    const k = (o.held ? 1.3 : o.wait > 0 ? 1.1 : 0.6) * (0.85 + 0.15 * Math.sin(t * 20 + o.id));
+    u.uK.value = k; u.uT.value = t; halo.material.uniforms.uK.value = k * (o.held ? 0.1 : 0.3);
   }
   mote() {
     const T = this.T, g = new T.Group(), h = this.halo(0xffc060, 1.2); h.scale.setScalar(0.9); g.add(h);

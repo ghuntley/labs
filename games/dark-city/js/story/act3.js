@@ -265,7 +265,7 @@ chapter('rooftops', { power: 3 }, [
     oppose('Hold the grinding tower back', [{ b: 'crushB', key: 'x', to: 30, time: 12, any: true, delay: 0 }], { allow: 0, hold: 3.5, lost: 'The towers ground together.' }),
     run(show('s3', [24, 45, -76, 3.14]), city('crushB', { x: 36 }, 8, { bg: true })),
     chase('on5', 'Run before the gap closes', { by: ['s3'], via: ['onC'], speed: 4, r: 4 }),
-    cut(hide('s3'), city('crushB', { x: 33, damage: 0.5 }, 1.5, { sfx: 'crash', shake: 0.8 }), debris([26, 47, -90], 'stone', 30, 1), city('crushA', { h: 30, damage: 0.6 }, 3, { bg: true, sfx: 'collapse' })),
+    cut(hide('s3'), city('crushB', { x: 33, damage: 0.2 }, 1.5, { sfx: 'crash', shake: 0.8 }), debris([26, 47, -90], 'stone', 30, 1), city('crushA', { h: 30, damage: 0.2 }, 3, { bg: true, sfx: 'collapse' })),
     cut(place('me', 'edge5'), sfx('collapse'), debris([7, 45, -106], 'brick', 20, 0.4), shake(0.6), act('me', 'stumble'), { actor: ['me', { fixed: true }] }, place('me', [6.75, 43.2, -106, 1.57], { pose: 'hang' }),
       cam({ pos: [3, 44, -100], at: [6.8, 44.5, -106], fov: 55 }), say('ledge:1', { cam: { pos: [3, 44, -100], at: [6.8, 44.5, -106], fov: 55 } })),
     tune('chimney', 'Raise the chimney beneath you', { stay: true, kind: 'resist', time: 3.5, label: 'Pull the chimney up', unit: 'Grip', city: { chimney: { h: 43 } }, begin: [over('ledge:2'), sfx('rise')], cam: { pos: [-4, 50, -96], at: [5, 40, -106], fov: 60 }, done: 'thud', scale: 3 }),
