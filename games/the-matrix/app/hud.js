@@ -26,7 +26,7 @@ export class Hud {
     for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) s.addEventListener(t, () => { this.skipHeld = false; });
     s.addEventListener('click', e => { if (e.detail === 0) this.g?.skip(); });
   }
-  reset() { this.c = {}; this.shown = 0; this.lag = 1; this.blag = 1; this.choices = null; this.sel = 0; this.skipT = 0; this.dirty = true; $('feed').replaceChildren(); $('crew').replaceChildren(); $('choices').hidden = true; document.body.classList.remove('choosing'); }
+  reset() { this.c = {}; this.shown = 0; this.lag = 1; this.blag = 1; this.choices = null; this.sel = 0; this.skipT = 0; this.dirty = true; this.lastSub = null; $('feed').replaceChildren(); $('crew').replaceChildren(); $('choices').hidden = true; document.body.classList.remove('choosing'); }
   set(id, v, fn) { if (this.c[id] === v) return false; this.c[id] = v; fn(v); if (!/^(b:|lb$|sd$|hpd$|score$|markinfo$|cb$|ammov$)/.test(id)) this.dirty = true; return true; }
   text(id, v) { this.set(id, v, x => { $(id).textContent = x; }); }
   show(id, v) { this.set('h:' + id, !!v, x => { $(id).hidden = !x; }); }
@@ -82,7 +82,12 @@ export class Hud {
     this.text('toast', u.toast?.text || '');
     this.text('hint', this.prefs.hints || !g.free ? fmt(u.hint || h?.hint || '', dev) : '');
     this.text('caption', this.prefs.captions ? u.caption || x.caption || '' : '');
-    const sub = u.sub && (this.prefs.subs || !x.voiced) ? u.sub : null; this.show('sub', sub);
+    // Short recordings end before their subtitle can be read, so let it linger.
+    let cur = u.sub && (this.prefs.subs || !x.voiced) ? u.sub : null;
+    if (cur) { if (cur !== this.lastSub) { this.lastSub = cur; this.subT = 0; this.subMin = Math.max(T.subMinSec, cur.text.length / T.subReadCps); } this.subT += dt; }
+    else if (this.lastSub && !this.instant && !g.skipping && g.state === 'play' && !u.choices && (this.subT += dt) < this.subMin + T.subLingerSec) cur = this.lastSub;
+    else this.lastSub = null;
+    const sub = cur; this.show('sub', sub);
     this.set('subv', sub, s => { if (!s) return; const e = $('sub'); e.firstChild.textContent = s.id === 'narrator' ? '' : s.who; e.lastChild.textContent = s.text; e.className = s.radio ? 'radio' : s.id === 'narrator' ? 'narr' : ''; });
     // prompts
     const pr = !g.cine && u.prompt; this.show('prompt', pr);
