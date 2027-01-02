@@ -70,7 +70,7 @@ KINDS = 'stone concrete brick plaster wood metal painted tile fabric leather pla
 
 
 def surf(name, kind='painted', size=1.0, tint='#ffffff', k='s', tex=None, metal=False, clamp=False, bump=1.0, pom=None, uncut=False, shadow=None,
-         finish=None, cut=0.0, blend=False, emit=0.0, emitc='#ffffff', coat=0.0, coatr=0.1, sheen=0.0, double=False, var=None, cap=0, ao=True, orm=None, nrm=None, col=None, nobevel=False, opacity=1.0):
+         finish=None, cut=0.0, blend=False, emit=0.0, emitc='#ffffff', coat=0.0, coatr=0.1, sheen=0.0, double=False, var=None, cap=0, ao=True, orm=None, nrm=None, col=None, nobevel=False, opacity=1.0, unlit=0.0):
     """Declare material `name` over the maps `<tex>.webp`, `<tex>_n.webp` and `<tex>_o.webp` (tex defaults to name).
     size    metres per tile; 0 keeps the UVs as given (atlases, panels)
     kind    finish kind (see KINDS); `finish` adds imperfect, weather, wear, sss
@@ -78,6 +78,7 @@ def surf(name, kind='painted', size=1.0, tint='#ffffff', k='s', tex=None, metal=
     pom     parallax depth in metres; the normal map must carry height (texlib.write(..., relief=True))
     cut     alpha-test threshold; `blend` draws it as a transparent decal instead
     emit    glow strength through the colour map, tinted by `emitc`
+    unlit   drawn as pure light of this strength (backdrops, screens); needs only the colour map
     coat    clear coat (car paint, lacquer); `sheen` for velvet and cloth
     cap     longest side kept on phones (default 512; atlases want 1024)
     var     separate material over the same maps, e.g. with another coat or finish
@@ -97,6 +98,7 @@ def surf(name, kind='painted', size=1.0, tint='#ffffff', k='s', tex=None, metal=
     if cap: d['cap'] = cap
     if not ao: d['ao'] = 0
     if opacity < 1: d['opacity'] = opacity
+    if unlit: d['unlit'] = unlit; d['emitc'] = emitc; nobevel = True
     for a, v in (('orm', orm), ('normal', nrm), ('map', col)):
         if v: d[a] = v
     if cut and double is False: double = True

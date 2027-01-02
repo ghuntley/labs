@@ -13,7 +13,7 @@ for (const f of readdirSync(DIR).filter(f => f.endsWith('.glb'))) {
   const visit = (i, t, k) => { const o = J.nodes[i]; t = o.extras?.tier || t; if (o.extras?.inst) k = Object.values(JSON.parse(o.extras.inst)).flat().length; if (o.mesh !== undefined) for (const p of J.meshes[o.mesh].primitives) { c[t][0] += J.accessors[p.indices].count / 3 * k; c[t][1]++; } for (const ch of o.children || []) visit(ch, t, k); };
   for (const i of J.scenes[0].nodes) visit(i, 'all', 1);
   const P = per[a] ||= { glb: 0, tex: 0 }; P.glb += b.length;
-  for (const m of J.materials || []) if (m.extras?.surf) { const d = JSON.parse(m.extras.surf), t = m.name.split('.')[0]; for (const x of [d.map || t, d.normal || t + '_n', d.orm || t + '_o']) if (!seen.has(x)) { seen.add(x); P.tex += size(`tex/${x}.webp`); } }
+  for (const m of J.materials || []) if (m.extras?.surf) { const d = JSON.parse(m.extras.surf), t = m.name.split('.')[0]; for (const x of d.unlit ? [d.map || t] : [d.map || t, d.normal || t + '_n', d.orm || t + '_o']) if (!seen.has(x)) { seen.add(x); P.tex += size(`tex/${x}.webp`); } }
   if (!process.argv[2] || process.argv[2] === a) console.log(`${n.padEnd(14)} ${kb(b.length)}  hi ${String(c.all[0] + c.hi[0]).padStart(7)} tris ${String(c.all[1] + c.hi[1]).padStart(4)} calls   lo ${String(c.all[0] + c.lo[0]).padStart(7)} tris ${String(c.all[1] + c.lo[1]).padStart(4)} calls`);
 }
 for (const [a, P] of Object.entries(per)) console.log(`${a.padEnd(8)} models ${kb(P.glb)}  own textures ${kb(P.tex)}  total ${((P.glb + P.tex) / 2 ** 20).toFixed(2)} MB`);

@@ -33,7 +33,7 @@ class Geo:
         s.groups = {}; s.group = 'static'; s.M = np.eye(3); s.T = np.zeros(3); s.rng = random.Random(seed)
         s.meta = {}; s.detail = 1.0
         s.micro = 0.0; s.near = None   # automatic chamfer width, and an optional test of where it applies
-        s.tier_ = ''; s.tint_ = None; s.done = []   # device class being built for; callbacks run before export
+        s.tier_ = ''; s.tint_ = None; s.done = []; s.lodk = {}   # device class being built for; callbacks run before export
 
     # ------------------------------------------------------------ frames
     @contextmanager
@@ -307,7 +307,7 @@ class Geo:
     # ------------------------------------------------------------ round things
     def lathe(s, m, x, y, z, prof, col=None, n=16, cap=True, a0=0.0, a1=TAU, sharp=50):
         """Revolve [(r, h), ...] bottom to top around the Y axis."""
-        n = max(5, int(n * (0.6 + 0.4 * s.detail)))
+        n = max(5, int(n * (0.6 + 0.4 * s.detail) * (s.lodk.get(s.tier_, 1.0))))
         P = np.array(prof, float); ang = np.linspace(a0, a1, n + 1); ca, sa = np.cos(ang), np.sin(ang)
         seg = np.diff(P, axis=0); L = np.linalg.norm(seg, axis=1); sn = np.stack([seg[:, 1], -seg[:, 0]], 1) / np.maximum(L, 1e-9)[:, None]
         vacc = np.concatenate([[0], np.cumsum(L)]); circ = max(P[:, 0].max(), 0.01) * (a1 - a0)
@@ -340,6 +340,7 @@ class Geo:
 
     def tube(s, m, pts, r, col=None, n=8, cap=True, closed=False):
         """Sweep a circle along a polyline. r may be a list."""
+        if s.tier_ in s.lodk: n = max(3, round(n * s.lodk[s.tier_]))
         P = np.array(pts, float)
         if closed: P = np.concatenate([P, P[:1]])
         keep = [0] + [i for i in range(1, len(P)) if np.linalg.norm(P[i] - P[i - 1]) > 1e-6]; P = P[keep]

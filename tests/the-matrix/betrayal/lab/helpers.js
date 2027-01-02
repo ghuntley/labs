@@ -5,7 +5,7 @@ const G = () => T.app.g;
 W.warm = async (n = 6) => { await T.step(1 / 30, n, true); await T.settle(); };
 // Load a beat and run to a trigger: a line id, 'fx:name', a JS condition over g, or nothing. Then `at` more seconds.
 W.go = async (ch, beat = 0, trig, at = 0.8, o = {}) => {
-  await T.load(ch, beat, { bars: false, seed: 1, ...o }); const g = G();
+  await T.load(ch, beat, { bars: false, seed: 1, ...o }); const g = G(); W.__G?.(g);
   if (trig) {
     let f;
     if (trig.startsWith('fx:')) { const n = trig.slice(3), fx = g.fx.bind(g); let hit = false; g.fx = (k, p) => { if (k === n || k + '/' + p?.kind === n) hit = true; return fx(k, p); }; f = () => hit; }
@@ -39,3 +39,8 @@ W.next = async (wait = 0.7) => {
   if (g.beat !== b0 || g.state !== 'play') return 'end';
   await T.skip(wait, Math.min(wait, 0.5)); await warm(3); return `${g.realTime.toFixed(1)} ${g.line?.id || key()}`;
 };
+// Try a change and let exposure settle.
+W.tryit = async (fn, n = 6) => { const g = G(); await fn(g, S()); await warm(n); settle(3); await warm(2); settle(2); return luma(); };
+W.mood = (o, s = 0) => tryit(g => g.look(g.lookId, o, s));
+// Try a composed shot (see `compose` in director.js) without running the script on.
+W.cv = async (id, o = {}) => { freeze(); const c = D.compose(G(), id, o); G().cam.shot({ ...c, to: undefined }); return tryit(() => {}); };

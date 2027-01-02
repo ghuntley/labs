@@ -79,7 +79,11 @@ def curtain(G, x, y0, y1, w, z, col, folds=6, depth=0.05, tie=0.0, m='curtain', 
     G.sheet(m, f, folds * 5, 8, col, uv=(w, y1 - y0))
 
 
+WINDOWS = {}   # style -> builder(G, gap, thickness, trim) supplied by an area
+
+
 def window(G, g, t, trim, style):
+    if style in WINDOWS: return WINDOWS[style](G, g, t, trim)
     w, h, y0 = g['w'], g['h'], g['sill']
     reveal(G, trim if not g.get('bricked') else 'plaster_dirty', w, h, y0, t)
     if g.get('bricked'):

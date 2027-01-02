@@ -20,10 +20,10 @@ async function find(kind) {
 
 /** Rides along in shared sets as a temporary prop, drawing torches and head-worn props. */
 async function guest(V) {
-  const id = V.g?.setId, [A, { torches }] = await Promise.all([GUEST[id] ? area(GUEST[id]) : {}, import('./set.js')]);
+  const id = V.g?.setId, [A, { torches, cleared }] = await Promise.all([GUEST[id] ? area(GUEST[id]) : {}, import('./set.js')]);
   const release = retain(V), ends = [];
   const g = new THREE.Group(), S = { V, R: V.R, root: g, def: {}, q: V.q, ups: [], lights: [], t: 0, dim: 1, fb: isFallback(V.R), flash: V.settings?.flash ?? 1, guest: true, release, onDispose: f => ends.push(f) }, worn = new Map();
-  torches(S);
+  torches(S); cleared(S);
   const room = S.fb ? [] : (V.R.sys?.lights?.list || []).filter(l => !l.temp && !l.fxOwned && !l.native);
   const kept = room.map(l => [l, l.intensity, l.distance]);
   g.userData.S = S;

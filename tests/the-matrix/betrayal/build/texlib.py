@@ -41,6 +41,7 @@ def scan(t, m='diff', res='1k'):
     d = files(t); credit('Poly Haven', t)
     names = {'diff': ['Diffuse', 'diff', 'col_1', 'Color'], 'nor': ['nor_gl'], 'rough': ['Rough', 'rough'], 'arm': ['arm'], 'disp': ['Displacement', 'disp'], 'ao': ['AO'], 'metal': ['Metal'], 'alpha': ['Alpha', 'opacity']}.get(m, [m])
     key = next((n for n in names if n in d), None)
+    if key is None and m == 'diff': key = next((n for n in d if 'diff' in n.lower() or n.lower().startswith('col')), None)
     if key is None: raise KeyError(f'{t} has no {m}; it has {sorted(d)}')
     e = d[key][res]; e = e.get('jpg') or e.get('png')
     im = Image.open(fetch(e['url'], f'{CACHE}/{t}_{m}.jpg' if res == '1k' else f'{CACHE}/{t}_{m}_{res}.jpg'))
@@ -160,11 +161,26 @@ def font(px, kind='sans'):
     import glob
     pats = {'sans': ['*DejaVuSans-Bold.ttf', '*LiberationSans-Bold.ttf', '*FreeSansBold.ttf'], 'plain': ['*DejaVuSans.ttf', '*LiberationSans-Regular.ttf'],
             'serif': ['*DejaVuSerif-Bold.ttf', '*LiberationSerif-Bold.ttf', '*FreeSerifBold.ttf'], 'book': ['*DejaVuSerif.ttf', '*LiberationSerif-Regular.ttf'],
-            'mono': ['*DejaVuSansMono.ttf', '*LiberationMono-Regular.ttf'], 'narrow': ['*DejaVuSansCondensed-Bold.ttf', '*LiberationSansNarrow-Bold.ttf', '*DejaVuSans-Bold.ttf']}[kind]
+            'mono': ['*DejaVuSansMono.ttf', '*LiberationMono-Regular.ttf'], 'italic': ['*Tinos-BoldItalic.ttf', '*FreeSerifBoldItalic.ttf', '*LiberationSerif-BoldItalic.ttf', '*DejaVuSerif-Bold.ttf'], 'narrow': ['*DejaVuSansCondensed-Bold.ttf', '*LiberationSansNarrow-Bold.ttf', '*DejaVuSans-Bold.ttf']}[kind]
     for p in pats:
         f = glob.glob('/usr/share/fonts/**/' + p, recursive=True)
         if f: return ImageFont.truetype(sorted(f)[0], px)
     return ImageFont.load_default(px)
+
+
+def label(d, xy, text, px, fill, kind='sans', maxw=None, anchor='mm'):
+    f = font(px, kind)
+    while maxw and px > 6 and d.textlength(text, font=f) > maxw: px -= 1; f = font(px, kind)
+    d.text(xy, text, font=f, fill=fill, anchor=anchor)
+
+
+def rgb(h, k=1.0): return tuple(int(min(255, v * 255 * k)) for v in C(h))
+
+
+def wrapped(n, fn):
+    """Call fn(ox, oy) for the nine offsets that make drawing tileable."""
+    for ox in (-n, 0, n):
+        for oy in (-n, 0, n): fn(ox, oy)
 
 
 def canvas(w, h, bg=(0, 0, 0), mode='RGB'):
@@ -216,6 +232,12 @@ def write(name, col, h=None, k=2.0, nrm=None, rough=0.7, ao=None, metal=0.0, alp
     USED.setdefault(name, set()).update(_cur); _cur.clear()
     kb_ = sum(os.path.getsize(f'{OUT}/{name}{s}.webp') for s in ('', '_n', '_o') if os.path.exists(f'{OUT}/{name}{s}.webp')) // 1024
     print(f'{name}: {W}x{H}, {kb_} KiB')
+
+
+def picture(name, col, alpha=None, q=80):
+    """Colour only, for unlit surfaces."""
+    save(col if alpha is None else np.dstack([bleed(col, alpha), alpha]), name, q)
+    USED.setdefault(name, set()).update(_cur); _cur.clear(); print(f'{name}: {os.path.getsize(f"{OUT}/{name}.webp") // 1024} KiB')
 
 
 def scanned(name, src, px=512, grade=None, rough=(0.7, 0.1), wear=0.5, lift=0.1, relief=None, metal=0.0, npx=512, opx=256, q=72, kb=130, seed=1, raw=False):

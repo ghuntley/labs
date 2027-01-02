@@ -189,7 +189,7 @@ const SIZES = { ecu: [0.2, 0.12], cu: [0.32, 0.25], mcu: [0.48, 0.32], ms: [0.8,
  *          from the line to another actor; `yaw` gives the world direction from subject to camera
  *   x, y   where the eyes sit in the frame, -1..1 (x right, y up). By default they leave room to look into.
  *   el     camera height above the eyes in metres
- *   over   an actor whose shoulder may cross the foreground
+ *   over   an actor whose shoulder crosses the foreground; `ang` then only gives the side and `edge` how far in it sits
  *   push   share of the distance travelled in; `slide` metres travelled sideways; `rise` metres up
  *   max    furthest the camera may stand; `free` skips the search for a clear position
  * `cover` cuts to it; `compose` returns the numbers without cutting.
@@ -205,8 +205,15 @@ export function compose(g, subject, o = {}) {
   const other = o.from ? g.actor(o.from) : o.over ? g.actor(o.over) : null, over = o.over ? g.actor(o.over) : null;
   let face = a ? (a.faceTarget != null && a.mode !== 'fixed' ? (typeof a.faceTarget === 'number' ? a.faceTarget : yawTo(a.pos, a.faceTarget.pos)) : a.yaw) : 0;
   if (a && other && other !== a) { const t = yawTo(eye, eyeOf(other)); face = a.mode === 'fixed' && !lying ? a.yaw + clamp(wrap(t - a.yaw), -0.9, 0.9) : t; }
-  const yaw = o.yaw ?? face + (o.ang ?? 0.35), el = o.el ?? (lying ? D * 0.6 : 0);
+  let yaw = o.yaw ?? face + (o.ang ?? 0.35), el = o.el ?? (lying ? D * 0.6 : 0);
   let pos;
+  if (over && over !== a && o.yaw === undefined && !isLying(over)) {
+    // Stand behind the other actor so that their head and shoulder fill one edge of the frame.
+    const oe = eyeOf(over), gap = dist2(oe, at), back = Math.max(gap + 0.7, Math.min(D, gap + 1.6)), s = Math.sign(o.ang ?? 1) || 1;
+    fov = 2 * Math.atan(H / GATE / 2 / back) * 180 / Math.PI; D = back;
+    const off = (o.edge ?? 0.85) * tanH(fov) * 16 / 9 * (back - gap) + 0.12;
+    yaw = yawTo(at, oe) + s * Math.asin(clamp(off / gap, 0, 0.9)); el = o.el ?? (oe[1] - at[1]) * (back / gap) * 0.8;
+  }
   if (o.free) pos = [at[0] + Math.sin(yaw) * D, at[1] + el, at[2] + Math.cos(yaw) * D];
   else {
     const r = place(g, at, { yaw, angle: 0, dist: D, up: el, skip: [a, over, ...(o.skip || [])].filter(Boolean), spread: o.spread ?? 0.6 });

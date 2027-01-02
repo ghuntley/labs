@@ -156,7 +156,16 @@ function material(V, src, hasColor, owner) {
     let m;
     switch (u.kind) {
       case 'std': {
-        const s = surface(src.name, u.surf), phys = (s.coat || s.sheen) && rich(q);
+        const s = surface(src.name, u.surf);
+        if (s.unlit) {
+          m = new THREE.MeshBasicMaterial({ map: await get(s.map, { repeat: s.repeat, srgb: true }, s), color: new THREE.Color(s.emitc || '#ffffff').multiplyScalar(s.unlit), vertexColors: hasColor, side: u.double ? THREE.DoubleSide : THREE.FrontSide });
+          if (s.cut) m.alphaTest = s.cut;
+          if (s.blend) Object.assign(m, { transparent: true, depthWrite: false });
+          m.userData.glow = true;
+          if (hooks.has(s.tex)) await hooks.get(s.tex)(m, V, s);
+          break;
+        }
+        const phys = (s.coat || s.sheen) && rich(q);
         const base = { roughness: u.rough, metalness: u.metal, vertexColors: hasColor, side: u.double ? THREE.DoubleSide : THREE.FrontSide };
         m = await dress(phys ? new THREE.MeshPhysicalMaterial({ ...base, clearcoat: s.coat || 0, clearcoatRoughness: s.coatr ?? 0.1, sheen: s.sheen || 0, sheenRoughness: 0.5, sheenColor: new THREE.Color(0.6, 0.6, 0.6) }) : new THREE.MeshStandardMaterial(base), s);
         if (s.own) {
@@ -248,7 +257,8 @@ export async function load(V, name, release) {
         E.src.add(o.material);
         jobs.push(material(V, o.material, !!o.geometry.attributes.color, E).then(m => {
           o.material = m; const kind = m.userData.kind;
-          o.castShadow = !ns && !fine && kind === 'std' && !m.transparent; o.receiveShadow = kind === 'std' || kind === 'd' || kind === 'marks' || kind === 'glassd';
+          const glow = !!m.userData.glow;
+          o.castShadow = !ns && !fine && kind === 'std' && !m.transparent && !glow; o.receiveShadow = (kind === 'std' && !glow) || kind === 'd' || kind === 'marks' || kind === 'glassd';
           if (ns || fine) o.userData.noGI = true;
           if (fine || kind === 'marks' || m.userData.blend) { o.userData.noGI = true; o.userData.pom = false; }
         }));

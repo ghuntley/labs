@@ -367,8 +367,9 @@ if __name__ == '__main__':
         from PIL import Image, ImageDraw
         from concurrent.futures import ThreadPoolExecutor
         out, ids = rest[0], rest[1:]
+        C = {**C, **json.load(open(fetch('https://api.polyhaven.com/assets?t=textures', f'{CACHE}/textures.json')))}
         if len(ids) == 1 and ids[0].startswith('/'): ids = [k for k, v in sorted(C.items()) if re.search(ids[0][1:], ' '.join([k, *v.get('categories', []), *v.get('tags', [])]), re.I)]
-        get = lambda k: fetch(f'https://cdn.polyhaven.com/asset_img/thumbs/{k}.png?width=256&height=256', f'{CACHE}/th/{k}.png')
+        get = lambda k: fetch(C[k].get('thumbnail_url') or f'https://cdn.polyhaven.com/asset_img/thumbs/{k}.png?width=256&height=256', f'{CACHE}/th/{k}.png')
         with ThreadPoolExecutor(12) as ex: fs = list(ex.map(get, ids))
         n = 8; S = Image.new('RGB', (n * 200, (len(ids) + n - 1) // n * 214), (60, 60, 60)); d = ImageDraw.Draw(S)
         for i, (k, f) in enumerate(zip(ids, fs)):

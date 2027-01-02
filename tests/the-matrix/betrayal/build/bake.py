@@ -10,7 +10,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '../
 import mxb, mats
 
 SKIP = ('glass', 'glassd', 'water', 'puddle', 'void', 'mirror', 'marks')
-def lit(k): return k not in SKIP and not (k in mats.T and mats.T[k]['k'] == 'e') and not mats.SURF.get(k, {}).get('blend')
+def lit(k): return k not in SKIP and not (k in mats.T and mats.T[k]['k'] == 'e') and not mats.SURF.get(k, {}).get('blend') and not mats.SURF.get(k, {}).get('unlit')
 
 
 def flatten(G):
@@ -122,6 +122,8 @@ def export(G, S, path, extra=None):
         V, N, UV, C, F, MI = map(np.concatenate, (V, N, UV, C, F, MI))
         # drop degenerate triangles
         e = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]); ok = np.linalg.norm(e, axis=1) > 1e-10; F, MI = F[ok], MI[ok]
+        _, first = np.unique(np.sort(F, 1), axis=0, return_index=True)
+        if len(first) < len(F): first.sort(); F, MI = F[first], MI[first]
         if tier: count[tier] += len(F)
         else: total += len(F)
         calls += len(names)

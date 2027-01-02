@@ -98,6 +98,7 @@ export async function build({ V, R, root, def, q, g }) {
   await A.sets?.[name]?.(S);
   shafts(S, name);
   torches(S);
+  cleared(S);
   if (fxFallback(V)) standInFx(S);
 
   const update = (dt, rdt, g) => { S.t += dt; S.g = g; for (const f of S.ups) f(dt, g); };
@@ -108,6 +109,18 @@ export async function build({ V, R, root, def, q, g }) {
     onProp(p, o) { o.userData.update?.(0, p.data, p); },
     dispose() { S.cleanup?.(); for (const o of Object.values(props)) o.userData.dispose?.(); S.extraDispose?.(); for (const f of ends) f(); dispose(root); release(); },
   };
+}
+
+// Actors kept out of one shot (`clearOf` in lib.js). Hidden only while the frame is drawn.
+export function cleared(S) {
+  const gone = [], back = () => { for (const r of gone) r.visible = true; gone.length = 0; };
+  const hide = () => {
+    back(); const g = S.V.g, c = g?.btr?.clear;
+    if (!c || c.cut !== g.cam.cuts || g.cam.mode === 'follow') return;
+    for (const id of c.ids) { const a = g.actors.get(id), r = a && S.V.figure(a)?.root; if (r?.visible) { r.visible = false; gone.push(r); } }
+  };
+  if (!S.fb && S.R.onBeforeRender) { const off = S.R.onBeforeRender(hide, S.guest ? {} : { set: true }); S.onDispose(() => { back(); off?.(); }); }
+  S.ups.push((dt, g) => { back(); if (S.fb) hide(); });
 }
 
 // Flashlight beams for actors flagged with data.torch.

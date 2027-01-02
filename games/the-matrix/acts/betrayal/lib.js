@@ -183,6 +183,8 @@ export function fresh(g) {
 }
 /** Light the current shot its own way (fields in view/rig.js); `false` leaves it to the room. */
 export function lit(g, o) { (g.btr ||= {}).shot = o == null ? null : { cut: g.cam.cuts, o }; }
+/** Keep actors out of the current shot, as a clean single would. They come back on the next cut. */
+export function clearOf(g, ...who) { (g.btr ||= {}).clear = { cut: g.cam.cuts, ids: who.map(a => a.id || a) }; }
 /** Define a chapter, resetting shared state at the start of every beat. */
 export function chapter(def) {
   return { ...def, beats: def.beats.map(b => ({ ...b, async run(g) { fresh(g); await b.run(g); if (g.line) await heard(g); } })) };

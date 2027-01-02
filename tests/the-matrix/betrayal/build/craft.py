@@ -484,3 +484,57 @@ def _instances(G, S):
     import json
     for name, by in G.inst.items():
         G.meta[name] = {'inst': json.dumps(by, separators=(',', ':'))}
+
+
+def lods(G, build):
+    """Run build(hi) once for each class of device. Inside, G.q(hi, lo) picks a value and G.hi tells which."""
+    if G.tier_: build(G.tier_ == 'hi'); return
+    st = G.rng.getstate()
+    for t in ('hi', 'lo'):
+        G.rng.setstate(st)
+        with G.tier(t): build(t == 'hi')
+
+
+Geo.hi = property(lambda s: s.tier_ != 'lo')
+Geo.q = lambda s, a, b: b if s.tier_ == 'lo' else a
+Geo.seg = lambda s, n: max(5, round(n * (0.4 if s.tier_ == 'lo' else 0.75)))
+
+
+def lod_item(*names):
+    """Register a layout item builder that is run for both classes of device."""
+    from props import P
+    def deco(f):
+        for n in names: P[n] = lambda G, w, h, d, o: lods(G, lambda hi: f(G, w, h, d, o))
+        return f
+    return deco
+
+
+@method
+def bx(s, m, x, y, z, w, h, d, col=None, r=0.006, skip=''):
+    """Rounded box on high tiers, chamfered elsewhere."""
+    if s.tier_ == 'lo': s.box(m, x, y, z, w, h, d, col, bev=r if r >= 0.02 else 0, skip=skip)
+    elif r < 0.012 or max(w, h, d) < 0.12: s.box(m, x, y, z, w, h, d, col, bev=r, skip=skip)
+    else: s.rbox(m, x, y, z, w, h, d, col, r=r, n=2, skip=skip)
+
+
+@method
+def card(s, m, uv, x, y, z, w, h, col=None):
+    """Upright picture from a sheet, centred at x, y, facing +Z."""
+    s.panel(m, x, y, z, w, h, col, uv)
+
+
+@method
+def wrap(s, m, uv, x, y, z, r, h, col=None, n=16, a0=0.0, a1=TAU, r2=None):
+    """A picture from a sheet wrapped round a cylinder."""
+    r2 = r if r2 is None else r2; a = np.linspace(a0, a1, n + 1); c, sn = np.sin(a), np.cos(a)
+    V = np.concatenate([np.stack([x + c * r, np.full(n + 1, y), z + sn * r], 1), np.stack([x + c * r2, np.full(n + 1, y + h), z + sn * r2], 1)])
+    N = np.tile(np.stack([c, np.zeros(n + 1), sn], 1), (2, 1)); u = np.linspace(uv[0], uv[2], n + 1)
+    s.add(m, V, N, np.concatenate([np.stack([u, np.full(n + 1, uv[1])], 1), np.stack([u, np.full(n + 1, uv[3])], 1)]), grid_faces(n, 1), col)
+
+
+@method
+def carton(s, m, uv, x, y, z, w, h, d, side='paper', col=None, scol=None):
+    """A printed box: picture front and back."""
+    s.box(side, x, y, z, w, h, d, scol, skip='ns')
+    s.panel(m, x, y + h / 2, z + d / 2, w, h, col, uv)
+    with s.at(x, 0, z, ry=math.pi): s.panel(m, 0, y + h / 2, d / 2, w, h, col, uv)

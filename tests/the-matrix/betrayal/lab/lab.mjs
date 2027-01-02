@@ -22,7 +22,7 @@ let logs = [];
 page.on('console', m => { if (m.type() === 'error' || m.type() === 'log' || (m.type() === 'warning' && !/GPU stall|WebGL/.test(m.text()))) logs.push(`[${m.type()}] ${m.text().slice(0, 2000)}`); });
 page.on('pageerror', e => logs.push('[pageerror] ' + (e.stack || e)));
 page.on('response', r => { if (r.status() >= 400) logs.push(`[http ${r.status()}] ${r.url()}`); });
-const run = b => page.evaluate(`(async()=>{const T=window.__TRAILER__,V=T.V;let g=T.app.g;${b}\n})()`);
+const run = b => page.evaluate(`(async()=>{const T=window.__TRAILER__,V=T.V;let g=T.app.g;window.__G=v=>{g=v;};${b}\n})()`);
 const open = async () => {
   await page.goto(`http://127.0.0.1:${port}/games/the-matrix/?trailer=1&q=${q}${args ? '&' + args : ''}`);
   await page.waitForFunction(() => window.__TRAILER__?.ready, null, { timeout: 240000 });

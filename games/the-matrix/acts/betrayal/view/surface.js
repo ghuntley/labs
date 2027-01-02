@@ -49,6 +49,7 @@ export function surface(name, own) {
   const [t, k, , variant] = name.replace(/!$/, '').split('.'), tex = t === 'none' ? 'smudge' : t, id = `${tex}.${k}`;
   if (own) {
     const d = typeof own === 'string' ? JSON.parse(own) : own;
+    if (d.unlit) return { ...d, own: true, tex, repeat: !d.clamp, map: d.map || tex, normal: null, orm: null, pom: null, finish: { ...d.finish } };
     return { ...d, own: true, tex, repeat: !d.clamp, map: d.map || tex, normal: d.normal || tex + '_n', orm: d.orm || tex + '_o', metal: !!d.metal, ao: d.ao !== 0, bump: d.bump ?? 0.8, pom: d.pom || null, finish: { ...d.finish } };
   }
   const depth = RELIEF[tex];
