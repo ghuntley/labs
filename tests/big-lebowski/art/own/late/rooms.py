@@ -61,7 +61,7 @@ def diner():
     bx(s, 'late_walnut', '#6a4028', x0, .1, zc - .3, x1, .98, zc + .3, skip='dt')
     with fine(s):
         bx(s, 'rubber', '#1a1a1a', x0 + .05, 0, zc - .25, x1 - .05, .1, zc + .22, skip='d')
-        s.m('late_walnut', '#7a4a2c'); soft(s, (x0 + x1) / 2, .98, zc + .08, x1 - x0 + .1, .06, .82, .02)
+        s.m('wood', '#6a4026'); soft(s, (x0 + x1) / 2, .98, zc + .08, x1 - x0 + .1, .06, .82, .02)
         bx(s, 'chrome', '#c8c8c8', x0 - .055, .995, zc + .485, x1 + .055, 1.025, zc + .495)
         s.m('chrome', '#c0c0c0'); s.rod((x0, .22, zc + .45), (x1, .22, zc + .45), .025, 8)
         for x in np.arange(x0 + .5, x1, 1.5): s.rod((x, .22, zc + .3), (x, .22, zc + .45), .015, 5)
@@ -71,7 +71,7 @@ def diner():
     for i, x in enumerate(stools):
         with s.at(x, 0, -1.22): stool_(s, .75)
     # on the counter
-    for x in (-5.4, -2.7, -.9, 1.8, 3.4): condiments(s, x, 1.04, zc - .15)
+    for x in (-5.4, -2.7, -1.5, 1.5, 3.0): condiments(s, x, 1.04, zc - .12)
     cup_(s, 2.25, 1.04, zc + .25); cup_(s, -3.15, 1.04, zc + .25); plate_(s, -3.5, 1.04, zc + .25); plate_(s, 2.6, 1.04, zc + .25)
     with fine(s):  # pie case
         bx(s, 'chrome', '#c0c0c0', -5.0, 1.04, zc - .25, -4.2, 1.08, zc + .2); bx(s, 'chrome', '#c0c0c0', -5.0, 1.5, zc - .25, -4.2, 1.53, zc + .2)
@@ -129,8 +129,8 @@ def diner():
     with cheap(s):
         s.m('late_walk', '#b0a898'); flat(s, -30, 4.8, 30, 8, -.05); flat(s, 8.3, -20, 11.5, 8, -.05)
         s.m('asphalt'); flat(s, -40, 8, 40, 30, -.15); flat(s, 11.5, -30, 40, 8, -.15)
-        for i, x in enumerate((-9, -3.5, 2.5, 8)): lowcar(s, x, 9.6, PI / 2 + (i % 2) * PI, CARCOLS[i * 2 + 1], i, -.15)
-        lowcar(s, 13, -2, 0, '#6a1a18', 1, -.15); lowcar(s, 13, 4, 0, '#c8c0b0', 0, -.15)
+        for i, x in enumerate((-9, -3.5, 2.5, 8)): s.prop(['sedan_s', 'sedan2_s'][i % 2], x, -.15, 9.8, PI / 2 + (i % 2) * PI, solid=False)
+        s.prop('sedan2_s', 13.2, -.15, -2, 0, solid=False); s.prop('sedan_s', 13.2, -.15, 4, 0, solid=False)
     for x in (-4, 0, 4): s.effect('shaft', x, 2.4, 4.3, d=[-.3, -.6, -1], len=4, w=1.1, i=.05, sun=1)
     s.effect('steam', -.2, 1.3, -4.2, s=.8)
 
@@ -142,16 +142,16 @@ def diner():
     bx0 = -.7
     A(s, 'booth1', bx0 - .8, 3.35, ry=E); A(s, 'booth2', bx0 - .8, 4.0, ry=E); A(s, 'booth3', bx0 + .8, 3.35, ry=W_); A(s, 'booth4', bx0 + .8, 4.0, ry=W_)
     A(s, 'boothserve', bx0 + .1, 2.45, ry=0); A(s, 'table', bx0, 3.7, ry=0, y=.76)
-    A(s, 'x1', -5.9 + .8, 3.6, ry=W_); A(s, 'x2', 1.9 + .8, 3.8, ry=W_); A(s, 'x3', 1.9 - .8, 3.5, ry=E); A(s, 'x4', 4.5 + .8, 3.7, ry=W_); A(s, 'x5', -3.3 - .8, 3.9, ry=W_)
+    A(s, 'x1', -5.9 + .8, 3.6, ry=W_); A(s, 'x2', 1.9 + .8, 3.8, ry=W_); A(s, 'x3', 1.9 - .8, 3.5, ry=E); A(s, 'x4', 4.5 + .8, 3.7, ry=W_); A(s, 'x5', -3.3 - .8, 3.9, ry=E)
     s.extra['counterY'] = 1.04
-    cam(s, 'counter', (0, 1.62, -3.55), (0, 1.42, -1.2), 40)
-    cam(s, 'walter', (.75, 1.6, -2.75), (.45, 1.5, -1.2), 34, dof=.6)
-    cam(s, 'dude', (-.8, 1.6, -2.75), (-.45, 1.5, -1.2), 34, dof=.6)
+    cam(s, 'counter', (.55, 1.62, -3.5), (0, 1.45, -1.2), 33, dof=.3)
+    cam(s, 'walter', (.95, 1.62, -2.9), (.4, 1.5, -1.2), 32, dof=.6)
+    cam(s, 'dude', (-1.0, 1.62, -2.9), (-.4, 1.5, -1.2), 32, dof=.6)
     cam(s, 'reverse', (.2, 1.75, .6), (0, 1.5, -3.0), 40)
     cam(s, 'waitress', (-.9, 1.6, -.2), (1.5, 1.55, -.6), 36, dof=.6)
     cam(s, 'along', (-4.2, 1.45, -1.75), (.5, 1.35, -1.2), 38)
     cam(s, 'wide', (6.8, 2.3, 2.4), (-1, 1.0, -1.5), 55)
-    cam(s, 'cups', (-.1, 1.35, -2.25), (-.45, 1.1, -1.75), 40, dof=.7)
+    cam(s, 'cups', (-.15, 1.4, -2.3), (-.5, 1.12, -1.75), 36, dof=.7)
     cam(s, 'booth', (bx0, 1.55, 1.2), (bx0, 1.0, 3.8), 48)
     cam(s, 'boothL', (bx0 + .9, 1.35, 2.6), (bx0 - .8, 1.15, 3.7), 38, dof=.5)
     cam(s, 'boothR', (bx0 - .9, 1.35, 2.6), (bx0 + .8, 1.15, 3.7), 38, dof=.5)
@@ -207,12 +207,12 @@ def doctor():
     with R.side('s'): art(s, 'cork', 2.8, 1.5, .8, frame='wood', f=.03); art(s, 'clock', 3.8, 2.1, .3)
     troffer(s, 0, -.6, H, .6, 1.2, 1.2, 7, '#e0ecff'); troffer(s, 0, 1.4, H, .6, 1.2, .6, 6, '#e0ecff')
     fillL(s, 0, 2, 0, .8, 6)
-    A(s, 'start', 1.2, 1.8, ry=N); A(s, 'patient', tx, tz + .45, ry=0, y=.28); A(s, 'doc', tx - .75, tz - .5, tx, tz + .6); A(s, 'doc2', tx - .55, tz + .95, tx, tz + .45)
+    A(s, 'start', 1.2, 1.8, ry=N); A(s, 'patient', tx, tz + .45, ry=0, y=.28); A(s, 'doc', tx - .75, tz - .5, tx, tz + .6); A(s, 'doc2', tx - .6, tz + 1.15, tx, tz + .6)
     A(s, 'doc3', tx + .8, tz + .3, tx, tz + .45); A(s, 'sink', -.9, -1.5, ry=N)
     cam(s, 'close', (tx + .45, 1.5, tz + 1.75), (tx - .1, 1.45, tz + .4), 30, dof=.9)
     cam(s, 'wide', (-1.7, 1.7, 2.1), (tx, 1.1, tz), 55)
     cam(s, 'side', (tx - 1.9, 1.4, tz + 1.2), (tx - .2, 1.25, tz + .5), 42)
-    cam(s, 'knee', (tx - .9, .9, tz + 1.5), (tx, .75, tz + .6), 40, dof=.6)
+    cam(s, 'knee', (tx + 1.3, 1.15, tz + 1.9), (tx - .15, .95, tz + .75), 45, dof=.4)
     return s
 
 
@@ -439,31 +439,31 @@ def flagpole(m, name):
 
 def chief():
     W, D, H = 4.8, 5.4, 2.9
-    s = interior('chief', W, D, H, seed=18, view='beach', neglect=.3, sun=[24, 200])
+    s = interior('chief', W, D, H, seed=18, view='beach', neglect=.3, sun=[22, 255], viewGain=.7)
     R = s.R_; ops = {'n': [win(2.4, 2.8, 1.4, 1.05)], 'w': [win(2.0, 1.3, 2.0, .15)], 's': [dr(3.6, .95, 2.1, '#5a7a68')]}
-    R.shell(('plaster', '#c8a878'), ('late_lino', '#6a5a48'), ('late_ceiling', '#d8ccb0'), ops, cornice=False, skirt='#3a5a48'); R.fit({'s': ops['s']})
+    R.shell(('plaster', '#b8a888'), ('late_lino', '#6a5a48'), ('late_ceiling', '#d8ccb0'), ops, cornice=False, skirt='#3a5a48'); R.fit({'s': ops['s']})
     for k in 'nsew':
         with R.side(k):
             L = R.len(k); gaps = sorted((o['x'] - o['w'] / 2 - .1, o['x'] + o['w'] / 2 + .1) for o in ops.get(k, []) if o.get('y', 0) < 1)
             c = 0
             for a, b in gaps + [(L, L)]:
-                if a > c: bx(s, 'paint', '#5e8a70', c, 0, 0, a, .98, .03, skip='bd'); bx(s, 'paint', '#4a7058', c, .98, 0, a, 1.04, .05, skip='b')
+                if a > c: bx(s, 'paint', '#56786a', c, 0, 0, a, .98, .03, skip='bd'); bx(s, 'paint', '#44604f', c, .98, 0, a, 1.04, .05, skip='b')
                 c = b
-    with R.side('n'): glazing(s, ops['n'][0], frame='#d8d0b8', cols=3, light=1.8); blinds(s, 2.4, 2.47, 2.8, 1.35, '#d8d0b0', .05, .5, .055)
+    with R.side('n'): glazing(s, ops['n'][0], frame='#d8d0b8', cols=3, light=1.0); blinds(s, 2.4, 2.47, 2.8, 1.35, '#a8a088', .05, .85, .05)
     with R.side('w'): glazing(s, ops['w'][0], frame='#d8d0b8', cols=2, rows=5, mat='paint', light=1.5)
     # desk
     with s.at(0, 0, -.7, ry=PI): desk_(s, 1.8, .9, .77, ('late_walnut', '#3a2a20'), ('matte', '#3a4a40'))
     s.solid(-.9, -1.15, .9, -.25, .8)
     with s.at(0, 0, -1.6): exec_chair(s, '#7a7a78', 'vinyl')
-    with s.at(.1, 0, .55, ry=PI + .15): chair_(s, ('vinyl', '#3a3a38'), ('metal', '#555555'))
+    with s.at(.1, 0, .25, ry=PI + .1): chair_(s, ('vinyl', '#3a3a38'), ('metal', '#555555'))
     with fine(s):
         # desk lamp
         s.m('metal', '#1a1a1a'); s.cyl(.65, .77, -.9, .09, .03, 12); s.rod((.65, .8, -.9), (.7, 1.15, -.95), .012, 6); s.rod((.7, 1.15, -.95), (.55, 1.25, -.8), .012, 6)
         s.lathe([(.13, 1.12), (.06, 1.27), (0, 1.28)], 14, .55, 0, -.8); cy(s, 'glow', '#c8a070', .55, 1.115, -.8, .1, .01, 12)
         phone_(s, -.65, .77, -.85, PI + .3)
-        papers_(s, -.1, .775, -.75, 5, .25)
+        papers_(s, -.15, .775, -.85, 5, .2)
         cb(s, 'wood', '#6a4a2a', -.6, .77, -.45, .3, .05, .24); papers_(s, -.6, .82, -.45, 2, .02)
-        with s.at(.3, .77, -.35): s.m('wood', '#2a1a10'); s.extrude_x([(-.03, 0), (.03, 0), (0, .07)], -.15, .15)
+        with s.at(-.25, .77, -.35): s.m('wood', '#2a1a10'); s.extrude_x([(-.03, 0), (.03, 0), (0, .07)], -.15, .15)
         cy(s, 'ceramic', '#d8d0c0', .7, .77, -.45, .07, .03, 12)
         for i in range(3): cb(s, 'matte', '#c8a870', .35, .775 + i * .015, -1.0, .24, .012, .3)
     s.light(.55, 1.05, -.75, '#ffc080', .5, 3)
@@ -486,18 +486,18 @@ def chief():
     with R.side('s'): art(s, 'cork', 1.5, 1.65, 1.1, frame='wood', f=.03); art(s, 'wanted', 2.6, 1.6, .35)
     with R.side('n'): art(s, 'plaque', .5, 1.9, .4)
     with s.at(1.9, 0, 2.2, ry=PI): chair_(s, ('vinyl', '#3a3a38'), ('metal', '#555555'))
-    troffer(s, 0, 0, H, 1.2, .6, .5, 6, '#ffe8c8', '#706858')
-    fillL(s, 0, 2.2, 1.2, .6, 6)
-    s.effect('shaft', 0, 2.2, -2.6, d=[-.3, -.45, 1], len=4.5, w=1.2, i=.07, sun=1)
+    troffer(s, 0, -.6, H, 1.2, .6, .9, 6, '#ffe8c8', '#706858')
+    fillL(s, 0, 2.2, 1.2, .8, 6); fillL(s, .3, 1.8, -.3, .8, 4, 1)
+    s.effect('shaft', -2.3, 1.9, .7, d=[1, -.4, -.25], len=4, w=1.0, i=.06, sun=1)
     s.effect('motes', 0, .5, -.5, r=1.5)
-    A(s, 'start', -1.2, 2.1, ry=N); A(s, 'door', -1.2, 2.2, ry=N); A(s, 'chief', 0, -1.55, ry=0); A(s, 'dude', .1, .55, ry=PI + .15)
-    A(s, 'chiefstand', 1.25, -.6, .1, .55); A(s, 'loom', .9, 1.0, -.3, 1.5); A(s, 'floor', -.4, 1.5, ry=2.2); A(s, 'desk', 0, -.6, ry=0, y=.775)
+    A(s, 'start', -1.2, 2.1, ry=N); A(s, 'door', -1.2, 2.2, ry=N); A(s, 'chief', 0, -1.55, ry=0); A(s, 'dude', .1, .25, ry=PI + .1)
+    A(s, 'chiefstand', 1.25, -.6, .1, .25); A(s, 'loom', .75, 1.25, -.3, 1.5); A(s, 'floor', -.4, 1.5, ry=2.2); A(s, 'desk', 0, -.6, ry=0, y=.775)
     A(s, 'cop', -1.3, 1.9, 0, 0)
-    cam(s, 'chief', (.35, 1.3, .9), (0, 1.2, -1.55), 36, dof=.6)
+    cam(s, 'chief', (.45, 1.35, -.15), (0, 1.2, -1.55), 40, dof=.6)
     cam(s, 'chiefclose', (.2, 1.28, -.1), (0, 1.25, -1.55), 30, dof=.8)
-    cam(s, 'dude', (-.5, 1.35, -1.2), (.1, 1.1, .55), 38, dof=.6)
+    cam(s, 'dude', (-.55, 1.4, -1.35), (.1, 1.05, .2), 40, dof=.6)
     cam(s, 'wide', (2.0, 1.9, 2.3), (-.3, 1.0, -.8), 58)
-    cam(s, 'side', (-2.1, 1.4, -.2), (0, 1.1, -.5), 50)
+    cam(s, 'side', (-2.1, 1.4, -.5), (0, 1.1, -.65), 50)
     cam(s, 'desk', (.1, 1.35, -.2), (0, .78, -.65), 40, dof=.6)
     cam(s, 'up', (-.5, .35, 1.7), (.9, 1.6, 1.0), 55)
     cam(s, 'down', (1.0, 1.9, .9), (-.4, .2, 1.5), 50)
@@ -562,13 +562,13 @@ def mortuary():
                 s.cbox(sx * .25, 0, .23, .05, .65, .05); s.cbox(sx * .25, 0, -.24, .05, 1.15, .05); s.ball(sx * .25, 1.18, -.24, .04, 8); s.cbox(sx * .27, .63, 0, .06, .04, .52)
             s.cbox(0, 1.05, -.24, .5, .08, .04); s.m('velvet', '#5a1a18'); soft(s, 0, .6, -.24, .44, .45, .05, .02, 1)
     with fine(s):
-        with s.at(.55, .78, -.88):
+        with s.at(0, .78, -.88):
             cb(s, 'wood', '#1a1410', 0, 0, 0, .36, .08, .05); art(s, 'nameplate', 0, .04, .3, .07, z=.027)
         papers_(s, 0, .785, -1.35, 3, .15); phone_(s, -.75, .78, -1.5, PI + .4, '#d8d0c0')
         cb(s, 'leather', '#4a1a14', .7, .78, -1.5, .3, .05, .38)
-        shade_lamp(s, -.8, .78, -1.05, .45, ('gold', '#b09050'), '#a08050', .14)
+        shade_lamp(s, -.9, .78, -1.05, .45, ('gold', '#b09050'), '#a08050', .14)
         cb(s, 'gold', '#b09050', .25, .78, -1.0, .16, .05, .1)
-    urn_(s, -.35, .78, -1.05, .9, 'metal', '#8a7a60', 1)
+    urn_(s, .88, .78, -1.0, .9, 'metal', '#8a7a60', 1)
     taper(s, -2.0, -3.1); taper(s, 2.0, -3.1)
     for x in (-2.7, 2.7):
         with fine(s): cb(s, 'late_marble', '#a89880', x, 0, 3.2, .4, 1.0, .4)
@@ -585,6 +585,6 @@ def mortuary():
     cam(s, 'dude', (-.2, 1.3, -1.4), (-.6, 1.22, -.05), 32, dof=.7)
     cam(s, 'walter', (.2, 1.3, -1.4), (.6, 1.22, -.05), 32, dof=.7)
     cam(s, 'side', (-2.6, 1.5, -.6), (0, 1.1, -1.1), 50)
-    cam(s, 'urn', (-.1, 1.1, -.45), (-.35, .92, -1.05), 32, dof=.8)
+    cam(s, 'urn', (1.25, 1.15, -.45), (.88, .93, -1.0), 32, dof=.8)
     cam(s, 'wide', (2.6, 2.6, 3.2), (-.5, 1.0, -1.5), 55)
     return s

@@ -22,7 +22,7 @@ export default function (S, g) {
         });
       }
       if (g.props.car) {
-        ['car2', 'car3', 'van', 'sedan2'].forEach((m, i) => { const c = carMesh(m); c.visible = false; B.add(c); traffic.push({ c, x: i % 2 ? 150 : -150, z: (i < 2 ? 150 : -60) + (i % 2 ? -2.5 : 2.5), d: i % 2 ? -1 : 1, on: false }); });
+        ['taxi', 'sedan', 'wvan', 'sedan2'].forEach((m, i) => { const c = carMesh(m); c.visible = false; B.add(c); traffic.push({ c, x: i % 2 ? 150 : -150, z: (i < 2 ? 150 : -60) + (i % 2 ? -2.5 : 2.5), d: i % 2 ? -1 : 1, on: false }); });
       }
     },
     build: {
@@ -45,8 +45,8 @@ export default function (S, g) {
       }
       const car = g.props.car;
       for (const t of traffic) {
-        if (!t.on && g.vars.traffic && car.z - t.z < 110 && car.z - t.z > 90) { t.on = true; t.x = -t.d * 30; }
-        if (t.on) { t.x += t.d * 13 * dt; t.c.visible = Math.abs(t.x) < 160; t.c.position.set(t.x, 0, t.z); t.c.rotation.y = t.d * Math.PI / 2; }
+        if (!t.on && g.vars.traffic && car.z - t.z < 130 && car.z - t.z > 100) { t.on = true; t.x = -t.d * (t.d > 0 ? 22 : 34); }
+        if (t.on) { t.x += t.d * (car.z - t.z < 45 && Math.abs(t.x) < 14 ? 30 : 14) * dt; t.c.visible = Math.abs(t.x) < 160; t.c.position.set(t.x, 0, t.z); t.c.rotation.y = t.d * Math.PI / 2; }
       }
     },
     dispose() { B.free(); },

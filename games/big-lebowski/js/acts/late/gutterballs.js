@@ -1,11 +1,11 @@
 // 17. Gutterballs
 import lines from './lines/gutterballs.js';
 import { K } from './tuning.js';
-import { talk, act, shot, cam, fadeIn, fadeOut, clamp, damp, lerp, PI, game, help, bar, dot, extra, grade, metronome, EASE } from './lib.js';
+import { talk, act, shot, cam, named, fadeIn, fadeOut, clamp, damp, lerp, PI, game, help, bar, dot, extra, grade, metronome, EASE } from './lib.js';
 import { BOWL } from '../../core/moves.js';
 
 const gfx = () => import('./gfx/gutterballs.js');
-const DREAM = { set: 'gutterballs', look: 'night', inside: 'stage', gfx, opts: { sun: [55, 25], ins: { sun: 0, amb: 0.35, exp: 1.1, haze: 0, glow: 0.0012, bloom: 0.22, sat: 1.15, con: 1.08 } } };
+const DREAM = { set: 'gutterballs', look: 'night', inside: 'stage', gfx, opts: { sun: [55, 25], ins: { sun: 0, amb: 0.35, exp: 1.1, haze: 0, glow: 0.001, bloom: 0.18, sat: 1.1, con: 1.1 }, shadowExt: 16 } };
 const DIRS = ['left', 'down', 'up', 'right'], ARROW = ['◀', '▼', '▲', '▶'], HUE = ['#e86a8a', '#5ab0e8', '#e8c040', '#7ad08a'];
 
 function clock(g) { const M = metronome(g, 'psych'); g.tick(() => { g.vars.beat = M.beat; }); g.vars.beat = M.beat; return M; }
@@ -69,8 +69,8 @@ function glide(g, M) {
   return game(g, {
     kind: 'glide', mode: 'move', buttons: { act: 'Roll' }, goal: 'Glide down the lane',
     help: help('A / D to steer, Space to barrel roll through hoops', 'Steer with your thumb, tap Roll in the hoops', 'Stick to steer, A to barrel roll'),
-    cam: shot((dt, g) => ({ pos: [L.x + g.vars.gx * 0.6, 1.25, me.z + 4.2], at: [L.x + g.vars.gx * 0.8, 0.7, me.z - 10], fov: 62 + (g.vars.boost || 0) * 8 })),
-    skip() { me.place([L.x, 0.15, -len, PI]); },
+    cam: shot((dt, g) => ({ pos: [L.x + g.vars.gx * 0.6, 1.15, me.z + 3.6], at: [L.x + g.vars.gx * 0.8, 0.6, me.z - 10], fov: 62 + (g.vars.boost || 0) * 8 })),
+    skip() { me.place([L.x, 0.05, -len, PI]); },
     start(g, G) {
       Object.assign(G, { d: Math.max(0, -me.z), x: 0, vx: 0, roll: 0, boost: 0, got: 0, items: [], said: 0, camI: 0 });
       // a weaving trail of stars, with pins to avoid and hoops to roll through
@@ -95,8 +95,8 @@ function glide(g, M) {
       G.x = clamp(G.x + G.vx * dt, -K.glideHalfM, K.glideHalfM);
       if (inp.press && G.roll <= 0) { G.roll = K.glideRollSec; g.sfx('whoosh', 0.6); if (!G.said) { G.said = 1; g.say('roll', { now: true }); } }
       G.roll = Math.max(0, G.roll - dt);
-      g.vars.spin = G.roll > 0 ? EASE.inOut(1 - G.roll / K.glideRollSec) * 2 * PI : -G.vx * 0.08;
-      me.b.x = L.x + G.x; me.b.z = -G.d; me.b.y = 0.15 + Math.sin(G.t * 2) * 0.04 + (G.roll > 0 ? Math.sin((1 - G.roll / K.glideRollSec) * PI) * 0.3 : 0);
+      g.vars.spin = G.roll > 0 ? EASE.inOut(1 - G.roll / K.glideRollSec) * 2 * PI : G.vx * 0.06;
+      me.b.x = L.x + G.x; me.b.z = -G.d; me.b.y = 0.05 + Math.sin(G.t * 2) * 0.04 + (G.roll > 0 ? Math.sin((1 - G.roll / K.glideRollSec) * PI) * 0.3 : 0);
       g.vars.gx = G.x; g.vars.boost = G.boost; g.loop('roll', 0.25, 0.8 + G.boost * 0.3);
       for (const it of G.items) {
         if (it.done || it.d > G.d + 0.6) continue;
@@ -112,7 +112,7 @@ function glide(g, M) {
       const seg = Math.floor(G.d / 60);
       if (seg !== G.camI) {
         G.camI = seg;
-        g.camera(seg === 2 ? shot(() => ({ pos: [L.x + 2.6, 0.5, me.z - 1.5], at: [me.x, 0.5, me.z - 2.5], fov: 60 })) : seg === 4 ? shot(() => ({ pos: [L.x + g.vars.gx * 0.5, 0.9, me.z - 4.5], at: [me.x, 0.5, me.z], fov: 55 })) : G.cam);
+        g.camera(seg === 2 ? shot(() => ({ pos: [L.x + g.vars.gx * 0.5, 0.55, me.z + 2.6], at: [L.x + g.vars.gx * 0.8, 0.7, me.z - 10], fov: 68 })) : seg === 4 ? shot(() => ({ pos: [L.x + 1.2, 2.6, me.z + 4.5], at: [me.x, 0.3, me.z - 7], fov: 58 })) : G.cam);
         if (seg === 3 && !G.said) { G.said = 1; g.say('roll'); }
       }
       const next = G.items.find(i => !i.done && i.k === 'hoop'), soon = next && next.d - G.d < 14;
@@ -138,7 +138,7 @@ function flee(g) {
   return game(g, {
     kind: 'flee', mode: 'move', buttons: { act: 'Jump' }, goal: 'Run from the shears',
     help: help('A / D to dodge, Space to jump the low bars', 'Steer with your thumb, tap Jump', 'Stick to dodge, A to jump'),
-    cam: shot(() => ({ pos: [X + g.vars.cx * 0.6, 4.2, me.z - 7.5], at: [X + g.vars.cx * 0.7, 0.8, me.z + 6], fov: 62 })),
+    cam: shot(() => ({ pos: [X + g.vars.cx * 0.6, 4.6, me.z - 8.5], at: [X + g.vars.cx * 0.7, 0.6, me.z + 5], fov: 60 })),
     start(g, G) {
       Object.assign(G, { d: 0, x: 0, vx: 0, gap: K.chaseGapM, y: 0, vy: 0, buf: 0, air: 0, obs: [], snip: 0, mercy: 0, caught: 0 });
       let k = 0;
@@ -171,7 +171,7 @@ function flee(g) {
         if (G.caught >= K.chaseStrikes && !g.assist) { g.fail('They got your hair. And your ball.'); return; }
       }
       foes.forEach((f, i) => {
-        const off = [1.3, -1.6, 3.0][i], back = Math.min(5.5, 1.2 + G.gap * 0.4); f.b.x = damp(f.x, X + G.x + off, 3, dt); f.b.z = G.d - back - (i ? 0.8 : 0); f.b.y = 0; f.b.ry = 0; f.b.speed = K.chaseMps;
+        const off = [1.5, -1.7, 3.2][i], back = Math.min(4.5, 1.2 + G.gap * 0.3); f.b.x = damp(f.x, X + clamp(G.x + off, -5, 5), 3, dt); f.b.z = G.d - back - (i ? 0.8 : 0); f.b.y = 0; f.b.ry = 0; f.b.speed = K.chaseMps;
         f.v.k = 0.5 + 0.5 * Math.sin(G.t * 9 + i);
       });
       if ((G.snip -= dt) <= 0) { G.snip = 0.35; g.sfx('snip', clamp(1.1 - G.gap / 10, 0.15, 0.9), 0.9 + g.rand() * 0.3); }
@@ -222,130 +222,139 @@ export default {
       me: ['dude_bowl', 'start'], cast: { man: ['clerk', 'idle', { model: 'shoeman', name: 'Attendant' }] }, need: ['late_shoes'],
       *run(g) {
         const me = g.me, man = g.a('man'); clock(g);
-        g.camera('hall'); fadeIn(g, 1.5); yield 2;
+        g.camera(named(g, 'hall', { keep: true, dof: 0 })); fadeIn(g, 1.5); yield 2;
         g.mark('hall');
-        yield g.go('hallend', 'Walk out of the dark', { r: 2 });
+        yield g.go('hallend', 'Walk out of the dark', { r: 2, mul: 1.6 });
         yield fadeOut(g, 0.5);
         g.vars.isle = 'shoes'; me.place('guest'); man.face(PI, true).pose('reach');
-        g.camera(cam([200, 1.6, 4.2], [200, 2.2, 0.8], 45, { to: [200, 3, 34], at2: [200, 13, -8], sec: 7, fov: [45, 55], dof: 0 }));
-        g.fade(0, 0.6); yield 7;
+        const far = g.camNamed('pyramid');
+        g.camera(cam([200, 1.7, 4.4], [200, 2.0, 0], 45, { to: far.pos, at2: far.at, sec: 8, fov: [45, far.fov], dof: 0 }));
+        g.fade(0, 0.6); yield 8.5;
         g.mark('shoes');
         const B = g.block('shoes').filter(e => e.k === 'say');
-        yield talk(g, [B[0]], { 0: cam([200.6, 2.3, 2.0], [200.2, 1.5, 3.5], 45, { dof: 0.5 }) });
+        const rev = (c) => [() => g.tag('crag', true), c], fwd = c => [() => g.tag('crag', false), c];
+        yield talk(g, [B[0]], { 0: rev(cam([200.0, 2.2, 1.2], [200.3, 1.5, 3.1], 42, { dof: 0.5, to: [200.0, 2.1, 1.5], sec: 4 })) });
         man.face(0, true).pose('idle');
-        g.camera('counter');
-        yield talk(g, [B[1], B[2]], { 0: 'clerk', 1: cam([201.2, 1.7, 2.2], [200.2, 1.6, 3.5], 40, { dof: 0.6 }) });
-        man.act('offerUp'); g.prop('shoes', 'late_shoes', [200, 1.0, 2.5, 0]); g.sfx('thud', 0.4);
-        g.camera(cam([200.5, 1.5, 3.3], [200, 1.05, 2.5], 40, { dof: 0.7 }));
+        yield talk(g, [B[1], B[2]], { 0: fwd('clerk'), 1: rev(cam([200.0, 1.7, 1.2], [200.3, 1.55, 3.1], 36, { dof: 0.6 })) });
+        g.tag('crag', false);
+        man.act('offerUp'); g.prop('shoes', 'late_shoes', [199.8, 1.02, 2.0, 0.3]); g.sfx('thud', 0.4);
+        g.camera(cam([200.0, 1.45, 2.9], [199.8, 1.1, 2.0], 40, { dof: 0.7 }));
         yield g.press('Take the golden shoes');
-        g.sfx('sparkle'); g.burst('glint', [200, 1.1, 2.5], { n: 20 }); g.drop('shoes'); yield 0.8;
+        g.sfx('sparkle'); g.burst('glint', [199.8, 1.1, 2.0], { n: 20 }); g.drop('shoes'); yield 0.8;
         yield fadeOut(g, 0.6);
       },
     },
     {
-      ...DREAM, id: 'number', title: 'The big number', music: 'psych', amb: 'void', vars: { isle: 'stair', form: 'ranks' },
+      ...DREAM, id: 'number', title: 'The big number', music: 'psych', amb: 'void', tags: ['throne'], vars: { isle: 'stair', form: 'ranks' },
       me: ['dude_bowl', 'stair0'],
       cast: {
-        maude: ['throne', 'sit', { model: 'maude_valkyrie', hold: 'trident' }],
-        d0: extra('dancer', [597, -4, 0.3], 'chorus'), d1: extra('dancer', [603, -4, -0.3], 'chorus'), d2: extra('dancer2', [596, -1.5, 0.8], 'kickline'), d3: extra('dancer2', [604, -1.5, -0.8], 'kickline'),
+        maude: ['throne', 'sitChair', { model: 'maude_valkyrie', hold: 'trident' }],
+        d0: extra('dancer', [597.8, -4.6, 0.5], 'chorus'), d1: extra('dancer', [602.2, -4.6, -0.5], 'chorus'), d2: extra('dancer2', [597.3, -2.6, 0.8], 'chorus'), d3: extra('dancer2', [602.7, -2.6, -0.8], 'chorus'),
       },
       need: ['late_ball'],
       *run(g) {
         const me = g.me, maude = g.a('maude'), M = clock(g), S = g.x.stair, X = g.x.stage.x, crew = ['d0', 'd1', 'd2', 'd3'].map(i => g.a(i));
-        const onStair = z => [S.x, Math.max(0, -z) / S.run * S.rise, z, PI];
-        me.place(onStair(-1));
-        g.camera(cam([S.x + 0.8, 0.6, 0.8], [S.x, 0.5, -1], 45, { dof: 0.4 })); fadeIn(g, 0.8); yield 1.5;
+        const onStair = z => [S.x, (Math.max(0, -z) / S.run + 0.5) * S.rise, z, 0];
+        me.place(onStair(-18));
+        // golden shoes coming down out of the stars
+        let z = -18, tz = -18;
+        const walk = g.tick(dt => { const z0 = z; z = damp(z, tz, 4, dt); const [x, y] = onStair(z); me.b.x = x; me.b.y = y; me.b.z = z; me.b.speed = Math.abs(z - z0) / dt > 0.25 ? 1.6 : 0; });
+        tz = -16.5;
+        g.camera(shot(() => ({ pos: [S.x + 0.4, me.y + 0.1, me.z + 1.6], at: [S.x, me.y + 0.25, me.z], fov: 45, dof: 0.4 }))); fadeIn(g, 0.8); yield 1.8;
         g.mark('climb');
         g.say('stairs');
-        let z = -1, tz = -1;
         yield steps(g, M, {
-          kind: 'climb', lanes: 1, verb: 'Climb', label: 'Climb in time', goal: 'Climb the endless stair', chart: Array.from({ length: K.climbSteps }, (_, i) => [i * 2]),
-          cam: shot(() => ({ pos: [S.x, me.y + 2.2, me.z + 5.5], at: [S.x, me.y + 3.5, me.z - 8], fov: 55 })),
-          onStep(g, i, q) { tz -= q ? 1.5 : 0.9; if (i === 5) g.camera(shot(() => ({ pos: [S.x + 3.5, me.y + 0.5, me.z - 3], at: [S.x, me.y + 1, me.z], fov: 55 }))); },
-          each(dt) { const z0 = z; z = damp(z, tz, 5, dt); const [x, y] = onStair(z); me.b.x = x; me.b.y = y; me.b.z = z; me.b.speed = Math.abs(z - z0) / dt > 0.3 ? 2 : 0; },
+          kind: 'climb', lanes: 1, verb: 'Step', label: 'Step in time', goal: 'Come down the endless stair', chart: Array.from({ length: K.climbSteps }, (_, i) => [i * 2]),
+          cam: shot(() => ({ pos: [S.x, me.y + 0.4, me.z + 4], at: [S.x, me.y + 1.5, me.z - 2], fov: 55 })),
+          onStep(g, i, q) {
+            tz += q ? 1.3 : 0.8; if (q === 2) g.burst('glint', [me.x, me.y + 0.1, me.z], { n: 5 });
+            if (i === 4) g.camera(shot(() => ({ pos: [S.x + 1.2, me.y + 0.9, me.z + 2.6], at: [S.x, me.y + 1.3, me.z], fov: 50 })));
+            if (i === 7) g.camera(shot(() => ({ pos: [S.x, me.y + 5, me.z - 6], at: [S.x, me.y - 1, me.z + 6], fov: 55 })));
+          },
         });
-        me.b.speed = 0;
+        walk(); me.b.speed = 0;
         yield fadeOut(g, 0.5);
         g.vars.isle = 'stage'; me.place('stage');
-        g.camera(cam([X, 9, 20], [X, 1.5, -5], 50, { to: [X, 2.2, 9], at2: [X, 1.6, -8], sec: 6, dof: 0 })); g.fade(0, 0.6); yield 5;
+        g.camera(cam([X, 6, 14], [X, 1.5, -6], 50, { to: [X, 2.2, 7.5], at2: [X, 1.8, -8], sec: 6, dof: 0 })); g.fade(0, 0.6); yield 5;
         g.mark('maude');
         yield talk(g, 'maude', {
-          0: cam([X + 0.8, 1.6, -6.2], [X, 1.8, -9.4], 40, { dof: 0.5 }),
-          1: [cam([X - 0.8, 1.7, -0.5], [X, 1.6, 2], 40, { dof: 0.5 }), act('me', 'point')],
-          2: [() => { maude.stand('queen').hold(null); g.sfx('gong', 0.5); }, cam([X, 1.3, -1.5], [X, 1.6, -5.5], 50, { dof: 0.3 }), act('maude', 'fist')],
+          0: cam([X + 0.6, 1.7, -6.6], [X, 1.85, -9.9], 40, { dof: 0.5, to: [X + 0.4, 1.75, -7.3], sec: 4 }),
+          1: [cam([X - 0.8, 1.7, -0.3], [X, 1.6, 2], 40, { dof: 0.5 }), act('me', 'point')],
+          2: [() => { maude.stand('queen').hold(null); g.sfx('gong', 0.5); }, cam([X, 1.5, -2.6], [X, 1.5, -5.5], 50, { dof: 0.3 }), act('maude', 'fist')],
         });
         // the dance
         g.mark('dance');
         me.place([X - 0.7, 0, 0, 0.3], 'dance'); maude.place([X + 0.7, 0, 0, -0.3], 'dance2');
         const moves = ['dance', 'dance3', 'strut', 'dance2'];
         const cams = [
-          cam([X, 2.0, 7], [X, 1.3, 0], 50, { dof: 0 }),
-          shot(() => { const a = g.time * 0.25; return { pos: [X + Math.sin(a) * 6, 1.2, Math.cos(a) * 6], at: [X, 1.3, 0], fov: 55 }; }),
-          cam([X - 4, 4.5, 6], [X, 1, -1], 55, { dof: 0 }),
+          cam([X, 1.7, 5], [X, 1.3, -1], 52, { dof: 0 }),
+          shot(() => { const a = Math.sin(g.time * 0.4) * 0.9; return { pos: [X + Math.sin(a) * 4, 1.3, Math.cos(a) * 4], at: [X, 1.3, -0.5], fov: 55 }; }),
+          cam([X - 2.5, 3.6, 5.5], [X, 0.8, -0.5], 55, { dof: 0 }),
         ];
-        const top = shot((dt, g, St) => { const a = (g.vars.beat || 0) * 0.03 * (St ? St.opts.motion : 1); return { pos: [X + Math.sin(a) * 0.6, 24, Math.cos(a) * 0.6], at: [X, 0, 0], fov: 58 }; });
+        const top = shot((dt, g, St) => { const a = (g.vars.beat || 0) * 0.03 * (St ? St.opts.motion : 1); return { pos: [X + Math.sin(a) * 0.8, 14, Math.cos(a) * 0.8], at: [X, 0, 0], fov: 60 }; });
         const react = (g, i, q, l, G) => {
-          if (q) { if (i % 2 === 0) me.pose(moves[l]); if (q === 2 && i % 4 === 0) g.burst('glint', [me.x, 1.8, me.z], { n: 8 }); }
+          if (q) { if (i % 2 === 0 && !g.vars.over) me.pose(moves[l]); if (q === 2 && i % 4 === 0) g.burst('glint', [me.x, 1.8, me.z], { n: 8 }); }
           else if (i % 3 === 0) me.act('stumble', 0.6);
           if (G.combo >= K.comboForPraise && !g.vars.praised) { g.vars.praised = 1; g.say('praise', { drop: true }); }
           if (G.misses >= 3 && !g.vars.scolded && !g.speaking) { g.vars.scolded = 1; g.say('scold'); }
         };
         g.vars.form = 'wings';
+        crew.forEach((d, i) => d.place([X + (i % 2 ? 1 : -1) * (2.3 + (i >> 1) * 1.2), 0, -2.2 + (i >> 1) * 0.8, i % 2 ? -0.4 : 0.4], 'kickline'));
         yield steps(g, M, { goal: 'Keep time with Maude', label: 'Dance', chart: chart('lrlrududllrruudd'), cam: cams[0], onStep: react,
-          each(dt, g, G, b) { const c = cams[clamp(Math.floor(b / 12), 0, 2)]; if (g.cam !== c) { g.camera(c); if (c === cams[2]) g.vars.form = 'ring'; } } });
+          each(dt, g, G, b) { const c = cams[clamp(Math.floor(b / 12), 0, 2)]; if (g.cam !== c) { g.camera(c); if (c === cams[2]) { g.vars.form = 'ring'; crew.forEach(d => d.pose('chorus')); } } } });
         // from above
         g.mark('top');
-        g.vars.form = 'flower'; crew.forEach(d => d.hide());
+        g.vars.form = 'flower'; g.vars.over = true; g.tag('throne', false); crew.forEach(d => d.hide());
         g.camera(top); g.say('top', { now: true });
-        me.place([X - 0.5, 0, 0, PI / 2], 'waltz'); maude.place([X + 0.5, 0, 0, -PI / 2], 'waltz');
-        const forms = ['flower', 'star', 'spiral', 'flower'];
+        me.place([X - 0.22, 0, 0, PI / 2], 'waltz'); maude.place([X + 0.22, 0, 0, -PI / 2], 'waltz');
+        const forms = ['flower', 'star', 'spiral', 'wheel'];
         yield steps(g, M, { kind: 'kaleido', goal: 'Turn the kaleidoscope', label: 'Waltz', chart: chart('udl.r.u.d.lrudlr'), cam: top, onStep: react,
-          each(dt, g, G, b) {
-            g.vars.form = forms[clamp(Math.floor(b / 8), 0, 3)];
-            const a = g.vars.beat * 0.4; me.b.x = X - Math.cos(a) * 0.5; me.b.z = Math.sin(a) * 0.5; me.b.ry = PI / 2 + a; maude.b.x = X + Math.cos(a) * 0.5; maude.b.z = -Math.sin(a) * 0.5; maude.b.ry = -PI / 2 + a;
-          } });
+          each(dt, g, G, b) { g.vars.form = forms[clamp(Math.floor(b / 8), 0, 3)]; } });
         if (!g.vars.praised) g.say('praise');
         g.block('praise'); g.block('scold');
         // the delivery
         g.mark('bowl');
-        g.vars.form = 'aisle'; crew.forEach((d, i) => d.show().place([X + (i % 2 ? 3 : -3), 0, -2 - (i >> 1) * 3, i % 2 ? -PI / 2 : PI / 2], 'chorus'));
-        me.place([X, 0, 5, PI], 'idle'); maude.place([X + 1.1, 0, 4.6, -1.9], 'offer').hold('late_ball');
-        yield talk(g, 'bowl', { 0: cam([X - 1.5, 1.5, 2.2], [X + 0.5, 1.5, 4.8], 45, { dof: 0.5 }), 1: [() => { maude.hold(null).pose('idle'); me.hold('late_ball').pose('bowlHold'); }, cam([X + 0.3, 0.8, 2.5], [X, 1.6, 5], 50)] });
-        yield g.charge({ goal: 'Raise the ball to the stars', verb: 'Raise', sec: 1.6, band: [0.6, 0.95], cam: cam([X, 0.6, 2.8], [X, 1.8, 5], 55, { dof: 0 }),
-          onFill(g, v) { me.pose(v > 0.3 ? 'handsUp' : 'bowlHold'); g.vars.raise = v; } });
-        g.vars.raise = 1; g.sfx('sparkle'); g.burst('glint', [X, 2.3, 5], { n: 24 }); yield 0.8;
-        maude.place([X + 0.35, 0, 5.3, PI], 'embrace'); me.pose('bowlReady');
-        g.camera(cam([X + 3.5, 1.0, 3], [X, 1.0, 3.5], 50, { dof: 0.3 }));
+        g.vars.over = false; g.tag('throne', true);
+        g.vars.form = 'aisle'; crew.forEach((d, i) => d.show().place([X + (i % 2 ? 2.2 : -2.2), 0, 0.5 - (i >> 1) * 3, i % 2 ? -PI / 2 : PI / 2], 'chorus'));
+        me.place([X, 0, 5, PI], 'idle'); maude.place([X + 1.1, 0, 4.6, -1.9], 'bowlHold').hold('late_ball');
+        yield talk(g, 'bowl', { 0: cam([X - 1.2, 1.6, 2.4], [X + 0.6, 1.45, 4.8], 45, { dof: 0.5 }), 1: [() => { maude.hold(null).pose('idle'); me.hold('late_ball').pose('bowlHold'); }, cam([X + 0.3, 1.0, 2.6], [X, 1.55, 5], 48)] });
+        me.pose('late_raise'); me.v.k = 0;
+        yield g.charge({ goal: 'Raise the ball to the stars', verb: 'Raise', sec: 1.6, band: [0.6, 0.95], cam: cam([X, 0.7, 2.4], [X, 1.75, 5], 55, { dof: 0 }),
+          onFill(g, v) { me.v.k = Math.max(me.v.k, Math.min(1, v * 1.4)); g.vars.raise = me.v.k; } });
+        g.vars.raise = 1; me.v.k = 1; g.sfx('sparkle'); g.burst('glint', [X, 2.3, 5], { n: 24 }); yield 0.8;
+        maude.place([X + 0.3, 0, 5.6, PI], 'late_partner'); maude.v.k = 0; me.pose('bowlReady'); me.v.style = 'showboat';
+        g.camera(cam([X + 1.6, 1.1, -0.5], [X, 0.9, 3.8], 52, { dof: 0.2 }));
         yield g.press('Let it roll');
-        me.act('bowl', BOWL.sec); g.slow(1.2, 0.5); maude.move([X + 0.4, 0, 3.2, PI], { sec: BOWL.releaseSec });
+        me.act('bowl', BOWL.sec); g.slow(1.2, 0.5);
+        g.over(BOWL.releaseSec, u => { maude.b.z = 5.6 - u * BOWL.approachM * 0.9; maude.v.k = u; }, 'inOut');
         yield BOWL.releaseSec; g.sfx('bowlrelease'); me.hold(null);
-        const ball = g.prop('ball', 'late_ball', [X + 0.28, 0, 2.1, PI]); ball.move([X, 0, -16], { sec: 1.6, ease: 'linear' });
-        g.camera(cam([X + 0.5, 0.3, -4], [X, 0.5, 2], 50, { dof: 0.4 })); yield 0.9;
+        const ball = g.prop('ball', 'late_ball', [X - BOWL.release[0], 0, 5 - BOWL.release[2], PI]); ball.move([X, 0, -16], { sec: 1.6, ease: 'linear' });
+        g.camera(cam([X + 0.6, 0.25, -4], [X, 0.5, 2], 50, { dof: 0.4 })); yield 0.9;
         g.flash(0.4); yield fadeOut(g, 0.4);
       },
     },
     {
       ...DREAM, id: 'glide', title: 'Down the lane', music: 'psych', amb: 'void', vars: { isle: 'lane', gx: 0, spin: 0 },
-      me: ['dude_bowl', [800, 0.15, 0, PI], 'glide'], need: ['late_pin'],
+      me: ['dude_bowl', [800, 0.05, 0, PI], 'glide', { mood: 'joy' }], need: ['late_pin'],
       *run(g) {
         const me = g.me, M = clock(g), L = g.x.lane;
         me.b.air = true;
-        g.camera(shot(() => ({ pos: [L.x + 2.4, 0.6, me.z - 0.5], at: [me.x, 0.5, me.z - 0.3], fov: 55, dof: 0.3 })));
-        me.b.z = 18; const pre = g.tick(dt => { me.b.z -= 5 * dt; });
+        g.camera(shot(() => ({ pos: [L.x + 2.3, 0.45, me.z - 0.6], at: [me.x, 0.4, me.z - 0.2], fov: 55, dof: 0.3 })));
+        me.b.z = 4; const pre = g.tick(dt => { me.b.z -= 5 * dt; });
         fadeIn(g, 0.8); yield 0.8; yield g.say('glide'); pre();
         g.mark('glide');
         yield glide(g, M);
         // the pins
-        g.mark('pins');
+        g.mark('pins'); yield;
         const z0 = me.z, x0 = me.x;
-        g.camera(shot(() => ({ pos: [me.x + 0.6, 0.8, me.z - 2.6], at: [me.x, 0.5, me.z - 0.5], fov: 55 })));
+        g.camera(shot(() => ({ pos: [me.x + 0.5, 0.6, me.z - 2.2], at: [me.x, 0.45, me.z - 0.5], fov: 50 })));
         me.feel('panic');
         const run = g.over(3.2, u => { me.b.z = lerp(z0, -L.len + 1.5, u); me.b.x = lerp(x0, L.x, u); }, 'in');
-        g.after(1.6, () => g.camera(shot(() => ({ pos: [me.x, 1.4, me.z + 3.5], at: [L.x, 1.5, -L.len - 3], fov: 60 }))));
+        g.after(1.6, () => g.camera(shot(() => ({ pos: [me.x, 1.2, me.z + 3], at: [L.x, 1.6, -L.len - 2], fov: 60 }))));
         g.say('pins', { now: true });
         yield run;
         g.vars.struck = true; g.cue('strike'); g.sfx('strike'); g.sfx('boom', 0.6); g.shake(0.8); g.flash(0.5); g.slow(1.5, 0.35);
-        me.hide(); g.camera(cam([L.x + 5, 2.5, -L.len + 9], [L.x, 2, -L.len - 3], 55, { dof: 0 }));
+        me.hide(); g.camera(cam([L.x + 1.5, 1.4, -L.len + 8], [L.x, 2.2, -L.len - 3], 58, { dof: 0 }));
         g.setMusic(null); yield 2.5; yield fadeOut(g, 0.8);
       },
     },
@@ -357,19 +366,21 @@ export default {
       *run(g) {
         const me = g.me, X = g.x.void.x, foes = ['uli', 'kiefer', 'franz'].map(i => g.a(i));
         const snip = g.tick(() => foes.forEach((f, i) => { f.v.k = 0.5 + 0.5 * Math.sin(g.time * 5 + i * 2); }));
-        g.camera(cam([X, 1.6, 1.5], [X, 1.4, -5], 50, { to: [X, 1.6, 0.5], sec: 6 })); fadeIn(g, 1.5);
+        g.camera(cam([X, 1.6, -0.6], [X, 1.4, -5.5], 52, { to: [X, 1.6, -1.4], sec: 6 })); fadeIn(g, 1.5);
         g.sfx('snip'); yield 0.5; g.sfx('snip'); yield 1;
         g.mark('shears');
-        const on = i => { const f = foes[i]; return cam([f.x * 0.7 + X * 0.3 + 0.3, 1.6, f.z + 2.4], [f.x, 1.5, f.z], 42, { dof: 0.5 }); };
-        yield talk(g, 'shears', { 0: [on(0), () => g.sfx('snip')], 1: [on(1), () => g.sfx('snip')], 2: [on(2), () => g.sfx('snip', 1, 0.7)], 3: [cam([X + 0.4, 1.6, -1.8], [X, 1.6, 0], 40, { dof: 0.5 }), act('me', 'gasp')] });
+        const on = i => { const f = foes[i]; return cam(g.up(f, 0.4, 1.6, 2.6), g.up(f, -0.3, 1.55, 0.2), 46, { dof: 0.5 }); };
+        yield talk(g, 'shears', { 0: [on(0), () => g.sfx('snip')], 1: [on(1), () => g.sfx('snip')], 2: [on(2), () => g.sfx('snip', 1, 0.7)], 3: [cam([X + 0.3, 1.65, -1.7], [X, 1.6, 0], 40, { dof: 0.5 }), () => me.pose('late_hair')] });
         snip();
         g.mark('run');
-        g.setMusic('chase'); me.face(0, true);
+        g.setMusic('chase'); me.pose('idle').face(0, true);
         yield flee(g);
         // headlights
         g.setMusic(null); g.vars.lights = 1; g.sfx('horn'); g.sfx('skid');
         me.place([X, 0, K.chaseLenM, 0], 'cower'); foes.forEach(f => f.hide());
-        g.camera(cam([X + 0.5, 1.5, K.chaseLenM + 3], [X, 1.4, K.chaseLenM], 45));
+        g.camera(cam([X + 1.4, 1.7, K.chaseLenM - 3], [X, 1.4, K.chaseLenM + 8], 50));
+        yield 0.7;
+        g.camera(cam([X + 0.4, 1.5, K.chaseLenM + 2.6], [X, 1.4, K.chaseLenM], 45));
         g.over(1.5, u => { g.vars.lights = 1 + u * 3; g.grade.exp = 1 + u * 3; });
         yield 1.4; g.flash(0.8); g.fadeV = 1; yield 0.6;
       },

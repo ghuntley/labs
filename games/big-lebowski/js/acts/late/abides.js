@@ -87,56 +87,63 @@ export default {
       },
     },
     {
-      id: 'cliff', title: 'Into the wind', set: 'cliff', look: 'coast', music: 'sorrow', amb: 'wind', gfx, models: ['dude_ash'],
-      opts: { sun: [38, 150], look: { fog: 0.0018, sat: 1.05 } },
+      id: 'cliff', title: 'Into the wind', set: 'cliff', look: 'day', music: 'sorrow', amb: 'wind', gfx, models: ['dude_ash'],
+      opts: { sun: [40, 250], look: { sky: 'clear', skyI: 0.85, skyTint: [0.95, 1.0, 1.1], fog: 0.0008, smog: 0.5, smogH: 0.06, smogCol: [0.45, 0.55, 0.7], fogCol: [0.5, 0.6, 0.74], fogOwn: 1, desat: 0, sat: 1.12, con: 1.1, exp: 0.9 } },
       me: ['dude_final', 'start', 'idle', { mood: 'sad' }], cast: { walter: ['walter0', 'idle', { hold: 'coffeecan', mood: 'solemn' }] },
       *run(g) {
         const me = g.me, w = g.a('walter');
         bed(g, 'wind', 0.35); bed(g, 'waves', 0.3); g.vars.gust = 0.4;
-        me.v.wind = [0.5, 0, 3]; w.v.wind = [0.5, 0, 3];
-        g.camera(named(g, 'headland', { push: 0.15, sec: 10, dof: 0 }));
-        w.walk([[-2, 20], 'bend'], { speed: 1.1 }); me.walk([[-1.4, 21], [2.2, 6]], { speed: 1.1 });
+        me.v.wind = [0.6, 0, 3]; w.v.wind = [0.6, 0, 3];
+        // out along the path
+        w.place([-8.5, 15.5, PI]); me.place([-8.2, 17.5, PI]);
+        g.camera(named(g, 'path', { push: 0.12, sec: 8, dof: 0 }));
+        w.walk('bend', { speed: 1.1, direct: true }); me.walk([-8.4, 4], { speed: 1.1, direct: true });
         fadeIn(g, 2); yield 6;
-        yield cutaway(g, () => { w.place([1.2, -2, PI]); me.place([1.8, 1, PI]); g.camera(null); }, 0.6);
+        // the point, from up the hill
+        w.place([-5.2, -11.4, 2.3]); me.place([-6.6, -9.8, 2.5]);
+        w.walk([[-3.5, -13], 'walter'], { speed: 1.0, direct: true }); me.walk([[-4.5, -12.2], 'dude'], { speed: 1.0, direct: true });
+        g.camera(named(g, 'headland', { push: 0.1, sec: 8, dof: 0 })); yield 5;
+        yield cutaway(g, () => { w.place([-8.6, 6, PI]); me.place([-8.4, 10, PI]); g.camera(null); }, 0.6);
         g.mark('walk');
-        w.walk('walter', { speed: 1.2 });
-        yield g.go([-0.5, -15], 'Follow Walter out to the point', { r: 2.5, mul: 0.7 });
-        yield cutaway(g, () => { w.place('walter', 'idle'); me.place('dude', 'clasped'); me.face('walter', true); g.camera('behind'); });
+        w.walk([[-8.2, -4], [-6.8, -9.5], [-4, -12.6], 'walter'], { speed: 1.3, direct: true });
+        yield g.go('arrive', 'Follow Walter out to the point', { r: 2.5, mul: 0.7 });
+        yield cutaway(g, () => { w.place('walter', 'idle'); me.place('dude', 'clasped'); w.look([...g.up('walter', 0.3, 1.9, 30), 0]); me.look([...g.up('dude', 0, 1.2, 30), 0]); g.camera('behind'); });
         g.setMusic(null); bed(g, 'wind', 0.45);
-        yield 1.5;
+        yield 2;
         // the eulogy
         g.mark('eulogy');
         g.camera('low');
         yield composure(g, 'eulogy1', { 0: 'low', 1: ['walter', act('walter', 'point', 2)] });
-        g.camera('dude'); yield 1.5;
-        yield composure(g, 'eulogy2', { 0: named(g, 'walter', { fov: [38, 32], sec: 8 }), 1: ['dude', () => { me.look('walter'); me.feel('confused'); }], 2: 'behind' }, { goal: 'Hold it together. Even through this' });
-        me.look(null).feel('sad');
+        g.camera('dude'); yield 1.8;
+        yield composure(g, 'eulogy2', { 0: named(g, 'walter', { fov: [27, 24], sec: 8 }), 1: ['dude', () => { me.look('walter'); me.feel('confused'); }], 2: 'behind' }, { goal: 'Hold it together. Even through this' });
+        me.look([...g.up('dude', 0, 1.2, 30), 0]).feel('sad');
         g.mark('farewell');
-        yield talk(g, 'eulogy3', { 0: ['low', () => { w.pose('late_scatter'); w.v.k = 0.3; }], 1: 'behind', 2: [named(g, 'walter', { fov: [36, 30], sec: 5 }), () => { g.sfx('click', 0.6); w.v.k = 0; }] });
+        yield talk(g, 'eulogy3', { 0: ['low', () => { w.pose('late_scatter').overlay('late_scatter'); w.v.k = 0.3; }], 1: 'behind', 2: [named(g, 'walter', { fov: [27, 23], sec: 5 }), () => { g.sfx('click', 0.6); w.v.k = 0; }] });
         g.mark('scatter');
-        g.camera(cam([3.8, 29.6, -17.2], [-0.2, 29.3, -18.8], 45, { dof: 0.2 }));
+        g.camera('scatter');
         yield scatter(g);
         // the wind takes it straight back
-        g.vars.gust = 1.2; bed(g, 'wind', 0.9, 1.2); g.sfx('whoosh', 1, 0.6);
+        w.v.k = 1; g.vars.gust = 1.2; bed(g, 'wind', 0.9, 1.2); g.sfx('whoosh', 1, 0.6);
+        me.v.wind = [0.6, 0, 7]; w.v.wind = [0.6, 0, 7];
         g.vars.ash = 1; g.cue('ash');
-        g.over(K.ashCloudSec, u => { g.vars.ash = 1 - u; me.v.ash = Math.min(1, u * 2); }, 'linear');
-        yield 1.2; me.wear('dude_ash').pose('idle').act('cough', 1.5); g.sfx('cough', 0.7);
-        yield 1.5; g.camera('dude'); me.act('spit', 1); g.sfx('cough', 0.5); yield 1.5;
-        g.vars.gust = 0.5; bed(g, 'wind', 0.4); w.pose('idle'); w.v.dust = 0.4;
-        yield talk(g, 'ash', { 0: ['walter', act('walter', 'brush')], 1: [() => { w.place('face2'); me.place('face1'); w.hold(null); g.prop('can', 'coffeecan', 'can'); }, 'two', act('walter', 'shrug')] });
+        g.over(K.ashCloudSec, u => { g.vars.ash = 1 - u; me.v.ash = Math.min(0.45, u * 1.5); }, 'linear');
+        yield 1.1; g.camera('dude');
+        yield 0.5; me.wear('dude_ash').pose('idle').act('cough', 1.5); g.sfx('cough', 0.7);
+        yield 2; me.act('spit', 1); g.sfx('cough', 0.5); yield 1.5;
+        g.vars.gust = 0.5; bed(g, 'wind', 0.4); w.pose('idle').overlay(null); w.v.k = 0; w.v.dust = 0.4; me.v.wind = [0.6, 0, 3]; w.v.wind = [0.6, 0, 3];
+        yield talk(g, 'ash', { 0: ['behind', act('walter', 'brush')], 1: [() => { w.place('face2'); me.place('face1'); w.look(null); me.look(null); w.hold(null); g.prop('can', 'coffeecan', 'can'); }, 'two', act('walter', 'shrug')] });
         g.mark('burst');
-        yield g.mash({ goal: 'Let it out', verb: 'Let it out', sec: 1.2, done: 'Enough', cam: single('me', { from: 'walter', a: 0.5, d: 1.5, fov: 34, free: true }) });
-        const D = () => single('me', { from: 'walter', a: 0.5, d: 1.6, fov: 34, free: true }), W = () => single('walter', { from: 'me', a: -0.5, d: 1.7, fov: 36, free: true });
+        const D = () => single('me', { from: 'walter', a: 0.75, d: 1.7, fov: 32, free: true }), W = () => single('walter', { from: 'me', a: -0.75, d: 1.8, fov: 34, free: true });
+        yield g.mash({ goal: 'Let it out', verb: 'Let it out', sec: 1.2, done: 'Enough', cam: D() });
         yield talk(g, 'burst', { 0: [D(), pose('me', 'angry')], 1: [W(), pose('walter', 'plead')], 2: ['two', () => { me.act('shove', 1); w.act('stumble', 1); g.sfx('thud', 0.4); }], 3: [W(), pose('walter', 'sad')] });
-        me.pose('sad'); yield 1.5;
+        me.pose('sad'); g.camera('two'); yield 1.5;
         // the embrace
         g.mark('hug');
-        g.camera('two');
         yield g.press('Let him hold you');
         const h = g.pos('hug'), r = toward(g.pos('face1'), g.pos('face2'));
-        me.place({ ...g.rel({ ...h, ry: r }, 0, -0.24), ry: r }, 'embrace'); w.place({ ...g.rel({ ...h, ry: r }, 0, 0.24), ry: r + PI }, 'embrace');
+        me.place({ ...g.rel({ ...h, ry: r }, 0.04, -0.24), ry: r }, 'late_hug'); w.place({ ...g.rel({ ...h, ry: r }, -0.04, 0.24), ry: r + PI }, 'late_hug'); w.v.pat = 1;
         g.setMusic('sorrow');
-        g.camera(named(g, 'wide', { fov: [34, 44], sec: 16, dof: 0 }));
+        g.camera(named(g, 'wide', { fov: [34, 46], sec: 16, dof: 0 }));
         yield 2.5;
         yield talk(g, 'hug');
         yield 4; yield fadeOut(g, 2);

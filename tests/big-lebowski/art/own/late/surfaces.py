@@ -1,5 +1,5 @@
 """Surfaces and scanned models for the `late` sets.
-    /tmp/bl/env/bin/python tests/big-lebowski/art/own/late/surfaces.py [tex|paint|models]"""
+    /tmp/bl/env/bin/python tests/big-lebowski/art/own/late/surfaces.py [tex|paint|models|crags]"""
 import os, sys, math, random
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
@@ -17,7 +17,8 @@ HAVEN = {
     'late_lino': ('old_linoleum_flooring_01', 'floor', 2.0, .003, dict(sat=.55, rough=.4)),
     'late_tile': ('long_white_tiles', 'glaze', 1.2, .008, dict(rough=.2, clip=1)),
     'late_rock': ('rock_face_03', 'stone', 5.0, .08, dict(clip=1)),
-    'late_cliffrock': ('cliff_side', 'stone', 8.0, .1, dict(sat=.7, gain=1.2)),
+    'late_cliffrock': ('cliff_side', 'stone', 7.0, .15, dict(sat=.45, gain=1.45)),
+    'late_trail': ('rocky_trail', 'ground', 3.0, .04, dict(sat=.5, gain=1.3)),
     'late_teak': ('teak_veneer', 'polish', 1.5, .002, dict(rough=.4)),
     'late_walnut': ('american_walnut_veneer', 'polish', 1.5, .002, dict(rough=.38)),
     'late_slats': ('hinoki_planks', 'wood', 1.6, .012, dict(clip=1)),
@@ -25,7 +26,6 @@ HAVEN = {
     'late_block': ('concrete_block_wall', 'stone', 2.4, .02, dict(clip=1, gain=1.6)),
     'late_walk': ('concrete_pavement', 'floor', 3.0, .012, dict(clip=1, gain=1.3)),
     'late_dry': ('withered_grass', 'ground', 3.0, .04, {}),
-    'late_lawn': ('leafy_grass', 'ground', 2.5, .03, {}),
     'late_marble': ('marble_tiles', 'glaze', 2.4, .003, dict(rough=.2, sss=.3)),
     'late_gingham': ('fabric_pattern_07', 'cloth', .6, .003, dict(sheen=.4)),
 }
@@ -50,6 +50,30 @@ MODELS = {
     'late_ottoman': ('Ottoman_01', 400),
     'late_sofa': ('sofa_03', 2000),
 }
+
+# Scanned crags for the bluff and the beach, in an atlas of their own.
+CRAGS = {
+    'late_crag1': ('rock_face_01', 5000), 'late_crag2': ('rock_face_02', 5000),
+    'late_crag3': ('namaqualand_boulder_04', 2000), 'late_crag4': ('namaqualand_cliff_02', 6000),
+}
+
+
+def crags():
+    """Packs CRAGS into the surface `late_crags`."""
+    import glob
+    extkit.models('late_crags', CRAGS, cell=1024)
+    t = f'{extkit.GAME}/assets/tex/x'
+    for f in glob.glob(f'{t}/late_crags_scan*'): os.replace(f, f.replace('late_crags_scan', 'late_crags'))
+    # bring all four to one sun-bleached coastal stone
+    a = np.asarray(Image.open(f'{t}/late_crags.webp').convert('RGB'), np.float32) / 255; a = a.copy(); h = a.shape[0] // 2
+    for y in (0, h):
+        for x in (0, h):
+            q = a[y:y + h, x:x + h]; g = q @ np.array([.3, .59, .11], np.float32); m = np.median(g)
+            q = g[..., None] + (q - g[..., None]) * .55
+            a[y:y + h, x:x + h] = np.clip(q * (.56 / max(m, .05)) * np.array([1.06, 1.0, .92], np.float32), 0, 1)
+    Image.fromarray((a * 255).astype(np.uint8)).save(f'{t}/late_crags.webp', 'WEBP', quality=82, method=5)
+    e = extkit.load('late_crags')['surf']['late_crags_scan']; os.remove(f'{extkit.GAME}/js/ext/late_crags.js')
+    d = extkit.load(O); d['surf']['late_crags'] = {**e, 'tex': 'x/late_crags'}; extkit.save(O, d)
 
 FONTS = {'sans': ['liberation/LiberationSans-Bold.ttf', 'dejavu/DejaVuSans-Bold.ttf'], 'reg': ['liberation/LiberationSans-Regular.ttf', 'dejavu/DejaVuSans.ttf'],
          'ital': ['liberation/LiberationSans-BoldItalic.ttf', 'dejavu/DejaVuSans-Bold.ttf'], 'serif': ['liberation/LiberationSerif-Bold.ttf', 'dejavu/DejaVuSerif-Bold.ttf'],
@@ -147,16 +171,6 @@ def tiling():
     cord = ((x * 3) % 1 < .02)
     col = C('#b08a58') * (t * (.6 + .4 * sl))[..., None]; col[cord] = C('#5a4030')
     extkit.surface(O, 'late_bamboo', col, kind='wood', tile=.5, rough=.7, height=sl, depth=.008, relief=4)
-    # distant wall of rental shoes
-    im = Image.new('RGB', (N, N), '#08080a'); d = ImageDraw.Draw(im)
-    for j in range(4):
-        for i in range(4):
-            X, Y = i * 128, j * 128
-            d.rectangle([X, Y, X + 128, Y + 8], fill='#d8d4cc'); d.rectangle([X, Y, X + 6, Y + 128], fill='#6a6a70')
-            for s in (22, 68):
-                d.rounded_rectangle([X + s, Y + 84, X + s + 40, Y + 126], 12, fill='#c81c1c'); d.rectangle([X + s, Y + 116, X + s + 40, Y + 126], fill='#e8e4dc')
-                d.rectangle([X + s + 14, Y + 92, X + s + 26, Y + 108], fill='#f0f0f0')
-    extkit.surface(O, 'late_shoewall', im, tile=1.4, emit=.9)
     # lit city windows for night backdrops
     im = Image.new('RGB', (N, N), '#05060a'); d = ImageDraw.Draw(im); rr = random.Random(2)
     for j in range(16):
@@ -393,9 +407,41 @@ def carved():
     extkit.surface(O, 'late_carved', col, kind='wood', tile=1.2, rough=.5, height=h, depth=.03, relief=8, clip=1)
 
 
+def dreamtex():
+    # distant wall of rental shoes: 4 x 4 cubbies, heels out, white size tags on each shelf
+    N = 1024; im = Image.new('RGB', (N, N), '#050507'); d = ImageDraw.Draw(im); rr = random.Random(8); c = N // 4
+    for j in range(4):
+        for i in range(4):
+            X, Y = i * c, j * c
+            for k in range(40): d.line([(X, Y + c - 30 - k * 3), (X + c, Y + c - 30 - k * 3)], fill=(int(22 * (1 - k / 40)) + 4,) * 3, width=3)
+            for s in (77, 179):
+                x0 = X + s; base = Y + c - 26
+                d.rounded_rectangle([x0 - 30, base - 92, x0 + 30, base - 8], 24, fill='#b0161c')
+                d.rounded_rectangle([x0 - 22, base - 88, x0 + 22, base - 50], 18, fill='#cc2428')
+                d.ellipse([x0 - 18, base - 96, x0 + 18, base - 78], fill='#1a0808')
+                d.rectangle([x0 - 2, base - 78, x0 + 2, base - 16], fill='#6a0c10')
+                d.rounded_rectangle([x0 - 16, base - 72, x0 - 10, base - 34], 3, fill='#e86060')
+                d.rounded_rectangle([x0 - 32, base - 18, x0 + 32, base], 5, fill='#d8d4cc')
+            d.rectangle([X, Y + c - 26, X + c, Y + c], fill='#2a2a2e'); d.rectangle([X, Y + c - 26, X + c, Y + c - 22], fill='#6a6a70')
+            for s in (50, 152): d.rectangle([X + s, Y + c - 22, X + s + 54, Y + c - 4], fill='#c8c6c0')
+            d.rectangle([X, Y, X + 8, Y + c], fill='#3a3a40'); d.rectangle([X + c - 8, Y, X + c, Y + c], fill='#26262a')
+    extkit.surface(O, 'late_shoewall', im.filter(ImageFilter.GaussianBlur(1.2)), tile=1.6, emit=.8)
+    # marbled bowling ball
+    N = 512; w1 = fbm(N, 31, 60); w2 = fbm(N, 37, 30); y, x = np.mgrid[0:N, 0:N] / N
+    sw = np.sin((x * 2 + y + w1 * 2.2 + w2 * .5) * 2 * math.pi) * .5 + .5
+    sw2 = np.sin((x * 3 - y * 2 + w2 * 2 + w1 * 1.5) * 2 * math.pi) * .5 + .5
+    col = C('#4a2812') * (1 - sw[..., None]) + C('#8a5a2c') * sw[..., None]
+    col = col * (1 - .35 * (sw2 ** 4)[..., None]) + C('#b88a50') * (.35 * (sw2 ** 4))[..., None]
+    extkit.surface(O, 'late_marbleball', col, kind='glaze', tile=.7, rough=.08, height=sw * .02, depth=.0005, coat=1.0, bump=.2)
+
+
 if __name__ == '__main__':
-    what = sys.argv[1:] or ['tex', 'paint', 'models']
+    what = sys.argv[1:] or ['tex', 'paint', 'models', 'crags']
     if 'tex' in what:
         for n, (a, k, t, dp, o) in HAVEN.items(): extkit.haven(O, n, a, kind=k, tile=t, depth=dp, size=512, **o); print(n)
-    if 'paint' in what: tiling(); atlas(); inscription(); carved()
+    if 'paint' in what: tiling(); atlas(); inscription(); carved(); dreamtex()
+    if 'dream' in what: dreamtex()
     if 'models' in what: extkit.models(O, MODELS, cell=256)
+    if 'crags' in what: crags()
+    if 'cliff' in what:
+        for n in ('late_cliffrock', 'late_trail'): a, k, t, dp, o = HAVEN[n]; extkit.haven(O, n, a, kind=k, tile=t, depth=dp, size=512, **o)

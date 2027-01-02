@@ -2,7 +2,7 @@
 import os, sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '../own/late'))
 from propkit import *
-import lk, dream
+import lk, dream, feet
 from lk import bx, cb, cy, soft, art, top_art, cheap, fine, leaf
 
 
@@ -24,17 +24,14 @@ def _(m): pinmesh(m, 24)
 
 @P('ball', True)
 def _(m):
-    m.m('gloss', '#7a4a22'); m.ball(0, .108, 0, .108, 24)
-    m.m('gloss', '#c89a50')
-    for i in range(5):
-        with m.at(0, .108, 0, ry=i * 1.3, rx=i * .7): m.lathe([(.1085 * math.cos(a), .1085 * math.sin(a)) for a in (.2, .32)], 24, a0=0, a1=3.5)
+    m.m('late_marbleball'); m.ball(0, .108, 0, .108, 40)
     m.m('matte', '#050505')
     for x, y in ((-.018, .03), (.018, .03), (0, -.02)): m.ball(x, .108 + y, .104, .012, 8, sz=.5)
 
 
 @P('shoes', True)
 def _(m):
-    dream.shoe(m, -.06, 0, 0, .1, '#b08a40', 1.05); dream.shoe(m, .06, 0, .01, -.1, '#b08a40', 1.05)
+    for s in (-1, 1): dream.shoe(m, s * .065, 0, s * .01, s * .12, '#e0b040', 1.05, 'gloss', '#c89020')
 
 
 @P('record', True)
@@ -96,7 +93,6 @@ def _(m):
     m.m('plastic', '#e85a10'); m.lathe([(.15, .04), (.03, .7), (0, .7)], 14); m.m('plastic', '#f0f0f0'); m.lathe([(.108, .3), (.083, .45)], 14)
 
 
-@P('togo', True)
 def _(m):
     m.m('matte', '#f0ece4'); m.lathe([(0, 0), (.03, 0), (.045, .13), (0, .13)], 12)
     m.m('matte', '#8a5a30'); m.lathe([(.037, .04), (.042, .09)], 12); cy(m, 'plastic', '#f8f8f8', 0, .13, 0, .048, .015, 12)
@@ -114,7 +110,6 @@ def _(m):
     m.m('chrome', '#c0c0c0'); soft(m, 0, 0, 0, .16, .1, .05, .02); m.rod((0, 0, 0), (.03, -.08, 0), .012, 6)
 
 
-@P('door')
 def _(m):
     """A front door hinged at the origin, leaf along +X."""
     bx(m, 'paint', '#5a7a78', 0, 0, -.025, .95, 2.05, .025)
@@ -128,7 +123,6 @@ def _(m):
     m.m('metal', '#9a9a9a'); m.cyl(0, -.08, 0, .004, .1, 5); m.cyl(0, .02, 0, .011, .004, 8)
 
 
-@P('blanket', True)
 def _(m):
     G = [[(x, -.25 * (1 - (x / 1.3) ** 2) * (1 - (z / 1.3) ** 2), z) for x in np.linspace(-1.3, 1.3, 9)] for z in np.linspace(-1.3, 1.3, 9)]
     m.m('late_gingham'); m.sheet(G, (0, 1, 0), both=True)
@@ -146,36 +140,20 @@ def _(m):
     cb(m, 'plastic', '#f0f0e8', 0, 0, 0, .086, .054, .002); cb(m, 'plastic', '#c02020', 0, .036, 0, .087, .016, .0025); cb(m, 'plastic', '#222222', -.01, .012, 0, .05, .006, .0025)
 
 
-def foot(m, sx, bandage=False):
-    """A bare foot, sole down, toes toward +Z. sx=1 puts the big toe toward -X."""
-    skin = '#d8a888'
-    m.m('skin', skin)
-    G = []
-    prof = [(0, .02, .03), (.02, .032, .06), (.06, .036, .075), (.11, .04, .06), (.16, .048, .04), (.2, .05, .03), (.215, .045, .022)]
-    for z, w, h in prof:
-        G.append([(w * math.cos(a) * 1.0 - sx * .004, h / 2 + h / 2 * math.sin(a), z - .1) for a in np.linspace(0, 2 * PI, 13)])
-    G = np.array(G); m.sheet(G, lambda c: c - np.c_[np.zeros(len(c)), np.full(len(c), .025), c[:, 2]])
-    m.ball(0, .016, -.1, .02, 8, sy=.8, sz=.5); m.ball(0, .012, .113, .045, 10, sy=.26, sz=.3)
-    if bandage:
-        m.m('linen', '#f0ece4'); m.ball(0, .035, .03, .062, 12, sy=.8, sz=2.3); m.cyl(0, .03, -.06, .05, .16, 12)
-        m.m('matte', '#d8d0c0')
-        for i in range(6):
-            with m.at(0, .035, -.06 + i * .035, rx=.2 * (1 if i % 2 else -1)): m.tube([(.063 * math.cos(a), .05 * math.sin(a), 0) for a in np.linspace(0, 2 * PI, 13)], .004, 4)
-        return
-    for i in range(5):
-        t = i / 4; x = sx * (-.036 + t * .074); r = .0135 - t * .0055; L = .05 - t * .022 - (.004 if i == 0 else 0); z = .108 - t * t * .03
-        m.m('skin', skin); m.rod((x, .014, z - .01), (x * 1.08, .013, z + L - r), r, 8, r * .9); m.ball(x * 1.08, .013, z + L - r, r * .92, 8)
-        m.m('gloss', '#18b048'); m.ball(x * 1.08, .013 + r * .78, z + L - r * 1.05, r * .62, 8, sy=.35, sz=1.25)
+@P('footL', True)
+def _(m): feet.foot(m, 1)
 
 
-@P('feet', True)
-def _(m):
-    for sx in (-1, 1):
-        with m.at(sx * .075, 0, 0, ry=sx * .12): foot(m, sx)
+@P('footR', True)
+def _(m): feet.foot(m, -1)
+
+
+@P('footwell', True)
+def _(m): feet.footwell(m)
 
 
 @P('bandage', True)
-def _(m): foot(m, 1, True)
+def _(m): feet.foot(m, 1, True)
 
 
 @P('shopbag', True)
@@ -201,10 +179,11 @@ def _(m):
 @P('shearblade', True)
 def _(m):
     """Half of a giant pair of shears, pivot at the origin, blade along +Y."""
-    m.m('chrome', '#d8dce0'); m.extrude([(-.02, -.05), (.09, .05), (.08, .6), (.0, 1.25), (-.02, .6)], -.008, .008)
-    with m.at(rx=PI / 2): m.cyl(0, -.02, 0, .03, .04, 10)
-    m.m('gloss', '#c01818'); m.beam((0, 0, 0), (-.12, -.25, 0), .05, .03)
-    m.tube([(-.16 + .1 * math.cos(a), -.38 + .15 * math.sin(a), 0) for a in np.linspace(0, 2 * PI, 17)], .025, 6)
+    m.m('metal', '#c8ccd4'); m.extrude([(-.02, -.06), (.1, .04), (.11, .3), (.09, .7), (.05, 1.05), (.0, 1.3), (-.02, .6)], -.008, .008)
+    m.m('metal', '#a8acb4'); m.extrude([(-.02, .05), (.02, .08), (.01, .9), (-.005, 1.2), (-.02, .6)], -.011, .011)
+    with m.at(rx=PI / 2): m.m('metal', '#555a60'); m.cyl(0, -.025, 0, .035, .05, 12)
+    m.m('gloss', '#16161a'); m.beam((.02, -.02, 0), (-.12, -.25, 0), .06, .035)
+    m.tube([(-.16 + .1 * math.cos(a), -.38 + .15 * math.sin(a), 0) for a in np.linspace(0, 2 * PI, 21)], .028, 8)
 
 
 @P('deck')
@@ -222,10 +201,12 @@ def _(m):
         cy(m, 'wax', '#f0e4c8', x, 0, z, rad, h, 10); m.m('glow', '#ffb050'); m.ball(x, h + .025, z, .01, 6, sy=2.2)
 
 
-@P('lid', True)
 def _(m): cy(m, 'plastic', '#2040a0', 0, 0, 0, .078, .012, 16)
 
 
 @P('jacket')
 def _(m):
-    m.m('tweed', '#5a4030'); m.ball(0, .05, 0, .3, 10, sy=.25, sz=.8); m.ball(.25, .04, .15, .15, 8, sy=.3, sx=1.8)
+    r = np.random.default_rng(3); ph = r.uniform(0, 6, 4)
+    G = [[(u * .4, max(0, .02 + .1 * (1 - u * u) * (1 - v * v) + .03 * math.sin(u * 7 + ph[0]) * math.cos(v * 6 + ph[1]) * (1 - abs(u))), v * .32) for u in np.linspace(-1, 1, 15)] for v in np.linspace(-1, 1, 13)]
+    m.m('tweed', '#5a4030'); m.sheet(G, (0, 1, 0))
+    m.tube([(.3, .05, .1), (.5, .04, .2), (.65, .03, .15)], [.06, .05, .045], 8, caps=True); m.tube([(-.3, .05, 0), (-.45, .04, -.2), (-.5, .03, -.4)], [.06, .05, .045], 8, caps=True)

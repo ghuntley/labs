@@ -20,9 +20,9 @@ export default function (S, g) {
       if (!foam) return;
       if (g.vars.hideGang) for (const id of ['uli', 'kiefer', 'franz']) { const f = S.fig(id); if (f) f.root.visible = false; }
       this.k += ((g.vars.foam || 0) - this.k) * Math.min(1, dt * 4); const t = g.time;
-      blobs.forEach((b, i) => { const w = Math.sin(t * 9 + b.p) * 0.05 * this.k + Math.sin(t + b.p) * 0.005, r = g.vars.tub.real ? b.r * (0.3 + this.k * 0.7) : b.r; this.M.makeScale(r, r * 0.7, r).setPosition(b.x, b.y + w, b.z); foam.setMatrixAt(i, this.M); });
+      blobs.forEach((b, i) => { const w = Math.sin(t * 9 + b.p) * 0.05 * this.k + Math.sin(t + b.p) * 0.005, r = g.vars.tub.real ? b.r * this.k * 0.8 : b.r; this.M.makeScale(r, r * 0.7, r).setPosition(b.x, b.y + w, b.z); foam.setMatrixAt(i, this.M); });
       foam.instanceMatrix.needsUpdate = true;
-      if (this.k > 0.5 && Math.random() < dt * 20) { const T = g.vars.tub; puff(S, [T.x + rnd(0.3), T.y + 0.55, T.z + rnd(0.3)], [rnd(1.5), 1.5 + Math.random(), rnd(1.5)], { c: [1, 1, 1], s: 0.08, s2: 0.05, a: 0.9, g: 6, life: 0.8, drag: 0.2 }); }
+      if (this.k > 0.5 && Math.random() < dt * 10) { const T = g.vars.tub; puff(S, [T.x + rnd(0.3), T.y + 0.55, T.z + rnd(0.3)], [rnd(1.5), 1.5 + Math.random(), rnd(1.5)], { c: [1, 1, 1], s: 0.08, s2: 0.05, a: 0.9, g: 6, life: 0.8, drag: 0.2 }); }
     },
     after() { if (g.vars.hideGang) for (const id of ['uli', 'kiefer', 'franz']) { const f = S.fig(id); if (f) f.root.visible = false; } },
     dispose() { B.free(); },

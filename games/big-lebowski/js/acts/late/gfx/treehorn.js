@@ -1,6 +1,6 @@
 // Nails in the brace, the tossed blanket, and Treehorn's glowing pool.
 import { bag, rnd, instances, keyLight, pinHead, puff } from './common.js';
-import { poses } from './poses.js';
+import { loadPoses } from './poses.js';
 import { K } from '../tuning.js';
 
 const POOL_V = `varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`;
@@ -18,7 +18,7 @@ void main(){
   vec2 q = p - V.xz / max(V.y, .25) * 1.2;
   float c = clamp(caustic(mod(q * 2.2, 6.283) - 250., uT * .5), 0., 2.);
   float e = min(min(p.x - uR.x, uR.z - p.x), min(p.y - uR.y, uR.w - p.y));
-  vec3 body = mix(vec3(.02, .32, .45), vec3(.05, .55, .7), smoothstep(0., 2., e)) * (.75 + .25 * sin(p.x * 1.05)) + vec3(.35, .8, .9) * c * .7;
+  vec3 body = mix(vec3(.01, .16, .26), vec3(.02, .34, .46), smoothstep(0., 2., e)) * (.85 + .15 * sin(p.x * 1.05)) + vec3(.25, .65, .75) * c * .4;
   vec3 R = reflect(-V, N);
   vec2 cell = abs(fract((p + R.xz / max(R.y, .1) * 5.) / 3.2) - .5);
   vec3 refl = vec3(.16, .09, .04) + vec3(2., 1.4, .8) * smoothstep(.06, 0., length(cell));
@@ -29,10 +29,10 @@ void main(){
 
 export default function (S, g) {
   const { THREE, lit, canvasTex } = S.kit, B = bag(S), id = g.sc.id;
-  poses(S);
   let nails, blanket, pool, phone = null; const M = new THREE.Matrix4();
   return {
-    load() {
+    async load() {
+      await loadPoses(S);
       if (id === 'door') { nails = B.add(instances(S, 'late_nail', K.nails)); }
       if (id === 'beach') {
         const t = canvasTex(256, 256, (c) => { c.fillStyle = '#e8dcc0'; c.fillRect(0, 0, 256, 256); for (let i = 0; i < 8; i++) { c.fillStyle = 'rgba(170,40,40,.5)'; c.fillRect(i * 32, 0, 16, 256); c.fillRect(0, i * 32, 256, 16); } c.fillStyle = 'rgba(40,60,120,.35)'; c.fillRect(0, 120, 256, 16); });
@@ -68,7 +68,7 @@ export default function (S, g) {
         if (Math.random() < dt * 25) puff(S, [-6 + rnd(1), 2.5, 8 + rnd(1)], [rnd(1), 1.5 + Math.random() * 2, rnd(1)], { add: true, c: [6, 2.2, 0.5], s: 0.06, s2: 0.02, a: 1, life: 3, drag: 0.3 });
       }
       if (pool) pool.material.uniforms.uT.value = g.time;
-      if (g.vars.fallen && g.x.table) { const [tx, ty, tz] = g.x.table; pinHead(S, 'me', [tx - 0.5, ty + 0.13, tz]); }
+      if (g.vars.fallen && g.x.table) { const [tx, ty, tz] = g.x.table; pinHead(S, 'me', [tx - 0.3, ty + 0.14, tz - 0.02]); }
     },
     after() {
       keyLight(S, g);

@@ -79,7 +79,7 @@ export class Dents {
     const body = obj.children[0]?.userData?.car ? obj.children[0] : obj; this.car = body.userData.car;
     body.children[0]?.traverse(c => {
       if (!c.isMesh) return;
-      c.geometry = c.geometry.clone(); c.userData.keep = false; const m = c.userData.m; delete c.userData.m; c.userData.keep = true;
+      c.geometry = c.geometry.clone(); c.userData.keep = false; const m = c.userData.m; c.userData.m0 = m; delete c.userData.m; c.userData.keep = true;
       const pos = c.geometry.attributes.position; this.parts.push({ c, m, pos, nor: c.geometry.attributes.normal, p0: pos.array.slice(), n0: c.geometry.attributes.normal.array.slice() });
       c.geometry.computeBoundingBox(); this.box.union(c.geometry.boundingBox);
     });
@@ -148,3 +148,15 @@ export function pinHead(S, id, p) {
 }
 // Adds a hand-set pose unless the cast already has one of that name.
 export function addPoses(S, defs) { for (const k in defs) if (!S.kit.POSES[k]) S.kit.POSES[k] = defs[k]; }
+
+// Switches a car's lamps off (or back on). Cars are built lit whenever the look has its lamps on.
+export function carLamps(S, id, on = false) {
+  const o = S.obj(id); if (!o || o.userData.lampsOn === on) return;
+  const body = o.userData.car ? o.children[0] : o.children[0]?.children[0]; if (!body?.children.length) return;
+  o.userData.lampsOn = on;
+  for (const c of body.children) {
+    if ((c.userData.m || c.userData.m0) !== 'headlamp') continue;
+    if (!c.userData.lit) { c.userData.lit = c.material; c.userData.dark = S.kit.propMesh(body.name).children.find(q => q.userData.m === 'headlamp')?.material || c.material; }
+    c.material = on ? c.userData.lit : c.userData.dark;
+  }
+}

@@ -51,8 +51,11 @@ def beachhouse():
     R = s.R_
     # floor with a hole for the pool (x -8..2, z 3..7.5)
     px0, pz0, px1, pz1 = -8, 3.2, 1.5, 7.6
+    tx, tz, ty = -3.2, -4.1, .45
+    wx0, wz0, wx1, wz1 = tx - .78, tz - .43, tx + .78, tz + .43  # a hidden well under the glass table, for the camera
     s.m('late_concrete', '#a8a094')
-    flat(s, -10, -9, 10, pz0); flat(s, -10, pz1, 10, 9); flat(s, -10, pz0, px0, pz1); flat(s, px0, pz0, 10, pz1)
+    flat(s, -10, -9, 10, wz0); flat(s, -10, wz1, 10, pz0); flat(s, -10, wz0, wx0, wz1); flat(s, wx1, wz0, 10, wz1)
+    flat(s, -10, pz1, 10, 9); flat(s, -10, pz0, px0, pz1); flat(s, px1, pz0, 10, pz1)
     s.m('late_pool')
     flat(s, px0, pz0, px1, pz1, -1.4)
     s.face([(px0, -1.4, pz0), (px1, -1.4, pz0), (px1, 0, pz0), (px0, 0, pz0)], (0, 0, 1)); s.face([(px0, -1.4, pz1), (px1, -1.4, pz1), (px1, 0, pz1), (px0, 0, pz1)], (0, 0, -1))
@@ -77,7 +80,9 @@ def beachhouse():
     for z in (-6, -2.5, 1): s.light(-9.2, .8, z, '#a0e0a0', .5, 5)
     # conversation pit: x -6..1, z -6..0
     bench(s, -6.5, -6.5, 1.0, -5.5, 'n'); bench(s, -6.5, -5.5, -5.5, -.5, 'w'); bench(s, 0, -5.5, 1.0, -2.6, 'e')
-    s.m('carpet', '#c8b8a0'); flat(s, -5.5, -5.5, 0, -.5, .012)
+    s.m('carpet', '#c8b8a0')
+    flat(s, -5.5, -5.5, 0, wz0, .012); flat(s, -5.5, wz1, 0, -.5, .012); flat(s, -5.5, wz0, wx0, wz1, .012); flat(s, wx1, wz0, 0, wz1, .012)
+    with s.part('rug'): s.m('carpet', '#c8b8a0'); flat(s, wx0, wz0, wx1, wz1, .012)
     with fine(s):
         # upper tier behind
         bx(s, *CON, -7.5, 0, -7.6, 2, .9, -6.5, skip='d'); s.m(*HIDE)
@@ -88,14 +93,16 @@ def beachhouse():
         s.m(*HIDE); soft(s, -1.2, .1, -1.6, 1.2, .3, .8, .08); bx(s, *CON, -1.7, 0, -1.9, -.7, .1, -1.3)
     s.solid(-7.5, -7.6, 2, -6.5, 1); s.solid(-1.8, -2.0, -.6, -1.2, .4)
     # glass coffee table at (-3.2, -4.0): open beneath for the camera
-    tx, tz, ty = -3.2, -4.1, .42
     with fine(s):
         for sx in (-1, 1):
             for sz in (-1, 1): bx(s, 'chrome', '#c8c8c8', tx + sx * .8 - .02, 0, tz + sz * .45 - .02, tx + sx * .8 + .02, ty, tz + sz * .45 + .02)
         for sz in (-1, 1): bx(s, 'chrome', '#c8c8c8', tx - .8, ty - .03, tz + sz * .45 - .015, tx + .8, ty, tz + sz * .45 + .015)
         for sx in (-1, 1): bx(s, 'chrome', '#c8c8c8', tx + sx * .8 - .015, ty - .03, tz - .45, tx + sx * .8 + .015, ty, tz + .45)
-        bx(s, 'clear', None, tx - .85, ty, tz - .5, tx + .85, ty + .015, tz + .5)
-        s.m('ceramic', '#e8e0d0'); s.lathe([(0, 0), (.06, 0), (.16, .07), (.15, .075), (0, .02)], 16, tx + .55, ty + .015, tz - .2)
+        s.m('clear'); flat(s, tx - .85, tz - .5, tx + .85, tz + .5, ty + .01)
+        s.m('gloss', '#6a9a90')
+        for sz in (-1, 1): s.box(tx - .85, ty, tz + sz * .5 - .006, tx + .85, ty + .015, tz + sz * .5 + .006, bev=-1)
+        for sx in (-1, 1): s.box(tx + sx * .85 - .006, ty, tz - .5, tx + sx * .85 + .006, ty + .015, tz + .5, bev=-1)
+        s.m('ceramic', '#e8e0d0'); s.lathe([(0, 0), (.06, 0), (.16, .07), (.15, .075), (0, .02)], 16, tx + .6, ty + .015, tz + .25)
     s.solid(tx - .85, tz - .5, tx + .85, tz + .5, .45)
     s.extra['table'] = [tx, ty, tz]
     # north-east: cabinetry, bar and the raking stair
@@ -154,6 +161,7 @@ def beachhouse():
     for (x, z, p) in ((-3, -3.5, 1.1), (-5, -1, .6), (4.6, -6.8, 1.1), (7, -8, .6), (8.5, 0, .7), (5, 5, .7), (3, -2, .6), (-3, -7, .5)): s.light(x, 3.6, z, '#ffc890', p, 9)
     grid_fill(s, -9, -8, 9, 8, 3, .35, 0, 6, 10)
     s.meta['probe'] = [-2, 1.6, -2]
+    s.light(-3.2, 2.5, -4.1, '#ffc890', .5, 6, ch=1)
     s.effect('shaft', -3.2, 4.8, -4.6, d=[0, -1, 0], len=4.6, w=1.0, i=.035)
 
     A(s, 'start', 7.2, 6.5, 0, 0); A(s, 'enter', 6.5, 4.0, 0, -2); A(s, 'enter2', 7.3, 4.8, 0, -2)
@@ -162,7 +170,7 @@ def beachhouse():
     A(s, 'bar', bxp, bzp - .75, ry=0); A(s, 'barfront', bxp + .1, bzp + .75, ry=N); A(s, 'pad', bxp + .25, bzp + .12, ry=0, y=.9)
     A(s, 'phone', 6.6, -7.9, ry=N); A(s, 'stairfoot', 9.2, 4.1, ry=N); A(s, 'stairtop', 9.2, -2.2, ry=N, y=3.04)
     A(s, 'thug1', -.6, -3.3, -3.2, -5.85); A(s, 'thug2', -2.5, -2.5, -3.2, -5.85)
-    A(s, 'fall', tx - .1, tz - .05, ry=PI / 2 + .2, y=ty + .02); A(s, 'way1', 2.5, -1.0, ry=W_); A(s, 'way2', 3.5, -5.5, ry=N)
+    A(s, 'fall', tx + .4, tz - .05, ry=-PI / 2 + .15, y=ty + .02); A(s, 'way1', 2.5, -1.0, ry=W_); A(s, 'way2', 3.5, -5.5, ry=N)
     cam(s, 'establish', (-7.5, 1.3, 8.6), (-1.5, 1.4, -5), 55)
     cam(s, 'wide', (3.5, 2.6, 1.5), (-3, .8, -4.5), 55)
     cam(s, 'dude', (-2.5, 1.25, -3.6), (-3.2, 1.1, -5.85), 36, dof=.6)
@@ -175,5 +183,5 @@ def beachhouse():
     cam(s, 'sneak', (bxp - .6, 1.3, bzp - .9), (bxp + .1, 1.5, bzp + .75), 42, dof=.6)
     cam(s, 'stair', (4.0, 1.5, 2.5), (9.2, 2.2, -.5), 50)
     cam(s, 'trio', (-3.1, .95, -5.6), (-1.6, 1.75, -3.0), 50)
-    cam(s, 'under', (tx + .25, .1, tz + .1), (tx - .45, .6, tz - .05), 70, dof=0)
+    cam(s, 'under', (tx - .1, -.45, tz + .2), (tx - .3, ty + .1, tz - .02), 62, dof=0)
     return s

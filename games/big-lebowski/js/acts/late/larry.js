@@ -6,6 +6,8 @@ import { heave } from './play.js';
 import * as art from './art.js';
 
 const gfx = () => import('./gfx/larry.js');
+// A true Valley night: black sky, hard cool light on the players, warm windows behind.
+const NIGHT = { look: { skyI: 0.45, exp: 1.4, sunI: 0.35, sunCol: [0.8, 0.85, 1.0], env: 0.55, fog: 0.004, fogCol: [0.018, 0.018, 0.022], city: [0.03, 0.022, 0.02], stars: 0.1, moon: 0, lightK: 2.0, fill: [0.1, 0.1, 0.12], con: 1.14 } };
 const ARROW = { left: '◀', right: '▶', up: '▲', down: '▼' };
 
 // Follow Marty's figures with the matching direction while Walter tries to get your attention.
@@ -94,12 +96,12 @@ const BLOWS = [
   [[1.3, -1.8], [0.5, 0.7, -0.75], 'hood'], [[0.3, -3.0], [0, 0.5, -1], 'light'], [[-1.5, -0.8], [-0.5, 0.95, -0.3], 'glass'], [[-1.5, 1.2], [-0.6, 0.6, 0.8], 'light'],
 ];
 function strike(g, car, at, kind, q, r = 0.65) {
-  const k = [0.05, 0.11, 0.17][q];
+  const k = [0.07, 0.14, 0.22][q];
   (g.vars.dents[car.id] ||= []).push({ at, kind, k, r });
   const p = g.up(car, at[0] * 0.9, 0.25 + at[1] * 1.0, at[2] * 2.2);
   g.cue('blow', { id: car.id, p, q, kind });
   g.sfx(kind === 'glass' ? 'smash' : kind === 'light' ? 'glass' : 'crunch', 0.6 + q * 0.2, 0.9 + g.rand() * 0.2); g.sfx('clang', 0.3 + q * 0.2, 0.8 + g.rand() * 0.3);
-  if (kind === 'glass' || kind === 'light') g.burst('glass', p, { n: 20 + q * 20, s: 1.2 }); else g.burst('spark', p, { n: 6 + q * 8 });
+  if (kind === 'glass' || kind === 'light') g.burst('glass', p, { n: 20 + q * 20, s: 1.2 }); else g.burst('spark', p, { n: 4 + q * 5 });
   g.shake(K.smashShake * (0.4 + q * 0.35)); g.freeze(K.smashHitStopMs * (0.5 + q * 0.4)); g.rumble(0.3 + q * 0.3, 120);
   const s = Math.sign(at[0]) || 1;
   g.over(0.6, u => { car.rz = Math.sin(u * 16) * 0.035 * (1 - u) * s * (0.5 + q * 0.4); car.y = Math.abs(Math.sin(u * 9)) * 0.02 * (1 - u); }, 'linear');
@@ -114,7 +116,7 @@ function shield(g) {
   return game(g, {
     kind: 'shield', mode: 'move', buttons: {}, goal: 'Keep him off your car',
     help: help('A / D to jump in his way', 'Swipe left or right to jump in his way', 'Stick to jump in his way'),
-    cam: rel(g, car, [7.2, 2.0, 0], [0.5, 1.0, 0], { fov: 48, dof: 0 }),
+    cam: rel(g, car, [6.4, 2.5, 1.2], [1.0, 0.9, 0], { fov: 46, dof: 0 }),
     skip() { for (let i = 0; i < 3; i++) (g.vars.dents.car ||= []).push({ at: AT[i], kind: KIND[i], k: 0.12, r: 0.7 }); },
     start(g, G) { Object.assign(G, { at: 1, i: 0, gap: 0.8, th: null, x: me.x }); me.pose('late_shield'); own.pose('late_heave'); own.v.k = 0; },
     update(dt, inp, g, G) {
@@ -127,15 +129,15 @@ function shield(g) {
           if (G.i >= K.shieldBlows) return G.result();
           const lane = G.i === 3 ? 1 : (G.at + 1 + Math.floor(g.rand() * 2)) % 3;
           G.th = { lane, t: 0, win: K.shieldWarnSec * g.ease * (G.i === 3 ? 0.8 : 1) };
-          g.sfx('warn', 0.5); own.pose('late_heave');
+          g.sfx('warn', 0.5); own.pose('late_heave'); own.v.hit = 0;
           if (G.i === 1) g.say('shield2', { now: true }); if (G.i === 3) g.say('shield3', { now: true });
         }
       } else {
         const T = G.th; T.t += dt; const u = Math.min(1, T.t / T.win), q = spot(T.lane, 2.3);
-        own.b.x = damp(own.x, q.x + 0.5, 8, dt); own.b.z = damp(own.z, q.z, 8, dt); own.b.ry = toward(own.b, spot(T.lane, 0)); own.v.k = u;
+        own.b.x = damp(own.x, q.x + 0.9, 8, dt); own.b.z = damp(own.z, q.z, 8, dt); own.b.ry = toward(own.b, spot(T.lane, 0)); own.v.k = u;
         g.hud.marks = [{ ...spot(T.lane, 0.5), h: 1.6 }];
         if (u >= 1) {
-          own.pose('late_smash'); own.v.k = 1; g.hud.marks = null;
+          own.v.hit = 0.01; g.over(0.12, u => { own.v.hit = Math.max(0.01, u); }, 'in'); g.after(0.5, () => { own.v.hit = 0; own.v.k = 0; }); g.hud.marks = null;
           // the windscreen always goes
           if (G.at === T.lane && G.i !== 3) { G.hit(1, 'Back off!'); g.sfx('whoosh'); g.sfx('clang', 0.3, 1.5); me.act('shove', 0.6); own.move(spot(T.lane, 3.2), { sec: 0.3 }); }
           else { G.miss(KIND[T.lane] === 'glass' ? 'The glass!' : 'My car!'); strike(g, car, AT[T.lane], KIND[T.lane], 2, 0.8); me.act('recoil', 0.7); if (G.at === T.lane) G.at = 0; }
@@ -145,7 +147,7 @@ function shield(g) {
       g.hud.track = { kind: 'dodge', label: 'Guard your car', lanes: 3, at: G.at, warn: G.th ? G.th.lane : -1, u: G.th ? G.th.t / G.th.win : 0, pips: [G.i, K.shieldBlows] };
     },
     auto: (g, G) => (G.th && G.th.t > 0.3 && G.th.lane !== G.at && Math.floor(G.t * 6) !== G.last ? ((G.last = Math.floor(G.t * 6)), { dir: G.th.lane < G.at ? 'left' : 'right' }) : {}),
-    end() { me.tilt[1] = 0; me.pose('idle'); own.pose('idle'); g.block('shield2'); g.block('shield3'); },
+    end() { me.tilt[1] = 0; me.pose('idle'); own.pose('idle'); own.v.hit = 0; g.block('shield2'); g.block('shield3'); },
   });
 }
 
@@ -200,16 +202,16 @@ export default {
       },
     },
     {
-      id: 'street', title: 'Radford Avenue', set: 'radford', look: 'night', music: 'sneak', amb: 'night', gfx,
+      id: 'street', title: 'Radford Avenue', set: 'radford', look: 'night', opts: NIGHT, music: 'sneak', amb: 'night', gfx,
       me: ['dude_cardigan', 'start', 'sitCar', { seat: ['car', 1] }],
       cast: { walter: ['start', 'drive', { model: 'walter_suit', seat: ['car', 0] }], donny: ['start', 'sitCar', { seat: ['car', 3] }], pilar: ['pilar', 'idle', { hidden: true }] },
       props: { car: ['torino_wreck', 'arrive'], vette: ['vette', 'vette', { solid: [0.95, 2.3, 1.2] }] }, need: ['case'],
       *run(g) {
         const me = g.me, walter = g.a('walter'), car = g.p('car'), home = g.pos('car');
-        key(g, 0.3, '#ffd8b0');
+        key(g, 0.35, '#e8ecff');
         g.camera('street'); bed(g, 'engine', 0.3, 0.8);
         yield g.over(4.5, u => { car.x = lerp(45, home.x, u); car.z = lerp(-2.5, home.z, clamp((u - 0.5) * 2, 0, 1)); car.v = 12 * (1 - u); }, 'out');
-        car.v = 0; bed(g, 'engine', 0); g.sfx('cardoor');
+        car.v = 0; bed(g, 'engine', 0); g.vars.parked = true; g.sfx('cardoor');
         me.stand([4.5, -8.2]); walter.stand([3.6, -7.6]).hold('case'); me.face('vette', true); walter.face('vette', true);
         g.camera(cam([-1, 1.2, 1.5], [-2.5, 0.7, -4.3], 40, { to: [-3.5, 1.1, 1.0], sec: 8 }));
         g.mark('vette');
@@ -293,12 +295,12 @@ export default {
       },
     },
     {
-      id: 'vette', title: 'Plan B', set: 'radford', look: 'night', music: 'tension', amb: 'night', gfx,
+      id: 'vette', title: 'Plan B', set: 'radford', look: 'night', opts: NIGHT, music: 'tension', amb: 'night', gfx,
       me: ['dude_cardigan', 'door2'], cast: { walter: ['door', 'idle', { model: 'walter_suit' }], larry: ['window', 'idle', { look: 'none', mood: 'flat' }], neighbor: ['owner', 'idle', { hidden: true }] },
       props: { car: ['torino_wreck', 'car'], vette: ['vette', 'vette'] }, need: ['crowbar', 'late_jacket'],
       *run(g) {
         const dude = g.me, walter = g.a('walter'), own = g.a('neighbor'), vette = g.p('vette'), car = g.p('car');
-        g.vars.dents = {}; key(g, 0.3, '#ffe0c0', { r: 9, dist: 3 });
+        g.vars.dents = {}; g.vars.parked = true; key(g, 0.4, '#e8ecff', { r: 10, dist: 3, up: 1.2 });
         walter.face(0, true);
         g.camera(shot(() => ({ pos: [walter.x - 1.2, 1.5, walter.z + 3.6], at: [walter.x, 1.5, walter.z], fov: 42, dof: 0.4 })));
         walter.walk([0.5, -7.5], { speed: 1.5 }); dude.walk([1.6, -9], { speed: 1.4 });
@@ -316,36 +318,36 @@ export default {
         yield talk(g, 's1');
         g.camera('window'); yield 1.4;
         g.mark('smash');
-        const cams = [rel(g, vette, [4.2, 1.4, 3.6], [0.6, 1.0, 0.8], { fov: 45 }), rel(g, vette, [4.2, 1.0, -2.6], [0.7, 1.0, -0.2], { fov: 48 }), rel(g, vette, [3.2, 1.5, -5], [0.3, 1.0, -1.6], { fov: 48 }), rel(g, vette, [-3.6, 1.7, 4.5], [-0.6, 1.0, 0.3], { fov: 50 })];
+        const cams = [rel(g, vette, [1.6, 1.3, 5.0], [0.9, 1.1, 0.9], { fov: 45 }), rel(g, vette, [2.6, 1.1, -4.2], [1.0, 1.1, -0.3], { fov: 46 }), rel(g, vette, [4.4, 1.4, -3.4], [0.6, 1.1, -2.2], { fov: 48 }), rel(g, vette, [-1.8, 1.5, 5.0], [-0.9, 1.1, 0.4], { fov: 48 })];
         const camFor = i => cams[i < 2 ? 0 : i < 4 ? 1 : i < 6 ? 2 : 3];
         walter.place(stand(0));
         yield heave(g, {
           kind: 'smash', n: K.smashBlows, verb: 'Swing', label: 'Swing the crowbar', goal: 'As Walter: teach Larry a lesson', great: 'Crunch!', good: 'Dent', weak: 'Tink', recover: 0.9,
-          onReady(g, i) { walter.place(stand(i)); walter.pose('late_heave'); walter.v.k = 0; const c = camFor(i); if (g.cam !== c) g.camera(c); if (i === 3) g.say('s2'); if (i === 6) g.say('s3'); },
+          onReady(g, i) { walter.place(stand(i)); walter.pose('late_heave'); walter.v.k = 0; walter.v.hit = 0; const c = camFor(i); if (g.cam !== c) g.camera(c); if (i === 3) g.say('s2'); if (i === 6) g.say('s3'); },
           onWind(g, v) { walter.v.k = v; },
           onBlow(g, i, q) {
-            walter.pose('late_smash'); walter.v.k = 0; g.over(0.1, u => { walter.v.k = u; }, 'in');
+            walter.v.k = 0; walter.v.hit = 0.01; g.over(0.12, u => { walter.v.hit = Math.max(0.01, u); }, 'in');
             const [, at, kind] = BLOWS[i]; g.after(0.08, () => strike(g, vette, at, kind, q));
             if (i === 1) g.loop('siren', 0.12, 1.6);
             if (i === 4) g.after(0.4, () => { if (g.game) g.camera('window'); });
           },
         });
         if (!g.vars.dents.vette) g.vars.dents.vette = BLOWS.map(([, at, kind]) => ({ at, kind, k: 0.14, r: 0.65 }));
-        walter.pose('idle'); g.quiet();
+        walter.pose('idle'); walter.v.hit = 0; g.quiet();
         yield talk(g, 's4', { 0: single('dude', { from: 'vette', a: 0.4 }) });
         // the owner
         g.mark('owner');
         own.place([9, 6, 0]).show();
         walter.place(g.rel(vette, 1.8, -1.5)).face('owner2', true);
-                yield talk(g, 'owner', {
+        yield talk(g, 'owner', {
           0: [() => own.run('owner2'), shot(() => ({ pos: [0.5, 1.5, -1.5], at: [own.x, 1.4, own.z], fov: 34 }))],
           1: [() => { own.place(g.rel(walter, 0, 1.4, PI)); }, pair('walter', 'neighbor', { d: 2.4 }), act('walter', 'shrug')],
           2: [() => { walter.hold(null); own.hold('crowbar'); own.face(car); }, single('neighbor', { from: 'car', a: 0.5, d: 2 })],
         });
         own.run(g.rel(car, 2.6, 2.5)); dude.run(g.rel(car, 1.45, 0));
-        g.camera(rel(g, car, [7.2, 2.0, 0], [0.5, 1.0, 0], { fov: 48, dof: 0 }));
+        g.camera(rel(g, car, [6.4, 2.5, 1.2], [1.0, 0.9, 0], { fov: 46, dof: 0 }));
         g.say('shield1'); yield 1.8;
-        dude.place(g.rel(car, 1.45, 0, PI / 2), 'idle'); walter.place([4.2, -1.2, 1.9], 'cower');
+        dude.place(g.rel(car, 1.45, 0, PI / 2), 'idle'); walter.place([5.2, -6.4, 1.2], 'cower');
         own.place(g.rel(car, 2.6, 2.5)).face(car, true);
         g.mark('shield');
         yield shield(g);

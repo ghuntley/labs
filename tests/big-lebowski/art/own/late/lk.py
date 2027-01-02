@@ -375,6 +375,38 @@ def model(m, name, x=0, y=0, z=0, ry=0, sc=1, tint=None):
     with m.at(x, y, z, ry=ry, sc=sc): scan(m, name, tint)
 
 
+_crags = {}
+
+
+def crag(m, i, x, y, z, ry=0, sc=1, tint=None, rx=0, rz=0, flip=False, wrap=0, both=False):
+    """A scanned rock standing on (x, y, z), its face toward local +Z.
+    1: sloping face 5 m wide, 3.6 tall. 2: upright face 2.7 x 2.5. 3: boulder 2.5 x 1.9. 4: cliff wall 20 x 7.
+    wrap curls the rim of an open face backward; both closes it from behind."""
+    if i not in _crags:
+        import json
+        d = os.path.join(os.environ.get('BL_SRC', '/tmp/bl/src'), 'models/late_crags'); n = f'late_crag{i}'
+        ax, ay, k = json.load(open(d + '/atlas.json'))[n + '.0']; q = np.load(f'{d}/{n}.npz')
+        _crags[i] = (q['v0'], q['t0'], q['n0'], np.clip(q['uv0'], 0, 1) * k + [ax, ay])
+    v, t, n, uv = _crags[i]
+    sc = np.broadcast_to(np.asarray(sc, float), 3) * ([-1, 1, 1] if flip else [1, 1, 1])
+    if wrap:
+        lo, hi = v.min(0), v.max(0); c = (lo + hi) / 2; e = (hi - lo) / 2
+        q = (v - c) / e; rim = np.clip((np.maximum(np.abs(q[:, 0]), q[:, 1]) - .45) / .55, 0, 1) ** 2
+        v = v.copy(); v[:, 2] -= rim * wrap * e[0]; v[:, 0] = c[0] + (v[:, 0] - c[0]) * (1 - rim * .15)
+    with m.at(x, y, z, ry=ry, rx=rx, rz=rz, sc=sc), m.use('late_crags', tint):
+        m.add(v, t, n, uv)
+        if both: m.add(v, t[:, ::-1], -n, uv, np.full(3, .55))
+
+
+def outcrop(m, x, y, z, h=3., ry=0, seed=0, wide=1., sink=.4):
+    """A free-standing crag `h` metres tall: a tall core of solid stone faced with a scanned cliff."""
+    r = random.Random(seed); k = (h + sink) / 2.5
+    crag(m, 3, x - math.sin(ry) * .5 * k, y - sink, z - math.cos(ry) * .5 * k, r.uniform(0, 6.28), (h * .42 * wide, (h + sink) / 1.9 * .95, h * .42 * wide))
+    crag(m, 2, x + math.sin(ry) * .55 * k, y - sink, z + math.cos(ry) * .55 * k, ry, (k * wide * 1.2, k, k), flip=bool(seed % 2), wrap=.9, both=True)
+    a = ry + (1.5 if seed % 2 else -1.5)
+    crag(m, 2, x + math.sin(a) * .5 * k, y - sink, z + math.cos(a) * .5 * k, a, (k * wide, k * .8, k), flip=not seed % 2, wrap=.9, both=True)
+
+
 def mark(s, name, x, z, tx=None, tz=None, ry=0, y=0):
     s.anchor(name, x, z, face_to(x, z, tx, tz) if tx is not None else ry, y)
 
@@ -403,54 +435,148 @@ def rock(m, x, y, z, r, sy=.7, seed=0, mat='late_rock', c=None, n=10, sx=1., sz=
         m.add(v, t, nn, uv)
 
 
+def _n3(p, f, seed=0):
+    """Cheap 3D value noise in 0..1."""
+    x, y, z = p[..., 0] * f, p[..., 1] * f, p[..., 2] * f
+    return (vnoise(x + y * .7, z - y * .4, seed) + vnoise(z + 31, y + x * .3, seed + 7)) * .5
+
+
+def _strata(y, seed=0, k=1.6):
+    """Stepped bedding: a sawtooth offset along height."""
+    u = y * k + seed * .37; i = np.floor(u); f = u - i
+    h = np.sin(i * 12.9898 + seed * 78.233) * 43758.5453; h = h - np.floor(h)
+    return (h - .5) + (1 - f) * .5 - .25
+
+
+def _rockmesh(m, G, out, mat, tint, shade, tile=1.):
+    G = np.asarray(G, float); r, c, _ = G.shape; v = G.reshape(-1, 3); t = gridtri(r, c)
+    f = np.cross(v[t[:, 1]] - v[t[:, 0]], v[t[:, 2]] - v[t[:, 0]])
+    o = out(v[t].mean(1)) if callable(out) else np.asarray(out, float)
+    if (f * o).sum() < 0: t = t[:, ::-1]
+    k = (TILE.get(mat, 4) or 4) * tile
+    du = np.concatenate([np.zeros((r, 1)), np.cumsum(np.linalg.norm(np.diff(G, axis=1), axis=2), 1)], 1)
+    dv = np.concatenate([np.zeros((1, c)), np.cumsum(np.linalg.norm(np.diff(G, axis=0), axis=2), 0)], 0)
+    # keep courses level: average the spacing so the texture does not swim
+    uv = np.stack([np.broadcast_to(du.mean(0), du.shape), np.broadcast_to(dv.mean(1)[:, None], dv.shape)], -1).reshape(-1, 2) / k
+    base = tintfor(mat, tint)
+    m.m(mat); m.add(v, t, vnormals(v, t), uv, base * np.asarray(shade).reshape(-1, 1))
+
+
+def cragwall(m, P, top, foot, lean=4., rows=14, amp=1.2, seed=0, mat='late_cliffrock', tint=(.8, .98, 1.25), lip=.6, tile=1.):
+    """A bedded cliff face hung from the polyline P (N x 2), falling away to the right of travel.
+    top, foot: heights per point. lean: how far the foot stands out."""
+    P = np.asarray(P, float); n = len(P)
+    T = nrm(np.gradient(P, axis=0)); N = np.c_[-T[:, 1], T[:, 0]]
+    top = np.broadcast_to(top, n); foot = np.broadcast_to(foot, n); lean = np.broadcast_to(lean, n)
+    d = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]
+    G = np.zeros((rows + 2, n, 3)); S = np.ones((rows + 2, n))
+    G[0, :, 0], G[0, :, 2], G[0, :, 1] = P[:, 0] - N[:, 0] * lip, P[:, 1] - N[:, 1] * lip, top - .08
+    for j in range(rows + 1):
+        u = j / rows; y = top + (foot - top) * u
+        q = np.c_[P[:, 0], y, P[:, 1]]
+        big = (_n3(q, .09, seed) - .5) * 3 + (_n3(q, .35, seed + 3) - .5) * 1.6 + (_n3(q, .9, seed + 5) - .5) * .8
+        st = _strata(y + big * .8, seed, .55)
+        off = lean * u ** 1.3 + (big + st * 1.1) * amp * min(1, u * 6 + .15) + .15
+        G[j + 1, :, 0], G[j + 1, :, 2], G[j + 1, :, 1] = P[:, 0] + N[:, 0] * off, P[:, 1] + N[:, 1] * off, y
+        S[j + 1] = np.clip(.85 + big * .15 + st * .25, .5, 1.15) * (1 - .45 * np.clip(1 - (y - foot) / 5, 0, 1))
+    Nm = N.mean(0)
+    _rockmesh(m, G, lambda c: np.c_[c[:, 0] * 0 + Nm[0], np.full(len(c), .3), c[:, 0] * 0 + Nm[1]] if np.linalg.norm(Nm) > .5 else _outward(c, P, N), mat, tint, S, tile)
+    return G
+
+
+def _outward(c, P, N):
+    i = np.argmin(((c[:, None, [0, 2]] - P[None]) ** 2).sum(-1), 1); return np.c_[N[i, 0], np.full(len(c), .3), N[i, 1]]
+
+
+def stack(m, x, y, z, rx, rz, h, seed=0, ry=0, n=16, rows=8, mat='late_cliffrock', tint=(.8, .98, 1.25), taper=.35, amp=.25, tile=1., cap=True):
+    """A free-standing mass of bedded rock: a sea stack, an outcrop, the core behind a scanned face."""
+    rr = np.random.default_rng(seed); ph = rr.uniform(0, 6.28, 4); c_, s_ = math.cos(ry), math.sin(ry)
+    G = np.zeros((rows + 3, n + 1, 3)); S = np.ones((rows + 3, n + 1))
+    a = np.linspace(0, 2 * PI, n + 1); a[-1] = 0
+    for j in range(rows + 3):
+        u = min(1, j / rows); yy = y - .4 + (h + .4) * u
+        prof = (1 - taper * u ** 1.5) * (1 if j <= rows else .6 if j == rows + 1 else .02)
+        lobe = 1 + .18 * np.sin(2 * a + ph[0]) + .1 * np.sin(3 * a + ph[1] + u * 2) + .06 * np.sin(5 * a + ph[2])
+        lx, lz = np.cos(a) * rx * prof * lobe, np.sin(a) * rz * prof * lobe
+        wx, wz = x + lx * c_ + lz * s_, z - lx * s_ + lz * c_
+        q = np.stack([wx, np.full(n + 1, yy), wz], -1)
+        nz = (_n3(q, 1.2 / max(rx, rz, .5) * 1.5, seed) - .5) * 2 + _strata(yy + np.cos(a + ph[3]) * h * .08, seed, 5 / max(h, 1)) * .7
+        k = 1 + nz * amp * (1 if j <= rows else .3)
+        lx, lz = lx * k, lz * k
+        G[j, :, 0], G[j, :, 2] = x + lx * c_ + lz * s_, z - lx * s_ + lz * c_
+        G[j, :, 1] = yy + (np.sin(a + ph[3]) * h * .06 * u) + (h * .05 if j > rows else 0)
+        S[j] = np.clip(.8 + nz * .3 + .15 * u, .5, 1.15)
+    G[:, -1] = G[:, 0]
+    _rockmesh(m, G, lambda c: c - V(x, y + h * .3, z), mat, tint, S, tile)
+
+
+def tufts(m, pts, h=.6, cols=('#b8a070', '#a89060'), n=8, seed=1, lean=(0, .3), w=.02):
+    """Clumps of long grass at pts [(x, y, z), ...], combed by the wind."""
+    r = np.random.default_rng(seed); P = np.asarray(pts, float)
+    if not len(P): return
+    K = len(P) * n; C = np.repeat(P, n, 0); H = np.repeat(r.uniform(.6, 1.3, len(P)) * h, n) * r.uniform(.5, 1.1, K)
+    a = r.uniform(0, 6.28, K); d = r.uniform(0, .22, K) * h * 1.5
+    dx, dz = np.cos(a), np.sin(a); base = C + np.c_[dx * d, np.full(K, -.05), dz * d]
+    side = np.c_[-dz, np.zeros(K), dx] * w
+    bend = np.c_[dx * .45 + lean[0], np.zeros(K), dz * .45 + lean[1]] * H[:, None]
+    mid = base + bend * .3 + np.c_[np.zeros(K), H * .6, np.zeros(K)]; tip = base + bend + np.c_[np.zeros(K), H, np.zeros(K)]
+    v = np.stack([base - side, base + side, mid - side * .7, mid + side * .7, tip], 1).reshape(-1, 3)
+    t0 = np.array([[0, 1, 3], [0, 3, 2], [2, 3, 4], [0, 3, 1], [0, 2, 3], [2, 4, 3]])
+    t = (t0[None] + (np.arange(K) * 5)[:, None, None]).reshape(-1, 3)
+    pal = np.array([col(c) for c in cols]); cc = pal[r.integers(0, len(pal), K)] * r.uniform(.8, 1.15, (K, 1))
+    cc = (cc[:, None] * np.array([.45, .45, .85, .85, 1.15])[None, :, None]).reshape(-1, 3)
+    m.m('matte'); m.add(v, t, np.tile([0, 1., 0], (len(v), 1)), np.zeros((len(v), 2)), cc)
+
+
+_cars = {}
+
+
+def _lowcar(kind):
+    """One cheap parked car in unit colours, built once per kind."""
+    m = Mesh(); m.chamfer = 0
+    L, W, H, c0, c1, c2, c3 = [(4.7, 1.8, 1.4, .9, 1.4, 1.9, 1.3), (4.2, 1.7, 1.38, .3, .7, 1.8, 1.1), (5.1, 1.9, 1.45, 1.1, 1.5, 2.1, 1.5), (4.8, 1.9, 1.95, .05, .15, 1.3, .8)][kind]
+    hl, hw = L / 2, W / 2
+    m.m('carpaint', 1.)
+    m.extrude_x([(-hl, .28), (hl, .28), (hl + .04, .6), (hl - .12, .8), (hl - c3, .9), (-hl + c0, .92), (-hl + .05, .88), (-hl - .04, .68)], -hw, hw)
+    z0, z1, z2, z3 = -hl + c0, -hl + c1, hl - c2, hl - c3
+    lo, hi = hw - .08, hw - .24
+    P = lambda sx, w, y, z: (sx * w, y, z)
+    for sx in (-1, 1):
+        m.m('window', '#1a2026'); m.face([P(sx, lo, .9, z0), P(sx, lo, .9, z3), P(sx, hi, H, z2), P(sx, hi, H, z1)], (sx, .3, 0))
+        m.m('carpaint', 1.); zm = (z1 + z2) / 2
+        m.face([P(sx, lo + .01, .9, zm - .06), P(sx, lo + .01, .9, zm + .06), P(sx, hi + .01, H, zm + .06), P(sx, hi + .01, H, zm - .06)], (sx, .3, 0))
+        m.face([P(sx, lo + .01, .9, z0), P(sx, lo + .01, .9, z0 + .2), P(sx, hi + .01, H, z1 + .15), P(sx, hi + .01, H, z1)], (sx, .3, 0))
+        m.m('rubber', '#141414')
+        for sz in (-1, 1):
+            zc = sz * hl * .62; m.face([(sx * (hw + .01), .32 + .32 * math.sin(a), zc + .32 * math.cos(a)) for a in np.linspace(0, 2 * PI, 9)[:-1]], (sx, 0, 0))
+    m.m('window', '#1a2026')
+    m.face([P(-1, lo, .9, z3), P(1, lo, .9, z3), P(1, hi, H, z2), P(-1, hi, H, z2)], (0, .6, 1)); m.face([P(-1, lo, .9, z0), P(1, lo, .9, z0), P(1, hi, H, z1), P(-1, hi, H, z1)], (0, .6, -1))
+    m.m('carpaint', 1.); m.face([P(-1, hi, H, z1), P(1, hi, H, z1), P(1, hi, H, z2), P(-1, hi, H, z2)], (0, 1, 0))
+    m.m('gloss', '#8a1010'); m.face([(-hw + .1, .62, -hl - .05), (hw - .1, .62, -hl - .05), (hw - .1, .74, -hl - .05), (-hw + .1, .74, -hl - .05)], (0, 0, -1))
+    m.m('gloss', '#b8b8b0'); m.face([(-hw + .1, .58, hl + .05), (hw - .1, .58, hl + .05), (hw - .1, .7, hl + .05), (-hw + .1, .7, hl + .05)], (0, 0, 1))
+    m.m('matte', '#101010'); m.face([(-hw, .3, -hl), (hw, .3, -hl), (hw, .3, hl), (-hw, .3, hl)], (0, -1, 0))
+    return m.arrays()
+
+
 def lowcar(m, x, z, ry, c, kind=0, y=0, squash=1.):
     """A cheap parked car for crowds of them."""
-    L, W, H = [(4.7, 1.8, 1.4), (4.3, 1.7, 1.38), (5.0, 1.9, 1.45), (4.6, 1.85, 1.9)][kind % 4]
-    hl, hw = L / 2, W / 2
-    with m.at(x, y, z, ry=ry, sc=(1, squash, 1)), cheap(m):
-        m.m('carpaint', c)
-        m.extrude_x([(-hl, .25), (hl, .25), (hl + .03, .62), (hl - .1, .78), (hl - 1.2, .9), (-hl + .1, .92), (-hl - .03, .7)], -hw, hw)
-        if kind % 4 == 3: m.extrude_x([(-hl + .05, .9), (hl - 1.0, .9), (hl - 1.6, H), (-hl + .1, H)], -hw + .08, hw - .08); cab = [(-hl + .3, 1.0), (hl - 1.1, .95), (hl - 1.6, H - .1), (-hl + .3, H - .1)]
-        else:
-            cab = [(-hl + .9, .9), (hl - 1.25, .88), (hl - 1.9, H), (-hl + 1.5, H)]
-            m.box(-hw + .2, H - .02, -hl + 1.5, hw - .2, H + .03, hl - 1.9)
-        m.m('window', '#1a2026'); m.extrude_x(cab, -hw + (.07 if kind % 4 == 3 else .2), hw - (.07 if kind % 4 == 3 else .2))
-        m.m('rubber', '#141414')
-        for sz in (-1, 1): m.box(-hw - .01, 0, sz * hl * .62 - .3, hw + .01, .6, sz * hl * .62 + .3, skip='d')
-        m.m('gloss', '#8a1010'); m.box(-hw + .1, .62, -hl - .04, hw - .1, .74, -hl, skip='f')
-        m.m('gloss', '#b8b8b0'); m.box(-hw + .1, .58, hl, hw - .1, .7, hl + .04, skip='b')
+    kind %= 4
+    if kind not in _cars: _cars[kind] = _lowcar(kind)
+    t = col(c)
+    with m.at(x, y, z, ry=ry, sc=(1, squash, 1)):
+        for mat, (v, n, uv, cc, tr) in _cars[kind].items(): m.add(v, tr, n, uv, cc * t if mat == 'carpaint' else cc, mat)
 
 
 CARCOLS = ['#8a8a88', '#d8d4c8', '#6a1a18', '#2a3a5a', '#1c1c1e', '#a89878', '#4a5a48', '#7a6a58', '#b0a890', '#5a6a7a', '#c8b070', '#3a5a6a']
 
 
-def palm_(m, x, y, z, h=14, seed=0, lean=.04):
-    """A tall Mexican fan palm, modelled so it reads the same everywhere."""
-    r = random.Random(seed); a0 = r.uniform(0, 6.28); lx, lz = math.cos(a0) * lean * h, math.sin(a0) * lean * h
-    P = [V(x + lx * t * t, y + h * t, z + lz * t * t) for t in np.linspace(0, 1, 7)]
-    with cheap(m):
-        m.m('bark', '#8a7a68'); m.tube(P, [.34, .24, .22, .21, .2, .19, .2], 7)
-        top = P[-1]
-        m.m('thatch', '#6a5a40'); m.lathe([(.2, -2.2), (.55, -1.4), (.6, -.5), (.3, .1)], 8, *top)
-        for i in range(14):
-            a = i * 2.4; e = -.5 + 1.6 * (i / 13); d = V(math.cos(a) * math.cos(e), math.sin(e), math.sin(a) * math.cos(e))
-            side = nrm(np.cross(d, [0, 1, 0])); up = np.cross(side, d); c0 = top + d * 1.3
-            m.m('matte', r.choice(['#4a6a2a', '#5a7a30', '#3e5e26', '#6a7a38']))
-            vs, ts = [c0], []
-            for k in range(9):
-                f = (k - 4) / 4 * 1.5; L = 1.5 if k % 2 == 0 else 1.0
-                vs.append(c0 + (d * math.cos(f) + side * math.sin(f)) * L - V(0, .5 * abs(math.cos(f)) + .2, 0) + up * .1)
-            for k in range(8): ts += [[0, k + 1, k + 2], [0, k + 2, k + 1]]
-            m.add(vs, ts, np.tile(nrm(up + V(0, 1, 0)), (len(vs), 1)))
-
-
-def kerb(s, x0, z0, x1, z1, mat='late_walk', c=None, h=.12):
+def kerb(s, x0, z0, x1, z1, mat='sidewalk', c=None, h=.12):
     s.m(mat, c); s.box(x0, -.1, z0, x1, h, z1, skip='d', bev=-1); s.floor(x0, z0, x1, z1, h)
     s.meta.setdefault('nograss', []).append([x0, z0, x1, z1])
 
 
 def stripe(s, x0, z0, x1, z1, c='#d8d4c8', y=.035, dash=0, gap=0):
-    s.m('matte', c)
+    s.m('marking', c)
     if not dash: return flat(s, x0, z0, x1, z1, y)
     alongx = (x1 - x0) > (z1 - z0); a, b = (x0, x1) if alongx else (z0, z1)
     while a < b:
@@ -470,12 +596,3 @@ def dumpster(m, c='#2a5a3a'):
         m.m('rubber', '#151515')
         for sx in (-.8, .8):
             for sz in (-.5, .45): m.ball(sx, .08, sz, .08, 6)
-
-
-def far_blocks(s, n, r0, r1, hmax=14, seed=3, arc=(0, 2 * PI), cx=0, cz=0, y=-1):
-    r = random.Random(seed)
-    with cheap(s):
-        for i in range(n):
-            a = r.uniform(*arc); d = r.uniform(r0, r1); w = r.uniform(10, 30); h = r.uniform(4, hmax)
-            with s.at(cx + math.cos(a) * d, y, cz + math.sin(a) * d, ry=r.choice([0, PI / 2])):
-                s.m('plaster', r.choice(['#b8a890', '#a09888', '#c0b8a8', '#988878', '#a8a8a0'])); s.cbox(0, 0, 0, w, h, w * .7, skip='d')

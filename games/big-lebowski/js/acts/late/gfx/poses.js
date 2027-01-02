@@ -1,5 +1,12 @@
 // Hand-set poses for the late set pieces. `fn` runs each frame with the person's `v` parameters.
+// With the full cast present the richer moves in moves.js are used; these plainer ones cover its absence.
 import { addPoses } from './common.js';
+
+let native = null;
+export function loadPoses(S) {
+  if (!S.kit.Cast.sitTalk) { poses(S); return Promise.resolve(); }
+  return (native ||= import('./moves.js').catch(e => { console.warn('late moves unavailable', e); poses(S); }));
+}
 
 const L = (w, e = [0.8, -0.8, -0.2], f = [0, 0.2, 1], p = [-1, 0, 0], c = 0.5) => [w, e, f, p, c];
 const R = (w, e = [-0.8, -0.8, -0.2], f = [0, 0.2, 1], p = [1, 0, 0], c = 0.5) => [w, e, f, p, c];

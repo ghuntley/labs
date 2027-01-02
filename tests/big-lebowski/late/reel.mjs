@@ -28,11 +28,13 @@ for (const s of scenes) {
   for (let i = 0; i < max; i++) {
     const st = await page.evaluate(async ([every, gap]) => {
       const T = window.__TRAILER__, g = T.game, R = window.__R, S = T.stage;
+      // dry steps leave the particles standing still
+      const skip = sec => { for (let n = Math.round(sec * 10); n > 0; n--) { T.skip(0.1); T.view.fx.update(0.1); } };
       for (let k = 0; k < 30 * 120 && g.mode === 'play'; k++) {
-        T.skip(0.1);
+        skip(0.1);
         const cut = g.camN !== R.cam || (S.shot && S.shot !== R.shot), gm = g.game && g.game !== R.game;
         if (gm || (cut && g.time - R.last > gap && g.fadeV < 0.5) || g.time - R.last > Math.max(every, gap * 1.5)) {
-          if (gm) T.skip(g.game.kind === 'press' ? 0.3 : 2.2); else T.skip(0.6);
+          if (gm) skip(g.game.kind === 'press' ? 0.3 : 2.2); else skip(0.6);
           Object.assign(R, { cam: g.camN, shot: S.shot, game: g.game || R.game, last: g.time });
           T.step(); T.step(); return T.state();
         }

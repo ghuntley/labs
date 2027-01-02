@@ -36,7 +36,7 @@ function flip(g, o) {
 
 // The drive home: steer round what litters the road and keep an eye on the mirror.
 function cruise(g, o) {
-  const D = { ...g.x.drive, end: -125 }, car = g.p('car'), bug = g.p('bug'), half = K.driveHalfRoadM - 0.6;
+  const D = { ...g.x.drive, end: -125 }, car = g.p('car'), bug = g.p('bug'), half = K.driveHalfRoadM - 0.6, narrow = 3.9;
   const glances = [0.1, 0.4, 0.68];
   return game(g, {
     kind: 'cruise', mode: 'drive', buttons: { act: 'Mirror' }, goal: 'Drive home',
@@ -46,7 +46,7 @@ function cruise(g, o) {
     start(g, G) {
       Object.assign(G, { x: car.x, z: car.z, v: 8, vx: 0, gi: 0, gl: null, look: false, mercy: 0, gap: 60, chase: g.cam, seen: 0, hz: [] });
       G.chase = { chase: 'car', dist: 7.5, h: 2.6 };
-      G.back = shot(() => ({ pos: [car.x - 0.2, 1.9, car.z + 2.2], at: [lerp(car.x, bug.x, 0.7), 0.9, bug.z], fov: 30 }));
+      G.back = shot(() => ({ pos: [car.x - 0.2, 1.7, car.z + 2.8], at: [lerp(car.x, bug.x, 0.7), 0.9, bug.z], fov: 24 }));
       let k = 0;
       for (let z = D.z0 - 70; z > D.end + 20; z -= K.hazardGapM * (0.8 + g.rand() * 0.4)) {
         if (Math.abs(z - 150) < 14 || Math.abs(z + 60) < 14) continue;
@@ -76,7 +76,8 @@ function cruise(g, o) {
       const drift = G.look ? Math.sin(G.t * 0.9) * K.glanceDriftMps + 0.6 : 0;
       G.vx = damp(G.vx, (inp.x || 0) * K.driveSteerMps + drift, K.driveSteerRespPerSec, dt);
       G.x += G.vx * dt; G.z -= G.v * dt;
-      if (Math.abs(G.x) > half) { G.x = clamp(G.x, -half, half); if (Math.abs(G.vx) > 2 && G.mercy <= 0) { g.sfx('bump', 0.5); g.shake(0.2); G.mercy = 0.6; } G.vx = 0; }
+      const lim = G.z < D.turn - 60 ? narrow : half;
+      if (Math.abs(G.x) > lim) { G.x = clamp(G.x, -lim, lim); if (Math.abs(G.vx) > 2 && G.mercy <= 0) { g.sfx('bump', 0.5); g.shake(0.2); G.mercy = 0.6; } G.vx = 0; }
       G.mercy -= dt;
       for (const h of G.hz) {
         if (h.kind === 'slow') { h.z -= 7 * dt; h.p.z = h.z; h.p.v = 7; }
@@ -214,7 +215,7 @@ export default {
         g.say('doc2'); g.camera('knee');
         g.mark('reflex');
         for (let i = 0; i < 2; i++) {
-          yield 0.8 + g.rand() * 0.8; doc.act('swing', 0.5); g.sfx('tick', 0.8, 0.6);
+          yield 0.8 + g.rand() * 0.8; doc.act('knock', 0.5); g.sfx('tick', 0.8, 0.6);
           const r = yield react(g, 'Kick', { goal: 'Reflex test', sec: K.reflexSec, good: 'Good reflexes', bad: 'Sluggish' });
           if (r.ok) { g.sfx('boing', 0.25, 1.5); g.over(0.35, u => { me.tilt[0] = -Math.sin(u * PI) * 0.08; }); }
         }
@@ -231,13 +232,13 @@ export default {
     },
     {
       id: 'drive', title: 'The blue Beetle', set: 'boulevard', look: 'day', music: 'road', amb: 'city', gfx, open: true,
-      opts: { shadowExt: 40 },
+      opts: { shadowExt: 40, look: { fog: 0.0016, smog: 0.4 } },
       me: ['dude_cardigan', 'start', 'drive', { seat: ['car', 0] }],
       props: { car: ['torino_wreck', 'start'], bug: ['beetle', [1, 0, 370, PI]], bin: ['late_dumpster', 'bin'] },
-      need: ['late_cone', 'sedan', 'sedan2', 'car2', 'car3', 'van'],
+      need: ['late_cone', 'sedan', 'sedan2', 'taxi', 'wvan'],
       *run(g) {
         const me = g.me, car = g.p('car'), bug = g.p('bug'), bin = g.p('bin');
-        g.camera(ride('car', [0.5, 1.25, 3.4], [0.3, 1.05, 0], 34));
+        g.camera(ride('car', [1.75, 1.2, 0.75], [0.4, 1.12, -0.3], 38, { dof: 0.4 }));
         const roll = g.tick(dt => { car.z -= 8 * dt; car.v = 8; });
         car.z += 40; bed(g, 'engine', 0.3, 0.9);
         yield g.say('drive'); roll(); bed(g, 'engine', 0);
@@ -246,7 +247,7 @@ export default {
         yield hush(g, 3);
         // coffee in the lap
         g.mark('swerve');
-        g.camera(ride('car', [0.5, 1.25, 3.4], [0.3, 1.05, 0], 34));
+        g.camera(ride('car', [1.75, 1.2, 0.75], [0.4, 1.12, -0.3], 38, { dof: 0.4 }));
         let v = 12, x = car.x;
         const keep = g.tick(dt => { car.z -= v * dt; car.v = v; });
         g.sfx('splat'); g.burst('coffee', g.up(car, 0.4, 1.0, 0), { n: 20, s: 0.6 }); g.say('drop', { now: true }); g.shake(0.4); me.act('flinch', 1);
@@ -260,7 +261,7 @@ export default {
           onKick() { g.sfx(g.rand() < 0.5 ? 'horn' : 'skid', 0.5); },
           onSlip() { g.shake(0.3); g.burst('smoke', [car.x, 0.3, car.z + 2], { n: 6 }); },
           onMove(g, p, inside, dt, G) {
-            const u = Math.min(1, G.t / (K.swerveSec * 0.8)); x = damp(x, 0.8 + p * 3.2, 6, dt);
+            const u = Math.min(1, G.t / (K.swerveSec * 0.8)); x = damp(x, 0.6 + p * 2.8, 6, dt);
             car.x = x; car.z = z0 - span * u; car.v = span / (K.swerveSec * 0.8); car.ry = PI - p * 0.3; car.rz = p * 0.05; car.steer = p;
             g.loop('engine', 0.5, 1.3); if (Math.abs(p) > 0.5 && g.rand() < 0.2) g.burst('smoke', [car.x, 0.2, car.z + 2], { n: 2, s: 0.8 });
           },
@@ -276,7 +277,7 @@ export default {
         g.effect('steam', 'steam', g.up(car, 0, 1, 2), { s: 1.6 });
         yield 2.5;
         g.mark('after');
-        g.camera(rel(g, car, [1.9, 1.25, 1.2], [0.4, 1.0, -0.3], { fov: 36, dof: 0.5 }));
+        g.camera(rel(g, car, [1.8, 1.2, 0.6], [0.4, 1.12, -0.3], { fov: 38, dof: 0.5 }));
         yield talk(g, 'crash');
         g.sfx('cardoor'); me.stand('out'); me.face(0, true); me.act('headshake');
         g.camera(rel(g, me, [1.2, 1.7, -3.2], [0.3, 1.3, 12], { fov: 45 }));

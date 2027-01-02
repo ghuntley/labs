@@ -306,10 +306,10 @@ export function seatCam(who, close = false) {
     const fx = Math.sin(d.ry), fz = Math.cos(d.ry), lx = fz, lz = -fx; // forward and left
     const along = (a.x - d.x) * fx + (a.z - d.z) * fz, side = (a.x - d.x) * lx + (a.z - d.z) * lz; // side: 0 driver, negative passenger
     const mid = -0.42, rear = along < -0.6, caged = g.tags.has('squad') || g.tags.has('taxi');
-    const ahead = rear ? (caged ? 0.5 : 1.2) : 1.7, lat = rear ? mid + (side - mid) * -0.45 : side * 0.5 + mid * 0.5 + (side - mid) * -0.28;
+    const ha = (h[0] - d.x) * fx + (h[2] - d.z) * fz; // where the head is along the car; a partition stands 0.5 m behind the driver
+    const ahead = rear ? (caged ? Math.max(0.35, -0.6 - ha) : 1.2) : 1.7, lat = rear ? mid - (side - mid) * (caged ? 0.7 : 0.45) : side * 0.5 + mid * 0.5 + (side - mid) * -0.28;
     const ox = lx * (lat - side) + fx * ahead, oz = lz * (lat - side) + fz * ahead;
-    c = { pos: [h[0] + ox, h[1] + 0.04, h[2] + oz], at: [h[0], h[1] - 0.1, h[2]], fov: rear ? (caged ? (close ? 55 : 65) : close ? 34 : 42) : close ? 20 : 27, dof: 0.5 };
+    c = { pos: [h[0] + ox, h[1] + (rear && caged ? 0.1 : 0.04), h[2] + oz], at: [h[0], h[1] - 0.1, h[2]], fov: rear ? (caged ? (close ? 50 : 62) : close ? 34 : 42) : close ? 20 : 27, dof: 0.5 };
     return c;
   }, () => { c = null; });
 }
-export const cabCam = (g, n, alt = 'front') => (g.camNamed(n) ? n : alt);

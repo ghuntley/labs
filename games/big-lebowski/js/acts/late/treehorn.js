@@ -22,7 +22,7 @@ function toss(g) {
         if (err < win * 1.6) { const q = err < win * 0.6 ? 2 : 1; G.hit(q, q === 2 ? 'Sky high!' : 'Up she goes'); G.amp = q === 2 ? 1.15 : 0.95; }
         else { G.miss('Out of step'); G.amp = 0.55; }
         G.i++; G.live = false; G.ph = 0; g.sfx('cloth'); g.sfx('whoosh', 0.5, 0.6); g.sfx('cheer', 0.3, 0.7);
-        if (G.i === 1) { g.say('toss'); g.camera(cam([5.5, 1.4, 1.0], [2, 3.6, 4], 55, { dof: 0 })); }
+        if (G.i === 1) { g.say('toss'); g.camera(cam([6.0, 2.0, 0.6], [2, 3.6, 4], 55, { dof: 0 })); }
         if (G.i === 2) g.camera(cam([-1.5, 1.6, 7.5], [2, 3.2, 4], 50, { dof: 0.3 }));
       } else if (G.live && u > win * 1.6 && u < 0.5) { G.live = false; G.amp = 0.6; G.i++; G.miss('Late heave'); }
       const near = err < win * 1.6 && G.live;
@@ -138,17 +138,20 @@ export default {
     },
     {
       id: 'beach', title: 'The beach party', set: 'beach', look: 'night', music: 'exotica', amb: 'party', gfx,
-      opts: { look: { exp: 1.5, sunI: 0.25, fog: 0.006, fogCol: [0.03, 0.025, 0.03], sat: 1.1 } },
+      opts: { look: { skyI: 0.4, exp: 1.5, sunI: 0.2, env: 0.6, fog: 0.006, fogCol: [0.02, 0.016, 0.016], city: [0.04, 0.022, 0.014], moon: 0, stars: 0.3, sat: 1.1, lightK: 1.8, bloom: 0.25 } },
       me: ['dude_cardigan', 'start'], names: { woman2: 'Party guest', man2: 'Party guest', woman: 'Party guest' },
       cast: {
-        woman2: ['toss', 'tumble', { model: 'guest2', rate: 0.3 }],
+        woman2: ['toss', 'late_flung', { model: 'guest2', rate: 0.4 }],
         t0: extra('guest', [3.6, 4, -PI / 2], 'late_toss'), t1: extra('bowler4', [0.4, 4, PI / 2], 'late_toss'), t2: extra('man2', [2, 5.6, PI], 'late_toss'), t3: extra('guest2', [2, 2.4, 0], 'late_toss'),
         man2: ['g1', 'idle', { model: 'guest', name: 'Party guest', hold: 'beer' }], woman: ['g2', 'idle', { model: 'patron2', name: 'Party guest', hold: 'drink' }],
         x0: extra('guest', 'x0', 'dance'), x1: extra('guest2', 'x1', 'dance2'), x2: extra('bowler3', 'x2', 'dance3'), x3: extra('dancer2', 'x3', 'dance'),
         x5: extra('guest', 'x5', 'idle', { hold: 'beer' }), x6: extra('guest2', 'x6', 'laugh'), x8: extra('bowler2', 'x8', 'dance2'),
+        x4: extra('patron', 'x4', 'dance3'), x7: extra('patron2', 'x7', 'dance'), x9: extra('guest', 'x9', 'dance2'),
+        x10: extra('guest2', [-7, 4.4, 0.3], 'dance3'), x11: extra('patron', [-10.5, 9.5, 1.9], 'dance2'), x12: extra('bowler4', [-16, 12.9, 0.6], 'sitGround'), x13: extra('guest', [4.2, 20.1, 2.9], 'sitGround'),
+        x14: extra('patron2', [12.4, 8.4, -1.9], 'pour', { hold: 'bottle_v' }), x15: extra('guest', [15.2, 0.6, -1.2], 'idle', { hold: 'drink' }),
         treehorn: ['hostfrom', 'idle', { hidden: true, hold: 'drink' }],
       },
-      need: ['beer', 'drink'],
+      need: ['beer', 'drink', 'bottle_v'],
       *run(g) {
         const me = g.me, fl = g.a('woman2'), th = g.a('treehorn'), c = g.pos('toss'), crew = ['t0', 't1', 't2', 't3'].map(i => g.a(i));
         bed(g, 'waves', 0.3); bed(g, 'fire', 0.2);
@@ -156,16 +159,17 @@ export default {
         let ph = 0;
         g.tick(dt => {
           if (g.game?.kind !== 'toss') { ph = (ph + dt / K.tossSec) % 1; g.vars.toss = { h: 4 * ph * (1 - ph) * 0.8, k: ph < 0.5 ? 1 - ph * 2 : 0 }; }
-          const T = g.vars.toss; fl.b.x = c.x; fl.b.z = c.z; fl.b.y = c.y + 1.0 + T.h * K.tossApexM; fl.b.ry += dt * 0.5; fl.tilt[0] = -0.9 + T.h * 0.4;
+          const T = g.vars.toss; fl.b.x = c.x; fl.b.z = c.z; fl.b.y = c.y + 1.0 + T.k * 0.85 - 0.3 * (1 - Math.min(1, T.h * 3)) + T.h * K.tossApexM; fl.b.ry += dt * 0.35; fl.v.k = Math.min(1, T.h * 1.5);
           for (const a of crew) a.v.k = T.k;
         });
-        idle(g, ['x5', 'x6', 'man2', 'woman'], ['drink', 'laughOnce', 'nod'], 3);
-        g.camera(cam([2.6, 1.5, 6.8], [2, 4.2, 4], 62, { dof: 0 }));
+        idle(g, ['x5', 'x6', 'x15', 'man2', 'woman'], ['drink', 'laughOnce', 'nod'], 3);
+        for (const id in g.cast) if (id[0] === 'x') g.cast[id].rate = 0.6; // the party drifts in slow motion
+        g.camera(cam([4.8, 2.3, 8.0], [2, 3.5, 4], 58, { dof: 0 }));
         fadeIn(g, 2); yield 3;
         g.mark('toss');
         yield toss(g);
         yield hush(g, 3);
-        g.camera(named(g, 'wide', { to: [22, 3.0, -6], sec: 8 })); yield 3.5;
+        g.camera(named(g, 'wide', { to: [9.5, 3.0, -7], sec: 8 })); yield 3.5;
         key(g, 0.25, '#ffb070');
         g.mark('mingle');
         me.place([18, 1, -PI / 2]);
@@ -176,24 +180,25 @@ export default {
           { at: '$woman', label: 'Talk to the guest at the bar', say: 'find3', opt: true, r: 3 },
         ], { goal: 'Find your host' });
         g.mark('host');
-        me.place([3.5, 7.2]).face('host', true);
+        me.place([3.5, 7.2]).face('host', true); g.a('x8').hide();
         th.place([-4, 12.5]).show(); th.walk('host', { speed: 1.1 });
-        g.camera(cam([5.5, 2.3, 4.2], [-2.5, 2.3, 10], 38, { dof: 0.5 }));
-        me.walk('meet', { speed: 1 });
+        g.camera(cam([2.6, 2.5, 6.6], [-3, 2.4, 11], 36, { dof: 0.5 }));
+        me.place([1.2, 7.0]).face('host', true);
         yield 3;
-        yield talk(g, 'welcome', { 0: [single('treehorn', { from: 'me', a: 0.45, d: 2.4, push: 0.4 }), act('treehorn', 'toast')] });
+        me.place('meet'); th.place('host');
+        yield talk(g, 'welcome', { 0: [single('treehorn', { from: 'me', a: 0.5, d: 2.6, push: 0.5, free: true }), act('treehorn', 'toast')] });
         yield 0.8; yield fadeOut(g, 1);
       },
     },
     {
-      id: 'house', title: 'Treehorn’s place', set: 'beachhouse', look: 'night', inside: 'night', music: 'exotica', amb: 'room', gfx,
+      id: 'house', title: 'Treehorn’s place', set: 'beachhouse', look: 'night', inside: 'night', music: 'exotica', amb: 'room', gfx, tags: ['rug'],
       opts: { ins: { lampI: 0.75, bakeI: 0.35, amb: 0.06, exp: 1.05, haze: 0.008, glow: 0.0015, bloom: 0.2 } },
       me: ['dude_cardigan', 'enter2'],
       cast: { treehorn: ['enter'], woo: ['thug1', 'arms', { hidden: true }], blond: ['thug2', 'arms', { hidden: true }] },
       props: { pad: ['notepad', 'pad'] }, need: ['drink', 'handset', 'pencil', 'sheet', 'bottle_v'],
       *run(g) {
         const me = g.me, th = g.a('treehorn'), woo = g.a('woo'), blond = g.a('blond');
-        g.camera(cam([-6.5, 2.2, 8.7], [-1.5, 0.8, -4], 58, { to: [-4.5, 2.0, 8.6], sec: 12, dof: 0 }));
+        g.camera(cam([-7.5, 2.6, 8.7], [-1.5, 0.4, -3], 58, { to: [-5, 2.3, 8.6], sec: 12, dof: 0 }));
         th.walk([[6, 0], 'way1'], { speed: 1.4 }); me.walk([[6.5, 1], [3.5, -0.5]], { speed: 1.3 });
         fadeIn(g, 1); yield 4;
         yield cutaway(g, () => { th.place('bar', 'pour').hold('bottle_v'); me.place('pit'); g.camera('two'); });
@@ -246,29 +251,31 @@ export default {
         });
         // the room swims
         g.mark('woozy');
-        me.hold(null).stand([-2.2, -4.9, 0.3]); me.feel('dazed'); g.setAmb('drone'); bed(g, 'hum', 0.3, 0.6);
-        const sway = swim(shot(() => ({ pos: [-1.2, 1.5, -2.2], at: [me.x, 1.5, me.z], fov: 50, dof: 0.6 })), g => 1 + (g.vars.woozy || 0));
+        me.hold(null).stand([-1.9, -4.9, 0.3]); th.hide(); me.feel('dazed'); g.setAmb('drone'); bed(g, 'hum', 0.3, 0.6);
+        const sway = swim(shot(() => ({ pos: [-1.5, 1.55, -2.9], at: [me.x, 1.45, me.z], fov: 46, dof: 0.6 })), g => 1 + (g.vars.woozy || 0));
         yield steady(g, {
           kind: 'woozy', sec: K.woozySec, pull: K.woozyDriftPerSec, push: K.woozyPushPerSec, zone: 0.4, goal: 'Stay on your feet', label: 'That was a strong drink', verb: 'keep upright', slip: 'Whoa…', done: 'Still… mostly up', cam: sway,
-          onMove(g, x, inside, dt, G) { me.tilt[1] = x * 0.18; me.b.x = -2.2 - x * 0.35; g.vars.woozy = G.t / K.woozySec + Math.abs(x) * 0.5; g.grade.mem = 0.5 + g.vars.woozy * 0.4; g.grade.dof = 0.5 + Math.abs(x) * 0.8; },
+          onMove(g, x, inside, dt, G) { me.tilt[1] = x * 0.18; me.b.x = -1.9 + x * 0.35; g.vars.woozy = G.t / K.woozySec + Math.abs(x) * 0.5; g.grade.mem = 0.5 + g.vars.woozy * 0.4; g.grade.dof = 0.5 + Math.abs(x) * 0.8; },
           onKick() { g.sfx('heartbeat', 0.5); },
         });
         g.grade.dof = 0; me.tilt[1] = 0.05;
         const W = c => swim(c, 1.6);
         yield talk(g, 'woozy', {
           0: [W('dudeclose'), () => { me.sit('dude', 'sitSlouch'); me.tilt[1] = 0.12; }],
-          1: [W('trio'), () => { woo.show(); blond.show(); }],
+          1: [W('trio'), () => { th.place('host').show(); woo.show(); blond.show(); }],
           2: W('dude'),
         });
         // onto the glass
         g.mark('fall');
-        me.tilt[1] = 0; me.stand([-2.0, -4.0, -PI / 2]); g.camera(W(cam([-3.2, 1.3, -1.2], [-2.6, 1.0, -4.2], 55)));
+        me.tilt[1] = 0; me.stand([-1.9, -4.1, -PI / 2]); th.place('host2'); g.camera(W(cam([-3.0, 1.4, -1.3], [-2.7, 0.9, -4.2], 55)));
         yield g.over(1.1, u => { me.tilt[0] = u * 1.3; }, 'in');
-        me.tilt[0] = 0; me.place('fall', 'lieFront'); g.vars.fallen = true;
+        me.tilt[0] = 0; me.place('fall', 'lieGlass'); g.vars.fallen = true; g.tag('rug', false);
         g.sfx('thud'); g.sfx('clink', 0.8); g.shake(0.5); bed(g, 'hum', 0.15, 0.5);
         const [tx, ty, tz] = g.x.table;
-        g.camera(cam([tx - 0.35, 0.09, tz + 0.05], [tx - 0.5, ty + 0.2, tz - 0.02], 75, { dof: 0 }));
-        th.place([-3.4, -3.2, PI]); woo.place([-4.4, -3.6, 1.9]); blond.place([-2.6, -3.2, -2.8]);
+        g.camera(named(g, 'under', { fov: [62, 54], sec: 10 }));
+        g.effect('under', 'light', [tx + 0.3, ty + 0.5, tz + 1.0], { c: '#ffd0a0', i: 0.2, r: 4, kind: 'fill' });
+        th.place([tx - 0.75, tz - 0.8], 'idle').face([tx - 0.3, tz], true); woo.place([tx - 1.15, tz + 0.1], 'idle').face([tx, tz], true); blond.place([tx - 0.1, tz - 0.85], 'idle').face([tx - 0.3, tz], true);
+        for (const a of [th, woo, blond]) a.look('me');
         g.tween(g.grade, { mem: 0.9, sat: 0.7 }, 8);
         yield 1;
         yield talk(g, 'rug', { 1: () => { g.fade(0.6, 4); } });

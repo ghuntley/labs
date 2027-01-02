@@ -1,10 +1,9 @@
 // The footlight and its giant shadow, the breathing iron lung, and cars coming apart.
-import { bag, rnd, Dents, Debris, crackTex, glow, keyLight, pinHead, puff } from './common.js';
-import { poses } from './poses.js';
+import { bag, rnd, Dents, Debris, crackTex, glow, keyLight, pinHead, puff, carLamps } from './common.js';
+import { loadPoses } from './poses.js';
 
 export default function (S, g) {
   const { THREE, lit, canvasTex } = S.kit, B = bag(S), id = g.sc.id;
-  poses(S);
   const dents = {}; let glass, trim, cracks, scuff, alarm = [], wind = 0, spot = null, tint = new THREE.Color(1, 0.85, 0.7), want = tint.clone();
   const headAt = [0.3 + Math.sin(-0.25) * 1.12, 1.02, -3.6 + Math.cos(-0.25) * 1.12];
 
@@ -32,7 +31,8 @@ export default function (S, g) {
   }
 
   return {
-    load() {
+    async load() {
+      await loadPoses(S);
       if (id === 'recital') {
         spot = new THREE.SpotLight(0xffd8b0, 22, 14, 0.8, 0.6, 1.0);
         spot.position.set(-1.4, 0.75, -2.6); spot.target.position.set(0.3, 2.6, -6.1);
@@ -49,7 +49,7 @@ export default function (S, g) {
           c.strokeStyle = 'rgba(210,205,200,.8)'; for (let i = 0; i < 14; i++) { c.lineWidth = 1 + Math.random() * 2; const x = 30 + Math.random() * 60, y = 30 + Math.random() * 60; c.beginPath(); c.moveTo(x, y); c.lineTo(x + rnd(30), y + rnd(12)); c.stroke(); }
         });
         scuff = lit('#ffffff', { map: st, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, roughness: 0.8 });
-        for (const [x, z] of [[0.7, 2.3], [-0.7, 2.3], [0.7, -2.3], [-0.7, -2.3]]) { const s = B.add(glow('#ff9a20', 0.45, 0.7)); s.visible = false; s.userData.at = [x, 0.6, z]; alarm.push(s); }
+        for (const [x, z] of [[0.7, 2.3], [-0.7, 2.3], [0.7, -2.32], [-0.7, -2.32]]) { const s = B.add(glow('#ff9a20', 0.28, 0.5)); s.visible = false; s.userData.at = [x, 0.6, z]; alarm.push(s); }
       }
     },
     cue(name, d) {
@@ -71,6 +71,7 @@ export default function (S, g) {
         const b = S.obj('bellows'); if (b) b.scale.z = 0.7 + 0.5 * (0.5 + 0.5 * Math.sin(g.time * 1.7));
         pinHead(S, 'digby', headAt);
       }
+      if (id === 'vette' || id === 'street') { carLamps(S, 'vette', false); carLamps(S, 'car', !g.vars.parked); }
       if (id === 'vette') {
         for (const k in g.vars.dents || {}) {
           const o = S.obj(k); if (!o) continue;
