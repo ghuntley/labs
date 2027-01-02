@@ -339,7 +339,7 @@ def shopbag(m, c):
 SX, SZ, SH = 5.4, -11.0, 4.4   # study half width, far wall, height
 DX, DZ = 1.7, -7.6              # the desk
 FZ = -3.4                       # fireplace on the east wall
-FX = -.9                        # French doors
+FX = -.6                        # French doors
 
 
 @reg
@@ -351,8 +351,8 @@ def manor():
     # ------------------------------------------------------------ study shell
     T = Rm(s, -SX, SZ, SX, 0, SH)
     T.op('s', 0, 1.9, 2.9, walk=True, t='door')
-    T.op('n', FX, 2.0, 3.1, t='french')
-    T.op('n', DX + .3, 2.6, 2.7, .55, t='win')
+    T.op('n', FX, 2.4, 3.1, walk=True, t='french')
+    T.op('n', DX + .5, 2.8, 3.0, .2, t='win', walk=True)
     T.op('e', -8.4, 1.6, 2.5, .7, t='win')
     T.op('w', -9.6, 1.3, 2.4, .8, t='win')
     T.shell(('plaster', '#d6c8ac'), ('parquet', '#7a4c2c'), ('plaster', '#dcd4c4'), T.ops, th=.3, skirt=None, cornice=False)
@@ -360,20 +360,21 @@ def manor():
         if o['t'] == 'win': window(s, o, '#3a3a34', max(3, int(o['w'] / .5)), 5, z=-.15, light=1.8, rng=11, trim=False)
         if o['t'] == 'french':
             window(s, o, '#3a3a34', 4, 6, z=-.15, light=1.8, rng=11, trim=False, f=.07)
-            with fine(s), s.use('paint', '#3a3a34'): bx(s, o['x'] - .05, 0, -.19, o['x'] + .05, o['h'], -.11); bx(s, o['x'] - 1, 0, -.18, o['x'] + 1, .3, -.12)
+            with fine(s), s.use('paint', '#3a3a34'): bx(s, o['x'] - .05, 0, -.19, o['x'] + .05, o['h'], -.11); bx(s, o['x'] - 1.2, 0, -.18, o['x'] + 1.2, .3, -.12)
+    s.solid(-SX, SZ - .4, SX, SZ, 1.2)  # low, so that cameras may look out through the glass
     # the terrace outside
     with fine(s):
         s.m('slab', '#c8bca4'); bx(s, -9, -.5, -16, 9, -.02, SZ - .3)
         s.m(*STONE); bx(s, -9, 0, -16, 9, .15, -15.7); bx(s, -9, .85, -16, 9, .98, -15.7)
         for x in np.arange(-8.8, 9, .35): s.cyl(x, .15, -15.85, .06, .7, 6, .05, caps=False)
         s.m(*CREAM)
-        with s.at(9, -.4, SZ - .3, ry=PI): wall(s, 18, 6, [dict(x=9 - FX, w=2.0, h=3.1, y=.4), dict(x=9 - DX - .3, w=2.6, h=2.7, y=.95)], .01)
+        with s.at(9, -.4, SZ - .3, ry=PI): wall(s, 18, 6, [dict(x=9 - FX, w=2.4, h=3.1, y=.4), dict(x=9 - DX - .5, w=2.8, h=3.0, y=.6)], .01)
     for x, z, k, sc in ((-6, -19, 'datepalm', 1), (-1.5, -19, 'ficus', 1.2), (3, -18.5, 'ficus', 1.2), (0.5, -23, 'oak', 1.4), (5, -22, 'sycamore', 1.3), (7, -19, 'cypress', 1), (1, -17.2, 'hedge', 1.6), (3, -17.2, 'hedge', 1.6), (-1, -17.2, 'hedge', 1.6), (-4, -17.5, 'birdofparadise', 1.3), (5, -17.5, 'bush', 1.4),
                         (13, -9, 'ficus', 1), (9, -6, 'palm', 1), (8.5, -11, 'oleander', 1.2), (-14, -11, 'oak', 1), (-8.5, -8, 'bush', 1.3), (-13, 6, 'ficus', 1), (-10, 10, 'datepalm', 1), (-16, 18, 'ficus', 1), (18, 17, 'oak', 1), (12, 21, 'palm', 1)):
         s.tree(k, x, z, sc, -.4, False)
     with s.at(-2.6, 0, -15.2): urn(s, 1.3, flowers=True)
     with s.at(4.2, 0, -15.2): urn(s, 1.3, flowers=True)
-    tlight(s, 'library', FX, 2.8, -12.2, '#ffd8b0', 1.2, 7, 'lamp')
+    tlight(s, 'library', FX + .6, 2.8, -11.6, '#ffd8b0', 1.6, 8, 'lamp')
     # colliders common to both dressings
     s.solid(DX - 1.1, DZ - .52, DX + 1.1, DZ + .52, .8)
     s.solid(SX - .75, FZ - 1.3, SX, FZ + 1.3, 1.6)
@@ -386,14 +387,14 @@ def manor():
     fill(s, SX - 1.5, 1.0, FZ, 1.0, 7, 1)
 
     AW = [-2.6, -4.8, -7.0]  # awards along the west wall
-    A4, MX = -4.0, -2.75     # fourth award and the mirror on the north wall
+    A4, MX = -4.3, -3.0     # fourth award and the mirror on the north wall
 
     # ------------------------------------------------------------ the bright study
     with variant(s, 'bright', False):
         for k in 'nsew':
             with T.side(k):
                 L, O = T.len(k), T.ops.get(k, [])
-                wainscot(s, L, O, .95 if k != 'n' else .5); crown(s, L, SH)
+                wainscot(s, L, O, .95); crown(s, L, SH)
                 moulding(s, L, 3.55, [(0, 0), (.03, .01), (.03, .05), (0, .06)], 'paint', WHITE)
         for k, o in T.each():
             if o['t'] == 'door': surround(s, o); doubledoor(s, o, 'paint', WHITE, 1.75)
@@ -407,7 +408,7 @@ def manor():
         with T.side('n'):
             u4, um = T.u('n', A4), T.u('n', MX)
             av = [hero(s, 9, u4, 1.7, .84, '#e8e0cc'), (um, 1.7, .62, .8)]
-            gallery(s, .3, T.u('n', FX) - 1.55, 1.1, 3.3, av, 5)
+            gallery(s, .2, T.u('n', FX) - 1.75, 1.1, 3.3, av, 5)
             with fine(s):  # the novelty magazine cover with a mirror in it
                 with s.use('wood', '#1a1a1a'): bx(s, um - .3, 1.3, 0, um + .3, 2.1, .03, skip='b')
                 with s.use('gloss', '#c01818'): s.card(um, 1.33, .032, .54, .74)
@@ -427,11 +428,11 @@ def manor():
         for (gx, gz), gr in ((G1, g1r), (G2, g2r)):
             with s.at(gx, 0, gz, ry=gr): frenchchair(s)
         with T.by('e', FZ): hearth(s, False)
-        with s.at(-2.3, 0, -8.3, ry=.5): chaise(s)
-        with s.at(-4.6, 0, -8.5): torchere(s)
+        with s.at(-2.6, 0, -7.6, ry=.9): chaise(s)
+        with s.at(-4.9, 0, -1.9): torchere(s)
         with s.at(4.8, 0, -6.6): torchere(s)
         with s.at(4.6, 0, -10.2): plant(s, 'palm', 1.3, '#e0d8c8', 'gloss')
-        with s.at(-4.8, 0, -10.4): pedestal(s); s.prop('bust', 0, 1.15, 0, .7, 1.1)
+        with s.at(-4.9, 0, -8.4): pedestal(s); s.prop('bust', 0, 1.15, 0, 1.2, 1.1)
         with s.at(2.4, 0, -.6): pedestal(s)
         with s.at(2.4, 1.15, -.6): bronze(s, 0)
         with s.at(-2.4, 0, -.6): pedestal(s)
@@ -446,7 +447,7 @@ def manor():
             with T.side(k):
                 L, O = T.len(k), T.ops.get(k, [])
                 s.m('panel', '#6a3c24'); wall(s, L, SH, O, .05, z=.03)
-                wainscot(s, L, O, 1.0 if k != 'n' else .5, 'wood', WALNUT, .03)
+                wainscot(s, L, O, 1.0, 'wood', WALNUT, .03)
                 with s.at(0, 0, .03): crown(s, L, SH - .2, 'wood', WALNUT, 1.2)
         coffers(s, -SX, SZ, SX, 0, SH, 5, 5)
         for k, o in T.each():
@@ -466,8 +467,8 @@ def manor():
                 with s.at(0, .95, .25): PR.candlestick(s)
             with fine(s), s.use('gold', GILT): s.rod((.6, 3.0, .45), (8.4, 3.0, .45), .015, 5)
         with T.side('n'), s.at(0, 0, .04):
-            painting(s, 'dupont', 1.6, 2.3, 1.3, 1.6)
-            with s.at(1.6, 0, .05):
+            painting(s, 'dupont', 1.4, 2.3, 1.3, 1.6)
+            with s.at(1.4, 0, .05):
                 console(s, 1.6, MAHOG, ('marble', '#4a4440'))
                 s.prop('bust', 0, .85, .22, 0, 1.0)
                 for q in (-.6, .6):
@@ -488,7 +489,7 @@ def manor():
             table(s, .6, 1.1, .45, ('wood', MAHOG)); bookpile(s, 0, .45, .2, 3)
             with s.use('clear'): s.lathe([(0, 0), (.06, 0), (.07, .12), (.02, .2), (.025, .26)], 10, 0, .45, -.25)
             with s.use('gloss', '#8a4a10'): s.cyl(0, .46, -.25, .06, .08, 10)
-        for x, z in ((SX - .6, FZ - 1.75), (SX - .6, FZ + 1.75), (-2.4, SZ + .8)):
+        for x, z in ((SX - .6, FZ - 1.75), (SX - .6, FZ + 1.75), (-2.6, SZ + .9)):
             with s.at(x, 0, z): candelabra(s, 1.75, 5, .7, 6)
         with s.at(-4.4, 0, -9.6): s.prop('globe', 0, 0, 0, 0, 1.1)
         with s.at(4.7, 0, -10.3):
@@ -503,7 +504,7 @@ def manor():
             for i in range(14): s.ball(r.uniform(-.35, .35), .16, r.uniform(.15, .4), .05, 6, sy=.5)
         s.effect('fire', 0, .22, .28, s=.9, t='fire')
         s.effect('glow', 0, .7, .9, s=2.6, i=.18, c='#ff8030', t='fire')
-        tlight(s, 'fire', 0, .9, 1.3, '#ff8a40', 2.2, 9, 'fire')
+        tlight(s, 'fire', 0, 1.0, 1.5, '#ff8a40', 1.6, 9, 'fire')
 
     # ------------------------------------------------------------ the long hall
     HX, HZ0, HZ1 = 2.1, .3, 13.0
@@ -630,17 +631,17 @@ def manor():
 
     # ------------------------------------------------------------ anchors and cameras
     A_ = dict(ANCHORS['manor'])
-    A_.update(start=(0, 21.2, N), door=(0, 22.0, N), hall=(-.3, 9.0, N), hall2=(.5, 7.4, S_), trail=(.3, 11.0, N),
+    A_.update(start=(0, 21.2, N), door=(0, 22.0, N), hall=(-.3, 7.6, N), hall2=(.5, 6.0, S_), trail=(.3, 8.6, N),
               cabinet=(3.2, 2.6, E), cabinet2=to(2.2, 3.6, 3.2, 2.6), studydoor=(0, 1.0, N), study=(0, -1.4, N),
               award1=(-4.2, AW[0], W_), award2=(-4.2, AW[1], W_), award3=(-4.2, AW[2], W_), award4=(A4, SZ + 1.2, N), mirror=(MX, SZ + 1.0, N),
               guide=to(-3.6, -3.7, -4.2, -4.8),
               desk=(DX, DZ - .95, S_), guest=(*G1, g1r), guest2=(*G2, g2r), aide=to(DX + 1.75, DZ - .5, G1[0], G1[1]),
               fire=(SX - 1.75, FZ, E), fire2=to(SX - 3.3, FZ + .9, SX - 1.75, FZ), fire3=to(SX - 3.0, FZ - 1.3, SX - 1.75, FZ),
-              rug=(-1.6, -4.6, N), mid=(-.6, -4.4, N), floor=(.2, -3.6, S_), french=(FX, SZ - 1.4, S_),
+              rug=(-1.6, -4.6, N), mid=(-.6, -4.4, N), floor=(.6, -3.4, S_), french=(FX + .6, SZ - 1.3, S_),
               # extras
               stairs=to(-2.5, 21.5, -5, 19), foyer=(0, 17.5, N), landing=(0, 14.1, S_, top), desktab=(DX, DZ, S_, .78), cabtop=(4.0, 2.6, W_, .95),
-              arrive=(4.2, -6.2, W_), beside=to(DX - 1.8, DZ - .3, DX, DZ - .9), chaise=(-2.3, -8.3, .5), plaque=(-4.5, -1.2, W_), sofa=(-3.6, -5.6, E),
-              bust=to(-3.9, -9.5, -4.8, -10.4), trophy=(-4.3, -3.7, W_), hallend=(0, 3.5, S_))
+              arrive=(4.2, -6.2, W_), beside=to(DX - 1.8, DZ - .3, DX, DZ - .9), chaise=(-2.6, -7.6, .9), plaque=(-4.5, -1.2, W_), sofa=(-3.6, -5.6, E),
+              bust=to(-3.9, -8.2, -4.9, -8.4), trophy=(-4.3, -3.7, W_), hallend=(0, 3.5, S_))
     contract(s, A_)
     s.extra['plaque'] = [-SX + .03, 1.7, -1.2, .7, .5]
     cam(s, 'hall', (.9, 1.7, 12.6), (-.2, 1.5, 2), 52)
@@ -652,7 +653,7 @@ def manor():
     cam(s, 'overhead', (.6, 4.1, -3.39), (.6, 0, -3.4), 62)
     cam(s, 'awards', (-1.2, 1.7, -1.2), (-5.4, 1.8, -6.5), 58)
     cam(s, 'cabinet', (-1.2, 1.6, 4.6), (3.2, 1.3, 2.6), 50)
-    cam(s, 'french', (-.3, 1.5, -6.8), (FX, 1.4, SZ - 1.4), 45)
+    cam(s, 'french', (0, 1.5, -7.6), (FX + .6, 1.4, SZ - 1.3), 50)
     cam(s, 'back', (-.8, 1.7, 1.2), (.2, 1.6, 12), 52)
     dress_with(s, 'acts/early/gfx/manor.js')
     return fold(s)

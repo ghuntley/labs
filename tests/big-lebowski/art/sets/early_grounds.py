@@ -321,12 +321,14 @@ def grounds():
     s.meta['nograss'].append([CX - 8, CZ - 8, CX + 8, CZ + 8])
     for i in range(20):
         a = i * 2 * PI / 20
-        if abs(math.remainder(math.atan2(math.cos(a), math.sin(a)) - math.atan2(-CX, 18 - CZ), 2 * PI)) < .6: continue
+        if abs(math.remainder(a - (PI + .5), 2 * PI)) < .55: continue
         s.tree('flowers' if i % 2 else 'bush', CX + 6.4 * math.cos(a), CZ + 6.4 * math.sin(a), .9 if i % 2 else .6, .05)
     s.extra['fountain'] = dict(c=[CX, CZ], r=FR, y=.42, tiers=[[1.7, 2.1], [.95, 3.27]], top=4.3)
     s.light(CX, 2.5, CZ - 5.5, '#b8d0ff', 1.4, 16); s.effect('glow', CX, 2.5, CZ, s=8, i=.25, c='#90b8ff', night=1)
-    # the roadster in the fountain, nose in, tail over the rim on the side facing the house
-    ca = math.atan2(-CX, 18 - CZ)  # toward the front door
+    arc_ = [[CX + RR * math.cos(a), CZ + RR * math.sin(a)] for a in np.linspace(PI / 2 + .1, PI + .25, 10)]
+    (ex, ez), (px, pz) = arc_[-1], arc_[-2]; dry = face_to(px, pz, ex, ez); ex, ez = ex + 3 * math.sin(dry), ez + 3 * math.cos(dry); arc_.append([ex, ez])
+    # the roadster in the fountain, nose in, tail over the rim toward where visitors pull up
+    ca = face_to(CX, CZ, ex, ez)
     wx, wz = CX + (FR - .6) * math.sin(ca), CZ + (FR - .6) * math.cos(ca)
     s.prop('roadster_wreck_s', wx, .45, wz, ca + PI + .5, 1, solid=False, tag='crash', rx=.2, rz=.1)
     with s.part('crash'):
@@ -336,7 +338,7 @@ def grounds():
             with s.at(CX + dd * math.sin(a), .05, CZ + dd * math.cos(a), ry=r.uniform(0, 3), rx=r.uniform(-.3, .3)): s.cbox(0, 0, 0, r.uniform(.2, .6), r.uniform(.15, .35), r.uniform(.2, .4))
         s.m('matte', '#1a1816')
         for q in (-.7, .7):
-            G = [[(CX + (FR + 1 + t * 14) * math.sin(ca + .5 * t) + q + o, .06, CZ + (FR + 1 + t * 14) * math.cos(ca + .5 * t)) for o in (-.1, .1)] for t in np.linspace(0, 1, 12)]
+            G = [[(CX + (FR + 1 + t * 16) * math.sin(.25 * (1 - t)) + q + o, .065, CZ + (FR + 1 + t * 16) * math.cos(.25 * (1 - t))) for o in (-.1, .1)] for t in np.linspace(0, 1, 12)]
             s.sheet(G, (0, 1, 0))
         s.effect('smoke', wx, 1.2, wz, s=.5, t='crash')
 
@@ -351,8 +353,8 @@ def grounds():
         x = CX - (z - 42) * .1
         for q in (-1, 1): s.tree('cypress', x + q * 6, z, r.uniform(1.0, 1.2))
         if z in (48, 62): LA.lamppost(s, x + 4.2, z + 3, 0, 3.6, z == 48, '#ffc890', style='globe')
-    for a in (0, 2.0, 3.0, 5.9):
-        LA.lamppost(s, CX + (RR + 4.3) * math.cos(a), CZ + (RR + 4.3) * math.sin(a), 0, 3.6, a in (3.0, 5.9), '#ffc890', style='globe')
+    for a in (0, 2.0, 4.0, 5.9):
+        LA.lamppost(s, CX + (RR + 4.3) * math.cos(a), CZ + (RR + 4.3) * math.sin(a), 0, 3.6, a in (4.0, 2.0), '#ffc890', style='globe')
     # planting before the house
     for q in (-1, 1):
         for x in np.arange(8, 25, 1.6):
@@ -376,22 +378,21 @@ def grounds():
     s.paint('soil', .7 * sstep(.55, .7, fbm(s.X, s.Z, .08, 3, 1)) * sstep(30, 40, np.abs(s.X)))
 
     # ------------------------------------------------------------ routes, anchors, cameras
-    arc_ = [[CX + RR * math.cos(a), CZ + RR * math.sin(a)] for a in np.linspace(PI / 2 + .1, PI * 1.5 - .35, 14)]
     s.paths['road'] = [[round(a, 1), round(b, 1)] for a, b in [[CX - 4, 100], [CX - 4, 80], [CX - 2, 60], [CX - .5, 48]] + arc_]
     s.paths['walk'] = [[0, -2], [0, -9], [1.5, -13.5], [6.8, -15.5], [6.8, -21]]
-    dx, dz = arc_[-1]
+    dx, dz = arc_[-1]; lx, lz = math.cos(dry) * 1.8, -math.sin(dry) * 1.8
     A_ = dict(ANCHORS['grounds'])
     A_.update(start=(0, -2.2, N), walk=(.6, -12.5, N), walk2=to(1.8, -13.6, .6, -12.5), walk3=(-.6, -8.5, N),
               lounge=(LX, LZ, E), loungeside=(LX + 1.75, LZ + .2, W_), loungeside2=to(LX + 1.1, LZ + 1.5, LX, LZ),
               float=(12.3, LZ - 1.5, W_ + .4, WY - .3),
-              front=(0, 16.8, S_), drive=(dx, dz, N), driveside=(dx - 1.8, dz, E), driveside2=(dx + 1.8, dz, W_),
+              front=(0, 16.8, S_), drive=(dx, dz, dry), driveside=(dx + lx, dz + lz, dry - PI / 2), driveside2=(dx - lx, dz - lz, dry + PI / 2),
               fountain=(CX, CZ, N, 0), gate=(gx, GZ - 3, N),
               drink=(TX + .12, TZ - .0, 0., .6), deep=(12.5, -30, 0., -2.2), edge=(PX0 - .6, -26, E), statue=(-2, -33.3, N), board=(10.5, PZ0 - .7, S_),
               house=(0, -1.0, S_), wreck=to(CX + (FR + 3.2) * math.sin(ca - .3), CZ + (FR + 3.2) * math.cos(ca - .3), wx, wz), steps=(0, 14.2, S_, .3))
     contract(s, A_)
     cam(s, 'pool', (1.5, 3.2, -11.5), (10, .3, -24), 58)
     cam(s, 'front', (-8, 2.4, 27), (2, 3.4, 14), 60)
-    cam(s, 'fountain', (dx - 3, 1.8, dz - 3), (CX, 1.6, CZ), 55)
+    cam(s, 'fountain', (dx - 1, 2.0, dz - 5), (CX, 1.4, CZ), 55)
     cam(s, 'terrace', (.8, 1.5, -11), (0, 1.5, -2), 50)
     cam(s, 'lounge', (LX + 3.4, 1.6, LZ - 2.6), (LX + .7, .9, LZ), 48)
     cam(s, 'float', (PX0 - .3, 2.6, LZ + 1.5), (12.3, 0, LZ - 1.5), 45)
