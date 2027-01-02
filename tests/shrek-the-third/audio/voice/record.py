@@ -6,7 +6,8 @@
   record.py retake QUEUE script.json PHASE [--round N] [--feel F]     queue again what fell short
   record.py finish QUEUE script.json PARTS_DIR                        write finished audio for pack.py
 """
-import argparse, collections, glob, json, os, re, sys
+import argparse, collections, glob, json, math, os, re, sys, zlib
+from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 import direct, judge, studio
 
@@ -40,13 +41,14 @@ def make(l, i, rnd=0):
 
 
 def plan(q, script, phase, only=None, rnd=0):
-    have = {j['id'] for f in glob.glob(q + '/jobs/*.json') for j in json.load(open(f))}
+    have = {j['id'] for f in glob.glob(q + '/jobs/*.json') if not os.path.basename(f).startswith('b0') for j in json.load(open(f))}
     jobs = [make(l, i, rnd) for l, i, jid in parts(script) if (not only or re.search(only, jid)) and jid not in have]
     if not jobs: print('nothing new'); return
     seen = collections.Counter()
+    jobs.sort(key=lambda j: zlib.crc32(j['id'].encode()))   # moods of every chapter mixed, so each voice's temper is learned early
     for j in jobs:   # runs of one voice keep its reference loaded, yet spread the big roles
-        j['grp'] = f"{j['voice']}{seen[j['voice']] // 12}"; seen[j['voice']] += 1
-    jobs.sort(key=lambda j: (int(re.sub(r'\D', '', j['grp'])) % 4, -seen[j['voice']], j['grp']))   # leads first
+        j['grp'] = f"{j['voice']}-{seen[j['voice']] // 16}"; seen[j['voice']] += 1
+    jobs.sort(key=lambda j: (int(j['grp'].split('-')[1]) % 3, -seen[j['voice']], j['grp']))   # leads first
     os.makedirs(q + '/jobs', exist_ok=True)
     studio.put(f'{q}/jobs/{phase}.json', json.dumps(vectors(jobs)).encode())
     print(f"{len(jobs)} lines, {sum(j['exp'] * j['min'] for j in jobs) / 60:.1f} min of speech queued in {phase}")
@@ -64,20 +66,30 @@ def gather(q, script):
         ph = os.path.basename(os.path.dirname(f))
         if not ph.startswith('a'): files[os.path.basename(f)[:-4]].append((ph, f))
     out, loaded = {}, {}
-    for l, i, jid in parts(script):
-        j = make(l, i); j['tvec'] = tv.get(jid); loaded[jid] = [studio.read(f, audio=False) for _, f in files[jid]]
+    P = parts(script); every = [f for *_, jid in P for _, f in files[jid]]
+    with ThreadPoolExecutor(12) as ex: got = dict(zip(every, ex.map(lambda f: studio.read(f, audio=False), every)))
+    for l, i, jid in P:
+        j = make(l, i); j['tvec'] = tv.get(jid); loaded[jid] = [got[f] for _, f in files[jid]]
         out[jid] = (j, [])
-    # each voice's resting delivery is the average of its own takes once there are enough of them
+    # Each voice's resting delivery is the average of its own takes once there are enough of them.
+    # Voices with few takes lean on how performed lines differ from references in general.
     acc = collections.defaultdict(list)
     for jid, (j, _) in out.items():
+        if j.get('wild') or j.get('whis'): continue
         for meta, _, e in loaded[jid]:
             for k, t in enumerate(meta['takes']):
                 if not t.get('silent') and t['dur'] > 1.5: acc[j['voice']].append((t['attr'], e[k]))
-    for v, xs in acc.items():
-        w = min(1, len(xs) / 12); r = refs[v]
-        r['base'] = {h: (1 - w) * r['attr'][h] + w * float(np.mean([a[h] for a, _ in xs])) for h in r['attr']}
-        r['cmean'] = ((1 - w) * np.array(r['cmean']) + w * np.mean([e[192:] for _, e in xs], 0)).tolist()
-        if len(xs) >= 8: own = np.mean([e[:192] for _, e in xs], 0); r['own'] = own / np.linalg.norm(own)
+    n = sum(map(len, acc.values()))
+    if n:
+        heads = list(next(iter(refs.values()))['attr']); mean = {v: {h: float(np.mean([a[h] for a, _ in xs])) for h in heads} for v, xs in acc.items()}
+        cm = {v: np.mean([e[192:] for _, e in xs], 0) for v, xs in acc.items()}
+        drift = {h: sum(len(xs) * (mean[v][h] - refs[v]['attr'][h]) for v, xs in acc.items()) / (n + 30) for h in heads}
+        cdrift = sum(len(xs) * (cm[v] - np.array(refs[v]['cmean'])) for v, xs in acc.items()) / (n + 30)
+        for v, r in refs.items():
+            xs = acc.get(v, []); w = len(xs) / (len(xs) + 8)
+            r['base'] = {h: (1 - w) * (r['attr'][h] + drift[h]) + w * mean.get(v, r['attr'])[h] for h in heads}
+            r['cmean'] = ((1 - w) * (np.array(r['cmean']) + cdrift) + w * cm.get(v, 0)).tolist()
+            if len(xs) >= 8: own = np.mean([e[:192] for _, e in xs], 0); r['own'] = own / np.linalg.norm(own)
     for jid, (j, takes) in out.items():
         j['first'] = j['takes'][0]['text']
         for (ph, _), (meta, _, e) in zip(files[jid], loaded[jid]):
@@ -133,7 +145,7 @@ def retake(q, script, phase, rnd=1, feel=-0.2, most=120, only=None):
         good = bool(t and t[2]['ok']); hand = picks().get(jid, {})
         j['takes'] = direct.again(p, j, t and {'src': f'{t[0]}/{jid}', 'i': t[1], 'text': t[2].get('said', ''), 'ok': t[2]['ok'], 'why': t[2]['why']})
         if hand.get('say'): j['takes'] = [{'text': hand['say'], 'seed': j['takes'][0]['seed'] + n} for n in range(3)]
-        j.update(min=3 if good else 2, floor=-9, grp=j['voice']); jobs.append(j)
+        j.pop('rungs', None); j.update(min=3 if good else 2, floor=-9, grp=j['voice']); jobs.append(j)
     jobs.sort(key=lambda j: j['grp'])
     json.dump(jobs, open(f'{q}/jobs/{phase}.json', 'w'))
     print(f"{len(jobs)} of {len(need)} lines, {sum(j['exp'] * j['min'] for j in jobs) / 60:.1f} min of speech queued in {phase}")
@@ -141,15 +153,19 @@ def retake(q, script, phase, rnd=1, feel=-0.2, most=120, only=None):
 
 def finish(q, script, dst):
     import finish as F, soundfile as sf
-    G, _ = gather(q, script); os.makedirs(dst, exist_ok=True); report = []
-    for l, i, jid in parts(script):
-        j, takes = G[jid]; t = choose(jid, takes)
-        if not t: print('MISSING', jid); continue
+    G, _ = gather(q, script); os.makedirs(dst, exist_ok=True)
+
+    def one(item):
+        l, i, jid = item; j, takes = G[jid]; t = choose(jid, takes)
+        if not t: print('MISSING', jid); return None
         ph, k, r, _ = t; p = l['parts'][i]
         x = studio.read(f'{q}/out/{ph}/{jid}.zip')[1][k]
         c = CAST[p['who']]; fx = c.get('fx') or CAST[voice(p['who'])].get('fx')
-        sf.write(f'{dst}/{jid}.wav', F.finish(x, j['db'], fx, most=j['gap'], st=c.get('shift', 0), fx2=l.get('filter') or None), F.OUT)
-        report.append(dict(id=jid, who=p['who'], emo=p['emo'], k=p['k'], takes=len(takes), take=f'{ph}:{k}', **{a: b for a, b in r.items() if a not in ('attr', 'at', 'n')}))
+        st = c.get('shift', 0)
+        if c.get('top') and r.get('f0'): st = max(st / 2, min(st, 12 * math.log2(c['top'] / r['f0'])))   # keep raised takes from squeaking
+        sf.write(f'{dst}/{jid}.wav', F.finish(x, j['db'], fx, most=j['gap'], st=round(st, 1), fx2=l.get('filter') or None), F.OUT)
+        return dict(id=jid, who=p['who'], emo=p['emo'], k=p['k'], takes=len(takes), take=f'{ph}:{k}', **{a: b for a, b in r.items() if a not in ('attr', 'at', 'n')})
+    with ThreadPoolExecutor(6) as ex: report = [r for r in ex.map(one, parts(script)) if r]
     json.dump(report, open(f'{dst}/report.json', 'w'))
     print(len(report), 'parts finished')
 

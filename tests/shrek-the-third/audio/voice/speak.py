@@ -24,7 +24,12 @@ WORDS = {
 WORD_RE = re.compile(r"(?<![\w-])(" + '|'.join(sorted(map(re.escape, WORDS), key=len, reverse=True)) + r")(?![\w])")
 STUTTER = re.compile(r'\b((?:[A-Za-z]{1,2}-)+)([A-Za-z]+)')
 
-def stutters(t): return any(m.group(2).lower().startswith(m.group(1).split('-')[0].lower()) for m in STUTTER.finditer(t))
+def _stut(m):
+    a, b = m.group(1).split('-')[0].lower(), m.group(2).lower()
+    return b.startswith(a) and a != b
+
+
+def stutters(t): return any(_stut(m) for m in STUTTER.finditer(t))
 
 def stutter(m):
     # "g-g-going" -> "guh, guh, going", for when bare stuttered letters are skipped
@@ -42,7 +47,7 @@ def speak(t, spell=False):
     t = re.sub(r'\bDr\. ', 'Doctor ', t)
     t = re.sub(r'\b(1[78]\d\d)\b', lambda m: year(int(m.group(1))), t)
     t = re.sub(r'\d[\d,]*\d|\d', lambda m: num(int(m.group().replace(',', ''))), t)
-    if spell: t = STUTTER.sub(lambda m: stutter(m) if m.group(2).lower().startswith(m.group(1).split('-')[0].lower()) else m.group(0), t)
+    if spell: t = STUTTER.sub(lambda m: stutter(m) if _stut(m) else m.group(0), t)
     t = WORD_RE.sub(lambda m: WORDS[m.group(1)], t)
     t = t.replace('/', ' ')
     t = re.sub(r'^"([^"]*)"$', r'\1', t)

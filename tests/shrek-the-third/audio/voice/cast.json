@@ -281,6 +281,7 @@
 "want": "nasal1 fast.6 thin.6",
 "manner": "wheedling",
 "shift": 3.0,
+"top": 330,
 "cast": {
 "desc": "Male speaker, about 40 years old. A scheming, snivelling little trickster. High, nasal, wheedling and quick voice with a sly giggle underneath. Speaking in a natural, relaxed, conversational tone. Clean close-miked studio recording.",
 "seed": 717,
@@ -391,6 +392,7 @@
 "fx": "tiny",
 "odd": 1,
 "shift": 6.0,
+"top": 400,
 "cast": {
 "desc": "Male speaker, about 25 years old. A small, feisty, cheeky character. High-pitched, bright, slightly nasal and quick voice with an American accent, cocky and defiant. Speaking in a natural, relaxed, conversational tone. Clean close-miked studio recording.",
 "seed": 336,
@@ -456,6 +458,7 @@
 "fx": "tiny",
 "odd": 1,
 "shift": 5.0,
+"top": 400,
 "cast": {
 "desc": "Male speaker, about 60 years old. A crotchety, tiny old fellow. High, scratchy, querulous voice. Speaking in a natural, relaxed, conversational tone. Clean close-miked studio recording.",
 "seed": 6668,
@@ -735,7 +738,7 @@
 "from": "pirate",
 "g": "m",
 "age": 40,
-"shift": -2.0
+"shift": 2.5
 },
 "guard2": {
 "from": "guard",
@@ -907,7 +910,8 @@
 "from": "girl",
 "g": "f",
 "age": 16,
-"shift": 6.0
+"shift": 6.0,
+"top": 480
 },
 "gingerbread": {
 "from": "girl",
@@ -937,7 +941,7 @@
 "from": "cinderella",
 "g": "f",
 "age": 27,
-"shift": -1.0
+"shift": 1.5
 },
 "ogreactor": {
 "from": "guard",

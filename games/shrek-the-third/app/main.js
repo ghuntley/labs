@@ -11,6 +11,7 @@ import { PartySession, BrawlSession, RushSession } from '../core/session.js';
 import { MODES, HELP, LIVE } from '../play/modes.js';
 import { TUNE } from '../play/tuning.js';
 import { createAudio } from '../audio/index.js';
+import { guessLips } from '../audio/lips.js';
 import { createView } from './view.js';
 import { Devices, DEFAULT_KEYS, NAMES, keyName } from './input.js';
 import { Hud, el } from './hud.js';
@@ -79,7 +80,7 @@ const head = (t, fn) => box('head', el('h2', '', t), btn('Back', fn, { id: 'back
 // ------------------------------------------------------------ screens
 function title() {
   const d = progress.data, on = Save.started(d), h = el('h1', '', 'Shrek'); h.append(el('small', '', 'the Third'));
-  show('title', [h, el('p', '', on ? `${Save.cleared(d)} of ${CHAPTERS.length} chapters · ${Save.starTotal(d)} stars · ${d.onions} golden onion${d.onions === 1 ? '' : 's'}` : 'Find an heir, dodge the crown and save Far Far Away.'),
+  show('title', [h, el('p', on ? '' : 'pitch', on ? `${Save.cleared(d)} of ${CHAPTERS.length} chapters · ${Save.starTotal(d)} stars · ${d.onions} golden onion${d.onions === 1 ? '' : 's'}` : 'Find an heir, dodge the crown and save Far Far Away.'),
     box('menu', btn(on ? 'Continue' : 'Play', () => play(CHAPTERS[d.ch].id, d.b), { main: true, id: 'play', sub: CHAPTERS[d.ch].title }),
       btn('Chapters', chapters, { id: 'chapters' }), btn('Play together', together, { id: 'together', sub: 'Live brawls and races' }),
       btn('Settings', () => settings(title), { id: 'settings' }), btn('How to play', () => help(title), { id: 'help' }), btn('Credits', credits, { id: 'credits' }))]);
@@ -149,7 +150,7 @@ function settings(ret) {
 }
 
 // ------------------------------------------------------------ running
-const env = () => makeEnv({ loadSet: (g, def, o) => V.loadSet(g, def, o), voice: (c, id) => call('voiceDur', c, id) || 0, mouth: l => call('mouth', l) });
+const env = () => makeEnv({ loadSet: (g, def, o) => V.loadSet(g, def, o), voice: (c, id) => call('voiceDur', c, id) || 0, mouth: l => call('mouth', l) ?? guessLips(l) });
 function newGame(o = {}) { return new Game(env(), { difficulty: prefs.diff, quick: QUICK, auto: AUTO, hints: prefs.hints, autoMash: prefs.autoMash, aspect: innerWidth / innerHeight, seed: 1 + ((Math.random() * 1e6) | 0), who: prefs.who, ...o }); }
 function teardown(keepLink) {
   if (run?.s) { run.s.unbind(); if (!keepLink) { link.leave(); if (run.s === party) party = null; } }

@@ -7,6 +7,7 @@ import { createPlayView } from '../play/view.js';
 import { createCast } from './cast.js';
 import { assets } from './assets.js';
 import { viewFov } from '../core/layout.js';
+import { SEEN } from '../core/par.js';
 
 const _v = new THREE.Vector3();
 
@@ -33,7 +34,8 @@ export async function createView(canvas, o = {}) {
   async function preload(ch) {
     const sets = (ch.sets || []).map(s => o.sets?.[s]).filter(Boolean);
     const kinds = [...new Set([...(ch.props || []), ...sets.flatMap(s => [...(s.kit || []), ...Object.values(s.props || {}).map(p => p?.kind).filter(Boolean)])])];
-    await Promise.all([cast.preload(ch.cast || []), fx.preload(ch.fx || []), world.preload(kinds), V.play.preload?.(ch),
+    const who = [...new Set([...(ch.cast || []), ...(SEEN[ch.id] ? SEEN[ch.id].split(' ') : [])])];
+    await Promise.all([cast.preload(who), fx.preload(ch.fx || []), world.preload(kinds), V.play.preload?.(ch),
       ...sets.flatMap(s => (s.assets || []).map(a => (a.endsWith('.glb') ? assets.gltf(a) : assets.prefetch(a))))].map(p => Promise.resolve(p).catch(e => console.warn('preload', e))));
   }
   function dropFig(a) { const f = V.figs.get(a); if (!f) return; safe('dispose', () => f.fig.dispose()); f.fig.root.removeFromParent(); V.figs.delete(a); }
@@ -41,6 +43,7 @@ export async function createView(canvas, o = {}) {
     for (const e of V.emitters.values()) e.stop(); V.emitters.clear();
     fx.clear(); V.play.clear();
     if (V.root) { safe('dress', () => V.dressed?.dispose?.()); safe('set dispose', () => V.set?.dispose?.()); V.root.removeFromParent(); R.clearSet(V.root); }
+    for (const o of V.pickups.values()) o.removeFromParent();
     V.root = V.set = V.dressed = null; V.props.clear(); V.pickups.clear(); V.hooks = [];
   }
   function clearAll() { for (const a of [...V.figs.keys()]) dropFig(a); clearSet(); V.g = null; }
@@ -135,6 +138,7 @@ export async function createView(canvas, o = {}) {
       if (!o) { o = V.set?.pickup?.(p) || world.prop(p.model || p.kind, { pickup: true, tint: p.tint }); o.userData.k = o.scale.x * (p.scale || 1) * (p.again ? 0.8 : 1); o.scale.setScalar(o.userData.k); R.scene.add(o); V.pickups.set(id, o); }
       o.position.set(p.pos[0], p.pos[1] + (p.vel ? 0 : Math.sin(g.time * 3 + p.pos[0]) * 0.08), p.pos[2]); o.rotation.y = g.time * 2.5 + p.pos[2];
     }
+    safe('motion', () => cast.frame?.(g, dt, rdt, V));
     safe('play view', () => V.play.update(g, dt, rdt));
     if (V.set?.update) safe('set ' + g.setId, () => V.set.update(dt, rdt, g));
     if (V.dressed?.update) safe('dress', () => V.dressed.update(dt, rdt, g));
@@ -142,7 +146,7 @@ export async function createView(canvas, o = {}) {
     safe('world', () => world.update?.(dt, rdt, cam));
     safe('fx', () => fx.update(dt, rdt, cam));
     if (V.audio) safe('audio', () => V.audio.update(rdt, { pos: c.pos, fwd: c.forward }, { scale: g.scale, g }));
-    if (!noDraw) R.render({ dt, rdt, time: g.time, realTime: g.realTime, post: g.post, focus: c.focus, aperture: (c.aperture || 0) * (V.settings.dof ?? 1), cut, g, figs: V.figs });
+    if (!noDraw) R.render({ dt, rdt, time: g.time, realTime: g.realTime, post: g.post, focus: c.focus, aperture: (c.aperture || 0) * (V.settings.dof ?? 1), cut, g, figs: V.figs, cine: !!g.cine, shot: { mode: c.mode, kind: c.kind, subject: c.subject || null, light: c.light, look: c.look, cuts: c.cuts } });
   }
   return V;
 }

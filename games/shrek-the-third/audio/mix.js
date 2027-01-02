@@ -1,7 +1,7 @@
 // Mix levels, ambience recipes and automatic sounds. Pure data.
 export const MIX = {
-  voiceGain: 1.25, musicGain: 0.62, sfxGain: 0.9, ambGain: 1.5, barkGain: 0.8,
-  duckMusic: 0.5, duckAmb: 0.6, duckInSec: 0.12, duckOutSec: 0.7,
+  voiceGain: 1.1, musicGain: 1.0, sfxGain: 0.9, ambGain: 1.5, barkGain: 0.8,
+  duckMusic: 0.55, duckAmb: 0.6, duckInSec: 0.12, duckOutSec: 0.7,
   musicFadeSec: 1.6, ambFadeSec: 2, pauseMusic: 0.35,
   nearM: 7, farM: 55, panWidth: 0.7,
   maxVoices: 28, sameGapSec: 0.035, pitchJitter: 0.05,

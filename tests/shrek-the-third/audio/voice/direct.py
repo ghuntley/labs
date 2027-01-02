@@ -97,22 +97,55 @@ def parse(s): return {k: float(v) for k, v in re.findall(r'([a-z]+)(-?[\d.]+)', 
 def has(note, cues): return any(c in note.lower() for c in cues.split())
 
 
+# Notes that already set a delivery of their own, where the stock anchor would fight them.
+OWN = re.compile(r'deadpan|\bflat\b|bone dry|\bdry\b|matter-of-fact|mock |\bwry\b|ominous|mysterious|\bsweetness|gentle|sincere|reassur|\bcalm|apologetic|disdain|dismissive|unimpressed|sceptical')
+# A character's usual manner gives way in moods that contradict it.
+BRIGHT = {'upbeat and chatty', 'jolly', 'chirpy', 'hearty', 'flamboyant', 'whimsical', 'cackling', 'sassy', 'gallant and suave', 'rowdy', 'announcing grandly'}
+HARD = {'gruff', 'surly', 'haughty', 'prim', 'cocky', 'blunt', 'jeering', 'deadpan', 'salty pirate'}
+
+
+def manner(p, s):
+    m = p.get('manner', ''); emo = p['emo']
+    if not m or len(s) >= 90 or emo in TEMPER or emo in ('sing', 'grief', 'cry', 'sad', 'tender'): return ''
+    low = s.lower()
+    if any(w[:5] in low for w in m.split() if len(w) > 3) or (m == 'storytelling' and 'story' in low) or (m == 'announcing grandly' and 'announc' in low): return ''
+    if m in BRIGHT and emo in ('nervous', 'awkward', 'disgust', 'weary', 'confuse', 'bored', 'resolve', 'dreamy', 'menace'): return ''
+    if m in HARD and emo in ('dreamy', 'awe'): return ''
+    if m == 'drowsy' and emo in ('disgust', 'resolve'): return ''
+    if m == 'nervous and boyish' and emo in ('smug', 'resolve'): return ''
+    if m == 'theatrical' and emo in ('nervous', 'confuse', 'awkward'): return ''
+    return m
+
+
+def tidy(n):
+    """Drops stage business and stress marks the model can't act on."""
+    n = re.sub(r'[.,;]?\s*(?:with a \w+ on|(?:stress(?:ing)?|lingering|landing|punching|emphasi[sz]ing|savouring)(?: on)?) "[^"]*"', '', n)
+    n = re.sub(r'(?:on|with a \w+ on) "([^"]*)"', r'on the word \1', n)
+    n = re.sub(r',?\s*(?:cut off|interrupted) by (?:a|the) [\w ]+', '', n)
+    n = re.sub(r'(?:,| and)?\s*(?:off screen|clapping(?: along| hooves)?|cracking his knuckles|with a snap of fingers|snapping fingers|popping out of a box|hat in hand|arms wide|wind in his hair|looking around|pointing emphatically|mid-battle|in a diaper|sitting in the mud|closing the door|catching a flying baby|drawing claws|tugging his cheek|rapping the bar|hiding his hook|glancing down|eyeing the toolkit|thumping his chest|shaking a fist|shaking a bent sword|pounding on (?:a door|the glass)|darting around|staring out to sea|dusting off his hands|patting out a small flame|stumbling forward|shifting in a huge gown|eyes squeezed shut|herding everyone along|from the (?:other )?pillow|at the window|from behind the door|just before tumbling down the steps)', '', n)
+    n = re.sub(r'\s+', ' ', n).strip(' ,.;')
+    n = re.sub(r'whispering, (\w)', lambda m: m.group(1).lower(), n)
+    return n[0].lower() + n[1:] if re.match(r'A ', n) else n
+
+
 def style(p, level=0):
     """The bracketed direction. level 0: the writer's note anchored by its emotion; 1: plainer and stronger; 2: plainest."""
-    emo, k, note = p['emo'], p['k'], p.get('note', '').strip().rstrip('.')
+    emo, k, note = p['emo'], p['k'], tidy(p.get('note', '').strip().rstrip('.'))
     anchor, strong = E[emo][0], E[emo][1]
     base = strong if k == 3 and emo not in TEMPER else anchor
     if level == 0 and note:
         lead = anchor.split(' and ')[0].split(',')[0]
         if k == 1 and emo not in ('calm', 'flat'): lead = 'slightly ' + lead
-        s = note if has(note, CUES[emo]) or (k == 1 and emo in ('calm', 'think', 'resolve', 'solemn')) else f'{lead}, {note}'
-        if p.get('manner') and len(s) < 90 and emo not in TEMPER and emo not in ('sing', 'grief', 'cry', 'sad', 'tender'): s = f"{s}, {p['manner']}"
+        own = has(note, CUES[emo]) or (k == 1 and emo in ('calm', 'think', 'resolve', 'solemn')) or emo == 'calm' and len(note) > 8 or (OWN.search(note.lower()) and emo not in ('sing', 'cry', 'grief', 'panic', 'fear', 'anger'))
+        s = note if own else f'{lead}, {note}'
+        m = manner(p, s)
+        if m: s = f'{s}, {m}'
     elif level == 1: s = strong if k >= 2 else anchor
     else: s = anchor
     if stutters(p['text']): s += ', stammering'
     for m in p.get('mods', []):
         w = MODS[m][0]
-        if w and not has(s, MODCUES[m]): s = f'{w}, {s}' if m in ('whisper', 'shout') else f'{s}, {w}'
+        if w and not has(s, MODCUES[m]): s = f'calling out loudly, {s}' if m == 'shout' else f'{w}, {s}' if m == 'whisper' else f'{s}, {w}'
     return s
 
 
@@ -157,7 +190,7 @@ def describe(p):
 
 
 # How much of the direction to follow in moods the model tends to overplay.
-TEMPER = {'anger': .62, 'panic': .68, 'fear': .78, 'triumph': .75, 'command': .82, 'excite': .72, 'urgent': .78, 'joy': .78, 'annoy': .82, 'grief': .85, 'plead': .72, 'surprise': .85, 'cry': .7, 'silly': .8, 'pain': .8}
+TEMPER = {'anger': .62, 'panic': .68, 'fear': .78, 'triumph': .75, 'command': .82, 'excite': .72, 'urgent': .78, 'joy': .78, 'annoy': .82, 'grief': .85, 'plead': .72, 'surprise': .85, 'cry': .7, 'silly': .8, 'pain': .8, 'grand': .8}
 SOFT = {'anger': 'angry, holding it in', 'panic': 'frightened, trying to stay calm', 'fear': 'uneasy and scared', 'triumph': 'pleased and victorious', 'command': 'firm and authoritative',
         'excite': 'eager and enthusiastic', 'urgent': 'pressing and insistent', 'joy': 'happy and delighted', 'annoy': 'mildly irritated', 'grief': 'heartbroken, holding it together',
         'plead': 'appealing earnestly', 'surprise': 'mildly surprised', 'cry': 'tearful, holding back sobs', 'silly': 'playful and goofy', 'pain': 'wincing slightly', 'grand': 'theatrical and self-important'}
@@ -174,52 +207,135 @@ def tame(n):
 def soften(t): return re.sub(r'\?!|!\?', '?', t).replace('!', '.')
 
 
+AFTER = {'dry on the last sentence': 'dryly', 'a cackle': 'cackling', 'pointing': 'curtly', 'turning to ask': 'suddenly casual', 'a sheepish tip': 'sheepish', 'the jab': 'mocking',
+         'resolve': 'determined', 'barks': 'curt and bossy', 'too firm': 'overly firm'}
+# Hand-placed turns: start of the line -> (before, where the turn falls, after)
+TURNS = {
+    'Not in front of the prisoners': ('through a clenched smile', 'Now excuse us', 'breezy'),
+    'The kingdom gets its happy ending': ('grand and theatrical', 'Et cetera', 'bored'),
+    'This scrap of a boy': ('mocking disgust', 'Hold still', 'cold'),
+    'Okay. Two birds': ('reluctant', 'Two birds', 'drawn in'),
+    'Right. We': ('thoughtful', "We're doomed", 'deadpan'),
+    'You there, with the fancy stick': ('bossy', 'Name?', 'curt'),
+    'Hard to believe': ('light and joking', 'but folk', 'sincere and vulnerable'),
+    "You're all right, Shrek": ('shy warmth', 'Less shouting', 'teasing'),
+    'And now, welcome our new mascot': ('pompous', 'the... ogre?', 'confused'),
+    'Arr! My peg leg': ('battle cry', 'My peg leg', 'dismayed'),
+    'Wonderful. Wake me': ('fake enthusiasm', 'Wake me', 'yawning'),
+    'Gently, Mister Percival': ('patient teacher', 'Ease off', 'alarmed'),
+    'Okay. Okay!': ('nervous', 'I can do this', 'courageous'),
+    'Our happy ending is so close': ('soft devotion', "And they'll", 'menacing'),
+    'Then we try screaming therapy': ('cheerful', 'Let it all out', 'shouting wildly'),
+    'Wait! Not the face!': ('panicking', "We're on", 'scrambling into a sales pitch'),
+    'No. You': ('soft and fragile', 'This ends', 'firm resolve'),
+    'Break a leg tonight': ('dry', 'Actually', 'threatening'),
+    'Finding the future king': ('dry storyteller', 'Shrek brought', 'dryly amused'),
+    'Meanwhile, the princesses': ('wry storyteller', 'Waiting.', 'deadpan'),
+    'Our heroes were home': ('warm storyteller', 'Mostly', 'wry'),
+    'Morning in the forest': ('calm storyteller', 'Suspiciously', 'lowering his voice, suspicious'),
+    'The voyage home began': ('gentle storyteller', 'It did not', 'mischievous'),
+}
+
+
 def turned(p, sp):
     """'first, then second' changes delivery partway through the line."""
-    parts = re.split(r',? then ', p.get('note', ''), maxsplit=1); t = body(p, 0, sp)
+    t = body(p, 0, sp)
+    for head, (a, at, b) in TURNS.items():
+        if t.startswith(head) and at in t:
+            i = t.index(at); return f'[{a}] {t[:i].strip()} [{b}] {t[i:]}'
+    parts = re.split(r',? then ', p.get('note', ''), maxsplit=1)
     sents = SENT.split(t)
     if len(parts) != 2 or len(sents) < 2 or len(parts[1]) < 4: return None
     k = len(sents) - 1 if len(sents) > 2 and len(sents[-1]) > 12 else max(1, len(sents) // 2)
-    return f"[{style(dict(p, note=parts[0]), 0)}] {' '.join(sents[:k])} [{parts[1].rstrip('.')}] {' '.join(sents[k:])}"
+    b = parts[1].rstrip('.')
+    return f"[{style(dict(p, note=parts[0]), 0)}] {' '.join(sents[:k])} [{AFTER.get(b, b)}] {' '.join(sents[k:])}"
+
+
+def mend(p):
+    """Undoes cues read from words that describe something else."""
+    n = p.get('note', '').lower(); mods = list(p.get('mods', [])); p = dict(p)
+    if 'shout' in mods and re.search(r'by a roar|for a roar', n): mods.remove('shout')
+    if 'whisper' in mods and re.search(r'whisper-shout|from a whisper|above a whisper|whispered confusion', n):
+        mods.remove('whisper')
+        if 'above a whisper' in n or 'confusion' in n: mods.append('soft')
+    if 'whisper' in mods and p['who'] == 'narrator': mods[mods.index('whisper')] = 'soft'
+    if 'laugh' in mods and re.search(r'\bha\b', p['text'].lower()): mods.remove('laugh')
+    if re.search(r'deadpan|\bflat\b|bone dry', n) and p['emo'] in ('annoy', 'joke', 'silly'):
+        p['emo'] = 'wry' if p['emo'] == 'joke' else 'bored' if p['emo'] == 'silly' else 'annoy'
+        if p['emo'] == 'annoy': p['flat'] = 1
+    p['mods'] = mods
+    return p
+
+
+LOW = 'keeping the voice low and grounded'
+LOUD = re.compile(r'shout|scream|shriek|yell|bellow|roar|fury|furious|rage|outrag|outburst|panic|desperat|frantic|tantrum|ecstatic|jubilant|thunder|battle cry|war cry|meltdown|explos|explod|ferocious|fierce|hysteric|wail|howl|calling out|booming', re.I)
+HUSH = re.compile(r'quiet|hush|soft|whisper|hiss|murmur|mumbl|\blow\b|restrain|gentl|\bflat\b|deadpan|under (his|her) breath|gritted teeth|clenched teeth|tiny|weak', re.I)
+
+
+def heated(p, t):
+    """Whether the model is likely to play this line at full volume."""
+    emo, note = p['emo'], p.get('note', '')
+    if emo == 'sing' or p.get('flat') or 'whisper' in p.get('mods', []): return False
+    if 'shout' in p.get('mods', []) or LOUD.search(note): return True
+    if HUSH.search(note): return False
+    return emo in TEMPER or ('!' in t and (p['k'] == 3 or emo in ('grand', 'proud', 'disgust', 'resolve', 'nervous', 'menace')))
 
 
 def job(line, i, voice, rnd=0):
-    p = line['parts'][i]; jid = f"{line['id']}_{i}"; seed = zlib.crc32(jid.encode()) % 100000 + rnd * 1000
+    p = mend(line['parts'][i]); jid = f"{line['id']}_{i}"; seed = zlib.crc32(jid.encode()) % 100000 + rnd * 1000
     x = expect(p); t = speak(p['text']); emo, k = p['emo'], p['k']
+    if p.get('flat'): x.update(prof={'expr': -.7, 'irrit': .6, 'hum': .4}, st=0, db=0, raw=False)
     want = list(dict.fromkeys([t, p['text'], p.get('orig', p['text'])]))
     sp = stutters(p['text'])   # bare stuttered letters are mostly skipped
-    narr, bark = voice == 'narrator', line.get('kind') == 'bark'
+    narr, bark, crowd = voice == 'narrator', line.get('kind') == 'bark', 'mix' in p
     shout = 'shout' in p.get('mods', [])
-    d0 = style(p, 0); b0 = body(p, 0, sp); plain = body(p, 2, sp)
-    if shout: d0 = d0.replace('shouting, ', 'calling out loudly, ')
-    first = turned(p, sp) or f'[{d0}] {b0}'
-    anchor = E[emo][1 if k == 3 and emo not in TEMPER else 0]
-    note = p.get('note', '')
+    d0 = style(p, 0); b0 = body(p, 0, sp); plain = body(p, 2, sp); easy = soften(plain)
+    turn = turned(p, sp); first = turn or f'[{d0}] {b0}'
+    anchor = 'flatly unimpressed' if p.get('flat') else E[emo][1 if k == 3 and emo not in TEMPER else 0]
+    note = tidy(p.get('note', ''))
     second = f"[{anchor if not note or has(note, CUES[emo]) and len(note) > 60 else anchor + ', ' + note}] {b0}"
     if narr: second = f"[{anchor}, warm storytelling] {b0}"
-    mix = .64 if shout else TEMPER.get(emo, 1)
-    if mix < 1: mix = round(min(1, mix + {1: .1, 2: 0, 3: -.04}[k] - (.08 if narr else 0) + (.1 if bark else 0)), 2)
-    M = lambda m: {'mix': round(m, 2)} if m < .93 else {}
     soft = SOFT.get(emo, f'slightly {E[emo][0]}')
     calm = {'temperature': 0.85, 'top_p': 0.85}
-    takes = [{'text': first, 'seed': seed, **M(mix)},
-             {'text': second, 'seed': seed + 1, **M(mix + .12)},
-             {'text': f"[{E[emo][1]}] {b0}", 'seed': seed + 2, 'if': 'good', **M(mix + .15)},
-             {'text': f"[{tame(d0) if mix < 1 else soft}, with some restraint] {soften(plain)}", 'seed': seed + 3, 'if': 'soft', **M(min(mix, .8) - .12)},
-             {'text': f"[{d0}] {plain}", 'seed': seed + 4, 'opt': calm, **M(mix)},
-             {'text': f"[{soft}] {soften(plain)}", 'seed': seed + 5, 'if': 'soft', 'opt': calm},
-             {'text': f"[{E[emo][0]}] {plain}", 'seed': seed + 6, 'if': 'last', 'opt': {'temperature': 0.8, 'top_p': 0.8}}]
+    heat = heated(p, t)
+    low = f'[{tame(d0)}, {LOW}] {soften(b0)}'
+    j = dict(id=jid, voice=voice, who=p['who'], want=want, plain=easy, min=1 if bark or crowd else 2, **x)
+    if heat:
+        # A ladder from full force to gentle. batch.py starts from the rung that has suited this voice.
+        m = .62 if shout else TEMPER.get(emo, .8)
+        m = min(.85, m + {1: .08, 2: 0, 3: -.03}[k] - (.08 if narr else 0))
+        j['rungs'] = [{'text': first},
+                      {'text': first, 'mix': round(min(.88, m + .05), 2)},
+                      {'text': soften(turn) if turn else low},
+                      {'text': second, 'mix': round(max(.42, m - .15), 2)},
+                      {'text': f'[{soft}, {LOW}] {easy}', 'mix': .6}]
+        j['start'] = (1.0 if m < .7 else 0.6) + (0.6 if narr else 0)
+        j['hot'] = 1
+        takes = [{'text': j['rungs'][1]['text'], 'seed': seed, 'step': 0}, {'text': low, 'seed': seed + 1, 'step': 1},
+                 {'text': low, 'seed': seed + 2, 'step': 'fix'}, {'text': low, 'seed': seed + 3, 'step': 'fix'},
+                 {'text': f'[{soft}] {easy}', 'seed': seed + 4, 'opt': calm, 'mix': .6},
+                 {'text': f'[{E[emo][0]}, {LOW}] {easy}', 'seed': seed + 5, 'if': 'last', 'opt': {'temperature': 0.8, 'top_p': 0.8}}]
+        if bark or crowd: takes[0]['step'] = 1 if crowd else 0
+    else:
+        takes = [{'text': first, 'seed': seed}, {'text': second, 'seed': seed + 1},
+                 {'text': f"[{'deadpan and unamused' if p.get('flat') else E[emo][1]}] {b0}", 'seed': seed + 2, 'if': 'good'},
+                 {'text': low, 'seed': seed + 3, 'if': 'soft'},
+                 {'text': f"[{d0}] {plain}", 'seed': seed + 4, 'opt': calm},
+                 {'text': f"[{soft}] {easy}", 'seed': seed + 5, 'if': 'soft', 'opt': calm},
+                 {'text': f"[{E[emo][0]}] {plain}", 'seed': seed + 6, 'if': 'last', 'opt': {'temperature': 0.8, 'top_p': 0.8}}]
     big = bool(p.get('key')) or (emo in BIG and k >= 2)
     if x['whis']:   # a bracketed note alone often stays voiced; try the scoped tag as well
         takes = [{'text': f"[{d0}] <whisper>{plain}</whisper>", 'seed': seed}, {'text': f'[{d0}] {plain}', 'seed': seed + 1},
                  {'text': f"[hushed, low and confidential] {plain}", 'seed': seed + 2}, {'text': f"[{style(p, 2)}] <whisper>{plain}</whisper>", 'seed': seed + 3, 'opt': calm}]
-    j = dict(id=jid, voice=voice, who=p['who'], want=want, takes=takes, plain=plain, min=1 if bark or 'mix' in p else 2, **x)
+    j['takes'] = takes
     if shout: j['st'] = min(j['st'] + 1, 6)
-    if big: j['keep'] = 3
+    if narr or re.search(r'pause|beat', note): j['gap'] = max(j['gap'], 1.6)
+    if emo in ('weary', 'joke', 'wry', 'pain', 'sad', 'grief', 'disgust', 'awkward', 'fear', 'panic', 'dreamy', 'cry', 'tender', 'smug') or re.search(r'laugh|sigh|gasp|groan|chuckl|cackl|cough|yawn|throat|sniff|exhale|inhale|gag|grunt|whimper|sob', note): j['airy'] = 1
     if sp: j.update(tol=0.25, lost=14)
     if emo == 'sing': j.update(tol=0.25, lost=16, simmin=0.15, mosmin=1.8, cap=round(min(40, x['exp'] * 3 + 4), 1), wild=1)
+    if crowd: j.update(tol=0.45, lost=20, simmin=0.1, mosmin=1.6, wild=1)
     if any(m in TAGS for m in p.get('mods', [])): j['event'] = 1
-    if k >= 2 and (emo in CLEAR or big) and x['words'] > 2 and not bark and 'mix' not in p: j['floor'] = 0.3 if big else 0.1
+    if k >= 2 and not p.get('flat') and (emo in CLEAR or big) and x['words'] > 2 and not bark and not crowd: j['floor'] = 0.4 if big else 0.25
     j['desc'] = describe(p)
     return j
 
@@ -228,7 +344,7 @@ def job(line, i, voice, rnd=0):
 ALT = {
     'panic': ('panicking, frantic and scared', '[gasps]'), 'cry': ('crying and sobbing', ''), 'silly': ('goofy and playful', '[laughs]'),
     'grand': ('booming, pompous stage actor', ''), 'proud': ('proud and boastful', ''), 'awkward': ('embarrassed and stammering', ''),
-    'joke': ('amused, chuckling, telling a funny story', '[laughs]'), 'wry': ('dryly amused, with a smirk', ''), 'anger': ('shouting in anger', ''),
+    'joke': ('amused, chuckling, telling a funny story', '[laughs]'), 'wry': ('dryly amused, with a smirk', ''), 'anger': ('angry and indignant', ''),
     'annoy': ('annoyed, exasperated', '[sighs]'), 'fear': ('scared, panicking', '[gasps]'), 'joy': ('happy and laughing with joy', ''),
     'excite': ('thrilled and enthusiastic', ''), 'triumph': ('proud and victorious', ''), 'surprise': ('shocked and amazed', '[gasps]'),
     'urgent': ('panicked, rushing', ''), 'sad': ('sorrowful, on the verge of tears', '[sighs]'), 'grief': ('crying, devastated by grief', ''),
@@ -241,8 +357,11 @@ ALT = {
 
 def again(p, j, was):
     """Takes for a later round. `was` is the best earlier take, or None."""
-    emo, seed, sp = p['emo'], j['takes'][0]['seed'], stutters(p['text'])
-    if not was or not was['ok']: return [t for t in j['takes'] if t.get('if') != 'good']
+    p = mend(p); emo, seed, sp = p['emo'], j['takes'][0]['seed'], stutters(p['text'])
+    if not was or not was['ok']:
+        if j.get('rungs'):
+            R = j['rungs']; return [dict(R[r], seed=seed + n) for n, r in enumerate((2, 3, 1, 4))] + [t for t in j['takes'] if 'step' not in t]
+        return [t for t in j['takes'] if t.get('if') != 'good']
     words, tag = ALT.get(emo, (E[emo][1], ''))
     t = body(p, 2, sp); m = TEMPER.get(emo, 1)
     if emo in HOT and t.endswith('.') and not t.endswith('..'): t = t[:-1] + '!'

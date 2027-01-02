@@ -67,6 +67,7 @@ export class Devices {
     if (!this.enabled || !this.g) return;
     if (a === 'emote') return this.onEmote?.();
     this.held.set(src, { a, n: ++this.order });
+    if (!LABELS[a] && a !== 'emote') (this.taps ||= new Set()).add(a);
     if (a === 'sprint' && this.prefs.toggle) { this.latch = !this.latch; this.latch ? this.g.input.press(a) : this.g.input.release(a); return; }
     if (LABELS[a]) this.g.input.press(a);
   }
@@ -74,7 +75,7 @@ export class Devices {
   tap(a) { if (this.enabled && this.g) this.g.input.tap(a); }
   last(a) { let n = 0; for (const h of this.held.values()) if (h.a === a && h.n > n) n = h.n; return n; }
   axis(n, p) { const a = this.last(n), b = this.last(p); return a === b ? 0 : b > a ? 1 : -1; }
-  clear() { this.held.clear(); this.latch = false; this.autoRun = false; this.look = [0, 0]; this.stick = [0, 0]; this.pt = null; this.g?.input.clear(); this.resetTouch?.(); }
+  clear() { this.held.clear(); this.taps?.clear(); this.latch = false; this.autoRun = false; this.look = [0, 0]; this.stick = [0, 0]; this.pt = null; this.g?.input.clear(); this.resetTouch?.(); }
 
   poll() {
     let gp = null; try { for (const p of navigator.getGamepads?.() || []) if (p?.connected && p.mapping === 'standard') { gp = p; break; } } catch { /* blocked */ }
@@ -98,7 +99,8 @@ export class Devices {
   apply(dt) {
     const g = this.g, I = g.input; I.device = this.device; I.namer ||= a => this.label(a);
     if (g.auto) return;
-    let x = this.axis('left', 'right'), y = this.axis('down', 'up'); if (x && y) { x *= Math.SQRT2 / 2; y *= Math.SQRT2 / 2; }
+    let x = this.axis('left', 'right'), y = this.axis('down', 'up');
+    if (this.taps?.size) { const k = a => (this.taps.has(a) ? 1 : 0); x ||= k('right') - k('left'); y ||= k('up') - k('down'); this.taps.clear(); } if (x && y) { x *= Math.SQRT2 / 2; y *= Math.SQRT2 / 2; }
     const run = !!(this.stick[0] || this.stick[1]) && this.far && g.free;
     if (this.stick[0] || this.stick[1]) [x, y] = this.stick;
     if (run !== !!this.autoRun) { this.autoRun = run; run ? I.press('sprint') : I.release('sprint'); }
@@ -150,14 +152,15 @@ export class Devices {
     this.resetTouch = () => { reset(); lid = null; this.padOff.forEach(f => f()); };
   }
   setPads(list, hot) {
-    const narrow = innerWidth < 560, sig = list.join() + (narrow ? '#' : ''), key = sig + hot + list.map(a => this.short(a)).join();
+    const narrow = innerWidth < 560, snug = !narrow && innerWidth < 900 && innerHeight < 500, sig = list.join() + (narrow ? '#' : snug ? '~' : ''), key = sig + hot + list.map(a => this.short(a)).join();
     if (key === this.padKey) return; const same = this.sig === sig; this.padKey = key; this.sig = sig;
     if (!same) {
       this.padOff.forEach(f => f()); this.padOff = []; this.pads.classList.toggle('narrow', narrow);
       const S = narrow ? [[0, 0], [90, 0], [84, 66], [10, 92], [84, 132], [10, 158]] : [[0, 0], [100, 4], [84, 80], [8, 100], [170, 10], [158, 86]];
-      this.padTop = list.length ? 16 + Math.max(...S.slice(0, list.length).map((q, i) => q[1] + (i ? 62 : 86))) : 0;
+      const k = list.length > 3 && (narrow || snug) ? 0.84 : 1;   // a full set of buttons stays compact on phones
+      this.padTop = list.length ? 16 + Math.max(...S.slice(0, list.length).map((q, i) => (q[1] + (i ? 62 : 86)) * k)) : 0;
       this.pads.replaceChildren(...list.slice(0, 6).map((a, i) => {
-        const b = document.createElement('button'); b.dataset.act = a; b.className = i ? '' : 'big'; b.style.right = S[i][0] + 'px'; b.style.bottom = S[i][1] + 'px';
+        const b = document.createElement('button'); b.dataset.act = a; b.className = i ? '' : 'big'; b.style.right = S[i][0] * k + 'px'; b.style.bottom = S[i][1] * k + 'px'; if (k < 1) { b.style.width = b.style.height = (i ? 62 : 86) * k + 'px'; b.style.fontSize = (i ? 12 : 14) + 'px'; }
         let pid = null, px = 0, py = 0; const off = () => { pid = null; this.up('t' + a); b.classList.remove('on'); }; this.padOff.push(off);
         b.addEventListener('pointerdown', e => { e.preventDefault(); if (!this.enabled) return; pid = e.pointerId; px = e.clientX; py = e.clientY; cap(b, pid); b.classList.add('on'); this.down(a, 't' + a); });
         b.addEventListener('pointermove', e => { if (e.pointerId !== pid) return; this.turn((e.clientX - px) * 0.0065, (e.clientY - py) * 0.005); px = e.clientX; py = e.clientY; });
