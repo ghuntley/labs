@@ -249,7 +249,7 @@ export class Screens {
     this.mount('results', h('section', { cls: 'sheet results', 'aria-label': 'Results' }, h('div', { cls: 'panel scroll' },
       h('small', { text: last ? 'That’s the whole weekend' : r.ci >= 0 ? `Chapter ${r.ci + 1} complete` : 'Side bet complete' }),
       h('h2', { text: r.title }),
-      h('div', { cls: 'tally' }, num, h('span', { text: r.ci >= 0 ? rank(s) : 'points' }), r.best && h('em', { text: 'New best' })),
+      h('div', { cls: 'tally' }, num, h('span', { text: r.ci >= 0 ? rank(s, INDEX[r.id]?.par) : 'points' }), r.best && h('em', { text: 'New best' })),
       h('dl', { cls: 'stats' }, r.ci >= 0 && stat('Clues', s.clues), r.photos ? stat('Photos', `${r.found}/${r.photos}`) : null, stat('Perfect', s.perfect), stat('Time', `${mins}:${String(secs).padStart(2, '0')}`), s.helped ? stat('Teamwork', s.helped) : null),
       h('nav', {},
         r.ci >= 0 && next ? this.btn('next', 'Next chapter', () => A.play(next.id, 0, { carry: true }), 'main', next.title) : null,

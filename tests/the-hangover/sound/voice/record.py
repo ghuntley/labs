@@ -87,11 +87,12 @@ def gather(q, script):
         if len(xs) >= 8: own = np.mean([e[:192] for _, e in xs], 0); r['own'] = own / np.linalg.norm(own)
     for jid, (j, takes) in out.items():
         j['first'] = j['takes'][0]['text']
-        for (ph, _), (meta, _, e) in zip(files[jid], loaded[jid]):
+        for (ph, f), (meta, _, e) in zip(files[jid], loaded[jid]):
             for k, t in enumerate(meta['takes']):
                 t = dict(t)
                 if not t.get('silent'):
                     import ears
+                    if j.get('sung') and 'held' not in t: t['held'] = ears.shape(ears.to16(studio.read(f)[1][k]))['held']
                     t['cer'], t['lost'] = ears.errors(j['want'], t['heard'])
                 takes.append((ph, k, judge.rate(j, t, e[k], refs[j['voice']]), e[k]))
     return out, refs
@@ -160,7 +161,7 @@ def finish(q, script, dst):
         if not os.path.exists(mark):
             for old in glob.glob(f'{dst}/{jid}.*'): os.remove(old)
             x = studio.read(f'{q}/out/{ph}/{jid}.zip')[1][k]
-            sf.write(f'{dst}/{jid}.wav', F.finish(x, j['db'], fx, most=j['gap']), F.OUT); open(mark, 'w').close()
+            sf.write(f'{dst}/{jid}.wav', F.finish(x, j['db'], fx, most=j['gap'], song=p.get('song')), F.OUT); open(mark, 'w').close()
         report.append(dict(id=jid, who=p['who'], emo=p['emo'], k=p['k'], takes=len(takes), take=f'{ph}:{k}', **{a: b for a, b in r.items() if a not in ('attr', 'at', 'n')}))
     json.dump(report, open(f'{dst}/report.json', 'w'))
     print(len(report), 'parts finished')

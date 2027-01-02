@@ -53,7 +53,8 @@ export function resume(d, b) {
   const stats = {}; if (plain(b.stats)) for (const k of ['score', 'fails', 'perfect', 'clues', 'photos', 'time', 'helped', 'skipped']) stats[k] = cap(b.stats[k], k === 'score' ? 20000 : 1e6);
   return { memo: trim(b.memo), carry, stats: plain(b.stats) ? stats : null, goal: typeof b.goal === 'string' ? b.goal.slice(0, 120) : '' };
 }
-export function rank(stats) {
-  const k = stats.score - stats.fails * 150 - (stats.skipped || 0) * 600;
-  return k >= 2200 ? 'High Roller' : k >= 1400 ? 'Sharp' : k >= 700 ? 'Regular' : 'Tourist';
+// `par` is what a clean run through the chapter scores.
+export function rank(stats, par = 2400) {
+  const k = (stats.score - stats.fails * 150 - (stats.skipped || 0) * 600) / Math.max(400, par || 2400);
+  return k >= 0.9 ? 'High Roller' : k >= 0.65 ? 'Sharp' : k >= 0.35 ? 'Regular' : 'Tourist';
 }
