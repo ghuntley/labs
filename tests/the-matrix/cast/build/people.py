@@ -2,7 +2,7 @@
 import functools
 import numpy as np
 from geo import *
-import gnm, shape, faces, mh
+import gnm, shape, faces, mh, lids
 
 ATH = {'torso/torso-vshape-incr': 0.5, 'stomach/stomach-tone-incr': 1.0, 'torso/torso-muscle-pectoral-incr': 0.5}
 
@@ -88,14 +88,14 @@ def young(k=1.0):
     """Child proportions: short lower face, small nose and chin, full cheeks, rounder cranium."""
     def f(V, J):
         H = gnm.head(); T = H.V; x, y, z = T.T
-        D = _mh_head_delta('child', 0.5) * 0.7
+        D = _mh_head_delta('child', 0.5) * 1.0
         low = ss(0.295, 0.19, y) * ss(0.13, 0.19, y)
-        D = D + np.stack([-x * 0.10, (0.30 - y) * 0.13, -(z - 0.03) * 0.06], 1) * low[:, None]
-        D = D + shape.gauss(T, [0, 0.272, 0.14], [0.02, 0.022, 0.03])[:, None] * [0, 0.002, -0.008]
+        D = D + np.stack([-x * 0.08, (0.30 - y) * 0.16, -(z - 0.03) * 0.08], 1) * low[:, None]
+        D = D + shape.gauss(T, [0, 0.272, 0.14], [0.02, 0.022, 0.03])[:, None] * [0, 0.003, -0.011]
         D = D + shape.gauss(T, [0, 0.30, 0.125], [0.012, 0.012, 0.02])[:, None] * [0, 0, -0.004]
         D = D + shape.gauss(T, [0, 0.365, 0.11], [0.05, 0.03, 0.04])[:, None] * [0, 0.002, 0.006]
         D = D + np.stack([x * 0.06, (y - 0.3) * 0.05, (z - 0.02) * 0.04], 1) * ss(0.30, 0.36, y)[:, None]
-        for sg in (1, -1): D = D + shape.gauss(T, [sg * 0.04, 0.25, 0.10], [0.02, 0.02, 0.03])[:, None] * [sg * 0.003, 0, 0.003]
+        for sg in (1, -1): D = D + shape.gauss(T, [sg * 0.04, 0.25, 0.10], [0.02, 0.02, 0.03])[:, None] * [sg * 0.004, 0, 0.004]
         return warp(D * k, V, J)
     return f
 
@@ -119,8 +119,12 @@ def chainf(*fs):
 
 
 WH, BL, AS, ME = {'wh': 1}, {'bl': 1}, {'as': 1}, {'me': 1}
-def H_(male, eth, seed, var=0.8, gain=1.2, post=None, rest=None, lash=None, eyes=None, **adj):
-    ex = {'lash': lash if lash is not None else (1.2 if male < 0.5 else 1.0), 'eyes': eyes or ((1.3, 0.25) if male < 0.5 else (1.0, 0.15))}
+def H_(male, eth, seed, var=0.8, gain=1.2, post=None, rest=None, lash=None, eyes=None, calm=0.0, tuck=0.0, even=None, **adj):
+    """eyes: (top, bottom) of the visible opening in eyeball radii; by default a relaxed opening for the sex."""
+    fem = male < 0.5
+    ex = {'lash': lash if lash is not None else (1.1 if fem else 0.85), 'eyes': eyes or ((0.23, -0.37) if fem else (0.20, -0.36)),
+          'fit': 0.8 if eyes else 0.6, 'socket': 0.5 if fem else 0.6, 'calm': calm, 'tuck': tuck,
+          'even': even if even is not None else (0.4 if post else 0.8 if fem else 0.6)}
     if post: ex['post'] = post
     if rest: ex['rest'] = rest
     return (lambda: F(male, eth, seed, var, gain, **adj), ex)
@@ -128,10 +132,10 @@ def H_(male, eth, seed, var=0.8, gain=1.2, post=None, rest=None, lash=None, eyes
 
 # name: (coefficients fn, extras)
 HEADS = {
-    'neo':      H_(1, {'wh': 0.6, 'as': 0.4}, 11, 0.6, 1.3, width=-0.5, jaw=0.3, cheek=-1.0, cheekb=0.8, length=0.3, nosew=-0.4, chin=0.3, chinout=0.9, browh=-0.3, lips=0.2, lipout=-0.6, noseout=0.2),
-    'trinity':  H_(0, {'wh': 1}, 5, 0.6, 1.4, width=-0.5, jaw=-0.7, cheek=-1.0, cheekb=1.2, chinw=-0.6, nosew=-0.8, lips=0.6, eyeh=0.5, tilt=0.6, chinout=0.4, lash=1.3),
-    'morpheus': H_(1, {'bl': 1}, 7, 0.7, 1.3, width=0.6, jaw=0.8, chinw=0.5, neckw=1.0, browh=-0.5, browout=0.6, skullh=-0.3),
-    'smith':    H_(1, {'wh': 1}, 21, 0.6, 1.4, width=0.3, jaw=1.0, chinw=0.8, cheek=-1.0, cheekb=0.8, length=0.5, lips=-0.8, browh=-0.6, noseout=0.5, corner=-0.8, chinout=0.5),
+    'neo':      H_(1, {'wh': 0.6, 'as': 0.4}, 11, 0.6, 1.3, width=-0.5, jaw=0.3, cheek=-1.0, cheekb=0.8, length=0.3, nosew=-0.4, chin=0.3, chinout=0.9, browh=-0.3, lips=0.2, lipout=-0.6, noseout=0.2, eyes=(0.22, -0.36), calm=0.5, tuck=0.5, even=0.8),
+    'trinity':  H_(0, {'wh': 1}, 5, 0.6, 1.4, width=-0.5, jaw=-0.7, cheek=-1.0, cheekb=1.2, chinw=-0.6, nosew=-0.8, lips=0.6, eyeh=0.3, tilt=0.6, chinout=0.4, lash=1.1, eyes=(0.24, -0.36), calm=0.7, tuck=0.6, even=1.0),
+    'morpheus': H_(1, {'bl': 1}, 7, 0.7, 1.3, width=0.6, jaw=0.8, chinw=0.5, neckw=1.0, browh=-0.5, browout=0.6, skullh=-0.3, eyes=(0.19, -0.37), calm=1.0, tuck=0.5, even=1.0),
+    'smith':    H_(1, {'wh': 1}, 21, 0.6, 1.4, width=0.3, jaw=1.0, chinw=0.8, cheek=-1.0, cheekb=0.8, length=0.5, lips=-0.8, browh=-0.6, noseout=0.5, corner=-0.6, chinout=0.5, eyes=(0.20, -0.35), calm=0.4, tuck=0.4, even=0.6),
     'civ_m1':   H_(1, WH, 31, 1.0, 1.2),
     # agents
     'brown':    H_(1, WH, 44, 0.7, 1.3, width=0.7, jaw=1.2, chinw=1.0, length=-0.3, cheek=-0.3, nosew=0.4, browh=-0.8, lips=-0.6, corner=-0.6, neckw=0.6),
@@ -140,7 +144,7 @@ HEADS = {
     'cypher':   H_(1, {'wh': 0.7, 'me': 0.3}, 63, 0.8, 1.2, post=aged(0.4), width=0.3, jaw=0.4, chin=0.5, noseout=0.9, nosew=0.5, hump=0.6, skullh=0.5, browh=-0.5, eyeh=-0.4, ears=0.5, corner=0.3),
     'tank':     H_(1, {'bl': 0.5, 'as': 0.3, 'wh': 0.2}, 71, 0.7, 1.1, width=0.2, cheek=0.3, jaw=0.2, chin=-0.2, corner=0.8, browh=0.3, eyeh=0.2, length=-0.3),
     'dozer':    H_(1, {'bl': 0.7, 'as': 0.3}, 77, 0.7, 1.3, width=1.0, jaw=1.0, chinw=0.8, neckw=1.4, nosew=0.6, browh=-0.6, browout=0.6, cheek=0.2),
-    'mouse':    H_(0.9, WH, 84, 0.7, 1.1, width=-0.4, jaw=-0.6, chin=-0.4, cheek=0.4, length=-0.4, eyeh=0.5, tipup=0.6, corner=0.7, browh=0.4),
+    'mouse':    H_(0.9, WH, 84, 0.7, 1.1, width=-0.4, jaw=-0.6, chin=-0.4, cheek=0.4, length=-0.4, eyeh=0.1, tipup=0.5, corner=0.5, browh=0.1),
     'apoc':     H_(1, WH, 92, 0.7, 1.2, width=-0.6, length=0.9, jaw=0.4, cheek=-1.2, cheekb=1.0, nosel=0.6, noseout=0.5, browh=-0.5, lips=-0.3),
     'switch':   H_(0.15, WH, 101, 0.7, 1.2, width=-0.3, jaw=0.2, cheek=-1.2, cheekb=1.4, chinw=-0.3, nosew=-0.6, lips=0.1, eyeh=0.3, browh=0.5, length=0.3),
     # the Oracle's house
@@ -155,7 +159,7 @@ HEADS = {
     'dujour':   H_(0, WH, 162, 0.7, 1.3, width=0.0, jaw=-0.6, cheek=0.0, chinw=-0.6, lips=0.8, eyeh=0.7, tilt=0.5, nosew=-0.6, tipup=0.5, length=-0.3),
     'rhineheart': H_(1, WH, 170, 0.8, 1.3, post=aged(0.6), width=0.4, jowl=0.8, dblchin=0.6, cheek=0.3, noseout=0.6, browh=-0.6, lips=-0.6, corner=-0.8, eyeh=-0.3),
     'courier':  H_(1, {'wh': 0.6, 'me': 0.4}, 178, 0.9, 1.1, jaw=0.3, corner=-0.2),
-    'reddress': H_(0, WH, 185, 0.6, 1.4, rest={'lip_corner_puller': 0.2}, width=-0.4, jaw=-0.7, cheek=-0.6, cheekb=1.0, chinw=-0.6, nosew=-0.8, lips=0.9, eyeh=0.6, tilt=0.5),
+    'reddress': H_(0, WH, 185, 0.6, 1.4, rest={'lip_corner_puller': 0.12}, width=-0.2, jaw=-0.5, cheek=-0.2, cheekb=0.9, chinw=-0.4, nosew=-0.6, lips=0.7, eyeh=0.2, tilt=0.5, lash=1.15, eyes=(0.23, -0.35), calm=0.8, even=1.0),
     'lieutenant': H_(1, WH, 193, 0.8, 1.3, post=aged(0.6), width=0.9, jaw=1.0, jowl=1.0, dblchin=1.0, cheek=0.6, nosew=0.7, neckw=1.0, browh=-0.8, corner=-0.5),
     'bigcop':   H_(1, WH, 201, 0.8, 1.3, width=1.0, jaw=1.4, chinw=1.2, neckw=1.5, nosew=0.8, browout=1.0, browh=-0.8, skullw=0.5),
     'pilot':    H_(1, WH, 208, 0.8, 1.2, post=aged(0.3), width=0.2, jaw=0.5, noseout=0.4),
@@ -178,19 +182,67 @@ HEADS = {
 }
 
 
-def open_eyes(V, J, k=1.0, lift=0.18):
-    """The statistical mean has narrow, heavy-lidded eyes; widen the aperture a little."""
+def open_eyes(V, J, k=1.0):
+    """The statistical mean has narrow eyes; widen the opening a little."""
     H = gnm.head(); T = H.V; D = np.zeros_like(T)
     for sg, j in ((1, 2), (-1, 3)):
         c = H.J[j] + [0.001 * sg, -0.001, 0.012]; r = T - c
         w = np.exp(-((r / [0.02, 0.014, 0.03]) ** 2).sum(1)) * (sg * T[:, 0] > 0) * H.g('skin')
-        d = r * [0.16 * k, 0.08 * k, 0] * w[:, None]
+        d = r * [0.16 * k, 0.04 * k, 0] * w[:, None]
         # keep the lids on the eyeball
         P = V + d - J[j]; r0 = np.linalg.norm(V - J[j], axis=1); r1 = np.linalg.norm(P, axis=1)
         near = ss(0.022, 0.016, r0)
         d -= norm(P) * ((r1 - r0) * near)[:, None]
         D += d
-    return V + D + gnm.xr().xr({'upper_lid_raiser': lift}) * H.g('skin')[:, None]
+    return V + D
+
+
+@functools.lru_cache(None)
+def calm_mask():
+    """Under the eyes and down the sides of the nose, clear of the lids and the nostrils."""
+    H = gnm.head(); T = H.V.copy(); T[:, 0] = np.abs(T[:, 0])
+    m = np.maximum(shape.gauss(T, [0.032, 0.286, 0.112], [0.018, 0.010, 0.03]), shape.gauss(T, [0.016, 0.284, 0.12], [0.009, 0.018, 0.03]))
+    m = m * ss(0.004, 0.010, np.minimum(lids.edge_dist(1), lids.edge_dist(-1))) * ss(0.262, 0.272, T[:, 1]) * H.g('skin_exterior')
+    return np.clip(smooth(m, faces.head_adj(), 3) * 1.3, 0, 1)
+
+
+def calm(V, k):
+    """Ease the bags and creases some statistical faces carry around the eyes."""
+    A = faces.head_adj(); m = calm_mask()
+    S = smooth(V, A, 30, 0.6, mask=m)
+    return V + (S - V) * k
+
+
+def tuck(V, k):
+    """Lay the ears a little closer to the head."""
+    H = gnm.head(); A = faces.head_adj(); D = np.zeros_like(V)
+    for sg in (1, -1):
+        e = H.g('ears') & (H.V[:, 0] * sg > 0)
+        root = np.array([sg * 0.070, 0.272, 0.030])
+        w = smooth(e.astype(float), A, 4)
+        r = V - root; out = np.maximum(r[:, 0] * sg, 0)
+        D[:, 0] -= sg * out * 0.6 * k * w
+        D[:, 1:] -= r[:, 1:] * (0.12 * k * w)[:, None]
+    return V + D
+
+
+@functools.lru_cache(None)
+def even_mask():
+    """Broad skin of forehead, cheeks and skull, clear of lids, lips, nostrils and ears."""
+    from scipy.spatial import cKDTree
+    H = gnm.head(); V = H.V; A = lids.adj(); ext = H.g('skin_exterior')
+    far = lambda g: cKDTree(V[H.g(*g)]).query(V)[0]
+    T = V.copy(); T[:, 0] = np.abs(T[:, 0])
+    nose = np.clip(1.6 * shape.gauss(T, [0.0, 0.262, 0.135], [0.024, 0.014, 0.03]), 0, 1)
+    m = ss(0.006, 0.016, np.minimum(lids.edge_dist(1), lids.edge_dist(-1))) * ss(0.002, 0.012, far(('upper_lip', 'lower_lip'))) * ss(0.0, 0.01, far(('ears',)))
+    m = m * (1 - nose) * (1 - 0.5 * smooth(H.g('nose_region').astype(float), A, 6)) * ext
+    return smooth(m, A, 4) * ext
+
+
+def shading_normals(V, k=0.6):
+    """Normals of the full head with the small lumps of the statistical shape evened out, which would break up highlights."""
+    N = vnormals(V, lids.skin_tris())
+    return norm(lerp(N, norm(smooth(N, lids.adj(), 16, 0.5, mask=even_mask())), k))
 
 
 def make_head(name):
@@ -201,28 +253,15 @@ def make_head(name):
     sh = (H.V[k] - V[k]).mean(0); sh[0] = 0
     V = V + sh; J = J + sh
     if 'post' in ex: V, J = ex['post'](V, J)
-    V = open_eyes(V, J, *ex.get('eyes', (1.0, 0.18)))
+    if ex['calm']: V = calm(V, ex['calm'])
+    if ex['tuck']: V = tuck(V, ex['tuck'])
+    V = open_eyes(V, J, 1.1 if ex['socket'] < 0.7 else 0.9)
+    V = lids.socket(V, J, ex['socket'])
     if 'rest' in ex: V = V + gnm.xr().xr(ex['rest'])
-    out = dict(V=V, J=J, lash=ex.get('lash', 1.0), meta=ex.get('meta', {}))
-    out['blink'] = blink_fix(V, J)
-    return out
-
-
-def blink_fix(V, J):
-    """Per-identity correction so the shared blink closes these lids exactly."""
-    H = gnm.head(); D = faces.morphs()['blink']; A = faces.head_adj()
-    fix = np.zeros_like(V); w = np.zeros(len(V))
-    for sg in (1, -1):
-        u, l = faces.lid_rings(sg)
-        def gap(P):
-            o = np.argsort(P[l, 0]); return P[u, 1] - np.interp(P[u, 0], P[l][o, 0], P[l][o, 1])
-        err = gap(V + D) - gap(H.V + D)
-        fix[u, 1] = -err; w[u] = 1; w[l] = 1
-    from scipy import sparse
-    from scipy.sparse.linalg import spsolve
-    L = sparse.diags(np.asarray(A.sum(1)).ravel()) - A
-    near = (np.linalg.norm(D, axis=1) > 1e-4).astype(float)
-    wt = w * 10 + (1 - near) * 1.0 + 0.02
-    y = spsolve((sparse.diags(wt) + 2.0 * L).tocsc(), wt * fix[:, 1])
-    out = np.zeros_like(V); out[:, 1] = y * H.g('skin')
+    own = (lids.opening(V, J[2], 1) + lids.opening(V, J[3], -1)) / 2
+    top, bot = lerp(own[2:], np.array(ex['eyes']), ex['fit'])
+    V = lids.fit_opening(V, J, top, bot)
+    op = [lids.opening(V, J[2], 1), lids.opening(V, J[3], -1)]
+    out = dict(V=V, J=J, N=shading_normals(V, ex['even']), lash=ex.get('lash', 1.0), meta={**ex.get('meta', {}), 'lids': r4(op, 3)})
+    out['blink'] = lids.close(V, J, gnm.xr().xr({'eyes_closed': 1.0})) - faces.morphs()['blink']
     return out
