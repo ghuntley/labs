@@ -1,0 +1,76 @@
+# 2 | The Horse and Groom | Six pints of bitter, and the finest drink in existence.
+
+== pub | Six pints of bitter
+set pub
+music pub
+play arthur door
+cast ford door2
+cast barman bar
+cast punter=regular stool sit
+talk
+! guide Alcohol
+0 narr:flat/dry, dull encyclopaedia reading | Alcohol, says the Encyclopaedia Galactica, is a clear liquid produced by fermenting sugars, with an intoxicating effect on certain life forms.
+1 guide:cheery/bright and conspiratorial | The Guide has a different view. The finest drink in all existence is the Pan Galactic Gargle Blaster.
+2 guide:joke/relishing the description | Drinking one is much like having your brain knocked out by a slice of lemon wrapped around a large gold brick.
+3-4 guide:explain/helpful, with a wink | We list where the best are served, what they cost, which charities will help you recover, and how to mix your own.
+end
+game mix gargle | Mix a Pan Galactic Gargle Blaster
+pages 5-13
+cfg {"theme":"cocktail","label":"Pour","rounds":[{"name":"The base","need":["Ol' Janx Spirit","Santraginean sea water","Arcturan Mega-gin"],"decoy":["Lukewarm tea","Tap water"]},{"name":"The body","need":["Fallian marsh gas","Qualactin Hypermint","Suntiger tooth"],"decoy":["Lemonade","Custard"]},{"name":"The finish","need":["Zamphuor","An olive"],"decoy":["A cocktail umbrella","Gravy"]}]}
+tip Follow the Guide's recipe, one ingredient at a time.
+cue 0.0 5-6 guide:explain/savouring a recipe | Begin with a whole bottle of Old Janx Spirit. Add one measure from the seas of Santraginus Five. [rapturous] Oh, that sea water! Oh, those fish!
+cue 0.1 7 guide:explain | Melt in three cubes of Arcturan Mega-gin, well iced, or you'll lose the benzine.
+cue 0.38 8 guide:tender/mock reverence | Bubble four litres of Fallian marsh gas through it, in memory of all the happy hikers who perished of pleasure in those marshes.
+cue 0.45 9 guide:awe1/hushed and mysterious | Over a silver spoon, float some Qualactin Hypermint extract, sweet and mystic.
+cue 0.55 10 guide:epic1 | Drop in the tooth of an Algolian Suntiger, and watch its fire spread through the glass.
+cue 0.76 11-13 guide:deadpan/clipped, then a cautious whisper | Dust with Zamphuor. // Drop in an olive. [hushed warning] Now drink. With extreme caution.
+end
+talk
+14 narr:deadpan | The Guide sells considerably better than the Encyclopaedia Galactica.
+! move ford counter2
+! go arthur counter
+15 ford:urgent1/brisk and matter-of-fact | Six pints of bitter, please. And be quick. The world's about to end.
+16 narr:wry | The barman, a dignified old gentleman who deserved better, pushed his glasses up his nose.
+~ 17 barman:deadpan/unflappable, dry courtesy | Is that so, sir? Lovely weather for it.
+! sfx pour
+18-19 barman:polite | Watching the match this afternoon, then?
+20-21 ford:flat/distracted | No. No point.
+22 barman:joke1 | Foregone conclusion, is it? Arsenal haven't a hope?
+23 ford:tell/patiently factual | No, no. It's just that the world is ending.
+24 barman:wry/bone dry | So you mentioned, sir. Lucky escape for Arsenal.
+25-26 ford:surprise1/genuinely puzzled | No. // Not really.
+27 barman:weary1 | {sigh} There we are, sir. Six pints.
+28-29 narr:joke | Arthur offered the room a feeble smile. Nobody had heard a thing, and nobody knew why he was smiling at them.
+30 punter:hope/tipsy, hopeful chuckle | {chuckle} Six pints for two? Need a hand with those, mate?
+> 31 ford:cold | Hands off. They're ours.
+32 ford:breezy | Keep the change.
+33 barman:surprise | From a fiver? Why, thank you, sir.
+34-35 ford:deadpan | You've got ten minutes to spend it.
+! move barman away
+36 arthur:annoyed/strained politeness | Ford, would you kindly tell me what on earth is going on?
+end
+game rhythm pints | Get through three pints
+pages 37-45
+cfg {"bpm":84,"beats":18,"mode":"on","label":"Drink","lose":"You fell behind"}
+tip Tap on the beat to keep pace with Ford.
+cue 0.0 37 ford:firm1 | Drink up. You've three pints to finish.
+cue 0.2 38 arthur:shock | Three pints? At lunchtime?
+cue 0.4 39 ford:think/mock-profound | Time is an illusion. Lunchtime doubly so.
+cue 0.65 40 arthur:sarcastic | Very profound. You ought to send that to the Reader's Digest.
+cue 0.85 42-45 ford:deadpan | Muscle relaxant. You'll need it.
+end
+talk
+46-47 arthur:weary/staring into his glass, bewildered | Have I offended somebody? Or was everything always this mad and I was too preoccupied to see it?
+48 ford:sincere1 | All right. How long have we known each other?
+49 arthur:think | Five years? Six? Most of it made a sort of sense at the time.
+50 ford:tell/carefully casual | And how would you take it if I told you I'm not from Guildford at all, but from a little planet somewhere near Betelgeuse?
+? How does Arthur take it?
+* Is that the sort of thing you're likely to say?
+51-52 arthur:doubt1/shrugging, unbothered | I don't know. Why? Is that the kind of thing you're likely to say?
+* Guildford always did seem unlikely.
+52 arthur:wry | Well, I always thought Guildford was a bit of a stretch.
+end?
+53-56 ford:weary1/giving up, then flatly factual | {sigh} Drink up. // The world's about to end.
+57 narr:deadpan | Arthur smiled weakly at the pub once more. The pub frowned back.
+~ 58 arthur:gloom/muttering gloomily into his beer | This must be Thursday. // I never could get the hang of Thursdays.
+end

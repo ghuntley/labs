@@ -27,6 +27,7 @@ import { templeos } from './templeos.mjs';
 import { endersGame } from './enders-game.mjs';
 import { wrinkleInTime } from './wrinkle-in-time.mjs';
 import { tombOfAnnihilation } from './tomb-of-annihilation.mjs';
+import { hitchhikersGuide } from './hitchhikers-guide.mjs';
 import { neuromancer } from './neuromancer.mjs';
 import { recursion } from './recursion.mjs';
 import { hammersSlammers } from './hammers-slammers.mjs';
@@ -729,6 +730,7 @@ export const registry = new Map([
   ['enders-game', endersGame(exact, integer)],
   ['wrinkle-in-time', wrinkleInTime(exact, integer)],
   ['tomb-of-annihilation', tombOfAnnihilation(exact, integer)],
+  ['hitchhikers-guide', hitchhikersGuide(exact, integer)],
   ['neuromancer', neuromancer(exact, integer)],
   ['recursion', recursion(exact, integer)],
   ['hammers-slammers', hammersSlammers(exact, integer)],

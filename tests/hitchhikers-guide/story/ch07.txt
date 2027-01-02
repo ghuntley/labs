@@ -1,0 +1,182 @@
+# 7 | Vogon Poetry | The third worst poetry in the universe, and a one-way trip to airlock three.
+
+== poetry | Poetry Appreciation
+set vogon poetry
+music vogon
+play arthur chair1 sit
+cast ford chair2 sit
+cast jeltz podium
+talk
+0 narr:deadpan/scholarly | Vogon poetry is, naturally, the third worst in the universe.
+1 narr:disgust/relishing the tale | Second worst belongs to the Azgoths of Kria. A single ode by their Poet Master Grunthos once laid out half his audience, and his own insides eventually intervened to stop the encore.
+2 narr:deadpan | The very worst perished with its author, of Greenbridge, Essex, along with the rest of the Earth.
+3 jeltz:smug/slow, satisfied rumble | {chuckle} A good therapeutic yell. Now I feel ready for a little callousness.
+4-5 narr:explain/mock-technical | The prisoners were strapped into Poetry Appreciation Chairs, wired to imagery intensifiers, rhythmic modulators and simile dumpers, lest a single nuance escape them.
+6 arthur:nervous/trembling | I have a feeling I'm not going to enjoy this.
+end
+game rhythm verse | Endure the poem
+pages 7-14
+cfg {"bpm":92,"beats":24,"mode":"off","label":"Brace","lose":"The imagery overwhelmed you"}
+tip Brace yourself between the beats of the Vogon verse.
+cue 0.0 7-8 jeltz:pompous/ghastly, overwrought recitation | O squelching blunderwump of mine, // thy gurglings unto me...
+cue 0.25 9-10 ford:pain3/crying out in agony | Argh! Make it stop!
+cue 0.35 11 jeltz:pompous3/rising, impassioned | Are as the flobbled wimblegrunts upon a festering tree!
+cue 0.55 12 jeltz:epic3/shrieking melodrama | Come, wamble me with crunkled splodge, and gronk me through and through, or I shall smite thy wobbly bits with my great bludgeon-gloop!
+cue 0.9 13-14 ford:pain/final groan, collapsing | {groan} No more.
+end
+talk
+15 jeltz:menace/melodramatic | Earthlings, choose. Suffocate in the void, or // praise my verse!
+16-17 ford:pain1 | {groan} Oh, my head.
+~ 18 arthur:cheery/brightly, out of nowhere | Actually, I rather liked it.
+19-21 jeltz:surprise/astonished | Oh. // Good.
+end
+game quiz critique | Critique the poem
+pages 22-30
+cfg {"time":16,"lose":"The captain was unconvinced"}
+ask 21 jeltz:curious/suspicious | You liked it? What, precisely?
++ The metaphysical imagery
+= 22-24 arthur:bluff/earnest literary critic | Oh yes. Some of the metaphysical imagery was really most effective.
+= jeltz:curious/flattered | Indeed? Do go on.
+- The way it ended
+= 21 jeltz:angry1 | The ending? Explain yourself!
+- Nothing at all, honestly
+= 21 ford:whisper | Wrong answer, Arthur!
+ask 25 jeltz:pompous1 | And the rhythm?
++ Interesting counterpoint
+= 25 arthur:bluff/starting to flounder | Fascinating rhythmic devices, which seemed to counterpoint the, er, the...
+= > 26 ford:bluff3/leaping in | Counterpoint the absurdity of the hidden symbolism of the, er...
+- It had a rhythm?
+= 25 jeltz:menace | Careful, Earthling.
+ask 27 arthur:bluff/floundering | Of the humanity of the...
++ Vogonity
+= 28 ford:whisper/urgent correction | Vogonity!
+= 29 arthur:bluff/recovering, building to a grand crescendo | Vogonity, forgive me, of the author's tender heart, which by means of the verse manages to elevate the one thing, rise above the next, and reconcile the essential contradictions of the third!
+- Humanity, definitely
+= 28 jeltz:disgust | Humanity? How dare you.
+ask 29 arthur:flustered/running out of steam | And one is left with a profound insight into, into, er...
++ Whatever the poem was about!
+= 30 ford:excited3/triumphant shout | Into whatever it was the poem was about! [whispering aside] Nicely done, Arthur.
+- Plumbing?
+= 30 jeltz:cold | Plumbing.
+end
+talk
+31-32 jeltz:cold/slow and dangerous | So. You are saying I write poetry because beneath this cruel, callous, heartless exterior, I simply want to be loved. // Is that it?
+33 ford:nervous/nervous laugh | {chuckle} Well, yes. Don't we all, deep down?
+34-35 jeltz:scorn3 | Wrong. I write poetry to throw my cruel, callous, heartless exterior into sharp relief. [bellowing] Guard! Airlock number three! Throw them out!
+> 36 ford:shock | What?
+! show guard=vogon hatch
+! go guard near
+37-38 ford:plead | You can't throw us into space! We're writing a book!
+39 guard:angry/bellowing by rote | Resistance is useless!
+40-42 arthur:hysterical | I can't die now! I've still got a headache! I'll arrive in heaven all cross and won't enjoy it a bit!
+! hide arthur
+! hide ford
+! hide guard
+! sfx slam
+43-44 jeltz:think/musing to himself | Hmm. Counterpoint the absurdity of the hidden symbolism.
+~ 45 jeltz:cold | Death's too good for them.
+end
+
+== corridor | Resistance is useless
+set vcorr
+music vogon
+play ford start
+cast arthur start2
+cast guard=vogon lead0
+lead guard c1 c2
+follow arthur
+talk
+46-47 arthur:sarcastic/struggling | Oh, splendid. Absolutely wonderful. Unhand me, you great lump!
+48-49 ford:bluff1/unconvincing | Don't worry. I'll think of something.
+50 guard:angry | Resistance is useless!
+51 ford:annoyed | Stop saying that! How's anyone meant to keep a positive mental attitude?
+end
+explore Follow the guard toward the airlock
+go c1 | Along the corridor
+52 arthur:indignant/ranting breathlessly | Positive attitude? Nobody blew up your planet this morning! I had a quiet day planned. Some reading. Grooming the dog. It isn't even teatime and aliens are chucking me out of a spaceship!
+53 ford:firm | Just stop panicking.
+54 arthur:hysterical1/indignant correction | Who's panicking? This is merely culture shock. Wait till I've found my bearings. // Then I'll start panicking.
+55-58 guard:angry | Resistance is useless!
+> ford:annoyed3 | Oh, give it a rest!
+done
+go c2 | Try another approach
+59-60 ford:curious/sudden, conversational | Tell me. Do you actually enjoy this sort of thing?
+61-62 guard:baffled/slow and booming | Enjoy? What d'you mean?
+done
+end
+game quiz counsel | Counsel the guard
+pages 63-86
+cfg {"soft":true}
+ask 62 guard:baffled | What d'you mean, enjoy?
++ Does it give you a satisfying life?
+= 63 ford:warm/gentle counsellor | Stomping about, shouting, shoving people out of spaceships. Does it fulfil you?
+= ~ 64 guard:think/long, slow deliberation | Well. // The hours are good.
+= > 65 ford:deadpan | They'd have to be.
+- Your captain is an idiot.
+= 62 guard:angry | Resistance is useless!
+ask 66-67 arthur:whisper/amazed | Ford, what are you doing?
++ Taking an interest.
+= 68 ford:whisper | Just taking an interest in the world around me, all right?
+- No idea whatsoever.
+= 68 arthur:weary | Marvellous.
+ask 69-70 guard:think/ponderous | But now you mention it, most of the minutes are pretty rotten. Except some of the shouting. I like the shouting.
++ Then why do it?
+= 71 ford:explain/slowly and patiently | So why do it? The uniform? The leather? Or does the mindless tedium appeal to you?
+= 72 guard:think | Dunno. My aunt said it was a good career. The uniform. The low-slung holster. The mindless tedium.
+- Shout louder, then.
+= 70 guard:angry3 | Resistance is useless!
+ask 73-80 guard:sad1/slowly dawning | Putting it like that, I suppose it is a bit sad.
++ And he doesn't even know why!
+= 75-77 ford:sincere/mock sympathy | Poor lad. His whole life spent throwing people off ships.
+= > 76 guard:tell/helpfully | And shouting.
+= 77 ford:warm | And shouting, of course.
+- Mine's worse.
+= 78 arthur:pain1 | {groan} Oh, my head.
+ask 81-82 guard:doubt | So what's the alternative?
++ Stop doing it!
+= 83 ford:cheery/brightly but slowly | Well, stop doing it, obviously! Tell them you're finished!
+= 84 guard:doubt/long rumbling doubt | Erm. Doesn't sound that great to me.
+- Become a poet.
+= 84 guard:disgust | Urgh. No.
+end
+talk
+85-88 guard:resolve1/touched but decided | No, I reckon I'll pop you in the airlock and get on with some other shouting I've got lined up.
+! move guard c3
+89-92 ford:plead/desperate | Wait! There's music! And art! I haven't told you about those!
+93 guard:explain/earnest and slow | See, if I stick at it I could make Senior Shouting Officer. Not many openings for non-shouting officers.
+94-95 guard:warm/sincerely grateful | Thanks for taking an interest, though. Bye now.
+! sfx thud
+! sfx fifth
+96-97 ford:hysterical/frantic and desperate | Listen! Beethoven's Fifth! Doesn't that stir something in you?
+~ 98 guard:deadpan | Can't say it does. I'll pass it on to my auntie, though.
+! sfx slam
+end
+
+== airlock | Airlock number three
+set airlock
+music gloom
+play arthur floor lie
+cast ford wall
+talk
+99-101 ford:wry/slumping | Potentially a bright lad, I thought.
+102-103 arthur:weary | We're trapped, aren't we?
+104 ford:flat | We're trapped.
+105 arthur:sarcastic | Didn't you think of something? Perhaps you thought of it and didn't notice.
+106-107 ford:tell/hopeful, then flat | Oh, I thought of something. Unfortunately it involved being on the other side of that hatch.
+108-111 arthur:hope1 | Good idea, was it?
+ford:proud1 | Very neat. Hadn't worked out the details.
+112 arthur:nervous | So what happens now?
+113 ford:explain/breezily clinical | That hatch opens and we shoot out into space and suffocate. With a lungful of air you might last thirty seconds.
+114 arthur:grim | So that's it. We're going to die.
+115 ford:grim | Yes. [sudden excitement] Except, no! Wait! What's this switch?
+> 116 arthur:hope3 | What? Where?
+~ 117-118 ford:deadpan | Only joking. We're going to die after all.
+119 arthur:think/wistful reflection | Funny. Locked in an alien airlock beside someone from Betelgeuse, I find myself wishing I'd paid attention to my mother's advice.
+120 ford:curious | Why? What did she say?
+~ 121 arthur:deadpan | I don't know. I didn't listen.
+122 ford:flat | Oh.
+123 think:gloom | Nelson's Column gone. All that remains is me and the words Mostly Harmless. And only yesterday things seemed to be going so well.
+! sfx hiss
+124-125 narr:tense | A motor whirred. A hiss swelled to a roar, and the two of them popped out into the black like corks from a toy gun.
+! fx flash
+end

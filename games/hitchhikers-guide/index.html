@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>The Hitchhiker’s Guide to the Galaxy</title>
+<meta name="description" content="Play the whole of Douglas Adams’s The Hitchhiker’s Guide to the Galaxy with a full cast of voices. Escape the Earth, endure Vogon poetry and steal the Heart of Gold, alone or with other hitchhikers.">
+<meta name="theme-color" content="#07120f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="format-detection" content="telephone=no">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="modulepreload" href="../skyspine/vendor/three.module.min.js">
+<link rel="preload" href="assets/fonts/display.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css?v=eba049c9">
+<link rel="stylesheet" href="../touch-lock.css">
+<script data-cfasync="false" type="importmap">{"imports":{
+"./js/anim.js":"./js/anim.js?v=fcf1eab0",
+"./js/audio.js":"./js/audio.js?v=48d05086",
+"./js/bot.js":"./js/bot.js?v=3ac332cf",
+"./js/campaign.js":"./js/campaign.js?v=16ee9b1c",
+"./js/cast.js":"./js/cast.js?v=e30f65a0",
+"./js/courses.js":"./js/courses.js?v=da4a6a52",
+"./js/edges.js":"./js/edges.js?v=24dbfd1a",
+"./js/engines.js":"./js/engines.js?v=a9c95a24",
+"./js/gfx/actors.js":"./js/gfx/actors.js?v=a7a79c8c",
+"./js/gfx/assets.js":"./js/gfx/assets.js?v=9701e60b",
+"./js/gfx/baked.js":"./js/gfx/baked.js?v=017d5dd5",
+"./js/gfx/dress.js":"./js/gfx/dress.js?v=643a17eb",
+"./js/gfx/fx.js":"./js/gfx/fx.js?v=2741e39f",
+"./js/gfx/glsl.js":"./js/gfx/glsl.js?v=957be4c8",
+"./js/gfx/ground.js":"./js/gfx/ground.js?v=26cb6042",
+"./js/gfx/kit.js":"./js/gfx/kit.js?v=4850e4ad",
+"./js/gfx/materials.js":"./js/gfx/materials.js?v=447209f2",
+"./js/gfx/post.js":"./js/gfx/post.js?v=69f719bb",
+"./js/gfx/renderer.js":"./js/gfx/renderer.js?v=437d196a",
+"./js/gfx/scenery.js":"./js/gfx/scenery.js?v=48cfd72d",
+"./js/gfx/shapes.js":"./js/gfx/shapes.js?v=c94415df",
+"./js/gfx/sky.js":"./js/gfx/sky.js?v=1d0b3318",
+"./js/gfx/spells.js":"./js/gfx/spells.js?v=2d5e92cd",
+"./js/gfx/three.js":"./js/gfx/three.js?v=730c7ba1",
+"./js/hud.js":"./js/hud.js?v=b503725f",
+"./js/input.js":"./js/input.js?v=b38754bd",
+"./js/live.js":"./js/live.js?v=f26ea05a",
+"./js/looks.js":"./js/looks.js?v=d4787a41",
+"./js/main.js":"./js/main.js?v=2f03d8a3",
+"./js/math.js":"./js/math.js?v=3b0bd3fa",
+"./js/net.js":"./js/net.js?v=a94c70b5",
+"./js/pack.js":"./js/pack.js?v=07af6a1a",
+"./js/places.js":"./js/places.js?v=bc3f87e4",
+"./js/sim.js":"./js/sim.js?v=73403da3",
+"./js/tracks.js":"./js/tracks.js?v=29b0f7f1",
+"./js/trailer.js":"./js/trailer.js?v=7ba83b16",
+"./js/tuning.js":"./js/tuning.js?v=c68bdf0d",
+"./js/util.js":"./js/util.js?v=c5a731b5",
+"./js/view.js":"./js/view.js?v=d43d7a3f",
+"./js/voice.js":"./js/voice.js?v=6a0964e8",
+"./js/world.js":"./js/world.js?v=a808b3e0",
+"./story/ch0.js":"./story/ch0.js?v=b83a223b",
+"./story/ch1.js":"./story/ch1.js?v=1048d67c",
+"./story/ch10.js":"./story/ch10.js?v=f709710b",
+"./story/ch11.js":"./story/ch11.js?v=8b0b3ad8",
+"./story/ch12.js":"./story/ch12.js?v=42b8f0ea",
+"./story/ch13.js":"./story/ch13.js?v=203b677f",
+"./story/ch14.js":"./story/ch14.js?v=8e081c09",
+"./story/ch15.js":"./story/ch15.js?v=c88c8096",
+"./story/ch16.js":"./story/ch16.js?v=ee151ccd",
+"./story/ch17.js":"./story/ch17.js?v=b3e10d14",
+"./story/ch18.js":"./story/ch18.js?v=2da13987",
+"./story/ch19.js":"./story/ch19.js?v=fc188f29",
+"./story/ch2.js":"./story/ch2.js?v=a64fc202",
+"./story/ch20.js":"./story/ch20.js?v=f9b76ab2",
+"./story/ch21.js":"./story/ch21.js?v=758a1346",
+"./story/ch22.js":"./story/ch22.js?v=6f3fbd73",
+"./story/ch23.js":"./story/ch23.js?v=1f75dd29",
+"./story/ch24.js":"./story/ch24.js?v=8d59206e",
+"./story/ch25.js":"./story/ch25.js?v=131376e0",
+"./story/ch26.js":"./story/ch26.js?v=4db96173",
+"./story/ch27.js":"./story/ch27.js?v=c86ec0ab",
+"./story/ch28.js":"./story/ch28.js?v=fb8b498b",
+"./story/ch29.js":"./story/ch29.js?v=ac773e65",
+"./story/ch3.js":"./story/ch3.js?v=4899219f",
+"./story/ch30.js":"./story/ch30.js?v=5df3b871",
+"./story/ch31.js":"./story/ch31.js?v=2db9384d",
+"./story/ch32.js":"./story/ch32.js?v=e7794462",
+"./story/ch33.js":"./story/ch33.js?v=4f4184c9",
+"./story/ch34.js":"./story/ch34.js?v=379e62b4",
+"./story/ch35.js":"./story/ch35.js?v=050b260e",
+"./story/ch4.js":"./story/ch4.js?v=3e27e525",
+"./story/ch5.js":"./story/ch5.js?v=dc0818a8",
+"./story/ch6.js":"./story/ch6.js?v=229c75f2",
+"./story/ch7.js":"./story/ch7.js?v=d38a8801",
+"./story/ch8.js":"./story/ch8.js?v=5ea9e49c",
+"./story/ch9.js":"./story/ch9.js?v=45e18096",
+"./story/index.js":"./story/index.js?v=9619cbdf"
+}}</script>
+<script data-cfasync="false" type="module" src="../touch-lock.js"></script>
+<script data-cfasync="false" type="module" src="js/main.js?v=2f03d8a3"></script>
+</head>
+<body data-screen="loading">
+<div id="game">
+  <canvas id="scene" aria-label="Game view"></canvas>
+  <canvas id="marks" aria-hidden="true"></canvas>
+
+  <div id="hud" hidden>
+    <div id="stage" data-game-controls hidden><div id="stagepad"><span id="stagelabel"></span></div></div>
+    <div id="left">
+      <section id="tl">
+        <div id="chapter" class="lbl"></div>
+        <div id="scenename"></div>
+        <div id="goal"></div>
+        <div class="bar"><i id="goalbar"></i></div>
+        <div id="goalcount"></div>
+        <div id="target"></div>
+      </section>
+      <section id="vitals" hidden>
+        <div id="lives" aria-label="Lives"></div>
+      </section>
+      <div id="banner"><div id="bkicker" class="lbl"></div><div id="btitle"></div><div id="bsub"></div></div>
+      <div id="hint"></div>
+      <div id="caption" aria-live="polite"></div>
+      <div id="notes"></div>
+    </div>
+    <section id="tr">
+      <div class="row">
+        <span id="net" class="pill">Solo</span>
+        <button id="journalbtn" class="icon" aria-label="Journal" title="Journal (Tab)"><svg viewBox="0 0 24 24"><path d="M5 3h12a2 2 0 0 1 2 2v16H7a2 2 0 0 1-2-2zm2 2v12h10V5zm2 2h6v2H9zm0 4h6v2H9z"/></svg></button>
+        <button id="pause" class="icon" aria-label="Pause" title="Pause (Esc)"><svg viewBox="0 0 24 24"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg></button>
+      </div>
+      <div id="score">0</div>
+      <div id="party" hidden>
+        <div class="lbl" id="partylabel">Improbability drive</div>
+        <div class="bar light"><i id="lightbar"></i></div>
+        <ol id="roster" aria-label="Fellow hitchhikers"></ol>
+        <button id="give" hidden>Share a towel</button>
+      </div>
+      <div id="feed" aria-live="polite"></div>
+    </section>
+    <div id="top">
+      <div id="warn" role="alert"></div>
+      <div id="word"></div>
+    </div>
+    <div id="dock">
+      <div id="bark" aria-live="polite"><b id="barkwho"></b><span id="barktext"></span></div>
+      <div id="meterbox" hidden><div id="judge"></div><canvas id="meter" aria-hidden="true"></canvas></div>
+      <button id="prompt" hidden><kbd id="promptkey">E</kbd><span id="prompttext"></span></button>
+    </div>
+
+    <section id="quiz" class="side" hidden>
+      <div id="quizbox" class="scroll">
+        <div id="quizwho" class="who"></div>
+        <p id="quiztext"></p>
+        <div class="bar" id="quiztime"><i id="quizbar"></i></div>
+        <div id="answers" class="choices"></div>
+      </div>
+    </section>
+
+    <section id="fold" class="side" hidden>
+      <div id="foldbox">
+        <div id="foldends"><span id="foldfrom"></span><span id="foldto"></span></div>
+        <div id="foldwrap"><i id="foldin"></i><div id="grid"></div><i id="foldout"></i></div>
+        <div id="mixwrap" class="scroll">
+          <div id="mixname"></div>
+          <ol id="recipe" aria-label="Order"></ol>
+          <div class="bar" id="mixtime"><i id="mixbar"></i></div>
+          <div id="mixitems" class="choices"></div>
+        </div>
+        <div id="dialwrap" data-game-controls><canvas id="dial" aria-label="Turn the rings to line them up"></canvas></div>
+        <div class="row" id="foldbar"><button id="undo">Undo</button><button id="foldhelp">Hint</button></div>
+      </div>
+    </section>
+
+    <section id="talk" hidden aria-live="polite">
+      <div id="talkbox">
+        <div id="said"><div id="talkwho" class="who"></div>
+        <p id="talktext"></p></div>
+        <div id="choices" class="choices"></div>
+        <div id="talkbar">
+          <button id="autobtn" aria-pressed="true">Auto</button>
+          <button id="skiptalk">Skip</button>
+          <button id="next" class="primary">Continue</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="result" hidden>
+      <div class="panel scroll">
+        <div class="lbl" id="rkicker"></div>
+        <h2 id="rtitle"></h2>
+        <div id="rscore">0</div>
+        <dl id="rstats"></dl>
+        <div id="rnext"></div>
+        <div class="row"><button id="rgo" class="primary">Continue</button><button id="ralt" hidden>Skip this</button><button id="rquit">Chapters</button></div>
+      </div>
+    </section>
+  </div>
+
+  <div id="touch" data-game-controls hidden>
+    <div id="lookzone"></div>
+    <div id="stickzone"><div id="stick" aria-label="Move"><i></i></div></div>
+    <div id="pads"><button data-act="act" id="t-act" aria-pressed="false"><span>Act</span></button></div>
+  </div>
+
+  <main id="title" class="screen" hidden>
+    <div class="brand">
+      <div class="kicker">After the novel by Douglas Adams</div>
+      <h1>The Hitchhiker’s Guide <em>to the Galaxy</em></h1>
+      <div class="tag">One Thursday the Earth was demolished to make way for a bypass. Bring a towel.</div>
+      <div class="panic">DON’T PANIC</div>
+    </div>
+    <nav class="menu" aria-label="Main menu">
+      <button id="play" class="primary"><b id="playlabel">Hitch a lift</b><small id="playsub"></small></button>
+      <button id="chapters"><b>Chapters</b><small id="chapsub"></small></button>
+      <div class="seg" role="radiogroup" aria-label="Company">
+        <button id="m-live" role="radio" aria-checked="true">Shared galaxy</button>
+        <button id="m-solo" role="radio" aria-checked="false">Hitch alone</button>
+      </div>
+      <div class="row"><button id="journal">Journal</button><button id="settings">Settings</button><button id="help">How to play</button></div>
+      <span id="host"></span>
+    </nav>
+    <footer><span id="record"></span><span id="credit">Fully voiced · Built with Fish Audio</span></footer>
+  </main>
+
+  <section id="select" class="screen" hidden aria-label="Chapters">
+    <header><button id="back" class="icon" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 4l-8 8 8 8 1.5-1.5L10 12l6.5-6.5z"/></svg></button><h2>Chapters</h2><span id="selcount" class="lbl"></span></header>
+    <div id="selbody">
+      <ol id="chaplist" class="scroll"></ol>
+      <div id="chapdetail">
+        <div id="chaphead"><div class="lbl" id="chapkicker"></div><h3 id="chaptitle"></h3><p id="chapwho"></p></div>
+        <ol id="scenelist" class="scroll"></ol>
+      </div>
+    </div>
+  </section>
+
+  <section id="pausemenu" class="screen modal" hidden aria-label="Paused">
+    <div class="panel scroll">
+      <div class="lbl" id="pausekicker"></div>
+      <h2>Paused</h2>
+      <p id="pausenote"></p>
+      <nav class="menu">
+        <button id="resume" class="primary"><b>Resume</b></button>
+        <label class="opt quick"><span>Voice volume</span><input type="range" id="qvoice" min="0" max="1" step="0.05"></label>
+        <div class="row"><button id="restart">Restart</button><button id="skipscene">Skip scene</button></div>
+        <button id="skipgame" hidden>Skip this challenge</button>
+        <div class="row"><button id="journal2">Journal</button><button id="settings2">Settings</button><button id="help2">How to play</button></div>
+        <div id="follow"></div>
+        <div class="row"><button id="tochapters">Chapters</button><button id="quit">Main menu</button></div>
+      </nav>
+    </div>
+  </section>
+
+  <section id="ending" class="screen modal" hidden aria-label="The end">
+    <div class="panel scroll">
+      <div class="lbl">The end, for now</div>
+      <h2>Where shall we have lunch?</h2>
+      <p>Arthur has lost his planet, found out what it was for, and kept his dressing gown. The Heart of Gold sets off in search of somewhere to eat.</p>
+      <dl id="estats"></dl>
+      <nav class="menu"><button id="ehome" class="primary"><b>Return</b></button><button id="ejournal"><b>Read the journal</b></button></nav>
+    </div>
+  </section>
+
+  <dialog id="dlg-journal" aria-labelledby="h-journal">
+    <header><h2 id="h-journal">Journal</h2><select id="jchap" aria-label="Chapter"></select><button class="close" data-close aria-label="Close">✕</button></header>
+    <div class="scroll" id="jbody"></div>
+  </dialog>
+
+  <dialog id="dlg-settings" aria-labelledby="h-settings">
+    <header><h2 id="h-settings">Settings</h2><button class="close" data-close aria-label="Close">✕</button></header>
+    <div class="scroll" id="opts"></div>
+  </dialog>
+
+  <dialog id="dlg-help" aria-labelledby="h-help">
+    <header><h2 id="h-help">How to play</h2><button class="close" data-close aria-label="Close">✕</button></header>
+    <div class="scroll help">
+      <table id="helptable"></table>
+      <h3>On the road</h3>
+      <ul>
+        <li><b>Listen.</b> Every line is voiced. With <b>Auto</b> on, the story carries itself like a radio play. Turn it off to read at your own pace.</li>
+        <li><b>Explore</b> by following the golden markers. Blue rings are optional discoveries. The corner names the nearest one.</li>
+        <li><b>Keep your nerve</b> by holding to push the needle right and letting go to let it drift left. Stay inside the band.</li>
+        <li><b>Rhythm:</b> tap as each note reaches the ring. During Vogon poetry, brace between the red pulses.</li>
+        <li><b>Fly</b> through the rings and steer around anything marked in red. Hold to boost.</li>
+        <li><b>Grab and dodge:</b> collect what you need and dash through danger. Red circles warn before a blast.</li>
+        <li><b>Build in order:</b> remember the list, then pick each item in turn. A slip shows the list again.</li>
+        <li><b>Align:</b> turn each ring until its marks meet the fixed ones. Let go when it lines up.</li>
+        <li><b>Connect:</b> turn tiles until the two ends are joined.</li>
+        <li>Your place is saved as you go. Come back later and <b>Continue</b> picks up where you stopped.</li>
+        <li>Every chapter is open from the start, and any challenge or scene can be skipped. A challenge grows gentler each time you retry.</li>
+      </ul>
+      <h3>The shared galaxy</h3>
+      <ul>
+        <li>Up to six hitchhikers share one improbability field. Those in your scene drift beside you as floating towels, and their successes steady your hand.</li>
+        <li><b>Share a towel</b> to give every other hitchhiker a boost for a few seconds.</li>
+        <li>Everyone’s successes charge the shared improbability drive. At 42 it fires and boosts everyone.</li>
+        <li>Now and then a Vogon poetry reading breaks out. Press the same button to endure it together.</li>
+        <li>Alone, a friendly towel keeps you company. Pause to join another hitchhiker’s scene.</li>
+      </ul>
+      <h3>Credits</h3>
+      <p class="note">An unofficial fan adaptation of <i>The Hitchhiker’s Guide to the Galaxy</i> by Douglas Adams (1979). Dialogue is retold in new words and abridged. Voices are original synthetic performances: Built with Fish Audio (Drama 3), cast with Qwen3-TTS and ZONOS3. Models built in Blender for this game, with characters from MakeHuman (CC0). Animation by Quaternius (CC0). Textures, skies, lighting probes and scanned props from Poly Haven (CC0). Leaf scans from ambientCG (CC0). Planet maps from NASA. Music rendered with the FluidR3 soundfont. Fonts: Fredoka, Literata and Space Grotesk (OFL). <a href="assets/CREDITS.txt" target="_blank" rel="noopener">Full credits</a></p>
+    </div>
+  </dialog>
+
+  <div id="loading"><div class="lbl" id="loadkicker">The Hitchhiker’s Guide</div><div id="loadtext">Finding your towel</div><div class="bar"><i id="loadbar"></i></div><p id="loadtip"></p></div>
+  <div id="error" hidden><h2>Mostly harmless error</h2><p id="errmsg"></p><button id="reload" class="primary">Try again</button></div>
+</div>
+<noscript><p class="noscript">The Hitchhiker’s Guide needs JavaScript and WebGL 2.</p></noscript>
+</body>
+</html>
