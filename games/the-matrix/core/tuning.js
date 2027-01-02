@@ -15,6 +15,7 @@ export const T = {
   hintAfterSec: 45,
   skipHoldSec: 0.6,
   slowEaseK: 10,
+  subMinSec: 1.3, subReadCps: 18, subLingerSec: 0.3,
   captionSec: 2.6, captionGapSec: 6, captionRangeM: 40,
   // shared broadcast
   linkShareFrac: 0.6, linkRescueFrac: 0.5, linkSurgeHealFrac: 0.5, linkSurgeDmgMul: 1.5, linkSurgeTakenMul: 0.6,
