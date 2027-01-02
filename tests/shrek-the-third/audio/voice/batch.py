@@ -225,7 +225,7 @@ class Worker:
                 t = j['takes'][i]; jobs[j['id']] = j
                 if 'step' in t and j.get('rungs'):
                     r = rung(j, t, done + used, at); t = {**t, **j['rungs'][r]}; rungs[(key, i)] = r
-                    used.append({'rung': r, 'ok': False, 'why': 'pitch', 'over': 5, 'dur': 2, 'feel': 0} if t['step'] == 'fix' else {'rung': r, 'dur': 0})
+                    used.append({'rung': r, 'ok': False, 'why': 'pitch', 'over': 5, 'dur': 2, 'feel': 0} if t['step'] == 'fix' else {'rung': r, 'dur': 0, 'ok': False})
                 it = {'out': f'{B}/takes/{key[0]}_{key[1]}_{i}', 'text': t['text'], 'seed': t['seed']}
                 for a, b in (('temperature', 'temp'), ('top_p', 'top_p'), ('top_k', 'top_k')):
                     if a in t.get('opt', {}): it[b] = t['opt'][a]
