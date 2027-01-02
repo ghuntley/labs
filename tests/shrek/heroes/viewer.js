@@ -50,6 +50,7 @@ function frameSun(h) {
   const c = R.sun.shadow.camera, e = h * 1.2; Object.assign(c, { left: -e, right: e, top: e, bottom: -e, near: 0.1, far: h * 12 }); c.updateProjectionMatrix();
   R.sun.position.copy(R.sunDir).multiplyScalar(h * 5); R.sun.shadow.normalBias = h * 0.004;
 }
+S.frameSun = frameSun;
 S.clear = () => { for (const f of S.figs) { f.an.dispose(); f.fig.dispose(); } S.figs = []; g.actors.clear(); };
 S.add = async (who, x = 0, o = {}) => {
   if (!Q.get('model') || o.live) await cast.preload([who]);
@@ -75,7 +76,7 @@ S.show = async (who, o = {}) => {
 };
 S.step = (dt = 1 / 30, n = 1) => {
   for (let i = 0; i < n; i++) {
-    g.time += dt; R.time = g.time;
+    g.time += dt; R.time = g.time; S.crowd?.update(dt);
     for (const { a, fig, an, held } of S.figs) {
       a.update(dt); if (S.manualFace) a.mouth = S.open;
       fig.root.position.fromArray(a.pos); fig.root.rotation.set(a.pitch, a.yaw, a.roll, 'YXZ');
@@ -88,8 +89,8 @@ S.step = (dt = 1 / 30, n = 1) => {
   }
 };
 S.cam = () => {
-  const f = S.figs[0]; if (!f) return;
-  const { a, fig } = f, cam = R.camera; let at, d;
+  const f = S.figs[0]; if (!f && !S.target) return;
+  const { a, fig } = f || {}, cam = R.camera; let at, d;
   if (S.target) ({ at, d } = S.target);
   else if (S.mode === 'face') {
     const hb = fig.bones?.head, e = fig.eyeSpots?.[0];

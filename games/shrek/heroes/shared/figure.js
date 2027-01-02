@@ -204,7 +204,7 @@ export class Figure {
     const std = SOCKETS[n];
     if (d.fwd || std?.fwd) socketFrame(s, d.fwd || std.fwd, d.up || std.up);
   }
-  attach(n, obj) { this.socket(this.def.reroute?.(n, obj) || n).add(obj); return obj; }
+  attach(n, obj) { const k = this.def.reroute?.(n, obj) || n; this.socket(k).add(obj); obj.userData?.hold?.(this, k); return obj; }
 
   // ---- face and effects
   setFace(w) { if (this.face) this.face.setFace(w); else this.queue.face = { ...w }; }
@@ -261,6 +261,7 @@ export class Figure {
       this.bones[fl.bones[0]].rotation.y = a; this.bones[fl.bones[1]].rotation.y = -a;
     }
     this.motion2.update(dt, this.root, ctx, k < TUNE.springMaxHeights && (this.R.q?.level ?? 3) > 0);
+    if (this.heldProps) for (const o of this.heldProps) o.userData.follow(dt, ctx);
     this.fresh = false;
   }
 
@@ -279,7 +280,7 @@ export class Figure {
   }
 
   dispose() {
-    this.dead = true; this.entry.refs--; this.entry.used = epoch;
+    this.dead = true; this.entry.refs--; if (this.heldProps) for (const o of [...this.heldProps]) o.userData.release?.(); this.entry.used = epoch;
     this.onDispose?.(); this.fx.dispose();
     for (const m of this.meshes) if (m.userData.own) dropGeometry(m.geometry, m.userData.part.geo);
     for (const m of this.mats) m.dispose();
