@@ -186,7 +186,10 @@ async function run(g) {
       update(g, e, dt) {
         enc = e;
         const alive = e.alive(), k = alive.length + e.pending.length;
-        if (k !== left) { left = k; g.objective(`Wave ${n + 1} · ${k} hostile${k === 1 ? '' : 's'} left`); g.ui.markers = k <= 2 && !e.pending.length ? alive.map(f => ({ target: f, label: '' })) : []; }
+        if (k !== left) {
+          // a new count keeps the hint on screen, which g.objective would clear
+          left = k; g.ui.objective = `Wave ${n + 1} · ${k} hostile${k === 1 ? '' : 's'} left`; g.ui.markers = k <= 2 && !e.pending.length ? alive.map(f => ({ target: f, label: '' })) : [];
+        }
         if (surge > 0) {
           const was = surge; surge -= g.rdt || dt;
           if (was > M.surgeWarnSec && surge <= M.surgeWarnSec) { g.toast('Overclock ending', 2); g.sfx('beep'); }

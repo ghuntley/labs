@@ -42,7 +42,8 @@ export function makePlayer(g, persona, seed = 1) {
   const S = { t: 0, cd: 0, seen: new Map(), n: 0, side: 1, sideT: 0, err: [0, 0, 0], errT: 0, burst: 0, rest: 0, coverT: 0, hide: 0, think: 0 };
   const inp = g.input, T = !!P.touch;
   // On touch only the buttons on screen can be pressed.
-  const pads = () => g.ui.touch || g.combat.hud?.touch || touchPads(g.combat, isGun(g.player.weapon) && g.can('guns'));
+  // a swap made outside the step leaves the HUD one step behind
+  const pads = () => { const armed = isGun(g.player.weapon) && g.can('guns'), h = g.combat.hud; return g.ui.touch || (h?.armed === armed && h.touch) || touchPads(g.combat, armed); };
   const press = (k, kind) => {
     if (!T) { inp.tap(k); return true; }
     const L = pads(), b = L.includes(k) || g.ui.prompt?.action === k ? k : touchFor(g.combat, k, kind, L);
