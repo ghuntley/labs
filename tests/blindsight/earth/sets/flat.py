@@ -6,7 +6,7 @@ export.HERO |= {'laminate'}
 @world('flat')
 def flat(s):
     day = s.v == 'day'; on = 0.0 if day else 1.0; H = 3.0; R = s.R
-    s.density = 22; s.xkey = 0.16 if day else 0.075; s.vol = (-4, 0, -3.5, 4, 3, 3.5)
+    s.expose(0.9 if day else 0.22, density=20); s.vol = (-4, 0, -3.5, 4, 3, 3.5)
     wall = Mat('plaster', '#b9b4ab'); trimc = paint('#3b3a38', 0.45); wal = Mat('walnut'); oak = Mat('oak', '#d8c8b0')
     wins = [(x, 0.25, 2.0, 2.45) for x in (-2.3, 0, 2.3)]
     s.room(Mat('laminate', '#c8b8a8'), wall, Mat('plaster', '#cfcac2'), skirt='flat', trimc=trimc, depth=0.3,
@@ -68,7 +68,7 @@ def flat(s):
         s.put('papers', 0.5, 0, 0.1, 0.3); s.put('mug', 0.32, 0, -0.05, 1); s.put('bookstack', -0.6, 0, -0.15, 0.2, 0.8)
         s.put('desklamp', 0.62, 0, -0.2, -0.6, 0.8)
         if on: s.spot((0.5, 0.45, -0.05), (-0.2, -1, 0.3), 3000, 1.0 * LK, 100, 50, key=False)
-    s.put('officechair', 2.75, -0.6, E_ + 0.3)
+    s.put('officechair', 2.75, 0, -0.6, E_ + 0.3)
     with E:
         cx = E.local(3.9, -0.6)[0]
         s.wallshelf(cx, 1.55, 1.5, 0.24, oak); s.put('books1', cx - 0.4, 1.55, 0.12); s.put('vase2', cx + 0.3, 1.55, 0.12, 0, 0.7); s.put('plant3', cx + 0.6, 1.55, 0.12)
@@ -95,14 +95,15 @@ def flat(s):
         if e['k'] == 'screen': s.lamp(e['x'], e['y'], e['z'] + 0.3, '#%06x' % e['color'], 0.35 if on else 0.1, r=4, key=False, shadow=False)
     if on: s.lamp(0.3, 1.8, -0.6, '#70a0ff', 0.4, r=4, key=False, shadow=False)
     s.skirting_dirt(0.18)
+    s.talk('holo', (0.4, 1.6), -1, 4500 if day else 3000, 4 if day else 1.5)
     s.probe(0, 1.5, 0, (-3.9, 0, -3.4, 3.9, 3, 3.4))
     if day:
-        s.sky(top='#6a90c8', hor='#c8d4e0', bot='#504840', i=3.0); s.sun((0.45, 0.55, -0.7), 5200, 9.0, 0.012)
-        for x in (-2.3, 0, 2.3): s.shaft((x, 1.8, -3.4), (x - 1.5, 0, -1.1), 0.9, '#fff0d8', 0.035)
-        s.look(exp=1.0, vig=0.28, dens=0.004, bloom=0.06, hemi=0.9, hemiC=0xe8e4e0, power=1.2, lightK=1)
-        s.data(lampK=0.12, day=1, live=0.5)
+        s.sky(top='#6a90c8', hor='#c8d4e0', bot='#504840', i=4.0); s.sun((0.45, 0.55, -0.7), 5200, 12.0, 0.012)
+        for x in (-2.3, 0, 2.3): s.shaft((x, 1.8, -3.4), (x - 1.5, 0, -1.1), 0.9, '#fff0d8', 0.03)
+        s.look(vig=0.3, dens=0.0, bloom=0.06)
+        s.data(lampK=0.15, day=1)
     else:
         s.sky(top='#101830', hor='#303850', bot='#101018', i=0.6)
-        s.look(exp=1.15, vig=0.4, dens=0.006, bloom=0.08, hemi=0.7, hemiC=0x8090b8, power=0.5, lightK=1, fill=0.22)
-        s.data(lampK=1.0, day=0, live=0.6)
+        s.look(vig=0.45, dens=0.0, bloom=0.08, vol=0.5)
+        s.data(lampK=1.0, day=0)
     s.cam((0.4, 1.6, 1.6), (0, 1.4, -3)); s.cam((2.5, 1.6, 2.5), (-3, 1, -1)); s.cam((-2, 1.6, -2), (3, 1, 2))

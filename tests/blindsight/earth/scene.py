@@ -26,7 +26,7 @@ def _light(g, kind, **k):
 def _install():
     def point(s, p, c=3000, i=5, rng=None, rad=0.05, **k): return _light(s, 'point', p=p, c=c, i=i, rng=rng, rad=rad, **k)
     def spot(s, p, d=(0, -1, 0), c=3000, i=10, cone=60, inner=None, rng=None, rad=0.05, **k): return _light(s, 'spot', p=p, d=d, c=c, i=i, cone=cone, inner=inner, rng=rng, rad=rad, **k)
-    def spot_at(s, p, t, c=3000, i=10, cone=60, **k): return s.spot(p, A(t) - A(p), c, i, cone, **k)
+    def spot_at(s, p, t, c=3000, i=10, cone=60, inner=None, **k): return s.spot(p, A(t) - A(p), c, i, cone, inner, **k)
     def area(s, p, u, v, c=3000, i=5, d=None, rng=None, **k):
         """Rectangular light; u and v are half axes; i is radiance. Faces cross(u,v) or d."""
         return _light(s, 'rect', p=p, u=u, v=v, c=c, i=i, d=d if d is not None else np.cross(u, v), rng=rng, **k)
@@ -49,19 +49,6 @@ def xlight(L, M, k=1.0, c=None):
     if c is not None: L['c'] = c
     return L
 
-def compile_light(L):
-    o = _compile(L)
-    # soften the near field so that surfaces beside a lamp keep their detail
-    o[23] = L.get('near', 0.3 if L['kind'] == 'tube' else 0.25)
-    return o
-def _compile(L):
-    k = L['kind']; sh = L.get('shadow', True); o = dict(c=L['c'], i=L['i'], rng=L.get('rng'), shadow=sh)
-    if k == 'point': return baker.point(L['p'], rad=L['rad'], **o)
-    if k == 'spot': return baker.spot(L['p'], L['d'], cone=L['cone'], inner=L.get('inner'), rad=L['rad'], **o)
-    if k == 'rect': return baker.rect(L['p'], L['u'], L['v'], d=L['d'], two=L.get('two', False), **o)
-    if k == 'tube': return baker.tube(L['a'], L['b'], rad=L['rad'], d=L.get('d'), soft=L.get('soft', 0.7), **o)
-
-
 class Inst:
     def __init__(s, name, M, **o): s.name, s.M, s.o = name, M, o
 
@@ -77,9 +64,8 @@ class Set(Geo):
         s.R = random.Random(id)          # stable across lighting variants
         s.rng = s.R
         s.meta = dict(look={}, fx=[], cams=[], probes=[], data={}, extras=[], emit=[])
-        s.env = dict(sky=None, sun=None, amb=(0, 0, 0), bounces=3, bounce=1.0, clamp=40)
-        s.density = 16.0                 # lightmap texels per metre
-        s.lmmax = 1024; s.spp = 160; s.cell = 0.2; s.vol = None; s.volcell = 0.5; s.exposure = None; s.xkey = 0.15
+        s.env = dict(sky=None, sun=None); s.bake = {}; s.pivots = {}; s.matover = {}; s.props = 0; s.decals = 0; s.indoor = bool(G.get('indoor'))
+        s.cell = 0.25; s.vol = None
         s.h = s.L.get('ceil') or 0
         s.lmk = 1.0; s.emitk = 1.0; s.occ = []
         s.only = None
@@ -105,10 +91,15 @@ class Set(Geo):
     def crowd_at(s, x, z, ry=0.0, pose='', y=0.0):
         p = s.w(x, y, z); s.meta['crowdAt'].append([round(float(p[0]), 2), round(float(p[2]), 2), round(s.yaw() + ry, 2), pose, round(float(p[1]), 2)])
     # -- environment
-    def sun(s, d, c=5500, i=3.0, ang=0.01): s.env['sun'] = dict(d=list(norm(d)), c=[float(x) for x in lightc(c) * i], ang=ang)
-    def sky(s, hdri=None, i=1.0, rot=0.0, tint='#ffffff', **k):
-        """hdri: Poly Haven id. Or procedural: sky(top=, hor=, bot=)."""
-        s.env['sky'] = dict(hdri=hdri, i=i, rot=rot, tint=tint, **k)
+    def sun(s, d, c=5500, i=3.0, ang=0.012): s.env['sun'] = dict(dir=r3(norm(d), 4), color=r3(lightc(c)), intensity=i, angle=ang)
+    def sky(s, hdri=None, i=1.0, **k):
+        """hdri: Poly Haven id. Or sky(top=, hor=, bot=), or sky(look='yard')."""
+        o = dict(intensity=i)
+        if hdri: o['hdri'] = hdri
+        for a, b in (('top', 'zenith'), ('hor', 'horizon'), ('bot', 'ground'), ('tint', 'tint')):
+            if a in k: o[b] = r3(lin(k.pop(a)))
+        o.update(k); s.env['sky'] = o
+    def expose(s, target=0.5, **k): s.bake.update(exposure='auto', target=target, **k)
 
     # -- placement
     def put(s, name, x=0, y=0, z=0, ry=0, sc=1, rx=0, rz=0, m=None, **o):

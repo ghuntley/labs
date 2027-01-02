@@ -238,3 +238,15 @@ def can(s, x, y, z, c=3500, i=3, cone=80, r=0.05, **k):
     """Recessed downlight."""
     s.cyl(paint('#c8c8c4'), x, y - 0.008, z, r * 1.4, 0.008, 16); s.add(lampc(c, 8), disc(r, 16).flip(), T(x, y - 0.01, z))
     if i: s.spot((x, y - 0.05, z), (0, -1, 0), c, i * LK * 1.5, cone, cone * 0.4, **k)
+
+@api
+def talk(s, mark, frm=None, side=1, c=3200, e=2.5, dist=1.8, y=None):
+    """A soft key on whoever speaks at `mark`, from one side of the listener at `frm`."""
+    m = s.G['marks'][mark]; h = A((m['x'], y or ((m['seat'] + 0.75) if 'seat' in m else 1.6), m['z']))
+    a = (math.atan2(frm[0] - h[0], frm[1] - h[2]) if frm else m['yaw']) + side * 0.8
+    p = h + A((math.sin(a) * dist * 0.85, dist * 0.55, math.cos(a) * dist * 0.85))
+    b = s.G['bounds']; p[0] = np.clip(p[0], b['x0'] + 0.3, b['x1'] - 0.3); p[2] = np.clip(p[2], b['z0'] + 0.3, b['z1'] - 0.3)
+    if s.h: p[1] = min(p[1], s.h - 0.2)
+    d = float(np.linalg.norm(p - h))
+    s.spot_at(p, h - (0, 0.15, 0), c, e * d * d, 75, 22, rng=d + 1.6, rad=0.25, key=True, shadow=False, visible=False, volumetric=0, near=0.8, id='talk_' + mark)
+    s.meta['data'].setdefault('talk', {})[mark] = r3(h, 2)

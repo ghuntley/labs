@@ -1,5 +1,5 @@
 # Paths, colour helpers and image helpers shared by the Earth set pipeline.
-# The generic modelling, texture and baking code in this folder is adapted from tests/neuromancer/art/world.
+# The generic modelling and texture code in this folder is adapted from tests/neuromancer/art/world.
 import os, sys, json, struct, zlib, io, hashlib
 sys.dont_write_bytecode = True
 import numpy as np
@@ -66,9 +66,6 @@ def rnd(seed):
     return np.random.default_rng(seed)
 
 
-def enc_hdr(x):
-    """Irradiance -> 0..1. Decodes as (2^(12e)-1)/255 (tests/blindsight/CONTRACT.md)."""
-    return np.clip(np.log2(1 + np.maximum(x, 0) * 255) / 12, 0, 1)
 def r3(v, n=3): return [round(float(x), n) for x in v]
 
 import bsgeo  # noqa: E402  it puts tests/blindsight/art first on the path; keep this folder ahead of it

@@ -1,0 +1,33 @@
+Blindsight: places on Earth
+
+Built by tests/blindsight/earth/. Geometry, procedural textures, screens and decals are original work made for this game.
+Backdrops, paintings, rugs and window interiors were made with an image generation tool for this game.
+
+Poly Haven (https://polyhaven.com), CC0 1.0:
+  american_walnut_veneer
+  ceramic_vase_01
+  ceramic_vase_03
+  concrete_wall_008
+  desk_lamp_arm_01
+  fine_grained_wood
+  laminate_floor_02
+  leather_white
+  modern_wooden_cabinet
+  oak_veneer_01
+  painted_plaster_wall
+  poly_wool_herringbone
+  potted_plant_01
+  potted_plant_02
+  potted_plant_04
+  rough_linen
+  sofa_02
+  wooden_bowl_02
+
+ambientCG (https://ambientcg.com), CC0 1.0:
+  Fabric036
+  Metal009
+  Metal032
+  PaintedPlaster017
+  Plastic010
+  Porcelain001
+  Rubber004

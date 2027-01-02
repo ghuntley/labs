@@ -7,7 +7,7 @@ from scene import Set, xlight, Inst
 import scene, kit, surf, art, geo
 from scene import world
 
-LK = 6.0   # one lamp unit: `i=4` lights a small room the way the older sets did
+LK = 2.5   # one lamp unit in three.js units: `i=4` lights a small room
 
 def api(f): setattr(Set, f.__name__, f); return f
 def lc(c):
@@ -628,24 +628,25 @@ def surface(s, it, fx=0.0, fz=0.0):
     lx, lz = c[0] + fx * h[0], c[2] + fz * h[2]
     return tp(it.M, (lx, heightat(pc, lx, lz), lz))
 _bcache = {}
-def _bk(pc):
-    import baker
+def _hits(pc, x, z):
+    """Heights and upward facing of every surface under (x, z), top first."""
     k = (pc.name, getattr(pc, 'stamp', ''))
-    if k not in _bcache: g = pc.g; _bcache[k] = baker.Baker(g.P, g.N, g.UV, g.I, np.zeros(len(g.I)), [baker.bmat(flags=baker.M_TWO)])
-    return _bcache[k]
+    if k not in _bcache:
+        T = pc.g.P[pc.g.I].astype(float); _bcache[k] = T
+    T = _bcache[k]; a, b, c = T[:, 0], T[:, 1], T[:, 2]
+    d = (b[:, 2] - c[:, 2]) * (a[:, 0] - c[:, 0]) + (c[:, 0] - b[:, 0]) * (a[:, 2] - c[:, 2]); ok = np.abs(d) > 1e-12; d = np.where(ok, d, 1)
+    u = ((b[:, 2] - c[:, 2]) * (x - c[:, 0]) + (c[:, 0] - b[:, 0]) * (z - c[:, 2])) / d; v = ((c[:, 2] - a[:, 2]) * (x - c[:, 0]) + (a[:, 0] - c[:, 0]) * (z - c[:, 2])) / d; w = 1 - u - v
+    m = ok & (u >= 0) & (v >= 0) & (w >= 0); y = (u * a[:, 1] + v * b[:, 1] + w * c[:, 1])[m]
+    n = norm(np.cross(b[m] - a[m], c[m] - a[m]))[:, 1]; o = np.argsort(-y); return list(zip(y[o], n[o]))
 def heightat(pc, x, z, below=None):
-    y0 = pc.hi[1] + 0.1 if below is None else below
-    r = _bk(pc).cast([[x, y0, z]], [[0, -1, 0]], 100)[0]
-    return float(y0 - r[0]) if r[1] >= 0 else float(pc.lo[1])
+    for y, _ in _hits(pc, x + 1e-4, z + 1.3e-4):
+        if below is None or y <= below: return float(y)
+    return float(pc.lo[1])
 def shelves(name):
     """Heights of the upward-facing levels inside a shelving piece."""
-    pc = kit.get(name); out = []; y = pc.hi[1] + 0.1; c = (pc.lo + pc.hi) / 2
-    for _ in range(40):
-        r = _bk(pc).cast([[c[0] + 0.05, y, c[2]]], [[0, -1, 0]], 100)[0]
-        if r[1] < 0: break
-        y = y - r[0]
-        if r[3] > 0.7 and (not out or out[-1] - y > 0.12): out.append(float(y))
-        y -= 0.005
+    pc = kit.get(name); out = []; c = (pc.lo + pc.hi) / 2
+    for y, n in _hits(pc, c[0] + 0.05, c[2] + 1e-3):
+        if n > 0.7 and (not out or out[-1] - y > 0.12): out.append(float(y))
     return out[::-1]
 
 @api

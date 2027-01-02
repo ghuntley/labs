@@ -305,33 +305,6 @@ def small(name):
 _info = {}
 
 
-def ship(name, M=None, i=None, q=82):
-    """Write the web textures of a layer. Returns its manifest entry."""
-    i = i or info(name); M = M or {k: v.astype(np.float32) for k, v in layer(name).items()}
-    base = f'{OUT}/tex/{name}'
-    c = M['c']
-    if 'o' in M: save_img(np.dstack([c, M['o']]), base + '.webp', q, alpha_quality=90)
-    else: save_img(c, base + '.webp', q)
-    e = dict(s=i['size'], r=i['r'], m=i['m'], a=i['avg'], res=c.shape[0])
-    if i.get('mode', 'std') != 'std': e['mode'] = i['mode']
-    if i.get('neutral'): e['n'] = 1
-    if 'o' in M: e['cut'] = 1
-    if i.get('atlas'): e['atlas'] = 1
-    if i.get('flat'): e['flat'] = 1; return e
-    nres = min(c.shape[0], i.get('nres', 512))
-    nn = resize(M['n'], nres); rr = resize(M['r'], nres)
-    save_img(np.dstack([nn * 0.5 + 0.5, rr]), base + '_n.webp', 80)
-    # extra channels: height in red, metalness in green
-    hasH, hasM = 'h' in M and 'o' not in M, bool(i.get('mmap'))
-    if hasH or hasM:
-        xr = nres if hasH else min(256, nres)
-        x = np.zeros((xr, xr, 3), np.float32); x[..., 0] = resize(M['h'], xr) if hasH else 1; x[..., 1] = resize(M['m'], xr) if hasM else i['m']
-        save_img(x, base + '_x.webp', 85)
-        if hasH: e['d'] = i['d']
-        if hasM: e['mm'] = 1
-    return e
-
-
 if __name__ == '__main__':
     from concurrent.futures import ThreadPoolExecutor
     import gentex; gentex.register(T)

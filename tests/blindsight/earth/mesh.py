@@ -89,30 +89,3 @@ def lod_mesh(g, target, err=0.08):
             I = idx[J]
     return g.take(I) if len(I) else g.take(g.I[:4])
 
-# ------------------------------------------------------------------ light points
-def light_points(g, cell, maxn=4000):
-    """Cluster vertices into light samples by position and facing. Returns (sp, sn, assign[nv,2], w[nv])."""
-    from scipy.spatial import cKDTree
-    P, N = g.P.astype(np.float64), g.N.astype(np.float64)
-    while True:
-        ax = np.abs(N).argmax(1); face = ax * 2 + (N[np.arange(len(N)), ax] > 0)
-        q = np.floor(P / cell + 0.5).astype(np.int64)
-        key = np.c_[q, face]; _, inv, cnt = np.unique(key, axis=0, return_inverse=True, return_counts=True); inv = inv.ravel()
-        if len(cnt) <= maxn: break
-        cell *= 1.25
-    k = len(cnt); sp = np.zeros((k, 3)); sn = np.zeros((k, 3)); np.add.at(sp, inv, P); np.add.at(sn, inv, N)
-    sp /= cnt[:, None]; sn = norm(sn)
-    # snap each sample onto its most central member so that it lies on the surface
-    d = np.linalg.norm(P - sp[inv], axis=1) - 0.2 * cell * (N * sn[inv]).sum(1)
-    o = np.lexsort((d, inv)); first = o[np.r_[0, np.nonzero(np.diff(inv[o]))[0] + 1]]
-    sp = P[first]
-    # blend toward the nearest compatible neighbour
-    F = np.c_[sp, sn * cell * 0.8]; tree = cKDTree(F)
-    dd, nb = tree.query(np.c_[P, N * cell * 0.8], k=min(4, k))
-    if k == 1: return sp, sn, np.zeros((len(P), 2), np.int32), np.zeros(len(P))
-    nb = nb.reshape(len(P), -1)
-    a = inv; b = np.where(nb[:, 0] == a, nb[:, 1], nb[:, 0])
-    da = np.linalg.norm(P - sp[a], axis=1) + 1e-4; db = np.linalg.norm(P - sp[b], axis=1) + 1e-4
-    ok = ((sn[a] * sn[b]).sum(1) > 0.5) & (db < cell * 1.5)
-    w = np.where(ok, np.clip(da / (da + db), 0, 0.5) * 1.0, 0)
-    return sp, sn, np.c_[a, b].astype(np.int32), w

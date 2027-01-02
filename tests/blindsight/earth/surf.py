@@ -84,39 +84,3 @@ DEFAULTS = {'win': (1.0, 0.0, 0.0), 'facade': (0.4, 0.0, 0.0), 'decal': (1.0, 0.
 def albedo(s):
     i = info(s['t']); return np.minimum(np.array(i['avg']) * np.array(s['c']), 0.95)
 
-# ------------------------------------------------------------------ shipping textures
-def ship(name):
-    i = info(name); base = f'{OUT}/tex/{name}'
-    man = f'{WORK}/shipped/{name}.json'; os.makedirs(os.path.dirname(man), exist_ok=True)
-    srcf = f'{IMG}/{name}.npz' if is_image(name) else None
-    stamp = str(os.path.getmtime(srcf)) if srcf else hashlib.md5(json.dumps(tex.L[name], sort_keys=True).encode()).hexdigest()
-    stamp += ':3'
-    if os.path.exists(man) and os.path.exists(base + '.webp'):
-        e = json.load(open(man))
-        if e.get('_') == stamp: e.pop('_'); return e
-    for suf in ('_n', '_x'):
-        if os.path.exists(base + suf + '.webp'): os.remove(base + suf + '.webp')
-    M = maps(name); import cv2
-    rs = lambda a, w, h: a if a.shape[1] == w and a.shape[0] == h else cv2.resize(a, (w, h), interpolation=cv2.INTER_AREA)
-    H, W = M['c'].shape[:2]; q = i.get('q', 80)
-    if name == 'plain':
-        e = dict(r=0.5, m=0, w=4, h=4, flat=1, plain=1); save_img(np.ones((4, 4, 3), np.float32), base + '.webp', 80)
-    else:
-        save_img(np.dstack([M['c'], M['o']]) if 'o' in M else M['c'], base + '.webp', q, **({'alpha_quality': 90} if 'o' in M else {}))
-        e = dict(r=i['r'], m=i['m'], w=W, h=H)
-        if i.get('cut'): e['cut'] = 1
-        if i.get('atlas'): e['atlas'] = 1
-        if i.get('flat'): e['flat'] = 1
-        else:
-            k = 0.5 if max(W, H) >= 1024 or (i.get('atlas') and max(W, H) >= 512) else 1.0
-            nw, nh = max(4, int(W * k)), max(4, int(H * k))
-            save_img(np.dstack([rs(M['n'], nw, nh) * 0.5 + 0.5, rs(M['r'], nw, nh)]), base + '_n.webp', 78)
-            hasH, hasM = 'h' in M and 'o' not in M, bool(i.get('mmap'))
-            if hasH or hasM:
-                xw, xh = (nw, nh) if hasH else (max(4, nw // 2), max(4, nh // 2))
-                x = np.zeros((xh, xw, 3), np.float32); x[..., 0] = rs(M['h'], xw, xh) if hasH else 1; x[..., 1] = rs(M['m'], xw, xh) if hasM else i['m']
-                save_img(x, base + '_x.webp', 82)
-                if hasH: e['d'] = i['d']
-                if hasM: e['mm'] = 1
-    json.dump(dict(e, _=stamp), open(man, 'w'))
-    return e

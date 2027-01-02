@@ -5,7 +5,7 @@ import numpy as np
 from common import *
 import surf, baker, gltf, fetch
 from geo import Geo, Mesh, Mat, Part, norm, weld, Ry, T as Tr, Sc, xf, glow, glass, paint
-from mesh import Geo2, flatten, concat, clean, lod, lod_mesh, light_points
+from mesh import Geo2, flatten, concat, clean, lod, lod_mesh
 
 KIT = f'{WORK}/kit'; os.makedirs(KIT, exist_ok=True)
 REG = {}
@@ -107,25 +107,9 @@ def load_scan(name, src, tris=3000, res=512, only=None, drop=None, ry=0, scale=1
     return g
 
 
-def finish(pc, cell=None, aor=None, ground=True):
-    """Bake self-occlusion, choose light points and build LODs."""
-    g = pc.g; size = float(np.linalg.norm(pc.size)); ext = float(max(pc.size))
-    aor = aor or pc.meta.get('aor') or float(np.clip(ext * 0.5, 0.15, 3))
-    cast = np.array([s['cast'] for s in g.surfs])[g.tri_s()]
-    I = g.I[cast] if cast.any() else g.I
-    P = g.P
-    if ground and pc.meta.get('ground', True) and abs(pc.lo[1]) < 0.05:
-        e = ext * 2; q = np.array([[-e, -0.002, -e], [-e, -0.002, e], [e, -0.002, e], [e, -0.002, -e]], np.float32)
-        I = np.vstack([I, np.array([[0, 1, 2], [0, 2, 3]]) + len(P)]); P = np.vstack([P, q])
-    B = baker.Baker(P, np.zeros_like(P), np.zeros((len(P), 2)), I, np.zeros(len(I)), [baker.bmat(flags=baker.M_TWO)])
-    eps = max(0.002, ext * 0.002)
-    ao = B.ao(g.P + g.N * eps, g.N, 48, aor)[:, 0]
-    g.x['ao'] = ao.astype(np.float32)
-    cell = cell or pc.meta.get('cell') or float(np.clip(ext / 6, 0.08, 1.5))
-    sp, sn, asg, w = light_points(g, cell, pc.meta.get('maxpts', int(np.clip(60 + ext * 60, 80, 400))))
-    sao = np.zeros(len(sp)); cnt = np.zeros(len(sp)); np.add.at(sao, asg[:, 0], ao); np.add.at(cnt, asg[:, 0], 1); sao /= np.maximum(cnt, 1)
-    pc.sp, pc.sn, pc.sao = sp.astype(np.float32), sn.astype(np.float32), sao.astype(np.float32)
-    g.x['la'] = asg; g.x['lw'] = w.astype(np.float32)
+def finish(pc):
+    """Coarser levels for instanced use."""
+    g = pc.g
     # LODs share vertices where possible
     n = len(g.I); pc.lods = [g.I]
     for frac, err in pc.meta.get('lods') or ((0.4, 0.03), (0.12, 0.1)):
@@ -156,7 +140,7 @@ def _stamp(name):
         # the piece's own source plus the shared helpers of its module
         src = (inspect.getsource(f) + repr(getattr(f, 'args', '')) + _shared(f.__module__)).encode()
         deps = b''.join(open(os.path.join(HERE, d), 'rb').read() for d in ('geo.py', 'mesh.py', *getattr(mod, 'DEPS', ())) if os.path.exists(os.path.join(HERE, d)))
-    else: src, deps = str(f).encode(), b'scan5'
+    else: src, deps = str(f).encode(), b'scan6'
     return hashlib.md5(src + deps + json.dumps(meta, sort_keys=True, default=str).encode()).hexdigest()[:10]
 
 _sh = {}

@@ -6,7 +6,7 @@ from scene import *
 from kit import piece, family
 import art, bl
 
-LK = 6.0
+LK = 2.5
 def L(g, p, c=3000, i=3, **k): g.point(p, c, i * LK, **k)
 def lc(c): return tuple(float(v) for v in lin2srgb(kelvin(c))) if isinstance(c, (int, float)) else hexc(c)
 def label(g, r, y0, y1, i, n=10, arc=2.2, atlas='labels', grid_=(4, 4)):
