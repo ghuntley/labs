@@ -9,10 +9,16 @@ const only = process.argv.slice(3);
 
 // Runs in the page. Each shot: set, opts, look, size, cast, cam, lights, dress, setup.
 function studio() {
-  const N = Math.PI, E = Math.PI / 2, W = -Math.PI / 2;
+  const E = Math.PI / 2, W = -Math.PI / 2;
   const P = (is, x, z, yaw = 0, o = {}) => [is, [x, o.y || 0, z, yaw], o];
   // A camera `d` metres from a point, `a` radians round from +z.
   const C = (at, d, a = 0, up = 0, fov = 35, ap = 0.5) => ({ pos: [at[0] + Math.sin(a) * d, at[1] + up, at[2] + Math.cos(a) * d], at, fov, ap });
+  const head = id => { const A = window.__TRAILER__, f = A.stage.figs.get(id)?.fig; return f ? f.bone('head').toArray() : A.game.actors.get(id).head(); };
+  // Framed on the heads of whoever is named, `drop` metres below their eyes.
+  const on = (ids, d, a = 0, o = {}) => () => {
+    const H = [].concat(ids).map(head), m = [0, 1, 2].map(i => H.reduce((s, h) => s + h[i], 0) / H.length);
+    return C([m[0] + (o.dx || 0), m[1] - (o.drop ?? 0.12), m[2]], d, a, o.up ?? 0.03, o.fov ?? 28, o.ap ?? 0.5);
+  };
   const key = (at, a = 0.7, k = 14, color = 0xffe0c0) => [
     { pos: [at[0] + Math.sin(a) * 2.2, at[1] + 1, at[2] + Math.cos(a) * 2.2], target: at, color, intensity: k, range: 8, angle: 0.6, shadow: true, cast: false, priority: 10 },
     { pos: [at[0] - Math.sin(a) * 2, at[1] + 0.2, at[2] + Math.cos(a) * 2], color: 0xc0d0ff, intensity: k * 0.25, range: 6, cast: false, priority: 9 },
@@ -22,47 +28,61 @@ function studio() {
     k.box(-6, 0, 0, 0.2, 6, 12, 'plaster'); k.box(6, 0, 0, 0.2, 6, 12, 'plaster'); k.box(0, 0, 6, 12, 6, 0.2, 'plaster'); k.grow(-6, 0, -6, 6, 6, 6);
   };
   const TALL = [720, 900], WIDE = [1200, 800], SLIDE = [1100, 760];
-  const bust = (is, h, o = {}) => ({ set: { id: 'studio', look: 'interior', build: backdrop(o.bg) }, size: TALL, cast: { a: P(is, 0, 0, o.yaw ?? 0.25, { mood: o.mood || 'smile', pose: o.pose, look: [0, h - 0.12, 3] }) }, cam: C([0, h - 0.2, 0], 1.5, 0, 0.02, 26, 0.6), lights: key([0, h - 0.15, 0], o.a ?? 0.8) });
-  const pair = (a, b, o = {}) => ({ set: { id: 'studio', look: 'interior', build: backdrop(o.bg) }, size: o.size || TALL, cast: { a: P(a, -0.22, -0.15, 0.45, { mood: 'smile', look: [0, 1.6, 3] }), b: P(b, 0.2, 0.05, -0.4, { mood: 'tender', look: [0, 1.6, 3] }) }, cam: C([0, 1.52, 0], o.size ? 2.3 : 2.4, 0, 0.05, o.size ? 24 : 30, 0.5), lights: key([0, 1.6, 0]) });
-  const beach = (o) => ({ set: 'shore', look: 'day', size: SLIDE, hide: ['toy0', 'toy1', 'toy2', 'toy3'], ...o });
-  // Looks along a street of the grid from an upper floor.
-  const gap = (g, i) => {
-    const xs = [...new Set(g.city.list.map(b => Math.round(b.x)))].sort((a, b) => a - b), j = Math.floor(xs.length / 2) + i - 1, x = (xs[j] + xs[j + 1]) / 2;
-    return i === 1 ? { pos: [150, 24, x], at: [0, 30, x + 8], fov: 50, ap: 0 } : { pos: [x, 18 + i * 6, 150], at: [x - 6, 28, 0], fov: 50, ap: 0 };
-  };
+  const lens = [0, 1.6, 3];
+  const bust = (is, o = {}) => ({ set: { id: 'studio', look: 'interior', build: backdrop(o.bg) }, size: TALL, cast: { a: P(is, 0, 0, o.yaw ?? 0.3, { mood: o.mood || 'smile', pose: o.pose || 'still', look: lens }) }, cam: on('a', 1.3, 0, { drop: 0.08, fov: 26, ap: 0.6 }), lights: key([0, 1.55, 0], o.a ?? 0.8) });
+  const pair = (a, b, o = {}) => ({ set: { id: 'studio', look: 'interior', build: backdrop(o.bg) }, size: o.size || TALL, cast: { a: P(a, -0.2, -0.14, 0.45, { mood: 'smile', pose: 'still', look: lens }), b: P(b, 0.18, 0.06, -0.4, { mood: 'tender', pose: 'still', look: lens }) }, cam: on(['a', 'b'], o.size ? 2.0 : 2.1, 0, { drop: o.size ? 0.08 : 0.13, dx: 0.05, fov: o.size ? 22 : 27 }), lights: key([0, 1.6, 0]) });
+  const beach = o => ({ set: 'shore', size: SLIDE, hide: ['toy0', 'toy1', 'toy2', 'toy3'], ...o });
+  const deck = z => { const u = Math.min(1, Math.max(0, (-20 - z) / 14)); return 0.4 + u * u * (3 - 2 * u); };
   const S = {
-    emma: bust('emma', 1.68, { mood: 'tender' }),
+    emma: bust('emma', { mood: 'tender' }),
     couple: pair('john', 'emma'),
     couplew: pair('john', 'emma', { size: WIDE }),
-    may: bust('may', 1.68, { mood: 'wry', bg: 0x4a4440 }),
-    p0: bust('woman', 1.66, { mood: 'calm' }), p1: bust('woman2', 1.64, { mood: 'smile', yaw: -0.3, a: -0.8 }), p2: bust('woman3', 1.68, { mood: 'wistful' }),
-    p3: bust('man', 1.78, { mood: 'calm', yaw: -0.25 }), p4: bust('sylvia', 1.65, { mood: 'amused' }), p5: bust('kate', 1.64, { mood: 'calm', yaw: -0.2, a: -0.7 }),
-    p6: bust('man2', 1.8, { mood: 'stern' }), p7: bust('waitress', 1.66, { mood: 'joy', yaw: 0.4 }),
+    may: bust('may', { mood: 'wry', bg: 0x4a4440 }),
+    p0: bust('woman', { mood: 'calm' }), p1: bust('woman2', { mood: 'smile', yaw: -0.3, a: -0.8 }), p2: bust('woman3', { mood: 'wistful' }),
+    p3: bust('folk4', { mood: 'stern', yaw: -0.25 }), p4: bust('victim', { mood: 'amused' }), p5: bust('folk3', { mood: 'calm', yaw: -0.2, a: -0.7 }),
+    p6: bust('folk2', { mood: 'stern' }), p7: bust('folk8', { mood: 'warm', yaw: 0.4 }),
 
-    beach: beach({ size: WIDE, cam: { pos: [-4, 3, -14], at: [14, 0, -50], fov: 55, ap: 0 } }),
-    beach2: beach({ size: WIDE, cam: { pos: [10, 1.2, -14], at: [-60, 8, -70], fov: 50, ap: 0 } }),
-    slideSign: beach({ cam: { pos: [2.5, 1.6, -1], at: [1, 3.2, 9], fov: 45, ap: 0 } }),
-    slideBoy: beach({ cast: { a: P('john_boy', -2, -15, 1.9, { mood: 'joy' }) }, go: { a: [[8, 0, -13], 4.5] }, wait: 1.1, cam: (g) => { const p = g.actors.get('a').p; return C([p[0], 0.8, p[2]], 4.2, 0.9, 0.1, 40, 0.3); } }),
-    slideBook: beach({ cast: { a: P('john_boy', -6, -8, 0.3, { mood: 'calm', pose: 'sitGround', hold: 'book' }) }, cam: C([-6, 0.5, -8], 2.6, 0.5, 0.5, 38, 0.4) }),
-    slideBoat: beach({ cast: { a: P('father', 17.5, -30, 0.3, { y: 0.4, mood: 'joy', pose: 'handsHips' }), b: P('karl_young', 18.5, -30.2, -0.2, { y: 0.4, mood: 'amused', pose: 'armsCrossed' }) }, cam: C([18, 1.75, -30], 4.2, 0.15, 0.1, 38, 0.3) }),
-    slideFamily: beach({ cast: { a: P('father', -3.6, -12, 0.2, { mood: 'smile' }), b: P('mother', -2.6, -12.1, -0.2, { mood: 'smile' }), c: P('john_boy', -3.1, -11.5, 0, { mood: 'joy' }) }, cam: C([-3.1, 1.1, -12], 4.6, 0.1, 0.2, 38, 0.3) }),
-    slideMother: beach({ cast: { a: P('mother', -10, -14, 0.4, { mood: 'tender', look: [-9, 1.55, -11] }) }, cam: C([-10, 1.45, -14], 1.9, 0.3, 0, 30, 0.7) }),
-    slideScar: beach({ cast: { a: P('john_boy', 2, -12, 0.2, { mood: 'calm' }) }, cam: C([2, 0.95, -12], 2.2, 0.5, 0.05, 34, 0.5), scar: 'a' }),
-    fire: { set: 'shore', opts: { fire: true }, look: 'night', size: WIDE, wait: 3, cam: { pos: [-11, 2.5, 9], at: [-14, 3.5, 24], fov: 55, ap: 0 } },
+    beach: beach({ size: WIDE, cam: { pos: [-14, 2.2, -12], at: [16, 2, -42], fov: 52, ap: 0 } }),
+    beach2: beach({ size: WIDE, cam: { pos: [8, 1.3, -15], at: [-50, 4, -40], fov: 52, ap: 0 } }),
+    slideSign: beach({ cam: { pos: [3, 1.7, -1.5], at: [1, 3.1, 9], fov: 48, ap: 0 } }),
+    slideBoy: beach({ cast: { a: P('john_boy', -4, -15, 1.9, { mood: 'joy' }) }, go: { a: [[8, 0, -13], 4.5] }, wait: 1.1, cam: on('a', 2.8, 1.0, { drop: 0.4, fov: 38, ap: 0.3 }) }),
+    slideBook: beach({ cast: { a: P('john_boy', -5, -9, 0.3, { mood: 'calm', pose: 'sitGround', overlay: 'read', hold: 'book' }) }, cam: on('a', 2.0, 0.6, { drop: 0.2, up: 0.25, fov: 36, ap: 0.4 }) }),
+    slideBoat: beach({ cast: { a: P('father', 17.55, -30, 0.3, { y: deck(-30), mood: 'joy', pose: 'handsHips' }), b: P('karl_young', 18.45, -30.1, -0.2, { y: deck(-30.1), mood: 'amused', pose: 'armsCrossed' }) }, cam: on(['a', 'b'], 3.0, 0.15, { drop: 0.3, fov: 36, ap: 0.3 }) }),
+    slideFamily: beach({ cast: { a: P('father', -3.55, -12, 0.25, { mood: 'smile' }), b: P('mother', -2.65, -12.05, -0.25, { mood: 'smile' }), c: P('john_boy', -3.1, -11.5, 0, { mood: 'joy' }) }, cam: on(['a', 'b', 'c'], 3.1, 0.1, { drop: 0.25, fov: 38, ap: 0.3 }) }),
+    slideMother: beach({ cast: { a: P('mother', -10, -14, 0.4, { mood: 'tender', look: [-9, 1.55, -11] }) }, cam: on('a', 1.5, 0.3, { drop: 0.1, fov: 28, ap: 0.7 }) }),
+    slideScar: beach({ cast: { a: P('john_boy', 2, -12, 0.2, { mood: 'smile', pose: 'handsHips' }) }, cam: on('a', 1.5, 0.8, { drop: 0.22, dx: 0.08, fov: 32, ap: 0.5 }), scar: 'a' }),
+    fire: { set: 'shore', opts: { fire: true }, size: WIDE, wait: 3, cam: { pos: [-12, 2.0, 9], at: [-14, 3.6, 24], fov: 50, ap: 0 } },
 
-    ferry: { set: 'river', size: WIDE, show: { ferry: [-10, -3.5, -75] }, cam: { pos: [8, 2.5, 3], at: [-10, 4, -75], fov: 40, ap: 0 } },
-    kiss: { set: 'river', size: WIDE, cast: { a: P('john', 5.8, 2.4, E, { pose: 'kiss', mood: 'tender' }), b: P('emma_young', 6.2, 2.4, W, { pose: 'kiss', mood: 'tender' }) }, cam: C([6, 1.55, 2.4], 3.2, 0.25, 0, 34, 0.6), lights: [{ pos: [6, 3, -1], color: 0xffc890, intensity: 30, range: 10, cast: false, priority: 10 }, ...key([6, 1.6, 2.4], 0.9, 6)] },
-    meet: { set: 'river', size: WIDE, cast: { a: P('john', 7, 2.4, W, { mood: 'smile', look: 'b' }), b: P('emma_young', 5.8, 2.4, E, { mood: 'smile', look: 'a' }) }, cam: C([6.4, 1.5, 2.4], 3.6, -0.3, 0.1, 34, 0.5), lights: key([6.4, 1.6, 2.4], -0.9, 8) },
-    knife: { set: { id: 'studio', look: 'dim', build: k => { backdrop(0x3a0c0a)(k); } }, size: WIDE, cast: { a: P('hand_bare', 0, 0, 0.5, { mood: 'menace', hold: 'knife', pose: 'holdUp' }) }, cam: C([0.1, 1.6, 0.2], 1.8, 0.2, 0, 36, 0.6), lights: key([0, 1.6, 0], 1.2, 16, 0xff6040) },
+    ferry: { set: 'river', size: WIDE, show: { ferry: [-15, -2.4, -75] }, cam: { pos: [4, 3, 3], at: [-15, 4, -75], fov: 34, ap: 0 } },
+    kiss: { set: 'river', size: WIDE, cast: { a: P('john', 3.8, 2.6, E, { pose: 'kiss', mood: 'tender' }), b: P('emma_young', 4.2, 2.6, W, { pose: 'kiss', mood: 'tender' }) }, cam: on(['a', 'b'], 2.2, 0.35, { drop: 0.12, fov: 32, ap: 0.6 }), lights: [{ pos: [4, 3, -1], color: 0xffc890, intensity: 30, range: 10, cast: false, priority: 10 }, ...key([4, 1.6, 2.6], 0.9, 6)] },
+    meet: { set: 'river', size: WIDE, cast: { a: P('john', 4.4, 3, -1.8, { mood: 'smile', look: 'b' }), b: P('emma_young', 3.5, 2.78, 1.35, { mood: 'smile', look: 'a' }) }, cam: on(['a', 'b'], 2.5, -0.1, { drop: 0.15, fov: 32, ap: 0.5 }), lights: key([3.8, 1.6, 2.8], -0.9, 8) },
+    knife: { set: { id: 'studio', look: 'dim', build: backdrop(0x3a0c0a) }, size: WIDE, cast: { a: P('hand_bare', 0, 0, 0.5, { mood: 'menace', hold: 'knife', pose: 'holdUp' }) }, cam: on('a', 1.5, 0.2, { drop: 0.1, fov: 34, ap: 0.6 }), lights: key([0, 1.6, 0], 1.2, 16, 0xff6040) },
 
-    window0: { set: 'title', look: 'night', size: [640, 900], cam: g => gap(g, 0) },
-    window1: { set: 'title', look: 'night', size: [640, 900], cam: g => gap(g, 1) },
-    window2: { set: 'title', look: 'night', size: [900, 640], cam: g => gap(g, 2) },
+    window0: { set: 'street', opts: { crowd: false }, size: [640, 900], cam: { pos: [6, 9, 20], at: [-8, 8, -10], fov: 55, ap: 0 } },
+    window1: { set: 'street', opts: { crowd: false }, size: [640, 900], cam: { pos: [-6, 7, -20], at: [8, 8, 10], fov: 55, ap: 0 } },
+    window2: { set: 'street', opts: { crowd: false }, size: [900, 640], cam: { pos: [7, 8, 0], at: [-10, 8, -8], fov: 55, ap: 0 } },
     news0: { set: 'street', opts: { crowd: false }, size: [700, 520], cast: { a: P('cop', -3, 10, 0.5), b: P('cop2', -1.5, 9, -0.6), c: P('bumstead', -2.2, 11, 0.2, { pose: 'think' }) }, cam: { pos: [1, 1.7, 17], at: [-2.5, 1.5, 10], fov: 45, ap: 0 }, lights: key([-2.2, 1.5, 10], 0.6, 30) },
     news1: { set: 'street', opts: { crowd: false, car: 'police' }, size: [700, 520], cam: { pos: [3, 2, 30], at: [-4, 6, -20], fov: 55, ap: 0 } },
-    news2: { set: 'river', size: [700, 520], cam: { pos: [10, 3, 10], at: [0, 3, -20], fov: 55, ap: 0 } },
-    news3: { set: 'street', opts: { crowd: false }, size: [700, 520], cast: { a: P('john', 0, 0, 0.2) }, cam: C([0, 1.6, 0], 2.4, 0, 0, 30, 0.5), lights: key([0, 1.6, 0], 0.7, 20) },
+    news2: { set: 'river', size: [700, 520], cam: { pos: [10, 3, 8], at: [0, 3, -20], fov: 55, ap: 0 } },
+    news3: { set: 'street', opts: { crowd: false }, size: [700, 520], cast: { a: P('john', 0, 0, 0.2) }, cam: on('a', 2.4, 0, { fov: 30 }), lights: key([0, 1.6, 0], 0.7, 20) },
   };
+
+  // A pale healed burn, painted over the forearm where it falls in the frame.
+  function scar(f, R, src) {
+    return new Promise(ok => { const im = new Image(); im.onload = () => {
+      const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d'); x.drawImage(im, 0, 0);
+      const at = n => { const v = f.bones[f.B[n]].getWorldPosition(new R.THREE.Vector3()).project(R.camera); return [(v.x + 1) / 2 * c.width, (1 - v.y) / 2 * c.height]; };
+      const [ax, ay] = at('foreArmL'), [bx, by] = at('handL'), L = Math.hypot(bx - ax, by - ay);
+      x.translate(ax, ay); x.rotate(Math.atan2(by - ay, bx - ax)); x.globalCompositeOperation = 'multiply';
+      for (let i = 0; i < 70; i++) {
+        const a = i * 2.4, q = Math.sqrt(i / 70), u = L * (0.45 + Math.cos(a) * 0.24 * q), v = L * Math.sin(a) * 0.07 * q, r = L * (0.05 + (i % 5) * 0.012), g = x.createRadialGradient(u, v, 0, u, v, r);
+        g.addColorStop(0, 'rgba(190,95,90,.35)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(u - r, v - r, r * 2, r * 2);
+      }
+      x.globalCompositeOperation = 'screen';
+      for (let i = 0; i < 24; i++) { const a = i * 2.4, q = Math.sqrt(i / 24); x.fillStyle = 'rgba(120,80,70,.18)'; x.beginPath(); x.ellipse(L * (0.45 + Math.cos(a) * 0.18 * q), L * Math.sin(a) * 0.05 * q, L * 0.04, L * 0.012, i, 0, 7); x.fill(); }
+      ok(c.toDataURL('image/jpeg', 0.95));
+    }; im.src = src; });
+  }
 
   window.STUDIO = {
     names: Object.keys(S), size: n => S[n].size,
@@ -75,18 +95,16 @@ function studio() {
         for (const [id, p] of Object.entries(s.show || {})) { const t = g.things[id]; if (t) { t.show = true; t.pos = p.slice(); } }
         for (const l of s.lights || []) R.light({ type: l.target ? 'spot' : 'point', ...l });
         for (const [id, [to, speed]] of Object.entries(s.go || {})) g.moveTo(g.actors.get(id), to, { speed, direct: true, gait: 'run' });
-        if (s.scar) { // a pale healed burn on the forearm
-          const f = A.stage.figs.get(s.scar)?.fig, T = R.THREE;
-          const fa = f?.bones?.[f.B.foreArmL], ha = f?.bones?.[f.B.handL];
-          if (fa && ha) { const L = ha.position.length(), m = new T.Mesh(new T.CylinderGeometry(L * 0.17, L * 0.14, L * 0.4, 14, 1, true), new T.MeshStandardMaterial({ color: 0xa8604e, roughness: 0.45, side: T.DoubleSide })); m.position.copy(ha.position).multiplyScalar(0.5); m.quaternion.setFromUnitVectors(new T.Vector3(0, -1, 0), ha.position.clone().normalize()); fa.add(m); }
-        }
+        for (const r of A.stage.figs.values()) if (r.fig?.cast) r.fig.cast.lodK = 100;
       } });
       const g = A.game;
       A.cam(() => (typeof s.cam === 'function' ? s.cam(g) : s.cam));
-      const wait = s.wait ?? 1;
+      const wait = s.wait ?? 1.2;
       for (let i = 0; i < wait * 10; i++) { A.skip(0.1); if (i % 3 === 0) A.step(0.1); }
-      for (let i = 0; i < 8; i++) A.step(1 / 30);
-      return A.frame('image/jpeg', 0.95);
+      await new Promise(r => setTimeout(r, 300)); // held things arrive
+      for (let i = 0; i < 10; i++) A.step(1 / 30);
+      const shot = A.frame('image/jpeg', 0.95), f = s.scar && A.stage.figs.get(s.scar)?.fig;
+      return f ? scar(f, R, shot) : shot;
     },
   };
 }
