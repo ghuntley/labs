@@ -7,7 +7,7 @@ import { lines } from '../../games/dark-city/js/story/index.js';
 export function play(id, { pick = 0, limit = 400, skip = true, from } = {}) {
   const heard = new Set();
   const g = new Game({ sets, lines, voice: { dur: () => 0.5, say: l => heard.add(l.group), stop() {} } });
-  g.botPick = pick; g.botSkip = false;
+  g.botPick = pick; g.botThorough = pick === 3; // also takes optional finds and tries one wrong answer
   g.start(story[id], from);
   let t = 0, stuck = 0, key = ''; const fails = [];
   const dt = 1 / 30;

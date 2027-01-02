@@ -84,7 +84,7 @@ class Solve extends Fixed {
     return false;
   }
   skip() { for (const r of this.b.rounds) { this.g.runNow(r.ask); this.g.runNow(r.opts[r.a].cmds); this.g.runNow(r.ok); } }
-  bot(inp) { if (this.sub) inp.next = true; else if (this.g.choice) inp.pick = this.shown.indexOf(this.r.a); }
+  bot(inp) { if (this.sub) inp.next = true; else if (this.g.choice) inp.pick = this.shown.indexOf(this.g.botThorough && !this.miss && this.r.opts.length > 1 ? (this.r.a ? 0 : 1) : this.r.a); }
 }
 
 // Guide a rat inward through a spiral maze. Rings with one gap each; some gaps shift.

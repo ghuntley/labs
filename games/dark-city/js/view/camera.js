@@ -82,6 +82,7 @@ export class Rig {
   }
 
   authored(g, s, t) {
+    if (s.fn) return s.fn(g, t, this);
     if (s.on) {
       if (s.track || !this.cache || this.cache.s !== s) this.cache = { s, v: this.subject(g, s) };
       const v = this.cache.v;
@@ -95,7 +96,7 @@ export class Rig {
     if (s.to) pos = V(pos, P(s.to), u);
     if (s.at2) at = V(at, P(s.at2), u);
     if (s.rel) { const o = g.where(s.rel), c = Math.cos(o.yaw), n = Math.sin(o.yaw), W = p => [o.p[0] + p[0] * c + p[2] * n, o.p[1] + p[1], o.p[2] - p[0] * n + p[2] * c]; pos = W(pos); if (Array.isArray(s.at)) at = W(at); }
-    return { pos, at, fov: lerp(s.fov || 50, s.fov2 || s.fov || 50, u), ap: s.ap ?? 0.15 };
+    return { pos, at, fov: lerp(s.fov || 50, s.fov2 || s.fov || 50, u), ap: s.ap ?? 0.15, roll: s.roll ? lerp(s.roll, s.roll2 ?? s.roll, u) : 0 };
   }
 
   follow(g, dt, inp) {
@@ -138,7 +139,8 @@ export class Rig {
     this.t += dt;
     const c = g.cam; let v = null, key, mode, blend = F.camBlendSec;
     if (this.sceneN !== g.sceneN) { this.sceneN = g.sceneN; this.snap = true; this.pivot = null; this.key = ''; this.cache = null; }
-    if (c.shot) { c.shot.t += dt; v = this.authored(g, c.shot, c.shot.t); key = 's' + c.shot.n; mode = 'shot'; blend = c.shot.blend || 0; }
+    if (this.override) { v = this.override(dt, g, this); key = 'o'; mode = 'shot'; blend = 0; }
+    else if (c.shot) { c.shot.t += dt; v = this.authored(g, c.shot, c.shot.t); key = 's' + c.shot.n; mode = 'shot'; blend = c.shot.blend || 0; }
     else if (c.talk && !g.scene.noCover) {
       key = c.talk.fixed ? 'tf' : 't' + c.talk.i + ':' + (c.talk.a?.id || '');
       if (this.talkLines !== c.talk.lines) { this.talkLines = c.talk.lines; this.side = -this.side; this.talkN = (this.talkN || 0) + 1; }
@@ -159,7 +161,7 @@ export class Rig {
     let { pos, at, fov } = v;
     if (this.from) { this.blend = Math.min(1, this.blend + dt / this.blendT); const u = smooth(this.blend); pos = V(this.from.pos, pos, u); at = V(this.from.at, at, u); fov = lerp(this.from.fov, fov, u); if (this.blend >= 1) this.from = null; }
     else if (mode === 'follow' && !cut) fov = damp(this.fov, fov, 4, dt);
-    this.pos = pos; this.at = at; this.fov = fov; this.cut = cut;
+    this.pos = pos; this.at = at; this.fov = fov; this.cut = cut; this.roll = v.roll || 0;
     this.focus = v.focus ?? dist3(pos, at); this.aperture = damp(this.aperture, v.ap || 0, cut ? 100 : 5, dt);
     // portrait screens need a taller lens to keep the same width in view
     this.vfov = aspect < 1.3 ? Math.min(95, fov * (1 + (1.3 - aspect) * 0.75)) : fov;
