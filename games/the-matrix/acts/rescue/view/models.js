@@ -19,10 +19,10 @@ function racks(M, q) {
   return g;
 }
 
-const LEN = { dual_smg: 0.45, rifle: 0.85, shotgun: 1.0 };
+const LEN = { dual_smg: 0.45, rifle: 0.85, shotgun: 1.0 }, labels = {};
 function display(V, M, id) {
   const g = group(take(M, 'stand')), L = LOADOUTS[id] || { label: id };
-  const label = canvasTex(512, 96, (x, w, h) => {
+  const label = labels[id] ||= canvasTex(512, 96, (x, w, h) => {
     x.fillStyle = '#101412'; x.fillRect(0, 0, w, h); x.fillStyle = '#5dffa0'; x.fillRect(0, h - 6, w, 6);
     x.font = '600 44px "MX Cond", Arial, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(L.label.toUpperCase(), w / 2, h / 2, w - 30);
   });

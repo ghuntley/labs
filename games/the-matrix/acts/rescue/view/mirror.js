@@ -23,8 +23,9 @@ const shader = {
 // shape: array of [x,z]. Returns an object to add, or null.
 export function floorMirror(R, pts, o = {}) {
   if (R.q.detail < 2) return null;
-  const g = new THREE.ShapeGeometry(new THREE.Shape(pts.map(([x, z]) => new THREE.Vector2(x, -z))));
   if (!bare(R)) return null;   // the full renderer supplies its own reflections
+  const ext = R.renderer?.extensions; if (!ext || !(ext.has('EXT_color_buffer_half_float') || ext.has('EXT_color_buffer_float'))) return null;   // Reflector renders to half floats
+  const g = new THREE.ShapeGeometry(new THREE.Shape(pts.map(([x, z]) => new THREE.Vector2(x, -z))));
   const res = R.q.detail > 2 ? 1024 : 512;
   const m = new Reflector(g, { textureWidth: res, textureHeight: res / 2, clipBias: 0.003, shader, multisample: 0 });
   m.rotation.x = -Math.PI / 2; m.position.y = (o.y || 0) + 0.004;

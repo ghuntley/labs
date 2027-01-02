@@ -1,6 +1,6 @@
 // Chapter 21: Smith's interrogation, Neo's decision and the armoury.
 import lines from './lines/plan.js';
-import { TUNE, q, pause, scene, cut, cam, push, cover, seat, captive, face, headOf, reclined, ship, ride, beside, SHIPCAM, TANK, examine, LOADOUTS, EDGES, setLoadout, remember, forget, arm, local, easeOut, yawTo } from './common.js';
+import { chapter, tallOr, narrow, TUNE, q, pause, scene, cut, cam, push, cover, seat, captive, face, headOf, reclined, ship, ride, beside, SHIPCAM, TANK, examine, LOADOUTS, EDGES, setLoadout, remember, forget, arm, local, easeOut, yawTo } from './common.js';
 import { resist, strain } from './mech.js';
 import { drawVitals, drawCard } from './hud.js';
 import { AIR, N, S, E, W } from './layout.js';
@@ -12,8 +12,8 @@ const mood = (g, v, d = 2) => g.prop('mood').to({ state: v }, q(g, d));
 const master = (g, o = {}) => push(g, o.pos || [0.55, 1.45, 1.5], o.look || [-0.2, 1.5, -7], { fov: 46, k: 0.1, dur: o.dur || 6, aperture: 0.3 });
 const overShip = (g, a, o = {}) => face(g, a, { d: 1.15, ang: 0.3, ...o });
 const lying = (g, m, o = {}) => reclined(g, m, { side: -1, d: 1.1, ...o });
-// A choice spoken on camera: frame the speaker off to the left, clear of the menu.
-const ask = (g, a, o = {}) => { g.control('none'); face(g, a, { d: 1.5, ang: 0.35, dy: -0.12, fov: 34, shift: 0.32, k: 0.05, dur: 8, ...o }); };
+// A choice spoken on camera: frame the speaker above the menu.
+const ask = (g, a, o = {}) => { g.control('none'); face(g, a, { d: 1.5, ang: 0.35, dy: -0.12, fov: 34, lift: 0.07, k: 0.05, dur: 8, ...o }); };
 
 function crewAround(g, o = {}) {
   const c = ship(g);
@@ -23,7 +23,7 @@ function crewAround(g, o = {}) {
   return c;
 }
 
-export default {
+export default chapter({
   id: 'plan', lines, sets: ['gov-office', 'neb-core', 'construct'],
   cast: ['smith', 'smith:noglasses', 'morpheus:captive', 'morpheus:ship', 'brown', 'jones', 'neo:ship', 'trinity:ship', TANK, 'neo:coat', 'trinity:coat'],
   clips: ['sit_bound', 'lie_chair', 'struggle', 'glasses_off', 'earpiece', 'phone_talk'],
@@ -102,7 +102,7 @@ export default {
         delete stops[k]; n++;
         await scene(g, async () => {
           if (k === 'cuffs') {
-            push(g, [0.45, 0.62, 1.15], [0, 0.66, 0.3], { fov: 34, dur: 3, aperture: 0.8 });
+            push(g, [0.6, 0.62, 1.15], [0, 0.64, 0.3], { fov: 34, dur: 3, aperture: 0.25 });
             g.sfx('lock', { pos: m.pos }); m.anim('struggle', { dur: 1.2 });
             await pause(g, 1.6);
             face(g, smith, { yaw: yawTo(smith.pos, m.pos), d: 1.4, fov: 34 }); smith.turn(m, true); smith.look(m);
@@ -135,7 +135,7 @@ export default {
       await g.interact('behind', 'Lean in over his shoulder', { text: 'Show him whose world this is', r: 1.5 });
       await scene(g, async () => {
         smith.place('behind'); brown.place('cart');
-        push(g, [0.1, 1.35, -1.5], [0.2, 1.4, 0.4], { fov: 34, k: 0.2, dur: 8 });
+        push(g, [0.1, 1.35, -1.5], [0.2, 1.4, 0.4], { fov: 34, k: 0.2, dur: 8, keep: [smith, m] });
         await cover(g, ['evo.1', [ 'evo.2', () => { m.look([0, 1.5, -7]); } ]]);
         await pause(g, 0.4);
         const jones = g.spawn('jones', 'jones', 'door_out');
@@ -211,11 +211,11 @@ export default {
       let st = null;
       ride(g, () => { const k = st ? st.grip : 0; return { pos: [0.75 - k * 0.25, 1.05 + k * 0.2, -1.9 + k * 0.5], look: [0, 1.12, 0], fov: 36, roll: (1 - k) * 0.08 }; }, { aperture: 0.6 });
       g.sfx('heartbeat'); g.grade({ desat: 0.5, vignette: 0.6 }, true);
-      await strain(g, { fill: true, presses: 9, drain: 0.12, label: 'Fight off the serum', gripLabel: 'WILL',
+      await strain(g, { fill: true, presses: 9, drain: 0.12, label: 'Fight off the serum', gripLabel: 'WILL', side: 0.75,
         onPull: s => { if (s.n % 3 === 1) { m.anim('struggle', { dur: 0.8 }); g.sfx(s.n % 2 ? 'heartbeat' : 'lock', { pos: m.pos, vol: 0.6 }); } },
         update: s => { st = s; g.grade({ desat: 0.5 * (1 - s.grip), vignette: 0.6 * (1 - s.grip) }); } });
       g.grade({ desat: 0, vignette: 0 }); m.emote('focus', 0.8); g.score(100, 'will');
-      const tri = () => push(g, [2.0, 1.62, -1.6], [2.0, 1.6, 1.8], { fov: 36, k: 0.06, dur: 12, aperture: 0.4 });
+      const tri = () => push(g, [2.0, 1.62, tallOr(g, -3.0, -1.6)], [2.0, 1.6, 1.8], { fov: 36, k: 0.06, dur: 12, aperture: 0.4, keep: [smith, brown, jones] });
       await scene(g, async () => {
         tri();
         await cover(g, ['agents.1', ['agents.2', () => face(g, brown, { d: 1.3, ang: 0.5, dy: -0.1 })], ['agents.3', () => face(g, jones, { d: 1.3, ang: -0.5, dy: -0.1 })]]);
@@ -262,10 +262,10 @@ export default {
       tank.ik = { handR: plug }; tank.look(h);
       neo.place(beside(g, 'chair1', -1.0, -0.7)); trinity.place(beside(g, 'chair1', -1.05, 0.35));
       // From the foot of the chair: Morpheus in the foreground, the three of them around him.
-      push(g, at(0.9, 1.75, 2.3), at(0, 1.2, -0.5), { to: at(0.6, 1.65, 1.7), fov: 40, dur: 5, aperture: 0.35 });
+      push(g, at(0.9, 1.75, 2.3), at(0, 1.2, -0.5), { to: at(0.6, 1.65, 1.7), fov: 40, dur: 5, aperture: 0.35, keep: [m, tank, neo] });
       g.sfx('heartbeat'); g.slowmo(0.4);
       await pause(g, 1.4);
-      push(g, at(1.3, 2.0, 1.5), at(-0.1, 1.05, -0.6), { fov: 44, dur: 4, k: 0.1, aperture: 0.4 });
+      push(g, at(1.3, 2.0, 1.5), at(-0.1, 1.05, -0.6), { fov: 44, dur: 4, k: 0.1, aperture: 0.4, keep: [m, tank, neo] });
       await g.qte({ action: 'interact', label: 'Stop him', window: 2.5 });
       g.slowmo(1); g.sfx('sting');
       tank.ik = {}; tank.look(null);
@@ -314,7 +314,7 @@ export default {
       await scene(g, async () => {
         // Symmetrical wide: both walk to their chairs either side of the core.
         neo.place([3.0, 0, 6.2, -2.6]); trinity.place([-0.4, 0, 6.4, 2.8]);
-        push(g, [1.2, 1.8, 7.8], [1.8, 1.2, 3], { fov: 50, dur: 3 });
+        push(g, [1.2, 1.8, 7.8], [1.8, 1.2, 3], { fov: 50, dur: 3, keep: [neo, trinity] });
         neo.walk(beside(g, 'chair0', -0.9, 0.4)); trinity.walk(beside(g, 'chair0', 1.0, 0.6));
         await pause(g, 2.2);
         neo.place(beside(g, 'chair0', -0.9, 0.3)); trinity.place(beside(g, 'chair0', 1.0, 0.3));
@@ -354,7 +354,7 @@ export default {
       }, { keepCamera: true });
       chair.set({ pos: [0, 0, -1.35], yaw: S }); smith.mode = 'fixed'; smith.place('smith_chair'); smith.pose('sit_talk');
       g.banner('Hold On', 'You are Morpheus. Keep the codes buried.');
-      g.cam.orbit([0, 0, -0.7, 0], { abs: true, from: 0.6, to: 1.4, radius: 2.4, height: 1.35, up: 1.0, dur: 24, fov: 40, ease: t => t });
+      g.cam.orbit([0, 0, -0.7, 0], { abs: true, from: tallOr(g, 0.35, 0.6), to: tallOr(g, 0.8, 1.4), radius: tallOr(g, 2.8, 2.4), height: 1.35, up: 1.0, dur: 24, fov: 40, ease: t => t });
       let done = false;
       g.bg(async () => { await g.talk(['virus.1', 'virus.2', 'virus.4', 'virus.5'], { cam: false, gap: g.quick ? 0 : 0.5 }); done = true; });
       const r = await resist(g, { dur: 16, label: 'Shut out his voice', until: () => done, onSurge: () => { m.anim('struggle', { dur: 1 }); } });
@@ -382,7 +382,7 @@ export default {
       const racks = g.addProp('armoury', { kind: 'racks', model: 'rescue-kit', pos: [0, 0, TUNE.rackRushM], size: [6, 2.4, 200] });
       await scene(g, async () => {
         neo.hold(null); neo.pose('idle');
-        cam(g, [0, 1.3, -6.5], [0, 1.2, 0], { fov: 46, aperture: 0.1 });
+        cam(g, [0, 1.3, -6.5], [0, 1.2, 0], { fov: 46, aperture: 0.1, keep: [neo, trinity] });
         g.sfx('riser'); g.sfx('whoosh_cine'); g.intensity(1);
         const rush = racks.to({ pos: [0, 0, 0] }, q(g, TUNE.rackRushSec), easeOut);
         await pause(g, 1.0);
@@ -411,7 +411,7 @@ export default {
         const stand = g.prop('pick_' + k); stand.set({ state: 1 });
         arm(neo, L.weapon); g.sfx('cock'); neo.anim('draw');
         neo.turn(stand.pos, true); neo.yaw += Math.PI * 0.75;
-        face(g, neo, { d: 2.6, ang: 0.3, dy: -0.4, fov: 40, shift: 0.2, noclip: true });
+        face(g, neo, { d: 2.6, ang: 0.3, dy: -0.4, fov: 40, lift: 0.05, noclip: true });
         g.screen({ kind: 'loadout', paint: drawCard, title: L.label, sub: L.blurb });
         const ok = await g.choose([{ text: `Carry the ${L.label.toLowerCase()}`, value: 1 }, { text: 'Keep looking', value: 0 }], { prompt: 'Your primary weapon.' });
         g.screen(null);
@@ -490,8 +490,8 @@ export default {
       g.prop('chair2').set({ pos: [0.1, 0, -0.95], yaw: S - 0.1 });
       g.intensity(0.9);
       let done = false, i = 0;
-      const shots = [() => cam(g, [0.6, 1.35, 0.6], [0.1, 1.1, -0.95], { fov: 34, aperture: 0.7 }), () => cam(g, [-0.55, 1.38, -1.6], [0, 1.12, -0.05], { fov: 34, aperture: 0.7 }),
-        () => push(g, [0.75, 1.3, 0.2], [0.1, 1.12, -0.95], { fov: 30, dur: 6, aperture: 0.8 }), () => push(g, [2.0, 1.3, -0.5], [0.05, 1.05, -0.5], { fov: 34, dur: 6, aperture: 0.7 })];
+      const shots = [() => cam(g, [0.6, 1.35, 0.6], [0.1, 1.1, -0.95], { fov: 34, aperture: 0.7 }), () => cam(g, [-0.55, 1.38, -1.6], [0, 1.12, -0.05], { fov: 34, aperture: 0.7, keep: [m] }),
+        () => push(g, [0.75, 1.3, 0.2], [0.1, 1.12, -0.95], { fov: 30, dur: 6, aperture: 0.8 }), () => push(g, tallOr(g, [1.9, 1.45, 1.0], [2.0, 1.3, -0.5]), [0.05, 1.05, -0.5], { fov: 34, dur: 6, aperture: 0.7, keep: [smith, m] })];
       shots[0]();
       g.bg(async () => {
         for (const id of ['hate.2', 'hate.3', 'hate.4', 'hate.5']) {
@@ -508,4 +508,4 @@ export default {
       await g.fadeOut(q(g, 0.8));
     } },
   ],
-};
+});

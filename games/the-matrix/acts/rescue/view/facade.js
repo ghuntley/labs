@@ -12,7 +12,7 @@ export function crashFacade(U, w, h, detail, ext) {
     uniforms: u, side: THREE.DoubleSide,
     vertexShader: `uniform float uRip, uAmp, uTime; uniform vec2 uHalf; varying vec2 vP; varying vec3 vW; varying vec3 vN;
       float hgt(vec2 p){ if (uRip <= 0.) return 0.; float r = length(p); float front = uRip*34.;
-        float env = smoothstep(front+2., front-6., r) * exp(-r/22.) * step(0.001,uRip) * (1.-smoothstep(0.8,1.,max(abs(p.x)/uHalf.x, abs(p.y)/uHalf.y)));
+        float env = (1.-smoothstep(front-6., front+2., r)) * exp(-r/22.) * step(0.001,uRip) * (1.-smoothstep(0.8,1.,max(abs(p.x)/uHalf.x, abs(p.y)/uHalf.y)));
         float wave = sin(r*0.75 - uRip*26.)*1.3 + sin(r*1.7 - uRip*40.)*0.35;
         float dent = -5.*exp(-r*r/30.)*smoothstep(0.,0.15,uRip);
         return (wave*env + dent)*uAmp; }
@@ -36,7 +36,7 @@ export function crashFacade(U, w, h, detail, ext) {
         // mirrored skyline
         float az = atan(Rf.x, Rf.z); float col_i = floor(az*9.);
         float sky = 0.05+0.45*h1(vec2(col_i,1.));
-        float blk = smoothstep(sky+0.01, sky-0.01, Rf.y + vP.y*0.004);
+        float blk = (1.-smoothstep(sky-0.01, sky+0.01, Rf.y + vP.y*0.004));
         float sideL = step(0.55, fract(az*9.));
         vec3 bc = mix(uAmbC*0.12, uSunC*0.2, sideL*step(0.3,h1(vec2(col_i,7.)))) * (0.7+0.5*step(0.5,fract(Rf.y*70.)));
         refl = mix(refl, bc, blk*0.85);
@@ -54,16 +54,18 @@ export function crashFacade(U, w, h, detail, ext) {
         col = mix(col, vec3(0.25,0.3,0.3)*lit, mull*(1.-band)*0.8);
         // cracks racing out from the impact
         float r = length(vP);
-        float cr = uRip > 0. ? smoothstep(uRip*16., 0., r) : 0.;
-        float dmg = uHole > 0. ? 1.-smoothstep(hole, hole+9., hr) : 0.;
+        float cr = uRip > 0. ? (1.-smoothstep(0., max(uRip*16., 0.001), r)) : 0.;
+        float dmg = uHole > 0. ? 1.-smoothstep(hole, hole+6., hr) : 0.;
         float k = max(cr*0.7, dmg);
         if (k > 0.) { vec2 c2 = vP*1.3+rnd*9.; float l = abs(vn(c2)-.5)+abs(vn(c2*2.3)-.5); col = mix(col, vec3(0.7,0.8,0.8)*lit, (1.-smoothstep(0.02,0.06,l))*k*0.7); }
         // soot climbing above the breach and firelight on the rim
         if (uHole > 0.) {
           float up = max(vP.y,0.); float plume = (1.-smoothstep(4., 13.+up*0.2, abs(vP.x)))*(1.-smoothstep(5., 45., up))*step(0.,vP.y);
-          float soot = max(1.-smoothstep(hole, hole+8., hr), plume*0.85) * (0.6+0.7*fbm(vP*vec2(0.35,0.15)));
+          float pr = length(vP*vec2(0.85,1.15)) + (vn(vP*0.25)-.5)*7.;
+          float soot = max(1.-smoothstep(hole, hole+9., pr), plume*0.85) * (0.6+0.7*fbm(vP*vec2(0.35,0.15)));
           col *= 1.-clamp(soot,0.,0.92)*uHole;
-          col += vec3(0.6,0.18,0.03)*uBurn*(1.-smoothstep(hole-1., hole+5., hr))*(0.6+0.4*vn(vec2(uTime*6., 1.)));
+          float rim = 1.-smoothstep(hole-2., hole+4., pr);
+          col += vec3(0.5,0.15,0.03)*uBurn*rim*rim*(0.5+0.5*vn(vec2(uTime*6., vP.x*0.3)))*(0.35+0.65*band);
         }
         col = fogged(col, vW);
         ${GLSL.OUT}

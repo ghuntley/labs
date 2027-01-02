@@ -1,7 +1,9 @@
 // Helicopter mechanics: piloting along a corridor, the door gun, the breakout sprint and the drag.
 import { TUNE as T } from './tuning.js';
 import { clamp, damp, lerp, mix3, sub, norm, madd, dot, wrap, dampAngle, smooth } from '../../core/util.js';
-import { act, stick } from './mech.js';
+import { act, stick, gesture, flick, onTouch } from './mech.js';
+import { aspect, narrow, extent, fovFor } from './framing.js';
+import { viewFov } from '../../core/layout.js';
 import { forgive, pressed, held, heliPoint, fall, hurt, stop, ride } from './common.js';
 import { AIR, OFFICE as O, B212, bayPanes } from './layout.js';
 import { path } from './city.js';
@@ -43,14 +45,14 @@ export function pilot(g, h, o) {
   const R = T.gateRadiusM * Math.min(1.3, f); h.flight = (h.flight || 0) + 1;
   let camYaw = P.yaw(0), st = null;
   ride(g, () => {
-    const back = o.camBack || 17, y = camYaw, side = o.camSide || 0;
+    const n = narrow(g), back = (o.camBack || 17) * (1 + n * 0.25), y = camYaw, side = (o.camSide || 0) * (1 - n * 0.8);
     const fx = Math.sin(y), fz = Math.cos(y);
     const c = h.pos;
     return { pos: [c[0] - fx * back - fz * side, c[1] + (o.camUp || 5.5), c[2] - fz * back + fx * side], look: [c[0] + fx * 14, c[1] + (o.camLook ?? 1.5), c[2] + fz * 14], fov: 58 + clamp((st?.speed || 0) - 30, 0, 15) * 0.5, roll: (st?.bank || 0) * 0.25 };
-  }, { aperture: 0 });
+  }, { aperture: 0, fixed: true });
   return act(g, {
     kind: 'flight', control: 'none', touch: o.drift ? [] : ['attack'], draw: H.drawFlight,
-    state: { label: o.label, sub: o.sub || (o.drift ? '{move} fight the spin' : '{move} steer through the gates · hold {attack} to push on'),
+    state: { label: o.label, sub: o.sub || (o.drift ? '{move} fight the spin' : ['{move} steer through the gates · hold {attack} to push on', '{move} steer · hold {attack} to push on']),
       gates: gates.map(q => q.p), gi: 0, gateR: R, s: 0, ox: 0, oy: 0, vx: 0, vy: 0, speed: speed * 0.7, bank: 0, pitch: 0, alt: 0, prog: 0, progLabel: o.progLabel, hits: 0, hurt: 0, warn: '', gust: 0, gustT: 1.5, gustWarn: 0, yawOff: 0 },
     update(s, dt, g, inp) {
       st = s;
@@ -58,15 +60,16 @@ export function pilot(g, h, o) {
       const remain = P.len - s.s, slowK = o.brake ? clamp(remain / 50, 0.3, 1) : 1;
       s.speed = damp(s.speed, speed * boost * slowK, 1.5, dt);
       s.s = Math.min(P.len, s.s + s.speed * dt); s.prog = s.s / P.len;
-      let ax = stick(inp.mx) * T.flyStrafe, ay = stick(inp.my) * T.flyClimb;
+      const G = gesture(s), mx = stick(inp.mx || G.x), my = stick(inp.my || G.y);
+      let ax = mx * T.flyStrafe, ay = my * T.flyClimb;
       if (o.drift) {
         s.gustT -= dt;
         if (s.gustT < 0.7 && !s.gustWarn) { s.gustWarn = g.rand() < 0.5 ? -1 : 1; s.warn = 'COUNTER THE GUST'; s.gustDir = s.gustWarn; g.sfx('alarm', { vol: 0.25, rate: 1.5 }); }
         if (s.gustT <= 0) { s.gust = s.gustWarn * T.flyStrafe * 0.75 / Math.sqrt(f); s.gustWarn = 0; s.gustT = T.descentGustEverySec * 1.3; g.shake(0.3); g.sfx('whoosh_heavy'); }
         if (s.gustT < T.descentGustEverySec * 0.8 && !s.gustWarn) s.warn = '';
         s.gust = damp(s.gust, 0, 0.9, dt);
-        ax = stick(inp.mx) * T.flyStrafe * 1.2 + s.gust + Math.sin(s.t * 1.3) * T.descentDriftPerSec * 10;
-        ay = stick(inp.my) * T.flyClimb + Math.sin(s.t * 0.9 + 2) * 4 - 1.5;
+        ax = mx * T.flyStrafe * 1.2 + s.gust + Math.sin(s.t * 1.3) * T.descentDriftPerSec * 10;
+        ay = my * T.flyClimb + Math.sin(s.t * 0.9 + 2) * 4 - 1.5;
       }
       // Funnel back to the centre line at the end.
       const lim = C * clamp(remain / 60, 0.05, 1);
@@ -77,7 +80,7 @@ export function pilot(g, h, o) {
       s.hurt = Math.max(0, s.hurt - dt * 1.5);
       const gt = gates[s.gi];
       if (gt && s.s >= gt.s) {
-        if (Math.hypot(gt.ox - s.ox, gt.oy - s.oy) < R * 1.15) { s.hits++; g.score(100, 'gate'); g.sfx('ui_ok', { rate: 1 + s.hits * 0.06 }); }
+        if (Math.hypot(gt.ox - s.ox, gt.oy - s.oy) < R * 1.15 * (onTouch(inp) ? 1.15 : 1)) { s.hits++; g.score(100, 'gate'); g.sfx('ui_ok', { rate: 1 + s.hits * 0.06 }); }
         else g.sfx('ui_back', { vol: 0.5 });
         s.gi++;
       }
@@ -109,7 +112,8 @@ export function settle(g, h, target, o = {}) {
     state: { label: o.label || 'Hold position', sub: '{move} line up with the window', target: o.mark || [0, 1.5, O.bay.z], ox: 5, oy: 4, vx: 0, vy: 0, hold: 0, locked: false, alt: 0, speed: 0, bank: 0, pitch: 0, k: 0 },
     update(s, dt, g, inp) {
       s.k = Math.min(1, s.k + dt / (g.quick ? 0.1 : 2.5));
-      s.vx = damp(s.vx, stick(inp.mx) * 6, 4, dt); s.vy = damp(s.vy, stick(inp.my) * 6, 4, dt);
+      const G = gesture(s);
+      s.vx = damp(s.vx, stick(inp.mx || G.x) * 6, 4, dt); s.vy = damp(s.vy, stick(inp.my || G.y) * 6, 4, dt);
       // A light pull toward the mark keeps this brief.
       s.ox = clamp(s.ox + s.vx * dt - s.ox * 0.25 * dt, -8, 8); s.oy = clamp(s.oy + s.vy * dt - s.oy * 0.25 * dt, -6, 6);
       s.locked = Math.hypot(s.ox, s.oy) < 1.6 * f;
@@ -164,45 +168,101 @@ export function minigun(g, h, neo, o) {
   const waves = o.waves.map(w => w);
   let wi = 0, st = null;
   // Just outside the door and above the barrels: the gun sits in the lower corner and the office fills the frame.
+  // Narrow screens open the lens a little and pan with the aim.
+  const lens = () => { const a = aspect(g), n = narrow(g); return n > 0 ? Math.max(T.gunFov, fovFor(lerp(viewFov(T.gunFov, a), T.gunTallFov, n), a)) : T.gunFov; };
   ride(g, () => {
-    const y = (st?.cy || 0), p = (st?.cp || 0), d = dirOf(y, p);
-    const pos = heliPoint(h, [B212.gun[0] - 0.05, B212.gun[1] + 0.24, B212.gun[2] + 0.26]);
+    const n = narrow(g), y = (st?.cy || 0), p = (st?.cp || 0), d = dirOf(y, p - n * 0.05);
+    const pos = heliPoint(h, [B212.gun[0] - 0.05, B212.gun[1] + 0.24, B212.gun[2] + 0.26 - n * 0.1]);
     const look = madd(heliPoint(h, B212.gun), d, 14);
-    return { pos, look: [look[0], look[1] - 0.15, look[2]], fov: T.gunFov };
-  }, { aperture: 0 });
+    return { pos, look: [look[0], look[1] - 0.15, look[2]], fov: lens() };
+  }, { aperture: 0, fixed: true });
   const spawnWave = s => { for (const [i, t] of waves[wi](g).entries()) s.targets.push(mk(t, i)); wi++; };
+  const setAim = (s, y, p) => { s.y = clamp(y, -T.gunYawRad, T.gunYawRad); s.p = clamp(p, -T.gunPitchRad, T.gunPitchRad); };
+  // Aim angles for a point on screen.
+  const under = (s, px, py) => {
+    const { w, h: vh } = s.view, ray = H.unproject(g, px / w * 2 - 1, 1 - py / vh * 2, w, vh), C = g.cam.pos;
+    let far = g.world.raycast(C, ray, 60, 'shot')?.t ?? 40;
+    for (const t of s.targets) if (t.a.alive) { const r = rayDist(C, ray, t.a.chest); if (r.r < T.gunHitRadiusM) far = Math.min(far, r.t); }
+    return angOf(madd(C, ray, far));
+  };
+  const nearestOnScreen = (s, px, py) => {
+    let best = null, bd = T.gunTouchSnapPx;
+    for (const t of s.targets) if (t.a.alive) { const q = H.project(g, t.a.chest, s.view.w, s.view.h); if (!q) continue; const d = Math.hypot(q[0] - px, q[1] - py); if (d < bd) { bd = d; best = t; } }
+    return best;
+  };
   return act(g, {
     kind: 'minigun', control: 'none', touch: ['attack'], draw: H.drawGun,
-    state: { y: 0, p: 0.05, cy: 0, cp: 0, view: null, pointed: false, spin: 0, rot: 0, heat: 0, over: 0, hull: 1, on: false, hitT: 0, hurt: 0, targets: [], aim: [0, 1, 0], friend: o.friend?.chest, danger: false, acc: 0, n: 0, warnT: 0, firing: false, pause: 0, kills: 0, ff: 0 },
+    state: { y: 0, p: 0.05, cy: 0, cp: 0, view: null, pointed: false, spin: 0, rot: 0, heat: 0, over: 0, hull: 1, on: false, hitT: 0, hurt: 0, targets: [], aim: [0, 1, 0], friend: o.friend?.chest, danger: false, acc: 0, n: 0, warnT: 0, firing: false, pause: 0, kills: 0, ff: 0, lock: null, burst: 0, manual: 0 },
     init(s) { st = s; spawnWave(s); },
     update(s, dt, g, inp) {
       const piv = gunPivot(h);
       // aim: stick and mouse, slowed over a target
-      const assist = g.input.assist || g.opts.assist || g.difficulty === 0 ? 1.6 : 1;
+      const touch = onTouch(inp) && !g.auto, helped = g.input.assist || g.opts.assist || g.difficulty === 0;
+      const assist = helped ? 1.6 : 1;
       let near = null, nd = 1e9, na = null;
       for (const t of s.targets) if (t.a.alive) { const a = angOf(t.a.chest), d = Math.hypot(a[0] - s.y, a[1] - s.p); if (d < nd) { nd = d; near = t; na = a; } }
       const cone = T.gunAssistRad * assist, slowK = nd < cone ? 0.65 : 1;
       const kx = stick(inp.mx), ky = stick(inp.my);
+      const n = narrow(g), fin = s.view ? s.finger : null;
       // With a free mouse the reticle sits under the pointer; otherwise look input nudges it.
       if (kx || ky || !s.view?.free) s.pointed = false; else if (inp.lookX || inp.lookY) s.pointed = true;
-      if (s.pointed) {
-        const ray = H.unproject(g, inp.ax, inp.ay, s.view.w, s.view.h), C = g.cam.pos;
-        let far = g.world.raycast(C, ray, 60, 'shot')?.t ?? 40;
-        for (const t of s.targets) if (t.a.alive) { const r = rayDist(C, ray, t.a.chest); if (r.r < T.gunHitRadiusM) far = Math.min(far, r.t); }
-        const [ay, ap] = angOf(madd(C, ray, far));
-        s.y = clamp(damp(s.y, ay, 30, dt), -T.gunYawRad, T.gunYawRad); s.p = clamp(damp(s.p, ap, 30, dt), -T.gunPitchRad, T.gunPitchRad);
-      } else {
-        s.y = clamp(s.y - kx * T.gunAimPerSec * 0.5 * slowK * dt - inp.lookX * 0.6, -T.gunYawRad, T.gunYawRad);
-        s.p = clamp(s.p + ky * T.gunAimPerSec * 0.4 * slowK * dt - inp.lookY * 0.6, -T.gunPitchRad, T.gunPitchRad);
+      if (s.lock && !s.lock.a.alive) s.lock = null;
+      s.burst -= dt; s.manual -= dt;
+      let edge = 0;
+      // A tap too quick to be seen held still earns a short burst.
+      for (const tp of s.taps || []) if (s.view && tp.held < T.gunTouchTapSec && tp.moved < 20) {
+        if (!s.grabbed) { s.lock = nearestOnScreen(s, tp.x, tp.y); if (!s.lock) setAim(s, ...under(s, tp.x, tp.y)); }
+        s.burst = T.gunTouchTapSec;
       }
-      const follow = s.pointed ? 0.15 : 0.45; s.cy = damp(s.cy, s.y * follow, 5, dt); s.cp = damp(s.cp, s.p * follow, 5, dt);
-      if (near && nd < cone && (kx || ky || assist > 1)) { s.y = damp(s.y, na[0], T.gunAssistK * assist * 0.6, dt); s.p = damp(s.p, na[1], T.gunAssistK * assist * 0.6, dt); }
+      s.taps = []; if (!fin) s.grabbed = false;
+      if (fin) {
+        // Touch a target to lock on and fire; drag to sweep.
+        s.grabbed = true; s.pointed = false;
+        const k = T.gunTouchDragGain / H.focal(g, s.view.w, s.view.h);
+        if (fin.fresh) {
+          fin.fresh = false; fin.lx = fin.x; fin.ly = fin.y;
+          s.lock = nearestOnScreen(s, fin.x, fin.y);
+          if (!s.lock) { const [ay, ap] = under(s, fin.x, fin.y); fin.want = [ay, ap]; }
+        }
+        const dx = fin.x - fin.lx, dy = fin.y - fin.ly; fin.lx = fin.x; fin.ly = fin.y;
+        if (fin.moved > 18 && (s.lock || fin.want)) { s.lock = null; fin.want = null; fin.sweep = true; }
+        if (fin.want) setAim(s, damp(s.y, fin.want[0], 25, dt), damp(s.p, fin.want[1], 25, dt));
+        else if (fin.sweep) setAim(s, s.y - dx * k, s.p - dy * k);
+        if (n > 0) { const e = fin.x / s.view.w; edge = e < T.gunTouchEdge ? 1 : e > 1 - T.gunTouchEdge ? -1 : 0; if (edge && !s.lock) setAim(s, s.y + edge * 0.3 * dt, s.p); }
+      } else if (s.pointed) {
+        const { w, h: vh } = s.view, [ay, ap] = under(s, (inp.ax + 1) / 2 * w, (1 - inp.ay) / 2 * vh);
+        setAim(s, damp(s.y, ay, 30, dt), damp(s.p, ap, 30, dt));
+        if (n > 0 && Math.abs(inp.ax) > 0.7) edge = -Math.sign(inp.ax);
+      } else {
+        if (kx || ky) { s.lock = null; s.manual = 0.6; }
+        // The shell reports a thumb drag at 0.0065 rad per pixel; bring that close to the picture's own scale.
+        let lx = inp.lookX * 0.6, ly = inp.lookY * 0.6;
+        if (touch && s.view) { const k = T.gunTouchDragGain / H.focal(g, s.view.w, s.view.h) / 0.0065; lx = inp.lookX * k; ly = inp.lookY * k * 1.25; }
+        if (touch && Math.abs(lx) + Math.abs(ly) > 0.004) { s.lock = null; s.manual = 0.8; }
+        setAim(s, s.y - kx * T.gunAimPerSec * 0.5 * slowK * dt - lx, s.p + ky * T.gunAimPerSec * 0.4 * slowK * dt - ly);
+        // Holding the trigger alone walks the gun from target to target.
+        if (touch && helped && held(inp) && !s.lock && s.manual <= 0 && near) s.lock = near;
+        if (touch && !held(inp) && s.burst <= 0) s.lock = null;
+      }
+      if (s.lock) { const [ay, ap] = angOf(s.lock.a.chest); setAim(s, damp(s.y, ay, T.gunTouchSeekK * (fin ? 3 : 1), dt), damp(s.p, ap, T.gunTouchSeekK * (fin ? 3 : 1), dt)); }
+      if (n > 0) {
+        const [hx] = extent(lens(), aspect(g)), half = Math.atan(hx);
+        if (s.pointed || (fin && !fin.sweep && !s.lock)) s.cy = clamp(s.cy + edge * 0.35 * dt, -T.gunYawRad, T.gunYawRad);
+        else {
+          // Keep the reticle well inside the frame.
+          const slack = half * lerp(0.6, 0.3, n), want = clamp(s.cy, s.y - slack, s.y + slack);
+          s.cy = damp(s.cy, lerp(want, s.y, 0.5 * n), 6, dt);
+        }
+        s.cp = damp(s.cp, s.p * 0.45, 5, dt);
+      } else { const follow = s.pointed || fin ? 0.15 : 0.45; s.cy = damp(s.cy, s.y * follow, 5, dt); s.cp = damp(s.cp, s.p * follow, 5, dt); }
+      if (near && !s.lock && nd < cone && (kx || ky || assist > 1)) { s.y = damp(s.y, na[0], T.gunAssistK * assist * 0.6, dt); s.p = damp(s.p, na[1], T.gunAssistK * assist * 0.6, dt); }
       const d = dirOf(s.y, s.p);
       aimGun(h, d);
       neo.lookAt = madd(piv, d, 12);
 
       // trigger and heat
-      const trig = held(inp) && s.over <= 0;
+      // On touch the gun checks its own fire while it crosses Morpheus.
+      const trig = (held(inp) || !!fin || s.burst > 0) && s.over <= 0 && !(touch && s.danger);
       if (trig && !s.trig) g.sfx('minigun_spin', { pos: piv, vol: 0.7 });
       s.trig = trig;
       s.spin = clamp(s.spin + (trig ? dt / T.gunSpinUpSec : -dt / T.gunSpinDownSec), 0, 1);
@@ -218,7 +278,7 @@ export function minigun(g, h, neo, o) {
       // what is under the reticle
       const wh = g.world.raycast(piv, d, 60, 'shot');
       let hitT = null, far = wh ? wh.t : 40;
-      for (const t of s.targets) if (t.a.alive) { const r = rayDist(piv, d, t.a.chest); const r2 = rayDist(piv, d, [t.a.pos[0], t.a.pos[1] + 0.8, t.a.pos[2]]); const m = Math.min(r.r, r2.r); if (m < T.gunHitRadiusM && r.t < far + 0.5) { far = Math.min(far, r.t); hitT = t; } }
+      for (const t of s.targets) if (t.a.alive) { const r = rayDist(piv, d, t.a.chest); const r2 = rayDist(piv, d, [t.a.pos[0], t.a.pos[1] + 0.8, t.a.pos[2]]); const m = Math.min(r.r, r2.r); if (m < T.gunHitRadiusM * (touch ? T.gunTouchHitMul : 1) && r.t < far + 0.5) { far = Math.min(far, r.t); hitT = t; } }
       s.on = !!hitT; s.over_t = hitT;
       s.friend = o.friend?.chest;
       const fr = o.friend ? rayDist(piv, d, o.friend.chest) : { r: 9, t: 99 };
@@ -337,10 +397,12 @@ export function sprint(g, m, o = {}) {
   const f = forgive(g), z0 = m.pos[2], z1 = o.z1 ?? -6.2, len = z0 - z1, speed = len / (g.quick ? 0.6 : T.runSec * 0.6);
   const cues = [0.25, 0.5, 0.72];
   return act(g, {
-    kind: 'sprint', control: 'none', touch: ['jump'], draw: H.drawRun,
+    kind: 'sprint', control: 'none', touch: ['jump', 'dodge'], draw: H.drawRun,
     state: { prog: 0, x: 0, vx: 0, v: 0, ci: 0, cue: 0, ct: 0, hurt: 0, hits: 0, step: 0, idle: 0 },
     update(s, dt, g, inp) {
-      const push = inp.my > 0.3 || held(inp, ['jump', 'attack', 'interact']) || pressed(inp);
+      const G = gesture(s), sw = G.swipe || flick(s, inp, dt);
+      // Swerving on a stick costs some forward push, so any firm push keeps him running on touch.
+      const push = inp.my > 0.3 || (onTouch(inp) && (Math.hypot(inp.mx, inp.my) > 0.4 || G.down)) || held(inp, ['jump', 'attack', 'interact']) || pressed(inp);
       s.idle = push ? 0 : s.idle + dt;
       const want = push ? 1 : s.idle > 2.5 ? 0.5 : 0.15;
       s.v = damp(s.v, want, 6, dt);
@@ -348,14 +410,15 @@ export function sprint(g, m, o = {}) {
       s.hurt = Math.max(0, s.hurt - dt * 2);
       // Camera faces north, so screen right is +X.
       if (!s.cue && s.ci < cues.length && s.prog >= cues[s.ci]) { s.cue = s.ci % 2 ? 1 : -1; s.ct = 0; s.ci++; g.sfx('qte_ready'); o.onCue?.(s); }
-      let tx = stick(inp.mx) * 0.9;
+      let tx = stick(inp.mx || G.x) * 0.9;
       if (s.cue) {
         s.ct += dt / ((g.quick ? 0.3 : T.runDodgeWindowSec) * f);
-        const go = (inp.mx * s.cue > 0.5 || pressed(inp, ['dodge'])) && s.ct > 0.1;
+        if ((sw && sw[0] * s.cue > 0) || pressed(inp, ['dodge'])) s.queued = true;
+        const go = (inp.mx * s.cue > 0.5 || G.x * s.cue > 0.5 || s.queued) && s.ct > 0.1;
         if (go || s.ct >= 1) {
           const ok = go || g.difficulty === 0;
           if (ok) { s.dodgeX = s.cue * 0.9; s.dodgeT = 0.6; g.score(100, 'dodge'); g.sfx('bullet_by'); } else { s.hits++; s.hurt = 1; hurt(g, 0.6); g.sfx('hurt'); m.anim('stumble', { root: false }); }
-          o.onShot?.(s, ok); s.cue = 0;
+          o.onShot?.(s, ok); s.cue = 0; s.queued = false;
         }
       }
       if (s.dodgeT > 0) { s.dodgeT -= dt; tx = s.dodgeX; }
@@ -376,7 +439,7 @@ export function drag(g, o = {}) {
   const f = forgive(g), dur = g.quick ? 0.5 : T.dragSec;
   return act(g, {
     kind: 'drag', control: 'none', touch: ['interact'], draw: H.drawRope, real: true,
-    state: { side: 0.8, label: 'Dig in your heels', sub: 'Hold {interact} to brake', grip: 0.6, gripLabel: 'FOOTING', prog: 0, pull: 0, braced: 0 },
+    state: { side: 0.8, hold: true, label: 'Dig in your heels', sub: 'Hold {interact} to brake', grip: 0.6, gripLabel: 'FOOTING', prog: 0, pull: 0, braced: 0 },
     update(s, dt, g, inp) {
       const on = held(inp) || inp.my < -0.4;
       if (on) s.braced += dt;

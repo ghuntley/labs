@@ -43,7 +43,7 @@ vec3 skyCol(vec3 d){
   vec3 c = mix(uHor, uTop, pow(y, 0.45));
   float s = max(dot(d, uSun), 0.);
   c += uSunC*uGlow*(pow(s, 6.)*0.25 + pow(s, 48.)*0.5 + pow(s, 400.)*1.);
-  return mix(c, uHaze*0.75, smoothstep(0., -0.25, d.y));
+  return mix(c, uHaze*0.75, (1.-smoothstep(-0.25, 0., d.y)));
 }
 vec3 skyRefl(vec3 d){
   vec3 c = skyCol(d);
@@ -175,7 +175,7 @@ function facadeMat(U, detail) {
           float colI = floor(az*11. + seed*7.);
           float sky = -0.05 + 0.4*h1(vec2(colI, 3.))*h1(vec2(colI, 5.))*1.6;
           float rel = Rf.y + (hgt-110.)/500.;
-          float blk = smoothstep(sky+0.01, sky-0.01, rel);
+          float blk = (1.-smoothstep(sky-0.01, sky+0.01, rel));
           float side = step(0.5, fract(az*11.+seed*7.));
           vec3 bc = mix(uAmbC*0.12, uSunC*0.16, side*h1(vec2(colI,8.)))*(0.75+0.35*step(0.5, fract(Rf.y*90.)));
           refl = mix(refl, bc, blk*0.9);
@@ -480,7 +480,7 @@ function groundMat(U, detail) {
           vec3 N = normalize(vec3((n-.75)*0.1, 1., (vn(q*1.7+5.)-.5)*0.1));
           vec3 R = reflect(-V,N); float fr = 0.06+0.94*pow(1.-max(dot(N,V),0.),5.);
           col = mix(vec3(0.02,0.06,0.065)*(0.5+vis), skyCol(R)*0.85, fr) + uSunC*pow(max(dot(R,uSun),0.),160.)*4.*vis;
-          col += vec3(0.3)*smoothstep(4.,0.,sh-p.y)*0.3;
+          col += vec3(0.3)*(1.-smoothstep(0.,4.,sh-p.y))*0.3;
         } else if (farS || length(p-vec2(0.,-150.))>1150.) {
           // outer suburbs: a looser, rotated grid of roofs, roads and trees
           vec2 r = mat2(0.94,0.34,-0.34,0.94)*p;
@@ -560,9 +560,9 @@ export function skyDome(U, detail = 1) {
         float hill = 0.002 + 0.03*pow(fbm3(az*3.5+7.),2.);
         float hill2 = 0.001 + 0.012*fbm3(az*8.+1.);
         vec3 fc = fogCol(d);
-        col = mix(col, mix(fc, uTop*0.6, 0.22), smoothstep(hill+0.0015, hill-0.0015, d.y));
-        col = mix(col, mix(fc, uTop*0.5, 0.32), smoothstep(hill2+0.0015, hill2-0.0015, d.y));
-        col = mix(col, fc, smoothstep(0.0, -0.03, d.y));
+        col = mix(col, mix(fc, uTop*0.6, 0.22), (1.-smoothstep(hill-0.0015, hill+0.0015, d.y)));
+        col = mix(col, mix(fc, uTop*0.5, 0.32), (1.-smoothstep(hill2-0.0015, hill2+0.0015, d.y)));
+        col = mix(col, fc, (1.-smoothstep(-0.03, 0.0, d.y)));
         ${OUT}
       }`,
   });
@@ -699,6 +699,9 @@ export function makeCity(R, o = {}) {
   if (o.sky ?? true) root.add(skyDome(U, detail));
   root.userData.U = U; root.userData.inner = grp;
   root.userData.update = dt => { U.uTime.value += dt; };
+  // On phones, let go of skylines no set is using.
+  B.users = (B.users || 0) + 1;
+  root.userData.dispose = () => { if (--B.users > 0 || detail > 2) return; B.geo.dispose(); built.delete(key); for (const [k, s] of shades) if (k.startsWith(key)) { s.tex.dispose(); shades.delete(k); } };
   root.traverse(c => { c.castShadow = false; c.receiveShadow = false; c.userData.noShadow = true; c.userData.noGI = true; });
   return root;
 }

@@ -10,6 +10,13 @@ export const TUNE = {
   difficultyScale: [1.5, 1, 0.8], // forgiveness multiplier per difficulty
   cutFadeSec: 0.25,
 
+  // reframing scripted shots for narrow screens
+  frameMargin: 0.82, frameOpenMax: 1.3, frameOpenKeep: 1.6, frameFollowK: 3,
+
+  // touch
+  swipePx: 28, dragStickPx: 60, touchDragGain: 1.3, touchEase: 1.25,
+  gunTouchSnapPx: 64, gunTouchSeekK: 5, gunTouchDragGain: 1.2, gunTouchTapSec: 0.7, gunTouchHitMul: 1.35, gunTouchEdge: 0.16,
+
   // Morpheus resisting the serum
   resistDriftPerSec: 0.55, resistPushPerSec: 1.5, resistDampK: 5,
   resistBand: 0.22, resistDrainPerSec: 0.16, resistFillPerSec: 0.1,
@@ -37,7 +44,7 @@ export const TUNE = {
   orbitSec: 5, orbitScale: 0.06,
 
   // flight program search
-  searchCols: 6, searchRows: 4, searchRepeatDelayMs: 220, searchRepeatMs: 110,
+  searchCols: 6, searchRows: 2, searchRepeatDelayMs: 220, searchRepeatMs: 110,
 
   // piloting
   flySpeed: 34, flyStrafe: 16, flyClimb: 12, flyAccelK: 2.2, flyBankRad: 0.4, flyPitchRad: 0.18,
@@ -45,7 +52,7 @@ export const TUNE = {
 
   // minigun
   gunSpinUpSec: 0.35, gunSpinDownSec: 1.2, gunRoundsPerSec: 30, gunDamage: 9,
-  gunFov: 27, gunAimPerSec: 1.5, gunYawRad: 0.36, gunPitchRad: 0.16, gunAssistRad: 0.07, gunAssistK: 3.5, gunHitRadiusM: 0.75,
+  gunFov: 27, gunTallFov: 54, gunAimPerSec: 1.5, gunYawRad: 0.36, gunPitchRad: 0.16, gunAssistRad: 0.07, gunAssistK: 3.5, gunHitRadiusM: 0.75,
   gunHeatPerSec: 0.16, gunCoolPerSec: 0.3, gunOverheatSec: 1.6,
   agentHp: 520, soldierHp: 160, agentDodgeEverySec: 2.6, agentDodgeSec: 0.7, agentFireEverySec: 2.4, agentTelegraphSec: 0.7, agentDamage: 0.05,
   hullRegenPerSec: 0.02,

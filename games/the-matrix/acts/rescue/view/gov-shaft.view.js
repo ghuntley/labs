@@ -1,4 +1,4 @@
-import { THREE, load, take, group, canvasTex, rng, light, stage, envFrom, bare, bareFx, Puffs, glow, cable, instances, mat4, mergeGeometries, sprite } from './kit.js';
+import { THREE, load, take, group, canvasTex, rng, light, stage, envFrom, bare, bareFx, Puffs, glow, cable, instances, mat4, mergeGeometries, sprite, disposeTree } from './kit.js';
 import { SHAFT as H } from '../layout.js';
 
 // Vertex colour carries the baked pools of the strip lights; feed part of it back as emission.
@@ -243,6 +243,6 @@ export async function build({ R, root, q, g, V }) {
       } else fireLight.set(0);
       sparks.update(dt); fire.update(dt);
     },
-    dispose() { S.dispose(); sparks.dispose(); fire.dispose(); for (const m of mats.values()) m.dispose(); },
+    dispose() { S.dispose(); sparks.dispose(); fire.dispose(); for (const m of mats.values()) m.dispose(); disposeTree(root); },
   };
 }

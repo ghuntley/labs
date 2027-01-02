@@ -1,6 +1,6 @@
 import { buildOffice } from './office.js';
 import { makeCity } from './city.js';
-import { stage, envFrom, bare, occluder } from './kit.js';
+import { stage, envFrom, bare, occluder, disposeTree } from './kit.js';
 import { OFFICE_CITY } from '../looks.js';
 import { OFFICE as O } from '../layout.js';
 
@@ -20,6 +20,6 @@ export async function build(ctx) {
     resume() { S.apply(); },
     onProp: off.onProp, onBreak: off.onBreak, onRestore: off.onRestore,
     update(dt, rdt, g) { off.update(dt, rdt, g); city.userData.update(dt); },
-    dispose() { off.dispose(); S.dispose(); },
+    dispose() { off.dispose(); S.dispose(); disposeTree(root); },
   };
 }

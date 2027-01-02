@@ -212,8 +212,20 @@ export async function assault(g, spec, o = {}) {
     cd -= T.stuntKillRefundSec;
   });
   const clear = () => { hud.ready = false; plan = target = null; if (prompt && g.ui.prompt === prompt) g.ui.prompt = null; prompt = null; };
+  // On touch the stunt button stays in the layout for the whole fight: adding it with the prompt
+  // would rebuild the buttons and drop a held trigger.
+  let pads = null;
+  const pinPads = () => {
+    if (o.noStunts || g.input.device !== 'touch') { if (pads && g.ui.touch === pads) g.ui.touch = null; pads = null; return; }
+    const base = g.combat.hud?.touch; if (!base || (pads && g.ui.touch === pads)) return;
+    const list = base.filter(k => k !== 'special');
+    for (const k of ['counter', 'jump', 'heavy']) if (list.length > 7) { const i = list.indexOf(k); if (i >= 0) list.splice(i, 1); }
+    list.splice(Math.min(2, list.length), 0, 'special');
+    pads = g.ui.touch = list.slice(0, 8);
+  };
   const tick = g.every((dt, rdt) => {
     hud.flash = Math.max(0, hud.flash - rdt);
+    if (g.combat.enc) pinPads();
     if (!g.combat.enc || busy) return;
     const foes = g.combat.enemies;
     for (const al of spec.allies || []) flank(g, a, g.actor(al.actor), lane, dt);
@@ -254,6 +266,7 @@ export async function assault(g, spec, o = {}) {
   const waves = spec.waves.map(w => ({ ...w, foes: w.foes.map(harden) }));
   await g.fight({ checkpoint: true, healOnWave: T.healPerWave, alliesKill: true, foeHp: T.foeHpMul, damageTaken: (T.foeDamageMul[g.difficulty] ?? 1.5) * (o.heat ?? 1), rangedTokens: T.foeShooters[g.difficulty] ?? 3, maxCorpses: 8, ...spec, waves });
   tick(); offHit(); offKill(); clear();
+  if (pads && g.ui.touch === pads) g.ui.touch = null;
   if (busy) await busy;
   g.screen(null); wreck.set({ state: hi });
   for (const al of spec.allies || []) release(g, g.actor(al.actor));

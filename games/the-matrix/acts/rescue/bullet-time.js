@@ -1,6 +1,6 @@
 // Chapter 23: the rooftop, the dodge and the flight program.
 import lines from './lines/bullet-time.js';
-import { TUNE, q, pause, scene, cut, cam, push, seat, captive, face, fall, corpse, shoot, arm, morph, ship, TANK, seatPilot, heliPoint, reclined, sub, norm, madd, mix3, hurt, slow, stop, squad, fresh, release, loadout, remember, local, lerp } from './common.js';
+import { chapter, tallOr, narrow, TUNE, q, pause, scene, cut, cam, push, seat, captive, face, fall, corpse, shoot, arm, morph, ship, TANK, seatPilot, heliPoint, reclined, sub, norm, madd, mix3, hurt, slow, stop, squad, fresh, release, loadout, remember, local, lerp } from './common.js';
 import { dodge, volley, search } from './mech.js';
 import { ROOF as R, duelAt as D, B212, N, S, E, W } from './layout.js';
 import { ROOF_SUN } from './looks.js';
@@ -11,9 +11,9 @@ const [PX, PY, PZ] = B212.pilot;
 const cockpit = (g, h, o = {}) => push(g, heliPoint(h, [PX - 1.5, PY + 1.3, PZ + 2.0]), heliPoint(h, [PX, PY + 1.15, PZ]), { fov: 30, dur: 3, k: 0.12, ...o });
 const lyingUp = (g, a) => { a.mode = 'fixed'; a.stopAnim(); a.pose('down'); };
 
-export default {
+export default chapter({
   id: 'bullet-time', lines, sets: ['gov-roof', 'neb-core', 'gov-office'],
-  cast: ['neo:coat', 'trinity:leather', 'soldier', 'pilot', 'jones', 'smith', 'brown', 'morpheus:captive', TANK, 'neo:ship', 'trinity:ship', 'morpheus:ship'],
+  cast: ['neo:coat', 'trinity:assault', 'soldier', 'pilot', 'jones', 'smith', 'brown', 'morpheus:captive', TANK, 'neo:ship', 'trinity:ship', 'morpheus:ship'],
   clips: ['matrix_dodge', 'agent_dodge', 'dual_fire', 'standoff', 'get_up', 'glasses_off', 'phone_talk'],
   fx: ['agent_morph', 'muzzle_big', 'code_burst'],
 
@@ -24,9 +24,9 @@ export default {
       const h = fresh(g, 'heli', { rotor: 0.5 });
       let pilot = seat(g, 'pilot', 'pilot', h.pos, 'sit_drive'); const off = seatPilot(g, pilot, h);
       g.hero('neo:coat', 'start', { kit: 'hero', remove: ['guns'], hp: k.hp, speed: k.speed, cam: CAM, perks: { melee: 1.3 } });
-      const trinity = g.spawn('trinity', 'trinity:leather', 'start2', { team: 'hero' });
+      const trinity = g.spawn('trinity', 'trinity:assault', 'start2', { team: 'hero' });
       g.music('action', { level: 0.9 });
-      const melee = (at) => squad('cop_melee', at, { cast: 'soldier', prop: null, dmgMul: 1.4, gap: 1.2 });
+      const melee = (at) => squad('cop_melee', at, { cast: 'soldier', prop: null, dmgMul: 1.2, gap: 1.3 });
       const first = g.spawn('sol0', 'soldier', 's1'); arm(first, 'rifle'); first.pose('rifle_aim');
       await scene(g, async () => {
         g.cam.handheld = 2;
@@ -37,7 +37,7 @@ export default {
       });
       g.hint('Close in and fight hand to hand. {counter} parries, {heavy} disarms.', 5);
       await g.fight({
-        text: 'Take the roof', allies: [{ type: 'ally', actor: 'trinity', canKill: true }], alliesKill: true, foeHp: 1.3, drops: false, disarmEquip: false, meleeTokens: g.difficulty ? 3 : 1, maxCorpses: 8, waveDelay: 1, healOnWave: 0.4, checkpoint: true,
+        text: 'Take the roof', allies: [{ type: 'ally', actor: 'trinity', canKill: true }], alliesKill: true, foeHp: 1.3, drops: false, disarmEquip: false, meleeTokens: [1, 2, 3][g.difficulty] ?? 2, maxCorpses: 8, waveDelay: 1, healOnWave: 0.4, checkpoint: true,
         waves: [
           { foes: [{ type: 'soldier', actor: 'sol0' }, ...melee(['s2', 's3', 's4'])] },
           { text: 'More guards from the helipad', foes: [...melee(['s6', 's8', 's7']), ...squad('soldier', ['s5', 'steps_l'], { acc: 0.4, dmgMul: 1.3 })], stagger: 0.5, maxAlive: 4 },
@@ -60,7 +60,7 @@ export default {
     { id: 'dodge', title: 'Dodge This', film: [6367, 6421], set: 'gov-roof', async run(g) {
       fresh(g, 'heli', { rotor: 0.25 }); bodies(g);
       const neo = g.hero('neo:coat', [...D(0, 0, 0), -1.2], { kit: 'hero', control: 'none', cam: CAM });
-      const trinity = g.spawn('trinity', 'trinity:leather', 'wait', { team: 'hero' });
+      const trinity = g.spawn('trinity', 'trinity:assault', 'wait', { team: 'hero' });
       let jones = g.spawn('jones', 'jones', 'pad_edge');
       g.music('tension', { level: 0.6 });
       await scene(g, async () => {
@@ -81,7 +81,7 @@ export default {
       arm(neo, 'dual_pistol'); neo.pose('dual_aim'); neo.anim('quickdraw', { upper: true }); g.sfx('cock');
       g.music('action_big', { level: 0.8 });
       // Long lens past Neo onto the Agent, the glass tower behind him.
-      cam(g, D(-1.0, 1.55, -3.0), D(0.5, 1.35, 10), { fov: 32, aperture: 0.3 });
+      cam(g, tallOr(g, D(-0.75, 1.95, -3.6), D(-1.0, 1.55, -3.0)), tallOr(g, D(0.3, 1.3, 10), D(0.5, 1.35, 10)), { fov: 32, aperture: 0.3, keep: [jones, neo] });
       const home = [...jones.pos]; let sway = 0, swayT = 0;
       await volley(g, {
         label: 'Fire on the Agent',
@@ -91,7 +91,7 @@ export default {
           if (n % 3 === 0) g.fx('impact', { pos: [R.x, 0.6, home[2] + g.rand.range(-1, 1)], normal: [-1, 0, 0], surface: 'concrete' });
           g.shake(0.08);
           if (n === 8) cam(g, D(-0.8, 1.15, 5.2), D(0.3, 1.15, 10), { fov: 36, aperture: 0.2 });
-          if (n === 20) cam(g, D(7.5, 1.0, 4.5), D(0, 1.4, 5), { fov: 62, aperture: 0.1 });
+          if (n === 20) cam(g, tallOr(g, D(2.2, 0.6, -2.5), D(7.5, 1.0, 4.5)), tallOr(g, D(0.2, 1.5, 8), D(0, 1.4, 5)), { fov: 62, aperture: 0.1, keep: [neo, jones] });
           if (n === 28) cam(g, D(1.2, 1.5, 1.6), D(0, 1.5, 0.2), { fov: 38, aperture: 0.4 });
           if (n % 5 === 0) { jones.anim('agent_dodge'); swayT = (n / 5) % 2 ? 0.7 : -0.7; g.sfx('whoosh', { pos: jones.pos, vol: 0.6 }); }
           jones.effect('ghost', 0.8);
@@ -114,7 +114,7 @@ export default {
       g.music('bullet_time', { level: 0.8 });
 
       // The first rounds: lean away from each.
-      cam(g, D(1.1, 1.75, -3.4), D(0.2, 1.3, 8), { fov: 42, aperture: 0.2 });
+      cam(g, tallOr(g, D(0.6, 2.3, -4.2), D(1.1, 1.75, -3.4)), tallOr(g, D(0.2, 1.0, 8), D(0.2, 1.3, 8)), { fov: 42, aperture: 0.2, keep: [neo, jones] });
       if (!g.quick) g.slowmo(0.5);
       const muzzle = () => jones.at(0.1, 1.5, 0.65);
       const got = await dodge(g, {
@@ -133,7 +133,7 @@ export default {
       arm(neo, null); neo.pose('idle_tense'); neo.stopAnim();
 
       // Along the barrel, then the orbit.
-      cam(g, jones.at(1.1, 1.75, -1.6), neo.at(0.6, 1.0, 0), { fov: 34, aperture: 0.3 });
+      cam(g, jones.at(tallOr(g, 0.6, 1.1), 1.75, -1.6), neo.at(tallOr(g, 0, 0.6), 1.0, 0), { fov: 34, aperture: 0.3, keep: [neo] });
       await g.combat.bulletTime({ actor: neo, from: jones, count: 6, dur: TUNE.orbitSec + 1, scale: TUNE.orbitScale, clip: 'matrix_dodge',
         qte: { action: 'dodge', label: 'Bend away', window: 2, slow: 0.2 }, a0: 0.5, a1: -2.3, radius: 3.0, radiusTo: 2.4, height: 1.25, heightTo: 0.85, up: 0.85, fov: 46, keepCamera: true, holdPose: true });
       g.control('none'); g.slowmo(1);
@@ -165,14 +165,14 @@ export default {
       trinity.aim = { to: jones.eye, w: 1 };
       g.sfx('cock'); g.music('none', { fade: 0.2 });
       jones.look(trinity);
-      push(g, D(0.7, 1.6, -0.3), D(0.68, 1.55, 1.7), { fov: 42, dur: 4, k: 0.06, aperture: 0.5 });
+      push(g, tallOr(g, D(0.1, 1.65, -0.6), D(0.7, 1.6, -0.3)), D(0.68, 1.55, 1.7), { fov: 42, dur: 4, k: 0.06, aperture: 0.5, keep: [trinity, jones] });
       await pause(g, 0.6);
       await g.say('dodge.1');
       await g.qte({ action: 'attack', label: 'Fire', window: 2.2 });
       await scene(g, async () => {
         // Wide profile against the helicopter.
         trinity.place([...D(0.9, 0, 2.6), -2.2]); trinity.turn(jones, true);
-        cam(g, D(4.6, 0.75, 0.9), D(0, 1.25, 1.0), { fov: 46, aperture: 0.15 });
+        cam(g, tallOr(g, D(3.4, 0.9, -1.6), D(4.6, 0.75, 0.9)), tallOr(g, D(0.3, 1.25, 1.8), D(0, 1.25, 1.0)), { fov: 46, aperture: 0.15, keep: [trinity, jones] });
         await pause(g, 0.25);
         const dir = norm(sub(jones.eye, trinity.at(0.1, 1.55, 0.6)));
         shoot(g, trinity, jones.eye, { weapon: 'pistol' });
@@ -196,7 +196,7 @@ export default {
       let h = fresh(g, 'heli', { rotor: 0 }); bodies(g);
       corpse(g, 'pilot', 'pilot', [...D(-0.9, 0, 1.5), 0.6]);
       let neo = g.hero('neo:coat', 'duel', { kit: 'runner', control: 'none', cam: CAM });
-      let trinity = g.spawn('trinity', 'trinity:leather', [...D(0.9, 0, -0.2), N]);
+      let trinity = g.spawn('trinity', 'trinity:assault', [...D(0.9, 0, -0.2), N]);
       lyingUp(g, neo); neo.effect('blood', 0.2);
       g.music('resolve', { level: 0.3 });
       await scene(g, async () => {
@@ -207,7 +207,7 @@ export default {
         await g.talk(['how.1'], { kinds: ['close'] });
       }, { keepCamera: true });
       neo.stopAnim(); neo.mode = 'ground'; neo.pose('idle'); neo.place([...D(0, 0, -0.6), E]); trinity.place([...D(0, 0, 0.8), W]);
-      face(g, neo, { d: 1.5, ang: 0.6, dy: -0.12, fov: 36, shift: 0.32, k: 0.05, dur: 8 });
+      face(g, neo, { d: 1.5, ang: 0.6, dy: -0.12, fov: 36, lift: 0.07, k: 0.05, dur: 8 });
       await g.choose([{ line: 'how_a.1' }, { line: 'how_b.1' }], { prompt: 'She saw what you did.' });
       await scene(g, async () => {
         await g.talk(['how2.1', 'how2.2'], { kinds: ['close', 'ots'] });
@@ -247,7 +247,7 @@ export default {
       h = fresh(g, 'heli', { rotor: 0 }); bodies(g);
       corpse(g, 'pilot', 'pilot', [...D(-0.9, 0, 1.5), 0.6]);
       neo = g.hero('neo:coat', [...D(0, 0, -0.6), E], { kit: 'runner', cam: CAM });
-      trinity = g.spawn('trinity', 'trinity:leather', [...D(0, 0, 0.8), W], { glasses: false });
+      trinity = g.spawn('trinity', 'trinity:assault', [...D(0, 0, 0.8), W], { glasses: false });
       await scene(g, async () => {
         face(g, trinity, { d: 0.95, ang: 0.25, fov: 30 });
         trinity.emote('sleep'); trinity.effect('code', 0.5); g.sfx('code', { vol: 0.6 });
@@ -274,10 +274,10 @@ export default {
       g.music('tension', { level: 0.6 });
       await scene(g, async () => {
         g.prop('door').to({ state: 1 }, 0.4); g.sfx('door_open');
-        push(g, [-0.6, 1.65, -2.6], [3.6, 1.5, 1.2], { fov: 44, dur: 3 });
+        push(g, [-0.6, 1.65, -2.6], [3.6, 1.5, 1.2], { fov: 44, dur: 3, keep: [jones, smith] });
         jones.walk('door_in'); smith.look(jones);
         await pause(g, 2);
       }, { keepCamera: true });
     } },
   ],
-};
+});

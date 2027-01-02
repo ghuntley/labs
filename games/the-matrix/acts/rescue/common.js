@@ -2,14 +2,16 @@
 import { clamp, damp, dist, dist2, lerp, mix3, local, yawTo, norm, sub, add, madd, smooth, easeOut, easeInOut, wrap } from '../../core/util.js';
 import { TUNE } from './tuning.js';
 import { B212 } from './layout.js';
+import * as FR from './framing.js';
 
+export const narrow = FR.narrow;
 export { clamp, damp, dist, dist2, lerp, mix3, local, yawTo, norm, sub, add, madd, smooth, easeOut, easeInOut, wrap, TUNE };
 
 // ------------------------------------------------------------ loadout
 export const LOADOUTS = {
   dual_smg: { weapon: 'dual_smg', ammo: 640, label: 'Twin machine pistols', blurb: 'A storm of fire. Shreds stone and crowds.' },
   rifle: { weapon: 'rifle', ammo: 360, perks: { gun: 1.1, reload: 0.85 }, label: 'Assault rifle', blurb: 'Reach and punch down the length of the hall.' },
-  shotgun: { weapon: 'shotgun', ammo: 96, perks: { gun: 2.0, reload: 0.65 }, label: 'Combat shotgun', blurb: 'Brutal up close. Fight from pillar to pillar.' },
+  shotgun: { weapon: 'shotgun', ammo: 96, perks: { gun: 2.3, reload: 0.6 }, label: 'Combat shotgun', blurb: 'Brutal up close. Fight from pillar to pillar.' },
 };
 export const EDGES = {
   vest: { label: 'Layered vest', blurb: '+40% health', hp: 140 },
@@ -64,13 +66,21 @@ export async function cut(g, set, o = {}) {
   g.endLine();
   await g.stage(set, { fadeIn: o.fade || 0.2, ...o });
 }
+// Every beat of a rescue chapter starts with framing that adapts to the screen.
+export function chapter(def) {
+  return { ...def, beats: def.beats.map(b => ({ ...b, run(g) { FR.install(g, headOf); return b.run(g); } })) };
+}
+// Pick the portrait version of a value on tall screens.
+export const tallOr = (g, tall, wide) => (FR.narrow(g) > 0.4 ? tall : wide);
+const note = (g, o) => { if (o.keep || o.fixed) FR.mark(g, { keep: o.keep, fixed: o.fixed }); };
 
 // A shot that starts moving and does not block.
-export const cam = (g, pos, look, o = {}) => { g.cam.shot({ pos, look, fov: 40, ...o }); };
+export const cam = (g, pos, look, o = {}) => { const { keep, fixed, ...rest } = o; const p = g.cam.shot({ pos, look, fov: 40, ...rest }); note(g, { keep, fixed }); return p; };
 // Slow push toward the subject.
 export function push(g, pos, look, o = {}) {
   const L = g.cam.pt(look), k = o.k ?? 0.12;
   g.cam.shot({ pos, look: o.track ? look : L, fov: o.fov ?? 38, dur: o.dur ?? 5, linear: true, to: { pos: o.to || mix3(pos, L, k), look: o.look2, fov: o.fov2 }, aperture: o.aperture ?? 0.5, roll: o.roll });
+  note(g, o);
 }
 export const frame = (g, a, kind = 'close', o = {}) => { g.cam.frame(a, kind, { dur: 5, push: 0.06, ...o }); };
 
@@ -120,7 +130,8 @@ export function face(g, a, o = {}) {
     }
   }
   const pos = k < 1 ? mix3(look, at(yaw), Math.max(k, 0.5 / d)) : at(yaw);
-  if (o.shift) { const r = local(look, yaw, o.shift, 0, 0); look[0] = r[0]; look[2] = r[2]; }
+  // Choices stack along the bottom edge, so lift the face clear of them.
+  if (o.lift) look[1] -= o.lift * d * (1 + FR.narrow(g) * 0.6);
   push(g, pos, look, { fov: (o.fov ?? 32) / Math.max(0.75, Math.min(1, k * 1.1)), k: o.k ?? 0.08, dur: o.dur ?? 5, aperture: o.aperture ?? 0.6, roll: o.roll });
 }
 // Three-quarter view of someone lying in a jack chair, from the foot side so the face reads upright.
@@ -236,7 +247,7 @@ export function gunPoint(h, p) {
   return [B212.gun[0] + lx * p[0] + fx * pz, B212.gun[1] + py, B212.gun[2] + lz * p[0] + fz * pz];
 }
 export function crew(g, h, o = {}) {
-  const t = seat(g, 'trinity', 'trinity:leather', h.pos, 'sit_drive');
+  const t = seat(g, 'trinity', 'trinity:assault', h.pos, 'sit_drive');
   t.glasses = false;
   seatPilot(g, t, h);
   let n = null;
@@ -310,12 +321,14 @@ export function safeCam(g, look, pos, pad = 0.2) {
 export function ride(g, fn, o = {}) {
   let sm = null;
   g.cam.aperture = o.aperture ?? 0.2;
-  return g.cam.drive((c, dt, rdt) => {
+  g.cam.drive((c, dt, rdt) => {
     const s = fn();
     if (!sm || !o.k || !rdt) sm = { pos: s.pos, look: s.look, fov: s.fov ?? 45 };
     else { const k = 1 - Math.exp(-o.k * rdt); sm = { pos: mix3(sm.pos, s.pos, k), look: mix3(sm.look, s.look, k), fov: lerp(sm.fov, s.fov ?? 45, k) }; }
     c.pos = sm.pos; c.look = sm.look; c.fov = sm.fov; c.roll = s.roll || 0;
   }, o);
+  note(g, o);
+  return g.cam;
 }
 // Scripted motion along a path in real or sim time.
 export function glide(g, a, fn, dur, ease = t => t) {

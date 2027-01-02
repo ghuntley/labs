@@ -3,15 +3,41 @@ import { TUNE as T } from './tuning.js';
 import { clamp, damp } from '../../core/util.js';
 import { forgive, pressed, held, botTap } from './common.js';
 import * as H from './hud.js';
+import { release } from './touch.js';
 
 // g.activity whose painter travels on the state, where the HUD looks for it.
 export function act(g, def) {
-  const { draw, ...rest } = def;
+  const { draw, end, ...rest } = def;
   g.input.hit = {};
-  return g.activity({ ...rest, state: { ...(def.state || {}), draw } });
+  return g.activity({ ...rest, state: { ...(def.state || {}), draw }, end(s, g) { release(s); end?.(s, g); } });
 }
 
 const stick = v => (Math.abs(v) < 0.15 ? 0 : Math.sign(v) * ((Math.abs(v) - 0.15) / 0.85));
+export const onTouch = inp => inp.device === 'touch';
+
+// Gestures from a finger on the scene (see touch.js). `swipe` is [dx, dy] with y up, once per stroke.
+export function gesture(s) {
+  const out = { swipe: null, tap: null, x: 0, y: 0, down: !!s.finger };
+  const read = (f, done) => {
+    const dx = f.x - f.x0, dy = f.y0 - f.y;
+    if (!s.swiped && Math.hypot(dx, dy) > T.swipePx) { s.swiped = true; out.swipe = Math.abs(dx) > Math.abs(dy) ? [Math.sign(dx), 0] : [0, Math.sign(dy)]; }
+    if (done) { if (!s.swiped && f.moved < 16) out.tap = f; s.swiped = false; }
+    else { out.x = clamp(dx / T.dragStickPx, -1, 1); out.y = clamp(dy / T.dragStickPx, -1, 1); }
+  };
+  for (const f of s.taps || []) read(f, true);
+  s.taps = [];
+  if (s.finger) { if (s.finger.fresh) { s.finger.fresh = false; s.swiped = false; } read(s.finger, false); }
+  else if (!out.swipe) s.swiped = false;
+  return out;
+}
+// The same for a drag the shell reports as look input, so swipes work through the stock controls too.
+export function flick(s, inp, dt) {
+  if (!onTouch(inp)) return null;
+  const a = s.flick ||= { x: 0, y: 0, idle: 0, spent: false };
+  if (inp.lookX || inp.lookY) { a.x += inp.lookX; a.y -= inp.lookY; a.idle = 0; } else if ((a.idle += dt) > 0.15) { a.x = a.y = 0; a.spent = false; }
+  if (a.spent || Math.hypot(a.x, a.y) < T.swipePx * 0.0065) return null;
+  a.spent = true; return Math.abs(a.x) > Math.abs(a.y) ? [Math.sign(a.x), 0] : [0, Math.sign(a.y)];
+}
 
 // Keep a drifting needle inside a wandering band while surges shove it aside.
 export function resist(g, o = {}) {
@@ -27,7 +53,7 @@ export function resist(g, o = {}) {
       if (s.next <= T.resistSurgeWarnSec && s.warn <= 0 && !s.armed) { s.armed = true; s.warn = T.resistSurgeWarnSec; s.dir = g.rand() < 0.5 ? -1 : 1; g.sfx('heartbeat'); o.onWarn?.(s); }
       if (s.warn > 0) s.warn -= dt;
       if (s.next <= 0) { s.v += s.dir * T.resistSurgeKick * 2.2; s.next = T.resistSurgeEverySec * g.rand.range(0.8, 1.2); s.armed = false; s.warn = 0; g.shake(T.shakeLight); g.post.damage = 0.4; g.postTarget.damage = 0; o.onSurge?.(s); }
-      const want = stick(inp.mx) * T.resistPushPerSec + drift;
+      const G = gesture(s), want = stick(inp.mx || G.x) * T.resistPushPerSec + drift;
       s.v = damp(s.v, want, T.resistDampK, dt);
       s.x = clamp(s.x + s.v * dt, -1, 1);
       s.inside = Math.abs(s.x - s.band) < s.width;
@@ -73,6 +99,7 @@ export function dodge(g, o = {}) {
     state: { label: o.label || 'Dodge', sub: o.sub || '{move} lean away as each shot comes', cue: null, cueT: 0, i: 0, rounds: cues.length, res: [], hurt: 0, gap: 0.5, ct: 0 },
     update(s, dt, g, inp) {
       s.hurt = Math.max(0, s.hurt - dt * 2);
+      const G = gesture(s), sw = G.swipe || flick(s, inp, dt);
       if (!s.cue) {
         s.gap -= dt; if (s.gap > 0) return;
         if (s.i >= cues.length) return s.res.filter(Boolean).length;
@@ -81,53 +108,73 @@ export function dodge(g, o = {}) {
       s.ct += dt; s.cueT = s.ct / (tele + win) * 1.4;
       const [dx, dy] = s.cue, lean = inp.mx * dx + inp.my * dy;
       if (lean < 0.3) s.stale = false;
-      const go = ((lean > 0.5 && !s.stale) || pressed(inp, ['dodge', 'jump'])) && s.ct > T.inputBufferMs / 1000;
+      if (sw && sw[0] * dx + sw[1] * dy > 0) s.queued = true;
+      if (G.tap || pressed(inp, ['dodge', 'jump'])) s.queued = true;
+      const go = ((lean > 0.5 && !s.stale) || s.queued) && s.ct > T.inputBufferMs / 1000;
       if (go || s.ct > tele + win) {
         const ok = go || g.difficulty === 0;
         s.res.push(ok); if (ok) g.score(100, 'dodge'); else { s.hurt = 1; g.sfx('hurt'); }
-        o.onDodge?.(s.cue, ok, s.i); s.i++; s.cue = null; s.gap = g.quick ? 0.05 : o.gap ?? 0.7;
+        o.onDodge?.(s.cue, ok, s.i); s.i++; s.cue = null; s.queued = false; s.gap = g.quick ? 0.05 : o.gap ?? 0.7;
       }
     },
     bot(s, inp) { if (s.cue && s.ct > (g.quick ? 0.2 : tele)) { inp.mx = s.cue[0]; inp.my = s.cue[1]; } },
   });
 }
 
-const PROGRAMS = [['K-7', 'WHEEL', 'Pursuit driving'], ['J-3', 'BODY', 'Jujitsu'], ['C-130', 'WING', 'Heavy transport'], ['B-206', 'ROTOR', 'Light scout helicopter'], ['M-9', 'BODY', 'Field medicine'], ['R-22', 'ROTOR', 'Trainer helicopter'],
-  ['S-76', 'ROTOR', 'Executive helicopter'], ['F-16', 'WING', 'Interceptor'], ['T-4', 'BODY', 'Safe cracking'], ['H-500', 'ROTOR', 'Scout helicopter'], ['D-1', 'WHEEL', 'Superbike'], ['L-2', 'BODY', 'Demolitions'],
-  ['A-10', 'WING', 'Ground attack'], ['B-212', 'ROTOR', 'Twin utility helicopter'], ['E-5', 'BODY', 'Escrima'], ['G-8', 'WHEEL', 'Armoured truck'], ['U-60', 'ROTOR', 'Assault helicopter'], ['W-6', 'BODY', 'Wing chun'],
-  ['P-51', 'WING', 'Prop fighter'], ['N-3', 'WHEEL', 'Freight hauler'], ['B-412', 'ROTOR', 'Four-blade utility'], ['V-2', 'BODY', 'Free climbing'], ['Z-9', 'WHEEL', 'Rally car'], ['Q-4', 'WING', 'Glider']];
+const PROGRAMS = [['C-130', 'WING', 'Heavy transport'], ['B-206', 'ROTOR', 'Light scout helicopter'], ['K-7', 'WHEEL', 'Pursuit driving'], ['R-22', 'ROTOR', 'Trainer helicopter'],
+  ['F-16', 'WING', 'Interceptor'], ['S-76', 'ROTOR', 'Executive helicopter'], ['J-3', 'BODY', 'Jujitsu'], ['H-500', 'ROTOR', 'Scout helicopter'],
+  ['U-60', 'ROTOR', 'Assault helicopter'], ['B-212', 'ROTOR', 'Twin utility helicopter'], ['A-10', 'WING', 'Ground attack'], ['B-412', 'ROTOR', 'Four-blade utility']];
 
 export function search(g, o = {}) {
-  const items = PROGRAMS.map(([code, kind, name]) => ({ code, kind, name })), target = items.findIndex(i => i.code === 'B-212');
-  const cols = T.searchCols, rows = T.searchRows;
+  const items = PROGRAMS.map(([code, kind, name]) => ({ code, kind, name })), target = items.findIndex(i => i.code === 'B-212'), n = items.length;
+  const grid = s => { const cols = s.grid?.cols || T.searchCols; return { cols, rows: Math.ceil(n / cols) }; };
   return act(g, {
     kind: 'search', control: 'none', touch: ['interact'], draw: H.drawSearch,
-    state: { items, cols, rows, i: 0, bad: 0, load: 0, found: false, rep: 0, lastDir: '' },
+    state: { items, cols: T.searchCols, rows: T.searchRows, i: 0, bad: 0, load: 0, found: false, rep: 0, lastDir: '' },
     update(s, dt, g, inp) {
       s.bad -= dt;
       if (s.found) { s.load += dt / (g.quick ? 0.1 : 1.6); if (s.load >= 1) return true; return; }
+      const { cols, rows } = grid(s);
+      const move = (dx, dy) => {
+        if (rows === 1) s.i = (s.i + (dx || dy) + n) % n;
+        else { const c = (s.i % cols + dx + cols) % cols, r = (Math.floor(s.i / cols) + dy + rows) % rows; s.i = Math.min(n - 1, r * cols + c); }
+        s.picked = -1; g.sfx('ui_move');
+      };
       const dx = Math.abs(inp.mx) > 0.5 ? Math.sign(inp.mx) : 0, dy = !dx && Math.abs(inp.my) > 0.5 ? -Math.sign(inp.my) : 0, d = dx || dy ? `${dx},${dy}` : '';
       s.rep -= dt;
       if (d && (d !== s.lastDir || s.rep <= 0)) {
-        s.rep = (d !== s.lastDir ? T.searchRepeatDelayMs : T.searchRepeatMs) / 1000;
-        const c = (s.i % cols + dx + cols) % cols, r = (Math.floor(s.i / cols) + dy + rows) % rows; s.i = r * cols + c; g.sfx('ui_move');
+        s.rep = (d !== s.lastDir ? T.searchRepeatDelayMs : T.searchRepeatMs) / 1000 * (onTouch(inp) ? 1.5 : 1);
+        move(dx, dy);
       }
       s.lastDir = d;
-      // A free mouse picks cells directly.
-      if (s.view?.free && (inp.lookX || inp.lookY || inp.hit.interact)) {
-        const { w, h } = s.view, L = H.searchLayout(w, h, s), px = (inp.ax + 1) / 2 * w - L.x0 - 8, py = (1 - inp.ay) / 2 * h - L.y0 - 8;
-        const c = Math.floor(px / L.cw), r = Math.floor(py / L.ch);
-        if (c >= 0 && c < cols && r >= 0 && r < rows && r * cols + c !== s.i) { s.i = r * cols + c; g.sfx('ui_move'); }
+      let load = pressed(inp);
+      // A finger picks a cell and a second tap loads it; dragging across the panel scrolls.
+      const G = gesture(s), fin = s.finger;
+      if (fin && s.grid && fin.moved > 16) {
+        fin.sx ??= fin.x0; fin.sy ??= fin.y0;
+        if (rows === 1) { while (Math.abs(fin.x - fin.sx) > s.grid.cw * 0.7) { const k = fin.x < fin.sx ? 1 : -1; fin.sx -= k * s.grid.cw * 0.7; s.i = clamp(s.i + k, 0, n - 1); s.picked = -1; g.sfx('ui_move'); } }
+        else while (Math.abs(fin.y - fin.sy) > s.grid.ch * 0.7) { const k = fin.y < fin.sy ? 1 : -1; fin.sy -= k * s.grid.ch * 0.7; const j = s.i + k * cols; if (j >= 0 && j < n) { s.i = j; g.sfx('ui_move'); } }
       }
-      if (pressed(inp)) {
+      if (G.tap && s.grid) {
+        const i = H.searchCell(s.grid, s, G.tap.x, G.tap.y);
+        if (i === s.i) load = true; else if (i >= 0) { s.i = s.picked = i; g.sfx('ui_move'); }
+      }
+      const sw = flick(s, inp, dt); if (sw) move(sw[0], -sw[1]);
+      // A free mouse picks cells directly.
+      if (s.view?.free && s.grid && (inp.lookX || inp.lookY || load)) {
+        const { w, h } = s.view, i = H.searchCell(s.grid, s, (inp.ax + 1) / 2 * w, (1 - inp.ay) / 2 * h);
+        if (i >= 0 && i !== s.i) { s.i = s.picked = i; g.sfx('ui_move'); }
+      }
+      if (load) {
         if (s.i === target) { s.found = true; s.load = 0.01; g.sfx('download'); g.score(100); o.onFound?.(); }
         else { s.bad = 0.6; g.sfx('ui_error'); }
       }
     },
     bot(s, inp) {
       if (s.found || s.lastDir) return;
+      const { cols } = grid(s);
       if (s.i === target) return inp.tap('interact');
-      if (Math.floor(s.i / cols) < Math.floor(target / cols)) inp.my = -1; else inp.mx = 1;
+      if (Math.floor(s.i / cols) !== Math.floor(target / cols)) inp.my = s.i < target ? -1 : 1; else inp.mx = s.i < target ? 1 : -1;
     },
   });
 }
@@ -142,10 +189,17 @@ export function track(g, o = {}) {
       s.prog = Math.min(1, s.prog + dt / dur);
       s.tx = Math.sin(s.t * 1.1) * 0.45; s.ty = Math.sin(s.t * 1.7 + 1) * 0.35;
       const sp = T.catchSteerPerSec * dt;
-      if (s.view?.free && !inp.mx && !inp.my) {
+      const C = s.view ? H.catchField(s.view.w, s.view.h, g) : null, fin = s.finger;
+      if (fin && C) {
+        // Relative drag, so the finger never hides the mark.
+        if (fin.fresh) { fin.fresh = false; fin.ax = s.x; fin.ay = s.y; }
+        const k = T.touchDragGain / C.k;
+        s.x = clamp(fin.ax + (fin.x - fin.x0) * k, -1, 1); s.y = clamp(fin.ay - (fin.y - fin.y0) * k, -1, 1);
+      } else if (s.view?.free && !inp.mx && !inp.my) {
         if (inp.lookX || inp.lookY) s.pointed = true;
-        if (s.pointed) { const k = Math.min(s.view.w, s.view.h) * 0.3; s.x = damp(s.x, clamp(inp.ax * s.view.w / 2 / k, -1, 1), 14, dt); s.y = damp(s.y, clamp(inp.ay * s.view.h / 2 / k, -1, 1), 14, dt); }
+        if (s.pointed) { const px = (inp.ax + 1) / 2 * s.view.w, py = (1 - inp.ay) / 2 * s.view.h; s.x = damp(s.x, clamp((px - C.x) / C.k, -1, 1), 14, dt); s.y = damp(s.y, clamp((C.y - py) / C.k, -1, 1), 14, dt); }
       } else { s.pointed = false; s.x = clamp(s.x + stick(inp.mx) * sp + inp.lookX * 2, -1, 1); s.y = clamp(s.y + stick(inp.my) * sp - inp.lookY * 2, -1, 1); }
+      if (onTouch(inp) && !s.eased) { s.eased = true; s.r *= T.touchEase; }
       s.inside = Math.hypot(s.x - s.tx, s.y - s.ty) < s.r;
       s.hold = clamp(s.hold + (s.inside ? dt / (g.quick ? 0.1 : T.catchHoldSec) : -dt * 0.5), 0, 1);
       o.update?.(s, dt);
@@ -164,17 +218,21 @@ export function strain(g, o = {}) {
   const f = forgive(g), fill = !!o.fill, dur = g.quick ? 0.5 : o.dur ?? T.holdSec;
   return act(g, {
     kind: 'strain', control: 'none', touch: ['interact'], draw: H.drawRope, real: true,
-    state: { label: o.label, sub: o.sub || (o.lean ? 'Tap {interact} rapidly · {move} lean against the pull' : 'Tap {interact} rapidly'), fill, side: o.side, grip: fill ? 0.05 : 0.8, gripLabel: o.gripLabel, prog: fill ? undefined : 0, pull: 0, pullT: 1.5, n: 0 },
+    state: { label: o.label, sub: o.sub || (o.lean ? 'Tap {interact} rapidly · {move} lean against the pull' : 'Tap {interact} rapidly'), fill, side: o.side, lean: !!o.lean, grip: fill ? 0.05 : 0.8, gripLabel: o.gripLabel, prog: fill ? undefined : 0, pull: 0, pullT: 1.5, n: 0 },
     update(s, dt, g, inp) {
-      const per = (fill ? 1 / (o.presses || T.haulPresses) : T.holdPullPerPress) * f * (g.quick ? 4 : 1);
+      const per = (fill ? 1 / (o.presses || T.haulPresses) : T.holdPullPerPress) * f * (g.quick ? 4 : 1) * (onTouch(inp) ? T.touchEase : 1);
       s.pulse = Math.max(0, (s.pulse || 0) - dt * 6);
       if (pressed(inp)) { s.grip += per; s.n++; s.pulse = 1; if (s.n % 3 === 0) g.sfx('grunt', { vol: 0.5, rate: 0.9 + g.rand() * 0.2 }); o.onPull?.(s); }
       else if (held(inp) && (g.opts.autoMash || g.difficulty === 0)) s.grip += per * 6 * dt;
       let drain = (o.drain ?? T.holdDrainPerSec) / f;
       if (o.lean) {
         s.pullT -= dt;
-        if (s.pullT <= 0) { s.pull = s.pull ? 0 : (g.rand() < 0.5 ? -1 : 1); s.pullT = s.pull ? 1.6 : 1.4; if (s.pull) g.sfx('whoosh_heavy'); }
-        if (s.pull && inp.mx * s.pull > -0.4) drain *= 1.8; else if (s.pull) drain *= 0.6;
+        if (s.pullT <= 0) { s.pull = s.pull ? 0 : (g.rand() < 0.5 ? -1 : 1); s.pullT = s.pull ? 1.6 : 1.4; s.leant = false; s.flick = null; if (s.pull) g.sfx('whoosh_heavy'); }
+        // One thumb can do both: slide the held button, or a finger on the scene, against the pull.
+        const G = gesture(s), sw = G.swipe || flick(s, inp, dt);
+        if (s.pull && sw && sw[0] * s.pull < 0) s.leant = true;
+        const mx = s.leant ? -s.pull : inp.mx || G.x;
+        if (s.pull && mx * s.pull > -0.4) drain *= 1.8; else if (s.pull) drain *= 0.6;
       }
       s.grip = clamp(s.grip - drain * dt, 0, 1);
       if (!fill) s.prog = Math.min(1, s.t / dur);
@@ -205,7 +263,8 @@ export function cableRide(g, o = {}) {
       const u = s.prog, e = u < 0.15 ? (u * u) / 0.3 / 0.85 : u > 0.85 ? 1 - ((1 - u) ** 2) / 0.3 / 0.85 : (u - 0.075) / 0.85;
       const y = o.y0 + span * e; s.speed = dt > 0 ? (y - s.y) / dt : 0; s.y = y;
       const R = 0.75, k = T.rideSteerPerSec;
-      s.vx = damp(s.vx, stick(inp.mx) * k, 9, dt); s.vz = damp(s.vz, stick(inp.my) * k, 9, dt);
+      const G = gesture(s);
+      s.vx = damp(s.vx, stick(inp.mx || G.x) * k, 9, dt); s.vz = damp(s.vz, stick(inp.my || G.y) * k, 9, dt);
       s.x = clamp(s.x + s.vx * dt, -R, R); s.z = clamp(s.z + s.vz * dt, -R, R);
       s.hurt = Math.max(0, s.hurt - dt * 1.5); s.mercy -= dt;
       for (const ob of obs) {

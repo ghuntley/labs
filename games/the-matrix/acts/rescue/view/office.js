@@ -1,5 +1,5 @@
 // The interrogation office, shared by gov-office and gov-air.
-import { THREE, load, take, group, glass, canvasTex, rng, light, Puffs, Chips, Decals, shardGeo, rockGeo, cable, texture, bare, rig } from './kit.js';
+import { THREE, load, take, group, glass, canvasTex, alphaTex, ours, rng, light, Puffs, Chips, Decals, shardGeo, rockGeo, cable, texture, bare, rig } from './kit.js';
 import { OFFICE as O, bayPanes } from '../layout.js';
 
 let screenTex = null;
@@ -59,17 +59,15 @@ export async function buildOffice(ctx, o = {}) {
 
   // electrode leads from the trolley to the prisoner, and the cuffs on his wrists; both follow his bones
   const leads = new THREE.Group(); props.leads = leads; leads.userData.fixed = true;
-  const steel = new THREE.MeshStandardMaterial({ color: 0xc8ccd0, metalness: 1, roughness: 0.25 });
-  const cuffGeo = new THREE.TorusGeometry(0.04, 0.008, 6, 18);
+  const steel = new THREE.MeshStandardMaterial({ color: 0x9aa0a6, metalness: 1, roughness: 0.28 });
+  const cuffGeo = new THREE.TorusGeometry(0.041, 0.0065, 6, 20).scale(1, 1, 1.5);
   const cuffs = [0, 1].map(() => { const c = new THREE.Mesh(cuffGeo, steel); leads.add(c); return c; });
-  const link = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.005, 1, 5), steel); leads.add(link);
+  const link = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 1, 5), steel); leads.add(link);
   const V3 = (x, y, z) => new THREE.Vector3(x, y, z), Zax = V3(0, 0, 1), Yax = V3(0, 1, 0), ta = V3(), tb = V3(), td = V3();
-  // [bone, offset in world space]: temples and the sides of the neck
-  const PADS = [['head', [0.085, 0.1, -0.04]], ['head', [-0.085, 0.1, -0.04]], ['neck', [0.07, 0.0, 0.0]], ['neck', [-0.07, 0.0, 0.0]]];
-  const wires = PADS.map((_, i) => { const c = cable(28, 0.0035, [0x8a8c84, 0x2a2c2c, 0x6a2420, 0x2a2c2c][i], 4); leads.add(c); return c; });
-  const padGeo = new THREE.SphereGeometry(0.012, 8, 6), padMat = new THREE.MeshStandardMaterial({ color: 0xd8d8d0, roughness: 0.5 });
-  const pads = PADS.map(() => { const p = new THREE.Mesh(padGeo, padMat); leads.add(p); return p; });
-  const rest = { head: V3(0, 1.26, -0.07), neck: V3(0, 1.12, -0.01), handL: V3(-0.07, 0.63, 0.3), handR: V3(0.08, 0.63, 0.31), foreArmL: V3(-0.15, 0.86, 0.18), foreArmR: V3(0.15, 0.86, 0.18) };
+  // [bone, offset in world space]. The leads run low to the electrodes on his flank, clear of the cuffs.
+  const PADS = [['chest', [-0.15, 0.1, -0.06]], ['chest', [-0.16, 0.16, -0.04]], ['chest', [-0.15, 0.06, -0.1]]];
+  const wires = PADS.map((_, i) => { const c = cable(28, 0.003, [0x55574f, 0x1c1e1e, 0x4a1c1a][i], 4); leads.add(c); return c; });
+  const rest = { chest: V3(0, 0.79, 0), head: V3(0, 1.26, -0.07), neck: V3(0, 1.12, -0.01), handL: V3(-0.07, 0.63, 0.3), handR: V3(0.08, 0.63, 0.31), foreArmL: V3(-0.15, 0.86, 0.18), foreArmR: V3(0.15, 0.86, 0.18) };
   const bone = (f, n, out) => (f?.bones?.[n] ? f.bones[n].getWorldPosition(out) : out.copy(rest[n]));
   let wired = 0;
   function bind(g, force) {
@@ -80,16 +78,15 @@ export async function buildOffice(ctx, o = {}) {
     f?.root.updateMatrixWorld(true);
     ['L', 'R'].forEach((s, i) => {
       bone(f, 'hand' + s, ta); bone(f, 'foreArm' + s, tb); td.subVectors(tb, ta).normalize();
-      cuffs[i].position.copy(ta).addScaledVector(td, 0.025); cuffs[i].quaternion.setFromUnitVectors(Zax, td);
+      cuffs[i].position.copy(ta).addScaledVector(td, -0.005); cuffs[i].quaternion.setFromUnitVectors(Zax, td);
     });
     td.subVectors(cuffs[1].position, cuffs[0].position); const l = td.length() || 0.01;
     link.position.copy(cuffs[0].position).addScaledVector(td, 0.5); link.scale.y = l; link.quaternion.setFromUnitVectors(Yax, td.normalize());
     if (!force && wired++ % 3) return;
     PADS.forEach(([n, off], i) => {
-      const e = bone(f, n, V3()).add(ta.fromArray(off)), s = Math.sign(off[0]), o = i * 0.035;
-      pads[i].position.copy(e);
-      const cur = new THREE.CatmullRomCurve3([V3(O.cart.x + 0.25, 0.5 + i * 0.02, O.cart.z + o), V3(-1.3, 0.12, 0.5 + o), V3(-0.95, 0.01, 0.45 + o), V3(-0.45, 0.01, 0.5 + o),
-        V3(s * 0.12, 0.3, 0.42 + o * 0.3), V3(s * 0.13, 0.75, 0.3), V3(s * 0.12, e.y - 0.16, e.z + 0.14), e], false, 'centripetal');
+      const e = bone(f, n, V3()).add(ta.fromArray(off)), o = i * 0.04;
+      const cur = new THREE.CatmullRomCurve3([V3(O.cart.x + 0.25, 0.5 + i * 0.02, O.cart.z + o), V3(-1.3, 0.12, 0.5 + o), V3(-1.0, 0.01, 0.3 + o), V3(-0.6, 0.01, 0.05 + o),
+        V3(-0.36 - o * 0.5, 0.2, -0.02 + o), V3(-0.27 - o * 0.3, 0.55, -0.05), V3(-0.22, e.y - 0.12, e.z), e], false, 'centripetal');
       wires[i].userData.points.forEach((p, k) => { p.copy(cur.getPoint(k / 28)); p.y = Math.max(0.01, p.y); }); wires[i].userData.commit();
     });
   }
@@ -151,7 +148,7 @@ export async function buildOffice(ctx, o = {}) {
   };
 
   // water on the floor
-  const wn = (await texture(R, 'water_n', false)).clone(); wn.needsUpdate = true; wn.repeat.set(3, 3);
+  const wn = ours((await texture(R, 'water_n', false)).clone()); wn.needsUpdate = true; wn.repeat.set(3, 3);
   const shape = new THREE.Shape([[O.x0, O.z1], [O.x1, O.z1], [O.x1, O.z0], [B.x, O.z0], [B.fx, B.z], [-B.fx, B.z], [-B.x, O.z0], [O.x0, O.z0]].map(([x, z]) => new THREE.Vector2(x, -z)));
   const wg = new THREE.ShapeGeometry(shape); wg.rotateX(-Math.PI / 2);
   const uv = wg.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / 9, uv.getY(i) / 9);
@@ -196,7 +193,7 @@ export async function buildOffice(ctx, o = {}) {
     if (q.lights > 6 || (o.outside && q.lights > 4)) { L.c1 = light(R, grp, { pos: [6, 2.6, -1], color: 0xd8f0ff, intensity: 6, range: 8 }); L.c2 = light(R, grp, { pos: [6, 2.6, 7], color: 0xd8f0ff, intensity: 6, range: 8 }); }
   }
   // soft bloom around the cove
-  const coveGlow = new THREE.Mesh(new THREE.PlaneGeometry(6.4, 6.4), new THREE.MeshBasicMaterial({ map: canvasTex(128, 128, (x, w) => { x.filter = 'blur(6px)'; x.strokeStyle = '#fff'; x.lineWidth = 8; x.strokeRect(12, 12, w - 24, w - 24); }), color: new THREE.Color(0.5, 0.62, 0.56), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+  const coveGlow = new THREE.Mesh(new THREE.PlaneGeometry(6.4, 6.4), new THREE.MeshBasicMaterial({ map: alphaTex(128, 128, (x, y) => { const qx = Math.abs(x - 64) - 52, qy = Math.abs(y - 64) - 52, d = Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0); return 0.5 * Math.exp(-(d * d) / 104); }), color: new THREE.Color(0.5, 0.62, 0.56), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
   coveGlow.rotation.x = Math.PI / 2; coveGlow.position.set(0, O.cove - 0.01, -1.4); grp.add(coveGlow);
 
   let wetNow = -1, moodNow = -1;

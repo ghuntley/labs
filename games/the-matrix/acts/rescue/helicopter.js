@@ -1,6 +1,6 @@
 // Chapter 24: the helicopter rescue.
 import lines from './lines/helicopter.js';
-import { TUNE, q, pause, scene, cut, cam, push, captive, face, corpse, shoot, burst, arm, morph, ship, TANK, heliPoint, crew, clipOr, chatter, ride, slow, stop, fresh, recall, remember, loadout,
+import { chapter, tallOr, narrow, TUNE, q, pause, scene, cut, cam, push, captive, face, corpse, shoot, burst, arm, morph, ship, TANK, heliPoint, crew, clipOr, chatter, ride, slow, stop, fresh, recall, remember, loadout,
   lerp, mix3, local, damp, easeOut, add, sub, norm, madd } from './common.js';
 import { track, strain } from './mech.js';
 import { setHeli, hover, flyTo, rope, noRope, pilot, settle, minigun, sprint, drag, shatterAll, aimGun, gunPivot } from './flight.js';
@@ -78,9 +78,9 @@ function lifeline(g, neo, t) {
 const braced = (g, neo) => { neo.pose(clipOr(g, 'sit_brace', 'sit_floor')); neo.data.seat = 0; };
 const brace = (g, neo) => { neo.mode = 'fixed'; neo.place([EX, LY, L.z0 + 1.3, N]); braced(g, neo); };
 
-export default {
+export default chapter({
   id: 'helicopter', lines, sets: ['gov-air', 'neb-core'],
-  cast: ['neo:black', 'trinity:leather', 'morpheus:captive', 'smith', 'brown', 'jones', 'soldier', 'cop', TANK, 'neo:ship', 'trinity:ship', 'morpheus:ship'],
+  cast: ['neo:black', 'trinity:assault', 'morpheus:captive', 'smith', 'brown', 'jones', 'soldier', 'cop', TANK, 'neo:ship', 'trinity:ship', 'morpheus:ship'],
   clips: ['minigun_fire', 'hang', 'sit_drive', 'agent_dodge', 'struggle', 'dive', 'roll', 'embrace', 'sit_floor'],
   fx: ['glass_shatter', 'muzzle_big', 'brass_rain', 'explosion', 'fireball', 'splash', 'debris'],
 
@@ -100,7 +100,7 @@ export default {
         await pause(g, 1.8);
         g.ambience('helicopter'); g.sfx('heli');
         flyTo(g, h, [...APPROACH[1], E], 4, { ease: t => t, pitch: 0.15 });
-        ride(g, () => ({ pos: add(h.pos, [-13, 5, -9]), look: add(h.pos, [6, 0, 2]), fov: 48 }), { aperture: 0 });
+        ride(g, () => ({ pos: add(h.pos, [-13, 5, -9]), look: add(h.pos, [6 * (1 - narrow(g)), 1.5 * narrow(g), 2]), fov: 48 }), { aperture: 0, fixed: true });
         await pause(g, 1.5);
         pilotCam(g, h);
         await g.say('approach.1');
@@ -112,7 +112,7 @@ export default {
       chatter(g, [3, 'approach.2']);
       const r = await pilot(g, h, { pts: [...APPROACH.slice(1, 6), [-6, 5, -22]], label: 'Fly to the government tower', gates: 4, brake: true, speed: 30, corridor: 13 });
       if (r.hits === r.gates) g.score(300, 'perfect approach');
-      ride(g, () => ({ pos: [h.pos[0] * 0.6 - 9, h.pos[1] + 7, h.pos[2] - 15], look: [h.pos[0] * 0.5 - 1, h.pos[1] - 0.5, -10], fov: 55 }), { blend: 1, aperture: 0 });
+      ride(g, () => { const n = narrow(g); return { pos: [h.pos[0] * 0.6 - 9 * (1 - n * 0.7), h.pos[1] + 7 + n * 5, h.pos[2] - 15 - n * 4], look: [h.pos[0] * 0.5 - 1, h.pos[1] - 0.5, -10], fov: 55 }; }, { blend: 1, aperture: 0, fixed: true });
       await settle(g, h, [AIR.hover[0], AIR.hover[1] + 3, AIR.hover[2], AIR.hover[3]], { label: 'Line up with the corner office' });
       await scene(g, async () => {
         // The aircraft sinks into view over Morpheus's head.
@@ -196,7 +196,7 @@ export default {
       m.look([0, 3, -0.8]); m.emote('focus', 1);
       await pause(g, 2.2);
       // Cuffs first.
-      cam(g, [0.7, 0.95, 1.35], [0, 0.62, 0.3], { fov: 38, aperture: 0.5 });
+      cam(g, [0.65, 0.72, 1.2], [0, 0.62, 0.3], { fov: 38, aperture: 0.3 });
       const presses = Math.round(TUNE.breakoutMash * (will > 0.7 ? 0.8 : 1));
       await strain(g, { fill: true, presses, drain: 0.12, label: 'Snap the cuffs', gripLabel: 'STRENGTH', onPull: s => { if (s.n % 3 === 1) { m.anim('struggle', { dur: 0.6 }); g.sfx('lock', { vol: 0.4, rate: 0.8 + s.grip * 0.5 }); } } });
       g.sfx('cable_snap', { rate: 1.4 }); g.fx('sparks', { pos: [0, 0.65, 0.3] }); g.shake(0.3);
@@ -225,7 +225,7 @@ export default {
       smith.place([6, 0, 1.5, W]); smith.pose('pistol_aim');
       say(g, 'run.1');
       const holes = g.prop('holes');
-      ride(g, () => ({ pos: [m.pos[0] * 0.5 + 0.6, 1.5, m.pos[2] + 2.8], look: [m.pos[0] * 0.5, 1.3, m.pos[2] - 5], fov: 55 }));
+      ride(g, () => ({ pos: [m.pos[0] * 0.5 + 0.6 * (1 - narrow(g) * 0.7), 1.5, m.pos[2] + 2.8], look: [m.pos[0] * 0.5, 1.3, m.pos[2] - 5], fov: 55 }), { fixed: true });
       let n = 0;
       const shootThrough = (z, y = 1.3) => {
         const p = [O.x1 - 0.02, y, z];
@@ -274,7 +274,7 @@ export default {
       // The film's rolled frame: the fall runs across the screen.
       let k = 0;
       const mid = () => [(neo.pos[0] + m.pos[0]) / 2, (neo.pos[1] + m.pos[1]) / 2 + 0.8, (neo.pos[2] + m.pos[2]) / 2];
-      ride(g, () => { const c = mid(), gap = Math.hypot(neo.pos[1] - m.pos[1], neo.pos[2] - m.pos[2]), d = 4.5 + gap * 0.75; return { pos: [c[0] - d, c[1] + 0.8 + k, c[2] - 1], look: c, fov: 50, roll: 0.25 + k * 0.9 }; }, { aperture: 0 });
+      ride(g, () => { const c = mid(), gap = Math.hypot(neo.pos[1] - m.pos[1], neo.pos[2] - m.pos[2]), n = narrow(g), d = (4.5 + gap * 0.75) * (1 + n * 0.3); return { pos: [c[0] - d, c[1] + 0.8 + k, c[2] - 1], look: c, fov: 50, roll: (0.25 + k * 0.9) * (1 - n * 0.75) }; }, { aperture: 0, fixed: true });
       const place = (u, ox = 0, oy = 0) => {
         k = u; const e = 1 - (1 - u) * (1 - u);
         // the dive clip is already horizontal, so only a modest extra pitch
@@ -290,7 +290,7 @@ export default {
         neo.stopAnim(); m.stopAnim(); neo.pitch = m.pitch = 0;
         const d = dangle(g, h, neo, m, 9);
         d.p = [0, meet[1] + 1.5, meet[2]]; d.v = [0, -8, 0];
-        ride(g, () => ({ pos: neo.at(1.6, 1.7, 2.6), look: neo.at(-0.2, 1.25, 0.1), fov: 44 }), { aperture: 0.4 });
+        ride(g, () => ({ pos: neo.at(1.6, 1.7, 2.6), look: neo.at(-0.2, 1.25, 0.1), fov: 44 }), { aperture: 0.4, keep: [neo, m] });
         g.sfx('cable_snap', { rate: 0.6 });
         await g.say('got.1');
         pilotCam(g, h);
@@ -382,16 +382,16 @@ export default {
         g.tween(q(g, 6), u => { hv.base[1] = LY + 6 - u * 8; });
         await g.say('rope.1');
         neo.look(null);
-        ride(g, () => ({ pos: neo.at(1.0, 1.9, -2.4), look: mix3(neo.at(0, 1.6, 6), add(h.pos, [0, 1.5, 0]), 0.35), fov: 46 }), { aperture: 0.1 });
+        ride(g, () => ({ pos: neo.at(1.0 - narrow(g) * 0.5, 1.9 + narrow(g) * 0.6, -2.4), look: mix3(neo.at(0, 1.6, 6), add(h.pos, [0, 1.5, 0]), 0.35 + narrow(g) * 0.4), fov: 46 }), { aperture: 0.1, fixed: true });
         await g.say('rope.2');
       }, { keepCamera: true });
       neo.look(null);
       hv.base = [...at(7, 0, -18), N - 0.8];
       // Over Morpheus's shoulder, then low behind Neo as the edge rushes up.
       let dp = 0;
-      ride(g, () => dp < 0.35
-        ? { pos: [m.pos[0] + 1.4, LY + 2.6, m.pos[2] + 2.2], look: mix3(add(neo.pos, [0, 0.5, 0]), at(2, -3, -6), 0.5), fov: 52 }
-        : { pos: add(neo.pos, [1.8, 2.2 + dp * 1.6, 3.6]), look: add(neo.pos, [-0.5, -1 - dp * 3, -6]), fov: 58 }, { aperture: 0.1 });
+      ride(g, () => { const n = narrow(g); return dp < 0.35
+        ? { pos: [m.pos[0] + 1.4, LY + 2.6, m.pos[2] + 2.2], look: mix3(add(neo.pos, [0, 0.5, 0]), at(2, -3, -6), 0.5 - n * 0.35), fov: 52 }
+        : { pos: add(neo.pos, [1.8 - n * 1.2, 2.2 + dp * 1.6, 3.6]), look: add(neo.pos, [-0.5 + n * 0.5, -1 - dp * 3, -6 + n * 2]), fov: 58 }; }, { aperture: 0.1, fixed: true });
       g.sfx('cable_snap', { rate: 0.5 }); g.shake(0.5);
       neo.mode = 'fixed'; braced(g, neo);
       const z0 = neo.pos[2], x0 = neo.pos[0]; let dustT = 0;
@@ -406,20 +406,20 @@ export default {
 
       // Trinity takes the line.
       line(); hv.off(); trinity.remove();
-      const t = g.spawn('trinity', 'trinity:leather', h.pos, { mode: 'fixed', glasses: false, base: 'hang' });
+      const t = g.spawn('trinity', 'trinity:assault', h.pos, { mode: 'fixed', glasses: false, base: 'hang' });
       const ll = lifeline(g, neo, t); ll.depth = 7; ll.out = 9; ll.swing = 0.5;
       g.every(() => { if (h.visible) smoke.set({ pos: heliPoint(h, B212.tail) }); });
       flyTo(g, h, [I[0] - 6, I[1] + 6, I[2] + 16, N + 2], 6, { ease: t => t, roll: 0.4, spin: 5 });
       await scene(g, async () => {
-        // Straight down past the kerb to the street.
-        ride(g, () => ({ pos: mix3(at(3, 2.0, -1.5), t.pos, 0.4), look: add(t.pos, [0, 0.5, 0]), fov: 60, roll: 0.2 }), { aperture: 0 });
+        // Down past her along the corner of the building to the street.
+        ride(g, () => ({ pos: add(t.pos, [3.2, 4.2, 1.2]), look: add(t.pos, [-1.2 * (1 - narrow(g)), -0.6, -1.0]), fov: 62, roll: 0.15 }), { aperture: 0, fixed: true });
         await g.tween(q(g, 1.8), u => { ll.out = lerp(9, 3, u); ll.depth = lerp(7, 11, u); });
       }, { keepCamera: true });
       ll.out = 3; ll.depth = 11;
       ll.swing = 1;
       // Along the face of the building, with the city falling away beyond her.
       let ht = 0;
-      ride(g, () => ({ pos: at(5.5 - ht, (t.pos[1] - LY) * 0.72, -5.5), look: [t.pos[0] - 1.2, t.pos[1] + 0.8, L.z0 - 3.2], fov: 56 }), { aperture: 0.05 });
+      ride(g, () => ({ pos: at(5.5 - ht, (t.pos[1] - LY) * 0.72, -5.5), look: [t.pos[0] - 1.2 * (1 - narrow(g)), t.pos[1] + 0.8, L.z0 - 3.2], fov: 56 }), { aperture: 0.05, fixed: true });
       neo.emote('effort');
       await strain(g, { dur: TUNE.holdSec * 0.7, lean: true, label: 'Hold the rope', side: 0.8, fail: 'The rope tore out of your hands.',
         update: (s, dt) => { ht = s.prog * 1.5; ll.depth = 11 + (1 - s.grip) * 3; ll.lean = damp(ll.lean, s.pull * 1.2, 3, dt); } });
@@ -472,12 +472,12 @@ export default {
       await cut(g, 'gov-air', { variant: 'after' });
       g.prop('crack').set({ state: 1 }); noRope(g);
       const neo = g.hero('neo:black', 'edge', { control: 'none', walkOnly: true, glasses: false, cam: ROOFCAM });
-      const t = g.spawn('trinity', 'trinity:leather', 'edge', { glasses: false, mode: 'fixed' });
+      const t = g.spawn('trinity', 'trinity:assault', 'edge', { glasses: false, mode: 'fixed' });
       const m = g.spawn('morpheus', 'morpheus:captive', [CX - 2, LY, L.z0 + 9, N]);
       brace(g, neo);
       const ll = lifeline(g, neo, t); ll.depth = 8.6; ll.out = 0.9; ll.swing = 0.2;
       // Looking down over the kerb: Neo's line, Trinity, and the long drop beneath her.
-      ride(g, () => { const k = 1 - ll.depth / 8.6; return { pos: at(3.2 - k * 1.2, lerp(-2.5, 1.8, k), -3.2), look: [t.pos[0] - 0.5, t.pos[1] + 0.6, L.z0 - 1.4], fov: 58, roll: 0.1 }; }, { aperture: 0.05 });
+      ride(g, () => { const k = 1 - ll.depth / 8.6; return { pos: at(3.2 - k * 1.2, lerp(-2.5, 1.8, k), -3.2), look: [t.pos[0] - 0.5 * (1 - narrow(g)), t.pos[1] + 0.6, L.z0 - 1.4], fov: 58, roll: 0.1 }; }, { aperture: 0.05, fixed: true });
       await strain(g, { fill: true, presses: TUNE.haulPresses, drain: 0.08, label: 'Haul Trinity up', gripLabel: 'ROPE', side: 0.8, update: (s, dt) => { ll.depth = damp(ll.depth, lerp(8.6, 0.5, s.grip), 6, dt); } });
       await scene(g, async () => {
         ll.off(); noRope(g); t.ik = {};
@@ -488,20 +488,23 @@ export default {
         t.mode = 'ground'; t.pose('idle');
         neo.place('embrace'); const gap = g.env?.clips?.embrace?.pair?.dist; t.place(gap ? [...neo.at(0, 0, gap), W] : 'embrace2');
         neo.anim('embrace', { hold: true }); t.anim('embrace', { hold: true });
-        push(g, [CX + 0.35, LY + 1.6, L.z0 + 5.0], [CX + 0.35, LY + 1.6, L.z0 + 3.2], { fov: 34, dur: 4, k: 0.1, aperture: 0.6 });
+        push(g, [CX + 0.35, LY + 1.6, L.z0 + 5.0], [CX + 0.35, LY + 1.6, L.z0 + 3.2], { fov: 34, dur: 4, k: 0.1, aperture: 0.6, keep: [neo, t] });
         m.walk('sage', { speed: 1.2 });
         await pause(g, 3);
         neo.stopAnim(); t.stopAnim();
         neo.place([CX - 0.2, LY, L.z0 + 3.2]); t.place([CX + 1.0, LY, L.z0 + 3.4]); m.place('sage');
         neo.turn(m, true); t.turn(m, true); m.turn(t, true);
-        await g.talk(['path.1'], { kinds: ['ots'] });
+        // The three of them small against the skyline.
+        push(g, [CX + 4.2, LY + 2.6, L.z0 + 11.5], [CX - 0.6, LY + 0.9, L.z0 + 3.5], { to: [CX + 3.4, LY + 2.2, L.z0 + 10.2], fov: 50, dur: 4, aperture: 0.05, keep: [m, neo, t] });
+        m.look(t); t.look(m); neo.look(m);
+        await g.say('path.1');
       }, { keepCamera: true });
       ll.off(); noRope(g); t.ik = {}; neo.stopAnim(); t.stopAnim(); delete neo.data.seat;
       neo.mode = t.mode = 'ground'; neo.pose('idle'); t.pose('idle');
       neo.place([CX - 0.2, LY, L.z0 + 3.2]); t.place([CX + 1.0, LY, L.z0 + 3.4]); m.place('sage');
       neo.turn(m, true); t.turn(m, true); m.turn(neo, true);
       const faith = recall(g, 'belief') === 'faith';
-      g.control('none'); face(g, neo, { d: 1.6, ang: -0.4, dy: -0.12, fov: 36, shift: 0.35, k: 0.05, dur: 8 });
+      g.control('none'); face(g, neo, { d: 1.6, ang: -0.4, dy: -0.12, fov: 36, lift: 0.07, k: 0.05, dur: 8 });
       const opts = [{ line: 'path_a.1', value: 'a' }, { line: 'path_b.1', value: 'b' }];
       remember(g, 'doubt', await g.choose(faith ? opts.reverse() : opts, { prompt: 'The Oracle said you were not the One.' }));
       await scene(g, async () => {
@@ -581,4 +584,4 @@ export default {
       }, { keepCamera: true });
     } },
   ],
-};
+});

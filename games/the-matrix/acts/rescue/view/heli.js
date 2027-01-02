@@ -66,7 +66,7 @@ export async function b212(V, params = {}) {
   const flash = glow(0xffb050, 0.2, 1.2, 'star'); flash.position.z = K.muzzle + 0.08; flash.visible = false; pitch.add(flash);
   const flash2 = glow(0xff9030, 1.2, 0.8); flash2.position.z = K.muzzle + 0.2; flash2.visible = false; pitch.add(flash2);
   let flashLight = null;
-  if (R.q.lights > 4 && params.id === 'heli') { flashLight = new THREE.PointLight(0xffa050, 0, 9, 2); flashLight.position.set(K.gun[0] - 1.3, K.gun[1], K.gun[2]); root.add(flashLight); }
+  if (R.q.lights > 4 && params.id === 'heli') { flashLight = new THREE.PointLight(0xffa050, 0, 9, 2); flashLight.position.set(K.gun[0] - 3.2, K.gun[1] + 0.3, K.gun[2]); root.add(flashLight); }
 
   const beacon = glow(0xff2010, 1.4, 2); beacon.position.set(0, 3.9, -8.7); root.add(beacon);
   const beacon2 = glow(0xff2010, 1.2, 2); beacon2.position.set(0, 0.3, 1.2); root.add(beacon2);
@@ -116,7 +116,7 @@ export async function b212(V, params = {}) {
       if (f) { flash.material.rotation = r() * 6; flash.scale.setScalar(0.14 + r() * 0.12); }
       if (flashLight) flashLight.intensity = f ? 0.4 + r() * 0.6 : 0;
       heat = damp(heat, d.heat || 0, d.heat ? 10 : 0.8, dt); const h = Math.max(0, heat - 0.55) / 0.45;
-      for (const m of hotMats) m.emissive?.setRGB(h * 0.12, h * h * 0.02, 0);
+      for (const m of hotMats) m.emissive?.setRGB(h * h * 0.05, h * h * 0.008, 0);
     }
 
     tailFire.visible = dmg > 0;

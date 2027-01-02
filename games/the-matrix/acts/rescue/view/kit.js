@@ -24,7 +24,10 @@ export function bare(R) {
 }
 export const bareFx = V => !V.fx?.facade && !V.fx?.chip && !V.fx?.blast;
 
-export const texture = (R, f, srgb, clamp) => R.assets.texture(`${A}tex/${f}.webp`, { srgb, repeat: !clamp, flipY: false, aniso: R.q.detail > 1 ? 8 : 2 });
+// Textures this act made or loaded, so that releasing a set never touches another owner's.
+const mine = new WeakSet(), shared = new WeakSet();
+export const ours = t => { mine.add(t); return t; };
+export const texture = (R, f, srgb, clamp) => R.assets.texture(`${A}tex/${f}.webp`, { srgb, repeat: !clamp, flipY: false, aniso: R.q.detail > 1 ? 8 : 2 }).then(ours);
 
 const cache = new Map();
 function material(R, src) {
@@ -63,6 +66,7 @@ function material(R, src) {
       if (vc && !m.vertexColors) { m = R.cloneMaterial ? R.cloneMaterial(m) : m.clone(); m.vertexColors = true; }
     } else m = src;
     if (ex.double) m.side = THREE.DoubleSide;
+    shared.add(m);
     if (m !== src) { m.name = name; m.userData.rescue = name; }
     return m;
   })();
@@ -138,7 +142,15 @@ export const mat4 = (x, y, z, ry = 0, s = 1) => new THREE.Matrix4().compose(new 
 export function canvasTex(w, h, draw, o = {}) {
   const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); draw(x, w, h);
   const t = new THREE.CanvasTexture(c); t.colorSpace = o.linear ? THREE.NoColorSpace : THREE.SRGBColorSpace;
-  if (o.repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return t;
+  if (o.repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return ours(t);
+}
+// White texture whose alpha comes from fn(x, y) in 0..1. Stands in for ctx.filter blurs, which Safari ignores.
+export function alphaTex(w, h, fn) {
+  return canvasTex(w, h, x => {
+    const im = x.createImageData(w, h), d = im.data;
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const o = (j * w + i) * 4; d[o] = d[o + 1] = d[o + 2] = 255; d[o + 3] = Math.round(255 * Math.max(0, Math.min(1, fn(i + 0.5, j + 0.5)))); }
+    x.putImageData(im, 0, 0);
+  });
 }
 const sprites = {};
 export function sprite(kind) {
@@ -366,7 +378,7 @@ export function shaft(from, to, w0, w1, color, k = 0.1) {
   const m = new THREE.ShaderMaterial({
     uniforms: { color: { value: new THREE.Color(color) }, k: { value: k } },
     vertexShader: 'varying vec2 vU; varying vec3 vN; varying vec3 vV; void main(){ vU=uv; vN=normalize(normalMatrix*normal); vec4 mv=modelViewMatrix*vec4(position,1.); vV=normalize(-mv.xyz); gl_Position=projectionMatrix*mv; }',
-    fragmentShader: 'uniform vec3 color; uniform float k; varying vec2 vU; varying vec3 vN; varying vec3 vV; void main(){ float f=pow(abs(dot(normalize(vN),normalize(vV))),2.5); float l=smoothstep(0.,0.8,vU.y)*smoothstep(1.,0.9,vU.y); gl_FragColor=vec4(color*f*l*k,1.); }',
+    fragmentShader: 'uniform vec3 color; uniform float k; varying vec2 vU; varying vec3 vN; varying vec3 vV; void main(){ float f=pow(abs(dot(normalize(vN),normalize(vV))),2.5); float l=smoothstep(0.,0.8,vU.y)*(1.-smoothstep(0.9,1.,vU.y)); gl_FragColor=vec4(color*f*l*k,1.); }',
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
   });
   const mesh = new THREE.Mesh(g, m); mesh.position.copy(a);
@@ -428,10 +440,21 @@ export function cable(n = 24, r = 0.012, color = 0x1a1a1a, sides = 5) {
   return mesh;
 }
 
+// Free the GPU memory under a dropped set. Shared models and textures upload again when next drawn.
 export function disposeTree(o) {
-  o.traverse(c => { if (c.userData.owned) { c.geometry?.dispose(); [].concat(c.material || []).forEach(m => m.dispose()); } });
+  const tex = t => { if (t?.isTexture && mine.has(t)) t.dispose(); };
+  o.traverse(c => {
+    c.userData.dispose?.();
+    if (c.isSprite) { c.material.dispose(); return; }
+    if (!c.isMesh && !c.isPoints && !c.isLine) return;
+    c.geometry?.dispose(); if (c.isInstancedMesh) c.dispose();
+    for (const m of [].concat(c.material || [])) {
+      if (/^lib_/.test(m.name || '') || m.userData.mx) continue;
+      for (const k of ['map', 'normalMap', 'roughnessMap', 'aoMap', 'emissiveMap', 'alphaMap']) tex(m[k]);
+      if (!shared.has(m)) m.dispose();
+    }
+  });
 }
-export const owned = o => { o.userData.owned = true; return o; };
 export const damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
 
 // Keeps crowds of extras affordable on lower tiers: coarser bodies sooner, no shadows from the fallen,

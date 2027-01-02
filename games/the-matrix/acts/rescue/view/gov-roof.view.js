@@ -1,4 +1,4 @@
-import { load, take, group, haze, Puffs, rng, bareFx } from './kit.js';
+import { load, take, group, haze, Puffs, rng, bareFx, disposeTree } from './kit.js';
 import { makeCity, daylight, TOWER } from './city.js';
 import { ROOF_ENV } from '../looks.js';
 import { ROOF as F } from '../layout.js';
@@ -53,6 +53,6 @@ export async function build({ R, root, q, g, V, variant }) {
       if (!calm) { acc += dt * 9 * Math.max(0.4, q.particles); while (acc >= 1) { acc--; puff(); } }
       smoke.update(dt); drift.userData.update(dt); city.userData.update(dt);
     },
-    dispose() { S.dispose(); smoke.dispose(); },
+    dispose() { S.dispose(); smoke.dispose(); disposeTree(root); },
   };
 }

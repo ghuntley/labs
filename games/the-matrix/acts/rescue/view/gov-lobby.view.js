@@ -1,4 +1,4 @@
-import { bareFx, THREE, load, take, own, group, canvasTex, rng, light, stage, envFrom, bare, Puffs, Chips, Decals, rockGeo, haze, glow, shaft, mergeGeometries, rig, occluder, batch, extras } from './kit.js';
+import { bareFx, THREE, load, take, own, group, canvasTex, rng, light, stage, envFrom, bare, Puffs, Chips, Decals, rockGeo, haze, glow, shaft, mergeGeometries, rig, occluder, batch, extras, disposeTree } from './kit.js';
 import { floorMirror } from './mirror.js';
 import { makeCity } from './city.js';
 import { held, preload } from './models.js';
@@ -197,6 +197,7 @@ export async function build({ R, root, q, g, V }) {
     } else blastLight?.set(0);
   }
 
+  const DUST = '#6c746e';
   let t = 0, alarmOn = 0, alarmK = 0, emberT = 0;
   const st = id => G.props.get(id)?.state || 0; let G = g;
   const api = {
@@ -212,8 +213,12 @@ export async function build({ R, root, q, g, V }) {
         const d = o.dir || o.normal || [0, 1, 0], s = o.scale || 1;
         chips.burst(o.pos, Math.round((4 + 8 * s) * D) + 1, { dir: [d[0], d[1] + 0.3, d[2]], speed: 2.5 + s * 1.5, size: 0.025 + s * 0.02 });
         if (bareFx(V) || r() < 0.4) dust.burst(o.pos, 2, { dir: d, speed: 1.2, size: 0.5 + s * 0.5, color: 0xa0aaa2, alpha: 0.3, life: 2.2 });
-        return !V.fx?.chip;
+        if (!V.fx?.chip) return true;
+        // Granite dust is greyer and thinner than the stock stone cloud, which whites out close shots.
+        V.fx.spawn('debris', { ...o, color: DUST, scale: Math.min(s, 1) * 0.8, count: o.count || 4 });
+        return true;
       }
+      if (real && (name === 'impact' || name === 'dust') && (o.surface === 'stone' || o.surface === 'concrete') && !o.color) { V.fx.spawn(name, { ...o, color: DUST, scale: Math.min(o.scale || 1, 1.1) }); return true; }
       if (name === 'brass_rain') { for (let i = 0; i < 6 * D + 2; i++) brass.add([o.pos[0] + (r() - 0.5) * 0.6, Math.max(0.8, o.pos[1]), o.pos[2] + (r() - 0.5) * 0.6], [(r() - 0.5) * 3, 1 + r() * 2, (r() - 0.5) * 3], 1.3, { flat: true }); return !V.fx?.chip; }
       if (name === 'impact' && o.surface === 'stone' && !real && r() < 0.3) dust.burst(o.pos, 1, { dir: o.normal || [0, 1, 0], speed: 0.8, size: 0.3, color: 0xa0aaa2, alpha: 0.3, life: 1.2 });
       return false;
@@ -235,7 +240,7 @@ export async function build({ R, root, q, g, V }) {
       if (blasted && !real && (emberT -= dt) <= 0) { emberT = 0.08; fire.add([(r() - 0.5) * 1.4, 0.3 + r(), B.z0 + 0.4], [0, 2 + r() * 2, 0.5], 1, 1, 2.2, warm, 0.6); }
       chips.update(dt); brass.update(dt); dust.update(dt); if (!real) fire.update(dt); fog.userData.update(dt); city.userData.update(dt);
     },
-    dispose() { S.dispose(); dust.dispose(); fire.dispose(); mirror?.dispose?.(); },
+    dispose() { S.dispose(); dust.dispose(); fire.dispose(); mirror?.dispose?.(); disposeTree(root); },
   };
   return api;
 }
