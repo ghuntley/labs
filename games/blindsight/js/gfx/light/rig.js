@@ -278,7 +278,8 @@ export class Rig {
         // energy moves from the fill into the key until the ratio is reached
         const have = key ? lum(...key.col) : 0, want = Math.max(have, tot * O.faceKeyShare * 4 * K + have * (1 - K));
         const rest = Math.max(tot - have * 0.25, 1e-6), keep = Math.max(0.25, (tot - want * 0.25) / rest), kk = Math.min(1, keep);
-        const given = (have + (rest * (1 - kk)) * 4) * O.faceKeyGain;
+        let given = (have + (rest * (1 - kk)) * 4) * O.faceKeyGain;
+        if (given > O.faceKeyMax) given = O.faceKeyMax + (given - O.faceKeyMax) * 0.25;
         for (let i = 0; i < 12; i++) sh[i] *= kk;
         // fill falls off underneath, as it does in a room lit from above
         for (let c = 0; c < 3; c++) sh[6 + c] = Math.max(sh[6 + c], sh[c] * O.faceFillTop * K);

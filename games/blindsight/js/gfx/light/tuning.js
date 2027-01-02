@@ -12,6 +12,7 @@ export const LIGHT = {
   faceShape: 1,         // how far light on people is steered toward a portrait arrangement
   faceKeyShare: 0.72,
   faceKeyGain: 1.35,
+  faceKeyMax: 4.5,         // irradiance above which the key is rolled off
   faceShort: 0.9,         // radians between lens and key; 0 leaves the side to the scene      // share of all light on a person carried by the key
   faceKeyYawMin: 0.6,      // radians off the facing axis
   faceKeyYawMax: 1.25,

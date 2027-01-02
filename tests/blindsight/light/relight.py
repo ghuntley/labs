@@ -33,7 +33,7 @@ LOOK = {
     'studio.night': dict(target=0.55, amb=0.02, emit=0.6),
     'tent': dict(target=0.8, focus=0.3, amb=0.03),
     'tent.dark': dict(target=0.4, amb=0.015),
-    'tent.sarasti': dict(target=0.5, face=1.8, amb=0.012, sat=0.9),
+    'tent.sarasti': dict(target=0.5, amb=0.012, sat=0.9),
     'cell': dict(target=0.6, focus=0.8, amb=0.01),
 }
 
@@ -121,7 +121,6 @@ def run(d, id, Q):
         r = list(job.L[i])
         if r[0] != 0: continue
         r[4:7] = [c * job.X for c in r[4:7]]; k = SC.key_record(r, job.src[i]); k['ch'] = int(ch[i]); lamps.append(k)
-    job.o = {**job.o, 'runtime': {'faceGain': 1.5 * K['face']} if 'face' in K else {}}
     os.makedirs(f'{OUT}/light', exist_ok=True); base = f'{OUT}/light/{id}'
     orig = BK.Pack.save
     def save(pk, name):
