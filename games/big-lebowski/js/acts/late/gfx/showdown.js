@@ -3,7 +3,7 @@ import { bag, rnd, glow, keyLight, carLamps, V3 } from './common.js';
 import { loadPoses } from './poses.js';
 
 export default function (S, g) {
-  const { THREE, lit } = S.kit, B = bag(S), lights = [], a = V3(), b = V3();
+  const { THREE, lit } = S.kit, B = bag(S), lights = [], a = V3(), b = V3(), UP = V3(0, 1, 0), q = new THREE.Quaternion();
   let pool = null, stream = null;
   return {
     async load() {
@@ -28,9 +28,13 @@ export default function (S, g) {
       // the bandage rides on the ankle it belongs to
       const f = S.obj('foot'), F = S.figs.franziska;
       if (f && F?.posed && F.f.an) {
-        F.f.bonePos('footL', a); F.f.bonePos('toeL', b);
-        const dx = b.x - a.x, dz = b.z - a.z, l = Math.hypot(dx, dz) || 1;
-        f.position.set(a.x + dx / l * 0.07, F.a.y + 0.005, a.z + dz / l * 0.07); f.rotation.set(0, Math.atan2(dx, dz), 0);
+        F.f.bonePos('footL', a); F.f.bonePos('shinL', b);
+        // the cast's ankle sits 7 cm behind its origin; lean it along the shin
+        const ry = F.a.ry + 0.6, k = f.scale.x; f.rotation.set(0, ry, 0);
+        b.sub(a).normalize(); b.y = Math.max(b.y, 0.93); b.normalize();
+        q.setFromUnitVectors(UP, b); f.quaternion.premultiply(q);
+        b.set(0, -0.1 * k, 0.07 * k).applyQuaternion(f.quaternion);
+        f.position.copy(a).add(b); f.position.y = Math.min(f.position.y, F.a.y);
       }
       if (pool) {
         const k = g.vars.syrup || 0, r = 0.07 + k * 0.07; pool.visible = k > 0.05; pool.scale.set(r, 1, r * 0.9);

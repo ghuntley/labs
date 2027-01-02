@@ -36,8 +36,8 @@ export default {
       props: { mug: ['late_mug', [0.4, 0.775, -0.7, 0.5]] }, need: ['late_card', 'sheet'],
       cams: {
         dude: { pos: [-0.5, 1.25, -1.3], at: [0.1, 1.08, 0.25], fov: 36, dof: 0.6 },
-        chief: { pos: [0.5, 1.3, -0.1], at: [0, 1.18, -1.55], fov: 38, dof: 0.6 },
-        chiefclose: { pos: [0.25, 1.25, -0.1], at: [0, 1.2, -1.55], fov: 28, dof: 0.8 },
+        chief: { pos: [-0.3, 1.3, -0.1], at: [0.05, 1.18, -1.55], fov: 38, dof: 0.6 },
+        chiefclose: { pos: [-0.15, 1.25, -0.1], at: [0, 1.2, -1.55], fov: 28, dof: 0.8 },
       },
       *run(g) {
         const me = g.me, ch = g.a('chief'), cop = g.a('cop2'), mug = g.p('mug');
@@ -141,7 +141,7 @@ export default {
         car.place([-70, 5.6, PI / 2]).show(); bunny.show().board('car', 0);
         let v = 16; g.tick(dt => { car.x += v * dt; car.v = v; });
         g.setMusic('theme');
-        g.camera(shot(() => ({ pos: [27, 0.8, 8.2], at: [Math.max(car.x, -30), 0.8, 5.6], fov: 24 })));
+        car.x = -22; g.camera(shot(() => ({ pos: [27, 0.9, 9.5], at: [car.x, 0.7, 5.6], fov: 14 })));
         yield 2.5; g.sfx('passby');
         v = 6; bunny.v.wind = [-5, 0, 0]; bunny.feel('joy');
         g.camera(ride('car', [-0.9, 1.35, 1.5], [0.35, 1.0, -0.4], 30, { dof: 0.5 }));

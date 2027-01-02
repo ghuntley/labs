@@ -22,7 +22,7 @@ export default {
         counter: { pos: [0.75, 1.6, -3.3], at: [0, 1.42, -1.25], fov: 30, dof: 0.35 },
         walter: { pos: [0.2, 1.6, -3.0], at: [0.45, 1.5, -1.25], fov: 25, dof: 0.6 },
         dude: { pos: [-0.2, 1.6, -3.0], at: [-0.45, 1.5, -1.25], fov: 25, dof: 0.6 },
-        cups: { pos: [-0.05, 1.42, -2.25], at: [-0.38, 1.17, -1.68], fov: 38, dof: 0.6 },
+        cups: { pos: [-0.05, 1.5, -2.35], at: [-0.38, 1.1, -1.68], fov: 40, dof: 0.6 },
       },
       *run(g) {
         const me = g.me, walter = g.a('walter'), wt = g.a('waitress'), spoon = g.p('spoon');
@@ -149,7 +149,7 @@ export default {
         g.say('splash');
         g.mark('fend');
         // From the open side, looking across the tub, its foot lies on screen left when sd > 0.
-        const arena = cam(T(1.35, 1.75, 0.45), T(0, 0.5, 0.45), 52, { dof: 0 });
+        const arena = cam(T(1.35, 1.9, 0.45), T(0.2, 0.4, 0.45), 54, { dof: 0 });
         const lr = sd > 0 ? -1 : 1, fy = 0.56;
         const home = at(0, L, PI), mid = 0.6;
         const from = d => (d === 'up' ? at(-0.28, mid + 0.1, PI / 2) : at(0.08, mid + (d === 'right' ? lr : -lr) * 0.6, (d === 'right' ? lr : -lr) > 0 ? PI : 0));
@@ -230,7 +230,7 @@ export default {
         yield talk(g, 'smell', { 0: [screen, () => { me.act('recoil', 1); g.cue('stink'); }], 1: [upAt, act('lotcop', 'shrug')] });
         yield talk(g, 'leads', { 0: [() => cop.place(g.rel(car, 1.7, -1.0, -PI / 2 - 0.4)), inCar] });
         yield 0.6;
-        yield talk(g, 'laugh', { 0: [() => cop.place(g.rel(car, 1.75, -0.3, -PI / 2 + 0.5)), upAt, act('lotcop', 'laughOnce', 2)], 1: [rel(g, car, [4.5, 1.5, 3.5], [0.8, 1.0, 0], { fov: 40, to: g.up(car, 7, 3.5, 6), sec: 8 }), () => { cop.pose('laugh'); g.setMusic('theme'); }] });
+        yield talk(g, 'laugh', { 0: [() => cop.place(g.rel(car, 1.75, -0.3, -PI / 2 + 0.5)), upAt, act('lotcop', 'laughOnce', 2)], 1: [rel(g, car, [4.5, 1.5, 3.5], [0.8, 1.0, 0], { fov: 40, to: [7, 3.5, 6], sec: 8 }), () => { cop.pose('laugh'); g.setMusic('theme'); }] });
         yield 2.5; yield fadeOut(g, 1.2);
       },
     },

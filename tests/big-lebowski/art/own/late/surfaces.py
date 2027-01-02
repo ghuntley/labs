@@ -22,10 +22,7 @@ HAVEN = {
     'late_teak': ('teak_veneer', 'polish', 1.5, .002, dict(rough=.4)),
     'late_walnut': ('american_walnut_veneer', 'polish', 1.5, .002, dict(rough=.38)),
     'late_slats': ('hinoki_planks', 'wood', 1.6, .012, dict(clip=1)),
-    'late_stucco': ('white_stucco', 'plaster', 2.5, .01, {}),
-    'late_block': ('concrete_block_wall', 'stone', 2.4, .02, dict(clip=1, gain=1.6)),
     'late_walk': ('concrete_pavement', 'floor', 3.0, .012, dict(clip=1, gain=1.3)),
-    'late_dry': ('withered_grass', 'ground', 3.0, .04, {}),
     'late_marble': ('marble_tiles', 'glaze', 2.4, .003, dict(rough=.2, sss=.3)),
     'late_gingham': ('fabric_pattern_07', 'cloth', .6, .003, dict(sheen=.4)),
 }
@@ -171,12 +168,6 @@ def tiling():
     cord = ((x * 3) % 1 < .02)
     col = C('#b08a58') * (t * (.6 + .4 * sl))[..., None]; col[cord] = C('#5a4030')
     extkit.surface(O, 'late_bamboo', col, kind='wood', tile=.5, rough=.7, height=sl, depth=.008, relief=4)
-    # lit city windows for night backdrops
-    im = Image.new('RGB', (N, N), '#05060a'); d = ImageDraw.Draw(im); rr = random.Random(2)
-    for j in range(16):
-        for i in range(16):
-            if rr.random() < .35: d.rectangle([i * 32 + 8, j * 32 + 8, i * 32 + 24, j * 32 + 26], fill=rr.choice(['#ffc070', '#ffd8a0', '#c0d8ff', '#ff9a50']))
-    extkit.surface(O, 'late_citywin', im, tile=40, emit=1.2)
 
 
 # ------------------------------------------------------------------ the atlas

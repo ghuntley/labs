@@ -163,7 +163,13 @@ function flee(g) {
         if (o.done || o.d > G.d) continue; o.done = true;
         const inX = Math.abs(o.x - G.x) < o.w;
         if (o.k === 'star') { if (inX) { o.hit = true; G.gap = Math.min(14, G.gap + K.chaseBoostM); g.award(25); g.sfx('chime', 0.4); g.burst('glint', [X + o.x, 1, o.d], { n: 10 }); } continue; }
-        if (inX && (o.k === 'pin' || G.y < 0.45)) { o.hit = true; G.gap -= K.chaseTripM; G.miss('Tripped'); g.sfx(o.k === 'pin' ? 'pins' : 'thud', 0.7); g.shake(0.4); g.rumble(0.5, 120); }
+        let low = inX && (o.k === 'pin' || G.y < K.chaseClearM);
+        // a jump a moment late still clears a bar
+        if (low && o.k === 'bar') {
+          if (o.late && G.vy > 0) low = false;
+          else if (G.y <= 0 && G.d - o.d < K.chaseCoyoteMs / 1000 * K.chaseMps) { o.late = true; o.done = false; continue; }
+        }
+        if (low) { o.hit = true; G.gap -= K.chaseTripM; G.miss('Tripped'); g.sfx(o.k === 'pin' ? 'pins' : 'thud', 0.7); g.shake(0.4); g.rumble(0.5, 120); }
         else { g.award(15); if (o.k === 'bar') { G.hits++; g.emit('judge', { q: 1, label: 'Cleared' }); } }
       }
       if (G.gap < K.chaseCatchM && G.mercy <= 0) {

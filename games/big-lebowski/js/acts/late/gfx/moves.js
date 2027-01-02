@@ -215,7 +215,7 @@ M('late_tap', (P, t, p) => {
 SEAT('sitLame', (P, t, p, A) => {
   MOVES.sitTable.fn(P, t, p, A);
   const i = p.leg ?? 0;
-  P.foot(i, side(i) * 0.4, P.ankle + 0.02, 0.6, { knee: [0.6, 0.6, 1], turn: side(i) * 0.5, pitch: -0.1 });
+  P.foot(i, side(i) * 0.42, P.ankle, 0.45, { knee: [0.3, 0.4, 1], turn: side(i) * 0.6, yaw: 0 });
 });
 // Hauling a grown man up under the arms. The other stands 0.5 m ahead.
 M('late_haul', (P, t) => {

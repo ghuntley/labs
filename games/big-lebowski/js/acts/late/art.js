@@ -46,7 +46,7 @@ export function homework(c, w, h) {
   fill(c, '#f4f1e6', 0, 0, w, h);
   for (let y = 60; y < h; y += 26) line(c, [[0, y], [w, y]], 'rgba(80,130,200,.45)', 1.5);
   line(c, [[60, 0], [60, h]], 'rgba(210,70,70,.6)', 2);
-  const g = c.createRadialGradient(w - 90, h - 60, 10, w - 90, h - 60, 110); g.addColorStop(0, 'rgba(120,70,20,.35)'); g.addColorStop(0.8, 'rgba(120,70,20,.25)'); g.addColorStop(0.9, 'rgba(100,60,20,.45)'); g.addColorStop(1, 'rgba(120,70,20,0)'); fill(c, g, 0, 0, w, h);
+  const g = c.createRadialGradient(w - 90, h - 60, 10, w - 90, h - 60, 110); g.addColorStop(0, 'rgba(120,70,20,.04)'); g.addColorStop(0.8, 'rgba(120,70,20,.06)'); g.addColorStop(0.9, 'rgba(100,60,20,.3)'); g.addColorStop(1, 'rgba(120,70,20,0)'); fill(c, g, 0, 0, w, h);
   const ink = '#2a3a8a';
   txt(c, 'Larry Sellers', 74, 54, `26px ${HAND}`, ink); txt(c, 'History  per. 3', 74, 80, `20px ${HAND}`, ink);
   txt(c, 'The Louisiana Purchase', w / 2 + 20, 132, `bold 26px ${HAND}`, ink, 'center');

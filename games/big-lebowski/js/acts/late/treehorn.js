@@ -1,7 +1,7 @@
 // 16. Garden Party
 import lines from './lines/treehorn.js';
 import { K } from './tuning.js';
-import { roam, talk, pick, act, pose, sip, single, pair, rel, named, shot, cam, swim, bed, fadeIn, fadeOut, cutaway, hush, clamp, PI, game, help, bar, extra, idle, key, spot } from './lib.js';
+import { roam, talk, pick, act, pose, sip, single, rel, named, shot, cam, swim, bed, fadeIn, fadeOut, cutaway, hush, clamp, PI, game, help, bar, extra, idle, key, spot, panel } from './lib.js';
 import { pound, steady } from './play.js';
 import * as art from './art.js';
 
@@ -45,7 +45,7 @@ function rub(g) {
   return game(g, {
     kind: 'rub', mode: 'drag', buttons: { act: 'Shade' }, goal: 'Shade in the notepad',
     help: help('A / D back and forth, or drag. Stop when you hear footsteps', 'Rub back and forth. Stop when you hear footsteps', 'Stick left and right. Stop when you hear footsteps'),
-    cam: 'sneak',
+    cam: cam([4, 1.3, -8.2], [4.3, 1.5, -6.55], 42, { dof: 0.6 }),
     start(g, G) { Object.assign(G, { v: 0, side: 0, acc: 0, next: 3, alert: 0, caught: false, n: 0 }); },
     update(dt, inp, g, G) {
       let add = 0; const s = Math.sign(Math.abs(inp.x || 0) > 0.4 ? inp.x : 0);
@@ -56,12 +56,12 @@ function rub(g) {
         G.alert -= dt;
         if ((G.step -= dt) <= 0) { G.step = 0.45; g.sfx('step', 0.8, 0.8); }
         if (add && G.alert < 1.3 && !G.caught) { G.caught = true; G.miss('Shh!'); g.shake(0.15); }
-        if (G.alert <= 0) { if (!G.caught) G.hit(1, 'All clear'); g.me.look(null); g.camera('sneak'); G.next = 3 + g.rand() * 2; }
+        if (G.alert <= 0) { if (!G.caught) G.hit(1, 'All clear'); g.me.look(null); g.camera(G.cam); G.next = 3 + g.rand() * 2; }
       } else {
         if (add) { G.v = Math.min(1, G.v + add / K.sneakStrokes * g.ease); g.sfx('scrub', 0.5, 1.3); g.vars.rub = (g.vars.rub || 0) + 1; }
         if ((G.next -= dt) <= 0 && G.n < 2 && G.v < 0.85) { G.n++; G.alert = 2; G.step = 0; G.caught = false; g.sfx('creak', 0.7); g.me.look('stairtop'); g.camera('stair'); }
       }
-      g.hud.panel = { kind: 'reveal', art: art.doodle, v: G.v };
+      const step = Math.round(G.v * 46); if (g.hud.panel?.key !== 'rub' + step) g.hud.panel = panel('rub' + step, '', (c, w, h) => art.doodle(c, w, h, step / 46));
       g.hud.track = { label: G.alert > 0 ? 'Footsteps! Freeze' : 'Rub back and forth', draw(c, w, h, C) { bar(c, 0, h * 0.3, w, h * 0.4, G.alert > 0 ? 'rgba(212,88,42,.5)' : C.dim); bar(c, 0, h * 0.3, w * G.v, h * 0.4, G.alert > 0 ? C.rust : C.mustard); } };
       if (G.v >= 1) { G.hit(G.misses ? 1 : 2, 'There it is'); return G.result(); }
     },
@@ -129,7 +129,7 @@ export default {
         const inA = spot(g, b, 0.45, reach - 0.75, PI), inB = spot(g, b, -0.4, reach - 0.5, PI);
         if (D) { woo.place('outside').show(); blond.place(g.rel('outside', 0.6, -0.6)).show(); woo.walk(inA, { direct: true }); blond.walk(inB, { direct: true }); }
         else { woo.place(inA).show(); blond.place(inB).show(); }
-        me.walk(spot(g, b, -0.5, -1.5), { speed: 1.5 }); me.act('recoil', 0.8);
+        me.walk(spot(g, b, -0.7, -0.9), { speed: 1.5 }); me.act('recoil', 0.8);
         g.setMusic('heist'); yield 1.2;
         me.place(spot(g, b, -0.5, -1.5)); me.face(woo, true); woo.place(inA).face(me, true); blond.place(inB).face(me, true);
         yield talk(g, 'thugs', {

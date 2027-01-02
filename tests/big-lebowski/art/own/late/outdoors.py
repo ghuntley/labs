@@ -634,7 +634,7 @@ def cliff():
     crag(s, 1, -1.8, TOP - .6, -9.6, PI + .15, (.8, .85, .7), wrap=.5)
     crag(s, 2, 2.6, TOP - .5, -10.4, PI - .2, (1.4, 1.2, 1.1), flip=True, wrap=.6)
     crag(s, 1, -5.6, TOP - .5, -6.5, -PI / 2 - .5, (.8, .85, .7), flip=True, wrap=.5)
-    crag(s, 4, -5.2, TOP - .8, 1.0, -PI / 2, (.6, .45, .6), flip=True)
+    for i, (x, z, k) in enumerate([(-5.3, -3.6, 1.3), (-5.0, -0.6, 1.6), (-5.4, 2.6, 1.2), (-4.9, 5.4, 1.5)]): crag(s, 3, x, TOP - .6, z, i * 1.9, (k, k * 1.05, k))
     # the tall crag east of the ledge
     outcrop(s, 4.3, TOP, -18.0, 3.8, -1.1, 4)
     crag(s, 1, 5.4, TOP - .7, -14.0, -1.0, (.9, 1.0, .8), wrap=.6)

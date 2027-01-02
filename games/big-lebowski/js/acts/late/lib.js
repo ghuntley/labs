@@ -76,7 +76,6 @@ export const hush = (g, max = 30) => g.till(() => !g.speaking, max);
 export const wait = t => Object.assign(t, { wait: true });
 
 // ------------------------------------------------------------------ places and cameras
-export const P = (g, at) => g.pos(at);
 export const mid = (g, a, b, t = 0.5) => { a = g.pos(a); b = g.pos(b); return { x: lerp(a.x, b.x, t), y: lerp(a.y, b.y, t), z: lerp(a.z, b.z, t), ry: a.ry }; };
 export const toward = (a, b) => Math.atan2(b.x - a.x, b.z - a.z);
 // A place `d` metres from `a` toward `b`, facing `a` (or `b` with back).
@@ -137,7 +136,7 @@ export function single(who, { a = 0.45, d = 1.8, h = 0, fov = 36, from, push = 0
   return shot((dt, g, S) => {
     const p = g.who(who), hd = head(g, S, who);
     if (!o || !S) {
-      const f = from && g.pos(from); let base = f && p ? toward(p.b, f) : p ? p.ry : g.pos(who).ry;
+      const f = from && g.pos(g.who(from) || from); let base = f && p ? toward(p.b, f) : p ? p.ry : g.pos(who).ry;
       if (f && p && p.seated) base = p.ry + clamp(wrap(base - p.ry), -1.1, 1.1);
       at0 = hd.slice();
       o = orbit(g, S, [hd[0], hd[1] - drop, hd[2]], base, d, h, [a, a + 0.3, a - 0.25, -a, a + 0.7, -a - 0.5, 0, a + 1.2], [p], free);
@@ -213,10 +212,6 @@ export function forever(g, body) { return g.spawn((function* () { for (;;) { whi
 export function idle(g, ids, anims = ['drink', 'nod', 'shrug'], every = 5) {
   return forever(g, function* () { yield every * (0.6 + g.rand() * 0.8); const a = g.who(ids[Math.floor(g.rand() * ids.length)]); if (a && !a.hidden && !a.once && !a.walker) a.act(anims[Math.floor(g.rand() * anims.length)], 1.3); });
 }
-// Someone strolling back and forth.
-export function stroll(g, id, pts, o = {}) {
-  const a = g.a(id); let i = 0; return forever(g, function* () { yield a.walk(pts[i++ % pts.length], { speed: o.speed || 1.2, direct: true }); yield (o.pause ?? 2) * (0.5 + g.rand()); });
-}
 export const extra = (model, at, anim = 'idle', o = {}) => [at, anim, { model, extra: true, ...o }];
 // Keeps a prop in step with a person or another prop.
 export function attach(g, prop, to, dx = 0, dy = 0, dz = 0, dry = 0) {
@@ -269,15 +264,12 @@ export function metronome(g, track = g.music) {
   });
   M.beat = M.t / spb; return M;
 }
-// A press that arrives a little early still counts.
-export class Late { constructor(ms = K.bufferMs) { this.ms = ms; this.at = -1e9; } press(t) { this.at = t; } take(t) { if ((t - this.at) * 1000 <= this.ms) { this.at = -1e9; return true; } return false; } }
-
 // Draws a row of pips and a bar for custom tracks.
 export const bar = (x, X, Y, W, H, c, r = 5) => { x.fillStyle = c; x.beginPath(); if (x.roundRect) x.roundRect(X, Y, Math.max(0, W), H, r); else x.rect(X, Y, Math.max(0, W), H); x.fill(); };
 export const dot = (x, X, Y, R, c) => { x.fillStyle = c; x.beginPath(); x.arc(X, Y, Math.max(0, R), 0, 7); x.fill(); };
 
 // A side panel painted on a canvas. `key` changes whenever it should repaint.
-export const panel = (key, title, draw, o = {}) => ({ kind: 'draw', key, title, wide: o.wide, draw(el) { const c = document.createElement('canvas'); c.width = o.w || 480; c.height = o.h || 320; draw(c.getContext('2d'), c.width, c.height); el.append(c); if (o.text) { const t = document.createElement('div'); t.textContent = o.text; el.append(t); } } });
+export const panel = (key, title, draw, o = {}) => ({ kind: 'draw', key, title, wide: true, draw(el) { el.style.width = `min(${o.px || 320}px, 40vw, 62vh)`; const c = document.createElement('canvas'); c.width = o.w || 480; c.height = o.h || 320; draw(c.getContext('2d'), c.width, c.height); el.append(c); if (o.text) { const t = document.createElement('div'); t.textContent = o.text; el.append(t); } } });
 
 // Hold your nerve, or any short reaction: one prompt with a window. Returns 2, 1 or 0.
 export function react(g, label, o = {}) {
@@ -298,7 +290,7 @@ export function react(g, label, o = {}) {
 export function roam(g, items, o) { for (const it of items) { if (it.say) g.block(it.say); if (it.line) g.block(it.line); } return g.explore(items, o); }
 
 // A close shot of someone riding in the cabin, framed the way the set's own cameras are.
-export function seatCam(who, close = false) {
+export function seatCam(who, close = false, off = 0) {
   let c = null;
   return shot((dt, g, S) => {
     if (c && S) return c;
@@ -309,7 +301,10 @@ export function seatCam(who, close = false) {
     const ha = (h[0] - d.x) * fx + (h[2] - d.z) * fz; // where the head is along the car; a partition stands 0.5 m behind the driver
     const ahead = rear ? (caged ? Math.max(0.35, -0.6 - ha) : 1.2) : 1.7, lat = rear ? mid - (side - mid) * (caged ? 0.7 : 0.45) : side * 0.5 + mid * 0.5 + (side - mid) * -0.28;
     const ox = lx * (lat - side) + fx * ahead, oz = lz * (lat - side) + fz * ahead;
-    c = { pos: [h[0] + ox, h[1] + (rear && caged ? 0.1 : 0.04), h[2] + oz], at: [h[0], h[1] - 0.1, h[2]], fov: rear ? (caged ? (close ? 50 : 62) : close ? 34 : 42) : close ? 20 : 27, dof: 0.5 };
+    const fov = rear ? (caged ? (close ? 50 : 62) : close ? 34 : 42) : close ? 20 : 27;
+    // `off` slides the face toward the left of the frame to make room for a side panel
+    const L = Math.hypot(ox, oz) || 1, k = (S && S.v.cam.aspect < 1 ? 0 : off) * L * Math.tan(fov * PI / 360), sx = oz / L * k, sz = -ox / L * k;
+    c = { pos: [h[0] + ox, h[1] + (rear && caged ? 0.1 : 0.04), h[2] + oz], at: [h[0] + sx, h[1] - 0.1, h[2] + sz], fov, dof: 0.5 };
     return c;
   }, () => { c = null; });
 }

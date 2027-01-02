@@ -7,7 +7,7 @@ export function stir(g, o = {}) {
   const need = o.turns || K.stirTurns;
   return game(g, {
     kind: 'stir', mode: 'move', buttons: { act: o.verb || 'Stir' }, goal: o.goal, cam: o.cam,
-    help: help('A / D in turn, or circle with the mouse held', 'Circle with your thumb, or tap Stir', 'Roll the stick in circles'),
+    help: help('A / D in turn, Space, or drag the mouse in circles', 'Circle with your thumb, or tap Stir', 'Roll the stick in circles'),
     start(g, G) { Object.assign(G, { a: 0, done: 0, last: null, side: 0, spin: 0, clink: 0 }); },
     update(dt, inp, g, G) {
       let add = 0; const m = Math.hypot(inp.x || 0, inp.y || 0);

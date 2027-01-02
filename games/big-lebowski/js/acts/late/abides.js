@@ -127,13 +127,13 @@ export default {
         me.v.wind = [0.6, 0, 7]; w.v.wind = [0.6, 0, 7];
         g.vars.ash = 1; g.cue('ash');
         g.over(K.ashCloudSec, u => { g.vars.ash = 1 - u; me.v.ash = Math.min(0.45, u * 1.5); }, 'linear');
-        yield 1.1; g.camera('dude');
+        yield 1.1; g.camera(cam([-1.9, 23.55, -18.0], [-0.7, 23.45, -15.5], 34, { dof: 0 }));
         yield 0.5; me.wear('dude_ash').pose('idle').act('cough', 1.5); g.sfx('cough', 0.7);
         yield 2; me.act('spit', 1); g.sfx('cough', 0.5); yield 1.5;
         g.vars.gust = 0.5; bed(g, 'wind', 0.4); w.pose('idle').overlay(null); w.v.k = 0; w.v.dust = 0.4; me.v.wind = [0.6, 0, 3]; w.v.wind = [0.6, 0, 3];
         yield talk(g, 'ash', { 0: ['behind', act('walter', 'brush')], 1: [() => { w.place('face2'); me.place('face1'); w.look(null); me.look(null); w.hold(null); g.prop('can', 'coffeecan', 'can'); }, 'two', act('walter', 'shrug')] });
         g.mark('burst');
-        const D = () => single('me', { from: 'walter', a: 0.75, d: 1.7, fov: 32, free: true }), W = () => single('walter', { from: 'me', a: -0.75, d: 1.8, fov: 34, free: true });
+        const D = () => single('me', { from: 'walter', a: 0.7, d: 1.7, fov: 32, free: true }), W = () => single('walter', { from: 'me', a: -0.7, d: 1.8, fov: 34, free: true });
         yield g.mash({ goal: 'Let it out', verb: 'Let it out', sec: 1.2, done: 'Enough', cam: D() });
         yield talk(g, 'burst', { 0: [D(), pose('me', 'angry')], 1: [W(), pose('walter', 'plead')], 2: ['two', () => { me.act('shove', 1); w.act('stumble', 1); g.sfx('thud', 0.4); }], 3: [W(), pose('walter', 'sad')] });
         me.pose('sad'); g.camera('two'); yield 1.5;
@@ -141,9 +141,9 @@ export default {
         g.mark('hug');
         yield g.press('Let him hold you');
         const h = g.pos('hug'), r = toward(g.pos('face1'), g.pos('face2'));
-        me.place({ ...g.rel({ ...h, ry: r }, 0.04, -0.24), ry: r }, 'late_hug'); w.place({ ...g.rel({ ...h, ry: r }, -0.04, 0.24), ry: r + PI }, 'late_hug'); w.v.pat = 1;
+        me.place({ ...g.rel({ ...h, ry: r }, 0.05, -0.19), ry: r }, 'late_hug'); w.place({ ...g.rel({ ...h, ry: r }, -0.05, 0.19), ry: r + PI }, 'late_hug'); w.v.pat = 1;
         g.setMusic('sorrow');
-        g.camera(named(g, 'wide', { fov: [34, 46], sec: 16, dof: 0 }));
+        g.camera(cam([-0.5, 23.3, -11.8], [0.1, 23.2, -16.2], 34, { fov: [28, 42], sec: 16, dof: 0 }));
         yield 2.5;
         yield talk(g, 'hug');
         yield 4; yield fadeOut(g, 2);
@@ -169,7 +169,7 @@ export default {
         const r = yield g.bowl({ who: 'me', lane: 0, frames: 1, goal: 'One for Donny' });
         g.flags.last = r.pins;
         g.camera(null);
-        if (r.pins >= 7 || r.strikes) yield talk(g, 'good', { 0: [single('walter', { a: 0.3, d: 2.2 }), act('walter', 'fist')] });
+        if (r.pins >= 7 || r.strikes) yield talk(g, 'good', { 0: [() => { w.look('cam'); }, single('walter', { a: 0.75, d: 2.0, h: 0.35, free: true }), act('walter', 'fist')] });
         else { g.block('good'); w.act('nod'); }
         g.mark('bar');
         yield roam(g, [
@@ -177,24 +177,26 @@ export default {
           { at: spot(g, 'board', 0, -0.6), label: 'Read the league board', say: 'find1', opt: true, r: 2 },
           { at: spot(g, 'seat3', 0, -0.9), label: 'Donny’s seat', say: 'find2', opt: true, r: 1.6 },
         ], { goal: 'Fetch a couple of beers from the bar' });
-        me.place('barstand'); gary.pose('idle');
-        const D = (o = {}) => single('me', { a: -0.35, d: 1.8, ...o }), G = () => single('gary', { from: 'me', a: 0.4, d: 2 }), Sx = (o = {}) => single('stranger', { a: 0.35, d: 1.8, ...o });
-        yield talk(g, 'bar', { 0: 'bar', 1: [G(), act('gary', 'nod')], 2: G(), 3: [() => { me.hold('beer'); g.sfx('clink'); }, D()] });
+        me.place('barstand'); gary.place(spot(g, 'tender', -0.6, 0)).pose('idle');
+        // The bar runs along X and its patrons face +Z. `bar` films them from behind the counter.
+        const bs = g.pos('barstand'), seat = g.pos('bar1');
+        const front = cam([bs.x - 0.4, 1.6, bs.z + 1.8], [bs.x - 0.4, 1.5, bs.z], 36, { dof: 0.4 });
+        const D = (o = {}) => single('me', { a: -0.35, d: 1.8, free: true, ...o }), G = () => single('gary', { from: 'me', a: -0.55, d: 2.1, h: 0.1, drop: 0.02, fov: 27, free: true }), Sx = (o = {}) => single('stranger', { a: 0.35, d: 1.8, free: true, ...o });
+        yield talk(g, 'bar', { 0: front, 1: [G(), act('gary', 'nod')], 2: G(), 3: [() => { me.hold('beer'); g.sfx('clink'); }, D()] });
         g.mark('stranger');
         me.face(st); st.look('me');
-        yield talk(g, 'meet', { 0: [D({ from: 'stranger', a: -0.6 }), act('me', 'doubletake')], 1: [Sx({ from: 'me', a: 0.6 }), act('stranger', 'tip')], 2: 'bar', 3: [Sx({ from: 'me', a: 0.6 }), sip('stranger')] });
+        yield talk(g, 'meet', { 0: [D({ from: 'stranger', a: -0.6 }), act('me', 'doubletake')], 1: [Sx({ from: 'me', a: 0.6 }), act('stranger', 'tip')], 2: front, 3: [Sx({ from: 'me', a: 0.6 }), sip('stranger')] });
         yield talk(g, 'strikes', { 0: [D({ from: 'stranger', a: -0.6 }), act('me', 'shrug')] });
         yield talk(g, 'bye', {
-          0: [Sx({ from: 'me', a: 0.6 }), act('stranger', 'nod')], 1: ['bar', act('me', 'wave')],
+          0: [Sx({ from: 'me', a: 0.6 }), act('stranger', 'nod')], 1: [front, act('me', 'wave')],
           2: [() => { me.place(spot(g, 'barstand', 0.6, -1.6)); me.face(st, true); }, Sx({ from: 'me', a: 0.5 })],
-          3: [single('me', { from: 'stranger', a: -0.3, d: 1.6, fov: 32, push: 0.2 }), act('me', 'nod')],
+          3: [single('me', { from: 'stranger', a: -0.3, d: 1.6, fov: 32, push: 0.2, free: true }), act('me', 'nod')],
         });
-        g.camera('bar'); me.walk(spot(g, 'mid', 0, 0), { speed: 1.3 }); yield 2.5; me.hide();
+        g.camera(front); me.walk(spot(g, 'mid', 0, 0), { speed: 1.3 }); yield 2.5; me.hide();
         // to the audience
         g.mark('close');
-        const seat = g.pos('bar1');
         st.look('cam');
-        const toCam = (d = 1.7, fov = 34, push = 0.1) => single('stranger', { a: 0.12, d, fov, push, sec: 12, dof: 0.7, drop: 0.1 });
+        const toCam = (d = 1.7, fov = 34, push = 0.1) => single('stranger', { a: 0.12, d, fov, push, sec: 12, dof: 0.7, drop: 0.1, free: true });
         g.camera(toCam(2.0, 36));
         yield 0.8;
         yield talk(g, 'close1', { 0: act('stranger', 'laughOnce'), 1: toCam() });

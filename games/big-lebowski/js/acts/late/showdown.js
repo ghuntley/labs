@@ -1,18 +1,18 @@
 // 21. Where's the Money
 import lines from './lines/showdown.js';
 import { K } from './tuning.js';
-import { roam, talk, pick, act, pose, look, single, pair, rel, named, cam, bed, fadeIn, fadeOut, cutaway, clamp, damp, lerp, PI, game, help, bar, panel, extra, driving, key, seatCam, near, mid, toward, dist2, attach } from './lib.js';
+import { roam, talk, pick, act, pose, look, single, rel, named, cam, bed, fadeIn, fadeOut, cutaway, clamp, damp, lerp, PI, game, help, bar, panel, extra, driving, key, seatCam, near, mid, toward, dist2, attach } from './lib.js';
 import * as art from './art.js';
 
 const gfx = () => import('./gfx/showdown.js');
 
 const STEPS = [
-  { q: 'Why hire a screwup like me?', a: 'tears', opts: ['car', 'tears', 'ferret'], say: 'd1' },
-  { q: 'Whose fortune is it, anyway?', a: 'money', opts: ['money', 'toe', 'hire'], say: 'd2' },
-  { q: 'What has the old man never done?', a: 'ask', opts: ['allow', 'ferret', 'ask'], say: 'd3' },
-  { q: 'So what was in the case?', a: 'empty', opts: ['toe', 'empty', 'car'], say: 'd4' },
+  { q: 'Why hire a screwup like me?', a: 'tears', say: 'd1', opts: [['car', 'He had his eye on my car'], ['tears', 'His grief was an act. He wanted me to fail'], ['ferret', 'He keeps a marmot of his own']] },
+  { q: 'Whose fortune is it, anyway?', a: 'money', say: 'd2', opts: [['money', 'His late wife’s. He lives on an allowance'], ['toe', 'Whoever sent that toe'], ['hire', 'Mine, if I solve this']] },
+  { q: 'What has the old man never done?', a: 'ask', say: 'd3', opts: [['allow', 'Complained about money'], ['ferret', 'Taken a bath'], ['ask', 'Asked for his briefcase back']] },
+  { q: 'So what was in the case?', a: 'empty', say: 'd4', opts: [['toe', 'A spare toe'], ['empty', 'Nothing. It was empty all along'], ['car', 'The keys to my car']] },
 ];
-const NOTES = ['The grief was an act', 'The money was his late wife’s', 'He never asked for the case back', 'The case was empty'];
+const NOTES = ['Fake grief', 'Her money', 'Never asked for it back', 'Empty case'];
 
 function board(done) {
   return panel(`case${done}`, 'The case', (c, w, h) => {
@@ -22,7 +22,7 @@ function board(done) {
     P.forEach(([x, y], i) => {
       const on = i < done; c.save(); c.translate(x, y); c.rotate((i % 2 ? 1 : -1) * 0.04);
       c.fillStyle = on ? '#f4ecd8' : 'rgba(244,236,216,.25)'; c.fillRect(-100, -58, 200, 116);
-      if (on) { const k = STEPS[i].a; c.fillStyle = art.CLUES[k][1]; c.fillRect(-90, -48, 60, 60); art.clueIcon(c, k, -60, -18, 0.8); c.fillStyle = '#2a2018'; c.font = 'bold 17px Georgia, serif'; c.textAlign = 'left'; wrapText(c, NOTES[i], -22, -28, 115, 21); }
+      if (on) { const k = STEPS[i].a; c.fillStyle = art.CLUES[k][1]; c.fillRect(-90, -48, 60, 60); art.clueIcon(c, k, -60, -18, 0.8); c.fillStyle = '#2a2018'; c.font = 'bold 24px Georgia, serif'; c.textAlign = 'left'; wrapText(c, NOTES[i], -24, -18, 116, 27); }
       else { c.fillStyle = 'rgba(255,255,255,.6)'; c.font = 'bold 48px Georgia, serif'; c.textAlign = 'center'; c.fillText('?', 0, 16); }
       c.fillStyle = '#d02020'; c.beginPath(); c.arc(0, -54, 7, 0, 7); c.fill(); c.restore();
     });
@@ -30,47 +30,24 @@ function board(done) {
 }
 function wrapText(c, s, x, y, w, lh) { let l = ''; for (const word of s.split(' ')) { if (c.measureText(l + word).width > w && l) { c.fillText(l, x, y); l = ''; y += lh; } l += word + ' '; } c.fillText(l, x, y); }
 
-// Choose the piece of evidence that answers the question.
-function deduce(g, i) {
-  const S = STEPS[i];
-  return game(g, {
-    kind: 'deduce', mode: 'move', buttons: { act: 'Connect' }, goal: S.q,
-    help: help('A / D to weigh the evidence, Space to connect it', 'Swipe to weigh the evidence, tap Connect', 'Stick to weigh the evidence, A to connect'),
-    start(g, G) { G.sel = 1; G.out = new Set(); G.tries = 0; G.shake = 0; g.hud.panel = board(i); },
-    update(dt, inp, g, G) {
-      const d = inp.dir === 'left' || inp.dir === 'up' ? -1 : inp.dir === 'right' || inp.dir === 'down' ? 1 : 0;
-      if (d) { G.sel = (G.sel + d + 3) % 3; g.sfx('paper', 0.5, 1.2); }
-      G.shake = Math.max(0, G.shake - dt * 3);
-      if (inp.press && G.t > 0.3) {
-        const k = S.opts[G.sel];
-        if (k === S.a) { G.hit(G.tries ? 1 : 2, G.tries ? 'There it is' : 'It all fits'); g.sfx('reveal', 0.5); return G.result(); }
-        if (!G.out.has(k)) {
-          G.out.add(k); G.tries++; G.shake = 1; G.miss('Doesn’t track');
-          g.say(G.tries === 1 ? 'wrong1' : 'wrong2', { now: true });
-          if (G.tries >= K.deduceTries) G.sel = S.opts.indexOf(S.a);
-        } else g.sfx('deny', 0.4);
-      }
-      const k = S.opts[G.sel];
-      g.hud.track = { label: art.CLUES[k][0], pips: [i, 4], draw(c, w, h, C) {
-        const cw = w / 3;
-        S.opts.forEach((o, j) => {
-          const on = j === G.sel, x = j * cw + (on ? Math.sin(G.shake * 30) * 5 * G.shake : 0), dead = G.out.has(o);
-          bar(c, x + 4, 2, cw - 8, h - 4, dead ? C.dim : art.CLUES[o][1], 8);
-          if (on) { c.strokeStyle = C.cream; c.lineWidth = 3; c.strokeRect(x + 5, 3, cw - 10, h - 6); }
-          c.globalAlpha = dead ? 0.3 : 1; art.clueIcon(c, o, x + cw / 2, h / 2, h / 80); c.globalAlpha = 1;
-          if (dead) { c.strokeStyle = C.rust; c.lineWidth = 3; c.beginPath(); c.moveTo(x + cw / 2 - 16, 8); c.lineTo(x + cw / 2 + 16, h - 8); c.stroke(); }
-        });
-      } };
-    },
-    auto: (g, G) => (G.t < 1.2 ? {} : S.opts[G.sel] === S.a ? { press: true } : Math.floor(G.t * 4) !== G.l ? ((G.l = Math.floor(G.t * 4)), { dir: 'right' }) : {}),
-  });
+// Choose the piece of evidence that answers the question. The engine's own list takes clicks, taps and keys alike.
+function* deduce(g, i) {
+  const S = STEPS[i]; let left = S.opts.slice(), tries = 0;
+  for (;;) {
+    const k = yield g.choose(left.map(([id, text]) => (id === S.a ? { text, q: tries ? 1 : 2, label: tries ? 'There it is' : 'It all fits' } : { text, q: 0, label: 'Doesn’t track' })), { prompt: S.q, who: 'walter' });
+    if (left[k][0] === S.a) break;
+    left = left.filter((_, j) => j !== k); tries++;
+    g.say(tries === 1 ? 'wrong1' : 'wrong2', { now: true });
+    if (tries >= K.deduceTries) left = left.filter(([id]) => id === S.a);
+  }
+  g.quiet(); g.sfx('reveal', 0.5);
 }
 function* reason(g, from, to) {
   for (let i = from; i < to; i++) {
     g.camera(seatCam('me'));
     yield deduce(g, i);
     g.hud.panel = board(i + 1); g.grade.mem = 0.35;
-    yield talk(g, STEPS[i].say, { 0: [seatCam('me', true), act('me', i === 3 ? 'fist' : 'point')] });
+    yield talk(g, STEPS[i].say, { 0: [seatCam('me', true, 0.6), act('me', i === 3 ? 'fist' : 'point')] });
     g.grade.mem = 0; g.hud.panel = null;
   }
   g.block('wrong1'); g.block('wrong2');
@@ -111,7 +88,7 @@ const BOOTH = {
   },
 };
 // Franziska's bandaged foot, stuck out from under the table.
-const FOOT = ['late_bandage', [-0.95, 0, 2.9, 1.0], { s: 0.95 }];
+const FOOT = ['late_bandage', [-0.95, 0, 2.9, 2.1], { s: 1.3 }];
 const VAN = { set: 'cabin', look: 'night', music: 'noir', amb: 'car', tags: ['van'], me: ['dude', 'rider', 'sitCar'], cast: { walter: ['driver', 'drive'] } };
 
 export default {
@@ -119,7 +96,7 @@ export default {
   scenes: [
     {
       ...BOOTH, id: 'pancakes', title: 'Lingonberry pancakes', me: null,
-      cast: { franziska: ['booth1', 'sitLame', { hold: 'menu' }], uli: ['booth2', 'sit', { hold: 'menu' }], franz: ['booth3', 'sit'], kiefer: ['booth4', 'slump', { eyes: true }], waitress: [[-1.6, 2.45, 1.0], 'write', { hold: 'pencil' }], x1: extra('patron', 'stool4', 'sit') },
+      cast: { franziska: ['booth1', 'sitLame', { hold: 'menu' }], uli: ['booth2', 'sit', { hold: 'menu' }], franz: ['booth3', 'sit'], kiefer: ['booth4', 'slump', { eyes: true }], waitress: [[-1.9, 2.3, 1.0], 'write', { hold: 'pencil' }], x1: extra('patron', 'stool4', 'sit') },
       props: { foot: FOOT },
       *run(g) {
         const uli = g.a('uli'), ki = g.a('kiefer'), wt = g.a('waitress');
@@ -127,13 +104,13 @@ export default {
         g.camera(named(g, 'booth', { push: 0.15, sec: 6 })); fadeIn(g, 1); yield 1.5;
         g.mark('order');
         const B = g.block('order').filter(e => e.k === 'say');
-        yield talk(g, B.slice(0, 3), { 0: cam([-0.5, 1.25, 3.6], [-1.6, 1.5, 2.45], 40, { dof: 0.5 }), 1: [() => { wt.place([0.4, 2.4, -1.0]); uli.hold(null).act('offerUp'); }, 'boothL'], 2: [() => { wt.place([-1.7, 2.3, 1.2]); }, 'boothR', act('franz', 'shove')] });
+        yield talk(g, B.slice(0, 3), { 0: [() => wt.place([-0.8, 2.45, 0.1]), cam([-0.6, 1.3, 4.0], [-0.8, 1.5, 2.45], 36, { dof: 0.5 })], 1: [() => { wt.place([0.4, 2.4, -1.0]); uli.hold(null).act('offerUp'); }, 'boothL'], 2: [() => { wt.place([-1.7, 2.3, 1.2]); }, 'boothR', act('franz', 'shove')] });
         g.camera('boothR');
         yield g.press('Nudge Kieffer awake', { goal: 'Wake Kieffer' });
         ki.shut(false).pose('sit').act('flinch', 0.8); g.sfx('bump', 0.5);
         yield talk(g, B.slice(3), { 0: 'boothR', 1: [single('franz', { from: 'waitress', a: 0.2, d: 1.5, fov: 32, free: true })] });
         // tilt down to the bandaged foot
-        g.camera(cam([-0.35, 1.25, 2.2], [-1.45, 1.15, 3.4], 36, { at2: [-1.0, 0.2, 2.95], to: [-0.3, 0.75, 2.2], sec: 3.2, dof: 0.6 }));
+        g.camera(cam([-0.35, 1.25, 2.1], [-1.45, 1.15, 3.4], 38, { at2: [-1.0, 0.28, 2.95], to: [-0.2, 0.7, 2.0], sec: 3.2, dof: 0.5 }));
         wt.hide();
         yield 4; yield fadeOut(g, 0.4);
       },
@@ -162,7 +139,7 @@ export default {
         g.camera(cam([-1.15, 1.4, 2.7], [-0.25, 1.0, 3.4], 42, { dof: 0.5 }));
         g.vars.syrup = 0;
         yield g.charge({ goal: 'Drown Franz’s pancakes in syrup', verb: 'Pour', sec: 1.5, band: [0.55, 0.95], sfx: 'pour', over: 'Swimming in it', onFill(g, v, on) { g.vars.syrup = Math.max(g.vars.syrup, v); if (on) g.vars.pouring = g.time; } });
-        g.vars.syrup = Math.max(g.vars.syrup, 0.6); 
+        g.vars.syrup = Math.max(g.vars.syrup, 0.6);
         g.a('franz').act('eat', 1.4); g.sfx('munch', 0.5); yield 1.2;
         yield talk(g, 'order3', { 0: 'boothR' });
         yield fadeOut(g, 0.3);
@@ -289,7 +266,7 @@ export default {
         g.mark('restrain');
         const from = at(-0.3, 2.1), to = at(-0.1, 1.0);
         w.place(from, 'angry'); me.place(g.rel(from, 0.1, -0.36), 'late_restrain');
-        g.camera(C([2.3, 1.5, 0.9], [0, 1.25, 1.6], 50, { dof: 0.2 }));
+        g.camera(C([2.2, 1.5, 1.3], [-0.1, 1.25, 1.7], 48, { dof: 0.2 }));
         yield restrain(g, w, from, to);
         me.pose('idle'); w.walk(w0s, { speed: 1.5, face: w0s.ry }); me.walk(d0, { speed: 1.5, face: d0.ry }); yield 0.8;
         w.place(w0s, 'angry'); me.place(d0);
@@ -320,15 +297,15 @@ export default {
         onChair(); chair.place(seat);
         const lift = at(-0.3, 1.2, PI / 2), held = g.rel(lift, 0, 0.52, PI);
         w.place(lift, 'late_haul'); leb.place({ ...held, y: seat.y }, 'late_dangle');
-        me.place(at(0.6, 2.6), 'plead').face(lift, true);
+        me.place(at(1.3, 0.5), 'plead').face(lift, true).look('walter');
         const lc = (eye, look, fov = 40, o = {}) => rel(g, lift, eye, look, { fov, dof: 0.4, ...o });
         yield talk(g, 'lift', {
           0: lc([-2.5, 1.5, 0.3], [0, 1.3, 0.3], 46),
           1: lc([-1.0, 1.8, -0.5], [0, 1.75, 0.5], 38),
-          2: C([-0.2, 1.6, 1.6], [0.6, 1.55, 2.6], 40),
+          2: single('me', { from: 'walter', a: -0.45, d: 1.5, fov: 36, free: true }),
         });
         const down = { ...g.w.free(at(0.5, 1.9), 0.6), ry: seat.ry + 1.2 };
-        g.camera(lc([-2.8, 1.6, 0.5], [-0.3, 0.9, 0.6], 50)); me.place(at(1.6, 2.4)).face(down, true);
+        g.camera(lc([-2.8, 1.6, 0.5], [-0.3, 0.9, 0.6], 50)); me.place(at(1.6, 2.4)).face(down, true).look(null);
         w.pose('idle'); leb.pose('fall');
         yield leb.move(down, { sec: 0.55, ease: 'in' });
         leb.place(down, 'lieHeap'); g.sfx('thud', 0.8); g.shake(0.25); leb.feel('grief');

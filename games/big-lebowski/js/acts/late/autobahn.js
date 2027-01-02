@@ -134,17 +134,17 @@ export default {
         const sc = built ? g.rel('sculpt', 0, 1.3, PI) : g.prop('sculpt', 'late_sculpture', { ...free(-3.2, -2.5), ry: 0.6 }, { solid: [0.35, 0.35, 1] });
         const cv = built ? g.rel('art', 0, 2.6, PI) : g.prop('canvas', 'late_canvas', { ...free(3.4, -1.5), ry: midp.ry - 0.9 }, { solid: [0.6, 0.3, 1] });
         g.camera(named(g, 'wide', { push: 0.1, sec: 6 }));
-        const by = spot(g, 'seat2', 0, 1.0);
+        const by = built ? g.w.free(g.rel('seat1', 0.9, 1.8)) : spot(g, 'seat2', 0, 1.0);
         yield 2.5;
         g.camera(null);
         yield g.go(by, 'See who’s in', { r: 2.2 });
         me.place(by);
         me.face(knox, true);
         g.mark('knox');
-        const K1 = () => single('knox', { from: 'me', a: 0.4 }), D1 = (f = 'knox') => single('me', { from: f, a: -0.4 }), M1 = () => single('maude', { from: 'me', a: 0.4 });
+        const K1 = () => single('knox', { from: 'me', a: built ? -0.5 : 0.4 }), D1 = (f = 'knox') => single('me', { from: f, a: built && f === 'knox' ? 0.5 : -0.4 }), M1 = () => single('maude', { from: 'me', a: 0.4 });
         yield talk(g, 'knox', {
-          0: [pair('me', 'knox'), () => { knox.pose('sit').hold(null); }], 1: [K1(), act('knox', 'offerUp')],
-          2: [() => { me.sit('seat2', 'sitSlouch'); }, pair('me', 'knox', { side: -1 })], 3: [K1(), act('knox', 'point')],
+          0: [built ? named(g, 'seats', { fov: 46 }) : pair('me', 'knox'), () => { knox.pose('sit').hold(null); }], 1: [K1(), act('knox', 'offerUp')],
+          2: [() => { me.sit('seat2', 'sitSlouch'); }, built ? named(g, 'seats', { fov: 40 }) : pair('me', 'knox', { side: -1 })], 3: [K1(), act('knox', 'point')],
         });
         yield 0.5; me.stand(spot(g, 'seat2', 0, 0.8));
         g.mark('bar');
@@ -177,7 +177,7 @@ export default {
         me.hold(null).place('records', 'search');
         for (const b of ['rec1', 'rec2']) g.block(b);
         g.vars.flip = 0;
-        yield flip(g, { cam: rel(g, 'records', [-0.22, 1.35, 0.05], [-0.22, 0.78, 0.8], { fov: 50, dof: 0.3 }), onFlip(g, j) { g.vars.flip = j; } });
+        yield flip(g, { cam: rel(g, 'records', [-0.4, 1.35, 0.05], [-0.4, 0.78, 0.8], { fov: 50, dof: 0.3 }), onFlip(g, j) { g.vars.flip = j; } });
         g.vars.flip = null;
         g.quiet(); me.pose('inspect').hold('late_record'); g.setMusic('techno'); g.sfx('reveal');
         yield g.read('Autobahn', 'Nagelbett, 1978. Three men in identical red shirts, staring down a motorway.', { art: art.sleeve, say: 'rec3', kind: 'screen' });
@@ -307,7 +307,7 @@ export default {
         yield g.read('Found in the seat', 'A crumpled page of ninth-grade history.', { art: art.homework, kind: 'hand', say: [B[0]] });
         g.hud.panel = panel('hw', '', art.homework);
         g.setMusic('noir');
-        yield talk(g, [B[1]], { 0: seatCam('me', true) });
+        yield talk(g, [B[1]], { 0: seatCam('me', true, 0.6) });
         g.hud.panel = null; yield 1; yield fadeOut(g);
       },
     },
