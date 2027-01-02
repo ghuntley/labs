@@ -65,7 +65,7 @@ export async function install({ R, stage, audio, voices, hud, SETS, STORY, Game,
       if (typeof si === 'string') si = chapter.scenes.findIndex(s => s.id === si);
       let beat = o.beat || 0;
       if (o.to) { const B = chapter.scenes[si].beats; let i = B.findIndex((b, n) => n >= beat && b.k === o.to); if (i < 0) i = B.findIndex((b, n) => n >= beat && b.goal?.includes(o.to)); if (i < 0) throw new Error(`no beat ${o.to}`); beat = i; }
-      audio.stopAll?.(0); stage.silence(); stage.time = 0; stage.warp = 0; stage.bars = 0; stage.flashK = 0; stage.hurtK = 0; stage.rig.override = null; stage.rig.t = 0; stage.rig.side = 1; stage.rig.talkN = 0; stage.rig.mode = 'follow';
+      audio.stopAll?.(0); stage.silence(); stage.time = 0; stage.warp = 0; stage.bars = 0; stage.flashK = 0; stage.hurtK = 0; stage.rig.override = null; stage.rig.t = 0; stage.rig.side = 1; stage.rig.talkN = 0; stage.rig.mode = 'follow'; stage.rig.key = ''; stage.rig.sceneN = undefined;
       clips.clear(); cur = null; spoken = []; clock = 0; mute = !!o.mute;
       if (STORY[chapter.id] || ch === 'shift') await voices.load(chapter.id, 30); else { voices.stop(); voices.pack = null; }
       g = new Game({ sets: SETS, lines, voice, seed: o.seed || 7, deft: true }); g.botPick = o.pick || 0;

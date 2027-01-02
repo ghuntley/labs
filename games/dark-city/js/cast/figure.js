@@ -6,6 +6,7 @@ import { CAST } from '../core/vocab.js';
 import { morph, setLod, headGeometry } from './build.js';
 import { clothMaterial, headMaterial, hairMaterial, figureUniforms, shared } from './shade.js';
 import { mixin } from '../perform/index.js';
+import { Proxy } from './proxy.js';
 
 const V = () => new THREE.Vector3(), Q = () => new THREE.Quaternion(), Q_ = Q, bx = V(), by = V();
 const qa = Q(), qb = Q(), qc = Q(), qd = Q(), e3 = new THREE.Euler(), va = V(), vb = V(), vc = V(), vd = V(), m4 = new THREE.Matrix4();
@@ -169,6 +170,9 @@ export class Figure {
       m.renderOrder = on ? 6 : 0;
     }
   }
+
+  // The outer surface of the dressed body, for contact. See proxy.js.
+  get proxy() { return (this._proxy ||= new Proxy(this)); }
 
   // Lays the weights of the face shapes onto the head.
   showFace(O) { morph(this.headGeo, this.asset.face, O, (this.R.q?.level ?? 2) >= 2 || this.hero); }

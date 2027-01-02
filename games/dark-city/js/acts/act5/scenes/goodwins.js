@@ -1,8 +1,8 @@
 // Caldwell Street: the tail, the confrontation and the lie.
-import { film, cmds, shot, on, ots, two, talk, later, after, turn, now, mood, path, tread, borne, ghost, keep, mix,
+import { film, cmds, shot, on, ots, two, talk, later, after, turn, eyes, mood, path, tread, borne, ghost, keep, mix,
   walk, place, look, pose, act, hold, show, hide, set, shift, city, sfx, fx, music, shake, flash, strain, glide, debris } from '../lib/stage.js';
 import { hid, sl } from '../../../story/kit.js';
-import { AT } from '../goodwin.js';
+import { AT, QUARREL as Q } from '../goodwin.js';
 import { T } from '../lib/tuning.js';
 
 const B = AT.barber.p, D = AT.house.p, G = AT.gate.p;
@@ -19,7 +19,16 @@ const sleepers = {
 };
 
 // Blocking for the quarrel before the mansion.
-const DOC = [1.2, 0, 14.6, PI + 0.4], JOHN = [0.6, 0, 13.2, 0.4], NEAR = [0.75, 0, 13.55, 0.4];
+const P = (p, yaw = 0, dx = 0, dz = 0) => [p[0] + dx, p[1], p[2] + dz, yaw];
+const up = (p, h, dx = 0, dz = 0) => [p[0] + dx, p[1] + h, p[2] + dz];
+const DOC = P(Q.doc, -2.3), JOHN = P(Q.john, 0.85), NEAR = P(Q.near, 0.85);
+const PEEK = [7.6, 0.14, -47.6], SHOP = B(-0.8, 1.7, 0);
+const SPECS = [8.9, 0.15, 20.2], BAG = [10.6, 0.15, 20.3];
+// A camera standing `d` from `near` on the far side from `far`, shifted `side` to the right of its view.
+const past = (near, far, d, side, h) => {
+  const dx = far[0] - near[0], dz = far[2] - near[2], l = Math.hypot(dx, dz), ux = dx / l, uz = dz / l;
+  return [near[0] - ux * d - uz * side, h, near[2] - uz * d + ux * side];
+};
 
 export default {
   'goodwins/tail': sc => ({
@@ -30,24 +39,27 @@ export default {
     beats: [
       film(
         // the doctor limps out across the junction
-        place('me', [7.6, 0.14, -49.6, -0.8]), place('schreber', [3.0, 0, -45.5, -0.8]), walk('schreber', [-1.2, 0, -42], { gait: 'limp', speed: 1.4 }),
-        shot([8.1, 1.75, -52.4], [3.5, 1.7, -45], { to: [8.0, 1.72, -51.8], at2: [1.5, 1.9, -43], dur: 5, fov: 46, ap: 0.3 }),
+        place('me', [7.9, 0.14, -49.4, -0.7]), place('schreber', [3.0, 0, -45.5, -0.8]), walk('schreber', [-1.2, 0, -42], { gait: 'limp', speed: 1.4 }),
+        shot([8.3, 1.7, -51.6], [3.5, 1.6, -45], { to: [8.2, 1.68, -51.2], at2: [1.5, 1.7, -43], dur: 5, fov: 36, ap: 0.3, cue: false }),
         bgc('mv1', { h: 27.2 }, 8), sfx('rumble', null, 0.4), 3.0,
-        on('me', 'cu', { abs: -1.5, d: 1.3, up: -0.05, push: 0.1, dur: 3 }), look('me', 'schreber'), 1.6, look('me', null),
+        // John in the shadow of the corner
+        place('me', [8.0, 0.14, -49.6, -1.3]), look('me', 'schreber'),
+        on('me', 'cu', { abs: -1.75, h: 0.46, x: -0.15, y: 0.1, push: 0.08, dur: 3, ref: 2507, cue: { az: -1.5, el: 0.4, k: 0.7, edge: 0.8, fill: 0.4 } }), 1.8, look('me', null),
         place('me', [6.8, 0.14, -51, -0.5]),
       ),
       { ...sc.beats[0], path: ['d1', 'd2'], pre: [later(4, bgc('tw0', { h: 96, twist: 0.9 }, 10))] },
       film(
-        place('me', at(AT.barber, 4.6, 2.4, PI - 1.0)), place('schreber', [-1.5, 0, -14, 0]),
-        // across the doctor's back to the lit window
-        shot(B(6.6, 1.75, 5.6), B(0.8, 1.6, 0.5), { to: B(6.2, 1.72, 5.3), dur: 5, fov: 48, ap: 0.25 }),
+        place('me', [...PEEK, Math.atan2(SHOP[0] - PEEK[0], SHOP[2] - PEEK[2]) - 0.35]), place('schreber', [-1.5, 0, -14, 0]), look('me', SHOP),
+        // past John's cheek to the lit window
+        shot(past(PEEK, SHOP, 1.5, 0.62, 1.74), SHOP, { to: past(PEEK, SHOP, 1.4, 0.62, 1.74), dur: 5, fov: 24, ap: 0.5, x: 0.35, y: 0.05, ref: 2511, subject: 'me', cue: { az: 1.9, el: 0.3, k: 0.5, edge: 0.5, color: 0xd8e8d0, fill: 0.3 } }),
         place('g2', at(AT.barber, 0.5, 2.2, PI + 0.8), { pose: 'carryBody' }), place('sleeper', at(AT.barber, 0.5, 2.2, PI), { pose: 'carried' }), borne('sleeper', 'g2'),
         tread('g2', [B(2.0, 0, 0.6), B(2.0, 0, -1.6), B(0.2, 0, -2.6)], 'carryBody', { gait: 'carry', speed: 1.5 }), 3.4,
         // through the glass
         place('g2', 'bWork2', { pose: 'work' }), { actor: ['sleeper', { fixed: true, driven: false }] }, place('sleeper', 'chair', { pose: 'sleepSlump' }), turn('g1', 'chair'), turn('g2', 'chair'),
-        shot(B(-0.9, 1.6, 4.4), B(-1.6, 1.7, -3), { to: B(-1.2, 1.6, 3.4), dur: 6, fov: 40, ap: 0.35 }), sfx('cloth', 'chair'), act('g2', 'push'), 1.4,
-        talk('barber', { 1: [shot(B(0.9, 1.5, -1.4), B(-1.8, 1.2, -3.4), { to: B(0.6, 1.48, -1.7), dur: 5, fov: 42, ap: 0.6, roll: 0.05 }), act('g1', 'reach'), later(1.2, act('g2', 'nod'))] }),
-        on('me', 'cu', { a: 0.5, d: 1.25, push: 0.12, dur: 3 }), 1.8,
+        shot(B(-0.6, 1.65, 7.5), B(-0.8, 1.75, 0), { to: B(-0.7, 1.65, 6.9), dur: 6, fov: 22, ap: 0.2, ref: 2515, cue: false, exp: 0.8 }), sfx('cloth', 'chair'), act('g2', 'push'), 1.6,
+        talk('barber', { 1: [shot(B(0.4, 1.5, -1.6), B(-1.9, 1.45, -3.5), { to: B(0.2, 1.5, -1.8), dur: 5, fov: 30, ap: 0.6, roll: 0.04, cue: false, exp: 0.8 }), act('g1', 'reach'), later(1.2, act('g2', 'nod'))] }),
+        place('me', [8.0, 0.14, -49.6, -1.5]), look('me', SHOP),
+        on('me', 'cu', { abs: -1.9, h: 0.44, x: -0.1, y: 0.1, push: 0.1, dur: 3, ref: 2524, cue: { az: -1.3, el: 0.35, k: 0.8, edge: 0.6, fill: 0.4 } }), mood('me', 'tense'), 1.8, look('me', null),
         place('me', [-6.2, 0.14, -28, 0.3]),
       ),
       { ...sc.beats[2], path: ['d3', 'steps', 'doorF'], glance: [0], each: [[bgc('mv2', { h: 13.6 }, 7), sfx('groan', [12, 5, 0], 0.6)], [set('fdoor', 1, 0.6, { bg: true }), sfx('door', 'doorF')]] },
@@ -63,8 +75,8 @@ export default {
 
   'goodwins/confront': sc => {
     const b = sc.beats, J = 'me', S = 'schreber';
-    // John stands with his back to the street; keep the camera on the open side.
-    const jn = (size, o) => on(J, size, { to: S, a: -0.5, ...o }), dc = (size, o) => on(S, size, { to: J, a: 0.5, ...o });
+    const tall = (size, o) => on(J, size, { to: S, a: -0.5, up: -0.3, ...o });
+    const HEAR = [8.5, 0.14, 20.2, 2.2];
     const grow = { fn(g, t) {
       const u = g.things.grow.v;
       if (u < 0.3) { const k = u / 0.3; return { pos: mix([-2.5, 1.2, 9], [-2, 1.4, 11], k), at: [0, 3.5 + k, 27], fov: 50, ap: 0, roll: 0.04 * k }; }
@@ -72,8 +84,8 @@ export default {
       const k = (u - 0.72) / 0.28; return { pos: mix([-1.5, 3.5, 6], [-0.8, 2.2, 9], k), at: [0, 9 - k * 4, 27], fov: 55, ap: 0 };
     } };
     const fury = { fn(g, t) {
-      const v = g.things.rage.v, a = g.me.p, c = g.actor(S).p, m = mix(a, c, 0.5), yaw = -1.9 + v * 0.6, d = 4.2 - v * 1.4;
-      return { pos: [m[0] + Math.sin(yaw) * d, 0.7 + v * 0.3, m[2] + Math.cos(yaw) * d], at: [m[0], 1.35, m[2]], fov: 48 - v * 6, ap: 0.3, roll: 0.03 + v * 0.1 };
+      const v = g.things.rage.v, a = g.me.p, c = g.actor(S).p, m = mix(a, c, 0.5), yaw = 2.75 + v * 0.4, d = 3.6 - v * 1.2;
+      return { pos: [m[0] + Math.sin(yaw) * d, 0.8 + v * 0.3, m[2] + Math.cos(yaw) * d], at: [m[0], 1.4, m[2]], fov: 40 - v * 6, ap: 0.3, roll: 0.03 + v * 0.1, subject: g.me.id, cue: { k: 0.8, spread: 1.4 } };
     } };
     return {
       ...sc,
@@ -91,56 +103,58 @@ export default {
         ),
         { ...b[1], pre: [walk(S, 'steps', { gait: 'limp', direct: true })] },
         film(
-          place(S, DOC), place(J, JOHN), turn(S, J), turn(J, S), mood(S, 'fear'), mood(J, 'angry'),
+          // the doctor comes away from the steps and hears his name
+          place(S, P(Q.doc, -1.9)), place(J, P(Q.john, 1.2, -1.6, 1.6)), mood(S, 'fear'), mood(J, 'angry'), eyes(S, [6, 1.6, 16]),
           talk('confront', {
-            1: [shot([-2.6, 1.3, 10.4], [0.8, 1.7, 14.4], { to: [-2.2, 1.35, 10.9], dur: 5, fov: 42, ap: 0.3 })],
-            2: [dc('cu', { a: 0.45, push: 0.15, dur: 2 }), act(S, 'startle')],
-            3: [ots(J, S, { s: 1 })],
-            4: [dc('mcu', { a: 0.55, up: 0.15 }), act(S, 'recoil')],
-            5: [now(g => { g.me.place(NEAR, 0.4); }), jn('mcu', { a: -0.55, up: -0.3, roll: 0.05 }), act(J, 'point')],
-            6: [dc('cu', { a: 0.6, up: 0.1 }), look(S, [-10, 2, 14]), after(1.3, look(S, null))],
-            7: [two(J, S, { abs: -1.6, d: 3.0, up: -0.5, roll: -0.06, push: 0.15 }), act(J, 'shove')],
-            8: [ots(S, J, { s: -1, up: 0.1 }), act(S, 'lookAround'), look(S, null)],
-            9: [jn('cu', { a: -0.45, up: -0.2, d: 1.4, push: 0.2, dur: 4, roll: 0.04, roll2: 0.1 }), strain(J, 0.3), sfx('riser', null, 0.6), pose(S, 'cower')],
+            1: [eyes(S, [6, 1.6, 16]), on(S, 'ms', { back: D(-1.2, 1.8, 1.5), a: 0.1, h: 1.0, x: -0.3, y: 0.3, push: 0.06, dur: 4, cue: { az: -1.2, k: 0.9 } }), after(1.0, look(S, J))],
+            2: [place(J, JOHN), turn(S, J), turn(J, S), eyes(S, J), on(S, 'cu', { to: J, a: 0.5, push: 0.15, dur: 2 }), act(S, 'startle')],
+            3: [ots(J, S, { s: 1, h: 0.7 })],
+            4: [on(S, 'mcu', { to: J, a: 0.5, up: 0.1 }), act(S, 'recoil')],
+            5: [place(J, NEAR), turn(J, S), on(J, 'cu', { to: S, a: -0.55, h: 0.56, up: -0.08, roll: 0.03 }), act(J, 'point', { at: S })],
+            6: [on(S, 'cu', { to: J, a: 0.55, up: 0.05 }), look(S, [14, 1.8, 16]), after(1.3, look(S, null))],
+            7: [two(J, S, { abs: 2.6, d: 3.2, up: -0.2, drop: 0.15, fov: 26, roll: -0.05, push: 0.12, cue: { spread: 1.3 } }), act(J, 'shove', { at: S })],
+            8: [ots(S, J, { s: -1, up: 0.05, h: 0.7 }), act(S, 'lookAround'), look(S, null)],
+            9: [on(J, 'cu', { to: S, a: -0.45, h: 0.44, y: 0.05, up: -0.1, push: 0.2, dur: 4, roll: 0.04, roll2: 0.1, drift: 1, cue: { az: -1.4, el: 0.3, k: 1.1 } }), strain(J, 0.3), sfx('riser', null, 0.6), pose(S, 'cower')],
           }),
           look(S, null),
         ),
         { ...b[3], cam: fury, drive: 'rage', pre: [pose(S, 'cower')],
-          steps: [[fx('ripple', J, 1.5), sfx('tuneCharge'), { actor: [S, { tremble: 1 }] }], [fx('paper', [1, 0.3, 14], 1.5), sfx('glassDust', null, 0.5), shake(0.3), debris([1, 0.2, 14.2], 'stone', 8, 0.08)]] },
+          steps: [[fx('ripple', J, 1.5), sfx('tuneCharge'), { actor: [S, { tremble: 1 }] }], [fx('paper', up(Q.doc, 0.3), 1.5), sfx('glassDust', null, 0.5), shake(0.3), debris(up(Q.doc, 0.2), 'stone', 8, 0.08)]] },
         film(
-          place(J, NEAR), place(S, DOC), turn(S, J),
-          shot([-4.5, 0.9, 14.5], [1.5, 1.3, 15.5], { to: [-4.5, 0.9, 15.2], at2: [3.2, 1.0, 19.5], dur: 1.4, fov: 60, ap: 0.1, roll: 0.08 }),
+          place(J, NEAR), place(S, DOC), turn(S, J), turn(J, 'thrown'),
+          shot([5.0, 1.0, 16.8], [4.5, 1.4, 22], { to: [5.6, 1.0, 16.8], at2: [8.5, 1.0, 21], dur: 1.4, fov: 50, ap: 0.1, roll: 0.08, cue: false }),
           act(J, 'tuneBurst'), strain(J, 0), hold(S), { actor: [S, { tremble: 0 }] }, shake(T.rageShake + 0.2), flash(0.25, 0xc8dcff), { slowmo: 0.5 },
-          fx('shockwave', J, 2.5, { dir: [0.4, 0, 0.9] }), fx('dust', [1.2, 0.2, 14.8], 3), set('blast', 1, 0.8, { bg: true, ease: 'out' }),
+          fx('shockwave', J, 2.5, { dir: [0.95, 0, -0.3] }), fx('dust', up(Q.doc, 0.2), 3), set('blast', 1, 0.8, { bg: true, ease: 'out' }),
           pose(S, 'dazed'), show('specs'), show('bag'),
-          g => { g.things.specs.pos = [1.2, 1.6, 14.6]; g.things.bag.pos = [1.6, 0.8, 14.5]; },
-          shift('specs', [2.0, 0.01, 17.6], 0.9, { arc: 1.2, bg: true, ease: 'linear', yaw: 5 }), shift('bag', [3.4, 0.01, 17.4], 0.8, { arc: 0.8, bg: true, ease: 'linear' }),
+          g => { g.things.specs.pos = up(Q.doc, 1.5); g.things.bag.pos = up(Q.doc, 0.7); },
+          shift('specs', SPECS, 0.9, { arc: 1.2, bg: true, ease: 'linear', yaw: 5 }), shift('bag', BAG, 0.8, { arc: 0.8, bg: true, ease: 'linear' }),
           glide(S, 'thrown', T.throwSec, { arc: 0.9, ease: 'out', land: true }),
           act(S, 'knockdown'), sfx('bodyFall', S), fx('dust', 'thrown', 1.5), fx('splash', 'thrown', 0.6), 0.9,
           set('rage', 0, 0), set('blast', 0, 0),
           place(S, 'thrown', { pose: 'sitGround' }), turn(S, J),
           talk('thrown', {
-            1: [dc('mcu', { a: 0.5, up: 0.5, push: 0.12 })],
-            2: [jn('mcu', { a: -0.5, up: -0.35 }), act(J, 'gasp'), mood(J, 'confused')],
+            // low, past John's legs, to the doctor under the lamp
+            1: [shot(past(Q.near, Q.thrown, 1.6, -0.75, 0.75), up(Q.thrown, 1.3), { to: past(Q.near, Q.thrown, 1.4, -0.75, 0.75), dur: 6, fov: 30, ap: 0.3, x: -0.2, cue: false })],
+            2: [tall('cu', { a: -0.5, up: -0.15 }), act(J, 'gasp'), mood(J, 'confused')],
           }),
         ),
         b[5],
         film(
-          g => { const s = g.actor(S).p; g.me.place([s[0] - 1.5, 0, s[2] - 1.6, 0]); g.settle(g.me); }, turn(J, S), turn(S, J),
+          place(J, HEAR), turn(J, S), turn(S, J),
           talk('explain', {
-            1: [ots(S, J, { s: 1, up: 0.1, frame: 0.7 }), act(S, 'reach')],
-            2: [bgc('tw1', { h: 120, twist: 1.2 }, 8), bgc('tw0', { h: 110, twist: -0.8 }, 8), shot([1.0, 0.6, 15.5], [3.2, 1.4, 20], { to: [0.8, 0.7, 15.0], at2: [16, 18, 45], dur: 6, fov: 58, ap: 0.1 })],
-            3: [dc('cu', { a: -0.45, up: 0.45, push: 0.12 })],
-            4: [two(J, S, { a: 1.3, d: 3.6, up: -0.2, drop: 0.2 }), act(S, 'reach')],
+            1: [ots(S, J, { s: 1, up: -0.1, h: 0.8, back: 0.8 }), act(S, 'reach', { at: J })],
+            2: [bgc('tw1', { h: 120, twist: 1.2 }, 8), bgc('tw0', { h: 110, twist: -0.8 }, 8), shot([6.0, 0.7, 17.5], up(Q.thrown, 1.2), { to: [5.8, 0.8, 17.2], at2: [30, 20, 50], dur: 6, fov: 55, ap: 0.1, cue: false })],
+            3: [on(S, 'cu', { to: J, a: -0.5, h: 0.52, up: 0.3, push: 0.12, roll: -0.05 })],
+            4: [ots(S, J, { s: -1, up: -0.25, h: 0.62, back: 0.6, side: 0.75, x: -0.3 }), act(S, 'reach', { at: J })],
           }),
         ),
-        { ...b[7], cam: two(J, S, { a: 1.1, d: 4.2, up: 0.2, drop: 0.3 }), opts: [
-          { ...b[7].opts[0], cmds: cmds(talk('refuse', { 1: [jn('mcu', { a: 0.5, up: -0.5 }), act(J, 'shake')], 2: [dc('cu', { a: -0.5, up: 0.5, push: 0.15 })] })) },
-          { ...b[7].opts[1], cmds: cmds(jn('cu', { a: 0.4, up: -0.2, push: 0.12, dur: 3 }), b[7].opts[1].cmds) },
+        { ...b[7], cam: two(J, S, { abs: 2.9, d: 4.0, up: 0.1, drop: 0.2, fov: 32, cue: { spread: 1.4 } }), opts: [
+          { ...b[7].opts[0], cmds: cmds(talk('refuse', { 1: [tall('cu', { a: 0.5, up: -0.4 }), act(J, 'shake')], 2: [on(S, 'cu', { to: J, a: -0.5, up: 0.35, push: 0.15 })] })) },
+          { ...b[7].opts[1], cmds: cmds(tall('cu', { a: 0.4, up: -0.2, push: 0.12, dur: 3 }), b[7].opts[1].cmds) },
         ] },
         film(
-          keep(b[8].cmds, 'clue'), pose(S, 'kneel'), turn(S, 'specs'), place(J, [5.6, 0, 18.2, -1.2]),
-          talk('glasses', { 1: [shot([1.55, 0.3, 16.9], [3.6, 1.0, 20.4], { to: [1.7, 0.33, 17.15], dur: 5, fov: 40, ap: 0.6 }), act(S, 'reach')] }),
+          keep(b[8].cmds, 'clue'), pose(S, 'kneel'), turn(S, 'specs'), place(J, [6.5, 0.14, 20.5, 1.5]),
+          talk('glasses', { 1: [shot([8.2, 0.45, 19.4], up(Q.thrown, 0.9), { to: [8.35, 0.47, 19.6], dur: 5, fov: 40, ap: 0.6, subject: S }), act(S, 'reach')] }),
           sfx('creak', 'pdoor'), turn(J, 'pdoor'), on(J, 'cu', { to: 'pdoor', a: 0.5, push: 0.1, dur: 2 }), act(J, 'startle'), 1.1,
           '#gate', open(), 1.6,
           show('hand', at(AT.gate, 0, -3.5)), show('s1', at(AT.gate, -0.4, -5)), show('s2', at(AT.gate, 0.4, -6)),
@@ -155,26 +169,28 @@ export default {
   },
 
   'goodwins/lie': sc => {
-    const S = 'schreber', K = [3.6, 0.14, 20.4, -1.9], M = [2.2, 0.14, 19.9, 1.25];
-    const wide = shot([-2.5, 1.0, 14.5], [3, 1.5, 20.4], { to: [-1.8, 1.1, 15.2], dur: 10, fov: 45, ap: 0.2 });
+    const S = 'schreber', K = P(Q.thrown, -1.9), M = [8.5, 0.14, 20.5, 1.2];
+    const wide = shot([4.5, 1.2, 16.5], [9.4, 1.6, 21.5], { to: [5.0, 1.25, 17.0], dur: 10, fov: 32, ap: 0.2, cue: false });
     return {
       ...sc,
-      cast: { schreber: ['schreber', K, 'kneel'], hand: ['hand', M], s1: ['stranger', [1.4, 0.14, 21.8, 2.2]], s2: ['stranger3', [4.8, 0.14, 22.2, -2.6]], z4: ['man2', 'cabSeat', { pose: 'sitDrive', fixed: true }] },
-      init: [show('pdoor'), set('pdoor', 1, 0), show('bag'), g => { g.things.bag.pos = [4.5, 0.15, 20.6]; }],
+      cast: { schreber: ['schreber', K, 'kneel'], hand: ['hand', M], s1: ['stranger', [11.6, 0.14, 21.6, -2.0]], s2: ['stranger3', [12.6, 0.14, 20.6, -1.8]], z4: ['man2', 'cabSeat', { pose: 'sitDrive', fixed: true }] },
+      init: [show('pdoor'), set('pdoor', 1, 0), show('bag'), g => { g.things.bag.pos = [10.3, 0.15, 21.7]; }],
       beats: [{ ...sc.beats[0], points: [{ ...sc.beats[0].points[0], cam: wide, cmds: cmds(
         turn(S, 'hand'), turn('hand', S),
         talk('lie', {
-          1: [shot([2.0, 1.9, 18.6], [3.6, 1.2, 20.4], { to: [2.25, 1.85, 18.9], dur: 6, fov: 34, ap: 0.6 }), act(S, 'shake')],
-          2: [on('hand', 'mcu', { to: S, a: 0.55, up: -0.55, d: 1.9, fov: 40, roll: -0.05 }), look('hand', [0, 1.6, -30]), after(1.6, look('hand', null))],
-          3: [on(S, 'cu', { to: 'hand', a: -0.5, up: 0.35, push: 0.1 }), act(S, 'sigh')],
+          1: [ots(S, 'hand', { s: 1, up: -0.2, h: 0.6, back: 0.6, side: 0.8, x: 0.25 }), act(S, 'shake')],
+          2: [on('hand', 'cu', { to: S, a: 0.5, h: 0.56, up: -0.2, roll: -0.04, cue: { az: 1.3, el: 0.2, k: 0.8 } }), look('hand', [0, 1.6, -30]), after(1.6, look('hand', null))],
+          3: [on(S, 'cu', { to: 'hand', a: -0.5, up: 0.3, push: 0.1 }), act(S, 'sigh')],
         }),
         look('hand', null),
-        shot([6, 1.4, 15], [0, 1.6, 21], { to: [5, 1.6, 15.5], at2: G(0, 1.6, 0), dur: 7, fov: 48, ap: 0.1 }),
-        path('hand', [G(0, 0, 3), G(0, 0, -5)], { gait: 'glide', speed: 3.2 }), path('s1', [G(-0.3, 0, 3), G(-0.3, 0, -5)], { gait: 'glide', speed: 3.0 }), path('s2', [G(0.4, 0, 3), G(0.4, 0, -5)], { gait: 'glide', speed: 3.4 }),
-        pose(S), hide('bag'), hold(S, 'doctorBag'), path(S, [G(0, 0, 3), G(0, 0, -5)], { gait: 'limp', speed: 2.6 }), 2.5,
+        // Mr Hand leads them off, the others under the lamp behind him
+        place('hand', [6.8, 0.14, 20.0, -1.9]), place('s1', [10.0, 0.14, 21.4, -1.9]), place('s2', [11.2, 0.14, 20.8, -1.9]),
+        shot([4.2, 1.75, 19.0], [10, 1.9, 21.6], { to: [4.0, 1.75, 18.9], dur: 6, fov: 28, ap: 0.4, ref: 2788, subject: 'hand', cue: { az: 1.2, k: 0.7 } }),
+        path('hand', [[5.6, 0.14, 19.9], G(0, 0, 3), G(0, 0, -5)], { gait: 'glide', speed: 1.4 }), path('s1', [G(-0.3, 0, 3), G(-0.3, 0, -5)], { gait: 'glide', speed: 1.6 }), path('s2', [G(0.4, 0, 3), G(0.4, 0, -5)], { gait: 'glide', speed: 1.6 }),
+        pose(S), hide('bag'), hold(S, 'doctorBag'), path(S, [G(0, 0, 3), G(0, 0, -5)], { gait: 'limp', speed: 1.6 }), 2.2,
         // nearer, as the last of them goes in
         place('hand', at(AT.gate, 0, -2)), place('s1', at(AT.gate, -0.3, 0.5)), place('s2', at(AT.gate, 0.4, 1.5)), place(S, at(AT.gate, 0.2, 3.6, PI)),
-        shot(G(-3.5, 1.2, 7.5), G(0, 1.5, 0), { to: G(-3, 1.3, 6.8), dur: 6, fov: 45, ap: 0.2 }),
+        shot(G(-3.5, 1.3, 8.5), G(0, 1.5, 0), { to: G(-3, 1.35, 7.8), dur: 6, fov: 34, ap: 0.2, cue: false }),
         path('hand', [G(0, 0, -6)], { gait: 'glide', speed: 1.8 }), path('s1', [G(-0.3, 0, -6)], { gait: 'glide', speed: 1.8 }), path('s2', [G(0.4, 0, -6)], { gait: 'glide', speed: 1.8 }), path(S, [G(0.2, 0, -5)], { gait: 'limp', speed: 1.7 }),
         4.2, hide(['hand', 's1', 's2', S]), shut(), 0.6,
       ) }] }],

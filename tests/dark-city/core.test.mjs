@@ -199,3 +199,31 @@ test('every module of the game parses', async () => {
   await Promise.all(files.map(f => new Promise(ok => execFile(process.execPath, ['--check', root + f], (e, _, err) => { if (e) bad.push(err); ok(); }))));
   assert.deepEqual(bad, []);
 });
+
+test('lens shots fill the frame as asked and carry their subject and light', async () => {
+  const { single, over, pair, SIZES } = await import('../../games/dark-city/js/view/lens.js');
+  const g = game([D.cut(D.touch('me', { seat: 0.5 }), D.cam(single('me', 'cu', { ang: 0, x: 0, y: 0, push: 0, drift: 0, light: 'side' })), 5)], { cast: { b: ['book', [0, 0, 2, Math.PI]] } });
+  const r = new Rig(); g.update(dt, blankInput()); r.update(g, dt, null, 16 / 9);
+  const h = g.me.face(), d = Math.hypot(...h.map((v, i) => v - r.pos[i]));
+  assert.ok(Math.abs(2 * d * Math.tan(r.fov * Math.PI / 360) * (1 - F.lensBars) - SIZES.cu[0] * g.me.h / 1.78) < 0.02);
+  assert.ok(r.who === g.me); assert.equal(r.light, 'side'); assert.equal(g.me.touch.seat, 0.5);
+  for (const s of [over('me', 'b'), pair('me', 'b')]) { const v = r.authored(g, s, 0); assert.ok([...v.pos, ...v.at, v.fov].every(Number.isFinite)); }
+});
+
+test('a loose single in conversation is drawn in, unless kept', () => {
+  const run = o => { const g = game([D.cut(D.cam({ pos: [0.3, 1.6, 2], at: [0, 1.4, 0], fov: 40, ...o }), 'hi', 1)]); const r = new Rig(); for (let i = 0; i < 10; i++) { g.update(dt, blankInput()); r.update(g, dt, null, 16 / 9); } return r; };
+  const a = run({}); assert.ok(a.fov < 32 && a.who); assert.equal(run({ keep: true }).fov, 40);
+});
+
+test('the follow camera takes a stance per kind of play and eases between them', async () => {
+  const { STANCES } = await import('../../games/dark-city/js/view/follow.js');
+  const g = game([D.go('far', 'x'), D.shape('y', [{ b: 'a', to: 20 }])]), r = new Rig();
+  const run = (s, inp = {}) => { for (let i = 0; i < s * 60; i++) { g.update(dt, { ...blankInput(), ...inp }); r.update(g, dt, null); } };
+  run(0.2); assert.equal(r.mode, 'follow'); assert.ok(Math.abs(r.fov - STANCES.walk.out[1]) < 0.5);
+  g.skip(); run(0.1); assert.equal(g.task.b.k, 'shape');
+  assert.ok(r.dist < STANCES.shape.out[0] - 1, 'eases rather than jumps');
+  run(3); assert.ok(Math.abs(r.dist - STANCES.shape.out[0]) < 0.2);
+  assert.ok([...r.pos, ...r.at, r.fov].every(Number.isFinite));
+  const p = game([D.go('far', 'x')], { cam: { plain: true } }), q = new Rig(); p.update(dt, blankInput()); q.update(p, dt, null);
+  assert.equal(q.fov, F.fovDeg);
+});

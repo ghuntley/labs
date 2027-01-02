@@ -2,6 +2,7 @@
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import { spawn } from 'node:child_process';
+import net from 'node:net';
 const req = createRequire(import.meta.url);
 let pw; for (const p of ['playwright-core', '/tmp/pw/node_modules/playwright-core', '/tmp/gd/node_modules/playwright-core']) { try { pw = req(p); break; } catch {} }
 if (!pw) throw new Error('Run: npm i --prefix /tmp/pw playwright-core');
@@ -9,7 +10,9 @@ const exe = [process.env.CHROME, '/usr/local/bin/google-chrome', '/usr/bin/googl
 // Mesa's llvmpipe is several times faster than SwiftShader on CPU-only machines.
 export const launch = (extra = []) => pw.chromium.launch({ executablePath: exe, args: ['--no-sandbox', '--ignore-gpu-blocklist',
   ...(process.env.SWIFTSHADER ? ['--enable-unsafe-swiftshader'] : ['--use-gl=angle', '--use-angle=gl']), '--autoplay-policy=no-user-gesture-required', ...extra] });
-export async function serve(port = 8400 + Math.floor(Math.random() * 500)) {
+const freePort = () => new Promise(ok => { const s = net.createServer().listen(0, () => { const { port } = s.address(); s.close(() => ok(port)); }); });
+export async function serve(port) {
+  port ||= await freePort();
   const c = spawn(process.execPath, [new URL('./serve.mjs', import.meta.url).pathname, port], { stdio: 'ignore' });
   process.on('exit', () => c.kill());
   for (let i = 0; i < 50; i++) { try { await fetch(`http://localhost:${port}/games/touch-lock.js`); break; } catch { await new Promise(r => setTimeout(r, 100)); } }

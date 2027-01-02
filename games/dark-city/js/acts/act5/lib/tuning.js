@@ -21,9 +21,34 @@ export const T = {
   pushSec: 7,                  // usual length of a slow push in
   portalOpenSec: 2.4,          // a Strangers' door unscrewing itself
   portalCloseSec: 1.6,
+  hatchFormSec: 2.2,           // brick turning to steel in the alley wall
+  hatchSwingSec: 1.1,          // that door swinging in
+  hatchFadeSec: 1.8,           // and turning back to brick
+  tailMps: 1.85,               // the doctor's hurried limp
   houseGrowSec: 9,             // the Goodwins' house becoming a mansion
   throwSec: 0.7,               // Schreber's flight across the street
   rageShake: 0.5,
+  leadRoom: 0.3,               // how far off centre a turned face sits, as a share of the half frame
+  frameFollowPerSec: 1.2,      // how readily a held framing gives way when its subject shifts
+  driftRad: 0.004,             // wander of a hand-held camera
+  touchInSec: 0.45,            // a hand reaching for a surface
+  touchOutSec: 0.5,            // and leaving it
+  bendPerSec: 4,               // how quickly the upper body takes up a bend
+  tapHz: 3.2,                  // knocks on a wall
+  tapM: 0.07,
+
+  // light on faces
+  keyLux: 1.5,                 // light arriving on a face from its key
+  keyAzRad: 1.25,              // how far round from the lens the key stands
+  keyElRad: 0.42,              // and how far above the eyes
+  keyDistM: 2.2,
+  keySpreadM: 0.75,            // radius of the pool it throws
+  edgeLux: 1.6,                // light catching the outline from behind
+  edgeAzRad: 2.35,
+  fillLux: 0.12,               // what is left for the shadowed side
+  keyFadePerSec: 5,
+  poolI: 70,                   // strength of a street lamp throwing its pool downward
+  poolAngleRad: 0.95,          // half angle of that pool
 
   // the square of the Midnight Shift
   clockRunMinPerSec: 1.5,      // how fast the great clock runs on once a round is over
@@ -35,8 +60,10 @@ export const T = {
   pullUpSec: 3.2,              // drawing in to the kerb
   cruiseMps: 9,                // the cab's pace
   laneKeep: 1.6,               // how firmly a driven car is eased back from the kerbs
-  cabinKey: 1.5,               // light on the faces in a car, at one metre
-  cabinSweep: 5,               // light of each street lamp passing over them
+  cabinKey: 3.2,               // light arriving on a face in a car from its key
+  cabinKeyElRad: 0.12,         // how far above the eyes that key stands, low enough to pass under a brim
+  cabinEdge: 2.0,              // light catching the outline from behind
+  cabinSweep: 4,               // light of each street lamp passing over them
   trainMps: 16,                // the elevated railway
 
   on: { faceLight: true, halos: true, titleWorks: true, upheaval: true },
