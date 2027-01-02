@@ -1,0 +1,183 @@
+"""Shared vehicles: vehicles.glb holds one node per model, each at the origin facing +Z."""
+import sys, os, math
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from kit import *
+import props as pr
+
+
+CH = lambda: M('carchrome', '#b8bcc0', 0.2, 1.0)
+DK = lambda: M('cardark', '#1e2022', 0.5, 0.6)
+
+
+def wheel(b, x, y, z, r=0.34, w=0.22, side=1, hub=None):
+    rub = M('tyre', '#111111', 0.85); hub = hub or CH()
+    with b.at(x, y, z, rz=-side * PI / 2):
+        b.lathe(rub, [(r * 0.62, -w / 2), (r * 0.93, -w / 2), (r, -w * 0.3), (r, w * 0.3), (r * 0.93, w / 2), (r * 0.62, w / 2)], n=18)
+        b.lathe(hub, [(r * 0.64, w * 0.3), (r * 0.6, w * 0.42), (r * 0.45, w * 0.36), (r * 0.2, w * 0.45), (0.001, w * 0.46)], n=14)
+        for i in range(5):
+            a = i * 1.2566; b.box(rub, math.cos(a) * r * 0.38, w * 0.41, math.sin(a) * r * 0.38, r * 0.16, 0.02, r * 0.1, yaw=-a)
+
+
+def section(w, y0, y1, z, tuck=0.06, crown=0.03):
+    """Rounded body cross-section, counter-clockwise seen from +Z."""
+    h = y1 - y0
+    right = [(w * 0.9, y0), (w * 0.98, y0 + h * 0.12), (w, y0 + h * 0.45), (w * 0.985, y0 + h * 0.8), (w - tuck, y1 - 0.01), (w * 0.5, y1 + crown * 0.8)]
+    pts = [(0, y0)] + right + [(0, y1 + crown)] + [(-x, y) for x, y in reversed(right)]
+    return [(x, y, z) for x, y in pts]
+
+
+def car(b, paint, Ln=5.0, W=0.93, kind='sedan', roof=None, glass=None, interior=False):
+    glass = glass or M('carglass', '#0a0e10', 0.08, 0.6)
+    trim, chrome = M('cartrim', '#101112', 0.6), CH()
+    hl, tl = E('headlamp', '#fff2dc', 4), E('taillamp', '#ff1a10', 2.5)
+    h = Ln / 2; boxy = kind == 'lincoln'
+    belt = 0.95 if not boxy else 0.92; top = 1.42 if not boxy else 1.45
+    # lower body
+    st = [(-h, 0.86, 0.42, 0.82), (-h + 0.08, 0.95, 0.32, 0.92), (-h + 0.4, 0.99, 0.28, belt), (-1.0, 1, 0.27, belt), (1.0, 1, 0.27, belt - 0.02), (h - 0.5, 0.99, 0.28, belt - 0.08), (h - 0.1, 0.95, 0.32, belt - 0.16), (h, 0.86, 0.4, belt - 0.24)]
+    if boxy: st = [(-h, 0.95, 0.36, 0.9), (-h + 0.06, 1, 0.3, belt), (-1, 1, 0.28, belt), (1, 1, 0.28, belt), (h - 0.06, 1, 0.3, belt - 0.02), (h, 0.96, 0.36, belt - 0.06)]
+    c0, c1 = (-1.35, 0.95) if not boxy else (-1.55, 0.95)   # cabin base
+    r0, r1 = (-0.85, 0.35) if not boxy else (-1.25, 0.55)   # roof
+    if interior:
+        # hollow cabin: separate nose, tail, sills and floor
+        def part(zs):
+            return [section(W * k, a, c, z) for z, k, a, c in zs]
+        b.loft(paint, part([s for s in st if s[0] < c0] + [(c0, 1, 0.28, belt)]))
+        b.loft(paint, part([(c1, 1, 0.28, belt)] + [s for s in st if s[0] > c1]))
+        b.bx(trim, -W + 0.05, 0.22, c0, W - 0.05, 0.3, c1)
+        for s in (-1, 1):
+            b.bx(paint, s * (W - 0.08), 0.28, -0.25, s * W, belt, c1, 0.02)
+            if s > 0: b.bx(paint, W - 0.08, 0.28, c0, W, belt, -0.25, 0.02)
+            b.bx(trim, s * (W - 0.1), 0.3, -0.25, s * (W - 0.08), belt - 0.05, c1)
+    else:
+        b.loft(paint, [section(W * k, a, c, z) for z, k, a, c in st])
+    # greenhouse
+    gw, rw = W * 0.86, W * 0.72
+    G = [(-gw, belt - 0.02, c0), (gw, belt - 0.02, c0), (gw, belt - 0.02, c1), (-gw, belt - 0.02, c1), (-rw, top - 0.04, r0), (rw, top - 0.04, r0), (rw, top - 0.04, r1), (-rw, top - 0.04, r1)]
+    faces = [(3, 2, 6, 7), (1, 0, 4, 5), (2, 1, 5, 6)]
+    if not interior: faces.append((0, 3, 7, 4))
+    else:
+        m0, m1 = (-gw, belt - 0.02, -0.25), (-rw, top - 0.04, -0.25)
+        b.add(glass, [m0, G[3], G[7], m1], [(0, 1, 2, 3)])
+    b.add(glass, G, faces)
+    rp = roof or paint
+    b.loft(rp, [[(-rw - 0.01, top - 0.06, z), (rw + 0.01, top - 0.06, z), (rw, top - 0.01, z), (rw * 0.5, top + 0.02, z), (-rw * 0.5, top + 0.02, z), (-rw, top - 0.01, z)] for z in (r0 - 0.03, r1 + 0.03)], smooth=False)
+    for s in (-1, 1):
+        pil = lambda za, zb, t: b.tube(rp, [(s * gw, belt - 0.03, za), (s * rw, top - 0.03, zb)], t, 4, smooth=False)
+        pil(c1, r1, 0.04); pil(c0 + 0.05, r0 + 0.06, 0.08); pil(-0.25, -0.25, 0.045)
+        b.box(rp, s * (W + 0.08), belt + 0.06, c1 - 0.15, 0.14, 0.1, 0.08, 0.02)
+        b.box(chrome if boxy else trim, s * (W + 0.005), belt - 0.12, 0.0, 0.02, 0.025, 0.14)
+        if not interior:
+            for z in (c1 - 0.05, -0.25, c0 + 0.25): b.box(trim, s * (W + 0.002), 0.62, z, 0.006, 0.55, 0.012)
+            b.box(chrome if boxy else trim, s * (W + 0.005), 0.55 if not boxy else belt - 0.05, 0, 0.012, 0.03, Ln * 0.8)
+    # ends
+    fz = h; fy = belt - (0.3 if not boxy else 0.2)
+    b.box(chrome if boxy else trim, 0, 0.42, fz - 0.02, W * 1.9, 0.16, 0.16, 0.04); b.box(chrome if boxy else trim, 0, 0.45, -fz + 0.02, W * 1.9, 0.16, 0.16, 0.04)
+    b.box(chrome if boxy else trim, 0, fy, fz, W * (1.1 if boxy else 0.6), 0.14 if not boxy else 0.2, 0.04)
+    for s in (-1, 1):
+        if boxy:
+            for d in (0, 0.17):
+                with b.at(s * (W * 0.62 + d), fy, fz, rx=PI / 2): b.cyl(hl, 0, 0, 0, 0.075, 0.03, 12)
+        else: b.box(hl, s * W * 0.62, fy, fz - 0.03, 0.36, 0.12, 0.08, 0.02)
+        b.box(tl, s * W * (0.8 if boxy else 0.62), 0.78 if not boxy else 0.72, -fz + 0.01, 0.12 if boxy else 0.4, 0.3 if boxy else 0.13, 0.06)
+        for z in (h - 0.95, -h + 1.05):
+            wheel(b, s * (W - 0.1), 0.34, z, 0.34, 0.24, s)
+            with b.at(s * (W + 0.004), 0.36, z, rz=-s * PI / 2): b.lathe(trim, [(0.41, 0), (0.001, 0.001)], n=14, a0=PI / 2 if s > 0 else -PI / 2, a1=1.5 * PI if s > 0 else PI / 2)
+    b.box(M('plate', '#c8c8b8', 0.5), 0, 0.62, -fz - 0.01, 0.32, 0.15, 0.02)
+    return top, belt
+
+
+def build():
+    b = B(5); P = pr.pal(); P.update(dark=DK(), chrome=CH(), steel=M('carsteel', '#6a6e70', 0.4, 0.8))
+    black = M('paint_black', '#0b0d0f', 0.22, 0.5); white = M('paint_white', '#c9ccca', 0.3, 0.2)
+    with b.group('sedan'): car(b, black)
+    with b.group('police'):
+        top, belt = car(b, black, roof=white)
+        for s in (-1, 1):
+            b.box(white, s * 0.935, 0.63, -0.15, 0.012, 0.5, 2.1)
+            b.panel(SIGNS(), s * 0.943, 0.66, -0.15, 1.3, 0.32, sign_uv('police'), s * PI / 2)
+        b.box(P['dark'], 0, top + 0.05, -0.2, 1.2, 0.06, 0.28)
+        b.box(M('glow_bar_r', '#300000', emit='#ff1010', k=5), -0.32, top + 0.13, -0.2, 0.52, 0.11, 0.24, 0.02)
+        b.box(M('glow_bar_b', '#000030', emit='#1040ff', k=5), 0.32, top + 0.13, -0.2, 0.52, 0.11, 0.24, 0.02)
+        for s in (-1, 1): b.rod(P['dark'], (s * 0.4, 0.35, 2.6), (s * 0.4, 0.85, 2.58), 0.03)
+        b.rod(P['dark'], (-0.4, 0.75, 2.59), (0.4, 0.75, 2.59), 0.03)
+    with b.group('taxi'):
+        top, _ = car(b, M('paint_taxi', '#b88a14', 0.3, 0.2))
+        b.box(white, 0, top + 0.1, -0.2, 0.7, 0.18, 0.25); b.panel(SIGNS(1.5), 0, top + 0.1, -0.07, 0.66, 0.16, sign_uv('taxi'))
+    with b.group('saloon'): car(b, M('paint_grey', '#4a5254', 0.3, 0.5), 4.6, 0.9)
+
+    # ---- the crew's car, with an interior and an opening rear door on the right (-X)
+    with b.group('lincoln'):
+        gl = M('carglass_clear', '#1a2426', 0.05, 0.3, alpha=0.35, double=True)
+        car(b, black, 5.6, 1.0, 'lincoln', glass=gl, interior=True)
+        lea = L('leather_black'); lin = M('headliner', '#1c1c1c', 0.9)
+        b.quad(lin, (-0.72, 1.385, -1.25), (0.72, 1.385, -1.25), (0.72, 1.385, 0.55), (-0.72, 1.385, 0.55))
+        for z in (0.25, -0.85):
+            b.rbox(lea, 0, 0.47, z, 1.7, 0.18, 0.55, 0.07, 2)
+            with b.at(0, 0.5, z - 0.3, rx=-0.2): b.rbox(lea, 0, 0.3, 0, 1.7, 0.62, 0.16, 0.07, 2)
+            for i in range(8): b.box(M('cartrim', '#101112', 0.6), -0.7 + i * 0.2, 0.562, z, 0.01, 0.005, 0.45)
+        b.bx(lea, -0.9, 0.3, -1.55, 0.9, 0.95, -1.3); b.bx(lea, 0.88, 0.3, -1.55, 0.92, 0.9, -0.25)
+        b.rbox(lea, 0, 0.85, 0.85, 1.8, 0.25, 0.3, 0.05, 2)
+        for i in range(4):
+            with b.at(0.25 + i * 0.12, 0.88, 0.695, rx=-PI / 2): b.cyl(E('dash', '#60ffb0', 1.5), 0, 0, 0, 0.04, 0.005, 10)
+        with b.at(0.45, 0.95, 0.68, rx=-1.2):
+            b.tube(P['black'], [(math.cos(a / 8 * PI) * 0.19, 0, math.sin(a / 8 * PI) * 0.19) for a in range(17)], 0.016, 6); b.rod(P['chrome'], (-0.19, 0, 0), (0.19, 0, 0), 0.012); b.rod(P['black'], (0, 0, 0), (0, -0.3, 0), 0.03)
+        b.box(M('glow_dome', '#222222', emit='#ffd9a0', k=3), 0, 1.38, -0.35, 0.14, 0.015, 0.1)
+        b.box(P['black'], 0, 1.3, 0.5, 0.22, 0.06, 0.02)
+        with b.group('lincoln_door', (-0.96, 0, -0.25), parent='lincoln'):
+            b.bx(black, -0.04, 0.28, -1.3, 0.04, 0.92, 0, 0.02); b.bx(lea, 0.04, 0.32, -1.28, 0.07, 0.88, -0.02)
+            b.box(CH(), -0.05, 0.8, -1.15, 0.02, 0.025, 0.14)
+            b.add(gl, [(0.1, 0.9, -1.3), (0.1, 0.9, 0), (0.24, 1.41, 0), (0.24, 1.41, -1.0)], [(0, 1, 2, 3)])
+
+    # ---- refuse truck
+    with b.group('truck'):
+        body = L('metal_painted', 'truck', tint='#3c4a40', grime=0.6); dk = P['dark']
+        b.bx(dk, -0.5, 0.6, -4.3, 0.5, 1.0, 4.2)
+        b.rbox(body, 0, 2.25, -0.9, 2.5, 2.3, 5.2, 0.25, 2)
+        for i in range(7): b.box(body, 0, 2.25, -3.3 + i * 0.8, 2.58, 2.2, 0.1)
+        b.loft(body, [[(-1.2, 0.9, -4.6), (1.2, 0.9, -4.6), (1.2, 2.0, -4.6), (-1.2, 2.0, -4.6)], [(-1.25, 1.0, -3.5), (1.25, 1.0, -3.5), (1.25, 3.35, -3.5), (-1.25, 3.35, -3.5)]], smooth=False)
+        for s in (-1, 1): b.panel(SIGNS(), s * 1.3, 2.4, -0.9, 3.2, 0.8, sign_uv('sanitation'), s * PI / 2)
+        b.rbox(body, 0, 2.0, 2.75, 2.4, 2.0, 1.9, 0.12, 2)
+        b.box(M('carglass', '#0a0e10', 0.08, 0.6), 0, 2.4, 3.7, 2.1, 0.8, 0.04)
+        for s in (-1, 1): b.box(M('carglass', '#0a0e10', 0.08, 0.6), s * 1.2, 2.4, 2.9, 0.04, 0.7, 1.0); b.box(dk, s * 1.45, 2.4, 3.4, 0.06, 0.4, 0.2); b.rod(dk, (s * 1.2, 2.4, 3.4), (s * 1.45, 2.4, 3.4), 0.02)
+        b.rbox(body, 0, 1.45, 4.1, 1.7, 1.0, 1.0, 0.1, 2)
+        b.box(dk, 0, 1.45, 4.6, 1.3, 0.8, 0.05)
+        for i in range(9): b.box(CH(), -0.56 + i * 0.14, 1.45, 4.63, 0.05, 0.74, 0.03)
+        b.box(dk, 0, 0.8, 4.65, 2.5, 0.3, 0.25, 0.03)
+        for s in (-1, 1):
+            b.box(body, s * 1.02, 1.3, 4.2, 0.4, 0.5, 0.7, 0.05)
+            with b.at(s * 1.02, 1.3, 4.55, rx=PI / 2): b.cyl(E('headlamp', '#fff2dc', 4), 0, 0, 0, 0.15, 0.04, 14)
+            with b.at(s * 1.02, 1.75, 3.72, rx=PI / 2): b.cyl(E('beacon', '#ffa020', 5), 0, 0, 0, 0.08, 0.04, 10)
+            for z in (3.0, -1.8, -3.1): wheel(b, s * 1.05, 0.52, z, 0.52, 0.4, s, P['steel'])
+            b.box(E('taillamp', '#ff1a10', 2.5), s * 1.0, 1.2, -4.62, 0.2, 0.15, 0.04)
+        b.cyl(E('beacon', '#ffa020', 5), 0, 3.0, 2.8, 0.12, 0.18, 10)
+        b.rod(CH(), (1.0, 1.0, 1.75), (1.0, 3.6, 1.75), 0.07, 8)
+
+    with b.group('bus'):
+        red = M('paint_bus', '#7a1c18', 0.35, 0.2)
+        b.rbox(red, 0, 1.75, 0, 2.5, 2.8, 11, 0.2, 2); b.box(M('carglass', '#0a0e10', 0.08, 0.6), 0, 2.1, 0, 2.53, 1.1, 10.2); b.box(M('carglass', '#0a0e10', 0.08, 0.6), 0, 1.9, 5.5, 2.2, 1.5, 0.04)
+        for i in range(8): b.box(red, 0, 2.1, -4.9 + i * 1.4, 2.55, 1.1, 0.1)
+        b.box(E('beacon', '#ffa020', 5), 0, 2.9, 5.51, 1.6, 0.2, 0.03)
+        for s in (-1, 1):
+            for z in (3.3, -3.0): wheel(b, s * 1.1, 0.5, z, 0.5, 0.35, s, P['steel'])
+
+    with b.group('bike'):
+        red = M('paint_bike', '#5a0e10', 0.25, 0.4)
+        for z in (0.72, -0.72): wheel(b, 0, 0.31, z, 0.31, 0.14, 1, P['dark'])
+        b.tube(P['dark'], [(0, 0.31, -0.72), (0, 0.5, -0.2), (0, 0.9, 0.4), (0, 0.31, 0.72)], 0.04, 6)
+        for s in (-1, 1): b.rod(CH(), (s * 0.1, 0.31, 0.72), (s * 0.1, 1.0, 0.45), 0.025)
+        b.rbox(P['dark'], 0, 0.5, 0.05, 0.3, 0.35, 0.5, 0.05, 1)
+        b.ball(red, 0, 0.88, 0.18, 0.17, 12, 0.75, 1.6)
+        b.rbox(L('leather_black'), 0, 0.8, -0.25, 0.26, 0.08, 0.5, 0.03, 1)
+        b.loft(red, [[(-0.12, 0.78, -0.4), (0.12, 0.78, -0.4), (0.1, 0.86, -0.4), (-0.1, 0.86, -0.4)], [(-0.05, 0.92, -0.95), (0.05, 0.92, -0.95), (0.04, 0.98, -0.95), (-0.04, 0.98, -0.95)]][::-1])
+        b.ball(red, 0, 0.9, 0.55, 0.18, 10, 1.1, 0.9)
+        with b.at(0, 0.9, 0.7, rx=PI / 2): b.cyl(E('headlamp', '#fff2dc', 4), 0, 0, 0, 0.07, 0.02, 12)
+        b.rod(P['dark'], (-0.35, 1.02, 0.42), (0.35, 1.02, 0.42), 0.015)
+        for s in (-1, 1):
+            b.rod(P['dark'], (s * 0.28, 1.02, 0.42), (s * 0.33, 1.2, 0.45), 0.008)
+            with b.at(s * 0.33, 1.22, 0.45, rx=PI / 2): b.cyl(CH(), 0, -0.01, 0, 0.055, 0.02, 14)
+        b.rod(CH(), (-0.15, 0.35, 0.1), (-0.2, 0.55, -0.7), 0.04, 8, True)
+    b.export('vehicles')
+
+
+if __name__ == '__main__':
+    build()
