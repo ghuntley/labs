@@ -17,5 +17,13 @@ export const T = {
   titleTallY: 0.54,            // and up a tall one
   titleTurnSec: 0.8,           // dip to black when dawn gives way to night again
 
-  on: { faceLight: true, halos: true, titleWorks: true },
+  // staging
+  pushSec: 7,                  // usual length of a slow push in
+  portalOpenSec: 2.4,          // a Strangers' door unscrewing itself
+  portalCloseSec: 1.6,
+  houseGrowSec: 9,             // the Goodwins' house becoming a mansion
+  throwSec: 0.7,               // Schreber's flight across the street
+  rageShake: 0.5,
+
+  on: { faceLight: true, halos: true, titleWorks: true, upheaval: true },
 };

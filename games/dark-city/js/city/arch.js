@@ -63,7 +63,8 @@ export function plan(b, style, o = {}) {
   P.top = Math.min(st.top ?? 0.8, H * 0.08);
   let S0 = st.storey * r.range(0.96, 1.06);
   const len = H - G - P.top;
-  if (len > S0 * 0.6) { const f = fit(len, S0, 0.3); S0 = f.S; G += f.rest; P.n0 = f.n; } else { P.n0 = 0; G = Math.max(2.6, H - P.top); if (H - P.top < 2.6) { P.top = 0; } G = Math.min(G, st.ground * 1.3); }
+  if (A.ground) { G = A.ground; const l2 = Math.max(1, H - G - P.top); P.n0 = Math.max(1, Math.round(l2 / S0)); S0 = l2 / P.n0; }
+  else if (len > S0 * 0.6) { const f = fit(len, S0, 0.3); S0 = f.S; G += f.rest; P.n0 = f.n; } else { P.n0 = 0; G = Math.max(2.6, H - P.top); if (H - P.top < 2.6) { P.top = 0; } G = Math.min(G, st.ground * 1.3); }
   P.G = G; P.S0 = S0;
 
   // windows
@@ -164,7 +165,7 @@ function shaft(B, P) {
     if (lod === 2 || (lod === 1 && !B.live)) {
       // one mass for the whole tier
       const tpl = B.live || B.ctx.bent ? 'tower' : 'shell';
-      if (last) { B.mode(V_SPAN); B.mass(tpl, t.x, Math.max(0, P.G - 0.5), t.z, t.w, yTop, t.d, fd, { ...mo, f: F_BIG, bot: 0.3 }); }
+      if (last) { B.mode(V_SPAN); B.mass(tpl, t.x, Math.max(0, P.G - (P.base === 'none' ? 0 : 0.5)), t.z, t.w, yTop, t.d, fd, { ...mo, f: F_BIG, bot: 0.3 }); }
       else { B.mode(V_SPANB); B.mass(tpl, t.x, yBot, t.z, t.w, yTop, t.d, fd, { ...mo, f: F_BIG }); }
     } else {
       // storey by storey
@@ -355,7 +356,8 @@ function edge(B, P, t, ti, yTop) {
 // ------------------------------------------------------------------ street storey
 function base(B, P) {
   const { G, W, D, st } = P, lod = B.lod, r = B.sub(100);
-  if (G < 0.5 || P.base === 'none') return;
+  if (G < 0.5) return;
+  if (P.base === 'none') { if (lod < 2) { B.mode(V_BASE); B.put('bandW', 0, G - 0.1, 0, W, 0.4, D, { fit: true, s: P.trimS, c: P.trim }); } return; }
   B.mode(V_BASE);
   const m = { x: 0, z: 0, w: W, d: D };
   const stone = st.stoneBase || ['lobby', 'portal', 'grand'].includes(P.base);

@@ -97,7 +97,7 @@ export async function createCityView(R, city, o = {}) {
     }
     for (const k of [...lamps.owned.keys()]) if (k.b && !seen.has(k)) { lamps.own(k, null); k.litFor = null; }
   };
-  for (const l of o.lamps || []) lamps.add(l.x, l.y ?? 5, l.z, l.color ?? 0xffb870, l.k ?? 1, { pool: l.pool, range: l.range, size: l.size });
+  for (const l of o.lamps || []) lamps.add(l.x, l.y ?? 5, l.z, l.color ?? 0xffb870, l.k ?? 1, { pool: l.pool, range: l.range, size: l.size, glint: l.glint, baked: l.baked });
   gather(); lamps.bake(city.list);
 
   const cam = new THREE.Vector3(), fwd = new THREE.Vector3();

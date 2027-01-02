@@ -10,6 +10,7 @@ import { T } from './tuning.js';
 export { THREE, rgb };
 const RELIEF = new Set(['brick', 'brickDark', 'brickPainted', 'stone', 'limestone', 'plasterWorn', 'woodPainted', 'cobble', 'paving', 'roof', 'corrugated', 'rock', 'bark', 'alienMetal', 'alienStone', 'tile']);
 const EXTRA = { matte: 'plaster', metal: 'steel', window: 'glass', carpaint: 'enamel' };
+const TINTED = { paint: ['painted', { seam: false }], matte: ['matte', {}], gilt: ['metal', { rough: 0.35, seam: false }], cloth: ['fabric', { side: 'double' }], glaze: ['enamel', {}], timber: ['woodPainted', { clip: false }] };
 const OUT = '\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n';
 const NIL = { obj: new THREE.Object3D(), set() {}, remove() {}, stop() {}, k() {}, i: 0 };
 
@@ -59,12 +60,22 @@ export class Scene {
   // { name: 'id' | ['id', color | {...}, {...}] }
   palette(t) { for (const n in t) { const v = t[n]; if (typeof v === 'string') this.mat(n, v); else if (typeof v[1] === 'number') this.mat(n, v[0], { color: v[1], ...(v[2] || {}) }); else this.mat(n, v[0], v[1] || {}); } return this; }
   def(name, m, info = {}) { this.mats.set(name, m); this.infos.set(name, { lib: !!m.userData.lib, glow: !!m.userData.glow || m.transparent, ...info }); return m; }
+  // A surface inside a lit room seen from the street: dry, and carrying some of the room's light in itself.
+  indoor(name, id, color, k = 0.12, o = {}) {
+    if (this.mats.has(name)) return this.mats.get(name);
+    const { room = 0xfff0d8, ...rest } = o;
+    const base = this.real ? this.R.material(id, { color, wet: 0, grime: 0.4, ...rest }) : this.mat(name, id, { color, ...rest });
+    const c = new THREE.Color(room).multiplyScalar(k), u = { uRoom: { value: c } };
+    const m = this.ext(base, 'room', { u, fp: 'uniform vec3 uRoom;', emit: 'totalEmissiveRadiance += diffuseColor.rgb * uRoom;' });
+    m.userData.room = u.uRoom.value; m.userData.room0 = c.clone();
+    this.mats.set(name, m); this.infos.set(name, { relief: false, lib: this.real });
+    return m;
+  }
   get(name) {
     let m = this.mats.get(name); if (m) return m;
     if (name === 'glow') return this.def(name, this.glowMat(0xffffff, T.glowGain, { vc: true }));
-    if (name === 'paint') return this.mat(name, 'matte', { color: 0xffffff, rough: 0.7 });
-    if (name === 'enamelc') return this.mat(name, 'painted', { color: 0xffffff });
-    if (name === 'metalc') return this.mat(name, 'metal', { color: 0xffffff, rough: 0.4 });
+    // shared surfaces that take their colour from the vertices
+    if (TINTED[name]) return this.mat(name, TINTED[name][0], { color: 0xffffff, ...TINTED[name][1] });
     return this.mat(name);
   }
   info(name) { if (!this.infos.has(name)) this.get(name); return this.infos.get(name); }
@@ -108,7 +119,7 @@ export class Scene {
       sh.fragmentShader = f;
     };
     if (!this.real) { const c = this.owned.includes(m) ? m : this.own(m.clone()); c.onBeforeCompile = fn; c.customProgramCacheKey = () => 'a5' + key; return c; }
-    const out = this.R.extend(m, 'a5' + key, fn, { shadow: !!(s.v || s.clip), shadowClip: !!s.clip, ...o });
+    const out = this.R.extend(m, 'a5' + key, fn, { shadow: !!(s.v || s.clip), shadowClip: !!s.clip, inPlace: false, ...o });
     return this.owned.includes(out) ? out : this.own(out);
   }
   // An unlit shader of our own. u values are wrapped.
@@ -329,7 +340,7 @@ export class Scene {
       if (on) {
         const at = rig.at, cp = rig.pos, dx = cp[0] - at[0], dz = cp[2] - at[2], d = Math.hypot(dx, dz) || 1;
         if (d < (o.reach || 10)) {
-          want = 1; const ux = dx / d, uz = dz / d, side = o.side ?? 1.0, f = o.front ?? 1.6;
+          want = 1; const ux = dx / d, uz = dz / d, side = o.side ?? 1.5, f = o.front ?? 1.3;
           const p = [at[0] + ux * f - uz * side, at[1] + (o.up ?? 0.8), at[2] + uz * f + ux * side];
           for (let i = 0; i < 3; i++) pos[i] = first || rig.cut || k < 0.05 ? p[i] : damp(pos[i], p[i], 5, dt);
           first = false; L.obj.position.set(pos[0], pos[1], pos[2]);

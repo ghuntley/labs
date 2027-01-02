@@ -31,6 +31,7 @@ export function planStreets(city, o = {}) {
 
   if (opt.roads || opt.blocks) {
     out.blocks = (opt.blocks || []).map(b => b.slice(0, 4));
+    if (opt.plazas) out.plazas = opt.plazas.map(b => b.slice(0, 4));
     out.roads = (opt.roads || []).map(r => {
       if (r.axis) return { width: 10, ...r };
       const [ax, az] = r.from.length === 3 ? [r.from[0], r.from[2]] : r.from, [bx, bz] = r.to.length === 3 ? [r.to[0], r.to[2]] : r.to;

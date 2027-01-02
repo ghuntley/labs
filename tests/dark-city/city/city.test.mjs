@@ -474,4 +474,7 @@ test('a set may settle choices of a building', () => {
   assert.equal(P.H, 120); assert.equal(P.col, 0x123456); assert.equal(P.base, 'none'); assert.equal(P.crown, 'clock'); assert.ok(P.tiers.length > 1);
   sound(emit(P, { ...ctx(), lod: 0, storeys: 4 }), 'settled');
   assert.equal(plan(bld({ arch: { col: 1 }, arch2: { col: 2 } }), 'gothic', { salt: 1 }).col, 2);
+  const Q = plan(bld({ style: 'tenement', w: 14, d: 14, h: 15, arch: { base: 'none', ground: 4.6 } }), 'tenement'), C2 = new Courses(Q.G, Q.S0, Q.top); C2.reset(15);
+  assert.equal(Q.G, 4.6); assert.ok(Math.abs(C2.G - 4.6) < 1e-6);
+  assert.deepEqual(planStreets({ list: [] }, { roads: [], plazas: [[0, 0, 5, 5]] }).plazas, [[0, 0, 5, 5]]);
 });

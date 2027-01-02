@@ -25,7 +25,7 @@ In a set, the options of `createCityView` go in `k.city({ ..., view: { ... } })`
 | `skew` | Multiplier on the slight lean of ordinary buildings. 0 makes them plumb. |
 | `gain` | Multipliers for this view alone: `{ window, shop, sign, glow, street, streetReach, fill, flood }`, and linear colours `glowColor`, `strainColor`, `streetColor`. |
 | `reach` | Multiplier on the distances at which detail drops, for views from afar. |
-| `lamps` | Extra light baked into streets and walls: `[{ x, y, z, color, k, pool }]`. |
+| `lamps` | Extra light baked into streets and walls: `[{ x, y, z, color, k, pool, glint, baked }]`; `baked` leaves the real light to the set. |
 
 The view returned:
 
@@ -48,7 +48,7 @@ All 13 styles in `STYLES`. The front faces local +Z unless a neighbour stands ag
 - `crown` forces one of `CROWNS`: `none flat clutter tank billboard deco spire lantern gothic pinnacles mansard gable turret roofsign cupola mast penthouse chimneys balustrade hip theatre falsefront works sawtooth clock pyramid`.
 - `hero: true` favours full detail; `lod` 0, 1 or 2 pins it.
 - `flood`, `floodC` (linear rgb) and `floodReach` (m) set the floodlighting of the upper storeys and may change at any time.
-- `arch` (and `arch2` for `style2`) settles choices otherwise left to the seed: `planH` (height to plan for), `surf`, `pal`, `col`, `trim`, `frame`, `roofC`, `neon`, `font`, `grime`, `flood`, `floodC`, `skew`, `twistStep`, `win`, `base` (`'none'` leaves the street storey to the set), `tiers`, `crown`, `blade`, `escape`, `oriel`, `balcony`, `quoins`, `bands`, `ghost`, `variant` (spires), `clock` (brightness of dials). `exposed` lists which of the four sides are open.
+- `arch` (and `arch2` for `style2`) settles choices otherwise left to the seed: `planH` (height to plan for), `surf`, `pal`, `col`, `trim`, `frame`, `roofC`, `neon`, `font`, `grime`, `flood`, `floodC`, `skew`, `twistStep`, `win`, `base` (`'none'` leaves the street storey to the set), `ground` (its exact height), `tiers`, `crown`, `blade`, `escape`, `oriel`, `balcony`, `quoins`, `bands`, `ghost`, `variant` (spires), `clock` (brightness of dials). `exposed` lists which of the four sides are open.
 
 ### Gameplay forms
 
@@ -67,9 +67,9 @@ A `fixed` tower that starts under 8 m with `max` of 30 or more is treated as bur
 `streets: { ... }`
 
 - `roads: [{ from: [x, z], to: [x, z], width, surface, traffic, park }]`. Roads run along x or z. `surface` is `asphalt`, `cobble`, `tram` (cobbles with rails) or `rails` (asphalt with rails).
-- `blocks: [[x0, z0, x1, z1]]` raised pavements.
+- `blocks: [[x0, z0, x1, z1]]` raised pavements. `plazas` likewise for paving level with the road.
 - `kerb` (0.1 m), `walk` (3.2 m), `cobbles` (share of cobbled roads), `extend`, `keepClear`, `signals`, `signalShare`.
-- `props: false` or `{ density, only, skip, avoid: [[x0, z0, x1, z1]], extra: [{ kind, x, z, yaw }], lamp, spacing, color, lampColor, lights }`.
+- `props: false` or `{ density, only, skip, avoid: [[x0, z0, x1, z1]], extra: [{ kind, x, z, yaw, y, variant, k, glow, baked }], lamp, spacing, color, lampColor, lights }`.
 
 Without `roads`, a `grid` city gets its own streets and hand-placed buildings get roads through the gaps between them. Kerbs, furniture and traffic have no collision.
 

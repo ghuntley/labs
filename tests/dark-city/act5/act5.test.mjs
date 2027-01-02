@@ -161,3 +161,26 @@ test('assets stay within 10 MB and are credited', () => {
   const files = fs.readdirSync(d), size = files.reduce((n, f) => n + fs.statSync(new URL(f, d)).size, 0);
   assert.ok(size < 10e6, `${(size / 1e6).toFixed(1)} MB`); assert.ok(files.includes('CREDITS.md'));
 });
+
+// Plays a scene with the autopilot, calling fn(g) every step.
+function play(ch, si, fn, o = {}) {
+  const g = new Game({ sets, lines, voice: { dur: () => 1, say() {}, stop() {} } }); g.botPick = o.pick || 0; g.start(story[ch], { scene: si, beat: o.beat || 0 });
+  for (let n = 0; n < 30 * 400 && !g.leaving; n++) { g.update(1 / 30, botInput(g)); g.events.length = 0; fn?.(g); }
+  assert.ok(g.leaving, `${ch}#${si} did not finish`); assert.equal(g.warps, undefined);
+  return g;
+}
+const resumed = (ch, si, beat) => { const g = new Game({ sets, lines, voice: { dur: () => 1, say() {}, stop() {} } }); g.start(story[ch], { scene: si, beat }); return g; };
+
+test('the Goodwins house grows and the Strangers door opens, however the scene is entered', () => {
+  let t0 = -1, t1 = -1, opened = false;
+  const g = play('goodwins', 2, g => {
+    if (t0 < 0 && g.things.grow.v > 0) t0 = g.time; if (t1 < 0 && g.things.grow.v >= 1) t1 = g.time;
+    if (g.things.pdoor.show && g.things.pdoor.v > 0.9) opened = true;
+  });
+  assert.ok(Math.abs(t1 - t0 - T.houseGrowSec) < 0.2, `grew in ${t1 - t0}`); assert.ok(opened);
+  assert.equal(g.things.rage.v, 0);
+  const last = story.goodwins.scenes[2].beats.length - 1, h = resumed('goodwins', 2, last);
+  assert.equal(h.things.grow.v, 1); assert.ok(h.actor('schreber').show && h.actor('hand').show && h.actor('s1').show);
+  assert.equal(h.things.pdoor.v, 1); assert.ok(h.things.specs.show); assert.ok(!h.actor('schreber').fixed);
+  const tail = resumed('goodwins', 0, 3); assert.equal(tail.actor('sleeper').pose, 'sleepSlump'); assert.equal(tail.things.grow.v, 0);
+});

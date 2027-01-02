@@ -42,7 +42,7 @@ export async function createFurniture(ctx, sopt = {}) {
     if (M.light && lamps && o.lights !== false && kind !== 'signal') {
       const L = M.light, [x, z] = W(L.pos[0], L.pos[2]), big = kind === 'lamp';
       if (big || L.intensity >= 5) {
-        it.lamp = lamps.make(x, it.y + L.pos[1] - (big ? 0.3 : 0), z, (big && o.lampColor) || L.color, big ? 1 : L.intensity / 30, big ? { range: TUNE.lampRangeM, pool: 11, size: 0.4, flicker: p.seed < 0.03 ? 0.4 : undefined } : { range: L.range + 3, pool: 5, size: 1, glint: 1.5 });
+        it.lamp = lamps.make(x, it.y + L.pos[1] - (big ? 0.3 : 0), z, (big && (p.glow || o.lampColor)) || L.color, (big ? 1 : L.intensity / 30) * (p.k ?? 1), big ? { range: TUNE.lampRangeM, pool: 11, size: 0.4, flicker: p.seed < 0.03 ? 0.4 : undefined, baked: p.baked } : { range: L.range + 3, pool: 5, size: 1, glint: 1.5 });
         lights.push(it.lamp);
       }
     }

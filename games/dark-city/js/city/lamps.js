@@ -12,7 +12,7 @@ export class Lamps {
     if (isBare(R)) this.max = Math.min(this.max, R.q?.lights ?? 2); // the placeholder pays for every light everywhere
   }
   // k is relative: 1 is a street lamp.
-  make(x, y, z, c, k = 1, o = {}) { return { x, y, z, c, rgb: rgb(c), k, g: k * (o.glint ?? 1) * TUNE.glintK, size: o.size || 0, range: o.range || TUNE.lampRangeM * (0.6 + 0.4 * Math.min(k, 1.5)), pool: o.pool ?? 9 * Math.sqrt(k), flicker: o.flicker }; }
+  make(x, y, z, c, k = 1, o = {}) { return { x, y, z, c, rgb: rgb(c), k, g: k * (o.glint ?? 1) * TUNE.glintK, size: o.size || 0, range: o.range || TUNE.lampRangeM * (0.6 + 0.4 * Math.min(k, 1.5)), pool: o.pool ?? 9 * Math.sqrt(k), flicker: o.flicker, baked: !!o.baked }; }
   add(...a) { const l = this.make(...a); this.fixed.push(l); this.stale = true; return l; }
   own(key, list) { if (list) this.owned.set(key, list); else this.owned.delete(key); this.stale = true; }
   all() { const out = this.fixed.slice(); for (const l of this.owned.values()) out.push(...l); return out; }
@@ -37,7 +37,7 @@ export class Lamps {
       }
       sc.sort((a, b) => a[0] - b[0]);
       this.near = sc.filter(s => s[2] > 0.1 || s[3] < 8).slice(0, 24).map(s => s[1]);
-      const want = new Set(night > 0.05 ? sc.slice(0, this.max).filter(s => s[3] < 90).map(s => s[1]) : []);
+      const want = new Set(night > 0.05 ? sc.filter(s => !s[1].baked).slice(0, this.max).filter(s => s[3] < 90).map(s => s[1]) : []);
       for (const l of this.pool) if (!want.has(l)) { l.h.remove(); l.h = null; }
       for (const l of want) if (!l.h) {
         try { l.h = this.R.light({ type: 'point', pos: [l.x, l.y, l.z], color: l.c, intensity: TUNE.lampK * l.k * night, range: l.range, parent: this.root, flicker: l.flicker, priority: 0 }); } catch { l.h = null; }
