@@ -9,17 +9,17 @@ export const TUNE = {
   bounce: 0.7,          // most of a room's light that bounced lamp and sun light may carry
   bounceMax: 4,         // most that physical bounce may be amplified
   contrast: 1.8,        // how deeply enclosed corners darken
-  adapt: 0.5,           // how far each part of a sprawling interior evens out toward the mean
-  spread: 0.5,          // wanted contrast across a room, as the deviation of log brightness
-  floor: 0.22,          // darkest a corner may get, relative to the mean
-  top: 3,               // brightest a spot may get
+  adapt: 0.6,           // how far each part of a sprawling interior evens out toward the mean
+  spread: 0.4,          // wanted contrast across a room, as the deviation of log brightness
+  floor: 0.3,           // darkest a corner may get, relative to the mean
+  top: 2.5,              // brightest a spot may get
   out: 1.0,             // outdoor light relative to the live light it replaces
   outFloor: 0.35,       // least sky light left under cover outdoors
   outBounce: 1.2,
-  shadow: 0.85,         // depth of baked lamp shadows
+  shadow: 0.8,          // depth of baked lamp shadows
   charShadow: 0.65,     // the same on characters
   lamps: 1.0,           // strength of baked lamps' direct light
-  dirK: 1.5,
+  dirK: 1.3,
   sat: 0.7,             // saturation of bounced colour
   hue: 0.7,             // how far the overall colour follows the live light
 };
@@ -121,7 +121,7 @@ export function compose(G, L) {
 
   // Indoors the overall level is given. Share it between daylight, bounce and soft fill.
   const day = clamp((M.sky90 - 0.003) / 0.015, 0, 1) * (1 - 0.85 * clamp(L.night || 0, 0, 1));
-  const want = clamp(refB + 0.2, 0.3, T.bounce) * (1 - 0.5 * day * T.sky);
+  const want = clamp(refB + 0.15, 0.3, T.bounce) * (1 - 0.35 * day * T.sky);
   const bGain = phys > 1e-5 ? Math.min(T.bounceMax, (target * want) / phys) : 0;
   const bShare = (phys * bGain) / target, sShare = T.sky * day * (1 - bShare), fShare = Math.max(0.12, 1 - bShare - sShare);
   const skyRef = Math.max(M.sky, 1e-4), openRef = Math.max(0.3, M.open);
@@ -202,7 +202,7 @@ export function compose(G, L) {
   if (H.indoor) {
     // Bring every room toward the same depth of contrast, within reason.
     const lg = v => Math.log(Math.max(v / raw, 0.03)), mu = avg(i => lg(at3(E, i))), sd = Math.sqrt(avg(i => (lg(at3(E, i)) - mu) ** 2));
-    const g = clamp(T.spread / Math.max(sd, 0.05), 0.7, 1.8);
+    const g = clamp(T.spread / Math.max(sd, 0.05), 0.7, 1.5);
     const c0 = v => { const s = Math.exp((lg(v) - mu) * g); const q = Math.sqrt(s * s + T.floor * T.floor); return q > 1 ? 1 + (T.top - 1) * (1 - Math.exp(-(q - 1) / (T.top - 1))) : q; };
     const k = target / avg(i => c0(at3(E, i)));
     curve = v => c0(v) * k;

@@ -3,22 +3,17 @@
 // `ev` shifts exposure in stops through g.grade, so it rides on top of whatever the place and renderer settle on.
 // `over` goes to g.look() and `light` to g.shotLight.
 
-const DAY_HARD = { ambient: 0.6, contrast: 1.2, charFill: 0.06, rim: { power: 0.35 }, shadows: [-0.006, 0.002, 0.008] };
-
 export const MOODS = {
   // The flat sits inside an outdoor set: the walkway is cool and bright, the rooms dimmer and warmer.
   'aft-apartment': { over: { exposure: -0.6, tint: [0.92, 1.0, 1.05], sat: 0.85 }, light: { preset: 'side', from: [-3.1, 1.8, -7.4], fill: 0.25, soft: 1.3 } },
   'jade/walkway': { over: { exposure: -0.1, tint: [0.88, 1.0, 1.1], sat: 0.78 }, light: { preset: 'natural', from: [0, 3, 12] } },
   'jade/door': { over: { exposure: -0.15, tint: [0.88, 1.0, 1.1], sat: 0.85 }, light: { preset: 'side', from: [0, 3, 12], fill: 0.3 } },
 
-  // Shared places.
-  'villa/wrecked': { ev: -0.45, over: { sat: 1.08, tint: [1.01, 1.0, 0.98], contrast: 1.2, charFill: 0.1, rim: { power: 0.3 }, vignette: 0.55 }, light: { preset: 'side', fill: 0.22 } },
-  'villa/night': { ev: -0.2, light: { preset: 'lowkey' } },
-  corridor: { ev: 0.35, over: { tint: [0.86, 1.0, 1.14], sat: 0.7, ambientTint: [0.9, 1.0, 1.1], lamps: { color: '#fff0e0' }, charFill: 0.1 } },
-  elevator: { over: { tint: [0.95, 1.0, 1.05], sat: 0.85 } },
-  roof: { ev: -0.45, over: { ...DAY_HARD, ambient: 0.5, sat: 1.15, tint: [0.93, 1.0, 1.03], sun: { power: 4.2, soft: 0.7 }, autoExposure: 0.35 }, light: { preset: 'hard', fill: 0.3 } },
-  forecourt: { ev: -0.2, over: { ...DAY_HARD, sat: 1.05, tint: [1.03, 1.0, 0.95] }, light: { preset: 'side', fill: 0.3 } },
-  lobby: { over: { tint: [0.98, 1.0, 1.02], contrast: 1.18, charFill: 0.1 } },
+  // Shared places carry their own relighting (morning/arch/light.js); only direct the shot light here.
+  'villa/wrecked': { light: { preset: 'side', fill: 0.22 } },
+  'villa/night': { light: { preset: 'lowkey' } },
+  roof: { light: { preset: 'hard', fill: 0.3 } },
+  forecourt: { light: { preset: 'side', fill: 0.3 } },
   'tiger/comet': { over: { tint: [1.08, 1.0, 0.95], exposure: 0.05, sat: 0.85 } },
   'ransom/truth': { over: { tint: [1.06, 1.0, 0.96], exposure: 0.0, sat: 0.85 } },
   'highway/dawn': { over: { contrast: 1.14, charFill: 0.08 } },
