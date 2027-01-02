@@ -101,7 +101,7 @@ export class Hud {
     this.text('score', x.score === false ? '' : this.shown.toLocaleString('en-US'));
     if (g.input.held.skip) $('skip').style.setProperty('--p', Math.min(1, (g.input.heldFor.skip || 0) / 0.7).toFixed(2));
     this.when('skipHeld', !!g.input.held.skip, v => { if (!v) $('skip').style.setProperty('--p', 0); });
-    this.when('skip', g.cine && !g.skipping && !u.menu ? dev : '', v => { $('skip').hidden = !v; $('skip').textContent = v === 'touch' ? 'Skip ›' : `Hold ${g.input.label('skip')} to skip`; });
+    this.when('skip', g.cine && !g.skipping && !u.menu ? dev : '', v => { $('skip').hidden = !v; $('skip').textContent = v === 'touch' ? 'Skip ›' : (innerWidth < 600 ? `Skip · ${g.input.label("skip")}` : `Hold ${g.input.label("skip")} to skip`); });
 
     // touch buttons
     if (touch) {
@@ -132,7 +132,7 @@ export class Hud {
         r = low.getBoundingClientRect();
         if (r.top < z.y1) { low.classList.add('tight'); r = low.getBoundingClientRect(); }
         if (padUp && r.top < z.y1) low.style.setProperty('--drop', Math.min(z.y1 - r.top, Math.max(0, h - r.bottom - 150)) + 'px');
-        if (opts && r.top < z.y1) opts.style.maxHeight = Math.max(96, opts.clientHeight - (z.y1 - r.top)) + 'px';
+        if (opts && r.top < z.y1) opts.style.maxHeight = Math.max(h < 480 ? 80 : 96, opts.clientHeight - (low.getBoundingClientRect().top < z.y1 ? z.y1 - low.getBoundingClientRect().top : 0)) + 'px';
       }
       if (top.getBoundingClientRect().bottom > z.y0) top.classList.add('tight');
     });

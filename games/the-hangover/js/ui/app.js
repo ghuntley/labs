@@ -56,7 +56,7 @@ export async function boot(q) {
     if (kind === 'note' && app.g && !app.g.cine) app.g.note(v, 2.6, 'pack');
     if (kind === 'note' && app.g?.cine) feed(v);
   });
-  let feedText = '', feedT = 0; const feed = t => { feedText = t; feedT = 3; };
+  let feedText = '', feedT = 0, aloneT = 0; const feed = t => { feedText = t; feedT = 3; };
 
   // ------------------------------------------------------------ settings
   const tierNow = () => q.get('q') || (prefs.tier === 'auto' ? render.pickTier?.() || 'medium' : prefs.tier);
@@ -122,7 +122,7 @@ export async function boot(q) {
       if (my !== token) { g.stop(); return; }
       g.artUrl = app.url; app.g = g; controls.attach(g); hud.show(true);
       app.online = prefs.online && !ch.test && !q.has('offline') && (!AUTO || TEST);
-      if (app.online) pack.attach(g);
+      aloneT = 0; if (app.online) pack.attach(g);
       if (g.loading) await g.loading;
       if (my !== token) return;
       if (ci >= 0 && scene === 0 && !g.ui.title && !ch.noTitle) g.title(CHAPTERS[ci].title, `Chapter ${ci + 1}`);
@@ -227,6 +227,8 @@ export async function boot(q) {
     if (!app.online) { box.hidden = true; return null; }
     box.hidden = false; feedT -= dt;
     const peers = [...L.peers.values()], w = L.world;
+    // Alone, the panel says so briefly and then gets out of the way.
+    aloneT = peers.length || feedT > 0 ? 0 : aloneT + dt; hud.when('alone', aloneT > 6, v => box.classList.toggle('alone', v));
     const label = feedT > 0 ? feedText : L.status === 'live' ? (w?.bet.live ? `Side bet ${w.bet.got}/${w.bet.need} · ${Math.max(0, Math.ceil((w.bet.end - L.now()) / 1000))}s` : L.streak ? 'Hot streak!' : peers.length ? `Pack of ${peers.length + 1}` : 'Waiting for company') : L.status === 'off' ? 'Offline' : 'Connecting…';
     hud.text('net', label);
     hud.when('pot', w ? (L.streak ? 1 : w.pot / NET.pot).toFixed(2) + L.streak : '', () => { $('pot').hidden = !w; $('pot').style.setProperty('--v', w ? (L.streak ? 1 : w.pot / NET.pot) : 0); box.classList.toggle('hot', L.streak); });
