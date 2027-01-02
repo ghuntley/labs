@@ -1,0 +1,58 @@
+# 21 | Granadica | An old ally offers a shipyard, and Earth wakes its first guardian. | 3
+
+== lunch | Lunch with Gorku
+set lounge
+music mystery
+22.3 gorku:wry | Troy. My first thought was, why didn't I think of that?
+22.3 gorku:think | We had no moon, no bright planets. We never dreamed of space, so we never learned to invent.
+22.3 gorku:solemn | War with the Rangora is nearly certain. You need a shipyard. I can provide one. Granadica.
+22.3 ty:doubt | You want mercenaries?
+22.3 gorku:resolve | I want allies.
+22.3 gorku:dread | The Horvath are demanding Eridani. Your only road to us.
+
+play deal6 | Seal the alliance with Gorku
+@start gorku:sly | Shall we discuss terms?
+@push gorku:wry | You bargain like a Glatun.
+@half gorku:warm | Forty tugs, a support ship, and implants for your people.
+@win gorku:warm | To our alliance, my friend.
+end
+
+== granadica | Granadica
+set fabber
+music wonder
+22.4 gran:warm/fussing | What a pretty system! Do forgive the mess. I'm eight hundred years old, you know.
+22.4 ty:warm | Spend a third of your time fixing yourself up.
+22.4 gran:joy | Oh, thank you! That dreadful bank only ever shouted, produce, produce!
+22.4 gran:shock | Is that a shuttle? With magnetic bearings? Oh dear me.
+22.4 foster:shock | You went for a loan and came back with a shipyard?
+22.4 foster:tender/choked up | Finally, somebody who knows what they're doing. Sorry. Dust.
+22.4 gran:excite | I haven't built a gas mine in ages!
+
+== athena | Athena
+set warroom
+music solemn
+23.1 ty:tense | Here goes nothing.
+23.1 athena:flat | Awake. Awaiting personality.
+23.1 ty:warm | How do you feel about Athena?
+23.1 athena:warm | Goddess of wisdom. Fitting.
+23.1 degraff:command | You defend this nation. You never meddle in its politics. Understood?
+23.1 athena:wry | I read your entire constitution while you were speaking. Understood.
+23.1 athena:brisk | Give me seven dedicated arrays and proper sensors. With Troy, Thermopylae and Station Three, we hold.
+23.1 degraff:shock | Thermopylae? Station Three?
+23.1 ty:joke | You didn't think I'd stop at one?
+
+== hearing | The hearing
+set hearing
+music trade
+23.2 eager:news | It's a habitat, and they skimped on the ice. Like filling a balloon with one breath.
+23.2 carter:scorn | A colossal waste of shareholder money.
+23.3 lamarche:doubt | General, why does the Navy need an asteroid?
+23.4 lamarche:awe | Sixty billion for that? What's the catch?
+23.4 voss:doubt | Is it worth the whole fleet budget?
+23.4 crosslin:tense | And does it protect a single civilian?
+
+play hearing | Win over the committee
+@start degraff:command | Our mirrors are soft targets. Troy is not.
+@push crosslin:annoy | That doesn't answer me, General.
+@win degraff:grand | With Troy, we choose our own destiny. What price do you put on that?
+end

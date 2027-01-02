@@ -11,7 +11,7 @@
 127: firm | guide
 128: smug | scorn | ask | smug > tense | wry
 129: tense | scorn | sly > Ponyets:triumph | regret
-130: command | tense | wonder | wry
+130: command | tense | tense | wonder | wry
 131: cold | ask | sly > smug | regret
 132: tell | probe | probe | smug > sly | regret
 133: probe | joke | sly | sly > smug | Pherl:angry

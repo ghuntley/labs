@@ -1,0 +1,210 @@
+# 7 | Salamander | Promoted years too early, Ender joins an army that does not want him.
+
+== impossible | The game that couldn't be won
+set briefing
+music tense
+play graff a
+cast anderson b
+talk
+graff:proud/satisfied | Isn't it pleasant to learn that Ender can do the impossible?
+anderson:scorn/appalled | The way he dealt with that Giant. Is this who we want commanding our fleets?
+graff:firm/firm | He won a game that couldn't be won. That's what counts.
+anderson:think/troubled | These aren't ordinary children. They behave like figures out of history.
+anderson:plead/quietly earnest | General Levy has no pity, everyone says so. But don't hurt this boy more than you must.
+end
+
+== transfer | Green, green, brown
+set barracks
+music home
+play ender:launchy a
+cast alai:launchy4 b
+talk
+alai:proud/triumphant | I cracked your trick with Bernard's name. But anything with your name bounces me out. You've got your own security, and I need it.
+ender:wry/amused | If I give it to you, you'll know how to break into mine.
+alai:joke/mock wounded | Me? I'm the sweetest friend you've got!
+ender:warm/laughing | {laugh} Fine. Bring your desk over.
+! sfx deny
+n:tense/abrupt | His locker refused him. Unauthorized access.
+alai:shock/surprised | Ender. This was on your bed.
+n:grave/reading formally | Transfer to Salamander Army under Commander Bonzo Madrid, at once. Guide code green, green, brown. Bring nothing with you.
+think:bitter/stunned and angry | Nobody is promoted before eight. I'm not even seven.
+alai:warm/gentle encouragement | Nobody here is better than you. Maybe they can't wait to teach you the rest.
+ender:sad*/holding back tears | I wanted to learn what it's like to have a friend.
+alai:tender/sincere | You'll always be my friend. The best of my friends.
+alai:whisper*/a sacred whisper | Salaam, Ender.
+n:tender/hushed | Ender did not know what the word meant, only that it was precious, like the prayer his mother once whispered over his bed.
+end
+
+== fairyland | The End of the World
+set fairy dusk
+music fairy
+play ender:mouse a
+talk
+n:eerie/eerie storybook | Not ready to face his new army, Ender returned to Fairyland. The fallen Giant had weathered away. Beyond the castle of the Queen of Hearts lay a playground where nothing would hold his weight.
+end
+explore Find a way through Fairyland
+go x1 | The playground
+n:wry/unsettling | He fell straight through the slide. The children pointed and laughed.
+done
+go x2 | The well
+game:eerie/inviting, sinister | Drink, traveler.
+! sfx growl
+n:dread/chilling | Wolves crept from the trees, and they wore the faces of the laughing children.
+done
+end
+game arena wolves | Lure the wolves
+cfg {"theme":"light","count":6,"hazards":5,"radius":10}
+tip Gather the lights and keep clear of the wolves. Dash to escape.
+cue 0.1 think:cold/determined | Laugh all you want. I know what you are.
+cue 0.5 n:tense/driving | One by one he led them up the slide and into the brook, where their shadows dissolved.
+end
+talk
+n:awe/mysterious | A cave opened beneath the well. He passed heaps of jewels, a laden table and hanging cages, until he reached a door lettered in emeralds. The End of the World.
+end
+
+== ledge | The ledge
+set ledge
+music wonder
+play ender:mouse a
+talk
+n:awe*/sweeping, reverent wonder | Far below spread forests, villages and a distant castle. Above, the sky was the roof of an immense cavern hung with crystal. Without a second thought, Ender stepped off the ledge.
+end
+game fly cloud | Ride the cloud
+cfg {"course":"cloud","gates":10,"speed":40}
+tip Steer through the rings as the cloud carries you to the tower.
+cue 0.2 n:awe/soaring | A cloud caught him and bore him toward the castle tower.
+end
+
+== tower | The tower room
+set tower
+music mystery
+play ender:mouse a
+talk
+n:eerie/hushed | The room had no door. Before the fire, a rug unwound itself into a serpent.
+game:eerie/silky, hissing | I am your only way out.
+! sfx alarm
+! fx jolt
+n:tense/abrupt | The screen went black. Report to your commander immediately. You are late.
+end
+
+== bonzo | Many flames, one fire
+set army sal
+music tense
+play ender:launchy door
+cast kid:kid3 c, petra b
+talk
+! go ender a
+kid:stern/gruff | What do you want? You're no Salamander.
+ender:shy/uncertain | I was transferred. This is for Commander Bonzo Madrid.
+petra:tease/brisk correction | It's a Spanish name. Say it properly.
+ender:ask/tentative | Are you Bonzo?
+petra:proud*/swaggering | Just a gifted linguist. Petra Arkanian. The only girl in Salamander, with more nerve than the rest of them put together.
+! show bonzo bonzo d
+bonzo:cold/quiet, imperious | Who are you? How old?
+ender:flat/precise | Ender Wiggin, sir. Six years, nine months and twelve days.
+bonzo:scorn/controlled disdain | Major Anderson enjoys his tricks. We've won twelve of our last twenty, and now they hand me this.
+petra:whisper/dry aside | He isn't glad to meet you.
+bonzo:grand/rousing ritual | Whatever they throw at us, we are many flames, but one fire!
+kid:shout/shouting in chorus | Salamander!
+bonzo:cold/clipped orders | You'll belong to no toon. In battle you wait four minutes before entering, and you keep your weapon holstered. I'll trade you as soon as I can.
+petra:wry/sarcastic | He's all heart.
+! act bonzo punch
+! sfx hit
+n:grave/restrained | Bonzo struck her. Petra didn't flinch.
+! hide bonzo
+! hide kid
+petra:wry/dry, conspiratorial | I'm the only girl and you're a six-year-old. We've got so much in common. Let's be friends.
+ender:joke/deadpan | I won't do your homework.
+petra:joke/surprised laugh | {laugh} Bonzo won't train you, so I will. Tomorrow after breakfast. There are nine battle rooms in the hub.
+ender:tender/sincere | Petra. Thanks.
+end
+
+== practice | Target practice
+set battle
+music battle
+play ender:flashsal a float
+cast petra:flashsal b float
+talk
+ender:ask/curious | Why is there gravity in the corridor, right outside a weightless room?
+petra:sly/mock ominous whisper | These are the mysteries. The adults never tell us more than they have to.
+think:think/realizing | The adults are the real enemy. Not the other armies.
+petra:joke/sing-song | The stars are set, the foe is met, and Petra hasn't missed one yet. Call me Petra the poet.
+end
+game battle targets | Sharpshooting
+cfg {"m":"targets"}
+tip Hold the beam on each target until it turns red. Distant targets take longer.
+cue 0.02 petra:explain/brisk instructor | Arm straight. The farther the target, the longer you hold the beam on it. Don't wave it around like a sword.
+cue 0.4 petra:wry/encouraging in her own way | Good. No bad habits.
+cue 0.5 ender:wry/dry | No good ones either.
+cue 0.6 petra:proud/confident | I'll give you those.
+end
+
+== freeplay | Free play is free
+set corridor
+music tense
+play ender:endersal a
+cast bonzo b
+talk
+n:tell/analytical | Barred from drills, Ender studied Bonzo's four rigid toons. At night he practiced with Alai and his old launch.
+bonzo:stern/cold fury | No more practicing with Launchies.
+ender:calm/composed | May I speak with you privately, sir? I'll obey every order you're allowed to give. But free play is free.
+bonzo:angry/seething | You will do as I say!
+ender:cold/quiet leverage | Interfere with free play and I could have you removed. Or I'll pretend you won, and tomorrow you change your mind.
+bonzo:menace/low threat | One day I'll get you for this.
+ender:flat/unbothered | Probably.
+end
+
+== condor | Condor Army
+set battle
+music battle
+play ender:flashsal a float
+cast bonzo:flashsal b float
+talk
+n:tense/marching urgency | Green, green, brown ran beside black, white, black. Inside, huge blocks called stars hung in the air.
+bonzo:cmd/barking orders | A toon up! B left! C right! D down!
+end
+game battle condor | Watch and learn
+cfg {"m":"condor"}
+tip Your weapon stays holstered. Drift between vantage points and study the battle.
+cue 0.1 think:awe*/a revelation | The gate is in the middle of the wall. There's no reason to keep the corridor's idea of down. The enemy's gate is down.
+cue 0.5 think:think/analyzing | Feet toward the enemy. My legs become a shield.
+cue 0.8 n:explain/clear | Four soldiers touched their helmets to the corners of the gate, and a fifth passed through. Five to win.
+end
+talk
+think:bitter/frustrated | One shot would have stopped them. But orders are orders.
+n:wry/ironic | Having never fired and never been frozen, Ender rose to the top of the efficiency list.
+end
+
+== leopard | Leopard Army
+set battle
+music battle
+play ender:flashsal a float
+talk
+n:sad/wistful | Ender turned seven. The school marked it with a new uniform. He thought of Valentine's homemade cakes and told no one.
+n:tense/quickening | Against Pol Slattery's young Leopard Army, Salamander fell apart. Nine Leopards remained.
+think:cold/deciding | Freeze my own legs in place. Look like just another casualty.
+end
+game battle leopard | The hidden reserve
+cfg {"m":"leopard"}
+tip Your frozen legs shield you. Freeze five Leopards before they open the gate.
+on end n:triumph/rising | Five frozen. With only four left, Leopard could not open the gate. The game was a draw.
+end
+talk
+think:think/tallying lessons | The enemy's gate is down. Use your legs as a shield. Hold a reserve. And sometimes a soldier knows better than his orders.
+end
+
+== traded | Traded
+set army sal
+music dread
+play ender:endersal a
+cast bonzo b
+talk
+bonzo:cold/icy | I've traded you to Rat Army. You leave tomorrow.
+ender:calm/politely | Thank you, sir.
+! act bonzo punch
+! act ender hit
+! sfx hit
+bonzo:angry/shouting for all to hear | You disobeyed me! No good soldier ever disobeys!
+think:cold/cold satisfaction | You fool. Now they all know who saved that game.
+n:firm/resolute | The next morning Ender signed up for a course in personal combat.
+end

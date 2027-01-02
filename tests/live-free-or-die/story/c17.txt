@@ -1,0 +1,57 @@
+# 17 | A Little Temporary Security | One patched-up fighter and every mirror in the system against a Horvath cruiser. | 2
+
+== run | Attack run
+set moon
+music battle
+18.24 astro:grand/rousing | From the halls of Montezuma to the shores of the lunar seas!
+18.25 htech:cold | Primitive gravity source detected.
+18.25 horvath:scorn | The human fighter does not function.
+
+play tub | Attack the Horvath cruiser
+@start 18.26 ty:shock | The recoil's spinning us like a top!
+@start astro:command | Keep firing!
+@half astro:urgent | We're hit! Stabilizer's gone!
+@late 18.28 ty:fear | They shot the tail off!
+@win astro:solemn | Out of ammo. Nice knowing you, Ty.
+end
+
+set warroom
+! boom
+18.27 colonel2:grief | New York, Washington, San Francisco. Capitals worldwide. The last one hit Vernon's lair.
+
+== sapl | SAPL
+set control
+music battle
+18.29 foster:urgent | Let me hit them with everything. Forty arrays.
+18.29 adm:command | Do it.
+
+play sapl1 | Turn the mirrors on the cruiser
+@start 18.31 n:grand | Forty spears of sunlight struck at once, and the enemy shields went black.
+@start 18.30 astro:awe | Look at that. They lit it up like a second sun.
+@half 18.32 htech:fear | Screens holding. We are blind!
+@late 18.33 n:tense | One stray round out of forty-two drifted into the cruiser's path.
+@late htech:fear | Shield sixteen has failed!
+@win 18.34 foster:triumph | That's a hit! Their armor's just steel!
+end
+
+set high
+18.35 horvath:tense | Withdraw. We will return in force.
+18.36 foster:tense | The big mirror's in position. One shot.
+18.36 adm:command | Fire.
+! lance
+18.37-18.38 n:grand | A hundred and forty-four terawatts, in a beam the width of a coffee cup.
+! explode
+18.39 adm:awe/whispering | What have you people built?
+*18.39 foster:solemn | A little temporary security. Now we work on the liberty part.
+
+== after | Aftermath
+set deep
+music solemn
+18.40 ty:pain/gasping | Air's going. Slow is worse.
+18.40 medic:confuse | Hello? How do you open this thing?
+set earth
+18.41 n:grief | Where Washington had stood, a lake filled the crater. Fires burned from coast to coast.
+*18.41 ty:resolve/vow | No Horvath ship gets a hand's width past that gate again.
+18.41 ty:wry | Funny thing. We're finally a decent credit risk.
+18.42 gigum:nervous | There was one more hidden change in the last plague. Expect a remarkable rise in births.
+18.42 cline:weary | Of course there was.

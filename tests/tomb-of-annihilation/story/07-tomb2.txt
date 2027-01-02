@@ -1,0 +1,192 @@
+# tomb2 | Vault of Reflection | The Tomb of the Nine Gods, levels three and four
+
+= level3 | Level 3: Vault of Reflection | tomb3 | 146-157 | lvl=9
+@ enter
+n.eerie: Violet mold furs the walls of the third level. Wherever you walk, tiny eyes open in it to watch.
+acererak.eerie: Cross the water holding a weapon. Let your shadow drink deep. Step first upon the vulture. Set the gods right. The walls remember history.
+
+@ curtain | Curtain of water | waterfall
+n.curious: A sheet of water falls across the corridor. Carved beside it, warriors wade with tridents raised.
+? Walk through with a weapon in hand. {wise}
+  n.relief: The water parts around the blade like a beaded curtain. Beyond, two crystal eyes glitter in an alcove.
+  ! eyes+2
+? Walk through unarmed.
+  n.urgent: The curtain becomes a hammer of water.
+  ! hp-8 eyes+1
+
+@ font | Reflected fountain | fountain
+n.eerie: Across a gap stands a perfect copy of this room, and in it, a perfect copy of you.
+? Mime drinking from the fountain. {clever}
+  n.wry: Your reflection drinks and drinks until it pops like a soap bubble, leaving a crystal eye behind.
+  ! eyes+1 xp+75
+? Wave at it.
+  sable.wry: It waved back. I hate that it waved back.
+  ! end
+
+@ ijin | I'jin's tomb | tiles | main
+n.tense: Hieroglyphs tile the floor before a golden sarcophagus. Stone sphinxes watch from the walls.
+dengo.calm: One of us at the peephole calling the signs, one of us on the tiles. Trust each other.
+! play sequence ijin
+  n.urgent: A shrieking cloud of locusts boils out of the sphinxes!
+  ! hp-8
+ijin.joy: New friend! Or old friend? I forget. I'm I'jin! Let's never do the same thing twice!
+? Welcome I'jin. {god:ijin}
+  ijin.joke: Wonderful choice. Or was it? Too late now!
+? Refuse her.
+  ijin.wry: Also a choice! A boring one.
+! eyes+2
+
+@ golem | Golem pit | golem
+n.grim: A clay giant waits in a pit under a pane of force. Two god statues stand on rotating plinths.
+? Turn the gods to the right. {wise}
+  n.relief: With a blink of light the giant is gone, and its guarded chest sits in its place.
+  ! eyes+2 xp+75
+? Drop in and fight. {bold}
+  ! fight claygolem
+  ! eyes+2
+
+@ kuba | Kubazan's tomb | frogstatue | main
+n.solemn: Faded murals show the old rite. A frog mask. Coins. A candle. Blood. And a beetle, eaten whole.
+? Perform the rite properly. {wise}
+  tamsin.dry: For the record, I have taken vows less binding than that beetle.
+? Kick the lid open. {bold}
+  n.urgent: Wraiths peel out of the murals!
+  ! fight wraith wraith
+kubazan.triumph: Ha HA! Heroes! Real ones, with spines! Kubazan likes you!
+? Welcome Kubazan. {god:kubazan}
+  kubazan.brave: Forward! Always forward! Backward is just forward for cowards!
+? Refuse him.
+
+@ skull | Golden skull | goldskull
+n.wry: A gold-plated skull bobs up and begins critiquing your posture, your tactics and your love life.
+sable.cross: I will pay good money to make it stop.
+? Feed it a pouch of gems. [cost 100] {xp+50}
+? Ignore it. {free}
+  n.dry: It follows you for an hour anyway.
+
+@ vault | Vault of the beholder | mirror | if=eyes>=5
+n.dread: Crystal eyes click into their sockets. Behind the mirrored door waits a vast and silent dome.
+n.eerie: Belchorzh the Unseen is here. You know only because the dust bends around something huge.
+? Pull away the black drape in the center. {clever}
+  n.surprise: A lodestone sphere! Loose iron flies toward it, and the hidden beholder is dragged into view.
+  ! +unseen
+? Strike at the empty air. {bold}
+! fight beholder
+! gold+600 item:belshield xp+300
+
+@ key3 | Pentagon skull | keyskull | main
+! fight keyskull tombdwarf
+! key+1
+
+@ down | Grand staircase | stairs | if=key>=3 main
+! go level4
+
+= level4 | Level 4: Chambers of Horror | tomb4 | 157-169 | lvl=9
+@ enter
+n.dread: The stair ends in a hall of dust and bones. Far below, something enormous turns like a gear.
+acererak.eerie: Kill the flame. Feast or drown. Hoard your breath. Through sand you fall. An army sleeps while all is still.
+
+@ garg | Four-armed gargoyles | gargoyle | main
+n.tense: Four giant gargoyles squat over coin slots of copper, silver, gold and platinum.
+? Pay every pedestal. [cost 20] {wise}
+  n.relief: The coins vanish. The stone wings stay folded.
+? Walk past. {free}
+  ! fight biggargoyle gargoyle
+
+@ cells | Elemental cells | candles | main
+n.tense: A cell of fire, a single red candle, and lava beginning to drip from above.
+? Douse the candle with water. {wise}
+  n.urgent: Darkness. Then a cell filling with water, oysters on the floor.
+  ? Eat an oyster. {bold}
+    n.relief: You gasp awake in a lightless cell. One breath from a hollow bone, and the way opens.
+  ? Hold your breath and search. [con 14]
+    n.relief: You pry loose a shell, and the water drains away to reveal a crawlspace.
+    ~
+    ! hp-10
+? Smash through the wall. [ath 15] {bold}
+  n.triumph: Stone cracks. Subtlety was overrated.
+  ~
+  ! hp-12
+! +cells
+
+@ shag | Shagambi's tomb | terracotta | if=cells main
+n.whisper: Ranks of clay soldiers kneel in perfect silence around a wooden coffin.
+? Move without a sound. [ste 14] {wise}
+  n.relief: Not a grain of pottery crunches.
+  ~
+  n.urgent: A shard crunches underfoot. Dozens of clay heads turn at once.
+  ! fight terracotta terracotta terracotta
+n.tender: Inside rests a polished mandolin. Six shadowy serpents rise from its strings.
+shagambi.calm: Be at peace. I am Shagambi, and I am no enemy of yours.
+? Welcome Shagambi. {god:shagambi}
+  shagambi.firm: We will show these butchers the justice they denied.
+? Refuse her.
+
+@ mirror | Mirror of life trapping | mirror
+n.eerie: Faces drift behind a tall mirror like sleepers under ice.
+? Speak the words Khomara and Blackfire. [if mirrorword] {wise}
+  n.relief: One by one the prisoners stumble free. A grateful champion swears her sword to your cause.
+  ! ally:lukanu xp+150
+? Smash the mirror. {bold}
+  n.urgent: The glass explodes. Not everything inside is grateful.
+  ! fight troll minotaur
+  ! ally:lukanu
+? Avert your eyes. [leave]
+
+@ throne | Throne of bones | bonethrone
+n.grim: A throne of skulls. Across its seat lies a plain iron scepter. Nearby, blind painters daub scenes of your own journey.
+? Take the iron scepter. {+ironscepter}
+  n.sly: Worthless iron. Which, in this place, usually means it matters.
+? Sit on the throne. {bold}
+  n.angry: A dead tyrant's rage floods your veins!
+  ! hp-8 charm:rage
+
+@ napaka | Crypt of the Sun Queen | sarcophagus | if=done:throne
+n.solemn: Queen Napaka, last ruler of Omu, lies beneath a golden sun. In her hands rests a scepter of black adamantine.
+? Swap the iron scepter for hers. [if ironscepter] {clever}
+  n.relief: The swap is perfect. The sun sleeps on.
+  ! item:scepter -ironscepter
+? Lift the scepter. {greedy}
+  n.urgent: The golden sun erupts!
+  ! hp-14 item:scepter
+? Pay respects and leave her be. {kind}
+  n.tender: A dry whisper thanks you, and asks only that you destroy the one who did this.
+  ! charm:vigor
+
+@ maze | Maze of Death | devilface
+n.dread: At the heart of a twisting maze, a crown of black opal gleams on a plinth.
+? Take the Black Opal Crown. {greedy}
+  n.dread: The walls slam shut. Out of a sphere of nothing crawl two hollow-eyed horrors.
+  ! fight bodak bodak
+  ! item:crown gold+300
+? Leave the cursed thing. {wise}
+  ! xp+100
+
+@ unkh | Unkh's tomb | snailstatue | main
+n.wonder: A crystal sarcophagus shifts through every color of the dawn. The key, says the riddle, is in the maze.
+! play maze
+  ! fight minoskel minoskel
+n.relief: The matching key slides home, and the colors settle.
+unkh.think(slow, dithering): Oh. Visitors. Should I come with you? I might. I might not. What do you think? No, don't tell me.
+? Invite Unkh along. {god:unkh}
+  unkh.wry: Very well. I decided that. Entirely on my own.
+? Leave her to ponder.
+  unkh.calm: Yes. Pondering is safest.
+
+@ clock | Grandfather clock | clock
+n.eerie: A grandfather clock ticks in a forgotten room. On its pendulum gleams a pearl-white stone.
+? Stop the pendulum before the hour strikes. [sli 14] {clever}
+  n.wonder: The Navel of the Moon. It feels like a hand pointing home.
+  ! item:navel
+  ~
+  n.dread: The clock strikes once, and a wave of stolen years drags at your bones.
+  ! hp-8 item:navel
+>navelquest
+  ! xp+150
+
+@ key4 | Hexagon skull | keyskull | main
+! fight keyskull wight
+! key+1
+
+@ down | Shaft to the gears | stairs | if=key>=4&done:garg main
+! go level5

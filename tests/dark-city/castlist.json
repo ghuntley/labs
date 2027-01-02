@@ -1,0 +1,1565 @@
+{
+ "john": {
+  "name": "John Murdoch",
+  "age": 30,
+  "minor": false,
+  "sex": "m",
+  "height": 1.83,
+  "build": "average",
+  "alien": false,
+  "voice": "A 30-year-old man with a soft mid-Atlantic accent and a warm, slightly husky medium-low baritone. Intelligent, guarded and searching, with quiet intensity and an undertow of bewilderment",
+  "costumes": {
+   "john": {
+    "age": 30,
+    "minor": false,
+    "height": 1.83,
+    "hair": "m_sidepart #241a15",
+    "wear": [
+     "m_overcoat",
+     "m_trousers",
+     "m_shoes",
+     "m_hands"
+    ]
+   },
+   "john_wet": {
+    "age": 30,
+    "minor": false,
+    "height": 1.83,
+    "hair": "m_damp #1e1612",
+    "wear": [
+     "m_undershirt",
+     "m_trousers",
+     "m_feet"
+    ]
+   },
+   "john_shirt": {
+    "age": 30,
+    "minor": false,
+    "height": 1.83,
+    "hair": "m_rumpled #241a15",
+    "wear": [
+     "m_shirt_rolled",
+     "m_trousers",
+     "m_shoes",
+     "m_forearms"
+    ]
+   },
+   "john_boy": {
+    "age": 9,
+    "minor": true,
+    "height": 1.35,
+    "hair": "k_rumpled #2a1e16",
+    "wear": [
+     "k_shirt",
+     "k_shorts",
+     "k_kneesocks",
+     "k_shoes",
+     "k_arms"
+    ]
+   },
+   "john_teen": {
+    "age": 15,
+    "minor": true,
+    "height": 1.7,
+    "hair": "m_sidepart #241a15",
+    "wear": [
+     "m_jumper",
+     "m_trousers",
+     "m_shoes",
+     "m_hands"
+    ]
+   }
+  }
+ },
+ "emma": {
+  "name": "Emma Murdoch",
+  "age": 28,
+  "minor": false,
+  "sex": "f",
+  "height": 1.68,
+  "build": "average",
+  "alien": false,
+  "voice": "A 28-year-old American woman, a nightclub singer, with a low, velvety, slightly breathy alto. Tender, melancholy and sincere, with a 1940s elegance",
+  "costumes": {
+   "emma": {
+    "age": 28,
+    "minor": false,
+    "height": 1.68,
+    "hair": "f_fingerwave #2a1c16",
+    "wear": [
+     "f_coat",
+     "f_legs",
+     "f_pumps",
+     "f_hands"
+    ]
+   },
+   "emma_gown": {
+    "age": 28,
+    "minor": false,
+    "height": 1.68,
+    "hair": "f_fingerwave #2a1c16",
+    "wear": [
+     "f_gown",
+     "f_pumps",
+     "f_earrings"
+    ]
+   },
+   "emma_robe": {
+    "age": 28,
+    "minor": false,
+    "height": 1.68,
+    "hair": "f_fingerwave #2a1c16",
+    "wear": [
+     "f_robe",
+     "f_barelegs",
+     "f_flats",
+     "f_hands"
+    ]
+   },
+   "emma_young": {
+    "age": 24,
+    "minor": false,
+    "height": 1.68,
+    "hair": "f_fingerwave #2a1c16",
+    "wear": [
+     "f_frock",
+     "f_legs",
+     "f_pumps",
+     "f_arms"
+    ]
+   },
+   "anna": {
+    "age": 28,
+    "minor": false,
+    "height": 1.68,
+    "hair": "f_fingerwave #3e281c",
+    "wear": [
+     "f_plaincoat",
+     "f_legs",
+     "f_pumps",
+     "f_hands",
+     "f_fedora"
+    ]
+   }
+  }
+ },
+ "bumstead": {
+  "name": "Inspector Bumstead",
+  "age": 48,
+  "minor": false,
+  "sex": "m",
+  "height": 1.85,
+  "build": "average",
+  "alien": false,
+  "voice": "A 48-year-old American police inspector with a dry, gravelly, measured baritone. Weary, precise and quietly observant, speaking slowly with understated irony",
+  "costumes": {
+   "bumstead": {
+    "age": 48,
+    "minor": false,
+    "height": 1.85,
+    "hair": "m_thinning #8a8580",
+    "wear": [
+     "m_trench",
+     "m_trousers",
+     "m_shoes",
+     "m_hands",
+     "m_fedora",
+     "m_specs"
+    ]
+   },
+   "bumstead_home": {
+    "age": 48,
+    "minor": false,
+    "height": 1.85,
+    "hair": "m_thinning #8a8580",
+    "wear": [
+     "m_waistcoat_rolled",
+     "m_trousers",
+     "m_shoes",
+     "m_forearms",
+     "m_specs"
+    ]
+   }
+  }
+ },
+ "schreber": {
+  "name": "Dr. Schreber",
+  "age": 40,
+  "minor": false,
+  "sex": "m",
+  "height": 1.74,
+  "build": "slight",
+  "alien": false,
+  "voice": "A 40-year-old man with a faint, unplaceable European accent and a breathy, reedy, slightly strained tenor. Nervous, obsequious and precise, speaking in careful halting phrases with a wheeze underneath",
+  "costumes": {
+   "schreber": {
+    "age": 40,
+    "minor": false,
+    "height": 1.74,
+    "hair": "m_thinning #8a7454",
+    "wear": [
+     "m_suit_worn",
+     "m_trousers_worn",
+     "m_shoes",
+     "m_hands",
+     "m_rounds"
+    ]
+   },
+   "schreber_swim": {
+    "age": 40,
+    "minor": false,
+    "height": 1.74,
+    "hair": "m_thinning #8a7454",
+    "wear": [
+     "m_swimsuit",
+     "m_feet",
+     "m_rounds"
+    ]
+   },
+   "schreber_cage": {
+    "age": 40,
+    "minor": false,
+    "height": 1.74,
+    "hair": "m_thinning #8a7454",
+    "wear": [
+     "m_suit_worn",
+     "m_trousers_worn",
+     "m_shoes",
+     "m_hands",
+     "m_rounds",
+     "m_cage"
+    ]
+   },
+   "schreber_vendor": {
+    "age": 40,
+    "minor": false,
+    "height": 1.74,
+    "hair": "m_thinning #8a7454",
+    "wear": [
+     "m_soda",
+     "m_trousers",
+     "m_shoes",
+     "m_hands",
+     "m_sodahat",
+     "m_rounds"
+    ]
+   },
+   "schreber_post": {
+    "age": 40,
+    "minor": false,
+    "height": 1.74,
+    "hair": "m_thinning #8a7454",
+    "wear": [
+     "m_postman",
+     "m_trousers",
+     "m_shoes",
+     "m_hands",
+     "m_cap",
+     "m_rounds"
+    ]
+   },
+   "schreber_teacher": {
+    "age": 40,
+    "minor": false,
+    "height": 1.74,
+    "hair": "m_thinning #8a7454",
+    "wear": [
+     "m_tweed",
+     "m_trousers",
+     "m_shoes",
+     "m_hands",
+     "m_rounds"
+    ]
+   },
+   "schreber_fire": {
+    "age": 40,
+    "minor": false,
+    "height": 1.74,
+    "hair": "m_thinning #8a7454",
+    "wear": [
+     "m_fireman",
+     "m_breeches",
+     "m_boots",
+     "m_hands",
+     "m_firehat",
+     "m_rounds"
+    ]
+   },
+   "schreber_waiter": {
+    "age": 40,
+    "minor": false,
+    "height": 1.74,
+    "hair": "m_thinning #8a7454",
+    "wear": [
+     "m_whitejacket",
+     "m_trousers",
+     "m_shoes",
+     "m_hands",
+     "m_rounds"
+    ]
+   }
+  }
+ },
+ "hand": {
+  "name": "Mr. Hand",
+  "age": 50,
+  "minor": false,
+  "sex": "m",
+  "height": 1.86,
+  "build": "slight",
+  "alien": true,
+  "voice": "A gaunt 50-year-old man with a thin, nasal, high-pitched and sibilant voice, an odd clipped accent. Eerie, polite and insinuating, drawing out words with unsettling curiosity",
+  "costumes": {
+   "hand": {
+    "age": 50,
+    "minor": false,
+    "height": 1.86,
+    "hair": "none",
+    "wear": [
+     "m_carapace",
+     "m_trousers",
+     "m_shoes",
+     "m_gloves",
+     "m_widehat"
+    ]
+   },
+   "hand_bare": {
+    "age": 50,
+    "minor": false,
+    "height": 1.86,
+    "hair": "none",
+    "wear": [
+     "m_carapace",
+     "m_trousers",
+     "m_shoes",
+     "m_gloves"
+    ]
+   }
+  }
+ },
+ "book": {
+  "name": "Mr. Book",
+  "age": 70,
+  "minor": false,
+  "sex": "m",
+  "height": 1.78,
+  "build": "average",
+  "alien": true,
+  "voice": "A 70-year-old man with a deep, resonant, cultured English bass-baritone. Imperious, cold and unhurried, every word weighed with ancient authority",
+  "costumes": {
+   "book": {
+    "age": 70,
+    "minor": false,
+    "height": 1.78,
+    "hair": "none",
+    "wear": [
+     "m_bookrobe",
+     "m_trousers",
+     "m_shoes",
+     "m_gloves"
+    ]
+   }
+  }
+ },
+ "wall": {
+  "name": "Mr. Wall",
+  "age": 45,
+  "minor": false,
+  "sex": "m",
+  "height": 1.84,
+  "build": "heavy",
+  "alien": true,
+  "voice": "A 45-year-old man with a flat, hollow, guttural low voice. Stiff, mechanical and faintly menacing, speaking in clipped formal phrases",
+  "costumes": {
+   "wall": {
+    "age": 45,
+    "minor": false,
+    "height": 1.84,
+    "hair": "none",
+    "wear": [
+     "m_carapace3",
+     "m_trousers",
+     "m_shoes",
+     "m_gloves",
+     "m_widehat"
+    ]
+   }
+  }
+ },
+ "quick": {
+  "name": "Mr. Quick",
+  "age": 55,
+  "minor": false,
+  "sex": "m",
+  "height": 1.8,
+  "build": "slight",
+  "alien": true,
+  "voice": "A 55-year-old man with a dry, papery, whispering mid-pitched voice. Formal, anxious and alien, with an odd stilted cadence",
+  "costumes": {
+   "quick": {
+    "age": 55,
+    "minor": false,
+    "height": 1.8,
+    "hair": "none",
+    "wear": [
+     "m_carapace2",
+     "m_trousers",
+     "m_shoes",
+     "m_gloves",
+     "m_widehat2"
+    ]
+   }
+  }
+ },
+ "sleep": {
+  "name": "Mr. Sleep",
+  "age": 10,
+  "minor": true,
+  "sex": "m",
+  "height": 1.25,
+  "build": "average",
+  "alien": true,
+  "voice": "A 10-year-old child with a thin, eerie, high and breathy voice, cold and unsettling, like a creepy child in a ghost story",
+  "costumes": {
+   "sleep": {
+    "age": 10,
+    "minor": true,
+    "height": 1.25,
+    "hair": "none",
+    "wear": [
+     "k_carapace",
+     "k_trousers",
+     "k_shoes",
+     "k_gloves",
+     "k_widehat"
+    ]
+   }
+  }
+ },
+ "stranger": {
+  "name": "Stranger",
+  "age": 55,
+  "minor": false,
+  "sex": "m",
+  "height": 1.82,
+  "build": "average",
+  "alien": true,
+  "voice": "A 55-year-old man with a dry, papery, whispering mid-pitched voice. Formal, anxious and alien, with an odd stilted cadence",
+  "costumes": {
+   "stranger": {
+    "age": 55,
+    "minor": false,
+    "height": 1.82,
+    "hair": "none",
+    "wear": [
+     "m_carapace2",
+     "m_trousers",
+     "m_shoes",
+     "m_gloves",
+     "m_widehat"
+    ]
+   }
+  }
+ },
+ "stranger2": {
+  "name": "Stranger",
+  "age": 45,
+  "minor": false,
+  "sex": "m",
+  "height": 1.78,
+  "build": "average",
+  "alien": true,
+  "voice": "A 45-year-old man with a flat, hollow, guttural low voice. Stiff, mechanical and faintly menacing, speaking in clipped formal phrases",
+  "costumes": {
+   "stranger2": {
+    "age": 45,
+    "minor": false,
+    "height": 1.78,
+    "hair": "none",
+    "wear": [
+     "m_carapace2",
+     "m_trousers",
+     "m_shoes",
+     "m_gloves"
+    ]
+   }
+  }
+ },
+ "stranger3": {
+  "name": "Stranger",
+  "age": 55,
+  "minor": false,
+  "sex": "m",
+  "height": 1.88,
+  "build": "slight",
+  "alien": true,
+  "voice": "A 55-year-old man with a dry, papery, whispering mid-pitched voice. Formal, anxious and alien, with an odd stilted cadence",
+  "costumes": {
+   "stranger3": {
+    "age": 55,
+    "minor": false,
+    "height": 1.88,
+    "hair": "none",
+    "wear": [
+     "m_carapace2",
+     "m_trousers",
+     "m_shoes",
+     "m_gloves",
+     "m_widehat2"
+    ]
+   }
+  }
+ },
+ "walenski": {
+  "name": "Eddie Walenski",
+  "age": 45,
+  "minor": false,
+  "sex": "m",
+  "height": 1.8,
+  "build": "average",
+  "alien": false,
+  "voice": "A 45-year-old American ex-cop with a hoarse, cracked, ragged voice. Exhausted, paranoid and frantic, swinging between muttering and sudden outbursts",
+  "costumes": {
+   "walenski": {
+    "age": 45,
+    "minor": false,
+    "height": 1.8,
+    "hair": "m_wild #3a2c22",
+    "wear": [
+     "m_shirt_wild",
+     "m_trousers_worn",
+     "m_shoes",
+     "m_forearms"
+    ]
+   }
+  }
+ },
+ "kate": {
+  "name": "Kate Walenski",
+  "age": 45,
+  "minor": false,
+  "sex": "f",
+  "height": 1.64,
+  "build": "average",
+  "alien": false,
+  "voice": "A 45-year-old American woman with a tired, fragile, trembling mid-pitched voice. Worried and worn down",
+  "costumes": {
+   "kate": {
+    "age": 45,
+    "minor": false,
+    "height": 1.64,
+    "hair": "f_loose #4a3222",
+    "wear": [
+     "f_cardigan",
+     "f_legs",
+     "f_flats",
+     "f_hands"
+    ]
+   }
+  }
+ },
+ "karl": {
+  "name": "Uncle Karl",
+  "age": 72,
+  "minor": false,
+  "sex": "m",
+  "height": 1.68,
+  "build": "heavy",
+  "alien": false,
+  "voice": "A 72-year-old man with a gravelly, jovial, slightly wheezy voice and a vague old-world accent. Warm, blustery and forgetful, fond of a chuckle",
+  "costumes": {
+   "karl": {
+    "age": 72,
+    "minor": false,
+    "height": 1.68,
+    "hair": "m_bald #b8b4ac",
+    "wear": [
+     "m_dressinggown",
+     "m_trousers_stripe",
+     "m_shoes",
+     "m_hands",
+     "m_specs"
+    ]
+   },
+   "karl_young": {
+    "age": 50,
+    "minor": false,
+    "height": 1.7,
+    "hair": "m_sidepart #6a4a30",
+    "wear": [
+     "m_cardigan",
+     "m_trousers",
+     "m_shoes",
+     "m_hands"
+    ]
+   }
+  }
+ },
+ "may": {
+  "name": "May",
+  "age": 27,
+  "minor": false,
+  "sex": "f",
+  "height": 1.68,
+  "build": "average",
+  "alien": false,
+  "voice": "A 27-year-old American woman with a bright, brassy, slightly smoky voice. Flirtatious, streetwise and teasing, with a hidden softness",
+  "costumes": {
+   "may": {
+    "age": 27,
+    "minor": false,
+    "height": 1.68,
+    "hair": "f_set #b08c58",
+    "wear": [
+     "f_dress",
+     "f_legs",
+     "f_pumps",
+     "f_forearms",
+     "f_earrings"
+    ]
+   },
+   "may_robe": {
+    "age": 27,
+    "minor": false,
+    "height": 1.68,
+    "hair": "f_set #b08c58",
+    "wear": [
+     "f_robe2",
+     "f_barelegs",
+     "f_flats",
+     "f_hands"
+    ]
+   }
+  }
+ },
+ "girl": {
+  "name": "Girl",
+  "age": 7,
+  "minor": true,
+  "sex": "f",
+  "height": 1.15,
+  "build": "average",
+  "alien": false,
+  "voice": "",
+  "costumes": {
+   "girl": {
+    "age": 7,
+    "minor": true,
+    "height": 1.15,
+    "hair": "k_bob #8a6a40",
+    "wear": [
+     "k_nightgown",
+     "k_socks",
+     "k_flats",
+     "k_hands"
+    ]
+   }
+  }
+ },
+ "husselbeck": {
+  "name": "Husselbeck",
+  "age": 26,
+  "minor": false,
+  "sex": "m",
+  "height": 1.78,
+  "build": "average",
+  "alien": false,
+  "voice": "A 26-year-old American rookie policeman with a clear, eager, slightly nasal tenor. Earnest, chatty and a little nervous around his superiors",
+  "costumes": {
+   "husselbeck": {
+    "age": 26,
+    "minor": false,
+    "height": 1.78,
+    "hair": "m_neat #5a3c26",
+    "wear": [
+     "m_raincoat",
+     "m_trousers",
+     "m_shoes",
+     "m_hands",
+     "m_fedora2"
+    ]
+   }
+  }
+ },
+ "chief": {
+  "name": "Chief Inspector",
+  "age": 55,
+  "minor": false,
+  "sex": "m",
+  "height": 1.74,
+  "build": "heavy",
+  "alien": false,
+  "voice": "A 55-year-old American police chief with a loud, gruff, barking voice. Blustering, impatient and self-important",
+  "costumes": {
+   "chief": {
+    "age": 55,
+    "minor": false,
+    "height": 1.74,
+    "hair": "m_thinning #6a665f",
+    "wear": [
+     "m_chesterfield",
+     "m_trousers_pin",
+     "m_shoes",
+     "m_hands",
+     "m_homburg"
+    ]
+   }
+  }
+ },
+ "clerk": {
+  "name": "Desk clerk",
+  "age": 50,
+  "minor": false,
+  "sex": "m",
+  "height": 1.72,
+  "build": "average",
+  "alien": false,
+  "voice": "A 50-year-old American hotel clerk with a nasal, whiny, fast-talking New York voice. Petty, irritable and officious",
+  "costumes": {
+   "clerk": {
+    "age": 50,
+    "minor": false,
+    "height": 1.72,
+    "hair": "m_bald #3a302a",
+    "wear": [
+     "m_waistcoat",
+     "m_trousers",
+     "m_shoes",
+     "m_hands"
+    ]
+   }
+  }
+ },
+ "clerk2": {
+  "name": "Desk clerk",
+  "age": 45,
+  "minor": false,
+  "sex": "m",
+  "height": 1.8,
+  "build": "slight",
+  "alien": false,
+  "voice": "A 45-year-old African American man with a rich, smooth, medium-deep voice. Brisk and matter-of-fact, a little put upon",
+  "costumes": {
+   "clerk2": {
+    "age": 45,
+    "minor": false,
+    "height": 1.8,
+    "hair": "m_slicked #1e1814",
+    "wear": [
+     "m_suit3",
+     "m_trousers",
+     "m_shoes",
+     "m_hands"
+    ]
+   }
+  }
+ },
+ "newsvendor": {
+  "name": "Newsvendor",
+  "age": 55,
+  "minor": false,
+  "sex": "m",
+  "height": 1.72,
+  "build": "average",
+  "alien": false,
+  "voice": "A 50-year-old American hotel clerk with a nasal, whiny, fast-talking New York voice. Petty, irritable and officious",
+  "costumes": {
+   "newsvendor": {
+    "age": 55,
+    "minor": false,
+    "height": 1.72,
+    "hair": "m_bald #3a302a",
+    "wear": [
+     "m_workjacket",
+     "m_trousers_worn",
+     "m_shoes",
+     "m_hands",
+     "m_flatcap"
+    ]
+   }
+  }
+ },
+ "cop": {
+  "name": "Officer",
+  "age": 40,
+  "minor": false,
+  "sex": "m",
+  "height": 1.82,
+  "build": "average",
+  "alien": false,
+  "voice": "A 40-year-old American beat cop with a thick, tough, gravelly New York accent. Cocky, suspicious and slow-witted",
+  "costumes": {
+   "cop": {
+    "age": 40,
+    "minor": false,
+    "height": 1.82,
+    "hair": "m_crop #4a3424",
+    "wear": [
+     "m_police",
+     "m_trousers",
+     "m_shoes",
+     "m_hands",
+     "m_policecap"
+    ]
+   }
+  }
+ },
+ "cop2": {
+  "name": "Officer",
+  "age": 35,
+  "minor": false,
+  "sex": "m",
+  "height": 1.78,
+  "build": "average",
+  "alien": false,
+  "voice": "A 35-year-old ordinary American man with a plain, friendly, mid-pitched voice",
+  "costumes": {
+   "cop2": {
+    "age": 35,
+    "minor": false,
+    "height": 1.78,
+    "hair": "m_crop #141010",
+    "wear": [
+     "m_police",
+     "m_trousers",
+     "m_shoes",
+     "m_hands",
+     "m_policecap"
+    ]
+   }
+  }
+ },
+ "cabbie": {
+  "name": "Cabbie",
+  "age": 50,
+  "minor": false,
+  "sex": "m",
+  "height": 1.76,
+  "build": "heavy",
+  "alien": false,
+  "voice": "A 50-year-old American cab driver with a friendly, raspy, chatty Brooklyn voice. Easygoing and folksy",
+  "costumes": {
+   "cabbie": {
+    "age": 50,
+    "minor": false,
+    "height": 1.76,
+    "hair": "m_crop #4a4038",
+    "wear": [
+     "m_leatherjacket",
+     "m_trousers_worn",
+     "m_shoes",
+     "m_hands",
+     "m_cap"
+    ]
+   }
+  }
+ },
+ "waitress": {
+  "name": "Waitress",
+  "age": 35,
+  "minor": false,
+  "sex": "f",
+  "height": 1.66,
+  "build": "average",
+  "alien": false,
+  "voice": "A 35-year-old American woman with a casual, smoky, friendly working-class voice",
+  "costumes": {
+   "waitress": {
+    "age": 35,
+    "minor": false,
+    "height": 1.66,
+    "hair": "f_chignon #7a3a20",
+    "wear": [
+     "f_waitress",
+     "f_legs",
+     "f_pumps",
+     "f_arms",
+     "f_maidcap"
+    ]
+   }
+  }
+ },
+ "jeremy": {
+  "name": "Mr. Goodwin",
+  "age": 40,
+  "minor": false,
+  "sex": "m",
+  "height": 1.78,
+  "build": "average",
+  "alien": false,
+  "voice": "A 40-year-old American working man with a plain, grumbling, nasal mid-range voice",
+  "costumes": {
+   "jeremy": {
+    "age": 40,
+    "minor": false,
+    "height": 1.78,
+    "hair": "m_rumpled #3e2c20",
+    "wear": [
+     "m_shirt_braces",
+     "m_trousers_worn",
+     "m_shoes",
+     "m_forearms"
+    ]
+   },
+   "jeremy_rich": {
+    "age": 40,
+    "minor": false,
+    "height": 1.78,
+    "hair": "m_slicked #3e2c20",
+    "wear": [
+     "m_tux",
+     "m_trousers",
+     "m_shoes",
+     "m_hands"
+    ]
+   }
+  }
+ },
+ "sylvia": {
+  "name": "Mrs. Goodwin",
+  "age": 38,
+  "minor": false,
+  "sex": "f",
+  "height": 1.65,
+  "build": "average",
+  "alien": false,
+  "voice": "A 38-year-old American housewife with a sharp, tired, mid-pitched voice",
+  "costumes": {
+   "sylvia": {
+    "age": 38,
+    "minor": false,
+    "height": 1.65,
+    "hair": "f_bun #5a3a26",
+    "wear": [
+     "f_house",
+     "f_legs",
+     "f_flats",
+     "f_forearms"
+    ]
+   },
+   "sylvia_rich": {
+    "age": 38,
+    "minor": false,
+    "height": 1.65,
+    "hair": "f_updo #5a3a26",
+    "wear": [
+     "f_gown2",
+     "f_pumps",
+     "f_earrings"
+    ]
+   }
+  }
+ },
+ "jane": {
+  "name": "Jane",
+  "age": 10,
+  "minor": true,
+  "sex": "f",
+  "height": 1.4,
+  "build": "average",
+  "alien": false,
+  "voice": "",
+  "costumes": {
+   "jane": {
+    "age": 10,
+    "minor": true,
+    "height": 1.4,
+    "hair": "k_tail #5a3a26",
+    "wear": [
+     "k_pinafore",
+     "k_kneesocks",
+     "k_flats",
+     "k_hands"
+    ]
+   },
+   "jane_rich": {
+    "age": 10,
+    "minor": true,
+    "height": 1.4,
+    "hair": "k_bob #5a3a26",
+    "wear": [
+     "k_party",
+     "k_socks",
+     "k_flats",
+     "k_arms",
+     "k_bow"
+    ]
+   }
+  }
+ },
+ "matthew": {
+  "name": "Matthew",
+  "age": 9,
+  "minor": true,
+  "sex": "m",
+  "height": 1.2,
+  "build": "average",
+  "alien": false,
+  "voice": "",
+  "costumes": {
+   "matthew": {
+    "age": 9,
+    "minor": true,
+    "height": 1.2,
+    "hair": "k_boyish #4a3020",
+    "wear": [
+     "k_jumper",
+     "k_shorts",
+     "k_kneesocks",
+     "k_shoes",
+     "k_hands"
+    ]
+   },
+   "matthew_rich": {
+    "age": 9,
+    "minor": true,
+    "height": 1.2,
+    "hair": "k_neat #4a3020",
+    "wear": [
+     "k_blazer",
+     "k_shorts",
+     "k_kneesocks",
+     "k_shoes",
+     "k_hands"
+    ]
+   }
+  }
+ },
+ "mother": {
+  "name": "Mother",
+  "age": 35,
+  "minor": false,
+  "sex": "f",
+  "height": 1.66,
+  "build": "average",
+  "alien": false,
+  "voice": "A 32-year-old ordinary American woman with a clear, warm, mid-pitched voice",
+  "costumes": {
+   "mother": {
+    "age": 35,
+    "minor": false,
+    "height": 1.66,
+    "hair": "f_pageboy #3a261a",
+    "wear": [
+     "f_blouse",
+     "f_legs",
+     "f_pumps",
+     "f_arms"
+    ]
+   }
+  }
+ },
+ "father": {
+  "name": "Father",
+  "age": 38,
+  "minor": false,
+  "sex": "m",
+  "height": 1.82,
+  "build": "average",
+  "alien": false,
+  "voice": "A 35-year-old ordinary American man with a plain, friendly, mid-pitched voice",
+  "costumes": {
+   "father": {
+    "age": 38,
+    "minor": false,
+    "height": 1.82,
+    "hair": "m_sidepart #2a1e16",
+    "wear": [
+     "m_jumper_plain",
+     "m_trousers",
+     "m_shoes",
+     "m_hands"
+    ]
+   }
+  }
+ },
+ "victim": {
+  "name": "",
+  "age": 40,
+  "minor": false,
+  "sex": "f",
+  "height": 1.66,
+  "build": "average",
+  "alien": false,
+  "voice": "",
+  "costumes": {
+   "victim": {
+    "age": 40,
+    "minor": false,
+    "height": 1.66,
+    "hair": "f_pageboy #2a1c16",
+    "wear": [
+     "f_daydress",
+     "f_legs",
+     "f_pumps",
+     "f_hands"
+    ]
+   }
+  }
+ },
+ "musician": {
+  "name": "Musician",
+  "age": 35,
+  "minor": false,
+  "sex": "m",
+  "height": 1.8,
+  "build": "average",
+  "alien": false,
+  "voice": "A 35-year-old ordinary American man with a plain, friendly, mid-pitched voice",
+  "costumes": {
+   "musician": {
+    "age": 35,
+    "minor": false,
+    "height": 1.8,
+    "hair": "m_crop #141010",
+    "wear": [
+     "m_tux",
+     "m_trousers",
+     "m_shoes",
+     "m_hands"
+    ]
+   }
+  }
+ },
+ "sweeper": {
+  "name": "Sweeper",
+  "age": 35,
+  "minor": false,
+  "sex": "m",
+  "height": 1.75,
+  "build": "average",
+  "alien": false,
+  "voice": "A 35-year-old ordinary American man with a plain, friendly, mid-pitched voice",
+  "costumes": {
+   "sweeper": {
+    "age": 35,
+    "minor": false,
+    "height": 1.75,
+    "hair": "m_bald #8a8680",
+    "wear": [
+     "m_overalls",
+     "m_trousers_work",
+     "m_shoes",
+     "m_forearms",
+     "m_flatcap"
+    ]
+   }
+  }
+ },
+ "man": {
+  "name": "Passer-by",
+  "age": 35,
+  "minor": false,
+  "sex": "m",
+  "height": 1.78,
+  "build": "average",
+  "alien": false,
+  "voice": "A 35-year-old ordinary American man with a plain, friendly, mid-pitched voice",
+  "costumes": {
+   "man": {
+    "age": 35,
+    "minor": false,
+    "height": 1.78,
+    "hair": "m_neat #2e221a",
+    "wear": [
+     "m_chesterfield",
+     "m_trousers",
+     "m_shoes",
+     "m_hands",
+     "m_fedora"
+    ]
+   }
+  }
+ },
+ "man2": {
+  "name": "Passer-by",
+  "age": 50,
+  "minor": false,
+  "sex": "m",
+  "height": 1.8,
+  "build": "heavy",
+  "alien": false,
+  "voice": "A 50-year-old American cab driver with a friendly, raspy, chatty Brooklyn voice. Easygoing and folksy",
+  "costumes": {
+   "man2": {
+    "age": 50,
+    "minor": false,
+    "height": 1.8,
+    "hair": "m_crop #4a3020",
+    "wear": [
+     "m_suit",
+     "m_trousers",
+     "m_shoes",
+     "m_hands"
+    ]
+   }
+  }
+ },
+ "man3": {
+  "name": "Passer-by",
+  "age": 40,
+  "minor": false,
+  "sex": "m",
+  "height": 1.76,
+  "build": "average",
+  "alien": false,
+  "voice": "A 40-year-old American beat cop with a thick, tough, gravelly New York accent. Cocky, suspicious and slow-witted",
+  "costumes": {
+   "man3": {
+    "age": 40,
+    "minor": false,
+    "height": 1.76,
+    "hair": "m_slicked #1a1410",
+    "wear": [
+     "m_suit_db",
+     "m_trousers_pin",
+     "m_shoes",
+     "m_hands",
+     "m_fedora2"
+    ]
+   }
+  }
+ },
+ "woman": {
+  "name": "Passer-by",
+  "age": 32,
+  "minor": false,
+  "sex": "f",
+  "height": 1.66,
+  "build": "average",
+  "alien": false,
+  "voice": "A 32-year-old ordinary American woman with a clear, warm, mid-pitched voice",
+  "costumes": {
+   "woman": {
+    "age": 32,
+    "minor": false,
+    "height": 1.66,
+    "hair": "f_set #6a2e1a",
+    "wear": [
+     "f_suit",
+     "f_legs",
+     "f_pumps",
+     "f_gloves",
+     "f_pillbox"
+    ]
+   }
+  }
+ },
+ "woman2": {
+  "name": "Passer-by",
+  "age": 45,
+  "minor": false,
+  "sex": "f",
+  "height": 1.64,
+  "build": "heavy",
+  "alien": false,
+  "voice": "A 45-year-old American woman with a tired, fragile, trembling mid-pitched voice. Worried and worn down",
+  "costumes": {
+   "woman2": {
+    "age": 45,
+    "minor": false,
+    "height": 1.64,
+    "hair": "f_bun #3a2a20",
+    "wear": [
+     "f_swingcoat",
+     "f_legs",
+     "f_flats",
+     "f_hands",
+     "f_cloche"
+    ]
+   }
+  }
+ },
+ "woman3": {
+  "name": "Passer-by",
+  "age": 35,
+  "minor": false,
+  "sex": "f",
+  "height": 1.68,
+  "build": "average",
+  "alien": false,
+  "voice": "A 35-year-old American woman with a casual, smoky, friendly working-class voice",
+  "costumes": {
+   "woman3": {
+    "age": 35,
+    "minor": false,
+    "height": 1.68,
+    "hair": "f_chignon #1a1210",
+    "wear": [
+     "f_evening",
+     "f_pumps",
+     "f_hands",
+     "f_earrings"
+    ]
+   }
+  }
+ },
+ "bather": {
+  "name": "Bather",
+  "age": 35,
+  "minor": false,
+  "sex": "m",
+  "height": 1.78,
+  "build": "heavy",
+  "alien": false,
+  "voice": "A 35-year-old ordinary American man with a plain, friendly, mid-pitched voice",
+  "costumes": {
+   "bather": {
+    "age": 35,
+    "minor": false,
+    "height": 1.78,
+    "hair": "m_bald #5a4a3a",
+    "wear": [
+     "m_bathrobe",
+     "m_shins"
+    ]
+   }
+  }
+ },
+ "stray": {
+  "name": "Stray",
+  "age": 35,
+  "minor": false,
+  "sex": "m",
+  "height": 1.8,
+  "build": "average",
+  "alien": false,
+  "voice": "A 35-year-old ordinary American man with a plain, friendly, mid-pitched voice",
+  "costumes": {
+   "stray": {
+    "age": 35,
+    "minor": false,
+    "height": 1.8,
+    "hair": "m_rumpled #3a2a1e",
+    "wear": [
+     "m_ulster",
+     "m_trousers",
+     "m_shoes",
+     "m_hands",
+     "m_fedora"
+    ]
+   }
+  }
+ },
+ "stray2": {
+  "name": "Stray",
+  "age": 32,
+  "minor": false,
+  "sex": "f",
+  "height": 1.68,
+  "build": "average",
+  "alien": false,
+  "voice": "A 32-year-old ordinary American woman with a clear, warm, mid-pitched voice",
+  "costumes": {
+   "stray2": {
+    "age": 32,
+    "minor": false,
+    "height": 1.68,
+    "hair": "f_flowing #4a2c1c",
+    "wear": [
+     "f_furcoat",
+     "f_legs",
+     "f_pumps",
+     "f_hands",
+     "f_beret"
+    ]
+   }
+  }
+ },
+ "folk1": {
+  "name": "folk1",
+  "age": 40,
+  "minor": false,
+  "sex": "m",
+  "height": 1.74,
+  "build": "average",
+  "alien": false,
+  "voice": "",
+  "costumes": {
+   "folk1": {
+    "age": 40,
+    "minor": false,
+    "height": 1.74,
+    "hair": "m_neat #15110e",
+    "wear": [
+     "m_raincoat",
+     "m_trousers",
+     "m_shoes",
+     "m_hands"
+    ]
+   }
+  }
+ },
+ "folk2": {
+  "name": "folk2",
+  "age": 40,
+  "minor": false,
+  "sex": "m",
+  "height": 1.72,
+  "build": "heavy",
+  "alien": false,
+  "voice": "",
+  "costumes": {
+   "folk2": {
+    "age": 40,
+    "minor": false,
+    "height": 1.72,
+    "hair": "m_thinning #9a968e",
+    "wear": [
+     "m_ulster",
+     "m_trousers",
+     "m_shoes",
+     "m_hands",
+     "m_bowler"
+    ]
+   }
+  }
+ },
+ "folk3": {
+  "name": "folk3",
+  "age": 40,
+  "minor": false,
+  "sex": "f",
+  "height": 1.66,
+  "build": "average",
+  "alien": false,
+  "voice": "",
+  "costumes": {
+   "folk3": {
+    "age": 40,
+    "minor": false,
+    "height": 1.66,
+    "hair": "f_curls #a88a58",
+    "wear": [
+     "f_dots",
+     "f_legs",
+     "f_pumps",
+     "f_arms",
+     "f_ladyhat"
+    ]
+   }
+  }
+ },
+ "folk4": {
+  "name": "folk4",
+  "age": 40,
+  "minor": false,
+  "sex": "m",
+  "height": 1.8,
+  "build": "average",
+  "alien": false,
+  "voice": "",
+  "costumes": {
+   "folk4": {
+    "age": 40,
+    "minor": false,
+    "height": 1.8,
+    "hair": "m_slicked #1a1410",
+    "wear": [
+     "m_suit",
+     "m_trousers",
+     "m_shoes",
+     "m_hands"
+    ]
+   }
+  }
+ },
+ "folk5": {
+  "name": "folk5",
+  "age": 40,
+  "minor": false,
+  "sex": "f",
+  "height": 1.65,
+  "build": "average",
+  "alien": false,
+  "voice": "",
+  "costumes": {
+   "folk5": {
+    "age": 40,
+    "minor": false,
+    "height": 1.65,
+    "hair": "f_set #6a2e1a",
+    "wear": [
+     "f_daydress",
+     "f_legs",
+     "f_pumps",
+     "f_hands"
+    ]
+   }
+  }
+ },
+ "folk6": {
+  "name": "folk6",
+  "age": 40,
+  "minor": false,
+  "sex": "m",
+  "height": 1.77,
+  "build": "heavy",
+  "alien": false,
+  "voice": "",
+  "costumes": {
+   "folk6": {
+    "age": 40,
+    "minor": false,
+    "height": 1.77,
+    "hair": "m_crop #4a3020",
+    "wear": [
+     "m_mackinaw",
+     "m_trousers_work",
+     "m_shoes",
+     "m_hands",
+     "m_newsboy"
+    ]
+   }
+  }
+ },
+ "folk7": {
+  "name": "folk7",
+  "age": 40,
+  "minor": false,
+  "sex": "m",
+  "height": 1.8,
+  "build": "average",
+  "alien": false,
+  "voice": "",
+  "costumes": {
+   "folk7": {
+    "age": 40,
+    "minor": false,
+    "height": 1.8,
+    "hair": "m_crop #141010",
+    "wear": [
+     "m_suit3",
+     "m_trousers",
+     "m_shoes",
+     "m_hands",
+     "m_fedora"
+    ]
+   }
+  }
+ },
+ "folk8": {
+  "name": "folk8",
+  "age": 40,
+  "minor": false,
+  "sex": "f",
+  "height": 1.67,
+  "build": "average",
+  "alien": false,
+  "voice": "",
+  "costumes": {
+   "folk8": {
+    "age": 40,
+    "minor": false,
+    "height": 1.67,
+    "hair": "f_updo #3a261a",
+    "wear": [
+     "f_furcoat",
+     "f_legs",
+     "f_pumps",
+     "f_gloves"
+    ]
+   }
+  }
+ }
+}

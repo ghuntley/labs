@@ -1,9 +1,10 @@
 // Turns a layout into a lit three.js scene.
 import * as THREE from './three.js';
-import { model, instance, Batch } from './kit.js';
-import { material, useMaterial, U, noiseTexture } from './materials.js';
+import { model, instance, Batch, addShape } from './kit.js';
+import { material, useMaterial, U, noiseTexture, shaped } from './materials.js';
 import { terrain, water, grass } from './ground.js';
 import { pack } from './assets.js';
+import { dress, windows, beam } from './dressing.js';
 import { setRelief, RELIEF } from '../world.js';
 import { lookFor } from '../looks.js';
 import { rng } from '../util.js';
@@ -21,6 +22,7 @@ function prim(it) {
   const c = new THREE.Color(it.tint ?? 0xffffff), col = new Float32Array(uv.count * 4);
   for (let i = 0; i < uv.count; i++) col.set([c.r, c.g, c.b, 1], i * 4);
   g.setAttribute('color', new THREE.BufferAttribute(col, 4));
+  if (shaped(it.m)) addShape(g, it.m, g.attributes.position.array, n.array, uv.array, g.index.array, { ground: false, foot: it.w > 100 ? -50 : -it.h / 2 });
   return g;
 }
 
@@ -69,23 +71,26 @@ export function chasm(strips) {
 }
 
 // An open pit in the ice, deep enough to hold someone. The terrain is cut away above it.
-export function pit(x, y, z, rx, rz, depth = 14) {
-  const g = new THREE.CylinderGeometry(1, 0.6, 1, 96, 14, true).translate(0, -0.5, 0), p = g.attributes.position;
+export function pit(x, y, z, rx, rz, depth = 14, ground = null) {
+  const g = new THREE.CylinderGeometry(1, 0.7, 1, 128, 18, true).translate(0, -0.5, 0), p = g.attributes.position;
   for (let i = 0; i < p.count; i++) {
     const a = Math.atan2(p.getZ(i) * rz, p.getX(i) * rx), e = Math.atan2(p.getZ(i), p.getX(i)), d = -p.getY(i);
-    const k = 1.03 + 0.1 * Math.sin(e * 5) + 0.06 * Math.sin(e * 11 + 1) + (d < 0.01 ? 0 : 0.1 * Math.sin(a * 17 + d * 5) + 0.06 * Math.sin(a * 29 - d * 9));
-    p.setXYZ(i, p.getX(i) * rx * k, 0.3 - d * depth, p.getZ(i) * rz * k);
+    const k = 1.005 + 0.1 * Math.sin(e * 5) + 0.06 * Math.sin(e * 11 + 1) + Math.min(1, d * 12) * (0.08 * Math.sin(a * 17 + d * 5) + 0.05 * Math.sin(a * 29 - d * 9));
+    const px = p.getX(i) * rx * k, pz = p.getZ(i) * rz * k, top = ground ? ground(x + px, z + pz) - y : 0;
+    p.setXYZ(i, px, top + 0.01 - d * depth, pz);
   }
   g.computeVertexNormals();
   const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ side: THREE.BackSide, uniforms: { tN: { value: noiseTexture() }, uAmb: U.uAmb, uSunC: U.uSunC },
-    vertexShader: 'varying vec3 vP; void main(){ vP=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
-    fragmentShader: `uniform sampler2D tN; uniform vec3 uAmb,uSunC; varying vec3 vP;
-      void main(){ float d=-vP.y;
-        vec2 w=vec2(vP.x+vP.z, d); float flute=texture2D(tN,vec2(w.x*.25,d*.05)).r, fine=texture2D(tN,w*vec2(.8,.4)).g, strata=sin(d*4.+flute*8.)*.5+.5;
-        float k=exp(-max(d,0.)/4.);
-        vec3 c=mix(vec3(.0,.01,.03), mix(vec3(.02,.16,.42),vec3(.35,.65,.92),k*k), k)*(.55+.7*flute+.25*fine+.15*strata);
-        c=mix(c,vec3(.8,.86,.95),smoothstep(.6,.0,d+(fine-.5)*.5));
-        gl_FragColor=vec4(c*min(uAmb*1.1+uSunC*.06,vec3(.9))+vec3(.0,.03,.07)*k*.6,1.); }` }));
+    vertexShader: 'varying vec3 vP; varying float vD; void main(){ vP=position; vD=(1.-uv.y)*' + depth.toFixed(1) + '; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+    fragmentShader: `uniform sampler2D tN; uniform vec3 uAmb,uSunC; varying vec3 vP; varying float vD;
+      void main(){ float d=vD;
+        vec2 w=vec2(vP.x+vP.z, d); float flute=texture2D(tN,vec2(w.x*.25,d*.05)).r, fine=texture2D(tN,w*vec2(.8,.4)).g, strata=texture2D(tN,vec2(w.x*.05+flute*.1,d*.6)).r;
+        float ledge=smoothstep(.55,.75,texture2D(tN,vec2(w.x*.12,d*.35)).b);
+        float k=exp(-max(d,0.)/5.);
+        vec3 c=mix(vec3(.0,.01,.03), mix(vec3(.02,.16,.42),vec3(.35,.65,.92),k*k), k)*(.5+.8*flute+.3*fine+.15*strata);
+        c*=1.-ledge*.25;
+        c=mix(c,vec3(.8,.86,.95),smoothstep(.7,.1,d+(fine-.5)*.6+(flute-.5)*.5));
+        gl_FragColor=vec4(c*min(uAmb*1.25+uSunC*.1,vec3(1.15))+vec3(.0,.03,.07)*k*.6,1.); }` }));
   m.position.set(x, y, z); m.userData.own = m.userData.ownMat = true; m.frustumCulled = false;
   U.uPit.value.set(x, z, rx, rz);
   return m;
@@ -116,7 +121,7 @@ export class Stage {
       o.traverse(c => { if (c.userData.own) c.geometry.dispose(); if (c.userData.ownMat) c.material.dispose(); c.userData.tex?.dispose(); if (c.isInstancedMesh) c.dispose(); });
       this.root.remove(o);
     }
-    U.uPit.value.set(0, 0, 0, 0); this.tagged = {}; this.water = null; this.fx.clear(); this.R.setLights([]); this.L = null;
+    U.uPit.value.set(0, 0, 0, 0); this.tagged = {}; this.water = null; this.dressed = null; this.R.beams = []; this.fx.clear(); this.R.setLights([]); this.R.flashes = []; this.L = null;
   }
 
   async setLook(mood, extra = {}) {
@@ -176,6 +181,17 @@ export class Stage {
     const done = await Promise.all(jobs);
     if (gen !== this.gen) { for (const m of done) m.geometry.dispose(); return false; }
     for (const m of done) this.root.add(m);
+    if (q.clutter) {
+      const extra = new THREE.Group(), dressed = await dress(extra, L, lib, q, this.look);
+      if (gen !== this.gen) return false;
+      this.root.add(extra); this.dressed = dressed;
+      // daylight falling through the windows
+      if (L.indoor && !L.extras.some(e => e.k === 'shaft')) {
+        const W = windows(lib[L.items[0].m]).sort((a, b) => Math.hypot(a.c.x - L.cx, a.c.z - L.cz) - Math.hypot(b.c.x - L.cx, b.c.z - L.cz));
+        const k = { dayin: 1, dawnin: 1, bright: 0.8, clinic: 0.8, moonhall: 1, ash_: 0.8 }[this.look.key] ?? 0.35;
+        this.R.beams = W.slice(0, q.tier > 1 ? 4 : 2).map(w => beam(w, k));
+      }
+    }
     // let smoke and fire fill in before the first frame
     this.R.cam.position.set(L.cx, L.height(L.cx, L.cz) + 2, L.cz);
     if (L.fx.some(e => e.kind === 'plume')) for (let i = 0; i < 20; i++) this.fx.update(1, true);
@@ -184,6 +200,7 @@ export class Stage {
   }
 
   update() {
+    this.dressed?.update(this.R.cam.position);
     if (this.water?.userData.follow) { this.water.position.x = this.R.cam.position.x; this.water.position.z = this.R.cam.position.z; }
   }
 }

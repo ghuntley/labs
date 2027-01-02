@@ -1,0 +1,45 @@
+# 13 | The Wrong Ship | Three billion dollars buys Tyler a fighter he never ordered. | 2
+
+== works | Phantom Works
+set works
+music build
+15.1 astro:warm | Welcome to the secret lab, Ty.
+15.1 ty:joke | There's a sign out front.
+15.1 ty:brisk | Connie's paying out palladium by the ton. Next up, bigger collectors. Officially the Distributed Solar Array.
+15.1 astro:doubt | And unofficially?
+15.1 ty:smug | Damned Scary Array. After that comes the Very Scary Array.
+15.1 gnad:warm/salesman | Brian Gnad. An honor, sir. Before the unveiling, a few small issues.
+15.1 astro:wry | We can't build reactors. Our copy left a new crater in the Mojave.
+15.1 gnad:nervous | An industrial accident.
+15.1 givens:tense | Our gravity plates run at a tenth of Glatun strength. And the fields interfere. One of them tore out a chunk of my hair.
+15.1 eich:weary | A single fabricator runs on six hundred billion strands of code.
+15.1 gnad:plead | We need three more pilots with implants. On your dime.
+
+play hover | Test-fly the prototype
+@start astro:tense | Easy. Up and down is about all she'll do.
+@half givens:urgent | Field turbulence! Compensate!
+@win astro:relief | Twenty yards further than last time.
+end
+
+! reveal
+15.1 ty:cold | That's no shuttle. That's a gun with a cockpit wrapped around it.
+15.1 astro:plead | The military chipped in. It could save lives, Ty!
+*15.1 ty:angry | I paid three billion for a cargo hauler! I'm out.
+15.1 astro:tense | We may have a way through their shields.
+15.1 ty:cold | Then you don't need me.
+
+== bar | O'Malley's
+set pub
+music solemn
+16.1 astro:bitter | My resignation. I warned you he'd walk.
+16.2 ty:angry | Sell every share! After the press release, fine!
+16.2 astro:weary | Ty. I quit.
+16.3 astro:confuse | You can't smoke in here.
+16.3 ty:bitter | Bought the bar.
+16.3 ty:grief/raw | I haven't seen my kids in three months. All I want is for us to own our own sky. And they skip straight to a toy fighter.
+16.3 astro:wry | They named it the Star Fury.
+16.3 ty:joke/bitter laugh | Of course they did.
+16.3 astro:curious | So what's your plan?
+16.3 ty:tipsy | Not telling. Hey. Want a job?
+16.3 astro:warm | Ask me sober.
+16.3 ty:tipsy/grandly | When the Horvath come, I'll be in my lair. Every evil overlord needs a lair.

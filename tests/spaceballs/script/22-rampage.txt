@@ -1,0 +1,37 @@
+// 22. Not the Hair. Film 3773-3833. Player: Lone Starr, then Vespa.
+
+== locked
+@zapdoor
+vespa (panic): Open up! Hurry!
+barf (panic): Won't budge! They melted the lock!
+vespa (panic1): Try the other door!
+barf (sad1): Also locked.
+vespa (annoy): Then use your keys!
+barf (nervous: guilty): Funny thing about the keys. They're on the dashboard.
+vespa (outrage): Unbelievable!
+starr (command): Get down!
+@duck
+starr (command1): Princess, cover us. I'll work on the door.
+vespa (disgust): Me? Shoot? I detest firearms.
+
+== hair
+@singe
+dot (surprise3): Oh!
+vespa (surprise: stunned whisper): My hair.
+vespa (anger: rising): That animal put a hole in my hair.
+* vespa (anger3: battle cry): Nobody touches the hair!
+
+== rampage
+vespa (anger): That's for the split ends!
+vespa (triumph): Who's next? I just had this styled!
+vespa (manic): Say goodbye to your part!
+vespa (command): Hold still so I can shoot you properly!
+
+== after
+barf (awe3): Holy moly.
+@blow
+vespa (smug: sweetly): Well? How did I do?
+starr (wry: impressed despite himself): I've seen worse.
+barf (awe1): Remind me never to touch her hairbrush.
+* dot (triumph): Not bad? Honey, that was a whole action franchise.
+vespa (command1: cool): Shall we get off this dreadful planet?

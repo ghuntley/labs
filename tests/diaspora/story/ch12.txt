@@ -1,0 +1,47 @@
+# 12 | Heavy | Interstellar space · 4 July 4936 | Orlando wakes early to news written in impossible atoms.
+
+== frame | The road to Weyl
+set starbow
+music pursuit
+body yat
+cast pao pao near
+talk
+yat:shy/hesitant | Are we telling them what happened on Poincaré?
+pao:firm/without hesitation | Of course.
+yat:calm/gently | Then they'll need to understand your father.
+end
+
+== island | The floating island
+set island
+music night
+body yat
+cast orl orl2 near
+talk
+n:calm/nocturnal | Nine centuries out, seventeen years short of a dim red star called Voltaire, Orlando woke in his cabin on an island adrift among the stars.
+orl:weary/groggy and irritable | Too early. Somebody else's discovery, I suppose.
+orl:grief/haunted, low | I dreamed Liana was arguing that Paolo was her son. And it fell to me to tell them about Lacerta.
+n:sad/sympathetic | He had told no one that he still dreamed the old, unruly way.
+end
+roam Walk to the edge of the island
+need edge | Voltaire on the horizon
+orl:bitter/weary challenge | Well? What are you offering? Sanctuary? Or a few more dead rocks?
+done
+then cabin | The report
+orl:cross/curt | All right. Report.
+done
+end
+
+== spectrum | The spectrum of Swift
+set spectrum
+music mystery
+body mote
+talk
+n:think/intrigued | A sharper instrument had read the air of Swift, the innermost world. After twelve billion years, it still held water.
+end
+play tune spectrum | Match the spectral lines of Swift's atmosphere
+@0.5 orl:confused/frowning | None of the ordinary lines are there. Every one of them is shifted.
+end
+talk
+orl:wonder/slow, electrified realisation | Heavy hydrogen. Heavy carbon. Heavy oxygen. Only the heaviest kind of every element.
+orl:firm/with fierce certainty | Nature didn't do this. Someone weighed down that whole sky so it would last.
+end

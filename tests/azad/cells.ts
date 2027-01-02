@@ -64,6 +64,7 @@ export const ui = extract(({ document: d, window: w }) => {
     rows: d.querySelectorAll('#screen .list .row').length,
     live: h.state !== undefined, mode: h.mode ?? '', state: h.state ?? '', turn: h.turn ?? '', view: h.view ?? '',
     round: n('round'), rounds: n('rounds'), ord: n('ord'), cur: n('cur'), me: n('me'), score: n('score'), sel: n('sel'), aim: n('aim'), pieces: n('pieces'), hand: n('hand'),
+    wrecks: Number(canvas?.dataset.wrecks ?? 0), fallen: Number(canvas?.dataset.fallen ?? 0),
     lesson: h.lesson === undefined ? -1 : n('lesson'),
     cards: d.querySelectorAll('#hand .card').length, pips: d.querySelectorAll('#pips i.on').length,
     panel: shown('panel') ? el('panel')!.dataset.kind ?? '' : '',

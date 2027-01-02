@@ -1,0 +1,49 @@
+# 6 | Divergence | Konishi polis, Earth · 10 December 3015 | The age of flesh is over, and an old friend has stopped caring.
+
+== station | Above a wounded Earth
+set station
+music grief
+body yat
+talk
+n:sad/mournful and slow | For twenty years the wound in the sky had festered. Now the last refugees had come in, and living flesh had passed from the Earth.
+end
+roam Look out over the Earth
+need earth | The Earth below
+think:sad/quietly grieving | Rust over the clouds. Rust over the ice. We built this window so they could say goodbye.
+done
+need lacerta | The constellation Lacerta
+think:bitter/low | Half a million dead. And there's nothing there to see.
+done
+end
+talk
+! cue appear ino
+yat:hope/tentatively hopeful | Carter-Zimmerman means to follow the gleisners to the stars. They want to build wormholes.
+ino:serene/mildly puzzled | Why bother?
+yat:firm/impassioned | Because we still don't know why Lacerta happened. The things we don't understand are what will kill us.
+ino:serene/placid, gently amused | There will always be another danger. What would they bring back? A few more billion years?
+yat:plead/urgent conviction | Maybe someone older out there knows. Or maybe we're the only ones left who can warn the others.
+ino:serene/serene and empty | Nobody can be saved, Yatima. Suffering will always be with us.
+yat:cross/hurt and angry | Listen to yourself! You spent your whole life dragging me out into the world!
+yat:firm/resolute | I'm leaving for Carter-Zimmerman.
+ino:serene/blandly kind | Then I wish you well.
+yat:fear/dawning dread | What did you do to your mind?
+end
+talk
+! cue lotus
+n:grief/heavy | White lotus flowers opened in Inoshiro's palms. An ancient outlook, sealed from the inside. Whoever ran it could never wish to stop.
+yat:grief/stricken | You were stronger than this.
+ino:serene/with a soft laugh | {laugh} Perhaps I'm wiser now. Or only weaker.
+end
+play tune sky | Gather the sky into your hand
+end
+talk
+yat:plead/holding out hope | You can still come with me. That choice is still yours.
+ino:tender/gentle and final | It isn't for me, Orphan. I've seen enough.
+! cue vanish ino
+n:grief/slow and sorrowful | For a long time Yatima drifted alone, mourning the last life Lacerta had taken.
+end
+play flight leave | Follow the handful of stars out of Konishi
+end
+talk
+n:cold/detached, clinical | Behind, the conceptory watched its orphan go, and quietly struck every one of Yatima's mutations from the map, never to be tried again.
+end

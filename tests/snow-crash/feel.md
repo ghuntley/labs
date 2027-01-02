@@ -9,7 +9,7 @@ Priorities: steering and strikes that answer at once, attacks you can read, forg
 | Forgiveness | Present. 110 ms coyote time and a 130 ms jump buffer on the plank, one queued action kept for 220 ms, vehicle hurtbox at 78% and pickups at 180%, 900 ms mercy after a hit, strikes that pull toward the nearest foe. `core/ride.js` `jump`, `core/sim.js` `queue`, `hurt`, `core/duel.js` `strike` |
 | Movement | Present. Separate steering response and release, jump built from height and time to apex with a short hop, faster fall and a little hang. Overspeed from a slingshot decays slowly. On foot, 90 ms to full speed and 70 ms to stop. `core/ride.js` `drive`, `skate`, `core/walk.js` `step` |
 | Response | Present. Fixed 60 Hz step with capped catch-up, shaped sticks, newest key wins, refusal sounds, dynamic resolution. `js/input.js`, `js/main.js` `frame`, `adapt` |
-| Impact | Present. Hit stop from 55 ms on a light hit to 180 ms on a takedown, trauma shake, sparks, sword trails, knockback, explosions and brief slow motion on the last blow. `core/duel.js` `damage`, `js/view/duelview.js`, `js/gfx/fx.js` |
+| Impact | Present. Hit stop from 55 ms on a light hit to 180 ms on a takedown, trauma shake, sparks, sword trails that trace the arc of each cut and stay on the blade, knockback, explosions and brief slow motion on the last blow. `core/duel.js` `damage`, `js/view/duelview.js`, `js/gfx/fx.js` |
 | Animation | Present. Retargeted motion capture blended per action, upper-body overlays, head turns toward speakers, mouths that follow the recorded voice, leaning vehicles and skaters, a procedurally galloping Rat Thing. `js/gfx/actors.js`, `js/world/cast.js` |
 | Camera | Present. Frame-rate-safe chase camera that looks into bends, widens and pulls back on boost, and rolls slightly. Conversations cut between wide, over-the-shoulder and close shots with shallow focus on the speaker. In play the focus stays deep past the farthest threat. `js/view/rideview.js` `camera`, `js/view/sceneview.js` `camera`, `js/gfx/lens.js` |
 | Sound | Present. A synthesized cue for every verb with pitch variation, rising combo tones, engine and wind beds, and a procedural score per mood. Every line is voiced; music drops about 7 dB and effects about 5 dB under speech and recover slowly. `js/cues.js`, `js/synth.js`, `js/audio.js`, `js/voice.js` |
@@ -25,7 +25,7 @@ Priorities: steering and strikes that answer at once, attacks you can read, forg
 
 - Weave through traffic. Lower `carSteerRespS` for a sharper car; raise `nearMissGapM` to reward more passes.
 - Poon and jump as Y.T. `poonRangeM` and `poonConeM` set how easily the poon finds a car; `jumpHeightM` and `jumpApexS` shape the hop.
-- Fight the duel in chapter 11. `parryWindowMs` and `foeTelegraphS` set how forgiving it is; `chainCancelFrac` sets how fast strikes chain.
+- Fight the duel in chapter 11. `parryWindowMs` and `foeTelegraphS` set how forgiving it is; `chainCancelFrac` sets how fast strikes chain. `trailLifeMs` and `trailGain` set how long and how bright sword trails are.
 - Listen through chapter 1. `voiceGapS` and `voiceTalkPadS` set the rhythm between lines; `voiceDuckMusic` sets how far music drops.
 - Watch a conversation. `lensTalkGain` sets how soft the background goes; `lensWalkReachM` and `lensRideReachM` set how far ahead play stays sharp.
 - If rides feel too easy, lower `regenPerS` or raise `crashDamage`.

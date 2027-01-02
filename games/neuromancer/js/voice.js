@@ -29,7 +29,7 @@ const tracks = new WeakMap();
 // Jaw and lip movement at time t of a decoded clip.
 export function mouthOf(buf, t) {
   let m = tracks.get(buf); if (!m) tracks.set(buf, m = mouthTrack(buf.getChannelData(0), buf.sampleRate));
-  return mouthAt(m, t + 0.04); // the mouth leads the sound slightly
+  const o = mouthAt(m, t + 0.04); o.t = t; return o; // the mouth leads the sound slightly
 }
 
 export class Voices {

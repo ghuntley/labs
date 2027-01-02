@@ -1,0 +1,94 @@
+# 3 | The Birthday Girl | Book One | On the birthday of the daughter he lost, Barry starts pulling at the threads of False Memory Syndrome.
+
+== cafe | Brunch on the Hudson | November 4, 2018
+set cafe day
+music tender
+play barry seatA sit
+cast julia seatB sit
+talk
+13-14 n:tender/gentle, autumnal | Sunday. A café on the Hudson. Barry and his ex-wife Julia hold each other for a moment, carefully, like glass.
+14 julia:sad/wistful, half smiling | I wonder what she'd be doing today.
+14 barry:joke/fond and certain | A lawyer. Obviously.
+15 julia:joke/laughing warmly | {laugh} She talked you into letting her back the car out. Straight through the garage door.
+15 n:tender/softly | A butterfly settles beside his napkin. He tries not to read anything into it.
+end
+explore Remember Meghan
+need river | Look at the Hudson | The Hudson begins at Lake Tear of the Clouds.
+16 barry:tender/nostalgic, far away | I was thinking about Lake Tear of the Clouds. Camping under the stars.
+16 julia:dry/amused disbelief | Stars? It poured all night. None of us slept.
+done
+need table@echo | See the trip as Barry remembers it
+16 n:eerie/dreamy | In his version the sky is clear and full of falling stars. He has always polished the past.
+done
+see empty@echo | The empty chair
+15 n:sad/aching | He imagines Meghan grown, sitting with them. He can only see her hands, moving the way her mother's do.
+done
+see oak@echo | The old house in Jersey
+16 n:sad/quiet regret | They lost the house the year after. The rope swing is gone, but the initials he carved with her are still in the oak.
+done
+end
+talk
+! put barry seatA
+! pose barry sit
+17 julia:tender/raising a glass, emotional | To our birthday girl.
+17 barry:grief/steadying his voice | Twenty-six today.
+end
+
+== park | The Ramble | November 4, 2018
+set park autumn
+music mystery
+play barry start
+talk
+17-18 n:noir/reflective | In Central Park the leaves burn red and gold. Barry leans against a tree and tests his own memories, one by one.
+18 barry@inner:tense/uneasy | If one of them changed, how would I even know?
+end
+game sort check | Pressure-check your memories
+pages 15-18
+tip Keep what happened. Set aside what memory has polished.
+cfg {"a":"Happened","b":"Polished"}
+ask 16 barry@inner:think/weighing it | Stars over the lake that night. | Polished | Happened
+ask 15 barry@inner:warm/fond | Meghan put my car through the garage door. | Happened | Polished
+ask 18 barry@inner:sad/wistful | The Julia in my dreams is still out there somewhere. | Polished | Happened
+ask 16 barry@inner:calm/certain | Our initials are still on the oak. | Happened | Polished
+end
+talk
+! sfx buzz
+19 gwen@phone:warm/gruff affection | Thinking about you today. I'm at Isaac's. Want company?
+19 barry:hope/relieved exhale | God, yes.
+end
+
+== isaacs | Isaac's | November 4, 2018
+set bar dive
+music noir
+play barry seatA sit
+cast gwen seatB sit
+talk
+19-20 n:dry/wry and affectionate | Gwen Archer runs a counterterrorism team, stands six foot four, and has what Barry once called a resting monarch face.
+20 gwen:firm/blunt concern | You shouldn't be alone today. So. How spooked are you?
+20 barry:think/laying out a case | Sixty-four cases in the Northeast. Whole second lives, sometimes decades long. No cause anyone can find.
+21 gwen:curious/skeptical | Contagious?
+21 barry:tense/leaning in | It follows the people you know. One man remembered a wedding that never happened. Thirteen of his guests remembered it too.
+end
+game deduce fms | Compare notes with Gwen
+pages 21-22
+tip Match each clue to what it suggests.
+ask 21 gwen:think/working it through | Family and friends share the same false memory. What does that look like? | It spreads through relationships | It's in the water | It's random
+ask 22 barry:think/thoughtful | Thousands of people swear they remember the same wrong fact. | The Mandela Effect | Food poisoning | A hoax
+ask 22 gwen:sly/narrowing her eyes | And her husband's first wife vanished from that same building? Come on. | Too neat to be chance | She's just confused | Forget it
+end
+talk
+22 gwen:dry/deadpan | For the record, I remember the Berenstein Bears.
+22 barry:dry/flat | No idea what that is.
+22 gwen:joke/grinning | You're too old.
+end
+
+== night | Four fifteen | November 5, 2018
+set flat night
+music tender
+play barry sofa sit
+talk
+23 n:weary/heavy, blurred | The rest of the night breaks into pieces. Another bar. Times Square spinning. Then Gwen's sofa, and a clock that reads four fifteen.
+23-24 barry@inner:sad/lonely, three in the morning | Did my father know I loved him?
+24 n:tender/comforting, like a bedtime story | When Meghan was small and afraid of the dark, he told her the night plays tricks. Morning would bring the hope back.
+24 n:tender/fading softly | He tells himself the same thing now, and goes back to the lake, where the stars are always out.
+end

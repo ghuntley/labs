@@ -1,0 +1,75 @@
+# 34 | R Seventeen | A reckless escape, a dead police ship, and Marvin lying in the dust.
+
+== r17 | Faster than reasonable
+set tunnel escape
+music chase
+play arthur start
+opt {"ride":"aircar"}
+game fly r17 | Escape at R17
+pages 0-3
+cfg {"course":"tunnel","craft":"aircar","gates":14,"speed":90,"rocks":0.4,"color":"#ffb040"}
+tip Hold your line through the tunnels at a wholly unreasonable speed.
+cue 0.0 0 narr:urgent | The aircar rocketed up through the steel tunnels at well over R seventeen.
+cue 0.25 1 guide:explain/brisk | R is a measure of speed: a reasonable pace consistent with health, peace of mind, and arriving no more than five minutes late.
+cue 0.7 2 guide:deadpan | R seventeen is not a fixed speed. It is, however, clearly far too fast.
+end
+
+== deadship | The silent ship
+set crater dawn
+music gloom
+play ford land
+cast zaphod l2
+cast trillian l3
+cast arthur l4
+cast marvin dust lie
+talk
+3-5 narr:grim | It dropped them beside the Heart of Gold in a dreary grey dawn and shot off again. Next to their ship stood another.
+6-8 narr:dread | The police cruiser from Blagulon Kappa, shark-like and slate green, sat utterly dark. Somehow one can always tell when a ship is completely dead.
+9 zaphod:weary/shivering | Too cold to care. I'm going in.
+! hide zaphod
+! hide trillian
+! hide arthur
+end
+explore Find out what happened
+see copship | The police cruiser
+8 ford:doubt | A ship and two cops, all dead at once? The universe doesn't work like that.
+done
+need marvin | The steel figure in the dust
+10-11 ford:surprise | Marvin! What are you doing?
+12 marvin:gloom/muffled | Please don't feel obliged to notice me.
+13 ford:warm1 | How are you doing, metal man?
+14 marvin:gloom | Very depressed.
+15 ford:curious | What's up?
+~ 16 marvin:deadpan | I don't know. I've never been there.
+17 ford:curious | Why are you lying face down in the dust?
+18 marvin:gloom | It's a highly effective way of being miserable. Don't pretend you care. I know you hate me.
+19 ford:tell | No, I don't.
+20 marvin:gloom | Everybody does. It's built into the shape of the universe. Even robots hate me.
+! pose marvin idle
+done
+end
+game quiz marvin | Get the story out of Marvin
+pages 21-28
+cfg {"soft":true}
+ask 21-22 marvin:gloom | That ship hated me.
++ What happened to it?
+= 23 ford:urgent | That ship? Do you know what happened to it?
+= 24 marvin:gloom | It hated me because I talked to it.
+- I'm sure it didn't.
+= 22 marvin:deadpan | Look at it.
+ask 25 ford:shock | You talked to it? How?
++ Go on, Marvin.
+= 26 marvin:explain/droning | Simple. I was bored and depressed, so I plugged into its external feed and explained my view of the universe to its computer. At some length.
+- Make it quick.
+= 26 marvin:gloom | Nobody ever wants the full version.
+ask 26 marvin:flat | And so on.
++ And then what?
+= 27 ford:urgent | And what happened?
+= ~ 28 marvin:deadpan | It gave up and switched itself off. // Permanently.
+- Did it cheer up?
+= 28 marvin:scorn | Don't be absurd.
+end
+talk
+! move marvin land
+28 narr:deadpan | And he trudged off back to the Heart of Gold.
+end

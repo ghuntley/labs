@@ -1,0 +1,75 @@
+# 10 | The Original Timeline | Book Two | Slade confesses where he came from, and Helena learns what a dead memory costs.
+
+== confess | Ion | June 20, 2009
+set suite storm
+music mystery
+play helena seatA sit
+cast slade window
+talk
+101 helena:tense/demanding | Can that thing really change the past?
+101-102 slade:grand/lecturing with relish | There is no past. When our ancestors crawled out of the sea they could suddenly see farther than they could reach. That's where planning began. Where mind began.
+103 slade:think/expansive | Every moment is a page in one book. We just read them one at a time. Until now.
+103 helena:cold/cutting through | How did you know what my chair was really for?
+104 slade:sad/nostalgic, confiding | The first time we met, you ran a lab at a company called Ion. I was your assistant. Forty-six, washed up. You were kind to me.
+end
+game deduce ion | Piece together the first crossing
+pages 104-107
+tip Put Slade's story in order.
+ask 104 slade:think/measured | Ion wanted entertainment. The research was going nowhere, until November second, twenty eighteen. | What happened that day? | Who owned Ion? | What was I paid?
+ask 105 slade:dread/hushed | A subject named Jon Jordan was deep in the memory of a car crash. The pattern surged. Then he was gone, and another man was in the pod. | Jordan went back into the crash | The records were wrong | Jordan walked out
+ask 106 slade:proud/quiet triumph | Three nights later I loaded a memory from when I was twenty. A new branch, starting in nineteen ninety-two. | So I'll remember that life on November 5, 2018 | So the old world is safe | So none of it happened
+end
+talk
+106 slade:solemn/grave | Two sets of memories. One live. One dead.
+107 helena:angry/shaking with rage | You stole a whole life from me. Was I married? Did I have children?
+107 slade:cold/dismissive | It never happened.
+107 n:dread/cold realization | Driving her team away was never recklessness. He wanted no witnesses. She wonders if any of them reached shore.
+108-109 slade:tender/intimate plea | So I'm asking a third time. Do you want to change the world with me?
+end
+
+== nine | Test nine | July 5, 2009
+set lab meet
+music dread
+play helena visit
+cast slade head
+cast reed seatA sit
+talk
+114-115 n:tender/dreamlike | Two weeks of playing along. Last night she dreamed of her mother's voice in a golden field.
+116 slade:tense/clipped | Test nine is cancelled. We already ran it. Reed went under and never came back, so I crossed back to this morning to stop it.
+116 helena:cross/sharp | Which memory?
+116 slade:calm/evasive | The day he first climbed into the pod.
+116 helena:angry/sudden realization | That day never happened! He erased it. There was nowhere to land.
+117 slade:sly/fascinated | A dead memory. I had to know whether those timelines are still out there.
+! shift
+117-118 n:dread/heavy | The gray morning arrives. Reed motionless in the pod. Slade calmly crossing to the chair to fix it.
+end
+game map cape | What Reed saw
+pages 118-119
+cfg {"goal":120,"dark":1}
+tip Gather the fragments of Reed's first memory.
+bit A beach at Cape May | 119 reed:wonder/awestruck, tearful | I saw everything. Every moment. And one I'd forgotten.
+bit His father's lap | 119 reed:tender/childlike | I was tiny, sitting on my dad's lap at Cape May.
+bit Will in the surf | 119 reed:warm/smiling through tears | My brother Will out in the waves.
+bit Sunscreen and funnel cake | 119 reed:sad/aching | I have never felt so loved. Before I turned into me.
+fake The tattoo
+fake The control room
+end
+
+== moon | The way out | July 5, 2009
+set suite moon
+music dread
+play helena window
+cast slade visitor
+talk
+120-121 slade:cold/offhand | Reed has slipped under. Eyes open, lost somewhere in that beach. Don't worry. I'll rewind him tomorrow.
+121 helena:cross/controlled fury | He isn't yours to rewind.
+! leave slade
+121 n:solemn/resolute | Moonlight on a black, still sea. Her mother will never sit in that chair. And any escape Slade sees, he can simply undo.
+end
+game sneak escape | Slip down to the lab
+pages 121-122
+cfg {"route":"rig","guards":2}
+tip Stay out of the guards' sight. Reach the terminal.
+cue 0.1 122 helena@inner:whisper/determined | The memory chair is my way off this rig. One deep recall, and I'm gone from here.
+cue 0.6 126 helena@inner:tense/whispering | Raj's back door. Please still work.
+end

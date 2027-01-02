@@ -1,0 +1,89 @@
+# 13 | Efficiency | Slumberland
+@about A number now follows Violet everywhere. It is supposed to be ninety-eight.
+
+## The waiting room | set=waiting mood=clinic music=cold src=38 pct=52.9
+//= Drifting fluid orbs; a distracted nurse; a stranger eager to tell a story; slaloming between chairs; patients wheeled past inside giant hoops.
+@cast nurse b
+@cast woman c seated
+nurse bored: There'll be a delay. She's fairly functional.
+titus fear: Fairly what?
+woman.stranger warm: You know, this reminds me of a story.
+>play roam skin=slalom n=5 goal="Pace. Weave through the chairs"
+@0.3 ^adm hype: Four friends! One juice bar! Absolutely abnormal laughs!
+@0.7 N dread: Orderlies rolled patients past, strapped inside enormous wheels, staring out as the world went round and round.
+<
+
+## 87.3 | set=waiting mood=clinic music=cold src=39 pct=87.3
+//= Her father arrives and shares the monitor showing her feed efficiency; he snaps at Titus's fidgeting.
+@cast durn b seated
+durn weary/hollow, without ornament: They're patching the fault. For now.
+>play rite kind=beat skin=fidget n=2 goal="You can't keep still"
+<
+durn cross: Please stop tapping. I cannot abide rhythm.
+durn grave: Here. You may watch her feed efficiency. A healthy reading is ninety-eight.
+@do sfx ping
+= Feed efficiency | The hospital's live measure of how well Violet's feed is working. Normal is about 98 percent.
+N think: I told myself it was the damage talking at the party. Not her.
+
+## Cables | set=icu mood=clinic music=sad src=39 pct=87.3
+//= Violet apologizes from a floating chair; Titus keeps his distance; a stray remark about kneecaps; she asks if she may still call; later, retrieving the car and a dream of beads on a string.
+@cast violet b seated
+violet hurt: I'm sorry. I said I'm sorry.
+titus awkward: I'm just worried about you.
+~violet sad: Why are you standing all the way over there?
+~titus awkward: All the wires.
+~violet think/faintly amused: Funny. You can wiggle your kneecap with your fingers, but never on command.
+titus awkward: I should go get my car.
+>chat with=violet goal="Answer Violet"
+? violet plead: Can I still call you? Really?
+~ own | chill: Sure. Yeah.
+~ quiet | (Nod without looking up.) | violet sad: Okay. I'll take that as a yes.
+<
+N weary: That night I dreamed of water drops sliding down a thread, and her voice asking how many I'd need.
+
+## The missing year | set=durn mood=dim music=sad src=40 pct=87.1
+//= A silent conversation; a year of childhood memory gone; her rush of wishes; the realization that they all come from sitcom credits; screaming felt like singing.
+@cast violet b seated
+@cast titus a seated
+~titus kind: That wasn't you at the party.
+~violet sad: Maybe it was. Tell Quendy I'm sorry.
+~violet grief: I lost a whole year, Titus. Being six. It's just gone.
+~violet urgent/tumbling out: I want to do everything now. Ride the spinning teacups. Climb a Maya pyramid. Have a splashing fight in clean water.
+>play swarm skin=wishes n=8 goal="Catch her wishes as they tumble past"
+@0.5 ~violet bitter: Listen to me. Every dream I have is a sitcom opening. Take the feed away and what's left of me?
+<
+~titus kind: Sitcoms don't usually have Maya pyramids.
+~violet joke/weak laugh: {laugh} One point for our side.
+~violet whisper: Want to know a secret? Screaming at them felt wonderful. Like hitting the high note in a song from hell.
+
+## The petition | set=durn mood=dim music=cold src=41 pct=87.1
+//= Violet and her father petition FeedTech for free repairs; the feed isn't covered as medical care and the warranty lapsed.
+@cast violet b
+@cast durn c
+N grave: Repairs cost more than her dad had. Insurance doesn't cover feeds, and her warranty ran out years ago.
+= Not medical | The law treats the feed as a consumer product, so insurance won't pay to fix one.
+>play sift skin=plea n=6 goal="Help put the petition together"
+% +|She has lost whole years of memory
+% -|Upgrade to a premium plan today
+% +|Sometimes she cannot move
+% -|Her warranty lapsed years ago
+% +|Fund the research and the repairs
+% +|This is a girl's life
+@0.1 durn firm: We formally request that FeedTech fund these repairs. Others will, should you decline.
+@0.6 violet plead: Please. This is my life we're talking about.
+<
+@do sfx send
+
+## Concrete | set=plaza mood=overcast music=sad src=42 pct=86.5
+//= Titus delivers the apology; Quendy was comforted by Loga; she looks up the limbic system and tells Titus to stop sulking.
+@cast quendy b seated
+@cast titus a seated
+titus awkward: Violet wanted you to know she's sorry.
+quendy sad: I hid for a day. Loga stayed with me the whole night. Is she okay?
+titus sad: It's spreading into the parts that handle feelings.
+>chat with=quendy goal="Quendy is holding out a diagram"
+? quendy think: The limbic system. I just looked it up. Here, there's a diagram.
+~ quiet | cold: I don't really want to know. | quendy cross: This isn't happening to you, Titus. Or to me. It's happening to her. So quit moping at her.
+~ own | sad: Okay. Show me. | quendy kind: It's a lot. But she needs you there, not sulking.
+<
+N hurt: She put her hand on my arm. Through one of the little windows in her skin, I could see her pulse.

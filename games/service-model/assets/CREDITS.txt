@@ -1,0 +1,105 @@
+Service Model: credits and licences
+
+An unofficial, non-commercial adaptation of the novel Service Model by
+Adrian Tchaikovsky (2024). The story, characters and world are his. The
+script in this game is a paraphrase written for play.
+
+Robots, vehicles, most props, the score, sound effects and the script were
+made for this game. The following freely licensed assets were adapted,
+recoloured, simplified or retargeted for it.
+
+VOICES
+Built with Fish Audio. Every line was performed with Fish Audio Drama 3
+(https://huggingface.co/fishaudio/drama-3), using the drama3-small
+derivative by pentacoxian-dev
+(https://huggingface.co/pentacoxian-dev/drama3-small-GGUF), under the Fish
+Audio Community License, Version 1.0. Copyright (c) 39 AI, INC. All Rights
+Reserved. Fish Audio does not sponsor or endorse this game.
+Each character's voice was designed from a written description with
+Qwen3-TTS 1.7B VoiceDesign by the Qwen team, Alibaba Cloud, Apache License 2.0.
+Both models ran on audio.cpp, https://github.com/0xShug0/audio.cpp,
+Apache License 2.0.
+Takes were checked with NVIDIA Parakeet TDT 0.6B v2 (CC BY 4.0), UTMOS,
+emotion2vec+, 3D-Speaker CAM++ and the audEERING wav2vec2 emotion model.
+No voice was cloned from a real actor or narrator.
+
+MUSIC
+Original score rendered with FluidSynth and the FluidR3_GM soundfont by
+Frank Wen, MIT License.
+
+CHARACTERS AND MOTION CAPTURE
+Microsoft Rocketbox Avatar Library
+https://github.com/microsoft/Microsoft-Rocketbox
+Copyright (c) 2020 Microsoft. MIT License, see MIT-rocketbox.txt.
+
+ANIMATION
+Universal Animation Library and Universal Animation Library 2 by Quaternius
+https://quaternius.com
+CC0 1.0 Universal.
+
+Some combat and jumping motion capture: The data used in this project was
+obtained from mocap.cs.cmu.edu. The database was created with funding from
+NSF EIA-0196217. (BVH conversion by Bruce Hahne.)
+
+TEXTURES, MODELS AND LIGHTING
+Poly Haven, https://polyhaven.com, CC0 1.0 Universal.
+aerial_rocks_02, asphalt_02, bar_chair_round_01, bark_brown_02,
+bark_platanus, barrel_03, beige_wall_001, belfast_sunset_puresky,
+blue_metal_plate, boulder_01, brass_vase_01, brown_leather, brown_mud_dry,
+burned_ground_01, ClassicConsole_01, cliff_side, coast_sand_01,
+cobblestone_04, concrete_debris, concrete_floor_02,
+concrete_floor_damaged_01, concrete_pavement, concrete_road_barrier_02,
+concrete_slab_wall, concrete_wall_006, corrugated_iron, covered_car,
+cracked_concrete_wall, damaged_plaster, dark_paneled_wood, dry_ground_rocks,
+empty_warehouse_01, evening_road_01_puresky, exterior_aircon_unit,
+fancy_picture_frame_01, fancy_picture_frame_02, farm_field_puresky,
+fir_sapling_medium, fire_hydrant, floor_tiles_06, floor_tiles_08,
+forest_leaves_02, gravel_floor, hangar_concrete_floor,
+hanging_industrial_lamp, hanging_picture_frame_02, herringbone_parquet,
+hessian_230, hospital_room, industrial_storage_cart,
+industrial_sunset_puresky, industrial_wall_lamp,
+industrial_workshop_foundry, kloofendal_48d_partly_cloudy_puresky,
+kloppenheim_06_puresky, large_grey_tiles, leafy_grass, long_white_tiles,
+mantel_clock_01, marble_01, marble_bust_01, medieval_blocks_03,
+metal_grate_rusty, metal_jerrycan_green, metal_office_desk, metal_plate_02,
+metal_trash_can, mid_century_lounge_chair, modern_arm_chair_01,
+modern_wooden_cabinet, mossy_brick, mud_cracked_dry_03,
+natural_walnut_veneer, old_military_crate, Ottoman_01,
+outdoor_table_chair_set_01, overcast_soil_puresky, painted_wooden_bench,
+polar_fleece, poly_wool_herringbone, potsdamer_platz, potted_plant_02,
+quatrefoil_jacquard_fabric, qwantani_moonrise_puresky, reading_room,
+red_brick, red_brick_03, reinforced_concrete_01, rock_face_03, rock_face_04,
+rollershutter_door, roof_slates_03, rough_linen, rubble, rust_coarse_01,
+rusty_corrugated_iron, rusty_metal_04, sandstone_blocks_08,
+side_table_tall_01, small_cathedral, smooth_concrete_floor, snow_02,
+snow_field_puresky, sofa_02, steel_frame_shelves_01, street_lamp_01,
+sunset_jhbcentral, terrazzo_tiles, thatch_roof_angled, trashbag,
+tree_small_02, utility_box_01, velour_velvet, vintage_radio_transceiver,
+vintage_suitcase, wasteland_clouds_puresky, weathered_planks, wheelchair_01,
+white_plaster_02, withered_grass, wood_floor_worn, wood_textured_concrete,
+wooden_crate_01, wooden_lounge, wooden_military_crate, worn_asphalt,
+worn_cracked_plaster.
+
+ambientCG, https://ambientcg.com, CC0 1.0 Universal.
+Carpet016, Facade006, Facade018A, Facade021A, Ice003, Marble006, Snow006.
+
+PAINTINGS
+The Metropolitan Museum of Art, Open Access, https://www.metmuseum.org,
+CC0 1.0 Universal. Bronzino, Portrait of a Young Man; Elisabeth Louise
+Vigée Le Brun, Comtesse de la Châtre; Anthony van Dyck, Lucas van Uffel and
+Queen Henrietta Maria; Velázquez, Juan de Pareja; Camille Corot, Sibylle;
+Jean Auguste Dominique Ingres, Joseph-Antoine Moltedo; Hans Holbein the
+Younger, Hermann von Wedigh III.
+
+MOUNTAIN BACKDROP
+Rendered from elevation data in the Mapzen / Tilezen Terrain Tiles on AWS.
+Canada terrain data contains information licensed under the Open Government
+Licence - Canada (https://open.canada.ca/en/open-government-licence-canada).
+Global GMTED2010 and SRTM terrain data courtesy of the U.S. Geological Survey.
+
+FONTS
+Josefin Sans, Copyright 2010 The Josefin Sans Project Authors.
+Literata, Copyright 2017 The Literata Project Authors.
+SIL Open Font License 1.1, see font/OFL.txt.
+Permanent Marker, Copyright (c) 2010 Font Diner, Inc. Apache License 2.0,
+see font/APACHE-marker.txt.

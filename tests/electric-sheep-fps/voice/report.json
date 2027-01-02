@@ -1,0 +1,17 @@
+{
+ "lines": 739,
+ "voiced": 739,
+ "minutes": 52.3,
+ "megabytes": 15.9,
+ "passed": 738,
+ "takes": 1048,
+ "medianMos": 4.28,
+ "medianSimilarity": 0.59,
+ "medianFeeling": 0.48,
+ "medianCer": 0.0,
+ "voices": 40,
+ "weak": {
+  "183eb4f5fa": "voice"
+ },
+ "retaken": 33
+}

@@ -1,0 +1,55 @@
+# 1 | The Oldest Man Alive | New Rome, Secundus · 4272
+@about Slip into New Rome under a false name, wake up in a clinic, and fend off a Chairman who wants your wisdom.
+@narr justin
+@kind frame
+
+## A false name in Old Town | set=oldtown mood=dusk music=intrigue me=laz body=lazOld
+@do cam wide
+N story: I am Justin Foote the Forty-Fifth, Chief Archivist. This is the record of the oldest human being alive.
+N wry: He has gone by a great many names. Most people call him Lazarus Long. His own word for himself is less polite.
+= Many names | Born Woodrow Wilson Smith in 1912. Since then: Captain Aaron Sheffield, Ernest Gibbons, "Happy" Daze, Justice Lenox, Dr. Lafe Hubert, Prisoner 83M2742, and once, improbably, a Supreme High Priest.
+= The Howard Foundation | Founded in 1873 from the estate of Ira Howard to study long life. By 2136 its members lived past a hundred and fifty, and the rest of Earth turned on them. Lazarus stole the starship New Frontiers and carried a hundred thousand of them out of the Solar System.
+N story: In the year 4272 he came home to Secundus, worn out after twenty-three centuries, hoping nobody would notice him.
+laz gruff: A shot for Reiber's fever. Never heard of it. And I've heard of everything.
+~laz sly: Told them I'd be at the Romulus Hilton. Now let's find somewhere cheaper.
+>play sneak goal="Lose the Chairman's watchers in Old Town" n=3
+@0.05 ~laz gruff: Two of them. Walking like they own the street.
+@0.4 ~laz wry: Secondhand coat, new name. Same old nose, though. Can't fix everything.
+@0.7 ~laz weary: Just a quiet room. That's all I'm asking.
+<
+= Reiber's fever | No such disease exists. When a newcomer to Secundus matches no record, Immigration invents a plague and takes a sample while giving a harmless shot of salt water.
+N wry: They noticed him.
+
+## Ten words | set=clinic mood=clinic music=frame me=laz body=lazOld
+@cast laz seat1 seated
+@cast ira far
+@cast tech1 c
+@cast tech2 d
+@do sfx door
+laz gruff: Who let you in? And why is everybody wearing a fishbowl?
+@do walk ira b
+ira warm: I am Ira Weatheral, Chairman Pro Tem. Forgive the delay. I spent thirty-seven hours learning your English.
+laz gruff: Thirty-seven hours. Then you can tell me what you want in ten words. Not eleven.
+ira calm[counting carefully on his fingers]: I studied your tongue so I could ask your help.
+= Ira Weatheral | Chairman Pro Tem of the Howard Foundation and ruler of Secundus. His face is unknown to the public. His aim is the lightest government he can manage, and that keeps him very busy.
+laz weary: {sigh} I've seen it all twice, son. I'm tired. I just wanted to be left in peace.
+ira tender: I know. But I would rather help you find a reason to be curious again.
+>parley with=ira temper=patient need=2 goal="Find out what the Chairman is after"
+! ira wry: You are very good at not answering, sir.
+? ira curious: Why choose a cheap bed in the roughest corner of Old Town?
++ plain | warm: Folks down there look after a sick stranger. Nobody asks for your papers. | ira warm: That is a kinder answer than I expected.
+- bluff | cross: I was inspecting the plumbing.
+- dodge | gruff: None of your business.
+? ira calm: Secundus has grown too comfortable. Anyone who stirs up trouble, we ship off to a world called Felicity.
++ quip | wry: Troublemakers are the yeast in the bread. You're scraping yours off. | ira hope: Exactly what I fear. So I mean to lead a colony of my own, to a new world. Tertius.
+- plain | cross: Ship off the rest of them too.
+- mum | (Stare at the ceiling.)
+? ira curious: Is there anything left in the universe that you have never tried?
++ deal | sly: Seven to two says you can't find a single thing. | ira joy: Done. Give me time to search.
+- plain | weary: Nothing. Go home.
+- yarn | sly: I once rode a comet sidesaddle.
+<
+= Seven to two | Lazarus bets that Ira cannot find one experience he has never had. Ira asks only for time to look for something that will bring back his interest in life.
+= Felicity and Tertius | Secundus exiles its dissenters to Felicity. Ira worries that a world without troublemakers is going stale, and plans to found a colony on Tertius.
+ira grave: There is one more thing, Lazarus. We need your wisdom.
+laz shock: You need my what?

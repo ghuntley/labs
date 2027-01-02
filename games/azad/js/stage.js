@@ -47,7 +47,7 @@ export class Stage {
   setQuality(level) {
     const l = QUALITY[level] ? level : this.r.auto; if (l === this.r.level) return;
     this.r.setQuality(l); const q = this.r.q; document.body.dataset.quality = l;
-    this.board.q = this.pieces.q = q; this.fx.k = q.fx; this.r.grade.uFx.value.set(0, 0, 0, this.fade);
+    this.board.q = this.pieces.q = q; this.fx.k = q.fx; this.pieces.wrecks.reset(); this.r.grade.uFx.value.set(0, 0, 0, this.fade);
     if (this.venue) this.rebuildVenue(q);
     if (this.shown) { const s = this.shown, ash = this.board.u.uAsh.value; this.pieces.clear(); this.board.set(s); this.board.u.uAsh.value = ash; this.pieces.sync(s, { snap: true }); }
   }
@@ -177,9 +177,18 @@ export class Stage {
     const ensure = (id, c) => { if (P.map.has(id)) return; const p = E.piece(v, id); if (p) P.ensure({ ...p, c }); };
     const vol = o => (o === me || o === undefined ? 1 : fast ? 0.35 : 0.7);
     const look = c => { if (follow && c >= 0 && c !== undefined) this.rig.focus(this.board.X(c), this.board.Z(c), 0.35); };
+    const done = new Set(); let cried = -1, heard = -1;
+    const fell = (e, i, how) => {
+      const was = P.map.get(e.id), fade = e.how === 'fade';
+      if (was && !fade) this.board.scar(was.c, 0.6);
+      if (was) { if (fade) this.fx.rise(was.g.position, 0x9fdf80, { n: 20 }); else if (ev[i - 1]?.t !== 'hit' && ev[i - 2]?.t !== 'hit' && cried !== this.time) { cried = this.time; S.play('kill', 0.6 * vol(e.o)); } P.kill(e.id, fade ? 'fade' : how); }
+      if (e.o === me || ev.some(x => x.t === 'hit' && x.o === me)) { if (this.venue && !fast && heard !== this.time && Math.random() < 0.5) { heard = this.time; S.play(e.o === me ? 'gasp' : 'cheer', 0.6); } }
+      on(e, 'die');
+    };
     for (let i = 0; i < ev.length; i++) {
       if (!live()) return;
       const e = ev[i];
+      if (done.has(i)) continue;
       switch (e.t) {
         case 'move': {
           ensure(e.id, e.from); if (!e.path.length) break;
@@ -201,7 +210,7 @@ export class Stage {
             if (!live()) return;
             const col = this.color(e.o), p = this.at(e.c, 0.9), dir = this.at(e.c).sub(this.at(e.from)).normalize(); dir.y = 0.4;
             if (D) P.hurt(e.d, D.val - e.dmg / KINDS[D.k].mor);
-            if (A && e.back) P.hurt(e.id, A.val - e.back / KINDS[A.k].mor);
+            if (A && e.back) P.hurt(e.id, A.val - e.back / KINDS[A.k].mor, e.kill ? 0.3 : 0.7);
             if (e.dmg) this.board.scar(e.c, 0.12);
             this.fx.spark(p, e.dmg ? 0xffd8a0 : 0xa0c0ff, { n: 8 + e.dmg * 5, speed: 4 + e.dmg, dir }); this.fx.glow(p, col, 1.6 + e.dmg * 0.3, 0.25);
             if (this.prefs.flash > 0) this.r.flash(p, col, 18 * this.prefs.flash, 8, 0.3);
@@ -212,11 +221,11 @@ export class Stage {
           break;
         }
         case 'die': {
-          const was = P.map.get(e.id);
-          if (was && e.how !== 'fade') this.board.scar(was.c, 0.6);
-          if (was) { if (e.how === 'fade') { this.fx.rise(was.g.position, 0x9fdf80, { n: 20 }); } else if (ev[i - 1]?.t !== 'hit' && ev[i - 2]?.t !== 'hit') S.play('kill', 0.6 * vol(e.o)); P.kill(e.id); }
-          if (e.o === me || ev.some(x => x.t === 'hit' && x.o === me)) { if (this.venue && !fast && Math.random() < 0.5) S.play(e.o === me ? 'gasp' : 'cheer', 0.6); }
-          on(e, 'die'); break;
+          let how = 'die';
+          for (let j = i - 1; j >= 0; j--) { const t = ev[j].t; if (t === 'trap') { how = 'blast'; break; } if (t === 'hit' || t === 'move' || t === 'card') break; }
+          const shown = P.map.has(e.id); fell(e, i, how);
+          if (shown && how === 'die' && !fast && ev[i + 1]?.t === 'move') await P.wait(T.killBeatS); // let the blow land before the victor steps in
+          break;
         }
         case 'fall':
           S.play('fall'); this.kick(T.traumaBig); this.flash(0.25, this.color(e.o)); this.fx.pillar(this.at(e.c), this.color(e.o), 1.6, 16, 1.8, 2); this.fx.ring(this.at(e.c), this.color(e.o), 0.5, 10, 1.4);
@@ -228,7 +237,7 @@ export class Stage {
         case 'trap':
           look(e.c); S.play('trap', e.o === me || e.v === me ? 1 : 0.5); this.burst(e.c, 0xff5030, 1.6); this.fx.spark(this.at(e.c, 0.5), 0xff7040, { n: 40, speed: 7 }); this.fx.pillar(this.at(e.c), this.color(e.o), 1.2, 8, 0.8);
           if (e.o === me || e.v === me) { this.kick(T.traumaKill); this.buzz(80); this.flash(0.12, 0xff6040); }
-          on(e, 'trap'); await P.wait(0.55); break;
+          on(e, 'trap'); await P.wait(ev[i + 1]?.t === 'die' ? T.trapKillS : 0.55); break;
         case 'lay': if (e.c >= 0) { S.play('lay'); this.fx.ring(this.at(e.c), this.color(e.o), 1.6, 0.3, 0.5); } on(e, 'lay'); break;
         case 'clear': S.play('spot'); this.fx.spark(this.at(e.c, 0.4), 0x9fe8ff, { n: 20 }); on(e, 'clear'); break;
         case 'card': {
@@ -236,14 +245,20 @@ export class Stage {
           S.play('card', vol(e.o)); S.play(snd, vol(e.o)); on(e, 'card');
           const a = this.seats[e.o]; if (a && e.o !== me) a.act('offer');
           if (e.c >= 0) {
-            look(e.c); const p = this.at(e.c); this.burst(e.c, col, 1.8); this.fx.ring(p, col, 0.5, 3.4, 0.8);
-            if (snd === 'fire') { for (const c of this.board.g.within(e.c, 1)) { this.board.scar(c, 0.5); this.fx.spark(this.at(c, 0.3), 0xff7020, { n: 14, speed: 4, g: -3, life: 0.9, size: 0.3 }); this.fx.puff(this.at(c), 0x302820, { n: 3, size: 1.2 }); } this.kick(0.3); }
+            look(e.c); const p = this.at(e.c); this.burst(e.c, col, snd === 'fire' ? 1 : 1.8); this.fx.ring(p, col, 0.5, 3.4, 0.8);
+            if (snd === 'fire') { for (const c of this.board.g.within(e.c, 1)) { this.board.scar(c, 0.5); this.fx.blaze(this.at(c)); this.fx.spark(this.at(c, 0.3), 0xff7020, { n: 14, speed: 4, g: -3, life: 0.9, size: 0.3 }); this.fx.puff(this.at(c), 0x302820, { n: 3, size: 1.2 }); } this.kick(0.3); }
             else if (snd === 'water') for (const c of this.board.g.within(e.c, 1)) { this.fx.spark(this.at(c, 0.2), 0x60b0ff, { n: 12, speed: 4, up: 2 }); this.fx.puff(this.at(c), 0xa0c8e0, { n: 2, size: 1.2, a: 0.3 }); }
-            else if (snd === 'earth') { for (const c of this.board.g.within(e.c, 1)) this.fx.puff(this.at(c), 0x8a7058, { n: 5, size: 1.2 }); this.fx.shatter(p, 0x6a5040, 16, 5); this.kick(0.45); }
+            else if (snd === 'earth') { for (const c of this.board.g.within(e.c, 1)) this.fx.puff(this.at(c), 0x8a7058, { n: 5, size: 1.2 }); this.fx.shatter(p, [0x6a5040, 0x8a7058, 0x4a3c30], 22, 5, { size: 1.6, spread: 1.6, h: 0.3 }); this.kick(0.45); }
             else if (snd === 'air') this.fx.rise(p, col, { n: 60, r: 2.6, swirl: 7, speed: 2.5, size: 0.16 });
             else { this.fx.rise(p, col, { n: 40, r: card.kind === 'el' || card.id === 'rally' ? 2.4 : 0.8 }); this.fx.pillar(p, col, 0.8, 8, 1); if (card.id === 'survey') this.fx.ring(p, col, 0.5, 7, 1); }
           }
-          await P.wait(0.45); if (live()) this.sync(v); break;
+          // whatever the card destroys falls before the board settles
+          let fellNow = false;
+          for (let j = i + 1; j < ev.length && ev[j].t !== 'card' && ev[j].t !== 'hit' && ev[j].t !== 'trap'; j++) if (ev[j].t === 'die' && ev[j].how !== 'fade') {
+            if (!fellNow) { fellNow = true; await P.wait(0.15); if (!live()) return; }
+            done.add(j); fell(ev[j], j, snd === 'fire' ? 'burn' : 'die');
+          }
+          await P.wait(fellNow ? 0.3 : 0.45); if (live()) this.sync(v); break;
         }
         case 'add': { const p = E.piece(v, e.id); if (p && !P.map.has(e.id)) { const w = P.make(p); P.spawn(w); S.play('spawn', vol(e.o) * 0.7); } break; }
         case 'push': await P.push(e.id, e.c); break;
@@ -294,7 +309,8 @@ export class Stage {
       a.update(dt, a === this.me ? null : (x, z) => this.ground(x, z));
     }
     for (const b of this.beacons) { if (b.userData.beam) { b.material.uniforms.uT.value = this.time; b.material.uniforms.uA.value = 0.55 + 0.25 * Math.sin(this.time * 3); } else b.scale.setScalar(0.95 + Math.sin(this.time * 5) * 0.08); }
-    this.board.update(g); this.pieces.update(g); this.fx.update(this.stop > 0 ? dt * 0.5 : g, cam, this.r.h);
+    this.board.update(g); this.pieces.update(g);
+    const wr = this.pieces.wrecks.live.length, fell = this.pieces.fallen; if (wr !== this.wr || fell !== this.fell) { this.wr = wr; this.fell = fell; this.canvas.dataset.wrecks = wr; this.canvas.dataset.fallen = fell; } this.fx.update(this.stop > 0 ? dt * 0.5 : g, cam, this.r.h);
     if (this.venue) for (const f of this.venue.tick) f(this.time);
     // grade
     const st = (this.fadeRate || 3) * dt; this.fade = this.fade < this.fadeTo ? Math.min(this.fadeTo, this.fade + st) : Math.max(this.fadeTo, this.fade - st);

@@ -1,0 +1,206 @@
+# 4
+s dread-
+## storage think
+b think
+e proud-
+n explain doubt dread
+## salvage focus
+b resolve
+i0 @watney relief- = Same voltage. And the compressor chugs to life.
+i1 @watney focus = Six fuel tanks back here.
+i2 @watney nervous = If these go up, I'd rather lose a rover than the Hab.
+i3 @watney annoyed- = Cracked in half coming out. Doesn't matter. I only need the catalyst.
+i4 focus
+n joke grim
+## rig tense-
+b wry
+i0 grim-
+i1 tell
+i2 @watney excited- = One test drop, and it sizzles away. Hydrogen and nitrogen, released.
+i3 wry-
+i4 focus
+i5 @watney sheepish = Sorry, Martinez. Everything else in here is fireproof.
+i6 @watney excited = And… it catches like a match!
+d0 @watney joke = There are no palm trees on Mars.
+d1 @watney explain = Flame retardant. Like nearly everything NASA packed.
+n0 explain
+## burn tense
+b focus
+c10 @watney nervous = Easy… nice and slow.
+c60 @watney focus = Keep the flame alive. Watch the temperature.
+e weary // relief ^until the sweetest
+n explain wry wry
+## missing doubt
+b think
+e dread
+n explain surprise-
+## flee panic-
+b panic-
+i0 @watney nervous = One bag of suspect air. Got it.
+i1 @watney panic- = No sudden moves. No static.
+e @watney shock = Twenty-two percent nitrogen. Nine percent oxygen. Sixty-four percent hydrogen!
+n0 dread
+
+# 5
+s tense
+## defuse think
+b think
+e resolve
+n explain explain wry disgust- explain
+## prep tense-
+b dread-
+i0 @watney focus = Cooling takes time, so start that first.
+i1 @watney tender- = Rooting well. You're close to sprouting, aren't you?
+i2 wry-
+i3 focus
+n0 joke
+## trick think
+b smug-
+i0 focus
+i1 focus
+i2 smug-
+i3 smug
+i4 explain
+i5 @watney smug = I can't reprogram you, but I can switch you off.
+d0 @watney wry = Read-only means read-only.
+d1 @watney doubt = I'm going to want this machine later.
+n0 wry
+## purge tense
+b tense
+c0 @watney nervous = Short, controlled bursts. Here goes.
+c60 @watney relief- = Okay. This is actually working.
+e relief // shock ^Then the room
+n0 explain
+## blast panic-
+b panic-
+i0 @watney panic = Air! Come on, give me air!
+i1 @watney urgent = Two seconds to boot. Come on, come on!
+i2 @watney relief+ = Oh, thank God. I can breathe again.
+n shock relief- wry
+## checks focus
+b weary-
+i0 @watney relief = Steady overnight. The canvas held.
+i1 @watney relief- = Clean bill of health.
+i2 @watney relief- = Also fine.
+i3 @watney warm = Heater, batteries, tanks, airlocks, computer. NASA builds good hardware.
+i4 @watney relief = Healthy, busy bacteria. Okay. I can sit down now.
+## why think
+b curious
+i0 think
+i1 explain
+i2 @watney shock- = My own breath. Every exhale leaked oxygen past the mask.
+i3 @watney sheepish = Skipping the space suit nearly killed me. Noted.
+d0 @watney firm- = I'd cut its power.
+d1 @watney doubt = The pressure log rules that out.
+d2 @watney think = Inhaling pulled the mask tight. The leak was on the way out.
+n smug joy warm
+
+# 6
+s curious
+## memorial sad-
+b sad
+i0 sad
+i1 warm-
+i2 cold
+i3 weary
+i4 think
+o4.0 firm
+r4.0 doubt
+o4.1 sad
+r4.1 cold
+o4.2 plead-
+r4.2 cold
+i5 firm
+i6 grim
+i7 cold-
+i8 think
+o8.0 smug- = Public sympathy is high right now. We pitch Ares 6 as the mission that brings him home, before people move on.
+r8.0 think
+o8.1 angry- = Then I'll take this to the press.
+r8.1 cold
+o8.2 weary = All right. We wait a year.
+r8.2 @venkat annoyed = No. In a year nobody in Congress will care.
+n sad- grim
+## mindy curious
+b tell
+i0 @mindy relief- = The Hab's intact and inflated. Dr. Kapoor will be pleased. And no sign of a body.
+i1 @mindy curious = Two pop-tents, side by side below the Hab?
+i2 @mindy doubt = The solar array is spotless. After the worst sandstorm on record?
+i3 @mindy curious = Both rovers are there, about twenty metres from the tents.
+e tense
+n0 wry
+## evidence tense
+b weary
+i0 weary
+i1 nervous
+i2 doubt
+i3 tense- = The logs say otherwise. Do you correct him?
+o3.0 firm-
+r3.0 doubt
+o3.1 nervous
+r3.1 annoyed-
+i4 curious
+o4.0 firm
+r4.0 doubt
+o4.1 wry
+r4.1 doubt-
+o4.2 nervous
+r4.2 annoyed
+i5 urgent-
+i6 shock+
+## proof tense
+b urgent-
+i0 @venkat firm = Lewis plugged it in on Sol 5. The port's in the nose, so it faced the Hab. It's moved since.
+i1 @venkat firm = The lander's been taken apart. Nobody would do that without reporting it.
+i2 @venkat urgent- = That damage could never happen before liftoff. It happened after the crew left.
+d0 @teddy doubt = It could have been buried by the storm.
+d1 @teddy doubt = A thirty kilometre an hour breeze might conceivably clear them.
+d2 @teddy doubt = Autodeployment, plus wind. Unlikely, not impossible.
+## silence grim
+b tense-
+i0 annoyed
+i1 grim
+o1.0 firm
+r1.0 sincere
+o1.1 firm
+r1.1 shock-
+i2 focus
+i3 firm
+i4 sincere
+i5 hope
+i6 grim
+n wry cold-
+## radios annoyed-
+b annoyed
+i0 @chuck tell = The primary ran through the big dish. The storm blew it away.
+i1 @morris explain = The MAV had three independent radios. It could talk to Earth, Hermes, even the orbiters.
+i2 @chuck sheepish = Then the crew took the MAV with them. Nobody imagined a person on Mars without one.
+i3 @chuck wry = One in three missions, going by the data. That's pretty bad, if you think about it.
+d0 @morris explain = Its transmitter would need to be fourteen times stronger. // @chuck annoyed = Seventeen times.
+d1 @morris joke = The signal would have to be absurdly strong. Like, frying-everything-in-its-path strong.
+n0 @venkat sheepish = Sorry about my temper, gentlemen. Two hours of sleep.
+## podium tense
+b awe-
+i0 urgent
+i1 tense = Every camera in the room is waiting.
+o1.0 firm
+r1.0 shock // excited+ ^Then the room
+o1.1 nervous = Let's take a few questions first.
+r1.1 firm
+i2 proud-
+i3 sincere
+i4 resolve
+n0 wry
+## hop think
+b hope-
+i0 excited-
+i1 doubt
+i2 nervous-
+i3 grim
+o3.0 firm
+r3.0 resolve-
+o3.1 excited- = Approved. Do it.
+r3.1 doubt
+i4 sad-
+i5 curious
+i6 joke

@@ -80,7 +80,7 @@ export async function installTrailer({ view, hud }) {
       const ev = g.events.splice(0);
       for (const e of ev) {
         view.handle(g, e);
-        if (showHud) { hud.handle(g, e, 'keys'); if (e.type === 'line') hud.line(g, e.l, false); if (e.type === 'choice') hud.choose(g); }
+        if (showHud) { hud.handle(g, e, 'keys'); if (e.type === 'line') hud.line(g, e.l, false); if (e.type === 'choice' && g.choice) hud.choose(g); }
         for (const [n, v, r] of cuesFor(g, e)) log.push({ t: clock, n, v, r });
         if ((e.type === 'line' || e.type === 'bark') && e.l) log.push({ t: clock, voice: e.l.id });
       }

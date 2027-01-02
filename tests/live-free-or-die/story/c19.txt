@@ -1,0 +1,53 @@
+# 19 | Behold Troy | Drill an asteroid, fill it with a comet, and light the stove. | 3
+
+== drill | Ice hooks
+set belt
+music build
+20.1 bell:annoy | I'm all in on this project. I also think you're insane.
+20.1 ty:brisk | How's the drilling?
+20.1 bell:brisk | Two hundred meters down. And how exactly do we stuff a comet down a straw?
+20.1 ty:joke | Ice hooks. Put a tractor at the bottom and pull.
+
+play drill | Drill to the heart of Troy
+@start bell:command | Keep the beam circling. Two and a half kilometers to go.
+@half bell:tense | Clear the slag out of the shaft!
+@win bell:relief | Dead center. I'll be damned.
+end
+
+20.2 mathilda:shock | Ice in the core, seal it, melt the whole thing. You're going to blow it up like a balloon!
+20.2 ty:grand | Ten kilometers across. Walls a kilometer thick.
+20.2 astro:confuse | How does that help mining?
+*20.2 ty:smug | Who said anything about mining?
+
+play comet | Feed the comet into the core
+@start 20.3 bell:tense | Easy. The outgassing keeps shoving it off.
+@half bell:annoy | We're losing half of it to steam.
+@win bell:relief | Sealed. Now we cook.
+end
+
+== reveal | The reveal
+set office
+music triumph
+20.4 cfo:annoy | Troy costs more than it earns. Our shareholders want answers.
+*20.4 ty:grand/unveiling | Ladies and gentlemen. Behold Troy.
+set troy
+! reveal
+20.4 ty:grand | Two trillion tons of nickel iron. Room for thirty cruisers inside. That speck by the door is the Constitution.
+20.4 degraff:awe | Oh my God.
+20.4 finn:joy | Magnificent! Now I understand!
+20.4 builder:bitter | You don't think small.
+20.4 ty:smug | I always felt the pyramids lacked ambition.
+20.4 ty:think | Troy gathers all of SAPL's light and aims it. Over a petawatt. Nothing comes through that gate alive.
+
+set office
+
+play deal5 | Sell Troy to Space Command
+@start degraff:doubt | Congress will ask why there's no competitive bid.
+@push ty:smug | Nobody else owns a sun.
+@half cfo:nervous | What are we actually charging?
+@win degraff:resolve | I want it. God help my budget, I want it.
+end
+
+20.4 ty:menace/cheerful | One condition. It stays named Troy.
+20.5 cfo:curious | And a billion-credit loan? For Troy?
+20.5 ty:sly | For more mirrors. Many more.

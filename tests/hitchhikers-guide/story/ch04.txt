@@ -1,0 +1,88 @@
+# 4 | The President | On the far side of the Galaxy, Zaphod Beeblebrox arrives to unveil a starship.
+
+== sea | Across the seas of Damogran
+set sea
+music zaphod
+play zaphod start
+opt {"ride":"boat"}
+talk
+0 narr:epic/swaggering, cinematic | Half a million light years away, on the opposite arm of the Galaxy, Zaphod Beeblebrox, President of the Imperial Galactic Government, raced across the seas of Damogran.
+1-2 narr:epic/grand, then deflating | Scorching Damogran. Far-flung Damogran. Damogran, which hardly anybody has heard of. // And the hidden birthplace of the Heart of Gold.
+end
+game fly boat | Race to the island of France
+pages 3-32
+cfg {"course":"sea","craft":"boat","gates":14,"speed":45,"rocks":0.5,"color":"#ff9030"}
+tip Skim through the gates and steer clear of the rocks. Hold to boost.
+cue 0.02 3-5 narr:wry | Damogran is nothing but desert islands divided by lovely but tiresomely wide oceans. Perfect for hiding a secret project.
+cue 0.15 6-7 narr:joke | He was bound from Easter Island to an island called France. Both names were meaningless coincidences, a common side effect of work on the Heart of Gold.
+cue 0.3 8-11 narr:doubt/mock astonishment | Zaphod Beeblebrox. Adventurer, ex-hippy, good-timer, quite possibly a crook, hopeless at relationships, widely thought to be out to lunch. // President?
+cue 0.45 12-16 guide:explain/knowing aside | A President holds no power. His role is to keep everyone looking elsewhere. Zaphod is superb at it, having already served two years of his term behind bars for fraud.
+cue 0.62 17-19 narr:sly | What nobody understood was why he wanted the job. Today they would find out. It was also his two hundredth birthday.
+cue 0.75 20 narr:joke | He lounged back with both arms spread along the seat, steering with a third arm recently fitted to improve his ski-boxing.
+cue 0.88 21 zaphod:smug/cooing to himself, nerves underneath | Hey. You are one real cool guy, you know that?
+end
+talk
+22-29 narr:excited | He slewed round the headland in a wall of spray. The boat didn't need to touch the water at all. It did so purely for effect, and effect was what Zaphod did best.
+30-33 narr:wry/building to a casual reveal | He waved to three billion viewers through a hovering robot camera, which zoomed in on the more popular of his two heads.
+end
+
+== unveil | The unveiling
+set island
+music zaphod
+play zaphod arrive
+cast trillian trillian
+cast aide=official aide
+talk
+34-38 narr:awe/admiring, amused | A glass bubble carrying a red leather sofa bore him up the cliff on a jet of seawater. An utterly ridiculous way to travel, and an utterly beautiful one.
+! sfx cheer
+39-41 narr:proud | To thunderous applause, orange sash ablaze, the President of the Galaxy arrived.
+~ 42-43 zaphod:breezy/effortlessly cool, minimal | Hi.
+44-45 narr:joke | An aide offered him his prepared speech. The original was floating five miles out to sea, apart from two pages an eagle had built into a nest.
+46 zaphod:breezy | Hi.
+end
+explore Work the crowd
+need trillian | Say hello to Trillian
+47 narr:warm | In the crowd he found Trillian, whom he'd picked up on a planet he'd visited incognito, just for fun. She mostly went about with him telling him what she thought of him.
+48 zaphod:smug/flirtatious drawl | Hi, honey.
+49 trillian:wry/dry, unimpressed | Try not to embarrass the entire Galaxy.
+done
+need press | Greet the press
+50 zaphod:smug | Hi.
+gag:annoyed/impatient reporter | Could we get an actual quote, Mister President?
+done
+see hooloovoo | The Hooloovoo
+23-26 narr:wry | The engineers who had bent the laws of physics were giddy at meeting a man in an orange sash. Among them was a Hooloovoo, a super-intelligent shade of blue, refracted into a prism for the day.
+done
+then podium | Take your place for the unveiling
+51 narr:tense | An irritated official flicked a switch. Ahead of them, the great white dome split and folded away into the ground.
+! sfx rumble
+! off dome
+! cam ship
+52 narr:awe/hushed, reverent wonder | Inside rested a vessel the length of a city block, curved like a racing shoe, dazzling white and breathtaking. The Heart of Gold.
+~ 53 zaphod:awe/genuinely floored | Wow.
+! cam off
+54-55 zaphod:smug/deliberately, to annoy the press | Wow.
+56 trillian:whisper/warning through a smile | Don't you dare.
+57 zaphod:manic/building showman's enthusiasm, then the punchline | Wow. That is incredible. That is so incredibly incredible, [sly, gleeful] I believe I'm going to pinch it.
+! sfx cheer
+58-59 narr:tense | The crowd roared with laughter. Zaphod grinned, his heart hammering, and fingered the small Paralyso-Matic bomb in his pocket.
+60 zaphod:manic3/wild whoop | Woohoo! Let's go!
+! sfx zap
+! fx flash
+! fx freeze
+done
+end
+game arena heist | Steal the Heart of Gold
+pages 59-60
+cfg {"theme":"crowd","pick":"key","haz":"guard","count":5,"hazards":5,"radius":11,"lose":"Security caught up with you"}
+tip Grab the launch codes and dodge the security drones. Dash to slip past.
+words Ignition | Hatch | Shields | Drive | Clearance
+cue 0.1 60 narr:excited | He dashed forward through a sea of suddenly frozen smiles.
+cue 0.5 zaphod:manic | Out of my way, folks! Presidential business!
+cue 0.85 trillian:urgent | Zaphod, the hatch! Now!
+end
+talk
+! sfx whoosh
+! warp improb
+60 zaphod:proud3/triumphant | So long, suckers! {laugh}
+end

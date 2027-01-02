@@ -1,0 +1,141 @@
+# 16 | The Same Face | Plan the last hunt with Rachael and learn why she really came.
+
+@set hotel table rick | The St. Francis Hotel | kit=none look=hotel music=noir
+>use files | Study the files on Roy and Irmgard Baty
+n.grave: Roy Baty. On Mars he had passed as a pharmacist and preached that android life was sacred. He tried to give his kind a fusion like Mercer's.
+n.dread: When that failed, he arranged the killing of humans and led the escape to Earth.
+rick~.think: Do androids dream? They must. Why else run all this way for a better life?
+!sfx door
+!put rachael=rachael2 door
+rachael.casual(brisk): Under an hour from Seattle. Not bad. Show me what you have.
+!move rachael t2
+rick.grave: Roy Baty. The worst of the eight.
+rachael.cold: And the others?
+rick.explain: His wife Irmgard. And one called Pris Stratton.
+rachael.shock(shaken gasp): Oh, no.
+!move rachael window
+>use rachael | Ask Rachael what's wrong
+rachael.fear(struggling for control): Pris Stratton is my model. Same face. Same build. When you see her, you'll see me.
+rachael.bitter(with a hollow laugh): Stamped out like bottle caps. I always imagined I was someone. I'm just a type.
+rick.pity: That's empathy you're feeling.
+rachael.cold: Identification. In the confusion you might retire me instead, and she could fly home and live my life.
+rachael.sly(turning sly): Do you know why I really came? To watch. To learn what gives a Nexus-six away, so they can build a Nexus-seven.
+rick.anger: Damn you, Rachael.
+rachael.wry: And then a Nexus-eight. Someday nothing will tell us apart.
+!sfx alarm
+rachael.urgent: Listen. Drones on this floor. Somebody followed my car down from Seattle!
+rick.command: Get down!
+!kit full
+>fight drone*3 gunner*3 @corridor | Repel the ambush in the hotel corridor
+~rachael.urgent: Two more by the elevator!
+>fight fighter*1 rusher*3 gunner*2 @corridor | Hold the floor
+~rick.command: Is this another of your demonstrations?
+~rachael.anger: If it were, would I be hiding?
+!kit none
+>use rachael | Check on Rachael
+rick.fear(admitting it): I can't face Baty alone. I'm afraid of him.
+>use purse | Take the device from Rachael's bag
+rachael.explain: A factory safety device. Press the stem and any android nearby freezes for a few seconds. Use it well.
+!give stasis
+rick.weary: I don't know if I can shoot something with your face.
+rachael.resolve(coolly decisive): Then leave Pris to me. You take the Batys. That's our arrangement.
+rick.relief: Two, then. Only two.
+
+# 17 | Nine Hunters | Hear the truth at altitude and decide what to do with Rachael.
+
+@set sky night rick | South over the dark suburbs | kit=none look=night music=noir
+>fly south | Fly toward the suburbs with Rachael
+~rachael.curious: How long does one of us last? I've been alive two years.
+~rick.pity: About two more. They never solved cell replacement. I'm sorry.
+~rachael.numb: We wear out. Like ants.
+~rachael.calm(serenely): You won't hunt again after tonight. So don't look so sad.
+~rick.confuse: What are you talking about?
+~rachael.triumph(calm triumph)!: No hunter ever has, after working beside me. Except Phil Resch. He's a special case.
+
+@set waste:field car rick | An empty field south of the city | kit=laser look=nightfield music=tense
++ rachael=rachael2@r1
+rick.numb(stunned): The Association sends you out to make us care.
+rachael.explain: It works, for reasons we don't fully understand. I tried to stop you this morning. Luba and I were friends for two years.
+rick.bitter: How many hunters before me?
+rachael.think: Eight. No, nine.
+!kit laser
+rick.cold(icy fury): Then if I can kill you, I can kill them.
+rachael.fear(frightened, fast): I'm company property! There's a penalty! Please, at least make it quick.
+n.grave: And then the fight went out of her, the way it always did with them. She simply waited.
+rick.anger(savage frustration): Fight back! I can't stand how you all give up!
+>task spare 1 @rachael | Lower your weapon
+!kit none
+rick.weary: I can't do it. I'll take you back to your car.
+rachael.smug(composure flooding back): Just like the others. Go home to your goat, Rick. It's over.
+!sfx radio
+scruggs^.joke(folksy drawl on the radio): Well now, folks, any minute my pal Buster spills the biggest secret you ever did hear!
+rick.irrit: Turn that off.
+rachael.firm: Leave it. I want to hear this. Tonight matters.
+n.lonely: He flew her back in silence. In the dark beside him, she looked like someone who had won.
+
+# 18 | The Exposé | Carry up a television, find a spider, and fall into the tomb world.
+
+@set conapt home2 isidore | Isidore's apartment · Night | kit=sweep look=night music=tense
++ pris@p4 roy@chair:sit irmgard@p5
+pris.command: Bring up my television. We have to see Buster's announcement.
+roy.dry(mock patience): Buster Friendly, friend. Not your government channel. Off you go.
+>go prisroom | Fetch Pris's television from downstairs
+~isidore~.joy: For the first time in my life, people are counting on me.
+>use pristv | Unplug the television
+!fx silence
+isidore.fear(rising panic): It's so quiet down here. You need other people to stay alive. I could never go back to being alone.
+>use tvspot | Set the television up in your apartment
+!sfx tvon
+isidore.eager(panting): We get a fine signal in this...
+roy.command: Turn it on and stop talking.
+isidore~.wry(content anyway): Maybe I'm just handy to them. I don't mind. Friends are friends.
+>go stairs | Go back down for the suitcases
+!fx glint
+isidore.awe(gasping whisper)!: Something moved. A spider! A real, living spider!
+>task catch 3 @spider | Coax the spider into a bottle
+>use pris | Show everyone your spider
+isidore.joy: Look! I found a spider!
+pris.curious(cold fascination): Why does it need so many legs?
+irmgard.eager(brightly): Would four be enough? Here, use my scissors and find out.
+isidore.plead(horrified): Please. Don't hurt it.
+!hide pris
+!fx dim
+buster^.triumph: This is it, folks! The moment you've waited for!
+n.grief(restrained): In the kitchen, Pris went to work. Isidore could not make himself look.
+param^.explain(dry and clinical): Enlargement proves the sky behind Mercer is painted canvas. The moon shows brushstrokes.
+buster^.smug: And the rocks are rubber! The blood is ketchup! Wilbur Mercer never suffered one bit!
+param^.explain: We identified him as Al Jarry, an elderly bit player, living in Indiana. He made these films for an employer he never met.
+buster^.triumph(thundering)!: Mercerism, my friends, is a swindle!
+roy.triumph: He said it. The whole system heard him.
+irmgard.eager: Empathy was just their way of proving they're better than us!
+pris^.sly(calling from the kitchen): We've waited months for this. Buster is one of us.
+isidore.grief(breaking): Stop it. Please stop.
+>use ktable2 | Take the spider back
+n.sad(quietly): He carried what was left to the sink. When it was over, his hope seemed to have gone with it.
+irmgard.confuse: Why is he so upset? We'll pay him whatever the catalogue says.
+roy.wry: Perhaps that was the last spider on Earth.
+!fx decay
+n.dread: Then the walls began to crumble. The cupboards split. The cup in his hand cracked like an old root.
+irmgard^.panic(distant): Isidore! He's breaking everything!
+
+@set hill:tomb deep isidore | The tomb world | kit=ward look=tomb music=tomb
++ donkey@far
+n.dread(slow and hollow): Bones underfoot. The tomb world again. Nothing here ever changed, and he knew he would be here a long time.
+>go donkey | Walk toward the donkey
+!hide donkey
+!sfx caw
+isidore.despair: Mercer! Where are you? I'm down here again, and this time you aren't.
+>fight killer*4 shade*3 | Hold on in the tomb world
+~isidore.plead: I can't remember the way up!
+>use crawl | Look at what is crawling over your foot
+isidore.awe(trembling wonder): The spider. It's alive. Then Mercer must be near.
+!fx bloom
+!put mercer m1
+isidore.plead: Is the sky painted? Are there really brushstrokes?
+mercer.calm: Yes.
+mercer.warm(gentle): You're too near to see them. The androids stand far off. From where they stand, I am a fraud, and they are quite sincere.
+mercer.resolve: But nothing has changed. You are here, and so am I. I will keep lifting you for as long as it takes.
+mercer.tender: Here. I believe this is yours. Whole again.
+isidore.relief(tearful gratitude): Thank you.
+!sfx alarm
+roy^.urgent(snarling)!: A bounty hunter in the building! Kill the lights! Get him off that box!

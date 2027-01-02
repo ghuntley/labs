@@ -1,0 +1,116 @@
+# 32 | Sensitive Policing | The mice improvise, and two very caring officers open fire.
+
+== fake | Faking the Question
+set banquet after
+music magrathea
+play frankie=mouse f1
+cast benji=mouse f2
+opt {"small":true}
+talk
+! sfx alarm
+0 alarm:urgent/blaring | Emergency! Emergency! Hostile ship landed! Armed intruders in section eight! Defence stations!
+1-2 frankie:annoyed | Blast. Such a palaver over one small human brain.
+3 benji:think | Only one option left. We fake a question. Something that sounds plausible.
+end
+game quiz fake | Invent a plausible Question
+pages 4-12
+cfg {"soft":true}
+ask 4 benji:firm | Well? Pitch me something.
++ Something absurd, to warm up?
+= 4 frankie:think | How about, what's yellow and dangerous?
+= 5-6 benji:flat | Custard? No good. The answer's a number.
+- Who ate my cheese?
+= 6 benji:cold | Focus, Frankie.
+ask 7-8 benji:think | What do you get when you multiply six by seven?
++ Too literal.
+= 9 frankie:scorn | Too literal. Too factual. Won't hold an audience.
+- Perfect, ship it.
+= 9 benji:doubt | Hm. Even I find that dull.
+ask 10-11 benji:annoyed1 | Then you come up with one.
++ How many roads must a man walk down?
+= 11 frankie:sly/inspired | Here's a thought. How many roads must a man walk down?
+= 12 benji:joy/growing delight | Ah! Now that sounds promising. Deeply significant, without committing us to meaning anything at all! Frankie, baby, we're made!
+- What's the time?
+= 12 benji:flat | Nobody buys tickets for that.
+end
+talk
+13-14 narr:joke | The mice danced a gleeful little jig beside several large men who had been felled with heavy design awards.
+end
+
+== cops | Cornered
+set compbay
+music chase
+play ford start
+cast zaphod s2
+cast trillian s3
+cast arthur s4
+follow zaphod trillian arthur
+talk
+15-16 ford:urgent | Which way, Zaphod?
+17 zaphod:bluff | Wild guess? Down here!
+! sfx zap
+! fx flash
+18 cop1:firm/through a loudhailer | Okay, Beeblebrox! Hold it right there!
+19 zaphod:whisper | Cops! Got a guess of your own, Ford?
+end
+explore Find cover
+go cover | Dive behind the computer bank
+20-22 cop2:urgent | We don't want to shoot you, Beeblebrox!
+> 23 zaphod:urgent | Works for me!
+24-27 trillian:tense | There are two of them. We're cornered.
+! put zaphod k2
+! put trillian k3
+! put arthur k4
+! show cop1=cop c1
+! show cop2=cop c2
+! pose ford crouch
+! pose zaphod crouch
+! pose trillian crouch
+! pose arthur crouch
+! sfx barrage
+28-29 arthur:indignant/cowering | They're shooting at us! I thought they said they didn't want to!
+30-32 zaphod:angry | Hey! I thought you didn't want to shoot us!
+~ 33-34 cop1:plead/aggrieved | It isn't easy being a cop!
+35-38 ford:baffled/whispering | Did he just say it isn't easy being a cop? Surely that's his problem.
+done
+end
+game quiz parley | Parley with the police
+pages 39-62
+cfg {"soft":true}
+ask 38 zaphod:whisper | Say something to them.
++ Keep your problems to yourselves!
+= 39 ford:annoyed/shouting | Listen! We've got enough trouble with you shooting at us without taking on your problems too!
+= 40-41 cop1:sincere/earnest and defensive | Now look, pal. We're not some dumb trigger-happy goons. We're intelligent, caring guys you'd probably like at a party!
+= 41 cop1:sincere | I don't shoot people and brag about it in bars. I shoot people and then agonise about it for hours to my girlfriend!
+= > 42 cop2:angry/petulant | And I write novels! None published yet, so I'm warning you, I'm in a really mean mood!
+- Lovely to meet you!
+= 39 cop2:hope1 | Really? [suspicious] Wait, is that sarcasm?
+ask 45 cop1:firm | So are you coming quietly, or do we blast you out?
++ Which would you prefer?
+= 43-44 zaphod:whisper | Honestly, I liked it better when they were shooting.
+= 46 ford:sarcastic/calling out | Which would you prefer?
+= 50 cop1:curious | You still there?
+= 52 cop2:sad | We didn't enjoy that one bit!
+= > 53 ford:sarcastic | We could tell!
+- We'll think about it.
+= 45 cop2:annoyed | Don't stall us, man!
+ask 54-56 cop1:pompous/self-righteous | Now listen, because this is intelligent and humane! Surrender and let us rough you up a little, not much, since we oppose needless violence, or we blow up this whole planet!
++ That's crazy! Why?
+= 57-60 trillian:shock | That's insane! Why would you do that?
+= 61 cop1:sincere/pained conviction | Because some things have to be done, even by an enlightened, sensitive cop like me!
+= 62 ford:baffled | I do not believe these guys.
+- Sounds very humane.
+= 58 cop1:proud | Thank you! Doesn't it?
+end
+talk
+63 cop2:curious/casually | Shall we shoot at them a bit more?
+64 cop1:breezy | Yeah, why not?
+! pose ford idle
+end
+game arena barrage | Survive the barrage
+pages 47-66
+cfg {"theme":"strike","pick":"cell","haz":"bolt","count":6,"hazards":5,"radius":7,"lose":"The barrage pinned you down"}
+tip Grab the power cells and stay out of the marked blast zones. Dash through the shockwaves.
+cue 0.0 47-48 narr:urgent | Bolt after bolt slammed into the computer bank.
+cue 0.5 65-66 narr:tense | The metal began to melt and run toward them. They huddled back and waited for the end.
+end

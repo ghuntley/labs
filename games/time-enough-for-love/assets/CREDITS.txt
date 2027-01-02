@@ -1,0 +1,85 @@
+Time Enough for Love: credits and licences
+
+An unofficial, non-commercial fan adaptation of the novel Time Enough for
+Love by Robert A. Heinlein (1973). All narration, dialogue and notebook
+entries were written anew for this game. The story is abridged and adapted,
+and much of the novel's material is left out.
+
+Wagons, motor cars, aircraft, starships, frontier towns, trenches, interiors,
+effects, sound and the original score were made for this game. Some scenery,
+textures, skies and engine code are shared with other games on this site.
+The following freely licensed assets were adapted, recoloured, redressed or
+retargeted for it.
+
+VOICES
+Built with Fish Audio.
+Every line was performed with Fish Audio Drama 3 (https://huggingface.co/fishaudio/drama-3),
+in the compressed drama3-small edition (https://huggingface.co/pentacoxian-dev/drama3-small-GGUF),
+under the Fish Audio Community License 1.0. Fish Audio does not sponsor or endorse this game.
+Each character's voice is an original synthetic voice designed from a text description
+with Qwen3-TTS 12Hz 1.7B VoiceDesign (https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign),
+Apache License 2.0. No real person's voice was cloned.
+Both models ran on audio.cpp (https://github.com/0xShug0/audio.cpp), Apache License 2.0.
+
+CHARACTERS, ANIMALS AND MOTION CAPTURE
+Microsoft Rocketbox Avatar Library
+https://github.com/microsoft/Microsoft-Rocketbox
+Copyright (c) 2020 Microsoft. MIT License, see MIT-rocketbox.txt.
+
+ANIMATION
+Universal Animation Library and Universal Animation Library 2 by Quaternius
+https://quaternius.com
+CC0 1.0 Universal.
+
+Some combat and jumping motion capture: The data used in this project was
+obtained from mocap.cs.cmu.edu. The database was created with funding from
+NSF EIA-0196217. (BVH conversion by Bruce Hahne.)
+
+TEXTURES, RELIEF MAPS AND SKIES
+Poly Haven, https://polyhaven.com, CC0 1.0 Universal.
+aerial_grass_rock, aerial_rocks_02, belfast_sunset_puresky, brown_leather,
+brown_mud_02, brown_mud_rocks_01, burned_ground_01, castle_brick_02_red,
+clay_roof_tiles_02, cliff_side, coast_sand_01, cobblestone_04,
+cobblestone_floor_04, concrete_floor_worn_001, concrete_panels,
+concrete_wall_008, corrugated_iron, dark_rock, dark_wood, dirty_carpet,
+dry_ground_rocks, evening_road_01_puresky, forest_ground_04,
+forest_leaves_02, grass_ground, hessian_230, industrial_workshop_foundry,
+kloofendal_28d_misty_puresky, kloofendal_48d_partly_cloudy_puresky,
+kloofendal_overcast_puresky, kloppenheim_02_puresky, kloppenheim_03_puresky,
+kloppenheim_06_puresky, knitted_fleece, large_floor_tiles_02, leafy_grass,
+leather_white, marble_01, medieval_blocks_05, medieval_wood, metal_plate,
+metal_plate_02, metasequoia_bark, monastery_stone_floor, mud_cracked_dry_03,
+old_wood_floor, overcast_soil_puresky, pine_bark, pizzo_pernice_puresky,
+poly_wool_herringbone, quatrefoil_jacquard_fabric, qwantani_dawn_puresky,
+qwantani_dusk_1_puresky, qwantani_dusk_2_puresky, qwantani_sunset_puresky,
+raw_plank_wall, red_brick, red_sandstone_pavement, reed_roof_04,
+ribbed_concrete_wall, rock_face_03, rock_face_04, rock_wall_08,
+rocks_ground_02, roof_slates_02, roof_slates_03, rough_plaster_03,
+rough_wood, rust_coarse_01, rustic_stone_wall, sandstone_cracks,
+seaworn_sandstone_brick, small_cathedral, snow_02, snow_field_aerial,
+snow_field_puresky, snow_floor, stone_block_wall, surgery,
+table_mountain_1_puresky, warm_bar, weathered_planks, white_plaster_02,
+white_sandstone_blocks_02, withered_grass, wood_chips, wood_floor_deck,
+wood_table_worn, wooden_panels.
+
+ambientCG, https://ambientcg.com, CC0 1.0 Universal.
+Ice003, Snow010A.
+
+TERRAIN
+Mapzen Terrain Tiles, hosted on the Registry of Open Data on AWS.
+https://github.com/tilezen/joerd/blob/master/docs/attribution.md
+Europe terrain data produced using Copernicus data and information funded by
+the European Union - EU-DEM layers. Global ETOPO1 terrain data U.S. National
+Oceanic and Atmospheric Administration. Global GMTED2010 and SRTM terrain
+data courtesy of the U.S. Geological Survey.
+
+MUSIC
+Original score rendered with FluidSynth and the FluidR3_GM soundfont by
+Frank Wen (MIT License).
+
+FONTS
+Fraunces and Alegreya Sans, SIL Open Font License 1.1.
+See OFL-Fraunces.txt and OFL-AlegreyaSans.txt.
+
+ENGINE
+three.js, MIT License, Copyright 2010-2024 three.js authors.

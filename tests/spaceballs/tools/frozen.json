@@ -1,0 +1,674 @@
+{
+ "sets": {
+  "space": {
+   "marks": [
+    "origin",
+    "far",
+    "near",
+    "planet"
+   ],
+   "props": [],
+   "shots": [
+    "est"
+   ],
+   "variants": [
+    "warm"
+   ]
+  },
+  "bridge": {
+   "marks": [
+    "door",
+    "entry",
+    "mid",
+    "front",
+    "helmet",
+    "sandurz",
+    "skroob",
+    "rico",
+    "coffee",
+    "radar",
+    "radarTech",
+    "rental",
+    "seat",
+    "seat2",
+    "brake",
+    "console",
+    "gunner",
+    "major",
+    "drums",
+    "cancel",
+    "crew1",
+    "crew2",
+    "crew3",
+    "crew4",
+    "crew5",
+    "crew6",
+    "crew7",
+    "crew8",
+    "pod1",
+    "pod2",
+    "pod3",
+    "pod4",
+    "ladder",
+    "window"
+   ],
+   "props": [
+    "door",
+    "coffee",
+    "radar",
+    "rental",
+    "brake",
+    "speedo",
+    "cancel",
+    "pod1",
+    "pod2",
+    "pod3",
+    "pod4"
+   ],
+   "shots": [
+    "est",
+    "front",
+    "window",
+    "door",
+    "radar",
+    "feed",
+    "pods"
+   ],
+   "variants": [
+    "maid",
+    "alarm",
+    "red"
+   ]
+  },
+  "rv": {
+   "marks": [
+    "pilot",
+    "copilot",
+    "back1",
+    "back2",
+    "aisle",
+    "galley",
+    "door",
+    "mid",
+    "rear",
+    "bunk",
+    "bunk2",
+    "hatch",
+    "tank",
+    "doorway",
+    "tv",
+    "dash",
+    "glovebox",
+    "lever"
+   ],
+   "props": [
+    "door",
+    "hatch",
+    "lever",
+    "scope",
+    "tank",
+    "glovebox",
+    "autopilot",
+    "mess"
+   ],
+   "shots": [
+    "est",
+    "cab",
+    "wind",
+    "rear",
+    "tv",
+    "feed"
+   ],
+   "variants": [
+    "desert",
+    "night",
+    "canal",
+    "day"
+   ]
+  },
+  "car": {
+   "marks": [
+    "driver",
+    "passenger",
+    "back",
+    "back2",
+    "roof",
+    "dash"
+   ],
+   "props": [
+    "roof",
+    "ladder"
+   ],
+   "shots": [
+    "est",
+    "wind",
+    "up"
+   ],
+   "variants": []
+  },
+  "office": {
+   "marks": [
+    "desk",
+    "chair",
+    "visitor",
+    "visitor2",
+    "door",
+    "pod",
+    "podIn",
+    "wall",
+    "watch",
+    "watch2",
+    "table",
+    "doctor",
+    "nurse",
+    "orderly",
+    "mid"
+   ],
+   "props": [
+    "drawer",
+    "door",
+    "pod",
+    "table"
+   ],
+   "shots": [
+    "est",
+    "desk",
+    "wall",
+    "feed"
+   ],
+   "variants": []
+  },
+  "control": {
+   "marks": [
+    "door",
+    "mid",
+    "front",
+    "zircon",
+    "snotty",
+    "podIn",
+    "pod",
+    "twin1",
+    "twin2",
+    "screen",
+    "crew1",
+    "crew2",
+    "crew3",
+    "crew4",
+    "crew5",
+    "crew6"
+   ],
+   "props": [
+    "pod",
+    "door"
+   ],
+   "shots": [
+    "est",
+    "screen",
+    "feed",
+    "pod"
+   ],
+   "variants": []
+  },
+  "chapel": {
+   "marks": [
+    "door",
+    "vestry",
+    "vestry2",
+    "vestry3",
+    "usher",
+    "aisle",
+    "aisle2",
+    "halfway",
+    "bride",
+    "groom",
+    "minister",
+    "maid",
+    "best",
+    "father",
+    "organ",
+    "exit",
+    "side",
+    "pew1",
+    "pew2",
+    "pew3",
+    "pew4",
+    "pew5",
+    "pew6",
+    "pew7",
+    "pew8",
+    "pew9",
+    "pew10",
+    "pew11",
+    "pew12",
+    "pew13",
+    "pew14"
+   ],
+   "props": [
+    "door"
+   ],
+   "shots": [
+    "est",
+    "altar",
+    "back"
+   ],
+   "variants": [
+    "again"
+   ]
+  },
+  "grounds": {
+   "marks": [
+    "door",
+    "steps",
+    "mid",
+    "car",
+    "carDoor",
+    "ramp",
+    "sign",
+    "landing",
+    "crowd"
+   ],
+   "props": [
+    "sign",
+    "ramp"
+   ],
+   "shots": [
+    "est",
+    "sign",
+    "sky"
+   ],
+   "variants": [
+    "again",
+    "palace"
+   ]
+  },
+  "desert": {
+   "marks": [
+    "camp",
+    "fire",
+    "sit1",
+    "sit2",
+    "sit3",
+    "sit4",
+    "landing",
+    "shipDoor",
+    "trek1",
+    "trek2",
+    "trek3",
+    "temple",
+    "templeOut",
+    "lure",
+    "field",
+    "cruiser",
+    "row1",
+    "row2",
+    "row3",
+    "row4"
+   ],
+   "props": [
+    "fire",
+    "hatch"
+   ],
+   "shots": [
+    "est",
+    "camp",
+    "sky"
+   ],
+   "variants": [
+    "night",
+    "harsh",
+    "dusk",
+    "golden"
+   ]
+  },
+  "throne": {
+   "marks": [
+    "door",
+    "mid",
+    "throne",
+    "king",
+    "guest",
+    "guest2",
+    "guest3",
+    "guest4",
+    "chair",
+    "usher",
+    "window"
+   ],
+   "props": [
+    "door"
+   ],
+   "shots": [
+    "est"
+   ],
+   "variants": [
+    "study"
+   ]
+  },
+  "lair": {
+   "marks": [
+    "host",
+    "side",
+    "side2",
+    "front"
+   ],
+   "props": [],
+   "shots": [
+    "est"
+   ],
+   "variants": []
+  },
+  "news": {
+   "marks": [
+    "host",
+    "side",
+    "side2",
+    "front"
+   ],
+   "props": [],
+   "shots": [
+    "est"
+   ],
+   "variants": []
+  },
+  "royal": {
+   "marks": [
+    "host",
+    "side",
+    "side2",
+    "front"
+   ],
+   "props": [],
+   "shots": [
+    "est"
+   ],
+   "variants": []
+  },
+  "comms": {
+   "marks": [
+    "host",
+    "side",
+    "side2",
+    "front"
+   ],
+   "props": [],
+   "shots": [
+    "est"
+   ],
+   "variants": []
+  }
+ },
+ "models": {
+  "spaceball1": {
+   "size": [
+    180,
+    120,
+    1600
+   ],
+   "st": [
+    "thrust",
+    "jam",
+    "bay",
+    "morph"
+   ],
+   "marks": [
+    "nose",
+    "tail",
+    "radar",
+    "bay",
+    "bridge"
+   ]
+  },
+  "megamaid": {
+   "size": [
+    420,
+    900,
+    300
+   ],
+   "st": [
+    "morph",
+    "vacuum",
+    "bag",
+    "sw",
+    "damage",
+    "explode"
+   ],
+   "marks": [
+    "head",
+    "earL",
+    "earR",
+    "switch",
+    "nozzle",
+    "bag",
+    "chest"
+   ]
+  },
+  "maidHead": {
+   "size": [
+    60,
+    80,
+    60
+   ],
+   "st": [
+    "rope"
+   ],
+   "marks": [
+    "nose",
+    "ear"
+   ]
+  },
+  "eagle5": {
+   "size": [
+    9,
+    3.6,
+    9
+   ],
+   "st": [
+    "thrust",
+    "hyper",
+    "door",
+    "hatch",
+    "ladder",
+    "married",
+    "damage",
+    "gear"
+   ],
+   "marks": [
+    "door",
+    "hatch",
+    "nose",
+    "tail",
+    "jetL",
+    "jetR",
+    "cab"
+   ]
+  },
+  "mercedes": {
+   "size": [
+    2,
+    1.5,
+    5.2
+   ],
+   "st": [
+    "thrust",
+    "door",
+    "roof",
+    "doorOff"
+   ],
+   "marks": [
+    "roof",
+    "door",
+    "nose",
+    "tail"
+   ]
+  },
+  "cruiser": {
+   "size": [
+    2.6,
+    1.8,
+    5.5
+   ],
+   "st": [
+    "thrust"
+   ],
+   "marks": [
+    "driver",
+    "seat",
+    "back"
+   ]
+  },
+  "pod": {
+   "size": [
+    2.4,
+    2.4,
+    4
+   ],
+   "st": [
+    "thrust",
+    "door"
+   ],
+   "marks": []
+  },
+  "fighter": {
+   "size": [
+    8,
+    3,
+    9
+   ],
+   "st": [
+    "thrust"
+   ],
+   "marks": [
+    "gun"
+   ]
+  },
+  "druidia": {
+   "size": [
+    2000,
+    2000,
+    2000
+   ],
+   "st": [
+    "shield",
+    "open",
+    "air"
+   ],
+   "marks": []
+  },
+  "spaceballWorld": {
+   "size": [
+    2000,
+    2000,
+    2000
+   ],
+   "st": [],
+   "marks": []
+  },
+  "vega": {
+   "size": [
+    2000,
+    2000,
+    2000
+   ],
+   "st": [],
+   "marks": []
+  },
+  "comb": {
+   "size": [
+    8,
+    4,
+    0.6
+   ],
+   "st": [],
+   "marks": [
+    "gripL",
+    "gripR"
+   ]
+  },
+  "luggage": {
+   "size": [
+    0.7,
+    0.5,
+    0.25
+   ],
+   "st": [],
+   "marks": []
+  },
+  "trunk": {
+   "size": [
+    1.4,
+    0.9,
+    0.8
+   ],
+   "st": [
+    "open"
+   ],
+   "marks": []
+  },
+  "cart": {
+   "size": [
+    0.9,
+    1.6,
+    1.2
+   ],
+   "st": [],
+   "marks": []
+  },
+  "statue": {
+   "size": [
+    5,
+    9,
+    5
+   ],
+   "st": [
+    "door",
+    "eyes"
+   ],
+   "marks": [
+    "eyeL",
+    "eyeR",
+    "earL",
+    "earR",
+    "door"
+   ]
+  },
+  "horse": {
+   "size": [
+    0.8,
+    2,
+    2.4
+   ],
+   "st": [
+    "gallop"
+   ],
+   "marks": [
+    "saddle"
+   ]
+  },
+  "merch": {
+   "size": [
+    0.5,
+    0.5,
+    0.5
+   ],
+   "st": [],
+   "marks": []
+  }
+ },
+ "plays": [
+  "aim",
+  "brawl",
+  "dodge",
+  "duel",
+  "fly",
+  "shoot",
+  "balance",
+  "focus",
+  "keypad",
+  "rhythm",
+  "run",
+  "scrub",
+  "search",
+  "sneak",
+  "steps"
+ ]
+}

@@ -34,3 +34,4 @@ export const saved_progress_offers_continue = ok(u => !u.saving || u.screen !== 
 export const the_scene_in_play_is_saved = playing(u => !u.saving || u.ch === 0 || u.debrief || u.state !== 'play' || u.roam || u.mark?.at === `${u.ch}.${u.beat}`);
 export const the_line_reached_is_saved = playing(u => !u.saving || u.mode !== 'talk' || u.state !== 'play' || !u.info || u.mark?.i === Number(u.info.split('/')[0]) - 1);
 export const no_text_in_the_middle_of_play = playing(u => u.debrief || u.centred === 0);
+export const sword_streaks_stay_on_their_blades = playing(u => u.stray < 0.01);

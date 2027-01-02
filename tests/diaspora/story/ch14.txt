@@ -1,0 +1,97 @@
+# 14 | Embedded | Swift orbit · 18 March 4953 | Unwind a message a billion years old from inside a single neutron.
+
+== lilliput | Lilliput Base
+set lab
+music mystery
+body yat
+cast orl orl2 near
+talk
+n:think/precise | In a dome on a high plateau, machines spun coils of wire around a path meant for one neutron at a time.
+orl:wry/skeptical | Split a neutron in two, spin half of it, and put it back together. You call that an obvious message?
+yat:think/patient | There's only one thing about a neutron you can change. The length of its wormhole.
+yat:warm/offering | Would you like to throw the switch?
+orl:joke/dry | I'm not sure which I'd enjoy more. Alien physics, or watching you squirm.
+end
+play tune phase | Rotate the neutron and read each link of its hidden chain
+@0.3 yat:think/explaining | Two turns to come back upright means a fermion. One turn means a boson.
+end
+talk
+orl:wonder/reading slowly, awed | One, one. Two, two. Three, three. They're counting.
+yat:joke/giddy | I promise this isn't a prank.
+orl:hope/trembling with hope | It's a message, Yatima. They left us a message.
+end
+
+== stair | The spiral stair
+set stair
+music mystery
+body mote
+play flight stair | Descend the spiral hidden inside the neutron
+@0.2 n:wonder/marvelling | The chain ran on for six billion billion links. Every neutron in the air of Swift carried the same vast record.
+@0.65 n:solemn/weighty | Older than any pyramid. And there were hundreds of billions of copies in a single breath of dust.
+end
+
+== map | The map
+set starmap
+music dread
+body mote
+talk
+n:curious/intrigued | The simplest decoder of all found a picture. A map of the galaxy, drawn in plain black and white.
+end
+play tune starmap | Wind the map of the galaxy forward through time
+@0.25 orl:tense/uneasy | Those flashes. Colliding neutron stars. Is this history, or a forecast?
+@0.6 yat:surprise/stunned | Lacerta. They predicted it exactly, a billion years ahead.
+end
+talk
+! sfx boom
+n:dread/slow and dreadful | Then a line two billion light years long ran straight through the heart of the galaxy.
+yat:dread/hollow | The core. It happened twenty-six thousand years ago. The blast reaches us in a thousand.
+n:solemn/grave | Thirty million times fiercer than Lacerta.
+end
+
+== doubt | Doubt
+set heart2
+music dread
+body yat
+cast pao pao near
+talk
+pao:scorn/dismissive | It's impossible. Billions of stars don't just fall into each other.
+yat:wry/humourless | Lacerta wasn't supposed to fall either.
+pao:cross/sarcastic | And these generous strangers left a warning but no way out?
+yat:firm/earnest | Everything they've done looked strange until we understood it. Please, just remember what this means to your father.
+pao:angry/snapping | I don't need a lecture on his grief from you. Saving me won't bring Liana back.
+yat:joke/ill-judged levity | Look on the bright side. Once he has flesh and blood children, he'll forget all about you.
+yat:shy/wincing | That was a joke.
+end
+
+== layers | Blanca's ocean
+set layers
+music crystals
+body yat
+cast bla bla near
+talk
+n:eerie/hushed and strange | Far from everyone, another Blanca drifted in an ocean of layered colour.
+bla:calm/distant, faintly fond | Hello, Orphan.
+yat:warm/tentative | It's been a long time. How are you?
+bla:think/ignoring the question | I looked at your neutron. There's nothing more to decode. The rest of the chain only gives the wormhole its shape.
+end
+play tune fold | Fold the wormhole and strike it to see what it makes
+end
+talk
+bla:calm/matter of fact | It's a machine. Strike it here, and it builds particles out there. In the macrosphere.
+yat:joy/ecstatic | {laugh} You're a genius! So the Transmuters went up!
+bla:wry/dry | It's a shorter trip than Andromeda.
+yat:confused/puzzling | But our entire history should be a single instant out there.
+bla:think/pointing | They pinned the two clocks together. A doorway that can send, and listen.
+end
+roam Swim down through the layers of possible worlds
+slices 3
+need speck | The blue speck
+bla:calm/offhand | Five dimensions of space, one of time. Physics, chemistry, life. Everything you'll need.
+yat:surprise/amazed | When did you work all this out?
+bla:serene/remote | I've had a great deal of time, Orphan. Every point you see is another world.
+done
+end
+talk
+yat:hope/hopeful | Come with me, Blanca.
+bla:serene/with a faraway laugh | {laugh} Why would I? I've seen it already.
+end

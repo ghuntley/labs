@@ -1,0 +1,77 @@
+// 26. The Schwartz Ring. Film 4337-4590. Player: Lone Starr.
+
+== meet
+helmet (command) {mask}: Step away from the button, Lone Starr.
+starr (pompous: heroic, tangling himself up): Dark Helmet. At last, our first encounter, for the final time, face to face.
+~ starr (think1): That came out right. I think.
+helmet (solemn) {mask}: Lone Starr, before I end you, you deserve the truth about our connection.
+starr (nervous1): Which is?
+helmet (solemn2: momentous revelation) {mask}: I am the former roommate of your mother's cousin's brother's nephew's uncle.
+~ starr (confuse): So that makes the two of us?
+* helmet (menace) {mask}: Complete strangers. Soon to be one complete stranger and one corpse.
+
+== blades
+helmet (command) {mask}: Say your prayers.
+@blades
+helmet (surprise1: eyeing the blade) {mask}: So the old man armed you. I see yours measures up to mine.
+* helmet (sly) {mask}: Size is nothing. Technique is everything.
+
+== clash
+helmet (smug) {mask}: Is that the best Yogurt could teach?
+starr (wry): Hold still and find out.
+helmet (manic) {mask}: En garde, peasant!
+starr (resolve): You're dropping your elbow.
+
+== crew
+@crewman
+| 1.0
+* helmet (nervous: quickly blaming) {mask to=cam}: Wasn't me. He did that.
+starr (outrage): I beg your pardon?
+
+== twist
+@twist
+helmet (disgust) {mask}: Typical. Now our Schwartzes are in a knot.
+helmet (calm: suddenly cooperative) {mask}: Here, brace your boot against mine and we'll pull on three.
+starr (confuse1): Like this?
+helmet (calm1) {mask}: Just so. One, two, three, heave!
+@apart
+
+== bonk
+@clank
+@visor up
+helmet (jokey): [laughs] Tickles! Is that all?
+@punch
+@visor down
+@charge
+@locker
+
+== truce
+helmet (weary: grudging respect) {mask}: I'll concede this much. The little prune trained you properly.
+helmet (disgust1) {mask}: Few things offend me like an even match. Still, rules are rules. Let the better Schwartz prevail. Shake on it?
+@steal
+helmet (manic) {mask}: [laughs] The handshake swipe! Oldest gag ever written, and you walked right into it!
+helmet (smug) {mask}: Honestly, I'm embarrassed on your behalf. Here. Take it back. No hard feelings.
+@toss
+* helmet (joy) {mask}: Twice! He bought it twice in a row! Unbelievable!
+
+== cornered
+helmet (pompous) {mask}: Observe the eternal lesson, Lone Starr. Villainy triumphs every time, for the simple reason that heroes are gullible.
+== dodgeBarks
+helmet (anger) {mask}: Quit hopping about!
+helmet (annoy) {mask}: Stand still and be vaporized like a man!
+== cornered2
+helmet (smug) {mask}: Impressive footwork. A pity nobody hands out medals for dodging.
+
+== within
+yogurt (command: ghostly guidance) {vo echo}: Lone Starr! Call on the Schwartz!
+starr (plead): How? The ring's down a drain!
+* yogurt (disgust) {vo echo}: The ring is a trinket! A prize from the bottom of a cereal box. The Schwartz was never in the ring. It lives in you, kid. Always has.
+starr (resolve): Then let's find out what I've got.
+
+== mirror
+helmet (menace) {mask}: Bid farewell to your two dearest companions. I refer, of course, to neither of your passengers.
+@mirror
+@reflect
+helmet (pain3: howling) {mask}: Yeeeooowww!
+@press
+computer (warm) {pa}: We appreciate your selection of self destruct. Destruction of this vessel will occur in three minutes. Enjoy the remainder of your voyage.

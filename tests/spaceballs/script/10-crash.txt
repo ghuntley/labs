@@ -1,0 +1,68 @@
+// 10. Crash Landing. Film 1860-2095. Player: Lone Starr.
+
+== descent
+barf (panic3): Left! Right! No, the other left! Nose up! Nose up!
+== descentBarks
+barf (panic): That dune came out of nowhere!
+barf (fear): I want my mommy! Either of them!
+vespa (outrage) {pa}: Some of us are trying to moisturize back here!
+
+== landed
+dot (confuse): And where are you off to?
+vespa (anger): Forward. To give that pilot a piece of my royal mind.
+dot (nervous): Easy, honey. He's our ride off this rock.
+starr (outrage): Moron? She called me a moron? I'm going back there to set her straight.
+dot (sly): Besides, did you hear that voice? He could be a looker.
+barf (hope1): Go easy, boss. You haven't even seen her yet.
+starr (disgust): I don't need to. Princesses all roll off the same assembly line.
+vespa (disgust): A looker? These drifters are interchangeable. Greasy, potbellied,
+> starr (disgust): horse-toothed, bowlegged,
+> vespa (disgust2): beer-soaked slobs!
+> starr (disgust2): lantern-jawed gargoyles!
+@belt
+barf (pain: yanked back by his seat belt): Ow. Seat belt. That's leaving a bruise.
+
+== face
+vespa (anger): You listen to me, you
+> starr (anger: flustered, tangling his words): No, you listen! Aboard my vessel you will address me as Captain Moron. Moron Captain. You get my meaning!
+vespa (pompous): And I am not a you. Nobody calls me you. To you I am Your Royal Highness.
+starr (anger): What you are is a royal pain in the
+> barf (command): Time out! Everybody freeze!
+pair (anger) {with=starr}: What do you want?
+barf (nervous: reasonable): Tiny observation. Pretty soon the Spaceballs turn that battleship around, come looking, and turn us into souvenirs.
+starr (resolve1): Good point. Move out.
+vespa (surprise): Without my belongings?
+starr (anger): Now look here, you royal
+vespa (anger1: warning hum): Hmmm?
+* starr (annoy: through clenched teeth): Highness. Pack the bare necessities. Survival gear only.
+
+// Hauling the trunk across the dunes.
+== haul
+dot (whine): Not so fast! There's grit in every joint I own.
+barf (weary: straining): Sure hope she remembered to pack everything.
+barf (pain1): My arms are two inches longer than this morning.
+
+== dryer
+starr (annoy): Enough. Set it down, Barf. I want to know what weighs this much.
+@open
+starr (outrage): Explain this. I told you survival gear only!
+vespa (pompous): That happens to be a professional grade salon dryer. Without it I perish.
+starr (resolve): That's the limit, Princess. Story time's finished. This is the real world now. Want your wind machine? Haul it yourself.
+@drop
+vespa (command): Pick it back up.
+> starr (command): You pick it up.
+vespa (outrage3): Insolent peasant! No one speaks to me in that tone! No one! No one!
+@echo
+
+== angry
+starr (flirt: mock admiration, circling): Well, look at this. Take a good look at her, Barf.
+barf (awe1): Ooooh.
+starr (flirt): Fire in the eyes. Color in the cheeks. That little quiver in the lip.
+* starr (wry): Has anybody ever told you, Princess? Anger really doesn't suit your face.
+dot (fear1): Oh boy.
+vespa (anger3): I've had it! You and that mutt can both go straight to
+> barf (plead): Friends! Humans, droids, assorted! A word, if I may. The sun's going down. How about we make camp?
+dot (warm1): This way, darling. Leave the wildlife.
+@lift
+starr (relief): Notice the difference? Light as air.
+* barf (joy): Oh, this is nothing. Pile on a couple more!

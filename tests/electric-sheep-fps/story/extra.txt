@@ -1,0 +1,38 @@
+# 0 | Night Sweep | Shared barks and the co-op sweep.
+@set yard gate rick | Night Sweep | kit=full
+// Each task groups barks by purpose.
+>task bark_foe1 1 | x
+~foe1.command: There he is! Take him!
+~foe1.urgent: Flank him! Go around!
+~foe1.menace: You picked the wrong building, hunter.
+~foe1.pain: I'm hit!
+>task bark_foe2 1 | x
+~foe2.cold: Contact. Moving in.
+~foe2.command: Pin him down!
+~foe2.scorn: Is that the best the department has?
+~foe2.pain: Agh! Cover me!
+>task bark_rick 1 | x
+~rick.dry: One down.
+~rick.firm: Stay down.
+~rick.weary: Need a second to breathe.
+~rick.pain: That one got through.
+>task sweep_start 1 | x
+~bryant^.command: Listen up. A smuggling ring is running escaped androids through the city tonight. Sweep every site and shut it down.
+~bryant^.firm: New site, same rules. Watch each other's backs and bring them in.
+~operator^.urgent: Sweep team, multiple contacts inbound. Hold your position.
+>task sweep_wave 1 | x
+~operator^.explain: Area clear. Stand by for the next wave.
+~operator^.urgent: Warning. Heavy war chassis approaching.
+~bryant^.proud: Clean work out there. Keep it up.
+>task sweep_boss 1 | x
+~bryant^.grave: That's their ringleader. An old Nexus prototype in full armor. Put it down together.
+>task sweep_end 1 | x
+~bryant^.relief(gruff pride): That's the last of them. Hell of a night, people. Bounties are approved.
+~operator^.grave: Sweep team is down. Fall back and regroup.
+>task bark_partner 1 | x
+~partner.confident: Right behind you.
+~partner.urgent: More coming in!
+~partner.warm: Nice shooting, partner.
+~partner.firm: I've got this side.
+~partner.command: Reloading. Cover me!
+~partner.relief: That's all of them. Drinks are on you.

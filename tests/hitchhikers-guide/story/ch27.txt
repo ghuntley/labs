@@ -1,0 +1,84 @@
+# 27 | The Day of the Answer | After seven and a half million years, Deep Thought is ready to speak.
+
+== study | Slartibartfast's study
+set study
+music magrathea
+play arthur door
+cast slarti desk
+talk
+0 narr:joke | Slartibartfast's study looked like the aftermath of an explosion in a public library.
+1 slarti:weary1/apologetic fussing | Dreadfully sorry. A fault in life support. Our cleaning staff have been dead thirty thousand years. Do sit down and let me plug you in.
+end
+explore Settle in for the recording
+see papers | The piles of drawings
+0 arthur:curious | Coastlines. Hundreds of them. All terribly crinkly.
+done
+need chair | Sit in the bony chair
+2-3 slarti:tell/casually | Made from the ribcage of a stegosaurus. Now, hold these wires.
+! put arthur chair
+! pose arthur sit
+! sfx zap
+4 narr:surprise | The moment he grasped them, a bird flew straight through him.
+! warp tape
+done
+end
+
+== square | Over the square
+set square
+music deep
+play arthur start
+opt {"vision":true}
+talk
+5-6 narr:joy/bright and festive | Arthur floated, bodiless, above a sunlit square packed with cheering crowds, flags and a brass band.
+end
+game fly glide | Glide over the waiting crowd
+pages 7-15
+cfg {"course":"square","craft":"none","gates":10,"speed":30,"color":"#ffd040"}
+tip Drift through the streamers toward the great window.
+cue 0.0 7-8 compere:epic/booming to a vast crowd | Citizens gathered beneath Deep Thought! Heirs of the great pundits Vroomfondel and Majikthise! Our long wait is done!
+cue 0.3 9-11 compere:excited3 | Seven and a half million years we have waited for this! The Day of the Answer!
+cue 0.5 12 compere:joke/rousing the crowd | Never again shall we wake and wonder, who am I? Does it cosmically matter if I skip work today?
+cue 0.8 13-15 arthur:panic/then relieved | I'm heading straight for that window! [relieved] Oh. Went right through.
+end
+
+== answer | The Answer
+set office old
+music deep
+play loon=sage1 seat1 sit
+cast phouchg=sage2 seat2 sit
+opt {"tags":{"awake":true}}
+talk
+16-18 loon:grim/solemn | The time is nearly upon us.
+19 phouchg:awe | Seventy-five thousand generations ago our ancestors began this program. We shall be the first to hear it speak.
+20-23 loon:awe | An awesome prospect. The answer to Life, the Universe...
+phouchg:excited | And Everything!
+24 loon:whisper | Hush. I think it's about to speak.
+! sfx hum
+25-26 deep:polite/mild and pleasant | Good morning.
+27 loon:nervous | Er, good morning, O Deep Thought. Do you have, that is...
+28 deep:epic | An answer for you? Yes. I have.
+29-31 phouchg:whisper | There really is one?
+deep:firm | There really is one.
+32-38 loon:urgent | And you'll give it to us? Now?
+deep:firm | Now.
+~ 39-40 deep:doubt1/delicately | Though I don't think you're going to like it.
+41-43 phouchg:urgent | It doesn't matter! We must know! Now!
+end
+game hold wait | Bear the suspense
+pages 44-54
+cfg {"mode":"resist","time":9,"zone":0.3,"drift":0.9,"label":"Wait","color":"#ffc860","lose":"The suspense was too much"}
+tip Hold your nerve through the unbearable pause.
+cue 0.0 44-45 deep:doubt | You really are not going to like it.
+cue 0.2 46 loon:urgent3 | Tell us!
+cue 0.3 47-49 deep:epic/slow and grand | Very well. The Answer to the Great Question of Life, the Universe and Everything...
+cue 0.65 50 phouchg:excited3 | Yes?
+cue 0.75 51-53 deep:epic/drawing it out | Is...
+cue 0.9 54 phouchg:hysterical | Yes?!
+end
+talk
+! music none
+! wait 1.8
+! on fortytwo
+55 deep:deadpan/with infinite majesty and calm | Forty-two.
+! wait 2
+end

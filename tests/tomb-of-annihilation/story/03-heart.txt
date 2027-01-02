@@ -1,0 +1,392 @@
+# heart | Heart of the Jungle | Oracles, exiles and the road to Omu
+
+= orolunga | Orolunga | ziggurat | 81-82 | x=28.5 y=39 lvl=3
+@ enter
+n.wonder: The ziggurat of Orolunga rises out of the mist, its stairs choked with thorns. The air hums like a held breath.
+
+@ chwinga | A tiny masked spirit | chwinga | main
+n.tender: A chwinga no taller than your hand peeks from the roots. It lifts an orange orchid, then a parrot feather, and points up the stair.
+dengo.whisper(delighted whisper): A chwinga. Watch closely. It's showing us the way.
+? Gather an orchid and a feather, and follow. {wise}
+  n.wonder: Thorns draw back from the orchid. Crumbling steps hold firm beneath the feather.
+? Climb without ceremony. {bold}
+  n.tense: The thorns close in and the steps slide away beneath you.
+  ! hp-6
+  ione.cross: Or, and this is only a suggestion, we copy the helpful spirit.
+! +stair xp+75
+
+@ snakes | Stair of serpents | snake | if=stair main
+n.tense: The last stair seethes with snakes. The chwinga calmly swallows one whole and climbs on, unharmed.
+sable.dry: I want it noted that I object.
+? Trust the ritual. [con 11] {bold}
+  n.relief: The serpent dissolves into warm light on your tongue. The others part before you.
+  ~
+  n.tense: Pain flares behind your eyes, then fades. You climb on.
+  ! hp-5
+! +summit
+
+@ saja | Saja N'baza | saja | if=summit main
+n.grand: Inside the shrine, coils of iridescent scale unwind. The guardian naga lowers her ancient, knowing face.
+saja.solemn: I am Saja N'baza. Tell me what brings you to Orolunga. I will know if you lie.
+? We seek the Soulmonger, to end the death curse. {honest}
+  saja.grim: Then hear me. The evil you hunt sleeps beneath Omu, the forbidden city, between the Peaks of Flame and the Valley of Lost Honor.
+? What happened to this land? {wise}
+  saja.sad: Greed happened. War happened. And one guardian broke his oath. Seek your answer in Omu, southwest of the Peaks of Flame.
+saja.cold: Ras Nsi rules there now, wrapped in the skin of a serpent. He was once a protector of Mezro. He betrayed us all.
+>artus
+  artus.grim: And while he lives, Mezro can't come home. Then I'm going with you.
+  ! ally:artus
+? We will face Ras Nsi. {bold}
+  saja.warm: Then take my blessing, brave ones.
+  ! charm:saja
+? We'll do what we must. {wise}
+  saja.calm: An honest answer. Walk carefully.
+  ! charm:saja
+! reveal:omu clue +saja xp+250
+n.tender: When you step outside, a whole night has passed, and blue tulips have opened at the foot of the stair.
+
+= kirsabal | Kir Sabal | monastery | 68-72 | x=63 y=45 lvl=3
+@ enter
+n.wonder: Five hundred feet above the forest, the monastery of Kir Sabal clings to the cliff. Aarakocra wheel around its towers.
+>nephyr
+  n.warm: Nephyr swoops down in greeting and has you carried up in a sling of woven vines.
+>else
+  ! play climb
+    n.weary: Rotten planks give way. You reach the top bruised and breathless.
+    ! hp-5
+
+@ asharra | Asharra | asharra | main
+asharra.calm: Welcome to Kir Sabal. I am Asharra. Here, even guests must work, and no guest may lie.
+>nephyr
+  asharra.warm: You freed one of my own. That debt is remembered.
+? We need to reach the forbidden city. {honest}
+  asharra.think: Omu. My people can lend you wings through the Dance of the Seven Winds. But the rite requires a black orchid.
+  asharra.dread: Only one still grows. In Nangalore, the garden of the gorgon queen.
+  ! +needorchid reveal:nangalore reveal:omu clue xp+150
+? Ask about the royal heir. {wise}
+  asharra.sly: Princess Mwaxanaré lives under my protection. Choose your words with care. She certainly will.
+  ! +meetmwax reveal:omu reveal:nangalore clue xp+100
+
+@ mwax | Princess Mwaxanaré | mwax
+mwax.command(haughty young royal): You may approach. I am Mwaxanaré, heir to the throne of Omu. What principality sends you?
+n.wry: Behind her, her six year old brother Na flaps past in a pair of homemade wings.
+? We serve no throne. We're ending the curse. {honest}
+  mwax.firm: Then serve mine for an hour. Bring me the Skull Chalice of Ch'gakare from Omu, and you will be honored.
+? Bow and offer your aid. {kind}
+  mwax.proud: At last, manners. Recover the Skull Chalice of Ch'gakare for me, for the good of all Chult.
+! +chalicequest xp+75
+
+@ gargoyles | Gargoyles over the monastery | gargoyle | if=done:asharra
+n.urgent: Stone wings blot out the sun. Gargoyles from Omu are attacking the monastery!
+! fight gargoyle gargoyle gargoyle
+asharra.relief: Kir Sabal stands. You have our thanks.
+
+@ dance | Dance of the Seven Winds | brazier | if=has:orchid main
+asharra.grand: Seven winds, seven wings. Bear these travelers over the green sea!
+! play ritual dance
+  n.calm: You stumble in the steps, but the dancers carry you through.
+n.joy: Asharra's own wings fade to ash and light, and the wind lifts you from the stone.
+dengo.joy: We're flying! Look at us! We're actually flying!
+! play flight
+! +wings reveal:omu xp+200
+
+= nangalore | Nangalore | garden | 75-80 | x=58.5 y=49 lvl=4
+@ enter
+n.eerie: Nangalore, once the Hanging Garden of Dreams. Its terraces drown in blossoms, and its statues look terribly surprised.
+ione.sad: A general built this for his queen. Every wall here is a love letter.
+
+@ terraces | Overgrown terraces | plant | main
+n.tense: Among the hanging vines, yellow flowers turn toward you. Beneath them stand gardeners who died long ago.
+? Cut through. {bold}
+  ! fight vine zombie zombie
+? Slip past along the flooded channel. [ste 13] {clever}
+  n.sly: You wade beneath the blossoms without stirring a petal.
+  ! xp+75
+  ~
+  ! fight vine zombie
+! +garden
+
+@ dome | Spirit dome | dome
+n.tender: Three chwingas dance in a shaft of light and leave a blessing like pollen on your skin.
+! heal charm:restore
+
+@ zalkore | Queen Zalkore | zalkore | if=garden main
+n.dread: On a divan behind bronze doors reclines a veiled queen. Beside her blooms a single black orchid.
+zalkore.cold: Keep your eyes lowered. Why do you trespass in the garden my beloved built for me?
+? We come to honor his devotion. [prs 13] {kind}
+  zalkore.sad(cracking with old grief): Thiru-taya. He was faithful, even when I was monstrous. Few remember that now.
+  ~
+  zalkore.bitter: Flattery. I drowned in flattery once. Choose better words.
+? Ask the way to Omu. {wise}
+  zalkore.think: Omu lies between the peaks of fire and the iron mines of the dwarves. Beware the serpents who covet it.
+  ! reveal:omu clue
+? Speak plainly: we need the black orchid. {honest}
+  zalkore.scorn: Need. Everyone needs.
+? Offer a treasure worthy of a queen. [cost 150]
+  zalkore.warm: A fitting tribute. Take the flower, and go before I change my mind.
+  ! jump orchid
+? Praise the garden he built for her. [prs 14] {kind}
+  zalkore.tender: You see it too. How he loved me. Take one bloom, then. Let it mean something again.
+  ! jump orchid
+  ~
+  zalkore.angry: You dare speak of him? Look at me!
+  ! jump zfight
+? Seize the orchid. {bold}
+  zalkore.angry: Thieves! Look upon your queen!
+  ! jump zfight
+
+@ zfight | | | hidden
+! fight zalkore eblis eblis
+n.sad: The queen falls among the flowers. For a moment a soldier's ghost kneels beside her, and then both are gone.
+! +zalkoredead
+! jump orchid
+@ orchid | | | hidden
+! item:orchid reveal:omu reveal:kirsabal xp+200
+
+= wastes | Nsi Wastes | blight | 81 | x=64 y=47.5 lvl=4
+@ enter
+n.grim: The Nsi Wastes. Here Ras Nsi raised a palace on the backs of giant undead turtles. Only blight remains.
+@ horde | Restless dead | bones | main
+n.dread: Blue triangles mark the brows of the dead as they pull themselves from the soil.
+! fight zombie ghoul zombie ghast
+! gold+80 xp+50
+
+= aldani | Aldani Basin | swamp | 41,210 | x=44 y=43 lvl=3
+@ enter
+n.calm: The Aldani Basin stretches out in reed and still water. Far off, a lone rock hangs impossibly in the sky.
+! reveal:heart
+@ aldani | Lobsterfolk | aldani | main
+n.curious: Spears and great red claws rise from the shallows. The Aldani, whom most Chultans think extinct.
+? Lower your weapons and offer a trade. [cost 25] {kind}
+  n.warm: They accept, and in return lead you along a hidden causeway. You save a full day.
+  ! day-1 xp+100
+? Back away respectfully. {wise}
+  ! xp+50
+? Push through their waters. {cruel}
+  ! fight aldani aldani croc
+
+= heart | Heart of Ubtao | earthmote | 58-59 | x=48.5 y=47.5 lvl=4
+@ enter
+n.wonder: Two hundred feet overhead floats the Heart of Ubtao, a slowly turning island of stone crowned by a petrified tree.
+bram.wonder: No chains. No pillars. I'd give my beard to know what holds it up.
+
+@ valindra | The scholar in red | valindra | main
+n.eerie: Inside, among neat shelves and silent servants, waits an elven woman dressed in red.
+valindra.eerie(silken hospitality): Guests. How rare. I am Valindra Shadowmantle. May I offer you tea?
+valindra.sly: We seek the same prize. The Soulmonger lies in Omu. I would be grateful if you cleared the way.
+? Look closer at her servants. [ins 14] {wise}
+  n.dread: Her servants do not breathe. Neither does she.
+  tamsin.cold: Lich.
+  valindra.wry: How tiresome. I preferred scholar.
+  ! +lichknown xp+100
+  ~
+  valindra.calm: They are very loyal. Loyalty is so hard to find.
+? Accept her directions. {clever}
+  valindra.smug: Sensible. Do give my regards to whatever guards the door.
+  ! +valindra
+? Refuse any bargain with Thay. {honest}
+  valindra.cold: Principle. It so rarely survives the jungle. You may see yourselves out.
+! reveal:omu clue xp+150
+
+= kahakla | Ataaz Kahakla | gorge | 41 | x=32.5 y=47 lvl=3
+@ enter
+n.wonder: The Gorge of Death. Its cliffs are crusted with ancient coral, and the skeletons of sea monsters jut from the stone.
+ione.joy: This was all seabed once! The whole peninsula rose out of the ocean.
+@ coral | Coral ledges | coral | main
+? Search the ledges. [ath 12]
+  n.joy: Wedged in a plesiosaur's jaws is an explorer's lost coffer.
+  ! gold+120 xp+50
+  ~
+  ! hp-5
+  n.wry: You find a long way down and a short temper.
+
+= jahaka | Jahaka Anchorage | cove | 64-68 | x=16.5 y=48.5 lvl=4
+@ enter
+n.sly: Behind a curtain of mist, a sea cave opens into a hidden harbor. Three flags. Three pirate crews.
+
+@ laskilar | Captain Laskilar | laskilar
+laskilar.joke: Visitors! Have you come to be robbed, or to rob? Either way, have a drink first.
+? Share a drink and gather rumors. {free}
+  laskilar.sly: Here's a morsel. The Emerald Eye gets its sailing schedules from a certain fort. Scandalous, no?
+  ! +proof xp+75
+? Claim Zindar's bounty. [if bounty] {bold}
+  laskilar.cross: Bounty hunters. And I was being so charming.
+  ! fight pirate laskilar pirate
+  ! gold+400 +pirates
+
+@ elok | Captain Elok Jaharwon | elok | main
+elok.menace: Nobody finds this cove by accident. Talk, or bleed.
+? We're here for your prisoners. {bold honest}
+  elok.angry: Then you'll join them!
+  n.fear: Tusks split his jaw as the captain's shape swells into something bristled and monstrous.
+  ! fight elok pirate pirate
+  ! jump freed
+? Slip the prisoners out by night. [ste 14] {clever}
+  n.sly: One by one the captives wade out beneath the pier while the pirates sing.
+  ! jump freed
+  ~
+  elok.angry: Rats in my cellar!
+  ! fight elok pirate pirate
+  ! jump freed
+? Challenge him to a duel for the captives. [itm 14] {bold}
+  n.tense: You lock eyes with the captain until his crew begins to mutter. He spits and throws you the key.
+  ! jump freed
+  ~
+  ! fight elok pirate
+  ! jump freed
+
+@ freed | | | hidden
+n.relief: The freed sailors take the oars. One presses an iron-banded map case into your hands, salvaged from the hoard.
+! gold+300 xp+200 +freed reveal:hrakhamar
+
+@ warehouse | Warehouse | chest
+n.wry: A sign on the warehouse shows a skull wearing an eye patch. Inside, a dozen rusty cutlasses hang waiting.
+? Put on an eye patch first. {clever}
+  n.wry: The flying swords inspect your eye patch and settle back on their pegs.
+  ! gold+200
+? Grab what you can. {greedy}
+  ! fight flysword flysword flysword
+  ! gold+150
+
+= stargoddess | Wreck of the Star Goddess | canopy | 85-86 | x=35 y=53.5 lvl=4
+@ enter
+n.surprise: High in the canopy hangs the shattered hull of a Halruaan sky ship. Someone up there is waving.
+@ rescue | Rescue the crew | wreck | main
+n.dread: Beneath the wreck, ghouls circle the trunks, each branded with a blue triangle.
+! fight ghoul ghoul ghast
+n.urgent: As the last survivor reaches the ground, three dead four-armed apes come crashing through the brush.
+! fight girallonz girallonz
+n.relief: Captain Thasselandra Bravewing clasps your hands. From the air, she saw a ruined city sunk between the southern peaks.
+! reveal:omu clue xp+200 pot+1
+
+= yklwazi | Ataaz Yklwazi | volcanic | 42,83 | x=31 y=59 lvl=5
+@ enter
+n.grim: Black glass spires line the Gorge of Blades. Beyond lies the Valley of Lost Honor, where an entire people was wiped from the world.
+dengo.solemn: The Eshowe lived here once. Ras Nsi's dead killed every one of them.
+@ patrol | Firenewt riders | strider | main
+n.urgent: Firenewts on giant striders come shrieking down the gorge.
+! fight firenewt strider firenewt
+! reveal:hrakhamar xp+50
+
+= hrakhamar | Hrakhamar | forge | 60-64 | x=23 y=58.5 lvl=5
+@ enter
+n.grim: Smoke rolls from the dwarven forge of Hrakhamar. Sithi Vinecutter and her scouts have watched it for months, waiting for help.
+bram.angry: Firenewts, squatting in a forge of Moradin. Not one day longer.
+
+@ smelter | The great smelter | anvil | main
+! fight firenewt firenewt firenewtlock
+n.triumph: The hammers fall silent. Hrakhamar belongs to its makers again.
+! +forgefreed xp+200
+
+@ cells | Prison cells | cage
+n.sad: Two dwarven captives squint at the light. One cannot stop trembling.
+? Free them and tend their wounds. {kind}
+  bram.tender: You're safe now, cousins. Lean on me.
+  ! bond:bram+5 xp+100
+
+@ vault | Treasury door | door | if=forgefreed
+n.curious: The vault bears two locks, marked beginnings and endings. The keys were melted down long ago.
+? Forge new keys from the old molds. [sli 13] {wise}
+  n.joy: The new keys turn. Inside gleams Moradin's Gauntlet, solid gold.
+  ! gold+300 item:gauntlet xp+100
+  ~
+  n.urgent: The floor shudders and begins to slide toward the magma!
+  ! hp-8
+  ! end
+? Let the dwarves open it in their own time. {kind}
+  n.warm: In thanks, Sithi arms each of you with adamantine.
+  ! item:adamantine xp+100
+
+@ cart | Mine cart to Wyrmheart | cart | if=forgefreed
+n.tense: Forty miles of rail run down into the dark, straight to Wyrmheart Mine.
+? Release the brake. {bold}
+  ! play cart
+  ! reveal:wyrmheart
+  ! go wyrmheart
+? Not yet. [leave]
+
+= wyrmheart | Wyrmheart Mine | mine | 85-89 | x=23 y=63 lvl=6
+@ enter
+n.dread: A spiral road winds down the throat of Wyrmheart Mine. The air tastes of sulfur and hot coins.
+>guide=hew
+  hew.firm(quiet fury): Three years I've dreamed of this. Today she wakes up.
+
+@ kobolds | Kobold galleries | cart | main
+n.wry: Kobolds in oversized helmets unveil their latest invention. It is mostly a beehive on a stick.
+? Fight through. {bold}
+  ! fight kobold kobold kobold koboldinv
+? Disguise yourselves as emissaries. [dec 13] {clever}
+  n.wry: Draped in stolen dragon cult robes, you are escorted downward with embarrassing ceremony.
+  ! +disguised xp+100
+  ~
+  ! fight kobold kobold koboldinv
+! +deep
+
+@ tinder | Tinder's hoard | tinder | if=deep main
+n.dread: Coiled on a glittering slope of coin, the young red dragon Tzindelor opens one molten eye.
+tinder.scorn: Thieves in my mine. How thoughtful of dinner to deliver itself.
+? Pay tribute for safe passage and directions. [cost 200] {wise}
+  tinder.smug: Acceptable. The dead city lies east, beyond the valley. Now crawl away.
+  ! reveal:omu clue xp+150
+? Flatter her magnificence. [dec 15] {clever}
+  tinder.proud: I am magnificent, aren't I? Omu is to the east. Tell them who spared you.
+  ! reveal:omu clue xp+200
+  ~
+  tinder.angry: Flattery from insects! Burn!
+  ! jump slay
+? Slay the dragon. {bold}
+  tinder.angry: Come then! I'll add your bones to my bed!
+  ! jump slay
+
+@ slay | | | hidden
+! fight tinder
+n.triumph: With a last gout of flame, Tinder crashes down upon her hoard.
+>guide=hew
+  hew.grief(laughing and weeping): It's done. D'you hear me, lads? It's done. She's paid.
+! gold+600 item:bob reveal:omu clue +tinderdead xp+300
+
+= shilku | Shilku | volcanic | 82-83 | x=27 y=70 lvl=5
+@ enter
+n.solemn: Shilku lies buried to its rooftops in ash. The bay beyond steams where lava meets the sea.
+@ ruins | Ash-choked street | rubble | main
+n.tense: Cinders swirl up into cackling shapes.
+! fight mephit mephit salamander
+! gold+150 xp+50
+
+= ishau | Ishau | sunken | 64,82 | x=72.5 y=51 lvl=4
+@ enter
+n.eerie: Beneath the clear water of Refuge Bay, the drowned village of Ishau keeps its silent streets.
+@ dive | Dive to the ruins | water | main
+n.dread: In a sunken doorway, three sea hags smile with too many teeth.
+! fight seahag seahag shark
+! gold+200
+
+= hisari | Hisari | ruins | 60 | x=71 y=55 lvl=5
+@ enter
+n.eerie: Golden domes sag under moss in Hisari, the serpent city that sank into the earth.
+@ dome | Cracked dome | dome | main
+n.grim: Carvings show the yuan-ti abandoning this place for a new home. A city in a crater, to the west.
+! fight swarm snake snake
+! reveal:omu clue xp+100
+
+= luo | Valley of Embers | volcanic | 72,83 | x=58 y=57.5 lvl=5
+@ enter
+n.tense: Lake Luo boils under a red sky. In the Valley of Embers, ash falls like warm snow.
+@ vents | Steaming shore | vent | main
+? Search the shore for a crossing. [sur 13]
+  n.relief: You find a causeway of cooled rock and a vein of fire opals.
+  ! gold+150 xp+50
+  ~
+  ! fight mephit mephit mephit
+
+= turtle | Snapping Turtle Bay | beach | 83 | x=64 y=81 lvl=5
+@ enter
+n.wonder: An oasis of white sand under drifting ash. On the beach, a hill studded with crystals stands up and yawns.
+dengo.wonder: King Toba. I thought my uncle made him up.
+@ toba | King Toba | turtle | main
+? Leave the old king in peace. {kind}
+  n.tender: King Toba regards you for a long moment, then returns to his nap. A cyclops on the dunes laughs approvingly.
+  ! bond:dengo+4 charm:vigor xp+100
+? Pry crystals from his shell. {greedy}
+  ! fight turtle
+  ! gold+400

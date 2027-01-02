@@ -143,23 +143,40 @@ function geoFor(md) {
 
 /**
  * o.tint: owner colour. o.sway: wind in the upper vertices. o.breathe: organic pulse.
- * Instanced meshes take their tint from instanceColor.
+ * Instanced meshes take their tint from instanceColor. o.broken: draw a mesh cut by
+ * fracture(), each chunk moved by uChunkQ (turn) and uChunkT (place and size).
  */
+export const CHUNKS = 16;
+const CHUNK_HEAD = `attribute vec2 aChunk; uniform vec4 uChunkQ[${CHUNKS}]; uniform vec4 uChunkT[${CHUNKS}]; uniform vec3 uChunkC[${CHUNKS}];
+vec3 azTurn(vec4 q, vec3 v){ return v + 2. * cross(q.xyz, cross(q.xyz, v) + q.w * v); }
+#define AZ_CHUNK int(aChunk.x + .5)
+`;
+const CHUNK_MOVE = 'transformed = azTurn(uChunkQ[AZ_CHUNK], (position - uChunkC[AZ_CHUNK]) * uChunkT[AZ_CHUNK].w) + uChunkT[AZ_CHUNK].xyz;';
+/** Shadow pass to match a broken surface. */
+export function brokenDepth(mat) {
+  const u = mat.userData.u;
+  return patch(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }), 'brokenDepth', sh => {
+    Object.assign(sh.uniforms, { uChunkQ: u.uChunkQ, uChunkT: u.uChunkT, uChunkC: u.uChunkC });
+    sh.vertexShader = CHUNK_HEAD + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n' + CHUNK_MOVE);
+  });
+}
 export function surface(o = {}) {
   const sway = o.sway || 0, breathe = o.breathe || 0, grain = o.grain || (breathe ? 'hide' : 'fine'), [layer, rep, amt, depth, sss, thin, wear] = GRAIN[grain];
   const det = finish.on && !o.plain, edged = !!o.edged, rim = o.rim ?? (o.coat ? 1 : 0.35);
   const m = shade.rich && o.coat ? new THREE.MeshPhysicalMaterial({ roughness: 0.5, metalness: 0, clearcoat: 0.6, clearcoatRoughness: 0.18, ...(o.params || {}) })
     : new THREE.MeshStandardMaterial({ roughness: 0.5, metalness: 0, ...(o.params || {}) });
-  const u = m.userData.u = { uTint: { value: new THREE.Color(o.tint ?? 0xffffff) }, uFlash: { value: new THREE.Color(0, 0, 0) }, uDim: { value: 1 }, uFade: { value: 1 }, uEmit: { value: o.emit ?? 1 } };
-  const f = v => v.toFixed(4), organic = sss[0] > 0;
-  return patch(m, `srf${sway}|${breathe}|${o.fade ? 1 : 0}|${det ? grain : ''}|${edged}|${rim}|${o.coat ? 1 : 0}`, sh => {
+  const u = m.userData.u = { uTint: { value: new THREE.Color(o.tint ?? 0xffffff) }, uFlash: { value: new THREE.Color(0, 0, 0) }, uDim: { value: 1 }, uFade: { value: 1 }, uEmit: { value: o.emit ?? 1 }, uMelt: { value: new THREE.Vector4(0, 0, 0, 0) } };
+  const f = v => v.toFixed(4), organic = sss[0] > 0, broken = !!o.broken;
+  if (broken) Object.assign(u, { uChunkQ: { value: new Float32Array(CHUNKS * 4) }, uChunkT: { value: new Float32Array(CHUNKS * 4) }, uChunkC: { value: new Float32Array(CHUNKS * 3) }, uHeat: { value: new THREE.Color(0, 0, 0) } });
+  return patch(m, `srf${broken ? 'B' : ''}${sway}|${breathe}|${o.fade ? 1 : 0}|${det ? grain : ''}|${edged}|${rim}|${o.coat ? 1 : 0}`, sh => {
     const t = TIERS[shade.tier], relief = det && edged && t?.props && depth > 0, worn = det && edged && wear > 0;
     Object.assign(sh.uniforms, u, shared, det ? detail : {});
     sh.vertexShader = 'attribute vec4 aCol; attribute vec4 aSrf; varying vec4 vCol; varying vec4 vSrf; varying vec3 vTint; varying vec3 vObj; varying vec3 vObjN; varying vec3 vObjV; uniform vec3 uTint; uniform float uTime;\n'
-      + (edged ? 'attribute vec4 aEdge; varying vec4 vEdge;\n' : '') + sh.vertexShader
+      + (edged ? 'attribute vec4 aEdge; varying vec4 vEdge;\n' : '') + (broken ? CHUNK_HEAD + 'varying float vCut;\n' : '') + sh.vertexShader
+      .replace('#include <beginnormal_vertex>', broken ? '#include <beginnormal_vertex>\nobjectNormal = azTurn(uChunkQ[AZ_CHUNK], objectNormal);' : '#include <beginnormal_vertex>')
       .replace('#include <color_vertex>', '')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
-        vCol = aCol; vSrf = aSrf; vTint = uTint; vObj = position; vObjN = normal; ${edged ? 'vEdge = aEdge;' : ''}
+        vCol = aCol; vSrf = aSrf; vTint = uTint; vObj = position; vObjN = normal; ${edged ? 'vEdge = aEdge;' : ''}${broken ? CHUNK_MOVE + ' vCut = aChunk.y;' : ''}
         #ifdef USE_INSTANCING_COLOR
           vTint = instanceColor;
         #endif
@@ -179,14 +196,22 @@ export function surface(o = {}) {
           #endif
           vObjV = (transpose(mm) * -mvPosition.xyz) / vec3(dot(mm[0], mm[0]), dot(mm[1], mm[1]), dot(mm[2], mm[2])); }`);
     const head = `varying vec4 vCol; varying vec4 vSrf; varying vec3 vTint; varying vec3 vObj; varying vec3 vObjN; varying vec3 vObjV; uniform vec3 uFlash; uniform float uDim, uFade, uGlow, uEmit;
-      ${edged ? 'varying vec4 vEdge;' : ''}
+      ${o.fade ? 'uniform vec4 uMelt; float azH(vec3 p){ p = fract(p * .3183099 + .1); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); } float azN(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3. - 2. * f); return mix(mix(mix(azH(i), azH(i + vec3(1,0,0)), f.x), mix(azH(i + vec3(0,1,0)), azH(i + vec3(1,1,0)), f.x), f.y), mix(mix(azH(i + vec3(0,0,1)), azH(i + vec3(1,0,1)), f.x), mix(azH(i + vec3(0,1,1)), azH(i + vec3(1,1,1)), f.x), f.y), f.z); }' : ''}
+      ${edged ? 'varying vec4 vEdge;' : ''}${broken ? 'varying float vCut; uniform vec3 uHeat;' : ''}
       ${det ? 'uniform highp sampler2DArray tDetail;' : ''}
       ${relief ? pomHead(t) + 'float gL, gLod; float relief(vec2 p){ return textureLod(tDetail, vec3(p, gL), gLod).r; }' : ''}`;
     light(sh, { head, scatter: organic && shade.tier > 0, rim });
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <color_fragment>', `
-        ${o.fade ? 'if (uFade < .999 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) > uFade) discard;' : ''}
+        ${o.fade ? `if (uFade < .999 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) > uFade) discard;
+        float melt = 0.;
+        if (uMelt.w > 0.) { // eaten away from the top down, with a glowing rim
+          float n = azN(vObj * 9.) * .65 + azN(vObj * 23.) * .35, h = clamp(vObj.y / 1.3, 0., 1.);
+          float m = n * .6 + (1. - h) * .4 - (uMelt.w * 1.15 - .08);
+          if (m < 0.) discard; melt = 1. - smoothstep(0., .07, m);
+        }` : ''}
         vec3 base = mix(vCol.rgb, vCol.rgb * vTint, vSrf.z);
+        ${broken ? 'if (!gl_FrontFacing) base *= .3;' : ''}
         float occ = mix(.35, 1., vCol.a);
         vec3 micro = vec3(0.); float microH = 0., rgh = vSrf.x, met = vSrf.y;
         ${det ? `{ bool metal = vSrf.y > .5; float L = metal ? 0. : ${layer.toFixed(1)}; float k = (metal ? .22 : ${amt.toFixed(2)}) * (1. - vSrf.w);
@@ -243,7 +268,7 @@ export function surface(o = {}) {
           vec3 t = px * (dot(g, dx) / max(dot(dx, dx), 1e-12)) + py * (dot(g, dy) / max(dot(dy, dy), 1e-12));
           normal = normalize(normal + (t - normal * dot(t, normal))); }` : '#include <normal_fragment_maps>')
       .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n#ifdef USE_CLEARCOAT\nmaterial.clearcoat *= (1. - vSrf.y) * (1.-smoothstep(.3,.6,vSrf.x));\n#endif')
-      .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance = base * vSrf.w * uGlow * uEmit + uFlash;')
+      .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance = base * vSrf.w * uGlow * uEmit + uFlash * (base * 1.6 + .22);' + (broken ? ' if (vCut > .5) totalEmissiveRadiance += uHeat * (.2 + (vCut - 1.) * 1.3); else if (!gl_FrontFacing) totalEmissiveRadiance += uHeat * .5;' : '') + (o.fade ? ' totalEmissiveRadiance += uMelt.rgb * melt * melt;' : ''))
       .replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse *= occ; reflectedLight.indirectSpecular *= occ;');
   });
 }

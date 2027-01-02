@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Electric Sheep · A bounty hunter's empathy test</title>
+<meta name="description" content="A noir detective RPG. Interview suspects with the Voigt-Kampff apparatus, read their eyes and decide who is human across twenty-two chapters, or work a live checkpoint with other hunters.">
+<meta name="theme-color" content="#0b0a09">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="modulepreload" href="../skyspine/vendor/three.module.min.js">
+<link rel="stylesheet" href="style.css?v=e81e5208">
+<link rel="stylesheet" href="../touch-lock.css">
+<script data-cfasync="false" type="importmap">{"imports":{
+"./core/bank.js":"./core/bank.js?v=cfb81f63",
+"./core/net.js":"./core/net.js?v=8a6fe5d0",
+"./core/rng.js":"./core/rng.js?v=778c23d2",
+"./core/rpg.js":"./core/rpg.js?v=86479fcb",
+"./core/script.js":"./core/script.js?v=2a52b537",
+"./core/suspects.js":"./core/suspects.js?v=01581e74",
+"./core/trials.js":"./core/trials.js?v=ca702b8a",
+"./core/tuning.js":"./core/tuning.js?v=b0b1c700",
+"./core/vk.js":"./core/vk.js?v=81b4a347",
+"./core/voice.js":"./core/voice.js?v=e121c074",
+"./js/audio.js":"./js/audio.js?v=1bc22be8",
+"./js/director.js":"./js/director.js?v=52bc9eb3",
+"./js/file.js":"./js/file.js?v=6755d566",
+"./js/gfx/actor.js":"./js/gfx/actor.js?v=4988be18",
+"./js/gfx/assets.js":"./js/gfx/assets.js?v=a3939d2b",
+"./js/gfx/atmos.js":"./js/gfx/atmos.js?v=fafbdd00",
+"./js/gfx/camera.js":"./js/gfx/camera.js?v=db6d506f",
+"./js/gfx/clutter.js":"./js/gfx/clutter.js?v=be48c9fa",
+"./js/gfx/fx.js":"./js/gfx/fx.js?v=407ec4c6",
+"./js/gfx/glsl.js":"./js/gfx/glsl.js?v=a0e62d08",
+"./js/gfx/looks.js":"./js/gfx/looks.js?v=7ec6a64b",
+"./js/gfx/model.js":"./js/gfx/model.js?v=10e4bda9",
+"./js/gfx/plate.js":"./js/gfx/plate.js?v=129da9a3",
+"./js/gfx/post.js":"./js/gfx/post.js?v=21ca2bd9",
+"./js/gfx/renderer.js":"./js/gfx/renderer.js?v=87f3cb9c",
+"./js/gfx/sky.js":"./js/gfx/sky.js?v=e3fdf19b",
+"./js/gfx/smooth.js":"./js/gfx/smooth.js?v=3e09895f",
+"./js/gfx/stage.js":"./js/gfx/stage.js?v=0500cb1a",
+"./js/gfx/surface.js":"./js/gfx/surface.js?v=bf601200",
+"./js/gfx/three.js":"./js/gfx/three.js?v=730c7ba1",
+"./js/interview.js":"./js/interview.js?v=f17d3b2f",
+"./js/live.js":"./js/live.js?v=9eb41f99",
+"./js/main.js":"./js/main.js?v=263dc790",
+"./js/pack.js":"./js/pack.js?v=4409aeba",
+"./js/synth.js":"./js/synth.js?v=a34e7c51",
+"./js/trailer.js":"./js/trailer.js?v=478c3270",
+"./js/trials.js":"./js/trials.js?v=817e6bb4",
+"./js/ui.js":"./js/ui.js?v=c4eaba65",
+"./js/voice.js":"./js/voice.js?v=f1902df3",
+"./js/wedge.js":"./js/wedge.js?v=00a606df",
+"./story/cases.js":"./story/cases.js?v=90393798",
+"./story/cast.js":"./story/cast.js?v=7a038fb2",
+"./story/ch01.js":"./story/ch01.js?v=7578b377",
+"./story/ch03.js":"./story/ch03.js?v=15c0ce0f",
+"./story/ch06.js":"./story/ch06.js?v=5093d027",
+"./story/ch09.js":"./story/ch09.js?v=15699740",
+"./story/ch13.js":"./story/ch13.js?v=921add0c",
+"./story/ch18.js":"./story/ch18.js?v=4fa57f88",
+"./story/codex.js":"./story/codex.js?v=ff3ac702",
+"./story/index.js":"./story/index.js?v=48bfa97b",
+"./story/kit.js":"./story/kit.js?v=d032de2d"
+}}</script>
+<script data-cfasync="false" type="module" src="../touch-lock.js"></script>
+<script data-cfasync="false" type="module" src="js/main.js?v=263dc790"></script>
+</head>
+<body data-screen="loading">
+<div id="game">
+  <canvas id="scene" aria-label="Scene"></canvas>
+  <div id="veil"></div>
+
+  <div id="hud" hidden>
+    <header id="bar">
+      <div id="where"><div id="chap" class="lbl"></div><div id="goal"></div></div>
+      <div id="purse">
+        <span id="cash" title="Savings"></span>
+        <span id="lvl" title="Level"></span>
+        <span id="net" class="pill">Solo</span>
+        <button id="file" class="icon" aria-label="Case file" title="Case file (Tab)"><svg viewBox="0 0 24 24"><path d="M5 3h11l4 4v14H5zm2 2v14h11V8h-3V5zm2 6h7v2H9zm0 4h7v2H9z"/></svg><i id="dot" hidden></i></button>
+        <button id="pause" class="icon" aria-label="Pause" title="Pause (Esc)"><svg viewBox="0 0 24 24"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg></button>
+      </div>
+    </header>
+    <ol id="peers" aria-label="Other hunters"></ol>
+    <div id="spots"></div>
+    <div id="rail"><div id="hint" aria-live="polite"></div><div id="toasts" aria-live="polite"></div></div>
+    <div id="caption" aria-live="polite"></div>
+
+    <div id="callbox" hidden><canvas id="callcam" width="320" height="240"></canvas><div id="callname" class="lbl"></div></div>
+
+    <section id="talk" hidden>
+      <div id="line" role="button" tabindex="0" aria-label="Continue">
+        <div id="speaker"></div>
+        <p id="text" aria-live="polite"></p>
+        <span id="more" aria-hidden="true">▾</span>
+      </div>
+      <div id="talkbar"><button id="auto" aria-pressed="false">Auto</button><button id="skip">Skip ▸▸</button><button id="backlog">Log</button></div>
+    </section>
+
+    <section id="choices" hidden><p id="prompt"></p><div id="opts" class="scroll"></div></section>
+
+    <section id="explore" hidden>
+      <div id="spotlist" class="scroll"></div>
+      <button id="leave" class="primary" hidden>Move on</button>
+    </section>
+
+    <section id="vk" hidden>
+      <aside id="vk-left">
+        <div class="lbl" id="vk-kicker">Voigt-Kampff</div>
+        <h2 id="vk-name"></h2>
+        <p id="vk-file"></p>
+        <div class="meters">
+          <div><span class="lbl">Questions left</span><b id="vk-pat"></b></div>
+          <div class="grow"><span class="lbl"><span id="vk-heatl">Agitation</span> <em id="vk-heatv"></em></span><div class="meter heat"><i id="vk-heat"></i></div></div>
+        </div>
+        <div id="vk-qs" class="scroll"></div>
+        <div id="vk-dodge" class="scroll" hidden></div>
+        <div id="vk-tactics"></div>
+      </aside>
+      <div id="vk-side">
+      <div id="vk-mid">
+        <div id="vk-q"></div>
+        <div id="vk-a" aria-live="polite"></div>
+        <div id="vk-tell"></div>
+      </div>
+      <aside id="vk-right">
+        <div class="lbl">Case notes</div>
+        <div id="vk-scale"><span>Android</span><div class="scale"><i id="vk-lean"></i></div><span>Human</span></div>
+        <ol id="vk-log" class="scroll"></ol>
+        <div id="vk-peers"></div>
+        <div id="vk-verdict">
+          <button id="v-human" data-v="human"><b>Human</b><small>Release</small></button>
+          <button id="v-android" data-v="android"><b>Android</b><small>Retire</small></button>
+        </div>
+        <div id="vk-need" class="note"></div>
+      </aside>
+      </div>
+      <div id="vk-desk">
+        <canvas id="vk-gauges" width="360" height="170" aria-label="Capillary and eye gauges"></canvas>
+        <div id="vk-chartbox"><canvas id="vk-chart" width="640" height="170" aria-label="Response trace"></canvas><div id="vk-read"></div></div>
+        <div id="vk-marks"></div>
+      </div>
+    </section>
+
+    <section id="trial" hidden>
+      <div id="trial-layer"></div>
+      <div id="trial-top"><div id="trial-title" class="lbl"></div><div id="trial-info"></div><div class="meter"><i id="trial-bar"></i></div><div id="trial-call" aria-live="assertive"></div><div id="trial-allies"></div></div>
+      <div id="trial-panel" class="scroll" hidden></div>
+      <div id="touch" data-game-controls hidden></div>
+      <button id="trial-skip">Skip</button>
+    </section>
+
+    <section id="sheetcard" hidden><div id="plate" hidden><img id="plateimg" alt=""></div><div class="paper scroll" id="paper"></div></section>
+    <div id="titlecard" hidden><div id="tc"><div id="tc-kicker" class="lbl"></div><h1 id="tc-title"></h1><p id="tc-sub"></p></div></div>
+  </div>
+
+  <main id="title" class="screen" hidden>
+    <div class="brand">
+      <div class="kicker">San Francisco · January 3, 1992</div>
+      <h1>Electric<em>Sheep</em></h1>
+      <p class="tag">Six escaped androids. One day. Ask the right questions.</p>
+    </div>
+    <nav class="menu" aria-label="Main menu">
+      <button id="play" class="primary"><b>Begin</b><small id="playsub">Chapter 1</small></button>
+      <button id="chapters"><b>Chapters</b><small>All twenty-two, in any order</small></button>
+      <button id="wedge"><b>Flying Wedge</b><small>Live checkpoint with other hunters</small></button>
+      <div class="row"><button id="newgame" hidden>New case</button><button id="settings">Settings</button><button id="help">Manual</button></div>
+      <span id="host"></span>
+    </nav>
+    <footer id="record"></footer>
+  </main>
+
+  <section id="pausemenu" class="screen modal" hidden aria-label="Paused">
+    <div class="panel">
+      <h2>Paused</h2>
+      <p id="pausenote"></p>
+      <nav class="menu">
+        <button id="resume" class="primary"><b>Resume</b></button>
+        <button id="file2"><b>Case file</b></button>
+        <div class="row"><button id="settings2">Settings</button><button id="help2">Manual</button></div>
+        <div class="row"><button id="restart">Restart chapter</button><button id="quit">Quit to title</button></div>
+      </nav>
+    </div>
+  </section>
+
+  <dialog id="dlg-chapters" aria-labelledby="h-ch" class="wide">
+    <header><h2 id="h-ch">Chapters</h2><button class="close" data-close aria-label="Close">✕</button></header>
+    <div class="scroll"><div id="chlist"></div></div>
+  </dialog>
+  <dialog id="dlg-file" aria-labelledby="h-file" class="wide">
+    <header><h2 id="h-file">Case file</h2><button class="close" data-close aria-label="Close">✕</button></header>
+    <div id="tabs" role="tablist"></div>
+    <div class="scroll" id="filebody"></div>
+  </dialog>
+  <dialog id="dlg-settings" aria-labelledby="h-settings">
+    <header><h2 id="h-settings">Settings</h2><button class="close" data-close aria-label="Close">✕</button></header>
+    <div class="scroll" id="prefs"></div>
+  </dialog>
+  <dialog id="dlg-help" aria-labelledby="h-help">
+    <header><h2 id="h-help">Hunter's manual</h2><button class="close" data-close aria-label="Close">✕</button></header>
+    <div class="scroll help" id="helpbody"></div>
+  </dialog>
+  <dialog id="dlg-confirm" aria-labelledby="h-confirm">
+    <header><h2 id="h-confirm">Start over?</h2></header>
+    <div class="scroll"><p id="confirmtext"></p><div class="row"><button id="confirm-yes" class="primary">Start over</button><button data-close>Keep my case</button></div></div>
+  </dialog>
+
+  <div id="loading"><div class="lbl">Electric Sheep</div><div id="loadtext">Warming up the apparatus</div></div>
+  <div id="busy" hidden><i></i></div>
+  <div id="error" hidden><h2>The apparatus failed</h2><p id="errmsg"></p><button id="reload" class="primary">Try again</button></div>
+</div>
+<noscript><p class="noscript">Electric Sheep needs JavaScript and WebGL 2.</p></noscript>
+</body>
+</html>

@@ -1,0 +1,227 @@
+# 1 | A Setting for Despair | Dial a mood, tend a false sheep, and remember what a good month felt like.
+
+@set waste:memory start rick | Two years ago · The month of four bounties | kit=laser look=memory music=tense
+n.grave(low, elegiac narration): Once, a tortoise lived for two hundred years, and a kingdom mourned when it died. That was before the dust.
+!sfx radio
+bryant^.command(brisk, over a radio): Deckard, you've got four T-fourteens dug in out there. Don't get fancy. Just bring me four bounties.
+rick.confident(eager, younger and cockier): Four in one month. Watch me, Harry.
+>fight gunner*2 | Retire the escaped T-14 androids
+~bryant^.command: Keep moving, Deckard. A hunter who stands still is a target.
+>fight gunner*2 rusher*2 | Finish the job
+!bounty 4000
+n.wistful(wistful, fading): Four thousand dollars. He spent every cent. He did not know then what he would soon need it for.
+
+@set home bed rick | San Francisco · January 3, 1992 | kit=none look=morning music=calm
++ iran@bed2:sit
+!sfx chime
+n.wry: The Penfield mood organ woke Rick Deckard with a cheerful little jolt. In the other bed, his wife Iran groaned.
+rick.warm(artificially sunny and helpful): Your setting's too low again. Let me turn it up for you.
+iran.irrit(sharp, bitter, half asleep): Touch my dial and you'll regret it. I don't want to be awake.
+iran.scorn(cold contempt): Keep your cop's hands off me. No, you're worse than a cop. You're the killer they hire.
+rick.anger(sudden hot anger): I have never killed a human being. Not once!
+iran.bitter(quiet and bitter): Only the poor andys.
+>use organ | Go to your mood organ
+!move iran organ2
+iran.defiant(fierce challenge): Dial yourself angrier and I'll dial the maximum. Then you'll see a fight.
+rick.weary(sighing, backing down): {sigh} All right. We'll both follow our schedules.
+iran.dry(matter-of-fact): My schedule says six hours of self-accusing despair.
+rick.shock(baffled): Why on earth would you schedule that?
+iran.sad(quiet, remembering): I muted the television once and heard all the empty rooms in this building. And I felt nothing at all.
+iran.proud(odd, bleak satisfaction): So I found a setting for despair. Twice a month. It switches itself back to hope after three hours.
+>use tv | Turn on the television
+iran.irrit(calling from the other room): I can't stand television before breakfast!
+rick.wry(calling back, coaxing): Then dial eight eighty-eight. The urge to watch anything at all.
+iran.weary(flat and heavy): I don't feel like dialing.
+rick.casual: So dial three. That makes you want to dial.
+iran.despair(rising, anguished exasperation): Wanting to dial is the very last thing I want! Just let me stare at the floor.
+!sfx tvon
+buster^.excite(booming television cheer): Ho ho, good morning, folks! The Mongoose satellite says heavy fallout around noon, so plan accordingly!
+!move iran tvside
+iran.weary(defeated): All right. You win. Dial whatever you like for me.
+? What do you dial for Iran?
+- 594: pleased agreement with her husband
+  rick.smug(quietly pleased with himself): Five ninety-four. Pleased acknowledgment that her husband knows best.
+  iran.warm(hollow, mechanical sweetness): Whatever you think is right, dear.
+- 481: hope for the future
+  rick.tender(gently): Four eighty-one. A little hope. It works for me.
+  iran.hope(tentative, surprised warmth): Well. Maybe today won't be so terrible.
+.
+*window | Look out at the dust
+  n.grave: Since World War Terminus, grey dust had covered the sky. The posters all said the same thing. Leave Earth, or let the dust ruin you.
+>use door | Head up to the roof
+
+@set roof lift rick | The roof pasture | kit=none look=morning music=calm
++ sheep@pen barbour@fence horse@pen2
+n.wry: On the roof, Rick's electric sheep chewed contentedly. Nobody asked whether a neighbour's animal was real. It simply wasn't done.
+>use sheep | Check on your sheep
+barbour.excite(beaming with pride): Deckard! Big news! Judy here is going to have a foal!
+rick.dry(deadpan): Congratulations. Soon you'll have two horses.
+>use barbour | Talk to Bill Barbour
+rick.hope(carefully casual): Sell me the colt? Five thousand. Full catalogue price.
+barbour.pity(pitying chuckle): {laugh} That listing's in italics, Deckard. Nobody sells a Percheron.
+rick.irrit: Having two animals while I have none is what's immoral.
+barbour.confuse(puzzled): But you've got your sheep.
+>use sheep | Show Barbour the truth
+!sfx panel
+n.sad: Rick parted the wool and opened a small panel. Underneath, the circuits hummed.
+barbour.pity(softly, embarrassed): Oh. You poor guy. Was it always like that?
+rick.sad(quietly, with old grief): No. His name was Groucho. A scrap of wire in the hay scratched him, and the infection took him.
+barbour.warm(kindly awkward): My lips are sealed. Why not buy a mouse? Twenty-five dollars gets you a big one.
+rick.bitter(cold and cutting): Your horse could drop dead tomorrow, Barbour. Just like mine did.
+rick~.think(brooding resolve): Five bounties. A thousand apiece. But Dave Holden gets first pick, and Dave never quits.
+>use car | Fly to work
+
+# 2 | The Silence | Live alone among a thousand empty apartments, and climb with Mercer.
+
+@set conapt home isidore | South of the city · Conapt 3967-C | kit=none look=day music=lonely
+n.lonely(hushed, desolate narration): In a ruin built for thousands, one television shouted at an empty room.
+n.grave: Nobody remembered who started the war, or who won. The owls died first. Then the other birds. Then almost everything.
+announcer^.proud(glossy commercial enthusiasm): It's Interspace Horizons Day! A custom-built companion waits for every settler on Mars, absolutely free!
+isidore.worry(fretting to himself): Am I late for work? I only want to know the time.
+announcer^.warm: Mrs. Klugman, what struck your family most about life on Mars?
+klugman^.dry(tired and flat): The dignity, I suppose. Having help you can rely on.
+isidore.bitter(quietly sour): Well, that worry's over for me too. And I never had to leave.
+n.pity(gentle narration): The dust had slowed John Isidore's mind. People called him a special, or worse. He drove a truck for a shop that mended false animals.
+>use tv | Turn off the television
+!sfx tvoff
+!fx silence
+n.dread(slow, creeping dread): The silence came out of the walls. Out of the carpet, the dead stove, the broken lamp. It meant to swallow everything.
+isidore.fear(frightened whisper): It's alive. The silence is alive.
+n.eerie: And with the silence came the kipple. Junk mail, dead matches, yesterday's papers. Left alone, it bred.
+isidore.nervous(gathering courage): No. Not in my apartment. This is the one place I keep clear.
+!kit sweep
+>fight kipple*6 | Drive back the kipple
+~isidore.defiant(shaky defiance): Get back! This room is mine!
+>use door | Try to leave for work
+isidore.fear(shrinking back): I can't face those stairs yet. All that emptiness, waiting out there.
+isidore.resolve(steadying himself): Time to take hold of the handles.
+>use ebox | Grasp the handles of the empathy box
+
+@set hill foot isidore | Fusion | kit=ward look=fusion music=mercer
++ mercer@ahead
+n.awe(hushed wonder): The room fell away. A bare brown hill rose under a sunless sky, and an old man in a drab robe toiled upward.
+n.awe: Wilbur Mercer. And now Isidore's own feet were on the stones, climbing with everyone on every world who held the handles.
+>go mid | Climb with Mercer
+~voices.warm(many voices, hushed and close): Upward. We've climbed past where we stood yesterday.
+~isidore.hope(breathless hope): I can feel all of you. I'm not alone.
+!sfx rock
+!hurt
+isidore.pain(sharp cry of pain): Ah! My arm!
+voices.pain(shared pain, murmuring): We felt it too. The left arm. It hurts.
+n.dread: At the edge of sight moved the Killers, the old enemies who had hunted Mercer all his life.
+>fight killer*3 | Turn aside the Killers' stones
+~isidore.resolve: We'd better keep moving.
+>go high | Climb on
+~n.wistful(like an old parable): As a boy, Mercer could call dead creatures back to life. The law forbade it. The Killers burned that gift out of his mind.
+~n.dread: He sank into the tomb world, among the bones, and could not rise until the bones lived again.
+~n.hope(slowly lifting): And at last they did. So he climbs. So we all climb with him.
+
+@set conapt eboxside isidore | Conapt 3967-C | kit=none look=day music=lonely
+isidore.pain(wincing): Cut again. One of these days a stone will finish me. I'll go back anyway.
+>use sink | Wash the cut
+!sfx faintv
+isidore.shock(astonished whisper): That's a television. Downstairs. Somebody else is in this building!
+isidore.joy(overjoyed, flustered): A neighbour! What do you bring a new neighbour? Milk? An egg?
+>use fridge | Find a gift in the dead refrigerator
+isidore.hope(doubtful but delighted): A cube of margarine. That'll have to do. Just stay calm. Don't let them see what I am.
+>use door | Go and meet your neighbour
+
+# 3 | Thirty Thousand Dollars | Price an ostrich, stop a raid on animal row, and hear what happened to Dave Holden.
+
+@set row start rick | Animal row · Sutter Street | kit=stun look=morning music=city
++ ostrich@cage dealer=salesman@shop
+n.wry: On his way to work, Rick stopped at animal row, as he did most mornings, to look at what he couldn't afford.
+>use ostrich | Look at the ostrich
+rick.awe(hushed longing): An ostrich. The only one on the West Coast.
+rick.despair(deflated): And look at that price.
+!sfx alarm
+dealer.panic(shrill panic): Thieves! They're after my stock! Somebody do something!
+n.tense: Animal thieves worked from the air now, with hovering drones and snatch lines.
+rick.command(snapping into action): Get inside! Police business!
+>fight drone*4 thief*2 | Drive off the animal thieves
+~rick.command(shouting): San Francisco police! Drop the lines!
+>fight drone*4 thief*3 | Hold the street until they break
+~rick.dry(grim satisfaction): Wrong morning, friends.
+
+@set hall entry rick | Hall of Justice · Lombard Street | kit=none look=office music=office
++ bryant@corridor ann@desk
+bryant.command(curt, in passing): Deckard. Nine thirty, Dave Holden's office.
+bryant.grave(blunt): Holden's in Mount Zion with a laser burn through his spine. He'll be out a month.
+rick.shock(chilled): Dave? He was fine yesterday.
+!leave bryant office
+>use ann | Talk to Ann Marsten
+ann.gossip(eager, conspiratorial): I bet one of those new Rosen models did it. The Nexus-six brain! Ten million pathways!
+ann.gossip(lowering her voice): And Mister Bryant called the Soviet police this morning. Want to know what they said?
+rick.irrit(curt): I'll hear it from Harry.
+>use desk | Read the Nexus-6 file
+n.think(thoughtful narration): The Nexus-six was cleverer than many people. No test of intelligence would catch one. Only a test of empathy.
+rick~.think(reasoning it through): A lone hunter has no use for empathy. That's what an escaped andy is. A solitary predator.
+n.grave: Kill only the Killers, Mercer taught. Rick had always found it comfortable to believe the androids were exactly that.
+>use phone | Call the Happy Dog Pet Shop
+dealer^.sales(oily cheer over the phone): Happy Dog Pet Shop! That ostrich? Thirty thousand, sir, and a steal at the price.
+rick.guarded: Take off two thousand and I'll pay cash.
+dealer^.sales(firm behind the smile): We're already under book, sir. May I have your name?
+rick.dry(sheepish lie): Frank Merriwell.
+!sfx hangup
+>use phone | Call the false-animal maker
+mcrae^.casual(mildly professional): An electric ostrich? Under eight hundred. We'd have to build it specially.
+rick.weary: I'll call you back.
+>use office | Report to Inspector Bryant
+
+# 4 | The Owl in Seattle | Take over Holden's list, run a checkpoint, and meet the Rosens.
+
+@set hall office rick | Inspector Bryant's office | kit=none look=office music=office
++ bryant@chief
+bryant.grave: Eight andys came in from Mars. Dave retired two. Six are left, somewhere in Northern California.
+rick.eager(leaning in): I'm ready to take his list.
+bryant.doubt(skeptical): Are you? Dave always chose your jobs for you. This one, Max Polokov, shot him in the middle of the test.
+bryant.command: Before you hunt, fly to Seattle. Run the Voigt-Kampff test on their Nexus-six.
+rick.confident: The test will hold up.
+bryant.grave(grave warning): Leningrad thinks some sick humans have gone just as flat. Test one of them and you'd kill an innocent.
+bryant.cold(icy): Get it wrong either way and we're finished. Now go. And Dave's notes stay here until you pass.
+n.tense: On the road north, the department had thrown up a flying wedge, a spot check for anyone who didn't belong.
+
+@set yard:wedge start rick | Flying wedge checkpoint · The northern road | kit=full look=day music=tense
++ crams=guard@post
+!sfx radio
+operator^.urgent(urgent dispatch): All units near the northern wedge. A suspect vehicle has broken through. Old war machines are firing on the post!
+n.grave: The Synthetic Freedom Fighter. Built for the war, and later softened into the servant every colonist was given. Some were never softened.
+>fight drone*3 fighter*2 | Defend the checkpoint
+~rick.command: Pull your people back! I'll handle the machines!
+>fight fighter*3 rusher*2 | Destroy the war chassis
+rick~.think(grim): If the Nexus-six can do this from hiding, Dave never had a chance.
+
+@set rosen pad rick | The Rosen Association · Seattle | kit=none look=seattle music=cold
++ rachael@meet raccoon@cage1 owl@cage2 guard@g1 guard2=guard@g2
+rachael.cold(cool distaste): Mister Deckard, I assume. Rachael Rosen. Your inspector wasn't very polite on the phone.
+rick.guarded: This wasn't my idea.
+rachael.accuse(pointed): But you are a bounty hunter. You see a machine, so switching it off costs you nothing.
+n.awe: Then Rick saw the pens behind her, and stopped listening.
+>use raccoon | Look into the nearest pen
+rick.awe(breathless wonder): A raccoon. A real one. I've only ever seen them in films.
+rachael.casual(offhand): That's Bill. We bought him from a subsidiary.
+rick~.think(wry): Armed guards. Of course. The biggest maker of false people keeps its fortune in real animals.
+>use owl | Follow Rachael to the far cage
+rachael.sly(enjoying this): Come and see our owl.
+rick.shock(stunned): There are no owls. The catalogue lists them as extinct.
+rachael.smug: We don't buy from catalogues. Her name is Scrappy.
+n.wistful: He remembered the owls falling out of the sky when he was a boy. And he hated his electric sheep, which would never know he was there.
+rick.hope(blurting): What would you take for it? How much down?
+rachael.pity(amused pity): We'd never sell. What do you keep at home?
+rick.evasive(stiffly): A sheep. A black-faced Suffolk ewe.
+rachael.cold: Then you should be happy.
+>use lift | Go down to the testing room
+~rachael.anger(sudden flare of anger): Every unit we make now is a Nexus-six. If your little test fails, we lose everything, because you police can't do your jobs.
+
+@set rosen:inside lounge rick | Rosen Association · Reception | kit=none look=lounge music=cold
++ rachael@r1 eldon@e1
+eldon.nervous(harried and placating): Eldon Rosen. Please understand, we build nothing here on Earth. I've done what I can at such short notice.
+rick~.think(quietly relishing it): They're afraid of me. One hour's work, and I could shut them down.
+>use mag | Look at the magazine on the table
+rick.irrit(indignant): Next month's price supplement? Nobody gets that early. I'm confiscating this.
+eldon.weary: Officer, please.
+rick.firm: I'm not an officer. I'm a bounty hunter.
+>use table | Set up the Voigt-Kampff apparatus
+rick.explain(crisp and professional): This disc catches a blush. This beam catches the flinch in your eye. An android gives neither.
+rachael.defiant(calm challenge): Then test me.
+eldon.nervous(hoarse): Start with her. Perhaps she's one of ours. That's for you to discover.

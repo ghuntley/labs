@@ -1,6 +1,7 @@
 # Fetches CC0 scanned materials and skies from Poly Haven and packs them for the game.
 #   python3 tests/left-hand-of-darkness/art/textures.py <cache dir>
-# Materials: <name>.webp colour (occlusion folded in), <name>_n.webp = normal x, normal y, roughness.
+# Materials: <name>.webp colour (occlusion folded in), <name>_n.webp = normal x, normal y, roughness,
+# <name>_h.webp = height for parallax occlusion mapping (`textures.py <cache> heights` refreshes only those).
 # Skies: <name>.webp holds sqrt(radiance / range) of the upper hemisphere; js/gfx/baked.js keeps sun and horizon data.
 import sys, os, json, urllib.request, math
 from concurrent.futures import ThreadPoolExecutor
@@ -97,6 +98,56 @@ def tex(item):
     return name, mean
 
 
+LEVEL = {'cobble': 28, 'scree': 20, 'castle': 16, 'red': 20, 'pale': 16, 'slate': 20, 'wood': 16, 'raw': 16, 'boards': 16, 'metal': 20, 'timber': 8, 'cliff': 6, 'rock': 8, 'panel': 5, 'iron': 8, 'ribbed': 8}
+
+
+# Cast and plated surfaces are divided into panels: columns, rows, stagger, tie holes or rivets.
+SEAMS = {'concrete': (2, 4, .5, 'holes'), 'floor': (2, 2, 0, ''), 'metal': (2, 2, 0, 'rivets')}
+
+
+def seams(name, a):
+    cols, rows, stagger, kind = SEAMS[name]
+    n = a.shape[0]; y, x = (np.mgrid[0:n, 0:n] + .5) / n
+    row = np.floor(y * rows); u = (x * cols + (row % 2) * stagger) % 1; v = (y * rows) % 1
+    col_ = np.floor(x * cols + (row % 2) * stagger) % cols
+    du = np.minimum(u, 1 - u) / cols; dv = np.minimum(v, 1 - v) / rows; d = np.minimum(du, dv)
+    w = .012 if name != 'floor' else .008
+    groove = np.clip(d / w, 0, 1); groove = groove * groove * (3 - 2 * groove)
+    lift = np.random.default_rng(7).uniform(.82, 1, (rows, cols))[row.astype(int), col_.astype(int)]
+    h = groove * lift * (.86 + .14 * a)
+    if kind == 'holes':
+        for cu in (.2, .8):
+            for cv in (.3, .7):
+                r = np.hypot((u - cu) / cols, (v - cv) / rows); h = h * (.6 + .4 * np.clip((r - .003) / .004, 0, 1))
+    if kind == 'rivets':
+        k = 8; fu = (u * k) % 1 - .5; fv = (v * k) % 1 - .5
+        edge = np.minimum(np.hypot(fu / k / cols, (dv - .03)), np.hypot((du - .03), fv / k / rows))
+        h = h * .8 + .2 * np.sqrt(np.clip(1 - (edge / .008) ** 2, 0, 1))
+    return h.clip(0, 1)
+
+
+def height(item):
+    """The scanned relief, levelled and stretched to the full range."""
+    from scipy import ndimage
+    name, (src, size) = item
+    if src.startswith('mod:') or name in ('firn', 'meadow', 'cragface', 'plaster', 'wool', 'fleece', 'leather', 'brocade', 'carpet'): return
+    if src.startswith('acg:'):
+        acg(src[4:]); im = Image.open(f'{CACHE}/tex/{src[4:]}/{src[4:]}_1K-JPG_Displacement.jpg')
+    else:
+        f = files(src)
+        if 'Displacement' not in f: print('no displacement for', name); return
+        im = Image.open(get(f['Displacement']['1k']['jpg']['url'], f'{CACHE}/tex/{src}_Displacement.jpg'))
+    hs = 512 if size >= 1024 or name in ('rubble', 'ashlar', 'bark', 'scree', 'mud', 'flag', 'planks', 'timber', 'slate', 'iron', 'ribbed', *SEAMS) else 256
+    a = np.asarray(im.convert('L').resize((hs, hs), Image.LANCZOS), np.float32) / 255
+    # broad swells waste the range; the finest grain only aliases under the march
+    a = a - ndimage.gaussian_filter(a, hs / LEVEL.get(name, 10), mode='wrap')
+    a = ndimage.gaussian_filter(a, hs / (160 if name in ('grass', 'stubble', 'forest', 'needles', 'chips', 'trodden') else 400), mode='wrap')
+    lo, hi = np.percentile(a, [1.5, 98.5])
+    a = ((a - lo) / max(hi - lo, 1e-3)).clip(0, 1)
+    if name in SEAMS: a = seams(name, a)
+    Image.fromarray((a * 255).astype(np.uint8)).save(f'{GAME}/assets/tex/{name}_h.webp', quality=72, method=6)
+
+
 def read_hdr(path):
     b = open(path, 'rb').read()
     i = b.index(b'\n\n') + 2; j = b.index(b'\n', i)
@@ -183,7 +234,11 @@ def weave():
 
 if __name__ == '__main__':
     os.makedirs(f'{GAME}/assets/tex', exist_ok=True); os.makedirs(f'{GAME}/assets/sky', exist_ok=True)
+    if sys.argv[2:] == ['heights']:
+        with ThreadPoolExecutor(6) as ex: list(ex.map(height, TEX.items()))
+        sys.exit()
     if len(sys.argv) > 2:  # refresh only the named materials
+        for n in sys.argv[2:]: height((n, TEX[n]))
         src = open(f'{GAME}/js/gfx/baked.js').read().split('\n')
         means = json.loads(src[2][len('export const ALBEDO = '):-1])
         with ThreadPoolExecutor(6) as ex: means.update(ex.map(tex, [(n, TEX[n]) for n in sys.argv[2:]]))
@@ -191,6 +246,7 @@ if __name__ == '__main__':
         open(f'{GAME}/js/gfx/baked.js', 'w').write('\n'.join(src)); sys.exit()
     with ThreadPoolExecutor(8) as ex:
         means = dict(ex.map(tex, TEX.items()))
+        list(ex.map(height, TEX.items()))
     weave()
     with ThreadPoolExecutor(4) as ex:
         skies = dict(ex.map(sky, SKY.items())); skies.update(ex.map(room, ROOM.items()))

@@ -1,0 +1,1445 @@
+# Performance direction for every spoken line, in reading order per chapter
+# (see spoken() in games/children-of-time/js/voice.js). The first row of each chapter is its title card.
+# Format: mood | speaker | opening words | direction
+# A leading * marks a key line that gets an extra take. +sighs and +laughs add that sound.
+# @Name gives the line to another voice. Moods are defined in moods.py.
+
+## 1.1
+title | Narrator | Just a Barrel of | grand, expectant narration, opening a chapter
+awed | Narrator | Twenty light years from | * hushed wonder, savouring the sight
+calm | Narrator | The Brin 2 facility | clear, engaging storytelling
+wry | Narrator | Some of the crew | * dry, knowing amusement
+commanding | Kern | This is the future. | * triumphant, grand oration to a crowd
+calm | Narrator | Her voice reaches all | measured, informative storytelling
+ominous | Narrator | The next line of | sly, conspiratorial
+wry | Narrator | The Non Ultra Natura | wry and dismissive, privately amused
+commanding | Kern | This is where we | * exultant, proud proclamation
+cold | Narrator | A few of the | cold, haughty indifference
+commanding | Kern | We stand on others' | gracious, with false modesty
+joking | Narrator | Not giants. Lots and | * gleeful, stifling laughter
+calm | Narrator | With a thought she | brisk, vivid storytelling
+commanding | Kern | My particular thanks to | formal, magnanimous public thanks
+grave | Narrator | Their fifteen-year work is | grave and reflective
+curious | Narrator | Your mind drifts from | idle, wandering curiosity
+flat | Hub | Within tolerance. | flat, emotionless computer
+uneasy | Narrator | Ten thousand primates sleep | uneasy, quietly anxious
+dramatic | Narrator | Riots, furious debates, violence. | intense, building to defiant triumph
+awed | Narrator | Other rocks are being | * awed, swelling with godlike ambition
+wry | Narrator | You reach the end | amused, gently mocking
+commanding | Kern | Mr Sering, are you | crisp, expectant command
+cold | Sering | No, I'm afraid I'm | * mournful, unsettlingly polite
+ominous | Narrator | Sering volunteered to sleep | low, foreboding suspicion
+pleading | Sering | History turns here. Certain | * sorrowful, earnest conviction
+angry | Sering | The whole universe lies | * rising righteous anger
+uneasy | Mercian | Why is Sering in | alarmed, confused
+angry | Sering | Someone must stop you, | * fanatical fury, shouting a battle cry
+afraid | Narrator | Sering has cut you | panicked, breathless alarm
+urgent | Mercian | He's disabled the reactor | urgent alarm, controlled
+dramatic | Narrator | You climb the access | tense, driving urgency
+angry | Sering | Back home it will | zealous, gloating proclamation
+angry | Sering | In every colony, inside | fervent, triumphant zeal
+resolute | Sering | If force is the | defiant, fanatical resolve
+dramatic | Narrator | In the weightless needle | tense, decisive
+dramatic | Narrator | The first blast shakes | * sudden shock, dramatic
+urgent | Narrator | Inside there is room | urgent, clipped and pressured
+urgent | Narrator | Diagnostics show where Sering | focused urgency
+ominous | Narrator | Banging on the hatch. | grim, chilling
+urgent | Kern | Release. | sharp, urgent command
+urgent | Narrator | You shout down every | fierce, defiant determination
+commanding | Kern | Launch the Barrel. | * commanding, desperate order
+grave | Narrator | Nothing. The humble mechanical | * hollow, bitter irony
+dramatic | Narrator | A brief flower of | * stunned, devastating
+urgent | Kern | Correct course and stabilize. | frantic, clipped commands
+sad | Narrator | Hours later the Barrel | * sorrowful, heavy grief
+awed | Narrator | The smaller Flask falls | quiet wonder, bittersweet
+wry | Kern | We can always get | * cold, callous nonchalance
+irritated | Kern | Keep watch on the | curt and impatient
+flat | Hub | More exact parameters are | flat, emotionless computer
+curious | Narrator | The hub streams options. | thoughtful curiosity
+curious | Narrator | An imperfect copy, merged | intrigued, speculative
+ominous | Narrator | Cutting-edge, unproven. The network | ominous, uneasy dismissal
+irritated | Kern | Do it. Just let | * exasperated, imperious
+
+## 1.2
+title | Narrator | Brave Little Huntress. An | lively, admiring narration, opening a chapter
+dramatic | Narrator | She is Portia, and | * bold, thrilling introduction
+ominous | Narrator | Ahead hangs Scytodes pallida, | menacing, suspenseful
+ominous | Narrator | Pluck the web's edge. | sly, hushed cunning
+ominous | Narrator | It twitches, but will | tense, calculating
+awed | Narrator | Another of her kind | * wondrous, dawning discovery
+dramatic | Narrator | The male dances on | excited, frantic mimicry
+dramatic | Narrator | Portia drops behind her | swift, triumphant
+curious | Narrator | They feed. She is | intrigued, wary fascination
+dramatic | Narrator | Later they hunt together, | spirited, adventurous
+tender | Narrator | In time instinct ends | gentle, contented
+awed | Narrator | Her children will grow | * stirring, prophetic grandeur
+
+## 1.3
+title | Narrator | The Lights Go Out. | ominous narration, opening a chapter
+ominous | Narrator | A dozen feeds pour | eerie, disoriented
+urgent | Kern | Eliza mode! | * groggy, desperate shout
+synthetic | Eliza | Good morning, Doctor Kern. | serene, polite computer
+irritated | Kern | Give me something to | irritable, groggy demand
+synthetic | Eliza | That is not recommended. | politely firm computer
+sad | Narrator | Then it all returns | * crushing, sorrowful realisation
+uneasy | Kern | How much time has | wary, anxious
+synthetic | Eliza | Fourteen years and seventy-two | calm, precise computer
+curious | Narrator | Too soon for a | puzzled, hopeful
+urgent | Kern | Initiate contact. | eager, urgent command
+synthetic | Eliza | That cannot be done, | gently apologetic computer
+angry | Kern | Will you stop saying | * furious outburst
+synthetic | Eliza | Of course, Doctor. | placid, unbothered computer
+grave | Narrator | What the hub shows | * bleak, hushed gravity
+resolute | Kern | I want to hear | grim, steely resolve
+sad | Narrator | Few, scattered, encoded. The | mournful, sparse
+grave | Narrator | Sering's war came. Lights | sombre, heavy
+synthetic | Eliza | An electronic virus broadcast | doleful, regretful computer
+grave | Narrator | You suspect the whole | grim, chilling
+uneasy | Kern | How did we survive? | shaken, uneasy
+synthetic | Eliza | The attack was never | calm, matter-of-fact computer
+irritated | Kern | Why did you wake | bitter irritation
+synthetic | Eliza | I require a Command | polite, patient computer
+weary | Kern | Show me the planet. | weary, subdued +sighs
+sad | Narrator | Somewhere in its nested | desolate sorrow
+weary | Kern | How long can we | exhausted, hollow
+synthetic | Eliza | No upper limit to | serene, even computer
+weary | Kern | Let me sleep. | * broken, pleading exhaustion
+synthetic | Eliza | I require guidance on | politely insistent computer
+grave | Narrator | Choose a trigger. | grave, quiet
+sad | Narrator | There may never be | bleak resignation
+sad | Narrator | The monkeys burned. | numb grief
+sad | Narrator | Or never. There may | desolate, fading
+irritated | Kern | All of it. Is | bitter, impatient snap
+synthetic | Eliza | I believe I can | mildly satisfied computer
+grave | Narrator | A simulacrum of Avrana | * solemn, lonely elegy
+
+## 2.1
+title | Narrator | Two Thousand Years from | vast, mysterious narration, opening a chapter
+dramatic | Narrator | Holsten Mason wakes freezing | * claustrophobic panic, then sudden relief
+joking | Lain | Happy birthday! You're now | * cheerful, brash teasing
+calm | Narrator | Isa Lain, chief engineer | dry, observant
+wry | Narrator | You try for a | groggy, sheepish humour
+wry | Lain | Needing you and wanting | * contemptuous, dry wit
+weary | Narrator | The words come out | thick, groggy
+wry | Lain | Eighteen hundred and thirty-seven | * offhand, staggering understatement
+uneasy | Holsten | How's he holding up? | groggy, concerned
+weary | Lain | I've been up nine | weary, matter-of-fact +sighs
+grave | Narrator | "Cargo" means a very | quiet, sobering gravity
+curious | Holsten | And you need me | wary curiosity
+ominous | Lain | There's a signal. | * low, weighty, serious
+wry | Narrator | Lain sets a punishing | wry, breathless
+commanding | Guyen | It's faint and badly | brisk, authoritative
+wry | Narrator | Commander Vrie Guyen: small-framed, | dryly amused observation
+curious | Holsten | Is it where we | hopeful, eager
+awed | Narrator | Guyen nods. The Old | * thrilled, breathless wonder
+resolute | Guyen | Maybe it's a warning. | pragmatic, unflappable
+curious | Narrator | A short message, repeating | hushed intrigue
+awed | Narrator | Words leap out in | excited discovery
+awed | Holsten | Imperial C. | * awed whisper of recognition
+grave | Holsten | It's a distress beacon. | sober realisation
+wry | Lain | Distress as in "Go | sceptical, dry
+joyful | Holsten | Distress as in "Come | * giddy scholarly excitement
+commanding | Guyen | Good work. We've won | * satisfied, brisk dismissal
+pleading | Holsten | Just half a watch | hesitant, pleading
+sad | Narrator | Because it's cold. Because | * aching, fearful vulnerability
+weary | Narrator | In the cupola an | tired, awkward quiet
+tender | Narrator | Neither of you can | tender, hesitant
+tender | Narrator | A raised eyebrow, a | * soft, intimate tenderness
+joking | Lain | Ask me in a | * playful, affectionate deflection
+tender | Narrator | She stays anyway, and | warm, gentle intimacy
+
+## 2.2
+title | Narrator | Earth's Other Children. Fifty | adventurous narration, opening a chapter
+calm | Narrator | Call her Portia. Her | * warm, inviting storytelling
+dramatic | Narrator | She is half a | vivid, energetic
+urgent | Portia | Come here! Bridge across. | sharp, impatient command
+dramatic | Narrator | The male makes the | lively, lightly amused
+joking | Bianca | Look below. I'm hungry. | * playful, hungry suggestion
+ominous | Narrator | A walking carpet creeps | low, menacing suspense
+ominous | Narrator | Its threads lace the | sly, conspiratorial
+ominous | Narrator | Its abdomen lifts, ready | tense warning
+ominous | Narrator | Suggest that the prey | cunning, hushed
+dramatic | Narrator | It rushes at nothing. | swift, thrilling action
+uneasy | Male | May I feed? | timid, hesitant
+cold | Portia | Finish your work first. | curt, dismissive
+afraid | Male | Danger coming! Danger! Spitters! | * panicked shriek
+dramatic | Narrator | The male lands almost | sudden, alarming
+resolute | Narrator | You weigh your secret | cool, calculating resolve
+irritated | Bianca | We could have fought | sulky, annoyed
+grave | Narrator | The Spitters hold off. | grave, thoughtful
+calm | Narrator | By dark you have | peaceful, contented
+tender | Narrator | You spin a tent | warm, cosy tenderness
+curious | Narrator | The aphids, and the | sly, tempted curiosity
+curious | Narrator | Eating them now would | prudent, thoughtful
+awed | Narrator | Through the canopy the | serene wonder
+awed | Narrator | One light hurries across | * tender, wistful wonder
+
+## 2.3
+title | Narrator | Enigma Variations. Key Crew | intriguing narration, opening a chapter
+commanding | Guyen | We've arrived. Five per | * proud, bombastic address
+commanding | Guyen | What most of you | conspiratorial, self-important reveal
+calm | Vitas | Slightly smaller than Earth. | cool, cautious clinical report
+irritated | Karst | So why not say | gruff impatience
+wry | Narrator | Big Karst of Security, | amused, teasing
+cold | Vitas | I don't trust it. | sceptical, clipped
+wry | Narrator | Every look says: what | wry, self-conscious
+cold | Vitas | There's no evidence the | condescending putdown
+resolute | Holsten | There is. Out there. | firm, pointed
+irritated | Holsten | It's mentioned a hundred | indignant, exasperated
+commanding | Guyen | Right! Vitas, check the | * brisk, barking orders
+irritated | Lain | We're thawing five hundred | frazzled, exasperated
+curious | Holsten | No specifics. It's a | patient, pedantic explanation
+irritated | Lain | So say "Hi" to | blunt impatience
+wry | Narrator | She is in no | wry warning
+irritated | Lain | Don't lecture me, old | * sharp, irritated snap
+joking | Holsten | I'm seven years older | * indignant, comic protest
+joking | Lain | You're still the oldest | * teasing, amused +laughs
+joking | Holsten | Keep pulling those hours | cheeky, goading
+weary | Narrator | Her expression turns grave | pensive, weary
+wry | Holsten | The Empire never built | rueful, dry
+joking | Lain | So Karst goes over | * mischievous, joking +laughs
+urgent | Holsten | Wait. I need your | sudden, urgent excitement
+surprised | Lain | Mason? You're right. It | * surprised, impressed
+joyful | Lain | It's from the planet. | * thrilled excitement
+curious | Lain | It repeats. I think | focused, working it out
+awed | Holsten | A different message for | * awed, hopeful wonder
+urgent | Lain | I'm off to fetch | eager, hurried
+curious | Holsten | It's a series of | fascinated, precise
+surprised | Karst | Pointed at the planet? | baffled disbelief
+irritated | Lain | Am I the only | * snide, impatient
+commanding | Guyen | Do it. | curt command
+ominous | Narrator | Seven minutes out. Seven | tense, suspenseful waiting
+ominous | Narrator | Just over fourteen minutes | * chilling, ominous
+
+## 2.4
+title | Narrator | Poor Relations. Sent by | wary, adventurous narration, opening a chapter
+resolute | Narrator | Most wanderers are outcasts | proud, purposeful
+curious | Narrator | Patterns in the silk | observant curiosity
+ominous | Narrator | To the north the | uneasy, unsettling
+calm | Narrator | A neat nest hangs | calm, watchful
+grave | Narrator | Two dozen spiderlings hunt | sober, matter-of-fact
+calm | Narrator | A local spins a | calm, ceremonial
+commanding | Portia | The Great Nest beside | formal, proud diplomacy
+cold | Chief | Why have you come? | * cold, suspicious challenge
+calm | Portia | We have not come | measured, reassuring
+cold | Chief | It is not to | guarded, hostile
+curious | Narrator | The locals are uneasy | puzzled unease
+wry | Narrator | Mere telling is the | knowing, wry
+ominous | Narrator | The locals step off | hushed suspicion
+uneasy | Male | They're afraid. Whatever is | nervous, perceptive aside
+wry | Narrator | Of course a male's | wry condescension
+cold | Chief | Show us your Understanding. | imperious demand
+calm | Narrator | Bianca milks an aphid | calm, deliberate
+resolute | Portia | Two beasts for a | shrewd, firm bargaining
+cold | Chief | Then your Great Nest | * bitter, threatening ultimatum
+dramatic | Narrator | Bianca charges in with | * rousing, fierce battle narration
+dramatic | Narrator | String your silk slingshot | bold, inventive energy
+dramatic | Narrator | Bianca takes the fang-strike | sudden violent impact
+dramatic | Narrator | Your stone knocks the | triumphant, decisive
+weary | Local | What do you want? | defeated, sullen
+commanding | Portia | Good. Let us trade. | satisfied, assured
+calm | Narrator | Each side weighs what | measured, ceremonial
+cold | Local | Go and see for | grudging, cold
+curious | Narrator | Alarming, and intriguing. The | intrigued, uneasy
+
+## 2.5
+title | Narrator | All These Worlds Are | ominous narration, opening a chapter
+uneasy | Holsten | It's a warning. We're | anxious, troubled
+urgent | Scientist | Its reactor is increasing | urgent, alarmed report
+commanding | Guyen | Tell it we're responding | sharp command
+uneasy | Holsten | It calls itself the | nervous, increasingly worried
+curious | Karst | How big is this | gruff curiosity
+calm | Scientist | A little under twenty | calm and matter-of-fact
+commanding | Karst | Bring it on. I'm | * cocky bravado
+commanding | Guyen | You're the classicist. Work | impatient demand
+weary | Narrator | There is no single | weary exasperation
+urgent | Narrator | You pare ID codes | frantic, then deflated
+irritated | Holsten | It doesn't work like | flustered protest
+irritated | Guyen | Strip some protocols from | snapped, impatient order
+dramatic | Karst | There she is. Starting | eager, focused pilot
+awed | Vitas | Look at that colour. | * rare, quiet wonder
+grave | Holsten | "This planet is claimed | solemn recitation, then grave
+afraid | Karst | Everything heading for the | * shocked alarm
+surprised | Lain | Now that was a | stunned, grimly impressed
+urgent | Karst | Keep the curve of | * shouted urgent order
+joyful | Karst | Drone's in the atmosphere. | * triumphant, cheerful
+awed | Narrator | A world so green | * breathless awe
+urgent | Lain | We can't deviate. Too | tense, urgent
+uneasy | Holsten | It says leave or | anxious, strained
+urgent | Lain | Send it back its | sudden inspired shout
+calm | Holsten | "Please hold for further | careful, hopeful translation
+curious | Lain | Gilgamesh matched the encoding. | intrigued, offering
+unhinged | Whisper | so cold so very | * desolate, despairing whisper
+flat | Habitat | You are heading for | flat, mechanical warning
+commanding | Guyen | Send this: This is | * grave, formal appeal
+uneasy | Holsten | It's not going to | apprehensive and uneasy
+surprised | Holsten | It asks if we | startled disbelief
+synthetic | Eliza | Greetings, travellers. This is | * polished, polite computer
+unhinged | Whisper | what are you doing | * frantic, anguished whisper
+irritated | Guyen | Same words from a | irritated, dismissive
+curious | Narrator | Find a way through. | thoughtful, intrigued
+synthetic | Eliza | I cannot permit you | firm, polite refusal
+unhinged | Whisper | is it Sering's Earth | * desperate, paranoid whisper
+wry | Guyen | Will it get us | dry, sardonic
+uneasy | Holsten | I don't think so. | hesitant, unsure
+curious | Holsten | Is there anybody else | tentative, hopeful
+surprised | Lain | You're joking. | flat disbelief
+irritated | Holsten | Better ideas? | defensive irritation
+joking | Lain | I'm Engineering. We don't | * deadpan joke
+synthetic | Eliza | Would you like to | * eerily polite computer
+unhinged | Whisper | please please please please | * frantic, begging whisper
+curious | Vitas | Why would they have | cool curiosity
+curious | Holsten | A failsafe? | tentative guess
+resolute | Guyen | We've seen this planet. | * iron determination
+dramatic | Narrator | The Gilgamesh groans into | heaving, dramatic
+angry | Kern | I am Doctor Avrana | * furious, imperious, unravelling
+unhinged | Kern | You are not human. | * horrified, spiralling panic
+uneasy | Holsten | I don't think it's | shaken, quiet dread
+disgusted | Karst | It's completely deranged. | disgusted contempt
+afraid | Kern | Did Sering send you? | * paranoid, frightened
+curious | Vitas | What's Sering? A warship? | puzzled and curious
+urgent | Lain | Don't tell her. That'll | urgent, hushed warning
+grave | Holsten | Earth is no longer | * heavy, grave
+angry | Kern | Nonsense. Explain. | * outraged disbelief
+curious | Narrator | How do you begin? | daunted, uncertain
+grave | Holsten | Both sides unleashed weapons | solemn, sorrowful
+sad | Holsten | A choked sky brought | * mournful, grieving
+pleading | Holsten | When the ice retreated | * heartfelt, humble plea
+afraid | Lain | It's in the Gilgamesh | * terrified panic
+ominous | Narrator | A face fills every | * chilling, ominous reveal
+disgusted | Kern | This world is mine. | * venomous, godlike contempt
+angry | Guyen | Are you condemning the | * outraged indignation
+cold | Kern | You are not my | * icy, absolute
+pleading | Lain | I don't know if | earnest, desperate plea
+unhinged | Whisper | I must be human. | * plaintive, lost whisper
+cold | Kern | I shall help you | * cold, magnanimous dismissal
+joyful | Lain | I'm back in. It's | relieved excitement
+joyful | Holsten | Other terraforming projects. Maybe | * elated and astonished
+wry | Vitas | Just under two light | bone-dry sarcasm
+
+## 2.6
+title | Narrator | Metropolis. Beyond the forest's | wondrous narration, opening a chapter
+wry | Narrator | The locals lend you | amused, fond
+grave | Narrator | Blackened, chewed and cleanly | grim, weighty and serious
+sad | Fabian | I remember more trees. | wistful, melancholy
+curious | Narrator | Squat, bulbous trees with | curious discovery
+awed | Narrator | A steep-sided mound rises | awed, foreboding
+grave | Fabian | Once several colonies warred | grave, ominous
+resolute | Narrator | This super-colony is far | resolute foresight
+dramatic | Narrator | Ants cut timber with | tense, brisk
+urgent | Fabian | Take their scent glands. | hushed, urgent
+dramatic | Narrator | Masked in ant scent, | stealthy, adventurous
+resolute | Portia | I will go alone. | * brave, solemn resolve
+ominous | Narrator | Drift between the packed | hushed, stealthy suspense
+ominous | Narrator | You ghost past the | hushed, stealthy
+calm | Narrator | The sun sets and | quiet, settling
+awed | Narrator | Atop a stumpy spire | hushed wonder
+awed | Narrator | Ants pour out and | * mesmerised awe
+ominous | Narrator | When the traveller star | * suspense breaking into alarm
+dramatic | Narrator | You seize the crystal | * thrilling, daring escape
+joyful | Narrator | The wind carries you | * exultant, legendary triumph
+
+## 2.7
+title | Narrator | Exodus. Guyen yields to | scheming narration, opening a chapter
+resolute | Guyen | We'll go. We're grateful | * stiff, diplomatic concession
+cold | Kern | Naturally you will. Take | * haughty contempt
+curious | Lain | What is this business | baffled and confused
+calm | Holsten | An animal the Empire | offhand explanation
+curious | Vitas | The mathematics signal. Are | cool, analytical curiosity
+commanding | Guyen | Re-plot. I want an | curt, decisive
+ominous | Narrator | Kern's face vanishes. Lain | uneasy suspicion
+irritated | Guyen | An entire universe for | * bitter, determined anger
+surprised | Vitas | You mean to offer | startled incredulity
+resolute | Guyen | The future, no. A | * measured, calculating
+calm | Lain | Frozen oxygen, frozen water, | practical assessment
+uneasy | Vitas | Those systems had limited | cautious concern
+cold | Guyen | The Old Empire had | cold, pointed
+grave | Narrator | You know how those | grim, weighty and serious
+wry | Narrator | Which all died. You | bleak, wry
+grave | Holsten | And they all died. | * quiet, pointed gravity
+cold | Guyen | Wake me when it's | icy dismissal
+joking | Lain | Base module ready. Hot | * cheerful, sarcastic joke
+joking | Karst | First off, who wants | * jovial, eager +laughs
+awed | Narrator | The drone corkscrews down | * awed and bitter longing
+curious | Lain | What's that ahead? | curious
+calm | Karst | Nothing. Just a visual | dismissive, casual
+ominous | Narrator | The drone snags on | * mounting horror, abrupt end
+afraid | Lain | That creature was nearly | * shaken, horrified
+grave | Karst | That was no monkey. | * grim, stunned
+
+## 3.1
+title | Narrator | Rude Awakening. Holsten wakes | jarring narration, opening a chapter
+uneasy | Narrator | Lain. Green planet. Imperial | * dazed fragments, rising to dread
+afraid | Holsten | I don't want to | * terrified, screaming
+dramatic | Narrator | The lid is wrenched | abrupt, alarming
+joking | Scoles | You hear that? He | * mocking, cruel amusement
+urgent | Gunman | Scoles, let's move. | urgent hiss
+ominous | Narrator | Every other Key Crew | low and ominous
+urgent | Nessel | We need you— | urgent, cut off
+angry | Scoles | Shut up. | vicious snap
+afraid | Holsten | Who's shooting at us? | frightened, breathless
+cold | Scoles | Your friends. | flat, cold
+dramatic | Narrator | Tinny pistols answer the | harsh, violent
+cold | Scoles | Shut up or I | * menacing, savouring the threat
+dramatic | Narrator | They shove you into | rough, then startling
+curious | Narrator | There are new lines | quietly surprised
+irritated | Holsten | Who are these maniacs? | furious whisper
+wry | Lain | Colonists. They don't want | * sardonic and weary
+angry | Scoles | "I don't want to | * mocking, then furious
+ominous | Narrator | Scoles's hands clench. Something | tense, ominous
+resolute | Scoles | Not up to me. | hard, insistent
+cold | Scoles | Trust me, you know | cold, implacable
+cold | Guyen | I assume you have | icy contempt
+resolute | Scoles | You need your classicist | * bitter, forceful bargaining
+cold | Guyen | Engineer Lain's team can | * cold, unyielding authority
+ominous | Narrator | The screen goes dark. | simmering tension
+
+## 3.2
+title | Narrator | Fire and the Sword. | martial, foreboding narration, opening a chapter
+ominous | Narrator | Another Portia, a warrior | tense anticipation
+grave | Narrator | In the Temple atop | solemn reverence
+resolute | Narrator | Whatever happens today, there | quiet, steadfast resolve
+dramatic | Narrator | Springlines, deadfalls and pits | fierce battle narration
+urgent | Narrator | Pick off the scouts | urgent battle command
+ominous | Narrator | The main column arrives: | menacing, ominous suspense
+urgent | Narrator | Infiltrators flood the local | urgent alarm
+dramatic | Narrator | The males left behind | hurried, desperate
+dramatic | Narrator | Switch to scent globules. | grim, ruthless
+dramatic | Narrator | Flame sprays from the | fiery, alarming
+dramatic | Narrator | Glass grenades arc overhead | explosive intensity
+grave | Narrator | Seven Trees starts to | * heavy, devastating
+urgent | Narrator | Shed your armour, climb | desperate urgency
+ominous | Narrator | Safe, for the moment. | * bleak foreboding
+
+## 3.3
+title | Narrator | Rock and a Hard | tense narration, opening a chapter
+irritated | Lain | Shut up. | sharp, low snap
+uneasy | Holsten | Nessel, is it? | hesitant, cautious
+wry | Nessel | Brenjit Nessel. And you're | * ragged, wistful and tired
+uneasy | Holsten | What's going to happen | anxious and fearful
+cold | Nessel | If we win, you | cold, pointed
+ominous | Narrator | Nessel looks at Lain | low and ominous
+disgusted | Nessel | Her? She oversaw every | * seething contempt
+angry | Nessel | Crazy is an icebox | * furious, bitter
+pleading | Nessel | We slept together and | * anguished, impassioned plea
+resolute | Lain | Guyen wants to spread | firm, defensive
+angry | Nessel | Then let him stay. | * furious retort
+weary | Lain | I'm sorry. There are | weary, apologetic whisper
+curious | Narrator | You have been turning | thoughtful, intrigued
+pleading | Holsten | We have no culture, | earnest, troubled argument
+irritated | Lain | Oh, get lost, historian. | exasperated dismissal +sighs
+pleading | Holsten | A penal colony for | appalled, pleading
+resolute | Scoles | We control a shuttle | hard resolve
+pleading | Nessel | There's somewhere in this | * yearning, hopeful
+afraid | Holsten | You're mad. There are | * horrified disbelief
+resolute | Scoles | Monsters can be fought. | grim confidence
+surprised | Holsten | You told them I | stunned accusation
+angry | Lain | I warned them it | * angry, defensive outburst
+dramatic | Narrator | Scoles stamps on her | brutal, abrupt
+cold | Scoles | You're coming along, Chief | * cruel, menacing
+
+## 3.4
+title | Narrator | By the Western Ocean. | mournful narration, opening a chapter
+sad | Narrator | You lead defeated stragglers | sorrowful, burdened
+resolute | Portia | Seek out your peers. | firm, weary command
+awed | Narrator | Silk-sheathed pillars carry the | admiring wonder
+calm | Narrator | Aphids for honeydew, mice | calm, pastoral
+calm | Narrator | A silk balloon fills | gentle curiosity
+weary | Narrator | Lighter males glide further. | weary, daunted
+sad | Narrator | New chambers since you | melancholy, sorrowful
+tender | Narrator | A senior sister sheds | tender, caring
+resolute | Peer | What happened to Seven | grave, resolute
+urgent | Peer | Hurry. Plenty of others | urgent counsel
+awed | Narrator | The Temple has no | * reverent wonder
+grave | Narrator | Refugees crowd the floor. | solemn, searching hope
+ominous | Narrator | The priestess dances her | * faltering, ominous
+uneasy | Narrator | Is there a variation | uneasy
+uneasy | Narrator | You tell yourself so, | shaken, uneasy tension
+ominous | Narrator | Dread settles deep inside | hushed dread
+urgent | Male | You are needed. Bianca | urgent, deferential
+resolute | Portia | Lead me. | curt resolve
+
+## 3.5
+title | Narrator | Bearing a Flaming Sword. | desperate narration, opening a chapter
+weary | Holsten | It's times like these... | weary, trailing off +sighs
+joking | Lain | How many times like | * teasing, amused +laughs
+wry | Holsten | A death sentence on | rueful gallows humour
+sad | Lain | I'm sorry I got | * quiet, sincere regret
+wry | Holsten | Not half as sorry | dry, affectionate
+dramatic | Narrator | Scoles bursts in handing | abrupt urgency
+urgent | Lain | Karst's got control of | alarmed, urgent
+cold | Scoles | Cut him loose. He's | * cold, brutal order
+ominous | Narrator | The gun swings toward | breathless suspense
+pleading | Holsten | She's the best engineer | desperate persuasion
+resolute | Holsten | I'll sabotage the shuttle. | * shaking but defiant
+urgent | Scoles | Get them both masks. | grudging, urgent
+urgent | Lain | Four tabs by your | hurried whisper
+pleading | Lain | Talk them into letting | urgent, private plea
+angry | Karst | This is your one | * booming, amplified threat
+angry | Scoles | Faceplates! Aim for the | * shouted battle order
+irritated | Lain | Still bulletproof, you moron. | taut, scornful
+afraid | Holsten | That satellite will not | frightened, hopeless
+angry | Scoles | Then think of something. | snarled demand
+sad | Nessel | They showed us what | * sorrowful, haunted
+cold | Scoles | Open the bay doors. | cold ruthlessness
+wry | Lain | They can. | flat, dry
+urgent | Lain | Keep the mask. We | low, urgent
+calm | Lain | The Gil only has | brisk, matter-of-fact
+uneasy | Holsten | What if an asteroid | naive worry
+irritated | Lain | The Gil was designed | * exasperated, sarcastic
+grave | Scoles | We always knew this | grim acceptance
+uneasy | Holsten | Kern took over the | anxious explanation
+urgent | Pilot | Gil is launching a | urgent report
+joyful | Scoles | Surrender? Why would we, | * reckless, triumphant glee +laughs
+weary | Lain | Guyen's crazy. Maybe the | grudging, weary
+weary | Narrator | Scoles cuts you both | exhausted, fading
+resolute | Lain | Right. Cut every connection | brisk, focused
+wry | Lain | These days all Kern | satisfied, wry
+wry | Holsten | And destroy us with | dry, pointed
+urgent | Lain | And that. It's started | conceding, then alert
+uneasy | Holsten | May I speak to | nervous politeness
+unhinged | Whisper | the monkeys are back | * venomous, hateful whisper
+resolute | Lain | Four hours nineteen minutes | firm, pressing
+curious | Narrator | How do you approach | cautious, intrigued
+synthetic | Eliza | Permission denied. Isolation of | flat, formal refusal
+unhinged | Whisper | my monkeys are silent | * bitter, grieving whisper
+curious | Holsten | Eliza, may I have | careful, courteous
+pleading | Holsten | Doctor Kern, your experiment | earnest, diplomatic plea
+cold | Kern | You lie. You are | * cold accusation
+cold | Nessel | Don't even think it. | sharp, low warning
+urgent | Scoles | Tell her about the | shouted demand
+irritated | Lain | She's lived in a | * scathing sarcasm
+pleading | Holsten | I am a hostage. | * desperate, frightened plea
+synthetic | Eliza | Your present course leads | mechanical, droning computer
+afraid | Holsten | No! Not back to | * panicked outburst
+urgent | Narrator | Lain patches Karst's recording | hurried, urgent tension
+grave | Holsten | Doctor Avrana Kern, I | grave, deliberate
+flat | Habitat | Please hold for further | flat, mechanical
+angry | Whisper | My monkeys. What did | * anguished, furious scream
+ominous | Narrator | Then silence. | chilling hush
+
+## 3.6
+title | Narrator | Dulce et Decorum Est. | solemn, foreboding narration, opening a chapter
+wry | Narrator | Bianca keeps her laboratory | dry amusement
+grave | Narrator | Colony scents wall off | grim, weighty and serious
+awed | Narrator | Mixing vessels of silk | quiet wonder
+ominous | Narrator | Beneath the thinnest silk | sly, sinister
+surprised | Portia | Your assistants are male. | startled surprise
+wry | Bianca | Females spend too long | * dry, dismissive wit
+grave | Bianca | Once one peer group | grave, unflinching
+uneasy | Portia | Even the priestess seemed | troubled, confiding
+ominous | Bianca | They say the message | low, unsettling
+curious | Portia | Perhaps that message is | speculative, thoughtful
+curious | Bianca | You are not the | intrigued, conspiratorial
+resolute | Bianca | Gather twenty-four warriors. Find | * cool, daring resolve
+curious | Portia | Armour strong enough to | hopeful guess
+commanding | Bianca | Nothing so crude. These | * proud, enigmatic confidence
+grave | Narrator | Fear is universal. So, | solemn, weighty and serious
+resolute | Bianca | Sooner is better. For | brisk, gracious
+cold | Bianca | Then you are likely | cold, blunt
+resolute | Portia | When? | steady resolve
+dramatic | Narrator | You pay out Bianca's | spirited, gripping intensity
+resolute | Narrator | You have fought against | respectful, firm
+weary | Narrator | She refuses. The plan | weary understanding
+ominous | Narrator | You wonder which point | uneasy foreboding
+
+## 3.7
+title | Narrator | War in Heaven. With | epic, tense narration, opening a chapter
+wry | Narrator | Karst and the mutineers | wry, faintly touched
+curious | Holsten | Why give chase at | genuinely puzzled
+grave | Lain | I read Guyen's aptitude | grave, wary
+curious | Narrator | Why can't Guyen let | probing, intrigued
+curious | Holsten | Guyen wants the planet. | reasoning it out
+wry | Lain | If Scoles sends word | sardonic, knowing
+uneasy | Holsten | So the best result | dawning dread, then urgent
+afraid | Pilot | He's launched a drone! | * alarmed shout
+urgent | Pilot | We have to slow | * shouted, frantic
+angry | Kern | Your spiders mean nothing | * furious, imperious
+afraid | Holsten | She's going to destroy | terrified, crying out
+curious | Nessel | That's not what she | puzzled, doubtful
+surprised | Pilot | The Security shuttle is | surprised, relieved
+resolute | Lain | Kern's seized their systems. | grim satisfaction
+cold | Kern | Grant me entry to | * cold ultimatum
+urgent | Scoles | Doctor Mason, your opinion | urgent, pressing
+curious | Holsten | Human. Or she was. | * tense, rapid reasoning
+urgent | Pilot | Twenty minutes to atmosphere. | strained urgency
+resolute | Lain | Holsten, you do yours | * fierce, decisive
+unhinged | Whisper | give me back my | * raging, desperate whisper
+synthetic | Eliza | Your present course and | calm, firm computer
+angry | Kern | How dare you—? | outraged, cut off
+joyful | Lain | And away. | * triumphant relief
+ominous | Narrator | Fragments of both voices | eerie, ominous suspense
+joyful | Nessel | Did we shut it | * overjoyed hope, cut off
+cold | Kern | No, you did not | * icy, terrifying calm
+dramatic | Narrator | A searing flash. The | * catastrophic, breathless
+grave | Narrator | The front half falls | bleak, falling
+
+## 3.8
+title | Narrator | Asymmetrical Warfare. Clad in | stealthy narration, opening a chapter
+ominous | Narrator | Artisans clad you in | hushed, ominous
+urgent | Bianca | The scent outlives the | urgent, clipped
+resolute | Portia | So we kill them | eager resolve
+cold | Bianca | You will not. Spread | stern rebuke
+awed | Narrator | Night turns to day. | * overwhelming awe
+awed | Portia | The Messenger has come | * reverent awe
+uneasy | Knight | What does that mean? | uneasy, awed
+angry | Bianca | It means get to | * fierce, rallying shout
+joyful | Portia | Onward! | * bold battle cry
+ominous | Narrator | The fortress is the | hushed, claustrophobic suspense
+ominous | Narrator | Antennae brush your plates | tense, grim
+urgent | Narrator | Force your bulk inside, | strained urgency
+ominous | Narrator | A startled Paussid flees | creeping dread
+dramatic | Narrator | An antenna finds bare | * alarm, then explosive release
+sad | Narrator | You wake in a | sorrowful, dazed
+awed | Portia | What have we done? | shaken awe
+curious | Bianca | Blanketed them in a | cool, fascinated
+curious | Portia | Will they re-weave it? | wary, concerned
+cold | Bianca | Almost certainly. I do | cold resolve
+awed | Narrator | Tame ants from Great | full of wonder
+commanding | Bianca | I am spinning a | * proud, triumphant
+awed | Portia | You are truly the | * awed admiration, then curious
+curious | Bianca | That was not my | intrigued, thoughtful
+
+## 3.9
+title | Narrator | First Contact. The first | momentous narration, opening a chapter
+grave | Narrator | The cabin came down | grim, pained
+urgent | Scoles | Who's hurt? Tevik? | urgent, strained
+weary | Tevik | My hand. Maybe broken. | wincing in pain
+wry | Lain | Cracked rib, Mason. So | * pained, sardonic
+cold | Scoles | Five of us can | cold threat
+weary | Lain | We're here now. What | resigned +sighs
+calm | Tevik | Six degrees over ship | strained, professional
+resolute | Lain | The medkit can test | brisk, determined
+cold | Scoles | Not you. Bales, suit | curt, cold
+irritated | Bales | I was a clinician's | tart, scornful
+grave | Narrator | Smoke and fire in | bleak, weighty and serious
+awed | Narrator | Beyond the scar, a | awed, full of wonder
+joking | Nessel | Looks better than the | relieved, light
+calm | Tevik | High microbial count. Some | cautious report
+dramatic | Narrator | Something spiny clamps onto | * sudden terror
+dramatic | Narrator | Bales is dead. Hand-sized | * horrifying, breathless
+afraid | Tevik | Get in! Inside, now! | * panicked scream
+urgent | Lain | Was that a flame? | alarmed disbelief
+dramatic | Narrator | A jet of fire | frantic, gripping intensity
+curious | Narrator | Outside, the swarm has | bewildered, intrigued
+surprised | Scoles | Did we poison them? | stunned, bewildered
+wry | Lain | Maybe our germs. What | * exasperated sarcasm
+uneasy | Nessel | Look. | * hushed whisper
+awed | Narrator | A spider like a | * profound, hushed awe
+uneasy | Lain | It's as long as | tense, hushed
+uneasy | Nessel | Why is it watching | frightened whisper
+dramatic | Narrator | Scoles fires. Then thunder, | abrupt violence
+urgent | Karst | Drop the weapon! Prepare | * booming amplified command
+sad | Nessel | It's over. I'm sorry, | * defeated, sorrowful
+tender | Lain | Thank you. I thought | * grateful, moved
+cold | Karst | That's what he wanted | cold, flat
+grave | Narrator | His men cut down | bleak, stark
+grave | Narrator | You stare after her. | grave and serious
+cold | Karst | No ringleaders for a | cold, businesslike
+weary | Narrator | Calling her back would | guilty relief
+cold | Kern | Your inefficiency is remarkable. | icy contempt
+wry | Karst | She's going to drop | gruff amusement
+curious | Lain | We didn't see any | * quiet, puzzled
+
+## 3.10
+title | Narrator | Giants in the Earth. | mysterious narration, opening a chapter
+curious | Narrator | You study the creature | fascinated curiosity
+grave | Narrator | Something fell. Something else | grave and serious
+curious | Narrator | What is to be | deliberating, intrigued
+curious | Narrator | Easy enough, for a | quietly intrigued
+awed | Narrator | Destiny thrums beneath your | * awed, fateful
+commanding | Narrator | Surely the Messenger sent | proud and commanding
+resolute | Narrator | Lines drawn, anchors set. | satisfied resolve
+
+## 3.11
+title | Narrator | This Island Gulag. The | bleak narration, opening a chapter
+grave | Narrator | Fifty woken crew and | grave, bitter irony
+grave | Narrator | Their new leader accepts | grim, weighty and serious
+wry | Lain | Time for bed. Last | tired, wry
+curious | Holsten | What about you? | gently concerned
+wry | Lain | Chief engineers don't get | * wry, resigned
+joking | Holsten | Catching up on me. | gentle teasing
+joking | Lain | Shut up. Cheer up. | * affectionate teasing +laughs
+grave | Narrator | One last look at | sombre, weighty and serious
+tender | Narrator | You lean on Lain | tender and warm
+ominous | Narrator | You suspect his real | dark suspicion
+
+## 3.12
+title | Narrator | A Voice in the | melancholy narration, opening a chapter
+sad | Narrator | The fallen giant lives | * mournful, compassionate
+calm | Narrator | Inside, the dead giants | clinical detachment
+wry | Narrator | When its mouth moves, | dry, comic
+sad | Narrator | Two generations on, it | sad, pitying
+wry | Narrator | A simple labouring beast, | wry condescension
+dramatic | Narrator | Colony after colony falls | sweeping, triumphant
+calm | Narrator | The ants' reach shrinks | steady, calm
+wry | Narrator | Cooperation becomes the colony's | sly satisfaction
+awed | Narrator | Lenses open the very | wonder
+wry | Narrator | Without acrimony, the implacable | wry irony
+curious | Narrator | Not the Messenger. A | curious and intrigued
+ominous | Narrator | Only chaos. Many decide | low and ominous
+sad | Narrator | Years later it settles | * wistful sorrow
+sad | Narrator | Then one day the | * quiet, elegiac
+
+## 4.1
+title | Narrator | The Cave of Wonders. | wondrous narration, opening a chapter
+awed | Narrator | As a boy you | * nostalgic wonder
+wry | Narrator | You could point out | wry, long-suffering
+wry | Narrator | Your translation algorithms now | modestly pleased
+grave | Narrator | The builders simply left. | grim, weighty and serious
+grave | Narrator | Your people climbed back | * grave, prophetic
+tender | Guyen | It's all going well, | * smooth, false cordiality
+calm | Narrator | Guyen is leaner and | observant, calm
+commanding | Guyen | A list of items | brisk, controlling
+cold | Narrator | Half a dozen index | cool suspicion
+ominous | Narrator | He doesn't say "tell | knowing, ominous
+cold | Guyen | At your earliest convenience, | silky, pointed
+commanding | Guyen | Come and listen. Vitas | brisk summons
+
+## 4.2
+title | Narrator | Death Comes Riding. A | grim narration, opening a chapter
+grave | Narrator | Great Nest holds nearly | grave and serious
+weary | Narrator | Basic upkeep lapses. Males | tired and weary
+sad | Narrator | Colleagues, many now dead, | sorrowful, frustrated
+ominous | Narrator | The most powerful houses | ominous realisation
+sad | Narrator | Fewer each day. | bleak, quiet
+angry | Citizen | What good does the | * anguished, angry despair
+pleading | Narrator | You dance the equations. | * yearning, then furtive
+ominous | Narrator | Fabian's band went north | grim, harrowing
+weary | Narrator | Missing a leg and | utterly exhausted
+weary | Fabian | Travellers from the north | * exhausted, hollow
+uneasy | Fabian | There are survivors, but | wary, bitter
+grave | Portia | It is already here. | heavy, quiet
+weary | Fabian | I brought three spiderlings. | weary, faint pride
+tender | Portia | Ask for whatever you | grateful, gentle
+pleading | Fabian | Let me assist your | * earnest, hopeful plea
+resolute | Portia | I believe I must | * solemn resolve
+
+## 4.3
+title | Narrator | Notes from a Grey | measured narration, opening a chapter
+calm | Narrator | A hundred people crowd | wry, humane
+calm | Vitas | It seems unarguable now | cool, lecturing
+calm | Vitas | Gravity eighty per cent | brisk, clinical
+wry | Vitas | The colours are true, | prim, dry
+awed | Narrator | The grey is alive. | eerie wonder
+ominous | Narrator | Warty spires rise from | unsettling, ominous suspense
+curious | Vitas | Sea basins but no | * restrained fascination
+wry | Vitas | This is now its | dry, conclusive
+commanding | Guyen | Don't worry about Fungus | * confident, scheming
+
+## 4.4
+title | Narrator | Enquiring Minds. At the | searching narration, opening a chapter
+ominous | Narrator | The plague hides for | low and ominous
+weary | Narrator | Nothing reveals itself. | frustrated, weary
+weary | Narrator | No effect. | flat disappointment
+weary | Narrator | Another batch, and little | tired and weary
+grave | Narrator | You stand at the | grave, humbling
+curious | Narrator | Bianca, pale-brindled and fidgety, | quietly intrigued
+curious | Bianca | They say you are | tentative, probing
+cold | Portia | I work. And you | cold, guarded
+sad | Bianca | I had my own | * bitter regret
+curious | Portia | Why come to me? | wary curiosity
+pleading | Bianca | Because I remember when | * intimate, challenging plea
+grave | Narrator | Orthodoxy says the Messenger | solemn, weighty and serious
+cold | Portia | Our people need the | stiff, defensive
+weary | Narrator | Left to yourself you | rueful self-reproach
+ominous | Narrator | Males haul in a | ominous anticipation
+commanding | Bianca | This toy sits at | * proud, daring
+awed | Portia | The web the Messenger | awestruck, full of wonder
+pleading | Bianca | I can send our | * urgent, impassioned
+resolute | Narrator | Future generations, living like | grim resolve
+resolute | Portia | Send for Fabian. Bianca, | * decisive, then gracious
+resolute | Narrator | Should we live through | * defiant resolve
+
+## 4.5
+title | Narrator | Dreams of the Ancients. | secretive narration, opening a chapter
+commanding | Guyen | Mason. Come with me. | brisk, probing
+ominous | Narrator | Bullet scars from the | uneasy, ominous suspense
+wry | Guyen | Walking in the footsteps | sly, coaxing
+wry | Narrator | The more you learn | wry amusement
+disgusted | Narrator | Clumsy, bickering, short-sighted monsters. | contemptuous
+wry | Narrator | Guyen doesn't smile. | dry, wry amusement
+awed | Narrator | Rings circle a weightless | impressed awe
+wry | Narrator | In the first ring, | amused and wry
+ominous | Narrator | Further on: suits, flickering | foreboding, ominous suspense
+joking | Lain | Who's that with you? | * surprised, teasing
+cold | Guyen | Stick by your post. | sharp order
+urgent | Lain | Whatever you do, don't | urgent private warning
+joking | Lain | I've hijacked your suit | * mischievous, conspiratorial
+wry | Lain | Oh, it's that thing | knowing, unimpressed
+ominous | Narrator | A coffin with its | chilling, ominous suspense
+cold | Guyen | Your translation is mostly | * cold, secretive
+uneasy | Holsten | He's turning something on. | nervous whisper
+resolute | Lain | I see it. Follow | calm, urgent whisper
+curious | Narrator | The machine lists connections | curious and intrigued
+ominous | Narrator | Fifteen careful steps, Lain | tense, hushed
+curious | Holsten | Emergency upload facility. Upload | puzzled and curious
+ominous | Narrator | For an instant Guyen's | * sinister, ominous suspense
+
+## 4.6
+title | Narrator | The Messenger Within. Portia | revelatory narration, opening a chapter
+resolute | Portia | The spiderlings inherited their | * uncompromising resolve
+sad | Narrator | A third of your | sorrowful
+curious | Narrator | Viola's trained ant colony | quietly intrigued
+curious | Narrator | Each spider's book resembles | fascinated, intrigued
+joyful | Narrator | For a moment the | brief elation
+sad | Narrator | Without a way to | deflated, sorrowful
+urgent | Bianca | Madness out there. I | * frantic, urgent revelation
+urgent | Narrator | Viola's colony has found | urgent
+grave | Narrator | Some couriers arrive. Others | stark, grim
+awed | Narrator | Why be made to | * awed revelation
+awed | Narrator | The ants deliver the | * awed, then sorrowful
+pleading | Fabian | Let me go in | brave plea
+cold | Portia | She would kill you | blunt, protective
+dramatic | Narrator | All language has gone | harrowing, urgent
+resolute | Narrator | Bianca will be the | grim determination
+
+## 4.7
+title | Narrator | Not Prince Hamlet. A | playful narration, opening a chapter
+wry | Narrator | The Gilgamesh is loud | wry, self-mocking
+joking | Lain | In you come, old | * cheerful, teasing welcome +laughs
+surprised | Holsten | Surely it can't still | incredulous and astonished
+joking | Lain | Better than the Gil's | * playful, flustered
+awed | Narrator | Shutters groan open. For | awed, full of wonder
+sad | Lain | The old boy's not | * wistful, trailing off
+tender | Narrator | She seems nervous. Neither | tender, awkward
+awed | Holsten | I can't believe how | moved, hushed
+uneasy | Lain | I hope so. We're | nervous
+tender | Holsten | I don't mean the | * shy, sincere
+tender | Narrator | Later, under a coverlet | soft, intimate
+irritated | Lain | What's he after? He's | suspicious, irritated
+curious | Narrator | Is that what tonight | hurt suspicion
+sad | Lain | Do you think that? | * wounded, lonely confession
+sad | Lain | Sometimes I forget how | * quiet, vulnerable
+tender | Lain | You're hopeless with people | * fond, teasing tenderness
+grave | Holsten | It's for uploading people's | grave
+wry | Lain | I'm not sure that's | dry understatement
+ominous | Narrator | You think you have | low and ominous
+
+## 4.8
+title | Narrator | Age of Progress. The | hopeful narration, opening a chapter
+sad | Narrator | Bianca survives, prone to | bittersweet, sorrowful
+grave | Narrator | The disaster is averted, | relieved gravity
+curious | Narrator | A garbled Understanding of | quietly intrigued
+awed | Narrator | The priestesses agree. They | * awed, momentous
+tender | Narrator | Years later, aged now, | tender, nostalgic
+dramatic | Narrator | Within a second the | * shock, then suspense
+
+## 4.9
+title | Narrator | Ex Machina. The answer | momentous narration, opening a chapter
+curious | Narrator | The sums are within | curious, procedural
+ominous | Narrator | The pod does its | low and ominous
+weary | Kern | I was supposed to | * haunted and weary
+synthetic | Eliza | The passage of time | measured, formal computer
+wry | Kern | And if I had | dry, sardonic
+synthetic | Eliza | Your upload would inherit | * gently warm computer
+cold | Kern | You don't know what | * cold, then resigned
+ominous | Narrator | Half-remembered intruders, mould on | brooding menace
+grave | Narrator | Before the lessons begin, | grave and serious
+curious | Narrator | Perhaps they will record | thoughtful, intrigued
+resolute | Narrator | No. They must know | stern resolve
+commanding | Kern | Tell them this: I | * majestic, godlike proclamation
+
+## 5.1
+title | Narrator | The Prisoner. Holsten wakes | grim narration, opening a chapter
+ominous | Narrator | Twenty-seven days in a | bewildered, ominous
+pleading | Cultist | You must explain it. | fervent insistence
+weary | Holsten | I need the Gil's | weary
+cold | Cultist | No. You have all | cold, ceremonial
+irritated | Holsten | By whom? | sharp, indignant
+cold | Cultist | Your master. You will | cold, muttered threat
+weary | Narrator | More files on Guyen's | weary disbelief
+curious | Narrator | Philosophical tangles about what | curious and intrigued
+grave | Narrator | The same machine Guyen | grim recognition
+ominous | Narrator | They shave your head | low and ominous
+dramatic | Narrator | Armed strangers lead you | brisk, ironic twist
+ominous | Narrator | Sentries in shipsuits, robes | watchful, ominous suspense
+resolute | Lain | Hello, Holsten. Tell me | * steady, guarded warmth
+curious | Holsten | Guyen woke a lot | guessing, tentative curiosity
+disgusted | Lain | They're a cult. He's | * disgusted, pressing
+uneasy | Holsten | The upload facility. It | flustered, cut off
+irritated | Lain | Spare us. Guyen forever. | * scathing and exasperated
+grave | Narrator | You think of the | grave and serious
+urgent | Lain | That thing only translates. | urgent, intense
+irritated | Lain | Did you never wonder | exasperated
+grave | Lain | He wants to become | grave, grim certainty
+curious | Holsten | Why not cut him | probing and curious
+ominous | Lain | There are things in | * low, unsettling
+wry | Holsten | So you got me | knowing, wry amusement
+tender | Lain | I'm not allowed to | * wounded, tender
+wry | Lain | Get cleaned up. We | brisk, wry
+
+## 5.2
+title | Narrator | In God's Country. Great | imperious narration, opening a chapter
+cold | Narrator | Fresh from the moult, | cold, callous
+commanding | Narrator | Seven Trees, River Chasm | proud and commanding
+grave | Narrator | Unhoused females and feral | grave and serious
+calm | Narrator | Workshops make the dwindling | calm and measured
+wry | Narrator | Silk springs and cultured | wry disdain
+grave | Narrator | Each temple has its | grave and serious
+grave | Narrator | Better-bred miners hold the | guarded and serious
+weary | Narrator | Another network achieves nothing | weary frustration
+wry | Narrator | You hand them the | wry amusement
+cold | Narrator | She would simply favour | cold calculation
+calm | Narrator | Your secret protégé, a | quiet and confidential
+curious | Portia | Your great discovery? | expectant and curious
+cold | Fabian | Later. It is not | guarded and cool
+cold | Portia | Then distil your Understandings. | * veiled threat
+sad | Fabian | Osric is dead. One | * restrained grief
+irritated | Portia | Name her and I | impatient and irritated
+angry | Fabian | If I am killed, | * controlled fury
+curious | Narrator | What does he want? | puzzled, intrigued
+sad | Narrator | You watch an answer | sad and sorrowful
+resolute | Fabian | And yet it does. | quiet defiance
+calm | Narrator | Ant gatekeepers douse you | cool, calm
+wry | Bianca | Hail, sister. Here to | * sardonic greeting
+pleading | Portia | I am here to | earnest plea
+resolute | Bianca | I am not mistaken. | * unshakable conviction
+pleading | Portia | They will exile you. | pleading warning
+cold | Bianca | A lump of metal, | cold clarity
+curious | Narrator | In your lowest hours | uneasy, confiding
+angry | Bianca | And now it prevents | * impassioned anger
+sad | Portia | Losing you would tear | * heartbroken, deeply sorrowful
+resolute | Bianca | Cut this from me | quiet, absolute
+cold | Portia | Others who feel as | * cold, forced
+
+## 5.3
+title | Narrator | Old Friends. Key Crew | wary narration, opening a chapter
+joking | Karst | You broke the old | * mocking, amused +laughs
+irritated | Lain | Out of a cage | curt, irritated
+irritated | Karst | Nobody tells me anything. | grumbling, annoyed
+resolute | Narrator | You will not simply | stubborn, quiet resolve
+irritated | Karst | Seriously? Small talk? | incredulous irritation
+ominous | Narrator | The other three share | low and ominous
+wry | Karst | Nobody needed anything translated. | dismissive, wry amusement
+cold | Vitas | There was debate. Personally | chillingly casual
+angry | Lain | Heard from the moon | * furious accusation
+cold | Vitas | Guyen believes Kern left | cool, pointed
+resolute | Karst | I'm for my people. | blunt, firm
+irritated | Lain | So you'll help me | sarcastic and irritated
+wry | Karst | Let me know when | dismissive, wry amusement
+uneasy | Holsten | Are you sure you | uneasy, searching
+pleading | Lain | If he uploads, he | * fierce, desperate pleading
+resolute | Holsten | You know I am. | * quiet loyalty
+uneasy | Engineer | Chief, this has been | alarmed, cut off
+dramatic | Narrator | Howling figures drop from | sudden violence
+sad | Narrator | This is what we | sorrowful
+dramatic | Narrator | In the crush two | grim irony
+
+## 5.4
+title | Narrator | The Right to Life. | defiant narration, opening a chapter
+irritated | Portia | You could have been | scolding concern
+grave | Fabian | Yes. I could have | * quiet, searching
+irritated | Portia | You are of value. | exasperated
+pleading | Fabian | Only one thing. Their | * heartfelt plea
+cold | Portia | If they had quality | coldly dismissive
+angry | Fabian | Not without a structure | * passionate anger
+cold | Portia | That is the way | cold finality
+resolute | Fabian | Things are the way | * calm defiance
+joyful | Fabian | My new architecture carries | * excited pride
+curious | Narrator | Building complex things from | quietly intrigued
+awed | Narrator | Calculation a hundredfold faster, | awed, full of wonder
+awed | Fabian | It is as beautiful | * reverent awe
+commanding | Portia | You must pass this | imperious demand
+resolute | Fabian | It dies with me. | * unyielding, impassioned
+wry | Portia | Something female got into | amused condescension
+pleading | Fabian | Put them to work. | earnest
+disgusted | Portia | What you ask is | revolted, offended
+ominous | Narrator | She rears up. Hold | tense, ominous suspense
+resolute | Fabian | Had we clung to | * eloquent defiance
+pleading | Fabian | How many Understandings are | anguished, pleading question
+cold | Portia | You will reconsider. | * cold, threatening finality
+ominous | Narrator | A scent calls maintenance | sly, stealthy
+resolute | Narrator | You look back once. | * quiet resolve
+wry | Narrator | You need a guardian: | sly, wry amusement
+dramatic | Narrator | One back-door scent and | gripping triumph
+cold | Bianca | Portia sent you? You | cold and suspicious
+resolute | Fabian | I am not hers. | * proud declaration
+curious | Bianca | A poor city. Why | sceptical and questioning
+curious | Fabian | I read your knot-books. | sly, enticing
+joking | Bianca | You are a dangerous | * delighted amusement +laughs
+wry | Fabian | Merely a male who | * modest irony
+resolute | Bianca | Seven Trees will be | firm and decisive
+dramatic | Narrator | Twenty guards become miners. | brisk triumph
+
+## 5.5
+title | Narrator | The Oldest Man in | sombre narration, opening a chapter
+weary | Narrator | They hold you in | tired and weary
+weary | Narrator | No weather aboard, yet | wry, sad
+grave | Narrator | Faces fixed in desperate | grim, weighty and serious
+tender | Narrator | You had almost forgotten | tender, wistful
+sad | Narrator | Looking forward you see | * quiet grief
+resolute | Holsten | Take me to him. | firm resolve
+ominous | Narrator | The uploader sits on | * grotesque, ominous
+irritated | Guyen | Who's there? Mason? I | * querulous, ancient
+wry | Holsten | A century of this, | sardonic, dry wit
+angry | Guyen | You think that took | * indignant, croaking fury
+grave | Holsten | With Kern. | flat, grim realisation
+commanding | Guyen | That green planet will | * grand, fervent
+cold | Holsten | You want to be | cold accusation
+weary | Guyen | I'm dying, Mason. The | * frail, obsessive
+curious | Narrator | Your moral compass is | unsettled and bewildered
+cold | Guyen | Lain thinks small. Vitas | coldly dismissive
+ominous | Narrator | The guards are far | dark temptation
+pleading | Guyen | You're our historian. Now | * commanding, with a desperate plea beneath
+
+## 5.6
+title | Narrator | Resource War. A skirmish | martial narration, opening a chapter
+grave | Narrator | A Seven Trees miner | grave and serious
+dramatic | Narrator | The mines fall quickly. | swift and gripping
+grave | Narrator | Local quarrels harden into | grim, weighty and serious
+commanding | Kern | A time of great | * divine, urgent decree
+grave | Narrator | Never has God spoken | solemn, weighty and serious
+calm | Narrator | You refused Bianca's offer | calm and measured
+dramatic | Narrator | Hungry females and rival | harrowing, gripping intensity
+commanding | Fabian | I will reverse your | * confident, charming
+curious | Narrator | Each carries some inherited | coolly calculating
+joyful | Narrator | When the sisters tried | * triumphant joy
+cold | Radio | We are coming for | * cold, zealous ultimatum
+pleading | Bianca | You must hear what | urgent advocacy
+resolute | Fabian | Lend me a band | * bold confidence
+curious | Viola | How many? | sceptical and questioning
+wry | Fabian | Just a few hundred. | sly understatement
+wry | Narrator | Bianca comes along as | amused and wry
+dramatic | Narrator | Strike the scouts, take | tactical energy
+angry | Bianca | You have thrown away | outraged and furious
+urgent | Fabian | We must be upwind | urgent
+ominous | Narrator | Your infiltrators pass as | stealthy, ominous suspense
+dramatic | Narrator | The enemy shifts its | swift and gripping
+grave | Narrator | Dead ants stretch for | * grave, fateful
+curious | Viola | So what will you | probing and curious
+resolute | Fabian | I will defeat Great | * cool, assured confidence
+pleading | Fabian | I ask for the | * impassioned, dignified demand
+ominous | Narrator | A million years of | * tense, momentous
+
+## 5.7
+title | Narrator | Ascension. Guyen's hour has | fateful narration, opening a chapter
+weary | Guyen | It wasn't meant to | * weary, rambling regret
+sad | Guyen | I want to close | * aching, self-pitying
+curious | Holsten | Why not Lain? | probing and curious
+cold | Guyen | I don't trust Lain. | cold
+ominous | Narrator | One arrow left. | tense, ominous suspense
+angry | Guyen | What was I to | * defensive fury
+tender | Narrator | For a moment you | reluctant sympathy
+cold | Guyen | And besides, they were | * cold and callous
+ominous | Narrator | Hundreds of the faithful | ominous ceremony
+commanding | Guyen | The time has come. | * exultant proclamation
+angry | Holsten | What happens to them? | * outraged protest
+angry | Guyen | I will provide! I | * booming, messianic
+ominous | Narrator | The crowd doesn't stir. | menacing, ominous suspense
+urgent | Holsten | One more thing! Karst | desperate blurt
+dramatic | Narrator | She watches with calm | frantic, gripping intensity
+angry | Karst | Mason, shut up or | * furious threat
+angry | Guyen | I will be the | * megalomaniac fury
+dramatic | Narrator | The brawl erupts. Disguised | explosive intensity
+resolute | Lain | Nobody's going anywhere, including | * commanding and determined
+wry | Vitas | You have some sort | dry
+afraid | Holsten | Lain! He's uploading now! | panicked shout
+dramatic | Narrator | Lain fires. A colossal | cataclysmic, gripping intensity
+unhinged | Guyen | I am... I am... | * distorted, raving
+unhinged | Guyen | I! Mine! Obey! You | * raving madness
+urgent | Lain | He's going for life | frantic urgency
+calm | Vitas | I agree, this has | unflappable, perfectly calm
+tender | Lain | You did well, Holsten. | * tender, urgent farewell
+
+## 5.8
+title | Narrator | Conquering Hero. Fabian returns | triumphant narration, opening a chapter
+wry | Narrator | Viola commands in name. | wry amusement
+curious | Narrator | Hundreds of thousands wait | musing wonder
+curious | Viola | You know Portia. Will | probing and curious
+grave | Fabian | If she is still | grave
+cold | Viola | Then they will have | cold pragmatism
+grave | Narrator | A delegation emerges with | grave and serious
+tender | Narrator | You hope Portia escapes | wistful, gentle warmth
+calm | Narrator | Hard terms, but not | calm and measured
+dramatic | Narrator | Freed of doctrine, lay | brisk, admiring
+curious | Viola | We owe your discoveries | * silky, probing
+resolute | Fabian | I have my own | assured and confident
+ominous | Narrator | Frighten them too much | wary, ominous suspense
+commanding | Fabian | My house will raise | * gracious, veiled threat
+cold | Fabian | Kill me and you | cold warning
+pleading | Fabian | I ask a greater | * sincere, dignified appeal
+wry | Narrator | The vote is close. | wry amusement
+sad | Narrator | Two years later Fabian | * mournful, elegiac
+weary | Narrator | In orbit, Kern strains | tired and weary
+ominous | Narrator | She wants them to | * low and ominous
+
+## 6.1
+title | Narrator | The Balloon Goes Up. | buoyant, adventurous narration, opening a chapter
+wry | Narrator | Three artists spin the | wry, restless amusement
+calm | Narrator | You climb above the | calm, unhurried
+awed | Fabian | It is overwhelming, is | * breathless wonder
+tender | Narrator | He is one of | fond, tender
+wry | Narrator | The old killing urge | dry, dark humour
+weary | Narrator | You carry a huntress's | wistful longing
+grave | Narrator | Bianca, architect of the | grave, respectful
+awed | Narrator | Three hundred metres of | * soaring awe
+dramatic | Narrator | Viola sets her palps | thrilling, vivid
+dramatic | Narrator | The envelope swells and | energetic, gripping intensity
+awed | Narrator | Seven Trees shrinks to | delighted wonder
+tender | Narrator | Alone, you knot the | soft, private comfort
+resolute | Narrator | Below, Bianca hails God: | * proud, momentous
+
+## 6.2
+title | Narrator | An Old Man in | harsh, weary narration, opening a chapter
+grave | Ailen | Classicist Doctor Holsten Mason. | formal, solemn
+calm | Welcomer | Note that as a | stiff, procedural courtesy
+irritated | Holsten | I've had enough of | * exasperated, then startled
+pleading | Welcomer | Please, Doctor Mason. | placating, gently pleading
+afraid | Holsten | You don't know who | * frantic, paranoid shout
+dramatic | Narrator | You heave the torn-off | abrupt, frantic
+ominous | Narrator | Panels stripped, wiring exposed. | grim dismay
+urgent | Welcomer | Doctor Mason, wait! | urgent, calling after
+wry | Narrator | Two workers in orange | wry, comic
+cold | Welcomer | Not this one. Special | curt, guarded
+sad | Holsten | What's wrong with us? | * anguished despair
+wry | Narrator | It has been a | dry, weary irony
+commanding | Engineer | We are Engineering. We | * solemn, proud declaration
+tender | Ailen | Ailen was my grandmother. | * gentle, quiet
+weary | Holsten | How long will it | weary
+resolute | Ailen | As long as it | * steadfast and determined
+pleading | Holsten | Your chief wants to | * desperate hope, trembling
+calm | Ailen | Come with us. | calm, gentle
+
+## 6.3
+title | Narrator | Communion. A polymath tries | searching narration, opening a chapter
+curious | Narrator | A sentient entity, deeply | thoughtful, intrigued
+wry | Narrator | Like the radio-equipped stomatopods, | lightly amused
+curious | Narrator | Would the two feel | musing, intrigued
+ominous | Narrator | God rants on about | uneasy insight
+curious | Narrator | Light and dark dots | fascinated, intrigued
+ominous | Narrator | The Messenger falls silent. | ominous hush
+curious | Narrator | God asks for clarification | quietly intrigued
+surprised | Narrator | God's language already has | astonished
+urgent | Kern | Show me more. | * eager, hungry demand
+awed | Narrator | She cannot see the | * stunned revelation
+tender | Narrator | You send a second | tender offering
+ominous | Narrator | Far above, the Sky | hushed suspense
+
+## 6.4
+title | Narrator | Epiphany. Avrana Kern finally | revelatory narration, opening a chapter
+sad | Narrator | Eliza never throws anything | sorrowful
+grave | Narrator | The monkeys burned. The | stark grief
+disgusted | Narrator | Serpents in your garden. | bitter self-reproach
+uneasy | Kern | Eliza, I need your | uneasy, reluctant
+unhinged | Whisper | where are my monkeys | * lost, frightened whisper
+ominous | Narrator | If that is the | * creeping dread, slipping away
+grave | Narrator | It calls itself the | grave and serious
+awed | Narrator | This is us. Eight | * overwhelmed awe
+grave | Narrator | Reject them, and the | grave and serious
+curious | Narrator | Earth life was the | reflective, intrigued
+awed | Narrator | Stop telling. Start listening. | * dawning wonder
+tender | Kern | They are Earth too. | * moved, tender acceptance
+tender | Kern | I am here. I | * soft, loving reassurance
+
+## 6.5
+title | Narrator | Things Fall Apart. Lain | elegiac narration, opening a chapter
+wry | Narrator | They give you a | wry amusement
+dramatic | Narrator | Forty thawed colonists in | clamorous, restless
+uneasy | Holsten | I'm just a classicist. | awkward, apologetic
+irritated | Terata | The longest anyone's been | * sharp, impatient
+weary | Holsten | I'm nobody. Just an | weary, humble +sighs
+tender | Narrator | Children watch a recording | tender and warm
+commanding | Terata | They're ours. How else | sharp, matter-of-fact
+ominous | Narrator | You dread what waits | dread and suspense
+tender | Lain | Look at you, old | * fond, moved tenderness
+wry | Holsten | You've been busy. | wry, moved
+tender | Lain | You haven't changed. Oh, | * overwhelmed affection
+weary | Lain | Four or five half-Guyens | weary, grave
+uneasy | Holsten | The spiders? | apprehensive and uneasy
+weary | Lain | Time. This ship's been | * weary, profound +sighs
+grave | Narrator | Generations of engineers have | grave and serious
+curious | Lain | And if the copy | searching, uneasy
+tender | Lain | I came so close. | * aching confession
+weary | Lain | You go back under. | weary resignation
+pleading | Holsten | Promise me— | pleading, cut off
+cold | Lain | Nothing. The universe promises | * hard, brittle
+pleading | Holsten | Then let me stay | * desperate cry
+joking | Lain | If you say grow | * gruff, loving joke +laughs
+awed | Holsten | Embryos. | awed whisper
+tender | Lain | That one. I was | * tender, nostalgic
+surprised | Holsten | I don't believe you. | stunned disbelief
+sad | Lain | It's a girl. Will | * sorrowful regret
+pleading | Lain | Wake up at the | * fierce, loving plea
+sad | Narrator | She has carried this | sorrowful
+resolute | Lain | This one you take | firm, tender
+resolute | Lain | I'll have done everything | steadfast and determined
+tender | Narrator | Later, at your chamber, | * tender, lingering
+
+## 6.6
+title | Narrator | And Touched the Face | soaring narration, opening a chapter
+commanding | Viola | Portia, Fabian, to your | crisp command
+awed | Narrator | The plan calls for | * graceful awe
+awed | Narrator | You are going where | exultant wonder
+dramatic | Narrator | Tumult from the ground. | astonished excitement
+curious | Bianca | Why is it that | profound curiosity
+weary | Narrator | Kern reaches for her | weary, searching
+tender | Kern | Around one of those | * gentle, wistful storytelling
+sad | Kern | The rest made war, | * quiet sorrow
+awed | Portia | So you are our | awestruck, full of wonder
+tender | Kern | You are Mine, yes, | * loving, generous blessing
+urgent | Narrator | The payload will not | urgent alarm
+urgent | Narrator | Seal yourself between the | urgent
+urgent | Narrator | Inside the swollen suit | strained, urgent tension
+urgent | Narrator | A dull glow. The | alarmed, urgent tension
+dramatic | Narrator | Your suit tears. The | frantic, wry at the end
+weary | Narrator | Your safety line holds. | exhausted relief
+pleading | Fabian | Can you receive me? | * frightened, calling out
+sad | Kern | Yes, I receive you. | * sorrowful compassion
+resolute | Fabian | I have a plan. | * calm, brave resolve
+grave | Kern | That I can do. | * solemn tribute
+sad | Narrator | There is air enough, | * heartbreaking sorrow
+resolute | Narrator | She wakes aboard the | bittersweet resolve
+ominous | Narrator | And now the Messenger | low and ominous
+
+## 7.1
+title | Narrator | War Footing. The dying | grim, martial narration, opening a chapter
+wry | Vitas | Yes, it's really me. | dry, abrupt
+surprised | Holsten | I very much doubt | baffled, caught off guard
+grave | Vitas | Lem Karst is acting | grave, clipped briefing
+commanding | Vitas | It's Guyen's plan. He | stiff reverence
+cold | Narrator | You remember how she | cold recollection
+wry | Narrator | Your face says enough. | wry amusement
+wry | Narrator | Too many in the | uneasy irony
+commanding | Vitas | Alpash! He's ship-born. Take | curt, condescending summons
+joking | Karst | We're going to fight. | * grim relish
+curious | Karst | Mason... Harlen? | groping for a name
+wry | Holsten | Holsten. | dry correction
+dramatic | Karst | There's work for you | gruff, brisk
+wry | Holsten | Madder. | bone-dry, deadpan wit
+weary | Karst | All of us on | weary camaraderie
+sad | Narrator | It comes to you | * quiet grief
+awed | Alpash | It's constant, on many | * hushed wonder
+curious | Narrator | His speech has unfamiliar | curious and intrigued
+uneasy | Holsten | Surely there are other | uneasy hope
+grave | Alpash | We have searched the | solemn
+curious | Narrator | Structure, but nothing you | puzzled reasoning
+ominous | Narrator | Fragments of a barbarous, | low and ominous
+grave | Radio | Keep away. We have | * solemn, halting warning
+ominous | Narrator | Leave. Peace. Alone. Death. | stark, ominous
+urgent | Karst | Drones launched hours ago. | impatient urgency, speaking fast
+uneasy | Holsten | It's a message for | cautious and uneasy
+resolute | Karst | We're not going anywhere. | immovable, unyielding resolve
+curious | Narrator | "And yet she let | @Holsten pointed, quiet challenge
+weary | Karst | I know. If I | * weary, regretful
+cold | Karst | No. Complete silence. We | curt and cold
+sad | Karst | Everything's falling apart, Holsten. | * raw, grieving
+urgent | Engineer | Chief, transmissions from the | urgent report
+awed | Narrator | Around the equator stretches | * staggering awe
+surprised | Karst | Spiders... It's not possible. | * stunned disbelief
+angry | Karst | No. It's ours. We | * desperate fury
+grave | Karst | Alpash, it's time. Time | * heavy resolve
+
+## 7.2
+title | Narrator | What Rough Beast. Generations | foreboding narration, opening a chapter
+wry | Narrator | Once God stopped treating | wry amusement
+wry | Narrator | There was an easier | amused and wry
+ominous | Narrator | You recall the captive | foreboding, ominous suspense
+resolute | Narrator | Against metal, fire and | * stirring defiance
+dramatic | Narrator | Born to climb in | exhilarating and gripping
+dramatic | Narrator | A film one molecule | brisk admiration
+curious | Narrator | Their best restraint is | coolly calculating
+ominous | Narrator | Bianca is on her | low and ominous
+ominous | Narrator | The humans are coming. | * chilling, ominous suspense
+
+## 7.3
+title | Narrator | Maiden, Mother, Crone. Grandmother | solemn narration, opening a chapter
+grave | Alpash | To wake Grandmother is | * reverent, solemn
+curious | Holsten | How do you even | curious, tactless
+angry | Alpash | We do nothing by | * wounded, indignant pride
+curious | Holsten | You could make demands. | probing and curious
+wry | Alpash | At a time like | dry, pointed
+tender | Holsten | She did well when | sincere respect
+ominous | Narrator | You pass the gutted | eerie, ominous suspense
+tender | Narrator | Plastic icons and scraps | * deeply moved
+joking | Lain | Stop staring. You don't | * crusty, affectionate scolding
+tender | Holsten | I'm just glad you're | * heartfelt and tender
+weary | Lain | For one more roll | * weary, wistful +sighs
+wry | Holsten | You don't dream in | pedantic, fond
+joking | Lain | Look at you, the | * teasing, then brisk
+grave | Holsten | This is the Gilgamesh | formal, grave appeal
+curious | Narrator | The reply is more | puzzled, intrigued
+surprised | Lain | Kern's testing whether we're | * incredulous, half laughing
+curious | Holsten | We have no idea | cautiously curious
+tender | Lain | But we can still | * gentle hope
+curious | Holsten | "Approach." "Near." Something like | tentative curiosity
+joking | Karst | Because she needs our | mocking joke +laughs
+cold | Lain | If it's actually Kern. | wary, suspicious
+cold | Vitas | It may be an | coldly dismissive
+grave | Vitas | The Empire had a | * cool, grave logic
+cold | Vitas | The logic is universal. | cold certainty
+ominous | Narrator | Lain looks to you. | tense, ominous suspense
+grave | Narrator | You cannot argue with | reluctant gravity
+wry | Narrator | Now they want the | rueful, wry amusement
+resolute | Lain | Take out the satellite. | * grim command
+dramatic | Narrator | Karst sends the order | driving momentum
+dramatic | Narrator | They carry the best | intense focus
+ominous | Narrator | For a moment nothing | suspense
+dramatic | Narrator | A silent flower of | * stark, spectacular
+sad | Narrator | The pod bursts open | * mournful elegy
+
+## 7.4
+title | Narrator | End Times. The Messenger | apocalyptic narration, opening a chapter
+wry | Fabian | Well. I suppose that | * shaken, dry humour
+angry | Kern | Of course. Strike back | * vindictive fury
+sad | Kern | Was any part of | * quiet, wistful grief
+tender | Fabian | Doctor Avrana Kern. | * gentle reassurance
+awed | Narrator | A hundred million ants | awed, full of wonder
+dramatic | Narrator | The Gilgamesh rakes the | violent chaos
+commanding | Bianca | The plan is unchanged. | * rallying command
+angry | Portia | We will show them. | fierce, furious anger
+resolute | Bianca | Good hunting. | grim blessing
+urgent | Portia | Ensure your lines are | urgent
+dramatic | Narrator | Rocks fly as a | thrilling, gripping intensity
+urgent | Narrator | Slow your approach with | urgent
+urgent | Narrator | Spread your legs. Brace. | terse, urgent
+dramatic | Narrator | You bounce off the | * harrowing, then defiant
+
+## 7.5
+title | Narrator | Manoeuvres. Under a hail | tense narration, opening a chapter
+angry | Karst | Rocks! They're throwing rocks | * outraged disbelief
+urgent | Alpash | Hull breach in cargo. | flat, urgent report
+urgent | Lain | This isn't a warship. | sharp, brittle urgency
+cold | Vitas | We can't burn our | * chilling, clinical
+grave | Narrator | Genocide is genocide, you | appalled, quiet
+wry | Kern | Missed. | * smug, dry satisfaction
+surprised | Holsten | Doctor Avrana Kern? | astonished disbelief
+angry | Kern | I warned you off. | * furious contempt
+pleading | Holsten | You are human. We | pleading
+wry | Kern | Humanity is overrated. These | * sardonic amusement
+pleading | Narrator | One last try. | desperate yearning
+cold | Kern | If anything was left | * bitter farewell
+cold | Kern | Goodbye, monkeys. | * cold farewell
+uneasy | Alpash | We're still losing hull | worried and nervous
+irritated | Karst | This thing is patched | frustrated and exasperated
+surprised | Lain | What was that? | startled and surprised
+uneasy | Alpash | Something moved. | uneasy, hushed
+ominous | Narrator | Grey forms leap across | eerie, ominous suspense
+uneasy | Alpash | What are they doing? | baffled dread
+grave | Lain | Trying to get in. | grim and grave
+
+## 7.6
+title | Narrator | Breaking the Shell. On | stealthy narration, opening a chapter
+grave | Narrator | Kern, now only an | grave and serious
+resolute | Bianca | Keep destroying sensors as | brisk and determined
+curious | Narrator | A gust with no | curious and intrigued
+weary | Narrator | Too narrow. | curt disappointment
+commanding | Bianca | Look for a large | commanding
+dramatic | Narrator | Your specialist traces an | tense focus
+grave | Narrator | White noise drowns the | grave and serious
+resolute | Portia | Be ready. They will | low, ready
+
+## 7.7
+title | Narrator | The War Outside. Karst | martial narration, opening a chapter
+cold | Vitas | Kern bred these things | cold
+pleading | Holsten | Let's not repeat the | earnest plea
+cold | Vitas | Don't be ridiculous. The | dismissive, trembling underneath
+resolute | Karst | I'll get suited up. | * steady resolve
+curious | Lain | What's this on your | curious
+joyful | Holsten | They found our channel. | * excited discovery
+wry | Lain | Does it get Vitas's | sceptical, dry
+ominous | Narrator | She waits for an | expectant, ominous suspense
+irritated | Lain | Tell me how it | impatient and irritated
+wry | Narrator | Academic in every sense. | dry, wry amusement
+resolute | Karst | We're in the airlock. | steady and determined
+tender | Lain | Go. And good luck. | * tender farewell
+wry | Narrator | As a young man | wry nostalgia
+ominous | Narrator | In the airlock, with | nervous dread
+afraid | Soldier | Chief, we're losing air! | panicking, terrified
+ominous | Narrator | Nobody gave the order | dread and suspense
+urgent | Karst | Lock your boots. Open | shouted command
+dramatic | Narrator | The escaping air hammers | violent, gripping intensity
+dramatic | Narrator | Glass darts shatter harmlessly | brisk and gripping
+dramatic | Narrator | Their woven armour turns | gritty, gripping intensity
+urgent | Karst | Lain, give us a | urgent
+uneasy | Alpash | The airlock won't close. | strained, worried
+resolute | Karst | Then seal the inner | grim resolve
+urgent | Lain | No drone. Get to | urgent
+ominous | Narrator | The drone never left | low and ominous
+afraid | Alpash | Another breach in cargo. | * dead, horrified
+ominous | Narrator | You think of thousands | dread and suspense
+afraid | Lain | Karst, they're inside! | * alarmed cry
+angry | Karst | Let me kill this | furious
+urgent | Lain | All teams, report in. | urgent
+afraid | Radio | They're here! Get out! | * terrified scream
+afraid | Alpash | That's my family. Our | * anguished fear
+dramatic | Narrator | He is gone before | abrupt and intense
+ominous | Narrator | Clouds of loose silk | predatory stealth
+urgent | Karst | There they are! Where | alarmed shout
+afraid | Soldier | Behind us! I'm caught! | terrified
+dramatic | Narrator | A drifting net of | chaotic, gripping intensity
+grave | Narrator | One giant lets go | bleak, weighty and serious
+ominous | Narrator | Something lands on Karst's | * chilling, ominous suspense
+
+## 7.8
+title | Narrator | The War Inside. Inside | alien, tense narration, opening a chapter
+ominous | Narrator | You tell yourself it | * disoriented dread
+dramatic | Narrator | A focused vibration screams | harrowing, gripping intensity
+dramatic | Narrator | Glass darts find their | swift and gripping
+grave | Narrator | Four of your squad | grim, weighty and serious
+calm | Narrator | Studies of the captive | calm and measured
+ominous | Narrator | The field-chemist releases her | stealthy, ominous suspense
+ominous | Narrator | It carries no overt | insidious, ominous suspense
+grave | Narrator | Their strange eyes chase | uneasy gravity
+grave | Narrator | Unarmed giants of several | sombre, weighty and serious
+resolute | Portia | Move on. There are | brisk resolve
+
+## 7.9
+title | Narrator | Last Stand. The lights | elegiac narration, opening a chapter
+ominous | Narrator | Karst's channel goes quiet. | chilling, ominous suspense
+wry | Lain | Don't do any more | gallows humour
+uneasy | Vitas | I've shut the air | brittle, shaken
+urgent | Alpash | We're masked. Won't last | strained and urgent
+grave | Narrator | To the Tribe this | grave and serious
+urgent | Lain | We're losing safe areas. | urgent, strained
+afraid | Vitas | They're on the glass! | * hysterical terror
+grave | Narrator | One by one the | * solemn, weighty and serious
+weary | Holsten | It's not looking good. | weary resignation +sighs
+sad | Lain | We've come so far. | * sorrowful
+grave | Narrator | Hers was the generation | * elegiac grandeur
+tender | Holsten | Masks. Remember? | tender
+sad | Lain | No need for a | * heartbroken apology
+wry | Lain | Use my stick. Squash | * brave, wry farewell
+awed | Karst | Lain? I'm coming back | * awed, exhilarated wonder
+ominous | Narrator | A hole opens. Two | hushed, momentous
+ominous | Narrator | You heft the stick. | tense, ominous suspense
+weary | Narrator | More come through. You | resigned, weary
+tender | Narrator | You reach for that | * profound tenderness
+grave | Narrator | The spiders leap, and | * quiet finality
+
+## 7.10
+title | Narrator | The Quality of Mercy. | hopeful narration, opening a chapter
+awed | Narrator | On a cleared field | * majestic awe
+irritated | Kern | We should have destroyed | grumbling, petulant
+dramatic | Narrator | Millions watch, even the | sweeping, gripping intensity
+curious | Narrator | Your ancestors asked how | reflective, intrigued
+awed | Narrator | One function of the | awed, full of wonder
+tender | Narrator | Only a handful, a | tender and warm
+tender | Narrator | This is us. We | * tender recognition
+joyful | Bianca | Worth it. Who knows | * joyful wonder
+tender | Narrator | A male carries the | * deeply tender
+wry | Narrator | The oldest human who | gentle humour
+tender | Narrator | She is dying on | * peaceful, loving farewell
+
+## 8.1
+title | Narrator | To Boldly Go. Generations | hopeful, adventurous narration, opening a chapter
+tender | Narrator | You are Helena Holsten | warm, contented
+calm | Narrator | The ship has two | serene and calm
+calm | Narrator | Nothing of the dismantled | fond and calm
+tender | Narrator | Human engineering, learned by | warm
+dramatic | Narrator | Seventy aboard, with stored | expansive, gripping intensity
+wry | Narrator | An explorer, not a | wry amusement
+tender | Narrator | There was a generation | * heartfelt, gentle warmth
+curious | Narrator | Spiders feel speech only | curious and intrigued
+joking | Narrator | Everyone's second language is | * affectionate amusement
+awed | Narrator | One star is talking, | full of wonder
+curious | Narrator | Nobody would have set | quietly intrigued
+commanding | Narrator | Command belongs to Portia, | proud and commanding
+tender | Portia | When you wish. | * warm invitation
+joking | Narrator | The ship answers with | amused
+awed | Narrator | With colossal grace the | * majestic, full of wonder
+awed | Narrator | The web is far | awed, full of wonder
+wry | Narrator | Its drive outstrips even | pleased wit
+wry | Narrator | Soon the crew will | light, wry amusement
+awed | Narrator | When you wake, a | * wondrous promise
+joyful | Narrator | After so many years, | * triumphant, uplifting finale

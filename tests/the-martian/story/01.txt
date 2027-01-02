@@ -1,0 +1,250 @@
+# 1 | Still Alive | Sol 6 | Mars
+= A storm drives the Ares 3 crew off Mars. Mark Watney wakes up alone, half buried, with an antenna through his suit.
+
+## proc wake | Oxygen alarm | set=base look=dawn sol=6 pov=watney at=gully mode=pulse n=4 fx=wake st=wreck
+> A steady beeping drags you awake. You are face down in the sand and something is lodged in your side.
+K Struggle free | Breath | Consciousness
+E 4 The high-oxygen alarm is the one that finally wakes you. The storm has passed and you are almost completely buried.
+
+## build breach | Seal the breach | set=base look=dawn sol=6 pov=watney at=gully
+> An antenna shaft punched through your suit and stopped at your pelvis. Dried blood made a weak seal. The suit is backfilling with pure oxygen.
+B 6 Breach kit | Reach for the emergency kit beside your helmet | A funnel with a valve on the narrow end and ferociously sticky resin on the wide end. A week of suit drills on Earth pays off.
+B 6 Open the valve | Prepare the kit before it touches the hole | With the valve open, escaping air passes through and leaves the resin alone to bond.
+B 6 Pull the antenna | Clear the obstruction | You yank it out in one motion. The pressure drop makes the horizon swim.
+B 6 Press over the hole | Seat the wide end | Resin bites into the suit fabric around the breach.
+B 6 Close the valve | Finish the seal | It holds. Your arm display reads 85% oxygen against Earth's 21%. Survivable, for a while.
+D Duct tape | Tape won't bond against a jet of escaping air.
+D Vent the oxygen tank | Venting your last gas on the surface ends this quickly.
+N 4 One hole | The shaft pierced suit and flank but was stopped by the pelvis, leaving a single breach.
+N 5 A lucky angle | Tumbling down a steep slope left you face down, levering the antenna sideways so it partly plugged the hole. Blood drying in the thin air gummed up the rest.
+N 5 Bloodletting | Once the CO2 filters were spent, the suit vented air and refilled with nitrogen, then with pure oxygen when the nitrogen ran out. Too much oxygen can kill as surely as too little.
+N 5 The real limit | Suit endurance is set by how much CO2 you can absorb. The Hab's oxygenator splits CO2 instead.
+
+## field climb | Back up the hill | set=base look=dawn sol=6 pov=watney start=gully o2=150 hurt=1
+> Get to the Hab before that oxygen mix does lasting harm.
+T 6 go crest | Climb to the top of the rise | Good news: the Hab is standing. Bad news: the MAV is gone.
+T 3 look mav | Look toward the landing site | Only the landing stage remains. The ascent vehicle that took two years to fuel itself has flown.
+T 6 go airlock1 | Limp to Airlock 1 | You fumble through the cycle and tear off your helmet the moment pressure equalizes.
+
+## build stitch | Nine stitches | set=hab look=day sol=6 pov=watney at=med
+> Out of the suit, the wound in your side needs closing. Every crew member trained in basic field medicine.
+B 6 Local anesthetic | Numb the area | The sting fades to a dull pressure.
+B 6 Irrigate | Clean out the wound | Grit and dried blood rinse away.
+B 6 Suture kit | Close the wound | Nine stitches. Untidy, but closed.
+B 6 Antibiotics | Guard against infection | A couple of weeks of antibiotics should see it through.
+D Skip it and rest | An open wound on Mars is not something to sleep off.
+
+## field comms | Anyone out there? | set=hab look=day sol=6 pov=watney start=med
+> Try to raise Hermes.
+T 6 work console | Power up the communications array | No signal. The primary dish tore loose and took the reception antennas with it.
+T 6 look console | Try the backup radios | The secondary and tertiary systems only reach the MAV, which relayed to Hermes. No MAV, no relay.
+T 7 look suits | Examine the ruined flight suit | The antenna went straight through the bio-monitor. The crew saw your pressure collapse and your vital signs go flat.
+
+## talk log6 | Log entry: Sol 6 | set=hab look=night sol=6 pov=watney at=console
+> You sit down to record what happened, for whoever finds it.
+L 1 watney | Log entry, Sol 6. My situation is, to put it professionally, catastrophic. Six days into a two-month mission.
+L 1 watney | For the record, I survived Sol 6. The crew had every reason to think otherwise.
+? 2 What do you want the crew to hear if this log is ever found?
++ It wasn't your fault. I'd have made the same call. | watney | You did what the situation demanded. I'm glad you got out.
+- You should have come back for me. | watney | No. In their place I would have launched too. That isn't fair to them.
+~ Tell my parents I fought. | watney | And tell the crew I don't blame them. They did what they had to.
+L 2 watney | I was the lowest-ranked member of Commander Lewis's crew. Command only falls to me if I'm the last one left. So, apparently, I'm in command.
+L 7 watney | Hermes leaves orbit within a day of an abort. Even if I found the dish, repairs would take weeks.
+L 7 watney | Stranded. No radio. Presumed dead. A Hab built for thirty-one days, and a long list of machines that each get a vote on whether I live.
+N 1 The Ares Program | Ares 1 returned to parades. Ares 2, landing elsewhere on Mars, got a handshake and a coffee. Ares 3 is yours.
+N 2 Hermes | One enormous, ruinously expensive ship serves every Ares mission. Four uncrewed flights fuel and stock it in Earth orbit.
+N 2 Ion drive | Hermes throws argon out the back for a tiny, constant push, powered by a nuclear reactor. The crossing took 124 days.
+N 2 The MDV | The Mars Descent Vehicle is a big can with parachutes and light thrusters, built to bring six people down from orbit.
+N 3 Supplies first | Fourteen uncrewed supply flights bounced down ahead of the crew. A full mission spans about three years.
+N 3 The MAV | The Mars Ascent Vehicle soft-landed early and spent 24 months making fuel from the atmosphere: 13 kg of fuel per kilogram of hydrogen brought along.
+N 3 Over the limit | The mission was rated for 150 km/h gusts. This storm hit 175. The crew waited it out suited up in the middle of the Hab.
+N 4 Abort | After ninety minutes of battering, Houston scrubbed the mission to protect the MAV.
+N 4 The dish | The main dish ripped free like a parachute, ploughed through the antenna array, and drove one antenna into you. Your last sight was Johanssen reaching out.
+N 7 Left on Mars | Regulations leave a dead crew member behind. Less mass means more margin for the MAV's ascent.
+N 7 Four ways to die | Oxygenator failure, water reclaimer failure, a Hab breach, or simply running out of food.
+
+# 2 | Rations and Regolith | Sol 7–22 | Mars
+= Watney takes inventory, gives up on the radio, and starts turning dead Martian dirt into living soil.
+
+## calc ration | Take stock | set=hab look=day sol=7 pov=watney at=stores
+> The probes carried 56 days of food for six people. Six days are gone. Work out how long one person can eat.
+V crew | Eaters | 1..6/1=6 | people | Only one of you is left.
+V portion | Portion per meal | 50..100/5=100 | % | Cut back, but stay able to work. Three quarters is the plan.
+O left | Crew-days remaining | 56-6 | days
+O days | Days of food | floor(left*6/crew/(portion/100)) | days
+G 8 crew==1 | Count only yourself
+G 10 portion==75 | Ration to three-quarter portions
+G 10 days>=400 | Stretch supplies to 400 days
+S crew=1 portion=75
+E 10 Fifty days for six is 300 days for one. At three-quarter rations that becomes 400.
+R food=400
+N 8 Six spare suits | Each astronaut had a flight suit and a heavier EVA suit. Yours is holed and the other five flight suits left, but all six EVA suits remain.
+
+## field survey | Survey the damage | set=base look=day sol=7 pov=watney start=airlock1 o2=300
+> A quick EVA to see what the storm left you.
+T 9 look mav | Inspect the MAV landing stage | Landing gear, fuel plant and everything else not needed for ascent stayed behind.
+T 9 look mdv | Inspect the MDV | On its side with a breached hull. The storm stripped the reserve chute's cowling and the chute dragged it across the rocks. Maybe good for parts.
+T 9 look rover2 | Check the rovers | Both half buried, pressure seals intact. A day of digging should free one.
+T 9 look weather | Ping the weather stations | Four stations, one kilometre out in each direction. Silence. The Hab's radio probably can't reach that far now.
+T 9 sweep solar | Sweep the solar array | Sand had blinded the cells. Brushed clean, they are back at full output.
+T 9 sweep solar2 | Clear the second bank | Two hundred square metres of cells, backed by hydrogen fuel cells. Power is the one thing you have plenty of.
+
+## field systems | Life support check | set=hab look=day sol=7 pov=watney start=lock1 st=-dusty
+> Indoors, the Hab came through clean. Confirm it.
+T 9 work oxygenator | Run oxygenator diagnostics, twice | Perfect both times. The emergency spare only absorbs CO2: five days for a crew, thirty for you.
+T 10 work reclaimer | Check the water reclaimer | Working, with no backup. Without it you'd be distilling urine and losing half a litre a day to your breath.
+T 10 look med | Search the medical stores | Years' worth of multivitamins. Calories will run out long before nutrients do.
+T 10 look console | Mark Schiaparelli on the map | Ares 4 lands there in about four years, some 3,200 km from Acidalia Planitia.
+N 10 Two trades | Every astronaut had two specialties. Yours: botanist and mechanical engineer.
+N 10 The long shadow | With starvation as the default ending, you refuse to dwell on how it might end and get back to work.
+N 11 The mission now | Reach Earth, or reach Hermes when it returns with Ares 4. Step one: fix the radio.
+
+## drive search | Hunting for the dish | set=base look=day sol=10 pov=watney km=12 len=520 route=loop
+> You dug out a rover. Sweep the plain downwind for any trace of the dish.
+W 11 Debris field | Scraps of foil. No dish.
+W 11 Downwind flats | The storm wiped out every drag mark.
+W 11 Shallow basin | If the dish is here, it's buried.
+W 11 Back to base | Three EVAs and days of searching. Time to give up on it.
+E 11 The array is scrap. A home-made dish can't bridge interplanetary distances.
+N 11 1,500 hours | CO2 filters can't be cleaned. The mission planned four EVA hours per person per day and packed about 1,500 hours in total. No pointless walks.
+
+## build seeds | What can grow here? | set=hab look=night sol=10 pov=watney at=lab
+> NASA sent a botanist to learn how plants cope with Martian gravity and soil. Review what you actually have.
+B 12 Window-box of Earth soil | What living soil did the mission bring? | Enough for a window box, rich in the bacteria Mars dirt lacks.
+B 12 Grass and fern seeds | Which seeds were packed for the experiments? | Hardy, easy, and completely inedible.
+B 14 Peas and beans | Search the food stores for anything plantable | Dried legumes. Some might sprout.
+B 14 Whole potatoes | Find the best calorie crop in the stores | Several whole potatoes. If they still germinate, you have a chance.
+D Freeze-dried rations | Nothing sprouts from powder.
+D Multivitamins | Useful to you, useless as seed.
+N 12 Almost soil | Martian regolith has the basic minerals plants need but none of the bacterial life or nutrients animals provide.
+N 13 Sol 11 | An entire log entry wondering how the Cubs are doing.
+
+## field manure | Night soil | set=base look=day sol=14 pov=watney start=airlock1 o2=200
+> The crew's waste was vacuum-dried, bagged and dumped outside. You need it back.
+T 13 find waste*4 | Recover the discarded waste bags | Sterile after desiccation, but full of complex proteins. Good manure once rehydrated.
+T 13 go airlock1 | Bring the bags inside | Into the airlock with the least dignified cargo in the history of spaceflight.
+N 13 Reformed skeptic | At the University of Chicago you mocked classmates who composted every scrap. Now every leftover goes in the bucket.
+
+## build soil | Make living soil | set=hab look=day sol=16 pov=watney at=farm st=+soil1
+> Turn a corner of dead regolith into something bacteria can live in.
+B 13 Water in a big tub | Wake up the dried waste | Add water, then fresh waste of your own. The worse it smells, the better the bacteria are doing.
+B 16 Rolled blankets and uniforms | Wall off a five square metre bed | The crew's spare bedding forms one edge; the curved Hab wall does the rest.
+B 16 Regolith, 10 cm deep | Fill the bed | Five square metres at ten centimetres.
+B 16 20 litres of water | Wet the bed | Forty litres per cubic metre. Half a cubic metre takes twenty.
+B 16 Manure mix | Work in the fertilizer with a shovel | The smell is staggering and there is no window to open.
+B 16 Earth soil on top | Inoculate the bed | Dozens of species of Earth bacteria will spread through it within a week.
+D Plant immediately | The soil needs a week to come alive, and you want to double it first.
+D Hydrazine | Rocket fuel is not irrigation.
+N 14 Doubling | Each week, spread live soil over fresh dirt to double the living stock.
+N 14 Why it's safe enough | Human waste carries human pathogens, but the only ones here are already yours.
+N 14 The full floor | 92 m² at 10 cm is 9.2 m³ of dirt, a tenth of a cubic metre per airlock trip.
+
+## field haul | Backbreaking work | set=base look=day sol=15 pov=watney start=airlock1 o2=300 st=+bin
+> Twelve hours of hauling. Sample scoops were never meant for this.
+T 15 haul dig>airlock1*1 | Carry a small load through the airlock | Ten minutes per airlock cycle. This is far too slow.
+T 15 work airlock1 | Set one big container inside the airlock | Fill many small loads into one big bin and cycle once.
+T 15 haul dig>airlock1*3 | Fill the big container | Much faster. About five square metres' worth by the end of the day.
+E 15 Your back is wrecked. You take a painkiller from the med kit and allow yourself one full meal.
+
+## calc water | Water budget | set=hab look=day sol=16 pov=watney at=reclaimer
+> Bone-dry regolith needs 40 litres per cubic metre. The Hab holds 300 litres. Keep 50 back for emergencies.
+V area | Planted area | 0..92/0.5=20 | m² | Beds are 10 cm deep.
+O vol | Soil volume | area*0.1 | m³
+O need | Water needed | vol*40 | L
+O spare | Water left to drink | 300-need | L
+G 16 spare>=50 | Keep a 50 L emergency reserve
+G 16 area>=62.5 | Plant as much as the water allows
+S area=62.5
+E 16 250 litres moistens 62.5 m², about two-thirds of the floor. The full 92 m² would have taken 368 litres.
+R water=50
+N 16 Emergency water | With a top-grade reclaimer aboard, NASA sent only 50 litres per person. A person needs about three litres a day.
+N 16 Thanksgiving | Your family will be gathering in Chicago, probably just after your funeral. You'd give anything to tell your parents you're alive.
+
+## field double | First doubling | set=hab look=day sol=22 pov=watney start=farm st=+soil2
+> Two-thirds of the floor is dirt now, and the first bed has come alive.
+T 17 work farm | Turn the first living bed | Dark, rich and crumbly. A week ago it was sterile dust.
+T 17 haul farm>farm2*2 | Spread live soil over fresh dirt | The first doubling. Two more and the whole field is alive.
+T 17 look bunks | Eat dinner with Johanssen's music | Beatles over dinner. With the work done, the arithmetic catches up with you.
+
+## calc calories | The calorie gap | set=hab look=night sol=22 pov=watney at=console
+> Potatoes give 770 kcal per kilogram. You need 1,500 kcal a day. How far does 62 m² really get you?
+V kg | Expected harvest in 400 days | 0..300/10=50 | kg | 62 m² yields roughly 150 kg.
+O total | Total calories | kg*770 | kcal
+O perday | Calories per day over 400 days | floor(total/400) | kcal
+O extra | Extra days of food | floor(total/1500) | days
+G 17 kg==150 | Use the realistic 150 kg estimate
+S kg=150
+E 17 115,500 kcal: 288 a day, or 76 more days. Replanting adds about 15. Call it 90 days, to Sol 490. Ares 4 lands on Sol 1412. You are about a thousand days short.
+R food=490
+
+# 3 | Farmland | Sol 25–30 | Mars
+= More floor, harder farming, twelve Thanksgiving potatoes, and a dangerous idea for making water.
+
+## calc area | Find more farmland | set=hab look=day sol=25 pov=watney at=console
+> Lasting 1,425 days means growing about 1,100 kcal every day. Find every square metre you can, and keep one lab table for work.
+V floor | Hab floor | 60..92/1=62 | m² |
+V bunks | Spare bunks planted | 0..5/1=0 | bunks | 2 m² each
+V tables | Lab tables planted | 0..3/1=0 | tables | 2 m² each. You need one to work on.
+V tents | Rover pop-tents | 0..2/1=0 | tents | 10 m² each
+V care | Intensive hand care | toggle=0 | | Trim, replant deeper, overplant. +50% yield.
+O area | Farmland | floor+bunks*2+tables*2+tents*10 | m²
+O kcal | Calories per day | floor(288*area/62*(care?1.5:1)) | kcal
+G 19 area>=126 | Reach 126 m²
+G 19 tables<=2 | Keep one lab table free
+G 20 kcal>=850 | Push output past 850 kcal a day
+S floor=92 bunks=5 tables=2 tents=2 care=1
+E 20 126 m² and over 850 kcal a day. Close to survivable. It also needs 6.4 m³ more soil and over 250 litres of water you don't have.
+N 18 The target | 1,387 sols remain. A sol runs 39 minutes long, so that's 1,425 days of food.
+N 18 Protein covered | Each ration pack holds five times the minimum protein, and vitamins are more than double what you need.
+N 19 Rovers stay rovers | The pressurized cabins are too cramped for crops, but each rover carries an emergency pop-tent.
+N 19 Hand farming | Tending each plant and burying tubers deeper to plant above them beats commercial yields.
+N 20 Spend less | Less labour and a warmer Hab trim your calorie burn. Eating an arm is briefly considered and rejected.
+
+## field chores | Farmer Watney | set=base look=haze sol=26 pov=watney start=airlock1 o2=260 st=+dusty
+> A cubic metre hauled, and then an hour-long dust storm buries the panels again.
+T 21 haul dig>airlock1*2 | Haul in more dry soil | Useless until watered, but it has to be inside.
+T 21 sweep solar | Sweep the array again | Boring, heavy, and non-negotiable.
+T 21 sweep solar3 | Finish the far bank | Back inside to your homestead on the Martian prairie.
+
+## build seedcrop | The seed crop | set=hab look=day sol=26 pov=watney at=farm st=-dusty,+soil3
+> Another doubling done. Twelve potatoes go into a corner you can spare.
+B 21 Twelve whole potatoes | Fetch the seed stock | Shipped refrigerated in pressurized cargo so the crew could cook Thanksgiving dinner together.
+B 21 Quarter each, two eyes apiece | Divide them | Forty-eight pieces, each with at least two eyes to sprout from.
+B 21 Rest a few hours | Let the cut faces harden | The surfaces dry and toughen.
+B 21 Plant well spaced | Put them in the corner bed | Your life now depends on these.
+B 21 Set Hab to 25.5°C | Warm things up | Warmth, constant light, no pests and no weeds. Seed tubers in about forty days instead of ninety.
+D Boil them first | Cooked potatoes don't sprout.
+D One whole potato per hole | Quartering quadruples the plants.
+N 22 Lewis's data stick | Tired of the Beatles, you raid the commander's entertainment and find endless vintage sitcoms. Three's Company it is.
+
+## field tents | Pop-tent greenhouses | set=base look=day sol=29 pov=watney start=rover1 o2=260
+> Bunks and tables are loaded with dirt. Now the two emergency tents.
+T 23 work rover1 | Hit the pop-tent panic button | A whoosh, two seconds, and a tent stands attached to the rover airlock.
+T 23 work tent1 | Seal it off from the rover | An isolated pressure tent.
+T 23 work airlock2 | Run an equalizer hose from the Hab | Same valves, same tubing. The Hab now replaces whatever air each visit costs.
+T 23 haul dig>tent1*2 | Load soil into the first tent | In and out through the little valve airlock.
+T 23 work rover2 | Deploy and plumb the second tent | Just as smoothly. Twenty more square metres.
+E 23 You once played a cleric in high school games and scorned the Create Water spell. You'd cast it now.
+X +tents
+N 22 Wrong fittings | Tent airlocks mate with rovers, not with the Hab's three much larger airlocks. You'll lose a little air on every visit.
+N 24 To be continued | An episode paused at the exact moment of a sitcom misunderstanding.
+
+## calc source | Water from scratch | set=hab look=night sol=30 pov=watney at=console
+> Hydrogen plus oxygen, burned, makes water. You need 250 litres. Choose where each ingredient comes from.
+V ox | Oxygen source | pick none=Choose…:0; tanks=Reserve O2 tanks:1; plant=MAV fuel plant CO2:2; lock=Crack an airlock:3 | |
+V sols | Fuel plant run time | 0..20/1=0 | sols | Half a litre of liquid CO2 per hour.
+V hy | Hydrogen source | pick none=Choose…:0; cells=Hydrogen fuel cells:1; poles=Drive to polar ice:2; mdv=MDV leftover fuel:3 | |
+O o2 | Oxygen available | ox==1?50:ox==2?floor(sols*12.5):0 | L
+O h2 | Hydrogen supply (as water) | hy==1?10:hy==3?584:0 | L
+O made | Water you can make | min(o2*2,h2) | L
+G 25 ox==2 | Keep the reserve oxygen for EVAs
+G 25 made>=250 | Make at least 250 L
+G 25 hy==3 | Leave the night-time batteries alone
+S ox=2 sols=10 hy=3
+E 25 Ten sols of the fuel plant gives 125 L of CO2, then 125 L of oxygen, then 250 L of water. The MDV's 292 L of leftover hydrazine could supply nearly 600.
+N 24 Thin reserves | Two tanks of 25 L liquid oxygen would yield only 100 L of water and end your EVAs.
+N 25 Breathing the sky | The air is 95% CO2 at under 1% of Earth's pressure. The MAV fuel plant exists to compress it.
+N 25 Why not the batteries | The fuel cells carry the Hab through the night. Without heat the crops die.
+N 26 Martinez's landing | Twenty-three terrifying minutes, 28,000 km/h entry, staged chutes, and a manual touchdown nine metres from the target with fuel to spare.
+N 26 Hot chemistry | Run over the engine's own catalyst, the fuel breaks down into nitrogen and hydrogen, with a lingering whiff of ammonia. Done carelessly, it explodes.
+N 27 Casting complaint | Swapping one sitcom lead for another may be unforgivable.

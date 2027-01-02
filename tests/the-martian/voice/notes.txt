@@ -1,0 +1,518 @@
+# Hand direction for key lines. Overrides the default direction of the line's mood.
+#   <line id>[#part] <direction> [@strength] [| <spoken text with inline tags>]
+# @strength below 1 tempers the direction; @1 follows it fully.
+
+# chapter 1
+1/s grave, cinematic opening narration
+1.wake/b hushed, ominous narration, slow and close
+1.wake/c0 groggy and dazed, in pain | Ugh... what is that beeping?
+1.wake/c1 forcing yourself awake, determined
+1.breach/i2 hurt and dizzy | Agh! [gasps] Okay... okay. That's out. Everything's swimming.
+1.breach/i4 shaky relief, catching your breath | [exhales] It holds. Eighty-five percent oxygen. Survivable... for a while.
+1.breach/d1 sarcastic and incredulous
+1.climb/i0 relieved and hopeful
+1.climb/i0#1 stunned, the bottom dropping out @0.8 | Bad news. [pause] The Mav is gone.
+1.stitch/i0 relieved exhale, easing | [sighs] There we go. Just a dull pressure now.
+1.stitch/d0 incredulous, scoffing
+1.comms/i1 grim, then bitter sarcasm | The backups only reach the Mav. No Mav, no relay. [pause] Great.
+1.log6/i0 dry gallows humor, recording a log | Log entry, Sol six. My situation is, to put it <emphasis>professionally</emphasis>, catastrophic. Six days into a two-month mission.
+1.log6/i1 earnest and steady, for the record
+1.log6/o2.0 forgiving and sincere
+1.log6/o2.1 bitter, hurt anger
+1.log6/o2.2 quietly grieving, holding back tears
+1.log6/i3 dry, self-deprecating
+1.log6/i3#1 deadpan punchline, amused
+1.log6/i5 bleak, the weight sinking in | Stranded. No radio. Presumed dead. A Hab built for thirty-one days, and a long list of machines that each get a vote on whether I live.
+# chapter 2
+2.survey/i1 wry, surveying the wreck
+2.search/i3 defeated and tired | [sighs] Three E-V-As and days of searching. Time to give up on it.
+2.seeds/i3 cautious hope, an idea forming
+2.soil/i4 disgusted, recoiling
+2.soil/d1 deadpan, amused
+2.haul/e sympathetic, weary narration
+2.water/n1 sorrowful, aching narration
+2.double/i0 delighted wonder @0.85
+2.calories/e#1 hollow dread, doing the math
+# chapter 3
+3.seedcrop/i3 quiet and grave, to yourself
+3.tents/i0 delighted surprise
+3.tents/e amused, rueful narration
+# chapter 4
+4.storage/n2 ominous, foreboding narration
+4.rig/i5 sheepish apology, half amused
+4.rig/i6 tense anticipation breaking into excitement
+4.burn/c0 hushed and careful, to yourself
+4.flee/i1 frightened, hushed
+4.flee/e horrified disbelief
+# chapter 5
+5.defuse/n3 dry narration, comic dismay
+5.prep/i1 tenderly, talking to a seedling
+5.trick/i5 smug, talking to a machine
+5.purge/e#1 sudden, stark shock
+5.blast/i0 panicked and frightened
+5.blast/i1 urgent and alarmed
+5.blast/i2 gasping with overwhelming relief | [gasps] Oh, thank God. I can breathe again.
+5.checks/i3 fond, contented appreciation
+5.why/i2 stunned realization
+5.why/i3 rueful and sheepish
+5.why/n1 joyful, contented narration @0.8
+# chapter 6
+6.memorial/i1 gently reproachful
+6.memorial/i2 cold, grieving anger held in check
+6.memorial/i3 weary, patient | [sighs] This again. Walk me through it.
+6.memorial/o4.1 quiet, vulnerable sadness
+6.memorial/r4.1 cool and unmoved
+6.memorial/r4.2 cool, dismissive
+6.memorial/i6 grave and heavy
+6.memorial/i7 quietly, almost to himself
+6.memorial/r8.0 intrigued, considering
+6.memorial/o8.1 defiant threat @0.9
+6.memorial/r8.1 icy, unbothered
+6.mindy/i0 relieved, talking to herself
+6.mindy/i1 puzzled curiosity, to herself
+6.mindy/i2 suspicious disbelief
+6.evidence/i0 groggy and irritable
+6.evidence/i1 nervous but insistent
+6.evidence/o3.0 nervous but firm
+6.evidence/o4.1 dry, understated wit
+6.evidence/i5 urgent, pressing harder
+6.evidence/i6 stunned, breathless realization | Oh. [pause] Oh, God.
+6.silence/i0 sharp and impatient
+6.silence/i3 decisive command
+6.silence/i4 solemn and sincere
+6.silence/i5 bright and hopeful
+6.silence/i6 grave, crushing the hope | He's alive. [pause] On my numbers he starves long before we can reach him.
+6.radios/i3 deadpan slacker
+6.radios/d1 nerdy enthusiasm
+6.radios/n0 apologetic and tired
+6.podium/i0 calling out urgently across a crowded room
+6.podium/o1.0 formal, composed public announcement
+6.podium/r1.0 hushed suspense @1
+6.podium/r1.0#1 exhilarated, dramatic narration @0.8
+6.podium/i4 solemn, resolute public address
+6.hop/i4 quiet, haunted wonder
+6.hop/i5 wondering softly
+6.hop/i6 baffled, comic outrage
+# chapter 7
+7.battery/i3 gleeful triumph
+7.resow/i3 tenderly encouraging, talking to plants
+7.sirius1/i2 shivering with cold
+7.sirius1/i3 wry defeat | [sighs] Heater on. Thermodynamics wins this round.
+7.sirius1/e#1 playful, mock-serious narration
+7.sirius2/i0 hushed, awe-filled narration
+7.sirius2/i2 sly and amused
+# chapter 9
+9.first/i0 hushed awe
+9.first/i2 awed, slowly realizing
+9.first/n1 aching, lonely narration
+9.approach/i2 joyful and delighted
+9.recover/i1 tender, wistful narration
+9.recover/i2 affectionate, talking to a small robot
+9.ramp2/i0 tired, scolding yourself
+9.ramp2/i2 gleeful mischief
+# chapter 10
+10.home/i2 eager, then deflated | Was that the beacon? [sighs] And it's gone.
+10.home/i3 joyful relief
+10.home/e soft, contented warmth
+10.homecoming/i0 delighted, with joyful relief
+10.homecoming/i1 fondly, talking to the plants
+10.boot/b hushed, mysterious narration
+10.boot/i4 flat, patient machine voice, trailing off
+10.boot/i5 a machine's quiet wonder
+10.boot/d0 deadpan machine voice
+# chapter 11
+11.jpl/i0 tense, hushed concentration
+11.jpl/i0#1 excited and thrilled
+11.jpl/i1 joyful and grateful
+11.jpl/i2 modest warmth
+11.jpl/i4 dry and amused
+11.jpl/i5 cheeky and unrepentant
+11.contact/i0 awestruck, voice trembling with emotion
+11.contact/i1 deeply moved, tender narration
+11.pano/i1 hopeful and nervous, reading a sign aloud
+11.hex1/i0 plain and sincere, dictating carefully
+11.hex1/i1 dry and terse, dictating
+11.hex1/e warm and heartfelt
+11.hex1/e#1 cheeky, grinning
+11.slow/i0 exasperated and incredulous
+11.slow/r2.0 resigned annoyance | [sighs] Fine. The slow way it is.
+11.patch/i2 hopeful nerves
+11.patch/e#1 casually smug, not looking up
+11.chat/i0 warm, formal and heartfelt
+11.chat/o1.0 joking, relieved and grateful
+11.chat/r1.0 laughing with joy
+11.chat/o1.1 joyful and happy
+11.chat/i2 awkward and apologetic
+11.chat/o3.0 angry and indignant @0.45
+11.chat/r3.0 stiff, embarrassed diplomacy
+11.chat/o6.0 mischievous glee
+11.chat/r6.0 deadpan comic narration
+11.chat/n1 tender, quiet narration
+# chapter 12
+12.morning/b soft, dreamlike narration
+12.morning/i0 brisk, commanding wake-up call
+12.morning/i1 cheerful and easy
+12.morning/i2 dry, mock-threatening
+12.morning/i3 cheerful, teasing
+12.morning/i4 groggy, half asleep
+12.morning/r5.0 commanding and decisive
+12.morning/o5.1 conspiratorial, joking
+12.morning/r5.1 crisp, unamused | Noted. [pause] Denied.
+12.samples/i2 cocky, teasing
+12.samples/i3 alarmed and urgent
+12.samples/i3#1 sharp command
+12.evac/i0 urgent, raising your voice over a storm
+12.evac/i1 urgent, cut off mid-sentence | Use the rovers as anchors, run a line around the--
+12.evac/e sudden shock in the narration
+12.searchwest/i0 controlled urgency, holding fear down
+12.searchwest/i1 numb with grief, forcing the words out
+12.searchwest/i2 strained command, refusing to give up
+12.searchwest/i3 sad and helpless
+12.searchwest/e urgent and strained
+12.searchwest/c0 panicked and frightened
+12.tilt/c0 panicked alarm
+12.tilt/c1 pleading urgently
+12.tilt/c2 through gritted teeth, straining
+12.tilt/c3 quiet, disbelieving hope
+12.ascent/e hollow, grieving narration
+12.ascent/c0 heartbroken and quiet
+12.ascent/c1 strained and urgent
+12.ascent/c2 clipped, focused
+12.ascent/c3 weary and hollow
+12.news/i0 cheerful anticipation
+12.news/i2 blunt and grave
+12.news/i3 candid and sincere
+12.news/i4 stunned disbelief, hushed
+12.news/i5 hushed awe
+12.news/o6.0 gentle and comforting
+12.news/r6.0 guilt-ridden, voice breaking
+12.news/r6.1 devastated, guilt-ridden
+12.news/i7 hushed, sorrowful narration
+# chapter 13
+13.mail/i1 mock-indignant, grumbling
+13.mail/i2 gleefully smug, triumphant
+13.mail/i4 tender, guilty, trying to be light
+13.mail/o5.0 warm, forgiving and sincere
+13.mail/i6 dry, apologetic humor
+13.mail/i6#1 awkward and reluctant
+13.mail/o7.0 fierce, protective anger
+13.mail/n0 fond, amused narration
+13.clog/d0 exasperated disbelief
+13.clog/e amused, conspiratorial narration
+13.chores2/i0 fondly, talking to an old machine
+13.chores2/i1 cheerful, joking
+13.breach/b slow, hushed dread
+13.breach/e shocked, dramatic narration
+13.breach/e#1 hushed dread
+13.breach/c0 puzzled and uneasy
+# chapter 14
+14.tantrum/i0 angry and frustrated, venting
+14.tantrum/i1 spent, catching your breath | [exhales] Right. Tantrum over.
+14.tantrum/i1#1 steadying yourself, determined
+14.smoke/i0 dry and rueful
+14.smoke/i4 hushed relief
+14.tape/i0 wincing in sudden pain
+14.sleeve/i4 satisfied
+14.sleeve/i4#1 flat, exasperated @1
+14.roll/c0 straining with effort, determined
+14.roll/c1 straining and frustrated
+14.dash/i2 frantic, straining
+14.dash/i3 panicked and frightened
+14.dash/i4 overwhelming relief in the narration
+14.salvage2/i3 dryly ironic
+14.stores/e bleak, heavy narration
+# chapter 15
+15.repair/i1 grim and tired
+15.status/i1 irritated and impatient
+15.status/o3.0 withering sarcasm
+15.status/r3.0 dry, unbothered
+15.status/i4 warm, a little playful
+15.status/i5 casually smug
+15.purnell/e#1 sudden curiosity, trailing off in thought
+15.fifteen/e grave resolve
+15.poll/i3 steady, authoritative flight director
+15.poll/n1 amused narration | Family letters, a presidential note and a drive of music. [pause] No disco.
+15.liftoff/e stunned, hollow
+15.liftoff/e#2 grief held under iron control @0.9
+15.liftoff/n4#1 casual, innocent curiosity
+15.liftoff/c0 bright, professional launch commentary @0.85
+15.liftoff/c3 alarmed, urgent
+15.liftoff/c4 urgent demand
+# chapter 16
+16.letters/o0.0 quiet, heartfelt, to a close friend
+16.letters/r0.1 sharp refusal
+16.letters/o1.0 affectionate teasing
+16.letters/o2.0 playful mock suspicion
+16.letters/r2.0 mock-serious, amused
+16.taiyang/b intriguing narration, a hint of suspense
+16.taiyang/i0 respectful but nervous
+16.taiyang/i1 slow, calculating thought
+16.taiyang/o3.0 shrewd satisfaction
+16.taiyang/i4 shrewd, satisfied
+16.taiyang/i5 suspenseful narration
+16.taiyang/i5#1 quiet, decisive
+16.purnell/e matter-of-fact pride
+16.purnell/c0 absorbed, muttering to himself @1
+16.elrond/i0 amused and pleased
+16.elrond/i1 incredulous shock
+16.elrond/i5 blunt and firm
+16.verdict/i0 cold, final
+16.verdict/o1.0 angry contempt
+16.verdict/o1.1 impassioned plea
+16.verdict/r1.1 icy and cutting
+16.verdict/i2 dry, candid amusement
+16.verdict/n1#1 incredulous, joking
+16.smuggle/i0 suspicious, precise
+16.smuggle/i4 stunned
+16.smuggle/i4#1 hushed, awestruck | Mein Gott.
+16.mutiny/i1 grave and deliberate
+16.mutiny/r2.0 eager, without hesitation @0.85
+16.mutiny/i3 wistful, heavy
+16.mutiny/i4 quiet resolve
+16.mutiny/i5 soft, trusting
+16.mutiny/i7 teasing affection
+16.mutiny/i8 shyly pleased
+16.aftermath/b sly, amused narration
+16.aftermath/i0 cold accusation
+16.aftermath/o1.0 smug and unbothered
+16.aftermath/i2 smug, savoring it
+16.aftermath/i3 clipped irritation
+16.aftermath/i4 smug, then quietly hopeful
+16.aftermath/i5 cold, controlled fury @0.8
+# chapter 17
+17.sched/n0 elated, emotional narration
+17.outline/n0#1 exasperated disbelief
+17.drilling/e#1 grumbling, indignant
+17.drilling/c0 weary | [sighs] Seven hundred and sixty holes. This is going to take a while.
+17.drilling/c1 bored, exhausted monotone
+17.autopsy/i4 horrified realization
+17.autopsy/e grieving, desolate narration
+# chapter 18
+18.ninjas/e smug and delighted
+18.bath/i4 blissful, luxurious relief | [sighs] My first bath since Earth. Why did it take me so long to think of this?
+18.brackets/i2 triumphant and gleeful
+# chapter 19
+19.calls/i0 tender, wistful affection
+19.calls/i1 eager, pleased to share a surprise
+19.calls/o2.0 delighted and thrilled
+19.calls/r2.0 fond and warm
+19.calls/r2.1 amused, teasing
+19.calls/i3 warm and fond
+19.calls/i5 worried, pleading softly
+19.jiuquan/i1 joyful, heartfelt gratitude
+19.jiuquan/i2 dignified pride
+19.jiuquan/r3.0 dry amusement
+19.jiuquan/i4 queasy, grumbling
+19.jiuquan/i5 teasing, amused
+19.families/i0 hurt and angry, close to tears
+19.families/o1.0 gentle and apologetic
+19.families/r1.0 sad, resigned
+19.families/r1.1 angry and hurt
+19.families/i2 anguished pleading
+19.families/i3 earnest and firm, emotional
+19.families/i4 heartbroken and bewildered
+19.families/i5 tender, holding back tears
+19.taiyang/e#1 joyful and triumphant
+19.dock/e#2 dry, warm humor
+19.dock/c3 cocky murmur
+# chapter 20
+20.pirate/i0 mock-scholarly, building to a conclusion
+20.pirate/o1.0 gleeful revelation
+20.pirate/r1.0 playful pirate growl
+20.pirate/r1.1 disappointed, whining
+20.bed2/i3 delighted triumph
+20.ready/b quiet, uneasy narration
+20.ready/i0 brisk inventory, dry at the end
+20.ready/o1.0 gleeful, swaggering
+20.ready/r1.0 fond admiration
+# chapter 21
+21.watch/e#1 indignant
+21.watch/e#2 wry, knowing
+21.storm/r2.0 heavy with dread
+21.storm/i6 quiet, grim resignation
+21.rec/r3.0 awkward, caught out
+21.rec/i4 dry, knowing amusement
+21.trial/i1 disgusted
+21.farewell/i3 hushed and awed
+21.farewell/i4 determined, with a grin
+21.farewell/n0 tender, grateful narration
+# chapter 22
+22.depart/i3 wistful farewell
+22.faith/i0 heavy-hearted and grave
+22.faith/o1.0 earnest, unshakable conviction
+22.faith/i2 cocky and light
+22.faith/i3 offended, stern
+22.faith/i4 satisfied, springing the trap
+22.haze/i0 breathless awe
+22.haze/i3 horrified realization
+22.msg/i1 reading slowly, growing dread
+# chapter 23
+23.flee/i2 sheepish, amused at yourself
+23.flee/i3 joyful and triumphant
+23.opp/r0.0 cheeky
+23.opp/r0.1 wistful, honest with yourself
+23.opp/i1 quiet wonder
+23.ramp/e sudden shock in the narration
+# chapter 24
+24.assess/i1 joyful relief
+24.rehook/e cheerful triumph
+24.crawl/i1 exasperated sarcasm
+24.arrive/i1 excited and delighted
+24.arrive/i2 awed and affectionate
+24.arrive/i3 steadying yourself, excited
+24.arrive/e jubilant narration
+# chapter 25
+25.congrats/i0 delighted and congratulatory
+25.congrats/o5.0 wary, suspicious
+25.strip/n2 stunned disbelief
+25.strip/n2#1 dry and unbothered
+25.ragtop/o0.0 flat, incredulous disbelief @0.9
+25.ragtop/r0.0 calm, careful explanation
+25.ragtop/i1 withering sarcasm
+25.sim/c2 gleeful mischief
+25.tether/i2 hesitant, earnest
+25.tether/o3.0 curt and final
+25.tether/r3.0 pleading, cut off | We could double or triple the envelope--
+25.tether/i4 sharp, final command
+25.tether/i5 subdued and hurt
+25.direct/b warm, a little shy
+25.direct/i0 joyful surprise
+25.direct/o2.0 mock-innocent teasing
+25.direct/r2.0 dry, suppressing a laugh
+25.direct/i3 mock-romantic, playful
+25.direct/i4 flustered and indignant
+25.direct/i5 soft and heartfelt
+25.eve/i4 confident conviction
+25.last/i1 quietly stunned
+25.last/i3 calm, grave resolve
+25.last/i3#1 dry, wry
+# chapter 26
+26.checklist/b tender, sweeping narration
+26.checklist/i2 steady and proud
+26.checklist/i2#1 jubilant narration
+26.checklist/i5 composed, formal command
+26.launch/c1 straining and urgent
+26.deflect/b alarmed, fighting panic
+26.deflect/b#1 steady, commanding calm
+26.ironman/i0 weak and hurt
+26.ironman/i1 shocked relief
+26.ironman/o2.0 strained, in pain
+26.ironman/o2.0#1 breezy, joking through pain
+26.ironman/o4.0 gleeful, reckless enthusiasm @0.5
+26.ironman/i5 delighted, selling a crazy idea
+26.ironman/i7 flat and unimpressed @1
+26.val/n0 incredulous outrage
+26.val/n1#1 dry, smug authority
+26.prep/i0 startled disbelief
+26.prep/n1 flustered, hushed
+26.prep/n1#1 warm, amused
+26.crawl/e dry, formal apology
+26.rescue/e triumphant and joyful
+26.rescue/n0 astonished
+26.rescue/n0#1 cheeky, tired
+26.rescue/n2 overcome with emotion, choked up
+26.reel/e#2 jubilant and joyful
+26.aboard/i0 proud, joyful, voice thick with emotion @0.85
+26.aboard/i1 jubilant, sweeping narration
+26.aboard/i2 overwhelmed with relief | [exhales] Thank the gods.
+26.aboard/r4.0 warm, quietly proud
+26.day687/b soft, wondering narration
+26.day687/i0 joyful and delighted
+26.day687/i1 amused, self-deprecating
+26.day687/i2 genuinely wondering
+26.day687/o3.0 heartfelt and moved
+26.day687/r3.0 warm, understated
+26.day687/i4 wry, listing complaints
+26.day687/i4#1 deeply, radiantly happy @0.9
+# finale
+finale sweeping, moving cinematic narration
+# further touches
+1.breach/d0 dismissive and dry
+1.log6/r2.0 sincere and reassuring
+1.log6/r2.1 firm, correcting yourself
+2.survey/i3 disappointed, resigned
+2.systems/i0 satisfied and relieved
+2.search/i2 doubtful, giving up hope
+2.manure/i0 matter-of-fact, slightly distasteful
+3.chores/i1 weary and resigned
+4.salvage/i2 wary and cautious
+4.flee/i0 tense, keeping your nerve
+5.prep/i0 thinking it through, methodical
+5.purge/c0 nervous but steady
+5.why/d2 realizing, working it out
+6.memorial/o8.0 persuasive, pitching an idea
+6.memorial/o8.2 resigned and deflated
+6.memorial/r8.2 impatient, reconsidering
+6.evidence/o4.0 firm and certain
+6.evidence/r4.0 conceding reluctantly
+6.radios/d0#1 correcting flatly, unimpressed
+6.hop/o3.1 brisk approval
+7.resow/i0 pleased, admiring the crop
+7.sirius3/i0 contented and cozy
+8.cnn/o3.0 careful, diplomatic, on television
+8.cnn/r3.0 pointed, pressing
+8.cnn/o5.0 confident, on television
+8.cnn/o5.1 breezy overconfidence
+8.cnn/i6 candid and sincere
+8.meeting/i0 scolding, exasperated
+8.meeting/i2#1 gently chiding
+8.meeting/i3 gruff, grudging apology
+8.meeting/o8.0 prompt and confident
+8.moving/i0 concerned, reporting urgently
+8.moving/r2.0 relieved, kindly
+8.track/i2 slowly dawning realization
+9.lewis/i0 fond, wistful
+9.approach/i0 cautious and careful
+9.recover/i6 doubtful, sizing it up
+10.home/i0 rueful, amused at yourself
+10.home/i1 pleased with yourself
+10.sojourner/d0 protective alarm
+11.pano/i2 hopeful, reading a sign aloud
+11.chat/o3.1 reluctant, giving in
+12.searchwest/n0 grim and heavy-hearted
+12.tilt/e#1 tense, reporting
+13.mail/o5.1 resentful, holding it in
+14.tantrum/r2.1 exasperated with yourself
+14.dash/i0 stunned, taking it in
+15.iris/n0 dry sarcasm
+16.letters/o2.1 unconvincing enthusiasm
+16.letters/r2.1 dry, amused
+16.elrond/r6.0 grave, weighing it
+16.smuggle/i1 puzzled, precise
+17.autopsy/i1 uneasy, sensing trouble
+18.pf/i0 heavy and resigned
+18.tow/i0 impressed and admiring
+18.bath/i0 pleased and content
+18.brackets/n2 worried, confiding
+19.calls/i4 worried, hesitant
+19.taiyang/c1 nervous, under your breath
+20.pirate/o1.1 dull and unenthusiastic
+20.ready/o1.1 reluctant, unenthusiastic
+21.pack/i5 deadpan
+21.shakedown/c0 careful and cautious, to yourself
+21.storm/i4 resigned, faintly hopeful
+22.dim/i1 brushing it off, uneasy
+22.haze/i1 puzzled and uneasy
+23.probe/i1 frustrated uncertainty
+23.flee/i0 hopeful and encouraged
+24.flip/c0 careful and steady, to yourself
+25.congrats/i3 casual, offhand
+25.congrats/o5.1 dismissive, unimpressed
+25.electrol/i5 grateful and amused
+25.direct/o2.1 quiet, heartfelt gratitude
+25.eve/i5 gently hopeful
+26.checklist/n1 earnest, grave resolve
+26.checklist/n1#1 stern refusal
+26.launch/c0 quietly, with feeling
+26.deflect/e#1 calm, determined command
+26.ironman/i6 musing, an idea forming
+26.ironman/i8 decisive, inspired
+26.ironman/o4.1 defeated and hollow
+26.breachval/c1 sharp, urgent command
+26.rescue/n1 firm warning, concerned
+26.rescue/c2 hopeful, calling out
+26.reel/c0 alarmed and strained
+26.reel/c1 steady and reassuring
+26.aboard/i3 warm, quietly relieved
+26.aboard/o4.0 relieved, gently wry
+26.day687/r3.1 warm and reflective

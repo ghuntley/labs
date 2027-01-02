@@ -1,0 +1,113 @@
+# 5 | Salad Days | Eden
+@about Without the feed, the ward invents its own fun. Violet shows Titus a dead garden and a dead language.
+
+## The dart game | set=ward mood=clinic music=play src=14 feed=off
+//= Marty invents a blowgun game aimed at an anatomy chart; Violet is the champion and coaches Titus; Link's mother shouts down the furious doctor.
+@cast violet b
+@cast marty c
+@cast link d
+@cast doc far hide=1
+@cast woman g hide=1
+marty joy: Behold! Drinking straws, spitballs, and one very nervous anatomy chart.
+N warm: It turned into one of the best days I can remember. And Violet was unbeatable.
+violet tease: Breathe from your stomach. Aim a little high. Let it fly.
+>play rite kind=beat skin=dart n=4 goal="Hit the targets on the anatomy chart"
+@0.3 link joke: She sinks another one!
+@0.8 violet joy: There you go! You've got it!
+<
+@do show doc
+doc angry: What on earth happened in here? This is a medical facility!
+@do show woman
+woman angry/imperious: These children are traumatized! If blowing spitballs helps them heal, you will let them blow spitballs!
+N joke: Link's mom is a dragon. I almost felt sorry for the doctor.
+
+## Story time | set=ward mood=clinic music=play src=14 feed=off
+//= Loga narrates a soap opera live; the group reminisces about the retirement-home fashion of middle school; Violet's "salad days" and the ranch dressing joke.
+@cast loga b seated
+@cast violet c seated
+@cast quendy d seated
+@cast calista e seated
+quendy plead: Loga, the show's on! Tell us everything!
+loga joy/breathless storyteller: Okay! Greg bursts in, totally scrambled. Steph's sobbing on the couch. Now Jackie's out on the sailboat!
+>play rite kind=weave skin=story n=2 goal="Follow along with Loga's story"
+@0.5 loga wonder/dreamy: The air's all warm and salty, and there's this huge soft moon. If only you guys could feel it.
+<
+N warm: I'd never heard Loga tell anything so well. Quendy actually shed a tear.
+calista joke: Remember middle school, when everybody dressed like retirees? I owned a designer walker.
+violet joke: I still have the cane somewhere.
+violet warm: This is fun, you know.
+titus chill: Weirdly, yeah.
+violet think: I think we might be living our salad days.
+titus confused: What's so happy about salad?
+violet dry: Ranch dressing.
+= Salad days | An old phrase for the green, careless years of youth. Shakespeare used it. Titus assumed it was about lunch.
+
+## The dead garden | set=garden mood=space music=wonder src=15 feed=off
+//= Link and Calista pair off while Quendy sulks; Violet returns shaken from the doctors; floating gurneys and an uptube; the cracked terrarium where escaping air pulls dead vines toward the stars; Titus's metaphor.
+@cast violet far
+N chill: Link and Calista had suddenly become best buddies. Quendy watched them like she wanted to throw something.
+N curious: Violet came back from seeing the doctors alone, looking rattled. She said she had something to show me.
+>play roam skin=follow n=3 with=violet goal="Follow Violet through the hospital"
+@0.2 N curious: Patients drifted past on floating stretchers. Her slippers whispered on the tile.
+@0.7 violet kind: Almost there. Up this tube.
+<
+@do cam reveal 3
+N wonder: Behind a huge window was an old garden under a broken dome. Everything in it was gray and dead.
+N wonder/hushed: But air was leaking out somewhere, rushing for the crack, and all the dead vines stood straight up, whipping toward the stars.
+violet wonder: Isn't it beautiful?
+>chat with=violet goal="Describe it"
+? violet curious: What does it look like to you?
++ own | wonder: Like an octopus reaching for the sky. | violet joy/delighted: A metaphor! Nobody else in your group talks like that.
+~ own | awkward: Like... a bunch of dead plants? | violet tease: Accurate. Try again in your head.
+<
+N kind: Nobody had ever looked at me like I was interesting before. We stood there a long time, watching the vines reach.
+
+## Dead languages | set=ward mood=clinic music=play src=16 feed=off
+//= Marty's escape-artist game; Titus's parents' jobs and little brother; Violet's father teaches dead programming languages; she writes by hand; Titus's shaky reading; a BASIC translation of Caesar; hooked fingers; Violet admits she lied.
+@cast violet b seated
+@cast titus a seated
+@cast marty d toil
+N joke: Marty invented a new game. Tie yourself to the bed with rubber tubing and try to walk away.
+titus chill: My dad does banking stuff. Mom's in design. What's your dad do?
+violet chill: He's a professor. He teaches dead languages.
+titus confused: Such as?
+violet dry: Fortran. BASIC.
+= Dead languages | Violet's father teaches programming languages nobody runs anymore, the way other professors once taught Latin.
+N surprise: Then she pulled out a pen. And paper.
+titus surprise: You write? By hand?
+violet tease: Can you read?
+titus awkward: Some. I boycotted it in School. The silent E is a scam.
+>play rite kind=weave skin=code n=2 goal="Sound out the lines of code"
+% 10 GOTO 20
+% 20 PEEK 16388
+% 30 POKE 16389
+@0.5 violet grand/mock heroic: My father opens every term with this. Roughly translated, I came, I saw, I conquered.
+<
+= School™ | Corporations bought the public schools. Lessons now cover using the feed, finding bargains and decorating a bedroom.
+titus curious: Why not just use the feed? It's faster.
+violet dry: Because I'm terribly pretentious.
+N think: Then it hit me.
+titus curious: Your dad's a professor, and he was too busy to come?
+violet grave/holding his gaze: No. But that's the story I told.
+
+## Release | set=ward mood=clinic music=none src=17 feed=off
+//= Tuesday release; the technician's apology and handover of data; the cold bootstick and a frightening delay; an upcar ad breaks through; the feed floods back with ads, a message from his brother and news of the annexation and President Trumbull.
+@cast doc b
+@cast nurse c
+@cast violet d
+@cast marty e
+doc.tech bored/reciting a script: We apologize for the delay. Your data has been shared with the authorities. Normal service resumes shortly.
+nurse kind: Any second now, hon.
+>play rite kind=hold skin=boot n=2 goal="Hold still for the reboot"
+@0.5 titus fear: Nothing. I don't feel anything!
+<
+@do sfx on
+@do feed on
+^adm hype: The Laputa! Fifty feet of lift every second! There's nothing else like it in the sky!
+N joy: And then it all came pouring back, like rain after a drought.
+>play dance skin=rain n=3 goal="Dance in the downpour of the feed"
+@0.1 ~bro joy: Hey, is this thing on? Big brother! Mom says hi!
+@0.4 ^news news: Protests spread over America's annexation of the moon, as more nations seek to join the Global Alliance.
+@0.7 ^prez grand/fumbling: What we face, in the society of today, with the things occurring, is...
+<
+N joy: We were all laughing and spinning. Even Violet had her arms in the air.

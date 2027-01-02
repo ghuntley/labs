@@ -1,0 +1,122 @@
+# 18 | The Long Loop | Book Five | Barry wakes in the desert to a marriage he doesn't remember and a day the world can't survive.
+
+== desert | Outside Tucson | April 16, 2019
+set desert morning
+music awe
+play barry seatA sit
+cast helena/helena4 seatB sit
+talk
+243 helena:tender/careful | Barry. Talk to me. What's going through your head?
+243 barry:confused/dazed | I was in the hotel. I was hit. Where am I?
+244 helena:tender/softly | Home. I went back to nineteen eighty-six and lived all the way here.
+end
+game map life | Thirty years in sixty seconds
+pages 244-247
+cfg {"goal":120}
+tip Catch the life that is pouring in.
+bit A bar in Portland | 244 helena@echo:joke/young and bold | You look like you want to buy me a drink.
+bit Predictions on tape | 245 n:wonder/marveling | She sang him songs months before they were written, and called an election a year early.
+bit Penguins in Antarctica | 246 n:tender/glowing | A wedding in Aruba. Emperor penguins crossing the ice. The happiest they ever were.
+bit The argument about children | 246 n:sad/heavy | And the same fight, again and again. No children. Not in a world with an expiry date.
+bit A decade of failure | 246-247 n:solemn/grave | Ten years hunting for a way to block dead memories. Nothing worked.
+fake A precinct on West 100th
+end
+talk
+247 barry:grief/overwhelmed | We failed.
+247 barry:tender/dawning wonder | I remember now. Those months in New York. I was in love with you.
+248 helena:tender/tearful smile | You were?
+248-249 anchor@tv:fear/breaking composure | Hospitals worldwide are overwhelmed. Rival powers are accusing Washington of stealing reality itself.
+end
+explore One last hike together
+! pose barry idle
+! pose helena idle
+follow helena
+need trail | The trail through the saguaros
+249-250 helena:cross/exhausted outburst | Go back, find you, build it, fail, watch the world burn. Again and again. Is that all my lives are?
+250 barry:warm/gently | Then let's just have today.
+done
+then top | The overlook
+251 helena:sad/offering | Next time I could do it alone. You could have a normal life.
+252 barry:firm/loving and unshakable | If it's on your shoulders, it's on mine. This life or the next.
+done
+end
+talk
+! sfx heli
+252 helena:fear/sudden dread | They're here for us.
+end
+game run raid | Beat the soldiers to the hidden lab
+pages 252-254
+cfg {"mode":"foot","course":"desert","len":300}
+tip Sprint for the house.
+cue 0.2 253 barry:urgent/shouting | Come on! Get up!
+cue 0.7 253-254 n:urgent/hushed speed | A stone in the wall gives way. Ten steel bolts. Thirty feet down into the earth.
+end
+
+== bunker | The bunker | April 16, 2019
+set lab bunker
+music grief
+play barry by
+cast helena/helena4 seat recline
+talk
+255-256 helena:plead/tearful | Don't let them in.
+256 barry:tender/steady through tears | I'll be in that bar in Portland. October, nineteen ninety.
+256 helena:sad/breaking | You won't know me.
+256 barry:tender/absolute | Some part of me always will.
+! sfx boom
+! shake
+! put barry console
+end
+game hold bunker | Hold the door until she crosses
+pages 256-257
+cfg {"mode":"steady","time":7,"label":"Keep the recall running","alarm":1}
+tip Keep the sequence stable while the door gives way.
+cue 0.3 256 barry:tense/under his breath | Come on. Come on.
+cue 0.8 257 comp:cold/serene | Deep recall engaged.
+end
+
+== glade | Above Denver | April 16, 2019
+set glade day
+music grief
+play barry/barryw start
+cast helena/helena5 near
+talk
+257-258 helena:weary/flat | Same day. Second time around. We failed again.
+258 n:sad/observant | Her hair is streaked white now. This life they studied the physics of time itself, and it has worn her harder.
+259-260 barry:firm/reassuring | I want every one of these lives with you.
+! sfx alarm
+261 alert:cold/flat emergency broadcast | Emergency alert. A reality collapse is under way. Seek shelter immediately.
+end
+game run denver | Race down the mountain
+pages 260-263
+cfg {"mode":"car","course":"mountain","len":1400,"car":"jeep"}
+tip Race for the lab in Lakewood.
+cue 0.15 261 helena:angry/shouting over the engine | They think we're rewriting history. They'll tear the world apart to stop us!
+cue 0.6 262 n:tense/mounting dread | Abandoned cars choke the highway. Their lab, an old brick firehouse, is a mile away.
+end
+
+== ash | Lakewood | April 16, 2019
+set ash default
+music grief
+play barry/barryw start
+cast helena/helena5 near
+follow helena
+talk
+! flash
+263-264 n:dread/hushed horror | A light brighter than the sun opens over Denver as rival timelines collide. Then the sound arrives.
+end
+explore Reach the firehouse
+go mid | Keep moving
+265 helena:weary/ragged | We don't have long.
+265-266 helena:grief/forcing herself on | Don't look. The only way to help anyone is to get home.
+done
+then door | The firehouse
+266-267 n:solemn/heavy | The firehouse still stands, its brick scorched black.
+done
+end
+talk
+268-269 n:tense/urgent | In the basement vault, the batteries catch. Thirty minutes of power.
+270 helena:sad/exhausted | You don't have to walk this road again.
+270 barry:firm/unwavering | As many times as it takes.
+270-271 n:eerie/slowing to stillness | Helena starts the deep recall. Through the vault's open hatch, Barry watches the embers slow, and stop, like a billion fireflies.
+! freeze
+end

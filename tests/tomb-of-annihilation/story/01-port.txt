@@ -1,0 +1,383 @@
+# port | Port Nyanzaru | The death curse and the jewel of Chult
+
+= manor | Syndra's Study | study | 5-10 | hidden
+@ enter
+n.solemn(slow, grave opening of an epic tale): For twenty days, every tavern in Baldur's Gate has whispered about the same thing. The death curse.
+n.grim: Anyone who was ever brought back from the dead is wasting away. And when they die again, no prayer in the world can reach them.
+n.calm: Tonight, a summons has brought six strangers to the house of Syndra Silvane, a retired adventurer with more maps than friends.
+tamsin.dry: Six of us. Either the job pays well, or she expects to lose a few.
+sable.tease: I like her already. The knight, I mean. The hostess is still under review.
+dengo.warm: Easy, both of you. Whatever this is, we're in it together now.
+bram.calm: Mind the fire. Someone in that chair is having a harder night than any of us.
+ione.whisper(awed whisper): These charts. Some of them are older than the city.
+n.eerie: Beside the hearth, a figure stirs beneath heavy blankets. A silver mask hides the face entirely.
+syndra.weary(dry courtesy through exhaustion): Pour yourselves some wine and sit, my friends. I hope you'll allow me to call you that.
+syndra.grim: Years ago I died on an adventure, and I was raised. Now this curse is collecting the debt, one day at a time.
+syndra.firm: The Harpers have traced it to a necromantic relic called the Soulmonger. It lies somewhere in the jungles of Chult.
+dengo.surprise: Chult? That's home. You're telling me the thing eating the world's souls is in my own back garden?
+syndra.weary: I'm afraid so. Find it. Destroy it. Each of you will have a treasure from my vaults, and whatever riches the jungle yields.
+? We'll do it. No one should face this alone. {kind bond:tamsin+3 bond:bram+3}
+  syndra.relief: Thank you. I had hoped you would say so.
+? Why us? Surely there are more seasoned heroes. {wise}
+  syndra.dry(bone-dry, then heavy): I have already sent them.
+  tamsin.grim: And none came back.
+? We'll need coin for supplies. {greedy gold+100}
+  syndra.wry: Practical. I respect that. Take this purse, and spend it wisely.
+? How long do you have? {honest}
+  syndra.solemn: Seventy-nine days, if my physicians can count. I would prefer you didn't test their arithmetic.
+n.calm: She unrolls a map of the peninsula. The coastline is carefully inked. The interior is almost entirely blank.
+ione.joy: Blank spaces! Oh, I adore blank spaces.
+syndra.firm: Take my hand. I'll carry us to Port Nyanzaru myself. It's the last great spell I have in me.
+! fx teleport
+! xp+50
+! go harbor
+
+= harbor | Harbor Ward | harbor | 15-16,21-22 | hub
+@ enter
+n.wonder(bright, sweeping reveal): Heat. Salt. A blaze of painted walls in coral, jade and gold. You are standing on the docks of Port Nyanzaru.
+n.joy: An ankylosaurus hauls a barge along the canal. Tabaxi minstrels play on the quay, and the air smells of mango, tar and cinnamon.
+dengo.joy(overjoyed homecoming): {laugh} Smell that! Seven years away, and the harbor still smells exactly the same.
+syndra.weary: I'll be staying at the villa of my friend, Wakanga O'tamu. Gather supplies, hire a guide, and learn what you can.
+bram.think: Dinosaurs pulling freight. I want to meet whoever designed that harness.
+n.calm: Somewhere beyond the city walls, the Soulmonger is waiting. The jungle will not give it up easily.
+! +arrived
+
+@ zindar | Harbormaster Zindar | zindar
+zindar.command: New arrivals, and by spell, from the scorch on my quay. I'm Zindar. I keep this harbor.
+n.sly: Sunlight catches on scales of gold along his jaw. The harbormaster is half dragon.
+zindar.grim: Three pirate ships prey on this coast. The Dragonfang, the Emerald Eye and the Stirge. Bring one down and the city pays two thousand gold.
+? We'll keep watch for them. {bold +bounty reveal:jahaka}
+  zindar.warm: Good. Look for mist along the western shore. Pirates love a fog.
+? Who pays for such a generous bounty? [ins 13] {clever +bounty reveal:jahaka}
+  zindar.sly: Friends of the city. That's all you need. Though I notice you knew to ask.
+  ! xp+50
+  ~
+  zindar.cold: The harbor pays. Leave it there.
+  ! +bounty reveal:jahaka
+
+@ statue | Statue of Na N'buso | statue
+n.grand: In the middle of the bay stands Na N'buso, the Great King, crowned with tyrannosaur teeth.
+dengo.proud: Only five years old. We raised him after we threw the Amnian governors out. Chult belongs to Chultans now.
+! xp+25
+
+@ volo | Volo | volo
+volo.joy(booming showman): Explorers! Fresh ones! Volothamp Geddarm, at your service, though of course you recognized me.
+volo.proud: I'm signing copies of my indispensable guide to monsters. Fifty gold, and that includes the inscription.
+sable.dry: Does it include directions out of this conversation?
+? Buy a signed copy. [cost 50] {+volobook}
+  volo.warm: Splendid taste! A free morsel of advice. Hire a guide, and never trust a vine that looks pleased to see you.
+? Ask what he knows of the jungle. [prs 11]
+  volo.sly: They say a lost city lies far to the south, crawling with serpents. And that the bird folk of Kir Sabal shelter a royal heir.
+  ! reveal:kirsabal xp+25
+  ~
+  volo.nervous: Know? I wrote the book on it. Several books. Now, if you'll excuse me, I see a merchant prince.
+? Wish him well. [leave]
+
+@ ship | The Brazen Pegasus | boat
+n.wry: Captain Ortimay Swift and Dark, a gnome with a very calm stare, offers passage along the coast for ten gold a day.
+n.tense: Her one condition: bring treasure for Aremag, the dragon turtle who guards the mouth of the bay.
+? Sail out to meet Aremag. [cost 10]
+  ! go bay
+? Not today. [leave]
+
+@ rampage | Runaway dinosaur | ankylo | if=arrived
+n.urgent: A tow line snaps. The ankylosaurus bellows and swings its clubbed tail through a fruit stall.
+? Calm the beast. [ani 12] {kind}
+  n.relief: You speak low and steady until the great animal slows, snorting, and lowers its head.
+  ! xp+75 gold+25 +hero
+  ~
+  n.tense: It doesn't want calming. Clear the quay and hold it off!
+  ! fight ankylo
+  ! +hero
+? Drive it back with force. {bold}
+  ! fight ankylo
+  ! gold+25 +hero
+
+@ to_market | To the Red Bazaar | exit
+! go market
+@ to_temple | To Temple Hill | exit
+! go temple
+@ to_old | To the Old City | exit
+! go oldcity
+
+= market | Market Ward | market | 16-18,23-24,31-35 | hub
+@ enter
+n.warm: The Red Bazaar hums beneath striped awnings. Fish, peppers, bolts of dyed cloth, and honey wine poured by the cup.
+n.wry: On one corner roars the Thundering Lizard. On the other rests Kaya's House of Repose. Guides for hire drift between the two.
+
+@ race | Dinosaur race | raptor | again
+herald.joy(booming race announcer): Racers to the line! Big Honker, Banana Candy, Ubtao's Favorite! Who's brave enough to ride?
+dengo.tease: Go on. You haven't really been to Port Nyanzaru until a dinosaur has thrown you into a fruit cart.
+? Ride Banana Candy, the steady hadrosaur.
+  ! play race easy
+    herald.wry: Oh, a tumble at the last turn! Better luck next week!
+    ! end
+  ! jump won
+? Ride Bonecruncher, the ill-tempered allosaur. {bold}
+  ! play race hard
+    herald.joke: Bonecruncher has thrown another rider! Somebody fetch that saddle!
+    ! end
+  ! gold+50
+  ! jump won
+? Just watch. [leave]
+@ won | | | hidden
+herald.triumph: Across the line! A newcomer takes the race! What a finish!
+! gold+100 xp+100 +hero +raced
+
+@ azaka | Azaka Stormfang | azaka | if=!guide
+azaka.proud: Azaka Stormfang. I was born in that jungle. My fee is five gold a day, or nothing at all, if you do me one service.
+azaka.bitter: Winged devils on the spire called Firefinger took a mask from my family. Help me win it back.
+? You have a deal. {kind guide:azaka reveal:firefinger}
+  azaka.warm: Then my spear is yours. One thing. I don't care for heights.
+  sable.wry: A guide who's afraid of heights, leading us up a three hundred foot spire. Perfect.
+? Ask what else she knows.
+  azaka.think: There's an oracle in the ruins of Orolunga, west of here. If anyone knows about curses, she does.
+  ! reveal:orolunga
+? Not now. [leave]
+
+@ eku | Eku | eku | if=!guide
+eku.warm: I am Eku. I guide only those who mean this land well. Look at me a moment. Yes. I think you do.
+? Hire Eku. [cost 50] {guide:eku reveal:orolunga reveal:kirsabal}
+  eku.calm: Walk with the wise guardian of Orolunga first. And know that the aarakocra of Kir Sabal are friends to the lost.
+? Ask about her walking stick. [arc 14]
+  n.wonder: The carved serpent on her staff shimmers with feathers of every color. For an instant, you sense something ancient and kind behind her eyes.
+  eku.sly: Some questions keep better for the road, little one.
+  ! +ekusensed xp+50
+  ~
+  eku.wry: It's a stick, dear. It helps me walk.
+
+@ faroul | Faroul and Gondolo | faroul | if=!guide
+faroul.smug: Faroul and Gondolo, guides without peer! We own a triceratops. His name is Zongo. We also own a map to a dragon's hoard.
+n.dry: His halfling partner bows so low that his hat falls into the gutter.
+? Hire them for a share of the loot. {free guide:faroul reveal:needles}
+  faroul.relief(trying to hide desperate relief): A share! Yes. Entirely standard. Gondolo, cancel nothing, we have clients!
+? Decline politely. [leave]
+
+@ hew | Hew Hackinstone | hew | if=!guide
+hew.angry: Hew Hackinstone! That red devil Tinder bit off my arm in Wyrmheart Mine. Hire me and we'll finish her together!
+? We'll help you face the dragon. {bold guide:hew reveal:wyrmheart}
+  hew.triumph: Ha! That's the spirit! To Wyrmheart, and nowhere else!
+? That's a long way south. [leave]
+
+@ salida | Salida | salida | if=!guide
+salida.sly: Looking for ruins in the deep south? The others will walk you in circles. I won't.
+? Hire Salida. [cost 50] {guide:salida}
+  salida.smug: A wise choice. Stay close to me, especially at night.
+? Study her more closely. [ins 15] {wise}
+  n.tense: Beneath her collar, a patch of fine scales. In her sleeve, a sending stone, warm from use.
+  salida.cold: Careful where you rest your eyes.
+  ! +salidaspied xp+50
+  ~
+  salida.tease: Like what you see? Then pay my fee.
+
+@ shop | Outfitter's stall | stall | again
+n.calm: Canoes, rain catchers, insect salve and broad-bladed yklwa spears, all under Ekene-Afa's mark.
+! ui shop
+
+@ undril | Undril Silvertusk | undril
+undril.firm: Undril Silvertusk, priest of Torm. I carry orders for Commander Breakbone at Camp Vengeance, up the River Soshenstar.
+? Travel with us. {kind +undril reveal:vengeance reveal:righteous}
+  undril.relief: Torm bless you. I'd started to think I'd be swimming there in this armor.
+? We have our own road. {free}
+
+@ xandala | Xandala | xandala
+xandala.plead(performed worry): Please, have you seen my father? Artus Cimber. He travels with a strange, silent lizard man.
+n.sly: The tiny dragon on her shoulder hides its face under one wing.
+? We'll help you look. {+xandala}
+  xandala.joy: Oh, wonderful. You won't regret this.
+? That story doesn't ring true. [ins 14] {honest}
+  xandala.cold(sweetness dropping away): Doesn't it? Then forget I asked.
+  n.wry: As she stalks off, the little pseudodragon, Summerwise, stays behind and settles on your pack.
+  ! +summerwise xp+75
+  ~
+  xandala.sad: Grief makes poor storytellers of us all. Forget I asked.
+
+@ eshek | Stumbling acolyte | acolyte
+n.eerie: A young acolyte named Eshek grips your arm and whispers that the wise guardian of Orolunga, beyond Mbala, can lead you to what you seek.
+n.calm: Then his knees give way. When he wakes, he remembers nothing of the day.
+! reveal:mbala reveal:orolunga xp+50
+
+@ to_harbor | To the Harbor Ward | exit
+! go harbor
+
+= temple | Temple Hill and Goldenthrone | palace | 20-21,25-27 | hub
+@ enter
+n.grand: Above the markets, golden roofs and domed temples crown the hills. Here the seven merchant princes hold court.
+
+@ wakanga | Wakanga O'tamu | wakanga
+>waards
+  ! ui arcane
+  ! end
+wakanga.warm(charming host): Syndra's champions! Come in out of the sun. She speaks very highly of you, which for Syndra means she didn't complain.
+wakanga.think: Take this journal. A wizard named Waard left a shield guardian standing in the jungle. Its name is Vorn, and its amulet is lost.
+ione.curious: A shield guardian, just standing in the forest for fifteen years? We have to see it.
+! reveal:vorn +waards
+? Browse his enchanted wares.
+  ! ui arcane
+? Thank him and go. {kind}
+! end
+
+@ zitembe | Grandfather Zitembe | zitembe
+n.tense: Under a dome tiled like a staring eye, the old priest of Savras is sending three Zhentarim killers away empty handed.
+zitembe.cross: More strangers. Those three wanted a man found. What do you want? Speak quickly.
+? The source of the death curse. Will you seek a vision? [cost 25] {wise}
+  ! jump vision
+? Lives everywhere depend on it, Grandfather. [prs 14] {honest}
+  zitembe.weary: {sigh} You believe it. I can hear that much. Very well.
+  ! jump vision
+  ~
+  zitembe.scorn: Everyone's errand is the end of the world. Come back with an offering, or with better manners.
+  ! end
+ 
+@ vision | | | hidden
+n.eerie: Through a night of incense and murmured prayer, Grandfather Zitembe gazes into the dark.
+zitembe.dread(haunted by a vision): A jungle city, far to the south, locked inside a ring of cliffs. Snakes seethe through its streets. And above it all, a black obelisk wrapped in vines.
+zitembe.grim: I was wrong to doubt you. Whatever is devouring souls waits beneath that stone.
+! clue +vision xp+100 day+1
+
+@ jobal | Jobal | jobal
+jobal.smug: Jobal. Guides, maps, sellswords. If it walks into the jungle for pay, it pays me first.
+n.sly: At his shoulder stands Aazon Talieri, his confidant and consort, who misses nothing.
+jobal.menace(friendly on the surface): I hear you carry a remarkable map. Name your price.
+? The map isn't for sale. {honest}
+  jobal.cold: Everything in this city is for sale. Some things just take longer.
+? Offer a copy of the coastline. [dec 13] {clever}
+  jobal.wry: A coastline. Cheeky. Here, for your nerve.
+  ! gold+50 xp+50
+  ~
+  jobal.scorn: I drew half that coastline myself. Get out.
+
+@ kwayothe | Kwayothe | kwayothe
+n.eerie: Braziers burn even in the noon heat. The merchant prince Kwayothe regards you over a bowl of glowing coals.
+kwayothe.eerie: A dyer named Omala has offended the wrong people. Remove a certain guide at Fort Beluarian for me, and all is forgiven.
+tamsin.cold: She wants a man murdered for the price of a pardon.
+? We don't kill strangers for coin. {kind honest}
+  kwayothe.cold: How restful your conscience must be. Omala will run with the raptors, then.
+  ! +omaladoom
+? Warn Omala to flee the city tonight. {clever free +omalasaved}
+  n.sly: By dusk one dye vat stands untended, and a colorist with indigo hands is aboard an outbound ship.
+  ! xp+75
+
+@ jessamine | Jessamine | jessamine
+n.grim: Jessamine, who deals in sanctions and poisons, keeps her arms wrapped in black linen.
+jessamine.cold: You've come about the curse. I can see it on you. Yes, I carry it too.
+? Then help us end it. {honest}
+  jessamine.firm: Take these. Antitoxin and my silence. End this quickly.
+  ! pot+2 xp+50
+? What's our reward? {greedy}
+  jessamine.dry: My continued existence. And a hundred gold, when it's done.
+  ! +jessdeal
+
+@ zhanthi | Zhanthi | zhanthi
+>proof
+  ? Hand over the proof against Liara Portyr. {wise gold+300 xp+150}
+  ! stop
+zhanthi.calm(measured authority): Jewels, cloth and armor pass through my hands. So does news. Lately the news from Fort Beluarian smells of pirates.
+zhanthi.sly: Should you find proof against its commander, bring it to me. Discreetly.
+! +zhanthi reveal:beluarian
+! end
+
+@ ekene | Ekene-Afa | ekene
+ekene.joy: Welcome! Blades, shields, canoes. Everything a sensible fool needs to walk into the jungle.
+ekene.proud: I won my fortune in the Grand Coliseum. Step onto the sand sometime. The crowd adores a new face.
+? Fight a bout in the coliseum. {bold}
+  ! fight gladiator gladiator
+  ekene.triumph: Magnificent! They'll be painting you on a wall by morning!
+  ! gold+75 +hero
+? Perhaps another day. [leave]
+
+@ sune | Temple of Sune | priestess
+n.tender: On a rock above the sea, the mirrored temple of Sune seems to float. Inside, couples of every kind trade flowers and quiet promises.
+tamsin.warm(softening): My mother brought my other mother here, the year they married. I'd forgotten how the light falls.
+? Ask for a blessing on the company. {kind}
+  n.warm: A priest anoints each brow with rosewater and wishes you courage, and someone to come home to.
+  ! charm:sune bondall+2
+? Share a quiet moment with a companion. [if romance]
+  ! ui moment
+
+@ gond | Temple of Gond | fountain
+n.wonder: In the temple of Gond, a fountain driven by hidden cams weaves water into shifting lattices.
+bram.joy(boyish delight): Look at the timing on those cams! Forty years of craft in one courtyard. I could weep.
+! bond:bram+3 xp+25
+
+@ to_harbor | To the Harbor Ward | exit
+! go harbor
+
+= oldcity | Old City and Malar's Throat | slum | 17-18,24 | hub
+@ enter
+n.grim: Beyond the walls, crumbling ziggurats wear shacks like barnacles. Rope bridges sway over the ravine called Malar's Throat.
+
+@ belym | Belym | belym
+belym.plead: Please! They've thrown my husband Draza into Executioner's Run. He stole nothing. Nobody would listen!
+belym.grief: All I have is twenty-five silver. It's yours. Just help him reach the other side.
+dengo.firm: Keep your silver. We're helping.
+? Help Draza from the edge of the pit. {kind}
+  n.urgent: Two hundred feet of mud and bone. At the far end, a rope to freedom. Behind Draza, the raptor gate is rising.
+  ! play run
+    n.tense: Draza stumbles. You haul on a loose rope and shout him onward. One more chance!
+    ! play run assist
+  ! jump saved
+? Jump into the pit yourself. {bold}
+  tamsin.brave: Into the pit it is. Shields up!
+  ! fight raptor raptor raptor
+  ! jump saved
+
+@ saved | | | hidden
+draza.relief(breathless, overwhelmed): I'm out. I'm alive. Belym! Belym, I'm here!
+belym.joy(laughing through tears): {laugh} You ridiculous man. Don't you ever frighten me like that again.
+n.tender: They hold each other in the dust while, above them, even the gamblers begin to cheer.
+draza.warm: We have no fortune to give you. But our door is open to you for as long as we live.
+! +draza xp+150 charm:beloved bondall+3
+
+@ klahu | The bookkeeper K'lahu | thug
+n.wry: A bookkeeper called K'lahu wants help collecting five hundred gold from Taban, a gladiator with expensive luck.
+? Collect the debt. {greedy}
+  ! fight gladiator
+  n.relief: Bruised and grinning, Taban pays in gems and swears he's done with gambling. Nobody believes him.
+  ! gold+50
+? Refuse. {free}
+
+@ river | River Mist | river | if=!guide
+river.sly: Psst. Looking for a guide without Jobal's tax? River Mist. That's my brother, Flask of Wine.
+river.tease: Four gold a day, nothing up front. We know Firefinger, and the frog folk of Dungrunglung.
+? Hire the pair. {free guide:river reveal:firefinger reveal:dungrunglung}
+  river.joke: Lovely. Flask, stop repeating everything I say.
+? Who do you really work for? [ins 13] {clever}
+  river.wry: Sharp eyes. The Zhentarim pay us to watch for a man with a cold ring. Now you know. Still interested?
+  ! +riverzhent xp+50
+  ! end
+  ~
+  river.tease: For ourselves, darling. Always.
+
+@ throat | Temple of Tymora | shrine
+n.urgent: Alarm horns moan across the ravine. The dead are coming up Malar's Throat toward the temple of Tymora!
+? Hold the temple steps. {bold kind}
+  ! fight zombie zombie skeleton ghoul
+  n.relief: The last corpse falls. The families sheltering inside press a cask of tej and a healing draught into your hands.
+  ! pot+1 gift:tej +hero
+? Fall back to the walls. {free}
+
+@ to_harbor | To the Harbor Ward | exit
+! go harbor
+
+= bay | Bay of Chult | sea | 42-43 | hidden
+@ enter
+n.dread: At the mouth of the bay the water bulges. A shell like an island rises beside the sloop, and one milky eye rolls toward you.
+aremag.command: Tribute! Throw me gold, little boat!
+? Throw fifty gold. [cost 50]
+  aremag.angry: More! Aremag is still hungry!
+  ? Add another hundred. [cost 100]
+    aremag.smug: Hmm. Enough. Pass.
+  ? Flatter the great dragon turtle. [prs 14] {clever}
+    aremag.proud: Great. Yes. Aremag is great. You may pass.
+    ~
+    aremag.angry: Empty words! Aremag eats words last!
+    ! fx shake
+    ! hp-6
+? Offer nothing. {bold}
+  aremag.angry: Then Aremag takes the boat!
+  n.urgent: Scalding steam sweeps the deck as the sloop heels over and runs for open water.
+  ! fx shake
+  ! hp-8
+! xp+75 reveal:jahaka
+! go harbor

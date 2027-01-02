@@ -52,6 +52,19 @@ export class Sound {
     const t = this.ctx.currentTime, k = on ? 10 ** (-T.voiceDuckDb / 20) : 1;
     for (const n of [this.hush, this.ambHush]) { n.gain.cancelScheduledValues(t); n.gain.setTargetAtTime(k, t, on ? 0.12 : 0.7); }
   }
+  // The hum of a machine under load. level 0 silences it.
+  hum(level, heat = 0) {
+    const ctx = this.ctx; if (!ctx) return;
+    if (!this.humN) {
+      if (level <= 0) return;
+      const g = ctx.createGain(), f = ctx.createBiquadFilter(); g.gain.value = 0; f.type = 'lowpass'; f.Q.value = 3; f.connect(g); g.connect(this.ambHush);
+      const os = [1, 1.5, 2.01].map(k => { const o = ctx.createOscillator(); o.type = 'sawtooth'; o.k = k; o.connect(f); o.start(); return o; });
+      this.humN = { g, f, os };
+    }
+    const { g, f, os } = this.humN, t = ctx.currentTime;
+    g.gain.setTargetAtTime(level > 0 ? 0.02 + level * 0.05 : 0, t, 0.08);
+    if (level > 0) { f.frequency.setTargetAtTime(200 + level * 900 + heat * 1500, t, 0.08); for (const o of os) o.frequency.setTargetAtTime((55 + level * 55) * o.k, t, 0.08); }
+  }
   ambience(level, bright = 220) { if (!this.ctx) return; this.amb.gain.setTargetAtTime(level, this.ctx.currentTime, 0.8); this.ambF.frequency.setTargetAtTime(bright, this.ctx.currentTime, 0.8); }
 
   play(name, gain = 1, pan = 0) {

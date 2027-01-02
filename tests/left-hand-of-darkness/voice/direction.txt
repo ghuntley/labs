@@ -1,0 +1,891 @@
+# Direction for every spoken line: <line id> <feeling><intensity 1-3> [modifiers] | how to play it
+# Modifiers: soft loud shout whisper slow fast; laugh chuckle sigh gasp scoff; *word* stresses a word.
+# The words after // are only there to help a reader.
+
+# ---- chapter 1
+07946588c3 solemn2 | formal opening of a report, warming into a storyteller's invitation  // genly: To the Stabile on Ollul, from Genly Ai, First Mobile on Geth
+1a35498573 tender2 | gentle, candid confidence to the listener  // genly: Other voices speak in it besides mine. Where they disagree,
+f4d3768e3f think1 | easy storytelling, a hint of amusement at the custom  // genly: It opens late in the third spring month. Here in Karhide, ev
+e2b8ca9c82 dread2 | ominous hindsight, quietly chilling  // genly: I was walking in a parade through rainy Erhenrang. My life w
+27b8ba33cc awe2 | delighted wonder at a sudden blaze of light  // genly: The jugglers throw up their golden spheres, and all at once
+13955ed8a2 joke2 | wincing, joking complaint about dreadful music  // genly: Forty gossiwors, bellowing at once. If this is royal music,
+e6f835a625 dread2 soft | hushed, ominous observation  // genly: Behind the king, eight guards carry the old foray guns, load
+003c2bc872 warm1 | appreciative, setting the scene  // genly: The Arch of the River Gate. Five years of dredging and build
+00b0d67035 joy3 shout | cheerful acclaim  // crowd: Argaven! Argaven! Long live the king!
+0a699a36de command2 loud | a careful, firm instruction  // mason: Easy on the winch now. Bring that stone up slow.
+d614bd86d4 tense2 | concentrated, holding steady under strain  // mason: Hold it steady. A ton of stone, and it has to drop in withou
+7ee2bf13f6 weary2 sigh | sweaty, incredulous complaint  // genly: It's hot. I can't believe it. It's actually hot.
+2e0a5d006b wry2 | dry, understated amusement  // estraven: So it is, Mr. Ai.
+0e4fa1e335 curious2 | genuinely curious, friendly question  // genly: Why is the mortar around the keystone pink? The Old Bridge h
+106c4e4582 dread2 | matter-of-fact, unsettling old history  // estraven: Long ago they ground human bone into it, and mixed it with h
+cd9f9609f7 wry2 | deadpan, reassuring afterthought  // estraven: These days we make do with the blood of animals.
+45c2480005 solemn2 | weighty introduction of a powerful figure  // genly: Therem Harth rem ir Estraven. The King's Ear, and the most p
+29d4c5efcf warm2 | quiet pride in one's homeland  // estraven: That one is from the Pering Storm-border. And that one is Ke
+9c070a1b73 wry2 | knowing, amused political wisdom  // estraven: To govern Karhide is to govern its lords. Nobody has managed
+a3f5bbe856 sly2 soft | silky, insinuating, leaning in close  // tibe: A word in private, Lord Estraven. Only a small matter of the
+e68e93b3d9 cold2 | cool, pointed public rebuff  // estraven: Speak up, Lord Tibe. On a day like this, surely nothing need
+cc7a30d678 tense2 | wary, sensing hidden hatred  // genly: Pemmer Harge rem ir Tibe, cousin to the king. I understood n
+b150ebabe7 awe1 | admiring an ancient bridge  // genly: Upstream, the Old Bridge leaps the river. Every one of its k
+f87c0a3ff4 joke2 | self-mocking, overheated and amused  // genly: The crowd could watch their king plaster joints all day. Kar
+07798d715e dread1 | the mood darkening suddenly  // genly: The clouds shut. A cold wind tore up Port-and-Palace Street,
+7e4f217833 warm1 | courteous, deliberate invitation  // estraven: Will you take supper with me tonight, Mr. Ai?
+5144b6a66e tense2 | uneasy suspicion  // genly: I said yes. Tibe was standing close enough to hear, and I su
+9d491978d4 weary2 | lonely, tired of being stared at  // genly: In the crowd I stood a head too tall. There goes the Envoy,
+510042fa8f sly2 | silky, veiled menace behind politeness  // tibe: Yes indeed. How very interesting. I shall remember that.
+6dff8930ff smug2 | honeyed sarcasm, needling  // tibe: A flawless ceremony. No doubt Lord Estraven explained it all
+2b09dd1c2f wry2 | diplomatic deflection with a light smile  // genly: Few foreigners are as foreign as I am, Lord Tibe. Any kindne
+703b5787c5 warm2 | naive, open-hearted sincerity  // genly: Estraven has been my greatest friend at court.
+c09bd0b2a4 sly2 | probing, feigned regret  // tibe: Gratitude is rare in Erhenrang. Things are not what they wer
+f1b6dd9c17 wry2 | light, disarming wit  // genly: I wouldn't know. But I have heard that same complaint on oth
+8edeffd233 smug2 | mocking condescension  // tibe: Ah, yes. Another planet. I keep forgetting.
+eb93d398e1 nervous2 | fawning, uneasy agreement  // genly: You're quite right. I fear for the old ways too.
+680ffe7437 menace2 soft | soft-spoken, smiling threat  // tibe: Life here would be simpler, and safer, if you could forget w
+ce4a75b150 nervous2 | blunt, alarmed challenge  // genly: Is that a threat, Lord Tibe?
+347b9656c2 joke3 laugh | mocking laughter, feigned innocence  // tibe: A threat? From a poor relation of the king? Yes indeed!
+d05a6c6861 smug2 | airy, ironic farewell  // tibe: My car is waiting. I would drive you home, but poor relation
+67cd6a3eab think1 | observant, mildly intrigued  // genly: Ten feet up the wall, the winter doors are sealed until autu
+97cac4fa14 tender2 | fond, charmed by a tender sight  // genly: In the thawing garden, two young people stood barefoot in th
+938d04a249 calm1 | unhurried evening narration  // genly: The gongs of Remny Tower struck Fourth Hour. I set out throu
+716eed951d awe2 | impressed, with a wry edge at the end  // genly: The Palace is a city inside the city. Towers, cloisters, kee
+c1dca2ed69 think1 soft | reading an old inscription quietly  // genly: The Corner Red Dwelling, raised four hundred and forty years
+fa76c985bc tender2 soft | hushed, tender memory  // genly: Estraven waited bareheaded under the serem trees, watching s
+a1429096fc warm2 | gracious, intimate welcome  // estraven: Come inside, Mr. Ai. There will be no one else tonight.
+88bec5d8f4 calm2 | formal courtesy with something withheld  // estraven: Now that supper is done, I am glad patronage no longer stand
+81138857b3 confuse2 | puzzled, caught off guard  // genly: I don't follow you.
+655efc60c6 cold2 | cool, formal withdrawal  // estraven: You understand, of course, that I will no longer speak for y
+09dfc77596 anger2 | indignant disbelief, feeling betrayed  // genly: For months Estraven had been my way in. Physicians to examin
+43905dfdb6 cold2 | cool, clipped dismissal  // estraven: I have no message hidden for you, Mr. Ai.
+2ad689c02a solemn2 | grave, testing question  // estraven: Were you listening when the king addressed me at today's cer
+e3c20e8891 think2 | careful, measured answer  // genly: The king said nothing to you while I was there.
+e173d9b200 solemn2 slow | heavy, pointed admission  // estraven: Nor while I was there.
+66c103f5df anger2 | impatient, blunt demand  // genly: Just say it. Have you fallen out of favour?
+be05c2e88a sad2 | regretful, confiding an unpopular choice  // estraven: I helped farmers in the Sinoth Valley move back across the o
+4cd4356ce4 tender1 | sincere, diplomatic sympathy  // genly: I'm sorry my cause has been caught up in this.
+a85878baaa wry1 | dry, gracious deflection  // estraven: The trouble is mine, Mr. Ai. It has nothing to do with you.
+b062b1eb85 anger2 loud | exasperated outburst  // genly: A few miles of border matter less than my whole mission!
+dc7063e00c wry2 | cool, cutting irony  // estraven: Perhaps an Ekumen a hundred light-years wide can wait a litt
+f0af186821 tense2 | guarded urgency, choosing words carefully  // estraven: You came at a strange hour. I hoped your mission would open
+cba070b1b8 resolve2 | sober, understanding concession  // genly: Then tomorrow I will say less to the king than I had planned
+3e1333b121 relief2 | quiet, grateful relief  // estraven: Good. That is good.
+0b488765ef urgent2 | alarmed, pressing  // genly: Are you advising me to cancel my audience?
+baa35c414e cold2 | stiff, formal refusal  // estraven: I am afraid only the king may do that.
+7ebf5b2350 tense3 | sudden, searching intensity  // estraven: Tell me, Mr. Ai. Do you know from your own life what patriot
+0ceae9fda1 tender2 | honest, thoughtful answer  // genly: I know love of my homeland. If you mean something else, then
+b1d5bee87b nervous1 | glib, evasive platitude  // genly: Of course. Every world has its patriots.
+c387aea483 nervous2 soft | shaken, doubting oneself in the dark  // genly: Alone in that dark house, I suddenly doubted my own story. O
+9d4d0d77b5 tender2 | quiet sincerity turning to warning  // estraven: I believe you. And I fear Argaven believes you too. But he d
+08c767a17c resolve3 | passionate, controlled conviction  // estraven: What I call patriotism is fear. Fear of the other. It grows
+ef9decf783 cold2 | firm, deliberate hint  // estraven: That fear is why I hold back now. And there are other nation
+1d84977aa3 resolve2 slow | proud, unbending declaration  // estraven: I serve no one. Each of us must cast our own shadow.
+1b6ad31251 curious2 | gentle interest turning to concern  // estraven: One day I hope to ask you more about mindspeech. But you are
+ec003eb19b weary2 | rueful, shivering complaint  // genly: I have been cold since the day I landed on this world.
+4b7d9d6548 curious2 | mild, genuine curiosity  // estraven: And in your own tongue, what do your people call it?
+58912fe284 solemn2 slow | grave, resonant naming  // genly: The first Investigators gave it a name. They called it Winte
+
+# ---- chapter 2
+40e476fe8e solemn2 | fireside storyteller beginning an old tale  // teller: Two hundred years ago, in the Hearth of Shath on the Pering
+905dc37d72 sad2 | sorrowful, restrained storytelling  // teller: The Lord of Shath forbade the vow. Hode fell into despair an
+0b993030a9 weary1 | heavy, mournful storytelling  // teller: No door would keep an outcast past the three days owed to an
+3d0e0e0165 grief3 shout | anguished and defiant  // getheren: I have no face among you. No place by your fire. Only my nam
+f0975ab03f anger3 loud | angry, bitter curse  // getheren: I lay that name on this Hearth as a curse. Keep it, and keep
+dcd4c30f30 anger3 shout | outraged command  // hearthman: Seize the outcast! Don't let that curse stand!
+63943f56d7 urgent3 shout | urgent command in pursuit  // hearthman2: After them! North, toward the Ice!
+9c0c763623 tense2 | brisk, breathless chase in a tale  // teller: Getheren outran them all, and they turned back to Shath asha
+0a2356300b dread2 | bleak, foreboding storytelling  // teller: Susmy had come, bringing the year's first heavy snow. The Ic
+4efdaf7224 weary3 | exhausted, forcing oneself onward  // getheren: No food. No shelter but this coat. Keep walking.
+f82ae9255d dread2 soft | hushed, eerie storytelling  // teller: On the third morning Getheren's hands were frozen. Still som
+482f7bc930 awe2 | sudden hush and wonder  // teller: Then the wind died, and the sun came out.
+7893d30357 awe2 slow | enchanted, dreamlike wonder  // teller: White grass bent under Getheren's touch. White trees bore wh
+5b780279a7 awe2 | dazed, disbelieving wonder  // getheren: My hands are whole again. I feel no cold. No hunger.
+7c573bfb88 fear2 | startled, frightened  // getheren: Who are you? What is this place?
+c32bd69a80 tender2 soft | ghostly, gentle and faraway  // hode: I am Hode, who swore with you. This is the place inside the
+5d116eedcc tender2 soft | coaxing, ghostly longing  // hode: Stay with me. Here we can keep our vow forever.
+2071260d41 tender2 soft | soothing, eerie persuasion  // hode: Stay. There is no pain here.
+af9bca5565 sad2 soft | wistful, coaxing  // hode: Why go back to the cold? No one there will have you.
+73b008d90e grief3 | heartbroken reproach  // getheren: You could have come south with me. We might have lived.
+057179dd5e sad2 soft | faint, resigned sorrow  // hode: That road is closed to me now.
+4528fd0b86 weary2 | yielding, drowsy temptation  // getheren: Perhaps I could rest here, just a while.
+858b5ab710 sly2 soft | lulling, eerie invitation  // hode: Give me your hand, and forget the world outside.
+9ca1951c01 resolve3 | intense, defiant challenge  // getheren: Then say my name, Hode. Say it, if you can.
+8ec2c4bb0f dread2 soft | chilling, hushed revelation  // teller: The white lips moved, but no name came.
+9e54e85490 urgent2 | sudden alarm in the telling  // teller: Hode caught Getheren by the left hand. Getheren tore free an
+66cd0429ef plead2 soft | distant, pleading ghostly call  // hode: Come back to me. Stay inside the storm.
+607c6e3b91 tense2 | driving toward the climax of the tale  // teller: Ahead rose a white wall of falling snow, and Getheren plunge
+b5bc091cf2 solemn1 | measured storytelling, grave at the end  // teller: Nine days after going up on the Ice, the people of Orhoch fo
+747102068c think1 | calm storytelling, moving on  // teller: Many years later, an old traveller called Ennoch met someone
+93a94174b8 curious2 | aged, careful, wistful question  // getheren: Tell me, how does Shath Domain fare?
+c3bd13ad16 sad2 | gloomy, matter-of-fact bad news  // traveller: Badly. Seed freezes in the ground. Grain rots before harvest
+b13e5e506b resolve2 | solemn, hard-won resolve  // getheren: My true name is Getheren. Carry word to Shath that I reclaim
+2f88a98eca tender2 slow | peaceful close of an old tale  // teller: Soon after, Getheren died. And from that time, they say, all
+
+# ---- chapter 3
+96a02f929a wry1 | composed, then wryly undercutting oneself  // genly: I went to my audience in new clothes, bought with a third of
+ce45affc90 joke2 | grumbling, amused complaint about the cold  // genly: Three thousand years of industry, and they still won't heat
+e820766b9e curious1 | idle, faintly uneasy observation  // genly: A bowl of fingerstones, a stool, a table. The draughts in th
+b97b2705aa command2 | cold, formal royal proclamation  // herald: By this order, Therem Harth rem ir Estraven, Lord of Estre i
+e3ad078300 menace2 | stern official warning  // herald: Whoever shelters the exile, or lends money or goods, will be
+6ee77fcfc3 disgust2 | contemptuous official decree  // herald: The so-called Union of Peoples does not exist. It is a ficti
+efceb2633d fear3 | shaken and alarmed  // genly: Treason. For urging my alliance. I have to get out of here.
+a1183106b3 tense2 | catching oneself, tense restraint  // genly: I stopped at the door. Running would only confess for me.
+b6e4ca856d cold2 | stiff, impersonal summons  // aide: Genry Ai. The king will see you now.
+a82c80f6c4 awe2 | intimidated awe in a vast hall  // genly: The Red Hall. Slit windows, ragged banners, and my new boots
+cf5411f1b6 command2 | haughty, bored royal command  // argaven: Come up, Mr. Ai. Sit. They tell me you carry a message.
+c5015d213b nervous2 | anxious, deferential  // genly: My lord, I've only just heard of Estraven's disgrace.
+c833625f83 anger3 loud | sharp, paranoid anger  // argaven: That posturing traitor! You dined together last night. What
+a8071acd70 anger3 shout | imperious, sudden anger  // argaven: Don't play games with me, Envoy!
+7cb9c34ff0 smug3 laugh | gloating false laughter  // argaven: All this halfmonth Estraven urged me to send you away. Now w
+fb7c478ceb solemn2 | steady, direct question under pressure  // genly: Am I considered part of Estraven's crime?
+487340e147 disgust2 | scornful, dismissive contempt  // argaven: You? No. I don't punish tools. Only the hand that used them.
+2b7780a59c nervous2 | cringing, unconvincing lie  // genly: I hardly knew Estraven at all, my lord.
+51c942e62a cold2 | suspicious, sharp interrogation  // argaven: Why should your Ekumen want an alliance with us?
+0ac856d563 hope2 | open, sincere warmth  // genly: For trade, for knowledge. For curiosity, and delight.
+c206ebf392 disgust2 | incredulous scorn  // argaven: Delight. Is that a reason kings give?
+4226bd9c71 nervous2 | nervous flattery  // genly: To honour the greatness of your throne, my lord.
+105f8757a2 fear3 | paranoid, agitated dread  // argaven: Three thousand nations on eighty-three worlds. Why should we
+693e8d4a6f calm2 | calm, patient reassurance  // genly: The nearest is seventeen years away. No one raids across suc
+bed0ae3554 think2 soft | quiet aside  // genly: I did not say war. Karhidish has no word for it.
+dda601e9e9 curious2 | tactless, probing question  // genly: What exactly frightens you, my lord?
+f14f23c595 menace2 | taunting, testing threat  // argaven: And if I send you packing as well?
+076a8d23b3 calm2 | serene, unshaken reply  // genly: Then I will go, and perhaps try again with the next generati
+edd35fa917 fear2 | startled, frightened question  // argaven: Are you immortal?
+252879aece menace1 | veiled, ill-judged threat  // genly: Others might come in my place, and less politely.
+8fb35ff350 weary2 | deflated, weary recollection  // genly: I showed the king pictures from a dozen worlds. Hain, Chiffe
+9147b32d21 disgust2 | appalled, incredulous distaste  // argaven: So all of you are fixed in one sex, all your lives? Tibe sai
+aa80e69266 tense2 | sharp, suspicious demand  // argaven: And that box. What is it?
+ef098c219b calm1 | patient, clear explanation  // genly: An ansible. Whatever I write here appears on Hain in the sam
+171d7d445a sly2 | distrustful, laying a trap  // argaven: I don't like tricks. Very well. Ask your machine what makes
+2537e2ec41 tense1 soft | murmuring while concentrating  // genly: King Argaven of Karhide asks the Stabiles on Hain.
+62e3cccc20 tense2 | suspenseful waiting  // genly: A long pause. Somewhere, seventy-two light-years off, someon
+bf58dd97fd calm2 | gracious, thoughtful diplomacy  // stabile: Greetings to King Argaven. I do not know. No one thinks of t
+22a69e0b48 anger3 loud | petulant royal outburst  // argaven: Riddles! A bag of tricks. If they wanted anything from us, t
+04f9c103e3 plead2 | urgent, earnest appeal  // genly: It doesn't take a thousand to open a door. I came alone so t
+986d5f2264 fear3 loud | agitated confession of fear  // argaven: But I do fear you! I fear liars, and tricksters, and most of
+5241b142d3 anger3 shout | tyrannical proclamation  // argaven: Fear is what rules. Fear is king! Take your tricks and go. Y
+913224067a weary2 | defeated and baffled  // genly: I had failed. And I could not work out why Estraven was exil
+13412d7498 sad2 | melancholy, picturing a lonely exile  // genly: The gate of the Corner Red Dwelling stood open. I pictured E
+e8baf62ddd confuse2 | troubled puzzling  // genly: Exiled for pleading my cause, yet the king says Estraven arg
+3cab840f7b dread2 | dawning, uneasy realisation  // genly: Estraven had been warning me to leave the city. I thought of
+e2f16c11f6 wry2 | rueful humour turning to resolve  // genly: The old school rule: if acting fails, learn. If learning fai
+
+# ---- chapter 4
+ce295f0369 wry2 | savouring the folly of a rich lord  // chorhawa: Lord Berosty rem ir Ipe paid forty beryls and half a year's
+dc11299e09 urgent2 | imperious, anxious demand  // berosty: Weaver Odren, hear my question. On what day shall I die?
+03278cfdbc dread3 soft | hollow, trance-like prophecy  // odren: You will die on Odstreth. The nineteenth day.
+20192701c0 anger3 loud | anxious, angry demand  // berosty: Which month? How many years? Answer me!
+7b2e318d99 cold2 | implacable dismissal  // odren: The answer is given and the price is paid. Go.
+745c810b84 sad2 | grim, pitying storytelling  // chorhawa: Berosty shut away in the highest tower of Charuthe. On the e
+6a4f02da83 tender2 | fond, gentle storytelling  // chorhawa: In the month of Grende, Herbor of the Geganner clan, who lov
+0c22166f52 weary2 | tired but determined, trudging on  // herbor: Ten months in that tower. I have to bring back something bet
+566679b78f hope2 | breathless relief at the sight  // herbor: There. The roofs of Thangering, through the snow.
+92d736efac cold2 | austere, unmoved question  // odren: What have you to pay for a Foretelling?
+8fa93e24bd cold2 | flat refusal  // odren: That is worth nothing to us here.
+9d29f4369e curious1 | cool, appraising  // odren: Your sledge is broken and your boots are worn. What can you
+ba01dd519e grief2 | quiet, desperate offering  // herbor: My life. I have nothing else.
+8d26dc99f3 solemn2 | grave, almost pitying  // odren: Have you truly nothing else, my lord? Your life is of no use
+3ff399ac7a nervous2 | hasty, hollow promise  // herbor: My lord will pay you richly in the spring.
+bd48e0559a calm1 | still, simple question  // odren: For whom do you ask?
+b8aff3b645 grief3 | anguished plea for a loved one  // herbor: Not for myself. For Ashe Berosty. That answer is killing the
+94872b1937 anger2 | accusing outburst  // herbor: Why did you give such a cruel answer in the first place?
+8decdaded9 dread2 slow | ominous, measured warning  // odren: I will ask no price. But remember, there is always a price.
+7165dfa4e9 tender2 | trembling, hopeful question  // herbor: How long will Ashe Berosty rem ir Ipe live?
+2fc6dd832e pain3 shout | strained, pained prophecy  // odren: Longer than Herbor of Geganner!
+855fec0912 dread2 soft | hushed foreboding  // chorhawa: Herbor carried that answer home through the snows, and climb
+f0d6565776 tender2 | gentle, hopeful comfort  // herbor: Ashe, I went to the Foretellers. They say you will live long
+3305a4b4d5 cold3 | dangerously quiet disbelief  // berosty: You had a question, and you did not ask the day?
+56ca78af10 anger3 shout | cold, murderous anger  // berosty: You fool! So I outlive you? Then let it be so!
+a1e98602da grief2 | grim horror in the telling  // chorhawa: In a blind rage Berosty struck Herbor down with the table of
+5060e729f5 dread2 slow | sorrowful close, landing on the fateful date  // chorhawa: After that Berosty wandered, lost in madness, searching the
+
+# ---- chapter 5
+a8f6618de2 excite2 | chatty, enthusiastic advice  // host: If you want Fastnesses, Mr. Ai, you must cross the Kargav to
+5dc31b5146 warm2 | bustling, kindly helpfulness  // host: My hearthfellow runs the first landboat caravan over Eskar P
+f0969e7f49 sly2 soft | conspiratorial gossip  // host: And you're wise to leave for a while. Everyone saw how the T
+cb00f698ae hope1 | light, setting out on a journey  // genly: On the first day of summer, twenty landboats crawled out und
+c3beb938c7 warm2 | easygoing, proud of the view  // driver: Keep her steady on the treads. That's Kostor up there, four
+767353a76e joke2 chuckle | morbid teasing  // driver: I once watched a truck go over that edge. Took all afternoon
+282dbfc8b1 awe2 | hushed wonder at the high silence  // genly: Fourteen thousand feet in the passes of Wehoth. The engines
+61da473eac calm1 | casual sightseeing remark  // driver: See those rocks above the road? Ariskostor Fastness. Seven o
+613687e395 awe2 | expansive, breathtaking wonder  // genly: And far below, streaked with silver rivers, the Plains of Re
+5d338cebba awe2 | intrigued wonder at a strange city  // genly: Rer has no streets, only covered tunnels, and over it all th
+fef5ea05f8 joke2 | rueful, comic complaint  // genly: The innkeeper charged me dearly for a bed, a breakfast, and
+1450271926 think1 | working out directions to oneself  // genly: Keep the towers behind me and the Kargav on my right. That s
+5fc3667bf6 joy2 | bright, cheerful helpfulness  // child: Otherhord? Follow the path into the woods. You'll smell the
+25d370f538 awe1 soft | quiet delight entering a forest  // genly: A tended forest of hemmen trees, their needles pale scarlet,
+f003a18375 nervous2 | awkward, overly formal apology  // genly: I've come with a question. I'm afraid I am exceedingly ignor
+10b932e220 joke2 laugh | delighted, laughing welcome  // goss: I'm honoured! Three years here, and I haven't gathered half
+986019f1ed awe2 soft | reverent, hushed observation  // genly: In the meadow stood a figure in scarlet, perfectly still, pr
+3743440751 tense1 | concentrating, then let down  // genly: I reached out with my mind. Nothing answered.
+b52817fc15 warm2 | serene, gentle welcome  // faxe: You are the Envoy. My name is Faxe. Will you stay with us a
+c7c1f07a74 curious2 | hesitant, open curiosity  // genly: I'd like to learn about Foretelling. I don't even know if I
+145cf5e82f tender2 | serene, reassuring kindness  // faxe: Nusuth. No matter. Stay, and you may find out.
+a3328100d8 joy2 | cheerful praise  // goss: Well struck! The whole Fastness will be warm tonight.
+d9367f338a awe2 | amazed admiration  // genly: Two white-haired dancers kept on for five hours without tiri
+976947cd8f think2 | friendly, instructive explanation  // goss: The narrower the question, the sharper the answer. Some ques
+4505cad9a6 wry2 | telling a cautionary tale with relish  // goss: The Lord of Shorth once demanded the meaning of life. It des
+f85b95221a curious2 | blunt, curious question  // genly: So you read minds?
+28fa96dbb4 joke2 | gently amused, smiling reply  // faxe: No. If the asker knew the answer, why pay us for it?
+a7a514663a dread2 soft | hushed anticipation in the dark  // genly: On the eighteenth, the nine gathered in the locked hall. Hoo
+36971921dd command3 | sudden, powerful command  // faxe: Ask your question.
+8e509c3def solemn2 | solemn, careful question  // genly: In five years' time, will Gethen belong to the Ekumen?
+611074fab9 awe1 soft | low, charged assent  // faxe: It can be answered.
+3765c7c3e9 wry2 soft | whispered, amused aside  // goss: Those two are the Zanies. Cure them? Would you cure a singer
+572fcaa140 tense2 | taut, uncanny sensation  // genly: I felt the current running between them, and Faxe at the cen
+5bf683fc50 fear3 | frightened, disoriented  // genly: When I tried to shut it out, it was worse. The dark broke op
+39237db962 awe3 slow | overwhelmed, visionary awe  // genly: Hours passed like seconds. And in the heart of the dark, Fax
+43fbee46c6 triumph3 shout | triumphant, rapturous  // faxe: Yes! Yes, it will be so! Yes!
+c0c2401e01 urgent3 shout | alarmed, giving an order  // doctor: Light! Somebody put a log on the fire!
+2d4e42de21 weary2 soft | spent, gentle question  // faxe: Are you answered, Asker?
+07bcf27f60 awe2 soft | shaken, reverent reply  // genly: I am answered, Weaver.
+238162a7ce awe2 | marvelling, thoughtful admiration  // genly: No riddle. It had the plain certainty of a hunch. We have st
+3841715cea calm2 | serene, simple explanation  // faxe: I am the filament. The power builds until it breaks through,
+0dfa590417 curious2 *ten* | quietly intrigued, pointed  // faxe: In the darkness there were ten of us. Not nine.
+12fab0adbf hope2 | eager, friendly offer  // genly: That was me. You're a natural Listener, Faxe. I could teach
+72454cac9d calm1 | mild, unbothered dismissal  // faxe: Nusuth. That hardly matters, Genry.
+198fb9249b wry1 | gentle, probing irony  // faxe: An art that forbids lying. Kings and merchants must have wan
+359ea3b855 wry2 | candid, lightly amused  // genly: Merchants outlawed it for decades. And we have no kings left
+7a5a1e49db warm2 | gracious, firm refusal  // faxe: Thank you, Genry. But my work is unlearning. I would rather
+70fba9fad3 sly2 | tempting, overselling  // genly: It could make Otherhord the most powerful Fastness in Karhid
+70c1c14b93 curious2 | gentle, searching question  // faxe: Why do you think we perfected Foretelling?
+dae2354625 curious2 | earnest, probing  // genly: To guide people? Why doesn't the king ask who would serve be
+323d33baa5 calm2 | serene delivery of an unsettling truth  // faxe: Because serving best might mean giving up the valley, or kil
+0689382a7e warm1 | eager flattery  // genly: Surely to share your wisdom with the world.
+c878d69e72 tender2 | gentle, intimate question  // faxe: Tell me, Genry. What is the one thing you know for certain a
+6c1b42a78f solemn2 | quiet, grave honesty  // genly: Only that death waits for us both.
+1b68530ca7 think2 | serene wisdom  // faxe: We foretell so that people can see how little an answer is w
+148b87f7c0 tender2 slow | luminous, tender conviction  // faxe: The unknown is what life stands on. Not knowing is the groun
+
+# ---- chapter 6
+4a7a5acbb4 urgent3 loud | urgent, concerned  // cook: Wake up, Lord Estraven! A runner has come from the King's Ho
+f6ce450c3b grief2 | controlled anguish  // estraven: I had expected it, though not so soon. When they nailed the
+621ef0db36 solemn2 | grave, guarded resolve  // estraven: An unsigned letter to Ashe, to keep something for our childr
+fffad8fdf9 tender2 | moved, quietly grateful  // estraven: The cook had packed bread and fruit for the road. On the wor
+41e0a96ea0 weary2 | rueful weariness  // estraven: Eighty-five miles to Kuseben on foot. Years of soft living i
+a4d3e2ceea sad2 | heavy-hearted reflection  // estraven: Traitor is an easy name to give. I never knew how heavy it i
+add194020d tense2 | tempted, then firmly refusing  // estraven: Why not turn east, over the mountains, home to Estre? No. Th
+d1a8564e23 relief2 | exhausted arrival  // estraven: Dusk of the third day. The gate of Kuseben.
+f1564f4588 tender2 | moved recognition of an old love  // estraven: Under the arch stood Ashe, my kemmering of seven years, wear
+4564da693d plead2 | urgent, impulsive plea  // ashe: Therem! Wait. I'll go with you.
+9ae17a873d sad2 | hurt but steadfast  // ashe: You can't drive me off with that, Therem.
+c94864f047 tender2 | wistful reminder  // ashe: Ten years ago this very month, we swore our oath.
+8ef4daa372 bitter2 | cool, guarded old hurt  // estraven: And three years ago you left me for the Fastness. It was a w
+97e4a8729c grief2 | wounded, heartfelt protest  // ashe: I never broke our vow, Therem.
+6b00bbedbf tender2 | yielding tenderness  // estraven: Come with me, then. We'll face it together.
+5775d584b8 grief3 | tearful, loving plea  // ashe: Then at least accept this. Debt or no debt, I still love you
+88d364f8ac sad2 | restrained, resolute sorrow  // estraven: My home is lost to me and my brother is long dead. I won't d
+b7b9441d33 cold2 | curt, proud refusal  // estraven: Keep it. I have friends waiting in Orgoreyn.
+3068cb9010 sad2 slow | lonely sorrow  // estraven: I walked on. My brother's shadow walked with me.
+b583058854 fear2 | cold dread closing in  // estraven: The fisher knew my face and turned away. Tibe's people had b
+1e9e538eff joke2 | bleak gallows humour  // estraven: A hundred and fifty miles to Orgoreyn. I sat wondering wheth
+12afc145e9 resolve2 | tense, decisive  // estraven: A rowboat, tied in the outer dock. I learned to row on Icefo
+f6d217c3e4 urgent2 | straining, urgent self-command  // estraven: Pull. Get beyond the lamps.
+bf218ecbaa pain3 | strained by sudden pain  // estraven: My chest. My arms won't answer. That is no fear. That's a so
+512368b300 pain2 | desperate, forcing through pain  // estraven: Two figures on the end of the pier. Into the darkness. I mus
+4bb6a178e2 weary2 | spent, exposed resignation  // estraven: A searchlight found me on the black water like a snowflake o
+9feeb2d95d resolve2 | stern, principled defiance  // captain: It is not yet Sixth Hour. The king ordered exile, and I foll
+c8b64f3ada warm2 | grateful, wondering admiration  // estraven: Against every order from shore, that officer of the Kuseben
+01a2177c69 annoy2 | scolding exasperation  // physician: Why did you resist dothe? You walked about in the thangen ph
+050a7b264f weary2 | faint, patient correction  // estraven: I was caught in a sonic field, not in dothe.
+572279f005 cold2 | bored bureaucratic demand  // inspector: Name. Commensality. Where are your papers?
+9466256e78 annoy3 loud | officious outrage  // inspector: Give proper answers to official questions!
+0c38592ac4 cold2 | clipped interrogation  // inspector: By what means will you go back to Karhide?
+49e9ed4dfa wry2 | bone-dry gallows humour  // estraven: In a coffin, I expect.
+d53ade8347 annoy3 loud | officious indignation  // inspector: That is not an acceptable answer!
+4dd877e459 calm1 | vague evasion  // estraven: When the season turns, perhaps.
+e8fc9945a9 command2 | bullying official ultimatum  // inspector: Without papers you go to a Voluntary Farm. Declare that you
+0236e48c48 solemn2 | dignified, grave admission  // estraven: I cannot. I am banished from Karhide.
+ce4a60afc2 tense2 whisper | discreet, urgent whisper  // physician: Inspector, a word. Do you know who this is?
+d1bed6a9db weary2 | listless surrender  // estraven: Very well. Send me wherever you like.
+2daee2c9b8 cold1 | droning bureaucratic formula  // inspector: Then you will apply for permanent residence, pending useful
+0df6b0abc0 bitter2 | bleak, bitter reflection  // estraven: Permanent. There is a word with a skull in it.
+71e708e2ed weary2 | dull, weary recollection  // estraven: All summer I packed fish in the ice-houses of Mishnory and s
+4a2a89203d wry2 | dry amusement  // estraven: I liked the cold of the warehouse. Outside, Mishnory in summ
+1af870af61 warm2 | gruff, generous kindness  // mate: Here, take this fish. And some coin. That new registry law i
+6d2c60c34a smug2 loud | drawling, airy condescension  // yegey: Estraven! Come out of this steam. Oh, leave the wretched shi
+a206b8269c cold2 | cool, dignified rebuke  // estraven: It's the only one I have, Commensal Yegey.
+7c966e93fb bitter2 | bitter irony  // estraven: I was registered again, as a dependent. For once the Orgota
+e0e45150ec sly2 | probing, needling curiosity  // obsle: Tell me why you stumbled at Sassinoth, Estraven. You, of all
+906c3b24b7 solemn2 | grave, candid admission  // estraven: Fear outweighed caution, Commensal Obsle.
+4e3c7ab220 annoy2 | blunt impatience  // obsle: None of your Karhidish shadows. Speak plainly!
+e6a84350c6 curious2 | blunt, shrewd question  // obsle: What is Tibe really after?
+cebb1c77d7 solemn2 | grave warning  // estraven: To run Karhide as you run Orgoreyn. Can this continent hold
+ded5247cb9 fear2 | shaken, confiding dread  // obsle: A feud between nations. Fifty million souls. That thought wa
+c7dafc7305 cold1 | cool evasion  // estraven: Who can read the heart of the king's cousin?
+840543d9d9 annoy2 | impatient, pressing  // yegey: I have waived shifgrethor. What are you driving at?
+cb0a0b8ef9 cold2 | cool, incisive challenge  // estraven: Every time you shame Karhide, you make it stronger. Where do
+d224d91040 weary2 | frustrated resignation  // yegey: I have voted against this quarrel thirteen times. The Domina
+d5323baf5f calm1 | empty deference  // estraven: You Commensals surely know best.
+e5298783dc sly2 | skeptical, fishing  // obsle: And all that fog about an envoy out of the sky. What is he?
+5c18b3f0be resolve2 | plain, unwavering conviction  // estraven: Exactly what he says. An envoy from another world.
+2f8e8179a0 surprise2 | startled, eager to hear more  // obsle: I have my hood pulled over my eyes. Go on, then!
+6b1cd49fd4 tense2 | wary, blunt  // obsle: Does he threaten us?
+f38b36d467 resolve3 | passionate, visionary conviction  // estraven: He comes with empty hands, yet he ends kingdoms and commensa
+b9962c3674 calm1 | bland, dismissive reassurance  // estraven: Not at all. He is a harmless curiosity.
+6a78c78bf3 hope3 | stirring, visionary appeal  // estraven: Our border now is the curve our planet draws around the sun.
+5bd2616f32 solemn2 | grudging, grave trust  // obsle: A lie would choke you, Estraven. Will this Envoy speak to us
+7df5451a1f smug2 | smooth, satisfied  // yegey: He has already asked to enter Orgoreyn. I see no objection.
+
+# ---- chapter 7
+d8aa62382b calm1 | crisp, professional dictation  // oppong: Field notes of Ong Tot Oppong, Investigator with the first l
+39c2195e5c think2 soft | speculative, lowered voice  // oppong: I suspect these people were an experiment. The old Hainish c
+b0809cb9dd calm1 | plain, matter-of-fact explanation  // villager: Twenty-six days, like the moon. Most of it we spend in somer
+3a844cbff4 wry2 | easygoing shrug  // villager: Whether I'll be mother or father this time? Nobody knows bef
+791ae7722d warm2 | hearty welcome  // villager2: Take the other end, stranger. Here anyone turns a hand to an
+20f44c6183 curious2 | intrigued scientific observation  // oppong: No work is men's work or women's work. Burden and privilege
+60906305d7 solemn2 | weighty elder's teaching  // elder3: To vow kemmering is for life. Here in Osnoriner you may vow
+a722a6cdea curious1 | friendly, collegial  // nim: Oppong, this is Otie Nim. In Orgoreyn they even use drugs to
+6fa2313474 think1 | thoughtful, professional  // oppong: Not in the countryside, Nim. Let me set down what I know for
+efed081d58 wry1 | intrigued, faintly envious  // oppong: Consider. Everyone gets a holiday once a month. No one is ma
+4be48e50d7 solemn2 | weighty insight  // oppong: Consider. There is no splitting of humanity into strong and
+1ad9466fc3 awe2 | quietly astonished realisation  // oppong: Even our habit of thinking in opposites seems weaker here.
+aea8f359d6 resolve2 | firm, earnest instruction  // oppong: This must go in my directives. When you meet a Gethenian, do
+15efa80412 wry2 | dry, knowing amusement  // oppong: Here they weigh you simply as a person. Few visitors find th
+a30cfa4f35 curious2 | musing over a deep question  // oppong: If it was an experiment, what for? To see whether people wit
+d121eef959 weary1 | tired speculation in the cold  // oppong: Perhaps they spend all their fighting spirit fighting the co
+f8ca2a2524 awe2 | humbled, expansive wonder  // oppong: Chiffewar raised me in peace. Still, after a winter on this
+
+# ---- chapter 8
+4a4d59ba5d wry1 | contented recollection with a wry twist  // genly: I spent the summer wandering Karhide as a guest. Here a stra
+84434a1a7b joke3 laugh | gleeful gossip  // chorhawa: Have you heard? The king is with child! At that age! Oh, tha
+66a572541b curious2 | wide-eyed, innocent curiosity  // child: Did you really come from the sky? Is it cold up there too?
+a96b76902c dread1 | reflective, then a grim correction  // genly: I thought nothing could ever bind these scattered hearths in
+d18cd58e34 dread2 | ominous, wary narration  // genly: By autumn Tibe ruled as Regent. Argaven's madness had been d
+5b1e7fda9b anger3 shout | fiery political orator  // tibe: Brave patriots of Karhide have struck across the border! Suc
+8ca5f3d0b2 nervous2 | worried, flustered confidence  // host: People from the Palace keep asking about you, Mr. Ai. I'm no
+7c2e8ab0e0 nervous2 | guarded, hesitant appeal  // ashe: I am a friend of one who befriended you. I come to ask a fav
+6ee22ad222 cold2 | stiff, wounded withdrawal  // ashe: Forgive me. I presumed too much.
+f78c557098 bitter2 | proud, testing bitterness  // ashe: You remember the traitor, perhaps. But not as a friend.
+9e0fb5be7a solemn2 | honest and grave, then open  // genly: With gratitude, and with disappointment. Tell me what you ne
+05f3a217ff cold2 | evasive, suspicious  // genly: I'm not sure I recall. Tell me something about this person.
+5ca0df7ed4 anger2 | proud, passionate reproach  // ashe: Do you owe Estraven nothing? If your mission outweighs every
+e89a7396ba guilt2 | humble, contrite  // genly: The faults are in the messenger, not the message. What can I
+8d2a055129 tender2 | earnest, offering everything  // ashe: Carry this money to Estraven in Orgoreyn. It is all I could
+cae26f01bd tense2 | sharp suspicion  // genly: Who sent you? How do I know this isn't a trap?
+afdaf585c7 grief2 | dignified grief, voice catching  // ashe: My name is Foreth. I was Estraven's kemmering.
+adb923476c tender2 | gentle kindness  // genly: Is there a message I should carry?
+2f3fe4e11c sad2 | faltering, swallowing sorrow  // ashe: Tell Therem the children are well. No. Nusuth. It doesn't ma
+6c2021858c warm2 | easy, pleasant travel  // genly: My permit came with suspicious speed. I walked northwest bet
+b97c628b82 tender2 | fond reluctance to leave  // genly: Every farm took me in for three days by custom, and gladly f
+675669eb96 awe2 | homesick wonder under the stars  // genly: At night I stood in the stubble and watched the stars blaze
+045f5ee93f calm1 | noting a crossing  // genly: The bridge over the Ey. Passerer on this side, Siuwensin on
+46c8a9d1df cold1 | impersonal official routine  // inspector: I will keep your passport. Here is a permit for the Commensa
+42d1dfd54d fear3 | frightened, shaken recollection  // genly: I woke to what I thought was a nightmare. Explosions, runnin
+5025e58074 fear3 shout | frightened warning  // villager: Raiders from across the bridge! Run for the fields!
+2eaa1b40b3 urgent2 fast | breathless flight  // genly: I had my pack, my rubies, my ansible. Behind me Siuwensin bu
+d2f4af4715 tense2 | urgent self-instruction  // genly: Follow the others down the road. They know where they're goi
+cbc76f533e bitter1 soft | low, grim irony  // genly: Those without papers were locked in a stone granary. In Orgo
+1125a9438d fear2 whisper | frightened whisper in the dark  // villager: They used foray guns, the kind that fire metal. Tiena said t
+d8e39f6d69 confuse2 soft | weary bewilderment  // villager2: But Ovord has no quarrel with Siuwensin. Why would they come
+f72f50bb0c sad2 | bleak, heavy pity  // genly: No one complained. No one asked for reasons. Somewhere in th
+1f352249bb warm1 | smooth official courtesy  // clerk: Mr. Genly Ai? Please come this way. The Envoy is expected.
+36eebee8f7 guilt2 | ashamed of one's own relief  // genly: An hour ago I was no one. Now I had a name again, and the re
+84a242ea4e calm1 | bland, soothing announcer  // radio: Order is being maintained along the Eastern Border. Drive ca
+d816a8ab32 wry2 | ironic, uneasy amusement  // genly: Weather, crop yields, factory output. Not one word about the
+cf74e16f82 calm1 | routine, bored checkpoint  // inspector: Papers in order. The next Transient-House is thirty miles on
+e9dbce4fe0 awe1 | impressed but wary  // genly: Mishnory, the greatest city on this world. Built for winter,
+ede6efd6c5 joy3 loud | hearty, effusive welcome  // shusgis: Welcome, welcome, Ambassador! By Meshe, you're nothing like
+8105392905 wry2 | modest, amused correction  // genly: Only an envoy, Commissioner Shusgis.
+7d29054b77 warm2 | fussy, overeager hospitality  // shusgis: A heater, a shower, furs on the bed. Keep the Envoy warm, th
+859fcce022 joy2 | genuine, blissful delight  // genly: Mr. Shusgis, I feel perfectly at home.
+be74ffad8a smug2 | boastful flattery  // shusgis: They kept you buried in Erhenrang because they feared you. W
+dd4fa1adeb solemn2 soft | quiet, sobering honesty  // genly: Sometimes I do.
+b94f863df7 joke2 laugh | hearty laugh, false modesty  // shusgis: Ha! Tonight, a little supper with Commensal Slose. I'm a neu
+1eafa4f736 curious2 | intrigued, wary speculation  // genly: In Karhide I had been a curiosity. Here, it seemed, I was a
+143d81a600 surprise2 laugh | delighted disbelief  // obsle: Never snows? Never snows at all! Tell me more, Mr. Ai.
+3e86b8f2cf joke2 | playful dinner-table wit  // genly: Some worlds are far hotter. Gde is mostly desert. Rather lik
+f487482c85 sly2 | sly, testing probe  // obsle: Some say those afterlives are real worlds, out among the sta
+6e0f37dbf4 joke2 | charming, amused deflection  // genly: I've been called many things, but no one has yet explained m
+fd20132f6b dread2 soft | sudden chill  // genly: And at my elbow, still and dark, sat the ghost.
+b675fa05dc tense2 soft | low, startled and guarded  // genly: I didn't expect to find you here, Lord Estraven.
+678c951a97 wry2 | cool, impenetrable irony  // estraven: Without the unexpected, life would hardly be possible.
+70ef4cd5a1 tense1 whisper | discreet whisper  // genly: I have money for you, from Foreth.
+d840a0021d cold2 | icy, formal courtesy  // estraven: That is kind of you, Mr. Ai.
+2ca1804256 tense2 | uneasy, oppressive awareness  // genly: All through that long, loud supper, I felt that dark and sil
+
+# ---- chapter 9
+0010f87220 solemn2 | storyteller opening an old feud  // chorhawa: Long before Karhide was one kingdom, the Domains of Stok and
+d4b9b9aa81 fear3 shout | frightened and alarmed  // arek: The ice! The ice is giving way!
+8454266000 tense2 | urgent, perilous storytelling  // chorhawa: Arek of Estre dragged out of the water, soaked through, with
+2786916beb pain2 | shivering, forcing through the cold  // arek: Estre is too far. Make for Ebos, on the north shore.
+31c2b3658a dread2 soft | eerie, hushed  // chorhawa: Fog poured down off the glacier and swallowed the shore.
+d64b70db43 hope2 | faint, exhausted hope  // arek: A light. There, among the thore trees.
+2286d00839 tender2 | gentle storytelling  // chorhawa: A stranger stripped away the frozen clothes and warmed Arek
+2bbe41b84b weary2 | weak but proud  // arek: I am Arek of Estre.
+18155f5dab calm2 | level, weighty revelation  // stokven: And I am Therem of Stok.
+88dce93012 wry2 | wary gallows humour  // arek: Did you warm me back to life just to kill me, Stokven?
+23da818697 tender2 | wondering tenderness  // stokven: No. Look. Our hands are the same, finger for finger.
+cd85aa9da0 cold2 | withdrawn, disappointed  // stokven: Then let the fire speak for us.
+48512800a7 solemn2 | grave, searching  // stokven: I have never seen you before. We are mortal enemies.
+a715ee7bf2 tender3 | brave, heartfelt confession  // arek: Mortal enemies. And still I would swear kemmering with you.
+dc75eb18c1 tender2 soft | soft, certain reply  // stokven: And I with you.
+22b403819a cold2 | suspicious challenge  // arek: What is the heir of Stok doing alone on disputed land?
+c16b2aeffc solemn2 soft | hushed, solemn  // stokven: In Kerm Land that vow is never broken, and never replaced.
+50d70bd760 resolve2 | warm, defiant vow  // arek: Then let our houses say what they will. I give you my word.
+3e43bdec86 grief2 | stark, tragic turn  // chorhawa: On the second morning hunters out of Stok reached the hut. O
+8b5cbc6bd1 cold2 | numb, hollow command  // stokven: Carry the body to Estre for burial.
+a241c3f60c sad2 | melancholy storytelling  // chorhawa: At the end of Thern a stranger skied up to Estre Gate and ha
+2682ece25f solemn2 | solemn, restrained  // stokven: This is Therem, child of Estre's child.
+7f3b9d2a0f urgent3 shout | firm, commanding  // warder: Hold there! Stop, stranger!
+52572ecd59 awe2 | admiring, swift  // chorhawa: But the stranger was gone down the slope like a stone skippi
+d29fb60a76 tender2 | aged, moved tenderness  // oldsorve: I see my lost Arek in this child. Raise the little one in th
+74c11947f8 dread2 | gathering menace in the tale  // chorhawa: Young Therem grew dark and quiet, and old Sorve named the fo
+e719808cc7 anger3 shout | hateful challenge  // raider: There is the foundling! Estre will never be yours!
+0da18afdaa resolve3 shout | defiant challenge  // young: Come, then, if you want my inheritance!
+c924f2ffec tense2 | grim, faltering struggle  // chorhawa: Wounded in neck and chest, Therem stumbled through the dark
+14d442e1a4 calm2 | older, calm and steady  // stokven: I am Therem of Stok.
+0f535a2bbf wry2 | weak, defiant irony  // young: I am Therem of Estre. Did you bind my wounds just to kill me
+c686df56b0 tender2 | older, wistful gentleness  // stokven: No. I come to this house often.
+8a6047b547 awe2 soft | hushed recognition  // chorhawa: The old lord laid palm against palm, and finger by finger th
+14bff6626e sad2 | older, longing for peace  // stokven: We are mortal enemies. Yet once I saw you, long ago. I wish
+38e6add06c resolve2 | solemn vow  // young: I will vow that peace with you.
+b4bf733594 warm1 | peaceful close of the tale  // chorhawa: By morning Stokven was gone. Within a year of becoming Lord
+
+# ---- chapter 10
+3380cc92ff calm1 | polite small talk, testing the air  // estraven: The first real snow. Have you looked outside? They forecast
+1cc1c950ee cold2 | curt, unfriendly  // genly: Here is what Foreth asked me to bring you.
+abb0a105bd cold1 | stiff, guarded  // genly: I stayed on my feet, so that Estraven would not stay long.
+fc42c65da9 wry2 | dry, pointed offer  // estraven: You can't trust everything on that radio. Yet in Mishnory, I
+b834054181 cold2 | stiff, wounded formality  // estraven: Forgive me. I forget myself.
+442d4ef0af wry2 | gentle, probing irony  // estraven: Many people are eager to advise you. Ten are more trustworth
+bc6fb1cac6 solemn2 | formal gratitude  // estraven: You did a service for me and for Ashe. My thanks take the fo
+76a04fc38d cold2 | brusque rebuff  // genly: I don't recall asking for yours.
+8cc03db5c1 dread2 | grave, careful warning  // estraven: In Erhenrang they said you served a faction, and you did not
+c60b1b2d32 tense2 | pressing, alarmed  // genly: Whose tool? Which faction should I fear?
+01bc087f08 cold2 | hard, urgent counsel  // estraven: Find out who the enemy faction is. Never let them use you. T
+41c9135cb7 smug1 | complacent dismissal  // genly: My hosts have been nothing but generous.
+d91b9c33fb sad1 | cool farewell hiding hurt  // estraven: Goodbye, Mr. Ai.
+a43bb733e2 sad2 | lonely, regretful image  // genly: I watched Estraven walk away through the falling snow, coatl
+155921f1a9 sly2 whisper | conspiratorial whisper  // obsle: That one, Mersen, spies for Erhenrang. And Gaum there is ope
+ebfc9cf00a solemn2 | sombre announcement  // yegey: Word from Erhenrang. The king's newborn heir lived less than
+a3c1685211 smug3 laugh | cruel, mocking toast  // gaum: Then may every king of Karhide live as long!
+39120848ed sly2 | silken insinuation  // gaum: How very convenient an answer, Mr. Ai.
+80c66228e5 sly2 | fishing for information  // mersen: They say Argaven has quietly abdicated to Tibe. What do you
+b9ca2f8305 calm1 | bland, careful neutrality  // genly: I've heard the rumour. I have no idea whether it's true.
+d002702291 anger2 | indiscreet bluntness  // genly: Tibe has been running Karhide for months.
+bcc7779c91 curious2 | blunt curiosity  // obsle: What is this Ekumen, then? A government? A league?
+84ffc703fe warm2 | earnest, persuasive explanation  // genly: A household, more than a government. It coordinates. It does
+b335d848c2 wry2 | drawling skepticism  // yegey: Why bother adding one more world?
+0d4e2c18c6 smug1 | grandiose overselling  // genly: A mighty power that will shelter Orgoreyn.
+1842728981 sly2 | charming trap  // gaum: Where, may I ask, is your ship, Mr. Ai?
+b0e37ff79d calm2 | frank, composed answer  // genly: My lander sits in a Karhidish workshop. The starship that br
+c75f4b07ea cold2 | stiff evasion  // genly: That is a matter between governments.
+26b981a93f urgent2 | sharp, anxious  // yegey: How many are aboard that ship?
+5f7ce6a659 calm1 | simple, disarming  // genly: Eleven. Asleep, until I signal them.
+ee16228c37 wry2 | amused relief  // genly: A ripple of laughter and relief went round the table.
+4b57c24e79 tense2 | fervent, intense challenge  // slose: Why did you never speak of this ship in Karhide?
+dda2736751 hope2 | warm, flattering appeal  // genly: Because here you listen in the open. Here you are not ruled
+0aaa73ffe0 triumph3 loud | zealous, ringing declaration  // slose: You are right! Within a month that ship will land in Orgorey
+c2e64d0e15 tense2 | suspicious counter-question  // genly: How do you know so surely what I said in Karhide?
+43ef21ed79 sly2 | shrewd persuasion  // obsle: We need proof to show the people, Mr. Ai. Bring your ship do
+95a94ec9ab resolve2 | firm condition  // genly: Give me the public consent of your whole government, and I w
+9f4221e17d curious2 | casual but pointed  // genly: Mr. Shusgis, what exactly is the Sarf?
+8e87aaff68 wry2 | breezy, evasive dismissal  // shusgis: Oh, a bureau of Internal Administration. Checks false papers
+6d99992450 tense2 | grim, knowing suspicion  // genly: I was born on Earth. It helps to have arsonists for ancestor
+23ac225429 disgust2 | contemptuous warning  // shusgis: And Harth? A traitor, pure and simple. Don't let that one ri
+183d10fd3a dread1 soft | uneasy and hushed  // genly: In the rain the great pale buildings seemed to melt. Somethi
+e796f6fade think2 | disquieted reflection  // genly: Warm rooms, bland food, bland courtesy. It was as if these p
+
+# ---- chapter 11
+3d9c691147 sad2 | bleak journal entry  // estraven: Mishnory, Streth Susmy. Everything gives cause for hope, and
+e08318f30c wry2 | dry, resigned irony  // estraven: Ashe's money lets me live as a unit again. Each morning I se
+6280127dce curious1 | carefully casual inquiry  // estraven: Have you heard anything of an envoy from another world, here
+3737910e4a joke1 scoff | scoffing disbelief  // worker: From the sky? Sounds like some mad Yomesh preacher to me.
+a273e9ad69 dread2 | grim political insight  // estraven: Not one word on the radio. In Orgoreyn the great machinery o
+a4a4f0e1f6 guilt2 | pained, dawning understanding  // estraven: He handed me Ashe's money like a hired killer's fee. Now I s
+0857ddc20c wry2 | rueful self-mockery  // estraven: I can still call up dothe. Fasting is harder. After one day
+3630771e37 tender2 soft | aching homesickness  // estraven: Tonight the frozen wind sounds like the wind at Estre. I wro
+0061f4ebaa weary2 | exasperated weariness  // obsle: You don't understand how things work here, Estraven.
+4b9c58e31b annoy1 | defensive grumbling  // obsle: Why should I shout about the Envoy in the streets?
+1559ebf6cb urgent2 | pressing argument  // estraven: If all Orgoreyn were watching him, the Sarf would not dare t
+8b1ac67087 bitter2 | helpless frustration  // obsle: The Sarf holds every radio. What am I to do, preach on a cor
+9d2b7415be sly2 | cool insinuation  // estraven: Some might wonder what the Open Traders are hiding.
+f7f64fa7c8 anger3 loud | blustering indignation  // obsle: He wants us to trust him, and he won't trust us! Am I not ac
+46f57b90ac cold2 | quiet, piercing challenge  // estraven: Are you, Obsle? Should he trust you?
+912f436dde wry2 | grudging amusement  // estraven: Obsle puffed up and gave no answer. Of all the officials I k
+21e99c2fdb calm1 | meek retreat  // estraven: Of course. Forgive the question.
+ae9527b5b1 tense2 | watchful resolve  // estraven: Someone has been following me for days. Tonight I mean to se
+58377e6645 tense2 whisper | stealthy whisper  // estraven: Keep to the dark between the lamps.
+797e0ce42f disgust1 | cool contempt  // estraven: A Sarf tail. Clumsy, but persistent.
+71fa8abc19 smug2 | oily, feigned surprise  // gaum: Harth! What a chance meeting. Come, share a drink with me.
+cbc2450b1a sly2 soft | silky bribe  // gaum: Yegey has cast you off. The Sarf pays well for friends who k
+daf3c8dd64 disgust2 | icy contempt  // estraven: Keep your money, Gaum. I have nothing to sell you.
+703d5b1a76 anger2 | offended pride turning uneasy  // estraven: That I should be thought buyable. And yet their confidence m
+d13b952456 smug2 | patronising politeness  // alshel: Mr. Envoy, we find all this most stimulating. But we shall n
+687d529cb2 disgust2 loud | heckling disbelief  // yemenbey: You don't swallow this nonsense, Obsle!
+6888a0387a sly2 | condescending mockery  // alshel: Could you bring down this, what do you call it, starship?
+06e4fd32d3 wry1 | composed, lightly pointed  // genly: Starship will do, sir. Announce it publicly and I will call
+a086531124 nervous2 | timid deference  // genly: Whatever name pleases the council.
+b8fd1960cb joke2 laugh | jeering mockery  // yemenbey: Are you sure it isn't Saint Pethethe's sledge?
+35c060c231 anger2 | indignant retort  // genly: Do you mock every guest in this hall?
+93a6663a38 anger3 shout | angry public accusation  // kaharosile: This is a Karhidish agent, sent to make fools of us before t
+a30c74845d resolve2 | dignified, unshaken  // genly: I carry no one's errand but the one I have stated. Judge the
+aff89b181a cold2 | haughty dismissal  // genly: Believe what you like. The truth will come regardless.
+0e04f923b2 tender2 | humbled admiration  // estraven: There is an innocence in him I took for foolishness. At othe
+6cb9c520ae tense2 | urgent journal entry  // estraven: Odarhad Susmy. Obsle has cancelled the reception. I must spe
+51bcc40da8 urgent2 | low, intense warning  // estraven: Mr. Ai. Call your ship down now. The risk to it is smaller t
+594dc72136 cold2 | cold suspicion  // genly: My talks with the Commensals are secret. How do you know of
+ea350b91c6 urgent3 loud | intense, urgent warning  // estraven: I have made it my life's work to know. Your life is in dange
+f579f3cf5c grief2 | crushed self-reproach  // estraven: He gave no answer. I walked away. The blame is mine, and eve
+
+# ---- chapter 12
+5823550bf3 solemn2 | exalted scripture  // tuhulme: Meshe is the centre of time. The Seeing came midway through
+edf517c865 plead3 | sorrowful, earnest plea  // poor: Meshe, the rains have rotted my seed. My hearth is starving.
+b72a17f494 calm2 | serene prophecy  // meshe: Dig in the stonefields of Tuerresh. I see a king burying tre
+8b6a9ed804 calm1 | plain, measured  // tuhulme: Only stone, and the old grinding of the glacier.
+fb3db0e7d3 joy3 shout | overjoyed disbelief  // poor: Silver! Jewels! Enough to feed my hearth for a hundred years
+af27cc8bb4 grief2 | sorrowful, farseeing prophecy  // meshe: I see one of a hearth kill another for one of those stones,
+61f4d37a6e awe1 soft | hushed parable  // tuhulme: In the heart of Ornen Forest stood an old hemmen with ten th
+77713d6b3f smug2 soft | sly, murmuring boast  // tree: Let every leaf be seen but one. This one I keep hidden in my
+2a127ebe0e calm1 | serene certainty  // meshe: Every one of these is seen. This is not the one.
+af616ea8c1 calm2 | serene, unhurried  // meshe: Nor this. The shadow hides nothing from me.
+4db37bf416 awe2 | reverent fulfilment  // tuhulme: Meshe passed through Ornen Forest and plucked that very leaf
+f4099da4d2 awe3 | rapturous vision  // tuhulme: In answering the Lord of Shorth, Meshe saw the whole sky as
+66081facea awe2 soft | hushed rapture  // tuhulme: The stars that flee away and carry off their light were all
+6334158e5c command2 | fervent preaching  // tuhulme: Darkness lives only in the mortal eye, which believes it see
+9ca53c848a awe2 slow | transcendent certainty  // tuhulme: There is no source and no end. All things stand at the centr
+d7c89f49df triumph3 loud | exultant, commanding sermon  // tuhulme: A single centre, a single sight, a single law and light. Tur
+
+# ---- chapter 13
+2555a5d533 dread2 | mounting dread, clipped  // genly: Obsle, Yegey, Slose: none could be reached. Shusgis talked a
+beea236038 urgent2 | alarmed, insisting  // genly: Let me send word to Commensal Obsle.
+d5ac77c99e flat2 | flat, bureaucratic menace  // sarf: The Commensal knows of your arrest. We act on the orders of
+d789354cd3 anger2 loud | indignant protest  // genly: I'll answer your questions. You don't need to hold me down!
+e4734ed888 cold2 | cold, clinical order  // sarf: Strap him to the table. Begin the interrogation.
+8da34d5005 weary2 | drained, hollow recollection  // genly: They drugged me for days. I remember nothing of what they as
+80d63d4f53 weary2 | groggy, bleak  // genly: I came to myself in the back of a sealed truck with twenty-f
+8cfb6eb453 guilt2 | grim self-reproach  // genly: This was the second time I had been shut in the dark in this
+663c88c120 grief2 | numb, quiet grief  // genly: One of us died that first night, with their head on my knees
+3121f6fd2d weary1 soft | murmuring to hold on to sanity  // genly: To stay sane I counted the Karhidish words for snow. Sixty-t
+db38458529 tender2 | gruff, simple kindness  // prisoner: Come into the middle, you. You're the one who feels the cold
+d433d99a6a tender2 | deeply moved, sorrowful  // genly: Each night the weakest of us were given the warm centre. Kin
+cc1e224056 command2 loud | bored, curt orders  // guard: Out of the truck. Line up. Welcome to Pulefen Third Voluntar
+a44c954afe weary2 | tired, dry advice  // prisoner: Don't rush. They don't drive us hard. They just don't feed u
+64bcd02ce7 weary2 | bleak resignation  // genly: Grey thore forest to the horizon. Even the wilderness here i
+cad92d58f3 tense1 whisper | furtive whisper  // prisoner2: Political ones like you get questioned every fifth day. The
+36e26befc9 flat2 | droning, mechanical repetition  // examiner: Answer in Orgota. Speak no other language. You must answer i
+1c98d98e2b pain2 | weak, sickened  // genly: The drugs were poison to my offworld body. After each questi
+46417aa90c sad2 | faint, sorrowful  // genly: When I could no longer rise they left me on the sleeping she
+11a16a134f weary2 soft | faint, wistful request  // asra: Tell me a story, friend. What do they tell in Karhide?
+f7de80a3f8 confuse1 | faint, gentle puzzlement  // asra: I don't follow you, friend.
+095c17512d curious1 soft | weak, hopeful curiosity  // asra: Do you know any tales worth hearing?
+c6aa9282da tender2 soft | soft, comforting storytelling  // genly: I know one about people who live on another world, circling
+44c13d3792 wry1 | faint, amused doubt  // asra: Like the old preacher told us? Where liars and thieves go wh
+19a58e12e8 curious2 | weak but genuinely curious  // asra: Never out of kemmer? Does that make it a heaven or a hell?
+821eb31f42 sad2 | tired, gentle sadness  // genly: I couldn't say, Asra. And this world of yours?
+56f0828e8f calm2 | simple, accepting wisdom  // asra: Neither, child. It's just the world. That's how things are.
+b9fd8f5f42 bitter1 | weary bitterness  // genly: A punishment, surely.
+7340413544 grief2 | anguished, sorrowful  // genly: I wasn't born into it. I came here. I chose it.
+0e000d8c5e tender2 soft | faint and consoling  // asra: Ah, well. None of us chooses, in the end.
+776891f993 grief2 slow | quiet, stark grief  // genly: A night or two later, Asra died.
+
+# ---- chapter 14
+2aeb3e2eb9 bitter2 | cold, cynical resolve  // estraven: When my friends proved useless, I turned to my enemies. Amon
+9edfc10e89 cold2 | wary dismissal  // shusgis: You have no hold on me, Harth.
+9d15767532 sly2 | suspicious, oily curiosity  // shusgis: What brings a Karhidish exile to my door?
+90d78193a1 cold2 | cool, convincing lie  // estraven: I serve the Nobles' Faction in Karhide, which means to kill
+fb602fa69c fear2 | rattled alarm  // shusgis: Your contact? I was told nothing of this.
+19cf7f68b5 plead2 | unguarded plea  // estraven: Please. Tell me what has become of the Envoy.
+a7c3686e9b nervous2 | blustering nervously  // shusgis: And if I refuse to tell you anything?
+c242081346 menace2 | silken blackmail  // estraven: Then what will the Sarf make of word from Erhenrang that you
+c270d4a5bf fear2 fast | frightened, hurried confession  // shusgis: Pulefen. They've sent him to Pulefen Farm. You approve, sure
+a6b9bb768c calm1 | polite retreat  // estraven: Then I will trouble you no further.
+2599852fe5 smug2 | dry, satisfied contempt  // estraven: The fool believed every word. I sent word to Argaven through
+4f6c0f5b13 relief1 | measured, a turn of luck  // estraven: At Ethwen, a grey port on Esagel Bay, my luck turned. I join
+739ac0fa4b warm2 | gruff, fatherly advice  // mavriva: Pesthry come down off the Ice early, Benth. Learn this count
+27528669b3 calm1 | seasoned, practical  // mavriva: Watch the wind off the glacier. That's where the white pesth
+53384d495f resolve2 | quiet, calculated plan  // estraven: Turuf. Here I fall ill, and let them go on without me.
+4e79c0a6f5 wry2 | dry irony  // estraven: Arhad Thern, in falling snow. Nothing is easier than getting
+c3ec6e4e0c annoy2 | gruff irritation  // guard: Thener Benth. You're a day late for guard duty. Get inside.
+351d25182e sly2 whisper | stealthy whisper  // estraven: The cook's stun gun hangs behind the ovens. Now it's mine.
+601423d295 sad2 soft | stricken, hushed pity  // estraven: There, on the long shelf. Too tall to hide. A face like a sk
+7903300661 resolve3 | fierce, gathering inner strength  // estraven: The wheel turns under my hand again. I call up the strength
+2e646d6388 weary1 | bored, half-interested  // guard: What's that you're hauling? Leave it be.
+ff5c3d535d cold2 | flat, steady bluff  // estraven: A dead prisoner. Where shall I put the body?
+54b45c7003 weary1 | indifferent dismissal  // guard: Outside, under a roof. It's snowing thick. Go on.
+dd57b33eb5 urgent2 fast | urgent, focused escape  // estraven: Whistles and floodlights behind me. North along the stream,
+b41d86cf36 resolve2 | driving, intense determination  // estraven: In full dothe the load weighs nothing. But the strength must
+30ba48a486 cold1 | lazy suspicion, waving on  // guard: Trapper, eh? Trying to catch Mavriva's party? Go on, then.
+119c3c5e5c fear2 | gnawing fear  // estraven: He hasn't stirred. I called him dead twice. Was that stun to
+b8b0037f1b weary2 | heavy, waking exhaustion  // estraven: I paid for dothe with two nights of the dark sleep. When I w
+15b4f95572 confuse2 soft | faint, disbelieving  // genly: Estraven? Is that you?
+056cec5302 tender2 | gentle reassurance  // estraven: It is. You're safe, Mr. Ai. Eat a little.
+afc18e3a6d tense2 | weak, bewildered suspicion  // genly: Why? Why did you do all this?
+c15116eafc anger2 | distrustful and angry  // genly: How can I believe a word you say?
+691590074e weary2 | stubborn, tired  // genly: Coming to Orgoreyn was my own choice.
+c7743ef2d4 guilt2 | grave confession  // estraven: I had everything to do with it. I hid your worth from Tibe,
+da4576282f cold1 | cool deflection  // estraven: Rest now. Explanations can wait.
+9aa7421326 urgent2 | demanding, bewildered  // genly: Then what was it all for? What were you after?
+69696b81ea resolve3 | passionate, exasperated honesty  // estraven: What you are after. The alliance of my world with yours. Wha
+70140b88f2 surprise2 | astonished  // genly: Even if Orgoreyn joined first?
+2b26558059 guilt2 | contrite, subdued  // genly: I don't mean to be unjust to you, Estraven.
+d03c7d82e3 sad2 | quiet, deeply hurt  // estraven: I am the only one on Gethen who trusted you wholly, and the
+cb57c83487 guilt3 | broken, heartfelt apology  // genly: I'm sorry, Estraven.
+bd7796d682 cold2 | sharp reproach  // estraven: And have you ever once asked yourself why?
+5e0ed9c2aa resolve2 | earnest, steady offer  // estraven: Teach me your mindspeech. The tongue that holds no lies. The
+c27ff8381b tender2 | softened, sincere  // genly: I would like that, Estraven.
+
+# ---- chapter 15
+e6579ebb71 tender2 soft | tender, wondering  // genly: I woke in a dim cone of warmth. Estraven lay asleep an arm's
+22457ef0b4 curious1 | quiet, practical question  // genly: Where do we go from here?
+dc42bafc80 calm2 | level weighing of options  // estraven: West to the coast, and wait for spring. Or overland to Karhi
+b7d08090f3 cold1 | clipped acquiescence  // estraven: As you wish.
+077aea7da0 solemn2 | grave, unflinching assessment  // estraven: Eight hundred miles. In winter the storms keep to the glacie
+d72249d7b4 solemn2 | frank, sober concern  // genly: I'm no match for you in the cold. Have you weighed that?
+7246512e04 hope1 | calm, quiet confidence  // estraven: I have. I think we might make it.
+99976d2375 nervous1 | passive deference  // genly: Whatever you decide. I leave it all to you.
+f09cb2e7c7 solemn2 | stark honesty  // estraven: It will be hard. Without luck, we won't survive it.
+fe03d29496 resolve3 | fierce defiance  // genly: I'd rather take my chances on the Ice than rot in that place
+cc718ac88a nervous2 | uneasy probing  // genly: And what happens to you, still an exile?
+d7c7097cd3 wry2 | dry practicality  // estraven: First, we need more food.
+111c405050 wry1 soft | fond, amused hush  // genly: Estraven left alone, and came back the next night loaded lik
+0aae53097b tense1 whisper | stealthy whisper  // estraven: Kadik germ, dried breadapple, sugar. Quietly now.
+067ebc1af5 tense2 whisper | breathless whisper  // estraven: That was close. Enough. Back to the skis.
+8cec01dbd2 think1 | brisk, practical reckoning  // estraven: Sixty days at standard ration. We can stretch it to seventy-
+15cd1ad7bb solemn2 | sober reckoning of the distance  // genly: North through the mountains, east six hundred miles over the
+bae3f474ed curious2 | thoughtful curiosity  // estraven: Why did they send you to this world alone?
+749e9a904d wry1 | wry, sensible explanation  // genly: A lone visitor is a wonder. A pair looks like an invasion.
+3e80a6554e wry2 | dry proverb and irony  // estraven: In danger, honour. We'll have honour enough when we reach Ka
+c867ac391d resolve1 | steady departure  // genly: We set out at dawn on Tormenbod Thern, over three hundred po
+e74c895eda calm1 | practical instruction  // estraven: Soft snow. You pull in harness, I'll push from behind.
+a481e7aa31 awe2 | bracing wonder  // genly: Gethen's winter is bitter, and bright. The sun rides high ev
+fa59f9a04e warm1 | quietly pleased  // estraven: Pesthry tracks, all heading south. Tonight we eat meat.
+b86d043b45 relief2 | tired, grudging warmth  // genly: Fifteen miles by the meter. I think I'm starting to believe
+c125390dec warm2 | fond reminiscence  // estraven: I once crossed the Kerm Ice with my brother and friends from
+d7bbbf0abe curious1 | tentative assumption  // genly: You must hate Orgoreyn.
+74b382557c think2 | gentle, searching reflection  // estraven: Can anyone truly love or hate a whole country? I know hills,
+f261a2b150 joke2 | teasing, friendly  // genly: Are we to be Mister all the way across the Gobrin?
+a2aeeb0113 cold2 | reserved, closing off  // estraven: Call me Harth, then. First names are for hearth-kin, or frie
+9b67400040 sad2 | stung, lonely  // genly: That put me out of reach, two feet away in a tent eight feet
+3cb7fe98a2 weary2 sigh | dismal weariness  // genly: Then came rain. For a traveller in winter, a thaw is a disas
+c8591b3960 tense2 | firm, practical warning  // estraven: Wheels on the runners. Keep everything inside the tent dry,
+e43b1e26e9 annoy2 | irritable snap  // genly: You don't have to give me orders. I'll tell you when I've re
+22a3f1c5b1 tender2 | patient concern  // estraven: I was worried for you. We still have a long way to go.
+d144831ede awe3 | overwhelming awe  // genly: On the ninth day we climbed out of the rain. Before us stood
+a24e20ce5a awe3 soft | moved, reverent awe  // estraven: To have seen this makes a life worthwhile.
+d9394e76b5 tender2 | warm reflection  // genly: A destination gives you a heading. What stays with you is th
+
+# ---- chapter 16
+acfa8e29b8 excite3 shout | exhilarated and delighted  // genly: It pulls like a feather! Look at us go, Harth!
+92f7bd14d1 awe2 | exhilarated awe edged with danger  // estraven: We laughed aloud, racing down into a wilderness that spelled
+8b2c87bdaa curious1 | easy curiosity  // genly: What are you always writing, Harth?
+311bbf1ba0 calm1 | simple, then gently curious  // estraven: A record for my people at Estre. Tell me, are your parents l
+c5043ad75f sad2 | quiet, distant sorrow  // genly: Dead these seventy years. I was born a hundred and twenty ye
+e59b3ae26b awe2 soft | humbled murmur  // estraven: And I thought myself an exile.
+893a0f1378 warm2 | warm solidarity  // genly: You for my sake, and I for yours.
+1c6ad9daf8 weary2 | frustrated weariness  // estraven: Three days wasted on a spur that led nowhere. Below us only
+cfa897bc3f cold1 | curt verdict  // estraven: Crevassed from side to side. With our gear, impassable.
+fe77554d95 wry2 | sardonic  // estraven: The map leaves out a whole mountain. The Orgota seldom visit
+96ec83ded3 hope2 | tense, spotting a chance  // genly: There, between Drumner and Dremegole. A river of ice running
+535032ea23 resolve2 | weighing it, deciding  // estraven: It costs us two days westward. But it is a road.
+0d430b2f4d dread2 | grim journal entry  // estraven: Drumner is erupting. The sleet tastes of smoke, and the glac
+d045ceb2b2 urgent3 shout | urgent warning  // genly: Another crevasse! Swing west, find the end of it!
+4682060b4e awe2 | awed by overwhelming force  // estraven: Fire crawls down Drumner's black flanks. The air roars so hu
+8664275e77 urgent2 | alarmed concern  // estraven: Ai, your face has gone grey. Hold still, let me bring the bl
+170cc04970 awe2 | humbled wonder  // estraven: Ash and snow fall together. We crawl across a world still bu
+a111558c52 anger2 | frustrated outburst  // genly: We can't crawl in circles forever, Harth!
+7a52b7b5e9 resolve2 | impatient daring  // genly: Climb the cliffs here and save twenty miles. Let me take the
+d768bf5f37 resolve2 | reluctant trust  // estraven: Very well. Fear serves you well. I'll trust your courage tod
+b90678cdb1 resolve2 | eager determination  // genly: Then let's climb.
+4f7897b2a9 cold2 | cold objection  // estraven: And if one of us breaks a leg, what then?
+f50ef3d92b grief2 | despairing frustration  // genly: Days wasted. We're no nearer Karhide than when we began!
+fd7720baf4 tender2 | steadying comfort  // estraven: There is no safe road on this journey, Ai. Only senseless on
+b0068e44c1 fear3 shout | alarmed warning  // estraven: The ground is moving! The sledge is slipping!
+e5894a2a7a resolve3 shout | straining and determined  // genly: I've got it! Hold on to me, Harth!
+93d7ec10f0 tender2 | tender, perceptive affection  // estraven: He is frail and fierce at once, quick to despair and quicker
+c9f418267c joy2 | joyful relief  // estraven: Harhahad Thanern. A broad road opened through the cliffs, an
+6303dc01d4 joy3 loud | jubilant  // genly: We're on the Ice! Heading east again, toward home!
+2560752cba joke2 laugh | laughing, teasing  // genly: You slipped! Forgive me. I thought I was the only one on Get
+1a5609c82d awe2 | vast, solemn awe  // estraven: Behind us Drumner's smoke lies like a lid over the world. He
+381d3bb47f tense1 soft | discreet, restrained  // estraven: I was in kemmer, and kept my distance as well as a small ten
+31c1079839 tender2 | gentle concern  // genly: Have I offended you, Harth?
+51f6b35ffd tense1 soft | low, restrained admission  // estraven: No. I am in kemmer. It is easier if I keep apart. Say nothin
+afc95f63fb tender2 | moved, grateful  // estraven: He did not laugh. He spoke with a gentleness I had not known
+927788d28f think2 | musing curiosity  // genly: Your people are so alone on this world. No other beasts like
+1f485cff01 think2 | calm reflection  // estraven: The Yomeshta call that solitude divine. The Handdara look le
+6f558e2197 tender2 slow | reciting a beloved verse, voice trembling  // estraven: Light and dark are two hands of one body. Life and death lie
+b3476fe8af grief2 | grief held in check  // estraven: My voice shook. Those words were in the last letter my broth
+d9cc857b43 sad1 | wistful musing  // genly: You live whole. Maybe wholeness haunts you the way division
+327703502d warm2 | gentle, warm  // estraven: We have our halves too. Self and other.
+f070ce400a curious2 | frank curiosity  // estraven: Tell me, how do the women of your world differ from you?
+2cb7ef58f0 wry2 | sheepish, amused honesty  // genly: I can't really say. In some ways they are stranger to me tha
+
+# ---- chapter 17
+65c8646f29 awe2 slow | primordial, incantatory  // myth: In the beginning there was only the ice and the sun.
+c9dd2aac25 awe2 slow | slow, mythic hush  // myth: Over long ages the sun melted a bottomless cleft in the ice.
+e32b9d2f52 pain2 slow | ritual, pained  // shape: I am bleeding.
+aa3b745625 grief2 slow | ritual, sorrowful  // shape2: I am weeping.
+88d8f8db24 weary2 slow | ritual, weary  // shape3: I am sweating.
+3ff7847849 triumph2 | mighty, mythic vigour  // myth: The one who bled reached into the sun and tore out handfuls
+f7ceb4f61c awe1 | flowing, mythic  // myth: The one who wept breathed on the ice and melted it into seas
+e926539b11 warm2 | generative warmth  // myth: The one who sweated gathered earth and seawater and shaped t
+8ef789a57b dread1 soft | hushed, waiting  // myth: Thirty-nine sleepers lay on the ice and would not stir.
+e342344c8e tender2 | tender myth  // myth: The three shapes crouched in the sunlight until they melted,
+5eee81d8f4 solemn2 | solemn myth  // myth: That milk is drunk only by the children of humankind, and wi
+9b6413c422 dread3 | towering dread  // myth: The first to wake was Edondurath, so tall that standing up s
+290b7e9333 dread2 | grim myth  // myth: Edondurath saw the others stir and was afraid, and struck th
+e3fb48dd6d fear3 shout | deep, troubled anger  // edondurath: Why do they move? Why are they waking? Be still!
+e6891d0aee fear3 | frightened, breathless  // haharath: Run. Don't look back.
+140e913bd3 urgent2 | urgent mythic flight  // myth: Haharath fled far over the ice and the new lands. Another, t
+fe6a5c5aef dread2 | grim, mournful  // myth: Edondurath caught Haharath. Then the giant returned to the B
+2a5c05ada2 dread2 soft | eerie, hushed storytelling  // myth: Each day one frozen body asked, does he burn? And the others
+d88d51eb70 dread2 whisper | ghostly whisper  // dead: Does he burn? Does he burn yet?
+6e4f52442e triumph3 shout | eerie, exultant  // dead: He burns! He burns now!
+d00b4f68e2 awe2 | mythic fulfilment  // myth: The last sleeper heard, and came into the house. From those
+0d42fad15d confuse2 | vast, troubled wonder  // edondurath: Why does a piece of darkness follow each of our children thr
+6ed1aaded3 solemn2 | solemn prophecy  // last: Because they were born in a house of flesh, death walks at t
+974bdab574 dread2 slow | hushed, final prophecy  // last: At first there was sun and ice and no shadow. At the end the
+
+# ---- chapter 18
+8367ff1606 tender2 soft | drowsy, aching nostalgia  // genly: Sometimes, falling asleep, I am back in that tent. The hiss
+3cbfd14f0a awe2 | deeply moved, wondering gratitude  // genly: I was hungry and worn and afraid. I was not happy. What I ha
+453d593a0f joke2 | fond, amused teasing  // genly: I always woke first, from hunger. Estraven fought sleep each
+74bca2b771 calm1 | brisk morning practicality  // estraven: Rock it loose. There. East by the compass, and the wind on o
+b0290e9174 awe2 | delighted wonder  // genly: In the deep cold our breath froze with a faint crackle. Ever
+6f390690c6 tense2 | careful, focused instruction  // estraven: Sastrugi ahead. Lift her over the ridge, gently now.
+ec2953e25e weary2 | rueful, worn down  // genly: I had pictured the Ice as a frozen pond. For hundreds of mil
+4a96713e41 resolve2 | firm, caring insistence  // estraven: Make camp properly, Ai. Every peg. However tired you are.
+4c5a0fdb4f guilt2 | frustrated, apologetic  // genly: I've said something wrong again. I don't even understand wha
+3a7e7e7a0c calm1 | patient explanation  // estraven: It comes from an old word for shadow.
+550f0437e1 relief2 | quiet revelation and release  // genly: That night I saw clearly what I had always refused to see. E
+c3a3cea618 warm2 | friendly offer  // genly: You once asked about mindspeech. Shall I try to teach you?
+0e09bc70a2 wry2 | dry, playful challenge  // estraven: You want to catch me in a lie. Very well. Try.
+2a2e28caeb sad2 | disappointed  // estraven: Nothing. I thought it would come easily to me.
+565188abaf weary2 sigh | resigned and tired  // estraven: I'm deaf as stone. Let us sleep.
+f7d8db20a8 tender1 soft | murmured bedtime prayer  // estraven: Praise to the darkness, and to creation still unfinished.
+16c5f1315f tender1 soft | drowsy hush  // genly: I felt Estraven slide into sleep, and half asleep myself I c
+b624a519ec tender2 soft | intimate, gentle call in the dark  // arek: Therem. Therem, my friend.
+1f5b915d89 fear3 | startled and shaken  // estraven: Arek! Is that you?
+cd1f0c4b89 urgent2 | hurried reassurance  // genly: No. It's me, Genly. I'm speaking in your mind.
+0ebc76f035 fear3 | shaken, horrified  // estraven: You spoke with my brother's voice. Arek is dead. This is mor
+d78eb248a6 anger3 loud | hurt and angry  // estraven: Use my given name! Anyone who enters my skull speaking as th
+b06848c995 plead2 | strained plea  // estraven: Not now. Please, not now.
+958a227afe fear2 | strained, trembling question  // estraven: Why do I hear you in my brother's voice?
+c1b367586b tender2 | gentle, apologetic  // genly: I don't know. I'm sorry. Tell me about Arek.
+8da8867c86 grief2 | halting, old grief  // estraven: My full brother, a year older. We grew up together at Estre.
+a9475c3bb7 curious1 | clumsy probing  // genly: What happened between the two of you?
+db4ccad681 tense2 | guarded unease  // estraven: There is still something to fear between us.
+c167a5f20d tender1 | patient, reassuring  // genly: Then we'll stop for tonight. Call me when you're ready, if y
+160da9590c urgent2 | pushing too hard  // genly: Try it now, while the link is open.
+67a55c475c hope2 soft | tentative, wondering call  // estraven: Genry. Can you hear me, Genry?
+e0bd9da578 wry1 | fond, tender amusement  // genly: Even in silence, that L was beyond reach.
+f8c48bd9dd dread2 | grim foreboding  // genly: By the thirty-fifth day we were well short of halfway, and s
+398e308c7b fear3 shout | frightened, searching  // genly: Therem! Where are you? I can't see anything!
+78874527e8 calm2 | steady reassurance  // estraven: Here. Right beside you. Help me with the tent.
+68217671fb tender1 | firm, selfless care  // estraven: Eat your half ration. I was taught to go hungry as a child.
+34deb3bbe8 nervous2 | anxious, half-joking  // genly: We're cutting it fine. How is your luck running, Therem?
+bfaefd4aad urgent2 | grave, insistent counsel  // estraven: I've been thinking of them all, down there. When you reach K
+72608cafc0 cold2 | resigned firmness  // estraven: As for me, I remain the traitor. You and I are strangers.
+8316b85878 sad2 | reluctant, sad  // genly: At first.
+42dba2a349 sad1 | gentle concession  // estraven: At first. For now.
+830a087d9f curious2 | thoughtful curiosity  // estraven: Why send you alone, when so much hangs on one ship?
+f8edd1e44f tender2 | sincere, heartfelt  // genly: Alone, I can't change your world. But it can change me. Alon
+6c0489a29e joke2 | light, wry joke  // genly: Though one small airplane would have helped.
+67136aec87 joke2 chuckle | amused, teasing reply  // estraven: How would a sane person ever imagine flying?
+80e3cd2e96 dread2 | uncanny, disoriented wonder  // genly: In mid Nimmer the light went flat. No sun, no sky, no horizo
+68fbb4d0b6 tense2 soft | low warning  // estraven: The Unshadow. Trust the compass, not your eyes.
+21d654418d weary2 | disoriented frustration  // genly: We're skiing blind with our eyes wide open.
+bb0fb3d5a8 fear3 | startled alarm  // genly: Therem, what is that? Something black, coming out of the whi
+6ea7b2228d calm2 | calm reassurance  // estraven: Crags. The Esherhoth Crags. We're miles from them yet.
+29ac7e7c69 awe2 | solemn wonder, a hint of hope  // genly: Drowned mountains, dead for ages. For the first time we turn
+
+# ---- chapter 19
+a4e08eeb8d awe2 | delicate, nervous wonder  // genly: Chips of ice fell from our runners into blue depths, ringing
+9d769cc127 tense2 | cautious warning  // estraven: The light is going flat again. Watch where you put your weig
+bae5fcbe3e fear3 shout | frightened and alarmed  // genly: Therem! The sledge is going over!
+4e9c5aa44d resolve3 shout | straining with all one's strength  // genly: Hold on! I've got the bar!
+e1620b4b94 awe2 | dazed, breathless wonder  // estraven: Blue. All of it blue. Towers in the deep.
+f2aac0478a fear2 | trembling, shaken  // genly: I can't take another step. I'm afraid of falling.
+e10f7b9586 tender2 | steadying gentleness  // estraven: You're on the rope. Come. We make camp here.
+52f7522c92 calm1 | practical planning  // estraven: We turn east to Guthen Bay and come down onto the sea ice. I
+2d5f98a4fd joke2 | relieved, playful bravado  // genly: If the sun ever returns, climb on the sledge and I'll tow yo
+515cc9d939 think2 | warm, wondering reflection  // estraven: Fear is useful, like darkness, like shadows. Strange that da
+d061cca456 tender2 | warm, sharing something precious  // genly: Give me your notebook. Look at this sign. On my world it's c
+25a0360c0f tender3 | deeply affectionate, moved  // genly: Light and dark, fear and courage, cold and warmth. It's you,
+fb7808dab8 awe2 | awed arrival  // genly: We hauled our light sledge to the edge of the world. Below l
+26d6d61f24 tender2 | fond farewell  // estraven: Leave her here. She carried us faithfully, all this way.
+99c16c503e excite2 | exhilarated delight  // genly: No sledge! Nothing under us now but a few feet of ice and sa
+1c0a2f80a7 awe3 | overwhelmed homecoming  // estraven: That blue curve ahead. That is Karhide.
+c44e83a59b hope3 | hoarse, exhausted, disbelieving hope  // estraven: Is that a light? Genry, is that a light?
+40c7f64ff1 weary3 | hoarse, formal plea at the end of one's strength  // estraven: Grant us shelter in this Domain. Our road lay across the Gob
+c089ebf2f3 surprise3 loud | astonished, bustling hospitality  // cook2: Over the Ice? In winter? Sit, sit! Bring hot food for them b
+99c8ea4999 weary3 | faint, selfless concern  // estraven: Will someone see to my friend?
+ec7ff39865 tender2 | overwhelmed gratitude  // genly: I had forgotten there were other faces in the world. They ga
+92bebca37d warm1 | tactful, kindly  // cook2: Say no more, if you'd rather not.
+12029865b4 curious2 | frank, friendly curiosity  // cook2: Why would anyone choose to winter on the Gobrin?
+db389d6376 wry1 | courteous, candid refusal  // estraven: Silence isn't my first choice, but it suits me better than a
+87fc834816 wry1 | thin excuse  // estraven: We were hunting pesthry and lost our way.
+458c83fe22 warm2 | knowing, kindly hint  // cook2: Honourable folk get outlawed, and their shadows are none the
+ac2f66458e calm1 | careful, veiled reply  // estraven: Karhide banishes some. Orgoreyn banishes others.
+7fea5729c3 warm2 | hearty reassurance  // cook2: And the king shortens no one's shadow. Eat up.
+a2196c50a9 solemn2 | blunt confession  // estraven: I am Estraven, banished by the king.
+7dbe119e15 resolve3 | fierce loyalty  // genly: Argaven must lift your banishment before Karhide joins the E
+da4b2a05e9 tender2 | grateful, gently declining  // estraven: Thank you, Genry. But I have been an exile for twenty years.
+d0a1972e86 sad2 | hollow melancholy  // genly: Nine easy days from hearth to hearth were the bleakest of th
+e66bd0935b fear2 | shocked, frightened recognition  // thessicher: Therem? Is it really you? You shouldn't be here.
+31b3a2304a warm2 | reassuring warmth  // estraven: I come as a friend, Thessicher, not to collect a debt.
+68c01676e5 nervous2 | anxious, fumbling hospitality  // thessicher: Stay with me, then. No, better, I'll find you a hiding place
+8adf6b3fee tender2 | mild, aching longing  // estraven: I would rather stay in Karhide, if it can be managed.
+40c72a9da7 warm1 | friendly appraisal  // trader: A fine stove, well used. I'll give you a fair price for it.
+35f8a2aa28 sad2 | quiet pang of loss  // genly: It had carried us across the Ice. Now it would buy ten minut
+6820700187 think2 soft | hushed acceptance  // genly: There was no answer. The relay only passed the call on. I ha
+04662d0072 urgent3 | urgent, commanding  // estraven: Thessicher called them at dawn. Tibe must have set a price o
+545cec6ef5 resolve3 | stubborn loyalty  // genly: I'm coming with you to the border.
+fbfb3b9076 sad2 | sorrowful, forgiving regret  // estraven: I asked too much of a small spirit and strained it past brea
+d22ca133d9 urgent2 | urgent alarm  // genly: Guards on this side! We have to wait for dark.
+78f797efa8 sad2 soft | hushed, desolate tenderness  // genly: We lay all day hidden under the hemmens, pressed together fo
+04a04e48bc fear3 shout | urgent, frightened plea  // genly: Therem, wait! Wait for me!
+43239ef4c4 grief3 | devastated, holding back tears  // genly: Estraven went down the slope in one long swift curve, straig
+9f80edac30 awe2 soft | faint, dying breath of recognition  // estraven: Arek!
+32fc631412 grief3 slow | heartbroken, voice breaking  // genly: I held my friend in the snow until the end. Then they took m
+
+# ---- chapter 20
+212cc0ca9b grief2 | hollow, exhausted grief  // genly: Somewhere in the journal Therem wondered why I was ashamed t
+ba5c83d374 tender2 soft | soothing, gentle  // healer: You have spent everything. Lie still, like the rivers frozen
+bde85ad60b grief3 | anguished, grieving  // genly: Why did they shoot? Why is my friend dead?
+fdab9566ec tender1 | quiet reassurance  // healer: Many of us never believed the charges against Harth rem ir E
+a564e5de63 resolve2 | grieving resolve  // genly: Back in Erhenrang I knew my task. My friend was dead, so I m
+41c3c4a727 sad2 | desolate  // genly: The bare tree over the frozen pool. The house still empty.
+6539fafba8 warm2 | warm, gentle welcome  // faxe: Genry. My friend. Welcome back.
+425db50207 surprise2 | surprised recognition  // genly: Faxe? You wear the silver chain now.
+8f5af6bc59 curious1 | modest, then curious  // faxe: The times called for it. Is it true a greater ship is coming
+f9f6fe61ea bitter2 | bitter grief  // genly: Estraven spent six months arranging my first audience. Arran
+01c664a618 weary2 | tired, brittle hauteur  // argaven: So your ship will land, Mr. Ai. I am no longer afraid of you
+9b41582751 annoy2 | sharp warning  // argaven: Don't trifle with me now, Mr. Ai.
+11f284789e anger3 | sharp, wounded demand  // argaven: Why in all hell did Estraven cheat me?
+cad2f10dfb solemn2 | grave, candid  // genly: Estraven kept you from cheating yourself, and brought me bac
+3338ecbe30 cold2 | cold disavowal  // genly: I can't answer for a traitor's motives, my lord.
+c5f1471725 anger2 | sharp accusation  // argaven: Plotting with the Orgota Open Traders. You tell me that was
+8fdabf1c00 resolve3 | passionate, ringing defence  // genly: It was not. Estraven loved Karhide dearly but served neither
+3b690468d8 awe1 | taken aback, musing  // argaven: Humankind. You say that so easily.
+caecd731aa calm1 | bland evasion  // genly: Whoever joins first matters little in the end.
+5e963d211c cold2 | suspicious  // argaven: Why call your ship before telling me you had returned?
+7ab9d60ac6 anger2 | cold, controlled fury  // genly: To force your hand. A message to you would have reached Tibe
+065219eac7 weary1 | grudging concession  // argaven: Well. It was not wrong.
+2560866022 sad1 | unexpectedly subdued  // argaven: How was that crossing of the Ice?
+76c84a7c31 sad2 | heavy, understated  // genly: Hard, my lord. Very hard.
+c66ecc792f sad2 | stiff, sincere regret  // argaven: Estraven was tough as iron, and never lost patience. I am so
+ea3215ee80 warm1 | hollow flattery  // genly: A triumph for your reign, my lord.
+c05d25da02 plead2 | urgent appeal  // genly: Will you revoke the order of exile and clear that name?
+ba2caa3e69 cold2 | curt refusal  // argaven: Not yet. Don't rush it.
+df8ab8557b guilt2 | bitter self-reproach  // genly: Even I gave that up. I could not throw away what Therem died
+a8f3e30b20 calm2 | composed and warm  // heohhew: Genly, we have your beacon. Beginning descent.
+36d285683b awe2 soft | hushed anticipation  // genly: At twilight we watched a single star come down.
+8121c7d075 awe3 | majestic wonder  // genly: She came down in thunder and steam and stood on the freezing
+02e8fec07d awe2 | reverent wonder  // faxe: To have seen this makes a life worthwhile.
+a5107e16d7 warm2 | formal, gracious greeting  // heohhew: I have come in friendship.
+fb65418609 surprise2 | shocked, affectionate concern  // heohhew: Genly! Oh, Genly. I didn't recognise you.
+c6c396e712 weary2 | estranged, disoriented  // genly: They all looked strange to me now, my own people. Their voic
+a6522e06bc think1 | quiet departure  // genly: Late that spring I left my embassy and went east, alone, int
+1818294a71 calm2 | peaceful acceptance  // genly: Crags and green hills, great rivers, lonely houses. I no lon
+8bdccdb7ae awe2 | moved recognition  // genly: Icefoot Lake. And high beyond it, that white glare in the sk
+28fc46a229 solemn2 | formal, heavy-hearted  // genly: Will this Domain take in a traveller? Therem of Estre was my
+9396c7f7cb cold2 | stern, appraising  // esvans: You are the Envoy, Genry Ai?
+83b96b98ae sad2 | restrained sorrow  // genly: I am. I was with Therem through those last months, and at th
+6230125e0f sad2 | desolate disappointment  // genly: I looked for my friend in that worn old face and found nothi
+01da8f6b4a anger3 | fierce, youthful indignation  // sorve: In Erhenrang they still call Therem a traitor!
+d36ac20694 calm1 | stern introduction  // esvans: This is Sorve Harth, heir of Estre. Therem's child.
+fb64c2cd21 resolve2 | indignant loyalty  // genly: Argaven will withdraw the charge. Therem betrayed no one. Wh
+7f2cb39584 solemn3 slow | immovable gravity  // esvans: It matters.
+7c95ed6489 excite2 | eager, urgent  // sorve: You crossed the Gobrin together, the two of you?
+993bd6718e warm1 | gruff, softening request  // esvans: I should like to hear that story, my Lord Envoy.
+ceb72c76b6 hope2 | earnest, wondering eagerness  // sorve: Tell us about the end. And tell us of those far worlds, and
+036d31a093 tender2 slow | warm, closing farewell to the listener  // genly: And so I began, as I began with you. The story is not all mi

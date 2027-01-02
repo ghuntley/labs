@@ -4,7 +4,7 @@ import { Post } from './post.js';
 import { unpack } from '../../core/relief.js';
 
 const base = new URL('../../assets/', import.meta.url);
-const REV = '5e6bf82e'; // set by tests/foundation/stamp.mjs
+const REV = '922339bd'; // set by tests/foundation/stamp.mjs
 export const assetUrl = name => new URL(`${name}?v=${REV}`, base).href;
 
 // pom/self: steps of the parallax march and of its self-shadow. tex: texels per material layer.

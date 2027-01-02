@@ -3,6 +3,7 @@ import * as THREE from './three.js';
 import { TEX, U } from './mats.js';
 import { rng } from '../../core/util.js';
 import { NOREFL } from './renderer.js';
+import { Trail } from './trail.js';
 
 const VERT = `
 attribute vec3 iPos; attribute vec4 iCol; attribute vec4 iDat; attribute vec3 iVel;
@@ -178,35 +179,9 @@ export class Fx {
     }
     for (const l of this.lights) { l.t += dt; l.p = l.p0 * Math.max(0, 1 - l.t / l.life) ** 2; }
     this.lights = this.lights.filter(l => l.t < l.life);
-    for (const t of this.trails) t.update(dt);
   }
   dispose() { for (const t of this.trails) { t.mesh.removeFromParent(); t.mesh.geometry.dispose(); t.mesh.material.dispose(); } this.trails = []; }
 }
 const DECAL_G = new THREE.PlaneGeometry(2, 2);
 const BEAM_G = new THREE.CylinderGeometry(1, 1, 1, 10, 1, true).translate(0, 0.5, 0);
 const _d = new THREE.Vector3(), _up = new THREE.Vector3(0, 1, 0);
-
-class Trail {
-  constructor(col, n = 16) {
-    this.n = n; this.pts = []; this.life = 0.16;
-    const g = new THREE.BufferGeometry(); this.pos = new Float32Array(n * 6); this.al = new Float32Array(n * 2);
-    g.setAttribute('position', new THREE.BufferAttribute(this.pos, 3)); g.setAttribute('al', new THREE.BufferAttribute(this.al, 1));
-    const idx = []; for (let i = 0; i < n - 1; i++) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } g.setIndex(idx);
-    this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { uC: { value: new THREE.Color(col).multiplyScalar(2.5) } },
-      vertexShader: 'attribute float al; varying float vA; void main(){ vA = al; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-      fragmentShader: 'uniform vec3 uC; varying float vA; void main(){ gl_FragColor = vec4(uC * vA, 1.); }' }));
-    this.mesh.frustumCulled = false; this.mesh.renderOrder = 6;
-  }
-  reset() { this.pts.length = 0; }
-  push(a, b) { this.pts.unshift({ a: a.clone(), b: b.clone(), t: 0 }); if (this.pts.length > this.n) this.pts.pop(); }
-  update(dt) {
-    for (const p of this.pts) p.t += dt;
-    while (this.pts.length && this.pts[this.pts.length - 1].t > this.life) this.pts.pop();
-    this.mesh.visible = this.pts.length > 1; if (!this.mesh.visible) return;
-    for (let i = 0; i < this.n; i++) {
-      const p = this.pts[Math.min(i, this.pts.length - 1)], k = i < this.pts.length ? 1 - p.t / this.life : 0;
-      this.pos.set([p.a.x, p.a.y, p.a.z, p.b.x, p.b.y, p.b.z], i * 6); this.al[i * 2] = 0; this.al[i * 2 + 1] = k * k;
-    }
-    this.mesh.geometry.attributes.position.needsUpdate = this.mesh.geometry.attributes.al.needsUpdate = true;
-  }
-}

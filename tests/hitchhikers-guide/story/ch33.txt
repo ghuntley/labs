@@ -1,0 +1,43 @@
+# 33 | Silence | The shooting stops, and nobody knows why.
+
+== silence | After the barrage
+set compbay after
+music magrathea
+play ford cover crouch
+cast zaphod k2 crouch
+cast trillian k3 crouch
+cast arthur k4 crouch
+cast cop1=cop c1 lie
+cast cop2=cop c2 lie
+talk
+! sfx thud
+0-1 narr:tense/hushed | But the end did not come. The barrage simply stopped, followed by a pair of thuds.
+2-3 arthur:nervous | What happened?
+4 zaphod:breezy | They stopped.
+5 arthur:curious | Why?
+6 zaphod:sarcastic | Dunno. Want to go ask them?
+7 arthur:flat | No.
+8-10 ford:nervous/calling out | Hello?
+11-15 trillian:whisper | Could be a trap.
+zaphod:scorn | They haven't got the brains.
+16-19 ford:resolve/then hopeful | Right. I'll take a look. // [hopeful] Isn't anyone going to say, no, don't, let me go instead?
+~ 20-21 ford:weary | Oh well.
+! pose ford idle
+end
+explore Investigate the silence
+need c1n | Check the first officer
+22-30 narr:grim | The officer lay quite still. He was plainly dead.
+31-33 ford:baffled | Methane breather from Blagulon Kappa. His suit's life support computer just blew. That's supposed to be impossible.
+done
+need c2n | Check the second officer
+34 ford:dread | Same with this one. Both at the same instant.
+done
+then exit | Get out of here
+! follow zaphod trillian arthur
+35-36 zaphod:urgent | Let's blow this joint. Whatever I'm meant to find here, I don't want it.
+! sfx zap
+36 narr:deadpan | He blasted a perfectly harmless accounting computer on the way out.
+37 arthur:surprise | Wait! That's Slartibartfast's aircar.
+38-39 slarti:polite/as if reading a note | This is probably the best button to press.
+done
+end

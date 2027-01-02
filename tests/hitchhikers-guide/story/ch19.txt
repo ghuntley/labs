@@ -1,0 +1,54 @@
+# 19 | Count to Ten | The mice have escaped, and the computer has a new personality.
+
+== mice | The Paranoid Android
+set conservatory landed
+music ship
+play ford stair2
+cast zaphod table2
+cast marvin palm
+talk
+0 ford:disgust1 | Are we bringing the robot?
+1-2 zaphod:breezy | The Paranoid Android? Yeah, we'll take him.
+3 ford:annoyed | What are we meant to do with a manically depressed robot?
+4 marvin:gloom/funereal contempt | You think you have problems. Try being a manically depressed robot. No, don't answer. I'm fifty thousand times cleverer than you and even I don't know.
+! show trillian door
+5-6 trillian:panic | My white mice have escaped!
+7-8 zaphod:scorn | Nuts to your white mice.
+! hide trillian
+9-10 narr:sly | This might have caused more concern had anyone known that humans were only the third most intelligent species on Earth, rather than, as generally assumed, the second.
+end
+
+== hatch | The backup personality
+set bay hatch
+music ship
+play ford h1
+cast zaphod h2
+cast arthur h3
+cast marvin h4
+talk
+11-12 mother:warm/matronly | Good afternoon, boys!
+13-14 zaphod:explain1 | It's the computer. Found an emergency backup personality. Figured it might be an improvement.
+15 mother:tender/fussing | Now, it's your first day on a strange new planet, so wrap up warm, and no playing with nasty bug-eyed monsters.
+16-17 zaphod:sarcastic | Sorry. I think we'd be better off with a slide rule.
+> 18 mother:angry/sharp scolding | Right! Who said that?
+19 zaphod:angry1/restraining himself | Open the exit hatch, please, computer.
+20 mother:firm | Not until whoever said that owns up.
+end
+game rhythm count | Count to ten
+pages 21-27
+cfg {"bpm":70,"beats":14,"mode":"on","label":"Count","lose":"You lost count"}
+tip Count steadily on the beat. Nothing unsettles a computer more.
+cue 0.0 21 narr:wry | Ford began counting to ten, the one sure way to prove one's independence from computers.
+cue 0.3 22-24 mother:firm | I'm waiting. I can wait all day.
+cue 0.5 25 zaphod:menace/slow, deliberate threat | Listen, computer. Open up this second or I'm coming for your memory banks with an axe to do some reprogramming. Clear?
+end
+talk
+26-27 narr:joke | Counting quietly at a computer is roughly like walking up to a person and murmuring, blood, blood, blood.
+28 mother:sad1/quietly wounded | I can see this is a relationship we're all going to have to work at.
+! sfx slide
+! sfx gust
+29 narr:tell | An icy wind tore in, and they stepped out onto the dust of Magrathea.
+30 mother:annoyed/calling after them | It'll all end in tears, I just know it!
+! sfx slam
+31 narr:sly | Minutes later the hatch opened and closed again, answering a command that took the computer completely by surprise.
+end

@@ -192,7 +192,7 @@ async function launch(i, resumed = false) {
     }
     if (!await build(g, id) || id !== runId) return;
   } catch (e) { console.warn(e); if (id === runId) fail('This scene failed to load. Check your connection and try again.'); return; }
-  game = g; bot = AUTO ? new Bot(g, { talkS: QUICK ? 0.02 : 2.5 }) : null; acc = 0;
+  game = g; bot = AUTO ? new Bot(g, QUICK ? { talkS: 0.02, holdS: 30 } : { talkS: 2.5 }) : null; acc = 0;
   g.draw = () => link.live && link.world?.cache > 0 && link.bump('u');
   view.cine = null; view.noMarks = false; view.fade = 1; view.autoYaw = null; view.peers = [];
   hud.reset(g, s.cross ? 'The Gobrin Ice' : `${s.ch.n} · ${s.ch.title}`, s.title);
@@ -346,7 +346,7 @@ function onEvents(g, evs) {
       case 'line': sound.speak(e.l); hud.line(g, e.l, sound.voiced && sound.voices.dur(e.l.id) > 0); break;
       case 'hush': sound.hush(); break;
       case 'bark': sound.speak(e.l); e.voiced = sound.voiced && sound.voices.dur(e.l.id) > 0; break;
-      case 'choice': hud.choose(g); if (!coarse && input.device !== 'keys') $('choices').querySelector('button')?.focus(); break;
+      case 'choice': if (!g.choice) break; hud.choose(g); if (!coarse && input.device !== 'keys') $('choices').querySelector('button')?.focus(); break;
       case 'insight': if (g.choice) hud.choose(g); break;
       case 'note': { const n = NOTES.get(e.id); if (n) hud.toast(n.title); break; }
       case 'layout': {
@@ -372,27 +372,35 @@ function onEvents(g, evs) {
 // ---------------------------------------------------------------- loop
 function adapt(raw) {
   if (prefs.quality !== 'auto' || params.has('q')) return;
-  perf.t += raw; perf.n++; if (perf.t < 3) return;
-  const fps = perf.n / perf.t, R = view.R; perf.t = perf.n = 0;
+  perf.t += raw; perf.n++; perf.even = (perf.even || 0) + (Math.abs(raw - 1 / 30) < 0.004 ? 1 : 0); if (perf.t < 3) return;
+  const fps = perf.n / perf.t, R = view.R, even = perf.even / perf.n; perf.t = perf.n = perf.even = 0;
+  // Battery savers hold the browser to a steady 30 frames a second; drawing fewer pixels buys nothing there.
+  if (coarse && even > 0.9 && fps > 28) perf.capped = true; else if (fps > 40) perf.capped = false;
+  const low = perf.capped ? 26 : 38, high = perf.capped ? 29 : 56;
   let d = R.dyn;
-  if (fps < 38 && d > 0.6) { d = Math.max(0.6, d - 0.1); perf.good = 0; }
+  if (fps < low && d > 0.6) { d = Math.max(0.6, d - 0.1); perf.good = 0; }
   else if (fps < 24 && d <= 0.6 && raw < 0.5 && ++perf.slow > 2 && LEVELS.indexOf(R.level) > 1) {
     // still struggling at the lowest resolution: drop a level for this visit
     perf.slow = 0; perf.cap = LEVELS[LEVELS.indexOf(R.level) - 1]; view.setQuality(perf.cap); $('scene').dataset.quality = perf.cap; return;
   }
-  else if (fps > 56 && d < 1 && ++perf.good > 3) { d = Math.min(1, d + 0.05); perf.good = 0; }
+  else if (fps > high && d < 1 && ++perf.good > 3) { d = Math.min(1, d + 0.05); perf.good = 0; }
   if (fps >= 24) perf.slow = 0;
   if (d !== R.dyn) { R.dyn = d; R.resize(view.w, view.h, devicePixelRatio); }
 }
 function readInput(g, h) {
   if (bot) { const inp = bot.think(h); view.autoYaw = !g.mode && g.p.speed > 1 ? g.p.yaw : null; return inp; }
-  if (g.talk || g.choice || result) return NO_INPUT;
+  if (g.talk || g.choice || result) { g.going = false; return NO_INPUT; }
   const inp = input.read(view.yaw);
+  // on touch the action button walks to the marked place when none is at hand
+  if (inp.actP && input.device === 'touch' && g.kind === 'explore' && !g.near && hud.aimAt) {
+    inp.actP = inp.act = false; goto = goto ? null : { sp: hud.aimAt, b: new Bot(g) };
+  }
   if (goto) {
     // walking to a tapped marker
     if (inp.mx || inp.mz || g.kind !== 'explore' || goto.sp.done) goto = null;
     else if (goto.b.toward(inp, goto.sp, h, 1.8)) { const sp = goto.sp; goto = null; g.visit(sp); return NO_INPUT; }
   }
+  g.going = !!goto;
   view.autoYaw = goto && g.p.speed > 1 ? g.p.yaw : null;
   return inp;
 }
@@ -510,8 +518,8 @@ function buildOpts() {
 function buildHelp() {
   const k = a => prefs.keys[a].map(keyName).join(' / ');
   const rows = [['', 'Keyboard and mouse', 'Touch', 'Gamepad'], ['Move', ['up', 'left', 'down', 'right'].map(a => keyName(prefs.keys[a][0])).join(' '), 'Left thumb', 'Left stick'], ['Look', `Drag, ${k('lookL')} ${k('lookR')}`, 'Drag right side', 'Right stick'],
-    ['Interact, eat, call out', k('use'), 'Tap prompt or top button', 'X'], ['Heave, strike, hold', `${k('act')} / click`, 'Large button', 'A'], ['Brace, dodge, crouch, hurry', k('alt'), 'Side button', 'B'],
-    ['Continue dialogue', 'Space / Enter / click', 'Tap', 'A'], ['Skip dialogue', 'X', 'Skip', 'Y'], ['Choose an answer', '1 2 3', 'Tap', 'D-pad, A'], ['Read them', 'I', 'Read them', 'Y'],
+    ['Interact, eat, call out', k('use'), 'Tap prompt or top button', 'X'], ['Heave, strike, hold', `${k('act')} / click`, 'Large button', 'A'], ['Brace, dodge, crouch, hurry', k('alt'), 'Side button (tap to crouch); push the stick far to hurry', 'B'],
+    ['Continue dialogue', 'Space / Enter / click', 'Tap anywhere', 'A'], ['Skip dialogue', 'X', 'Skip', 'Y'], ['Choose an answer', '1 2 3', 'Tap', 'D-pad, A'], ['Read them', 'I', 'Read them', 'Y'],
     ['Share warmth', k('share'), 'Share warmth', 'Y'], ['Field notes', k('journal'), 'Book icon', 'Back'], ['Pause', k('pause'), 'Pause icon', 'Start']];
   $('helptable').replaceChildren(...rows.map((r, i) => { const tr = el('tr'); tr.append(...r.map(c => el(i ? 'td' : 'th', '', c))); return tr; }));
 }
@@ -590,6 +598,9 @@ function bindUi() {
   hud.onGo = sp => { if (screen === 'play' && game?.kind === 'explore') goto = { sp, b: new Bot(game) }; };
   bindRite();
   input.onMenu = menu; input.onDevice = () => syncInput();
+  input.anywhere = () => game?.mode?.kind === 'hold' || game?.mode?.kind === 'beat';
+  input.gentle = () => game?.mode?.k === 'trek' && !game.mode.s.chase;
+  sound.onWake = () => { if (screen === 'play' && game?.talk && game.talk.t < game.talk.dur && !sound.say && !sound.pending) { game.talk.t = 0; game.talk.dur = game.dur(game.talk.l); sound.speak(game.talk.l); } };
   const suspend = () => { autosave(); input.clear(); if (!AUTO) pause(); else link.leave(); };
   addEventListener('pagehide', suspend);
   document.addEventListener('visibilitychange', () => { if (document.hidden) suspend(); else { last = performance.now(); if (AUTO && game && prefs.live && screen === 'play') link.attach(game, cur.i); } });
@@ -610,7 +621,7 @@ async function boot() {
     view.lean = !TRAILER && (coarse || navigator.maxTouchPoints > 1 || params.has('lean'));
   } catch (e) { console.warn(e); return fail('The game failed to load. Check your connection and try again.'); }
   $('scene').dataset.quality = view.R.level;
-  $('scene').addEventListener('webglcontextlost', e => { e.preventDefault(); fail('The graphics context was lost. Reload to continue; your progress is saved.'); });
+  $('scene').addEventListener('webglcontextlost', e => { e.preventDefault(); autosave(); fail('The graphics context was lost. Reload to continue; your progress is saved.'); });
   hud = new Hud(view, prefs); input = new Input($('scene'), prefs); input.bindTouch($('touch'));
   sound = new Sound(prefs); link = new Link(net);
   view.voice = () => sound.level();

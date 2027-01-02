@@ -1,0 +1,90 @@
+# 9 | Reunion | Part Three · Adjustments
+@about Six years apart, and one weekend to begin again.
+
+## The front door | set=flat look=day music=home at=start
+@cast wynoah door
+N wry: I hadn't opened my front door in so long that it was stuck.
+wynoah wry: Wynoah Johnson, Helping Hands. Somebody's been camping in your hallway. You didn't notice?
+davy shy: I don't usually come in that way.
+wynoah warm: Books collect dust, you know. We'll have this place shining.
+N think: They were the first people ever to set foot in my apartment. Books were easier company.
+>use at=office2 | Pay a visit to the telemarketers
+<
+N joke: That night their own machines called every one of their employees. Over and over.
+
+## Downstairs | set=flat look=night music=tense at=start
+N tense: Eleven o'clock. Mister Washburn was hurting his wife again. This time I didn't call anyone.
+>use at=down | Pound on the door downstairs
+<
+davy command: Stop it! Leave her alone!
+@cast wash down2
+wash angry: What do you want?
+N fear: He had a gun in his hand.
+>take who=wash to=meadow heavy=1 | Get behind him and take him far away
+<
+N weary (winded): We landed in a sandbox in Central Park. He was heavy.
+
+## A way out | set=flat look=night music=sad at=down
+@cast mrsw down3 sit
+mrsw weary: No ambulance. Please. My purse. There's an address for a shelter in it.
+>gather items=purse,album,book | Help her pack
+@0.6 N kind: A photo album, some savings hidden in a book. I slipped two thousand dollars into her purse.
+<
+>go at=curb | Help her down to the cab
+<
+N hope: I watched the cab until its lights disappeared.
+
+## Stepping stones | set=peak look=dusk music=wonder at=start
+N think: To keep from going stir crazy, I flew to New Mexico and rode the tramway up the Sandia Mountains.
+>climb n=3 | Climb in stages so your ears can adjust
+@0.5 N wry: Jump too high at once and your ears pay for it. I needed a stop halfway.
+<
+= The seventh rule | Air pressure changes with height. Davy breaks a big climb into stages.
+N awe: The city lights lay below like fallen stars. It was too big a thing to look at alone.
+
+## Arrivals | set=airport look=day music=home at=start
+N nervous: Her flight was twenty minutes late. I smelled those roses so often they started to seem rotten.
+@cast mom gate
+N confused: Short white hair. Thinner. A different face. For a second I wasn't sure.
+>go at=gate | Go to her
+<
+davy shy: Welcome to New York.
+mom joy (tearful): Look at you. You've grown so much.
+N hope: That voice hadn't changed at all.
+@cast adams curb
+adams warm: Allow me, ma'am.
+mom surprise: A limousine?
+davy joke: I believe that's what they're called.
+
+## Amends | set=flat look=dusk music=sad at=chair pose=sit
+@cast mom couch sit
+mom warm: I see you cleaned your room. And you're still reading.
+davy think: Books kept me sane. They proved the rest of the world wasn't like our house.
+mom grave: Davy, I need to make amends. Please let me finish.
+mom grief: I left you with him. I stood by when he was cruel to you. I should have protected you, and I didn't.
+davy plead: Mom, it wasn't your fault. He drove you away.
+mom sad: Part of it is mine to carry. One day you may be angry with me, and you'll have the right.
+N sad: I didn't want to hear it. I held on to her anyway.
+
+## One weekend | set=museum look=day music=home at=start
+@cast mom near follow
+N warm: Dinner in the Village, a Broadway show, and Impressionist paintings on Sunday morning.
+>gather items=p1,p2,p3 | See the paintings with Mom
+@0.4 mom joke: Do they train people to be this rude in New York?
+@0.7 davy joke: I'm a friendly New Yorker.
+@0.8 mom joke: You're an import, sweetheart.
+<
+N think: I wondered if there was a support group for people like me. Hello, my name is David, and I teleport.
+
+## Departures | set=airport look=day music=sad at=start
+@cast mom near
+mom kind: I wish you'd talk to someone. A counselor. You can't outrun what happened to you.
+davy cross: I'm not crazy, Mom.
+mom kind: I never said you were. Some things you have to face.
+davy flat: I'll think about it. Tell me about your trip.
+mom warm: London, Paris, Rome, Athens, Istanbul. And I always insist on an aisle seat.
+davy hope: Next time I'll come with you. I'll visit California when you're back.
+N hope: For one moment, I had a mother again.
+@do hide mom
+@cast adams curb
+davy wry: Thanks, Mister Adams. The ball's over. I'll find my own way home.

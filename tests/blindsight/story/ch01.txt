@@ -1,0 +1,202 @@
+# 1 | Half a Mind | A boy learns to watch. Thirty years on, he wakes five years late and half a light-year from home.
+
+== yard | The playground
+set yard
+music memory
+play gate
+cast kpag kpag fight brace
+cast bully bully b1
+cast b2 bully2 b2
+cast b3 bully3 b3
+cast b4 bully2 b4
+opt {"eye":1.15}
+file 13 | Robert Paglino | Unoptimized genome. Parents held that improving on God's work was a sin. Nearsighted, acne-prone, later susceptible to narcotics. Only friend of Siri Keeton at age eight.
+file 14-17 | Radical hemispherectomy | Half of the patient's brain removed to stop intractable epilepsy. The surviving hemisphere took over both workloads. Subject reports that empathy did not survive the procedure and had to be rebuilt by observation.
+talk
+13 n:solemn/quiet, reflective opening, measured and intimate | It didn't begin with the Fireflies or Rorschach. That's how it ended. For me it began with Robert Paglino.
+13 n:dry/dry recollection with a trace of fondness | We were eight, both outcasts. His parents refused to fix his genes. Mine had let surgeons fix my brain.
+end
+explore Find out what's happening in the playground
+go near | Approach the crowd
+13 bully:scorn/jeering, cruel schoolyard taunt | Get up, mongrel! Come on, polly, hit me back!
+! act bully punch
+14 n:cold/detached, clinical observation | Six of them, and Pag in the middle. I could read him more easily than I could read myself.
+done
+end
+game read pag | Read Pag's topology
+pages 14
+cfg {"who":["kpag"],"tells":3}
+tip Catch each tell as it surfaces, then choose what it means.
+words Hands half raised | Shoulders curled inward | Eyes on the ground
+ask ? | Why does Pag hesitate to lift his arms? | He fears they'll take it as defiance | He's waiting for a chance to strike | He wants the others to laugh
+end
+talk
+14 n:hollow/flat and puzzled, searching for a feeling that isn't there | I knew I should help. I didn't want to. That part of me had been cut out with the bad wiring.
+14-15 n:dry/wry, almost amused at his own reasoning | What moved me was a thousand stories about defending the underdog. So I followed the script.
+end
+explore Do what the stories say
+need rock | Pick up a rock
+! sfx pickup
+done
+then b2 | Step in
+! sfx thud
+! fx jolt
+! pose b2 lie
+! pose b3 lie
+! move b4 away run
+15 bully:panic/shouting in terror while running away | You're dead! You hear me? You're a zombie!
+! hide bully
+! hide b4
+done
+end
+talk
+15 n:dry/dry irony, a long look back | It took me thirty years to appreciate the irony.
+! pose kpag idle
+! act kpag stagger
+15 kpag:panic/breathless and horrified, stammering | Oh no. Oh no, no, no. What did you do?
+15 ksiri:cold/calm and blank, reciting a learned phrase | Are you okay?
+15 kpag:fear/shaky, backing away | Look at them! We're in so much trouble.
+15 ksiri:cold/matter-of-fact | They started it.
+16 kpag:confused/quiet disbelief, then@Before dawning fear | You never would've done that. Before the operation.
+16 ksiri:cross/a sudden cold flash of anger | I said they started it.
+16 kpag:panic/shrieking, scrambling back | Stop! Put it down!
+! move kpag back
+end
+game hold fists | Unclench your hands
+pages 16
+cfg {"time":7,"zone":0.32,"drift":0.6,"label":"Let go"}
+tip Hold to steady yourself. Release to let the tension fall.
+cue 0.2 16 n:confused/slow, uneasy recollection | My fists were up. I didn't remember raising them. It took a long time to make them open.
+end
+talk
+! sfx thud
+16 ksiri:confused/genuinely baffled, small voice | I was helping you.
+16 kpag:fear/frightened but insistent, struggling for words | You're different now. They took out your brain.
+16 ksiri:cross/impatient correction | Only half. Because of the epilepsy.
+16 kpag:grief/tearful, voice cracking | That half was you! Your parents might as well have killed you.
+16 ksiri:cold/suddenly very quiet | They saved my life.
+16 kpag:sad/hushed and heartbroken, from a distance | I think Siri died. I think you're somebody else who grew out of what was left.
+17 n:dry/dry and brisk | Helen agreed I'd come home a different person. The dust settled, and Pag and I stayed friends.
+17-18 n:solemn/reflective, gathering weight | I grew up watching, learning the algorithms, copying the right moves. An alien among my own kind.
+18 n:dread/low and ominous, with a faint edge of irony | It turned out to be useful when the real aliens arrived.
+! fade
+end
+
+== crypt | Resurrection
+set theseus wake
+music void
+play pod1
+cast ike ike pod2
+cast susan susan pod3 curl
+cast bates bates pod4
+file 21-22 | Undead metabolism | Genes recovered from extinct Homo sapiens vampiris let a human body shut down for long voyages. Revival is agonizing. Nerve blocks interfere with reactivation, so none are given.
+file 22 | Telemetry | Position: high above the ecliptic, deep in the Oort cloud. Time elapsed: 1,800 days. Original destination: the Kuiper Belt.
+file 25-26 | Course log | Fifteen AU out, Theseus broke north in a three-g burn and spent 140 days of fuel in hours. The Icarus stream carries only the quantum specifications of antimatter. Communications logs: sealed.
+talk
+! fx dark 1
+21 n:eerie/intimate and hypnotic, close to the ear | Imagine you are Siri Keeton.
+! sfx gasp
+21 n:weary/strained, describing pain with clinical care | You wake in agony. Blood like syrup forces through withered veins, and your ribs crack.
+21-22 n:dry/dry aside | Vampires did this routinely. Some of their genes are in you now. Nobody gets past Jupiter without becoming part vampire.
+end
+game hold revive | Force your body back to life
+pages 21-22
+cfg {"time":9,"zone":0.3,"drift":0.8,"label":"Breathe","look":"revive"}
+tip Hold to draw breath, release to let it go. Keep inside the band.
+cue 0.3 22 n:sad/a flicker of grief, quickly shut away | You wonder if this is how it felt for Chelsea, at the end. You push the thought away.
+end
+talk
+! fx dark 0
+! sfx hiss
+22 n:surprise/disbelief creeping in | The logs put you deep in the Oort cloud. You've overslept by nearly five years.
+23 siri:weary/hoarse, barely a whisper | What happened?
+23 ike:bitter/rasping through a stiff jaw | Suckered.
+! fade
+23 n:dry/wry and weary | Five part-time corpses crawled out of their coffins, lost and helpless.
+23 ike:tease/weak but cheeky, a crooked grin | Morning, commissar.
+end
+explore Check on the crew
+read ike | Read Isaac Szpindel
+24 n:think/observant, precise | Watch motion, not flesh. Every tic is data. The corner of Szpindel's smile shouted distrust of Amanda Bates.
+done
+read susan | Read Susan James
+24 n:curious/intrigued | Susan James murmured to herselves. Her personalities split and merged in a single blink.
+done
+see bates | Amanda Bates
+23 n:dry/grudging respect | Only Major Bates was already exercising, bouncing a ball she couldn't yet catch.
+! sfx bounce
+done
+then pod5 | The empty coffin
+24 susan:weary/croaking, coughing | {cough} Where is he?
+24 ike:joke/raspy gallows humor | Gone to the fab plant, eh? Getting the ship to make him some dirt to sleep in.
+24 bates:firm/dry, breathy and clipped | Probably talking to the Captain.
+24-25 n:sly/suspicious, private | If Sarasti was hiding, maybe he was hiding from me.
+25 n:dread/low and measured | Something had thrown Theseus off course. The comm logs were sealed.
+26 n:solemn/hushed | The ship's mind never answered us. It spoke only to Sarasti, and he called it Captain.
+done
+end
+
+== tour | A walk through Theseus
+set theseus
+music ship
+play fabP
+cast sarasti sarasti tentSarasti
+cast ike ike deck1
+file 26-27 | Theseus: drive | Rampscoop ring, a city-sized antenna catching the Icarus stream, and a telematter reactor burning three hundred times hotter than the sun. The fabrication plant can build anything from cutlery to cockpits.
+file 27-30 | Theseus: layout | Bow to stern: observation dome, bridge, crypt, forward airlock, the sixteen-meter drum with its independent BioMed ring, the extensible spine, shuttle tubes for Scylla and Charybdis, and Fab.
+talk
+26 n:weary/aching but recovering | I pitched my tent as far aft as I could and went for a walk.
+end
+explore Walk the length of Theseus
+need hatch | The sealed stern hatch
+27 n:wonder/quiet awe beneath the detachment | Behind that hatch, hydrogen and information burned hotter than the sun. Magic to anyone but Sarasti.
+done
+see fab | The fabrication plant
+27 n:dry/dry speculation | Fab could build another ship. They swore it couldn't build another crew.
+done
+see scylla | Shuttle tubes
+28 n:think/brief and informative | Scylla on one side, Charybdis on the other. Our two shuttles.
+done
+then spineM | Head forward along the spine
+! put siri spineM
+28 n:dread/hushed, instinctive unease | Jukka Sarasti climbed out of his tent like a long white spider.
+done
+end
+game read sarasti | Read the vampire
+pages 28-29
+cfg {"who":["sarasti"],"tells":3,"hard":1}
+tip Vampire topology is harder to hold. Catch the tells quickly.
+words No trace of remorse | Joints held like a mantis | Visor turned away
+ask ? | What does this topology say? | Predator | Murderer | Commander
+end
+talk
+29 n:sly/private speculation, wary | If he had ever given in to it, only he and Mission Control knew.
+29 n:dread/barely above a whisper | He paid me no attention. For a moment I thought his breath smelled of raw meat.
+! hide sarasti
+end
+explore Continue toward the bow
+go axis | Enter the drum
+29 n:wonder/mild wonder, observant | A drum sixteen meters across. From the twitch of Szpindel's fingers I knew his favorite color was green.
+done
+then backups | Pass through the crypt
+30 n:dry/dry and a little grim | We were so irreplaceable we'd come with replacements. No spare for Sarasti.
+done
+see bridge | The bridge
+30 n:dry/dismissive | A bridge nobody expected to use.
+done
+then dome | Enter the observation dome
+! fx dark 0.7
+30 n:solemn/hushed in the dark | The shielding was shut like eyelids. Loose buckles chimed in the draft.
+done
+end
+explore Open the dome
+need pad | Retract the shielding
+! fx dark 0
+! fx dome
+! sfx dome
+! music cosmos
+31 n:wonder/breathless awe, slowly opening up | Stars everywhere. So many I couldn't see how the sky stayed black. Stars, and nothing else.
+31 n:dry/self-mocking | What had I expected? An alien mothership off the bow?
+31 n:sad/quiet and lonely | The others were essential anywhere. My value faded with distance, and we were half a light-year from home.
+done
+end

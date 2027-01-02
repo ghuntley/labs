@@ -1,0 +1,186 @@
+# 19 | Conapt 3967-C | Let a spider go, then climb the dark stairs as the hunter.
+
+@set conapt home2 isidore | Isidore's apartment · Lights out | kit=none look=blackout music=tense
++ pris@p4 roy@r1 irmgard@p5
+irmgard.whisper(harsh, frantic whisper): When he knocks, you answer. Show your papers. Say you live alone.
+pris.whisper(desperate whisper): Don't let him in. Whatever you do, don't let him in.
+roy.whisper(breathing hard): Go outside and look.
+>go garden | Slip outside with the spider
+~isidore~.calm: The air is clearer out here. I know every crack in this path.
+>use weeds | Set the spider free in the weeds
+!fx torch
+!put rick g2
+rick.guarded: What are you doing out here?
+isidore.calm: Letting a spider go.
+rick.curious: That's worth a hundred dollars in the catalogue. Why not keep it?
+isidore.sad: She'd only hurt it again.
+rick.firm: Rick Deckard, San Francisco police. Which floor are they on? There are a thousand apartments up there.
+isidore.defiant(quiet courage): If you kill them, you'll never fuse with Mercer again. I won't tell you.
+rick.weary: Good night, then.
+
+@set conapt:hunt lobby rick | Conapt 3967-C · Ground floor | kit=full look=blackout music=action
+rick~.think: He knew what they were, and he protects them anyway. I've never once found a wild creature of my own.
+>task scan 1 @scan1 | Sweep for brain waves with the detector
+rick~.tense: Faint. Somewhere above.
+!sfx alarm
+n.tense: Baty had not spent the evening idle. In the dead apartments, old machines stirred awake.
+>fight drone*4 rusher*2 @ground | Break through Baty's first line
+~roy^.menace(over hidden speakers): Welcome, Mister Deckard. We've been expecting you.
+>go landing | Climb to the next floor
+>fight fighter*2 drone*3 gunner*2 @mid | Fight across the middle floor
+~rick.command: Come out and face me yourself, Baty!
+~roy^.joke(dark laughter): {laugh} All in good time!
+>go upper | Climb toward the signal
+!put mercer shadow
+rick.urgent: Don't move or I'll retire you!
+mercer.calm: I am not an android. I am here for Mister Isidore's sake.
+rick.worry: He says this puts me outside Mercerism.
+mercer.grave: He spoke only for himself. Look back down the stairwell. The hardest of the three is coming up after you.
+mercer.urgent(sudden fierce urgency)!: Quickly, Mister Deckard! On the stairs!
+!hide mercer
+!put pris=rachael below
+rick.shock(lowering his guard): Rachael? Did you follow me? Go back to Seattle!
+pris.sly(softly, imitating): It's me, Rick. After everything I told you tonight.
+rick~.shock: The same eyes. But that isn't her.
+!hide pris
+>fight pris | Stop Pris Stratton on the stairs
+~pris.anger: You can't do it! Look at me!
+!bounty 1000
+rick.resolve(breathless): It's done. The one I thought I couldn't. Mercer saved my life.
+>use door | Find the right door and knock
+!sfx knock
+roy^.guarded(through the door): Who's there?
+rick.nervous(imitating Isidore's stammer): It's M-Mister Isidore. Let me in. I look after you.
+irmgard^.firm(through the door): We're not opening up.
+rick.nervous(stammering on purpose): I d-drive the truck for Mister Sloat. Please open the d-door.
+!open door
+!put irmgard p5
+!put roy r1
+irmgard.firm: You're required to test us.
+!sfx laser
+rick.cold: Too late for that. You fired first.
+!leave roy bedroom
+rick~.tense: He's drawing me in, so she can shoot me in the back.
+rick.pity(quietly): I'm sorry, Mrs. Baty.
+!hide irmgard
+>fight irmgard @home | Retire Irmgard Baty
+!bounty 1000
+roy.grief(a howl of anguish)!: Irmgard! No!
+rick.sad(grim): So you loved her.
+>fight roy @home | Retire Roy Baty
+~roy.anger: You'll die in this tomb with us!
+~rick.resolve: It's over, Baty!
+!bounty 1000
+!kit none
+rick.weary(hollow exhaustion): Six in one day. Almost a record. Now I can go home.
+!put isidore door3
+rick.pity: Better not look.
+isidore.grief(weeping): I saw her on the stairs.
+>use phone | Call it in
+
+# 20 | What Rachael Took | Come home to an empty roof.
+
+@set conapt after rick | Isidore's apartment · After | kit=none look=night music=lonely
++ isidore@door3
+bryant^.relief: Good work. Get some rest. We'll send a crew.
+rick.bitter: Androids are stupid. Baty took me for you. Stay somewhere else tonight.
+isidore.grief(stammering through tears): I'm l-leaving this building. I'll live in town, where there are p-people.
+rick.pity: There's an empty place in my building.
+isidore.defiant(quiet, wounded): I don't want to live anywhere near you.
+!leave isidore hall
+rick~.despair: Wherever I go, the curse goes too. Everything I've done today was wrong from the beginning.
+
+@set roof pad rick | Home · The roof | kit=none look=night music=lonely
++ iran@i1 sheep@pen horse@pen2
+rick.weary: It's over. Maybe Harry can move me to another desk.
+iran.grief(stricken): Rick. I'm so sorry. The goat is dead.
+>use crate | Look at the empty pen
+rick.numb: Sick already? There's a guarantee in the contract.
+iran.grief: Someone came and took her to the edge of the roof. A woman in a long scaled coat, with dark hair. She wanted us to see her.
+rick.numb: Rachael. She had her reasons. An android's reasons.
+iran.worry: Come down with me. And did you hear? Buster says Mercer is a fake. Could that be true?
+rick.numb(distant): Everything is true. Everything anyone ever thought.
+>use car | Return to your car
+iran.plead: Will you be all right?
+rick.lonely: I'll be all right.
+n.lonely: He flew north, toward the empty country where no one lived. Once there had been stars up there.
+
+# 21 | The Stones | Walk into the wasteland alone.
+
+@set waste dawn rick | Near the Oregon border · Dawn | kit=none look=dawn music=lonely
+n.lonely: Grey land to every horizon, strewn with boulders like abandoned crates. Once, crops had grown here.
+>use car | Call Dave Holden at the hospital
+operator^.cold: I'm sorry. Doctor's orders. Mister Holden can take no calls.
+rick.bitter: Six in one day, and the one man who'd understand can't hear it.
+>go slope | Walk up into the hills
+~rick~.lonely: Dave would understand the other part. What I've done has made me a stranger to myself.
+~rick~.weary: Too tired to climb. Too tired to stop.
+!sfx rock
+!hurt
+rick.pain: Agh! Who's throwing...
+rick.dread(shaken): That was real. That was no rubber rock.
+!kit ward
+>fight killer*5 @slope | Endure the climb
+~rick.resolve(gasping): Keep going. Like a stone rolling uphill.
+>go ridge | Reach the ridge
+rick.awe(crying out): Mercer? Wilbur Mercer, is that you?
+rick.fear(horrified realization): Only my own shadow. I need to get down from here!
+>go car | Stumble back down to the car
+~rick~.fear: I've been hit by stones in fusion before. But this time I was alone.
+>use car | Call the department
+ann^.worry: Mister Deckard! Everyone's looking for you. They're talking about a medal! And your wife is frantic.
+rick.numb: They took my goat.
+ann^.confuse: Thieves? Where are you? You look terrible. You look like Wilbur Mercer.
+rick.eerie(dazed): I am Mercer. I've fused with him for good, somewhere near Oregon.
+ann^.doubt: They're saying Mercer was a fake.
+rick.firm(quiet conviction): Mercer is real. Unless reality itself is a fake.
+ann^.plead: Come home. And promise you'll call your wife.
+rick.weary: I promise. Thank you, Ann.
+!fx glint
+
+# 22 | Long Deserved Peace | Find something living in the dust and bring it home.
+
+@set waste car rick | Near the Oregon border · Morning | kit=none look=morning music=hope
+rick.shock(frozen whisper): Something moved out there. In the stones.
+>go toad | Creep closer
+rick.awe(overwhelmed wonder)!: A toad. Extinct for years. Mercer's own favorite creature.
+>use trunk | Find a box in the trunk
+rick.eager(hurried, joyful): The spare pump box. Some twine. Carefully, now.
+>task catch 3 @toad | Lift the toad gently from the dust
+rick.tender(cradling it): Now I see through Mercer's eyes. Life, hidden in the dust of a dead world. Nobody is going to hurt you.
+rick.joy(boyish delight): Wait till Iran sees this!
+
+@set home living iran | Home · Morning | kit=none look=morning music=calm
+iran~.weary: If Rick were here he'd tell me to dial three. Is he ever coming back?
+!sfx knock
+>use knock | Answer the door
+!put rick in1
+iran.relief(softly): It's good to see you.
+rick.awe(shining, exhausted): I have something. Get ready.
+>use stove | Make him a cup of coffee
+!move rick table sit
+rick.warm: A toad. I found it in the desert. Go on, pick it up. They don't bite.
+>use box | Look inside the box
+iran.curious: I thought toads were extinct. What's this, on its underside?
+!sfx panel
+n.tender: Her fingernail found a tiny panel, and opened it.
+rick.sad(crushed, quiet): Oh. I see. You're right.
+iran.pity(guilty): I shouldn't have shown you.
+rick.calm(after a long breath): No. I'd rather know.
+rick.wistful(gentle wonder): It doesn't matter. Electric things have their own lives too. Small as they are.
+rick.confuse(lost): It's over, isn't it?
+iran.tender: It's over.
+rick.worry: Did I do wrong today?
+iran.warm: No. I'm just glad you came home. Shall I set the mood organ to six seventy? Long deserved peace.
+rick.relief(drowsy): Long deserved peace.
+!leave rick bedroom
+>use bedroom | See that he's asleep
+iran~.tender: Asleep already, dust and all. He won't need the machine.
+>use phone | Call an electric animal supplier
+iran.warm: I'd like a pound of artificial flies. The kind that really buzz.
+shopgirl^.sales: For an electric turtle, ma'am?
+iran.firm: For a toad.
+shopgirl^.sales: Then may I suggest our self-renewing puddle?
+iran.tender(fondly): Send that too. Everything must run beautifully. My husband adores the little thing.
+>use stove | Pour a coffee for yourself
+n.warm(gentle closing narration): And feeling a little better, Iran Deckard sat down at last with a cup of hot black coffee.

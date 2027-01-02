@@ -1,0 +1,38 @@
+# 20 | The Very Dangerous Array | A mirror made of sapphire, and a bank that suddenly says no. | 3
+
+== vda | Sapphire
+set rock
+music build
+21.1 ty:nervous | I just promised the Pentagon a petawatt. Please tell me we have one.
+21.1 foster:smug | Sapphire lenses for a dollar apiece. Palladium coating, superconducting cooling. Ninety-six segments.
+21.1 foster:curious | How many do you need?
+21.1 ty:brisk | Three hundred eighty-two. To start.
+21.2 foster:grand | You always wanted a kaboom. Behold!
+
+play vda | Test the VDA
+@start tech:brisk | Mirrors aligning.
+@half foster:excite | Full power!
+@win 21.3 foster:shock | It wasn't supposed to vaporize!
+@win ty:joke | Very Dangerous Array it is.
+end
+
+21.4 foster:shock | A battlestation? Why does Nathan get to know before me?
+21.4 ty:think | Split the beam a hundred ways and it eats missile swarms.
+21.4 foster:awe | A shield and a spear in one.
+
+play shape | Melt Troy into a sphere
+@start 21.5 bell:joy | Look! I wrote my name on it!
+@start ty:annoy | Spread the beam, Nathan.
+@half 21.6 foster:tense | Mirror's heating up. Rotate to the backup.
+@win bell:warm | Three months and she'll be soft all the way through.
+end
+
+== loan | No credit
+set station
+music dread
+22.1 qalab:cold | The loan is withdrawn. The Council has ceded fifteen systems to the Rangora.
+22.1 ty:bitter | I hate war. It's pure waste.
+22.1 qalab:confuse | You? The warrior of the Star Fury?
+22.1 ty:wry | I said I hate it. Never said I was bad at it.
+22.2 n:dread | Outside, the wealthy strolled and laughed, like Paris before the last great war.
+22.2 gorku:sly | What a coincidence, Mister Vernon. Lunch?

@@ -1,0 +1,139 @@
+# 16 | Midair | Part Six · Playing Tag
+@about Davy trains for rescue and learns what it costs.
+
+## Practice | set=pit look=dawn music=drive at=rim
+N resolve: Fifty feet above the water. Less than two seconds to fall. I stepped off.
+>fall n=3 air=1 | Jump into midair, then away before you hit the water
+@0.5 N eager: Again. This time I arrived in empty air. Again and again, until I didn't have to think.
+<
+= The tenth rule | Davy can arrive in midair and let go of what he carries before jumping away.
+
+## Mister Ross | set=cliff look=night music=think at=inside
+@cast millie couch sit
+N weary: Athens. Cairo. Istanbul. Casablanca. I collected an airport a day, sometimes two.
+millie wry: Your friend Cox interviewed me. He asked if there was anything unusual about you.
+davy nervous: What did you tell him?
+millie joke: I said you're a nerd from Ohio. What does he expect?
+davy cross: Which half of that was the lie?
+millie joke: You are from Ohio.
+millie tense: They say they've stopped watching me. But the house down the block just sold. In January.
+>use at=phone | Check in with the news service
+<
+monitor urgent (on the phone): Mister Ross, we have something. Hostages aboard a flight out of Barcelona. It's heading for Algiers.
+
+## Algiers again | set=tarmac look=day music=tense at=start
+@cast jp near
+jp eager: It landed ten minutes ago. I'm with the press. Looks like I'll miss my own flight.
+>sneak at=cart | Slip behind the baggage cart
+<
+N fear: My knees went weak. Who did I think I was? If I got this wrong, people would die.
+N resolve: Then I looked down at the concrete. The same kind of concrete. Please don't let me get this wrong.
+>jump at=door far=1 | Jump aboard
+<
+
+## Three hoods | set=cabin look=dim music=tense at=start
+@cast pilot cockpit sit
+pilot surprise (crying out): Who are you?
+N tense: Footsteps came pounding up the aisle.
+>escape from=captor to=cart | Retreat
+<
+>jump at=cockpit | Try again, quietly
+<
+davy whisper: How many?
+pilot whisper: Three. All armed.
+>use at=mirror | Peek around the corner with a small mirror
+<
+N tense: Three of them, in purple, orange and green hoods. The hoods narrowed their view.
+>drop who=c1,c2,c3 | Get behind each captor and drop them over the pit
+@0.3 davy whisper: One.
+@0.7 N fear: The last one saw me and charged.
+<
+
+## Not him | set=pit look=day music=tense at=island
+@cast captor island2 sit
+@cast captor2 island3 sit
+N bitter: I pulled off their hoods. None of them was Matar.
+davy angry: Who are you?
+captor weary (shivering): Where are we? What did you do?
+N cold: They'd never heard of him. I tied them up and took them back.
+
+## Credit | set=cabin look=day music=hope at=start
+@cast pilot cockpit sit
+>use at=cockpit | Free the crew
+<
+davy command: It's over! Everybody's safe!
+pilot confused: What should we do now?
+davy warm: Whatever you want.
+news calm: Officials say the passengers overpowered their captors themselves.
+N wry: As the crew came off, the copilot spotted me in the crowd. I put a finger to my lips.
+
+## Reflexes | set=cafe look=night music=drive at=table
+@cast millie table2
+millie stern: Bang.
+davy cross: Millie! I'm eating!
+millie stern: Too late. We had a deal.
+>drill n=4 to=clinic | Jump to the hospital the instant she says bang
+@0.3 millie command: Bang!
+@0.6 N wry: I arrived in a Baltimore emergency room with a spoon still in my mouth.
+@0.8 millie command: Bang!
+<
+= Reflex | Millie drilled Davy to jump to a Baltimore trauma center at the first sign of danger. She even hid alarm clocks around the cliff house.
+millie joke: A few passengers swear you vanished. The experts say the captors were soaked with nervous sweat.
+davy bitter: I don't care who gets the credit. I just wish it had been Matar.
+millie cross: Two hundred people are alive because of you. Isn't that enough?
+davy cold: When I catch him... I don't know what I'll do.
+millie grave: Whatever you do, don't become like him. Promise me.
+davy resolve (quietly): Okay.
+
+## Ambush | set=house look=dark music=dread at=bed
+N confused: I hadn't checked on Dad since Christmas. My old door was ajar.
+@do sfx dart
+N fear: Something stung my neck. A dart. After all that training, I went straight to the library.
+>recall to=cliff | Get home before you pass out
+<
+@do fade
+N weary (groggy): Fourteen hours later I woke up sick and furious. And Millie would be worried sick.
+
+## A message | set=station look=day music=think at=phone
+@cast caller near
+N think: I paid a stranger at the bus station to make a call for me.
+>use at=near | Hand her the message
+<
+caller warm (reading carefully): Millie, I heard from Bruno. He's fine. That hospital job didn't work out, but he'll write soon.
+caller surprise: You're really letting me keep this? I figured you'd take it back.
+davy kind: Keep it. It's a hard life out here.
+
+## Larnaca again | set=tarmac look=day music=dread at=start
+monitor urgent: Another one, Mister Ross. Out of Athens, now in Larnaca. A single captor, and he's threatening the whole plane.
+>jump at=wing far=1 | Jump onto the wing
+<
+>jump at=window | Look through a window and jump inside
+<
+
+## One chance | set=cabin look=dim music=dread at=seat
+captor2 command: Silence!
+N dread: It wasn't Matar. And this one held the lives of everyone aboard in his hand.
+>sneak at=front | Work your way forward unseen
+<
+>drop who=captor2 hard=1 | Knock his hand away and take him
+<
+@do sfx boom
+@do fade
+
+## Baltimore | set=clinic look=lit music=sad at=start
+N confused (in shock): White walls. Baltimore. My training had brought me here before I even heard the blast.
+@cast nurse near
+nurse urgent: You've been hurt. Sit down. Somebody bring a gurney!
+N grief: He was dead. I kept seeing that flash, and thinking of Mom.
+nurse kind: It's only a graze. But we have to report it. There are officers outside.
+@cast cop door
+@do leave nurse
+>escape from=cop to=pit | Slip away while they look elsewhere
+<
+
+## Aftermath | set=pit look=overcast music=sad at=island
+N grief: I spent two days putting the pit right again.
+>gather items=d1,d2,d3 | Clear away what was left
+@0.6 N grief: Who had done this for my mother?
+<
+N sad: Afterward I brought fish to restock the water. For a long time, I cried every night.

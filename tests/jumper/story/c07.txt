@@ -1,0 +1,96 @@
+# 7 | The Magnificent | Part Three · Adjustments
+@about A stage magician, a trip to Florida, and hard news.
+
+## Bob the Magnificent | set=stage look=night music=party at=seat
+@cast bob center
+N wry: Millie had exams, so I had time on my hands. A magician called Bob the Magnificent had an escape nobody could explain.
+bob proud (booming showman): I need a volunteer! You there, young sir. Your name?
+>go at=mark | Go up on stage
+<
+davy shy: David.
+bob scorn: Just David? Ladies and gentlemen, David the Ordinary!
+N cross: I decided I really hoped he wasn't a teleporter.
+bob smug: Inspect this ordinary cloth, if you can manage it.
+>escape from=bob to=wings | Vanish under the cloth
+<
+@do sfx applause
+bob confused: Well. Where did he go?
+>sneak at=crates | Hide backstage and watch
+<
+N wry: Trapdoors and hidden panels. Clever, but only tricks.
+bob proud: Behold! The Hammers of Doom!
+@do sfx steam
+>mark at=rig | Watch the shadows for the trick
+<
+N eager: There. Thin black wires. The steam hides him while they yank him straight up.
+@do sfx clang
+>jump at=top | Reappear on top of the hammers
+<
+@do sfx applause
+bob angry: All right, wise guy. How did you do that?
+davy smug: Bob, you're a fake.
+>escape from=bob to=flat | Snap your fingers and go
+<
+
+## Pine Bluffs | set=airfield look=day music=home at=start
+@cast walt car
+N think: The next morning, on impulse, I flew to Florida to find my grandfather.
+N nervous: The little commuter plane bounced so hard I nearly jumped out. But I doubted I could jump back aboard a moving plane.
+N cross: No Arthur Niles in the phone book. His address would be on an old birthday card, in my desk at home.
+>fetch items=card from=house to=start | Fetch Granddad's card from your old desk
+<
+dad nervous (muffled, through a door): Davy? Is that you?
+davy cold: Yes. It's me.
+N confused: He sounded older. I was gone before he got the padlock open.
+
+## Pomosa Circle | set=florida look=day music=home at=start
+@cast neighbor door
+>go at=door | Knock at Granddad's house
+<
+neighbor sad: Mister Niles? Oh, honey. He passed away four years ago. We bought the house from his daughter, Mary.
+davy nervous: I'm her son. I'm trying to find her.
+N kind (remembering): Through the window I could almost see us playing cards at that table.
+granddad joke (a fond memory): Davy, that's the third time you've stuck me with the queen of spades!
+neighbor kind: Her lawyer was Leo Silverstein. His office is on Main Street.
+
+## A phone call | set=flat look=night music=sad at=phone
+millie kind: You sound awful. What happened?
+davy sad: My grandfather died four years ago. Nobody told me. I should have known.
+millie kind: How could you? That isn't your fault, Davy.
+davy bitter: Dad kept my mail from me. I could have written from school.
+
+## Olive Branch | set=cemetery look=day music=sad at=start
+@cast walt car
+walt kind: Fourth stone from the end. Take your time, son.
+>go at=grave | Find the grave
+<
+N grief: Beloved husband, father, and grandfather. Mom, why didn't you tell me?
+>fetch items=flowers from=street to=grave | Bring fresh flowers from New York
+<
+N sad: Sorry I never got to say goodbye, Granddad.
+walt warm: Art and I played pinochle every Wednesday. Terrible card player. Fine man.
+walt think: Mary stayed about a year, then went out to California, I believe. Keep your tip. Five dollars is plenty.
+
+## The lawyer | set=office look=day music=sad at=start
+@cast secretary desk2
+@cast leo desk
+secretary wry: Dictation? No, honey, that's rock and roll. Have a seat.
+leo grave: Your mother came here badly hurt, David. She spent a year recovering. She was terrified of your father, and afraid of what he'd do to you.
+N grief: I was twelve. I thought she just left.
+leo stern: I can't tell you where she is. She made no exceptions.
+davy angry: I'm not working with him! I ran away from him!
+leo kind: I believe you. I can forward a letter, if you'd like to write one.
+davy bitter: I'll think about it.
+
+## The bridge | set=bridge look=overcast music=dread at=start
+N angry (seething): I stood on the Brooklyn Bridge in the freezing wind and thought about what I could do to my father.
+>hold kind=calm | Let the anger pass
+<
+N resolve: I realized I could get away with anything. And that's when I knew I wouldn't.
+
+## Moving frames | set=train look=night music=drive at=start
+N think: I needed something else to think about. So I tested a theory on a night train.
+>ride n=4 | Jump from car to car while the train moves
+@0.5 N eager: It worked. As long as I was aboard, or could see it, I could jump anywhere on a moving train.
+<
+= The fifth rule | Davy can jump between points on a moving vehicle, or onto one he can see. Once it leaves his sight, he can't get back aboard.

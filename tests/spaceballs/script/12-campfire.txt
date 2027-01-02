@@ -1,0 +1,70 @@
+// 12. Under the Stars. Film 2233-2446. Player: Lone Starr.
+
+== coat
+vespa (weary1: shivering, proud): You needn't. I'm perfectly comfortable.
+starr (warm): Put it on. You'll turn into a royal icicle.
+vespa (relief: thawing): Well. Since you're being stubborn. But what about you?
+starr (smug1: hiding a shiver): Me? I run hot.
+
+== stars
+vespa (sad1): I keep looking for Druidia. I can't pick it out.
+== starMiss
+vespa (confuse1): That one's blinking. I think it's a satellite.
+starr (wry): Nope. Colder. Well, they're all cold from here.
+== starFound
+starr (tender): Up there. The bright blue one, just left of that cluster.
+vespa (awe1): I see it. It looks impossibly far.
+starr (resolve1: gently): You'll get home. I give you my word.
+
+== past
+vespa (curious): And your home? Point it out.
+starr (wry1: shrugging): Your guess beats mine.
+vespa (surprise1): You have no idea where you come from?
+starr (calm: opening up slowly): Somebody left me in a basket outside a monastery.
+vespa (curious): A monastery where?
+* starr (dry): Out in the Galaxy. The Ford one.
+vespa (curious): Surely the monks knew something about your family.
+starr (wry): Hard to ask. They'd all sworn an oath of silence. This is the only clue I have.
+@medallion
+starr (tender1): I was wearing it when they found me.
+vespa (awe1): What does it mean?
+starr (weary1): Every sage between here and the rim has squinted at it. Not one could read a word.
+vespa (tender: catching herself): It's lovely. Lone Starr, I... It's very lovely.
+
+== why
+starr (curious): Your turn. What makes a princess bolt from her own wedding?
+vespa (sad1): The small matter that I didn't love the man at the altar.
+starr (confuse1): Then why say yes at all?
+vespa (weary): Royal rules. A princess weds a prince. No exceptions.
+starr (wry): And Sleepy didn't exactly sweep you off your feet.
+vespa (dry1): He can barely stay on his own.
+
+== closer
+vespa (sad: resolved): Running was childish. I have to return. Love, it seems, is the one extravagance beyond a princess's budget.
+starr (sad1): Could be you're right.
+vespa (sad): So I shall simply do without love.
+starr (calm1): Seems that way.
+vespa (think: unconvinced): It isn't so very important, is it?
+starr (tender1): Overrated. Always has been.
+vespa (hope: drifting nearer): I can live a full and happy life with no love in it.
+starr (tender): No doubt about it.
+vespa (tender: softly): Never touched.
+starr (tender: softly): Sure.
+vespa (tender: closer): Never held in anyone's arms.
+starr (tender: closer): Right.
+vespa (tender: a whisper): Never kissed.
+@alarm
+
+== alarm
+barf (panic3: jolting awake): Every mog for himself! Abandon the campsite! Women and mogs to the lifeboats!
+dot (outrage): Paws where I can see them, Romeo!
+dot (panic: fussing over Vespa): Are you intact? Did anything occur? Give me a full inventory!
+vespa (annoy): Dot, nothing occurred!
+starr (confuse): What was that ungodly racket?
+* dot (smug): My chaperone alarm, buster. Factory installed. It goes off long before anybody else does.
+dot (command): Back to your bedroll, young lady. As for you, Captain Hands,
+> starr (weary): Understood. Everybody turn in. We're walking before sunup.
+barf (whine): Before sunup? What's the rush?
+starr (calm): Take a look around. Once that sun is overhead, this desert becomes a skillet.
+@dissolve
+* barf (warm: appreciative) {vo}: Ooh. Lovely transition.

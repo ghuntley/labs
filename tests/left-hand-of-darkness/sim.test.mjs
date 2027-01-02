@@ -93,6 +93,14 @@ test('every spoken line has a voice in its chapter', () => {
   });
 });
 
+test('every spoken line has its own direction and every speaker a cast voice', () => {
+  const read = f => readFileSync(new URL(`./voice/${f}`, import.meta.url), 'utf8');
+  const moods = new Set([...read('moods.py').matchAll(/^    '(\w+)': \('/gm)].map(m => m[1]));
+  const dir = new Map([...read('direction.txt').matchAll(/^(\w{10}) (\w+?)[123][^|]*\| *(\S[^/]*)/gm)].map(m => [m[1], m[2]]));
+  const cast = new Set([...read('cast.py').matchAll(/'(\w+)': (?:\('|')/g)].map(m => m[1]));
+  for (const c of BOOK) for (const l of lines(c)) { assert.ok(moods.has(dir.get(l.id)), `no direction for ${l.id} "${l.x}"`); assert.ok(cast.has(l.w), `no voice cast for ${l.w}`); }
+});
+
 test('the whole book can be played from start to finish', () => {
   let save = blank();
   for (const s of SCENES) {
@@ -231,6 +239,10 @@ test('staged moments leave everyone where the story needs them', () => {
   const c = make('19.1', { quick: 4 }), cb = new Bot(c, { talkS: 0 });
   for (let i = 0; i < 60 * 100 && c.mode?.k !== 'rite'; i++) c.step(1 / 60, cb.think(1 / 60));
   assert.ok(c.hanging && c.chasm && c.hanging.y < c.chasm.y);
+  // the sledge rests on the lip as it tips, and settles flat once drawn clear
+  const sl = c.after.sl, S = c.L.surface || c.L.height;
+  assert.ok(sl.tilt > 0 && Math.abs(sl.y - (sl.z - c.chasm.lip) * Math.sin(sl.tilt) - S(sl.x, sl.z)) < 0.01);
+  c.heave(1); assert.equal(sl.tilt, 0); assert.ok(sl.z - 1.4 > c.chasm.lip);
 });
 
 test('latecomers to the crossing arrive beside the leader', () => {

@@ -1,0 +1,42 @@
+# 10 | Diaspora | Carter-Zimmerman polis, Earth · 31 December 3999 | One second before a thousand selves set out for a thousand stars.
+
+== frame | The road to Weyl
+set starbow
+music pursuit
+body yat
+cast pao pao near
+talk
+yat:calm/moving on | From there we can go straight to Swift.
+pao:cross/objecting | And skip Orpheus?
+yat:wry/lightly | My copy never even woke there. Must we tell them everything we stumbled on?
+pao:firm/with conviction | Without Orpheus we wouldn't be here. Orpheus changed everything.
+end
+
+== pool | The last second
+set pool
+music launch
+body yat
+cast pao pao near
+talk
+n:calm/languid and ceremonial | One second before the year four thousand, Paolo Venetti lay in a pool of black and golden marble, waiting to become a thousand people.
+end
+roam Linger in the courtyard
+need lizard | The grey lizard
+pao:wry/amused, relaxed | Nobody asked the lizards whether they wanted to be copied.
+done
+need vines | The vineyards
+think:think/observing | Birds, insects, lizards. A hundred small witnesses, keeping one man's world steady.
+done
+end
+talk
+pao:calm/serene anticipation | One chime if I'm still on Earth. Two for a lifeless world. Three for life. Six for travellers among the stars.
+end
+
+== launch | A thousand ships
+set launch
+music launch
+body mote
+play flight launch | Fly out with the thousand ships of the Diaspora
+@0.15 n:grand/soaring | Carved from asteroids and driven by annihilating light, a thousand copies of one city leapt outward into the dark.
+@0.6 n:wonder/sweeping | Each carried the same sleeping minds toward a different sun.
+end

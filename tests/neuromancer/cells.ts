@@ -61,6 +61,7 @@ export const ui = extract(({ document: d, window: w }) => {
     overlays: ['talk', 'choice', 'task', 'failed', 'endc'].filter(shown),
     hpShown: shown('g-hp'), barShown: shown('goalbar'), prompt: shown('prompt'),
     options: d.querySelectorAll('#opts-c button').length,
+    world: h.world ?? '', want: h.want ?? '', tris: n('tris'), tex: n('tex'), cast: n('cast'), sane: n('sane'), track: n('track'), shot: n('shot'), tier: canvas?.dataset.quality ?? '',
     voice: h.voice ?? '', voiced: n('voiced'), vpack: h.vpack ?? '',
     subHidden: !!el('talk')?.classList.contains('mute'),
     voiceVol: el('o-voice') ? Number((el('o-voice') as HTMLInputElement).value) : -1,

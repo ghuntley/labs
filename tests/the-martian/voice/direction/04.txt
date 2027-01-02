@@ -1,0 +1,214 @@
+# 11
+s hope
+## jpl excited-
+b excited-
+i0 nervous // excited+ ^Yes!
+i1 joy
+i2 warm
+i3 explain
+i4 wry
+i5 joke
+i6 think
+o6.0 urgent-
+r6.0 excited-
+o6.1 curious
+r6.1 wry
+n0 tell
+## contact awe
+b nervous-
+i0 @watney awe = It's pointed straight at Earth. Only a signal from home could do that.
+i1 tender
+n0 sheepish
+## pano tense-
+b curious
+i0 @tim focus = White canvas against the plain.
+i1 @watney nervous > Questions here. Are you receiving?
+i2 @watney hope > Point here for yes.
+e @tim excited- = Swinging the camera to yes. One frame every ten minutes.
+n explain weary
+## alphabet think
+b think
+e proud-
+## hex1 hope
+b curious
+i0 @watney sincere
+i1 @watney wry
+i2 @watney sad-
+e @watney warm = Tell my family I'm fine. // @watney joke = And tell Commander Lewis that disco is terrible.
+n joke sincere
+## hack think
+b curious
+i0 @jack explain = The lander accepts remote software updates.
+i1 @jack explain = We retune its Sojourner link to the rover frequency and pose as the Hab.
+i2 @jack smug- = A tiny patch. It logs incoming bytes to a file before validating them.
+i3 @jack excited- = Pathfinder transmits the full update, and the rover quietly records it.
+i4 @jack proud = Watney runs the file, and the rover patches itself.
+d0 @jack doubt = At one byte every four seconds? That's about three years.
+d1 @venkat grim = The Hab's receiver is dead.
+n tell joke
+## hex2 excited-
+b joy-
+i0 @watney firm-
+i1 @watney focus = Open the comms library in a hex editor, jump to the offset, overwrite 141 bytes. Got it.
+i2 @watney wry = They want a photo? Nobody can see anything through this visor.
+e joke
+n annoyed- tense-
+## slow annoyed-
+b annoyed-
+i0 annoyed
+i1 hope
+i2 tense- = Jack is waiting for your answer.
+o2.0 firm
+r2.0 weary
+o2.1 resolve- = Fine. Wake Johanssen and loop her in.
+r2.1 firm
+n0 joke
+## patch focus
+b focus
+i0 @watney focus > Offset located in hab comm dot S O.
+i1 @watney focus
+i2 @watney hope = Hook installed. Execute and reboot. Here goes nothing.
+e tell = At JPL, Tim doesn't even look up. // @tim smug- = The system's online, by the way.
+n0 wry
+## chat warm
+b awe-
+i0 @venkat warm
+i1 awe
+o1.0 joke
+r1.0 @venkat joy
+o1.1 joy
+r1.1 @venkat warm
+i2 @venkat nervous
+i3 shock
+o3.0 angry
+r3.0 @venkat firm-
+o3.1 weary
+r3.1 firm
+i4 explain
+i5 @venkat excited-
+i6 wry
+o6.0 smug = Oh, I've got just the reply. A little vintage ASCII art.
+r6.0 joke
+o6.1 sheepish = Sorry. I'll watch my language.
+r6.1 wry
+n resolve tender
+
+# 12
+s dread
+## morning warm
+b tender-
+i0 firm
+i1 warm
+i2 firm
+i3 joke
+i4 weary > Mmm… morning.
+i5 tense-
+o5.0 @none tell
+r5.0 firm
+o5.1 joke = I vote we mutiny. Right after breakfast.
+r5.1 cold
+n warm wry
+## samples focus
+b dread-
+c0 @vogel tense- = The storm. It is closer than Houston reported.
+i0 @vogel focus = At least one hundred grams. The depth is very important.
+i1 @vogel think = Seven each should be enough, perhaps.
+i2 @martinez smug = Five for me, four for you, Commander. Can't expect the Navy to keep up with the Air Force.
+i3 @johanssen urgent #radio = Houston upgraded the storm to severe. It'll be here in fifteen minutes! // @lewis firm = Back to base.
+n0 tense
+## evac urgent
+b urgent
+i0 @lewis urgent = I can barely see. If you get lost, home on my telemetry!
+i1 @watney urgent = Use the rovers as anchors, run a line around the—
+e shock
+n0 tense
+## searchwest urgent
+b dread
+c0 @johanssen panic = Something hit him! He's offline!
+i0 @lewis firm = Small steps. He's probably lying flat.
+i1 @beck grief = Blood pressure zero. Pulse zero. Temperature normal.
+i2 @lewis firm = You three, get to the ship. I'm searching a little more.
+i3 @johanssen sad #radio = Infrared can't get through sand, Commander. // @martinez tense #radio = The radar can barely see the Hab.
+e @martinez urgent #radio = We're tilting past 11.6 degrees. One good gust and we tip!
+n0 @beck grief = Less than a minute. That's all anyone has after decompression.
+n . grim sad
+## tilt panic-
+b panic-
+c0 @johanssen panic = Thirteen degrees!
+c25 @beck panic = Let it tip! We can't leave her!
+c50 @martinez urgent = I've got one trick. Come on… come on…
+c80 @vogel hope = It is working.
+e @johanssen relief = Holding at 11.5. // @beck tense = Twenty-two percent propellant left.
+n grim grief
+## ascent dread
+b dread
+c0 @lewis grief = Launch.
+c20 @martinez urgent = Wind shear's pushing us off course!
+c55 @martinez focus = Staging. Second stage ignition.
+c85 @vogel weary = Almost there.
+e grim
+n0 tense
+## news sad
+b tell
+i0 joy-
+i1 curious
+i2 grim #radio
+i3 sincere #radio
+i4 shock
+i5 awe
+i6 dread-
+o6.0 tender
+r6.0 grief
+o6.1 @none tell
+r6.1 grief+
+i7 sad
+n sad explain sad-
+
+# 13
+s dread-
+## mail warm
+b wry
+i0 tell
+i1 annoyed
+i2 smug
+i3 @venkat warm
+i4 tender
+i5 warm- = What do you write back to the commander?
+o5.0 sincere
+r5.0 tell
+o5.1 angry-
+r5.1 firm-
+i6 wry // nervous ^Also, a committee
+i7 tense-
+o7.0 angry
+r7.0 joke
+o7.1 sincere-
+r7.1 wry
+n tender warm tell dread-
+## morse1 focus
+b explain
+i0 @watney proud-
+i1 @watney nervous-
+e wry
+## clog annoyed-
+b annoyed
+i0 focus
+i1 @watney disgust- = Ugh. Packed solid with mineral scale.
+i2 explain
+i3 @watney proud- = Full flow restored. I'll have to do it again in a hundred sols or so.
+d0 @watney annoyed = Five hours of deliberation, and they came back with "no".
+d1 @watney explain = Already ruled out. Along with cooling, sensors and temperature.
+e joke
+n warm tell joke annoyed- dread-
+## chores2 dread-
+b tense-
+i0 @watney warm = Decades out here. A little wind was never going to bother you.
+i1 @watney joke = Like shovelling snow in Chicago. Snowblowers cost money. I was free.
+i2 @watney relief- = No damage.
+i3 dread
+n dread dread tell
+## breach dread
+b dread+
+c30 @watney nervous- = Huh. Did that sound different?
+e shock // dread ^and somewhere close
+n shock dread

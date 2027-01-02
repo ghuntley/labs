@@ -1,0 +1,103 @@
+# 12 | The Party Is Over | Utopia
+@about One Friday night at Link's house, everything Violet has been holding in comes out.
+
+## Interlude | set=void mood=feed music=tense src=f12
+//= An official defense of America's record abroad. The interlude's other item is omitted.
+^prez.official firm: This nation has toppled tyrants and fed millions. We are trying to do right. We are trying.
+
+## The familiar route | set=sky mood=dusk music=fly src=36
+//= Landmarks the feed names along the way; Violet's catalog of wildlife adapting to vents and cables.
+>play fly course=suburbs len=1300 with=violet goal="Fly the usual route to Link's"
+@0.1 ^nina.nav perky: On your left, the Institute for Consumer Desire.
+@0.35 violet wonder: Did you know whole herds live inside the air ducts now? People hear stampedes in their walls.
+@0.65 violet think: Nature adapts to anything. After a while you can't tell what counts as natural.
+<
+= Life in the ducts | Herds roam the ventilation shafts, fungus grows on cables and giant slugs graze the undersides of suburbs.
+
+## Link's party | set=party mood=party music=party src=36
+//= Music only on the feed; a nonsense dance song; Quendy arrives covered in purchased cuts; Violet despairs that this could go on forever.
+@cast violet b
+@cast link c dance
+@cast marty d dance
+@cast calista e
+@cast quendy far hide=1
+>play dance skin=party n=3 goal="Tune in to the party channel and dance"
+@0.3 ^toon.singer hype/goofy dance vocal: I got feet! Feet on the floor! Walk, feet, walk some more!
+<
+@do sfx hush
+@do walk quendy f
+N dread: Then Quendy walked in, and the room stopped.
+quendy joy/brittle brightness: Do you like them? It's called lacing. Everybody's getting it.
+= Lacing | Rows of decorative cuts, the next step after cosmetic lesions.
+marty confused: Quendy, you're covered in cuts.
+~violet dread: Look at her. This is how it ends.
+~violet grave: The only thing worse than watching it all collapse is imagining it never does. That we just keep going like this.
+~titus kind: Come with me. I want to show you something.
+
+## Sardines | set=attic mood=dim music=quiet src=36 feed=hush
+//= The attic light on a string; the childhood hiding game; being the last seeker, alone and watched; Violet recognizes herself in it.
+@cast violet b
+N chill: Link's attic didn't even have a feed switch. You had to pull a string.
+titus warm: We used to play sardines up here. One person hides, and whoever finds them squeezes in too.
+>play roam skin=sardines n=4 goal="Remember searching the empty house"
+@0.2 titus think: One time I was the last one looking. Every room empty. Wet soap still sitting in the dish.
+@0.6 titus sad: Nobody's ever been lonelier, and nobody's ever had so many people focused on them. All holding their breath, listening.
+<
+~violet whisper: That's exactly what it's like.
+= Sardines | Hide-and-seek in reverse. The last seeker is completely alone and watched by everyone at once.
+
+## Flat Hope | set=attic mood=dim music=quiet src=36 feed=hush
+//= Old family portraits in the attic, including an ancestor named Hope gazing away.
+@cast violet b
+>explore goal="Look through the old paintings" follow=violet
+*Ships at sea | s1 | opt
+violet wonder: Real oil paint. Look at the brushstrokes.
+*The stern ancestors | s2
+titus dry: Link's relatives. Nobody in this family smiled for two hundred years.
+*The portrait labeled Hope | s3 | last
+N sad: The last one was an old woman named Hope, with a little dog at her feet, gazing off to one side as if somebody far away had called her.
+<
+
+## The hot seat | set=party mood=party music=tense src=37
+//= A party game spins to choose its next target; Quendy makes a play for attention; Calista humiliates her; the spinner lands on Violet. Adapted from a kissing game into a game of dares and mockery.
+@cast link b ground
+@cast calista c ground
+@cast quendy d ground
+@cast marty e ground
+@cast loga f ground
+@cast violet g ground
+link cocky: Sit down! Spin the dial, and whoever it picks has to do the dare.
+N dread: The dial wobbled around. I kept willing it to skip Violet.
+>play rite kind=beat skin=spin n=2 goal="Will the dial past Violet"
+@0.5 quendy awkward: My turn! Link, dare me to do something fun!
+<
+calista scorn/sweetly vicious: Here's a dare, Quendy. Stop carving yourself up for attention. It's embarrassing.
+marty awkward: Okay! Okay. Spinning again.
+@do sfx spin
+marty cocky: Violet! You're up. Let's see something wild.
+
+## You are feed | set=party mood=alarm music=dread src=37
+//= Violet erupts at the group, tells them they are livestock, calls Quendy a monster, turns on Titus and collapses; the others hesitate to call for help; ads for lawyers in the ambulance.
+@cast violet b
+@cast quendy c
+@cast link d
+@cast marty e
+@cast calista f
+violet angry/shaking, erupting: Stop it! All of you, stop!
+violet angry: People are starving out there while we float around playing games! Our skin is falling off!
+~link cross: Titus. Handle this.
+violet doom: You don't own the feed! It owns you! You're livestock in a floating pen!
+violet angry: Look what you let them make of you! She's turning into a creature!
+titus plead: Violet, don't! She's not a creature!
+violet angry: And you! You're just like them!
+@do sfx glitch
+@do pose violet down
+N fear: Her arm jerked and stopped obeying her. Then her legs gave out, and I caught her on the way down.
+titus plead/screaming: Somebody call an ambulance!
+~link fear: Is she scrambled? We'll all get busted!
+>play rite kind=tune skin=signal n=2 goal="Fight through the noise and call for help"
+@0.5 titus angry: Call them! Now!
+<
+quendy grief/sobbing with rage: How could you say that? How could you!
+^adm.lawyer grave/oily concern: Injured by faulty feedware? You may be entitled to compensation.
+N cold/hollow: In the ambulance it finally sank in. The party was over.

@@ -1,0 +1,52 @@
+// 29. Check the Cookie. Film 5070-5285. Player: Barf, then Lone Starr.
+
+== again
+usher (nervous1): Curtain in five, everyone. Again.
+roland (tender1): You seem miles away, darling. Anything the matter?
+vespa (smug: brittle denial): Matter? I'm over him. Thoroughly. The man couldn't even spare an afternoon. Snatched his reward and vanished.
+roland (calm1): He refused the reward.
+vespa (surprise): He what?
+* roland (warm1): Asked for two hundred and forty-eight spacebucks. Itemized. Sandwiches, fuel and a couple of tolls.
+
+== hungry
+barf (whine): A million bucks, waved goodbye. I'd have settled for staying to eat the cake. My stomach is filing a complaint.
+starr (think1): Hang on. There's still that cookie from Yogurt. All yours.
+barf (joy): You're a prince among pals. Split it down the middle?
+starr (dry1): I'm good.
+barf (joy1): More for me, then.
+@crack
+both (awe) {with=barf}: Yogurt!
+
+== fortune
+yogurt (warm): Greetings, gentlemen. You cracked the cookie, so gather round for your fortune.
+yogurt (sly): Lone Starr. That medallion you've hauled about all these years, the one nobody could translate?
+@medallion
+yogurt (pompous): Permit me. It certifies a birth. A royal birth. Daddy wore a crown, Mommy wore a crown, and you, sonny, are genuine hallmarked royalty.
+starr (awe: dawning): Royalty. Me. I'm an actual prince! So that means
+> yogurt (jokey): that means if you put your foot down, a certain princess is in your horoscope.
+yogurt (command1): To beat the snoozing bridegroom you'll want the emergency fuel I tucked in your glove box. Off you go!
+barf (warm): So long, Yogurt!
+starr (tender): Yogurt. For everything. Thank you.
+yogurt (tender): My pleasure. May the Schwartz be with you.
+@melt
+* yogurt (sad: melodramatic wail, fading): Ohhh, I'm going! What a universe! What a cruel, beautiful universe!
+
+== fuel
+starr (command): Glove box, Barf!
+barf (jokey): At once, Your Princeliness.
+@open
+barf (awe): Would you look at that. Schwartz, in liquid form!
+starr (command1): Into the reserve tank, quick!
+@pour
+starr (awe1): It's glowing like a sunrise.
+barf (triumph1): Topped off and ready!
+starr (excite): Buckle in, old buddy. Time to lay some rubber on the cosmos.
+
+== apes
+@crashdown
+ape (confuse: grave and refined): Upon my word. What manner of creatures are crawling from that nostril?
+@look
+skroob (annoy): Move along down there!
+helmet (pain): Ow! That's my helmet you're standing on!
+ape2 (fear: lowering the binoculars): Can it be? Spaceballs?
+* ape (weary: dignified despair): Splendid. So much for the neighborhood.

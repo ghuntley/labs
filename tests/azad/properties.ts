@@ -20,6 +20,7 @@ export const dialogue_has_words = ok(u => !u.talk || u.line.length > 0);
 
 export const board_state_is_bounded = playing(u => ['play', 'over'].includes(u.state) && ['free', 'story', 'learn', 'puzzle', 'live'].includes(u.mode) &&
   u.round >= 1 && u.round <= u.rounds + 1 && u.ord >= 0 && u.ord <= 12 && u.cur >= 0 && u.cur < 10 && u.pieces >= 0 && u.pieces < 200 && ['walk', 'seat'].includes(u.view));
+export const wreckage_stays_bounded = ok(u => u.wrecks >= 0 && u.wrecks <= 6);
 export const score_is_a_whole_number = playing(u => Number.isInteger(u.score) && u.score >= 0);
 export const every_board_has_a_goal = playing(u => u.goal.length > 0);
 export const hand_shows_every_card = playing(u => u.cards === u.hand && u.hand <= 12);

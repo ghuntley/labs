@@ -1,0 +1,43 @@
+// 16. Schwartz Training. Film 2883-2995. Player: Lone Starr.
+
+== riddle
+starr (weary1): So that's my big mystery. Not a wise man alive can decipher it.
+yogurt (disgust): Wise men! Wiseacres, more like. Hand it over, let an expert look.
+@take
+yogurt (think: guttural throat clearing, muttering gibberish, nonverbal): Hrrk, hmm, mkhaa, hrrmm, akh akh.
+starr (hope): You understand the writing?
+* yogurt (calm): That? No. Frog in my throat.
+yogurt (think: peering closer): Now let's see here. Aha. Oh ho. Yes, yes, yes. Naturally.
+starr (excite): You can actually read it?
+yogurt (smug1): Like a newspaper.
+starr (excite2): Well? Tell me!
+~ yogurt (solemn): All in good time. When the moment is ripe, you'll know.
+starr (weary: deflated): Wonderful. Thanks for nothing.
+
+== lesson
+yogurt (warm): Don't pout. Pouting is bad for the Schwartz. Back to practice. On with the ring, and aim it at big stone fella over there.
+starr (confuse): Walk me through it again. This pebble on my finger lifts ten tons of statue?
+* yogurt (solemn: wagging a finger): Lesson one, my boy. Never sell the Schwartz short.
+
+== lift
+yogurt (command1: coaching): Focus. Squeeze from the inside. Hnnngh. Hnnngh!
+== liftBarks
+yogurt (command1): Concentrate! Like you're parallel parking!
+yogurt (annoy): You're thinking about lunch. I can hear it.
+yogurt (excite): There it is! Easy does it!
+
+== lifted
+yogurt (joy): [laughs] Look at that! My boy is doing it!
+starr (awe): I don't believe my eyes. The Schwartz actually works!
+@barf
+barf (curious: strolling under): Hey, neat trick, boss. How're you managing that?
+@crush
+barf (pain3: howling like a hound): Awooooo! My paw! My beautiful paw!
+
+== rescue
+yogurt (panic): The ring! Give, give, give me the ring!
+yogurt (command1: singsong effort): Hup she goes. Alley oop. Ups a daisy!
+@free
+barf (pain2: whimpering howl): Oooooowwwww.
+starr (nervous: sheepish): My fault, Barf. Totally my fault.
+* barf (anger: a long wounded growl): Grrrrrrrrr.

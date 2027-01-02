@@ -1,0 +1,72 @@
+// 14. Merchandising. Film 2626-2819. Player: Lone Starr.
+
+== tunnel
+dinks (excite: chanting, beckoning) {crowd}: Dink dink! Dink dink dink!
+barf (confuse): Anybody here speak Dink?
+vespa (dry1): I believe the translation is follow us.
+@walk
+vespa (awe1: hushed): What sort of place is this?
+barf (nervous): The sort with a boulder that chases you down a hallway.
+* dot (dry): Well, it sure isn't my cousin's temple on the east side.
+starr (resolve1): Stay close. Let's see where this goes.
+
+== wake
+@steam
+barf (fear): Fellas? I believe the big fella just woke up.
+dot (panic: turning tail): It's been a slice, folks! Send me a postcard about the ending!
+vespa (command): Dot Matrix, get back here this instant!
+starr (command1): Nobody stops. Forward.
+vespa (fear): What happens next?
+starr (nervous: through his teeth): If nobody asks, maybe nothing does.
+barf (panic: rambling): And supposing something does? I vote we leave. All in favor of leaving, raise a paw.
+@fire
+gang (awe3) {with=starr,vespa,dot}: Whoa!
+
+== voice
+yogurt (pompous3: booming godlike proclamation) {vo boom}: Kneel, trespassers! Who has the gall to disturb the almighty, all-knowing, everlasting Yogurt?
+gang (confuse) {with=starr,vespa,dot}: Yogurt?
+@emerge
+yogurt (hope: suddenly small and eager): So my reputation precedes me?
+
+== fame
+starr (excite): Precedes you? Your name is everywhere!
+vespa (awe): Yogurt the Enlightened!
+dot (awe): Yogurt the Invincible!
+barf (awe): Yogurt the Spectacular!
+* yogurt (smug: false modesty): Enough, enough, you'll make an old man blush. Call me Yogurt. Plain, no fruit on the bottom.
+starr (curious): Then it's true that you
+> yogurt (solemn): Guard the ancient power? Guilty. A power feared and revered in every corner of creation. It is called
+> barf (excite): The Force?
+* yogurt (disgust): Feh! The Schwartz.
+gang (confuse) {with=starr,vespa,dot}: The Schwartz?
+yogurt (solemn1): The very same. The Schwartz.
+
+== secret
+starr (curious): Yogurt, forgive me asking. What exactly goes on down here all day?
+yogurt (sly: leaning in): Merchandising, my boy.
+barf (confuse): Come again?
+yogurt (excite): Tie-ins! Souvenirs! Step this way, I'll give you the tour. Boys, the door!
+@reveal
+
+// Showroom. Each item the player inspects gets its pitch.
+== tour
+yogurt (jokey: born salesman): Walk like I walk. Look around, touch nothing, buy plenty. Slap the title on anything and watch the wallets open.
+* yogurt (triumph): Merchandising! This is where a picture earns its keep!
+== shirt
+yogurt (excite): Item one. Spaceballs, the undershirt! One size fits nobody.
+== book
+yogurt (warm): Spaceballs, the coloring pages. Stay inside the lines, unlike the plot.
+== lunch
+yogurt (jokey): Spaceballs, the lunch pail. Keeps a sandwich lukewarm for minutes.
+== cereal
+yogurt (pompous1): Spaceballs, the breakfast flakes. Part of this complete lack of nutrition.
+== flamer
+yogurt (manic): And my personal favorite. Spaceballs, the flamethrower!
+@flame
+dinks (awe: chanting ooh) {crowd}: Ooooh, dink!
+* yogurt (warm: doting): The little ones go crazy for it.
+== doll
+yogurt (tender: presenting proudly): Last of all, the collector's piece. Spaceballs, the action figure. Handsome devil, no?
+@pull
+doll (solemn: tinny pull-string toy) {tiny}: May the Schwartz be with you.
+~ yogurt (joy: melting): [chuckles] I ask you. Precious.

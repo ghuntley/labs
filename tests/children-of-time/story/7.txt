@@ -1,0 +1,315 @@
+# 7.1 | War Footing | holsten | The dying Gilgamesh returns to Kern's system for one last fight.
+@ talk briefing 432-435 | Can You Use a Gun?
+= cast=vitas,alpash fx=dim
+Vitas: Yes, it's really me. Can you use a gun?
+Holsten: I very much doubt it. What?
+Vitas: Lem Karst is acting commander. Once we reach orbit, the Gilgamesh's wandering days are done. We fight the Old Empire for the one place left.
+Vitas: It's Guyen's plan. He had vision. The human race owes him a great deal.
+? You remember how she watched his upload.
+* Say nothing. | > Your face says enough.
+* "How bad is it that Karst's in charge?" | > Too many in the room seem to agree.
+Vitas: Alpash! He's ship-born. Take Mason to the commander.
+
+@ talk comms 435-438 | The Same Old Boat
+= cast=karstold,alpash,engineer fx=dim
+Karst: We're going to fight. One good chance. Shielded drones with lasers burn the satellite. Then we clear the planet. It'll be fun.
+Karst: Mason... Harlen?
+Holsten: Holsten.
+Karst: There's work for you at last. That satellite's broadcasting every kind of nonsense. I reckon it's gone mad.
+Holsten: Madder.
+Karst: All of us on the same old boat.
+~ The Tribe | Descendants of Lain's engineers, with their own accent and sacred slogans such as "Do not open. No user-serviceable parts inside." They regard Key Crew as disappointing legends.
+
+@ puzzle comms 439-444 | The Planet Whispers
+= kind=decode n=3 cast=alpash
+> It comes to you that Lain must have died long ago. You do not ask.
+Alpash: It's constant, on many frequencies. Like the planet whispering to itself.
+> His speech has unfamiliar rhythms, part Lain and part the ship's own voice.
+Holsten: Surely there are other classicists aboard.
+Alpash: We have searched the manifest. You are the last.
++ Sift the faint traffic | Structure, but nothing you can read. Radiating outward. Bounced, surely. Not sent.
++ Try Kern's encoding | Fragments of a barbarous, mutated Imperial C, aimed along your approach.
+~ The Last Classicist | Few scholars of the Old Empire ever boarded the Gilgamesh. By its return only Holsten Mason remains, and with him the last working knowledge of Imperial C.
++ Piece it together | Radio: Keep away. We have no wish for war. Turn back. ;; > Leave. Peace. Alone. Death.
+
+@ talk comms 444-446 | One Shot
+= cast=karstold,alpash
+Karst: Drones launched hours ago. Out with it.
+Holsten: It's a message for us. Reasonably certain.
+Karst: We're not going anywhere.
+? "And yet she let you come down for us."
+* Say it. | Karst: I know. If I thought there was any chance... She'll hoard it and let us die out here.
+* Ask to transmit. | Karst: No. Complete silence. We get literally one shot.
+Karst: Everything's falling apart, Holsten. The ship's dying.
+Engineer: Chief, transmissions from the drones.
+
+@ cine orbit 446-448 | The Web
+= shot=web
+> Around the equator stretches a vast ring of strands and nodes, opening green petals to the sun. Kern's home is one pinpoint inside it.
+Karst: Spiders... It's not possible.
+Karst: No. It's ours. We need it. Burn every last one of them. There's nothing else left for us.
+Karst: Alpash, it's time. Time to wake up Lain.
+
+# 7.2 | What Rough Beast | portia | Generations of preparation end as a new star appears.
+@ fly edge 449-451 | Ascend to Great Star Nest
+= craft=elevator goal=reach pov=bianca
+> Once God stopped treating you like monkeys and simply explained the problem, the whole world united.
+> There was an easier way to orbit: spin a strong enough thread.
+^ > You recall the captive giant through an ancestor's eyes. A herald of the end.
+^ > Against metal, fire and lightning: silk, biochemistry, symbiosis and courage.
+~ Great Star Nest | An equatorial web of habitats in geostationary orbit, tethered to the ground by elevators whose cars counterweight one another. Sensors reach far beyond it, feeling for tremors.
+~ The Star Gods | Kern warned that mankind brooks no competitors, not even its own reflection. The threat united every spider city.
+
+@ run web 452-454 | Manoeuvres on the Web
+= allies=astro,astro2
+> Born to climb in three dimensions, your people took to free fall as if made for it.
+^ > A film one molecule thick seals your shell. Chemical silk spins even in vacuum.
+^ > Their best restraint is that they want the planet alive.
+^ > Bianca is on her way up. A new star hangs in the high heavens.
+!
+> The humans are coming.
+~ Astronaut-Soldiers | Air generated on demand at the abdomen, a heater, a radio, a lensed mask, a vacuum silk spinner and propellant jets. They can stay outside for days.
+
+# 7.3 | Maiden, Mother, Crone | holsten | Grandmother wakes for one last roll of the dice.
+@ run wreckship 455-457 | Follow Alpash
+= guide=alpash
+Alpash: To wake Grandmother is not done lightly. She said: the next time I open my eyes, let it be to set foot on a green world.
+^ Holsten: How do you even keep the ship running? By rote?
+^ Alpash: We do nothing by rote. We gave our whole lives so that you would live, and you call us Tribe.
+^ Holsten: You could make demands.
+^ Alpash: At a time like this? Would that be wise?
+!
+Holsten: She did well when she set down your laws.
+> You pass the gutted dais where Guyen reached for eternity. A lone screen still flickers.
+
+@ talk shrine 458-460 | One More Roll
+= cast=laincrone,alpash
+> Plastic icons and scraps of shipsuit crowd the foot of a single chamber. Her eyes are still Lain's.
+Lain: Stop staring. You don't look such a picture yourself. No time for romance. I hear Karst's messed up.
+Holsten: I'm just glad you're still with us.
+Lain: For one more roll of the dice. Never grow old. You dream young dreams.
+Holsten: You don't dream in suspension.
+Lain: Look at you, the expert. Have we tried talking to Kern? Maybe she doesn't like spiders crawling all over her.
+
+@ puzzle comms 461-463 | The Test, Again
+= kind=math n=3 cast=laincrone
+Holsten: This is the Gilgamesh calling Doctor Kern. We have no option but to land. Please confirm you will not impede us.
+> The reply is more near-Imperial. Then numbers: the old intelligence test for monkeys.
+!
+Lain: Kern's testing whether we're worthy with a maths exam?
+Holsten: We have no idea of its purpose.
+Lain: But we can still hope it has one.
+
+@ talk comms 464-467 | The Prisoners' Choice
+= cast=laincrone,karstold,vitas
+Holsten: "Approach." "Near." Something like permission.
+Karst: Because she needs our superior maths?
+Lain: If it's actually Kern.
+Vitas: It may be an aberration, like the grey fungus. It changes nothing.
+Vitas: The Empire had a puzzle. Two prisoners choose alone to spare or accuse. If we attack wrongly, we lose a chance. If we come in peace wrongly, we all die.
+Vitas: The logic is universal. Whatever is there must reason the same way.
+? Lain looks to you.
+* "The loss may be greater than she thinks." | > You cannot argue with the cost of being wrong about peace.
+* Shrug. | > Now they want the classicist's opinion, and you have none to give.
+Lain: Take out the satellite. We go in fighting. Bring it down.
+~ Vitas's Dilemma | An ancient game of trust between two prisoners. Vitas holds that when betrayal costs everything, every rational mind must strike first.
+
+@ fly orbit 468-469 | Strike the Sentry Pod
+= craft=drone goal=shoot pov=karstold shot=web foes=pod
+> Karst sends the order before anyone can waver. Millions of kilometres ahead, two drones wait above the satellite caught in the web.
+> They carry the best lasers the Tribe could restore. Pour everything into one spot on the ancient hull.
+^ > For a moment nothing happens. Far away, Karst clenches his fists at an image already old.
+!
+> A silent flower of fire. The webs shrivel and spring away, and the spent drones tumble off cold.
+> The pod bursts open and falls, an old barrel with a single ancient monkey inside, streaking across the sky.
+
+# 7.4 | End Times | portia | The Messenger falls, and the defenders of the world are flung at the ark.
+@ talk kernnest 470-473 | God Made Flesh
+= pov=fabian
+Fabian: Well. I suppose that backs up everything you told us.
+Kern: Of course. Strike back the moment you can. They won't offer you a second chance.
+Kern: Was any part of me still there, I wonder, when the end came?
+Fabian: Doctor Avrana Kern.
+> A hundred million ants seethe in the walls. It took ages to copy her down, and longer before the copy could say "I am".
+~ Kern Incarnate | Downloaded into a super-colony of a hundred million ants, Kern speaks through pistons in the walls and phantom palps on screens. A reclusive Fabian tends her as her closest friend.
+
+@ talk web 473-474 | Good Hunting
+= cast=astro,astro2 fx=alarm
+> The Gilgamesh rakes the web with its forward lasers. Nodes split open. Soldiers are flung into the dark.
+Bianca: The plan is unchanged. You are the defenders of your world. I know a few of you have doubts. Now is not the hour for them.
+Portia: We will show them.
+Bianca: Good hunting.
+Portia: Ensure your lines are coiled. This will be rough.
+
+@ fly orbit 474-476 | Board the Gilgamesh
+= craft=astro goal=land shot=gilgamesh foes=laser
+> Rocks fly as a distraction. Behind them spin wheels of soldiers linked by silk.
+^ > Slow your approach with what little propellant you have.
+^ > Spread your legs. Brace.
+!
+> You bounce off the hull and your sisters reel you in. One lands badly and does not rise. We will show them the error of their ways.
+
+# 7.5 | Manoeuvres | holsten | Under a hail of rocks, Holsten reaches someone who should be dead.
+@ talk comms 477-480 | Space-Age Stone Age
+= cast=karstold,laincrone,vitas,alpash fx=alarm
+Karst: Rocks! They're throwing rocks at us! Space-age stone-age!
+Alpash: Hull breach in cargo. Forty-nine chambers damaged.
+Lain: This isn't a warship. Turn him round so the arrays face the web.
+Vitas: We can't burn our way to control. How many bullets do you have, Karst? Give me a workshop. I'll brew something for them. They're not like us at all.
+> Genocide is genocide, you think, and say nothing.
+
+@ talk comms 480-481 | Missed
+= fx=alarm
+Kern: Missed.
+Holsten: Doctor Avrana Kern?
+Kern: I warned you off. I gave you a world, you thankless apes.
+Holsten: You are human. We are all the humans left.
+Kern: Humanity is overrated. These days I merely advise, and they turned down the answer I favoured. They have their own ways.
+? One last try.
+* "Can I talk to Eliza?" | Kern: If anything was left of Eliza, you've just destroyed it. Goodbye, monkeys.
+* "We really have no option." | Kern: Goodbye, monkeys.
+
+@ fly orbit 482-483 | Inspect the Hull
+= craft=drone goal=collect pov=karstold shot=hull
+Alpash: We're still losing hull sensors.
++ Patched plating | Karst: This thing is patched to pieces.
++ A drifting thread | Lain: What was that? ;; Alpash: Something moved.
++ Scuttling shapes | Grey forms leap across the hull, trailing silk.
+!
+Alpash: What are they doing?
+Lain: Trying to get in.
+
+# 7.6 | Breaking the Shell | portia | On the skin of the ark, Portia's squad hunts for a way inside.
+@ explore hull 484-486 | Put Out Its Eyes
+= cast=astro,astro2
+> Kern, now only an advisor, names the ship's eyes. She argued, threatened and begged over the humans' fate. Her hosts would not be swayed.
++ Hull sensor | Bianca: Keep destroying sensors as you travel.
++ Strange wind | A gust with no air. The radio stutters and regrows. The two technologies pass in the night.
++ Drone chute | Too narrow. ;; Bianca: Look for a large square.
++ Shuttle hatch | Your specialist traces an outline in acid while the others weave a seal.
+
+@ puzzle hull 486-487 | Seal the Breach
+= kind=weave n=5 cast=astro
+> White noise drowns the radio. Every squad knows the plan for the waking crew and the sleepers.
+!
+Portia: Be ready. They will be coming.
+~ Mortal Technology | Spider devices are alive and built to die, with replacements growing behind each part like shark's teeth. An electromagnetic pulse barely troubles them.
+
+# 7.7 | The War Outside | holsten | Karst leads twenty-two soldiers onto the hull while Holsten pleads that the enemy has a language.
+@ talk comms 488-493 | Language Is Inefficient
+= cast=karstold,laincrone,alpash fx=alarm
+Vitas: Kern bred these things and released them against us. We may need widespread cleansing.
+Holsten: Let's not repeat the Empire's mistakes. What if they're actually sentient?
+Vitas: Don't be ridiculous. The prisoners' logic holds.
+Karst: I'll get suited up. This is what I'm for. I lead my team.
+Lain: What's this on your screen?
+Holsten: They found our channel. Isa, this is real language. Too complex. It's inefficient. Language evolves.
+Lain: Does it get Vitas's prisoners out of their cells?
+? She waits for an answer.
+* "It should matter." | Lain: Tell me how it helps.
+* Fall silent. | > Academic in every sense.
+Karst: We're in the airlock.
+Lain: Go. And good luck.
+
+@ fight hull 494-498 | Clear the Airlock
+= pov=eva foes=astro:8 allies=eva2,eva3 weapon=rifle
+> As a young man you trained for months in orbit to win a place in Key Crew. You may even have daydreamed of holding a hull against an alien horde.
+> In the airlock, with your breath loud in your ears, it is less fun than you imagined.
+Soldier: Chief, we're losing air!
+> Nobody gave the order to open. Something outside is boring through.
+Karst: Lock your boots. Open the outer door without venting!
+^ > The escaping air hammers outward. One of your team is torn halfway through before you haul her back.
+^ > Glass darts shatter harmlessly on your armour.
+^ > Their woven armour turns bullets aside until something gets through.
+^ Karst: Lain, give us a formation. I need eyes looking every way.
+!
+Alpash: The airlock won't close.
+Karst: Then seal the inner door until we return.
+Lain: No drone. Get to Shuttle Bay Seven, double-time.
+> The drone never left its bay. It hangs tangled in webbing its sensors could not see.
+~ EVA Armour | Heavy military suits with magnetic boots, servos, glove-mounted guns and recycled air. Generations of repair work stripped out most of their targeting systems.
+
+@ talk comms 499-500 | They're Inside
+= cast=laincrone,alpash fx=alarm
+Alpash: Another breach in cargo. They don't need hatches.
+> You think of thousands of sleepers in their little coffins, and of what may be drifting down toward them.
+Lain: Karst, they're inside!
+Karst: Let me kill this nest first.
+Lain: All teams, report in.
+Radio: They're here! Get out!
+Alpash: That's my family. Our children are in there.
+> He is gone before Lain can stop him.
+
+@ fight hull 500-503 | Ambush at Bay Seven
+= pov=astro foes=eva:4 allies=astro2,astro3 weapon=web goal=subdue
+> Clouds of loose silk drift across the hull. Drop from above and strike between the plates.
+^ Karst: There they are! Where are the rest of them?
+^ Soldier: Behind us! I'm caught!
+^ > A drifting net of threads pins the giants in place. Their channels fill with shouting.
+^ > One giant lets go of the hull and drifts away forever.
+!
+> Something lands on Karst's back.
+
+# 7.8 | The War Inside | portia | Inside the giants' iron geometry, the spiders deploy their last-ditch weapon.
+@ fight wreckship 504-505 | Ambush the Giants
+= foes=marine:6,eva:1 allies=astro,astro2 weapon=dart goal=subdue scale=giant
+> You tell yourself it is like an ant colony. It is not. Right angles everywhere, after a city of a thousand angles. Six squads are aboard, each on its own. Twenty giants thunder closer.
+^ > A focused vibration screams through every fibre. One of yours dies where she stands.
+^ > Glass darts find their mark. The giants drop and go rigid.
+!
+> Four of your squad are lost. It was enough.
+~ Glass Darts | Three-pronged spinning darts fired from launchers descended from the ancient slingshot. Their tips shear off and deliver a measured dose.
+
+@ explore wreckship 506-508 | Seed the Vents
+= cast=astro,astro2 scale=giant
+> Studies of the captive giant, kept in your people's vast library, made this weapon possible.
++ First vent | The field-chemist releases her mixture into the airflow. The ship's sensors barely notice. ;; > It carries no overt poison. It creeps through the crew ring one chamber at a time.
++ Fallen giants | Their strange eyes chase invisible terrors. You hope the change is permanent.
++ Living quarters | Unarmed giants of several sizes, already succumbing. Nobody left to fight.
++ Second vent | Portia: Move on. There are plenty more.
+~ An Arachnid Alexandria | Inherited memory preserved what ancient scholars learned of human biology from Nessel. From it the spiders built their answer to the invasion, over Kern's objections.
+
+# 7.9 | Last Stand | holsten | The lights go out across the Gilgamesh, and two old friends wait for the end.
+@ command comms 509-513 | Hold the Safe Zones
+= res=5 fx=alarm
+> Karst's channel goes quiet. A segmented leg settles on his faceplate.
+Lain: Don't do any more breathing than you have to. We're suddenly short on oxygen.
+Vitas: I've shut the air off. They've released a weapon. I was brewing one of my own. How could we know they'd beat us to it?
++ Warn Alpash | Get the defenders into masks. | Alpash: We're masked. Won't last long. ;; > To the Tribe this ship is home.
++ Route clean air | Help Lain seal off the untouched sections. | Lain: We're losing safe areas.
++ Reach Vitas | She is cut off behind enemy lines. | Vitas: They're on the glass! Lain, I'm sorry! I'm sorry!
+!
+> One by one the lights go out. Rather face the final moment with open eyes.
+
+@ talk comms 513-517 | We've Come So Far
+= cast=laincrone,astro fx=dim
+Holsten: It's not looking good.
+Lain: We've come so far. The hatch is warm. They're cutting.
+> Hers was the generation that reached for the stars as the ground died beneath them. Of all the ark ships, only this one is known to remain.
+Holsten: Masks. Remember?
+Lain: No need for a private channel now. Forgive me. I'm the one who brought us here.
+Lain: Use my stick. Squash a spider for me.
+Karst: Lain? I'm coming back in. I understand now. They're like us. They're us.
+> A hole opens. Two scions of tree-dwelling ancestors regard one another.
+? You heft the stick.
+* Be human in that last moment. | > More come through. You are old, and Lain is older. The stick clatters down.
+* Hold her. | > You reach for that other human quality and put your arms around her.
+> The spiders leap, and then it is over.
+
+# 7.10 | The Quality of Mercy | portia | The first humans come down to share the green world.
+@ explore landing 518-521 | The First Landing
+= cast=astro,holsten,laincrone,karstold props=crowd,shuttle2
+> On a cleared field beyond Seven Trees, thousands wait on the ground and in the trees. History is beginning.
+Kern: We should have destroyed them.
+> Millions watch, even the stomatopods and perhaps the Spitters on their reservations.
++ The knot cut through | Your ancestors asked how to trap the invaders, how to use them, and what barrier made them want to destroy.
++ The gift | One function of the Messenger Within, pared down and taught to know its makers: like calls to like.
++ The humans | Only a handful, a first trial. They walk among you unafraid. One brushes her hand across the thronging backs. ;; > This is us. We are like you.
++ Bianca's words | Bianca: Worth it. Who knows what we may accomplish together? We are their children.
+~ Kinship | The spiders' answer to the prisoners' dilemma: a single inherited spark of recognition, so that humans look on spiders and know them as kin. Kern wonders what such a thread might have spared old Earth.
+
+@ talk landing 522-522 | Honest Gravity
+= cast=holsten,laincrone props=crowd
+> A male carries the oldest human from the shuttle and lays her on the grass. Her hands close on it. She looks up at the blue sky.
+> The oldest human who ever lived, if Kern has translated correctly.
+> She is dying on a world her people will share. You think she is content with that.

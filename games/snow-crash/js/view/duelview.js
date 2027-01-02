@@ -11,7 +11,7 @@ import { clamp, damp, dampAngle, wrap, lerp, rng } from '../../core/util.js';
 const CAST = { swordsman: ['swordsman'], clint: ['clint'], drill: [], spears: ['raven'], brawlers: ['brawler', 'heavy'], boarders: ['boarder'], wireheads: ['wirehead'], raven: ['raven'] };
 const CHAIN = [['cutA', 'recA'], ['cutB', 'recB'], ['cutC'], ['cutD']];
 const FOE_CUT = { cut: 'cutA', combo: 'cutB', heavy: 'cutD', thrust: 'dash', spear: 'throw', scroll: 'zap' };
-const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _v = new THREE.Vector3(), _w = new THREE.Vector3();
+const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _v = new THREE.Vector3(), _w = new THREE.Vector3();
 
 export class DuelView extends FootView {
   static needs(g) {
@@ -31,7 +31,7 @@ export class DuelView extends FootView {
   }
   fighter(id, w, col, o) {
     const a = this.add(id, { idle: 'guard', ...o });
-    const f = { a, w, sw: 0 };
+    const f = { a, w, stroke: null };
     if (w) {
       f.m = wield(a, w === 'razor' ? 'knife' : w);
       if (w === 'razor') f.m.scale.set(1, 0.8, 1);
@@ -61,7 +61,7 @@ export class DuelView extends FootView {
     }
     this.foes.set(f, v); return v;
   }
-  swing(v, clip, hit, next) { if (!v.a) return; v.a.play(clip, { hit, next, fade: 0.05 }); v.sw = hit + 0.18; }
+  swing(v, clip, hit, next) { if (!v.a) return; v.stroke = v.a.play(clip, { hit, next, fade: 0.05 }); }
 
   handle(e) {
     const g = this.g, V = this.V, fx = this.fx, me = g.me, M = this.me, f = e.f, v = f && this.foe(f);
@@ -105,7 +105,7 @@ export class DuelView extends FootView {
         } else v.wob = 0.5;
         break;
       case 'foeSwing': case 'throw':
-        if (v.a?.act && v.clip) { const c = v.a.act.c; v.a.act.t = Math.max(0, (c.hit || 0.2) - 0.06); v.a.act.rate = 1.4; v.a.act.hold = false; v.sw = 0.25; }
+        if (v.a?.act && v.clip) { const c = v.a.act.c; v.a.act.t = Math.max(0, (c.hit || 0.2) - 0.06); v.a.act.rate = 1.4; v.a.act.hold = false; v.stroke = v.a.act; }
         if (e.move === 'heavy') { fx.ring(f.x + Math.sin(f.a) * 1.5, 0.3, f.z + Math.cos(f.a) * 1.5, 2.5, 0xff4020, 0.35); V.shake(0.25); }
         if (e.move === 'scroll') V.glitch = 0.6;
         break;
@@ -123,10 +123,18 @@ export class DuelView extends FootView {
     const a = v.a; place(a, o, dt, 20, this.snap);
     gait(a, o.vx, o.vz, o.a);
     if (a.act && a.act.c.name.startsWith('rec') && Math.abs(a.speed) > 2) a.stop(0.15);
-    a.update(dt);
-    if (v.trail) {
-      v.sw -= dt;
-      if (v.sw > 0) { v.m.updateWorldMatrix(true, false); const L = v.len / v.m.scale.y; _a.set(0, L * 0.35, 0).applyMatrix4(v.m.matrixWorld); _b.set(0, L * 1.15, 0).applyMatrix4(v.m.matrixWorld); v.trail.push(_a, _b); }
+    if (!v.trail) { a.update(dt); return; }
+    // a stroke cut short by a parry or a hit leaves no more trail
+    const S = v.stroke, hit = S?.c.hit || 0, end = hit + T.trailFollowMs / 1000;
+    if (S && (a.act !== S || S.t > end)) v.stroke = null;
+    // a cut crosses the screen in a frame or two, so follow the clip in between
+    const n = v.stroke ? clamp(Math.ceil(dt * S.rate * 240), 1, 12) : 1, L = v.len / v.m.scale.y;
+    for (let i = 0; i < n; i++) {
+      a.update(dt / n);
+      v.m.updateWorldMatrix(true, false);
+      _a.set(0, L * T.trailFromFrac, 0).applyMatrix4(v.m.matrixWorld); _b.set(0, L, 0).applyMatrix4(v.m.matrixWorld);
+      const on = !!v.stroke && a.act === S && a.fade > 0.9 && S.t > hit - T.trailLeadMs / 1000 && S.t < end;
+      v.trail.track(_a, _b, _c.set(o.x, 1.3, o.z), dt / n, on);
     }
   }
 
@@ -139,7 +147,7 @@ export class DuelView extends FootView {
     if (g.fury > 0) { fx.decal(me.x, 0, me.z, 1, 0xffc040, { a: 1.5 }); if (Math.random() < 0.6) fx.emit({ x: me.x + (Math.random() - 0.5) * 0.8, y: Math.random() * 1.6, z: me.z + (Math.random() - 0.5) * 0.8, vy: 2, life: 0.5, size: 0.05, col: 0xffc040, gain: 4 }); }
 
     const list = g.thrower ? [...g.foes, g.thrower] : g.foes;
-    for (const [f, v] of this.foes) if (!list.includes(f)) { v.o.visible = false; this.foes.delete(f); }
+    for (const [f, v] of this.foes) if (!list.includes(f)) { v.o.visible = false; v.trail?.reset(); this.foes.delete(f); }
     for (const f of list) {
       const v = this.foe(f);
       if (v.prop) {

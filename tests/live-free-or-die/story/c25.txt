@@ -1,0 +1,46 @@
+# 25 | Inside Troy | A door that weighs more than a mountain range, and a light to fill the dark. | 3
+
+== door | The door
+set troy
+music wonder
+27.1 bell:excite | Burn-through! There goes the steam.
+27.2 n:awe | The door was less a door than a cork, a kilometer wide. It took every tug in the fleet to draw it.
+set troybay
+27.2 ty:annoy | Magnificent. And I can't see a thing.
+27.3 foster:sly | I have an idea. My turn to be mysterious.
+! reveal
+27.4 bell:smug | The Dragon's Orb. A hundred meters of sapphire in an iron claw.
+27.4 bell:weary | Quarters for four thousand, thirty bays, zigzag missile tubes.
+27.4 ty:joke | Fiddly bits.
+
+play fitout | Fit out Troy
+@start bell:brisk | Bend every tube. No straight shots to the core.
+@half argus:brisk | Keep traffic clear of the beam lanes.
+@win bell:relief | One tube of each. It's a start.
+end
+
+== tour | The junket
+set troybay
+music wonder
+27.5 lamarche:awe | I knew it was big. I didn't know it was this big.
+27.5 mcentyre:awe | Those ripples of light. I never expected it to be beautiful.
+27.5 gullick:command | Beautiful's fine. What would it take to make it move?
+27.5 ty:nervous/caught out | Well. I have been setting aside some platinum.
+27.5 degraff:joke | {laugh} Of course you have!
+27.5 ty:wry | Two hundred years of production and a power plant the size of a city.
+27.5 gullick:wry | I withdraw the question.
+
+play plug | Pull the command plug
+@start argus:tense | The cut has fused in places. Cutting while we pull.
+@half lamarche:awe | That's bigger than a stadium!
+@win mcentyre:excite | It's free!
+end
+
+== xanadu | A small accident
+set troybay
+music trade
+28.1 bell:curious | What does UNG stand for?
+28.1 ty:joke | Nothing. It's the noise everyone makes before pressing the button.
+28.1 ty:sly | Nathan, when you dig the water tank, have a little accident.
+28.2 degraff:doubt | A sixty-acre water park? By accident?
+28.2 ty:sly | Water testing area. Sixty thousand dollars. I call it Xanadu.

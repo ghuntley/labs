@@ -1,0 +1,72 @@
+# 8 | The Maple Syrup War | The army marches north to tap trees. The trees, and their owners, decline. | 1
+
+== cellar | The cellar
+set cabin
+music folk
+6.1 has:joke | Well, if it isn't the collaborator himself.
+6.1 mabel:warm | Don't mind him. I'll fetch coffee.
+6.1 has:sly/proud | Traded a jug for these. Alien rifles. Took down a white pine just fine.
+6.1 ty:doubt | They won't scratch that ship. Or save the cities.
+6.1 has:solemn | Between us, I'd rather the cities stayed standing. Tell me you've got a plan.
+6.1 ty:tense | I do. I'm hoping I never use it.
+set office
+music dread
+6.3 pres:cold | I hear you're not a supporter of mine, Mister Vernon.
+6.3 ty:wry | Loyal opposition, President Whitmore.
+6.3 pres:angry | The Horvath want every drop of syrup! Millions of lives are at stake!
+*6.3 ty:resolve/fierce conviction | We traded our liberty for a little safety. Sitting here at ground zero, sir, how safe do you feel?
+6.3 pres:cold | Then hear this. Our own troops will collect it, or they start with Washington.
+6.3 ty:shock | You're sending the army after American farmers?
+6.3 pres:tense | I'm asking for your support.
+6.3 ty:bitter | You'll get my neutrality. It'll be a very sad day.
+
+== taps | Tapping season
+set winter
+music folk
+7.1 court:news | I'm embedded with the Tenth Mountain Division in Vermont! Specialist Putman, where did you train to tap maples?
+7.1 putman:joke/innocent | At my mama's knee, ma'am. Grew up thirty miles from here.
+7.1 putman:sly/fake dismay | Oops. Split the bark. Too warm today. Reckon the whole company's trees are ruined for the year.
+7.2 quebec:angry/furious | Finally they pay us what our sugar is worth, and now we give it away? Never!
+7.2 mckenzie:sly/deadpan | Ach, terrible season. Threw my back out. Won't be on my feet till summer.
+7.3 wolff:bitter | Harassing fire all week. Nobody killed, thank God. I won't call them the enemy.
+7.3 wolff:angry/snapping | And somebody slagged an empty truck with a laser! We don't even have lasers!
+
+play sabotage | Stall the harvest
+@start has:whisper | Slow them down. Nobody gets killed. That's the rule.
+@half 7.4 sentry:nervous | Sarge, did you just say ayup?
+@half local:whisper/amused | Quiet night, soldier boys.
+@half sarge:wry/playing along | Wind out of the northeast. Covers all kinds of noise.
+@win has:smug | Left them a note on their tapping. Needs work.
+end
+
+set cabin
+7.5 has:warm | Come on in, soldiers. Supper's on.
+7.6 lt:nervous | That's very kind, sir.
+7.6 has:solemn/a quiet grace | Lord, forgive these young men, caught between their orders and their oath.
+7.6 n:sad | Suddenly the lieutenant wasn't hungry.
+7.7-7.8 n:wry | Tyler spent six weeks knocking on doors. One was guarded by four enormous, very quiet shepherds.
+7.9 knine:doubt | I've got family in Boston. Who dies over maple syrup?
+7.9 knine:resolve | But it's still taking. That isn't what I served for.
+
+== broadcast | The broadcast
+set warroom
+music dread
+7.10 chair:weary | The operation's a farce, sir. Twenty percent of the troops are suddenly sick.
+7.10 nsa:think | But the goal was never syrup. It was sparing the cities. The Horvath can see we're trying.
+7.10 pres:confuse | Vernon said the South has its ways. What ways?
+7.10 gen:sly/hiding a grin | You really don't want to know yet, sir.
+7.11 anchor:news | Tonight, live from his home in New Hampshire, Tyler Vernon speaks.
+set mine
+7.12 bruce:tense | The relay makes it look like you're in your cabin.
+7.12 gill:wry | Green screen's holding. Try not to breathe fog.
+*7.12 ty:solemn/addressing the nation | Months ago I was cutting wood. This was never about syrup. It's about whether free people still decide for themselves.
+7.12 ty:angry/theatrical rage for alien ears | And to the Horvath! You think we care about the cities? Go ahead! We can't stand them!
+*7.12 ty:triumph/defiant shout | Live free or die!
+! boom
+7.12 gill:brisk | Lost the cabin feed.
+7.12 ty:triumph/taunting | Missed me!
+7.12 horvath:menace | People of the maple region. Deliver the syrup or be destroyed.
+set warroom
+7.13 horvath:cold | Withdraw your troops. We will eliminate the resistance.
+7.13 pres:grief | I just condemned New England.
+7.13 gen:resolve | Families are out. The rest are dug into old mines. They've got maybe sixteen big rocks. Let them waste them. That was Vernon's plan all along.

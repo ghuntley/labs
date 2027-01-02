@@ -1,0 +1,144 @@
+# 5 | Games | A bunk by the door, a holographic duel, and a war fought in messages.
+
+== friends | Friends, not parents
+set briefing
+music tense
+play graff a
+cast anderson b
+talk
+anderson:wry/sarcastic applause | A broken arm. Inspired.
+graff:cross/irritated | That was an accident. It makes the other boy a martyr.
+anderson:ask/pressing | If you've lost Ender, who's next? Find a way to win him back.
+graff:firm/adamant | He must never believe anyone will rescue him.
+anderson:wry/ironic | Heaven forbid he should have a friend.
+graff:cold/precise | He can have friends. What he can't have is parents.
+end
+
+== bunks | Red, yellow, yellow
+set barracks
+music station
+play ender:launchy door
+cast bernard:launchy2 c, shen:launchy3 d, alai:launchy4 e
+talk
+n:tell/observant | The only bunk left was the low one beside the door.
+ender:warm/bright and sincere | Hey, thanks. I thought I'd have to ask for the low bunk by the door.
+end
+explore Settle into the barracks
+need x1 | Code your locker
+ender:calm/clear and deliberate | Ender Wiggin. Ender Wiggin.
+! sfx chime
+n:tell/intrigued | The scanner glowed green. Inside waited spare uniforms, a desk, a padded suit with helmet and gloves, and a pistol with a tip of clear glass.
+done
+see bernard | The boy with the broken arm
+n:dread/low | The boy with the splint was already gathering followers.
+done
+see x2 | The guide lights
+n:tell/informative | Three colored lights ran along the wall, marking the way home.
+done
+end
+talk
+! show dap dap b
+dap:explain/easygoing | That isn't a laser, but the beam is tight. It's for one of our games. What's your color code?
+shen:firm/eager chorus | Red, yellow, yellow!
+dap:joke/hearty | I'm Dap. For the next few months, I'm your mom.
+dap:explain/brisk, amused | If you get lost, don't open random doors. Some of them lead outside. Down is outward here, because the station spins.
+bernard:ask/sullen | What's icing out?
+dap:stern/serious now | Sent home. Finished. So if you plan to make trouble, at least be clever about it.
+end
+
+== mess | The mess hall
+set mess
+music station
+play ender:launchy a
+cast mick:kid3 b
+talk
+n:tell/observant | A great scoreboard covered one wall. Manticore and Asp were flashing, their battle still under way. Ender matched uniforms to names: Scorpion, Spider, Flame, Tide.
+mick:wry/lazy drawl | I'm Mick. Ender, huh? Like a finisher. Not bad. You the outcast in your launch?
+ender:shy/guarded | I guess so.
+mick:wry/offhand | Here, take my roll. I'll take your pudding. Nutritious stuff keeps you strong.
+mick:bitter/resigned | Make friends. Become a leader. Nobody from my launch is still a soldier except me.
+think:firm/fierce, inward | I didn't leave Valentine behind just to be iced.
+end
+game quiz doubles | Count doubles
+cfg {"soft":true}
+tip Double the numbers to hold back the tears.
+ask think:tense/holding back tears | Don't cry. Count doubles. Two fifty-six, five twelve, and then? | 1,024 | 1,012 | 2,048
+ask think:calm/steadier | Four thousand ninety-six. Next? | 8,192 | 8,092 | 8,196
+end
+talk
+! fade
+n:sad/hushed and tender | That night, in the dark, he whispered Valentine's name. By the time Dap passed his bunk, his face was dry.
+end
+
+== arcade | Two out of three
+set gameroom
+music arcade
+play ender:launchy a
+cast kid:kid3 b
+talk
+n:awe/lively wonder | High in the station, where gravity grew light, the older boys played inside holograms. Ships dug tunnels of light through the dark, laid traps, and tied their pursuers in loops.
+ender:firm/polite but bold | I'd like a turn against you.
+kid:scorn/mocking | Look at that. The new launch can talk.
+ender:tease/cool challenge | So you're scared to play me, two out of three.
+n:wry/light | He lost the first game while he learned the controls.
+ender:firm/unruffled | I lost the first time I ever played. A win you can't repeat doesn't count.
+end
+game fleet arcade | Two out of three
+cfg {"m":"arcade"}
+tip Steer your ship through the hologram. Lay traps to catch the pursuers.
+cue 0.3 think:sly/pleased | He's never seen this pattern before.
+on win kid:bitter/grumbling | Time they replaced that machine. Any idiot can beat it now.
+end
+talk
+think:proud/quietly satisfied | They won't forget me.
+end
+
+== desks | The war of desks
+set barracks
+music mystery
+play ender:launchy a
+cast bernard:launchy2 b, shen:launchy3 c
+talk
+n:tell/wry | The boy with the broken arm was Bernard, who said his name with a French flourish. He kicked Ender's bunk, tripped him on ladders, and built himself a little kingdom.
+bernard:scorn/sneering | Watch where you walk, Maladroit. And look at Shen, wriggling along like a worm!
+shen:angry/furious, humiliated | Shut up, Bernard!
+think:sly/scheming quietly | Every message carries the sender's name. Unless the sender doesn't exist.
+end
+game fold hack | Invent a sender
+cfg {"levels":2,"theme":"net"}
+tip Turn the tiles to route the message past the security checks.
+cue 0.1 think:think/focused | A file for a student who was never enrolled. I'll call him God.
+cue 0.6 n:joke/amused | Every thirty seconds a message marched across every desk. Careful, everyone. Bernard thinks he's in charge. Signed, God.
+end
+talk
+bernard:angry/shouting | Who wrote this?
+shen:joke/cheeky, delighted | God did.
+n:wry/sly | The next day a second message appeared, signed with Bernard's own name.
+bernard:angry/outraged | I never wrote that!
+! show dap dap door
+dap:ask/mild | What's all the noise?
+bernard:cross/indignant | Somebody's sending messages under my name. Find out who!
+dap:wry/knowing | Oh, I know who.
+bernard:shout/losing control | Then who?
+dap:cold/very softly | Are you shouting at me, soldier?
+bernard:shy/deflated | No, sir. Yesterday somebody signed one as God.
+dap:joke*/deadpan | Really? I had no idea he had an account.
+! hide dap
+n:tell/concluding | Bernard's kingdom cracked. Ender began building a lock of his own for his desk.
+end
+
+== shen | Breakfast with Shen
+set mess
+music home
+play ender:launchy a
+cast shen:launchy3 b
+talk
+shen:joy/excited, admiring | How did you fake those names? That was brilliant!
+ender:wry/innocent | Thanks for thinking I'm that clever. I only happened to see it first.
+shen:shy/hesitant, embarrassed | Do I really walk funny?
+ender:warm/kind | Just take shorter steps. Only Bernard would ever notice.
+shen:cross/scowling | He's a pig.
+ender:joke/thoughtful deadpan | On the whole, pigs aren't so bad.
+shen:joy/laughing | {laugh} You're right. That wasn't fair to pigs.
+n:hope/warm, then ominous | For the first time, Ender was no longer alone. The war had only started.
+end

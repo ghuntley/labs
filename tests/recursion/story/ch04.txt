@@ -1,0 +1,133 @@
+# 4 | Fawkes Station | Book One | On a converted oil rig in the Pacific, Helena builds the machine she has dreamed of.
+
+== flight | Out over the Pacific | November 1, 2007
+set sea overcast
+music wonder
+play helena start
+game run heli | Fly out to the rig
+pages 24-25
+cfg {"mode":"heli","course":"sea","len":900}
+tip Steer through the squalls toward the platform.
+cue 0.05 24 n:tense/over the roar of rotors | The California coast falls away. Below the helicopter the sea is gray and flecked with white.
+cue 0.4 25 helena:curious/leaning forward, eager | Is that it?
+cue 0.5 25 pilot@radio:calm/professional | Yes, ma'am. Coming around now.
+cue 0.7 25 n:wonder/awed | A giant on three legs, twenty stories above the waves. Old cranes. And on its deck, a pool, a court, a greenhouse.
+end
+
+== deck | Day 1 | November 1, 2007
+set rig overcast
+music wonder
+play helena start
+cast slade meet
+talk
+! go slade greet
+25-26 n:grand/impressed | Marcus Slade crosses the deck in jeans and a faded sweatshirt. Inventor. Billionaire. Thirty-four years old.
+26 slade:joy/exuberant, arms wide | We're doing this! Welcome to Fawkes Station.
+26 helena:dry/dry | Remember, remember. Because of memory?
+26 slade:proud/grinning | Because I like breaking things that need breaking.
+end
+explore Walk the platform with Slade
+follow slade
+need pool | The covered pool
+26 helena:curious/probing | Why me?
+26 slade:grand/fervent | Because what's in your head could change the species. Our memories are who we are.
+27 helena:firm/earnest | I want a time capsule for people who are losing theirs. That's all.
+done
+need glass | The greenhouse
+27 slade:calm/casual | A hundred and seventy-three miles offshore. How did your people take it?
+27 helena:shy/rueful | I had six people to tell. That sounds pathetic.
+27 slade:sly/seductive certainty | Balance is for people who don't know why they're here.
+done
+see court | The basketball court
+25 helena@inner:wonder/amused disbelief | A full court. In the middle of the ocean.
+done
+then door | The superstructure
+! fog
+28 n:eerie/hushed | A wall of cloud rolls across the deck and swallows them both.
+28 slade:grand/intimate and thrilling | Do you want to change the world with me?
+28 helena:firm/quietly certain | That's why I came.
+done
+end
+
+== teams | Day 79 | January 18, 2008
+set lab rig
+music lab
+play helena start
+cast raj a work
+cast sergei b work
+cast lenore c work
+talk
+30-31 n:hope/brisk and bright | Seventy-nine days in. Ten weeks here have outrun five years at Stanford.
+end
+explore Check on the four teams
+need a | Mapping | Mapping: tag the neurons that hold one memory.
+31 helena:firm/focused leader | My team tags the neurons behind a single memory and builds a model of the brain around them.
+done
+need c | Imaging | Imaging: a MEG microscope reads each neuron's magnetic field.
+32 lenore:joy/excited technician | The MEG microscope. Superconducting sensors that can feel one neuron fire.
+done
+need b | Reactivation | Reactivation: a shell of stimulators replays the pattern.
+32 sergei:proud/blunt pride | A shell of stimulators. We hit the same neurons again, and the memory plays.
+done
+need d | Infrastructure
+32 n:hope/anticipating | And in the workshop, the frame of the chair itself.
+done
+end
+
+== dinner | Day 225 to Day 312 | Summer 2008
+set suite night
+music mystery
+play helena seatA sit
+cast slade seatB sit
+talk
+33 helena:cross/frustrated | Mapping a human brain by brute force is impossible. We don't have the computing power.
+33 slade:sly/too casual | Ever heard of quantum annealing? I happen to have ordered two prototypes. Last summer.
+34 n:sad/homesick | While they wait for the machines, Helena lives for her weekly calls home. The Flatirons. Red Rocks. Her mother's good days, fewer now.
+34-35 n:warm/lighter | Wednesday parties. Sergei, who beats her at everything. And Rajesh, the soft-spoken coder who wants to start a book club.
+35 n:wonder/delighted | On day three hundred and two a crane lifts thirty million dollars of quantum processors off a container ship.
+36 helena:joy/triumphant | A month from now we can run a human trial. And I'm going first.
+36 slade:warm/raising a glass | To you. And to this moment. Tell me, why memory?
+end
+game map present | Show Slade how the present is made
+pages 37-38
+cfg {"goal":120,"mode":"teach"}
+tip Gather the pieces the brain stitches into a single moment.
+bit A snap of the fingers | 37 helena:think/animated, snapping her fingers | Watch. Light and sound reach you at different times.
+bit Half a second of delay | 37 helena:think/fascinated | Your brain waits for the slowest signal, then edits them together.
+bit The specious present | 38 helena:wonder/rapt | What we call now is really the last two or three seconds.
+bit A rush of adrenaline | 38 helena:tense/intense | Flood it with adrenaline and time stretches. That's a flashbulb memory.
+fake A live broadcast
+fake An untouched recording
+end
+talk
+38 slade:sly/quoting with pleasure | So you want to pierce the veil. See reality as it is.
+38 helena:firm/amused but certain | Nobody can. We're stuck inside our own heads.
+38 n:eerie/ominous understatement | Slade only smiles.
+end
+
+== chair | Day 364 | October 29, 2008
+set lab rig
+music wonder
+play helena start
+cast rachel a
+cast lenore b
+cast slade c
+explore See the chair for the first time
+go near | Enter the testing bay
+39 n:wonder/overwhelmed, tender | It is one flowing piece, like a sculpture. Ten years of her life, made solid.
+39 rachel:shy/hopeful | He had us change the blueprints. Do you like it?
+39 helena:hope/moved | It's perfect.
+done
+then seat | Sit in the chair
+done
+end
+talk
+! pose helena recline
+! put lenore by
+40 lenore:calm/reassuring | Locking you in. Try to move your head.
+40 helena:joke/nervous laugh | Can't. I might throw up.
+! dim
+40-41 n:wonder/hushed | The lights fall. The sensors hum. Every memory holds a universe. Even an albatross landing on the deck this morning.
+41 slade@intercom:tense/hushed anticipation | Five. Four. Three. When you hear the tone, remember.
+! sfx tone
+end
