@@ -4,7 +4,7 @@
 import '../tools/fresh.mjs';
 import { mkdirSync, readFileSync } from 'node:fs';
 import { serve } from '../tools/serve.mjs';
-import { launch } from '../tools/browser.mjs';
+import { launch } from '../gfx/browser.mjs';
 import * as V0 from '../../../games/spaceballs/js/core/vocab.js';
 import { extra } from '../../../games/spaceballs/js/fx/ids.js';
 

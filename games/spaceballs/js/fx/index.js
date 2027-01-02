@@ -34,10 +34,10 @@ export class Effects {
     F.litNear = (p, r) => (V.R.lights || []).some(l => l.i > 0 && l.pos.distanceTo(p) < r);
     F.jetAt = p => this.jetAt(p);
     F.wash = (c, k) => { this.washC.r += c.r * k; this.washC.g += c.g * k; this.washC.b += c.b * k; };
-    F.haze = (c, k) => { if (k > this.hazeK) { this.hazeK = k; col(c, this.hazeC); } };
+    F.haze = (c, k, dens = 0) => { if (k > this.hazeK) { this.hazeK = k; this.murkK = dens; col(c, this.hazeC); } };
     F.wantWarp = (kind, k, L) => { F.warp.want[kind] = Math.max(F.warp.want[kind], Math.min(1, k)); this.warpBy[kind] = L; };
     F.play = (name, L) => this.play({ name, p: L.p, on: L.who, scale: L.s, color: L.e.color, o: { at: L.who || L.p } });
-    this.washC = new THREE.Color(0, 0, 0); this.hazeC = new THREE.Color(); this.hazeK = 0; this.warpBy = {}; this.warpDir = new THREE.Vector3(0, 0, 1); this.lastCam = new THREE.Vector3(); this.camVel = new THREE.Vector3();
+    this.washC = new THREE.Color(0, 0, 0); this.hazeC = new THREE.Color(); this.hazeK = 0; this.murkK = 0; this.warpBy = {}; this.warpDir = new THREE.Vector3(0, 0, 1); this.lastCam = new THREE.Vector3(); this.camVel = new THREE.Vector3();
     this.bodies = new Map(); this.warned = new Set(); this.age = 0; this.recent = [];
   }
   async load() { await this.fx.load(); this.warm(); }
@@ -47,7 +47,7 @@ export class Effects {
     try {
       const ms = [F.glow.mesh, F.soft.mesh, F.icon.mesh, F.rib.mesh, F.scars.mesh, F.debris.kinds[0].m], was = ms.map(m => m.visible);
       ms.forEach(m => { m.visible = true; });
-      const vols = R.q.detail ? ['fireball', 'shell', 'column'].map(k => F.vol.get(k)) : [];
+      const vols = R.q.detail ? ['aura', 'shell', 'column'].map(k => F.vol.get(k)) : [];
       R.r.compile(F.root, R.cam, R.scene);
       ms.forEach((m, i) => { m.visible = was[i]; }); vols.forEach(m => F.vol.put(m));
     } catch { /* warming is optional */ }
@@ -142,7 +142,7 @@ export class Effects {
       fn = BURSTS.sparks;
     }
     if (o.delay > 0) { F.after(o.delay, () => this.play({ ...e, o: { ...o, delay: 0 } })); return; }
-    if (!F.begun && F.time === 0) F.sense();
+    if ((!F.begun && F.time === 0) || this.age === 0) F.sense();
     const p = V3(e.p), to = e.to && finite(e.to) ? V3(e.to) : null, s = Math.max(0.02, e.scale || 1);
     this.place(p);
     const src = this.resolve(e.on || o.on || o.at), dst = this.resolve(o.to);
@@ -185,7 +185,9 @@ export class Effects {
       const r = Math.min(th.size[0], th.size[2]) * th.scale * 0.5;
       if (r > 0.8 && Math.hypot(th.x - p.x, th.z - p.z) < r * 0.6 && p.y < th.y + th.size[1] * th.scale * 0.5) { E.foot = r; break; }
     }
-    try { fn(F, E); } catch (err) { this.oops(name, err); }
+    const go = () => { try { fn(F, E); } catch (err) { this.oops(name, err); } };
+    // the hit waits for its bolt
+    if (!to && E.paired?.lands > 0) F.after(E.paired.lands, go); else go();
     F.env.space = !!F.env.vacuum;
   }
   oops(name, err) { if (this.strict) throw err; if (!this.warned.has(name)) { this.warned.add(name); console.error(`fx ${name}:`, err); } }
@@ -292,6 +294,7 @@ export class Effects {
     F.env.space = !!F.env.vacuum;
     this.rush(dt, g);
     if (F.storm && (this.boltT = (this.boltT ?? 3) - dt) < 0) { this.boltT = rr(4, 10); const a = rand() * 6.283; this.play({ name: 'lightning', p: { x: F.cam.x + Math.cos(a) * 60, y: F.floorAt(F.cam.x, F.cam.y, F.cam.z) || 0, z: F.cam.z + Math.sin(a) * 60 }, scale: 2, o: {} }); }
+    F.screen.murkK = this.hazeK > 0 ? this.murkK : 0; F.screen.murk.copy(this.hazeC);
     if (this.hazeK > 0 && F.warp.k.plaid <= 0) { F.screen.tint.copy(this.hazeC); F.screen.tintK = this.hazeK; } else if (F.warp.k.plaid <= 0) F.screen.tintK = 0;
     F.screen.wash.copy(this.washC);
     F.update(dt);
@@ -332,7 +335,7 @@ export class Effects {
     F.screen.lines = K.speed * 0.5 * F.motionK;
     if (FXON.plaidWash && K.plaid > 0) {
       const t = F.time * (0.3 + 0.7 * F.motionK), k = K.plaid * (env.indoor ? 1 : 0.5);
-      this.washC.r += k * (0.22 + 0.08 * Math.sin(t * 7)); this.washC.g += k * (0.08 + 0.05 * Math.sin(t * 5 + 1)); this.washC.b += k * (0.03 + 0.03 * Math.sin(t * 6 + 2));
+      this.washC.r += k * (0.4 + 0.14 * Math.sin(t * 7)); this.washC.g += k * (0.14 + 0.08 * Math.sin(t * 5 + 1)); this.washC.b += k * (0.04 + 0.04 * Math.sin(t * 6 + 2));
       F.screen.tint.setRGB(1.1, 0.97, 0.9); F.screen.tintK = env.indoor ? 0.5 * k : 0;
     } else { F.screen.tintK = 0; if (K.warp > 0 && env.indoor) { this.washC.r += 0.02 * K.warp; this.washC.g += 0.03 * K.warp; this.washC.b += 0.06 * K.warp; } }
   }

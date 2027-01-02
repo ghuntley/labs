@@ -251,6 +251,8 @@ export class Post {
       uTintFx: U(new THREE.Vector4(1, 1, 1, 0)), // coloured wash from effects
       uRoomLo: U(new THREE.Vector4()), uRoomHi: U(new THREE.Vector4()), // interior box; w: corner shade, falloff toward the ceiling
       uShock: U([0, 1, 2].map(() => new THREE.Vector4())), // screen x, y, radius, strength
+      uMurk: U(new THREE.Vector4()), // weather closing in: colour and density per metre
+      uWashFx: U(new THREE.Vector4()), // coloured light from effects over every surface; w on
       uVeil: U(new THREE.Vector2()), // distance of the effects drawn this frame, 1 when the scene's alpha records what they cover
       tNoise: this.air.tNoise,
     };
@@ -262,7 +264,7 @@ export class Post {
       uniform vec4 uSun,uLook,uFx,uFx2; uniform vec3 uSunCol,uLift,uGain,uShadowTint,uHighTint,uFlashCol;
       uniform mat4 uCamW; uniform vec3 uCamP,uSunD; uniform vec4 uFog,uFogSun,uFogP; uniform vec3 uDof; uniform float uShift; uniform vec4 uFx3;
       uniform vec4 uFilm,uFx4,uFx5,uTintFx,uRoomLo,uRoomHi; uniform vec4 uShock[3]; uniform sampler2D tNoise;
-      uniform vec2 uVeil; float veil=0.;
+      uniform vec2 uVeil; uniform vec4 uWashFx, uMurk; float veil=0.;
       vec3 fogged(vec3 c, vec2 uv){
         if (uFog.a<=0.) return c;
         float d=texture2D(tDepth,uv).x;
@@ -365,7 +367,12 @@ export class Post {
             c*=mix(1.,occ*fall,inside*(1.-keep)*(1.-veil));
           }
         }
+        if(uWashFx.w>0.){ float d=texture2D(tDepth,uv).x; float lw=luma(c);
+          // without the albedo, guess it from what is on screen
+          c+=uWashFx.rgb*(vec3(.12)+min(c/(lw+.05),vec3(2.5))*.35*sat(lw*3.))*(1.-step(.99999,d))*(1.-veil); }
         c=fogged(c,uv);
+        if(uMurk.w>0.){ float d=texture2D(tDepth,uv).x; vec3 vp=vdir(uv)*linZ(d); float dist=d>=.99999?400.:length(vp);
+          float up=normalize(mat3(uCamW)*vp).y; c=mix(c,uMurk.rgb,min(.92,1.-exp(-uMurk.w*max(dist-1.5,0.)))*(d>=.99999?mix(1.,.75,sat(up)):1.)); }
         #ifdef HAZE
         if (uGI.z>0.){ float d=texture2D(tDepth,uv).x; vec3 vp=vdir(uv)*linZ(d);
           c+=lamps(uCamP,normalize(mat3(uCamW)*vp),d>=.99999?1e4:length(vp))*uGI.z; }
@@ -442,10 +449,11 @@ export class Post {
           float zx=linZ(texture2D(tDepth,uv+vec2(uPx.x*1.5,0.)).x), zy=linZ(texture2D(tDepth,uv+vec2(0.,uPx.y*1.5)).x);
           float edge=sat((abs(zx-z)+abs(zy-z))/z*6.-.15);
           float near=d>=.99999?0.:exp(-z/max(uDof.x*6.,40.));
-          float heat=sat(pow(sat(hdrL*1.6),.6)*.75+near*.3+edge*.35+smoothstep(1.,4.,hdrL)*.5);
-          vec3 t=mix(vec3(.05,0.,.005),vec3(.62,.04,.03),smoothstep(0.,.45,heat));
-          t=mix(t,vec3(1.,.36,.26),smoothstep(.4,.8,heat));
-          t=mix(t,vec3(1.,.86,.78),smoothstep(.8,1.,heat));
+          float heat=sat(pow(sat(hdrL*1.1),.7)*.8+near*.14+edge*.3+smoothstep(1.5,6.,hdrL)*.35);
+          heat=mix(heat,heat*heat*(3.-2.*heat),.6);
+          vec3 t=mix(vec3(.03,0.,0.),vec3(.5,.02,.015),smoothstep(0.,.4,heat));
+          t=mix(t,vec3(.95,.16,.1),smoothstep(.35,.75,heat));
+          t=mix(t,vec3(1.,.62,.5),smoothstep(.75,1.,heat));
           t*=.9+.1*sin(vUv.y/uPx.y*1.6);
           t+=(hash12(gp+fract(uTime)*91.)-.5)*.06*vec3(1.,.4,.3);
           t*=1.-.5*smoothstep(.15,.5,r2);

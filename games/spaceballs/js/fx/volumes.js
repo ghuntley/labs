@@ -50,12 +50,14 @@ const KINDS = {
     gl_FragColor=glowOut(mix(uC,vec3(1.),.2*tw)*1.8,a); }`],
   // swirling column of air. uP.x: +1 drawn toward t=0, -1 blown out. uP.y near fade, uP.z self light
   funnel: [TUBE_V, `void main(){ float f=facing(), t=vUv.y; float dir=uP.x;
-    vec2 p=vec2(vUv.x*2.+t*1.+uTime*.5*dir, t*.8+uTime*.9*dir);
-    vec3 n=texture2D(tNoise,p+uSeed).rgb; float n2=nz(vec2(vUv.x*4.+t*2.+uTime*.7*dir,t*.35+uTime*.6*dir)+uSeed);
-    float d=smoothstep(.3,.85,n.r*.55+n.g*.3+n2*.45+.12);
-    float a=d*smoothstep(0.,.7,f)*smoothstep(0.,.06,t)*smoothstep(1.,.75,t)*uA*smoothstep(.5,4.,vZ/max(uP.y,1.));
-    float side=.65+.35*dot(normalize(vN),vec3(.5,.6,.6));
-    vec3 c=uC*(uAmb*1.1+uKey*.8*side+uP.z)*(.65+.6*n.g);
+    float along=t*clamp(uLen*1.5,1.,4.);
+    vec2 p=vec2(vUv.x*2.+along*1.2+uTime*.5*dir, along*.8+uTime*.9*dir);
+    vec3 n=texture2D(tNoise,p+uSeed).rgb; float n2=nz(vec2(vUv.x*4.+along*2.+uTime*.7*dir,along*.35+uTime*.6*dir)+uSeed);
+    float band=.5+.5*sin((vUv.x*3.+along*2.+uTime*1.2*dir+n.r)*6.2832);
+    float d=smoothstep(.35,.95,n.r*.5+n.g*.25+n2*.35+band*.3);
+    float a=d*smoothstep(0.,.7,f)*smoothstep(0.,.06,t)*smoothstep(1.,.85,t)*uA*smoothstep(.5,4.,vZ/max(uP.y,1.));
+    float side=.55+.45*dot(normalize(vN),vec3(.5,.6,.6));
+    vec3 c=uC*(uAmb*1.1+uKey*.8*side+uP.z)*(.5+.7*n.g+.2*band);
     gl_FragColor=vec4(c*a,a); }`],
   // rising aura around a body
   aura: [TUBE_V, `void main(){ float f=facing(), t=vUv.y;

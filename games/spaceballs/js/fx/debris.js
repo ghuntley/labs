@@ -32,6 +32,7 @@ export class Debris {
     this.group = new THREE.Group(); for (const k of this.kinds) this.group.add(k.m);
   }
   add(kind, x, y, z, vx, vy, vz, size, color, o = {}) {
+    if (!this.kinds[kind]) kind = 0;
     if (this.list.length >= this.max) this.free.push(this.list.shift());
     const d = this.free.pop() || {};
     C.set(color);

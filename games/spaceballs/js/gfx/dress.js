@@ -505,7 +505,9 @@ export function install(Builder, { boxGeometry, cylGeometry, dress, toColor, til
     },
     // Grime, scuffs and markings strewn over a floor.
     grime(area, n = 16, { kinds = ['grime', 'scuff', 'stain', 'oil', 'smear'], min = 0.8, max = 2.5, a = 0.6, y } = {}) {
-      return this.scatter(n, area, (x, g, z, R) => { this.decal(R.pick(kinds), x, z, min + R() * (max - min), { a: a * (0.6 + R() * 0.6), y }); }, 0);
+      // kept floors show wear, not spills
+      const soft = this.indoors ? 0.6 : 1;
+      return this.scatter(n, area, (x, g, z, R) => { let k = R.pick(kinds); if (this.indoors && k === 'oil') k = 'stain'; this.decal(k, x, z, min + R() * (max - min), { a: a * soft * (0.6 + R() * 0.6), y }); }, 0);
     },
 
     // ------------------------------------------------------------ soft things
@@ -700,7 +702,7 @@ export function install(Builder, { boxGeometry, cylGeometry, dress, toColor, til
       const top = this._w(x, y, z).y;
       this.floorC ||= albedo(m, tint);
       const job = (settings.mirror ? mirrored(m) : this.mat(m)).then(mt => {
-        const me = new THREE.Mesh(g, mt); me.receiveShadow = true; me.userData.own = true; me.userData.ownMat = !!settings.mirror; me.userData.surf = m; me.matrixAutoUpdate = false; this.add(me);
+        const me = new THREE.Mesh(g, mt); me.receiveShadow = true; me.userData.own = true; me.userData.ownMat = !!me.material.userData.mirrored; me.userData.surf = m; me.matrixAutoUpdate = false; this.add(me);
         if (settings.mirror) { this.refl ||= { y: top, k, blur, hide: [] }; this.refl.hide.push(me); }
         return me;
       });

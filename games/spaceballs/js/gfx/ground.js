@@ -171,7 +171,7 @@ export function water({ y = 0, size = 6000, color = 0x0a2a30, shallow = 0x1a6a70
     uniforms: {
       uTime: U.uTime, tNoise: { value: noiseTexture() }, uDeep: { value: new THREE.Color(color) }, uShal: { value: new THREE.Color(shallow) },
       uSunD: { value: R.sunDir }, uSunC: { value: L.sun.clone().multiplyScalar(R.sun.intensity) },
-      uHor: { value: new THREE.Color(sky ?? o.fog ?? L.hor) }, uZen: { value: L.zen.clone().multiplyScalar(1.2) },
+      uHor: { value: new THREE.Color(sky ?? o.fog ?? L.hor) }, uZen: { value: o.polar ? new THREE.Color(...o.polar[0]).multiplyScalar(1.3) : L.zen.clone().multiplyScalar(1.2) },
       uP: { value: new THREE.Vector4(wave, chop, flow[0], flow[1]) }, uOp: { value: opacity },
     },
     vertexShader: `varying vec3 vW; uniform float uTime; uniform vec4 uP;

@@ -19,6 +19,7 @@ uniform vec4 uBody[3];   // dir, angular radius
 uniform vec4 uBodyC[3];  // colour, kind (0 moon, 1 planet, 2 sun, 3 eclipse, 4 banded giant, 5 ringed giant)
 uniform vec4 uSunP;      // disc size, disc gain, glow, unused
 uniform vec4 uSpace;     // sun strength, nebula strength, horizon glow, unused
+uniform vec4 uPolar, uPolarH; // a polarizing filter over a clear sky: zenith colour and strength, horizon colour
 
 float fbm(vec2 p){ return texture2D(tNoise,p).r*.55+texture2D(tNoise,p*2.7+.3).g*.3+texture2D(tNoise,p*7.1+.6).b*.15; }
 vec2 oct(vec3 d){ d/=abs(d.x)+abs(d.y)+abs(d.z); return d.xz; }
@@ -147,6 +148,11 @@ void main(){
   vec3 d=normalize(vDir); vec3 c;
   if(uMode<.5){
     c=photo(d)*uTint*uGain;
+    if(uPolar.w>0.&&uCapture<.5){ // hold the blue down to the horizon, as a polarizer does; the light on the scene is untouched
+      float h=pow(sat(d.y),.55); vec3 p=mix(uPolarH.rgb,uPolar.rgb,h);
+      p*=.85+.3*sat(luma(c)/max(luma(p)*2.5,.01));
+      c=mix(c,p,uPolar.w);
+    }
     if(uSpace.y>0.) c+=galaxy(d)*smoothstep(.02,.35,d.y);
     c+=uGlowH*exp(-max(d.y,0.)*uSpace.z);
     c=bodies(c,d);
@@ -234,7 +240,7 @@ export class Sky {
       tSky: U(null), tNoise: U(noiseTexture()), uRange: U(1), uRot: U(0), uMode: U(0), uTime: U(0), uGain: U(1), uCapture: U(0), uStars: U(0), uWar: U(0), uSeed: U(0), uFlash: U(0),
       uTint: U(col(0xffffff)), uGround: U(col(0)), uSunDir: U(new THREE.Vector3(0, 1, 0)), uSunCol: U(col(0xffffff)), uZen: U(col(0)), uHor: U(col(0)), uNeb1: U(col(0x304080)), uNeb2: U(col(0x803040)),
       uBody: U([0, 1, 2].map(() => new THREE.Vector4())), uBodyC: U([0, 1, 2].map(() => new THREE.Vector4())), uSunP: U(new THREE.Vector4(0.0004, 20, 0.3, 0)),
-      tGal: U(null), uGalM: U(new THREE.Matrix3()), uBand: U(col(0)), uSpace: U(new THREE.Vector4(1, 0, 6, 0)), uGlowH: U(col(0)), uSat: U(1),
+      tGal: U(null), uGalM: U(new THREE.Matrix3()), uBand: U(col(0)), uSpace: U(new THREE.Vector4(1, 0, 6, 0)), uGlowH: U(col(0)), uSat: U(1), uPolar: U(new THREE.Vector4()), uPolarH: U(new THREE.Vector4()),
     };
     this.mat = new THREE.ShaderMaterial({
       uniforms: this.u, side: THREE.BackSide, depthWrite: false, depthFunc: THREE.LessEqualDepth, fog: false,
@@ -292,6 +298,7 @@ export class Sky {
     let el = o.el ?? info?.el ?? 0.6;
     u.uRot.value = mode === 4 ? (o.rot ?? 0) : az;
     u.uSat.value = o.skySat ?? 1;
+    const pol = o.polar; u.uPolar.value.set(...(pol ? [...pol[0], pol[2] ?? 1] : [0, 0, 0, 0])); if (pol) u.uPolarH.value.set(...pol[1], 0);
     u.uTint.value = col(o.tint ?? 0xffffff); u.uGain.value = o.gain ?? 1;
     u.uStars.value = o.stars ?? 0; u.uWar.value = o.war ?? 0; u.uSeed.value = o.seed ?? 0; u.uFlash.value = 0;
     const tint = u.uTint.value;

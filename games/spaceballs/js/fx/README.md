@@ -13,12 +13,12 @@ const fire = g.emitter('fire', [0, 0, 3], { scale: 0.8 }); fire.k = 0.5; fire.st
 ## One-shots: `g.fx(name, { at | on, to, dir, scale, color, dur, ... })`
 
 - **Energy:** `laser muzzle impact sparks zap zapGold clang fizzle flash alarm`. A `laser` with `dur` of 0.3 or more (or `beam: true`) is a held beam; `hit: false` skips the burst where it lands.
-- **Blasts:** `explode bigExplode shockwave scorch debris`. With `to`, `explode` hurls a fireball there first. Orange colours keep natural fire; others tint it. `fringe` colours the halo of a blast in space. `shockwave` lies on the ground when near it (`flat` forces it).
+- **Blasts:** `explode bigExplode shockwave scorch debris`. With `to`, `explode` hurls a fireball there first. Orange colours keep natural fire; others tint it. `fringe` colours the halo of a blast in space. `shockwave` lies on the ground when near it (`flat` forces it) and stays faint around a ship.
 - **Air and earth:** `smoke dust steam puff poof sand snow`.
 - **Liquids:** `splash splat spit oil foam`. `splat` is raspberry jam unless coloured; with a distant `to` it is lobbed there first. `lens: true` spatters the edges of the screen.
 - **Loose things:** `confetti cash papers feathers crumbs glass glitter`.
 - **Arrivals:** `beamIn beamOut appear warpIn warpOut`.
-- **Comic accents:** `stars bonk hearts sweat zzz notes tears stink`. They follow the head of whoever stands at `at`.
+- **Comic accents:** `stars bonk hearts sweat zzz notes tears stink`. They follow the head of whoever stands at `at`, stay in frame in close-ups and draw in front of the head.
 
 Extras: `anger alert question idea dizzy heartbreak greed doom gasp check`, `petals coins jam magic shimmer lightning firework`, and `skid` (twin marks from `at` to `to`, even in space).
 
@@ -37,7 +37,7 @@ Emitters follow what they are attached to, ease toward `e.k` and fade out after 
 - **Liquids and nuisances:** `drip fountain stink flies`.
 - **Trails:** `trail glitter`.
 - **Around the camera:** `warp plaid speed`. Travel runs along `dir`, toward `to`, along the ship being flown, or out through the set's window. `hue` (0..1) colours the streaks.
-- **Weather:** `rain snowfall motes petals confettiFall`. `confettiFall` indoors falls around `at`; `area: 'all'` or `local: true` chooses. `rain` takes `storm: true`.
+- **Weather:** `rain snowfall motes petals confettiFall`. `confettiFall` indoors falls around `at`, and from scale 1.5 also fills the room; `area: 'all'` or `local: true` chooses. `rain` takes `storm: true`. Rain, snow and sandstorms close in the distance.
 
 Extras: `pour` (a stream into `to`, glowing gold by default), `mist`, `transport`, `fireflies`, `sandstorm`, `ash`, `bubbles`, and looping `zzz hearts notes stars`.
 

@@ -1,6 +1,6 @@
 // Showrooms built only with the builder's tools. Loaded in the page by shoot.mjs to judge surfaces, dressing and looks.
 const PI = Math.PI;
-const G = '/games/spaceballs/js/';
+const G = new URL('../../../games/spaceballs/js/', import.meta.url).href;
 
 const indoor = (look, w, h, d, o = {}) => ({ look, bounds: [-w / 2, -d / 2, w / 2, d / 2], room: [-w / 2, 0.2, -d / 2, w / 2, h, d / 2], marks: { a: [0.8, 0, 0, PI], b: [-0.9, 0, 0.4, PI + 0.3] }, ...o });
 

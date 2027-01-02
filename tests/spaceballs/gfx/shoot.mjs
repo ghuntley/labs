@@ -3,7 +3,7 @@
 import '../tools/fresh.mjs';
 import { mkdirSync, readFileSync } from 'node:fs';
 import { serve } from '../tools/serve.mjs';
-import { launch } from '../tools/browser.mjs';
+import { launch } from './browser.mjs';
 
 const A = {}; const av = process.argv.slice(2);
 for (let i = 0; i < av.length; i++) if (av[i].startsWith('--')) A[av[i].slice(2)] = av[i + 1] && !av[i + 1].startsWith('--') ? av[++i] : true;

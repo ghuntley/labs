@@ -23,7 +23,7 @@ export const U = {
   uEnv: V4(0, 1, 1, 0),        // ground height, how exposed to weather, age, how freshly kept
   uBounce: C3(), uRimC: C3(), uDust: C3(0.3, 0.27, 0.22),
   uRoomA: V4(), uRoomB: V4(),  // interior box: low and high corners
-  uRoomC: V4(),                // x unused, y: key light lost near the ceiling, z: how strongly the key gathers in pools, w: spacing of those pools
+  uRoomC: V4(),                // x: how far highlights on floors are held back, y: key light lost near the ceiling, z: how strongly the key gathers in pools, w: spacing of those pools
   uWash: C3(),                 // coloured light thrown over the whole set by effects
 };
 // Light kept for faces: rim and fill from the look, and a soft key beside the camera while people talk.
@@ -135,6 +135,16 @@ if (uRoomC.z > 0.) {
   keyPool = mix(1., k, inside);
 }
 `;
+// The key of an interior stands in for broad fixtures, so its glint on a floor must not burn like the sun's.
+const TAME = `if (uRoomC.x > 0.) {
+  float fl = uRoomC.x * smoothstep(.7, .95, inverseTransformDirection(nonPerturbedNormal, viewMatrix).y);
+  vec3 sp = reflectedLight.directSpecular; float sl = max(sp.r, max(sp.g, sp.b));
+  reflectedLight.directSpecular = sp * mix(1., .6 / (1. + sl * 1.2), fl);
+  #ifdef USE_CLEARCOAT
+  vec3 cp = clearcoatSpecularDirect; float cl = max(cp.r, max(cp.g, cp.b));
+  clearcoatSpecularDirect = cp * mix(1., .6 / (1. + cl * 1.2), fl);
+  #endif
+}`;
 // Subsurface scattering: light wraps past the terminator, tinted by what it travelled through, and shines through thin parts.
 export const scatter = (tint, wrap, through) => `
 float sssMask = 1.;
@@ -227,7 +237,7 @@ export function patch(mat, key, o = {}) {
         normal = normalize(tbn * mapN);
         #endif`)
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + (o.emit || ''))
-      .replace('#include <aomap_fragment>', `${o.bare ? '' : BOUNCE + RIM}
+      .replace('#include <aomap_fragment>', `${o.bare ? '' : BOUNCE + RIM + TAME}
         ${o.bare ? '' : 'reflectedLight.indirectSpecular *= mix(1., .45, smoothstep(.6, .95, roughnessFactor) * (1. - metalnessFactor));'}
         reflectedLight.indirectDiffuse *= vAO; reflectedLight.indirectSpecular *= vAO; reflectedLight.directDiffuse *= mix(1., vAO, .35);
         ${o.bare ? '' : 'reflectedLight.indirectDiffuse += material.diffuseColor * uWash * (.6 + .4 * normal.y);'}
@@ -283,7 +293,7 @@ function surface(mat, key, s, hmap) {
   const defs = `${tier ? '#define POM' : ''}\n${cut ? '#define CUT' : ''}\n${full ? '#define FULL' : ''}\n${s.scan ? '#define SCAN' : ''}\n${s.seam ? '#define SEAM' : ''}\n${mask ? '#define MASK' : ''}\n${emit ? '#define EMIT' : ''}\n${s.glint && full ? '#define GLINT' : ''}\n`;
   mat.userData.relief = !!tier;
   const flags = `${cut ? 'c' : ''}${full ? 'f' : ''}${mask ? 'k' : ''}${emit ? 'e' : ''}${s.glint && full ? 'g' : ''}${s.mirror ? 'M' : ''}`;
-  mat.userData.surf = { key, s, hmap };
+  RECIPES.set(mat, { key, s, hmap });
   return patch(mat, `${key}${tier ? settings.pom : 0}${flags}`, {
     uniforms: { tH: { value: hmap || null }, uKept: { value: s.kept ? 1 : 0 }, uS: V4(s.depth || 0, s.wear, s.age, s.flaw), uS2: V4(s.bevel, s.seam || 1, s.grain || 1, s.bump || 0),
       uS3: V4(s.sat ?? 1, s.mottle ?? 1, s.emit || 0, s.blink || 0), ...(s.mirror ? MIRROR : {}) },
@@ -439,7 +449,7 @@ function surface(mat, key, s, hmap) {
         }
       }`,
     sun: tier?.shade ? 'pomLit' : '',
-    light: (tier ? 'reflectedLight.indirectDiffuse *= 1. - pomZ * .25; reflectedLight.indirectSpecular *= 1. - pomZ * .4;' : '') + (s.soft ? 'reflectedLight.directSpecular *= .35;' : '')
+    light: (s.mirror ? 'if (uMirror.x > 0.) { reflectedLight.directSpecular *= .5;\n#ifdef USE_CLEARCOAT\nclearcoatSpecularDirect *= .5;\n#endif\n}' : '') + (tier ? 'reflectedLight.indirectDiffuse *= 1. - pomZ * .25; reflectedLight.indirectSpecular *= 1. - pomZ * .4;' : '') + (s.soft ? 'reflectedLight.directSpecular *= .35;' : '')
       + `
 #ifdef GLINT
       { vec3 gc = floor(vW * 180.); float gh = fract(sin(dot(gc, vec3(12.9898, 78.233, 37.719))) * 43758.5453);
@@ -459,7 +469,7 @@ if (uMirror.x > 0. && abs(vW.y - uMirror.y) < .06) {
   vec4 mc = uMirrorM * vec4(vW, 1.); vec2 muv = mc.xy / mc.w;
   vec3 dn = normal - nonPerturbedNormal; muv += dn.xy * .08;
   float lod = uMirror.z + roughnessFactor * 9.;
-  vec3 mr = textureLod(tMirror, muv, lod).rgb;
+  vec3 mr = min(textureLod(tMirror, muv, lod).rgb, vec3(6.));
   float up = smoothstep(.7, .95, inverseTransformDirection(nonPerturbedNormal, viewMatrix).y);
   float k = uMirror.x * up * (1. - smoothstep(.45, .8, roughnessFactor));
   radiance = mix(radiance, mr, k);
@@ -470,10 +480,11 @@ if (uMirror.x > 0. && abs(vW.y - uMirror.y) < .06) {
 #endif`;
 
 // The same surface, taking the planar reflection.
+const RECIPES = new WeakMap(); // kept off userData, which cloning would serialize
 export async function mirrored(name) {
-  const m = await material(name), d = m.userData.surf;
+  const m = await material(name), d = RECIPES.get(m);
   if (!d) return m;
-  const c = m.clone(); c.userData = {};
+  const c = m.clone(); c.userData = { mirrored: true };
   return surface(c, d.key, { ...d.s, mirror: true }, d.hmap);
 }
 

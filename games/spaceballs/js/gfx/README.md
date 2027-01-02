@@ -97,19 +97,21 @@ The key light of an interior is a shadow-casting sun that shines through the she
 2. Static pieces wholly in the top third of the room stop casting shadows, so beams and ducts leave no bars on the floor. Pass `{ shadow: true }` to keep one, or `B.lighting({ overhead: true })` for all.
 3. Use four to eight real lights near where people stand and let `B.card`, `B.lightStrip` and fixtures with `light: false` carry the rest. Only the nearest few are live (2 on phones, 6 on `high`); `pri: 1` keeps one.
 4. Keep fixture strengths modest: 3–6 in a cabin, 10–20 in a hall.
-5. Tune per set with `B.lighting({ key, amb, exp, counter, corners, fall, pools, gap, haze, vol, shadowR, ground, box })`. `key`, `amb` and `exp` multiply the look; `box: false` turns room shading off.
+5. Tune per set with `B.lighting({ key, amb, exp, counter, corners, fall, pools, gap, tame, haze, vol, shadowR, ground, box })`. `key`, `amb` and `exp` multiply the look; `tame: 0` lets the key glint off floors at full strength; `box: false` turns room shading off.
 6. For windows onto space give the set `env: { sky: 'space', noSky: false, fogSky: 0 }`.
 
 ## Looks
 
 All ids in `core/vocab.js`, plus `hangar engine infrared sunset overcast nebula dark`. Override with `{ base: 'bridge', exp: 1.1 }`.
 
-Fields added: `counter`, `counterC` (shadowless fill light), `fillC`, `rimC`, `iblSat`, `iblRot`, `expK`, `grain`, `halation`, `aberr`, `heat` (shimmer), `lampK`, `lampTint`, `pulse` (throbbing key), `corners`, `ceilFall`, `pools`, `skySat`, `horGlow`, `horGlowFall`, `neb` (nebula strength), `band` (galactic band colour), `sunAt: [az, el]`, `sunDisc`, `starfield` (stars on a `grad` sky).
+Fields added: `counter`, `counterC` (shadowless fill light), `fillC`, `rimC`, `iblSat`, `iblRot`, `expK`, `grain`, `halation`, `aberr`, `heat` (shimmer), `lampK`, `lampTint`, `pulse` (throbbing key), `corners`, `ceilFall`, `pools`, `skySat`, `polar: [zenith, horizon, k]` (a polarizing filter that deepens a clear sky without changing the light), `horGlow`, `horGlowFall`, `neb` (nebula strength), `band` (galactic band colour), `sunAt: [az, el]`, `sunDisc`, `starfield` (stars on a `grad` sky).
 `bodies: [[az, el, radius, color, kind]]` kinds: 0 moon, 1 planet, 2 sun, 3 eclipse, 4 gas giant, 5 ringed giant.
 
 ## For other view code
 
-- `U.uTime, uSunV, uSunC, uBounce, uRimC, uGlow` and `settings.detail/maps/pom` are unchanged. New: `U.uWash` (light thrown over every surface), `settings.mirror`.
+- `U.uTime, uSunV, uSunC, uBounce, uRimC, uGlow` and `settings.detail/maps/pom` are unchanged. New: `U.uWash` (light thrown over every shared surface), `settings.mirror` and `MIRROR`. A set with its own floor shader can take the planar reflection by reading `MIRROR` and setting `B.refl = { y, k, blur, hide: [] }`.
+- `g.post` channels `vhs ir desat white warp sepia blur hurt flash` are all drawn by `post.js`.
 - `R.fxLight(color, i, range)` returns a movable light `{ pos, color, i, range, off() }` that leaves `R.lights` alone.
 - `R.dim` scales the set's own lighting (1 normal, 0.2 blackout).
+- `R.shadowR` may be widened for large hulls. Whoever keeps `R.userShadow.base` finds it updated when the look changes.
 - `B.terrain({ …, slope, shadow })`.

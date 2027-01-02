@@ -41,8 +41,8 @@ export class FX {
     this.U = shared(noiseTexture());
     this.time = 0; this.parts = { glow: [], soft: [], icon: [] }; this.free = [];
     this.seqs = []; this.temp = []; this.emitters = []; this.decals = new Map();
-    this.env = { space: false, indoor: false, day: 0, ground: null, wind: new THREE.Vector3(0.6, 0, 0.3), room: null };
-    this.screen = { flash: 0, aberr: 0, bloom: 0, shocks: [], tint: new THREE.Color(1, 1, 1), tintK: 0, wash: new THREE.Color(0, 0, 0), lines: 0 };
+    this.env = { space: false, indoor: false, day: 0, sunlit: 0, ground: null, wind: new THREE.Vector3(0.6, 0, 0.3), room: null };
+    this.screen = { flash: 0, aberr: 0, bloom: 0, shocks: [], tint: new THREE.Color(1, 1, 1), tintK: 0, wash: new THREE.Color(0, 0, 0), lines: 0, murk: new THREE.Color(), murkK: 0 };
     this.cam = V3(); this.camR = V3(); this.camU = V3(); this.camF = V3();
     this.jbuf = new Float32Array(3 * 257); this.jbuf2 = new Float32Array(3 * 65);
     this.build();
@@ -78,7 +78,7 @@ export class FX {
     for (const t of this.temp) this.drop(t); this.temp = []; this.emitters = [];
     for (const d of this.decals.values()) this.dropDecal(d); this.decals.clear();
     this.debris.clear(); this.scars.clear(); this.vol.clear(); this.warp.clear(); this.setWeather(null);
-    Object.assign(this.screen, { flash: 0, aberr: 0, bloom: 0, shocks: [], tintK: 0, lines: 0 }); this.screen.wash.setRGB(0, 0, 0);
+    Object.assign(this.screen, { flash: 0, aberr: 0, bloom: 0, shocks: [], tintK: 0, lines: 0, murkK: 0 }); this.screen.wash.setRGB(0, 0, 0);
     this.applyScreen(true);
     for (const b of [this.glow, this.soft, this.icon, this.rib]) { b.n = 0; if (b.ni !== undefined) b.ni = 0; b.flush(); }
   }
@@ -111,7 +111,7 @@ export class FX {
     u.uKeyV.value.copy(R.sunDir).transformDirection(cam.matrixWorldInverse);
     // how bright the backdrop is: energy effects cover more of it and burn hotter in daylight
     const bright = vac ? 0 : Math.min(1, Math.max(0, ((C.g + C2.g) * exp - 0.4) / 0.8));
-    env.day = bright;
+    env.day = bright; env.sunlit = env.indoor ? bright * 0.25 : bright; u.uDay.value = env.sunlit;
     u.uCover.value = bright * 0.4; u.uGain.value = (1 + bright * 0.25) / Math.max(0.75, Math.min(1.5, exp));
     this.icon.u.uGain.value = 1.15 / Math.max(0.6, exp);
     u.uTime.value = this.time;
@@ -179,6 +179,7 @@ export class FX {
       let s = p.s0 + (p.s1 - p.s0) * g, a = p.a * p.fade(u);
       if (p.fin) a *= Math.min(1, u / p.fin);
       if (p.tw) a *= 0.35 + 0.65 * Math.abs(Math.sin(p.t * p.tw + p.seed * 50));
+      if (p.mode === O.face && p.shape === S.toon && kind === 'soft' && u > 0.45) s *= 1 - ((u - 0.45) / 0.55) ** 1.5; // cartoon puffs dwindle away
       if (p.pop) { const k = Math.min(1, p.t / p.pop); s *= k < 1 ? 1 + 2.7 * (k - 1) ** 3 + 1.7 * (k - 1) ** 2 : 1; }
       if (kind === 'soft' && p.mode === O.face && !p.b3) { const d = Math.sqrt(p.d); a *= Math.min(1, Math.max(0, (d - s * 0.3) / (s * 1.2 + 0.2))); }
       if (a <= 0.002) continue;
@@ -193,7 +194,7 @@ export class FX {
   dot(shape, x, y, z, s, c, i = 1, a = 1, rot = 0, asp = 1, b0 = 0, b1 = 0, b2 = 0, push = 0) { this.glow.push(x, y, z, s, c.r * i, c.g * i, c.b * i, a, shape, rot, asp, 0.5, 0, 0, 0, 0, b0, b1, b2, push); }
   flat(shape, x, y, z, s, c, i = 1, a = 1, b0 = 0.1, b1 = 0, rot = 0) { this.glow.push(x, y, z, s, c.r * i, c.g * i, c.b * i, a, shape, rot, 1, 0.5, O.flat, 0, 0, 0, b0, b1, 0, 0); }
   streak(shape, x, y, z, s, vx, vy, vz, c, i = 1, a = 1) { this.glow.push(x, y, z, s, c.r * i, c.g * i, c.b * i, a, shape, 0, 1, 0.5, O.stretch, vx, vy, vz, 0, 0, 0, 0); }
-  ico(shape, x, y, z, s, a = 1, rot = 0, c, asp = 1) { this.icon.push(x, y, z, s, c ? c.r : 1, c ? c.g : 1, c ? c.b : 1, a, shape, rot, asp, 0, 0, 0, 0, 0, 0, 0, 0, s); }
+  ico(shape, x, y, z, s, a = 1, rot = 0, c, asp = 1) { this.icon.push(x, y, z, s, c ? c.r : 1, c ? c.g : 1, c ? c.b : 1, a, shape, rot, asp, 0, 0, 0, 0, 0, 0, 0, Math.max(0.45, s * 2.5), s); }
 
   // ------------------------------------------------------------ sequences
   // fn(u, t, dt) runs every frame for `dur` seconds; return false to end early.
@@ -220,7 +221,8 @@ export class FX {
     const s = this.screen;
     g.uFx5.value.set(reset ? 0 : s.aberr * FXT.aberrK, reset ? 0 : s.flash, reset ? 0 : s.bloom, reset ? 0 : s.lines);
     g.uTintFx.value.set(s.tint.r, s.tint.g, s.tint.b, reset ? 0 : s.tintK);
-    U.uWash?.value.copy(s.wash); if (reset) U.uWash?.value.setRGB(0, 0, 0);
+    if (g.uMurk) { const m = s.murk, A = this.U.uAmb.value, K = this.U.uKey.value; g.uMurk.value.set(m.r * (A.r + K.r * 0.5), m.g * (A.g + K.g * 0.5), m.b * (A.b + K.b * 0.5), reset ? 0 : s.murkK); }
+    const w = s.wash; if (g.uWashFx) { if (reset || !(w.r + w.g + w.b > 0.001)) g.uWashFx.value.set(0, 0, 0, 0); else g.uWashFx.value.set(w.r, w.g, w.b, 1); } else { U.uWash?.value.copy(w); if (reset) U.uWash?.value.setRGB(0, 0, 0); }
     if (reset && g.uVeil) { g.uVeil.value.y = 0; if (this.veil) this.veil.visible = false; }
     const arr = g.uShock.value, v = this._v ||= V3(), cam = this.R.cam;
     for (let i = 0; i < arr.length; i++) {
@@ -258,7 +260,9 @@ export class FX {
       let x = rs(), y = flat ? rr(0, 0.15) : rs(0.6), z = rs();
       if (flat) { const an = (j / cnt) * 6.283 + rr(0, 0.5); x = Math.cos(an); z = Math.sin(an); }
       const v = speed * s * rr(0.5, 1.2), d = dir || { x: 0, y: 0, z: 0 };
-      this.S(shape, p.x + x * ring + rs(spread * s), p.y + rs(spread * s) * (flat ? 0.2 : 1), p.z + z * ring + rs(spread * s), { vx: (x + d.x) * v, vy: (y + d.y) * v + up * s * rr(0.5, 1.3), vz: (z + d.z) * v, color, a: a * rr(0.7, 1.1), s0: size * s * rr(0.6, 1), s1: size * s * grow * rr(0.8, 1.2), ease: 2,
+      // shade the cloud as one body: billows on the sunny side and on top are brighter
+      const K = this.R.sunDir, lit = glow ? 1 : 1 + 0.18 * this.env.sunlit * Math.max(-1, Math.min(1, (x * K.x + y * K.y + z * K.z) * 1.2 + y * 0.4));
+      this.S(shape, p.x + x * ring + rs(spread * s), p.y + rs(spread * s) * (flat ? 0.2 : 1), p.z + z * ring + rs(spread * s), { vx: (x + d.x) * v, vy: (y + d.y) * v + up * s * rr(0.5, 1.3), vz: (z + d.z) * v, color, i: lit, a: a * rr(0.7, 1.1), s0: size * s * rr(0.6, 1), s1: size * s * grow * rr(0.8, 1.2), ease: 2,
         life: life * rr(0.7, 1.3), drag, grav: grav * s, spin: rs(0.5), fin: 0.08, b0: heat, e0: 0, b1: 0.05, e1: 0.6, b2: glow, delay: delay * rand(), wind: this.env.space || this.env.indoor ? 0 : 0.3, turb: 0.3 * s });
     }
   }

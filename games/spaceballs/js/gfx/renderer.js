@@ -201,9 +201,10 @@ export class Renderer {
       g.uRoomLo.value.set(box[0], box[1], box[2], S.corners ?? o.corners ?? 0.35); g.uRoomHi.value.set(box[3], box[4], box[5], S.fall ?? o.ceilFall ?? 0.25);
       U.uRoomA.value.set(box[0], box[1], box[2], 1); U.uRoomB.value.set(box[3], box[4], box[5], 1);
       const gap = S.gap ?? Math.min(8, Math.max(3, ext / 2));
-      U.uRoomC.value.set(0, S.ceilKey ?? 0.5, S.pools ?? o.pools ?? 0.25, gap);
-    } else { g.uRoomLo.value.w = g.uRoomHi.value.w = 0; U.uRoomC.value.set(0, 0, 0, 1); }
+      U.uRoomC.value.set(S.tame ?? 1, S.ceilKey ?? 0.5, S.pools ?? o.pools ?? 0.25, gap);
+    } else { g.uRoomLo.value.w = g.uRoomHi.value.w = 0; U.uRoomC.value.set(indoors ? S.tame ?? 1 : 0, 0, 0, 1); }
     this.shadowR = S.shadowR ?? o.shadowR ?? 38;
+    if (this.userShadow) this.userShadow.base = this.shadowR; // whoever widens the box for large hulls returns it here
     this.sky.mesh.visible = !o.noSky;
     this.clear = new THREE.Color(o.noSky ? (o.fog ?? 0) : 0);
   }
@@ -276,8 +277,9 @@ export class Renderer {
     } else { sun.target.position.copy(focus); sun.position.copy(focus).addScaledVector(this.sunDir, 100); }
     sun.target.updateMatrixWorld();
     this.updateLights(dt, focus);
+    const V = this.stage?.V;
     if (this.sunBase !== undefined && (this.pulse || this.dim !== 1 || this.dimmed)) {
-      const p = (this.pulse ? 1 - this.pulse * (0.5 + 0.5 * Math.sin(this.time * 4.2)) : 1) * this.dim;
+      const p = (this.pulse ? 1 - this.pulse * (0.5 + 0.5 * Math.sin(this.time * 4.2) * (V?.opts?.flash ?? 1)) : 1) * this.dim;
       sun.intensity = this.sunBase * p; this.counter.intensity = this.counterBase * p; this.hemi.intensity = this.hemiI * (0.4 + 0.6 * p);
       this.scene.environmentIntensity = this.envI * (0.3 + 0.7 * p); this.dimmed = this.dim !== 1;
     }
@@ -290,6 +292,10 @@ export class Renderer {
     const vis = this.sky.mesh.visible && this.sun.intensity > 0.3 && facing > 0 ? 1 - THREE.MathUtils.smoothstep(edge, 0.9, 1.5) : 0;
     g.uSun.value.set(tmp.x * 0.5 + 0.5, tmp.y * 0.5 + 0.5, vis, this.rayGain);
     g.uTime.value = this.time;
+    // sepia arrives folded into desaturation and gain; take it apart again for a proper toned print
+    const q = V?.g?.grade, f4 = g.uFx4.value;
+    if (q && q.sepia > 0 && V.baseGain) { f4.x = q.sepia; f4.y = q.desat || 0; f4.w = 1; g.uGain.value.copy(V.baseGain); }
+    else if (f4.w > 0) { f4.x = f4.y = 0; f4.w = -1; }
     if (this.mirror.on) this.mirror.render();
     r.autoClear = true; r.setRenderTarget(this.post.scene); r.setClearColor(this.clear || 0, 1);
     r.render(this.scene, cam);
