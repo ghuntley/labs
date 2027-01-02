@@ -1,6 +1,7 @@
 // The refugee camp in Shrek's yard: its troublemakers, the crowd before the door and the ways Shrek deals with them.
 import { CAMP } from './sets/home.js';
-import { SWAMP, clearAway, lens, on, shift, tall, tmp, tool } from './common.js';
+import { SWAMP, clearAway, inPalm, lens, on, tall, tmp, tool } from './common.js';
+import { viewFov } from '../../engine/layout.js';
 import { toSegment, turn } from '../../engine/math.js';
 import { TUNE } from '../../engine/tune.js';
 import { alongPath, angle, award, banter, beat, clamp, draw, each, flat, follow, follow3, frameOn, gag, grip, ground, heading, lamp, makeWay, mix, mix3, offset, onBeat, pathLength, press, spline, staged, tick, toy } from './kit/index.js';
@@ -15,13 +16,25 @@ export const throng = (g, o) => g.cue('crowd', o);
 const assist = (t, sec) => SWAMP.on.assist && t > sec;
 const sec = (g, s) => (g.quick ? Math.min(s, 0.1) : s);
 
+// An authored shot that stays put on tall screens and opens its lens to hold `fit` metres of width, because
+// backing off here would put it behind Shrek or inside a tent. o.up = [from, at, fit] reframes it there.
+export function frame(g, from, at, fov, o = {}) {
+  const { up, fit, ...rest } = o;
+  if (tall(g)) {
+    const [f, a, w] = up || [from, at, fit || (o.wide || 3) * 0.75];
+    const d = Math.hypot(f[0] - a[0], f[1] - a[1], f[2] - a[2]), want = Math.atan(w / 2 / d / g.aspect) * 114.6;
+    return lens(g, f, a, fov, { ...rest, tall: [f, a, clamp(want / viewFov(1, g.aspect), fov, 52)] });
+  }
+  return lens(g, from, at, fov, rest);
+}
+
 // A troublemaker's pitch, in the frame its model was built in: +z faces the way in.
 export function pitch(g, k) {
   const [x, z, yaw] = CAMP[k], y = g.world.base(x, z) ?? 0, c = Math.cos(yaw), s = Math.sin(yaw);
   const P = (lx, ly, lz) => [x + lx * c + lz * s, y + ly, z - lx * s + lz * c];
   P.g = (lx, lz, turnBy) => { const p = P(lx, 0, lz); return at(g, p[0], p[2], turnBy === undefined ? undefined : yaw + turnBy); };
   P.yaw = yaw; P.c = [x, y, z];
-  P.cam = (from, look, fov = 36, o = {}) => lens(g, P(...from), P(...look), fov, { hold: false, wide: 3, back: 1.4, blur: 0.35, kind: 'medium', ...o });
+  P.cam = (from, look, fov = 36, o = {}) => frame(g, P(...from), P(...look), fov, { hold: false, wide: 3, back: 1.4, blur: 0.35, kind: 'medium', ...o, up: o.up && [P(...o.up[0]), P(...o.up[1]), o.up[2]] });
   return P;
 }
 
@@ -142,7 +155,7 @@ async function visit(g, s, P, spot0, cam, fn, o = {}) {
 // Huff and puff until the straw house goes.
 async function huff(g, s, T) {
   const { S, pig, wall, roof, chaff } = T;
-  await visit(g, s, S, [-0.3, 2.6], () => S.cam([3.9, 1.7, 2.2], [0, 1.25, 1.1], 38, { subject: [s, pig], wide: 4.2, light: lit('right', { angle: 55 }) }), async () => {
+  await visit(g, s, S, [-0.3, 2.6], () => S.cam([3.9, 1.7, 2.2], [0, 1.25, 1.1], 38, { subject: [s, pig], wide: 4.2, up: [[3.4, 2.6, 4.4], [-0.4, 1.1, 1.2], 3.6], light: lit('right', { angle: 55 }) }), async () => {
     pig.place(S.g(-1.6, 1.0)); pig.turn(s, true); pig.pose('nervous'); pig.look(s); s.look(S(0, 1.2, 0));
     const home = [...roof.pos], rounds = g.quick ? 1 : 2, dir = [Math.sin(s.yaw), 0.25, Math.cos(s.yaw)];
     const blow = (k, power) => { chaff.data.dir = dir; chaff.data.power = power; chaff.state += k; };
@@ -192,7 +205,7 @@ async function huff(g, s, T) {
 // Haul a stubborn miner out of his hole by the shoulders.
 async function pluck(g, s, T) {
   const { D, miner, mate } = T;
-  await visit(g, s, D, [0.05, 1.1], () => D.cam([-3.4, 1.6, 0.5], [0, 1.15, 0.6], 40, { subject: [s, miner], wide: 3.0, light: lit('right', { angle: 55, elevation: 25 }) }), async () => {
+  await visit(g, s, D, [0.05, 1.1], () => D.cam([-3.4, 1.6, 0.5], [0, 1.15, 0.6], 40, { subject: [s, miner], wide: 3.0, up: [[-2.7, 1.9, -0.9], [-0.1, 1.2, 0.6], 2.3], light: lit('right', { angle: 55, elevation: 25 }) }), async () => {
     mate.place(D.g(1.6, 0.5)); mate.turn(s, true); mate.pose('nervous'); mate.look(s);
     const low = D(0, -0.15, 0.15);
     miner.pos = [...low]; miner.hold(null); miner.pose('struggle'); miner.turn(D.yaw + 0.6, true); miner.data.still = true;
@@ -239,7 +252,7 @@ async function pluck(g, s, T) {
 // Put a lid on the witches' brew and keep it there.
 async function lid(g, s, T) {
   const { C, witch, brew, glow, lid: L } = T;
-  await visit(g, s, C, [0.85, 0.7], () => C.cam([-0.9, 2.05, 4.1], [0.05, 1.3, 0.3], 36, { subject: [s, witch], wide: 3.4, light: lit('left', { angle: 50, rimColor: '#90e090' }) }), async () => {
+  await visit(g, s, C, [0.85, 0.7], () => C.cam([-0.9, 2.05, 4.1], [0.05, 1.3, 0.3], 36, { subject: [s, witch], wide: 3.4, up: [[-2.6, 2.3, 3.6], [-0.1, 1.2, 0.4], 2.8], light: lit('left', { angle: 50, rimColor: '#90e090' }) }), async () => {
     clearAway(g, T.ladle);
     witch.place(C.g(-1.2, 0.45)); witch.turn(s, true); witch.look(s); witch.pose(null); witch.hold('wand'); witch.emote('angry');
     const top = C(0, 1.13, 0), lyaw = s.yaw;
@@ -295,7 +308,7 @@ async function lid(g, s, T) {
 // Stamp the piper's rats away and confiscate his pipe.
 async function stamp(g, s, T) {
   const { M, piper, rats } = T;
-  await visit(g, s, M, [0.1, 2.4], () => M.cam([3.6, 2.3, 1.8], [0, 1.1, 1.1], 42, { subject: [s, piper], wide: 3.8, light: lit('left', { angle: 55, elevation: 30 }) }), async () => {
+  await visit(g, s, M, [0.1, 2.4], () => M.cam([3.6, 2.3, 1.8], [0, 1.1, 1.1], 42, { subject: [s, piper], wide: 3.8, up: [[2.6, 2.8, -2.8], [0, 1.2, 1.2], 3.0], light: lit('left', { angle: 55, elevation: 30 }) }), async () => {
     s.look(piper); s.emote('annoyed');
     const flee = r => {
       if (r.gone || r.data.free) return; r.data.free = true;
@@ -314,7 +327,7 @@ async function stamp(g, s, T) {
       onUpdate: st => { if (tick(st, 'n', 1.2)) { g.fx('notes', { pos: piper.at(0, 1.6, 0.4), scale: 0.5 }); g.sound('chime', { vol: 0.25, rate: 1 + (Math.floor(st.t) % 4) * 0.12 }); } } });
     left().forEach(flee); T.circling();
     // close in and take the pipe
-    M.cam([3.1, 2.0, 0.1], [0, 1.7, 0.7], 36, { subject: [s, piper], wide: 2.6, light: lit('left', { angle: 55 }) });
+    M.cam([3.1, 2.0, 0.1], [0, 1.7, 0.7], 36, { subject: [s, piper], wide: 2.6, up: [[2.4, 2.2, -1.6], [0, 1.7, 0.6], 1.9], light: lit('left', { angle: 55 }) });
     s.place(M.g(0.1, 1.15)); s.turn(piper, true);
     piper.data.still = true;
     await press(g, 'Confiscate the pipe', { window: 4 });
@@ -322,18 +335,18 @@ async function stamp(g, s, T) {
     await beat(g, 0.35);
     piper.hold(null); piper.pose(null); delete piper.data.still; s.touch('handR', null);
     g.sound('wood_crack', { vol: 0.5, rate: 1.6 }); piper.emote('shock'); piper.play('gasp');
-    const flute = tool(g, 'hp_flute', on(s, 'handR', [0, -0.2, 0.05]), on(s, 'handR', [0, 1, 0.1]), { len: 0.7, k: 1.6 });
-    s.reach = { handR: s.at(0.3, 1.7, 0.7) }; s.emote('smug');
+    const flute = tool(g, 'hp_flute', inPalm(s, 'handR', [0, -0.25, 0]), inPalm(s, 'handR', [0, 1, 0.1]), { len: 0.7, k: 1.6 });
+    const far = grip(g, s, s.at(0.3, 1.7, 0.7), { hand: 'handR', grip: 0.9, lean: false }); s.emote('smug');
     await beat(g, 0.4);
     // one dreadful note
-    s.reach = { handR: s.at(0.08, 1.7, 0.74), handL: s.at(-0.08, 1.73, 0.62) };
-    Object.assign(flute.data, { hand: on(s, 'head', [0, 0.08, 0.28]), tip: on(s, 'head', [0, -0.12, 1.3]) });
+    far.move(s.at(0, 1.7, 0.82)); const near = grip(g, s, s.at(-0.1, 1.75, 0.66), { hand: 'handL', grip: 0.8, lean: false });
+    Object.assign(flute.data, { hand: on(s, 'mouth', [0, 0, -0.04]), tip: s.at(0, 1.78, 0.82) });
     s.emote('pucker');
     g.sound('trumpet', { rate: 1.7, vol: 0.6 }); g.sound('squeak', { rate: 0.6 }); g.fx('notes', { pos: s.at(0, 1.8, 0.9), scale: 0.8 });
     piper.play('cover_ears', { dur: 1.1 }); piper.emote('pain');
     throng(g, { zones: [{ at: M.c, r: 7, mood: 'cower' }] });
     await beat(g, 0.9);
-    s.reach = {}; throng(g, { zones: [] });
+    far.off(); near.off(); s.reach = {}; throng(g, { zones: [] });
     clearAway(g, flute); s.play('toss', { dur: 0.6 });
     const pipe = tmp(g, 'hp_flute', s.at(0.3, 1.8, 0.6), [0.1, 0.45, 0.1], { scale: 1.6 }); pipe.to({ rot: [6, 3, 0] }, 0.8); g.arc(pipe, M.g(-1, -3), 0.8, { height: 1.5 }).then(() => clearAway(g, pipe));
     await g.arc(piper, M.g(-0.9, -0.6), sec(g, 0.4), { height: 0.3, walk: true });
@@ -368,12 +381,12 @@ export function rank(g, o = {}) {
 export function form(g, list, spots, face) { each(list, (a, i) => { const p = spots ? spots[i] : RANK[i].slice(1, 3); if (!p) return; a.halt(); a.place(at(g, p[0], p[1], PI)); a.turn(face || [MX, 0, MZ], true); }); }
 
 // The crowd seen from beside Shrek.
-export const onCrowd = (g, who, o = {}) => lens(g, o.from || [0.3, 1.55, -3.4], o.at || [0, 1.2, 2.5], o.fov || 30, { hold: false, on: o.on, subject: who, wide: o.wide || 3.6, back: 1.5, blur: 0.3, kind: 'full', push: o.push, dur: o.dur, light: o.light || lit('left', { angle: 55, elevation: 20, shadow: false }) });
+export const onCrowd = (g, who, o = {}) => frame(g, o.from || [0.3, 1.55, -3.4], o.at || [0, 1.2, 2.5], o.fov || 30, { hold: false, up: o.up, on: o.on, subject: who, wide: o.wide || 3.6, back: 1.5, blur: 0.3, kind: 'full', push: o.push, dur: o.dur, light: o.light || lit('left', { angle: 55, elevation: 20, shadow: false }) });
 // Shrek before his house, seen through the crowd.
 export const throughCrowd = (g, s, o = {}) => {
   const from = o.from || [s.pos[0] + 0.9, 1.75, s.pos[2] + 8.2];
   throng(g, { sight: 0.4 });
-  return lens(g, from, [s.pos[0] + (o.dx ?? 0.5), o.up ?? 1.9, s.pos[2]], o.fov || 32, { hold: false, on: s, subject: s, wide: 4, back: 1.2, blur: 0.35, kind: 'full', push: o.push, dur: o.dur, light: o.light || lit('right', { angle: 60, elevation: 15, ev: 0.5 }) });
+  return frame(g, from, [s.pos[0] + (o.dx ?? 0.5), o.up ?? 1.9, s.pos[2]], o.fov || 32, { hold: false, up: [from, [s.pos[0], 1.5, s.pos[2]], 3.2], on: s, subject: s, wide: 4, back: 1.2, blur: 0.35, kind: 'full', push: o.push, dur: o.dur, light: o.light || lit('right', { angle: 60, elevation: 15, ev: 0.5 }) });
 };
 // A single on Shrek with the house behind him.
 export function onShrek(g, s, size = 'bust', o = {}) {
@@ -402,9 +415,12 @@ export async function herd(g, s, list, talk) {
     leg = k;
     g.cam.drive((c, dt, rdt) => {
       const want = k === 0 ? [s.pos[0] * 0.8 - 0.3, 1.3, s.pos[2] + 1.5] : [s.pos[0] * 0.8, 1.3, s.pos[2] - 0.8]; look = rdt ? follow3(look, want, 4, rdt) : want;
-      const f = tall(g) ? 1.4 : 1;
       // from the side and a little ahead, so his face, the scattering crowd and the tents beyond all show
-      c.pos = k === 0 ? [look[0] + 4.4 * f, 2.0, look[2] + 0.6 * f] : [look[0] - 3.8 * f, 2.2, Math.max(-7, look[2] - 2.2 * f)]; c.look = look; c.fov = 38; c.roll = 0;
+      c.pos = k === 0 ? [look[0] + 4.4, 2.0, look[2] + 0.6] : [look[0] - 3.8, 2.2, Math.max(-7, look[2] - 2.2)]; c.look = look; c.fov = 38; c.roll = 0;
+      if (tall(g)) {
+        // swung round ahead of him, so that he and those he chases stack up in depth
+        c.pos = k === 0 ? [look[0] + 2.4, 2.7, look[2] + 3.6] : [look[0] - 2.2, 2.7, Math.max(-7.5, look[2] - 3.8)]; c.look = [look[0], 1.1, look[2] + (k ? 0 : -0.5)]; c.fov = 42;
+      }
     }, { subject: s, light: lit(k ? 'right' : 'left', { angle: 50, elevation: 20 }), blur: 0.25, kind: 'medium' });
   };
   const next = () => T.filter(t => !t.gone).sort((p, q) => (p.wrong - q.wrong) || flat(p.a.pos, s.pos) - flat(q.a.pos, s.pos))[0];
@@ -501,7 +517,7 @@ export async function scan(g, s, d, cands, talk) {
     g.cam.drive((c, dt, rdt) => {
       const want = offset(C, st0.yaw, 0, 1.25, R); look = rdt ? follow3(look, want, 6, rdt) : want;
       // just past Shrek's shoulder
-      c.pos = offset(C, st0.yaw * 0.6, tall(g) ? 0.9 : 1.5, 2.15, tall(g) ? -2.6 : -1.6); c.look = look; c.fov = 34; c.roll = 0;
+      c.pos = offset(C, st0.yaw * 0.6, tall(g) ? 0.3 : 1.5, tall(g) ? 2.0 : 2.15, tall(g) ? 0.9 : -1.6); c.look = look; c.fov = tall(g) ? 40 : 34; c.roll = 0;
     }, { subject: cands.slice(0, 3), light: lit('left', { angle: 50, elevation: 20, shadow: false }), blur: 0.3, kind: 'medium' });
   };
   const next = () => T.filter(t => !t.done).sort((p, q) => Math.abs(p.yaw - st0.yaw) - Math.abs(q.yaw - st0.yaw))[0];
@@ -565,8 +581,8 @@ export async function rally(g, s, list, talk, o = {}) {
     throng(g, { sight: S.sight ?? 0.8 });
     g.cam.drive((c, dt, rdt) => {
       base = rdt ? follow3(base, s.pos, 5, rdt) : [...s.pos];
-      const f = tall(g) ? 1.4 : 1;
-      c.look = [base[0] + S.look[0], base[1] + S.look[1], base[2] + S.look[2]];
+      const f = tall(g) ? 1.05 : 1, x = tall(g) ? 0.3 : 1;
+      c.look = [base[0] + S.look[0] * x, base[1] + S.look[1] - (tall(g) ? 0.2 : 0), base[2] + S.look[2]];
       c.pos = [base[0] + S.off[0] * f, base[1] + S.off[1], base[2] + S.off[2] * f]; c.fov = S.fov; c.roll = 0;
     }, { subject: s, light: S.light, blur: 0.4, kind: i % shots.length === 0 || i % shots.length === 3 ? 'full' : 'medium' });
     makeWay(g, list, { keep: [s], width: S.sight ? 1.3 : 0.8, face: s });
@@ -607,15 +623,16 @@ export async function rally(g, s, list, talk, o = {}) {
 // ------------------------------------------------------------------ the road out
 // Carry a torch high. Returns a function that puts it away.
 export function bearTorch(g, s) {
-  const t = tool(g, 'hp_torch', on(s, 'handL'), on(s, 'handL', [-0.12, 1, 0.12]), { len: 0.68, k: 1.4, flame: SWAMP.torchScale * 1.3, carried: true }); t.state = 1;
+  const t = tool(g, 'hp_torch', inPalm(s, 'handL'), inPalm(s, 'handL', [-0.12, 1, 0.12]), { len: 0.68, k: 1.4, flame: SWAMP.torchScale * 1.3, carried: true }); t.state = 1;
   const glow = lamp(g, { actor: s, off: [-0.9, 2.7, 0.8], color: '#ffbc78', intensity: SWAMP.roadGlow, range: 11, flicker: 0.7, halo: 0.1, priority: 6 });
   let ph = 0;
-  const stop = g.every(dt => { ph += dt * 5 * Math.min(1, s.speed); s.reach = { handL: s.at(-0.68, 1.9 + Math.sin(ph) * 0.03, 0.42) }; });
-  return () => { stop(); s.reach = {}; clearAway(g, t); glow.off(); };
+  const fist = grip(g, s, s.at(-0.72, 1.8, 0.48), { hand: 'handL', grip: 1, lean: false });
+  const stop = g.every(dt => { ph += dt * 5 * Math.min(1, s.speed); fist.move(s.at(-0.72, 1.8 + Math.sin(ph) * 0.03, 0.48)); });
+  return () => { stop(); fist.off(); s.reach = {}; clearAway(g, t); glow.off(); };
 }
 
 // Walk out along a path with Donkey alongside, under authored coverage. Pushing forward follows the road.
-// shots: { lineId: { off: [right, up, fwd], look: [right, up, fwd], fov, who, light, at } } in the frame of the road.
+// shots: { lineId: { off: [right, up, fwd], look: [right, up, fwd], fov, who, light, kind } } in the frame of the road.
 export async function setOff(g, s, d, path, spec, o = {}) {
   const P = [[...s.pos], ...path.map(q => g.pos(q))], L = pathLength(P), end = P[P.length - 1];
   const along = p => { let best = 1e9, out = 0, acc = 0; for (let i = 1; i < P.length; i++) { const l = flat(P[i - 1], P[i]), q = toSegment(p[0], p[2], P[i - 1], P[i]); if (q.d < best) { best = q.d; out = acc + q.t * l; } acc += l; } return out; };
@@ -625,10 +642,11 @@ export async function setOff(g, s, d, path, spec, o = {}) {
     if (!S || S === cur) return; cur = S;
     g.cam.drive((c, dt, rdt) => {
       base = rdt ? follow3(base, s.pos, 5, rdt) : [...s.pos];
-      const f = tall(g) ? 1.45 : 1, look = offset(base, yaw, ...S.look);
-      const pos = S.at ? (tall(g) ? mix3(look, S.at, 1.2) : [...S.at]) : offset(base, yaw, S.off[0] * f, S.off[1], S.off[2] * f);
-      const gy = g.world.base(pos[0], pos[2]) ?? 0; pos[1] = Math.max(pos[1], gy + Math.min(1.4, S.off?.[1] ?? 1.2));
-      c.pos = pos; c.look = look; c.fov = S.fov || 34; c.roll = 0;
+      // on tall screens the lens swings round in front of them
+      const T = tall(g), look = T ? offset(base, yaw, S.look[0], S.look[1] - 0.1, S.look[2]) : offset(base, yaw, ...S.look);
+      const pos = T ? offset(base, yaw, S.look[0] + (S.off[0] - S.look[0]) * 0.5, S.off[1] + 0.1, S.off[2] * 1.1) : offset(base, yaw, ...S.off);
+      const gy = g.world.base(pos[0], pos[2]) ?? 0; pos[1] = Math.max(pos[1], gy + Math.min(1.0, S.off[1]));
+      c.pos = pos; c.look = look; c.fov = (S.fov || 34) + (T && !S.who ? 6 : 0); c.roll = 0;
     }, { subject: S.who || [s, d], light: S.light || lit('right', { angle: 70, elevation: 25 }), blur: 0.25, kind: S.kind || 'medium' });
   };
   const putD = () => { const r = alongPath(P, Math.min(L, dd)), e = offset(r.pos, r.yaw, o.gap ?? 1.7, 0, 0); d.pos = at(g, e[0], e[2]); };
@@ -654,7 +672,7 @@ export async function setOff(g, s, d, path, spec, o = {}) {
   }, { kind: 'reach', bot: (i, j) => { if (g.quick && j.t > 1) s.place(end); i.x = 0; i.y = 1; }, end: () => { g.ui.goal = ''; g.ui.mark = null; } });
   g.sys.walkOnly = was.walk; g.sys.speedMul = was.mul;
   d.speed = 0; d.mode = 'walk';
-  if (!b.done) { idle = 0; g.control = 'none'; d.turn(s); s.turn(d); await b.wait(20); g.control = 'walk'; }
+  if (!b.done) { idle = 0; g.control = 'none'; d.turn(s); s.turn(yaw + 0.45); s.look(d); await b.wait(20); s.look(null); g.control = 'walk'; }
 }
 
 // ------------------------------------------------------------------ side business

@@ -6,12 +6,13 @@ const V3 = () => new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
 const a1 = V3(), a2 = V3(), a3 = V3(), a4 = V3(), m4 = new THREE.Matrix4();
 const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return [c.getContext('2d'), t]; };
 
-// A point given as [x, y, z], or { on: actorId, at: socket | bone, off: [right, up, fwd] }.
+// A point given as [x, y, z], or { on: actorId, at: socket | bone, off: [right, up, fwd], palm }.
+// With `palm` a hand's grip socket wins over its wrist bone.
 function anchor(V, A, out) {
   if (!A) return null;
   if (Array.isArray(A)) return out.fromArray(A);
   const a = V.g.actor(A.on), f = a && V.figure(a); if (!f) return null;
-  const n = f.bones?.[A.at] || f.socket(A.at); if (!n) return null;
+  const n = (A.palm ? f.socket(A.at) : f.bones?.[A.at]) || f.socket(A.at); if (!n) return null;
   n.getWorldPosition(out);
   if (A.off) { const [r, u, w] = A.off, c = Math.cos(a.yaw), s = Math.sin(a.yaw); out.x += -c * r + s * w; out.y += u; out.z += s * r + c * w; }
   return out;

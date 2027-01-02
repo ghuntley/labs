@@ -8,6 +8,8 @@ export { SWAMP };
 export const tmp = (g, model, at, size = [0.5, 0.5, 0.5], o = {}) => g.addProp('sv' + g.seq++, { model, at, size, ...o });
 // Anchors for runtime pieces.
 export const on = (a, at, off) => ({ on: a.id || a, at, ...(off ? { off } : {}) });
+// The same, in the grip of a hand.
+export const inPalm = (a, at, off) => ({ ...on(a, at, off), palm: true });
 export const tool = (g, model, hand, tip, o = {}) => tmp(g, 'sv_tool', g.player ? g.player.pos : [0, 0, 0], [0.3, 0.3, 0.3], { data: { model, hand, tip, ...o } });
 export const rope = (g, a, b, o = {}) => tmp(g, 'sv_rope', g.player ? g.player.pos : [0, 0, 0], [0.1, 0.1, 0.1], { data: { a, b, ...o } });
 export const clearAway = (g, ...ps) => { for (const p of ps.flat()) if (p) g.removeProp(p); };

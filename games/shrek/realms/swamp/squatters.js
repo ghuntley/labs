@@ -1,6 +1,6 @@
 import lines from './lines/squatters.js';
 import { SWAMP, clearAway, fixedCam, lens, lensAt, lensOf, tmp } from './common.js';
-import { FIRE, MX, MZ, PI, at, bearTorch, broom, edge, evictions, extras, flyby, form, herd, lit, onCrowd, onShrek, pitch, rally, rank, scan, setOff, squatters, throughCrowd, throng } from './camp.js';
+import { FIRE, MX, MZ, PI, at, bearTorch, broom, edge, evictions, extras, flyby, form, frame, herd, lit, onCrowd, onShrek, pitch, rally, rank, scan, setOff, squatters, throughCrowd, throng } from './camp.js';
 import { G, beat, chapter, chat, crowd, during, each, film, fixed, flat, frameAll, frameOn, go, here, lie, makeWay, mix3, onFace, open, persuade, press, prop, rel, scene, sit, stand, swat, swing, talk } from './kit/index.js';
 
 const IN = { kit: 'stroll', cam: { dist: 3.6 } };
@@ -119,7 +119,7 @@ export default chapter('squatters', lines, 'shrek donkey mouse dwarf snowwhite w
       form(g, R, [[0.9, 1.5], [0.2, 1.9], [3.6, 1.6], [-1.6, 3.6], [-0.9, 2.4], [-2.2, 2.0], [1.9, 2.6], [0.6, 3.4], [-0.2, 4.4], [2.6, 3.4]], s);
       each(R, (a, i) => { a.look(s); a.emote(i % 2 ? 'shock' : 'fear'); a.pose(i === 6 ? 'cower' : i % 3 === 1 ? 'nervous' : null); if (i % 3 === 0) a.play('gasp'); });
       const bowl = tmp(g, 'hp_bowl', R[0].pos, [0.26, 0.1, 0.26]); bowl.carry(R[0], 'both');
-      onCrowd(g, [R[0], R[1], R[4]], { from: [0.2, 1.6, -2.6], at: [0.9, 1.15, 2.4], fov: 34, wide: 4.5, push: 0.05, dur: 3 });
+      onCrowd(g, [R[0], R[1], R[4]], { from: [0.2, 1.6, -2.6], at: [0.9, 1.15, 2.4], fov: 34, wide: 4.5, up: [[0.4, 1.7, -2.8], [0.6, 1.2, 2.4], 3.6], push: 0.05, dur: 3 });
       g.sound('gasp_crowd'); g.ambience('crowd_hush');
       await said;
       await beat(g, 0.5);
@@ -155,12 +155,12 @@ export default chapter('squatters', lines, 'shrek donkey mouse dwarf snowwhite w
       form(g, R, [[2.0, 1.8], [2.6, 2.4], [1.6, 3.0], [-0.4, 3.6], [0.4, 2.7], [-3.2, 2.6], [-0.9, 2.6], [-1.6, 3.8], [3.2, 3.6], [3.0, 1.4]], s);
       each([d, pin, ...pigs, ...R], a => { a.halt(); a.pose(null); a.turn(s, true); a.look(s); a.emote('neutral'); });
     };
-    const lineup = o => onCrowd(g, [d, pin, pig], { from: [0.1, 1.35, -2.9], at: [-0.1, 1.05, 1.4], fov: 32, on: [d, pin], wide: 3.8, ...o });
+    const lineup = o => onCrowd(g, [d, pin, pig], { from: [0.1, 1.35, -2.9], at: [-0.1, 1.05, 1.4], fov: 32, on: [d, pin], wide: 3.8, up: [[0.1, 1.4, -2.9], [0.05, 1.0, 1.2], 2.8], ...o });
     await film(g, async () => {
       group();
       await talk(g, 'blame:1-2', { cams: {
         'blame.1': () => { lineup({ push: 0.06, dur: 5 }); d.play('shake_head'); },
-        'blame.2': () => lineup({ from: [-0.3, 1.15, -2.2], at: [-0.3, 0.95, 1.2], fov: 30, wide: 3, push: 0.05, dur: 4 }),
+        'blame.2': () => lineup({ from: [-0.3, 1.15, -2.2], at: [-0.3, 0.95, 1.2], fov: 30, wide: 3, up: [[-0.5, 1.2, -2.4], [-0.6, 0.9, 1.2], 2.3], push: 0.05, dur: 4 }),
       } });
     });
     // the question, and the evidence
@@ -174,7 +174,7 @@ export default chapter('squatters', lines, 'shrek donkey mouse dwarf snowwhite w
     d.place(at(g, 2.4, 1.6)); d.turn(s, true); pin.place(at(g, -2.0, 1.4)); pin.turn(s, true);
     throng(g, { clear: [[0, 0, 1.8]] });
     const notice = tmp(g, 'sv_sheet', pig.pos, [0.26, 0.34, 0.02], { data: { tex: 'eviction', tint: '#d8ccb8' } });
-    lens(g, [0.4, 1.9, -3.1], [0.1, 0.75, 0.1], 32, { on: pigs, hold: false, subject: pigs, wide: 2.4, back: 1.4, blur: 0.4, push: 0.08, dur: 6, kind: 'medium', light: lit('right', { angle: 65, elevation: 30, shadow: false, ev: -0.5, color: '#ffe0b8' }) });
+    frame(g, [0.4, 1.9, -3.1], [0.1, 0.75, 0.1], 32, { on: pigs, hold: false, subject: pigs, wide: 2.4, up: [[0.3, 2.0, -2.9], [0.1, 0.6, 0.0], 2.1], back: 1.4, blur: 0.4, push: 0.08, dur: 6, kind: 'medium', light: lit('right', { angle: 65, elevation: 30, shadow: false, ev: -0.5, color: '#ffe0b8' }) });
     edge(g, R[2], 1, { depth: 0.42, out: 0.12, face: pig }); edge(g, R[7], -1, { depth: 0.5, out: 0.15, face: pig });
     pig.data.still = true; pig.reach = { handR: pig.at(0.38, 0.55, 0.25) };
     notice.data.held = { on: pig.id, hand: 'handR', out: true, tilt: 0.3, at: [-0.3, 0.25, 0.03] };
@@ -186,7 +186,7 @@ export default chapter('squatters', lines, 'shrek donkey mouse dwarf snowwhite w
     s.place(at(g, 0.15, -1.5)); s.turn(pig, true); pig.turn(s, true); s.data.still = true;
     pig.reach = { handR: pig.at(0.2, 0.78, 0.3) }; notice.data.held = { on: pig.id, hand: 'handR', out: true, tilt: 0.3, at: [0, 0.35, 0.03] };
     pigs[1].place(at(g, -0.5, 0.6)); pigs[2].place(at(g, -1.1, 0.0)); each(pigs.slice(1), p => p.turn(s, true));
-    lens(g, [3.3, 1.55, -0.5], [0.1, 1.15, -0.9], 36, { on: [s, pig], hold: false, subject: [s, pig], wide: 2.6, back: 1.4, kind: 'two', light: lit('left', { shadow: false, ev: -0.2 }) });
+    frame(g, [3.3, 1.55, -0.5], [0.1, 1.15, -0.9], 36, { on: [s, pig], hold: false, subject: [s, pig], wide: 2.6, up: [[2.6, 1.7, 0.9], [0.1, 1.1, -1.0], 2.2], back: 1.4, kind: 'two', light: lit('left', { shadow: false, ev: -0.2 }) });
     makeWay(g, [d, pin, ...R], { keep: [s, pig], width: 1.2 });
     s.touch('handL', pig, 'hand', { grip: 0.6 });
     await beat(g, 0.55);
@@ -233,7 +233,7 @@ export default chapter('squatters', lines, 'shrek donkey mouse dwarf snowwhite w
       await g.say('guide.1', { anim: 'hands_out' });
       // the first hoof in the air
       muster();
-      onCrowd(g, [d, pin, witch], { from: [0.2, 1.4, -2.9], at: [0.2, 1.1, 1.4], fov: 32, on: [d, pin], push: 0.05, dur: 3 });
+      onCrowd(g, [d, pin, witch], { from: [0.2, 1.4, -2.9], at: [0.2, 1.1, 1.4], fov: 32, on: [d, pin], up: [[0.3, 1.5, -2.9], [0.3, 1.1, 1.2], 2.8], push: 0.05, dur: 3 });
       d.pose('cheer'); d.play('rear', { dur: 1.2 }); g.sound('boing', { vol: 0.4 });
       await g.say('guide.2');
     });
@@ -250,7 +250,7 @@ export default chapter('squatters', lines, 'shrek donkey mouse dwarf snowwhite w
     // one choice
     g.control = 'none';
     muster();
-    const choose3 = () => onCrowd(g, [d, pin, witch], { from: [-0.2, 1.5, -3.0], at: [-0.4, 1.1, 1.4], fov: 34, on: [d, pin, witch], wide: 4.2 });
+    const choose3 = () => onCrowd(g, [d, pin, witch], { from: [-0.2, 1.5, -3.0], at: [-0.4, 1.1, 1.4], fov: 34, on: [d, pin, witch], wide: 4.2, up: [[-0.4, 1.6, -2.9], [-0.5, 1.1, 1.3], 3.8] });
     choose3(); d.pose('cheer'); s.look(d);
     await persuade(g, 'Who will guide you to Farquaad?', [
       { text: 'Fine. Donkey.', right: true },
@@ -322,7 +322,7 @@ export default chapter('squatters', lines, 'shrek donkey mouse dwarf snowwhite w
     g.music('travel');
     const torch = lit('left', { angle: 75, elevation: 28 });
     const pair = { off: [0.9, 1.6, 4.6], look: [0.8, 1.55, 0.4], fov: 36, light: torch };
-    await setOff(g, s, d, [[0.6, 14], [0.2, 24], [0, 30], [1.2, 35]], ['speech.5', 'road'], { text: 'Set off for DuLoc',
+    await setOff(g, s, d, [[0.6, 14], [0.2, 24], [0, 32]], ['speech.5', 'road'], { text: 'Set off for DuLoc',
       shots: {
         'speech.5': pair,
         // low and wide, the cheering camp behind them
@@ -330,7 +330,7 @@ export default chapter('squatters', lines, 'shrek donkey mouse dwarf snowwhite w
         'road.2': { off: [1.2, 2.0, 3.3], look: [0, 2.05, 0.2], fov: 34, who: [s], light: lit('left', { angle: 70, elevation: 28 }) },
         'road.3': { off: [2.8, 1.4, 3.6], look: [1.6, 1.25, 1.0], fov: 32, who: [d], light: torch },
         'road.4': { off: [2.2, 1.7, 4.4], look: [0.8, 1.55, 0.4], fov: 36, light: torch },
-        'road.6': { off: [1.8, 1.6, 5.4], look: [0.8, 1.5, 0], fov: 40, light: torch, kind: 'full' },
+        'road.6': { off: [1.6, 1.6, 4.4], look: [0.8, 1.6, 0.2], fov: 40, light: torch, kind: 'full' },
       },
       on: { 'speech.5': () => d.play('hop'), 'road.1': () => { d.pose('prance'); g.ambience('swamp_night'); }, 'road.2': () => d.pose(null) } });
   }),
