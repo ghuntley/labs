@@ -8,6 +8,9 @@ const { begin, hold, q, hero, npc, go, shot, on, orbit, scene, talk, chatter, re
 const PI = Math.PI, Y = 0.15, IN = PI / 4, OUT = -PI * 0.75;
 const BOOTH = [17.5, Y, 17.5], SPOT = [14.2, Y, 14.2, OUT];
 const at = (r, u, f) => local(BOOTH, IN, r, u, f);   // booth frame: f toward the phone
+// The crowd walks around Neo, and `sight` keeps the view from a camera to him open.
+const room = (F, r, snap) => { F.clear = [SPOT[0], SPOT[2], r]; if (snap) F.snapClear = (F.snapClear || 0) + 1; };
+const sight = (F, cam, to, w, keep = false) => { F.wedge = [cam[0], cam[2], to[0], to[2], w, keep]; };
 const neoAt = (g, where, o = {}) => hero(g, 'neo:coat', where, { kit: [], glasses: false, control: 'none', walkOnly: true, cam: { dist: 3 }, ...o });
 
 // Pedestrians crossing the corner around Neo.
@@ -19,7 +22,7 @@ function passersby(g, n = 10) {
     let L = LANES[i % LANES.length].map(([x, z]) => [x + (i % 3) * 0.4 - 0.4, Math.max(x, z) < 9 ? 0 : Y, z]);
     if (i % 2) L = L.reverse();
     const u = 0.15 + ((i * 0.37) % 0.6), a0 = L[0], a1 = L[1];
-    const a = npc(g, `passer${i}`, KINDS[i % KINDS.length], [a0[0] + (a1[0] - a0[0]) * u, Y, a0[2] + (a1[2] - a0[2]) * u], { seed: 300 + i * 11, solid: false, data: { lod: i < 4 ? 1 : 2 } });
+    const a = npc(g, `passer${i}`, KINDS[i % KINDS.length], [a0[0] + (a1[0] - a0[0]) * u, Y, a0[2] + (a1[2] - a0[2]) * u], { seed: 300 + i * 11, solid: false, data: { lod: i < 4 ? 1 : 2, extra: true } });
     a.turn(a1, true); list.push(a);
     if (i % 4 === 1) a.hold('briefcase', 'handL');
     g.bg(async () => {
@@ -51,10 +54,10 @@ function gawk(g, list, target) {
 }
 // Wait for any press, with a quiet prompt.
 function prompt(g, text, o = {}) {
-  return act(g, { kind: 'prompt', touch: ['interact'], state: {},
+  return act(g, { kind: 'prompt', touch: ['interact'], name: 'Call', tap: true, state: {},
     update(s, dt, g, inp) { if ((s.t > 0.3 && pressed(inp)) || s.t > (o.max ?? 30)) { g.sfx(o.sfx || 'ui_ok'); return true; } },
     bot(s, inp) { if (s.t > 0.6) inp.tap('interact'); },
-    draw(c, w, h, s, g) { const D = hud(c, w, h, g); c.globalAlpha = clamp(s.t - 0.3, 0, 1) * (0.75 + 0.25 * Math.sin(s.t * 3)); D.caption(text, `${D.touch ? 'Tap' : 'Press'} ${keyName(g, 'interact')}`, { dock: 'bottom' }); } });
+    draw(c, w, h, s, g) { const D = hud(c, w, h, g); c.globalAlpha = clamp(s.t - 0.3, 0, 1) * (0.75 + 0.25 * Math.sin(s.t * 3)); D.caption(text, D.touch ? 'Tap anywhere' : `Press ${keyName(g, 'interact')}`, { dock: 'bottom' }); } });
 }
 function glimpse(g, F, list) {
   const k = (F.glimpse = (F.glimpse || 0) + 1);
@@ -101,7 +104,7 @@ export default S.chapter({
       await scene(g, async () => {
         // pull back out of the receiver
         const ear = neo.at(0.12, neo.height * 0.92, 0.02), E = show(g, earpiece, { k: 0 });
-        shot(g, neo.at(0.42, neo.height * 0.92, 0.12), ear, { fov: 40, dur: 5, to: { pos: neo.at(1.4, 1.62, 0.05), look: neo.at(0, 1.55, 0.05) }, ease: easeOut, aperture: 0.6 });
+        shot(g, neo.at(0.42, neo.height * 0.92, 0.12), ear, { fov: 40, dur: 5, to: { pos: neo.at(1.25, 1.62, 0.75), look: neo.at(0, 1.55, 0.05) }, ease: easeOut, aperture: 0.6 });
         await g.tween(q(g, 2.2), u => { E.k = u; }, u => u); g.screen(null);
         await hold(g, 1.6);
         const done = neo.anim('phone_hangup'); neo.pose(null);
@@ -109,14 +112,16 @@ export default S.chapter({
         await g.race(done, hold(g, 0.8));
         // out of the booth while the crowd streams past
         shot(g, at(2.2, 1.5, -7.5), at(0, 1.35, -1.5), { fov: 40, dur: 5, to: { pos: at(1.6, 1.55, -7.2), look: at(0, 1.45, -4) } });
+        sight(F, at(2, 0, -7.4), BOOTH, 1.6);
         await go(g, neo, SPOT, { direct: true, speed: 1.3 }); neo.turn(OUT, true);
         neo.anim('look_around', { dur: 5 });
-        g.after(q(g, 2.5), () => { makeRoom(crowd); F.clear = [SPOT[0], SPOT[2], 5]; });
+        F.wedge = null; room(F, S.T.crowdRoomM, true); g.after(q(g, 2.5), () => makeRoom(crowd));
         await orbit(g, neo, { from: -0.9, to: 1.2, radius: 1.9, radiusTo: 1.5, height: 1.6, up: 1.55, fov: 42, dur: 5.5 });
       }, { keep: true });
       neo.place(SPOT);
       const see = () => glimpse(g, F, crowd);
-      if (!F.clear) { makeRoom(crowd); F.clear = [SPOT[0], SPOT[2], 5]; }
+      F.wedge = null; if (!F.clear) makeRoom(crowd);
+      room(F, S.T.crowdSurveyM);
       // anyone still close steps out of the way while the view changes
       for (const a of crowd) if (S.dist2(a.pos, SPOT) < 5 && a.data.wide) { const L = a.data.wide; a.place(S.mix3(L[0], L[1], 0.3)); }
       await survey(g, neo, { text: 'Take in the city', need: 3, dist: 3.2, marks: [
@@ -126,9 +131,10 @@ export default S.chapter({
         { at: [40, 2, 0], label: 'The crowd', text: 'None of them know. Not yet.', fn: see },
         { at: [45, 30, 45], label: 'Behind you', text: 'Somewhere in there, something is watching back.', fn: see },
       ] });
-      F.clear = null; F.glimpse++; F.code = 0; g.grade({ code: 0 }); for (const a of crowd) a.effect('code', 0);
+      F.glimpse++; F.code = 0; g.grade({ code: 0 }); for (const a of crowd) a.effect('code', 0);
       neo.turn(OUT);
       await hold(g, 0.5); neo.turn(OUT, true);
+      room(F, S.T.crowdCloseM, true); F.throng = 'face'; sight(F, neo.at(0.4, 0, 1.6), neo.pos, 1.2, true);
       on(g, neo, [0.25, -0.02, 1.3], { fov: 34, look: [0, -0.2, 0] });
       await qte(g, { action: 'interact', label: 'Put on your glasses', window: 3, retry: false });
       await scene(g, async () => {
@@ -140,7 +146,7 @@ export default S.chapter({
         shot(g, neo.at(0.1, 1.66, 1.25), neo.at(0, 1.66, 0), { fov: 36, dur: 2.5, to: { pos: neo.at(0.1, 1.62, 1.05), look: neo.at(0, 1.7, 0) } });
         g.intensity(0.8); await hold(g, 1.8);
       }, { keep: true });
-      await holdOn(g, { text: 'Take to the sky', action: 'jump', sec: 1.1, sfx: 'riser', step: v => { g.grade({ aberration: v * 0.5 }); g.cam.fov = 36 + v * 14; } });
+      await holdOn(g, { text: 'Take to the sky', btn: 'Launch', action: 'jump', sec: 1.1, sfx: 'riser', step: v => { g.grade({ aberration: v * 0.5 }); g.cam.fov = 36 + v * 14; } });
       neo.look(null); g.grade({ aberration: 0 });
     } },
 
@@ -148,21 +154,25 @@ export default S.chapter({
       const F = begin(g); g.ambience('city_day'); g.music('finale', { level: 1 }); g.look('matrix-day');
       const neo = neoAt(g, SPOT, { glasses: true }), course = g.setDef.course;
       const crowd = passersby(g, 8);
+      room(F, S.T.crowdSurveyM, true); F.throng = 'rise'; sight(F, neo.at(0.8, 0, 4.2), neo.pos, 3.2, true);
       // a horseshoe of onlookers, open on the side the camera stands
-      crowd.forEach((a, i) => { const an = OUT + 1.1 + (i / 7) * (PI * 2 - 2.2), r = 2.6 + (i % 3) * 0.8; a.data.stopped = true; a.stop(); a.place([SPOT[0] + Math.sin(an) * r, Y, SPOT[2] + Math.cos(an) * r]); a.turn(neo, true); });
+      crowd.forEach((a, i) => { const an = OUT + 1.1 + (i / 7) * (PI * 2 - 2.2), r = 2.6 + (i % 3) * 0.8, p = [SPOT[0] + Math.sin(an) * r, Y, SPOT[2] + Math.cos(an) * r]; if (S.dist2(p, BOOTH) < 1.4) p[0] -= 1.6; a.data.stopped = true; a.stop(); a.place(p); a.turn(neo, true); });
       await scene(g, async () => {
-        shot(g, neo.at(0.8, 0.9, 4.2), neo.at(0, 1.7, 0), { fov: 58, aperture: 0 });
+        shot(g, neo.at(0.8, 0.9, 4.2), neo.at(0, 1.7, 0), { fov: 58, aperture: 0.2 });
         neo.anim('takeoff'); await hold(g, evAt(g, 'takeoff', 'launch', 0.4));
-        shot(g, neo.at(0.8, 0.9, 4.2), neo.at(0, 1.7, 0), { fov: 58, aperture: 0, dur: 1.0, to: { look: neo.at(0, 9, 0), fov: 66 }, ease: t => t * t });
+        shot(g, neo.at(0.8, 0.9, 4.2), neo.at(0, 1.7, 0), { fov: 58, aperture: 0.15, dur: 1.0, to: { look: neo.at(0, 14, 0), fov: 70 }, ease: t => t * t, keep: false });
         const base = [...neo.pos]; airborne(g, neo); F.gawk = base;
         g.sfx('takeoff'); g.sfx('boom_low'); g.shake(0.6);
         g.fx('shockwave', { pos: base, radius: 7, kind: 'ground', dust: false }); g.fx('land_dust', { pos: base, scale: 1.2 }); g.fx('paper_burst', { pos: add(base, [0, 0.5, 0]), count: 16, dir: [0, 1, 0] });
         gawk(g, crowd, neo);
         chatter(g, 0.6, 'street.1', 'street.2');
-        await glide(g, neo, add(base, [0, 40, 0]), q(g, 1.0), { ease: t => t * t, speed: 60 });
-        g.fx('sonic_boom', { pos: neo.chest, dir: [0, 1, 0] });
+        await glide(g, neo, add(base, [0, 9, 0]), q(g, 0.7), { ease: t => t * t, speed: 30 });
+        // break the sound barrier while the camera still holds him
+        g.fx('sonic_boom', { pos: neo.chest, dir: [0, 1, 0], actor: neo, radius: 7 }); g.sfx('boom_low', { vol: 0.8 }); g.shake(0.4);
+        glide(g, neo, add(base, [0, 60, 0]), q(g, 1.1), { ease: t => t * (0.6 + 0.4 * t), speed: 60 }); await hold(g, 0.8);
         // the crowd stares after him
-        shot(g, add(base, [-0.4, 3.0, -0.4]), add(base, [2.0, 1.5, 2.0]), { fov: 62, dur: 2.4, to: { pos: add(base, [-1.0, 4.6, -1.0]) }, aperture: 0 });
+        F.wedge = null; room(F, S.T.crowdCloseM, true);
+        shot(g, add(base, [-0.4, 3.0, -0.4]), add(base, [2.0, 1.5, 2.0]), { fov: 62, dur: 2.4, to: { pos: add(base, [-1.0, 4.6, -1.0]) }, aperture: 0.2 });
         glide(g, neo, [8, 90, 12], q(g, 2.4)); await hold(g, 2.4);
         // straight down on the city as he climbs toward the lens
         g.ambience('wind_high'); g.look('matrix-day', g.setDef.aloft);
@@ -172,7 +182,7 @@ export default S.chapter({
         g.sfx('whoosh_cine'); g.shake(0.3);
         neo.place([0, 70, -10], 0); neo.vel = [0, 0, 40];
       }, { keep: true });
-      g.ambience('wind_high'); g.look('matrix-day', g.setDef.aloft); for (const a of crowd) a.remove(); F.gawk = null;
+      g.ambience('wind_high'); g.look('matrix-day', g.setDef.aloft); for (const a of crowd) a.remove(); F.gawk = F.clear = F.throng = F.wedge = null;
       chatter(g, 0.8, 'sky.4');
       const say = { 2: 'sky.1', 6: 'sky.2', 10: 'sky.3' };
       const res = await fly(g, neo, { course, text: 'Show them what is possible', onRing: i => { if (say[i]) chatter(g, say[i]); }, linger: () => S.chatting(g) });

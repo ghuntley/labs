@@ -1,23 +1,42 @@
 // Browser-side helpers shared by the finale sets and models.
 import * as THREE from '../../../vendor/three.module.min.js';
 import { RoomEnvironment } from '../../../vendor/addons/environments/RoomEnvironment.js';
+import { asShadow } from './lod.js';
 
 export const A = 'assets/finale/';
 // Which maps each runtime texture ships. c colour, n normal, o ao/rough/metal, e emissive.
 import { TEX } from './tex.js';
+import { surfaceOf, isDetail, DETAIL, TILE, texBudgetMB, fitTextures, dressOf } from './surface.js';
+import { projectUV } from './project.js';
 export { TEX };
 
 const mats = new Map();
 // Lower tiers keep smaller copies in memory. Atlases of signs and decals get twice the usual size.
-function shrink(R, t, atlas) {
-  const img = t.image, lim = (R.q.texSize || 1024) * (atlas ? 2 : 1);
-  if (R.q.detail > 2 || !img?.width || Math.max(img.width, img.height) <= lim || t.userData.shrunk) return t;
+// Phones hold normal and surface maps smaller than colour, as the renderer does for its own.
+function shrink(R, t, atlas, data) {
+  const q = R.q;
+  return R.q.detail > 2 || t.userData.shrunk ? t : cap(t, ((data && q.dataSize) || q.texSize || 1024) * (atlas ? 2 : 1));
+}
+function cap(t, lim) {
+  const img = t.image; if (!img?.width || Math.max(img.width, img.height) <= lim) return t;
   const k = lim / Math.max(img.width, img.height), c = document.createElement('canvas');
   c.width = Math.max(1, Math.round(img.width * k)); c.height = Math.max(1, Math.round(img.height * k));
   const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(img, 0, 0, c.width, c.height);
   t.dispose(); t.image = c; t.userData.shrunk = true; t.needsUpdate = true; return t;
 }
-const tex = (R, f, srgb, clamp) => R.assets.texture(`${A}tex/${f}.webp`, { srgb, repeat: !clamp, flipY: false, aniso: R.q.detail > 1 ? 8 : 2 }).then(t => shrink(R, t, clamp));
+// Hold the maps of one model to the tier's memory budget. used: Map of material -> triangles.
+function fit(R, used) {
+  const budget = texBudgetMB(R.q); if (!(budget < Infinity)) return;
+  const seen = new Map();
+  for (const [m, tris] of used) for (const [k, slot] of [['map', 'c'], ['normalMap', 'n'], ['roughnessMap', 'o'], ['emissiveMap', 'e']]) {
+    const t = m[k], img = t?.image; if (!img?.width) continue;
+    let e = seen.get(t);
+    if (!e) seen.set(t, e = { t, name: m.userData.tex, slot, size: Math.max(img.width, img.height), aspect: Math.min(img.width, img.height) / Math.max(img.width, img.height), weight: 0 });
+    e.weight += tris;
+  }
+  const maps = [...seen.values()]; fitTextures(maps, budget).forEach((s, i) => cap(maps[i].t, s));
+}
+const tex = (R, f, srgb, clamp) => R.assets.texture(`${A}tex/${f}.webp`, { srgb, repeat: !clamp, flipY: false, aniso: R.q.detail > 1 ? 8 : 2 }).then(t => shrink(R, t, clamp, !srgb));
 
 // GPU copies of shared textures live while some set or model holds them. three.js uploads them again on reuse.
 const holders = new Map(), MAPS = ['map', 'normalMap', 'roughnessMap', 'emissiveMap'];
@@ -34,6 +53,8 @@ export function lease() {
   };
 }
 
+const FALLBACK_PBR = { decal: [1, 0], signs: [0.6, 0], grate: [0.6, 0.5], fence: [0.6, 0.5], awning: [0.9, 0], roof: [0.9, 0], tent: [0.45, 0.6], dmatte: [0.85, 0], dpaint: [0.55, 0], dgloss: [0.25, 0], dsack: [0.3, 0], dmetal: [0.38, 0.85], diron: [0.6, 0.6], dsheet: [0.4, 0.85], dgrain: [0.6, 0], dcard: [0.9, 0], dcanvas: [0.9, 0] };
+
 // Build (and cache) the material for a `tx_<name>__<key>` slot.
 export function texMaterial(R, name, ex = {}, vc = true) {
   const key = name + JSON.stringify(ex) + vc;
@@ -47,12 +68,22 @@ export function texMaterial(R, name, ex = {}, vc = true) {
       maps.includes('o') && !lo ? tex(R, name + '_o', false, clamp) : null,
       maps.includes('e') ? tex(R, name + '_e', true, clamp) : null,
     ]);
-    const m = ex.unlit ? new THREE.MeshBasicMaterial({ map: c, vertexColors: vc }) : ex.alpha === 'blend' ? new THREE.MeshLambertMaterial({ map: c, vertexColors: vc }) : new THREE.MeshStandardMaterial({ map: c, vertexColors: vc, roughness: ex.rough ?? (o ? 1 : 0.7), metalness: ex.metal ?? (o ? 1 : 0) });
+    const surf = ex.unlit ? null : surfaceOf(name, ex, R.q, !!n && maps.includes('p'));
+    // on the minimal tier the surface maps are dropped; fall back to what they average
+    const fb = !o ? FALLBACK_PBR[name] : null;
+    const m = ex.unlit ? new THREE.MeshBasicMaterial({ map: c, vertexColors: vc }) : new THREE.MeshStandardMaterial({ map: c, vertexColors: vc, roughness: ex.rough ?? (o ? 1 : fb?.[0] ?? 0.7), metalness: ex.metal ?? (o ? 1 : fb?.[1] ?? 0) });
     m.name = 'tx_' + name; m.userData = { ...ex, tex: name };
     if (ex.color) m.color.set(ex.color);
     if (ex.gain) m.color.multiplyScalar(ex.gain);
+    if (isDetail(name)) m.color.multiplyScalar(1 / DETAIL);
+    const dress = dressOf(name); if (dress) m.userData.dress = dress;
+    if (surf) {
+      m.userData.finish = surf.finish;
+      if (surf.pom) { m.userData.pom = surf.pom; if (!surf.march) m.userData.still = true; }
+    }
     if (m.isMeshStandardMaterial) {
-      if (n) { m.normalMap = n; m.normalScale.setScalar(ex.bump ?? 1); }
+      // These maps load unflipped, so green points against v, as in glTF.
+      if (n) { m.normalMap = n; const b = ex.bump ?? 1; m.normalScale.set(b, -b); }
       if (o) { m.roughnessMap = o; m.metalnessMap = o; m.aoMap = o; m.aoMapIntensity = 0.8; }
       if (e) { m.emissiveMap = e; m.emissive.set(0xffffff); m.emissiveIntensity = ex.emit_k ?? 3; }
       else if (ex.emit_k) { m.emissiveMap = c; m.emissive.set(ex.emit || 0xffffff); m.emissiveIntensity = ex.emit_k; }
@@ -103,32 +134,35 @@ export async function load(R, file, o = {}) {
   const root = isBare ? src.scene.clone(true) : await R.loadModel(path, o.gfx);
   const extras = src.scene.userData || {};
   const glow = {}, own = new Map(), jobs = [], L = lease();
-  const meshes = []; root.traverse(n => { if (n.isMesh) meshes.push(n); });
+  const meshes = [], used = new Map(); root.traverse(n => { if (n.isMesh) meshes.push(n); });
   // Original material names survive in the source gltf even if the renderer renamed them.
   const srcMat = new Map(); src.scene.traverse(n => { if (n.isMesh && !Array.isArray(n.material)) srcMat.set(n.geometry, n.material); });
   for (const n of meshes) {
     const sm = srcMat.get(n.geometry) || n.material, name = sm.name || '', ex = sm.userData || {};
     const flags = { ...(n.parent?.userData || {}), ...n.userData };
     if (n.name.startsWith('col_')) { n.visible = false; continue; }
+    if (flags.shade) { asShadow(n); if (!R.q.shadows) n.visible = false; continue; }
     if (isBare) { n.castShadow = !flags.noshadow; n.receiveShadow = true; }
     if (flags.noshadow) n.castShadow = false;
     if (flags.detail && R.q.detail < flags.detail) n.visible = false;
     const vc = !!n.geometry.attributes.color;
     if (name.startsWith('tx_')) {
       const t = ex.tex || name.slice(3).split('__')[0];
+      if (isDetail(t) && !n.geometry.attributes.uv) projectUV(n.geometry, 1 / (TILE[t] * (ex.tile || 1)), t === 'dgrain');
       jobs.push(texMaterial(R, t, ex, vc).then(m => {
-        L.hold(m);
+        L.hold(m); const g = n.geometry; used.set(m, (used.get(m) || 0) + (g.index ? g.index.count : g.attributes.position.count) / 3);
         if (o.own?.includes(t) || ex.own) { if (!own.has(m)) { const c = L.own(m.clone()); own.set(m, c); glow[t] = c; } n.material = own.get(m); } else n.material = m;
         if (m.transparent || m.isMeshBasicMaterial || ex.noshadow) n.castShadow = false;
+        if (m.userData.still || flags.norelief) n.userData.pom = false;
         if (m.transparent) n.renderOrder = 2;
         if (isBare && m.metalness > 0.3 && !m.metalnessMap) { m.envMap = envMap(R); m.envMapIntensity = ex.env ?? 0.6; }
       }));
     } else if (name.startsWith('glow_')) {
       const k = name.slice(5);
-      if (!glow[k]) { const m = new THREE.MeshStandardMaterial({ color: 0x080808, emissive: ex.glow || '#ffffff', emissiveIntensity: ex.glow_k ?? 3, roughness: 0.4 }); m.name = name; m.userData.k = ex.glow_k ?? 3; if (ex.double) m.side = 2; glow[k] = L.own(m); }
+      if (!glow[k]) { const m = new THREE.MeshStandardMaterial({ color: 0x080808, emissive: ex.glow || '#ffffff', emissiveIntensity: ex.glow_k ?? 3, roughness: 0.4 }); m.name = name; m.userData.k = ex.glow_k ?? 3; m.userData.finish = false; if (ex.double) m.side = 2; glow[k] = L.own(m); }
       n.material = glow[k]; n.castShadow = false;
     } else if (name.startsWith('glass_')) {
-      if (!own.has(sm)) { const m = new THREE.MeshStandardMaterial({ color: sm.color, transparent: true, opacity: ex.glass ?? 0.25, roughness: sm.roughness ?? 0.08, metalness: 0.3, side: 2, depthWrite: false }); m.name = name; if (isBare) m.envMap = envMap(R); own.set(sm, m); glow[name] = L.own(m); }
+      if (!own.has(sm)) { const m = new THREE.MeshStandardMaterial({ color: sm.color, transparent: true, opacity: ex.glass ?? 0.25, roughness: sm.roughness ?? 0.08, metalness: 0, side: 2, depthWrite: false }); m.name = name; m.userData.finish = { kind: 'glass' }; if (isBare) m.envMap = envMap(R); own.set(sm, m); glow[name] = L.own(m); }
       n.material = own.get(sm); n.castShadow = false; n.renderOrder = 3;
     } else if (name.startsWith('pal_')) {
       const m = n.material; if (vc && !m.vertexColors) { m.vertexColors = true; m.needsUpdate = true; }
@@ -138,6 +172,7 @@ export async function load(R, file, o = {}) {
     }
   }
   await Promise.all(jobs);
+  fit(R, used);
   // instances
   const inst = {};
   if (o.instance !== false) {

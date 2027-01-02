@@ -9,7 +9,12 @@ const SET = 'fin-subway', PI = Math.PI;
 const ARENA = [-4.4, -30, 3.4, 33];
 const neoAt = (g, at, o = {}) => hero(g, 'neo:black', at, { kit: 'hero', glasses: false, ...o });
 const smithAt = (g, at, bare = false, o = {}) => npc(g, 'smith', bare ? 'smith:noglasses' : 'smith', at, { team: 'foe', name: 'Agent Smith', glasses: !bare, ...o });
-const oldman = g => seat(npc(g, 'oldman', 'civilian:old', 'sleeper', { name: 'Old man', seed: 77 }), 'sleeper', 'sit_floor');
+// Slumped against a heap of bags in the alcove. The view poses him and lays the blanket (view/sleeper.js).
+const BED = [-6.75, 0, -13.3, 1.25];
+function oldman(g) {
+  const a = seat(npc(g, 'oldman', 'civilian:old', BED, { name: 'Old man', seed: 1, solid: false, data: { slump: 1, vary: false, fidget: false, glance: false } }), BED, 'sit_floor');
+  a.emote('sleep'); g.fin.bed = BED; return a;
+}
 const wreck = (g, ...k) => { g.prop('boothglass').show(false); g.prop('handset').show(false); for (const x of k) g.fin[x] = 1; if (g.fin.kioskbroken) g.prop('kioskglass').show(false); };
 
 // The train runs toward +Z. Returns a handle whose `v` (m/s) and `stop` (nose z) can be changed.
@@ -43,12 +48,13 @@ export default S.chapter({
     { id: 'arrive', title: 'The last train out', film: [6776, 6806], set: SET, async run(g) {
       begin(g); g.music('tension', { level: 0.5 });
       const neo = neoAt(g, 'start', { kit: ['vault'], speed: 1.25 }), tr = trinityAt(g, 'start2'), mo = npc(g, 'morpheus', 'morpheus', 'start3'), om = oldman(g);
-      om.emote('sleep'); ring(g);
+      ring(g);
       await scene(g, async () => {
         shot(g, [-4.4, 1.5, 26.5], [-2.2, 1.8, 34], { fov: 40, dur: 2, push: 0.1 }); await hold(g, 1.3); phoneShot(g, 1.4); await hold(g, 1.2);
-        shot(g, [-4.2, 0.9, -12.2], [-6.6, 0.6, -13.2], { fov: 40, dur: 3, push: 0.25 }); await hold(g, 2.6);
+        shot(g, [-4.6, 1.05, -12.3], [-6.75, 0.35, -13.3], { fov: 42, dur: 3, push: 0.18 }); await hold(g, 2.6);
         for (const [a, x, z] of [[neo, -1.5, -36], [tr, -0.4, -37], [mo, -2.6, -37.5]]) { a.place([x, 0, z, 0]); a.run([x, 0, -5], { speed: 4, direct: true }); }
-        shot(g, [0.6, 1.5, -14], [-1.4, 1.4, -34], { fov: 22, dur: 4, to: { fov: 28 } });
+        S.lamps(g, [{ pos: [-1.5, 3.5, -39], color: '#c8e8e0', intensity: 16, range: 10 }, { pos: [-1.5, 3.2, -27], color: '#e0ece0', intensity: 10, range: 9, only: 'chars' }]);
+        shot(g, [0.6, 1.5, -14], [-1.4, 1.4, -34], { fov: 22, dur: 4, to: { fov: 28 }, keep: [neo, tr, mo, [-1.5, 1.7, -20]], margin: 0.6, lift: 0 });
         await g.say('arrive.1');
       });
       neo.stop(); if (neo.pos[2] > -20) { neo.place([-1.5, 0, -22, 0]); tr.place([-0.4, 0, -23, 0]); mo.place([-2.6, 0, -23.5, 0]); }
@@ -56,7 +62,7 @@ export default S.chapter({
       chatter(g, 'arrive.2');
       let open = true; g.bg(async () => { await g.until(() => neo.pos[2] > -19); if (open) chatter(g, 'look.1'); });
       await explore(g, { at: 'booth_out', text: 'Reach the ringing phone', r: 3.5 }, {
-        sleeper: { at: 'alcove_out', label: 'Check on the sleeper', fn: () => { om.emote('fear', 0.5); chatter(g, 'look.2', 'look.3'); g.vars.sleeper = 1; } },
+        sleeper: { at: 'alcove_out', label: 'Check on the sleeper', fn: () => { om.emote('sad', 0.5); g.tween(0.8, u => { om.data.stir = u; }); chatter(g, 'look.2', () => { om.emote('sleep'); g.tween(1.2, u => { om.data.stir = 1 - u; }); }, 'look.3'); g.vars.sleeper = 1; } },
         vend: { at: 'vend', label: 'Read the vending machine', text: 'Out of order since a year that never happened.' },
         map: { at: 'map', label: 'Study the transit map', text: 'Every line loops back on itself. Of course it does.' },
       });
@@ -69,11 +75,11 @@ export default S.chapter({
       await scene(g, async () => {
         await talk(g, ['first.3'], { morpheus: 'close' }, { pair: [mo, neo] });
         neo.place(booth(-0.9, 0, 1.5)); tr.place(booth(-0.2, 0, 2.2)); neo.turn('booth', true); tr.turn('booth', true);
-        shot(g, [-3.6, 1.0, -11.5], [-3.0, 1.4, 30], { fov: 14, dur: 4, to: { fov: 11 } }); om.emote('surprise');
+        shot(g, [-3.6, 1.0, -11.5], [-3.0, 1.4, 30], { fov: 14, dur: 4, to: { fov: 11 }, keep: false }); om.emote('surprise'); om.data.stir = 1;
         await go(g, mo, [booth(0, 0, 1.2), 'booth'], { speed: 1.8, direct: true });
         shot(g, booth(0.9, 1.6, 3.0), booth(-0.4, 1.4, 0.6), { fov: 45, keep: [mo, neo] }); ring(g, false);
         await jackOut(g, mo);
-        on(g, om, [0.3, 0.1, 1.1], { fov: 35 }); om.anim('startle'); await g.say('gasp.1');
+        shot(g, [-5.8, 0.9, -12.8], [-7.05, 0.62, -13.45], { fov: 36, dur: 3, push: 0.1 }); om.data.stir = 1.3; om.flinch = { dir: [-1, 0, 0], k: 0.6, seq: 1 }; await g.say('gasp.1');
       }, { keep: true });
       // Smith, somewhere above the city, receives the call
       await cut(g, 'fin-city', 'roof');
@@ -88,7 +94,7 @@ export default S.chapter({
     { id: 'confess', title: 'Everything but this', film: [6806, 6857], set: SET, async run(g) {
       begin(g); g.music('sorrow', { level: 0.3 });
       const neo = neoAt(g, 'talk_a', { control: 'none' }), tr = trinityAt(g, 'talk_b'), om = oldman(g); face(neo, tr);
-      const cov = { trinity: (a, d, i) => on(g, tr, [0.4, 0, 0.85], { fov: 30, dur: d, push: 0.08, look: [0.04, -0.06, 0] }), neo: (a, d) => on(g, neo, [-0.4, 0, 0.9], { fov: 30, dur: d, push: 0.08, look: [-0.04, -0.06, 0] }) };
+      const cov = { trinity: (a, d, i) => on(g, tr, [0.62, -0.03, 0.9], { fov: 30, dur: d, push: 0.08, look: [0, -0.08, 0.06], exact: true }), neo: (a, d) => on(g, neo, [-0.62, -0.03, 0.98], { fov: 31, dur: d, push: 0.08, look: [0, -0.04, 0.06], exact: true }) };
       const two = (d = 3) => { const m = mix3(neo.eye, tr.eye, 0.5); return shot(g, S.local(m, neo.yaw, 2.3, -0.05, 0.1), add(m, [0, -0.2, 0]), { fov: 40, dur: d, push: 0.1, keep: [neo, tr], margin: 0.2, behind: neo }); };
       const pair = { pair: [neo, tr], keepLook: true };
       await scene(g, async () => { two(3); await hold(g, 1.5); await talk(g, ['tell.1', 'tell.2'], cov, pair); }, { keep: true });
@@ -107,8 +113,8 @@ export default S.chapter({
         if (c === 1) await talk(g, ['tell2.3'], cov, pair); else { cov.trinity(tr, 3); tr.anim('sigh'); await hold(g, 1.6); }
         phoneShot(g, 1.5); await hold(g, 1.3);
         two(3); await talk(g, ['go.1'], {}, { pair: [neo, tr] });
-        shot(g, [-3.2, 1.2, -11.8], [-6.3, 1.0, -13.1], { fov: 42, dur: 3, push: 0.15 }); g.music('dread', { level: 0.6 });
-        om.pose(null); om.anim('get_up', { dur: 0.9 }); await hold(g, 0.8);
+        shot(g, [-3.4, 1.2, -11.8], [-6.6, 0.8, -13.2], { fov: 42, dur: 3, push: 0.15 }); g.music('dread', { level: 0.6 });
+        om.data.slump = 0; om.emote('neutral'); om.pose(null); om.anim('get_up', { dur: 0.9 }); await hold(g, 0.8);
         on(g, om, [0.4, -0.1, 2.0], { fov: 40, look: [0, -0.2, 0] });
         const sm = await morph(g, om, 'smith', 'smith', { dur: 1.6 }); await hold(g, 0.5);
         tr.place('booth'); neo.place(booth(-1.3, 0, 1.6)); neo.turn(tr, true);
@@ -142,12 +148,12 @@ export default S.chapter({
       await cut(g, SET); wreck(g);
       let neo = neoAt(g, [-2.6, 0, 33, 0], { control: 'none' }), sm = smithAt(g, 'stand_smith'); arm(sm, 'deagle');
       await scene(g, async () => {
-        shot(g, [-1.9, 1.2, 31], [-2.6, 2.2, 38], { fov: 45 });
+        shot(g, [-1.9, 1.2, 31], [-2.6, 2.2, 38], { fov: 45, keep: false });
         await go(g, neo, 'stand_neo', { run: true, direct: true });
         neo.mode = 'fixed'; neo.turn(0, true);
-        on(g, sm, [0.4, 0, 2.2], { fov: 35 }); await g.say('stand.1');
+        on(g, sm, [0.8, -0.05, 1.7], { fov: 32, look: [0, -0.15, 0] }); await g.say('stand.1');
         neo.turn(sm); shot(g, [-2.0, 3.9, 41], add(neo.eye, [0, -0.2, 0]), { fov: 40, dur: 3, push: 0.1 }); await g.say('stand.2');
-        neo.look([-2.6, 8, 50]); shot(g, [-2.2, 2.6, 36.6], [-2.4, 7.5, 50], { fov: 50, dur: 3, to: { fov: 42 } }); await hold(g, 1.6); neo.look(null);
+        neo.look([-2.6, 8, 50]); shot(g, [-2.2, 2.6, 36.6], [-2.4, 7.5, 50], { fov: 50, dur: 3, to: { fov: 42 }, tall: { pos: [-2.35, 2.9, 36.2], look: [-2.6, 7.0, 50] } }); await hold(g, 1.6); neo.look(null);
         on(g, neo, [0.3, 0, 1.1], { fov: 32 });
       }, { keep: true });
       const c = await reply(g, ['stand.3', 'stand.4'], { prompt: 'Agent Smith is waiting', limit: 8 });
@@ -170,11 +176,11 @@ export default S.chapter({
         neo.place('duel_neo'); face(neo, sm);
         on(g, neo, [0.1, 0, 3], { fov: 30, dur: 2, push: 0.5 }); await hold(g, 1.6);
         // the western: low behind the hip
-        shot(g, sm.at(0.75, 0.95, -1.6), neo.chest, { fov: 34, dur: 4, to: { pos: sm.at(0.85, 0.9, -1.3) } });
+        shot(g, sm.at(0.75, 0.95, -1.6), neo.chest, { fov: 34, dur: 4, to: { pos: sm.at(0.85, 0.9, -1.3) }, tall: { pos: sm.at(0.9, 1.3, -4.5), look: sm.at(-1.5, 1.1, 13), fov: 36, to: { pos: sm.at(0.9, 1.3, -4.1) } } });
         neo.pose('idle_tense'); sm.pose('idle_cool'); g.sfx('riser'); await hold(g, 2.2);
-        on(g, neo, [0, 0.0, 0.8], { fov: 22, look: [0, 0, 0] }); await hold(g, 0.8);
-        on(g, sm, [0, 0.0, 0.8], { fov: 22, look: [0, 0, 0] }); await hold(g, 0.8);
-        shot(g, neo.at(-0.8, 0.95, -1.6), sm.chest, { fov: 34 });
+        on(g, neo, [0.3, 0.0, 0.95], { fov: 26, look: [0, -0.03, 0], exact: true }); await hold(g, 0.8);
+        on(g, sm, [-0.3, 0.0, 0.95], { fov: 26, look: [0, -0.03, 0], exact: true }); await hold(g, 0.8);
+        shot(g, neo.at(-0.8, 0.95, -1.6), sm.chest, { fov: 34, tall: { pos: neo.at(-0.9, 1.3, -4.5), look: neo.at(1.5, 1.1, 13), fov: 36 } });
       }, { keep: true });
       await qte(g, { action: 'attack', label: 'Draw', slow: 0.3 });
       arm(neo, 'pistol'); arm(sm, 'deagle'); neo.pose(null); sm.pose(null); neo.anim('quickdraw'); sm.anim('quickdraw'); g.sfx('cock'); g.music('duel', { level: 1 });
@@ -185,7 +191,7 @@ export default S.chapter({
       const F = begin(g); wreck(g); g.music('duel', { level: 1 });
       const neo = neoAt(g, 'duel_neo', { weapon: 'pistol', control: 'none' }), sm = arm(smithAt(g, 'stand_smith'), 'deagle');
       await scene(g, async () => {
-        shot(g, [1.6, 1.0, 17], [-1.2, 1.1, 25], { fov: 50 });
+        shot(g, [1.6, 1.0, 17], [-1.2, 1.1, 25], { fov: 50, keep: false });
         neo.pose('pistol_run'); sm.pose('pistol_run');
         neo.run([-1.0, 0, 23], { direct: true }); sm.run([-1.4, 0, 18], { direct: true });
         volley(g, sm, neo, 5, 0.16, { spread: 0.8 }); await volley(g, neo, sm, 5, 0.16, { spread: 0.8 });
@@ -222,7 +228,7 @@ export default S.chapter({
         neo.place([-1.2, 0, 15.5, PI]); sm.place([-1.2, 0, 14.5, 0]);
         for (const [x, y] of [[neo, sm], [sm, neo]]) { x.stopAnim(); x.pose('pistol_aim'); x.aim = { to: y.eye, w: 1 }; }
         shot(g, [0.9, 1.65, 15], [-1.2, 1.6, 15], { fov: 36, dur: 5, push: 0.12, keep: [neo, sm], margin: 0.2, behind: neo }); await hold(g, 0.8);
-        await talk(g, ['empty.1', 'empty.2'], { smith: (x, d) => shot(g, [0.0, 1.75, 15.3], sm.eye, { fov: 28, dur: d }), neo: (x, d) => shot(g, [0.0, 1.75, 14.7], neo.eye, { fov: 28, dur: d }) });
+        await talk(g, ['empty.1', 'empty.2'], { smith: (x, d) => shot(g, [0.15, 1.7, 15.35], add(sm.eye, [0, -0.1, 0.12]), { fov: 30, dur: d }), neo: (x, d) => shot(g, [0.15, 1.7, 14.65], add(neo.eye, [0, -0.1, -0.12]), { fov: 30, dur: d }) });
         g.sfx('dry_fire');
         sm.aim = neo.aim = null; sm.pose(null); neo.pose(null);
         shot(g, [6.0, 1.6, 15], [-1.2, 1.5, 15], { fov: 55, tall: { pos: [1.8, 2.4, 22.5], look: [-1.2, 1.2, 14.5], fov: 50 } }); sm.anim('backflip'); g.leap(sm, [-1.2, 0, 11.5], 0.9, { arc: 0.8, face: false }); neo.anim('dodge_back'); await g.leap(neo, [-1.2, 0, 18], 0.6, { face: false });
@@ -244,11 +250,11 @@ export default S.chapter({
       g.intensity(0.9); g.hint('{attack} strike, {heavy} heavy strike, {counter} counter, {dodge} dodge.', 6);
       await duel(g, sm, { text: 'Fight Agent Smith', sec: 24, floor: 0.3, taken: 0.7, dmg: 0.8, bounds: ARENA, kit: 'hero' });
       neo.place([-1.6, 0, 16.5, -PI / 2]); sm.place([-2.7, 0, 16.5, PI / 2]); neo.pose('fight_idle'); sm.pose('fight_idle_agent');
-      shot(g, [0.5, 1.4, 20.5], [-3, 1.2, 16.5], { fov: 45 });
+      shot(g, [0.5, 1.4, 20.5], [-3, 1.2, 16.5], { fov: 45, keep: [neo, sm] });
       await qte(g, { action: 'heavy', label: 'Send him flying', slow: 0.3 });
       await scene(g, async () => {
         neo.place([0.5, 0, 16.5, -PI / 2]); sm.place([-0.6, 0, 16.5, PI / 2]);
-        shot(g, [1.5, 1.2, 21.5], [-2.5, 1.3, 16.5], { fov: 50, tall: { pos: [1.9, 2.0, 19.6], look: [-2.2, 1.2, 16.4], fov: 55 } });
+        shot(g, [1.5, 1.2, 21.5], [-2.5, 1.3, 16.5], { fov: 50, tall: { pos: [3.6, 2.5, 16.9], look: [-1.8, 0.9, 16.4], fov: 54 } });
         await blow(g, neo, sm, 'kick_side', 'hit_heavy', { k: 0.6, slow: 0.5, wait: false });
         await hurl(g, sm, 'wall_a', { wall: [1, 0, 0], dur: 0.45, arc: 0.3 }); F.crack1 = 1;
         sm.turn(PI / 2, true); sm.anim('wall_slam'); await hold(g, 0.8);
@@ -256,7 +262,7 @@ export default S.chapter({
         g.intensity(0.4); on(g, sm, [0.3, 0, 1.4], { fov: 34, dur: 6, push: 0.2 });
         await g.say('duel.2');
         sm.anim('glasses_off'); await hold(g, 0.6); sm.glasses = false; await hold(g, 0.5);
-        sm.emote('rage', 0.6); await talk(g, ['threat.1', 'threat.2'], { smith: (a, d, i) => on(g, sm, [0.15, -0.05, 1.0 - i * 0.3], { fov: 30, dur: d, push: 0.1 }) });
+        sm.emote('rage', 0.6); await talk(g, ['threat.1', 'threat.2'], { smith: (a, d, i) => on(g, sm, [0.6 - i * 0.1, -0.08, 1.15 - i * 0.15], { fov: 31, dur: d, push: 0.08, look: [0, -0.08, 0.04], exact: true }) });
       }, { keep: true });
     } },
 
@@ -265,7 +271,7 @@ export default S.chapter({
       let neo = neoAt(g, [-0.5, 0, 16.5, -PI / 2], { control: 'none' }), sm = smithAt(g, [-4.0, 0, 16.5, PI / 2], true);
       await scene(g, async () => {
         neo.pose('fight_idle'); sm.pose('fight_idle_agent');
-        shot(g, [1.8, 1.3, 12], [-2, 1.2, 16.5], { fov: 45 });
+        shot(g, [1.8, 1.3, 12], [-2, 1.2, 16.5], { fov: 45, keep: [neo, [-2.2, 1.7, 16.5]], margin: 0.5 });
         await g.leap(sm, [-1.6, 0, 16.5], 0.3);
         await blow(g, sm, neo, 'combo3', 'stagger', { k: 0.5 });
       });
@@ -276,7 +282,7 @@ export default S.chapter({
       if (!said) chatter(g, 'beat.1');
       await scene(g, async () => {
         neo.place([0.6, 0, 9, PI]); sm.place([0.6, 0, 8, 0]); neo.pose('fight_idle'); sm.pose('fight_idle_agent'); neo.effect('blood', 0.24);
-        shot(g, [-2.5, 1.5, 8.5], [0.6, 1.4, 8.5], { fov: 40 });
+        shot(g, [-2.5, 1.5, 8.5], [0.6, 1.4, 8.5], { fov: 40, keep: [neo, sm], behind: neo });
         await blow(g, neo, sm, 'cross', 'parry_l', { sfx: 'block' });
         await blow(g, sm, neo, 'charge_punch', 'hit_heavy', { k: 0.7, wait: false, slow: 0.4 });
         shot(g, [-3, 0.5, -6], [0, 1, 6], { fov: 50, track: neo, trackUp: 0.8 });
@@ -301,7 +307,7 @@ export default S.chapter({
       const neo = neoAt(g, [-0.8, 0, -3, 0], { control: 'none' }), sm = smithAt(g, [0, 0, 3, PI], true); sm.turn(neo, true);
       neo.pose('down'); neo.effect('blood', 0.3); neo.mode = 'fixed';
       await scene(g, async () => { shot(g, [-1.6, 0.5, -1.2], add(sm.eye, [0, -0.3, 0]), { fov: 36 }); await g.say('rise.1'); shot(g, [1.8, 1.9, -2.4], add(neo.pos, [0, 0.1, -0.1]), { fov: 45 }); }, { keep: true });
-      await struggle(g, { text: 'Get back up', gain: 0.09, sfx: 'breath', onTap: () => g.shake(0.05) });
+      await struggle(g, { text: 'Get back up', btn: 'Rise', gain: 0.09, sfx: 'breath', onTap: () => g.shake(0.05) });
       await scene(g, async () => {
         await rise(g, neo); neo.mode = 'ground'; neo.turn(sm, true);
         on(g, neo, [0.3, 0, 1.3], { fov: 34 }); neo.anim('wipe_blood'); await g.say('rise.2');
@@ -344,7 +350,7 @@ export default S.chapter({
         neo.place([-1.8, 0, 10, PI / 2]); sm.place([-0.8, 0, 10, -PI / 2]);
         shot(g, [0.5, 1.6, 14.5], [-3.5, 1.3, 10], { fov: 48, keep: [sm, [-4.4, 1.5, 10]], margin: 0.4 });
         await blow(g, sm, neo, 'kick_front', 'hit_heavy', { k: 0.6, wait: false });
-        await hurl(g, neo, 'kiosk', { dur: 0.35, arc: 0.2 });
+        await hurl(g, neo, 'kiosk', { clip: 'hit_heavy', dur: 0.35, arc: 0.2 });
         g.prop('kioskglass').destroy({ dir: [-1, 0, 0], force: 8 }); F.kioskbroken = 1; g.sfx('glass_break'); g.fx('paper_burst', { pos: [-4.5, 1.5, 10] });
         // pounded into the wall, seen from above
         neo.stopAnim(); neo.place('wall_b'); sm.place([-3.6, 0, -4.8, -PI / 2]); neo.pose('stunned');
@@ -352,7 +358,7 @@ export default S.chapter({
         for (const m of ['cross', 'hook', 'cross', 'hammer']) { await blow(g, sm, neo, m, 'wall_slam', { k: 0.45, wait: false, speed: 1.3 }); g.fx('dust', { pos: [-4.8, 1.5, -4.8], scale: 0.4 }); }
         F.crater = 1; g.fx('debris', { pos: [-4.9, 1.6, -4.8], normal: [1, 0, 0], surface: 'plaster', scale: 0.7 }); g.sfx('wall_break'); g.shake(0.7);
         neo.pose('sit_floor'); neo.mode = 'fixed'; sm.place([-3.4, 0, -3.6, -2.2]);
-        shot(g, [-1.6, 1.5, -3.2], [-4.8, 1.3, -4.6], { fov: 45, dur: 4, push: 0.1 });
+        shot(g, [-1.6, 1.5, -3.2], [-4.8, 1.3, -4.6], { fov: 45, dur: 4, push: 0.1, keep: [neo, sm], behind: sm });
         g.music('none'); await hold(g, 0.8); g.sfx('rumble'); g.sfx('train', { vol: 0.5 });
         sm.pose(null); sm.look([5.75, 1, -40]); await hold(g, 0.8);
         on(g, sm, [0.4, 0, 1.3], { fov: 34 }); await g.say('crush.2'); sm.look(null);
@@ -362,7 +368,7 @@ export default S.chapter({
         sm.walk([2.6, 0, 3.2], { speed: 3.2, direct: true }); await go(g, neo, [2.2, 0, 2.6], { speed: 3.2, direct: true });
         g.world.enable('edge', false);
         sm.anim('throw_hip'); await hold(g, 0.4); neo.pose(null);
-        shot(g, [7.5, 0.3, 9], [5, 0.5, 3], { fov: 50 });
+        shot(g, [7.5, 0.3, 9], [5, 0.5, 3], { fov: 50, keep: [sm, [5.75, 0.2, 3]], margin: 0.5, lift: 0.3 });
         await hurl(g, neo, [5.75, -1.25, 3], { clip: 'thrown', dur: 0.7, arc: 0.8 }); neo.stopAnim(); neo.pose('down'); await hold(g, 0.6);
       }, { keep: true });
     } },
@@ -374,7 +380,7 @@ export default S.chapter({
       const T = train(g, -185, 0);
       const rear = !!g.env.clips?.choke_rear;
       const lock = () => { stand(neo, [5.75, -1.25, 3, PI]); stand(sm, rear ? [5.75, -1.25, 3.35, PI] : [5.75, -1.25, 2.25, 0]); neo.mode = sm.mode = 'fixed'; neo.pose(rear ? 'choked_rear' : 'choked'); sm.pose(rear ? 'choke_rear' : 'choke'); neo.emote('effort'); };
-      const two = (d, s = 1) => shot(g, [5.75 + s * 1.1, 0.45, 1.6], [5.75, 0.35, 3.2], { fov: 34, roll: 0.08 * s, dur: d, push: 0.1 });
+      const two = (d, s = 1) => shot(g, [5.75 + s * 1.1, 0.45, 1.6], [5.75, 0.35, 3.2], { fov: 34, roll: 0.08 * s, dur: d, push: 0.1, keep: false });
       await scene(g, async () => {
         shot(g, [6.6, -0.9, 4.5], sm.eye, { fov: 40, roll: 0.25 }); await hold(g, 1.2);
         sm.anim('jump_start'); await g.leap(sm, [5.6, -1.25, 4.2], 0.5, { arc: 0.4 }); sm.anim('land'); g.sfx('land'); await hold(g, 0.5);
@@ -388,11 +394,11 @@ export default S.chapter({
         step: (s, dt) => { T.z = damp(T.z, lerp(from, to, clamp(s.t / 8, 0, 1)), 2, dt); g.grade({ vignette: 0.6 - s.v * 0.4, damage: (1 - s.v) * 0.5 }); g.cam.addTrauma(dt * 0.3); },
         onTap: () => { neo.flinch = { dir: [g.rand.range(-1, 1), 0, 0.5], k: 0.5, seq: (neo.flinch?.seq || 0) + 1 }; } });
       two(8); await grip(-150, -110, 'Fight the chokehold');
-      await scene(g, async () => { two(4, -1); await g.say('tracks.3'); shot(g, [7.0, 0.55, 2.3], sm.eye, { fov: 30, dur: 3, push: 0.12, roll: -0.08 }); await g.say('tracks.4'); }, { keep: true });
+      await scene(g, async () => { two(4, -1); await g.say('tracks.3'); shot(g, [7.1, 0.6, 2.1], add(sm.eye, [0, -0.05, 0]), { fov: 32, dur: 3, push: 0.1, roll: -0.08 }); await g.say('tracks.4'); }, { keep: true });
       g.music('resolve', { level: 0.8 }); shot(g, [4.7, 0.4, 1.5], [5.75, 0.3, 3.1], { fov: 36, roll: 0.08 });
       await grip(-110, -70, 'Refuse to die');
       g.grade({ vignette: 0, damage: 0 });
-      await scene(g, async () => { shot(g, [6.7, 0.45, 1.9], neo.eye, { fov: 32, dur: 4, push: 0.15 }); neo.emote('rage'); await g.say('name.1'); }, { keep: true });
+      await scene(g, async () => { shot(g, [6.75, 0.4, 1.85], add(neo.eye, [0, -0.2, 0]), { fov: 32, dur: 4, push: 0.12 }); neo.emote('rage'); await g.say('name.1'); }, { keep: true });
       await qte(g, { action: 'jump', label: 'Break free', window: 2.2 });
       await scene(g, async () => {
         chatter(g, 'name.2'); g.music('action_big', { level: 1 }); await hold(g, 0.9);
@@ -404,7 +410,7 @@ export default S.chapter({
         await g.all(g.leap(neo, [5.75, -1.25, 3], 0.4, { stay: true, face: false }), g.leap(sm, [5.75, -1.25, 3.45], 0.4, { stay: true, face: false }));
         T.z = Math.max(T.z, -22); T.v = 26;
         sm.pose('down'); neo.pose(null); neo.anim('backflip', { dur: 0.8 }); g.slowmo(0.4, 0.8);
-        shot(g, [0.0, 1.3, -2.5], [4.5, 0.8, 3], { fov: 60 });
+        shot(g, [0.0, 1.3, -2.5], [4.5, 0.8, 3], { fov: 60, tall: { pos: [0.0, 2.7, 3.4], look: [4.6, 0.2, 3.2], fov: 48 } });
         await g.leap(neo, [2.9, 0, 3.5], 0.75, { arc: 1.4 }); neo.mode = 'ground'; neo.anim('land_hard');
         await g.until(() => T.z > 3, 3); sm.remove(); g.fx('sparks', { pos: [5.75, 0, 3], count: 40 }); g.sfx('crash'); g.shake(0.8); g.flash(0.3);
         await hold(g, 1.0);
@@ -415,7 +421,7 @@ export default S.chapter({
       begin(g, { holes: 1, crack1: 1, crater: 1, kioskbroken: 1 }); wreck(g); g.music('tension', { level: 0.5 });
       const neo = neoAt(g, [1.2, 0, 4, 0], { kit: [], walkOnly: true, speed: 0.8 }); neo.effect('blood', 0.42); neo.pose('limp');
       const T = train(g, 20, 18);
-      await scene(g, async () => { shot(g, [-1.5, 1.3, 9], [2, 1.3, 4], { fov: 45, dur: 3 }); neo.anim('stumble'); await hold(g, 1.8); });
+      await scene(g, async () => { shot(g, [-1.5, 1.3, 9], [2, 1.3, 4], { fov: 45, dur: 3, keep: [neo], lift: 0 }); neo.anim('stumble'); await hold(g, 1.8); });
       let braking = true;
       g.bg(async () => { await hold(g, 1); T.z = -20; T.stop = 30; T.brake = 3.5; g.sfx('train_brake'); while (braking && T.v > 0.5) { g.fx('sparks', { pos: [5, -0.9, T.z - 3], dir: [0, 0.3, 1], count: 12 }); await g.wait(0.15); } });
       await S.reach(g, [-1.5, 0, 16], 'Limp toward the stairs', { r: 3, max: 14 });

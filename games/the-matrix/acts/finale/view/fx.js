@@ -72,7 +72,7 @@ export function codeMaterial(o = {}) {
 export function effects(ctx) {
   const { R, V, root } = ctx, grp = new THREE.Group(); grp.name = 'fin-fx'; root.add(grp);
   const MAX = 48;
-  const rmat = new THREE.MeshStandardMaterial({ color: 0xd8dcd8, metalness: 1, roughness: 0.22, envMap: envMap(R), envMapIntensity: 1.6 });
+  const rmat = new THREE.MeshStandardMaterial({ color: 0xd8dcd8, metalness: 1, roughness: 0.22, envMap: envMap(R), envMapIntensity: 1.6 }); rmat.userData.finish = false;
   const rounds = new THREE.InstancedMesh(roundGeo(), rmat, MAX); rounds.frustumCulled = false; rounds.count = 0; grp.add(rounds);
   const tg = new THREE.CylinderGeometry(0.5, 1, 1, 14, 1, true); tg.rotateX(Math.PI / 2); tg.translate(0, 0, -0.5);
   const trails = new THREE.InstancedMesh(tg, trailMat(), MAX); trails.frustumCulled = false; trails.count = 0; trails.renderOrder = 6; trails.userData.noAO = true; grp.add(trails);
