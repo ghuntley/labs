@@ -18,7 +18,7 @@ from . import geo, asset, lights as lights_
 THEMES = 'domestic office lab medical library tavern throne military industrial street market spacecraft dungeon temple hand'.split()
 STORE = os.environ.get('BUILD_STORE', '/cursor/stores/bc-3568e6c9-0de3-49ef-ba17-02c1c6a96bc1/internal/visual-overhaul/library/build')
 REG = {}
-VERSION = '3'
+VERSION = '4'
 
 TOPS = {'table', 'coffee_table', 'side_table', 'desk', 'counter', 'shelf', 'cabinet', 'storage', 'container', 'wardrobe'}
 SEATS = {'seat', 'sofa', 'bench'}
@@ -73,21 +73,25 @@ def _src(f):
     except (OSError, TypeError): return repr(f)
 
 
-def _shared(mod):
+def _shared(mod, src):
+    """Source of the module-level helpers that `src` reaches, so that editing one helper rebuilds only its users."""
     import ast
-    text = open(sys.modules[mod].__file__).read(); lines = text.splitlines(); out = []
+    text = open(sys.modules[mod].__file__).read(); lines = text.splitlines(); defs = {}
     for n in ast.parse(text).body:
-        if isinstance(n, ast.FunctionDef) and any('prop' in ast.unparse(d) for d in n.decorator_list): continue
-        if isinstance(n, ast.Expr) and isinstance(n.value, ast.Call) and ast.unparse(n.value.func) in ('scan', 'variant', 'S', 'V'): continue
-        out.append('\n'.join(lines[n.lineno - 1:n.end_lineno]))
-    return '\n'.join(out)
+        names = [n.name] if isinstance(n, (ast.FunctionDef, ast.ClassDef)) else [t.id for t in n.targets if isinstance(t, ast.Name)] if isinstance(n, ast.Assign) else []
+        for k in names: defs[k] = '\n'.join(lines[n.lineno - 1:n.end_lineno])
+    seen, todo = {}, [src]
+    while todo:
+        for k in set(re.findall(r'[A-Za-z_]\w*', todo.pop())):
+            if k in defs and k not in seen and defs[k] not in src: seen[k] = defs[k]; todo.append(defs[k])
+    return '\n'.join(seen[k] for k in sorted(seen))
 
 
 def stamp(id):
     r = registry()[id]; h = hashlib.md5((VERSION + json.dumps([r['meta'], r['o'], r['res'], r['tris'], r.get('src'), r.get('args')], sort_keys=True, default=str)).encode())
     if r['kind'] == 'fn':
-        h.update(_src(r['fn']).encode()); h.update(_shared(r['fn'].__module__).encode())
-        for d in ('bake.py', 'kitbash.py', 'art.py', 'model.py', 'texlib.py', 'mat.py'):
+        src = _src(r['fn']); h.update(src.encode()); h.update(_shared(r['fn'].__module__, src).encode())
+        for d in ('bake.py', 'kitbash.py', 'texlib.py', 'mat.py') + (('model.py',) if 'model.' in src else ()):
             p = os.path.join(HERE, d)
             if os.path.exists(p): h.update(open(p, 'rb').read())
     else: h.update(open(os.path.join(HERE, 'scan.py'), 'rb').read())

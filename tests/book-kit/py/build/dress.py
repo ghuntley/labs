@@ -34,18 +34,22 @@ def furnish(s, room=None, recipe=None, **k):
     from shapely.geometry import Polygon, Point
     from .arch import _footprint as footprint
     poly = Polygon(footprint(lay.get('footprint', [-3, -3, 3, 3])))
-    ex = list(lay.get('existing', []))
+    ex = list(lay.get('existing', [])); grow = poly.buffer(0.1); late = []
     for it in s.insts:
-        p = it.pos
-        if poly.contains(Point(p[0], p[2])) and it.info.get('mount') == 'floor' and abs(p[1] - lay.get('y', 0)) < 0.3:
-            ex.append(dict(id=it.id, pos=[float(v) for v in p], yaw=it.yaw, scale=it.scale, clutter=it.o.get('clutter', False if it.o.get('dressed') else None)))
-            if ex[-1]['clutter'] is None: del ex[-1]['clutter']
+        p = it.pos; mount = it.info.get('mount', 'floor')
+        if not grow.contains(Point(p[0], p[2])) or not -0.3 < p[1] - lay.get('y', 0) < lay.get('height', 3) + 0.3: continue
+        e = dict(id=it.id, pos=[float(v) for v in p], yaw=it.yaw, scale=it.scale)
+        c = it.o.get('clutter', False if it.o.get('dressed') else None)
+        if c is not None: e['clutter'] = c
+        if mount == 'floor' and abs(p[1] - lay.get('y', 0)) > 0.3: continue
+        (late if mount == 'surface' else ex).append(e)
+    ex += late
     lay['existing'] = ex
     res = plan(lay)
     out = []
     for it in res['items']:
         out.append(s.put(it['id'], *it['pos'], yaw=it['yaw'], scale=it.get('scale', 1), detail=it.get('detail', 0), dressed=it.get('layer')))
     for p in res.get('paths', []): s.wear_path(p['points'], p['width'], p.get('y', 0))
-    s.data.setdefault('dressing', {})[str(lay.get('recipe', ''))] = res.get('marks', {})
+    s.data.setdefault('dressing', {})[lay['recipe'] if isinstance(lay.get('recipe'), str) else 'custom'] = res.get('marks', {})
     if not s.lay: s.lay = {a: b for a, b in lay.items() if a not in ('existing',)}
     return out

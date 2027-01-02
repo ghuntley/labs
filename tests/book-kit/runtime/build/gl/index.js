@@ -1,6 +1,6 @@
 // gl backend of the `prop` family.
 import * as THREE from '../../three.gl.js';
-import { registerMaterial, hasMaterial } from '../../core/engine.js';
+import { registerMaterial } from '../../core/engine.js';
 import { standardParams, describe, color } from '../materials.js';
 
 // Baked light for renderers without the kit's lighting. Same descriptor as render's `bake`.
@@ -97,7 +97,7 @@ function patchBake(m, bake, q) {
     bProbePos: { value: new THREE.Vector3(...(pr.pos || [0, 0, 0])) }, bBoxMin: { value: new THREE.Vector3(...(pr.box?.slice(0, 3) || [0, 0, 0])) },
     bBoxMax: { value: new THREE.Vector3(...(pr.box?.slice(3) || [1, 1, 1])) },
   };
-  m.userData.bakeU = U;
+  Object.defineProperty(m.userData, 'bakeU', { value: U, enumerable: false, configurable: true });
   const ch = `uv${bake.channel ?? 1}`;
   chain(m, 'bake' + defs.join() + ch, sh => {
     Object.assign(sh.uniforms, U);
@@ -154,30 +154,84 @@ function fallback(p, engine) {
   return m;
 }
 
+// Glass on the kit's lighting: the body is premultiplied by its opacity, reflections stay at full strength.
+const GLASS = {
+  key: 'propglass', castShadow: false,
+  direct: 'vec3 d = vec3(0.0); kitBRDF(s, l, d, specular); diffuse += d * s.alpha;',
+  indirect: 'vec3 d = vec3(0.0); kitAmbient(s, i, d, specular); diffuse += d * s.alpha;',
+  output: 'float f = 0.04 + 0.96 * pow(1.0 - clamp(dot(s.N, s.V), 0.0, 1.0), 5.0); alpha = clamp(alpha + f * (1.0 - alpha), 0.0, 1.0);',
+};
+
+// Stand-in for tiled architecture surfaces: roughness shift, broad variation, and wear and grime from the `mask` attribute.
+const TILED_PARS = `uniform vec4 bTile; uniform vec4 bAge;
+#ifdef B_MASK
+varying vec4 vBMask;
+#endif
+float bHash(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+float bNoise(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(mix(bHash(i), bHash(i + vec3(1, 0, 0)), f.x), mix(bHash(i + vec3(0, 1, 0)), bHash(i + vec3(1, 1, 0)), f.x), f.y),
+             mix(mix(bHash(i + vec3(0, 0, 1)), bHash(i + vec3(1, 0, 1)), f.x), mix(bHash(i + vec3(0, 1, 1)), bHash(i + vec3(1, 1, 1)), f.x), f.y), f.z); }`;
+const TILED = `s.rough = clamp(s.rough + bTile.x, 0.04, 1.0);
+if (bTile.y >= 0.0) s.metal = bTile.y;
+s.specular = bAge.w;
+#if KIT_Q > 0
+float bn = bNoise(s.P * 0.9) * 0.6 + bNoise(s.P * 3.1 + 7.0) * 0.4;
+float bf = bNoise(s.P * 14.0);
+s.albedo *= 1.0 + (bn - 0.5) * 0.22 * bTile.z;
+s.rough = clamp(s.rough + (bn - 0.5) * 0.16 * bTile.z, 0.04, 1.0);
+vec4 bm = vec4(0.0, 0.0, 0.0, 1.0);
+#ifdef B_MASK
+bm = vBMask;
+#endif
+float grime = clamp(bm.g * (0.5 + bn) + (1.0 - smoothstep(0.0, 0.5, s.P.y - bTile.w)) * 0.25 * bn, 0.0, 1.0) * bAge.y;
+s.albedo = mix(s.albedo, s.albedo * vec3(0.55, 0.5, 0.44), grime * 0.8);
+s.rough = mix(s.rough, 0.85, grime * 0.6);
+float worn = smoothstep(0.35, 0.75, bm.r * (0.6 + 0.8 * bf) * (0.4 + bAge.x * 1.6));
+float lum = dot(s.albedo, vec3(0.3, 0.59, 0.11));
+s.albedo = mix(s.albedo, mix(s.albedo, vec3(lum), 0.2) * 1.15 + 0.005, worn * 0.6);
+s.rough = mix(s.rough, s.rough * 0.7, worn * bAge.z);
+s.ao *= bm.a;
+#endif`;
+
+function kitMaterial(p, engine) {
+  const q = engine.q, kind = p.kind || 'opaque';
+  if (kind === 'unlit' || kind === 'backdrop') {
+    const c = color(p.emissive ?? p.color);
+    return engine.material('unlit', { color: [c.r, c.g, c.b], intensity: (p.emissiveIntensity ?? 1) * (p.gain ?? 1), map: p.map || null, side: p.doubleSide ? THREE.DoubleSide : THREE.FrontSide, fog: false, alphaTest: p.alphaTest || 0 });
+  }
+  const o = standardParams(p, q, p.tangents), hooks = { key: 'prop', bake: p.bake || undefined };
+  if (p.bake && o.aoMap) o.aoMapIntensity = p.ao ?? 1;   // the kit applies bake.ao itself
+  if (p.cast === false) hooks.castShadow = false;
+  if (kind === 'glass') {
+    o.color.multiplyScalar(0.5);
+    Object.assign(o, { blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor });
+    return engine.impl.lit(o, { ...GLASS, bake: hooks.bake });
+  }
+  if (kind === 'foliage' || p.transmission) { o.translucency = p.transmission ?? 0.35; o.thickness = 0.2; }
+  if (kind === 'cloth' && q.level >= 2) { const a = p.avg || [0.3, 0.3, 0.3]; Object.assign(o, { sheen: 0.5, sheenRoughness: 0.5, sheenColor: new THREE.Color(a[0] * 0.8 + 0.08, a[1] * 0.8 + 0.08, a[2] * 0.8 + 0.08) }); }
+  if (kind === 'emissive') hooks.castShadow = false;
+  if (p.tiled) {
+    const t = p.tiled;
+    Object.assign(hooks, { key: p.mask ? 'proptiledm' : 'proptiled', pars: TILED_PARS, surface: TILED,
+      uniforms: { bTile: { value: new THREE.Vector4(t.shift, t.metal, t.macro, t.ground) }, bAge: { value: new THREE.Vector4(t.wear, t.dirt, t.kind === 'wood' || t.kind === 'stone' || t.kind === 'marble' ? 1 : 0.3, t.specular ?? 1) } } });
+    if (p.mask) Object.assign(hooks, { defines: { B_MASK: '' }, vertexPars: 'attribute vec4 mask; varying vec4 vBMask;', vertex: 'vBMask = mask;' });
+  }
+  return engine.impl.lit(o, hooks);
+}
+
 function make(p, engine) {
-  const impl = engine.impl, kind = p.kind || 'opaque';
-  let m;
-  if (impl?.lit && !p.own) {
-    if (kind === 'unlit' || kind === 'backdrop') {
-      const c = color(p.emissive ?? p.color).multiplyScalar((p.emissiveIntensity ?? 1) * (p.gain ?? 1));
-      m = hasMaterial('gl', 'unlit') ? engine.material('unlit', { color: [c.r, c.g, c.b], map: p.map || null, side: p.doubleSide ? THREE.DoubleSide : THREE.FrontSide, fog: false }) : fallback(p, engine);
-    } else if (kind === 'glass' && hasMaterial('gl', 'glass')) {
-      m = engine.material('glass', { tint: p.color, color: p.color, opacity: p.opacity ?? 0.18, rough: p.roughness ?? 0.05, roughness: p.roughness ?? 0.05, bake: p.bake });
-    } else {
-      const o = standardParams(p, engine.q, p.tangents);
-      const extra = {};
-      if (kind === 'foliage' || p.transmission) extra.translucency = p.transmission ?? 0.35;
-      if (kind === 'cloth' && engine.q.level >= 2) { const a = p.avg || [0.3, 0.3, 0.3]; Object.assign(extra, { sheen: 0.5, sheenRoughness: 0.5, sheenColor: new THREE.Color(a[0] * 0.8 + 0.1, a[1] * 0.8 + 0.1, a[2] * 0.8 + 0.1) }); }
-      m = impl.lit({ ...o, ...extra, bake: p.bake }, { key: 'prop', bake: p.bake, backLight: !!extra.translucency });
-    }
-  } else m = fallback(p, engine);
+  const impl = engine.impl;
+  const m = impl?.lit && !p.own ? kitMaterial(p, engine) : fallback(p, engine);
+  if (p.own) m.userData.kitSkip = true;
   const base = m.color?.clone();
-  const kit = m.userData.kit ||= {};
+  const kit = m.userData.kit || {};
+  if (!m.userData.kit) Object.defineProperty(m.userData, 'kit', { value: kit, enumerable: false, configurable: true, writable: true });
   const set0 = kit.set, get0 = kit.get;
   kit.set = (n, v) => {
     if (n === 'tint' && base) m.color.copy(base).multiply(color(v));
-    else if (n === 'emissiveIntensity') m.emissiveIntensity = v;
-    else if (set0) set0(n, v); else if (n in m) m[n] = v;
+    else if (set0) set0(n, v);
+    else if (n in m) m[n] = v;
+    return kit;
   };
   kit.get = n => (get0 ? get0(n) : m[n]);
   kit.setLight ||= () => {};

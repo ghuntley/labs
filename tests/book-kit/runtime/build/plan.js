@@ -7,6 +7,8 @@ import { RECIPES, CLUTTER, THEME_RECIPE } from './recipes.js';
 export { RECIPES, CLUTTER };
 
 const TAU = Math.PI * 2;
+const DISTINCT = new Set(['art', 'mirror', 'clutter', 'statue', 'device']);   // roles that should rarely repeat in one room
+const shelved = e => !!e.tags?.includes('books');   // upright rows belong on shelves
 const arr = v => (v == null ? [] : Array.isArray(v) ? v : [v]);
 const xz = p => (p.length >= 3 ? [p[0], p[2]] : [p[0], p[1]]);
 const rot = (x, z, a) => { const c = Math.cos(a), s = Math.sin(a); return [x * c + z * s, -x * s + z * c]; };
@@ -89,7 +91,7 @@ export function plan(desc, catalog) {
   function choose(q, fit, same) {
     const l = cands(q, fit); if (!l.length) return null;
     if (same && same.has(q) && l.includes(same.get(q))) return same.get(q);
-    const w = l.map(e => (e.weight ?? 1) / (1 + (used.get(e.id) || 0) * 1.5)); let t = rand() * w.reduce((a, b) => a + b, 0), e = l[l.length - 1];
+    const w = l.map(e => { const n = used.get(e.id) || 0; return (e.weight ?? 1) / (1 + n * (DISTINCT.has(e.role) ? 40 : 1.5)); }); let t = rand() * w.reduce((a, b) => a + b, 0), e = l[l.length - 1];
     for (let i = 0; i < l.length; i++) { t -= w[i]; if (t <= 0) { e = l[i]; break; } }
     same?.set(q, e); return e;
   }
@@ -143,6 +145,7 @@ export function plan(desc, catalog) {
   if (desc.autoPaths !== false) {
     const hubs = [...doors.map(d => pts[d.id]), ...Object.keys(desc.marks || {}).map(k => pts[k])];
     if (!(desc.paths || []).length) {
+      if (hubs.length === 1 && desc.wearToCentre !== false) { const [hx, hz] = hubs[0]; if (Math.hypot(cx - hx, cz - hz) > 1.5) paths.push({ points: [[r3(hx), r3(hz)], [r3(hx + (cx - hx) * 0.7), r3(hz + (cz - hz) * 0.7)]], width: T.pathWidthM, y: y0 }); }
       // join every door and mark to the nearest one already connected
       const done = hubs.slice(0, 1), rest = hubs.slice(1);
       while (rest.length) {
@@ -263,7 +266,7 @@ export function plan(desc, catalog) {
   }
   function feature(r, q, where) {
     const t = r.tops[0]; if (!t) return;
-    const w = t.x1 - t.x0, d = t.z1 - t.z0, e = choose(q, e => e.size[0] < w * 0.7 && e.size[2] < d * 0.95 && e.size[1] < t.clear); if (!e) return;
+    const w = t.x1 - t.x0, d = t.z1 - t.z0, e = choose(q, e => e.mount !== 'floor' && e.mount !== 'wall' && e.mount !== 'ceiling' && e.size[0] < w * 0.7 && e.size[2] < d * 0.95 && e.size[1] < t.clear); if (!e) return;
     const mx = (t.x0 + t.x1) / 2, mz = (t.z0 + t.z1) / 2, ex = w / 2 - e.size[0] / 2 - 0.04, ez = d / 2 - e.size[2] / 2 - 0.03, sg = rand() < 0.5 ? -1 : 1;
     const spots = where === 'center' ? [[0, 0]] : where === 'ends' ? [[-ex, 0], [ex, 0]] : where === 'back' ? [[sg * ex, -ez], [-sg * ex, -ez], [0, -ez]] : [[sg * ex, 0], [-sg * ex, 0]];
     for (const [u, v] of spots) if (onTop(r, t, e, mx + u, mz + v, U(-0.2, 0.2), { detail: 0 }) && where !== 'ends') break;
@@ -274,28 +277,40 @@ export function plan(desc, catalog) {
     for (const t of r.tops) {
       const w = t.x1 - t.x0, d = t.z1 - t.z0, A = w * d; if (A < 0.03) continue;
       const fit = e => (e.mount || 'surface') !== 'wall' && e.mount !== 'ceiling' && e.mount !== 'floor' || (e.mount === 'floor' && Math.max(...e.size) < 0.5);
-      const ok = e => fit(e) && e.size[1] < t.clear - 0.03 && Math.min(e.size[0], e.size[2]) < Math.min(w, d) && Math.max(e.size[0], e.size[2]) < Math.max(w, d) * 0.8 && e.size[1] < 0.7;
+      const fitsTop = e => fit(e) && e.size[1] < t.clear - 0.03 && Math.min(e.size[0], e.size[2]) < Math.min(w, d) && Math.max(e.size[0], e.size[2]) < Math.max(w, d) * 0.8 && e.size[1] < 0.7;
+      const fresh = e => fitsTop(e) && !(DISTINCT.has(e.role) && used.get(e.id));
       if (t.clear < 1.5 && w > 0.4) {
-        // a shelf: fill along its length, leaving breathing room
-        let u = t.x0 + U(0.01, 0.08); const fillK = Math.min(0.95, 0.7 * k);
-        while (u < t.x1 - 0.06) {
-          const e = choose(pickOne(set), ok) || choose(set[0], ok); if (!e) break;
-          if (rand() < fillK) onTop(r, t, e, u + e.size[0] / 2, t.z0 + Math.max(e.size[2] / 2, Math.min(d - e.size[2] / 2, d * 0.55)), 0);
-          u += e.size[0] + U(0.01, 0.12);
+        // a shelf: runs of the leading kind, broken now and then by something else
+        const ok = e => fitsTop(e) && e.size[2] <= d + 0.01;
+        const fillK = Math.min(0.98, 0.9 * k); let u = t.x0 + U(0.005, 0.04), guard = 0;
+        const front = e => t.z1 - e.size[2] / 2 - Math.min(0.02, Math.max(0, d - e.size[2]));
+        while (u < t.x1 - 0.06 && guard++ < 40) {
+          const room = t.x1 - u - 0.005, lead = rand() < 0.72;
+          const fitsHere = e => ok(e) && e.size[0] <= room;
+          const e = (lead ? choose(set[0], fitsHere) : choose(pickOne(set), e => fitsHere(e) && fresh(e))) || choose(set[0], fitsHere) || set.map(q => choose(q, e => fitsHere(e) && fresh(e))).find(Boolean);
+          if (!e) break;
+          if (rand() < fillK) onTop(r, t, e, u + e.size[0] / 2, shelved(e) ? front(e) - U(0, 0.015) : t.z0 + d / 2, shelved(e) ? 0 : U(-0.15, 0.15), { detail: shelved(e) ? 0 : 1 });
+          u += e.size[0] + (shelved(e) && rand() < 0.8 ? 0.016 : U(0.03, 0.1));
         }
         continue;
       }
+      if (t.y > 1.9) { if (rand() < 0.5 * k) { const e = choose(pickOne(set), e => fresh(e) && !shelved(e) && e.size[1] > 0.15); if (e) onTop(r, t, e, U(t.x0 + w * 0.25, t.x1 - w * 0.25), (t.z0 + t.z1) / 2, 0); } continue; }
+      const low = r.e.role === 'desk' || r.e.role === 'coffee_table', ok = e => fresh(e) && !shelved(e) && e.size[1] < (low ? 0.3 : Math.max(0.28, Math.sqrt(A) * 0.6));
+      const kinds = set.filter(q => cands(q, ok).length); if (!kinds.length) continue;
       // open tops: one to three loose clusters, never an even spread
-      const nC = Math.max(1, Math.round(A / 0.7)), per = Math.max(1, Math.round((1.5 + Math.min(A, 1.5) * 2.5) * k));
+      const nC = Math.max(1, Math.round(A / 0.6)), per = Math.max(1, Math.round((2 + Math.min(A, 1.5) * 2.5) * k));
       for (let c = 0; c < nC; c++) {
-        if (rand() > 0.85 * Math.min(1, k + 0.2)) continue;
-        const cu = U(t.x0 + w * 0.15, t.x1 - w * 0.15), cv = U(t.z0 + d * 0.2, t.z1 - d * 0.3);
-        const chosen = []; for (let i = 0; i < per; i++) { const e = choose(pickOne(set), ok); if (e) chosen.push(e); }
+        if (c && rand() > 0.8 * Math.min(1, k + 0.2)) continue;
+        const cu = t.x0 + w * ((c + U(0.25, 0.75)) / nC), cv = U(t.z0 + d * 0.3, t.z1 - d * 0.35);
+        const chosen = []; for (let i = 0; i < per; i++) { const e = choose(pickOne(kinds), ok); if (e && !chosen.includes(e)) chosen.push(e); }
         chosen.sort((a, b) => b.size[1] * b.size[0] - a.size[1] * a.size[0]);
-        for (const e of chosen) for (let i = 0; i < 12; i++) {
-          const a = U(0, TAU), rr = i ? U(0.05, 0.3) : 0;
-          const u = Math.max(t.x0 + e.size[0] / 2, Math.min(t.x1 - e.size[0] / 2, cu + Math.cos(a) * rr)), v = Math.max(t.z0 + e.size[2] / 2, Math.min(t.z1 - e.size[2] / 2, cv + Math.sin(a) * rr - (e.size[1] > 0.25 ? 0.05 : 0)));
-          if (onTop(r, t, e, u, v, e.role === 'book' || e.role === 'paper' ? U(-0.6, 0.6) : U(-1.2, 1.2))) break;
+        for (const e of chosen) if (fresh(e)) for (let i = 0; i < 16; i++) {
+          const flatish = e.size[1] < 0.08, yaw = flatish ? U(-0.35, 0.35) * (i < 8 ? 1 : 0.3) + (e.size[2] > d * 0.9 ? Math.PI / 2 : 0) : U(-0.8, 0.8);
+          const hw = (Math.abs(Math.cos(yaw)) * e.size[0] + Math.abs(Math.sin(yaw)) * e.size[2]) / 2, hd = (Math.abs(Math.sin(yaw)) * e.size[0] + Math.abs(Math.cos(yaw)) * e.size[2]) / 2;
+          if (hw * 2 > w || hd * 2 > d) continue;
+          const a = U(0, TAU), rr = i ? U(0.08, 0.25 + i * 0.03) : 0;
+          const u = Math.max(t.x0 + hw, Math.min(t.x1 - hw, cu + Math.cos(a) * rr)), v = Math.max(t.z0 + hd, Math.min(t.z1 - hd, cv + Math.sin(a) * rr - (e.size[1] > 0.2 ? d * 0.25 : 0)));
+          if (onTop(r, t, e, u, v, yaw)) break;
         }
       }
     }
@@ -327,7 +342,7 @@ export function plan(desc, catalog) {
       switch (c.rel) {
         case 'on': feature(r, c.q, c.at); break;
         case 'under': { const e = choose(c.q, e => isFlat(e) && e.size[0] < B.hw * 2 + 1.6 && e.size[0] > B.hw); if (e) { const [x, z] = local(r, 0, B.hd + e.size[2] / 2 - 0.35); tryPut(e, x, z, r.yaw, 'floor', { ...o, clutter: false }); } break; }
-        case 'above': if (r.wall) { const e = choose(c.q, e => isWall(e) && e.size[0] < B.hw * 2.1 && e.size[0] > Math.min(0.4, B.hw * 0.6)); if (e) hang(e, r.wall, along(r.wall, B.x, B.z), Math.max(T.eyeHeightM, r.e.size[1] + 0.25 + e.size[1] / 2), o); } break;
+        case 'above': if (r.wall) { const e = choose(c.q, e => isWall(e) && !used.get(e.id) && e.size[0] < B.hw * 2.1 && e.size[0] > Math.min(0.4, B.hw * 0.6)); if (e) hang(e, r.wall, along(r.wall, B.x, B.z), Math.max(T.eyeHeightM, r.e.size[1] + 0.25 + e.size[1] / 2), o); } break;
         case 'over': { const e = L('ceiling') && choose(c.q, isCeil); if (e) ceiling(e, B.x, B.z, o); break; }
         case 'front': {
           const e = choose(c.q, isFloor, sticky); if (!e) break;
@@ -384,6 +399,15 @@ export function plan(desc, catalog) {
 
   // ---- run
   for (const x of desc.existing || []) {
+    if (x.id) used.set(x.id, (used.get(x.id) || 0) + 1);
+    const known = x.id && catalog.get(x.id);
+    if (known && (known.mount === 'wall' || known.mount === 'surface' || known.mount === 'ceiling')) {
+      const [px, pz] = xz(x.pos), py = x.pos[1] - y0;
+      if (known.mount === 'wall') { const w = nearestWall(px, pz), c = along(w, px, pz), hw = known.size[0] / 2, hh = known.size[1] / 2; w.high.push([c - hw, c + hw, py + hh, py - hh]); }
+      else if (known.mount === 'ceiling') ceilAt.push([px, pz]);
+      else for (const g of items) for (const t of g.tops) if (Math.abs(t.y - py) < 0.05) { const [u, v] = rot(px - g.x, pz - g.z, -g.yaw), rr = Math.max(known.size[0], known.size[2]) / 2; if (u > t.x0 - rr && u < t.x1 + rr && v > t.z0 - rr && v < t.z1 + rr) t.used.push([u, v, rr, rr]); }
+      continue;
+    }
     const e = x.id && catalog.get(x.id) || { id: '_existing', size: x.size, tops: x.top ? [{ y: x.top, rect: [-x.size[0] / 2 + 0.03, -x.size[2] / 2 + 0.03, x.size[0] / 2 - 0.03, x.size[2] / 2 - 0.03], clear: 9 }] : [] };
     const [px, pz] = xz(x.pos), r = { e, it: {}, i: -1, x: px, y: (x.pos[1] || 0) - y0, z: pz, yaw: x.yaw || 0, s: x.scale || 1, clutter: x.clutter };
     r.box = boxOf(e, px, pz, r.yaw, r.s); r.tops = topsOf(r); if (!isFlat(e)) solid.push(r.box); else flat.push(r.box);
@@ -439,7 +463,7 @@ export function plan(desc, catalog) {
     for (const c of shuffled(cornerSpots())) { const d = Math.max(e.size[0], e.size[2]) / 2 + 0.08; if (tryPut(e, c.p[0] + (c.w.nx + c.v.nx) * d, c.p[1] + (c.w.nz + c.v.nz) * d, U(0, TAU), 'floor', { clutter: false, detail: 1 })) break; }
   }
   for (const s of R.floor || []) for (let i = amount(s, L('floor')); i > 0; i--) {
-    const e = choose(s.mix ? pickOne(arr(s.q)) : s.q, e => isFloor(e) || e.mount === 'surface') || choose(s.q, isFloor); if (!e) break;
+    const e = choose(s.mix ? pickOne(arr(s.q)) : s.q, isFloor) || choose(s.q, e => e.mount === 'surface'); if (!e) break;
     // floor clutter gathers against walls and beside furniture
     for (let t = 0; t < 12; t++) {
       const w = pickOne(walls); if (w.skip) continue; const near = solid.length && rand() < 0.4 ? pickOne(solid) : null;
@@ -450,7 +474,8 @@ export function plan(desc, catalog) {
     }
   }
   if (!R.outdoor || desc.walls !== false) for (const s of R.wall || []) for (let i = amount(s, L('wall')); i > 0; i--) {
-    const e = (s.mix && choose(pickOne(arr(s.q)), isWall)) || choose(s.q, isWall); if (!e) break;
+    const pickW = e => isWall(e) && !(DISTINCT.has(e.role) && used.get(e.id));
+    const e = (s.mix && choose(pickOne(arr(s.q)), pickW)) || choose(s.q, pickW); if (!e) break;
     for (let t = 0; t < 16; t++) { const w = pickOne(walls); if (w.skip || w.len < e.size[0] + 0.4) continue; if (hang(e, w, U(e.size[0] / 2 + 0.2, w.len - e.size[0] / 2 - 0.2), s.y ?? e.hangY ?? T.eyeHeightM, { detail: e.lights?.length ? 0 : 1 })) break; }
   }
   if (!R.outdoor) for (const s of R.ceiling || []) {

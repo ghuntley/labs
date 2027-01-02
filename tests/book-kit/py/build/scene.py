@@ -42,6 +42,7 @@ class Scene(Geo):
         s.id, s.style, s.indoor = id, style, indoor
         s.bev = 0.01; s.cameras = {}; s.portals = []; s.probes = []; s.wear = []; s.occ = []; s.rooms = []
         s.sun_ = None; s.sky_ = None; s.environment = {}; s.look = None; s.settings = {}; s.play = None; s.lay = {}; s.data = {}
+        s.weather = True   # per-vertex wear masks on architecture; dict(wet=0.5) adds wetness or moss
         s.volumes = []; s.extra = []   # pre-baked models placed as static meshes: (Model, M, opts)
 
     # ---------------------------------------------------------------- facts
@@ -110,6 +111,49 @@ class Scene(Geo):
         s.fxs += [dict(f_, pos=r3(tp(s.M, f_['pos']))) for f_ in g.fxs]
         return mdl
 
+    def collider_mesh(s, *placed, floor=True):
+        """Geometry of placed props (plus the floor) for cloth simulation."""
+        ms = []
+        for it in placed:
+            k = props.load(it.id, False).mesh; I = k.lods[0] if k.lods else k.idx
+            ms.append(geo.Mesh(tp(it.M, k.pos), td(it.M, k.nrm), np.zeros((len(k), 2)), I))
+        g = geo.join(ms)
+        if floor:
+            lo, hi = g.bounds(); c = (lo + hi) / 2; g = geo.join([g, geo.rbox(8, 0.1, 8).move(c[0], lo[1] - 0.05, c[2])])
+        return g
+
+    def drape(s, m, over, at, w=0.7, d=1.4, yaw=0.0, folds=0.02, seed=1, sim=False, **k):
+        """Lay a cloth (throw, runner, tablecloth) over placed props. `at` is its centre; d runs along the yaw direction."""
+        from . import model, trace
+        from scipy import ndimage
+        over = over if isinstance(over, (list, tuple)) else [over]
+        col = s.collider_mesh(*over); lo, hi = col.bounds(); F = xf(at[0], 0, at[2], yaw)
+        if sim:
+            k.setdefault('jitter', 0.05); k.setdefault('thick', 0.008)
+            c = model.cloth(w, d, tuple(round(float(v), 3) for v in at), [col], yaw=yaw, **k); s.add(m, c, lit='vertex'); return c
+        B = trace.plain(col.P, col.I)
+        st = 0.025; nu, nv = max(8, int(w / st)), max(8, int(d / st))
+        # walk outward from the centre line along each column, spending cloth length on every rise and fall
+        span = np.arange(-d, d + st, st); us = np.linspace(-w / 2, w / 2, nu + 1)
+        U, Vv = np.meshgrid(us, span); Q = tp(F, np.c_[U.ravel(), np.full(U.size, hi[1] + 0.5), Vv.ravel()])
+        h = B.cast(Q, np.tile([0, -1.0, 0], (len(Q), 1)), 20); Y = (hi[1] + 0.5 - h[:, 0]).reshape(U.shape)
+        Y = ndimage.gaussian_filter(ndimage.maximum_filter(Y, 3), 1.5) + 0.012
+        # cloth bridges hollows and falls at a slope
+        for j in range(1, len(span)): Y[j] = np.maximum(Y[j], Y[j - 1] - st * 5)
+        for j in range(len(span) - 2, -1, -1): Y[j] = np.maximum(Y[j], Y[j + 1] - st * 5)
+        L = np.vstack([np.zeros(nu + 1), np.cumsum(np.hypot(np.diff(Y, axis=0), st), 0)]); L -= L[len(span) // 2]
+        ts = np.linspace(-d / 2, d / 2, nv + 1)
+        Z = np.stack([np.interp(ts, L[:, i], span) for i in range(nu + 1)], 1); H = np.stack([np.interp(ts, L[:, i], Y[:, i]) for i in range(nu + 1)], 1)
+        H = ndimage.gaussian_filter(H, 1.0, mode='nearest'); Z = ndimage.gaussian_filter(Z, 1.0, mode='nearest')
+        X, T_ = np.meshgrid(us, ts)
+        P = np.stack([X, H, Z], -1); g0 = geo.grid(P, flip=True); N = g0.N.reshape(P.shape)
+        steep = np.clip(1 - N[..., 1], 0, 1)
+        rip = np.sin(X * 38 + geo.fbm(np.stack([X * 3, T_ * 2, X * 0 + seed], -1), 2, seed) * 9) * folds * (0.35 + 1.2 * steep)
+        P = P + N * (rip + folds)[..., None]
+        P[..., 0] *= 1 - 0.12 * steep
+        c = model._thick(geo.grid(P, np.stack([X + w / 2, T_ + d / 2], -1), flip=True), 0.008).xf(F)
+        s.add(m, c, lit='vertex'); return c
+
     def all_lights(s):
         L = list(s.lights)
         for it in s.insts:
@@ -135,11 +179,11 @@ class Scene(Geo):
         W = Writer(folder); buckets = {}
         for p in s.parts:
             if not len(p.mesh.I): continue
-            key = (p.grp or '', p.lod or 0, p.lit or 'auto')
+            key = (p.grp or '', p.lod or 0, p.lit or 'auto', p.mat.mode in ('glass', 'unlit', 'cutout', 'decal', 'flame', 'emissive') or bool(p.mat.get('image')) or bool(p.mat.get('flat')))
             buckets.setdefault(key, []).append(p)
         out = []
-        for (tag, lvl, lit), ps in buckets.items():
-            rec = dict(id=tag or f'shell{len(out)}', cast=True, static=True)
+        for (tag, lvl, lit, own), ps in buckets.items():
+            rec = dict(id=(tag if tag and all(r['id'] != tag for r, _ in out) else f'{tag or "shell"}{len(out)}'), cast=True, static=True)
             if tag: rec['tag'] = tag
             if lvl: rec['detail'] = lvl
             if lit != 'auto': rec['lit'] = lit
@@ -148,6 +192,12 @@ class Scene(Geo):
             rec = dict(id=mdl.id, cast=True, static=True, **{k: v for k, v in o.items() if v})
             out.append((rec, W.model(mdl, M)))
         s._surfaces = W.used
+        if s.weather and out:
+            from . import weather
+            pick = [i for i, (rec, m) in enumerate(out) if rec.get('lit') not in ('none', 'vertex') and all(a != 'prop' for a, _ in m.materials)]
+            if pick:
+                done = weather.apply([out[i][1] for i in pick], s.wear, float(s.extent()[1]), wet=s.weather.get('wet', 0.0) if isinstance(s.weather, dict) else 0.0)
+                for i, m in zip(pick, done): out[i] = (out[i][0], m)
         return out
 
     def describe(s):

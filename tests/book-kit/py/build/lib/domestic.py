@@ -12,21 +12,31 @@ def S(id, src, role, tris=4000, res=1024, era='period midcentury modern', **k):
 
 S('armchair_leather', 'mid_century_lounge_chair', 'seat', 6000, 1024, 'midcentury modern', tags='armchair leather', themes='library office', name='Leather lounge chair')
 S('armchair_classic', 'ArmChair_01', 'seat', 5000, 1024, 'period', tags='armchair', themes='library throne', name='Upholstered armchair')
-S('sofa_leather', 'sofa_02', 'sofa', 3000, 1024, 'period midcentury modern', tags='leather chesterfield', themes='library office', name='Leather chesterfield sofa')
+S('sofa_leather', 'sofa_02', 'sofa', 3000, 1024, 'period midcentury modern', tags='leather chesterfield', themes='library office', scale=1.12, gain=1.6, tint='#ffd8c0', name='Leather chesterfield sofa')
+S('sofa_classic', 'sofa_03', 'sofa', 7000, 1024, 'period', tags='upholstered', themes='library', scale=0.85, sat=0.8, name='Upholstered parlour sofa')
+S('ottoman_leather', 'Ottoman_01', 'bench', 3000, 512, 'period midcentury modern', tags='ottoman leather', themes='library', scale=0.8, gain=1.4, name='Leather ottoman')
+S('plant_tall', 'potted_plant_01', 'plant', 10000, 1024, 'any', tags='plant', themes='office', foliage=True, drop='pebbles', name='Tall potted plant')
+S('teapot_china', 'tea_set_01', 'vessel', 2500, 512, 'period midcentury', tags='teapot', mount='surface', only='teapot', name='China teapot')
+S('photo_frame', 'standing_picture_frame_01', 'clutter', 800, 512, 'period midcentury modern', tags='photo ornament', mount='surface', yaw=-90, glass=False, name='Standing photo frame')
+S('suitcase_vintage', 'vintage_suitcase', 'bag', 3000, 512, 'period midcentury', tags='bag suitcase', only='_01_', sat=0.7, name='Vintage suitcase')
+S('bowl_wooden', 'wooden_bowl_01', 'vessel', 1200, 512, 'any', tags='bowl', themes='tavern market', mount='surface', name='Wooden bowl')
+S('vase_porcelain', 'antique_ceramic_vase_01', 'vessel', 2000, 512, 'period classical', tags='vase ornament', themes='library throne', mount='surface', height=0.34, sat=0.7, name='Porcelain vase')
+S('bust_marble', 'marble_bust_01', 'clutter', 4000, 512, 'classical period', tags='bust ornament statue', themes='library throne', mount='surface', height=0.4, name='Marble bust')
+S('figurine_horse', 'horse_statue_01', 'clutter', 3000, 512, 'classical period midcentury', tags='ornament figurine', themes='library', mount='surface', name='Horse figurine')
+S('vase_brass', 'brass_vase_01', 'vessel', 2000, 512, 'period classical ancient', tags='vase urn ornament', themes='library throne temple', mount='surface', height=0.36, name='Brass vase')
 S('table_side_round', 'side_table_tall_01', 'side_table', 2500, 512, 'period midcentury', tags='wood round', themes='library', name='Round side table')
 S('shelf_worn', 'wooden_bookshelf_worn', 'shelf', 4000, 1024, 'period midcentury', tags='wood', themes='library tavern', name='Worn bookshelf')
-S('plant_potted', 'potted_plant_02', 'plant', 9000, 1024, 'any', tags='plant', themes='office', foliage=True, name='Potted plant')
+S('plant_potted', 'potted_plant_02', 'plant', 9000, 1024, 'any', tags='plant', themes='office', foliage=True, gain=0.85, name='Potted plant')
 S('plant_small', 'potted_plant_04', 'plant', 2500, 512, 'any', tags='plant_small succulent', themes='office', mount='surface', name='Small succulent')
 S('vase_ceramic', 'ceramic_vase_01', 'vessel', 1500, 512, 'any', tags='vase ornament', mount='surface', name='Ceramic vase')
 S('clock_mantel', 'mantel_clock_01', 'clutter', 3000, 512, 'period midcentury', tags='clock ornament', themes='library', mount='surface', name='Mantel clock')
 S('basket_wicker', 'wicker_basket_02', 'container', 3000, 512, 'any', tags='basket', themes='market tavern', drop='lid', name='Wicker basket')
-S('pillows_throw', 'throw_pillows_01', 'clutter', 3000, 512, 'midcentury modern', tags='pillow', mount='surface', manual=True, sat=0.6, name='Throw pillows')
 
-WALNUT = lambda **k: M.wood('#5e3d26', 0.42, tex='walnut', **k)
+WALNUT = lambda **k: M.wood('#5a3c28', 0.4, **{'tex': 'walnut', 'con': 0.7, **k})
 OAK = lambda **k: M.wood('#8a6440', 0.5, tex='oak', **k)
 
 
-@prop('bookcase_walnut', role='shelf', era='period midcentury', tags='wood bookcase', themes='library', res=2048, name='Walnut bookcase')
+@prop('bookcase_walnut', role='shelf', era='period midcentury', tags='wood bookcase', themes='library', res=1024, name='Walnut bookcase')
 def bookcase(g):
     w, h, d = 1.2, 2.2, 0.36; m = WALNUT()
     g.box(m, -w / 2, 0.08, -d / 2, w / 2, 0.1, d / 2)
@@ -41,8 +51,8 @@ def bookcase(g):
         if a > 0.1: g.box(m, -w / 2 + 0.03, a - 0.025, -d / 2 + 0.012, w / 2 - 0.03, a, d / 2 - 0.005, bev=0.004)
         g.top(-w / 2 + 0.04, -d / 2 + 0.03, w / 2 - 0.04, d / 2 - 0.02, a, b - a - 0.03)
     g.box(m, -w / 2, h - 0.1, -d / 2, w / 2, h - 0.03, d / 2 + 0.01, bev=0.004)
-    K.moulding(g, m, w, d + 0.01, h - 0.1, [(0, 0), (0.012, 0.005), (0.015, 0.02), (0.03, 0.04), (0.045, 0.06), (0.05, 0.065), (0.05, 0.09), (0, 0.1)], z=0.005)
-    g.box(m, -w / 2 - 0.05, h - 0.02, -d / 2 - 0.05, w / 2 + 0.05, h, d / 2 + 0.06, bev=0.005)
+    K.moulding(g, m, w, d + 0.01, h - 0.1, [(0, 0), (0.012, 0.005), (0.015, 0.02), (0.03, 0.04), (0.045, 0.06), (0.05, 0.065), (0.05, 0.09), (0, 0.1)], z=0.005, back=False)
+    g.box(m, -w / 2 - 0.05, h - 0.02, -d / 2, w / 2 + 0.05, h, d / 2 + 0.06, bev=0.005)
 
 
 @prop('table_coffee_oak', role='coffee_table', era='midcentury modern period', tags='wood', themes='office library', name='Oak coffee table')
@@ -64,7 +74,7 @@ def coffee_table(g):
 def desk(g):
     m = WALNUT(); b = M.brass(); w, d, h = 1.4, 0.7, 0.76
     K.slabtop(g, m, w, d, 0.035, h - 0.035, 0.012, 0.015)
-    g.box(M.leather('#2c3a2e', 0.55), -0.5, h - 0.001, -0.24, 0.5, h + 0.001, 0.26, bev=0)
+    g.box(M.leather('#2c3a2e', 0.7, con=0.6), -0.5, h - 0.001, -0.24, 0.5, h + 0.001, 0.26, bev=0)
     # pedestal on the right, legs on the left
     px0, px1 = w / 2 - 0.48, w / 2 - 0.04
     g.box(m, px0, 0.1, -d / 2 + 0.04, px1, h - 0.035, d / 2 - 0.05)
@@ -99,33 +109,42 @@ def chair(g):
     g.socket('seat', 0, sh + 0.03, 0.03)
 
 
-def _shade(g, y, r0, r1, h, col='#d8c8a8', e=1.6):
-    """Fabric lampshade glowing from within."""
-    n = 48; a = np.linspace(0, TAU, n + 1); pleat = 1 + 0.015 * np.cos(a * 24)
-    P = np.stack([np.c_[np.sin(a) * r * pleat, np.full(n + 1, y + t * h), np.cos(a) * r * pleat] for r, t in ((r0, 0), ((r0 + r1) / 2, 0.5), (r1, 1))])
-    sh = geo.grid(P); v = (sh.P[:, 1] - y) / h; sh.C = np.repeat((0.75 + 0.35 * np.sin(v * PI))[:, None], 3, 1)
-    g.add(M.cloth(col, 0.9, glow='#ffb870', glow_e=e, two=True, dust=0), sh)
-    for r, t in ((r0, 0), (r1, 1)): g.torus(M.cloth('#8a7a60'), 0, y + t * h, 0, r, 0.004, 48, 5)
+def _shade(g, y, r0, r1, h, col='#c8b898', e=0.9):
+    """Fabric lampshade glowing from within, brightest level with the bulb."""
+    n = 64; a = np.linspace(0, TAU, n + 1); pleat = 1 + 0.012 * np.cos(a * 32); ts = np.linspace(0, 1, 7)
+    P = np.stack([np.c_[np.sin(a) * (r0 + (r1 - r0) * t) * pleat, np.full(n + 1, y + t * h), np.cos(a) * (r0 + (r1 - r0) * t) * pleat] for t in ts])
+    sh = geo.grid(P); v = (sh.P[:, 1] - y) / h; rib = 0.9 + 0.1 * np.cos(np.arctan2(sh.P[:, 0], sh.P[:, 2]) * 32)
+    k = (0.45 + 0.75 * np.exp(-((v - 0.42) / 0.32) ** 2)) * rib; sh.C = np.c_[k, k * (0.92 + 0.08 * k), k * (0.8 + 0.2 * k)]
+    g.add(M.cloth(col, 0.9, glow='#ffa860', glow_e=e, two=True, dust=0, con=0.5), sh)
+    for r, t in ((r0, 0), (r1, 1)): g.torus(M.cloth('#7a6a52'), 0, y + t * h, 0, r, 0.004, 48, 5)
+    for x, z, _ in K.ring(3, r1): g.rod(M.brass(), (0, y + h * 0.6, 0), (x, y + h, z), 0.002, 4)
+
+
+def _lamp_light(g, y, h, k, r):
+    """A shaded lamp throws most light up and down; the rest seeps through the cloth."""
+    g.light('spot', (0, y, 0), 2700, k * 1.6, dir=(0, -1, 0), angle=1.15, penumbra=0.7, radius=r * 0.4, near=r * 1.5)
+    g.light('spot', (0, y, 0), 2700, k * 1.1, dir=(0, 1, 0), angle=1.0, penumbra=0.7, radius=r * 0.3, near=r * 1.5)
+    g.light('point', (0, y, 0), 2500, k * 0.35, radius=r * 0.6, range=8, near=r * 1.6); g.socket('light', 0, y, 0)
 
 
 @prop('lamp_table', role='lamp', era='period midcentury modern', tags='ceramic', themes='library', mount='surface', res=512, name='Ceramic table lamp')
 def lamp_table(g):
-    K.solid(g, M.ceramic('#3e5a5c', 0.2), 0, 0.02, 0, [(0.05, 0), (0.09, 0.05), (0.1, 0.12), (0.07, 0.2), (0.03, 0.26), (0.025, 0.3)])
-    b = M.brass(); g.cyl(b, 0, 0, 0, 0.06, 0.025, 24, bev=0.005); g.cyl(b, 0, 0.31, 0, 0.012, 0.1, 10)
-    g.ball(M.glow('#ffd0a0', 8), 0, 0.43, 0, 0.03, 12)
-    _shade(g, 0.34, 0.17, 0.11, 0.22)
-    g.light('point', (0, 0.45, 0), 2700, 3.0, radius=0.12, range=8); g.socket('light', 0, 0.45, 0)
+    K.solid(g, M.ceramic('#4a5c58', 0.2), 0, 0.02, 0, [(0.045, 0), (0.08, 0.05), (0.085, 0.11), (0.06, 0.18), (0.028, 0.23), (0.022, 0.26)])
+    b = M.brass(); g.cyl(b, 0, 0, 0, 0.055, 0.022, 24, bev=0.005); g.cyl(b, 0, 0.27, 0, 0.01, 0.1, 10)
+    g.ball(M.glow('#ffd0a0', 6), 0, 0.38, 0, 0.028, 12)
+    _shade(g, 0.3, 0.14, 0.095, 0.19)
+    _lamp_light(g, 0.39, 0.19, 2.2, 0.14)
 
 
-@prop('lamp_floor', role='lamp_floor', era='period midcentury modern', tags='brass', themes='library office', name='Brass floor lamp')
+@prop('lamp_floor', role='lamp_floor', era='period midcentury modern', tags='brass', themes='library office', res=512, name='Brass floor lamp')
 def lamp_floor(g):
     b = M.brass(rough=0.35)
     K.solid(g, b, 0, 0, 0, [(0.15, 0), (0.15, 0.015), (0.1, 0.03), (0.03, 0.06), (0.015, 0.1)], k=3)
     g.cyl(b, 0, 0.1, 0, 0.011, 1.3, 10)
     for y in (0.5, 1.0): g.ball(b, 0, y, 0, 0.018, 10)
-    g.ball(M.glow('#ffd0a0', 8), 0, 1.42, 0, 0.035, 12)
-    _shade(g, 1.3, 0.24, 0.17, 0.3)
-    g.light('point', (0, 1.45, 0), 2700, 6.0, radius=0.15, range=10); g.socket('light', 0, 1.45, 0)
+    g.ball(M.glow('#ffd0a0', 6), 0, 1.42, 0, 0.035, 12)
+    _shade(g, 1.3, 0.22, 0.16, 0.28)
+    _lamp_light(g, 1.43, 0.28, 4.5, 0.22)
 
 
 @prop('lamp_pendant', role='lamp_ceiling', era='midcentury modern', mount='ceiling', themes='office tavern', res=512, name='Enamel pendant lamp')
@@ -140,20 +159,34 @@ def pendant(g):
 
 
 def _frame(g, art, w, h, kind):
-    if kind == 'gilt': m, t, d, pr = M.gold(rough=0.35), 0.07, 0.045, K.FRAME
-    elif kind == 'wood': m, t, d, pr = WALNUT(), 0.045, 0.03, K.FRAME
+    if kind == 'gilt': m, t, d, pr = M.gold('#c8a468', rough=0.4), min(0.07, w * 0.1), 0.045, K.FRAME
+    elif kind == 'wood': m, t, d, pr = WALNUT(), min(0.045, w * 0.09), 0.03, K.FRAME
     else: m, t, d, pr = M.painted_wood('#232323', 0.5, 0.15), 0.025, 0.03, K.FRAME_FLAT
-    K.frame(g, m, 0, 0, w, h, t, d)
+    K.frame(g, m, 0, 0, w, h, t, d, profile=pr)
     g.box(M.paper('#6a5a48'), -w / 2, -h / 2, 0, w / 2, h / 2, 0.008, bev=0)
-    mat_ = 0.07 if kind == 'black' else 0
+    mat_ = min(w, h) * 0.14 if kind == 'black' else 0
     if mat_: g.box(M.paper('#d8d2c4'), -w / 2, -h / 2, 0.008, w / 2, h / 2, 0.014, bev=0)
     g.panel(M.image('art:' + art, 0.5, dirt=0.05), 0, 0, 0.016 if mat_ else 0.012, w - 2 * mat_, h - 2 * mat_)
+
+
+def _gallery(g, layout):
+    for art, x, y, w, h, kind in layout:
+        with g.at(x, y, 0): _frame(g, art, w, h, kind)
 
 
 V('painting_landscape', _frame, 'painting0', 0.8, 0.62, 'gilt', role='art', era='period classical midcentury', themes='library throne', mount='wall', tags='painting', name='Landscape in a gilt frame')
 V('painting_still_life', _frame, 'painting1', 0.5, 0.6, 'wood', role='art', era='period midcentury', themes='library tavern', mount='wall', tags='painting', name='Still life painting')
 V('print_botanical', _frame, 'painting2', 0.45, 0.55, 'black', role='art', era='period midcentury modern', themes='office', mount='wall', tags='print', res=512, name='Botanical print')
 V('painting_abstract', _frame, 'painting3', 0.9, 0.7, 'black', role='art', era='midcentury modern', themes='office', mount='wall', tags='painting', name='Abstract painting')
+
+
+V('painting_seascape', _frame, 'painting4', 0.7, 0.55, 'gilt', role='art', era='period classical midcentury', themes='library tavern', mount='wall', tags='painting', name='Seascape in a gilt frame')
+V('map_antique', _frame, 'painting5', 0.75, 0.6, 'wood', role='art', era='period midcentury', themes='library office', mount='wall', tags='map print', name='Framed antique map')
+V('painting_meadow', _frame, 'painting6', 0.55, 0.45, 'wood', role='art', era='period midcentury modern', mount='wall', tags='painting', res=512, name='Meadow painting')
+V('print_cathedral', _frame, 'painting7', 0.5, 0.6, 'black', role='art', era='period midcentury modern', themes='office library', mount='wall', tags='print', res=512, name='Architectural sketch')
+V('art_gallery', _gallery, (('painting0', 0, 0.05, 0.8, 0.62, 'gilt'), ('painting7', -0.82, 0.12, 0.36, 0.44, 'black'), ('painting6', -0.8, -0.36, 0.34, 0.27, 'wood'),
+                           ('painting1', 0.8, 0.14, 0.34, 0.42, 'wood'), ('painting2', 0.82, -0.36, 0.3, 0.3, 'black')),
+  role='art', era='period midcentury', themes='library', mount='wall', tags='gallery painting', res=2048, hangY=1.8, weight=0.5, name='Gallery wall of five frames')
 
 
 def rug(g, art, w, d, fringe=True):
@@ -166,8 +199,11 @@ def rug(g, art, w, d, fringe=True):
     g.box(edge, -w / 2, 0, -d / 2, w / 2, 0.008, d / 2, bev=0.003)
     if fringe:
         f = M.cutout('art:fringe', 0.95)
+        n_ = max(1, round(d / 0.5)); seg = d / n_
         for s in (-1, 1):
-            q = geo.quad((s * w / 2, 0.006, -s * d / 2), (0, 0, s * d), (s * 0.07, -0.004, 0), uv=(0, 1, d / 0.5, 0)); g.add(f, q)
+            for i in range(n_):
+                z0 = -s * d / 2 + s * i * seg
+                g.add(f, geo.quad((s * w / 2, 0.006, z0), (0, 0, s * seg), (s * 0.06, -0.004, 0), uv=(0, 1, 1, 0)))
 
 
 V('rug_persian', rug, 'rug', 2.8, 2.1, role='rug', era='period midcentury modern classical', themes='library throne', res=2048, solid=False, dust=0, name='Persian rug')
@@ -177,21 +213,19 @@ def _books(g, length, seed, old=False, hmax=0.27):
     K.book_row(g, length, random.Random(seed), hmax, 0.2, old)
 
 
-for i, L in enumerate((0.32, 0.45, 0.24)):
+for i, L in enumerate((0.36, 0.48, 0.2)):
     V(f'books_row_{i + 1}', _books, L, 10 + i, role='book', era='period midcentury modern', tags='books', themes='library office', mount='surface', res=512, weight=3, name='Row of books')
 
 
 def _stack(g, n, seed, old=False, y=0.0):
-    from ..art import BOOKC
     R = random.Random(seed)
     for i in range(n):
         t = R.uniform(0.025, 0.05); h = R.uniform(0.2, 0.27) * (1 - i * 0.02); w = h * 0.68
-        c = M.leather(R.choice(BOOKC[:6]), 0.55) if old else M.cloth(R.choice(BOOKC), 0.7)
-        K.book_flat(g, w, h, t, R.randrange(16), c, old, R.uniform(-0.01, 0.01), y, R.uniform(-0.01, 0.01), R.uniform(-0.25, 0.25)); y += t
+        K.book_flat(g, w, h, t, R.randrange(16), None, old, R.uniform(-0.01, 0.01), y, R.uniform(-0.01, 0.01), R.uniform(-0.25, 0.25)); y += t
 
 
 V('books_stack', _stack, 3, 4, role='book', era='period midcentury modern', tags='books', themes='library office', mount='surface', res=512, name='Stack of books')
-V('books_pile', _stack, 9, 5, role='book', era='period midcentury modern', tags='bookstack', themes='library', mount='floor', res=1024, name='Pile of books')
+V('books_pile', _stack, 9, 5, role='book', era='period midcentury modern', tags='bookstack', themes='library', mount='floor', res=512, name='Pile of books')
 V('book_single', _stack, 1, 8, role='book', era='any', themes='library office', mount='surface', res=256, hold='book', sockets={'grip': [0, 0.02, 0]}, name='Hardback book')
 
 
@@ -230,7 +264,7 @@ def papers(g):
     with g.at(0.03, 0.014, 0.02, 0.7): g.cyl(M.plastic('#1c2a4a', 0.3), -0.07, 0, 0, 0.005, 0.14, 8, axis='x'); g.cyl(M.gold(), 0.07, 0, 0, 0.005, 0.015, 8, r2=0.001, axis='x')
 
 
-@prop('sideboard_walnut', role='cabinet', era='midcentury period', tags='sideboard wood', themes='library', res=2048, name='Walnut sideboard')
+@prop('sideboard_walnut', role='cabinet', era='midcentury period', tags='sideboard wood', themes='library', res=1024, name='Walnut sideboard')
 def sideboard(g):
     m = WALNUT(); w, h, d = 1.6, 0.8, 0.45; b = M.brass()
     K.legs4(g, m, w, d, 0.2, 0.025, 0.08, kind='taper')
@@ -238,9 +272,9 @@ def sideboard(g):
     K.slabtop(g, m, w + 0.02, d + 0.01, 0.03, h - 0.03, 0.008, 0.01)
     for i in range(4):
         x0 = -w / 2 + 0.01 + i * (w - 0.02) / 4; x1 = x0 + (w - 0.02) / 4 - 0.006
-        g.box(m, x0, 0.215, d / 2 - 0.02, x1, h - 0.045, d / 2, bev=0.004)
-        for k in range(9): xx = x0 + 0.03 + k * (x1 - x0 - 0.06) / 8; g.detail(m, geo.cbox(0.012, h - 0.36, 0.006, 0.002).move(xx, (0.215 + h - 0.045) / 2, d / 2 + 0.001))
-        K.pull(g, b, x1 - 0.04 if i % 2 == 0 else x0 + 0.04, 0.55, d / 2, 0.14, 0.025, 0.005, vertical=True)
+        g.box(m, x0, 0.215, d / 2 - 0.02, x1, h - 0.045, d / 2 - 0.004, bev=0.002)
+        K.raised_panel(g, m, x0, 0.215, x1, h - 0.045, d / 2 - 0.004, 0.05, 0.014, 0.006)
+        K.pull(g, b, x1 - 0.03 if i % 2 == 0 else x0 + 0.03, 0.55, d / 2 + 0.01, 0.14, 0.025, 0.005, vertical=True)
     g.top(-w / 2 + 0.03, -d / 2 + 0.03, w / 2 - 0.03, d / 2 - 0.03, h)
 
 
@@ -255,3 +289,72 @@ def radiator(g):
     for y in (0.16, 0.68): g.cyl(m, -n * 0.0325, y, 0, 0.025, n * 0.065, 10, axis='x')
     g.pipe(M.brass(), [(n * 0.0325, 0.16, 0), (n * 0.0325 + 0.08, 0.16, 0), (n * 0.0325 + 0.08, 0, 0)], 0.014)
     g.cyl(M.iron(), n * 0.0325 + 0.08, 0.16, 0, 0.008, 0.08, 8); g.cyl(M.wood('#3a2a20'), n * 0.0325 + 0.08, 0.24, 0, 0.03, 0.02, 12, bev=0.005)
+
+
+@prop('lamp_desk', role='lamp', era='period midcentury', tags='banker brass', themes='library office', mount='surface', res=512, name="Banker's desk lamp")
+def lamp_desk(g):
+    b = M.brass()
+    K.solid(g, b, 0, 0, 0, [(0.08, 0), (0.08, 0.012), (0.05, 0.025), (0.015, 0.04), (0.01, 0.06)], k=3)
+    g.tube(b, geo.spline([(0, 0.05, 0), (0, 0.25, -0.01), (0, 0.36, -0.03), (0, 0.4, 0.02), (0, 0.39, 0.06)], 5), 0.008, 8)
+    # half-round green glass shade along x
+    a = np.linspace(-0.15, PI + 0.15, 14); xs = np.linspace(-0.13, 0.13, 9)
+    def shade(r):
+        return np.array([[(x, 0.33 + math.sin(t) * r * (1 - 0.25 * (abs(x) / 0.13) ** 6), 0.07 + math.cos(t) * r * (1 - 0.25 * (abs(x) / 0.13) ** 6)) for t in a] for x in xs])
+    g.add(M.ceramic('#1c3a2a', 0.15, glow='#40a060', glow_e=0.06), geo.grid(shade(0.065), flip=True))
+    g.add(M.ceramic('#e0d8c0', glow='#ffc080', glow_e=1.2), geo.grid(shade(0.06)))
+    for sx in (-1, 1):
+        c = geo.cap([(0.07 + math.cos(t) * 0.049, 0.33 + math.sin(t) * 0.049) for t in a]); g.add(M.ceramic('#1c3a2a', 0.15, two=True), c, T(sx * 0.13, 0, 0) @ Ry(-PI / 2))
+    g.rod(M.glow('#ffd8a0', 6), (-0.08, 0.345, 0.07), (0.08, 0.345, 0.07), 0.015, 8)
+    g.rod(b, (0.05, 0.33, 0.08), (0.05, 0.22, 0.08), 0.0015, 4); g.ball(b, 0.05, 0.22, 0.08, 0.006, 6)
+    g.light('spot', (0, 0.33, 0.07), 2700, 3.0, dir=(0, -1, 0.1), angle=1.2, penumbra=0.6, radius=0.05, near=0.08); g.socket('light', 0, 0.34, 0.07)
+
+
+@prop('table_side_walnut', role='side_table', era='period midcentury', tags='wood nightstand', themes='library', name='Walnut side table')
+def side_table(g):
+    m = WALNUT(); w, d, h = 0.5, 0.42, 0.62
+    K.slabtop(g, m, w, d, 0.025, h - 0.025, 0.008, 0.01)
+    K.legs4(g, m, w, d, h - 0.025, 0.02, 0.035, kind='taper')
+    g.box(m, -w / 2 + 0.03, h - 0.15, -d / 2 + 0.03, w / 2 - 0.03, h - 0.025, d / 2 - 0.03)
+    g.box(m, -w / 2 + 0.06, h - 0.135, d / 2 - 0.03, w / 2 - 0.06, h - 0.04, d / 2 - 0.018, bev=0.004); K.knob(g, M.brass(), 0, h - 0.088, d / 2 - 0.018, 0.012)
+    g.box(m, -w / 2 + 0.035, 0.16, -d / 2 + 0.035, w / 2 - 0.035, 0.178, d / 2 - 0.035)
+    g.top(-w / 2 + 0.02, -d / 2 + 0.02, w / 2 - 0.02, d / 2 - 0.02, h); g.top(-w / 2 + 0.06, -d / 2 + 0.06, w / 2 - 0.06, d / 2 - 0.06, 0.178, 0.28)
+
+
+@prop('desk_set', role='clutter', era='period midcentury modern', tags='stationery', themes='office library', mount='surface', res=512, name='Pen pot, notebook and inkwell')
+def desk_set(g):
+    R = random.Random(2)
+    K.vessel(g, M.leather('#3a2a20'), 0, 0, 0, [(0.035, 0), (0.037, 0.05), (0.038, 0.1)], 20, 0.004)
+    for i in range(6):
+        a = i * 1.1; c = R.choice(['#b08a2a', '#2a3a5a', '#7a2a24', '#2a2a2a'])
+        g.rod(M.painted_wood(c, 0.4, 0.1), (math.cos(a) * 0.01, 0.01, math.sin(a) * 0.01), (math.cos(a) * 0.045, 0.17 + R.uniform(-0.02, 0.01), math.sin(a) * 0.045), 0.004, 6)
+    K.book_flat(g, 0.14, 0.2, 0.018, 3, M.leather('#5a2a20'), False, 0.17, 0, 0.02, 0.3)
+    K.solid(g, M.ceramic('#1c2430', 0.1), 0.05, 0, 0.13, [(0.03, 0), (0.032, 0.03), (0.015, 0.045)], 16); g.cyl(M.brass(), 0.05, 0.045, 0.13, 0.017, 0.015, 12, bev=0.003)
+
+
+@prop('newspaper_folded', role='paper', era='period midcentury modern', themes='office tavern', mount='surface', res=512, name='Folded newspaper')
+def newspaper(g):
+    m = M.image('art:page_news', 0.9)
+    for i in range(2):
+        with g.at(i * 0.02, i * 0.012, 0, i * 0.5):
+            g.cb(M.paper('#b8b2a4'), 0, 0, 0, 0.28, 0.01, 0.36, bev=0.003); K.sheet(g, m, 0.28, 0.36, 0, 0.0105, 0, 0, 0.003, seed=i)
+
+
+@prop('tray_wood', role='clutter', era='any', tags='tray', themes='tavern', mount='surface', res=512, name='Wooden tray with cups')
+def tray(g):
+    m = OAK(); g.cb(m, 0, 0, 0, 0.42, 0.012, 0.28, bev=0.004)
+    for s in (-1, 1): g.cb(m, s * 0.205, 0, 0, 0.012, 0.045, 0.28, bev=0.004); g.cb(m, 0, 0, s * 0.135, 0.42, 0.035, 0.012, bev=0.004)
+    for x, z in ((-0.1, 0.03), (0.02, -0.05)):
+        c = M.ceramic('#c8c0b0'); g.lathe(c, x, 0.012, z, [(0, 0), (0.06, 0.004), (0.07, 0.012), (0.05, 0.008), (0, 0.006)], 20)
+        K.vessel(g, c, x, 0.018, z, [(0.022, 0), (0.035, 0.02), (0.04, 0.055)], 20, 0.003); g.add(M.flat('#2a160c', 0.1), geo.disc(0.036, 16), T(x, 0.062, z))
+    K.vessel(g, M.ceramic('#6a4a3a'), 0.12, 0.012, 0.04, [(0.03, 0), (0.04, 0.04), (0.028, 0.09), (0.032, 0.11)], 20, 0.004)
+
+
+def _cushion(g, col, tex, seed):
+    c = K.soft(0.44, 0.13, 0.44, 0.05, 0.45, wrinkle=0.012, seed=seed, n=12, pinch=0.06)
+    g.add(M.cloth(col, tex=tex), c, xf(0, 0.2, 0, 0, 1.25))
+
+
+V('cushion_velvet', _cushion, '#7a5a2a', 'velvet', 1, role='clutter', era='any', tags='cushion pillow', mount='surface', manual=True, res=512, name='Velvet cushion')
+V('cushion_wool', _cushion, '#5a6268', 'wool', 2, role='clutter', era='any', tags='cushion pillow', mount='surface', manual=True, res=512, name='Wool cushion')
+V('books_row_4', _books, 0.6, 31, False, 0.3, role='book', era='period midcentury modern', tags='books', themes='library office', mount='surface', res=1024, weight=3, name='Long row of books')
+V('books_row_5', _books, 0.5, 37, False, 0.24, role='book', era='period midcentury modern', tags='books', themes='library office', mount='surface', res=512, weight=3, name='Row of books')

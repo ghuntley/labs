@@ -63,11 +63,11 @@ def slabtop(g, m, w, d, t, y, edge=0.01, r=0.01, x=0, z=0):
     g.add(m, geo.extrude(geo.rrect(w, d, max(r, 0.002), 3), t, bev=min(edge, t * 0.45), seg=3), T(x, y, z) @ Rx(-PI / 2))
 
 
-def moulding(g, m, w, d, y, profile, x=0, z=0):
-    """Run profile [(out, up)] around a w x d rectangle."""
-    p = [(w / 2, -d / 2), (-w / 2, -d / 2), (-w / 2, d / 2), (w / 2, d / 2)]
+def moulding(g, m, w, d, y, profile, x=0, z=0, back=True):
+    """Run profile [(out, up)] around a w x d rectangle. back=False leaves out the side against a wall."""
+    p = [(-w / 2, -d / 2), (-w / 2, d / 2), (w / 2, d / 2), (w / 2, -d / 2)]
     path = [(x + a, y, z + b) for a, b in p]
-    g.add(m, geo.sweep(profile, path, closed=False, loop=True, fixed_up=True, caps=False))
+    g.add(m, geo.sweep(profile, path, closed=False, loop=back, fixed_up=True, caps=False))
 
 
 FRAME = [(0, 0), (0, 0.5), (0.15, 0.8), (0.35, 1.0), (0.55, 0.8), (0.7, 0.55), (0.85, 0.6), (1.0, 0.35), (1.0, 0)]
@@ -143,7 +143,9 @@ def _spine_mat(old=False): return M.image('art:spines_old' if old else 'art:spin
 
 def book(g, w, h, t, i=0, cover=None, old=False, x=0, y=0, z=0):
     """Upright book: thickness t along x, height h, depth w along z, spine facing +z, standing on y."""
-    cover = cover or M.cloth('#4a3028', tex='leather' if old else 'fabric', rough=0.6)
+    if cover is None:
+        from .art import spine_colors
+        c = spine_colors(2 if old else 1, old)[i % 16]; cover = M.leather(c, 0.55) if old else M.cloth(c, 0.7)
     sm = _spine_mat(old); b = min(0.003, t * 0.12); o = 0.003
     with g.at(x, y, z):
         g.box(cover, -t / 2, 0, -w / 2, -t / 2 + b, h, w / 2, bev=0); g.box(cover, t / 2 - b, 0, -w / 2, t / 2, h, w / 2, bev=0)
@@ -163,17 +165,18 @@ def book_flat(g, w, h, t, i=0, cover=None, old=False, x=0, y=0, z=0, yaw=0.0):
 
 def book_row(g, length, R, hmax=0.28, depth=0.2, old=False, fill=0.9, x0=None):
     """A run of upright books along x, spines toward +z, centred on the origin."""
-    from .art import BOOKC
-    x = -length / 2 if x0 is None else x0; end = x + length
-    while x < end - 0.03:
-        t = R.uniform(0.018, 0.05); h = hmax * R.uniform(0.72, 1.0); w = min(depth, h * R.uniform(0.62, 0.75))
+    x = -length / 2 if x0 is None else x0; end = x + length; start = x; prev = 0.0
+    while x < end - 0.02:
+        t = R.uniform(0.02, 0.05); h = hmax * R.uniform(0.74, 1.0); w = min(depth, h * R.uniform(0.64, 0.75))
         if x + t > end: break
-        c = M.leather(R.choice(BOOKC[:6]), 0.55) if old else M.cloth(R.choice(BOOKC), 0.7)
-        if R.random() < 0.08 and x + t + h * 0.3 < end and x > end - length + 0.05:
-            a = R.uniform(0.15, 0.3)
-            with g.at(x + math.sin(a) * h + t / 2, 0, (depth - w) / 2, roll=a): book(g, w, h, t, R.randrange(16), c, old)
-            x += t + math.sin(a) * h; continue
-        book(g, w, h, t, R.randrange(16), c, old, x + t / 2, 0, (depth - w) / 2 - R.uniform(0, 0.015)); x += t + R.uniform(0, 0.002)
+        i = R.randrange(16); z = (depth - w) / 2 - R.uniform(0, 0.012)
+        if prev and end - x < 0.16 and end - x > 0.08:
+            # the last book leans back against its neighbour
+            a = R.uniform(0.2, 0.3); h = min(h, prev * 1.05); run = math.sin(a) * h * 0.9 + t
+            if x + run <= end + 0.02:
+                with g.at(x + run - t * 0.5, math.sin(a) * t / 2, z, roll=a): book(g, w, h, t, i, None, old)
+            break
+        book(g, w, h, t, i, None, old, x + t / 2, 0, z); x += t + R.uniform(0, 0.0015); prev = h
 
 
 def candle(g, x, y, z, h=0.15, r=0.012, lit=True, light=0.0, wax=None, fx=True, R=None):

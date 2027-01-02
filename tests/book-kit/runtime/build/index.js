@@ -65,11 +65,11 @@ export async function install(engine, options = {}) {
   // groups -> array of materials. extra: { bake, tint, fallback(id, params) }
   async function materials(geom, dir, extra = {}) {
     const groups = geom.userData.groups, tangents = !!geom.attributes.tangent, vertexColors = !!geom.attributes.color;
-    await preloadSurfaces(groups);
+    await preloadSurfaces(extra.fallback ? groups.filter(g => !extra.own?.(g.material)) : groups);
     return Promise.all(groups.map(async ({ material: id, params = {} }) => {
       if (isSurface(id)) {
         const fb = extra.fallback && await extra.fallback(id, params);
-        if (fb) return engine.material('prop', { ...fb, tangents, vertexColors, bake: extra.bake, ...extra.more });
+        if (fb) return engine.material('prop', { ...fb, tangents, vertexColors, mask: !!geom.attributes.mask, bake: extra.bake, ...extra.more });
         const s = engine.services.surface;
         if (s) return s.material(id, { ...params, ...(extra.bake ? { bake: extra.bake } : {}) });
         return engine.material('prop', { color: params.avg || params.recolor || [0.45, 0.43, 0.4], roughness: params.rough ?? 0.7, metalness: params.metal ?? 0, bake: extra.bake, vertexColors, ...extra.more });
@@ -87,7 +87,7 @@ export async function install(engine, options = {}) {
     let r = loaded.get(id);
     if (r) return r.job;
     r = { id }; loaded.set(id, r);
-    const e = catalog.get(id), path = e?.url || base + (e?.file || `props/${id}.bin`);
+    const e = catalog.get(id), path = e?.src || base + (e?.file || `props/${id}.bin`);
     r.job = (async () => {
       const pack = await assets.pack(path), geom = loadGeometry(pack);
       r.geom = geom; r.dir = dirOf(path); r.info = { ...(geom.userData.meta.prop || {}), ...(e || {}), id };
@@ -107,15 +107,24 @@ export async function install(engine, options = {}) {
   };
   const shadowOn = (r, o) => o.castShadow ?? (r.cast && r.radius >= tier(TUNING.shadowMinRadiusM, engine.q));
   const matOf = ms => (ms.length === 1 ? ms[0] : ms);
+  let hidden = null;
 
   // ------------------------------------------------------------ one prop
   async function prop(q, o = {}) {
     const id = resolve(q, o.seed); if (!id) throw new Error(`build: no prop matches ${JSON.stringify(q)}`);
-    const r = await fetchProp(id), info = r.info;
+    const r = await fetchProp(id);
+    return make(r, o, o.tint || o.bake ? await materials(r.geom, r.dir, { tint: o.tint, bake: o.bake }) : null);
+  }
+  // Synchronous twin of prop() for props already fetched with load(). Returns null when the prop is not loaded.
+  function spawn(q, o = {}) {
+    const r = loaded.get(resolve(q, o.seed)); if (!r?.mats) return null;
+    const g = make(r, o, null); if (o.tint) g.userData.build.setTint(o.tint); return g;
+  }
+  function make(r, o, custom) {
+    const id = r.id, info = r.info;
     const root = new THREE.Group(); root.name = id;
     const inner = new THREE.Group(); root.add(inner);
-    let mats = r.mats, own = false;
-    if (o.tint || o.bake) { mats = await materials(r.geom, r.dir, { tint: o.tint, bake: o.bake }); own = true; }
+    let mats = custom || r.mats, own = !!custom;
     const geom = lodGeometry(r.geom, lodFor(r, 0, o.lod));
     const mesh = new THREE.Mesh(geom, matOf(mats)); mesh.name = id;
     mesh.castShadow = shadowOn(r, o); mesh.receiveShadow = o.receiveShadow ?? true; inner.add(mesh);
@@ -140,6 +149,7 @@ export async function install(engine, options = {}) {
       inner.add(s); return s;
     };
     let lit = null, lights = null, fx = null, fixed = o.lod;
+    const hideFlames = () => { mesh.material = matOf(mats.map(m => (m.userData.prop?.flame ? (hidden ||= Object.assign(m.clone(), { visible: false })) : m))); };
     const tmp = new THREE.Vector3();
     const entry = {
       update(cam) {
@@ -148,7 +158,10 @@ export async function install(engine, options = {}) {
           entry.started = true; root.updateMatrixWorld(true);
           if (o.lit !== false && !o.bake) lit = engine.services.light?.attach?.(root, { offset: [0, (info.size?.[1] || 1) / 2, 0] }) || null;
           if (o.lights !== false && info.lights?.length) lights = makeLights(engine, info.lights.map(l => ({ ...l, follow: inner })), { parent: inner, scale: typeof o.lights === 'number' ? o.lights : 1 });
-          if (o.fx !== false && info.fx?.length) fx = makeFx(engine, info.fx.map(f => ({ ...f, target: root })));
+          if (o.fx !== false && info.fx?.length) {
+            fx = makeFx(engine, info.fx.map(f => ({ ...f, target: root })));
+            if (fx.list.length) hideFlames();
+          } else if (o.flames === false) hideFlames();
         }
         if (typeof fixed !== 'number' && lodCount(geom) > 1) {
           const l = lodFor(r, root.getWorldPosition(tmp).distanceTo(cam) / (root.scale.x || 1));
@@ -163,8 +176,8 @@ export async function install(engine, options = {}) {
       id, info, mesh, socket,
       setLod(n) { fixed = n; setLod(geom, lodFor(r, 0, n)); },
       setTint(c) {
-        if (!own) { mats = mats.map(m => m.clone()); own = true; mesh.material = matOf(mats); for (const m of mats) m.userData = { ...m.userData, kit: null, base: m.color.clone() }; }
-        for (const m of mats) if (m.userData.kit?.set) m.userData.kit.set('tint', c); else if (m.userData.base) m.color.copy(m.userData.base).multiply(color(c));
+        if (!own) { mats = mats.map(m => { const k = m.clone(); k.userData.base = m.color?.clone(); return k; }); own = true; mesh.material = matOf(mats); }
+        for (const m of mats) if (m.userData.base) m.color.copy(m.userData.base).multiply(color(c)); else m.userData.kit?.set?.('tint', c);
       },
       dispose() { live.delete(entry); lit?.detach?.(); lights?.dispose(); fx?.dispose(); root.removeFromParent(); if (own) mats.forEach(m => m.dispose()); },
     };
@@ -295,8 +308,8 @@ export async function install(engine, options = {}) {
     engine, catalog, base, backend, options,
     async load(ids) { const list = [].concat(ids).flatMap(q => (typeof q === 'string' && (catalog.has(q) || !/[#*]/.test(q)) ? [q] : catalog.list(q).map(e => e.id))); await Promise.all(list.map(fetchProp)); return list; },
     list: q => catalog.list(q), info: id => catalog.get(id) || loaded.get(id)?.info || null, has: id => catalog.has(id),
-    register(id, url, info = {}) { catalog.add([{ ...info, id, url }]); },
-    prop, instance, dress, plan, populate, recipes: () => Object.keys(RECIPES),
+    register(id, url, info = {}) { catalog.add([{ ...info, id, src: url }]); },
+    prop, spawn, instance, dress, plan, populate, recipes: () => Object.keys(RECIPES),
     scene: (path, o) => loadScene(api, path, o),
     refresh() { acc = 1; system.update(0); },
     trim(keep = () => false) {

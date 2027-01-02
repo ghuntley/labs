@@ -3,7 +3,6 @@ export const TUNING = {
   // LOD switches when distance / bounding radius exceeds these.
   lodRatio1: [0, 6, 10, 16, 24],
   lodRatio2: [0, 16, 26, 40, 60],
-  lodHysteresis: 0.1,
   lodCheckS: 0.2,
   // Small props vanish beyond radius * this.
   cullRatio: [40, 90, 140, 260, 400],
@@ -11,6 +10,8 @@ export const TUNING = {
   shadowMinRadiusM: [1e9, 0.6, 0.3, 0.12, 0.05],
   maxLights: [0, 3, 6, 12, 16],
   maxShadowLights: [0, 0, 1, 2, 3],
+  maxKitLights: [4, 16, 32, 64, 128],
+  maxKitShadowLights: [0, 1, 2, 4, 6],
   maxFx: [0, 4, 8, 16, 24],
   instanceMin: 2,                 // copies of one prop before dressing instances them
   dressTris: [15e3, 60e3, 120e3, 400e3, 700e3],

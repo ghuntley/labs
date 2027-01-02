@@ -234,3 +234,74 @@ def tessellate(P, attrs, I, maxlen, limit=400000):
         P = np.vstack([P, P[ue].mean(1)]); attrs = [np.concatenate([v, v[ue].mean(1)]) for v in attrs]
         I = np.vstack([I[~big], np.stack([i0, mid, i2], 1), np.stack([mid, i1, i2], 1)])
     return P, attrs, I
+
+
+@nb.njit(cache=True)
+def _strips(P, I, maxlen, out_e, out_t, out_I, fill):
+    """Each triangle is cut into strips across its long edges. New vertices are (edge a, edge b, t)."""
+    nv = len(P); nt = 0
+    for f in range(len(I)):
+        L = np.empty(3)
+        for k in range(3):
+            a, b = I[f, k], I[f, (k + 1) % 3]
+            L[k] = math.sqrt((P[a, 0] - P[b, 0]) ** 2 + (P[a, 1] - P[b, 1]) ** 2 + (P[a, 2] - P[b, 2]) ** 2)
+        # apex opposite the shortest edge
+        k = 0
+        if L[1] < L[k]: k = 1
+        if L[2] < L[k]: k = 2
+        a, b, c = I[f, k], I[f, (k + 1) % 3], I[f, (k + 2) % 3]   # a-b short, c apex
+        n = int(math.ceil(max(L[(k + 1) % 3], L[(k + 2) % 3]) / maxlen - 1e-6))
+        m = int(math.ceil(L[k] / maxlen - 1e-6))
+        if n <= 1:
+            if fill: out_I[nt, 0] = I[f, 0]; out_I[nt, 1] = I[f, 1]; out_I[nt, 2] = I[f, 2]
+            nt += 1; continue
+        if m <= 1:
+            pa, pb = a, b
+            for i in range(1, n):
+                qa, qb = nv, nv + 1; nv += 2
+                if fill:
+                    t = i / n
+                    out_e[qa, 0] = a; out_e[qa, 1] = c; out_t[qa] = t; out_e[qb, 0] = b; out_e[qb, 1] = c; out_t[qb] = t
+                    out_I[nt, 0] = pa; out_I[nt, 1] = pb; out_I[nt, 2] = qb
+                    out_I[nt + 1, 0] = pa; out_I[nt + 1, 1] = qb; out_I[nt + 1, 2] = qa
+                nt += 2; pa, pb = qa, qb
+            if fill: out_I[nt, 0] = pa; out_I[nt, 1] = pb; out_I[nt, 2] = c
+            nt += 1
+        else:
+            # broad triangle: barycentric grid of n x n
+            base = nv
+            for i in range(n + 1):
+                for j in range(n + 1 - i):
+                    if fill:
+                        out_e[nv, 0] = -1 - f; out_e[nv, 1] = 0; out_t[nv] = (i * 4096 + j) + 0.0
+                        out_e[nv, 1] = n
+                    nv += 1
+            for i in range(n):
+                r0 = base + i * (n + 1) - (i * (i - 1)) // 2; r1 = r0 + (n + 1 - i)
+                for j in range(n - i):
+                    if fill: out_I[nt, 0] = r0 + j; out_I[nt, 1] = r0 + j + 1; out_I[nt, 2] = r1 + j
+                    nt += 1
+                    if j < n - i - 1:
+                        if fill: out_I[nt, 0] = r0 + j + 1; out_I[nt, 1] = r1 + j + 1; out_I[nt, 2] = r1 + j
+                        nt += 1
+    return nv, nt
+
+
+def tessellate_strips(P, attrs, I, maxlen):
+    """Subdivide so that no edge is much longer than maxlen. Slivers become strips; cost grows linearly with length."""
+    P = np.asarray(P, np.float64); I = np.asarray(I, np.int64)
+    z = np.zeros((1, 2), np.int64); nv, nt = _strips(P, I, maxlen, z, np.zeros(1), np.zeros((1, 3), np.int64), False)
+    if nv == len(P): return P, [np.asarray(a, np.float64) for a in attrs], I
+    E = np.zeros((nv, 2), np.int64); t = np.zeros(nv); J = np.zeros((nt, 3), np.int64); _strips(P, I, maxlen, E, t, J, True)
+    E, t = E[len(P):], t[len(P):]
+    src = np.zeros((len(t), 3), np.int64); w = np.zeros((len(t), 3))
+    g = E[:, 0] < 0
+    src[~g, 0], src[~g, 1], src[~g, 2] = E[~g, 0], E[~g, 1], E[~g, 1]; w[~g, 0] = 1 - t[~g]; w[~g, 1] = t[~g]
+    if g.any():
+        f = -1 - E[g, 0]; n = E[g, 1]; i = (t[g] // 4096); j = t[g] % 4096
+        src[g] = I[f]; w[g] = np.c_[1 - (i + j) / n, j / n, i / n]
+    ext = lambda A_: np.concatenate([A_, (A_[src] * w.reshape(w.shape + (1,) * (A_.ndim - 1))).sum(1)])
+    P2 = ext(P); A2 = [ext(np.asarray(a, np.float64)) for a in attrs]
+    key = np.round(np.hstack([P2 * 1e4] + [a[:, :3] * 1e3 for a in A2[:2]]), 0).astype(np.int64)
+    _, first, inv = np.unique(key, axis=0, return_index=True, return_inverse=True)
+    return P2[first], [a[first] for a in A2], inv.ravel()[J]

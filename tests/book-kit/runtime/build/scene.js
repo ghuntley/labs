@@ -13,7 +13,7 @@ export async function loadScene(api, path, o = {}) {
   const pack = await assets.pack(path), S = pack.meta, A = pack.arrays;
   const root = new THREE.Group(); root.name = S.id || 'scene';
   const owned = [], B = o.bake === false ? null : S.baked;
-  const kitLit = !!engine.impl?.setIrradiance && o.own !== true;
+  const kitLit = !!engine.impl?.setIrradiance && engine.impl.mode?.lighting !== 'host' && o.own !== true;
   let env = null, sky = null;
   const hdr = (name, m) => { const a = A[name], f = new Float32Array(a.length); for (let i = 0; i < a.length; i++) f[i] = dec(a[i]) * (m.scale || 1); return f; };
   if (B?.probe && api.backend && !kitLit) env = api.backend.environment(engine, hdr('probe', B.probe), B.probe.w, B.probe.h);
@@ -23,24 +23,29 @@ export async function loadScene(api, path, o = {}) {
   if (B?.lightmap) {
     const max = engine.q.level < 2 ? 1024 : 4096;
     const [map, dirMap] = await Promise.all([assets.texture(dir + B.lightmap.map, { srgb: false, repeat: false, mips: false, max }),
-      B.lightmap.dir && engine.q.level > 0 ? assets.texture(dir + B.lightmap.dir, { srgb: false, repeat: false, mips: false, max }) : null]);
-    lm = { map, dirMap, encoding: 'log', scale: B.lightmap.scale || 1, channel: 1, hasSun: false, ao: 0.6, probe: B.probe };
+      B.lightmap.dir && (engine.q.level > 0 || B.sunVis) ? assets.texture(dir + B.lightmap.dir, { srgb: false, repeat: false, mips: false, max }) : null]);
+    lm = { map, dirMap, encoding: 'log', scale: B.lightmap.scale || 1, channel: 1, hasSun: !!B.sunVis && !!dirMap && !engine.q.shadow, ao: 0.6, probe: B.probe };
   }
-  const vb = B ? { vertex: true, hasSun: false, ao: 0.8, probe: B.probe } : null;
-  const more = B && !kitLit ? { own: true, envMap: env?.texture, gain: B.emitGain ?? 1 } : {};
+  const vb = B ? { vertex: true, hasSun: !!B.sunVis && !engine.q.shadow, ao: 0.8, probe: B.probe } : null;
+  const more = !B ? {} : !kitLit ? { own: true, envMap: env?.texture, gain: B.emitGain ?? 1 } : { gain: B.emitGain ?? 1 };
 
   // Tiled surfaces carried by the scene itself, used when the surface module cannot draw them lit by this bake.
-  const useOwn = S.surfaces && (!engine.services.surface || (B && !kitLit) || o.ownSurfaces);
+  const useOwn = !engine.services.surface || o.ownSurfaces || (B && o.ownSurfaces !== false);
   const cache = new Map();
-  const fallback = useOwn ? async (id, p) => {
-    const s = S.surfaces[id]; if (!s) return null;
+  const fallback = S.surfaces ? async (id, p) => {
+    const s = S.surfaces[id]; if (!s || !(useOwn || s.custom)) return null;
     if (!cache.has(id)) cache.set(id, api._textures({ map: s.map, normalMap: s.normalMap, ormMap: s.ormMap }, dir, true));
     const t = await cache.get(id), k = 1 / s.sizeM, rep = x => { if (!x) return x; const c = x.clone(); c.repeat.set(k, k); c.needsUpdate = true; owned.push(c); return c; };
     let c = color(p.tint);
     if (p.recolor) { const r = color(p.recolor); c = c.multiply(new THREE.Color(r.r / Math.max(s.avg[0], 0.02), r.g / Math.max(s.avg[1], 0.02), r.b / Math.max(s.avg[2], 0.02))); }
-    const out = { map: rep(t.map), normalMap: rep(t.normalMap), ormMap: rep(t.ormMap), color: [c.r, c.g, c.b], roughness: 1, metalness: 1, avg: s.avg, normalScale: p.normal ?? 1 };
-    if (p.rough != null) out.roughness = Math.min(1, p.rough / Math.max(s.rough, 0.05));
+    const avg = s.avg.map((v, i) => Math.min(1, v * [c.r, c.g, c.b][i]));
+    const out = { map: rep(t.map), normalMap: rep(t.normalMap), ormMap: rep(t.ormMap), color: [c.r, c.g, c.b], roughness: 1, metalness: 1, avg, normalScale: p.normal ?? 1, name: id };
+    const shift = p.rough != null ? p.rough - s.rough : 0;
+    if (kitLit) out.tiled = { shift, metal: p.metal ?? -1, wear: p.wear ?? 0.2, dirt: p.dirt ?? 0.2, macro: p.macro ?? 0.5, ground: S.bounds?.[1] ?? 0, kind: s.kind, specular: p.specular ?? (s.kind === 'wood' ? 0.7 : 1) };
+    else if (p.rough != null) out.roughness = Math.min(1, p.rough / Math.max(s.rough, 0.05));
     if (p.metal != null && s.metal > 0) out.metalness = p.metal;
+    if (s.kind === 'fabric') out.kind = 'cloth';
+    if (p.scatter) out.transmission = p.scatter * 0.6;
     if (s.cut) Object.assign(out, { alphaTest: 0.5, doubleSide: true });
     if (p.side === 'double') out.doubleSide = true;
     return out;
@@ -51,7 +56,7 @@ export async function loadScene(api, path, o = {}) {
     if ((m.detail || 0) > engine.q.level || m.hidden) return null;
     const g = loadGeometry(m.geo ? pack : await assets.pack(dir + m.file), { mesh: m.geo, lod: engine.q.level === 0 ? 2 : engine.q.level === 1 ? 1 : 0 });
     const bake = !B ? null : m.lit === 'lightmap' ? lm : g.attributes.bakeLight ? vb : null;
-    const mats = await api._materials(g, m.geo ? dir : dir + m.file.slice(0, m.file.lastIndexOf('/') + 1), { bake, fallback, more });
+    const mats = await api._materials(g, m.geo ? dir : dir + m.file.slice(0, m.file.lastIndexOf('/') + 1), { bake, fallback, more, own: id => !!S.surfaces?.[id] && (useOwn || S.surfaces[id].custom) });
     const mesh = new THREE.Mesh(g, mats.length === 1 ? mats[0] : mats); mesh.name = m.id || '';
     if (m.matrix) new THREE.Matrix4().fromArray(m.matrix).decompose(mesh.position, mesh.quaternion, mesh.scale);
     const kinds = g.userData.groups.map(x => x.params?.kind);
@@ -72,11 +77,27 @@ export async function loadScene(api, path, o = {}) {
   let lights = { list: [], dispose() {} };
   if (o.env !== false) {
     if (kitLit) {
-      const e = { ...(S.env || {}), indoor: !!S.indoor, bounds: S.bounds, sun: sun ? { ...sun } : false };
-      if (B?.sky) e.sky = { data: { width: B.sky.w, height: B.sky.h, rgb: hdr('sky', B.sky) } };
-      engine.setEnvironment?.(e); if (S.look) engine.setLook?.(S.look);
-      if (B?.probe) { const p = engine.addProbe?.({ pos: B.probe.pos, box: B.probe.box, data: { width: B.probe.w, height: B.probe.h, rgb: hdr('probe', B.probe) } }); if (p) undo.push(() => p.remove?.()); }
-      lights = makeLights(engine, (S.lights || []).map(l => (B ? { ...l, baked: true, shadow: false, intensity: l.intensity * (B.gain || 1) } : l)), { parent: root });
+      const e = { indoor: !!S.indoor, bounds: S.bounds, sun: sun ? { ...sun } : false, ...(S.indoor ? { fog: { aerial: 0 } } : {}), ...(S.env || {}), ...(o.env || {}) };
+      e.exposure = (e.exposure || 0) + Math.log2(o.exposure || 1);
+      if (B) {
+        e.sky = B.sky ? { data: { width: B.sky.w, height: B.sky.h, rgb: hdr('sky', B.sky) } } : 'none';
+        if (B.volume) e.gi = { min: B.volume.min, step: B.volume.step, dims: B.volume.dims, sh: Float32Array.from(A.volSH), sun: A.volSun ? Float32Array.from(A.volSun) : undefined, fade: 1 };
+      } else {
+        e.sky = S.sky || 'none'; if (e.sky.hdri && !/\.bin$/.test(e.sky.hdri)) { e.sky = { ...e.sky }; delete e.sky.hdri; }
+        e.gi ??= 'auto';
+        if (S.probes?.length) e.probes = S.probes;
+      }
+      if (S.fogVolumes) e.volumes = S.fogVolumes;
+      else if (sun && S.indoor && S.bake?.shafts && S.portals?.length) {
+        // one sun shaft per window that faces the sun
+        const d = new THREE.Vector3(...sun.dir).normalize();
+        e.volumes = S.portals.filter(p => d.dot(new THREE.Vector3(...p.normal)) < -0.1).map(p => ({ type: 'shaft', sun: true, pos: p.pos, size: p.size, length: Math.min(12, p.pos[1] / Math.max(d.y, 0.2) + 1), intensity: S.bake.shafts, softness: 0.6 }));
+      }
+      const look = o.look || S.look || (B ? { preset: 'filmic', exposure: { auto: false, fixed: B.exposure || 1 } } : null);
+      engine.setEnvironment(e); if (look) engine.setLook(look);
+      if (B?.probe) { const p = engine.addProbe({ pos: B.probe.pos, box: B.probe.box, data: { width: B.probe.w, height: B.probe.h, rgb: hdr('probe', B.probe) } }); undo.push(() => p.remove?.()); }
+      if (B?.volume) undo.push(() => engine.setIrradiance(null));
+      lights = makeLights(engine, (S.lights || []).filter(l => !l.bakeOnly).map(l => (B && l.mode !== 'dynamic' ? { ...l, baked: true, shadow: false, intensity: l.intensity * (B.gain || 1) } : l)), { parent: root });
     } else if (B) {
       const E = engine.env, prev = { bg: engine.scene.background, env: engine.scene.environment, x: E.exposure, si: E.sunIntensity, sky: E.sky, gr: E.ground };
       const hidden = []; engine.scene.traverse(l => { if ((l.isDirectionalLight || l.isHemisphereLight || l.isAmbientLight) && l.visible) { l.visible = false; hidden.push(l); } });
@@ -95,10 +116,11 @@ export async function loadScene(api, path, o = {}) {
       undo.push(() => { hidden.forEach(l => (l.visible = true)); engine.scene.background = prev.bg; engine.scene.environment = prev.env; Object.assign(E, { exposure: prev.x, sunIntensity: prev.si, sky: prev.sky, ground: prev.gr }); });
     } else {
       if (sun) { engine.env.sunDir.set(...sun.dir).normalize(); engine.env.sunColor.copy(color(sun.color)); engine.env.sunIntensity = sun.intensity ?? 3; }
-      lights = makeLights(engine, S.lights || [], { parent: root });
+      lights = makeLights(engine, (S.lights || []).filter(l => !l.bakeOnly), { parent: root });
     }
   }
-  const fx = o.fx === false ? { dispose() {} } : makeFx(engine, S.fx || [], root);
+  const fx = o.fx === false ? { list: [], dispose() {} } : makeFx(engine, S.fx || [], root);
+  if (fx.list.length) for (const m of meshes) if (m) for (const mt of [].concat(m.material)) if (mt.userData.prop?.flame) mt.visible = false;
   return {
     id: S.id, root, desc: S, marks: S.marks || {}, lights: lights.list, colliders: [...(S.colliders || []), ...(pop?.colliders || [])], cameras: S.cameras || {}, layout: S.layout || S.data?.layout,
     object: n => root.getObjectByName(n),

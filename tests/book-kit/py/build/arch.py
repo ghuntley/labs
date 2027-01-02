@@ -143,21 +143,48 @@ def window(g, st, o, depth):
         g.box(tr, x0 - cas * 0.8, y0 - 0.13, 0, x1 + cas * 0.8, y0 - 0.03, 0.018, bev=0.005)                        # apron
         if kind == 'french' or o.get('pediment'): E.moulding(g, tr, 'crown', x0 - cas - 0.08, x1 + cas + 0.08, y1 + cas + 0.14, 0, 0.8)
     elif cas > 0: E.surround(g, tr, P, cas, 0.012, 0, 'plain', closed=True)
-    if o.get('curtains', st.curtains) and o.get('inside', True): curtains(g, o.get('curtain') or Mt.surface('fabric_linen', recolor=o.get('curtain_color', '#b8ab94'), side='double'), x, w, y1 + 0.25, me, sheer=o.get('sheer', False))
+    if o.get('curtains', st.curtains) and o.get('inside', True):
+        cm = o.get('curtain') or Mt.surface(o.get('curtain_fabric', 'fabric_linen'), recolor=o.get('curtain_color', '#b8ab94'), side='double', scatter=0.6)
+        top = y1 + cas + 0.12
+        if o.get('H'): top = min(top, o['H'] - (0.36 if st.crown == 'crown2' else 0.2 if st.crown else 0.08))
+        o['curtain_w'] = curtains(g, cm, x, w, max(top, y1 + 0.04), me, sheer=o.get('sheer', False), limit=o.get('limit', 9), seed=int(abs(x) * 10) + 3)
 
 
-def curtains(g, m, x, w, top, rod=None, y0=0.02, cover=0.22, z=0.14, sheer=False):
-    from . import model
-    rod = rod or Mt.surface('metal_brass'); ext = w / 2 + 0.3
-    g.rod(rod, (x - ext - 0.05, top, z), (x + ext + 0.05, top, z), 0.014, 10)
+def curtain_panel(w, h, seed=0, folds=None, depth=0.05, pool=0.0, sway=0.0):
+    """A hung curtain in xy from y=h down to y=0: uneven pleats that wander, merge and open toward the hem."""
+    R = np.random.default_rng(seed); folds = folds or max(3, round(w / 0.13))
+    nx, ny = folds * 10, max(10, int(h / 0.12))
+    u, v = np.meshgrid(np.linspace(0, 1, nx + 1), np.linspace(0, 1, ny + 1))
+    knots = np.r_[0, np.cumsum(R.uniform(0.65, 1.4, folds))]; knots /= knots[-1]
+    ph0 = np.interp(u[0], knots, np.arange(folds + 1)) * TAU
+    amps = R.uniform(0.7, 1.25, folds + 1); amp = np.interp(u[0], knots, amps)
+    fall = 1 - v
+    drift = (geo.fbm(np.stack([u * 2.2 + seed, v * 1.1, u * 0 + 0.3], -1), 2, seed) - 0.5) * 5.0 * fall ** 0.8
+    ph = ph0[None] + drift
+    prof = np.sin(ph) + 0.25 * np.sin(2 * ph + 0.8)
+    z = prof * depth * amp[None] * (0.75 + 0.45 * fall)
+    z += (geo.fbm(np.stack([u * 7, v * 3, u * 0 + 1.7], -1), 3, seed + 9) - 0.5) * depth * 0.8 * fall
+    x = (u - 0.5) * w * (1 + 0.08 * fall ** 1.5) + 0.15 * depth * np.cos(ph) * fall + sway * fall ** 1.5
+    y = v * h + (geo.fbm(np.stack([u * 3, u * 0, u * 0 + seed], -1), 2, seed + 2) - 0.5) * 0.03 * fall ** 4
+    if pool:
+        k = np.clip(1 - v * h / 0.3, 0, 1) ** 2; z = z + k * pool * (0.7 + 0.3 * np.sin(ph)); x = x * (1 + 0.03 * k)
+    return geo.grid(np.stack([x, np.maximum(y, 0.004), z], -1), np.stack([u * w * 2.0, v * h], -1))
+
+
+def curtains(g, m, x, w, top, rod=None, y0=0.01, cover=0.14, z=0.13, sheer=False, limit=9.0, seed=3):
+    """Rod, rings and two drawn-back curtains. Returns the full width they occupy."""
+    rod = rod or Mt.surface('metal_brass'); cw = 0.28 + w * cover
+    ext = max(w / 2 + 0.08, min(w / 2 + cw * 0.62, limit - abs(x) - 0.12))
+    g.rod(rod, (x - ext - 0.04, top, z), (x + ext + 0.04, top, z), 0.013, 10)
     for s in (-1, 1):
-        g.ball(rod, x + s * (ext + 0.07), top, z, 0.03, 10); g.rod(rod, (x + s * (ext - 0.05), top, 0), (x + s * (ext - 0.05), top, z), 0.008)
-        cw = 0.3 + w * cover
-        try: c = model.curtain(round(cw, 2), round(top - y0, 2), 2.0, frames=40, seed=3 + s)
-        except Exception: c = geo.drape(cw, top - y0, 6, 0.05)
-        g.add(m, c, T(x + s * (ext - cw / 2), y0, z))
+        g.ball(rod, x + s * (ext + 0.06), top, z, 0.026, 10); g.rod(rod, (x + s * (ext - 0.03), top, 0), (x + s * (ext - 0.03), top, z), 0.008)
+        c = curtain_panel(cw, top - y0 - 0.03, seed + s, sway=-s * 0.03, pool=0.02 if y0 < 0.05 else 0)
+        g.add(m, c, T(x + s * (ext - cw / 2 - 0.02), y0, z), lit='vertex')
+        n = max(3, round(cw / 0.13))
+        for i in range(n + 1): g.torus(rod, x + s * (ext - cw / 2 - 0.02) + (i / n - 0.5) * cw, top - 0.008, z, 0.022, 0.004, 10, 4, axis='x')
     if sheer:
-        g.add(Mt.surface('fabric_linen', recolor='#d8d4cc', side='double'), geo.drape(w + 0.2, top - y0, int(w * 8), 0.02), T(x, y0, z - 0.07))
+        g.add(Mt.surface('fabric_linen', recolor='#d8d4cc', side='double', scatter=1.0), curtain_panel(w + 0.1, top - y0 - 0.05, seed + 7, int(w * 9), 0.018), T(x, y0 + 0.02, z - 0.08), lit='vertex')
+    return 2 * ext
 
 
 def door(g, st, o, depth):
@@ -228,7 +255,7 @@ def wall(g, st, length, h, openings=(), depth=None, outside=False, top=None, see
     ops = [_opening(o, st, i, h) for i, o in enumerate(openings)]
     holes = []
     for o in ops:
-        o.setdefault('x', 0.0)
+        o.setdefault('x', 0.0); o['H'] = h; o['limit'] = hw
         if o['shape'] in ('chamfer', 'rounded') and o['kind'] == 'window': o.setdefault('bottom', min(o['w'], o['h']) * 0.18)
         o['poly'] = o.pop('custom') if 'custom' in o else E.outline(o['shape'], o['w'], o['h'], o['x'], o['sill'], bottom=o.get('bottom')); holes.append(o['poly'])
     off = float(g.w(0, 0, 0)[[0, 2]].sum())
@@ -259,6 +286,9 @@ def wall(g, st, length, h, openings=(), depth=None, outside=False, top=None, see
     ry = wsk or st.get('rail_y') or (min(o['sill'] for o in ops if o['kind'] == 'window') - 0.2 if st.rail == 'string' and any(o['kind'] == 'window' for o in ops) else 0)
     if st.rail and ry > 0.3:
         for a, b in E.spans(-hw, hw, cut(ry - 0.1, ry + 0.1)): E.moulding(g, tr, st.rail, a, b, ry)
+    if st.get('picture_rail') and top is None:
+        py = h - st.picture_rail
+        for a, b in E.spans(-hw, hw, [(o['x'] - o['w'] / 2 - 0.5, o['x'] + o['w'] / 2 + 0.5) for o in ops if o['sill'] + o['h'] > py - 0.4]): E.moulding(g, tr, 'rail', a, b, py, 0, 0.6)
     if st.panels == 'raised' and wsk:
         for a, b in E.spans(-hw, hw, cut(0, wsk)):
             n = int((b - a - 0.1) / 0.7)
@@ -335,7 +365,7 @@ def room(s, footprint, height=3.0, style=None, openings=(), y=0.0, thickness=Non
                     w.take(x, 0.6)
                     p = w.point(x, 0, 0.15); r.blocks.append([round(p[0] - 0.3, 2), round(p[2] - 0.3, 2), round(p[0] + 0.3, 2), round(p[2] + 0.3, 2)])
         for o in built:
-            p = w.point(o['x'], 0, 0); o['at'] = [round(float(p[0]), 3), round(float(p[2]), 3)]; o['wall'] = w; o['pad'] = st.casing * 2
+            p = w.point(o['x'], 0, 0); o['at'] = [round(float(p[0]), 3), round(float(p[2]), 3)]; o['wall'] = w; o['pad'] = max(st.casing * 2, o.get('curtain_w', 0) - o['w'])
             w.openings.append(o); w.take(o['x'], o['w'] + st.casing * 2)
             if o['kind'] != 'breach': r.openings.append(o)
             c = w.point(o['x'], o['sill'] + o['h'] / 2, 0)
@@ -351,6 +381,10 @@ def room(s, footprint, height=3.0, style=None, openings=(), y=0.0, thickness=Non
         for i, b in enumerate(bays): E.vault(s, cm, *b, yc, r.top - height, ck, st.m('trim'), edges='nsew' if i == 0 else ('nse' if alongx else 'sew'))
     elif ck:
         s.poly(cm, P, yc, down=True, lit='lightmap')
+        if st.get('rose') and ck == 'flat':
+            R_ = min(0.45, float(min(r.hi - r.lo)) * 0.08); pr = [(R_, 0), (R_ * 0.95, 0.012), (R_ * 0.85, 0.012), (R_ * 0.8, 0.03), (R_ * 0.7, 0.03), (R_ * 0.62, 0.018), (R_ * 0.4, 0.03), (R_ * 0.3, 0.05), (R_ * 0.15, 0.05), (0, 0.07)]
+            s.lathe(cm, r.center[0], yc, r.center[1], pr, 40, axis='-y')
+            for x_, z_, a_ in K.ring(16, R_ * 0.52): s.ball(cm, r.center[0] + x_, yc - 0.025, r.center[1] + z_, R_ * 0.07, 8, sy=0.5)
         if rect and ck == 'coffered': E.coffers(s, st.m('trim') if st.name != 'brutalist' else cm, x0, z0, x1, z1, yc, 1.6 if st.name != 'brutalist' else 1.2, 0.22, 0.25 if st.name != 'brutalist' else 0.4)
         if rect and ck == 'beams': E.beams(s, st.m('frame') if st.name != 'temple' else st.m('trim'), x0, z0, x1, z1, yc, 1.4 if st.name != 'temple' else 2.5, 0.22 if st.name != 'temple' else 0.6, 0.3 if st.name != 'temple' else 0.5)
         if rect and ck == 'services': services(s, st, x0, z0, x1, z1, yc, R.randrange(999), lights)
@@ -440,3 +474,14 @@ def hall(s, footprint, height=8.0, style='gothic', bays=None, aisles=0.0, openin
 
 def _probe_walls(s, fp):
     P = footprint(fp); return [(P[i] + P[(i + 1) % len(P)]) / 2 for i in range(len(P))]
+
+
+def backdrop(s, wall, image='art:view_city', dist=14.0, width=40.0, y=2.0, e=2.0, x=0.0, tint=None, span=1.6):
+    """A distant view outside a wall: a gently curved unlit card that neither casts shadows nor lights the bake."""
+    from .bake import _image
+    im = _image(image)['c']; h = width * im.shape[0] / im.shape[1]
+    m = Mt.backdrop(image, e, **({'color': tint} if tint is not None else {}))
+    a = np.linspace(-span / 2, span / 2, 17); R = width / span
+    P = np.array([[(x + math.sin(t) * R, y + v * h, -dist - R + math.cos(t) * R) for t in a] for v in (-0.5, 0.5)])
+    UV = np.array([[(i / 16, v) for i in range(17)] for v in (0, 1)])
+    with wall: s.add(m, geo.grid(P, UV), lit='none')

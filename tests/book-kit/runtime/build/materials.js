@@ -47,7 +47,7 @@ export function describe(m, p) {
   const avg = p.avg || (Array.isArray(p.color) ? p.color : [0.5, 0.5, 0.5]);
   m.userData.avg = avg;
   if (p.emissive && p.emit !== false) { const c = color(p.emissive).multiplyScalar(p.emissiveIntensity ?? 1); m.userData.emit = [c.r, c.g, c.b]; }
-  m.userData.prop = { kind: p.kind || 'opaque' };
+  m.userData.prop = { kind: p.kind || 'opaque', flame: !!p.flame };
   m.name = p.name || 'prop';
   return m;
 }

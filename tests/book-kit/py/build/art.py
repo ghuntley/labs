@@ -143,12 +143,16 @@ def page(seed=0, kind='print', w=384, h=512):
 BOOKC = ['#5a2a24', '#2e3e4e', '#3c4a36', '#7a6440', '#4a3a30', '#6e6a60', '#8a4a2a', '#26303a', '#a89a80', '#54404e', '#2f4a4a', '#b0a898']
 
 
+def spine_colors(seed=0, old=False):
+    R = random.Random(seed + 100); return [R.choice(BOOKC[:6] + ['#3a2418', '#4a1e18'] if old else BOOKC) for _ in range(16)]
+
+
 def spines(seed=0, old=False):
     """Atlas of 16 book spines (top 3/4, each 1/16 wide) and 4 covers are not included; bottom quarter holds page edges."""
     R = random.Random(seed); W, H = 1024, 1024; im = Image.new('RGB', (W, H), (200, 190, 165)); d = ImageDraw.Draw(im)
     gold = Image.new('L', (W, H), 0); gd = ImageDraw.Draw(gold)
     for i in range(16):
-        x0 = i * 64; col = c8(R.choice(BOOKC[:6] + ['#3a2418', '#4a1e18'] if old else BOOKC)); h = 768
+        x0 = i * 64; col = c8(spine_colors(seed, old)[i]); h = 768
         d.rectangle([x0, 0, x0 + 63, h], fill=col)
         light = sum(col) > 400; ink = (40, 35, 30) if light else (200, 175, 120) if old or R.random() < 0.5 else (220, 215, 200)
         gilt = not light and ink[2] < 150
@@ -159,7 +163,7 @@ def spines(seed=0, old=False):
             d.rectangle([x0 + 8, 90, x0 + 55, 180], fill=(30, 22, 18) if R.random() < 0.6 else (110, 30, 25))
             for k in range(4): d.line([(x0 + 14, 105 + k * 18), (x0 + R.randint(36, 50), 105 + k * 18)], fill=ink, width=4)
         else:
-            if R.random() < 0.5: d.rectangle([x0, R.randint(0, 500), x0 + 63, 0 + R.randint(560, 768)], fill=c8(R.choice(BOOKC)))
+            if R.random() < 0.5: y_ = R.randint(560, 640); d.rectangle([x0, y_, x0 + 63, y_ + 50], fill=c8(R.choice(BOOKC)))
             t = Image.new('L', (560, 64), 0); td = ImageDraw.Draw(t)
             td.text((20, 32), ' '.join(R.sample(WORDS, 2)).upper(), font=font(R.choice(['serif', 'bold', 'roman']), R.randint(26, 38)), fill=255, anchor='lm')
             t = t.rotate(-90, expand=True); im.paste(Image.new('RGB', t.size, ink), (x0, 90), t)
@@ -269,9 +273,9 @@ def plaid(seed=0, S=512, a='#7a3a2a', b='#c8b898', c='#2e3a40'):
 
 def fringe(w=512, h=64):
     R = rnd(3); x = np.arange(w); a = np.zeros((h, w), np.float32)
-    for i in range(0, w, 6):
-        L = int(h * R.uniform(0.75, 1)); a[:L, i:i + 3] = 1
-    return dict(c=np.broadcast_to(srgb2lin([0.72, 0.66, 0.55]), (h, w, 3)).copy(), a=a, r=np.full((h, w), 0.95, np.float32))
+    for i in range(0, w, 8):
+        L = int(h * R.uniform(0.7, 1)); a[:L, i:i + 5] = 1
+    return dict(c=np.broadcast_to(srgb2lin([0.66, 0.6, 0.5]), (h, w, 3)).copy() * (0.8 + 0.3 * R.random((1, w, 1))).astype(np.float32), a=a, r=np.full((h, w), 0.95, np.float32))
 
 
 def runner(w=256, h=1024):
@@ -325,6 +329,7 @@ for i in range(4):
     CAT[f'painting{i}'] = functools.partial(lambda i: painting(cell('paintings', 2, 2, i)), i)
     CAT[f'screen{i}'] = functools.partial(lambda i: screen(cell('screens', 2, 2, i, 0.004)), i)
     CAT[f'controls{i}'] = functools.partial(controls, i)
+for i in range(4): CAT[f'painting{i + 4}'] = functools.partial(lambda i: painting(mute(cell('paintings2', 2, 2, i), 0.8)), i)
 for i in range(3): CAT[f'warn{i}'] = functools.partial(warn, i)
 for i, k in enumerate(['print', 'typed', 'notes', 'news', 'tome']): CAT[f'page_{k}'] = functools.partial(page, i, k)
 
@@ -346,3 +351,23 @@ def get(name):
 
 def aspect(name):
     c = get(name)['c']; return c.shape[1] / c.shape[0]
+
+
+# ------------------------------------------------------------------ tiled surfaces of our own
+def seamless(c, px=None, py=None, S=1024, band=48):
+    """Crop to whole repeats and cross-fade the edges so that the picture tiles."""
+    h, w = c.shape[:2]; px, py = px or w - band, py or h - band
+    def fade(a, n):
+        o = a[:, :n].copy(); t = np.linspace(0, 1, band, dtype=np.float32)[None, :, None]; o[:, :band] = a[:, n:n + band] * (1 - t) + a[:, :band] * t; return o
+    c = fade(c, px); c = fade(c.transpose(1, 0, 2), py).transpose(1, 0, 2)
+    return rs(np.ascontiguousarray(c), S, S)
+
+
+def _wallpaper():
+    c = seamless(src('wallpaper'), 768, 957); l = lum(c); l = l - blur(l, 60) + l.mean()
+    g = np.clip(0.5 + (l - l.mean()) * 0.9, 0, 1)
+    return dict(albedo=srgb2lin(np.dstack([g] * 3)), normal=h2n(blur(g, 1.5), 1.5), rough=0.75 - (g - 0.5) * 0.4)
+
+
+from . import surfaces as _surf
+_surf.custom('build_wallpaper', _wallpaper, 1.3, 'paper')

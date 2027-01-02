@@ -40,8 +40,36 @@ def _local(id):
         print(f'[build] surface {id}: {ex}'); return None
 
 
+# ------------------------------------------------------------------ custom tiled surfaces
+CUSTOM = {}
+
+
+def custom(id, make, size=1.0, kind='plaster', rough=0.8, metal=0.0):
+    """Register a tiled surface of your own. make() -> dict(albedo=linear HxWx3, normal?, rough?, metal?, ao?)."""
+    CUSTOM[id] = dict(make=make, size=size, kind=kind, rough=rough, metal=metal); info.cache_clear(); maps.cache_clear()
+
+
+def _custom(id):
+    if id not in CUSTOM and id.startswith('build_'):
+        from . import art  # noqa: registers the built-in ones
+    return CUSTOM.get(id)
+
+
+@functools.lru_cache(16)
+def _made(id):
+    c = CUSTOM[id]; m = dict(c['make']()); sh = m['albedo'].shape[:2]
+    for k, v in (('rough', c['rough']), ('metal', c['metal']), ('ao', 1.0)):
+        m[k] = np.broadcast_to(np.float32(m.get(k, v)), sh).astype(np.float32)
+    if 'normal' not in m: m['normal'] = np.dstack([np.zeros(sh + (2,)), np.ones(sh)]).astype(np.float32)
+    return m
+
+
 @functools.lru_cache(None)
 def info(id):
+    c = _custom(id)
+    if c:
+        m = _made(id)
+        return dict(id=id, sizeM=c['size'], avg=r3(m['albedo'].reshape(-1, 3).mean(0)), rough=float(m['rough'].mean()), metal=float(m['metal'].mean()), finish=c['kind'], kind=c['kind'], depthM=0, custom=True)
     if _S is None:
         k = _kind(id); return dict(id=id, sizeM=2.0, avg=r3(lin(GUESS[k])), rough=0.4 if k == 'metal' else 0.7, metal=1.0 if k == 'metal' else 0.0, finish=k, depthM=0)
     e = dict(_S.info(id))
@@ -56,6 +84,9 @@ def info(id):
 def maps(id, res=1024):
     """-> dict(albedo linear, normal, rough, metal, ao, [alpha])."""
     e = info(id)
+    if e.get('custom'):
+        import cv2
+        m = _made(id); return m if m['albedo'].shape[0] == res else {k: cv2.resize(v, (res, res), interpolation=cv2.INTER_AREA) for k, v in m.items()}
     if _S is None:
         from . import texlib
         L = texlib.layer({'wood': 'wood', 'metal': 'metal', 'fabric': 'fabric', 'plaster': 'plaster', 'concrete': 'concrete', 'marble': 'marble'}.get(e['finish'], 'stone'))
@@ -75,8 +106,9 @@ def maps(id, res=1024):
 def export(id, folder, res=1024):
     """Write standard glTF-packed copies for scenes shown without the surface module."""
     e = info(id); stem = f'surf/{id}'
-    rec = dict(map=f'{stem}_a.webp', normalMap=f'{stem}_n.webp', ormMap=f'{stem}_o.webp', sizeM=e['sizeM'], avg=r3(e['avg']), rough=e['rough'], metal=e['metal'])
+    rec = dict(map=f'{stem}_a.webp', normalMap=f'{stem}_n.webp', ormMap=f'{stem}_o.webp', sizeM=e['sizeM'], avg=r3(e['avg']), rough=e['rough'], metal=e['metal'], kind=e.get('finish', 'stone'))
     if e.get('cut'): rec['cut'] = True
+    if e.get('custom'): rec['custom'] = True
     if not os.path.exists(f'{folder}/{stem}_o.webp'):
         m = maps(id, res); a = lin2srgb(m['albedo'])
         if 'alpha' in m: a = np.dstack([a, m['alpha']])

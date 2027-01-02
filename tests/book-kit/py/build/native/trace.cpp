@@ -59,7 +59,7 @@ struct Light {           // 24 floats
   float dx, dy, dz, radius; // direction the light faces; source radius
   float ux, uy, uz, cosOut; // rect/tube half axis u; spot outer cosine
   float vx, vy, vz, cosIn;  // rect half axis v; spot inner cosine
-  float flags, soft, vol, pad; // flags: 1 no shadow, 2 two sided rect, 4 visible in renders
+  float flags, soft, vol, pad; // flags: 1 no shadow, 2 two sided rect, 4 visible in renders; vol: clearance around the source that casts no shadow
 };
 enum { M_TWO = 1, M_VISONLY = 2, M_NOSHADOW = 4, M_SKY = 8, M_INVIS = 16 };
 struct Mat {             // 12 floats
@@ -232,7 +232,7 @@ static float estimate(const Light& L, V p, const V* n) {
 
 static inline bool lit(const Scene* S, const Light& L, V o, const LS& s, Rng& R) {
   if ((int)L.flags & 1) return true;
-  float tf = s.dist - std::max(0.01f, L.type == L_RECT ? 0.01f : L.radius); if (tf <= 0) return true;
+  float tf = s.dist - std::max(std::max(0.01f, L.vol), L.type == L_RECT ? 0.01f : L.radius); if (tf <= 0) return true;
   return visible(S, o, s.d, tf, R);
 }
 static void lightsAt(const Scene* S, V p, const int*& idx, int& n) {

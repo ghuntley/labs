@@ -49,7 +49,7 @@ def sky_image(sky, w=256, h=128):
 def compile_light(L):
     t = L.get('type', 'point'); c = np.array(lightc(L['temp']) if 'temp' in L else L.get('color', (1, 1, 1)), float) * L.get('intensity', 5)
     p = A(L['pos']); d = norm(L['dir']) if 'dir' in L else norm(A(L['target']) - p) if 'target' in L else A((0, -1, 0))
-    rad = L.get('radius', 0.05); fl = 0 if L.get('shadow', True) else 1; near = L.get('near', 0.15)
+    rad = L.get('radius', 0.05); fl = 0 if L.get('shadow', True) else 1; near = L.get('near', 0.1)
     rng = L.get('range') or 20
     u = v = np.zeros(3); co = ci = soft = 0.0; ty = 0
     if t == 'spot':
@@ -62,7 +62,7 @@ def compile_light(L):
         ty = 3; b = A(L['to']) if 'to' in L else p + A(L.get('axis', (1, 0, 0))) * L.get('length', 1) / 2
         a = p if 'to' in L else p - (b - p); p = (a + b) / 2; u = (b - a) / 2
         if 'dir' in L: soft = 0.8
-    return [ty, *p, *c, rng, *d, rad, *u, co, *v, ci, fl, soft, 0, near]
+    return [ty, *p, *c, rng, *d, rad, *u, co, *v, ci, fl, soft, near, 0]
 
 
 @functools.lru_cache(256)
@@ -96,6 +96,7 @@ class World:
             metal = e['metal']
             if e.get('cut'): op = 0.98; flags |= trace.M_TWO
             if p.get('side') == 'double': flags |= trace.M_TWO
+            if p.get('scatter'): op = 1 - 0.4 * min(1, p['scatter'])
         else:
             alb = np.array(p.get('color', (1, 1, 1))) * tint; metal = p.get('metalness', 0) * (0.5 if p.get('ormMap') else 1)
             if p.get('map'): t = s.tex(os.path.normpath(os.path.join(base, p['map'])), lambda: _small(os.path.normpath(os.path.join(base, p['map']))))
@@ -183,6 +184,9 @@ def _rebase(m, prefix):
     return m
 
 
+def _through(mid, p): return float(p.get('transmission') or (p.get('scatter', 0) if mid != 'prop' else 0) or 0)
+
+
 def _unlit(mid, p): return mid in ('prop', 'standard') and p.get('kind') in ('emissive', 'unlit', 'glass', 'backdrop')
 
 
@@ -209,7 +213,7 @@ def _tess(m, maxlen):
     for (mid, p), I in zip(m.materials, m.split()):
         u, inv = np.unique(I, return_inverse=True)
         attrs = [m.a[k][u].astype(np.float64) for k in names]
-        P, at, J = uvmap.tessellate(m.pos[u], attrs, inv.reshape(-1, 3), maxlen)
+        P, at, J = uvmap.tessellate_strips(m.pos[u], attrs, inv.reshape(-1, 3), maxlen)
         d = {k: (np.round(v).astype(np.uint8) if m.a[k].dtype == np.uint8 else v) for k, v in zip(names, at)}
         d['nrm'] = norm(d['nrm']); out.append(kitgeo.Mesh(P, J, material=mid, params=p, **d))
     return kitgeo.merge(out)
@@ -289,7 +293,12 @@ def bake(scene, folder, quality='draft', **over):
         t = time.time(); o = B.surface(P, rs['N'], Jt, spp=spp, dspp=dspp); log(f'lightmap {Wd}x{Ht}, {len(P)} texels, {time.time() - t:.0f}s')
         R = (g, rs, o)
     # ---- vertex light
-    jobs = [(m, rec, cell, 40000) for m, rec in vls]
+    jobs = []
+    for m, rec in vls:
+        # cloth lets light through, so it is lit on its own
+        tr = np.array([_through(a, p) for a, p in m.materials])[m.tri_mat()] > 0
+        if tr.any() and not tr.all(): jobs += [(m.subset(~tr), rec, cell, 40000), (m.subset(tr), rec, cell, 40000)]
+        else: jobs.append((m, rec, cell, 40000))
     for it, m, info in insts:
         ext = float(max(info.get('size', [1]))); jobs.append((m, it, float(np.clip(ext / 7, 0.06, 0.4)), int(np.clip(80 + ext * 150, 80, 600))))
     pts, nrms, spans = [], [], []; n = 0
@@ -298,6 +307,14 @@ def bake(scene, folder, quality='draft', **over):
     if n:
         t = time.time(); VP, VN = np.concatenate(pts), np.concatenate(nrms)
         vo = B.surface(VP, VN, spp=max(24, spp // 2), dspp=max(8, dspp // 2)); vo = _fix(VP, VN, vo, vo[:, 11] > 0.4); log(f'{n} vertex samples, {time.time() - t:.0f}s')
+        sun_ = D.get('sun')
+        for (m, rec, c, mx), (s0, cnt, *_) in zip(jobs, spans):
+            k = max(_through(a, p) for a, p in m.materials)
+            if k <= 0 or 'prop' in rec: continue
+            q, nn = VP[s0:s0 + cnt], VN[s0:s0 + cnt]
+            bo = B.surface(q - nn * 0.03, -nn, spp=max(24, spp // 2), dspp=8); E = bo[:, 0:3] + bo[:, 3:6]
+            if sun_: E = E + (bo[:, 10] * np.clip(-nn @ A(sun_['dir']), 0, 1) * 0.35)[:, None] * np.array(sun_['color']) * sun_['intensity']
+            vo[s0:s0 + cnt, 3:6] += E * 0.45 * k
     # ---- exposure
     b = A(D['bounds']); pr = (D.get('probes') or [dict(pos=[(b[0] + b[3]) / 2, b[1] + min(1.6, (b[4] - b[1]) / 2), (b[2] + b[5]) / 2], box=list(b))])[0]
     X = S.get('exposure', 'auto')
@@ -328,21 +345,29 @@ def bake(scene, folder, quality='draft', **over):
             I2 = uvmap.wfilter(uvmap.despeckle(Ii[ok], Jn, 3.0), P, N, Jn, tx * 3); Ii[ok] = uvmap.wfilter(I2, P, N, Jn, tx * 3); dv[ok] = uvmap.wfilter(dv[ok], P, N, Jn, tx * 2)
         prep = lambda v: uvmap.fill(rs['img'](v), mask)
         Ii = trace.denoise(prep(Ii)); Dd = prep(Dd); Dd = Dd * 0.4 + trace.denoise(Dd) * 0.6; dv = trace.denoise(np.clip(prep(dv), -1, 1), directional=True)
-        save_img(enc(_rolloff(np.maximum(Dd + Ii, 0), knee)), f'{folder}/light.webp', lossless=True); save_img(dv * 0.5 + 0.5, f'{folder}/lightdir.webp', 90)
+        save_img(enc(_rolloff(np.maximum(Dd + Ii, 0), knee)), f'{folder}/light.webp', lossless=True)
+        save_img(np.dstack([dv * 0.5 + 0.5, prep(o[:, 10]) if D.get('sun') else np.ones(dv.shape[:2])]), f'{folder}/lightdir.webp', 90, exact=True)
         baked['lightmap'] = dict(map='light.webp', dir='lightdir.webp', scale=1); emit(g, dict(id='shell'), 'lightmap')
     # merge vertex-lit pieces that share a detail level
     groups = {}
     sun = D.get('sun')
     for (m, rec, c, mx), (s0, cnt, la, lw, _) in zip(jobs, spans):
         o = vo[s0:s0 + cnt]; E = (o[:, 0:3] + o[:, 3:6]) * X; dv = o[:, 6:9] / np.maximum(o[:, 9:10], 1e-6)
-        V = _smooth(VP[s0:s0 + cnt], VN[s0:s0 + cnt], np.c_[E, dv], c * 1.2)
+        V = _smooth(VP[s0:s0 + cnt], VN[s0:s0 + cnt], np.c_[E, dv, o[:, 10]], c * 1.2)
         V = V[la[:, 0]] * (1 - lw[:, None]) + V[la[:, 1]] * lw[:, None]
         m = m.copy(); m.lods, m.lod_counts, m.lod_err = [], [], []; m.meta = {}; m.sockets = {}
-        m['bakeLight'] = np.c_[_rolloff(V[:, :3], knee), np.ones(len(V))].astype(np.float32); m['bakeDir'] = V[:, 3:6].astype(np.float32)
+        m['bakeLight'] = np.c_[_rolloff(V[:, :3], knee), V[:, 6] if sun else np.ones(len(V))].astype(np.float32); m['bakeDir'] = V[:, 3:6].astype(np.float32)
         if rec.get('tint'):
             m.materials = [(a, dict(p, color=r3(np.array(p.get('color', (1, 1, 1))) * rec['tint'], 3))) for a, p in m.materials]
-        groups.setdefault(rec.get('detail', 0), []).append(m)
-    for lvl, ms in sorted(groups.items()): emit(kitgeo.merge(ms), dict(id=f'props{lvl}', detail=lvl), 'vertex')
+        # unlit parts of props join the glow mesh so that they neither cast shadows nor need light
+        tm = m.tri_mat(); un = np.array([_unlit(a, p) for a, p in m.materials])[tm]
+        if un.any():
+            nls.append((m.subset(un), rec))
+            if un.all(): continue
+            m = m.subset(~un)
+        groups.setdefault((rec.get('detail', 0), 'tan' in m.a), []).append(m)
+    for (lvl, tg), ms in sorted(groups.items()): emit(kitgeo.merge(ms), dict(id=f'props{lvl}{"t" if tg else ""}', detail=lvl), 'vertex')
+    if sun: baked['sunVis'] = True
     if nls: emit(kitgeo.merge([m for m, _ in nls]), dict(id='glow'), 'none')
     # ---- probe and sky
     pano = B.pano(pr['pos'], 256, 128, 24 if quality != 'final' else 64)
@@ -351,7 +376,15 @@ def bake(scene, folder, quality='draft', **over):
     baked['probe'] = dict(w=256, h=128, pos=r3(pr['pos']), box=r3(pr.get('box') or b), scale=1)
     if sky is not None:
         pk.add('sky', (enc(sky * X) * 255 + 0.5).astype(np.uint8)); baked['sky'] = dict(w=sky.shape[1], h=sky.shape[0], scale=1)
-    if sun: baked['sun'] = dict(sun, intensity=sun['intensity'] * X)
+    if sun: baked['sun'] = dict(sun, intensity=sun['intensity'] * X * S.get('sunGain', 1.0))
+    # coarse irradiance volume for anything moving through the set
+    ext = b[3:] - b[:3]; step = max(S.get('volStep', 0.6), float(np.prod(ext) / 1500) ** (1 / 3)); dims = np.maximum(2, np.ceil(ext / step).astype(int))
+    st = ext / dims; lo = b[:3] + st / 2
+    gz, gy, gx = np.meshgrid(*[lo[i] + np.arange(dims[i]) * st[i] for i in (2, 1, 0)], indexing='ij')
+    GP = np.c_[gx.ravel(), gy.ravel(), gz.ravel()]; go = B.probes(GP, spp=96, dspp=16)
+    go = _fix(GP, np.zeros_like(GP), go, go[:, 25] > 0.25)
+    pk.add('volSH', (go[:, 0:12] * X).astype(np.float32)); pk.add('volSun', go[:, 24].astype(np.float32))
+    baked['volume'] = dict(min=r3(lo), step=r3(st), dims=[int(v) for v in dims])
     used = {a for a in meta.get('surfaces', {})}
     pk.meta.update(meshes=out, instances=[], baked=jclean(baked), surfaces={i: surfaces.export(i, folder, 1024) for i in sorted(used)})
     for i in used:   # replace the half-size copies written by save()

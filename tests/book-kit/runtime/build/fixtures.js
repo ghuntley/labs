@@ -16,16 +16,17 @@ function normalise(l) {
 }
 
 export function makeLights(engine, list, o = {}) {
-  const max = o.max ?? tier(TUNING.maxLights, engine.q), maxSh = tier(TUNING.maxShadowLights, engine.q), k = o.scale ?? 1;
+  const kit = !!engine.impl?.addLight, full = kit && engine.impl.mode?.lighting !== 'host';
+  const max = o.max ?? tier(full ? TUNING.maxKitLights : TUNING.maxLights, engine.q), maxSh = tier(full ? TUNING.maxKitShadowLights : TUNING.maxShadowLights, engine.q), k = o.scale ?? 1;
   const chosen = list.filter(l => (l.intensity ?? 5) > 0).sort((a, b) => weight(b) - weight(a)).slice(0, max);
   const out = []; let sh = 0;
-  const add = engine.addLight ? d => engine.addLight(d) : engine.impl?.addLight ? d => engine.impl.addLight(d) : null;
+  const add = kit ? d => (engine.addLight ? engine.addLight(d) : engine.impl.addLight(d)) : null;
   for (const l of chosen) {
     const d = normalise(l); d.intensity = (d.intensity ?? 5) * k;
     const shadow = !!d.shadow && sh < maxSh; if (shadow) sh++;
     if (add) {
       const w = { ...d, shadow: shadow ? 'static' : false };
-      if (d.follow) { w.offset = d.pos; w.pos = new THREE.Vector3(...d.pos).applyMatrix4(d.follow.matrixWorld).toArray(); if (d.dir) w.dir = new THREE.Vector3(...d.dir).transformDirection(d.follow.matrixWorld).toArray(); }
+      if (d.follow) { w.offset = d.pos; w.pos = [0, 0, 0]; }   // the engine adds offset and pos, then applies the followed transform
       delete w.to; out.push({ ...d, handle: add(w) }); continue;
     }
     const c = color(d.color); let L;
