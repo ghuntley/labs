@@ -653,7 +653,7 @@ export class View {
       const why = this.aim; this.aim = null;
       if (free_) {
         const to = this.nextGoal(); let goal = null;
-        if (to && dist2(to, p) > 1.8) {
+        if (to && dist2(to, p) > 1.0) {
           let [tx, tz] = [to.x, to.z];
           if (!to.direct) { const path = findPath(L, p.x, p.z, to.x, to.z), q = path.find(q => Math.hypot(q[0] - p.x, q[1] - p.z) > 2.5) || path.at(-1); if (q) [tx, tz] = q; }
           goal = Math.atan2(tx - p.x, tz - p.z);

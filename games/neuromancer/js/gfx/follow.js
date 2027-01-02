@@ -4,7 +4,7 @@ import { T } from '../../core/tuning.js';
 import { clamp, damp, wrap, sat } from '../../core/util.js';
 
 const TURNS = [0, 0.2, -0.2, 0.4, -0.4, 0.6, -0.6, 0.85, -0.85];
-const AROUND = [0, 0.3, -0.3, 0.6, -0.6, 0.95, -0.95, 1.4, -1.4, 2.0, -2.0, 3.14];
+const AROUND = [0, 0.3, -0.3, 0.6, -0.6, 0.95, -0.95, 1.4, -1.4, 2.0, -2.0];
 
 // env: { sight(ax,ay,az,bx,by,bz) -> 0..1, open(x,z) -> may the camera stand here, others: [{x,z}] }
 
@@ -33,10 +33,12 @@ export function inTheWay(cx, cz, x, z, o, wide = 0.4) {
 // How open the view is from a spot, less whatever crowds the foreground.
 function outlook(env, cx, cy, cz, yaw, d) {
   let s = 0, deep = 0;
-  for (const q of [-0.5, -0.25, 0, 0.25, 0.5]) {
-    const R = d + 8, e = env.sight(cx, cy, cz, cx + Math.sin(yaw + q) * R, cy - R * 0.08, cz + Math.cos(yaw + q) * R) * R;
-    if (e < Math.max(0.8, d * 0.85)) s -= Math.abs(q) < 0.4 ? 0.8 : 0.4;
-    deep += Math.min(8, Math.max(0, e - d)) / 5;
+  for (const q of [-0.65, -0.4, -0.2, 0, 0.2, 0.4, 0.65]) {
+    const R = d + 8, vx = Math.sin(yaw + q), vz = Math.cos(yaw + q), e = env.sight(cx, cy, cz, cx + vx * R, cy - R * 0.08, cz + vz * R) * R;
+    const w = Math.abs(q) < 0.3 ? 0.8 : 0.45, N = Math.max(1.2, d * 0.9);
+    if (e < N) s -= w;
+    else if (Math.abs(q) > 0.3) for (const k of [-0.35, 0.3]) if (env.sight(cx, cy, cz, cx + vx * N, cy + k * N, cz + vz * N) < 1) s -= w * 0.6;
+    deep += Math.min(8, Math.max(0, e - d)) / 7;
   }
   return { s: s + Math.min(deep, 6) * 0.25 - (deep < 2.5 ? (2.5 - deep) * 0.6 : 0), deep };
 }
