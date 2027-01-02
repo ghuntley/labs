@@ -143,11 +143,12 @@ export const E = {
   } },
   fountain: { rate: 140, warm: 1.5, emit(K, e) {
     const k = e.k, col = K.col(e.o, '#d0e8ff'), jets = e.o.jets ?? 6, h = e.o.height || 1.6 * k, v = Math.sqrt(2 * 9.8 * h), floor = e.o.floor ?? (K.F.water(e.p[0], e.p[2]) ?? Math.max(e.gy, e.p[1] - (e.o.drop ?? 1 * k)));
-    let d; if (K.r() < 0.45 || !jets) d = K.dir([0, 1, 0], 0.08); else { const a = (Math.floor(K.r() * jets) / jets) * TAU, s = e.o.spread ?? 0.35; d = K.dir(norm([Math.cos(a) * s, 1, Math.sin(a) * s]), 0.03); }
-    const q = K.drop(e.p, col, K.rr(0.035, 0.06) * k, 3, Math.min(floor, e.p[1] + h * 0.5), d, v * K.rr(0.93, 1.03)); q.grav = 9.8; q.c(col, 1.3); q.lit = 0.6; q.a = 0.75; q.asp = 0.025;
+    let d, src = e.p; if (e.o.ring) { const a = (Math.floor(K.r() * (jets || 8)) / (jets || 8)) * TAU; src = [e.p[0] + Math.cos(a) * e.o.ring * k, e.p[1], e.p[2] + Math.sin(a) * e.o.ring * k]; d = K.dir(norm([Math.cos(a), 0.1, Math.sin(a)]), 0.08); }
+    else if (K.r() < 0.45 || !jets) d = K.dir([0, 1, 0], 0.08); else { const a = (Math.floor(K.r() * jets) / jets) * TAU, s = e.o.spread ?? 0.35; d = K.dir(norm([Math.cos(a) * s, 1, Math.sin(a) * s]), 0.03); }
+    const q = K.drop(src, col, K.rr(0.035, 0.06) * k, 3, Math.min(floor, e.p[1] + h * 0.5), d, v * K.rr(0.93, 1.03)); q.grav = 9.8; q.c(col, 1.3); q.lit = 0.6; q.a = 0.75; q.asp = 0.025;
     if (floor >= e.p[1] - 0.01) q.floor = e.p[1] - 0.05;
     if (K.r() < 0.06) q.onLand = z => { const r = K.sp('ring', [z.x, z.y + 0.03, z.z], 0.7).s(0.05, 0.35 * k).c(WHITE); r.axis(FLAT, 0, 1, 0); r.a = 0.4; r.lit = 0.7; };
-    if (K.r() < 0.05) { const m = K.puff([e.p[0], e.p[1] + h, e.p[2]], WHITE, 0.15 * k, 0.5 * k, 0.8, 0.2); m.vy = -0.5; }
+    if (K.r() < 0.05 && !e.o.ring) { const m = K.puff([e.p[0], e.p[1] + h, e.p[2]], WHITE, 0.15 * k, 0.5 * k, 0.8, 0.2); m.vy = -0.5; }
   } },
   drip: { rate: 1.5, fixed: true, far: 40, emit(K, e) { const p = e.sized ? inBox(K, e) : e.p, fl = K.F.water(p[0], p[2]) ?? K.F.ground(p[0], p[1] - 0.5, p[2]) ?? p[1] - 5; const q = K.drop(p, K.col(e.o, '#b0d8ff'), 0.045 * e.k, 4, fl, [0, -1, 0], 0.1); q.grav = 9.8; q.c(K.col(e.o, '#b0d8ff'), 1.5); q.onLand = z => { const r = K.sp('ring', [z.x, z.y + 0.03, z.z], 0.6).s(0.03, 0.3 * e.k).c(WHITE); r.axis(FLAT, 0, 1, 0); r.a = 0.45; r.lit = 0.7; for (let i = 0; i < 3; i++) K.drop([z.x, z.y + 0.03, z.z], C('#b0d8ff'), 0.015, 0.4, z.y, K.dir([0, 1, 0], 0.8), 1.5); }; } },
 

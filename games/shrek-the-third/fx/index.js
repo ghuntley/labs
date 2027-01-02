@@ -440,6 +440,8 @@ export async function createFx(R) {
     trim() { wipe(true); trimCloth(); },
     // extras
     has: n => !!(RECIPES[n] || EMIT[n]),
+    // Is an emitter whose name matches `re` already burning within `r` of point p?
+    near(p, re, r = 1.2) { for (const e of F.emitters) { if (e.dead || e.o.follow || !re.test(e.name)) continue; const q = F.point(e.o.pos ?? e.o.at); if (q && Math.hypot(q[0] - p.x, q[1] - p.y, q[2] - p.z) < r) return true; } return false; },
     list: { fx: Object.keys(RECIPES), emitters: Object.keys(EMIT), shapes: Object.keys(SHAPES), decals: Object.keys(DECALS), shots: [...Object.keys(ENERGY), ...SHOT_MODELS], ropes: ROPE_KINDS, cloth: CLOTH_KINDS, surfaces: Object.keys(SURF) },
     stats: () => ({ particles: F.fx.count + F.smoke.count, decals: F.decals.count, debris: debris.list.length, emitters: F.emitters.size, tasks: F.tasks.length, bodies: F.bodies.size, soft: F.soft.size }),
     // fn(kind, shot) -> Object3D for custom projectile kinds, or null for the built-in look

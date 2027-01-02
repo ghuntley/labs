@@ -10,6 +10,7 @@ uniform sampler2D tDepth; uniform vec2 uNF; uniform vec2 uTan;
 float linZ(float d){ float z = d * 2. - 1.; return 2. * uNF.x * uNF.y / (uNF.y + uNF.x - z * (uNF.y - uNF.x)); }
 vec3 vpos(vec2 uv){ float z = linZ(texture2D(tDepth, uv).x); return vec3((uv * 2. - 1.) * uTan * z, -z); }
 vec2 vuv(vec3 p){ return p.xy / (-p.z * uTan) * .5 + .5; }
+vec2 snap(vec2 uv, vec2 px){ return (floor(uv / px) + .5) * px; }
 vec3 vnormal(vec2 uv, vec3 p, vec2 px){
   vec3 pr = vpos(uv + vec2(px.x, 0)), pl = vpos(uv - vec2(px.x, 0)), pu = vpos(uv + vec2(0, px.y)), pd = vpos(uv - vec2(0, px.y));
   vec3 dx = abs(pr.z - p.z) < abs(p.z - pl.z) ? pr - p : p - pl; vec3 dy = abs(pu.z - p.z) < abs(p.z - pd.z) ? pu - p : p - pd;
@@ -66,15 +67,16 @@ export class Post {
     this.ao = P(DEPTH + `
       uniform vec2 uPx; uniform vec4 uL; uniform float uK;
       void main(){
-        float d = texture2D(tDepth, vUv).x;
+        vec2 uv0 = snap(vUv, uPx);
+        float d = texture2D(tDepth, uv0).x;
         if (d >= .99999) { gl_FragColor = vec4(1.); return; }
-        vec3 p = vpos(vUv), n = vnormal(vUv, p, uPx);
+        vec3 p = vpos(uv0), n = vnormal(uv0, p, uPx);
         float z = -p.z, rad = clamp(z * .07, .25, 4.);
         vec2 sr = min(rad / (z * uTan) * .5, vec2(.15));
         float j = ign(gl_FragCoord.xy), rot = j * 6.283, occ = 0.;
         for (int i = 0; i < ${aoN}; i++) {
           float t = (float(i) + .5) / ${aoN}.; float a = rot + float(i) * 2.4;
-          vec3 s = vpos(vUv + vec2(cos(a), sin(a)) * sr * t) - p; float l = length(s);
+          vec3 s = vpos(snap(uv0 + vec2(cos(a), sin(a)) * sr * t, uPx)) - p; float l = length(s);
           occ += max(dot(n, s) / max(l, 1e-4) - .12, 0.) * (1. - smoothstep(rad * .5, rad * 1.6, l));
         }
         float ao = mix(sat(1. - occ / ${aoN}. * 2.6 * uK), 1., smoothstep(50., 120., z));
@@ -85,8 +87,11 @@ export class Post {
             float t = (float(i) + j) / ${csN}.;
             vec3 s = o + uL.xyz * len * (t + .04);
             if (s.z > -.05) break;
-            float dz = linZ(texture2D(tDepth, vuv(s)).x) + s.z;
-            if (dz > .01 + z * .003 && dz < len * .7) { cs = t * .5; break; }
+            vec2 su = vuv(s);
+            if (su.x < 0. || su.y < 0. || su.x > 1. || su.y > 1.) break;
+            vec3 hp = vpos(snap(su, uPx)); float dz = hp.z - s.z;
+            // an occluder must stand clear of the receiving plane, or grazing ground shades itself
+            if (dz > .015 + z * .004 && dz < len * .7 && dot(hp - p, n) > .02 + z * .006) { cs = t * .5; break; }
           }
           cs = mix(1., cs, uL.w * smoothstep(.05, .3, nl) * (1. - smoothstep(20., 40., z)));
         }

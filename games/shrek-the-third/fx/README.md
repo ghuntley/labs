@@ -40,7 +40,7 @@ Other options: `lightning` takes `from` and `height`; `fireworks` takes `height`
 | `fire_breath`, `magic_beam` | `to` or `dir`, `range` |
 | `spotlight` | Shines from `pos` to `to`, or down onto `pos`/`actor` from above (or from `from`). `radius`, `intensity`, `angle`, `beam`. |
 | `god_rays` | `count`, `height`, `radius`, `intensity`, `to` |
-| `fountain` | `height`, `jets`, `spread`, `floor` |
+| `fountain` | `height`, `jets`, `spread`, `floor` or `drop` below `pos`. `ring` (a radius) spills the jets over a rim. |
 | `waterfall` | Falls from `pos` to the ground or `to`. `width`, `yaw`, or a `size` box. |
 | `wake` | `width`, `speed`, `dir` |
 | `trail` | Follows a moving source. `width`, `life`, `variant: 'fairy' \| 'smoke'` |
