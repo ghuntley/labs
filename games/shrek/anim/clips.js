@@ -17,7 +17,7 @@ const wield = (b, k, x) => ({ b, k, g: 0.9, ...x });
 const toFace = (g = 0.2, x) => o([-0.3, 1, 0], [0, 0, -1], g, x);
 
 const hang = (p, s, sw = 0) => p.arm(s, 0.12 + p.g * 0.25, -0.93, 0.05 + sw, { g: 0.3 });
-const hips = (p, s, w = 1) => p.hip(s, 1.12, 0.2, 0.02, o([-0.3, -0.6, 0.7], [-1, -0.2, 0], 0.3, { e: [1, 0.1, -0.4], w }));
+const hips = (p, s, w = 1) => p.hip(s, 1.12 + p.g * 0.2, 0.2 + p.g * 0.12, 0, o([-0.3, -0.7, 0.5], [-1, -0.2, 0], 0.4, { e: [1, 0.2, -0.5], w }));
 const guard = (p, k = 0) => { p.mid('L', 0.55, -0.12 + k, 0.55, o([-0.2, 0.6, 1], [-1, 0, 0], 1)); p.mid('R', 0.6, -0.2 - k, 0.35, o([-0.2, 0.7, 1], [-1, 0, 0], 1)); };
 const ready = (p, k = 0) => { p.move(0, -0.1 + k * 0.02, 0).turn(0.1, -0.35).spine(0.15, 0.2).look(-0.15, 0.15); p.foot('L', 0.15, 0, 0.25); p.foot('R', 0.2, 0, -0.25, { y: 0.6 }); };
 const crouch = (p, k, fwd = 0) => { p.move(0, -0.4 * k, -0.12 * k + fwd).spine(0.6 * k).look(-0.4 * k); };
@@ -25,21 +25,22 @@ const plant = (p, wide = 0.05) => p.stand(wide + p.g * 0.1);
 
 // Lying on the back, head toward -Z.
 function lie(p, c, k = 1) {
-  const S_ = p.S, y = c.seat + S_.deep * 0.85 + 0.02 * S_.leg;
-  p.hipAt(0, 0, 0.1, y); p.orient(-PI / 2 * k + 0.02); p.still(1); p.look(0.15);
-  p.both(s => { p.leg(s, 0.08, -0.97, 0.02, { p: 0.5, y: 0.3 }); p.arm(s, 0.25 + p.g * 0.2, -0.9, -0.05, { g: 0.3 }); });
+  const S_ = p.S, y = c.seat + S_.rest, drop = clamp((S_.rest - S_.ankle) / S_.leg, 0, 0.4);
+  p.hipAt(0, 0, 0.1, y); p.orient(-PI / 2 * k + 0.02); p.still(1); p.look(0.15 + drop * 0.6);
+  // Heels and arms settle toward the floor on deep bodies.
+  p.both(s => { p.leg(s, 0.08, -0.97 + drop * 0.3, 0.02 - drop * 0.7, { p: 0.5, y: 0.3 }); p.arm(s, 0.25 + p.g * 0.2, -0.9, -0.05 - drop * 0.5, { g: 0.3 }); });
 }
 function lieFront(p, c) {
-  const S_ = p.S; p.hipAt(0, 0, -0.1, c.seat + S_.deep * 1.05); p.orient(PI / 2); p.still(1); p.look(-0.3, 1.1);
+  const S_ = p.S; p.hipAt(0, 0, -0.1, c.seat + S_.front * (S_.shape ? 0.85 : 1)); p.orient(PI / 2); p.still(1); p.look(-0.3, 1.1);
   p.both((s, d) => { p.leg(s, 0.12, -0.97, 0, { p: 1 }); p.arm(s, 0.6, 0.2 * d + 0.2, -0.05, { g: 0.3, e: [1, -0.5, 0] }); });
 }
 function sitGround(p, c, lean = -0.15) {
-  p.hipAt(0.13, 0, 0, c.seat); p.orient(lean); p.still(0.8); p.spine(0.25); p.look(-0.1);
+  p.hipAt(p.S.shape ? clamp(p.S.seatDrop / p.S.leg, 0.12, 0.32) : 0.13, 0, 0, c.seat); p.orient(lean); p.still(0.8); p.spine(0.25); p.look(-0.1);
   p.both(s => p.foot(s, 0.12, c.seat / p.S.leg, 0.62, { e: [0.4, 1, 0.3], p: -0.2 }));
 }
 // 0 standing, 0.5 sitting on the floor, 1 lying on the back.
 function recline(p, c, k) {
-  const a = sm(0, 0.5, k), b = sm(0.5, 1, k), S_ = p.S, low = c.seat + S_.deep * 0.85 + 0.02 * S_.leg;
+  const a = sm(0, 0.5, k), b = sm(0.5, 1, k), S_ = p.S, low = c.seat + S_.rest;
   const y = mix(S_.J[0].y + c.seat, low, a);
   p.hipAt(0, 0, mix(0, 0.1, a), y); p.orient(mix(mix(0, -0.2, a), -PI / 2 + 0.02, b)); p.still(1).spine(0.35 * a * (1 - b) + 0.2 * bump(k, 0, 0.5)).look(mix(-0.1, 0.15, b));
   p.both(s => {
@@ -48,8 +49,9 @@ function recline(p, c, k) {
   });
 }
 function kneel(p, c) {
-  p.hipAt(0.6, 0, 0); p.orient(0.05); p.spine(0.1);
-  p.foot('L', 0.08, 0, 0.42, { e: [0.2, 0.6, 1] }); p.foot('R', 0.05, 0.06, -0.5, { e: [0, -1, 0.3], p: 1.1 });
+  const k = p.S.thigh / p.S.leg + 0.1 + p.g * 0.08;
+  p.hipAt(k, 0, 0); p.orient(0.05); p.spine(0.1);
+  p.foot('L', 0.08, 0, 0.42, { e: [0.2, 0.6, 1] }); p.foot('R', 0.05, 0.06 + p.g * 0.06, -0.5, { e: [0, -1, 0.6], p: 1.1 });
 }
 function seated(p, c, h = c.seatH) { p.hipAt(0.1, 0, 0, h); p.orient(0); }
 function air(p, t, k = 1) { p.both((s, d) => { p.leg(s, 0.1, -0.85 + 0.08 * S(t * 3 + d) * k, 0.12 * d + 0.05, { p: 0.7 }); p.arm(s, 0.6, -0.5 + 0.1 * S(t * 3 + d), 0.1, { g: 0.2 }); }); }
@@ -80,7 +82,8 @@ export const DEFS = {
   carry_walk: { gait: true, pace: 1.2, keep: true, fn: p => { p.spine(-0.12); carryArms(p); } },
   balance: { gait: 'stroll', pace: 0.8, keep: true, fn: (p, u, t) => { const w = S(t * 2.3) * 0.6 + S(t * 3.7) * 0.4; p.turn(0, 0, w * 0.08).spine(0.1, 0, -w * 0.15).look(0.25); p.both((s, d) => p.arm(s, 0.95, 0.25 * w * d, 0.05, palmDown(0.1))); p.emote('worried', 0.6); } },
   hoisted: { nolook: true, air: true, fn: (p, u, t) => { p.hipAt(0.2, 0, 0); p.orient(-1.45, 0, 0.1 * S(t * 8)); p.still(1).spine(-0.2).look(0.3); flail(p, t); p.emote('fear', 1, 0.6); } },
-  carried: { nolook: true, fn: (p, u, t) => { p.hipAt(0.12, 0, 0); p.orient(1.3, PI); p.still(1).spine(1.0).look(-0.8); p.both((s, d) => { p.leg(s, 0.1, -0.25, 0.92 + 0.1 * S(t * 6 + d * 2), { p: 0.6, e: [0, -1, 0.3] }); p.arm(s, 0.2, 0.55 + 0.1 * S(t * 7 + d), 0.6, { g: 0.8 }); }); } },
+  // Draped over a shoulder: hips on the origin, legs down the carrier's front, head down their back.
+  carried: { nolook: true, air: true, fn: (p, u, t) => { p.hipAt(0.1, 0, 0.05, p.S.front * 0.6); p.orient(1.75, PI); p.still(1).spine(0.75).look(-0.7, 0.2 * S(t * 2)); p.both((s, d) => { p.leg(s, 0.1, -0.1, 0.95 + 0.08 * S(t * 6 + d * 2), { p: 0.6, e: [0, -1, 0.3] }); p.arm(s, 0.3, 0.8 + 0.08 * S(t * 7 + d), 0.35, { g: 0.8 }); }); } },
   fall: { src: c => (c.nimble ? 'airNinja' : 'air'), air: true },
   fly: { air: true, nolook: true, fn: (p, u, t) => { p.orient(1.25); p.still(1).spine(-0.3).look(-0.9); p.arm('R', 0.1, 0.98, 0.2, FIST); p.arm('L', 0.3, -0.9, -0.1, FIST); p.both((s, d) => p.leg(s, 0.08, -0.95, -0.05 + 0.06 * S(t * 5 + d), { p: 1 })); } },
   hover: { air: true, fn: (p, u, t) => { p.move(0, 0.05 * S(t * 2.5)); p.spine(-0.05); air(p, t); } },
@@ -90,7 +93,7 @@ export const DEFS = {
   swing: { air: true, nolook: true, fn: (p, u) => { const a = S(u * TAU); p.orient(-0.5 * a); p.spine(0.2 * -a); p.both(s => { p.arm(s, -0.25, 0.95, 0.15, { g: 1, e: [1, 0, 0] }); p.leg(s, 0.05, -0.8, 0.2 + 0.35 * a, { p: 0.6 }); }); } },
   climb: { air: true, nolook: true, fn: (p, u) => { const a = u * TAU; p.spine(0.1).look(-0.4); p.both((s, d) => { const k = S(a) * d; p.arm(s, 0.15, 0.55 + 0.35 * k, 0.45, o([0, 1, 0], [0, 0, 1], 0.8, { e: [0.8, -1, 0] })); p.leg(s, 0.15, -0.7 + 0.22 * k, 0.3, { e: [0.4, 0.3, 1], p: 0 }); }); } },
   slide: { src: 'slide', nolook: true },
-  ride: { seat: true, fn: (p, u, t, c) => { seated(p, c, c.mounted ? 0 : c.seatH); p.spine(0.15 + 0.03 * S(t * 4)); p.both(s => { p.leg(s, 0.45, -0.7, 0.25, { e: [1, 0.3, 0.6], p: 0 }); p.mid(s, 0.5, -0.6, 0.5, palmIn(1)); }); } },
+  ride: { seat: true, fn: (p, u, t, c) => { seated(p, c, c.mounted ? 0 : c.seatH); p.spine(0.15 + 0.03 * S(t * 4)); p.both(s => { if (c.broad) p.leg(s, 0.6, -0.2, 0.6, { e: [1, 0.8, 0.3], p: 0.2 }); else p.leg(s, 0.45, -0.7, 0.25, { e: [1, 0.3, 0.6], p: 0 }); p.mid(s, 0.5, -0.6, 0.5, palmIn(1)); }); } },
 
   jump: { src: c => (c.nimble ? 'jumpNinja' : 'jump'), air: true },
   land: { src: 'land', t: [0, 0.5] }, land_hard: { src: 'landNinja' },
@@ -103,7 +106,10 @@ export const DEFS = {
   // ------------------------------------------------------------ standing and sitting
   talk: { src: ['say', 'say2'], over: true, talk: true }, talk_big: { src: ['sayExcited', 'sayExcited2', 'host'], over: true, talk: true },
   listen: { src: 'listen', talk: true },
-  arms_crossed: { src: 'fold', over: true, talk: 'still' },
+  arms_crossed: { src: c => (c.g > 0.5 ? null : 'fold'), over: true, talk: 'still', fn: (p, u, t, c) => {
+    if (c.src) return; p.spine(-0.06).look(-0.05);
+    p.mid('L', -0.55, -0.3, 0.2, o([-1, 0.15, -0.3], [0, 0, -1], 0.5, { e: [0.8, -1, 0.4] })); p.mid('R', -0.55, -0.4, 0.12, o([-1, 0.1, -0.3], [0, 0.3, -1], 0.5, { e: [0.8, -1, 0.4] }));
+  } },
   hands_hips: { over: true, talk: 'still', fn: p => { p.spine(-0.08).look(-0.08); hips(p, 'L'); hips(p, 'R'); } },
   sit: { src: c => (c.g > 0.6 ? 'lounge' : 'sit'), seat: true, talk: 'sitSay' },
   sit_table: { src: 'table', seat: true, talk: 'tableSay' },

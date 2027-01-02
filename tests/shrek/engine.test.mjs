@@ -79,3 +79,24 @@ test('saves round-trip and stay small', () => {
   d = Save.complete(d, 3, 2, 900, {}, 27); assert.ok(Save.valid(d)); assert.equal(d.ch, 4); assert.equal(Save.cleared(d), 1);
   assert.ok(!Save.valid({ ...d, extra: 1 }));
 });
+test('barks keep their distance and give way to the story', async () => {
+  const g = await manual(g => { g.hero('shrek', [0, 0, 0]); return forever(g); });
+  const ev = []; g.tap = e => /^line/.test(e.type) && ev.push(e.type);
+  const L = g.bark(g.player, 'shrek_hit'); assert.ok(L && g.player.line === L && L.chapter === 'barks');
+  assert.equal(g.bark(g.player, 'shrek_hit'), null);
+  await g.advance(Math.ceil((L.dur + 0.1) * 60)); assert.equal(g.player.line, null);
+  assert.equal(g.bark(g.player, 'shrek_hit'), null);
+  await g.advance(Math.ceil(TUNE.barkGapSec * 60));
+  const M = g.bark(g.player, 'shrek_hit'); assert.ok(M && M.id !== L.id);
+  g.say({ id: 'x.1', who: 'shrek', text: 'Enough of that.' });
+  assert.equal(g.barking, null); assert.equal(g.player.line, g.line); assert.equal(g.bark(g.player, 'shrek_win', 1, true), null);
+  assert.deepEqual(ev, ['line', 'lineEnd', 'line', 'lineEnd', 'line']);
+});
+test('a well-timed dodge pays, and one blow cannot flatten a healthy hero', async () => {
+  const g = await manual(g => { g.hero('shrek', [0, 0, 0], { kit: 'ogre' }); return g.brawl({ foes: [{ type: 'dummy', at: [0, 0, 2] }] }); });
+  await g.advance(2); const p = g.player, f = g.sys.fighters[0];
+  g.input.press('dodge'); await g.advance(3);
+  assert.equal(g.sys.hurt(p, 10, f), 0); assert.ok(g.sys.spirit > 0.1);
+  await g.advance(90); g.sys.hurt(p, 500, f); assert.ok(p.up && p.hp <= 1.01);
+  await g.advance(60); g.sys.hurt(p, 500, f); assert.ok(!p.up);
+});

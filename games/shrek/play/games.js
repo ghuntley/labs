@@ -24,7 +24,7 @@ export function makeGames(g, sys) {
           while (n < need) { const k = await g.pick(map, { text: o.text, hint: o.hint }); const it = map[k]; delete map[k]; await it.do(); } }
         else {
           g.unskip(); g.goal(o.text || '', null, o);
-          await g.job(() => { for (const it of [...left]) if (n < need && g.near(it.at, o.r ?? 1.3)) got(it); g.ui.marks = o.marks === false ? [] : left.map(it => ({ at: it.at })); return n >= need; },
+          await g.job(() => { for (const it of [...left]) if (n < need && g.near(it.at, o.r ?? 1.3 * clamp(g.player?.pace || 1, 0.4, 3))) got(it); g.ui.marks = o.marks === false ? [] : left.map(it => ({ at: it.at })); return n >= need; },
             { kind: 'collect', bot: (i, j) => { const it = [...left].sort((a, b) => g.player.distTo(a.at) - g.player.distTo(b.at))[0]; if (it) g.botGo(it.at, j); }, end: () => { g.ui.marks = []; } });
         }
       } finally { stopT?.(); for (const it of left) if (it.prop) g.removeProp(it.prop); g.counter(null); g.ui.goal = ''; }

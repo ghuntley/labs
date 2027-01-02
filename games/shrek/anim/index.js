@@ -7,6 +7,7 @@ import { BONES, B, UPPER, LEGS, KEEP, ARM, LEG, Pose, Skeleton, decode, sample, 
 import { Poser, clamp, sm, mix } from './poser.js';
 import { DEFS, ALIAS, SWAP, SPARE } from './clips.js';
 import { CLIP_INFO } from './info.js';
+import { measureShape } from './shape.js';
 
 export { decode };
 
@@ -88,6 +89,7 @@ class Puppet {
     this.lib = lib; this.fig = fig; this.R = R;
     const I = a.info || fig.info || {};
     this.S = new Skeleton(measure(fig), { girth: fig.girth, body: fig.body, info: I });
+    try { this.S.fit(measureShape(fig, this.S, fig.def?.model ? `${fig.def.model}|${fig.meshes?.length}` : null)); } catch (e) { console.warn('anim: shape', e); }
     this.bones = BONES.map(n => fig.bones[n] || null);
     this.fingers = ['L', 'R'].map(s => FINGERS.map(f => [1, 2, 3].map(i => fig.bones[f + i + s]).filter(Boolean)));
     this.style = fig.style || (I.build === 'ogre' || I.build === 'big' ? 'ogre' : I.build === 'f' ? 'f' : /short|round|tiny|child/.test(I.build) ? 'short' : 'm');
@@ -115,7 +117,15 @@ class Puppet {
     if (Array.isArray(s)) s = s[(n + Math.floor(this.seed * 7)) % s.length];
     return s ? this.clip(s) || this.lib.clips[s.replace(/2$/, '')] || null : null;
   }
-  take(c, t, P) { return this.S.adapt(sample(this.lib, c, t, P, this.S)); }
+  take(c, t, P) {
+    const S = this.S; S.adapt(sample(this.lib, c, t, P, S));
+    if (S.chibi > 0) {
+      // Big heads keep their faces up: soften the forward bow of captured motion.
+      S.fk(P, 0, 6); v1.set(0, 0, 1).applyQuaternion(S.W[B.head]); const up = v2.set(0, 1, 0).applyQuaternion(S.W[0]).y;
+      if (up > 0.7 && v1.y < -0.1) { const k = (Math.asin(Math.min(1, -v1.y)) - 0.1) * 0.7 * S.chibi; P.add(B.neck, -k * 0.4); P.add(B.head, -k * 0.6); }
+    }
+    return P;
+  }
 
   // Evaluate a definition into P. u: 0..1 for one-shots, t: seconds.
   evalDef(d, meta, P, t, u, n, under, loop) {
@@ -134,7 +144,7 @@ class Puppet {
         const natural = (src.l ? 0.65 : 0.59) * this.S.unit;
         P.h.y += (c.seatH + 0.1 * this.S.leg - natural) * k;
       }
-      if (d.lie && this.S.girth > 0.3) P.h.y += this.S.deep * 0.5 * this.S.girth;
+      if (d.lie && this.S.girth > 0.3 && !this.S.shape) P.h.y += this.S.deep * 0.5 * this.S.girth;
     } else if (d.keep && under) P.copy(under);
     else { this.take(this.lib.clips[this.idle], this.t, P); if (!d.keep) { P.h.x = this.S.J[0].x; P.h.z = this.S.J[0].z; } }
     if (d.fn) {
@@ -191,7 +201,7 @@ class Puppet {
     // --- read the actor
     const held = a.held || {}; c.held = held.handR || held.handL || null;
     const gR = gripOf(held.handR, ctx.held?.handR?.obj), gL = gripOf(held.handL, ctx.held?.handL?.obj); c.grip = gR || gL;
-    c.mounted = !!a.mount; c.seat = (a.data?.seat ?? 0) / scale;
+    c.mounted = !!a.mount; c.broad = (a.mount?.on?.h || 0) > 4; c.seat = (a.data?.seat ?? 0) / scale;
     c.seatH = a.data?.seat !== undefined ? a.data.seat / scale : c.mounted ? 0 : 0.55 * S.leg;
     let stance = a.stance || 'idle'; if (a.sneaking && (stance === 'idle' || stance === 'walk')) stance = 'sneak';
     if (a.mount && stance === 'idle') stance = a.mount.socket === 'shoulder' || a.mount.socket === 'back' ? 'carried' : a.mount.socket === 'mouth' || a.mount.socket?.startsWith('hand') ? 'dangle' : a.mount.on?.info?.rig === 'own' ? 'ride' : 'carried';
@@ -224,7 +234,7 @@ class Puppet {
       if (this.talkW < 0.3 || k !== this.talkClip && this.talkW < 0.6) { this.talkClip = k; this.talkT = this.rand() * 6; }
       this.talkAmp = 0.55 + 0.45 * (L.power ?? 0.6); if (L.mood === 'whisper' || L.mood === 'deadpan') this.talkAmp *= 0.6;
     }
-    this.line = L; this.talkHold = L ? 0.5 : this.talkHold - dt; this.talkAmp ??= 0.8;
+    this.line = L; this.talkHold = L && !L.bark ? 0.5 : this.talkHold - dt; this.talkAmp ??= 0.8;
     const talking = this.talkHold > 0 && !a.data?.still;
     this.talkW = ease(this.talkW, talking ? 1 : 0, talking ? FEEL.talkInRate : FEEL.talkOutRate); this.talkT += dt;
 
@@ -345,6 +355,11 @@ class Puppet {
     else if (gp && ctx.g?.line && ctx.g.line.by && ctx.g.line.by === a.gaze && !nolook) { const n = Math.max(0, Math.sin(this.t * 0.9 + this.seed * 9) - 0.8) * 5; O.add(B.head, 0.12 * n * Math.max(0, Math.sin(this.t * 9))); }
 
     S.fk(O);
+    // Bulky bodies rest on the floor, not in it.
+    if (S.shape && !d.air && !a.mount && a.mode !== 'fly' && stance !== 'sit_edge' && O.h.y < S.J[0].y * 0.8 + c.seat) {
+      const sink = (lying ? c.seat : 0) - S.arm * 0.04 - S.lowest();
+      if (sink > 0) { O.h.y += sink; S.fk(O); }
+    }
     // gaze
     let ly = 0, lp = 0, lw = 0;
     if (c.gaze && !nolook && !lying) {

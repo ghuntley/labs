@@ -6,7 +6,7 @@ const words = s => s.trim().split(/\s+/);
 // ------------------------------------------------------------------ characters
 // id: { name, h (standing height, m), r (body radius, m), eye [up, forward] (m), rig, by (owner), looks: [costumes], first is default }
 // rig 'biped' uses engine/rig.js and anim/. rig 'own' is animated by the figure itself.
-const C = (name, h, by, looks, o = {}) => ({ name, h, r: o.r ?? Math.min(0.6, Math.max(0.08, h * 0.17)), eye: o.eye ?? [h * 0.92, h * 0.05], head: o.head ?? h * 0.14, rig: o.rig ?? 'biped', by, looks: words(looks), build: o.build ?? 'm', seat: o.seat });
+const C = (name, h, by, looks, o = {}) => ({ name, h, r: o.r ?? Math.min(0.6, Math.max(0.08, h * 0.17)), eye: o.eye ?? [h * 0.92, h * 0.05], head: o.head ?? h * 0.14, rig: o.rig ?? 'biped', by, looks: words(looks), build: o.build ?? 'm', seat: o.seat, neck: o.neck, seats: o.seats });
 
 export const CAST = {
   // heroes
@@ -15,7 +15,9 @@ export const CAST = {
   farquaad: C('Lord Farquaad', 1.12, 'heroes', 'royal groom crowned nightshirt', { r: 0.25, eye: [0.93, 0.1], head: 0.3, build: 'short' }),
   // beasts
   donkey: C('Donkey', 1.45, 'beasts', 'plain party', { r: 0.4, eye: [1.25, 0.55], head: 0.4, rig: 'own', build: 'quad', seat: [0.95, -0.05] }),
-  dragon: C('Dragon', 9, 'beasts', 'plain chained party', { r: 3.5, eye: [8, 7], head: 3, rig: 'own', build: 'dragon', seat: [5.2, 0.5] }),
+  dragon: C('Dragon', 9, 'beasts', 'plain chained party', { r: 3.5, eye: [8, 7], head: 3, rig: 'own', build: 'dragon', seat: [5, 0.9], seats: { seat2: [4.8, -1], mouth: [7.3, 9.1] },
+    // Mirrors beasts/dragon.js so the camera knows where her head goes: [up, forward] of the neck base and skull.
+    neck: { base: [4.3, 2.3], skull: [7.8, 5.8], len: 5.1, face: [0.3, 1.2], close: 14, gap: 5, low: 1.8 } }),
   horse: C('Horse', 2.0, 'beasts', 'white brown', { r: 0.6, eye: [1.9, 1.0], head: 0.5, rig: 'own', build: 'quad', seat: [1.55, 0] }),
   // folk: the people of the kingdom
   hood: C('Monsieur Hood', 1.85, 'folk', 'green'),

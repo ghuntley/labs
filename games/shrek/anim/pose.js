@@ -97,6 +97,7 @@ export class Skeleton {
     const g = this.girth, k = this.torso / 0.59;
     this.wide = body.belly?.[0] ?? Math.max(this.shoulder * (0.85 + 0.35 * g), (0.15 + 0.2 * g) * k);
     this.deep = body.belly?.[1] ?? (0.11 + 0.2 * g) * k;
+    this.front = this.deep * (1 + 0.25 * g); this.back = this.deep * (1 - 0.25 * g); this.seatDrop = 0.12 * this.leg; this.armR = 0.08 * this.arm;
     this.headR = body.head ?? (info.head ? info.head / 2 : 0.125 * k);
     this.mouth = body.mouth ? new THREE.Vector3(...body.mouth) : new THREE.Vector3(0, this.headR * 0.1, this.headR * 0.85);
     this.headC = new THREE.Vector3(0, Math.max(this.headR * 0.55, this.mouth.y + this.headR * 0.45), this.mouth.z - this.headR * 0.85);
@@ -108,12 +109,39 @@ export class Skeleton {
       if (dir.angleTo(can) > 0.06) this.fix[i] = Q().setFromUnitVectors(dir, can);
     }
     this.fixed = this.fix.some(Boolean);
+    this.eye = joints.eyeL ? new THREE.Vector3(0, joints.eyeL[1] - J('head').y, joints.eyeL[2] - J('head').z) : new THREE.Vector3(0, this.headR * 0.7, this.headR * 0.65);
+    if (joints.eyeL && body.head) this.headC.set(0, this.eye.y - this.headR * 0.05, this.eye.z - this.headR * 0.7);
+    // 0 for human proportions, 1 for a big head on short arms.
+    this.chibi = Math.min(1, Math.max(0, (this.headR / this.arm - 0.36) / 0.1));
+    this.rest = this.back * 0.9;   // hip height above the floor when lying on the back
     this.limb = {};
     for (const [s, d] of [['L', 1], ['R', -1]]) {
       const [, a, f, h] = ARM[s], [t, n, ft] = LEG[s];
       this.limb['arm' + s] = { a, b: f, c: h, l1: this.O[f].length(), l2: this.O[h].length(), d1: this.O[f].clone().normalize(), d2: this.O[h].clone().normalize(), hinge: new THREE.Vector3(0, -d, 0) };
       this.limb['leg' + s] = { a: t, b: n, c: ft, l1: this.O[n].length(), l2: this.O[ft].length(), d1: this.O[n].clone().normalize(), d2: this.O[ft].clone().normalize(), hinge: X.clone() };
     }
+  }
+  // Adopt bulk measured from the mesh (see shape.js).
+  fit(M) {
+    if (!M) return this;
+    this.shape = M; this.wide = M.wide; this.front = M.front; this.back = M.back; this.deep = (M.front + M.back) / 2; this.seatDrop = M.seat; this.armR = M.arm;
+    this.rest = M.back * 0.92;
+    return this;
+  }
+  // [halfWidth, front, back] of the trunk at bind height y, depths from the hips' axis.
+  row(y) {
+    const M = this.shape; if (!M) return [this.wide, this.front, -this.back];
+    const n = M.rows.length, f = Math.min(n - 1, Math.max(0, (y - M.y0) / (M.y1 - M.y0) * n - 0.5)), i = Math.min(n - 2, Math.floor(f)), t = f - i, a = M.rows[i], b = M.rows[i + 1];
+    return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+  }
+  // Lowest point of the trunk and skull in the current pose.
+  lowest() {
+    let lo = Infinity;
+    for (const i of [0, B.chest, B.chest2]) {
+      const y = this.J[i].y, [w, f, b] = this.row(y), dz = this.J[0].z - this.J[i].z;
+      for (const [x, z] of [[0, f], [0, b], [w * 0.8, (f + b) / 2], [-w * 0.8, (f + b) / 2]]) lo = Math.min(lo, this.point(ve, i, x, 0, z + dz).y);
+    }
+    return Math.min(lo, this.point(ve, B.head, 0, this.headC.y, this.headC.z).y - this.headR * 0.85);
   }
   // Bring library rotations onto this body.
   adapt(P) {
@@ -177,6 +205,14 @@ export class Skeleton {
   // Push a point out of the torso. Returns true when moved.
   clear(p, pad = 0) {
     const i = B.chest; ve.subVectors(p, this.P[i]).applyQuaternion(qb.copy(this.W[i]).invert());
+    if (this.shape) {
+      const y = ve.y + this.J[i].y; if (y > this.J[B.armL].y - this.arm * 0.12 || y < this.shape.y0) return false;
+      const [w, f, b] = this.row(y), rx = w + pad, rz = (f - b) / 2 + pad, cz = (f + b) / 2 + this.J[0].z - this.J[i].z;
+      const x = ve.x / rx, z = (ve.z - cz) / rz, r = Math.hypot(x, z);
+      if (r >= 1 || r < 1e-4) return false;
+      ve.x = x / r * rx; ve.z = z / r * rz + cz;
+      p.copy(ve.applyQuaternion(this.W[i]).add(this.P[i])); return true;
+    }
     const top = (this.J[B.armL].y - this.J[i].y) * 0.8, bot = this.J[0].y - this.J[i].y - this.leg * 0.25;
     if (ve.y > top || ve.y < bot) return false;
     const mid = (top + bot) / 2, half = (top - bot) / 2, taper = Math.sqrt(Math.max(0.15, 1 - ((ve.y - mid) / (half * 1.15)) ** 2));

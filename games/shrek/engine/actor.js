@@ -1,12 +1,15 @@
 // One character in the simulation. The view draws whatever these fields say.
 import { castInfo, CLIPS } from './vocab.js';
 import { TUNE } from './tune.js';
-import { clamp, flat, dist, heading, turn, toward, follow, offset, ahead, angle } from './math.js';
+import { EYES } from '../anim/eyes.js';
+import { clamp, flat, dist, heading, turn, toward, follow, offset, ahead, angle, sub, unit, along, mix3, length } from './math.js';
 
 let serial = 0;
 export const clipInfo = (name, extra) => extra?.[name] || CLIPS[name] || { dur: 1, loop: false, hold: false, upper: false, hit: 0.45, unknown: true };
 // Bigger bodies cover more ground; tiny ones scurry.
 export const pace = h => clamp(Math.pow(h / 1.8, 0.6), 0.35, 4);
+
+const SEATED = new Set(['sit', 'sit_table', 'ride', 'sit_down']), LOW = new Set(['sit_ground', 'sit_edge', 'bathe', 'lounge', 'lie', 'lie_front', 'sleep', 'stargaze', 'lie_down']);
 
 export class Actor {
   constructor(g, id, who, o = {}) {
@@ -28,10 +31,40 @@ export class Actor {
     this.rate = 1; this.mount = null; this.path = null; this.goal = null; this.facing = null; this.leader = null; this.brain = null;
     this.data = { ...(o.data || {}) }; this.gone = false; this.warps = 0;
   }
-  measure(info, o = {}) { this.info = info; this.h = o.h || info.h; this.r = info.r * (this.h / info.h); this.k = this.h / info.h; this.pace = pace(this.h); }
+  measure(info, o = {}) { this.info = info; this.eyes = EYES[`${info.id}:${info.costume}`] || EYES[info.id] || null; this.h = o.h || info.h; this.r = info.r * (this.h / info.h); this.k = this.h / info.h; this.pace = pace(this.h); }
   get eye() {
+    const e = this.restEye; return this.info.neck ? this.neckEye(e) : e;
+  }
+  // Where a long neck carries the head when it leans toward what it looks at.
+  neckEye(e) {
+    const N = this.info.neck, k = this.k * this.size, d = this.data, ht = d.head || d.headAt, fixed = ht && (Array.isArray(ht) ? ht : ht.eye || ht.pos);
+    const g = this.gaze instanceof Actor && this.gaze.info.neck ? this.gaze.restEye : this.gazePoint;
+    if (!g && !fixed) return e;
+    const base = offset(this.pos, this.yaw, 0, N.base[0] * k, N.base[1] * k);
+    let goal = [e[0] - Math.sin(this.yaw) * N.face[1] * k, e[1] - N.face[0] * k, e[2] - Math.cos(this.yaw) * N.face[1] * k];
+    if (fixed) goal = [...fixed];
+    else {
+      const to = sub(g, base), l = length(to); if (l >= N.close * 2.5 || l < 1e-3) return e;
+      let want = along(g, unit(to), -(d.gap ?? N.gap)); want[1] = Math.max(want[1], g[1] + 1.2);
+      const near = l < N.close; if (!near) want = mix3(want, goal, 0.6);
+      goal = mix3(goal, want, clamp((d.lean ?? (near ? 1 : 0.35)) * (near ? 0.85 : 0.5)) * (this.mode === 'fly' ? 0.3 : 1));
+    }
+    if (this.mode !== 'fly') goal[1] = Math.max(goal[1], this.pos[1] + N.low * k);
+    const to = sub(goal, base), l = length(to) || 1; goal = along(base, unit(to), clamp(l, N.len * 0.35 * k, N.len * 0.97 * k));
+    const dir = unit(g ? sub(g, goal) : [to[0], to[1] * 0.3, to[2]]);
+    const p = along(goal, dir, N.face[1] * k); p[1] += N.face[0] * k; return p;
+  }
+  get restEye() {
     const [up, fwd] = this.info.eye, s = this.stance, k = this.k * this.size, seat = this.data.seat;
     let y = up * k, f = fwd * k;
+    const M = this.eyes;
+    if (M) {
+      const held = this.act?.hold && this.act.t > this.act.dur * 0.6 && M[this.act.clip] ? this.act.clip : null;
+      let p = held || (this.sneaking && s === 'idle' ? 'sneak' : s); if (this.mount && p === 'idle' && this.info.rig === 'biped') p = 'ride';
+      const e = M[p] || M.idle; let base = 0;
+      if (M.chair !== undefined) { if (SEATED.has(p)) base = seat ?? (this.mount ? 0 : M.chair * k); else if (LOW.has(p)) base = seat ?? 0; }
+      return offset(this.pos, this.yaw, 0, base + e[0] * k, e[1] * k);
+    }
     if (this.info.rig === 'biped') {
       const u = this.h * this.size / 1.8;
       if (/^(lie|sleep|stargaze)/.test(s)) { y = (seat ?? 0) + 0.22 * u; f = (s === 'lie_front' ? 0.6 : -0.7) * u; }
@@ -63,7 +96,10 @@ export class Actor {
     const path = []; let from = this.pos;
     for (const p of pts) { path.push(...(direct ? [[...p.pos]] : this.g.world.route(from, p.pos, this.r))); from = p.pos; }
     const speed = o.speed || (o.run ? TUNE.runMps : TUNE.walkMps) * this.pace;
-    return this.g.later(done => { this.path = path; this.goal = { speed, near: o.near ?? 0.12 * Math.max(0.3, this.pace), yaw: o.yaw ?? pts.at(-1).yaw, done, direct, t: 0, max: o.max || 90 }; });
+    // Straight lines on foot still follow the ground unless the goal floats above it.
+    const end = path.at(-1), under = direct && this.mode === 'walk' ? this.g.world.ground(end[0], end[1], end[2], 0.5) : null;
+    const glide = direct && (this.mode !== 'walk' || o.glide || (o.glide !== false && !this.g.world.terrain && (!under || Math.abs(under.y - end[1]) > 0.6)));
+    return this.g.later(done => { this.path = path; this.goal = { speed, near: o.near ?? 0.12 * Math.max(0.3, this.pace), yaw: o.yaw ?? pts.at(-1).yaw, done, direct: glide, t: 0, max: o.max || 90 }; });
   }
   walk(t, o) { return this.go(t, o); }
   run(t, o = {}) { return this.go(t, { ...o, run: true }); }
@@ -86,11 +122,11 @@ export class Actor {
   attach(carrier, o = {}) {
     if (!carrier) { if (this.mount) { this.mode = this.mount.mode; this.mount = null; this.pitch = this.roll = 0; } return this; }
     const c = this.g.actor(carrier); this.stop(); this.leader = null;
-    const seat = c.info.seat || [c.h * 0.8, 0];
+    const seat = c.info.seats?.[o.socket] || c.info.seat || [c.h * 0.8, 0];
     this.mount = { on: c, at: o.at || [0, seat[0] * c.k, seat[1] * c.k], yaw: o.yaw || 0, socket: o.socket || 'seat', snap: !o.at || !!o.socket, mode: this.mount?.mode || this.mode };
     this.mode = 'fixed'; if (o.pose) this.pose(o.pose); this.ride(); return this;
   }
-  ride() { const m = this.mount; this.pos = m.on.at(...m.at); this.yaw = m.on.yaw + m.yaw; this.speed = 0; }
+  ride() { const m = this.mount; this.pos = m.socket === 'mouth' && m.on.info.neck && m.snap ? m.on.eye : m.on.at(...m.at); this.yaw = m.on.yaw + m.yaw; this.speed = 0; }
   // Play a clip once. { rate, dur, hold, upper, loop, fade }
   play(clip, o = {}) {
     const m = this.g.clip(clip); this.act?.done?.(false);
