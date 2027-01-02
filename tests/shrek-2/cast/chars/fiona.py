@@ -7,6 +7,7 @@ from wardrobe import *
 from costume import *
 from gowns import *
 import hairdos as hd
+import heads, grooms, groom
 
 OG = '#98a23a'
 AUBURN = '#5e2410'
@@ -221,49 +222,39 @@ def nightgown(o):
 
 # ====================================================================== human
 SKIN = '#d8a086'
-HAIR, HAIR2 = '#6a2a12', '#9a4822'
-LINE = hd.soft_line(38, 28, 0, -45)
-HEAD = dict(W=0.074, crown=0.104, chin=-0.106, sq=2.15, jsq=2.1, cheekw=1.05, jaw=0.86, chinw=0.42, jawy=-0.078, taper=0.78,
-            chinz=0.005, chinr=1.05, neck=0.045,
-            ex=0.034, er=0.0185, brow=0.7, browy=0.024, cheek=1.6, cheeky=-0.030, cheekx=0.60, hollow=0.2,
-            ny=-0.040, nz=0.021, nw=0.017, ntip=0.0108, nbridge=0.008, nroot=0.004, nup=0.0025, nbump=-0.001,
-            my=-0.066, mw=0.028, muzzle=1.2, fold=0.15,
-            eye=dict(up=22, lo=18, tilt=5),
-            mouth=dict(lip_u=0.0078, lip_l=0.0105, full_u=0.0036, full_l=0.0046, curve=0.0012, bow=0.2))
+HAIR, HAIR2 = '#5a2818', '#7c3c22'
+LINE = hd.soft_line(40, 32, 4, -45)
+HEAD = heads.maiden.p
 
 
-def face(sk, o, k):
-    return human(HEAD, sk, o, k, SKIN, True, skin=dict(lip='#b4605a', lipA=0.7), brows=dict(col='#6a2e14', w=0.0026), ears=0,
-                 paints=[lambda fp: freckles(fp, '#a05a38', 0.45)], hairline_=(LINE, '#5a2a14'))
-
-
-def curtains(fp, s=1.0, line=LINE, drop=-0.095, gather=-0.062, open_=58):
-    """Fiona's full, centre-parted hair framing her face before it gathers into a braid."""
-    w0 = fp.I['W']
-    def build(c, W):
-        c.loft([(-0.13, w0 - 0.01, 0.08, 0.09, -0.03), (-0.09, w0 + 0.026 * s, 0.10, 0.10, -0.02), (-0.05, w0 + 0.046 * s, 0.11, 0.112, -0.015),
-                (-0.005, w0 + 0.044 * s, 0.11, 0.116, -0.015), (0.045, w0 + 0.030 * s, 0.095, 0.108, -0.015), (0.09, 0.06, 0.07, 0.07, -0.02)], k=0.035)
-        c.ell((0.036, 0.084, 0.050), (0.054, 0.042, 0.064), rot=(-8, 20, -20), k=0.04, sym=True)
-        c.ell((0, 0.088, 0.02), (0.06, 0.036, 0.08), k=0.04)
-    W, root, ps = hd.framed(fp, build, line, vol=0.016, open_=open_, drop=drop, gather=gather, pull=1.0)
-    return W, root
+def face(sk, o, k): return heads.maiden_face(sk, o, k, SKIN, LINE)
 
 
 def preview(sk, o, k):
-    fp = face(sk, o, k); W, r = curtains(fp); fp.add(W.mesh(), hd.wig_mat(HAIR, HAIR2, skin=SKIN)); fp.fs = 0.33; return fp
+    fp = face(sk, o, k); m, C, r = grooms.maiden(fp, LINE, HAIR, HAIR2); fp.fs = 0.34; return groom.on_face(fp, m, C, HAIR, HAIR2)
 
 
-EYES = dict(preview=dict(iris='#3e6a98', iris2='#7a98a8', size=0.6))
+def preview_ball(sk, o, k):
+    fp = face(sk, o, k); m, C, r = grooms.maiden_ball(fp, LINE, HAIR, HAIR2); fp.fs = 0.36; return groom.on_face(fp, m, C, HAIR, HAIR2)
+
+
+EYES = dict(preview=dict(iris='#2f5f7c', iris2='#6a90a0', size=0.62, pupil=0.34, sclera='#e2dad0'))
 
 
 BODY = dict(H=1.68, head=0.262, hair=0.035, neck=0.078, sh=0.16, chest=(0.132, 0.098, 0.088), waist=(0.102, 0.078, 0.074), hip=(0.162, 0.098, 0.11), bust=0.066)
 
 
 def human_hair(lk):
-    W, r = curtains(c.fp)
-    c.hairmesh = W.mesh()
-    wear_hair(c, lk, W, HAIR, HAIR2, (0.0, -0.10, 'hair', 2.2))
-    plait(c, lk, r + A(0, 0, -0.005), 0.40, 0.031, HAIR, HAIR2, ties=((3, 1.05, 0.034), (20, 0.62, 0.022)), tiemat=metal('#b8bcc4', 0.35), gap=0.018)
+    m, C, r = grooms.maiden(c.fp, LINE, HAIR, HAIR2)
+    groom.wear(c, lk, m, C, HAIR, HAIR2, (0.0, -0.10, 'hair', 2.0))
+    path = drape_path(c, r + A(0, 0.012, 0.004), (0, -1, -0.7), 0.40, 0.02, stiff=0.12)
+    T = groom.Cards(HAIR, HAIR2, seed=6, gloss=0.5); br = groom.plait_cards(T, path, 0.031)
+    groom.wear_tail(c, lk, path, br, T, HAIR, HAIR2, 'braid', 'braid', ties=[grooms.band_(path, 2, 0.029, 0.03), grooms.band_(path, 20, 0.019, 0.018, 0.004)], tiemat=fabric('#1e4a34', 'velvet'))
+
+
+def ball_hair(lk):
+    m, C, r = grooms.maiden_ball(c.fp, LINE, HAIR, HAIR2); c.hairmesh = m
+    groom.wear(c, lk, m, C, HAIR, HAIR2, (0.0, -0.08, 'hair', 2.4))
 
 
 def human_look(o):
@@ -286,7 +277,7 @@ def human_look(o):
 
 def ball(o):
     """Silver-white beaded ball gown with a tiara."""
-    c.use(o.lk, 'hair'); o.lk.H = 1.70
+    c.use(o.lk, 'ballhair'); o.lk.H = 1.70
     col, col2 = '#c8c6c4', '#e4e2e0'
     waist = o.vwaist(0.32, 0.03, 2)
     sh = lambda *ex: shimmer(col, col2, 0.7, 0.2, rough=0.45, amt=0.5, extra=[*ex])
@@ -302,8 +293,10 @@ def build_human(looks):
     global c
     c = lead('fiona', FEMALE, BODY, face, HEAD, SKIN, EYES['preview'], yoke=(0.62, 0.0, 0.66), pack='fiona_h')
     c.meta['body']['faceSize'] = 0.34
-    c.ready()
-    c.share('hair', human_hair)
+    c.meta['face'] = dict(rest=dict(smileL=0.08, smileR=0.05))
+    c.ready(size=1536)
+    if 'human' in looks: c.share('hair', human_hair)
+    if 'ball' in looks: c.share('ballhair', ball_hair)
     run(c, looks, dict(human=human_look, ball=ball))
 
 

@@ -3,8 +3,8 @@ import sys, os, math
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from costume import *
 from hair import *
-from styles import roll
 import hairdos as hd
+import heads, grooms, groom
 
 GREEN = '#86902a'
 
@@ -260,55 +260,20 @@ def hazmat(b, lk, fp, sk):
 
 # ====================================================================== human
 SKIN = '#c48a6a'
-HAIR, HAIR2 = '#3a2416', '#5c3a24'
-LINE = hairline(front=40, temple=37, side=10, back=-42, burn=10)
-HEAD = dict(W=0.080, crown=0.100, chin=-0.122, sq=2.5, jsq=2.8, cheekw=1.06, jaw=1.06, chinw=0.60, jawy=-0.094, taper=0.9,
-            chinz=0.012, chinr=1.2, chinh=1.3, cleft=1.1, neck=0.072, neckz=-0.004, neckk=0.035, jowl=0.5,
-            ex=0.036, er=0.0168, brow=1.7, browy=0.021, cheek=1.4, cheeky=-0.030, cheekx=0.62, hollow=0.2, bone=1.2,
-            ny=-0.042, nz=0.023, nw=0.025, ntip=0.015, nbridge=0.012, nroot=0.007, nwing=1.2, nbump=0.001,
-            my=-0.073, mw=0.036, muzzle=1.3, muzw=1.15, fold=0.8,
-            eye=dict(up=20, lo=17, thick=0.15, tilt=2),
-            mouth=dict(lip_u=0.0055, lip_l=0.0095, full_u=0.0025, full_l=0.0045, curve=0.002))
+HAIR, HAIR2 = '#33200f', '#4c301c'
+LINE = hairline(front=40, temple=37, side=12, back=-38, burn=8)
+HEAD = heads.handsome.p
 
 
-def face(sk, o, k):
-    return human(HEAD, sk, o, k, SKIN, skin=dict(stubble='#6a4a3a', stubbleA=0.12), brows=dict(w=0.0048, col='#3a2214', arch=0.003), ears=1.1, ear_out=22, hairline_=(LINE, '#3a2416'))
-
-
-def crop_(fp):
-    def build(c, W):
-        c.ell((0.0, 0.085, 0.045), (0.07, 0.035, 0.06), k=0.04)
-        c.ell((0, 0.07, -0.03), (0.075, 0.05, 0.08), k=0.04)
-    W, p = hd.tousled(fp, build, LINE, vol=0.012, n=80, w=0.014, th=0.005, wave=0.025, lift=0.007, keep=0.5, swirl=8)
-    # the forelock
-    r0 = W.surf(4, W.h_of(52), -0.004)
-    for i, dx in enumerate((-0.012, 0.0, 0.012)):
-        keys = [r0 + A(dx, 0, -0.02), r0 + A(dx + 0.004, 0.012, 0.02), r0 + A(dx * 1.2 + 0.012, -0.012, 0.045), r0 + A(dx * 0.8 + 0.022, -0.040 + i * 0.004, 0.040)]
-        P = clear(curve(keys, 10), [fp.h.clay], 0.006)
-        W.lock(P, norm(P - W.S.c), 0.012, 0.005, (0.7, 1.0, 0.15), 6, (0.4, 1.0))
-    return W
-
-
-def powdered(fp):
-    def build(c, W):
-        c.ell((0, 0.085, 0.0), (0.105, 0.075, 0.125), rot=(-12, 0, 0), k=0.04)
-        c.ell((0, 0.10, 0.05), (0.08, 0.06, 0.07), k=0.04)
-        c.ell((0.085, 0.03, -0.01), (0.035, 0.06, 0.07), k=0.03, sym=True)
-    W, r, _ = hd.swept(fp, build, hd.soft_line(40, 30, 12, -40), vol=0.02, target=(180, -22), plen=0.0, bow=0.0, ramp=6, n=14, w=0.02, th=0.004, clumps=14, amp=0.003, keep=0.8)
-    ex = []
-    for s in (1, -1):
-        for j, (y, x) in enumerate(((0.0, 0.108), (-0.035, 0.104))):
-            P = curve([(s * (x - 0.012), y, 0.045), (s * x, y, 0.0), (s * (x - 0.01), y, -0.05), (s * (x - 0.04), y, -0.09)], 12)
-            ex.append(roll(P, 0.021, (s, 0, 0), 6, j + s + 1))
-    return W, r, ex
+def face(sk, o, k): return heads.handsome_face(sk, o, k, SKIN, LINE)
 
 
 def preview(sk, o, k):
-    fp = face(sk, o, k); fp.add(crop_(fp).mesh(), hd.wig_mat(HAIR, HAIR2, skin=SKIN)); return fp
+    fp = face(sk, o, k); m, C = grooms.handsome(fp, LINE, HAIR, HAIR2); return groom.on_face(fp, m, C, HAIR, HAIR2)
 
 
 def preview_wig(sk, o, k):
-    fp = face(sk, o, k); W, r, ex = powdered(fp); fp.add(groom_merge([W.mesh(), *ex]), hd.wig_mat('#c8c8cc', '#e4e4e8')); fp.fs = 0.4; return fp
+    fp = face(sk, o, k); m, C, r = grooms.powdered(fp, '#b8b8c0', '#d8d8de'); fp.fs = 0.4; return groom.on_face(fp, m, C, '#b8b8c0', '#d8d8de')
 
 
 EYES = dict(preview=dict(iris='#5a2c16', iris2='#8a5426', size=0.6)); EYES['preview_wig'] = EYES['preview']
@@ -350,11 +315,12 @@ def baggy(o):
 
 def finery(o):
     """Ill-fitting borrowed finery and a powdered wig."""
-    W, r, ex = powdered(c.fp)
-    wear_hair(c, o.lk, W, '#c4c4ca', '#e6e6ea', extra=ex, skin=None, depth=0.2)
+    wc, wc2 = '#b4b4bc', '#d4d4da'
+    m, C, r = grooms.powdered(c.fp, wc, wc2)
+    groom.wear(c, o.lk, m, C, wc, wc2, shine=0.6)
     path = drape_path(c, r, (0, -0.3, -1), 0.16, 0.03)
-    tm, tc = hd.tail(path, 0.028, 10, taper=0.5)
-    hair_tail(c, o.lk, path, tm, tc, '#c4c4ca', '#e6e6ea', 'hair', 'queue', ties=[hd.tie(path, 4, 0.026)], tiemat=fabric('#a01820', 'silk'), segs=3)
+    T = groom.Cards(wc, wc2, seed=2, gloss=0.3, var=0.03); tm = groom.tail_cards(T, path, 0.028, 36, taper=0.5)
+    groom.wear_tail(c, o.lk, path, tm, T, wc, wc2, 'hair', 'queue', ties=[hd.tie(path, 4, 0.026)], tiemat=fabric('#a01820', 'silk'), segs=3)
     o.head(bow(r + A(0, 0.03, -0.03), (0, 0.2, -1), 0.06, 0.8), fabric('#a01820', 'silk'))
     red, gold, cream = '#8a1a1c', '#b08a30', '#d8ccb0'
     uv = body_uv(o.c)
@@ -374,9 +340,9 @@ def finery(o):
 def build_human(looks):
     global c
     c = lead('shrek', MALE, BODY, face, HEAD, SKIN, EYES['preview'], yoke=(0.70, 0.02, 0.85), pack='shrek_h', hand_kw=dict(fr=1.08))
-    c.meta['face'] = dict(rest=dict(smileL=0.12, smileR=0.12))
-    c.ready()
-    if any(l != 'human_wig' for l in looks): c.share('hair', lambda lk: wear_hair(c, lk, crop_(c.fp), HAIR, HAIR2))
+    c.meta['face'] = dict(rest=dict(smileL=0.14, smileR=0.08))
+    c.ready(size=1536)
+    if any(l != 'human_wig' for l in looks): c.share('hair', lambda lk: groom.wear(c, lk, *grooms.handsome(c.fp, LINE, HAIR, HAIR2), HAIR, HAIR2))
     run(c, looks, dict(human=noble_look, human_baggy=baggy, human_wig=finery))
 
 

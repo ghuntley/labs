@@ -11,18 +11,18 @@ import { align } from './solver/skel.js';
 import { CLIPS, carry } from './clips.mjs';
 
 const STYLE = { weight: 1, bounce: 1, sway: 1, swing: 1, stride: 1, cadence: 1, stoop: 0.03, chin: 0, energy: 1, wide: 0.03, out: 0 };
-const COMMON = 'idle idle2 crossed hips clasp look chat chat2 listen gossip walk walk2 run runcheer cheer cheer2 wave wave2 hooray gasp gasp2 gasp3 gasp4 dance dance2 dance3 dance4 dance5 dance6 panic panic2 clap clap2 clap3 bow'.split(' ');
+const COMMON = 'fidget fidget2 fidget3 chat3 walk3 uneasy fret laugh peer jump call shake cower sway idle idle2 crossed hips clasp look chat chat2 listen gossip walk walk2 run runcheer cheer cheer2 wave wave2 hooray gasp gasp2 gasp3 gasp4 dance dance2 dance3 dance4 dance5 dance6 panic panic2 clap clap2 clap3 bow'.split(' ');
 const HELD = 'idle idle2 look chat chat2 listen walk run runcheer cheer cheer2 wave hooray gasp gasp3 gasp4 dance dance3 dance6 panic clap clap3 bow'.split(' ');
-const WORK = 'idle idle2 look chat work work2 stir hammer inspect walk walk2 run cheer cheer2 wave gasp gasp2 gasp3 dance dance3 dance5 panic panic2 clap bow'.split(' ');
+const WORK = 'idle idle2 look chat work work2 stir ladle hammer inspect gauge walk walk2 run cheer cheer2 wave gasp gasp2 gasp3 dance dance3 dance5 panic panic2 clap bow'.split(' ');
 
 // Motion sets: a body, a manner and what is carried.
 export const SETS = {
-  man: { base: 'man', id: 'townsman', clips: [...COMMON, 'waltz', 'guard'] },
-  woman: { base: 'woman', id: 'townswoman', fem: true, out: 0.1, st: { sway: 1.3, swing: 0.8, stride: 0.85, wide: -0.02, stoop: 0 }, clips: [...COMMON.filter(n => n !== 'dance5'), 'swoon', 'waltz'] },
-  stout: { base: 'stout', id: 'lord', heavy: true, out: 0.04, st: { weight: 1.35, sway: 1.6, bounce: 0.9, wide: 0.08, out: 0.06 }, clips: COMMON.filter(n => !/dance5|clap3|gossip|cheer2|hooray/.test(n)) },
-  small: { base: 'small', id: 'elf', small: true, out: 0.12, st: { weight: 0.7, bounce: 1.5, sway: 1.4, cadence: 1.1, out: 0.12 }, clips: WORK },
-  kid: { base: 'small', id: 'kid', small: true, out: 0.06, st: { weight: 0.6, bounce: 1.6, sway: 1.3, cadence: 1.15, out: 0.06 }, clips: 'idle idle2 look chat walk run runcheer cheer cheer2 wave hooray gasp gasp2 gasp4 dance dance3 panic clap clap3 bow'.split(' ') },
-  dwarf: { base: 'dwarf', id: 'dwarf', small: true, heavy: true, out: 0.08, st: { weight: 1.1, bounce: 1.2, sway: 1.8, out: 0.1, wide: 0.08 }, clips: 'idle crossed hips chat walk run cheer cheer2 wave gasp gasp3 dance dance4 panic clap bow'.split(' ') },
+  man: { base: 'man', id: 'townsman', gait: 'man', alt: 'g_hero_walk', clips: [...COMMON, 'guard'] },
+  woman: { base: 'woman', id: 'townswoman', gait: 'woman', alt: 'g_lady_walk', fem: true, out: 0.1, st: { sway: 1.3, swing: 0.8, stride: 0.85, wide: -0.02, stoop: 0 }, clips: [...COMMON.filter(n => n !== 'dance5'), 'swoon'] },
+  stout: { base: 'stout', id: 'lord', gait: 'heavy', alt: 'g_king_walk', heavy: true, out: 0.04, st: { weight: 1.35, sway: 1.6, bounce: 0.9, wide: 0.08, out: 0.06 }, clips: COMMON.filter(n => !/dance5|clap3|gossip|cheer2|hooray|jump|peer|fret|call|fidget3/.test(n)) },
+  small: { base: 'small', id: 'elf', gait: 'small', small: true, out: 0.12, st: { weight: 0.7, bounce: 1.5, sway: 1.4, cadence: 1.1, out: 0.12 }, clips: WORK },
+  kid: { base: 'small', id: 'kid', gait: 'small', alt: 'g_skip', small: true, out: 0.06, st: { weight: 0.6, bounce: 1.6, sway: 1.3, cadence: 1.15, out: 0.06 }, clips: 'idle idle2 look chat fidget walk walk3 run runcheer cheer cheer2 jump wave hooray gasp gasp2 gasp4 dance dance3 panic clap clap3 bow'.split(' ') },
+  dwarf: { base: 'dwarf', id: 'dwarf', gait: 'heavy', small: true, heavy: true, out: 0.08, st: { weight: 1.1, bounce: 1.2, sway: 1.8, out: 0.1, wide: 0.08 }, clips: 'idle crossed hips chat walk run cheer cheer2 wave gasp gasp3 dance dance4 panic clap bow'.split(' ') },
 };
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Q = () => new THREE.Quaternion();
@@ -56,16 +56,19 @@ export function restOf(D) {
 }
 
 function bakeSet(name, S, holds = []) {
-  const D = baseOf(S.base), fig = figure(S.base, S.id), B = new Body(fig), P = new Pose(B), J = B.S.j;
-  const st = { ...STYLE, ...(S.st || {}) }, rest = restOf(D);
+  const D = baseOf(S.base), fig = figure(S.base, S.id); if (S.fem) fig.motion = { gown: true };
+  const B = new Body(fig), P = new Pose(B), J = B.S.j;
+  const st = { ...STYLE, gait: S.gait, ...(S.st || {}) }, rest = restOf(D);
   const frames = [], clips = {};
   const list = [...S.clips.map(n => [n, n, null]), ...holds.flatMap(([h, names]) => (names || HELD).map(n => [`${n}@${h}`, n, h]))];
   for (const [key, n, hold] of list) {
     const K = CLIPS[n]; if (!K) throw new Error('no clip ' + n);
-    const c = { fem: !!S.fem, heavy: !!S.heavy, small: !!S.small, out: S.out || 0, stoop: st.stoop, B, hold };
+    const c = { fem: !!S.fem, heavy: !!S.heavy, small: !!S.small, out: S.out || 0, stoop: st.stoop, B, hold, dur: K.dur };
     let dur = K.dur, speed = 0, gait = null, g = null;
     if (K.gait) {
       g = GAITS[K.gait] || (K.gait === 'run' ? { run: 1 } : {});
+      if (K.alt && S.alt) g = { clip: S.alt, only: 'walk' };
+      if (hold === 'load' && K.mode === 'walk') g = GAITS.carry;
       gait = new Gait(B, st); speed = K.speed * Math.max(B.leg, B.H * 0.4) * (S.small && K.gait !== 'walk' && K.gait !== 'strut' ? 0.9 : 1);
       gait.advance(0, speed, g); dur = gait.cycle; speed = gait.sweep / (gait.duty * gait.cycle);
     }
@@ -109,9 +112,9 @@ function record(B, J, P, rest, c, K) {
     } else if (n.startsWith('prop')) {
       const k = n.endsWith('l') ? 0 : 1, hq = W[p], w = Q();
       const dir = B.edgeW[k] > 0.3 ? tv.copy(B.edge[k]) : tv.set(0, 0, 1).applyQuaternion(hq);
-      if (c.hold === 'cup' || c.hold === 'basket' || c.hold === 'tray' || c.hold === 'load' || c.hold === 'book') {
+      if (c.hold === 'cup' || c.hold === 'basket' || c.hold === 'tray' || c.hold === 'load') {
         if (c.hold === 'cup' && B.edgeW[k] > 0.3) align(w, Y, Z, dir, Z); else w.identity();
-      } else if (B.edgeW[k] > 0.3 || (K.name === 'hammer' || K.name === 'stir')) {
+      } else if (B.edgeW[k] > 0.3 || (K.name === 'hammer' || K.name === 'stir' || K.name === 'ladle')) {
         tv2.set(0, 0, 1); if (Math.abs(dir.z) > 0.9) tv2.set(0, dir.z > 0 ? -1 : 1, 0);
         align(w, Y, Z, dir, tv2);
       } else align(w, Y, Z, dir, tv2.set(k ? -1 : 1, 0, 0).applyQuaternion(hq));
@@ -155,14 +158,15 @@ function secondary(rec, dur, rest, speed) {
 
 // Held variants baked per set.
 const HOLDS = {
-  man: [['pole', 'idle guard look walk run cheer cheer2 gasp gasp3 dance panic clap bow'.split(' ')], ['flag', 'idle idle2 look chat walk run runcheer cheer cheer2 wave gasp gasp3 dance dance3 panic clap bow'.split(' ')],
+  man: [['pole', 'idle guard look walk run cheer cheer2 shake gasp gasp3 dance panic clap bow'.split(' ')], ['flag', 'idle idle2 look chat walk run runcheer cheer cheer2 wave gasp gasp3 dance dance3 panic clap bow'.split(' ')],
     ['cup', 'idle idle2 look chat chat2 listen drink walk run cheer cheer2 gasp gasp3 dance dance6 panic clap bow'.split(' ')], ['cane', 'idle look chat walk run cheer2 wave gasp gasp3 dance panic clap bow'.split(' ')],
-    ['load', 'idle walk run cheer gasp dance panic clap bow'.split(' ')]],
+    ['load', 'idle walk run cheer gasp dance panic clap bow'.split(' ')], ['tray', 'idle look walk run cheer gasp dance panic clap bow'.split(' ')]],
   woman: [['flag', 'idle idle2 look chat walk run runcheer cheer wave gasp gasp3 dance dance3 panic clap bow'.split(' ')], ['fan', 'idle idle2 look chat listen gossip walk run cheer wave gasp gasp3 dance dance6 panic clap bow'.split(' ')],
     ['basket', 'idle look chat listen walk run cheer2 wave gasp gasp4 dance panic clap bow'.split(' ')], ['parasol', 'idle look chat walk run wave gasp gasp3 dance panic clap bow'.split(' ')],
     ['cup', 'idle look chat listen drink walk run cheer wave gasp dance panic clap bow'.split(' ')]],
-  stout: [['cup', 'idle look chat walk run cheer gasp dance panic clap bow'.split(' ')], ['cane', 'idle look chat walk run cheer wave gasp dance panic clap bow'.split(' ')]],
-  small: [['load', 'idle walk run cheer gasp dance panic clap bow'.split(' ')], ['cup', 'idle look chat walk run cheer gasp dance panic clap bow'.split(' ')]],
+  stout: [['cup', 'idle look chat drink walk run cheer gasp dance panic clap bow'.split(' ')], ['cane', 'idle look chat walk run cheer wave gasp dance panic clap bow'.split(' ')],
+    ['flag', 'idle look chat walk run cheer wave gasp dance panic clap bow'.split(' ')], ['load', 'idle walk run cheer gasp dance panic clap bow'.split(' ')]],
+  small: [['load', 'idle walk run cheer gasp dance panic clap bow'.split(' ')], ['cup', 'idle look chat inspect walk run cheer gasp dance panic clap bow'.split(' ')]],
   kid: [['flag', 'idle look walk run runcheer cheer wave gasp dance panic clap bow'.split(' ')]],
   dwarf: [['cup', 'idle look chat walk run cheer gasp dance panic clap bow'.split(' ')]],
 };

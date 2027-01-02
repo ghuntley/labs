@@ -35,8 +35,10 @@ export default {
     lockbox: { kind: 'lockbox', pos: [3.6, 3.2, -4.5], size: [0.6, 0.7, 0.3], state: 0 },
   },
   emitters: [{ fx: 'drip', pos: [-3, 10, 2], size: 3 }, { fx: 'dust_motes', pos: [0, 5, 0], size: [8, 8, 8] }],
-  env: { interior: true, reverb: 'dungeon', autoLights: false, sun: { dir: [0.25, 0.8, 0.55], color: '#9cb4e0', intensity: 1.7, shadow: 0.6 },
-    ambient: { color: '#7088a8', intensity: 0.36 }, fog: { color: '#1a2430', density: 0.006, max: 0.35 }, fill: { color: '#c0d0e8', intensity: 0.45 }, sky: { top: '#080e28', mid: '#14224a', horizon: '#2a3a66', stars: 1, clouds: 0.3, moon: 0.8, moonDir: [-0.5, 0.5, -0.7] } },
+  env: { interior: true, reverb: 'dungeon', autoLights: false, sun: { dir: [0.45, 0.75, 0.5], color: '#a8b8c8', intensity: 1.5, shadow: 0.75 },
+    ambient: { color: '#6c7c88', intensity: 0.24, ground: '#2a2c2c' }, fog: { color: '#141c22', density: 0.004, max: 0.3 }, fill: { color: '#b8c4cc', intensity: 0.22 }, rim: { color: '#98b0c8', intensity: 0.8 },
+    shape: 0.4, wet: 0.2, vol: 0.8, grade: { target: 34, contrast: 1.1, vignette: 0.45 }, shotLight: { exposure: -0.3, contrast: 6 },
+    sky: { top: '#040a1e', mid: '#0a1636', horizon: '#16264a', stars: 1, clouds: 0.25, cloudColor: '#1c2a48', cloudShade: '#080e20', moon: 0.8, moonDir: [-0.5, 0.5, -0.7] } },
   assets: ['assets/ball/cell.glb'],
   view: () => import('../view/cell.js'),
 };

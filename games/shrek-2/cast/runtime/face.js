@@ -37,30 +37,40 @@ export const ALIASES = { happy: 'smile', joy: 'grin', wink: { blinkL: 1, smileL:
   puff: { puff: 1, press: 1, eyeWide: 0.4, ...both('browUp', 0.4) }, blow: { pucker: 0.8, funnel: 0.4, puff: 0.6, ...both('squint', 0.3) }, roar: { jawOpen: 1.1, ...both('lipUp', 1), lipDown: 0.8, wide: 0.5, ...both('browDn', 1), sneer: 1, eyeWide: 0.5 },
   embarrassed: { ...both('smile', 0.4, 0.2), ...both('browIn', 0.8), blush: 1, gazeX: 0.25, gazeY: -0.15, press: 0.4 }, dizzy: { lid: 0.45, jawOpen: 0.25, smileL: 0.5, frownR: 0.3, ...both('browIn', 0.5) } };
 
+// Speech shapes. Keys match the lip sync tracks in audio/lips.js. Each recipe is the full shape at weight 1.
+export const VISEME_KEYS = ['A', 'E', 'I', 'O', 'U', 'M', 'F', 'L', 'S', 'C', 'T', 'R', 'W'];
+export const LEGACY = { A: 'A', E: 'E', I: 'I', O: 'O', U: 'U', M: 'M', F: 'F', L: 'E', S: 'I', C: 'I', T: 'E', R: 'U', W: 'U' };
 export const VISEMES = {
-  A: { jawOpen: 0.62, ...both('lipUp', 0.2), lipDown: 0.2, wide: 0.1 },
-  E: { jawOpen: 0.32, wide: 0.6, ...both('smile', 0.25), ...both('lipUp', 0.3), lipDown: 0.3 },
-  I: { jawOpen: 0.2, wide: 0.75, ...both('smile', 0.3), ...both('lipUp', 0.35), lipDown: 0.35 },
-  O: { jawOpen: 0.45, funnel: 0.9, pucker: 0.3 },
-  U: { jawOpen: 0.14, pucker: 0.9, funnel: 0.5 },
-  M: { jawOpen: 0, press: 1 },
-  F: { jawOpen: 0.08, bite: 1 },
-  L: { jawOpen: 0.35, ...both('lipUp', 0.2) },
-  S: { jawOpen: 0.1, wide: 0.5, ...both('lipUp', 0.4), lipDown: 0.4 },
-  W: { jawOpen: 0.1, pucker: 1, funnel: 0.3 },
-  C: { jawOpen: 0.25, wide: 0.25, ...both('lipUp', 0.15), lipDown: 0.15 },
+  A: { jawOpen: 0.78, ...both('lipUp', 0.22), lipDown: 0.28, wide: 0.12, ...both('cheek', 0.12), flare: 0.3, chin: 0.1 },
+  E: { jawOpen: 0.45, wide: 0.4, ...both('lipUp', 0.28), lipDown: 0.3, ...both('smile', 0.12), ...both('cheek', 0.15), tongueUp: 0.15 },
+  I: { jawOpen: 0.2, wide: 0.75, ...both('smile', 0.3), ...both('lipUp', 0.35), lipDown: 0.35, ...both('cheek', 0.3), ...both('squint', 0.08), tongueUp: 0.3 },
+  O: { jawOpen: 0.6, funnel: 0.85, pucker: 0.2, jawFwd: 0.2, chin: 0.15 },
+  U: { jawOpen: 0.16, pucker: 0.85, funnel: 0.5, chin: 0.2, jawFwd: 0.2 },
+  M: { jawOpen: 0, press: 1, chin: 0.55 },
+  F: { jawOpen: 0.08, bite: 1, ...both('lipUp', 0.2), chin: 0.3 },
+  L: { jawOpen: 0.4, ...both('lipUp', 0.25), lipDown: 0.15, wide: 0.15, tongueUp: 1 },
+  S: { jawOpen: 0.1, wide: 0.45, ...both('lipUp', 0.4), lipDown: 0.4, ...both('cheek', 0.12), tongueUp: 0.5, jawFwd: 0.25 },
+  C: { jawOpen: 0.14, funnel: 0.4, pucker: 0.05, wide: 0.25, ...both('lipUp', 0.5), lipDown: 0.5, jawFwd: 0.5, chin: 0.25, flare: 0.15 },
+  T: { jawOpen: 0.26, ...both('lipUp', 0.35), lipDown: 0.3, wide: 0.2, tongueOut: 1 },
+  R: { jawOpen: 0.2, pucker: 0.4, funnel: 0.45, ...both('lipUp', 0.2), tongueUp: 0.45, chin: 0.15 },
+  W: { jawOpen: 0.1, pucker: 1.1, funnel: 0.35, chin: 0.3, jawFwd: 0.25 },
 };
-const VMAP = { a: 'A', aa: 'A', ah: 'A', e: 'E', ee: 'E', eh: 'E', ae: 'E', i: 'I', ih: 'I', iy: 'I', o: 'O', oh: 'O', ow: 'O', ao: 'O', u: 'U', oo: 'U', uw: 'U', ou: 'U', w: 'W', q: 'W',
-  m: 'M', b: 'M', p: 'M', mb: 'M', mbp: 'M', bmp: 'M', pp: 'M', f: 'F', v: 'F', fv: 'F', ff: 'F', l: 'L', th: 'L', n: 'L', t: 'L', d: 'L', dd: 'L', nn: 'L', s: 'S', z: 'S', c: 'S', ch: 'S', sh: 'S', ss: 'S', j: 'S', k: 'C', g: 'C', kk: 'C', r: 'C', rr: 'C', h: 'C', y: 'I', x: 'S' };
+// How strongly each shape holds its ground against its neighbours when coarticulating, and how much rounding it carries over.
+const DOMINANCE = { A: 1, E: 0.9, I: 0.9, O: 1, U: 1, M: 1.6, F: 1.5, L: 0.6, S: 0.6, C: 0.9, T: 0.7, R: 0.8, W: 1.2 };
+const ROUND = { O: 1, U: 1, W: 1, R: 0.5, C: 0.4 };
+const VMAP = { a: 'A', aa: 'A', ah: 'A', ae: 'A', ay: 'A', aw: 'A', e: 'E', eh: 'E', ey: 'E', i: 'I', ee: 'I', ih: 'I', iy: 'I', y: 'I', o: 'O', oh: 'O', ow: 'O', ao: 'O', oy: 'O', u: 'U', oo: 'U', uw: 'U', uh: 'U', ou: 'U',
+  w: 'W', q: 'W', wq: 'W', qu: 'W', wh: 'W', m: 'M', b: 'M', p: 'M', mb: 'M', mbp: 'M', bmp: 'M', pp: 'M', f: 'F', v: 'F', fv: 'F', ff: 'F', l: 'L', ll: 'L',
+  th: 'T', dh: 'T', s: 'S', z: 'S', ss: 'S', st: 'S', sz: 'S', t: 'S', d: 'S', dd: 'S', td: 'S', n: 'S', nn: 'S', ng: 'S', k: 'S', g: 'S', kk: 'S', kg: 'S', h: 'S', hh: 'S', x: 'S',
+  c: 'S', ch: 'C', sh: 'C', j: 'C', jh: 'C', zh: 'C', chsh: 'C', r: 'R', rr: 'R', er: 'R' };
 export function visemeOf(v) {
   if (v == null || v === '') return null;
-  if (typeof v === 'number') return ['C', 'A', 'E', 'I', 'O', 'U', 'M', 'F'][v] || 'C';
+  if (typeof v === 'number') return ['S', 'A', 'E', 'I', 'O', 'U', 'M', 'F'][v] || 'S';
   if (VISEMES[v]) return v; const s = String(v).toLowerCase().replace(/^(viseme_|v_)/, '');
   if (s === 'sil' || s === 'rest' || s === 'x' || s === '_' || s === ' ') return 'sil';
-  return VMAP[s] || VMAP[s[0]] || 'C';
+  return VMAP[s] || VMAP[s.slice(0, 2)] || VMAP[s[0]] || 'S';
 }
-const BABBLE = ['A', 'E', 'C', 'O', 'A', 'I', 'C', 'E', 'U', 'L', 'A', 'S'];
-const MOUTHY = /^(jawOpen|wide|pucker|funnel|press|lipUp|lipDown|bite|shift)/;
+const BABBLE = ['A', 'E', 'S', 'O', 'A', 'I', 'L', 'E', 'U', 'S', 'A', 'C', 'M', 'R', 'E', 'W', 'T', 'F'];
+const MOUTHY = /^(jawOpen|wide|pucker|funnel|press|lipUp|lipDown|bite|shift|chin|jawFwd|tongue)/;
 const PSEUDO = new Set(['lid', 'pupil', 'gazeX', 'gazeY', 'blush', 'tears', 'tremble', 'noBlink', 'eyeSize']);
 
 export function rng(seed) { let s = (seed * 2654435761) >>> 0 || 1; return () => { s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; }; }
@@ -131,6 +141,8 @@ export class Face {
     this.target = {}; this.cur = {}; this.out = {}; this.ch = { lid: 0, pupil: 0, gazeX: 0, gazeY: 0, blush: 0, tears: 0, tremble: 0, noBlink: 0, eyeSize: 0 };
     this.chT = { ...this.ch };
     this.open = 0; this.openT = 0; this.vis = null; this.visW = {}; this.talk = 0;
+    this.blend = null; this.stressT = null; this.stress = 0; this.env = 0; this.slow = 0; this.life = 1; this.carry = 0; this.side = this.rand() < 0.5 ? 1 : -1; this.beatSide = this.side;
+    this.asym = o.asym ?? TUNE.faceAsym; this.crease = [0, 0, 0, 0, 0, 0, 0, 0];
     this.blinkIn = null; this.blinkT = -1; this.nextBlink = 1 + this.rand() * 3; this.again = false;
     this.dart = [0, 0]; this.dartT = [0, 0]; this.nextDart = 0.5; this.auto = o.auto !== false; this.t = this.rand() * 10;
     this.extra = {}; this.look = [0, 0];
@@ -153,7 +165,18 @@ export class Face {
     }
     this.blinkIn = blink; if (blink > 0.5) this.trustBlink = true;   // the caller animates blinks itself
   }
-  mouth(open, vis) { this.openT = Math.max(0, Math.min(1.5, +open || 0)); this.vis = visemeOf(vis); if (vis && typeof vis === 'object') this.visObj = vis; else this.visObj = null; }
+  // weights: { A..W: 0..1 } blended shapes summing to at most 1. stress: emphasis 0..1, or null to estimate it.
+  mouth(open, vis, weights, stress) {
+    this.openT = Math.max(0, Math.min(1.5, +open || 0));
+    if (vis && typeof vis === 'object') { weights ||= vis; vis = null; }
+    this.vis = visemeOf(vis);
+    if (weights && typeof weights === 'object') {
+      const B = this.blend ||= {}; for (const k in B) B[k] = 0; let sum = 0;
+      for (const k in weights) { const w = +weights[k]; if (!(w > 0)) continue; const v = VISEMES[k] ? k : visemeOf(k); if (!VISEMES[v]) continue; B[v] = (B[v] || 0) + Math.min(1.5, w); sum += Math.min(1.5, w); }
+      if (sum > 1.2) for (const k in B) B[k] *= 1.2 / sum;
+    } else this.blend = null;
+    this.stressT = stress == null || !Number.isFinite(+stress) ? null : Math.max(0, Math.min(1, +stress));
+  }
   snap() { this.cur = { ...this.target }; Object.assign(this.ch, this.chT); this.open = this.openT; this.snapV = true; }
   update(dt, gazePitch = 0) {
     const t = (this.t += dt), R = this.rand, T = this.target, C = this.cur;
@@ -161,33 +184,76 @@ export class Face {
     for (const k in C) { const g = T[k] || 0; C[k] = damp(C[k], g, g > C[k] ? TUNE.faceInRate : TUNE.faceOutRate, dt); if (!g && Math.abs(C[k]) < 0.003) delete C[k]; }
     for (const k in this.ch) this.ch[k] = damp(this.ch[k], this.chT[k], TUNE.faceInRate * 0.7, dt);
     // speech
-    let oT = this.openT; const closed = this.vis === 'M';
-    if (this.vis === 'sil') oT = 0;
+    const B = this.blend, snap = this.snapV; this.snapV = false;
+    let oT = this.openT, bsum = 0; if (B) for (const k in B) bsum += B[k];
+    const closed = !B && this.vis === 'M';
+    if (!B && this.vis === 'sil') oT = 0;
+    if (B) oT = Math.max(oT, Math.min(1, bsum) * (1 - (B.M || 0) * 0.8));
     this.open = damp(this.open, oT, oT > this.open ? TUNE.mouthOpenRate : TUNE.mouthCloseRate, dt);
     // 'M' doubles as silence, so lips stay engaged only for a moment after the voice stops
-    this.quiet = oT > 0.03 ? 0 : (this.quiet ?? 9) + dt;
-    const active = oT > 0.03 || (closed && this.quiet < 0.25) || (this.vis === 'F' && this.quiet < 0.25) ? 1 : 0;
-    this.talk = damp(this.talk, active, active ? 12 : 5, dt);
-    let vis = this.vis && this.vis !== 'sil' ? this.vis : null;
-    if (!vis && oT > 0.03) { // no viseme supplied: babble through plausible shapes
-      const slot = Math.floor(t * 8); if (slot !== this.slot) { this.slot = slot; this.babble = BABBLE[Math.floor(R() * BABBLE.length)]; } vis = this.babble;
+    this.quiet = oT > 0.03 || bsum > 0.03 ? 0 : (this.quiet ?? 9) + dt;
+    const active = oT > 0.03 || bsum > 0.03 || ((closed || this.vis === 'F') && this.quiet < 0.25) ? 1 : 0;
+    this.talk = snap ? active : damp(this.talk, active, active ? 12 : 5, dt);
+    const vt = this.vt ||= {}; for (const k in vt) vt[k] = 0;
+    if (B) { for (const k in B) vt[k] = B[k]; this.blended = true; }
+    else {
+      let vis = this.vis && this.vis !== 'sil' ? this.vis : null;
+      if (!vis && oT > 0.03) { // no viseme supplied: babble through plausible shapes
+        const slot = Math.floor(t * 8); if (slot !== this.slot) { this.slot = slot; this.babble = BABBLE[Math.floor(R() * BABBLE.length)]; } vis = this.babble;
+      }
+      if (vis) {
+        // coarticulation: rounding lingers over the consonants that follow, and weak shapes yield to it
+        const rd = ROUND[vis] || 0; this.carry = snap ? rd : Math.max(rd, damp(this.carry, 0, TUNE.carryRate, dt));
+        const dom = DOMINANCE[vis] || 1, bleed = rd ? 0 : this.carry * Math.max(0, 1.2 - dom) * TUNE.carry;
+        vt[vis] = 1 - bleed; if (bleed > 0.01) vt.U = bleed;
+      } else this.carry = damp(this.carry, 0, TUNE.carryRate, dt);
+      if (active) this.blended = false;
     }
-    const vt = {};
-    if (this.visObj) Object.assign(vt, this.visObj); else if (vis) vt[vis] = 1;
-    for (const k in vt) if (!(k in this.visW)) this.visW[k] = 0;
-    for (const k in this.visW) { this.visW[k] = this.snapV ? vt[k] || 0 : damp(this.visW[k], vt[k] || 0, TUNE.visemeRate, dt); if (!vt[k] && this.visW[k] < 0.01) delete this.visW[k]; }
-    if (this.snapV) { this.talk = active; this.snapV = false; }
+    for (const k in vt) if (vt[k] && !(k in this.visW)) this.visW[k] = 0;
+    for (const k in this.visW) {
+      const g = vt[k] || 0, rate = this.blended ? TUNE.blendRate : TUNE.visemeRate * (g > this.visW[k] ? DOMINANCE[k] || 1 : 0.8);
+      this.visW[k] = snap ? g : damp(this.visW[k], g, rate, dt); if (!g && this.visW[k] < 0.005) delete this.visW[k];
+    }
     const O = this.out = {};
     const add = (k, v) => { O[k] = (O[k] || 0) + v; };
     for (const k in this.rest) add(k, this.rest[k]);
-    for (const k in C) add(k, C[k] * (MOUTHY.test(k) ? 1 - TUNE.talkDuck * this.talk * (k === 'jawOpen' || k === 'press' || k === 'pucker' ? 1.3 : 0.6) : 1));
-    for (const k in this.extra) add(k, this.extra[k]);
-    const amp = Math.min(1.3, this.open * 1.25);
-    for (const v in this.visW) {
-      const r = VISEMES[v] || VISEMES.C, w = this.visW[v], g = v === 'M' || v === 'F' ? w * Math.max(this.talk, 0.0) : w * (0.35 + 0.65 * Math.min(1, amp * 1.4)) * Math.max(this.talk, amp > 0.02 ? 1 : 0);
-      for (const s in r) add(s, r[s] * (s === 'jawOpen' ? w * amp * TUNE.mouthGain * 1.6 : g));
+    const asym = this.asym * this.side;
+    for (const k in C) {
+      let w = C[k] * (MOUTHY.test(k) ? 1 - TUNE.talkDuck * this.talk * (k === 'jawOpen' || k === 'press' || k === 'pucker' ? 1.3 : 0.6) : 1);
+      // no face is perfectly even: one side leads a little
+      const end = k.charCodeAt(k.length - 1); if (asym && !k.startsWith('blink')) { if (end === 76) w *= 1 + asym; else if (end === 82) w *= 1 - asym; }
+      add(k, w);
     }
-    if (closed) O.jawOpen = (O.jawOpen || 0) * (1 - (this.visW.M || 0));
+    for (const k in this.extra) add(k, this.extra[k]);
+    const amp = Math.min(1.3, this.open * 1.25), life = this.life;
+    let jaw = 0, shut = 0;
+    for (const v in this.visW) {
+      const r = VISEMES[v] || VISEMES.S, w = this.visW[v];
+      const g = this.blended ? w : v === 'M' || v === 'F' ? w * this.talk : w * (0.35 + 0.65 * Math.min(1, amp * 1.4)) * Math.max(this.talk, amp > 0.02 ? 1 : 0);
+      const gj = this.blended ? w * TUNE.blendJaw : w * amp * TUNE.mouthGain * 1.3;
+      if (v === 'M') shut = g;
+      for (const s in r) {
+        if (s === 'jawOpen') { jaw += r[s] * gj; continue; }
+        add(s, r[s] * g * (s.startsWith('cheek') || s.startsWith('squint') || s === 'flare' || s === 'chin' ? life : 1));
+      }
+    }
+    if (jaw) add('jawOpen', jaw);
+    if (closed) shut = this.visW.M || 0;
+    if (shut > 0) O.jawOpen = (O.jawOpen || 0) * (1 - Math.min(1, shut) * (this.blended ? 0.8 : 1));
+    // emphasis: brows and eyes ride the stressed syllables
+    const loud = Math.min(1, Math.max(this.open, jaw * 1.3));
+    this.env = damp(this.env, loud, loud > this.env ? 20 : 6, dt); this.slow = damp(this.slow, loud, 2.2, dt);
+    const sT = this.stressT ?? Math.max(0, Math.min(1, (this.env - this.slow * 0.85) * 2.6));
+    if (sT > 0.45 && this.stress < 0.3 && !this.armed) { this.armed = true; if (R() < 0.5) this.beatSide = -this.beatSide; } else if (sT < 0.15) this.armed = false;
+    this.stress = snap ? sT : damp(this.stress, sT, sT > this.stress ? TUNE.stressInRate : TUNE.stressOutRate, dt);
+    if (life > 0 && (this.stress > 0.01 || this.talk > 0.01)) {
+      const s = this.stress * life * TUNE.stressBrow, angry = Math.min(1, ((C.browDnL || 0) + (C.browDnR || 0)) * 0.6), sad = Math.min(1, ((C.browInL || 0) + (C.browInR || 0)) * 0.6);
+      const key = angry > 0.4 ? 'browDn' : sad > 0.4 ? 'browIn' : 'browUp', lead = this.beatSide > 0 ? 'L' : 'R', lag = this.beatSide > 0 ? 'R' : 'L';
+      add(key + lead, s); add(key + lag, s * 0.65);
+      if (key === 'browUp') add('eyeWide', s * 0.35); else { add('squint' + lead, s * 0.4); add('squint' + lag, s * 0.3); }
+      // the jaw wanders a little off centre while talking
+      add('shift', Math.sin(t * 1.7) * Math.sin(t * 0.63 + 1) * 0.12 * this.talk * life * (1 - shut));
+    }
     // idle blinks
     let b = 0;
     if (this.blinkIn !== null) b = this.blinkIn;
@@ -225,6 +291,14 @@ export class Face {
     for (const k in this.gain) if (O[k]) O[k] *= this.gain[k];
     for (const k in O) O[k] = Math.max(k === 'shift' ? -1.2 : -0.3, Math.min(1.35, O[k]));
     this.blink = b;
+    // creases that deepen with expression: [brow up L/R, frown between brows L/R, smile fold L/R, nose wrinkle, chin]
+    const q = k => Math.max(0, O[k] || 0), c1 = (x, a = 0.25) => Math.max(0, Math.min(1, (x - a) / (1.1 - a))), K = this.crease;
+    ['L', 'R'].forEach((s, i) => {
+      K[i] = c1(q('browUp' + s) + q('browIn' + s) * 0.5);
+      K[2 + i] = c1(q('browDn' + s) + q('browIn' + s) * 0.3);
+      K[4 + i] = c1(q('smile' + s) * 0.8 + q('cheek' + s) * 0.4 + q('lipUp' + s) * 0.3 + q('wide') * 0.2 + q('squint' + s) * 0.2, 0.2);
+    });
+    K[6] = c1(q('sneer') + (q('lipUpL') + q('lipUpR')) * 0.12, 0.3); K[7] = c1(q('chin') + q('press') * 0.4 + (q('frownL') + q('frownR')) * 0.3 + q('pucker') * 0.4);
     return O;
   }
 }

@@ -200,58 +200,6 @@ def strokes(im, n=4000, seed=1, L=18, w=5, amt=0.25):
     return out
 
 
-def backdrop():
-    W, H = 1536, 1024
-    y = np.linspace(0, 1, H)[:, None, None]; x = np.linspace(0, 1, W)[None, :, None]
-    stops = [(0, '#3a2c6a'), (0.3, '#7a4a8a'), (0.52, '#d0708a'), (0.66, '#f4a070'), (0.75, '#ffd090')]
-    col = np.zeros((H, W, 3), np.float32)
-    for (a, ca), (b, cb) in zip(stops, stops[1:]):
-        t = np.clip((y - a) / (b - a), 0, 1); m = ((y >= a) & (y <= b + (1 if b == stops[-1][0] else 0)))
-        col = np.where(m, arr(ca) * (1 - t) + arr(cb) * t, col)
-    col = np.broadcast_to(col, (H, W, 3)).copy()
-    sun = np.exp(-(((x - 0.42) * 1.5) ** 2 + (y - 0.68) ** 2) * 9)
-    col += sun * arr('#ffb070') * 0.5
-    cl = noise(W, H // 4, 5, 11, 5); cl = np.asarray(img(cl).resize((W, H), Image.BICUBIC), np.float32)[..., None] / 255
-    cm = np.clip((cl - 0.5) * 4, 0, 1) * np.clip(1.2 - y * 1.6, 0, 1)
-    col = col * (1 - cm * 0.7) + cm * 0.7 * (arr('#ff9a90') * (0.5 + y) + arr('#402050'))
-    im = img(col).convert('RGBA'); d = ImageDraw.Draw(im, 'RGBA')
-    rng = random.Random(5)
-
-    def hills(base, amp, f, ph, c):
-        pts = [(0, H)] + [(i, H * (base + amp * math.sin(i / W * f + ph) + amp * 0.4 * math.sin(i / W * f * 2.7 + ph * 2))) for i in range(0, W + 16, 16)] + [(W, H)]
-        d.polygon(pts, fill=C(c))
-    hills(0.66, 0.04, 7, 1, '#8a6a90'); hills(0.71, 0.05, 5, 3, '#5e6a78'); hills(0.78, 0.05, 4, 5, '#4a6a58')
-    # lake
-    d.polygon([(0, H * 0.80), (W, H * 0.79), (W, H * 0.9), (0, H * 0.92)], fill=C('#c88a90'))
-    for _ in range(160):
-        yy = rng.uniform(0.8, 0.9) * H; xx = rng.gauss(0.42, 0.12) * W; l = rng.uniform(10, 70)
-        d.line([xx, yy, xx + l, yy], fill=C('#ffd8a0', 150), width=3)
-    # hill with a temple
-    d.ellipse([W * 0.52, H * 0.70, W * 1.1, H * 1.1], fill=C('#3e5a44'))
-    tx, ty = W * 0.72, H * 0.715; s = 150; st = C('#e8c8b0'); sh = C('#a07a80')
-    d.rectangle([tx - s * 0.62, ty - 14, tx + s * 0.62, ty + 10], fill=sh); d.rectangle([tx - s * 0.55, ty - 26, tx + s * 0.55, ty - 12], fill=st)
-    for i in range(6):
-        cx = tx - s * 0.45 + i * s * 0.18; d.rectangle([cx - 7, ty - s * 0.95, cx + 7, ty - 24], fill=st); d.rectangle([cx + 2, ty - s * 0.95, cx + 7, ty - 24], fill=sh)
-    d.rectangle([tx - s * 0.56, ty - s * 1.08, tx + s * 0.56, ty - s * 0.93], fill=st)
-    d.pieslice([tx - s * 0.52, ty - s * 1.5, tx + s * 0.52, ty - s * 0.62], 180, 360, fill=st)
-    d.pieslice([tx - s * 0.1, ty - s * 1.42, tx + s * 0.52, ty - s * 0.7], 270, 360, fill=sh)
-    d.ellipse([tx - 9, ty - s * 1.6, tx + 9, ty - s * 1.47], fill=C('#f0c060'))
-    hills(0.9, 0.04, 6, 2, '#2e4a34')
-
-    def tree(x0, y0, h, c1, c2):
-        d.polygon([(x0 - h * 0.04, y0), (x0 + h * 0.04, y0), (x0 + h * 0.02, y0 - h * 0.6), (x0 - h * 0.02, y0 - h * 0.6)], fill=C('#3a2a28'))
-        for _ in range(70):
-            a = rng.uniform(0, TAU); rr = rng.random() ** 0.6 * h * 0.3; px, py = x0 + math.cos(a) * rr, y0 - h * 0.72 + math.sin(a) * rr * 0.9; q = h * rng.uniform(0.05, 0.1)
-            d.ellipse([px - q, py - q, px + q, py + q], fill=C(c2 if (py < y0 - h * 0.8 and rng.random() < 0.6) else c1))
-    for tx_, h in ((0.08, 620), (0.2, 380), (0.93, 640), (0.86, 300), (0.3, 160), (0.56, 130)):
-        tree(W * tx_, H * (0.98 if h > 300 else 0.86), h, '#26382e', '#5a6a48')
-    for _ in range(500):
-        px, py = rng.uniform(0, W), rng.uniform(0.9, 1) * H; q = rng.uniform(2, 6)
-        d.ellipse([px - q, py - q, px + q, py + q], fill=C(rng.choice(['#e88aa0', '#f0d080', '#f0e8e0', '#c06080'])))
-    im = strokes(im.filter(ImageFilter.GaussianBlur(1.5)), 9000, 3, 22, 6, 0.35)
-    save('backdrop', im)
-
-
 # ------------------------------------------------------------------ foliage atlas
 def leaf(d, x, y, L, W, an, c, vein=None):
     ca, sa = math.cos(an), math.sin(an); pts = []
@@ -561,7 +509,9 @@ def proptex():
     save('gingham', (arr('#f0e8d8') * (1 - a[..., None] / 2) + arr('#b02a2a') * (a[..., None] / 2)) * (0.6 + 0.4 * t))
 
 
-JOBS = dict(medallion=medallion, clock=clock, banner=banner, backdrop=backdrop, foliage=foliage, window=window, gallery=gallery, tapestry=tapestry, crest=crest, keys=keys, signs=all_signs, proptex=proptex)
+JOBS = dict(medallion=medallion, clock=clock, banner=banner, foliage=foliage, window=window, gallery=gallery, tapestry=tapestry, crest=crest, keys=keys, signs=all_signs, proptex=proptex)
 if __name__ == '__main__':
+    sys.modules['paint'] = sys.modules[__name__]
+    import paint2; JOBS.update(paint2.JOBS)
     for j in sys.argv[1:] or JOBS:
         JOBS[j](); print('painted', j)

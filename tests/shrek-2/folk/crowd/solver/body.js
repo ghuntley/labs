@@ -9,7 +9,7 @@ import { Skel, Limb, V, Q, X, Y, Z, euler, align } from './skel.js';
 const BODY = ['hx', 'hy', 'hz', 'pitch', 'yaw', 'roll', 'bend', 'twist', 'lean', 'nod', 'turn', 'tilt', 'shL', 'shR', 'fwdL', 'fwdR',
   'hipTwist', 'hipTilt', 'hipPitch', 'squash', 'jaw', 'look', 'plant', 'tail', 'tailUp', 'level'];
 const ARM = ['x', 'y', 'z', 'px', 'py', 'pz', 'ow', 'fx', 'fy', 'fz', 'nx', 'ny', 'nz', 'curl', 'idx', 'thumb', 'flex', 'ww', 'wx', 'wy', 'wz', 'free', 'hw'];
-const LEG = ['x', 'y', 'z', 'kx', 'ky', 'kz', 'pitch', 'yaw', 'roll', 'toe', 'free'];
+const LEG = ['x', 'y', 'z', 'kx', 'ky', 'kz', 'pitch', 'yaw', 'roll', 'toe', 'free', 'air'];
 export const C = {}; BODY.forEach((n, i) => (C[n] = i));
 export const A = {}; ARM.forEach((n, i) => (A[n] = i));
 export const G = {}; LEG.forEach((n, i) => (G[n] = i));
@@ -123,6 +123,9 @@ export class Body {
     this.fingers = ['_l', '_r'].map(s => ['index1', 'index2', 'fingers1', 'fingers2', 'thumb1', 'thumb2'].map(n => J[n + s] || null));
     this.tails = ['tail1', 'tail2', 'tail3'].map(n => J[n]).filter(Boolean);
     for (const n in J) if (/^(eye|ear|jaw)/.test(n)) J[n].skip = true;
+    // Long skirts hide the legs and tear open on big strides.
+    let skirt = 0; const hp = fig.def?.helpers; if (hp) for (const n in hp) if (hp[n]?.s === 'skirt') skirt++;
+    this.skirt = !!fig.motion?.gown || skirt >= 8;
     this.hq = Q(); this.cq = Q(); this.hp = V(); this.cp = V();
     this.eyes = V(); this.edge = [V(), V()]; this.edgeW = [0, 0];
   }
@@ -172,10 +175,11 @@ export class Body {
       let drop = 0;
       for (let k = 0; k < 2; k++) {
         const L = this.legs[k], g = LEG0 + k * LEGN; if (v[g + G.free] > 0.5) continue;
+        const hold = 1 - clamp(v[g + G.air]); if (hold < 0.01) continue;
         this.onHips(t1, L.a.rest.x, L.a.rest.y, L.a.rest.z);
         const dx = v[g + G.x] - t1.x, dz = v[g + G.z] - t1.z, dy = t1.y - v[g + G.y], r = L.len * 0.985, hz = dx * dx + dz * dz;
         const reach = hz < r * r ? Math.sqrt(r * r - hz) : 0;
-        if (dy > reach) drop = Math.max(drop, dy - reach);
+        if (dy > reach) drop = Math.max(drop, (dy - reach) * hold);
       }
       drop = Math.min(drop, this.leg * 0.4) * plant;
       if (drop > 1e-5) { v[C.hy] -= drop; this.trunk(v); v[C.hy] += drop; }

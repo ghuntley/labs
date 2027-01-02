@@ -55,7 +55,7 @@ async function make(name, v) {
   }
   if (d.x === 'scan') return scanMat(name, d, v);
   if (d.x === 'leaf') return leafMat(v, d.atlas);
-  return special(d.x, v);
+  return special(d.x, v, d);
 }
 
 // Scanned props sharing one atlas.
@@ -98,7 +98,7 @@ async function mossCap(m, [k, creep = 0]) {
   }, { potMoss: u(moss) });
 }
 
-async function special(x, v) {
+async function special(x, v, d = {}) {
   const gain = { potK: u(v.glow ?? 1) };
   switch (x) {
     case 'glow': case 'lamp': {
@@ -107,11 +107,12 @@ async function special(x, v) {
       return extend(m, { fpars: 'uniform float potK;', emit: `totalEmissiveRadiance = diffuseColor.rgb * ${x === 'glow' ? '3.0 * potG.x' : '1.6 * potG.y'} * potK; diffuseColor.rgb *= .2;` }, gain);
     }
     case 'glass': return glassMat(v);
+    case 'brew': return brewMat(v);
     case 'potion': return potionMat(v);
     case 'flow': return flowMat({ vc: true, ...v });
     case 'leaf': return leafMat(v);
     case 'deco': case 'decolit': {
-      const map = await tex('deco', true, false);
+      const map = await tex(d.atlas || 'deco', true, false);
       const m = lit({ map, vertexColors: true, roughness: 0.65, alphaTest: 0.4 }, x === 'deco' ? { kind: 'none', grime: 0.05, macro: 0.1, noEdges: true } : { lite: true });
       m.name = 'pot_' + x;
       if (x === 'decolit') extend(m, { fpars: 'uniform float potK;', emit: 'totalEmissiveRadiance = diffuseColor.rgb * 1.8 * potG.y * potK; diffuseColor.rgb *= .2;' }, gain);
@@ -134,6 +135,21 @@ export function potionMat(v = {}) {
   const m = lit({ vertexColors: v.vc ?? true, color: v.color ?? 0xffffff, roughness: 0.12, emissive: full ? 0 : (v.color ?? 0x406080) }, { lite: true, coat: 1, rim: 0 });
   m.name = 'pot_potion';
   const K = (m.userData.K = u(v.glow ?? 1));
+  if (v.glass) {
+    // Liquid seen through thick glass: deep colour at the heart, a bright meniscus, rising motes and a hard glint.
+    return extend(m, { fpars: 'uniform float potK;', emit: `{
+    vec3 vd = normalize(vViewPosition); float nv = saturate(dot(normal, vd)), fr = pow(1. - nv, 2.5);
+    vec3 wn = inverseTransformDirection(normal, viewMatrix);
+    vec2 q = vec2(vS2W.x + vS2W.z, vS2W.y) * 2.2;
+    float sw = texture2D(s2Noise, q * .5 + vec2(0., -potT * .05)).g, mo = smoothstep(.72, .8, texture2D(s2Noise, q * 1.7 + vec2(.3, -potT * .11)).b);
+    vec3 c = diffuseColor.rgb; float l = dot(c, vec3(.3, .6, .1)); c = max(mix(vec3(l), c, 1.25), 0.);
+    float heart = .35 + .9 * nv * nv + .5 * saturate(wn.y);
+    vec3 e = c * heart * (.7 + .6 * sw) * 1.25 * potG.x * potK + c * mo * .8 * potK;
+    e += mix(c, vec3(1.), .35) * fr * .35 * min(potK, 1.5);
+    float gl = smoothstep(.93, .97, dot(normal, normalize(vec3(-.55, .45, .7)))) + .5 * smoothstep(.95, .98, dot(normal, normalize(vec3(.7, .1, .7))));
+    totalEmissiveRadiance = e + vec3(1., .97, .92) * gl * (.5 + dot(s2Ambient, vec3(.6)));
+    diffuseColor.rgb *= .15; }` }, { potK: K });
+  }
   return extend(m, { fpars: 'uniform float potK;', emit: `{
     float fr = pow(1. - saturate(dot(normal, normalize(vViewPosition))), 2.);
     float sw = texture2D(s2Noise, vS2W.xy * 1.3 + vS2W.z * .9 + vec2(0., -potT * .12)).g;
@@ -200,4 +216,25 @@ export function flowMat(o = {}) {
       totalEmissiveRadiance = mix(base * .6, mix(base, potC, .35) * 1.3, c) * potF.z * potG.x * (1. + b * .6) + mix(base, vec3(1.), .5) * fr * .5 * potF.z;
       diffuseColor.rgb *= .2; }`,
   }, F);
+}
+
+// The surface of a simmering vat. UV runs outward from the centre in v (0..1) and around in u.
+export function brewMat(o = {}) {
+  const m = lit({ vertexColors: o.vc ?? true, color: o.color ?? 0xffffff, roughness: 0.2, emissive: full ? 0 : 0x406040 }, { lite: true, rim: 0 });
+  m.name = 'pot_brew';
+  const K = (m.userData.K = u(o.glow ?? 1));
+  m.userData.reactive = 0.3;
+  return extend(m, {
+    vpars: 'varying vec2 potUv;', vbegin: 'potUv = uv;',
+    fpars: 'varying vec2 potUv; uniform float potK; vec3 potN; float potR;',
+    color: `{ vec2 p = potUv - .5; potR = length(p) * 2.; float a = atan(p.y, p.x) + potT * .25 + potR * 2.5;
+      vec2 q = vec2(cos(a), sin(a)) * potR * .9;
+      potN = texture2D(s2Noise, q * .7).rgb * .55 + texture2D(s2Noise, q * 1.9 + vec2(potT * .03, 0.)).gbr * .45; }`,
+    normal: 'normal = normalize(normal + (potN - .5) * .35);',
+    emit: `{ vec3 c = diffuseColor.rgb; float l = dot(c, vec3(.3, .6, .1)); c = max(mix(vec3(l), c, 1.1), 0.);
+      float sw = smoothstep(.36, .7, potN.r), bub = smoothstep(.68, .76, potN.b);
+      float rim = smoothstep(.82, 1., potR);
+      vec3 e = c * (.3 + .85 * sw) * (1.15 - .5 * potR) + mix(c, vec3(1.), .45) * (bub * .45 + rim * .3 * (.5 + potN.g));
+      totalEmissiveRadiance = e * potG.x * potK; diffuseColor.rgb *= .1; }`,
+  }, { potK: K });
 }

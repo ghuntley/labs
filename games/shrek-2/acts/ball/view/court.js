@@ -1,6 +1,6 @@
 // The ballroom courtyard. The `rig` prop drives mood, show level, clock and spotlight.
 import { setup, done, door, own, halos, beam, THREE, clamp, damp, lerp, smooth } from './base.js';
-import { TREES, CANDELABRA, TABLES, COURT } from '../stages/court.js';
+import { TREES, CANDELABRA, TABLES, COURT, CHANDELIERS, BEDS, RAILS, BUFFETS } from '../stages/court.js';
 import { paving } from './paving.js';
 import { wash } from './wash.js';
 
@@ -19,7 +19,8 @@ export async function build(ctx) {
 
   const floor = S.add(await paving(R, {
     blocks: [[-40, -40, -5, -22], [5, -40, 40, -22], [-5.8, -40, 5.8, -18], [-40, -40, -26, 40], [26, -40, 40, 40], [-14, 19, 14, 40], [-3.4, 15, 3.4, 19], [-40, 24, 40, 40], [-21, -8, -16, -1],
-      ...TREES.map(([x, z]) => [x, z, 1.7]), ...TABLES.map(([x, z]) => [x, z, 1.2]), ...CANDELABRA.map(([x, z]) => [x, z, 0.2])],
+      ...TREES.map(([x, z]) => [x, z, 1.7]), ...TABLES.map(([x, z]) => [x, z, 1.2]), ...CANDELABRA.map(([x, z]) => [x, z, 0.2]),
+      ...BEDS, ...RAILS, ...BUFFETS.map(([x, z, l]) => [x - 0.5, z - l / 2, x + 0.5, z + l / 2]), [-23, -9, -21, 0]],
   }));
   S.cleanups.push(floor.userData.free);
 
@@ -27,7 +28,7 @@ export async function build(ctx) {
   const warm = [];
   const W = (p, c, i, r, o) => { const l = S.light(p, c, i, r, o); warm.push(l); return l; };
   for (const [x, z] of CANDELABRA) W([x, 4.4, z], '#ffa850', 45, 15, { flicker: 0.08, haze: 0.5 });
-  for (const [x, z] of TREES) W([x - Math.sign(x) * 2.6, 4.6, z + 0.8], '#ffb060', 55, 17, { flicker: 0.06, haze: 0.5 });
+  CHANDELIERS.forEach(([x, y, z], i) => { if (i % 2 === 0) W([x, y - 0.4, z], '#ffb060', 60, 17, { flicker: 0.06, haze: 0.5 }); });
   W([0, 8, -37], '#ffb870', 45, 16); W([3, 9, -24], '#ffc898', 80, 22, { priority: 1.5, haze: 0.3 });
   W([-16.5, 3.5, -4.5], '#ffb870', 30, 12, { haze: 0.2 });
   W([0, 10, 0], '#ffd8b8', 110, 30, { priority: 2, haze: 0 });
@@ -36,7 +37,9 @@ export async function build(ctx) {
 
   const H = [];
   for (const [x, z] of CANDELABRA) H.push([x, 3.9, z, 2.2, '#ffa850']);
-  for (const [x, z] of TREES) H.push([x - Math.sign(x) * 2.6, 5.3, z + 0.8, 2.6, '#ffb060']);
+  for (const [x, y, z, r] of CHANDELIERS) H.push([x, y - r * 0.2, z, r * 2.6, '#ffb060']);
+  for (const [x, z] of BUFFETS) H.push([x, 1.8, z, 1.6, '#ffb060']);
+  for (const [a, b, c, d] of RAILS) H.push([(a + c) / 2, 1, (b + d) / 2, 1.4, '#c07830']);
   for (const [x, z] of TABLES) H.push([x, 1.3, z, 1.2, '#ffb060']);
   for (let i = 0; i < 16; i += 2) for (const s of [-1, 1]) H.push([s * 4.8, (i + 1) * 0.2 + 0.1, -18.25 - i * 0.5, 0.5, '#ffb860']);
   H.push([0, 17.6, -30.5, 5, '#c08040']);
@@ -51,7 +54,8 @@ export async function build(ctx) {
   const lit = wash(R, {
     area: [-40, -48, 80, 88], gain: 0.55, color: '#ffc898', spot: [0.5, 0.38, 0.26, 0.4], fade: [7, 22, 0.45],
     key: (x, z) => 0.5 + 0.5 * Math.max(near(x, z, 0, 0, 7, 20), near(x, z, 0, -24, 3, 11) * 0.8, near(x, z, 0, 22, 5, 13) * 0.8),
-    lamps: [...CANDELABRA.map(([x, z]) => [x, 3.8, z, 8, 0.9]), ...TREES.map(([x, z]) => [x - Math.sign(x) * 2.6, 5.2, z + 0.8, 10, 0.9]), ...TABLES.map(([x, z]) => [x, 1.4, z, 4, 0.5]),
+    lamps: [...CANDELABRA.map(([x, z]) => [x, 3.8, z, 8, 0.9]), ...CHANDELIERS.map(([x, y, z, r]) => [x, y, z, 5 + r * 5, r * 0.9]), ...TABLES.map(([x, z]) => [x, 1.4, z, 4, 0.5]),
+      ...RAILS.map(([a, b, c, d]) => [(a + c) / 2, 1, (b + d) / 2, 3.5, 0.45]), ...BUFFETS.map(([x, z]) => [x, 1.8, z, 5, 0.6]),
       [-17, 3, -4.5, 7, 0.7], [0, 6, -33, 9, 0.9], [0, 17.6, -30, 8, 0.5], [0, 2.5, 21, 12, 0.6],
       ...[-1, 1].flatMap(s => [[s * 11.5, 6, -30, 8, 0.6], [s * 18, 6, -30, 8, 0.5], [s * 24, 6, -30, 8, 0.5], ...[-17, -4, 9, 21].map(z => [s * 25, 3.5, z, 7, 0.6])])],
   });
@@ -86,8 +90,8 @@ export async function build(ctx) {
 
     for (const l of warm) l.intensity = l.userData.base * cur.warm;
     lit.set(cur.warm);
-    S.glow('flame', cur.warm); S.glow('crystal', cur.warm); S.glow('steps', Math.max(0.3, cur.warm)); S.glow('lantern', Math.max(0.4, cur.warm)); S.glow('room', cur.win);
-    S.glow('fairy', cur.fairy); S.glow('foot', mood === 'after' ? 0.1 : 0.5 + show * 0.6);
+    S.glow('flame', cur.warm); S.glow('crystal', Math.max(0.5, cur.warm)); S.glow('steps', Math.max(0.3, cur.warm)); S.glow('lantern', Math.max(0.4, cur.warm)); S.glow('room', cur.win);
+    S.glow('fairy', cur.fairy * 1.5); S.glow('foot', mood === 'after' ? 0.1 : 0.5 + show * 0.6);
     if (fairy) fairy.u.w = party ? 0.8 * show : 0;
     glowH.material.uniforms.uK.value = cur.halo;
     win.emissiveIntensity = 1.3 * cur.win;
@@ -99,7 +103,7 @@ export async function build(ctx) {
     // the pastoral set gives way to the show set
     const up = smooth(show / 0.5);
     showset.visible = up > 0.01; showset.scale.set(1, Math.max(0.01, up), 1);
-    pastoral.visible = up < 0.98; back.emissiveIntensity = 0.7 * (1 - up) * (mood === 'after' ? 0.35 : 1); back.color.setScalar((1 - up * 0.9) * (mood === 'after' ? 0.5 : 0.8));
+    pastoral.visible = up < 0.98; back.emissiveIntensity = 0.55 * (1 - up) * (mood === 'after' ? 0.35 : 1); back.color.setScalar((1 - up * 0.9) * (mood === 'after' ? 0.5 : 0.8));
     const pal = party ? PARTY : SHOW;
     if (bulbs) { bulbs.u.x = 5 * show * (1 + pulse * 0.6); bulbs.u.z = 6 * motion; bulbs.u.w = party ? 0.7 : 0.15; }
     if (sg) { sg.u.x = 0.3 + 3 * show + pulse * 2; sg.u.w = party ? 1 : 0; sg.tint.setRGB(1, 1, 1); if (mood === 'after') sg.u.x = 0.05; }

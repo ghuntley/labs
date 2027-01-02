@@ -38,7 +38,7 @@ export const TUNE = {
   crowd: {
     minLevel: 1,                              // below this the old procedural figures are used
     density: [0, 0, 0.6, 1, 1.3],             // share of the extra people added where the film is packed
-    maxPerM2: 1.6, maxTotal: 1600, saturation: 0.85,
+    maxPerM2: 1.6, maxTotal: 1600, saturation: 1.0,
     lod0Frac: [1, 1, 0.34, 0.26, 0.2],        // full detail above this share of screen height
     lod1Frac: [1, 0.4, 0.13, 0.1, 0.08],
     caps: [[0, 0, 0], [0, 8, 200], [12, 50, 600], [28, 110, 1000], [48, 180, 1400]], // members per level at once
@@ -54,5 +54,8 @@ export const TUNE = {
     avoidM: 0.55, avoidRate: 6, avoidMaxM: 1.6,
     lensClearM: 0.9, sightClearM: 0.45, sightMaxM: 14,
     carryMps: 0.8,
+    routeM: 50, rouseM: 48,                   // on long routes, cheering rises as the procession nears
+    fineLevel: 2,                             // weave, strands and hair highlights from this tier up
+    crewShare: [0, 0.25, 0.75, 1, 1],         // extra hands posted around busy workplaces
   },
 };

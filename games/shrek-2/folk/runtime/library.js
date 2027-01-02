@@ -53,7 +53,7 @@ export function createLibrary(R, o = {}) {
       } else m = extraMaterial(g, U, def, lib);
       return lib.hook ? lib.hook(m, g, def) : m;
     },
-    free,
+    free, common: loadCommon,
     hook: o.hook,
     // def.parts: ['pack/part', ...]
     load(key, def) {

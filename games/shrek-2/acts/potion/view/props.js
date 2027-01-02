@@ -26,7 +26,7 @@ export async function make(id, V, p) {
     return root;
   }
   if (id === 'flood') {
-    floodMat ||= flowMat({ color: '#9020e0', speed: 0.4, scale: 0.12, glow: 1.1 });
+    floodMat ||= flowMat({ color: '#a040f0', speed: 0.6, scale: 0.2, glow: 0.95, color2: '#ffb0ff' });
     const g = new THREE.RingGeometry(0.001, 1, 64, 8), P = g.attributes.position, U = g.attributes.uv;
     for (let i = 0; i < P.count; i++) {
       const x = P.getX(i), y = P.getY(i), r = Math.hypot(x, y), a = Math.atan2(y, x), k = 1 + 0.12 * Math.sin(a * 5) + 0.07 * Math.sin(a * 11 + 1);

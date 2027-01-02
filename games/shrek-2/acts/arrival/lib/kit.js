@@ -232,4 +232,4 @@ export function npc(g, a, b, c, d) {
 // The warm late-afternoon light of the kingdom.
 export const GOLDEN = { sun: { color: '#ffd09a', intensity: 3.6 }, sky: { top: '#3f6cb8', mid: '#8aa4d0', horizon: '#f6d0a8', glow: '#ffc080', cloudColor: '#ffe0c0', cloudShade: '#9a90b0' },
   ambient: { color: '#b8b8d8', intensity: 0.55 }, fog: { color: '#e8c8b0', density: 0.0016 }, vol: 0.6 };
-export const golden = g => g.light('golden', GOLDEN);
+export const golden = (g, o) => g.light('golden', o ? { ...GOLDEN, ...o } : GOLDEN);

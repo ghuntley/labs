@@ -242,7 +242,7 @@ export default {
         await scene(g, ['resolve.1', 'resolve.2', 'resolve.3', () => { d.play('rear'); g.sound('whinny', { vol: 0.5 }); }, 'resolve.4'], { '*': ['medium', 'close', 'two'] });
         s.turn(p); await line(g, 'resolve.5', 'medium', { from: s });
         // Gingy on the sill, the palace glittering behind.
-        const SILLC = { pos: [0.45, 1.3, 5.9], look: [0.6, 1.2, 6.9], fov: 40 };
+        const SILLC = { pos: [0.45, 1.3, 5.9], look: [0.47, 1.22, 6.9], fov: 40 };
         gi.turn(s, true);
         await scene(g, ['resolve.6'], { gingy: SILLC }, { look: false });
         g.music('none', { fade: 0.8 }); s.turn(gi); s.lookAt(gi); s.emote('sly');
@@ -252,7 +252,7 @@ export default {
       await K.press(g, 'Share your brilliant idea');
       await g.cinema(async () => {
         g.music('scheme', { level: 0.6 });
-        const SILLC = { pos: [0.45, 1.3, 5.9], look: [0.6, 1.2, 6.9], fov: 40 };
+        const SILLC = { pos: [0.45, 1.3, 5.9], look: [0.47, 1.22, 6.9], fov: 40 };
         await scene(g, ['resolve.8', 'resolve.9'], { gingy: SILLC, shrek: 'close' });
         push(g, s.at(0.2, 1.7, 1.5), s.eye, 4, 0.3, { fov: 32 }); await say(g, 'resolve.10');
         g.sound('thunder'); g.flash(0.5, [0.8, 0.85, 1]); await g.wait(0.6);

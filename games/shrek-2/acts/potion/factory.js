@@ -117,13 +117,14 @@ export default chapter({
         shrek.walk([-23.3, 8, 25.5, 2.0]); donkey.leader = null; donkey.walk([-23.5, 8, 27.8, 1.8]);
         await cam(g, { pos: [-23, 10.5, 30], look: [-12, 2, 18], fov: 55, path: [[-23, 10.5, 30], [-14, 13, 26], [-4, 9, 14]], to: { look: [-10, 2, -10] }, dur: 6, blur: 0 });
         cam(g, { pos: [-2, 2.2, 6], look: [-7, 1.2, -6], fov: 45, dur: 3, to: { pos: [-2, 2.2, 0], look: [-7, 1.2, -12] } });
-        shrek.place([-23.3, 8, 25.5, 2.0]); donkey.place([-23.5, 8, 27.8, 1.8]); await g.wait(2.2);
-        // From out over the hall, looking back at the pair on the rail.
-        cam(g, { pos: [-19.4, 10.1, 28.6], look: [-23.2, 9.6, 26.7], fov: 44, on: [donkey, shrek], dur: 3, to: { fov: 42 } });
-        donkey.emote('awe'); await g.say('catwalk.1'); donkey.emote('neutral'); shrek.turn(N, true);
+        shrek.place([-23.0, 8, 23.8, 1.9]); donkey.place([-23.2, 8, 26.0, 2.75]); donkey.lookAt([-12, 6, 21]); await g.wait(2.2);
+        // Over their shoulders at the rail, with the works spread out below.
+        if (g.aspect >= 1) cam(g, { pos: [-25.5, 10.7, 27.6], look: [-12, 6.0, 21.5], fov: 56, dur: 3, blur: 0.15, to: { pos: [-25.3, 10.8, 27.5] }, subject: donkey });
+        else cam(g, { pos: [-19.4, 10.1, 27.4], look: [-23.1, 9.5, 25.2], fov: 44, on: [donkey, shrek], dur: 3, to: { fov: 42 } });
+        donkey.emote('awe'); await g.say('catwalk.1'); donkey.emote('neutral'); donkey.lookAt(null); shrek.turn(N, true);
       });
       donkey.follow(shrek, { gap: 2 });
-      coinPath(g, [[-24, 8, 28], [-24, 8, -40], [-13, 8, -42]], 8);
+      coinPath(g, [[-24, 8, 28], [-24, 8, -36]], 8);
       const off = extras(g, [
         ['walk1', 'Watch the vats', g => note(g, 'Vat 7: Liquid Courage', 'Do not stir anticlockwise. Do not compliment. Do not ask about Vat 6.', 4)],
         [[-24, 8, -20], 'Read the safety board', g => note(g, 'Days since last transformation', '0. (Previous record: 0.)', 3.5), 'Safety first'],
@@ -134,8 +135,12 @@ export default chapter({
         shrek.place([-23.2, 8, -40.5]); shrek.turn([0, 0, -42.5], true); donkey.leader = null; donkey.place([-24.3, 8, -37.6, 2.4]);
         cam(g, { pos: [-21.5, 11, -38.5], look: [0, 4.5, -42.5], fov: 45, dur: 2.6, to: { pos: [-9, 7, -30], fov: 36 } });
         await g.wait(2.2);
-        cover(g, shrek, 'medium', { angle: -0.6, zoom: 1.15 }); await g.say('catwalk.2', { move: 'point' });
+        // Shrek at the corner rail with the long hall falling away behind him.
+        shrek.place([-23.0, 8, -41.0, -1.75]); donkey.place([-24.3, 8, -38.6, 2.6]); donkey.lookAt(shrek);
+        cam(g, { pos: [-25.4, 10.0, -43.2], look: [-22.4, 9.4, -40.3], fov: 44, on: shrek, dur: 2.5, to: { fov: 41 } }); await g.say('catwalk.2', { move: 'present' });
+        donkey.lookAt(null);
       });
+      coinPath(g, [[-23, 8, -42], [-15, 8, -42]], 6);
       donkey.follow(shrek, { gap: 2 });
       await g.reach([-15, 8, -42], { text: 'Keep looking for the Godmother', r: 2 });
       off(); g.sound('magic', { pos: [-11, 9, -44] }); g.fx('magic_burst', { pos: [-11, 9.5, -43.5], color: '#ff60c0' });

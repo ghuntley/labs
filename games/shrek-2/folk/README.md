@@ -53,7 +53,8 @@ The runtime is a copy of the one in `cast/`, so figures behave the same way: `id
 - Members fill `area` (`[x0, z0, x1, z1]`) on their own, packing toward what they watch. `face` is a yaw in radians or a point `[x, y, z]`; without it a strip of onlookers turns to the open side.
 - `walk` strolls along the long side of the area and `panic` dashes around near home. A crowd whose parent group moves runs along with it.
 - With the game context that `V.people.crowd` passes (`g`, `world`, `stage`), members stand clear of scenery, step aside for actors, watch whoever holds the scene and stay out of close shots. Where the film is packed, more people appear than asked for on `medium` and above; `count` stays `n` and `total` tells how many stand there.
-- Extra options: `density` (multiplier), `look` (a point to watch), `exact` (keep every `set` position and never hide members), `props: false`, `clear: false` (do not clear the line of sight).
+- Children stand in the front row. Under tense music, or after a gasp, idle onlookers fidget and whisper; along a long route cheering rises as the procession nears. In the potion factory extra hands tend the vats, stills and benches (`crowd/crews.js`).
+- Extra options: `tense` (force wariness on or off), `crew: false` (no extra hands), `density` (multiplier), `look` (a point to watch), `exact` (keep every `set` position and never hide members), `props: false`, `clear: false` (do not clear the line of sight).
 - `set` before the first update on nearly every member inside `area` is read as a scatter and replaced by the arranged layout when game context is present. Pass `exact: true` to keep it.
 
 ## Cost
@@ -69,7 +70,7 @@ Full detail is kept for close-ups. Distant faces blend less often, cloth stops s
 
 ## Rendering
 
-One `MeshStandardMaterial` per texture atlas, extended through `onBeforeCompile`, with the same skin, cloth, hair and metal response as cast. Baked colour, normal, roughness and occlusion maps, tiled detail normals, and per-figure dye. Both eyes share one draw. Crowds share one draw per pack: poses are evaluated on the CPU for visible members and skinned in the vertex shader. The `min` tier, and any failed load, uses the older instanced figures. Rim, fill and bounce light come from the game renderer through `R.shade` and `R.extend`.
+One `MeshStandardMaterial` per texture atlas, extended through `onBeforeCompile`, with the same skin, cloth, hair and metal response as cast. Baked colour, normal, roughness and occlusion maps, tiled detail normals, and per-figure dye. Both eyes share one draw. Crowds share one draw per pack: poses are evaluated on the CPU for visible members and skinned in the vertex shader. From `medium` up they add weave and strand detail, hair highlights and wet eyes. Walking, idling, fidgeting and talking come from the animator's captured motion. The `min` tier, and any failed load, uses the older instanced figures. Rim, fill and bounce light come from the game renderer through `R.shade` and `R.extend`.
 
 ## Building and testing
 
@@ -77,7 +78,7 @@ One `MeshStandardMaterial` per texture atlas, extended through `onBeforeCompile`
 python3 tests/shrek-2/folk/build.py [family ...]          # needs numpy scipy pillow xatlas fast_simplification, g++, meshoptimizer
 node --test tests/shrek-2/folk/folk.test.mjs
 node tests/shrek-2/folk/shoot.mjs doris,guard@2 /tmp/a.jpg --set lineup
-python3 tests/shrek-2/folk/crowd/build.py [pack ...]      # derives crowd packs from the built folk packs
+python3 tests/shrek-2/folk/crowd/build.py [pack ...]      # derives crowd packs from the built folk packs and crowd/extra.py; --motion rebakes motion
 node tests/shrek-2/folk/crowd/shoot.mjs town /tmp/c.jpg --lineup --clips idle,cheer
 ```
 

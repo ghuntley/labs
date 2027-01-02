@@ -66,3 +66,31 @@ export function menuTex(i) {
     fitText(x, ['Ogre Fries', "Squire's Meal", 'Dragon Nuggets'][i], 128, 215, 220, 40, { color: '#7a1e18' });
   });
 }
+
+// The same sign as separate letters, each standing on the slope beneath it. Returns a group in world space.
+export function hillsideLetters(S, { x, z, w = 180, yaw = 0, height, lit = 0, lift = 0 }) {
+  const text = 'FAR FAR AWAY', n = text.length, cw = 128, ch = 192, set = [...new Set(text.replace(/ /g, ''))];
+  const t = canvasTex(cw * 8, ch, (c) => set.forEach((L, i) => {
+    c.save(); c.font = `900 200px "Arial Black", Impact, "DejaVu Sans", sans-serif`; c.textAlign = 'center'; c.textBaseline = 'alphabetic';
+    const mw = c.measureText(L).width; c.translate(i * cw + cw / 2, ch - 14); c.scale((cw - 22) / mw, (ch - 28) / 146);
+    c.fillStyle = c.strokeStyle = '#ffffff'; c.lineWidth = 14; c.lineJoin = 'round'; c.strokeText(L, 0, 0); c.fillText(L, 0, 0); c.restore();
+  }));
+  const P = [], U = [], N = [], C = [], I = [], step = w / n, lh = step * 1.45, cs = Math.cos(yaw), sn = Math.sin(yaw);
+  // one gently sloping baseline
+  const at = i => { const o = (i - (n - 1) / 2) * step; return [x + cs * o, z - sn * o]; };
+  let mid = 0; for (let i = 0; i < n; i++) mid += height(...at(i)) / n;
+  const slope = Math.max(-0.08, Math.min(0.08, (height(...at(n - 1)) - height(...at(0))) / w));
+  for (let i = 0; i < n; i++) {
+    if (text[i] === ' ') continue;
+    const [px, pz] = at(i), base = mid + slope * (i - (n - 1) / 2) * step + lift + ((i * 7) % 3) * 0.5, k = set.indexOf(text[i]);
+    const u0 = k / 8, tw = ((i * 5) % 7 - 3) * 0.015, c2 = Math.cos(yaw + tw), s2 = Math.sin(yaw + tw);
+    for (let l = 0; l < 3; l++) {
+      const b = P.length / 3, back = -l * step * 0.05, sh = l ? 0.4 : 1;
+      for (const [a, d] of [[0, 0], [1, 0], [1, 1], [0, 1]]) { const o = (a - 0.5) * lh * (cw / ch); P.push(px + c2 * o + s2 * back, base + d * lh, pz - s2 * o + c2 * back); N.push(s2, 0.25, c2); U.push(u0 + a / 8, d); C.push(sh, sh, sh); }
+      I.push(b, b + 1, b + 2, b, b + 2, b + 3);
+    }
+  }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); geo.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); geo.setIndex(I);
+  const m = shade(new THREE.MeshStandardMaterial({ map: t, alphaTest: 0.5, vertexColors: true, roughness: 0.6, emissive: '#fff0d8', emissiveMap: t, emissiveIntensity: 0.35 + lit }), { lite: true });
+  const mesh = new THREE.Mesh(geo, m); mesh.userData.own = mesh.userData.ownMat = true; return S.add(mesh);
+}

@@ -298,8 +298,12 @@ def body_pieces(S, budget, occ=None, opt=None):
         if gap > 0 and base:
             c = p.centers(); fn = norm(p.fnormals()); ar = area(p)
             for j in base:
-                _, _, d = bv[j].closest(c)
-                if (ar[d < gap]).sum() > opt.get('cover', 0.8) * ar.sum(): host = j; break
+                ii, bc, d = bv[j].closest(c)
+                if (ar[d < gap]).sum() > opt.get('cover', 0.8) * ar.sum():
+                    # only what lies over the larger piece is painted on; what lies beneath stays hidden or separate
+                    q = bv[j].sample(keep[j].v, ii, bc); nq = norm(bv[j].sample(keep[j].n, ii, bc))
+                    side = ((c - q) * nq).sum(1); near = d < gap
+                    if ar[near & (side > -0.002 * k)].sum() > 0.5 * ar[near].sum(): host = j; break
         if host is None: base.append(i)
         else: layers[host].append(p)
     groups = [(keep[i], layers[i]) for i in base]
@@ -314,6 +318,12 @@ def body_pieces(S, budget, occ=None, opt=None):
         if ok.sum() < 4: continue
         if ok.mean() < 0.98: ok = grow(w, ok, 1)
         lo = w if ok.all() else w.sub(ok)
+        if L:
+            # swell the host out to the layers it carries
+            LB = merge(L).bvh(); t, _, _ = LB.cast(lo.v + lo.n * 0.04 * k, -lo.n, 0.04 * k)
+            push = np.where(t >= 0, 0.04 * k - t, 0.0)
+            push = np.maximum(lo.smoothed(3, 0.5, 0, None, push), push * 0.7)
+            lo = lo.copy(); lo.v = lo.v + lo.n * push[:, None]
         lo.meta['imp'] = opt.get('imp', 1.0)
         lows.append(lo); his.append(merge([p] + L) if L else p); deep.append(bool(L))
     if not lows: return []
@@ -326,7 +336,7 @@ def body_pieces(S, budget, occ=None, opt=None):
             near = [q for q in paint if (q.v.max(0) > lo_b).all() and (q.v.min(0) < hi_b).all()]
             if near: src_hi = merge([hi] + near)
         lo.a = {}
-        out.append(Piece(lo, src_hi, S, (0.04 if dp else opt.get('bake', 0.02)) * k, opt.get('dens', 1.0)))
+        out.append(Piece(lo, src_hi, S, (0.035 if dp else opt.get('bake', 0.02)) * k, opt.get('dens', 1.0)))
     return out
 
 
@@ -496,4 +506,30 @@ def head_pieces(S, budget, opt=None):
         for lo, (q, p, ear) in zip(red, ex):
             lo.a = {}
             out.append(Piece(lo, p, S, 0.012 * k, 1.0 if ear else 1.5, dict(beard=not ear)))
+    return out
+
+
+def mitten(S):
+    """Clean, light hands: a palm, two groups of fingers and a thumb. Painted from the detailed hand."""
+    rig = S.rig; out = []
+    w0, k1, k2, t1, t2 = (rig.pos[n + '_l'] for n in ('hand', 'fingers1', 'fingers2', 'thumb1', 'thumb2'))
+    i1 = rig.pos['index1_l']; L = k1[0] - w0[0]; fl = (k2[0] - k1[0]) * 2.0
+    V = S.m.v[S.m.v[:, 0] > 0]; palm = V[(V[:, 0] > w0[0] + L * 0.3) & (V[:, 0] < k1[0])]
+    hw = (i1[2] - k1[2]) * 1.08; th = max(np.percentile(np.abs(palm[:, 1] - w0[1]), 80), hw * 0.3); th = min(th, hw * 0.45)
+    zc = (i1[2] + k1[2]) / 2 - hw * 0.05; y = w0[1]
+    def tube(P, R, seg, g):
+        m = sweep(np.array(P), np.array(R), seg, up=(0, 1, 0), cap=(False, True), capn=1); m.a = {'g': g(m.v)}; return m
+    X = lambda f: w0[0] + L * f
+    parts = [tube([(X(-0.35), y, w0[2]), (X(0.1), y, zc), (X(0.6), y, zc), (X(1.02), y, zc)], [(hw * 0.62, th * 0.95), (hw * 0.8, th), (hw, th), (hw * 0.98, th * 0.8)], 8, lambda v: sstep(X(0.85), X(1.15), v[:, 0]) * 0.5)]
+    for z0, wd, ln in ((0.5, 0.5, 1.0), (-0.5, 0.52, 0.92)):
+        z = zc + z0 * hw; f = fl * ln
+        P = [(X(0.9), y, z), (X(1.1), y - th * 0.1, z), (X(1.0) + f * 0.5, y - f * 0.14, z), (X(1.0) + f * 0.85, y - f * 0.36, z)]
+        parts.append(tube(P, [(hw * wd, th * 0.75), (hw * wd, th * 0.7), (hw * wd * 0.95, th * 0.62), (hw * wd * 0.8, th * 0.5)], 6, lambda v: 0.4 + 0.6 * sstep(X(0.9), X(1.15), v[:, 0])))
+    d = norm(t2 - t1); tl = np.linalg.norm(t2 - t1)
+    parts.append(tube([t1 - d * tl * 0.3 + A(0, 0, -hw * 0.2), t1 + d * tl * 0.6, t2 + d * tl * 0.7 + A(tl * 0.2, 0, 0)], [(th * 0.9, th * 0.8), (th * 0.75, th * 0.7), (th * 0.6, th * 0.55)], 5, lambda v: 0 * v[:, 0]))
+    m = merge(parts)
+    for s, sf in ((1, '_l'), (-1, '_r')):
+        q = m.copy() if s > 0 else m.mirrored()
+        g = q.a['g']; q.w = np.zeros((len(q.v), NB)); q.w[:, BI['hand' + sf]] = 1 - g; q.w[:, BI['grip' + sf]] = g; q.a = {}
+        out.append(Piece(q, S.m, S, 0.03 * rig.k, 0.5, dict(hand=True)))
     return out

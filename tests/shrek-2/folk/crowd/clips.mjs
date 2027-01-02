@@ -4,6 +4,7 @@ import { Pose } from './solver/pose.js';
 import { mix } from './solver/body.js';
 import * as K from './solver/shapes.js';
 import { GESTURES as GS } from './solver/talk.js';
+import { live, once, chatter } from './capture.mjs';
 
 const { L, R, C, sin, cos, ease, seg, env, bump, frac, lerp, TAU, palmUp, palmDown, palmFwd, lowElbows, outElbows, crossed, clasped, behind, vee, together, hop } = K;
 const S = (u, n = 1, o = 0) => sin(TAU * (u * n + o));
@@ -23,7 +24,9 @@ function seq(P, u, keys, fade = 0.12) {
 function over(P, w, fn) { if (w <= 0) return; QB ||= new Pose(P.B); QB.B = P.B; QB.copy(P); fn(QB); mix(P.v, P.v, QB.v, w); }
 
 // ---- shared layers
-function life(P, u, c, k = 1, o = 0) {
+function life(P, u, c, k = 1, o = 0, arms = 0.25, clip) {
+  // captured shifts of weight where the bank has them
+  if (live(P, u, c, c.dur, { i: Math.round(o * 10), w: 1.5 * k, arms, clip })) return;
   const b = S(u, 2, o), w = S(u, 1, o + 0.2) * k;
   P.v[C.bend] -= b * 0.02 * k; P.v[C.shL] += b * 0.03 * k; P.v[C.shR] += b * 0.03 * k;
   P.shift(w * 0.035, -0.015, 0); P.v[C.hipTilt] -= w * 0.05; P.v[C.lean] -= w * 0.035;
@@ -72,12 +75,11 @@ export function carry(P, u, c, mode = 'idle') {
   } else if (h === 'tray') {
     P.arm(R, 0.3, -0.05, 0.4); P.elbow(R, 0.6, -1, 0); P.aim(R, 0.2, 0, 1, 0, 1, 0).open(R);
   } else if (h === 'cane') {
+    if (hi) { P.arm(R, 0.3, -0.6, 0.4); P.elbow(R, 0.5, 0, -1); P.wield(R, 0, 1, -0.1, -0.2, -0.2, 1).fist(R); return; }
     P.arm(R, 0.25, -0.72, 0.35 + (mv ? 0.15 * S(u) : 0)); P.elbow(R, 0.5, 0, -1); P.wield(R, 0, 1, -0.1, -0.2, -0.2, 1).fist(R);
-  } else if (h === 'book') {
-    P.mid(L, 0.3, -0.45, 0.12); low(P, L); P.aim(L, -1, 0.2, 0.1, 0, 0, -1).grip(L, 0.5);
   }
 }
-const free = c => (c.hold === 'basket' || c.hold === 'book' ? R : c.hold && c.hold !== 'load' ? L : R);
+const free = c => (c.hold === 'basket' ? R : c.hold && c.hold !== 'load' ? L : R);
 const talkJaw = (u, n = 14) => Math.max(0, S(u, n)) * (0.25 + 0.2 * S(u, 3));
 
 export const CLIPS = {};
@@ -85,32 +87,44 @@ export const CLIPS = {};
 const def = (name, dur, n, fn, o = {}) => { CLIPS[name] = { name, dur, n, fn, mode: 'idle', ...o }; };
 
 // ------------------------------------------------------------ idle
-def('idle', 6, 24, (P, u, c) => { stand(P, c); contra(P, L, 0.6); life(P, u, c); P.turn(0.25 * S(u, 1, 0.1) * Math.abs(S(u, 1, 0.1))); });
-def('idle2', 6, 24, (P, u, c) => { stand(P, c); contra(P, R, 0.8); if (c.fem) clasped(P, -0.6, 0.14); else { P.akimbo(R); } life(P, u, c, 1, 0.4); P.tilt(0.05); });
+def('idle', 8, 40, (P, u, c) => { stand(P, c); contra(P, L, 0.6); life(P, u, c, 1, 0, 0.7); once(P, u, c, 'fg_shift', 0.3, 0.85, { w: 0.8 }); });
+def('idle2', 8, 40, (P, u, c) => { stand(P, c); contra(P, R, 0.8); if (c.fem) clasped(P, -0.6, 0.14); else { P.akimbo(R); } life(P, u, c, 1, 0.4, 0.2); P.tilt(0.05); });
+def('fidget', 7, 42, (P, u, c) => { stand(P, c); contra(P, L, 0.4); life(P, u, c, 1, 0.2, 0.6); if (!once(P, u, c, c.fem ? 'fg_hair' : 'fg_scratch', 0.15, 0.8)) GS.chin(P, R, 0); P.look(0.6); });
+def('fidget2', 7, 42, (P, u, c) => { stand(P, c); life(P, u, c, 1, 0.5, 0.6); if (!once(P, u, c, c.fem ? 'fg_nails' : 'fg_face', 0.1, 0.75)) GS.fret(P, R, 0, u * 6); P.look(0.6); });
+def('fidget3', 7, 42, (P, u, c) => { stand(P, c); contra(P, R, 0.5); life(P, u, c, 1, 0.8, 0.6); if (!once(P, u, c, c.fem ? 'fg_dust' : 'fg_yawn', 0.2, 0.85)) GS.chin(P, L, 0); if (!c.fem) P.jaw(0.6 * env(u, 0.4, 0.6, 0.08)); P.look(0.5); });
 def('crossed', 6, 20, (P, u, c) => { stand(P, c); P.feet(0.1); crossed(P); P.spine(-0.04); life(P, u, c, 0.7); P.nod(0.06 * bump(u, 0.5, 0.6)); });
 def('hips', 6, 20, (P, u, c) => { stand(P, c); P.feet(0.12); P.akimbo(L).akimbo(R); P.spine(-0.06); P.head(-0.06); life(P, u, c, 0.7, 0.3); });
 def('clasp', 6, 20, (P, u, c) => { stand(P, c); if (c.fem) clasped(P, -0.58, 0.16); else behind(P); P.spine(-0.02); life(P, u, c, 0.8, 0.7); });
-def('look', 7, 36, (P, u, c) => {
+def('look', 7, 42, (P, u, c) => {
   stand(P, c); life(P, u, c, 0.6);
+  if (once(P, u, c, 'fg_look', 0.05, 0.75, { neck: 0.6, w: 0.85 })) { P.look(1 - 0.8 * env(u, 0.1, 0.7, 0.1)); return; }
   const k = ease(seg(u, 0.08, 0.2)) - 2 * ease(seg(u, 0.42, 0.58)) + ease(seg(u, 0.8, 0.92));
   P.turn(k * 0.8); P.twist(k * 0.25); P.nod(-0.05 * Math.abs(k)); P.look(1 - Math.abs(k));
   over(P, env(u, 0.6, 0.85, 0.08), Q => { const s = free(c); Q.face(s, 1.2, 1.0 + S(u, 16) * 0.06, -0.8); Q.elbow(s, 1, 0.1, 0.3); Q.aim(s, -0.5, 0.8, -0.2, -1, -0.3, 0).grip(s, 0.5); });
 });
-def('chat', 6, 48, (P, u, c) => {
+def('chat', 6, 54, (P, u, c) => {
   stand(P, c); contra(P, L, 0.5); life(P, u, c, 0.8); const s = free(c), b = Math.max(0, S(u, 8));
+  if (chatter(P, u, c, [['calm', 0.8], ['warm', 0.9], ['calm', 0.6]])) { P.nod(b * 0.04); P.jaw(talkJaw(u, 18)); P.look(0.5); return; }
   const one = c.hold && c.hold !== 'load';
   seq(P, u, [[0, Q => GS.offer(Q, s, b)], [0.25, Q => (one ? GS.count : GS.explain)(Q, s, b)], [0.5, Q => (one ? GS.self : GS.open)(Q, s, b)], [0.72, Q => (one ? GS.self : GS.clasp)(Q, s, b * 0.5)]], 0.08);
   P.nod(b * 0.06); P.tilt(0.06 * S(u)); P.jaw(u < 0.72 ? talkJaw(u, 18) : 0.1); P.look(0.5);
 });
-def('chat2', 5, 40, (P, u, c) => {
+def('chat3', 6, 54, (P, u, c) => {
+  stand(P, c); life(P, u, c, 0.8, 0.9);
+  if (!chatter(P, u, c, [['bright', 0.7], ['grand', 0.5], ['doubt', 0.8]], { seed: 1 })) GS.explain(P, R, Math.max(0, S(u, 8)));
+  P.jaw(talkJaw(u, 17)); P.look(0.5);
+});
+def('chat2', 5, 46, (P, u, c) => {
   stand(P, c); contra(P, R, 0.5); life(P, u, c, 0.8, 0.5); const s = free(c), b = Math.max(0, S(u, 7));
+  if (chatter(P, u, c, [['doubt', 0.7], ['bright', 0.5], ['warm', 0.6]], { seed: 2 })) { once(P, u, c, 'react_shrug', 0.55, 0.98, { w: 0.9 }); P.jaw(u < 0.6 ? talkJaw(u, 15) : 0); P.look(0.6); return; }
   seq(P, u, [[0, Q => GS.self(Q, s, b)], [0.3, Q => GS.point(Q, s, b)], [0.5, Q => GS.shrug(Q, s, b)], [0.75, Q => GS.chin(Q, s, b)]], 0.08);
   P.nod(b * 0.05); P.jaw(u < 0.7 ? talkJaw(u, 15) : 0); P.look(0.6);
 });
-def('listen', 5, 30, (P, u, c) => {
+def('listen', 6, 40, (P, u, c) => {
   stand(P, c); contra(P, R, 0.5); if (c.fem) clasped(P); else P.akimbo(L); life(P, u, c, 0.7, 0.2);
-  P.nod(Math.max(0, S(u, 8)) * 0.14 * env(u, 0.2, 0.6, 0.08)); P.tilt(0.08);
-  const k = env(u, 0.7, 0.95, 0.06) * Math.abs(S(u, 12)); P.bend(-0.06 * env(u, 0.7, 0.95, 0.06)); P.shrug(k * 0.1); P.jaw(0.4 * env(u, 0.7, 0.95, 0.06));
+  live(P, u, c, c.dur, { clip: 'listen_warm', upper: true, w: 1.2, arms: 0.2 });
+  P.nod(Math.max(0, S(u, 8)) * 0.14 * env(u, 0.15, 0.5, 0.08)); P.tilt(0.08);
+  const k = env(u, 0.6, 0.92, 0.06) * Math.abs(S(u, 14)); P.bend(-0.06 * env(u, 0.6, 0.92, 0.06)); P.shrug(k * 0.1); P.jaw(0.4 * env(u, 0.6, 0.92, 0.06));
 });
 def('gossip', 5, 36, (P, u, c) => {
   stand(P, c); life(P, u, c, 0.6); const s = free(c), k = env(u, 0.1, 0.7, 0.12);
@@ -126,31 +140,75 @@ def('drink', 5, 36, (P, u, c) => {
 }, { own: true });
 def('guard', 6, 16, (P, u, c) => { stand(P, c); P.feet(0.1); P.spine(-0.05); P.head(-0.05); P.hang(L, 0, 0.04); P.fist(L); life(P, u, c, 0.4); });
 
+def('uneasy', 6, 30, (P, u, c) => {
+  // wary onlookers: drawn in, glancing at a neighbour
+  stand(P, c); life(P, u, c, 1, 0, 0.4, 'idle_nervous'); const k = env(u, 0.35, 0.7, 0.1);
+  if (c.fem) GS.fret(P, R, 0, u * 6); else { crossed(P); }
+  P.spine(-0.05); P.shrug(0.12); P.turn(0.6 * k); P.lean(0.05 * k); P.jaw(k * talkJaw(u, 16) * 0.7); P.look(1 - k);
+});
+def('fret', 5, 30, (P, u, c) => {
+  stand(P, c); life(P, u, c, 1, 0.5, 0.4, 'idle_nervous'); const s = free(c);
+  if (chatter(P, u, c, [['fear', 0.5], ['doubt', 0.4]], { amp: 0.8, big: 1 })) { P.spine(0.06 + P.v[C.bend]); P.shrug(0.1); P.look(0.9); return; }
+  seq(P, u, [[0, Q => GS.chin(Q, s, 0)], [0.5, Q => GS.fret(Q, s, 0, u * 6)]], 0.12);
+  P.spine(0.06); P.shrug(0.1); P.shift(0.03 * S(u, 2), -0.02, -0.03); P.look(0.9);
+});
+def('laugh', 3, 30, (P, u, c) => {
+  stand(P, c); const k = Math.abs(S(u, 5)), e = 0.5 + 0.5 * S(u);
+  P.belly(R, 0.4, 0.4).aim(R, -1, 0, 0.2, 0, 0, -1); P.elbow(R, 0.8, -0.5, 0);
+  if (c.fem) P.atMouth(L, 0.3, -0.6, 0.7); else P.akimbo(L);
+  P.spine(-0.1 * e + 0.12 * (1 - e) + k * 0.03); P.shrug(k * 0.12); P.head(-0.2 * e + 0.1); once(P, u, c, 'react_laugh', 0, 1, { w: 0.7 }); P.jaw(0.35 + 0.3 * k); P.look(0.4);
+});
+def('peer', 6, 24, (P, u, c) => {
+  // up on the toes to see over the row in front
+  stand(P, c); const k = env(u, 0.1, 0.85, 0.15), s = free(c);
+  P.shift(0, 0.07 * k, 0); P.ankles(0.6 * k); P.lean(0.1 * S(u) * k); P.spine(-0.05 * k); P.head(-0.05);
+  over(P, k, Q => { Q.face(s, 0.5, 1.1, 0.9); Q.elbow(s, 1, 0, 0.2); Q.aim(s, -1, 0.1, 0.3, 0, -1, 0).open(s); });
+});
+
 // ------------------------------------------------------------ work
+// Benches and belts stand about chest high on a small worker.
 def('work', 2.4, 24, (P, u, c) => {
   stand(P, c); P.feet(0.1);
-  for (const s of both) { P.mid(s, 0.6, -0.6 + Math.max(0, S(u, 2, s > 0 ? 0.3 : 0)) * 0.1, 0.5 + S(u, 2) * 0.1); palmDown(P, s); }
-  P.elbows(0.7, -0.4, -0.4); P.grips(0.3); P.spine(0.25 + S(u, 2) * 0.05, S(u) * 0.08, 0); P.head(0.25, S(u) * 0.15, 0); P.shift(S(u) * 0.03, -0.03, 0); P.look(0.2);
+  for (const s of both) { P.mid(s, 0.7, 0.12 + Math.max(0, S(u, 2, s > 0 ? 0.3 : 0)) * 0.16, 0.62 + S(u, 2) * 0.1); palmDown(P, s); }
+  P.elbows(0.8, -0.8, -0.2); P.grips(0.3); P.spine(0.1 + S(u, 2) * 0.04, S(u) * 0.1, 0); P.head(0.05, S(u) * 0.2, 0); P.shift(S(u) * 0.04, -0.02, 0); P.look(0.2);
 }, { own: true });
 def('work2', 3, 30, (P, u, c) => {
-  stand(P, c); P.mid(L, 0.4, -0.5, 0.48); P.mid(R, 0.4 + S(u, 2) * 0.25, -0.45 + Cc(u, 3) * 0.1, 0.52); lowElbows(P); P.aims(-0.4, -0.3, 1, -0.5, -1, 0); P.grips(0.5);
-  P.spine(0.2, S(u) * 0.18, 0); P.head(0.3, S(u) * 0.2, 0.08); P.look(0.2);
+  // lifting things off the line and setting them down further along
+  stand(P, c); const k = S(u), lift = Math.abs(Cc(u)) * 0.25;
+  P.mid(L, 0.4 + k * 0.5, 0.15 + lift, 0.6); P.mid(R, 0.4 - k * 0.5, 0.15 + lift, 0.6); P.elbows(0.8, -0.8, -0.2); P.aims(-0.3, 0.1, 1, -1, 0, 0); P.grips(0.5);
+  P.spine(0.08, k * 0.25, 0); P.head(0.08, k * 0.3, 0.06); P.look(0.2);
 }, { own: true });
 def('stir', 2.4, 24, (P, u, c) => {
-  stand(P, c); P.feet(0.12);
-  for (const s of both) { P.mid(s, 0.3 + Cc(u, 2) * 0.4 * s, -0.45 + (s > 0 ? 0.14 : 0), 0.5 + S(u, 2) * 0.14); P.wield(s, 0.1 * Cc(u, 2), 1, -0.35, -0.3, 0, 1); P.fist(s); }
-  P.elbows(0.8, -0.5, -0.3); P.spine(0.2 + S(u, 2) * 0.05, Cc(u, 2) * 0.15, 0); P.head(0.22); P.shift(Cc(u, 2) * 0.04, -0.04, 0); P.look(0.2);
+  // sweeping the floor
+  stand(P, c); P.feet(0.12); const k = S(u, 2);
+  for (const s of both) { P.mid(s, 0.3 + k * 0.6 * s, -0.45 + (s > 0 ? 0.16 : 0), 0.5 + Cc(u, 2) * 0.08); P.wield(s, -k * 0.25 * s, 1, -0.4, -0.3, 0, 1); P.fist(s); }
+  P.elbows(0.8, -0.5, -0.3); P.spine(0.22 + S(u, 4) * 0.03, k * 0.25, 0); P.head(0.22); P.shift(k * 0.05, -0.04, 0); P.look(0.2);
+}, { own: true });
+def('ladle', 2.8, 28, (P, u, c) => {
+  // working a long hooked paddle over the rim of a vat
+  stand(P, c); P.stance(L, 0.12, 0.12, 0.04); const x = Cc(u, 2), z = S(u, 2);
+  P.mid(R, 0.35 - x * 0.3, -0.25, 0.45 + z * 0.12); P.mid(L, -0.15 + x * 0.3, 0.05, 0.6 + z * 0.12);
+  for (const s of both) { P.edge(s, x * 0.1, 1, 0.3 + z * 0.06, -s * 0.6, 0, 1); P.fist(s); }
+  P.elbows(0.8, -0.7, -0.2); P.spine(0.02 + z * 0.08, x * 0.18, 0); P.head(-0.3, x * 0.1, 0); P.shift(x * 0.05, -0.02, 0); P.look(0.1);
 }, { own: true });
 def('hammer', 1.6, 20, (P, u, c) => {
-  stand(P, c); P.stance(L, 0.15, 0.1, 0.06);
+  stand(P, c); P.stance(L, 0.12, 0.1, 0.03);
   const f = frac(u * 2), h = f < 0.65 ? ease(f / 0.65) : 1 - ease((f - 0.65) / 0.18);
-  P.mid(R, 0.7, -0.5 + h * 0.6, 0.55 - h * 0.2); P.wield(R, 0, lerp(-0.1, 1, h), lerp(1, -0.1, h), 0, -1 * (1 - h), h + 0.05); P.fist(R); P.elbow(R, 0.6, -0.6, -0.3);
-  P.mid(L, 0.5, -0.6, 0.5); palmDown(P, L); P.spine(0.25 - h * 0.1); P.head(0.25); P.look(0.2);
+  P.mid(R, 0.7, 0.0 + h * 0.5, 0.6 - h * 0.2); P.wield(R, 0, lerp(0.15, 1, h), lerp(1, -0.1, h), 0, -1 * (1 - h), h + 0.05); P.fist(R); P.elbow(R, 0.7, -0.7, -0.3);
+  P.mid(L, 0.5, 0.1, 0.6); palmDown(P, L); P.spine(0.12 - h * 0.1); P.head(0.05); P.look(0.2);
 }, { own: true });
 def('inspect', 4, 28, (P, u, c) => {
   stand(P, c); life(P, u, c, 0.5); const k = env(u, 0.15, 0.8, 0.15);
-  P.mid(R, 0.8, lerp(-0.55, 0.0, k), 0.5); low(P, R); cup(P, R); P.akimbo(L);
-  P.nod(lerp(0.2, -0.12, k)); P.tilt(0.15 * k * S(u, 2)); P.twist(0.1 * S(u)); P.look(0.2);
+  P.mid(R, 0.8, lerp(-0.45, 0.25, k), 0.55); low(P, R); cup(P, R); P.akimbo(L);
+  P.nod(lerp(0.2, -0.25, k)); P.tilt(0.15 * k * S(u, 2)); P.twist(0.1 * S(u)); P.look(0.2);
+}, { own: true });
+def('gauge', 5, 30, (P, u, c) => {
+  // reading the gauges on a still, then jotting it down
+  stand(P, c); life(P, u, c, 0.5); const k = env(u, 0.1, 0.55, 0.1);
+  P.mid(L, 0.5, -0.35, 0.45); P.aim(L, -0.4, 0.3, 1, -0.3, 1, -0.3).grip(L, 0.5); low(P, L);
+  P.mid(R, 0.1 + S(u, 12) * 0.08, -0.25 + Cc(u, 9) * 0.03, 0.5); P.aim(R, -0.5, -0.5, 1, -0.5, -1, 0).grip(R, 0.6); low(P, R);
+  over(P, k, Q => { Q.arm(R, 0.3, 0.45 + 0.05 * S(u, 6), 0.75); Q.elbow(R, 0.8, -1, 0); Q.aim(R, 0, 0.5, 1, -0.7, -0.7, 0); Q.point(R); });
+  P.spine(-0.1 * k); P.head(lerp(0.3, -0.4, k), 0.15 * S(u) * k, 0); P.look(0.2);
 }, { own: true });
 
 // ------------------------------------------------------------ cheer
@@ -191,6 +249,24 @@ def('hooray', 2.4, 32, (P, u, c) => {
   P.spine(-0.1 - 0.05 * w); P.head(-0.15); P.jaw(0.35 + 0.4 * w + 0.1 * h);
 }, { mode: 'cheer' });
 
+def('jump', 1.2, 20, (P, u, c) => {
+  stand(P, c); P.feet(0.08); const h = bounce(P, u, 2, 0.12, 0.16);
+  P.arms(0.45, 0.55 + 0.3 * h, 0.2); P.elbows(1, -0.4, 0); P.fists(); P.spine(-0.1 * h + 0.08 * (1 - h)); P.head(-0.15); P.jaw(0.4 + 0.4 * h);
+}, { mode: 'cheer' });
+def('call', 2.4, 28, (P, u, c) => {
+  // hands cupped to call out, then a wave
+  stand(P, c); const w = env(u, 0.55, 0.98, 0.1), k = S(u, 5);
+  for (const s of both) { P.atMouth(s, 0.75, -0.3, 0.9, -0.2, 0.6, 0.8, -1, 0, 0); P.elbow(s, 0.7, -0.8, 0.2); P.grip(s, 0.3); }
+  over(P, w, Q => { Q.arm(R, 0.45 + k * 0.2, 0.65, 0.25); Q.elbow(R, 1, -0.8, 0); Q.aim(R, k * 0.5, 1, 0.1, 0, 0, 1); Q.open(R); Q.hang(L, 0, c.out || 0); });
+  P.spine(0.08 * (1 - w)); P.head(-0.1); P.jaw(0.6 - 0.3 * w); P.shift(0, -0.03 * Math.abs(S(u, 2)), 0);
+}, { mode: 'cheer' });
+def('shake', 1.4, 20, (P, u, c) => {
+  // an angry shaken fist
+  stand(P, c); const s = free(c), k = S(u, 3); P.stance(s, 0.15, 0.1, 0.05);
+  P.arm(s, 0.25, 0.35 + 0.15 * k, 0.6 + 0.1 * k); P.elbow(s, 1, -0.6, 0); P.fist(s); P.mid(-s, 1.1, -0.6, 0.25); P.fist(-s);
+  P.spine(0.12, -0.15 * s, 0); P.head(-0.12); P.jaw(0.4 + 0.3 * Math.abs(k));
+}, { mode: 'cheer' });
+
 // ------------------------------------------------------------ applaud
 function clapping(P, u, n, y, z) {
   const f = frac(u * n), k = f < 0.4 ? 1 - (f / 0.4) ** 2 : ease((f - 0.4) / 0.6);
@@ -204,7 +280,7 @@ def('clap3', 1.2, 24, (P, u, c) => { stand(P, c); const k = clapping(P, u, 4, 0.
 const tremble = (u, n = 8) => S(u, n) * 0.008;
 def('gasp', 3, 24, (P, u, c) => {
   stand(P, c); const s = free(c); P.shift(0, -0.02, -0.06); P.step(R, 0.04, 0, -0.15);
-  P.atMouth(s, 0.15, -0.25, 0.55); P.grip(s, 0.2); P.heart(-s, 0.3).nudge(-s, 0.2, -0.1, 0.1).aim(-s, -1, 0.3, 0, 0, 0, -1); P.elbow(-s, 0.8, -0.6, 0);
+  P.atMouth(s, 0.25, -0.55, 0.75); P.grip(s, 0.2); P.heart(-s, 0.3).nudge(-s, 0.2, -0.1, 0.1).aim(-s, -1, 0.3, 0, 0, 0, -1); P.elbow(-s, 0.8, -0.6, 0);
   P.spine(-0.12 + tremble(u) - 0.02 * S(u)); P.shrug(0.2); P.head(-0.06); P.jaw(0.6);
 }, { mode: 'gasp' });
 def('gasp2', 3, 24, (P, u, c) => {
@@ -219,7 +295,12 @@ def('gasp3', 3, 24, (P, u, c) => {
 def('gasp4', 3, 24, (P, u, c) => {
   // leaning in, pointing
   stand(P, c); const s = free(c); P.arm(s, 0.05, -0.05 + 0.03 * S(u, 3), 0.92); P.elbow(s, 0.6, -1, 0); P.aim(s, -0.1, 0.05, 1, -0.7, -0.7, 0); P.point(s);
-  P.atMouth(-s, 0.3, -0.3, 0.5); P.spine(0.06, -0.2 * s, 0); P.shrug(0.12); P.jaw(0.55);
+  P.atMouth(-s, 0.3, -0.6, 0.7); P.spine(0.06, -0.2 * s, 0); P.shrug(0.12); P.jaw(0.55);
+}, { mode: 'gasp' });
+
+def('cower', 3, 20, (P, u, c) => {
+  stand(P, c); P.drop(0.16); P.feet(0.1); P.spine(0.25 + tremble(u)); P.shrug(0.3); P.hunch(0.3);
+  GS.guard(P, R, 0); P.head(-0.2, 0.1 * S(u), 0); P.jaw(0.5);
 }, { mode: 'gasp' });
 
 // ------------------------------------------------------------ dance (4 beats at 2 per second)
@@ -259,16 +340,12 @@ def('dance6', 2, 32, (P, u, c) => {
   P.step(R, -0.05 * Math.max(0, s), Math.max(0, s) * 0.08, 0).step(L, -0.05 * Math.max(0, -s), Math.max(0, -s) * 0.08, 0);
   together(P, -0.15, 0.42, 0.1 + (1 - h) * 0.8); P.aims(-0.2, 0.7, 0.7, -1, 0, 0); P.opens(); P.head(0.1 * (1 - h), 0, s * 0.1); P.jaw(0.35); P.look(0.4);
 }, { mode: 'dance' });
-def('waltz', 3, 36, (P, u, c) => {
-  stand(P, c); const w = S(u), h = Math.abs(S(u)), lead = !c.fem;
-  P.shift(w * 0.08 * (lead ? 1 : -1), -0.03 - h * 0.05, Cc(u) * 0.06);
-  P.step(L, 0.05, Math.max(0, w) * 0.06, w * 0.14).step(R, 0.05, Math.max(0, -w) * 0.06, -w * 0.14);
-  const o = lead ? L : R, i = -o;
-  P.arm(o, 0.6, 0.05, 0.45); P.elbow(o, 0.5, -1, 0); P.arm(i, 0.05, lead ? -0.35 : 0.05, 0.75); P.elbow(i, 1, -0.4, 0);
-  P.aim(o, 0.2, 0.8, 0.5, 0, 0, 1).aim(i, -0.6, 0, 0.8, 0, lead ? 0 : -1, lead ? -1 : 0); P.grips(0.4);
-  P.spine(-0.06, 0, w * 0.05); P.head(0, 0.2 * o, 0); P.look(0.2);
-}, { mode: 'dance', own: true });
-
+def('sway', 2, 28, (P, u, c) => {
+  stand(P, c); const { s, h } = beat(u);
+  P.shift(s * 0.1, -0.05 + h * 0.04, 0); P.spine(0, s * 0.2, -s * 0.1); P.pelvis(0, s * 0.15, s * 0.1);
+  P.arm(L, 0.35, -0.1 + 0.2 * s, 0.4).arm(R, 0.35, -0.1 - 0.2 * s, 0.4); lowElbows(P); P.aims(0.3, 0.8, 0.5, -0.5, 0, 1); P.grips(0.3);
+  P.head(0, -s * 0.2, s * 0.1); P.jaw(0.2); P.look(0.4);
+}, { mode: 'dance' });
 // ------------------------------------------------------------ bow
 def('bow', 4, 12, (P, u, c) => {
   stand(P, c); const b = S(u) * 0.02;
@@ -279,7 +356,8 @@ def('bow', 4, 12, (P, u, c) => {
 
 // ------------------------------------------------------------ locomotion (legs come from the gait)
 def('walk', 0, 24, (P, u, c) => { stand(P, c); }, { mode: 'walk', gait: 'walk', speed: 1.55 });
-def('walk2', 0, 24, (P, u, c) => { stand(P, c); }, { mode: 'walk', gait: 'strut', speed: 1.45, post: (P, u) => { P.turn(0.3 * S(u)); } });
+def('walk2', 0, 24, (P, u, c) => { stand(P, c); }, { mode: 'walk', gait: 'happy', speed: 1.45, post: (P, u) => { P.turn(0.25 * S(u)); } });
+def('walk3', 0, 24, (P, u, c) => { stand(P, c); }, { mode: 'walk', gait: 'walk', speed: 1.35, alt: true });
 def('run', 0, 20, (P, u, c) => { stand(P, c); }, { mode: 'run', gait: 'run', speed: 4.2 });
 def('runcheer', 0, 20, (P, u, c) => { stand(P, c); }, { mode: 'cheer', gait: 'run', speed: 4.2, post: (P, u, c) => {
   const s = free(c), k = S(u); P.arm(s, 0.35, 0.7 + 0.12 * k, 0.25); P.elbow(s, 1, -0.5, 0); P.fist(s); P.head(-0.1); P.jaw(0.5); } });
