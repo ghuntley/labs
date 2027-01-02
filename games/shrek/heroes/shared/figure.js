@@ -1,0 +1,257 @@
+// The shared Figure: loads cast models, builds skeletons and skinned meshes, and runs face, motion and effects.
+import * as THREE from '../../vendor/three.module.min.js';
+import { readGlb } from './glb.js';
+import { bodyMaterial, figureUniforms, loadDetail, sharedUniforms } from './material.js';
+import { eyeMaterial } from './eye.js';
+import { FaceDriver, Morpher } from './face.js';
+import { Secondary } from './motion.js';
+import { BodyFx } from './effects.js';
+import { TUNE, SWITCH } from './tune.js';
+import { SOCKETS } from '../../engine/rig.js';
+import { castInfo } from '../../engine/vocab.js';
+import { hash, clamp, follow } from '../../engine/math.js';
+
+// ------------------------------------------------------------------ model cache
+const models = new Map(); let epoch = 0;
+
+function geometry(part) {
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(part.pos, 3));
+  g.setAttribute('normal', new THREE.BufferAttribute(part.nrm, 3));
+  g.setAttribute('uv', new THREE.BufferAttribute(part.uv, 2));
+  g.setAttribute('cCol', new THREE.BufferAttribute(part.col, 4, true));
+  g.setAttribute('cSurf', new THREE.BufferAttribute(part.surf, 4, false));
+  if (part.uv1) g.setAttribute('uv1', new THREE.BufferAttribute(part.uv1, 2, true));
+  if (part.joints) { g.setAttribute('skinIndex', new THREE.BufferAttribute(part.joints, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(part.weights, 4, true)); }
+  g.setIndex(new THREE.BufferAttribute(part.index, 1));
+  g.setDrawRange(part.lods[0][0], part.lods[0][1]);
+  g.computeBoundingSphere(); g.computeBoundingBox();
+  return g;
+}
+// A view of shared buffers with its own draw range (and own positions when morphed).
+function instanceGeometry(base, part, morph) {
+  const g = new THREE.BufferGeometry();
+  for (const k in base.attributes) g.setAttribute(k, base.attributes[k]);
+  if (morph) {
+    g.setAttribute('position', new THREE.BufferAttribute(part.pos.slice(), 3).setUsage(THREE.DynamicDrawUsage));
+    g.setAttribute('normal', new THREE.BufferAttribute(part.nrm.slice(), 3).setUsage(THREE.DynamicDrawUsage));
+  }
+  g.setIndex(base.index); g.boundingSphere = base.boundingSphere; g.boundingBox = base.boundingBox;
+  g.setDrawRange(part.lods[0][0], part.lods[0][1]);
+  return g;
+}
+function lodGeometry(part, n) {
+  const L = part.lods, i = Math.min(n, L.length - 1); part.lv ||= [part.geo];
+  if (!part.lv[i]) { const g = part.lv[i] = instanceGeometry(part.geo, part, false); g.setDrawRange(L[i][0], L[i][1]); }
+  return part.lv[i];
+}
+function dropGeometry(g, base) {
+  // release only what this instance owns
+  for (const k in g.attributes) if (g.attributes[k] === base.attributes[k]) g.deleteAttribute(k);
+  g.setIndex(null); g.dispose();
+}
+
+export function loadModel(R, path) {
+  let e = models.get(path);
+  if (!e) {
+    e = { path, model: null, used: epoch, refs: 0 };
+    e.ready = Promise.resolve().then(() => R.assets.bytes(path)).then(readGlb).then(async m => {
+      for (const p of m.parts) p.geo = geometry(p);
+      if (m.meta.atlas && R.assets.texture && typeof document !== 'undefined') {
+        try { const [map, normal] = await Promise.all([R.assets.texture(m.meta.atlas[0], { srgb: false, flipY: false }), R.assets.texture(m.meta.atlas[1], { srgb: false, flipY: false })]); m.atlas = { map, normal }; } catch (err) { console.warn('cast atlas', err); }
+      }
+      e.model = m; return m;
+    });
+    e.ready.catch(err => { console.error('cast model', path, err); models.delete(path); });
+    models.set(path, e);
+  }
+  e.used = epoch; return e;
+}
+export function trimModels(prefix = '') {
+  epoch++;
+  for (const [k, e] of models) if (k.startsWith(prefix) && !e.refs && e.model && epoch - e.used > 1) {
+    for (const p of e.model.parts) { (p.lv || []).slice(1).forEach(g => g && dropGeometry(g, p.geo)); p.geo.dispose(); }
+    e.model.atlas?.map.dispose(); e.model.atlas?.normal.dispose();
+    models.delete(k);
+  }
+}
+export const pending = () => Promise.all([...models.values()].map(e => e.ready.catch(() => null)));
+
+// ------------------------------------------------------------------ figure
+const tmpQ = new THREE.Quaternion(), tmpE = new THREE.Euler(), Z = new THREE.Vector3(), Y = new THREE.Vector3(), X = new THREE.Vector3(), M4 = new THREE.Matrix4();
+
+export function socketFrame(o, fwd, up) {
+  Z.fromArray(fwd).normalize(); Y.fromArray(up); Y.addScaledVector(Z, -Y.dot(Z)).normalize(); X.crossVectors(Y, Z);
+  o.quaternion.setFromRotationMatrix(M4.makeBasis(X, Y, Z)); return o;
+}
+
+export class Figure {
+  // def: { model: path, ...overrides } ; o: { seed, hero }
+  constructor(R, id, def, o = {}) {
+    const c = this.info = castInfo(id) || castInfo('villager');
+    Object.assign(this, { R, def, id: c.id, costume: c.costume, seed: o.seed ?? 1, hero: !!o.hero });
+    this.root = new THREE.Group(); this.root.name = `${c.id}:${c.costume}`;
+    this.inner = new THREE.Group(); this.root.add(this.inner);
+    this.bones = {}; this.rest = {}; this.J = {}; this.height = c.h; this.scale = c.h / 1.8; this.hipHeight = 0.96 * this.scale;
+    this.girth = def.girth; this.style = def.style; this.body = def.body;
+    this.sockets = {}; this.meshes = []; this.morphers = []; this.mats = []; this.detail = 0; this.forceDetail = null;
+    this.fresh = true; this.loaded = false; this.dead = false; this.queue = { fx: {} }; this.animate = null; this.time = 0;
+    this.U = figureUniforms({ height: c.h, seed: (hash(String(this.seed)) % 100) / 7, ...def.look });
+    this.fx = new BodyFx(this, this.U, R);
+    const e = this.entry = loadModel(R, def.model); e.refs++;
+    if (e.model) this.build(e.model);
+    else this.ready = e.ready.then(m => { if (!this.dead) this.build(m); }, () => {});
+  }
+
+  build(m) {
+    const M = this.meta = m.meta, def = this.def, R = this.R; this.model = m;
+    // look
+    const look = { ...M.look, ...def.look };
+    const U2 = figureUniforms({ height: M.height || this.height, seed: this.U.uBody.value.w, ...look });
+    for (const k of ['uTint', 'uScatter', 'uAccent', 'uBlush', 'uBody']) this.U[k].value = U2[k].value;
+    if (M.height) { this.height = M.height; this.scale = M.height / 1.8; }
+    this.girth = def.girth ?? M.girth; this.style = def.style ?? M.style; this.body = def.body ?? M.body; this.headR = this.body?.head ?? M.headR ?? this.info.head / 2;
+
+    const list = m.bones.map(b => { const bn = new THREE.Bone(); bn.name = b.name; bn.position.fromArray(b.pos); this.bones[b.name] = bn; this.rest[b.name] = bn.position.clone(); this.J[b.name] = new THREE.Vector3(...b.world); return bn; });
+    m.bones.forEach((b, i) => (b.parent < 0 ? this.inner : list[b.parent]).add(list[i]));
+    if (this.J.hips) this.hipHeight = this.J.hips.y;
+    this.inner.updateMatrixWorld(true);
+    const inv = m.bones.map(b => new THREE.Matrix4().makeTranslation(-b.world[0], -b.world[1], -b.world[2]));
+    this.skeleton = new THREE.Skeleton(list, inv);
+
+    const shapes = new Set(), lvl = R.q?.level ?? 3;
+    const hide = new Set(def.hide || []), show = def.show ? new Set(def.show) : null;
+    const body = bodyMaterial(R, this.U, { classes: { ...M.classes, ...def.classes } }); this.mats.push(body); this.material = body;
+    let two = null, atl = null;
+    for (const p of m.parts) {
+      if (p.tag && (hide.has(p.tag) || (p.opt && !(show?.has(p.tag))))) continue;
+      if (p.min !== undefined && lvl < p.min) continue;
+      const morph = !!p.nmov;
+      const g = morph ? instanceGeometry(p.geo, p, true) : p.geo;
+      let mat = body;
+      if (p.kind === 'eye') { mat = this.eyeMat ||= eyeMaterial(R, this.U, { ...M.eye, ...def.eye }); if (!this.mats.includes(mat)) this.mats.push(mat); }
+      else if (p.kind === 'custom' || def.materials?.[p.kind] || customKinds[p.kind]) { mat = (def.materials?.[p.kind] || customKinds[p.kind])(R, this.U, p, this); this.mats.push(mat); }
+      else if (p.atlas && m.atlas) { mat = atl ||= bodyMaterial(R, this.U, { classes: { ...M.classes, ...def.classes }, atlas: m.atlas, side: p.double ? THREE.DoubleSide : THREE.FrontSide }); if (!this.mats.includes(mat)) this.mats.push(mat); }
+      else if (p.double) { mat = two ||= bodyMaterial(R, this.U, { classes: { ...M.classes, ...def.classes }, side: THREE.DoubleSide }); if (!this.mats.includes(mat)) this.mats.push(mat); }
+      const mesh = p.joints ? new THREE.SkinnedMesh(g, mat) : new THREE.Mesh(g, mat);
+      mesh.name = p.name; mesh.userData.part = p;
+      mesh.castShadow = p.kind !== 'eye' && !p.noshadow && lvl > 0; mesh.receiveShadow = lvl > 1 && !p.noreceive;
+      this.inner.add(mesh);
+      if (p.joints) {
+        mesh.bind(this.skeleton, new THREE.Matrix4());
+        const s = p.geo.boundingSphere.clone(); s.radius *= M.bounds || 1.5; mesh.boundingSphere = s;
+      }
+      if (morph) { mesh.userData.own = true; this.morphers.push(new Morpher(p, g)); for (const k in p.shapes) shapes.add(k); }
+      this.meshes.push(mesh);
+    }
+    const eyes = ['eyeL', 'eyeR'].map(n => this.bones[n]).filter(Boolean);
+    this.eyeSpots = eyes.map(b => ({ p: b.position.clone(), r: M.eyeR || this.headR * 0.12 }));
+    this.face = new FaceDriver({ shapes, eyes, head: this.bones.head, seed: hash(this.id + this.seed), over: def.faces, gain: def.faceGain ?? M.faceGain, rest: def.rest || M.rest, eyeMax: M.eyeMax, mouthGain: def.mouthGain ?? M.mouthGain });
+    this.motion2 = new Secondary(M, this.bones, this.J);
+    this.ears = (M.ears || []).filter(e => this.bones[e.bone]).map(e => ({ ...e, b: this.bones[e.bone], chain: this.motion2.byName[e.bone], v: 0, tw: 0, next: 2 + Math.random() * 6 }));
+    for (const [n, s] of Object.entries(this.sockets)) this.place(n, s);
+    this.loaded = true;
+    def.setup?.(this);
+    this.hooks = this.hooks || [];
+    const Qd = this.queue; if (Qd.face) this.face.setFace(Qd.face); if (Qd.mouth) this.face.setMouth(...Qd.mouth); if (Qd.gaze) this.face.setGaze(Qd.gaze);
+    this.applyDetail(this.pickDetail(0));
+  }
+
+  // ---- sockets
+  hasSocket(n) { return !!(this.meta?.sockets?.[n] || this.def.sockets?.includes?.(n)); }
+  socket(n) {
+    if (!this.sockets[n]) { const s = this.sockets[n] = new THREE.Object3D(); s.name = 'socket_' + n; this.inner.add(s); if (this.loaded) this.place(n, s); else s.position.set(0, this.height * 0.6, 0); }
+    return this.sockets[n];
+  }
+  place(n, s) {
+    const own = this.meta.sockets || {};
+    let d = own[n] || (n === 'seat2' && own.seat) || (this.info.rig !== 'biped' && /^hand/.test(n) && own.mouth) || null;
+    if (!d && this.info.rig === 'biped') { const r = SOCKETS[n] || SOCKETS.handR; d = { bone: r.bone, at: r.at.map(v => v * this.scale), fwd: r.fwd, up: r.up }; }
+    if (!d) d = own.back || own.seat || own.head;
+    if (!d) { s.position.set(0, this.height * 0.6, 0); return; }
+    const b = this.bones[d.bone] || this.inner; b.add(s); s.position.fromArray(d.at); s.quaternion.identity();
+    const std = SOCKETS[n];
+    if (d.fwd || std?.fwd) socketFrame(s, d.fwd || std.fwd, d.up || std.up);
+  }
+  attach(n, obj) { this.socket(this.def.reroute?.(n, obj) || n).add(obj); return obj; }
+
+  // ---- face and effects
+  setFace(w) { if (this.face) this.face.setFace(w); else this.queue.face = { ...w }; }
+  setMouth(o, v) { if (this.face) this.face.setMouth(o, v); else this.queue.mouth = [o, v]; }
+  setGaze(p) { if (this.face) this.face.setGaze(p); else this.queue.gaze = p; }
+  setFx(n, v) { this.fx.set(n, v); }
+  setDetail(n) { this.forceDetail = n == null || n < 0 ? null : n; if (this.loaded) this.applyDetail(this.pickDetail(this.dist || 0)); }
+  teleport() { this.motion2?.reset(); if (this.face) this.face.fresh = true; this.onTeleport?.(); }
+
+  pickDetail(dist) {
+    if (this.forceDetail != null) return this.forceDetail;
+    const lvl = this.R.q?.level ?? 3; if (lvl === 0) return 2;
+    const floor = lvl === 1 ? 1 : 0; if (!SWITCH.lod) return floor;
+    const k = dist / Math.max(0.5, this.height * (this.root.scale.y || 1)) * (lvl === 2 ? 1.4 : 1) * (this.hero ? 0.7 : 1);
+    const hy = this.detail >= 1 ? 0.9 : 1.1;
+    return Math.max(floor, k > TUNE.lod2Heights * hy ? 2 : k > TUNE.lod1Heights * hy ? 1 : 0);
+  }
+  applyDetail(n) {
+    this.detail = n;
+    for (const m of this.meshes) {
+      const p = m.userData.part, L = p.lods, r = L[Math.min(n, L.length - 1)];
+      if (m.userData.own) m.geometry.setDrawRange(r[0], r[1]); else m.geometry = lodGeometry(p, n);
+      if (p.near) m.visible = n === 0;
+    }
+  }
+
+  update(dt, ctx = {}) {
+    if (!this.loaded) return;
+    dt = Math.min(Math.max(dt || 0, 0), 0.25); this.time += dt; sharedUniforms.uTime.value = this.R.time || this.time;
+    const dist = this.dist = ctx.dist ?? 3, k = dist / Math.max(0.5, this.height);
+    const want = this.pickDetail(dist); if (want !== this.detail) this.applyDetail(want);
+    for (const h of this.hooks) h(dt, ctx);
+    const F = this.face, near = k < TUNE.faceMaxHeights || this.fresh;
+    if (this.fresh || (near && (this.R.q?.level ?? 3) > 0)) {
+      if (F.has.has('inflate')) F.extra.inflate = this.fx.get('inflate');
+      if (F.has.has('nose')) F.extra.nose = this.fx.get('nose');
+      const W = F.update(dt, ctx.actor);
+      for (const m of this.morphers) m.apply(W);
+      if (this.eyeMat) { const u = this.eyeMat.userData.eye; u.uEye.value.x = (this.pupil0 ??= u.uEye.value.x) * (1 + 0.35 * clamp(F.ch.pupil, -1, 1)); u.uLid.value.set(Math.max(W.blinkL || 0, W.blinkR || 0) * 0.8, F.pitch); }
+    }
+    this.fx.update(dt, F.ch);
+    this.moveEars(dt);
+    this.motion2.update(dt, this.root, ctx, k < TUNE.springMaxHeights && (this.R.q?.level ?? 3) > 0);
+    this.fresh = false;
+  }
+
+  moveEars(dt) {
+    if (!this.ears.length) return;
+    const ch = this.face.ch, base = clamp((ch.ears || 0) + this.fx.get('ears') - this.fx.get('droop') + (this.earBias || 0), -1, 1);
+    for (const e of this.ears) {
+      const side = e.side || 1; let goal = base + (ch.earSplit || 0) * side * 0.7 + (this.earPose?.[side > 0 ? 0 : 1] || 0);
+      if (SWITCH.earTwitch) { e.next -= dt; if (e.next < 0) { e.tw = 1; e.next = TUNE.earTwitchEverySec[0] + Math.random() * 6; } }
+      e.tw = Math.max(0, e.tw - dt * 5);
+      e.v = this.fresh ? goal : follow(e.v, clamp(goal, -1.2, 1.2), TUNE.earRate, dt);
+      const r = e.v >= 0 ? e.up : e.down, a = Math.abs(e.v), tw = Math.sin(e.tw * 12) * e.tw * 0.15;
+      tmpQ.setFromEuler(tmpE.set(r[0] * a + tw, r[1] * a * side, r[2] * a * side + tw * side));
+      if (e.chain) e.chain.goal[0].copy(tmpQ); else e.b.quaternion.copy(tmpQ);
+    }
+  }
+
+  dispose() {
+    this.dead = true; this.entry.refs--; this.entry.used = epoch;
+    this.onDispose?.(); this.fx.dispose();
+    for (const m of this.meshes) if (m.userData.own) dropGeometry(m.geometry, m.userData.part.geo);
+    for (const m of this.mats) m.dispose();
+    this.skeleton?.dispose(); this.root.removeFromParent();
+  }
+}
+
+export const customKinds = {};
+
+// Builds a module's createCast from a table: resolve(info, o) -> def | Figure | null
+export function castModule(R, prefix, resolve, extra = {}) {
+  loadDetail(R);
+  return {
+    async preload(ids) { await Promise.all([loadDetail(R), ...ids.map(id => { const c = castInfo(id); const d = c && resolve(c, {}); return d?.model ? loadModel(R, d.model).ready.catch(() => null) : d?.preload?.(); })]); },
+    create(id, o = {}) { const c = castInfo(id); if (!c) return null; const d = resolve(c, o); if (!d) return null; return d.make ? d.make(R, id, o) : new Figure(R, id, d, o); },
+    ready: () => Promise.all([pending(), loadDetail(R), extra.ready?.()]),
+    trim() { trimModels(prefix); extra.trim?.(); },
+  };
+}

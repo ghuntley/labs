@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,"><title>Shrek cast viewer</title>
+<style>
+html,body{margin:0;height:100%;background:#2b2d31;color:#ddd;font:13px system-ui,sans-serif;overflow:hidden}
+canvas{display:block;width:100%;height:100%}
+#ui{position:absolute;top:8px;left:8px;width:230px;max-height:calc(100% - 16px);overflow:auto;background:#000a;padding:8px;border-radius:6px}
+#ui.hidden{display:none} label{display:block;margin:6px 0 2px;color:#aaa} select,input,button{width:100%;box-sizing:border-box;margin:1px 0}
+.row{display:flex;gap:4px} #info{margin-top:8px;white-space:pre;color:#9c9;font:11px monospace}
+</style></head><body>
+<canvas id="c"></canvas>
+<div id="ui">
+<label>Character</label><select id="who"></select>
+<label>Expression</label><select id="face"></select><input id="facew" type="range" min="0" max="1.2" step="0.05" value="1">
+<label>Viseme</label><select id="vis"></select><input id="open" type="range" min="0" max="1" step="0.05" value="0">
+<label>Clip</label><select id="clip"></select>
+<label>Speed</label><input id="speed" type="range" min="0" max="8" step="0.1" value="0">
+<label>Effect</label><select id="fx"></select>
+<label>Detail</label><select id="lod"><option value="-1">auto</option><option>0</option><option>1</option><option>2</option></select>
+<div class="row" style="margin-top:8px"><button id="bBody">Body</button><button id="bFace">Face</button><button id="bSpin">Spin</button></div>
+<div id="info"></div>
+</div>
+<script type="module" src="./viewer.js"></script>
+</body></html>
