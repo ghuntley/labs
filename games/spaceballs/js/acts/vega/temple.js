@@ -82,12 +82,13 @@ const shop = scene('shop', 'Where the real money is made', 41, [2768, 2819], 'sh
   await g.errands({ shirt: { at: 'shirt', label: 'The undershirt', fn: pitch('shirt') }, book: { at: 'book', label: 'The coloring pages', fn: pitch('book') }, lunch: { at: 'lunch', label: 'The lunch pail', fn: pitch('lunch') }, cereal: { at: 'cereal', label: 'The breakfast flakes', fn: pitch('cereal') } }, { text: 'Browse the merchandise' });
   await g.use('flamer', 'The flamethrower', { text: 'See Yogurt’s personal favorite' });
   await g.cut(async () => {
-    yogurt.place(g.at('flamer', 0, -1.5, Math.PI / 2)); P.starr.place(g.at('flamer', 2, -2.5)); P.starr.face(yogurt, true);
-    D.forEach((d, i) => { d.place(g.at('flamer', -2 - (i % 2) * 0.8, -1 - i * 0.5)); d.face(yogurt, true); });
+    yogurt.place([2.6, 0, -1.5, 0]); P.starr.place([1.2, 0, -2.6]); P.starr.face(yogurt, true);
+    all.slice(1).forEach((a, i) => { a.place([0.2 - i * 0.9, 0, -3.4 - (i % 2) * 0.6]); a.face(yogurt, true); });
+    D.forEach((d, i) => { d.place([3.4 - (i % 2) * 0.9, 0, 2.2 + (i >> 1) * 1]); d.face(yogurt, true); });
     yogurt.hold('flamer');
     await g.talk('flamer', { turn: false, flame: async () => {
-      g.group([yogurt, ...D], { yaw: yogurt.yaw + 1.5, d: 6 }); yogurt.pose('aim');
-      const m = yogurt.rel(0.1, 0.6, 0.6), e = g.emitter('flamer', m, { to: yogurt.rel(0.1, 1.2, 4.5) }); g.sfx('flamer'); g.shake(0.3); g.react(D, 'jump');
+      g.cam.shot({ pos: [-2.2, 1.5, 0.2], at: [2.6, 1.1, 0.3], fov: 55 }); yogurt.pose('aim');
+      const m = yogurt.rel(0.1, 0.6, 0.6), e = g.emitter('flamer', m, { to: yogurt.rel(0.1, 2.2, 4.5) }); g.sfx('flamer'); g.shake(0.3); g.react(D, 'jump');
       await g.wait(1.8); e.stop(); yogurt.pose('idle');
     } });
     yogurt.hold(null);

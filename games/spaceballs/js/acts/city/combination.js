@@ -63,7 +63,7 @@ const code = scene('code', 'One. Two. Three.', 52, [3405, 3475], 'office', async
     await g.chat('d' + i, { upto: 2, turn: false });
     S.code = [1, 2, 3, 4, 5].map(n => (n < i ? n : '_')).join(' '); g.screen(S);
     g.cam.frame(sandurz, 'medium', { angle: 0.6 });
-    await g.play('keypad', { text: `Write down digit ${i} of the combination`, hint: 'Key in the digit the king just gave.', code: String(i), on: { miss: () => g.toast('Try listening to the king.') } });
+    await g.play('keypad', { text: `Write down digit ${i} of the combination`, hint: 'Key in the digit the king just gave.', code: String(i), show: false, on: { miss: () => g.toast('Try listening to the king.') } });
     S.code = [1, 2, 3, 4, 5].map(n => (n <= i ? n : '_')).join(' '); sandurz.do('press', { upper: true });
     await g.chat('d' + i, { after: 2, turn: false });
   }

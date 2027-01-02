@@ -51,10 +51,10 @@ const hair = scene('hair', 'Nobody touches the hair', 59, [3796, 3833], 'yard', 
   await g.act('Cock the blaster', async () => { g.sfx('lock'); g.sfx('lever'); await g.cam.zoomTo(22, 0.2); }, { kind: 'tap', quiet: false });
   await g.chat('hair', { after: 3, turn: false });
   g.music('action'); sniper.remove();
-  g.take(vespa, { at: beside(g, ship, 3) }); g.cam.follow({ ...g.heroCam, yaw: 0 });
+  g.take(vespa, { at: [0, 0, -0.5, 0] }); g.cam.follow({ ...g.heroCam, yaw: 0 });
   for (const a of [starr, barf, P.dot]) a.pose(a === starr ? 'work' : 'crouch');
   const W = (...n) => n.map(i => (i > 8 ? [i % 2 ? 7 : -7, 4 + (i % 3) * 2] : 'foe' + i));
-  await g.play('shoot', { text: 'Avenge the hairdo', preset: 'rampage', weapon: 'rifle', dual: false, cast: 'trooper:black', waves: [W(1, 2, 3, 4), W(5, 6, 7, 8, 9, 10), W(1, 3, 5, 7, 11, 12)], barks: { kill: 'rampage' }, keepBodies: true, soft: true });
+  await g.play('shoot', { text: 'Avenge the hairdo', preset: 'rampage', weapon: 'rifle', dual: false, cast: 'trooper:black', waves: [W(1, 2, 3, 4), W(5, 6, 7, 8, 9, 10), W(1, 3, 5, 7, 11, 12)], barks: { kill: 'rampage' }, keepBodies: true, soft: true, cam: { dist: 4.8, pitch: 0.36, yaw: 0 } });
   await g.cut(async () => {
     g.music('triumph');
     flank(g, ship, P); for (const a of Object.values(P)) a.pose('idle');

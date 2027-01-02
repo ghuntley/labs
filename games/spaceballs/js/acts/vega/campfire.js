@@ -69,7 +69,7 @@ const closer = scene('closer', 'The chaperone alarm', 36, [2350, 2446], 'desert'
       alarm: async () => {
         g.cam.shot({ pos: [c.x, c.y + 1.3, c.z + 0.2], at: [c.x, c.y + 1.15, c.z + 2.2], fov: 32, dof: 0.6 }); await g.wait(1.2);
         g.music('none'); g.sfx('siren'); g.sfx('klaxon'); dot.set({ sleep: 0, alarm: 1 }); siren = g.emitter('siren', dot, { off: [0, 1.9, 0] });
-        g.cam.frame(dot, 'close'); g.shake(0.5); await g.wait(0.8);
+        g.cam.frame(dot, 'medium', { angle: 0.3 }); g.shake(0.5); await g.wait(0.8);
         lean(0); barf.pose('panic'); barf.do('jump'); dot.pose('idle'); dot.run(g.off(c, -1.2, 0.9), { face: vespa });
       } });
     await g.talk('alarm', { upto: 10, each: L => {

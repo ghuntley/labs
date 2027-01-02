@@ -60,7 +60,7 @@ export class Camera {
   frame(t, kind = 'medium', o = {}) {
     const a = this.g.thing(t); if (!a) return Promise.resolve();
     const other = o.from ? this.g.thing(o.from, true) : null;
-    const eye = a.isActor ? a.eye : this.P(a), h = a.isActor ? a.h : 1.8, k = clamp(h / 1.8, 0.55, 1.3) * (a.def?.wide > 1.2 ? 1.15 : 1);
+    const eye = a.isActor ? a.eye : this.P(a), h = a.isActor ? a.h : 1.8, k = clamp(h / 1.8, 0.7, 1.3) * (a.def?.wide > 1.2 ? 1.15 : 1);
     const facing = a.faceTo ?? a.yaw;
     let base = other ? Math.atan2(other.x - a.x, other.z - a.z) : facing + (a.st?.backwards ? Math.PI : 0);
     // seated people are covered from the front quarter

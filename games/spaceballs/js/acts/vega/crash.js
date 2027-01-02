@@ -17,7 +17,7 @@ const descent = scene('descent', 'Nose up!', 32, [1860, 1898], 'space', async g 
     onAt: [{ at: 0.05, fn: () => g.bark('descent.1', { force: true }) }, { at: 0.5, fn: () => g.bark('descentBarks.3') }] });
   await g.cut(async () => {
     const h = rideOf(g), end = v3(L.x, L.y + h, L.z);
-    g.cam.shot({ pos: vadd(end, v3(Math.cos(L.yaw) * 22, 3, -Math.sin(L.yaw) * 22)), at: ship, fov: 50 });
+    g.cam.shot({ pos: vadd(end, v3(Math.cos(L.yaw) * 15 + Math.sin(L.yaw) * 8, 2.5, -Math.sin(L.yaw) * 15 + Math.cos(L.yaw) * 8)), at: ship, fov: 50 });
     const hit = P(60, h); await ship.move({ to: hit, pitch: 0 }, 0.8, 'in');
     g.sfx('crash'); g.shake(1); setFx(g, 'wreck', 1); g.fx('sand', { at: hit, scale: 8 }); const dust = g.emitter('sandBlow', ship, { scale: 5 }); g.sfx('skid');
     await ship.move({ to: end, roll: 0 }, 2.2, 'out'); dust.stop(); ship.set('thrust', 0);
