@@ -222,6 +222,9 @@ buildNpmPackage {
     cp ${../games/player-of-games/core/ai.js} "$pog/ai.js"
     cp ${../games/player-of-games/core/net.js} "$pog/net.js"
     cp ${../games/player-of-games/core/save.js} "$pog/save.js"
+    # Slaughterhouse-Five's shared glow and page referee run identically offline and on the hub.
+    mkdir -p $out/games/slaughterhouse-five/core
+    cp ${../games/slaughterhouse-five/core/net.js} $out/games/slaughterhouse-five/core/net.js
     # The live music scene and its career checkpoint format.
     scene=$out/games/music-tycoon/js
     mkdir -p "$scene"

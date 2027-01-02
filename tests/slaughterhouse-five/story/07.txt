@@ -1,0 +1,89 @@
+# 7 | Machines and Syrup
+
+== airfield | river:airfield | 1968 | Ilium airport | The moment is structured that way | 996-999 | me=billy
++ valencia@a merble@b
+~tell Twenty-five years later Billy boarded a chartered plane for Montreal. He knew it would crash, but didn't want to look foolish saying so.
+> use valencia | Say goodbye to Valencia
+valencia~warm Bye bye, Billy! Have a wonderful time!
+! pose valencia wave
+~wry To Tralfamadorians every creature is a machine. It amuses them that Earthlings find that insulting.
+> go b | Board the plane
+// Boarding the charter flight.
+
+== flight | cabin | 1968 | Over Vermont | The Febs | 1000-1015 | me=billy at=s1 lock=1
++ merble@s2 feb@q1:sing feb2@q2:sing feb3@q3:sing feb4@q4:sing
+~tell Aboard was a barbershop quartet of optometrists called the Febs.
+merble~excited Sing my favorite, boys!
+> beat 6 sing | Listen to the quartet
+! sfx laugh
+merble~joy Ha! Now the other one!
+~solemn Their crude song about Poles reminded Billy of a Polish laborer he'd seen publicly executed in Dresden. So it goes.
+> hold 2 sleep | Close your eyes
+weary~angry Get up!
+billy~weary You guys go on without me.
+feb~warm Wait till the sun shines, Nellie...
+! fx white
+! sfx crash
+~solemn The plane struck the top of Sugarbush Mountain. Everyone died but Billy and the copilot. So it goes.
+// The flight and crash. Obscene lyrics and slurs omitted.
+
+== crash | mountain | 1968 | Sugarbush Mountain | An address | 1016-1018 | me=billy.b at=bed lock=1
++ skier@a skier2@b
+~tell Austrian ski instructors in black masks reached the wreck first, speaking German.
+> use skier | Whisper your address
+billy~whisper Schlachthof fünf.
+// Billy gives his wartime address.
+
+== sled | mountain:run | 1968 | Sugarbush Mountain | Down the mountain | 1019-1020 | me=billy.sled
+~tell They brought him down on a toboggan, yodeling for the right of way.
+> drive main | Ride the toboggan down
+@0
+~dreamy Above him, skiers in bright clothes swung through the sky. Billy took them for some amazing new phase of the war.
+@end
+~tell A famous surgeon operated for three hours. For two days Billy dreamed, and some dreams were true.
+// The toboggan descent.
+
+== lost | stockyard | January 1945 | Dresden slaughterhouse | Looking for the kitchen | 1021-1027 | me=billy.t at=cart2
++ gluck@cart3 derby@cart4
+~tell His first evening in Dresden. He and Derby pushed a cart to fetch supper, guarded by sixteen-year-old Werner Gluck.
+~wry Gluck was tall and weak like Billy. They were distant cousins and never knew it.
+gluck~nervous I have never been in here before. Follow me, please.
+> follow gluck toA | Follow Gluck
+gluck~nervous I think the kitchen is here. No. This is where the refugees from Breslau are staying.
+> follow gluck toB | Try the next building
+gluck~confused Perhaps this one. I smell soup!
+* _ | Blackout | ~sad Across the Elbe the city stayed dark. Billy never saw its lights wink on.
+* gluck | An antique musket | ~joke Gluck carried a heavy museum musket with a bayonet like a knitting needle.
+// Searching for the kitchen. The shower scene is omitted.
+
+== cook | mess | January 1945 | Slaughterhouse kitchen | All the real soldiers are dead | 1028-1033 | me=billy.t
++ cook@a gluck@b derby@c
+~tell A war widow waited impatiently, hat and coat on, white gloves laid on the counter.
+> use counter | Collect the soup
+cook~curious Aren't you too young to be in the army?
+gluck~nervous Yes, ma'am.
+cook~curious And you, aren't you too old?
+derby~weary I am.
+cook~confused And what are you supposed to be?
+billy~confused I don't know. I'm just trying to keep warm.
+cook~bitter All the real soldiers are dead.
+~flat It was true. So it goes.
+// The war widow in the kitchen.
+
+== syrup | factory | February 1945 | Malt syrup factory | Spooning | 1034-1040 | me=billy.t2
++ guard@guard derby@outside
+~tell For a month they worked in a factory making vitamin syrup for pregnant women. Everyone secretly spooned it.
+> use radiator | Clean behind the radiator
+~curious On his second day Billy found a hidden spoon.
+> sneak vat guard | Sneak a taste of syrup
+> hold 2 taste | Taste the syrup
+! fx glow
+~joy Every cell in his body shook with ravenous gratitude.
+! sfx knock
+> sneak window guard | Bring some to Derby at the window
+~tender Derby tasted it, and burst into tears.
+> use radiator2 | Hide the spoon
+~whisper Somebody was coming.
+* jars | Jars and boxes | ~tell They washed windows, swept floors, packed jars and sealed boxes.
+* vat | Malt syrup | ~warm It tasted like thin honey touched with hickory smoke.
+// Spooning syrup.

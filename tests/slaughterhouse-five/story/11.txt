@@ -1,0 +1,18 @@
+# 0 | All at Once
+
+== drift | limbo | All at once | Tralfamadore | All at Once | 0-0 | me=billy
+guide~warm Welcome, travellers. Gather the moments of this place together, and see them all at once.
+guide~curious A new page. Find every moment hidden here.
+guide~joy Lovely. Many marvelous moments, seen all at one time.
+guide~excited Quickly now. The page is turning.
+guide~calm The page has turned. It always will have turned. Another is waiting.
+guide~proud You read like true Tralfamadorians today.
+tralf~warm Another traveller has joined you in this moment.
+tralf~calm Someone in another year has sent you a little light.
+tralf~awe Together you have lit the whole range of moments. Look how permanent they are.
+tralf~curious Hold your sight open, and the hidden details of each moment will show themselves.
+tralf~calm When a moment is complete, let go, and come unstuck.
+billy~confused Where am I this time?
+billy~calm That's all right. Everything is all right.
+billy~awe So this is what it looks like, all at once.
+~flat So it goes.

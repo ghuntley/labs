@@ -1,0 +1,65 @@
+# 10 | Poo-tee-weet?
+
+== summer | study:day | June 1968 | Cape Cod | So it goes | 1369-1375 | me=kurt music=lament
+~solemn Robert Kennedy, whose summer home is eight miles from mine, was shot two nights ago. He died last night. So it goes.
+~solemn Martin Luther King was shot a month ago. So it goes.
+~bitter Every day my government hands me a count of bodies made by military science in Vietnam.
+> all radio _ | Take in the news
+@radio
+~flat So it goes.
+@_1
+~sad My father died years ago, naturally. A sweet man who loved guns. He left them to me. They rust.
+@end
+~wry If Billy's right and we live forever, I'm not thrilled. Still, I'm glad so many of the moments are nice.
+* books | Darwin | ~wry Tralfamadorians prefer Darwin to Jesus. He taught that the dead were meant to die.
+// Summer 1968.
+
+== flight67 | cabin:night | 1967 | Over East Germany | I suppose they'll want dignity | 1376-1385 | me=kurt at=s1 lock=1 music=author
++ ohare@s2 steward@a
+~warm One nice moment was flying back to Dresden with O'Hare.
+> use me | Try to open your tray
+steward~joke One moment. A beer opener will fix that.
+ohare~warm Look at us. We never expected to have a dime.
+~tell Below, the lights of East German towns. I imagined dropping bombs on them.
+kurt~wry If you're ever in Cody, Wyoming, just ask for Wild Bob.
+ohare~tell Listen to this. Three hundred twenty-four thousand babies born every day. The world's population doubles by the year two thousand.
+kurt~wry I suppose they will all want dignity.
+ohare~calm I suppose.
+* _ | The pilot | ~joke The Hungarian pilot had a handlebar mustache and smoked a cigar while they fueled.
+// The flight to Dresden.
+
+== mines | ruins:dig | February 1945 | Dresden | Corpse mines | 1386-1399 | me=billy.t2 quiet=1
++ maori@a guard@b gofficer@q2 kurt.y@q3 ohare.y@q4
+~solemn Two days after the raid, prisoners from many countries were marched in with picks and shovels. I was there. O'Hare was there.
+maori~weary They took me at Tobruk. Now this. Dig with me, friend. Slowly, it all slides back in.
+> beat 6 dig | Dig into the rubble
+~tell Billy dug beside a Maori soldier captured at Tobruk. At last they broke into a hollow under tangled beams.
+! gone guard
+> still 3 | Wait for the soldier to come back up
+! add guard@b
+guard~grief There are dozens down there. Sitting on benches. Unmarked.
+~flat So it goes.
+gofficer~cold Widen the opening. Bring a ladder. Carry them out.
+~grief So began the first corpse mine. Hundreds followed. The Maori soldier died from the horror of that work. In the end the bodies were burned where they lay.
+// The corpse mines, told with restraint.
+
+== teapot | ruins:dig | Spring 1945 | Dresden | Poor old Edgar Derby | 1400-1401 | me=billy.t2 at=mid quiet=1 enter=cut
++ derby@c guard2@c5
+~solemn Somewhere in there, poor old Edgar Derby was caught with a teapot he'd taken from the catacombs.
+> look derby | Witness
+~grief Arrested for plundering. Tried. And shot.
+! fx dark
+! sfx farshots
+~flat So it goes.
+// Derby's execution, off-screen.
+
+== spring | spring | May 1945 | Outside Dresden | Poo-tee-weet? | 1402-1405 | me=billy.t2 quiet=1
++ bird@bird kurt.y@b ohare.y@c
+~calm And somewhere in there, spring came. The mines closed. The soldiers left to fight the Russians.
+~awe One morning the stable door was unlocked. The war in Europe was over.
+> go mid2 | Wander out into the shady street
+~tender The trees were leafing out. No traffic. Only an abandoned green wagon and two horses.
+~whisper Birds were talking.
+> look bird | Listen
+bird~curious Poo-tee-weet?
+// The end of the war; the bird.

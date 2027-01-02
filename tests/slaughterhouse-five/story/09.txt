@@ -1,0 +1,214 @@
+# 9 | I Was There
+
+== highway | ilium:highway | 1968 | The road to Vermont | How Billy lost Valencia | 1202-1207 | me=valencia.car quiet=1
+~solemn This is how Billy lost his wife.
+valencia~grief Hold on, Billy. Please hold on. I'm coming.
+> drive main | Drive to the hospital
+@0
+! sfx crash
+! fx shake
+~urgent She missed her exit and braked. A Mercedes hit her from behind and tore away the exhaust.
+driver~nervous Lady, are you all right?
+valencia~fear My husband! His plane went down!
+@end
+~grief She reached the hospital roaring like a bomber, overcome by fumes. An hour later she was dead. So it goes.
+// Valencia's death.
+
+== rumfoord | ward:vermont | 1968 | Vermont | Professor Rumfoord | 1208-1235 | me=billy.b at=bed lock=1
++ rumfoord@bed2 lily@s1
+~tell Billy shared a room with Bertram Copeland Rumfoord, seventy, official Air Force historian, honeymooning with his fifth wife when he broke his leg skiing.
+billy~dazed You guys go on without me.
+lily~whisper He scares me.
+rumfoord~disgust He bores me stiff! All he does is quit and apologize. I could carve a better man out of a banana.
+~wry That line was borrowed from Theodore Roosevelt, whom Rumfoord greatly resembled.
+> look books | Listen to Rumfoord's research
+rumfoord~firm Read Truman's statement on Hiroshima, Lily. The force that powers the sun, unleashed.
+lily~nervous Sure, honey. I'm reading it.
+~wry Lily could barely read. She pretended.
+~solemn The statement promised that still more powerful bombs were on the way.
+rumfoord~cold One general regretted the dead of Dresden but remembered who started the war. A British marshal called it a tragedy, and no military necessity.
+~flat So it goes.
+billy~dazed If you're ever in Cody, Wyoming, just ask for Wild Bob.
+* _ | A superman | ~wry Retired brigadier general, author of twenty-six books, millionaire from birth, champion sailor.
+* books | The figures | ~solemn The books Rumfoord read cited a hundred and thirty-five thousand dead at Dresden, a figure since shown to be far too high.
+* _ | Twenty-seven volumes | ~tell Rumfoord was boiling the Air Force's twenty-seven volume history down to one. Those volumes barely mentioned Dresden.
+// Rumfoord and Lily; the documents on bombing.
+
+== drifting | ward:wait | 1938 | A doctor's waiting room | Getting old | 1236-1246 | me=billy.k at=s1 lock=1
++ oldgas@s3
+barbara~dazed Daddy? Daddy?
+~sad Barbara came, sedated so she could bear it. Billy was years away.
+billy~calm How many dots do you see?
+> look oldgas | Look at the old man
+oldgas~weary Excuse me. I knew getting old would be bad. I didn't know it would be this bad.
+robert~tender Dad?
+robert~firm It's Robert, Dad. I flew straight home from Vietnam.
+~tell Robert stood by the bed, decorated and straightened out. Billy closed his eyes.
+* _ | Robert reformed | ~wry Once arrested for toppling tombstones, Robert now wore a Purple Heart, a Silver Star and a Bronze Star.
+// Brief trips while unconscious. The slur is omitted.
+
+== echo | ward:vermont | 1968 | Vermont | I was there | 1247-1271 | me=billy.b at=bed lock=1
++ rumfoord@bed2 lily@s1
+~tell They thought Billy was a vegetable. Inside, his mind blazed with lectures on the true nature of time.
+rumfoord~disgust Why don't they let him die? Hand him to a vet or a tree surgeon.
+lily~nervous I don't know.
+rumfoord~firm Americans have finally heard about Dresden, so I must put it in my history.
+lily~curious Why keep it secret so long?
+rumfoord~smug For fear that bleeding hearts might not think it was such a wonderful thing.
+> hold 2 speak | Speak up
+billy~firm I was there.
+rumfoord~confused What did he say?
+lily~nervous He says he was there. Where were you?
+billy~firm Dresden.
+lily~nervous Dresden.
+rumfoord~cold He's only echoing us. Echolalia.
+~wry Echolalia makes people repeat whatever they hear. Billy didn't have it. Rumfoord simply found the idea convenient.
+rumfoord~bitter He won't do it now. The minute you leave, he'll start again.
+doctor~cold He doesn't have echolalia, Professor. And we don't give up on people here.
+// "I was there."
+
+== night | ward:vnight | 1968 | Vermont | Word of honor | 1272-1276 | me=billy.b at=bed lock=1
++ rumfoord@bed2
+~tell Billy waited for a long silence with nothing in it to echo.
+> still 3 | Wait in the silence
+billy~calm I was in Dresden when it was bombed. I was a prisoner of war. Word of honor.
+rumfoord~weary Must we talk about it now?
+billy~calm We never have to. I just want you to know. I was there.
+// The night conversation.
+
+== wagon | ruins:may | May 1945 | Dresden | Two days after the war | 1277-1283 | me=billy.wag
++ pramman@c
+~warm May, two days after the war in Europe ended. Billy and five others rode a green, coffin-shaped wagon back for souvenirs.
+> drive main | Ride through the ruins
+@0
+~dreamy The hoofbeats reminded him of the milkman's horses in Ilium when he was a boy.
+@end
+> use saber | Pull the saber from the pole
+~tell A ceremonial Luftwaffe saber. At the end of a war, anyone who wanted a weapon could have one.
+~wry Billy also carried an enormous old cavalry pistol. His friends insisted. Who knew what lurked in the burrows of the moon?
+* c | The baby carriage | ~tell The only other person was an old man pushing a pram full of pots and an umbrella frame.
+* _ | Loot | ~joke In the wagon: wine, a camera, stamps, a stuffed owl, and a clock run by air pressure.
+// The wagon ride. The reference to wartime rape is omitted.
+
+== horses | stockyard:may | May 1945 | The slaughterhouse | The happiest moment | 1281-1295 | me=billy.t2 at=bed
++ horse@h1:mourn horse2@h2:mourn
+~dreamy Billy dozed in the sun. If he could keep one moment forever, it might have been this one.
+> still 3 | Bask in the sun
+! add obm@a obw@b
+~dreamy Half asleep, he heard two voices full of pity, like mourners taking a body down from a cross.
+obw~sad Poor things. Look at their mouths. Look at their feet.
+~tell A husband and wife, both obstetricians, were pitying the horses.
+> use obm | See what they want
+billy~confused What is it you want?
+obm~angry Get down and look! Their hooves are broken. They're mad with thirst. You treat them like an automobile!
+> look horses | Look at the horses
+! fx tears
+~grief Billy looked, and burst into tears. He had cried about nothing else in the war.
+~sad Years later he would weep quietly, in private. Never out loud again.
+~tender That's why this story opens with the carol about the child who makes no cry.
+* _ | Nine languages | ~wry Between them they spoke nine languages, and tried Polish first.
+* _ | A picnic | ~tell They had delivered babies until the hospitals burned, and were picnicking where their home had been.
+// The horses; Billy weeps.
+
+== war | ward:vermont | 1968 | Vermont | It had to be done | 1296-1308 | me=billy.b at=bed lock=1
++ rumfoord@bed2
+billy~sad We unharnessed the horses, but they wouldn't move. Then Russians came on motorcycles and arrested everyone except the horses.
+rumfoord~firm It had to be done.
+billy~calm I know.
+rumfoord~firm That's war.
+? ~calm I know. I'm not complaining.
+? ~sad It was hell on the ground.
+rumfoord~solemn It must have been hell down there. Pity the men who had to do it.
+billy~calm I do.
+rumfoord~curious You must have had mixed feelings.
+billy~calm It was all right. Everything is all right. Everybody does exactly what he does. I learned that on Tralfamadore.
+* _ | The long way home | ~wry Billy sailed home on a slow freighter named for the suffragist Lucretia Mott. She was dead. So it goes.
+// Rumfoord and Billy talk.
+
+== escape | bedroom | 1968 | Ilium | Slipping out | 1309-1310 | me=billy.r
++ nurse@a
+nurse~firm Doctor's orders, Mister Pilgrim. No work and no leaving the house.
+billy~whisper The world has to hear about Tralfamadore.
+> sneak exit nurse | Sneak out of the house
+// Billy sneaks away.
+
+== royalton | motel:hotel | 1968 | New York City | The Royalton | 1311-1314 | me=billy
+~tell The Royalton Hotel gave Billy the room where the critic George Jean Nathan once lived. By Earthling reckoning Nathan was dead. By Tralfamadorian reckoning, never.
+> use window | Look down on Forty-fourth Street
+~joke From the terrace the people below looked like jerky little scissors.
+~tender Closing the French doors reminded him of his honeymoon on Cape Ann. Those doors were still there. They always would be.
+> use tv | Look for a program that might have you on
+~wry Too early. Every channel offered silliness or murder.
+// The Royalton Hotel.
+
+== times | nyc | 1968 | Times Square | Power, sports, anger, death | 1315-1317 | me=billy
+> go shop | Walk to Times Square
+~excited In a seedy bookstore window, among the grime, sat four novels by Kilgore Trout.
+> look ticker | Read the news in lights
+~flat The news crawled by in lights. Power and sports and anger and death. So it goes.
+// Times Square.
+
+== bigboard | bookshop | 1968 | Times Square | The Big Board | 1318-1323 | me=billy
++ clerk@a
+> use book1 | Open The Big Board
+~curious Billy had read it years ago. A man and woman kidnapped and put on show in a zoo on Zircon Two Twelve.
+~tell Their captors gave them a fake stock ticker and a million pretend dollars, just to make them cheer, sulk and panic for the crowd.
+trader~grief Olive oil futures! We've lost a fortune!
+~wry Then the ticker announced National Prayer Week, so they gave praying a try.
+> power trade | Play the market
+trader~excited We prayed, and olive oil went up! We're rich!
+// The Big Board.
+
+== timemachine | workshop | Long ago | A Trout novel | The time traveler's errand | 1324-1327 | me=billy
++ carpenter@a:work apprentice@b:work roman@c roman2@d
+~tell Another Trout book. A man builds a time machine to see Jesus, and finds him at twelve, learning carpentry.
+roman~firm We need this built by sunrise. A cross, for an execution.
+carpenter~warm We're glad of the work.
+> wait 5 | Watch the work get done
+~flat So it goes.
+// The time machine story.
+
+== purchase | bookshop | 1968 | Times Square | Window dressing | 1328-1343 | me=billy at=b
++ clerk@a clerk2@c
+clerk~smug That ain't what you want. The good stuff's in the back.
+> use book2 | Skip to the end of the book
+~curious The time traveler, Lance Corwin, had brought a stethoscope to learn whether Jesus truly died on the cross.
+corwin~whisper Let me listen to his chest. Nothing. Not a sound.
+~flat So it goes.
+clerk2~joke You're buying that? Fellas, he wants the window dressing!
+> use rack | Glance at the magazine rack
+~curious A headline asked what really became of Montana Wildhack. The magazine claimed she lay at the bottom of the sea.
+~wry Billy nearly laughed. He knew she was on Tralfamadore, raising their child.
+* _ | Five clerks | ~joke Five identical bald clerks on stools, chewing unlit cigars.
+// Buying the book. Explicit material omitted.
+
+== radio | studio | 1968 | New York City | Is the novel dead? | 1344-1349 | me=billy
++ mc@s2 critic@s3 critic2@s4 critic3@s5
+~wry Next door to his hotel, a radio panel was debating whether the novel was dead. They took Billy for a critic.
+> use s1 | Take a seat at the microphone
+! warp me s1
+mc~curious Your paper?
+billy~nervous The Ilium Gazette.
+mc~firm What is the function of the novel today?
+critic~smug To add touches of color to rooms with white walls.
+critic2~wry To teach executives' wives what to order in French restaurants.
+critic3~firm Bury it. One writer just rewrote Uncle Tom's Cabin.
+> hold 1.5 hand | Raise your hand
+billy~proud Let me tell you about Tralfamadore, and flying saucers, and the true nature of time.
+~joke They gently put him out during a commercial.
+// The radio panel.
+
+== clocks | zoo:eve | 1968 | Tralfamadore | Playing with the clocks | 1349-1368 | me=billy.z
++ montana@a
+montana~warm You've been time traveling again. I can always tell. Where to?
+billy~calm New York. I bought a Kilgore Trout book.
+montana~curious The Big Apple! Did you see any shows?
+billy~calm Just walked around Times Square.
+montana~wry Lucky you.
+> use clock | Check the clock
+> clock 3 | Watch the clocks race and crawl
+montana~weary They're playing with the clocks again.
+> use crib | Help put the baby down
+~tender Around her neck hung a locket holding a blurry photo of her mother. Engraved outside was the same prayer from Billy's office wall.
+~calm God grant me the serenity to accept the things I cannot change.
+// Evening with Montana; the locket.

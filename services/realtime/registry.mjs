@@ -25,6 +25,7 @@ import { neuromancer } from './neuromancer.mjs';
 import { readyPlayerOne } from './ready-player-one.mjs';
 import { howlingDark } from './howling-dark.mjs';
 import { playerOfGames } from './player-of-games.mjs';
+import { slaughterhouseFive } from './slaughterhouse-five.mjs';
 import { justSendIt } from './just-send-it.mjs';
 import { ghostDriver } from './ghost-driver.mjs';
 import { flickerbeams } from './flickerbeams.mjs';
@@ -708,6 +709,7 @@ export const registry = new Map([
   ['ready-player-one', readyPlayerOne(exact, integer)],
   ['howling-dark', howlingDark(exact, integer)],
   ['player-of-games', playerOfGames(exact, integer)],
+  ['slaughterhouse-five', slaughterhouseFive(exact, integer)],
   ['just-send-it', justSendIt(exact, integer)],
   ['chrono-fantasy', chronoFantasy(exact, integer)],
   ['ai-showdown', aiShowdown(exact, integer)],

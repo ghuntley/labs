@@ -1,0 +1,164 @@
+# 6 | Slaughterhouse Five
+
+== magnetism | infirmary:dawn | January 1945 | Prison hospital | Animal magnetism | 897-903 | me=billy.y at=bed1
++ lazzaro.s@bed2 derby@bed3
+~solemn Listen. Billy woke at dawn with no idea what year or planet this was.
+~wry Whatever the planet was called, it was cold.
+~nervous Something behind him gave off a strange pull. He guessed a vampire bat.
+> use coat | Find the source of the pull
+~joke It was his little fur-collared coat on a nail.
+> search _ _ | Feel along the lining
+@_1
+~curious A lump shaped like a pea.
+@_2
+~curious Another shaped like a tiny horseshoe.
+@end
+~dreamy Some message told him not to look. They would work miracles if he left them unknown. That suited Billy.
+// The lumps in the coat lining.
+
+== revenge | infirmary:dawn | January 1945 | Prison hospital | The sweetest thing | 904-933 | me=billy.y at=bed1 lock=1 enter=cut
++ lazzaro.s@bed2 derby@bed3 fairy.k@b
+~tell Outside, Englishmen dug post holes for a new latrine. They'd given up the old one, and their theater, to the Americans.
+fairy~calm How are you feeling?
+lazzaro~menace I'm gonna have you killed after the war. Anybody touches me better finish the job.
+fairy~smug There's still time for me to kill you, if you convince me it's sensible.
+! move fairy exit
+! gone fairy
+lazzaro~smug Revenge is the sweetest thing there is. A dog bit me once. I got even. Believe me.
+> use derby | Listen as Derby joins in
+derby~curious He's a big man. You're going to shoot him?
+lazzaro~cold I'm gonna have him shot. Years from now a stranger knocks and says, Paul Lazzaro sent me.
+lazzaro~menace A thousand bucks plus travel. I got a list. Just don't cross me. Or my friends.
+derby~curious You have friends?
+lazzaro~bitter In the war? Yeah, one. Roland Weary. Died in my arms on account of this clown. So I promised.
+lazzaro~smug Relax, kid. Enjoy life. Nothing for ten, twenty years. But when the doorbell rings, let somebody else answer.
+* _ | One at a time | lazzaro~cold I got nothing against Germans. I take my enemies one at a time. Nobody gets it who ain't got it coming.
+// Lazzaro on revenge. The cruelty to the dog is only alluded to.
+
+== chicago | stadium | February 13, 1976 | Chicago | Farewell, hello | 934-941 | me=billy.o
++ cop@a
+billy~solemn I, Billy Pilgrim, will die, have died, and always will die on February thirteenth, 1976.
+~tell America has been split into twenty small nations. Chicago, destroyed and rebuilt, fills a domed ballpark to hear him.
+> use podium | Take the stage
+! warp me lectern
+billy~joke It's high time I was dead. An old man nearby once promised to have me killed. Tonight he keeps his promise.
+! sfx protest
+billy~firm If you protest, if you think death is terrible, you haven't understood a word I've said.
+billy~calm Farewell, hello. Farewell, hello.
+> go c | Leave the stage
+cop~urgent Let us stay with you tonight, sir.
+billy~calm No, no. Go home to your families. It's time for me to be dead a little while, and then live again.
+! show laser
+! fx flash
+~flat So it goes.
+* _ | The tape | ~tell Billy recorded all this and locked the tape in a bank vault with his will.
+* _ | The flag | ~wry The country's flag showed a Hereford bull on a green field.
+// Billy's foretold death.
+
+== death | void | 1976 | Violet light | Dead for a while | 942-942 | me=billy
+~whisper Violet light and a hum. Nobody there. Not even Billy.
+> hold 2 breathe | Swing back into life
+// Death again.
+
+== line | camp:noon | January 1945 | Prison camp | The Spirit of '76 | 943-947 | me=billy.y at=e
++ derby@e2 lazzaro.s@e3 brit@line:work
+! follow derby
+! follow lazzaro
+~joke The three crossed the yard like an accidental parody of The Spirit of Seventy-Six, Billy's hands wrapped in his coat like a muff.
+derby~tender Dear Margaret. I'm alive and well. Don't worry. The war is nearly over.
+lazzaro~menace Gonna get every one of them after the war.
+> go line | Walk to the theater
+~wry An Englishman was scraping a boundary in the dirt with his heel. Nobody had to ask what it meant.
+// Crossing the yard. Lazzaro's violent sexual thoughts omitted.
+
+== boots | shed:cold | January 1945 | The theater | Cinderella's boots | 948-953 | me=billy.y
++ derby@st1 lazzaro.s@st2
+pow1~angry Shut the door! Were you born in a barn?
+~weary The stove was ice cold. The floor was paved with sleeping men.
+! warp derby st1 sitGround
+! warp lazzaro st2 lieSide
+> go st3 | Make a nest on the stage
+~tell They pulled down the azure curtains for bedding.
+> use boots | Try on the silver boots
+! hide boots
+! dress me billy.t2
+~joy They fit perfectly. Billy Pilgrim was Cinderella, and Cinderella was Billy Pilgrim.
+* clock | The dummy clock | ~tell Its hands were stuck at midnight.
+// Cinderella's silver boots.
+
+== election | shed:cold | January 1945 | The theater | An open city | 954-967 | me=billy.t2 at=nest pose=lieSide lock=1 enter=cut
++ colonel@st3 derby@st1 lazzaro.s@st2:lieSide
+colonel~firm Lads, lads! If you stop taking pride in your appearance, you will very soon die.
+colonel~tell Shave daily. Exercise. Stand up straight. I envy you. This afternoon you leave for Dresden, a beautiful city.
+colonel~calm And no need to fear bombs. Dresden is an open city, undefended, with no war industry to speak of.
+> use colonel | Vote in the free election
+colonel~firm Nominations? None? Then I nominate Mister Derby. All in favor?
+? ~weary Aye.
+? ~dazed Aye, I guess.
+derby~proud Thank you. My first duty is to see that every one of us gets home safe.
+lazzaro~disgust Go take a flying leap at the moon.
+* _ | The colonel's vows | ~wry Brush twice a day, polish shoes daily, and check your posture in the mirror often.
+* _ | Five years | colonel~sad For five years I haven't seen a tree, a flower, a woman, a child, or even a dog.
+// The hygiene lecture and Derby's election.
+
+== lark | railyard:noon | January 1945 | The prison siding | Leaving for Dresden | 968-972 | me=billy.t at=exit
++ derby@d
+~warm The day turned balmy. Soup, real coffee, and the Americans felt better.
+derby~warm Dear Margaret. We're off to Dresden today. It will never be bombed. There was an election at noon, and guess what?
+> use weeds | Look in the weeds by the track
+~sad The hobo lay frozen there, curled up, still trying to nestle against someone. So it goes.
+> use car | Board the train
+~joy The trip was a lark. Two hours, full bellies, sunlight through the vents.
+// Departure for Dresden.
+
+== oz | railyard:dresden | January 1945 | Dresden | Oz | 973-981 | me=billy.t
++ kurt.y@near derby@near2 lazzaro.s@near3
+~awe The doors slid open on the loveliest city most of them had ever seen.
+> look east | Look at the skyline
+kurt~awe Oz.
+~wry That was me. The only other city I'd seen was Indianapolis.
+~tell To Billy it looked like a Sunday school picture of Heaven. Not one windowpane cracked.
+! add arch@a dguard@b gluck@c
+> go d | Meet your new guards
+~tell Eight Dresdeners, sworn in yesterday. Boys, old men, two wounded veterans.
+arch~nervous Yesterday I was an architect. Today I must guard a hundred American killers?
+arch~joke These are the fearsome Americans? They're worse off than we are!
+! pose arch laugh
+! pose dguard laugh
+! sfx laugh
+~joke They'd braced for tough killers. Seeing Billy in his toga and silver boots, their fear melted into laughter. This was comic opera.
+* _ | Harmless sirens | dguard~calm The sirens? Every day. The bombers always go somewhere else. Leipzig, Chemnitz.
+* _ | A working city | ~warm Streetcars clanged, phones were answered, theaters and the zoo stayed open.
+// First sight of Dresden; the guards.
+
+== parade | dresden | January 1945 | Dresden | Light opera | 982-985 | me=billy.t
++ dguard@c derby@a lazzaro.s@b surgeon@d
+! follow derby
+! follow lazzaro
+~joy Billy led the parade into Dresden. Tired crowds on their way home suddenly had something to laugh at.
+> follow dguard main to=0.4 | Lead the parade through Dresden
+@1
+~awe Stone cupids, fauns and monkeys peered down from the carved cornices. Billy was enchanted.
+~solemn He knew that in about thirty days it would all be rubble and ash, and most of these people dead. So it goes.
+@end
+// The march through Dresden.
+
+== surgeon | dresden | January 1945 | Dresden | Do you find war funny? | 986-993 | me=billy.t at=s_corner enter=cut
++ surgeon@d dguard@corner2
+~tell At a red light, a surgeon who'd served in two wars took offense.
+surgeon~cold I take it you find war a very comical thing?
+surgeon~angry Did you expect us to laugh? Are you proud to represent America like this?
+~confused Billy had no idea he looked like a clown. Fate had dressed him.
+> hold 2 offer | Show him what's in your hand
+~wry On his palm lay a two-carat diamond and a partial set of false teeth. Billy smiled.
+// The surgeon; the diamond and denture.
+
+== five | stockyard | January 1945 | Dresden slaughterhouse | Schlachthof fünf | 993-995 | me=billy.t
++ dguard@c
+~tell The slaughterhouse was nearly idle. Almost every animal in Germany had been eaten.
+> go c | Walk to the fifth building
+dguard~firm Memorize your address in case you get lost. Schlachthof fünf.
+~tell Schlachthof meant slaughterhouse. Fünf was good old five.
+> memory 3 address | Memorize the address
+* five | Number five | ~tell A concrete block shed built for pigs about to be butchered. Now home for a hundred Americans.
+// Slaughterhouse number five.

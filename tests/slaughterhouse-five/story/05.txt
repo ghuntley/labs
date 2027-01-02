@@ -1,0 +1,427 @@
+# 5 | Many Marvelous Moments
+
+== novels | saucer | 1967 | Aboard the saucer | Tralfamadorian novels | 532-541 | me=billy.p
+~awe To Tralfamadorians the stars aren't dots. They see each star's whole path, so the sky is full of glowing spaghetti.
+~joke And people look like great millipedes, with baby legs at one end and old legs at the other.
+> use books | Ask for something to read
+~wry Their only English book was Valley of the Dolls.
+billy~weary I've had enough ups and downs. Isn't there anything else?
+tralf~calm Only Tralfamadorian novels. I'm afraid you couldn't understand them.
+billy~curious Let me look anyway.
+> gather 6 glyph | Take in the clumps of symbols all at once
+tralf~dreamy Each clump is a brief, urgent message. We read them all at once. No beginning, no middle, no end, no moral, no causes.
+tralf~awe What we love is the depth of many marvelous moments, seen all at one time.
+* port | The time warp | ~tell Moments later the saucer entered a time warp.
+// How Tralfamadorians see; their novels.
+
+== canyon | canyon | 1934 | Grand Canyon | There it is | 542-547 | me=billy.k
++ father@a mother@b ranger@c
+~nervous Billy was twelve, shaking on the rim of the Grand Canyon.
+> go rim | Step up to the rim
+father~proud Well. There it is.
+mother~awe Oh God, it was worth the trip. It was worth every bit of it.
+> still 3 | Don't look down
+billy.k~fear I don't like it. I'm going to fall in!
+~fear His mother touched his arm, and he lost his nerve completely.
+* ranger | The ranger | ranger~proud One mile straight down, folks. Carved by the Colorado River.
+* _ | Blowouts | father~weary Three blowouts getting out here. Three!
+// The Grand Canyon. The suicide question is omitted.
+
+== cave | cave | 1934 | Carlsbad Caverns | Total darkness | 548-550 | me=billy.k
++ father@a mother@b ranger@c
+ranger~proud A cowboy found these caverns when he saw a great cloud of bats pour out of the ground.
+ranger~firm Now I'll put out the lights. For most of you, this will be the first total darkness of your lives.
+> go a | Stay close to your father
+! fx dark
+! sfx switch
+billy.k~whisper Am I still alive? Daddy?
+! show dial
+> look dial | Find the glowing dial
+~tender Something ghostly floated beside him. The radium dial of his father's pocket watch.
+! fx light
+// Carlsbad Caverns.
+
+== vest | showers | January 1945 | Delousing station | The impresario's coat | 551-553 | me=billy.y
++ guard@a guard2@b
+> use coats | Put on your thawed coat
+! dress me billy.v
+~joke The tiny fur-collared coat split up the back and the sleeves came off. It had been made for some impresario the size of an organ grinder's monkey.
+! pose guard laugh
+! pose guard2 laugh
+! sfx laugh
+~joke The Germans thought Billy was one of the funniest things in the whole war.
+// The coat becomes a vest.
+
+== ledger | camp | January 1945 | Prison camp | Legally alive | 554-565 | me=billy.v
++ clerk1@b pow1@c guard@c2 lazzaro@c3 derby@c4
+~tell Billy led the parade through gate after gate.
+> use ledger | Give your name for the ledger
+~tell A one-armed, one-eyed corporal wrote each name in a big red ledger. Now they were legally alive.
+! sfx thud
+! pose pow1 cower
+pow1~plead Why me?
+guard~cold Vy you? Vy anybody?
+! pose pow1 idle
+clerk1~cold Name. Number. Next.
+~tell Each man got an iron tag that snapped in two. Half for the body, half for the grave.
+~flat A Polish slave laborer had stamped Billy's. He was dead now. So it goes.
+* derby | Dog tags on display | derby~bitter I thought they'd make me a captain. And here I am, at midnight on the Czech border.
+* lazzaro | A walnut stomach | lazzaro~grief My gut. Feels like it shrunk to a walnut.
+// The ledger; "Vy you?"; dog tags.
+
+== welcome | camp | January 1945 | The British compound | Hail, hail | 566-581 | me=billy.v at=mid
+guard~firm Halt!
+~curious These sheds had tin chimneys, and out of them whirled constellations of sparks.
+! sfx knock
+! show doorlight
+! add brit@q2:sing brit2@q4:sing brit3@q6:sing colonel@q7:sing
+! sfx cheer
+~joy The door flew open and fifty Englishmen marched out singing Hail, Hail, the Gang's All Here.
+~tell Officers captured early in the war, clean, strong and cheerful. They made war look stylish and fun.
+~wry They'd lifted weights for years and mastered chess, bridge, charades and ping pong. The Germans adored them.
+brit2~joy Welcome, welcome! Come in out of the cold, chaps!
+> go d | Go to meet your hosts
+brit~excited Good show, Yank! Jerry's on the run!
+billy~confused Who's Jerry?
+* _ | A clerical error | brit2~joke Clerical error, old boy. Five hundred Red Cross parcels a month instead of fifty. We've tons of marmalade.
+* _ | No escape | ~wry Every one had escaped before. Here, any tunnel came up among dying Russians.
+* _ | First guests | ~warm In four years they'd never had guests. They swept and baked and stuffed mattresses like a workshop of elves.
+* _ | Three tons of sugar | brit~proud Three tons of sugar, two of flour, one of coffee. We lined the storeroom with flattened tins to keep the rats out.
+// The Englishmen's welcome.
+
+== feast | shed | January 1945 | The British compound | A broken kite | 582-613 | me=billy.v
++ brit@b
+~awe A cherry red stove crowded with teapots, a cauldron of golden soup, and long candlelit tables.
+> use stove | Warm yourself by the stove
+! fx fire
+brit~urgent You're on fire, lad!
+> mash 8 pat | Beat out the sparks
+! fx nofire
+brit~sad My God, what have they done to you? This isn't a man. It's a broken kite.
+brit~curious Are you really American? Where did you get that coat?
+billy~dazed They gave it to me.
+brit~angry That coat was an insult, Yank! You mustn't let Jerry do things like that.
+! fx dim
+~dazed Billy fainted.
+* s1 | Party favors | ~warm At each place: a razor, soap, chocolate, cigarettes, a candle, and warm milk.
+* _ | Soap and candles | ~solemn Only the ghostly soap and candles came from the Germans. In this story they were made from the victims of the camps. So it goes.
+* stage | Cinderella | ~tell Pink arches, azure curtains, a huge clock and two golden thrones waited for the evening's show.
+// The feast; the burning coat; the broken kite. The soap claim is attributed to the novel.
+
+== cinderella | shed | January 1945 | The British compound | Midnight strikes | 614-618 | me=billy.v at=s1 lock=1
++ cinder@st1 fairy@st2
+! sfx chime12
+~tell Billy came to in front of the stage. The clock had struck midnight.
+cinder~grief Goodness me, the clock has struck! Oh, alack, and damn my luck!
+> mash 10 laugh | Laugh
+~excited Billy shrieked with laughter and couldn't stop until they carried him out.
+// Cinderella and Billy's hysterics.
+
+== morphine | infirmary | January 1945 | Prison hospital | The Red Badge of Courage | 619-620 | me=billy.v at=bed1 lock=1
++ derby@s1
+~tell In the six-bed hospital they tied Billy down and gave him morphine. Edgar Derby volunteered to sit up with him.
+> look derby | Watch Derby read
+derby~tender Sleep now, son. I'll sit right here with you.
+~calm Derby read The Red Badge of Courage by candlelight.
+// Derby keeps watch.
+
+== giraffes | field:garden | A dream | The garden | Among giraffes | 621-623 | me=billy.gf
++ giraffe@a giraffe2@b
+~dreamy Under morphine Billy dreamed he was a giraffe in a garden.
+> all pear1 pear2 | Eat the sugar pears
+@pear1
+~joy A hard pear. It fought back, then burst with juice.
+@pear2
+~tender The giraffes accepted him as one of their own, as harmlessly absurd as themselves.
+@end
+! move giraffe near
+! move giraffe2 near2
+> still 2 | Let them lean against you
+~curious Why?
+// The giraffe dream.
+
+== placid | ward:vet | 1948 | Near Lake Placid | Reinventing the universe | 624-634 | me=billy.s at=bed
++ rosewater@bed2
+! sfx bird
+~tell Spring 1948. A veterans' hospital near Lake Placid. Billy had committed himself.
+doctor~smug Nothing to do with the war. His father threw him in a pool as a boy. That's the root of it.
+> use trunk | Look through Rosewater's books
+~tell In the next bed was Eliot Rosewater, a former captain, sick of being drunk. He kept a trunk of science fiction.
+rosewater~warm Try Kilgore Trout, Billy. He'll change your life.
+rosewater~grief I shot a boy over there, Billy. Fourteen. A fireman. I thought he was a soldier.
+rosewater~bitter Everything about life is in The Brothers Karamazov. But that isn't enough anymore.
+rosewater~wry You doctors better come up with some wonderful new lies, or people won't want to go on living.
+* stand | Dead water | ~flat Two pills, his mother's lipsticked cigarettes, and a glass of stale water. So it goes.
+* window | Open windows | ~calm The patients were free to come and go. They'd come because the outside world frightened them.
+// The veterans' hospital; Rosewater and Kilgore Trout.
+
+== visit | ward:vet | 1948 | Near Lake Placid | Under the blanket | 635-668 | me=billy.s at=bed lock=1 enter=cut
++ rosewater@bed2 mother@s1
+~tell Whenever his mother visited, Billy hid under his blanket. She'd worked so hard to give him life, and he didn't much like it.
+> hide 6 blanket | Stay under the blanket
+@0
+mother~plead Someday he'll uncover his head and say, hello Mom, it's good to see you.
+rosewater~warm Today could be the day, dear.
+mother~tender I pray every night.
+rosewater~warm That's a fine thing to do, dear.
+@1
+mother~curious Does your mother visit often?
+rosewater~calm My mother is dead.
+~flat So it goes.
+mother~sad I'm so sorry.
+rosewater~warm She had a happy life while it lasted.
+@2
+mother~proud He's engaged to a very rich girl. Her father owns the optometry school.
+rosewater~warm Money can be a great comfort, dear.
+mother~proud He flies his own plane, and has a summer place on Lake George.
+rosewater~warm That's a beautiful lake.
+@end
+* _ | Maniacs in the Fourth Dimension | rosewater~excited Trout says some sickness starts in the fourth dimension. Vampires live there. Angels too. Even William Blake.
+* _ | Calling everyone dear | ~warm Rosewater was experimenting with loving everybody he met.
+// His mother's visit.
+
+== colonel | infirmary | January 1945 | Prison hospital | It's the Children's Crusade | 669-679 | me=billy.v at=bed1 lock=1
++ derby@s1
+~solemn Billy glimpsed the future. Derby before a firing squad of four. No blank cartridges in a war that old.
+! add colonel@a
+! move colonel b
+colonel~curious How's the patient?
+derby~weary Dead to the world.
+colonel~wry But not actually dead. How nice, to feel nothing and still get full credit for being alive.
+> look colonel | Listen with one eye open
+derby~tell Forty-five, sir. Schoolteacher.
+colonel~sad We've imagined this war fought by aging men like us. We'd forgotten wars are fought by babies.
+colonel~grief When I saw those shaved faces I said, my God. It's the Children's Crusade.
+// The British colonel.
+
+== shelling | forest:shell | December 1944 | The Ardennes | Artificial weather | 680-684 | me=derby
+derby~solemn About a hundred of us, driven into the trees by tanks. Five days of fighting.
+derby~fear Shells bursting in the treetops, raining down knives and needles!
+> dodge 5 shell | Survive the shelling
+loud~shout Americans! Lay down your weapons and come out with your hands on your heads!
+> hold 2 surrender | Put down your weapon
+! pose me surrender
+~sad They came out because they wanted to go on living, if they possibly could.
+// How Derby was captured.
+
+== valencia | ward:vet | 1948 | Near Lake Placid | The Gospel from Outer Space | 685-725 | me=billy.s at=bed lock=1
++ rosewater@bed2 valencia@s1
+billy~whisper Is my mother gone?
+rosewater~calm She's gone.
+~tell Now his fiancée sat there. Valencia Merble, rich, in rhinestone glasses, eating a Three Musketeers bar.
+~wry Her diamond was one Billy found in Germany. Proposing to her was, he thought, a symptom of his illness.
+valencia~warm Everybody at school hopes you're better soon. Want some candy? Can I bring you books?
+billy~calm No thanks. I'm next to one of the biggest libraries in the world.
+> use rosewater | Ask what Rosewater is reading
+rosewater~excited The Gospel from Outer Space. An alien studies Christianity to learn why Christians find cruelty so easy.
+rosewater~bitter He decides the Gospels really teach: before you kill someone, make sure he isn't well connected.
+rosewater~awe So he writes a new one, where Jesus is a nobody. And at the end the heavens open.
+! sfx thunder
+god~shout From now on, anyone who torments a nobody will be punished horribly!
+rosewater~disgust If only Kilgore Trout could write!
+valencia~proud Billy got that diamond in the war.
+rosewater~wry That's the nice thing about war. Absolutely everybody gets a little something.
+valencia~tender Billy, about our silver. Royal Danish or Rambler Rose?
+? ~calm Rambler Rose.
+  valencia~nervous We shouldn't rush. We'll live with it the rest of our lives.
+? ~calm Royal Danish.
+  valencia~curious Colonial Moonlight is nice too.
+billy~flat Yes, it is.
+* _ | Where Trout lives | rosewater~wry Nobody knows where Trout lives. Every publisher of his goes broke.
+
+// Valencia; The Gospel from Outer Space; the silver pattern.
+
+== zoo | zoo | 1967 | Tralfamadore | On display | 726-741 | me=billy.z at=lounge
+~tell Six months on Tralfamadore, on display under a dome. Outside was cyanide. Earth was impossibly far.
+guide~proud Everything here is authentic, from a Sears warehouse in Iowa City.
+> all bath kitchen | Go through your morning routine
+@bath
+! swarm 1
+~joke Billy brushed his teeth. The crowd went wild.
+@kitchen
+~tell Breakfast from cans. On the fridge, a picture of a couple on a bicycle built for two. Billy had nothing to think about them.
+@end
+> beat 6 jacks | Do your Army exercises
+! swarm 1
+~warm They thought he was a splendid specimen. For the first time, Billy enjoyed his body.
+! add guide@guide
+guide~curious Are you happy here?
+billy~calm About as happy as I was on Earth.
+guide~tell Observe. The Earthling now trims his toenails. This is a ritual of great importance.
+* tv | The television | ~joke The television didn't work. A picture of one cowboy was pasted on the screen.
+* _ | Five sexes | ~wry Tralfamadorians had five sexes, and claimed Earth had seven, most of them active only in the fourth dimension.
+* hifi | The stereo | ~tell The record player worked, at least.
+* _ | No walls | ~wry There were no walls in the dome and nowhere to hide. Even the mint green bathroom stood out in the open.
+// Life in the zoo. Nudity and sexual detail kept off-screen.
+
+== flatcar | flats | A metaphor | The desert | The man on the flatcar | 742-744 | me=billy.flat
+guide~tell Imagine this poor Earthling with his head shut in a steel sphere, strapped to a flatcar, seeing only through six feet of pipe.
+> pipe 10 | See what the pipe shows you
+guide~tell The car crawls, races, stops. Whatever he sees, he can only say, that's life.
+billy~flat That's life.
+// The flatcar metaphor.
+
+== peace | zoo | 1967 | Tralfamadore | How the Universe ends | 745-760 | me=billy.z
++ guide@guide
+guide~curious What is the most valuable thing you've learned here?
+> go b | Address the crowd
+billy~urgent How a whole planet can live in peace! I've seen what my own people did in Dresden, and what the Germans did. Tell me your secret so I can save us.
+! swarm -1
+! pose guide shut
+~wry The little hands closed over their eyes. That meant Billy was being stupid.
+! pose guide idle
+guide~calm We know how the Universe ends. One of our test pilots presses a button, trying new fuel, and it all vanishes.
+billy~plead If you know that, can't you prevent it? Can't you keep him from pressing the button?
+guide~calm He has always pressed it and always will. The moment is structured that way.
+guide~warm We have wars too. We simply don't look at them. Ignore the awful times and concentrate on the good ones.
+billy~confused So preventing war on Earth is stupid too?
+guide~calm Of course.
+billy~flat Hmm.
+// Billy asks for peace; the end of the Universe.
+
+== honeymoon | wharf | 1948 | Cape Ann | Honeymoon | 761-798 | me=billy.g
++ valencia@a
+~warm His wedding night, in a little apartment at the end of a wharf on Cape Ann.
+merble~proud A new Buick, an all-electric house, and my best office. Welcome to the family, Billy!
+> go b | Join Valencia at the rail
+valencia~tender I'm so happy. I never thought anybody would marry me.
+valencia~plead I'm going to go on a diet for you.
+billy~tender I like you just the way you are.
+valencia~nervous Do you really?
+billy~calm Really.
+~calm He'd seen much of their marriage already. It would be bearable, at least.
+> look rail | Watch the boats pass
+~dreamy A fishing boat throbbed past, then a yacht called Scheherazade with Lance Rumfoord and his bride aboard.
+~wry By a slight coincidence, Billy would one day share a hospital room with that young man's uncle.
+valencia~curious Do you ever think about the war? I get the feeling you're full of secrets.
+? ~flat Sometimes.
+  valencia~proud Well, I'm proud you were a soldier. Did you know that?
+? ~flat I don't have any secrets.
+  ~wry That was a lie, of course.
+valencia~curious Was it awful?
+billy~flat Sometimes.
+! show stone epitaph
+> use stone | Read the epitaph that came to mind
+~wry A good epitaph for Billy, and for me. Everything was beautiful, and nothing hurt.
+* _ | Coming up in the world | mother~proud The Pilgrims are coming up in the world.
+// The honeymoon, kept chaste; the epitaph.
+
+== secrets | wharf | 1948 | Cape Ann | A piece of paper | 799-812 | me=billy.g at=b enter=cut lock=1
++ valencia@a
+valencia~curious Would you talk about the war if I wanted you to?
+billy~weary It would sound like a dream.
+valencia~curious I heard you tell Father about a firing squad. Did you have to bury him?
+? ~flat Yes.
+? ~sad I'd rather not.
+valencia~whisper Was he scared? Did they pin a target on him?
+billy~flat They had him doped. A piece of paper.
+billy~weary Excuse me.
+// Valencia asks about Derby's execution.
+
+== wire | camp | January 1945 | Prison camp | Dancing with the wire | 813-817 | me=billy.v at=wire gait=walkdrunk
++ russian@rus
+~dazed Groping for a light, Billy found rough boards. He was back in the prison, loony with morphine, snagged on barbed wire.
+> dance 6 | Dance free of the wire
+russian~tender Easy, friend. Where are you from? Hold still.
+~tender A Russian gently unhooked him, barb by barb.
+russian~warm Goodbye!
+~wry The scarecrow danced off into the night without a word of thanks.
+// The Russian frees Billy.
+
+== latrine | camp | January 1945 | Prison camp | That was me | 818-828 | me=billy.v at=wire enter=cut
++ kurt.y@lat brit@lat2:angry
+~confused Cries of grief in the dark. Billy shuffled toward them.
+~curious He wondered what tragedy so many people had found to mourn outdoors.
+> use notice | Read the floating pink words
+~dreamy To Billy the sign hung in midair. Please leave this latrine as tidy as you found it.
+> look kurt | Look inside
+~disgust The welcome feast had made every American violently sick.
+kurt~grief There go my brains! There they go!
+~wry That was I. That was me. The author of this book.
+brit~disgust Button your trousers, man!
+> go hut | Find your way back
+* _ | Silver dots | ~dreamy Lovely silver dots shone around the floating words. They were nailheads in the tar paper.
+// The latrine; the author's cameo.
+
+== missed | wharf | 1948 | Cape Ann | I missed you | 829-831 | me=billy.g at=start
++ valencia@a
+valencia~tender I missed you.
+> go b | Go back to Valencia
+billy~tender I missed you.
+// Return to the honeymoon.
+
+== train | coach | 1944 | A slow train north | Furlough | 832-833 | me=billy.gi at=s1 lock=1
+~weary The slow trains home to his father's funeral. Coal smoke, rationed tobacco, prickly seats.
+> hold 2.5 sleep | Try to sleep
+// The train home in 1944.
+
+== platform | river:station | 1944 | Ilium station | A good nap | 834-837 | me=billy.gi
++ porter@a
+porter~warm Ilium, soldier. Have a good nap?
+> use porter | Answer the porter
+billy~dazed Yes.
+porter~joke You sure looked like you were enjoying it.
+// The porter's remark, softened.
+
+== lazzaro | infirmary | January 1945 | Prison hospital | Lighter than a chicken | 838-857 | me=billy.v at=bed1 lock=1
++ derby@bed3 lazzaro.s@bed2 fairy@b colonel@c
+~tell At three in the morning they carried in Paul Lazzaro. Caught stealing cigarettes, he'd had his arm broken.
+fairy~disgust Doesn't weigh as much as a chicken. If I'd known, I wouldn't have hit so hard.
+fairy~bitter Weak, filthy, self-pitying thieves, the lot of them.
+colonel~wry They do seem a scruffy lot.
+! add gmajor@a
+~tell A German major dropped by with a report on American prisoners by Howard Campbell, an American turned Nazi propagandist.
+> look gmajor | Listen to the report
+gmajor~warm Forgive this inconvenience, my friends. In a day or two they go to Dresden as laborers. Listen to what one of their own has written.
+gmajor~cold America is the richest nation, yet its people are mostly poor, and poor Americans are taught to hate themselves.
+gmajor~smug Every other nation has tales of poor men who were wise and good. Americans mock themselves and glorify their betters.
+gmajor~wry They believe anyone can get rich. So those who stay poor blame only themselves. A great treasure for the powerful.
+gmajor~cold They don't love one another because they don't love themselves. Expect no brotherly love, even between brothers.
+* _ | Howard W. Campbell Jr. | ~flat A former playwright. He later took his own life while awaiting trial as a war criminal. So it goes.
+* _ | If you're so smart | ~bitter Campbell quoted the cruel sign found in cheap diners. If you're so smart, why ain't you rich?
+// Lazzaro's broken arm; Campbell's monograph. Suicide mentioned without method.
+
+== heat | rumpus | 1968 | Ilium | Is the heat on? | 858-870 | me=billy.r at=desk
++ barbara@a
+barbara~angry Did you hear a word I said? If you act like a child, we'll treat you like one.
+billy~calm That isn't what happens next.
+barbara~confused It's freezing in here. Is the heat on?
+> use thermostat | Check the thermostat
+billy~calm I hadn't noticed.
+barbara~plead Oh God, left alone you'll freeze to death!
+~bitter Taking away his dignity in the name of love was thrilling for her.
+// Barbara discovers the cold.
+
+== montana | zoo:eve | 1967 | Tralfamadore | Montana Wildhack | 871-881 | me=billy.z
++ montana@lounge
+~tell The Tralfamadorians brought Billy a companion. Montana Wildhack, a twenty-year-old movie star.
+montana~dazed Where am I?
+billy~tender Everything's all right. Please don't be afraid.
+montana~confused I was lying by a pool in Palm Springs.
+! sfx gasp
+montana~shout No! Get them away from me!
+~tell When she saw the crowd she screamed, so the keepers dropped a dark canopy over the dome.
+> use lamp | Switch on the lamp
+~warm In time Montana came to trust Billy.
+montana~tender I'm glad it's you here with me, Billy.
+* _ | Record crowds | ~wry Attendance records were broken. Everyone on the planet wanted a look.
+* _ | Night on demand | ~tell Real night came to the zoo for one hour in every sixty-two.
+// Montana arrives. Intimacy off-screen.
+
+== oilman | bedroom | 1968 | Ilium | The oil-burner man | 882-891 | me=billy.p at=bed lock=1
+! sfx knock
+~joke Billy woke drenched in sweat under an electric blanket set high enough to bake bread.
+> use me | Answer the knock
+oilman~calm Furnace is running fine. Mouse chewed through the thermostat wire.
+billy~dazed I'll be darned.
+// The repairman.
+
+== comfort | office | 1968 | Ilium | Isn't that comforting? | 892-896 | me=billy at=a
++ boy@s1 widow@s3
+~tell Billy went back to work. His first patient was a twelve-year-old whose father had been killed in Vietnam.
+> focus 4 lens | Examine the boy's eyes
+billy~warm Your father is still very much alive, in moments you'll see again and again. Isn't that comforting?
+! move widow exit
+widow~fear Excuse me. I think this doctor is out of his mind.
+barbara~weary Father, Father, what are we going to do with you?
+// Billy tries to comfort a bereaved boy.

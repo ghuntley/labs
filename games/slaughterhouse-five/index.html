@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Slaughterhouse-Five · Unstuck in Time</title>
+<meta name="description" content="Play Kurt Vonnegut's Slaughterhouse-Five. Drift with Billy Pilgrim through war, Ilium and Tralfamadore in a fully voiced adaptation, alone or with other travellers in time.">
+<meta name="theme-color" content="#120d1c">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="modulepreload" href="../skyspine/vendor/three.module.min.js">
+<link rel="preload" href="assets/fonts/slab.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css?v=b0e6b859">
+<link rel="stylesheet" href="../touch-lock.css">
+<script data-cfasync="false" type="importmap">{"imports":{
+"./core/acts.js":"./core/acts.js?v=0da3d9fd",
+"./core/book.js":"./core/book.js?v=3af573ff",
+"./core/cast.js":"./core/cast.js?v=f1a3bd55",
+"./core/coop.js":"./core/coop.js?v=e8ad4c52",
+"./core/dress.js":"./core/dress.js?v=a0f45179",
+"./core/game.js":"./core/game.js?v=8e9aea69",
+"./core/modelmeta.js":"./core/modelmeta.js?v=69e6c0f3",
+"./core/net.js":"./core/net.js?v=b7a2121c",
+"./core/quality.js":"./core/quality.js?v=c6dc8fd3",
+"./core/save.js":"./core/save.js?v=603c8e25",
+"./core/script.js":"./core/script.js?v=5fdb536e",
+"./core/setkit.js":"./core/setkit.js?v=0a4130c5",
+"./core/sets-in.js":"./core/sets-in.js?v=14e1e861",
+"./core/sets-out.js":"./core/sets-out.js?v=0aa5e1f0",
+"./core/sets.js":"./core/sets.js?v=3e4d8de6",
+"./core/staging.js":"./core/staging.js?v=a7da51c6",
+"./core/story.js":"./core/story.js?v=ff5f6268",
+"./core/tuning.js":"./core/tuning.js?v=a9dea7ac",
+"./core/util.js":"./core/util.js?v=c889ddb8",
+"./core/voiceidx.js":"./core/voiceidx.js?v=9ea34883",
+"./js/audio.js":"./js/audio.js?v=18371667",
+"./js/castmeta.js":"./js/castmeta.js?v=9b01ab2c",
+"./js/gfx/actors.js":"./js/gfx/actors.js?v=c3e3534d",
+"./js/gfx/assets.js":"./js/gfx/assets.js?v=e0fe7d71",
+"./js/gfx/decals.js":"./js/gfx/decals.js?v=45289e51",
+"./js/gfx/film.js":"./js/gfx/film.js?v=af29454a",
+"./js/gfx/finish.js":"./js/gfx/finish.js?v=9f68e2eb",
+"./js/gfx/fx.js":"./js/gfx/fx.js?v=648f4026",
+"./js/gfx/interior.js":"./js/gfx/interior.js?v=af43969b",
+"./js/gfx/lamps.js":"./js/gfx/lamps.js?v=9fc1a62e",
+"./js/gfx/looks.js":"./js/gfx/looks.js?v=589810e7",
+"./js/gfx/materials.js":"./js/gfx/materials.js?v=2afa5406",
+"./js/gfx/post.js":"./js/gfx/post.js?v=6df10416",
+"./js/gfx/props.js":"./js/gfx/props.js?v=37a3a7c7",
+"./js/gfx/relief.js":"./js/gfx/relief.js?v=46e24d34",
+"./js/gfx/renderer.js":"./js/gfx/renderer.js?v=aa215016",
+"./js/gfx/scatter.js":"./js/gfx/scatter.js?v=ddde8459",
+"./js/gfx/sky.js":"./js/gfx/sky.js?v=230ac551",
+"./js/gfx/solids.js":"./js/gfx/solids.js?v=fa412c56",
+"./js/gfx/tailor.js":"./js/gfx/tailor.js?v=c5062d1f",
+"./js/gfx/world.js":"./js/gfx/world.js?v=effee50d",
+"./js/hud.js":"./js/hud.js?v=e6d27a84",
+"./js/input.js":"./js/input.js?v=88612e92",
+"./js/live.js":"./js/live.js?v=1d8157a6",
+"./js/main.js":"./js/main.js?v=72e28a95",
+"./js/reliefmeta.js":"./js/reliefmeta.js?v=4775af92",
+"./js/texmeta.js":"./js/texmeta.js?v=5d3e49c4",
+"./js/tracks.js":"./js/tracks.js?v=067dff5d",
+"./js/trailer.js":"./js/trailer.js?v=9dbbe14f",
+"./js/view.js":"./js/view.js?v=4515088d"
+}}</script>
+<script data-cfasync="false" type="module" src="../touch-lock.js"></script>
+<script data-cfasync="false" type="module" src="js/main.js?v=72e28a95"></script>
+</head>
+<body data-screen="loading">
+<div id="game">
+  <canvas id="scene" aria-label="Game view"></canvas>
+  <div id="veil"></div>
+  <div id="scope"></div>
+
+  <div id="hud" hidden>
+    <div id="touch" data-game-controls hidden>
+      <div id="stickzone"><div id="stick"><i></i></div></div>
+      <div id="lookzone"></div>
+      <div id="pads"><button data-act="sight" aria-label="Sight"><span>Sight</span></button><button data-act="act" aria-label="Act"><span id="padlabel">Act</span></button></div>
+    </div>
+    <div id="tags"></div>
+    <div id="marker" hidden><i></i></div>
+
+    <!-- All text stays in docks along the edges of the screen. -->
+    <div id="nw" class="dock">
+      <div id="banner" hidden><div class="lbl" id="bkicker"></div><div id="byear"></div><h2 id="btitle"></h2><p id="bsub"></p></div>
+      <header id="where">
+        <div class="year" id="hyear"></div>
+        <div id="hplace"></div>
+        <div id="goal"><i class="dia"></i><span id="goaltext"></span><span id="goaldist"></span></div>
+        <div id="hmeta"><span id="hdetails"></span><span id="hscore"></span></div>
+      </header>
+    </div>
+    <div id="ne" class="dock">
+      <div id="corner">
+        <span id="net">Solo</span>
+        <button id="pause" class="icon" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
+      </div>
+      <div id="clockbar" hidden><b id="clocktime"></b><span id="clockinfo"></span></div>
+      <aside id="party" hidden>
+        <div class="lbl" id="partylabel">Shared glow</div>
+        <div class="bar"><i id="glowbar"></i></div>
+        <ul id="roster"></ul>
+        <div class="row"><button id="light">Send light</button><button id="emote">Greet</button></div>
+      </aside>
+      <div id="feed" aria-live="polite"></div>
+      <div id="slot"></div>
+    </div>
+
+    <div id="south" class="dock">
+      <div id="hint" hidden></div>
+      <div id="caption"></div>
+      <div id="field" hidden></div>
+      <div id="act" hidden>
+        <div id="judge"></div>
+        <div id="actbody"></div>
+        <div id="acthint"></div>
+      </div>
+      <div id="acts">
+        <button id="prompt" hidden><kbd></kbd><span></span></button>
+        <button id="unstuck" hidden><i></i><b>Come unstuck</b><small></small></button>
+      </div>
+      <div id="choices" hidden></div>
+      <div id="sub" hidden aria-live="polite"><div id="subwho"></div><p id="subtext"></p><button id="next" aria-label="Continue">›</button></div>
+      <div id="timeline"><div id="tlrange"></div><div id="tldots"></div></div>
+    </div>
+
+    <section id="result" hidden>
+      <div class="lbl" id="rkicker"></div><h2 id="rtitle"></h2>
+      <div id="rscore">0</div>
+      <dl id="rstats"></dl>
+      <p id="rnext"></p>
+      <div class="stack"><button id="rgo" class="primary">Continue</button><button id="rquit">Leave</button></div>
+    </section>
+  </div>
+
+  <section id="title" class="screen" hidden>
+    <div class="titlebox">
+      <div class="lbl">After the novel by Kurt Vonnegut</div>
+      <h1>Slaughterhouse-<span>Five</span></h1>
+      <p class="tag">or, The Children's Crusade. Listen: Billy Pilgrim has come unstuck in time.</p>
+      <nav class="stack">
+        <button id="play" class="primary big"><b id="playlabel">Begin</b><small id="playsub"></small></button>
+        <button id="chapters" class="big"><b>Chapters</b><small id="chapsub"></small></button>
+        <button id="coop" class="big"><b>All at Once</b><small id="coopsub">Gather moments together before each page turns</small></button>
+      </nav>
+      <div class="seg" role="radiogroup" aria-label="Company">
+        <button id="m-live" role="radio">With other travellers</button><button id="m-solo" role="radio">Alone</button>
+      </div>
+      <div class="row links"><button id="settings">Settings</button><button id="help">How to play</button><span id="host"></span></div>
+      <p id="record" class="note"></p>
+    </div>
+    <p class="foot">Best with sound. An unofficial adaptation. Built with Fish Audio.</p>
+  </section>
+
+  <section id="select" class="screen" hidden>
+    <header><button id="back">‹ Back</button><h2>The range of moments</h2><span id="selcount"></span></header>
+    <canvas id="range" aria-hidden="true"></canvas>
+    <div class="cols">
+      <ol id="chaplist" class="scroll"></ol>
+      <div class="chap">
+        <div class="lbl" id="chapkicker"></div><h3 id="chaptitle"></h3>
+        <button id="chapgo" class="primary">Play chapter</button>
+        <ol id="momlist" class="scroll"></ol>
+      </div>
+    </div>
+  </section>
+
+  <section id="pausemenu" class="screen" hidden>
+    <div class="panel">
+      <div class="lbl" id="pausekicker"></div><h2>Paused</h2><p id="pausenote" class="note"></p>
+      <div class="stack">
+        <button id="resume" class="primary">Resume</button>
+        <div id="follow" class="stack"></div>
+        <button id="skiptask">Skip this task</button>
+        <button id="skipmoment">Skip this moment</button>
+        <button id="restart">Restart moment</button>
+        <button id="log">What was said</button>
+        <div class="row"><button id="settings2">Settings</button><button id="help2">How to play</button></div>
+        <div class="row"><button id="tochapters">Chapters</button><button id="quit">Title</button></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="ending" class="screen" hidden>
+    <div class="panel">
+      <div class="lbl">The end</div><h2>Poo-tee-weet?</h2>
+      <dl id="estats"></dl>
+      <div class="stack"><button id="echapters" class="primary">Return to any moment</button><button id="ehome">Title</button></div>
+    </div>
+  </section>
+
+  <dialog id="dlg-settings"><header><h2>Settings</h2><button data-close aria-label="Close">✕</button></header><div class="scroll" id="opts"></div></dialog>
+  <dialog id="dlg-log"><header><h2>What was said</h2><button data-close aria-label="Close">✕</button></header><div class="scroll" id="logbody"></div></dialog>
+  <dialog id="dlg-help"><header><h2>How to play</h2><button data-close aria-label="Close">✕</button></header>
+    <div class="scroll">
+      <p>Billy Pilgrim is unstuck in time. Each moment of his life, and of the author's, is a short scene. Listen, look around, do what the moment asks, then let go and come unstuck.</p>
+      <table id="helptable"></table>
+      <h3>Moments</h3>
+      <ul>
+        <li><b class="amber">◆ Amber</b> marks what the moment asks of you. You can also click or tap the ground to walk there.</li>
+        <li><b class="mint">◇ Green</b> marks a hidden detail. Open your Tralfamadorian sight to see them all. When you are seated, details appear as a list.</li>
+        <li>Hold the action button when a moment is complete to come unstuck.</li>
+        <li>Every chapter is open from the start. Any task or moment can be skipped from the pause menu. Moments of mourning award no points.</li>
+      </ul>
+      <h3>Other travellers</h3>
+      <ul>
+        <li>Travellers in your moment appear as glowing echoes. The rest show on the timeline.</li>
+        <li>Everything anyone does fills a shared glow, twice as fast when two share a moment. A full glow opens a window on time: every detail is revealed and points are doubled.</li>
+        <li>Send a light to reveal the details in everyone else's moment. Pause to travel to another traveller.</li>
+        <li><b>All at Once</b> is a co-op game over five pages. Gather amber fragments before each page turns. Violet fragments open when two travellers stand in them, or slowly for one. Echoes keep you company when you play alone.</li>
+      </ul>
+      <h3>Credits</h3>
+      <p class="note">An unofficial fan adaptation of <i>Slaughterhouse-Five</i> by Kurt Vonnegut (1969). The text is a condensed paraphrase and some material is omitted. Built with Fish Audio. Voices are synthetic performances by Fish Audio Drama 3, cast with Qwen3-TTS. Models built in Blender for this game. Characters and animation adapted from the Microsoft Rocketbox library (MIT). Textures, skies and scanned props from Poly Haven (CC0). Paintings from the Cleveland Museum of Art (CC0). Terrain from Mapzen and AWS Terrain Tiles. Music rendered with the FluidR3 soundfont. <a href="assets/CREDITS.txt" target="_blank" rel="noopener">Full credits</a></p>
+    </div>
+  </dialog>
+
+  <div id="loading"><div class="lbl" id="loadkicker">Listen</div><div id="loadtext">Coming unstuck</div><div class="bar"><i id="loadbar"></i></div></div>
+  <div id="error" hidden><h2>Stuck in time</h2><p id="errmsg"></p><button id="reload" class="primary">Try again</button></div>
+</div>
+<noscript><p class="noscript">Slaughterhouse-Five needs JavaScript and WebGL 2.</p></noscript>
+</body>
+</html>
