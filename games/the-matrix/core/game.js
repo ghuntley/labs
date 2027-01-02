@@ -358,8 +358,10 @@ export class Game {
   }
 
   // ------------------------------------------------------------ objectives and interaction
-  objective(text, target = null, o = {}) { this.ui.objective = text || ''; this.ui.marker = target == null ? null : { target, label: o.label || '' }; this.objT = 0; this.stuckHint = o.hint || ''; this.ui.hint = ''; if (text) { this.event('objective', { text }); } }
-  hint(text, dur = 5) { this.ui.hint = text || ''; this.hintT = text ? dur : 0; }
+  objective(text, target = null, o = {}) { this.ui.objective = text || ''; this.ui.marker = target == null ? null : { target, label: o.label || '' }; this.objT = 0; this.stuckHint = o.hint || '';
+    // A hint given in the same breath as the objective belongs to it.
+    if (!(this.realTime - (this.hintAt ?? -9) < T.hintCarrySec)) this.ui.hint = ''; if (text) { this.event('objective', { text }); } }
+  hint(text, dur = 5) { this.ui.hint = text || ''; this.hintT = text ? dur : 0; this.hintAt = this.realTime; }
   banner(title, sub = '', dur = 3) { this.ui.banner = { title, sub, t: 0, dur }; this.event('banner', { title, sub }); }
   toast(text, dur = 2.5) { this.ui.toast = { text, t: 0, dur }; }
   score(n, why) { this.stats.score = Math.max(0, Math.round(this.stats.score + n)); this.event('score', { n, why }); }
