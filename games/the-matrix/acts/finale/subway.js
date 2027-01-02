@@ -300,7 +300,7 @@ export default S.chapter({
       begin(g, { holes: 1, crack1: 1 }); wreck(g); g.music('resolve', { level: 0.5 });
       const neo = neoAt(g, [-0.8, 0, -3, 0], { control: 'none' }), sm = smithAt(g, [0, 0, 3, PI], true); sm.turn(neo, true);
       neo.pose('down'); neo.effect('blood', 0.3); neo.mode = 'fixed';
-      await scene(g, async () => { shot(g, [-1.6, 0.5, -1.2], add(sm.eye, [0, -0.3, 0]), { fov: 36 }); await g.say('rise.1'); shot(g, [2.0, 1.5, -3.0], add(neo.pos, [0.5, -0.2, -0.1]), { fov: 48 }); }, { keep: true });
+      await scene(g, async () => { shot(g, [-1.6, 0.5, -1.2], add(sm.eye, [0, -0.3, 0]), { fov: 36 }); await g.say('rise.1'); shot(g, [1.8, 1.9, -2.4], add(neo.pos, [0, 0.1, -0.1]), { fov: 45 }); }, { keep: true });
       await struggle(g, { text: 'Get back up', gain: 0.09, sfx: 'breath', onTap: () => g.shake(0.05) });
       await scene(g, async () => {
         await rise(g, neo); neo.mode = 'ground'; neo.turn(sm, true);

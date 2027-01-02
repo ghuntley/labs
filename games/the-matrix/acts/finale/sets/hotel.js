@@ -31,7 +31,9 @@ export default {
       colliders: [...gen.base, { min: [-8, -0.3, -14.3], max: [9.5, 0, 16.5], mat: 'concrete', tag: 'floor' }],
       anchors: { ...gen.anchors, start: gen.anchors.alley_start },
       // waypoints from the alley up the fire escape and in through the window
-      climb: [[0.6, -7, -15], [7.25, -3.5, -15], [7.25, -3.5, -16.25], [0.8, 0, -16.25], [0, 0, -15.2], [0, 0, -13]], env: { interior: false } },
+      climb: [[0.6, -7, -15], [7.25, -3.5, -15], [7.25, -3.5, -16.25], [0.8, 0, -16.25], [0, 0, -15.2], [0, 0, -13]],
+      // a high sun reaches down the narrow alley
+      env: { interior: false, sun: { dir: [0.15, 0.9, -0.4] }, ambient: { intensity: 2, fill: 0.8 }, bounce: 1.5, key: 0.14, ev: [-1, 3.5] } },
   },
   assets: ['assets/finale/hotel.glb'],
   view: () => import('./hotel.view.js'),

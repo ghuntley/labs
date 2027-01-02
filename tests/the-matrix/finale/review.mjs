@@ -16,7 +16,7 @@ export default [
   L('14-chase-deadend', 'chase', 4, 'dead.3'),
   G('15-escape-stairs', 'fire-escape', 0, 'top', 1.5), L('16-escape-flat', 'fire-escape', 1, 'flat.1'), L('17-escape-ledge', 'fire-escape', 2, 'drop.1'),
   U('18-escape-swarm', 'fire-escape', 3, "g.setId==='sewer'", 1), U('19-escape-sentinel', 'fire-escape', 3, "g.setId==='sewer'", 4),
-  U('20-escape-hull', 'fire-escape', 3, "g.setId==='sewer'", 9.5), L('21-escape-neon', 'fire-escape', 4, 'alley.2'), K('22-escape-breach', 'fire-escape', 5, 'turret', 3.3),
+  U('20-escape-hull', 'fire-escape', 3, "g.setId==='sewer'", 9.5), L('21-escape-alley', 'fire-escape', 4, 'alley.2'), K('22-escape-breach', 'fire-escape', 5, 'turret', 3.3),
   L('23-one-check', 'the-one', 1, 'check.1'), L('24-one-love', 'the-one', 2, 'love.3', 1.5), K('25-one-heartbeat', 'the-one', 2, 'heartbeat', 3),
   A('26-one-eyes', 'the-one', 3, 3), U('27-one-bullets', 'the-one', 3, 'g.ui.qte', 3.5), U('28-one-code', 'the-one', 4, 'g.fin.code>=1', 1.5),
   K('29-one-parry', 'the-one', 4, 'parry', 1.2), K('30-one-absorb', 'the-one', 5, 'struggle', 2), U('31-one-emp', 'the-one', 6, "g.setId==='sewer'", 1.6),
