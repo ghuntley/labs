@@ -25,10 +25,16 @@ export function simplify(V, T, target, o = {}) {
   const addE = (a, b) => { const r = best(a, b); push([r[0], a, b, stamp[a], stamp[b], r[1], r[2], r[3]]); };
   for (let f = 0; f < nt; f++) for (let k = 0; k < 3; k++) { const a = F[f * 3 + k], b = F[f * 3 + (k + 1) % 3]; if (a < b) addE(a, b); }
   const dead = new Uint8Array(nv); let live = nt;
+  const N0 = new Float64Array(3), N1 = new Float64Array(3);
+  const nrm = (o, a, b, c, v, x, y, z) => {
+    const ax = a === v ? x : P[a * 3], ay = a === v ? y : P[a * 3 + 1], az = a === v ? z : P[a * 3 + 2];
+    const ux = (b === v ? x : P[b * 3]) - ax, uy = (b === v ? y : P[b * 3 + 1]) - ay, uz = (b === v ? z : P[b * 3 + 2]) - az;
+    const wx = (c === v ? x : P[c * 3]) - ax, wy = (c === v ? y : P[c * 3 + 1]) - ay, wz = (c === v ? z : P[c * 3 + 2]) - az;
+    o[0] = uy * wz - uz * wy; o[1] = uz * wx - ux * wz; o[2] = ux * wy - uy * wx;
+  };
   const flips = (v, w, x, y, z) => { for (const f of vf[v]) { if (!alive[f]) continue; const i0 = F[f * 3], i1 = F[f * 3 + 1], i2 = F[f * 3 + 2]; if (i0 === w || i1 === w || i2 === w) continue;
-      const g = (i, m) => (m && i === v ? [x, y, z] : [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]]);
-      const n = m => { const A = g(i0, m), B = g(i1, m), C = g(i2, m); const ux = B[0] - A[0], uy = B[1] - A[1], uz = B[2] - A[2], wx = C[0] - A[0], wy = C[1] - A[1], wz = C[2] - A[2]; return [uy * wz - uz * wy, uz * wx - ux * wz, ux * wy - uy * wx]; };
-      const n0 = n(0), n1 = n(1), d = n0[0] * n1[0] + n0[1] * n1[1] + n0[2] * n1[2], l = Math.hypot(...n0) * Math.hypot(...n1); if (d < 0.3 * l) return true; } return false; };
+      nrm(N0, i0, i1, i2, -1, 0, 0, 0); nrm(N1, i0, i1, i2, v, x, y, z);
+      const d = N0[0] * N1[0] + N0[1] * N1[1] + N0[2] * N1[2], l = Math.hypot(N0[0], N0[1], N0[2]) * Math.hypot(N1[0], N1[1], N1[2]); if (d < 0.3 * l) return true; } return false; };
   while (live > target && heap.length) {
     const [c, a, b, sa, sb, x, y, z] = pop(); if (dead[a] || dead[b] || sa !== stamp[a] || sb !== stamp[b]) continue;
     if (flips(a, b, x, y, z) || flips(b, a, x, y, z)) continue;

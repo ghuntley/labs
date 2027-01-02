@@ -1,6 +1,6 @@
 // Full-body one-shots: traversal, interactions, emotes.
-import { C, SIDE, N, newPose, resetPose, blend, arm, pole, wrist, grip, foot, arms, poles, grips, wrists, feet, hips, hipR, spine, chest, head, body, shrug, reach, reach2, fist, open, relax, point, hold, fists, opens, sin, cos, abs, clamp, lerp, sm, PI, TAU, env, bump, hold_, keys, strike, E, mirror } from '../clipkit.js';
-import { stand, seated, floorSit, lying, kneel, fight, down, handsHips, seatH, sitY, carryArms, carryOver } from './stances.js';
+import { C, SIDE, newPose, resetPose, blend, arm, pole, wrist, grip, foot, grips, wrists, feet, hips, hipR, spine, chest, head, body, shrug, reach, fist, open, hold, fists, opens, sin, cos, abs, clamp, lerp, sm, PI, TAU, env, bump, hold_, keys, strike, E } from '../clipkit.js';
+import { stand, seated, floorSit, lying, kneel, fight, down, handsHips, seatH, carryArms, carryOver } from './stances.js';
 
 const X = {};
 const A = (P, s, x, y, z, px = 0.5, py = -1, pz = -0.4) => { arm(P, s, x, y, z); pole(P, s, px, py, pz); P[SIDE[s].aw] = 0.5; };

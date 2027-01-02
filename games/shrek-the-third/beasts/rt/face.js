@@ -112,7 +112,10 @@ export class Face {
     const sn = g('sneer') + this.vis[3] * 0.6, ld = g('lipD') + this.vis[4] * 0.6;
     S.move(this.lU, g('skew') * m * 0.05, (sn * 0.16 + Math.max(0, (g('smL') + g('smR')) * 0.5) * 0.04) * m + pk * m * 0.03, pk * m * 0.25);
     S.move(this.lD, 0, -ld * 0.16 * m, pk * m * 0.25 + (ld < 0 ? -ld * m * 0.1 : 0));
-    if (this.tongue >= 0) { const tg = s.tongue || 0; S.move(this.tongue, 0, tg * m * 0.1 + (this.vis[0] * 0.05 * m), tg * m * (G.tongue ?? 1.6)); S.rot(this.tongue, tg * 0.25 - this.vis[0] * 0.1, 0, 0); if (G.tongueLen) S.scale(this.tongue, 1, 1, 1 + tg * G.tongueLen); }
+    if (this.tongue >= 0 && G.tongueLen) { // frogs shoot a long thin tongue straight out
+      const tg = Math.max(0, s.tongue || 0), e = Math.max(0, tg - 0.3), k = clamp(e * 2, 0, 1);
+      S.move(this.tongue, 0, 0, Math.min(tg, 0.6) * m * 0.6); S.rot(this.tongue, -ja * 0.8 * k + tg * 0.1 * (1 - k), 0, 0); S.scale(this.tongue, 1 - 0.7 * k, 1 + k, 1 + e * G.tongueLen);
+    } else if (this.tongue >= 0) { const tg = s.tongue || 0; S.move(this.tongue, 0, tg * m * 0.1 + (this.vis[0] * 0.05 * m), tg * m * (G.tongue ?? 1.6)); S.rot(this.tongue, tg * 0.25 - this.vis[0] * 0.1, 0, 0); }
     const chk = g('ch') + Math.max(0, (g('smL') + g('smR')) * 0.5) * 0.3;
     const bk = er * (this.f.browK ?? 1) * (G.brow ?? 1), bz = g('bz');
     const emph = this.vis[0] * 0.25 * (s.emph || 0);

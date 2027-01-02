@@ -129,7 +129,7 @@ export function horse(c) {
     legR: 0.1, lowR: 0.45, kneeR: 0.62, legX: 0.16, footH: 0.12, knobs: 1, k: 0.14,
     front: { drop: 0.3, z: 0.05, bend: 0.015 }, hind: { drop: 0.15, bend: -0.13, fz: -0.08, kneeT: 0.55, thick: 1.4, deep: 2.3 },
     neck: { len: 0.72, ang: 0.95, r0: 0.24, r1: 0.13, at: [0, 0.08, 0.22], flat: 0.7, curve: -0.08 },
-    skin, tris: 6000, headR: 0.25, faceSize: 0.36, cell: 0.03,
+    skin, tris: 6000, headR: 0.25, faceSize: 0.36, cell: 0.034,
     foot: { type: 'hoof', col: white ? '#8a7a6a' : '#2a2420', r: 0.07 },
     paint(p, n, base) { let k = base; if (bay) k = mix(base, col(maneC), ss(0.75, 0.5, p[1])); if (white) k = shade(base, 0.92 + 0.12 * noise(p[0] * 9, p[1] * 9, p[2] * 9)); return shade(k, 1 + fbm(p[0] * 4, p[1] * 4, p[2] * 4) * 0.1); },
     tail: { pts: [[0, 1.5, -0.82], [0, 1.45, -1.0], [0, 1.1, -1.08], [0, 0.6, -1.05]], r: [0.05, 0.09, 0.1, 0.04], n: 4, mat: maneM, shape: (a, t) => 1 + 0.15 * Math.sin(a * 7 + t * 5), g: 0.4 },
@@ -224,7 +224,7 @@ export function critter(c) {
   const kind = c.costume;
   if (kind === 'deer') { // a fawn
     const H = 0.5, base = '#9a6234', skin = mat('spots', base, { c2: '#f0e4d0', scale: 14, fur: 0.5, wear: 0, rough: 0.8 }), pale = col('#eadcc4');
-    return quad({ H, len: 0.3, h: 0.33, w: 0.07, d: 0.085, legR: 0.024, lowR: 0.45, kneeR: 0.6, legX: 0.042, footH: 0.025, k: 0.035,
+    return quad({ H, len: 0.3, h: 0.33, w: 0.07, d: 0.085, legR: 0.024, lowR: 0.45, kneeR: 0.6, legX: 0.042, footH: 0.025, k: 0.035, cell: 0.0105,
       hind: { bend: -0.14, fz: -0.02 }, neck: { len: 0.15, ang: 1.15, r0: 0.05, r1: 0.035, at: [0, 0.02, 0.05] }, skin, tris: 3000, headR: 0.07, faceSize: 0.1,
       foot: { type: 'hoof', col: '#2a201a' }, aux: (p, n) => ss(0.0, 0.5, n[1]) * ss(0.3, 0.34, p[1]) * ss(0.2, 0.1, p[2]),
       paint: (p, n, b) => mix(b, pale, Math.max(ss(-0.2, -0.7, n[1]), ss(0.5, 0.9, n[2]) * ss(0.3, 0.36, p[1]) * 0.8)),
@@ -409,7 +409,7 @@ export function frog(c) {
         brows: king ? { col: '#b8b4a8', th: 0.3, y: 1.25, arch: 0.2, slope: -0.2 } : undefined,
         shape(z, a, x, y) { const b = gauss(z - 0.35, 0.3) * gauss(Math.abs(x) - 0.5, 0.25); if (y > 0) y += b * 0.25; return [x, y]; },
         paint: (p, n, b) => mix(mix(b, dark, ss(0.1, 0.4, noise(p[0] * 2.5, p[1] * 2.5, p[2] * 2.5)) * 0.5), pale, ss(-0.25, -0.45, p[1])),
-        k: { tongueLen: 6, tongue: 3, mouth: 0.5 }, neckW: p => [M.w('neck2'), ss(-0.3, -0.9, p[2]) * 0.6] });
+        k: { tongueLen: 4, mouth: 0.5 }, neckW: p => [M.w('neck2'), ss(-0.3, -0.9, p[2]) * 0.6] });
       nostrils(h, 1.05, 0.4, 0.04, '#2a2a14');
       if (king) { // crown and a few white whiskers of hair
         const g = mat('metal', '#e0b040', { rough: 0.3 }); M.use(g, 'head'); const at = h.W([0, 0.55, -0.15]), r = 0.36 * S;

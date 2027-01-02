@@ -86,9 +86,9 @@ export default {
   floorMat: (x, z) => (z < -40 || Math.abs(x - AVE) < 3.5 || (z < WALLZ && (Math.abs(x) < 3.5 || Math.abs(z + 12) < 2.5 || Math.hypot(x, z + 12) < 8)) ? 'stone' : z > WALLZ && Math.abs(x) < 3 ? 'dirt' : 'grass'),
   colliders: L.cols, marks: L.marks,
   props: {
-    gate: { kind: 'gate', pos: [GATEX, 0, WALLZ], size: [7, 5, 0.2], mat: 'metal' },
-    gate2: { kind: 'gate', pos: [0, 0, -40], size: [7, 3.5, 0.2], mat: 'metal' },
-    cagedoor: { kind: 'bars', pos: [ZOO[0] + 3, 0, ZOO[1] - 1.5], yaw: W, size: [3, 3.5, 0.1], mat: 'metal' },
+    gate: { pos: [GATEX, 0, WALLZ], size: [7, 5, 0.2], mat: 'metal' },
+    gate2: { pos: [0, 0, -40], size: [7, 3.5, 0.2], mat: 'metal' },
+    cagedoor: { pos: [ZOO[0] + 3, 0, ZOO[1] - 1.5], yaw: W, size: [3, 3.5, 0.1], mat: 'metal' },
   },
   env: { sun: { el: 16, az: -55 }, shadowRange: 30, fog: { density: 0.0022 } },
   variants: { dusk: { look: 'dusk', ambience: 'garden', env: { sun: { el: 6, az: -80 } } } },

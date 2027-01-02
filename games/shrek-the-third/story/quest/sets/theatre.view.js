@@ -1,4 +1,5 @@
-import { Scene, THREE, loadModels, model } from '../kit/scene.js';
+import { Scene, THREE, loadModels, model, sharedGeo } from '../kit/scene.js';
+import '../kit/things.js';
 import { P } from '../kit/props.js';
 import * as A from '../kit/arch.js';
 import { farCastle } from '../kit/land.js';
@@ -94,10 +95,16 @@ export async function build(ctx) {
   g.put(model('swamphouse'), HOUSE[0], 0, HOUSE[1], HOUSE[2], BIG);
   // run-time flats for the musical
   for (const k of Object.keys(arts)) S.maker('flat_' + k, p => { const [w, h] = FL[k], s = p.data.s || 1, grp = new THREE.Group(), pc = S.atlas.piece(S.R, arts[k], w * s, h * s, { base: true, lit: 'soft' }); if (p.data.flip) pc.scale.x = -1; grp.add(pc); return grp; });
+  // Falling bakes for the catch game.
+  const bakes = {};
+  S.maker('drop', p => { const k = p.data.drop; bakes[k] ||= S.object(sharedGeo(k)); const o = bakes[k].clone(), grp = new THREE.Group(); o.scale.setScalar(k === 'cake' ? 1 : 1.6); grp.add(o); return grp; });
   // giant ogre shadow thrown on the backdrop: ctl.shade 0..1
   const shadeC = document.createElement('canvas'); shadeC.width = shadeC.height = 256; ogreShadow(shadeC.getContext('2d'), 256, 256);
   const shadeT = new THREE.CanvasTexture(shadeC), shadeM = new THREE.MeshBasicMaterial({ map: shadeT, transparent: true, opacity: 0, depthWrite: false, color: 0x000000, fog: false });
-  const shade = new THREE.Mesh(new THREE.PlaneGeometry(12, 12).translate(0, 6, 0), shadeM); shade.position.set(TRAP[0], 0, -9.6); shade.renderOrder = 3; shade.visible = false; S.root.add(shade); S.trash.push(shadeT, shadeM, shade.geometry);
+  const shade = new THREE.Mesh(new THREE.PlaneGeometry(12, 12).translate(0, 6, 0), shadeM); shade.position.set(TRAP[0] - 1, 0, -8.5); shade.renderOrder = 3; shade.visible = false; S.root.add(shade); S.trash.push(shadeT, shadeM, shade.geometry);
+  const glowC = document.createElement('canvas'); glowC.width = glowC.height = 128; { const c = glowC.getContext('2d'), gr = c.createRadialGradient(64, 64, 4, 64, 64, 64); gr.addColorStop(0, 'rgba(255,170,80,1)'); gr.addColorStop(0.6, 'rgba(255,110,40,0.6)'); gr.addColorStop(1, 'rgba(255,80,20,0)'); c.fillStyle = gr; c.fillRect(0, 0, 128, 128); }
+  const glowT = new THREE.CanvasTexture(glowC), glowM = new THREE.MeshBasicMaterial({ map: glowT, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
+  const halo = new THREE.Mesh(new THREE.PlaneGeometry(20, 20).translate(0, 5, -0.2), glowM); halo.renderOrder = 2; shade.add(halo); S.trash.push(glowT, glowM, halo.geometry);
 
   // ------------------------------------------------------------ moving parts
   const part = (id, ...kids) => { const grp = new THREE.Group(); grp.add(...kids); return S.prop(id, grp); };
@@ -182,6 +189,7 @@ export async function build(ctx) {
   for (const s of [-1, 1]) for (let i = 0; i < 8; i++) hordeSpots.push([s * (11.5 + (i % 2) * 1.4), 0, -2.5 + Math.floor(i / 2) * 1.8 + (i % 2) * 0.8, -s * 1.3]);
   let horde = null;
   const fl = S.ease('flares', 0, 6), dim = S.ease('dim', 0, 3), sh = S.ease('shade', 0, 2.5), tmp = new THREE.Vector3(); let washCol = '';
+  S.wear(['scuff', 'mark', 'dust', 'scuff'], [-12, -8, 12, 6.5], 22, { y: 0, opacity: 0.6, ok: (x, z) => Math.hypot(x - 1.5, z + 2.5) > 3.2 }); S.wear(['splat', 'papers', 'scuff', 'dust'], [-23, -10, 23, 6], 16, { y: 0, ok: x => Math.abs(x) > 15.5 }); S.wear(['crack', 'stain', 'moss'], [-32, 14, 32, 44], 24, { y: -1.6, size: [2, 4], ok: (x, z) => Math.abs(x) > 19 || z > 35 });
   return S.done({ ao: { bounds: [-26, -2, -14, 26, 22, 14], cell: 0.6 }, chunk: 50, update(dt, gm) {
     const c = S.ctl;
     if (crowd) { crowd.go?.(c.crowd || 'sit'); crowd.object.visible = !c.empty; }
@@ -193,7 +201,7 @@ export async function build(ctx) {
     const f = fl(dt); flares.level(f); flareL.level(f);
     const d = 1 - dim(dt) * 0.85; for (const l of wash) l.level(d); if (night) lamps.level(0.6 * d);
     if ((c.wash || '') !== washCol) { washCol = c.wash || ''; if (wash[2]) wash[2].set({ color: washCol || '#ffd8a8' }); }
-    const k = sh(dt); shade.visible = k > 0.01; if (shade.visible) { shadeM.opacity = Math.min(0.85, k * 1.5); shade.scale.setScalar(0.3 + k * 0.8); }
+    const k = sh(dt); shade.visible = k > 0.01; if (shade.visible) { shadeM.opacity = Math.min(0.9, k * 1.5); glowM.opacity = Math.min(0.8, k * 1.5); shade.scale.setScalar(0.3 + k * 0.7); }
     if (c.horde && !horde) horde = S.crowd('villains', hordeSpots, c.horde, { seed: 9, k: S.lod < 0.6 ? 0.6 : 1 });
     if (horde) { horde.object.visible = !!c.horde; if (c.horde) horde.go?.(c.horde); }
     petals.visible = !!c.petals;

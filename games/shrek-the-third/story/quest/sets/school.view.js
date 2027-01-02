@@ -91,6 +91,7 @@ export async function build(ctx) {
   const seats = [];
   for (const s of [-1, 1]) for (let i = 0; i < 5; i++) for (let k = 0; k < 26; k++) if (r() < 0.85) { const x = s * (10.5 + i * 0.8), z = -15.4 + k * 1.13 + r() * 0.2; if (!RESERVED.some(m => Math.abs(m[0] - x) < 0.4 && Math.abs(m[2] - z) < 0.8)) seats.push([x, 0.05 + i * 0.45, z, -s * PI / 2]); }
   const crowd = S.crowd('students', seats, 'sit', { seed: 9 });
+  S.wear(['scuff', 'crack', 'papers', 'stain'], [-1.8, 22, 2.4, 62], 18, { size: [0.8, 1.8], opacity: 0.7 }); S.decal('hopscotch', [0.6, 0, 42], { size: 2.6, opacity: 0.7 }); S.wear(['scuff', 'mark', 'confetti', 'scuff'], [-9, -20, 9, 18], 22, { opacity: 0.55 });
   return S.done({ ao: { cell: 0.5 }, update() { crowd.go?.(S.ctl.crowd || 'sit'); } });
 }
 

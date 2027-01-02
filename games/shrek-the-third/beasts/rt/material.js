@@ -13,14 +13,13 @@ const K = {
   plaid: ['weave', 1, 0.4, 2], stripes: ['weave', 1, 0.4, 3], leaf: ['leaf', 0.6, 0.2, 1], horn: ['wood', 0.25, 0, 0], bark: ['bark', 0.8, 0, 6], quilt: ['quilt', 0.5, 0.4, 6],
   tabby: ['fur', 1, 0.7, 4], satin: ['weave', 0.06, 0.9, 0], wool: ['wool', 0.25, 0.6, 0], spots: ['skin', 1, 0.1, 5], trim: ['trim', 1, 0.3, 1], linen: ['linen', 0.2, 0.4, 0], gem: ['noise', 0, 0, 0], card: ['hair', 0.4, 0.5, 0],
 };
-export const MAXM = 48;
 
 // Surface table: 4 texels per material.
 export function surfaceTable(mats) {
   const n = Math.max(1, mats.length), d = new Float32Array(n * 16);
   mats.forEach((m, i) => {
     const [layer, vary, sheen, pat] = K[m.kind] || K.cloth, o = i * 16;
-    d.set([m.rough, m.metal, m.scale, m.bump, m.c2[0], m.c2[1], m.c2[2], m.wear, LAYER[layer], m.vary ?? vary, m.sheen ?? sheen, m.pat || pat, m.sss, m.emit, m.slot || 0, m.fur || 0], o);
+    d.set([m.rough, m.metal, m.scale, m.bump, m.c2[0], m.c2[1], m.c2[2], m.wear, LAYER[layer], m.vary ?? vary, m.sheen ?? sheen, m.pat || pat, m.sss, m.emit, 0, m.fur || 0], o);
   });
   const t = new THREE.DataTexture(d, 4, n, THREE.RGBAFormat, THREE.FloatType); t.needsUpdate = true; t.minFilter = t.magFilter = THREE.NearestFilter;
   return t;
@@ -29,8 +28,7 @@ export function surfaceTable(mats) {
 const VERT_PARS = /* glsl */`
 attribute vec4 aCol; attribute vec4 aSurf; attribute vec2 aUv;
 uniform highp sampler2D uTable;
-uniform vec4 uFx3; // frizz, inflate, time, seed
-uniform vec3 uTint[4];
+uniform vec4 uFx3; // frizz, height, time, seed
 varying vec4 vCol; varying vec2 vDuv; varying vec3 vRest; varying vec3 vRestN;
 flat varying vec4 vM0; flat varying vec4 vM1; flat varying vec4 vM2; flat varying vec4 vM3; flat varying float vKind;
 varying vec2 vAux;
@@ -43,11 +41,13 @@ const VERT_MAIN = /* glsl */`
   vM0 = texelFetch(uTable, ivec2(0, row), 0); vM1 = texelFetch(uTable, ivec2(1, row), 0); vM2 = texelFetch(uTable, ivec2(2, row), 0); vM3 = texelFetch(uTable, ivec2(3, row), 0);
   vKind = aSurf.y; vAux = aSurf.zw / 255.0;
   vCol = vec4(aCol.rgb * aCol.rgb, aCol.a); vDuv = aUv; vRest = position; vRestN = normal;
-  int slot = int(vM3.z + 0.5); if (slot > 0) vCol.rgb *= uTint[slot - 1];
-  transformed += objectNormal * (uFx3.x * vM3.w * (0.6 + 0.8 * fract(sin(dot(floor(position * 60.0), vec3(12.9898, 78.233, 37.719))) * 43758.5453)));
+  if (uFx3.x > 0.0) { // frizz: smooth lumps so shared vertices stay together
+    vec3 q = position / uFx3.y * 38.0; float lump = sin(q.x + sin(q.y * 1.3)) * sin(q.y * 1.1 + q.z) * sin(q.z * 1.2 + q.x * 0.7);
+    transformed += objectNormal * uFx3.x * vM3.w * (0.55 + 0.6 * lump) * (aSurf.y == ${KIND.tabby}.0 ? 1.0 : 0.45);
+  }
   #ifdef CAST_FUR
   vShell = (float(gl_InstanceID) + 1.0) / uFur.y;
-  float fl = (uFur.x + uFx3.x * 0.6) * aFur;
+  float fl = (uFur.x + uFx3.x * 1.2) * aFur;
   transformed += objectNormal * fl * vShell;
   transformed.y -= fl * uFur.w * vShell * vShell * 0.6;
   #endif
@@ -99,8 +99,9 @@ if (kind == ${KIND.eye}) {
     e -= vec2(dot(V, T * im), dot(V, B * im)) * 0.10 * (1.0 - smoothstep(0.2, 0.6, length(vDuv))); }
   #endif
   float r = length(e), ir = uEye.x, an = atan(e.y, e.x);
-  vec2 pq = e / ir; pq.x *= mix(1.0, 3.2, uEye.z); pq.y *= mix(1.0, 0.62, uEye.z);
-  float pr = length(pq), ps = uEye.y * (1.0 + uFx2.y);
+  float slit = uEye.z * (1.0 - smoothstep(0.2, 1.0, uFx2.y));
+  vec2 pq = e / ir; pq.x *= mix(1.0, 3.2, slit); pq.y *= mix(1.0, 0.62, slit);
+  float pr = length(pq), ps = min(uEye.y * (1.0 + uFx2.y), 0.78);
   float fib = texture(uDetail, vec3(an * 0.6, r * 0.8, ${LAYER.hair}.0)).a;
   float fib2 = texture(uDetail, vec3(an * 1.3 + 0.3, r * 2.0, ${LAYER.noise}.0)).a;
   vec3 iris = cAlb * (0.55 + 0.9 * fib) ;
@@ -274,7 +275,6 @@ export function castUniforms(table, info = {}) {
     uFx0: { value: new THREE.Vector4(0, 0, 0, 0) }, uFx1: { value: new THREE.Vector4(0, 0, 0, 0) }, uFx2: { value: new THREE.Vector4(0, 0, 0, info.height || 1.8) }, uFx3: { value: new THREE.Vector4(0, 0, 0, 0) },
     uEye: { value: new THREE.Vector4(...(info.eye || [0.56, 0.45, 0, 1])) },
     uGlowCol: { value: new THREE.Color(info.glow || '#ffd890') }, uSss: { value: new THREE.Color(info.sss || '#ffc8b4') },
-    uTint: { value: [new THREE.Color(1, 1, 1), new THREE.Color(1, 1, 1), new THREE.Color(1, 1, 1), new THREE.Color(1, 1, 1)] },
   };
 }
 

@@ -61,7 +61,7 @@ export default {
   id: 'q-academy', look: 'day', ambience: 'school', terrain: ground, water: -2.5, bounds: [-30, -10, -46, 119, 60, 78],
   floorMat: (x, z) => (z > 34 && z < 46 ? 'wood' : x > 40 ? (Math.abs(x - FIELD[0]) < 6 ? 'dirt' : 'grass') : Math.abs(x) < 5 || Math.abs(z) < 4 || z > 26 ? 'stone' : 'grass'),
   colliders: L.cols, marks: L.marks,
-  props: { drawbridge: { kind: 'bridge', pos: [0, 0, 34], size: [6, 0.4, 12] } },
+  props: { drawbridge: { pos: [0, 0, 34], size: [6, 0.4, 12] } },
   assets: ['assets/quest/academy.glb'], env: { sun: { el: 34, az: 35 }, shadowRange: 30, fog: { density: 0.0014 } },
   emitters: [{ fx: 'birds', pos: [0, 30, 0], size: [60, 10, 60] }],
   shots: [[10, 6, 74, 0, 10, 32], [-20, 9, 24, 8, 4, -20], [10, 3, -10, -24, 2, 10], [50, 6, 30, 85, 2, -5], [24, 3, 2, 80, 4, 0]],

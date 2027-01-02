@@ -87,7 +87,7 @@ export const DRAW = {
   },
   spot(c, w, h, s, g) {
     const X = v => (v * 0.5 + 0.5) * w, Y = v => (0.5 - v * 0.5) * h, r = s.r * h, x = X(s.x), y = Y(s.y);
-    for (const t of s.live()) { const [px, py, z] = project(g, t.P(), w, h); if (z <= 0) continue; c.globalAlpha = 0.55 + 0.3 * Math.sin(s.t * 6); for (let k = 0; k < 4; k++) ring(c, px, py, r * 0.7, C.pale, 3, s.t + k * 1.5708, s.t + k * 1.5708 + 0.9); c.globalAlpha = 1; }
+    for (const t of s.live()) { const q = s.scr(t), px = X(q[0]), py = Y(q[1]); c.globalAlpha = 0.55 + 0.3 * Math.sin(s.t * 6); for (let k = 0; k < 4; k++) ring(c, px, py, r * 0.7, C.pale, 3, s.t + k * 1.5708, s.t + k * 1.5708 + 0.9); c.globalAlpha = 1; }
     glow(c, x, y, r * 1.5, s.col || 'rgba(255,240,200,0.45)');
     ring(c, x, y, r, 'rgba(0,0,0,0.4)', 6); ring(c, x, y, r, s.cur ? C.green : '#fff', 3);
     if (s.cur) ring(c, x, y, r + 8, C.gold, 6, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * cl(s.cur.v));
@@ -101,9 +101,10 @@ export const DRAW = {
       if (hop) { c.moveTo(x - r * 0.5, y + r * 0.25); c.lineTo(x, y - r * 0.35); c.lineTo(x + r * 0.5, y + r * 0.25); } else { c.moveTo(x - r * 0.45, y + r * 0.45); c.lineTo(x + r * 0.45, y - r * 0.45); c.moveTo(x - r * 0.45, y - r * 0.05); c.lineTo(x + r * 0.05, y + r * 0.45); }
       c.stroke();
     }
-    const L = layout(w, h, g), b = panel(c, L, 44, 460), x0 = b.x + 40, W = b.w - 60, k = W / 20;
-    plate(c, x0 - 10, b.cy - 3, W + 20, 6, 3, 'rgba(255,255,255,0.2)'); plate(c, x0, b.cy - 12, (s.reach + 1) * k, 24, 8, 'rgba(140,210,70,0.5)'); diamond(c, x0, b.cy, 9, '#fff');
-    for (const q of s.items) if (q.state === 'wait' && q.ahead < 20) { const x = x0 + q.ahead * k; if (q.kind === 'hop') { c.fillStyle = C.blue; c.beginPath(); c.moveTo(x, b.cy - 11); c.lineTo(x + 10, b.cy + 8); c.lineTo(x - 10, b.cy + 8); c.fill(); } else dot(c, x, b.cy, 9, C.gold); }
+    // The strip runs the same way as the scenery on screen.
+    const L = layout(w, h, g), b = panel(c, L, 44, 460), W = b.w - 60, k = W / 20, x0 = s.flip ? b.r - 40 : b.x + 40, dir = s.flip ? -1 : 1, zw = (s.reach + 1) * k;
+    plate(c, b.x + 20, b.cy - 3, b.w - 40, 6, 3, 'rgba(255,255,255,0.2)'); plate(c, s.flip ? x0 - zw : x0, b.cy - 12, zw, 24, 8, 'rgba(140,210,70,0.5)'); diamond(c, x0, b.cy, 9, '#fff');
+    for (const q of s.items) if (q.state === 'wait' && q.ahead < 20) { const x = x0 + dir * q.ahead * k; if (q.kind === 'hop') { c.fillStyle = C.blue; c.beginPath(); c.moveTo(x, b.cy - 11); c.lineTo(x + 10, b.cy + 8); c.lineTo(x - 10, b.cy + 8); c.fill(); } else dot(c, x, b.cy, 9, C.gold); }
     word(c, L, s, b);
   },
   hops(c, w, h, s, g) {

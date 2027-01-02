@@ -157,5 +157,6 @@ export async function build(ctx) {
   const yard = S.crowd('students', [...spots(-10, 8, 6, 2.5), ...spots(10, -8, 6, 2.5), ...spots(-22, -14, 5, 2), ...spots(20, -12, 5, 2), ...spots(-10, 17, 4, 2), ...spots(-5, -20, 5, 2)], 'idle');
   const seats = []; for (let b = 0; b < 4; b++) for (let i = 0; i < 5; i++) for (let k = 0; k < 5; k++) if (r() < 0.6) seats.push([96 + i * 0.8, 0.05 + i * 0.45, -12 + b * 8 - 2.4 + k * 1.2, -PI / 2]);
   const fans = S.crowd('students', seats, 'sit', { seed: 5 });
+  S.wear(['crack', 'leaves', 'stain', 'moss'], [-28, -26, 28, 26], 30, { y: 0, size: [1.5, 3], ok: (x, z) => paved(x, z) > 0.8 }); S.wear(['crack', 'stain'], [-3.5, 48, 3.5, 75], 8, { y: 0 }); S.wear(['straw', 'mud', 'ruts'], [70, -30, 86, 30], 16, { y: 0, size: [2, 3.5] }); S.wear(['straw', 'mud'], [-27, -4, -16, 18], 8, { y: 0 });
   return S.done({ ao: { bounds: [-50, -1, -50, 115, 30, 40], cell: 0.6 }, chunk: 60, update() { const c = S.ctl; yard.go?.(c.yard || 'idle'); fans.go?.(c.fans || 'sit'); if (yard.object) yard.object.visible = !c.empty; } });
 }

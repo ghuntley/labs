@@ -1,5 +1,5 @@
 // Clips authored for four legs. Anything not listed is reinterpreted from the biped library.
-import { C, resetPose, sin, cos, abs, clamp, lerp, sm, PI, TAU, env, bump, hold_, keys, strike, E, wob } from '../clipkit.js';
+import { C, sin, cos, abs, clamp, lerp, sm, PI, TAU, env, bump, hold_, strike, E, wob } from '../clipkit.js';
 
 export const QCLIPS = {};
 const Q = (P, o) => { P[C.qRaw] = 1; for (const k in o) P[C[k]] = o[k]; return P; };

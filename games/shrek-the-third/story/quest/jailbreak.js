@@ -1,7 +1,7 @@
 // 21. Jailbreak
 import lines from './lines/jailbreak.js';
 import * as Q from './play/lib.js';
-import { charge, timing } from './play/games.js';
+import { charge, timing, crank } from './play/games.js';
 import { at, open, shut, group } from './play/stage.js';
 const { talk, scene, shot, chat, span, thing, up } = Q;
 
@@ -24,7 +24,7 @@ export default {
       const zz = nap(g, beauty); cin.pose('scrub'); thing(g, 'bucket', at(3.3, 2));
       Q.sit(doris, 0.47); doris.place(at(-3.5, 4.8, 2.6)); lillian.pose('arms_crossed');
       g.music('princess', { level: 0.4 });
-      await Q.opening(g, 'intro.1', [5.5, 4, 5], [0, 1.8, -5], [2.5, 2.4, 0]);
+      await Q.opening(g, 'intro.1', [5.5, 3.4, 4.5], [0, 1.8, -5], [2.5, 2.4, 0]);
       await scene(g, async () => {
         snow.walk(at(-1.5, -2.5), { speed: 1.2 });
         await talk(g, span(g, 'cell', 1, 4), { 1: { cam: 'medium', to: fiona, anim: 'shrug' }, 2: { shot: [cin.at(0.8, 1.3, 2.2), cin.at(0, 0.8, 0), { fov: 42 }] }, 3: { cam: 'close', to: cin, turn: true }, 4: { shot: [cin.at(-0.8, 1.2, 2), cin.at(0, 0.8, 0), { fov: 42 }] } });
@@ -36,7 +36,10 @@ export default {
       // Look for a way out while they bicker.
       const tries = { door: ['Rattle the door', at(0, 5.4), 'Locked tight. Obviously.', 'chain'], bunk: ['Check under the bunk', at(-5, -3), 'Nothing but dust and one very old sock.', 'cloth'], wall: ['Knock on the wall', at(6.3, 0), 'This patch sounds hollow...', 'knock'] };
       await g.useAll(Object.fromEntries(Object.entries(tries).map(([k, [label, p]]) => [k, { at: p, label }])), { text: 'Look for a way out of the cell', count: 'Checked', r: 2, each: async k => {
-        const [, , t, s] = tries[k]; fiona.anim('use'); g.sfx(s); g.toast(t, 2.4);
+        const [, p, t, s] = tries[k]; fiona.turn(p, true); fiona.anim('use'); g.sfx(s);
+        if (k === 'door') { fiona.place(at(0, 4.6, 0)); fiona.pose('tug'); shot(g, [3, 2.2, 1.5], [0, 1.4, 5.5], { fov: 50 }); await g.game('tug', { text: 'Wrench the cell door open', label: 'Pull', dur: 5, pull: 0.35, quiet: true, pass: 0, onStep: (g, i, ok) => { if (ok && i % 4 === 0) g.sfx('chain', { vol: 0.5 }); } }); fiona.pose('idle'); fiona.anim('stumble'); Q.unfollow(g); }
+        if (k === 'bunk') { shot(g, [-2.5, 1.6, -0.5], [-6, 0.6, -3], { fov: 50 }); fiona.place(at(-4.8, -3, Q.W)); fiona.pose('scrub'); await crank(g, { text: 'Rummage under the bunk', label: 'Rummage', sfx: 'cloth', per: 0.12, quiet: true, onStep: (g, i) => { if (i % 3 === 0) g.fx('dust', { pos: [-6, 0.2, -3] }); } }); fiona.pose('idle'); g.spill([-5.5, 0.5, -3], 5); Q.unfollow(g); }
+        g.toast(t, 2.4);
         if (k === 'wall') { g.fx('dust', { pos: [6.9, 1.5, 0] }); lillian.look([7, 1.5, 0]); lillian.emote('smirk'); }
         await Q.pause(g, 0.8);
       } });
@@ -70,7 +73,7 @@ export default {
       await g.use(donkey, 'Hear the long story', { text: 'Ask Donkey what happened', r: 2.5 });
       // Donkey tells it at top speed; keep up.
       Q.arrange(g, { donkey: at(-0.6, 1.5, Q.N), puss: at(1.6, 2.6, -2.6) }); fiona.place(at(-2.2, 0.2, 0.9));
-      shot(g, [0.8, 1.3, -1.5], [-0.6, 0.6, 1.5], { fov: 45 });
+      fiona.place(at(-2.4, 1.8, 1.7)); shot(g, [-0.8, 1.4, -1.6], [-1.2, 0.8, 1.6], { fov: 50 });
       chat(g, 'arrive.5', { anim: 'cheer_once' });
       const mime = ['jump', 'flip', 'spin_attack', 'cast_spell'];
       await g.game('sequence', { text: 'Keep up with the long story', steps: ['attack', 'jump', 'heavy', 'special'], labels: { attack: 'School', jump: 'Shipwreck', heavy: 'Wizard', special: 'Abracadabra' }, actor: donkey, anims: { attack: mime[0], jump: mime[1], heavy: mime[2], special: mime[3] }, quiet: true,
@@ -94,15 +97,23 @@ export default {
         g.sfx('harp'); await Q.pause(g, 1.2);
         await talk(g, span(g, 'pose', 2), { 2: { cam: 'medium', to: snow }, 3: { shot: [[1.5, 2.6, -2], [3, 0.3, -3.8], { fov: 45 }], look: false }, 4: { cam: 'close', to: snow, anim: 'facepalm' },
           5: { cam: 'medium', to: fiona, anim: 'shrug', pre: () => { for (const a of [snow, cin, beauty]) { Q.stand(a); a.turn(fiona, true); } } } });
-        lillian.place(at(-1, 1, Q.E));
-        await talk(g, 'wall.1', { 1: { cam: 'medium', to: fiona, anim: 'wave', track: true, with: () => lillian.walk(at(4, 0, Q.E), { speed: 1.8 }) } });
+      });
+      // Haul the swooning princesses back to their feet.
+      for (const a of [snow, cin, beauty]) Q.lie(a, 'swoon');
+      await g.useAll({ snow: { at: snow, label: 'Get Snow White up' }, cin: { at: cin, label: 'Get Cinderella up' }, beauty: { at: beauty, label: 'Get Beauty up' } }, { text: 'Get the princesses off the floor', count: 'Upright', r: 2.4, each: async k => {
+        const a = { snow, cin, beauty }[k]; fiona.anim('lift', { dur: 0.6 }); await Q.pause(g, 0.3); Q.stand(a); a.anim('get_up', { dur: 0.7 }); a.emote('angry'); g.sfx('boing', { vol: 0.4 }); await Q.pause(g, 0.4);
+        if (k === 'beauty') g.toast('She was enjoying that.', 1.8);
+      } });
+      await scene(g, async () => {
+        Q.arrange(g, { fiona: at(0, -2, 0.6), lillian: at(0.5, 0.6, Q.E), cinderella: at(1, 4.2, -2.6) });
+        await talk(g, 'wall.1', { 1: { shot: [[6.4, 1.6, -0.9], lillian, { fov: 40, to: [6.5, 1.6, -1.2] }], to: fiona, anim: 'wave', with: () => lillian.walk(at(4, 0, Q.E), { speed: 1.8 }) } });
       });
       lillian.place(at(4, 0, Q.E));
       await Q.become(g, lillian, { sub: 'Show them how it is done', cam: { dist: 4.5 }, follow: false });
       const smash = async (id, x, line) => {
         await g.use(at(x - 1, 0), 'Size up the wall', { text: id === 'wall1' ? 'Headbutt your way out' : 'Deal with the second wall', r: 2.5 });
         lillian.place(at(x - 2.2, 0, Q.E));
-        shot(g, [x - 1.2, 2.3, 2.7], [x - 1.6, 1.3, 0], { fov: 60 });
+        shot(g, [x - 4.2, 2.6, 2.4], [x - 1.2, 1.3, 0], { fov: 55 });
         await g.say(line, { anim: 'roar' });
         const w = g.prop(id);
         await g.game('mash', { text: 'Headbutt through the wall!', label: 'Headbutt', count: 14, anim: 'headbutt', sfx: 'door_bash', onTick: (g, s) => { w.state = s.v; }, onStep: (g, i) => { if (i % 3 === 0) { g.fx('debris', { pos: [x - 0.3, 1.5, 0] }); g.shake(0.2); } } });
@@ -114,7 +125,7 @@ export default {
       await smash('wall1', 7.3, 'wall.2');
       await scene(g, async () => {
         Q.startle(g, [snow, cin, beauty, doris, donkey, puss]); g.sfx('gasp');
-        lillian.place(at(5.6, -0.6, -1.9)); fiona.place(at(3.8, 0.4, 1.2));
+        lillian.place(at(5.6, -0.6, -1.9)); fiona.place(at(3.8, 0.4, 1.2)); Q.face(lillian, fiona); Q.arrange(g, { snow: at(-1, -3, 1.2), cinderella: at(-2, 2, 1.4), beauty: at(0, -4.5, 0.8) });
         await talk(g, span(g, 'wall', 3), { 3: { cam: 'close', to: lillian }, 4: { cam: 'medium', to: fiona, anim: 'hair_flip' } });
         await Q.blink(g, () => { Q.arrange(g, { lillian: at(11.5, 0, Q.E), fiona: at(10, 1.4, Q.E), snow: at(10.5, -1.3, Q.E), cinderella: at(8.8, 0.5, Q.E), beauty: at(9, -1.5, Q.E), doris: at(8.3, 1.8, Q.E), donkey: at(9.5, -0.3, Q.E), puss: at(6.5, 0, Q.E) }); });
         await talk(g, 'wall2.1', { 1: { shot: [[13.8, 1.9, 0.3], [10.5, 1.4, -0.8], { fov: 50 }], to: lillian, anim: 'point' } });
@@ -135,7 +146,7 @@ export default {
       Q.sit(c.lillian, 0, 'sit_floor'); c.lillian.effect('dizzy', 0.6);
       Q.lie(c.beauty, 'swoon');
       g.music('heroic', { level: 0.5 }); g.look('dusk', { sun: { el: 12, az: 120 } }, 0);
-      await scene(g, async () => { await talk(g, 'rally', { 1: { cam: 'low', front: true, anim: 'fist_pump', look: false } }); });
+      await scene(g, async () => { await talk(g, 'rally', { 1: { shot: [[21.5, 1.3, 1.2], [18, 1.7, 0], { fov: 45 }], anim: 'fist_pump', look: false } }); });
       thing(g, 'birdhouse', at(22.5, -5.5)); thing(g, 'whetstone', at(25.5, 4, -2)); thing(g, 'punchbag', at(27.5, -1, Q.W)); thing(g, 'pillow', at(20.6, 5.6));
       g.coinLine(at(9, 0), at(15, 0), 4);
       Q.extra(g, c.lillian, 'Check on Mum', async () => { g.fx('music_notes', { actor: c.lillian }); g.sfx('harp'); g.toast('She is humming. She will be fine. Probably.', 2.5); });
@@ -157,6 +168,13 @@ export default {
           a.stopAnim();
         });
       } });
+      // Guards come to investigate the noise.
+      await Q.blink(g, () => { Q.stand(c.lillian); c.lillian.effect('dizzy', 0); c.lillian.wear('battle'); fiona.wear('battle'); fiona.place(at(24, 0, Q.W)); [c.snow, c.cinderella, c.beauty, c.doris, c.lillian, donkey, puss].forEach((a, i) => { a.hold(null); a.place(at(26 + (i % 2) * 1.5, -5 + i * 1.6, Q.W)); }); });
+      g.sfx('horn'); g.toast('The guards heard the walls come down!', 2.5);
+      await g.brawl({ text: 'Try out your new moves on the guards', allies: ['doris', 'cinderella', 'snow'], music: 'brawl', follow: false, noFail: true, waves: [
+        { foes: [{ type: 'guard', cast: 'knight:evil', at: [at(17, -1), at(17, 1), at(18, 0)], n: 3 }] },
+        { title: 'Reinforcements', foes: [{ type: 'guard', cast: 'knight:evil', at: [at(17, 0)], n: 2 }, { type: 'knight', at: at(17.5, 0.5) }] },
+      ] });
       await scene(g, async () => {
         await Q.blink(g, () => {
           Q.stand(c.lillian); c.lillian.effect('dizzy', 0); c.lillian.wear('battle'); fiona.wear('battle');

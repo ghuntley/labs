@@ -26,7 +26,7 @@ export const THEMES = {
   garden: { k: 0.7, lawn: true, wall: 'planter*2 tools !urn:planted', edge: 'plant:flowers*2 wateringcan gnome birdbath !flowers*4', floor: '!flowers*3 weeds:clover*2 leafpile:green', decals: 'leaves*2 petals moss', wallDecals: 'ivy*3 moss', grass: 'lawn', air: 'butterflies' },
   ship: { k: 0.8, wall: 'crates*2 sacks !barrel*2', edge: '!rope_coil*3 cannonballs*3 bucket:a*2 net', floor: 'oars', decals: 'wet*2 stain scuff', wallDecals: '' },
   // additions
-  autumn: { k: 1.2, wall: '', edge: '!fern*3 !mushrooms:brown*2 branch*2 !rocks*2 !stump roots !pumpkin', floor: 'leafpile:autumn*5 twigs*2 pinecones', decals: 'autumn*4 dirt', wallDecals: 'ivy', grass: 'dry', wild: true, air: 'falling_leaves' },
+  autumn: { k: 1.2, wall: '', edge: '!fern*3 !mushrooms:brown*2 branch*2 !rocks*2 !stump roots !log', floor: 'leafpile:autumn*5 twigs*2 pinecones', decals: 'autumn*4 dirt', wallDecals: 'ivy', grass: 'dry', wild: true, air: 'falling_leaves' },
   ruins: { k: 1.1, wall: 'lumber handcart', edge: 'rubble*3 bucket:tipped planks*2 crates', floor: 'rubble*3 planks*2 litter papers pots:broken', decals: 'scorch*3 crack*3 ash dirt', wallDecals: 'graffiti*3 chipped*2 soot crack3' },
   nursery: { indoor: true, k: 1, wall: 'plant:flowers laundry', edge: 'gifts*3 cushions*2 laundry', floor: 'toys*4 confetti', decals: 'confetti petals', wallDecals: '' },
   library: { indoor: true, k: 0.8, wall: 'sidetable pedestal:bust plant:flowers', edge: 'books:a*4 scrolls*2', floor: 'books:fallen papers:a', decals: 'papers', wallDecals: '', neat: true },

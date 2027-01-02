@@ -75,7 +75,7 @@ export function buttons(B, m, o = {}) {
 // Vest / open jerkin / waistcoat over the torso.
 export function vest(B, m, o = {}) {
   m = G(m); const H = B.H, off = (o.off ?? 0.011) * H, u0 = o.u0 ?? 0.05, open = o.open ?? 0.25, gapB = o.gap ?? 0.06, vtop = o.vtop ?? 1.1, vbot = o.vbot ?? 0.55;
-  const edge = u => gapB + open * ss(vbot, vtop, u) * 1.6 + (o.flare ? o.flare * ss(vbot, u0, u) : 0);
+  const edge = u => gapB + open * (o.straight ? clamp((u - vbot) / (vtop - vbot)) : ss(vbot, vtop, u)) * 1.6 + (o.flare ? o.flare * ss(vbot, u0, u) : 0);
   const U0 = typeof u0 === 'function' ? u0 : o.point ? a => u0 - o.point * ss(0.9, 0.1, ang(a)) : () => u0;
   const arm = o.arm ?? 0.68; // armhole: top edge dips at the sides
   const U1 = a => { const x = ang(a); return lerp(vtop, arm, ss(o.strap ?? 1.0, (o.strap ?? 1.0) + 0.4, x) * (1 - ss(1.75, 2.15, x))); };
@@ -88,6 +88,11 @@ export function vest(B, m, o = {}) {
     const P = (s, v, inset = 0) => { let a = lerp(0.3, PI, s); for (let i = 0; i < 2; i++) { var u = lerp(U0(a * k), U1(a * k), v); a = lerp(edge(u), PI, s ** 0.9); } u = lerp(U0(a * k), U1(a * k), v); return { u, a: a * k, p: B.torso(u, a * k, off + lift(u, a * k) - inset + (o.fold ? o.fold(u, a) : 0)) }; };
     const cols = [-1, ...Array.from({ length: nu + 1 }, (_, i) => i / nu)], rows = [-1, ...Array.from({ length: nv + 1 }, (_, j) => j / nv), 2];
     M.grid(cols.length - 1, rows.length - 1, (_, __, i, j) => { const cs = cols[i], rv = rows[j], ins = cs < 0 || rv < 0 || rv > 1; const q = P(Math.max(0, cs), clamp(rv), ins ? thick + off * 0.5 : 0); return { p: q.p, w: B.torsoW(q.p, q.u), uv: [q.a * 0.2 * H / 1.8 * 1.5, q.u * B.T], c: o.c ? o.c(q.u, q.a, q.p) : m.c, ao: ins ? 0.6 : 1 }; }, { flip: k < 0 });
+    if (o.band) { // flat facing along the front edge, `bandW` metres wide in fractions of H
+      const bm = G(o.band, 'trim'), bw = (o.bandW ?? 0.02) * H, n = M.seg(16, 6); M.use(bm);
+      M.grid(3, n, (_, v, i) => { const q = P(0, v), da = bw / Math.max(0.05, B.radii(q.u)[0]), f = [0, 0.08, 0.92, 1][i], a = q.a + k * da * f, ins = i === 0 || i === 3 ? 0.001 * H : -0.003 * H;
+        return { p: B.torso(q.u, a, off + lift(q.u, a) - ins), w: B.torsoW(q.p, q.u), uv: [q.u * B.T, f / 12] }; }, { flip: k < 0 });
+    }
     if (o.trim) { const tm = G(o.trim, 'trim'); M.use(tm); M.tube(t => { const q = P(0.0, t); return q.p; }, (o.trimR ?? 0.005) * H, { nu: 5, nv: M.seg(10, 4), w: (t, a, p) => B.torsoW(p) }); }
   }
   if (o.lace) laces(B, o.lace, { u0: Math.max(base, o.l0 ?? 0.3), u1: o.l1 ?? vbot + 0.1, w: gapB + 0.05, off: off + 0.002 * H });
@@ -152,7 +157,6 @@ export function skirt(B, m, o = {}) {
       return wmix(tw, wsum(list), ss(t0 * 0.6, Math.min(1, t0 + 0.25), t));
     };
     (B._skirtW ||= {})[name] = wf;
-    if (o.share) {}
   }
   if (o.follow) { const g = B._skirtW[o.follow]; wf = g; }
   M.use(m);
@@ -176,6 +180,11 @@ export function skirt(B, m, o = {}) {
     const g = (ii, jj) => { const tt = lerp(ta, tb, jj / nvv); return Q(tt, lerp(A0(tt), A1(tt), ii / nu), inset); };
     return mix(mix(g(i, j), g(i + 1, j), u), mix(g(i, j + 1), g(i + 1, j + 1), u), v);
   };
+  if (o.facing && !full) for (const s of [0, 1]) { // flat facing down each open edge
+    M.use(G(o.facing, 'trim')); const fw = (o.facingW ?? 0.02) * H;
+    M.grid(2, nvv, (u, v) => { const t = lerp(ta, tb, v), e = s ? A1(t) : A0(t), q = Q(t, e), da = fw / Math.max(0.1, Math.hypot(q[0], q[2] - zc)), a = e + (s ? -1 : 1) * da * (s ? 1 - u : u), p = S(t, a, -0.004 * H);
+      return { p, w: wf(p, t, Math.atan2(Math.sin(a), Math.cos(a))), uv: [t * L, u / 12] }; }, { flip: true });
+  }
   // remember how far back the cloth reaches so a cape added later hangs clear of it
   if ((full || open) && L > 0.1 * H) {
     const E = B._env ||= { zc, H, r: new Array(32).fill(0) };
@@ -264,7 +273,7 @@ export function collar(B, m, o = {}) {
     // pleated disc: top surface out, rim, underside back
     const nn = Math.min(n, Math.round(40 * Math.max(0.5, M.detail))), th = (o.th ?? 0.018) * H, prof = [[0, 0.5], [0.5, 0.8], [0.97, 1], [1.02, 0.5], [1.02, -0.5], [0.97, -1], [0.5, -0.8], [0, -0.5]];
     M.grid(nn * 4, prof.length - 1, (u, v, i, j) => { const a = u * TAU, [f, s] = prof[j], w = Math.cos(a * nn), rr = lerp(r0, r0 + R, f) + (f > 0.9 ? w * th * 0.25 : 0);
-      return { p: [Math.sin(a) * rr, y - (o.tilt || 0) * H * Math.cos(a) * f + s * th + w * th * 0.35 * f - (o.droop || 0) * H * f, zc + Math.cos(a) * rr], w: [M.b('chest'), 0.7, M.b('neck'), 0.3], c: shade(m.c, 0.8 + 0.2 * (w * 0.5 + 0.5)), ao: (j > 4 ? 0.7 : 1) * (0.75 + 0.25 * f) * (0.8 + 0.2 * (w * 0.5 + 0.5)) }; }, { wrap: true, flip: true }); return; }
+      return { p: [Math.sin(a) * rr, y - (o.tilt || 0) * H * Math.cos(a) * f + s * th + w * th * (o.pleat ?? 0.35) * f - (o.droop || 0) * H * f, zc + Math.cos(a) * rr * (o.sz ?? 1)], w: [M.b('chest'), 0.7, M.b('neck'), 0.3], c: shade(m.c, 0.8 + 0.2 * (w * 0.5 + 0.5)), ao: (j > 4 ? 0.7 : 1) * (0.75 + 0.25 * f) * (0.8 + 0.2 * (w * 0.5 + 0.5)) }; }, { wrap: true, flip: true }); return; }
   if (kind === 'flat' || kind === 'sailor' || kind === 'fur') { const d = o.drop ?? 0.22; B.shell(m, { u0: a => 1.1 - d * (kind === 'sailor' ? lerp(0.6, 1.6, ss(1, 2.5, ang(a))) : 1) * (o.front ? lerp(o.front, 1, ss(0, 1.5, ang(a))) : 1) + (o.scallop ? o.scallop * Math.abs(Math.sin(a * (o.n || 8))) : 0), u1: 1.15, a0: gap || -PI, a1: gap ? TAU - gap : PI, off: (u, a, v) => ((o.off ?? 0.014) + (kind === 'fur' ? 0.02 * Math.sin(v * PI) + 0.005 : 0.006 * (1 - v))) * H, hem0: 0.008 * H, nv: 4, c: o.c }); return; }
   // standing collar
   const a0 = gap, a1 = TAU - gap, hi = o.kind === 'high';

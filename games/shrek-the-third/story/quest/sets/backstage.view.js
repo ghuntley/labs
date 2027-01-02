@@ -119,5 +119,6 @@ export async function build(ctx) {
   });
   halos(S, glow, { k: 0.35 });
   motes(S, { center: [0, 3, scz], size: [22, 6, 34], n: 120, col: '#ffd8a0', vel: [0.04, 0.03, 0], r: 0.02, sway: 0.8, k: 0.8 });
+  S.wear(['scuff', 'splat', 'papers', 'dust', 'stain', 'mark'], [-11, 16, 11, 50], 30, { opacity: 0.7 }); S.wear(['petals'], [-6, -12, 6, -2], 5, { size: [1, 1.6], ok: (x, z) => Math.abs(x) > 3.5 || z < -10 }); S.wear(['dust', 'scuff', 'soot', 'stain'], [42, -7, 58, 7], 14, { ok: (x, z) => Math.hypot(x - 50, z) > 3.5 });
   return S.done({ ao: { cell: 0.4 } });
 }

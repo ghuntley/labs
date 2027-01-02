@@ -75,7 +75,7 @@ export function kit(C) {
     boots(m = DARK, o = {}) { if (!o.only) cover.feet = true; W.boots(B, m, o); },
     shoes(m = DARK, o = {}) { cover.feet = true; W.shoes(B, m, o); },
     gloves(m, o = {}) { if (o.only) cover['hand' + o.only] = true; else cover.hands = true; W.gloves(B, m, o); },
-    skirt(m, o = {}) { const s = W.skirt(B, m, { ...o, y1: (o.hem ?? 0.02) * H }); if (o.hideLegs ?? ((o.hem ?? 0.02) < 0.08 && !o.open && o.a0 === undefined)) cover.legs = 2; return s; },
+    skirt(m, o = {}) { const s = W.skirt(B, m, { ...o, y1: (o.hem ?? 0.02) * H }); if (o.hideLegs ?? ((o.hem ?? 0.02) < 0.08 && !o.open && o.a0 === undefined)) { if (cover.legs < 1) cover.under = G(m); cover.legs = 2; } return s; },
     // shirt + hanging hem
     tunic(m, o = {}) { K.top(m, { u0: 0.1, ...o }); return K.skirt(o.skirtM || m, { u0: 0.22, hem: 0.36, flare: 0.035, off: 0.008, folds: 8, foldA: 0.007, trim: o.hemTrim ?? o.trim, trimH: 0.05, ...(o.sk || {}) }); },
     gown(m, o = {}) { K.top(m, { u0: 0.2, neck: 'scoop', folds: 0.4, ...o }); return K.skirt(o.skirtM || m, { u0: 0.3, hem: 0.015, flare: 0.13, folds: 10, foldA: 0.012, trim: o.hemTrim ?? o.trim, trimH: 0.05, ...(o.sk || {}) }); },
@@ -114,7 +114,12 @@ export function kit(C) {
   return K;
 }
 // Convenience: wrap a dress function so it receives the kit.
-export const wear = fn => C => fn(kit(C), C);
+export const wear = fn => C => {
+  fn(kit(C), C);
+  // stockings under long skirts, seen only when a kick or a fall lifts the hem
+  const u = C.cover.under;
+  if (u && !C.D.noBody && C.M.detail > 0.3) { const m = mat('cloth', shade(u.c, 0.45), { wear: 0 }); C.B.both(s => C.B.limb('leg', s, m, { t0: 0.3, t1: 2.05, rk: 0.85, nu: 7, nv: 7 })); }
+};
 
 // ------------------------------------------------------------------ surface decorations
 // Fitted patch on the torso. a(u) half width or [a0,a1].

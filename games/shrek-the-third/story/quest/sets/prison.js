@@ -43,9 +43,9 @@ export default {
   id: 'q-prison', look: 'dungeon', ambience: 'dungeon', floor: 0, floorMat: (x) => (x > 15.6 ? 'grass' : 'stone'), bounds: [-41, -5, -9, 31, 10, 17],
   colliders: L.cols, marks: L.marks,
   props: {
-    celldoor: { kind: 'bars', pos: [-1.3, 0, 6.3], size: [2.6, 3, 0.1], mat: 'metal' },
-    wall1: { kind: 'wall', pos: [7.3, 0, 0], yaw: W, size: [HOLE.w, HOLE.h, 0.6], mat: 'stone' },
-    wall2: { kind: 'wall', pos: [15.3, 0, 0], yaw: W, size: [HOLE.w, HOLE.h, 0.6], mat: 'stone' },
+    celldoor: { pos: [-1.3, 0, 6.3], size: [2.6, 3, 0.1], mat: 'metal' },
+    wall1: { pos: [7.3, 0, 0], yaw: W, size: [HOLE.w, HOLE.h, 0.6], mat: 'stone' },
+    wall2: { pos: [15.3, 0, 0], yaw: W, size: [HOLE.w, HOLE.h, 0.6], mat: 'stone' },
   },
   env: { interior: true, shadowRange: 14, sun: { el: 25, az: 170, color: '#ffb890', intensity: 1.3 }, sky: { zenith: '#3c4a8c', horizon: '#e8a088', glow: '#ff9060', glowK: 1, clouds: 0.4, cloudLit: '#ffa890', cloudDark: '#5c5088', intensity: 1 }, fog: { color: '#8a7890', density: 0.0015, max: 0.5 } },
   shots: [[5, 3, 5, -2, 1.5, -4], [-5, 2.5, -4, 6, 1.5, 2], [9, 2.2, 2, 16, 1.5, 0], [-32, 2.5, 3, -35, 1.8, -4]],

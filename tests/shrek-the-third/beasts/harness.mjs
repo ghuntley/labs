@@ -31,3 +31,35 @@ export function spawn(K, id, o = {}) {
   const at = n => (f.bones[n] || f.socket(n)).getWorldPosition(new THREE.Vector3());
   return { a, f, ctx, step, at };
 }
+
+// Problems found in a packed model, as readable strings.
+export function checkModel(m, id) {
+  const bad = [], H = CAST[id.split(':')[0]][1], nv = m.pos.length / 3, nb = m.bones.length;
+  if (nv < 200 || m.index.length < 300) bad.push('too little geometry');
+  for (const k of ['pos', 'nrm', 'uv']) if (!m[k].every(Number.isFinite)) bad.push(`non-finite ${k}`);
+  if (m.index.some(i => i >= nv)) bad.push('index out of range');
+  if (nb > 255) bad.push(`${nb} bones`);
+  if (m.mats.length > 255) bad.push(`${m.mats.length} surfaces`);
+  m.bones.forEach((b, i) => { if (b.parent >= i) bad.push(`bone ${b.name} before its parent`); if (!b.p.every(Number.isFinite)) bad.push(`bone ${b.name} position`); });
+  if (new Set(m.bones.map(b => b.name)).size !== nb) bad.push('duplicate bone names');
+  for (let i = 0; i < nv; i++) {
+    let s = 0; for (let k = 0; k < 4; k++) { s += m.sw[i * 4 + k]; if (m.sw[i * 4 + k] && m.si[i * 4 + k] >= nb) { bad.push('skin index out of range'); i = nv; break; } }
+    if (i < nv && Math.abs(s - 255) > 2) { bad.push(`weights sum to ${s}`); break; }
+    if (i < nv && m.surf[i * 4] >= m.mats.length) { bad.push('surface out of range'); break; }
+  }
+  for (const n of ['handR', 'handL', 'head', 'mouth', 'back', 'chest', 'seat', 'carry']) { const s = m.sockets[n]; if (!s) bad.push(`no socket ${n}`); else if (!(s.bone >= 0 && s.bone < nb) || !s.p.every(Number.isFinite)) bad.push(`bad socket ${n}`); }
+  for (const s of m.springs) if (!m.bones.some(b => b.name === s.bone)) bad.push(`spring on missing bone ${s.bone}`);
+  let lo = 1e9, hi = -1e9; for (let i = 1; i < m.pos.length; i += 3) { lo = Math.min(lo, m.pos[i]); hi = Math.max(hi, m.pos[i]); }
+  if (Math.abs(lo) > H * 0.06) bad.push(`feet at ${lo.toFixed(3)}`);
+  if (hi < H * 0.7) bad.push(`only ${hi.toFixed(2)} tall`);
+  if (!(m.info.eyeY > H * 0.4 && m.info.eyeY < H * 1.15)) bad.push(`eyes at ${m.info.eyeY}`);
+  return bad;
+}
+
+export function finite(f) {
+  for (const v of f.P) if (!Number.isFinite(v)) return false;
+  for (let i = 0; i < f.S.n; i++) { const p = f.S.wp[i], q = f.S.q[i]; if (!Number.isFinite(p.x + p.y + p.z + q.x + q.y + q.z + q.w)) return false; }
+  return true;
+}
+export const dirOf = (f, n = 'handR') => new THREE.Vector3(0, 0, 1).applyQuaternion(f.socket(n).getWorldQuaternion(new THREE.Quaternion()));
+export const sockAt = (f, n) => f.socket(n).getWorldPosition(new THREE.Vector3());

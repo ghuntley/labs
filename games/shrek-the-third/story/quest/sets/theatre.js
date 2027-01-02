@@ -30,7 +30,7 @@ for (const s of [-1, 1]) {
 }
 L.slab(-10.5, 0, 8, 10.5, 4, 8.4, { id: 'apron', clip: true, off: true });
 // Keeps brawls on the stage when switched on.
-for (const s of [-1, 1]) { L.slab(s * 14, 0, -12, s * 14.4, 6, 8, { id: 'arena', clip: true, off: true }); L.slab(s * 10, 0, 8, s * 14.4, 6, 8.4, { id: 'arena', clip: true, off: true }); }
+for (const s of [-1, 1]) { L.slab(s * 12, 0, -12, s * 14.4, 6, 8, { id: 'arena', clip: true, off: true }); L.slab(s * 10, 0, 7.6, s * 14.4, 6, 8.4, { id: 'arena', clip: true, off: true }); }
 L.slab(-10.5, 0, 8, 10.5, 6, 8.4, { id: 'arena', clip: true, off: true });
 // scenery
 L.solid(TOWER[0], TOWER[1], { r: 2.2 * TK, h: 12 }, { y: 0, id: 'tower' });
@@ -78,11 +78,11 @@ export default {
   id: 'q-theatre', look: 'stage-night', ambience: 'theatre', floor: GROUND, floorMat: 'stone', bounds: [-34, -10, -30, 34, 60, 46],
   colliders: L.cols, marks: L.marks,
   props: {
-    tower: { kind: 'keep_tower', pos: [TOWER[0], 0, TOWER[1]], yaw: TOWER[2], size: [5, 12, 5] },
-    swampdoor: { kind: 'door', pos: [off(HOUSE, 2.3 * BIG)[0], 0, off(HOUSE, 2.3 * BIG)[1]], yaw: HOUSE[2], size: [2.6, 3.5, 0.2] },
-    curtain: { kind: 'door_grand', pos: [0, 0, 7.2], size: [28, 14, 0.3], state: 1 },
-    trap: { kind: 'door', pos: [TRAP[0], 0, TRAP[1]], size: [3, 0.1, 3] },
-    clam: { kind: 'chest', pos: [CLAM[0], 0, CLAM[1]], yaw: -0.3, size: [6, 3, 5], visible: false },
+    tower: { pos: [TOWER[0], 0, TOWER[1]], yaw: TOWER[2], size: [5, 12, 5] },
+    swampdoor: { pos: [off(HOUSE, 2.3 * BIG)[0], 0, off(HOUSE, 2.3 * BIG)[1]], yaw: HOUSE[2], size: [2.6, 3.5, 0.2] },
+    curtain: { pos: [0, 0, 7.2], size: [28, 14, 0.3], state: 1 },
+    trap: { pos: [TRAP[0], 0, TRAP[1]], size: [3, 0.1, 3] },
+    clam: { pos: [CLAM[0], 0, CLAM[1]], yaw: -0.3, size: [6, 3, 5], visible: false },
   },
   assets: ['assets/quest/stage.glb'],
   env: { sun: { el: 50, az: 15, intensity: 1.3 }, shadowRange: 26, fog: { density: 0.004 }, ambient: 0.9 },

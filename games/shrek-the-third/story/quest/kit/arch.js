@@ -12,20 +12,22 @@ export const PROF = {
 export const foot = (w, d, x = 0, z = 0) => [[x - w / 2, z + d / 2], [x + w / 2, z + d / 2], [x + w / 2, z - d / 2], [x - w / 2, z - d / 2]];
 export const mould = (g, prof, w, d, y, x = 0, z = 0) => g.sweep(prof, foot(w, d, x, z), y, { closed: true });
 
-// Window on a wall at z = 0. o: {kind, frame, pane, glow, mull, sill, shutters, depth}
+// Window on a wall at z = 0. o: {kind, frame, pane, glow, mull, sill, shutters, depth, far}
 export function win(g, x, y, w, h, o = {}) {
   const kind = o.kind || 'pointed', t = o.t || Math.min(0.22, w * 0.14), fr = o.frame || 'trim';
+  // Windows high up or far off keep their outline and lose the fine edges.
+  const far = o.far || (g.lod < 1 && w < 2.5 && g.w(x, y, 0)[1] > 9), seg = far ? 4 : 6, bev = far || g.lod < 0.6 ? 0 : 0.02;
   g.at(x, y, o.z || 0, () => {
-    const out = kind === 'rect' ? rect(w, h) : arch(w, h, kind, 0, 0, 6);
+    const out = kind === 'rect' ? rect(w, h) : arch(w, h, kind, 0, 0, seg);
     g.with({ mat: o.pane || 'pane', col: o.col, glow: o.glow }, () => g.poly(out, 0, 0, 0.03));
     g.use(fr, o.fcol);
-    if (kind === 'rect') { for (const s of [-1, 1]) g.box(t, h, 0.16, s * (w / 2 + t / 2), 0, 0.06, { bev: 0.02 }); g.box(w + t * 2 + 0.1, t * 1.2, 0.2, 0, h, 0.08, { bev: 0.02 }); }
-    else g.extrude(archBand(w, h, t, kind, true, 6), 0.18, 0, 0, 0.07, { bev: 0.02, noBack: true });
-    if (o.sill !== false) g.box(w + t * 2 + 0.2, 0.12, 0.3, 0, -0.12, 0.12, { bev: 0.02 });
+    if (kind === 'rect') { for (const s of [-1, 1]) g.box(t, h, 0.16, s * (w / 2 + t / 2), 0, 0.06, { bev, skip: 'n' }); g.box(w + t * 2 + 0.1, t * 1.2, 0.2, 0, h, 0.08, { bev, skip: 'n' }); }
+    else g.extrude(archBand(w, h, t, kind, true, seg), 0.18, 0, 0, 0.07, { bev, noBack: true });
+    if (o.sill !== false) g.box(w + t * 2 + 0.2, 0.12, 0.3, 0, -0.12, 0.12, { bev, skip: 'n' });
     if (o.mull !== false && g.lod > 0.3) {
       g.use(o.mmat || fr, o.mcol || o.fcol); const n = o.mull ?? (w > 1.6 ? 2 : w > 0.9 ? 1 : 0);
-      for (let i = 1; i <= n; i++) g.box(0.07, h * (kind === 'rect' ? 1 : 0.85), 0.08, -w / 2 + w * i / (n + 1), 0, 0.06, { bev: 0 });
-      g.box(w, 0.07, 0.08, 0, h * 0.5, 0.06, { bev: 0 });
+      for (let i = 1; i <= n; i++) g.box(0.07, h * (kind === 'rect' ? 1 : 0.85), 0.08, -w / 2 + w * i / (n + 1), 0, 0.06, { bev: 0, skip: 'n' });
+      g.box(w, 0.07, 0.08, 0, h * 0.5, 0.06, { bev: 0, skip: 'n' });
     }
     if (o.shutters) { g.use('paint', o.shutters); for (const s of [-1, 1]) g.box(w * 0.5, h, 0.05, s * (w * 0.75 + t), 0, 0.08, { bev: 0.01 }); }
     if (o.box) { g.use('wood').box(w, 0.25, 0.3, 0, -0.4, 0.25); g.use('leaf').blob(w * 0.3, 0, -0.12, 0.27, { sx: 1.6, sy: 0.5, sz: 0.6, det: 1 }); if (g.fine) for (let i = 0; i < 6; i++) g.use('soft', o.box).ball(0.06, (i / 5 - 0.5) * w * 0.8, -0.02 + (i % 2) * 0.06, 0.36, { rows: 3, seg: 5 }); }
@@ -112,7 +114,7 @@ export function hall(g, w, d, o = {}) {
       if (main && f === 0 && o.arcade) { g.use('dark').poly(arch(b * 0.72, fh * 0.85, o.kind || 'round'), x, 0, 0.03); g.use(o.trim || 'trim', o.tcol).extrude(archBand(b * 0.72, fh * 0.85, 0.25, o.kind || 'round'), 0.5, x, 0, 0.25, { noBack: true }); continue; }
       if (main && f === 0 && o.door && i === (n >> 1)) { doorway(g, x, Math.min(2.6, b * 0.7), fh * 0.8, { kind: o.kind, grand: true, col: o.dcol }); continue; }
       const ww = o.ww || Math.min(1.6, b * 0.45), wh = o.wh || fh * 0.58;
-      win(g, x, f * fh + fh * 0.24, ww, wh, { kind: o.kind || 'pointed', glow: o.glow && g.r() < o.glow ? 1.2 : undefined, col: o.glow ? '#ffcf90' : undefined, pane: o.glow && g.r() < 0.5 ? 'lamp' : 'pane', shutters: o.shutters, box: f === 0 || o.boxes ? o.box : null });
+      win(g, x, f * fh + fh * 0.24, ww, wh, { far: o.far, kind: o.kind || 'pointed', glow: o.glow && g.r() < o.glow ? 1.2 : undefined, col: o.glow ? '#ffcf90' : undefined, pane: o.glow && g.r() < 0.5 ? 'lamp' : 'pane', shutters: o.shutters, box: f === 0 || o.boxes ? o.box : null });
       if (o.buttress && f === 0 && i > 0) { g.use(wall, o.wcol).box(0.6, H * 0.75, 0.9, x - b / 2, 0, 0.4, { taperZ: 0.5, skip: 'b' }); g.use(o.trim || 'trim').box(0.7, 0.3, 0.6, x - b / 2, H * 0.75, 0.35, { taper: 0.3 }); }
     }
   };
@@ -243,8 +245,8 @@ export function chandelier(g, x, y, z, r = 1.2, o = {}) {
 }
 // Ivy creeping over a wall in local XY.
 export function ivy(g, x, y, w, h, o = {}) {
-  const n = Math.round(w * h * (g.fine ? 5 : 2));
-  for (let i = 0; i < n; i++) { const v = g.r() ** 1.5, u = (g.r() - 0.5) * (1 - v * 0.7); g.use('leaf', o.col || g.r.pick(['#3e6a2a', '#4e7a30', '#35582a'])).with({ flags: 8 }, () => g.blob(0.25 + g.r() * 0.3, x + u * w, y + v * h, 0.08, { sz: 0.35, det: 0, amp: 0.4 })); }
+  const n = Math.round(w * h * (g.lod >= 1 ? 5 : g.fine ? 3.5 : 2));
+  for (let i = 0; i < n; i++) { const v = g.r() ** 1.5, u = (g.r() - 0.5) * (1 - v * 0.7); g.use('leaf', o.col || g.r.pick(['#3e6a2a', '#4e7a30', '#35582a'])).with({ flags: 8 }, () => g.blob((0.25 + g.r() * 0.3) * (g.fine && g.lod < 1 ? 1.15 : 1), x + u * w, y + v * h, 0.08, { sz: 0.35, det: 0, amp: 0.4 })); }
 }
 export function rose(g, x, y, r, o = {}) {
   g.with({ mat: 'stained', glow: o.glow ?? 0.6 }, () => g.poly(circle(r, 24), x, y, 0.04));

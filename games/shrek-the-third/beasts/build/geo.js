@@ -109,7 +109,7 @@ export function mat(kind, c, o = {}) {
   const d = DEF[kind] || DEF.cloth;
   return { kind, k: KIND[kind] ?? 1, c: col(c), c2: col(o.c2 ?? shade(c, 0.6)), rough: o.rough ?? d[0], metal: o.metal ?? d[1], scale: o.scale ?? d[2], bump: o.bump ?? d[3],
     wear: o.wear ?? (kind === 'metal' || kind === 'leather' ? 0.5 : kind === 'skin' || kind === 'eye' ? 0 : 0.3), sss: o.sss ?? (kind === 'skin' ? 1 : kind === 'leaf' ? 0.6 : kind === 'fur' || kind === 'tabby' ? 0.3 : 0),
-    fur: o.fur ?? 0, emit: o.emit ?? (kind === 'glow' ? 2 : 0), slot: o.slot ?? 0, pat: o.pat ?? 0, ...(o.vary !== undefined ? { vary: o.vary } : {}), ...(o.sheen !== undefined ? { sheen: o.sheen } : {}) };
+    fur: o.fur ?? 0, emit: o.emit ?? (kind === 'glow' ? 2 : 0), pat: o.pat ?? 0, ...(o.vary !== undefined ? { vary: o.vary } : {}), ...(o.sheen !== undefined ? { sheen: o.sheen } : {}) };
 }
 export const M_ = (m, kind = 'cloth') => (m && m.k !== undefined ? m : mat(kind, m));
 
@@ -338,11 +338,14 @@ export class Model {
     const find = i => { while (rep[i] !== i) { rep[i] = rep[rep[i]]; i = rep[i]; } return i; };
     const W = this.welds || []; for (let i = 0; i < W.length; i += 2) { const a = find(W[i]), b = find(W[i + 1]); if (a !== b) rep[b] = a; }
     // weld coincident vertices of the same surface (poles, seams)
-    const map = new Map(), q = 1 / (this.weldEps || 2e-5);
+    const q = 1 / (this.weldEps || 2e-5), Q = new Int32Array(n * 3), next = new Int32Array(n).fill(-1); let size = 64; while (size < n * 2) size *= 2;
+    const head = new Int32Array(size).fill(-1), S = this.S;
     for (let i = 0; i < n; i++) {
       if (N[i * 3] || N[i * 3 + 1] || N[i * 3 + 2]) continue;
-      const k = Math.round(P[i * 3] * q) + ',' + Math.round(P[i * 3 + 1] * q) + ',' + Math.round(P[i * 3 + 2] * q) + ',' + this.S[i];
-      const j = map.get(k); if (j === undefined) map.set(k, i); else { const a = find(j), b = find(i); if (a !== b) rep[b] = a; }
+      const x = Q[i * 3] = Math.round(P[i * 3] * q), y = Q[i * 3 + 1] = Math.round(P[i * 3 + 1] * q), z = Q[i * 3 + 2] = Math.round(P[i * 3 + 2] * q);
+      const h = (Math.imul(x, 73856093) ^ Math.imul(y, 19349663) ^ Math.imul(z, 83492791) ^ S[i]) & (size - 1);
+      let j = head[h]; while (j >= 0 && (Q[j * 3] !== x || Q[j * 3 + 1] !== y || Q[j * 3 + 2] !== z || S[j] !== S[i])) j = next[j];
+      if (j < 0) { next[i] = head[h]; head[h] = i; } else { const a = find(j), b = find(i); if (a !== b) rep[b] = a; }
     }
     for (let i = 0; i < n; i++) rep[i] = find(i);
     for (let t = 0; t < I.length; t += 3) {
@@ -363,18 +366,23 @@ export class Model {
     const n = this.nv, pos = new Float32Array(this.P), nrm = new Float32Array(this.N), uv = new Float32Array(this.U);
     const color = new Uint8Array(n * 4), surf = new Uint8Array(n * 4), si = new Uint8Array(n * 4), sw = new Uint8Array(n * 4);
     const enc = c => Math.round(255 * Math.sqrt(clamp(c))); // gamma-2 storage
+    const wb = new Float64Array(4), wv = new Float64Array(4);
     for (let i = 0; i < n; i++) {
       color[i * 4] = enc(this.C[i * 3]); color[i * 4 + 1] = enc(this.C[i * 3 + 1]); color[i * 4 + 2] = enc(this.C[i * 3 + 2]); color[i * 4 + 3] = Math.round(255 * clamp(this.A[i]));
       const m = this.mats[this.S[i]]; surf[i * 4] = this.S[i]; surf[i * 4 + 1] = m.k; surf[i * 4 + 2] = Math.round(255 * clamp(this.X?.[i] ?? 0)); surf[i * 4 + 3] = Math.round(255 * clamp(this.Y?.[i] ?? 0));
-      let w = this.W[i]; const pr = []; for (let k = 0; k < w.length; k += 2) if (w[k + 1] > 1e-3) pr.push([w[k], w[k + 1]]);
-      pr.sort((a, b) => b[1] - a[1]); pr.length = Math.min(4, pr.length); if (!pr.length) pr.push([0, 1]);
-      let tot = 0; for (const p of pr) tot += p[1]; let acc = 0;
-      for (let k = 0; k < pr.length; k++) { si[i * 4 + k] = pr[k][0]; const q = Math.round(pr[k][1] / tot * 255); sw[i * 4 + k] = q; acc += q; }
+      const w = this.W[i]; let nw = 0;
+      for (let k = 0; k < w.length; k += 2) { const v = w[k + 1]; if (!(v > 1e-3)) continue;
+        let j = nw; while (j > 0 && wv[j - 1] < v) j--; if (j >= 4) continue;
+        for (let l = Math.min(nw, 3); l > j; l--) { wv[l] = wv[l - 1]; wb[l] = wb[l - 1]; } wv[j] = v; wb[j] = w[k]; if (nw < 4) nw++; }
+      if (!nw) { wb[0] = 0; wv[0] = 1; nw = 1; }
+      let tot = 0; for (let k = 0; k < nw; k++) tot += wv[k]; let acc = 0;
+      for (let k = 0; k < nw; k++) { si[i * 4 + k] = wb[k]; const q = Math.round(wv[k] / tot * 255); sw[i * 4 + k] = q; acc += q; }
       sw[i * 4] = clamp(sw[i * 4] + 255 - acc, 0, 255);
     }
     // drop degenerate triangles
-    const I = []; for (let t = 0; t < this.I.length; t += 3) { const a = this.I[t], b = this.I[t + 1], c = this.I[t + 2]; if (a !== b && b !== c && a !== c) I.push(a, b, c); }
-    const index = n > 65535 ? new Uint32Array(I) : new Uint16Array(I);
+    const T = this.I, I = n > 65535 ? new Uint32Array(T.length) : new Uint16Array(T.length); let ni = 0;
+    for (let t = 0; t < T.length; t += 3) { const a = T[t], b = T[t + 1], c = T[t + 2]; if (a !== b && b !== c && a !== c) { I[ni++] = a; I[ni++] = b; I[ni++] = c; } }
+    const index = ni === T.length ? I : I.slice(0, ni);
     return { bones: this.bones, mats: this.mats, pos, nrm, uv, color, surf, si, sw, index, sockets: this.sockets, info: this.info, springs: this.springs, groups: this.groups || {} };
   }
 }

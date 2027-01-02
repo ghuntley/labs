@@ -1,6 +1,6 @@
-// Background crowds: one instanced draw call per crowd, limbs animated in the vertex shader.
+// Background crowds: instanced meshes (one draw call, or up to four for big crowds), limbs animated in the vertex shader.
 import * as THREE from '../../vendor/three.module.min.js';
-import { Model, col, shade, mix, lerp, clamp, rng, PI, TAU, mat, add } from '../build/geo.js';
+import { Model, col, shade, mix, lerp, clamp, rng, PI, TAU, mat } from '../build/geo.js';
 
 // ---------------------------------------------------------------- kinds
 const SKINS = ['#e8b898', '#d8a080', '#b87c58', '#8a5a3c', '#f0c8a8', '#c89068'];
@@ -180,7 +180,9 @@ function crowdGeo(name, det) {
   for (let i = 0; i < n; i++) { A.set(K.A[i] || [0, 0, 15, 0], i * 4); for (let c = 0; c < 3; c++) C[i * 3 + c] = K.M.C[i * 3 + c]; }
   g.setAttribute('position', new THREE.BufferAttribute(m.pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(m.nrm, 3));
   g.setAttribute('aCCol', new THREE.BufferAttribute(C, 3)); g.setAttribute('aPart', new THREE.BufferAttribute(A, 4)); g.setIndex(new THREE.BufferAttribute(m.index, 1));
-  e = { g, J, tris: m.index.length / 3 }; geoCache.set(key, e); return e;
+  // index lists per variant, for crowds large enough to draw each variant separately
+  const per = [0, 1, 2, 3].map(v => { const L = []; for (let i = 0; i < m.index.length; i += 3) if (A[m.index[i] * 4 + 2] & (1 << v)) L.push(m.index[i], m.index[i + 1], m.index[i + 2]); return new THREE.BufferAttribute(new m.index.constructor(L), 1); });
+  e = { g, J, tris: m.index.length / 3, per, avg: per.reduce((t, x) => t + x.count, 0) / 12 }; geoCache.set(key, e); return e;
 }
 
 // ---------------------------------------------------------------- shader
@@ -302,19 +304,20 @@ function crowdMaterial(R, J, critter, U, kind) {
 }
 
 // ---------------------------------------------------------------- crowd
-// o: {kind, anim, area:[x0,z0,x1,z1], y, yaw, seed, seat, scale, spots:[[x,y,z,yaw]], scaled, shadows, walk}
+// o: {kind, anim, area:[x0,z0,x1,z1], y, yaw, seed, seat, scale, spots:[[x,y,z,yaw]], scaled, shadows, roam, ground, face, staySeated, colors, colors2}
 export function createCrowd(R, n, o = {}) {
   n = Math.max(0, Math.floor(n || 0));
   const name = CROWD_KINDS[o.kind] ? o.kind : ALIAS[o.kind] || (/bab/.test(o.kind) ? 'babies' : /crit|animal/.test(o.kind) ? 'critters' : 'townsfolk');
-  const kind = CROWD_KINDS[name], q = R?.q || {}, qc = clamp(q.crowd ?? 1, 0.1, 1.5), det = (q.detail ?? 3) <= 0 ? 0.6 : (q.detail ?? 3) <= 1 ? 0.8 : 1;
-  const { g: base, J, tris } = crowdGeo(name, det);
+  const kind = CROWD_KINDS[name], q = R?.q || {}, qc = clamp(q.crowd ?? 1, 0.1, 1.5);
   // Thin the drawn members on weaker devices. `count` stays n so callers may address every index.
   const keep = o.scaled || o.fixed ? 1 : o.area ? Math.min(1, qc) : qc >= 1 ? 1 : lerp(0.55, 1, qc);
   const cap = Math.max(1, n), drawn = n === 0 ? 0 : Math.max(1, Math.round(n * keep));
   const slot = new Int32Array(cap).fill(-1); for (let i = 0; i < drawn; i++) slot[Math.floor(i * n / drawn)] = i;
-  const g = new THREE.BufferGeometry(); g.index = base.index; for (const k in base.attributes) g.setAttribute(k, base.attributes[k]);
-  const mk = (nm, s) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(Math.max(1, drawn) * s), s); g.setAttribute(nm, a); return a; };
-  const I = mk('aInst', 4), T1 = mk('aT1', 3), T2 = mk('aT2', 3), T3 = mk('aT3', 3), T4 = mk('aT4', 4); I.setUsage(THREE.DynamicDrawUsage);
+  // big crowds trade a little tessellation for their numbers
+  const det = Math.min((q.detail ?? 3) <= 0 ? 0.6 : (q.detail ?? 3) <= 1 ? 0.8 : 1, drawn > 240 ? 0.6 : drawn > 120 ? 0.8 : 1);
+  const { g: base, J, tris, per, avg } = crowdGeo(name, det);
+  const mk = s => ({ array: new Float32Array(Math.max(1, drawn) * s), s, setXYZ(i, x, y, z) { this.array[i * s] = x; this.array[i * s + 1] = y; this.array[i * s + 2] = z; }, setXYZW(i, x, y, z, w) { this.setXYZ(i, x, y, z); this.array[i * s + 3] = w; } });
+  const I = mk(4), T1 = mk(3), T2 = mk(3), T3 = mk(3), T4 = mk(4);
   const r = rng((o.seed || 1) * 7717 + name.length), critter = kind.body === 'critter';
   const H = kind.h || J.H, sc = (H / J.H) * (o.scale || 1);
   const skins = kind.skins || SKINS, cloth = o.colors || kind.cloth, cloth2 = o.colors2 || kind.cloth2;
@@ -332,23 +335,42 @@ export function createCrowd(R, n, o = {}) {
   const resolve = a => { let id = animId(a); if (C.seated) { if (id === 1 || id === 7) id = 8; else if (id === 2) id = 9; else if (id === 0 && o.staySeated) id = 5; } return id; };
   const U = { uCT: { value: r() * 10 }, uCA: { value: new THREE.Vector4(0, 0, 1, seat / sc) } };
   const { m, d } = crowdMaterial(R, J, critter, U, kind);
-  const mesh = new THREE.InstancedMesh(g, m, Math.max(1, drawn)); mesh.count = drawn; mesh.name = 'crowd:' + name;
-  mesh.customDepthMaterial = d; mesh.castShadow = !!q.shadows && (o.shadows ?? (q.detail ?? 3) >= 2); mesh.receiveShadow = !!q.shadows; mesh.frustumCulled = false;
-  const M4 = new THREE.Matrix4(), P = new Float32Array(Math.max(1, drawn) * 4);
-  M4.makeScale(0, 0, 0); for (let i = 0; i < Math.max(1, drawn); i++) mesh.setMatrixAt(i, M4);
-  const place = (j, x, y, z, yaw) => { P[j * 4] = x; P[j * 4 + 1] = y; P[j * 4 + 2] = z; P[j * 4 + 3] = yaw; M4.makeRotationY(yaw).setPosition(x, y, z); mesh.setMatrixAt(j, M4); mesh.instanceMatrix.needsUpdate = true; };
+  // One draw call, or one per variant when that saves enough hidden geometry to pay for the extra calls.
+  const split = drawn >= 40 && (tris - avg) * drawn > 15000;
+  const groups = split ? [[], [], [], []] : [[]];
+  for (let i = 0; i < drawn; i++) groups[split ? I.array[i * 4 + 1] : 0].push(i);
+  const M4 = new THREE.Matrix4(), P = new Float32Array(Math.max(1, drawn) * 4), home = new Array(drawn), at = new Int32Array(drawn);
+  let total = 0;
+  const batches = groups.map((list, v) => {
+    if (split && !list.length) return null;
+    const g = new THREE.BufferGeometry(); g.setIndex(split ? per[v] : base.index); for (const k in base.attributes) g.setAttribute(k, base.attributes[k]);
+    const cnt = Math.max(1, list.length), B = { g };
+    for (const [nm, src] of [['aInst', I], ['aT1', T1], ['aT2', T2], ['aT3', T3], ['aT4', T4]]) {
+      const a = new THREE.InstancedBufferAttribute(new Float32Array(cnt * src.s), src.s);
+      list.forEach((j, i) => a.array.set(src.array.subarray(j * src.s, (j + 1) * src.s), i * src.s)); g.setAttribute(nm, a); if (nm === 'aInst') { a.setUsage(THREE.DynamicDrawUsage); B.I = a; }
+    }
+    const mesh = B.mesh = new THREE.InstancedMesh(g, m, cnt); mesh.count = list.length; mesh.name = 'crowd:' + name;
+    mesh.customDepthMaterial = d; mesh.castShadow = !!q.shadows && (o.shadows ?? (q.detail ?? 3) >= 2); mesh.receiveShadow = !!q.shadows; mesh.frustumCulled = false;
+    M4.makeScale(0, 0, 0); for (let i = 0; i < cnt; i++) mesh.setMatrixAt(i, M4);
+    list.forEach((j, i) => { home[j] = B; at[j] = i; }); total += g.index.count / 3 * list.length;
+    return B;
+  }).filter(Boolean);
+  const object = split ? new THREE.Group() : batches[0].mesh; object.name = 'crowd:' + name;
+  if (split) for (const B of batches) object.add(B.mesh);
+  const put = j => { const mesh = home[j].mesh; mesh.setMatrixAt(at[j], M4); mesh.instanceMatrix.needsUpdate = true; };
+  const place = (j, x, y, z, yaw) => { P[j * 4] = x; P[j * 4 + 1] = y; P[j * 4 + 2] = z; P[j * 4 + 3] = yaw; M4.makeRotationY(yaw).setPosition(x, y, z); put(j); };
   const C = {
-    object: mesh, count: n, drawn, kind: name, anim: o.anim || 'idle', t: 0, seated: !!(o.seated ?? (kind.seated && /sit/.test(o.anim || ''))), tris: tris * drawn,
+    object, count: n, drawn, kind: name, anim: o.anim || 'idle', t: 0, seated: !!(o.seated ?? (kind.seated && /sit/.test(o.anim || ''))), tris: total,
     set(i, p, yaw = 0) { const j = slot[i]; if (j === undefined || j < 0 || !p) return C; place(j, p[0] ?? p.x, p[1] ?? p.y, p[2] ?? p.z, yaw); return C; },
     // play(anim) for everyone, or play(anim, i) for one member (null returns it to the crowd).
     play(anim, i) {
       if (typeof anim === 'number') [anim, i] = [i, anim];
-      if (i !== undefined) { const j = slot[i]; if (j >= 0) { I.setZ(j, anim == null ? -1 : resolve(anim)); I.needsUpdate = true; } return C; }
+      if (i !== undefined) { const j = slot[i]; if (j >= 0) { home[j].I.setZ(at[j], anim == null ? -1 : resolve(anim)); home[j].I.needsUpdate = true; } return C; }
       if (anim === C.anim && C._set) return C; C._set = true;
       const id = resolve(anim); C.anim = anim; if (id === 5) C.seated = true; else if (id !== 8 && id !== 9) C.seated = false;
       U.uCA.value.y = U.uCA.value.x; U.uCA.value.x = id; U.uCA.value.z = C.t > 0 ? 0 : 1; if (C.t === 0) U.uCA.value.y = id; return C;
     },
-    hide(i, on = true) { const j = slot[i]; if (j >= 0) { if (on) { M4.makeScale(0, 0, 0); mesh.setMatrixAt(j, M4); mesh.instanceMatrix.needsUpdate = true; } else place(j, P[j * 4], P[j * 4 + 1], P[j * 4 + 2], P[j * 4 + 3]); } return C; },
+    hide(i, on = true) { const j = slot[i]; if (j >= 0) { if (on) { M4.makeScale(0, 0, 0); put(j); } else place(j, P[j * 4], P[j * 4 + 1], P[j * 4 + 2], P[j * 4 + 3]); } return C; },
     update(dt) {
       C.t += dt; U.uCT.value += dt; if (U.uCA.value.z < 1) U.uCA.value.z = Math.min(1, U.uCA.value.z + dt * 1.8);
       // optional roaming inside `area`
@@ -356,7 +378,7 @@ export function createCrowd(R, n, o = {}) {
         for (let j = 0; j < drawn; j++) { let yaw = P[j * 4 + 3] + Math.sin(C.t * 0.5 + j) * dt * 0.6, x = P[j * 4] + Math.sin(yaw) * sp * dt, z = P[j * 4 + 2] + Math.cos(yaw) * sp * dt;
           if (x < x0 || x > x1) { yaw = -yaw; x = clamp(x, x0, x1); } if (z < z0 || z > z1) { yaw = PI - yaw; z = clamp(z, z0, z1); } place(j, x, o.ground ? o.ground(x, z) : P[j * 4 + 1], z, yaw); } } }
     },
-    dispose() { mesh.removeFromParent(); g.dispose(); mesh.dispose(); m.dispose(); d.dispose(); },
+    dispose() { object.removeFromParent(); for (const B of batches) { B.g.dispose(); B.mesh.dispose(); } m.dispose(); d.dispose(); },
   };
   C.play(C.anim);
   if (o.spots) o.spots.forEach((s, i) => C.set(i, s, s[3] ?? o.yaw ?? 0));

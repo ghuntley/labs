@@ -33,7 +33,7 @@ export class BodyFx {
     const stink = g('stink', 3);
     U.uFx2.value.set(g('gloweyes', 8), f.face?.pupil || 0, stink, info.height);
     const frizz = g('frizz', 10);
-    U.uFx3.value.set(frizz * (info.frizzK ?? 0.02) * info.height, 0, this.t, f.seed % 10);
+    U.uFx3.value.set(frizz * (info.frizzK ?? 0.02) * info.height, info.height, this.t, f.seed % 10);
     // poof: vanish in a puff
     const poof = +F.poof || 0; this.v.poof = damp(this.v.poof || 0, poof, 14, d);
     const pv = this.v.poof; f.mesh.visible = pv < 0.6;

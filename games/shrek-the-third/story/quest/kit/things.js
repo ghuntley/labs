@@ -74,6 +74,8 @@ Object.assign(SHARED, {
   yarn(g, v = {}) { g.use('cloth1', v.col || '#e88aa8').ball(0.14, 0, 0.13, 0, { rows: 6 }); g.use('wood'); for (const s of [-1, 1]) g.tube([[s * -0.15, 0.02, 0], [s * 0.18, 0.36, 0.03]], 0.012, { seg: 4 }); },
   oven(g) { g.use('brick', '#a85a40').box(1.6, 0.9, 1.2); g.use('brick', '#b86a48').ball(0.75, 0, 0.9, 0, { half: true, sy: 0.9, sz: 0.8 }); g.use('dark').box(0.6, 0.4, 0.1, 0, 0.95, 0.56, { bev: 0 }); g.use('glow', '#ff8a30').box(0.45, 0.12, 0.05, 0, 0.97, 0.6, { bev: 0 }); g.use('brick', '#8a4a38').box(0.35, 1.2, 0.35, 0, 1.3, -0.3); },
   stall(g, v = {}) { P.table(g, { w: 1.8, d: 0.8, h: 0.9 }); g.use('cloth1', v.col || '#f0e0e8').box(1.9, 0.04, 0.9, 0, 0.9, 0, { bev: 0 }); g.box(1.9, 0.35, 0.03, 0, 0.58, 0.45, { bev: 0 }); },
+  // A prompter's hatch.
+  hatch(g) { g.use('dark').box(1.2, 0.03, 1.2, 0, 0.01, 0, { bev: 0 }); g.use('plank', '#6a5a3a').box(1.2, 1.1, 0.06, 0, 0, -0.62, { rx: -0.2 }); },
   // A confetti cannon.
   popper(g) { g.use('wood').box(0.7, 0.3, 0.7); g.along([0, 0.3, 0], [0, 1.2, 0.4], l => { g.use('paint', '#c02a4a').cyl(0.22, l, 0, 0, 0, { r2: 0.3, seg: 12 }); g.use('gold').cyl(0.31, 0.08, 0, l - 0.1, 0, { seg: 12 }); g.cyl(0.26, 0.08, 0, l * 0.4, 0, { seg: 12 }); }); },
   display(g) { g.use('fine', '#7a4a2a').box(1.6, 0.9, 0.9); g.use('gold').box(1.7, 0.06, 1, 0, 0.9, 0); for (const x of [-0.5, 0.5]) { g.use('gloss').cyl(0.22, 0.03, x, 0.96, 0, { seg: 14 }); g.use('soft', x < 0 ? '#f0a0b0' : '#f8f0e0').cyl(0.14, 0.16, x, 0.99, 0, { seg: 12 }); } },

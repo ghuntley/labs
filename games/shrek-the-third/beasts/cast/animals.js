@@ -54,8 +54,8 @@ export function puss(c) {
     hat: diap ? null : { k: 'cavalier', col: '#2a2422', band: '#4a3424', plume: '#e8b030', pl: 2.3, brim: 1.9, b: 0.5, tz: 0.12, tx: -0.12, pin: 1.7, upturn: 0.8, s: 0.95 },
     style: swap ? { stance: 'toddler', gait: 'bouncy', armOut: 0.1, gesture: 1.5, fight: 'sloppy', special: 'trip', stride: 0.9, bob: 2.2 }
       : baby ? { stance: 'toddler', toddler: 1 } : { stance: 'swagger', fight: 'fence', special: 'eyes', stride: 1.2, flourish: 1, gesture: 1.2 },
-    info: { eye: baby ? [0.62, 0.55, 0, 1] : [0.8, 0.5, 0.4, 1], furLen: frizz ? 0.016 : 0.008, frizzK: 0.06, rest: swap ? { sm: 0.6, sneer: 0.6, jaw: 0.15, bi: 0.5, mw: 0.4 } : baby ? { bi: 0.4, sm: -0.2 } : frizz ? { bi: -0.5, lid: 0.3, sm: -0.4 } : { smL: 0.4, smR: 0.1, lid: 0.15, biL: 0.3 },
-      heldK: 0.6, tailK: swap ? 2.2 : 1.2, wag: swap ? 0.8 : 0.25, earK: 0.8, fidgets: swap ? ['_look', 'scratch', 'look_around', '_stretch'] : ['_look', '_shift', 'lick', 'hair_flip'] },
+    info: { eye: baby ? [0.62, 0.55, 0, 1] : [0.8, 0.5, 0.4, 1], furLen: frizz ? 0.016 : 0.008, frizzK: 0.045, rest: swap ? { sm: 0.6, sneer: 0.6, jaw: 0.15, bi: 0.5, mw: 0.4 } : baby ? { bi: 0.4, sm: -0.2 } : frizz ? { bi: -0.5, lid: 0.3, sm: -0.4 } : { smL: 0.4, smR: 0.1, lid: 0.15, biL: 0.3 },
+      heldK: 0.6, tailK: swap ? 2.0 : 1.1, wag: swap ? 0.8 : 0.25, earK: 0.8, fidgets: swap ? ['_look', 'scratch', 'look_around', '_stretch'] : ['_look', '_shift', 'lick', 'hair_flip'] },
     faceK: { big: 0.45, jaw: 1 },
     pre(C) {
       const { A, M: Mo } = C;
@@ -76,7 +76,7 @@ export function puss(c) {
       if (dt) { const T = K.bipedTail(C, [[0, 0, 0], [0, 0.0, -0.14], [0, -0.06, -0.26], [0, -0.14, -0.32]], [0.025, 0.016, 0.013], M.fur('#6f655c', { scale: 20 }), { n: 3 });
         Mo.use(M.hair('#2e2622', { scale: 20 }), 'tail3'); K.tuft(Mo, T.at(0.95), [0, -1, -0.5], 0.15 * H, 0.04 * H, { n: 10, spread: 0.35, grav: [0, -0.1, 0] }); }
       else K.bipedTail(C, [[0, 0, 0], [0, -0.08, -0.2], [0, -0.1, -0.42], [0, 0.05, -0.58], [0, 0.28, -0.6], [0, 0.36, -0.52]], [0.035, 0.033, 0.03, 0.026].map(x => x * (frizz ? 2.2 : 1)), headFur,
-        { n: 5, nv: 28, nu: 10, c: t => mix(headFur.c, col('#8a4214'), ss(0.2, 0.7, Math.sin(t * 34)) * 0.8), shape: frizz ? (a, t) => 1 + 0.2 * Math.sin(a * 5 + t * 30) : undefined, k: 40, g: 0.1 });
+        { n: 5, nv: 28, nu: 10, c: t => mix(headFur.c, col('#8a4214'), ss(0.2, 0.7, Math.sin(t * 34)) * 0.8), shape: frizz ? (a, t) => 1 + 0.2 * Math.sin(a * 5 + t * 30) : undefined, k: 70, d: 10, g: 0.1, lim: 0.35 });
       if (diap) { K.diaper(C, '#f2efe8', { puff: 0.03, u1: 0.25 }); return; }
       {
         k.belt(M.leather('#3e2a1c'), { u: 0.14, w: 0.11, off: 0.012, tilt: 0.06, side: 0.05, buckle: '#b8bcc4', bs: 0.8 });

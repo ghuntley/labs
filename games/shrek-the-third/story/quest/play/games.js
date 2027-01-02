@@ -87,9 +87,9 @@ export function trace(g, o = {}) {
     pointer: true, touch: [], real: true, hint: o.hint || 'Follow the glow with {move} or by dragging',
     state: { x: 0, y: 0, tx: 0, ty: 0, v: 0, inside: false, r: T.traceRadius, trail: [], col: o.col, k: 0 },
     update(s, dt, i) {
-      [s.tx, s.ty] = path(s.t); s.r = (o.r || T.traceRadius) * ease(g) * (i.device === 'touch' ? 1.3 : 1) * (1 + Math.max(0, s.t - fill * 3) * 0.08);
+      [s.tx, s.ty] = path(s.t).map(v => clamp(v, -0.85, 0.85)); s.r = (o.r || T.traceRadius) * ease(g) * (i.device === 'touch' ? 1.3 : 1) * (1 + Math.max(0, s.t - fill * 3) * 0.08);
       if (i.pointing || g.auto) { s.x = damp(s.x, i.ax, 18, dt); s.y = damp(s.y, i.ay, 18, dt); }
-      else { s.x = clamp(s.x + i.mx * T.traceStickK * dt, -1, 1); s.y = clamp(s.y + i.my * T.traceStickK * dt, -1, 1); i.ax = s.x; i.ay = s.y; }
+      else { s.x = clamp(s.x + i.mx * T.traceStickK * dt + i.lookX * 2, -1, 1); s.y = clamp(s.y + i.my * T.traceStickK * dt - i.lookY * 2, -1, 1); i.ax = s.x; i.ay = s.y; }
       const d = Math.hypot((s.x - s.tx) * 0.5 * g.aspect, (s.y - s.ty) * 0.5);
       if (T.on.assist && !i.pointing && !g.auto && d < s.r * 2 && (i.assist || g.difficulty === 0)) { s.x = damp(s.x, s.tx, T.traceAssistK, dt); s.y = damp(s.y, s.ty, T.traceAssistK, dt); }
       s.inside = d < s.r;
@@ -262,8 +262,8 @@ export function swing(g, o) {
     state: { a: -0.25, v: 0.3, amp: 0.25, need, ready: false, hand: at(-0.25) },
     update(s, dt, i) {
       const push = Math.abs(i.my) > Math.abs(i.mx) ? i.my : i.mx;
-      if (Math.sign(push) === Math.sign(s.v) && Math.abs(push) > 0.3) s.v += push * T.swingPumpK * w * 0.5 * dt;
-      s.v += Math.sign(s.v || 1) * 0.12 * w * dt * (s.t > 6 ? 2 : 0.6); // never stalls
+      if (Math.sign(push) === Math.sign(s.v) && Math.abs(push) > 0.3) s.v += push * T.swingPumpK * w * dt;
+      s.v += Math.sign(s.v || 1) * T.swingAutoK * w * dt * (s.t > 8 ? 2.5 : 1); // never stalls
       s.v -= w * w * Math.sin(s.a) * dt; s.v *= 1 - T.swingDampK * dt; s.a = clamp(s.a + s.v * dt, -1.2, 1.2);
       if (g.quick) s.amp = 1;
       s.amp = Math.max(s.amp * (1 - dt * 0.2), Math.abs(s.a));
@@ -271,9 +271,10 @@ export function swing(g, o) {
       if (Math.sign(s.v) !== s.sg) { s.sg = Math.sign(s.v); g.sfx('creak', { vol: 0.3 }); }
       p.pos = at(s.a); p.yaw = o.yaw; p.pitch = -s.a * 0.6; s.hand = local(o.pivot, o.yaw, 0, -Math.cos(s.a) * len, Math.sin(s.a) * len);
       o.rope?.(s.hand, s);
-      if (pressed(i)) { if (s.ready && (s.a > 0.1 || s.t > 14)) return { score: clamp(1.2 - s.t / 20, 0.6, 1), a: s.a }; if (!s.ready) flash(s, false, 'Higher!'); }
+      if (pressed(i)) s.let = true;
+      if (s.let) { if (s.ready) { if (s.a > need * 0.5 || s.t > 20) return { score: clamp(1.3 - s.t / 20, 0.6, 1), a: s.a }; } else { s.let = false; flash(s, false, 'Higher!'); } }
     },
-    bot(s, i) { i.my = Math.sign(s.v) || 1; if (s.ready && s.a > need * 0.6) i.tap('jump'); },
+    bot(s, i) { i.my = Math.sign(s.v) || 1; if (s.ready && s.a > need * 0.6 && s.t > 1) i.tap('jump'); },
     end() { p.pitch = 0; },
   }).then(async r => { g.sfx('whoosh'); await g.leap(p, o.to, o.dur || 0.8, { arc: o.arc ?? 1.2, clip: 'leap' }); p.mode = 'ground'; p.pose('idle'); p.anim('land'); g.fx('land_dust', { pos: [...p.pos] }); g.sfx('land'); return r; });
 }

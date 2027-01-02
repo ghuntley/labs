@@ -200,7 +200,7 @@ The first is the default.
 | `onion_patch` | onions, cabbages, pumpkins |
 | `outhouse` | swamp, plain |
 | `painting` | king, queen, prince, frog, landscape, still, seascape, ship, flowers |
-| `palm` | a, b |
+| `palm` | a, b, tall |
 | `piano` | upright, grand |
 | `pillar` | round, square, marble, ruin |
 | `pine` | a, b, c |

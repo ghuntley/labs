@@ -82,7 +82,11 @@ export default {
         await Q.go(merlin, G(0.3, -78.6, 0.6), { direct: true });
         await talk(g, 'out', { 1: { cam: 'medium', front: true, anim: 'shrug' }, 2: { cam: 'full', front: true, pre: async () => { merlin.turn(BOX, true); await merlin.anim('jab'); g.fx('zap', { pos: merlin.top }); g.fx('sparks', { pos: BOX }); g.sfx('zap'); g.flash(0.5, [0.6, 0.9, 1]); merlin.effect('soot', 0.6); merlin.turn(0); ctl(g, { lamp: 1 }); }, anim: 'stagger' } });
         merlin.effect('soot', 0);
-        await talk(g, 'know', { 1: { cam: 'close', to: merlin, anim: 'gasp' }, 2: { cam: 'medium', to: artie, anim: 'shrug' }, 3: { cam: 'ots', to: shrek, anim: 'scratch' }, 4: { cam: 'medium', to: shrek, anim: 'present', with: async () => { await g.wait(2); merlin.anim('slap'); g.sfx('slap'); } } });
+      });
+      await Q.act(g, merlin, 'Ask the wizard for help', { text: 'Approach the wizard', r: 3, anim: 'wave' });
+      await scene(g, async () => {
+        Q.arrange(g, { shrek: G(-1.2, -76, Q.N + 0.3), artie: G(1.6, -76.4, Q.N - 0.6) });
+        await talk(g, 'know', { 1: { cam: 'close', to: merlin, anim: 'gasp' }, 2: { cam: 'medium', to: artie, anim: 'shrug' }, 3: { cam: 'medium', to: shrek, anim: 'scratch' }, 4: { cam: 'medium', to: shrek, anim: 'present', with: async () => { await g.wait(2); merlin.anim('slap'); g.sfx('slap'); } } });
       });
     } },
 
@@ -98,7 +102,7 @@ export default {
       Q.fidget(g, [merlin, donkey, puss], ['yawn', 'look_around', 'scratch', 'sniff']);
       Q.smashables(g, [[-13, -58], [13, -59], [5, -50]], ['leafpile', 'pot', 'leafpile']);
       g.coinLine(G(-6, -70), G(-9, -58), 6); g.coinLine(G(6, -70), G(10, -56), 6);
-      Q.extra(g, 'scopeAt', "Look through Merlin's telescope", async () => { g.screen({ kind: 'scope' }); shot(g, [12, 19, -53], [16, 4, 104], { fov: 14, aperture: 0 }); g.control('none'); await Q.pause(g, 2.5); g.screen(null); g.control('walk'); Q.unfollow(g); g.toast('Yep. Still wrecked.', 2); });
+      Q.extra(g, 'scopeAt', "Look through Merlin's telescope", async () => { g.screen({ kind: 'scope' }); shot(g, [12, 19, -53], [16, 4, 104], { fov: 14, lift: 0, aperture: 0 }); g.control('none'); await Q.pause(g, 2.5); g.screen(null); g.control('walk'); Q.unfollow(g); g.toast('Yep. Still wrecked.', 2); });
       Q.extra(g, donkey, 'Check on Donkey', async () => { donkey.anim('sniff_ground'); g.toast('Donkey is considering the pebble casserole.', 2.5); });
       Q.extra(g, artie, 'Try Artie again', async () => { artie.anim('sigh'); g.sfx('raspberry', { vol: 0.3 }); g.toast('He is not in the mood.', 2); });
 
@@ -108,9 +112,9 @@ export default {
       };
       await g.useAll(chores, { text: "Help tidy Merlin's sanctuary", count: 'Chores', each: async k => {
         shrek.turn(chores[k].at, true);
-        if (k === 'stew') { const pot = [-5.2, 17, -76.5]; shot(g, [-7.5, 18.8, -72.5], pot, { fov: 45 }); shrek.pose('stir');
+        if (k === 'stew') { const pot = [-5.2, 17, -76.5]; shrek.place('cauldronAt'); shot(g, [-7.5, 18.8, -72.5], pot, { fov: 45, also: shrek }); shrek.pose('stir');
           await g.game('mash', { text: 'Stir the stew', label: 'Stir', count: 16, sfx: 'bubble', onStep: (g, i) => { if (i % 4 === 0) g.fx('goo', { pos: pot, color: '#90c040' }); } }); shrek.pose('idle'); g.fx('stink', { pos: pot }); }
-        if (k === 'gong') { shot(g, [9, 18.2, -72], [6.2, 17.2, -75.5], { fov: 45 });
+        if (k === 'gong') { shrek.place('gongAt'); shot(g, [9, 18.2, -72], [6.2, 17.2, -75.5], { fov: 45, also: shrek });
           await charge(g, { text: 'Sound the gong. Gently.', label: 'Gong', good: 'BONNNG!', onStep: (g, i, ok) => { if (ok) { shrek.anim('hook'); g.sfx('gong'); g.fx('shockwave', { pos: [6.5, 17.2, -76] }); g.fx('birds_burst', { pos: [8, 22, -80] }); g.shake(0.4); Q.startle(g, [donkey, puss, artie]); } } }); }
         if (k === 'garden') { shot(g, [-7.5, 20, -58.5], [-11, 16, -55], { fov: 45 }); shrek.pose('scrub');
           await g.game('rhythm', { text: 'Rake in calm, even strokes', label: 'Rake', bpm: 90, beats: 10, pattern: [1, 0, 1, 0, 1, 1, 1, 0], onStep: (g, i, ok) => { g.fx('dust', { pos: [-11, 16.1, -55], scale: ok ? 0.6 : 1.5 }); g.sfx('scrub', { vol: 0.4 }); } }); shrek.pose('idle'); }

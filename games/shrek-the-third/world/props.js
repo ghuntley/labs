@@ -16,6 +16,8 @@ const UNIFORM = /^(fence|hedge|bridge|pillar|rug|tent|flag|banner|bunting|door|d
 // Only values of the expected type are taken, since `data` belongs to the caller.
 const num = v => typeof v === 'number', flag = v => typeof v === 'boolean', amt = v => num(v) || flag(v), str = v => typeof v === 'string';
 const LATE = { variant: v => num(v) || str(v), autumn: amt, lit: amt, on: amt, open: amt, light: amt, fx: flag, fxColor: v => num(v) || str(v), moss: num, grime: num, wet: num, glow: num, fit: flag, cloth: flag, emblem: str, static: flag, shadow: flag, lod: num };
+// Flames against a wall cast their light from a little further out, so the wall behind is not scorched white.
+const LIGHT_OUT = { torch_wall: 0.45, fireplace: 0.7 };
 const _v = new THREE.Vector3(), _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _e = new THREE.Euler(), _c = new THREE.Color();
 
 export const inScene = o => { while (o.parent) o = o.parent; return !!o.isScene; };
@@ -213,6 +215,7 @@ export function createProps(R) {
       if (type === 'chimney') { if (o.fx !== true && (chimneys >= TUNE.maxChimneys || R.q.detail === 0)) continue; chimneys++; opt.rate = 0.7; }
       if (type === 'candle' || type === 'fire' || type === 'torch') opt.light = o.light ?? (lights++ < maxL ? (mk.light ?? (st.mode !== 'prop' ? false : type === 'candle' ? 1.5 : undefined)) : false);
       if (o.fxColor) opt.color = o.fxColor;
+      const out = LIGHT_OUT[st.kind]; if (out && st.mode === 'prop') { const yaw = yawOf(st.g); opt.lightOffset = [Math.sin(yaw) * out * sc, -0.2 * sc, Math.cos(yaw) * out * sc]; }
       st.fx.push({ h: fx.emit(type === 'glow' ? 'sparkles' : type, opt), at, chimney: type === 'chimney' });
     }
   }

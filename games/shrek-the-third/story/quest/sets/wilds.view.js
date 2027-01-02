@@ -93,18 +93,18 @@ export async function build(ctx) {
   for (let i = 0; i < 16; i++) { const sd = i % 2 ? 1 : -1, z = 30 + (i >> 1) * 9, x = sd * (36 + (i >> 1) * 3 + rr() * 4); crag(g, x, H(x, z) - 6, z, rr.range(5, 9), rr.range(12, 22), { col: '#9a8670', mat: 'cliff', taper: 2.5 }); }
 
   // ------------------------------------------------------------ the wreck offshore
-  const wreck = S.make(w => { hull(w, { dark: true }); rig(w, { broken: true }); w.with({ mat: 'sailcloth', col: '#c8b8a0' }, () => w.grid(8, 8, (u, t) => [1 + u * 7 + t, 6.5 - t * 7 - u * 2, 2.5 + u * 5 + Math.sin(u * 9 + t * 4) * 0.4], { skip: (u, t) => noise2(u * 5, t * 5, 3) > 0.45 - t * 0.4 })); });
+  const wreck = S.make(w => { hull(w, { far: true }); rig(w, { broken: true }); w.with({ mat: 'sailcloth', col: '#c8b8a0' }, () => w.grid(8, 8, (u, t) => [1 + u * 7 + t, 6.5 - t * 7 - u * 2, 2.5 + u * 5 + Math.sin(u * 9 + t * 4) * 0.4], { skip: (u, t) => noise2(u * 5, t * 5, 3) > 0.45 - t * 0.4 })); }, { shadow: false });
   S.add(wreck, 16, 1.2, 104, 2.2); wreck.rotation.set(-0.12, 2.2, 0.32, 'YXZ');
   for (let i = 0; i < 9; i++) crag(g, 16 + Math.sin(i * 2.4) * (8 + i * 1.5), -6, 104 + Math.cos(i * 2.4) * (8 + i), 3 + (i % 3) * 1.5, 9 + (i * 5) % 9, { col: '#6e645c' });
 
   // ------------------------------------------------------------ vegetation
   const protos = PAL.autumn.map((pal, i) => tree(S, 'umbrella', { seed: i + 1, pal, h: 8 + (i % 2) * 2 }));
-  protos.push(tree(S, 'oak', { seed: 5, pal: PAL.autumn[2], h: 9 }), tree(S, 'oak', { seed: 6, pal: PAL.autumn[1], h: 8 }));
+  protos.push(tree(S, 'oak', { seed: 5, pal: PAL.autumn[2], h: 9, own: true }), tree(S, 'oak', { seed: 6, pal: PAL.autumn[1], h: 8, own: true }));
   forest(S, protos, TREES.map(([x, z, ry, s]) => [x, H(x, z) - 0.1, z, ry, s]));
   const far = []; for (let i = 0; i < 500; i++) { const x = rr.range(-300, 300), z = rr.range(-380, 60); if (Math.abs(x) < 85 && z > -125) continue; const y = H(x, z) + Math.max(0, -z - 150) * 0.2; if (y > 4) far.push([x, y - 1, z, rr() * 6, rr.range(1.2, 2.2)]); }
   farTrees(S, far, ['#a8481e', '#c07a24', '#7e2c20', '#8a7a2a'], { sy: 0.5, r: 4, y: 7 });
   const bushes = []; for (let i = 0; i < 400 && bushes.length < 70; i++) { const x = rr.range(-40, 40), z = rr.range(-95, 38); if (dc(x, z) < 16.5 || TRAIL.near(x, z).d < 3.5 || H(x, z) < 2.6 || (Math.abs(x) < 4 && z < -76 && z > -84)) continue; bushes.push([x, H(x, z) - 0.1, z, rr() * 6, rr.range(0.7, 1.6)]); }
-  forest(S, [tree(S, 'bush', { seed: 1, pal: ['#7a7a2a', '#9a8a30', '#5a5a20'] }), tree(S, 'bush', { seed: 2, pal: PAL.autumn[0] }), tree(S, 'bush', { seed: 3, pal: PAL.green[0] })], bushes);
+  forest(S, [tree(S, 'bush', { seed: 1, pal: ['#7a7a2a', '#9a8a30', '#5a5a20'] }), tree(S, 'bush', { seed: 2, pal: ['#8a5a2a', '#a06a2a', '#6a4020'] }), tree(S, 'bush', { seed: 3, pal: PAL.green[0] })], bushes);
   const grassy = (x, z) => { const y = H(x, z); return (1 - sandy(x, z, y)) * (1 - bare(x, z)) * (Math.abs(x) < 3 && z < -78 && z > -85 ? 0 : 1); };
   cover(S, { bounds: [-30, -95, 30, -36], n: 9000, mask: grassy, col: '#7a7a30', col2: '#b09a40', size: 0.55 });
   cover(S, { bounds: [-30, -36, 30, 46], n: 7000, mask: grassy, col: '#7e7c34', col2: '#b8a048', size: 0.6, seed: 6 });
@@ -129,6 +129,9 @@ export async function build(ctx) {
   const vort = vortex(S, [2, 16, -58.5], { r0: 3, r1: 1.5, h: 10 });
   let fk = night ? 1 : 0, va = 0, vf = 0, vk = 0, tinted = '';
 
+  S.decal('ash', [FIRE[0], FIRE[1], FIRE[2]], { size: 3.4, height: H }); S.wear(['autumn', 'autumn', 'dirt', 'autumn'], [-18, -80, 18, -44], 40, { height: H, size: [2, 4], ok: (x, z) => Math.hypot(x - FIRE[0], z - FIRE[2]) > 4 && Math.hypot(x + 7, z + 66) > 2.5 && Math.hypot(x + 11, z + 55) > 3 });
+  for (let i = 0; i < 30; i++) { const p = TRAIL.at(i / 30), x = p[0] + Math.sin(i * 7) * 1.5, z = p[2] + Math.cos(i * 5) * 1.5; if (z < 40) S.decal(i % 3 ? 'autumn' : 'footprints', [x, H(x, z), z], { size: 2.4, height: H, yaw: p[3] }); }
+  S.wear(['sand', 'wet'], [-24, 46, 24, 60], 12, { height: H, size: [2, 4], opacity: 0.6 });
   return S.done({
     ao: { bounds: [-24, 14, -90, 24, 24, -40], cell: 0.4 }, chunk: 80,
     update(dt) {

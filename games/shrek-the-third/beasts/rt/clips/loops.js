@@ -1,6 +1,6 @@
 // Looping stances and activities.
-import { C, SIDE, arm, pole, wrist, grip, foot, arms, poles, grips, wrists, feet, hips, hipR, spine, chest, head, body, shrug, reach, reach2, fist, open, relax, point, hold, fists, opens, sin, cos, abs, clamp, lerp, sm, PI, TAU, wob, osc, other, armAdd, E, bump } from '../clipkit.js';
-import { stand, handsHips, handsBack, handsFront, crossArms, guardArms, carryArms, carryOver, sneakArms, seated, floorSit, lying, kneel, fight, down, seatH, sitY } from './stances.js';
+import { C, SIDE, arm, pole, wrist, grip, foot, arms, poles, grips, wrists, feet, hips, hipR, spine, chest, head, body, shrug, reach, fist, point, hold, fists, opens, sin, cos, abs, clamp, lerp, sm, PI, TAU, wob, E, bump } from '../clipkit.js';
+import { stand, handsHips, handsBack, crossArms, carryArms, carryOver, sneakArms, seated, floorSit, lying, kneel, fight, down, seatH, sitY } from './stances.js';
 
 const L = {};
 const loop = (name, fn, o = {}) => { L[name] = Object.assign(fn, o); };

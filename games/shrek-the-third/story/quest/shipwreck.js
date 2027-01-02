@@ -40,10 +40,10 @@ export default {
         });
       });
       // Bottle practice on toy ships bobbing alongside.
-      const boats = [[14, -2.8, 1], [17, -2.8, 6], [13, -2.8, 10], [19, -2.8, 11]].map((p, i) => thing(g, 'toyboat', p, { size: [1, 2, 2.5], breakable: true, yaw: i, data: { s: 1.6 } }));
+      const boats = (g.aspect < 1 ? [[13, -2.8, 4], [17, -2.8, 7.5], [20, -2.8, 3.5], [15, -2.8, 9]] : [[14, -2.8, 1], [17, -2.8, 6], [13, -2.8, 10], [19, -2.8, 11]]).map((p, i) => thing(g, 'toyboat', p, { size: [1, 2, 2.5], breakable: true, yaw: i, data: { s: 1.6 } }));
       const bob = g.every(() => boats.forEach((b, i) => { b.pos[1] = -2.9 + Math.sin(g.time * 1.5 + i) * 0.25; b.pos[2] += Math.sin(g.time * 0.6 + i * 2) * 0.01; b.rot[2] = Math.sin(g.time * 1.3 + i) * 0.12; }));
       shrek.place([2.6, 0, 5, Q.E]);
-      shot(g, [-1.5, 5.5, 5.5], [15, -1.5, 6], { fov: 55, blend: 0.6, aperture: 0, tall: 1.1 });
+      if (g.aspect < 1) shot(g, [-1, 6, 6], [16, -2.2, 6.2], { fov: 55, blend: 0.6, aperture: 0, tall: 1 }); else shot(g, [-1.5, 5.5, 5.5], [15, -1.5, 6], { fov: 55, blend: 0.6, aperture: 0 });
       const r = await g.game('aim', { text: 'Show Artie how to christen a ship', hint: 'Aim at the toy ships and throw with {attack}', label: 'Throw', kind: 'rock', targets: boats.map(b => ({ at: b, r: 0.09 })), need: 3, dur: 30, arc: 2.5, count: 'Ships christened',
         onStep: (g, i, ok) => { if (ok) { g.fx('splash', { pos: boats[i].pos, scale: 2 }); g.fx('confetti', { pos: up(boats[i].pos, 2) }); g.sfx('glass_break'); artie.anim('cheer_once'); } else { g.sfx('splash', { vol: 0.5 }); artie.anim('laugh'); } } });
       bob(); boats.forEach(b => b.remove()); g.vars.bottles = r.got;
@@ -57,7 +57,7 @@ export default {
       const { shrek, artie, donkey, puss } = crew(g, { shrek: [1.2, 0, 3.6, 0.4], artie: [2.4, 0, 6.4, -2.6], donkey: [-1.6, 0, 6.8, 1.8], puss: [-0.4, 0, 8.4, 2.6] });
       g.music('mischief');
       await scene(g, async () => {
-        await talk(g, 'dream', { 1: { cam: 'full', anim: 'celebrate', with: () => { Q.run(donkey, [0.4, 0, 7.6, 2.4]); g.leap(puss, [1.2, 0, 8.6], 0.6, { arc: 1 }); } }, 2: { cam: 'medium', anim: 'cheer_once' } });
+        await talk(g, 'dream', { 1: { shot: [[-1.6, 2, 3.6], [1.8, 1.2, 7], { fov: 52 }], anim: 'celebrate', look: false, with: () => { Q.run(donkey, [0.6, 0, 8.4, 2.6]); g.leap(puss, [1.6, 0, 8.6], 0.6, { arc: 1 }); } }, 2: { cam: 'medium', anim: 'cheer_once' } });
       });
       Q.arrange(g, { shrek: [-1.6, 0, 5.2, 0.5], artie: [2.3, 0, 6.6, -1.6], donkey: [-1.3, 0, 8.6, 2.8], puss: [1.0, 0, 9.4, 3.0] });
       shot(g, [1.6, 3.3, 2.6], [0, 1.0, 8.2], { fov: 55, aperture: 0.1, tall: 1 });
@@ -69,7 +69,7 @@ export default {
       await scene(g, async () => {
         await talk(g, 'doom.7', { 7: { cam: 'medium', to: puss, anim: 'laugh', with: () => { artie.run([1.5, 0, -6.5]); } } });
         artie.place([0.6, 0, -7.6, 0]);
-        await talk(g, 'gone', { 1: { cam: 'full', anim: 'look_around', front: true } });
+        shrek.place([-0.5, 0, 5, 0.3]); await talk(g, 'gone', { 1: { shot: [[1.5, 2.2, 10], [-0.5, 1.4, 5], { fov: 50 }], anim: 'look_around', look: false } });
       });
     } },
 
@@ -157,8 +157,8 @@ export default {
         g.sfx('splash'); await Q.pause(g, 3.5);
         await Q.blink(g, () => { donkey.attach(null); puss.attach(null); Q.arrange(g, { shrek: Q.onGround(g, 0.5, 55, Q.N), donkey: Q.onGround(g, -1.5, 56, 2.6), puss: Q.onGround(g, 2, 56.5, -2.6), artie: Q.onGround(g, 4, 53, -1.8) }); artie.pose('idle'); });
         Q.frame(g, puss, 'medium', { angle: 0.3 });
-        await puss.anim('shake_off'); puss.effect('wet', 0); puss.wear('frizz'); puss.effect('frizz', 1); g.fx('splash', { pos: puss.chest }); g.sfx('boing'); puss.boing(0.6);
-        await talk(g, 'beach.1', { 1: { cam: 'close', front: true, anim: 'facepalm' } });
+        await puss.anim('shake_off'); puss.effect('wet', 0); puss.wear('frizz'); g.fx('splash', { pos: puss.chest }); g.sfx('boing'); puss.boing(0.6);
+        await talk(g, 'beach.1', { 1: { cam: 'medium', front: true, anim: 'facepalm', zoom: 1.3 } });
       });
       // Fish the luggage out of the surf while everyone drips.
       const loot = [[-8, 60], [9, 61], [-3, 62.5], [13, 57], [-13, 57]];
@@ -174,7 +174,7 @@ export default {
         await talk(g, span(g, 'beach', 2), {
           2: { cam: 'ots', side: 1, anim: 'present' }, 3: { cam: 'ots', side: -1, anim: 'shrug' },
           4: { cam: 'low', anim: 'point', react: [[donkey, 'gasp', 'surprise', 2.2], [puss, 'gasp', 'surprise', 2.3]] },
-          5: { cam: 'medium', to: shrek }, 6: { cam: 'close', anim: 'facepalm' },
+          5: { cam: 'medium', to: shrek }, 6: { cam: 'medium', to: artie, anim: 'facepalm' },
           7: { cam: 'medium', anim: 'shake_head', post: () => { artie.walk(['trailhead', 'trail1'], { speed: 3.2 }); } },
         });
         shot(g, up(B, 2.2, 2.5, 3), artie, { fov: 42 });
@@ -187,8 +187,8 @@ export default {
       const donkey = g.spawn('donkey', 'beach3'), puss = g.spawn('puss', 'puss:frizz', 'beach4');
       g.music('tender', { level: 0.4 });
       await scene(g, async () => {
-        shrek.turn(donkey);
-        await talk(g, span(g, 'after', 1, 4), { 1: { all: [shrek, donkey, puss], yaw: 2.4 }, 2: { cam: 'medium', to: shrek }, 3: { cam: 'close', anim: 'shrug' }, 4: { cam: 'medium', pre: () => Q.run(donkey, Q.rel(g, shrek, 0, 2.2, Math.PI)) } });
+        shrek.turn(donkey, true);
+        await talk(g, span(g, 'after', 1, 4), { 1: { shot: [up(shrek.pos, 2, 1.5, 6.5), up(shrek.pos, 1.1, -1.5, 1.5), { fov: 50 }] }, 2: { cam: 'medium', to: shrek }, 3: { cam: 'close', anim: 'shrug' }, 4: { cam: 'medium', pre: () => Q.run(donkey, Q.rel(g, shrek, 0, 2.2, Math.PI)) } });
       });
       const stick = thing(g, 'driftwood', [-9, 47], { data: { s: 1.5 } }); const glint = thing(g, 'glint', up(stick.pos, 1.2), { data: { spin: 3, bob: 0.15, s: 0.6 } });
       Q.trail(g, ['beach', [-9, 47]], 5);

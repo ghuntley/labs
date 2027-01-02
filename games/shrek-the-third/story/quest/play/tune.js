@@ -5,6 +5,7 @@ export const TUNE = {
   mercyAfterMisses: 3,               // widen windows after this many misses
   mercyWidenFrac: 0.35,
   bufferSec: 0.15,
+  tallLiftFrac: 0.07,                // how far portrait play shots raise their subject
 
   // timing bar
   sweepPerSec: 0.9, sweepZoneFrac: 0.2, sweepPerfectFrac: 0.35, sweepCoolSec: 0.35,
@@ -19,7 +20,7 @@ export const TUNE = {
   // cranking
   crankPerStroke: 0.07, crankDecayPerSec: 0.05,
   // rope swing
-  swingPumpK: 1.6, swingDampK: 0.15, swingGravity: 9.8, swingReleaseRad: 0.45,
+  swingPumpK: 0.16, swingDampK: 0.05, swingGravity: 9.8, swingReleaseRad: 0.7, swingAutoK: 0.06,
   // steering the ship
   helmTurnMps: 11, helmGripK: 3, helmSpeedMps: 20, helmHalfWidthM: 16, helmHitSlowSec: 1, helmNearM: 3,
   // dodging in lanes

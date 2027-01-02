@@ -5,7 +5,6 @@ import { rng } from '../../core/math.js';
 import { TUNE } from './tuning.js';
 import { C, N, SIDE, UPPER, UPPERQ, ARM, newPose, resetPose, blend, blendMask, unwind } from './pose.js';
 import { Skel, Spring3, V3 } from './skel.js';
-import { BipedRig } from './biped.js';
 import { Face } from './face.js';
 import { Springs } from './springs.js';
 import { GAITS, gaitParams, locomote } from './gait.js';
@@ -33,7 +32,7 @@ export class Figure {
     this.root = new THREE.Group(); this.root.name = `fig:${id}`;
     this.inner = new THREE.Group(); this.root.add(this.inner);
     this.seed = o.seed ?? 1; this.rnd = rng(this.seed * 7919 + 13);
-    this.height = o.height || 1.8; this.bones = {}; this.sockets = {}; this.pending = [];
+    this.height = o.height || 1.8; this.bones = {}; this.sockets = {};
     this.lod = o.lod ?? -1; this.curLod = 0;
     this.t = this.rnd() * 20; this.age = 0;
     this.P = newPose(); this.base = newPose(); this.prevBase = newPose(); this.loco = newPose(); this.actP = newPose(); this.outP = newPose(); this.mixP = newPose(); this.last = newPose();
@@ -43,13 +42,12 @@ export class Figure {
     this.fxS = {};
   }
 
-  // Attach a prepared model (may arrive after create when a preload was missed).
-  mount(model, variant) {
+  // Attach a prepared model.
+  mount(model) {
     if (this.disposed) return;
     if (this.mesh) this.unmount();
     this.model = model; const info = this.info = model.info;
     this.U = castUniforms(model.table, info);
-    if (variant) variant.forEach((c, i) => c && this.U.uTint.value[i].setRGB(c[0], c[1], c[2]));
     this.mat = castMaterial(this.sys.R, this.U, { double: info.double });
     const { mesh, bones, skel } = instantiate(model, this.mat);
     this.mesh = mesh; this.skel = skel; mesh.name = 'body'; this.inner.add(mesh);
@@ -71,7 +69,7 @@ export class Figure {
   }
   unmount() {
     for (const s of Object.values(this.sockets)) this.inner.add(s);
-    this.fx?.dispose(); if (this.fur) { this.fur.mesh.material.dispose(); this.fur = null; }
+    this.fx?.dispose(); this.sys.furOn?.delete(this); if (this.fur) { this.fur.mesh.material.dispose(); this.fur = null; }
     this.inner.remove(this.mesh); this.skel.dispose(); this.mat.dispose(); this.mesh = null;
   }
   placeSocket(n) {
@@ -89,7 +87,7 @@ export class Figure {
   attach(n, obj) {
     const s = this.socket(n); s.add(obj);
     obj.traverse?.(m => { if (m.isMesh) m.castShadow = true; });
-    this.heldDirty = true; return obj;
+    return obj;
   }
   setLod(n) { this.lod = n ?? -1; }
   teleport() { this.fresh = true; this.springs?.reset(); this.st.yaw = null; }
@@ -118,7 +116,7 @@ export class Figure {
 
   update(dt, a, ctx = {}) {
     this.lastA = a; this.lastCtx = ctx;
-    if (a.height && this.info && !this.kFixed) { const want = a.height / ((a.scale || 1) * (this.nominal || this.info.height)); this.k = Math.abs(want - 1) > 0.01 ? want : 1; }
+    if (a.height && this.info) { const want = a.height / ((a.scale || 1) * (this.nominal || this.info.height)); this.k = Math.abs(want - 1) > 0.01 ? want : 1; }
     this.root.scale.setScalar((a.scale || 1) * (this.k || 1));
     if (!this.mesh) return;
     dt = Math.min(Math.max(dt || 0, 0), 0.1);
@@ -127,13 +125,22 @@ export class Figure {
     // zoomed-in cameras make distant figures look close
     const fovK = ctx.camera?.fov ? clamp(ctx.camera.fov / 45, 0.25, 1.5) : 1;
     const dist = ctx.dist ?? 5, rel = dist * fovK / Math.max(0.6, (info.extent || info.height) * W);
-    const q = this.sys.R?.q?.detail ?? 3, bias = q <= 0 ? 0.35 : q === 1 ? 0.6 : q === 2 ? 0.8 : 1;
+    const q = this.sys.R?.q?.detail ?? 3, busy = this.o.hero ? 1 : clamp(Math.sqrt(TUNE.busyFrom / Math.max(1, ctx.V?.figs?.size || 0)), TUNE.busyMin, 1);
+    const bias = (q <= 0 ? 0.35 : q === 1 ? 0.6 : q === 2 ? 0.8 : 1) * busy;
     let lod = this.lod >= 0 ? this.lod : rel > TUNE.lod2 * bias ? 2 : rel > TUNE.lod1 * bias ? 1 : 0;
     if (this.lod < 0 && this.o.hero) lod = Math.min(lod, 1);
     if (this.lod < 0 && this.curLod >= 0 && lod < this.curLod && rel > (this.curLod === 2 ? TUNE.lod2 : TUNE.lod1) * bias * 0.9) lod = this.curLod; // hysteresis
     this.sys.work?.();
     if (lod !== this.curLod || (lod > 0 && !this.lodReady)) this.applyLod(lod);
-    if (this.fur) { const far = TUNE.furDist * bias; this.fur.mesh.visible = this.curLod === 0 && (this.lod >= 0 || rel < far); this.fur.U.uFur.value.x = this.fur.len * (this.lod >= 0 ? 1 : clamp((far - rel) / (far * 0.3))); }
+    if (this.fur) {
+      const far = TUNE.furDist * bias; let on = this.curLod === 0 && (this.lod >= 0 || rel < far);
+      if (this.lod < 0 && this.sys.furOn) { // only the nearest few wear fur
+        const F = this.sys.furOn;
+        if (on && !F.has(this) && F.size >= TUNE.furMax) { let worst = null; for (const o of F) if (!worst || o.furRel > worst.furRel) worst = o; if (worst && (worst.disposed || !worst.root.visible || rel < worst.furRel * 0.8)) { F.delete(worst); if (worst.fur) worst.fur.mesh.visible = false; } else on = false; }
+        if (on) F.add(this); else F.delete(this);
+      }
+      this.furRel = rel; this.fur.mesh.visible = on; this.fur.U.uFur.value.x = this.fur.len * (this.lod >= 0 ? 1 : clamp((far - rel) / (far * 0.3)));
+    }
     // far figures animate at a reduced rate
     this.skip = (this.skip || 0) + dt;
     if (lod >= 2 && !this.fresh && dt > 0 && this.lod < 0) { this.tick = ((this.tick || 0) + 1) % 3; if (this.tick) return; }

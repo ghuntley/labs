@@ -174,10 +174,4 @@ export class QuadRig {
 }
 const Y_ = V3(0, 1, 0);
 
-export function makeCreatureRig(S, info, fig) {
-  if (info.rig === 'bird') return new BirdRig(S, info, fig);
-  if (info.rig === 'hopper') return new HopRig(S, info, fig);
-  return new QuadRig(S, info, fig);
-}
-class BirdRig extends QuadRig {}
-class HopRig extends QuadRig {}
+export const makeCreatureRig = (S, info, fig) => new QuadRig(S, info, fig);
