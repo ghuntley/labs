@@ -27,7 +27,7 @@ export function createDressing(R, P, W) {
   };
   const kindsOf = o => { const L = lists(o); return [...new Set([...L.wall, ...L.edge, ...L.floor].map(e => canon(e.kind)).filter(Boolean))]; };
   const isAutumn = o => o.autumn ?? ((R.look?.autumn || 0) > 0.4);
-  const emit = (items, name) => P.batch(items.map(i => ({ ...i, kind: canon(i.kind) })), { name, cell: T.batchCellM });
+  const emit = (items, name) => P.batch(items.map(i => ({ ...i, kind: canon(i.kind) })), { name, cell: (R.q.detail ?? 3) <= 1 ? T.batchCellM * 3 : T.batchCellM });
 
   // clutter({ theme, bounds, height, y, density, keepOut, seed, items, count, walls })
   function clutter(o = {}) {

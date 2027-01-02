@@ -21,7 +21,7 @@ for (const item of list) {
       if (m) { await C.seek(0.5, 0); await C.until(g => !g.cine && g.player && (g.ui.activity || g.play?.enc || g.tasks.some(t => t.bot && t.kind !== "line")), 90); await C.seek(+m[1] || 2, 1); }
       else await C.seek(+at, 1);
       await C.V.R.ready?.();
-      await C.step(1 / 30, 2); await C.step(1 / 30);
+      await C.step(1 / 30, 2); await C.step(1 / 30); await C.settle?.();
       const i = C.info(); return { id: i.id, set: i.set, act: i.act, line: i.line, cine: i.cine, bad: [...i.warnings, ...i.faults, i.error].filter(Boolean), stats: i.stats };
     }, [id, +beat, at, a.hud || 'none']);
     const f = join(out, `${a.name || id}${a.flat ? '' : `-${beat}-${at}`}.${a.ext || 'jpg'}`);

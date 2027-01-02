@@ -63,7 +63,7 @@ export class Post {
         o += texture2D(tSrc, vUv + p).rgb + texture2D(tSrc, vUv - p).rgb + texture2D(tSrc, vUv + vec2(p.x, -p.y)).rgb + texture2D(tSrc, vUv + vec2(-p.x, p.y)).rgb;
         gl_FragColor = vec4(o / 16., 1.); }`, { tSrc: U(null), uPx: U(new THREE.Vector2()) }, { blending: THREE.AdditiveBlending, transparent: true });
 
-    const aoN = q.ao > 1 ? 12 : 6, csN = q.ao > 1 ? 10 : 5;
+    const aoN = q.ao > 1 ? 12 : 6, csN = q.ao > 1 ? 10 : 5, aoB = q.ao > 1 ? 2 : 1;
     this.ao = P(DEPTH + `
       uniform vec2 uPx; uniform vec4 uL; uniform float uK;
       void main(){
@@ -101,7 +101,7 @@ export class Post {
       uniform sampler2D tSrc; uniform vec2 uPx;
       void main(){
         float z = linZ(texture2D(tDepth, vUv).x); vec2 s = vec2(0.), w = vec2(0.);
-        for (int i = -2; i <= 2; i++) for (int j = -2; j <= 2; j++) {
+        for (int i = -${aoB}; i <= ${aoB}; i++) for (int j = -${aoB}; j <= ${aoB}; j++) {
           vec2 uv = vUv + vec2(i, j) * uPx; float zz = linZ(texture2D(tDepth, uv).x);
           float k = exp(-abs(zz - z) / (z * .03 + 1e-3)); vec2 kk = vec2(k, max(abs(i), abs(j)) > 1 ? 0. : k);
           s += texture2D(tSrc, uv).rg * kk; w += kk;

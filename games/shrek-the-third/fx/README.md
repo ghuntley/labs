@@ -8,7 +8,7 @@
 
 - Given an actor and no separate point, each effect starts at the natural place: `roar`, `fire_breath`, `burp`, `tears` and `music_notes` at the mouth, `ko_stars`, `idea`, `anger`, `zzz`, `hearts` and `sweat` over the head, spells at the hand, dust and shockwaves at the feet, the rest at the chest. Lasting effects follow the actor. `socket` picks another point (`'handL'`, `'head'`, `'chest'`, `'ground'`).
 - `dir` aims; without it the actor's facing is used. `to` is the destination for `fireball`, `magic_bolt`, `zap`, `fire_breath`, `spell_cast`, `teleport` and `ground_crack` (a fissure racing along the ground).
-- `radius` sets the reach of `shockwave`, `ground_crack`, `roar`, `fire_breath`, `explosion` and `magic_burst`. A radius above 2.5 spreads `hearts`, `petals`, `sparkle`, `zzz` and `birds_burst` over the area.
+- `speed` sets how fast `fireball` and `magic_bolt` fly. `radius` sets the reach of `shockwave`, `ground_crack`, `roar`, `fire_breath`, `explosion` and `magic_burst`. A radius above 2.5 spreads `hearts`, `petals`, `sparkle`, `zzz` and `birds_burst` over the area.
 - `surface` (or the floor underneath) decides what dust, landings and debris look like.
 - `count` sets how many for `fireworks`, `confetti`, `coins`, `hearts`, `birds_burst` and similar.
 
@@ -29,7 +29,7 @@ Other options: `lightning` takes `from` and `height`; `fireworks` takes `height`
 
 - `rate` multiplies the emission rate. `dur` stops the emitter by itself.
 - `size: [x, y, z]` is the volume for area effects (`fog mist dust_motes fireflies magic_motes pollen embers falling_* confetti_rain butterflies birds mud_bubbles rain snow`). Given at floor level, the volume rests on the floor. On `fire`, `smoke` and `steam` it spreads the source over that patch. A single number scales point effects.
-- `rain`, `snow` and `storm` travel with the camera unless given a `size` box.
+- `rain`, `snow` and `storm` travel with the camera unless given a `size` box. In the `storm` look, rain sized to cover the whole set travels with the camera as well.
 - `fire`, `torch`, `candle`, `fire_breath`, `magic_beam` and `magic_aura` add their own light, except where the set already has a light within 2.5 m. `light: false`, a multiplier, or an `addLight` options object overrides that.
 - In a view, `follow` (Object3D, actor or function) or parenting `emitter.object` moves the emitter with something.
 - Any one-shot id also works as an emitter and repeats every `every` seconds.

@@ -10,7 +10,7 @@ cd "$(git rev-parse --show-toplevel)"
 STORE=${S3_STORE:-/cursor/stores/bc-3568e6c9-0de3-49ef-ba17-02c1c6a96bc1/internal/shrek-the-third}
 mode=pull; branch=""
 case "$1" in --reset) mode=reset; shift ;; --branch) branch=$2; shift 2 ;; --take) mode=take; branch=$2; shift 2 ;; esac
-who() { case "$1" in gfx|fx|world) echo visuals ;; beasts|people) echo cast ;; *) echo "$1" ;; esac; }
+who() { case "$1" in gfx|fx|world|vendor) echo visuals ;; beasts|people) echo cast ;; *) echo "$1" ;; esac; }
 for o in "$@"; do
   P=$(paths "$o")
   if [ "$mode" = reset ]; then

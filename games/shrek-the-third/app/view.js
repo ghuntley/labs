@@ -138,6 +138,7 @@ export async function createView(canvas, o = {}) {
       if (!o) { o = V.set?.pickup?.(p) || world.prop(p.model || p.kind, { pickup: true, tint: p.tint }); o.userData.k = o.scale.x * (p.scale || 1) * (p.again ? 0.8 : 1); o.scale.setScalar(o.userData.k); R.scene.add(o); V.pickups.set(id, o); }
       o.position.set(p.pos[0], p.pos[1] + (p.vel ? 0 : Math.sin(g.time * 3 + p.pos[0]) * 0.08), p.pos[2]); o.rotation.y = g.time * 2.5 + p.pos[2];
     }
+    safe('motion', () => cast.frame?.(g, dt, rdt, V));
     safe('play view', () => V.play.update(g, dt, rdt));
     if (V.set?.update) safe('set ' + g.setId, () => V.set.update(dt, rdt, g));
     if (V.dressed?.update) safe('dress', () => V.dressed.update(dt, rdt, g));
@@ -145,7 +146,7 @@ export async function createView(canvas, o = {}) {
     safe('world', () => world.update?.(dt, rdt, cam));
     safe('fx', () => fx.update(dt, rdt, cam));
     if (V.audio) safe('audio', () => V.audio.update(rdt, { pos: c.pos, fwd: c.forward }, { scale: g.scale, g }));
-    if (!noDraw) R.render({ dt, rdt, time: g.time, realTime: g.realTime, post: g.post, focus: c.focus, aperture: (c.aperture || 0) * (V.settings.dof ?? 1), cut, g, figs: V.figs });
+    if (!noDraw) R.render({ dt, rdt, time: g.time, realTime: g.realTime, post: g.post, focus: c.focus, aperture: (c.aperture || 0) * (V.settings.dof ?? 1), cut, g, figs: V.figs, cine: !!g.cine, shot: { mode: c.mode, kind: c.kind, subject: c.subject || null, light: c.light, look: c.look, cuts: c.cuts } });
   }
   return V;
 }

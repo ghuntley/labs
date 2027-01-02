@@ -9,7 +9,7 @@ const person = (c, x, y, s, o = {}) => { c.save(); c.translate(x, y); c.scale(s,
 const horse = c => { E(c, 48, 52, 24, 13); Pg(c, 60, 48, 70, 22, 80, 26, 72, 56); E(c, 80, 30, 13, 7, 0.5); for (const [x, d] of [[30, -6], [38, 4], [60, -3], [66, 10]]) Ln(c, 6, x, 58, x + d, 86); Ln(c, 7, 26, 48, 14, 58, 12, 74); Ln(c, 5, 66, 24, 58, 44); };
 
 export const SHAPES = {
-  pram: c => { c.beginPath(); c.moveTo(18, 45); c.lineTo(78, 45); c.quadraticCurveTo(76, 70, 48, 70); c.quadraticCurveTo(20, 70, 18, 45); c.fill(); c.beginPath(); c.moveTo(18, 45); c.arc(44, 45, 26, Math.PI, Math.PI * 1.5); c.lineTo(44, 45); c.fill(); Ln(c, 4, 76, 48, 88, 30, 95, 30); Ring(c, 30, 82, 9, 4); Ring(c, 66, 82, 9, 4); Ln(c, 3, 30, 82, 60, 68); Ln(c, 3, 66, 82, 36, 68); },
+  pram: c => { c.beginPath(); c.moveTo(18, 45); c.lineTo(78, 45); c.quadraticCurveTo(76, 70, 48, 70); c.quadraticCurveTo(20, 70, 18, 45); c.fill(); c.beginPath(); c.moveTo(18, 45); c.arc(44, 45, 26, Math.PI, Math.PI * 1.5); c.lineTo(44, 45); c.fill(); Ln(c, 5, 76, 48, 88, 30, 95, 30); Ring(c, 29, 84, 9.5, 4.5); Ring(c, 67, 84, 9.5, 4.5); Ln(c, 3.5, 34, 77, 40, 68); Ln(c, 3.5, 62, 77, 56, 68); },
   bird: c => bird(c, 50, 58, 1.45),
   cage: c => { c.beginPath(); c.lineWidth = 4; c.moveTo(22, 85); c.lineTo(22, 45); c.arc(50, 45, 28, Math.PI, 0); c.lineTo(78, 85); c.closePath(); c.stroke(); for (const x of [32, 41, 50, 59, 68]) Ln(c, 3, x, 85, x, 45 - Math.sqrt(784 - (x - 50) ** 2)); c.fillRect(16, 83, 68, 7); Ring(c, 50, 11, 5, 3); E(c, 50, 66, 9, 11); E(c, 54, 55, 6, 6); },
   father: c => { person(c, 38, 50, 1.05, { w: 17, ears: 1, ra: [30, 4] }); person(c, 74, 72, 0.55, { la: [-24, -22] }); },
@@ -68,7 +68,7 @@ export function shapeMask(shape, R = 128) {
   if (key && cache.has(key)) return cache.get(key);
   const d = paint(shape, R, R * 0.14).getImageData(0, 0, R, R).data, m = new Float32Array(R * R);
   for (let i = 0; i < R * R; i++) m[i] = d[i * 4 + 3] / 255;
-  const s1 = blur(m, R, 1), s2 = blur(m, R, 3), s3 = blur(m, R, 10), out = new Uint8Array(R * R * 4);
+  const s1 = blur(m, R, 1), s2 = blur(m, R, 2), s3 = blur(m, R, 8), out = new Uint8Array(R * R * 4);
   for (let y = 0; y < R; y++) for (let x = 0; x < R; x++) { const i = y * R + x, o = ((R - 1 - y) * R + x) * 4; out[o] = s1[i] * 255; out[o + 1] = s2[i] * 255; out[o + 2] = Math.min(255, s3[i] * 400); out[o + 3] = 255; }
   if (key) cache.set(key, out);
   return out;

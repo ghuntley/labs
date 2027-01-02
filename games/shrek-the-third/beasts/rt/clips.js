@@ -15,6 +15,7 @@ for (const k in LOCO) if (!LIB[k]) LIB[k] = Object.assign((P, t, c) => loops.idl
 
 const INTERNAL = { _look: 2.4, _shift: 3, _stretch: 2.6, _rise: 1, _unknown: 1, _qshake: 1.0, _qgraze: 3.2, _qstamp: 1.2 };
 const META = { ...CLIPS, ...MP, ...MB };
+export const addMeta = m => Object.assign(META, m);
 for (const k in INTERNAL) META[k] = { dur: INTERNAL[k], loop: false, hold: false, upper: false, hits: [] };
 const FALLBACK = { dur: 1, loop: false, hold: false, upper: false, hits: [] };
 export const meta = n => META[n] || FALLBACK;

@@ -484,10 +484,110 @@ def castle_far(M, v):
         T(s * 24, -8, 3, 40, 14)
 
 # ------------------------------------------------------------------ ship
-@bld('ship', ['galleon', 'pirate', 'furled'], surface='wood')
+def cog(M):
+    """A single-masted cog with one great square sail. Deck at y = 0, waterline at y = -3, stern deck at y = 2.4."""
+    L, B = 24., 4.2
+    hullm, dark, carved, rope = 'planks:#8a6040', 'timber:#6a4a30', 'wood_carved:#8a6040', 'rope:#7a6448'
+    T = lambda z: (z + L / 2) / L
+    def half(t): return B * (lerp(.62, 1, smooth(t / .4)) if t < .5 else max(.0, 1 - ((t - .5) / .5) ** 2) ** .7)
+    def sheer(t): return 1.1 + 1.6 * max(0, (t - .6) / .4) ** 2 + .5 * max(0, (.3 - t) / .3)
+    def keel(t): return -5.2 + 4.6 * max(0, (t - .72) / .28) ** 2 + 2.2 * max(0, (.15 - t) / .15)
+    def P(t, a, off=0.):
+        z = (t - .5) * L; w = half(t) + off; s = abs(a); ang = s * PI / 2
+        x = math.copysign(w * math.sin(ang) ** .55, a); y = lerp(sheer(t), keel(t), math.cos(ang) ** 1.7)
+        return (x, y, z - (1 - s) * 2.2 * max(0, (t - .75) / .25))
+    n, k = (28, 8) if M.hi else (14, 5)
+    S = M.grid(lambda u, t: P(t, u * 2 - 1), k * 2, n, hullm, uvk=(14, L)); S.f = [tuple(reversed(f)) for f in S.f]; S.uv = [(b, a) for a, b in S.uv]
+    for sg in (-1, 1):
+        M.grid(lambda u, t, sg=sg: (lambda p: (p[0] - sg * .2, lerp(-.2, p[1], u), p[2]))(P(lerp(.02, .97, t), sg)), 1, n, 'planks:#5e4028', two=True)
+        M.tube([P(i / n, sg) for i in range(n + 1)], .17, dark, n=5)
+        for a in (.9, .8, .7): M.tube([P(i / n, sg * a, .06) for i in range(n)], .1, dark, n=4)
+        if M.hi:
+            for i in range(9):
+                t = .22 + i * .065; p = V(P(t, sg * .85, .1)); M.box(.3, .3, .3, p.x, p.y, p.z, dark, c=True, b=.03)
+    M.add([P(0, lerp(-1, 1, i / 12)) for i in range(13)], [tuple(range(13))], hullm, two=True, smooth=False)
+    D = M.grid(lambda u, t: (lambda tt: ((u * 2 - 1) * (half(tt) * .97 - .15), 0, (tt - .5) * L))(lerp(.01, .97, t)), 2, n, 'deck', uvk=(8, L))
+    D.f = [tuple(reversed(f)) for f in D.f]; D.uv = [(b, a) for a, b in D.uv]
+    # stem post curling up at the bow
+    M.tube([(0, -1.5, L / 2 - 2.4), (0, 1, L / 2 - .3), (0, 3.2, L / 2 + .5), (0, 4.6, L / 2 + .3)], [.3, .3, .26, .16], dark, n=6, res=8)
+    # stern castle: a boxy overhanging deck with carved panels
+    zc, zs, Y, hw, hs = -6.5, -13., 2.4, 3.9, 3.3
+    M.slab([(-3.3, -zc), (3.3, -zc), (2.6, L / 2), (-2.6, L / 2)], Y - .25, 0, 0, 0, hullm, b=0)
+    M.slab([(-hw, -zc), (hw, -zc), (hs, -zs), (-hs, -zs)], .3, 0, Y - .3, 0, dark, b=.04)
+    M.slab([(-hw + .1, -zc + .1), (hw - .1, -zc + .1), (hs - .1, -zs - .1), (-hs + .1, -zs - .1)], .02, 0, Y - .02, 0, 'deck', b=0)
+    with M.at(0, 0, zc):
+        doorway(M, 0, 1.2, 1.95, DARK, dark, 'arch', step=False)
+        for s in (-1, 1):
+            window(M, s * 1.5, .9, .6, .7, 'rect', dark, f=.08)
+            for i in range(6 if M.hi else 1): M.box(.8, .08 if M.hi else Y, .32 if M.hi else 2, s * 2.7, (i * .4) if M.hi else 0, 2. - i * .34 if M.hi else 1, PLANK, b=0)
+    def rail(a, b, bays):
+        a, b = V((a[0], Y, a[1])), V((b[0], Y, b[1])); d = b - a; ln = d.length; yaw = math.atan2(-d.z, d.x)
+        with M.at(a.x, Y, a.z, ry=yaw):
+            w = ln / bays
+            M.box(ln + .2, .16, .3, ln / 2, .95, 0, dark, b=.03); M.box(ln, .14, .24, ln / 2, 0, 0, dark, b=.02)
+            for i in range(bays + 1): M.box(.2, 1.2, .24, i * w, -.1, 0, dark, b=.03); M.box(.16, .7, .2, i * w, -.95, 0, dark, b=0, taper=1.3)
+            for i in range(bays):
+                M.box(w - .2, .62, .1, (i + .5) * w, .14, 0, carved, b=0)
+                if M.hi: M.ext(arch(w * .45, .45, 5, .5), .14, (i + .5) * w, .22, 0, dark, b=0)
+    rail((hs, zs), (-hs, zs), 5); rail((hw, zc), (hs, zs), 5); rail((-hs, zs), (-hw, zc), 5)
+    rail((-hw, zc), (-3.1, zc), 1); rail((-2.2, zc), (2.2, zc), 4); rail((3.1, zc), (hw, zc), 1)
+    for i in range(6):
+        x = lerp(-hs, hs, i / 5); M.beam((x * .78, .6, -L / 2 + .2), (x, Y - .25, zs + .15), .18, .2, dark, b=0)
+    for s in (-1, 1):
+        for i in range(5):
+            z = lerp(zc - .5, -L / 2 + .3, i / 4); x = lerp(hw, hs, (zc - z) / (zc - zs)); M.beam((s * (x - .9), .7, z), (s * (x - .1), Y - .25, z), .18, .2, dark, b=0)
+        M.box(.24, 1.5, .24, s * hs, Y, zs, dark, b=.03); M.cyl(.3, .5, s * (hs + .3), Y + .85, zs, 'rope:#8a7050', rx=0, rz=PI / 2, n=10, c=True)
+        lantern(M, s * hs, Y + 1.5, zs, 1.8); lantern(M, s * (hs + .35), Y - .5, zs - .1, 1.6)
+        M.box(.5, .06, .06, s * (hs + .2), Y + .4, zs - .1, IRON, b=0)
+    M.mark('light', 0, Y + 1.8, zs - .8, intensity=8, range=9, color='#ffb060', night=True)
+    M.mark('stern', 0, Y, -10, info=1)
+    M.ext([(0, -5), (1.4, -5), (1.1, -1.5), (.4, 1.2), (0, 1.2)], .3, 0, 0, -L / 2, dark, ry=PI / 2, b=.03)
+    # mast, crow's nest and pennant
+    z, H = 1.5, 25.
+    M.cyl(.42, H, 0, 0, z, 'timber:#5a3c28', r2=.16, n=12); M.cyl(.7, .5, 0, 0, z, dark, n=10)
+    if M.hi:
+        for y in (1.2, 3, 6, 9, 12, 15, 18): M.cyl(lerp(.42, .16, y / H) + .04, .25, 0, y, z, rope, n=12, b=0)
+    M.lathe([(0, 20.2), (.5, 20.2), (1.3, 20.8), (1.45, 21.9), (1.3, 21.9), (1.15, 20.9), (0, 20.9)], 0, 0, z, dark, n=12)
+    M.grid(lambda u, t: (math.sin(u * 6) * .2, H - .2 - t * 1.1 * (1 - u * .9) - u * .5, z - u * 4.5), 6, 1, 'linen:#8a2a24:t', two=True, wind=lambda u, t: u * 1.5, noao=True)
+    # one great square sail
+    yy, ww, hh = 19.4, 14.5, 14.4
+    M.tube([(-ww / 2 - .8, yy, z + .6), (0, yy, z + .6), (ww / 2 + .8, yy, z + .6)], [.12, .26, .12], 'timber:#5a3c28', n=8)
+    def sf(u, t):
+        q = 1 - t; x = (u - .5) * 2
+        return V((x * ww / 2 * (1 + .1 * q), yy - .15 - q * hh + 1.1 * (1 - x * x) * q ** 3, z + .75 + (1 - x * x * .8) * math.sin(min(1, q * .85 + .08) * PI * .92) * 2.6 + q * .8))
+    wind = lambda u, t: .5 * math.sin(u * PI) * (1 - t)
+    M.grid(sf, 14, 12, 'sail:#d8c8a8:u1.5', two=True, wind=wind, noao=True)
+    for e in (0, 1):
+        E = M.tube([sf(e, i / 8) for i in range(9)], .06, rope, n=4, noao=True); E.wind = [0.] * len(E.v)
+    if M.hi:
+        for i in range(1, 7):  # seams between the cloths
+            u = i / 7; M.grid(lambda a, t, u=u: sf(u + (a - .5) * .004, t) + V((0, 0, -.03)), 1, 12, 'sail:#c8b898', two=True, wind=lambda a, t, u=u: wind(u, t), noao=True)
+        for u, t, s in ((.25, .7, .06), (.7, .4, .05), (.4, .25, .04)):
+            M.grid(lambda a, b, u=u, t=t, s=s: sf(u + (a - .5) * s * 1.6, t + (b - .5) * s * 1.6) + V((0, 0, -.04)), 2, 2, 'sail:#ccbc9c', two=True, wind=lambda a, b, u=u, t=t: wind(u, t), noao=True)
+    for e in (0, 1):
+        c = sf(e, 0); sg = 1 if e else -1; M.rod(c, (sg * 3.6, 1.2, -3.5), .05, rope, n=4)
+        M.rod((sg * ww / 2, yy, z + .6), (0, 23.5, z), .04, rope, n=3)
+    # shrouds strung with blocks
+    for sg in (-1, 1):
+        for i in range(3 if M.hi else 2):
+            a, b = V((sg * 3.7, 1.3, -4.5 + i * 1.6)), V((sg * .35, 20.3, z)); M.rod(a, b, .05, rope, n=4)
+            if M.hi and i == 0:
+                for j in range(9):
+                    p = a.lerp(b, .12 + j * .09); M.ball(.2, p.x, p.y, p.z, 'wood_fine:#5a3a22', sq=(1, 1.5, 1), n=6)
+        if M.hi:
+            for j in range(14):
+                t = .06 + j * .06; M.rod(V((sg * 3.7, 1.3, -4.5)).lerp(V((sg * .35, 20.3, z)), t), V((sg * 3.7, 1.3, -1.3)).lerp(V((sg * .35, 20.3, z)), t), .025, rope, n=3)
+    M.rod((0, 23, z), (0, 4.4, L / 2 + .3), .06, rope, n=4); M.rod((0, 23, z), (0, Y + 1, zs + 3), .05, rope, n=4)
+    if M.hi:
+        M.box(2.4, .3, 2.4, 0, 0, -2.5, dark); M.box(2, .32, 2, 0, 0, -2.5, 'matte:#1e140c', b=0)
+        for i in range(5): M.box(2, .34, .1, 0, 0, -3.3 + i * .4, dark, b=0)
+        barrel(M, 2.4, 0, 5, cheap=True); barrel(M, 2.9, 0, 4.2, cheap=True); barrel(M, -2.6, 0, -4.8, cheap=True)
+
+@bld('ship', ['galleon', 'pirate', 'furled', 'cog'], surface='wood', r=3)
 def ship(M, v):
     """Deck at y = 0, waterline at y = -3, bow toward +Z."""
     M.aoR = 4; M.ground = False; M.bev = .04
+    if v == 'cog': return cog(M)
     pir = v == 'pirate'; L, B = 28., 4.4
     hullm = 'planks:#4a3428' if pir else 'planks:#8a5a34'; trim = 'wood_painted:#6a1a1a:t' if pir else 'wood_painted:#2a4a7a:t'; gold = BRASS if pir else GOLD
     def half(t):  # t 0 stern .. 1 bow
