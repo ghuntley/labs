@@ -1,0 +1,48 @@
+# Finale act assets
+
+## Models
+Every `.glb` in this folder (`hotel`, `sewer`, `neb`, `sentinel`, `subway`, `street`, `tenement`, `city`) was modelled procedurally in Blender by the scripts in `tests/the-matrix/finale/art/`. No third-party models are included.
+
+## Scanned surfaces
+These textures are resized, colour graded and weathered from scans published by [Poly Haven](https://polyhaven.com) under [CC0 1.0](https://polyhaven.com/license). `tex_world.py` builds them.
+
+| Files | Source | Licence |
+| --- | --- | --- |
+| `tex/board_*` | [Wood Planks Grey](https://polyhaven.com/a/wood_planks_grey) | CC0 1.0 |
+| `tex/timber_*` | [Weathered Peeling Timber](https://polyhaven.com/a/weathered_peeling_timber) | CC0 1.0 |
+| `tex/ply_*` | [Plywood](https://polyhaven.com/a/plywood) | CC0 1.0 |
+| `tex/floor_*` | [Concrete Floor 02](https://polyhaven.com/a/concrete_floor_02) | CC0 1.0 |
+| `tex/conc_*` | [Dirty Concrete](https://polyhaven.com/a/dirty_concrete) | CC0 1.0 |
+| `tex/plaster_*` | [Worn Plaster Wall](https://polyhaven.com/a/worn_plaster_wall) | CC0 1.0 |
+| `tex/paint_*` | [Worn Plaster Wall](https://polyhaven.com/a/worn_plaster_wall) | CC0 1.0 |
+| `tex/peel_*` | [Damaged Plaster](https://polyhaven.com/a/damaged_plaster) | CC0 1.0 |
+| `tex/brick_*` | [Brick Wall 02](https://polyhaven.com/a/brick_wall_02) | CC0 1.0 |
+| `tex/brick2_*` | [Yellow Brick](https://polyhaven.com/a/yellow_brick) | CC0 1.0 |
+| `tex/asphalt_*` | [Asphalt 02](https://polyhaven.com/a/asphalt_02) | CC0 1.0 |
+| `tex/pave_*` | [Concrete Pavement](https://polyhaven.com/a/concrete_pavement) | CC0 1.0 |
+| `tex/rust_*` | [Rusty Metal 02](https://polyhaven.com/a/rusty_metal_02) | CC0 1.0 |
+| `tex/plate_*` | [Metal Plate](https://polyhaven.com/a/metal_plate) | CC0 1.0 |
+| `tex/shutter_*` | [Painted Metal Shutter](https://polyhaven.com/a/painted_metal_shutter) | CC0 1.0 |
+| `tex/corr_*` | [Worn Corrugated Iron](https://polyhaven.com/a/worn_corrugated_iron) | CC0 1.0 |
+| `tex/paper_*` | [Decrepit Wallpaper](https://polyhaven.com/a/decrepit_wallpaper) | CC0 1.0 |
+| `tex/wood_*` | [Old Wood Floor](https://polyhaven.com/a/old_wood_floor) | CC0 1.0 |
+| `tex/carpet_*` | [Dirty Carpet](https://polyhaven.com/a/dirty_carpet) | CC0 1.0 |
+| `tex/lino_*` | [Old Linoleum Flooring 01](https://polyhaven.com/a/old_linoleum_flooring_01) | CC0 1.0 |
+| `tex/cloth_*` | [Rough Linen](https://polyhaven.com/a/rough_linen) | CC0 1.0 |
+| `tex/gravel_*` | [Bicolour Gravel](https://polyhaven.com/a/bicolour_gravel) | CC0 1.0 |
+| `tex/slab_*` | [Large Floor Tiles 02](https://polyhaven.com/a/large_floor_tiles_02) | CC0 1.0 |
+| `tex/block_*` | [Concrete Block Wall](https://polyhaven.com/a/concrete_block_wall) | CC0 1.0 |
+
+## Procedural textures
+`tile`, `fac1`–`fac4`, `roof`, `grate`, `fence`, `awning` (`tex_world.py`), `roofs`, `sprawl` (`tex_city.py`), `hull`, `skin`, `tent`, `cavern`, `rock`, `water` (`tex_machines.py`) and the `decal` and `signs` atlases (`tex_atlas.py`) are generated in code. All signage and graffiti text is original.
+
+## Fonts rasterised into the atlases
+No font files ship with the game. Lettering in `tex/signs_c.webp` and `tex/decal_c.webp` was drawn with:
+
+| Font | Licence |
+| --- | --- |
+| [Liberation Sans and Serif](https://github.com/liberationfonts/liberation-fonts) | SIL Open Font License 1.1 |
+| [DejaVu Sans, Serif and Sans Mono](https://dejavu-fonts.github.io/) | Bitstream Vera licence (DejaVu changes public domain) |
+| [WenQuanYi Micro Hei](http://wenq.org/wqy2/) | Apache License 2.0 |
+
+Rebuild everything with `sh tests/the-matrix/finale/art/build.sh`.
