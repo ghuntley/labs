@@ -1,4 +1,5 @@
 import { block, pillar, room, N, S, E, W } from '../../../core/kit.js';
+import { rng } from '../../../core/util.js';
 
 // Night rooftops. Each roof: [x0, z0, x1, z1, y]. The chase starts in the west, runs +X, then turns to +Z.
 // Gaps grow from 3.5 to 8 m, then the 18 m chasm, then 11 m to the lit stairwell window.
@@ -25,6 +26,7 @@ export const OBST = [
   [1, 64, 1.6, 1.1, 1.2, 'ac'], [10, 66, 3, 2.8, 3.5, 'hut'], [4, 72, 5, 1.0, 0.8, 'duct'], [11, 76, 3, 0.9, 2.4, 'sky'],
   [8, 95, 5, 1.0, 0.8, 'duct'], [2, 101, 3, 0.9, 2.4, 'sky'], [13, 102, 3, 2.8, 3.5, 'hut'], [7, 106, 1.6, 1.1, 1.2, 'ac'],
   [-2, 127, 1.6, 1.1, 1.2, 'ac'], [10, 130, 3, 0.9, 2.4, 'sky'],
+  [-1, 139, 1.6, 1.1, 1.2, 'ac'], [9, 136, 2.4, 0.9, 3, 'sky'],
   [2, 184, 6, 3.2, 0.6, 'wall'], [5.3, 182.5, 0.6, 3.2, 3.6, 'wall'], [-6, 176, 1.6, 1.1, 1.2, 'ac'], [10, 176, 3, 0.9, 2.4, 'sky'],
 ];
 export const TANKS = [[-84, 19], [-47, 3.5], [-36, 7.5], [-9, 3], [-7, 33], [13, 61], [1, 108], [11, 142], [-7, 190]];
@@ -35,6 +37,38 @@ const yAt = (x, z) => ROOFS[roofAt(x, z)][4];
 export const STAIR = { x0: -2, x1: 6, z0: 207.4, z1: 217, floor: -6, top: 4, win: [2, 0.6, 207.2] };
 // Fire escape on the west face of roof 7. Landing at y = -8.
 export const ESCAPE = { x: -97.2, y: -8, z: 12 };
+
+export const ROUTE = [[-94, 1, 12], [-72, 1, 12], [-64.5, 0.5, 11], [-46, 0.5, 11], [-38, 0, 11.5], [-18, 0, 12], [-10, 0, 12], [0, 0, 14], [1, 0, 24], [0, -1, 32], [-1, -1, 50], [3, 0.5, 59.5], [7, 0.5, 80], [5, -0.5, 91], [5, -0.5, 110], [4, 0, 122], [4, 0, 148.5], [3, -3, 171], [2, -3, 180]];
+// Paths that stay clear of clutter.
+const CLEAR = [ROUTE, [[2, -3, 180], [-3, -3, 182], [-3, -3, 196]], [[-3, -3, 186], [3, -3, 186]], [[-96, 1, 12], [-94, 1, 12]]];
+const KEEP = [[-91, 15, 2.5], [6, 176, 3], [8, 149, 3], [4, 147, 5], [-80, 20, 3], [-78, 19, 3], [1.5, 186, 3], [4, 182, 3]];
+function segDist(x, z, a, b) { const dx = b[0] - a[0], dz = b[2] - a[2], u = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[2]) * dz) / (dx * dx + dz * dz))); return Math.hypot(a[0] + dx * u - x, a[2] + dz * u - z); }
+export const offRoute = (x, z) => { let d = 1e9; for (const L of CLEAR) for (let i = 1; i < L.length; i++) d = Math.min(d, segDist(x, z, L[i - 1], L[i])); return d; };
+
+// Rooftop clutter flanking the route: [x, z, sx, sy, sz, kind].
+export const CLUTTER = (() => {
+  const r = rng(77), out = [];
+  const K = { shed: [2.6, 2.6, 4], bill: [0.8, 5, 6], chim: [1.1, 2.4, 1.1], fan: [1.4, 1.2, 1.4], crates: [1.6, 1.0, 1.2], pipes: [0.7, 0.8, 4], vents: [1.2, 1.1, 1.2], mast: [1, 6, 1], fan2: [2.2, 1.2, 1.3] };
+  const ORDER = ['shed', 'bill', 'shed', 'chim', 'mast', 'fan', 'pipes', 'crates', 'vents', 'fan2', 'chim', 'vents', 'crates'];
+  const taken = [...OBST.map(o => [o[0], o[1], o[2] / 2, o[4] / 2]), ...TANKS.map(t => [t[0], t[1], 2.1, 2.1]), ...KEEP.map(k => [k[0], k[1], k[2], k[2]])];
+  ROOFS.forEach(([x0, z0, x1, z1], i) => {
+    if (i === 6) return; const alongX = i >= 7; let n = 0;
+    for (let t = 0; t < ORDER.length * 24 && n < 10; t++) {
+      const k = ORDER[Math.floor(t / 24)]; if (k === 'bill' && i % 2) continue; if (k === 'mast' && !(i % 2)) continue;
+      let [sx, sy, sz] = K[k]; if (alongX) [sx, sz] = [sz, sx];
+      // Keep the open ends free for take-off and landing.
+      const mA = 3.5, mS = 0.6, ax = alongX || i === 0 ? mA : mS, az = alongX ? mS : mA;
+      if (x1 - x0 < sx + 2 * ax || z1 - z0 < sz + 2 * az) continue;
+      const x = +(x0 + ax + sx / 2 + r() * (x1 - x0 - sx - 2 * ax)).toFixed(2), z = +(z0 + az + sz / 2 + r() * (z1 - z0 - sz - 2 * az)).toFixed(2);
+      let d = 1e9;
+      for (const [u, v] of [[0, 0], [-1, -1], [1, -1], [1, 1], [-1, 1]]) d = Math.min(d, offRoute(x + u * sx / 2, z + v * sz / 2));
+      if (d < (sy > 1.5 ? 3.2 : 2.4)) continue;
+      if (taken.some(([a, b, c, e]) => Math.abs(a - x) < c + sx / 2 + 0.8 && Math.abs(b - z) < e + sz / 2 + 0.8)) continue;
+      taken.push([x, z, sx / 2, sz / 2]); out.push([x, z, sx, sy, sz, k === 'fan2' ? 'fan' : k]); n++; t = (Math.floor(t / 24) + 1) * 24 - 1;
+    }
+  });
+  return out;
+})();
 
 const cols = [];
 ROOFS.forEach(([x0, z0, x1, z1, y], i) => {
@@ -49,11 +83,10 @@ ROOFS.forEach(([x0, z0, x1, z1, y], i) => {
   const N_ = { min: [x0, y, z0 - 0.3], max: [x1, y + 3, z0], clip: true }, S_ = { min: [x0, y, z1], max: [x1, y + 3, z1 + 0.3], clip: true };
   if (i >= 7) cols.push(N_, S_, ...(i === 7 ? [W_] : [])); else if (i === 0) cols.push(N_, E_); else cols.push(W_, E_);
 });
-for (const [x, z, sx, sy, sz, k] of OBST) cols.push(block(x, z, sx, sy, sz, { y: yAt(x, z), mat: k === 'wall' || k === 'hut' ? 'brick' : 'metal', tag: sy <= 1.3 ? 'vault' : 'cover', cam: sy > 1.3 }));
+for (const [x, z, sx, sy, sz, k] of [...OBST, ...CLUTTER]) cols.push(block(x, z, sx, sy, sz, { y: yAt(x, z), mat: k === 'wall' || k === 'hut' || k === 'chim' ? 'brick' : 'metal', tag: sy <= 1.3 ? 'vault' : 'cover', cam: sy > 1.3 }));
 for (const [x, z] of TANKS) cols.push(pillar(x, z, 1.8, 7, { y: yAt(x, z), mat: 'wood' }));
 cols.push({ min: [-98.4, ESCAPE.y - 0.2, 9.5], max: [-96, ESCAPE.y, 14.5], mat: 'metal' });
 
-export const ROUTE = [[-94, 1, 12], [-72, 1, 12], [-64.5, 0.5, 11], [-46, 0.5, 11], [-38, 0, 11.5], [-18, 0, 12], [-10, 0, 12], [0, 0, 14], [1, 0, 24], [0, -1, 32], [-1, -1, 50], [3, 0.5, 59.5], [7, 0.5, 80], [5, -0.5, 91], [5, -0.5, 110], [4, 0, 122], [4, 0, 148.5], [3, -3, 171], [2, -3, 180]];
 
 export default {
   id: 'awk-roofs', look: 'matrix-night', ambience: 'wind_high', floor: null, killY: -60, bounds: [-130, -60, -20, 60, 60, 240],
@@ -64,6 +97,8 @@ export default {
     cop1: [2, 0, 149, S], cop2: [6, 0, 149.2, S], cop3: [4.5, 0, 147.5, S] },
   props: { glass: { kind: 'pane', pos: [2, -0.4, 207.3], size: [2, 2, 0.05], mat: 'glass', breakable: true } },
   emitters: [{ fx: 'steam', pos: [-5, 1.2, 20] }, { fx: 'steam', pos: [-49, 1.7, 16] }, { fx: 'steam', pos: [7, 0.7, 106] }, { fx: 'steam', pos: [-2, 1.2, 127] }],
-  env: { interior: false, sky: 'night', fog: 0.004, wind: [1, 0, 0.4], wet: 0.3 },
-  layout: { roofs: ROOFS, obst: OBST, tanks: TANKS, ground: GROUND, stair: STAIR, escape: ESCAPE },
+  env: { interior: false, sky: { type: 'night', zenith: '#050a0a', horizon: '#24382f', glow: '#7a6a48', gain: 0.7 }, fog: { density: 0.0035, color: '#16241f', falloff: 0.01, height: -30 }, wind: [1, 0, 0.4], wet: 0.45,
+    sun: { dir: [0.5, 0.6, 0.6], color: '#8cc8c0', intensity: 0.8 }, ambient: { sky: '#4a7068', ground: '#2a241c', intensity: 0.6 },
+    vol: { density: 0.004, lights: 0.6 }, autoExposure: [-0.3, 1.2], key: 0.085, windows: 0.12, windowGlow: 1.1, far: 2400 },
+  layout: { roofs: ROOFS, obst: OBST, clutter: CLUTTER, route: ROUTE, tanks: TANKS, ground: GROUND, stair: STAIR, escape: ESCAPE },
 };

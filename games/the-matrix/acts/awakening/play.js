@@ -1,5 +1,6 @@
 // Bespoke mechanics for act 1. Each has an autopilot and works with a stick and one button.
-import { A, clamp, damp, lerp, diff, pressed, held, sfx } from './lib.js';
+import { A, clamp, damp, lerp, diff, pressed, held, sfx, group, hold, q, bodyPoint } from './lib.js';
+import { norm, sub, cross, dot } from '../../core/util.js';
 import { DRAW, SCREENS, device } from './hud.js';
 
 export const overlay = (g, kind, o = {}) => g.screen({ kind: 'awk-' + kind, paint: SCREENS[kind], ...o });
@@ -15,11 +16,12 @@ export function trace(g, o = {}) {
   return act(g, { kind: 'trace', state: { n, locked: 0, lock: 0, cur: 0.5, band: 0.5, width, digits: '3125550690', label: 'Move up and down to hold the marker in the signal', draw: DRAW.trace },
     update(s, dt, g, inp) {
       s.cur = clamp(s.cur + inp.my * A.traceCursor * dt + ly(inp), 0, 1);
+      s.zoom = damp(s.zoom ?? 0, s.locked / n, 2, dt); s.camX = damp(s.camX ?? 0, s.locked, 3, dt);
       s.band = 0.5 + 0.32 * Math.sin(s.t * (0.9 + s.locked * 0.08) * A.traceDrift * 2 + s.locked * 1.7);
       s.inside = Math.abs(s.cur - s.band) < s.width;
       s.lock = clamp(s.lock + (s.inside ? dt / (A.traceLockSec * (s.locked < 3 ? 0.7 : 1)) : -dt * 0.5) * K(g), 0, 1);
       if (s.lock >= 1) {
-        const step = s.locked === 0 ? 3 : 1; s.locked = Math.min(n, s.locked + step); s.lock = 0;
+        const step = s.locked === 0 ? 3 : 1; s.locked = Math.min(n, s.locked + step); s.lock = 0; s.lockT = s.t; s.step = step;
         g.sfx('beep', { rate: 0.8 + s.locked * 0.07 }); g.score(20); g.intensity(0.3 + s.locked / n * 0.6); o.onLock?.(s.locked / n);
         if (s.locked >= n) { g.sfx('success'); return true; }
       }
@@ -80,13 +82,13 @@ export function climb(g, a, to, o = {}) {
   return act(g, { kind: 'climb', state: { v: 0, side: 0, label: o.label || 'Alternate left and right, or tap, to climb', draw: DRAW.meter, y: 0 },
     update(s, dt, g, inp) {
       const side = Math.abs(inp.mx) > 0.5 ? Math.sign(inp.mx) : 0; let push = A.climbAutoMps * dt;
-      if ((side && side !== s.side) || pressed(inp)) { if (side) s.side = side; s.burst = (s.burst || 0) + A.climbStepM; sfx(g, 'step', { vol: 0.5 }); }
-      const b = Math.min(s.burst || 0, dt * 6); s.burst -= b; push += b;
+      if ((side && side !== s.side) || pressed(inp)) { if (side) s.side = side; s.burst = Math.min(A.climbStepM * 2, (s.burst || 0) + A.climbStepM); sfx(g, 'step', { vol: 0.5 }); }
+      const b = Math.min(s.burst || 0, dt * 3.5); s.burst -= b; push += b;
       s.y = Math.min(H, s.y + push * K(g)); s.v = s.y / H; a.pos = [lerp(from[0], to[0], s.v), from[1] + s.y, lerp(from[2], to[2], s.v)];
       if (s.v >= 1) return true;
     },
     init(s) { s.burst = 0; },
-    bot(s, inp) { inp.mx = Math.floor(s.t * 6) % 2 ? 1 : -1; },
+    bot(s, inp) { inp.mx = Math.floor(s.t * (g.quick ? 8 : 3.5)) % 2 ? 1 : -1; },
     end() { a.pose(null); },
   });
 }
@@ -204,7 +206,7 @@ export function signalLock(g, o = {}) {
 export function pills(g, o = {}) {
   return act(g, { kind: 'pills', state: { sel: 0, p: 0, label: 'Choose left or right, then hold {interact}', draw: DRAW.pills },
     update(s, dt, g, inp) {
-      s.acc = clamp((s.acc || 0) + inp.lookX, -0.3, 0.3); let d = inp.mx > 0.4 ? 1 : inp.mx < -0.4 ? -1 : 0; if (!d && Math.abs(s.acc) > 0.15) { d = Math.sign(s.acc); s.acc = 0; }
+      s.acc = clamp(damp(s.acc || 0, 0, 2, dt) + inp.lookX, -0.4, 0.4); let d = inp.mx > 0.4 ? 1 : inp.mx < -0.4 ? -1 : 0; if (!d && s.t > 0.4 && Math.abs(s.acc) > 0.25) { d = Math.sign(s.acc); s.acc = 0; }
       if (d && d !== s.sel) { s.sel = d; s.p = 0; g.sfx('ui_move'); }
       if (pressed(inp) && !s.sel) g.sfx('ui_error');
       s.p = clamp(s.p + (s.sel && held(inp) ? dt / A.pillHoldSec * K(g) : -dt * 2), 0, 1);
@@ -213,4 +215,197 @@ export function pills(g, o = {}) {
     },
     bot(s, inp) { inp.mx = o.bot === 'blue' ? -1 : 1; inp.press('interact'); }, end() { g.input.release('interact'); },
   });
+}
+
+// Breathe in time: hold to draw breath while the ring grows, release as it shrinks.
+export function breathe(g, o = {}) {
+  const n = o.n || 2, per = A.breathSec;
+  return act(g, { kind: 'breathe', state: { p: 0, n, label: o.label || 'Hold {interact} to breathe in, release to breathe out', draw: DRAW.breathe, ring: 0 },
+    update(s, dt, g, inp) {
+      const ph = (s.t % per) / per, inhale = ph < 0.5; s.ring = inhale ? ph * 2 : 2 - ph * 2; s.inhale = inhale;
+      if (inhale !== s.was) { s.was = inhale; g.sfx('breath', { vol: 0.6, rate: inhale ? 1.1 : 0.85 }); }
+      s.good = held(inp) === inhale;
+      // Progress never stalls for long: an idle player still settles, only slower.
+      s.p = Math.min(1, s.p + dt / (per * n) * (s.good ? 1.15 : 0.3) * K(g));
+      o.onStep?.(s.p, s.ring, s.good);
+      if (s.p >= 1) { g.score(50); return true; }
+    },
+    bot(s, inp) { if (s.inhale) inp.press('interact'); else inp.release('interact'); }, end() { g.input.release('interact'); },
+  });
+}
+
+// A single deliberate press, drawn quietly at the edge of the frame.
+export function tap(g, label, o = {}) {
+  return act(g, { kind: 'tap', state: { label, draw: DRAW.tap },
+    update(s, dt, g, inp) { if (s.t > 0.25 && pressed(inp)) { g.sfx(o.sfx || 'click'); return true; } if (o.auto && s.t > o.auto) return true; },
+    bot(s, inp) { if (s.t > 0.5) inp.tap('interact'); } });
+}
+
+// Push the stick (or drag) in one direction to carry a gesture through. dir: [x, y]
+export function swipe(g, o) {
+  const [dx, dy] = o.dir || [0, 1];
+  return act(g, { kind: 'swipe', state: { v: 0, dx, dy, label: o.label, draw: DRAW.swipe },
+    update(s, dt, g, inp) {
+      const push = clamp(inp.mx * dx + inp.my * dy, 0, 1) + (held(inp) ? 0.7 : 0), drag = Math.max(0, lx(inp) * dx + ly(inp) * dy) * 3;
+      const k = dt / (o.sec || 1) * K(g);
+      s.v = clamp(s.v + (push > 0.1 || drag > 0 ? Math.min(1, push) * k + drag : -dt * (o.drain ?? 0.3)), 0, 1);
+      if (s.v > 0 && !s.snd) { s.snd = 1; g.sfx(o.sfx || 'cloth'); }
+      o.onStep?.(s.v, dt);
+      if (s.v >= 1) return true;
+    },
+    bot(s, inp) { inp.mx = dx; inp.my = dy; } });
+}
+
+// ---------------------------------------------------------------- mechanics added for agency
+const wrapA = a => Math.atan2(Math.sin(a), Math.cos(a));
+const aimAt = (eye, at) => { const d = [at[0] - eye[0], at[1] - eye[1], at[2] - eye[2]]; return [Math.atan2(d[0], d[2]), Math.atan2(d[1], Math.hypot(d[0], d[2]))]; };
+const pointOf = (g, t) => { if (typeof t === 'function') return t(); if (Array.isArray(t)) return t; const w = g.where(t); return w.actor ? bodyPoint(w.actor) : w.pos; };
+const eyeCam = (g, s, eye) => g.cam.drive(c => { const e = typeof eye === 'function' ? eye() : eye; c.pos = [...e]; c.look = [e[0] + Math.sin(s.yaw) * Math.cos(s.pitch) * 5, e[1] + Math.sin(s.pitch) * 5, e[2] + Math.cos(s.yaw) * Math.cos(s.pitch) * 5]; c.fov = s.fov; c.roll = s.roll || 0; c.aperture = s.soft ?? 0; c.focusOverride = s.focus; }, { blend: s.blend });
+
+// Listen through the character's own eyes. Lines play while the player looks where they like; resting on a
+// point of interest notices it. Never blocks: it ends when the lines do.
+// o: { eye, at (initial target), lines, spots:[{at, label, text, fn, r}], fov, limit, label, onLine(id, i), min }
+export async function attend(g, o) {
+  const ids = typeof o.lines === 'string' ? group(g, o.lines) : o.lines || [];
+  const E = () => (typeof o.eye === 'function' ? o.eye() : o.eye);
+  const [y0, p0] = aimAt(E(), pointOf(g, o.at));
+  const spots = (o.spots || []).map(s => ({ ...s, seen: false }));
+  const lim = Math.max(o.limit ?? 0.7, ...spots.map(s => Math.abs(wrapA(aimAt(E(), pointOf(g, s.at))[0] - y0)) + 0.15));
+  let done = false, said = 0;
+  g.bg(async () => { for (const id of ids) { if (typeof id === 'function') { await id(g); continue; } if (typeof id === 'number') { await hold(g, id); continue; } o.onLine?.(id, said++); await g.say(id, { gap: g.quick ? 0 : 0.2 }); } done = true; });
+  return act(g, { kind: 'attend', state: { yaw: y0, pitch: p0, fov: o.fov || 50, p: 0, found: 0, total: spots.length, label: o.label || (spots.length ? 'Look around while you listen' : ''), draw: DRAW.attend, note: '', noteT: -9, idle: 0, blend: o.blend },
+    init(s) { eyeCam(g, s, E); },
+    update(s, dt, g, inp) {
+      const mx = -inp.mx * 1.3 * dt - inp.lookX, my = inp.my * 0.9 * dt - inp.lookY;
+      s.idle = Math.abs(mx) + Math.abs(my) > 1e-4 ? 0 : s.idle + dt;
+      s.yaw = y0 + clamp(wrapA(s.yaw - y0 + mx), -lim, lim); s.pitch = clamp(s.pitch + my, Math.min(-0.45, p0 - 0.3), Math.max(0.4, p0 + 0.3));
+      // Left alone, the gaze drifts back to the speaker.
+      if (s.idle > 2.5) { const [y, p] = aimAt(E(), pointOf(g, o.at)); s.yaw += wrapA(y - s.yaw) * (1 - Math.exp(-1.2 * dt)); s.pitch = damp(s.pitch, p, 1.2, dt); }
+      const e = E(); let cur = null, best = 9;
+      for (const t of spots) { if (t.seen) continue; const [y, p] = aimAt(e, pointOf(g, t.at)); t.dir = -Math.sign(wrapA(y - s.yaw)); const d = Math.hypot(wrapA(y - s.yaw), p - s.pitch); if (d < (t.r || 0.15) && d < best) { best = d; cur = t; } }
+      if (cur !== s.cur) { s.cur = cur; s.p = 0; if (cur) g.sfx('ui_move', { vol: 0.5 }); }
+      s.on = cur?.label || ''; s.marks = spots.filter(t => !t.seen).map(t => pointOf(g, t.at));
+      const hit = pressed(inp);
+      if (cur) { s.p += dt / A.attendDwellSec * K(g); if (hit) s.p = 1; if (s.p >= 1) { cur.seen = true; s.found++; s.p = 0; s.note = cur.text || cur.label; s.noteT = s.t; g.sfx('ui_ok', { vol: 0.6 }); g.score(A.noticeScore, 'notice'); g.stats.secrets++; cur.fn?.(g); } }
+      else if (hit && g.line && g.line.t > 0.6 && !g.auto) g.endLine();
+      o.onStep?.(s, dt);
+      if (done && s.t >= q(g, o.min || 0)) return s.found || 'none';
+    },
+    bot(s, inp) { const t = spots.find(t => !t.seen); const [y, p] = aimAt(E(), pointOf(g, t && s.found < (o.autoSpots ?? 1) ? t.at : o.at)); inp.mx = clamp(-wrapA(y - s.yaw) * 4, -1, 1); inp.my = clamp((p - s.pitch) * 4, -1, 1); },
+    end() { g.cam.focusOverride = undefined; },
+  });
+}
+
+// Keep the gaze on a subject while distractions pull it away.
+// o: { eye, at, pulls:[points], label, sec, fov, onStep(p, on), onSlip }
+export function focus(g, o) {
+  const E = () => (typeof o.eye === 'function' ? o.eye() : o.eye), [y0, p0] = aimAt(E(), pointOf(g, o.at));
+  const r = (o.r || A.focusRadius) * diff(g, 1.5, 1, 0.85), pulls = (o.pulls || []).map(p => { const [y, q2] = aimAt(E(), pointOf(g, p)); const dy = wrapA(y - y0), dp = q2 - p0, l = Math.hypot(dy, dp) || 1; return [dy / l, dp / l]; });
+  return act(g, { kind: 'focus', state: { yaw: y0, pitch: p0, fov: o.fov || 40, p: 0, r, label: o.label, draw: DRAW.focus, ox: 0, oy: 0, k: 0, next: 0.6, px: 0, py: 0, slip: 0 },
+    init(s) { eyeCam(g, s, E); },
+    update(s, dt, g, inp) {
+      s.next -= dt;
+      if (s.next <= 0) { s.next = A.focusPullEverySec * (0.7 + g.rand() * 0.6); const a = g.rand() * 6.28; const d = pulls.length ? pulls[s.k++ % pulls.length] : [Math.cos(a), Math.sin(a) * 0.5]; s.px = d[0]; s.py = d[1]; s.kick = 1; if (o.pullSfx) sfx(g, o.pullSfx, { vol: 0.5 }); }
+      s.kick = Math.max(0, (s.kick || 0) - dt * 1.2);
+      const f = A.focusPull * diff(g, 0.6, 1, 1.25) * (0.35 + s.kick);
+      s.ox = clamp(s.ox + (s.px * f - inp.mx * A.focusControl) * dt - inp.lookX * 0.8, -0.6, 0.6); s.oy = clamp(s.oy + (s.py * f + inp.my * A.focusControl) * dt - inp.lookY * 0.8, -0.4, 0.4);
+      if (held(inp)) { s.ox = damp(s.ox, 0, 1.5, dt); s.oy = damp(s.oy, 0, 1.5, dt); }
+      const [y, p] = aimAt(E(), pointOf(g, o.at)); s.yaw = y + s.ox; s.pitch = p + s.oy;
+      s.on = Math.hypot(s.ox, s.oy) < r;
+      s.p = clamp(s.p + (s.on ? dt / (o.sec || 3.5) * K(g) : -dt * 0.04), 0, 1);
+      s.slip = s.on ? 0 : s.slip + dt; if (s.slip > 1.5 && !s.slipped) { s.slipped = 1; o.onSlip?.(); }
+      o.onStep?.(s.p, s.on, s);
+      if (s.p >= 1 || (o.max && s.t > o.max)) { g.sfx('success', { vol: 0.5 }); g.score(75); return true; }
+    },
+    bot(s, inp) { inp.mx = clamp(s.ox * 12, -1, 1); inp.my = clamp(-s.oy * 12, -1, 1); },
+  });
+}
+
+// Press as a sweeping marker crosses the window. Misses widen it. o: {label, n, win, speed, onHit(i, perfect), onMiss, onStep}
+export function timing(g, o) {
+  const n = o.n || 1, w0 = (o.win || A.timingWindow) * diff(g, 1.5, 1, 0.8);
+  return act(g, { kind: 'timing', state: { v: 0, c: 0.5, w: w0, hits: 0, n, label: o.label, color: o.color, draw: DRAW.timing, ph: 0, fb: '', fbT: -9 },
+    update(s, dt, g, inp) {
+      s.ph += dt * (o.speed || A.timingSweep) * (1 + s.hits * 0.12); s.v = 0.5 - 0.5 * Math.cos(s.ph * Math.PI);
+      o.onStep?.(s.hits / n, s);
+      if (s.t > 0.3 && pressed(inp)) {
+        const d = Math.abs(s.v - s.c);
+        if (d < s.w || g.quick) {
+          const perfect = d < s.w * 0.4; s.hits++; s.fb = perfect ? 'PERFECT' : 'GOOD'; s.fbT = s.t; g.score(perfect ? 60 : 30); if (perfect) g.stats.perfect++;
+          g.sfx(o.sfx || 'qte_hit', { rate: 1 + s.hits * 0.08 }); o.onHit?.(s.hits, perfect);
+          if (s.hits >= n) return true;
+          s.c = 0.3 + g.rand() * 0.4; s.w = w0;
+        } else { s.fb = 'MISS'; s.fbT = s.t; s.w = Math.min(0.4, s.w + 0.04); g.sfx('qte_miss', { vol: 0.6 }); o.onMiss?.(); }
+      }
+    },
+    bot(s, inp) { if (s.t > 0.5 && Math.abs(s.v - s.c) < s.w * 0.5) inp.tap('interact'); } });
+}
+
+// Fight against a hold: alternate left and right, tap, or hold. With `futile` it ends after `sec` whatever happens.
+// o: {label, need, sec, futile, onPush(side, v), onStep(v, k)}
+export function struggle(g, o) {
+  const need = Math.round((o.need || A.strugglePushes) * diff(g, 0.7, 1, 1.2)), sec = o.sec || 4;
+  return act(g, { kind: 'struggle', state: { v: 0, k: 0, side: 0, want: 1, label: o.label, futile: !!o.futile, color: o.color, draw: DRAW.struggle, acc: 0, held: 0, pushes: 0 },
+    update(s, dt, g, inp) {
+      s.acc = clamp(s.acc * Math.exp(-6 * dt) + inp.lookX, -1, 1);
+      const side = Math.abs(inp.mx) > 0.5 ? Math.sign(inp.mx) : Math.abs(s.acc) > 0.18 ? Math.sign(s.acc) : 0;
+      let push = 0;
+      if (side && side !== s.side) { s.side = side; s.acc = 0; push = side; }
+      if (pressed(inp)) push = s.want;
+      s.held = held(inp) ? s.held + dt : 0; if (s.held > 0.3) { s.held = 0.05; push = s.want; }
+      if (push) { s.want = -push; s.k = 1; s.dir = push; s.pushes++; s.v = Math.min(1, s.v + K(g) / need); sfx(g, o.sfx || 'cloth', { vol: 0.7 }); if (s.pushes % 3 === 1) sfx(g, 'grunt', { vol: 0.5 }); o.onPush?.(push, s.v); }
+      s.k = Math.max(0, s.k - dt * 4);
+      if (o.futile) { s.v = Math.max(0, s.v - dt * 0.5); s.clock = clamp(s.t / q(g, sec), 0, 1); o.onStep?.(s.clock, s.k, s); if (s.clock >= 1) { g.score(Math.min(100, s.pushes * 8)); return true; } return; }
+      if (!push) s.v = Math.max(0, s.v - dt * A.struggleDecay); o.onStep?.(s.v, s.k, s);
+      if (s.v >= 1 - 1e-6 || s.t > (o.max || 14)) { g.score(75); return true; }
+    },
+    bot(s, inp) { inp.mx = Math.floor(s.t * 7) % 2 ? 1 : -1; }, end() { g.input.release('interact'); } });
+}
+
+// Press in time with a pulse. o: {label, n, bpm, onBeat(hit, streak), onStep, max}
+export function rhythm(g, o) {
+  const per = 60 / (o.bpm || 100), n = o.n || 6, win = A.rhythmWindowSec * diff(g, 1.4, 1, 0.85);
+  return act(g, { kind: 'rhythm', state: { per, n, hits: 0, streak: 0, label: o.label, color: o.color, draw: DRAW.rhythm, last: -1, tick: -1, fb: '', fbT: -9 },
+    update(s, dt, g, inp) {
+      const b = s.t / per, i = Math.round(b), off = Math.abs(b - i) * per; s.b = b;
+      if (Math.floor(b) !== s.tick) { s.tick = Math.floor(b); if (o.tick) g.sfx(o.tick, { vol: 0.35 }); }
+      if (pressed(inp) && i > 0 && i !== s.last) {
+        if (off < win || g.quick) { s.last = i; s.hits++; s.streak++; s.fb = off < win * 0.4 ? 'PERFECT' : 'GOOD'; s.fbT = s.t; g.score(10 + s.streak * 5); g.sfx(o.sfx || 'qte_hit', { rate: 1 + Math.min(8, s.streak) * 0.05, vol: 0.6 }); o.onBeat?.(true, s.streak, s); }
+        else { s.streak = 0; s.fb = 'OFF BEAT'; s.fbT = s.t; o.onBeat?.(false, 0, s); }
+      }
+      o.onStep?.(s.hits / n, s);
+      if (s.hits >= n || s.t > (o.max || per * n * 2.5 + 3)) return true;
+    },
+    bot(s, inp) { const b = s.t / per, i = Math.round(b); if (i > 0 && i !== s.last && Math.abs(b - i) * per < 0.03) inp.tap('interact'); } });
+}
+
+// Project a world point through the simulation camera into cursor space (-1..1, y up) at 16:9.
+export function project(g, p, aspect = 16 / 9) {
+  const c = g.cam, f = norm(sub(c.look, c.pos)); let r = cross(f, [0, 1, 0]); r = norm(r); const u = cross(r, f), d = sub(p, c.pos), z = dot(d, f) || 1e-3, t = Math.tan(c.fov * Math.PI / 360);
+  return [dot(d, r) / (z * t * aspect), dot(d, u) / (z * t)];
+}
+// Steer a cursor over points in the frame and select them. spots: [{at (world) | xy, label, text, fn, r, key}]
+// o: {label, need, pick (resolve with the first key chosen), timeout, backdrop(c,w,h,s,g), onStep}
+export function spots(g, o) {
+  const list = o.spots.map((t, i) => ({ key: i, ...t, done: false }));
+  const need = o.pick ? 1 : o.need ?? list.length;
+  return act(g, { kind: 'spots', state: { cx: 0, cy: 0, list, found: 0, need, label: o.label, draw: DRAW.spots, back: o.backdrop, note: '', noteT: -9, aspect: 16 / 9, style: o.style, end: 0 },
+    update(s, dt, g, inp) {
+      const asp = s.aspect;
+      if ((inp.lookX || inp.lookY) && inp.device === 'keys' && !inp.mx && !inp.my && !g.auto) { s.cx = inp.ax; s.cy = inp.ay; }
+      else { s.cx = clamp(s.cx + (inp.mx * A.cursorSpeed * dt) / asp + inp.lookX * 1.5, -0.97, 0.97); s.cy = clamp(s.cy + inp.my * A.cursorSpeed * dt - inp.lookY * 1.5, -0.95, 0.95); }
+      let cur = null, best = 9;
+      for (const t of list) { if (t.at) t.xy = project(g, pointOf(g, t.at), asp); if (t.done) continue; const d = Math.hypot((t.xy[0] - s.cx) * asp, t.xy[1] - s.cy); if (d < (t.r || 0.16) && d < best) { best = d; cur = t; } }
+      if (cur !== s.cur) { s.cur = cur; s.dwell = 0; if (cur) { g.sfx('ui_move', { vol: 0.5 }); o.onHover?.(cur); } }
+      o.onStep?.(s, dt);
+      if (s.end) return s.t > s.end ? s.result : undefined;
+      s.dwell = (s.dwell || 0) + dt;
+      if (cur && s.t > 0.25 && (pressed(inp) || (o.dwell && s.dwell > o.dwell / K(g)))) {
+        cur.done = true; s.found++; s.cur = null; g.sfx(o.sfx || 'ui_ok'); g.score(A.noticeScore / 2 | 0, 'notice'); cur.fn?.(g, cur);
+        if (cur.text) { s.note = cur.text; s.noteT = s.t; }
+        if (s.found >= need) { s.result = o.pick ? cur.key : s.found; if (!cur.text || o.pick) return s.result; s.end = s.t + q(g, 1.4); }
+      }
+      if (o.timeout && s.t > o.timeout * (g.quick ? 0.1 : 1)) return o.pick ? list[0].key : s.found || 'none';
+    },
+    bot(s, inp) { const t = (o.bot !== undefined && list.find(t => t.key === o.bot)) || list.find(t => !t.done); if (!t?.xy || s.end) return; const dx = t.xy[0] - s.cx, dy = t.xy[1] - s.cy; inp.mx = clamp(dx * 6, -1, 1); inp.my = clamp(dy * 6, -1, 1); if (s.cur === t && s.t > 0.6) inp.tap('interact'); } });
 }

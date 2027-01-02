@@ -12,7 +12,7 @@ export const A = {
   // Pursuers
   chaserGapM: 14, chaserCatchM: 2.2, chaserSpeedMps: 8.0, chaserBand: 0.25,
   chaserGraceSec: 1.5, shotEverySec: 2.4, shotTelegraphSec: 0.6, shotDamage: 12, mercySec: 1,
-  fireBackEverySec: 0.5, suppressSec: 1.5, suppressMul: 0.6,
+  evadeCooldownSec: 0.9, fireBackEverySec: 0.5, suppressSec: 1.5, suppressMul: 0.6,
   // Truck race
   truckSpeedMps: 13, truckStartM: 95, truckHoldM: 14, raceSpeedMps: 7.6,
   // Stealth
@@ -22,7 +22,7 @@ export const A = {
   // Ledge
   ledgeSpeedMps: 0.9, ledgeLengthM: 7, swayPerSec: 0.55, swayControl: 1.9, gustEverySec: 3.2, gustWarnSec: 0.9, gustPush: 1.1, gripDrainPerSec: 0.35, gripFillPerSec: 0.2, ledgeGiveUpSec: 40,
   // Trace
-  traceDigits: 10, traceLockSec: 0.55, traceBand: 0.16, traceDrift: 0.5, traceCursor: 1.5,
+  traceDigits: 10, traceLockSec: 1.1, traceBand: 0.16, traceDrift: 0.5, traceCursor: 1.5,
   // Extraction
   huntRadius: 0.16, huntFillPerSec: 0.16, huntDrainPerSec: 0.08, huntSpeed: 0.9, huntCursor: 1.7, shockWindow: 0.14, shockSweep: 0.9,
   // Signal lock
@@ -30,8 +30,13 @@ export const A = {
   // Climb
   climbStepM: 0.9, climbAutoMps: 0.6,
   // Misc
-  pillHoldSec: 0.9, keysIdleSec: 1.6, keysTailSec: 0.9, sealSec: 5, lookHintSec: 4,
+  pillHoldSec: 0.9, breathSec: 3.2, keysIdleSec: 1.6, keysTailSec: 0.9, sealSec: 5, lookHintSec: 4,
   cursorSpeed: 1.6, repeatDelaySec: 0.25, repeatEverySec: 0.12,
   indoorCamDistM: 2.5, indoorCamShoulderM: 0.4,
-  hitStopSec: 0.09, secretScore: 100,
+  hitStopSec: 0.09,
+  // Agency
+  attendDwellSec: 0.6, noticeScore: 40, focusRadius: 0.1, focusPull: 0.32, focusPullEverySec: 1.3, focusControl: 0.9,
+  timingWindow: 0.13, timingSweep: 1.1, strugglePushes: 10, struggleDecay: 0.12, rhythmWindowSec: 0.16,
+  // Camera
+  shotPush: 0.06, dofScale: 14, rigSettleSec: 0.25, rigFollowK: 6, rigMaxFixM: 1.2, secretScore: 100,
 };

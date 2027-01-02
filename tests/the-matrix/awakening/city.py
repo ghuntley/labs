@@ -7,8 +7,8 @@ SHOPS = ['liquor', 'pawn', 'rooms', 'deli', 'laundry', 'noparking']
 
 
 def cm():
-    return dict(stone=L('concrete', 'stone', tint='#a39c8c'), dstone=L('concrete_dark'), brick=L('brick'), dbrick=L('brick_dark'), pbrick=L('brick_painted'),
-                iron=L('metal_dark'), win=M('win_dark', '#0c1012', 0.15, 0.5), lit=M('scr_windows', emit='tex', k=1.4, tex=tex('windows')), shop=M('scr_shops', emit='tex', k=1.1, tex=tex('shops')), walk=L('pavement'), road=L('asphalt'), kerb=L('concrete'))
+    return dict(stone=L('concrete', 'stone', tint='#a39c8c'), dstone=L('concrete_dark'), brick=L('brick'), dbrick=L('brick_dark'), pbrick=L('brick_painted'), brick2=L('brick', 'b2', tint='#6e5a48'), stone2=L('concrete', 'stone3', tint='#7c7f78'),
+                iron=L('metal_dark'), win=M('win_dark', '#141a1c', 0.12, 0.7), lit=M('scr_windows', emit='tex', k=1.2, tex=tex('windows')), shop=M('scr_shops', emit='tex', k=1.1, tex=tex('shops')), walk=L('pavement'), road=L('asphalt'), kerb=L('concrete'))
 
 
 def window(b, C, x, y, z, w, h, lit=0.2):
@@ -26,30 +26,66 @@ def band(b, mat, w, y, d=0.12, h=0.2):
     b.bx(mat, 0, y, 0, w, y + h, d)
 
 
-def facade(b, C, w, floors, mat=None, fh=3.4, base=4.2, bay=3.0, lit=0.2, detail=1, shops=True, depth=12, fire=False, trim=None, signs=0.45):
+def skin(b, mat, w, y0, y1, holes, d=0.18):
+    """A masonry skin standing `d` proud of z=0 with openings cut through it, so windows sit in real reveals.
+    holes: rows of (sill, top, [(x0, x1), ...])."""
+    y = y0
+    def face(a, c, lo, hi):
+        if c - a > 1e-3 and hi - lo > 1e-3: b.quad(mat, (a, lo, d), (c, lo, d), (c, hi, d), (a, hi, d))
+    for lo, hi, cols in holes:
+        face(0, w, y, lo); x = 0
+        for a, c in cols:
+            face(x, a, lo, hi); x = c
+            b.quad(mat, (a, lo, d), (a, lo, 0), (a, hi, 0), (a, hi, d)); b.quad(mat, (c, lo, 0), (c, lo, d), (c, hi, d), (c, hi, 0))
+            b.quad(mat, (a, hi, 0), (c, hi, 0), (c, hi, d), (a, hi, d)); b.quad(mat, (a, lo, d), (c, lo, d), (c, lo, 0), (a, lo, 0))
+        face(x, w, lo, hi); y = hi
+    face(0, w, y, y1)
+    b.quad(mat, (0, y0, 0), (0, y0, d), (0, y1, d), (0, y1, 0)); b.quad(mat, (w, y0, d), (w, y0, 0), (w, y1, 0), (w, y1, d))
+
+
+def facade(b, C, w, floors, mat=None, fh=3.4, base=4.2, bay=3.0, lit=0.2, detail=1, shops=True, depth=12, fire=False, trim=None, signs=0.45, style=None):
     """Masonry block occupying x 0..w, z -depth..0."""
-    mat = mat or b.r.choice([C['brick'], C['dbrick'], C['stone'], C['pbrick']]); trim = trim or C['stone']
+    mat = mat or b.r.choice([C['brick'], C['dbrick'], C['stone'], C['pbrick'], C['brick2'], C['stone2']]); trim = trim or C['stone']
+    style = b.r.randrange(3) if style is None else style
     H = base + floors * fh
-    b.bx(mat, 0, 0, -depth, w, H, 0, skip='y')
     n = max(1, int(w / bay)); bw = w / n
-    for f in range(floors):
-        y = base + f * fh + 0.9
-        for i in range(n):
-            x = bw * (i + 0.5); ww, wh = min(1.4, bw * 0.5), fh * 0.52
-            window(b, C, x, y + wh / 2, 0.02, ww, wh, lit)
-            if detail:
-                b.bx(trim, x - ww / 2 - 0.1, y - 0.12, 0, x + ww / 2 + 0.1, y, 0.14, skip='z')
-                b.bx(trim, x - ww / 2 - 0.1, y + wh, 0, x + ww / 2 + 0.1, y + wh + 0.22, 0.08, skip='zY')
-                b.panel(C['iron'], x, y + wh / 2, 0.04, ww, 0.05, None)
-                if detail > 1: b.panel(C['iron'], x, y + wh / 2, 0.04, 0.05, wh, None)
-                if detail > 1:
-                    for s in (-1, 1): b.box(trim, x + s * (ww / 2 + 0.05), y + wh / 2, 0.05, 0.1, wh, 0.1)
-                    if b.rnd() < 0.08: b.box(L('metal_brushed'), x, y + 0.2, 0.25, 0.7, 0.4, 0.5)
-        if detail and f % 3 == 2: band(b, trim, w, base + (f + 1) * fh - 0.1)
-    cornice(b, trim, w, H - 0.6, 1.2, bool(detail)); band(b, trim, w, base - 0.1, 0.2, 0.3)
-    b.bx(mat, 0, H, -0.3, w, H + 0.8, 0)
-    if detail > 1:
-        for x in (0.25, w - 0.25): b.bx(trim, x - 0.25, base, 0, x + 0.25, H - 0.6, 0.12)
+    ww, wh = min(1.5, bw * (0.42, 0.55, 0.62)[style]), fh * (0.55, 0.52, 0.48)[style]
+    if detail:
+        D = 0.2
+        b.bx(mat, 0, 0, -depth, w, H, 0, skip='yZ'); b.quad(mat, (0, 0, 0), (w, 0, 0), (w, base, 0), (0, base, 0))
+        cols = [(bw * (i + 0.5) - ww / 2, bw * (i + 0.5) + ww / 2) for i in range(n)]
+        skin(b, mat, w, base, H, [(base + f * fh + 0.9, base + f * fh + 0.9 + wh, cols) for f in range(floors)], D)
+        with b.at(0, 0, D):
+            for f in range(floors):
+                y = base + f * fh + 0.9
+                for i in range(n):
+                    x = bw * (i + 0.5)
+                    window(b, C, x, y + wh / 2, -D + 0.02, ww, wh, lit)
+                    b.bx(trim, x - ww / 2 - 0.1, y - 0.12, -D, x + ww / 2 + 0.1, y + 0.02, 0.12, skip='z')
+                    b.panel(C['iron'], x, y + wh / 2, -D + 0.05, ww, 0.06, None)
+                    if style or detail > 1: b.panel(C['iron'], x, y + wh / 2, -D + 0.05, 0.05, wh, None)
+                    if style == 0:
+                        b.bx(trim, x - ww / 2 - 0.12, y + wh, 0, x + ww / 2 + 0.12, y + wh + 0.25, 0.06, skip='z')
+                        if detail > 1 or f == floors - 1: b.bx(trim, x - 0.14, y + wh - 0.05, 0, x + 0.14, y + wh + 0.35, 0.1, skip='z')
+                    elif style == 1 and detail > 1:
+                        for s in (-1, 1): b.bx(trim, x + s * (ww / 2 + 0.06) - 0.06, y, 0, x + s * (ww / 2 + 0.06) + 0.06, y + wh + 0.1, 0.05, skip='z')
+                        b.bx(trim, x - ww / 2 - 0.2, y + wh, 0, x + ww / 2 + 0.2, y + wh + 0.14, 0.14, skip='z')
+                    if b.rnd() < (0.1 if detail > 1 else 0.05): b.box(L('metal_brushed'), x + 0.1, y + 0.22, 0.1, 0.7, 0.42, 0.6)
+                if style == 2: band(b, trim, w, y - 0.3, 0.06, 0.16)
+                elif f % 3 == 2: band(b, trim, w, base + (f + 1) * fh - 0.1)
+            if style == 1:
+                for i in range(n + 1): b.bx(mat, max(0, i * bw - 0.3), base, 0, min(w, i * bw + 0.3), H - 0.6, 0.16, skip='z')
+            elif detail > 1:
+                for x in (0.25, w - 0.25): b.bx(trim, x - 0.25, base, 0, x + 0.25, H - 0.6, 0.12)
+            cornice(b, trim, w, H - 0.6, 1.2, True)
+        band(b, trim, w, base - 0.15, 0.35, 0.35)
+    else:
+        b.bx(mat, 0, 0, -depth, w, H, 0, skip='y')
+        for f in range(floors):
+            y = base + f * fh + 0.9
+            for i in range(n): window(b, C, bw * (i + 0.5), y + wh / 2, 0.02, ww, wh, lit)
+        cornice(b, trim, w, H - 0.6, 1.2, False); band(b, trim, w, base - 0.1, 0.2, 0.3)
+    b.bx(mat, 0, H, -0.3, w, H + 0.8, 0.2 if detail else 0)
     if shops:
         ns = max(1, int(w / 6)); sw = w / ns
         for i in range(ns):

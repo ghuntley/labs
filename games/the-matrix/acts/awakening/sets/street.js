@@ -10,25 +10,25 @@ const shell = [
 const night = {
   cruiser1: car(-6.5, 4.4, E + 0.2, { data: { type: 'police' } }), cruiser2: car(11, 3.6, W - 0.3, { data: { type: 'police' } }),
   cruiser3: car(-20, -3.5, E, { data: { type: 'police' } }), cruiser4: car(22, -2, W + 0.4, { data: { type: 'police' } }),
-  sedan1: car(-1.5, 0.2, E, { data: { type: 'sedan' } }), sedan2: car(-8.5, -0.6, E, { data: { type: 'sedan' } }),
+  sedan1: car(1.5, 0.2, E, { data: { type: 'sedan' } }), sedan2: car(-6.5, -0.6, E, { data: { type: 'sedan' } }),
 };
 export default {
   id: 'awk-street', look: 'matrix-night', ambience: 'city_night', floor: 0, floorMat: 'concrete', bounds: [-60, -2, -14, 60, 60, 14],
   colliders: shell,
-  anchors: { start: [-1.5, 0, 1.8, S], smith: [0.2, 0, 6.6, -1.9], brown: [1.0, 0, 5.6, -1.8], jones: [1.3, 0, 7.5, -2.0], lt: [-1.9, 0, 7.3, 1.25],
-    exit1: [-1.2, 0, 1.7, S], exit2: [-2.2, 0, -1.3, S], exit3: [-7.5, 0, 0.9, E],
-    lobby: [0, 0, 9.3, S], cop1: [-4.2, 0, 8.4, 1.4], cop2: [4.2, 0, 8.8, -2.6], cop3: [6, 0, 6.4, -1.8], cop4: [-3.6, 0, 6.3, 1.3], cop5: [14, 0, 6.5, W] },
+  anchors: { start: [1.8, 0, 1.8, S], smith: [1.9, 0, 8.1, -2.36], brown: [3.0, 0, 7.6, -2.2], jones: [1.7, 0, 9.1, -2.6], lt: [0.4, 0, 6.6, 0.785],
+    exit1: [1.8, 0, 1.7, S], exit2: [4.6, 0, 0.6, S], exit3: [-5.5, 0, 0.9, E],
+    lobby: [0, 0, 9.3, S], radio: [-4.5, 0, 6.4, N], cop1: [-3.0, 0, 6.6, 1.4], cop2: [5.6, 0, 9.2, -2.2], cop3: [-2.2, 0, 3.0, 0.6], cop4: [-1.6, 0, 5.9, 1.2], cop5: [14, 0, 6.5, W] },
   props: night,
-  env: { interior: false, sky: 'night', wet: 0.6, fog: 0.012 },
+  env: { interior: false, sky: 'night', wet: 0.6, fog: 0.008, vol: { density: 0.005, lights: 0.6 }, windows: 0.15 },
   layout: { road: 6, facade: 10, len: 70, sign: [5, 9, 8.6], neon: [-3.4, 3.3, 9.8] },
   variants: {
-    day: { look: 'matrix-day', ambience: 'city_day', env: { sky: 'overcast', wet: 0.1, fog: 0.006 },
+    day: { look: 'matrix-day', ambience: 'city_day', env: { sky: 'overcast', wet: 0.1, fog: 0.004, vol: false, windows: 0.05 },
       anchors: { start: [-12, 0, -1.5, E], bike: [-12, 0, -1.5, E], lobby: [0, 0, 9.3, N], curb: [1, 0, 6.6, N], cardoor: [1.2, 0, 5.9, N] },
       props: { cruiser1: car(10, 4.6, W, { data: { type: 'police' } }), cruiser2: null, cruiser3: null, cruiser4: null,
         sedan1: car(1, 4.6, W, { data: { type: 'sedan' } }), sedan2: car(-24, 3, E, { data: { type: 'taxi' } }),
         bus: { kind: 'bus', pos: [26, 0, -3.5], yaw: W, size: [2.5, 3.2, 11], mat: 'metal', solid: true },
         bike: { kind: 'bike', pos: [-12, 0, -1.5], yaw: E, size: [0.7, 1.1, 2.1], mat: 'metal' } } },
-    lafayette: { look: 'matrix-rain', ambience: 'rain', emitters: [{ fx: 'rain' }], env: { sky: 'night', wet: 1, fog: 0.015 },
+    lafayette: { look: 'matrix-rain', ambience: 'rain', emitters: [{ fx: 'rain' }], env: { sky: 'rain', wet: 1, fog: { density: 0.007, color: '#14262a' }, vol: { density: 0.006, lights: 0.5 }, autoExposure: [-0.5, 1.2] },
       props: { cruiser1: null, cruiser2: null, cruiser3: null, cruiser4: null, sedan1: car(0, 4.6, E, { data: { type: 'lincoln' } }), sedan2: null } },
   },
 };

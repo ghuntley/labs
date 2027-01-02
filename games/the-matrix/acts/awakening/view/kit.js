@@ -58,12 +58,18 @@ export function halo(color, size, opacity = 0.6, pos) {
 export function pool(color, w, h, opacity, pos, rot = [-Math.PI / 2, 0, 0]) {
   const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), additive(color, glowTex(), opacity)); m.position.fromArray(pos); m.rotation.set(...rot); m.renderOrder = 2; return m;
 }
-// Fake volumetric cone from the origin along +Z.
-const beamVS = `varying float vA; varying vec3 vN; varying vec3 vV; void main(){ vA=uv.y; vec4 mv=modelViewMatrix*vec4(position,1.); vN=normalize(normalMatrix*normal); vV=normalize(-mv.xyz); gl_Position=projectionMatrix*mv; }`;
-const beamFS = `uniform vec3 color; uniform float opacity; varying float vA; varying vec3 vN; varying vec3 vV; void main(){ float f=clamp(abs(dot(normalize(vN),normalize(vV))),0.,1.); float v=clamp(vA,0.,1.); float a=f*f*pow(v,1.6)*smoothstep(1.,.93,v); gl_FragColor=vec4(color*a*opacity,1.); }`;
+// Volumetric-looking cone from the origin along +Z. Soft edges, drifting noise, fades when the lens is inside it.
+const beamVS = `varying float vA; varying vec3 vN; varying vec3 vV; varying vec3 vW; void main(){ vA=uv.y; vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; vec4 mv=viewMatrix*w; vN=normalize(normalMatrix*normal); vV=-mv.xyz; gl_Position=projectionMatrix*mv; }`;
+const beamFS = `uniform vec3 color; uniform float opacity; uniform float time; varying float vA; varying vec3 vN; varying vec3 vV; varying vec3 vW;
+  float h(vec3 p){ p=fract(p*.3183+.1); p*=17.; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
+  float n(vec3 x){ vec3 i=floor(x), f=fract(x); f=f*f*(3.-2.*f); return mix(mix(mix(h(i),h(i+vec3(1,0,0)),f.x),mix(h(i+vec3(0,1,0)),h(i+vec3(1,1,0)),f.x),f.y),mix(mix(h(i+vec3(0,0,1)),h(i+vec3(1,0,1)),f.x),mix(h(i+vec3(0,1,1)),h(i+vec3(1,1,1)),f.x),f.y),f.z); }
+  void main(){ float d=length(vV); float f=clamp(abs(dot(normalize(vN),vV/max(d,1e-4))),0.,1.); float v=clamp(vA,0.,1.);
+    float nz=.65+.7*n(vW*1.7+vec3(time*.15,time*.05,0.));
+    float a=f*f*f*pow(v,1.8)*smoothstep(1.,.96,v)*smoothstep(.3,2.5,d)*nz; gl_FragColor=vec4(color*a*opacity*.5,1.); }`;
 export function beam(color, len, r0, r1, opacity = 0.3) {
-  const g = new THREE.CylinderGeometry(r0, r1, len, 20, 1, true); g.translate(0, -len / 2, 0); g.rotateX(-Math.PI / 2);
-  const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: { color: { value: new THREE.Color(color) }, opacity: { value: opacity } }, vertexShader: beamVS, fragmentShader: beamFS, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+  const g = new THREE.CylinderGeometry(r0, r1, len, 24, 4, true); g.translate(0, -len / 2, 0); g.rotateX(-Math.PI / 2);
+  const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: { color: { value: new THREE.Color(color) }, opacity: { value: opacity }, time: { value: 0 } }, vertexShader: beamVS, fragmentShader: beamFS, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+  m.onBeforeRender = () => { m.material.uniforms.time.value = (performance.now() / 1000) % 1000; };
   m.renderOrder = 3; m.userData.noAO = true; return m;
 }
 export function aimBeam(m, from, to) { m.position.fromArray(from); m.lookAt(to[0], to[1], to[2]); return m; }
@@ -181,4 +187,53 @@ export function scatter(tpl, list, parent) {
     im.castShadow = o.castShadow; im.receiveShadow = true; im.computeBoundingSphere(); parent.add(im); out.push(im);
   });
   return out;
+}
+
+// ---------------------------------------------------------------- helpers for the full renderer
+// Multiplier that makes an unlit colour read the same whatever exposure the set settled on.
+export const gain = R => (R.fxLight?.sceneExposure ? 1 / R.fxLight.sceneExposure : 1);
+// Light intensity that gives a normally exposed surface `d` metres away.
+export const lux = (R, k = 1, d = 2) => k * 2.2 * d * d * gain(R);
+export const full = R => !!R.fxAddLight && !!R.setEnv;
+
+// A volumetric shaft or cone. Returns {set(k), aim(from, to), remove()}.
+export function shaft(ctx, d) {
+  const { R, root } = ctx, base = d.intensity ?? 1;
+  if (full(R) && ctx.q.detail > 0) {
+    const v = R.addVolume({ type: 'shaft', ...d });
+    return { v, set(k) { v.intensity = base * k; }, aim(a, b) { v.set({ pos: a, target: b }); }, remove() { v.remove(); } };
+  }
+  const len = d.length || Math.hypot(d.target[0] - d.pos[0], d.target[1] - d.pos[1], d.target[2] - d.pos[2]);
+  const r = d.radius ?? (d.size ? d.size[0] / 2 : 1), m = aimBeam(beam(d.color ?? 0xffffff, len, r * 0.8, r, 0.15 * base), d.pos, d.target); root.add(m);
+  return { v: m, set(k) { m.material.uniforms.opacity.value = 0.15 * base * k; m.visible = k > 0.01; }, aim(a, b) { aimBeam(m, a, b); }, remove() { m.removeFromParent(); } };
+}
+// Local fog. Falls back to drifting cards.
+export function mist(ctx, box, o = {}) {
+  if (full(ctx.R)) { if (ctx.q.detail === 0) return { set() {} }; const v = ctx.R.addVolume({ type: 'fog', box, density: 0.06, ...o }); const b = o.intensity ?? 1; return { v, set(k) { v.intensity = b * k; } }; }
+  const h = haze(ctx.q.detail ? 8 : 0, box, o.color ?? 0x808080, 0.25, Math.min(8, box[4] - box[1])); ctx.root.add(h); return { set(k) { h.visible = k > 0.05; } };
+}
+
+// Many small glows in one draw call. list: [[x, y, z, size, color, k]]
+export function glows(list, o = {}) {
+  const n = list.length, pos = new Float32Array(n * 12), uv = new Float32Array(n * 8), col = new Float32Array(n * 16), idx = [], c = new THREE.Color();
+  list.forEach(([x, y, z, s, color, k = 1], i) => {
+    c.set(color).multiplyScalar(k);
+    for (let j = 0; j < 4; j++) { pos.set([x, y, z], i * 12 + j * 3); uv.set([j & 1, j >> 1], i * 8 + j * 2); col.set([c.r, c.g, c.b, s], i * 16 + j * 4); }
+    idx.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4 + 2, i * 4 + 1, i * 4 + 3);
+  });
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setAttribute('col', new THREE.BufferAttribute(col, 4)); g.setIndex(idx);
+  const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: { k: { value: o.k ?? 1 }, t: { value: 0 }, tw: { value: o.twinkle || 0 }, fogK: { value: o.fog || 0 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    vertexShader: `attribute vec4 col; uniform float t, tw, fogK; varying vec2 v; varying vec3 c; void main(){ v=uv*2.-1.; vec4 mv=modelViewMatrix*vec4(position,1.); float d=max(-mv.z,.01);
+      float s=max(col.a, d*.0025); c=col.rgb*(col.a/s)*exp(-d*fogK)*(1.-tw*(.5+.5*sin(t*(1.+fract(position.x*.37)*2.)+position.z))); mv.xy+=v*s; mv.z+=min(s*.5,d*.5); gl_Position=projectionMatrix*mv; }`,
+    fragmentShader: `uniform float k; varying vec2 v; varying vec3 c; void main(){ float r=dot(v,v); float a=max(0.,exp(-r*5.)-.0067)*(.6+2.*exp(-r*40.)); gl_FragColor=vec4(c*a*k,1.); }` }));
+  m.frustumCulled = false; m.renderOrder = 5; m.userData.noAO = m.userData.noGI = true; return m;
+}
+
+// Lens flare for a bright source: core, halo and a horizontal streak. Strength follows how directly it faces the lens.
+export function flare(color, size = 1) {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: { c: { value: new THREE.Color(color) }, k: { value: 1 }, s: { value: size } }, transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending,
+    vertexShader: `uniform float s; varying vec2 v; void main(){ v=position.xy; vec4 mv=modelViewMatrix*vec4(0.,0.,0.,1.); mv.xy+=position.xy*vec2(s*2.2,s); gl_Position=projectionMatrix*mv; }`,
+    fragmentShader: `uniform vec3 c; uniform float k; varying vec2 v; void main(){ vec2 p=v*vec2(2.2,1.); float r=length(p); float core=exp(-r*r*160.)*6.; float halo=exp(-r*6.)*.45*max(0.,1.-r); float st=exp(-abs(p.y)*30.)*pow(max(0.,1.-abs(v.x)*1.6),2.)*.18;
+      gl_FragColor=vec4((c*(halo+st)+mix(c,vec3(1.),.7)*core)*k,1.); }` }));
+  m.frustumCulled = false; m.renderOrder = 30; m.userData.noAO = m.userData.noGI = true; return m;
 }

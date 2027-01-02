@@ -2,6 +2,7 @@
 // gaps, vaults and leaps behave the same whatever the combat controller does.
 import { A, clamp, damp, lerp, dist2, mix3, yawTo, wrap, dampAngle, diff, sfx, fire } from './lib.js';
 import { DRAW } from './hud.js';
+import { painter } from './play.js';
 
 const GRAV = 2 * A.jumpHeightM / A.jumpApexSec ** 2, V0 = 2 * A.jumpHeightM / A.jumpApexSec;
 
@@ -56,7 +57,7 @@ export class Runner {
         this.move = null; this.grounded = true; this.vy = 0; a.pos = [...m.to]; this.safe = [...m.to];
         const sp = (this.o.speed || A.runSpeedMps) + this.boost; this.vx = Math.sin(a.yaw) * sp; this.vz = Math.cos(a.yaw) * sp;
         if (m.kind === 'leap') { this.leaps++; a.stopAnim(); a.anim(m.arc > 1.4 ? 'roll' : 'land', { dur: 0.45 }); g.sfx(m.arc > 1.4 ? 'roll' : 'land'); g.fx('land_dust', { pos: [...a.pos] }); g.shake(0.15); this.o.onLand?.(m); }
-        else this.vaults++;
+        else { this.vaults++; g.score(15, 'vault'); this.o.onVault?.(m); }
       }
       return;
     }
@@ -119,7 +120,7 @@ export function pursue(g, a, R, s, off = 0, speed = 6) {
 
 // Run a route to its end. o: {route, chasers:[{a, off, lag, max}], text, onTick, shooters}
 export function chase(g, a, o) {
-  const R = route(o.route), run = new Runner(g, a, { speed: o.speed, leaps: o.leaps, onLeap: m => { if (m.perfect) g.toast('Perfect leap', 1); o.onLeap?.(m); }, onLand: o.onLand,
+  const R = route(o.route), run = new Runner(g, a, { speed: o.speed, leaps: o.leaps, onVault: o.onVault, onLeap: m => { if (m.perfect) g.toast('Perfect leap', 1); o.onLeap?.(m); }, onLand: o.onLand,
     onFall: r => { const s = Math.max(0, R.project(r.safe) - 6); let p = R.at(s).pos; for (let k = 0; k < 40; k++) { const q = R.at(Math.max(0, s - k)).pos, gr = g.world.ground(q[0], q[1] + 2, q[2]); if (gr && gr.y > q[1] - 2.5) { p = [q[0], gr.y, q[2]]; break; } } r.reset([...p, R.at(s).yaw]); g.post.fade = 0.8; g.fadeIn(0.4); g.toast('Back on the roof. Jump at the edge to leap.'); st.cs = Math.min(st.cs, s - 10); } });
   const st = { cs: -4, shotT: 3, aim: 0, mercy: 0, hp: 100, shots: 0, back: 0, pinned: 0 };
   const end = o.route[o.route.length - 1];
@@ -128,12 +129,12 @@ export function chase(g, a, o) {
   let idle = 0;
   g.cam.assist = (c, _, dt) => { idle = g.input.lookX ? 0 : idle + dt; if (idle > 0.8 && run.speed > 2) c.yaw = dampAngle(c.yaw, R.at(R.project(a.pos) + 4).yaw, A.chaseCamK * 0.6, dt); c.baseFov = A.chaseCamFov + A.chaseFovGain * clamp((run.speed - 5) / 6, 0, 1); };
   const k = diff(g, 0.8, 1, 1.08);
-  return g.activity({ kind: 'chase', control: 'run', touch: o.fireBack ? ['jump', 'sprint', 'attack'] : ['jump', 'sprint'], state: { draw: DRAW.chase, danger: 0, aim: 0, gapLabel: o.gapLabel || 'Lead' },
+  return g.activity({ kind: 'chase', control: 'run', touch: o.fireBack ? ['jump', 'sprint', 'attack', 'dodge'] : ['jump', 'sprint'], state: { draw: painter(DRAW.chase), danger: 0, aim: 0, gapLabel: o.gapLabel || 'Lead' },
     update(s, dt, g, inp) {
       const mv = g.moveVec(); run.step(dt, mv[0], mv[2], inp.consume("jump"), inp.down.sprint || o.autoSprint);
       if (g.quick) for (let i = 0; i < 3 && dist2(a.pos, end) > 4; i++) run.step(dt, mv[0], mv[2], !!run.leap && run.leap.edge < 0.8, true);
       const ps = R.project(a.pos); s.prog = ps / R.len;
-      s.prompt = run.leap && run.grounded ? (run.leap.edge <= A.leapPerfectM ? 'LEAP!' : 'Leap') : ''; s.perfect = !!run.leap && run.leap.edge <= A.leapPerfectM;
+      s.prompt = run.leap && run.grounded ? (run.leap.edge <= A.leapPerfectM ? 'LEAP!' : '{jump}  Leap') : st.aim > 0.2 && o.fireBack && st.shots < 3 ? '{attack} Fire back   {dodge} Evade' : ''; s.perfect = !!run.leap && run.leap.edge <= A.leapPerfectM;
       if (o.chasers) {
         const gap = ps - st.cs, band = clamp((gap - A.chaserGapM) / A.chaserGapM, -1, 1) * A.chaserBand * 2;
         let v = s.t < A.chaserGraceSec ? 2 : A.chaserSpeedMps * k * (1 + band); if (ps > R.len - 15) v *= 0.9;
@@ -143,6 +144,12 @@ export function chase(g, a, o) {
         if (o.fireBack && inp.consume('attack') && st.back <= 0) {
           st.back = A.fireBackEverySec; const c = o.chasers[0].a;
           if (c.visible && !run.move) { fire(g, a, c.at(0, 1.3, 0)); if (st.pinned <= 0) { g.score(25, 'suppress'); o.onFireBack?.(); } st.pinned = A.suppressSec; if (st.aim) { st.aim = 0; st.shotT = A.shotEverySec; } }
+        }
+        // A well-timed evasion slips the incoming shot.
+        st.evade = (st.evade || 0) - dt;
+        if (inp.consume('dodge') && st.evade <= 0 && run.grounded && !run.move) {
+          st.evade = A.evadeCooldownSec; a.anim(g.rand() < 0.5 ? 'dodge_l' : 'dodge_r', { dur: 0.4, upper: true }); sfx(g, 'whoosh');
+          if (st.aim > 0) { st.mercy = A.mercySec; g.score(50, 'evade'); g.toast('Evaded', 0.8); }
         }
         if (st.pinned > 0) v *= A.suppressMul;
         st.cs += v * dt;
@@ -166,7 +173,7 @@ export function chase(g, a, o) {
         if (gap < A.chaserCatchM) return g.fail(o.failText || 'The Agent caught you. Keep running.');
       }
       const r = o.onTick?.(s, dt, run, st); if (r) return r;
-      if (dist2(a.pos, end) < (o.r || 3) || ps >= R.len - 1.5) return { leaps: run.leaps, perfect: run.perfect, falls: run.falls, t: s.t };
+      if (dist2(a.pos, end) < (o.r || 3) || ps >= R.len - 1.5) return { leaps: run.leaps, perfect: run.perfect, falls: run.falls, vaults: run.vaults, t: s.t };
     },
     bot(s, inp) {
       const ps = R.project(a.pos), t = R.at(ps + 3).pos, dx = t[0] - a.pos[0], dz = t[2] - a.pos[2], l = Math.hypot(dx, dz) || 1;

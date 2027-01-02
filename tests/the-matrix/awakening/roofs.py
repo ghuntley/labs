@@ -25,12 +25,12 @@ def edges(x0, z0, x1, z1):
 def block(i, x0, z0, x1, z1, y):
     hero = i in (4, 5)
     wall = pale if hero else [C['brick'], C['dbrick'], C['stone'], C['pbrick']][i % 4]
-    b.bx(wall if hero else L(['facade_brick', 'facade_old'][i % 2]), x0, G, z0, x1, y - 0.3, z1, skip='yY')
+    b.bx(wall if hero else L(['facade_brick', 'facade_old'][i % 2], 'r%d' % (i % 2), lit=0.12, seed=i), x0, G, z0, x1, y - 0.3, z1, skip='yY')
     b.bx(conc, x0, y - 0.3, z0, x1, y - 0.01, z1, skip='Y')
     b.quad(grav if i % 3 == 1 else tar, (x0, y, z1), (x1, y, z1), (x1, y, z0), (x0, y, z0))
     for (sx, sz), yaw, w in edges(x0, z0, x1, z1):
         with b.at(sx, y, sz, yaw):
-            cornice(b, pale if hero else C['stone'], w, -1.1, 1.0, True)
+            cornice(b, pale if hero else C['stone'], w, -1.1, 1.0, hero)
             # low parapet, easy to clear
             b.bx(wall, 0, 0, -0.3, w, 0.35, 0, skip='y'); b.bx(C['stone'], -0.04, 0.35, -0.36, w + 0.04, 0.43, 0.06, skip='y')
             if hero:
@@ -60,7 +60,7 @@ def obstacle(x, z, sx, sy, sz, k):
         elif k == 'ac': pr.ac_unit(b, P, Ln, sy, Wd, galv)
         elif k == 'sky':
             b.bx(conc, -Ln / 2, 0, -Wd / 2, Ln / 2, 0.4, Wd / 2)
-            g = E('skylit', '#ffc880', 0.35) if (int(x) + int(z)) % 2 else C['win']
+            g = E('skylit', '#ffc880', 0.12) if (int(x) + int(z)) % 2 else C['win']
             b.loft(g, [[(xx, 0.4, Wd / 2), (xx, 0.4, -Wd / 2), (xx, sy, 0)] for xx in (-Ln / 2, Ln / 2)], smooth=False)
             for j in range(7):
                 xx = -Ln / 2 + j * Ln / 6
@@ -93,10 +93,132 @@ def tank(x, z):
         for j in range(20): b.rod(C['iron'], (-0.2, 0.3 + j * 0.3, 1.95), (0.2, 0.3 + j * 0.3, 1.95), 0.012, 3)
 
 
+ROUTE = LY['route']
+corr = L('corrugated'); rust = L('metal_rust'); neonm = M('scr_roofsigns', emit='tex', k=1.4, tex=tex('roofsigns'))
+bulb = E('bulbrow', '#ffcf80', 5); red = E('aviation', '#ff2010', 8)
+
+
+def toward(x, z):
+    """Unit vector (in xz) from a point toward the nearest route point."""
+    best, bd = (0, 1), 1e9
+    for a, c in zip(ROUTE, ROUTE[1:]):
+        dx, dz = c[0] - a[0], c[2] - a[2]; u = max(0, min(1, ((x - a[0]) * dx + (z - a[2]) * dz) / (dx * dx + dz * dz)))
+        px, pz = a[0] + dx * u - x, a[2] + dz * u - z; d = math.hypot(px, pz)
+        if d < bd: bd, best = d, (px / d, pz / d)
+    return best
+
+
+def clutter(i, x, z, sx, sy, sz, k):
+    y = yat(x, z); along = sx >= sz; Ln, Wd = (sx, sz) if along else (sz, sx)
+    tx, tz = toward(x, z)
+    # local +Z faces the route
+    yaw = (0 if tz > 0 else PI) if along else (PI / 2 if tx > 0 else -PI / 2)
+    with b.at(x, y, z, yaw):
+        if k == 'shed':
+            # lean-to with a sloping corrugated face, as in the film's first roof
+            prof = [(-Wd / 2, 0), (Wd / 2, 0), (Wd / 2 - 0.9, sy), (-Wd / 2, sy)]
+            with b.at(0, 0, 0, -PI / 2): b.slab(corr, prof, -Ln / 2, Ln / 2)
+            b.bx(tar, -Ln / 2 - 0.1, sy, -Wd / 2 - 0.1, Ln / 2 + 0.1, sy + 0.08, Wd / 2 - 0.8)
+            for j in range(int(Ln / 1.0) + 1):
+                xx = -Ln / 2 + j * Ln / int(Ln / 1.0); b.rod(C['iron'], (xx, 0, Wd / 2 + 0.02), (xx, sy, Wd / 2 - 0.88), 0.03, 4)
+            b.rod(C['iron'], (-Ln / 2, sy * 0.5, Wd / 2 - 0.43), (Ln / 2, sy * 0.5, Wd / 2 - 0.43), 0.03, 4)
+            if i % 3 == 0:
+                for j in range(int(Ln / 0.4)): b.ball(bulb, -Ln / 2 + 0.2 + j * 0.4, sy + 0.14, Wd / 2 - 0.85, 0.06, 4)
+            elif i % 3 == 1:
+                b.panel(neonm, 0, sy + 0.6, Wd / 2 - 1.0, 2.6, 0.97, cell(i % 4, 2, 4)); b.box(C['iron'], 0, sy + 0.6, Wd / 2 - 1.05, 2.7, 1.05, 0.08)
+            else:
+                b.cyl(galv, Ln / 4, sy, -0.3, 0.3, 0.5, 10); b.cyl(galv, Ln / 4, sy + 0.5, -0.3, 0.45, 0.2, 10, 0.1)
+        elif k == 'chim':
+            b.on(C['brick'], 0, 0, 0, 1.0, sy, 1.0); b.on(conc, 0, sy, 0, 1.2, 0.15, 1.2); b.on(C['brick'], 0, sy - 0.4, 0, 1.1, 0.2, 1.1)
+            for s in (-0.25, 0.25): b.cyl(M('clay', '#7a4a34', 0.9), s, sy + 0.15, 0, 0.16, 0.5, 8, 0.12)
+        elif k == 'fan':
+            if Ln > 1.8: pr.ac_unit(b, P, Ln, sy, Wd, galv)
+            else:
+                b.on(conc, 0, 0, 0, Ln, 0.3, Wd); b.cyl(galv, 0, 0.3, 0, 0.5, 0.6, 12); b.lathe(galv, [(0.45, 0), (0.68, 0.12), (0.6, 0.25), (0.05, 0.4)], 0, 0.85, 0, 12)
+        elif k == 'crates':
+            with b.at(-0.4, 0, 0, 0.1): pr.crate(b, P['worn'], 0.8)
+            with b.at(0.45, 0, 0.1, -0.2): pr.crate(b, P['worn'], 0.6)
+            with b.at(-0.35, 0.8, 0, 0.5): pr.crate(b, P['worn'], 0.3)
+            b.cyl(rust, 0.5, 0, -0.45, 0.22, 0.7, 10)
+        elif k == 'pipes':
+            for j, (zz, yy, r) in enumerate(((-0.18, 0.45, 0.14), (0.15, 0.45, 0.1), (0, 0.72, 0.08))):
+                b.tube(rust if j == 1 else galv, [(-Ln / 2, 0, zz), (-Ln / 2, yy, zz), (Ln / 2, yy, zz), (Ln / 2, 0, zz)], r, 8)
+            for j in range(4): b.on(C['iron'], -Ln / 2 + 0.4 + j * (Ln - 0.8) / 3, 0, 0, 0.08, 0.32, Wd)
+            with b.at(0.5, 0.6, -0.18): b.cyl(M('valve', '#7a1a14', 0.5), 0, 0.1, 0, 0.15, 0.03, 10); b.cyl(C['iron'], 0, -0.05, 0, 0.02, 0.15, 4)
+        elif k == 'vents':
+            for j, (xx, zz) in enumerate(((-0.3, -0.25), (0.3, -0.1), (0, 0.3))):
+                h = 0.6 + 0.2 * j; b.cyl(galv, xx, 0, zz, 0.1, h, 8)
+                if j == 1: b.tube(galv, [(xx, h, zz), (xx, h + 0.15, zz), (xx + 0.15, h + 0.2, zz), (xx + 0.25, h + 0.05, zz)], 0.1, 8)
+                else: b.cyl(galv, xx, h, zz, 0.22, 0.15, 8, 0.03)
+        elif k == 'bill':
+            for j in range(4):
+                xx = -Ln / 2 + 0.3 + j * (Ln - 0.6) / 3; b.on(C['iron'], xx, 0, 0, 0.12, sy, 0.12); b.rod(C['iron'], (xx, 0, -1.6), (xx, sy - 1, 0), 0.04, 4)
+            b.bx(C['iron'], -Ln / 2, sy - 2.4, 0.06, Ln / 2, sy, 0.16)
+            b.panel(neonm, 0, sy - 1.2, 0.17, Ln - 0.2, 2.2, cell((i // 2) % 4 + (4 if i % 4 == 2 else 0), 2, 4))
+            b.bx(C['iron'], -Ln / 2, sy - 2.6, 0, Ln / 2, sy - 2.55, 0.9)
+            for j in range(3):
+                xx = -2 + j * 2; b.rod(C['iron'], (xx, sy - 2.55, 0.8), (xx, sy - 2.2, 1.3), 0.02, 4); b.box(bulb, xx, sy - 2.2, 1.3, 0.3, 0.08, 0.15)
+        elif k == 'mast':
+            for a in range(3):
+                an = a * 2.094; b.rod(C['iron'], (math.cos(an) * 0.45, 0, math.sin(an) * 0.45), (0, sy, 0), 0.03, 4)
+                b.rod(C['iron'], (0, sy * 0.7, 0), (math.cos(an + 1) * 1.6, 0, math.sin(an + 1) * 1.6), 0.008, 3)
+            for j in range(1, 6):
+                r = 0.45 * (1 - j / 6); b.lathe(C['iron'], [(r, 0), (r, 0.04)], 0, j, 0, 6)
+            b.ball(red, 0, sy + 0.1, 0, 0.12, 6)
+            with b.at(0, sy * 0.6, 0.3, rx=1.3): b.lathe(M('dish', '#9a9c98', 0.5, double=True), [(0.01, 0), (0.3, 0.05), (0.5, 0.18)], n=12)
+
+
+def dress(i, x0, z0, x1, z1, y):
+    """Flat detail that breaks up the slab without blocking anyone."""
+    alongX = i >= 7
+    # tar seams and repair patches
+    patch = L('roof_tar', 'patch', tint='#2a2a2a', rough=0.5)
+    for _ in range(7):
+        w, d = b.rnd(1.5, 5), b.rnd(1, 4); b.flat(patch, b.rnd(x0 + 3, x1 - 3), y + 0.006, b.rnd(z0 + 3, z1 - 3), w, d, None)
+    span = (x1 - x0) if alongX else (z1 - z0)
+    for j in range(1, int(span / 4)):
+        if alongX: b.box(tar, x0 + j * 4, y + 0.01, (z0 + z1) / 2, 0.12, 0.02, z1 - z0 - 0.6, skip='y')
+        else: b.box(tar, (x0 + x1) / 2, y + 0.01, z0 + j * 4, x1 - x0 - 0.6, 0.02, 0.12, skip='y')
+    # puddles
+    pud = M('puddle', '#0a0e10', 0.04, 0.9)
+    for _ in range(5):
+        cx, cz, r = b.rnd(x0 + 3, x1 - 3), b.rnd(z0 + 3, z1 - 3), b.rnd(0.6, 1.8)
+        pts = [(cx + math.cos(a * 0.628) * r * b.rnd(0.7, 1.3) * 1.4, y + 0.012, cz + math.sin(a * 0.628) * r * b.rnd(0.7, 1.2)) for a in range(10)]
+        b.add(pud, pts, [tuple(reversed(range(10)))])
+    # conduit and a low pipe run hugging the side parapets, railings on some roofs
+    for s in (0, 1):
+        if alongX: a, c, n = (x0 + 1, z0 + 0.5 if not s else z1 - 0.5), (x1 - 1, z0 + 0.5 if not s else z1 - 0.5), (0, 1 if not s else -1)
+        else: a, c, n = (x0 + 0.5 if not s else x1 - 0.5, z0 + 1), (x0 + 0.5 if not s else x1 - 0.5, z1 - 1), (1 if not s else -1, 0)
+        if i == 0 and not s: continue
+        b.rod(galv, (a[0], y + 0.2, a[1]), (c[0], y + 0.2, c[1]), 0.07, 6); b.rod(C['iron'], (a[0] + n[0] * 0.2, y + 0.08, a[1] + n[1] * 0.2), (c[0] + n[0] * 0.2, y + 0.08, c[1] + n[1] * 0.2), 0.04, 5)
+        Ln = math.hypot(c[0] - a[0], c[1] - a[1])
+        if (i + s) % 2 == 0:
+            ox, oz = -n[0] * 0.35, -n[1] * 0.35
+            for j in range(int(Ln / 2.5) + 1):
+                u = j / int(Ln / 2.5); px, pz = a[0] + (c[0] - a[0]) * u + ox, a[1] + (c[1] - a[1]) * u + oz; b.rod(C['iron'], (px, y + 0.4, pz), (px, y + 1.3, pz), 0.025, 4)
+            for hh in (0.85, 1.3): b.rod(C['iron'], (a[0] + ox, y + hh, a[1] + oz), (c[0] + ox, y + hh, c[1] + oz), 0.025, 4)
+        else:
+            # taller parapet on the closed sides
+            px0, pz0, px1, pz1 = a[0] - n[0] * 0.35, a[1] - n[1] * 0.35, c[0] - n[0] * 0.35, c[1] - n[1] * 0.35
+            b.bx(C['dbrick'] if i % 2 else C['brick'], min(px0, px1) - 0.15 * abs(n[0]), y + 0.4, min(pz0, pz1) - 0.15 * abs(n[1]), max(px0, px1) + 0.15 * abs(n[0]), y + 1.0, max(pz0, pz1) + 0.15 * abs(n[1]), skip='y')
+            b.bx(conc, min(px0, px1) - 0.2 * abs(n[0]), y + 1.0, min(pz0, pz1) - 0.2 * abs(n[1]), max(px0, px1) + 0.2 * abs(n[0]), y + 1.08, max(pz0, pz1) + 0.2 * abs(n[1]))
+    # litter
+    for _ in range(6):
+        with b.at(b.rnd(x0 + 1, x1 - 1), y, b.rnd(z0 + 1, z1 - 1)): pr.rubble(b, conc, 2, 0.4, 0.08)
+
+
 for i, r in enumerate(ROOFS):
-    if i != 6: block(i, *r)
+    if i != 6: block(i, *r); dress(i, *r)
 for o in LY['obst']: obstacle(*o)
+for i, o in enumerate(LY['clutter']): clutter(i, *o)
 for t in LY['tanks']: tank(*t)
+# overhead cables strung between tall pieces on the same roof
+tall = [(o[0], o[1], o[3]) for o in LY['clutter'] if o[5] in ('mast', 'chim', 'shed')] + [(t[0], t[1], 3.0) for t in LY['tanks']]
+for j, (x, z, h) in enumerate(tall):
+    for (x2, z2, h2) in tall[j + 1:]:
+        d = math.hypot(x2 - x, z2 - z)
+        if 6 < d < 22 and yat(x, z) == yat(x2, z2) and b.rnd() < 0.5:
+            b.cable(C['iron'], (x, yat(x, z) + min(h, 5), z), (x2, yat(x2, z2) + min(h2, 5), z2), 0.6, 0.015, 8, 3); break
 
 # ---- fire escape on the west face of roof 7 (x = -96), facing -X
 with b.at(-96, 0, 12, -PI / 2):
@@ -125,14 +247,35 @@ with b.at(-96, 0, 12, -PI / 2):
 
 # ---- ground and surroundings
 b.quad(L('asphalt_wet'), (-400, G, 500), (400, G, 500), (400, G, -300), (-400, G, -300))
-for (x, z, w, d, h) in [(-60, -25, 50, 30, 20), (-20, -30, 30, 30, 28), (-60, 50, 60, 30, 24), (-35, 90, 30, 40, 26), (-35, 140, 30, 40, 44), (45, 20, 30, 50, 22), (45, 80, 30, 40, 26), (45, 135, 30, 40, 30),
-                        (-40, 190, 30, 30, 24), (45, 195, 30, 40, 40), (0, 260, 80, 30, 30), (-150, 10, 30, 60, 45)]:
-    tower(b, L(b.r.choice(['facade_old', 'facade_brick', 'facade_office', 'facade_glass'])), x, z, w, d, h, G)
-    b.bx(tar, x - w / 2, G + h, z - d / 2, x + w / 2, G + h + 0.5, z + d / 2, skip='y')
-    if h > 40: b.rod(C['iron'], (x, G + h, z), (x, G + h + 12, z), 0.2, 4); b.ball(E('aviation', '#ff2010', 8), x, G + h + 12, z, 0.4, 6)
+# Neighbouring blocks at staggered heights give the chase depth. Lower ones show dressed roofs.
+near = [(-85, -22, 26, 26, 26), (-55, -26, 26, 30, 30), (-22, -30, 30, 30, 22), (-85, 48, 24, 28, 30), (-58, 46, 24, 26, 20), (-32, 52, 20, 26, 36),
+        (-30, 85, 24, 30, 28), (-30, 122, 24, 34, 30), (44, 8, 28, 30, 30), (42, 45, 26, 34, 22), (46, 85, 30, 36, 40), (44, 128, 28, 36, 26),
+        (-38, 190, 28, 30, 30), (44, 192, 28, 34, 40), (0, 250, 50, 26, 24), (-150, 10, 30, 60, 45), (-40, -70, 40, 30, 36), (40, -60, 30, 30, 60), (-90, 100, 40, 40, 40)]
+fm = [L('facade_brick', 'n1', lit=0.1, seed=3), L('facade_old', 'n2', lit=0.14, seed=5), L('facade_office', 'n3', lit=0.08, seed=7, tint='#5a5c58'), L('facade_brick', 'n4', lit=0.2, seed=9, tint='#6a5048')]
+for j, (x, z, w, d, h) in enumerate(near):
+    tower(b, fm[j % 4], x, z, w, d, h, G); t = G + h
+    b.bx(tar, x - w / 2, t, z - d / 2, x + w / 2, t + 0.1, z + d / 2, skip='y')
+    for (sx, sz), yaw, ww in edges(x - w / 2, z - d / 2, x + w / 2, z + d / 2):
+        with b.at(sx, t, sz, yaw): b.bx(conc, 0, -0.6, -0.4, ww, 0.9, 0.2, skip='y')
+    b.on(C['dbrick'], x - w / 4, t, z, 5, 3.5, 4); b.on(galv, x + w / 5, t, z - d / 4, 3, 1.6, 2); b.on(galv, x + w / 5 + 4, t, z - d / 4, 2, 1.2, 2)
+    if j % 3 == 0:
+        for s in (-1, 1): b.on(C['iron'], x + 4 + s, t, z + d / 4, 0.2, 3, 0.2)
+        b.cyl(L('wood_worn'), x + 4, t + 3, z + d / 4, 2, 3.5, 10); b.cyl(tar, x + 4, t + 6.5, z + d / 4, 2.1, 1.2, 10, 0.05)
+    if j % 4 == 1:
+        tx, tz = toward(x, z)
+        with b.at(x, t, z, math.atan2(tx, tz)):
+            for s in (-4, 0, 4): b.on(C['iron'], s, 0, 0, 0.3, 4, 0.3)
+            b.box(C['iron'], 0, 6, 0, 12, 4.6, 0.3); b.panel(neonm, 0, 6, 0.2, 11.6, 4.3, cell(j % 4, 2, 4))
+    if h > 42: b.rod(C['iron'], (x, t, z), (x, t + 14, z), 0.2, 4); b.ball(red, x, t + 14, z, 0.4, 6)
+    b.ball(E('hutlamp', '#ffd8a0', 6), x - w / 4, t + 2.6, z + 2.1, 0.15, 4)
 # street lamps far below in the chasm
-for j in range(30): b.box(E('sodium', '#ffcf90', 8), -120 + j * 9, G + 7, 159 + (4 if j % 2 else -4), 0.6, 0.2, 0.6)
+for j in range(30): b.box(E('sodium', '#ffcf90', 8), -120 + j * 9, G + 7, 159 + (5 if j % 2 else -5), 0.6, 0.2, 0.6)
 for j in range(40): b.box(E('sodium', '#ffcf90', 8), 24 + (3 if j % 2 else -3), G + 7, -60 + j * 8, 0.6, 0.2, 0.6)
+# traffic far below
+for j in range(24):
+    x = b.rnd(-100, 120); s = 1 if j % 2 else -1; z = 159 + s * 2.5
+    b.on(M('carbody', '#15181a', 0.4, 0.5), x, G, z, 4.4, 1.4, 1.8)
+    for o in (-0.6, 0.6): b.box(E('carhead', '#fff0d0', 8), x + s * 2.25, G + 0.7, z + o, 0.1, 0.2, 0.3); b.box(red, x - s * 2.25, G + 0.8, z + o, 0.1, 0.2, 0.3)
 
 # ---- stairwell building
 x0, z0, x1, z1, top = ROOFS[6]; F = ST['floor']; wx, wy, wz = ST['win']

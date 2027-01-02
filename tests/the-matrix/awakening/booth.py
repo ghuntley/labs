@@ -21,21 +21,30 @@ with b.at(9.2, 0, -40, -PI / 2):
         y = j * 0.6; x = 10 + (j % 2) * 0.6
         while x < 69:
             w = b.rnd(1.0, 1.8)
-            if not (37.9 - w < x < 42.1 and y < 4.6) and x + w < 70: b.bx(stone, x + 0.03, y + 0.03, 0, x + w - 0.03, y + 0.57, 0.12 + b.rnd(0, 0.08), 0.05 if 25 < x < 60 and j < 7 else 0, skip='z')
+            if not (37.9 - w < x < 42.1 and y < 4.6) and x + w < 70 and not (2.4 < y < 6.3 and any(c - 0.9 - w < x < c + 0.9 for c in (22, 30, 50, 58, 66))): b.bx(stone, x + 0.03, y + 0.03, 0, x + w - 0.03, y + 0.57, 0.12 + b.rnd(0, 0.08), 0.05 if 25 < x < 60 and j < 7 else 0, skip='z')
             x += w
     for i in range(11):
         a0, a1 = PI * i / 11 + 0.01, PI * (i + 1) / 11 - 0.01
         b.slab(stone, [(40 + 1.6 * math.cos(a0), 2.6 + 1.6 * math.sin(a0)), (40 + 2.3 * math.cos(a0), 2.6 + 2.3 * math.sin(a0)), (40 + 2.3 * math.cos(a1), 2.6 + 2.3 * math.sin(a1)), (40 + 1.6 * math.cos(a1), 2.6 + 1.6 * math.sin(a1))], 0, 0.25)
     for s in (-1, 1):
         for j in range(4): b.bx(stone, 40 + s * 1.6, j * 0.65, 0, 40 + s * 2.2, j * 0.65 + 0.62, 0.22, 0.04)
-    b.bx(ash, 38, 0, -3.2, 42, 5, -3); b.panel(E('stairglow', '#c8a070', 0.5), 40, 1.5, -2.98, 1.4, 2.6, None)
+    b.bx(ash, 38, 0, -3.2, 42, 5, -3)
+    with b.at(39.3, 0, -2.95): pr.door_leaf(b, P['wood'], P['brass'], 1.4, 2.6)
+    b.ball(E('stairglow', '#ffc890', 4), 40, 3.3, -1.5, 0.1, 8)
+    for j in range(4): b.bx(ash, 38.4, 0, -3, 41.6, 0.15 * (4 - j), -2.6 + j * 0.35)
+    for x in (22, 30, 50, 58, 66):
+        b.bx(ash, x - 0.9, 3.0, 0, x + 0.9, 6.2, 0.24); window(b, C, x, 4.6, 0.25, 1.4, 2.8, 0.2)
+        for k in range(5): b.box(C['iron'], x - 0.6 + k * 0.3, 4.6, 0.3, 0.03, 2.8, 0.03)
     with b.at(10, 14, 0): facade(b, C, 60, 5, C['stone'], base=0.5, shops=False, lit=0.1)
-    b.panel(M('graffiti', tex=tex('graffiti'), alpha='tex', rough=0.8), 52, 1.6, 0.24, 5, 2.5)
+    b.panel(M('graffiti', tex=tex('graffiti'), alpha='tex', rough=0.8), 54, 1.5, 0.24, 4, 2)
     # brick warehouse behind the booth
     with b.at(70): facade(b, C, 50, 5, C['dbrick'], base=5, shops=False, lit=0.08, fire=True)
     b.bx(C['dbrick'], 70, 0, 0, 120, 5, 0.05)
     for x in (80, 112): b.bx(L('corrugated'), x, 0, 0.05, x + 4, 3.6, 0.1)
     b.panel(M('graffiti', tex=tex('graffiti'), alpha='tex', rough=0.8), 92, 1.8, 0.07, 6, 3)
+    for x in (82, 102, 114): b.rod(C['iron'], (x, 4.4, 0), (x, 4.5, 0.7), 0.03); b.ball(E('walllamp', '#ffd8a0', 6), x, 4.4, 0.7, 0.12, 8)
+    for x in (76, 88, 97, 107): b.bx(C['dbrick'], x - 0.4, 0, 0, x + 0.4, 5, 0.3)
+    for x in (86, 105): stain(b, x, 3, 0.07, 3, 4, 1)
     b.bx(C['dbrick'], -20, 0, -10, 10, 16, 0)
 far_row(b, 9.2, 80, -PI / 2, 140)
 row(b, C, -15.2, 0, 78, PI / 2, 110, (4, 8), lit=0.12)
@@ -57,6 +66,9 @@ with b.at(-3, 0, vz + 5):
                 b.slab(stone, [(9 * math.cos(a0), 5 + 4.5 * math.sin(a0)), (10 * math.cos(a0), 5 + 5.5 * math.sin(a0)), (10 * math.cos(a1), 5 + 5.5 * math.sin(a1)), (9 * math.cos(a1), 5 + 4.5 * math.sin(a1))], 0, 0.2)
             b.panel(M('graffiti', tex=tex('graffiti'), alpha='tex', rough=0.8), -11.5, 2.2, 0.03, 4, 2)
             b.panel(M('graffiti', tex=tex('graffiti'), alpha='tex', rough=0.8), 12, 2.5, 0.03, 4, 2)
+            for x in range(-28, 30, 4): stain(b, x, 10.5, 0.03, 3, 3.5, 1)
+            for s in (-1, 1): b.bx(stone, s * 11 - 1.2, 0, 0, s * 11 + 1.2, 12.2, 0.4)
+    for x in (-5, 0, 5): b.box(E('underpass', '#80e0e0', 5), x, 8.6 if x else 9.3, -5, 0.3, 0.1, 2)
 
 for z in LY['lamps']:
     with b.at(5.3, 0, z, -PI / 2): pr.street_lamp(b, P)
@@ -67,7 +79,8 @@ for x, z, sx, sy, sz, k in LY['obst']:
         elif k == 'barrier':
             hz = M('barrier', '#b85a14', 0.6)
             for y in (0.55, 0.9): b.box(hz, 0, y, 0, sx, 0.2, 0.05)
-            for i in range(6): b.box(P['white'], -sx / 2 + 0.25 + i * 0.42, 0.9, 0, 0.18, 0.205, 0.055)
+            for i in range(int(sx / 0.42)): b.box(P['white'], -sx / 2 + 0.25 + i * 0.42, 0.9, 0, 0.18, 0.205, 0.055)
+            b.ball(E('warnlamp', '#ffa020', 6), sx * 0.4, 1.1, 0, 0.08, 6)
             for s in (-1, 1):
                 for t in (-1, 1): b.rod(C['iron'], (s * sx * 0.4, 1.0, 0), (s * sx * 0.4, 0, t * 0.25), 0.025, 4)
         else:

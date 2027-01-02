@@ -147,15 +147,20 @@ def neon():
     save(img(a), 'neon')
     im = Image.new('RGB', (256, 1280), (225, 220, 200)); d = ImageDraw.Draw(im)
     for i, ch in enumerate('HOTEL'):
-        d.rectangle([8, i * 256 + 8, 248, i * 256 + 248], outline=(60, 50, 40), width=6); d.text((128, i * 256 + 132), ch, font=font('sans', 230), fill=(15, 15, 15), anchor='mm')
+        d.rectangle([8, i * 256 + 8, 248, i * 256 + 248], outline=(60, 50, 40), width=6); d.text((128, i * 256 + 132), ch, font=font('sans', 250), fill=(12, 12, 12), anchor='mm', stroke_width=10, stroke_fill=(12, 12, 12))
     save(grime(im, 0.25, 3), 'blade')
 
 
 def stencil():
-    im = Image.new('L', (1024, 512)); d = ImageDraw.Draw(im)
-    d.text((512, 150), 'CITY', font=font('serif', 220), fill=255, anchor='mm'); d.text((512, 360), 'BOARDING HOUSE', font=font('serif', 110), fill=255, anchor='mm')
-    a = arr(im) * np.clip(noise(1024, 512, 8, 5, 9) * 2.2 - 0.5, 0, 1)
-    rgba = np.dstack([np.full_like(a, 0.12), np.full_like(a, 0.1), np.full_like(a, 0.08), a * 0.85]); save(img(rgba), 'stencil')
+    """Painted boarding-house board, stencilled on pale planks."""
+    W, H = 1024, 512; im = Image.new('L', (W, H)); d = ImageDraw.Draw(im)
+    d.rounded_rectangle([40, 30, W - 40, H - 30], 50, outline=255, width=16)
+    d.text((512, 190), 'CITY BOARDING', font=font('serif', 118), fill=255, anchor='mm'); d.text((512, 340), 'ROOMS BY THE WEEK', font=font('serif', 70), fill=255, anchor='mm')
+    m = arr(im); m[:, ::96] *= 0.2
+    n = noise(W, H, 8, 5, 9); m = m * np.clip(n * 2.4 - 0.4, 0, 1)
+    bg = np.array([0.45, 0.44, 0.38]) * (0.7 + 0.5 * noise(W, H, 4, 5, 3))[..., None]
+    yy = np.arange(H)[:, None, None]; bg = bg * np.where(yy % 128 < 4, 0.4, 1.0)
+    save(img(bg * (1 - m[..., None] * 0.85)), 'stencil')
 
 
 def rug():
@@ -288,3 +293,26 @@ def windows():
 
 if __name__ == '__main__':
     windows()
+
+
+def roofsigns():
+    """2x4 atlas of rooftop neon and painted billboards."""
+    W, H = 512, 192; A = Image.new('RGB', (W * 2, H * 4))
+    items = [('HOTEL', (255, 60, 50), 1), ('CASINO', (60, 230, 255), 1), ('BAR', (90, 255, 140), 1), ('OPEN 24H', (255, 190, 60), 1),
+             ('DRINK COLA', (200, 40, 30), 0), ('FUTURE BANK', (30, 80, 120), 0), ('SLEEP WELL', (60, 110, 70), 0), ('CALL 555-0100', (190, 150, 40), 0)]
+    for i, (t, col, neon_) in enumerate(items):
+        s = 130
+        while font('sans', s).getlength(t) > 450: s -= 6
+        if neon_:
+            m = Image.new('L', (W, H)); d = ImageDraw.Draw(m); d.text((W / 2, H / 2), t, font=font('sans', s), fill=255, anchor='mm'); d.rectangle([10, 10, W - 10, H - 10], outline=255, width=8)
+            e = arr(m.filter(ImageFilter.FIND_EDGES).filter(ImageFilter.MaxFilter(5))); g = arr(img(e).filter(ImageFilter.GaussianBlur(8)))
+            c = np.array(col) / 255; im = img(e[..., None] * (c * 0.6 + 0.4) + g[..., None] * c * 2.5)
+        else:
+            im = Image.new('RGB', (W, H), col); d = ImageDraw.Draw(im); d.rectangle([0, H - 40, W, H], fill=tuple(int(v * 0.5) for v in col))
+            d.text((W / 2, H / 2 - 14), t, font=font('sans', min(s, 90)), fill=(235, 230, 215), anchor='mm'); im = grime(im, 0.4, i)
+        A.paste(im, ((i % 2) * W, (i // 2) * H))
+    save(A, 'roofsigns')
+
+
+if __name__ == '__main__':
+    roofsigns()

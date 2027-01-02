@@ -3,7 +3,7 @@ import { THREE, view, canvasTex, halo, rng, damp } from './kit.js';
 // 8x8 atlas of invented glyphs built from strokes, so no font is needed.
 function glyphs() {
   const t = canvasTex(512, 512, (c) => {
-    const r = rng(64); c.fillStyle = '#000'; c.fillRect(0, 0, 512, 512); c.strokeStyle = '#fff'; c.lineWidth = 5; c.lineCap = 'square';
+    const r = rng(64); c.fillStyle = '#000'; c.fillRect(0, 0, 512, 512); c.strokeStyle = '#fff'; c.lineWidth = 4.5; c.lineCap = 'round'; c.lineJoin = 'round';
     for (let i = 0; i < 64; i++) {
       const ox = (i % 8) * 64 + 14, oy = ((i / 8) | 0) * 64 + 10, P = () => [ox + ((r() * 3) | 0) * 18, oy + ((r() * 4) | 0) * 14.5];
       c.beginPath();
@@ -16,49 +16,61 @@ function glyphs() {
   t.colorSpace = THREE.NoColorSpace; return t;
 }
 
+const VS = 'varying vec2 v; varying float d; void main(){ v=uv; vec4 mv=modelViewMatrix*vec4(position,1.); d=-mv.z; gl_Position=projectionMatrix*mv; }';
+const COMMON = `uniform sampler2D map; uniform float t,k,digits,seed; uniform vec2 grid; varying vec2 v; varying float d;
+  float h(vec2 p){ p=fract(p*vec2(.1031,.1030)+seed*.137); p+=dot(p,p.yx+33.33); return fract((p.x+p.y)*p.x); }
+  float glyph(vec2 id, vec2 f, float rate){ float n=floor(h(id+floor(t*rate*(.5+h(id))))*(digits>.5?10.:64.)); return texture2D(map,(vec2(mod(n,8.),7.-floor(n/8.))+f)/8.).r; }
+  vec3 rain(vec2 g, float base){ vec2 id=floor(g), f=fract(g); float sp=7.+h(vec2(id.x,1.))*13.; float len=8.+h(vec2(id.x,2.))*20.; float per=len+3.+h(vec2(id.x,4.))*12.;
+    float dist=mod(t*sp+h(vec2(id.x,3.))*100.-(grid.y-id.y), per); float b=max(0.,1.-dist/len); b=max(b*b*1.4, base*(.4+h(id)));
+    float m=glyph(id,f,3.); vec3 col=mix(vec3(.06,1.,.42)*b, vec3(.75,1.,.88)*2., step(dist,1.)); return col*m+vec3(.02,.3,.14)*b*.12; }`;
 function codeMat(cols, rows, o = {}) {
   return new THREE.ShaderMaterial({ side: THREE.DoubleSide, transparent: !!o.add, blending: o.add ? THREE.AdditiveBlending : THREE.NormalBlending, depthWrite: !o.add,
-    uniforms: { map: { value: glyphs() }, t: { value: 0 }, grid: { value: new THREE.Vector2(cols, rows) }, k: { value: o.k ?? 1 }, digits: { value: o.digits ? 1 : 0 }, seed: { value: o.seed || 0 }, add: { value: o.add ? 1 : 0 } },
-    vertexShader: 'varying vec2 v; varying float d; void main(){ v=uv; vec4 mv=modelViewMatrix*vec4(position,1.); d=-mv.z; gl_Position=projectionMatrix*mv; }',
-    fragmentShader: `uniform sampler2D map; uniform float t,k,digits,seed,add; uniform vec2 grid; varying vec2 v; varying float d;
-      float h(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7))+seed)*43758.5453); }
-      void main(){ vec2 g=v*grid; vec2 id=floor(g), f=fract(g); float sp=8.+h(vec2(id.x,1.))*14.; float len=10.+h(vec2(id.x,2.))*18.; float per=len+4.+h(vec2(id.x,4.))*14.;
-        float dist=mod(t*sp+h(vec2(id.x,3.))*100.-(grid.y-id.y), per);
-        float b=max(0.,1.-dist/len); b=max(b*b*1.3,.12*step(.4,h(id)));
-        float n=floor(h(id+floor(t*(2.+h(id)*6.)))*(digits>.5?10.:64.));
-        vec2 cell=vec2(mod(n,8.),7.-floor(n/8.)); float m=texture2D(map,(cell+f)/8.).r;
-        vec3 col=mix(vec3(.1,1.,.45)*b, vec3(.8,1.,.9)*1.6, step(dist,1.));
-        col*=m*k*exp(-d*.012); gl_FragColor=vec4(col,1.); }` });
+    uniforms: { map: { value: glyphs() }, t: { value: 0 }, grid: { value: new THREE.Vector2(cols, rows) }, k: { value: o.k ?? 1 }, digits: { value: o.digits ? 1 : 0 }, seed: { value: o.seed || 0 } },
+    vertexShader: VS,
+    fragmentShader: COMMON + `void main(){ vec2 g=v*grid; ${o.hole ? 'vec2 q=(v-.5)*vec2(40.,24.)/vec2(2.6,4.); if(dot(q,q)<1.) discard;' : ''}
+      float edge=${o.add ? 'smoothstep(0.,.12,v.x)*smoothstep(1.,.88,v.x)*smoothstep(0.,.15,v.y)*smoothstep(1.,.85,v.y)' : '1.'};
+      gl_FragColor=vec4(rain(g, ${o.base ?? '.16'})*k*edge*exp(-max(d,0.)*.${o.fog || '022'}),1.); }` });
+}
+// A ring of code streaming inward around a dark oval: the throat of the zero.
+function throatMat(seed) {
+  return new THREE.ShaderMaterial({ side: THREE.DoubleSide, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false,
+    uniforms: { map: { value: glyphs() }, t: { value: 0 }, grid: { value: new THREE.Vector2(72, 14) }, k: { value: 1 }, digits: { value: 0 }, seed: { value: seed } },
+    vertexShader: VS,
+    fragmentShader: COMMON + `void main(){ vec2 q=(v-.5)*2.*vec2(1.,.8); float r=length(q); float a=atan(q.y,q.x+1e-5)/6.2832+.5;
+      if(r<.42) discard; vec2 g=vec2(a*grid.x,(r-.42)/.6*grid.y); float m=smoothstep(.42,.5,r)*smoothstep(1.,.6,r);
+      vec3 c=rain(g,.3)*m; gl_FragColor=vec4(c*k*exp(-max(d,0.)*.02),1.); }` });
 }
 
 export async function build(ctx) {
   const { root, def, q } = ctx, { w, len } = def.layout.tunnel, cy = 4.5, mats = [];
-  const wall = (W, H, cols, rows, o) => { const m = codeMat(cols, rows, o); mats.push(m); const p = new THREE.Mesh(new THREE.PlaneGeometry(W, H), m); root.add(p); return p; };
-  const L = len + 80, zc = L / 2;
-  // Walls carry glyphs streaming along the tunnel.
-  for (let i = 0; i < 4; i++) {
-    const p = wall(w, L, 16, Math.round(L / (w / 16)), { seed: i * 7, k: 1.4 });
-    const a = i * Math.PI / 2; p.position.set(Math.cos(a) * w / 2, cy + Math.sin(a) * w / 2, zc);
-    // plane Y axis along the tunnel, normal toward the axis
-    const n = new THREE.Vector3(-Math.cos(a), -Math.sin(a), 0), y = new THREE.Vector3(0, 0, 1), x = new THREE.Vector3().crossVectors(y, n);
-    p.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, n));
+  const add = (W, H, m) => { mats.push(m); const p = new THREE.Mesh(new THREE.PlaneGeometry(W, H), m); p.userData.noAO = true; root.add(p); return p; };
+  const L = len + 90, H = w * 1.25, cell = 0.3;
+  // Corridor walls of falling code, in panels with dark gaps between them.
+  const seg = 12;
+  for (let i = 0; i * seg < L; i++) for (const s of [-1, 1]) {
+    const p = add(seg * 0.86, H, codeMat(Math.round(seg * 0.86 / cell), Math.round(H / cell), { seed: i * 2 + s, k: 1.5, base: '.3' }));
+    p.position.set(s * (w / 2 + (i % 2) * 0.8), cy, seg * (i + 0.5)); p.rotation.y = -s * Math.PI / 2;
+    if (q.detail > 0 && i % 2 === 0) { // inner veil
+      const v = add(seg * 0.5, H * 0.8, codeMat(14, 14, { seed: i + 40 + s, k: 0.7, add: true })); v.position.set(s * (w / 2 - 0.9), cy, seg * (i + 0.5)); v.rotation.y = -s * (Math.PI / 2 - 0.25);
+    }
   }
-  // Hanging curtains of code inside.
-  const r = rng(3);
-  for (let i = 0; i < (q.detail ? 40 : 12); i++) {
-    const p = wall(1.6, w, 5, 18, { seed: i * 3.1, add: true, k: 0.8 }); const s = i % 2 ? 1 : -1;
-    p.position.set(s * (1.2 + r() * 1.2), cy, 6 + i * (L / 40)); p.rotation.y = (r() - 0.5) * 1.2;
+  for (const s of [-1, 1]) {
+    const p = add(w + 2, L, codeMat(18, Math.round(L / 0.6), { seed: 90 + s, k: 0.55, base: '.1' })); p.position.set(0, cy + s * H / 2, L / 2); p.rotation.x = s * Math.PI / 2;
   }
-  // The giant zero the camera dives through.
-  const zero = new THREE.Mesh(new THREE.TorusGeometry(3.4, 0.35, 12, 64), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.1, 1.1, 0.45), fog: false })); zero.scale.set(0.85, 1.15, 0.4); zero.position.set(0, cy, -0.2); root.add(zero);
-  const face = wall(40, 24, 80, 48, { digits: true, k: 0.7, seed: 2 }); face.position.set(0, cy, 0.3);
-  face.material.fragmentShader = face.material.fragmentShader.replace('void main(){', 'void main(){ if(length((v-.5)*vec2(40.,24.)/vec2(2.9,3.9))<1.) discard;');
-  const end = halo(0xd8fff0, 10, 1, [0, cy, len + 30]); root.add(end);
+  // Successive throats to fly through.
+  const throats = [];
+  for (let i = 0; i < 4; i++) { const p = add(10, 12, throatMat(i * 3.3)); p.position.set(0, cy, 4 + i * 42); throats.push(p); }
+  const face = add(40, 24, codeMat(80, 48, { digits: true, k: 0.8, seed: 2, hole: true, base: '.3' })); face.position.set(0, cy, 0);
+  const end = halo(0xd8fff0, 10, 1, [0, cy, len + 40]); root.add(end);
+  const streak = halo(0x9fffe0, 1, 1, [0, cy, len + 40]); root.add(streak);
+  for (const s of [end, streak]) { s.material.depthTest = false; s.renderOrder = 20; }
   const black = new THREE.Mesh(new THREE.SphereGeometry(600, 12, 8), new THREE.MeshBasicMaterial({ color: 0, side: THREE.BackSide, fog: false, depthWrite: false })); black.renderOrder = -10; root.add(black);
   let k = 1;
   return view(ctx, { tick(dt, rdt, g, s, t) {
     k = damp(k, s.mode === 'tunnel' || !s.mode ? 1 : 0.2, 5, rdt || 1);
-    for (const m of mats) m.uniforms.t.value = t * 1.5;
-    const z = ctx.V.camera.position.z; end.scale.setScalar(6 + Math.max(0, z) * 0.5); end.material.opacity = k;
+    for (const m of mats) m.uniforms.t.value = t * 1.6;
+    const z = ctx.V.camera.position.z, near = Math.max(0, z - 60);
+    end.scale.setScalar(4 + near * near * 0.02); end.material.opacity = k * Math.min(1, 0.3 + near / 40);
+    streak.scale.set(20 + near * 1.5, 1 + near * 0.05, 1); streak.material.opacity = k * Math.min(1, near / 50);
   } });
 }

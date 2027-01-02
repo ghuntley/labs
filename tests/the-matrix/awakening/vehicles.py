@@ -5,8 +5,12 @@ from kit import *
 import props as pr
 
 
+CH = lambda: M('carchrome', '#b8bcc0', 0.2, 1.0)
+DK = lambda: M('cardark', '#1e2022', 0.5, 0.6)
+
+
 def wheel(b, x, y, z, r=0.34, w=0.22, side=1, hub=None):
-    rub = M('tyre', '#111111', 0.85); hub = hub or L('chrome')
+    rub = M('tyre', '#111111', 0.85); hub = hub or CH()
     with b.at(x, y, z, rz=-side * PI / 2):
         b.lathe(rub, [(r * 0.62, -w / 2), (r * 0.93, -w / 2), (r, -w * 0.3), (r, w * 0.3), (r * 0.93, w / 2), (r * 0.62, w / 2)], n=18)
         b.lathe(hub, [(r * 0.64, w * 0.3), (r * 0.6, w * 0.42), (r * 0.45, w * 0.36), (r * 0.2, w * 0.45), (0.001, w * 0.46)], n=14)
@@ -24,7 +28,7 @@ def section(w, y0, y1, z, tuck=0.06, crown=0.03):
 
 def car(b, paint, Ln=5.0, W=0.93, kind='sedan', roof=None, glass=None, interior=False):
     glass = glass or M('carglass', '#0a0e10', 0.08, 0.6)
-    trim, chrome = M('cartrim', '#101112', 0.6), L('chrome')
+    trim, chrome = M('cartrim', '#101112', 0.6), CH()
     hl, tl = E('headlamp', '#fff2dc', 4), E('taillamp', '#ff1a10', 2.5)
     h = Ln / 2; boxy = kind == 'lincoln'
     belt = 0.95 if not boxy else 0.92; top = 1.42 if not boxy else 1.45
@@ -83,7 +87,7 @@ def car(b, paint, Ln=5.0, W=0.93, kind='sedan', roof=None, glass=None, interior=
 
 
 def build():
-    b = B(5); P = pr.pal()
+    b = B(5); P = pr.pal(); P.update(dark=DK(), chrome=CH(), steel=M('carsteel', '#6a6e70', 0.4, 0.8))
     black = M('paint_black', '#0b0d0f', 0.22, 0.5); white = M('paint_white', '#c9ccca', 0.3, 0.2)
     with b.group('sedan'): car(b, black)
     with b.group('police'):
@@ -121,7 +125,7 @@ def build():
         b.box(P['black'], 0, 1.3, 0.5, 0.22, 0.06, 0.02)
         with b.group('lincoln_door', (-0.96, 0, -0.25), parent='lincoln'):
             b.bx(black, -0.04, 0.28, -1.3, 0.04, 0.92, 0, 0.02); b.bx(lea, 0.04, 0.32, -1.28, 0.07, 0.88, -0.02)
-            b.box(L('chrome'), -0.05, 0.8, -1.15, 0.02, 0.025, 0.14)
+            b.box(CH(), -0.05, 0.8, -1.15, 0.02, 0.025, 0.14)
             b.add(gl, [(0.1, 0.9, -1.3), (0.1, 0.9, 0), (0.24, 1.41, 0), (0.24, 1.41, -1.0)], [(0, 1, 2, 3)])
 
     # ---- refuse truck
@@ -137,7 +141,7 @@ def build():
         for s in (-1, 1): b.box(M('carglass', '#0a0e10', 0.08, 0.6), s * 1.2, 2.4, 2.9, 0.04, 0.7, 1.0); b.box(dk, s * 1.45, 2.4, 3.4, 0.06, 0.4, 0.2); b.rod(dk, (s * 1.2, 2.4, 3.4), (s * 1.45, 2.4, 3.4), 0.02)
         b.rbox(body, 0, 1.45, 4.1, 1.7, 1.0, 1.0, 0.1, 2)
         b.box(dk, 0, 1.45, 4.6, 1.3, 0.8, 0.05)
-        for i in range(9): b.box(L('chrome'), -0.56 + i * 0.14, 1.45, 4.63, 0.05, 0.74, 0.03)
+        for i in range(9): b.box(CH(), -0.56 + i * 0.14, 1.45, 4.63, 0.05, 0.74, 0.03)
         b.box(dk, 0, 0.8, 4.65, 2.5, 0.3, 0.25, 0.03)
         for s in (-1, 1):
             b.box(body, s * 1.02, 1.3, 4.2, 0.4, 0.5, 0.7, 0.05)
@@ -146,7 +150,7 @@ def build():
             for z in (3.0, -1.8, -3.1): wheel(b, s * 1.05, 0.52, z, 0.52, 0.4, s, P['steel'])
             b.box(E('taillamp', '#ff1a10', 2.5), s * 1.0, 1.2, -4.62, 0.2, 0.15, 0.04)
         b.cyl(E('beacon', '#ffa020', 5), 0, 3.0, 2.8, 0.12, 0.18, 10)
-        b.rod(L('chrome'), (1.0, 1.0, 1.75), (1.0, 3.6, 1.75), 0.07, 8)
+        b.rod(CH(), (1.0, 1.0, 1.75), (1.0, 3.6, 1.75), 0.07, 8)
 
     with b.group('bus'):
         red = M('paint_bus', '#7a1c18', 0.35, 0.2)
@@ -160,7 +164,7 @@ def build():
         red = M('paint_bike', '#5a0e10', 0.25, 0.4)
         for z in (0.72, -0.72): wheel(b, 0, 0.31, z, 0.31, 0.14, 1, P['dark'])
         b.tube(P['dark'], [(0, 0.31, -0.72), (0, 0.5, -0.2), (0, 0.9, 0.4), (0, 0.31, 0.72)], 0.04, 6)
-        for s in (-1, 1): b.rod(L('chrome'), (s * 0.1, 0.31, 0.72), (s * 0.1, 1.0, 0.45), 0.025)
+        for s in (-1, 1): b.rod(CH(), (s * 0.1, 0.31, 0.72), (s * 0.1, 1.0, 0.45), 0.025)
         b.rbox(P['dark'], 0, 0.5, 0.05, 0.3, 0.35, 0.5, 0.05, 1)
         b.ball(red, 0, 0.88, 0.18, 0.17, 12, 0.75, 1.6)
         b.rbox(L('leather_black'), 0, 0.8, -0.25, 0.26, 0.08, 0.5, 0.03, 1)
@@ -170,8 +174,8 @@ def build():
         b.rod(P['dark'], (-0.35, 1.02, 0.42), (0.35, 1.02, 0.42), 0.015)
         for s in (-1, 1):
             b.rod(P['dark'], (s * 0.28, 1.02, 0.42), (s * 0.33, 1.2, 0.45), 0.008)
-            with b.at(s * 0.33, 1.22, 0.45, rx=PI / 2): b.cyl(L('chrome'), 0, -0.01, 0, 0.055, 0.02, 14)
-        b.rod(L('chrome'), (-0.15, 0.35, 0.1), (-0.2, 0.55, -0.7), 0.04, 8, True)
+            with b.at(s * 0.33, 1.22, 0.45, rx=PI / 2): b.cyl(CH(), 0, -0.01, 0, 0.055, 0.02, 14)
+        b.rod(CH(), (-0.15, 0.35, 0.1), (-0.2, 0.55, -0.7), 0.04, 8, True)
     b.export('vehicles')
 
 
