@@ -97,11 +97,11 @@ Every material carries `userData.avg` (mean linear albedo after tint), `userData
 | `snow` | 0 | Snow cover on upward faces. |
 | `moss` | 0 | Moss in crevices, on upward faces and near the ground. |
 | `weather` | 1 | How much `engine.env.wet`, `snow`, `rain`, `dust` affect this material. 0 for sheltered interiors. Indoors (`env.indoor`) the default is 0. |
-| `maskB` | auto | What `mask.b` drives: `'wet' 'moss' 'snow' 'layer' 'dust'`. Auto: `layer` if a layer is set, else `moss` if `moss > 0`, else `wet`. |
+| `maskB` | auto | What `mask.b` drives: `'wet' 'moss' 'snow' 'layer' 'dust'`. Auto: `layer` if `layer.by` is `'mask'`, else `moss` if `moss > 0`, else `wet`. |
 | `emissive` | – | Colour or number. Multiplies the emission map, or makes the whole surface glow by its albedo. `emissiveIntensity` scales it. |
 | `macro` | per kind | Strength of broad colour and roughness variation. |
 | `tiling` | from info | `'hex'` (rotated stochastic), `'shift'` (offset only, keeps direction), `'none'`. Recompiles. |
-| `layer` | – | Second surface blended by height: `'moss'` or `{ id, amount, by: 'mask'|'up'|'cavity'|'noise'|'slope', sharp, ...overrides }`. Recompiles. |
+| `layer` | – | Second surface blended by height: `'moss'` or `{ id, amount, by: 'noise'|'mask'|'up'|'cavity'|'slope', sharp, ...overrides }`. Recompiles. |
 | `groundY` | `env.groundY` ?? 0 | Floor height for rising dirt when geometry carries none. |
 | `side` | `'front'` | `'front' 'back' 'double'`. |
 | `vertexColors` | auto | Multiply albedo by `color`. |

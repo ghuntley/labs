@@ -27,18 +27,18 @@ export function resolveParams(info, o = {}) {
   let tint = rgb(o.tint);
   if (o.recolor != null) { const t = rgb(o.recolor); tint = tint.map((v, i) => v * t[i] / Math.max(info.avg[i], 0.01)); }
   const follow = clamp(Math.sqrt(su * sv), ...TUNE.scaleFollow);
-  const depth = Math.min(TUNE.maxDepthM, o.depth != null ? num(o.depth, 0) : info.depthM * follow) * num(o.relief, 1);
+  const nominal = Math.min(TUNE.maxDepthM, o.depth != null ? num(o.depth, 0) : info.depthM * follow), depth = nominal * num(o.relief, 1);
   let under = info.sub || K.under, style = K.style;
   if (info.sub) style = 0;
   if (o.under) { const u = Array.isArray(o.under) || typeof o.under !== 'object' ? { color: o.under } : o.under; under = [...rgb(u.color, [0.4, 0.4, 0.4]), u.rough ?? 0.5, u.metal ?? 0]; style = 0; }
   const layer = o.layer ? (typeof o.layer === 'string' ? { id: o.layer } : { ...o.layer }) : null;
-  if (layer) { layer.amount = num(layer.amount, 0.5); layer.by = layer.by || 'auto'; layer.sharp = num(layer.sharp, 0.5); }
+  if (layer) { layer.amount = num(layer.amount, 0.5); layer.by = layer.by || 'noise'; layer.sharp = num(layer.sharp, 0.5); }
   const dirt = aged('dirt', K.dirt), moss = num(o.moss, 0);
   let emissive = [0, 0, 0];
   const ei = num(o.emissiveIntensity, 1);
   if (o.emissive != null) emissive = (typeof o.emissive === 'number' && o.emissive < 64 ? [1, 1, 1].map(v => v * o.emissive) : rgb(o.emissive)).map(v => v * ei);
   else if (info.emit) emissive = [3, 3, 3].map(v => v * ei);
-  const maskB = MASKB.includes(o.maskB) ? o.maskB : layer && (layer.by === 'auto' || layer.by === 'mask') ? 'layer' : moss > 0 ? 'moss' : 'wet';
+  const maskB = MASKB.includes(o.maskB) ? o.maskB : layer && layer.by === 'mask' ? 'layer' : moss > 0 ? 'moss' : 'wet';
   return {
     id: info.id, kind: info.kind,
     tint, avg: info.avg.map((v, i) => Math.min(1, v * tint[i])),
@@ -49,10 +49,10 @@ export function resolveParams(info, o = {}) {
     roughShift: o.rough != null ? o.rough - info.rough : 0, rough: o.rough ?? info.rough,
     metal: o.metal ?? -1, metalConst: info.metal, metalMap: info.aux === 'metal',
     normal: num(o.normal, 1), ao: num(o.ao, 1),
-    depth, shadow: num(o.shadow, TUNE.shadow),
+    depth, nominal, shadow: num(o.shadow, TUNE.shadow),
     silhouette: o.silhouette ?? null, depthOffset: o.depthOffset ?? null,
     wear: aged('wear', K.wear), dirt, streak: num(o.streak, dirt * 0.6), dust: aged('dust', K.dust, 0.6), imperfect: aged('imperfect', K.imperfect, 1.2),
-    style, under, chip: num(o.chip, K.chip),
+    style, under, chip: num(o.chip, K.chip), rust: num(o.rust, K.rust || 0),
     porous: num(o.porous, K.porous), mossy: K.mossy, sheen: num(o.sheen, K.sheen), scatter: num(o.scatter, K.scatter),
     wet: num(o.wet, 0), puddles: num(o.puddles, 1), rain: o.rain ?? -1, snow: num(o.snow, 0), moss, weather: o.weather ?? -1,
     maskB: MASKB.indexOf(maskB),

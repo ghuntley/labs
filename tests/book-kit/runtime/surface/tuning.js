@@ -50,7 +50,8 @@ export const TUNE = {
   dustColor: [0.32, 0.29, 0.25],
   mossColor: [0.055, 0.075, 0.02],
   snowColor: [0.82, 0.85, 0.9],
-  waterRough: 0.04,
+  waterRough: 0.03,
+  puddleM: 9.0,            // one tile of the noise that places puddles
   wetRough: 0.28,
   rippleM: 0.35, rippleHz: 1.1,
 

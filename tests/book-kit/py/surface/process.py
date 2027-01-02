@@ -60,6 +60,24 @@ def grade(c, e, metal):
         lo, hi = (a, a) if np.isscalar(a) else a
         ym = max(float(luma(l).mean()), 1e-4)
         l = l * (min(max(ym, lo), hi) / ym)
+    if e.get('knee'):
+        # pull bright outliers such as fresh mortar down toward the body colour
+        y = np.maximum(luma(l), 1e-5)[..., None]
+        k = float(np.median(y[::4, ::4])) * e['knee']
+        y2 = np.where(y > k, k + (y - k) * 0.35, y)
+        l = l * (y2 / y)
+    if e.get('even'):
+        # tame stray hues, such as one orange brick that would betray the tiling
+        y = np.maximum(luma(l), 1e-5)[..., None]
+        ch = l / y
+        mc = np.median(ch[::4, ::4].reshape(-1, 3), 0)
+        d = ch - mc
+        mag = np.linalg.norm(d, axis=-1, keepdims=True)
+        lim = e['even']
+        l = y * (mc + d * np.where(mag > lim, (lim + (mag - lim) * 0.3) / np.maximum(mag, 1e-5), 1.0))
+    if e.get('warm'):
+        w = e['warm']
+        l = l * np.array([1 + w, 1, 1 - w], np.float32)
     # soft limits per texel: nothing real is blacker than soot or whiter than fresh snow
     lo, hi = (0.02, 0.98) if metal else (0.015, 0.9)
     y = np.maximum(luma(l), 1e-5)[..., None]
@@ -71,25 +89,61 @@ def grade(c, e, metal):
     return np.clip(l, 0, 1)
 
 
+def usable(h):
+    return h is not None and float(h[::8, ::8].std()) > 1e-3
+
+
+def agreement(h, n):
+    """Correlation between the slopes of a height field and those of its normal map."""
+    s = 256
+    g = normal_from_height(blur(resize(h, s), 1.0), 1.0)
+    m = resize(n, s)
+    a, b = g[..., :2].ravel(), m[..., :2].ravel()
+    return float((a * b).sum() / (np.sqrt((a * a).sum() * (b * b).sum()) + 1e-9))
+
+
+def envelope(h, r):
+    """Smooth upper envelope of a height field over radius r (share of the tile)."""
+    s = resize(h, 256)
+    k = max(3, int(r * 256) | 1)
+    p = min(k * 2, 255)
+    pad = np.pad(s, p, mode='wrap')
+    top = cv2.dilate(pad, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (k, k)))
+    top = cv2.GaussianBlur(top, (0, 0), k * 0.5)[p:-p, p:-p]
+    return resize(top, h.shape[0])
+
+
 def shape_height(h, n, o):
-    N = h.shape[0]
+    N = n.shape[0]
     if o.get('raw'):
         return np.clip(h, 0, 1).astype(np.float32)
-    if h is None:
-        h = height_from_normal(n)
-    hp, keep = o.get('hp', 0.1), o.get('keep', 0.4)
+    mix = o.get('mix', 0.0)
+    if not usable(h) or o.get('fromNormal'):
+        h, mix = height_from_normal(n), 0.0
+    elif agreement(h, n) < 0.15 and n[..., :2].std() > 0.02:
+        mix = max(mix, 0.6)
+    hp, keep, level = o.get('hp', 0.1), o.get('keep', 0.4), o.get('level', 0.0)
 
     def high(x):
+        x = (x - x.mean()) / (x.std() + 1e-6)
+        if level:
+            # bring every stone or brick face up to one plane and keep a little of the original swell
+            return x - envelope(x, level) * (1 - keep)
         if not hp:
             return x
         low = resize(blur(resize(x, 256), hp * 256), N)
         return x - low * (1 - keep)
     h = high(h)
-    if o.get('mix'):
+    if mix:
         i = high(height_from_normal(n))
-        h = (h - h.mean()) / (h.std() + 1e-6) * (1 - o['mix']) + (i - i.mean()) / (i.std() + 1e-6) * o['mix']
+        h = (h - h.mean()) / (h.std() + 1e-6) * (1 - mix) + (i - i.mean()) / (i.std() + 1e-6) * mix
     h = blur(h, o.get('soft', 0.8) * N / 1024)
-    return norm01(h, o.get('lo', 1), o.get('hi', 96)) ** o.get('gamma', 1.0)
+    out = norm01(h, o.get('lo', 1), o.get('hi', 96)) ** o.get('gamma', 1.0)
+    if o.get('top'):
+        # move the median face height toward `top`, keeping both ends fixed
+        med = float(np.clip(np.median(out[::4, ::4]), 0.05, 0.97))
+        out = out ** np.clip(np.log(o['top']) / np.log(med), 0.4, 2.0)
+    return out.astype(np.float32)
 
 
 def build(id, n=2048):
@@ -130,7 +184,11 @@ def build(id, n=2048):
     h = shape_height(M.get('h'), nrm, e['h'])
     depth_px = max(e['depth'], e['size'] * 0.004) / e['size'] * n
     ao = M.get('ao')
-    if ao is None or ao.std() < 0.01:
+    if kind != 'gen' and e['depth'] >= 0.008:
+        # occlusion traced through the same field the parallax uses, so the two agree
+        own = ao_from_height(h, depth_px, max(8, min(n / 16, depth_px * 2.5)))
+        ao = own if ao is None or ao.std() < 0.01 else np.minimum(own, 0.35 + 0.65 * ao) * 0.5 + own * 0.5
+    elif ao is None or ao.std() < 0.01:
         ao = ao_from_height(h, depth_px, n / 40) if e['depth'] > 0 else full(1)
     ao = np.clip(1 - (1 - ao) * e.get('ao', 1.0), 0, 1)
 

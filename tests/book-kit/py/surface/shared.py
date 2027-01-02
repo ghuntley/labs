@@ -94,9 +94,9 @@ def scratches():
             x += np.cos(ang) * L / n; y += np.sin(ang) * L / n
         line(pts, w, v)
 
-    for _ in range(260):  # 2 to 14 cm
+    for _ in range(150):  # 2 to 14 cm
         scratch(*rng.uniform(0, N, 2), rng.uniform(0, 6.28), 12 + 78 * rng.random() ** 2, rng.normal(0, 0.35), int(rng.choice([2, 2, 3])), rng.uniform(0.3, 1))
-    for _ in range(30):  # scuffed clusters
+    for _ in range(14):  # scuffed clusters
         cx, cy = rng.uniform(0, N, 2); a = rng.uniform(0, 6.28)
         for _ in range(rng.integers(8, 20)):
             scratch(cx + rng.normal(0, 16), cy + rng.normal(0, 16), a + rng.normal(0, 0.15), rng.uniform(10, 50), rng.normal(0, 0.2), 2, rng.uniform(0.2, 0.7))
@@ -105,19 +105,24 @@ def scratches():
 
 
 def chips():
-    f1, f2, _ = worley(N, 24, 21)
-    g1, g2, _ = worley(N, 64, 22)
-    a = fbm(N, 23, 6, 7, 0.62)
-    b = fbm(N, 24, 16, 5, 0.6)
-    c = warp(norm01(f1) * 0.5 + norm01(g1) * 0.3 + b * 0.4, (a - 0.5) * 60, (b - 0.5) * 60)
-    return equalize(a * 0.55 + norm01(c) * 0.45)
-
+    """Flaking pattern: angular cells of several sizes inside broader islands, so a moving threshold
+    opens ragged chips that grow and merge the way paint fails."""
+    rng2 = np.random.default_rng(5)
+    acc = np.zeros((N, N), np.float32)
+    wx, wy = (fbm(N, 31, 8, 4) - 0.5) * 30, (fbm(N, 32, 8, 4) - 0.5) * 30
+    for cells, w, s in ((10, 0.30, 1), (28, 0.30, 2), (70, 0.22, 3), (160, 0.12, 4)):
+        f1, f2, i = worley(N, cells, 40 + s)
+        val = rng2.random(cells * cells).astype(np.float32)[i]
+        cell = val * 0.75 + 0.25 * (1 - norm01(f1))
+        acc += w * warp(cell, wx * (20 / cells) ** 0.5, wy * (20 / cells) ** 0.5)
+    acc += 0.45 * fbm(N, 23, 5, 6, 0.6) + 0.12 * fbm(N, 24, 48, 3, 0.7)
+    return equalize(blur(acc, 0.7))
 
 
 def noise(n=512):
-    a = fbm(n, 71, 3, 5, 0.5)
-    b = fbm(n, 72, 4, 5, 0.5)
-    a = warp(a, (b - 0.5) * 50, (np.roll(b, 200, 0) - 0.5) * 50)
+    a = fbm(n, 71, 3, 3, 0.45)
+    b = fbm(n, 72, 3, 2, 0.5)
+    a = warp(a, (b - 0.5) * 40, (np.roll(b, 200, 0) - 0.5) * 40)
     c = fbm(n, 73, 8, 5, 0.55)
     d = fbm(n, 74, 32, 4, 0.65)
     return np.dstack([equalize(a), equalize(c), equalize(d)])

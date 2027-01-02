@@ -98,18 +98,20 @@ export async function install(engine, options = {}) {
     const kit = {
       ...prev,
       set(name, v) {
+        if (name === 'bake') { kit.setBake(v); return kit; }
         if (name === 'relief' || name in rec.p || OWN.has(name)) {
           rec.o[name] = v; rec.p = params(rec); m.userData.avg = rec.p.avg;
-          backend.update(rec, STRUCTURAL.has(name)); return kit;
+          backend.update(rec, STRUCTURAL.has(name) || name === 'relief' || name === 'depth'); return kit;
         }
-        prev.set?.(name, v); return kit;
+        if (backend.forward) backend.forward(rec, name, v); else prev.set?.(name, v); return kit;
       },
       get: name => (name in rec.o ? rec.o[name] : name in rec.p ? rec.p[name] : prev.get?.(name)),
-      setLight: s => (backend.setLight ? backend.setLight(rec, s, prev) : prev.setLight?.(s)),
-      setBake: b => { rec.o.bake = b; prev.setBake ? prev.setBake(b) : backend.setBake?.(rec, b); },
+      setLight: s => { if (backend.setLight) backend.setLight(rec, s); else prev.setLight?.(s); return kit; },
+      setBake: b => { rec.o.bake = b; if (backend.setBake) backend.setBake(rec, b); else prev.setBake?.(b); return kit; },
       dispose: () => m.dispose(),
     };
-    m.userData.kit = kit;
+    Object.defineProperty(m.userData, 'kit', { value: kit, enumerable: false, configurable: true, writable: true });
+    if (o.bake && !prev.setBake) backend.setBake?.(rec, o.bake);
     m.addEventListener('dispose', () => { ctx.recs.delete(rec); if (key && cache.get(key) === m) cache.delete(key); });
     rec.base = prev;
     ctx.recs.add(rec);
@@ -210,16 +212,17 @@ export async function install(engine, options = {}) {
     const t0 = performance.now();
     while (queue.length && performance.now() - t0 < ms) {
       const c = queue.shift(), g = c.geometry;
+      if (g.attributes.relief0 && !g.userData.relief) prepareGeometry(g);
       if (g.userData.relief) { backend.prepared?.(c, g); continue; }
       const n = (g.index ? g.index.count : g.attributes.position.count) / 3;
-      if (!prepared.has(g)) { if (n > budget) continue; budget -= n; }
+      if (!prepared.has(g)) { if (n > budget) { backend.prepared?.(c, g); continue; } budget -= n; }
       prepOne(c);
     }
   }
 
   const sys = engine.add({
     update(dt) {
-      if (options.auto !== false && ctx.T.prepTris) {
+      if (options.auto !== false) {
         scanT -= dt;
         if (scanT <= 0) { scanT = TUNE.scanEveryS; scan(); }
         if (queue.length) work(engine.fixedStep ? 1e9 : TUNE.prepFrameMs);
@@ -255,7 +258,7 @@ export async function install(engine, options = {}) {
     mesh(geometry, id, o = {}, po = {}) {
       const m = new THREE.Mesh(geometry, material(id, o));
       m.castShadow = m.receiveShadow = true;
-      if (ctx.T.prepTris && po !== false) prepOne(m, po);
+      if (ctx.T.prepTris && po !== false) prepOne(m, po); else backend.prepared?.(m, geometry);
       return m;
     },
     set(g) { for (const k in g) ctx.g[k] = /Color$/.test(k) ? rgb(g[k]) : g[k]; backend.frame?.(0); return api; },
@@ -264,7 +267,7 @@ export async function install(engine, options = {}) {
     decals: (...a) => backend.decals?.(...a) || new THREE.Group(),
     async settle() {
       await Promise.all([...ctx.tex.values()].map(e => e.job));
-      if (options.auto !== false && ctx.T.prepTris) { scan(); work(1e9); }
+      if (options.auto !== false) { scan(); work(1e9); }
       return api;
     },
     trim(keep = []) {
@@ -305,7 +308,7 @@ export async function install(engine, options = {}) {
   return api;
 }
 
-const OWN = new Set(['scale', 'sizeM', 'recolor', 'age', 'relief', 'emissiveIntensity', 'under', 'uv', 'seed']);
+const OWN = new Set(['scale', 'sizeM', 'recolor', 'age', 'relief', 'emissiveIntensity', 'under', 'uv', 'seed', 'bevel']);
 
 // True when UVs look like a 0..1 unwrap stretched over something much larger than one tile.
 function needsUv(mesh) {

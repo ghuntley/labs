@@ -23,8 +23,8 @@ _g = {}
 
 # kind -> defaults. kinds drive wear style, porosity, impact sounds.
 KINDS = {
-    'brick':    dict(alb=(0.08, 0.30), r=(0.72, 0.95), h=dict(hp=0.12, keep=0.4, lo=0.7, hi=96, gamma=0.9), tile='none', flat=0.3),
-    'stone':    dict(alb=(0.10, 0.45), r=(0.65, 0.95), h=dict(hp=0.12, keep=0.4, lo=0.7, hi=96), tile='none', flat=0.3),
+    'brick':    dict(alb=(0.08, 0.30), r=(0.72, 0.95), h=dict(level=0.06, keep=0.25, lo=1.0, hi=90, top=0.85), tile='none', flat=0.3),
+    'stone':    dict(alb=(0.10, 0.45), r=(0.65, 0.95), h=dict(level=0.1, keep=0.3, lo=1.0, hi=92, top=0.8), tile='none', flat=0.3),
     'concrete': dict(alb=(0.15, 0.42), r=(0.70, 0.95), h=dict(hp=0.08, keep=0.3, lo=1, hi=93, soft=1.0), tile='hex', flat=0.5),
     'plaster':  dict(alb=(0.25, 0.70), r=(0.75, 0.95), h=dict(hp=0.06, keep=0.25, lo=1, hi=93, soft=1.4), tile='hex', flat=0.6),
     'marble':   dict(alb=(0.04, 0.72), r=(0.12, 0.28), tile='none', flat=0.2),
@@ -74,7 +74,7 @@ def S(id, src, size, depth=0.0, tags='', kind=None, **o):
 
 # ------------------------------------------------------------------ masonry
 group('brick', 'brick', 'wall masonry')
-S('brick_red', 'ph:red_brick_03', 1.5, 0.022, 'red victorian georgian city period modern', alb=0.13, sat=1.15)
+S('brick_red', 'ph:red_brick_03', 1.5, 0.02, 'red victorian georgian city period modern', alb=0.12, sat=1.2, warm=0.06, knee=1.7, even=0.35)
 S('brick_old', 'ph:medieval_red_brick', 2.0, 0.025, 'red old worn medieval period')
 S('brick_dark', 'ph:brick_wall_10', 1.9, 0.02, 'dark brown industrial soot city')
 S('brick_yellow', 'acg:Bricks105', 2.4, 0.018, 'yellow london victorian period')
@@ -82,7 +82,7 @@ S('brick_painted', 'ph:painted_brick', 1.8, 0.018, 'painted white tintable moder
 S('brick_floor', 'ph:herringbone_brick', 2.0, 0.015, 'floor herringbone paving')
 
 group('stone', 'stone', 'masonry')
-S('stone_grey', 'ph:medieval_blocks_03', 2.5, 0.035, 'wall grey castle medieval gothic dungeon ashlar', alb=0.2, sat=0.6)
+S('stone_grey', 'ph:stone_brick_wall_001', 2.5, 0.035, 'wall grey castle medieval gothic dungeon ashlar', alb=0.2, sat=0.5)
 S('stone_rubble', 'ph:stone_wall', 2.0, 0.06, 'wall rubble rustic village medieval')
 S('stone_blocks', 'ph:medieval_blocks_05', 2.5, 0.05, 'wall rough dungeon medieval')
 S('stone_ashlar', 'ph:white_sandstone_blocks_02', 2.5, 0.02, 'wall ashlar classical baroque pale')
@@ -168,7 +168,7 @@ S('leather_tufted', 'acg:Leather034C', 0.8, 0.02, 'leather tufted chesterfield',
 
 # ------------------------------------------------------------------ streets
 group('paving', 'stone', 'floor street exterior')
-S('cobble_grey', 'ph:cobblestone_floor_08', 2.0, 0.04, 'cobble cobblestone setts grey european period', alb=0.2, sat=0.75, r=(0.55, 0.9), h=dict(hp=0.1, keep=0.3, hi=97))
+S('cobble_grey', 'ph:cobblestone_floor_08', 1.8, 0.035, 'cobble cobblestone setts grey european period', alb=0.15, sat=0.8, r=(0.5, 0.92), h=dict(level=0.1, keep=0.25, hi=93, top=0.78))
 S('cobble_old', 'ph:cobblestone_floor_07', 2.0, 0.045, 'cobble cobblestone old worn medieval')
 S('cobble_mossy', 'ph:mossy_cobblestone', 2.0, 0.04, 'cobble moss grass')
 S('paving_slabs', 'ph:large_grey_tiles', 3.0, 0.012, 'slabs pavement sidewalk city', alb=0.22)
@@ -240,7 +240,7 @@ S('metal_patina', 'acg:Metal058C', 1.0, 0.0, 'copper patina verdigris roof', m='
 S('metal_foil', 'acg:Foil002', 0.8, 0.01, 'foil insulation spacecraft gold', r=(0.2, 0.4))
 S('metal_rust', 'ph:rust_coarse_01', 1.5, 0.006, 'rust corroded', kind='rust')
 S('metal_rusted', 'ph:rusty_metal_04', 1.5, 0.006, 'rusted corroded scrap wasteland', kind='rust', m='map', r=(0.45, 0.95))
-S('metal_painted', 'ph:green_metal_rust', 1.5, 0.0, 'painted paint industrial tintable green', kind='painted', alb=0.3, sat=0.0, con=0.8, r=(0.38, 0.58))
+S('metal_painted', 'ph:green_metal_rust', 1.5, 0.0, 'painted paint industrial tintable green', kind='painted', alb=0.3, sat=0.0, con=0.6, k=0.7, r=(0.34, 0.52), sub=('#b8b8b6', 0.42, 1.0))
 S('metal_painted_worn', 'acg:PaintedMetal006', 1.2, 0.004, 'painted chipped worn industrial', kind='painted', m='map', r=(0.4, 0.9))
 S('metal_diamond', 'acg:DiamondPlate008C', 1.0, 0.005, 'floor diamond tread plate industrial', tile='none', m='map', r=None)
 S('metal_plates', 'ph:metal_plate_02', 2.0, 0.012, 'plates riveted industrial floor wall', tile='none', m='map', r=(0.4, 0.8), alb=(0.1, 0.5))

@@ -6,7 +6,7 @@ Surfaces marked "Authored for book-kit" and the shared detail textures are origi
 | Surface | Source | Author | Licence |
 | --- | --- | --- | --- |
 | brick_red | [Poly Haven: Red Brick 03](https://polyhaven.com/a/red_brick_03) | Rob Tuytel | CC0 1.0 |
-| stone_grey | [Poly Haven: Medieval Blocks 03](https://polyhaven.com/a/medieval_blocks_03) | Rob Tuytel | CC0 1.0 |
+| stone_grey | [Poly Haven: Stone Brick Wall 001](https://polyhaven.com/a/stone_brick_wall_001) | Dimitrios Savva, Rico Cilliers | CC0 1.0 |
 | concrete_wall | [Poly Haven: Concrete Wall 008](https://polyhaven.com/a/concrete_wall_008) | Dario Barresi, Charlotte Baglioni | CC0 1.0 |
 | concrete_worn | [Poly Haven: Concrete Wall 006](https://polyhaven.com/a/concrete_wall_006) | Dario Barresi, Charlotte Baglioni | CC0 1.0 |
 | concrete_floor | [Poly Haven: Concrete Floor Worn 001](https://polyhaven.com/a/concrete_floor_worn_001) | Dimitrios Savva, Rico Cilliers | CC0 1.0 |
