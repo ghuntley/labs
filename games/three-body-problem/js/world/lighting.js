@@ -16,7 +16,7 @@ export function lightSet(S, R) {
   const M = S.M, k = S.k, sc = S.L.scale, Z = S.L.zones;
   const age = ageOf(S);
   const moss = S.inside ? 0 : ['rain', 'gloom', 'overcast', 'crater'].includes(S.mood) ? 0.6 : SCORCHED.includes(S.mood) || S.barren ? 0 : S.moss ?? 0.25;
-  U.uAgeW.value.set(age, moss, S.inside ? 0 : 1, 0);
+  U.uAgeW.value.set(age * (S.inside ? 0.8 : 0.9), moss, S.inside ? 0 : 1, 0);
 
   const boxes = k.built || k.boxes, floors = [];
   let base = [0.2, 0.2, 0.2], big = 0;
@@ -65,7 +65,7 @@ export function lightSet(S, R) {
     : { sun: (M.sunK > 1.5 && (M.disc ?? 1) > 0.3 || S.L.sky) && sc === 1 ? Math.min(0.0009, 0.0004 + fog * 0.1) : 0, lamps: S.night || S.L.sky ? 0.0005 : 0, gi: 0.4, y: y0, outside: 1 };
   if (R.stage) {
     R.stage(S, look => lightRoom(S, R, look));
-    if (R.rig) { R.rig.group = S.group; U.uOccP.value.y *= 0.8; S.after(() => R.warmRig()); }
+    if (R.rig) { U.uOccP.value.y *= 0.8; S.after(() => R.warmRig()); }
   }
 }
 
@@ -96,6 +96,12 @@ function bodies(V, G, f) {
 // and only as strongly as the light already there leaves wanting.
 export function faceKey(V, g, S, R) {
   const M = R.mood || S.M, G = R.rig;
+  if (R.post && R.r) {
+    const now = V.cine ? 'cine' : V.shot || V.form;
+    if (now !== V.litShot || V.litSet !== S) { R.post.cut = true; V.litShot = now; V.litSet = S; }
+    R.fast = g.form !== 'foot';
+  }
+  S.litPeople = V.root;
   if (G) { G.people = V.root; bodies(V, G, R.focus); }
   LU.uFaceC.value.w = 0; LU.uKick.value.w = 0;
   const dark = S.inside || (M.night ?? 0) > 0.6 || M.sunK < 2;

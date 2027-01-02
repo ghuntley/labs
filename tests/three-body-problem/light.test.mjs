@@ -46,3 +46,18 @@ test('every look is finite and in range', async () => {
   }
   for (const n of Object.keys(SET_LOOK)) for (const [k, v] of Object.entries(lookFor('warm', n, true))) if (typeof v === 'number') assert.ok(Number.isFinite(v), `${n}.${k}`);
 });
+
+test('outdoor metering follows the light a mood really has', () => {
+  const night = lookFor('frost', null, false, { sunK: 0.8, amb: 0.6, night: 1 }), day = lookFor('frost', null, false, { sunK: 2.8, amb: 0.4, night: 0.2 });
+  assert.ok(day.target > night.target * 1.5);
+});
+
+test('cascaded sun shadows splice into the lighting chunk', async () => {
+  const THREE = await import('../../games/three-body-problem/js/gfx/three.js'), { sunChunk, Cascades } = await import('../../games/three-body-problem/js/gfx/light-sun.js');
+  const s = sunChunk(THREE.ShaderChunk.lights_fragment_begin);
+  assert.ok(s.includes('sunShadow()') && s.includes('UNROLLED_LOOP_INDEX > 0'));
+  const scene = new THREE.Scene(), sun = new THREE.DirectionalLight(), C = new Cascades(scene), cam = new THREE.PerspectiveCamera();
+  C.setup(1024); cam.position.set(0, 2, 5); cam.lookAt(0, 1, 0); cam.updateMatrixWorld();
+  C.aim(sun, new THREE.Vector3(0.3, 0.8, 0.2).normalize(), cam, new THREE.Vector3(), 28, 2048, true);
+  assert.ok(sun.shadow.camera.right < C.far.shadow.camera.right / 4 && C.far.shadow.needsUpdate);
+});

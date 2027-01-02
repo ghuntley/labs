@@ -32,7 +32,7 @@ function gather(S, lo, hi) {
     });
   };
   for (const o of S.group.children) {
-    if (layers.has(o)) continue;
+    if (layers.has(o) || o === S.litPeople) continue;
     if (live.has(o)) {
       const d = o.userData.def; if (!d) continue;
       const s = o.scale.x, big = Math.max(d.size[0], d.size[2]) * s, tall = d.size[1] * s;

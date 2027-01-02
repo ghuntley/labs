@@ -4,9 +4,11 @@
 //            beam: strength of light falling through panes   pane: soft light from panes   sky: daylight through openings
 //            key: strength of the key on faces   tint: colour of the fill   add: extra lamps [x,y,z,colour,power,range,{to,cone}]
 // Exposure   ev: stops added after metering   meter: how far metering may pull (0..1)   target: metered middle grey
-// Grade      con, satur, vib, warm, sh, hi, black, vig, bloom
+// Grade      con: contrast in stops   satur, vib: saturation and vibrance   wb: share of a colour cast taken out
+//            sh, hi: tints of shadows and highlights   black: black point   toe: lift in the deep shadows   vig, bloom
+// Outdoors   sun, amb, env: gains on the lights   fog, fogK: density and brightness of fog   air, rays: gains on lit air
 
-const BASE = { lamp: 1.6, fill: 0.05, bounce: 1.5, sat: 0.8, beam: 1, pane: 1, sky: 1, key: 1, ev: 0, meter: 0.7, target: 0.1, con: 1.06, satur: 1, vib: 0.1, black: 0.004, vig: 0.3, bloom: 1, fog: 1, sun: 1, amb: 1, env: 1, refl: 1 };
+const BASE = { lamp: 1.6, fill: 0.05, bounce: 1.5, sat: 0.8, beam: 1, pane: 1, sky: 1, key: 1, ev: 0, meter: 0.7, target: 0.1, con: 1.06, satur: 1, vib: 0.1, wb: 0.15, black: 0.005, toe: 0.12, vig: 0.3, bloom: 1, fog: 1, fogK: 1, air: 1, rays: 1, sun: 1, amb: 1, env: 1, refl: 1 };
 
 export const MOOD_LOOK = {
   // interiors
@@ -20,11 +22,17 @@ export const MOOD_LOOK = {
   ember: { lamp: 2.2, fill: 0.03, bounce: 2.0, sat: 0.55, tame: 0.3, target: 0.087, tint: '#7088b8', sh: [0.9, 0.98, 1.12], hi: [1.06, 1.0, 0.92], satur: 0.95 },
   alien: { lamp: 2.0, fill: 0.04, bounce: 1.8, target: 0.095, tint: '#6080b0', sh: [0.92, 1.0, 1.1], hi: [1.02, 1.0, 0.99] },
   office: { lamp: 0.8, fill: 0.09, bounce: 1.8, sky: 2.0, target: 0.157, tint: '#c0d0e8' },
-  // outdoors
-  day: { target: 0.124, meter: 0.6 }, tropic: { target: 0.124, meter: 0.6 }, golden: { target: 0.105, meter: 0.7 }, dawn: { target: 0.093 }, reddawn: { target: 0.081 },
-  overcast: { target: 0.099 }, rain: { target: 0.081 }, gloom: { target: 0.062 }, night: { target: 0.046 }, sunset: { target: 0.093 }, haze: { target: 0.112 },
-  starry: { target: 0.043 }, frost: { target: 0.074 }, scorch: { target: 0.099 }, inferno: { target: 0.093 }, ash: { target: 0.074 }, dusk: { target: 0.068 },
-  cmb: { target: 0.05, meter: 0.3 }, ruin: { target: 0.068 }, crater: { target: 0.099 }, void: { target: 0.043, meter: 0.3 }, ideatic: { target: 0.062, meter: 0.25 },
+  // outdoors: the metered target follows how much light the mood really has (see lookFor)
+  day: { con: 1.08, vib: 0.15 }, tropic: { con: 1.08, vib: 0.15 },
+  golden: { con: 1.1, wb: 0.12, sh: [0.93, 0.99, 1.08], hi: [1.05, 1.0, 0.93] },
+  dawn: { con: 1.1, wb: 0.25 }, reddawn: { con: 1.1, wb: 0.35, satur: 0.92, sh: [0.9, 0.97, 1.12], hi: [1.06, 0.99, 0.93] },
+  overcast: { con: 1.14, vib: 0.2, ev: 0.1 }, rain: { con: 1.12 }, gloom: { con: 1.1 },
+  night: { con: 1.08, wb: 0.15 }, sunset: { con: 1.1, wb: 0.15, sh: [0.92, 0.97, 1.1], hi: [1.07, 0.99, 0.9] },
+  haze: { con: 1.14, wb: 0.2, vib: 0.2 },
+  starry: { con: 1.08, wb: 0.25 }, frost: { con: 1.1, wb: 0.2 },
+  scorch: { con: 1.08, wb: 0.3, satur: 0.92, sh: [0.95, 0.97, 1.06] }, inferno: { con: 1.08, wb: 0.25, satur: 0.92, sh: [0.96, 0.96, 1.06] },
+  ash: { con: 1.12 }, dusk: { con: 1.1, wb: 0.3 },
+  cmb: { meter: 0.2, wb: 0 }, ruin: { wb: 0.25 }, crater: { con: 1.12 }, void: { meter: 0.25, wb: 0 }, ideatic: { meter: 0.2, wb: 0, target: 0.062 },
 };
 
 export const SET_LOOK = {
@@ -37,10 +45,25 @@ export const SET_LOOK = {
   palace: { lamp: 3.5, fill: 0.08, bounce: 2.5, target: 0.104, add: [[0, 20, -8, 0xffa040, 900, 40, { to: [0, 0, -10], cone: 0.93 }]] },
   canteen: { lamp: 2.2, fill: 0.03, beam: 1.6, ev: -0.1, add: [[0, 6.6, -2, 0xffe0b0, 90, 14, { to: [0, 0, -2], cone: 0.9 }]] },
   interrog: { lamp: 2.2, fill: 0.02 },
+  // outdoors
+  forest: { fog: 0.55, fogK: 0.85, air: 0.9, rays: 0.7, amb: 0.85, env: 0.9, con: 1.12, wb: 0.12, ev: -0.05, toe: 0.3, black: 0.008, hi: [1.08, 1.0, 0.9] },
+  village: { fog: 0.6, fogK: 0.85, air: 0.6, rays: 0.6, con: 1.18, wb: 0.18, ev: 0.3, toe: 0.15, black: 0.03, hi: [1.07, 1.0, 0.91] },
+  qin1: { fog: 0.6, fogK: 0.9, amb: 0.85, env: 0.85, sun: 1.2, con: 1.14, vib: 0.25, ev: -0.35, toe: 0.3, black: 0.01 },
+  monument3: { sun: 1.5, amb: 1.2, ev: 0.5, toe: 0.3 },
+  stage: { fog: 0.7, con: 1.1, amb: 0.9, ev: -0.2 },
+  campus: { fog: 0.7, con: 1.1, amb: 0.9, ev: -0.2 },
 };
 SET_LOOK.canteen2 = SET_LOOK.canteen3 = SET_LOOK.canteen;
 
-export function lookFor(mood, set, inside) {
-  const M = MOOD_LOOK[mood] || {};
-  return { ...BASE, ...(inside && !MOOD_LOOK[mood]?.fill ? MOOD_LOOK.warm : {}), ...M, ...(SET_LOOK[set] || {}) };
+const OUT = { fog: 0.85, fogK: 0.92, air: 0.8, rays: 0.8, amb: 0.85, env: 0.92, meter: 0.6 };
+
+// M: the mood as lit. Outdoors a bright day is metered brighter than a night, whatever the mood is called.
+export function lookFor(mood, set, inside, M) {
+  const L = MOOD_LOOK[mood] || {};
+  const K = { ...BASE, ...(inside ? (L.fill ? {} : MOOD_LOOK.warm) : OUT), ...L, ...(SET_LOOK[set] || {}) };
+  if (!inside && M && !L.target && !SET_LOOK[set]?.target) {
+    const light = M.sunK / 3 + (M.amb || 0) * 0.3 - (M.night ?? 0) * 0.25, t = Math.min(1, Math.max(0, (light - 0.1) / 0.9));
+    K.target = 0.05 + 0.065 * t * t * (3 - 2 * t);
+  }
+  return K;
 }

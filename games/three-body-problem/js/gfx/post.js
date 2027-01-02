@@ -73,32 +73,34 @@ export class Post {
 
     // exposure metering: a small map of log brightness, then one texel that eases toward it
     this.meterRT = new THREE.WebGLRenderTarget(32, 18, { ...hdr, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
-    this.expRT = [0, 1].map(() => new THREE.WebGLRenderTarget(1, 1, { ...hdr, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }));
+    this.expRT = [0, 1].map(() => new THREE.WebGLRenderTarget(2, 1, { ...hdr, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }));
     this.meter = pass(DEPTH + `
       uniform sampler2D tSrc; uniform vec4 uSubj;
       void main(){
-        float s=0., hi=0.;
+        float s=0.; vec3 sum=vec3(0.);
         for(int i=0;i<4;i++)for(int j=0;j<4;j++){
           vec2 uv=vUv+(vec2(i,j)-1.5)/vec2(128.,72.);
-          vec3 c=texture2D(tSrc,uv).rgb; float l=luma(c); l=(l==l)?clamp(l,1e-4,64.):1e-4;
-          s+=log2(l); hi=max(hi,l);
+          vec3 c=texture2D(tSrc,uv).rgb; float l=luma(c);
+          if (!(l==l) || l>1e4) { c=vec3(0.); l=0.; }
+          c=clamp(c,0.,16.); sum+=c; s+=log2(clamp(l,1e-4,64.));
         }
         vec2 cc=(vUv-.5)*vec2(1.2,1.4); float w=.25+exp(-dot(cc,cc)*5.);
         float d=texture2D(tDepth,vUv).x;
         if (d>=.99999) w*=.35; // the sky counts for less than what stands before it
         if (uSubj.w>0.){ vec2 e=(vUv-uSubj.xy)*vec2(1.78,1.); w+=uSubj.w*exp(-dot(e,e)/(uSubj.z*uSubj.z)); }
-        gl_FragColor=vec4(s/16., w, log2(hi), 1.);
+        sum=max(sum,1e-4);
+        gl_FragColor=vec4(s/16., w, clamp(log2(sum.r/sum.g),-3.,3.), clamp(log2(sum.b/sum.g),-3.,3.));
       }`, { ...this.common, tSrc: U(this.scene.texture), uSubj: U(new THREE.Vector4()) });
     this.adapt = pass(`
       uniform sampler2D tM, tPrev; uniform vec4 uMeter; uniform vec3 uStep;
       void main(){
         float s=0., ws=0.;
         for(int j=0;j<18;j++)for(int i=0;i<32;i++){ vec4 m=texelFetch(tM,ivec2(i,j),0); s+=m.x*m.y; ws+=m.y; }
-        float mean=s/ws, s2=0., w2=0., top=0.;
+        float mean=s/ws, s2=0., w2=0., top=0.; vec2 hue=vec2(0.);
         // a second pass discounts the darkest corners and the glare of bare lamps
         for(int j=0;j<18;j++)for(int i=0;i<32;i++){ vec4 m=texelFetch(tM,ivec2(i,j),0);
           float k=m.y*smoothstep(mean-5.,mean-1.5,m.x)*(1.-.6*smoothstep(mean+3.,mean+6.,m.x));
-          s2+=clamp(m.x,mean-4.,mean+4.)*k; w2+=k; top+=smoothstep(mean+1.,mean+3.,m.x)*m.y; }
+          s2+=clamp(m.x,mean-4.,mean+4.)*k; w2+=k; hue+=m.zw*k; top+=smoothstep(mean+1.,mean+3.,m.x)*m.y; }
         float avg=s2/max(w2,1e-4);
         float base=log2(uMeter.w);
         float want=log2(uMeter.x)-avg;
@@ -107,6 +109,14 @@ export class Post {
         float ev=clamp(d*uMeter.y, -1.6, 1.6);
         ev-=max(0., top/ws-.25)*max(ev,0.)*1.5;
         ev+=uMeter.z;
+        // partial white balance: take out some of a cast that covers the whole frame
+        hue=clamp(hue/max(w2,1e-4)*uStep.y,-.6,.6);
+        vec3 wb=exp2(vec3(-hue.x,0.,-hue.y)); wb/=luma(wb);
+        if (gl_FragCoord.x>1.){
+          vec3 pw=texelFetch(tPrev,ivec2(1,0),0).rgb;
+          if (uStep.z<.5 && pw.g>.1) wb=mix(pw,wb,1.-exp(-uStep.x*1.5));
+          gl_FragColor=vec4(wb,1.); return;
+        }
         float prev=texelFetch(tPrev,ivec2(0),0).x;
         if (uStep.z<.5 && prev==prev) ev=mix(prev,ev,1.-exp(-uStep.x*(ev<prev?2.5:1.4)));
         gl_FragColor=vec4(ev, avg, 0., 1.);
@@ -235,6 +245,7 @@ export class Post {
     this.grade = {
       tSrc: U(this.scene.texture), tExp: U(null), uMeter: this.adapt.uniforms.uMeter, tBloom: U(null), tAO: U(null), tRays: U(null), tStreak: U(null),
       ...this.common,
+      uGrade: U(new THREE.Vector4(1, 0, 0, 0)), uPivot: U(0.18), // contrast in stops, vibrance, black point, toe lift
       uExp: U(1), uBloom: U(0.06), uTime: U(0), uAsp: U(1), uPx: U(new THREE.Vector2()),
       uSun: U(new THREE.Vector4(0, 0, 0, 0)), uSunCol: U(new THREE.Color(1, 1, 1)),
       uLift: U(new THREE.Vector3()), uGain: U(new THREE.Vector3(1, 1, 1)), uShadowTint: U(new THREE.Vector3(1, 1, 1)), uHighTint: U(new THREE.Vector3(1, 1, 1)),
@@ -253,7 +264,7 @@ export class Post {
       uniform sampler2D tSrc, tBloom, tAO, tRays, tStreak, tExp;
       uniform float uExp,uBloom,uTime,uAsp; uniform vec2 uPx;
       uniform sampler2D tNoise; uniform vec4 uDof,uMind,uEdge; uniform vec3 uFadeCol;
-      uniform vec4 uSun,uLook,uFx,uFx2,uFx3; uniform vec3 uSunCol,uLift,uGain,uShadowTint,uHighTint,uFlashCol;
+      uniform float uPivot; uniform vec4 uGrade,uSun,uLook,uFx,uFx2,uFx3; uniform vec3 uSunCol,uLift,uGain,uShadowTint,uHighTint,uFlashCol;
       // ACES fitted (Hill)
       vec3 aces(vec3 c){
         c=mat3(.59719,.07600,.02840,.35458,.90834,.13383,.04823,.01566,.83777)*c;
@@ -357,7 +368,7 @@ export class Post {
         #endif
         c*=uExp;
         #ifdef METER
-        c*=exp2(texture2D(tExp,vec2(.5)).x);
+        c*=exp2(texelFetch(tExp,ivec2(0),0).x)*texelFetch(tExp,ivec2(1,0),0).rgb;
         #endif
         // a flash mostly lifts exposure, so black space doesn't turn grey
         c=c*(1.+uFlashCol*uFx.z*5.)+uFlashCol*vec3(1.,.8,.6)*uFx.z*.08;
@@ -365,20 +376,29 @@ export class Post {
         float L=luma(c);
         c*=mix(uShadowTint,uHighTint,smoothstep(.02,1.2,L));
         c*=uGain;
-        c=mix(vec3(luma(c)),c,uLook.x); c=max(c,0.);
+        // contrast about middle grey, in stops, easing off in the deep shadows and far highlights
+        L=max(luma(c),1e-5);
+        float st=log2(L/uPivot);
+        float st2=st+clamp(st,-4.,4.)*(uGrade.x-1.);
+        st2+=uGrade.w*(1.-smoothstep(-6.,-1.,st));
+        c*=exp2(st2-st);
+        L=luma(c);
+        float hiC=max(c.r,max(c.g,c.b)), loC=min(c.r,min(c.g,c.b)), chroma=(hiC-loC)/max(hiC,1e-4);
+        c=mix(vec3(L),c,uLook.x*(1.+uGrade.y*(1.-chroma*1.6))); c=max(c,0.);
+        // lens falloff happens before the film curve
+        float vg=smoothstep(.95,.2,length(cc*vec2(1.,.85))*1.1);
+        c*=mix(1.,vg,uLook.z);
         c=aces(c);
         if (uFx3.z>0.) c=mix(c,vec3(luma(c)),uFx3.z);
         if (uFx3.w>0.){ float t=sat(luma(c)*1.8); vec3 th=mix(vec3(.06,.005,.005),vec3(.6,.08,.04),smoothstep(.02,.4,t)); th=mix(th,vec3(1.,.6,.4),smoothstep(.4,.95,t)); c=mix(c,th,uFx3.w); }
         if (wipe>.001) c=mix(c,vec3(luma(c))*vec3(.7,.8,1.)*.8,sat(wipe)*.85);
         if (uMind.z>.001){ float n=texture2D(tNoise,uv*1.7).r*.6+texture2D(tNoise,uv*6.).g*.4; float e=smoothstep(.1,.42,r2+(n-.5)*.25*uMind.z); c=mix(c,vec3(luma(c))*vec3(.75,.9,1.15),uMind.z*.5); c=mix(c,vec3(.55,.7,.9)*(.6+n*.6),e*uMind.z*.8); }
         if (uMind.w>.001){ float n=texture2D(tNoise,uv*vec2(2.,1.)-vec2(0.,uTime*.3)).r; float e=smoothstep(.12,.5,r2+(n-.5)*.2); c=mix(c,c*vec3(1.15,.95,.8),uMind.w*.6); c+=vec3(1.,.35,.06)*e*uMind.w*(.5+n); }
-        // vignette
-        float vg=smoothstep(.85,.15,length(cc*vec2(1.,.85))*1.1);
-        c*=mix(1.,vg,uLook.z);
         // damage pulse at the edges
         c=mix(c,vec3(.5,.02,.01),sat(uFx.y*smoothstep(.08,.5,r2)));
         c+=uEdge.rgb*uEdge.a*smoothstep(.06,.5,r2);
         c=toSRGB(c);
+        c=sat3((c-uGrade.z)/(1.-uGrade.z));
         c=sat3((c-.5)*uLook.y+.5);
         c=uLift+c*(1.-uLift);
         float gr=(hash12(gl_FragCoord.xy+fract(uTime)*311.)-.5)*uLook.w;
@@ -436,7 +456,7 @@ export class Post {
     this.common.uTan.value.set(t * cam.aspect, t);
     if (this.q.meter) {
       this.draw(this.meter, this.meterRT);
-      const A = this.adapt.uniforms; A.tPrev.value = this.expRT[this.ei].texture; A.uStep.value.set(this.dt, 0, this.cut ? 1 : 0);
+      const A = this.adapt.uniforms; A.tPrev.value = this.expRT[this.ei].texture; A.uStep.value.set(this.dt, this.wb || 0, this.cut ? 1 : 0);
       this.ei ^= 1; this.draw(this.adapt, this.expRT[this.ei]); g.tExp.value = this.expRT[this.ei].texture;
     }
     this.cut = false;

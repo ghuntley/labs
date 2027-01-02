@@ -4,6 +4,7 @@ import * as THREE from './three.js';
 import { loadTex, texOpts, pool } from './assets.js';
 import { loadDetail, tDetail } from './detail.js';
 import { RELIEF, FORM_V, LOOK, tier, surface, directChunk } from './relief.js';
+import { SUN, SUN_PARS, sunChunk } from './light-sun.js';
 import { RIG, LU, rigKey, rigPars, rigDirect, rigIndirect, rigFace } from './light-rig.js';
 export { reliefOf, LOOK } from './relief.js';
 
@@ -115,12 +116,14 @@ export function patch(m, kind = 'surf', o = {}) {
     v = v.replace('#include <fog_vertex>', `#include <fog_vertex>
       vW = cameraPosition + (vec4(mvPosition.xyz, 0.0) * viewMatrix).xyz;
       vWN = inverseTransformDirection(transformedNormal, viewMatrix);`);
+    const split = SUN.split && !rig;
+    if (split) f = f.replace('#include <shadowmap_pars_fragment>', '#include <shadowmap_pars_fragment>\n' + SUN_PARS);
     if (sss || S?.shade) f = f.replace('#include <lights_physical_pars_fragment>', directChunk(THREE.ShaderChunk.lights_physical_pars_fragment, { sss, shade: S?.shade }));
     if (rig) f = f.replace('#include <lights_physical_pars_fragment>', rigPars(body ? 'actor' : 'surf') + '#include <lights_physical_pars_fragment>').replace('float gShade = 1.0;\n', rigPars(body ? 'actor' : 'surf') + 'float gShade = 1.0;\n');
     if (rig && !S?.shade && sss) f = f.replace('vec4 gSss = vec4(0.0);', rigPars(body ? 'actor' : 'surf') + 'vec4 gSss = vec4(0.0);');
     if (!rig && body) f = f.replace(sss ? 'vec4 gSss = vec4(0.0);' : '#include <lights_physical_pars_fragment>', FACE_PARS + '$&');
-    if (S?.shade || rig || body) {
-      let L = THREE.ShaderChunk.lights_fragment_begin;
+    if (S?.shade || rig || body || split) {
+      let L = split ? sunChunk(THREE.ShaderChunk.lights_fragment_begin) : THREE.ShaderChunk.lights_fragment_begin;
       if (S?.shade) L = L.replace(/(#if \( NUM_POINT_LIGHTS > 0 \) && defined\( RE_Direct \))/, 'float keepShade = gShade; gShade = 1.0;\n$1').replace(/(#if \( NUM_DIR_LIGHTS > 0 \) && defined\( RE_Direct \))/, 'gShade = keepShade;\n$1');
       if (rig) {
         L = L.replace('IncidentLight directLight;', 'IncidentLight directLight;\n' + (S?.shade ? 'float rigShade = gShade; gShade = 1.0;\n' : '') + rigDirect(body ? 'actor' : 'surf', sss) + (S?.shade ? '\ngShade = rigShade;' : ''));
@@ -182,7 +185,7 @@ export function patch(m, kind = 'surf', o = {}) {
       #endif`);
     s.vertexShader = v; s.fragmentShader = f;
   };
-  m.customProgramCacheKey = () => 'am-' + rigKey() + kind + (o.key || '') + (o.surf ? build().key : '') + (o.tiered ? LOOK.tier : '');
+  m.customProgramCacheKey = () => 'am-' + rigKey() + (SUN.split ? 'c' : '') + kind + (o.key || '') + (o.surf ? build().key : '') + (o.tiered ? LOOK.tier : '');
   return m;
 }
 
@@ -190,7 +193,7 @@ export function patch(m, kind = 'surf', o = {}) {
 // name: [metres per tile, roughness scale, metalness, macro variation]
 export const SURF = {
   asphalt: [6, 1, 0, 0.3], concrete: [3, 1, 0, 0.3], precast: [4, 1, 0, 0.25], floor: [4, 1, 0, 0.3], epoxy: [4, 0.6, 0, 0.15], hangar: [8, 1, 0, 0.3], paving: [3, 1, 0, 0.2],
-  plaster: [3, 1, 0, 0.12], oldplaster: [3, 1, 0, 0.25], wallpaper: [2.5, 1, 0, 0.2], brick: [2.5, 1.4, 0, 0.2], block: [3, 1, 0, 0.25],
+  plaster: [3, 1, 0, 0.12], oldplaster: [3, 1, 0, 0.15], wallpaper: [2.5, 1, 0, 0.2], brick: [2.5, 1.4, 0, 0.2], block: [3, 1, 0, 0.25],
   corrugated: [3, 0.8, 0.5, 0.2], rust: [3, 1, 0.3, 0.3], plate: [1, 0.9, 0.6, 0.2], steel: [3, 0.7, 0.6, 0.2],
   grass: [4, 1, 0, 0.45], drygrass: [4, 1, 0, 0.45], dirt: [5, 1, 0, 0.45], path: [3, 1, 0, 0.35], sand: [6, 1, 0, 0.3], rock: [8, 1, 0, 0.4], basalt: [6, 0.9, 0, 0.35],
   carved: [3, 0.85, 0, 0.4], cliff: [20, 1, 0, 0.4], forest: [4, 1, 0, 0.4], needles: [4, 1, 0, 0.4], bark: [1.5, 1, 0, 0.2], gravel: [3, 1.5, 0, 0.3],
@@ -200,6 +203,8 @@ export const SURF = {
 };
 // Laid floors keep their pattern square: no rotated second sample.
 const LAID = new Set('parquet wood planks floortile tile plate hex paving steel marble carved'.split(' '));
+// Surfaces that fill the screen load at full size on the upper presets.
+const HERO = new Set('oldplaster concrete floor plaster brick block paving dirt gravel needles bark planks parquet terrazzo rock sand drygrass roof steel tile floortile marble ceiling wood'.split(' '));
 export const TEX = {};
 const cache = new Map();
 
@@ -209,7 +214,8 @@ export async function loadCommon() {
 }
 export function loadSurfs(names) {
   return pool([...new Set(names)].filter(n => SURF[n] && !TEX[n]).map(n => async () => {
-    const [a, d, h] = await Promise.all([loadTex(`mat/${n}.webp`), texOpts.max > 256 ? loadTex(`mat/${n}_n.webp`, { srgb: false, max: texOpts.detail ? 512 : 256 }) : null,
+    const hero = texOpts.hero && HERO.has(n);
+    const [a, d, h] = await Promise.all([loadTex(`mat/${n}.webp`, hero ? { max: texOpts.hero } : {}), texOpts.max > 256 ? loadTex(`mat/${n}_n.webp`, { srgb: false, max: hero ? 1024 : texOpts.detail ? 512 : 256 }) : null,
       texOpts.max > 256 ? loadTex(`mat/${n}_h.webp`, { srgb: false, max: texOpts.detail ? 512 : 256 }) : null]);
     TEX[n] = { a, d, h };
   }));
@@ -217,7 +223,7 @@ export function loadSurfs(names) {
 
 const MASKED = new Set(['corrugated', 'rust', 'plate']);
 // per kind of stuff: [imperfection, edge wear]
-const AGE = [[0.5, 1], [0.8, 1], [0.8, 1], [0.8, 1], [0.2, 0], [0.3, 0], [1, 0.5]];
+const AGE = [[0.5, 0.9], [0.7, 0.9], [0.7, 0.8], [0.7, 0.9], [0.2, 0], [0.3, 0], [0.8, 0.5]];
 function reliefU(name, tile) {
   const [depth, kind, su = 0, sv = 0, layer = -1] = RELIEF[name] || RELIEF.matte, [imp, wear] = AGE[kind];
   const clean = name === 'mirror' || name === 'chrome' || name === 'glass';
