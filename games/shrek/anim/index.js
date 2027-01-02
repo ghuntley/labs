@@ -592,7 +592,7 @@ class Puppet {
       case 'pole': if (fight) p.grip(s, 0.9); else p.arm(s, 0.3, -0.5, 0.35, { b: [0.03, 1, 0.08], k: [0, 0, 1], g: 0.9, w }); break;
       case 'bow': if (fight) p.grip(s, 0.9); else p.arm(s, 0.3, -0.7, 0.35, { b: [0, 0.8, 0.6], k: [0, -0.6, 0.8], g: 0.9, w }); break;
       case 'gun': p.mid(s, 0.5, -0.45, 0.3, { b: [-0.3, 0, 1], k: [0, -1, 0], g: 0.9, w }); p.mid(other, -0.1, -0.45, 0.65, hold([-0.5, 0, 1], [0, 1, 0])); break;
-      case 'two': for (const k of 'LR') p.mid(k, 0.9, -0.45, 0.45, hold([0, 0, 1], [-1, 0, 0])); break;
+      case 'two': if (this.c.held === 'chair') p.pair(-0.35, -0.8 + bob, 0.9 + p.deep * 0.25, 0.3, { w }); else for (const k of 'LR') p.mid(k, 0.9, -0.45, 0.45, hold([0, 0, 1], [-1, 0, 0])); break;
       case 'read': p.mid(s, 0.4, -0.35, 0.5, hold([-0.3, 0.5, 1], [-0.5, 0.5, -0.5], { g: 0.5 })); break;
       case 'shield': p.arm(s, 0.15, -0.5, 0.45, hold([-0.7, 0, 1], [-0.7, 0, -0.7])); break;
       default: p.grip(s, 0.75, 0.7, w);

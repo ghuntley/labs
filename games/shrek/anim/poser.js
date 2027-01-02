@@ -61,6 +61,17 @@ export class Poser {
     T.set(x * d * S.arm, y * S.arm, z * S.arm).add(S.P[ARM[s][1]]);
     return this.place(s, o);
   }
+  // Both hands on one thing held between the shoulders. yaw swings it left, pitch raises it; reach and half-gap in arm lengths.
+  pair(yaw, pitch, reach = 0.8, gap = 0.3, o = {}) {
+    const S = this.fk(), A = S.arm, cx = (S.P[B.armL].x + S.P[B.armR].x) / 2, cy = (S.P[B.armL].y + S.P[B.armR].y) / 2, cz = (S.P[B.armL].z + S.P[B.armR].z) / 2;
+    const cp = Math.cos(pitch), dx = Math.sin(yaw) * cp, dy = Math.sin(pitch), dz = Math.cos(yaw) * cp, rx = Math.cos(yaw), rz = -Math.sin(yaw);
+    for (const s of 'LR') {
+      const d = sgn(s); fr.identity();
+      T.set(cx + dx * reach * A + rx * gap * A * d, cy + dy * reach * A, cz + dz * reach * A + rz * gap * A * d);
+      this.place(s, { f: [dx * d, dy, dz], n: [-rx, 0, -rz * d], g: 0.9, e: [1, -0.6, -0.2], ...o });
+    }
+    return this;
+  }
   // In front of the trunk. x in half trunk widths from the centre, y in arm lengths from shoulder height, z in arm lengths beyond the belly.
   mid(s, x, y, z, o) {
     const S = this.fk(), d = sgn(s); fr.copy(S.W[B.chest2]);
