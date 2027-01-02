@@ -198,22 +198,22 @@ function dunk(g, n) {
   return game(g, {
     kind: 'dunk', mode: 'hold', buttons: { act: 'Surface' }, goal: 'Come up for air', help: help('Keep pressing or hold Space to surface', 'Keep tapping or hold Surface', 'Keep pressing or hold A to surface'),
     start(g, G) {
-      G.v = 0; G.under = K.dunkHoldSec * 0.6; G.kick = 0; me.v.fight = 1; rise(g, 0, 0.25);
+      G.v = 0; G.under = K.dunkHoldSec; G.kick = 0; me.v.fight = 1; rise(g, 0, 0.25);
       g.after(0.2, () => { g.sfx('splash', 0.9); g.sfx('flush', 0.5); g.shake(0.4); g.rumble(0.5, 150); g.burst('splash', BOWL, { n: 14, s: 0.5 }); });
       g.setAmb('underwater'); g.loop('bubbles', 0.6); g.grade.sat = 0.7; g.grade.exp = 0.85; me.v.wet = 1;
     },
     update(dt, inp, g, G) {
-      if (G.under > 0) { G.under -= dt; if (inp.press) { G.under -= 0.12; g.sfx('gurgle', 0.3); } }
+      if (G.under > 0) { G.under -= dt; if (inp.press) { G.under -= 0.05; g.sfx('gurgle', 0.3); } }
       else {
         if (inp.press) { G.v += K.dunkPerPress * g.ease; G.kick = 1; g.sfx('splash', 0.3, 1.1 + g.rand() * 0.3); g.burst('splash', BOWL, { n: 3, s: 0.35 }); }
-        G.v += (inp.held ? K.dunkRisePerSec * 0.55 * g.ease : -K.dunkSinkPerSec * 0.4) * dt + dt * K.dunkDriftPerSec;
+        G.v += (inp.held ? K.dunkRisePerSec * g.ease : -K.dunkSinkPerSec * 0.4) * dt + dt * K.dunkDriftPerSec;
         G.v = clamp(G.v, 0, 1);
         G.kick = Math.max(0, G.kick - dt * 5);
         me.v.rise = G.v * 0.7 + G.kick * 0.04;
         if (Math.floor(G.t * 5) !== G.k) { G.k = Math.floor(G.t * 5); g.burst('bubbles', BOWL, { n: 2, s: 0.5 }); }
       }
       g.hud.track = { kind: 'bar', label: G.under > 0 ? 'Glub' : 'Push up for air', v: G.v, pips: [n, 3] };
-      if (G.v >= 1) { G.hit(G.t < 4 ? 2 : 1, 'Air!'); return G.result(); }
+      if (G.v >= 1) { G.hit(G.t < 5 ? 2 : 1, 'Air!'); return G.result(); }
     },
     auto: (g, G) => ({ held: true, press: Math.floor(G.t * 6) !== Math.floor((G.t - g.dt) * 6) }),
     end() {

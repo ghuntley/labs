@@ -9,7 +9,7 @@ export const K = {
   weedPickMul: 1.8, weedBumpKeep: 0.45, weedCamDistM: 3.8, weedCamHeightM: 1.9, weedCamDropM: 1.6, weedCamPerSec: 5, weedStreetMps: 10, weedSandMul: 0.75, weedWaitMul: 0.75,
 
   // the dunking
-  dunkHoldSec: 1.6, dunkRisePerSec: 0.9, dunkSinkPerSec: 0.35, dunkPerPress: 0.09, dunkDriftPerSec: 0.1, rushMps: 2.3, braceWindowM: 1.1, chequeSec: 7,
+  dunkHoldSec: 1.2, dunkRisePerSec: 0.22, dunkSinkPerSec: 0.35, dunkPerPress: 0.05, dunkDriftPerSec: 0.1, rushMps: 2.3, braceWindowM: 1.1, chequeSec: 7,
 
   // keeping cool under a tirade
   coolDrainPerSec: 0.07, coolGainPerSec: 0.3, coolJab: 0.22, coolJabHeld: 0.07,
@@ -22,9 +22,11 @@ export const K = {
   ballSpeedMps: 10.5, ballMarks: 13, ballSteerMps: 5.5, ballSpinPerM: 0.55, ballRadiusM: 1.6,
 
   // the night drive
-  driveCruiseMps: 24, driveMaxMps: 34, driveLaneM: 3.6, driveSteerMps: 8, driveSteerPerSec: 5, driveNearM: 3.2,
-  throwLeadSec: 1.3, throwGoodMs: 320, throwPerfectMs: 120,
-  wrestleSec: 9, wrestlePullPerSec: 1.5, wrestlePushPerSec: 4.2, wrestleDampPerSec: 2.2, wrestleZone: 0.45, wrestleSpeedMps: 13,
+  driveCruiseMps: 26, driveMaxMps: 34, driveBrakeMul: 0.65, driveAccelPerSec: 1.0, driveBrakePerSec: 1.8, driveSteerMps: 8, driveSteerPerSec: 5,
+  driveNearM: 4.0, driveHitM: 1.6, driveBumpKeep: 0.7, driveTrafficMps: 13, driveGapM: 58, driveCamDistM: 7.5, driveCamHeightM: 2.6,
+  hushEverySec: 2.6, hushWindowSec: 1.5,
+  throwSpeedMps: 16, throwGoodMs: 450, throwPerfectMs: 180,
+  wrestleSec: 9, wrestlePullPerSec: 1.5, wrestleDriftPerSec: 0.9, wrestlePushPerSec: 4.2, wrestleDampPerSec: 2.2, wrestleZone: 0.5, wrestleJolt: 1.4, wrestleJoltSec: 1.6, wrestleSpanM: 3.2,
 
   // dodging the painter
   swoopWarnSec: 1.1, swoopSec: 1.3, swoopLaneM: 1.5, swoopMoveSec: 0.16, swoopPasses: 5, duckSec: 0.9, duckGraceMs: 150,

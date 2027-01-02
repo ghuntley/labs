@@ -122,10 +122,29 @@ def _(m):
     m.m('gold', '#a88a48')
     for x in (-.13, .13): qb(m, x - .02, .04, D / 2, x + .02, .07, D / 2 + .008)
     r = random.Random(5)
-    for i in range(11):
-        m.m('linen', r.choice(['#e4e0d4', '#d8d2c0', '#ece8de', '#cfc8b4']))
-        PR.heapof(m, r.uniform(-.15, .15), .06 + (i % 3) * .02, r.uniform(-.09, .09), r.uniform(.14, .2), .06, r.uniform(.1, .15), ry=r.uniform(0, 3), seed=i)
-    m.m('linen', '#8a8a84'); m.tube([(.05, .11, .05), (.15, .12, .12), (.2, .08, .19), (.22, .02, .22)], .025, 6, caps=True)
+    for i in range(12):
+        m.m('linen', r.choice(['#d8d2c0', '#cfc8b4', '#c4bca4', '#dcd6c6']))
+        PR.heapof(m, (i % 4 - 1.5) * .1 + r.uniform(-.02, .02), .06, (i // 4 - 1) * .09, .15, .07, .13, ry=r.uniform(0, 3), seed=i, sq=.8)
+    briefs(m, .08, .1, -.02, .5, 2, '#c8c0aa')
+    briefs(m, -.04, .125, .01, -.15, 7, '#ece8dc')
+    m.m('linen', '#8a8a84'); m.tube([(.12, .11, .06), (.17, .12, .13), (.2, .09, .18), (.22, .02, .22)], .022, 6, caps=True)
+    m.m('linen', '#a03a30'); m.tube([(.125, .11, .07), (.135, .113, .085)], .024, 6)
+
+
+def briefs(m, x, y, z, ry, seed, c):
+    """A pair of briefs lying flat, waistband toward -Z."""
+    u, v = np.meshgrid(np.linspace(-1, 1, 21), np.linspace(0, 1, 15))
+    hw = .17 - .125 * np.clip((v - .25) / .75, 0, 1) ** .8
+    X, Z = u * hw, (v - .5) * .25
+    f = PR.rumple(X * 2.5, Z * 2.5, seed)
+    Y = .012 * f + .015 * (1 - u ** 2) * np.sin(v * PI) - .02 * u ** 2
+    with m.at(x, y, z, ry=ry):
+        m.m('linen', c); base = m.tint.copy()
+        m.sheet(np.stack([X, Y, Z], -1), (0, 1, 0), c=base * np.clip(.9 + .25 * f, .6, 1.1)[..., None], both=True)
+        for k, col_ in ((0, '#3a5a9a'), (1, '#b03a30')):
+            m.m('linen', col_); m.sheet(np.stack([X[k:k + 2], Y[k:k + 2] + .004, Z[k:k + 2]], -1), (0, 1, 0))
+        m.m('linen', '#a8a090')
+        for j in (0, -1): m.tube(np.stack([X[3:, j], Y[3:, j], Z[3:, j]], -1), .006, 4)
 
 
 def carton(m, i, c):

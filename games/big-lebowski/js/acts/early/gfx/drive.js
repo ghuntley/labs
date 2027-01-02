@@ -127,7 +127,7 @@ function horizon(road) {
 }
 
 // Other traffic, nose toward +Z.
-function traffic(S, i) {
+export function traffic(S, i) {
   const c = ['#7a2420', '#c8c4b8', '#2a3a5a', '#5a5e60', '#a89878', '#2e4a3c'][i], van = i === 4, L = van ? 2.5 : 2.3, w = 0.92;
   const dark = S.C.clone().set(c).multiplyScalar(0.7), g = '#161b20';
   S.box(0, 0.28, 0, w * 2, 0.6, L * 2, c, K.PLAIN, c); S.box(0, 0.22, 0, w * 2 + 0.04, 0.16, L * 2 + 0.1, '#2a2a2a', K.PLAIN, null);
