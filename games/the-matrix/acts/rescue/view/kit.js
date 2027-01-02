@@ -118,6 +118,22 @@ export function own(o, filter) {
   return out;
 }
 
+// Instance every mesh of a part. mats: array of Matrix4.
+export function instances(part, mats, o = {}) {
+  const g = new THREE.Group(), m4 = new THREE.Matrix4(); part.updateMatrixWorld(true);
+  const inv = part.matrixWorld.clone().invert();
+  part.traverse(c => {
+    if (!c.isMesh) return;
+    const im = new THREE.InstancedMesh(c.geometry, o.mat ? o.mat(c.material) : c.material, mats.length);
+    const loc = c.matrixWorld.clone().premultiply(inv);
+    mats.forEach((m, i) => im.setMatrixAt(i, m4.multiplyMatrices(m, loc)));
+    im.castShadow = o.cast ?? c.castShadow; im.receiveShadow = c.receiveShadow; im.renderOrder = c.renderOrder;
+    im.computeBoundingSphere(); g.add(im);
+  });
+  return g;
+}
+export const mat4 = (x, y, z, ry = 0, s = 1) => new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), ry), new THREE.Vector3(s, s, s));
+
 // ------------------------------------------------------------ canvas textures
 export function canvasTex(w, h, draw, o = {}) {
   const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); draw(x, w, h);

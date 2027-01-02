@@ -105,16 +105,15 @@ export function drawStunt(c, w, h, s, g) {
 
 // ------------------------------------------------------------ arming the charge
 export function drawArm(c, w, h, s, g) {
-  const u = U(w, h), bw = Math.min(520, w * 0.8), x0 = w / 2 - bw / 2, y = h * 0.72;
+  const u = U(w, h), bw = Math.min(520, w * 0.8), x0 = w / 2 - bw / 2, y = h - 62;
   title(c, w, h, 'Arm the charge', `Press ${key(g, 'interact')} when the mercury settles in the gate`);
-  c.fillStyle = 'rgba(10,12,12,0.85)'; c.fillRect(x0 - 20, y - 70, bw + 40, 130);
-  text(c, s.steps.map((_, i) => (i < s.i ? '■' : '□')).join(' '), w / 2, y - 48, u, { mono: true, color: RED });
-  text(c, s.steps[Math.min(s.i, s.steps.length - 1)], w / 2, y - 24, u, { mono: true, color: '#ff8a70' });
+  c.fillStyle = 'rgba(10,12,12,0.8)'; c.fillRect(x0 - 16, y - 36, bw + 32, 90);
+  text(c, s.steps.map((_, i) => (i < s.i ? '■' : '□')).join(' ') + '   ' + s.steps[Math.min(s.i, s.steps.length - 1)], w / 2, y - 17, u, { mono: true, color: '#ff8a70' });
   c.fillStyle = '#222'; c.fillRect(x0, y, bw, 22);
   c.fillStyle = 'rgba(141,255,176,0.45)'; c.fillRect(x0 + (s.gate - s.width) * bw, y, s.width * 2 * bw, 22);
   c.strokeStyle = GREEN; c.strokeRect(x0 + (s.gate - s.width) * bw, y, s.width * 2 * bw, 22);
   c.fillStyle = '#e8eef0'; c.beginPath(); c.ellipse(x0 + s.x * bw, y + 11, 12, 9, 0, 0, 7); c.fill();
-  if (s.msg) text(c, s.msg, w / 2, y + 42, u, { color: s.ok ? GREEN : RED, mono: true });
+  if (s.msg) text(c, s.msg, w / 2, y + 39, u, { color: s.ok ? GREEN : RED, mono: true });
 }
 
 // ------------------------------------------------------------ cable ride

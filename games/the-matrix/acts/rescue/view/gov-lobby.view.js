@@ -1,4 +1,4 @@
-import { THREE, load, take, own, group, canvasTex, rng, light, stage, envFrom, bare, Puffs, Chips, Decals, rockGeo, haze, glow, shaft, mergeGeometries } from './kit.js';
+import { bareFx, THREE, load, take, own, group, canvasTex, rng, light, stage, envFrom, bare, Puffs, Chips, Decals, rockGeo, haze, glow, shaft, mergeGeometries } from './kit.js';
 import { floorMirror } from './mirror.js';
 import { makeCity } from './city.js';
 import { held } from './models.js';
@@ -144,24 +144,24 @@ export async function build({ R, root, q, g, V }) {
   };
 
   // ---- the blast out of the lift
-  const blastLight = n > 4 ? light(R, root, { pos: [0, 2, B.z0 + 3], color: 0xff8030, intensity: 400, range: 40 }) : null; blastLight?.set(0);
+  const blastLight = n > 4 ? light(R, root, { pos: [0, 2, B.z0 + 3], color: 0xff8030, intensity: 120, range: 30 }) : null; blastLight?.set(0);
   const blown = [take(M, 'liftL'), take(M, 'liftR')]; blown.forEach(o => { o.visible = false; root.add(o); });
   const scorch = await Decals.make(R, 12); root.add(scorch.mesh);
   scorch.add(6, [0, 2.2, B.z0 + 0.03], [0, 0, 1], 6); scorch.add(6, [0, 0.01, B.z0 + 3], [0, 1, 0], 6); scorch.add(6, [-B.x + 0.01, 2, B.z0 + 2.5], [1, 0, 0], 5); scorch.add(6, [B.x - 0.01, 2, B.z0 + 2.5], [-1, 0, 0], 5);
   scorch.mesh.visible = false;
-  const core = glow(0xff7020, 9, 3); core.position.set(0, 1.5, B.z0 + 1.5); core.visible = false; root.add(core);
+  const core = glow(0xff7020, 9, 1.2); core.position.set(0, 1.5, B.z0 + 1.5); core.visible = false; root.add(core);
   let blasted = false;
-  const hot = new THREE.Color(4, 1.6, 0.4), warm = new THREE.Color(2.2, 0.6, 0.12);
+  const real = !bareFx(V), hot = new THREE.Color(2.2, 0.9, 0.25), warm = new THREE.Color(1.4, 0.4, 0.08);
   function blast(v) {
     if (v > 0 && !blasted) {
       blasted = true; scorch.mesh.visible = true; blown.forEach(o => { o.visible = true; });
-      if (v < 0.5) {
+      if (v < 0.5 && !real) {
         for (let i = 0; i < 70; i++) fire.add([(r() - 0.5) * 1.6, 0.5 + r() * 2, B.z0 + 0.5], [(r() - 0.5) * 5, r() * 3, 6 + r() * 22], 0.8 + r() * 1.4, 1.5, 4 + r() * 4, i % 2 ? hot : warm, 0.8, r() * 0.3);
         for (let i = 0; i < 40; i++) dust.add([(r() - 0.5) * 2, 1 + r() * 2, B.z0 + 1], [(r() - 0.5) * 4, 1 + r() * 2, 4 + r() * 16], 4 + r() * 3, 2, 7, 0x1c1c1a, 0.6, 0.3 + r());
         chips.burst([0, 1.2, B.z0 + 0.5], 80, { dir: [0, 0.3, 1], speed: 14, spread: 0.4, size: 0.08 });
       }
     } else if (v <= 0 && blasted) { blasted = false; scorch.mesh.visible = false; blown.forEach(o => { o.visible = false; }); }
-    core.visible = v > 0;
+    core.visible = v > 0 && !real;
     if (v > 0) {
       blown.forEach((o, i) => { const u = Math.min(1, v * 1.6), s = i ? 1 : -1; o.position.set(s * (0.4 + u * 1.2), Math.sin(u * Math.PI) * 1.2 + 0.05 * u, B.z0 + u * (7 + i * 3)); o.rotation.set(u * 1.5, s * u * 0.8, s * u * 0.3 * (1 - u)); });
       const k = Math.max(0.15, 1 - v) * (0.85 + 0.15 * Math.sin(t * 30));
@@ -203,7 +203,7 @@ export async function build({ R, root, q, g, V }) {
       lamps.forEach((m, i) => { const on = i < 2 || alarmK * 10 > i; if (i < 2) m.color.setRGB(0.2, 2.5, 0.5); else if (on && (t * 6) % 1 > 0.25) m.color.setRGB(4, 0.3, 0.2); else m.color.setRGB(0.12, 0.02, 0.02); });
       alarm.visible = alarmK > 0.5; alarm.material.opacity = 0.5 + 0.5 * Math.sin(t * 18);
       blast(st('blast'));
-      if (blasted && (emberT -= dt) <= 0) { emberT = 0.08; fire.add([(r() - 0.5) * 1.4, 0.3 + r(), B.z0 + 0.4], [0, 2 + r() * 2, 0.5], 1, 1, 2.2, warm, 0.6); }
+      if (blasted && !real && (emberT -= dt) <= 0) { emberT = 0.08; fire.add([(r() - 0.5) * 1.4, 0.3 + r(), B.z0 + 0.4], [0, 2 + r() * 2, 0.5], 1, 1, 2.2, warm, 0.6); }
       chips.update(dt); brass.update(dt); dust.update(dt); fire.update(dt); fog.userData.update(dt); city.userData.update(dt);
     },
     dispose() { S.dispose(); dust.dispose(); fire.dispose(); mirror?.dispose?.(); },

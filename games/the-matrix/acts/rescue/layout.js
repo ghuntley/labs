@@ -55,6 +55,8 @@ export const SHAFT = {
   weight: [0, -1.8],
   exitY: 138,
   lightStep: 4,
+  hatch: [0.62, -0.66, 0.62],        // x, z, size
+  door: 0.62,                        // half width of the car doors
 };
 
 // ---------------------------------------------------------------- roof

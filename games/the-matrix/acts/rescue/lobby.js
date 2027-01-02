@@ -300,7 +300,7 @@ export default {
         trinity.wear('leather');
         trinity.place('kneel'); trinity.pose('kneel');
         charge.show(true);
-        cam(g, [-0.1, 0.9, -0.2], [charge.pos[0], 0.1, charge.pos[2]], { fov: 40, aperture: 0.7 });
+        cam(g, [0.05, 0.95, -0.25], [charge.pos[0], 0.15, charge.pos[2]], { fov: 42, aperture: 0.5 });
         g.sfx('lock', { pos: charge.pos }); await charge.to({ state: 0.2 }, q(g, 0.8));
         push(g, [1.0, 1.9, 1.0], [-0.4, 1.0, -0.3], { fov: 55, dur: 4 });
         await g.say('lift.1', { to: neo });
@@ -309,7 +309,7 @@ export default {
       await g.interact('panel', 'Hit the emergency stop', { text: 'Stop the elevator', r: 1.3, sfx: 'click' });
       await scene(g, async () => {
         const p = g.prop('stop'); neo.place('panel'); neo.anim('press');
-        cam(g, [p.pos[0] - 0.12, p.pos[1] + 0.06, p.pos[2] - 0.4], p.pos, { fov: 30, aperture: 0.8 });
+        cam(g, [p.pos[0] - 0.14, p.pos[1] + 0.03, p.pos[2] - 0.42], p.pos, { fov: 32, aperture: 0.6 });
         await pause(g, 0.4);
         p.set({ state: 1 }); g.sfx('train_brake', { vol: 0.5, rate: 1.3 }); g.shake(0.5);
         await pause(g, 0.9);
@@ -318,7 +318,7 @@ export default {
       // Take over the arming sequence alongside Trinity.
       g.control('none');
       neo.place([0.25, 0, -0.45]); neo.turn(charge.pos, true); neo.crouch = true;
-      push(g, [-0.15, 0.75, -1.02], [charge.pos[0], 0.12, charge.pos[2]], { fov: 42, dur: 10, aperture: 0.6 });
+      push(g, [-0.45, 1.25, -0.5], [charge.pos[0], 0.1, charge.pos[2] + 0.04], { fov: 46, dur: 10, aperture: 0.3, k: 0.05 });
       await timing(g, ['PRIME DETONATOR', 'LEVEL MERCURY SWITCH', 'ARM IMPACT FUSE'], { onStep: i => { charge.set({ state: 0.4 + i * 0.3 }); g.sfx('click', { pos: charge.pos }); } });
       charge.set({ state: 1 }); g.sfx('beep', { rate: 0.7 });
       neo.crouch = false; g.control('walk'); g.cam.follow({ ...CARCAM, blend: 0.4 });
@@ -326,10 +326,10 @@ export default {
       await g.interact('hatch', 'Open the hatch', { text: 'Open the ceiling hatch', r: 1.4 });
       await scene(g, async () => {
         neo.place('hatch'); neo.anim('reach');
-        cam(g, [1.0, 0.6, 0.9], [0.3, 2.3, -0.4], { fov: 50 });
+        cam(g, [-0.6, 0.9, 0.9], [H.hatch[0], 2.2, H.hatch[1]], { fov: 55 });
         g.sfx('lever'); await g.prop('hatch').to({ state: 1 }, q(g, 0.6));
         neo.anim('climb_up', { root: false });
-        await g.leap(neo, [0.3, 2.6, -0.4], q(g, 0.9), { stay: true, face: false });
+        await g.leap(neo, [H.hatch[0], 2.6, H.hatch[1]], q(g, 0.9), { stay: true, face: false });
       }, { keepCamera: true });
 
       await cut(g, 'gov-office', { variant: 'seated' });
@@ -355,7 +355,8 @@ export default {
       const trinity = g.spawn('trinity', 'trinity:leather', 'roof2');
       g.music('tension', { level: 0.7 });
       await scene(g, async () => {
-        push(g, [1.5, y0 + 0.3, 1.35], [0, y0 + 1.4, -0.2], { fov: 60, dur: 3 });
+        trinity.place([-0.6, y0, -0.55, 1.2]); neo.place([0.55, y0, -0.6, -1.2]);
+        push(g, [0.1, y0 + 0.9, 1.3], [0, y0 + 1.45, -0.6], { fov: 64, dur: 3, k: 0.05 });
         await g.say('cable.1', { to: neo });
       });
       await g.interact([cx, y0, cz], 'Clip onto the cable', { text: 'Clip onto the cable', r: 1.5, sfx: 'lock' });
@@ -388,7 +389,7 @@ export default {
         g.prop('car').to({ pos: [0, H.y0, 0] }, q(g, 3), t => t * t); g.prop('hatch').show(false); g.prop('charge').show(false);
         g.prop('cable').set({ state: 1 });
         g.music('action', { level: 1 }); g.sfx('whoosh_cine'); g.shake(0.5);
-        ride(g, () => ({ pos: [1.2, neo.pos[1] + 5, 1.1], look: [0, neo.pos[1], 0], fov: 60 }));
+        ride(g, () => ({ pos: [1.1, neo.pos[1] + 4.2, 1.1], look: [0, neo.pos[1] + 0.8, -0.1], fov: 58 }));
         await g.tween(q(g, 0.8), u => rig(0, y0 + u * 4, 0), t => t * t);
       }, { keepCamera: true });
       arm(neo, null); neo.mode = trinity.mode = 'fixed'; neo.pose('hang'); trinity.pose('hang');
@@ -400,13 +401,13 @@ export default {
       let st = null;
       ride(g, () => {
         const y = neo.pos[1], sp = clamp((st?.speed || 0) / 20, 0, 1);
-        return { pos: [0.25 + (st?.x || 0) * 0.4, y - 2.6, 1.25], look: [(st?.x || 0) * 0.6, y + 8, -0.5], fov: 62 + sp * 14, roll: -(st?.vx || 0) * 0.04 };
+        return { pos: [0.15 + (st?.x || 0) * 0.5, y - 2.1, 1.0], look: [(st?.x || 0) * 0.6, y + 6, -0.5], fov: 64 + sp * 10, roll: -(st?.vx || 0) * 0.04 };
       });
       g.cam.handheld = 1.5;
       const weight = g.prop('weight');
       let passed = false;
       const r = await cableRide(g, {
-        y0: y0 + 4, y1: H.exitY,
+        y0: y0 + 4, y1: H.exitY, ox: cx, oz: cz,
         move: (s) => {
           st = s; rig(s.x, s.y, -s.z);
           neo.roll = -s.vx * 0.08; trinity.roll = s.vx * 0.08;
@@ -433,12 +434,12 @@ export default {
       g.prop('hatch').show(false); g.prop('cable').set({ state: 1 });
       g.music('action', { level: 0.8 });
       await scene(g, async () => {
-        cam(g, [1.2, 40, 1.1], [0, 0, 0], { fov: 55, aperture: 0 });
+        cam(g, [0.8, 40, 0.8], [0, 0, -0.2], { fov: 60, aperture: 0 });
         g.sfx('riser');
         await car.to({ pos: [0, H.y0, 0] }, q(g, 1.6), t => t * t);
         g.fx('explosion', { pos: [0, H.y0 + 3, 0], scale: 3, kind: 'default' }); g.sfx('explosion_big'); g.shake(TUNE.shakeBlast); g.flash(0.5);
         car.show(false);
-        await g.prop('fire').to({ state: 1 }, q(g, 1.4), easeOut);
+        await g.prop('fire').to({ state: 1 }, q(g, 1.6), t => t * t * 0.6 + t * 0.4);
         g.flash(0.8);
       }, { keepCamera: true });
 
@@ -448,7 +449,7 @@ export default {
         cam(g, [0, 3.6, L.z0 + 3], [0, 1.2, L.bank.z0], { fov: 48, aperture: 0 });
         await pause(g, 0.7);
         const b = g.prop('blast'), at = [0, 1.3, L.bank.z0 + 0.3];
-        g.fx('explosion', { pos: at, dir: [0, 0, 1], kind: 'elevator', scale: 2.5 }); g.fx('fireball', { pos: [0, 1.5, L.bank.z0 + 4], dir: [0, 0, 1], scale: 2.5 });
+        g.fx('explosion', { pos: at, dir: [0, 0, 1], kind: 'elevator', scale: 2.5, reach: 14, size: [1.8, 2.6, 1] }); g.fx('fireball', { pos: [0, 1.5, L.bank.z0 + 4], dir: [0, 0, 1], scale: 2.5 });
         g.fx('debris', { pos: at, dir: [0, 0.2, 1], surface: 'metal', scale: 2 });
         g.sfx('explosion_big', { pos: at }); g.sfx('crash', { pos: at }); g.shake(TUNE.shakeBlast); g.flash(0.6);
         g.prop('lift').show(false);

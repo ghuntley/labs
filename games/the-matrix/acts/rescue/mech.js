@@ -184,7 +184,7 @@ export function cableRide(g, o = {}) {
   const obs = [];
   for (let y = o.y0 + 24, i = 0; y < o.y1 - 12; y += T.rideObstacleGapM * 0.7, i++) {
     const [lx, lz] = lanes[i % lanes.length];
-    obs.push({ x: lx * 0.45, z: lz * 0.45, y, pos: [lx * 0.45, y, lz * 0.45], done: false, threat: false, i });
+    obs.push({ x: lx * 0.45, z: lz * 0.45, y, pos: [(o.ox || 0) + lx * 0.45, y, (o.oz || 0) - lz * 0.45], done: false, threat: false, i });
   }
   return act(g, {
     kind: 'ride', control: 'none', touch: [], draw: H.drawRide,

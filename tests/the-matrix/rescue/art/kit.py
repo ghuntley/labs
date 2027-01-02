@@ -430,12 +430,49 @@ class B:
         bmesh.ops.translate(bm, verts=bm.verts, vec=(x, y, z))
         s.bm(bm, m); bpy.data.objects.remove(o); bpy.data.curves.remove(cu); bpy.data.meshes.remove(me)
 
+    def shade(s, name, fn):
+        """Multiply vertex colours of a part by fn(pos, normal) after the AO bake."""
+        s.shades = getattr(s, 'shades', []) + [(name, fn)]
+
+    def decal(s, cell, x, y, z, w, h=None, m=None):
+        """Quad in the local XY plane facing +Z showing a cell of the 4x4 decal atlas."""
+        h = h or w; u, v = (cell % 4) / 4, 1 - (cell // 4 + 1) / 4; e = 0.004
+        s.quad((x - w / 2, y - h / 2, z), (x + w / 2, y - h / 2, z), (x + w / 2, y + h / 2, z), (x - w / 2, y + h / 2, z), m or T('decals', 1, ao=False, noocc=1), uv=(u + e, v + e, u + 0.25 - e, v + 0.25 - e))
+
+    def fdecal(s, cell, x, y, z, w, h=None, ry=0, m=None):
+        with s.at(x, y, z, ry=ry, rx=-PI / 2): s.decal(cell, 0, 0, 0, w, h, m)
+
+    def ibeam(s, a, c, w, h, m=None, t=None):
+        """Horizontal I-section between two points at equal height."""
+        t = t or h * 0.12; f = w * 0.08
+        prof = [(-w / 2, -h / 2), (w / 2, -h / 2), (w / 2, -h / 2 + t), (f, -h / 2 + t), (f, h / 2 - t), (w / 2, h / 2 - t), (w / 2, h / 2), (-w / 2, h / 2), (-w / 2, h / 2 - t), (-f, h / 2 - t), (-f, -h / 2 + t), (-w / 2, -h / 2 + t)]
+        s.sweep(prof, [a, c], m)
+
+    def beam(s, a, c, w, h, m=None):
+        """Rectangular strut between any two points."""
+        A, C = Vector(a), Vector(c); d = C - A; L = d.length
+        q = Vector((0, 1, 0)).rotation_difference(d.normalized())
+        s.stack.append(s.stack[-1] @ Matrix.Translation((A + C) / 2) @ q.to_matrix().to_4x4())
+        s.box(0, 0, 0, w, L, h, m); s.stack.pop()
+
     # ---- output
     def finish(s, ao=None, occluders=(), out=None, bits=16):
         """ao: dict(dist=1.5, rays=24, k=0.8, floor=None)."""
         bpy.ops.wm.read_factory_settings(use_empty=True)
         sc = bpy.context.scene
         if ao: s._bake(ao, occluders)
+        for name, fn in getattr(s, 'shades', []):
+            for m, g in s.parts.get(name, {}).values():
+                if not m.ao: continue
+                memo = {}
+                for i in range(len(g.v)):
+                    v, n = g.v[i], g.n[i]; key = (round(v[0], 3), round(v[1], 3), round(v[2], 3), round(n[0], 1), round(n[1], 1), round(n[2], 1))
+                    k = memo.get(key)
+                    if k is None:
+                        k = fn(v, n)
+                        if not isinstance(k, tuple): k = (k, k, k)
+                        memo[key] = k
+                    c = g.c[i]; g.c[i] = (c[0] * k[0], c[1] * k[1], c[2] * k[2])
         mats = {}; total = 0; objs = []
         for name in s.order:
             d = s.parts[name]
