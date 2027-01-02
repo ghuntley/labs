@@ -1,0 +1,456 @@
+// The body in conversation. Reads what a person is saying or hearing (core/speech.js) and plays captured
+// performances to suit: a phrase chosen for each line, timed so that its strokes land on stressed words,
+// listening and reacting in between, and small business when nothing is said.
+import { ENERGY } from '../../core/speech.js';
+import { Pose, CH } from './skeleton.js';
+import { clamp, lerp, damp, smooth, spring, wobble, qeuler, qid, qnlerp } from './math.js';
+import { bank, sample, extra, meanPose } from './clips.js';
+import { sway, graft, turnChain } from './blend.js';
+import { readLine, styleOf, HEAR, STYLES } from './styles.js';
+import { actOf } from './manner.js';
+import { NONE } from './rooms.js';
+
+export const ACT = {
+  inSec: 0.4, outSec: 0.7, swapSec: 0.5, bedSec: 0.9,
+  leadSec: 0.08,          // a stroke lands this long before the stressed syllable
+  warpMin: 0.7, warpMax: 1.4,
+  holdSec: 0.5,           // a gesture lingers this long after the line
+  torso: 0.9, head: 0.9, maxSwayRad: 0.32,
+  turnShare: 0.35, turnMaxRad: 0.45,
+  fidgetEverySec: 16, reactChance: 0.55,
+};
+
+export function hash(s) { let h = 2166136261; s = String(s); for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return h >>> 0; }
+export function rng(seed) { let a = seed >>> 0 || 1; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+
+// Phrases lately used by anyone, so that two people in a scene do not make the same gesture.
+const recent = []; let recentOf = null;
+const remember = c => { recent.push(c); if (recent.length > 24) recent.shift(); };
+/** Forgets what was played in the scene before. */
+export function fresh(scene) { if (scene !== recentOf) { recentOf = scene; recent.length = 0; } }
+export const ready = sex => bank(sex, 'talk.calm').length > 0;
+
+const _q = new Float64Array(4), _q2 = new Float64Array(4), _p = new Pose(), _r = new Pose();
+const first = c => { if (!c.first) { c.first = sample(c, 0, new Pose(), 1); } return c.first; };
+const firstM = c => (c.firstM ||= first(c).clone().mirror());
+
+/** One clip in play. */
+export class Track {
+  constructor() { this.c = null; this.t = 0; this.rate = 1; this.flip = false; this.pose = new Pose(); this.k = [0, 0]; this.w = 0; this.amp = 1; }
+  start(c, t = 0, flip = false, rate = 1) { this.c = c; this.t = t; this.flip = flip; this.rate = rate; this.age = 0; return this; }
+  read(hip, ref = 'mean') {
+    const c = this.c; sample(c, this.t, this.pose, hip);
+    let a = extra(c, this.t, 0), b = extra(c, this.t, 1);
+    this.ref = ref === 'mean' ? meanPose(c) : first(c);
+    if (this.flip) { this.pose.mirror(); [a, b] = [b, a]; this.ref = ref === 'mean' ? (c.meanM ||= this.ref.clone().mirror()) : firstM(c); }
+    this.k[0] = a; this.k[1] = b; return this.pose;
+  }
+  get over() { return !this.c || (!this.c.loop && this.t >= this.c.dur); }
+}
+
+/** The start within a phrase whose next `len` seconds are as busy as `fill`, and how busy they are. */
+function stretch(c, len, fill) {
+  const a = c.a; if (!a) return [0, 0.6];
+  const n = a.length, k = Math.max(2, Math.min(n, Math.round(len * 4)));
+  let sum = 0; for (let i = 0; i < k; i++) sum += a.charCodeAt(i) - 48;
+  let best = 0, bv = sum / k / 10, be = Math.abs(bv - fill);
+  for (let i = 1; i + k <= n; i++) {
+    sum += a.charCodeAt(i + k - 1) - a.charCodeAt(i - 1);
+    const v = sum / k / 10, e = Math.abs(v - fill) + i * 0.01; if (e < be) { be = e; best = i; bv = v; }
+  }
+  return [best * c.dur / n, bv];
+}
+const MILD = /calm|warm|easy|cool|firm|doubt|proud/;
+
+export class Acting {
+  constructor(an) {
+    this.an = an; this.me = actOf(an.role);
+    this.voice = new Track(); this.prev = new Track(); this.bed = new Track(); this.bedPrev = new Track(); this.acc = new Track();
+    this.mix = 1; this.bedMix = 1; this.w = 0; this.u = 0; this.accW = 0;
+    this.n = -1; this.state = 'idle'; this.line = null; this.R = null; this.since = 0; this.quiet = 9; this.heard = null;
+    this.att = new Float64Array(12); // lean, chin, tilt, sh, turn, ready (value, velocity)
+    this.pulse = new Float64Array(8); // nod, shake, jolt, breath
+    this.nodT = -1; this.nodK = 0; this.nodKind = 0; this.plan = null;
+    this.mine = []; this.fake = null; this.fakeT = 0; this.arm = [0, 0]; this.armPose = new Pose();
+    this.out = new Pose(); this.later = qid(new Float64Array(4)); this.room = NONE; this.busy = [false, false]; this.bi = 0; this.lastBeat = -9; this.amp = 0;
+    this.seed(an.seed * 7919 + hash(an.role));
+  }
+  seed(s) {
+    this.rand = rng(s); this.id = s; this.side = this.rand() < 0.5 ? 0 : 1; this.tempo = 0.93 + this.rand() * 0.14;
+    this.restless = this.rand() < 0.35; this.fidgetIn = 3 + this.rand() * ACT.fidgetEverySec;
+    this.bed.c = this.bedPrev.c = null; this.bedKey = null;
+  }
+  pick(key, avoid) {
+    const L = bank(this.an.sex, key); if (!L.length) return null;
+    let c = L[Math.floor(this.rand() * L.length)];
+    if (L.length > 1 && (c === avoid || recent.includes(c))) c = L[(L.indexOf(c) + 1 + Math.floor(this.rand() * (L.length - 1))) % L.length];
+    return c;
+  }
+
+  // ------------------------------------------------------------ choosing
+  choose(line, R, t, room, busy) {
+    const an = this.an, me = this.me, left = clamp((line.dur || 3) - t, 0.8, 6);
+    const mild = MILD.test(R.name);
+    let groups = R.S.use.slice();
+    if (mild && me.use.length) groups = [...me.use.slice(0, R.name === 'calm' ? 2 : 1), ...groups];
+    if (room.seat && mild && this.rand() < 0.2) groups.unshift('seated');
+    const yaw = an.lookW > 0.3 ? an.lookYaw : 0, amp = clamp(R.amp * me.amp, 0.3, 1.3);
+    const want = 0.3 + (line.energy ?? 0.45) * 0.85 * clamp(amp, 0.6, 1.2), fill = clamp(0.25 + amp * 0.5, 0.4, 0.85);
+    // the hand that should do the work
+    let hand = me.hand ?? -1;
+    const again = this.w > 0.05 && this.leadOf === line && (room.one || room.hot);
+    const forced = busy[0] !== busy[1] || !room.arms[0] !== !room.arms[1] || !!again;
+    if (busy[1] && !busy[0]) hand = 0; else if (busy[0] && !busy[1]) hand = 1;
+    else if (room.arms[0] && !room.arms[1]) hand = 0; else if (room.arms[1] && !room.arms[0]) hand = 1;
+    else if (again) hand = this.lead;
+    else if (Math.abs(yaw) > 0.5) hand = yaw > 0 ? 0 : 1;
+    const wide = room.wide ?? (room.seat ? 0.5 : 0.75);
+    let best = null, score = -1e9, flip = false, at = 0;
+    const seen = new Set();
+    groups.forEach((g, gi) => {
+      if (seen.has(g)) return; seen.add(g);
+      for (const c of bank(an.sex, 'talk.' + g)) {
+        let s = -gi * 0.4 - Math.abs(Math.log((c.e + 0.1) / (want + 0.1))) * 1.1 + this.rand() * 0.9;
+        if (c.dur < left) s -= (left - c.dur) * 0.2;
+        if (this.mine.includes(c)) s -= 3; else if (recent.includes(c)) s -= 1.5;
+        // the stretch of the phrase that keeps the hands about as busy as the line asks
+        const [o, v] = stretch(c, left, fill);
+        s -= Math.abs(v - fill) * 2.5;
+        if (c.s) { s -= Math.max(0, c.s[0] - wide) * 6; if (room.seat && amp < 1) s -= Math.max(0, c.s[1] - 0.05) * 5; }
+        const lead = c.k[1] > c.k[0] ? 1 : 0, lop = Math.abs(c.k[1] - c.k[0]);
+        let f = this.rand() < 0.3;
+        if (hand >= 0 && (lop > 0.15 || forced)) { f = lead !== hand; s += lop * (forced ? 1.5 : 0.4); }
+        if (s > score) { score = s; best = c; flip = f; at = o; }
+      }
+    });
+    return best && { c: best, flip, at };
+  }
+
+  /** Starts a phrase for the line, placed so that an early stroke meets an early beat. */
+  begin(line, t, room, busy) {
+    const R = this.R, ch = this.choose(line, R, t, room, busy); if (!ch) return false;
+    const { c, flip, at } = ch, pace = this.me.pace * this.tempo * (0.94 + 0.12 * (line.energy ?? 0.45));
+    let t0 = at;
+    const beats = (line.beats || []).filter(b => b > t + 0.15), st = c.b || [];
+    const slack = Math.max(0, c.dur - ((line.dur || 3) - t) * pace);
+    if (beats.length && st.length) {
+      let err = 1e9;
+      for (const b of beats.slice(0, 3)) for (const s of st) {
+        const o = s - (b - ACT.leadSec - t) * pace;
+        if (o < at - 0.4 || o < -0.1 || o > Math.max(Math.min(slack, at + 0.6), at + 0.3) || s - o < 0.2) continue;
+        const e = Math.abs(o - at) + (b - t) * 0.3; if (e < err) { err = e; t0 = Math.max(0, o); }
+      }
+    }
+    this.swap(c, t0, flip, pace);
+    this.mine.push(c); if (this.mine.length > 8) this.mine.shift(); remember(c);
+    return true;
+  }
+  swap(c, t0, flip, pace, amp = 1) {
+    if (this.voice.c && this.w > 0.05) { const o = this.prev; this.prev = this.voice; this.voice = o; this.mix = 0; } else this.mix = 1;
+    this.voice.start(c, t0, flip, pace); this.voice.base = pace; this.voice.amp = amp;
+    // one arm leads through the whole line
+    if (!this.prev.c || this.lead === undefined || this.leadOf !== this.line) { this.lead = (c.k[1] >= c.k[0]) !== flip ? 1 : 0; this.leadOf = this.line; }
+  }
+
+  setBed(key) {
+    if (this.bedKey === key && this.bed.c) return;
+    const c = this.pick(key, this.bed.c) || this.pick(key.split('.')[0] + '.calm'); if (!c) return;
+    this.bedKey = key;
+    if (this.bed.c) { const o = this.bedPrev; this.bedPrev = this.bed; this.bed = o; this.bedMix = 0; }
+    this.bed.start(c, this.rand() * c.dur, this.rand() < 0.4, this.tempo * lerp(1, this.me.pace, 0.6));
+    remember(c);
+  }
+
+  accent(key, amp = 1, o = {}) {
+    const c = o.c || this.pick(key, this.acc.c); if (!c) return false;
+    this.acc.start(c, o.t || 0, o.flip ?? this.rand() < 0.5, o.rate || 1); this.acc.amp = amp; this.acc.kind = key; this.acc.arms = o.arms ?? 1; this.acc.stop = false;
+    return true;
+  }
+  nod(kind, k = 1) { this.nodT = 0; this.nodKind = kind; this.nodK = k; this.nodN = 1 + Math.floor(this.rand() * 2.5); this.nodF = 2.2 + this.rand() * 1.2; }
+
+  /** A line to act when nobody supplied one. */
+  invent(dt, mood) {
+    if (!this.fake || this.fakeT > this.fake.line.dur + 0.8 || this.fake.mood !== (mood || 'calm')) {
+      const dur = 3 + this.rand() * 3, beats = []; for (let b = 0.3; b < dur - 0.2; b += 0.5 + this.rand() * 0.7) beats.push(b);
+      mood ||= 'calm'; this.fakes = (this.fakes || 0) + 1;
+      this.fake = { state: 'speak', n: this.fakes, line: { mood, energy: ENERGY[mood] ?? 0.5, dur, beats, note: '' }, t: 0, mood }; this.fakeT = 0;
+    }
+    this.fakeT += dt; this.fake.t = this.fakeT; return this.fake;
+  }
+
+  // ------------------------------------------------------------ each frame
+  /**
+   * room: how free the body is (rooms.js). busy: [left, right] hands taken.
+   */
+  update(dt, room, busy) {
+    const an = this.an; let P = an.perf;
+    const scripted = room.talk;
+    if (scripted && !(P && P.state === 'speak')) P = this.invent(dt, scripted === true ? P?.mood : scripted);
+    else if (!P || P.state === 'idle') { if (an.talking && !an.perf) P = this.invent(dt, null); else this.fake = null; }
+    this.room = room; this.busy = busy;
+    const state = P ? P.state : 'idle';
+    const fresh = P && (P.n !== this.n || (P === this.fake) !== this.wasFake);
+    if (P) { this.n = P.n; this.wasFake = P === this.fake; }
+    if (fresh || state !== this.state) {
+      // each line draws its own choices, however the scene was reached
+      const key = P?.line?.key || P?.heard?.key; if (key) this.rand = rng(this.id ^ hash(key));
+      this.enter(state, P, room, busy); this.since = 0;
+    } else this.since += dt;
+    this.state = state;
+
+    const V = this.voice, speaking = state === 'speak' && !!this.R;
+    if (speaking) {
+      this.quiet = 0;
+      const L = P.line, t = P.t;
+      if (V.c && V.t > V.c.dur - 0.25 && (L.dur || 0) - t > 0.9) this.begin(L, t, room, busy);
+      else if (!V.c && this.pending && !room.none) { this.pending = false; this.begin(L, t, room, busy); }
+      // steer the tempo so the next stroke meets the next beat
+      const v = this.voice;
+      if (v.c) {
+        let want = v.base; const nb = (L.beats || []).find(b => b - ACT.leadSec > t + 0.05), ns = (v.c.b || []).find(s => s > v.t + 0.05);
+        if (nb !== undefined && ns !== undefined) { const r = (ns - v.t) / (nb - ACT.leadSec - t); if (r > 0.55 && r < 1.8) want = clamp(r, ACT.warpMin * v.base, ACT.warpMax * v.base); }
+        v.rate = damp(v.rate, want, 6, dt);
+      }
+      // the head marks each stressed word, starting just before it
+      const beats = L.beats || [];
+      while (this.bi < beats.length && beats[this.bi] - 0.06 <= t) {
+        if (t - beats[this.bi] < 0.2 && t - this.lastBeat > 0.45) { this.lastBeat = t; this.pulse[1] += (0.9 + this.rand() * 0.8) * clamp(this.R.amp * this.me.amp, 0.3, 1.4); this.beatSide = this.rand() * 2 - 1; }
+        this.bi++;
+      }
+    } else this.quiet += dt;
+    const hold = speaking || (state === 'ready' && this.R && P.t > -0.5) || (this.quiet < ACT.holdSec && this.voice.c);
+    const up = hold && this.voice.c;
+    this.u = clamp(this.u + (up ? dt / ACT.inSec : -dt / ACT.outSec), 0, 1); this.w = smooth(this.u);
+    if (this.R) { const a = clamp(this.R.amp * this.me.amp, 0.25, 1.3); this.amp = this.w > 0.02 && this.amp ? damp(this.amp, a, 5, dt) : a; }
+    if (this.u <= 0 && !up && state !== 'ready') { this.voice.c = null; this.prev.c = null; }
+    const adv = state === 'ready' ? 0.3 : speaking ? 1 : 0.6;
+    if (this.voice.c) this.voice.t += dt * this.voice.rate * adv;
+    if (this.prev.c) { this.prev.t += dt * this.prev.rate; this.mix = Math.min(1, this.mix + dt / ACT.swapSec); if (this.mix >= 1) this.prev.c = null; }
+
+    // attitude
+    const S = speaking || state === 'ready' ? this.R?.S : null, k = S ? clamp(this.R.amp * this.me.amp, 0.3, 1.3) * (speaking ? 1 : 0.5) : 0;
+    let lean = S ? (S.lean || 0) * k : 0, chin = S ? (S.chin || 0) * k : 0, tilt = S ? (S.tilt || 0) * k * (this.side ? 1 : -1) : 0, sh = S ? (S.sh || 0) * k : 0;
+    if (state === 'listen' && this.H) { lean = this.H.lean; chin = this.H.chin; tilt = this.H.tilt; sh = this.H.sh; }
+    if (speaking && P.line.ask && P.t > (P.line.dur || 0) - 0.7) { chin -= 0.05; tilt += 0.05 * (this.side ? 1 : -1); sh += 0.05; }
+    if (speaking && P.line.trail && P.t > (P.line.dur || 0) - 0.8) { chin += 0.06; sh -= 0.03; }
+    const A = this.att;
+    spring(A, 0, lean, 0.35, dt); spring(A, 2, chin, 0.3, dt); spring(A, 4, tilt, 0.4, dt); spring(A, 6, sh, 0.25, dt);
+    const engaged = state !== 'idle' && an.lookW > 0.2;
+    spring(A, 8, engaged ? clamp(an.lookYaw * ACT.turnShare, -ACT.turnMaxRad, ACT.turnMaxRad) * (speaking ? 1 : 0.7) : 0, 0.45, dt);
+    spring(A, 10, state === 'ready' ? 1 : 0, 0.2, dt);
+    wobble(this.pulse, 0, 0, 16, 0.55, dt); wobble(this.pulse, 4, 0, 9, 0.6, dt);
+
+    // reactions planned for this line
+    if (this.plan && this.since >= this.plan.at) { const p = this.plan; this.plan = null; this.react(p, room); }
+    if (this.nodT >= 0) { this.nodT += dt; if (this.nodT > this.nodN / this.nodF + 0.2) this.nodT = -1; }
+
+    // the bed under a standing body
+    if (room.full) {
+      const mood = P?.mood, st = mood ? styleOf(mood) : 'calm';
+      let key;
+      if (room.bed) key = room.bed === 'hear.calm' && this.bedHear ? 'hear.' + this.bedHear : room.bed;
+      else if (state !== 'idle') key = 'hear.' + (this.bedHear || HEAR[st] || 'calm');
+      else if (this.bedKey && (this.since < 5 && this.wasHeard || this.bedKey.startsWith('idle'))) key = this.bedKey;
+      else key = 'idle.' + (st === 'nervous' || st === 'frantic' ? 'nervous' : st === 'angry' ? 'angry' : st === 'woozy' ? 'woozy' : this.restless && an.scene?.extra ? 'restless' : 'calm');
+      if (key !== this.bedKey && !bank(an.sex, key).length) key = key.split('.')[0] + '.calm';
+      this.setBed(key);
+    }
+    if (this.bed.c) {
+      this.bed.t += dt * this.bed.rate;
+      if (this.bedPrev.c) { this.bedPrev.t += dt * this.bedPrev.rate; this.bedMix = Math.min(1, this.bedMix + dt / ACT.bedSec); if (this.bedMix >= 1) this.bedPrev.c = null; }
+    }
+
+    // small business
+    if (room.fidget && !speaking && state !== 'ready' && !this.acc.c) {
+      this.fidgetIn -= dt * this.me.fidget * (state === 'listen' ? 0.6 : 1) * (an.scene?.extra ? 1.4 : 1);
+      if (this.fidgetIn <= 0) {
+        this.fidgetIn = ACT.fidgetEverySec * (0.6 + this.rand() * 0.9);
+        if (!busy[0] && !busy[1]) this.accent('fidget.' + room.fidget, 1, { flip: false, rate: 0.9 + this.rand() * 0.2 });
+      }
+    }
+    const X = this.acc;
+    if (X.c) {
+      X.t += dt * X.rate;
+      if ((speaking && X.kind.startsWith('fidget')) || (X.kind.startsWith('fidget') && 'fidget.' + room.fidget !== X.kind)) X.stop = true;
+      const left = (X.c.dur - X.t) / X.rate;
+      this.accW = X.stop ? damp(this.accW, 0, 8, dt) : smooth(X.t / 0.35) * smooth(left / 0.45);
+      if (X.over || (X.stop && this.accW < 0.02)) { X.c = null; this.accW = 0; }
+    }
+  }
+
+  enter(state, P, room, busy) {
+    this.plan = null;
+    if (state === 'speak' || state === 'ready') {
+      const L = P.line || {}; if (this.line === L && this.voice.c) { if (state === 'speak') this.bi = 0; return; }
+      if (L.key && this.line?.key === L.key && this.voice.c && state === 'speak') { this.line = L; this.bi = 0; return; }
+      this.line = L; this.R = readLine(L); this.bi = 0; this.lastBeat = -9; this.H = null; this.pending = false;
+      const tint = typeof room.talk === 'string' && room.talk !== 'warm' ? styleOf(room.talk) : room.lean;
+      if (tint && MILD.test(this.R.name)) this.R = { name: tint, S: STYLES[tint], amp: Math.max(this.R.amp, STYLES[tint].amp * 0.8) };
+      const t = Math.max(0, P.t || 0), R = this.R;
+      while (L.beats && this.bi < L.beats.length && L.beats[this.bi] < t) this.bi++;
+      const lead = L.lead;
+      let done = false;
+      if ((lead === 'laugh' || (R.S.laugh && this.rand() < R.S.laugh * 0.6)) && t < 0.5) done = this.special(L.energy > 0.8 && lead === 'laugh' ? 'do.laugh' : 'do.chuckle');
+      else if (lead === 'chuckle') done = this.special('do.chuckle');
+      else if ((R.S.shrug && this.rand() < R.S.shrug) || (L.ask && (L.dur || 3) < 2.2 && this.rand() < 0.2 && R.amp > 0.5)) done = this.special(room.table ? 'do.tableshrug' : room.seat ? 'do.sitshrug' : 'do.shrug', 0.8);
+      else if (lead === 'cough') done = this.special(room.seat ? 'do.sitcough' : 'do.cough');
+      else if (lead === 'yawn') done = this.special(room.seat ? 'fidget.sityawn' : 'fidget.yawn');
+      if (lead === 'sigh' || lead === 'groan') this.pulse[5] += 1.6;
+      if (lead === 'gasp' || L.mood === 'surprise') this.pulse[5] -= 2.2;
+      if (lead === 'scoff') { this.nod(1, 0.6); this.pulse[5] -= 1; }
+      if (!done) {
+        // a few words in passing need no gesture at all
+        const brief = (L.dur || 3) < 0.9 && R.amp < 0.9;
+        if (brief) { if (/^\W*(no|nope|nah|never)\b/i.test(L.text || '')) this.nod(1, 0.8); else if (/^\W*(yes|yeah|yep|sure|right|okay|ok|uh-huh|mm)/i.test(L.text || '')) this.nod(0, 1); }
+        else if (room.none) this.pending = true;
+        else this.begin(L, t, room, busy);
+      }
+      if (/^\W*(no|nope|nah)\b/i.test(L.text || '') && this.rand() < 0.6) this.nod(1, 0.7);
+      else if (/^\W*(yes|yeah|yep|sure|exactly|absolutely)\b/i.test(L.text || '') && this.rand() < 0.6) this.nod(0, 0.9);
+      this.wasHeard = true;
+    } else if (state === 'listen') {
+      const H = P.heard || {}, st = styleOf(H.mood), mine = P.mood ? styleOf(P.mood) : 'calm', e = H.energy ?? 0.4, r = this.me.react * (H.toMe ? 1 : 0.6);
+      const hot = /angry|frantic/.test(st), j = () => this.rand() - 0.5;
+      this.H = { lean: (hot ? -0.07 : /hush|low|sly/.test(st) ? 0.07 : 0.02) * r + j() * 0.04, chin: (hot ? -0.03 : 0.02) * r + j() * 0.05, tilt: (this.rand() < 0.5 ? j() * 0.16 : 0) * r, sh: hot ? 0.05 * r : 0 };
+      this.bedHear = /angry|irked/.test(mine) ? 'angry' : /nervous|frantic/.test(mine) || (hot && H.toMe && this.me.react > 1) ? 'nervous' : /low/.test(mine) ? 'low' : /easy|cool|woozy/.test(mine) || this.me.use[0] === 'easy' ? 'easy' : /lively|mirth/.test(st) ? 'lively' : 'calm';
+      this.wasHeard = true;
+      if (!H.who) { this.H.lean *= 0.3; this.H.tilt = 0; return; } // a voice off
+      const dur = H.dur || 2;
+      if (hot && H.toMe && e > 0.7) this.pulse[5] -= 1.5 * r;
+      if (dur > 1.2 && (H.t || 0) < dur * 0.6 && this.rand() < ACT.reactChance * r) {
+        let kind = 'nod';
+        if (/mirth|lively/.test(st) && this.rand() < 0.6) kind = 'laugh';
+        else if ((hot || /irked|doubt/.test(st)) && this.rand() < 0.5) kind = /angry|irked|firm|cold/.test(mine) || this.rand() < 0.5 ? 'shake' : 'nod';
+        else if (/low|plead/.test(st)) kind = this.rand() < 0.5 ? 'shake' : 'nod';
+        else if (/angry|irked|cold/.test(mine)) kind = 'shake';
+        if (kind === 'nod' && this.rand() > this.me.nod) kind = null;
+        if (kind) this.plan = { kind, at: dur * (0.35 + this.rand() * 0.45), k: r * (0.6 + this.rand() * 0.5) };
+      }
+    } else this.H = null;
+  }
+
+  special(key, amp = 1) {
+    const c = this.pick(key); if (!c) return false;
+    const room = this.room, b = this.busy, free = b[1] || (room.arms[0] && !room.arms[1]) ? 0 : b[0] || (room.arms[1] && !room.arms[0]) ? 1 : -1;
+    // a full laugh bends double; in the middle of a line half of it is plenty
+    if (key === 'do.laugh') amp = this.room.full ? 0.6 : 0.7;
+    this.swap(c, 0, free >= 0 && c.k[free] < c.k[1 - free], key.includes('shrug') ? 0.8 : 1, amp); return true;
+  }
+
+  react(p, room) {
+    if (p.kind === 'laugh') { if (!this.accent('do.chuckle', 0.6 * p.k, { arms: 0.5 })) this.nod(0, p.k); return; }
+    const key = p.kind === 'nod' ? 'nod.yes' : 'nod.no';
+    // captured nods that also use the hands suit a standing listener now and then
+    if (!this.acc.c && this.rand() < 0.5 && this.accent(key, clamp(p.k, 0.5, 1.2), { arms: (room.full || room.seat) && !room.hot ? 0.8 : 0 })) this.nod(p.kind === 'nod' ? 0 : 1, p.k * 0.5);
+    else this.nod(p.kind === 'nod' ? 0 : 1, p.k);
+  }
+
+  // ------------------------------------------------------------ onto the body
+  /** The standing body: bed and voice blended whole. Returns false when there is nothing to play. */
+  stand(out, quiet = false) {
+    const an = this.an;
+    if (!this.bed.c) return false;
+    const B0 = this.bed; an.sample(B0.c, B0.t, out); if (B0.flip) out.mirror();
+    if (this.bedPrev.c) { an.sample(this.bedPrev.c, this.bedPrev.t, _p); if (this.bedPrev.flip) _p.mirror(); _p.blend(out, smooth(this.bedMix)); out.copy(_p); }
+    if (!quiet && this.voice.c && this.w > 0.01) {
+      const v = this.voiced(), amp = clamp(this.amp, 0.35, 1.15);
+      // keep what the head does for after it has turned to its listener
+      const V = this.voice, m = this.prev.c ? smooth(this.mix) : 1, w = this.w * Math.min(1, 0.5 + amp * 0.7) * lerp(this.prev.c ? this.prev.amp : V.amp, V.amp, m);
+      this.gather(V, 0, ACT.head * this.w * amp * m);
+      out.blend(v, w);
+    }
+    out.c[CH.look] = 1;
+    return true;
+  }
+  gather(T, k, kh, out = null, max = ACT.maxSwayRad, yaw = 0) {
+    T.read(this.an.P.hip0, /^(do|fidget)/.test(T.c.group) ? 'first' : 'mean');
+    sway(out || _p, T.pose, T.ref, out ? k : 0, kh, max, yaw, this.later);
+  }
+  voiced() {
+    const an = this.an, get = (T, o) => { an.sample(T.c, T.t, T.pose); if (T.flip) T.pose.mirror(); return o.copy(T.pose); };
+    get(this.voice, this.out);
+    if (this.prev.c) { get(this.prev, _r); _r.blend(this.out, smooth(this.mix)); this.out.copy(_r); }
+    return this.out;
+  }
+
+  /** Lays the performance over the pose in P. */
+  apply(P, dt) {
+    const room = this.room, busy = this.busy, out = P.pose;
+    if (room.none) { this.arm[0] = this.arm[1] = 0; qid(this.later); return; }
+    const A = this.att, amp = this.amp, tw = room.torso, hw = room.head, yaw = room.yaw || 0;
+
+    // the attitude of the line, and a turn toward whoever is addressed
+    const breath = A[10], jolt = this.pulse[4] * 0.6;
+    const lean = (A[0] + jolt + breath * 0.03) * tw, turn = A[8] * tw * (room.turn ?? 1);
+    if (Math.abs(lean) + Math.abs(turn) > 0.002) {
+      const c = Math.cos(yaw), s = Math.sin(yaw);
+      qeuler(_q, 0, lean * c, turn, -lean * s); turnChain(out, _q, 1, 3);
+    }
+    const sh = (A[6] + breath * 0.06 - jolt * 0.5) * tw;
+    if (Math.abs(sh) > 0.002) P.shoulders(sh, sh * 0.4);
+    P.dirty = true;
+
+    const V = this.voice, live = !room.full && V.c && this.w > 0.01;
+    let lead = -1, gain = 0, m = 1;
+    if (live) {
+      m = this.prev.c ? smooth(this.mix) : 1;
+      const k = this.w * amp * lerp(this.prev.c ? this.prev.amp : V.amp, V.amp, m);
+      const kt = ACT.torso * k * tw * (room.seat ? 0.85 : 1), kh = ACT.head * k * hw;
+      if (this.prev.c) this.gather(this.prev, kt * (1 - m), kh * (1 - m), out, ACT.maxSwayRad, yaw);
+      this.gather(V, kt * m, kh * m, out, ACT.maxSwayRad, yaw);
+      P.dirty = true;
+      if (room.one || room.hot) lead = busy[1] || !room.arms[1] ? 0 : busy[0] || !room.arms[0] ? 1 : this.lead;
+      const special = V.c.group.startsWith('do');
+      gain = room.hot && this.R.amp * this.me.amp < room.hot ? 0 : (special ? 1 : clamp(0.35 + amp * 0.9, 0, 1)) * Math.min(1, this.w * 1.5);
+      this.armPose.copy(V.pose);
+      if (this.prev.c) { _r.copy(this.prev.pose); _r.blend(V.pose, m); this.armPose.copy(_r); }
+    }
+    if (!room.full) for (let i = 0; i < 2; i++) {
+      let want = 0;
+      if (live && !busy[i] && (lead < 0 || lead === i)) {
+        let e = V.k[i]; if (this.prev.c) e = lerp(this.prev.k[i], e, m);
+        want = Math.min(1, e * gain * room.arms[i]);
+      }
+      this.arm[i] += clamp(want - this.arm[i], -dt * 2.5, dt * 3.5);
+      if (this.arm[i] <= 0.001) { this.arm[i] = 0; continue; }
+      graft(out, this.armPose, i, smooth(this.arm[i]), room.level ?? 0.5);
+      P.dirty = true;
+      if (room.after) room.after(P, i, this.arm[i], this.an);
+    } else this.arm[0] = this.arm[1] = 0;
+
+    // accents: nods, chuckles, fidgets
+    const X = this.acc;
+    if (X.c && this.accW > 0.01) {
+      X.read(this.an.P.hip0, 'first');
+      const k = this.accW * X.amp, fid = X.kind.startsWith('fidget');
+      sway(out, X.pose, X.ref, k * tw * (fid ? 0.8 : 1), k * hw * (fid ? 0.8 : 1.3), 0.45, yaw, this.later);
+      for (let i = 0; i < 2; i++) if (!busy[i] && X.arms && room.arms[i] && X.k[i] > 0.01) {
+        graft(out, X.pose, i, X.k[i] * this.accW * X.arms * Math.min(1, room.arms[i] + 0.2), fid ? 0.2 : 0.5);
+        P.dirty = true;
+        if (room.after) room.after(P, i, this.accW, this.an);
+      }
+      P.dirty = true;
+      if (fid) out.c[CH.look] *= 1 - 0.7 * this.accW;
+      if (X.kind === 'do.chuckle') P.emote('smile', 0.6 * this.accW);
+    }
+    if (V.c && (V.c.group === 'do.laugh' || V.c.group === 'do.chuckle')) P.emote('laugh', 0.6 * this.w);
+  }
+
+  /** Head motion that rides on top of where the head is looking. `tracked`: how far the head was turned by hand. */
+  head(P, tracked = 0) {
+    const room = this.room, L = this.later;
+    if (room.none) { qid(L); return; }
+    // a standing body already carries its own head motion unless tracking took it away
+    const share = room.full ? tracked : 1;
+    if (share > 0.01 && L[3] < 0.999999) { qid(_q2); qnlerp(_q2, 0, _q2, 0, L, 0, share); turnChain(P.pose, _q2, 4, 5); P.dirty = true; }
+    qid(L);
+    const A = this.att, hw = room.head;
+    let pitch = A[2] * hw + this.pulse[0] * 0.9 * hw, yaw = (this.beatSide || 0) * this.pulse[0] * 0.5 * hw, roll = A[4] * hw + (this.beatSide || 0) * this.pulse[0] * 0.3 * hw;
+    if (this.nodT >= 0) {
+      const u = this.nodT * this.nodF, env = Math.sin(Math.PI * clamp(u / this.nodN, 0, 1)) * (1 - 0.4 * u / this.nodN);
+      if (this.nodKind === 0) pitch += (0.5 - 0.5 * Math.cos(u * Math.PI * 2)) * 0.2 * env * this.nodK * hw;
+      else yaw += Math.sin(u * Math.PI * 2) * 0.2 * env * this.nodK * hw;
+    }
+    if (Math.abs(pitch) + Math.abs(yaw) + Math.abs(roll) > 0.001) P.head(pitch, yaw, roll);
+  }
+}

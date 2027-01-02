@@ -1,77 +1,123 @@
-// Recorded motion from assets/anims.bin, sampled into poses.
-import { BODY, NB, HC, Pose } from './skeleton.js';
-import { HAND_POSES } from './hands.js';
+// Recorded motion from assets/anims.bin and assets/anim/*.bin, sampled into poses.
+// Packs are written by tests/big-lebowski/art/anim/encode.py. Clips decode the first time they are sampled.
+import { NB, HC, Pose } from './skeleton.js';
 
-export const LIB = { clips: {}, rot: null, root: null, nt: 0, map: null, fing: [] };
+export const LIB = { clips: {}, alias: {}, packs: new Set(), live: [], bank: { m: {}, f: {}, x: {} } };
 
 const ALIAS = { kneel: 'u_kneel', aim: 'u_aim', aimUp: 'u_aimUp', shoot: 'u_shoot', push: 'u_push', drive: 'u_drive', fall: 'u_fall', hit: 'u_hit',
   reach: 'u_interact', pick: 'u_pick', sneak: 'u_sneak', sneakIdle: 'u_sneakIdle', sitTalk: 'u_sitTalk', wade: 'u_wade', swing: 'u_swing',
   arms: 'u_arms', phone: 'u_phone', no: 'u_no', yes: 'u_yes', getup: 'u_getup', carry: 'u_carry', eat: 'u_consume',
   rail: 'u_rail', chop: 'u_chop', air: 'u_jump', jig: 'u_dance', throw: 'u_throw', punch: 'u_punch' };
 
-export function loadClips(an) {
-  const nt = LIB.nt = an.tracks.length;
-  LIB.rot = Float32Array.from(an.v.rot, v => v / 32767); LIB.root = Float32Array.from(an.v.root, v => v / 8000);
-  LIB.map = Int8Array.from(BODY, n => an.tracks.indexOf(n));
-  LIB.fing = ['L', 'R'].map(s => ['fingers' + s, 'fingers2' + s, 'thumb' + s].map(n => an.tracks.indexOf(n)));
-  LIB.clips = {};
+const QS = 1 / 2047, PS = 1 / 2000, HS = 1 / 127, NX = 16, S4 = NB * 4;
+// Decoded frames kept before the least recently used are let go.
+export const BUDGET = { frames: 90000, held: 0 };
+let stamp = 0;
+
+/** Adds the clips of a pack. */
+export function loadClips(an, id = 'core') {
+  if (LIB.packs.has(id)) return LIB;
+  LIB.packs.add(id);
+  const src = { lo: an.v.lo, hi: an.v.hi };
   for (const k in an.clips) {
-    const c = { ...an.clips[k], name: k }; c.dur = (c.loop ? c.n : Math.max(1, c.n - 1)) / c.fps;
-    // mean height of the hips, and how far the lowest ankle sits in the clip on the reference body
-    let y = 0; for (let i = 0; i < c.n; i++) y += LIB.root[(c.s + i) * 3 + 1]; c.y = y / c.n;
+    const m = an.clips[k], c = { ...m, name: k, src, q: null, r: null, x: null, used: 0 };
+    c.dur = Math.max(1, c.n - 1) / c.fps; c.y = m.y ?? 1;
     LIB.clips[k] = c;
   }
+  if (an.alias) Object.assign(LIB.alias, an.alias);
+  if (an.bank) for (const k in an.bank) { const L = an.bank[k].map(n => LIB.clips[n]); for (const c of L) c.group = k; (LIB.bank[an.sex || 'x'][k] ||= []).push(...L); }
+  for (const k in merged) delete merged[k];
   return LIB;
 }
 
-export function findClip(sex, name) {
-  const C = LIB.clips;
-  return C[name] || C[`${sex}_${name}`] || C[ALIAS[name]] || C[`m_${name}`] || C[`f_${name}`] || null;
+function decode(c) {
+  const { lo, hi } = c.src, n = c.n; let [a, b] = c.o;
+  const bits = []; for (let i = c.m.length - 1; i >= 0; i--) { const v = parseInt(c.m[i], 16); for (let j = 0; j < 4; j++) bits.push((v >> j) & 1); }
+  const q = new Float32Array(n * S4), r = new Float32Array(n * 3), x = new Float32Array(n * NX);
+  let k = 0;
+  const track = (out, stride, at, dim, scale) => {
+    const len = bits[k++] ? n : 1;
+    for (let d = 0; d < dim; d++) {
+      let v = 0;
+      for (let i = 0; i < len; i++) { let s = lo[a++]; if (s === -128) s = hi[b++]; v += s; out[i * stride + at + d] = v * scale; }
+      if (len === 1) for (let i = 1; i < n; i++) out[i * stride + at + d] = v * scale;
+    }
+  };
+  track(r, 3, 0, 3, PS);
+  for (let i = 0; i < NB; i++) track(q, S4, i * 4, 4, QS);
+  for (let i = 0; i < NX; i++) track(x, NX, i, 1, HS);
+  for (let i = 0; i < q.length; i += 4) { const l = 1 / (Math.hypot(q[i], q[i + 1], q[i + 2], q[i + 3]) || 1); q[i] *= l; q[i + 1] *= l; q[i + 2] *= l; q[i + 3] *= l; }
+  c.q = q; c.r = r; c.x = x;
+  LIB.live.push(c); BUDGET.held += n;
+  if (BUDGET.held > BUDGET.frames) {
+    LIB.live.sort((p, o) => o.used - p.used);
+    while (BUDGET.held > BUDGET.frames * 0.7 && LIB.live.length > 1) {
+      const o = LIB.live.pop(); if (o === c) { LIB.live.unshift(o); break; }
+      o.q = o.r = o.x = null; BUDGET.held -= o.n;
+    }
+  }
+  return c;
 }
-export const clipFor = (sex, name) => findClip(sex, name) || LIB.clips[`${sex}_idle`] || LIB.clips.m_idle;
 
-// Curl of a recorded hand, 0 straight .. 1 fist.
-function curl(R, o, o2) {
-  const a = 2 * Math.acos(Math.min(1, Math.abs(R[o + 3]))) + 2 * Math.acos(Math.min(1, Math.abs(R[o2 + 3])));
-  return Math.max(0.08, Math.min(0.95, a / 2.6));
+const merged = {};
+/** The performances of one group ('talk.calm') for a body of this sex. Shared ones join both; a group one sex lacks is borrowed. */
+export function bank(sex, key) {
+  const id = sex + key; let L = merged[id];
+  if (L) return L;
+  const B = LIB.bank; L = [...(B[sex]?.[key] || []), ...(B.x[key] || [])];
+  if (!L.length) L = B[sex === 'm' ? 'f' : 'm'][key] || [];
+  return (merged[id] = L);
 }
+
+const named = n => LIB.clips[n] || LIB.clips[LIB.alias[n]] || null;
+export function findClip(sex, name) {
+  return named(name) || named(`${sex}_${name}`) || named(ALIAS[name]) || named(`m_${name}`) || named(`f_${name}`) || null;
+}
+export const clipFor = (sex, name) => findClip(sex, name) || named(`${sex}_idle`) || named('m_idle');
 
 /** Samples clip c at time t into pose, blended by w. Root is scaled by `hip` (metres). */
 export function sample(c, t, pose, hip, w = 1, hands = true) {
   if (w <= 0) return pose;
-  let f = t * c.fps, i0, i1;
-  if (c.loop) { f = ((f % c.n) + c.n) % c.n; i0 = Math.floor(f); i1 = (i0 + 1) % c.n; }
-  else { f = Math.min(Math.max(f, 0), c.n - 1); i0 = Math.floor(f); i1 = Math.min(i0 + 1, c.n - 1); }
-  const u = f - i0, R = LIB.rot, nt = LIB.nt, A = (c.s + i0) * nt * 4, O = (c.s + i1) * nt * 4, out = pose.q;
-  for (let b = 0; b < NB; b++) {
-    const m = LIB.map[b] * 4, a = A + m, o = O + m, k = b * 4;
-    let x = R[a], y = R[a + 1], z = R[a + 2], ww = R[a + 3];
-    const s = x * R[o] + y * R[o + 1] + z * R[o + 2] + ww * R[o + 3] < 0 ? -u : u;
-    x = x * (1 - u) + R[o] * s; y = y * (1 - u) + R[o + 1] * s; z = z * (1 - u) + R[o + 2] * s; ww = ww * (1 - u) + R[o + 3] * s;
+  c.used = ++stamp;
+  if (!c.q) decode(c);
+  const last = c.n - 1;
+  let f = t * c.fps;
+  if (c.loop) { f %= last; if (f < 0) f += last; } else f = f < 0 ? 0 : f > last ? last : f;
+  let i0 = Math.floor(f); if (i0 >= last) i0 = last - 1;
+  const u = f - i0, R = c.q, A = i0 * S4, O = A + S4, out = pose.q, v = 1 - u;
+  for (let k = 0; k < S4; k += 4) {
+    const a = A + k, o = O + k;
+    let x = R[a] * v + R[o] * u, y = R[a + 1] * v + R[o + 1] * u, z = R[a + 2] * v + R[o + 2] * u, ww = R[a + 3] * v + R[o + 3] * u;
     if (w < 1) {
-      const sg = x * out[k] + y * out[k + 1] + z * out[k + 2] + ww * out[k + 3] < 0 ? -w : w;
-      x = out[k] * (1 - w) + x * sg; y = out[k + 1] * (1 - w) + y * sg; z = out[k + 2] * (1 - w) + z * sg; ww = out[k + 3] * (1 - w) + ww * sg;
+      const sg = x * out[k] + y * out[k + 1] + z * out[k + 2] + ww * out[k + 3] < 0 ? -w : w, g = 1 - w;
+      x = out[k] * g + x * sg; y = out[k + 1] * g + y * sg; z = out[k + 2] * g + z * sg; ww = out[k + 3] * g + ww * sg;
     }
     const l = 1 / (Math.sqrt(x * x + y * y + z * z + ww * ww) || 1);
     out[k] = x * l; out[k + 1] = y * l; out[k + 2] = z * l; out[k + 3] = ww * l;
   }
-  const r = LIB.root, ra = (c.s + i0) * 3, rb = (c.s + i1) * 3;
-  for (let i = 0; i < 3; i++) { const v = (r[ra + i] + (r[rb + i] - r[ra + i]) * u) * hip; pose.p[i] += (v - pose.p[i]) * w; }
-  if (hands) for (let h = 0; h < 2; h++) {
-    const F = LIB.fing[h], k = curl(R, A + F[0] * 4, A + F[1] * 4), at = h * HC, base = HAND_POSES.relaxed;
-    for (let i = 0; i < HC; i++) {
-      const v = i === 0 ? 0.2 + k * 0.5 : i < 5 ? Math.min(1, k * 0.85 + (i - 1) * 0.05) : i === 5 ? base[5] * (1 - k) : 0.2 + k * 0.6;
-      pose.c[at + i] += (v - pose.c[at + i]) * w;
-    }
+  const r = c.r, ra = i0 * 3;
+  for (let i = 0; i < 3; i++) { const p = (r[ra + i] * v + r[ra + 3 + i] * u) * hip; pose.p[i] += (p - pose.p[i]) * w; }
+  if (hands) {
+    const X = c.x, xa = i0 * NX, pc = pose.c;
+    for (let i = 0; i < HC * 2; i++) pc[i] += (X[xa + i] * v + X[xa + NX + i] * u - pc[i]) * w;
   }
   return pose;
+}
+
+/** One of a clip's two extra channels at time t: how engaged each hand is in a gesture. */
+export function extra(c, t, i) {
+  if (!c.q) { c.used = ++stamp; decode(c); }
+  const last = c.n - 1; let f = t * c.fps;
+  if (c.loop) { f %= last; if (f < 0) f += last; } else f = f < 0 ? 0 : f > last ? last : f;
+  const i0 = Math.min(last - 1, Math.floor(f)), u = f - i0, a = i0 * NX + 14 + i;
+  return c.x[a] + (c.x[a + NX] - c.x[a]) * u;
 }
 
 /** Mean pose of a clip, for additive layering. */
 export function meanPose(c) {
   if (!c.mean) {
     const p = new Pose(), q = new Pose(); sample(c, 0, p, 1);
-    const n = Math.min(c.n, 24);
+    const n = Math.min(c.n, 32);
     for (let i = 1; i < n; i++) { sample(c, (i / n) * c.dur, q, 1); p.blend(q, 1 / (i + 1)); }
     c.mean = p;
   }

@@ -17,11 +17,13 @@ const talkHead = (P, t, A, k = 1) => P.head(n1(t * 1.5, A.seed) * 0.06 * k, n1(t
 S('sit', (P, t, p, A) => { chair(P, t, p, A, { clip: A.seed % 2 ? 'sit2' : 'sit' }); onLap(P, 0.62, 0.85); });
 S('sitTalk', (P, t, p, A) => {
   chair(P, t, p, A, { lean: 0.06 }); onLap(P, 0.62, 0.9);
+  if (A.acts) return;
   upper(P, A, 'talk', t, 0.75, 'talk', 0.7);
   chatter(P, t, A.seed, 0.8, 0.7); talkHead(P, t, A);
 });
 S('sitAngry', (P, t, p, A) => {
   chair(P, t, p, A, { back: 0.0, lean: 0.22, spread: 0.2, clip: null });
+  if (A.acts) { P.spine(0.08); P.shoulders(0.08); onLap(P, 0.85, 1); return; }
   upper(P, A, 'talkAngry', t, 0.8, 'talk', 0.5);
   const b = Math.abs(Math.sin(t * 5));
   P.spine(0.08 + 0.05 * b, n1(t, A.seed) * 0.15); P.shoulders(0.08);
@@ -42,13 +44,13 @@ S('sitSlouch', (P, t, p, A) => {
   P.spine(0.05, 0, 0.05); P.head(0.12, 0, -0.08); P.shoulders(0.06, 0.1); breathe(P, t, 1.3, A.seed);
   onLap(P, 0.35, 1, 0);
   P.reachTo(1, P.H(-0.3, 0.12, 0.12), { f: [0, -0.3, 1], p: [-0.5, -1, 0], e: [0.8, -0.3, -0.6], g: 'relaxed' });
-  if (A.talk > 0.05) { chatter(P, t, A.seed, 0.5, 0.5 * A.talk, -0.25); talkHead(P, t, A, 0.6); }
+  if (A.talk > 0.05 && !A.acts) { chatter(P, t, A.seed, 0.5, 0.5 * A.talk, -0.25); talkHead(P, t, A, 0.6); }
 });
 S('sitForward', (P, t, p, A) => {
   chair(P, t, p, A, { back: -0.12, fwd: 0.06, spread: 0.22, reach: 0.4, clip: null, lean: 0.3 });
   P.level(0.8); breathe(P, t, 1, A.seed);
   for (let i = 0; i < 2; i++) P.reachTo(i, add(P.lap(i, 0.95, 0.02, (i ? 1 : -1) * 0.08), 0, 0, 0.1), { f: [-0.6, -0.2, 0.8], p: [-1, 0, 0], e: [0.8, -0.6, 0], g: 'loose' });
-  if (A.talk > 0.05) { chatter(P, t, A.seed, 0.8, 0.8 * A.talk, -0.25); talkHead(P, t, A); }
+  if (A.talk > 0.05 && !A.acts) { chatter(P, t, A.seed, 0.8, 0.8 * A.talk, -0.25); talkHead(P, t, A); }
 });
 const add = (a, x, y, z) => [a[0] + x, a[1] + y, a[2] + z];
 
@@ -61,7 +63,7 @@ const onTable = (P, i, y, x = 0.14, z = 0.4, o = {}) => P.reachTo(i, [(i ? -1 : 
 S('sitTable', (P, t, p, A) => {
   const y = table(P, t, p, A); breathe(P, t, 1, A.seed);
   onTable(P, 0, y); onTable(P, 1, y, 0.12, 0.42);
-  if (A.talk > 0.05) { const [x, dy, z, on] = beat(t, A.seed); onTable(P, 1, y + (0.08 + dy) * on, 0.16 + x, 0.4 + z, { p: [-0.8, 0.3, 0], g: 'open', w: 1 }); talkHead(P, t, A); }
+  if (A.talk > 0.05 && !A.acts) { const [x, dy, z, on] = beat(t, A.seed); onTable(P, 1, y + (0.08 + dy) * on, 0.16 + x, 0.4 + z, { p: [-0.8, 0.3, 0], g: 'open', w: 1 }); talkHead(P, t, A); }
 });
 S('sitThink', (P, t, p, A) => {
   chair(P, t, p, A, { back: -0.05, lean: 0.25, clip: null }); breathe(P, t, 1, A.seed); P.head(0.05, 0.1, 0.1);
@@ -74,7 +76,7 @@ S('sitRead', (P, t, p, A) => {
   readHold(P, A, 0, -0.22, 0.36); P.look(0);
 }, { owns: ['sheet', 'small'] });
 S('sitPhone', (P, t, p, A) => {
-  chair(P, t, p, A, { back: 0.15, clip: null }); breathe(P, t); talkHead(P, t * 0.6, A); P.head(0, 0, 0.12);
+  chair(P, t, p, A, { back: 0.15, clip: null }); breathe(P, t); if (!A.acts) talkHead(P, t * 0.6, A); P.head(0, 0, 0.12);
   onLap(P, 0.6, 1, 0); phoneHold(P, A);
 }, { owns: ['phone'] });
 S('sitCry', (P, t, p, A) => {
@@ -101,7 +103,7 @@ S('sitStool', (P, t, p, A) => {
   const bar = h + 0.34;
   P.reachTo(0, [0.2, bar, 0.4], { f: [-0.6, 0, 1], p: [-0.3, -1, 0], e: [1, -0.5, -0.2], g: 'relaxed' });
   P.reachTo(1, [-0.16, bar, 0.38], { f: [-0.5, 0, 1], p: [-0.6, -0.8, 0], e: [1, -0.5, -0.2], g: 'loose' });
-  if (A.talk > 0.05) { chatter(P, t, A.seed, 0.7, 0.6 * A.talk, -0.15); talkHead(P, t, A); }
+  if (A.talk > 0.05 && !A.acts) { chatter(P, t, A.seed, 0.7, 0.6 * A.talk, -0.15); talkHead(P, t, A); }
 });
 S('sitChair', (P, t, p, A) => {
   const h = seatH(p, SEAT.sitChair);
@@ -111,14 +113,14 @@ S('sitChair', (P, t, p, A) => {
   const ax = Math.max(0.285, P.m.belly.w + 0.04);
   P.reachTo(0, [ax, h + 0.26, 0.14], { f: [0, -0.15, 1], p: [-0.2, -1, 0], e: [0.5, -0.6, -0.8], g: 'relaxed' });
   P.reachTo(1, [-ax, h + 0.31, 0.22], { f: [-0.2, -0.1, 1], p: [-0.5, -1, 0], e: [0.5, -0.6, -0.8], g: 'loose' });
-  if (A.talk > 0.05) { const [x, dy, z, on] = beat(t, A.seed, 1.2); P.arm(0, [0.22 + x, -0.12 + dy, 0.32 + z], { ...PALM_UP, w: A.talk * on }); talkHead(P, t, A); }
+  if (A.talk > 0.05 && !A.acts) { const [x, dy, z, on] = beat(t, A.seed, 1.2); P.arm(0, [0.22 + x, -0.12 + dy, 0.32 + z], { ...PALM_UP, w: A.talk * on }); talkHead(P, t, A); }
 });
 S('sitBed', (P, t, p, A) => {
   const h = seatH(p, SEAT.sitBed);
   P.sit(h, { back: 0.3, lean: 0.05, nofeet: true });
   for (let i = 0; i < 2; i++) P.foot(i, (i ? -1 : 1) * 0.14, h + 0.08, P.legLen * 0.92, { knee: [0.2, 1, 0.2], pitch: -1.0, yaw: 0.3 });
   breathe(P, t, 1, A.seed); onLap(P, 0.5);
-  if (A.talk > 0.05) chatter(P, t, A.seed, 0.7, 0.6 * A.talk);
+  if (A.talk > 0.05 && !A.acts) chatter(P, t, A.seed, 0.7, 0.6 * A.talk);
 });
 function car(P, t, p, A) {
   const h = seatH(p, SEAT.sit);
@@ -128,7 +130,7 @@ function car(P, t, p, A) {
 }
 S('sitCar', (P, t, p, A) => {
   car(P, t, p, A); onLap(P, 0.6);
-  if (A.talk > 0.05) { chatter(P, t, A.seed, 0.7, 0.6 * A.talk); talkHead(P, t, A); }
+  if (A.talk > 0.05 && !A.acts) { chatter(P, t, A.seed, 0.7, 0.6 * A.talk); talkHead(P, t, A); }
 });
 S('drive', (P, t, p, A) => {
   const h = car(P, t, p, A);
@@ -163,7 +165,7 @@ S('lounge', (P, t, p, A) => {
 S('bath', (P, t, p, A) => {
   recline(P, seatH(p, 0.0), 0.6, { bend: [0.45, 0.5] }); breathe(P, t, 1.2, A.seed); P.head(-0.1 + n1(t * 0.5) * 0.04);
   for (let i = 0; i < 2; i++) P.reachTo(i, [(i ? -1 : 1) * 0.36, 0.45, 0.12], { f: [0.2, -0.2, 1], p: [0, -1, 0], e: [1, 0.2, -0.5], g: 'relaxed' });
-  if (A.talk > 0.05) talkHead(P, t, A, 0.7);
+  if (A.talk > 0.05 && !A.acts) talkHead(P, t, A, 0.7);
 });
 pose('float', { clip: null, air: true, fn: (P, t, p, A) => {
   const b = wave(t, 0.25);

@@ -5,7 +5,7 @@ import { BUILT } from './manifest.js';
 import { ROLES, MODELS, ANIMALS } from '../core/roster.js';
 import { ONCE, GAITS } from '../core/moves.js';
 import { propMesh } from '../gfx/view.js';
-import { moveFor, known } from './anim/animator.js';
+import { moveFor, known, acts } from './anim/animator.js';
 import { isLegacy } from './anim/legacy.js';
 import { sitTalk } from './anim/moods.js';
 
@@ -37,6 +37,9 @@ export function resolve(name) { return name && moveFor(name) ? name : 'idle'; }
 export const isOnce = name => ONCE.has(name);
 // The upper-body overlay for a gesture made while seated. A scene may give a seated variant as `name` + 'S'.
 export const seated = name => (isLegacy(name + 'S') || (name && known(name + 'S')) ? name + 'S' : resolve(name));
+
+// The move for someone in conversation. Moves the acting layer performs for keep their name; others fall to the stage.
+export function acting(f, want) { return f.an && !f.animal && want && acts(f.an, want) ? want : null; }
 
 export function grip(f, name) {
   if (f.animal || !f.carry) return null;

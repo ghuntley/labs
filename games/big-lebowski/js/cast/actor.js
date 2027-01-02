@@ -40,6 +40,12 @@ export function loadRig() {
     CAST = cast;
   })().catch(e => { loading = null; throw e; }));
 }
+// Performances for conversation, fetched for each sex the first time someone of it is needed.
+const banks = {};
+const loadBank = id => (banks[id] ||= pack(`anim/${id}.bin`).then(an => { loadClips(an, id); forget(`anim/${id}.bin`); }).catch(e => { delete banks[id]; console.warn('cast: no performances', id, e); }));
+const sexOf = id => ROLES[MODELS[id]]?.sex || (ROSTER[id]?.body[0] === 'f' ? 'f' : 'm');
+export const loadMoves = (sex = 'm') => Promise.all([loadBank(sex), loadBank('x')]);
+
 export const hasModel = id => !!ROSTER[id];
 export const castKit = () => CAST;
 
@@ -50,7 +56,7 @@ export async function loadActor(id) {
   // asked for outside the scene now showing: this is a preload for a later one
   if (!scene.has(id)) h.ahead = true;
   try {
-    await loadRig();
+    await Promise.all([loadRig(), loadMoves(sexOf(id))]);
     // asked for every time: textures let go between scenes have to come back before the figure is drawn
     await CAST.preload(id);
   } catch (e) { if (!h.live && h.loading === 1 && !h.ready) held.delete(id); throw e; }
@@ -247,6 +253,7 @@ export class Actor {
     if (this.look) { _v.copy(this.look); this.root.updateWorldMatrix(true, false); this.root.worldToLocal(_v); an.target = _v.toArray(this.tgt); } else an.target = null;
 
     an.perf = this.perf; an.scene = this.scene;
+    an.leftFull = false; for (const k in this.props) if (k !== 'h' && this.props[k].parent === this.bones.handL) an.leftFull = true;
     this.stress = this.face.beat(dt); an.nod = damp(an.nod, this.stress, 7, dt);
 
     const pose = an.update(dt);

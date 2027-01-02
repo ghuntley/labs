@@ -32,6 +32,42 @@ export const MANNER = {
   chauffeur: { arms: 0.08, wide: 0.06 },
 };
 
+// How each person acts a line and sits.
+// amp: size of gestures. use: performances favoured in ordinary talk. pace: tempo. hand: favoured hand (0 left, 1 right).
+// nod: how readily they nod along. fidget: how often they fuss. sit: favoured ways of sitting (see seats.js). react: how much they show as listeners.
+const ACT = {
+  dude: { amp: 0.85, use: ['easy', 'cool'], pace: 0.88, nod: 0.5, fidget: 0.5, react: 0.7, sit: ['sprawl', 'slouch', 'drape', 'knee'], hand: 1 },
+  walter: { amp: 1.25, use: ['proud', 'open', 'angry'], pace: 1.05, nod: 0.6, fidget: 0.4, react: 1.2, sit: ['wide', 'perch', 'square', 'knee'], hand: 1 },
+  donny: { amp: 0.8, use: ['calm', 'open'], pace: 1.05, nod: 1.3, fidget: 1.3, react: 1.2, sit: ['perch', 'knees', 'square', 'clasp'], hand: 0 },
+  quintana: { amp: 1.2, use: ['cool', 'proud'], pace: 0.95, nod: 0.4, fidget: 0.6, react: 0.9, sit: ['sprawl', 'drape', 'knee'] },
+  stranger: { amp: 0.7, use: ['easy'], pace: 0.8, nod: 0.8, fidget: 0.3, react: 0.7, sit: ['drape', 'knee', 'slouch'] },
+  lebowski: { amp: 1.2, use: ['proud', 'open'], pace: 0.95, nod: 0.4, fidget: 0.2, react: 0.9 },
+  brandt: { amp: 0.9, use: ['nervous', 'open'], pace: 1.1, nod: 1.6, fidget: 1.2, react: 1.3, sit: ['clasp', 'square', 'perch'] },
+  maude: { amp: 0.6, use: ['cool', 'proud'], pace: 0.95, nod: 0.3, fidget: 0.2, react: 0.6, sit: ['crossed', 'square', 'aside'] },
+  bunny: { amp: 1.0, use: ['lively', 'cool'], pace: 1.05, nod: 0.6, fidget: 1.4, react: 1.0, sit: ['crossed', 'aside', 'drape'] },
+  uli: { amp: 0.6, use: ['calm'], pace: 0.85, nod: 0.2, fidget: 0.2, react: 0.5, sit: ['square', 'perch'] },
+  kiefer: { amp: 0.6, use: ['calm'], pace: 0.85, nod: 0.3, fidget: 0.5, react: 0.6, sit: ['slouch', 'square'] },
+  franz: { amp: 0.6, use: ['calm'], pace: 0.85, nod: 0.3, fidget: 0.5, react: 0.6, sit: ['wide', 'slouch'] },
+  treehorn: { amp: 0.75, use: ['cool', 'easy'], pace: 0.88, nod: 0.5, fidget: 0.3, react: 0.6, sit: ['drape', 'knee', 'crossed'] },
+  blond: { amp: 0.6, use: ['calm', 'proud'], pace: 0.9, nod: 0.3, fidget: 0.3, react: 0.6, sit: ['wide', 'square'] },
+  smokey: { amp: 0.9, use: ['nervous', 'easy'], pace: 1.0, nod: 1.0, fidget: 1.3, react: 1.3, sit: ['slouch', 'knees'] },
+  marty: { amp: 0.9, use: ['nervous', 'open'], pace: 1.05, nod: 1.4, fidget: 1.0, react: 1.2, sit: ['clasp', 'perch'] },
+  knox: { amp: 0.8, use: ['cool'], pace: 0.95, nod: 0.4, fidget: 0.6, react: 0.7, sit: ['crossed', 'drape'] },
+  dafino: { amp: 1.25, use: ['lively', 'open'], pace: 1.12, nod: 1.2, fidget: 1.2, react: 1.3, sit: ['perch', 'wide'] },
+  chief: { amp: 0.9, use: ['proud', 'angry'], pace: 0.95, nod: 0.3, fidget: 0.3, react: 0.8, sit: ['wide', 'perch'] },
+  larry: { amp: 0.2, use: ['calm'], pace: 0.8, nod: 0.1, fidget: 0.2, react: 0.2, sit: ['square'] },
+  donnelly: { amp: 0.6, use: ['calm'], pace: 0.85, nod: 0.9, fidget: 0.2, react: 0.6, sit: ['clasp', 'square'] },
+  digby: { amp: 0.5, use: ['easy'], pace: 0.75, nod: 0.5, fidget: 0.3, react: 0.5, sit: ['slouch'] },
+  woo: { amp: 1.1, use: ['lively', 'angry'], pace: 1.1, nod: 0.6, fidget: 0.8, react: 1.1 },
+  gary: { amp: 0.7, use: ['easy', 'calm'], pace: 0.95 },
+  cop: { amp: 0.7, use: ['calm', 'proud'], nod: 0.5, fidget: 0.4, react: 0.6, sit: ['perch', 'wide', 'square'] },
+  cop2: { amp: 0.7, use: ['calm'], nod: 0.7, fidget: 0.5, react: 0.7, sit: ['square', 'perch'] },
+  waitress: { amp: 0.7, use: ['calm'], nod: 0.6, react: 0.6 },
+};
+for (const k in ACT) MANNER[k] = { ...(MANNER[k] || {}), act: ACT[k] };
+export const PLAIN = { amp: 0.9, use: [], pace: 1, nod: 0.8, fidget: 0.8, react: 0.9 };
+export const actOf = role => ({ ...PLAIN, ...(MANNER[role]?.act || {}) });
+
 const CALM = /^(idle|idle2|listen|look)$/;
 
 /** Lays a person's bearing over the pose. k scales it; standing says whether the feet are free. */
@@ -50,5 +86,5 @@ export function bearing(P, M, t, k, { standing, walking, name, phase, free }) {
     if (M.march) { P.spine(-0.04, s * 0.06); for (let i = 0; i < 2; i++) { P.turn(i ? 'upperArmR' : 'upperArmL', s * (i ? -0.25 : 0.25)); P.fingers(i, 'loose', 0.7); } }
     if (M.sway) { P.turn('hips', 0, s * 0.08, s * 0.06); P.spine(-0.05, -s * 0.16, -s * 0.1); P.head(-0.05, s * 0.08); }
   }
-  if (standing && free && M.hands && CALM.test(name)) (M.hands === 'clasp' ? clasp : onHips)(P, k);
+  if (standing && free && M.hands && CALM.test(name)) (M.hands === 'clasp' ? clasp : onHips)(P, k * +free);
 }

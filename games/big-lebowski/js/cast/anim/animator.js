@@ -11,6 +11,9 @@ import { MANNER, bearing } from './manner.js';
 import { legacy, isLegacy } from './legacy.js';
 import { phoneHold, propNow, put, sub, dot, norm, cross } from './holding.js';
 import { handles, tidy, replace } from './custom.js';
+import { Acting, hash, fresh, ready } from './acting.js';
+import { roomFor, handled, NONE, WALK, GESTURE } from './rooms.js';
+import { FootLock, keepHands, putHands } from './contact.js';
 import './seated.js';
 import './standing.js';
 import './gestures.js';
@@ -77,6 +80,12 @@ function find(name) {
   OWN.add(mv); return mv;
 }
 export const known = name => !!(MOVES[name] || isLegacy(name));
+/** Whether the acting layer performs for this move, so that it need not be swapped for a talking one. */
+export function acts(an, name) {
+  if (!ready(an.sex)) return false;
+  const mv = moveFor(name);
+  return !!mv && mv.loop && !mv.custom && !mv.legacy && handled(mv.name);
+}
 
 // Gestures that move to the free hand when the right one is full, and those that leave it where it is.
 const OTHER_HAND = new Set(['wave', 'point', 'facepalm', 'beckon', 'salute', 'tip', 'highfive', 'fist', 'gasp', 'cough', 'wipe', 'laughOnce']);
@@ -101,7 +110,11 @@ export class Animator {
     this.lookYaw = 0; this.lookPitch = 0; this.lookW = 0; this.gaze = [0, 0]; this.target = null;
     this.lean = 0; this.nod = 0; this.bearW = 1;
     this.face = null; this.ball = null; this.prop = null;
+    this.act = new Acting(this); this.feet = new FootLock(); this.busy = [false, false]; this.under = null; this.stood = false;
   }
+
+  /** Fixes the choices this body makes, so that a scene plays the same each time. */
+  reseed(key) { this.act.seed(hash(key)); this.time = (hash(key) % 1000) / 10; this.seeded = key; }
 
   clip(name) {
     const sub = this.M?.clips?.[name];
@@ -113,6 +126,9 @@ export class Animator {
     const mv = moveFor(name) || MOVES.idle;
     const c = mv.clip ? this.clip(mv.clip) : null;
     const loop = mv.loop && !(c && !c.loop && !mv.fn);
+    // a gesture made standing rises out of the stance held before it
+    this.under = !loop && !mv.full && !mv.seat && !mv.air && mv.fn && mv.clip === 'idle' && !mv.legacy && this.stood ? this.act.room : null;
+    if (loop || !this.under) this.stood = false;
     const dur = mv.dur || (c ? c.dur : 1);
     this.cur = { name, mv, c, loop, dur };
     this.loco = false; this.rate = rate; this.then = then;
@@ -157,7 +173,9 @@ export class Animator {
   evaluate(cur, t, out, under = null, how = null) {
     const P = this.P, mv = cur.mv;
     out.reset(); P.begin(out); P.over = false;
-    if (cur.c) this.sample(cur.c, t, out);
+    this.stood = false;
+    if (cur === this.cur && this.acting && ((this.act.room.full) || this.under) && this.act.stand(out, !!this.under)) { this.stood = true; P.dirty = true; }
+    else if (cur.c) this.sample(cur.c, t, out);
     else P.clear();
     if (under) { this.overlay({ mv: under, c: null }, this.time, out, 1); P.over = false; }
     this.handled = false; this.aims = null;
@@ -238,7 +256,8 @@ export class Animator {
     this.phase = (this.phase + dt * Math.max(sp, 0.3) / cs / dur) % 1;
     this.t += dt;
     this.moveW = damp(this.moveW, sp > TUNE.moveMinMps ? 1 : 0, TUNE.moveInPerSec, dt);
-    out.reset(); this.sample(this.cur.c, this.t, out);
+    out.reset(); this.stood = false;
+    if (this.acting && this.act.room.full && this.act.stand(out)) this.stood = true; else this.sample(this.cur.c, this.t, out);
     if (this.moveW > 0.01) {
       this.sample(a, this.phase * a.dur, out, this.moveW);
       if (k > 0.01 && b !== a) this.sample(b, this.phase * b.dur, out, k * this.moveW);
@@ -263,6 +282,7 @@ export class Animator {
     A.eyesShut = !!this.eyesShut;
     const H = A.held, gripMv = H?.over ? moveFor(H.over) : null;
     A.seated = !this.loco && !!this.cur.mv.seat; A.base = this.loco ? 'move' : this.cur.mv.name;
+    this.perform(dt, H, gripMv);
     if (this.loco) this.walk(dt, out);
     else {
       this.t += dt * this.rate;
@@ -281,12 +301,22 @@ export class Animator {
     if (clear > 0.005 && (this.loco || (!mv.fn && !mv.seat) || IDLE_LIKE.test(name)) && !mv.legacy) {
       P.turn(B.upperArmL, 0, 0, clear); P.turn(B.upperArmR, 0, 0, -clear);
     }
-    const bear = this.loco || IDLE_LIKE.test(name) ? 1 : mv.seat && !mv.lie && !/kneel|crouch|bath|recline|lounge|slump|Cry/.test(name) ? 0.6 : 0;
+    const bear = this.loco || IDLE_LIKE.test(name) || (this.under && this.stood) ? 1 : mv.seat && !mv.lie && !/kneel|crouch|bath|recline|lounge|slump|Cry/.test(name) ? 0.6 : 0;
     this.bearW = this.started ? damp(this.bearW, bear, 6, dt) : bear;
     // hands a scene's seated move has placed stay put while the back curls
     const aims = this.M && mv.custom && mv.seat && !mv.lie && !P.ball && !P.prop && this.bearW > 0.01 ? this.aims : null;
-    if (this.M) bearing(P, this.M, this.time, this.bearW, { standing: standing && bear === 1, walking, name, phase: this.phase, free: !A.held && !this.overOn });
+    if (this.M) {
+      const free = !A.held && !this.overOn;
+      if (this.acting && this.stood) bearing(P, this.M, this.time, this.bearW, { standing: standing && bear === 1, walking, name: this.under ? 'idle' : name, phase: this.phase, free: free ? 1 - this.act.w : 0 });
+      else bearing(P, this.M, this.time, this.bearW, { standing: standing && bear === 1, walking, name, phase: this.phase, free });
+    }
     if (aims) { P.pin = null; replace(P, aims); if (this.handled && mv.owns === undefined) tidy(P, A, H); }
+
+    if (this.acting) {
+      const room = this.act.room, K = room.keep ? keepHands(P) : null;
+      this.act.apply(P, dt);
+      if (K) { for (let i = 0; i < 2; i++) K[i][7] = 1 - this.act.arm[i]; putHands(P, K); }
+    }
 
     // what the hands carry
     const gesture = !this.loco && !this.cur.loop;
@@ -317,15 +347,41 @@ export class Animator {
     this.shown.copy(out);
 
     P.pose = out; P.dirty = true;
+    if (this.acting) this.feet.apply(P, dt, this.stood && !(this.loco && this.moveW > 0.05));
     if (this.lean) P.rot(SPINE, Math.abs(this.lean) * 0.2, 0, -this.lean);
     this.track(dt, mv);
-    if (A.talk > 0.01 || this.nod > 0.01) {
+    if (this.acting) this.act.head(P, this.lookW * TUNE.lookShare);
+    else if (A.talk > 0.01 || this.nod > 0.01) {
       const t = this.time, N = this.nodAmp ?? 0.06;
       P.rot(HEAD, (this.nod - 0.25 * A.talk) * N + Math.sin(t * 1.9) * 0.015 * A.talk, Math.sin(t * 1.3) * 0.05 * A.talk + Math.sin(t * 3.1) * N * 0.5 * this.nod, Math.sin(t * 0.9 + 1) * 0.035 * A.talk);
     }
     // a receiver stays at the ear as the head turns
     if (pin === 'phone') { const I = this.inertia, u = I.on ? clamp(I.t / I.dur, 0, 1) : 1; phoneHold(P, A, u * u * (3 - 2 * u)); }
     return out;
+  }
+
+  /** Advances the performance of whatever this person is saying or hearing. */
+  perform(dt, H, gripMv) {
+    const C = this.scene, act = this.act;
+    this.acting = this.A.acts = ready(this.sex) && !this.params?.still;
+    if (!this.acting) return;
+    if (C && this.seeded === undefined) {
+      const g = C.g; fresh(g); this.reseed(`${g?.ch?.id}/${g?.si}/${C.id}`);
+    }
+    const mv = this.cur.mv;
+    let room = this.loco ? (this.speed > TUNE.moveMinMps ? WALK : roomFor(MOVES.idle)) : this.eyesShut ? NONE : roomFor(mv);
+    if (!this.cur.loop && !this.under && room === GESTURE) room = NONE;
+    const b = this.busy; b[0] = b[1] = false;
+    if (H && H.kind !== 'worn') { b[1] = true; if (TWO_HANDED.has(H.kind) && !(H.kind === 'sheet' && H.W < 0.13)) b[0] = true; }
+    if (this.leftFull) b[0] = true;
+    const om = this.overOn && this.over ? this.over.mv : null;
+    if (om && om !== gripMv && om !== mv) {
+      if (!om.loop) room = room.full ? room : room.none ? NONE : { ...room, torso: room.torso * 0.3, head: om.mask === 'head' ? 0 : room.head * 0.3, arms: [0, 0], fidget: null, after: null };
+      else if (om.mask === 'sideR' || om.mask === 'armR') b[1] = true;
+      else if (om.mask !== 'head') room = room.full ? room : { ...room, torso: room.torso * 0.3, head: room.head * 0.6, arms: [0, 0], fidget: null, after: null };
+    }
+    if (room.fidget && this.M?.hands && room.full) room = room._tidy ||= { ...room, fidget: null };
+    act.update(dt, room, b);
   }
 
   /** Squares a club with poses written elsewhere that hold it the other way round. */
