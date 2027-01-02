@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { SETS } from '../../../games/the-matrix/core/registry.js';
 import { TV_ATLAS, TV_GRID, TV_CHANNELS, tvChannel, tvFrame } from '../../../games/the-matrix/acts/training/broadcast.js';
 import { makeCity, bakeLight, HEROES, AVENUE, MAP } from '../../../games/the-matrix/acts/training/city.js';
 import { scatter, opening, fieldPath, laneX, laneY, uAt, SPAN, LEN, HERO_SAC, HARVESTERS } from '../../../games/the-matrix/acts/training/fields.js';
@@ -59,4 +60,13 @@ test('television channels show distinct pictures that never pan off their tile',
     }
   }
   assert.notEqual(tvFrame(1, 0).tile, tvFrame(1, TV_CHANNELS[1][0][1] + 0.1).tile, 'the city channel cuts between pictures');
+});
+
+test('ship variants other acts use keep the stock light', () => {
+  const live = (id, v) => Object.fromEntries(Object.entries({ ...SETS[id].env, ...SETS[id].variants[v].env }).filter(([, x]) => x != null));
+  assert.deepEqual(live('neb-core', 'alarm'), { interior: true });
+  assert.deepEqual(live('neb-core', 'wrecked'), { interior: true, wrecked: true });
+  assert.deepEqual(live('neb-core', 'dark'), { interior: true, dim: 0.15 });
+  assert.deepEqual(live('neb-cockpit', 'alarm'), { interior: true });
+  for (const id of ['neb-core', 'neb-cockpit', 'neb-quarters', 'neb-mess', 'tr-infirmary']) assert.ok(SETS[id].env.grade?.bands, `${id} has its own grade`);
 });

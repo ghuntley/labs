@@ -4,12 +4,13 @@ import { pipePath } from '../sets/own.js';
 export async function build(ctx) {
   const S = await stage(ctx, 'tr-drain');
   S.ambient({ sky: 0x4a8898, ground: 0x101818, hemi: 1.0, env: 0.4, bg: 0x040c10, fog: [0x081a22, 0.028] });
-  const follow = S.light([0, 60, 0], 0x60a0d0, 30, 25);
+  // Lamps that travel with the camera or with Neo stay out of the light estimate effects use.
+  const follow = S.light([0, 60, 0], 0x60a0d0, 30, 25, { fxShare: 0 });
   const top = S.light([0, 15, 200], 0xcfe6ff, 140, 50, { target: [0, 0, 200], angle: 0.6, volumetric: 0.1 });
-  const deep = S.light([0, -2, 200], 0x90c8e8, 14, 10, { only: 'chars', priority: 3 });
+  const deep = S.light([0, -2, 200], 0x90c8e8, 14, 10, { only: 'chars', priority: 3, fxShare: 0 });
   const side = S.light([6, 6, 204], 0x5088a8, 40, 30);
   // Rim from the hatch that edges Neo's silhouette on the way up.
-  const rim = S.light([0, 14, 199], 0xb8dcff, 30, 8, { only: 'chars', priority: 4, volumetric: 0 });
+  const rim = S.light([0, 14, 199], 0xb8dcff, 30, 8, { only: 'chars', priority: 4, volumetric: 0, fxShare: 0 });
   const water = pool(S, { kind: 'water', pos: [0, 0, 200], w: 36, d: 36, seg: 48, color: 0x0c2028, glow: 0x02080c, opacity: 0.88, amp: 0.06, freq: 1.7, fxo: { opacity: 0.85, foam: 0.25, glow: [0.004, 0.02, 0.028], flow: [0.2, 0, 0.6], wave: { amp: 0.12, speed: 3, len: 1.2, decay: 1.5, width: 1.5 } } });
   let rip = 0;
   // Torrent down the pipe floor: churning water with streaks of foam, lit by the lamps that ride along.
@@ -39,9 +40,9 @@ export async function build(ctx) {
   const fg = S.keep(new THREE.BufferGeometry()); fg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); fg.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); fg.setIndex(idx);
   const torrent = new THREE.Mesh(fg, tm); torrent.renderOrder = 2; S.root.add(torrent);
   // Lamps that hop along the bore ahead of the camera, matching the fixtures on the ribs.
-  const lamps = [0, 1, 2, 3].map(i => S.light([0, 60, 0], i === 3 ? 0xff5040 : 0x80c8ff, 14, 22, { bounce: 0, priority: 3, volumetric: 0.6 }));
-  const key = S.light([0, 60, 0], 0xb8dcff, 10, 14, { bounce: 0, priority: 4, volumetric: 0.2 });
-  const body = S.light([0, 60, 0], 0xc8e4ff, 60, 10, { bounce: 0, priority: 5, only: 'chars', volumetric: 0 });
+  const lamps = [0, 1, 2, 3].map(i => S.light([0, 60, 0], i === 3 ? 0xff5040 : 0x80c8ff, 14, 22, { bounce: 0, priority: 3, volumetric: 0.6, fxShare: 0 }));
+  const key = S.light([0, 60, 0], 0xb8dcff, 10, 14, { bounce: 0, priority: 4, volumetric: 0.2, fxShare: 0 });
+  const body = S.light([0, 60, 0], 0xc8e4ff, 60, 10, { bounce: 0, priority: 5, only: 'chars', volumetric: 0, fxShare: 0 });
   const fm = S.keep(new THREE.MeshBasicMaterial({ map: TX.cloudTex(), color: 0x88b8d0, transparent: true, opacity: 0.5, side: THREE.DoubleSide, depthWrite: false }));
   const fall = new THREE.PlaneGeometry(4, 10, 4, 10), fp = fall.attributes.position;
   for (let i = 0; i < fp.count; i++) { const v = 0.5 - fp.getY(i) / 10; fp.setXYZ(i, fp.getX(i) * (1 + v * 0.5), 7 - v * v * 7.5 - v, 186.5 + Math.sqrt(v) * 5); }

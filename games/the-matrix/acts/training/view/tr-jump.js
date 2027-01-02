@@ -5,7 +5,7 @@ import { TUNE } from '../tuning.js';
 export async function build(ctx) {
   const S = await stage(ctx, 'tr-jump');
   S.ambient({ sky: 0xd8e8e4, ground: 0x50584e, hemi: 1.5, env: 0.6, fog: [0xc0ccc6, 0.0018], sun: { dir: [-0.4, 0.8, 0.5], color: 0xfff4e0, i: 1.8, r: 30, at: [0, 0, 10] } });
-  cumulusSky(S, { sunDir: S.def.env.sun.dir, gain: S.fb ? 1 : 1.25 });
+  cumulusSky(S, { sunDir: S.def.env.sun.dir, gain: S.fb ? 1 : 1.25, top: 0x6490aa, mid: 0xdce8e0, shade: 0x849ca6 });
   const low = [0.55, 0.8, -0.12], city = buildCity(S, [S.def.env.sun.dir, low]);
 
   // Elastic street. The simulation drives `dent`; the surface follows it so Neo stays on the asphalt.

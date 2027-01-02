@@ -58,8 +58,8 @@ export const own = [
       block(-9, -20, 4, 3, 5), block(10, -8, 3, 1.6, 3)],
     anchors: { start: [-1, 0, -6, S], neo: [-1, 0, -5, 0.6], morpheus: [0.8, 0, -4, -2.4], edge: [0, 0, -1, S], runup: [0, 0, -24, S], far: [0, 0, 44, N], street: [0, -120, 16, S] },
     env: { sky: { type: 'clear', zenith: '#5c8aa6', horizon: '#e2e8dc', gain: 1.25 }, sun: { dir: [-0.78, 0.66, -0.3], color: '#fff4e0', intensity: 4.2, soft: 1.2 },
-      ambient: { sky: '#b8d0d8', ground: '#6a6a62', intensity: 0.8 }, fog: { color: '#cfdad6', gain: 1.05, density: 0.0008, height: -120, falloff: 0.004, start: 60, max: 0.8, sun: 0.3 },
-      key: 0.22, ev: [-0.8, 0.8], grade: { strength: 0.45, sat: 0.95, contrast: 1.12, teal: 0.5 }, giBox: [-20, -2, -32, 20, 12, 72], shadowRange: 80, motionBlur: 0.6 } }),
+      ambient: { sky: '#a4c8dc', ground: '#6a6a62', intensity: 0.8 }, fog: { color: '#c4d6da', gain: 1.05, density: 0.0008, height: -120, falloff: 0.004, start: 60, max: 0.8, sun: 0.3 },
+      key: 0.13, ev: [-1.6, 0.2], grade: { bands: [[0.68, 1.05], [0.72, 1.08], [0.78, 1.1], [0.86, 1.05], [0.96, 0.98]], strength: 0.9, sat: 1.4, cool: 0.15, warm: 0.15, skin: 0.65, contrast: 1.14, teal: 0.5 }, giBox: [-20, -2, -32, 20, 12, 72], shadowRange: 80, motionBlur: 0.6 } }),
 
   // Training street. Sidewalk x -7..7 running along Z; the crowd walks toward -Z.
   def('tr-street', { look: 'matrix-day', ambience: 'crowd', floorMat: 'stone', bounds: [-100, -5, -150, 100, 150, 150],
@@ -74,7 +74,9 @@ export const own = [
   def('tr-restaurant', { look: 'warm-interior', ambience: 'restaurant', floorMat: 'carpet', bounds: [-14, -2, -14, 14, 8, 14],
     colliders: [...room(-10, -9, 10, 9, 5, { mat: 'wood' }), pillar(0, 0, 0.65, 0.76)],
     anchors: { start: [0, 0, -1.05, S], cypher: [0, 0, -1.05, S], smith: [0, 0, 1.05, N], harp: [-6.75, 0, 5.95, 0.75], d1: [4.5, 0, 3, -1.2], d2: [4.5, 0, -4, -2], d3: [-4.5, 0, -3.5, 1.8], d4: [-5, 0, 0.5, 1.5], d5: [5.5, 0, 6.5, -0.6] },
-    env: { interior: true, ambient: { sky: '#6a8a78', ground: '#3a2a1c', intensity: 0.6 }, key: 0.085, grade: { balance: [0.96, 1.04, 0.96], teal: 0.4 } } }),
+    // A narrow exposure range keeps the linen from burning out when the meter reads the dark room.
+    env: { interior: true, ambient: { sky: '#6a8a78', ground: '#3a2a1c', intensity: 0.75, fill: 0.4 }, key: 0.075, ev: [0.5, 1.6], charLimit: 0.6,
+      grade: { balance: [0.94, 1.04, 1.0], teal: 0.4, warm: -0.15, sat: 0.95, contrast: 1.12 }, fill: { key: 0.25, rim: 0.8, color: '#ffe8d0', rimColor: '#ffd8b0' } } }),
 
   // Mess hall, 9.6 x 7.2 m. Table runs along X at the origin, top at 0.76. Galley on -Z, hatch on +X.
   def('neb-mess', { look: 'real-world', ambience: 'ship', floorMat: 'metal', bounds: [-6, -2, -5, 6, 5, 5],

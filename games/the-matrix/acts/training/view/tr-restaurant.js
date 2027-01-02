@@ -17,9 +17,12 @@ export async function build(ctx) {
   for (const d of ['d1', 'd2', 'd3', 'd4', 'd5']) { const [x, , z] = A[d]; tables.push({ p: [x, 0, z], yaw: Math.PI / 2 }); for (const s of [-1, 1]) chairs.push({ p: [x + s, 0, z], yaw: -s * Math.PI / 2 }); }
   for (const [x, z] of [[-7, -6.5], [0, 6.5], [1.5, -6.5], [-7.5, -1.5]]) { tables.push({ p: [x, 0, z], yaw: 0 }); chairs.push({ p: [x, 0, z - 1], yaw: 0 }, { p: [x, 0, z + 1], yaw: Math.PI }); }
   instances(S, 'table', tables); instances(S, 'chair', chairs, { shadow: true });
-  S.light([0.8, 3.4, -0.6], 0xffd0a0, 12, 8, { target: [0, 0.8, 0], angle: 0.55, shadow: true });
-  S.light([0, 1.25, 0.1], 0xffc080, 1.6, 3.5);
-  S.light([-5, 3, 4], 0xffc890, 10, 9); S.light([5, 3, 2], 0xffc890, 10, 9); S.light([-6, 3, -5], 0x80c0a0, 8, 10); S.light([7, 2.5, -3], 0xffb070, 8, 8);
+  // A soft pool over the table, and one key from the same side for each diner, so faces keep their shape.
+  S.light([0.6, 3.4, -0.4], 0xffe0c0, 6, 8, { target: [0, 0.8, 0], angle: 0.5, shadow: true, only: 'world' });
+  S.light([1.5, 2.0, -0.4], 0xffe2c4, 6, 5, { target: [0, 1.2, -1.05], angle: 0.4, only: 'chars', bounce: 0, volumetric: 0 });
+  S.light([1.5, 2.0, 0.4], 0xffe2c4, 6, 5, { target: [0, 1.2, 1.05], angle: 0.4, only: 'chars', bounce: 0, volumetric: 0 });
+  S.light([0, 1.25, 0.1], 0xffc890, 0.5, 3, { only: 'chars' });
+  S.light([-5, 3, 4], 0xffd0a0, 13, 9); S.light([5, 3, 2], 0xffd0a0, 13, 9); S.light([-6, 3, -5], 0x80c0a0, 12, 10); S.light([7, 2.5, -3], 0xffc088, 11, 8);
   for (const t of [{ p: [0, 0, 0] }, ...tables]) { S.sprite([t.p[0], 1.0, t.p[2] + (t.p[0] || t.p[2] ? 0 : 0.12)], 0xffc080, 0.8, 0.3); S.blob(t.p, 2.4, 2.4, 0.6); }
   for (const [x, z] of [[-5, 0], [5, 0], [0, 5], [0, -5]]) S.sprite([x, 3.9, z], 0xffc080, 2.2, 0.2);
   return S.done();
