@@ -5,7 +5,7 @@ F = 10.2      # building line
 K = .6        # kerb on the shop side
 K2 = -12.4    # kerb on the garden side
 RAIL = -15.5
-SOUTH = 215   # where the built street begins
+SOUTH = 330   # where the built street begins
 NORTH = -14   # where Princes Street ends
 CX, CW = 1.0, 4.8  # centre and half width of Calton Road
 
@@ -157,12 +157,12 @@ def retaining(s, x, z0, z1, H, sg, mat=('tenement', (.8, .78, .75))):
 
 
 def build():
-    s = land('princes', 520, (-15, -140, 20, SOUTH), ('asphalt', 'grass', 'setts', 'path'), 1816, 129, 'summer', grass=0, hills=25)
-    s.cz = 30; s.Z = s.Z + 30
+    s = land('princes', 640, (-15, -140, 20, SOUTH), ('asphalt', 'grass', 'setts', 'path'), 1816, 129, 'summer', grass=0, hills=25)
+    s.cz = 90; s.Z = s.Z + 90
     # the gardens fall away to the west; the Mound crosses them
     def shape(x, z):
         fall = sstep(-17, -60, x) * -14 * sstep(-20, 10, z)
-        mound = np.exp(-((z - 150) / 14) ** 2) * sstep(-17, -40, x)
+        mound = np.exp(-((z - 20) / 14) ** 2) * sstep(-17, -40, x)
         rise = sstep(-110, -170, x) * 30
         return fall * (1 - mound) + rise * sstep(-40, 20, z)
     s.shape(shape)
@@ -177,7 +177,7 @@ def build():
     dashes(s, -5.9, NORTH, SOUTH + 40)
     dashes(s, -2.9, NORTH, SOUTH + 40, '#c8c8c0', 2, 4); dashes(s, -8.9, NORTH, SOUTH + 40, '#c8c8c0', 2, 4)
     for o in (.25, .45): marking(s, K - o - .05, 20, K - o + .05, 100, '#c8a020')
-    for zc in (40, 160):  # crossings
+    for zc in (40, 160, 250):  # crossings
         for x in np.arange(K2 + .5, K - .5, 1.1): marking(s, x, zc - 1.5, x + .55, zc + 1.5)
         trafficlight(s, K + .4, zc + 2.2, 0, .12); trafficlight(s, K2 - .4, zc - 2.2, PI, .12)
 
@@ -218,38 +218,42 @@ def build():
     mod(26, 7, '#a8a8a4', '#c8c4b8', 6)
     put(24, grand, 5, ('sandstone', '#9a8c78'), None, 9, 'balustrade')
     mod(24, 4, '#c0b8a8', '#e0dcd0', 4)
+    put(26, grand, 5, ('sootstone', (1.3, 1.3, 1.3)), None, 5, 'pediment')
+    mod(30, 10, '#b0a898', '#d0ccc0', 5)
+    put(28, lambda s, L: tenement(s, L, 5, 14, ('sandstone', None), shops(8), .25, 3.6, 4.4))
+    mod(30, 3, '#a0a4a8', '#c4c8cc', 6)
     put(40, lambda s, L: tenement(s, L, 5, 14, ('sandstone', None), shops(1), .25, 3.6, 4.4, cheap=True))
 
     # ---- street furniture along the kerb, clear of the running line
     for i, zz in enumerate(range(0, SOUTH, 26)):
-        if abs(zz - 40) < 5 or abs(zz - 160) < 5: zz += 6
+        if any(abs(zz + 8 - c) < 6 for c in (40, 160, 250)): zz += 8
         lamppost(s, K + .45, zz + 8, W_, 8, True, y=.12)
         lamppost(s, K2 - .45, zz + 20, E, 8, i % 2 == 0, y=.12)
         s.prop('bin', K + .5, .12, zz + 14, 0)
-    for zz, ad in ((78, 'whisky'), (176, 'railway')):
+    for zz, ad in ((78, 'whisky'), (176, 'railway'), (270, 'castle')):
         with s.at(K + 1.0, .12, zz, ry=W_): shelter(s, 4, ad)
         s.cols.pop(); s.cols.pop(); s.solid(K + 1.4, zz - 2, K + 1.7, zz + 2, 1.2)
         with s.at(K + .4, .12, zz - 4, ry=W_): busstop(s)
     s.prop('phonebox', K + .7, .12, 30, W_); s.prop('phonebox', K + .7, .12, 31.1, W_); s.prop('postbox', K + .6, .12, 100)
     with s.at(K2 - 1.6, .12, 96, ry=E): kiosk(s)
     with s.at(K2 - 1.6, .12, 10, ry=E): kiosk(s, '#6a1a1a')
-    for zz in (20, 50, 70, 120, 140, 190): s.prop('parkbench', RAIL + .8, .12, zz, E)
+    for zz in (20, 50, 70, 120, 140, 190, 230, 290): s.prop('parkbench', RAIL + .8, .12, zz, E)
     for zz in (36, 112, 150): s.prop('flowerstall', 9.9, .12, zz, W_)
     # parked and waiting traffic on the far side
-    s.prop('n_bus', -10.8, 0, 60, 0); s.prop('n_bus', -10.8, 0, 185, 0); s.prop('n_bus', -10.8, 0, -2, 0)
+    s.prop('n_bus', -10.8, 0, 60, 0); s.prop('n_bus', -10.8, 0, 185, 0); s.prop('n_bus', -10.8, 0, -2, 0); s.prop('n_bus', -10.8, 0, 290, 0)
     for i, zz in enumerate((100, 106, 112)): s.prop('n_cab_s', -11.2, 0, zz, 0)
-    for zz, c in ((24, 'n_hatch2_s'), (135, 'n_saloon_s'), (205, 'n_estate_s'), (84, 'van_s')): s.prop(c, -11.2, 0, zz, 0)
+    for zz, c in ((24, 'n_hatch2_s'), (135, 'n_saloon_s'), (205, 'n_estate_s'), (84, 'van_s'), (235, 'n_hatch_s'), (320, 'car2_s')): s.prop(c, -11.2, 0, zz, 0)
 
     # ---- the gardens
     s.m('stone', '#8a8478'); s.box(RAIL - .5, -3, NORTH, RAIL, .5, SOUTH + 40, skip='d', bev=-1)
     railing(s, [(RAIL - .25, NORTH), (RAIL - .25, SOUTH + 40)], .5, 1.3, .3)
     s.solid(RAIL - 2, NORTH, RAIL, SOUTH + 40, 1.2)
-    with s.at(-34, s.h(-34, 28), 28): monument(s, .85)
-    gallery(s, -62, 150)
-    woods(s, ['sycamore', 'beech', 'chestnut', 'ash', 'oak'], 70, (-120, 0, -22, 280), lambda x, z: math.hypot(x + 34, z - 28) > 16 and abs(z - 150) > 26 and not (30 < z < 110), 9, (.8, 1.2))
-    for i in range(40): s.tree('flowers', -20 - r.uniform(0, 6), r.uniform(5, 240), 1.6)
+    with s.at(-36, s.h(-36, 62), 62): monument(s, .85)
+    gallery(s, -62, 20)
+    woods(s, ['sycamore', 'beech', 'chestnut', 'ash', 'oak'], 95, (-120, 0, -22, 390), lambda x, z: math.hypot(x + 36, z - 62) > 16 and abs(z - 20) > 26 and not (70 < z < 160), 9, (.8, 1.2))
+    for i in range(40): s.tree('flowers', -20 - r.uniform(0, 6), r.uniform(5, 340), 1.6)
     # the castle on its rock, and the Old Town trailing off it
-    with s.at(-165, 0, 60, ry=E + .2):
+    with s.at(-165, 0, 110, ry=E + .2):
         crag(s, 82, 46, 48, 4, y0=-12); castle(s, 1.3, 46)
     for i in range(16):
         zz = 0 - i * 9 + 20; x = -170 + r.uniform(-10, 10) - i * 2
@@ -324,23 +328,23 @@ def build():
     trafficlight(s, x1 + .6, -105, E, .12)
 
     # ---- closing the south end and filling in behind the shops
-    for i in range(10): farblock(s, 40 + r.uniform(0, 30), -10 + i * 28, 20, 20, r.uniform(16, 26), '#7a7268', 0, .15, 0, 'concrete')
-    with s.at(-10, 0, 285, ry=PI): tenement(s, 30, 5, 12, ('sandstone', None), None, .25, cheap=True)
-    with s.at(30, 0, 285, ry=PI): tenement(s, 30, 5, 12, ('sootstone', None), None, .25, cheap=True)
-    with s.at(-60, 0, 270): tower(s, 7, 28, ('sandstone', '#8a8070'), 26, 2, False)
+    for i in range(14): farblock(s, 40 + r.uniform(0, 30), -10 + i * 28, 20, 20, r.uniform(16, 26), '#7a7268', 0, .15, 0, 'concrete')
+    with s.at(-10, 0, 400, ry=PI): tenement(s, 30, 5, 12, ('sandstone', None), None, .25, cheap=True)
+    with s.at(30, 0, 400, ry=PI): tenement(s, 30, 5, 12, ('sootstone', None), None, .25, cheap=True)
+    with s.at(-60, 0, 385): tower(s, 7, 28, ('sandstone', '#8a8070'), 26, 2, False)
     farblock(s, 30, -60, 30, 40, 22, '#8a847a', 0, .2); farblock(s, -40, -55, 30, 20, 8, '#6a6a68', 0, .1)
 
     # ---- routes and anchors
     bend = [[5, -8], [4.0, -20], [1.9, -32], [CX, -44]]
     s.paths['run'] = [[5, 120], *bend, [CX, -96], [0, -110]]
     s.paths['street'] = [[5, 120], [5, -8]]
-    s.paths['long'] = [[5, 200], [5, -8]]
+    s.paths['long'] = [[5, 320], [5, -8]]
     s.paths['arches'] = [[5, 30], *bend, [CX, -96], [0, -108]]
-    s.paths['road'] = [[-2.6, 240], [-2.6, -14]]
+    s.paths['road'] = [[-2.6, 360], [-2.6, -14]]
     A(s, 'doorway', 9.9, 60, ry=W_)
-    A(s, 'window', 8.2, 129, ry=E); A(s, 'south', 5, 200, ry=N); A(s, 'south2', 6.5, 197, ry=N)
-    A(s, 'busker', 9.3, 92, ry=W_); A(s, 'steps', 5, -6, ry=N); A(s, 'arch', CX, -60, ry=N); A(s, 'tunnel', CX, -80, ry=N)
+    A(s, 'window', 8.2, 129, ry=E); A(s, 'south', 5, 320, ry=N); A(s, 'south2', 6.5, 317, ry=N)
+    A(s, 'busker', 9.3, 200, ry=W_); A(s, 'steps', 5, -6, ry=N); A(s, 'arch', CX, -60, ry=N); A(s, 'tunnel', CX, -80, ry=N)
     A(s, 'stall1', 8.3, 112, ry=E); A(s, 'stall2', 8.3, 150, ry=E); A(s, 'kiosk', -11.8, 96, ry=W_)
-    A(s, 'castle', -165, 60, y=62)
+    A(s, 'castle', -165, 110, y=62)
     s.meta['neglect'] = .4
     return planned(s)

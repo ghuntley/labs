@@ -51,7 +51,7 @@ def flood(s, x, z):
             with s.at(i, 11.1, .1, rx=.6):
                 s.m('metal', '#44484c'); s.box(-.3, -.22, -.2, .3, .22, .1, bev=-1); s.m('glow', '#fff0d8'); flat(s, -.26, -.18, .26, .18, .105)
         s.effect('glow', 0, 11, .5, s=7, i=.9, c='#fff0d8')
-        s.effect('shaft', 0, 10.8, .6, d=[round(-x * .07, 2), -1, round(-z * .03, 2)], len=13, w=4.5, i=.10, c='#fff0d8')
+        s.effect('shaft', 0, 10.8, .6, d=[round(-x * .07, 2), -1, round(-z * .03, 2)], len=13, w=3.5, i=.06, c='#fff0d8')
     s.light(x * .7, 9, z * .8, '#fff0d8', 2.5, 26)
 
 
@@ -108,10 +108,10 @@ def build():
             o = 0
             for i in range(n):
                 L = r.uniform(13, 18)
-                with s.at(o, 0, r.uniform(-2, 2)): tenement(s, L, r.choice([4, 4, 5]), 10, (r.choice(['tenement', 'sootstone', 'sandstone']), (.5, .48, .46)), lit=.14, cheap=True)
+                with s.at(o, 0, r.uniform(-2, 2)): tenement(s, L, r.choice([4, 4, 5]), 10, (r.choice(['tenement', 'sootstone', 'sandstone']), (.3, .29, .28)), lit=.06, cheap=True)
                 o += L
     for i in range(14):
-        a = i / 14 * 2 * PI; farblock(s, math.cos(a) * 75, math.sin(a) * 75, 20, 12, r.uniform(12, 30), '#3a3836', ry=-a, lit=.1)
+        a = i / 14 * 2 * PI; farblock(s, math.cos(a) * 75, math.sin(a) * 75, 20, 12, r.uniform(12, 30), '#2a2826', ry=-a, lit=.04)
     s.m('tenement', (.7, .7, .7)); s.box(-22, 0, -26, 22, 2.4, -25.6, skip='d'); s.box(-22, 0, -26, -21.6, 2.4, 30, skip='d')
     for x, z in ((-18, -22), (16, -23), (-18, 10), (20, 18)): s.tree('sycamore', x, z, .8)
     for i, (x, z) in enumerate(((-20, -24), (18, -24.5), (-26, 20))): lamppost(s, x, z, face_to(x, z, 0, 0), 6, False)
