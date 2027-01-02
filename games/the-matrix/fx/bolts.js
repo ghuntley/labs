@@ -17,7 +17,7 @@ export function channel(a, b, R, o = {}) {
   const pts = [[...a]];
   const split = (p, q, depth, amp) => {
     const e = sub(q, p), l = len(e);
-    if (depth <= 0 || (depth < 3 && l < (L / n) * 0.8)) { pts.push(q); return; }
+    if (depth <= 0 || (depth < 4 && l < (L / n) * 1.1)) { pts.push(q); return; }
     const u = R.range(0.3, 0.7), kick = R() < 0.12 ? 1.7 : R.range(0.5, 1.1), m = amp * l * kick;
     let ox = R.sym(1), oy = R.sym(1), oz = R.sym(1);
     const k = ox * e[0] + oy * e[1] + oz * e[2], il = 1 / (l * l || 1); ox -= e[0] * k * il; oy -= e[1] * k * il; oz -= e[2] * k * il;
@@ -38,7 +38,7 @@ export function discharge(a, b, R, o = {}) {
   const queue = [];
   const grow = (p, q, depth, w, I, t0, span) => {
     const l = len(sub(q, p)); if (l < 1e-4) return;
-    const pts = channel(p, q, R, { n: Math.max(5, Math.round((o.n || 40) * (depth ? clamp(l / L, 0.12, 0.7) * 1.2 : 1))), wander: (o.wander ?? 0.1) * (1 + depth * 0.35), rough: o.rough ?? 1, free: depth > 0 || o.free, flat: o.flat });
+    const pts = channel(p, q, R, { n: Math.max(4, Math.round((o.n || 40) * (depth ? clamp(l / L, 0.1, 0.6) * (depth > 1 ? 0.5 : 0.8) : 1))), wander: (o.wander ?? 0.1) * (1 + depth * 0.35), rough: o.rough ?? 1, free: depth > 0 || o.free, flat: o.flat });
     const n = pts.length - 1; used += n;
     const W = new Float32Array(n + 1), A = new Float32Array(n + 1); let v = 1;
     for (let i = 0; i <= n; i++) {
@@ -49,7 +49,7 @@ export function discharge(a, b, R, o = {}) {
     }
     const line = { pts, w: W, I: A, t0, t1: t0 + span, depth }; lines.push(line);
     if (depth >= maxDepth) return;
-    const nb = Math.round((o.forks ?? 5) * (depth ? 0.55 / depth : 1) * R.range(0.7, 1.3));
+    const nb = Math.round((o.forks ?? 5) * (depth ? 0.3 / depth : 1) * R.range(0.7, 1.3));
     for (let i = 0; i < nb; i++) {
       const u = 0.08 + 0.8 * ((i + R()) / nb), s = Math.min(n - 1, Math.floor(u * n)), at = pts[s];
       const dir = unit(sub(pts[Math.min(n, s + 4)], pts[Math.max(0, s - 2)]));
@@ -118,18 +118,17 @@ export class Bolts {
     useGrab(ctx, this.mesh, false, false); ctx.group.add(this.mesh);
   }
   begin() { this.n = 0; this.ni = 0; }
-  get room() { return (this.max - this.n) / 2; }
   // One strip through the first `count` points. w(i), I(i).
-  strip(pts, count, w, I, c, layer, off) {
+  strip(pts, count, w, I, c, layer) {
     if (count < 2 || this.n + count * 2 > this.max) return;
-    const { P, D, A, C } = this, X = this.idx.array, ox = off ? off[0] : 0, oy = off ? off[1] : 0, oz = off ? off[2] : 0;
+    const { P, D, A, C } = this, X = this.idx.array;
     for (let i = 0; i < count; i++) {
       const p = pts[i], a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)];
       let dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2]; const l = Math.hypot(dx, dy, dz) || 1; dx /= l; dy /= l; dz /= l;
       const ww = w(i), ii = I(i);
       for (let s = 0; s < 2; s++) {
         const v = this.n + i * 2 + s;
-        P[v * 3] = p[0] + ox; P[v * 3 + 1] = p[1] + oy; P[v * 3 + 2] = p[2] + oz;
+        P[v * 3] = p[0]; P[v * 3 + 1] = p[1]; P[v * 3 + 2] = p[2];
         D[v * 3] = dx; D[v * 3 + 1] = dy; D[v * 3 + 2] = dz;
         A[v * 4] = s ? 1 : -1; A[v * 4 + 1] = ww; A[v * 4 + 2] = ii; A[v * 4 + 3] = layer;
         C[v * 3] = c[0]; C[v * 3 + 1] = c[1]; C[v * 3 + 2] = c[2];

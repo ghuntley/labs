@@ -9,7 +9,7 @@ const N = 512, SPAN = 2.2, RANGE = 0.07; // texels, metres covered, metres of di
 // Routes of the main fissures through the joints, in the order they open.
 // Each stop is [joint, dx, dy] in metres on a 1.8 m body. `w` scales the width, `t` is when it starts.
 const ROUTES = [
-  { t: 0, w: 1.3, p: [['upperChest', 0.01, -0.08], ['upperChest', -0.015, 0.07], ['neck', 0.012, 0.03], ['head', 0.04, 0.0], ['head', 0.012, 0.09], ['head', -0.01, 0.22]] },
+  { t: 0, w: 1.15, p: [['upperChest', 0.01, -0.08], ['upperChest', -0.015, 0.07], ['neck', 0.012, 0.03], ['head', 0.04, 0.0], ['head', 0.012, 0.09], ['head', -0.01, 0.22]] },
   { t: 0.1, w: 1.1, p: [['upperChest', 0, -0.05], ['upperArmL', -0.07, 0.03], ['upperArmL', 0.02, -0.01], ['foreArmL', 0, 0.012], ['handL', 0, 0]] },
   { t: 0.18, w: 1.0, p: [['upperChest', 0, -0.03], ['upperArmR', 0.06, -0.01], ['upperArmR', -0.02, 0.015], ['foreArmR', 0, -0.012], ['handR', 0, 0]] },
   { t: 0.22, w: 1.1, p: [['upperChest', 0.02, -0.07], ['chest', 0.1, -0.03], ['spine', 0.08, -0.02], ['hips', 0.12, -0.02], ['thighL', 0.01, -0.2], ['shinL', 0, 0], ['footL', 0, 0.15]] },
@@ -66,7 +66,7 @@ export function crackField(lines, k = 1, neck = 1e9) {
   for (const L of lines) {
     const n = L.pts.length - 1;
     for (let i = 0; i < n; i++) {
-      const a = L.pts[i], b = L.pts[i + 1], u = i / n, t = L.t0 + (L.t1 - L.t0) * u, w = L.w * (a[1] > neck ? 0.75 : 1) * (1 - 0.6 * u * u);
+      const a = L.pts[i], b = L.pts[i + 1], u = i / n, t = L.t0 + (L.t1 - L.t0) * u, w = L.w * (1 - 0.45 * clamp((a[1] - neck) / (0.06 * k) + 0.5)) * (1 - 0.5 * u * u);
       const ax = (a[0] - x0) / px, ay = (a[1] - y0) / px, ex = (b[0] - a[0]) / px, ey = (b[1] - a[1]) / px, steps = Math.max(1, Math.ceil(Math.hypot(ex, ey) * 2));
       for (let s = 0; s <= steps; s++) {
         const x = ax + (ex * s) / steps, y = ay + (ey * s) / steps, q = Math.floor(x), j = Math.floor(y);
@@ -110,13 +110,13 @@ const VS = /* glsl */`
 #include <common>
 #include <skinning_pars_vertex>
 uniform vec4 uMap; uniform float uLift;
-varying vec3 vB; varying vec3 vN; varying vec3 vV; varying float vF;
+varying vec3 vB; varying vec3 vN; varying vec3 vV;
 void main() {
   #include <beginnormal_vertex>
   #include <skinbase_vertex>
   #include <skinnormal_vertex>
   #include <begin_vertex>
-  vB = vec3((position.xy - uMap.xy) / uMap.z, position.z / uMap.w); vF = normal.z;
+  vB = vec3((position.xy - uMap.xy) / uMap.z, position.z / uMap.w);
   #include <skinning_vertex>
   vec4 mv = modelViewMatrix * vec4(transformed, 1.0);
   vN = normalize(normalMatrix * objectNormal + vec3(0.0, 0.0, 1e-5)); vV = -mv.xyz;
@@ -165,7 +165,7 @@ export function bodySkin(ctx, fig, shade, uniforms) {
   const U = { ...uniforms, uField: { value: F.tex }, uMap: { value: new THREE.Vector4(-SPAN * k / 2, -0.1 * k, SPAN * k, k) }, uLift: { value: 0.012 }, uHeart: { value: new THREE.Vector3((J.upperChest[0] + SPAN * k / 2) / (SPAN * k), (J.upperChest[1] - 0.06 * k + 0.1 * k) / (SPAN * k), k) } };
   const mat = new THREE.ShaderMaterial({
     ...PREMUL, side: THREE.DoubleSide, uniforms: U, vertexShader: VS,
-    fragmentShader: `uniform sampler2D uField; uniform vec3 uHeart; varying vec3 vB; varying vec3 vN; varying vec3 vV; varying float vF;
+    fragmentShader: `uniform sampler2D uField; uniform vec3 uHeart; varying vec3 vB; varying vec3 vN; varying vec3 vV;
       ${shade}
       void main() {
         vec3 f = texture2D(uField, vB.xy).rgb;
@@ -185,14 +185,14 @@ export function bodySkin(ctx, fig, shade, uniforms) {
   // Points along the fissures, carried by their nearest bone.
   const names = Object.keys(bind);
   const anchors = [];
-  F.lines.forEach((L, li) => {
+  F.lines.forEach(L => {
     if (!L.main) return; const n = L.pts.length, cnt = L.w > 0.9 ? 5 : 2;
     for (let i = 0; i < cnt; i++) {
       const u = (i + 0.5) / cnt, p = L.pts[Math.floor(u * (n - 1))];
       let best = names[0], bd = 1e9; for (const nm of names) { const d = Math.hypot(bind[nm][0] - p[0], bind[nm][1] - p[1]); if (d < bd) { bd = d; best = nm; } }
       const b = fig.bones[best], inv = sk.boneInverses[sk.bones.indexOf(b)];
       const loc = new THREE.Vector3(p[0], p[1], bind[best][2]).applyMatrix4(src[0].bindMatrix).applyMatrix4(inv);
-      anchors.push({ b, loc, t: L.t0 + (L.t1 - L.t0) * u, w: L.w, line: li, out: [p[0] - J.upperChest[0], p[1] - J.upperChest[1]] });
+      anchors.push({ b, loc, t: L.t0 + (L.t1 - L.t0) * u });
     }
   });
   const sync = () => {

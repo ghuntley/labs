@@ -441,7 +441,7 @@ export async function createFx(R) {
       clearTransient(); for (const h of [...ctx.tracked]) drop(h); for (const s of ctx.stashed.values()) s.forEach(drop); ctx.stashed.clear();
       for (const em of [...live]) em.kill(); ctx.destr.clear(true); ctx.grab.dispose(); ctx.exposure.dispose(); ctx.light.dispose();
       group.traverse(o => { if (o.isMesh) { o.geometry?.dispose(); o.material?.dispose?.(); if (o.isInstancedMesh) o.dispose(); } }); group.removeFromParent();
-      ctx.reflMats.clear(); ctx.glitterSeeds = null; ctx.blobs.geo.dispose();
+      ctx.reflMats.clear(); ctx.glitterSeeds = null; ctx.blobs.geo.dispose(); ctx.eruption.trim();
       for (const k in tex) if (tex[k]?.isTexture && k !== 'glyphs') { tex[k].dispose(); tex[k].image?.close?.(); }
     },
   };
