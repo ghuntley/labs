@@ -36,7 +36,7 @@ RX = re.compile(r'(?<![\w])(' + '|'.join(re.escape(k) for k in sorted(NAMES, key
 PERSONA = {'uli': 'heavy German accent', 'kiefer': 'German accent', 'franz': 'German accent', 'franziska': 'German accent',
            'maude': 'crisp mid-Atlantic accent', 'knox': 'British accent', 'larry': 'a teenage boy'}
 MANNER = {'dude': 'laid-back drawl', 'stranger': 'slow Western drawl'}
-PACE = {'dude': .94, 'stranger': .88, 'franz': .9, 'dafino': 1.08, 'brandt': 1.05}
+PACE = {'dude': .97, 'stranger': .95, 'franz': .9, 'dafino': 1.08, 'brandt': 1.05}
 FX_DB = {'phone': -1, 'tv': -2, 'radio': -1.5, 'door': -2.5, 'echo': -1, 'tape': -1}
 EVENTS = {'sighs': 'sighs', 'sigh': 'sighs', 'laughs': 'laughs', 'laugh': 'laughs', 'chuckles': 'chuckles', 'chuckle': 'chuckles',
           'gasps': 'gasps', 'gasp': 'gasps', 'groans': 'groans', 'groan': 'groans', 'clears throat': 'clears throat', 'scoffs': 'scoffs',
@@ -147,7 +147,7 @@ def target(l):
 def seconds(l):
     t = l['say']; m = MOODS[l['mood']]
     stops = max(0, len(re.findall(r'[.!?]+(?:\s|$)', t)) - 1)
-    s = (0.2 + len(t) / 14 + 0.35 * stops + 0.2 * len(re.findall(r'[,;:]|--', t))) / (m['pace'] * PACE.get(l['voice'], 1))
+    s = (0.2 + len(t) / 15.5 + 0.3 * stops + 0.12 * len(re.findall(r'[,;:]|--', t))) / (m['pace'] * PACE.get(l['voice'], 1))
     return round(max(0.7, s) + (0.7 if l['ev'] else 0), 2)
 
 
@@ -156,7 +156,8 @@ def job(l, jid=None, takes=None, **kw):
     names = sum(len(n) for n in RX.findall(l['text']))
     need = (0.6 if words <= 2 else 0.75 if words <= 4 else 0.86) - min(0.35, names / max(1, len(say)) * 0.6)
     if l['voice'] in ('uli', 'kiefer', 'franz', 'franziska'): need -= 0.06
-    feel = dict(aro=target(l), val=m['val'] * (0.8 if l['voice'] == 'stranger' else 1), emo=m['emo'], avoid=m['avoid'], live=0.1 if l['mood'] in LEVEL else 0.3)
+    feel = dict(aro=target(l), val=round(m['val'] * (0.8 if l['voice'] == 'stranger' else 1), 3), emo=m['emo'], avoid=m['avoid'], live=0.1 if l['mood'] in LEVEL else 0.3)
+    if l['mood'] in HOT: feel['vw'] = 0.25
     jid = jid or l['key']; seed = zlib.crc32(jid.encode()) % 100000
     both = f"{m['plain']}, {l['dir']}" if l['dir'] != m['plain'] else m['plain']
     push = dict(text=script(l, both), seed=seed + 1)
@@ -168,7 +169,7 @@ def job(l, jid=None, takes=None, **kw):
     if not takes:
         heat = abs(feel['aro'])
         if l['mood'] in HOT and heat >= 0.1:
-            j.update(min=2, floor=-0.1, extra=1); feel['w'] = 2.0; j['takes'][1] = push
+            j.update(min=2, sure=0.8, floor=-0.1, extra=1); feel['w'] = 2.0; j['takes'][1] = push
             j['takes'][2] = dict(text=script(l, f"intensely, {m['plain']}", False), seed=seed + 2)
         elif l['mood'] in COMIC or l.get('how') in ('cue', 'cut'): j.update(floor=-0.1, extra=1); feel['w'] = 1.6; j['takes'][1] = push
         elif heat >= 0.09: j.update(floor=-0.25, extra=1); feel['w'] = 1.5; j['takes'][1] = push
@@ -180,7 +181,7 @@ def job(l, jid=None, takes=None, **kw):
     return j
 
 
-def queue(phase, jobs, size=6):
+def queue(phase, jobs, size=10):
     if not jobs: print(phase, 'nothing to queue'); return
     runs = {}
     for j in jobs: runs.setdefault(j['voice'], []).append(j)
@@ -208,10 +209,20 @@ def record(phase, f=''):
     queue(phase, [job(l) for l in plan() if l['voice'] in R and l['key'] not in done and (not want or {l['ch'], l['voice']} & want)])
 
 
+def idle():
+    for f in glob.glob(f'{Q}/jobs/*.json'):
+        d = f'{Q}/out/{os.path.basename(f)[:-5]}'; have = set(os.listdir(d)) if os.path.isdir(d) else set()
+        if any(j['id'] + '.json' not in have for j in json.load(open(f))): return False
+    return True
+
+
 def watch(settle='120'):
     """Queues each exported chapter once its file has been left alone for a while."""
     while not os.path.exists(f'{Q}/STOP'):
         try:
+            import casting
+            if os.path.exists(f'{Q}/HOLD'): time.sleep(30); continue
+            casting.auto(Q)
             R, done = refs(), queued()
             for f in sorted(glob.glob(f'{LINES}/*.json')):
                 if time.time() - os.path.getmtime(f) < float(settle): continue
@@ -220,6 +231,9 @@ def watch(settle='120'):
                     if l['key'] in done or l['role'] not in R or l['mood'] not in MOODS: continue
                     done.add(l['key']); jobs.append(job(prepare(l, c)))
                 if jobs: queue(f"b{c['n'] or 99:02d}-{c['id']}-{int(time.time())}", jobs)
+            # once everything queued is recorded, give failed takes another go
+            if not os.path.exists(f'{Q}/NORETAKE') and done and idle():
+                retake(f'r{int(time.time())}', '80', 'missing,words,length,pause,voice,quality,cutoff')
         except Exception as e: print('watch:', e, flush=True)
         time.sleep(60)
 

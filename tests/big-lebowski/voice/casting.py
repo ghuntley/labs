@@ -62,6 +62,38 @@ def borrow(q, other, names):
         json.dump(d, open(dst + '.json', 'w')); shutil.copyfile(f[:-5] + '.flac', dst + '.flac')
 
 
+def pending(q):
+    """Characters whose auditions are all in but who have no voice yet."""
+    refs = json.load(open(f'{q}/refs/refs.json')) if os.path.exists(f'{q}/refs/refs.json') else {}
+    left, have = set(), set()
+    for pf in glob.glob(f'{q}/jobs/*cast*.json'):
+        d = f'{q}/out/{os.path.basename(pf)[:-5]}'
+        for j in json.load(open(pf)):
+            n = j['id'].split('.')[0]; have.add(n)
+            if not os.path.exists(f"{d}/{j['id']}.json"): left.add(n)
+    return [n for n in CAST if n in have and n not in left and n not in refs]
+
+
+def fits(q, n):
+    lo, hi = CAST[n]['f0']
+    for f in glob.glob(f'{q}/out/a-cast*/{n}.*.json'):
+        d = json.load(open(f))
+        if d.get('f0') and lo * 0.9 <= d['f0'] <= hi * 1.1 and d['mos'] >= 3.3 and d['acc'] > 0.85 and d['aro'] < 0.75: return True
+    return False
+
+
+def auto(q):
+    """Casts whoever has finished auditioning, calling back those with no fitting audition."""
+    ready = []
+    for n in pending(q):
+        if fits(q, n) or os.path.exists(f'{q}/jobs/a-cast5-{n}.json'): ready.append(n); continue
+        c = CAST[n]; sex = 'low-pitched male voice. ' if c['f0'][1] < 200 and ' man' in c['design'] else ''
+        out = [{'id': f'{n}.5{i}', 'w': f'{n}.5{i}', 'kind': 'cast', 'text': c['ref'].replace('!', '.'), 'seed': 9100 + i * 37 + len(n),
+                'design': (f'A man with a {sex}' if sex else '') + c['design'] + ' Speaks calmly at a relaxed conversational volume.' + TAIL} for i in range(3)]
+        json.dump(out, open(f'{q}/cb.tmp', 'w')); os.replace(f'{q}/cb.tmp', f'{q}/jobs/a-cast5-{n}.json'); print('callback for', n, flush=True)
+    if ready: cast(q, ready)
+
+
 if __name__ == '__main__':
     if sys.argv[1] == 'borrow': borrow(sys.argv[2], sys.argv[3], sys.argv[4:]); sys.exit()
     if sys.argv[1] == 'jobs': jobs(sys.argv[2], *sys.argv[3:4], names=sys.argv[4:])

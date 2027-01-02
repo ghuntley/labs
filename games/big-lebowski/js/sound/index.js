@@ -25,6 +25,8 @@ const LOOPF = { fire: 500, waves: 500, rain: 3000, whale: 400, compressor: 200, 
 // How much room each recorded bed leaves for voices.
 const ROOM = { hall: 0.22, theater: 0.2, gallery: 0.18, bath: 0.2, alley: 0.14 };
 const BED_AT = 0.25;
+const FIXED = /^(hit|perfect|sting|reveal|dream|wahwah|rimshot|dun|tada|gong|chime|doorbell|phone|cellphone|beeper|beep|dial|buzzer)$/;
+const BIG = /^(strike|crash|boom|smash|slam|gunshot|burstfire|splashbig|thunder)$/;
 // Effects wanted at once; the rest decode as they are first asked for, or in the background.
 const FIRST = ['step', 'stepOut', 'take', 'paper', 'whoosh', 'clink', 'bowlrelease', 'pins', 'strike', 'thud', 'knock', 'door'];
 let packBytes = null;
@@ -67,7 +69,7 @@ export class Sound {
     const t = this.c.currentTime, p = this.prefs;
     this.music.gain.setTargetAtTime(p.music * T.musicGain, t, 0.1); this.sfx.gain.setTargetAtTime(p.sfx * T.sfxGain, t, 0.05); this.amb.gain.setTargetAtTime(p.sfx * T.ambGain, t, 0.1);
     this.voice.gain.setTargetAtTime(p.voice * 1.1, t, 0.05);
-    this.under.gain.setTargetAtTime(this.duck ? 10 ** (-T.duckDb / 20) : 1, t, this.duck ? 0.12 : 0.6);
+    this.under.gain.cancelScheduledValues(t); this.under.gain.setTargetAtTime(this.duck ? 10 ** (-T.duckDb / 20) : 1, t, this.duck ? 0.12 : 0.6);
   }
   setDuck(d) { if (d !== this.duck) { this.duck = d; this.apply(); } }
   load(f) {
@@ -91,7 +93,7 @@ export class Sound {
     const b = await this.load(`music/${n}.mp3`); if (!b || this.want !== n || this.cur) return;
     const o = this.loopSrc(b, tr.start || 0, tr.len, this.music);
     o.g.gain.setTargetAtTime(1, this.c.currentTime, T.musicFadeSec / 4);
-    this.cur = { n, ...o, at: this.c.currentTime };
+    this.cur = { n, ...o, at: this.c.currentTime }; this.syn.key = tr.key || 0;
   }
   // Seconds into the current track, for keeping gameplay in time. Zero is a downbeat.
   musicTime() {
@@ -101,7 +103,8 @@ export class Sound {
   play(name, v = 1, r = 1) {
     if (!this.syn || this.prefs.muted) return;
     const t = this.c.currentTime; if (t - (this.last[name] || -9) < 0.04) return; this.last[name] = t;
-    const rate = /^(hit|perfect)$/.test(name) ? r : r * (1 + (Math.random() - 0.5) * 2 * T.pitchJitter);
+    const rate = FIXED.test(name) ? r : r * (1 + (Math.random() - 0.5) * 2 * T.pitchJitter);
+    if (BIG.test(name) && v > 0.6 && !this.duck) { const g = this.under.gain; g.cancelScheduledValues(t); g.setTargetAtTime(10 ** (-T.impactDuckDb / 20), t, 0.02); g.setTargetAtTime(1, t + 0.35, 0.3); }
     if (SAMPLES[name] && !this.syn.samples[name]) {
       this.sample(name).then(s => { const now = this.c.currentTime; if (!s || now - t < 0.6) this.syn.play(name, now, v, rate); });
       return;
