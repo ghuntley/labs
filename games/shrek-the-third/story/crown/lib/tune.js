@@ -5,6 +5,8 @@ export const TUNE = {
   paceByDiff: [0.75, 1, 1.2],         // multiplies hazard speed per difficulty
   chatterGapSec: 0.35,
   hitStopSec: 0.06,
+  // gaze limits (drop per metre, radians off the body's facing)
+  gazeDrop: 0.3, gazeDropOgre: 0.16, gazeTurnRad: 0.9,
   // herding / shooing
   herdReachM: 1.5, herdFleeM: 4.5, herdFleeMps: 3.2, herdTireSec: 3.5, herdRestSec: 1.6, herdWanderMps: 1.2,
   // timing gauge
@@ -30,6 +32,9 @@ export const TUNE = {
   sneakAlertPerSec: 1.1, sneakCalmPerSec: 0.45,
   // the stretching hallway
   hallRunMps: 9, hallSteerMps: 6, hallStretchSec: 16, hallGapM: 6, hallGapMinM: 1.6, hallGapMaxM: 9, hallHitGapM: 2.5, hallHopSec: 0.65, hallHopM: 1.3,
+  // reframing for portrait screens (lib/portrait.js)
+  tallMargin: 0.9, tallScenery: 1.15, tallDrive: 1.2, tallMaxGroup: 1.45, tallMaxPlay: 1.7, tallMaxFit: 2.6, tallSwingAt: 1.7,
+  tallDolly: 1.25, tallDollyPlay: 1.5, tallPlayLift: 0.14,
   // fleeing pursuers
   fleeGapM: 9, fleeCatchM: 1.3, fleeStumbleSec: 0.7,
 };

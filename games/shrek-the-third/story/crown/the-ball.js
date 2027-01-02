@@ -1,7 +1,7 @@
 import lines from './lines/the-ball.js';
-import { chapter, sit, stand, pin, react, lookAll, idle, hop, glide, prop, breakables, toss, pop, bonk, thud, chat, hush, quip, shot, move, frame, line, scene, convo, intro, fix, unfix, beat, tryQte, mustQte, go, act, extra, trail, end, staged, take, change, pair, say, floor_, rise, scatterProps, blaze, wobble, easeIn, easeOut, backOut, N, S, E, W } from './lib/kit.js';
+import { chapter, sit, stand, pin, idle, prop, breakables, toss, pop, bonk, chat, hush, shot, move, frame, line, intro, fix, beat, tryQte, mustQte, go, act, extra, trail, end, staged, take, pair, floor_, scatterProps, blaze, wobble, easeIn, easeOut, N, S, E, W } from './lib/kit.js';
 import { seek, course, timing, lanes } from './lib/games.js';
-import { DAIS as D, BUFFETS } from './sets/hall.js';
+import { DAIS as D } from './sets/hall.js';
 
 const BALL = { variant: 'ball' };
 const guests = (g, list, base = 'idle') => list.map((p, i) => g.spawn('guest' + i, i % 2 ? 'townswoman:noble' : 'townsman:noble', p, { base, seed: i + 3 }));
@@ -52,7 +52,7 @@ export default chapter({
       const help = g.spawn('help', 'townswoman:noble', [3.2, 0, -2.0, -1.9], { name: 'Assistant' });
       sh.place('chairS'); sit(sh, 0.56); fi.place('chairF'); sit(fi, 0.56);
       const cams = [[-0.8, 1.7, 0.8, -2.3, 1.3, -2.4], [0.8, 1.7, 0.8, 2.3, 1.3, -2.4], [0, 2.3, 2.4, 0, 1.2, -2.4], [-1.2, 1.1, 0.4, -2.2, 0.9, -2.2]];
-      const cam = i => { const c = cams[i % 4]; g.cam.shot({ pos: c.slice(0, 3), look: c.slice(3), fov: 45, blend: 0.3 }); };
+      const cam = i => { const c = cams[i % 4]; g.cam.shot({ pos: c.slice(0, 3), look: c.slice(3), fov: 45, blend: 0.3, play: true, star: [sh, fi, sh, sh][i % 4] }); };
       fix(g, [0, 2.3, 2.2], [0, 1.2, -2.4], { fov: 50 });
       const steps = ['attack', 'jump', 'heavy', 'attack', 'heavy', 'jump', 'attack'];
       await g.game('sequence', { text: 'Endure Raul\'s makeover routine', steps, labels: { attack: 'Snip', jump: 'Pluck', heavy: 'Powder' }, quiet: true,
@@ -87,14 +87,14 @@ export default chapter({
         await g.say('reveal.1');
         await line(g, 'reveal.2', 'close', { to: sh });
         await line(g, 'reveal.3', 'medium', { to: ra });
-        await ra.walk([0, 0, 1.9, -2.3], { speed: 3 }); ra.turn(sh);
+        await ra.walk([0.2, 0, 2.6, -2.5], { speed: 3 }); ra.turn(sh, true);
         await line(g, 'reveal.4', 'ots', { to: sh });
         await line(g, 'reveal.5', 'close', { to: ra });
         ra.anim('shrug'); ra.walk([4, 0, -1], { speed: 2 });
       });
       ra.place([4, 0, -1, -1.2]);
       dk.place([-3.6, 0, 2.5, 2.2]); pu.place([3.2, 0, 2.6, -2.2]);
-      fix(g, [0, 2.2, 5.6], [0, 1.3, 0.5], { fov: 52, tall: 1 });
+      fix(g, [0, 2.2, 5.6], [0, 1.15, 0.5], { fov: 56, keep: [sh, fi] });
       await staged(g, 'balance', { text: 'Learn to stand up straight in this outfit', label: 'Poise', dur: 6, drift: 0.6,
         onTick(g, s) { sh.roll = (s.v - 0.5) * 0.5; fi.roll = Math.sin(s.t * 2) * 0.06; },
         onStep(g, i, ok) { if (ok) { dk.anim('cheer_once'); g.fx('sparkle', { pos: sh.top }); } else { g.sfx('creak'); pu.anim('facepalm'); } } });
@@ -121,7 +121,7 @@ export default chapter({
         await line(g, 'wait.3', 'close', { side: 1 });
         await line(g, 'wait.4', 'close', { to: fi, side: -1 });
       });
-      fix(g, [0, D + 1.9, -19.6], [0, D + 1.4, -23], { fov: 58, tall: 1 });
+      fix(g, [0, D + 1.9, -19.6], [0, D + 1.4, -23], { fov: 58, keep: [sh, fi] });
       await mustQte(g, 'Lean in for a kiss', { action: 'use' });
       await g.scene(async () => {
         shot(g, [0, D + 1.8, -19.6], [0, D + 1.5, -23], { fov: 55 });
@@ -167,7 +167,7 @@ export default chapter({
         frame(g, he, 'medium'); he.anim('present'); await l;
         g.sfx('applause'); g.call('crowd', 'cheer');
       });
-      fix(g, [0.5, D + 2.2, -15.2], [-0.8, D + 1.3, -20.6], { fov: 50 });
+      fix(g, [0.5, D + 2.2, -15.2], [-0.8, D + 1.3, -20.6], { fov: 50, keep: [sh, fw] });
       g.sfx('curtain'); g.world.enable('curtain', false); g.prop('curtain').to({ state: 1 }, 4);
       sh.emote('love'); sh.pose('idle_happy');
       chat(g, 'announce.2', () => { g.call('crowd', 'idle'); G.forEach(a => { a.pose('idle'); a.anim('gasp'); a.emote('surprise'); }); g.sfx('gasp'); g.music('none'); fi.emote('fear'); }, 'announce.3');
@@ -260,7 +260,7 @@ export default chapter({
       });
       fw.place([8.3, 5.2, -3, W]); fw.mode = 'fixed'; fw.pose('hang');
       waiter.place([6, 0, -3.5, W]);
-      fix(g, [0, 5, 3], [7, 3, -3.5], { fov: 55 });
+      fix(g, [0, 5, 3], [7, 3, -3.5], { fov: 55, keep: [fw, waiter] });
       await g.game('mash', { text: 'Wriggle until the jacket gives way', label: 'Wriggle', count: 10, sfx: 'rip', quiet: true, onStep() { fw.boing(0.4); fw.pos[1] -= 0.03; } });
       await g.scene(async () => {
         g.sfx('slide_down'); shot(g, [0, 4, 3], [6.5, 2.5, -3.5], { fov: 55 });

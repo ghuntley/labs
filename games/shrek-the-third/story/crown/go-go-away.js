@@ -1,6 +1,6 @@
 import lines from './lines/go-go-away.js';
 import { chapter, chaseCam, stand, pin, idle, prop, breakables, toss, wobble, bonk, good, chat, hush, shot, move, frame, line, scene, intro, fix, unfix, beat, go, act, extra, trail, end, take, pick, exit, facing, local, yawTo, mix3, dist2, clamp, lerp, linear, N, S, E, W } from './lib/kit.js';
-import { hit, timing, micro, lanes, charge, stance, activity } from './lib/games.js';
+import { hit, timing, micro, charge, stance, activity } from './lib/games.js';
 import { tell } from './lib/party.js';
 
 const OCC = { variant: 'occupied' }, CAM = { cam: { dist: 5.6 } };
@@ -22,10 +22,9 @@ function gang(g, at, o = {}) {
 // Pinocchio on strings inside the booth.
 function puppet(g, open = true) {
   const p = g.spawn('pinocchio', 'pinocchio:strings', [8.75, 1.18, -40, W], { mode: 'fixed', base: 'puppet_dance', scale: 0.95 });
-  const str = prop(g, 'strings', 'c-strings', [8.75, 1.18, -40, W]);
   const cur = g.prop('curtain'); cur.set({ state: open ? 0 : 1 });
   const set = async (o, d = 0.6) => { g.sfx('curtain'); if (o) { g.music('showtune', { level: 0.3 }); g.sfx('tada', { vol: 0.4 }); } else g.music('none', { fade: 0.3 }); await cur.to({ state: o ? 0 : 1 }, g.dur(d, 0.1)); };
-  return { p, str, cur, set };
+  return { p, cur, set };
 }
 const BOOTH = { sh: [6.6, 0, -40.9, 1.25], cat: [6.2, 0, -38.6, 1.9], ass: [4.6, 0, -38.2, 2.0], art: [4.8, 0, -41.8, 1.2] };
 const atBooth = G => G.put([BOOTH.sh, BOOTH.cat, BOOTH.ass, BOOTH.art]);
@@ -115,8 +114,9 @@ export default chapter({
         G.put([[0, 0, -22, S], [-8, 0, -18, E], [8.3, 0, -17, W], [-8.2, 0, -16.5, E]]);
         shot(g, [0, 2.5, -27], [0, 2, 10], { fov: 50 }); g.sfx('gallop'); g.sfx('neigh'); sh.anim('startle'); await beat(g, 1.2);
       });
-      fix(g, [0, 4.2, -29.5], [0, 1.2, -14], { fov: 58, tall: 1.2 });
-      await dodgeCarts(g, sh, -22);
+      const sp = g.aspect < 1 ? 2.5 : 3.6;
+      fix(g, [0, 4.2, -29.5], [0, 1.2, -14], { fov: 58, keep: [[-sp - 0.6, 1, -22], [sp + 0.6, 1, -22]], swing: false });
+      await dodgeCarts(g, sh, -22, sp);
       unfix(g); G.follow();
       // Looters.
       const loot = [[-3, 0, -10], [3, 0, -6], [0, 0, -2]].map((p, i) => prop(g, 'loot' + i, 'c-loot', p, { size: [1.2, 1, 1] }));
@@ -156,7 +156,7 @@ export default chapter({
       await micro(g, { verb: 'Bang!', text: 'Bang on the puppet booth', kind: 'mash', n: 10, button: 'Bang', sfx: 'knock', onStep() { sh.anim('jab', { dur: 0.25 }); wobble(g, P.cur, 0.03, 0.2); } });
       await g.scene(async () => {
         onShrekB(g); await line(g, 'puppet.5', null, { anim: 'tantrum' });
-        move(g, [7.2, 0.9, -40.3], [7.5, 0.75, -40.4], [8.22, 0.68, -40.42], 2, { fov: 40 }); g.sfx('cash', { vol: 0.5 }); await beat(g, 1.6);
+        move(g, [7.2, 0.9, -40.3], [7.5, 0.75, -40.4], [8.22, 0.68, -40.42], 2, { fov: 40, fit: 0.6 }); g.sfx('cash', { vol: 0.5 }); await beat(g, 1.6);
         sh.turn(ass); await say(g, 'money.1', { to: ass });
         await say(g, 'money.2', { to: sh });
       });
@@ -174,7 +174,7 @@ export default chapter({
         await say(g, 'money.4', { to: sh });
       });
       sh.place(BOOTH.sh);
-      fix(g, [6.9, 1.2, -39.6], [8.22, 0.7, -40.42], { fov: 45, tall: 1 });
+      fix(g, [6.9, 1.2, -39.6], [8.22, 0.7, -40.42], { fov: 45, fit: 0.7 });
       await g.game('mash', { text: 'Feed five coins into the slot', label: 'Insert coin', count: 5, sfx: 'coin', quiet: true, onStep() { g.fx('sparkle', { pos: [8.2, 0.75, -40.42], scale: 0.4 }); } });
       await g.scene(async () => {
         g.sfx('cash'); onPuppet(g, 2); await P.set(true);
@@ -200,9 +200,9 @@ export default chapter({
       await act(g, [8.3, 0, -36], 'Read the poster', 'See what Pinocchio is pointing at');
       await g.scene(async () => {
         G.put([[6.6, 0, -38.4, 0.9], [8.6, 0, -34.2, 2.4], [6.8, 0, -33.6, 2.4], [6.2, 0, -36, E]]);
-        move(g, [7.2, 1.9, -36], [7.7, 1.9, -36], [9.95, 1.9, -36], 4, { fov: 45, aperture: 0.1 });
+        move(g, [7.2, 1.9, -36], [7.7, 1.9, -36], [9.95, 1.9, -36], 4, { fov: 45, aperture: 0.1, fit: 1.1 });
         await g.say('poster.1');
-        shot(g, [8.6, 1.5, -36], [9.95, 1.5, -36], { fov: 40, aperture: 0.1 }); await g.say('poster.2');
+        shot(g, [8.6, 1.5, -36], [9.95, 1.5, -36], { fov: 40, aperture: 0.1, fit: 1.0 }); await g.say('poster.2');
         G.put([[7.4, 0, -37.4, -0.7], [6.8, 0, -35.6, -2.2], [5.0, 0, -34.6, 2.6], [8.6, 0, -35.2, -1.8]]);
         shot(g, [5.9, 0.75, -36.4], cat.at(0, 0.55, 0), { fov: 45 }); await line(g, 'poster.3', null, { to: sh, anim: 'cheer_once' });
         shot(g, [5.8, 2.0, -36.2], sh, { fov: 42 }); await line(g, 'poster.4', null, { to: cat });
@@ -217,7 +217,7 @@ export default chapter({
       // Back off slowly as the guards advance.
       standoff(G, gd); [sh, ...G.pals, ...gd].forEach(a => { a.pos[2] += 6; });
       pin(sh); sh.pose('hands_up');
-      chaseCam(g, () => [[sh.pos[0] - 4.5, 2.6, sh.pos[2] + 1.5], [sh.pos[0], 1.4, sh.pos[2] + 2.5], 55], { blend: 0 });
+      chaseCam(g, () => [[sh.pos[0] - 3.2, 3.3, sh.pos[2] - 5], [sh.pos[0] - 0.6, 1.2, sh.pos[2] + 3], 55], { blend: 0 });
       await activity(g, 'backpedal', { text: 'Back away slowly from the guards', hint: 'Hold {move} back to retreat. Keep your hands where they can see them' }, {
         touch: ['attack'], tap: true, labels: { attack: 'Back off' }, state: { d: 0, push: 0, gauges: [{ label: 'Retreat', v: 0 }] },
         update(s, dt, g, i) {
@@ -273,8 +273,8 @@ export default chapter({
         { text: '"Who, me? Never heard of Shrek."' }]);
       await g.scene(async () => {
         art.place([6.4, 0, -34.6, -0.3]);
-        const pst = prop(g, 'pst', 'c-showposter', art.at(0.55, 0.75, 0.35), { scale: 0.5, yaw: art.yaw }); g.sfx('rip');
-        shot(g, art.at(0.2, 1.5, 2.6), art.at(0.25, 1.35, 0), { fov: 45 }); await line(g, 'bluff.3', null, { to: gd[0] });
+        const pst = prop(g, 'pst', 'c-showposter', art.at(0.5, 0.85, 0.35), { scale: 0.42, yaw: art.yaw }); g.sfx('rip');
+        shot(g, art.at(0.2, 1.5, 2.6), art.at(0.25, 1.35, 0), { fov: 45, keep: [art, art.at(0.5, 1.15, 0.35)], swing: false }); await line(g, 'bluff.3', null, { to: gd[0] });
         pst.remove();
       });
       // Diva tantrum, part one.
@@ -328,15 +328,15 @@ const onUs = g => shot(g, [3.6, 2.0, -32.6], [5.4, 1.4, -37], { fov: 52 });
 const overUs = g => shot(g, [3.5, 3.2, -42], [4.8, 1.4, -31], { fov: 55 });
 
 // Sidestep runaway carriages thundering down the street.
-function dodgeCarts(g, sh, z) {
-  const n = g.quick ? 2 : 7, lanesX = [-3.6, 0, 3.6];
+function dodgeCarts(g, sh, z, sp = 3.6) {
+  const n = g.quick ? 2 : 7, lanesX = [-sp, 0, sp], hitR = sp * 0.47;
   sh.place([0, 0, z, S]); pin(sh);
   const carts = [];
   return activity(g, 'carts', { text: 'Dodge the joyriding witches!', hint: 'Move with {move} to get out of the red lanes' }, {
     touch: [], state: { x: 0, made: 0, next: 0.8, hits: 0, ok: 0 },
     update(s, dt, g, i) {
       const vx = -i.mx * 9; // camera looks toward +Z, so screen right is -X
-      s.x = clamp(s.x + vx * dt, -4.6, 4.6); sh.pos[0] = s.x; sh.speed = Math.abs(vx) * 0.6; sh.moveDir = [Math.sign(vx), 0, 0];
+      s.x = clamp(s.x + vx * dt, -sp - 1, sp + 1); sh.pos[0] = s.x; sh.speed = Math.abs(vx) * 0.6; sh.moveDir = [Math.sign(vx), 0, 0];
       if (s.made < n && (s.next -= dt) <= 0) {
         s.next = [1.9, 1.5, 1.25][g.difficulty] ?? 1.5;
         const near = lanesX.reduce((a, b) => (Math.abs(b - s.x) < Math.abs(a - s.x) ? b : a)), x = s.made % 2 ? g.rand.pick(lanesX) : near;
@@ -347,14 +347,14 @@ function dodgeCarts(g, sh, z) {
       }
       for (const k of carts) {
         k.d -= dt * 22 * ([0.8, 1, 1.15][g.difficulty] ?? 1); k.c.pos[2] = k.r.pos[2] = z + k.d; k.c.rot[2] = Math.sin(k.d * 0.5) * 0.1;
-        if (!k.done && k.d < 1.5) { k.done = true; k.m.remove(); if (Math.abs(k.x - s.x) < 1.7) { s.hits++; bonk(g, sh, { clip: 'hit_heavy', shake: 0.5 }); } else { s.ok++; g.score(20, 'dodge'); g.sfx('whoosh_heavy', { vol: 0.6 }); } }
+        if (!k.done && k.d < 1.5) { k.done = true; k.m.remove(); if (Math.abs(k.x - s.x) < hitR) { s.hits++; bonk(g, sh, { clip: 'hit_heavy', shake: 0.5 }); } else { s.ok++; g.score(20, 'dodge'); g.sfx('whoosh_heavy', { vol: 0.6 }); } }
         if (k.d < -12) { k.gone = true; k.c.remove(); k.r.remove(); }
       }
       for (let j = carts.length - 1; j >= 0; j--) if (carts[j].gone) carts.splice(j, 1);
       g.counter('Dodged', s.ok, n);
       if (s.made >= n && carts.every(k => k.done)) return { score: clamp(s.ok / n, 0.3, 1) };
     },
-    bot(s, i) { const danger = x => carts.some(k => !k.done && Math.abs(k.x - x) < 2); if (danger(s.goal ?? s.x) || s.goal === undefined) s.goal = lanesX.filter(x => !danger(x)).sort((a, b) => Math.abs(a - s.x) - Math.abs(b - s.x))[0] ?? 0; i.mx = -clamp((s.goal - s.x) * 2, -1, 1); },
+    bot(s, i) { const danger = x => carts.some(k => !k.done && Math.abs(k.x - x) < hitR * 1.15); if (danger(s.goal ?? s.x) || s.goal === undefined) s.goal = lanesX.filter(x => !danger(x)).sort((a, b) => Math.abs(a - s.x) - Math.abs(b - s.x))[0] ?? 0; i.mx = -clamp((s.goal - s.x) * 2, -1, 1); },
     end() { for (const k of carts) { k.c.remove(); k.r.remove(); k.m.remove(); } stand(sh); sh.speed = 0; },
   });
 }

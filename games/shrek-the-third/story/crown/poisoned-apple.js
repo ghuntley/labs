@@ -1,5 +1,5 @@
 import lines from './lines/poisoned-apple.js';
-import { chapter, sit, lie, stand, pin, react, lookAll, turnAll, idle, hop, prop, breakables, toss, pop, bonk, thud, chat, hush, shot, move, frame, line, scene, convo, intro, fix, unfix, beat, tryQte, mustQte, go, act, extra, trail, end, staged, change, pair, say, pick, floor_, rise, mount, drop, facing, scatterProps, rel, N, S, E, W } from './lib/kit.js';
+import { chapter, sit, lie, stand, pin, react, turnAll, idle, prop, breakables, toss, bonk, thud, shot, move, frame, line, intro, fix, unfix, beat, mustQte, go, act, extra, trail, end, say, pick, mount, drop, facing, N, S, E, W } from './lib/kit.js';
 import { lanes, timing, calls } from './lib/games.js';
 import { ROAD } from './sets/woods.js';
 
@@ -56,7 +56,7 @@ export default chapter({
       let buck = 1; const stop = g.every(() => { bull.rot[0] = Math.sin(g.time * 7) * 0.3 * buck; bull.rot[2] = Math.sin(g.time * 5) * 0.25 * buck; });
       g.music('tavern', { level: 0.5 });
       await g.scene(async () => {
-        move(g, [11.5, 2.6, -7.5], [7, 2.2, -4], [10.6, 2, -9.2], 5, { look2: [9, 1.8, -7.2] });
+        move(g, [8.6, 2.3, -3.6], [7, 2.3, -3.2], [10.8, 1.5, -8.4], 5, { look2: [9, 1.7, -7.2], fov: 45 });
         await g.say('enter.1');
         g.sfx('door_open'); shot(g, [-1.5, 1.8, 4], ch, { fov: 45 });
         ch.walk([0.5, 0, 7, 2.6], { speed: 1.5 });
@@ -91,7 +91,7 @@ export default chapter({
       P.d1.run([-1.2, 0, -2.5], { speed: 6 }); P.d2.run([1.2, 0, -2.5], { speed: 6 });
       await beat(g, 1.2); P.d1.place([-1.3, 0, -2.6]); P.d2.place([1.3, 0, -2.6]); ch.place([0, 0, 0.5, N]); P.d1.turn(ch, true); P.d2.turn(ch, true);
       g.toast('Two dwarves block the way. Time for some princely footwork.');
-      fix(g, [2.5, 2.4, 3.5], [0, 1.1, -1.5], { fov: 50 });
+      fix(g, [2.5, 2.4, 3.5], [0, 1.1, -1.5], { fov: 50, keep: [ch, P.d1, P.d2] });
       await calls(g, { text: 'Sidestep the dwarves with princely grace', labels: { dodge: 'Sidestep', jump: 'Leap', attack: 'Hair flip' },
         calls: [{ a: 'dodge', text: 'A dwarf charges!', clip: 'dodge_l', who: P.d1 }, { a: 'jump', text: 'The other goes for your ankles!', clip: 'flip', who: P.d2 }, { a: 'attack', text: 'Dazzle them both', clip: 'hair_flip' }],
         onCall(g, c) { c.who?.anim('windup'); },
@@ -131,7 +131,7 @@ export default chapter({
         await line(g, 'bar.6', 'low', { from: ch, anim: 'fist_pump' });
       });
       surround(g, P); ch.place([0, 0, -6.8, E]); lie(ch, 1.15); P.hook.place([-0.6, 0, -5.6, N]);
-      fix(g, [1.2, 3.2, -5.6], [-0.5, 1.3, -6.8], { fov: 50, tall: 1 });
+      fix(g, [1.4, 3.6, -4.9], [-0.2, 1.3, -6.8], { fov: 50, keep: [ch, ch.at(0, 1.3, 0.8)], swing: false });
       await g.game('mash', { text: 'Wriggle free before they smush that face', label: 'Wriggle!', count: 12, sfx: 'grunt', quiet: true, onStep() { ch.roll = g.rand.range(-0.2, 0.2); } });
       ch.roll = 0;
       await g.scene(async () => {
@@ -175,7 +175,7 @@ export default chapter({
           await pick(g, 'Try again, with the right name.', [
             { text: 'Guess again: "Rumpledumpling?"', then: () => { P.rumple.anim('tantrum'); g.fx('anger', { pos: P.rumple.top }); } },
             { line: 'rumple.3', good: true }], { to: P.rumple });
-          await g.scene(async () => { const b = prop(g, 'booties', 'c-booties', P.rumple.at(0, 0.8, 0.35), { scale: 1.5 }); frame(g, P.rumple, 'close', { from: ch }); await line(g, 'rumple.4'); g.fx('tears', { pos: P.rumple.eye, scale: 0.5 }); b.remove(); });
+          await g.scene(async () => { const b = prop(g, 'booties', 'c-booties', P.rumple.at(0.12, 0.55, 0.3), { scale: 1.3 }); frame(g, P.rumple, 'medium', { from: ch }); await line(g, 'rumple.4'); g.fx('tears', { pos: P.rumple.eye, scale: 0.5 }); b.remove(); });
           won(g, P.rumple);
         } },
         hook: { at: P.hook, label: 'Approach Captain Hook', async run() {
@@ -184,8 +184,8 @@ export default chapter({
         } },
         cyc: { at: [9, 0, -2.1], label: 'Challenge the Cyclops', async run() {
           await g.scene(async () => { ch.place('wrestle'); P.cyc.turn(ch, true); await line(g, 'wrestle.1', 'low', { to: ch }); });
-          ch.place([9, 0, -2.4, N]); P.cyc.place([9, 0, -4.8, S]);
-          fix(g, [5.6, 2.2, -3.5], [9, 1.4, -3.5], { fov: 50 });
+          ch.place([9, 0, -2.45, N]); P.cyc.place([9, 0, -4.6, S]);
+          fix(g, [5.4, 2.4, -2.2], [9, 1.4, -3.6], { fov: 52 });
           await g.game('tug', { text: 'Arm-wrestle the Cyclops', label: 'Push!', rival: P.cyc, pull: 0.13, onTick(g, s) { ch.roll = 0; P.cyc.pitch = (s.v - 0.5) * 0.3; } });
           P.cyc.pitch = 0; thud(g, [9, 0.9, -3.5], 0.5);
           await g.scene(async () => { await line(g, 'wrestle.2', 'medium', { to: ch }); });
@@ -200,7 +200,7 @@ export default chapter({
       const P = patrons(g); surround(g, P, 4); P.mob.forEach(a => { a.pose('listen'); a.emote('neutral'); }); P.singer.pose('listen');
       g.music('villain', { level: 0.5 });
       await g.scene(async () => {
-        await line(g, 'mabel.1', 'ots', { to: P.mabel });
+        await line(g, 'mabel.1', 'medium', { to: P.mabel });
         frame(g, P.mabel, 'close', { from: ch }); P.mabel.emote('angry'); P.mabel.anim('fist_pump'); g.fx('anger', { pos: P.mabel.top }); await beat(g, 1.2);
         await g.leap(ch, [0, 1.15, -6.8, S], 0.6, { arc: 0.6, stay: true, clip: 'jump' }); ch.turn(S, true);
         g.intensity(0.8);

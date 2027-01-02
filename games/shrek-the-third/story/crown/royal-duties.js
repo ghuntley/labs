@@ -1,6 +1,6 @@
 import lines from './lines/royal-duties.js';
-import { chapter, staged, sit, lie, stand, pin, fly, react, lookAll, idle, circle, hop, glide, prop, breakables, toss, bonk, thud, chat, hush, quip, shot, move, frame, line, scene, convo, intro, fix, unfix, beat, tryQte, mustQte, go, act, extra, note, trail, end, easeIn, easeOut, N, S, E, W } from './lib/kit.js';
-import { herd, timing, charge } from './lib/games.js';
+import { chapter, staged, sit, lie, stand, fly, react, idle, circle, prop, breakables, bonk, thud, chat, hush, shot, move, line, convo, intro, fix, unfix, beat, mustQte, go, extra, note, trail, end, easeIn, easeOut, N, S, E, W } from './lib/kit.js';
+import { herd, timing, charge, calls } from './lib/games.js';
 
 const DRONKS = ['coco', 'peanut', 'bananas', 'coco', 'peanut', 'bananas'];
 
@@ -58,7 +58,7 @@ export default chapter({
       const pu = g.spawn('puss', [6, 0, 2, W], { held: 'scroll' });
       g.music('royal', { level: 0.4 });
       // little fires left behind
-      const fires = [[-3, 0, -1], [3.5, 0, -2.5], [-2, 0, 3.5]].map((p, i) => ({ p, o: prop(g, 'fire' + i, 'c-ember', p), e: g.emit('smoke', { pos: [p[0], 0.5, p[2]], scale: 0.5 }) }));
+      const fires = [[-3, 0, -1], [3.5, 0, -2.5], [-2, 0, 3.5], [1.5, 0, 4.8], [-5.5, 0, 1.5]].map((p, i) => ({ p, o: prop(g, 'fire' + i, 'c-ember', p), e: g.emit('smoke', { pos: [p[0], 0.5, p[2]], scale: 0.5 }) }));
       await g.useAll(Object.fromEntries(fires.map((f, i) => ['f' + i, { at: f.p, label: 'Stamp out' }])), { text: 'Stamp out the Dronkeys\' little fires', count: 'Fires', each: async k => { const f = fires[+k[1]]; sh.anim('stomp'); await g.wait(0.35); g.sfx('thud'); g.fx('smoke_puff', { pos: f.p }); f.o.remove(); f.e.stop(); g.shake(0.15); } });
       await g.scene(async () => {
         sh.place([-0.7, 0, -4.6, S]); sit(sh, 0.55);
@@ -77,8 +77,8 @@ export default chapter({
       await g.scene(async () => {
         const bl = prop(g, 'blanket', 'c-blanket', [-0.7, 0.9, -4.4], { data: { color: '#d8a83a', w: 0.8, h: 0.25, d: 1 } });
         g.sfx('whoosh'); await g.leap(bl, [-4.5, 0, -1], 0.6, { arc: 1.5, spin: 1 });
-        dk.anim('rear_up'); dk.emote('disgust');
-        shot(g, [-1.2, 1.9, -2.2], dk.eye, { fov: 38 }); await line(g, 'plan.4', null, { to: sh });
+        dk.place([-3.0, 0, -2.6, 2.2]); dk.anim('recoil'); dk.emote('disgust');
+        shot(g, [-4.6, 1.7, -0.6], [-2.9, 1.25, -2.9], { fov: 42 }); await line(g, 'plan.4', null, { to: sh });
         sh.emote('bored'); shot(g, [-0.4, 2.6, -3.6], sh.eye, { fov: 38 }); await beat(g, 1.2);
         await g.fadeOut(0.5);
       });
@@ -99,8 +99,16 @@ export default chapter({
       extra(g, guards[2], 'Nod regally', async () => { sh.anim('nod'); guards[2].anim('bow'); g.toast('Very kingly.'); });
       let bowed = 0;
       const wave = g.every(() => { if (g.free && sh.pos[2] < 10 - bowed * 7 && bowed < 3) { bowed++; g.sfx('applause', { vol: 0.4 }); g.call('crowd', 'cheer'); g.after(1.5, () => g.call('crowd', 'idle')); } });
-      await go(g, 'knight', 'Walk down the aisle to the ceremony', { r: 1.2 });
+      await go(g, [0, 0, 4], 'Walk down the aisle to the ceremony', { r: 2 });
       wave(); g.call('crowd', 'idle');
+      // The royal wave, as rehearsed.
+      sh.place([0, 0, 4, N]); g.toast('The court expects a royal wave.');
+      fix(g, [2.6, 2.4, -0.6], [0, 1.5, 4], { fov: 48 });
+      await calls(g, { text: 'Greet your adoring subjects', labels: { attack: 'Wave', jump: 'Bow', heavy: 'Smile' },
+        calls: [{ a: 'attack', text: 'Wave to the left!', clip: 'wave' }, { a: 'jump', text: 'A gracious bow!', clip: 'bow' }, { a: 'heavy', text: 'Show them those teeth!', clip: 'pose_hero' }, { a: 'attack', text: 'Wave to the right!', clip: 'wave' }],
+        onStep(g, i, ok, c) { if (ok) { sh.anim(c.clip); g.call('crowd', 'cheer'); g.sfx('applause', { vol: 0.5 }); g.after(1, () => g.call('crowd', 'idle')); } else { sh.anim(i % 2 ? 'burp' : 'shrug'); g.sfx(i % 2 ? 'burp' : 'gasp', { vol: 0.6 }); } } });
+      unfix(g, { yaw: N });
+      await go(g, 'knight', 'Climb the steps to the ceremony', { r: 1.2 });
       await g.scene(async () => {
         sh.place('knight');
         await line(g, 'knight.1', 'medium', { to: sh });
@@ -108,7 +116,7 @@ export default chapter({
         sh.hold('greatsword'); sh.anim('draw'); g.sfx('sword_draw');
         await line(g, 'knight.2', 'close', { to: sh });
       });
-      fix(g, [4.5, 3.8, -17.2], [0, 2.7, -18.1], { fov: 45 });
+      fix(g, [4.8, 3.8, -15.6], [0, 2.7, -18.1], { fov: 45, keep: [sh, sq] });
       await staged(g, 'balance', { text: 'Steady the enormous sword', dur: 7, label: 'Sword control', drift: 0.7,
         onTick(g, s) { sh.roll = (s.v - 0.5) * 0.35; sq.emote(s.ok ? 'sheepish' : 'fear'); },
         onStep(g, i, ok) { if (!ok) { g.fx('sweat', { pos: sq.top }); g.sfx('gasp', { vol: 0.4 }); } } });
@@ -124,7 +132,7 @@ export default chapter({
         sq.anim('ko'); g.sfx('body_fall'); g.sfx('gasp'); g.music('none');
         react([fi, dk, pu], 'gasp', 'surprise'); pu.anim('facepalm');
         shot(g, [0, 3.5, -14], [0, 3, -19.5], { fov: 55 }); await beat(g, 1.2);
-        await line(g, 'knight.5', 'close', { anim: 'shrug' });
+        sh.hold(null); sh.turn(0.4, true); await line(g, 'knight.5', 'medium', { anim: 'shrug', angle: 0.2 });
         g.sfx('cough', { vol: 0.5 }); await beat(g, 0.6);
       });
     } },
@@ -146,7 +154,7 @@ export default chapter({
         ad.anim('give'); sh.hold('champagne'); sh.anim('take');
       });
       // Warm-up throws at floating targets, then the real thing.
-      const buoys = [[-8, 1, 44], [8, 2, 45], [-12, 4, 50], [12, 4, 49]].map((p, i) => prop(g, 'buoy' + i, 'c-balloon', p, { scale: 3, size: [1.5, 2, 1.5], data: { color: ['#e83a3a', '#f0c030', '#3a8ae8', '#e86ab0'][i] } }));
+      const buoys = [[-8, 1, 44], [8, 2, 45], [-12, 4, 50], [12, 4, 49], [-9, 6, 47], [9, 6.5, 48]].map((p, i) => prop(g, 'buoy' + i, 'c-balloon', p, { scale: 3, size: [1.5, 2, 1.5], data: { color: ['#e83a3a', '#f0c030', '#3a8ae8', '#e86ab0'][i % 4] } }));
       sh.place([0, 0, 33, S]); ad.place([-4.5, 0, 30, 0.8]); fi.place([4.5, 0, 31, -0.8]); dk.place([5.5, 0, 29.5]); pu.place([-5.5, 0, 29]);
       await g.game('aim', { text: 'Warm up your throwing arm on the festival balloons', targets: buoys.map(b => ({ at: b, r: 0.09, move: [1, 0.6, 0] })), kind: 'apple', label: 'Toss', count: 'Popped', onStep(g, i, ok) { if (ok && buoys[i]) { g.sfx('pop'); g.fx('confetti', { pos: buoys[i].center }); buoys[i].remove(); } } });
       buoys.forEach(b => b.remove());
@@ -160,8 +168,8 @@ export default chapter({
         sh.pose('idle'); sh.anim('stumble');
         await line(g, 'launch.3', 'medium');
       });
-      fix(g, [2.5, 3.2, 30], [0, 3, 60], { fov: 50 });
-      const r = await charge(g, { text: 'Christen the ship from afar', label: 'Throwing power', button: 'Wind up', onCharge(g, v) { sh.pitch = -v * 0.25; } });
+      fix(g, [3.6, 3.2, 28], [0, 2.6, 55], { fov: 55, keep: [sh, [0, 6, 62]], swing: false });
+      const r = await charge(g, { text: 'Christen the ship from afar', label: 'Throwing power', button: 'Wind up', rounds: 2, sec: 1.6, onCharge(g, v) { sh.pitch = -v * 0.25; }, onStep(g, i) { if (i === 0) g.toast('Just a practice swing. Now for real!'); } });
       sh.pitch = 0;
       await g.scene(async () => {
         sh.anim('throw'); sh.hold(null); g.sfx('whoosh_heavy');
@@ -182,6 +190,7 @@ export default chapter({
         g.sfx('splash_big'); ship.to({ pos: [0, -14, ship.pos[2] + 4], rot: [0.25, 0, 0.2] }, 5, easeIn);
         await beat(g, 2.5);
         g.music('none'); g.sfx('sad_trombone');
+        fi.place([3.2, 0, 34.2, -0.6]); dk.place([2.6, 0, 31.2, -0.4]); sh.turn(dk, true);
         await line(g, 'launch.4', 'medium', { to: sh });
         g.call('crowd', 'hide');
         fi.anim('facepalm');

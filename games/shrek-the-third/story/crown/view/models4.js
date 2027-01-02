@@ -114,7 +114,6 @@ export const showPoster = (x, w, h, r) => {
 };
 def('showposter', 1.4, (G, d, S) => G.card(S.painted(384, 540, showPoster, { double: true }), 0, 0, 0, 1, 1.4));
 def('coinslot', 0.5, (G, d, S) => { G.box('m#c8a040', 0, 0, 0, 0.5, 0.5, 0.06); G.box('f#111111', 0, 0.3, 0.035, 0.16, 0.03, 0.01, { b: 0 }); G.card(S.painted(256, 128, Pt.sign('5 coins\nper show', { bg: '#f0e0b0', fg: '#6a1a1a', wood: false, font: Pt.BODY })), 0, 0.04, 0.035, 0.4, 0.2); });
-def('strings', 1.4, G => { for (const [x, z, y] of [[0, 0, 1.0], [-0.25, 0.05, 0.55], [0.25, 0.05, 0.55], [-0.1, 0.1, 0.3], [0.1, 0.1, 0.3]]) G.cyl('f#e8e8e0', x, y, z, 0.004, 1.3 - y, { seg: 3, open: true }); });
 def('puppethand', 0.2, G => { G.rod('c#2a4a8a', [0, 0.05, -0.3], [0, 0.05, 0], 0.04); G.ball('k#f4f0e8', 0, 0.05, 0.05, 0.05, 0.035, 0.06, { seg: 8 }); G.rod('k#f4f0e8', [0, 0.05, 0.08], [0, 0.05, 0.2], 0.015, { seg: 5 }); });
 def('boot', 0.3, G => { G.cyl('c#2a1e18', 0, 0.06, 0, 0.06, 0.24, { r2: 0.08, seg: 10 }); G.ball('c#2a1e18', 0, 0.05, 0.06, 0.06, 0.05, 0.12, { seg: 8 }); G.box('m#d0a040', 0, 0.12, 0.07, 0.06, 0.04, 0.02); });
 def('firewheel', 1.2, G => { G.rot(0, 0, 0, 0, 0, PI / 2, () => { G.ring('w#3a2418', 0, 0, 0, 0.58, 0.06, { seg: 18 }); for (let i = 0; i < 5; i++) G.box('w#3a2418', 0, -0.03, 0, 1.15, 0.06, 0.05, { ry: i * PI / 5, b: 0 }); }); });

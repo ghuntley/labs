@@ -44,6 +44,12 @@ function muster(g, P, c, yaw, list = P.all) {
   list.forEach((a, i) => { const [r, f] = slots[i % 6]; a.place([...g.world.spot(local(c, yaw, r, 0, f), 0.35), yaw + (r > 0 ? -0.25 : 0.25)]); a.speed = 0; });
 }
 const sleepOn = (g, P) => { P.beauty.emote('sleep'); carry(P.beauty, P.doris, { off: [0, 0.95, 0.55], socket: null, yaw: 1.57 }); P.doris.pose('carry'); };
+// A squabble covered from the cistern side: the speaker opens up toward the camera.
+function bicker(g, id, a, to, anim) {
+  const d = Math.sign(to.pos[0] - a.pos[0]) || 1; a.turn(d * 2.3, true); to.turn(-d * 2.3, true);
+  g.cam.shot({ pos: [a.pos[0] + d * 1.3, 1.75, a.pos[2] - 2.3], look: [a.pos[0], 1.35, a.pos[2]], fov: 40, dur: 4, linear: true, to: { pos: [a.pos[0] + d * 1.2, 1.75, a.pos[2] - 2.1] }, single: true });
+  a.look(to); to.look(a); return g.say(id, { anim, gap: g.quick ? 0 : 0.2 });
+}
 const wakeUp = (g, P, at) => { drop(g, P.beauty, at); P.beauty.emote('angry'); P.doris.pose('idle'); };
 const lightAll = g => BRAZIERS.forEach((_, i) => g.call('brazier', i));
 const openGate = g => { g.prop('grate').set({ state: 1 }); g.world.enable('grate', false); };
@@ -66,14 +72,14 @@ function workers(g) {
 
 // The ambush in the entrance hall.
 function ambush(g) {
-      const P = party(g, [0, 0, 9, N]), fi = P.fiona, rest = P.all.filter(a => a !== P.rapunzel);
-      const ch = g.spawn('charming', [0.45, 0, -5.5, -0.4]), rap = P.rapunzel; rap.place([-0.45, 0, -5.5, 0.5]);
-      const guards = g.extras('gd', 'knight:evil', [[-7, 0, -4], [7, 0, -4], [-7, 0, 2], [7, 0, 2], [-6, 0, 7], [6, 0, 7], [-3, 0, -9], [3, 0, -9]], { held: 'halberd', visible: false });
-      const ring = [[-4, -1], [4, -1], [-4.2, 2.5], [4.2, 2.5], [-3, 6], [3, 6], [-3.4, -3.2], [3.4, -3.2]];
-      const onF = (k = 'medium') => frame(g, fi, k, { angle: 0.25 }), onC = (k = 'medium') => frame(g, ch, k, { angle: -0.3 }), onR = (k = 'medium') => frame(g, rap, k, { angle: 0.3 });
-      const couple = () => move(g, [0.3, 1.6, -2.4], [0.2, 1.6, -2.8], [0, 1.4, -5.5], 5, { fov: 42 });
-      const group = () => shot(g, [0.5, 2.6, -3.2], [0, 1.3, 3], { fov: 50 });
-      const form = () => { muster(g, P, [0, 0, 1.5], N, rest); };
+  const P = party(g, [0, 0, 9, N]), fi = P.fiona, rest = P.all.filter(a => a !== P.rapunzel);
+  const ch = g.spawn('charming', [0.45, 0, -5.5, -0.4]), rap = P.rapunzel; rap.place([-0.45, 0, -5.5, 0.5]);
+  const guards = g.extras('gd', 'knight:evil', [[-7, 0, -4], [7, 0, -4], [-7, 0, 2], [7, 0, 2], [-6, 0, 7], [6, 0, 7], [-3, 0, -9], [3, 0, -9]], { held: 'halberd', visible: false });
+  const ring = [[-4, -1], [4, -1], [-4.2, 2.5], [4.2, 2.5], [-3, 6], [3, 6], [-3.4, -3.2], [3.4, -3.2]];
+  const onF = (k = 'medium') => frame(g, fi, k, { angle: 0.25 }), onC = (k = 'medium') => frame(g, ch, k, { angle: -0.3 }), onR = (k = 'medium') => frame(g, rap, k, { angle: 0.3 });
+  const couple = () => move(g, [0.3, 1.6, -2.4], [0.2, 1.6, -2.8], [0, 1.4, -5.5], 5, { fov: 42 });
+  const group = () => shot(g, [0.5, 2.6, -3.2], [0, 1.3, 3], { fov: 50 });
+  const form = () => { muster(g, P, [0, 0, 1.5], N, rest); };
   const post = () => guards.forEach((a, i) => { a.show(true); a.place(facing([ring[i][0], 0, ring[i][1]], [0, 0, 2.5])); a.pose('fight_idle'); });
   return { P, fi, rest, ch, rap, guards, ring, onF, onC, onR, couple, group, form, post };
 }
@@ -106,13 +112,12 @@ export default chapter({
         fi.place([4.2, 0, 8.6, -2.0]); P.rapunzel.place([2.2, 0, 9.8, -2.5]); P.snow.place([0.2, 0, 9.6, 2.8]); P.doris.place([-3.6, 0, 10.2, 2.6]); P.lillian.place([1.2, 0, 11.2, N]); P.cinderella.place([-5.2, 0, 9.4, 2.4]);
         wakeUp(g, P, [-1.8, 0, 9.8, 2.5]);
         shot(g, [0, 2.2, 4.2], [0, 1.4, 9.8], { fov: 55 }); P.beauty.anim('yawn', { dur: 0.8 }); await beat(g, 0.7);
-        await say(g, 'tunnel.3', { to: P.snow, angle: 0.7 });
-        await say(g, 'tunnel.4', { to: P.beauty, anim: 'present', angle: -0.7 });
-        P.snow.turn(2.5);
-        await say(g, 'tunnel.5', { to: P.snow, anim: 'shrug', angle: -0.7 });
+        await bicker(g, 'tunnel.3', P.beauty, P.snow);
+        await bicker(g, 'tunnel.4', P.snow, P.beauty, 'hair_flip');
+        await bicker(g, 'tunnel.5', P.rapunzel, P.snow, 'shrug');
       });
       // Break up the squabble.
-      fix(g, [1, 2.4, 4.0], [1, 1.3, 9.6], { fov: 55, tall: 1 });
+      fi.place([3.6, 0, 8.4, -2.2]); fix(g, [1, 2.4, 4.0], [1, 1.3, 9.6], { fov: 55, keep: [fi, P.snow, P.rapunzel] });
       P.snow.pose('talk_angry'); P.rapunzel.pose('talk_angry'); P.beauty.pose('arms_crossed');
       await calls(g, { text: 'Keep the peace between the princesses', window: 2.8, gap: 0.7, labels: { attack: 'Shush', jump: 'Step between', heavy: 'Glare' },
         calls: [{ a: 'attack', text: 'Snow is getting loud. Shush her!', who: P.snow }, { a: 'jump', text: 'Rapunzel is squaring up. Step between them!', who: P.rapunzel }, { a: 'heavy', text: 'Give them all your sternest glare', who: P.beauty }],
@@ -121,7 +126,7 @@ export default chapter({
       P.all.forEach(a => { a.pose('idle'); a.emote('neutral'); });
       await g.scene(async () => {
         P.snow.turn(2.5, true); P.rapunzel.turn(-2.5, true);
-        await say(g, 'tunnel.6', { to: P.rapunzel, angle: 0.7 });
+        await bicker(g, 'tunnel.6', P.snow, P.rapunzel);
         P.rapunzel.anim('gasp'); P.rapunzel.emote('rage');
         P.lillian.place([1.2, 0, 10.6, N]); P.snow.place([-0.3, 0, 9.8, 2.2]); P.rapunzel.place([2.7, 0, 9.8, -2.2]);
         await say(g, 'tunnel.7', { angle: 0.1, anim: 'point' });
@@ -169,9 +174,8 @@ export default chapter({
       const C = conga(g, P);
       const crank = prop(g, 'crank', 'c-crank', [21, 0, 3, E], { scale: 1.3 });
       await act(g, [20, 0, 2.4], 'Work the crank', 'Lower the drawbridge', { r: 2.2 });
-      C.stop(); fi.place([20, 0, 2.6, E]); fi.pose('push');
-      C.stop(); muster(g, P, [15, 0, -1], E); fi.place([20, 0, 2.6, E]);
-      fix(g, [17.5, 3.2, -3.2], [25, 1.5, 0.8], { fov: 58, tall: 1 });
+      C.stop(); muster(g, P, [14.5, 0, 0.5], E); fi.place([20, 0, 2.6, E]); fi.pose('push');
+      fix(g, [17.2, 2.9, -3.0], [23.5, 1.3, 1.2], { fov: 60, keep: [fi, [27, 2, 0]], swing: false });
       const br = g.prop('bridge');
       await stride(g, { text: 'Crank the drawbridge down', goal: 'Drawbridge', label: 'Cranking', button: 'Crank', dur: 5, sfx: 'crank', hint: 'Alternate left and right with {move} to crank',
         onSpeed(g, v, dt) { crank.state += v * dt * 8; br.state = Math.min(1, g.ui.activity.d); } });
@@ -250,7 +254,7 @@ export default chapter({
       row.forEach((a, i) => { a.place([22.2, 0, 7.5 - i * 1.3, W]); a.pose('sneak_wall'); });
       const patrol = g.extras('pat', 'knight:evil', [0, 1, 2, 3].map(i => [18 + (i % 2) * 1.4, 0, -6 - Math.floor(i / 2) * 2, S]), { held: 'halberd', base: 'march' });
       patrol.forEach(p => p.walk([p.pos[0], 0, 24], { speed: 2.2, gait: 'march' }));
-      fix(g, [18.5, 2.0, 12.5], [20.5, 1.4, 3], { fov: 55, tall: 1 });
+      fix(g, [18.5, 2.0, 12.5], [20.5, 1.4, 3], { fov: 55, keep: [fi, [18.5, 1.5, 2]], swing: false });
       await g.game('balance', { text: 'Flatten against the wall while the patrol passes', label: 'Hold still', dur: 6, quiet: true, onTick(g, s) { fi.emote(s.ok ? 'determined' : 'fear'); } });
       patrol.forEach(p => p.remove()); row.forEach(a => a.pose('idle')); fi.emote('neutral');
       await g.scene(async () => {
@@ -261,7 +265,7 @@ export default chapter({
         shot(g, [24.5, 1.9, 12.8], fi, { fov: 42 }); await line(g, 'chase.2', null, { anim: 'reach' });
       });
       g.music('betrayal', { level: 0.6 });
-      P.rapunzel.place(ROUTE[2]);
+      P.rapunzel.place(ROUTE[2]); fi.place([24, 0, 13, 2.2]); g.cam.follow({ ...CAM.cam, snap: true });
       const C = conga(g, P, P.all.filter(a => a !== P.rapunzel));
       trail(g, ROUTE.slice(1), 3);
       await g.game('chase', { text: 'Follow Rapunzel!', target: P.rapunzel, path: ROUTE.slice(3), speed: 6, r: 5, quiet: true });
@@ -314,7 +318,7 @@ export default chapter({
       const { P, fi, rest, ch, rap, guards, onF, onC, onR, form, post } = ambush(g);
       form(); post(); g.music('betrayal', { level: 0.5 }); rest.forEach(a => a.emote('angry'));
       // Shove back against the closing ring.
-      fix(g, [3.5, 3, -3.5], [0, 1.2, 2], { fov: 52, tall: 1 });
+      fix(g, [2.2, 3.2, -4.0], [0, 1.2, 2], { fov: 52, keep: [fi, guards[0], guards[1]] });
       await calls(g, { text: 'Don\'t let the guards herd you like sheep', window: 2.4, labels: { attack: 'Shove', heavy: 'Kick', dodge: 'Duck' },
         calls: [{ a: 'attack', text: 'A guard grabs your arm. Shove!' }, { a: 'dodge', text: 'A halberd swings in. Duck!' }, { a: 'heavy', text: 'Kick that spear away!' }],
         onStep(g, i, ok, c) { const gd = guards[i * 2]; if (ok) { fi.anim({ attack: 'shove', heavy: 'kick_high', dodge: 'dodge' }[c.a]); bonk(g, gd, { clip: 'stagger' }); } else { fi.anim('hit'); g.sfx('clang'); } } });

@@ -1,14 +1,15 @@
 import lines from './lines/triplets.js';
-import { chapter, sit, lie, stand, pin, fly, react, idle, wander, circle, hop, glide, prop, breakables, toss, pop, wobble, holdProp, chat, hush, quip, shot, move, frame, line, scene, intro, fix, unfix, beat, tryQte, mustQte, go, act, extra, trail, end, card, staged, take, pair, say, facing, local, yawTo, N, S, E, W } from './lib/kit.js';
-import { timing, fling, seek, stance } from './lib/games.js';
-import { spline } from '../../core/math.js';
+import { chapter, sit, lie, stand, pin, fly, react, idle, wander, circle, hop, prop, toss, wobble, chat, hush, shot, move, line, intro, fix, unfix, beat, mustQte, act, extra, end, card, pair, local, yawTo, lerp, linear, chaseCam, N, S, E, W } from './lib/kit.js';
+import { timing, fling, seek } from './lib/games.js';
+import { spline, wrap } from '../../core/math.js';
 import { SLIDE, POOL } from './sets/swamp.js';
 
 const CAM = { cam: { dist: 4.4 } }, NIGHT = { variant: 'night' };
 const NAMES = ['fergus', 'farkle', 'felicia'];
 const trips = (g, spots, o = {}) => NAMES.map((n, i) => g.spawn('b' + (i + 1), 'baby:' + n, spots[i], { name: n[0].toUpperCase() + n.slice(1), scale: 1.25, face: 'grin', ...o }));
-const hold = (b, who, side = 0) => { b.stop(); delete b.data.seat; b.attach(who, [side * 0.35, who.height * 0.5, 0.6], { base: 'carried', socket: side ? null : 'carry' }); who.pose('hold_baby'); return b; };
-const put = (b, at, base = 'idle') => { b.attach(null, null, { base }); b.mode = at[1] > 0.05 ? 'fixed' : 'ground'; b.place(at); b.pose(base); if (base.startsWith('sit')) b.data.seat = 0; return b; };
+// Ogre bellies swallow the shared carry socket, so babies sit a little further out.
+const hold = (b, who) => { b.stop(); delete b.data.seat; b.attach(who, who.cast === 'shrek' ? [-0.1, 1.2, 0.8] : [-0.05, 1.08, 0.58], { base: 'carried', yaw: 0.35 }); who.pose('hold_baby'); return b; };
+const put = (b, at, base = 'idle') => { b.attach(null, null, { base }); b.mode = at[1] > 0.05 ? 'fixed' : 'ground'; b.place(at); b.pose(base); if (/^(sit|lie)/.test(base)) b.data.seat = 0; return b; };
 const brood = (g, spots) => spots.map((p, i) => fly(g, 'dr' + i, 'dronkey:' + ['coco', 'peanut', 'bananas'][i % 3], p));
 const burp = (g, a, k = 1) => { a.anim('burp'); g.sfx('burp', { rate: 1.5 / k, vol: 0.8 }); g.fx('burp', { actor: a, scale: k }); };
 
@@ -40,15 +41,15 @@ export default chapter({
       await act(g, [-1.6, 0, -2.2], 'Bring Fiona the bottle', 'Take breakfast to Fiona');
       roam.forEach(f => f());
       await g.scene(async () => {
-        sh.place([-1.2, 0, -2.2, -1.9]); sh.hold(null); sh.anim('give'); fi.hold('gourd');
-        shot(g, [0.5, 2.2, 0.8], [-2.2, 1.2, -3], { fov: 50 });
+        sh.place([-0.9, 0, -3.3, -1.3]); sh.hold(null); sh.anim('give'); fi.hold('gourd'); b2.place([-1.8, 0, -1.6, -2.5]); b3.place([-2.8, 0, -1.5, N]);
+        shot(g, [-1.2, 2.1, 1.0], [-2.1, 1.2, -3.3], { fov: 50, keep: [fi, sh] });
         await line(g, 'breakfast.2', null, { to: b2 });
         for (const [b, s] of [[b2, -0.25], [b3, 0.25]]) { b.stop(); await g.leap(b, fi.at(s, 0.85, 0.4), 0.5, { arc: 0.6, stay: true }); b.yaw = fi.yaw; b.data.seat = 0; b.pose('sit_floor'); }
         b1.place([-0.6, 0, -1.4, -2.4]);
         shot(g, [-1.6, 1.2, -0.4], b1, { fov: 40 }); await line(g, 'breakfast.3', null, { to: sh, anim: 'cheer_once' });
-        hold(b1, sh); await line(g, 'breakfast.4', 'medium', { from: fi });
+        hold(b1, sh); sh.turn(-0.6, true); await line(g, 'breakfast.4', 'medium', { angle: 0.35, to: b1, turn: false });
         g.fx('hearts', { pos: [-2, 2, -3] }); g.sfx('aww');
-        move(g, [0.5, 2, 0.5], [1.5, 2.6, 2.5], [-2.2, 1.2, -3], 3, { fov: 50 }); await beat(g, 2.5);
+        move(g, [-1.0, 2, 0.8], [-0.6, 2.6, 2.8], [-2.1, 1.2, -3.3], 3, { fov: 50 }); await beat(g, 2.5);
       });
     } },
 
@@ -72,10 +73,9 @@ export default chapter({
       kids.forEach((d, i) => { if (d.mode !== 'fixed') circle(g, d, [0, 0, 0], 3 + i * 0.4, { up: 3.3 + (i % 2) * 0.4, speed: 1 + i * 0.2, phase: i * 1.6 }); });
       // First nappy.
       qu.place('chairR'); sit(qu, 0.7); dk.place([2.5, 0, -1, W]); pu.place([-2.5, 0, 3.5, 1]); fi.place([1.5, 0, 3.5, E]);
-      put(b1, [4.6, 0.98, 5.4, E], 'lie'); put(b2, [1.4, 0, -1, E], 'sit_floor'); put(b3, [-1.8, 0, 3.5, W]);
+      put(b1, [4.6, 0.98, 5.35, E], 'lie'); put(b2, [1.4, 0, -1, E], 'sit_floor'); put(b3, [-1.8, 0, 3.5, W]);
       await act(g, 'change', 'Change Fergus', 'Change your first nappy');
-      sh.place([4.6, 0, 4.2, S]);
-      sh.place([3.9, 0, 4.3, 0.6]); fix(g, [6.6, 2.8, 3.4], [4.4, 1.3, 5], { fov: 50, tall: 1 });
+      sh.place([3.9, 0, 4.3, 0.8]); fix(g, [6.3, 3.1, 3.6], [4.3, 1.2, 4.9], { fov: 52, keep: [sh, b1], swing: false });
       chat(g, 'chores.2');
       await timing(g, { text: 'Fold, tuck and pin', rounds: 3, label: 'Nappy technique', button: 'Fold', onStep(g, i, ok) { sh.anim('use', { dur: 0.4 }); g.sfx(ok ? 'cloth' : 'stretch'); b1.boing(0.4); } });
       await hush(g);
@@ -84,16 +84,16 @@ export default chapter({
         delete b1.data.seat; b1.pose('cheer'); fi.turn(sh, true);
         await g.leap(b1, fi.at(0, 1, 0.6), 0.8, { arc: 1.5, spin: 2 }); hold(b1, fi); g.sfx('baby_laugh');
         await line(g, 'chores.3', 'medium', { to: sh });
-        sh.anim('shrug'); put(b2, [2.4, 0, 2.6, 0.5]); await line(g, 'door.5', 'close', { anim: 'cheer_once' });
+        sh.anim('shrug'); put(b2, [2.6, 0, 4.3, 0.9]); await line(g, 'door.5', 'medium', { anim: 'cheer_once', angle: 0.3 });
       });
       // Juggle the household.
-      put(b1, [5.6, 0.6, 3.6, -1.8], 'cheer'); put(b3, qu.at(0, 0.85, 0.4), 'sit_floor'); b3.yaw = qu.yaw; put(b2, [-1.9, 0, 3.4, W], 'tug');
+      put(b1, [5.6, 0.55, 3.6, -1.8], 'cheer'); put(b3, qu.at(0, 0.85, 0.4), 'sit_floor'); b3.yaw = qu.yaw; put(b2, [-1.9, 0, 3.4, W], 'tug');
       pu.place([-2.6, 0, 3.4, W]); pu.pose('tug'); dk.place([1.2, 0, -1.2, W]); fi.place([-3.6, 0, 0, E]);
       const jobs = [
         { at: [4.3, 0, 3.2], label: 'Bathe Fergus', anim: 'use', l: null, f: () => { g.fx('splash', { pos: b1.pos }); g.sfx('splash'); b1.boing(0.5); } },
         { at: [-1.5, 0, 2.8], label: 'Free Puss\'s tail', anim: 'pickup', l: 'chores.4', f: () => { g.sfx('meow'); b2.boing(0.5); pu.anim('hiss'); } },
         { at: [1.8, 0, -2.2], label: 'Check on Granny', anim: 'give', l: 'chores.6', f: () => { hop(g, b3, 0.4); g.sfx('boing'); } },
-        { at: [0.6, 0, -0.4], label: 'Join Donkey\'s peekaboo', anim: 'cheer_once', l: 'chores.5', f: () => { dk.anim('rear_up'); g.sfx('baby_laugh'); } },
+        { at: [0.6, 0, -0.4], label: 'Join Donkey\'s peekaboo', anim: 'cheer_once', l: 'chores.5', f: () => { dk.anim('rear_up'); g.sfx('baby_laugh'); g.fx('hearts', { pos: [1.2, 1.8, -1.2], scale: 0.6 }); } },
         { at: [-3, 0, 0.6], label: 'Hand Fiona a bottle', anim: 'give', f: () => { toss(g, 'c-gourd', sh.chest, fi.chest, 0.4, { arc: 0.6 }); fi.anim('catch'); } },
       ];
       const said = new Set();
@@ -102,8 +102,8 @@ export default chapter({
       for (const j of jobs) if (j.l && !said.has(j.l)) { said.add(j.l); chat(g, j.l); }
       await hush(g, 12);
       await g.scene(async () => {
-        sh.place([0.5, 0, -0.5, 2.4]);
-        shot(g, [0.8, 1.8, -1.2], [2.8, 1.2, -3.5], { fov: 45 });
+        sh.place([-0.8, 0, -0.8, 2.2]); dk.place([0.4, 0, 0.6, 2.6]);
+        shot(g, [1.2, 1.9, -0.9], [2.8, 1.25, -3.5], { fov: 45, keep: [qu, b3] });
         hop(g, b3, 0.4); await beat(g, 0.6); g.sfx('squelch'); g.fx('goo', { pos: qu.chest }); qu.effect('wet', 1);
         await line(g, 'chores.7', null, { to: b3 });
       });
@@ -126,7 +126,7 @@ export default chapter({
       await g.scene(async () => {
         sh.place([-1.3, 0, 4.8, 0.45]); dk.place([2.4, 0, 2, -0.5]); g.sfx('door_open');
         shot(g, [1, 2.2, 2.2], [0, 1.1, 7.4], { fov: 50 }); await door.to({ state: 1 }, 0.5);
-        shot(g, [0.4, 1.6, 5.4], nanny, { fov: 45 }); await line(g, 'door.3', null, { to: sh });
+        shot(g, [0.4, 1.25, 5.2], [0, 0.85, 7.4], { fov: 45, single: true }); await line(g, 'door.3', null, { to: sh });
       });
       sh.place([-1.3, 0, 4.8, 0.45]); dk.place([2.4, 0, 2, -0.5]); door.set({ state: 1 });
       fix(g, [1.2, 2.4, 2], [-0.3, 1.2, 7], { fov: 50, tall: 1 });
@@ -143,93 +143,96 @@ export default chapter({
 
     { id: 'mud', title: 'The Mud Slide', film: [4906, 4916], set: 'c-swamp', async run(g) {
       const T = SLIDE[0], y0 = yawTo(SLIDE[0], SLIDE[1]), at = (r, f, u = 0) => [...local(T, y0, r, u, f), y0];
-      const sh = pin(g.hero('shrek', at(-1.5, -2))); const fi = pin(g.spawn('fiona', at(1.5, 0)));
-      const kids = trips(g, [at(1, 2), at(2.2, 2.5), at(0, 3)], { mode: 'fixed', scale: 1.5 });
+      // Everyone starts on the launch platform behind the top of the slide.
+      const sh = pin(g.hero('shrek', at(-1.5, -3.4))); sh.yaw = y0 - 0.6; const fi = pin(g.spawn('fiona', at(1.5, -3.0))); fi.yaw = y0 + 0.7;
+      const kids = trips(g, [at(-0.4, -1.0), at(0.8, -1.3), at(2.0, -0.9)], { mode: 'fixed', scale: 1.5 });
       g.music('party', { level: 0.6 });
       await g.scene(async () => {
-        shot(g, at(2, 8, 1.5), at(0, 0, 1.2), { fov: 50 });
-        await line(g, 'mud.1', 'medium', { to: sh, anim: 'cheer_once' });
-        kids.forEach((k, i) => { k.pose('slide'); glide(g, k, spline(SLIDE, 0.06 + i * 0.01), 2.5, { stay: true }); });
-        g.fx('mud_splat', { pos: at(0, 3) }); g.sfx('squelch');
-        shot(g, at(-3, 12, 0.5), kids[2], { fov: 45 }); await g.say('mud.3');
-        await line(g, 'mud.2', 'low', { anim: 'fist_pump' });
+        shot(g, at(0.4, 3.6, 1.6), at(0, -2.6, 1.1), { fov: 52, keep: [sh, fi] }); await beat(g, 0.8);
+        await line(g, 'mud.1', 'medium', { to: sh, anim: 'cheer_once', angle: -0.45 });
+        kids.forEach((k, i) => { k.pose('slide'); g.tween(3.2, u => { const v = 0.02 + i * 0.008 + u * 0.07, a = spline(SLIDE, v), b = spline(SLIDE, v + 0.005), y = yawTo(a, b); k.pos = local(a, y, (i - 1) * 1.8, 0, 0); k.yaw = y; }, linear); });
+        g.fx('mud_splat', { pos: at(0, 4) }); g.sfx('squelch');
+        chaseCam(g, () => [kids[2].at(0.3, 1.2, 4.2), kids[2].at(-1.3, 0.3, -0.5), 55], { k: 30, blend: 0 }); await g.say('mud.3');
+        await line(g, 'mud.2', 'medium', { anim: 'fist_pump', angle: 0.4 });
       });
       // The babies slide ahead of Daddy.
-      let u = 0;
-      const stop = g.every(dt => kids.forEach((k, i) => { const v = Math.min(1, u + 0.05 + i * 0.015), a = spline(SLIDE, v), b = spline(SLIDE, Math.min(1, v + 0.005)); const y = yawTo(a, b); k.pos = local(a, y, (i - 1) * 2.2, 0, 0); k.yaw = y; k.base = 'slide'; }));
+      let u = 0, camYaw = y0;
+      const stop = g.every(dt => kids.forEach((k, i) => { const v = Math.min(0.995, u + 0.05 + i * 0.015), a = spline(SLIDE, v), b = spline(SLIDE, v + 0.005); const y = yawTo(a, b); k.pos = local(a, y, (i - 1) * 2.2, 0, 0); k.yaw = y; k.base = 'slide'; }));
+      // A downhill chase camera that looks along the slope.
+      chaseCam(g, () => { camYaw += wrap(sh.yaw - camYaw) * 0.08; const ahead = spline(SLIDE, Math.min(1, u + 0.07)), back = spline(SLIDE, Math.max(0, u - 0.035)); const p = local(sh.pos, camYaw, 0, 3.2, -6.5); p[1] = Math.max(p[1], back[1] + 2.6); return [p, [lerp(sh.pos[0], ahead[0], 0.6), lerp(sh.pos[1], ahead[1], 0.6) + 0.6, lerp(sh.pos[2], ahead[2], 0.6)], 62]; }, { k: 10 });
       let spray = 0;
-      await g.game('steer', { text: 'Slide down the mud run!', hint: 'Steer with {move}, {jump} for a belly-flop boost', path: SLIDE, speed: 11, width: 3.2, gates: 12, obstacles: 9, obstacle: 'c-stump', anim: 'slide', label: 'Boost', count: 'Rings', camDist: 7, camHeight: 3.4, hitSfx: 'splat',
-        onTick(g, s, dt) { u = s.u; if ((spray -= dt) <= 0) { spray = 0.35; g.fx('mud_splat', { pos: sh.at(0, 0.2, 0.8), scale: 0.8 }); } if (s.u > 0.3 && sh.costume !== 'muddy') sh.wear('muddy'); },
+      await g.game('steer', { text: 'Slide down the mud run!', hint: 'Steer with {move}, {jump} for a belly-flop boost', path: SLIDE, speed: 11, width: 3.2, gates: 12, obstacles: 9, obstacle: 'c-stump', anim: 'slide', label: 'Boost', count: 'Rings', cam: false, hitSfx: 'splat',
+        onTick(g, s, dt) { u = s.u; sh.base = s.boost > 0 ? 'lie_front' : 'slide'; if ((spray -= dt) <= 0) { spray = 0.35; g.fx('mud_splat', { pos: sh.at(0, 0.2, 0.8), scale: 0.8 }); } if (s.u > 0.3 && sh.costume !== 'muddy') sh.wear('muddy'); },
         onStep(g, i, ok) { if (ok && i % 5 === 0) g.sfx('baby_laugh'); if (!ok) g.fx('mud_splat', { pos: sh.chest, scale: 1.5 }); } });
       stop();
       await g.scene(async () => {
         sh.wear('muddy'); sh.effect('mud', 1);
         const [X, , Z] = POOL;
         sh.place([X - 1, 0, Z, W]); fi.place([X - 1, 0, Z + 2.2, W]); fi.effect('mud', 0.6);
-        kids.forEach((k, i) => { k.place([X + 1.5 + i, 0, Z - 1.5 + i * 1.6, W]); k.pose('cheer'); k.effect('mud', 1); });
+        kids.forEach((k, i) => { k.place([X + 0.8 + (i % 2) * 1.2, 0, Z - 2.4 + i * 3.2, W]); k.pose('cheer'); k.effect('mud', 1); });
         g.fx('mud_splat', { pos: [X, 0.5, Z], scale: 3 }); g.sfx('splash_big'); g.shake(0.4);
-        shot(g, [X - 9, 3, Z + 4], [X, 1, Z], { fov: 50 }); await beat(g, 1.8);
-        sh.turn(fi, true); fi.turn(sh, true); g.music('tender', { level: 0.5 });
-        shot(g, [X - 4, 2, Z - 0.5], fi, { fov: 42 }); await line(g, 'mud.4', null, { to: sh }); shot(g, [X - 4, 2.1, Z + 2.8], sh, { fov: 42 }); await line(g, 'mud.5', null, { to: fi });
+        shot(g, [X - 9, 3, Z + 4], [X, 1, Z + 0.8], { fov: 50, keep: [sh, fi] }); await beat(g, 1.8);
+        sh.turn(-0.5, true); fi.turn(-2.6, true); g.music('tender', { level: 0.5 });
+        shot(g, [X - 4, 1.9, Z - 0.2], fi, { fov: 42 }); await line(g, 'mud.4', null, { to: sh }); shot(g, [X - 4.2, 2.1, Z + 2.6], sh, { fov: 42 }); await line(g, 'mud.5', null, { to: fi });
         pair(g, sh, fi, { yaw: W, min: 6.5, down: 0.5 }); sh.anim('laugh'); fi.anim('laugh'); g.fx('hearts', { pos: [X - 1, 2.4, Z + 1] }); await beat(g, 2);
         await g.fadeOut(0.6);
       });
     } },
 
     { id: 'evening', title: 'Professionals', film: [4916, 4935], set: 'c-hut', stage: NIGHT, async run(g) {
-      const sh = pin(g.hero('shrek', [0.9, 0, 0.5, N], CAM)), fi = pin(g.spawn('fiona', [-0.9, 0, 0.5, N]));
-      prop(g, 'bench', 'c-table', [0, 0, -0.7], { data: { w: 3.2, d: 1.1, cloth: '#8a8a60' }, scale: 1.1 });
-      const [b1, b2, b3] = trips(g, [[0.9, 0.9, -0.7, E], [-0.9, 0.9, -0.7, E], [0, 0.9, -0.7, E]], { mode: 'fixed', base: 'lie', data: { seat: 0 } });
-      const pu = g.spawn('puss', [2.6, 0, -0.5, W]);
+      const sh = pin(g.hero('shrek', [0.95, 0, 0.75, N], CAM)), fi = pin(g.spawn('fiona', [-0.95, 0, 0.7, N]));
+      prop(g, 'bench', 'c-table', [0, 0, -0.5], { data: { w: 3.2, d: 1.1, cloth: '#b8b088' }, scale: 1.1 });
+      const [b1, b2, b3] = trips(g, [[1.05, 0.91, -0.5, E], [-0.95, 0.91, -0.5, E], [0.05, 0.91, -0.5, E]], { mode: 'fixed', base: 'lie', data: { seat: 0 } });
+      const pu = g.spawn('puss', [2.5, 0, -0.6, -2.4]);
       g.music('party', { level: 0.5 });
-      await g.scene(async () => { shot(g, [0, 2.6, -4], [0, 1.4, 0], { fov: 50 }); await line(g, 'evening.1', null, { to: sh }); });
-      fix(g, [0, 3.6, -4.6], [0, 0.7, 0], { fov: 55, tall: 1.1 });
+      await g.scene(async () => { shot(g, [0.6, 2.3, -3.9], [0, 1.35, 0.2], { fov: 52, keep: [sh, fi] }); await line(g, 'evening.1', null, { to: sh }); });
+      fix(g, [0.8, 2.9, -4.4], [0, 0.9, 0.1], { fov: 55, keep: [sh, fi] });
       await g.game('rhythm', { text: 'Change nappies in perfect unison', music: 'party', beats: 16, lanes: 2, labels: { attack: 'Fold', jump: 'Pin' }, pattern: [1, 2, 1, 2, 1, 1, 2, 0],
         onStep(g, i, ok) { const c = i % 2 ? 'use' : 'give'; fi.anim(c, { dur: 0.4 }); if (ok) { sh.anim(c, { dur: 0.4 }); g.sfx('cloth', { vol: 0.5 }); [b1, b2, b3][i % 3].boing(0.4); } else { sh.anim('shrug', { dur: 0.4 }); } } });
       await g.scene(async () => {
-        g.fx('poof', { pos: [0, 1.2, -0.7], scale: 1.5 }); g.sfx('poof');
+        g.fx('poof', { pos: [0, 1.2, -0.5], scale: 1.5 }); g.sfx('poof');
         hold(b3, fi); put(b1, [2.5, 0, 1.5, -2]); put(b2, [-2.5, 0, 1.5, 2]);
         pu.wear('diaper'); hold(pu, sh); pu.emote('angry');
-        shot(g, [0, 2, -3.5], [0, 1.5, 0.5], { fov: 50 }); await beat(g, 1);
-        shot(g, [1.2, 1.7, -1.6], pu, { fov: 40 }); await g.say('evening.2');
+        shot(g, [0, 2, -3.3], [0, 1.5, 0.7], { fov: 50, keep: [sh, fi] }); await beat(g, 1);
+        shot(g, [1.5, 1.75, -1.4], [0.95, 1.55, 0], { fov: 40, single: true }); await g.say('evening.2');
         fi.anim('laugh'); sh.anim('laugh'); await beat(g, 1);
       });
       g.prop('bench').remove(); put(pu, [3, 0, 2, W]); pu.pose('arms_crossed');
-      sh.place([-3, 0, 1, E]); fi.place([2, 0, 0, W]); put(b2, fi.at(0, 0.3, 0.6), 'sit_floor');
-      fix(g, [-5.5, 3, 3.5], [2, 1.3, 0], { fov: 55, tall: 1 });
+      sh.place([-2.6, 0, 1.6, 1.9]); fi.place([2.2, 0, -0.2, -1.2]); put(b2, [2.6, 0, 1.3, W], 'sit_floor');
+      fix(g, [-4.4, 2.7, 4.6], [1.4, 1.3, 0.2], { fov: 55, tall: 1 });
       await fling(g, { text: 'Toss the bottles to Fiona', targets: [fi.at(0.5, 1.8, 0.3), fi.at(-0.5, 1.4, 0.3), fi.at(0, 2.2, 0.3)], kind: 'c-gourd', scale: 1.6, fx: 'sparkle', sfx: 'cork', count: 'Bottles', onHit() { fi.anim('twirl'); } });
-      const d = pin(g.spawn('dr', 'dronkey:bananas', [1.6, 0, -3, -1.9]));
-      await g.scene(async () => {
-        sh.place([-1, 0, -1.5, 0.3]); fi.place([0.8, 0, -1.8, -0.3]); hold(b1, sh); put(b2, [2.4, 0, -3.2, W]);
-        shot(g, [0, 2, 2.5], [0, 1.4, -1.6], { fov: 50 });
-      });
-      fix(g, [0, 2.2, 2.8], [0, 1.4, -1.6], { fov: 50, tall: 1 });
+      const d = pin(g.spawn('dr', 'dronkey:bananas', [1.3, 0, -2.9, -2.2]));
+      sh.place([-1, 0, -0.6, 0.3]); fi.place([0.9, 0, -0.8, -0.3]); hold(b1, sh); put(b2, [0.2, 0, -2.6, 0.6]);
+      fix(g, [0, 2.2, 3.6], [0, 1.2, -0.7], { fov: 50, keep: [sh, fi] });
       await g.game('rhythm', { text: 'Pat Fergus on the back', bpm: 90, beats: 6, label: 'Pat', pattern: [1, 1, 1, 0], quiet: true, onStep(g, i, ok) { if (ok) { b1.boing(0.3); g.sfx('slap', { vol: 0.3 }); } } });
       await g.scene(async () => {
-        shot(g, [0, 2, 2.5], [0, 1.4, -1.6], { fov: 50 });
+        shot(g, [0, 2, 3.4], [0, 1.4, -0.7], { fov: 50, keep: [sh, fi] });
         burp(g, b1, 1.2); await beat(g, 0.8); await g.say('evening.3'); burp(g, b3, 1); await beat(g, 0.8);
-        shot(g, [-1, 1.6, -0.5], [1, 0.8, -4.5], { fov: 55 });
+        sh.place([-2.2, 0, -0.4, 2.6]); fi.place([2.4, 0, -0.6, -2.6]);
+        shot(g, [-0.6, 1.7, 0.6], [0.5, 0.9, -3.8], { fov: 55, keep: [b2, d] });
         g.sfx('fart', { rate: 1.4 }); g.fx('fart', { pos: b2.pos }); await beat(g, 0.5);
         d.anim('breathe_fire'); g.fx('fire_breath', { pos: d.eye, to: [0, 0.8, -5.4] }); g.sfx('fire_whoosh'); g.flash(0.4, [1, 0.6, 0.2]);
         const f = g.emit('fire', { pos: [0, 0.2, -5.3], scale: 2.5 }); await beat(g, 1.5); f.stop();
-        shot(g, [0, 2, 2.5], [0, 1.6, -1.6], { fov: 45 }); sh.emote('surprise'); fi.emote('surprise'); await beat(g, 0.8); sh.anim('laugh'); fi.anim('laugh'); await beat(g, 1.2);
+        sh.place([-1, 0, -0.6, 0.3]); fi.place([0.9, 0, -0.8, -0.3]);
+        shot(g, [0, 2, 3.4], [0, 1.5, -0.7], { fov: 48, keep: [sh, fi] }); sh.emote('surprise'); fi.emote('surprise'); await beat(g, 0.8); sh.anim('laugh'); fi.anim('laugh'); await beat(g, 1.2);
       });
     } },
 
     { id: 'bedtime', title: 'Happily, Messily', film: [4935, 4967], set: 'c-hut', stage: NIGHT, async run(g) {
-      const sh = g.hero('shrek', [9.4, 0, 0.5, N], CAM), fi = g.spawn('fiona', [10.8, 0, -1.6, N]);
-      const kids = trips(g, [9.2, 10, 10.8].map(x => [x, 0.57, -2.9, S]), { mode: 'fixed', base: 'lie', data: { seat: 0 }, face: 'sleep' });
+      const sh = g.hero('shrek', [9.6, 0, 1.2, N], CAM), fi = g.spawn('fiona', [10.5, 0, -1.75, N]);
+      const kids = trips(g, [9.2, 10, 10.8].map(x => [x, 0.57, -2.85, S]), { mode: 'fixed', base: 'lie', data: { seat: 0 }, face: 'sleep' });
       g.music('lullaby', { level: 0.5 });
-      await act(g, [9.4, 0, -1.7], 'Tuck them in', 'Tuck the triplets into bed');
-      sh.place([9.4, 0, -1.7, N]);
-      fix(g, [10, 3.2, -0.6], [10, 0.8, -2.9], { fov: 50, tall: 1 });
+      await act(g, [9.3, 0, -1.7], 'Tuck them in', 'Tuck the triplets into bed');
+      sh.place([9.2, 0, -1.7, N]);
+      fix(g, g.aspect > 1.2 ? [10.7, 2.3, -1.0] : [10, 2.9, -1.2], g.aspect > 1.2 ? [10.75, 0.6, -2.9] : [10, 0.2, -2.6], { fov: 55, reframe: false });
       sh.show(false); fi.show(false);
       await seek(g, { text: 'Hum them gently to sleep', label: 'Sleepy', dur: 4, drift: 0.3, sfx: 'chime', onStep() { g.fx('zzz', { pos: g.rand.pick(kids).top, scale: 0.5 }); } });
       sh.show(true); fi.show(true);
       await g.scene(async () => {
-        shot(g, [10, 2.4, -0.2], [10, 1, -2.8], { fov: 50 }); await g.say('bed.1');
-        sh.place([9.5, 0, 0.6, E]); fi.place([11, 0, 0.6, W]);
-        shot(g, [11.6, 2, 2.8], sh, { fov: 42 }); await line(g, 'bed.2', null, { to: fi }); shot(g, [9, 1.9, 2.9], fi, { fov: 42 }); await line(g, 'bed.3', null, { to: sh });
+        sh.place([7.4, 0, 0.6, 2.2]); fi.place([11.6, 0, -1.9, -1.9]);
+        shot(g, [9.0, 1.9, -2.1], [11.2, 1.3, -2.1], { fov: 50, single: true }); await line(g, 'bed.1', null, { to: kids[1], mutual: false });
+        sh.place([9.2, 0, 0.6, 1.1]); fi.place([10.6, 0, 0.0, -2.0]);
+        shot(g, [10.9, 2.0, 3.2], sh, { fov: 44 }); await line(g, 'bed.2', null, { to: fi }); shot(g, [10.7, 1.85, 2.9], fi, { fov: 44 }); await line(g, 'bed.3', null, { to: sh });
         await g.fadeOut(0.6);
         sh.wear('nightshirt'); fi.wear('nightgown'); sh.place('bedL'); fi.place('bedR'); lie(sh, 0.85); lie(fi, 0.85); sh.emote('sleep'); fi.emote('sleep');
         move(g, [9.5, 3.4, 2.5], [10, 3, 2], [13, 1, 0], 4, { fov: 50 });

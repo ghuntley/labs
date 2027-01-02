@@ -1,6 +1,6 @@
 import lines from './lines/nightmare.js';
-import { chapter, sit, lie, stand, pin, react, lookAll, hop, vanish, glide, prop, breakables, toss, pop, wobble, thud, chat, hush, shutUp, shot, move, frame, line, scene, intro, fix, chaseCam, unfix, beat, tryQte, mustQte, go, act, extra, trail, end, cutTo, pick, staged, pair, say, clamp, damp, lerp, N, S, E, W } from './lib/kit.js';
-import { lanes, seek, calls, activity, hit, stance, RED, GREEN } from './lib/games.js';
+import { chapter, lie, stand, pin, react, hop, vanish, prop, breakables, toss, pop, thud, chat, hush, shot, move, frame, line, intro, fix, chaseCam, unfix, beat, tryQte, mustQte, go, act, extra, trail, end, pick, say, clamp, damp, N, S, E, W } from './lib/kit.js';
+import { lanes, seek, calls, activity, hit, stance, RED } from './lib/games.js';
 import { TUNE, pace } from './lib/tune.js';
 import { LEN } from './sets/stretch.js';
 import { STAGE_Y } from './sets/theatre.js';
@@ -128,7 +128,7 @@ export default chapter({
         onB(); b.boing(0.6); g.sfx('gulp', { rate: 1.4 }); await beat(g, 0.6);
       });
       sheet.remove(); sh.place(at);
-      fix(g, [-1.2, 2.6, -1.2], [2, 1.4, 0.7], { fov: 50, tall: 1 });
+      fix(g, [-1.2, 2.6, -1.2], [2, 1.4, 0.7], { fov: 50, keep: [sh, b] });
       const ok = await tryQte(g, 'Duck!', { action: 'dodge', window: 1.3 });
       await g.scene(async () => {
         shot(g, [-1.2, 2.2, -1.2], [2, 1.4, 0.7], { fov: 50 });
@@ -223,7 +223,7 @@ export default chapter({
         shot(g, [1.2, Y + 3, -5.8], [0, 1.2, 7], { fov: 55, aperture: 0 }); g.sfx('laugh_crowd'); g.sfx('baby_laugh'); await beat(g, 2);
         shot(g, [0.8, Y + 2.1, 0.2], sh, { fov: 40 }); await line(g, 'grad.1', null, { anim: 'shrug' });
       });
-      fix(g, [2.6, Y + 2.8, 0.8], [0, Y + 1.7, -3], { fov: 45 });
+      fix(g, [0.8, Y + 2.2, 0.8], [0, Y + 1.7, -3], { fov: 45, reframe: false });
       await calls(g, { text: 'Improvise a graduation speech', labels: { attack: 'Inspire', jump: 'Joke', heavy: 'Thank' }, window: 2.6,
         calls: [{ a: 'attack', text: 'Say something inspiring', c: 'present' }, { a: 'jump', text: 'Crack a joke', c: 'laugh' }, { a: 'heavy', text: 'Thank your parents', c: 'bow' }, { a: 'attack', text: 'Mention onions', c: 'point' }],
         onStep(g, i, ok, c) { sh.anim(c.c); g.sfx(ok ? 'applause' : 'laugh_crowd', { vol: 0.6 }); if (ok) g.fx('confetti', { pos: sh.top }); else { sh.emote('sheepish'); react(front, 'point'); } } });
@@ -241,7 +241,7 @@ export default chapter({
       const dk = g.spawn('donkey', [1.2, 0, 5, E]), pu = g.spawn('puss', [1.2, 0, 7.2, E]);
       g.music('none'); g.look('nightmare', {}, 0);
       await g.scene(async () => {
-        shot(g, [0.5, 1.6, 8.5], [-1.8, 0.8, 6], { fov: 50 }); stand(sh); sh.anim('startle'); g.sfx('gasp');
+        shot(g, [0.4, 1.9, 9.2], [-1.8, 1.2, 6], { fov: 50 }); stand(sh); sh.anim('startle'); g.sfx('gasp');
         await line(g, 'false.1', null, { to: dk, turn: true });
         dk.wear('babyface'); pu.wear('babyface'); dk.turn(sh); pu.turn(sh); await beat(g, 0.6);
         shot(g, [-0.8, 1.3, 6.2], [1.2, 0.9, 6], { fov: 50 }); await beat(g, 0.6);
@@ -253,7 +253,7 @@ export default chapter({
         g.look('sea-dawn', {}, 0); g.sfx('foghorn');
         for (const [a, c] of [[dk, 'plain'], [pu, 'boots']]) { a.wear(c); a.effect('gloweyes', 0); a.emote('neutral'); a.turn(sh, true); }
         lie(sh, 0.12); shot(g, [0.8, 2.2, 9.5], [-1, 0.8, 6], { fov: 50 }); await beat(g, 0.8);
-        stand(sh); sh.anim('wake'); sh.emote('fear'); await beat(g, 1);
+        stand(sh); sh.turn(dk, true); sh.anim('startle'); sh.emote('fear'); await beat(g, 1);
         await line(g, 'wake.1', 'medium', { to: sh });
       });
       stand(sh); dk.wear('plain'); pu.wear('boots'); dk.effect('gloweyes', 0); pu.effect('gloweyes', 0);
@@ -280,30 +280,30 @@ export default chapter({
       g.music('tender', { level: 0.4 });
       await g.scene(async () => {
         move(g, [11, 5, 4], [9, 4, 1], [3, 1.6, -1.5], 3, { fov: 45 }); dk.walk([2.4, 0, -0.2, E]); await beat(g, 2);
-        dk.pose('sing'); shot(g, [7, 2.8, 1.5], dk, { fov: 40 }); await line(g, 'talk.1', null, { to: sh });
+        dk.place([2.2, 0, 0.2, -2.4]); dk.pose('sing'); shot(g, [0.4, 1.8, -2.6], [2.2, 1.2, 0], { fov: 45 }); await line(g, 'talk.1', null, { to: sh });
       });
-      dk.place([2.4, 0, -0.2, N]); dk.pose('sing');
-      fix(g, [8.5, 3.4, -1.2], [2.6, 1.5, -1.2], { fov: 50, tall: 1.1 });
+      dk.place([2.2, 0, 0.2, -2.4]); dk.pose('sing');
+      sh.turn(dk, true); fix(g, [-0.8, 2.6, -3.4], [2.7, 1.3, -1.2], { fov: 52, keep: [sh, dk] });
       await mustQte(g, 'Cut the song short', { action: 'attack' });
       await g.scene(async () => {
         dk.pose('idle'); g.sfx('record_scratch'); await line(g, 'talk.2', 'medium', { to: dk });
         await g.leap(pu, [4.05, 1.2, -3.4, 2.6], 0.6, { arc: 1, stay: true });
         shot(g, [2.2, 2.1, -4.6], pu, { fov: 40 }); await line(g, 'talk.3', null, { to: sh });
-        shot(g, [0.6, 1.8, -2.2], dk, { fov: 45 }); await line(g, 'talk.4', null, { to: sh });
+        dk.turn(-2.4, true); shot(g, [0.8, 1.6, -2.0], dk, { fov: 45 }); await line(g, 'talk.4', null, { to: sh });
       });
-      pu.mode = 'fixed'; pu.place([4.05, 1.2, -3.4, 2.6]); dk.place([2.4, 0, -0.2, N]);
-      fix(g, [8.5, 3.4, -1.6], [3, 1.6, -1.8], { fov: 50, tall: 1.1 });
+      pu.mode = 'fixed'; pu.place([4.05, 1.2, -3.4, 2.6]); dk.place([2.2, 0, 0.2, -2.4]);
+      sh.turn(W, true); fix(g, [-1.2, 2.6, -1.8], [3, 1.4, -1.8], { fov: 55, keep: [sh, dk, pu] });
       await pick(g, 'Whose advice sounds better?', [
         { text: 'Two weeks of tuna does sound restful.', then: () => { pu.anim('thumbs_up'); dk.anim('shake_head'); g.toast('Donkey gasps in betrayal.'); } },
         { text: 'Donkey might have a point. For once.', good: true, then: () => { dk.anim('rear_up'); pu.anim('shrug'); } },
         { text: 'Neither of you is helping.', then: () => { react([dk, pu], 'shrug'); } },
       ], { any: true });
       await g.scene(async () => {
-        await line(g, 'talk.5', 'close', { angle: 0.5 });
+        await line(g, 'talk.5', 'medium', { angle: 0.35, zoom: 0.8 });
         react([dk, pu], null, 'sad');
-        shot(g, [0.6, 1.8, -2.2], dk, { fov: 45 }); await line(g, 'talk.6', null, { to: sh });
-        shot(g, [8.5, 3, -1.6], [3, 1.5, -1.8], { fov: 45 }); sh.emote('smile'); await beat(g, 1.2);
-        await line(g, 'talk.7', 'close', { angle: 0.5 });
+        dk.turn(-2.4, true); shot(g, [0.8, 1.6, -2.0], dk, { fov: 45 }); await line(g, 'talk.6', null, { to: sh });
+        shot(g, [9, 4.2, -1.6], [3, 1.5, -1.8], { fov: 45 }); sh.emote('smile'); await beat(g, 1.2);
+        await line(g, 'talk.7', 'medium', { angle: -0.35, zoom: 0.8 });
         cap.place([0.5, 0, -4.5, 1]); g.sfx('dun');
         await line(g, 'talk.8', 'low', { to: sh });
         shot(g, [-0.5, 2.2, -5.5], [3, 1.4, -1.8], { fov: 50 }); for (const a of [sh, dk, pu]) { a.turn(cap); a.emote('fear'); } await beat(g, 1);
