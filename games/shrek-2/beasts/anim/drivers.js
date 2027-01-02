@@ -6,7 +6,7 @@ const TAU = PI * 2;
 // Resting bat wing, half open and swept back: [direction, normal] per segment of the left wing.
 const BAT_FOLD = [[[0.7, 0.6, -0.4], [0.6, 0.3, 0.7]], [[0.5, 0.6, -0.3], [0.8, 0.2, 0.5]], [[0.3, -0.25, -1], [1, 0.3, 0.2]]];
 const FROG_KICK = [[0.5, -0.35, -0.8], [0.15, -0.3, -1], [0.1, -0.2, -1]];
-const BIRD_FOLD = [[[0.3, 0.1, -0.95], [1, 0.4, 0]], [[0.1, 0.3, 0.9], [1, 0.4, 0]], [[0.05, -0.2, -1], [1, 0.4, 0]]];
+const BIRD_FOLD = [[[0.4, 0.2, -0.9], [1, 0.5, 0]], [[0.3, 0.1, -0.95], [1, 0.5, 0]], [[0.2, 0, -1], [1, 0.5, 0]]];
 
 function body(r, c, hop = 0.3) {
   r.move3(c.side, c.lift * hop - c.crouch * 0.06, c.fwd);
@@ -82,9 +82,12 @@ export const DRIVERS = {
       r.rot('chest', -0.02 * r.breath);
       r.flap += dt * TAU * K.flapHz;
       const ph = r.flap, open = max(f, clamp(c.spread + (c.armL + c.armR) * 0.4));
-      r.wing(open, f > 0.05 ? K.flapRad * f : 0.5 * open, BIRD_FOLD, { wave: l => sin(ph - l), lag: 0.6, dihedral: 0.15 });
+      r.wing(max(open, 0.3), K.flapRad * open, BIRD_FOLD, { wave: l => sin(ph - l), lag: 0.6, dihedral: 0.15 });
+      // swap the folded wings for the spread ones
+      const out = clamp(open * 2.5);
+      for (const s of ['_l', '_r']) { r.B['wing1' + s].scale.setScalar(max(0.001, out)); r.B['fold' + s].scale.setScalar(max(0.001, 1 - out)); }
       if (f > 0.01) {
-        const pitch = K.hoverPitchRad * (1 - fast) + 0.35 * fast;
+        const pitch = K.hoverPitchRad * (1 - fast) + 0.45 * fast;
         r.rot('hips', pitch * f, 0, clamp(-r.turnV * 0.2, -0.6, 0.6) * f); r.head(-pitch * 0.8 * f);
         r.move3(0, -sin(ph) * K.bobBodies * f, 0);
         r.pair('bleg1', (a.held?.hand_r ? -0.6 : 0.3 + 0.8 * fast) * f);
