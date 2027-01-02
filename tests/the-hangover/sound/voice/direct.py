@@ -181,9 +181,11 @@ def job(line, i, voice, rnd=0):
         t = body(p, 2, sp)
         asks = ['chanting to a beat', 'singing along loudly and happily', 'rhythmic chanting, half sung'] if p.get('song') == 'chant' else \
             ['singing a melody, holding the notes', 'singing a song a cappella', 'crooning a tune, sustained notes']
+        chant = p.get('song') == 'chant'
         j['takes'] = [{'text': f"[{p.get('note') or 'singing'}, {asks[0]}] {t}", 'seed': seed}, {'text': f'[{asks[1]}] {t}', 'seed': seed + 1},
-                      {'text': f'[{asks[2]}] {t}', 'seed': seed + 2}, {'text': plain, 'seed': seed + 3, 'opt': {'temperature': 0.85}}]
-        j.update(tol=0.25, lost=16, simmin=0.2, mosmin=1.6, raw=True, gap=2.0, cap=round(min(40, x['exp'] * 2.6 + 4), 1), min=3, sung=True)
+                      {'text': f'[{asks[2]}] {t}', 'seed': seed + 2}, {'text': f'[{asks[1]}] {t}', 'seed': seed + 3},
+                      {'text': f"[{'singing' if not chant else asks[0]}] {t}", 'seed': seed + 4}]
+        j.update(tol=0.25, lost=16, simmin=0.2, mosmin=1.6, raw=True, gap=2.0, cap=round(min(40, x['exp'] * 2.6 + 4), 1), min=3, sung='chant' if chant else True)
     if p['emo'] == 'plain': j['min'] = 1
     if p['k'] >= 2 and p['emo'] in CLEAR and x['words'] > 2: j['floor'] = 0.1
     j['desc'] = describe(p)

@@ -179,12 +179,16 @@ export class Game {
     if (Array.isArray(t)) return t.length === 2 ? { pos: [t[0], this.world.floor ?? 0, t[1]] } : { pos: [t[0], t[1], t[2]], heading: t[3] };
     if (t instanceof Actor || t instanceof Thing) return { pos: t.pos, heading: t.heading, body: t };
     if (typeof t === 'string') {
-      const b = this.find(t, true); if (b) return this.where(b);
-      const m = this.placeDef?.marks?.[t]; if (m) return this.where(m);
+      const b = this.find(t, true), m = this.placeDef?.marks?.[t];
+      // A thing sent to its own name means the mark of that name.
+      if (b && !(m && b === this.mover)) return this.where(b);
+      if (m) return this.where(m);
       this.warn(`unknown target ${t} in ${this.placeId}`); return { pos: [0, 0, 0], heading: 0 };
     }
     return { pos: t.pos, heading: t.heading };
   }
+  // Resolve a destination for `body`.
+  dest(body, t) { const was = this.mover; this.mover = body; try { return this.where(t); } finally { this.mover = was; } }
   spot(name) { const m = this.placeDef?.marks?.[name]; if (!m) { this.warn(`unknown mark ${name} in ${this.placeId}`); return [0, 0, 0, 0]; } return m; }
   find(id, quiet) {
     if (id instanceof Actor || id instanceof Thing) return id;
@@ -195,7 +199,7 @@ export class Game {
   addThing(id, d, temp = true) {
     const old = this.things.get(id); if (old) { old.gone = true; old.sync(); }
     const t = new Thing(this, id, { ...d, temp });
-    const w = d.at !== undefined ? this.where(d.at) : { pos: d.pos || [0, 0, 0] };
+    const w = d.at !== undefined ? this.dest(t, d.at) : { pos: d.pos || [0, 0, 0] };
     t.pos = [...w.pos]; t.heading = d.heading ?? w.heading ?? 0;
     this.things.set(id, t); t.sync(); t.remember();
     return t;

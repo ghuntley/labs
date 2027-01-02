@@ -122,8 +122,9 @@ export class Controls {
     lx += last('turnR', 'turnL') * 2.4 * dt;
     if (this.toggleRun) inp.held.run = this.runOn;
     const pad = [...(navigator.getGamepads?.() || [])].find(p => p && p.connected && p.mapping === 'standard');
+    let py = 0;
     if (pad) {
-      const [px, py] = shape(pad.axes[0], -pad.axes[1]), [rx, ry] = shape(pad.axes[2], pad.axes[3]);
+      let px; [px, py] = shape(pad.axes[0], -pad.axes[1]); const [rx, ry] = shape(pad.axes[2], pad.axes[3]);
       if (px || py) { x = px; y = py; this.setDevice('pad'); }
       lx += rx * 2.8 * dt * this.sens; ly += ry * 1.8 * dt * this.sens * (this.invert ? -1 : 1);
       pad.buttons.forEach((b, i) => {

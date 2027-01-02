@@ -91,8 +91,8 @@ def rate(j, r, e, ref):
     if r['f0'] and ref.get('f0') and not whis:
         st = 12 * math.log2(r['f0'] / ref['f0']); r['dst'] = round(st, 1); off = abs(st - j.get('st', 0))
         s -= 0.1 * max(0, off - 2.5) + (0 if tiny else 0.15 * max(0, off - 7))
-        if off > (11 if raw else 9) and not tiny: why.append('pitch')
-    if j.get('sung'): s += 3 * r['voiced'] + 1.5 * min(q_of(r, j), 0.5)   # held, pitched notes
+        if off > (14 if j.get('sung') else 11 if raw else 9) and not tiny: why.append('pitch')
+    if j.get('sung'): s += 2 * r['voiced'] + 1.5 * min(q_of(r, j), 0.5) + (6 if j['sung'] is True else 2) * min(r.get('held', 0), 0.6)   # held, pitched notes
     if whis: s += 5 * max(0, ref.get('voiced', 0.75) - r['voiced'])
     if j.get('live') and not tiny: s += 0.08 * min(r['sd'], 5)
     # timing
@@ -117,5 +117,6 @@ def enough(j, takes):
     """Stop once the minimum is recorded and a good take carries the feeling."""
     good = [t for t in takes if t['ok']]
     if len(takes) < j.get('min', 1) or not good: return False
+    if j.get('sung') is True and len(takes) < 5 and max(t.get('held', 0) for t in good) < 0.3: return False
     if len(good) > j.get('min', 1) or len(takes) >= 3: return True
     return max(t['feel'] for t in good) >= j.get('floor', -9)

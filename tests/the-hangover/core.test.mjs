@@ -86,6 +86,7 @@ test('cars drive along paths and the baby rides safely', async () => {
   const car = g.car('car', 'classic', [0, 0, 0, 0]); 
   let done = false; car.driveAlong([[0, 0, 10]], { sec: 1 }).then(() => { done = true; }); await g.run(70);
   assert.ok(done); assert.ok(Math.abs(car.pos[2] - 10) < 0.01);
+  const c2 = g.car('c', 'classic', [0, 0, 0]); c2.place('c'); assert.equal(c2.pos[2], -8, 'a thing sent to its own name goes to the mark');
   const baby = g.add('baby', 'a'); baby.carriedBy(g.me); assert.equal(g.me.marks.carrier, 1);
   baby.carriedBy(null, 'a'); car.seat(baby, 3); assert.ok(g.things.has('carseat:baby'));
 });

@@ -165,6 +165,32 @@ body.calm *, body.calm *::before, body.calm *::after { animation-duration: .01s 
   #menu .opts { max-height: 38vh; }
 }
 
+#goal small, #note small { font-size: max(12px, .72em); }
+.meter, .opt em, #pack { font-size: max(12px, .8em); }
+#hud[data-cine="1"] #pack { top: calc(var(--st) + 104px); }
+#hud[data-cine="1"] #cheerBtn { display: none; }
+#pack.alone { opacity: 0; transition: opacity 1s; }
+#pack.alone #pot { display: none; }
+#hud[data-menu="1"] #party { display: none; }
+#hud[data-cine="1"]:has(#card:not([hidden])) #skip { top: auto; bottom: calc(var(--sb) + 4px); }
+@media (orientation: landscape) and (max-width: 1500px) {
+  #party:has(.pal:nth-child(4)) .pal span { display: none; } #party:has(.pal:nth-child(4)) .pal.me { padding-right: 6px; }
+}
+@media (orientation: landscape) {
+  #hud:not([data-dev=touch]):has(.pal) #low { width: min(760px, max(420px, calc(100vw - 560px))); }
+}
+@media (orientation: portrait) {
+  #hud[data-cine="1"] #score { display: none; }
+  #hud[data-cine="1"] #skip { top: var(--st); right: calc(var(--sr) + 106px); }
+  #hud[data-cine="1"] #pack { top: calc(var(--st) + 52px); }
+  #hud:has(#card:not([hidden])) #goal { visibility: hidden; }
+}
+@media (max-height: 480px) {
+  #hud[data-dev=touch] #party { flex-direction: column; align-items: flex-start; gap: 4px; }
+  #hud[data-dev=touch] .pal span { display: none; } #hud[data-dev=touch] .pal.me { padding-right: 6px; }
+  #menu p { padding: 2px 12px; } #menu .opts { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+}
+
 /* ---------------------------------------------------------------- screens */
 .scroll { overflow-y: auto; overflow-x: hidden; touch-action: pan-y; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
 #screens h1, #screens h2, #screens h3 { font-family: var(--display); font-weight: 400; letter-spacing: .04em; margin: 0; line-height: 1; }

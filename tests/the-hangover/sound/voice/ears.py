@@ -121,6 +121,16 @@ def bounds(x, sr=SR, rel=38, floor=-62):
     return int(i[0] * n), min(len(x), int((i[-1] + 1) * n)), on[i[0]:i[-1] + 1]
 
 
+def held(f):
+    """Share of voiced stretches that hold one pitch for 150 ms, as singing does."""
+    st = np.where(f > 0, 12 * np.log2(np.maximum(f, 1) / 440), np.nan); n = k = 0
+    for i in range(0, len(st) - 15, 5):
+        w = st[i:i + 15]
+        if np.isnan(w).any(): continue
+        n += 1; k += np.ptp(w) < 1.0
+    return round(float(k / max(1, n)), 2)
+
+
 def shape(x):
     import parselmouth
     a, b, on = bounds(x); y = x[a:b]
@@ -134,8 +144,8 @@ def shape(x):
     r['voiced'] = round(float(min(1, len(v) / max(1, on.sum()))), 2)
     if len(v) > 5:
         med = float(np.median(v)); st = 12 * np.log2(v / med); st = st[np.abs(st) < 14]
-        r.update(f0=round(med, 1), sd=round(float(st.std()), 2))
-    else: r.update(f0=0.0, sd=0.0)
+        r.update(f0=round(med, 1), sd=round(float(st.std()), 2), held=held(f))
+    else: r.update(f0=0.0, sd=0.0, held=0.0)
     return r
 
 
