@@ -173,4 +173,6 @@ Shared state for custom shaders: `R.uniforms` (`uTime uWind uSunD uSunC uAmb uFo
 ## Rebuilding
 
 `python3 tests/shrek-the-third/gfx/textures.py` rebuilds textures and probes (needs numpy, scipy, pillow).
-`node --test tests/shrek-the-third/gfx/*.test.mjs` runs the unit tests. `node tests/shrek-the-third/gfx/shoot.mjs tests/shrek-the-third/gfx/scenes.mjs all` renders the test scenes.
+`node --test tests/shrek-the-third/gfx/*.test.mjs` runs the unit tests and `node tests/shrek-the-third/gfx/browser.mjs [--q low]` checks in a browser that each rendering technique changes the picture.
+
+`node tests/shrek-the-third/tools/shot.mjs --script tests/shrek-the-third/gfx/showcase.mjs` renders the showcase scenes. `node tests/shrek-the-third/gfx/shoot.mjs tests/shrek-the-third/gfx/showcase.mjs street,campfire` picks some and prints draw calls and triangles. `scenes.mjs` beside it holds plainer test scenes.

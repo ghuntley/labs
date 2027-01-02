@@ -4,7 +4,7 @@
 // Each shot names the film second it echoes in `ref`.
 const G = '/games/shrek-the-third/';
 const { SETS } = await import(G + 'core/registry.js');
-const { rng, fbm2, noise2, smooth, lerp, clamp, spline } = await import(G + 'core/math.js');
+const { rng, fbm2, smooth, lerp, spline } = await import(G + 'core/math.js');
 const K = await import(G + 'core/kit.js');
 const { mergeGeometries } = await import(G + 'vendor/addons/utils/BufferGeometryUtils.js');
 const { RoundedBoxGeometry } = await import(G + 'vendor/addons/geometries/RoundedBoxGeometry.js');
@@ -630,11 +630,10 @@ const report = (name, C) => { const st = C.V.R.stats(); console.log(`showcase ${
 // For shoot.mjs: one entry per scene.
 export const scenes = Object.fromEntries(Object.entries(SCENES).map(([name, make]) => [name, async C => (await make(C)).map(s => ({ name: s.name, t: 0, run: () => play(C, s) }))]));
 
-// For tools/shot.mjs --script: every scene in turn. `?only=a,b` in the script URL narrows it.
-const only = new URL(import.meta.url).searchParams.get('only')?.split(',');
+// For tools/shot.mjs --script: the first shot of every scene in turn. Use shoot.mjs to pick scenes.
 export default {
   set: 'meadow', run() {},
-  shots: Object.keys(SCENES).filter(n => !only || only.includes(n)).map(name => ({
+  shots: Object.keys(SCENES).map(name => ({
     name, cam: [0, 2, 5, 0, 1, 0], t: 0,
     run: async (g, C) => {
       const [s] = await SCENES[name](C);
