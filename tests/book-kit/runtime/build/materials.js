@@ -65,7 +65,7 @@ export function plainMaterial(p, engine) {
     if (kind === 'additive') Object.assign(m, { transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
     if (m.isMeshStandardMaterial || m.isMeshStandardNodeMaterial) { m.emissive = c; m.emissiveMap = p.map || null; m.map = null; m.color.setRGB(0, 0, 0); }
   } else {
-    m = engine.material('standard', { ...o, color: [o.color.r, o.color.g, o.color.b], emissive: o.emissive && [o.emissive.r, o.emissive.g, o.emissive.b], bake: p.bake });
+    m = engine.material('standard', { ...o, color: [o.color.r, o.color.g, o.color.b], emissive: o.emissive && [o.emissive.r, o.emissive.g, o.emissive.b], bake: p.bake, cutaway: p.cutaway ?? true });
     for (const k of ['roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap']) if (o[k] && k in m && !m[k]) m[k] = o[k];
     if (o.emissive && m.emissive) { m.emissive.copy(o.emissive); m.emissiveIntensity = o.emissiveIntensity; }
     for (const k of ['alphaTest', 'side', 'transparent', 'opacity', 'depthWrite', 'vertexColors']) if (o[k] !== undefined) m[k] = o[k];

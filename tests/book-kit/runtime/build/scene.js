@@ -1,7 +1,7 @@
 // Loads a scene written by py/build (scene.bin), with its preview bake when it has one.
 import * as THREE from '../three.js';
 import { loadGeometry } from '../core/geo.js';
-import { makeLights, makeFx } from './fixtures.js';
+import { makeLights, makeFx, flamesCovered } from './fixtures.js';
 import { color } from './materials.js';
 import { TUNING, tier } from './tuning.js';
 
@@ -139,8 +139,10 @@ export async function loadScene(api, path, o = {}) {
       lights = makeLights(engine, (S.lights || []).filter(l => !l.bakeOnly), { parent: root });
     }
   }
-  const fx = o.fx === false ? { list: [], dispose() {} } : makeFx(engine, S.fx || [], root);
+  const handOver = o.fx !== false && engine.services.fx && S.fx?.length && meshes.every(m => !m || flamesCovered(m.geometry, S.fx, m.matrix));
+  const fx = handOver ? makeFx(engine, S.fx, root) : { list: [], dispose() {} };
   if (fx.list.length) for (const m of meshes) if (m) for (const mt of [].concat(m.material)) if (mt.userData.prop?.flame) mt.visible = false;
+  if (o.cutaway !== undefined) root.userData.kit = { cutaway: o.cutaway };
   return {
     id: S.id, root, desc: S, marks: S.marks || {}, lights: lights.list, colliders: [...(S.colliders || []), ...(pop?.colliders || [])], cameras: S.cameras || {}, layout: S.layout || S.data?.layout,
     object: n => root.getObjectByName(n),

@@ -15,6 +15,7 @@ export const TUNING = {
   maxKitLights: [4, 16, 32, 64, 128],
   maxKitShadowLights: [0, 1, 2, 4, 6],
   maxFx: [0, 4, 8, 16, 24],
+  flameReachM: 0.07,              // how far a candle's stand-in flame may stray from its effect
   instanceMin: 2,                 // copies of one prop before dressing instances them
   dressTris: [15e3, 60e3, 120e3, 400e3, 700e3],
   contactShadows: [0, 1, 1, 1, 1],

@@ -72,17 +72,17 @@ Any argument that takes a prop id also takes a query: `'#seat'` (role, tag or th
 | `install(engine, { base = 'build/', catalog, items, maxTex })` | The API, also at `engine.services.build`. `catalog: false` skips `catalog.bin`. |
 | `build.list(q)`, `build.info(id)`, `build.has(id)` | Catalogue entries. |
 | `await build.load(ids)` | Preloads props. |
-| `await build.prop(id, o)` | A `Group`. `o`: `pos yaw scale lod tint held castShadow receiveShadow lights fx lit seed`. |
+| `await build.prop(id, o)` | A `Group`. `o`: `pos yaw scale lod tint held castShadow receiveShadow cutaway lights fx lit seed`. |
 | `build.spawn(id, o)` | The same, synchronously, for a loaded prop; otherwise `null`. |
 | `build.instance(id, matrices, o)` | Instanced copies with per-instance LOD and culling. `o.tints` colours each one. Has `.ready`, `.setMatrices()`, `.dispose()`. |
 | `build.dress(desc)` | Furnishes a layout. Await it or `.ready`. Has `root items lights colliders marks paths show() dispose()`. |
 | `build.plan(desc)` | The placement list alone, synchronously. |
 | `await build.populate(items, parent, o)` | Draws a placement list. |
-| `await build.scene(path, o)` | Loads a scene. `o`: `parent exposure look env env:false bake:false fx:false lod texMB`. |
+| `await build.scene(path, o)` | Loads a scene. `o`: `parent exposure look env env:false bake:false fx:false cutaway ownSurfaces lod texMB`. |
 | `build.register(id, url, info)` | Adds a prop stored elsewhere. |
 | `build.refresh()`, `build.trim(keep)`, `build.stats()`, `build.dispose()` | Upkeep. |
 
-A prop carries `userData.sockets`, `userData.hold` and `userData.build = { id, info, mesh, socket(name), setLod(n), setTint(c), dispose() }`. Lamps bring their lights. Flames go to `engine.services.fx` when it is installed.
+A prop carries `userData.sockets`, `userData.hold` and `userData.build = { id, info, mesh, socket(name), setLod(n), setTint(c), dispose() }`. Lamps bring their lights. Flames go to `engine.services.fx` when it is installed, has a finished effect for each and the tier can afford them all; otherwise the built-in flames stay. Props and scenes take part in `engine.setCutaway`; pass `cutaway: false` to opt out (held props opt out by default).
 
 Colliders are `{ type: 'box', c, h, yaw }` with half extents, or `{ type: 'cyl', c, r, h }`.
 
@@ -92,7 +92,7 @@ Colliders are `{ type: 'box', c, h, yaw }` with half extents, or `{ type: 'cyl',
 { recipe: 'living_room', seed: 1, density: 1, era: ['period'],
   footprint: [-3, -2.5, 3, 2.5], y: 0, height: 3,          // or a polygon, or a list of rectangles
   openings: [{ id: 'door0', kind: 'door', at: [3, 1], w: 1 }, { kind: 'window', at: [0, -2.5], w: 1.3, h: 1.8, sill: 0.8 }],
-  blocks: [[x0, z0, x1, z1]], keepClear: [{ at: [0, 0], r: 1 }], paths: [{ points: ['door0', 'start'], width: 1 }],
+  blocks: [[x0, z0, x1, z1], { at: [2, 2], size: [1, 0.5], yaw: 0.6 }], keepClear: [{ at: [0, 0], r: 1 }], paths: [{ points: ['door0', 'start'], width: 1 }],
   marks: { start: [0, 0, 1] }, anchors: [{ prop: 'desk_writing', at: [0, -2], yaw: 0 }],
   existing: [{ pos: [1, 0, 1], size: [1, 0.8, 0.6], yaw: 0, top: 0.8 }],
   layers: { furniture: 1, clutter: 1, wall: 1, ceiling: 1, floor: 1 }, avoid: ['#plant'], budget: { tris: 150000 },
@@ -122,7 +122,7 @@ Recipes are data in `recipes.js`; pass an object instead of a name to use your o
 Styles: `gothic classical medieval temple baroque georgian victorian midcentury suburb modern brutalist cyberpunk utopia scifi dungeon`. `victorian` and `gothic` are the most developed.
 
 - `arch.room(s, footprint, height, style, openings, mats={slot: surface}, damage=, decay=, skip=, **style)` returns a `Room`.
-- `arch.hall(s, footprint, height, style, bays=, aisles=, openings=, window=)` divides a long space into bays.
+- `arch.hall(s, footprint, height, style, bays=, aisles=, openings=, windows=)` divides a long space into bays.
 - `arch.style(name, mats=, **overrides)` adjusts a style. Slots: `wall floor ceiling trim column frame door metal roof accent wainscot outside`.
 - `room.side('n'|'s'|'e'|'w')` gives a `Wall`. `wall.put(id, x, gap=, y=)` stands or hangs a prop on it. Inside `with wall:` x runs along the wall and z points into the room.
 - Openings: `kind` is `door window arch open hatch niche`. Windows take `w h sill bars curtains curtain tie sheer`. Gothic windows take `glazing='stained'|'grisaille'|'clear'`, `lights`, `seed`, `splay`, `glow`, `spill`.

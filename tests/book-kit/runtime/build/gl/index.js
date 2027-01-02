@@ -255,7 +255,7 @@ function kitMaterial(p, engine) {
     const c = color(p.emissive ?? p.color);
     return engine.material('unlit', { color: [c.r, c.g, c.b], intensity: (p.emissiveIntensity ?? 1) * gainOf(p), map: p.map || null, side: p.doubleSide ? THREE.DoubleSide : THREE.FrontSide, fog: false, alphaTest: p.alphaTest || 0 });
   }
-  const o = standardParams(p, q, p.tangents), hooks = { key: 'prop', bake: p.bake || undefined };
+  const o = standardParams(p, q, p.tangents), hooks = { key: 'prop', bake: p.bake || undefined, cutaway: p.cutaway ?? true };
   if (p.bake && o.aoMap) o.aoMapIntensity = p.ao ?? 1;   // the kit applies bake.ao itself
   if (p.cast === false) hooks.castShadow = false;
   if (p.bake?.probe && q.level > 0) Object.assign(hooks, { key: 'propb', indirect: BAKED_INDIRECT, direct: SOFT_DIRECT });

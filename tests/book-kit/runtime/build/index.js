@@ -6,7 +6,7 @@ import { TUNING, tier } from './tuning.js';
 import { Catalog, matches } from './catalog.js';
 import { TEX, FAMILIES, color, plainMaterial } from './materials.js';
 import { plan as solve, RECIPES } from './plan.js';
-import { makeLights, makeFx } from './fixtures.js';
+import { makeLights, makeFx, flamesCovered } from './fixtures.js';
 import { loadScene } from './scene.js';
 import { fromHost } from './host.js';
 import { contactShadows, wearPaths } from './overlays.js';
@@ -96,6 +96,7 @@ export async function install(engine, options = {}) {
       if (!e) catalog.add([r.info]);
       r.mats = await materials(geom, r.dir);
       r.radius = geom.boundingSphere.radius; r.cast = geom.userData.groups.some(casts);
+      r.flames = flamesCovered(geom, (r.info.fx || []).map(f => ({ ...f, pos: f.pos || r.info.sockets[f.socket] })));
       stats.props++; return r;
     })().catch(err => { loaded.delete(id); throw err; });
     return r.job;
@@ -109,6 +110,7 @@ export async function install(engine, options = {}) {
   const shadowOn = (r, o) => o.castShadow ?? (r.cast && r.radius >= tier(TUNING.shadowMinRadiusM, engine.q));
   const matOf = ms => (ms.length === 1 ? ms[0] : ms);
   let hidden = null;
+  const noFlames = ms => ms.map(m => (m.userData.prop?.flame ? (hidden ||= Object.assign(m.clone(), { visible: false })) : m));
 
   // ------------------------------------------------------------ one prop
   async function prop(q, o = {}) {
@@ -150,7 +152,10 @@ export async function install(engine, options = {}) {
       inner.add(s); return s;
     };
     let lit = null, lights = null, fx = null, fixed = o.lod;
-    const hideFlames = () => { mesh.material = matOf(mats.map(m => (m.userData.prop?.flame ? (hidden ||= Object.assign(m.clone(), { visible: false })) : m))); };
+    const hideFlames = () => { mesh.material = matOf(noFlames(mats)); };
+    if (o.flames === false) hideFlames();
+    // a prop in a character's hand must not dissolve with the scenery
+    if (o.cutaway !== undefined || o.held || info.mount === 'hand') root.userData.kit = { cutaway: o.cutaway ?? false };
     const tmp = new THREE.Vector3();
     const entry = {
       update(cam) {
@@ -159,10 +164,10 @@ export async function install(engine, options = {}) {
           entry.started = true; root.updateMatrixWorld(true);
           if (o.lit !== false && !o.bake) lit = engine.services.light?.attach?.(root, { offset: [0, (info.size?.[1] || 1) / 2, 0] }) || null;
           if (o.lights !== false && info.lights?.length) lights = makeLights(engine, info.lights.map(l => ({ ...l, follow: inner })), { parent: inner, scale: typeof o.lights === 'number' ? o.lights : 1 });
-          if (o.fx !== false && info.fx?.length) {
+          if (o.fx !== false && o.flames !== false && info.fx?.length && r.flames) {
             fx = makeFx(engine, info.fx.map(f => ({ ...f, target: root })));
             if (fx.list.length) hideFlames();
-          } else if (o.flames === false) hideFlames();
+          }
         }
         if (typeof fixed !== 'number' && lodCount(geom) > 1) {
           const l = lodFor(r, root.getWorldPosition(tmp).distanceTo(cam) / (root.scale.x || 1));
@@ -177,7 +182,7 @@ export async function install(engine, options = {}) {
       id, info, mesh, socket,
       setLod(n) { fixed = n; setLod(geom, lodFor(r, 0, n)); },
       setTint(c) {
-        if (!own) { mats = mats.map(m => { const k = m.clone(); k.userData.base = m.color?.clone(); return k; }); own = true; mesh.material = matOf(mats); }
+        if (!own) { mats = mats.map(m => { const k = m.clone(); k.userData.base = m.color?.clone(); return k; }); own = true; mesh.material = matOf(o.flames === false || fx?.list.length ? noFlames(mats) : mats); }
         for (const m of mats) if (m.userData.base) m.color.copy(m.userData.base).multiply(color(c)); else m.userData.kit?.set?.('tint', c);
       },
       dispose() { live.delete(entry); lit?.detach?.(); lights?.dispose(); fx?.dispose(); root.removeFromParent(); if (own) mats.forEach(m => m.dispose()); },
@@ -188,7 +193,7 @@ export async function install(engine, options = {}) {
   // ------------------------------------------------------------ instances
   function instance(q, matrices, o = {}) {
     const id = resolve(q, o.seed), g = new THREE.Group(); g.name = id || 'instances';
-    let data = toArray(matrices), r = null, levels = [], dead = false, mats = null, assign = null;
+    let data = toArray(matrices), r = null, levels = [], dead = false, mats = null, made = null, assign = null;
     const build = () => {
       for (const m of levels) { g.remove(m); m.dispose(); }
       const n = data.length / 16, L = lodCount(r.geom);
@@ -225,13 +230,14 @@ export async function install(engine, options = {}) {
     };
     const entry = { update: () => place(false), tier: () => r && !dead && build() };
     g.ready = (id ? fetchProp(id) : Promise.reject(new Error('build: no prop matches'))).then(async res => {
-      r = res; mats = o.tint || o.bake ? await materials(r.geom, r.dir, { tint: o.tint, bake: o.bake }) : r.mats;
+      r = res; made = o.tint || o.bake ? await materials(r.geom, r.dir, { tint: o.tint, bake: o.bake }) : r.mats;
+      mats = o.flames === false ? noFlames(made) : made;
       if (!dead) { build(); live.add(entry); }
       return g;
     });
     g.ready.catch(() => {});
     g.setMatrices = ms => { data = toArray(ms); if (r && !dead) build(); };
-    g.dispose = () => { dead = true; live.delete(entry); for (const m of levels) m.dispose(); levels = []; g.removeFromParent(); if (mats && mats !== r?.mats) mats.forEach(m => m.dispose()); };
+    g.dispose = () => { dead = true; live.delete(entry); for (const m of levels) m.dispose(); levels = []; g.removeFromParent(); if (made && made !== r.mats) made.forEach(m => m.dispose()); };
     g.userData.build = { id, get info() { return r?.info; }, dispose: g.dispose };
     return g;
   }
@@ -245,29 +251,36 @@ export async function install(engine, options = {}) {
 
   // Draws a placement list. Used by dress() and by unbaked scenes.
   async function populate(items, parent, o = {}) {
-    const by = new Map(), parts = [], lights = [], fx = [], colliders = [], M = new THREE.Matrix4();
+    const by = new Map(), parts = [], lights = [], colliders = [], M = new THREE.Matrix4();
+    let budget = tier(TUNING.maxFx, engine.q);
     for (const it of items) { if ((it.detail || 0) > engine.q.level && o.thin !== false) continue; (by.get(it.id) || by.set(it.id, []).get(it.id)).push(it); }
     await Promise.all([...by.keys()].map(id => fetchProp(id).catch(e => { console.warn('build:', e.message); by.delete(id); })));
     const placed = [];
     for (const [id, list] of by) {
-      const r = await fetchProp(id), info = r.info;
+      const r = await fetchProp(id), info = r.info, mine = [];
       for (const it of list) {
         toMatrix(it.matrix || it, M); placed.push({ it, info, M: M.clone() });
         if (o.lights !== false && it.light !== 0) for (const l of info.lights || []) lights.push(xformLight(l, M, it.light ?? 1));
-        if (o.fx !== false) for (const f of info.fx || []) { const p = f.pos || info.sockets?.[f.socket]; if (p) fx.push({ ...f, socket: undefined, pos: new THREE.Vector3(...p).applyMatrix4(M).toArray() }); }
+        if (o.fx !== false && r.flames) for (const f of info.fx || []) { const p = f.pos || info.sockets?.[f.socket]; if (p) mine.push({ ...f, socket: undefined, pos: new THREE.Vector3(...p).applyMatrix4(M).toArray() }); }
         if (info.solid !== false) for (const c of info.colliders || []) colliders.push(xformCollider(c, M));
+      }
+      let flames;
+      if (mine.length) {
+        parent.updateWorldMatrix(true, false);
+        const F = makeFx(engine, mine, parent, { max: budget });
+        if (F.list.length) { flames = false; budget -= F.list.length; parts.push(F); }
       }
       const tints = list.some(i => i.tint) ? list.map(i => i.tint || [1, 1, 1]) : null;
       if (list.length >= TUNING.instanceMin || o.instanced) {
-        const g = instance(id, list.map(i => i.matrix || i), { tints, lod: o.lod, bake: o.bake }); parent.add(g); await g.ready; parts.push(g);
+        const g = instance(id, list.map(i => i.matrix || i), { tints, lod: o.lod, bake: o.bake, flames }); parent.add(g); await g.ready; parts.push(g);
       } else for (const it of list) {
-        const p = await prop(id, { lights: false, fx: false, tint: it.tint, lod: o.lod, lit: o.lit });
+        const p = await prop(id, { lights: false, fx: false, flames, tint: it.tint, lod: o.lod, lit: o.lit });
         toMatrix(it.matrix || it, M).decompose(p.position, p.quaternion, p.scale); parent.add(p); parts.push(p.userData.build);
       }
     }
     if (o.contact !== false && tier(TUNING.contactShadows, engine.q)) { const c = contactShadows(engine, placed); if (c) { parent.add(c); parts.push(c.userData); } }
-    const L = makeLights(engine, lights, { parent }), F = makeFx(engine, fx, parent);
-    return { lights: L.list, colliders, placed, dispose() { parts.forEach(p => p.dispose()); L.dispose(); F.dispose(); } };
+    const L = makeLights(engine, lights, { parent });
+    return { lights: L.list, colliders, placed, dispose() { parts.forEach(p => p.dispose()); L.dispose(); } };
   }
 
   function dress(desc) {

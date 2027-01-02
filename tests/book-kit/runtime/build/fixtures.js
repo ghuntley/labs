@@ -44,14 +44,36 @@ export function makeLights(engine, list, o = {}) {
   return { list: out, dispose() { for (const l of out) l.handle?.remove?.(); out.length = 0; } };
 }
 
-export function makeFx(engine, list, parent) {
-  const fx = engine.services.fx, hs = [];
-  if (fx) for (const f of list.slice(0, tier(TUNING.maxFx, engine.q))) {
-    const { name, target, ...o } = f;
-    try {
-      const h = target ? fx.attach?.(name, target, o) : fx.spawn?.(name, { ...o, pos: parent ? new THREE.Vector3(...o.pos).applyMatrix4(parent.matrixWorld).toArray() : o.pos });
-      if (h) hs.push(h);
-    } catch (e) { /* unknown effect names are skipped */ }
+// True when every stand-in flame in `geom` has an effect beside it. Dense clusters carry effects on only some candles.
+export function flamesCovered(geom, list, matrix = null) {
+  const G = geom.userData.groups || [], P = geom.attributes.position, idx = geom.index?.array, v = new THREE.Vector3();
+  const reach = list.map(f => ({ p: f.pos, r: (f.name === 'candle' ? TUNING.flameReachM : 1) * Math.max(1, f.scale || 1) })).filter(f => f.p);
+  for (const g of geom.groups) {
+    if (!G[g.materialIndex]?.params?.flame) continue;
+    for (let i = g.start; i < g.start + g.count; i += 3) {
+      v.fromBufferAttribute(P, idx ? idx[i] : i); if (matrix) v.applyMatrix4(matrix);
+      if (!reach.some(({ p, r }) => (v.x - p[0]) ** 2 + (v.y - p[1]) ** 2 + (v.z - p[2]) ** 2 < r * r)) return false;
+    }
   }
-  return { list: hs, dispose() { for (const h of hs) (h.stop || h.dispose || h.remove)?.call(h); hs.length = 0; } };
+  return true;
+}
+
+// Hands flames to the fx module, all or none: stand-in flames stay unless fx has a finished effect for each and the tier can afford them.
+export function makeFx(engine, list, parent, o = {}) {
+  const fx = engine.services.fx, hs = [], none = { list: hs, dispose() {} };
+  if (!fx || !list.length || list.length > (o.max ?? tier(TUNING.maxFx, engine.q))) return none;
+  const ready = n => { if (!fx.info) return true; const i = fx.info(n); return !!i && i.ready !== false; };
+  if (!list.every(f => ready(f.name))) return none;
+  const end = () => { for (const h of hs) (h.stop || h.dispose || h.remove)?.call(h); hs.length = 0; };
+  for (const f of list) {
+    const { name, target, ...k } = f;
+    k.light ??= false;   // props and scenes carry their own lights
+    let h = null;
+    try {
+      h = target ? fx.attach?.(name, target, k) : fx.spawn?.(name, { ...k, pos: parent ? new THREE.Vector3(...k.pos).applyMatrix4(parent.matrixWorld).toArray() : k.pos });
+    } catch (e) { /* unknown effect names are skipped */ }
+    if (!h || h.alive === false) { end(); return none; }
+    hs.push(h);
+  }
+  return { list: hs, dispose: end };
 }

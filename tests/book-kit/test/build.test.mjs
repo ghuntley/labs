@@ -5,6 +5,7 @@ import { readPack } from '../runtime/core/pack.js';
 import { install, plan, RECIPES, Catalog, matches, TUNING, xformCollider } from '../runtime/build/index.js';
 import { polygon, inside } from '../runtime/build/plan.js';
 import { fitTextures } from '../runtime/build/scene.js';
+import { flamesCovered } from '../runtime/build/fixtures.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../assets');
 const assets = {
@@ -171,4 +172,27 @@ test('scene textures fit a memory budget and baked scenery thins on low tiers', 
     s.root.traverse(o => { if (o.isMesh) n += o.geometry.groups.reduce((a, g) => a + g.count, 0) / 3; }); s.dispose(); return n;
   };
   const hi = await count('high'), lo = await count('min'); assert.ok(lo > 0 && lo < hi, `${lo} < ${hi}`);
+});
+
+test('stand-in flames stay unless fx can replace every one', async () => {
+  const shown = root => { let n = 0; root.traverse(o => { for (const m of [].concat(o.material || [])) if (m.userData.prop?.flame && m.visible) n++; }); return n; };
+  const { engine, build } = await setup(); const live = new Set();
+  const spawn = (n, o) => { const h = { o, alive: true, stop() { live.delete(h); } }; live.add(h); return h; };
+  engine.services.fx = { info: () => ({ ready: false }), attach: (n, t, o) => spawn(n, o), spawn };
+  const a = await build.prop('candles_few'); engine.scene.add(a); build.refresh();
+  assert.equal(live.size, 0); assert.equal(shown(a), 1); a.userData.build.dispose();
+  engine.services.fx.info = () => ({ ready: true });
+  const r = await build._fetch('candles_few');
+  assert.ok(flamesCovered(r.geom, r.info.fx)); assert.ok(!flamesCovered(r.geom, r.info.fx.slice(1)));
+  const pop = await build.populate([{ id: 'candles_few', pos: [0, 0, 0] }, { id: 'candles_few', pos: [1, 0, 0] }], engine.scene);
+  assert.equal(live.size, 6); assert.equal(shown(engine.scene), 0); assert.ok([...live].every(h => h.o.light === false));
+  pop.dispose(); assert.equal(live.size, 0);
+  const many = await build.populate(Array.from({ length: 10 }, (_, i) => ({ id: 'candles_few', pos: [i, 0, 0] })), engine.scene);
+  assert.equal(live.size, 0); assert.ok(shown(engine.scene) > 0); many.dispose();
+});
+
+test('props join the occluder fade except in a hand', async () => {
+  const seen = []; const { build } = await setup('high', { lit: (o, h) => { seen.push(h.cutaway); return new THREE.MeshStandardMaterial(); } });
+  await build.prop('chair_dining'); assert.ok(seen.length && seen.every(c => c === true));
+  assert.equal((await build.prop('mug_ceramic', { held: true })).userData.kit.cutaway, false);
 });
