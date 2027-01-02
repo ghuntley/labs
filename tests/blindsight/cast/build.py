@@ -47,7 +47,7 @@ def kit():
     # the shade a broad source overhead leaves in sockets, under the nose and jaw
     form = 0.58 + 0.42 * ss(0.05, 0.5, F['top'])
     ao = ao * form * (1 - 0.06 * C['socket'])
-    ao = lerp(ao, 0.3, F['sock']); ao = lerp(0.6, ao, ss(0.0, 0.04, F['dneck']))
+    ao = lerp(ao, 0.2, F['sock']); ao = lerp(0.6, ao, ss(0.0, 0.04, F['dneck']))
     sss = np.clip(0.5 * F['ears'] + 0.6 * F['nose'] + 0.5 * C['lips'] + 0.5 * C['cheek'], 0, 1)
     save(np.stack([ao, (0.3 + 0.7 * sss) * ext, S.thin_skin(n)], -1), 'headmap.webp', 92, 512)
     save(np.stack(head.wrinkles(1024), -1), 'wrinkle.webp', 88, 512)
