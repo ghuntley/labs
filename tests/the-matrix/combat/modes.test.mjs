@@ -81,6 +81,9 @@ test('survival waves grow, stay bounded and bring a boss on schedule', () => {
 test('survival: upgrades apply, death ends the run and records the result', async () => {
   const { g, until, choose, clear } = await manual('survival');
   await choose(0); assert.ok(await until(() => g.combat.enc)); assert.equal(g.player.weapon, 'dual_pistol');
+  assert.ok(await until(() => g.combat.enemies.length > 0 && /left/.test(g.ui.objective)));
+  const was = g.ui.objective; g.combat.hintOnce('probe', 'Keep moving', 5); g.combat.kill(g.combat.enemies[0], g.player);
+  assert.ok(await until(() => g.ui.objective !== was)); assert.equal(g.ui.hint, 'Keep moving', 'a new count keeps the hint');
   assert.ok(await clear()); assert.ok(await until(() => g.ui.choices));
   const perk = PERKS.find(p => p.text === g.ui.choices.items[0]); assert.ok(perk);
   await choose(0); assert.ok(await until(() => g.combat.enc)); assert.match(g.ui.objective, /wave 2/i);
