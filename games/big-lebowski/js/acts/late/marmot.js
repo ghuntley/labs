@@ -67,13 +67,14 @@ export default {
         yield wt.walk([-0.2, -2.9, 0.2], { speed: 2.2, direct: true });
         wt.face(0.1).pose('hips'); walter.face(PI); walter.look('waitress'); me.look('waitress');
         g.mark('waitress');
-        const wcam = cam([-1.2, 1.65, -1.0], [-0.15, 1.52, -2.9], 26, { dof: 0.6 }), wrev = cam([-0.9, 1.7, -3.4], [0.4, 1.5, -1.2], 38, { dof: 0.5 });
+        g.effect('wfill', 'light', [-1.0, 2.2, -1.6], { c: '#fff0dc', i: 0.3, r: 4, kind: 'fill' });
+        const wcam = cam([-1.3, 1.65, -1.0], [-0.15, 1.55, -2.9], 22, { dof: 0.6 }), wrev = cam([-0.9, 1.7, -3.4], [0.4, 1.5, -1.2], 38, { dof: 0.5 });
         yield talk(g, 'waitress', { 0: wcam, 1: [wrev, act('walter', 'point')] });
         yield pick(g, [['calm1', 2, { 0: ['counter', act('me', 'shrug')] }], ['calm2', 1, { 0: ['dude', act('me', 'shrug')] }]], { who: 'walter', sec: 8 });
         g.camera('counter');
         yield sootheWalter('rant2', 'This is not working. Try anyway', { 0: wcam, 1: named(g, 'counter', { fov: [30, 25], sec: 8 }) });
         stare(true);
-        g.mark('leave');
+        g.mark('leave'); g.effect('wfill', null);
         yield talk(g, 'leave', {
           0: ['dude', act('me', 'headshake')],
           *leave() {
