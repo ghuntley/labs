@@ -43,3 +43,10 @@ test('the cascaded lookup is added once and keeps the original call', () => {
   const sh = { uniforms: {}, vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: THREE.ShaderLib.standard.fragmentShader };
   m.onBeforeCompile(sh); assert.ok(sh.fragmentShader.includes('getCascaded') && sh.uniforms.uCasc);
 });
+
+test('the jitter sequence covers the pixel evenly', async () => {
+  const { halton, TAA } = await import('../../games/stormlight/js/taa.js');
+  let sx = 0, sy = 0; const seen = new Set();
+  for (let i = 1; i <= TAA.phases; i++) { const x = halton(i, 2), y = halton(i, 3); sx += x; sy += y; seen.add(`${x},${y}`); assert.ok(x > 0 && x < 1 && y > 0 && y < 1); }
+  assert.equal(seen.size, TAA.phases); assert.ok(Math.abs(sx / TAA.phases - 0.5) < 0.08 && Math.abs(sy / TAA.phases - 0.5) < 0.08);
+});

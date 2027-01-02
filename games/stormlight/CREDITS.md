@@ -70,3 +70,14 @@ Every voice is synthetic and was designed for this game from a written descripti
 - **Built with Fish Audio.** Performances were generated with [Fish Audio Drama 3](https://huggingface.co/fishaudio/drama-3) under the Fish Audio Community License 1.0, using the [drama-3-en-hi-gguf](https://huggingface.co/ps-naman/drama-3-en-hi-gguf) build by ps-naman and the [AMX build of audio.cpp](https://github.com/amx-community/audio.cpp). Fish Audio does not sponsor or endorse this game.
 - Character voices designed with [Qwen3-TTS VoiceDesign](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign) by the Qwen team, Apache License 2.0, run through [audio.cpp](https://github.com/0xShug0/audio.cpp).
 - Fallback Opus decoding by [opus-decoder](https://github.com/eshaz/wasm-audio-decoders) by Ethan Halsall, MIT licence, built on libopus (BSD). The licence texts are in `js/vendor/`.
+
+## Interiors
+
+Furniture for interiors was modelled in Blender for this game. Paintings, tapestries, rugs, murals, maps, book spines and the views through windows are generated artwork made for it. Further surfaces from [Poly Haven](https://polyhaven.com), CC0:
+
+- Oak Veneer 01 by Jenelle van Heerden
+- Herringbone Parquet by Jenelle van Heerden, Sergej Majboroda
+- Wood Floor Worn by Dimitrios Savva
+- White Plaster 02 by Rob Tuytel
+- Mixed Stone Tiles by Dimitrios Savva
+- Sandstone Blocks 05 by Rob Tuytel

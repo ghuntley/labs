@@ -183,6 +183,8 @@ function adopt(m) {
       CASCADE.uCascQ.value.w = +b[1];
       fs = '#define CASC_BODY\n#define CASC_FLAT\n' + fs.replace(BODY_F, '$1');
     } else if (this.alphaTest > 0 || this.userData.o?.cards || this.userData.leafy) fs = '#define CASC_FLAT\n' + fs;
+    // any dithering averages out over frames
+    if (fs.includes('uTaaPhase;')) fs = fs.replaceAll('dot(gl_FragCoord.xy, vec2(0.06711056', 'dot(gl_FragCoord.xy + uTaaPhase*5.588238, vec2(0.06711056');
     sh.fragmentShader = fs;
   };
   m.customProgramCacheKey = function () { return (key === THREE.Material.prototype.customProgramCacheKey ? was.toString() : key.call(this)) + '|casc'; };

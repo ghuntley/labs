@@ -955,6 +955,7 @@ export class View {
     LIGHT.uClear.value = this.m && this.cam.cine && !this.fixedCam ? Math.min(8, this.g.cam.position.distanceTo(this.cam.look) + 0.6) : 0;
     if (this.W) { const g = this.g, need = clamp(1.1 - g.sun.intensity * 0.22, 0.35, 0.9); LIGHT.uKeyC.value.copy(g.sun.color).lerp(WARM, 0.6).multiplyScalar(this.keyK * need * T.talkFill / Math.max(0.8, G.exposure)); }
     this.g.holdMeter = this.boltV > 0;
+    this.g.blurK = Math.min(this.opts.shake, this.opts.dof ? 1 : 0);
     if (draw) this.g.render(dt); else { this.g.time += dt; this.g.cut = true; }
   }
   project(x, y, z, out = {}) { const v = tmp.set(x, y, z).project(this.g.cam); out.x = (v.x * 0.5 + 0.5) * this.g.w; out.y = (-v.y * 0.5 + 0.5) * this.g.h; out.on = v.z < 1 && v.z > -1 && Math.abs(v.x) < 1 && Math.abs(v.y) < 1; out.behind = v.z > 1; return out; }
