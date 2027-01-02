@@ -153,17 +153,19 @@ def retake(q, script, phase, rnd=1, feel=-0.2, most=120, only=None):
 
 def finish(q, script, dst):
     import finish as F, soundfile as sf
-    G, _ = gather(q, script); os.makedirs(dst, exist_ok=True); report = []
-    for l, i, jid in parts(script):
-        j, takes = G[jid]; t = choose(jid, takes)
-        if not t: print('MISSING', jid); continue
+    G, _ = gather(q, script); os.makedirs(dst, exist_ok=True)
+
+    def one(item):
+        l, i, jid = item; j, takes = G[jid]; t = choose(jid, takes)
+        if not t: print('MISSING', jid); return None
         ph, k, r, _ = t; p = l['parts'][i]
         x = studio.read(f'{q}/out/{ph}/{jid}.zip')[1][k]
         c = CAST[p['who']]; fx = c.get('fx') or CAST[voice(p['who'])].get('fx')
         st = c.get('shift', 0)
         if c.get('top') and r.get('f0'): st = max(st / 2, min(st, 12 * math.log2(c['top'] / r['f0'])))   # keep raised takes from squeaking
         sf.write(f'{dst}/{jid}.wav', F.finish(x, j['db'], fx, most=j['gap'], st=round(st, 1), fx2=l.get('filter') or None), F.OUT)
-        report.append(dict(id=jid, who=p['who'], emo=p['emo'], k=p['k'], takes=len(takes), take=f'{ph}:{k}', **{a: b for a, b in r.items() if a not in ('attr', 'at', 'n')}))
+        return dict(id=jid, who=p['who'], emo=p['emo'], k=p['k'], takes=len(takes), take=f'{ph}:{k}', **{a: b for a, b in r.items() if a not in ('attr', 'at', 'n')})
+    with ThreadPoolExecutor(6) as ex: report = [r for r in ex.map(one, parts(script)) if r]
     json.dump(report, open(f'{dst}/report.json', 'w'))
     print(len(report), 'parts finished')
 
