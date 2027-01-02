@@ -334,7 +334,7 @@ def alloy():
     brush = streak(S, 301, 1.5, 60) * .025
     c = (.56 + (R2 - .5) * .12 + brush - (R < .2) * .12) * (.35 + .65 * bev) * (1 - inner * .4) * (1 - ribs * .3)
     c = c[..., None] * np.float32([.96, 1, 1.05])
-    seam = (1 - ss(1, 4, np.abs(d - 26))) * (R > .8)
+    seam = (1 - ss(1, 4, np.abs(d - 26))) * (R > .88)
     pack('alloy', c, nrm(blur(h, 1), 4), np.clip(.32 + R2 * .18 + brush * 3 + (1 - bev) * .3, 0, 1), h, cav(h), seam.astype(f32))
 
 
@@ -346,9 +346,9 @@ def deck():
     d = np.minimum(np.minimum(fu, 1 - fu) * S / 4, np.minimum(fv, 1 - fv) * S / 8 * .9)
     cid = (np.floor(u) * 8 + np.floor(v) % 8).astype(int); R = np.random.default_rng(9).random(64).astype(f32)[cid]
     bev = ss(1, 5, d); grain = fbm(S, 311, 1.6, 20) * .02 + fbm(S, 312, 2.4, 2) * .03
-    c = ((.42 + R * .1 + grain) * (.4 + .6 * bev))[..., None] * np.float32([.95, 1, 1.06])
+    c = ((.44 + R * .06 + grain) * (.6 + .4 * bev))[..., None] * np.float32([.95, 1, 1.06])
     h = (bev * .9 + .05).astype(f32)
-    pack('deck', c, nrm(blur(h, 1), 3), np.clip(.3 + R * .12 + grain * 3 + (1 - bev) * .4, 0, 1), h, cav(h))
+    pack('deck', c, nrm(blur(h, 1), 2), np.clip(.3 + R * .12 + grain * 3 + (1 - bev) * .4, 0, 1), h, cav(h))
 
 
 # ---------------------------------------------------------------- sky
@@ -554,6 +554,59 @@ def banners():
     savew(a * (1 + weave[..., None]) * (1 - .25 * ss(.6, 1, y / 1024))[..., None], 'banners')
 
 
-JOBS = dict(glass=glass, wheel=wheel, banners=banners, land=land, ashlar=ashlar, slabs=flags_, checker=checker, frieze=frieze, glyphs=glyphs, alloy=alloy, deck=deck, moon=moon, skyfx=skyfx, smoke=smoke, flame=flame)
+def screens():
+    """Four instrument displays in a 2x2 atlas: waveform, spectrum, star chart, orbits."""
+    K = 2; W, H = 512 * K, 320 * K; im = Image.new('RGB', (W * 2, H * 2), (2, 6, 10)); d = ImageDraw.Draw(im); rng = np.random.default_rng(21)
+    cy, dim, am, wh = (90, 200, 230), (20, 60, 75), (240, 160, 70), (200, 225, 235)
+    for q in range(4):
+        X, Y = (q % 2) * W, (q // 2) * H; P = lambda x, y: (X + x * K, Y + y * K)
+        d.line([P(8, 30), P(8, 8), P(60, 8)], cy, 2 * K); d.line([P(504, 290), P(504, 312), P(452, 312)], cy, 2 * K)
+        for i in range(14): d.rectangle([P(70 + i * 12, 12), P(78 + i * 12, 16)], cy if rng.random() < .6 else dim)
+        for i in range(10):  # side readouts in an invented script of strokes
+            y = 44 + i * 24; d.line([P(400, y), P(400 + rng.integers(30, 95), y)], wh if i % 4 == 0 else cy, 2 * K); d.line([P(400, y + 8), P(400 + rng.integers(10, 60), y + 8)], dim, 4 * K)
+        for i in range(0, 361, 30): d.line([P(24 + i, 40), P(24 + i, 290)], (8, 26, 34), K)
+        for j in range(0, 251, 25): d.line([P(24, 40 + j), P(384, 40 + j)], (8, 26, 34), K)
+        if q == 0:
+            for r, col in ((0, cy), (1, (50, 130, 170)), (2, am)):
+                n = np.cumsum(rng.normal(0, 1, 360)); n = n - np.convolve(n, np.ones(41) / 41, 'same'); n = n / n.std()
+                d.line([P(24 + i, 85 + r * 80 + n[i] * 9 + rng.normal(0, 3)) for i in range(360)], col, 2 * K)
+        elif q == 1:
+            for r in range(18):
+                base = 280 - r * 11; xs = np.arange(0, 360, 4); ys = sum(rng.uniform(5, 40) * np.exp(-((xs - rng.uniform(20, 340)) / rng.uniform(6, 30)) ** 2) for _ in range(5))
+                pts = [P(24 + x, base - y) for x, y in zip(xs, ys)]; d.polygon(pts + [P(380, base), P(24, base)], (2, 8, 12)); d.line(pts, tuple(int(c * (.35 + r / 28)) for c in cy), 2 * K)
+        elif q == 2:
+            c = (204, 165)
+            for r in (40, 80, 120): d.ellipse([P(c[0] - r, c[1] - r), P(c[0] + r, c[1] + r)], outline=dim, width=2 * K)
+            for k in range(12): a = k * math.pi / 6; d.line([P(*c), P(c[0] + math.cos(a) * 120, c[1] + math.sin(a) * 120)], dim, K)
+            st = [(c[0] + rng.normal(0, 55), c[1] + rng.normal(0, 55)) for _ in range(90)]
+            for i, (x, y) in enumerate(st): s = rng.uniform(1, 3); d.ellipse([P(x - s, y - s), P(x + s, y + s)], wh)
+            for i in range(8): d.line([P(*st[i]), P(*st[i + 1])], cy, K)
+            d.ellipse([P(250, 110), P(274, 134)], outline=am, width=3 * K); d.line([P(274, 122), P(390, 60)], am, K)
+        else:
+            c = (204, 165)
+            for k, col in enumerate((cy, am, wh)):
+                ph = k * 2.1; pts = [P(c[0] + 130 * math.sin(t + ph) * (.6 + .4 * math.sin(t * .37 + k)), c[1] + 95 * math.sin(t * 1.31 + ph * 2) * (.7 + .3 * math.cos(t * .21))) for t in np.linspace(0, 14, 500)]
+                d.line(pts, tuple(int(v * .7) for v in col), K); x, y = pts[-1]; d.ellipse([x - 7 * K, y - 7 * K, x + 7 * K, y + 7 * K], col)
+    a = np.asarray(im.resize((1024, 640), Image.LANCZOS)).astype(f32) / 255
+    a = a + cv2.GaussianBlur(a, (0, 0), 4) * .6
+    savew(a, 'screens')
+
+
+def ensigns():
+    """Sixteen invented flags, 4 x 4."""
+    S = 1024; im = Image.new('RGB', (S, S)); d = ImageDraw.Draw(im); rng = np.random.default_rng(4)
+    pal = [(150, 40, 40), (40, 70, 130), (210, 170, 70), (50, 110, 80), (220, 215, 200), (40, 40, 48), (200, 110, 50), (90, 140, 170)]
+    for i in range(16):
+        x, y = (i % 4) * 256, (i // 4) * 256; a, b, c = [pal[j] for j in rng.choice(8, 3, replace=False)]
+        d.rectangle([x, y, x + 256, y + 256], a); k = i % 5
+        if k == 0: d.rectangle([x, y + 85, x + 256, y + 170], b); d.rectangle([x, y + 170, x + 256, y + 256], c)
+        elif k == 1: d.rectangle([x + 85, y, x + 170, y + 256], b); d.rectangle([x + 170, y, x + 256, y + 256], c)
+        elif k == 2: d.polygon([(x, y), (x + 130, y + 128), (x, y + 256)], b); d.rectangle([x + 130, y + 110, x + 256, y + 146], c)
+        elif k == 3: d.ellipse([x + 78, y + 58, x + 178, y + 198], b); d.rectangle([x, y + 220, x + 256, y + 256], c)
+        else: d.polygon([(x, y + 256), (x + 256, y), (x + 256, y + 256)], b); d.polygon([(x + 60, y + 40), (x + 90, y + 90), (x + 30, y + 90)], c)
+    savew(np.asarray(im).astype(f32) / 255 * .9, 'ensigns')
+
+
+JOBS = dict(screens=screens, ensigns=ensigns, glass=glass, wheel=wheel, banners=banners, land=land, ashlar=ashlar, slabs=flags_, checker=checker, frieze=frieze, glyphs=glyphs, alloy=alloy, deck=deck, moon=moon, skyfx=skyfx, smoke=smoke, flame=flame)
 if __name__ == '__main__':
     for j in sys.argv[1:] or JOBS: JOBS[j](); print(j, flush=True)

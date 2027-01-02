@@ -1,7 +1,8 @@
 // The world of three suns, as the game shows it and as it is.
-import { PI, N, E, W, face, THREE, ribbon, shaft, motes, smoke, smooth, rng, damp, frame, fire, brazier, crowd, column, Fleet, shader, fxMesh, ADD, FOG, globe, starfield, swarm, U, flags } from './common.js';
-import { skins, M, PAL, uvk, disc, climate, land, rocks, ranges, arch, fbm, ridge, terrace, vn, geos } from './trisolaris_kit.js';
+import { PI, N, E, W, face, THREE, shaft, motes, smoke, smooth, rng, damp, frame, fire, crowd, Fleet, shader, fxMesh, ADD, FOG, globe, starfield, swarm, U } from './common.js';
+import { skins, M, PAL, uvk, disc, climate, land, rocks, ranges, arch, fbm, ridge, terrace, geos } from './trisolaris_kit.js';
 import { greatPyramid, granary, rubble, band } from './trisolaris_build.js';
+import { headquarters, precinct, vault, palace, screen, screens } from './trisolaris_alien.js';
 import { humanComputer } from './trisolaris_qin.js';
 import { greatHall, gothicHall, platform, obelisk, banner, cloth, beamsOfLight } from './trisolaris_halls.js';
 
@@ -59,44 +60,47 @@ function summit(S, half = 9, H = 120, c = STONE, landO = { r0: 1400, amp: 500, s
 }
 function monument(S, { swing = 0, z = -160 } = {}) {
   S.setMood('dusk', { fog: 0.0008, fall: 0.002, hdri: 'dusk' }); S.L.sky = 'moon'; S.skyAz = 180; S.skyOver = { fog: 0.0008, fall: 0.002 };
-  skins(S, ['land']); climate(S, {});
+  skins(S, ['land', 'alloy', 'deck']); climate(S, {});
   const g = plain(S, { pal: PAL.moon, r0: 450, amp: 200, step: 30, seed: 4 });
   { const K = rocks(S, PAL.moon); outcrops(S, K, g, 22, 320, 800, 10, 26, { kinds: ['spire', 'crag', 'butte'], avoid: (x, z) => z < -200 && Math.abs(x) < 300 }); K.done(); }
-  S.k.cyl('basalt', 0xcccccc, 0, -0.5, 0, 30, 0.52, { n: 48 }); S.k.floor('basalt', 0xcccccc, 0, 0.02, z / 2, 16, -z);
-  S.k.cyl('basalt', 0xcccccc, 0, -0.5, z, 80, 0.6, { n: 48 });
+  precinct(S, z);
   S.zone(-12, -12, 12, 10);
-  const M = S.live('mon', 'monument', 0, 0, z, 0, undefined, 1.2, { shadow: false });
+  const M = S.live('mon', 'tb_monument', 0, 0, z, 0, undefined, 1.1, { shadow: false });
   const st = { amp: swing, ph: 0 };
   S.tick((dt, t, cam, fx, g) => { st.amp = damp(st.amp, st.want ? st.want(g) : swing, 0.8, dt); st.ph += dt * (0.9 + Math.sin(t * 0.13) * 0.15); M.obj.userData.parts.bob.rotation.z = Math.sin(st.ph) * st.amp; });
   skySpot(S, 'moon', 24, 165, 330); S.spot('press', 0, z, 60, { fy: 0, far: 100 });
-  for (let i = 0; i < 12; i++) { const a = i / 12 * PI * 2, x = Math.sin(a) * 22, zz = Math.cos(a) * 22; if (Math.abs(x) < 8 && zz < 0) continue; S.k.box('basalt', 0xdddddd, x, 0, zz, 1.2, 5, 1.2, { ry: a, taper: 0.3 }); S.k.box(2.5, 0x80b0ff, x, 3.5, zz, 0.9, 0.1, 0.9, { ry: a }); }
-  S.L.surface = 'hard'; S.cam('open', [14, 3, 22], [0, 70, z], 60);
+  for (let i = 0; i < 6; i++) for (const s of [-1, 1]) S.prop('tb_lumen', s * 9.5, -34 - i * 14, 0, undefined, { solid: false, s: 1.3 });
+  S.L.surface = 'hard'; S.cam('open', [16, 3.5, 26], [0, 78, z], 62);
   return st;
 }
 // A ring around the planet, seen edge-on across the sky.
 function orbitRing(S, layer) {
   const build = () => {
-    const m = shader(S, 'uniform float uK; void main(){ float p = .6 + .4 * sin(vU.x * 400. - uTime * 3.); gl_FragColor = vec4(vec3(.5, .75, 1.) * p * 2. * uK, 1.); }', { uK: { value: 1 } }, { ...ADD, side: THREE.DoubleSide });
-    const o = fxMesh(new THREE.TorusGeometry(3000, 14, 6, 200), m); o.rotation.set(-0.85, 0, 0.3); o.position.set(0, -300, 0);
+    // the accelerator: a segmented hoop with three fusion plants whose radiators glow dull red
+    const m = shader(S, 'uniform float uK; void main(){ float x = vU.x * 720., seg = step(.12, fract(x)), p = .55 + .45 * sin(vU.x * 90. - uTime * 2.); float node = exp(-pow((fract(vU.x * 3.) - .5) * 160., 2.)); float bead = pow(.5 + .5 * sin(vU.x * 18.85 - uTime * 1.5), 40.); gl_FragColor = vec4((vec3(.5, .72, 1.) * (.5 + .5 * seg) * p * 1.6 + vec3(.8, .9, 1.) * bead * 3. + vec3(1., .3, .12) * node * 6.) * uK, 1.); }', { uK: { value: 1 } }, { ...ADD, side: THREE.DoubleSide });
+    const o = fxMesh(new THREE.TorusGeometry(3000, 9, 6, 360), m); o.rotation.set(-0.85, 0, 0.3); o.position.set(0, -300, 0);
+    const halo = fxMesh(new THREE.TorusGeometry(3000, 40, 6, 200), shader(S, 'uniform float uK; void main(){ float f = abs(dot(normalize(vN), normalize(cameraPosition - vW))); gl_FragColor = vec4(vec3(.3, .5, 1.) * f * f * f * .18 * uK, 1.); }', { uK: m.uniforms.uK }, ADD)); o.add(halo);
     (layer ? S.layers[layer].group : S.group).add(o); if (layer) S.ticks.push(() => { m.uniforms.uK.value = S.lv(layer); });
   };
   if (layer) S.layer(layer, () => {}, { rate: 0.5 });
   S.after(build);
 }
-// A round chamber of dark metal.
-function chamber(S, R = 8, H = 6, c = 0x40c0ff) {
-  S.setMood('alien'); S.style('none', 0.2);
-  const q = R * 0.68; S.zone(-q, -q, q, q, 0, 0, 'z', { h: H * 0.8, room: true });
-  S.k.floor('hex', 0x8a98a8, 0, 0, 0, R * 2.2, R * 2.2);
-  if (!S.dry) {
-    const g = new THREE.SphereGeometry(1, 12, 8, 0, PI * 2, 0, PI / 2).toNonIndexed(), idx = g.attributes.position;
-    for (let i = 0; i < idx.count; i += 3) { const a = [idx.getX(i), idx.getY(i), idx.getZ(i)]; idx.setXYZ(i, idx.getX(i + 2), idx.getY(i + 2), idx.getZ(i + 2)); idx.setXYZ(i + 2, ...a); }
-    g.computeVertexNormals(); S.k.geo('steel', 0x5a6878, g, 0, 0, 0, { sx: R, sy: H, sz: R, uvk: R * 4 });
-    for (let i = 0; i < 12; i++) { const a = i / 12 * PI * 2; for (let j = 0; j < 6; j++) { const p = t => [Math.sin(a) * R * 0.98 * Math.cos(t), H * 0.98 * Math.sin(t), Math.cos(a) * R * 0.98 * Math.cos(t)]; S.k.rod(i % 3 ? 'metal' : 2, i % 3 ? 0x8898a8 : c, p(j / 6 * 1.4), p((j + 1) / 6 * 1.4), i % 3 ? 0.12 : 0.04, 5); } }
-    S.k.geo(2, c, new THREE.TorusGeometry(R * 0.6, 0.04, 4, 48), 0, 0.03, 0, { rx: PI / 2 });
-  }
-  S.light(0, H * 0.7, 0, c, R * 1.6, 1, { p: R * 3 });
-  S.L.surface = 'metal'; S.L.amb = 'hum';
+// A chamber of Trisolaris.
+function chamber(S, R, H, o = {}) {
+  S.setMood('alien', { fog: 0.008, exp: 1.9, top: '#141a22', hor: '#2a323c', gnd: '#101216', sun: '#c8d4e4', sunK: 1.2, amb: 0.9, env: 1.8, wet: 0.12, sat: 0.9, field: 3.5, tint: [[0.93, 1, 1.08], [1.03, 1, 0.97]], rim: [0.3, 0.4, 0.55] }); S.style('none', 0.2);
+  skins(S, ['alloy', 'deck', 'screens'], { alloy: { glow: o.c || 0x8ab8e0, gain: 0.22, scale: 0.6 }, deck: { scale: 0.9 } });
+  return vault(S, R, H, o);
+}
+// Stars and a far horizon seen through the windows of a sealed room.
+function beyond(S, c = 0x30406a) {
+  starfield(S, 1500, (R, p, col) => { const a = R() * 6.28, y = R.range(-0.1, 0.9), r = Math.sqrt(1 - y * y); p[0] = Math.sin(a) * r * 300; p[1] = y * 300; p[2] = Math.cos(a) * r * 300; col.setHSL(R.range(0.05, 0.65), 0.4, R.range(0.3, 0.9)); }, { size: 1.2, gain: 1.2 });
+  S.after(() => {
+    const m = shader(S, `uniform vec3 uC; void main(){ vec3 d = normalize(vW); float n = texture2D(tC, vec2(atan(d.z, d.x) * .6, .3)).r; float hill = .02 + (n - .4) * .25;
+      vec3 c = uC * exp(-max(d.y, 0.) * 7.) * .5 + uC * .04; float neb = texture2D(tC, d.xz / (abs(d.y) + .5) * .4).g; c += vec3(.10, .06, .12) * smoothstep(.5, .8, neb) * .5;
+      if (d.y < hill) c = vec3(.004, .005, .008) + uC * .05 * smoothstep(hill - .05, hill, d.y);
+      gl_FragColor = vec4(c, 1.); }`, { uC: { value: new THREE.Color(c) } }, { side: THREE.BackSide, depthWrite: false });
+    const o = S.add(fxMesh(new THREE.SphereGeometry(400, 32, 16), m, -5)); o.renderOrder = -5;
+  });
 }
 
 export const TRISOLARIS = {
@@ -365,52 +369,60 @@ export const TRISOLARIS = {
   },
   un(S) {
     S.setMood('dusk', { hdri: 'dusk' }); S.L.sky = 'moon'; S.skyAz = 200; S.skyOver = { fog: 0.0008, fall: 0.002 };
-    skins(S, ['land']); climate(S, {}); plain(S, { pal: PAL.moon, r0: 450, amp: 200, step: 30, seed: 9 }); S.k.floor('paving', 0x8a8a90, 0, 0.02, -20, 120, 120); S.zone(-12, -30, 12, 20);
-    S.k.box('fac1', 0x5a6a70, 0, 6, -90, 90, 160, 22); S.k.box('marble', 0xbbbbbb, -45.5, 0, -90, 1.5, 166, 23); S.k.box('marble', 0xbbbbbb, 45.5, 0, -90, 1.5, 166, 23); S.k.box('concrete', 0x555555, 0, 0, -90, 80, 6, 16);
-    S.k.box('concrete', 0x777777, 0, 0, -50, 70, 8, 30); S.k.ball('concrete', 0x777777, 0, 8, -50, 12, { half: true, sy: 0.4 });
-    S.stairs('concrete', 0x999999, 0, -30, -35, 40, 0, 2, { walk: false });
-    const R = rng(3); flags(S, Array.from({ length: 16 }, (_, i) => [(i % 2 ? 1 : -1) * 16, 0, 20 - (i >> 1) * 6, 9.6, new THREE.Color().setHSL(R(), 0.5, 0.4).getHex()]), { pole: 0xaaaaaa, wind: 0.4 });
-    for (let i = 0; i < 4; i++) for (const s of [-1, 1]) { S.k.cyl('metal', 0x333333, s * 10, 0, 12 - i * 12, 0.08, 4); S.k.ball(3, 0xffe0b0, s * 10, 4.1, 12 - i * 12, 0.25); S.light(s * 10, 4, 12 - i * 12, 0xffe0b0, 12, 1, { p: 25 }); }
+    S.skies = { moon: { sunK: 2.0, sun: '#c8d0ec', exp: 1.5, lightAz: -70, el: 22 } };
+    skins(S, ['land', 'slabs', 'ensigns']); climate(S, {}); plain(S, { pal: PAL.moon, r0: 450, amp: 200, step: 30, seed: 9 }); S.zone(-12, -30, 12, 20);
+    headquarters(S);
+    // the monument shows itself past the shoulder of the tower
+    S.prop('tb_monument', 260, -380, -0.6, undefined, { s: 1.2, solid: false, shadow: false });
+    for (let i = 0; i < 4; i++) for (const s of [-1, 1]) { S.prop('tb_lumen', s * 10, 12 - i * 12, 0, undefined, { solid: false }); S.light(s * 10, 4.6, 12 - i * 12, 0xffe4c4, 12, 1, { p: 25 }); }
+    S.light(0, 5, -33, 0xffd0a0, 26, 1, { p: 120, quiet: true });
+    S.prop('tb_tophat', 2.8, -28.6, 0.5, undefined, { solid: false, s: 1.3 });
     skySpot(S, 'moon', 24, 185, 330);
     S.start(0, 16, N); S.mark('steps', 2, -28, 0, { violin: true }); S.L.surface = 'hard'; S.L.speed = 1.3;
-    S.cam('open', [-6, 2, 34], [0, 55, -90], 60);
+    S.cam('open', [8, 2.4, 40], [-22, 40, -95], 64);
   },
   monument(S) {
-    const st = monument(S); st.want = () => (S.layers.swing.on ? 0.22 : 0); S.layer('swing', () => {});
+    const st = monument(S); st.want = () => (S.layers.swing.on ? 0.14 : 0); S.layer('swing', () => {});
     S.start(0, 4, N); S.mark('a', -1.6, 1.5); S.mark('b', 1.8, 1.6); S.mark('c', 8, 6, W, { to: 'cIn', pace: 2.4 }); S.mark('cIn', 3, 3.6);
     crowd(S, 80, -20, -10, 20, 18, { at: [0, -100], real: 4, stances: ['gaze', 'crossed', 'behind', 'idle', 'talk'], avoid: (x, z) => Math.abs(x) < 6 && z > -6 && z < 9 });
     frame(S, 'orbit', 0, 5, -8, 4, 4);
   },
   monument2(S) {
-    const st = monument(S, { swing: 0.22 }); st.want = () => (S.layers.halt.on ? 0 : 0.22); S.layer('halt', () => {});
+    const st = monument(S, { swing: 0.14 }); st.want = () => (S.layers.halt.on ? 0 : 0.14); S.layer('halt', () => {});
     orbitRing(S, 'ring'); S.cam('ring', [0, 3, 8], [0, 300, -800], 65);
     S.start(0, 4, N); S.mark('a', 0, 0.5); S.mark('b', 2.4, 2);
     for (let i = 0; i < 6; i++) { const a = (i / 5 - 0.5) * 2.6 + PI; S.extra(i % 2 ? 'listener' : 'warlord', Math.sin(a) * 7, 2 + Math.cos(a) * 7, face(Math.sin(a) * 7, 2 + Math.cos(a) * 7, 0, 1), 'idle', { tint: [0.7, 0.75, 0.85] }); }
   },
   monument3(S) {
-    monument(S); S.L.sky = 'night'; S.omen = [36, 70]; orbitRing(S);
+    monument(S); S.L.sky = 'night'; S.skies = { night: { sunK: 1.6, amb: 1.0, exp: 2.1, hor: '#26304a' } }; S.omen = [36, 70]; orbitRing(S);
     const [x, y, z] = skyAt(36, 250, 600); frame(S, 'mirror', x, y, z, 200, 200, 250 * PI / 180, { fy: 0 });
     S.cam('shoot', [10, 3, 4], [x * 0.8, y * 0.8, z], 55);
     S.batteries = [[-200, 0, 40], [-180, 0, -180], [-320, 0, -20], [-260, 0, -240]];
-    for (const [bx, , bz] of S.batteries) { S.k.cyl('steel', 0x555a60, bx, 0, bz, 8, 10, { r2: 5 }); S.k.rod('metal', 0x666a70, [bx, 10, bz], [bx - 12, 30, bz - 4], 1.2); }
-    S.prop('holo', 2.5, 1); S.spot('press', 2.5, 1, 1.2);
+    for (const [bx, , bz] of S.batteries) S.prop('tb_battery', bx, bz, W + 0.3, undefined, { solid: false, shadow: false });
+    S.prop('tb_emitter', 2.5, 1); S.spot('press', 2.5, 1, 1.2);
     S.start(1, 3, N); S.mark('a', -2, 1.5); S.mark('b', -3.5, 3.5);
     S.cam('hold', [6, 1.5, 10], [0, 40, -60], 70); S.cam('sky', [8, 1.5, 6], [x * 0.5, y * 0.6, z * 0.6], 65);
     swarm(S, 1500, { c: 0xa0c8ff, glow: 3, size: 0.02, spread: [12, 8, 12], at: [0, 6, 0], speed: 0.5, layer: 'threads' }); S.layer('threads', () => {});
     S.tick((dt, t, cam, fx, g) => { S.show('threads', g?.sky === 'threads'); if (fx && g?.beat?.kind === 'unfold') for (const [bx, , bz] of S.batteries) fx.beam(bx, 20, bz, bx * 3, 900, bz * 3, 3, 0x60c0ff, 0.3 + g.beat.prog); });
   },
   launch(S) {
-    S.setMood('starry'); S.L.sky = 'night'; S.skyAz = 180; S.skyOver = { fog: 0.001, fall: 0.003 }; S.skies = { night: { sunK: 2.2, amb: 1.4, hor: '#34406a', exp: 2.2 } };
+    S.setMood('starry'); S.L.sky = 'night'; S.skyAz = 180; S.skyOver = { fog: 0.001, fall: 0.003 }; S.skies = { night: { sunK: 1.8, amb: 1.0, hor: '#3a3c50', exp: 1.9, sat: 0.75 }, fleet: { sat: 0.9 } };
     skins(S, ['land']); climate(S, {}); plain(S, { pal: PAL.moon, r0: 300, amp: 260, y: -3, seed: 11 }); S.zone(-5, -5, 5, 5);
-    S.k.cyl('rock', 0x999999, 0, -3, 0, 9, 3, { r2: 7 });
+    S.k.cyl('rock', 0x8a8a8a, 0, -3, 0, 8.4, 3, { r2: 7.4, n: 24 });
+    { // the shelf of rock the last arrivals stand on
+      const K = rocks(S, PAL.moon), R = rng(21);
+      for (let i = 0; i < 22; i++) { const a = i / 22 * PI * 2, r = R.range(8, 8.8), s = R.range(1.2, 2.2); K.add(Math.sin(a) * r, -3.4, Math.cos(a) * r, s, R.range(2.2, 3.9), { kind: 'crag', seed: 300 + i, ry: a, beds: 4, sx: 1.5 }); }
+      for (let i = 0; i < 14; i++) { const a = R() * 6.28, r = R.range(10, 13); K.stone(Math.sin(a) * r, -3, Math.cos(a) * r, R.range(0.3, 0.9), { seed: 400 + i }); }
+      K.done();
+    }
     S.layer('ignition', () => {}, { rate: 0.5 });
     S.need.add('person'); S.need.add('cheerer');
     const [cx, cy, cz] = skyAt(32, 180, 1500), a = PI;
     frame(S, 'fleet', cx, cy, cz, 520, 330, a, { fy: 0, far: 400 });
     S.cam('track', [0, 3, 6], [cx, cy, cz], 40);
     S.after(() => {
-      const n = Math.round(4000 * Math.max(0.4, S.dens)), R = rng(8), P = [];
-      while (P.length < n) { const x = R.range(-150, 150), z = R.range(-220, 40); if (Math.hypot(x, z) > 11) P.push([x, z, R.pick([0x4a4a50, 0x5a5048, 0x3a4048, 0x6a6458]), R()]); }
+      const lo = S.k.lo, n = lo ? 700 : Math.round(4000 * Math.max(0.4, S.dens)), R = rng(8), P = [];
+      while (P.length < n) { const z = lo ? 30 - R() ** 1.5 * 200 : R.range(-220, 40), x = lo ? R.range(-1, 1) * (30 + (30 - z) * 0.7) : R.range(-150, 150); if (Math.hypot(x, z) > 13) P.push([x, z, R.pick([0x4a4a50, 0x5a5048, 0x3a4048, 0x6a6458]), R()]); }
       const A = new Fleet('person', n, { shadow: false }), B = new Fleet('cheerer', n, { shadow: false }); S.fleets.push(A, B); S.group.add(A.mesh, B.mesh);
       // a thousand engines in a square, each trailing its exhaust
       const side = 16, N_ = side * side, pos = new Float32Array(N_ * 4 * 3), cor = new Float32Array(N_ * 4 * 3), idx = [];
@@ -445,31 +457,40 @@ export const TRISOLARIS = {
   },
 
   post(S) {
-    chamber(S, 6, 4.5);
-    S.prop('aliencon', 0, -2.6); frame(S, 'tune', 0, 1.6, -3, 1.3, 0.8);
-    S.pic('holo', -1.6, 2.4, -3.2, 1.6, 0.4); S.pic('holo', 1.6, 2.4, -3.2, 1.6, -0.4, { v: 2 });
-    S.k.geo('metal', 0x8898a8, new THREE.TorusGeometry(0.8, 0.1, 8, 32), 0, 2.8, -4.3); S.k.geo(1.2, 0x0a1430, new THREE.CircleGeometry(0.8, 32), 0, 2.8, -4.32); for (let i = 0; i < 14; i++) S.k.ball(4, 0xc8dcff, Math.sin(i * 7.1) * 0.6, 2.8 + Math.cos(i * 3.3) * 0.5, -4.3, 0.012 + (i % 3) * 0.006);
-    S.prop('holo', -2.6, 0.5, 0, undefined, { s: 0.7 }); S.prop('redkey', 2.4, -1.2, -0.8); S.spot('press', 2.4, -1.2, 1.0);
+    const V = chamber(S, 6, 4.5, { open: [4], c: 0x70b8e8 }); beyond(S, 0x40588a);
+    S.prop('tb_console', 0, -2.9); frame(S, 'tune', 0, 1.6, -3, 1.3, 0.8);
+    if (V) {
+      const g = screens(S);
+      screen(g, -2.3, 2.1, -3.4, 1.5, 0.6, 0); screen(g, 2.3, 2.1, -3.4, 1.5, -0.6, 2); { const [x, z, a] = V.at(3, 0.93); screen(g, x, 1.8, z, 2, a, 1); }
+      const [x, z, a] = V.at(7, 0.93); screen(g, x, 1.7, z, 1.8, a, 3); const [x2, z2, a2] = V.at(1, 0.93); screen(g, x2, 1.7, z2, 1.8, a2, 1);
+    }
+    for (const [b, n] of [[0, 'tb_stack'], [2, 'tb_pod'], [6, 'tb_pod'], [8, 'tb_stack']]) { const a = (b + 1) / 9 * PI * 2, r = 5.7; S.prop(n, Math.sin(a) * r, Math.cos(a) * r, a + PI, undefined, { s: 0.85, solid: false }); }
+    S.prop('tb_emitter', -2.6, 0.5, 0, undefined, { s: 0.7 }); S.prop('tb_keystone', 2.4, -1.2, -0.8); S.spot('press', 2.4, -1.2, 1.0);
     S.layer('earth', () => {}); const E1 = globe(S, -2.6, 1.7, 0.5, 0.55, { kind: 0, parent: 'earth', spin: 0.15 });
     S.spot('earth', -2.6, 0.5, 1.7); S.cam('earth', [-0.8, 1.8, 2.2], [-2.6, 1.6, 0.5], 45);
-    S.tick((dt, t, cam, fx) => { const v = S.lv('earth'); E1.obj.scale.setScalar(0.55 * v + 0.001); if (fx && v > 0) { fx.sprite(-2.6, 1.7, 0.5, 1.2, 0x4080ff, 0.5 * v); fx.beam(-2.6, 0.75, 0.5, -2.6, 1.7, 0.5, 0.4, 0x4080ff, 0.2 * v, 2); } });
-    S.prop('alienseat', 2.5, 2, -2.4);
+    S.tick((dt, t, cam, fx) => { const v = S.lv('earth'); E1.obj.scale.setScalar(0.55 * v + 0.001); if (fx && v > 0) { fx.sprite(-2.6, 1.7, 0.5, 1.1, 0x4080ff, 0.3 * v); fx.beam(-2.6, 0.75, 0.5, -2.6, 1.7, 0.5, 0.4, 0x4080ff, 0.2 * v, 2); } });
+    S.prop('tb_cradle', 2.5, 2, -2.4);
     S.start(0, -0.8, N); S.cam('open', [3, 2.6, 3.2], [-0.5, 1.3, -1.5], 55);
   },
   palace(S) {
-    S.setMood('alien', { fog: 0.02, sun: '#ffc890', glow: '#ff9030', rim: [0.7, 0.45, 0.2] }); S.style('none', 0.2);
-    S.room(30, 40, 24, { wall: 'basalt', wc: 0xffffff, floor: 'hex', fc: 0x8a8a90, ceil: 'basalt', cc: 0x888888, trim: null });
-    for (let z = -14; z <= 14; z += 7) for (const s of [-1, 1]) { S.prop('pylon', s * 8, z, 0, undefined, { s: 2 }); S.light(s * 6, 4, z, 0x40c0ff, 10, 0.8, { p: 20 }); }
-    S.prop('alienthrone', 0, -10, 0, undefined, { s: 1.6 }); S.mark('a', 0, -9, 0, { fy: 1.26 });
-    S.light(0, 6, -6, 0xffa040, 16, 1.4, { p: 80 }); shaft(S, [0, 24, -10], [0, 0, -10], 3, 0xffa040, 0.06);
-    for (let i = 0; i < 3; i++) { const a = i * 2.09; S.k.ball(3, [0xffb050, 0xff7040, 0xffe0b0][i], Math.cos(a) * 4, 14 + Math.sin(a) * 4, -19, 1.5); }
+    S.setMood('alien', { fog: 0.01, exp: 2.1, top: '#161a22', hor: '#30343c', gnd: '#121214', sun: '#e0d4c8', sunK: 1.1, glow: '#ff9030', amb: 0.9, env: 1.8, wet: 0.15, sat: 0.95, field: 3.5, rim: [0.6, 0.45, 0.3] }); S.style('none', 0.2);
+    skins(S, ['alloy', 'deck'], { alloy: { glow: 0x8ab4e8, gain: 0.18, scale: 1.5 }, deck: { scale: 1.6 } });
+    palace(S);
+    for (let z = -14; z <= 14; z += 7) for (const s of [-1, 1]) S.light(s * 6, 4, z, 0x8ab0e0, 10, 0.7, { p: 22 });
+    S.prop('tb_dais3', 0, -10, 0, undefined, { s: 1.6, solid: false }); S.solid(0, -10, 8, 8); S.mark('a', 0, -9, 0, { fy: 1.26 });
+    S.light(0, 6, -6, 0xffb060, 16, 1.4, { p: 90 }); S.light(0, 13, -15, 0xff9040, 20, 1, { p: 140, quiet: true });
     S.start(0, 12, N); S.spot('front', 0, -3, 1.5, { r: 1.5, a: N }); S.mark('b', 10, 4, W, { to: 'bIn', pace: 3 }); S.mark('bIn', 3, -3.5); S.mark('exitFor', 12, 8, E);
-    S.L.amb = 'hall'; S.over.fieldH = 14; S.cam('open', [6, 2.5, 17], [0, 5, -10], 55);
+    S.L.amb = 'hall'; S.over.fieldH = 14; S.cam('open', [2, 3.2, 15], [0, 7.5, -12], 60);
   },
   sophonlab(S) {
-    chamber(S, 11, 9, 0x60e0c0);
-    S.prop('holo', 0, 0, 0, undefined, { s: 1.5 });
-    [['d3', -5, -3, 0.9], ['d4', 0, -5.8, 0], ['d6', 5, -3, -0.9]].forEach(([n, x, z, a], i) => { S.prop('aliencon', x, z, a); S.spot(n, x, z, 1.4, { r: 2.6 }); S.pic('holo', x * 1.1, 2.8, z * 1.1, 2.2, a, { v: i }); });
+    const V = chamber(S, 11, 9, { c: 0x70d0c0, bays: 12 });
+    S.prop('tb_emitter', 0, 0, 0, undefined, { s: 1.5 });
+    const g = V && screens(S);
+    [['d3', -5, -3, 0.9], ['d4', 0, -5.8, 0], ['d6', 5, -3, -0.9]].forEach(([n, x, z, a], i) => { S.prop('tb_console', x, z, a); S.spot(n, x, z, 1.4, { r: 2.6 }); if (g) screen(g, x * 1.12, 2.7, z * 1.12, 2.2, a, [3, 2, 1][i]); });
+    if (g) { // the great display of the control centre
+      [[4, 0], [5, 3], [6, 2]].forEach(([b, i]) => { const [x, z, a] = V.at(b, 0.94); screen(g, x, 4.3, z, 5, a, i, 0.12); });
+    }
+    for (let b = 0; b < 12; b++) { if (b > 2 && b < 8) continue; const a = (b + 1) / 12 * PI * 2; for (const o of [-0.1, 0.1]) S.prop(b % 2 ? 'tb_pod' : 'tb_stack', Math.sin(a + o) * 10.6, Math.cos(a + o) * 10.6, a + PI, undefined, { s: 1.3, solid: false }); }
     S.layer('sophon', () => {});
     const H = globe(S, 0, 4, 0, 1.6, { kind: 2, c: 0xc0d0e0, c2: 0x405060, air: 0x60e0c0, spin: 0.3 });
     const O1 = S.live('soph', 'sophon', 0, 3.2, 0, 0, undefined, 2);
@@ -478,7 +499,7 @@ export const TRISOLARIS = {
       if (g && g.index > 0 && !g.beat && g.shown.has('sophon')) want = 0.05;
       cur = damp(cur, want, 2, dt); H.obj.scale.setScalar(cur); const v = S.lv('sophon');
       O1.obj.visible = v > 0; O1.obj.scale.setScalar(2 * v + 0.001); O1.obj.position.y = 3.2 + Math.sin(t) * 0.1;
-      if (fx) { fx.sprite(0, 4, 0, Math.max(0.6, cur * 1.8), 0x60e0c0, 0.5 * (1 - v)); fx.sprite(0, 4, 0, Math.max(0.5, cur * 1.3), 0x60e0c0, 0.6 * (1 - v), 2); fx.beam(0, 1.6, 0, 0, 4, 0, 0.8, 0x60e0c0, 0.15, 2); }
+      if (fx) { fx.sprite(0, 4, 0, Math.max(0.6, cur * 1.8), 0x60e0c0, 0.22 * (1 - v)); fx.sprite(0, 4, 0, Math.max(0.5, cur * 1.3), 0x60e0c0, 0.3 * (1 - v), 2); fx.beam(0, 1.6, 0, 0, 4, 0, 0.8, 0x60e0c0, 0.15, 2); }
     });
     S.spot('sophon', 0, 0, 3.4); S.cam('sophon', [2.5, 3, 3.5], [0, 3.2, 0], 45);
     S.start(1.5, 4.5, N); S.mark('a', -2, 4.2); S.cam('open', [6, 4, 6.5], [0, 2.5, -1], 55);
