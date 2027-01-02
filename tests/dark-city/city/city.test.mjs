@@ -478,3 +478,19 @@ test('a set may settle choices of a building', () => {
   assert.equal(Q.G, 4.6); assert.ok(Math.abs(C2.G - 4.6) < 1e-6);
   assert.deepEqual(planStreets({ list: [] }, { roads: [], plazas: [[0, 0, 5, 5]] }).plazas, [[0, 0, 5, 5]]);
 });
+
+test('traffic makes room for an escorted car', () => {
+  const roads = [{ axis: 'z', at: 0, from: -300, to: 900, width: 14, lane: 3 }, ...[0, 100, 200, 300, 400, 500, 600].map(at => ({ axis: 'x', at, from: -120, to: 120, width: 10 }))];
+  const net = buildNetwork(planStreets(new City({}), { roads }), { park: true, signalShare: 1 });
+  assert.equal(net.links[0].off, 3);
+  assert.ok(parking(net, { density: 1, clear: [[-8, 0, 0, 200]] }).every(c => !(c.x < 0 && c.z > 0 && c.z < 200)));
+  const e = { x: -3, z: -30, yaw: 0, v: 11 }, t = new Traffic(net, { seed: 5, escort: e });
+  t.populate(12, [e.x, e.z + 30]);
+  assert.equal(aspect(0, 0, 'z', 15, e), GREEN); assert.equal(aspect(0, 0, 'x', 15, e), RED);
+  let passed = new Set(), worst = 1e9;
+  run(50, dt => {
+    e.z += e.v * dt; t.focus = [e.x, e.z + 30]; t.update(dt);
+    for (const c of t.cars) { worst = Math.min(worst, Math.hypot(c.x - e.x, (c.z - e.z) * 0.5)); if (Math.abs(c.z - e.z) < 3 && c.x > 0 && c.x < 6) passed.add(c.id); }
+  }, 30);
+  assert.ok(worst > 2.5, `came within ${worst}`); assert.ok(passed.size >= 3, `${passed.size} cars passed`);
+});

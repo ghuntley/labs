@@ -57,7 +57,7 @@ void main(){
   return { mesh, mat, data, commit(n) { g.instanceCount = n; mesh.visible = n > 0; if (n) { buf.clearUpdateRanges(); buf.addUpdateRange(0, n * 8); buf.needsUpdate = true; } }, dispose() { mesh.removeFromParent(); g.dispose(); mat.dispose(); } };
 }
 
-// o: { density, count, speed, kinds, avoid, obstacles, parked, seed, range, yield }
+// o: { density, count, speed, kinds, avoid, obstacles, parked, clear, seed, range, yield, escort }
 export async function createTraffic(ctx, o = {}) {
   const { R, city, root, plan, ground, level } = ctx;
   const sopt = typeof ctx.o?.streets === 'object' && ctx.o.streets ? ctx.o.streets : {};
@@ -70,7 +70,7 @@ export async function createTraffic(ctx, o = {}) {
   const kinds = MIX.filter(([k, m]) => P.models[m] && (!few || few.includes(k) || few.includes(m))).map(([kind, model, weight, speed]) => ({ kind, model, weight, speed, len: P.models[model].size[2], wid: P.models[model].size[0] }));
   if (!kinds.length) { Models.release(R); return none; }
   const seed = o.seed ?? (city.def?.seed ?? 7) + 101;
-  const sim = new Traffic(net, { kinds, seed, range: o.range });
+  const sim = new Traffic(net, { kinds, seed, range: o.range, escort: o.escort });
   sim.speedK = o.speed ?? 1;
   const cap = o.count ?? TUNE.trafficMax[level] ?? 10;
   const area = Math.min(net.length, (sim.range * 2) ** 2 / 30);
@@ -79,7 +79,7 @@ export async function createTraffic(ctx, o = {}) {
 
   const group = new THREE.Group(); group.name = 'city:traffic'; root.add(group);
   const max = Math.max(1, Math.ceil(cap * 2));
-  let parked = o.parked === false ? [] : parking(net, { seed, density: typeof o.parked === 'number' ? o.parked : 0.3 });
+  let parked = o.parked === false ? [] : parking(net, { seed, density: typeof o.parked === 'number' ? o.parked : 0.3, clear: o.clear });
   const maxParked = [0, 12, 24, 48, 64][level] ?? 24;
   if (parked.length > maxParked) { const st = parked.length / maxParked; parked = maxParked ? Array.from({ length: maxParked }, (_, i) => parked[Math.floor(i * st)]) : []; }
   const small = kinds.filter(k => k.kind === 'sedan' || k.kind === 'cab');
@@ -110,7 +110,10 @@ export async function createTraffic(ctx, o = {}) {
     update(dt, cam, st = {}) {
       if (!shown) return;
       // gather the traffic a little ahead of the eye
-      focus[0] = cam.x + (st.fwd ? st.fwd.x * 30 : 0); focus[1] = cam.z + (st.fwd ? st.fwd.z * 30 : 0); sim.focus = focus;
+      const E = sim.escort, ex = E ? E.x : cam.x, ez = E ? E.z : cam.z;
+      if (E) { focus[0] = E.x + Math.sin(E.yaw || 0) * 30; focus[1] = E.z + Math.cos(E.yaw || 0) * 30; }
+      else { focus[0] = cam.x + (st.fwd ? st.fwd.x * 30 : 0); focus[1] = cam.z + (st.fwd ? st.fwd.z * 30 : 0); }
+      sim.focus = focus;
       const frozen = !!st.frozen;
       scan -= dt;
       if (scan <= 0) {
@@ -119,10 +122,10 @@ export async function createTraffic(ctx, o = {}) {
         sim.blockers = city.list.filter(b => b.h > 0.3 && (b.y || 0) < ground + 3 && b.solid !== false && (!b.home || Math.abs(b.x - b.home.x) + Math.abs(b.z - b.home.z) + Math.abs(b.w - b.home.w) + Math.abs(b.d - b.home.d) > 0.5 || Math.abs((b.yaw || 0) - (b.home.yaw || 0)) > 0.05 || b.home.h < 0.5 || !known.has(b)));
       }
       sim.obstacles = extraObs;
-      if (o.yield !== false && cam.y - ground < 4) sim.obstacles = [...extraObs, [cam.x, cam.z, 0.8]];
+      if (o.yield !== false && !E && cam.y - ground < 4) sim.obstacles = [...extraObs, [cam.x, cam.z, 0.8]];
       if (!started) { started = true; sim.populate(Math.min(max, countFor(density)), focus); sim.snap(frozen); }
-      else if (Math.hypot(cam.x - lx, cam.z - lz) > 60) { sim.cars = sim.cars.filter(c => Math.hypot(c.x - cam.x, c.z - cam.z) < sim.range); sim.populate(Math.min(max, countFor(density)), focus); sim.snap(frozen); }
-      lx = cam.x; lz = cam.z;
+      else if (Math.hypot(ex - lx, ez - lz) > 60) { sim.cars = sim.cars.filter(c => Math.hypot(c.x - ex, c.z - ez) < sim.range && (!E || sim.roomy(c.L, c.dir, c.x, c.z))); sim.populate(Math.min(max, countFor(density)), focus); sim.snap(frozen); }
+      lx = ex; lz = ez;
       if (dt === 0 && frozen !== wasFrozen) sim.snap(frozen);
       wasFrozen = frozen;
       sim.update(dt, frozen);
@@ -171,6 +174,7 @@ export async function createTraffic(ctx, o = {}) {
       if (p.density !== undefined) { density = Math.max(0, +p.density); if (started) { sim.populate(Math.min(max, countFor(density)), focus); if (wasFrozen) sim.snap(true); } }
       if (p.speed !== undefined) sim.speedK = +p.speed;
       if (p.obstacles) extraObs = p.obstacles;
+      if (p.escort !== undefined) sim.escort = p.escort;
       if (p.visible !== undefined) { shown = group.visible = !!p.visible; if (!shown) { lights.length = 0; while (beams.length) beams.pop()?.remove(); } }
     },
     dispose() { while (beams.length) beams.pop()?.remove(); for (const K of kinds) { K.hi?.dispose(); K.lo.dispose(); } farMats.dispose(); D?.dispose(); group.removeFromParent(); Models.release(R); },

@@ -238,7 +238,7 @@ export function portal(S, name, o = {}) {
     const v = th.show ? th.v : 0; if (v === last) return;
     if (last >= 0 && last < 0.05 && v >= 0.05 && v < 0.5) {
       const p = root.localToWorld(new THREE.Vector3(0, 1.3, 0.3)).toArray(), nrm = [Math.sin(th.yaw), 0, Math.cos(th.yaw)];
-      S.burst('dust', p, { scale: 1.4, normal: nrm, exact: true }); S.burst('grit', p, { scale: 1.2, normal: nrm, exact: true });
+      if (o.dust !== false) S.burst('dust', p, { scale: 1.4, normal: nrm, exact: true }); S.burst('grit', p, { scale: o.dust === false ? 0.7 : 1.2, normal: nrm, exact: true });
     }
     last = v; apply(v);
   });

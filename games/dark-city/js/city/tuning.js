@@ -107,6 +107,11 @@ export const TUNE = {
   signalAmberS: 2,
   signalClearS: 1,
   parkMinRoadM: 11.5,
+  // traffic around a car driven by the story
+  escortAheadM: 34,   // gap kept by cars in front of it
+  escortBehindM: 12,  // extra gap kept by cars following it
+  escortClearM: 70,   // how far ahead cross traffic waits for it
+  escortShare: 0.75,  // share of cars placed on its road
   propNearM: [0, 22, 32, 50, 65],
   propFarM: [90, 140, 200, 280, 340],
   propDensity: [0.3, 0.6, 0.8, 1, 1.2],

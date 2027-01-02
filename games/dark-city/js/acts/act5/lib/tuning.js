@@ -28,5 +28,16 @@ export const T = {
   // the square of the Midnight Shift
   clockRunMinPerSec: 1.5,      // how fast the great clock runs on once a round is over
 
+  // in the car
+  rideSwayM: 0.005,            // sway of a camera riding with a moving car
+  rideAccel: 3,                // m/s per second gained by a car driven by the story
+  rideBrake: 4.5,              // and lost
+  pullUpSec: 3.2,              // drawing in to the kerb
+  cruiseMps: 9,                // the cab's pace
+  laneKeep: 1.6,               // how firmly a driven car is eased back from the kerbs
+  cabinKey: 1.5,               // light on the faces in a car, at one metre
+  cabinSweep: 5,               // light of each street lamp passing over them
+  trainMps: 16,                // the elevated railway
+
   on: { faceLight: true, halos: true, titleWorks: true, upheaval: true },
 };

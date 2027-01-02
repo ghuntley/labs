@@ -116,6 +116,21 @@ export async function install({ R, stage, audio, voices, hud, SETS, STORY, Game,
     // Raw MP3 bytes of a line, base64.
     async clip(ch, key) { const pk = await voices.fetch(ch), e = pk?.index[key]; if (!e) return null; return b64(new Uint8Array(pk.buf, pk.base + e[0], e[1])); },
     async mix(cues, secs, o) { const { toWav } = await import('../audio/index.js'); const buf = await audio.mix(cues, secs, 48000, o); return b64(new Uint8Array(await new Blob([toWav(buf)]).arrayBuffer())); },
+    // Holds the world still and lets exposure and temporal accumulation converge, for a clean still.
+    settle(n = R.settleFrames || 4) {
+      const draw = R.render; let last = null;
+      R.render = o => { last = o; }; try { stage.frame(1e-4, null, innerWidth / innerHeight); } finally { R.render = draw; }
+      if (!last) return api.state();
+      for (let i = 0; i < n; i++) draw({ ...last, cut: i === 0, dt: R.settleFrames ? 1 / 60 : 0.25, still: true });
+      R.settle?.();
+      return api.state();
+    },
+    // Advances the world without drawing.
+    advance(secs, dt = 1 / 30) {
+      const draw = R.render; R.render = () => {};
+      try { for (let n = Math.round(secs / dt); n > 0 && !g.leaving; n--) api.step(dt); } finally { R.render = draw; }
+      return api.state();
+    },
     frame: (type = 'image/jpeg', q = 0.95) => $('scene').toDataURL(type, q),
   };
   window.__TRAILER__ = api;
