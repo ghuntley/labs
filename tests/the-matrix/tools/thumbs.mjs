@@ -1,6 +1,7 @@
 // Renders the chapter thumbnails in assets/app/thumbs/ from the game itself.
 //   node tests/the-matrix/tools/thumbs.mjs [--only dojo,lobby] [--q high] [--out dir] [--list file.json]
-// Each entry: [beat, seconds] or [beat, condition, seconds after it holds]. Needs CHROME and playwright-core.
+// Each entry: [beat, seconds] or [beat, condition, seconds after it holds]. An optional fourth item is a
+// camera expression over g and the player p. Needs CHROME and playwright-core.
 import { createRequire } from 'node:module';
 import { mkdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -8,8 +9,8 @@ import { serve } from './serve.mjs';
 
 const L = id => `g.line?.id==='${id}'`;
 export const SHOTS = {
-  trace: [3, 'g.scale<0.05', 0.6],
-  rooftops: [2, "g.awk.chasm>0.7&&!g.actor('brown')", 2],
+  trace: [3, 'g.scale<0.05', 1.2],
+  rooftops: [2, 4.5],
   'white-rabbit': [3, 2],
   metacortex: [6, 'g.awk.mirror&&g.cine', 0.6],
   interrogation: [0, 'g.cam.pos[0]<10', 4.5],
@@ -18,11 +19,11 @@ export const SHOTS = {
   pod: [1, 11.4],
   neb: [3, 6.2],
   construct: [3, 19.8],
-  dojo: [6, 24],
+  dojo: [6, 'g.beatT>24&&g.scale<0.25', 1],
   jump: [1, 3.4],
   'red-dress': [1, 6.5],
   sentinel: [3, 15],
-  cypher: [3, 21],
+  cypher: [2, 6.5],
   'back-in': [1, 6],
   oracle: [2, 26.5],
   ambush: [3, 'g.combat.enc', 5],
@@ -36,7 +37,7 @@ export const SHOTS = {
   chase: [3, "g.ui.objective.includes('Weave')", 1],
   'fire-escape': [3, "g.setId==='sewer'", 4],
   'the-one': [3, 'g.ui.qte', 3.5],
-  flight: [2, "g.ui.activity?.kind==='fly'", 2.5],
+  flight: [2, "g.ui.activity?.kind==='fly'", 6, '{pos:p.at(1.7,0.7,2.8),look:p.at(0,0.8,0.3),fov:50,aperture:0.1}'],
 };
 
 if (process.argv[1] === import.meta.filename) {
@@ -57,22 +58,23 @@ if (process.argv[1] === import.meta.filename) {
     await page.addStyleTag({ content: '#overlay,#combat-cues,#veil{display:none!important}' });
   };
   await open();
-  for (const [name, ch, beat, a, b] of list) {
+  for (const [name, ch, beat, a, b, lens] of list) {
     if (only && !only.includes(ch)) continue;
     if (++n % 12 === 0) await open();
     try {
-      const data = await page.evaluate(async ([ch, beat, a, b, W]) => {
+      const data = await page.evaluate(async ([ch, beat, a, b, W, lens]) => {
         const T = window.__TRAILER__, key = ch + '/' + beat, was = window.__at;
         let sec = typeof a === 'string' ? b : a;
         if (typeof a === 'number' && was?.key === key && a > was.t) sec = a - was.t; else await T.load(ch, beat, { bars: false });
         window.__at = typeof a === 'number' ? { key, t: a } : null;
         if (typeof a === 'string' && await T.until(new Function('g', `try{return !!(${a})}catch{return false}`), 240) < 0) throw new Error('never: ' + a);
+        if (lens) { const f = new Function('g', 'p', `return (${lens})`); T.lens(g => f(g, g.player)); }
         await T.skip(sec, Math.min(sec, 0.6));
         await T.step(1 / 30, 4);
         const src = document.getElementById('scene'), c = document.createElement('canvas'); c.width = W; c.height = Math.round(W * src.height / src.width);
         const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; T.draw(); x.drawImage(src, 0, 0, c.width, c.height);
         return c.toDataURL('image/webp', 0.78);
-      }, [ch, beat, a, b, +opt('width', 480)]);
+      }, [ch, beat, a, b, +opt('width', 480), lens || null]);
       writeFileSync(`${out}/${name}.webp`, Buffer.from(data.split(',')[1], 'base64')); console.log('ok', name);
     } catch (e) { bad++; console.log('FAIL', name, String(e.message).slice(0, 200)); }
   }
