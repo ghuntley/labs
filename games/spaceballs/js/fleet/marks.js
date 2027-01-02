@@ -73,6 +73,14 @@ export const DECALS = {
     brake: { px: 1024, draw: sticker('WE BRAKE FOR NOBODY', { bg: '#e9e7e0' }) },
     bay: { px: 512, draw: (c, w, h) => { hazard(c, 0, 0, w, h, '#c89a20', '#1a1a1a', h * 0.5); scuff(c, w, h, 120, 4, 0.7); } },
   },
+  megamaid: {
+    panel: { px: 384, glow: 0.25, draw: (c, w, h) => {
+      c.fillStyle = '#3a3d42'; rr(c, 0, 0, w, h, w * 0.1); c.fill(); c.strokeStyle = '#8a8e94'; c.lineWidth = w * 0.03; rr(c, w * 0.04, w * 0.04, w * 0.92, h - w * 0.08, w * 0.08); c.stroke();
+      [['SUCK', '#e8e8e0'], ['OFF', '#a0a0a0'], ['BLOW', '#ffb060']].forEach(([t, col], i) => { const y = h * (0.1 + i * 0.29); c.fillStyle = '#24262a'; c.fillRect(w * 0.12, y, w * 0.76, h * 0.22); text(c, t, w * 0.16, y + h * 0.03, w * 0.68, h * 0.16, { f: 'wide', fill: col, size: 1 }); });
+    } },
+    apron: { px: 256, draw: (c, w, h) => { text(c, ['MEGA', 'MAID'], 0, 0, w, h, { f: 'wide', fill: '#4a4e54', size: 1 }); scuff(c, w, h, 60, 3, 0.5); } },
+    brand: { px: 256, draw: (c, w, h) => text(c, 'Guzzler 9000', 0, 0, w, h, { f: 'retro', fill: '#7a1a1a', size: 1 }) },
+  },
   mercedes: {
     plate: plate('ROYAL 1', 'DRUIDIA'),
     script: { px: 384, draw: (c, w, h) => text(c, 'Majestic 560', 0, 0, w, h, { f: 'script', fill: '#a8842c', size: 1.1 }) },

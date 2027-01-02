@@ -6,7 +6,9 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bpy
 bpy.ops.wm.read_factory_settings(use_empty=True)
 
-ALL = {'eagle5': 'eagle5', 'spaceball1': 'spaceball1', 'mercedes': 'mercedes'}
+ALL = {'eagle5': 'eagle5', 'spaceball1': 'spaceball1', 'mercedes': 'mercedes', 'megamaid': 'megamaid', 'maidHead': 'megamaid',
+       'cruiser': 'small', 'pod': 'small', 'fighter': 'small', 'comb': 'props', 'luggage': 'props', 'trunk': 'props', 'cart': 'props', 'merch': 'props',
+       'statue': 'statue', 'horse': 'horse'}
 want = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
 bad = 0
 for name, mod in ALL.items():

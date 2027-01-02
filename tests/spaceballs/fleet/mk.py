@@ -643,7 +643,7 @@ def g_solid(pts):
     bm = bmesh.new()
     for p in np.asarray(pts).tolist(): bm.verts.new(p)
     r = bmesh.ops.convex_hull(bm, input=bm.verts)
-    bmesh.ops.delete(bm, geom=[v for v in r['geom_interior'] + r['geom_unused'] if isinstance(v, bmesh.types.BMVert)], context='VERTS')
+    bmesh.ops.delete(bm, geom=list({v for v in r['geom_interior'] + r['geom_unused'] if isinstance(v, bmesh.types.BMVert)}), context='VERTS')
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     out = from_bm(bm, flat=True); bm.free(); return out
 
