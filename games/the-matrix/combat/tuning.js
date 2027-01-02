@@ -13,7 +13,7 @@ export const TUNE = {
 
   // Player-facing options. The shell may write these.
   opts: {
-    shakeMul: 1, flashMul: 1, motionMul: 1, rumbleMul: 1,
+    shakeMul: 1, flashMul: 1, motionMul: 1,
     aimAssistMul: 1, toggleAim: false, toggleSprint: false, holdToCombo: false, cinematic: true, hints: true,
   },
 
@@ -35,7 +35,7 @@ export const TUNE = {
     // slide
     slideMinMps: 5, slideMps: 10, slideEndMps: 3.5, slideSec: 0.75, slideCoolSec: 0.3, slideHeightM: 0.9, slideHitDmg: 12,
     // wall run
-    wallProbeM: 0.75, wallMinHeightM: 2.2, wallMinMps: 4.5, wallRunMps: 8.5, wallRunSec: 1.5, wallGravityMul: 0.12,
+    wallProbeM: 0.75, wallGapM: 0.45, wallMinHeightM: 2.2, wallMinMps: 4.5, wallRunMps: 8.5, wallRunSec: 1.5, wallGravityMul: 0.12,
     wallLiftMps: 2.2, wallJumpOutMps: 6, wallJumpUpMps: 6.5, wallCoyoteMs: 120, wallRegrabSec: 0.35, wallMaxAngleDot: 0.75,
     wallClimbMps: 6, wallClimbSec: 0.45,
     // flight
@@ -71,7 +71,7 @@ export const TUNE = {
     dodgeM: 3.0, dodgeSec: 0.36, dodgeInvulnSec: 0.3, dodgeCoolSec: 0.12, dodgeChainMax: 3, dodgeChainResetSec: 1.2,
     evadeM: 1.8, evadeSec: 0.3, perfectDodgeMs: 280, perfectSlowScale: 0.25, perfectSlowSec: 0.9, perfectFocus: 0.2,
     riposteSec: 1.4, riposteMul: 1.5,
-    mercySec: 0.45, hurtStunSec: 0.28, hurtHeavySec: 0.6, breakFreePresses: 5, grabbedMaxSec: 3,
+    mercySec: 0.45, hurtStunSec: 0.28, hurtHeavySec: 0.6, breakFreePresses: 5, grabbedMaxSec: 3, holdMashSec: 0.25,
   },
 
   feel: {
@@ -162,11 +162,11 @@ export const GUNS = {
   pistol: { label: 'Pistol', cls: 'pistol', spreadRad: 0.012, bloomRad: 0.008, bloomMaxRad: 0.04, recoilRad: 0.012, kickM: 0.04, reloadSec: 1.1, rangeM: 60, burst: 3, burstGapSec: 0.32, shake: 0.08, knockMps: 1.5, sfx: 'pistol', muzzleM: 0.16 },
   deagle: { label: 'Hand cannon', cls: 'pistol', spreadRad: 0.01, bloomRad: 0.02, bloomMaxRad: 0.06, recoilRad: 0.035, kickM: 0.07, reloadSec: 1.4, rangeM: 70, burst: 2, burstGapSec: 0.55, shake: 0.2, knockMps: 4, sfx: 'deagle', muzzleM: 0.22, heavy: true },
   dual_pistol: { label: 'Twin pistols', cls: 'dual', spreadRad: 0.022, bloomRad: 0.006, bloomMaxRad: 0.05, recoilRad: 0.008, kickM: 0.04, reloadSec: 1.5, rangeM: 50, burst: 4, burstGapSec: 0.2, shake: 0.07, knockMps: 1.5, sfx: 'pistol', muzzleM: 0.16 },
-  smg: { label: 'Machine pistol', cls: 'smg', spreadRad: 0.03, bloomRad: 0.004, bloomMaxRad: 0.05, recoilRad: 0.005, kickM: 0.025, reloadSec: 1.4, rangeM: 40, burst: 5, burstGapSec: 0.09, shake: 0.05, knockMps: 0.8, sfx: 'smg', muzzleM: 0.26 },
-  dual_smg: { label: 'Twin machine pistols', cls: 'dual', spreadRad: 0.04, bloomRad: 0.003, bloomMaxRad: 0.06, recoilRad: 0.004, kickM: 0.025, reloadSec: 1.8, rangeM: 40, burst: 8, burstGapSec: 0.07, shake: 0.05, knockMps: 0.8, sfx: 'smg', muzzleM: 0.26 },
-  rifle: { label: 'Assault rifle', cls: 'rifle', spreadRad: 0.014, bloomRad: 0.004, bloomMaxRad: 0.04, recoilRad: 0.007, kickM: 0.035, reloadSec: 1.7, rangeM: 90, burst: 4, burstGapSec: 0.1, shake: 0.07, knockMps: 1.4, sfx: 'rifle', muzzleM: 0.62 },
+  smg: { label: 'SMG', cls: 'smg', spreadRad: 0.03, bloomRad: 0.004, bloomMaxRad: 0.05, recoilRad: 0.005, kickM: 0.025, reloadSec: 1.4, rangeM: 40, burst: 5, burstGapSec: 0.09, shake: 0.05, knockMps: 0.8, sfx: 'smg', muzzleM: 0.26 },
+  dual_smg: { label: 'Twin SMGs', cls: 'dual', spreadRad: 0.04, bloomRad: 0.003, bloomMaxRad: 0.06, recoilRad: 0.004, kickM: 0.025, reloadSec: 1.8, rangeM: 40, burst: 8, burstGapSec: 0.07, shake: 0.05, knockMps: 0.8, sfx: 'smg', muzzleM: 0.26 },
+  rifle: { label: 'Rifle', cls: 'rifle', spreadRad: 0.014, bloomRad: 0.004, bloomMaxRad: 0.04, recoilRad: 0.007, kickM: 0.035, reloadSec: 1.7, rangeM: 90, burst: 4, burstGapSec: 0.1, shake: 0.07, knockMps: 1.4, sfx: 'rifle', muzzleM: 0.62 },
   shotgun: { label: 'Shotgun', cls: 'rifle', spreadRad: 0.065, bloomRad: 0, bloomMaxRad: 0, recoilRad: 0.05, kickM: 0.09, reloadSec: 2.0, rangeM: 22, burst: 1, burstGapSec: 0.9, shake: 0.3, knockMps: 7, sfx: 'shotgun', muzzleM: 0.66, heavy: true },
-  minigun: { label: 'Rotary cannon', cls: 'heavy', spreadRad: 0.04, bloomRad: 0.0005, bloomMaxRad: 0.03, recoilRad: 0.002, kickM: 0.02, reloadSec: 3, rangeM: 120, burst: 20, burstGapSec: 0.05, shake: 0.06, knockMps: 2, sfx: 'minigun', muzzleM: 0.75, spinUp: true, shred: 3 },
+  minigun: { label: 'Minigun', cls: 'heavy', spreadRad: 0.04, bloomRad: 0.0005, bloomMaxRad: 0.03, recoilRad: 0.002, kickM: 0.02, reloadSec: 3, rangeM: 120, burst: 20, burstGapSec: 0.05, shake: 0.06, knockMps: 2, sfx: 'minigun', muzzleM: 0.75, spinUp: true, shred: 3 },
   lightning_rifle: { label: 'Arc rifle', cls: 'rifle', spreadRad: 0, bloomRad: 0, bloomMaxRad: 0, recoilRad: 0.04, kickM: 0.08, reloadSec: 2.2, rangeM: 60, burst: 1, burstGapSec: 1.5, shake: 0.35, knockMps: 6, sfx: 'zap', muzzleM: 0.7, heavy: true, arc: true },
 };
 

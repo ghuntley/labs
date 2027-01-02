@@ -7,7 +7,7 @@ import { react, deathReact, hurtHero, perfectDodge, targetable } from './melee.j
 
 const G = TUNE.gun;
 
-export const fireClip = w => { const k = gunOf(w).cls; return k === 'dual' ? 'dual_fire' : k === 'smg' ? 'smg_fire' : k === 'pistol' ? 'pistol_fire' : k === 'heavy' ? 'rifle_fire' : 'rifle_fire'; };
+export const fireClip = w => { const k = gunOf(w).cls; return k === 'dual' ? 'dual_fire' : k === 'smg' ? 'smg_fire' : k === 'pistol' ? 'pistol_fire' : 'rifle_fire'; };
 export const aimClip = w => { const k = gunOf(w).cls; return k === 'dual' ? 'dual_aim' : k === 'smg' ? 'smg_aim' : k === 'pistol' ? 'pistol_aim' : 'rifle_aim'; };
 export const idleClip = w => { const k = gunOf(w).cls; return k === 'rifle' || k === 'heavy' ? 'rifle_idle' : 'pistol_idle'; };
 
@@ -74,16 +74,17 @@ export function currentSpread(c, a) {
 export function aimSolution(c, a) {
   const g = c.g, f = a.f, from = muzzle(a, f.hand || 0);
   const view = c.viewRay(a);
-  const dev = f.input?.device || 'keys';
-  const loose = dev === 'touch' || dev === 'pad' || (a === g.player && g.auto) || f.botAim;
-  const assist = TUNE.on.aimAssist ? TUNE.opts.aimAssistMul * c.diff.assistMul : 0;
+  const inp = f.input || g.input, dev = inp.device || 'keys', padLike = dev === 'touch' || dev === 'pad';
+  const helped = padLike && (inp.assist ?? g.opts.assist ?? true);
+  const loose = helped || (a === g.player && g.auto) || f.botAim;
+  const assist = TUNE.on.aimAssist && g.opts.assist !== false ? TUNE.opts.aimAssistMul * c.diff.assistMul : 0;
   let target = null;
   if (live(f.lock) && (f.botAim || !f.aiming || loose)) target = f.lock;
   if (!target && a === g.player && g.auto) target = c.nearestVisible(a, G.assistRangeM) || null;
   if (!target && TUNE.on.autoTarget && assist > 0) {
     const cone = f.aiming ? (loose ? G.padAssistRad : G.aimAssistRad) * assist : (dev === 'touch' ? G.autoAssistRad * 1.6 : loose ? G.autoAssistRad : G.hipAssistRad) * Math.min(1.3, assist);
     target = assistTarget(c, a, f.aiming ? view.o : a.chest, view.d, cone);
-    if (!target && !f.aiming && (dev === 'touch' || c.enc?.spec.autoAim)) target = c.nearestVisible(a, 40);
+    if (!target && !f.aiming && ((dev === 'touch' && helped) || c.enc?.spec.autoAim)) target = c.nearestVisible(a, 40);
   }
   if (!view.cam && !target && !f.aimDir) target = c.nearestVisible(a, G.assistRangeM);
   f.aimAt = target;
@@ -128,7 +129,7 @@ export function updateTrigger(c, a, dt, pressed, held) {
     if (pressed) { c.sfx('dry_fire', a); g.event('empty', { actor: a, weapon: w }); }
     c.outOfAmmo(a, dt); return;
   }
-  const auto = W.auto || (a === g.player && g.auto) || f.input?.device === 'touch' || TUNE.opts.holdToCombo;
+  const inp = f.input || g.input, auto = W.auto || (a === g.player && g.auto) || inp.device === 'touch' || TUNE.opts.holdToCombo;
   const want = f.trigBuf > 0 || (held && auto);
   if (H.spinUp) {
     if (want && !(f.spin > 0)) c.sfx('minigun_spin', a);
@@ -147,7 +148,7 @@ export function updateTrigger(c, a, dt, pressed, held) {
 export function fireHero(c, a) {
   const g = c.g, f = a.f, w = a.weapon, W = WEAPONS[w], H = gunOf(w);
   const sol = aimSolution(c, a);
-  if (f.state !== 'dive' || true) { const yaw = Math.atan2(sol.d[0], sol.d[2]); if (f.state !== 'dive') a.yaw = yaw; }
+  if (f.state !== 'dive') a.yaw = Math.atan2(sol.d[0], sol.d[2]);
   f.hand = H.cls === 'dual' ? 1 - (f.hand || 0) : 0;
   const from = muzzle(a, f.hand), d = norm(sub(sol.p, from));
   // muzzle inside a wall: fire from the chest instead
@@ -167,7 +168,7 @@ export function fireHero(c, a) {
   }
   for (const [e, r] of acc) bulletHit(c, e, r.dmg, a, { ...r, weapon: w, dir: d });
   f.bloom = Math.min(H.bloomMaxRad, (f.bloom || 0) + H.bloomRad);
-  if (a === g.player) { c.recoil(H.recoilRad * (f.aiming ? 1 : 0.5)); c.shake(a, H.shake); c.rumble(H.heavy ? 0.6 : 0.2, H.heavy ? 120 : 40); }
+  if (a === g.player) { c.recoil(H.recoilRad * (f.aiming ? 1 : 0.5)); c.shake(a, H.shake); }
   if (H.heavy && a.grounded && f.state === 'idle') f.kv = [-d[0] * 1.2, 0, -d[2] * 1.2];
   if (f.state !== 'dive' && f.state !== 'slide' && (!W.auto || f.shots % 3 === 1 || !a.act)) play(a, fireClip(w), { upper: true, fade: 0.03 });
   g.event('shot', { actor: a, weapon: w, pos: o, dir: d, hand: f.hand, target: sol.target });
@@ -177,10 +178,10 @@ export function fireHero(c, a) {
 
 function shotFx(c, a, o, d, H, n) {
   const g = c.g, heavyRoar = H.cls === 'heavy';
-  if (H.arc) { g.fx('electric', { pos: o, dir: d }); c.sfx('zap', a); c.sfx('emp', a, { vol: 0.4, rate: 1.4 }); return; }
+  if (H.arc) { g.fx('electric', { pos: o, dir: d, kind: 'rifle', weapon: a.weapon }); c.sfx('zap', a); c.sfx('emp', a, { vol: 0.4, rate: 1.4 }); return; }
   if (!heavyRoar || n % 2 === 0) g.fx(H.heavy || heavyRoar ? 'muzzle_big' : 'muzzle', { pos: o, dir: d, actor: a, weapon: a.weapon, scale: heavyRoar ? 0.8 : 1 });
   if (!heavyRoar || n % 4 === 0) c.sfx(H.sfx, a, { vol: a === g.player ? 0.9 : 0.7 });
-  if (n % (WEAPONS[a.weapon]?.auto ? 2 : 1) === 0 || !WEAPONS[a.weapon]?.auto) g.fx('shell', { pos: madd(o, d, -H.muzzleM), dir: [-Math.cos(a.yaw), 0.5, Math.sin(a.yaw)] });
+  if (n % (WEAPONS[a.weapon]?.auto ? 2 : 1) === 0 || !WEAPONS[a.weapon]?.auto) g.fx('shell', { pos: madd(o, d, -H.muzzleM), dir: [-Math.cos(a.yaw), 0.5, Math.sin(a.yaw)], weapon: a.weapon });
 }
 
 function hitscan(c, a, o, d, dmg, w, acc, tracer) {
@@ -195,7 +196,7 @@ function hitscan(c, a, o, d, dmg, w, acc, tracer) {
   if (soft) { c.damageProp(soft.prop, dmg * (H.shred || 1), { point: soft.pos, dir: d, force: 3 }); }
   const end = madd(o, d, far);
   if (H.arc) g.fx('lightning', { pos: o, to: end, dir: d });
-  else if (tracer) g.fx('tracer', { pos: o, to: end, dir: d });
+  else if (tracer) g.fx('tracer', { pos: o, to: end, dir: d, weapon: w });
   if (who) {
     const fall = clamp(1 - (far - H.rangeM * G.falloffStartFrac) / H.rangeM, G.falloffMinMul, 1);
     const r = acc.get(who) || { dmg: 0, head: false, point: end }; r.dmg += dmg * fall * (hit.head ? G.headMul : 1); r.head ||= hit.head; acc.set(who, r);
@@ -206,7 +207,7 @@ export function surfaceHit(c, wh, d, dmg, fx = true) {
   const g = c.g, s = surfaceOf(wh.mat);
   const prop = c.propOf(wh.col); if (prop) c.damageProp(prop, dmg * G.propDmgMul, { point: wh.pos, dir: d, force: 2 + dmg * 0.1 });
   if (!fx) return;
-  g.fx('impact', { pos: wh.pos, normal: wh.normal, dir: d, surface: s });
+  g.fx('impact', { pos: wh.pos, normal: wh.normal, dir: d, surface: s, ...(prop ? { prop: prop.id } : {}) });
   if (c.throttle('hole', 0.05)) g.fx('bullet_hole', { pos: wh.pos, normal: wh.normal, surface: s });
   if (s === 'metal' && c.throttle('spark', 0.08)) g.fx('sparks', { pos: wh.pos, normal: wh.normal });
   if (c.throttle('imp' + s, 0.07)) c.sfx(s === 'metal' && g.rand() < 0.3 ? 'ricochet' : impactSfx(s), wh.pos, { vol: 0.5 });
@@ -238,7 +239,7 @@ export function bulletHit(c, e, dmg, src, r = {}) {
     if (!e.alive || H.heavy) c.addCombo(src, { clip: r.weapon });
   }
   if (H.arc && !r.chained) {
-    g.fx('electric', { pos: e.chest, actor: e });
+    g.fx('electric', { pos: e.chest, actor: e, kind: 'body' });
     let k = 0; for (const x of c.foes(src || e)) if (x !== e && k < 2 && dist(x.pos, e.pos) < G.chainM) { k++; g.fx('lightning', { pos: e.chest, to: x.chest }); bulletHit(c, x, dmg * G.chainFrac, src, { weapon: r.weapon, chained: true, dir: dirTo(e.pos, x.pos) }); }
   }
   if (ef.puppet) return dealt;
@@ -247,6 +248,7 @@ export function bulletHit(c, e, dmg, src, r = {}) {
   if (dealt <= 0 && !(e.hpFloor > 0)) return dealt;
   if (H.arc) { c.interrupt(e); setState(e, 'hurt', 1.2); play(e, 'electrocute'); return dealt; }
   // sustained fire should not stun-lock: flinch at intervals
+  e.flinch = { dir: [...dir], k: H.heavy ? 1 : 0.5, seq: (e.flinch?.seq || 0) + 1 };
   if (H.heavy || (ef.flinchT || 0) <= 0) {
     ef.flinchT = ef.arch?.role === 'gunner' ? 0.7 : 1.1;
     if (ef.arch?.bulletDodge || ef.arch?.boss) { if (H.heavy || g.rand() < 0.3) react(c, e, src, { ...m, react: 'shot' }, d2, dealt); }
@@ -293,7 +295,7 @@ export function fireAt(c, a, t, o = {}) {
     }
   } else {
     const end = hit ? aimP : madd(from, d, 40), wh = hit ? null : g.world.raycast(from, d, 40);
-    g.fx(H.arc ? 'lightning' : 'tracer', { pos: from, to: wh ? wh.pos : end, dir: d });
+    g.fx(H.arc ? 'lightning' : 'tracer', { pos: from, to: wh ? wh.pos : end, dir: d, weapon: w });
     if (hit) bulletHit(c, t, base, a, { weapon: w, dir: d, point: aimP }); else if (wh) surfaceHit(c, wh, d, 5);
   }
 }
@@ -339,10 +341,10 @@ function stepLive(c, b, d, step) {
     if (r && r.t <= far) { far = r.t; who = e; hit = r; }
   }
   if (who) {
-    const H = gunOf(b.weapon), n = b.dmg * (hit.head && !who.f.hero ? G.headMul : 1);
+    const n = b.dmg * (hit.head && !who.f.hero ? G.headMul : 1);
     const src = b.src || null;
     if (who.f.inv > 0 && who.f.hero) { if (who.f.state === 'dodge') perfectDodge(c, who, src); b.miss = true; }
-    else { bulletHit(c, who, n, src, { weapon: b.weapon, head: hit.head, dir: d, point: madd(b.pos, d, far) }); b.alive = false; void H; return true; }
+    else { bulletHit(c, who, n, src, { weapon: b.weapon, head: hit.head, dir: d, point: madd(b.pos, d, far) }); b.alive = false; return true; }
   }
   if (b.near) { nearMiss(c, b.near, b); b.near = null; }
   if (wh) { surfaceHit(c, wh, d, b.dmg || 5); b.pos = wh.pos; b.alive = false; return true; }
@@ -366,7 +368,7 @@ function updateStopped(c, b, dt) {
   b.pos[1] += Math.sin(s.t * 3 + s.ph) * 0.0006;
 }
 export function dropBullet(c, b) {
-  b.frozen = false; b.stop = null; b.dropped = true; b.harmless = true; b.live = false; b.t = 0;
+  b.frozen = false; b.stop = null; b.dropped = b.falling = true; b.harmless = true; b.live = false; b.t = 0;
   b.vel = [(c.g.rand() - 0.5) * 0.3, 0, (c.g.rand() - 0.5) * 0.3];
   b.floor = c.g.world.ground(b.pos[0], b.pos[1], b.pos[2])?.y ?? b.pos[1] - 1.5;
 }

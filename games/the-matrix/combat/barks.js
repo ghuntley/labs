@@ -20,7 +20,7 @@ export function barkGroup(a) {
 
 export class Barks {
   constructor(c) { this.c = c; this.g = c.g; this.used = {}; this.reset(); }
-  reset() { this.cur = null; this.cool = 1.0; this.said = new Set(); }
+  reset() { this.used = {}; this.cur = null; this.cool = 1.0; this.said = new Set(); }
   get enabled() { return TUNE.on.barks && this.c.enc?.spec.barks !== false && !this.c.noBarks && !this.g.quick; }
 
   pick(group, trig, a) {

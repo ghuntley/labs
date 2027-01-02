@@ -123,3 +123,22 @@ test('extra heroes, remote snapshots, indexed damage and attack events', async (
   h.c.playAttack(r, evs[0]); assert.ok(r.act);
   assert.equal(JSON.parse(JSON.stringify(h.c.snapshot())).f.length, 2);
 });
+
+test('actor.invulnerable protects the player from every kind of harm', async () => {
+  const h = await setup({ fight: { foes: [{ type: 'master', at: 'near', heavies: ['grab'], heavyChance: 1 }, { type: 'heavy', at: [3, 0, 4] }, { type: 'chaser', at: [-3, 0, 4], catchKills: true }] } });
+  h.p.invulnerable = true;
+  assert.equal(h.c.damage(h.p, 50, h.c.enc.list[0]), 0);
+  h.c.explode(h.p);
+  await h.run(8);
+  assert.ok(h.of('telegraph').length > 0);
+  assert.equal(h.p.hp, 100); assert.ok(h.p.alive); assert.equal(h.of('grabbed').length, 0);
+  assert.equal(h.of('hit').filter(e => e.target === h.p).length, 0);
+});
+
+test('live duel: countering a puppet mid-swing lands a counter', async () => {
+  const h = await setup({ kit: ['melee', 'block', 'dodge', 'counter', 'sprint'], fight: ext({ arena: true, pvp: true }) });
+  h.c.noSlow = true;
+  const e = h.c.spawnFoe({ type: 'sparring', puppet: true, at: [0, 0, 1.4, Math.PI], hp: 1000, team: 'foe' }, 0); e.hpFloor = 1;
+  e.anim('cross'); await h.tap('counter', 0.6);
+  assert.equal(h.of('counter').length, 1); assert.ok(e.hp < 1000);
+});

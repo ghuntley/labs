@@ -8,7 +8,7 @@ const C = TUNE.cam;
 
 export class CombatCam {
   constructor(c) { this.c = c; this.g = c.g; this.fn = (cam, a, rdt) => this.assist(cam, a, rdt); this.reset(); }
-  reset() { this.base = null; this.wrote = null; this.kick = 0; this.rec = 0; this.recV = 0; this.idle = 9; this.cineT = -99; this.ins = null; this.shift = [0, 0]; this.w = 0; this.aimW = 0; this.side = 1; }
+  reset() { this.base = null; this.wrote = null; this.kick = 0; this.rec = 0; this.recV = 0; this.idle = 9; this.cineT = -99; this.ins = null; this.shift = [0, 0]; this.w = 0; this.n = 0; this.flick = 0; this.aimW = 0; this.side = 1; }
 
   attach() { const cam = this.g.cam; if (!cam.assist) cam.assist = this.fn; }
   detach() {
@@ -77,7 +77,7 @@ export class CombatCam {
     if (this.aimW > 0.01) {
       dist_ = lerp(dist_, C.aimDistM, this.aimW); sh = lerp(sh, C.aimShoulderM, this.aimW); h = lerp(h, C.aimHeightM, this.aimW); fov = lerp(fov, C.aimFovDeg, this.aimW); k = C.aimK;
       // stick friction and gentle pull
-      if (f.aiming && TUNE.on.aimAssist && (inp.device === 'pad' || inp.device === 'touch')) {
+      if (f.aiming && TUNE.on.aimAssist && (inp.assist ?? (inp.device === 'pad' || inp.device === 'touch'))) {
         const v = c.viewRay(a), t = assistTarget(c, a, v.o, v.d, TUNE.gun.padAssistRad);
         if (t) {
           const s = 1 - TUNE.gun.assistSlowMul; cam.yaw += inp.lookX * s; cam.pitch += inp.lookY * s;
@@ -142,7 +142,7 @@ export class CombatCam {
     const g = this.g, cam = g.cam;
     if (subj && !this.canInsert(true)) return false;
     this.cineT = g.realTime;
-    const saved = { yaw: cam.yaw, pitch: cam.pitch, ...(this.base || { dist: cam.dist, shoulder: cam.shoulder, height: cam.height, baseFov: cam.baseFov }) };
+    const saved = { yaw: cam.yaw, pitch: cam.pitch, opts: cam.followOpts ? { ...cam.followOpts } : { ...(this.base ? { dist: this.base.dist, shoulder: this.base.shoulder, height: this.base.height, fov: this.base.baseFov } : {}) } };
     const base = o.abs ? 0 : subj.yaw; let t = 0, ctr = null;
     const ins = this.ins = { saved, t: 0, dur: o.dur };
     ins.fn = (cm, dt, rdt) => {
@@ -167,7 +167,7 @@ export class CombatCam {
   endInsert(now) {
     const i = this.ins; if (!i) return; this.ins = null; const cam = this.g.cam;
     if (cam.custom !== i.fn) return;
-    const s = i.saved; cam.follow({ yaw: s.yaw, pitch: s.pitch, dist: s.dist, shoulder: s.shoulder, height: s.height, fov: s.baseFov, blend: now ? 0 : C.returnBlendSec });
+    const s = i.saved; cam.follow({ ...s.opts, yaw: s.yaw, pitch: s.pitch, blend: now ? 0 : C.returnBlendSec });
     this.base = this.wrote = null; this.g.event('cineCam', { on: false });
   }
 }

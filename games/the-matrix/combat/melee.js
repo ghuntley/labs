@@ -43,7 +43,9 @@ export function startMove(c, a, id, o = {}) {
   const g = c.g, f = a.f, m = o.def || moveDef(id), info = clipInfo(g, m.clip);
   const hero = !!f.hero;
   let contact = o.contact ?? (hero ? (m.contact ?? (m.heavy ? M.heavyContactSec : m.tier === 'medium' ? M.lightContactSec * 1.35 : M.lightContactSec)) : info.hits[0]);
-  const tgt = o.target || null, reach = m.reach || M.reachM;
+  const meta = info.meta, tgt = o.target || null;
+  // honour spacing authored by the animation library when present
+  const reach = meta.pair?.dist || (meta.reach > 0.3 ? clamp(meta.reach + 0.22, 0.7, 1.6) : m.reach || M.reachM);
   let travel = 0;
   if (tgt && hero && !o.still) {
     const gap = dist2(a.pos, tgt.pos) - reach;
@@ -59,7 +61,8 @@ export function startMove(c, a, id, o = {}) {
   const hits = info.hits.map(h => contact + (h - info.hits[0]) / speed);
   const last = hits[hits.length - 1], tail = (info.dur - info.hits[info.hits.length - 1]) / speed;
   const end = o.end ?? last + Math.max(0.12, tail * (hero ? M.recoverFrac : 1)) + (o.recover || 0);
-  const cancel = last + Math.min(tail * 0.6, m.heavy ? M.cancelAfterSec * 1.8 : M.cancelAfterSec);
+  let cancel = last + Math.min(tail * 0.6, m.heavy ? M.cancelAfterSec * 1.8 : M.cancelAfterSec);
+  if (hero && meta.cancel > info.hits[info.hits.length - 1]) cancel = clamp(last + (meta.cancel - info.hits[info.hits.length - 1]) / speed, last + 0.06, last + 0.3);
   f.mv = { id, m, t: 0, hits, hi: 0, target: tgt, end, cancel, reach, from: [...a.pos], power: o.power || 1, o, landed: false, speed, clipFrom: from, air: o.air ?? m.air ?? 0, y0: a.pos[1], travelDur: contact };
   if (tgt) { f.target = tgt; if (!o.noFace) a.yaw = yawTo(a.pos, tgt.pos); }
   setState(a, 'attack', end);
@@ -123,7 +126,7 @@ export function updateMove(c, a, dt) {
 }
 
 function inReach(a, e, mv, m) {
-  const d = dist2(a.pos, e.pos), r = (m.reach || mv.reach) + M.hitSlackM + (e.radius - 0.3);
+  const d = dist2(a.pos, e.pos), r = Math.max(m.reach || 0, mv.reach) + M.hitSlackM + (e.radius - 0.3);
   if (d > r || Math.abs(e.pos[1] - a.pos[1]) > 2.2) return false;
   return d < 0.7 || Math.abs(wrap(yawTo(a.pos, e.pos) - a.yaw)) < (m.arc || M.hitArcRad);
 }
@@ -145,6 +148,15 @@ function heroContact(c, a, mv, m, lastHit) {
 }
 
 // ---------------------------------------------------------------- resolving a hero strike on a foe
+// In a live duel the rival is a puppet. Reading its replayed animation lets counters and perfect dodges work.
+export function puppetThreat(c, h) {
+  for (const e of c.foes(h)) {
+    const act = e.act; if (!e.f?.puppet || !act || !act.hits?.length || act.t > act.hits[act.hits.length - 1] + 0.1) continue;
+    if (dist2(e.pos, h.pos) < 3.2) return e;
+  }
+  return null;
+}
+
 export function strike(c, a, e, m, mv = {}) {
   const g = c.g, ef = e.f, f = a.f;
   if (!live(e)) return false;
@@ -164,10 +176,10 @@ export function strike(c, a, e, m, mv = {}) {
   if (ef.hero) return hitHero(c, a, e, { ...m, mul: 1 }, dmg);
   if (riposte) f.riposte = 0;
   if (ef.state === 'broken') dmg *= 1.4;
-  if (!c.can(a, 'onehand') && !m.finisher) { const A = ef.arch; if (A?.boss) dmg *= M.bossTakenMul; else if (A && (A.role === 'agent' || A.role === 'duelist' || A.noLaunch)) dmg *= M.toughTakenMul; }
+  if (!c.can(a, 'onehand') && !m.finisher && !ef.puppet) { const A = ef.arch; if (A?.boss) dmg *= M.bossTakenMul; else if (A && (A.role === 'agent' || A.role === 'duelist' || A.noLaunch)) dmg *= M.toughTakenMul; }
   const wasAir = ef.state === 'air';
   const dealt = c.damage(e, dmg, a, { kind: 'melee', move: mv.id || m.clip, tier: m.tier, dir, quiet: true });
-  if (dealt <= 0 && !(e.hpFloor > 0) ) { if (e.invulnerable || ef.inv > 0) { c.sfx('block', e); return false; } }
+  if (dealt <= 0 && e.alive && (e.invulnerable || ef.inv > 0)) { c.sfx('block', e); return false; }
   c.addCombo(a, m);
   const killed = !e.alive;
   impact(c, a, e, m, dir, killed);
@@ -204,7 +216,6 @@ export function impact(c, a, e, m, dir, killed) {
   if (involvesHero) {
     const s = SHAKE[tier]; c.shake(a === g.player ? a : e, (typeof s === 'number' ? s : F[s]) + (killed ? 0.1 : 0));
     if (big) c.camKick(F.fovKickDeg);
-    c.rumble(big ? 0.7 : 0.3, big ? 140 : 50);
   }
   c.flash(e, big ? 1 : 0.6);
 }
@@ -398,6 +409,7 @@ export function hitHero(c, src, h, m, dmg) {
     }
   }
   if (f.mercy > 0 && !m.heavy) return false;
+  if (h.invulnerable) return false;
   if (m.grab && !src.f.hero) { startGrab(c, src, h); return true; }
   const dealt = c.damage(h, dmg, src, { kind: 'melee', move: m.clip, tier: m.tier, dir, quiet: true });
   if (dealt <= 0 && h.alive && !(h.hpFloor > 0)) return false;
@@ -439,6 +451,13 @@ export function tryCounter(c, h) {
     doCounter(c, h, ok.slice(0, D.multiCounter), perfect); return true;
   }
   if (list.length) { c.callout('Dodge that one', 'warn'); }
+  const rv = puppetThreat(c, h);
+  if (rv && !(f.pvpCool > c.g.time)) {
+    f.pvpCool = c.g.time + 1.2; c.interrupt(h); f.counterT = 9; f.ctrN = ((f.ctrN || 0) + 1) % 3;
+    c.g.event('counter', { actor: h, target: rv, n: 1 }); c.sfx('parry', h); c.callout('Counter', 'good');
+    startMove(c, h, ['counter_a', 'counter_b', 'counter_c'][f.ctrN], { target: rv, maxTravel: 0.2, force: true, def: { ...MOVES.counter_a, clip: ['counter_a', 'counter_b', 'counter_c'][f.ctrN], dmg: D.counterDmg * 0.7 } });
+    return true;
+  }
   // armed enemy close by and aiming: counter disarms
   const gunner = c.foes(h).find(e => targetable(e) && !e.f.puppet && !e.f.hero && isGun(e.weapon) && !e.f.arch?.bulletDodge && !e.f.arch?.relentless && !e.f.arch?.noLaunch && dist2(e.pos, h.pos) < M.disarmRangeM);
   if (gunner && c.can(h, 'melee')) { startDisarm(c, h, gunner); return true; }
@@ -559,7 +578,7 @@ export function startDisarm(c, h, e) {
 }
 
 export function canFinish(c, h, e) {
-  if (!c.can(h, 'finisher') || !targetable(e) || e.f.puppet || e.f.hero || e.hpFloor > 0 || e.invulnerable || e.f.arch?.relentless || e.f.def?.noFinish) return false;
+  if (!c.can(h, 'finisher') || !targetable(e) || e.f.puppet || e.f.hero || (e.hpFloor > 0 && !c.enc?.spec.arena) || e.invulnerable || e.f.arch?.relentless || e.f.def?.noFinish) return false;
   if (e.f.state === 'held' || e.f.state === 'air' || dist2(h.pos, e.pos) > M.finisherRangeM) return false;
   const frac = e.hp / e.maxHp, A = e.f.arch || {};
   if (A.boss || e.f.def?.boss) return frac < M.bossFinishFrac;
@@ -583,6 +602,7 @@ export function startFinisher(c, h, e, id) {
       mv.held = null; releaseHeld(c, e);
       const big = { ...m, tier: 'heavy', react: i % 2 || id === 'finisher_b' ? 'spin' : 'down', knock: 9 };
       c.damage(e, e.hp * 4 + 100, h, { kind: 'finisher', move: id, dir, quiet: true, execute: true });
+      if (e.alive && c.enc?.spec.arena) c.kill(e, h, { kind: 'finisher' });
       c.addCombo(h, big); impact(c, h, e, big, dir, true);
       if (!e.alive) deathReact(c, e, h, big, dir); else react(c, e, h, { ...big, breaks: true }, dir);
       c.addFocus(TUNE.focus.perFinisher, h);
@@ -659,7 +679,7 @@ export function endGrab(c, h, escaped, punished) {
     c.damage(src, 10, h, { kind: 'melee', move: 'shove', quiet: true });
     if (live(src)) { setState(src, 'hurt', 1.1); src.f.open = 1.4; play(src, 'stagger'); src.f.kv = [-dir[0] * 6, 0, -dir[2] * 6]; }
     c.sfx('punch_heavy', src);
-  } else if (punished) {
+  } else if (punished && !h.invulnerable) {
     play(src, 'charge_punch', { from: 0.4 });
     const m = { ...MOVES.charge_punch };
     c.damage(h, (src.f.dmg || 8) * 1.5, src, { kind: 'melee', move: 'charge_punch', dir, quiet: true });

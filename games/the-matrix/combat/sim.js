@@ -34,7 +34,7 @@ class Combat {
     if (this.g.cam) this.camera?.reset();
     this.barks?.reset(); this.dir?.reset();
     Object.assign(this, { fighters: [], bullets: [], pickups: [], enc: null, focus: TUNE.focus.startFrac, focusing: false, combo: 0, cool: 0, coyote: 0, buffer: 0, hud: null, waves: 0,
-      slowmo: null, ownScale: null, focusRest: 0, hitMark: null, callouts: [], counts: {}, alarmAt: null, thr: {}, pathBudget: 2, pressure: 1, staged: null, corpses: [], propHp: new Map(), outbox: [], roster: [], botS: {}, seq: 0, lastHurt: null, intensityT: 0, beatT: 0 });
+      slowmo: null, ownScale: null, focusRest: 0, hitMark: null, callouts: [], counts: {}, alarmAt: null, thr: {}, pathBudget: 2, pressure: 1, staged: null, corpses: [], propHp: new Map(), outbox: [], roster: [], botS: {}, seq: 0, swapPad: false, respawning: null, hbT: 0, lockT: 0, prT: 0, prCache: null, nBlocked: 0, nHurt: 0, _soft: null, _softN: -1, lastHurt: null, intensityT: 0, beatT: 0 });
     for (const k of COUNTED) this.counts[k] = 0;
   }
 
@@ -75,7 +75,9 @@ class Combat {
     w = w || 'fists'; const W = WEAPONS[w] || WEAPONS.fists; if (!WEAPONS[w]) { this.g.warn(`unknown weapon ${w}`); w = 'fists'; }
     a.f ||= makeFighter();
     const f = a.f;
-    if (f.hero && isGun(a.weapon) && a.weapon !== w) this.stash(a);
+    const prev = f.held || a.weapon;   // g.arm writes a.weapon before calling here
+    if (f.hero && isGun(prev) && prev !== w) this.stash(a, prev);
+    f.held = w;
     a.weapon = w; f.reload = 0; f.autoReload = 0; f.bloom = 0; f.spin = 0; f.holstered = false; f.mag = undefined;
     f.ammo = W.mag || 0; f.reserve = ammo ?? (W.mag || 0) * TUNE.gun.reserveMags;
     if (f.hero && W.kind === 'gun') { f.slots ||= []; if (!f.slots.find(s => s.weapon === w)) { f.slots.push({ weapon: w, ammo: f.ammo, reserve: f.reserve }); if (f.slots.length > TUNE.gun.maxSlots) f.slots.shift(); } }
@@ -85,7 +87,7 @@ class Combat {
     if (f.arch && !f.hero && W.kind === 'gun') f.stance = idleClip(w);
     this.g.event('arm', { actor: a, weapon: w });
   }
-  stash(a) { const s = a.f.slots?.find(s => s.weapon === a.weapon); if (s) { s.ammo = a.f.ammo; s.reserve = a.f.reserve; } }
+  stash(a, w = a.weapon) { const s = a.f?.slots?.find(s => s.weapon === w); if (s) { s.ammo = a.f.ammo; s.reserve = a.f.reserve; } }
   slotFor(a, w) { const base = w.replace('dual_', ''); return a.f.slots?.find(s => s.weapon === w) || a.f.slots?.find(s => s.weapon.replace('dual_', '') === base) || null; }
   // Add a weapon to a hero's inventory.
   give(a, w, ammo, o = {}) {
@@ -94,7 +96,7 @@ class Combat {
     if (s) { if (a.weapon === w) a.f.reserve += total; else s.reserve += total; if (o.equip) this.equip(a, w); return; }
     const mag = Math.min(W.mag, total);
     if (o.equip !== false) { const prev = a.weapon; this.arm(a, w, total - mag); a.f.ammo = mag; if (o.replace && isGun(prev)) a.f.slots = a.f.slots.filter(s => s.weapon !== prev); play(a, 'draw', { upper: true }); }
-    else { a.f.slots.push({ weapon: w, ammo: mag, reserve: total - mag }); if (a.f.slots.length > TUNE.gun.maxSlots) a.f.slots.splice(a.f.slots[0].weapon === a.weapon ? 1 : 0, 1); if (a === this.g.player && this.enc) this.hintOnce('swap', `Swap weapons with ${this.key('swap')}.`); }
+    else { a.f.slots.push({ weapon: w, ammo: mag, reserve: total - mag }); if (a.f.slots.length > TUNE.gun.maxSlots) a.f.slots.splice(a.f.slots[0].weapon === a.weapon ? 1 : 0, 1); if (a === this.g.player && this.enc) this.hintOnce('swap', 'Press {swap} to change weapons.'); }
   }
   equip(a, w) {
     this.stash(a); const s = a.f.slots.find(s => s.weapon === w);
@@ -184,7 +186,7 @@ class Combat {
   engaged(a) { if (this.enc) return !this.enc.spec.calm; return this.fighters.some(f => live(f) && f.team !== a.team && f.team !== 'neutral' && !f.f?.passive && dist2(f.pos, a.pos) < 15); }
   isDuel(a) {
     const s = this.enc?.spec; if (s?.duel !== undefined) return !!s.duel;
-    const L = this.foes(a); if (L.length !== 1) return false; const r = L[0].f?.arch?.role; return r === 'duelist' || r === 'boss' || r === 'agent' || !!L[0].f?.hero || !!L[0].f?.def?.boss;
+    const L = this.foes(a); if (L.length !== 1) return false; const r = L[0].f?.arch?.role; return r === 'duelist' || r === 'boss' || r === 'agent' || !!L[0].f?.hero || !!L[0].f?.puppet || !!L[0].f?.def?.boss;
   }
   nonlethal(e) { return !!(this.enc?.spec.nonlethal ?? (e?.f?.def?.nonlethal ?? e?.f?.arch?.nonlethal)); }
   onScreen(a) {
@@ -219,7 +221,6 @@ class Combat {
   screenFlash(v) { if (TUNE.opts.flashMul > 0) this.g.flash(v * TUNE.opts.flashMul); }
   camKick(d) { this.camera.addKick(d); }
   recoil(r) { this.camera.addRecoil(r); }
-  rumble(s, ms) { if (TUNE.opts.rumbleMul > 0 && this.g.keepEvents) this.g.event('rumble', { s: s * TUNE.opts.rumbleMul, ms }); }
   flash(e, k = 1) { if (!TUNE.on.hitFlash || !e.f || TUNE.opts.flashMul <= 0) return; e.f.flash = TUNE.feel.flashSec; e.effect('flash', TUNE.feel.flashAmt * k * TUNE.opts.flashMul); }
   cine(a, e, o) { return this.camera.insert(a, e, o); }
   cineOrbit(a, o) { return this.camera.orbit(a, o); }
@@ -228,9 +229,9 @@ class Combat {
   bark(a, trig, force) { return this.barks.say(a, trig, force); }
   say(id, a) { return this.barks.play(id, a ? this.g.actor(a) : null, true); }
   key(action) { return KEYS[this.g.input.device]?.[action] || KEYS.keys[action] || action; }
-  hintOnce(id, text, dur = 5) { if (!TUNE.on.hints || !TUNE.opts.hints || this.taught.has(id) || this.enc?.spec.hints === false || this.g.auto) return; this.taught.add(id); this.g.hint(text, dur); }
+  hintOnce(id, text, dur = 5) { if (!TUNE.on.hints || !TUNE.opts.hints || this.g.opts.hints === false || this.taught.has(id) || this.enc?.spec.hints === false || this.g.auto) return; this.taught.add(id); this.g.hint(text, dur); }
   alarm(pos) { this.alarmAt = pos; }
-  noteBlocked(a, e) { if (a !== this.g.player) return; this.nBlocked = (this.nBlocked || 0) + 1; if (this.nBlocked >= TUNE.flow.hintAfterFails) this.hintOnce('guard', `Break a guard with heavy strikes (${this.key('heavy')}) or counter their attack.`); }
+  noteBlocked(a, e) { if (a !== this.g.player) return; this.nBlocked = (this.nBlocked || 0) + 1; if (this.nBlocked >= TUNE.flow.hintAfterFails) this.hintOnce('guard', 'Break a guard with heavy strikes ({heavy}) or counter their attack.'); }
 
   addCombo(a, m) {
     const f = a.f; if (!f?.hero) return;
@@ -291,13 +292,13 @@ class Combat {
       if (o.kind !== 'chip' && (dealt > 0 || pinned)) {
         this.dropCombo(t); g.post.damage = Math.min(1, TUNE.feel.hurtGrade * (0.5 + dealt / 15)) * TUNE.opts.flashMul; g.postTarget.damage = 0;
         this.lastHurt = { from: src?.pos ? [...src.pos] : null, t: 0, dmg: dealt };
-        this.shake(t, TUNE.feel.shakeHurt * clamp(dealt / 10, 0.4, 1.3)); this.rumble(0.6, 120);
+        this.shake(t, TUNE.feel.shakeHurt * clamp(dealt / 10, 0.4, 1.3));
         if (this.enc) this.enc.taken = (this.enc.taken || 0) + dealt;
         if (o.kind === 'bullet' || !quiet) { this.sfx('impact_flesh', t, { vol: 0.7 }); if (f && !f.mv && f.state === 'idle' && this.throttle('flinch', 0.5)) play(t, 'hit_shot', { upper: true }); }
         if (this.throttle('hurtv', 0.8)) this.sfx('hurt', t, { vol: 0.7 });
         if (t.hp < t.maxHp * 0.3 && t.hp > 0) this.bark(t, 'hurt');
         this.nHurt = (this.nHurt || 0) + 1;
-        if (this.nHurt >= 4 && o.kind === 'melee') this.hintOnce('counter', `Press ${this.key('counter')} when an enemy winds up to counter. Red markers must be dodged (${this.key('dodge')}).`);
+        if (this.nHurt >= 4 && o.kind === 'melee') this.hintOnce('counter', 'Press {counter} under a chevron to counter. Dodge ({dodge}) the spiked red marker.');
       }
     } else if (src === g.player && src) { g.stats.hits++; g.score(10); this.count('hits'); if (this.enc) this.enc.dealt = (this.enc.dealt || 0) + dealt; }
     if (!quiet && t !== g.player && o.kind !== 'bullet') { g.fx('hit', { pos: o.point || t.chest }); this.sfx('punch', t); }
@@ -332,8 +333,8 @@ class Combat {
       const spec = this.enc?.spec;
       if (spec?.noFail) { spec.onDown?.(g, this.enc, src); return; }
       if (this.canCheckpoint()) { this.respawnAtCheckpoint(src); return; }
-      const k = this.beatKey(); this.fails[k] = (this.fails[k] || 0) + 1;
       g.fail(spec?.failText || this.failText(src, o));
+      if (!t.alive) { const k = this.beatKey(); this.fails[k] = (this.fails[k] || 0) + 1; }
       return;
     }
     if (f?.hero) return;
@@ -368,12 +369,13 @@ class Combat {
   heal(n = 1e9, who) { const p = who ? this.g.actor(who) : this.g.player; if (p && p.alive) p.hp = Math.min(p.maxHp, p.hp + n); return p?.hp || 0; }
   revive(a, frac = 1) {
     a = this.g.actor(a || 'player'); if (!a) return null;
-    const f = a.f; a.alive = true; a.hp = Math.max(1, a.maxHp * clamp(frac, 0, 1)); a.visible = true; a.ragdoll = null;
+    const f = a.f, was = !a.alive || f?.dead; if (f && !was) this.interrupt(a);
+    a.alive = true; a.hp = Math.max(1, a.maxHp * clamp(frac, 0, 1)); a.visible = true; a.ragdoll = null;
     this.corpses = this.corpses.filter(x => x !== a);
     if (f) {
       Object.assign(f, { dead: false, settled: false, kv: [0, 0, 0], inv: f.puppet ? 0 : 1.5, tele: null, mv: null, stop: 0, floored: false, yielded: false, thud: 0, queue: null });
       setState(a, 'idle');
-      if (!f.puppet) { a.stopAnim(); if (f.hero) { play(a, 'get_up', { dur: 0.8 }); setState(a, 'recover', 0.6); } else { a.base = f.stance || 'fight_idle'; f.t = 1; } }
+      if (!f.puppet) { a.stopAnim(); if (f.hero) { f.hurtT = 9; if (was) { play(a, 'get_up', { dur: 0.8 }); setState(a, 'recover', 0.5); } else f.inv = 0; } else { a.base = f.stance || 'fight_idle'; f.t = 1; } }
       if (!this.fighters.includes(a) && (this.enc || !f.main)) this.fighters.push(a);
     } else a.stopAnim();
     this.g.event('revive', { actor: a });
@@ -405,7 +407,7 @@ class Combat {
       if (!live(e) || !e.f) continue; const d = dist(e.chest, c); if (d > R) continue;
       const k = 1 - d / R * 0.7, dir = dirTo(c, e.pos), m = { tier: 'heavy', react: 'down', knock: 10 * k, dmg: dmg * k, breaks: true };
       this.damage(e, dmg * k * (e.f.hero ? 0.35 : 1), o.src || null, { kind: 'explosion', dir, quiet: true });
-      if (e.f.puppet) continue;
+      if (e.f.puppet || (e.alive && e.invulnerable)) continue;
       if (!e.alive) ML.deathReact(this, e, null, m, dir); else if (e.f.hero) ML.hurtHero(this, e, o.src, m, dir); else ML.react(this, e, o.src, m, dir);
     }
     this.blastProps(c, R, dmg);
@@ -466,7 +468,7 @@ class Combat {
     a.ctrl = (act, dt) => this.controlFoe(act, dt);
     if (!this.fighters.includes(a)) this.fighters.push(a);
     if (d.boss) g.ui.boss = { name: d.name || a.name, actor: a, phase: 0, phases: f.phases ? f.phases.map(p => typeof p === 'number' ? p : p.at) : [] };
-    if (this.enc && !this.spawning && (this.enc.spec.external || d.join) && this.enc.list && !this.enc.list.includes(a)) this.enc.list.push(a);
+    if (this.enc && !this.spawning && (this.enc.spec.external || d.join) && this.enc.list && !this.enc.list.includes(a)) { if (this.enc.spec.external && this.enc.list.every(x => x.removed)) this.enc.list = []; this.enc.list.push(a); }
     if (d.enter === 'morph') { g.fx('agent_morph', { actor: a, pos: [...a.pos] }); this.sfx('morph', a); }
     else if (d.enter === 'code' || d.enter === 'jack_in') { g.fx('jack_in', { actor: a, pos: [...a.pos] }); this.sfx('jack_in', a, { vol: 0.5 }); }
     g.event('foeSpawn', { actor: a });
@@ -495,7 +497,7 @@ class Combat {
     if (!p.f?.hero) this.possess(p, spec);
     if (spec.hp) { p.hp = p.maxHp = spec.hp; }
     if (spec.playerFloor !== undefined) p.hpFloor = spec.playerFloor * p.maxHp;
-    if (spec.weapon) { if (spec.keepArms !== true) p.f.slots = []; p.weapon = 'fists'; this.arm(p, spec.weapon, spec.infiniteAmmo ? Infinity : spec.ammo); }
+    if (spec.weapon) { if (spec.keepArms !== true) p.f.slots = []; else this.stash(p); p.weapon = p.f.held = 'fists'; this.arm(p, spec.weapon, spec.infiniteAmmo ? Infinity : spec.ammo); }
     else if (spec.infiniteAmmo) p.f.reserve = Infinity;
     if (spec.weapons) for (const w of spec.weapons) this.give(p, w, undefined, { equip: !isGun(p.weapon) });
     if (spec.focus !== undefined) this.focus = spec.focus;
@@ -648,7 +650,7 @@ class Combat {
   fireBullet(from, to, o = {}) {
     from = from.pos && !Array.isArray(from) ? from.pos : Array.isArray(from) ? from : this.g.where(from).pos;
     to = Array.isArray(to) ? to : this.g.where(to).pos;
-    const b = { pos: [from[0], from[1], from[2]], vel: madd([0, 0, 0], norm(sub(to, from)), o.speed || 60), from: [from[0], from[1], from[2]], t: 0, alive: true, hostile: o.hostile ?? true, ...o };
+    const b = { id: ++this.seq, pos: [from[0], from[1], from[2]], vel: madd([0, 0, 0], norm(sub(to, from)), o.speed || 60), from: [from[0], from[1], from[2]], t: 0, alive: true, hostile: o.hostile ?? true, ...o };
     if (o.dmg && !o.harmless && b.live === undefined) { b.live = true; b.team ??= b.hostile ? 'foe' : 'hero'; }
     this.bullets.push(b); this.g.event('bullet', { b }); return b;
   }
@@ -712,6 +714,10 @@ class Combat {
       hit: this.hitMark, hurt: this.lastHurt, callouts: this.callouts, wave: this.enc ? this.enc.wave : 0, waves: this.enc ? this.enc.waves.length : 0,
       threats: [], prompts: this.prompts(p, armed), touch: this.touchSet(armed),
     });
+    h.reticle = armed && g.cam.mode === 'follow' && !['attack', 'down', 'grabbed'].includes(f.state);
+    const top = h.prompts.find(q => q.action === 'interact' || q.p !== undefined) || (this.enc && this.enc.t < 40 ? h.prompts.find(q => q.kind === 'finisher' || q.kind === 'absorb' || q.kind === 'stop' || q.action === 'swap') : null);
+    const dev = g.input.device, key = !top ? '' : top.action === 'interact' && dev === 'touch' ? 'swap' : top.action;
+    h.hint = top && !(dev === 'touch' && !h.touch.includes(key)) ? `{${key}} ${top.label}` : '';
     for (const e of this.fighters) { const t = e.f?.tele; if (t && t.target === p && live(e)) h.threats.push({ actor: e, kind: t.kind, p: clamp(1 - t.left / t.dur, 0, 1), offscreen: !this.onScreen(e), angle: wrap(yawTo(p.pos, e.pos) - g.cam.yaw) }); }
     return h;
   }
@@ -733,11 +739,13 @@ class Combat {
     return out;
   }
   touchSet(armed) {
-    const g = this.g, L = ['attack'];
-    if (g.can('melee')) L.push('heavy'); if (g.can('counter')) L.push('counter'); if (g.can('dodge')) L.push('dodge');
-    if (g.can('focus')) L.push('focus'); if (g.can('finisher') || g.can('stopbullets') || g.can('absorb')) L.push('special');
-    if (!this.enc || armed || g.can('fly')) L.push('jump'); if (g.player?.f?.slots?.length && g.can('guns')) L.push('swap');
-    return L;
+    // Kept stable while a layout is in use: rebuilding touch buttons drops held presses.
+    const g = this.g, L = ['attack'], touch = g.input.device === 'touch', p = g.player;
+    if (p?.mode === 'fly' && g.can('fly')) return ['jump', 'dodge', 'attack', 'special'];
+    if (armed) { L.push('dodge'); if (g.can('melee')) L.push('heavy'); L.push('reload'); if (g.can('focus') && g.input.device !== 'pad') L.push('focus'); if (g.can('counter')) L.push('counter'); }
+    else { if (g.can('melee')) L.push('heavy'); if (g.can('dodge')) L.push('dodge'); if (g.can('counter')) L.push('counter'); if (g.can('focus')) L.push('focus'); if (g.can('finisher') || g.can('stopbullets') || g.can('absorb')) L.push('special'); }
+    if (touch) { if (g.can('guns') && (p?.f?.slots?.length || this.pickups.length)) this.swapPad = true; L.push('jump'); if (this.swapPad && g.can('guns')) L.push('swap'); }
+    return L.filter(k => k !== 'dodge' || g.can('dodge'));
   }
 }
 Object.assign(Combat.prototype, time, powers, net);
@@ -746,5 +754,5 @@ const impactFor = pr => ({ wood: 'impact_wood', metal: 'impact_metal', glass: 'i
 const KEYS = {
   keys: { attack: 'LMB', heavy: 'K', counter: 'F', dodge: 'C', focus: 'Q', special: 'R', interact: 'E', reload: 'X', swap: 'G', jump: 'Space', lock: 'T', aim: 'RMB', sprint: 'Shift', crouch: 'Z' },
   pad: { attack: 'X', heavy: 'RB', counter: 'LB', dodge: 'B', focus: 'RT', special: 'D-Up', interact: 'Y', reload: 'D-Down', swap: 'D-Right', jump: 'A', lock: 'R3', aim: 'LT', sprint: 'L3', crouch: 'D-Left' },
-  touch: { attack: 'Strike', heavy: 'Heavy', counter: 'Counter', dodge: 'Dodge', focus: 'Focus', special: 'Special', interact: 'Use', reload: 'Reload', swap: 'Swap', jump: 'Jump', lock: 'Lock', aim: 'Aim', sprint: 'Sprint', crouch: 'Slide' },
+  touch: { attack: 'Hit', heavy: 'Heavy', counter: 'Parry', dodge: 'Dodge', focus: 'Focus', special: 'Power', interact: 'Use', reload: 'Reload', swap: 'Swap', jump: 'Jump', lock: 'Lock', aim: 'Aim', sprint: 'Run', crouch: 'Duck' },
 };

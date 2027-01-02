@@ -127,7 +127,7 @@ export function updateFoe(c, a, dt) {
     if (f.mv || f.tele || f.token) c.interrupt(a);
     if (!f.passive || g.cine) halt(a, dt); else a.speed = 0;
     if (a.mode === 'ground' && !g.cine) fall(g, a, dt);
-    return !(a.faceTarget !== null && a.faceTarget !== undefined) || false;
+    return a.faceTarget === null || a.faceTarget === undefined;
   }
   if (a.mode === 'fixed' && !f.def.turret) return true;
   f.st += dt; f.t -= dt; f.age = (f.age || 0) + dt;
@@ -247,7 +247,7 @@ function chooseTarget(c, a) {
   let best = null, bs = Infinity;
   for (const e of list) {
     let s = dist2(a.pos, e.pos);
-    if (e.f?.hero) s -= f.arch.boss || f.arch.role === 'chaser' ? 100 : 6; else s += (1 - AI.allyAggroFrac) * 8 * ((a.uid % 4) ? 1 : -0.6);
+    if (e.f?.hero) s -= f.arch.boss || f.arch.role === 'chaser' ? 100 : 6; else s += (1 - AI.allyAggroFrac) * 8 * ((f.index % 4) ? 1 : -0.6);
     if (e === f.target) s -= 2.5;
     if (s < bs) { bs = s; best = e; }
   }
@@ -284,7 +284,6 @@ function chooseAttack(c, a, t, d) {
 
 export function beginAttack(c, a, t, id, o = {}) {
   const g = c.g, f = a.f, A = f.arch, P = phaseDef(a), m = foeMove(id);
-  const d = dist2(a.pos, t.pos);
   let wind = (m.heavy ? AI.windupHeavySec : AI.windupLightSec) * A.windup * (P?.windupMul || 1) * (t.f?.hero ? c.diff.windupMul : 0.7) * (f.def.windupMul || 1);
   if (o.chained) wind *= 0.62;
   if (t.f?.hero) wind = Math.max(wind, o.chained ? 0.26 : 0.36);
@@ -301,7 +300,6 @@ export function beginAttack(c, a, t, id, o = {}) {
   if (t === g.player) { c.sfx(m.unblockable ? 'riser' : 'cloth', a, { vol: m.unblockable ? 0.5 : 0.6, rate: m.unblockable ? 1.6 : 1 }); if (m.heavy) c.sfx('grunt', a, { vol: 0.7 }); }
   g.event('telegraph', { actor: a, target: t, kind: f.tele.kind, dur: wind, move: id });
   if (m.heavy && g.rand() < 0.3) c.bark(a, 'attack');
-  void d;
 }
 
 function updateWindup(c, a, dt) {
@@ -641,7 +639,7 @@ export function checkPhase(c, a) {
   play(a, custom.clip || (a.cast === 'morpheus' ? 'come_on' : f.phase > 1 ? 'power_up' : 'wipe_blood'), { dur: 1.3 });
   g.fx('shockwave', { pos: [...a.pos], scale: 0.8 }); c.sfx('boom_low', a, { vol: 0.8 }); g.shake(0.35);
   for (const h of c.foes(a)) if (h.f?.hero && dist2(h.pos, a.pos) < 3.5) { const d = dirTo(a.pos, h.pos); c.interrupt(h); h.f.kv = [d[0] * 9, 0, d[2] * 9]; }
-  if (P?.costume && a.cast === 'smith' && f.def.costumeShift !== false && a.costume === 'suit') { a.wear(P.costume); a.effect('blood', 0.4); }
+  if (P?.costume && a.cast === 'smith' && f.def.costumeShift !== false) { a.glasses = false; a.effect('blood', 0.4); }
   a.emote(a.cast === 'morpheus' ? 'focus' : 'rage', 0.8);
   c.bark(a, 'phase', true);
   g.event('phase', { actor: a, phase: f.phase, name: custom.name || P?.name || '' });
@@ -655,7 +653,7 @@ function followLeader(c, a, dt) {
   a.lookAt = null;
   const d = dist2(a.pos, L.pos);
   if (d > 30) { a.place(clearSpot(c.g, L.at(1.2, 0, -1.5))); return; }
-  if (d > AI.allyFollowM) { a.base = isGun(a.weapon) ? idleClip(a.weapon) : 'idle'; steer(c, a, L.at((a.uid % 2 ? 1.5 : -1.5), 0, -1.5), d > 8 ? 6.5 : Math.max(2, L.speed), dt, { within: 1 }); }
+  if (d > AI.allyFollowM) { a.base = isGun(a.weapon) ? idleClip(a.weapon) : 'idle'; steer(c, a, L.at((f.index % 2 ? 1.5 : -1.5), 0, -1.5), d > 8 ? 6.5 : Math.max(2, L.speed), dt, { within: 1 }); }
   else { halt(a, dt); a.base = f.stance; }
 }
 
@@ -707,7 +705,7 @@ function updateChaser(c, a, t, dt) {
     halt(a, dt); a.yaw = yawTo(a.pos, t.pos);
     if (f.t <= 0) {
       f.t = 1.4; g.event('caught', { actor: a, target: t });
-      if (f.def.catchKills || c.enc?.spec.catchKills) { c.kill(t, a); return; }
+      if ((f.def.catchKills || c.enc?.spec.catchKills) && !t.invulnerable) { c.kill(t, a); return; }
       f.dmg = f.def.dmg || AI.chaseDmg; beginAttack(c, a, t, 'tackle'); f.dur *= 0.6;
     }
     return;

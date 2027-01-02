@@ -17,7 +17,7 @@ export function initHero(f) {
 function readMove(c, a, inp) {
   const yaw = a === c.g.player ? c.g.cam.yaw : (a.f.viewYaw ?? a.yaw);
   let mx = inp.mx || 0, my = inp.my || 0; const l = Math.hypot(mx, my);
-  if (l < V.stickDeadzone) return { dir: null, mag: 0 };
+  if (l < (inp.device === 'keys' ? V.stickDeadzone : 0.02)) return { dir: null, mag: 0 };
   if (l > 1) { mx /= l; my /= l; }
   const x = Math.sin(yaw) * my - Math.cos(yaw) * mx, z = Math.cos(yaw) * my + Math.sin(yaw) * mx;
   return { dir: flat(x, z), mag: Math.min(1, l) };
@@ -58,7 +58,12 @@ export function controlHero(c, a, dt) {
   if (!armed) { f.aiming = false; f.reload = 0; }
 
   // ---- verbs
-  if (f.state === 'grabbed') { ML.updateGrabbed(c, a, dt, take(inp, 'attack') | take(inp, 'heavy') | take(inp, 'counter') | take(inp, 'dodge') | take(inp, 'jump') | take(inp, 'interact')); return true; }
+  if (f.state === 'grabbed') {
+    let mash = take(inp, 'attack') | take(inp, 'heavy') | take(inp, 'counter') | take(inp, 'dodge') | take(inp, 'jump') | take(inp, 'interact');
+    // the shell's assist lets players hold instead of tapping
+    if (!mash && g.opts.autoMash && (inp.down.attack || inp.down.counter || inp.down.dodge) && (f.holdMash = (f.holdMash || 0) + dt) > D.holdMashSec) { f.holdMash = 0; mash = 1; }
+    ML.updateGrabbed(c, a, dt, mash); return true;
+  }
   handleVerbs(c, a, inp, dt, dir, mag, armed, fighting);
   if (!a.alive || !a.f) return true;
 
@@ -157,14 +162,16 @@ function handleVerbs(c, a, inp, dt, dir, mag, armed, fighting) {
   if (take(inp, 'dodge')) {
     if (can('dodge') || can('slide')) { if (canDefend(f) && !(f.dodgeCool > 0)) verb(c, a, 'dodge', dir); else if (f.state !== 'dive') queue(a, 'dodge'); }
   }
-  if (has(inp, 'special') && (can('melee') || can('stopbullets'))) { take(inp, 'special'); if (canAct(f) || (canDefend(f) && can('stopbullets'))) verb(c, a, 'special', dir); else queue(a, 'special'); }
+  // on a gamepad the right trigger fires while armed, so an otherwise idle special press toggles bullet time
+  let sp = has(inp, 'special');
+  if (sp && main && armed && inp.device === 'pad' && can('focus') && (c.focusing || specialFor(c, a, dir)?.kind !== 'finisher')) { c.setFocus(!c.focusing); sp = false; }
+  if (sp && (can('melee') || can('stopbullets'))) { take(inp, 'special'); if (canAct(f) || (canDefend(f) && can('stopbullets'))) verb(c, a, 'special', dir); else queue(a, 'special'); }
 
   if (armed) {
     if (take(inp, 'reload') && !startReload(c, a) && f.ammo < WEAPONS[a.weapon].mag && f.reserve <= 0) c.sfx('dry_fire', a);
     if (f.autoReload > 0 && (f.autoReload -= dt) <= 0) startReload(c, a);
     const pressed = take(inp, 'attack');
     if (['idle', 'dive', 'slide', 'wallrun'].includes(f.state)) {
-      // point-blank: a tap of fire next to an enemy without aiming throws a strike instead? Keep fire as fire.
       updateTrigger(c, a, dt, pressed, !!inp.down.attack);
     } else f.cool -= dt;
   } else {
@@ -177,7 +184,8 @@ function handleVerbs(c, a, inp, dt, dir, mag, armed, fighting) {
   if (can('melee') || (armed && can('guns'))) {
     if (take(inp, 'heavy')) { if (canAct(f)) verb(c, a, 'heavy', dir); else queue(a, 'heavy'); }
   }
-  if (has(inp, 'swap') && (f.slots.length || isGun(a.weapon))) { take(inp, 'swap'); if (canAct(f)) c.swap(a); }
+  if (has(inp, 'swap') && main && inp.device === 'touch' && can('guns') && f.state === 'idle' && nearestPickup(c, a)) c.take(a, nearestPickup(c, a));   // touch has no spare button
+  else if (has(inp, 'swap') && (f.slots.length || isGun(a.weapon))) { take(inp, 'swap'); if (canAct(f)) c.swap(a); }
   if (has(inp, 'interact') && !(main && (g.ui.prompt || g.tasks.some(t => t.kind === 'interact'))) && f.state === 'idle') {
     const p = can('guns') ? nearestPickup(c, a) : null;
     if (p) { take(inp, 'interact'); c.take(a, p); }
@@ -326,7 +334,7 @@ function dodge(c, a, dir) {
   // signature evasion of incoming fire
   if (a === g.player && c.can(a, 'bullettime') && !dir && c.tryMatrix(a)) return;
   if (a === g.player && c.can(a, 'bullettime') && dir && !armed && c.tryMatrix(a, true)) return;
-  if (armed && a.grounded && (f.aiming || c.focusing || f.input?.down.attack || (a === g.player && g.input.down.attack) || f.aimHold > 0.6) && c.can(a, 'guns')) return startDive(c, a, dir);
+  if (armed && a.grounded && (f.aiming || c.focusing || (f.input || g.input).down.attack || f.aimHold > 0.6) && c.can(a, 'guns')) return startDive(c, a, dir);
   if (!a.grounded && f.airDodged) return;
   if (f.state === 'slide') endSlide(c, a, false);
   c.interrupt(a); f.blocking = false; a.crouch = false;
@@ -367,6 +375,7 @@ function dodge(c, a, dir) {
   // perfect timing against a telegraphed strike or a round about to land
   const win = D.perfectDodgeMs / 1000 * c.diff.windowMul;
   if (threat && threat.f.tele.left <= win) ML.perfectDodge(c, a, threat);
+  else if (c.enc?.spec.pvp && ML.puppetThreat(c, a)) ML.perfectDodge(c, a, ML.puppetThreat(c, a));
   else { const b = c.bulletThreat(a, win + 0.1); if (b) { b.miss = true; ML.perfectDodge(c, a, b.src); } }
 }
 
@@ -417,7 +426,6 @@ function walk(c, a, inp, dt, dir, mag, armed, fighting) {
   const g = c.g, f = a.f, can = k => c.can(a, k);
   let sprint = !!inp.down.sprint;
   if (TUNE.opts.toggleSprint) { if (has(inp, 'sprint')) f.sprintT = !f.sprintT; if (!dir) f.sprintT = false; sprint = !!f.sprintT; }
-  if (inp.device === 'touch' && mag > 0.95 && (f.runT = (f.runT || 0) + dt) > 1.2 && !f.aiming) sprint = true; else if (mag < 0.9) f.runT = 0;
   if (sprint && a.crouch && dir) a.crouch = false;
   const lockOn = live(f.lock) && !sprint;
   const strafing = (armed && (f.aiming || f.aimHold > 0)) || lockOn || f.blocking;
@@ -690,7 +698,7 @@ function updateWallrun(c, a, dt, inp, dir) {
   const h = wallAhead(g, a.pos, [-w.n[0], 0, -w.n[2]], a.radius + V.wallProbeM + 0.3, 1.0);
   const away = dir && dir[0] * w.n[0] + dir[2] * w.n[2] > 0.7;
   a.vel[1] -= grav() * V.wallGravityMul * (f.st > f.dur * 0.6 ? 2.5 : 1) * dt;
-  const pull = h ? (h.t - a.radius - 0.05) * 10 : 0;
+  const pull = h ? (h.t - V.wallGapM) * 10 : 0;
   a.vel[0] = w.t[0] * w.v - w.n[0] * pull; a.vel[2] = w.t[2] * w.v - w.n[2] * pull;
   const hit = slideMove(g, a, a.vel[0] * dt, a.vel[2] * dt); a.pos[1] += a.vel[1] * dt;
   a.speed = w.v; a.moveDir = w.t;

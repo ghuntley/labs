@@ -91,7 +91,7 @@ function fitOrbit(g, center, base, a0, sweep, r) {
 export async function bulletTime(c, o = {}) {
   const g = c.g, p = g.actor(o.actor || 'player'); if (!p) return false;
   const gen = g.gen, { actor: shooter, pos: from } = shooterPoint(g, p, o.from);
-  const prev = g.ctrl, clip = o.clip || 'matrix_dodge', count = o.count ?? B.count;
+  const keepCam = { ...(g.cam.followOpts || {}) }, prev = g.ctrl, clip = o.clip || 'matrix_dodge', count = o.count ?? B.count;
   const dur = g.quick ? 0.2 : o.dur || B.durSec, scale = o.scale || B.scale;
   const staged = [];
   if (c.focusing) c.setFocus(false);
@@ -140,7 +140,7 @@ export async function bulletTime(c, o = {}) {
   p.anim(clip, { speed: 0.0001, hold: true, fade: 0.1, root: false });
   const act = p.act;
   const center = [p.pos[0], p.pos[1] + 1, p.pos[2]];
-  let a0 = o.a0 ?? B.orbitFromDeg * RAD, sweep = o.a1 !== undefined ? o.a1 - a0 : -B.orbitDeg * RAD, r = o.radius || B.radiusM;
+  let a0 = o.a0 ?? (o.a1 !== undefined ? 1.2 : B.orbitFromDeg * RAD), sweep = o.a1 !== undefined ? o.a1 - a0 : -B.orbitDeg * RAD, r = o.radius || B.radiusM;
   if (o.a0 === undefined && o.a1 === undefined) ({ a0, sweep, r } = fitOrbit(g, center, p.yaw, a0, sweep, r));
   const r1 = Math.min(r, o.radiusTo || B.radiusToM * (r / B.radiusM)), base = p.yaw;
   let t = 0, fired = 1;
@@ -169,7 +169,7 @@ export async function bulletTime(c, o = {}) {
   c.bullets = c.bullets.filter(b => b.alive && !b.staged && o.keepBullets);
   g.slowmo(1); g.sfx('slow_out'); g.cam.roll = 0;
   g.control(prev);
-  if (!o.keepCamera) g.cam.follow({ blend: 0.5 });
+  if (!o.keepCamera) g.cam.follow({ ...keepCam, blend: 0.5 });
   g.event('bulletTime', { actor: p, from: shooter, phase: 'end', result });
   return o.result ? result : true;
 }
@@ -245,7 +245,7 @@ export const powers = {
     const r = this.g.rand, off = O.stopDistM + r() * 0.9;
     const to = d < off ? [...b.pos] : [a.pos[0] + flatD[0] * off + (r() - 0.5) * 1.1, a.pos[1] + 0.9 + r() * 1.0, a.pos[2] + flatD[2] * off + (r() - 0.5) * 1.1];
     b.frozen = true; b.harmless = true; b.stop = { by: a, to, t: 0, ph: r() * 6 }; b.dir = norm(b.vel);
-    if (this.throttle('freeze', 0.25)) { this.sfx('freeze', a, { vol: 0.6 }); this.g.fx('ripple', { pos: to, normal: dir, scale: 0.6 }); }
+    if (this.throttle('freeze', 0.25)) { this.sfx('freeze', a, { vol: 0.6 }); this.g.fx('sound_rings', { pos: to, dir, normal: dir, scale: 0.3 }); }
     this.g.event('bulletStopped', { actor: a, b }); f.stopped = (f.stopped || 0) + 1;
     if (a === this.g.player) this.count('stopped');
     return true;
@@ -258,7 +258,7 @@ export const powers = {
     if (src) a.yaw = yawTo(a.pos, src.pos);
     a.vel = [0, 0, 0]; a.speed = 0;
     play(a, 'stop_bullets', { hold: true, speed: 1.6 }); a.hands.R = 'open';
-    g.fx('shockwave', { pos: a.at(0, 1.4, 0.6), dir: [Math.sin(a.yaw), 0, Math.cos(a.yaw)], scale: 0.5 }); this.sfx('freeze', a);
+    g.fx('shockwave', { pos: a.at(0, 1.4, 0.6), dir: [Math.sin(a.yaw), 0, Math.cos(a.yaw)], scale: 0.5, kind: 'air' }); this.sfx('freeze', a);
     if (!auto && a === g.player) this.slow(0.4, 0.6, { hero: 2 });
     if (a === g.player) { this.bark(a, 'one'); this.count('stop'); }
     g.event('stopBullets', { actor: a });
@@ -292,7 +292,7 @@ export const powers = {
 
   repel(a) {
     const g = this.g; this.interrupt(a); setState(a, 'recover', 0.45);
-    play(a, 'one_inch', { speed: 1.5 }); g.fx('shockwave', { pos: a.chest, scale: 1.6 }); g.fx('sound_rings', { pos: a.chest, scale: 2 });
+    play(a, 'one_inch', { speed: 1.5 }); g.fx('shockwave', { pos: a.chest, scale: 1.6, kind: 'air' }); g.fx('sound_rings', { pos: a.chest, scale: 2 });
     this.sfx('boom_low', a); this.shake(a, 0.5); g.event('repel', { actor: a });
     for (const e of this.foes(a)) if (targetable(e) && dist(e.pos, a.pos) < O.pushRadiusM) strike(this, a, e, { ...MOVES.one_palm, dmg: O.pushDmg, knock: O.pushMps, breaks: true }, { id: 'repel', o: { force: true } });
     for (const b of this.bullets) if (b.live && b.team !== a.team && dist(b.pos, a.chest) < O.pushRadiusM * 1.5) b.alive = false;
@@ -305,7 +305,7 @@ export const powers = {
       if (!targetable(e) || e.f.puppet || e.f.hero || e.f.def.absorb === false) continue;
       const d = dist2(a.pos, e.pos); if (d > O.absorbRangeM) continue;
       const ok = e.f.def.absorb === true || (e.hp <= Math.max(e.hpFloor + 1, e.maxHp * (e.f.def.absorbAt ?? O.absorbHpFrac))) || e.f.state === 'broken';
-      if (!ok || (e.hpFloor > 0 && !e.f.def.absorb)) continue;
+      if (!ok || e.invulnerable || (e.hpFloor > 0 && !e.f.def.absorb && !inArena(this))) continue;
       const s = d + (dir ? (1 - dot(dir, dirTo(a.pos, e.pos))) * 6 : 0) - (e === a.f.lock ? 10 : 0);
       if (s < bs) { bs = s; best = e; }
     }
@@ -332,7 +332,7 @@ export const powers = {
       a.pos[1] += Math.sin(u * Math.PI) * 0.5; a.effect('code', u);
       if (u >= 1) {
         ab.inside = true; ab.t = 0; a.visible = false; a.pos = [...e.pos];
-        play(e, 'spasm', { loop: true }); this.sfx('goo', e); this.sfx('morph', e); g.fx('code_burst', { pos: e.chest, actor: e }); g.fx('shockwave', { pos: e.chest, scale: 0.6 });
+        play(e, 'spasm', { loop: true }); this.sfx('goo', e); this.sfx('morph', e); g.fx('code_burst', { pos: e.chest, actor: e }); g.fx('shockwave', { pos: e.chest, scale: 0.6, kind: 'air' });
         this.shake(a, 0.4); g.event('absorb', { actor: a, target: e, phase: 'inside' });
       }
       return;
@@ -370,4 +370,5 @@ export const powers = {
     return p;
   },
 };
+const inArena = c => !!c.enc?.spec.arena;   // arena floors only defer the kill to the referee
 const gunHeavy = e => e.weapon === 'deagle' || e.weapon === 'shotgun';
