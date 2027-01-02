@@ -1,11 +1,14 @@
-// Refinements for act 2. See the contract in tests/dark-city/ACTS.md.
+// Refinements for act 2: the sets of the middle of the film and the staging of chapters 8 to 14.
+// See tests/dark-city/ACTS.md for the contract.
 import chamber from './sets/chamber.js';
-import council from './scenes/council.js';
+import midnight from './sets/midnight.js';
+import council_ from './scenes/council.js';
+import midnight_ from './scenes/midnight.js';
 
 export default {
-  sets: { chamber },
-  dress: {},
-  scenes: { ...council },
+  sets: { chamber, midnight },
+  dress: {  },
+  scenes: { ...council_, ...midnight_ },
   images: {},
   extra: [],
 };

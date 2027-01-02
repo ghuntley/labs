@@ -114,7 +114,10 @@ export function talk(group, lines, o = {}) {
   const on = {};
   for (const k in lines) {
     const e = lines[k]; if (e == null) continue;
-    on[k] = L(e).flat().filter(x => x != null).map(x => (isCam(x) ? { cam: x } : typeof x === 'string' && x[0] === '#' ? { cam: x.slice(1) } : x));
+    const c = L(e).flat().filter(x => x != null).map(x => (isCam(x) ? { cam: x } : typeof x === 'string' && x[0] === '#' ? { cam: x.slice(1) } : x));
+    // blocking lands before the cut; anything that takes time runs alongside
+    const now = c.filter(x => typeof x === 'function' || x.place || x.face || x.pose || x.show || x.hide), cutTo = c.filter(x => x.cam), rest = c.filter(x => !now.includes(x) && !cutTo.includes(x));
+    on[k] = [...now, ...cutTo, ...rest.map(x => (x && typeof x === 'object' && (x.post || x.set || x.all || x.seq || x.dur || x.move) && !x.bg ? { side: [x] } : x))];
   }
   return { say: group, on, ...o };
 }
