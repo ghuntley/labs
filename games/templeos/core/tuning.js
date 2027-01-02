@@ -20,7 +20,10 @@ export const T = {
   hintAfterSec: 25, hintAfterFails: 3,
   // audio
   pitchJitter: .07, streakResetSec: .8, duckDb: 5, duckSec: .35,
+  // voices
+  voiceGapSec: .28, comicGapSec: .45, voiceFadeSec: .08, voiceDuck: .5, voiceDuckSfx: .8, barkGapSec: 6, barkStaleSec: 1.5, elderGapSec: 40, elderHearM: 5.5, introWaitSec: 4, lossGapSec: 120, captionWide: 170, captionNarrow: 110,
   // progress
+  autosaveSec: 4, keepRunSec: 3,
   sealPoints: 100, visitPoints: 10, masteryPoints: 50,
   // network
   sendHz: 10, interpMs: 120, retryMs: 1500, maxRetryMs: 20000

@@ -3,7 +3,7 @@
 // Needs an empty serve-realtime, CHROME and playwright-core on NODE_PATH.
 import { createRequire } from 'node:module';
 import assert from 'node:assert/strict';
-const { chromium } = createRequire(import.meta.url)('playwright-core');
+const { chromium, webkit, devices } = createRequire(import.meta.url)('playwright-core');
 const url = process.env.TEMPLEOS_URL ?? 'http://localhost:8766/games/templeos/';
 const only = process.env.ONLY;
 const browser = await chromium.launch({ executablePath: process.env.CHROME, args: ['--no-sandbox', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
@@ -34,6 +34,20 @@ const station = (p, id) => ev(p, i => { TOS.hub.place(i); }, id).then(() => wait
 const shell = async (p, c) => { await p.fill('#term-in', c); await p.press('#term-in', 'Enter'); };
 const spot = (p, x, y, z) => ev(p, a => { const q = TOS.view.project(...a); return [q.x * innerWidth, q.y * innerHeight]; }, [x, y, z]);
 const want = k => !only || only.split(',').includes(k);
+// Text that strays into the middle of the play area, leaves the screen, or floats in the world.
+const stray = p => ev(p, () => {
+  const W = innerWidth, H = innerHeight, out = [];
+  for (const id of ['banner', 'card', 'hint', 'prompt', 'subs', 'legend', 'tour', 'pops', 'simui']) {
+    const e = document.getElementById(id); if (!e.getClientRects().length || (id === 'banner' && !e.classList.contains('on'))) continue;
+    const r = e.getBoundingClientRect(); if (!r.width || !r.height) continue;
+    if (r.left < -1 || r.top < -1 || r.right > W + 1 || r.bottom > H + 1) out.push(`${id} off screen`);
+    const edge = Math.min(r.left, r.top, W - r.right, H - r.bottom);
+    if (id === 'simui' ? edge > Math.min(W, H) * .2 : r.left < W * .58 && r.right > W * .42 && r.top < H * .58 && r.bottom > H * .42) out.push(`${id} in the middle`);
+  }
+  for (const l of document.querySelectorAll('#labels .lb:not([hidden])')) if (/[\p{L}\p{N}]/u.test(l.textContent)) out.push('label ' + l.textContent);
+  return out;
+});
+const tidy = async (p, what) => { await p.waitForTimeout(400); assert.deepEqual(await stray(p), [], what); };
 
 try {
   if (want('desk')) {
@@ -182,13 +196,130 @@ try {
     await go(p1, 'tictactoe', { pvp: true }); await go(p2, 'tictactoe', { pvp: true });
     for (const p of [p1, p2]) await wait(p, () => TOS.sim.side && !TOS.sim.waiting);
     const [x, o] = (await ev(p1, () => TOS.sim.side)) === 1 ? [p1, p2] : [p2, p1];
-    for (const [p, i] of [[x, 0], [o, 3], [x, 1], [o, 4], [x, 2]]) { await p.keyboard.press(String(i + 1)); await wait(p, i => TOS.sim.b[i] > 0, i); }
+    for (const [p, i] of [[x, 0], [o, 3], [x, 1], [o, 4], [x, 2]]) { await wait(p, () => TOS.sim.turn === TOS.sim.side); await p.keyboard.press(String(i + 1)); await wait(p, i => TOS.sim.b[i] > 0, i); }
     await screen(x, 'result'); await wait(o, () => TOS.sim.tally[1] === 1 && TOS.sim.b.every(v => !v) && TOS.sim.waiting);
     await o.click('[data-cmd=cpu]'); await wait(o, () => !TOS.sim.pvp);
     await home(x); await x.click('#b-net'); await x.click('#roster button:text("Go solo")'); await text(x, '#net', 'Solo');
     await text(o, '#net', 'Live · 1');
     await p1.context().close(); await p2.context().close();
     console.log('live: presence, movement, waves, shared fire, oracle words, joining a shared world, tic-tac-toe, leaving OK');
+  }
+
+  if (want('voice')) {
+    const v = await open(desk, { offline: true });
+    const packs = []; v.on('request', r => { const m = /assets\/voice\/(\w+)\.bin/.exec(r.url()); if (m) packs.push(m[1]); });
+    const speaks = who => wait(v, w => document.body.dataset.voice === w && TOS.voice.cur?.src, who);
+    const quiet = () => wait(v, () => !document.body.dataset.voice && !TOS.voice.busy && document.getElementById('subs').hidden);
+    // help speaks on the title screen and stops when closed
+    await v.click('#help'); await speaks('guide'); await v.click('#m-close'); await quiet();
+    await enter(v, '#solo'); await speaks('guide'); await text(v, '#subs', 'Welcome, pilgrim');
+    assert.deepEqual(packs, ['hub']);
+    await wait(v, () => TOS.sound.ducked);
+    // the line is audible and pauses with the game
+    assert.ok(await ev(v, () => TOS.voice.cur.buf.getChannelData(0).some(x => Math.abs(x) > .05)));
+    await v.keyboard.press('Escape'); await screen(v, 'paused'); assert.ok(await ev(v, () => TOS.voice.paused && !TOS.voice.cur.src));
+    await v.click('#settings2'); await v.fill('#o-voice', '0.5'); await v.uncheck('#o-subs');
+    assert.ok(Math.abs(await ev(v, () => TOS.sound.vG.gain.value) - .55) < .01); assert.ok(await ev(v, () => document.getElementById('subs').hidden));
+    await v.check('#o-subs'); await v.click('#m-close'); await v.click('#resume'); await speaks('guide'); await v.waitForSelector('#subs');
+    // lore
+    await station(v, 'sea'); await v.click('#prompt'); await speaks('narr'); await v.click('#m-close'); await quiet();
+    // oracle, shell, library, demos
+    await go(v, 'oracle'); await speaks('guide');
+    await v.keyboard.press('Shift+F7'); await speaks('god');
+    assert.equal(await ev(v, () => TOS.voice.now), await v.textContent('#answer blockquote'));
+    await v.keyboard.press('F7'); await speaks('god'); assert.equal(await ev(v, () => TOS.voice.now), '@w:' + (await v.textContent('#answer .word')).trim());
+    await go(v, 'shell'); await shell(v, 'GodBiblePassage;'); await speaks('god');
+    await go(v, 'library'); await speaks('guide'); assert.match(await ev(v, () => [...CSS.highlights.get('reading')][0].toString()), /Welcome to TempleOS/); await v.click('#listen'); await quiet(); await text(v, '#listen', 'Listen');
+    await v.click('#next-doc'); assert.ok(await ev(v, () => !TOS.voice.busy)); await v.click('#listen'); await speaks('guide');
+    await go(v, 'demos'); await speaks('guide'); await v.click('#app-close'); await screen(v, 'hub');
+    // AfterEgypt
+    await go(v, 'egypt'); await speaks('narr');
+    await go(v, 'egypt', { scene: 'camp' }); await ev(v, () => { const g = TOS.sim, s = g.spots.find(e => e.deed === 'court'); Object.assign(g.me, { x: s.x, z: s.z + 4 }); });
+    await speaks('aaron'); await text(v, '#subs b', 'Aaron');
+    await go(v, 'egypt', { scene: 'court' }); await speaks('narr'); await v.click('#simui [data-cmd="0"]'); await wait(v, () => /Mercy/.test(TOS.voice.now)); await speaks('aaron');
+    await go(v, 'egypt', { scene: 'comics' }); await v.waitForSelector('.strip p.now'); await v.click('#simui [data-cmd=again]'); await v.waitForSelector('.strip p.now');
+    await v.click('#simui [data-cmd=done]'); await quiet();
+    // a game and its result
+    await go(v, 'rawhide'); await speaks('cowboy');
+    await ev(v, () => TOS.sim.win('Done.', 2)); await screen(v, 'result'); await speaks('cowboy'); await text(v, '#subs', 'corral');
+    await v.click('#r-home'); await screen(v, 'hub');
+    // turning voices off silences them
+    await v.click('#b-pause'); await v.click('#settings2'); await v.fill('#o-voice', '0'); await v.click('#m-close'); await v.click('#resume');
+    await quiet();
+    // words shown nowhere else remain as subtitles
+    await go(v, 'egypt', { scene: 'camp' }); await ev(v, () => { const g = TOS.sim, s = g.spots.find(e => e.deed === 'map'); Object.assign(g.me, { x: s.x, z: s.z + 4 }); });
+    await text(v, '#subs', 'How much farther'); assert.ok(await ev(v, () => TOS.voice.cur.mute && !TOS.voice.cur.src));
+    await go(v, 'library'); await quiet(); assert.ok(await v.isHidden('#listen'));
+    assert.ok(['egypt', 'comics', 'games', 'demos', 'words', 'docs0'].every(p => packs.includes(p)) && !packs.includes('docs6'), packs.join());
+    await v.context().close();
+    console.log('voice: narration, subtitles, pause, volume, oracle, library, cast, comics, results, per-chapter loading OK');
+  }
+
+  if (want('resume')) {
+    const r = await open(small, { offline: true });
+    const again = async () => { await r.reload(); await screen(r, 'title'); await wait(r, () => window.TOS); };
+    assert.ok(await r.isHidden('#continue'));
+    await enter(r, '#solo');
+    // a place in the temple
+    await ev(r, () => Object.assign(TOS.hub.me, { x: 6, z: 50 })); await again(); await enter(r, '#solo');
+    assert.ok(await ev(r, () => Math.hypot(TOS.hub.me.x - 6, TOS.hub.me.z - 50) < .5));
+    // a library page and shell history
+    await go(r, 'shell'); await shell(r, '6*7;'); await text(r, '#term-out', '=42');
+    await go(r, 'library'); await r.click('[data-doc=charter]'); await again();
+    await text(r, '#continue', 'Continue: Library'); await r.click('#continue'); await r.waitForSelector('#doc[data-doc=charter]');
+    assert.equal(await r.textContent('#net'), 'Solo');
+    await go(r, 'shell'); await r.press('#term-in', 'ArrowUp'); assert.equal(await r.inputValue('#term-in'), '6*7;');
+    // a game in progress
+    await go(r, 'elephant'); await r.keyboard.down('KeyW'); await wait(r, () => TOS.sim.t > 3.5); await r.keyboard.up('KeyW');
+    await r.keyboard.press('Escape'); await screen(r, 'paused');
+    const was = await ev(r, () => [TOS.sim.t, TOS.sim.me.x, TOS.sim.me.z, TOS.sim.seed]);
+    await again(); await r.click('#continue'); await screen(r, 'paused'); await text(r, '#p-title', 'Welcome back');
+    assert.deepEqual(await ev(r, () => [TOS.sim.t, TOS.sim.me.x, TOS.sim.me.z, TOS.sim.seed]), was);
+    await r.click('#resume'); await wait(r, t => TOS.sim.t > t + .2, was[0]);
+    await r.click('#b-pause'); await r.click('#leave'); await screen(r, 'hub');
+    await r.keyboard.press('Tab'); await text(r, '.tile[data-id=elephant]', 'In progress'); await r.click('.tile[data-id=elephant]'); await screen(r, 'paused');
+    await r.click('#restart'); await ready(r, 'elephant'); assert.ok(await ev(r, () => TOS.sim.t < 3 && !TOS.place.run));
+    // AfterEgypt
+    await go(r, 'egypt', { scene: 'camp' }); await ev(r, () => { TOS.sim.finish('water'); }); await wait(r, () => TOS.sim.day === 2 && document.body.dataset.loading === '0');
+    await again(); await r.click('#continue'); await ready(r, 'egypt'); assert.deepEqual(await ev(r, () => [TOS.sim.scene, TOS.sim.day, [...TOS.sim.done]]), ['camp', 2, ['water']]);
+    await r.context().close();
+    console.log('resume: temple position, library page, shell history, a game in progress, AfterEgypt OK');
+  }
+
+  if (want('layout')) {
+    for (const [name, o] of [['desktop', desk], ['phone', phone], ['landscape', { ...phone, viewport: { width: 844, height: 390 } }], ['tablet', { ...phone, viewport: { width: 820, height: 1180 } }]]) {
+      const l = await open(o, { offline: true }); await enter(l, '#solo', o.hasTouch ? 'tap' : 'click');
+      await l.waitForSelector('#subs'); await station(l, 'sea'); await tidy(l, name + ' hub');
+      for (const [id, scene] of [['egypt', 'court'], ['egypt', 'quail'], ['egypt', 'comics'], ['vocab'], ['tothefront'], ['logic'], ['digits']]) {
+        await go(l, id, scene ? { scene } : {}); await tidy(l, `${name} ${scene || id}`);
+      }
+      await go(l, 'egypt', { scene: 'camp' }); await ev(l, () => TOS.input.cmd('help')); await l.waitForSelector('#simui.dialog'); await tidy(l, name + ' help');
+      await l.context().close();
+    }
+    console.log('layout: text stays at the edges on desktop, phone, landscape and tablet OK');
+  }
+
+  // Safari's engine, when Playwright's WebKit is installed
+  if (only ? want('webkit') : process.env.WEBKIT) {
+    const wk = await webkit.launch();
+    try {
+      for (const d of ['iPhone 13', 'iPad Mini']) {
+        const ctx = await wk.newContext({ ...devices[d], deviceScaleFactor: 1 }), w = await ctx.newPage(); w.setDefaultTimeout(60000);
+        w.on('pageerror', e => errors.push(e.message));
+        await w.route(/\/(sdk|realtime)\//, r => r.abort());
+        await w.goto(url + '?debug&q=min'); await screen(w, 'title'); await enter(w, '#solo', 'tap');
+        assert.ok(await ev(w, () => TOS.input.touch));
+        await wait(w, () => TOS.voice.count > 0); await tidy(w, d);
+        await station(w, 'shell'); await w.tap('[data-act=a]'); await ready(w, 'shell');
+        await w.tap('#term-in'); await w.keyboard.type('2+2;'); await w.tap('#term-run'); await text(w, '#term-out', 'ans=0x4=4');
+        await w.tap('#app-close'); await screen(w, 'hub');
+        await w.tap('#b-menu'); await w.tap('.tile[data-id=tictactoe]'); await ready(w, 'tictactoe');
+        await w.touchscreen.tap(...await spot(w, 0, .15, 0)); await wait(w, () => TOS.sim.b[4] === 1);
+        await w.tap('#b-pause'); await w.tap('#leave'); await screen(w, 'hub');
+        await ctx.close();
+      }
+    } finally { await wk.close(); }
+    console.log('webkit: iPhone and iPad OK');
   }
 
   if (want('quality')) {
@@ -212,6 +343,7 @@ try {
     const one = await shoot(), two = await shoot();
     assert.ok(Math.abs(one.dt - 2.5) < .05); assert.deepEqual(one, two); assert.deepEqual(net, []);
     assert.ok(await f.evaluate(async () => (await __TRAILER__.music('theme', .5)).length > 1000 && __TRAILER__.app('oracle')));
+    assert.ok(await f.evaluate(async () => { const l = await __TRAILER__.voice('"Trust Me!"'); __TRAILER__.sub('"Trust Me!"'); return l.who === 'god' && l.pcm.length > 1000 && !document.getElementById('subs').hidden; }));
     console.log('capture: deterministic and offline OK');
   }
   assert.deepEqual(errors, []);

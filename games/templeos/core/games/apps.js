@@ -66,10 +66,10 @@ export class Logic extends Sim {
     for (const e of this.ents) e.dead = true; const v = this.v = evalCircuit(this.g), out = v['G' + this.g.length];
     this.pos = { A: { x: -9, z: -4 }, B: { x: -9, z: 0 }, C: { x: -9, z: 4 } };
     const bits = (x, z, val, c) => { for (let b = 0; b < 8; b++) this.add({ m: 'cube', x: x - 1.4 + b * .4, z: z + 1.1, s: .32, sy: val >> (7 - b) & 1 ? 1.5 : .3, tint: val >> (7 - b) & 1 ? c : '#333333' }); };
-    for (const k of 'ABC') { const p = this.pos[k]; this.add({ m: 'cube', x: p.x, z: p.z, sx: 1.4, sy: .6, sz: 1.2, tint: '#3060a0', label: `${k} ${hex2(v[k])}`, labelY: 1.2 }); bits(p.x, p.z, v[k], '#60a0ff'); }
-    this.g.forEach(([op], i) => { const p = this.pos['G' + (i + 1)] = { x: -4 + i * (8 / Math.max(1, this.g.length)), z: this.g.length > 1 ? (i % 2 ? 2.5 : -2.5) : 0 }; this.add({ m: 'cube', x: p.x, z: p.z, sx: 2.4, sy: .8, sz: 1.4, tint: i === this.slot ? '#c89030' : '#505860', label: `G${i + 1} ${op}`, labelY: 1.4, labelK: i === this.slot ? 'deed' : '' }); bits(p.x, p.z, v['G' + (i + 1)], '#ffc040'); });
-    this.add({ m: 'core', x: 6, z: -1.5, tint: out === this.want ? '#40ff80' : '#ff5040', label: `Out ${hex2(out)}`, labelY: 2.4 }); bits(6, -1, out, '#ff8060');
-    this.add({ x: 6, z: 3, label: `Want ${hex2(this.want)}`, labelY: 1 }); bits(6, 2.5, this.want, '#60ff90');
+    for (const k of 'ABC') { const p = this.pos[k]; this.add({ m: 'cube', x: p.x, z: p.z, sx: 1.4, sy: .6, sz: 1.2, tint: '#3060a0', label: `${k} ${hex2(v[k])}`, labelY: 1.2, mark: ['●', '▲', '■']['ABC'.indexOf(k)] }); bits(p.x, p.z, v[k], '#60a0ff'); }
+    this.g.forEach(([op], i) => { const p = this.pos['G' + (i + 1)] = { x: -4 + i * (8 / Math.max(1, this.g.length)), z: this.g.length > 1 ? (i % 2 ? 2.5 : -2.5) : 0 }; this.add({ m: 'cube', x: p.x, z: p.z, sx: 2.4, sy: .8, sz: 1.4, tint: i === this.slot ? '#c89030' : '#505860', label: i === this.slot ? `G${i + 1} ${op}` : '', labelY: 1.4, labelK: 'deed' }); bits(p.x, p.z, v['G' + (i + 1)], '#ffc040'); });
+    this.add({ m: 'core', x: 6, z: -1.5, tint: out === this.want ? '#40ff80' : '#ff5040', label: `Out ${hex2(out)}`, labelY: 2.4, labelK: out === this.want ? 'done' : 'foe', mark: out === this.want ? '✓' : '✕' }); bits(6, -1, out, '#ff8060');
+    this.add({ x: 6, z: 3, label: `Want ${hex2(this.want)}`, labelY: 1, labelK: 'done', mark: '◎' }); bits(6, 2.5, this.want, '#60ff90');
     const g = this.g[this.slot], row = (r, val) => Array.from({ length: 8 }, (_, b) => (val >> (7 - b) & 1 ? '1' : '0')).join('');
     this.setUI({ kind: 'panel', title: `Circuit ${this.k + 1}: ${this.name}`, pre: `A    ${row(0, IN.A)}  ${hex2(IN.A)}\nB    ${row(0, IN.B)}  ${hex2(IN.B)}\nC    ${row(0, IN.C)}  ${hex2(IN.C)}\n` + this.g.map(([op, a, b], i) => `G${i + 1}   ${row(0, v['G' + (i + 1)])}  ${op === 'NOT' ? `NOT ${a}` : `${a} ${op} ${b}`}`).join('\n') + `\nWant ${row(0, this.want)}  ${hex2(this.want)}`,
       grid: true, items: [...(this.g.length > 1 ? this.g.map((_, i) => ({ id: 's' + i, label: 'G' + (i + 1), on: i === this.slot })) : []), ...Object.keys(GATES).map(op => ({ id: 'o' + op, label: op, on: g[0] === op })), { id: 'a', label: `In 1: ${g[1]}` }, ...(g[0] === 'NOT' ? [] : [{ id: 'b', label: `In 2: ${g[2]}` }]), { id: 'hint', label: 'Hint' }] });
@@ -100,7 +100,7 @@ export class Budget extends Sim {
     super(o); this.goal = this.n(G.budget.months, 1); study(this);
     this.prop('desk', 0, 0, { s: 2 }); this.prop('scroll', 0, 0, { y: 1.82, s: 2 }); this.prop('scales', -4, -2, { y: 2.6 });
     this.bal = { JOB: 0, BANK: 1500, CASH: 300, CREDIT: 0, RENT: 0, CAR: 0, UTILITIES: 0, CHARITY: 0, MISC: 0 };
-    this.stacks = ACCTS.map(([a, c], i) => this.add({ m: 'beam', x: (i - 3.5) * 1.1, z: 3, sx: .7, sz: .7, sy: .1, tint: c, label: a, labelY: 0, a }));
+    this.stacks = ACCTS.map(([a, c], i) => this.add({ m: 'beam', x: (i - 3.5) * 1.1, z: 3, sx: .7, sz: .7, sy: .1, tint: c, labelY: 0, a }));
     this.list = shuffle(BILLS, this.r).slice(0, this.goal); this.k = 0; this.miss = 0; this.ledger = [];
     this.cam = { mode: 'fixed', pos: [0, 5, 13], at: [0, 1.5, 1], fov: 50 }; this.ctl = { stick: false };
     this.hint = 'Double-entry bookkeeping: credit the account money comes from, debit the one it goes to.'; this.post('JOB', 'BANK', 2000, 'Monthly pay (template)'); this.ask();

@@ -49,7 +49,7 @@ export class Rocket extends Sim {
   reset() { const p = this.pads[this.at]; Object.assign(this.me, { x: p.x, y: p.y + .9, vx: 0, vy: 0, a: 0, w: 0, hide: false }); this.landed = true; this.fuel = 100; }
   step(dt, I) {
     const K = this.K, me = this.me, tgt = this.pads[this.at + 1];
-    if (tgt) { this.circle(tgt.x, tgt.y + .4, 0, 5, '#60ff90', .15); this.tag('▼ Land', tgt.x, tgt.y + 12, 0, 'done'); }
+    if (tgt) { this.circle(tgt.x, tgt.y + .4, 0, 5, '#60ff90', .15); this.tag('Landing pad', tgt.x, tgt.y + 12, 0, 'done', '▼'); }
     if (this.wait > 0) { this.wait -= dt; if (this.wait <= 0) this.reset(); return; }
     const th = (I.a || I.y > .3) && this.fuel > 0;
     if (th) this.landed = false;
@@ -248,7 +248,7 @@ export class RainDrops extends Sim {
     }
     this.drops = this.drops.filter(d => !d.dead); if (this.drops.length > 500) this.drops.splice(0, this.drops.length - 500);
     for (const [x0, y0, x1, y1] of this.segs) this.line([x0, y0, 0], [x1, y1, 0], '#b04a3a', .18, true);
-    this.gates.forEach(([x0, y0, x1, y1], i) => { this.line([x0, y0, 0], [x1, y1, 0], this.open[i] ? '#40ff80' : '#ffd040', this.open[i] ? .05 : .2, !this.open[i]); this.tag(`${i + 1} ${this.open[i] ? 'open' : 'shut'}`, x1 + 2.5, y0 - .6, 0, this.open[i] ? 'done' : 'deed'); });
+    this.gates.forEach(([x0, y0, x1, y1], i) => { this.line([x0, y0, 0], [x1, y1, 0], this.open[i] ? '#40ff80' : '#ffd040', this.open[i] ? .05 : .2, !this.open[i]); this.tag(`${i ? 'Lower' : 'Upper'} gate ${this.open[i] ? 'open' : 'shut'}`, x1 + 2.5, y0 - .6, 0, this.open[i] ? 'done' : 'deed', this.open[i] ? '○' : '■'); });
     for (const d of this.drops) this.line([d.x, d.y, 0], [d.x - d.vx * .03, d.y - d.vy * .03 + .12, 0], d.mud ? '#a0602a' : '#60a8ff', .09);
     this.progress = this.got / this.goal;
     if (this.got >= this.goal) { this.score += 500 + Math.round(Math.max(0, this.K.sec - this.t) * 10); this.win('The rain barrel is full.', this.mud < 25 ? 3 : this.mud < 80 ? 2 : 1); }
@@ -385,7 +385,7 @@ export class Strut extends Sim {
     this.edit(false);
   }
   tools() { this.setUI({ kind: 'tools', items: this.play ? [{ id: 'edit', label: '✎ Edit ship' }, { id: 'stage', label: 'Drop stage' }, { id: 'reset', label: 'Reset' }] : [['mass', 'Mass'], ['strut', 'Strut'], ['thr', 'Thruster'], ['del', 'Delete']].map(([id, label]) => ({ id, label, on: this.tool === id })).concat([{ id: 'fly', label: '▶ Fly', main: true }]) }); }
-  edit(on) { this.play = !on; this.build(); this.cam = on ? { ...topCam(22, 18, 1.4, [0, 0, 1]), cut: 1 } : { mode: 'frame', w: 70, d: 50, tilt: 1.2, at: [0, 0, 0], fov: 45, k: 4, cut: 2 }; this.ctl.stick = !on; this.tools(); }
+  edit(on) { this.play = !on; this.build(); this.cam = on ? { ...topCam(22, 18, 1.4, [0, 0, 1]), cut: 1 } : { mode: 'frame', w: 70, d: 50, tilt: 1.2, at: [0, 0, 0], fov: 45, k: 4, cut: 2 }; this.ctl.stick = this.ctl.both = !on; this.tools(); }
   build() {
     for (const e of this.ents) e.dead = true; const D = this.design, W = this.W = new Truss(0, .25);
     D.nodes.forEach(([x, y], i) => { const m = W.mass(x, y, { i }); m.e = this.add({ m: 'orb', x, z: y, s: 1, tint: '#c0c8d0' }); });

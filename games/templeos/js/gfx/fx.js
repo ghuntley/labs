@@ -10,7 +10,12 @@ void main(){ vec2 d=vUv-.5; float r=length(d)*2.; vec4 o;
   if(vK<.5){ float a=max(0.,1.-r); o=vec4(vC.rgb,a*a*vC.a); }
   else if(vK<4.5){ float k=floor(vK-.5); vec4 t=texture2D(tP,(vec2(mod(k,2.),floor(k/2.))+vUv)*.5); o=vec4(vC.rgb*(uAdd>.5?t.r*1.3:t.r),t.a*vC.a); }
   else if(vK<5.5){ float a=smoothstep(.25,0.,abs(r-.75)); o=vec4(vC.rgb,a*vC.a); }
-  else { float a=smoothstep(1.,.6,r); o=vec4(vC.rgb,a*vC.a); }
+  else if(vK<6.5){ float a=smoothstep(1.,.6,r); o=vec4(vC.rgb,a*vC.a); }
+  else { // a tongue of flame; vK-7 seeds it
+    float h=1.-vUv.y, sd=vK-7.; vec2 q=vec2(fract(sd*7.3)*.5,fract(sd*3.1)*.5);
+    float n=texture2D(tP,q+vec2(vUv.x,vUv.y-h*.2)*.5).r; float x=abs(d.x+(n-.5)*.35*h)*2.;
+    float w=(1.-h)*smoothstep(0.,.25,h)*.9; float f=clamp((w-x)/max(w,.05)+(n-.5)*.8,0.,1.)*step(.001,w);
+    o=vec4(vC.rgb*(.5+f*f*1.6)+vec3(1.,.7,.3)*f*f*f*.6,f*vC.a); }
   o.a*=smoothstep(.2,1.5,vZ)*(1.-smoothstep(uFade*.6,uFade,vZ));
   if(o.a<.003) discard; gl_FragColor=o; }`;
 
@@ -67,13 +72,13 @@ class Beams {
     g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setIndex(idx);
     this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
       vertexShader: 'varying vec4 vC; varying vec2 vUv; void main(){ vC=color; vUv=uv; gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); }',
-      fragmentShader: 'varying vec4 vC; varying vec2 vUv; void main(){ float a=1.-abs(vUv.y*2.-1.); gl_FragColor=vec4(vC.rgb*(a*a+pow(a,8.)*2.),vC.a); }' }));
+      fragmentShader: 'varying vec4 vC; varying vec2 vUv; void main(){ float a=max(0.,1.-abs(vUv.y*2.-1.)); gl_FragColor=vec4(vC.rgb*(a*1.2+pow(a,6.)*1.8),vC.a); }' }));
     this.mesh.frustumCulled = false; this.mesh.renderOrder = 7; parent.add(this.mesh); this.eye = new THREE.Vector3(); this.live = [];
   }
   add(ax, ay, az, bx, by, bz, w, c, a = 1) {
     if (this.n >= this.max) return;
     const dx = bx - ax, dy = by - ay, dz = bz - az, ex = this.eye.x - ax, ey = this.eye.y - ay, ez = this.eye.z - az;
-    let sx = dy * ez - dz * ey, sy = dz * ex - dx * ez, sz = dx * ey - dy * ex; const l = Math.hypot(sx, sy, sz) || 1; sx *= w / l; sy *= w / l; sz *= w / l;
+    let sx = dy * ez - dz * ey, sy = dz * ex - dx * ez, sz = dx * ey - dy * ex; const l = Math.hypot(sx, sy, sz) || 1; w = Math.max(w * 1.4, Math.hypot(ex, ey, ez) * .0032); sx *= w / l; sy *= w / l; sz *= w / l;
     const i = this.n++; this.pos.set([ax - sx, ay - sy, az - sz, ax + sx, ay + sy, az + sz, bx + sx, by + sy, bz + sz, bx - sx, by - sy, bz - sz], i * 12);
     for (let k = 0; k < 4; k++) this.col.set([c[0], c[1], c[2], a], i * 16 + k * 4);
   }
@@ -127,13 +132,13 @@ export class FX {
     const cc = c.map(v => v * this.amb);
     for (let i = 0; i < this.n(n); i++) this.alpha.emit({ x: x + R(s * .3), y: y + s * .2, z: z + R(s * .3), vx: R(1.5 * s), vy: rnd(.2, 1) * s, vz: R(1.5 * s), drag: 2, life: rnd(.6, 1.3), s: s * .6, s2: s * 1.8, c: cc, a: .35, k: 1 + (i & 3), spin: R(1), fin: .1 });
   }
-  smoke(x, y, z, s = 1, dark = .08, life = 2.5) { const v = dark * this.amb + .01; this.alpha.emit({ x, y, z, vx: R(.4) + .5, vy: rnd(1.5, 2.5) * s, vz: R(.4), drag: .3, life, s: s, s2: s * 4, c: [v, v, v], a: .5, k: 1 + (Math.random() * 4 | 0), spin: R(.5), fin: .15 }); }
+  smoke(x, y, z, s = 1, dark = .08, life = 2.5, a = .5) { const v = dark * this.amb + .01; this.alpha.emit({ x, y, z, vx: R(.4) + .5, vy: rnd(1.5, 2.5) * s, vz: R(.4), drag: .3, life, s: s, s2: s * 4, c: [v, v, v], a, k: 1 + (Math.random() * 4 | 0), spin: R(.5), fin: .15 }); }
   fire(x, y, z, s = 1) {
     this.add.emit({ x: x + R(.3 * s), y, z: z + R(.3 * s), vx: R(.4 * s), vy: rnd(1.5, 3) * s, vz: R(.4 * s), drag: .5, life: rnd(.4, .8), s: 1.1 * s, s2: .3 * s, c: [3, 1.2, .3], c2: [1, .15, .02], k: 1 + (Math.random() * 4 | 0), spin: R(2), a: .8 });
     if (Math.random() < .15) this.add.emit({ x, y, z, vx: R(1), vy: rnd(2, 4) * s, vz: R(1), life: rnd(.8, 1.6), s: .07 * s + .03, s2: 0, c: [8, 3, .6] });
   }
   splash(x, y, z, s = 1, n = 16) {
-    for (let i = 0; i < this.n(n); i++) this.alpha.emit({ x, y, z, vx: R(2.5 * s), vy: rnd(3, 8) * s, vz: R(2.5 * s), g: 14, life: rnd(.5, 1), s: .5 * s, s2: 1.4 * s, c: [.8 * this.amb, .88 * this.amb, .95 * this.amb], a: .6, k: 1 + (i & 3) });
+    for (let i = 0; i < this.n(n); i++) this.alpha.emit({ x, y, z, vx: R(2.5 * s), vy: rnd(3, 8) * s, vz: R(2.5 * s), g: 14, life: rnd(.5, 1), s: .35 * s, s2: 1.0 * s, c: [.75 * this.amb, .82 * this.amb, .9 * this.amb], a: .4, k: 1 + (i & 3) });
   }
   trail(x, y, z, s = .5, c = [.6, .6, .6], life = 1.2) { this.alpha.emit({ x, y, z, vx: R(.3), vy: R(.3), vz: R(.3), life, s, s2: s * 3, c: c.map(v => v * this.amb), a: .4, k: 1 + (Math.random() * 4 | 0), spin: R(1) }); }
   update(dt, cam) {

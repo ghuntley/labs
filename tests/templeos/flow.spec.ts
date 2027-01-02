@@ -6,9 +6,11 @@ export * from './properties.ts';
 // Run against ?quick=1: follow the tour through the shell, the oracle, AfterEgypt,
 // the library and the JukeBox, win Talons, compose in Psalmody, browse files, go home.
 const memo = extract(({ document: d, window: w }) => {
-  const m = ((w as any).__flow ||= { live: false, ran: false, asked: false, egypt: false, read: false, heard: false, flew: false, composed: false, filed: false, home: false });
+  const m = ((w as any).__flow ||= { live: false, ran: false, asked: false, egypt: false, read: false, heard: false, flew: false, composed: false, filed: false, home: false, spoke: false, narrated: false });
   const b = d.body?.dataset ?? {}, r = d.getElementById('result')?.dataset ?? {}, seals = Number(b.seals ?? 0);
   if (/^Live/.test(d.getElementById('net')?.textContent ?? '')) m.live = true;
+  if (b.voice && d.getElementById('subs')?.hidden === false) m.spoke = true;
+  if (b.app === 'library' && b.voice === 'guide') m.narrated = true;
   if (seals >= 1) m.ran = true;
   if (seals >= 2) m.asked = true;
   if (b.screen === 'result' && b.prog === 'egypt' && r.won === '1') m.egypt = true;
@@ -32,10 +34,11 @@ export const follow_the_tour = actions(() => {
   if (u.launcher) return [find(m.composed ? 'files' : 'psalmody')];
   if (u.screen === 'title') return one(c.play);
   if (u.screen === 'paused') return one(c.quit);
-  if (u.screen === 'hub') return one(!m.live ? 'Wait' : m.filed ? c['b-pause'] : m.flew ? c['b-menu'] : c.tour);
+  if (u.screen === 'hub') return one(!m.live || !m.spoke ? 'Wait' : m.filed ? c['b-pause'] : m.flew ? c['b-menu'] : c.tour);
   if (u.screen === 'result') return one(u.prog === 'talons' ? c['r-menu'] : c['r-next']);
   if (u.screen === 'app') {
     const done = { shell: m.ran, oracle: m.asked, library: m.read, jukebox: m.heard, psalmody: m.composed, files: m.filed }[u.app as string];
+    if (u.app === 'library' && !m.narrated) return ['Wait'];
     if (done) return one(u.app === 'psalmody' ? c['app-menu'] : c['app-close']);
     if (u.app === 'shell') return one(u.typed ? c['term-run'] : c.lesson);
     if (u.app === 'oracle') return one(c.okay);
@@ -46,6 +49,8 @@ export const follow_the_tour = actions(() => {
   return ['Wait'];
 });
 export const joins_the_live_temple = eventually(() => memo.current.live).within(25, 'seconds');
+export const the_guide_speaks_with_subtitles = eventually(() => memo.current.spoke).within(25, 'seconds');
+export const the_library_is_read_aloud = eventually(() => memo.current.narrated).within(75, 'seconds');
 export const runs_holyc = eventually(() => memo.current.ran).within(35, 'seconds');
 export const consults_the_oracle = eventually(() => memo.current.asked).within(45, 'seconds');
 export const finishes_afteregypt = eventually(() => memo.current.egypt).within(60, 'seconds');

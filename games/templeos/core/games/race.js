@@ -239,7 +239,7 @@ export class Talons extends Sim {
         if (this.got >= this.goal) { this.score += Math.max(0, Math.round(1500 - this.t * 8)); this.win(`Caught ${this.goal} fish in ${fmtTime(this.t)}.`, this.par(this.t, K.par)); }
       } else this.circle(f.x, .3, f.z, 5 + Math.sin(this.t * 4), '#80e0ff', .25, 20);
     }
-    if (near) { this.near = near; this.tag(`◆ ${Math.round(nd)} m`, near.x, 8, near.z, 'deed'); }
+    if (near) { this.near = near; this.tag(`Nearest fish ${Math.round(nd / 5) * 5} m`, near.x, 8, near.z, 'deed'); }
   }
   hud() { const me = this.me, deg = v => Math.round(v * 57.3); return [['Fish', `${this.goal - this.got} left`], ['Height', Math.round(me.y)], ['Pitch', deg(me.pitch) + '°'], ['Heading', ((deg(-me.ry) + 180) % 360 + 360) % 360 + '°'], ['Time', fmtTime(this.t)]]; }
   bot() {

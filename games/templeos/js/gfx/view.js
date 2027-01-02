@@ -121,7 +121,7 @@ export class View {
       if ((e.gait && e.amp === undefined) || e.autoAmp) { e.autoAmp = true; e.amp = clamp((e.speed || 0) / 1.5, 0, 1); }
       (e.noShadow ? this.glowHerd : this.herd).put(e.m, e);
     }
-    if (e.halo) { const g = e.halo; this.fx.glow(e.x, e.y + (g.y || 0), e.z, g.s || 1, C(g.c || '#ffc060', g.k || 2), g.a ?? 1, g.shape || 0); }
+    if (e.halo) { const g = e.halo; this.fx.glow(e.x, e.y + (g.y || 0), e.z, (g.s || 1) * (1 + (e.pulse || 0) * .25), C(g.c || '#ffc060', (g.k || 2) * (1 + (e.pulse || 0) * 1.2)), g.a ?? 1, g.shape || 0); }
     if (e.emit) this.emit(e, dt);
     if (e.parts) for (const p of e.parts) {
       const c = Math.cos(e.ry), s = Math.sin(e.ry), k = e.s || 1, o = p._o ||= {};
@@ -130,7 +130,7 @@ export class View {
     }
   }
   emit(e, dt) {
-    const m = e.emit, f = this.fx; e._acc = (e._acc || 0) + dt * (m.rate || 20) * Math.max(.35, this.R.q.density);
+    const m = e.emit, f = this.fx; e._acc = (e._acc || 0) + dt * (m.rate || 20) * (1 + (e.pulse || 0)) * Math.max(.35, this.R.q.density);
     const y = e.y + (m.y || 0), s = m.s || 1; let x = e.x, z = e.z;
     if (m.back) { x -= Math.sin(e.ry) * m.back; z -= Math.cos(e.ry) * m.back; }
     let n = 0;
@@ -140,9 +140,13 @@ export class View {
       else if (m.k === 'smoke') f.smoke(x, y, z, s, m.dark);
       else if (m.k === 'trail') f.trail(x, y, z, s);
       else if (m.k === 'dust') f.dust(x, y, z, 1, s);
-      else if (m.k === 'burn') { f.fire(x, y, z, s); if (Math.random() < .3) f.smoke(x, y + s, z, s); }
+      else if (m.k === 'burn') { f.fire(x, y, z, s); if (m.wisp) { if (Math.random() < m.wisp) f.smoke(x, y + s, z, s * .6, .4, 3, .16); } else if (Math.random() < .3) f.smoke(x, y + s, z, s); }
       else if (m.k === 'magic') f.add.emit({ x: x + (Math.random() - .5) * s, y: y + Math.random() * s, z: z + (Math.random() - .5) * s, vx: (Math.random() - .5) * .6, vy: .8 + Math.random(), vz: (Math.random() - .5) * .6, life: 1.2, s: .12 * (m.ps || 1), s2: 0, c: C(m.c || '#ffd070', 4) });
-      else if (m.k === 'holy') { const a = Math.random() * 6.28, r = Math.random() ** 2 * s; f.add.emit({ x: x + Math.cos(a) * r, y: y + Math.random() * s, z: z + Math.sin(a) * r, vx: 0, vy: 1.5 + Math.random() * 2, vz: 0, life: .7, s: .9 * s * .6, s2: .1, c: C(m.c || ['#ff8030', '#ffc040', '#ff5020', '#ffe080'][Math.random() * 4 | 0], 3), k: 1 + (Math.random() * 4 | 0), a: .7 }); }
+      else if (m.k === 'holy') {
+        const a = Math.random() * 6.28, u = Math.random(), r = (.8 + .3 * Math.random()) * s * (1 - u * u * .5), R1 = () => Math.random() - .5;
+        f.add.emit({ x: x + Math.cos(a) * r, y: y + u * s * 1.3 + .35 * s, z: z + Math.sin(a) * r, vx: -Math.cos(a) * .3, vy: 1.2 + Math.random() * 1.6, vz: -Math.sin(a) * .3, life: .5 + Math.random() * .5, s: (.55 + Math.random() * .4) * s, s2: .25 * s, st: 1.9, rot: R1() * .4, c: C(m.c || ['#ff6a18', '#ff8a20', '#ff4a10'][Math.random() * 3 | 0], 1.9), c2: [.7, .08, .01], k: 7 + Math.random() * .9, a: .8, fin: .2 });
+        if (Math.random() < .3) f.add.emit({ x: x + R1() * s, y: y + s, z: z + R1() * s, vx: R1() * 1.5, vy: 2 + Math.random() * 2.5, vz: R1() * 1.5, life: 1.6, s: .09, s2: 0, c: [8, 3, .6] });
+      }
       else if (m.k === 'jet') f.add.emit({ x, y, z, vx: (m.vx || 0) + (Math.random() - .5), vy: (m.vy || 0) + (Math.random() - .5), vz: (m.vz || 0) + (Math.random() - .5), life: .25, s, s2: s * .2, c: m.c ? C(m.c, 4) : [4, 1.8, .5], k: 1 });
       else if (m.k === 'spray') f.alpha.emit({ x, y, z, vx: (m.vx || 0) + (Math.random() - .5) * 1.5, vy: (m.vy ?? 5) + Math.random() * 2, vz: (m.vz || 0) + (Math.random() - .5) * 1.5, g: 12, life: 1, s: .25 * s, s2: .7 * s, c: [.75 * f.amb, .85 * f.amb, .95 * f.amb], a: .55, k: 1 + (Math.random() * 4 | 0) });
       else if (m.k === 'wake') f.alpha.emit({ x: x + (Math.random() - .5) * s, y, z: z + (Math.random() - .5) * s, vx: 0, vy: .1, vz: 0, life: 3, s: s * .5, s2: s * 1.5, c: [.8 * f.amb, .85 * f.amb, .9 * f.amb], a: .3, k: 2 });
@@ -206,7 +210,7 @@ export class View {
         const o = (this.rods ||= [])[nb] ||= { q: new THREE.Quaternion() }; nb++;
         o.x = l.a[0]; o.y = l.a[1]; o.z = l.a[2]; o.sx = o.sz = l.w * 2; o.sy = L; o.tint = l.c; o.q.setFromUnitVectors(UP, _v.set(dx / L, dy / L, dz / L));
         this.herd.put('beam', o);
-      } else this.fx.beams.add(l.a[0], l.a[1], l.a[2], l.b[0], l.b[1], l.b[2], l.w, C(l.c, 2.5));
+      } else this.fx.beams.add(l.a[0], l.a[1], l.a[2], l.b[0], l.b[1], l.b[2], l.w, C(l.c, 3));
     }
     this.herd.end(); this.glowHerd.end();
     for (const [e, P] of this.people) if (P.seen !== this.frame) { P.dispose(); this.people.delete(e); }

@@ -63,8 +63,8 @@ export class Hub extends Sim {
     this.box(0, .2, -33, 8, .4, 5, 'marble'); this.box(0, .5, -33, 6, .2, 3.6, '#c8963a', gold);
     put('ark', 0, -33, 0, { y: .6, s: 1.2 }); this.obs.push({ x: -1, z: -33, r: 1.6 }, { x: 1, z: -33, r: 1.6 });
     put('cherub', -4.3, -36.5, 1.2, { s: 1.05, ry: .12 }); put('cherub', 4.3, -36.5, 1.2, { s: 1.05, ry: -.12 });
-    this.glory = this.add({ x: 0, y: 3.6, z: -33, halo: { c: '#ffd890', s: 7, k: 1.2 }, emit: { k: 'magic', s: 3, rate: 14, y: -2 } });
-    lamp(0, 6, -29, 90, 26, 0xffc070);
+    this.glory = this.add({ x: 0, y: 3.6, z: -33, halo: { c: '#ffd890', s: 7, k: .6 }, emit: { k: 'magic', s: 3, rate: 14, y: -2 } });
+    lamp(0, 7, -28, 45, 26, 0xffc070);
     this.station('oracle', 0, -29.5, { label: 'The Oracle', y: 5.2, lz: -33 });
 
     // the computer
@@ -93,7 +93,7 @@ export class Hub extends Sim {
     wall(0, 3, -44, 62, 6, 2); for (const s of [-1, 1]) wall(s * 18, 3, 68, 24, 6, 2);
     this.box(0, 7, 68, 14, 2, 2.5, 'ashlar', stone); this.walls.push([-6, 6, 67.5, 70]);
     put('altar', -11, 44, 0); this.walls.push([-14, -8, 41, 47]);
-    this.fire = this.add({ x: -11, y: 3.3, z: 44, emit: { k: 'burn', s: 2, rate: 30 }, halo: { c: '#ff8030', s: 7, k: .5, y: 1 } });
+    this.fire = this.add({ x: -11, y: 3.3, z: 44, emit: { k: 'burn', s: 1.8, rate: 22, wisp: .15 }, halo: { c: '#ff8030', s: 7, k: .5, y: 1 } });
     lamp(-11, 6, 44, 120, 30, 0xff9040);
     this.station('offering', -11, 39.6, { label: 'Altar of Offerings', y: 6.5, lz: 44, r: 4.5 });
     put('sea', 12, 44, 4); this.station('sea', 12, 39, { label: 'The Molten Sea', y: 5.6, lz: 44, r: 3.5, lore: 'sea' });
@@ -140,7 +140,7 @@ export class Hub extends Sim {
     else { v.x = clamp(v.x, -28.5, 28.5); v.z = clamp(v.z, -42.5, 66.5); }
   }
   setSeals(n) { this.seals.forEach((s, i) => s.hide = i >= n); }
-  setOffering(k) { this.fire.emit.s = 2 + k * 4; this.fire.emit.rate = 25 + k * 40; this.fire.halo.s = 8 + k * 14; }
+  setOffering(k) { this.fire.emit.s = 1.8 + k * 3; this.fire.emit.rate = 22 + k * 30; this.fire.halo.s = 7 + k * 10; }
   place(id) { const s = this.stations.find(q => q.id === id); if (!s) return; const a = Math.atan2(s.lx - s.x, s.lz - s.z); Object.assign(this.me, { x: s.x - Math.sin(a) * .5, z: s.z - Math.cos(a) * .5, ry: a, vx: 0, vz: 0 }); this.camYaw = a; this.cam.yaw = a; this.cam.cut = (this.cam.cut || 0) + 1; }
   blocked(e, r = .4) { for (const [x0, x1, z0, z1] of this.walls) { const cx = clamp(e.x, x0, x1), cz = clamp(e.z, z0, z1), dx = e.x - cx, dz = e.z - cz, d = Math.hypot(dx, dz); if (d < r) { if (d > 1e-5) { e.x = cx + dx / d * r; e.z = cz + dz / d * r; } else e.z = z1 + r; } } collide(e, this.obs, r); }
   step(dt, I) {

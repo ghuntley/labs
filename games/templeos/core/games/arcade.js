@@ -338,7 +338,7 @@ export class Digits extends Sim {
   constructor(o) {
     super(o); this.goal = this.n(G.digits.goal, 1); this.song = '';
     this.world = { env: 'studio', shadow: 14, ground: { flat: 'marble', size: 200, mat: { color: 0x30343c } } };
-    this.keys = RESISTOR.map(([n, c], i) => this.add({ m: 'pkey', x: (i - 4.5) * 1.5, z: 3, sx: 1.4, sy: 2, sz: .8, tint: c, label: String(i), labelY: 1.4, labelK: 'key', i }));
+    this.keys = RESISTOR.map(([n, c], i) => this.add({ m: 'pkey', x: (i - 4.5) * 1.5, z: 3, sx: 1.4, sy: 2, sz: .8, tint: c, i }));
     this.seq = []; this.lives = 2; this.cam = topCam(17, 10, .9, [0, 0, 1]); this.ctl = { stick: false, pointer: true, digits: true }; this.pickPlane = { at: .5 };
     this.hint = 'Watch the digits, coloured by the resistor code, then play them back.'; this.best = 0;
     if (!this.quick) this.seq.push(this.r.int(0, 9), this.r.int(0, 9));
@@ -350,14 +350,15 @@ export class Digits extends Sim {
     this.setUI({ kind: 'pad', title: `Pattern · length ${this.seq.length}`, items: RESISTOR.map(([n, c], i) => ({ id: String(i), label: String(i), sub: n, color: c, off: true })) });
   }
   light(i) { const k = this.keys[i]; k.flash = 1; k.lit = .35; this.fx('note', 0, 0, 0, { ona: 51 + [0, 2, 4, 5, 7, 9, 11, 12, 14, 16][i], d: .3 }); this.fx('burst', k.x, 1, k.z, { c: RESISTOR[i][1] === '#202020' ? '#808080' : RESISTOR[i][1], n: 10 }); }
-  band(i, n, z) { this.add({ m: 'cube', band: 1, x: (n - (this.seq.length - 1) / 2) * 1.3, y: 0, z, s: 1, sy: 1 + i * .15, tint: RESISTOR[i][1], label: String(i), labelY: 1.6 + i * .15, labelK: 'key' }); }
+  band(i, n, z) { this.add({ m: 'cube', band: 1, x: (n - (this.seq.length - 1) / 2) * 1.3, y: 0, z, s: 1, sy: 1 + i * .15, tint: RESISTOR[i][1] });
+    this.shown.push(i); this.setUI({ ...this.ui, title: this.shown.join(' ') }); }
   step(dt, I) {
     for (const k of this.keys) { k.lit = Math.max(0, (k.lit || 0) - dt); k.y = k.lit > 0 ? -.25 : 0; k.halo = k.lit > 0 ? { c: k.i ? RESISTOR[k.i][1] : '#808080', s: 3, y: 1 } : null; }
     const per = Math.max(.35, G.digits.showSec - this.seq.length * .02);
     if (this.mode === 'show') {
       if ((this.wait -= dt) <= 0) {
         if (this.k < this.seq.length) { this.light(this.seq[this.k]); this.band(this.seq[this.k], this.k, -1.5); this.k++; this.wait = per; }
-        else { for (const e of this.ents) if (e.band) e.dead = true; this.mode = 'guess'; this.setUI({ ...this.ui, title: `Your turn · length ${this.seq.length}`, items: this.ui.items.map(i => ({ ...i, off: false })) }); }
+        else { for (const e of this.ents) if (e.band) e.dead = true; this.shown = []; this.mode = 'guess'; this.setUI({ ...this.ui, title: `Your turn · length ${this.seq.length}`, items: this.ui.items.map(i => ({ ...i, off: false })) }); }
       }
       return;
     }

@@ -29,7 +29,7 @@ export class Input {
   setCtl(c) { this.ctl = c || {}; this.layout(); }
   layout() {
     const c = this.ctl, sig = [this.touch, this.on, c.stick, c.a, c.b, c.c, c.pointer].join('|'); if (sig === this.sig) return; this.sig = sig;
-    this.pad.hidden = !(this.touch && this.on); document.body.classList.toggle('touch', this.touch);
+    this.pad.hidden = !(this.touch && this.on); document.body.classList.toggle('touch', this.touch); document.body.classList.toggle('ctl', !this.pad.hidden && !!(this.useStick() || c.a || c.b || c.c));
     for (const b of this.btns) { const l = c[b.dataset.act]; b.hidden = !l; if (l) b.textContent = l; }
     this.knob.hidden = !this.useStick();
   }

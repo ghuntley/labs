@@ -1,0 +1,36 @@
+# The cast. Every voice was designed from a written description alone, with Qwen3-TTS
+# VoiceDesign (the elder with VoxCPM2). None is cloned from a real person.
+# id: (description, audition line, median pitch in Hz of the chosen take)
+STUDIO = ' Clean studio recording, natural and expressive like a professional voice actor in a film.'
+CAST = {
+ 'narr': ("Male, around 60, deep rich warm baritone. A seasoned storyteller of epic films: dignified, vivid and unhurried, with gravitas.",
+          "And so they left the river behind them, and walked out into the wilderness. Who could say what waited beyond those hills?", 99),
+ 'guide': ("Female, around 40, warm bright articulate mezzo voice. An engaging documentary host: curious, friendly and gently witty.",
+           "Welcome in. Everything you see here was built by one person, one line of code at a time. Shall we take a look around?", 230),
+ 'god': ("Male, ageless, extremely deep resonant booming bass voice. Majestic, divine and commanding, with a hint of dry knowing humour.",
+         "I am here, as I have always been. Stand still and listen. You came all this way, so tell me what troubles you.", 112),
+ 'moses': ("Elderly male, around 75, medium-pitched raspy weathered voice. Earnest, weary and comically exasperated.",
+           "Forty years in the desert, and still they ask me when we will arrive. Give me patience. Or at least a little shade.", 166),
+ 'aaron': ("Male, around 55, light bright tenor, slightly nasal and fussy. A talkative, flamboyant salesman.",
+           "My friends, gather round. I bring wonderful news. Well, mostly wonderful. Let me explain it properly.", 173),
+ 'man': ("Male, around 45, rough hearty earthy working man's voice. Blunt, excitable and plain-spoken.",
+         "Look at this sand. Nothing but sand for miles. I told my brother we should have packed more water.", 129),
+ 'woman': ("Female, around 35, medium-low clear alto voice, grounded and practical. Warm and outspoken.",
+           "The children are thirsty and the fire is nearly out. Come on, everyone, lend a hand before the sun goes down.", 214),
+ 'elder': ("Very old male, around 90, thin quavering gentle voice. Wise and kindly.",
+           "Sit with me a while, my son. I have seen many seasons pass, and I remember every one of them.", 146),
+ 'woman2': ("Female, around 65, low husky motherly voice. Shrewd, warm and amused.",
+            "Oh, I know that look. You have been up to something again. Sit down and tell your old auntie everything.", 183),
+ 'young': ("Male, around 25, medium-pitched clear voice, friendly and eager.",
+           "Did you see that? Right over the ridge. Come on, if we hurry we can still catch them before dark.", 133),
+ 'soldier': ("Male, around 45, gruff forceful commanding low voice. A tough, battle-hardened field commander.",
+             "Hold the line. Nobody falls back until I give the order. Shields up, and keep your eyes on the ridge.", 135),
+ 'announcer': ("Male, around 35, warm punchy mid-range voice. An upbeat radio sports host, cheerful and energetic without shouting.",
+               "And here they come around the final corner. What a finish this is going to be, folks. Nobody saw that coming.", 174),
+ 'ship': ("Female, around 28, crisp cool precise voice. A starship's onboard computer: calm and composed, with subtle feeling.",
+          "All systems are online. Navigation is ready. I suggest we leave orbit before the next storm arrives.", 233),
+ 'king': ("Male, around 45, clear gentle tenor with a British accent. A gracious, compassionate young king.",
+          "Bring me food and bring me wine, and gather wood for the fire. No one in my kingdom shall go cold tonight.", 149),
+ 'cowboy': ("Male, around 50, warm low gravelly voice with a Texan drawl. A relaxed, good-humoured cowboy.",
+            "Well now, partner, that herd ain't gonna drive itself. Saddle up and let's get moving before the sun gets high.", 114),
+}

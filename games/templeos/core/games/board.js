@@ -1,5 +1,5 @@
 // Tabletop programs: TicTacToe, TreeCheckers, ToTheFront.
-import { Sim, inp, topCam, clickAt, TEAM } from '../sim.js';
+import { Sim, inp, pips, topCam, clickAt, TEAM } from '../sim.js';
 import { G } from '../tuning.js';
 import { clamp, damp, fbm, wrap, TAU, lerp } from '../util.js';
 
@@ -161,7 +161,7 @@ export class TreeCheckers extends Sim {
     hop(this, I, this.B.cells); let h = null;
     if (I.click) { this.kbOn = false; h = this.B.pick(I.gx, I.gz); } else if (I.pa) h = this.kc;
     if (h) { const u = this.occ(h); if (u && !u.side) { this.sel = u === this.sel ? null : u; this.sfx('click'); } else if (this.sel && !u && hexDist(h, this.sel.h) <= this.K.move) { this.snap = this.units.map(v => [v, v.h, !!v.dead]); this.move(this.sel, h); } else { this.sel = null; this.sfx('no', .5); } }
-    if (this.sel) for (const c of this.reach(this.sel)) { const k = this.cut(0, c).length; this.circle(c.x, .25, c.z, k ? .8 : .5, k ? '#ff5040' : '#e0e0e0', k ? .12 : .04, 6); if (k) this.tag('✕' + k, c.x, 1, c.z, 'foe'); }
+    if (this.sel) for (const c of this.reach(this.sel)) { const k = this.cut(0, c).length; this.circle(c.x, .25, c.z, k ? .8 : .5, k ? '#ff5040' : '#e0e0e0', k ? .12 : .04, 6); if (k) this.tag('✕'.repeat(Math.min(k, 5)), c.x, 1, c.z, 'foe'); }
     if (this.kbOn) this.circle(this.kc.x, .3, this.kc.z, 1, '#ffe080', .08, 6);
   }
   hud() { return [['Yours', this.alive(0)], ['Theirs', this.alive(1)], ['Turn', this.turn ? 'Theirs' : 'Yours'], ['Undos', this.undos]]; }
@@ -273,7 +273,7 @@ export class ToTheFront extends Sim {
     if (this.sel) {
       this.tag(`${this.sel.name} · ${this.sel.life}`, this.sel.x, this.sel.y + 2.4, this.sel.z, 'ally');
       if (this.phase === 1) for (const c of this.rc) this.circle(c.x, c.y + .1, c.z, .6, '#e0e0e0', .05, 6);
-      else for (const f of this.targets(this.sel)) { this.circle(f.x, f.y + .1, f.z, 1, '#ff5040', .1, 6); this.tag(Math.round(this.odds(this.sel, f) * 100) + '%', f.x, f.y + 2.2, f.z, 'foe'); }
+      else for (const f of this.targets(this.sel)) { this.circle(f.x, f.y + .1, f.z, 1, '#ff5040', .1, 6); const o = this.odds(this.sel, f); this.tag(`${f.name} ${Math.round(o * 100)}%`, f.x, f.y + 2.2, f.z, 'foe', pips(o)); }
     }
     if (this.kbOn) this.circle(this.kc.x, this.kc.y + .15, this.kc.z, 1.1, '#ffffff', .08, 6);
   }

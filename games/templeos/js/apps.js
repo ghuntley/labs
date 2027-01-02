@@ -1,8 +1,9 @@
 // The seven working programs of the temple.
 import { h, btn, setText, show, doldoc } from './dom.js';
 import { blit } from './screen.js';
-import { Shell, LESSONS, DIRS, subdirs, filesIn, join, target, noteFor, findFile } from '../core/shell.js';
+import { Shell, LESSONS, DIRS, isDir, subdirs, filesIn, join, target, noteFor, findFile } from '../core/shell.js';
 import { Oracle, VOCAB } from '../core/oracle.js';
+import { HUB, docParas, locate } from '../core/lines.js';
 import { DC, doodle } from '../core/dc.js';
 import { esc } from '../core/doldoc.js';
 import { DOCS, SHELVES, docById } from '../core/docs.js';
@@ -45,6 +46,7 @@ function doodler(o, w = 320, hgt = 240) {
 
 // ------------------------------------------------------------------ shell
 let kept = null;
+export const forgetShell = () => { kept = null; };
 function shell(ctx, root, arg) {
   const out = h('div', { class: 'term-out scroll', id: 'term-out', role: 'log', 'aria-label': 'Terminal output' });
   const gfx = h('div', { class: 'term-gfx', hidden: true }), cv = h('canvas', { class: 'px' });
@@ -61,9 +63,12 @@ function shell(ctx, root, arg) {
     print: s => { pending += s; }, clear: () => { pending = ''; out.replaceChildren(); },
     open: (id, a) => { later = [id, a]; },
     draw: dc => { if (!dc) return show(gfx, false); if (gfx.firstChild !== cv || gfx.hidden) { dd = null; showGfx(cv); } dirty = true; },
-    snd: o => ctx.sound.ona(o), doodle: () => { dd = doodler(S.oracle); showGfx(dd.cv); }, word: ws => ctx.live.ask(ws),
+    snd: o => ctx.sound.ona(o), doodle: () => { dd = doodler(S.oracle); showGfx(dd.cv); }, word: ws => { ctx.live.ask(ws); if (ws.length === 1) ctx.voice?.say('@w:' + VOCAB[ws[0]]); }, passage: t => ctx.voice?.say(t), get voiced() { return !!ctx.voice?.on; },
   };
   const fresh = !kept; const S = kept ||= new Shell(io, Date.now() & 0xfffff); S.host = io;
+  const mem = ctx.place?.shell;
+  if (fresh && mem) { S.hist = [...mem.hist]; if (mem.mine) S.user['Home/Mine.HC'] = mem.mine; }
+  const remember = () => { if (mem) { mem.hist = S.hist.filter(c => c.length <= 2000).slice(-50); mem.mine = (S.user['Home/Mine.HC'] || '').slice(0, 20000); } };
   const R = new Runner(ctx, (kind, cb) => { flush(); reply = cb; prompt.textContent = '?'; input.placeholder = kind === 'char' ? 'Press a key' : 'Your answer'; focus(); });
   R.onWords = w => io.print(esc(w) + '\n');
   const focus = () => { if (!ctx.touch) input.focus({ preventScroll: true }); };
@@ -80,7 +85,7 @@ function shell(ctx, root, arg) {
       flush(); out.scrollTop = out.scrollHeight;
       if (later) { const [id, a] = later; later = null; if (id === 'editor') edit(); else ctx.open(id, a); }
     });
-    flush(); sync();
+    flush(); sync(); remember();
   }
   const stopB = btn('Break', () => R.stop(), { id: 'term-stop', hidden: true });
   const sync = () => show(stopB, R.busy);
@@ -97,6 +102,7 @@ function shell(ctx, root, arg) {
   const area = h('textarea', { id: 'term-ed', spellcheck: 'false', autocapitalize: 'off', 'aria-label': 'HolyC editor' });
   const editor = h('div', { class: 'editor', hidden: true }, area, h('div', { class: 'row' }, btn('▶ Run (F5)', () => runEd(), { class: 'main' }), btn('Close', () => show(editor, false))));
   function edit(src) { area.value = src ?? S.user['Home/Mine.HC'] ?? "// Your own HolyC. F5 runs it.\nU0 Stars(I64 n)\n{\n  I64 i,j;\n  for (i=1;i<=n;i++) {\n    for (j=0;j<i;j++) '*';\n    '\\n';\n  }\n}\nStars(6);\n"; show(editor, true); if (!ctx.touch) area.focus(); }
+  area.addEventListener('input', () => { S.user['Home/Mine.HC'] = area.value; remember(); });
   function runEd() { S.user['Home/Mine.HC'] = area.value; show(editor, false); R.stop(); run(area.value); }
 
   const quick = h('div', { class: 'row chips' }, ...[['Help', 'Help;'], ['Dir', 'Dir;'], ['Word', 'GodWord;'], ['Passage', 'GodBiblePassage;'], ['Song', 'GodSong;'], ['Doodle', 'GodDoodle;'], ['Clear', 'Cls;']].map(([l, c]) => btn(l, () => run(c))), btn('Editor', () => (editor.hidden ? edit() : show(editor, false))), stopB);
@@ -126,17 +132,17 @@ const ASKS = [['word', 'A word', 'F7'], ['words', 'Many words', ''], ['passage',
 const onButton = e => !!e.target.matches?.('button:focus-visible');
 function oracle(ctx, root, arg) {
   const O = ctx.oracle, m = meter(ctx, 'oracle', 'oracle', 'kinds of answer');
-  let mode = ASKS.some(a => a[0] === arg) ? arg : 'word', dd = null, cx = 1;
-  const clock = h('div', { class: 'latch' }), ans = h('div', { class: 'answer', id: 'answer', 'aria-live': 'polite' }, h('p', { class: 'dim' }, 'Choose what to ask, then press OKAY. The instant you press feeds the oracle, as it did in TempleOS.'));
+  const first = arg || ctx.place?.apps.oracle; let mode = ASKS.some(a => a[0] === first) ? first : 'word', dd = null, cx = 1;
+  const clock = h('div', { class: 'latch' }), ans = h('div', { class: 'answer', id: 'answer', 'aria-live': 'polite' }, h('p', { class: 'dim' }, HUB.ask));
   const heard = h('ul', { class: 'heard' });
   const tabs = h('div', { class: 'row chips', role: 'tablist' }, ASKS.map(([id, l, k]) => btn([l, k && !matchMedia('(pointer: coarse)').matches ? h('kbd', null, k) : null], () => { mode = id; mark(); ctx.sound.sfx('click'); }, { 'data-ask': id, role: 'tab' })));
   const opts = h('div', { class: 'row chips' }, h('span', { class: 'dim' }, 'Complexity'), ['Simple', 'Normal', 'Complex'].map((l, i) => btn(l, e => { cx = i; for (const b of opts.querySelectorAll('button')) b.classList.toggle('on', b === e.currentTarget); }, { class: i === 1 ? 'on' : '' })));
   const mark = () => { for (const b of tabs.children) b.setAttribute('aria-selected', b.dataset.ask === mode); show(opts, mode === 'song'); };
   function ask(k = mode) {
-    mode = k; mark(); O.press(now()); dd = null; ctx.sound.stop(); ctx.sound.sfx('holy', .7); ctx.glory();
+    mode = k; mark(); O.press(now()); dd = null; ctx.sound.stop(); ctx.voice?.stop(); ctx.sound.sfx('holy', .7); ctx.glory();
     const head = h('div', { class: 'says' }, 'God says…');
-    if (k === 'word' || k === 'words') { const ws = Array.from({ length: k === 'word' ? 1 : 17 }, () => O.wordIndex()); ans.replaceChildren(head, h('p', { class: k }, ws.map((w, i) => h('span', { style: `animation-delay:${i * 60}ms` }, VOCAB[w] + ' ')))); ctx.live.ask(ws); }
-    else if (k === 'passage') { const [r, t] = O.passage(); ans.replaceChildren(head, h('blockquote', null, t), h('cite', null, r)); }
+    if (k === 'word' || k === 'words') { const ws = Array.from({ length: k === 'word' ? 1 : 17 }, () => (k === 'word' && ctx.voice?.on ? O.spokenIndex() : O.wordIndex())); if (k === 'word') ctx.voice?.say('@w:' + VOCAB[ws[0]]); ans.replaceChildren(head, h('p', { class: k }, ws.map((w, i) => h('span', { style: `animation-delay:${i * 60}ms` }, VOCAB[w] + ' ')))); ctx.live.ask(ws); }
+    else if (k === 'passage') { const [r, t] = O.passage(); ctx.voice?.say(t); ans.replaceChildren(head, h('blockquote', null, t), h('cite', null, r)); }
     else if (k === 'song') { const s = O.song({ complexity: cx }); const play = () => ctx.sound.play(sequence([[s]], 2.5), { inst: 'harp' }); ans.replaceChildren(head, h('code', { class: 'notes' }, s), h('div', { class: 'row center' }, btn('▶ Again', play), btn('Edit in Psalmody', () => ctx.open('psalmody', s)))); play(); }
     else { dd = doodler(O); ans.replaceChildren(head, dd.cv); }
     ans.dataset.kind = k; ans.classList.remove('in'); void ans.offsetWidth; ans.classList.add('in');
@@ -150,30 +156,54 @@ function oracle(ctx, root, arg) {
   return {
     frame(dt) { setText(clock, (Math.floor(now()) % 2 ** 24).toString(16).toUpperCase().padStart(6, '0')); dd?.step(dt); },
     key(e) { if (e.key === 'F7') ask(e.shiftKey ? 'passage' : 'word'); else if (e.key === 'F6') ask(e.shiftKey ? 'doodle' : 'song'); else if ((e.key === ' ' || e.key === 'Enter') && !e.repeat && !onButton(e)) ask(); else return false; return true; },
-    hear, close() { ctx.sound.stop(); },
+    hear, where: () => mode, close() { ctx.sound.stop(); ctx.voice?.stop(); },
   };
 }
 
 // ------------------------------------------------------------------ library
+let aloud = true; // stopping the narration keeps later pages quiet
+/** Marks the passage being read, where the browser can highlight ranges. */
+function follow(root, chunks) {
+  if (!window.Highlight || !CSS.highlights || !root) return () => {};
+  const nodes = [], w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); let all = '';
+  while (w.nextNode()) { nodes.push([w.currentNode, all.length]); all += w.currentNode.data; }
+  const spans = locate(all, chunks), at = i => { let k = nodes.length - 1; while (k > 0 && nodes[k][1] > i) k--; return [nodes[k][0], i - nodes[k][1]]; };
+  return i => {
+    const s = spans[i]; if (!s) return CSS.highlights.delete('reading');
+    const r = new Range(); r.setStart(...at(s[0])); r.setEnd(...at(s[1])); CSS.highlights.set('reading', new Highlight(r)); return r;
+  };
+}
 function library(ctx, root, arg) {
   const m = meter(ctx, 'library', 'docs', 'pages'), body = h('article', { class: 'doc', id: 'doc' }), list = h('div');
   const find = h('input', { type: 'search', placeholder: 'Search the library', 'aria-label': 'Search the library', oninput: () => drawList() });
   let cur = null, raw = false; const back = [];
   const plainB = btn('Plain text', () => { raw = !raw; draw(); }, { id: 'plain', title: 'Alt-T' });
-  const nav = side(m, find, list), pane = main(h('div', { class: 'row bar' }, btn('☰ Pages', () => root.classList.toggle('list'), { class: 'only-narrow' }), btn('← Back', () => { back.pop(); open(back.pop() || 'welcome'); }), plainB, btn('Next →', () => open(DOCS[(DOCS.indexOf(cur) + 1) % DOCS.length].id), { id: 'next-doc' })), body);
+  let reading = false, from = 0, paras = [], lit = () => {}, now = -1, touched = 0;
+  const listenB = btn('▶ Listen', () => { aloud = !reading; reading ? hush() : read(from); }, { id: 'listen' });
+  const mark = on => { reading = on; setText(listenB, on ? '■ Stop' : '▶ Listen'); listenB.classList.toggle('on', on); if (!on) { now = -1; lit(-1); } };
+  function hush() { ctx.voice?.stop(); mark(false); }
+  function track(i) {
+    now = from = i; const r = lit(i); if (!r || performance.now() - touched < 6000) return;
+    const b = r.getBoundingClientRect(), v = pane.getBoundingClientRect();
+    if (b.bottom > v.bottom - 20 || b.top < v.top + 60) pane.scrollBy({ top: b.top - v.top - 90, behavior: ctx.prefs.motion ? 'smooth' : 'auto' });
+  }
+  function read(k = 0) { mark(!!ctx.voice?.say(paras.slice(k), { pause: .5, each: i => track(k + i), done: () => { from = 0; mark(false); } })); }
+  const nav = side(m, find, list), pane = main(h('div', { class: 'row bar' }, btn('☰ Pages', () => root.classList.toggle('list'), { class: 'only-narrow' }), btn('← Back', () => { back.pop(); open(back.pop() || 'welcome'); }), plainB, listenB, btn('Next →', () => open(DOCS[(DOCS.indexOf(cur) + 1) % DOCS.length].id), { id: 'next-doc' })), body);
   function drawList() {
     const q = find.value.trim().toLowerCase(); list.replaceChildren();
     SHELVES.forEach((s, i) => { const ds = DOCS.filter(d => d.shelf === i && (!q || (d.title + d.body + d.src.join(' ')).toLowerCase().includes(q))); if (!ds.length) return; list.append(h('h3', null, s), ...ds.map(d => btn([ctx.has('library', DOCS.indexOf(d)) ? '✓ ' : '', d.title], () => open(d.id), { class: 'item' + (d === cur ? ' on' : ''), 'data-doc': d.id }))); });
     if (!list.children.length) list.append(h('p', { class: 'dim' }, 'Nothing found.'));
   }
   function draw() {
-    plainB.classList.toggle('on', raw); body.dataset.doc = cur.id;
+    lit(-1); plainB.classList.toggle('on', raw); body.dataset.doc = cur.id;
     body.replaceChildren(raw ? h('pre', { class: 'raw' }, cur.body) : doldoc(cur.body, { link: l => (l.startsWith('D:') ? open(l.slice(2)) : ctx.link(l)), run: c => ctx.open('shell', c), song: ctx.song, open: true }, ctx.classic),
       h('p', { class: 'src' }, 'After ' + cur.src.map(s => `::/Doc/${s}.${s === 'Comm' ? 'HC' : 'DD'}`).join(', ')));
+    lit = follow(raw ? null : body.firstChild, paras); if (now >= 0) lit(now);
   }
-  function open(id) { const d = docById(id) || DOCS[0]; cur = d; back.push(d.id); ctx.sound.sfx('page'); ctx.mark('library', DOCS.indexOf(d), goal(ctx, 'docs'), DOCS.length); m.upd(); draw(); drawList(); pane.scrollTop = 0; root.classList.remove('list'); }
-  split(root, nav, pane); open(arg || 'welcome');
-  return { key(e) { if ((e.ctrlKey || e.altKey) && e.code === 'KeyT') { raw = !raw; draw(); return true; } return false; }, close() { ctx.sound.stop(); } };
+  function open(id) { const d = docById(id) || DOCS[0]; cur = d; hush(); paras = docParas(d.body); from = 0; touched = 0; back.push(d.id); ctx.sound.sfx('page'); ctx.mark('library', DOCS.indexOf(d), goal(ctx, 'docs'), DOCS.length); m.upd(); draw(); drawList(); pane.scrollTop = 0; root.classList.remove('list'); hush(); show(listenB, !!ctx.voice?.on); if (aloud) read(); }
+  for (const e of ['wheel', 'touchmove']) pane.addEventListener(e, () => { touched = performance.now(); }, { passive: true });
+  split(root, nav, pane); open(arg || ctx.place?.apps.library || 'welcome');
+  return { where: () => cur.id, key(e) { if ((e.ctrlKey || e.altKey) && e.code === 'KeyT') { raw = !raw; draw(); return true; } return false; }, close() { ctx.sound.stop(); hush(); } };
 }
 
 // ------------------------------------------------------------------ demos
@@ -188,7 +218,7 @@ function demos(ctx, root, arg) {
   function open(id) {
     halt(); cur = DEMOS.find(d => d.id === id) || DEMOS[0]; ctx.sound.sfx('click');
     ctx.mark('demos', DEMOS.indexOf(cur), goal(ctx, 'demos'), DEMOS.length); m.upd(); drawList(); root.classList.remove('list');
-    title.textContent = cur.title; about.textContent = cur.about; src.textContent = cur.src.filter(Boolean).map(s => `::/Demo/${s}.HC`).join('  ') || '::/Doc/HelloWorld.DD'; stage.dataset.demo = cur.id; stage.replaceChildren();
+    title.textContent = cur.title; about.textContent = cur.about; ctx.voice?.say(cur.about, { stale: 4 }); src.textContent = cur.src.filter(Boolean).map(s => `::/Demo/${s}.HC`).join('  ') || '::/Doc/HelloWorld.DD'; stage.dataset.demo = cur.id; stage.replaceChildren();
     if (cur.kind === 'live') {
       live = startDemo(cur, seed++); cv = h('canvas', { class: 'px', 'data-game-controls': '' });
       const at = e => { const r = cv.getBoundingClientRect(); live.ptr.x = (e.clientX - r.left) / r.width * 320; live.ptr.y = (e.clientY - r.top) / r.height * 240; live.ptr.on = true; };
@@ -217,8 +247,8 @@ function demos(ctx, root, arg) {
       go();
     }
   }
-  split(root, side(m, list), pane); open(arg || 'box');
-  return { frame(dt) { R?.paint(); if (!live) return; acc += dt; if (acc >= 1 / 30) { tick(Math.min(acc, .1)); acc = 0; } }, close: halt };
+  split(root, side(m, list), pane); open(arg || ctx.place?.apps.demos || 'box');
+  return { where: () => cur.id, frame(dt) { R?.paint(); if (!live) return; acc += dt; if (acc >= 1 / 30) { tick(Math.min(acc, .1)); acc = 0; } }, close: halt };
 }
 
 // ------------------------------------------------------------------ jukebox
@@ -238,7 +268,7 @@ function jukebox(ctx, root, arg) {
   function halt() { ctx.sound.stop(); tr = null; setText(playB, '▶ Play'); }
   function count() { if (counted || !cur || cur.i < 0) return; counted = true; ctx.mark('jukebox', cur.i, goal(ctx, 'hymns'), 20); m.upd(); }
   function play(s) {
-    if (!s) return; cur = s; counted = false; const seq = sequence(s.parts, s.tempo); reward.textContent = '';
+    if (!s) return; ctx.voice?.stop(); cur = s; counted = false; const seq = sequence(s.parts, s.tempo); reward.textContent = '';
     title.textContent = s.name; meta.textContent = s.i >= 0 ? `Terry rated it ${s.rating}/10 · ${s.cat} · ${s.tempo} beats/s` : 'A tune from the games and demos';
     spans = []; lyr.replaceChildren();
     for (const n of seq.notes) if (n.word) { const e = h('span', { class: n.god ? 'god' : '' }, n.word); spans.push([n.t, e]); lyr.append(e); }
@@ -254,7 +284,9 @@ function jukebox(ctx, root, arg) {
   title.textContent = 'JukeBox'; meta.textContent = `${HYMNS.length} of Terry's hymns. Red words are God's replies. Rating a hymn highly earns a few words from the oracle.`; show(rate, false);
   drawList(); drawRoll(roll, null, 0);
   const first = arg && all.find(s => s.name === arg || s.key === arg); if (first) play(first);
+  else { const was = all.find(s => s.name === ctx.place?.apps.jukebox); if (was) { cur = was; title.textContent = was.name; drawList(); } }
   return {
+    where: () => cur?.name || '',
     frame() { if (!tr) return; const t = tr.time(); drawRoll(roll, tr.seq, t); for (const [at, e] of spans) e.classList.toggle('on', at <= t); if (t > Math.min(ctx.quick ? .5 : 4, tr.seq.len * .5)) count(); },
     key(e) { if (/^[0-9]$/.test(e.key)) vote(+e.key); else if (e.key === 'ArrowRight') step(1); else if (e.key === 'ArrowLeft') step(-1); else if (e.key === ' ' && !onButton(e)) playB.click(); else return false; return true; },
     close: halt,
@@ -276,16 +308,19 @@ function psalmody(ctx, root, arg) {
   let notes = arg ? fromCode(arg) : unpackSong(ctx.save.song), len = 1, tempo = 2.5, tr = null, inst = 'harp';
   const m = h('div', { class: 'goal' }), roll = h('canvas', { class: 'roll', width: 720, height: 200 }), code = h('code', { class: 'notes', id: 'ps-code' });
   const seqOf = () => sequence([[encode(notes)]], tempo), need = ctx.quick ? 2 : G.psalmody.goal, played = () => notes.filter(q => q.ona).length;
+  let ready = false;
   const upd = () => {
+    if (ready) soon();
     const n = played(), done = ctx.sealed('psalmody'); setText(m, done ? `✓ Sealed · ${n} notes` : `${Math.min(n, need)} / ${need} notes, then press Play`); m.classList.toggle('done', done);
     code.textContent = notes.length ? `Play("${encode(notes)}");` : 'Play some notes to begin.'; drawRoll(roll, notes.length ? seqOf() : null, 0);
   };
   const keep = () => ctx.setSong(packSong(notes));
+  let keepT = 0; const soon = () => { clearTimeout(keepT); keepT = setTimeout(keep, 800); };
   const add = ona => { if (ona) ctx.sound.note(ona, len / tempo, inst); if (notes.length >= MAX_SONG) return ctx.toast('That is as long as a hymn can be here.'); notes.push({ ona, beats: len }); upd(); };
   const playB = btn('▶ Play', () => {
     if (tr && !tr.done) { ctx.sound.stop(); tr = null; setText(playB, '▶ Play'); upd(); return; }
     if (!notes.length) { ctx.sound.sfx('no'); return; }
-    keep(); const n = played();
+    ctx.voice?.stop(); keep(); const n = played();
     if (n >= need) ctx.seal('psalmody', n >= 32 ? 3 : n >= 16 ? 2 : 1, n * 20);
     tr = ctx.sound.play(seqOf(), { inst, onend: () => { tr = null; setText(playB, '▶ Play'); upd(); } }); setText(playB, '■ Stop'); upd();
   }, { id: 'ps-play', class: 'main' });
@@ -304,11 +339,12 @@ function psalmody(ctx, root, arg) {
   group([['harp', 'Harp'], ['flute', 'Flute'], ['bell', 'Bells'], ['reed', 'Reed'], ['brass', 'Brass']], () => inst, v => inst = v),
   h('label', { class: 'row' }, 'Tempo', h('input', { type: 'range', min: 1, max: 6, step: .25, value: tempo, oninput: e => { tempo = +e.target.value; } })),
   matchMedia('(pointer: coarse)').matches ? null : h('p', { class: 'dim' }, 'Keys A W S E D F T G Y H U J K play. Space rests, Backspace deletes, Enter plays.'), code));
-  upd();
+  upd(); ready = true;
   return {
+    flush: keep,
     frame() { if (tr && !tr.done) drawRoll(roll, tr.seq, tr.time()); },
     key(e) { if (e.ctrlKey || e.metaKey || e.altKey) return false; const o = map[e.key.toLowerCase()]; if (o) { if (!e.repeat) add(o); } else if (e.key === 'Backspace') { notes.pop(); upd(); } else if (e.key === ' ') add(0); else if (e.key === 'Enter') playB.click(); else return false; return true; },
-    close() { ctx.sound.stop(); if (notes.length) keep(); },
+    close() { clearTimeout(keepT); ctx.sound.stop(); if (notes.length) keep(); },
   };
 }
 
@@ -334,8 +370,8 @@ function files(ctx, root, arg) {
   }
   info.append(h('h2', null, 'The source tree'), h('p', null, `${total} source files from TempleOS 5.03. ▶ marks a file you can run and ¶ one you can read.`), h('p', { class: 'dim' }, 'Kernel holds the core, Compiler the HolyC compiler, Adam the rest of the system, Apps the applications, Demo the examples and games, Doc the documentation.'));
   split(root, side(m, find, path, tree), main(h('div', { class: 'row bar' }, btn('☰ Files', () => root.classList.toggle('list'), { class: 'only-narrow' })), info));
-  root.classList.add('list', 'files'); draw(); if (arg) cd(arg);
-  return { close() {} };
+  root.classList.add('list', 'files'); const was = ctx.place?.apps.files; if (!arg && was && isDir(was)) dir = was; draw(); if (arg) cd(arg);
+  return { where: () => dir, close() {} };
 }
 
 export const APPS = { shell, oracle, library, demos, jukebox, psalmody, files };

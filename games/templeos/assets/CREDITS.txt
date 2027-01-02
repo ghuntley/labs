@@ -33,5 +33,13 @@ medieval_blocks_03, medieval_wood, monastery_stone_floor,
 qwantani_moonrise_puresky, rock_face_03, rough_linen, snow_02,
 table_mountain_2_puresky, wood_floor
 
+VOICES
+Every voice is an original synthetic voice designed from a written
+description. No voice was cloned from a real person.
+Casting: Qwen3-TTS 1.7B VoiceDesign by the Qwen team, Alibaba Cloud,
+Apache License 2.0, https://github.com/QwenLM/Qwen3-TTS
+Performance: VoxCPM2 by OpenBMB, Apache License 2.0,
+https://github.com/OpenBMB/VoxCPM
+
 ENGINE
 three.js r170, MIT License, https://threejs.org

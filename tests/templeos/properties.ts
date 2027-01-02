@@ -23,3 +23,8 @@ export const health_stays_bounded = playing(u => u.hp >= 0 && u.hp <= u.maxhp);
 export const result_matches_outcome = ok(u => u.screen !== 'result' || (u.won ? u.stars >= 1 && u.stars <= 3 && u.seals >= 1 && u.state === 'won' : u.stars === 0 && u.state === 'lost'));
 export const launcher_lists_every_program = ok(u => !u.launcher || (u.cats === 1 && u.tiles <= 50 && (u.filtered || u.tiles === 50)));
 export const network_badge_is_valid = ok(u => /^(Solo|Offline|Joining…|Live · [1-8])$/.test(u.net) && u.peers <= 7);
+export const subtitles_only_accompany_speech = ok(u => !u.subs || (!!u.voice && u.subText.trim().length > 0 && !u.subText.startsWith('@')));
+export const the_title_screen_is_quiet = ok(u => u.screen !== 'title' || u.modal || !u.voice);
+export const the_library_offers_narration = ok(u => u.app !== 'library' || /^(▶ Listen|■ Stop)$/.test(u.listen));
+export const continue_names_a_program = ok(u => !u.carry || /^Continue: .+/.test(u.carry));
+export const text_stays_at_the_edges = ok(u => !u.stray);

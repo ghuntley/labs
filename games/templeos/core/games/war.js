@@ -1,5 +1,5 @@
 // Battles: BattleLines, ZoneOut, TheDead, Titanium, X-Caliber, FlatTops, BigGuns.
-import { Sim, inp, dress, topCam, sideCam, cursor, bar, drive, steerDrive, nearest, TEAM, clickAt } from '../sim.js';
+import { Sim, inp, pips, dress, topCam, sideCam, cursor, bar, drive, steerDrive, nearest, TEAM, clickAt } from '../sim.js';
 import { G, T } from '../tuning.js';
 import { clamp, damp, smooth, fbm, ridged, wrap, turnTo, approach, dist, yawTo, TAU, fmtTime, lerp } from '../util.js';
 
@@ -402,7 +402,7 @@ export class FlatTops extends Sim {
     for (let i = 0; i < this.speedK; i++) this.sim(dt);
     this.circle(c.x, 2, c.z, 12, '#ffffff', 1, 16);
     if (this.order) this.circle(this.order.x, 2, this.order.z, 25, '#60e0ff', 1.5, 24);
-    for (const s of this.ships) if (!s.dead) { this.tag(`${s.side ? '▼' : '▲'} ${Math.ceil(s.hp / s.max * 100)}%`, s.x, 45, s.z, s.side ? 'foe' : 'ally'); if (s.burn) { s.burn.x = s.x; s.burn.z = s.z; } }
+    for (const s of this.ships) if (!s.dead) { this.tag(pips(s.hp / s.max), s.x, 45, s.z, s.side ? 'foe' : 'ally'); if (s.burn) { s.burn.x = s.x; s.burn.z = s.z; } }
     const foes = this.ships.filter(s => s.side), mine = this.ships.filter(s => !s.side && !s.dead);
     this.progress = 1 - foes.reduce((a, s) => a + Math.max(0, s.hp), 0) / foes.reduce((a, s) => a + s.max, 0);
     if (foes.every(s => s.dead)) { this.score += mine.length * 300; this.win('The enemy fleet is on the bottom.', mine.length === 3 ? 3 : mine.length === 2 ? 2 : 1); }

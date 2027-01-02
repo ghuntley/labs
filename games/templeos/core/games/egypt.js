@@ -1,9 +1,10 @@
 // AfterEgypt: lead the people through the wilderness.
 import { Sim, inp, walk, drive, steer, steerDrive, dress, goTo, act, actStep, collide, orbit, bar, topCam } from '../sim.js';
-import { G } from '../tuning.js';
+import { G, T } from '../tuning.js';
 import { clamp, damp, smooth, fbm, ridged, dist, yawTo, turnTo, TAU, rng, lerp } from '../util.js';
 import { VERSES, COMICS } from '../data/words.js';
 import { Oracle } from '../oracle.js';
+import { INTRO, DISPUTES, ELDERS, EGYPT_HELP, dispute, comicLines } from '../lines.js';
 
 const K = G.egypt;
 export const DEEDS = [
@@ -15,14 +16,6 @@ export const DEEDS = [
   ['clouds', 'View Clouds', 'Follow the pillar of cloud'],
   ['map', 'View Map', 'Trace forty years of wandering'],
   ['comics', 'Moses Comics', 'Read the camp\'s lighter moments'],
-];
-const INTRO = ['Leaving all behind, they fled.', 'Found themselves in a desert.', 'God! We\'re gonna die!', '"Trust Me!"'];
-const DISPUTES = [
-  ['A shepherd', 'let his goats graze in his neighbour\'s barley.'], ['A merchant', 'sold a cracked water jar as sound.'],
-  ['Two brothers', 'both claim the same stray donkey.'], ['A baker', 'gathered twice his share of manna.'],
-  ['A neighbour', 'pitched her tent across the path to the well.'], ['A borrower', 'returned a borrowed axe with a broken handle.'],
-  ['A singer', 'kept the whole camp awake past midnight.'], ['A trader', 'weighed figs with a light stone.'],
-  ['A family', 'moved the boundary stones of the next tent.'], ['A cook', 'burned the elders\' supper and blamed the dog.'],
 ];
 const ROBES = ['#b08a5a', '#8a5a4a', '#6a7a8a', '#a89878', '#7a6a50', '#5f7f6a', '#c0a888'];
 const LOOKS = ['pilgrim', 'woman', 'pilgrim2', 'woman2', 'elder', 'peasant'];
@@ -43,9 +36,13 @@ export default class AfterEgypt extends Sim {
     this.people = K.people; this.done = new Set(); this.day = 1; this.oracle = new Oracle(this.seed + 77); this.comic = this.r.int(0, COMICS.length - 1);
     this.need = this.n(6, 1); this.song = 'egypt'; this.calves = 0;
     // deeds from earlier visits count until the seal is won; after that a chosen scene is free play
-    if (!this.quick) { this.free = !!o.free; for (const d of o.done || []) if (DEEDS.some(q => q[0] === d)) this.done.add(d); if (!this.free && this.done.size >= this.need) this.done.clear(); this.progress = Math.min(.99, this.done.size / this.need); }
+    if (!this.quick) { this.free = !!o.free; for (const d of o.done || []) if (DEEDS.some(q => q[0] === d)) this.done.add(d); if (!this.free && this.done.size >= this.need) { if (o.kept) while (this.done.size >= this.need) this.done.delete([...this.done].pop()); else this.done.clear(); } this.progress = Math.min(.99, this.done.size / this.need); }
+    const k = o.kept; if (k && !this.quick && this.done.size) { this.day = k.day; this.people = k.people; this.score = k.score; this.t = k.t; this.comic = k.comic % COMICS.length; }
+    else if (k && !this.quick) this.comic = k.comic % COMICS.length;
     if (o.scene) this.go(o.scene); else if (this.quick || o.skipIntro) this.go('camp'); else this.go('intro');
   }
+  /** Seconds a line takes to say, or 0 without voices. */
+  secs(t) { return this.o.secs && t ? this.o.secs(t) : 0; }
   get left() { return DEEDS.filter(d => !this.done.has(d[0])); }
   verse(k) { const v = VERSES[k]; this.card = { ref: v[0], text: v[1] }; }
   go(scene) {
@@ -58,7 +55,7 @@ export default class AfterEgypt extends Sim {
     const first = !this.done.has(deed); this.done.add(deed); this.award(first ? pts : 10); this.fx('deed', 0, 0, 0, { id: deed });
     this.progress = Math.min(.99, this.done.size / this.need);
     this.sfx('chime'); this.ending = true;
-    this.after(this.quick ? .1 : 2.2, () => {
+    this.after(this.quick ? .1 : Math.max(2.2, Math.min(5, this.secs(this.banner) + .6)), () => {
       this.ending = false;
       if (this.done.size >= this.need && !this.free) { this.score += this.people; this.win(`${this.people} people reach the borders of Canaan in ${this.day} ${this.day === 1 ? 'day' : 'days'} of wandering.`, this.t < 300 ? 3 : this.t < 480 ? 2 : 1); }
       else this.turn();
@@ -76,7 +73,7 @@ export default class AfterEgypt extends Sim {
 
   // ------------------------------------------------------------ intro
   make_intro() {
-    this.desert('golden', { peak: [150, -600, 400, 200], w: { envOver: { az: 160, el: 14, look: { fog: [.0012, .02, 0, 1500], shaft: .15 } } } });
+    this.desert('golden', { peak: [150, -600, 400, 200], w: { envOver: { az: 160, el: 14, look: { fog: [.0011, .02, 0, 1500], fogC: [.62, .48, .4], fogS: [1.2, .65, .3], shaft: .15, shaftC: [1, .7, .4], sat: 1.15, con: .25 } } } });
     this.prop('pyramid', -110, -190, { ry: .4, s: 1.5 }); this.prop('pyramid', -20, -260, { ry: .5, s: 1.2 }); this.prop('pyramid', -190, -250, { s: 1 });
     for (let i = 0; i < 4; i++) this.prop('obelisk', -70 + i * 9, -150 - i * 6);
     dress(this, ['palm'], 24, 60, 140, { cx: -90, cz: -150 });
@@ -91,8 +88,9 @@ export default class AfterEgypt extends Sim {
   }
   step_intro(dt, I) {
     for (const c of this.crowd) { c.x += 1.4 * dt; c.y = this.h(c.x, c.z); }
-    const i = Math.floor(this.st / 2.6);
-    this.cam.pos = [40 + this.st * 1.2, 2.2 + this.st * .45, 4 + this.st * .3]; this.cam.at = [22 + this.st, 4, -16];
+    let i = 0, end = 0; while (i < 4 && this.st >= (end += clamp(this.secs(INTRO[i]) + .5, 2.6, 4.5))) i++;
+    const c = this.st * Math.min(1, 10.4 / (this.introLen ||= INTRO.reduce((a, t) => a + clamp(this.secs(t) + .5, 2.6, 4.5), 0)));
+    this.cam.pos = [40 + c * 1.2, 2.2 + c * .45, 4 + c * .3]; this.cam.at = [22 + c, 4, -16];
     if (i < 4) this.card = { text: INTRO[i], big: true, who: i === 3 ? 'god' : '' };
     if (i === 3 && !this.flashed) { this.flashed = true; this.fx('white', 0, 0, 0, { v: .35, c: [1, .9, .7] }); this.sfx('holy'); }
     if (i >= 4 || (I.pa && this.st > .3) || I.cmd) { this.go('camp'); this.say('Walk to the elders, or open the camp menu', 4); }
@@ -122,7 +120,7 @@ export default class AfterEgypt extends Sim {
     // one elder for each deed
     this.spots = DEEDS.map((d, i) => {
       const a = Math.PI + (i - 3.5) * .62, x = Math.sin(a) * 13, z = Math.cos(a) * 13;
-      const e = this.add({ p: ['elder', 'woman', 'pilgrim2', 'priest', 'warrior', 'woman2', 'pilgrim', 'peasant'][i], x, z, ry: a + Math.PI, deed: d[0], idle: i % 2 ? 'idle2' : 'talk', label: d[1], labelY: 2.3, labelK: this.done.has(d[0]) ? 'done' : 'deed' });
+      const e = this.add({ p: ['elder', 'woman', 'pilgrim2', 'priest', 'warrior', 'woman2', 'pilgrim', 'pilgrim2'][i], x, z, ry: a + Math.PI, deed: d[0], idle: i % 2 ? 'idle2' : 'talk', label: d[1], labelY: 2.3, labelK: this.done.has(d[0]) ? 'done' : 'deed' });
       if (!this.done.has(d[0])) this.add({ m: 'ring', x, y: .12, z, s: 1, sy: .4, tint: '#c89a40', glow: .5, noShadow: true });
       if (d[0] === 'battle') e.hold = 'spear';
       if (d[0] === 'water') this.prop('jar', x + .8, z);
@@ -142,7 +140,7 @@ export default class AfterEgypt extends Sim {
   step_camp(dt, I) {
     if (I.cmd) {
       if (I.cmd === 'close') this.setUI(null);
-      else if (I.cmd === 'help') this.setUI({ kind: 'dialog', title: 'AfterEgypt', text: 'Add your own story-line, like old school toys. Each turn the camp grows or shrinks. Finish six different deeds to reach Canaan. When a golden calf appears, walk up to it and cast it down.', items: [{ id: 'close', label: 'OKAY' }] });
+      else if (I.cmd === 'help') this.setUI({ kind: 'dialog', title: 'AfterEgypt', text: EGYPT_HELP, items: [{ id: 'close', label: 'OKAY' }] });
       else if (I.cmd === 'break') { this.sfx('horn'); this.turn(); this.say(`The camp moves on. Day ${this.day}.`); return; }
       else if (DEEDS.some(d => d[0] === I.cmd)) return this.begin(I.cmd);
     }
@@ -162,8 +160,9 @@ export default class AfterEgypt extends Sim {
       }
       e.y = this.h(e.x, e.z);
     }
-    let near = null;
-    for (const s of this.spots) { const d = dist(s, m); s.look = d < 8 ? clamp(((yawTo(s, m) - s.ry + 9.42) % TAU) - Math.PI, -1, 1) : 0; if (d < 3.2) near = s; }
+    let near = null, close = null, cd = T.elderHearM;
+    for (const s of this.spots) { const d = dist(s, m); s.look = d < 8 ? clamp(((yawTo(s, m) - s.ry + 9.42) % TAU) - Math.PI, -1, 1) : 0; if (d < 3.2) near = s; if (d < cd) { cd = d; close = s; } }
+    if (close && close !== this.greeted && !this.ui) this.fx('talk', 0, 0, 0, { text: ELDERS[close.deed] }); this.greeted = close;
     const atCalf = this.calfOn && dist(m, this.calf) < 4;
     this.ctl.a = atCalf ? 'Cast down' : near ? DEEDS.find(d => d[0] === near.deed)[1] : '';
     this.prompt = atCalf ? 'Cast down the golden calf' : near ? DEEDS.find(d => d[0] === near.deed)[1] : '';
@@ -205,8 +204,8 @@ export default class AfterEgypt extends Sim {
     this.desert('dusk', { h, size: 500, w: { envOver: { az: 250 } } });
     const a = this.r.range(-1.2, 1.2) + Math.PI, d = this.quick ? 14 : this.r.range(55, 75);
     const bx = Math.sin(a) * d, bz = Math.cos(a) * d;
-    this.bush = this.add({ m: 'burnbush', x: bx, z: bz, y: h(bx, bz), s: 1.3, emit: { k: 'holy', s: 2.2, y: .6, rate: 70 }, halo: { c: '#ffb050', s: 9, k: 1.2, y: 2 } });
-    this.world.lamps = [{ x: bx, y: h(bx, bz) + 3, z: bz, I: 120, d: 40, c: 0xffa040 }]; this.world.minLamps = 1;
+    this.bush = this.add({ m: 'burnbush', x: bx, z: bz, y: h(bx, bz), s: 1.3, emit: { k: 'holy', s: 2, y: .2, rate: 70 }, halo: { c: '#ff9030', s: 9, k: .35, y: 2 } });
+    this.world.lamps = [{ x: bx, y: h(bx, bz) + 4.5, z: bz + 1.5, I: 45, d: 40, c: 0xffa040 }]; this.world.minLamps = 1;
     // HorebBMP's mix: bushes, logs, trees and a few sheep and goats
     const kinds = [['scrub', 30], ['drybush', 30], ['log', 15], ['olive', 30], ['acacia', 12], ['sheep', 5], ['goat', 5], ['goat', 5]], tot = kinds.reduce((s, k) => s + k[1], 0);
     this.flock = [];
@@ -228,8 +227,8 @@ export default class AfterEgypt extends Sim {
     const m = this.me, b = this.bush;
     for (const f of this.flock) { const a = .5 * this.st + f.ph0; f.x += Math.cos(a) * .8 * dt; f.z += Math.sin(a) * .8 * dt; f.ry = Math.atan2(Math.cos(a), Math.sin(a)); f.speed = .8; f.y = this.h(f.x, f.z); }
     // the flickering strokes of GodTalking.HC
-    const cols = ['#ff6040', '#ffd040', '#ff9030', '#fff0a0', '#ff4080', '#60c0ff'], c = cols[Math.floor(this.st * 12) % 6];
-    for (let i = 0; i < 14; i++) { const q = () => [b.x + this.r.sym(1) * this.r() * 1.8, b.y + 2.2 + this.r.sym(1) * this.r() * 1.8, b.z + this.r.sym(1.2)]; this.line(q(), q(), c, .03); }
+    const cols = ['#a04028', '#a07a28', '#a05a20', '#a09060', '#a02850', '#3c78a0'], c = cols[Math.floor(this.st * 12) % 6];
+    for (let i = 0; i < 8; i++) { const q = () => [b.x + this.r.sym(1) * this.r() * 2.4, b.y + 2.4 + this.r.sym(1) * this.r() * 2, b.z + this.r.sym(2.2)]; this.line(q(), q(), c, .022); }
     if (!this.talking) {
       drive(m, dt, I, { speed: 9, turn: 2 }); m.pitch = clamp(m.pitch - I.ly, -.6, .6);
       const d0 = Math.hypot(m.x, m.z); if (d0 > 110) { m.x *= 110 / d0; m.z *= 110 / d0; }
@@ -239,7 +238,7 @@ export default class AfterEgypt extends Sim {
       if (this.st > 20) this.tag('✦', b.x, b.y + 5, b.z, 'deed');
       if (d < K.bushFindM) {
         this.talking = true; this.talkT = 0; this.sfx('holy'); this.fx('white', 0, 0, 0, { v: .3, c: [1, .8, .5] });
-        const pass = this.oracle.bits(1) ? null : this.oracle.passage();
+        const pass = this.o.voiced || !this.oracle.bits(1) ? this.oracle.passage() : null;
         this.said = pass ? { ref: pass[0], text: pass[1] } : { text: this.oracle.words(16).join(' ') };
         this.verse('bush');
         this.cam = { mode: 'fixed', pos: [b.x + 3, b.y + 2.4, b.z + 9], at: [b.x, b.y + 1.6, b.z + 2], fov: 50, k: 1.5 };
@@ -249,8 +248,9 @@ export default class AfterEgypt extends Sim {
       }
     } else {
       this.talkT += dt; this.snake.rz = Math.sin(this.st * 3) * .2; this.snake.ry = 1.2 + Math.sin(this.st * 2) * .4;
-      if (this.talkT > 2.5 || this.quick) this.card = { who: 'god', title: 'God says…', ...this.said };
-      if ((this.talkT > 4 && (I.pa || I.cmd)) || this.talkT > (this.quick ? .2 : 16)) this.finish('god', 150);
+      const lead = clamp(this.secs(VERSES.bush[1]) + .4, 2.5, 14), stay = Math.max(16, this.secs(this.said.text) + 3);
+      if (this.talkT > lead || this.quick) this.card = { who: 'god', title: 'God says…', ...this.said };
+      if ((this.talkT > 4 && (I.pa || I.cmd)) || this.talkT > (this.quick ? .2 : stay + (lead > 2.5 ? lead : 0))) this.finish('god', 150);
     }
   }
 
@@ -328,20 +328,21 @@ export default class AfterEgypt extends Sim {
   }
   nextCase() {
     for (const e of this.pair) e.dead = true;
-    const [who, what] = DISPUTES[(this.r.int(0, 99) + this.cases) % DISPUTES.length], again = this.r() < .2;
+    const di = (this.r.int(0, 99) + this.cases) % DISPUTES.length, again = this.r() < .2;
     this.pair = [this.add({ p: this.r.pick(LOOKS), x: -1.3, z: 3, ry: Math.PI - .4, clip: 'talk' }), this.add({ p: this.r.pick(LOOKS), x: 1.3, z: 3.2, ry: Math.PI + .4, idle: 'idle3' })];
-    this.setUI({ kind: 'dialog', title: `Case ${this.cases + 1} of ${this.goal}`, text: `${who} ${again ? what.replace(/\.$/, ', again!') : what}`,
+    this.setUI({ kind: 'dialog', title: `Case ${this.cases + 1} of ${this.goal}`, text: dispute(di, again),
       items: [{ id: '0', label: 'Show mercy' }, { id: '1', label: 'Order restitution' }, { id: '2', label: 'Judge sternly' }] });
   }
   step_court(dt, I) {
     for (const e of this.pair) actStep(e, dt);
     if (this.ui && /^[012]$/.test(I.cmd)) {
       const v = +I.cmd; this.setUI(null); this.card = null; this.cases++;
-      this.say(['Mercy is shown. The camp is glad.', 'Restitution is ordered. Both sides agree.', 'A stern judgment. The camp murmurs.'][v], 2);
+      const said = ['Mercy is shown. The camp is glad.', 'Restitution is ordered. Both sides agree.', 'A stern judgment. The camp murmurs.'][v], beat = clamp(this.secs(said) + .3, 1.8, 4.5);
+      this.say(said, beat + .2);
       this.people = Math.max(20, this.people + [6, 10, -4][v]); this.award([10, 20, 5][v]);
       this.sfx(v === 2 ? 'gavel' : 'confirm'); act(this.me, 'cast', .6);
       if (v < 2) this.pair[0].over = 'cheer'; else this.pair[0].over = 'kneel';
-      if (this.cases >= this.goal) this.finish('court'); else this.after(1.8, () => this.nextCase());
+      if (this.cases >= this.goal) this.finish('court'); else this.after(beat, () => this.nextCase());
     }
   }
 
@@ -435,11 +436,11 @@ export default class AfterEgypt extends Sim {
     this.ctl = { stick: false, a: 'Hurry' }; this.verse('map');
   }
   step_map(dt, I) {
-    this.k = Math.min(159, this.k + dt * (this.quick ? 400 : I.a || I.down ? 60 : 18));
+    this.k = Math.min(159, this.k + dt * (this.quick ? 400 : I.a || I.down ? 60 : Math.min(18, 159 / Math.max(1, this.secs(VERSES.map[1]) - 1))));
     const i = Math.floor(this.k), p = this.route[i], q = this.route[Math.min(159, i + 1)];
     Object.assign(this.walker, { x: p[0], y: p[1] - .8, z: p[2] }); if (i < 159) this.walker.ry = Math.atan2(q[0] - p[0], q[2] - p[2]);
     for (let j = 1; j <= i; j++) this.line(this.route[j - 1], this.route[j], '#ffcf60', .5);
-    this.tag('Egypt', -60, 14, -10); this.tag('Canaan', 50, 10, -45); this.tag('Sinai', 0, 6, 30);
+    this.tag('Egypt, in the west', -60, 14, -10, '', '▲'); this.tag('Sinai, in the south', 0, 6, 30, '', '✦'); this.tag('Canaan, in the north-east', 50, 10, -45, 'goal');
     this.years = Math.round(this.k / 159 * 40);
     if (i >= 159) this.finish('map', 60);
   }
@@ -448,21 +449,32 @@ export default class AfterEgypt extends Sim {
   make_comics() {
     this.desert('golden', { flat: 20 }); this.scatter(60, 12, 80);
     this.moses(-1.6, 0, .9); this.me.clip = 'talk';
-    this.add({ m: 'burnbush', x: 2.2, z: -1.5, emit: { k: 'holy', s: 1.6, y: .5, rate: 40 }, halo: { c: '#ffb050', s: 6, k: 1, y: 1.6 } });
+    this.flame = this.add({ m: 'burnbush', x: 2.2, z: -1.5, emit: { k: 'holy', s: 1.5, y: .1, rate: 50 }, halo: { c: '#ff9030', s: 6, k: .35, y: 1.6 } });
     this.cam = { mode: 'fixed', pos: [0, 2.2, 7.5], at: [.3, 1.5, 0], fov: 45 };
     this.ctl = { stick: false }; this.read = 0; this.showComic();
   }
   showComic() {
     const [n, lines, ref] = COMICS[this.comic]; this.read++;
-    this.setUI({ kind: 'comic', title: `Moses Comics #${n}`, sub: `${this.comic + 1} / ${COMICS.length}${ref ? ' · ' + ref : ''}`, lines, items: [{ id: 'prev', label: '◀ Prev' }, { id: 'next', label: 'Next ▶' }, { id: 'done', label: 'Done' }] });
+    this.setUI({ kind: 'comic', title: `Moses Comics #${n}`, sub: `${this.comic + 1} / ${COMICS.length}${ref ? ' · ' + ref : ''}`, lines: comicLines(lines), items: [{ id: 'prev', label: '◀ Prev' }, { id: 'next', label: 'Next ▶' }, ...(this.o.secs ? [{ id: 'again', label: '♪ Again' }] : []), { id: 'done', label: 'Done' }] });
   }
   step_comics(dt, I) {
     const c = I.cmd || (I.pa ? 'next' : '');
     if (this.ending) return;
     if (c === 'next' || c === 'prev') { this.comic = (this.comic + (c === 'next' ? 1 : COMICS.length - 1)) % COMICS.length; this.sfx('page'); this.showComic(); }
+    if (c === 'again') { this.read--; this.showComic(); }
     if (c === 'done') { this.setUI(null); this.finish('comics', 40); }
   }
 
+  /** Let whoever is speaking move with their line. who: a cast id or ''; k: loudness 0-1. */
+  perform(who, text, k, dt) {
+    const s = this.scene, on = !!who;
+    if (s === 'comics') {
+      this.me.clip = who === 'moses' || !this.o.secs ? 'talk' : undefined;
+      this.flame.pulse = damp(this.flame.pulse || 0, who === 'god' ? .3 + k : 0, 10, dt);
+    } else if (s === 'horeb') this.bush.pulse = damp(this.bush.pulse || 0, who === 'god' ? .3 + k : 0, 10, dt);
+    else if (s === 'court') { this.aaron.clip = who === 'aaron' ? 'talk' : undefined; if (this.pair[0] && this.o.secs) this.pair[0].clip = undefined; }
+    else if (s === 'camp') for (const e of this.spots) { e.idle0 ||= e.idle; e.idle = on && ELDERS[e.deed] === text ? 'talk' : this.o.secs ? 'idle2' : e.idle0; }
+  }
   step(dt, I) { this.st += dt; this['step_' + this.scene](dt, I); }
   idle(dt) { this.st += dt; if (this.me?.p) { this.me.speed = 0; this.me.over = 'cheer'; this.me.ow = 1; } }
   hud() {

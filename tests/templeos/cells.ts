@@ -18,8 +18,8 @@ export const ui = extract(({ document: d, window: w }) => {
   const h: DOMStringMap = (here && el('hud')?.dataset) || {};
   const clicks: Record<string, any> = {};
   if (here) {
-    for (const id of ['play', 'solo', 'browse', 'settings', 'help', 'b-net', 'b-classic', 'b-menu', 'b-pause', 'tour', 'prompt', 'app-menu', 'app-close', 'resume', 'restart', 'p-menu', 'leave', 'settings2', 'help2', 'quit',
-      'r-next', 'r-again', 'r-assist', 'r-home', 'r-menu', 'l-close', 'm-close', 'offer', 'term-run', 'okay', 'next-doc', 'plain', 'next-demo', 'jb-play', 'jb-next', 'ps-play', 'ps-inspire', 'fopen', 'o-muted']) clicks[id] = click(el(id));
+    for (const id of ['continue', 'play', 'solo', 'browse', 'settings', 'help', 'b-net', 'b-classic', 'b-menu', 'b-pause', 'tour', 'prompt', 'app-menu', 'app-close', 'resume', 'restart', 'p-menu', 'leave', 'settings2', 'help2', 'quit',
+      'r-next', 'r-again', 'r-assist', 'r-home', 'r-menu', 'l-close', 'm-close', 'offer', 'term-run', 'okay', 'next-doc', 'plain', 'listen', 'o-subs', 'next-demo', 'jb-play', 'jb-next', 'ps-play', 'ps-inspire', 'fopen', 'o-muted']) clicks[id] = click(el(id));
     clicks.lesson = click(d.querySelector('[data-lesson="0"]'));
     clicks.dir = click(d.querySelector('[data-dir]'));
   }
@@ -28,6 +28,15 @@ export const ui = extract(({ document: d, window: w }) => {
     const r = b.getBoundingClientRect(); return r.width > 0 && (r.height < 43 || r.width < 43);
   }).length : 0;
   const res = el('result')?.dataset ?? {};
+  let stray = '';
+  if (here && (body.screen === 'hub' || body.screen === 'play') && body.loading === '0') {
+    const W = w.innerWidth, H = w.innerHeight;
+    for (const id of ['banner', 'card', 'hint', 'prompt', 'subs', 'legend', 'tour']) {
+      const e = el(id); if (!e || !e.getClientRects().length || (id === 'banner' && !e.classList.contains('on'))) continue;
+      const r = e.getBoundingClientRect(); if (r.left < W * .58 && r.right > W * .42 && r.top < H * .58 && r.bottom > H * .42) stray = id;
+    }
+    for (const l of d.querySelectorAll('#labels .lb:not([hidden])')) if (/[A-Za-z0-9]/.test(l.textContent ?? '')) stray = 'label ' + l.textContent;
+  }
   return {
     here,
     listed: !['/', '/games/'].includes(w.location.pathname) || (links.length === 1 && links[0].textContent === 'TempleOS: The Third Temple'),
@@ -38,7 +47,7 @@ export const ui = extract(({ document: d, window: w }) => {
     panels: ['title', 'pausemenu', 'result', 'app'].filter(shown),
     hud: shown('hud'), overlay: body.overlay ?? '', launcher: shown('launcher'), modal: shown('modal'),
     dialog: !!d.querySelector('dialog[open]'), close: click(el('labs-close')),
-    clicks, small,
+    clicks, small, stray,
     drawn: !!canvas && canvas.width > 0 && canvas.height > 0,
     locked: !canvas || w.getComputedStyle(canvas).touchAction === 'none',
     app: body.app ?? '', prog: body.prog ?? '', appTitle: text('app-title'), appKids: el('app-body')?.children.length ?? 0, title: text('title-now'),
@@ -52,6 +61,7 @@ export const ui = extract(({ document: d, window: w }) => {
     out: here ? text('term-out').slice(-400) : '', typed: (el('term-in') as HTMLInputElement | null)?.value ?? '',
     answer: el('answer')?.dataset.kind ?? '', doc: el('doc')?.dataset.doc ?? '', hymn: (d.querySelector('.roll') as HTMLElement | null)?.dataset.hymn ?? '',
     notes: text('ps-code'),
+    voice: body.voice ?? '', subs: shown('subs'), subText: text('subs'), listen: text('listen'), carry: shown('continue') ? text('continue') : '',
     tileClicks: some('#l-grid .tile'), catClicks: some('#l-cats button', 10), appClicks: some('#app-body button:not(.dd-link)', 24), simClicks: some('#simui button'), rosterClicks: some('#roster button'),
   };
 });

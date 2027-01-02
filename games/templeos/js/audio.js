@@ -23,8 +23,9 @@ export class Sound {
   get style() { return this.prefs.speaker || this.prefs.classic ? 'speaker' : 'temple'; }
   apply() {
     this.session.mute(!!this.prefs.muted); if (!this.B) return;
-    this.B.sfx.gain.value = .8 * this.prefs.sfx; this.B.music.gain.value = .6 * this.prefs.music; this.B.amb.gain.value = .5 * this.prefs.sfx;
+    const t = this.B.ctx.currentTime; for (const [g, v] of this.levels()) { g.gain.cancelScheduledValues(t); g.gain.value = v; }
     if (this.fgG) this.fgG.gain.value = Math.max(.5, this.prefs.music);
+    if (this.vG) this.vG.gain.value = 1.1 * (this.prefs.voice ?? 1);
   }
   sfx(n, v = 1) {
     const B = this.B; if (!B || this.prefs.muted || B.ctx.state !== 'running') return;
@@ -34,6 +35,10 @@ export class Sound {
   }
   note(ona, d = .25, inst = 'harp', v = 1) { if (this.B && !this.prefs.muted) note(this.B, this.front(), this.B.ctx.currentTime, ona, d, this.style, v, inst); }
   front() { if (!this.fgG) { this.fgG = this.B.ctx.createGain(); this.fgG.gain.value = Math.max(.5, this.prefs.music); this.fgG.connect(this.B.master); } return this.fgG; }
+  voiceBus() { if (!this.vG) { this.vG = this.B.ctx.createGain(); this.vG.gain.value = 1.1 * (this.prefs.voice ?? 1); this.vG.connect(this.B.master); } return this.vG; }
+  /** Lower music and ambience under speech. */
+  duck(on) { if (!!this.ducked === on) return; this.ducked = on; const B = this.B; if (!B) return; for (const [g, v] of this.levels()) g.gain.setTargetAtTime(v, B.ctx.currentTime, on ? .08 : .4); }
+  levels() { const B = this.B, d = this.ducked, P = this.prefs; return [[B.sfx, .8 * P.sfx * (d ? T.voiceDuckSfx : 1)], [B.music, .6 * P.music * (d ? T.voiceDuck : 1)], [B.amb, .5 * P.sfx * (d ? .6 : 1)]]; }
   /** A held tone in Hz; 0 stops it. */
   tone(hz, ch = 'drone', v = .05) {
     const B = this.B; if (!B) return; this.tones ||= {}; let o = this.tones[ch];

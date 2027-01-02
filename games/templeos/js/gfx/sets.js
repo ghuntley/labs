@@ -69,7 +69,7 @@ async function temple(V, sim) {
   for (const s of [-1, 1]) { band(front - back, s * (w - .14), 12.1, (front + back) / 2, -s * Math.PI / 2); band(front - back, s * (w - .14), 5.65, (front + back) / 2, -s * Math.PI / 2, .9); band(front - back + 4, s * (w + 2.03), 14.2, (front + back) / 2, s * Math.PI / 2, 1.2); band(front - back - 6, s * (w + 6.03), 7.2, (front + back) / 2 - 2, s * Math.PI / 2, .9); }
   band(21.5, 0, 20, front + 9.03, 0, 2.2); for (const s of [-1, 1]) band(5, s * 5.75, 11.2, front + 2.53, 0, 1);
   // gold leaf over the holy of holies
-  const leaf = new THREE.MeshStandardMaterial({ map: canvasTex(256, 256, (x, W, H) => { const r = rng(5); for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) { const v = 200 + r() * 55 | 0; x.fillStyle = `rgb(${v},${v * .78 | 0},${v * .4 | 0})`; x.fillRect(i * 32, j * 32, 32, 32); } x.strokeStyle = 'rgba(80,50,10,.5)'; for (let i = 0; i <= 256; i += 32) { x.strokeRect(i, 0, 0, 256); x.strokeRect(0, i, 256, 0); } }), metalness: 1, roughness: .35 });
+  const leaf = new THREE.MeshStandardMaterial({ map: canvasTex(256, 256, (x, W, H) => { const r = rng(5); for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) { const v = 150 + r() * 40 | 0; x.fillStyle = `rgb(${v},${v * .78 | 0},${v * .4 | 0})`; x.fillRect(i * 32, j * 32, 32, 32); } x.strokeStyle = 'rgba(80,50,10,.5)'; for (let i = 0; i <= 256; i += 32) { x.strokeRect(i, 0, 0, 256); x.strokeRect(0, i, 256, 0); } }), metalness: 1, roughness: .5 });
   leaf.map.wrapS = leaf.map.wrapT = THREE.RepeatWrapping;
   const gilt = (W, H, x, y, z, ry) => { const g = new THREE.PlaneGeometry(W, H), uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * W / 3, uv.getY(i) * H / 3); const m = new THREE.Mesh(g, leaf); m.position.set(x, y, z); m.rotation.y = ry; S.add(m); return m; };
   gilt(w * 2, h, 0, h / 2, back + .12, 0); for (const s of [-1, 1]) { gilt(veil - back, h, s * (w - .12), h / 2, (veil + back) / 2, -s * Math.PI / 2); gilt(4.5, h, s * 6.75, h / 2, veil + .32, 0); gilt(4.5, h, s * 6.75, h / 2, veil - .32, Math.PI); }
@@ -147,9 +147,9 @@ async function temple(V, sim) {
       look.fog = [base.fog[0] + .002 * k, base.fog[1] * (1 - k), 0, 2000];
       look.fogC = base.fogC.map((v, i) => v + ([.16, .1, .05][i] - v) * k); look.fogS = base.fogS.map(v => v * (1 - k));
       const G = sim.gloryK || 0;
-      glory.material.uniforms.uK.value = .8 + Math.sin(t * 1.3) * .15 + G * 2;
-      gloryPool.material.uniforms.uC.value.setRGB(1, .75, .4).multiplyScalar(.7 + G * 1.5);
-      beams.forEach((b, i) => { b.material.uniforms.uK.value = .15 + .12 * Math.sin(t * .7 + i * 2) + G; });
+      glory.material.uniforms.uK.value = .4 + Math.sin(t * 1.3) * .08 + G * 1.2;
+      gloryPool.material.uniforms.uC.value.setRGB(1, .75, .4).multiplyScalar(.35 + G);
+      beams.forEach((b, i) => { b.material.uniforms.uK.value = .1 + .06 * Math.sin(t * .7 + i * 2) + G * .6; });
       if (inside.visible) {
         if (desk.draw(t)) st.needsUpdate = true;
         flames.forEach((f, i) => V.fx.glow(f[0], f[1], f[2], .16 + .03 * Math.sin(t * 13 + i * 7), flameC, 1, 0, 1.8));

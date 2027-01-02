@@ -30,8 +30,8 @@ export class Sim {
   line(a, b, c = '#ffffff', w = .05, solid = false) { this.lines.push({ a, b, c, w, solid }); }
   /** A block of scenery; y is the centre. */
   box(x, y, z, w, h, d, mat = 'castle', o = {}) { const b = { x, y, z, w, h, d, mat, ...o }; this.blocks.push(b); return b; }
-  /** A floating caption for this frame. */
-  tag(text, x, y, z, k = '') { this.tags.push({ text, x, y, z, k }); }
+  /** A floating marker for this frame. Words and numbers are listed at the edge of the screen and only `mark` stays in the world. */
+  tag(text, x, y, z, k = '', mark) { this.tags.push({ text, x, y, z, k, mark }); }
   /** Ask the view to rebuild the world. */
   rebuild() { this.wrev++; this.props = []; this.blocks = []; this.ents = []; this.emitters = []; }
   stop(ms = T.hitStopMs) { this.fx('stop', 0, 0, 0, { v: ms / 1000 }); }
@@ -182,4 +182,6 @@ export function orbit(s, I, dt) {
   if (I.ly) s.cam.pitch = clamp((s.cam.pitch ?? .25) + I.ly, .02, 1.2);
   return s.camYaw;
 }
+/** A share drawn as pips, for markers in the world. */
+export const pips = (v, n = 5) => { const k = Math.max(v > 0 ? 1 : 0, Math.min(n, Math.round(v * n))); return '▮'.repeat(k) + '▯'.repeat(n - k); };
 export const bar = (l, v, c) => ({ l, bar: clamp(v, 0, 1), c });
