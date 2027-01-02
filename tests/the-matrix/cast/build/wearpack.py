@@ -5,6 +5,7 @@ from geo import *
 import topo, gnm
 from rig import *
 from garment import G, form, uv_metres, canon_w
+from scuff import scuffs
 
 QS = 1 / 6000
 
@@ -103,6 +104,7 @@ class WearPack:
             e['cw'] = pk.add(np.round(np.clip(cw, 0, 1) * 255), 'u1'); e['cuv'] = pk.mesh(np.round(np.clip(np.stack([cu, cv], 1), 0, 1) * 4095) * 16, 'u2', 2)
         self._skin(e, g.W[vid])
         e['ao'] = pk.add(np.round(np.clip(g.va['ao'][vid], 0, 1) * 63) * 4, 'u1')
+        e['scuff'] = pk.add(pack_scuff(scuffs(g, F)[vid]), 'u1')
         if hide is None: hide = hidden_body(F, g)
         if hide is not False and np.any(hide): e['hide'] = pk.add(np.packbits(hide), 'u1')
         e.update(kind='wear', ref=F.name, uvm=round(uv_metres(g), 4), map=map, **meta)
@@ -127,9 +129,17 @@ class WearPack:
         return self.pk.save(path)
 
 
-def vertex_ao(g, F, others=None):
+def pack_scuff(m):
+    """Edge wear in the high four bits, rubbing in the low four."""
+    q = np.round(np.clip(m, 0, 1) * 15).astype(int)
+    return q[:, 0] * 16 + q[:, 1]
+
+
+def vertex_ao(g, F, others=None, bare=None):
+    """bare(P): mask of body points that cast no occlusion, for cloth drawn in under the hidden skin."""
     N = g.N
     b = F.b; occ_T = F.mT
+    if bare is not None: occ_T = occ_T[~bare(F.mV)[occ_T].any(1)]
     V = np.concatenate([g.V, F.mV]); T = np.concatenate([g.T, occ_T + len(g.V)])
     ao = ao_points(g.V, N, V, T, 40, 0.15, 768, 0.004)
     return np.clip(smooth(ao, g.A, 1) * 1.1, 0.15, 1)
@@ -175,6 +185,7 @@ def pack_rigid(wp, name, g, F=None, map=None, bone='head', **meta):
     e, vid, _ = wp._mesh(g, (0.5, 0.2), min_tris=(200, 60))
     wp._skin(e, g.W[vid])
     e['ao'] = pk.add(np.round(np.clip(g.va['ao'][vid], 0, 1) * 255), 'u1')
+    e['scuff'] = pk.add(pack_scuff(scuffs(g)[vid]), 'u1')
     e.update(kind='wear', space='head', uvm=round(uv_metres(g), 4), map=map, **meta)
     wp._credit(g); pk.meta['items'][name] = e
     print(f'  {name}: {len(g.T)} tris')

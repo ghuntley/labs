@@ -4,11 +4,14 @@ import * as THREE from '../vendor/three.module.min.js';
 import { Model, surface } from './geom.js';
 import { castMaterial, makeFx } from './shaders.js';
 import { glassesGeometry } from './glasses.js';
+import { marksLayer } from './textures.js';
+import { finishLevel } from './surface.js';
+import { TUNING as T } from './tuning.js';
 
 const PI = Math.PI, H = PI / 2;
 const M = {
   black: ['#141416', 0.45], rubber: ['#101010', 0.8], plastic: ['#1c1e22', 0.35, 0, 0, 0.4], grey: ['#3a3e44', 0.4, 0, 0, 0.3],
-  steel: ['#b8bcc0', 0.28, 1], chrome: ['#d8dadc', 0.12, 1], dark: ['#2c2e30', 0.4, 1], brass: ['#b08a40', 0.3, 1], copper: ['#c07a48', 0.35, 0.6],
+  steel: ['#b8bcc0', 0.28, 1], chrome: ['#d8dadc', 0.12, 1], dark: ['#2c2e30', 0.4, 1], brass: ['#b08a40', 0.3, 1], copper: ['#c88a58', 0.38, 0.9],
   paper: ['#e4e0d4', 0.9], white: ['#d8d8d4', 0.3, 0, 0, 0.6], wood: ['#5a3a22', 0.6], leather: ['#1a1512', 0.5, 0, 0, 0.2],
 };
 const Z = [H, 0, 0], X = [0, 0, H]; // lay a Y-axis cylinder along Z / X
@@ -217,22 +220,27 @@ const HOLD = {
 // Flashlights and wands are aimed along the forearm.
 const AIM = { flashlight: 1, wand: 1 };
 
+// How much handling each prop shows. Food, drink and medicine show none.
+const WEAR = { pill_red: 0, pill_blue: 0, cookie: 0, cigarette: 0, glass_drink: 0, syringe: 0.3, spoon: 0.5, envelope: 0.4, bottle: 0.5, mug: 0.6, glasses: 0.5, tray: 0.8, disk: 0.6 };
+
 const cache = new Map();
 let shared = null;
 function materials(C) {
-  if (shared) return shared;
+  if (shared && shared.C === C) return shared;
   const fx = makeFx(1.8, 1, C?.tex ? C.tex.get('fx/noise.png').value : null);
-  const phys = (C?.detail ?? 3) > 0;
+  const detail = C?.detail ?? 3, phys = detail > 0, finish = C?.tex ? finishLevel(detail, !!C.q?.handheld) : 0;
   shared = {
-    solid: castMaterial('plain', { fx, physical: phys }),
+    C, finish,
+    solid: castMaterial('plain', { fx, physical: phys, finish, uniforms: finish ? { tMarks: marksLayer(C.tex, detail), uProp: { value: new THREE.Vector2(1, 9) } } : {} }),
     glass: castMaterial('plain', { fx, physical: phys, defines: { C_GLASS: 1 }, params: { transparent: true, depthWrite: false, side: THREE.DoubleSide } }),
     lens: castMaterial('lens', { fx, physical: false, uniforms: { uLensC: { value: new THREE.Color('#15181a') }, uLensP: { value: new THREE.Vector4(0.75, 1, 0.04, 0) } }, params: { side: THREE.DoubleSide } }),
   };
   return shared;
 }
 
-function build(id) {
-  if (cache.has(id)) return cache.get(id);
+function build(id, finish) {
+  const key = id + (finish ? '' : ':0');
+  if (cache.has(key)) return cache.get(key);
   const [mode, fn] = PROPS[id]; let parts;
   if (id === 'glasses') {
     const v = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -240,17 +248,17 @@ function build(id) {
     for (const g of [G.frame, G.lens]) g.translate(0.06, 0, 0.02);
     parts = [[G.frame, 'solid'], [G.lens, 'lens']];
   } else {
-    const m = new Model(), g = new Model(); fn(m, g); parts = [];
+    const wear = WEAR[id] ?? 1, m = new Model({ bevel: finish && wear > 0 ? T.propBevel : 0, wear }), g = new Model({ wear: 0 }); fn(m, g); parts = [];
     if (!m.empty) parts.push([m.geometry(), 'solid']);
     if (!g.empty) parts.push([g.geometry(), 'glass']);
   }
-  const e = { mode, parts }; cache.set(id, e); return e;
+  const e = { mode, parts }; cache.set(key, e); return e;
 }
 
 /** A standalone prop: origin at the grip, +Y up, +Z forward. */
 export function makeProp(id, C) {
   if (!PROPS[id]) return null;
-  const e = build(id), mats = materials(C), root = new THREE.Group(), inner = new THREE.Group();
+  const mats = materials(C), e = build(id, mats.finish), root = new THREE.Group(), inner = new THREE.Group();
   root.name = 'prop:' + id; root.add(inner);
   for (const [g, k] of e.parts) { const me = new THREE.Mesh(g, mats[k]); me.castShadow = k === 'solid'; me.receiveShadow = true; inner.add(me); }
   root.userData.prop = id; root.userData.hold = e.mode; root.userData.inner = inner;
@@ -265,7 +273,7 @@ const CORD = { n: 9, len: 0.5, turns: 26, per: 6, sides: 4, coil: 0.008, wire: 0
 function makeCord(inner, mat) {
   const { n, len, turns, per, sides, coil, wire } = CORD, rings = turns * per + 1, nv = rings * sides;
   const g = new THREE.BufferGeometry(), P = new Float32Array(nv * 3), N = new Float32Array(nv * 3), C = new Float32Array(nv * 4), Mt = new Float32Array(nv * 4), I = [];
-  for (let i = 0; i < nv; i++) { C.set([0.006, 0.006, 0.006, 1], i * 4); Mt.set([0.5, 0, 0, 0.2], i * 4); }
+  for (let i = 0; i < nv; i++) { C.set([0.006, 0.006, 0.006, 0], i * 4); Mt.set([0.5, 0, 0, 0.2], i * 4); }
   for (let r = 0; r < rings - 1; r++) for (let s = 0; s < sides; s++) { const a = r * sides + s, b = r * sides + (s + 1) % sides; I.push(a, a + sides, b, b, a + sides, b + sides); }
   g.setAttribute('position', new THREE.BufferAttribute(P, 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3).setUsage(THREE.DynamicDrawUsage));
   g.setAttribute('aCol', new THREE.BufferAttribute(C, 4)); g.setAttribute('aMat', new THREE.BufferAttribute(Mt, 4)); g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(nv * 2), 2));

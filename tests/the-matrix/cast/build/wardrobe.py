@@ -227,7 +227,7 @@ acc('webbing', 'm_avg', lambda F: belted(F, 1.02, 0.05, 0.03, [(a, [0.07, 0.12, 
 
 # ------------------------------------------------------------------ Neo
 import office
-add('neo_shirt', 'm_lean', office.office, hide=office.covered)
+add('neo_shirt', 'm_lean', office.office, hide=office.covered, bare=office.under_shoulders, tuck=0.025)
 add('neo_tie', 'm_lean', office.office_tie, hide=False, keep=True, nomap=True)
 add('neo_jacket', 'm_lean', lambda F, n: jacket(F, n, 0.84, 1.97, 0.014, col=dict(height=0.04, off=0.012, flare=0.006, gap=0.0, hug=0.8, front_drop=0.008), neck=dict(front=0.0, rise=0.005),
                                                 seed=7, n=1024, shoulder=0.006, folds=0.5, paint=paints(p_pockets(F, [(0.11, 0.98, 0.12, 0.02), (-0.11, 0.98, 0.12, 0.02)], 0), p_yoke(F, 1.39))))

@@ -1,6 +1,8 @@
 // Eyewear modelled to fit each face.
 import * as THREE from '../vendor/three.module.min.js';
 import { Model, surface } from './geom.js';
+import { marksLayer } from './textures.js';
+import { finishLevel } from './surface.js';
 
 // Outline functions return [x, y] in -1..1 for angle t; x>0 is toward the temple.
 const sq = (e, taper = 0, lift = 0) => t => { const c = Math.cos(t), s = Math.sin(t); let x = Math.sign(c) * Math.abs(c) ** e, y = Math.sign(s) * Math.abs(s) ** e; if (y < 0) x *= 1 + taper * y; return [x, y + lift * x]; };
@@ -21,10 +23,43 @@ const SHAPES = {
 
 const _n = new THREE.Vector3(), mix = (a, b, t) => a + (b - a) * t;
 
-export function glassesGeometry(style, fit) {
+// Cross-section of a frame: a flat band with chamfered corners. [across, deep, normal across, normal deep, edge]
+const SECTION = (() => {
+  const s = [], c = 0.45;
+  for (const [x, y] of [[1, 1], [-1, 1], [-1, -1], [1, -1]]) {
+    const q = x * y > 0 ? [[1, 1 - c, 1, 0, 0.5], [1 - c * 0.3, 1 - c * 0.3, 0.707, 0.707, 1], [1 - c, 1, 0, 1, 0.5]] : [[1 - c, 1, 0, 1, 0.5], [1 - c * 0.3, 1 - c * 0.3, 0.707, 0.707, 1], [1, 1 - c, 1, 0, 0.5]];
+    for (const [a, b, na, nb, e] of q) s.push([a * x, b * y, na * x, nb * y, e]);
+  }
+  return s;
+})();
+
+/** Sweeps that section along a path. `side(p, t)` gives the direction across the band; size(u) scales it. */
+function band(path, a, b, side, closed = false, size = () => 1) {
+  const P = [], N = [], I = [], E = [], n = path.length, S = SECTION.length, t = new THREE.Vector3(), u = new THREE.Vector3(), v = new THREE.Vector3();
+  for (let i = 0; i < n; i++) {
+    const p = path[i], p0 = path[closed ? (i + n - 1) % n : Math.max(0, i - 1)], p1 = path[closed ? (i + 1) % n : Math.min(n - 1, i + 1)];
+    t.subVectors(p1, p0).normalize(); side(p, u); u.addScaledVector(t, -u.dot(t)).normalize(); v.crossVectors(t, u);
+    const k = size(i / (n - 1));
+    for (const [x, y, nx, ny, e] of SECTION) {
+      P.push(p.x + (u.x * x * a + v.x * y * b) * k, p.y + (u.y * x * a + v.y * y * b) * k, p.z + (u.z * x * a + v.z * y * b) * k);
+      N.push(u.x * nx + v.x * ny, u.y * nx + v.y * ny, u.z * nx + v.z * ny); E.push(e);
+    }
+  }
+  for (let i = 0; i < (closed ? n : n - 1); i++) for (let j = 0; j < S; j++) {
+    const p = i * S + j, q = i * S + (j + 1) % S, r = ((i + 1) % n) * S + j, s = ((i + 1) % n) * S + (j + 1) % S;
+    I.push(p, q, s, p, s, r);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
+  g.setIndex(I); g.userData.edge = E; return g;
+}
+const along = (pts, n) => new THREE.CatmullRomCurve3(pts.map(a => new THREE.Vector3(...a))).getPoints(n);
+const UP = (p, o) => o.set(0, 1, 0);
+
+export function glassesGeometry(style, fit, fine = true) {
   const S = { ...(SHAPES[style.s || style] || SHAPES.agent), ...(typeof style === 'object' ? style : {}) };
   const { eye, nasion, temple, ear, k = 1 } = fit; // eye: left eye centre; all relative to the same origin
-  const frame = new Model(), lens = new Model(), lensUV = [];
+  const frame = new Model({ wear: 0.6 }), lens = new Model({ wear: 0 }), lensUV = [];
   const cx = Math.max(eye.x, S.w * k + 0.0085 * k) + (S.dx || 0) * k, cy = eye.y + (S.dy || 0) * k;
   const z0 = Math.max(eye.z + 0.0275 * k, nasion.z + 0.004 * k);
   const w = S.w * k, h = S.h * k, N = 28;
@@ -45,13 +80,18 @@ export function glassesGeometry(style, fit) {
     }
     lens.add(g, '#ffffff'); lensUV.push(...uv);
     const ring = []; for (let i = 0; i < N; i++) ring.push(pt(sg, (i / N) * Math.PI * 2));
-    if (S.rim) frame.tube(ring, S.rim * k, S.frame, 40, 5, true);
-    if (S.top) { const top = []; for (let i = 0; i <= 10; i++) top.push(pt(sg, 0.15 + (i / 10) * 2.8, 1.02, 0.0005)); frame.tube(top, S.rim * 1.9 * k, S.frame, 16, 5); }
+    const out = (p, o) => o.set(p.x - sg * cx, p.y - cy, 0), rr = S.rim * k;
+    if (S.rim) { if (fine) frame.add(band(ring.map(p => new THREE.Vector3(...p)), rr * 0.9, rr * 1.25, out, true), S.frame); else frame.tube(ring, rr, S.frame, 40, 5, true); }
+    if (S.top) {
+      const top = []; for (let i = 0; i <= 10; i++) top.push(pt(sg, 0.15 + (i / 10) * 2.8, 1.02, 0.0005));
+      if (fine) frame.add(band(along(top, 16), rr * 1.7, rr * 1.9, out, false, u => 0.6 + 0.4 * Math.sin(Math.PI * u) ** 0.3), S.frame); else frame.tube(top, rr * 1.9, S.frame, 16, 5);
+    }
     const outer = pt(sg, 0.25);
     if (S.arms !== false) {
       const ex = Math.max(Math.abs(outer[0]), temple.x + 0.006 * k), ar = (S.arm || 0.0011) * k;
       const path = [outer, [sg * (Math.abs(outer[0]) + 0.004 * k), outer[1], outer[2] - 0.006 * k], [sg * ex, cy + 0.004 * k, temple.z], [sg * (ear.x + 0.004 * k), ear.y + 0.002 * k, ear.z + 0.005 * k], [sg * (ear.x + 0.001 * k), ear.y - 0.012 * k, ear.z - 0.018 * k]];
-      if (S.arm) frame.add(surface(12, 4, (u, v) => { const c = new THREE.CatmullRomCurve3(path.map(a => new THREE.Vector3(...a))).getPoint(u), a = v * Math.PI * 2; return [c.x + Math.cos(a) * ar * 0.5, c.y + Math.sin(a) * ar * 1.6 * (1 - u * 0.5), c.z]; }), S.frame);
+      if (fine) frame.add(band(along(path, 16), S.arm ? ar * 1.5 : ar * 1.1, S.arm ? ar * 0.55 : ar * 0.8, UP, false, u => 1 - 0.4 * u), S.frame);
+      else if (S.arm) frame.add(surface(12, 4, (u, v) => { const c = new THREE.CatmullRomCurve3(path.map(a => new THREE.Vector3(...a))).getPoint(u), a = v * Math.PI * 2; return [c.x + Math.cos(a) * ar * 0.5, c.y + Math.sin(a) * ar * 1.6 * (1 - u * 0.5), c.z]; }), S.frame);
       else frame.tube(path, ar, S.frame, 16, 4);
     }
     if (S.clip) {
@@ -85,11 +125,12 @@ function rigid(g, bone) {
 export function buildGlasses(fig, style, W) {
   const A = fig.asm, k = fig.k, sc = v => v.clone().multiplyScalar(k);
   if (!A.glasses) {
-    const G = glassesGeometry(style, { eye: sc(fig.eyesB[0]), nasion: sc(fig.fit.nasion), temple: sc(fig.fit.temple), ear: sc(fig.fit.earTop), k: k * fig.body.s });
+    const G = glassesGeometry(style, { eye: sc(fig.eyesB[0]), nasion: sc(fig.fit.nasion), temple: sc(fig.fit.temple), ear: sc(fig.fit.earTop), k: k * fig.body.s }, fig.detail > 0);
     rigid(G.frame, fig.K.bi.head); rigid(G.lens, fig.K.bi.head); A.glasses = G; A.geos.push(G.frame, G.lens);
   }
   const { frame, lens, S } = A.glasses;
-  const fm = fig.mesh(frame, fig.mat('plain', {}, { physical: false, params: { side: THREE.DoubleSide } }), 'glassesFrame', { shadow: false });
+  const finish = W?.finish ?? finishLevel(fig.detail);
+  const fm = fig.mesh(frame, fig.mat('plain', finish ? { tMarks: marksLayer(fig.C.tex, fig.detail), uProp: { value: new THREE.Vector2(1, 30) } } : {}, { physical: false, finish, params: { side: THREE.DoubleSide } }), 'glassesFrame', { shadow: false });
   const opaque = S.alpha >= 1;
   const lm = fig.mesh(lens, fig.mat('lens', { uLensC: { value: new THREE.Color(S.lens) }, uLensP: { value: new THREE.Vector4(S.mirror, S.alpha, 0.04, 0) } },
     { physical: false, params: { transparent: !opaque, side: THREE.DoubleSide, depthWrite: S.alpha > 0.5 } }), 'glassesLens', { shadow: false });
