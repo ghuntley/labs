@@ -408,8 +408,12 @@ export class Animator {
     // speech moves the head
     if (this.talkW > 0.05 || a.line) {
       const e = (this.energy || 0) * (a.line ? 1 : 0.3), k = (this.talkK || 0.7) * free;
-      c.head(wobble(t * 5, this.seed) * 0.05 * e * k + 0.02 * e, wobble(t * 2.2, this.seed + 3) * 0.07 * k * (a.line ? 1 : 0), wobble(t * 1.7, this.seed + 7) * 0.05 * k);
+      const q = a.line?.lips ? 0.5 : 1;
+      c.head((wobble(t * 5, this.seed) * 0.05 * e * k + 0.02 * e) * q, wobble(t * 2.2, this.seed + 3) * 0.07 * k * (a.line ? 1 : 0) * q, wobble(t * 1.7, this.seed + 7) * 0.05 * k * q);
     }
+    // stressed words and a listener's nods
+    const P = this.perform;
+    if (P && free > 0.05 && (Math.abs(P.nod) + Math.abs(P.tilt) + Math.abs(P.turn)) > 1e-3) { const k = Math.min(1.3, (this.talkK || 0.7) + 0.3) * free; c.head(P.nod * k, P.turn * k, P.tilt * k); }
     // beat from a rhythm game
     const beat = a.data?.beat;
     if (beat !== undefined) { if (beat !== this.beat) { this.beat = beat; this.beatT = 0; } this.beatT += dt; if (this.beatT < 1) { const p = Math.exp(-this.beatT * 9); c.head(0.12 * p); c.spine(0.04 * p); } }
@@ -465,7 +469,14 @@ export class Animator {
     const ty = clamp(yaw, -lim, lim) * w, tp = clamp(pitch, -FEEL.lookMaxPitchRad, FEEL.lookMaxPitchRad) * w;
     const rate = FEEL.lookPerSec * (this.m.glance || 1);
     if (this.snap) { this.yaw = ty; this.pitch = tp; this.lookW = w; this.gyaw = yaw; this.gpitch = pitch; }
-    else { this.yaw = damp(this.yaw, ty, rate, dt); this.pitch = damp(this.pitch, tp, rate, dt); this.lookW = damp(this.lookW, w, rate, dt); }
+    else {
+      // on a large shift the eyes go first and the head follows
+      if (Math.abs(ty - (this.aim ?? ty)) > 0.35) this.lag = FEEL.lookLagSec;
+      this.lag = Math.max(0, (this.lag || 0) - dt);
+      const k = this.lag > 0 ? 0.15 : 1;
+      this.yaw = damp(this.yaw, ty, rate * k, dt); this.pitch = damp(this.pitch, tp, rate * k, dt); this.lookW = damp(this.lookW, w, rate * k, dt);
+    }
+    this.aim = ty;
     // where the head points now, relative to the chest
     qrot(v3, 0, r.wq, B.head * 4, 0, 0, 1); qinvrot(v3, 0, r.wq, B.upperChest * 4, v3[0], v3[1], v3[2]);
     const cy = Math.atan2(v3[0], v3[2]), cp = Math.asin(clamp(v3[1], -1, 1));

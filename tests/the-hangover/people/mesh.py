@@ -26,16 +26,17 @@ class Part:
         s.lod = 1.                       # share of triangles kept at the far level, relative
 
     def take(s, idx, t):
-        for k in ('v', 'uv', 'W', 'n', 'ao', 'aux', 'aux2', 'vkind', 'vtint', 'src', 'lock', 'roots'):
+        for k in ('v', 'uv', 'W', 'n', 'ao', 'aux', 'aux2', 'vkind', 'vtint', 'src', 'lock', 'roots', 'x'):
             a = getattr(s, k, None)
             if a is not None: setattr(s, k, a[idx])
         s.E = {k: e[idx] for k, e in s.E.items()}; s.t = t; return s
     def keep(s, m):
         t = s.t[m]
-        F = getattr(s, 'farI', None)
-        if F is not None:
-            u = np.unique(t); ok = np.zeros(len(s.v), bool); ok[u] = True; rank = np.zeros(len(s.v), int); rank[u] = np.arange(len(u))
-            s.farI = rank[F[ok[F].all(1)]]
+        for nm in ('farI', 'midI'):
+            F = getattr(s, nm, None)
+            if F is not None:
+                u = np.unique(t); ok = np.zeros(len(s.v), bool); ok[u] = True; rank = np.zeros(len(s.v), int); rank[u] = np.arange(len(u))
+                setattr(s, nm, rank[F[ok[F].all(1)]])
         if not len(t): s.t = t; return s
         return s.take(*sub(t))
     def reduce(s, target, err=.02, flags=()):
@@ -128,7 +129,7 @@ def occlude(parts, extra=None, dist=.16, rays=24):
     return b
 
 
-def emit(pk, key, parts, shapes=(), lod=.35, lodmin=600):
+def emit(pk, key, parts, shapes=(), lod=.35, lodmin=600, fine=False):
     """Writes parts as one indexed mesh under `key`."""
     parts = [p for p in parts if len(p.t)]
     if not parts: return None
@@ -144,15 +145,23 @@ def emit(pk, key, parts, shapes=(), lod=.35, lodmin=600):
     first = np.unique(T.ravel(), return_index=True); order = first[0][np.argsort(first[1])]
     rank = np.zeros(len(V), int); rank[order] = np.arange(len(order)); T = rank[T]
     V, N, UV, M, idx, w8 = (a[order] for a in (V, N, UV, M, idx, w8))
+    if any(getattr(p, 'x', None) is not None for p in parts): pk.pack(key + '.x', q8(cat(lambda p: p.x if getattr(p, 'x', None) is not None else np.zeros((len(p.v), 4))), 63)[order], 'u1', 4)
     lo, hi = V.min(0), V.max(0); sc = np.maximum(hi - lo, 1e-3)
     # about a quarter of a millimetre on a body, finer on a head
-    pq = 8191 if sc.max() > .8 else 4095; uq = 4095
-    pk.pack(key + '.p', np.round((V - lo) / sc * pq), 'u2', 3); pk.pack(key + '.n', np.round(N * 63), 'i1', 3)
+    pq = 8191 if sc.max() > .8 else 4095; uq = 4095; nq = 63
+    if fine: pq, uq, nq = 8191, 8191, 127
+    pk.pack(key + '.p', np.round((V - lo) / sc * pq), 'u2', 3); pk.pack(key + '.n', np.round(N * nq), 'i1', 3)
     pk.pack(key + '.uv', np.round(np.clip(UV, 0, 1) * uq), 'u2', 2); pk.add(key + '.j', idx, 'u1'); pk.pack(key + '.w', w8[:, 1:], 'u1', 3); pk.pack(key + '.m', M, 'u1', 4)
     it = 'u2' if len(V) < 65536 else 'u4'; pk.pack(key + '.i', T, it, 1, 2)
-    meta = dict(k=key, n=len(V), lo=r4(lo), sc=[float(x) for x in sc], tris=len(T), q=[pq, uq, 63])
+    meta = dict(k=key, n=len(V), lo=r4(lo), sc=[float(x) for x in sc], tris=len(T), q=[pq, uq, nq])
     # far level of detail over the same vertices
-    if lod and len(T) > lodmin:
+    if any(getattr(p, 'midI', None) is not None for p in parts):
+        # a middle level for phones and the middle distance, and a far one, both chosen by the builder
+        for nm, tag, mk in (('midI', '.d', 'mid'), ('farI', '.l', 'lod')):
+            L = np.concatenate([np.zeros((0, 3), int)] + [rank[getattr(p, nm) + o] for p, o in zip(parts, off) if getattr(p, nm, None) is not None and len(getattr(p, nm))])
+            if not len(L): L = np.zeros((1, 3), int)
+            pk.pack(key + tag, L, it, 1); meta[mk] = len(L)
+    elif lod and len(T) > lodmin:
         L = []
         for p, o in zip(parts, off):
             if p.lod <= 0: continue
@@ -164,7 +173,22 @@ def emit(pk, key, parts, shapes=(), lod=.35, lodmin=600):
         L = np.concatenate(L); pk.pack(key + '.l', L, it, 1); meta['lod'] = len(L)
     # tagged ranges (toggled pieces) are kept as separate meshes by the caller
     sh = [s for s in shapes if any(s in p.E for p in parts)]
-    if sh:
+    if sh and fine:
+        # each shape keeps only the vertices it moves, as runs
+        runs, data, rng, cnt = [], [], [], []
+        for s_ in sh:
+            d = cat(lambda p: p.E.get(s_, np.zeros_like(p.v)))[order]; r = max(np.abs(d).max(), 1e-4)
+            d[np.abs(d).max(1) < max(1.2e-4, r * .012)] = 0; q = np.round(d / r * 127).astype(int); on = np.abs(q).max(1) > 0
+            e = np.flatnonzero(np.diff(np.r_[0, on.astype(int), 0])).reshape(-1, 2)
+            # bridge short gaps
+            if len(e):
+                cut = np.flatnonzero(e[1:, 0] - e[:-1, 1] > 6); e = np.c_[e[np.r_[0, cut + 1], 0], e[np.r_[cut, len(e) - 1], 1]]
+            prev = 0
+            for a, b in e: runs += [a - prev, b - a]; data.append(q[a:b]); prev = b
+            rng.append(round(float(r), 5)); cnt.append(len(e))
+        pk.add(key + '.sr', np.array(runs), it); pk.pack(key + '.sq', np.concatenate(data), 'i1', 3)
+        meta['sh'] = sh; meta['sr'] = rng; meta['sn'] = cnt
+    elif sh:
         D = np.stack([cat(lambda p: p.E.get(s, np.zeros_like(p.v)))[order] for s in sh])
         mv = np.where(np.abs(D).max((0, 2)) > 2.5e-4)[0]
         if len(mv):

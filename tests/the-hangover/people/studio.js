@@ -2,7 +2,10 @@
 const { Actor } = await import('/games/the-hangover/js/core/body.js');
 const CLIPS = { ...(await import('/games/the-hangover/js/core/catalog.js')).CLIPS, ...(await import('/games/the-hangover/js/people/clips.js')).CLIP_INFO };
 
+const LIPS = await import('/games/the-hangover/js/core/lips.js');
+const { S: SHAPE } = await import('/games/the-hangover/js/people/face.js');
 const c = window.__capture;
+const context = () => { const g = c.g, V = c.view; return { g, camera: V.R.camera, ground: (x, y, z) => g.world.ground(x, y, z)?.y ?? y, fig: a => V.figs.get(a)?.fig, line: g.line, obj: () => null, thing: id => g.things.get(id) }; };
 const studio = {
   def: { look: 'la_day', ground: 'hard', bounds: [-30, -1, -30, 30, 10, 30], solids: [], marks: { start: [0, 0, -20, 0] },
     env: { sun: { az: 150, el: 38, power: 3.2 }, hdri: 'clear', fog: false, dof: 0, vignette: 0.1, grain: 0, fringe: 0, autoExposure: 0.3 } },
@@ -23,7 +26,7 @@ window.__studio = {
     c.g.me = null;
     await c.step(1 / 30, 1);
   },
-  clear() { for (const a of [...c.g.actors.values()]) a.remove(); this.props?.clear(); for (const k of this.crowds || []) k.dispose(); this.crowds = []; },
+  clear() { c.g.line = null; for (const a of [...c.g.actors.values()]) a.remove(); this.props?.clear(); for (const k of this.crowds || []) k.dispose(); this.crowds = []; },
   // k: { n, kind, area, y, seed, spots: [[x, y, z, heading, clip]] }
   async crowd(k) {
     const cr = c.view.people.crowd(k.n || k.spots.length, k); this.props.add(cr.root); this.crowds.push(cr);
@@ -47,6 +50,14 @@ window.__studio = {
     a.speed = sp;
     if (s.baby) { const b = g.add('baby', 'baby', a.pos); b.carriedBy(a); if (s.baby !== true) b.setPose(s.baby); if (s.bare) a.mark('carrier', 0); }
     if (s.say) a.line = { text: s.say, mood: s.mood || 'neutral', power: 2, t: 0, sec: 30, viseme: s.viseme };
+    // vis: hold one viseme. speak: a line with an estimated track, caught at `at` seconds.
+    if (s.vis || s.speak) {
+      const text = s.speak || 'hello there', sec = s.sec || Math.max(1.5, text.length * 0.07), tr = LIPS.estimateTrack(text, sec);
+      if (s.vis) { const i = LIPS.VISEMES.indexOf(s.vis); tr.segs = [{ t0: 0, t1: 99, i, v: s.vis }]; tr.env = new Float32Array(2500).fill(0.8); tr.beats = s.beat ? [{ t: 1, k: s.beat }] : []; tr.phrases = [{ t0: 0, t1: 99 }]; }
+      a.line = { id: 'studio', text, mood: s.mood || 'neutral', power: s.power || 2, dir: s.dir || '', t: 0, sec: s.vis ? 99 : sec, body: a, lips: LIPS.lipsState(tr) };
+      a._at = s.vis ? 1 : s.at ?? 0.5; a._hold = true; g.line = a.line;
+    }
+    if (s.grip) for (const [hand, o] of Object.entries(s.grip)) a.grip(hand, o.on, o);
     if (s.mouth != null) { a.line = { text: 'aaaa', mood: 'neutral', power: 2, t: 0, sec: 30, viseme: s.viseme || 'aa' }; g.host.mouth = () => s.mouth; } else if (!s.keepMouth) g.host.mouth = null;
     return a;
   },
@@ -56,9 +67,12 @@ window.__studio = {
   },
   // Advance the simulation and the figures without drawing.
   run(sec, dt = 1 / 30) {
-    const g = c.g, V = c.view, ctx = { g, camera: V.R.camera, ground: (x, y, z) => g.world.ground(x, y, z)?.y ?? y };
+    const g = c.g, V = c.view, ctx = context();
     for (let t = 0; t < sec - 1e-6; t += dt) {
-      g.step(dt); for (const a of g.actors.values()) if (a.line) a.line.t += dt;
+      const held = [...g.actors.values()].filter(a => a._hold).map(a => [a, a.line]);
+      g.step(dt);
+      for (const [a, l] of held) { a.line = g.line = l; l.t = Math.max(0, a._at - (sec - t)); LIPS.sampleLips(l.lips.track, l.t, l.lips); }
+      for (const a of g.actors.values()) if (a.line && !a._hold) a.line.t += dt;
       for (const [a, f] of V.figs) { f.fig.root.position.set(...a.pos); f.fig.root.rotation.y = a.heading; f.fig.update(dt, a, ctx); }
       for (const k of this.crowds || []) k.update(dt, g);
     }
@@ -89,6 +103,11 @@ window.__studio = {
       for (const a of actors) if (a.act) a.act.rate = 0;
     }
     for (const [i, s] of list.entries()) if (s.freeze !== false && s.speed) { const f = V.figs.get(actors[i])?.fig; if (f?.anim) { f.anim.phase = s.phase ?? 0.15; } }
+    // shape: { name: weight } holds raw facial shapes
+    list.forEach((s, i) => {
+      const f = V.figs.get(actors[i])?.fig; if (!f || !s.shape) return;
+      const up = f.face.update.bind(f.face); f.face.update = (...q) => { const w = up(...q); w.fill(0); for (const k in s.shape) w[SHAPE[k]] = s.shape[k]; return w; };
+    });
     this.actors = actors;
     return actors.length;
   },
@@ -104,7 +123,7 @@ window.__studio = {
   },
   async draw(n = 2) {
     const cam = { ...c.g.cam };
-    for (let i = 0; i < n; i++) { for (const k of ['pos', 'look', 'fov', 'roll', 'blur', 'focus', 'jolt']) c.g.cam[k] = cam[k]; c.view.frame(c.g, c.g.drain(), 0, 1 / 30); if (!i) { const g = c.g, V = c.view, ctx = { g, camera: V.R.camera, ground: (x, y, z) => g.world.ground(x, y, z)?.y ?? y }; for (const [a, f] of V.figs) f.fig.update(0, a, ctx); } }
+    for (let i = 0; i < n; i++) { for (const k of ['pos', 'look', 'fov', 'roll', 'blur', 'focus', 'jolt']) c.g.cam[k] = cam[k]; c.view.frame(c.g, c.g.drain(), 0, 1 / 30); if (!i) { const V = c.view, ctx = context(); for (const [a, f] of V.figs) f.fig.update(0, a, ctx); } }
     return c.view.faults;
   },
   // Tiles several shots into one image.

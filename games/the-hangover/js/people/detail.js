@@ -14,7 +14,7 @@ export function budget(list, lv) {
   let full = 0, casters = 0, soft = 0;
   for (const f of list) { f.wantFar = 1; f.wantCast = false; f.wantSoft = false; }
   for (const f of order) {
-    const lim = (f.rank === 2 ? FEEL.extraLodM : FEEL.lodM)[lv] * (f.star ? 1.6 : 1) * (f.lod ? 0.9 : 1.1);
+    const lim = (f.rank === 2 ? FEEL.extraLodM : FEEL.lodM)[lv] * (f.star ? 1.6 : 1) * (f.lod === 1 ? 0.9 : 1.1);
     if (f.seen && f.dist < lim && (full < FEEL.fullDetailMax[lv] || f.dist < FEEL.alwaysFullM)) { f.wantFar = 0; full++; }
     const reach = (f.rank === 2 && !f.star ? FEEL.extraShadowM : FEEL.shadowM)[lv] * (f.casts ? 1.1 : 0.95);
     if (f.real < reach && casters < FEEL.shadowMax[lv]) { f.wantCast = true; casters++; }

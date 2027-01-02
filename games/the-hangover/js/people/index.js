@@ -26,7 +26,7 @@ export async function createPeople(R) {
   const assets = R.assets, shading = makeShading(R);
   const level = () => clamp(R.q?.detail ?? 2, 0, 4);
   const track = p => { R.track?.(p.catch(() => {})); return p; };
-  let cast = null, lib = null, hairTex = null, core = null;
+  let cast = null, lib = null, hairTex = null, core = null, common = null;
   const store = new Map(); // path -> { p, val, refs, used }
   let clock = 0;
   const live = new Set();
@@ -44,11 +44,25 @@ export async function createPeople(R) {
     const key = kind + '/' + id; let e = store.get(key);
     if (!e) {
       e = { key, refs: 0, used: ++clock, val: null };
-      e.p = track(Promise.all([bin(key + '.bin'), tex(key + '.webp')]).then(async ([pk, map]) => {
+      e.p = track(bin(key + '.bin').then(async pk => {
         e.shared = [];
-        const share = path => { e.shared.push(path); return shared(path); };
-        const [nrm, hair] = await Promise.all([level() < 1 ? null : pk.nTex ? share(pk.nTex) : tex(key + '_n.webp', false), pk.hairTex ? share(pk.hairTex) : null]);
-        e.val = { pk, map, nrm, hair, meshes: pk.mesh.filter(Boolean).map(m => decodeMesh(pk, m)) };
+        const share = (path, srgbOn, max) => { e.shared.push(path); return shared(path, srgbOn, max); };
+        const lv = level(), cap = pk.real ? FEEL.faceTexMax[lv] : 0, hd = lv >= 3 && pk.hd;
+        if (hd) { pk.tex = hd[0]; pk.nTex = hd[1]; }
+        if (pk.real && lv >= 3) pk.hairTex = 'hd/strands.webp';
+        // a variant of a fitted head borrows the head's shape and maps
+        const from = pk.base ? part('h', pk.base) : null; if (from) { from.refs++; e.from = from; }
+        const [map, nrm, hair, cav, base] = await Promise.all([
+          pk.tex ? share(pk.tex, true, cap) : tex(key + '.webp', true, cap),
+          lv < 1 ? null : pk.nTex ? share(pk.nTex, false, cap && cap * 0.75) : tex(key + '_n.webp', false, cap && cap * 0.75),
+          pk.hairTex ? share(pk.hairTex, false, pk.real ? FEEL.strandTexMax[lv] : 0) : null,
+          pk.cTex && lv >= 2 ? share(pk.cTex, false, lv < 3 ? 512 : 1024) : null,
+          from ? from.p : null,
+          pk.real && lv >= 2 ? (common ||= Promise.all([tex('skin/wrinkle.webp', false, lv < 3 ? 512 : 1024), tex('skin/pores.webp', false, 512)]).then(([w, p]) => { p.wrapS = p.wrapT = THREE.RepeatWrapping; shading.common(w, p); })) : null,
+        ]);
+        const meshes = pk.mesh.filter(Boolean).map(m => decodeMesh(pk, m));
+        if (base) { meshes.unshift(base.meshes[0]); pk.gape ||= base.pk.gape; }
+        e.val = { pk, map, nrm, hair, cav, meshes };
         return e.val;
       }));
       e.p.catch(err => { store.delete(key); console.warn('people:', err.message || err); });
@@ -58,15 +72,16 @@ export async function createPeople(R) {
   }
   // Textures several parts use are counted.
   const pool = new Map();
-  function shared(path) { let s = pool.get(path); if (!s) pool.set(path, (s = { n: 0, p: tex(path, false) })); s.n++; return s.p; }
+  function shared(path, srgbOn = false, max = 0) { let s = pool.get(path); if (!s) pool.set(path, (s = { n: 0, p: tex(path, srgbOn, max) })); s.n++; return s.p; }
   const forget = path => assets.forget?.(k => k.startsWith(DIR + path + '{') || k === DIR + path);
   function drop(e) {
     store.delete(e.key);
     e.p.then(v => {
-      v.map.dispose(); forget(e.key + '.webp');
+      if (!v.pk.tex) { v.map.dispose(); forget(e.key + '.webp'); }
+      if (e.from) { e.from.refs--; e.from.used = ++clock; }
       if (!v.pk.nTex && v.nrm) { v.nrm.dispose(); forget(e.key + '_n.webp'); }
       for (const path of e.shared) { const s = pool.get(path); if (s && --s.n <= 0) { pool.delete(path); s.p.then(t => { t.dispose(); forget(path); }); } }
-      for (const m of v.meshes) geometry(m).dispose();
+      v.meshes.forEach((m, i) => { if (!e.from || i) geometry(m).dispose(); });
     }).catch(() => {});
   }
   function evict(keep) {
@@ -163,7 +178,7 @@ export async function createPeople(R) {
       U.ppEye.value.set(fit.eye[0], fit.eye[1], fit.eye[2], fit.eyeR);
       this.meshes = []; this.morphs = []; this.soft = null; this.hairMesh = null; this.headMesh = null; this.gearKey = null;
       const add = (src, m) => {
-        const g = geometry(m, true), mat = m.alpha ? shading.hair(src.hair || hairTex, U) : shading.body(src.map, src.nrm, src === Bd ? this.bodyU : U);
+        const real = !!src.pk.real, g = geometry(m, true), mat = m.alpha ? shading.hair(src.hair || hairTex, U, real) : real ? shading.face(src.map, src.nrm, src.cav, U) : shading.body(src.map, src.nrm, src === Bd ? this.bodyU : U);
         const s = skinned(g, mat, skel); s.userData.src = m; cheapShadow(s, m); this.group.add(s); this.meshes.push(s);
         if (g.userData.morph) this.morphs.push({ g, map: m.shapes.list.map(x => SH[x.name] ?? 0) });
         return s;
@@ -171,9 +186,12 @@ export async function createPeople(R) {
       for (const m of Bd.meshes) add(Bd, m);
       for (const m of H.meshes) {
         const s = add(H, m);
-        if (m.alpha) { this.hairMesh = s; s.customDepthMaterial = hairDepth(H.hair || hairTex); if (FEEL.softHairM[level()] > 0) { const sm = skinned(s.geometry, shading.hairSoft(H.hair || hairTex, U), skel); sm.castShadow = false; sm.renderOrder = 2; sm.userData.soft = true; this.group.add(sm); this.meshes.push(sm); this.soft = sm; } }
-        else { this.headMesh = s; this.face.bind(m.shapes ? m.shapes.list.map(x => x.name) : [], (m.gape ||= measureMouth(m.attrs.ppM.array, m.shapes, fit))); }
+        if (m.alpha) { this.hairMesh = s; s.customDepthMaterial = hairDepth(H.hair || hairTex); if (FEEL.softHairM[level()] > 0) { const sm = skinned(s.geometry, shading.hairSoft(H.hair || hairTex, U, !!H.pk.real), skel); sm.castShadow = false; sm.renderOrder = 2; sm.userData.soft = true; this.group.add(sm); this.meshes.push(sm); this.soft = sm; } }
+        else if (!this.headMesh) { this.headMesh = s; this.face.bind(m.shapes ? m.shapes.list.map(x => x.name) : [], H.pk.gape || (m.gape ||= measureMouth(m.attrs.ppM.array, m.shapes, fit)), !!H.pk.real); }
       }
+      this.real3 = !!H.pk.real;
+      if (fit.lid) U.ppLid.value.fromArray(fit.lid); U.ppAim.value = fit.iris || 0;
+      const wc = H.pk.wear; U.ppWear.value.set(wc?.[0] || 0, wc?.[1] || 0, wc?.[2] || 0, wc?.[3] || 0);
       this.lod = 0; this.casts = true; this.round = -1; this.groomed = !!H.pk.groom; U.ppCut.value.set(0.42, this.groomed ? 1 : 0, 0, 0);
       // sockets ride the bones
       const pin = (n, bone, x, y, z) => { const s = this.sockets[n]; bones[bone].add(s); s.position.set(x - J[bone * 3], y - J[bone * 3 + 1], z - J[bone * 3 + 2]); s.quaternion.identity(); };
@@ -230,7 +248,7 @@ export async function createPeople(R) {
       this.gearKey = key; this.dropGear();
       if (!key) return;
       const g = buildGear(this.F, want, this.chestAt, this.body.meshes[0]); if (!g) return;
-      const P = palette(); this.gear = skinned(g, shading.body(P.map, P.nrm, this.U), this.skel); this.bulky = !!(want.carrier || want.satchel || want.hood); this.gear.castShadow = this.casts && !this.lod && this.bulky; this.group.add(this.gear);
+      const P = palette(); this.gear = skinned(g, shading.body(P.map, P.nrm, this.U), this.skel); this.bulky = !!(want.carrier || want.satchel || want.hood); this.gear.castShadow = this.casts && this.lod !== 1 && this.bulky; this.group.add(this.gear);
     }
     reset() { this.anim?.reset(); this.face.snap = true; }
 
@@ -244,11 +262,13 @@ export async function createPeople(R) {
       if (cam) { share(this, cam, ctx.g); dist = this.dist; seen = this.seen; }
       else { this.wantFar = 0; this.wantCast = true; this.wantSoft = true; }
       const far = this.wantFar, casts = this.wantCast;
-      if (far !== this.lod) { this.lod = far; for (const m of this.meshes) { const s = m.userData.src; if (s?.far) setLevel(m.geometry, s, far); } }
+      // fitted heads keep their finest level for close views on the upper tiers
+      const lvl = far || (this.real3 && dist > FEEL.fineM[lv] * (this.lod === 2 ? 0.9 : 1.1) ? 2 : 0);
+      if (lvl !== this.lod) { this.lod = lvl; for (const m of this.meshes) { const s = m.userData.src; if (s?.far) setLevel(m.geometry, s, lvl); } }
       const vis = seen || casts;
       this.casts = casts;
       for (const m of this.meshes) { m.visible = vis; if (!m.userData.soft) { m.castShadow = casts; m.userData.unseen = !seen; } }
-      if (this.headMesh) this.headMesh.userData.fine = !far && dist < FEEL.alwaysFullM; // close-ups keep exact self-shadowing on the face
+      if (this.headMesh) this.headMesh.userData.fine = !far && dist < FEEL.alwaysFullM && (this.real3 ? 2 : true); // close-ups keep exact self-shadowing on the face
       if (this.soft) {
         this.soft.visible = seen && this.wantSoft && !this.hooded;
         // with the blended pass on, only the dense core is drawn solid
@@ -262,7 +282,7 @@ export async function createPeople(R) {
         if (dist > FEEL.farAnimM[lv] && this.acc < 1 / 15) return;
       }
       dt = this.acc; this.acc = 0;
-      an.near = dist < 8; an.energy = this.face.energy;
+      an.near = dist < 8; an.energy = this.face.energy; an.perform = this.face;
       an.update(dt, a, ctx);
       this.dress(a);
       if (this.hooded) { if (this.hairMesh) this.hairMesh.visible = false; if (this.soft) this.soft.visible = false; }
@@ -270,9 +290,17 @@ export async function createPeople(R) {
       // face
       const mk = a.marks || {}, M = n => mk[n] ?? this.marks[n] ?? 0;
       if (dist < FEEL.faceM[lv] || (an.snap)) {
-        const w = this.face.update(dt, a.face, a.faceW, an.face, an.faceW, a.mouth, a.line, an.eyePitch);
+        const f = this.face, more = this.more || (this.more = { yaw: 0, heard: null }), H = ctx.line;
+        more.yaw = an.eyeYaw; more.heard = null;
+        if (H && H !== a.line && H.body && a.pos && H.body.pos && Math.hypot(H.body.pos[0] - a.pos[0], H.body.pos[2] - a.pos[2]) < FEEL.noticeM) more.heard = H;
+        const w = f.update(dt, a.face, a.faceW, an.face, an.faceW, a.mouth, a.line, an.eyePitch, more);
         for (const m of this.morphs) morph(m.g, w, m.map);
-        an.eyes(this.face.dx, this.face.dy);
+        an.eyes(f.dx, f.dy);
+        if (this.real3) {
+          const F = f.fold, U = this.U;
+          U.ppGaze.value.set(an.eyeYaw + f.dx, an.eyePitch + f.dy, w[SH.blink], w[SH.wide] * 0.12 - w[SH.squint] * 0.06 - w[SH.lookDown] * 0.15 + w[SH.lookUp] * 0.08);
+          U.ppFold.value.set(F[0], F[1], F[2], F[6]); U.ppFold2.value.set(F[3], F[4], F[5], 0);
+        }
       } else an.eyes(0, 0);
 
       // marks drawn in the shader

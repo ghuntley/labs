@@ -18,11 +18,17 @@ export function decodeMesh(pk, m) {
     shapes: null, near: v[k + '.i'].length, far: 0,
   };
   if (m.alpha) out.attrs.ppT = new THREE.BufferAttribute(strands(pos, uv, v[k + '.i']), 3);
+  if (v[k + '.x']) out.attrs.ppX = new THREE.BufferAttribute(v[k + '.x'], 4, true);
   // Both levels of detail share one index buffer; swapping buffers on a live geometry is unreliable.
-  const I = v[k + '.i'], Lo = v[k + '.l'];
-  if (Lo) { const both = new I.constructor(I.length + Lo.length); both.set(I); both.set(Lo, I.length); out.index = new THREE.BufferAttribute(both, 1); out.far = Lo.length; }
+  const I = v[k + '.i'], Lo = v[k + '.l'], Mid = v[k + '.d'];
+  out.mid = 0;
+  if (Lo && Mid) {
+    const all = new I.constructor(I.length + Lo.length + Mid.length); all.set(I); all.set(Lo, I.length); all.set(Mid, I.length + Lo.length);
+    out.index = new THREE.BufferAttribute(all, 1); out.far = Lo.length; out.mid = Mid.length;
+  } else if (Lo) { const both = new I.constructor(I.length + Lo.length); both.set(I); both.set(Lo, I.length); out.index = new THREE.BufferAttribute(both, 1); out.far = Lo.length; }
   else out.index = new THREE.BufferAttribute(I, 1);
-  if (m.sh && v[k + '.si']) {
+  if (m.sn) out.shapes = runs(pos, m, v[k + '.sr'], v[k + '.sq']);
+  else if (m.sh && v[k + '.si']) {
     const si = v[k + '.si'], sd = v[k + '.sd'], c = si.length, list = [];
     m.sh.forEach((name, s) => {
       const sc = m.sr[s] / 127, o = s * 3 * c; let cnt = 0;
@@ -39,6 +45,25 @@ export function decodeMesh(pk, m) {
     out.shapes = { si, base, list };
   }
   return out;
+}
+
+// Shapes stored as runs of the vertices each one moves.
+function runs(pos, m, R, Q) {
+  const n = pos.length / 3, slot = new Int32Array(n).fill(-1), raw = []; let r = 0, q = 0;
+  m.sh.forEach((name, s) => {
+    let at = 0, cnt = 0; const spans = [];
+    for (let i = 0; i < m.sn[s]; i++) { at += R[r++]; const len = R[r++]; spans.push(at, len); for (let j = 0; j < len; j++) slot[at + j] = 0; at += len; cnt += len; }
+    raw.push({ name, spans, cnt, q, sc: m.sr[s] / 127 }); q += cnt * 3;
+  });
+  let c = 0; for (let i = 0; i < n; i++) if (slot[i] === 0) slot[i] = c++;
+  const si = new Uint32Array(c), base = new Float32Array(c * 3);
+  for (let i = 0; i < n; i++) if (slot[i] >= 0) { const o = slot[i]; si[o] = i; base[o * 3] = pos[i * 3]; base[o * 3 + 1] = pos[i * 3 + 1]; base[o * 3 + 2] = pos[i * 3 + 2]; }
+  const list = raw.map(({ name, spans, cnt, q, sc }) => {
+    const idx = new Uint16Array(cnt), d = new Float32Array(cnt * 3); let j = 0;
+    for (let s = 0; s < spans.length; s += 2) for (let i = 0; i < spans[s + 1]; i++, j++) { idx[j] = slot[spans[s] + i]; for (let a = 0; a < 3; a++) d[j * 3 + a] = Q[q + j * 3 + a] * sc; }
+    return { name, idx, d };
+  });
+  return { si, base, list };
 }
 
 // Direction in which v grows over each vertex: the way strands run along a hair card.
@@ -70,13 +95,17 @@ export function geometry(mesh, own) {
   return g;
 }
 
-export function setLevel(g, mesh, far) { if (mesh.far) far ? g.setDrawRange(mesh.near, mesh.far) : g.setDrawRange(0, mesh.near); }
+// level 0 full, 1 far, 2 the middle level where a mesh has one.
+export function setLevel(g, mesh, far) {
+  if (!mesh.far) return;
+  if (far === 2 && mesh.mid) g.setDrawRange(mesh.near + mesh.far, mesh.mid); else if (far === 1) g.setDrawRange(mesh.near, mesh.far); else g.setDrawRange(0, mesh.near);
+}
 
 // Shadows are cast by the cheaper level of detail. A mesh kept only for its shadow draws nothing to the camera.
 export function cheapShadow(m, mesh) {
   let s = 0, c = 0; const g = m.geometry, u = m.userData;
   if (mesh.far) {
-    m.onBeforeShadow = () => { s = g.drawRange.start; c = g.drawRange.count; if (!u.fine) g.setDrawRange(mesh.near, mesh.far); };
+    m.onBeforeShadow = () => { s = g.drawRange.start; c = g.drawRange.count; if (!u.fine) g.setDrawRange(mesh.near, mesh.far); else if (mesh.mid && u.fine === 2) g.setDrawRange(mesh.near + mesh.far, mesh.mid); };
     m.onAfterShadow = () => g.setDrawRange(s, c);
   }
   m.onBeforeRender = () => { if (u.unseen) { s = g.drawRange.start; c = g.drawRange.count; g.setDrawRange(0, 0); } };
