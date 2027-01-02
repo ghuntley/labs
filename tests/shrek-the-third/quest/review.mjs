@@ -47,9 +47,11 @@ try {
       const { SETS } = await import(base + 'core/registry.js'), K = await import(base + 'story/quest/kit/scene.js');
       let boxes = [];
       SETS.rev = { id: 'rev', look: 'day', bounds: [-200, -10, -200, 200, 80, 200], floor: 0, marks: { start: [0, 0, 0, 0] }, colliders: [], view: async () => ({ build: async ctx => {
-        const S = new K.Scene(ctx), all = await K.loadModels(ctx.R, file); let x = 0;
+        const S = new K.Scene(ctx); let x = 0, all, make = g => S.object(g);
+        if (file.startsWith('hero/')) { const H = await (await import(base + 'story/quest/kit/hero.js')).heroes(S, file.slice(5)); all = H.pack.models; make = (g, name) => H.object(name); }
+        else all = await K.loadModels(ctx.R, file);
         S.geo.use('flagstone').box(400, 0.2, 400, 0, -0.2, 0);
-        for (const [name, g] of all) { if (only && !only.split(',').includes(name)) continue; const ob = S.object(g), bb = new K.THREE.Box3().setFromObject(ob), w = bb.max.x - bb.min.x; S.add(ob, x - bb.min.x, -Math.min(0, bb.min.y), 0); bb.translate(ob.position); boxes.push([name, bb.min.toArray(), bb.max.toArray()]); x += w + 4; }
+        for (const [name, g] of all) { if (only && !only.split(',').includes(name)) continue; const ob = make(g, name), bb = new K.THREE.Box3().setFromObject(ob), w = bb.max.x - bb.min.x; S.add(ob, x - bb.min.x, -Math.min(0, bb.min.y), 0); bb.translate(ob.position); boxes.push([name, bb.min.toArray(), bb.max.toArray()]); x += w + 4; }
         return S.done({ ao: false });
       } }) };
       await C.stage({ set: 'rev' }); window.__boxes = boxes; return boxes.map(b => b[0]);
@@ -105,7 +107,7 @@ if (a.sheet && files.length) {
   const cols = +a.sheet > 1 ? +a.sheet : files.length > 4 ? 3 : 2, w = +a.w || 640;
   const list = join(out, 'list.txt'); writeFileSync(list, files.map(f => `file '${f}'`).join('\n'));
   const [W, H] = (a.size || '960x540').split('x').map(Number), h = Math.round(w * H / W / 2) * 2;
-  const sheet = join(out, `sheet-${a.name || id}.jpg`);
+  const sheet = join(out, `sheet-${(a.name || id).replace('/', '-')}.jpg`);
   execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', list, '-vf', `scale=${w}:${h},tile=${cols}x${Math.ceil(files.length / cols)}`, '-frames:v', '1', '-q:v', '3', sheet]);
   console.log(sheet);
 }

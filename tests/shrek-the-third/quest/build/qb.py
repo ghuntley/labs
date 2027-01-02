@@ -23,6 +23,7 @@ ALIAS = {'stone': 'castle_stone', 'rubble': 'stone_rough', 'trim': 'stone_trim',
          'leaf': 'leaves', 'clay': 'terracotta', 'paper': 'parchment', 'pane': 'window'}
 
 _models = []
+FLOW = False
 _mats = {}
 
 
@@ -59,7 +60,7 @@ def T(x=0, y=0, z=0, ry=0, rx=0, rz=0, s=1):
 
 
 class Part:
-    def __init__(self, bm, mat, uv=None): self.bm, self.mat, self.uv, self.paint, self.shade = bm, M(mat), uv, None, None
+    def __init__(self, bm, mat, uv=None): self.bm, self.mat, self.uv, self.paint, self.shade, self.flow, self.texel = bm, M(mat), uv, None, None, None, 1.
 
 
 class Model:
@@ -150,18 +151,20 @@ class Model:
         """Smooth tube through points. r may be a function of t."""
         P = spline(pts, n or max(4, len(pts) * 4), closed) if len(pts) > 2 else [V(pts[0]), V(pts[1])]
         R = r if callable(r) else (lambda t: r)
-        bm = bmesh.new(); m = len(P); rings = []
+        bm = bmesh.new(); m = len(P); rings = []; flow = []; run = 0.; circ = TAU * max(R(0), R(.5), .01)
         tans = [(P[min(m - 1, i + 1)] - P[max(0, i - 1)]).normalized() for i in range(m)]
         up = V((0, 1, 0)) if abs(tans[0].y) < .9 else V((1, 0, 0)); N = tans[0].cross(up).normalized()
         for i in range(m):
             t = tans[i]; N = (N - t * N.dot(t)).normalized(); B = t.cross(N); u = i / (m - 1); rr = R(u)
-            if rr < 1e-4: rings.append([bm.verts.new(P[i])]); continue
+            if i: run += (P[i] - P[i - 1]).length
+            if rr < 1e-4: rings.append([bm.verts.new(P[i])]); flow.append((circ / 2, run, u)); continue
             rings.append([bm.verts.new(P[i] + (N * math.cos(a) + B * math.sin(a) * flat) * rr) for a in (TAU * j / seg + twist * u for j in range(seg))])
+            flow += [(circ * j / seg, run, u) for j in range(seg)]
         bridge(bm, rings, closed=True)
         if cap and not closed:
             if len(rings[0]) > 1: bm.faces.new(rings[0][::-1])
             if len(rings[-1]) > 1: bm.faces.new(rings[-1])
-        return self.add(bm, mat)
+        p = self.add(bm, mat); p.flow = (flow, circ); return p
 
     def extrude(self, outline, depth, x=0, y=0, z=0, mat=None, bev=.01, seg=1, ry=0, rx=0, rz=0, s=1):
         """Outline in XY, extruded along Z and centred."""
@@ -189,6 +192,10 @@ class Model:
 
     def grid(self, nu, nv, fn, mat=None, thick=0, sub=0, out=None, skip=None, uv=None):
         bm = bmesh.new(); vs = [[bm.verts.new(fn(i / nu, j / nv)) for i in range(nu + 1)] for j in range(nv + 1)]
+        if FLOW:  # remember where each vertex sat on the grid, for hero baking
+            lay = bm.verts.layers.float_vector.new('flow')
+            for j in range(nv + 1):
+                for i in range(nu + 1): vs[j][i][lay] = (i / nu, j / nv, 0)
         for j in range(nv):
             for i in range(nu):
                 if skip and skip((i + .5) / nu, (j + .5) / nv): continue
@@ -346,6 +353,9 @@ def _finish(m):
         if p.paint:
             for v, o in vm.items(): painted[o] = p.paint(v.co)
         rad = max(ext.x, ext.z) / 2
+        fl = None
+        if getattr(p, 'grain', 0) and p.flow and not callable(p.flow[0]) and len(p.flow[0]) == len(bm.verts):
+            bm.verts.index_update(); fl = {v: p.flow[0][v.index] for v in bm.verts}
         for f in bm.faces:
             vs = [vm[v] for v in f.verts]
             if len(set(vs)) < 3: continue
@@ -354,7 +364,10 @@ def _finish(m):
             nf.material_index = mi; nf.smooth = f.smooth
             n = f.normal; ax = max(range(3), key=lambda i: abs(n[i]))
             src = f.loops[::-1] if flip else f.loops[:]
-            if callable(p.uv):
+            if fl:
+                uvs = [(fl[l.vert][0] * p.grain, fl[l.vert][1] * p.grain) for l in src]; sp = p.flow[1] * p.grain
+                if max(u for u, _ in uvs) - min(u for u, _ in uvs) > sp / 2: uvs = [(u + sp if u < sp / 2 else u, v) for u, v in uvs]
+            elif callable(p.uv):
                 uvs = [p.uv(l.vert.co) for l in src]
                 if max(u for u, _ in uvs) - min(u for u, _ in uvs) > 4:  # across the seam of a wrapped mapping
                     top = max(u for u, _ in uvs); span = getattr(p, 'span', 0)

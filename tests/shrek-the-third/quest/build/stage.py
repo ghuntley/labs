@@ -51,30 +51,23 @@ for i in range(4): m.lathe([(.04, 0), (0, -.14)][::-1], .45 + i * .12, -.22, (i 
 m = Model('spotlight', ground=False, ao=.4)
 IRON = M('iron', '#3a3a40')
 m.cyl(.4, 1.1, 0, 0, -.6, IRON, r2=.48, seg=18, rx=PI / 2)
-m.cyl(.43, .04, 0, 0, .5, M('glow', '#fff0c8'), seg=18, rx=PI / 2, bev=0)
+m.cyl(.43, .04, 0, 0, .5, M('gloss', '#8a7a60', glow=.25), seg=18, rx=PI / 2, bev=0)
 m.torus(.47, .05, 0, 0, .52, 'brass', seg=18, tube=6, rx=PI / 2)
 for z in (-.4, -.1, .2): m.torus(.44 + z * .06, .03, 0, 0, z, 'brass', seg=18, tube=4, rx=PI / 2)
 m.tube([(-.55, 0, 0), (-.6, -.6, 0), (0, -.75, 0), (.6, -.6, 0), (.55, 0, 0)], .05, IRON, seg=6)
 m.cyl(.06, 1.0, 0, -1.7, 0, IRON, seg=8)
 
-# ---------------------------------------------------------------- capstan and bellows
+# ---------------------------------------------------------------- capstan under the stage
 m = Model('capstan', ao=.5)
 m.lathe([(0, 0), (.7, 0), (.7, .12), (.45, .2), (.38, .6), (.5, 1.0), (.55, 1.1), (.55, 1.25), (0, 1.25)], mat=OAK, seg=16)
 m.cyl(.43, .5, 0, .35, 0, 'rope', seg=16)
 for i in range(6):
     a = i / 6 * TAU; m.rod((math.sin(a) * .4, 1.17, math.cos(a) * .4), (math.sin(a) * 1.6, 1.17, math.cos(a) * 1.6), .05, mat=OAKD)
-m = Model('bellows', ao=.4)
-for s in (-1, 1): m.box(.12, .8, 1.4, s * .5, 0, 0, OAKD)
-tear = [(math.cos(a) * .6, math.sin(a) * .6 + .3) for a in [PI * i / 10 for i in range(11)]] + [(-.15, -.9), (.15, -.9)]
-for i in range(5):
-    k = 1 if i in (0, 4) else .92 + (i % 2) * .06
-    m.extrude([(x * k, y * k) for x, y in tear], .08 if i in (0, 4) else .14, 0, .8 + i * .13, 0, OAK if i in (0, 4) else M('leather', '#6a3a24'), rx=-PI / 2)
-m.rod((0, 1.05, .85), (0, 1.05, 1.5), .12, .05, 'brass'); m.rod((0, 1.4, -.8), (0, 1.6, -1.5), .04, mat=OAKD)
 
 # ---------------------------------------------------------------- conductor's stand and timpani
 m = Model('stand', ao=.3)
 m.cyl(.25, .04, mat=IRON, seg=12); m.cyl(.025, 1.1, mat=IRON, seg=6)
-m.box(.7, .45, .03, 0, 1.05, 0, OAKD, rx=-.5); m.box(.6, .36, .02, 0, 1.1, .04, M('paper', '#8a7c66'), rx=-.5, bev=0)
+m.box(.7, .45, .03, 0, 1.05, 0, OAKD, rx=-.5); m.box(.6, .36, .02, 0, 1.1, .04, M('paper', '#6a5e4e'), rx=-.5, bev=0)
 m = Model('timpani', ao=.4)
 m.lathe([(0, .35), (.25, .4), (.45, .6), (.5, .9), (0, .9)], mat='copper', seg=20)
 m.cyl(.51, .03, 0, .9, 0, M('leather', '#e0cca8'), seg=20)

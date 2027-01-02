@@ -1,5 +1,5 @@
-"""Hero pieces of the finale theatre, imported by stage.py: Rapunzel's tower, the clamshell, the stump house,
-carved masks for the stage front, crags, footlights and the crown."""
+"""Large pieces of the finale theatre, imported by stage.py: Rapunzel's tower, the stump house, carved masks for the
+stage front, crags and footlights. The clamshell, door, machinery and crown are in hero_stage.py."""
 import math, random
 from qb import *
 from mathutils import Vector as V, noise
@@ -149,64 +149,6 @@ def tower():
                 p = pts[i]; m.blob(rnd(.12, .22), p[0] + rnd(-.2, .2), p[1] + rnd(-.2, .2), p[2] + rnd(-.2, .2), M('leaf', random.choice(['#4a6a30', '#5a7a34', '#3e5a2c'])), s=(1, .8, 1), sub=1, amp=.4)
 
 
-# ---------------------------------------------------------------- clamshell
-def clam():
-    N = 11
-
-    def pt(R, depth, sign, u, v, off=0., ribk=1.):
-        a = lerp(-1.45, 1.45, u)
-        ph = (u * N) % 1; rib = math.sin(ph * PI) ** .7
-        env = math.sin(min(1, v) * PI * .5)
-        r = R * v * (.78 + .22 * math.cos(a * .9)) * (1 + .045 * rib * v * v)
-        dome = depth * math.sin(v * PI) ** .75 * (.45 + .55 * math.cos(a * .75))
-        y = sign * (dome + rib * .2 * env * ribk + .1 * v ** 4) + off
-        return (math.sin(a) * r * 1.12, y, math.cos(a) * r * .95 + .05)
-
-    def shell(m, R, depth, sign, inner):
-        out = m.grid(N * 8, 14, lambda u, v: pt(R, depth, sign, u, v), M('gloss', flags=4), out=(0, -sign * 6, 1.2))
-        def outer(c):
-            a = math.atan2(c.x / 1.12, (c.z - .05) / .95); u = (a + 1.45) / 2.9; rib = math.sin(((u * N) % 1) * PI)
-            d = math.hypot(c.x / 1.12, (c.z - .05) / .95) / R
-            return mixc(mixc('#b8a898', '#f2e6d4', rib), '#d8b8a8', .3 * math.sin(d * 40) ** 2 + max(0, d - .8) * 2)
-        paint(out, outer)
-        ins = m.grid(N * 4, 16, lambda u, v: pt(R, depth, sign, u, v * .985, -sign * .06, .35), M('gloss'), out=(0, sign * 6, 1.2, -1))
-        paint(ins, inner)
-        m.tube([pt(R, depth, sign, i / 110, 1) for i in range(111)], .085, GOLD, seg=8, n=160)
-        # ears at the hinge
-        for s in (-1, 1): m.extrude([(0, 0), (s * .9, .1), (s * .7, .6), (0, .7)], .1, 0, 0, 0, M('gloss', '#e0d0c0'), rx=PI / 2, bev=.02)
-
-    def swirl(c):
-        x, z = c.x, c.z - 1.5; d = math.hypot(x, z); a = math.atan2(z, x)
-        s = .5 + .5 * math.sin(a * 7 + d * 3.2)
-        col = mixc('#8a9ad8', '#c8b8ec', s * .8)
-        col = mixc('#e8e0f8', col, smooth(d / 1.6))
-        return mixc(col, '#6a78c0', smooth((d - 1.6) / 1.4))
-
-    m = Model('clambase', ao=.8, sharp=70)
-    with m.at(0, 1.3, -1.6): shell(m, 3.4, .95, -1, lambda c: mixc('#a8b0e0', '#d8d0f0', .5 + .5 * math.sin(c.x * 3 + c.z * 2)))
-    # a cushioned floor for the horse
-    m.lathe([(0, 1.0), (1.75, 1.0), (1.85, 1.06), (1.75, 1.12), (0, 1.12)], 0, 0, .25, M('velvet', '#5a5aa8'), seg=32, s=(1.15, 1, .8))
-    # plinth of curling waves
-    SEA = M('paint')
-    def sea(u, v):
-        a = u * TAU; w = math.sin(a * 10 + v * 3); r = lerp(2.5, 1.5, smooth(v)) + .18 * w * (1 - v * .5) + .25 * math.sin(v * PI)
-        return (math.sin(a) * r * 1.1, v * .95, math.cos(a) * r * .85 + .1)
-    paint(m.grid(100, 8, sea, SEA, out=(0, .4, .1)), lambda c: mixc('#1e4a8a', '#5a9ad0', .5 + .5 * math.sin(math.atan2(c.x, c.z) * 10 + c.y * 3.2) * (.4 + c.y * .6)))
-    for i in range(10):
-        a = (i + .25) / 10 * TAU
-        with m.at(math.sin(a) * 2.45, 0, math.cos(a) * 1.95 + .1, ry=a):
-            crest = [(-.7, 0), (.7, 0), (.55, .25), (.2, .45), (.25, .7), (.5, .72), (.45, .9), (.1, 1.0), (-.35, .8), (-.6, .4)]
-            m.extrude(crest, .08, mat=M('paint', '#2e62a8'), bev=.015)
-            m.tube([(-.6, .4, .05), (-.35, .8, .05), (.1, 1.0, .05), (.45, .9, .05), (.5, .72, .05), (.3, .68, .05)], .035, GOLD, seg=5)
-    m = Model('clamlid', ground=False, ao=.8, sharp=70)  # hinge at origin
-    shell(m, 3.4, 1.5, 1, swirl)
-    random.seed(5)
-    for i in range(34):  # pearls scattered over the lining
-        u, v = rnd(.12, .88), rnd(.3, .9); p = pt(3.4, 1.5, 1, u, v, -.1, .35)
-        m.ball(rnd(.04, .1), *p, M('gloss', '#fbf4ff', glow=.25), seg=8, rings=6)
-    random.seed(77)
-
-
 # ---------------------------------------------------------------- the stump house
 # Door at z=2.3, 2.0 wide and 2.7 high, facing +Z.
 def door_half(y, W=1.0, H=2.75):
@@ -217,103 +159,84 @@ def door_half(y, W=1.0, H=2.75):
 
 
 def stump():
-    m = Model('swamphouse', ao=1.4, sharp=80, aomin=.3)
-    WOOD = M('bark', scale=2.5, flags=8)
-    lobes = [(a + rnd(-.15, .15), rnd(.7, 1.3)) for a in (.75, 1.55, 2.4, 3.2, 4.0, 4.8, 5.55)]
+    """A towering flared trunk. Its bark is one surface ('bark') that the view dresses in a high-resolution scan;
+    vertex colours around mid grey carry the broad variation."""
+    random.seed(21)
+    m = Model('swamphouse', ao=1.6, sharp=80, aomin=.35)
+    WOOD = M('bark', flags=8)
+    lobes = [(a + rnd(-.12, .12), rnd(.8, 1.25)) for a in (.8, 1.6, 2.45, 3.2, 3.95, 4.75, 5.5)]
+    H = 7.0
 
     def flute(a, y):
-        tw = a + y * .12
-        return math.sin(tw * 17) * .5 + math.sin(tw * 29 + 1.3) * .3 + nz(math.cos(a) * 3, y * .5, math.sin(a) * 3) * .8
+        tw = a + y * .09 + nz(0, y * .4, 0) * .2
+        return math.sin(tw * 11) * .55 + math.sin(tw * 19 + 1.3) * .3 + nz(math.cos(a) * 2.5, y * .35, math.sin(a) * 2.5) * .9
 
     def rad(a, y):
-        base = 2.35 - .13 * y + .6 * max(0, 1 - y / 3.4) ** 2
-        if y > 4.4: base *= max(.45, 1 - (y - 4.4) * .55)
+        # broad skirt sweeping up into a leaning shaft
+        base = 1.35 + 1.2 * math.exp(-max(0, y) / 2.8) + .35 * max(0, 1 - y / 1.5) ** 2
+        if y > 5.6: base += (y - 5.6) ** 2 * .3
         f = 0
-        for la, k in lobes: f += k * math.exp(-((wrapa(a - la - y * .05)) / .32) ** 2)
-        r = base + f * 1.5 * max(0, 1 - y / 2.8) ** 1.8
-        r += flute(a, y) * .11 * (1.2 - min(y, 5) / 8)
-        # flatten toward the door so the leaf sits in its frame
-        d = abs(wrapa(a)); k = 1 - smooth((d - .45) / .5)
-        if k > 0 and y < 3.6:
+        for la, k in lobes: f += k * math.exp(-((wrapa(a - la - y * .06)) / (.26 + .1 * max(0, 1 - y / 3))) ** 2)
+        r = base + f * 1.7 * max(0, 1 - y / 4.2) ** 1.7
+        r += flute(a, y) * .13 * (1.25 - min(y, 7) / 10)
+        d = abs(wrapa(a)); k = 1 - smooth((d - .45) / .55)
+        if k > 0 and y < 4.2:
             flat = 2.42 / max(.5, math.cos(a)) + flute(a, y) * .03
-            kk = k * (1 - smooth((y - 2.9) / .7))
+            kk = k * (1 - smooth((y - 3.0) / 1.2))
             r = lerp(r, min(flat, 3.4), kk)
         return r
 
-    def lean(y): return (-.12 * y * y / 5, -.08 * y * y / 5)
-    H = 5.4
+    def lean(y): return (-.16 * y * y / 6, -.1 * y * y / 6)
     def skin(u, v):
-        a = u * TAU; y = v * H; r = rad(a, y); lx, lz = lean(y)
+        a = u * TAU; y = (v ** 1.25) * H; r = rad(a, y); lx, lz = lean(y)
         return (math.sin(a) * r + lx, y - .05, math.cos(a) * r + lz)
     def hole(u, v):
-        a = wrapa(u * TAU); y = v * H
+        a = wrapa(u * TAU); y = (v ** 1.25) * H
         return abs(a) < 1.2 and abs(math.sin(a) * rad(a, y)) < door_half(y) + .05 and door_half(y) > 0
 
+    grey = lambda k, w=0.: (min(1, .5 * k * (1 + w)), min(1, .5 * k), min(1, .5 * k * (1 - w)))
     def bark(c):
-        a = math.atan2(c.x, c.z); f = flute(a, c.y)
-        col = mixc('#74543e', '#c09a7a', .55 + f * .45)
-        col = mixc(col, '#a87c64', .4 + .6 * nz(c.x, c.y * .3, c.z, .8))
-        return mixc('#4e382a', col, .45 + smooth(c.y / 1.2) * .55)
+        lx, lz = lean(c.y); a = math.atan2(c.x - lx, c.z - lz); f = flute(a, c.y)
+        k = .92 + f * .2 + .22 * nz(c.x, c.y * .4, c.z, .7) - .25 * smooth((c.y - 4.5) / 2)
+        k *= .62 + .38 * smooth(c.y / 1.4)
+        return grey(k, .08 * nz(c.z, c.y * .5, c.x, .5))
 
-    def grain(scale=1.):
-        def uv(c): return (math.atan2(c.x, c.z) * 2.4 * scale, c.y * .4 * scale)
-        return uv
-
-    body = m.grid(128, 36, skin, WOOD, skip=hole, out=(0, 2.5, 0), uv=grain()); body.span = TAU * 2.4
+    body = m.grid(144, 44, skin, WOOD, skip=hole, out=(0, 2.5, 0), uv=lambda c: (math.atan2(c.x, c.z) * 2.2 + c.y * .25, c.y * .8)); body.span = TAU * 2.2
     paint(body, bark)
+
+    def limb(pts, r, seg=12, n=20, flat=1., k=1.):
+        p = m.tube(pts, r, WOOD, seg=seg, n=n, flat=flat); p.grain = .9
+        deform(p, lambda c: c + V((nz(c.x, c.y, c.z, 2.2), nz(c.y, c.z, c.x, 2.2), nz(c.z, c.x, c.y, 2.2))) * .05)
+        paint(p, lambda c: grey(k * (.95 + .3 * nz(c.x, c.y, c.z, 1.3)) * (.62 + .38 * smooth(c.y / 1.4)), .05))
+        return p
 
     # rolled lip around the doorway and the reveal behind it
     edge = [(1.0, -.05)] + [(door_half(y), y) for y in [i / 16 * 2.74 for i in range(1, 17)]]
     edge = edge + [(-x, y) for x, y in edge[-2::-1]]
-    lip = m.tube([(x * 1.08, y * 1.03 + .02, 2.42) for x, y in edge], lambda t: .24 + .07 * math.sin(t * 23) + .1 * abs(t - .5) * 2, WOOD, seg=10, n=60)
-    paint(lip, lambda c: mixc('#9a7254', '#c8a07c', .5 + nz(c.x, c.y, c.z, 3)))
-    rev = m.loft([[(x * 1.02, y, 2.45) for x, y in edge], [(x * 1.1, y * 1.03, 1.7) for x, y in edge], [(x * 1.5, y * 1.1, .9) for x, y in edge]], M('wood', '#4a3024'), closed=False, cap=False, out=(0, 1.2, 1.5, -1))
-    m.lathe([(1.75, 3.4), (1.75, -.05)], mat=M('wood', '#3a261c'), seg=18, a0=.95, a1=TAU - .95)
-    m.lathe([(1.9, 3.3), (0, 3.3)], mat='dark', seg=14)
+    limb([(x * 1.08, y * 1.03 + .02, 2.42) for x, y in edge], lambda t: .22 + .06 * math.sin(t * 23) + .12 * abs(t - .5) * 2, seg=10, n=60, k=1.1)
+    m.loft([[(x * 1.02, y, 2.45) for x, y in edge], [(x * 1.1, y * 1.03, 1.7) for x, y in edge], [(x * 1.4, y * 1.05, .9) for x, y in edge]], M('wood', '#4a3024'), closed=False, cap=False, out=(0, 1.2, 1.5, -1))
+    m.lathe([(1.1, 3.3), (1.6, 2.2), (1.75, -.05)], mat=M('wood', '#3a261c'), seg=18, a0=.95, a1=TAU - .95)
+    m.lathe([(1.3, 3.2), (0, 3.2)], mat='dark', seg=14)
 
+    P = lambda a, r, y: (math.sin(a) * r + lean(y)[0], y, math.cos(a) * r + lean(y)[1])
+    taper = lambda r0, r1=.08: (lambda t: lerp(r0, r1, t ** .8) * (1 + .07 * math.sin(t * 19)))
     # arching roots that leave gaps of sky beneath them
-    def root(pts, r0, r1=.08, seg=12):
-        p = m.tube(pts, lambda t: lerp(r0, r1, t ** .8) * (1 + .08 * math.sin(t * 19)), WOOD, seg=seg, n=20, flat=.8)
-        deform(p, lambda c: c + V((nz(c.x, c.y, c.z, 2.5), nz(c.y, c.z, c.x, 2.5), nz(c.z, c.x, c.y, 2.5))) * .06)
-        paint(p, lambda c: mixc('#664a36', '#b49070', .45 + .4 * nz(c.x, c.y, c.z, 1.7) + smooth(c.y / 2) * .2))
-        return p
-    P = lambda a, r, y: (math.sin(a) * r, y, math.cos(a) * r)
-    for a, reach, top in ((1.25, 4.3, 2.7), (-1.3, 4.2, 2.4), (2.1, 4.0, 2.1), (-2.2, 3.9, 2.5), (3.0, 3.7, 1.9)):
-        root([P(a, 1.5, top + .9), P(a + .05, 2.6, top + .1), P(a + .1, reach * .86, top * .6), P(a + .12, reach, .4), P(a + .2, reach + .8, -.2)], .75, .16)
-        root([P(a + .1, reach * .86, top * .6), P(a + .35, reach, .6), P(a + .45, reach + .4, -.2)], .32, .1, 8)
+    for a, reach, top in ((1.3, 4.4, 3.0), (-1.35, 4.3, 2.7), (2.15, 4.0, 2.3), (-2.25, 3.9, 2.6), (3.05, 3.6, 2.0)):
+        limb([P(a, 1.2, top + 1.4), P(a + .05, 2.5, top + .2), P(a + .1, reach * .86, top * .62), P(a + .12, reach, .4), P(a + .2, reach + .8, -.2)], taper(.8, .16), 14, 24, .8)
+        limb([P(a + .1, reach * .86, top * .6), P(a + .35, reach, .6), P(a + .45, reach + .4, -.2)], taper(.32, .1), 8, 12)
     for a, k in lobes:
-        root([P(a, 2.0, 1.4), P(a + .1, 3.1, .5), P(a - .05, 3.9 + k * .3, .12), P(a + .15, 4.5 + k * .4, -.15)], .5 * k, .1, 10)
-    # knots and a broken limb
-    for a, y, s in ((.95, 2.6, .32), (-.9, 1.7, .26), (2.0, 3.2, .3)):
+        limb([P(a, 2.2, 1.5), P(a + .1, 3.3, .55), P(a - .05, 4.1 + k * .3, .12), P(a + .15, 4.7 + k * .4, -.15)], taper(.5 * k, .1), 10, 16)
+    # knots
+    for a, y, s in ((.95, 3.3, .34), (-.95, 2.2, .28), (2.0, 4.0, .3)):
         r = rad(a, y)
         with m.at(*P(a, r, y), ry=a):
-            m.torus(s, s * .4, 0, 0, 0, M('wood', '#9a7058', scale=2), seg=16, tube=8, rx=PI / 2, s=(1, 1, 1.3))
+            t = m.torus(s, s * .42, 0, 0, 0, WOOD, seg=16, tube=8, rx=PI / 2, s=(1, 1, 1.3)); paint(t, lambda c: grey(1.05))
             m.ball(s * .8, 0, 0, -.05, 'dark', s=(1, 1.3, .4))
-    # boughs that carry the willow canopy
-    for i in range(6):
-        a = i / 6 * TAU + .3
-        root([P(a, .6, 4.0), P(a, 1.5, 4.8), P(a + .2, 2.4, 5.0), P(a + .3, 3.0, 4.7)], .55, .12, 8)
-    # dark heart of the canopy, hidden behind painted fronds
-    core = m.blob(2.0, 0, 5.0, 0, M('leaf'), s=(1.4, .4, 1.0), amp=.2, sub=2)
-    paint(core, lambda c: mixc('#262c16', '#44482a', .5 + c.y))
-
-    # the door: upright boards cut to the arch, hinged at its foot
-    m = Model('swampdoor', ground=False, ao=.4)
-    n = 7
-    for i in range(n):
-        x0, x1 = -1 + 2 * i / n + .008, -1 + 2 * (i + 1) / n - .008
-        def top(x):
-            y = 2.75
-            while y > 0 and door_half(y) < abs(x): y -= .01
-            return y
-        xs = [lerp(x0, x1, j / 4) for j in range(5)]
-        m.extrude([(x0, 0), (x1, 0)] + [(x, top(x)) for x in xs[::-1]], .1, 0, 0, rnd(-.01, .01), M('wood', random.choice(['#7a5a40', '#6e5038', '#84624a'])), bev=.015)
-    for y in (.55, 1.6):
-        m.box(1.9, .16, .05, 0, y, .07, M('wood', '#4e3626'), bev=.015)
-        m.box(1.1, .07, .03, -.42, y + .045, .1, M('iron', '#3a3a3e'), bev=.01)
-        for j in range(5): m.ball(.025, -.9 + j * .24, y + .08, .12, M('iron', '#3a3a3e'), seg=6, rings=4)
-    m.torus(.11, .022, .62, 1.15, .1, M('iron', '#3a3a3e'), seg=14, tube=6, rx=PI / 2)
-    m.cyl(.06, .06, .62, 1.26, .05, M('iron', '#3a3a3e'), seg=10, rx=PI / 2)
+    # boughs that carry the willow mantles, low over the shoulders and high at the crown
+    for i, (a, y, L) in enumerate(((1.5, 3.6, 4.6), (-1.5, 3.8, 4.4), (2.6, 4.4, 3.6), (-2.6, 4.6, 3.6), (.6, 5.6, 3.4), (2.2, 5.8, 3.6), (3.8, 5.6, 3.4), (5.2, 5.9, 3.2))):
+        limb([P(a, .6, y - .6), P(a, L * .45, y + .5), P(a + .15, L * .8, y + .7), P(a + .25, L, y + .2)], taper(.6 if y < 5 else .5, .1), 10, 16, k=.85)
+    m.lathe([(1.9, H - .3), (0, H + .2)], lean(H)[0], 0, lean(H)[1], mat=M('wood', '#3a261c'), seg=12)
+    random.seed(77)
 
 
 # ---------------------------------------------------------------- carved sun mask for the stage front, 1.5 tall, facing +Z
@@ -367,23 +290,5 @@ def footlight():
     for a in (2.4, 3.14, 3.9): m.tube([(math.sin(a) * .11, .05, math.cos(a) * .11), (math.sin(a) * .135, .14, math.cos(a) * .135), (math.sin(a) * .1, .25, math.cos(a) * .1), (0, .32, 0)], .01, BR, seg=4)
 
 
-# ---------------------------------------------------------------- the crown: tall slender points
-def crown():
-    m = Model('bigcrown', ground=False, ao=.08)
-    G2 = M('gold', '#e8b050')
-    m.lathe([(.125, 0), (.135, .005), (.138, .02), (.134, .03), (.14, .06), (.148, .07), (.142, .078), (.128, .075), (.12, .005), (.125, 0)], mat=GOLD, seg=28)
-    m.torus(.137, .006, 0, .012, 0, G2, seg=28, tube=4); m.torus(.146, .006, 0, .07, 0, G2, seg=28, tube=4)
-    n = 10
-    for i in range(n):
-        a = i / n * TAU; tall = .17 if i % 2 == 0 else .11
-        with m.at(math.sin(a) * .142, .07, math.cos(a) * .142, ry=a):
-            with m.at(rx=.18):
-                m.extrude([(-.04, 0), (.04, 0), (.018, .04), (.008, tall * .7), (0, tall), (-.008, tall * .7), (-.018, .04)], .012, mat=GOLD, bev=.004)
-                m.ball(.011, 0, tall * .55, 0, G2, seg=8, rings=6)
-                for s in (-1, 1): m.tube([(s * .03, .005, 0), (s * .045, .03, 0), (s * .035, .05, 0)], .005, G2, seg=5, n=6)
-            m.ball(.016, 0, -.03, .002, M('gloss', ['#b01028', '#1840b0', '#10804a'][i % 3]), s=(1, 1.2, .6), seg=10, rings=6)
-            m.torus(.018, .004, 0, -.03, 0, G2, seg=12, tube=4, rx=PI / 2, s=(1, 1, 1.2))
-
-
 def build():
-    tower(); clam(); stump(); mask(); crags(); footlight(); crown()
+    tower(); stump(); mask(); crags(); footlight()

@@ -148,7 +148,7 @@ export class Scene {
   // Ground decal from the atlas.
   stain(it, x, y, z, s, rot = 0, o = {}) { const c = Math.cos(rot) * s / 2, n = Math.sin(rot) * s / 2, Y = (a, b) => [x + a, (typeof y === 'function' ? y(x + a, z + b) : y) + 0.02, z + b]; this.atlas.quad(it, Y(-c + n, n + c), Y(c + n, -n + c), Y(c - n, n - c), Y(-c - n, -n - c), { decal: true, ...o }); }
   // Custom pickups and held items drawn from kit models.
-  kitPickup(p) { const name = p.q; if (!name) return null; const g = sharedGeo(name, { v: p.v }, this.lod); if (!g) return null; const ob = toObject(this.R, g), grp = new THREE.Group(), bb = new THREE.Box3().setFromObject(ob), c = bb.getCenter(new THREE.Vector3()), sz = bb.getSize(new THREE.Vector3()); ob.position.sub(c); grp.add(ob); grp.scale.setScalar((p.fit || 0.7) / Math.max(sz.x, sz.y, sz.z, 0.01)); return grp; }
+  kitPickup(p) { const name = p.q; if (!name) return null; const g = sharedGeo(name, { v: p.v }, this.lod); if (!g) return null; const ob = toObject(this.R, g), grp = new THREE.Group(), bb = new THREE.Box3().setFromObject(ob), c = bb.getCenter(new THREE.Vector3()), sz = bb.getSize(new THREE.Vector3()); this.rig?.apply(ob); ob.position.sub(c); grp.add(ob); grp.scale.setScalar((p.fit || 0.7) / Math.max(sz.x, sz.y, sz.z, 0.01)); return grp; }
   newGeo(o = {}) { return new Geo({ seed: o.seed || 5, lod: o.lod ?? this.lod, ...o }); }
   // Cached small model built once per set.
   proto(key, fn, o) { let g = this.cache.get(key); if (!g) { g = this.newGeo(o); fn(g); this.cache.set(key, g); } return g; }
@@ -214,13 +214,14 @@ export class Scene {
     if (this.decals) { const d = this.world.decals(this.decals); if (d) { this.root.add(d); if (this.rig) { await d.userData.ready; this.rig.apply(d, true); } } }
     const art = this.atlas.build(this.R); if (art) { this.root.add(art); this.owned.push(art); this.rig?.apply(art, true); }
     for (const c of this.cards || []) c.build();
+    for (const h of this.heroes || []) h.build(o.chunk);
     if (this.rig) live = this.rig;
     const self = this;
     return Object.assign(this.out, {
       pickup: p => self.kitPickup(p),
       prop(p) { const mk = p.data?.make && self.makers[p.data.make]; return mk ? mk(p) : null; },
       update(dt, rdt, g) { self.g = g; const gap = self.gt === undefined ? 0 : g.time - self.gt; self.gt = g.time; if (gap > dt + 0.1) dt = Math.min(gap, 5); self.t += dt; for (const f of self.ticks) f(dt, g, rdt); for (const c of self.crowds) c.update?.(dt); o.update?.(dt, g, rdt); },
-      dispose() { o.dispose?.(); slots = null; if (live === this.rig) live = null; for (const pk of self.V?.pickups?.values() || []) pk.removeFromParent(); for (const e of self.emitters) e.stop?.(); for (const c of self.crowds) c.dispose?.(); for (const ob of self.owned) disposeObject(ob); for (const t of self.trash) t.dispose?.(); },
+      dispose() { o.dispose?.(); slots = null; if (live === self.rig) live = null; for (const pk of self.V?.pickups?.values() || []) pk.removeFromParent(); for (const e of self.emitters) e.stop?.(); for (const c of self.crowds) c.dispose?.(); for (const ob of self.owned) disposeObject(ob); for (const t of self.trash) t.dispose?.(); },
       ...o.extra,
     });
   }

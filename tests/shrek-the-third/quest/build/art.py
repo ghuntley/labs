@@ -63,8 +63,7 @@ def bleed(rgb, solid):
 
 
 def pieces(img, grid, names, **k):
-    """clean=True strips every trace of pink, for foliage."""
-    """Split a keyed sheet laid out on a (cols, rows) grid. Each blob goes to the cell holding its centre."""
+    """Split a keyed sheet laid out on a (cols, rows) grid. Each blob goes to the cell holding its centre. clean=True strips pink from foliage."""
     rgb, a = key(img, **k)
     H, W = a.shape; cols, rows = grid
     lab, n = nd.label(nd.binary_dilation(a > .5, iterations=6))
@@ -153,14 +152,14 @@ def stage():
     # the cloth darkens toward its top and side edges
     ex = np.minimum(xx, W - 1 - xx) / W; ey = yy / H
     b = b * (np.clip(.25 + np.minimum(ex * 6, ey * 4), 0, 1) ** 1.5)[..., None]
-    save(sharpen(resize(b, 2048, 1152), 2, 40), 'stage-sky', 72)
+    save(sharpen(resize(grade(b, .72, 1., (1.02, 1.03, .95)), 2048, 1152), 2, 40), 'stage-sky', 72)
 
     nat = {}
     nat.update({k: grade(v, .8, .95, (1.04, 1, .9)) for k, v in pieces(load('q3-plants'), (2, 2), ['willow', 'agave', 'reeds', 'fern'], clean=True).items()})
     nat.update({k: grade(v, .85, .95) for k, v in pieces(load('q3-trees'), (3, 1), ['deadtree', 'oak', None], clean=True, lo=.2, hi=.5).items()})
     nat.update({k: grade(v, .8, .95, (1.05, 1, .88)) for k, v in pieces(load('q3-fronds'), (2, 1), ['canopy', 'swords'], clean=True).items()})
-    d = pieces(load('q3-drape'), (1, 1), ['drape'], clean=True)['drape']
-    nat['drape'] = grade(np.dstack([np.clip((d[..., :3] - .3) * 1.25 + .27, 0, 1), d[..., 3]]), .75, 1., (1.08, 1, .85))
+    d = pieces(load('q3-drape2'), (1, 1), ['drape'], clean=True)['drape']
+    nat['drape'] = grade(np.dstack([np.clip((d[..., :3] - .3) * 1.15 + .3, 0, 1), d[..., 3]]), .7, 1., (1.08, 1, .9))
     del nat['canopy']
     cl = pieces(load('q3-clouds2'), (2, 2), [f'cloud{i}' for i in range(4)])
     nat.update({k: grade(v, .6) for k, v in cl.items()})
@@ -172,18 +171,19 @@ def stage():
     show.update(pieces(load('q3-flats4'), (2, 1), ['sun', 'moon']))
     show = {k: grade(v, .88) for k, v in show.items()}
     mo = show['moon']; c = mo[..., :3]; l = c.mean(-1, keepdims=True)
-    c = .62 + (c - .62) * .55  # soften the monogram
+    c = .66 + (c - .66) * .42  # soften the monogram
     show['moon'] = grade(np.dstack([c, mo[..., 3]]), .6, 1., (.95, .97, 1.05))
     M['stage-show'] = pack('stage-show', show, weight={'moon': 1., 'rocks': 1.1, 'dunes': 1.7, 'sun': .8})
 
-    f = load('q3-floor'); rgb, a = key(f)
+    f = load('q3-floor2'); rgb, a = key(f, lo=.15, hi=.4, clean=True)
     ys, xs = np.where(a > .5); y0, y1, x0, x1 = ys.min(), ys.max(), xs.min(), xs.max()
     f = resize(rgb[y0:y1, x0:x1], 1024, 1024)
-    mean = f.reshape(-1, 3).mean(0); f = grade(mean + (f - mean) * .7, .7, .85, (1., 1., .95))
+    l = (f * [.3, .59, .11]).sum(-1, keepdims=True); l = 1 + (l / np.median(l) - 1) * .8
+    f = np.clip(l * np.array([.5, .45, .35]), 0, 1)  # the tone of the deck around it
     save(f, 'stage-floor', 82)
     # relief from the carving: dark grooves sit low
     l = (f * [.3, .59, .11]).sum(-1); h = l - nd.gaussian_filter(l, 14); h = nd.gaussian_filter(h, 1.2)
-    h = np.clip(.5 + h * 5, 0, 1)
+    h = np.clip(.5 + h * 6, 0, 1)
     gy, gx = np.gradient(h * 6)
     n = np.dstack([-gx, gy, np.ones_like(h)]); n /= np.linalg.norm(n, axis=-1, keepdims=True)
     save(resize(np.dstack([n[..., 0] * .5 + .5, n[..., 1] * .5 + .5, h]), 512, 512), 'stage-floor-n', 85)

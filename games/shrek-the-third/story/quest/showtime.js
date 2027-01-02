@@ -58,10 +58,10 @@ export default {
       const ch = cherubs(g, 17);
       const raul = seated(g, 'raul', 'raul', 'seat');
       const knight = seated(g, 'fanK', 'knight:evil', 'seat2', { held: 'torch' });
-      const winch = thing(g, 'winch', GAL(-2, Q.E, -0.5), { size: [1.2, 1, 0.8] });
-      dim(g, 0.6, 0);
+      const winch = thing(g, 'winch', GAL(-2, Q.E, -0.5), { size: [1.2, 1, 0.8], data: { hero: 'winch' } });
+      dim(g, 0.45, 0);
       g.music('showtune', { level: 0.5 }); g.ambience('audience');
-      await Q.opening(g, 'intro.1', [8, 5, 40], [0, 8, -4], [0, 3.5, 27], { fov: 42, look2: [0, 6.5, -4], during: () => { g.after(0.8, () => { g.sfx('drumroll', { vol: 0.5 }); dim(g, 0.3, 3); }); } });
+      await Q.opening(g, 'intro.1', [5, 8.5, 42], [0, 8, -4], [0, 5, 29], { fov: 40, look2: [0, 7, -4], during: () => { g.after(0.5, () => { g.sfx('drumroll', { vol: 0.5 }); dim(g, 0.25, 3); }); } });
       g.banner('Rumpelstiltskin', 'Stage manager, against all advice', 2.4);
       g.coinLine(GAL(-5), GAL(2.5), 6);
       g.secret('rafters', GAL(-8.3, 0, -0.6));
@@ -228,7 +228,7 @@ export default {
             await g.wait(1.2); shot(g, [2.2, 0.2, 14], up(noble.eye, -0.2), { fov: 42 });
             noble.hold(null); g.fx('shatter', { pos: noble.at(0.3, 1, 0.4), scale: 0.5 }); g.fx('shatter', { pos: [-4, 0, 18], scale: 0.5 }); g.sfx('glass_break'); noble.anim('gasp');
           } },
-          5: { cam: 'close', front: true, look: false, zoom: 1.8, pre: () => { shrek.emote('bored'); prince.place(CH); } },
+          5: { shot: [[-2.4, 1.4, 6.4], [2.2, 1.4, 0.9], { fov: 30, subject: shrek, also: shrek }], look: false, pre: () => { shrek.emote('bored'); prince.place(at(3.3, 1.3, -1.5)); }, post: () => prince.place(CH) },
         });
       });
     } },

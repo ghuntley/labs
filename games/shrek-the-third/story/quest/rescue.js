@@ -31,7 +31,7 @@ export default {
       const hook = g.spawn('hook', 'hook:conductor', 'pit', { held: 'baton', base: 'conduct' });
       const rumple = g.spawn('rumple', at(-6, 3, Q.E), { held: 'script' });
       g.music('pomp', { level: 0.6 }); crowd(g, 'sit');
-      await Q.opening(g, 'overture.1', [0, 14, 40], [0, 4, 0], [6, 5, 26], { then: async () => {
+      await Q.opening(g, 'overture.1', [-4, 9, 42], [0, 8, 0], [2, 5, 30], { fov: 40, look2: [0, 7, 0], then: async () => {
         await talk(g, 'overture.2', { 2: { cam: 'medium', to: fan, anim: 'point', post: () => { fan.hold(null); fan.anim('cower', { dur: 0.6 }); } } });
         shot(g, [3, 0.5, 16], hook.chest, { fov: 45 }); await Q.pause(g, 1.2);
         rumple.run(at(4, 3.5), { speed: 3 });

@@ -99,8 +99,8 @@ export async function inlay(S, name, x, y, z, r, o = {}) {
     fMap: `vec4 inT = texture2D(map, vMapUv); float inR = length(vMapUv - .5) * 2.; if (inR > .995) discard;
       ${nrm ? 'vec3 inN = texture2D(tIn, vMapUv).rgb;' : 'vec3 inN = vec3(.5);'}
       float inW = texture2D(tNoise, vW.xz * .35).r, inS = texture2D(tWear, vW.xz * .8).g;
-      diffuseColor.rgb = inT.rgb * uIn * (.85 + .3 * inW) * mix(.55, 1., smoothstep(.2, .5, inN.b)) * (1. - .5 * smoothstep(.96, .995, inR));
-      gAO = mix(.6, 1., smoothstep(.25, .5, inN.b)); gRim = 0.;
+      diffuseColor.rgb = inT.rgb * uIn * (.85 + .3 * inW) * mix(.8, 1., smoothstep(.2, .5, inN.b)) * (1. - .4 * smoothstep(.97, .995, inR));
+      gAO = mix(.8, 1., smoothstep(.25, .5, inN.b)); gRim = 0.;
       ${rig ? rig.body + rig.pre : ''}`,
     fRough: `float roughnessFactor = clamp(${(o.rough ?? 0.6).toFixed(2)} + (inW - .5) * .4 + inS * .2 + (.5 - inN.b) * .6, .2, 1.);`,
     fNormalPost: nrm ? '{ vec2 q = (inN.xy * 2. - 1.) * 1.2; normal = normalize((viewMatrix * vec4(normalize(vec3(q.x, 1., q.y)), 0.)).xyz); }' : '',
