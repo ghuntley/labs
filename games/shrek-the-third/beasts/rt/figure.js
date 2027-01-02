@@ -133,7 +133,7 @@ export class Figure {
     this.sys.work?.();
     if (lod !== this.curLod || (lod > 0 && !this.lodReady)) this.applyLod(lod);
     if (this.fur) {
-      const far = TUNE.furDist * bias; let on = this.curLod === 0 && (this.lod >= 0 || rel < far);
+      const far = TUNE.furDist * bias / busy; let on = this.curLod === 0 && (this.lod >= 0 || rel < far);
       if (this.lod < 0 && this.sys.furOn) { // only the nearest few wear fur
         const F = this.sys.furOn;
         if (on && !F.has(this) && F.size >= TUNE.furMax) { let worst = null; for (const o of F) if (!worst || o.furRel > worst.furRel) worst = o; if (worst && (worst.disposed || !worst.root.visible || rel < worst.furRel * 0.8)) { F.delete(worst); if (worst.fur) worst.fur.mesh.visible = false; } else on = false; }

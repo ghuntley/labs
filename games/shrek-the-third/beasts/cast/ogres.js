@@ -151,15 +151,15 @@ export function fiona(c) {
     }
     if (c.is('battle', 'flowers')) {
       // periwinkle damask overdress wrapped in a deep V over a plainer kirtle
-      const blue = M.damask('#56648a', '#7482a4', { scale: 6, vary: 0.7, rough: 0.65 }), under = M.cloth('#4a587e', { sheen: 0.6 }), edge = M.braid('#8e94a8', '#767c92', { vary: 0.5 });
+      const blue = M.damask('#5a6688', '#7a86a6', { scale: 4.5, vary: 0.7, rough: 0.65 }), under = M.cloth('#4a587e', { sheen: 0.6 }), edge = M.braid('#8e94a8', '#767c92', { vary: 0.5 });
       const fight = c.is('battle');
       k.top(under, { neck: 'square', depth: 0.34, u0: 0.2, sleeve: 1.92, sl: { loose: 0.05, off: 0.003 } });
       k.skirt(under, { u0: 0.3, hem: fight ? 0.06 : 0.015, flare: 0.08, sz: 0.85, back: -0.3, folds: 9, foldA: 0.01, hideLegs: !fight });
       if (fight) { B.both(s => B.limb('leg', s, M.cloth('#444c68'), { t0: 0.3, t1: 2.05, off: 0.003 * H })); k.cover.legs = 2; }
-      W.vest(B, blue, { u0: 0.25, gap: 0.0, open: 0.55, straight: true, vbot: 0.36, vtop: 1.12, off: 0.011, band: edge, bandW: 0.022, arm: 0.72, strap: 1.2 });
+      W.vest(B, blue, { u0: 0.25, gap: 0.0, open: 0.5, straight: true, vbot: 0.45, vtop: 1.12, off: 0.011, band: edge, bandW: 0.022, arm: 0.72, strap: 1.2 });
       k.sleeves(blue, { len: 0.72, off: 0.009, loose: 0.12, cuff: edge, cuffL: 0.14, cuffF: 0.002 });
-      k.skirt(blue, { u0: 0.36, hem: fight ? 0.1 : 0.03, flare: 0.105, sz: 0.85, back: -0.3, off: 0.014, open: t => 0.02 + t ** 1.3 * (fight ? 0.6 : 0.4), folds: 10, foldA: 0.01, facing: edge, facingW: 0.022, trim: edge, trimH: 0.025, follow: 'skirt', hideLegs: false });
-      k.belt(edge, { u: 0.36, w: 0.035, off: 0.02, buckle: false, tilt: 0.04 });
+      k.skirt(blue, { u0: 0.36, hem: fight ? 0.1 : 0.03, flare: 0.105, sz: 0.85, back: -0.3, off: 0.014, open: t => 0.02 + ss(fight ? 0.15 : 0.4, 1, t) ** 1.5 * (fight ? 0.6 : 0.45), folds: 10, foldA: 0.01, facing: edge, facingW: 0.022, trim: edge, trimH: 0.025, follow: 'skirt', hideLegs: false });
+      W.strip(B, edge, 0, { u0: 0.3, u1: 0.47, w: 0.16, off: 0.014 * H });
       W.necklace(B, '#b8bcc4', { low: 0.84, gem: '#2a6aa0', gr: 0.012 });
       k.shoes('#3a4060');
       return;
