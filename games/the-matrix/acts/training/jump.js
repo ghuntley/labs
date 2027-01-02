@@ -146,7 +146,7 @@ export default {
       await use(g, 'outside', 'Open the hatch', "Bring Neo his supper");
       g.sfx('door_open'); await door.to({ state: 0 }, 0.8);
       await use(g, 'bedside', 'Set the tray down', 'Leave the tray by his bunk', { r: 1.6 });
-      trin.hold(null); g.addProp('tray', { kind: 'tray', pos: [-0.45, 1.3, -1.78], size: [0.4, 0.05, 0.3] }); g.sfx('glass_clink', { vol: 0.4 });
+      trin.hold(null); g.addProp('tray', { kind: 'tray', model: 'tr_tray', pos: [-0.45, 1.3, -1.78], size: [0.4, 0.05, 0.3] }); g.sfx('glass_clink', { vol: 0.4 });
       await cut(g, async () => {
         trin.place([-0.4, 0, -0.9, -Math.PI / 2]); trin.look(neo);
         await shot(g, [1.5, 1.4, 1.2], [-1, 0.9, -0.8], D(g, 4), [1.0, 1.3, 0.8], 45);

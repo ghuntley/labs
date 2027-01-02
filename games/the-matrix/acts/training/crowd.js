@@ -12,7 +12,7 @@ export function makeCrowd(n = TUNE.crowdCount, seed = 7, z0 = -70, z1 = 70) {
 }
 
 // Advance the crowd. `avoid` are points pedestrians steer around; `wrapAt` recentres the flow on the player.
-export function stepCrowd(C, dt, avoid = [], wrapAt = null, span = 45) {
+export function stepCrowd(C, dt, avoid = [], wrapAt = null, span = 32) {
   if (C.frozen) return;
   C.t += dt;
   for (const p of C.list) {

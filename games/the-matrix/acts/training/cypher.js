@@ -59,7 +59,7 @@ function breakfast(g, skip = []) {
   for (const [id, s] of Object.entries(TABLE)) { if (skip.includes(id)) continue; C[id] = id === 'neo' ? posed(g, 'neo:ship', s, 'sit_eat') : sit(g, id + ':ship', s, 'sit_eat'); }
   return C;
 }
-const messWide = (g, dur = 5) => shot(g, [-4.6, 2.0, 2.6], [0.3, 0.9, 0], dur, [-4.2, 1.9, 2.3], 50);
+const messWide = (g, dur = 5) => shot(g, [-3.8, 2.3, 3.4], [0.8, 0.9, 0.2], dur, [-3.4, 2.2, 3.1], 55);
 
 export default {
   id: 'cypher', lines, sets: ['neb-core', 'tr-restaurant', 'neb-mess'], cast: ['neo:ship', 'cypher:ship', 'cypher:dinner', 'smith', 'morpheus:ship', ...Object.keys(TABLE).map(k => k + ':ship'), 'civilian:suit', 'civilianf:suit'],
@@ -116,20 +116,20 @@ export default {
       const [cy, sm] = dinner(g); g.music('betrayal', { level: 0.4 });
       g.banner('Cypher', 'Elsewhere, inside the Matrix');
       await cut(g, async () => { shot(g, [0.3, 1.15, -0.05], [0, 0.78, -0.4], 4, [0.2, 1.05, -0.15], 35); await talk(g, 'deal.1', { cam: false }); }, { keepCamera: true });
-      rshot(g, cy, [0.7, 1.5, 1.3], [0, 0.95, 0.5], 0, null, 40);
+      const tbl = () => shot(g, [1.5, 1.6, 0.2], [0, 1.0, -0.7], 0, null, 42); tbl();
       const lines3 = ['steak.1', 'steak.2', 'steak.3'];
       for (let i = 0; i < 3; i++) {
         await timing(g, { n: 1, title: ['Cut into the steak', 'Savour the bite', 'Raise your glass'][i], label: 'Indulgence', sweep: 1.5, window: 0.3 });
         cy.anim(i === 2 ? 'drink' : 'eat', { upper: true }); g.sfx(i === 2 ? 'glass_clink' : 'gulp', { vol: 0.5 });
         await cut(g, () => talk(g, lines3[i], { kind: i === 1 ? 'ecu' : 'close', with: 'smith' }), { keepCamera: true });
-        rshot(g, cy, [0.7, 1.5, 1.3], [0, 0.95, 0.5], 0, null, 40);
+        tbl();
       }
       await reply(g, [['bliss.1', []]], { keepCamera: true, kind: 'close' });
     } },
 
     { id: 'deal', title: 'The deal', film: [3860, 3917], set: 'tr-restaurant', async run(g) {
       const [cy, sm] = dinner(g); cy.pose('sit_talk'); g.music('betrayal', { level: 0.6 });
-      await cut(g, async () => { await shot(g, [-2.5, 1.6, 1.5], [-6, 1.1, 5], D(g, 2.5), [-3, 1.5, 2], 40); await talk(g, 'deal.2', { kind: 'close', with: 'cypher' }); }, { keepCamera: true });
+      await cut(g, async () => { await shot(g, [2.5, 2.2, -4], [-5, 1.0, 4.5], D(g, 2.5), [2, 2.1, -3.4], 45); await talk(g, 'deal.2', { kind: 'close', with: 'cypher' }); }, { keepCamera: true });
       await reply(g, [['terms.1', ['terms.2']]], { keepCamera: true, kinds: ['close', 'ots'] });
       await reply(g, [['rich.1', ['terms.3'], 'actor'], ['rich.2', ['terms.3'], 'senator']], { keepCamera: true, kind: 'close', prompt: 'Name your price', key: 'price' });
       cy.hold('cigarette');

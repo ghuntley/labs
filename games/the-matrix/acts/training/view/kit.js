@@ -181,3 +181,77 @@ export async function stage(ctx, name, o = {}) {
   return S;
 }
 export { THREE, TX };
+
+// Instance a prototype node at many transforms: [{p:[x,y,z], yaw, s, rx, rz}]
+export function instances(S, proto, list, o = {}) {
+  const node = typeof proto === 'string' ? S.node(proto) : proto; if (!node) return new THREE.Group();
+  node.removeFromParent(); node.position.set(0, 0, 0); node.updateMatrixWorld(true);
+  const g = new THREE.Group(), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), p = new THREE.Vector3(), s = new THREE.Vector3();
+  const mats = list.map(t => { e.set(t.rx || 0, t.yaw || 0, t.rz || 0, 'YXZ'); q.setFromEuler(e); const k = t.s ?? 1; Array.isArray(k) ? s.fromArray(k) : s.setScalar(k); return new THREE.Matrix4().compose(p.fromArray(t.p), q, s); });
+  node.traverse(c => {
+    if (!c.isMesh) return;
+    const im = new THREE.InstancedMesh(c.geometry, c.material, list.length);
+    mats.forEach((m, i) => im.setMatrixAt(i, m4.multiplyMatrices(m, c.matrixWorld)));
+    im.castShadow = !!o.shadow; im.receiveShadow = o.receive ?? true; im.computeBoundingSphere();
+    g.add(im); S.keep(im);
+  });
+  if (o.parent !== null) (o.parent || S.root).add(g);
+  return g;
+}
+
+// Jagged lightning bolt that flashes when ch.bolt changes.
+export function lightning(S, o = {}) {
+  const geo = S.keep(new THREE.BufferGeometry()), N = 24, pos = new Float32Array(N * 6 * 3);
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  const mat = S.keep(new THREE.MeshBasicMaterial({ color: new THREE.Color(o.color ?? 0xbfd8ff).multiplyScalar(4), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
+  const mesh = new THREE.Mesh(geo, mat); mesh.frustumCulled = false; mesh.visible = false; S.root.add(mesh);
+  const light = o.light; let seen, t = 9; const fk = S.V.settings?.flash ?? 1;
+  const strike = (x, y0, y1, z, w = 1.5) => {
+    let px = x, pz = z;
+    for (let i = 0; i < N; i++) {
+      const ya = y0 + (y1 - y0) * i / N, yb = y0 + (y1 - y0) * (i + 1) / N, nx = px + (Math.random() - .5) * (y0 - y1) * 0.08, nz = pz + (Math.random() - .5) * w * 4;
+      pos.set([px - w, ya, pz, px + w, ya, pz, nx + w, yb, nz, px - w, ya, pz, nx + w, yb, nz, nx - w, yb, nz], i * 18); px = nx; pz = nz;
+    }
+    geo.attributes.position.needsUpdate = true; t = 0;
+    if (o.sky) o.sky.fdir.value.set(x - S.R.camera.position.x, (y0 - S.R.camera.position.y) * 0.6, z - S.R.camera.position.z).normalize();
+  };
+  S.onReset(() => { t = 9; seen = undefined; });
+  S.on((dt, rdt, g, c) => {
+    if (c.bolt !== undefined && c.bolt !== seen) { seen = c.bolt; const b = o.where(c, S.R.camera.position); strike(...b); }
+    t += dt; const k = t < 0.6 ? Math.max(0, 1 - t / 0.6) * (0.6 + 0.4 * Math.sin(t * 60)) : 0;
+    mesh.visible = k > 0.05; mat.opacity = k;
+    if (o.sky) o.sky.flash.value = k * 1.5 * fk;
+    if (light) light.set((o.base ?? 0) + k * fk);
+  });
+  return { strike };
+}
+
+// Animated liquid surface.
+export function liquid(S, { w = 10, d = 10, seg = 32, color = 0x882244, glow = 0x000000, opacity = 0.85, amp = 0.03, freq = 3, circle = false, rough = 0.08 } = {}) {
+  const geo = S.keep(circle ? new THREE.CircleGeometry(w / 2, seg) : new THREE.PlaneGeometry(w, d, seg, seg)); geo.rotateX(-Math.PI / 2);
+  const u = { uT: { value: 0 }, uAmp: { value: amp }, uF: { value: freq } };
+  const m = S.keep(new THREE.MeshStandardMaterial({ color, emissive: glow, roughness: rough, metalness: 0.2, transparent: opacity < 1, opacity, side: THREE.DoubleSide }));
+  m.onBeforeCompile = sh => {
+    Object.assign(sh.uniforms, u);
+    sh.vertexShader = 'uniform float uT,uAmp,uF;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed.y += uAmp*(sin(position.x*uF+uT*1.7)+sin(position.z*uF*1.3-uT*1.3)+sin((position.x+position.z)*uF*2.1+uT*2.3)*.5);');
+    sh.fragmentShader = 'uniform float uT,uF;\n' + sh.fragmentShader.replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nvec3 wp=vViewPosition*uF*2.; normal=normalize(normal+vec3(sin(wp.x*3.+uT*2.+sin(wp.y*2.)),cos(wp.y*3.3-uT*1.6+sin(wp.x*1.7)),0.)*.12);');
+  };
+  m.customProgramCacheKey = () => 'tr-liquid';
+  const mesh = new THREE.Mesh(geo, m); S.root.add(mesh); S.on(dt => { u.uT.value += dt; }); mesh.userData.u = u;
+  return mesh;
+}
+
+// Storm sky of the machine world.
+export const stormSky = (S, o = {}) => S.sky({ top: 0x26302c, mid: 0x4a5650, bottom: 0x1a2020, cloud: 0x10140f, cover: 0.95, scale: 1.0, speed: 0.02, sunDir: [0.3, 0.35, 1], sunCol: 0x283030, ...o });
+
+// Drifting ash or embers around the camera.
+export function drift(S, n = 500, color = 0x999999, size = 0.05, box = 30, vel = [1, -0.5, 0.3], add = false) {
+  n = Math.round(n * (S.q.particles ?? 1)); if (!n) return;
+  const r = TX.rng(n + 1), a = new Float32Array(n * 3).map(() => r() * box);
+  const geo = S.keep(new THREE.BufferGeometry()); geo.setAttribute('position', new THREE.BufferAttribute(a, 3));
+  const p = new THREE.Points(geo, S.keep(new THREE.PointsMaterial({ map: TX.glowTex(), color, size: size * 2, transparent: true, opacity: 0.7, depthWrite: false, blending: add ? THREE.AdditiveBlending : THREE.NormalBlending })));
+  p.frustumCulled = false; S.root.add(p);
+  S.on(dt => { const c = S.R.camera.position; p.position.set(c.x - box / 2, c.y - box / 2, c.z - box / 2); for (let i = 0; i < n * 3; i++) { const j = i % 3; a[i] = (a[i] + vel[j] * dt * (0.6 + (i % 7) / 7) + box) % box; } geo.attributes.position.needsUpdate = true; });
+  return p;
+}
+export const daySky = S => S.sky({ top: 0x8fa8a4, mid: 0xd4dcd2, bottom: 0x8a948c, cloud: 0xe8ece4, cover: 0.6, scale: 0.8, speed: 0.004, sunDir: [-0.4, 0.6, 0.5], sunCol: 0x403c30, r: 1500 });

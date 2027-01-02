@@ -23,13 +23,13 @@ export default {
       await g.qte({ kind: 'hold', label: 'Force your eyes open', holdSec: 0.8 });
       neo.emote('fear'); g.grade({ blur: 0.2, exposure: 0.1 });
       await cut(g, async () => {
-        shot(g, [0, 2.6, -0.2], neo.eye, 3, [0, 2.3, -0.4], 40); await g.say('dead.1');
+        shot(g, [0, 2.5, -0.2], neo.eye, 3, [0, 2.2, -0.4], 45); await g.say('dead.1');
         shot(g, neo.eye, mor.eye, 3, null, 50, { roll: -0.2 }); mor.look(neo); await g.say('dead.2');
         await g.fadeOut(0.6);
         trin.remove(); ch(g, { needles: 1 });
         const doz = npc(g, 'dozer:ship', 'doc2', { base: 'operate' });
         g.grade({ blur: 0, exposure: 0 }, true);
-        const p = shot(g, [0.3, 2.8, 1.6], [0, 1.1, 0.8], D(g, 4), { pos: [0.3, 2.6, -0.2], look: [0, 1.1, -0.6] }, 45, { linear: true });
+        const p = shot(g, [0.3, 2.5, 1.6], [0, 1.1, 0.8], D(g, 4), { pos: [0.3, 2.4, -0.2], look: [0, 1.1, -0.6] }, 45, { linear: true });
         g.fadeIn(0.8); g.sfx('monitor_beep'); await p;
         shot(g, [3.2, 1.8, 2.8], [0, 1.2, 0], 5, [2.8, 1.7, 2.4], 50);
         await talk(g, 'work.1', { cam: false, with: 'morpheus' });

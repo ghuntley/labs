@@ -31,7 +31,7 @@ export const TUNE = {
   // jump
   runAccelMps2: 5, runMaxMps: 11, jumpCoyoteSec: 0.12, jumpBufferSec: 0.15, jumpWindowM: 4, fallGravity: 14, hangScale: 0.25,
   // crowd
-  crowdCount: 70, crowdSpeedMps: 1.5, crowdBumpM: 0.62, crowdLagM: 9, guideMps: 1.35, bumpCooldownSec: 2.5,
+  crowdCount: 120, crowdSpeedMps: 1.5, crowdBumpM: 0.5, crowdLagM: 9, guideMps: 1.35, bumpCooldownSec: 2.5,
   // landing
   landDriftMps2: 2.5, landThrustMps2: 7, landDescendMps: 2.6, landRadiusM: 6,
   // silence

@@ -6,13 +6,13 @@ const NEO = 'neo:black', MOR = 'morpheus:coat';
 const EXTRAS = ['civilian:suit', 'civilianf:suit', 'civilian:old', 'civilianf:casual', 'civilian:casual', 'civilianf:old'];
 
 function flow(g, avoid) {
-  const C = makeCrowd(); ch(g, { crowd: C });
+  const C = makeCrowd(TUNE.crowdCount, 7, -80, -16); ch(g, { crowd: C });
   g.every(dt => stepCrowd(C, dt, avoid(), g.player ? g.player.pos[2] : 0));
   return C;
 }
 // The frozen tableau around z = 20.
 function tableau(g) {
-  const C = makeCrowd(TUNE.crowdCount, 11, -10, 50); C.frozen = true; clearAround(C, 0.5, 20, 4.5); ch(g, { crowd: C, frozen: 1 });
+  const C = makeCrowd(Math.round(TUNE.crowdCount * 1.3), 11, -5, 45); C.frozen = true; clearAround(C, 0.5, 20.5, 4); ch(g, { crowd: C, frozen: 1 });
   const neo = hero(g, NEO, [0, 0, 20, Math.PI], { walkOnly: true });
   const mor = npc(g, MOR, [1.6, 0, 21.2, -2.2]);
   const smith = npc(g, 'smith', [0, 0, 18.2, 0], { base: 'pistol_aim', mode: 'fixed' }); g.arm(smith, 'deagle'); smith.pose('pistol_aim');

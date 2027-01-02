@@ -19,12 +19,12 @@ export function buffered(s, inp, ready = true) {
 // ---------------------------------------------------------------- HUD
 const GREEN = '#7dffa8', AMBER = '#ffc46b', RED = '#ff6a5a';
 export function hud(c, w, h, s, g) {
-  const px = clamp(Math.round(h / 34), 13, 22), y0 = h * (s.hudY ?? 0.7);
+  const px = clamp(Math.round(h / 34), 13, 22), y0 = h * (s.hudY ?? 0.13) + px * 5.2;
   c.textAlign = 'center'; c.textBaseline = 'middle'; c.shadowColor = '#000'; c.shadowBlur = 6;
   if (s.title) { c.font = `600 ${px * 1.25}px system-ui, sans-serif`; c.fillStyle = '#f2fff6'; c.fillText(s.title, w / 2, h * 0.13); }
   if (s.sub) { c.font = `${px}px system-ui, sans-serif`; c.fillStyle = '#cfe'; c.fillText(typeof s.sub === 'function' ? s.sub(g) : s.sub, w / 2, h * 0.13 + px * 1.6); }
-  if (s.flashT > 0 && s.flash) { c.globalAlpha = Math.min(1, s.flashT * 2); c.font = `700 ${px * 1.5}px system-ui, sans-serif`; c.fillStyle = s.flashC || GREEN; c.fillText(s.flash, w / 2, y0 - px * 3); c.globalAlpha = 1; }
-  const bw = Math.min(440, w * 0.62), x = w / 2 - bw / 2;
+  if (s.flashT > 0 && s.flash) { c.globalAlpha = Math.min(1, s.flashT * 2); c.font = `700 ${px * 1.5}px system-ui, sans-serif`; c.fillStyle = s.flashC || GREEN; c.fillText(s.flash, w / 2, y0 + (s.gauges?.length || 0) * px * 2.6 + px); c.globalAlpha = 1; }
+  const bw = Math.min(360, w * 0.56), x = w / 2 - bw / 2;
   (s.gauges || []).forEach((b, i) => {
     const y = y0 + i * px * 2.6, bh = Math.max(8, px * 0.6);
     c.shadowBlur = 4; c.font = `600 ${px * 0.85}px system-ui, sans-serif`; c.fillStyle = '#e8f5ec'; c.fillText(b.label || '', w / 2, y - px * 0.8);
@@ -38,7 +38,7 @@ export function hud(c, w, h, s, g) {
       c.fillStyle = inb ? '#fff' : AMBER; c.fillRect(x + bw * v - 3, y - 6, 6, bh + 12);
     } else { c.fillStyle = b.color || GREEN; c.fillRect(x, y, bw * v, bh); }
   });
-  if (s.pips) { const [n, m] = s.pips; for (let i = 0; i < m; i++) { c.beginPath(); c.arc(w / 2 + (i - (m - 1) / 2) * px * 1.3, y0 - px * 2.1 + (s.flashT > 0 ? 0 : 0) - (s.gauges?.length ? 0 : -px * 2), px * 0.32, 0, 7); c.fillStyle = i < n ? GREEN : 'rgba(255,255,255,.25)'; c.fill(); } }
+  if (s.pips) { const [n, m] = s.pips; for (let i = 0; i < m; i++) { c.beginPath(); c.arc(w / 2 + (i - (m - 1) / 2) * px * 1.3, h * 0.13 + px * 3, px * 0.32, 0, 7); c.fillStyle = i < n ? GREEN : 'rgba(255,255,255,.25)'; c.fill(); } }
   if (s.ring) { const r = s.ring, R = px * 2.4, cx = w / 2, cy = h * (r.y ?? 0.5); c.lineWidth = 5; c.strokeStyle = 'rgba(0,0,0,.4)'; c.beginPath(); c.arc(cx, cy, R, 0, 7); c.stroke(); c.strokeStyle = r.color || GREEN; c.beginPath(); c.arc(cx, cy, R, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * clamp(r.v, 0, 1)); c.stroke(); if (r.pulse) { c.lineWidth = 2; c.beginPath(); c.arc(cx, cy, R * (1 + r.pulse), 0, 7); c.stroke(); } }
   if (s.reticle) { c.strokeStyle = s.reticle === 2 ? GREEN : 'rgba(255,255,255,.7)'; c.lineWidth = 2; c.beginPath(); c.arc(w / 2, h / 2, s.reticle === 2 ? 14 : 8, 0, 7); c.stroke(); }
   s.paint?.(c, w, h, s, g, px);

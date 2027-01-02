@@ -3,7 +3,7 @@ import { room, block, pillar, N, S, E, W } from '../../../core/kit.js';
 
 const clip = (x, z, sx, sz, y = 0, h = 4) => block(x, z, sx, h, sz, { y, clip: true });
 // Sets whose Blender build has landed.
-const BUILT = [];
+const BUILT = ['neb-mess','tr-desert','tr-drain','tr-fields','tr-infirmary','tr-jump','tr-pods','tr-restaurant','tr-street'];
 const art = id => (BUILT.includes(id) ? { assets: [`assets/training/${id}.glb`], view: () => import(`../view/${id}.js`) } : {});
 const def = (id, d) => ({ id, floor: 0, colliders: [], props: {}, ...d, ...art(id) });
 
@@ -62,7 +62,7 @@ export const own = [
 
   def('tr-restaurant', { look: 'warm-interior', ambience: 'restaurant', floorMat: 'carpet', bounds: [-14, -2, -14, 14, 8, 14],
     colliders: [...room(-10, -9, 10, 9, 5, { mat: 'wood' }), pillar(0, 0, 0.65, 0.76)],
-    anchors: { start: [0, 0, -1.05, S], cypher: [0, 0, -1.05, S], smith: [0, 0, 1.05, N], harp: [-6, 0, 5, 2.4], d1: [4.5, 0, 3, -1.2], d2: [4.5, 0, -4, -2], d3: [-4.5, 0, -3.5, 1.8], d4: [-5, 0, 0.5, 1.5], d5: [5.5, 0, 6.5, -0.6] },
+    anchors: { start: [0, 0, -1.05, S], cypher: [0, 0, -1.05, S], smith: [0, 0, 1.05, N], harp: [-6.75, 0, 5.95, 0.75], d1: [4.5, 0, 3, -1.2], d2: [4.5, 0, -4, -2], d3: [-4.5, 0, -3.5, 1.8], d4: [-5, 0, 0.5, 1.5], d5: [5.5, 0, 6.5, -0.6] },
     env: { interior: true } }),
 
   // Mess hall. Table runs along X at the origin, top at 0.75.

@@ -132,7 +132,7 @@ const KINDS = {
   diamond: (u, v, k, o, n) => { const a = fr(u * 16), b = fr(v * 16), f = ((u * 16 | 0) + (v * 16 | 0)) % 2; const p = f ? a - b : a + b - 1, q = f ? a + b - 1 : a - b; const d = Math.abs(p) < .12 && Math.abs(q) < .6 ? 1 : 0; o[0] = o[1] = o[2] = .62 + d * .12 + (n - .5) * .6; o[3] = d * .4; },
   wood: (u, v, k, o, n, m) => { const pl = Math.floor(u * 6), g = Math.sin((u * 60 + n * 14 + pl * 3.1)) * .5 + .5; const e = fr(u * 6) < .02 ? .5 : 1; const c = (.62 + g * .15 + (m - .5) * .3 + ((pl * 7) % 5) * .03) * e; o[0] = c; o[1] = c * .95; o[2] = c * .9; o[3] = g * .2 + e * .3; },
   tatami: (u, v, k, o, n, m) => { const w = Math.sin(v * 256 * 1.5) * .5 + .5, s = fr(u * 24) < .08 ? .85 : 1; const c = (.78 + w * .1 + (n - .5) * .25) * s; o[0] = c; o[1] = c; o[2] = c * .95; o[3] = w * .4; },
-  concrete: (u, v, k, o, n, m) => { const c = .72 + (n - .5) * .6 + (m - .5) * .35; o[0] = o[1] = o[2] = c; o[3] = n * .5 + m * .5; },
+  concrete: (u, v, k, o, n, m) => { const c = .75 + (n - .5) * .3 + (m - .5) * .25; o[0] = o[1] = o[2] = c; o[3] = n * .5 + m * .5; },
   plaster: (u, v, k, o, n, m) => { const c = .85 + (n - .5) * .25 + (m - .5) * .1; o[0] = o[1] = o[2] = c; o[3] = m * .2; },
   rock: (u, v, k, o, n, m) => { const r = 1 - Math.abs(n * 2 - 1); const c = .45 + r * .4 + (m - .5) * .5; o[0] = o[1] = o[2] = c; o[3] = r + m * .6; },
   fabric: (u, v, k, o, n, m) => { const w = (Math.sin(u * 400) * Math.sin(v * 400)) * .05; const c = .8 + w + (n - .5) * .25; o[0] = o[1] = o[2] = c; o[3] = w * 4 + n * .3; },
