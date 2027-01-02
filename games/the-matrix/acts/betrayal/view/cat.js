@@ -1,7 +1,9 @@
 // The black cat: a jointed procedural model. state 0 idle, 1 walk, 2 shiver.
 import { THREE, mesh, once } from './core.js';
+import { whenTrimmed } from './decals.js';
 
 let shared = null;
+whenTrimmed(() => { shared = null; });
 /** Lofted body along Z: rings of [z, y, halfWidth, halfHeight]. */
 function loft(rings, n = 16) {
   const pos = [], idx = [], curve = new THREE.CatmullRomCurve3(rings.map(r => new THREE.Vector3(r[0], r[1], 0))), size = new THREE.CatmullRomCurve3(rings.map(r => new THREE.Vector3(r[2], r[3], 0)));

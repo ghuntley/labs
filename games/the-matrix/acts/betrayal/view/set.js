@@ -15,8 +15,8 @@ const AMB = {
 
 export async function build({ V, R, root, def, q, g }) {
   const name = def.id.replace('btr-', ''), fb = isFallback(R);
-  const release = retain();
-  let model, K; try { [model, K] = await Promise.all([load(V, name), kitScene(V)]); } catch (e) { release(); throw e; }
+  const release = retain(V);
+  let model, K; try { [model, K] = await Promise.all([load(V, name, release), kitScene(V, release)]); } catch (e) { release(); throw e; }
   root.add(model);
   const S = { V, R, root, def, q, K, model, t: 0, ups: [], lights: [], dim: def.env?.dim ?? 1, fb, flash: V.settings?.flash ?? 1, g0: g };
   const node = n => model.getObjectByName(n);

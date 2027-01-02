@@ -61,7 +61,7 @@ function sway(s, dx, dy, ox, oy) {
 }
 function seek(s, x, y, dt = 1 / 30, rate = 3) { s.x = approach(s.x, x, rate * dt); s.y = approach(s.y, y, rate * dt); }
 /** Hit radius in cursor units, never smaller than a fingertip on touch screens. */
-const reachOf = (g, r) => (g.input.device === 'touch' && !g.auto ? Math.max(r * 1.25, 26 * perPixel(g)) : r);
+const reachOf = (g, r) => (g.input.device === 'touch' && !g.auto ? Math.max(r * K.touchReachMul, K.touchReachPx * perPixel(g)) : r);
 /** World point to cursor space for a 16:9 view. Painters project the stored world point, so any aspect works. */
 const toCur = (g, p) => { const q = project(g, p, 1600, 900); return [q.x / 800 - 1, 1 - q.y / 450]; };
 /** Keep a target within reach of the cursor on any screen. */
@@ -198,7 +198,7 @@ export function scan(g, theme, text, targets, o = {}) {
     init(s) { s.cur = s.targets[0]; g.sfx('typing'); },
     update(s, dt, g, i) {
       cursor(s, i, dt, K.scanRate, 1, g, fromPointerScan); s.since += dt;
-      const t = s.cur, d = Math.hypot(s.x - t.x, (s.y - t.y) * (g.auto ? 0.64 : scanAspect(g))), r = i.device === 'touch' ? Math.max(K.scanRadius * s.k * 1.5, 22 / scanHalf(g)) : K.scanRadius * s.k;
+      const t = s.cur, d = Math.hypot(s.x - t.x, (s.y - t.y) * (g.auto ? 0.64 : scanAspect(g))), r = i.device === 'touch' ? Math.max(K.scanRadius * s.k * K.touchScanMul, K.touchScanPx / scanHalf(g)) : K.scanRadius * s.k;
       s.r = r; s.near = clamp(1 - (d - r) / 0.9, 0, 1);
       s.reveal = clamp((s.since - K.scanHintAfterSec / s.k) / 3, 0, 1);
       if ((s.tick -= dt) <= 0) { s.tick = lerp(0.7, 0.12, s.near); g.sfx('beep', { vol: 0.25, rate: 0.8 + s.near * 0.8 }); }
@@ -379,7 +379,7 @@ export function wallFire(g, o) {
       if (s.reload > 0) { s.reload -= dt / K.wallReloadSec; if (s.reload <= 0) { s.reload = 0; s.ammo = K.wallMag; } }
       else if (i.consume('reload') && s.ammo < K.wallMag) { s.reload = 1; g.sfx('reload'); }
       if (tapped(i)) s.buf = K.inputBufferSec;
-      else if (i.device === 'touch' && i.down.attack && (i.held.attack || 0) > 0.3) s.buf = K.inputBufferSec;   // holding the button keeps firing
+      else if (i.device === 'touch' && i.down.attack && (i.held.attack || 0) > K.touchAutoFireSec) s.buf = K.inputBufferSec;   // holding the button keeps firing
       if (s.buf > 0 && s.cool <= 0 && s.reload <= 0) {
         s.buf = 0; s.cool = K.wallFireGapSec; s.ammo--; s.shots++;
         const p = o.toWorld(s.x, s.y);
@@ -411,7 +411,7 @@ export function slideDown(g, me, o) {
     state: { hp: 1, left: len, v: 2, warn: 0, hits: 0, mercy: 0, bars: o.bars.map(b => ({ ...b })) },
     update(s, dt, g, i) {
       s.v = approach(s.v, K.slideSpeedMps * (g.quick ? 3 : 1) * (i.my < -0.3 ? 1.25 : i.my > 0.3 ? 0.7 : 1), 8 * dt);
-      const drag = i.device === 'touch' ? i.lookX * 3 : 0;
+      const drag = i.device === 'touch' ? i.lookX * K.touchDragSteerM : 0;
       me.pos[2] = clamp(me.pos[2] + (i.mx * K.slideSteerMps * dt + drag) * (o.flip || 1), -1.5, 1.5);
       me.roll = damp(me.roll, -i.mx * 0.15, 8, dt);
       const prev = me.pos[1]; me.pos[1] = Math.max(o.floor, prev - s.v * dt); s.left = me.pos[1] - o.floor; s.mercy -= dt;

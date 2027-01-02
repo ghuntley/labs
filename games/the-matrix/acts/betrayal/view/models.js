@@ -103,7 +103,7 @@ function guest(V) {
   if (V.g?.setId === 'neb-core') shotRig(S, { key: '#e4ecff', rim: '#70b8ff', k: 3, r: 6, at: 4 });
   let undo = null;
   if (V.g?.setId === 'lafayette') { shotRig(S, { key: '#fff0d8', rim: '#d8f0e0', k: 3, r: 4 }); if (!S.fb) undo = thinHaze(V.root); }
-  const release = retain();
+  const release = retain(V);
   g.addEventListener('removed', () => { undo?.(); undo = null; release(); dispose(g); for (const c of [...g.children]) if (c.isMxLight) c.remove(); });
   g.userData.update = dt => {
     const G = V.g; if (!G) return; S.t += dt; for (const f of S.ups) f(dt, G);
@@ -119,8 +119,15 @@ function guest(V) {
   return g;
 }
 
-export async function kit(V, p) { if (p.data?.kind === 'guest') return guest(V); const K = await kitScene(V), f = KINDS[p.data?.kind || p.kind]; if (!f) return new THREE.Group(); const o = f(K, p, V); o.addEventListener('removed', () => dispose(o)); return o; }
-export async function sedan(V) { return proto(await kitScene(V), 'k_car'); }
+export async function kit(V, p) { if (p.data?.kind === 'guest') return guest(V); const f = KINDS[p.data?.kind || p.kind]; return f ? hosted(V, K => f(K, p, V)) : new THREE.Group(); }
+export async function sedan(V) { return hosted(V, K => proto(K, 'k_car')); }
+/** A prop living in someone else's set keeps the kit loaded until it is removed. */
+async function hosted(V, make) {
+  const release = retain(V); let o;
+  try { o = make(await kitScene(V, release)); } catch (e) { release(); throw e; }
+  o.addEventListener('removed', () => { dispose(o); release(); });
+  return o;
+}
 
 /** Head-worn props the cast does not provide. */
 export function held(id) {

@@ -1,7 +1,7 @@
 // Loading, materials and small effects shared by the act 3 views.
 import * as THREE from '../../../vendor/three.module.min.js';
 import { RoomEnvironment } from '../../../vendor/addons/environments/RoomEnvironment.js';
-import { canvasTex, once, decalMat, trimCache } from './decals.js';
+import { canvasTex, once, decalMat, trimCache, dropCached } from './decals.js';
 export { THREE, canvasTex, once };
 
 const NORMALS = new Set('asphalt brick2 brick brickold cinder concrete floorc grime mosaic oldboards parquet peeling planks rust shutter tileold tin plaster pave corrugated lath'.split(' '));
@@ -19,7 +19,13 @@ const puffTex = () => once('puff', () => canvasTex(128, 128, c => { for (let i =
 const beamTex = () => once('beam', () => canvasTex(64, 128, (c, w, h) => { const d = c.createImageData(w, h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const u = (x + .5) / w * 2 - 1, v = y / h, a = Math.exp(-u * u * 5) * Math.pow(1 - v, 1.4) * Math.min(1, v * 12); d.data.set([255, 255, 255, a * 255], (y * w + x) * 4); } c.putImageData(d, 0, 0); }, { flip: true }));
 export { glowTex, puffTex, beamTex };
 
-const mats = new Map(), texs = new Map();
+// ---------------------------------------------------------------- caches
+// Prepared models, materials and textures are shared between sets. Entries unused for a chapter or two
+// are dropped, and everything goes once the player has left act 3 for a while.
+const mats = new Map(), texs = new Map(), models = new Map();
+let epoch = 0, chapter = null, users = 0, idleT = 0, host = null;
+const IDLE_MS = 20000;
+
 function texture(V, name, o) {
   if (!texs.has(name)) texs.set(name, V.assets.texture(`${DIR}tex/${name}.webp`, o).then(t => shrink(t, V.q?.texSize)).catch(e => { texs.delete(name); throw e; }));
   return texs.get(name);
@@ -32,26 +38,63 @@ function shrink(t, max) {
   const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(img, 0, 0, c.width, c.height);
   t.dispose(); t.image = c; t.needsUpdate = true; return t;
 }
-let users = 0, trimT = 0;
-/** Count live sets; once the last is gone for a while, hand GPU memory back. */
-export function retain() {
-  users++; clearTimeout(trimT); let done = false;
-  return () => {
-    if (done) return; done = true;
-    if (--users > 0) return;
-    trimT = setTimeout(() => {
-      if (users > 0) return;
-      for (const p of texs.values()) p.then(t => t.dispose(), () => {});
-      for (const p of loaded.values()) p.then(s => s.traverse(o => o.geometry?.dispose()), () => {});
-      trimCache();
-    }, 4000);
-  };
+const freeCanvas = t => { t.dispose(); if (t.image?.getContext) t.image.width = t.image.height = 1; };
+
+/** Drop models unused for more than `keep` chapters, with whatever only they needed. -1 drops all that is idle. */
+export function trim(keep = 1) {
+  let dropped = 0;
+  for (const [name, e] of models) {
+    if (!e.scene || e.live > 0 || epoch - e.used <= keep) continue;
+    models.delete(name); dropped++;
+    e.scene.traverse(o => { o.geometry?.dispose(); });
+    for (const m of e.src) { m.map?.dispose(); m.dispose(); }
+    host?.assets.release?.(`g:${DIR}${name}.glb`);
+  }
+  const want = new Set(), wantTex = new Set();
+  for (const e of models.values()) for (const k of e.mats) want.add(k);
+  for (const [k, e] of mats) {
+    const t = e.src.userData?.tex;
+    if (want.has(k) || !e.m) { if (t) { wantTex.add(t); wantTex.add(t + '_n'); } continue; }
+    mats.delete(k);
+    if (e.m.userData.kind === 'd') dropCached('d:' + e.src.name.slice(2));
+    else { if (e.m.alphaMap) freeCanvas(e.m.alphaMap); if (e.m !== e.src) e.m.dispose(); }
+  }
+  for (const [name, p] of texs) {
+    if (wantTex.has(name)) continue;
+    texs.delete(name); p.then(freeCanvas, () => {}); host?.assets.release?.(`t:${DIR}tex/${name}.webp:`);
+  }
+  if (!models.size && !users) { trimCache(); envTex?.dispose(); envTex = null; }
+  return dropped;
 }
-async function material(V, src, hasColor) {
+export const cacheStats = () => ({ models: [...models.keys()], materials: mats.size, textures: texs.size, users });
+
+function enter(V) {
+  host = V; clearTimeout(idleT);
+  if (V.g && V.g !== chapter?.deref()) { chapter = new WeakRef(V.g); epoch++; trim(V.q?.keep ?? 1); }
+}
+/** Hold the caches while a set is built. Returns the release. */
+export function retain(V) {
+  enter(V); users++;
+  const held = [];
+  const hold = name => { const e = models.get(name); if (e) { e.live++; held.push(e); } };
+  let done = false;
+  const release = () => {
+    if (done) return; done = true;
+    for (const e of held) { e.live--; e.used = epoch; }
+    if (--users > 0) return;
+    clearTimeout(idleT);
+    idleT = setTimeout(() => { if (!users) { chapter = null; trim(-1); } }, IDLE_MS);
+  };
+  release.hold = hold;
+  return release;
+}
+
+function material(V, src, hasColor, owner) {
   const u = src.userData || {}, key = src.name + (hasColor ? '' : '!'), q = V.q;
+  owner.mats.add(key);
   // The full renderer supplies reflections from probes of the set itself.
   const fb = isFallback(V.R), env = k => (fb ? { envMap: envMap(V.R), envMapIntensity: k } : {});
-  if (mats.has(key)) return mats.get(key);
+  if (mats.has(key)) return mats.get(key).p;
   const p = (async () => {
     let m;
     switch (u.kind) {
@@ -67,7 +110,7 @@ async function material(V, src, hasColor) {
         break;
       }
       case 'e': m = new THREE.MeshBasicMaterial({ color: new THREE.Color(u.col).multiplyScalar(u.k) }); m.userData.glow = true; break;
-      case 'd': m = decalMat(src.name.slice(2)); if (!hasColor && m.vertexColors) { m = m.clone(); m.vertexColors = false; } break;
+      case 'd': m = decalMat(src.name.slice(2)); if (!hasColor && m.vertexColors) m.vertexColors = false; break;
       case 'glass': m = new THREE.MeshStandardMaterial({ color: 0x889999, roughness: 0.05, metalness: 0.9, transparent: true, opacity: 0.18, depthWrite: false, ...env(1) }); break;
       case 'glassd': m = new THREE.MeshStandardMaterial({ color: 0x1a2022, roughness: 0.12, metalness: 0.6, ...env(0.8) }); break;
       case 'mirror': m = new THREE.MeshStandardMaterial({ color: 0x9a9a90, roughness: 0.08, metalness: 1, ...env(1) }); break;
@@ -83,28 +126,56 @@ async function material(V, src, hasColor) {
     }
     m.name = src.name; m.userData.kind = u.kind; return m;
   })();
-  mats.set(key, p); return p;
+  const e = { p, m: null, src }; mats.set(key, e);
+  p.then(m => { e.m = m; }, () => { if (mats.get(key) === e) mats.delete(key); });
+  return p;
+}
+
+/** Share of the baked occlusion kept under the full renderer, which adds its own. */
+const BAKE = 0.4;
+/** Fold the baked light stored in vertex alpha into the tint. */
+function foldBake(geo, k) {
+  const c = geo.attributes.color; if (!c || c.itemSize < 4 || geo.userData.folded) return;
+  geo.userData.folded = true;
+  for (let i = 0; i < c.count; i++) {
+    const f = 1 + (c.getW(i) - 1) * k;
+    c.setXYZW(i, c.getX(i) * f, c.getY(i) * f, c.getZ(i) * f, 1);
+  }
+  c.needsUpdate = true;
 }
 
 /** Load a built GLB and bind its materials. Resolves to a fresh clone. */
-const loaded = new Map();
-export async function load(V, name) {
-  if (!loaded.has(name)) loaded.set(name, (async () => {
-    const g = await V.assets.gltf(`${DIR}${name}.glb`), jobs = [];
-    g.scene.traverse(o => {
-      if (!o.isMesh) return;
-      jobs.push(material(V, o.material, !!o.geometry.attributes.color).then(m => {
-        o.material = m; const k = m.userData.kind; let ns = false; for (let p = o; p; p = p.parent) if (p.userData.noshadow) ns = true;
-        o.castShadow = !ns && k === 'std'; o.receiveShadow = k === 'std' || k === 'd';
-        if (ns) o.userData.noGI = true;
-      }));
-    });
-    await Promise.all(jobs); return g.scene;
-  })().catch(e => { loaded.delete(name); throw e; }));
-  return (await loaded.get(name)).clone(true);
+export async function load(V, name, release) {
+  enter(V);
+  let e = models.get(name);
+  if (!e) {
+    e = { used: epoch, live: 0, mats: new Set(), src: new Set(), scene: null };
+    models.set(name, e);
+    const E = e, k = isFallback(V.R) ? 1 : BAKE;
+    e.p = (async () => {
+      const g = await V.assets.gltf(`${DIR}${name}.glb`), jobs = [];
+      g.scene.traverse(o => {
+        if (!o.isMesh) return;
+        let ns = false, baked = false; for (let p = o; p; p = p.parent) { if (p.userData.noshadow) ns = true; if (p.userData.btrbake) baked = true; }
+        if (baked) foldBake(o.geometry, k);
+        E.src.add(o.material);
+        jobs.push(material(V, o.material, !!o.geometry.attributes.color, E).then(m => {
+          o.material = m; const kind = m.userData.kind;
+          o.castShadow = !ns && kind === 'std'; o.receiveShadow = kind === 'std' || kind === 'd';
+          if (ns) o.userData.noGI = true;
+        }));
+      });
+      await Promise.all(jobs);
+      for (const m of E.src) if (m.userData?.kind) { m.map?.dispose(); m.dispose(); }
+      E.src.clear();
+      return (E.scene = g.scene);
+    })().catch(err => { if (models.get(name) === E) models.delete(name); throw err; });
+  }
+  e.used = epoch; release?.hold(name);
+  return (await e.p).clone(true);
 }
 /** A prototype from kit.glb wrapped in a group at the origin. */
-export async function kitScene(V) { return load(V, 'kit'); }
+export async function kitScene(V, release) { return load(V, 'kit', release); }
 export function proto(scene, name) { const n = scene.getObjectByName(name); const g = new THREE.Group(); if (n) { const c = n.clone(true); g.add(c); } return g; }
 
 export const std = (color, rough = 0.6, metal = 0, o = {}) => once(`s${color}/${rough}/${metal}/${JSON.stringify(o)}`, () => new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: metal, ...o }));

@@ -219,7 +219,7 @@ export default chapter({
       await scene(g, async () => {
         for (const a of [neo, A.trinity, A.morpheus]) a.look([0, -6, 0]);
         shot(g, [1.3, 3.6, 0.6], [0, 5.3, 3.5], { fov: 46, fit: [A.trinity, A.morpheus, neo] }); await pause(g, 1.4);
-        drift(g, [1.3, 5.7, 1.6], [-2.4, 1.4, -1.8], { fov: 58, aperture: 0.1 });
+        drift(g, [1.3, 5.7, 1.6], [-2.4, 1.4, -1.8], { fov: 58, aperture: 0.1, tall: { pos: [0.6, 6.0, 2.7], look: [-2.5, 1.8, -1.2], fov: 50 } });
         await say(g, 'down.1');
         frame(g, A.morpheus, 'close'); await say(g, 'down.2');
         for (const a of [neo, A.trinity, A.morpheus]) a.look(null);

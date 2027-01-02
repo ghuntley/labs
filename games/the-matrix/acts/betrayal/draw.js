@@ -268,7 +268,7 @@ export const D = {
     if (s.reload > 0) ringGauge(c, x, y, u * 1.6, 1 - s.reload, AMB, 3);
     if (firing) title(c, '', 'Trooper about to fire!', { sub: RED });
     else if (s.t < 5) title(c, 'Fire through the wall', how(`Aim at the shadows. ${key('attack')} to fire.`, `Aim with the stick or drag. ${key('attack')} to fire.`));
-    gauges(c, [{ label: `${s.left} trooper${s.left === 1 ? '' : 's'} left`, v: s.hp, lag: s.lag, col: s.hp < 0.35 ? RED : G, right: s.reload > 0 ? 'RELOADING' : `${s.ammo} ROUNDS`, rcol: s.reload > 0 ? AMB : INK }]);
+    gauges(c, [{ label: `${s.left} trooper${s.left === 1 ? '' : 's'} left`, v: s.hp, lag: s.lag, col: s.hp < 0.35 ? RED : G, right: s.reload > 0 ? 'RELOADING' : `${s.ammo} ROUNDS`, rcol: s.reload > 0 ? AMB : INK }], 'top');
   },
   slide(c, w, h, s) {
     vignette(c, w, h, '#000', 0.7);

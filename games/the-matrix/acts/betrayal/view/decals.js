@@ -8,8 +8,16 @@ export function canvasTex(w, h, fn, o = {}) {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.flipY = !!o.flip; t.anisotropy = 4; if (o.repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
 }
 export const once = (k, f) => { if (!cache.has(k)) cache.set(k, f()); return cache.get(k); };
-/** Free GPU copies of cached textures and materials; three.js uploads them again on reuse. */
-export function trimCache() { for (const v of cache.values()) { if (v?.isObject3D) v.traverse(o => o.geometry?.dispose()); else { v?.map?.dispose?.(); v?.dispose?.(); } } }
+const onTrim = [];
+export const whenTrimmed = f => onTrim.push(f);
+function free(v) {
+  if (v?.isObject3D) v.traverse(o => o.geometry?.dispose());
+  else if (v?.isTexture) { v.dispose(); if (v.image?.getContext) v.image.width = v.image.height = 1; }
+  else { if (v?.map?.isTexture) free(v.map); v?.dispose?.(); }
+}
+export function dropCached(k) { if (cache.has(k)) { free(cache.get(k)); cache.delete(k); } }
+/** Forget every cached texture, material and shape. */
+export function trimCache() { for (const v of cache.values()) free(v); cache.clear(); for (const f of onTrim) f(); }
 const SERIF = 'Georgia, "Times New Roman", serif', SANS = 'Impact, "Arial Narrow", "Helvetica Neue", Arial, sans-serif';
 function fit(c, text, x, y, maxW, px, font = SANS, weight = 700) { c.font = `${weight} ${px}px ${font}`; const w = c.measureText(text).width; if (w > maxW) c.font = `${weight} ${Math.floor(px * maxW / w)}px ${font}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(text, x, y); }
 function grime(c, w, h, r, n = 300, a = 0.12) { for (let i = 0; i < n; i++) { c.fillStyle = `rgba(${r() < 0.7 ? '20,15,10' : '255,250,230'},${r() * a})`; const s = r() * w * 0.05 + 1; c.fillRect(r() * w, r() * h, s, s * (0.3 + r())); } }

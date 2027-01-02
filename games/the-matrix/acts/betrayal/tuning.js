@@ -14,6 +14,9 @@ export const TUNE = {
   // difficulty multipliers indexed by g.difficulty
   ease: [1.5, 1, 0.8],
 
+  // touch: wider hit areas, never under a fingertip
+  touchReachMul: 1.25, touchReachPx: 26, touchScanMul: 1.5, touchScanPx: 22, touchAutoFireSec: 0.3, touchDragSteerM: 3,
+
   // phone drop
   dropGazeSec: 2.6, dropSafeSec: 3.4, dropWarnSec: 0.8, dropHoldSec: 0.7,
 
@@ -56,7 +59,7 @@ export const TUNE = {
   slideSpeedMps: 3.6, slideSteerMps: 3.2, slideHitCost: 0.2,
 
   // run
-  runLimitSec: 80, runTouchSprint: 0.6, runParSec: 34, runChaseMps: 5.6, chaseCamRate: 1.8, chaseCamIdleSec: 1.2,
+  runLimitSec: 80, runTouchSprintStick: 0.6, runParSec: 34, runChaseMps: 5.6, chaseCamRate: 1.8, chaseCamIdleSec: 1.2,
 
   // lightning rifle
   rifleChargeSec: 0.9, rifleAimRate: 1.4, rifleRadius: 0.14, rifleSway: 0.05,

@@ -9,7 +9,7 @@ const HANG = { mode: 'fixed', base: 'idle', solid: false, glasses: false, fx: { 
 const FWD = 0, BACK = Math.PI, X = 0.14;   // climbers face along the shaft, centred in its clear width
 // [right, up, forward] of the right hand and the left hand for a 1.8 m body, each on its own riser:
 // one near the shoulder, the other higher or lower, so the stance never reads as a surrender.
-const GRIPS = [[[0.24, 1.42, 0.24], [0.3, 1.84, 0.12]], [[0.28, 1.78, 0.14], [0.22, 1.32, 0.28]], [[0.22, 1.52, 0.26], [0.32, 1.3, 0.2]], [[0.3, 1.9, 0.1], [0.24, 1.48, 0.24]]];
+const GRIPS = [[[0.24, 1.38, 0.24], [0.3, 1.76, 0.14]], [[0.28, 1.72, 0.16], [0.22, 1.3, 0.28]], [[0.22, 1.5, 0.26], [0.32, 1.28, 0.2]], [[0.3, 1.8, 0.12], [0.24, 1.42, 0.24]]];
 const inCavity = p => [clamp(p[0], -0.26, 0.6), p[1], clamp(p[2], -1.8, 1.8)];
 /** Wedge an actor between the walls of the cavity. `i` picks a variation. */
 function brace(g, a, at, i = 0) {
@@ -170,7 +170,7 @@ export default chapter({
       g.say('cough.1', { wait: false });
       walk(g, cop, 'b_cop', { speed: 0.8 });
       // His free hand goes to his mouth whenever the player holds the cough down.
-      const grip = C.ik[C.data.far], mouth = () => C.at(C.data.far === 'handR' ? 0.04 : -0.04, C.height * 0.93 - 0.1, 0.17);
+      const grip = C.ik[C.data.far], mouth = () => C.at(C.data.far === 'handR' ? -0.02 : 0.02, C.height * 0.86, 0.2);
       let covered = false;
       const r = await stifle(g, {
         title: 'Cypher: stifle the cough',
@@ -311,8 +311,8 @@ export default chapter({
       await scene(g, async () => {
         neo.anim('land_hard'); g.fx('splash', { pos: neo.pos, scale: 1.5 }); g.sfx('splash');
         shot(g, [3.0, 0.9, -1.2], [0, 1.1, 0.1], { fov: 50 }); await pause(g, 1.2);
-        const t = [trooper(g, 'p0', 'f1'), trooper(g, 'p1', 'f2')]; run(g, t[0], 'f3'); run(g, t[1], 'f4');
-        shot(g, [5.2, 1.0, -4.6], [11, 1.3, -4], { fov: 48 }); await pause(g, 1.3);
+        const t = [trooper(g, 'p0', 'f1', { data: { sweep: 0.6, pitch: -0.2 } }), trooper(g, 'p1', [14, 0, -3.4, -Math.PI / 2], { data: { sweep: 0.4, pitch: -0.25 } })]; run(g, t[0], 'f3'); run(g, t[1], [11, 0, -3.5]);
+        shot(g, [6.0, 1.0, -6.8], [11, 1.3, -4], { fov: 48 }); await pause(g, 1.3);
         t.forEach(a => a.remove());
       });
       run(g, A.trinity, 'drain_at2').then(() => { A.trinity.hold(null); A.trinity.pose('kneel'); });
@@ -337,7 +337,7 @@ export default chapter({
       await g.interact('drain_at', 'Lift the grate', { text: 'Help Trinity with the drain', r: 2 });
       stopT(); g.control('none'); neo.place('drain_at'); neo.pose('kneel');
       const grate = g.prop('grate');
-      shot(g, [-6.5, 2.9, 3.0], [-6.5, 0.5, 5.3], { fov: 52, tall: { pos: [-4.3, 3.0, 2.3], look: [-6.5, 0.6, 5.0] }, fit: [neo, A.trinity] });
+      shot(g, [-6.5, 2.9, 3.0], [-6.5, 0.5, 5.3], { fov: 52, tall: { pos: [-8.4, 3.2, 2.6], look: [-6.5, 0.6, 5.0] }, fit: [neo, A.trinity] });
       await haul(g, { text: 'Haul the grate open', sub: 'Lift together', sec: 1.6, col: '#8fd3ff', sfx: 'impact_metal', tick: s => { grate.state = s.v * 0.3; } });
       await scene(g, async () => {
         g.sfx('impact_metal'); await grate.to({ state: 1 }, sec(g, 0.5));
@@ -368,7 +368,7 @@ export default chapter({
         M.ik = {}; impact(g, true); g.sfx('punch_heavy');
         for (const a of [M, S]) { unbend(a); a.ik = {}; a.stopAnim(); a.mode = 'ground'; a.solid = true; delete a.data.seat; a.pose('fight_idle'); a.look(null); }
         M.place('b_morph'); S.place('b_smith'); S.pose('fight_idle_agent'); M.anim('stagger'); S.anim('kip_up');
-        shot(g, [4.4, B + 1.4, -3.0], [4.4, B + 1.2, 0], { fov: 55, tall: { pos: [7.4, B + 1.6, -1.4], look: [4.2, B + 1.2, 0.1] }, fit: [M, S] }); await pause(g, 1);
+        shot(g, [4.4, B + 1.4, -3.0], [4.4, B + 1.2, 0], { fov: 55, tall: { pos: [7.6, B + 2.0, -2.2], look: [4.6, B + 1.0, 0], fov: 50 }, fit: [M, S] }); await pause(g, 1);
       }, { keepCamera: true });
     } },
 
@@ -392,7 +392,7 @@ export default chapter({
           update: (g, enc) => { g.meter('Crew escaping', (i + Math.min(1, enc.t / phase)) / 3); if (i === 2 && enc.t > phase * 0.6) M.hp = Math.max(1, M.hp - M.maxHp * 0.12 * (g.dt || 0.016)); } });
         offK(); g.meter(null);
         const left = down ? 0 : M.hp; revive(g, M); M.hp = Math.max(M.maxHp * 0.45, Math.min(hp, left || hp));
-        g.control('none'); S.ctrl = null; S.stop(); S.mode = 'ground';
+        g.control('none'); S.ctrl = null; S.stop(); S.mode = 'ground'; S.effect('flash', 0);
         if (i < 2) {
           const [tile, at, from] = slams[i];
           await scene(g, async () => {

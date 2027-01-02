@@ -376,7 +376,7 @@ export function hardline(g) {
   return kit(g, 'btr_phone', 'rotary', [p[0], 0.78, p[2], 0], { size: [0.25, 0.15, 0.22] });
 }
 /** Make sure a just-killed or downed hero can act again. */
-export function revive(g, a) { if (!a.alive) { if (g.combat?.revive) g.combat.revive(a, 1); a.alive = true; a.hp = a.maxHp; } a.stopAnim(); a.ragdoll = null; return a; }
+export function revive(g, a) { if (!a.alive) { if (g.combat?.revive) g.combat.revive(a, 1); a.alive = true; a.hp = a.maxHp; } a.stopAnim(); a.ragdoll = null; a.effect('flash', 0); return a; }
 
 /**
  * A fight that cannot be won. Foes keep arriving until time runs out or the player falls.

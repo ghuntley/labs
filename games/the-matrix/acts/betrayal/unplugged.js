@@ -66,7 +66,7 @@ function aimCam(g, a, t, side = 1) {
 function boltCam(g, a, t, o = {}) {
   const m = mix3(a.chest, t.chest, 0.55), L = dist2(a.pos, t.pos), ang = o.ang ?? 1.25;
   // A narrow screen looks along the bolt.
-  const y = yawTo(a.pos, t.pos) + (o.side ?? 1) * (isTall(g) ? (ang > 1.57 ? 2.4 : 0.8) : ang);
+  const y = yawTo(a.pos, t.pos) + (o.side ?? 1) * (isTall(g) ? 2.4 : ang);
   const d = (o.d ?? Math.max(2.6, L * 0.95)) * (isTall(g) && !o.d ? 1.3 : 1);
   return aim(g, [m[0] + Math.sin(y) * d, o.y ?? 1.5, m[2] + Math.cos(y) * d], m, { fov: o.fov ?? 52, skip: [a, t], aperture: 0.1, push: 0.05, fit: [a, t] });
 }
@@ -240,7 +240,7 @@ export default chapter({
       let pushed = false;
       const autoRun = g.every(() => {
         const i = g.input; if (g.auto || i.device !== 'touch') return;
-        const on = g.free && Math.hypot(i.mx, i.my) > TUNE.runTouchSprint;
+        const on = g.free && Math.hypot(i.mx, i.my) > TUNE.runTouchSprintStick;
         if (on) { i.down.sprint = true; if (T.f) T.f.sprintT = true; pushed = true; }
         else if (pushed) { i.down.sprint = false; if (T.f) T.f.sprintT = false; pushed = false; }
       });
