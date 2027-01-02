@@ -11,13 +11,16 @@ import { Body, Physics } from '../../../games/the-matrix/fx/physics.js';
 import { Collide } from '../../../games/the-matrix/fx/collide.js';
 import { RopeSim } from '../../../games/the-matrix/fx/soft.js';
 import { World } from '../../../games/the-matrix/core/world.js';
+import { BONES, PARENT, REST } from '../../../games/the-matrix/core/rig.js';
+import { discharge, strike, strikeLevel } from '../../../games/the-matrix/fx/bolts.js';
+import { crackLayout, crackField } from '../../../games/the-matrix/fx/cracks.js';
 
 const actor = (p = [0, 0, 0], o = {}) => ({ id: 'a', pos: [...p], yaw: 0, height: 1.8, chest: [p[0], p[1] + 1.3, p[2]], fx: {}, base: 'idle', mode: 'ground', at(r, u, f) { return [p[0] - r, p[1] + u, p[2] + f]; }, ...o });
 const finite = (arr, n, what) => { for (let i = 0; i < n; i++) if (!Number.isFinite(arr[i])) assert.fail(`${what}: non-finite value at ${i}`); };
 function sane(fx, what) {
   const c = fx.ctx;
-  for (const B of [c.vol.batch, c.spr.batch, c.dist.batch, c.bullets.wake]) for (const k in B.a) finite(B.a[k], B.n * 4, `${what} ${k}`);
-  finite(c.rib.P, c.rib.n * 3, `${what} ribbons`); finite(c.rib.C, c.rib.n * 4, `${what} ribbons`);
+  for (const B of [c.vol.batch, c.spr.batch, c.dist.batch, c.bullets.wake, c.eruption.cards, c.eruption.shards]) for (const k in B.a) finite(B.a[k], B.n * 4, `${what} ${k}`);
+  finite(c.rib.P, c.rib.n * 3, `${what} ribbons`); finite(c.rib.C, c.rib.n * 4, `${what} ribbons`); finite(c.bolts.P, c.bolts.n * 3, `${what} bolts`); finite(c.bolts.A, c.bolts.n * 4, `${what} bolts`);
   for (const b of c.phys.bodies) finite([...b.p, ...b.q, ...b.v], 10, `${what} body`);
 }
 const box = (T, R, s = [1, 1, 1], p = [0, s[1] / 2, 0]) => { const m = new T.Mesh(new T.BoxGeometry(...s), new T.MeshStandardMaterial()); m.position.fromArray(p); R.scene.add(m); return m; };
@@ -274,4 +277,90 @@ test('a broken pillar keeps its top only under a ceiling; impacts throw single g
   fx.spawn('impact', { pos: [0, 1.5, 0], normal: [0, 0, 1], surface: 'stone' }); run(0.1);
   const grains = fx.ctx.spr.pool.live.filter(p => p.lit && !p.add && p.mode !== 3);
   assert.ok(grains.length > 10 && grains.every(p => p.s0 < 0.05));
+});
+
+test('EMP discharges branch, wander unevenly and fade out', async () => {
+  const B = discharge([0, 0, 0], [40, 0, 0], makeRng(3), { n: 48, forks: 8, free: true, budget: 400 });
+  assert.ok(B.lines.length > 6 && B.lines.some(l => l.depth >= 2), 'forks of forks');
+  const main = B.lines[0].pts, seg = main.slice(1).map((p, i) => Math.hypot(p[0] - main[i][0], p[1] - main[i][1], p[2] - main[i][2]));
+  assert.ok(Math.max(...seg) > 1.8 * Math.min(...seg), 'uneven runs');
+  assert.ok(Math.max(...main.map(p => Math.hypot(p[1], p[2]))) > 1, 'wanders off the straight line');
+  for (const l of B.lines.slice(1)) assert.ok(B.lines.some(o => o.depth === l.depth - 1 && o.pts.some(p => p.every((v, i) => v === l.pts[0][i]))), 'forks leave their parent');
+  const few = discharge([0, 0, 0], [40, 0, 0], makeRng(3), { n: 48, forks: 8, budget: 100 });
+  assert.ok(few.lines.length < B.lines.length && few.lines.some(l => l.depth === 1));
+  const s = strike(B, makeRng(1), 0.5);
+  assert.ok(strikeLevel(s, s.lead + 0.01) > strikeLevel(s, 0.98));
+  const { fx, run } = await makeFx();
+  fx.spawn('emp', { pos: [0, 20, -60] }); run(1, 1 / 30); sane(fx, 'emp');
+  assert.ok(fx.ctx.bolts.n > 100);
+  run(4, 1 / 15); assert.equal(fx.ctx.bolts.n, 0); assert.equal(fx.ctx.bolts.mesh.visible, false);
+});
+
+test('fissures open outward from the chest', () => {
+  const J = {}; for (const n of BONES) J[n] = [REST[n][0], REST[n][1]];
+  const L = crackLayout(J, 1);
+  assert.ok(L.length > 10 && L[0].t0 === 0 && L.every(l => l.t1 <= 1 && l.t1 > l.t0));
+  const F = crackField(L, 1, J.neck[1]), N = Math.sqrt(F.length / 4);
+  const at = ([x, y]) => F[(Math.floor(((y + 0.1) / 2.2) * N) * N + Math.floor(((x + 1.1) / 2.2) * N)) * 4];
+  assert.ok(at(L[0].pts[3]) < 20, 'on a fissure');
+  assert.equal(at([1.0, 0.2]), 255, 'far from any fissure');
+});
+
+// A minimal skinned figure on the canonical rig.
+function skinned(T, R) {
+  const root = new T.Group(), bones = {};
+  for (const n of BONES) { const b = bones[n] = new T.Bone(), p = PARENT[n], o = p ? REST[p] : [0, 0, 0]; b.position.set(REST[n][0] - o[0], REST[n][1] - o[1], REST[n][2] - o[2]); (p ? bones[p] : root).add(b); }
+  const g = new T.BoxGeometry(0.4, 1.7, 0.2).translate(0, 0.9, 0), n = g.attributes.position.count;
+  g.setAttribute('skinIndex', new T.Uint16BufferAttribute(new Uint16Array(n * 4), 4));
+  g.setAttribute('skinWeight', new T.Float32BufferAttribute(new Float32Array(n * 4).map((_, i) => (i % 4 ? 0 : 1)), 4));
+  const m = new T.SkinnedMesh(g, new T.MeshStandardMaterial()); root.add(m); R.scene.add(root); root.updateMatrixWorld(true);
+  m.bind(new T.Skeleton(BONES.map(k => bones[k])));
+  return { root, bones, height: 1.8, fx: {}, setEffect(k, v) { this.fx[k] = v; } };
+}
+
+test('light burst draws fissures on a skinned body and darkens the room', async () => {
+  const { fx, run, R, THREE } = await makeFx(), X = fx.ctx.eruption, f = skinned(THREE, R), a = actor();
+  const skins = () => fx.group.children.filter(o => o.name === 'fx:skin').length;
+  fx.spawn('light_burst', { actor: a, figure: f, kind: 'full', dur: 1.5 }); run(0.8, 1 / 30); sane(fx, 'burst');
+  assert.ok(skins() > 0 && X.cards.n > 5 && X.veil.visible && X.U.uV.value.x > 0.5);
+  run(1, 1 / 30); assert.equal(skins(), 0); assert.equal(X.veil.visible, false);
+  fx.spawn('light_burst', { actor: a, figure: f, kind: 'full', screen: false }); run(0.5, 1 / 30);
+  assert.equal(X.U.uV.value.x, 0, 'screen: false leaves the room alone'); fx.clear(); assert.equal(skins(), 0);
+
+  // An actor holding `cracks` gets these fissures in place of its own, and gets its own back afterwards.
+  fx.ctx.g = { actors: new Map([['a', a]]) }; fx.ctx.figureOf = () => f;
+  a.fx.cracks = 0.6; a.fx.glow = 0.2; f.setEffect('cracks', 0.6); f.setEffect('glow', 0.2); run(0.5, 1 / 30);
+  assert.ok(skins() > 0); assert.equal(f.fx.cracks, 0); assert.equal(f.fx.glow, 0);
+  fx.spawn('light_burst', { actor: a, kind: 'pulse', scale: 0.4 }); run(1, 1 / 30); assert.ok(skins() > 0);
+  fx.clear(); assert.equal(f.fx.cracks, 0.6);
+  run(0.2, 1 / 30); fx.spawn('light_burst', { actor: a, kind: 'pulse', drive: false }); run(1, 1 / 30);
+  assert.equal(skins(), 0); assert.equal(f.fx.cracks, 0.6);
+  fx.trim();
+});
+
+test('a shattering body bursts into a contained column of shards', async () => {
+  const def = { ...DEF, colliders: [{ box: [1.4, 2, 0, 0.2, 4, 20] }, { box: [-1.4, 2, 0, 0.2, 4, 20] }, { box: [0, 3.3, 0, 4, 0.2, 20] }] };
+  const { fx, run } = await makeFx({ def }), X = fx.ctx.eruption, a = actor();
+  fx.spawn('light_burst', { actor: a, kind: 'full' }); run(0.3, 1 / 30);
+  fx.spawn('shatter_body', { actor: a }); fx.spawn('light_burst', { pos: a.chest, scale: 1.2, kind: 'release' }); fx.spawn('code_burst', { pos: a.chest });
+  assert.equal(fx.ctx.tasks.filter(t => !t.done).length, 1, 'stacked effects fold into one burst');
+  run(0.6, 1 / 30); sane(fx, 'shatter');
+  const S = X.shards, P = S.a.iP; let inside = 0;
+  assert.ok(S.n > 50);
+  for (let i = 0; i < S.n; i++) { assert.ok(Math.abs(P[i * 4]) < 1.35 && P[i * 4 + 1] < 3.25, 'kept off the walls'); if (Math.hypot(P[i * 4], P[i * 4 + 2]) < 1.8) inside++; }
+  assert.ok(inside > S.n * 0.8, 'most shards stay in the column');
+  run(2.5, 1 / 20); assert.equal(S.n, 0); assert.equal(X.cards.n, 0); assert.equal(X.veil.visible, false); assert.equal(fx.ctx.light.held.length, 0);
+});
+
+test('an EMP hides the plain line arcs of a set that stages its own', async () => {
+  const { fx, run, THREE } = await makeFx(), root = new THREE.Group();
+  const line = () => { const l = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ blending: THREE.AdditiveBlending })); l.frustumCulled = false; l.userData.update = () => {}; root.add(l); return l; };
+  const arcs = line(); fx.ctx.setRoot = root;
+  fx.ctx.setView = () => ({ hooks: {} });
+  fx.spawn('emp', { pos: [0, 20, -60], dur: 1 }); assert.equal(arcs.material.visible, true, 'other sets keep their lines'); fx.clear();
+  fx.ctx.setView = () => ({ hooks: { emp() {} } });
+  fx.spawn('emp', { pos: [0, 20, -60], dur: 1 }); assert.equal(arcs.material.visible, false);
+  run(2, 1 / 15); assert.equal(arcs.material.visible, false, 'held while the set still draws them');
+  arcs.visible = false; run(0.2, 1 / 15); assert.equal(arcs.material.visible, true);
+  fx.spawn('emp', { pos: [0, 20, -60] }); fx.clear(); assert.equal(arcs.material.visible, true);
 });

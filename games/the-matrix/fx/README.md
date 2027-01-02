@@ -64,16 +64,18 @@ Everything here is cosmetic. Simulation code calls `g.fx` and `g.emit`; view cod
 ### Signature
 | Effect | Options and notes |
 | --- | --- |
-| `code_burst` | `count`, `dir`. With `actor`, glyphs leave the body. |
+| `code_burst` | `count`, `dir`. With `actor`, glyphs leave the body. Called on a body that is shattering, the glyphs run up inside its column. |
 | `jack_in`, `jack_out` | `dur` (1.4). With `actor` the body condenses from or unravels into code. No position, or `screen: true`, plays the full-screen tunnel. `kind: 'chair'` (automatic for actors in `lie_chair`) is a jolt at the neck. `dissolve: false`, `drive: false` (leave body effects alone), `keepHidden`. |
 | `agent_morph` | `actor`, `dur` (1.3). Swap the character halfway. In view code `onSwap` and `swapAt` (0..1) are available. `ghosts: false`, `drive: false`. |
 | `glitch` | No position: full screen. With `pos`/`actor`: local, `size`, `screen: true` adds the full-screen pass. `dur`, `intensity`, `kind: 'dejavu'`. |
 | `electric` | `kind: 'body' \| 'arc' \| 'rifle' \| 'crackle'` (inferred), `to`, `dir`, `dur`. |
 | `lightning` | With `to`: a bolt between points. Without: a sky strike at `pos`, `height`. `dur`, `screen: false`. |
-| `emp` | `radius` (60 m), `dur` (3.2), `charge` seconds, `screen: false`. Seen from inside its reach, the glowing cloud stays short of the camera. |
-| `light_burst` | Light tearing out of a body over `dur` (2.6). `scale` below 0.9 or `kind: 'pulse'` is a short pulse for repeated calls. `kind: 'full'` forces the build-up, `kind: 'release'` peaks at once (automatic right after `shatter_body`). `fixed`, `drive: false`, `screen: false`. |
-| `shatter_body` | Breaks the posed body into glowing shards. Hide the actor yourself, or pass `hide: true`. `dur`, `force`, `dir`. |
+| `emp` | `radius` (60 m), `dur` (3.2), `charge` seconds, `screen: false`. Seen from inside its reach, the glowing cloud stays short of the camera. Branching discharges are drawn by the effect itself, so sets need no bolts of their own. Plain line arcs of a set that stages its own EMP (`hooks.emp`) are hidden meanwhile (`TUNE.empReplacesSetArcs`). |
+| `light_burst` | Golden fissures and shafts of light tearing out of a body over `dur` (2.6) while the room around it darkens. Full strength arrives at about two thirds of `dur`; frame the body from about 2 m. `scale` below 0.9 or `kind: 'pulse'` is a short pulse for repeated calls. `kind: 'full'` forces the build-up, `kind: 'release'` peaks at once (automatic right after `shatter_body`, where it only strengthens that burst). `fixed`, `drive: false` leaves the body's own effects alone, `screen: false` leaves the room lit. |
+| `shatter_body` | Bursts the posed body into a column of light and burning green shards that stay clear of walls. Hide the actor yourself, or pass `hide: true`. `dur`, `force`, `dir`, `color`, `screen: false`. |
 | `sonic_boom` | `dir` of flight, `radius` (9 m), `dur`, `actor` to follow, `screen`. |
+
+While an actor holds the `cracks` body effect, fx draws it as the same golden fissures and silences that body's own `cracks`, `glow` and `morph` until the cracks close (`TUNE.burstTakesCracks: false` turns this off). `TUNE.burstDim` sets how far the room darkens.
 
 Extras: `blood_pool`, `scorch`, `decal` (`kind` from the decal list).
 
@@ -109,7 +111,7 @@ Common: `pos`/`at`, `size` (box centred on `pos`), `dir`, `to`, `scale`, `color`
 
 ## Bullets
 
-`fx.bullets(list)` mirrors `{pos, vel, from, t, frozen, hostile}`. Optional: `id`, `dir`, `weapon`, `scale` (the round itself grows with its square root), `trail` (bool or 0..1; automatic in slow motion), `trailLength`, `trailRadius`, `staged`, `falling`/`dropped`, `rest`, `hidden`, `noDrop`. A frozen round that leaves the list falls to the floor by itself.
+`fx.bullets(list)` mirrors `{pos, vel, from, t, frozen, hostile}`. Optional: `id`, `dir`, `weapon`, `scale` (the round itself grows with its square root), `trail` (bool or 0..1; automatic in slow motion), `trailLength`, `trailRadius`, `staged`, `falling`/`dropped`, `rest`, `hidden`, `noDrop`. Frozen rounds leave glassy coils that refract the scene behind them (`TUNE.frozenCoilRefract`). A frozen round that leaves the list falls to the floor by itself.
 
 ## Destruction
 

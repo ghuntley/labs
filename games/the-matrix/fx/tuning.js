@@ -75,6 +75,7 @@ export const TUNE = {
   frozenRingRadiusM: 0.2,
   frozenCoilsMax: 5,
   frozenCoilGain: 0.75,
+  frozenCoilRefract: 1,         // how far the glassy rims of those coils bend the background
   frozenCoilM: 2.4,           // length of the coil left behind a stopped round
   dropDelaySec: 0.25,
 
@@ -116,8 +117,19 @@ export const TUNE = {
   glitchSec: 0.7,
   empSec: 3.2,
   empRadiusM: 60,
+  empBoltsPerSec: 13,           // discharges thrown off by an EMP at full strength
+  empBoltWidth: 0.014,          // half width of a bolt's glowing channel, as a share of the visible radius
+  empBoltGain: 1.6,
+  empReplacesSetArcs: true,     // hide the plain line arcs a set draws for its own EMP while this one plays
   lightBurstSec: 2.6,
   shatterBodySec: 1.6,
+  burstDim: 0.9,                // how far the room around a light burst or shattering body falls dark (0 = off)
+  burstRoomLevel: 0.012,        // exposed brightness the darkened room aims for; dimmer rooms are spared
+  burstTakesCracks: true,       // draw an actor's `cracks` body effect as these golden fissures
+  burstShaftGain: 1.6,          // energy of the shafts tearing out of a body
+  shatterShards: 70,            // large burning shards thrown by a shattering body
+  shatterFlecks: 360,           // fine splinters in and around the column
+  shatterGlow: 1,               // energy of the column of light
   sonicBoomSec: 1.6,
   shockwaveSec: 0.8,
   shockwaveRadiusM: 4.5,
