@@ -215,6 +215,9 @@ def read_hdr(p):
     return a
 
 
+NIGHT_SKIES = ('kloppenheim_02', 'kloppenheim_07', 'qwantani_night', 'qwantani_moon', 'moonlit_golf', 'satara_night', 'dikhololo_night', 'rogland_clear_night', 'rogland_moonlit', 'moonless_golf')
+
+
 def sky_of(cfg, root):
     """-> (light image, background image, sun) in the baker's equirect convention."""
     s = cfg.get('sky')
@@ -250,6 +253,45 @@ def fix_invalid(P, N, o, bad):
 def rolloff(E, knee=6.0):
     l = E @ LUMW; over = np.maximum(l - knee, 0)
     return (E * np.where(l > knee, (knee + over / (1 + over / (knee * 2.5))) / np.maximum(l, 1e-6), 1.0)[..., None]).astype(np.float32)
+
+def pano_dirs(w, h):
+    u = (np.arange(w) + 0.5) / w; v = (np.arange(h) + 0.5) / h; ph, th = np.meshgrid((u - 0.5) * 2 * np.pi, v * np.pi)
+    return np.stack([np.sin(th) * np.cos(ph), np.cos(th), np.sin(th) * np.sin(ph)], -1).astype(np.float32)
+
+
+def clean_pano(img):
+    """Denoise a reflection panorama, wrapping across its seam."""
+    med = ndimage.median_filter(img @ LUMW, size=5, mode='wrap'); l = img @ LUMW
+    img = (img * np.minimum(1, (med * 12 + 0.5) / np.maximum(l, 1e-6))[..., None]).astype(np.float32)  # lone fireflies
+    k = 32; wide = np.concatenate([img[:, -k:], img, img[:, :k]], 1)
+    try: return np.maximum(baker.denoise(wide)[:, k:-k], 0)
+    except Exception as e: log('denoise skipped', e); return img
+
+
+def room_box(B, pos):
+    """Extent of the room around a point, or None in the open."""
+    pos = np.asarray(pos, float); g = np.linspace(-1, 1, 7); a, b = np.meshgrid(g, g); a, b = a.ravel(), b.ravel(); ext = []
+    for ax in range(3):
+        for sg in (-1, 1):
+            u, v = (ax + 1) % 3, (ax + 2) % 3
+            O = np.tile(pos, (len(a), 1)); O[:, u] += a * (0.8 if u == 1 else 1.5); O[:, v] += b * (0.8 if v == 1 else 1.5)
+            D = np.zeros((len(a), 3)); D[:, ax] = sg; D[:, u] = a * 0.25; D[:, v] = b * 0.25; D = norm(D)
+            hit = B.cast(O, D, 80)
+            ok = (hit[:, 1] >= 0) & (np.abs(hit[:, 2 + ax]) > 0.7)
+            if ok.mean() < 0.45: return None
+            ext.append(float(np.percentile(hit[ok, 0] * np.abs(D[ok, ax]), 70)))
+    return r3([pos[0] - ext[0], pos[1] - ext[2], pos[2] - ext[4], pos[0] + ext[1], pos[1] + ext[3], pos[2] + ext[5]], 2)
+
+
+def free_spot(B, pos):
+    """Nudge a reflection probe out of nearby geometry."""
+    pos = np.asarray(pos, float); D = pano_dirs(16, 8).reshape(-1, 3); best, bs = pos, -1
+    for o in ([0, 0, 0], [0.7, 0, 0], [-0.7, 0, 0], [0, 0, 0.7], [0, 0, -0.7], [0, 0.5, 0], [1.4, 0, 1.4], [-1.4, 0, -1.4], [1.4, 0, -1.4], [-1.4, 0, 1.4]):
+        p = pos + o; t = B.cast(np.tile(p, (len(D), 1)), D, 50)[:, 0]; s = float(np.percentile(t, 10))
+        if s > 0.8 and not any(o): return pos
+        if s > bs * 1.2: best, bs = p, s
+    return best
+
 
 def tonemap(x):
     x = x * 0.8; return lin2srgb(np.clip(x * (2.51 * x + 0.03) / (x * (2.43 * x + 0.59) + 0.14), 0, 1))
@@ -463,12 +505,18 @@ def build(id, src, fast=False, preview=False, dest=None):
     meta['reflections'] = []
     for i, rp in enumerate(refl):
         pos = rp['pos'] if isinstance(rp, dict) else rp
-        pano = B.pano(pos, 512, 256, 8 if fast else 24) * X; save_img(enc_hdr(pano), f'{tmp}/refl{i}.webp', 90)
-        meta['reflections'].append({'file': f'refl{i}.webp', 'pos': r3(pos), **({'box': rp['box']} if isinstance(rp, dict) and 'box' in rp else {})})
+        box = rp.get('box') if isinstance(rp, dict) else None
+        if not cfg.get('reflections'): pos = free_spot(B, pos)
+        if box is None and not wrap and bc.get('autoBox', True): box = room_box(B, pos)
+        pano = clean_pano(B.pano(pos, 512, 256, 12 if fast else 32) * X); save_img(enc_hdr(pano), f'{tmp}/refl{i}.webp', 90)
+        meta['reflections'].append({'file': f'refl{i}.webp', 'pos': r3(pos), **({'box': box} if box else {'open': 1})})
     if skybg is not None and cfg['sky'].get('show', True):
         w = cfg['sky'].get('width', 2048); bg = cv2.resize(skybg, (w, w // 2), interpolation=cv2.INTER_AREA) * X * cfg['sky'].get('showGain', 1.0)
         save_img(enc_hdr(bg), f'{tmp}/sky.webp', 92); meta['sky'] = 'sky.webp'
-        if 'showGain' in cfg['sky']: meta['skyGain'] = cfg['sky']['showGain']  # chosen by hand: the renderer leaves it alone
+        if cfg['sky'].get('showGain', 1.0) != 1.0: meta['skyGain'] = cfg['sky']['showGain']  # chosen by hand: the renderer leaves it alone
+        src_ = str(cfg['sky'].get('hdri') or cfg['sky'].get('name') or '')
+        if not src_ and os.path.exists(f'{src}/CREDITS.md'): src_ = ' '.join(w for w in NIGHT_SKIES if w in open(f'{src}/CREDITS.md').read())  # the kit names its sky there
+        if cfg['sky'].get('night', any(w in src_ for w in ('night', 'moonlit', 'kloppenheim_02', 'kloppenheim_07', 'dikhololo'))): meta['night'] = 1
     elif skyl is not None and skyl.ndim == 1: meta['skyColor'] = r3(skyl * X)
     if sun: meta['sun'] = {'dir': r3(sun['dir'], 4), 'color': r3(np.array(sun['color']) * X)}
     for d in D:

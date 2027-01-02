@@ -3,6 +3,13 @@ import * as THREE from './three.js';
 import { If, Loop, float, int, vec3, uniform, texture3D, pmremTexture, normalView, normalWorld, positionViewDirection, cameraWorldMatrix, roughness, luminance, max, mix, dot, isolate, smoothstep } from '../vendor/three.tsl.js';
 import { lumJS, clamp, sstep, rgb, pack } from './common.js';
 
+// Rolls off the brightness of one L1 record in place, keeping its direction and hue.
+export function tameSH(d, o, knee = 5) {
+  const l = lumJS(d[o], d[o + 1], d[o + 2]); if (l <= knee) return;
+  const over = l - knee, k = (knee + over / (1 + over / (knee * 1.5))) / l;
+  for (let i = 0; i < 12; i++) d[o + i] *= k;
+}
+
 // L1 spherical harmonics: irradiance(n) = c0 + cx n.x + cy n.y + cz n.z
 export class Probes {
   constructor(meta, buf) {
@@ -10,13 +17,15 @@ export class Probes {
     const h = new Uint16Array(buf), n = h.length / 13; this.n = n;
     this.data = new Float32Array(h.length);
     for (let i = 0; i < h.length; i++) { const v = THREE.DataUtils.fromHalfFloat(h[i]); this.data[i] = Number.isFinite(v) ? v : 0; }
+    // the same ceiling the bake puts on lightmaps, for probes that sit right beside a lamp
+    for (let i = 0; i < n; i++) tameSH(this.data, i * 13);
     this.offset = 0; this.wrap = 0; // set.scroll: world z = probe z + offset
     this.size = this.max.clone().sub(this.min); this.cell = this.size.clone().divide(new THREE.Vector3(...this.dims));
     // four stacked slabs in one 3D texture: c0+sun, cx, cy, cz
     const [X, Y, Z] = this.dims, out = new Uint16Array(n * 16);
     for (let i = 0; i < n; i++) for (let s = 0; s < 4; s++) {
       const o = (s * n + i) * 4;
-      out[o] = h[i * 13 + s * 3]; out[o + 1] = h[i * 13 + s * 3 + 1]; out[o + 2] = h[i * 13 + s * 3 + 2]; out[o + 3] = s ? 0 : h[i * 13 + 12];
+      for (let c = 0; c < 3; c++) out[o + c] = THREE.DataUtils.toHalfFloat(this.data[i * 13 + s * 3 + c]); out[o + 3] = s ? 0 : THREE.DataUtils.toHalfFloat(this.data[i * 13 + 12]);
     }
     this.tex = new THREE.Data3DTexture(out, X, Y, Z * 4); this.tex.format = THREE.RGBAFormat; this.tex.type = THREE.HalfFloatType;
     this.tex.minFilter = this.tex.magFilter = THREE.LinearFilter; this.tex.unpackAlignment = 1; this.tex.needsUpdate = true;
@@ -81,7 +90,7 @@ export const shIrradiance = (s, n = normalWorld) => max(s.c0.add(s.cx.mul(n.x)).
 export function objectLight() {
   const u = { c0: uniform(new THREE.Vector3(0.5, 0.5, 0.5)), cx: uniform(new THREE.Vector3()), cy: uniform(new THREE.Vector3()), cz: uniform(new THREE.Vector3()), sun: uniform(1),
     keyDir: uniform(new THREE.Vector3(0, 1, 0)), key: uniform(new THREE.Vector3()), rim: uniform(new THREE.Vector3()), rimDir: uniform(new THREE.Vector3(0, 0.5, -1)),
-    fillDir: uniform(new THREE.Vector3(0, 0, 1)), fill: uniform(new THREE.Vector3()), misc: uniform(new THREE.Vector4(0, 1, 1, 0)) };
+    fillDir: uniform(new THREE.Vector3(0, 0, 1)), fill: uniform(new THREE.Vector3()), misc: uniform(new THREE.Vector4(0, 1, 0, 0)) };
   u.set = s => { const a = s.sh; u.c0.value.set(a[0], a[1], a[2]); u.cx.value.set(a[3], a[4], a[5]); u.cy.value.set(a[6], a[7], a[8]); u.cz.value.set(a[9], a[10], a[11]); u.sun.value = s.sun; };
   return u;
 }

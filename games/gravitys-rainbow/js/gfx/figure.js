@@ -59,7 +59,11 @@ const sig = v => (v && v.isNode ? 'n' + v.id : v === undefined ? '' : JSON.strin
 // ------------------------------------------------------------------ the field
 // Light arriving at a point, either the solved light of one figure or the probe volume itself.
 function source(W, volume) {
-  if (!volume) return { sh: O, key: O.key, keyDir: O.keyDir, sun: O.sun, probe: () => O.misc.x.add(0.5).toInt(), reflK: O.misc.y, P: positionWorld };
+  if (!volume) {
+    // misc: reflection probe, its gain, height of the feet, how much dimmer the feet are
+    const g = W.q.level > 0 ? O.misc.w.mul(positionWorld.y.sub(O.misc.z).smoothstep(0.0, 1.3).oneMinus()).oneMinus() : float(1);
+    return { sh: O, key: O.key.mul(g), fill: O.fill.mul(g), g, keyDir: O.keyDir, sun: O.sun, probe: () => O.misc.x.add(0.5).toInt(), reflK: O.misc.y, P: positionWorld };
+  }
   const G = W.G, P = positionWorld;
   const at = P.add(normalWorldGeometry.mul(0.3)).add(vec3(0, 0.3, 0));
   const n = W.probes.nodes(at), gain = W.bake.mul(W.figGain);
@@ -105,7 +109,7 @@ export function createField(W) {
       irradiance: (N = normalWorld, whole = true) => {
         const s = S(); let e = shIrradiance(s.sh, N);
         if (whole && !volume) e = e.add(O.key.mul(dot(N, O.keyDir).max(0))).add(O.fill.mul(dot(N, O.fillDir).max(0)));
-        return e;
+        return volume ? e : e.mul(s.g);
       },
       sunVisibility: (P = positionWorld, N = normalWorldGeometry, back = false) => guard(() => sunVis(W, S(), P, N, back), float(1)),
       reflection: (R, rough = 0.3, P = positionWorld, N = normalWorld) => guard(() => radiance(W, S(), P, R, float(rough), N), vec3(0)),
@@ -113,8 +117,9 @@ export function createField(W) {
       each: (fn, { P = positionWorld, N = normalWorldGeometry, back = false, fill = true } = {}) => {
         if (W.hasSun) { const v = guard(() => sunVis(W, S(), P, N, back), float(1)).toVar(); fn({ L: G.sunDir, color: G.sunCol.mul(v), unshadowed: G.sunCol, shadow: v, kind: 'sun', soft: 0 }); }
         if (!volume) {
-          fn({ L: O.keyDir, color: O.key, unshadowed: O.key, shadow: float(1), kind: 'key', soft: 0.3 });
-          if (fill) fn({ L: O.fillDir, color: O.fill, unshadowed: O.fill, shadow: float(1), kind: 'fill', soft: 0.5 });
+          const s = S();
+          fn({ L: O.keyDir, color: s.key, unshadowed: s.key, shadow: float(1), kind: 'key', soft: 0.3 });
+          if (fill) fn({ L: O.fillDir, color: s.fill, unshadowed: s.fill, shadow: float(1), kind: 'fill', soft: 0.5 });
         }
         G.lights.each(P, ({ L, col }) => fn({ L, color: col, unshadowed: col, shadow: float(1), kind: 'light', soft: 0.1 }), true, W.keys);
       },
@@ -217,7 +222,8 @@ class FigureLight extends THREE.LightingNode {
     if (!st) return;
     const { S, o, rec } = st, N = normalWorld, P = positionWorld, rl = ctx.reflectedLight, phys = st.phys, hi = W.q.level > 0;
     const M = st.M;
-    const irr = (M.irr ? M.irr(S, N) : shIrradiance(S.sh, N)).toVar();
+    let e0 = M.irr ? M.irr(S, N) : shIrradiance(S.sh, N); if (S.g) e0 = e0.mul(S.g);
+    const irr = e0.toVar();
     const rad = (R, r) => { let c = radiance(W, S, P, R, r, N).mul(materialEnvIntensity); if (M.refl !== undefined) c = c.mul(M.refl); return c; };
 
     if (o.indirect) {
@@ -228,13 +234,13 @@ class FigureLight extends THREE.LightingNode {
     } else this.ambient(builder, st, irr, rad);
 
     if (S.key) {
-      if (hi) { st.direct(O.keyDir, O.key, 'key', 0.28); st.direct(O.fillDir, O.fill, 'fill', 0.45); }
+      if (hi) { st.direct(O.keyDir, S.key.toVar(), 'key', 0.28); st.direct(O.fillDir, S.fill.toVar(), 'fill', 0.45); }
       else ctx.irradiance.addAssign(O.key.mul(dot(N, O.keyDir).max(0)).add(O.fill.mul(dot(N, O.fillDir).max(0))));
       const rk = num(o.rim, o.kind === 'eye' ? 0 : 1);
       if (hi && rk > 0) {
         // a gentle rim that lifts the silhouette off the background
-        const nv = dot(normalView, positionViewDirection).saturate(), edge = nv.oneMinus().pow(3).mul(dot(N, O.rimDir).mul(0.6).add(0.4).saturate());
-        rl.indirectDiffuse.addAssign(O.rim.mul(edge).mul(diffuseColor.rgb.mul(0.8).add(0.05)).mul(INV_PI * rk).mul(ctx.ambientOcclusion));
+        const nv = dot(normalView, positionViewDirection).saturate(), edge = nv.oneMinus().pow(3.5).mul(dot(N, O.rimDir).mul(0.8).add(0.25).saturate());
+        rl.indirectDiffuse.addAssign(O.rim.mul(edge).mul(diffuseColor.rgb.mul(1.1).add(0.025)).mul(INV_PI * rk).mul(ctx.ambientOcclusion));
       }
     }
     if (M.after && hi) M.after(rad, rl, irr);
@@ -294,7 +300,7 @@ function wrapModel(W, rec, model, builder) {
   };
   model.start = b => {
     rl = b.context.reflectedLight;
-    st.S = source(W, rec.volume);
+    st.S = source(W, rec.volume); if (st.S.g) st.S.g = st.S.g.toVar();
     const s = { hi: W.q.level >= 2 };
     if (W.q.level > 0 && phys && !o.direct) st.M = o.kind === 'skin' ? skinModel(o, s) : o.kind === 'hair' ? hairModel(o, s, b) : o.kind === 'eye' ? eyeModel(o, s, model) : o.kind === 'cloth' ? clothModel(o, s, model) : {};
     return start(b);
@@ -560,39 +566,45 @@ export class Figure {
       for (const l of W.lamps) { const e = lightAt(l, this.p, _la); if (e > best && _la.dir.x * dx + _la.dir.y * dy + _la.dir.z * dz > 0.6) { best = e; bl = _kd.copy(_la.dir); } }
       if (bl) { dx = dx * 0.4 + bl.x * 0.6; dy = dy * 0.4 + bl.y * 0.6; dz = dz * 0.4 + bl.z * 0.6; const n = Math.hypot(dx, dy, dz) || 1; dx /= n; dy /= n; dz /= n; }
       const share = W.q.level > 0 ? 0.85 : 0;
+      // one ratio for all channels, so that neither part shifts in hue
+      const al = [0, 1, 2].map(i => Math.max(0, sh[3 + i] * dx + sh[6 + i] * dy + sh[9 + i] * dz));
+      let r = share; for (let i = 0; i < 3; i++) if (al[i] > 1e-6) r = Math.min(r, Math.max(sh[i], 0) * 3.4 / (al[i] * 2));
       for (let i = 0; i < 3; i++) {
-        const along = Math.max(0, sh[3 + i] * dx + sh[6 + i] * dy + sh[9 + i] * dz), e = Math.min(along * 2, sh[i] * 3.6) * share;
+        const e = al[i] * 2 * r;
         key[i] = e; sh[i] -= e * 0.25; sh[3 + i] -= e * 0.5 * dx; sh[6 + i] -= e * 0.5 * dy; sh[9 + i] -= e * 0.5 * dz;
       }
     } else { dx = 0; dy = 1; dz = 0; }
     // what is left must not swing below zero on the far side
-    for (let i = 0; i < 3; i++) { const l = Math.hypot(sh[3 + i], sh[6 + i], sh[9 + i]), lim = Math.max(sh[i], 0) * 0.8; if (l > lim && l > 0) { const s = lim / l; sh[3 + i] *= s; sh[6 + i] *= s; sh[9 + i] *= s; } }
+    { let s = 1; for (let i = 0; i < 3; i++) { const l = Math.hypot(sh[3 + i], sh[6 + i], sh[9 + i]), lim = Math.max(sh[i], 0) * 0.8; if (l > lim && l > 0) s = Math.min(s, lim / l); } for (let i = 3; i < 12; i++) sh[i] *= s; }
     // keep within a readable range
     const sunE = W.hasSun ? W.sunLum * c[12] * 0.25 : 0;
     let lv = a0, k = 1;
     const lo = look.floor, hi = look.ceil;
-    if (lv > hi) k = (hi + (lv - hi) * 0.3) / lv;
+    if (lv > hi) { const o = lv - hi; k = (hi + o / (1 + o / (hi * 0.8))) / lv; }
     const lift = Math.max(0, lo - (lv * k + sunE * 0.5));
     // ease strong colour casts a little
     const grey = this.person ? look.grey : look.grey * 0.5;
-    for (let b = 0; b < 12; b += 3) { const m = (sh[b] + sh[b + 1] + sh[b + 2]) / 3; for (let i = 0; i < 3; i++) sh[b + i] = (sh[b + i] + (m - sh[b + i]) * grey) * k; }
-    { const m = (key[0] + key[1] + key[2]) / 3; key = key.map(v => (v + (m - v) * grey) * k); }
-    const hue = [0, 1, 2].map(i => { const m = (c[0] + c[1] + c[2]) / 3; return m > 1e-4 ? 0.6 + 0.4 * clamp(c[i] / m, 0, 2) : 1; });
+    for (let b = 0; b < 12; b += 3) { const m = lumJS(sh[b], sh[b + 1], sh[b + 2]); for (let i = 0; i < 3; i++) sh[b + i] = (sh[b + i] + (m - sh[b + i]) * grey) * k; }
+    { const m = lumJS(...key); key = key.map(v => (v + (m - v) * grey) * k); }
+    const hue = [0, 1, 2].map(i => { const m = lumJS(c[0], c[1], c[2]); return m > 1e-4 ? 0.6 + 0.4 * clamp(c[i] / m, 0, 2) : 1; });
     for (let i = 0; i < 3; i++) { sh[i] += hue[i] * lift * 0.6; sh[6 + i] += hue[i] * lift * 0.25; }
     lv = lv * k + lift; this.level = lv + sunE;
 
     // soft fill from beside the camera, only as much as the side facing it lacks
     const cam = _t.setFromMatrixPosition(G.camera.matrixWorld).sub(this.p); const cd = cam.length() || 1; cam.divideScalar(cd);
-    let fx = cam.x + cam.z * 0.6, fy = cam.y + 0.35, fz = cam.z - cam.x * 0.6; const fn = Math.hypot(fx, fy, fz) || 1; fx /= fn; fy /= fn; fz /= fn;
+    // on the side the key comes from, so that the two do not cancel each other's modelling
+    const sgn = (dx * cam.z - dz * cam.x) >= 0 ? 1 : -1;
+    this.side = this.side === undefined ? sgn : this.side + (sgn - this.side) * 0.05;
+    let fx = cam.x + cam.z * 0.7 * this.side, fy = cam.y + 0.4, fz = cam.z - cam.x * 0.7 * this.side; const fn = Math.hypot(fx, fy, fz) || 1; fx /= fn; fy /= fn; fz /= fn;
     const facing = Math.max(0, lumJS(sh[0], sh[1], sh[2]) + lumJS(sh[3], sh[4], sh[5]) * cam.x + lumJS(sh[6], sh[7], sh[8]) * cam.y + lumJS(sh[9], sh[10], sh[11]) * cam.z)
       + lumJS(...key) * Math.max(0, dx * cam.x + dy * cam.y + dz * cam.z) + (W.hasSun ? W.sunLum * c[12] * Math.max(0, G.sunDir.value.dot(cam)) : 0);
-    const want = this.person ? Math.max(0, Math.max(lo * 1.5, lv * 1.1) - facing) * look.fill * (this.o.fill ?? 1) : 0;
-    L.fillDir.value.set(fx, fy, fz); L.fill.value.set(hue[0] * want * 1.8, hue[1] * want * 1.8, hue[2] * want * 1.8);
+    const want = this.person ? Math.max(0, Math.max(lo * 1.6, Math.min(lv, 1.1 - 0.5 * (W.night || 0)) * 0.95) - facing) * look.fill * (this.o.fill ?? 1) : 0;
+    L.fillDir.value.set(fx, fy, fz); L.fill.value.set(hue[0] * want * 1.7, hue[1] * want * 1.7, hue[2] * want * 1.7);
 
     // rim from behind and above, in the colour of the light around
     let rx = -cam.x + dx * 0.8, ry = 0.55 + Math.max(dy, 0) * 0.5, rz = -cam.z + dz * 0.8; const rn = Math.hypot(rx, ry, rz) || 1;
     L.rimDir.value.set(rx / rn, ry / rn, rz / rn);
-    const rk = (this.o.rim ?? 1) * look.rim * (this.person ? 1 : 0.4) * (0.35 + Math.min(lv, 2) * 1.4);
+    const rk = (this.o.rim ?? 1) * look.rim * (this.person ? 1 : 0.4) * (0.3 + Math.min(lv, 1.5) * 1.1);
     const kl = Math.max(lumJS(...key), 1e-4);
     L.rim.value.set(...[0, 1, 2].map(i => (hue[i] * 0.6 + (kl > 0.01 ? clamp(key[i] / kl, 0, 2.5) : 1) * 0.4) * rk));
 
@@ -603,8 +615,17 @@ export class Figure {
     if (W.shadow && !W.shadow.whole) L.sun.value = c[12] + (sstep(0, 0.15, c[12]) - c[12]) * (1 - sstep(W.shadow.splits.at(-1) * 0.7, W.shadow.splits.at(-1), cd));
     if (W.refl) {
       const lp = W.localJS ? W.localJS(this.p, _l2) : this.p, i = W.refl.pick(lp), s = W.refl.list[i].sh[0];
-      L.misc.value.set(i, clamp((a0 * k + lift + sunE + 0.02) / (s + 0.02), 0.15, 2), 1, 0);
+      L.misc.value.x = i; L.misc.value.y = clamp((a0 * k + lift + sunE + 0.02) / (s + 0.02), 0.15, 1.6);
     }
+    // legs stand in dimmer, more enclosed light than the head
+    let grad = 0;
+    if (this.person && W.q.level > 0) {
+      const pr = W.probes; pr.sample(_t.set(this.p.x, this.foot + 0.3, this.p.z), _s);
+      const low = lumJS(_s.sh[0], _s.sh[1], _s.sh[2]) * gain;
+      grad = clamp(1 - low / a0, 0.15, 0.5);
+    }
+    this.grad = this.grad === undefined ? grad : this.grad + (grad - this.grad) * 0.1;
+    L.misc.value.z = this.foot; L.misc.value.w = this.grad;
   }
 }
 const TAPS = [[0, 0, 0, 2], [0, 0.5, 0, 1.5], [0, -0.5, 0, 0.7], [0.35, 0, 0, 0.6], [-0.35, 0, 0, 0.6], [0, 0, 0.35, 0.6], [0, 0, -0.35, 0.6]];
@@ -613,5 +634,5 @@ const _d = new THREE.Vector3();
 
 // Light for meshes that share a patched material without being attached themselves.
 export function idleLight(W, mean, sun) {
-  const L = objectLight(); L.c0.value.set(...mean); L.sun.value = sun; L.misc.value.set(0, 1, 1, 0); IDLE = L; return L;
+  const L = objectLight(); L.c0.value.set(...mean); L.sun.value = sun; L.misc.value.set(0, 1, 0, 0); IDLE = L; return L;
 }

@@ -39,14 +39,15 @@ test('colour helpers', () => {
 });
 
 test('probes interpolate, clamp and wrap', () => {
-  const p = volume([4, 2, 4], (x, y, z) => rec(x + 10 * z, z % 2));
+  const p = volume([4, 2, 4], (x, y, z) => rec(x * 0.5 + z, z % 2));
   assert.ok(Math.abs(p.sample({ x: 0.5, y: 0.5, z: 0.5 }).sh[0]) < 1e-3);
-  assert.ok(Math.abs(p.sample({ x: 1, y: 0.5, z: 0.5 }).sh[0] - 0.5) < 1e-3);
-  assert.ok(Math.abs(p.sample({ x: 99, y: 0.5, z: -9 }).sh[0] - 3) < 1e-3);
+  assert.ok(Math.abs(p.sample({ x: 1, y: 0.5, z: 0.5 }).sh[0] - 0.25) < 1e-3);
+  assert.ok(Math.abs(p.sample({ x: 99, y: 0.5, z: -9 }).sh[0] - 1.5) < 1e-3);
   assert.ok(p.stats.median > 0 && Math.abs(p.stats.sun - 0.5) < 1e-6);
+  assert.ok(volume([2, 2, 2], () => rec(500)).sample({ x: 1, y: 1, z: 1 }).sh[0] < 13, 'hot probes are rolled off');
   p.enableWrap(4, { value: 0 }); p.offset = 1;
-  assert.ok(Math.abs(p.sample({ x: 0.5, y: 0.5, z: 2.5 }).sh[0] - 10) < 1e-3);
-  assert.ok(Math.abs(p.sample({ x: 0.5, y: 0.5, z: 1 }).sh[0] - 15) < 1e-3, 'blends across the seam');
+  assert.ok(Math.abs(p.sample({ x: 0.5, y: 0.5, z: 2.5 }).sh[0] - 1) < 1e-3);
+  assert.ok(Math.abs(p.sample({ x: 0.5, y: 0.5, z: 1 }).sh[0] - 1.5) < 1e-3, 'blends across the seam');
 });
 
 test('light pool keeps the important lights and puts full lights first', () => {
@@ -95,7 +96,7 @@ test('figures stay readable in darkness and glare', async () => {
   const dark = make(0), bright = make(50);
   assert.ok(dark.person);
   assert.ok(dark.L.c0.value.x > 0.1 && dark.L.fill.value.x > 0);
-  assert.ok(bright.L.c0.value.x < 20);
+  assert.ok(bright.L.c0.value.x < 5);
   assert.ok(dark.obj.material._gr);
   const { releaseFigures } = await G('figure.js'); releaseFigures(dark.W);
   assert.ok(!dark.obj.material._gr && !Object.hasOwn(dark.obj.material, 'setupLightingModel'));

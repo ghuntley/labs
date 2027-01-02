@@ -31,7 +31,7 @@ export default async function (H) {
   const figure = (x, z, yaw) => {
     const g = new T.Group(), add = (geo, m, px, py, pz, s) => { const o = new T.Mesh(geo, m); o.position.set(px, py, pz); if (s) o.scale.set(...s); g.add(o); return o; };
     const skin = new T.MeshSSSNodeMaterial({ color: 0xc89878, roughness: 0.45 }); skin.thicknessColorNode = T.TSL.vec3(0.9, 0.3, 0.2); skin.thicknessScaleNode = T.TSL.float(2);
-    const coat = new T.MeshPhysicalNodeMaterial({ color: 0x4a4a3c, roughness: 0.85, sheen: 1, sheenRoughness: 0.5, sheenColor: new T.Color(0.5, 0.5, 0.45) });
+    const coat = new T.MeshPhysicalNodeMaterial({ color: 0x4a4a3c, roughness: 0.85, sheen: 1, sheenRoughness: 0.5, sheenColor: new T.Color(0.22, 0.22, 0.18) });
     const legs = new T.MeshStandardMaterial({ color: 0x2c2a28, roughness: 0.8 });
     const hair = new T.MeshPhysicalNodeMaterial({ color: 0x3a2616, roughness: 0.4, anisotropy: 0.8 });
     const eye = new T.MeshPhysicalNodeMaterial({ color: 0x201810, roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.03 });
