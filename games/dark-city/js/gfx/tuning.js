@@ -53,6 +53,18 @@ export const TUNE = {
   grainHz: 24,
   shakeMaxFrac: 0.012,       // only used by post.shake
   shakeMaxRad: 0.012,
+  // temporal antialiasing
+  taaFrames: 12,             // frames gathered while the picture is still
+  taaFramesMoving: 4,        // and under fast motion
+  taaClip: 1.25,             // width of the accepted colour range, in deviations
+  taaReactive: 1.0,          // how readily effects shed their history
+  taaSharpen: 0.6,           // 0..1 contrast-adaptive sharpening
+  taaLodBias: -0.3,          // textures are sampled a little finer to make up for it
+  taaSettle: 6,              // frames gathered for a still
+  taaJumpM: 6, taaJumpCos: 0.8, // a camera that moves further in one frame has cut
+  velocityDraws: 300, velocityInstances: 4096, velocityJumpM: 2.5,
+  motionBlurShutter: 0.3,    // share of a sixtieth of a second
+  motionBlurMaxPx: 24,       // at 1080p
   // switches, for comparing with and without
   on: { pom: true, reliefShadow: true, ao: true, contact: true, gi: true, vol: true, bloom: true, dof: true, reflect: true, grain: true, adapt: true, rim: true, bounce: true, weather: true, shadows: true, rig: true, taa: true, blur: true, trim: true, grade: true },
 };
@@ -85,5 +97,7 @@ const ATLAS = [null,
   { w: 4096, h: 4096, face: 1024, big: [7, 1024], small: [8, 512], omni: [4, 512], budget: 16, taps: 12, cache: true },
 ];
 TIERS.forEach((t, i) => { t.atlas = ATLAS[i]; });
+// Temporal antialiasing on desktops: internal scale and taps of motion blur.
+[null, null, { scale: 1, blur: 6 }, { scale: 1, blur: 10 }, { scale: 1, blur: 14 }].forEach((c, i) => { TIERS[i].taa = c; });
 // Phones and tablets at `medium` keep to what they drew before.
 TIERS[2].atlasHandheld = { w: 2048, h: 1024, face: 512, big: [1, 512], omni: [1, 256], budget: 4, taps: 4, cache: true };

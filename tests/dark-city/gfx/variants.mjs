@@ -1,8 +1,8 @@
 // Renders each benchmark shot once per variant, loading the scene once.
 //   node tests/dark-city/gfx/variants.mjs out --v 'name=js over R, A, g' --v 'other=...' [--only re] [--tag t] [--list f]
-//        [--q medium] [--size 640x360] [--args x=1] [--settle n] [--part i/n] [--scenes] [--keep]
+//        [--q medium] [--size 640x360] [--args x=1] [--settle n] [--part i/n] [--scenes] [--keep] [--live n]
 // Writes out/<name>/<id>.jpg and log.jsonl in the form measure.py and bench/sheet.py read.
-// --scenes visits every scene of the story instead of the benchmark shots.
+// --scenes visits every scene of the story instead of the benchmark shots. --live n plays n frames instead of settling.
 import fs from 'node:fs';
 import { launch, serve, open } from '../tools/browser.mjs';
 
@@ -35,7 +35,7 @@ for (const s of list) {
   if (n++ && n % 30 === 0) await fresh();
   const t0 = Date.now(); logs = [];
   try {
-    const r = await page.evaluate(async ([s, V, settle]) => {
+    const r = await page.evaluate(async ([s, V, settle, live]) => {
       const A = window.__TRAILER__, R = A.R;
       const { locate, trigger, drive, LIMIT } = await import('/tests/dark-city/bench/seek.mjs');
       const { botInput } = await import('/games/dark-city/js/core/game.js');
@@ -58,13 +58,13 @@ for (const s of list) {
       for (const [name, code] of V) {
         const note = code ? await run(code) : undefined;
         await R.ready?.();
-        A.settle(settle || undefined);
+        if (live) { for (let i = 0; i < live; i++) A.step(dt); } else A.settle(settle || undefined);
         const st = R.stats(), P = R.post; let meter = 1, con = 1;
         if (P && P.u.uMeter.value > 0) { const b = new Uint16Array(4); R.renderer.readRenderTargetPixels(P.meterRT[P.meterI], 0, 0, 1, 1, b); meter = R.THREE.DataUtils.fromHalfFloat(b[0]); con = R.THREE.DataUtils.fromHalfFloat(b[1]); }
         res.push({ name, d: A.frame('image/jpeg', 0.88), row: { set: g.setId, scene: `${g.chapter?.id}/${g.scene.id}`, beat: g.bi, kind: g.task?.b.k, mode: A.stage.rig.mode, look: st.look, calls: st.calls, tris: st.tris, meter: +meter.toFixed(3), con: +con.toFixed(2), exp: P ? +P.u.uExp.value.toFixed(3) : 0, rig: st.rig, note } });
       }
       return res;
-    }, [s, O.v, +(O.settle || 0)]);
+    }, [s, O.v, +(O.settle || 0), +(O.live || 0)]);
     for (const { name, d, row } of r) {
       fs.writeFileSync(`${out}/${name}/${s.id}.jpg`, Buffer.from(d.split(',')[1], 'base64'));
       fs.appendFileSync(`${out}/${name}/log.jsonl`, JSON.stringify({ id: s.id, ms: Date.now() - t0, ...row, logs: [...new Set(logs)].slice(0, 5) }) + '\n');
