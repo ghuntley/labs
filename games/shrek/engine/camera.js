@@ -1,6 +1,7 @@
 // The camera lives in the simulation so scripted shots behave the same in tests.
 import { TUNE } from './tune.js';
 import { Stroll } from './stroll.js';
+import { Ring } from './ring.js';
 import { viewFov } from './layout.js';
 import { clamp, mix, mix3, follow, follow3, followAngle, dist, flat, sub, unit, along, offset, heading, ease, spline, EASE, angle, toSegment } from './math.js';
 
@@ -11,7 +12,7 @@ const FRAMING = { extreme: [2.4, 0, 28, 0.2], close: [4.3, 0.28, 30, 0.35], medi
 export const tallLift = g => (g.cine ? 0 : TUNE.tallLift * clamp((1.1 - (g.aspect || 1.78)) / 0.5));
 
 export class Camera {
-  constructor(g) { this.g = g; this.pos = [0, 2, -6]; this.look = [0, 1.5, 0]; this.fov = TUNE.camFovDeg; this.roll = 0; this.focus = 6; this.blur = 0; this.yaw = 0; this.pitch = -0.18; this.cuts = 0; this.takes = 0; this.stroll = new Stroll(this); this.reset(); }
+  constructor(g) { this.g = g; this.pos = [0, 2, -6]; this.look = [0, 1.5, 0]; this.fov = TUNE.camFovDeg; this.roll = 0; this.focus = 6; this.blur = 0; this.yaw = 0; this.pitch = -0.18; this.cuts = 0; this.takes = 0; this.stroll = new Stroll(this); this.ring = new Ring(this); this.reset(); }
   // The heading that pushing forward means.
   get steerYaw() { return this.mode === 'follow' ? this.stroll.steerYaw() : this.yaw; }
   // Keep another character in view during play, as when fleeing something huge. { side, dist } Returns the camera; watch(null) ends it.
@@ -20,7 +21,7 @@ export class Camera {
     if (this.mode === 'follow') this.follow(opts); else { this.opts = opts; if (this.back) this.back.opts = { ...this.back.opts, ...opts, blend: this.back.opts.blend }; }
     return this;
   }
-  reset() { Object.assign(this, { mode: 'follow', opts: {}, target: null, shotNow: null, blendNow: null, driver: null, pivot: null, trauma: 0, sway: 0, shake: [0, 0, 0], idle: 0, group: null, cur: undefined, back: null, brawling: 0, pal: null, palT: 0, lean: 0, tilt: 0, watchSd: 1, watchT: 0 }); this.stroll.reset(); }
+  reset() { Object.assign(this, { mode: 'follow', opts: {}, target: null, shotNow: null, blendNow: null, driver: null, pivot: null, trauma: 0, sway: 0, shake: [0, 0, 0], idle: 0, group: null, cur: undefined, back: null, brawling: 0, pal: null, palT: 0, lean: 0, tilt: 0, watchSd: 1, watchT: 0 }); this.stroll.reset(); this.ring.reset(); }
   get forward() { return unit(sub(this.look, this.pos)); }
   snap() { return { pos: [...this.pos], look: [...this.look], fov: this.fov, roll: this.roll }; }
   cut(sec = 0) { if (sec > 0) this.blendNow = { from: this.snap(), t: 0, dur: sec }; else { this.blendNow = null; this.cuts++; } }
@@ -370,15 +371,10 @@ export class Camera {
         if (o.fixedYaw !== undefined) this.yaw = followAngle(this.yaw, o.fixedYaw, 4, rdt);
         else if (!W && this.idle > TUNE.camAutoTurnDelaySec && a.speed > 1 && inp.y > 0.3 && o.autoTurn !== false) this.yaw = followAngle(this.yaw, a.yaw, TUNE.camAutoTurnRate * 0.6, rdt);
         let want = [a.pos[0], a.pos[1] + (o.height ?? h * TUNE.camHeightFrac), a.pos[2]], far = o.dist ?? TUNE.camDistM * Math.pow(k, 0.8) * (a.info.build === 'ogre' ? 1.15 : 1);
-        // In a brawl the camera rises and steps aside so the hero doesn't hide whoever they are hitting.
+        // In a brawl the camera comes down and frames the pair trading blows.
         const fighting = this.group ? 1 : 0; this.brawling = !this.pivot ? fighting : follow(this.brawling, fighting, TUNE.fightEaseRate, rdt);
-        const bw = this.brawling; far += TUNE.fightBackM * k * bw;
-        if (this.group?.length) { // keep brawlers in view
-          let cx = 0, cz = 0; for (const f of this.group) { cx += f.pos[0]; cz += f.pos[2]; } cx /= this.group.length; cz /= this.group.length;
-          const sp = Math.hypot(cx - a.pos[0], cz - a.pos[2]); want = [mix(want[0], cx, 0.25), want[1], mix(want[2], cz, 0.25)]; far += Math.min(3, sp * 0.35);
-          // Drift round to keep the fight in front when the player isn't steering the camera.
-          if (this.idle > 1 && sp > 1.5 && o.fixedYaw === undefined && o.autoTurn !== false && !g.auto) { const off = angle(Math.atan2(cx - a.pos[0], cz - a.pos[2]) - this.yaw); if (Math.abs(off) > 0.6 && Math.abs(off) < 2.6) this.yaw += (off - Math.sign(off) * 0.6) * Math.min(1, TUNE.fightTurnRate * rdt); }
-        }
+        const bw = this.brawling; let lens = o.fov ?? TUNE.camFovDeg;
+        if (bw > 0.005) ({ want, far, fov: lens } = this.ring.frame(a, want, far, k, rdt));
         if (W) far = o.watchDist ?? far * (W.info.neck ? TUNE.watchBackMul : TUNE.watchSmallBackMul);
         // Lean toward whoever is talking with the hero, and step aside when the hero hides them.
         const sp = g.line?.by && g.line.by !== a ? g.line.by : g.line?.by === a ? a.glance : null;
@@ -401,7 +397,7 @@ export class Camera {
         const back = f.map(v => -v), hit = g.world.ray(piv, back, this.far + 0.3, true), d = hit ? Math.max(0.4 * k, hit.t - 0.3) : this.far;
         this.cur = !rdt || this.cur === undefined || d < this.cur ? d : follow(this.cur, d, 4, rdt);
         pos = along(piv, back, this.cur); look = along(pos, f, 10); roll = 0;
-        let tf = (o.fov ?? TUNE.camFovDeg) + (this.fovKick || 0);
+        let tf = lens + (this.fovKick || 0);
         if (W) {
           // Tilt up and open the lens until both fit.
           const el = q => Math.atan2(q[1] - pos[1], flat(q, pos)), e = W.info.neck ? W.muzzle.at : W.eye, top = el([e[0], e[1] + W.headSize * 0.6, e[2]]), bot = el(a.pos);

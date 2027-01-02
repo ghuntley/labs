@@ -18,6 +18,7 @@ await g.brawl({
 ```
 Foe: `{ type, who, at, n, id, actor, hp, floor (0..1), boss, name, held, stats: { mps, dmg, … }, dmgMul }`. Types are `FOES`.
 Nobody dies: beaten foes are knocked out and stay on the ground unless `clear`. On normal and tough, foes are sturdier than their listed `hp`, carry committed blows through light hits and hit back after several in a row. Allow about 2.5 s per ordinary foe.
+Combos rotate through several strings of moves, an attack from a run opens with a charge, and the blow after a perfect dodge lands harder. The ogre lifts and hurls; the kung-fu style throws from the hip. The camera frames the pair trading blows from the side and waiting foes circle into view; `cam: { dist, fov, fixedYaw, autoTurn: false }` on `g.hero` overrides it.
 Breakable props (`breakable: true`) smash when hit. Props with `wield: 'chair'` can be grabbed and swung (`uses`).
 Fighters trade short voiced shouts between story lines; `barks: false` turns them off. `g.bark(actor, 'shrek_win')` plays one group from `play/lines/barks.js`.
 Events: `hurt {target, src, dmg, dir, heavy}`, `ko {target, src}`, `windup {actor, dur}`, `wave`, `foe`, `roar`.

@@ -14,7 +14,10 @@ export const TUNE = {
   // On tall screens words and thumbs fill the lower part, so subjects ride higher (share of the half view).
   tallLift: 0.2,
   camPitchMin: -1.15, camPitchMax: 0.75, camAutoTurnRate: 1.2, camAutoTurnDelaySec: 1.5,
-  fightPitchRad: 0.13, fightBackM: 0.5, fightShoulderM: 1.1, fightTurnRate: 1.4, fightEaseRate: 2.5,
+  // brawl camera (engine/ring.js)
+  fightPitchRad: -0.04, fightDistMul: 0.92, fightFovDeg: 50, fightDrop: 0.2, fightShoulderM: 0.2, fightTurnRate: 1.8, fightEaseRate: 2.5,
+  fightLean: 0.4, fightLeanMaxM: 1.6, fightSpread: 0.55, fightBackMaxM: 1.6, fightSideRad: 0.75, fightSideMaxRad: 1.35, fightStickM: 1.5,
+  fightShowM: 1.2, fightPunchM: 0.35,
   // gameplay camera that keeps a second character in view
   watchTurnRate: 1.6, watchBackMul: 1.35, watchSmallBackMul: 1.1, watchSideRad: 0.45, watchFovMaxDeg: 72, watchBias: 0.45,
   // walking-and-talking camera
