@@ -31,14 +31,19 @@ class Small extends Game {
 export class Timing extends Small {
   start() { super.start(); this.ph = 0; this.v = 0; this.place(); this.help = 'Press as the marker crosses the green.'; if (this.need > 1) this.g.count(0, this.need); }
   place() {
-    const z = Math.min(0.5, this.easier(this.o.zone || P.timingZone));
+    // every miss widens the zone a little
+    const z = Math.min(P.timingZoneMax, this.easier(this.o.zone || P.timingZone) + this.miss * P.timingMissWiden);
     // keep the next zone clear of where the marker is
     for (let i = 0; i < 8; i++) { this.lo = 0.15 + this.rand() * (0.7 - z); this.hi = this.lo + z; if (this.v < this.lo - 0.15 || this.v > this.hi + 0.15) break; }
   }
   update(dt, inp) {
     this.ph += dt / this.easier(this.o.period || P.timingPeriodSec); const u = this.ph % 1; this.v = u < 0.5 ? u * 2 : 2 - u * 2;
     this.g.show({ k: 'timing', v: this.v, lo: this.lo, hi: this.hi, label: this.o.label || '' });
-    if (inp.act && this.t > P.timingGraceSec) { if (this.v >= this.lo && this.v <= this.hi) { const c = (this.lo + this.hi) / 2; this.place(); this.hit(Math.abs(this.v - c) < P.timingPerfect / 2); } else this.slip(); }
+    if (inp.act && this.t > (this.ready ?? P.timingGraceSec)) {
+      this.ready = this.t + P.timingCoolSec;
+      if (this.v >= this.lo && this.v <= this.hi) { const c = (this.lo + this.hi) / 2; this.place(); this.hit(Math.abs(this.v - c) < P.timingPerfect / 2); }
+      else { this.slip(); const c = (this.lo + this.hi) / 2, z = Math.min(P.timingZoneMax, this.hi - this.lo + P.timingMissWiden); this.lo = Math.max(0.05, Math.min(0.95 - z, c - z / 2)); this.hi = this.lo + z; }
+    }
   }
   pilot() { return { act: Math.abs(this.v - (this.lo + this.hi) / 2) < 0.04 }; }
 }

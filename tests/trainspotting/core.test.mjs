@@ -122,3 +122,16 @@ test('holding the button stands in for rapid pressing', async () => {
   for (let i = 0; i < 150; i++) d.update(1 / 60, { held: true, act: i === 0 });
   assert.equal(d.game, null);
 });
+
+test('a press 100 ms late still lands in the timing game, and misses widen it', async () => {
+  const { P } = await mod('play/tuning.js');
+  assert.ok(P.timingZone * P.timingPeriodSec / 2 >= 0.25);
+  let res; const ch = mk(function* (g) { res = yield g.play('timing', { n: 3 }); });
+  const d = new Director(ch, {}, { games: GAMES, layouts: await layoutsFor(ch) }); d.start();
+  const G = d.game, w0 = G.hi - G.lo; for (let i = 0; i < 20; i++) d.update(1 / 60, {});
+  G.lo = 0.7; G.hi = 0.7 + w0;
+  d.update(1 / 60, { act: true }); assert.equal(G.miss, 1); assert.ok(G.hi - G.lo > w0); G.place();
+  const late = [];
+  for (let i = 0; i < 60 * 20 && !res; i++) { late.push(!!G.pilot().act); d.update(1 / 60, { act: late.length > 6 && late.shift() }); }
+  assert.ok(res?.won); assert.equal(G.miss, 1);
+});

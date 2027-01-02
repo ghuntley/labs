@@ -4,7 +4,7 @@ export const BPM = { title: 124, chase: 156, swagger: 104, drift: 70, comic: 116
 
 export const P = {
   // short moments
-  timingPeriodSec: 1.7, timingZone: 0.24, timingPerfect: 0.1, timingGraceSec: 0.3, timingMisses: 4,
+  timingPeriodSec: 2.2, timingZone: 0.26, timingPerfect: 0.1, timingGraceSec: 0.3, timingMisses: 4, timingMissWiden: 0.04, timingZoneMax: 0.55, timingCoolSec: 0.25,
   holdSec: 1.6, holdDrainPerSec: 0.6,
   balanceDriftPerSec: 0.8, balancePushPerSec: 2.6, balanceZone: 0.35, balanceSec: 6,
   rhythmWindowMs: 180, rhythmPerfectMs: 70, rhythmLeadSec: 1.6,
