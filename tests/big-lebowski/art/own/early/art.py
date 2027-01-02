@@ -316,9 +316,9 @@ def canvasart():
 
 def floorart():
     """The long canvas on the loft floor, 512 x 2048."""
-    w, h = 512, 2048; r = random.Random(21); im = Image.new('RGB', (w, h), (232, 228, 218)); d = ImageDraw.Draw(im)
-    cols = [(190, 30, 40), (30, 70, 160), (235, 170, 30), (25, 25, 30), (40, 140, 130), (220, 90, 120)]
-    for k in range(46):
+    w, h = 512, 2048; r = random.Random(21); im = Image.new('RGB', (w, h), (214, 206, 190)); d = ImageDraw.Draw(im)
+    cols = [(150, 28, 30), (40, 60, 110), (200, 140, 40), (25, 25, 30), (60, 110, 100), (170, 80, 60), (90, 60, 50)]
+    for k in range(90):
         c = r.choice(cols); x = r.gauss(w / 2, 110); y = r.uniform(0, h); L = r.uniform(150, 600)
         pts = [(x + 60 * math.sin(t * 5 + k) + r.uniform(-4, 4), y + t * L) for t in np.linspace(0, 1, 30)]
         stroke(d, pts, r.uniform(15, 70), c, r, 10)
@@ -445,7 +445,7 @@ def records():
     for row in range(4):
         x = 0
         while x < S:
-            w = r.choice([3, 4, 4, 5, 7]); top = row * 128 + r.randint(4, 14); c = tuple(r.randint(30, 230) for _ in range(3)) if r.random() < .6 else r.choice([(230, 225, 215), (30, 30, 30), (150, 120, 90)])
+            w = r.choice([3, 4, 4, 5, 7]); top = row * 128 + r.randint(4, 14); c = tuple(int(v * .6 + 40) for v in (r.randint(30, 230), r.randint(30, 200), r.randint(30, 180))) if r.random() < .45 else r.choice([(230, 225, 215), (30, 30, 30), (150, 120, 90)])
             d.rectangle([x, top, x + w - 1, row * 128 + 127], fill=c); d.line([(x + w - 1, top), (x + w - 1, row * 128 + 127)], fill=tuple(v // 2 for v in c)); dh.rectangle([x, top, x + w - 2, row * 128 + 127], fill=r.randint(150, 255))
             x += w
             if r.random() < .02: x += r.randint(8, 20)
@@ -681,7 +681,17 @@ def photos():
     grain(im.filter(ImageFilter.GaussianBlur(1.3)), .05, 4, .3).save(f'{d}/farm.webp', quality=85)
 
 
-JOBS = dict(posters=posters, awards=awards, canvasart=canvasart, floorart=floorart, goods=goods, dairy=dairy, serape=serape, wallpaper=wallpaper, lane=lane,
+def glowwin():
+    """A great factory window lit from behind: warm panes in a dark grid, 512 x 512."""
+    S = 512; y, x = np.mgrid[0:S, 0:S].astype(np.float32); r = np.random.default_rng(4)
+    nx, ny = 8, 10; cw, ch = S / nx, S / ny; i, j = (x // cw).astype(int), (y // ch).astype(int)
+    tone = r.uniform(.7, 1.05, (ny, nx)).astype(np.float32)[j, i]; n = noise(S, S, 6, 9)
+    a = F('#f0d8a8') * (tone * (.8 + .35 * n) * (.75 + .35 * (1 - y / S)))[..., None]
+    fx, fy = x % cw, y % ch; bar = ((fx < 3) | (fy < 3) | ((i % 4 == 0) & (fx < 7)) | ((j % 5 == 0) & (fy < 6)))
+    a[bar] = F('#1a1612'); extkit.surface('early', 'early_glowwin', img(a), tile=0, emit=1.1)
+
+
+JOBS = dict(glowwin=glowwin, posters=posters, awards=awards, canvasart=canvasart, floorart=floorart, goods=goods, dairy=dairy, serape=serape, wallpaper=wallpaper, lane=lane,
             swirl=marbleball, records=records, gauges=gauges, misc=misc, rugs=rugs, cut=cutouts, mirror=looking, scans=scans, photos=photos)
 if __name__ == '__main__':
     for k, f in JOBS.items():

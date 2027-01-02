@@ -897,3 +897,36 @@ def trophy(m, x, y, z, s=1., kind=0):
 
 def interior(name, b, H, seed=1, sub=.5, **meta):
     s = Set(name, seed); s.meta.update(bounds=list(b), H=H, vb=[[b[0], 0, b[1]], [b[2], H, b[3]]], **meta); s.sub = sub; return s
+
+
+# ------------------------------------------------------------------ economy
+ALIAS = dict(plastic='gloss', ceramic='gloss', enamel='gloss', rubber='matte', cloth='linen', chrome='metal', wax='matte')
+
+
+def fold(s, alias=None):
+    """Merges near-identical plain finishes so that a set draws with fewer materials."""
+    alias = {**ALIAS, **(alias or {})}
+    def go(g, sf):
+        for a, b in alias.items():
+            if a not in g or a == b: continue
+            off = len(g.setdefault(b, []))
+            for (m, i), v in list(sf.items()):
+                if m == a: sf[(b, i + off)] = v; del sf[(m, i)]
+            g[b] += g.pop(a)
+    go(s.g, s.soft)
+    for g, sf in getattr(s, 'parts', {}).values(): go(g, sf)
+    return s
+
+
+@contextlib.contextmanager
+def variant(s, tag, keep=True):
+    """Like s.part, but lights asked for inside belong to the tag and props are tagged too."""
+    L0, P0 = s.light, s.prop
+    s.light = lambda x, y, z, color='#ffb070', power=1.0, rng=8, kind='lamp', ch=1, bake=None: tlight(s, tag, x, y, z, color, power, rng, kind) if kind != 'fill' else None
+    s.prop = lambda name, x, y, z, ry=0, sc=1, **k: P0(name, x, y, z, ry, sc, **{**k, 'tag': tag})
+    n0 = len(s.cols)
+    try:
+        with s.part(tag): yield s
+    finally:
+        del s.light, s.prop
+        if not keep: del s.cols[n0:]

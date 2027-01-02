@@ -316,7 +316,7 @@ export class View {
       if (I && vol) { v.uBoxLo.value.set(...vol.lo); v.uBoxHi.value.set(vol.lo[0] + vol.size[0], vol.lo[1] + vol.size[1], vol.lo[2] + vol.size[2]); }
       else { v.uBoxLo.value.setScalar(-1e5); v.uBoxHi.value.setScalar(1e5); }
       if (I) {
-        v.uSunCol.value.setRGB(...L.sunCol).multiplyScalar(sun * 2.2); v.uFog.value.set(0.04, 0, 0, 30); v.uOut.value = 0;
+        v.uSunCol.value.setRGB(...L.sunCol).multiplyScalar(sun * 2.2 * (I.vol ?? 1)); v.uFog.value.set(0.04, 0, 0, 30); v.uOut.value = 0;
         u.uHaze.value = I.haze ?? 0.004; u.uHazeCol.value.setRGB(...I.bake).multiplyScalar(0.025 * I.bakeI).add(new THREE.Color(0.015, 0.01, 0.006).multiplyScalar(I.lampI));
         this.glowK = I.glow ?? 0.0006;
       } else {

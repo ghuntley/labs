@@ -9,7 +9,8 @@ import { rng } from './flora.js';
 export const K = { PLAIN: 0, HOUSE: 1, ROOF: 2, GROUND: 3, HILL: 4, SEA: 5, WALL: 6, TOWER: 7, SHOP: 8, CITY: 9, GLOW: 10, ROAD: 11, LEAF: 12, BRICK: 13, SAND: 14, SIGN: 15 };
 
 // Beyond a kilometre depth is squeezed, so that far scenery is never cut by the camera's far plane.
-const SQUEEZE = `vec4 squeeze(vec4 mv){ float d = -mv.z; if (d > 900.0) mv.xyz *= (900.0 + 500.0 * (1.0 - exp(-(d - 900.0) / 1500.0))) / d; return projectionMatrix * mv; }`;
+// Only depth moves, so that varyings across long triangles stay true.
+const SQUEEZE = `vec4 squeeze(vec4 mv){ vec4 p = projectionMatrix * mv; float d = -mv.z; if (d > 900.0) { float e = 900.0 + 500.0 * (1.0 - exp(-(d - 900.0) / 1500.0)); vec4 q = projectionMatrix * vec4(0.0, 0.0, -e, 1.0); p.z = q.z / q.w * p.w; } return p; }`;
 const VERT = SQUEEZE + `attribute vec3 color; attribute vec3 aU; varying vec3 vW; varying vec3 vC; varying vec3 vN; varying vec3 vU; varying vec3 vL;
 void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vL = position; vC = color; vN = mat3(modelMatrix) * normal; vU = aU; gl_Position = squeeze(viewMatrix * w); }`;
 
@@ -221,7 +222,10 @@ export class Scenery {
     this.vert(a, n, t[0], t[1], k); this.vert(b, n, t[2], t[3], k); this.vert(c, n, t[4], t[5], k);
     this.vert(a, n, t[0], t[1], k); this.vert(c, n, t[4], t[5], k); this.vert(d, n, t[6], t[7], k);
   }
-  flat(x0, z0, x1, z1, y, color, k = K.GROUND) { this.quad([x0, y, z1], [x1, y, z1], [x1, y, z0], [x0, y, z0], color, k); }
+  flat(x0, z0, x1, z1, y, color, k = K.GROUND) {
+    const nx = Math.max(1, Math.min(12, Math.ceil((x1 - x0) / 400))), nz = Math.max(1, Math.min(12, Math.ceil((z1 - z0) / 400))), w = (x1 - x0) / nx, d = (z1 - z0) / nz;
+    for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) { const a = x0 + i * w, b = z0 + j * d; this.quad([a, y, b + d], [a + w, y, b + d], [a + w, y, b], [a, y, b], color, k); }
+  }
   box(x, y, z, w, h, d, color, k = K.WALL, top = '#6e6a64', cell = null) {
     const x0 = x - w / 2, x1 = x + w / 2, z0 = z - d / 2, z1 = z + d / 2, y1 = y + h;
     const cw = cell || (k === K.HOUSE ? [3.4, 3] : k === K.SHOP ? [4, 4.5] : k === K.BRICK ? [4, 4] : null), u = cw ? Math.floor(this.R() * 20) * cw[0] : 0;

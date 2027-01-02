@@ -236,6 +236,7 @@ class Dresser:
                     if x0 - 10 < x < x1 + 10 and z0 - 10 < z < z1 + 10: s.floor('grate', x, z, .7, .7, 0 if alongx else math.pi / 2, 1, TARMAC, .5)
         # clutter
         want = 900 if road else 700 if town else 1400; got = 0
+        if k < .3: want = int(want * k * 2)  # tended grounds
         for _ in range(want * 4):
             if got >= want: break
             x, z = spot(7 if road else 16)
