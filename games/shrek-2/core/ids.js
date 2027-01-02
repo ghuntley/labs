@@ -12,7 +12,7 @@ const L = (...a) => ch('cast', ...a), F = (...a) => ch('folk', ...a);
 export const CHARACTERS = {
   // leads (owner: cast)
   shrek: L('Shrek', 2.15, 'heavy', 'ogre human human_baggy human_wig hazmat torn', 'biped', { heights: { human: 1.88, human_baggy: 1.88, human_wig: 1.88 }, color: '#7da33a' }),
-  fiona: L('Fiona', 2.0, 'f', 'ogre human ball gown nightgown', 'biped', { heights: { human: 1.68, ball: 1.7 }, color: '#8fae4a' }),
+  fiona: L('Fiona', 2.0, 'f', 'ogre white human ball gown nightgown', 'biped', { heights: { human: 1.68, ball: 1.7 }, color: '#8fae4a' }),
   donkey: L('Donkey', 1.45, 'm', 'donkey stallion', 'quad', { heights: { stallion: 2.05 }, color: '#8a8580' }),
   puss: L('Puss in Boots', 0.72, 'small', 'boots cape noboots', 'biped', { color: '#d9822b' }),
   charming: L('Prince Charming', 1.88, 'm', 'royal armor helmet disguise ball', 'biped', { color: '#b3262e' }),
