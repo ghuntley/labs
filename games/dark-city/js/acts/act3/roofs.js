@@ -296,7 +296,6 @@ function draw(D) {
 
   bridge(D); tower(D); chimney(D); backdrop(D);
   D.faces({ k: 0.5, color: 0xffe0b0, rimColor: 0xc0d0a0, rim: 0.8 });
-  if (D.hi) D.emit('motes', [4, 32, -58], { size: [16, 5, 16], rate: 0.6 });
 }
 
 function deck(g, w, d) {

@@ -76,7 +76,7 @@ export const wide = (who, o) => frame(who, { d: T.wideM, ...o });
 export const low = (who, o) => frame(who, { d: 2.2, h: -0.9, drop: 0.2, fov: 50, ...o });
 export const high = (who, o) => frame(who, { d: 3, h: 2.4, drop: 0.5, fov: 48, ...o });
 
-// Over `from`'s shoulder onto `who`. side: +1 or -1.
+// Over `from`'s shoulder onto `who`. sh: +1 or -1 picks the shoulder.
 export function ots(who, from, o = {}) {
   return {
     dur: o.dur || T.pushSec,
@@ -132,6 +132,7 @@ const said = c => (typeof c === 'string' ? c : c && typeof c === 'object' && typ
 export function restage(scene, map, edit) {
   const used = new Set();
   const one = c => {
+    if (Array.isArray(c)) return c.map(one);
     const k = said(c);
     if (k && k in map) {
       used.add(k);
@@ -145,17 +146,21 @@ export function restage(scene, map, edit) {
       }
       return r;
     }
-    return deep(c);
+    if (!c || typeof c !== 'object') return c;
+    if (c.all || c.seq || c.side) { const key = c.all ? 'all' : c.seq ? 'seq' : 'side'; return { ...c, [key]: one(c[key]) }; }
+    if (c.if !== undefined) return { ...c, then: one(c.then), else: one(c.else) };
+    if (c.say && c.on) return { ...c, on: Object.fromEntries(Object.entries(c.on).map(([i, v]) => [i, one(v)])) };
+    return c;
   };
-  const deep = o => {
-    if (!o || typeof o !== 'object') return o;
-    if (Array.isArray(o)) return o.map(one);
-    if (o.fn) return o;
-    const out = {}; for (const k in o) out[k] = k === 'cam' && o.k ? o[k] : one(o[k]);
+  const deep = b => {
+    const out = { ...b };
+    for (const k of ['cmds', 'pre', 'then', 'begin', 'first']) if (b[k] !== undefined) out[k] = one(b[k]);
+    for (const k of ['steps', 'each']) if (b[k] && typeof b[k] === 'object') out[k] = Array.isArray(b[k]) ? b[k].map(one) : Object.fromEntries(Object.entries(b[k]).map(([i, v]) => [i, one(v)]));
+    for (const k of ['items', 'points', 'opts']) if (Array.isArray(b[k])) out[k] = b[k].map(x => (x && x.cmds ? { ...x, cmds: one(x.cmds) } : x));
     return out;
   };
   const s = { ...scene, beats: scene.beats.map(b => deep(b)) };
-  if (scene.init) s.init = deep(scene.init);
+  if (scene.init) s.init = one(scene.init);
   for (const k in map) if (!used.has(k)) console.warn(`act3: ${scene.id} has no lines "${k}"`);
   return edit ? edit(s) || s : s;
 }
@@ -170,11 +175,11 @@ export function beat(s, which, n = 0, patch) {
 }
 // The cut that speaks a group.
 export function cutOf(s, group, fn) {
-  const has = o => said(o) === group || (o && typeof o === 'object' && Object.values(o).some(has));
+  const has = o => said(o) === group || (Array.isArray(o) ? o.some(has) : !!o && typeof o === 'object' && ['all', 'seq', 'side', 'then', 'else'].some(k => o[k] && has(o[k])));
   const i = s.beats.findIndex(b => b.cmds && has(b.cmds));
   if (i < 0) { console.warn(`act3: ${s.id} has no cut with "${group}"`); return s; }
-  const r = fn(s.beats[i].cmds.slice());
-  s.beats[i] = { ...s.beats[i], cmds: r.flat().map(cue) };
+  const r = fn(s.beats[i].cmds.flat(3));
+  s.beats[i] = { ...s.beats[i], cmds: r.flat(3).map(cue) };
   return s;
 }
 // Replaces the commands of an interaction.
@@ -182,7 +187,7 @@ export function item(s, at, fn) {
   for (let i = 0; i < s.beats.length; i++) {
     const b = s.beats[i], key = b.items ? 'items' : b.points ? 'points' : null;
     const j = key ? b[key].findIndex(x => x.at === at) : -1;
-    if (j >= 0) { const list = b[key].slice(); list[j] = { ...list[j], cmds: fn(list[j].cmds.slice()).flat().map(cue) }; s.beats[i] = { ...b, [key]: list }; return s; }
+    if (j >= 0) { const list = b[key].slice(); list[j] = { ...list[j], cmds: fn(list[j].cmds.flat(3)).flat(3).map(cue) }; s.beats[i] = { ...b, [key]: list }; return s; }
   }
   console.warn(`act3: ${s.id} has no item ${at}`); return s;
 }

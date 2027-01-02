@@ -17,7 +17,7 @@ const [w, h] = (process.env.SIZE || '800x450').split('x').map(Number);
 const s = await serve(), b = await launch();
 const p = await open(b, `${s.base}/games/dark-city/?trailer=1&q=${process.env.Q || 'medium'}`, { w, h });
 p.setDefaultTimeout(600000);
-await p.waitForFunction(() => window.__TRAILER__);
+await p.waitForFunction(() => window.__TRAILER__, null, { timeout: 60000 });
 const t0 = Date.now();
 await p.evaluate(async ([ch, sc, bt, bot]) => {
   const A = window.__TRAILER__;

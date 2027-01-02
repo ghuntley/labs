@@ -88,10 +88,10 @@ export function palette(R) {
       } else if (name === 'halo') {
         f = { name, mat: haloMat(), halo: true, noShadow: true, order: 3 };
       } else {
-        const [id, o, base] = extra[name] || FINISH[name] || [name, {}, null];
+        const [id, o0, base] = extra[name] || FINISH[name] || [name, {}, null], { turn, ...o } = o0;
         // the material carries the usual colour, so that bounced light is right; vertices carry the rest
         const mat = lib(id, base != null ? { ...o, color: base } : o);
-        f = { name, mat, id, base, tint: base != null, inv: base != null ? lin(base).map(v => 1 / Math.max(v, 0.004)) : null, clip: CLIPPED.has(id) && o.clip !== false && o.pom !== false, grain: GRAIN.has(name) || GRAIN.has(id), clear: id === 'glass' || !!mat.transparent };
+        f = { name, mat, id, base, turn, tint: base != null, inv: base != null ? lin(base).map(v => 1 / Math.max(v, 0.004)) : null, clip: CLIPPED.has(id) && o.clip !== false && o.pom !== false, grain: GRAIN.has(name) || GRAIN.has(id), clear: id === 'glass' || !!mat.transparent };
       }
       cache.set(name, f); return f;
     },
@@ -267,7 +267,8 @@ export class Geo {
     let NX = n[0] * nx + n[3] * ny + n[6] * nz, NY = n[1] * nx + n[4] * ny + n[7] * nz, NZ = n[2] * nx + n[5] * ny + n[8] * nz;
     const l = Math.hypot(NX, NY, NZ) || 1; NX /= l; NY /= l; NZ /= l;
     if (this.warp) { const p = this.warp([X, Yy, Zz]); X = p[0]; Yy = p[1]; Zz = p[2]; }
-    b.p.push(X, Yy, Zz); b.n.push(NX, NY, NZ); b.u.push(u, v);
+    b.p.push(X, Yy, Zz); b.n.push(NX, NY, NZ);
+    if (this.f.turn) { b.u.push(v, u); e = [e[2], e[3], e[0], e[1]]; } else b.u.push(u, v);
     let kk = (this.k ?? 1) * k, o = this.occ + occ;
     if (this.shadeFn) { const s = this.shadeFn(X, Yy, Zz, NX, NY, NZ); o += s; }
     if (this.f.glow) b.c.push(this.c[0] * kk, this.c[1] * kk, this.c[2] * kk);

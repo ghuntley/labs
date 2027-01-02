@@ -180,7 +180,7 @@ function draw(D) {
   }
   D.litter(['stain', 'grime', 'crack', 'scuff', 'puddle'], 22, -3, -15, 3, 15, 0, 0.7, 2);
   D.clutter('derelict', [-3.3, -15, 3.3, 15], { count: 10, edges: 0.9, items: ['scraps', 'paperball', 'bucket', 'newspaper', 'butts'] });
-  if (D.hi) { D.emit('caustics', [0, 2.2, 2], { size: [7.4, 3.4, 8], color: 0x60c0b0, rate: 0.5 }); D.emit('caustics', [-1, 2.2, 9], { size: [6, 3.4, 5], color: 0x70d0b0, rate: 0.5 }); D.emit('motes', [0, 1.8, 0], { size: [6, 3, 26], rate: 0.5 }); }
+  if (D.hi) { D.emit('caustics', [0, 2.2, 2], { size: [7.4, 3.4, 8], color: 0x60c0b0, rate: 0.5 }); D.emit('caustics', [-1, 2.2, 9], { size: [6, 3.4, 5], color: 0x70d0b0, rate: 0.5 }); }
   D.emit('drips', [2.6, CEIL - 0.4, -6], { size: 0.5 });
 
   sea.build();
