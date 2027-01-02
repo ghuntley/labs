@@ -159,6 +159,7 @@ export class Director {
   start(si = 0) { this.si = clamp(si, 0, this.ch.scenes.length - 1); this.enter(); }
   enter() {
     this.teardown();
+    for (const k of Object.keys(this)) if (typeof Director.prototype[k] === 'function') delete this[k]; // methods a scene overrode
     const sc = this.sc; this.mode = 'load';
     const L = this.layouts[sc.set]; if (!L) throw new Error(`No layout for set ${sc.set}`);
     this.w = new World(L); this.w.wading = !!sc.wading;

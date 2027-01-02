@@ -87,3 +87,10 @@ test('tall screens keep a fair share of the width', async () => {
   assert.equal(tallFov(50, 16 / 9), 50);
   for (const f of [25, 40, 55]) { const t = tallFov(f, 0.46, 0.6, 100); assert.ok(t > f && t <= 100); assert.ok(wide(t, 0.46) > wide(f, 16 / 9) * 0.5); }
 });
+
+test('a method overridden in one scene is restored in the next', async () => {
+  const ch = mk(function* (g) { g.award = () => {}; yield 5; });
+  const d = new Director(ch, {}, { games: GAMES, layouts: await layoutsFor(ch) }); d.start(0); d.start(0);
+  d.teardown(); d.award(10); assert.equal(d.score, 0);
+  ch.scenes[0].run = function* () { yield 5; }; d.start(0); d.award(10); assert.equal(d.score, 10);
+});

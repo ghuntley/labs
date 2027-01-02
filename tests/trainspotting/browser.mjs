@@ -276,5 +276,34 @@ try {
     const one = await shoot(); assert.ok(+one[0] > 2); assert.deepEqual(one, await shoot()); assert.deepEqual(net, []);
     await f.context().close(); console.log('capture: deterministic and offline OK');
   }
+  if (want('render')) {
+    for (const q of ['low', 'medium', 'high']) {
+      const f = await open({ viewport: { width: 320, height: 180 } }, { query: `?trailer=1&q=${q}&size=320x180` });
+      f.on('console', m => { if (/Texture marked for update|Shader Error|VALIDATE_STATUS/.test(m.text())) errors.push(`${q}: ${m.text().slice(0, 300)}`); });
+      await wait(f, () => window.trailer?.ready);
+      // coming back to the first scene brings back textures given up in between
+      for (const [c, s] of [['chase', 'street'], ['interview', 'cafe'], ['fives', 'first'], ...(q === 'high' ? [] : [['chase', 'street']])]) {
+        const r = await ev(f, async ([c, s]) => {
+          const V = trailer.api.view, gl = V.r.getContext();
+          await trailer.load(c, s, { skip: 2 }); trailer.frame(1 / 60);
+          const W = gl.drawingBufferWidth, H = gl.drawingBufferHeight, px = new Uint8Array(W * H * 4); gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, px);
+          let sum = 0, sq = 0; for (let k = 0; k < px.length; k += 4) { const l = (px[k] + px[k + 1] + px[k + 2]) / 3; sum += l; sq += l * l; }
+          const n = W * H, mean = sum / n; let samplers = 0, lit = 0, flat = 0;
+          for (const p of V.r.info.programs) {
+            let k2 = 0;
+            for (let k = gl.getProgramParameter(p.program, gl.ACTIVE_UNIFORMS) - 1; k >= 0; k--) { const u = gl.getActiveUniform(p.program, k); if ([gl.SAMPLER_2D, gl.SAMPLER_CUBE, gl.SAMPLER_3D, gl.SAMPLER_2D_ARRAY, gl.SAMPLER_2D_SHADOW].includes(u.type)) k2 += u.size; }
+            samplers = Math.max(samplers, k2);
+          }
+          V.world.traverse(o => { if (o.userData.m && o.material.isMeshStandardMaterial && o.material.normalMap) lit++; if (o.material?.isMeshLambertMaterial) flat++; });
+          return { mean, spread: Math.sqrt(sq / n - mean * mean), samplers, lit, flat, env: !!V.scene.environment, post: !!V.post };
+        }, [c, s]);
+        const at = `${q} ${c}/${s}: ${JSON.stringify(r)}`;
+        assert.ok(r.mean > 4 && r.mean < 235 && r.spread > 4, at);
+        assert.ok(r.samplers <= 16 && r.lit > 3 && !r.flat && r.env && r.post, at);
+      }
+      await f.context().close();
+    }
+    console.log('render: physically based picture at low, medium and high within WebGL 2 limits OK');
+  }
   assert.deepEqual(errors, []);
 } finally { await browser.close(); }
