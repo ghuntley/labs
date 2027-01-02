@@ -47,21 +47,21 @@ export default {
         g.cam.shot({ from: [-3, 1.6, 15], at: [2.5, 2.6, -4], fov: 46, sec: 5, blur: 0.05, to: { from: [-1.5, 1.4, 12.5] } });
         await K.drive(g, car, [[14, 14], [10, 5], 'car'], { sec: 4 });
         car.place('car'); K.unload(g, car); g.sound('car_door');
-        K.stage(g, { stu: [-0.4, 0, 0.4, 1.0], phil: [2.2, 0, 0.2, -1.0], alan: [0.9, 0, -0.6, 0] });
+        K.stage(g, { stu: [-2.0, 0, 1.2, 1.0], phil: [0.6, 0, 1.0, -1.0], alan: [-0.7, 0, 0.2, 0] });
         baby.carriedBy(c.alan);
-        K.shot(g, [0.6, 1.5, 4.6], [0.8, 2.1, -2], { fov: 52, sec: 8, fit: 3.4 });
+        K.shot(g, [-1.0, 1.5, 5.4], [-0.8, 2.1, -1.2], { fov: 52, sec: 8, fit: 3.4 });
         await g.talk('arrive', { cam: false });
       });
-      g.photo('goat', 'photo');
+      g.photo('goat', 'photo'); g.flank?.([c.phil, c.alan]);
       await g.reach('door', 'Go inside the chapel', { r: 1.8 });
       await g.fadeOut(0.4);
     } },
 
     { id: 'eddie', title: 'Old friends', place: 'mor-chapel', script: [1131, 1181], film: [2244, 2306], async run(g) {
-      const c = K.crew(g, ['phil', 'stu', 'alan'], 'start', 'late', { baby: true, swap: false });
+      const c = K.crew(g, ['phil', 'stu', 'alan'], [0, 0, 4.6, K.PI], 'late', { baby: true, swap: false });
       const eddie = g.add('eddie', 'eddie'); const asst = g.add('assistant', 'office', { name: 'Assistant' });
       g.music('lounge', { energy: 0.4 });
-      await g.reach('aisle', 'Walk up the aisle', { r: 1.6 });
+      await g.reach([0, 0.5], 'Walk up the aisle', { r: 1.6 });
       await g.cut(async () => {
         g.cam.shot({ from: [0.8, 1.6, 3.5], at: [0, 1.6, -5], fov: 40 }); eddie.emote('grin');
         await eddie.walk([0, -4.6], { speed: 2 });
@@ -125,7 +125,7 @@ export default {
       await g.choose([{ text: 'Hand Carlos to the assistant', need: 'alan' }], { title: 'The back office is quiet and cool' });
       await g.cut(async () => {
         baby.carriedBy(asst); g.sound('baby_coo'); alan.play('wave');
-        g.cam.shot({ from: [-1, 1.7, -1.5], at: [4, 1.3, -4.2], fov: 48 });
+        g.cam.shot({ from: [0.6, 1.75, -0.6], at: [4.2, 1.3, -4.3], fov: 48 });
         await asst.walk([[4.2, -4.5], [7, -4.5]], { speed: 2, limit: 4 });
         await K.door(g, 'officedoor', 0);
       });
@@ -160,7 +160,7 @@ export default {
     { id: 'call', title: 'Giant redwoods', place: 'mor-lot', script: [1280, 1307], film: [2443, 2485], async run(g) {
       const { car, stu, phil, alan } = outside(g); K.load(g, car, [phil, stu, alan]); stu.hold('phone'); g.hold(true);
       g.music('sneak', { energy: 0.3 });
-      K.carCam(g, car, 'dash', { rel: [-0.3, 1.3, 0.9], relAt: [0.4, 1.2, 0.1], fov: 50 });
+      K.carCam(g, car, 'rider');
       await g.react({ label: 'Answer Melissa', sec: 2.5 });
       const r = await g.play('bluff', { label: 'Melissa’s suspicion', limit: 10, rounds: [
         { ask: 'call.1', options: [{ line: 'call.2', heat: -0.4 }, { text: '“My phone was… in a lake. A wine lake.”', heat: 0.6 }] },

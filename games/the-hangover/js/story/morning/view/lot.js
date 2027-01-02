@@ -3,7 +3,7 @@ import { place, arch, heartPts } from '../arch/kit.js';
 import * as F from '../arch/furn.js';
 import * as G from '../arch/green.js';
 import { roof, cottage } from '../arch/house.js';
-import { skyline, tower, needle, carProxy, poles, bin, block, billboard, ad, streetBench } from '../arch/city.js';
+import { skyline, tower, needle, parkedCar, poles, bin, block, billboard, ad, streetBench } from '../arch/city.js';
 import { text, heart, SERIF } from '../arch/art.js';
 
 const PI = Math.PI;
@@ -164,8 +164,8 @@ export const build = place(async k => {
   k.tick((dt, t) => { bleat = Math.max(0, bleat - dt); for (const g of goats) { const hop = bleat > 0 ? Math.abs(Math.sin((bleat + g.i * 0.2) * 9)) * 0.25 * Math.min(1, bleat) : 0; g.o.position.y = hop; g.o.rotation.y = g.a + Math.sin(t * 0.4 + g.i * 2) * 0.5; g.o.rotation.x = bleat > 0 ? -0.15 * Math.sin(bleat * 9) : 0; } });
 
   // ---------------- parked cars and back-of-house
-  carProxy(k, -14.5, 6.7, PI, '#e8e8e8');
-  carProxy(k, 26.5, -17.5, PI / 2, '#f0f0f0', 0, 'van'); carProxy(k, 26.5, -11.5, PI / 2, '#2a3a5a'); carProxy(k, 26.5, -5.5, PI / 2, '#8a1a1a', 0, 'suv');
+  parkedCar(k, -14.5, 6.7, PI, '#e8e8e8');
+  parkedCar(k, 26.5, -17.5, PI / 2, '#f0f0f0', 0, 'van'); parkedCar(k, 26.5, -11.5, PI / 2, '#2a3a5a'); parkedCar(k, 26.5, -5.5, PI / 2, '#8a1a1a', 0, 'suv');
   k.at(2.5, 0, -27, PI, () => { k.box(k.m('painted_metal', '#2a5a3a', { wear: 1.6, dirt: 1.6 }), 2.0, 1.3, 1.3, 0, 0.1, 0, 0.03); k.box(k.c('#1a1a1a', 'matte'), 2.05, 0.06, 1.35, 0, 1.4, 0, 0.01); });
   bin(k, 6.6, -20.5); bin(k, 6.5, -21.2, '#3a4a6a');
   k.clutter('garage', [-5, -27.8, 0.5, -26.4], { count: 6, only: ['carton', 'crate', 'pail', 'pallet'] });

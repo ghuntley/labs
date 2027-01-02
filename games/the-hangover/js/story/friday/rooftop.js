@@ -43,14 +43,14 @@ export default {
         K.moveAll(g, { phil: [0, 0, -13, K.PI], stu: [-0.6, 0, -11.8, K.PI], doug: [0.6, 0, -11.4, K.PI], alan: [0, 0, -10.4, K.PI] }, { speed: 1.5 });
         await g.talk(['sneak.1'], { cam: false });
       });
-            await g.reach('far', 'Follow the corridor to the service door', { r: 2 });
+      await g.reach('far', 'Follow the corridor to the service door', { r: 2 });
       await g.cut(async () => {
         K.stage(g, { phil: [0.3, 0, -18.8, 0.2], stu: [-0.5, 0, -17.2, K.PI - 0.4], doug: [0.6, 0, -16.6, K.PI], alan: [-0.2, 0, -15.6, K.PI] });
         await g.talk(['sneak.2', 'sneak.3'], { shots: ['over', 'close'] });
         g.sound('door_open'); await g.fadeOut(0.4);
       });
       await g.go('fri-service');
-      const d = K.crew(g, FOUR, 'start', 'night', { spots: ['a', 'b', 'c'], swap: false, idle: false });
+      const d = K.crew(g, FOUR, [0.4, 0, 2.6, K.PI], 'night', { swap: false, idle: false });
       g.music('sneak', { energy: 0.5 });
       K.extra(g, 'guard', 'man:clerk', 'w1a', { name: 'Guard', hold: 'radio' });
       const w2 = K.extra(g, 'staff', 'man:worker', 'w2a', { name: 'Staff', hold: 'clipboard' });
@@ -183,10 +183,14 @@ export default {
       ] });
       await g.react({ label: 'Deliver the big finish', sec: 2.6 });
       await g.cut(async () => {
-        g.cam.orbit(c.alan, { a0: -0.5, a1: 0.5, r: 2.6, h: 1.1, up: 1.5, sec: 7, fov: 40, ease: 'linear' });
+        // Alan takes the stage against the skyline; his audience stands behind the lens.
+        K.stage(g, { alan: [0, 0, -7.6, 0], doug: [-1.5, 0, -3.6], phil: [0.1, 0, -3.3], stu: [1.6, 0, -3.7] });
+        for (const a of [c.doug, c.phil, c.stu]) a.turn(c.alan, true);
+        g.cam.orbit(c.alan, { a0: -0.55, a1: 0.35, r: 2.7, r1: 2.3, h: 1.05, up: 1.45, sec: 7, fov: 40, ease: 'linear' });
         c.alan.play('fist_pump', { upper: true });
         await g.talk('speech6', { cam: false });
         g.sound('applause', { vol: 0.25 });
+        K.stage(g, RING, HUB);
         await g.talk('cheer', { shots: ['close'] });
       });
       g.clue('pack');

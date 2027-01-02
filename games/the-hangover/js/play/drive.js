@@ -187,6 +187,7 @@ export async function drive(g, spec) {
         if (h.hard) { bump(true, h.t.at(0, 0.5, 0)); g.effect('splinters', { pos: h.t.pos }); }
         else { g.sound('bonk', { vol: 0.5 }); if (!spec.careful) g.points(10, 'cone'); }
         h.v = [s.vx * 1.1 + g.rand.range(-4, 4), 5 + sp * 0.2, s.vz * 1.15]; h.spin = g.rand.range(6, 12);
+        g.emit('knock', { thing: h.t, vel: [...h.v], spin: h.spin, smash: h.hard });
       }
       if (allowed && s.bumps > allowed + (g.easy ? 3 : 0) && (spec.strict || spec.noFail)) return { lost: 'Too many bumps. That car has suffered enough.' };
 

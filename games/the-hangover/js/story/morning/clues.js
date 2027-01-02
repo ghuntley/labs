@@ -12,13 +12,13 @@ function table(g, o = {}) {
   K.item(g, 'plate', 'plate', [0.1, 0.77, 2.3], { lie: false });
   K.item(g, 'plate2', 'plate', [-0.25, 0.77, 1.7], { lie: false });
   diners(g);
-  g.cam.shot({ from: [2.6, 1.7, 5.2], at: [0, 1.0, 1.8], fov: 45 });
+  wide(g, 20);
   return c;
 }
 function diners(g) {
   [['o1', 'woman:tourist'], ['o2', 'man:tourist'], ['o4', 'man:old'], ['o5', 'man:casual'], ['o6', 'woman:casual']].forEach(([m, w], i) => K.extra(g, 'diner' + i, w, m).sit(m, { pose: i % 2 ? 'sit_eat' : 'sit_table' }));
 }
-const wide = (g, sec = 6) => K.shot(g, [0.4, 1.6, 5.6], [0, 1.05, 1.6], { fov: 44, sec, fit: 3 });
+const wide = (g, sec = 6) => K.shot(g, [0.9, 1.7, 8.3], [0, 1.2, 1.0], { fov: 38, sec, fit: 3.4, blur: 0.2, push: 0.05 });
 const T = { shots: ['close', 'close', 'medium', 'close'], side: -1 };
 
 export default {
@@ -39,19 +39,23 @@ export default {
   ],
   scenes: [
     { id: 'lift', title: 'Going down', place: 'elevator', script: [872, 877], film: [1727, 1737], async run(g) {
-      const { phil, stu, alan, baby } = K.crew(g, ['phil', 'stu', 'alan'], [0.8, 0, 0.8, K.PI], 'rough', { spots: [[-0.8, 0, 0.85, K.PI], [0, 0, 0.55, K.PI]], swap: false, baby: true, idle: false });
+      const { phil, stu, alan, baby } = K.crew(g, ['phil', 'stu', 'alan'], [0.85, 0, 0.75, K.PI - 0.3], 'rough', { spots: [[-0.85, 0, 0.85, K.PI + 0.3], [0.05, 0, 0.8, K.PI]], swap: false, baby: true, idle: false });
       K.stay([stu, alan]); g.hold(true);
       const guest = K.extra(g, 'guest', 'woman:guest', 'out', { name: 'Guest' });
       const doors = g.thing('doors'); doors.open = 0;
       K.open(g, 'Empty Your Pockets', '', 'lounge');
-      const cam = () => g.cam.shot({ from: [0, 1.6, -1.15], at: [0, 1.4, 0.8], fov: 58, blur: 0.15 });
+      const cam = () => K.shot(g, [0.55, 1.75, -1.15], [-0.15, 1.35, 0.7], { fov: 64, sec: 8, push: 0.03, fit: 2.4 });
       await g.cut(async () => {
-        cam(); await g.wait(1.2);
-        g.sound('elevator'); g.cam.shot({ from: [0.4, 2.05, 1.1], at: [-0.1, 1.3, -3], fov: 60 });
-        await doors.tween({ open: 1 }, 1);
-        await guest.walk([-0.85, 0, -0.2, 1.3]); await doors.tween({ open: 0 }, 0.8);
+        // seen from the landing as the doors part
+        guest.place([1.5, 0, -2.6, -2.2]);
+        K.shot(g, [-0.5, 1.5, -4.3], [0, 1.3, 0.5], { fov: 40, sec: 4, push: 0.12, fit: 2.4 });
+        await g.wait(0.5); g.sound('elevator');
+        await doors.tween({ open: 1 }, 1); await g.wait(0.6);
+        await guest.walk([-0.9, 0, 0.05, 1.0], { limit: 3 });
+        g.cam.shot({ from: [0.4, 2.05, 1.1], at: [-0.1, 1.3, -3], fov: 60 });
+        await doors.tween({ open: 0 }, 0.8);
         alan.turn(guest, true); guest.watch(baby);
-        g.cam.shot({ from: [1.15, 1.6, -1.05], at: [-0.3, 1.4, 0.3], fov: 60 });
+        K.shot(g, [1.1, 1.7, -1.05], [-0.4, 1.35, 0.5], { fov: 62, sec: 8, push: 0.04, fit: 2.4 });
         await g.talk('lift', { cam: false });
       }, { keepCam: true });
       cam();
@@ -61,7 +65,7 @@ export default {
       ], { key: 'name', limit: 7 });
       g.carry.babyName = v;
       await g.cut(async () => {
-        g.cam.shot({ from: [0.35, 1.6, -1.1], at: [0, 1.4, 0.55], fov: 40, sec: 2 }); await g.talk('carlos', { cam: false });
+        g.cam.shot({ from: [0.35, 1.6, -1.1], at: [0.05, 1.4, 0.8], fov: 42, sec: 2 }); await g.talk('carlos', { cam: false });
         cam(); if (v === 'ben') await g.talk(['named.1'], { cam: false }); else { phil.emote('confused'); await g.wait(0.8); phil.emote('neutral'); }
         baby.setPose('wave'); g.sound('baby_laugh'); guest.emote('laugh');
         await g.talk(['named.2'], { cam: false });
@@ -70,7 +74,7 @@ export default {
     } },
 
     { id: 'hunt', title: 'Nobody’s seen Doug', place: 'lobby', script: [878, 886], film: [1737, 1750], async run(g) {
-      const { stu } = K.crew(g, ['stu'], [11, 0, -3, -K.PI / 2], 'rough');
+      const { stu } = K.crew(g, ['stu'], [10.0, 0, -0.4, -2.0], 'rough');
       const clerk = K.extra(g, 'clerk', 'man:clerk', 'clerk2', { name: 'Clerk' });
       const gambler = K.extra(g, 'gambler', 'woman:old', 'slots2', { name: 'Gambler', pose: 'idle' });
       K.extra(g, 'g1', 'man:tourist', [-4, 6], { pose: 'talk' }); K.extra(g, 'g2', 'woman:tourist', [-4.6, 5], { pose: 'listen' }).turn('g1', true);
@@ -93,15 +97,15 @@ export default {
     { id: 'table', title: 'Retracing our steps', place: 'mor-pool', script: [887, 916], film: [1750, 1823], async run(g) {
       const { phil, stu, alan, baby } = table(g, { stu: false });
       stu.place('door'); stu.hide(); g.music('lounge', { energy: 0.3 }); g.hold(true);
-      await g.cut(() => K.establish(g, [9, 4, 9], [0, 1, -4], [4, 2.2, 6.5], { look2: [0, 1, 1.5] }), { keepCam: true });
-      g.cam.shot({ from: [0.9, 1.4, 3.4], at: [-0.3, 1.05, 1.3], fov: 42 });
+      await g.cut(() => K.establish(g, [8.5, 4.6, 8.5], [-1, 0.6, -7], [2.4, 2.6, 8.6], { look2: [0, 1, 0.5] }), { keepCam: true });
+      g.cam.shot({ from: [0.8, 1.35, 3.6], at: [-0.35, 1.1, 1.4], fov: 44 });
       await K.over(g, ['five.1']);
       await g.react({ label: 'High five Carlos', sec: 2.4 });
       phil.play('high_five'); baby.setPose('clap'); g.sound('baby_laugh'); g.effect('sparkle', { pos: baby.at(0, 0.4, 0.2) });
       await K.over(g, ['five.2']); baby.setPose('carried');
       await g.cut(async () => {
-        stu.show(); g.cam.shot({ from: [-1.5, 1.5, 0.2], at: [0.5, 1.3, 6], fov: 45, track: stu });
-        await stu.walk([1.6, 3.2], { speed: 2.4, limit: 4 });
+        stu.show(); g.cam.shot({ from: [-1.6, 1.7, -0.6], at: [0.5, 1.3, 6], fov: 45, track: stu });
+        await stu.walk([1.7, 3.0], { speed: 2.4, limit: 4 });
         stu.sit('s_e', { pose: 'sit_table' }); wide(g);
         await g.talk('report', T);
         await g.talk('track', T);
@@ -179,7 +183,7 @@ export default {
 
     { id: 'before', title: 'Prior experience', place: 'mor-pool', script: [944, 957], film: [1874, 1899], async run(g) {
       const { phil, stu, alan, baby } = table(g, { order: ['alan', 'phil', 'stu'] }); g.hold(true); g.music('lounge', { energy: 0.3 });
-      g.cam.shot({ from: [1.6, 1.4, 3.3], at: [0.2, 1.05, 1.2], fov: 42 });
+      g.cam.shot({ from: [0.25, 1.4, 3.5], at: [-0.1, 1.05, 1.1], fov: 44 });
       await K.over(g, ['raspberry.1']);
       await g.play('timing', { label: 'Cue the raspberry', rounds: 2, sound: 'baby_laugh', text: 'Get Carlos to blow a raspberry' });
       baby.setPose('happy'); g.sound('baby_laugh', { rate: 0.8 }); g.effect('pop', { pos: baby.at(0, 0.35, 0.2), scale: 0.4 });

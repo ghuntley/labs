@@ -258,7 +258,7 @@ export async function haul(g, spec) {
   for (const c of crew) c.stop();
   const bumps = Array.from({ length: Math.max(1, Math.floor(total / 5)) }, (_, i) => total * (i + 0.6) / (Math.floor(total / 5) + 1 || 1));
   const speed = (spec.speed || P.haulMps) * Math.max(1, total / 30);
-  if (t) g.cam.chase({ target: t, dist: 4.2, blend: 0.5, swing: 2 });
+  if (t) { g.cam.chase({ target: t, dist: 4.2, blend: 0.5, swing: 2 }); me.setPose('push'); }
   const r = await g.minigame({
     kind: 'haul', buttons: ['use'], labels: { use: spec.label || 'Push' }, state: { d: 0, v: 0, noise: 0, peak: 0, wakes: 0, stop: 0 },
     step(s, dt, g, inp) {
@@ -286,7 +286,7 @@ export async function haul(g, spec) {
       if (s.d >= total) return s;
     },
     bot(s, inp) { inp.y = s.noise > 0.6 ? 0 : (s.safeV || 0.6) * 0.95; },
-    end() { me.speed = 0; for (const c of crew) c.speed = 0; if (t) { t.speed = 0; t.solid = was; t.sync?.(); } me.place(g.world.free(me.pos)); for (const c of crew) c.place(g.world.free(c.pos)); },
+    end() { me.speed = 0; if (me.pose === 'push') me.setPose('idle'); for (const c of crew) c.speed = 0; if (t) { t.speed = 0; t.solid = was; t.sync?.(); } me.place(g.world.free(me.pos)); for (const c of crew) c.place(g.world.free(c.pos)); },
     draw(c, w, h, s, ui) {
       track(c, ui, spec.label || 'Careful', s.v, 0.05, s.safeV || 0.6, { text: `${Math.round(100 * s.d / Math.max(0.1, total))}%` });
       ui.bar('top', spec.meter || 'Noise', s.noise, { color: s.noise > 0.7 ? ui.ink.hot : ui.ink.gold, text: s.noise > 0.7 ? 'Ease off!' : '' });

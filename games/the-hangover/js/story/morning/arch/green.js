@@ -181,6 +181,8 @@ function species(name, v, lo) {
     case 'grass': crossed(C, 'grass', 0.7, 0.6, 2, r); color = '#8a8a50'; break;
     case 'agave': crossed(C, 'agave', 1.3, 0.9, 3, r); color = '#a0b0a0'; break;
     case 'far': wood.push(geo.tubeG([[0, 0, 0], [0, 4, 0]], 0.3, 4, false, 0.15)); for (let i = 0; i < 4; i++) { const a = i * 2.1; clump(C, r, 'leaf2', [Math.sin(a) * (i ? 1.6 : 0), i ? 4.6 : 5.8, Math.cos(a) * (i ? 1.6 : 0)], [1.6, 1.3, 1.6], 6, 1.7, [0, 5, 0], [3, 2.3, 3]); } break;
+    case 'posy': clump(C, r, 'leaf2', [0, 0, 0], [0.85, 0.8, 0.85], Math.round(16 * k), 0.6 * big); color = '#4c6a30'; break;
+    case 'posyb': clump(C, r, 'bloom', [0, 0.05, 0], [1.0, 0.95, 1.0], Math.round(22 * k), 0.5 * big); color = '#ffffff'; break;
     case 'fern': for (let i = 0; i < 12; i++) frond(C, 'frond', [0, 0.4, 0], i * 2.4, R(0.7, 1.0), 0.2, 1.6 - i / 12, 1.3, 4); break;
   }
   const o = { wood, leaf: C.done(), color }; cache.set(key, o); return o;
@@ -206,6 +208,12 @@ export function adopt(k) {
   if (k.lite) return;
   const sw = (kind, slot = 'leaf') => (k, slots) => plant(k, kind, { color: hex(slots[slot]) });
   k.swap = { tree: sw('tree'), bush: sw('bush'), cypress: sw('cypress'), palm: sw('palm'), palm2: sw('palm2'), scrub: sw('scrub', 'leaf2') };
+  if (k.pieces.pomander) k.swap.pomander = (k, slots) => { for (const p of k.pieces.pomander) if (p.slot !== 'petal' && p.slot !== 'leaf2') k.put(slots[p.slot] ?? k.slot(p.slot, p.color), p.g); posy(k, 0, 2.08, 0, 0.36, [hex(slots.petal) || '#fbf6f0', '#f4c8d0']); };
+  if (k.pieces.flowers) k.swap.flowers = (k, slots) => {
+    const P = k.pieces.flowers, tint = s => hex(slots[s]) || P.find(p => p.slot === s)?.color || '#f0f0e8';
+    for (const p of P) if (p.slot === 'ceramic') k.put(slots[p.slot] ?? k.slot(p.slot, p.color), p.g);
+    posy(k, 0, 0.5, 0, 0.27, [tint('petal'), tint('petal2'), tint('petal')]);
+  };
   if (k.pieces.topiary) k.swap.topiary = (k, slots) => { for (const p of k.pieces.topiary) if (p.slot !== 'leaf') k.put(slots[p.slot] ?? k.slot(p.slot, p.color), p.g); k.at(0, 1.55, 0, 0, () => plant(k, 'ball', { color: hex(slots.leaf) || '#4a6a2c' })); };
 }
 
@@ -224,6 +232,18 @@ export function vines(k, x0, x1, y, z = 0.1, h = 1.5, color = '#4a6a2c') {
   if (k.lite) return; const C = new Cards();
   for (let x = x0; x < x1; x += h * 0.7) { const s = h * (0.7 + k.rand() * 0.5); C.card('vine', [x + s / 2, y - s / 2, z], [s / 2, 0, 0], [0, s / 2, 0], () => [0, 0.5, 0.86], 1, 0.8); }
   k.put(tinted(k, color), C.done());
+}
+// A rounded arrangement of leaves and blossom centred at (x, y, z).
+export function posy(k, x, y, z, R = 0.3, colors = ['#fbf6f0', '#f4c8d0']) {
+  if (k.lite) return k.ball(k.c(colors[0], 'matte'), R, x, y, z, null, 6);
+  const v = (k._qv = ((k._qv || 0) + 1) % 3), a = v * 2.1;
+  k.put(tinted(k, '#4c6a30'), species('posy', v, k.lo).leaf, x, y, z, a, R);
+  const g = species('posyb', v, k.lo).leaf;
+  colors.forEach((c, i) => {
+    const key = `posy${v}${k.lo}${i}/${colors.length}`;
+    if (!cache.has(key)) { const idx = []; for (let q = 0; q < g.i.length / 6; q++) if (q % colors.length === i) idx.push(...g.i.subarray(q * 6, q * 6 + 6)); cache.set(key, { ...g, i: new Uint32Array(idx) }); }
+    k.put({ ...material(k), col: col(c) }, cache.get(key), x, y, z, a, R);
+  });
 }
 // Blossoms scattered over a bed or a garland. pts: [[x,y,z],...] or an area.
 export function blooms(k, pts, color = '#ffffff', size = 0.25, cell = 'bloom') {

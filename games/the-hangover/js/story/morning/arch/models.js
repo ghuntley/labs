@@ -33,7 +33,13 @@ export function door(V, p) {
 }
 export function liftdoors(V, p) {
   const [w, h] = p.size || [1.4, 2.2], root = new THREE.Group();
-  const L = [-1, 1].map(s => { const o = build(V, k => { k.box(k.m('brushed_metal', '#b8a888'), w / 2, h, 0.05, 0, 0, 0, 0.005); for (let i = 1; i < 4; i++) k.box(k.m('brass'), 0.012, h - 0.3, 0.056, (i - 2) * w / 8, 0.15, 0, 0); }); root.add(o); return { o, s }; });
+  const L = [-1, 1].map(s => { const o = build(V, k => {
+    const st = k.m('brushed_metal', '#b8a888', { wear: 0.8, imperfections: 1.2, dirt: 0.5, local: true }), br = k.m('brass', { wear: 1.0, local: true });
+    k.box(st, w / 2, h, 0.05, 0, 0, 0, 0.005); for (let i = 1; i < 4; i++) k.box(br, 0.012, h - 0.7, 0.056, (i - 2) * w / 8, 0.4, 0, 0);
+    for (const y of [0.3, h - 0.3]) k.box(br, w / 2 - 0.12, 0.02, 0.058, 0, y, 0, 0);
+    k.box(k.c('#1c1814', 'matte'), 0.02, h, 0.056, -s * (w / 4 - 0.01), 0, 0, 0);
+    k.box(k.c('#8a7c64', 'metal'), w / 2 - 0.02, 0.2, 0.056, 0, 0.01, 0, 0);
+  }); root.add(o); return { o, s }; });
   root.userData.update = (dt, t) => { for (const l of L) l.o.position.x = l.s * (w / 4 + t.open * w * 0.48); };
   root.userData.dispose = () => L.forEach(l => l.o.userData.dispose());
   return root;
@@ -48,7 +54,8 @@ export function item(V, p) {
   let o = d.item === 'mor-glasses' ? build(V, glasses) : V.props.item(d.item);
   if (!o) o = build(V, k => k.box(k.c('#c0a080'), 0.1, 0.1, 0.1));
   const inner = new THREE.Group(); inner.add(o); inner.scale.setScalar(d.scale || 1);
-  if (d.lie && d.item !== 'mor-glasses') inner.rotation.x = -Math.PI / 2;
+  const grip = o.userData.grip;
+  if (d.lie && d.item !== 'mor-glasses' && (!grip || /flat|hang|swing/.test(grip))) inner.rotation.x = -Math.PI / 2;
   if (d.tilt) inner.rotation.z = d.tilt;
   root.add(inner);
   // rest it on the surface

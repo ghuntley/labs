@@ -10,7 +10,8 @@ export async function createPlayView(V) {
 
   const api = {
     event(e, g) {
-      if (e.type === 'pulse') {
+      if (e.type === 'knock') V.knock?.(e.thing, e.vel, { smash: e.smash, spin: [e.spin, e.spin * 0.4, e.spin * 0.7] });
+      else if (e.type === 'pulse') {
         for (let i = 0; i < 2; i++) {
           const m = new THREE.Mesh(ringGeo, glow(e.color)); m.position.set(e.pos[0], e.pos[1] + 0.06, e.pos[2]);
           add(m, 1.1 + i * 0.25, (u, o) => { const k = Math.max(0, u * (1 + i * 0.25) - i * 0.25); o.scale.setScalar(0.3 + (1 - (1 - k) ** 3) * Math.min(e.r, 14)); o.material.opacity = 0.7 * (1 - k); });

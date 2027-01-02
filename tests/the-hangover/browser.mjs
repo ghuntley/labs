@@ -154,7 +154,8 @@ try {
   // Finish a chapter chosen from the list.
   await a.click('#chapters'); await a.click('.chap[data-id="wake-up"]'); await a.click('#startChapter');
   await until(a, { screen: 'play', chapter: 'wake-up' });
-  await wait(a, () => __game.sound.stats.voices > 0 || !__game.g.line && __game.g.clock > 8 || (Object.keys(__game.g.lines).length && !__game.sound.length('wake-up', Object.keys(__game.g.lines)[0])));
+  await a.waitForSelector('#sub'); await wait(a, () => __game.sound.stats.voices > 0);
+  assert.deepEqual(await peek(a, () => __game.view.faults), []);
   await peek(a, async () => { const g = __game.g; g.points(1234); while (g.state === 'play') { g.skipScene(); await new Promise(r => setTimeout(r, 20)); } });
   await until(a, { screen: 'results', done: 1 });
   assert.ok(+(await a.getAttribute('#final', 'data-v')) >= 1234);
