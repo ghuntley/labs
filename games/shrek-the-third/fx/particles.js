@@ -113,7 +113,7 @@ export class Particles {
   constructor(max, mat, order = 10, sort = false, reserve = 200) {
     this.max = max; this.cap = max - reserve; this.list = []; this.free = []; this.sort = sort; this.keep = false;
     ({ g: this.g, A: this.A } = instanced(max, { iP: 3, iC: 4, iS: 4, iV: 4, iX: 4, iG: 2 }));
-    this.mesh = new THREE.Mesh(this.g, mat); this.mesh.frustumCulled = false; this.mesh.renderOrder = order; this.mesh.userData.s3skip = true; this.mesh.visible = false;
+    this.mesh = new THREE.Mesh(this.g, mat); this.mesh.frustumCulled = false; this.mesh.renderOrder = order; this.mesh.userData.s3skip = true; this.mesh.userData.reactive = true; this.mesh.visible = false;
     this.now = []; this.nowFree = []; this.time = 0;
   }
   get count() { return this.list.length; }
@@ -218,7 +218,7 @@ export class Ribbons {
           gl_FragColor = vec4(c * uGain * a, a * .25); }`,
       ...BLEND,
     });
-    this.mesh = new THREE.Mesh(g, this.mat); this.mesh.frustumCulled = false; this.mesh.renderOrder = 12; this.mesh.userData.s3skip = true; this.mesh.visible = false;
+    this.mesh = new THREE.Mesh(g, this.mat); this.mesh.frustumCulled = false; this.mesh.renderOrder = 12; this.mesh.userData.s3skip = true; this.mesh.userData.reactive = true; this.mesh.visible = false;
     this.cam = new THREE.Vector3();
   }
   // pts: flat [x,y,z,...]; width(u), alpha(u) -> numbers; style 0 beam, 1 wispy, 2 blade (needs side(u) -> [x,y,z] unit vector)

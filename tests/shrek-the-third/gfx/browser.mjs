@@ -66,7 +66,9 @@ try {
     const q = R.q, U = R.uniforms, lvl = q.detail;
     const mesh = (geo, mat, x, y, z) => { const m = new T.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; V.root.add(m); return m; };
     const lib = (id, o = {}) => R.material(id, { unique: true, ...o });
-    const frame = () => { R.render({ dt: 0, time: 1, realTime: 1, post: {}, focus: cam.focus || 4, aperture: cam.aperture || 0 }); return grab(); };
+    // each probe starts afresh, so temporal history neither hides nor adds a difference
+    R.warm = false;
+    const frame = () => { R.render({ cut: true, dt: 0, time: 1, realTime: 1, post: {}, focus: cam.focus || 4, aperture: cam.aperture || 0 }); return grab(); };
     const cam = {};
     const view = (pos, look, fov = 45) => { R.camera.position.set(...pos); R.camera.fov = fov; R.camera.updateProjectionMatrix(); R.camera.lookAt(...look); R.camera.updateMatrixWorld(); };
     const look = async (id, env = {}) => { await R.setLook(id, { grain: 0, cloudShadow: 0, ...env }, 0); await R.ready(); };

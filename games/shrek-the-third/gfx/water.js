@@ -200,7 +200,7 @@ export function createWater(R, d = {}, home) {
       }` });
   const mesh = new THREE.Mesh(geo, mat); mesh.position.set(cx, y, cz); mesh.name = 'water:' + kind;
   if (d.yaw) mesh.rotation.y = d.yaw;
-  mesh.frustumCulled = !infinite; mesh.renderOrder = transparent ? -5 : 0; mesh.userData.s3skip = true; mesh.receiveShadow = false;
+  mesh.frustumCulled = !infinite; mesh.renderOrder = transparent ? -5 : 0; mesh.userData.s3skip = true; mat.userData.reactive = false; mesh.receiveShadow = false;
   (d.parent || home).add(mesh);
   let mirror = null;
   const wantRefl = d.reflect ?? (kind === 'pond' || kind === 'river' || (kind === 'sea' && R.q.detail >= 3));
@@ -262,7 +262,7 @@ export function createReflector(R, d = {}, home) {
     const g = d.round || d.shape === 'circle' || d.shape === 'ellipse' ? new THREE.CircleGeometry(0.5, 48).scale(w, h, 1) : new THREE.PlaneGeometry(w, h);
     obj = new THREE.Mesh(g); own = true; obj.position.fromArray(d.pos || [0, 1, 0]);
     if (d.normal) obj.quaternion.setFromUnitVectors(n, new THREE.Vector3(...d.normal).normalize()); else obj.rotation.y = d.yaw || 0;
-    (d.parent || home).add(obj);
+  (d.parent || home).add(obj);
   }
   const strength = d.strength ?? (own ? 1 : 0.5), tint = col(d.tint || d.color || '#e8eef0');
   const prevMat = obj.material;
@@ -283,6 +283,7 @@ export function createReflector(R, d = {}, home) {
           gl_FragColor = vec4(applyFog(r * (.94 + .08 * sm), vW), uK.z > .5 ? sat(uK.x * F * (.8 + .4 * sm)) : 1.); }` });
   } else if (own) mat = R.material('mirror', { tint: d.tint });
   let overlay = null;
+  if (mat?.isShaderMaterial) mat.userData.reactive = false;
   if (mat) { if (own) obj.material = mat; else { overlay = new THREE.Mesh(obj.geometry, mat); overlay.renderOrder = 1; overlay.userData.s3skip = true; obj.add(overlay); } }
   obj.userData.s3skip = own || obj.userData.s3skip;
   const H = { object: obj, mirror, p, n, frame, hide: overlay || obj,
@@ -370,6 +371,7 @@ export function createVolume(R, d = {}, home) {
           gl_FragColor = vec4(applyFog(c, vW), sat(m * smoothstep(.25, .75, n) * .35 * uI) * near);`} }` });
     const m = new THREE.Mesh(geo, mat); m.frustumCulled = false; m.renderOrder = 4; obj.add(m);
   }
+  mat.userData.reactive = !!d.reactive;
   (d.parent || home).add(obj);
   const H = { object: obj, type,
     get intensity() { return u.uI.value; }, set intensity(v) { u.uI.value = v; },

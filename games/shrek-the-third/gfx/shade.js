@@ -22,14 +22,15 @@ export const G = {
   uPush: U(new THREE.Vector4(0, -100, 0, 0)), // player position and push radius for foliage
   uSee: U(new THREE.Vector4(0, 0, 0, 0)), // keep foliage between camera and this point see-through
   tNoise: U(GREY), tWear: U(NOW),
+  uTaa: U(new THREE.Vector4()), // x: noise offset, y: dither phase, z: 1 while frames are gathered over time, w: texture lod bias
   uLN: U(0), uLP: U(v4s(MAX_LIGHTS)), uLC: U(v4s(MAX_LIGHTS)), uLD: U(v4s(MAX_LIGHTS)),
 };
 
-export const Q = { level: 3, pom: 24, pomSh: 8, lights: 10, lite: false, rig: false, faceShadow: false, key: '' };
+export const Q = { level: 3, pom: 24, pomSh: 8, lights: 10, lite: false, rig: false, faceShadow: false, taa: false, key: '' };
 export function setShadeQuality(q) {
   Q.level = q.detail; Q.pom = q.pom[0]; Q.pomSh = q.pom[2]; Q.lights = Math.max(1, q.lights); Q.lite = q.detail === 0;
-  Q.rig = !!q.rig; Q.faceShadow = !!q.faceShadow;
-  G.uPom.value.set(...q.pom); Q.key = `${Q.level}.${Q.pom}.${Q.pomSh}.${Q.lights}.${+Q.rig}${+Q.faceShadow}`;
+  Q.rig = !!q.rig; Q.faceShadow = !!q.faceShadow; Q.taa = !!q.taa;
+  G.uPom.value.set(...q.pom); Q.key = `${Q.level}.${Q.pom}.${Q.pomSh}.${Q.lights}.${+Q.rig}${+Q.faceShadow}${+Q.taa}`;
 }
 
 // Per-tree autumn colour, picked from where the tree stands.
@@ -60,8 +61,31 @@ vec3 windAt(vec3 wp, float w){
 }
 `;
 
+// Noise that changes every frame while frames are gathered over time, and dithered coverage.
+const DITHER = () => /* glsl */`
+uniform vec4 uTaa;
+float gDither = 0.;
+${Q.taa ? `#define S3_TAA
+float s3Ign(vec2 p){ return ign(p + uTaa.x); }
+#define ign s3Ign` : ''}
+float s3Dither(){ return fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715))) + uTaa.y); }
+// Keeps a share a of the fragments. Without temporal gathering it is a plain cut at one half.
+// Layers stacked over one pixel need different thresholds; seed (any number per strand or card) tells them apart.
+void s3Cover(float a, float seed){
+  ${Q.taa ? `if (uTaa.z > .5) { if (a < .98) { if (a <= fract(s3Dither() + fract(seed * .618034 + .137))) discard; gDither = 1.; } return; }` : ''}
+  if (a < .5) discard;
+}
+void s3Cover(float a){ s3Cover(a, floor(log2(max(1. / gl_FragCoord.w, .01)) * 160.)); }
+// A cut-out whose edge is softened over about a pixel.
+void s3Cut(float a, float cut){
+  ${Q.taa ? `float w = clamp(fwidth(a), .02, .5), k = clamp((a - cut) / w + .5, 0., 1.);
+  if (uTaa.z > .5) { if (k < .98) { if (k <= s3Dither()) discard; gDither = max(gDither, .5); } } else if (a < cut) discard;` : 'if (a < cut) discard;'}
+}
+`;
+
 const HEAD_F = () => /* glsl */`
 ${COMMON}
+${DITHER()}
 ${FOG}
 #define S3Q ${Q.level}
 #define S3L ${Q.lights}
@@ -209,6 +233,7 @@ if (uSee.w > 0.) {
     float rad = length(rel - ax * along);
     float k = max((1. - smoothstep(.6, 1.4, rad)) * (1. - smoothstep(al - 2., al - .8, along)), 1. - smoothstep(.4, 1., along)) * uSee.w;
     if (k > ign(gl_FragCoord.xy)) discard;
+    if (k > .02) gDither = 1.;
   }
 }`;
 
@@ -217,6 +242,7 @@ const FINISH_FIG = FINISH.slice(0, FINISH.indexOf('  if (gFill > 0.)')) + RIG_FI
 const patched = new Set();
 export function refreshAll() { for (const m of patched) m.needsUpdate = true; }
 const specs = new WeakMap();
+export const specOf = mat => specs.get(mat);
 // Marks a patched material as worn by a figure, so the character light reaches it.
 export function asFigure(mat) {
   const s = specs.get(mat); if (!s || s.fig) return;
@@ -270,6 +296,10 @@ export function patch(mat, s) {
     rf('#include <map_fragment>', pre + (s.fMap ?? '#include <map_fragment>') + '\n');
     if (s.fColor !== undefined) rf('#include <color_fragment>', s.fColor + '\n');
     if (s.fSurf) rf('#include <alphamap_fragment>', `${s.fSurf}\n#include <alphamap_fragment>`);
+    if (Q.taa) {
+      rf('#include <alphatest_fragment>', '#ifdef USE_ALPHATEST\ns3Cut(diffuseColor.a, alphaTest);\n#endif');
+      rf('#include <alphahash_fragment>', '#ifdef USE_ALPHAHASH\ns3Cover(diffuseColor.a);\n#endif');
+    }
     if (s.fRough) rf('#include <roughnessmap_fragment>', s.fRough + '\n');
     if (s.fMetal) rf('#include <metalnessmap_fragment>', s.fMetal + '\n');
     if (s.fNormal) rf('#include <normal_fragment_maps>', s.fNormal + '\n');
@@ -279,10 +309,10 @@ export function patch(mat, s) {
     rf('#include <lights_fragment_maps>', `#include <lights_fragment_maps>\n${INDIRECT}${fig ? RIG_INDIRECT : ''}`);
     rf('#include <aomap_fragment>', `${fig ? RIG_AFTER : ''}\n#include <aomap_fragment>\n${s.fPre || ''}\n${fig ? FINISH_FIG : FINISH}\n${s.fLight || ''}`);
     rf('#include <opaque_fragment>', `${s.fEnd || ''}\n#include <opaque_fragment>`);
-    rf('#include <fog_fragment>', mat.blending === THREE.AdditiveBlending ? 'gl_FragColor.rgb *= 1. - fogAmt(vW) * gFog;' : 'gl_FragColor.rgb = mix(gl_FragColor.rgb, applyFog(gl_FragColor.rgb, vW), gFog);');
+    rf('#include <fog_fragment>', (mat.blending === THREE.AdditiveBlending ? 'gl_FragColor.rgb *= 1. - fogAmt(vW) * gFog;' : 'gl_FragColor.rgb = mix(gl_FragColor.rgb, applyFog(gl_FragColor.rgb, vW), gFog);') + (Q.taa ? '\n#if defined(OPAQUE) || defined(ALPHA_TO_COVERAGE)\ngl_FragColor.a = gDither > .75 ? .5 : gDither > .25 ? .25 : 1.;\n#endif\n' : ''));
     sh.vertexShader = v; sh.fragmentShader = f;
   };
-  mat.customProgramCacheKey = () => `s3|${s.key}|${Q.key}|${s.fig ? 'F' : ''}|${prevKey}`;
+  mat.customProgramCacheKey = function () { const d = this.userData?.dither ?? s.dither; return `s3|${s.key}|${Q.key}|${s.fig ? 'F' : ''}${d === undefined ? '' : d ? 'D' : 'd'}|${prevKey}`; };
   specs.set(mat, s);
   mat.userData.s3 = true;
   if (!mat.defines) mat.defines = {};
@@ -312,4 +342,58 @@ export function depthFor(key, s) {
   };
   m.customProgramCacheKey = () => 's3d|' + key;
   return m;
+}
+
+// Dither written out by hand in shaders chained after ours follows the frame too. That is mostly
+// see-through fading, which wants less history than hair does.
+const HAND_DITHER = /fract\(\s*52\.9829189\s*\*\s*fract\(\s*dot\(\s*(gl_FragCoord\.xy|\w+)\s*,\s*vec2\(\s*0?\.06711056\s*,\s*0?\.00583715\s*\)\s*\)\s*\)\s*\)/g;
+export const followDither = fs => fs.replace(HAND_DITHER, (m, at, i) => {
+  if (at === 'gl_FragCoord.xy') return '(gDither = max(gDither, .5), s3Dither())';
+  // noise someone else already moves with the frame only needs marking
+  return new RegExp(`\\b${at}\\s*=\\s*gl_FragCoord`).test(fs) && !/return\s*$/.test(fs.slice(Math.max(0, i - 12), i)) ? `(gDither = 1., ${m})` : m;
+});
+
+// Textures are read a little finer, to make up for what gathering over time softens.
+const BIAS = `uniform vec4 uTaa;
+vec4 s3Tex(sampler2D t, vec2 p){ return texture(t, p, uTaa.w); }
+vec4 s3Tex(sampler2D t, vec2 p, float b){ return texture(t, p, b + uTaa.w); }
+vec4 s3Tex(highp sampler2DArray t, vec3 p){ return texture(t, p, uTaa.w); }
+vec4 s3Tex(highp sampler2DArray t, vec3 p, float b){ return texture(t, p, b + uTaa.w); }
+vec4 s3TexG(sampler2D t, vec2 p, vec2 x, vec2 y){ float k = exp2(uTaa.w); return textureGrad(t, p, x * k, y * k); }
+vec4 s3TexG(highp sampler2DArray t, vec3 p, vec2 x, vec2 y){ float k = exp2(uTaa.w); return textureGrad(t, p, x * k, y * k); }
+#undef texture2D
+#define texture2D s3Tex
+`;
+// Cut-out coverage and lookup tables keep their own level of detail.
+const UNBIASED = /^(tLeaf|uStrands?|tTab|uClass|tRig\w)$|lut|table|ramp/i;
+export function biasTextures(fs) {
+  if (!fs.includes('uniform vec4 uTaa;')) return fs;
+  const ok = new Set(['map', 'normalMap', 'alphaMap', 'roughnessMap', 'metalnessMap', 'emissiveMap', 'aoMap']);
+  for (const d of fs.matchAll(/uniform\s+(?:(?:highp|mediump|lowp)\s+)?sampler2D(?:Array)?\s+([\w\s,]+);/g)) for (const n of d[1].split(',')) ok.add(n.trim());
+  // names declared as something else, or as a parameter, are left alone
+  for (const d of fs.matchAll(/\b(?:[iu]sampler\w+|sampler(?:Cube|3D|2DShadow|2DArrayShadow)\w*)\s+(\w+)/g)) ok.delete(d[1]);
+  for (const d of fs.matchAll(/[(,]\s*(?:in\s+)?(?:(?:highp|mediump|lowp)\s+)?sampler2D(?:Array)?\s+(\w+)/g)) ok.delete(d[1]);
+  fs = fs.replace(/\b(texture2D|texture|textureGrad)\s*\(\s*(\w+)\s*,/g, (m, fn, n) => {
+    if (UNBIASED.test(n)) return fn === 'texture2D' ? `texture(${n},` : m;
+    return fn !== 'texture2D' && ok.has(n) ? `${fn === 'textureGrad' ? 's3TexG' : 's3Tex'}(${n},` : m;
+  });
+  return BIAS + fs.replace('uniform vec4 uTaa;', '');
+}
+// Fur and strand hair are too fine for one frame to resolve, however they are cut out.
+const fine = (m, f) => {
+  const d = m.defines || {}, own = m.userData.dither ?? specs.get(m)?.dither;
+  if (own !== undefined) return !!own;
+  return ('CAST_FUR' in d) || ('CAST_STRAND' in d && !('CAST_SOFT' in d)) || /^#define CAST_FUR\b/m.test(f);
+};
+const LATE = Symbol('s3late');
+export function lateHook(mat) {
+  if (mat[LATE] === mat.onBeforeCompile || !specs.has(mat)) return;
+  const prev = mat.onBeforeCompile;
+  mat[LATE] = mat.onBeforeCompile = function (sh, r) {
+    prev.call(this, sh, r);
+    if (!Q.taa || !sh.fragmentShader.includes('#define S3_TAA')) return;
+    let f = biasTextures(followDither(sh.fragmentShader));
+    if (fine(this, f)) f = f.replace('float gDither = 0.;', 'float gDither = 1.;');
+    sh.fragmentShader = f;
+  };
 }

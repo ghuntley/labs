@@ -111,6 +111,7 @@ Finishes without a texture cost no slot: `matte satin gloss chrome glow flesh ge
 | `fEnd` | Before output, on `outgoingLight`. Fog follows. |
 | `chain` | `true` keeps an existing `onBeforeCompile`. |
 | `fig` | `true` for surfaces worn by figures, so shot lighting reaches them. |
+| `dither` | `true` treats the whole surface as fine dithered coverage under temporal antialiasing. |
 
 Values to set per fragment: `gAO`, `gSun` (extra sun shadow), `gRim`, `gSss`, `gSssC`, `gThin` (translucency), `gSkin`, `gSheen`, `gCoat`, `gFill`, `gBounce`, `gFog`, `gAdd` (added indirect light).
 
@@ -228,6 +229,32 @@ Types: `shaft` (sunbeam), `beam`/`cone`/`spot`, `fog` (a bank filling `size`), `
 
 `R.addReflector({ pos, size:[w,h], yaw | normal, round, tint, strength })` makes a mirror. `R.addReflector({ object, strength: 0.4, floor: true })` lays reflections over an existing floor. Below `medium` mirrors fall back to a polished material. Reflections are drawn only while their surface is in view; `R.noReflect(obj)` leaves fine detail out of water and floor reflections.
 
+## Temporal antialiasing and motion blur
+
+On `medium` and up the renderer gathers several jittered frames into each picture. Camera motion, skinned characters and, on `high` and `ultra`, every moving mesh and instance carry their own motion vectors. Occlusion, bounce, shafts and soft shadows change their sampling each frame and are smoothed with the rest. When the frame rate drops the scene is drawn smaller and rebuilt at full size. History is dropped on camera cuts, jumps and instant look changes. `low`, `min` and devices without float targets keep the older path.
+
+- `R.taa` says whether it runs (`R.q.taa` is 0 when it does not). `R.setTAA(false)` switches to the fallback. `R.taaFrame` steps 0..63 with every frame gathered.
+- `?gfx=notaa`, `noblur`, `scale=0.6` (force upscaling) and `settle=N` are for comparison.
+- Stills: `capture.settle()` and `capture.grab(canvas)` gather `R.settleFrames` frames. Tools that only call `capture.step` get a few warm-up frames after each cut.
+- Motion blur runs on `high` and `ultra`, mostly on things that move by themselves. It follows `settings.motion` down to zero, and `R.settings.motionBlur` (0..1) scales it alone. Tuning lives in `tuning.js`.
+
+**Hair, fur and other partial coverage.** In any shaded or patched fragment shader, including code chained after `R.shade`:
+
+```glsl
+s3Cover(cov);          // keeps a share cov of the fragments; a plain cut at .5 without TAA
+s3Cover(cov, seed);    // seed tells stacked layers apart (per card or strand); by default depth does
+s3Cut(alpha, .5);      // a cut-out with an edge softened over a pixel
+float n = s3Dither();  // 0..1 noise that changes every frame; set gDither = 1. where you use it
+#ifdef S3_TAA
+#endif
+```
+
+Pixels drawn this way, and the gaps between them, keep a longer history, follow the motion of the nearest strand and are sharpened gently. `alphaTest`, `alphaHash` and `alphaToCoverage` on shaded materials use this automatically, as does hand-written interleaved gradient noise. `R.shade(mat, { dither: true })`, `R.patch(mat, { dither: true })` or `mat.userData.dither = true` gives the same treatment to a whole material of fine geometry such as fur shells or real strands. `ign()` also changes every frame under TAA.
+
+**Motion vectors** need no setup. `userData.velocity = false` on an object or material opts out (for instance fields that reshuffle). `{ prev, uniforms, reach }` supplies GLSL that moves `transformed` back to where it was a frame ago, for vertex-animated meshes; `reach` widens the depth match in metres. Fur shells share the motion of the body under them.
+
+**Effects** are kept from smearing. Particles, sprites, animated shader materials and transparent meshes that move or fade count as effects; glass, decals, water, clouds and light volumes do not. `userData.reactive = true|false` on an object or material overrides that.
+
 ## Frame and quality
 
 Tiers `min low medium high ultra` and `auto`. `R.q` keeps every original field. Resolution adapts to hold frame rate. `R.onTier(fn)` reports changes. `R.stats()` gives draw calls and triangles including shadow passes.
@@ -239,7 +266,7 @@ Shared state for custom shaders: `R.uniforms` (`uTime uWind uSunD uSunC uAmb uFo
 ## Rebuilding
 
 `python3 tests/shrek-the-third/gfx/textures.py` rebuilds textures and probes (needs numpy, scipy, pillow).
-`node --test tests/shrek-the-third/gfx/*.test.mjs` runs the unit tests and `node tests/shrek-the-third/gfx/browser.mjs [--q low]` checks in a browser that each rendering technique changes the picture.
+`node --test tests/shrek-the-third/gfx/*.test.mjs` runs the unit tests and `node tests/shrek-the-third/gfx/browser.mjs [--q low]` checks in a browser that each rendering technique changes the picture. `node tests/shrek-the-third/gfx/taa.mjs` checks temporal antialiasing, and `motion.mjs` beside it saves live frames of scripted camera and character moves.
 
 `node tests/shrek-the-third/tools/shot.mjs --script tests/shrek-the-third/gfx/showcase.mjs` renders the showcase scenes. `node tests/shrek-the-third/gfx/shoot.mjs tests/shrek-the-third/gfx/showcase.mjs street,campfire` picks some and prints draw calls and triangles. `scenes.mjs` beside it holds plainer test scenes.
 

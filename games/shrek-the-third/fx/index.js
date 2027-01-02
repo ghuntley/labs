@@ -26,7 +26,7 @@ export async function createFx(R) {
     rib: new Ribbons(R, TUNE.maxRibbonVerts), tasks: [], emitters: new Set(), soft: new Set(), bodies: new Set(), cam: R.camera.position, quad: new THREE.PlaneGeometry(1, 1),
     world: null, def: null,
   };
-  const dmat = mat.clone(); dmat.uniforms = mat.uniforms; dmat.polygonOffset = true; dmat.polygonOffsetFactor = -2; dmat.polygonOffsetUnits = -4; F.decals.mesh.material = dmat;
+  const dmat = mat.clone(); dmat.uniforms = mat.uniforms; dmat.polygonOffset = true; dmat.polygonOffsetFactor = -2; dmat.polygonOffsetUnits = -4; F.decals.mesh.material = dmat; F.decals.mesh.userData.reactive = false;
   root.add(F.decals.mesh, F.smoke.mesh, F.fx.mesh, F.rib.mesh); R.noReflect?.(F.decals.mesh);
   const K = makeKit(F); K.F = F;
   const debris = new Debris(F), models = shotModels(R);

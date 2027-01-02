@@ -3,7 +3,7 @@ import * as THREE from '../vendor/three.module.min.js';
 import { clone as cloneSkinned } from '../vendor/addons/utils/SkeletonUtils.js';
 import { TIERS, LEVELS, pickTier, Governor } from './quality.js';
 import { resolveLook, applyEnv, blendLook, rgb, LOOK_DEFS } from './looks.js';
-import { G, Q, setShadeQuality, refreshAll, patch, MAX_LIGHTS } from './shade.js';
+import { G, Q, setShadeQuality, refreshAll, patch, lateHook, MAX_LIGHTS } from './shade.js';
 import * as Mat from './materials.js';
 import { LIB, resolveId } from './library.js';
 import { cfg, texture, track, settled, trimTextures } from './tex.js';
@@ -13,6 +13,8 @@ import { createWater, createReflector, createVolume } from './water.js';
 import { analyse } from './shape.js';
 import { createShotLight } from './shotlight.js';
 import { FOG, COMMON } from './glsl.js';
+import { createVelocity } from './velocity.js';
+import { TAA, shutterFor, splitSize } from './tuning.js';
 
 export { TIERS };
 export const LOOKS = Object.keys(LOOK_DEFS);
@@ -169,6 +171,16 @@ export async function createRenderer(canvas, o = {}) {
     try { drawShadows.call(this, lights, sc, cam); } finally { cam.layers.mask = mask; }
     if (cam === camera && sc === scene) rig?.drawShadow(cam);
   };
+  // Draws of the main pass are watched for motion and for the first effect drawn over the scene.
+  const drawDirect = renderer.renderBufferDirect, velocity = createVelocity(renderer, drawDirect);
+  let watch = null;
+  renderer.renderBufferDirect = function (cam, sc, geometry, material, object, group) {
+    if (material.userData.s3) lateHook(material);
+    if (watch === null || cam !== camera || sc !== scene) return drawDirect.call(this, cam, sc, geometry, material, object, group);
+    if (material.transparent) { if (!watch.opaque && watch.reacts(material, object)) watch.grabOpaque(post.scene); return drawDirect.call(this, cam, sc, geometry, material, object, group); }
+    drawDirect.call(this, cam, sc, geometry, material, object, group);
+    if (watch.tracking) velocity.note(geometry, material, object, group);
+  };
 
   const prepared = new WeakMap();
   function prepare(mesh) {
@@ -202,7 +214,7 @@ export async function createRenderer(canvas, o = {}) {
   function adopt(root, kind) {
     root.traverse(n => {
       if (!n.isMesh || n.userData.s3skip) return;
-      const one = m => { if (!m?.isMeshStandardMaterial) return; if (!m.userData.s3 && !m.userData.noShade) Mat.shade(m, kind && !m.userData.kind ? { kind } : {}); if (kind) Mat.asCharacter(m); };
+      const one = m => { if (!m?.isMeshStandardMaterial) return; if (!m.userData.s3 && !m.userData.noShade) Mat.shade(m, kind && !m.userData.kind ? { kind } : {}); if (kind) { Mat.asCharacter(m); lateHook(m); } };
       if (Array.isArray(n.material)) n.material.forEach(one); else { one(n.material); if (!kind) prepare(n); }
     });
   }
@@ -220,8 +232,12 @@ export async function createRenderer(canvas, o = {}) {
       R.tier = tier; R.q = { ...TIERS[tier], tier, handheld, auto };
       const q = R.q;
       cfg.cap = q.texSize; cfg.aniso = Math.min(q.aniso, renderer.capabilities.getMaxAnisotropy());
-      setShadeQuality(q); Mat.setupKit(q, renderer, scene); rig?.dispose(); if (!first) { Mat.touchAll(); refreshAll(); }
-      post?.dispose(); post = new Post(renderer, q, floatOK); R.post = post;
+      const taa = !!q.taa && floatOK && !flags.notaa && R.taaOn !== false;
+      if (!taa) q.taa = q.mblur = 0;
+      setShadeQuality({ ...q, taa }); Mat.setupKit(q, renderer, scene); rig?.dispose(); if (!first) { Mat.touchAll(); refreshAll(); }
+      post?.dispose(); post = new Post(renderer, q, floatOK, { taa, blur: !flags.noblur }); R.post = post;
+      velocity.dispose(); G.uTaa.value.set(0, 0, 0, 0);
+      if (post.taa) { post.taa.velocity = velocity; velocity.skinOnly = q.taa < 2; velocity.budget = q.taa < 2 ? 24 : TAA.velDraws; }
       sky.setQuality(q);
       renderer.shadowMap.enabled = q.shadows > 0; sun.castShadow = q.shadows > 0;
       if (sun.shadow.map) { sun.shadow.map.depthTexture?.dispose(); sun.shadow.map.dispose(); sun.shadow.map = null; }
@@ -238,9 +254,10 @@ export async function createRenderer(canvas, o = {}) {
       w = Math.max(1, W); h = Math.max(1, H);
       let k = Math.min((devicePixelRatio || 1) * R.q.scale, Math.sqrt(R.q.maxPixels / (w * h)));
       if (R.capture) k = Math.min(R.q.scale < 1 && R.tier === 'min' ? R.q.scale : Math.max(1, Math.min(R.q.scale, 1.15)) * (devicePixelRatio || 1), Math.sqrt(Math.max(R.q.maxPixels, R.tier === 'min' ? 0 : w * h) / (w * h)));
-      else k *= gov.scale;
-      const pw = Math.max(16, Math.round(w * k)), ph = Math.max(16, Math.round(h * k));
-      renderer.setSize(pw, ph, false); post.setSize(pw, ph); R.size = [pw, ph];
+      const scale = typeof flags.scale === 'number' ? flags.scale : R.capture ? 1 : gov.scale;
+      const { out: [pw, ph], inner: [iw, ih] } = splitSize(w, h, k, scale, !!post.taa);
+      if (!R.size || R.size[0] !== pw || R.size[1] !== ph || canvas.width !== pw || canvas.height !== ph) renderer.setSize(pw, ph, false);
+      post.setSize(iw, ih, pw, ph); R.size = [pw, ph];
       camera.aspect = w / h; camera.updateProjectionMatrix();
     },
 
@@ -304,11 +321,11 @@ export async function createRenderer(canvas, o = {}) {
       await settled();
       if (to) await bakeProbe(to);
       await settled();
-      if (!R.capture && R.q.detail > 0 && renderer.compileAsync) { try { await Promise.race([renderer.compileAsync(scene, camera), new Promise(r => setTimeout(r, 4000))]); } catch { /* compiled on first draw instead */ } }
+      if (!R.capture && R.q.detail > 0 && renderer.compileAsync) { scene.traverse(n => { if (n.material) for (const m of [].concat(n.material)) if (m?.userData?.s3) lateHook(m); }); try { await Promise.race([renderer.compileAsync(scene, camera), new Promise(r => setTimeout(r, 4000))]); } catch { /* compiled on first draw instead */ } }
       gov.grace = Math.max(gov.grace, 1.5);
     },
     clearSet(root) {
-      R.building = false; Mat.kitPhase(false, true); rig.clear(); for (const f of setHooks) f('clear', R.def, root);
+      R.building = false; Mat.kitPhase(false, true); rig.clear(); velocity.clear(); post.taa?.reset(); for (const f of setHooks) f('clear', R.def, root);
       root?.removeFromParent();
       for (const L of [...lights]) L.remove();
       for (const t of [...things]) t.remove();
@@ -330,7 +347,7 @@ export async function createRenderer(canvas, o = {}) {
       const instant = !(dur > 0) || !cur;
       if (!instant && to && to.id === L.id && JSON.stringify(to) === JSON.stringify(L)) return;
       from = cur; to = L;
-      if (instant) { blendT = 1; blendDur = 0; R.look = null; apply(L); } else { blendT = 0; blendDur = dur; R.look = null; }
+      if (instant) { if (cur && cur.id !== L.id) post.taa?.reset(); blendT = 1; blendDur = 0; R.look = null; apply(L); } else { blendT = 0; blendDur = dur; R.look = null; }
       return bakeProbe(L);
     },
 
@@ -395,17 +412,57 @@ export async function createRenderer(canvas, o = {}) {
       for (const fn of before) fn(renderer, scene, camera);
 
       renderer.info.reset();
-      drawMirrors();
-      renderer.setRenderTarget(post.scene); renderer.setClearColor(0x000000, 1); renderer.clear(true, true, false);
-      renderer.render(scene, camera);
+      if (!(post.taa?.still > 0)) drawMirrors();
+      const taa = post.taa;
+      if (taa) {
+        if (taa.still > 0 && (rdt > 0 || f.cut)) taa.endStill();
+        const lost = taa.begin(camera, !!f.cut);
+        // tools that capture without settling still get a smoothed first frame
+        if (lost && R.capture && taa.still < 0 && !flags.nowarm && R.warm !== false) {
+          feed(L, f); pf.shutter = 0;
+          taa.settle(TAA.warmFrames + 1, true);
+          for (let i = 0; i < TAA.warmFrames; i++) { if (i) taa.begin(camera, false); drawScene(taa); post.render(camera, pf); }
+          taa.endStill(); renderer.info.reset(); taa.begin(camera, false);
+        }
+      }
+      drawScene(taa);
       stats = { calls: renderer.info.render.calls, tris: renderer.info.render.triangles };
       feed(L, f);
+      if (taa) {
+        // displays faster than the simulation draw some frames in which nothing moved
+        idle = rdt > 0 ? 0 : idle + 1; taa.hold = !R.capture && idle > 0 && idle < 6;
+        pf.shutter = shutterFor(rdt, (R.settings.motion ?? 1) * (R.settings.motionBlur ?? 1));
+      }
       post.render(camera, pf);
     },
-    stats: () => ({ calls: stats.calls, tris: stats.tris, tier: R.tier, size: R.size, scale: gov.scale, lights: G.uLN.value, programs: renderer.info.programs?.length, textures: renderer.info.memory.textures, geometries: renderer.info.memory.geometries }),
+    // Temporal antialiasing. `taa` says whether it runs; setTAA(false) falls back to the older path.
+    get taa() { return !!post.taa; },
+    taaFrame: 0, // 0..63, steps with every frame gathered; for shaders that dither by themselves
+    setTAA(on) { if ((R.taaOn !== false) === !!on) return; R.taaOn = !!on; const t = R.tier, a = auto; R.tier = ''; R.setTier(t); auto = a; R.q.auto = a; },
+    // For stills: call settle(), then draw settleFrames times with dt 0.
+    get settleFrames() { return post.taa ? (flags.settle ?? TAA.settleFrames) : 0; },
+    settle() { if (post.taa && R.settleFrames > 0) post.taa.settle(R.settleFrames); },
+    grab(c, redraw) {
+      const taa = post.taa;
+      if (!taa || taa.still < taa.stillN || taa.still <= 0) {
+        if (taa && taa.still < 0 && R.settleFrames > 0) { taa.settle(R.settleFrames, true); for (let i = 0; i < R.settleFrames; i++) redraw(); }
+        else redraw();
+      }
+      c.getContext('2d').drawImage(canvas, 0, 0);
+    },
+    stats: () => ({ calls: stats.calls, tris: stats.tris, tier: R.tier, size: R.size, scale: gov.scale, ...(post.taa ? { taa: true, inner: [post.w, post.h], moving: velocity.count } : {}), lights: G.uLN.value, programs: renderer.info.programs?.length, textures: renderer.info.memory.textures, geometries: renderer.info.memory.geometries }),
     trim() { o.assets?.trim(1); trimTextures(1); Mat.kitTrim(); },
   };
-  let lastT = 0; const sinceLook = f => { const d = (f.time ?? 0) - lastT; return d > 0 && d < 600 ? d : 0; };
+  function drawScene(taa) {
+    renderer.setRenderTarget(post.scene); renderer.setClearColor(0x000000, 1); renderer.clear(true, true, false);
+    if (!taa) { renderer.render(scene, camera); return; }
+    const ph = taa.phase % 64;
+    G.uTaa.value.set(ph * 5.588238, (ph * 0.61803398875) % 1, 1, (flags.bias ?? TAA.lodBias) - Math.log2(Math.max(1, taa.ratio))); R.taaFrame = ph;
+    taa.apply(camera); watch = taa;
+    const sm = renderer.shadowMap, au = sm.autoUpdate; if (taa.still > 0) sm.autoUpdate = false;
+    try { renderer.render(scene, camera); } finally { sm.autoUpdate = au; watch = null; taa.restore(camera); G.uTaa.value.set(0, 0, 0, 0); }
+  }
+  let lastT = 0, idle = 0; const sinceLook = f => { const d = (f.time ?? 0) - lastT; return d > 0 && d < 600 ? d : 0; };
 
   function adoptLoose(c) {
     if (c.userData.s3skip) return;
