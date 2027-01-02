@@ -3,7 +3,7 @@ import { stage } from '../view/set.js';
 import { texMaterial } from '../view/kit.js';
 import { crowd, crowdLod } from '../view/crowd.js';
 import { trimFigures } from '../view/lod.js';
-import { lanes, ground, BLOCKS } from '../lib/city-crowd.js';
+import { lanes, ground, BLOCKS, BOOTH, KERB } from '../lib/city-crowd.js';
 import { cityPlan, bakeShade, inset, PITCH, N, SUN, SUN_ROOF } from '../lib/city-plan.js';
 import { rng } from '../../../core/util.js';
 
@@ -186,6 +186,8 @@ export async function build(ctx) {
   if (C) root.add(C.object);
 
   const sd = new THREE.Vector3(...sun).normalize(), tgt = new THREE.Vector3();
+  // where the cord leaves the payphone, on the back wall of the booth
+  const cordEnd = new THREE.Vector3(BOOTH[0] + 0.32, KERB + 1.15, BOOTH[1] + 0.2);
   return S.view({
     dispose() { C?.dispose(); shade.dispose(); },
     update(dt, rdt, g, F) {
@@ -195,6 +197,8 @@ export async function build(ctx) {
         for (const f of fleet) f.setMatrixAt(i, m4);
       });
       for (const f of fleet) f.instanceMatrix.needsUpdate = true;
+      const held = g.player && ctx.V.figs?.get(g.player)?.held?.handR;
+      if (held?.id === 'handset' && held.obj) held.obj.userData.cordEnd = cordEnd;
       const cam = R.camera.position;
       if (C) {
         const grp = F.throng || null, clr = F.clear || null;
