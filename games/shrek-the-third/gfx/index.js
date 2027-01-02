@@ -205,7 +205,7 @@ export async function createRenderer(canvas, o = {}) {
       R.tier = tier; R.q = { ...TIERS[tier], tier, handheld, auto };
       const q = R.q;
       cfg.cap = q.texSize; cfg.aniso = Math.min(q.aniso, renderer.capabilities.getMaxAnisotropy());
-      setShadeQuality(q); Mat.setupKit(q); if (!first) { Mat.touchAll(); refreshAll(); }
+      setShadeQuality(q); Mat.setupKit(q, renderer, scene); if (!first) { Mat.touchAll(); refreshAll(); }
       post?.dispose(); post = new Post(renderer, q, floatOK); R.post = post;
       sky.setQuality(q);
       renderer.shadowMap.enabled = q.shadows > 0; sun.castShadow = q.shadows > 0;
@@ -237,7 +237,7 @@ export async function createRenderer(canvas, o = {}) {
     // Lower-level hook for custom surfaces (used by world/ and fx/).
     patch, glsl: { FOG, COMMON },
     fogUniforms: () => ({ uFogC: G.uFogC, uFogS: G.uFogS, uSunD: G.uSunD, uFogP: G.uFogP, uFogStart: G.uFogStart }),
-    kit: { material: o2 => Mat.kitMaterial(o2), index: Mat.kitIndex, use: Mat.kitUse, ids: Mat.KIT_IDS, depth: () => Mat.kitDepthMaterial() },
+    kit: { material: o2 => Mat.kitMaterial(o2), index: Mat.kitIndex, use: Mat.kitUse, ids: Mat.KIT_IDS, depth: () => Mat.kitDepthMaterial(), trim: () => Mat.kitTrim(), keep: obj => Mat.kitKeep(obj || scene), stats: () => Mat.kitStats(), get slots() { return Mat.kitSlots(); } },
     maps: id => Mat.materialMaps(id),
     texture: (path, p) => texture(path, p),
     track, ready: () => settled(),
@@ -276,6 +276,7 @@ export async function createRenderer(canvas, o = {}) {
 
     beginSet(def, variant) {
       env = def?.env || {}; R.def = def; R.variant = variant; R.building = true; R.game = null;
+      Mat.kitPhase(true);
       groundY = typeof def?.floor === 'number' ? def.floor : def?.terrain ? (def.terrain(def.marks?.start?.[0] || 0, def.marks?.start?.[def.marks.start.length > 2 ? 2 : 1] || 0) ?? 0) : 0;
       if (env.groundY !== undefined) groundY = env.groundY;
       for (const l of env.lights || []) addLight(l);
@@ -283,6 +284,7 @@ export async function createRenderer(canvas, o = {}) {
     },
     async endSet(def, root) {
       R.building = false; for (const f of setHooks) f('built', def, root);
+      Mat.kitPhase(false);
       if (root) { root.updateMatrixWorld(true); adopt(root); }
       await settled();
       if (to) await bakeProbe(to);
@@ -291,7 +293,7 @@ export async function createRenderer(canvas, o = {}) {
       gov.grace = Math.max(gov.grace, 1.5);
     },
     clearSet(root) {
-      R.building = false; for (const f of setHooks) f('clear', R.def, root);
+      R.building = false; Mat.kitPhase(false, true); for (const f of setHooks) f('clear', R.def, root);
       root?.removeFromParent();
       for (const L of [...lights]) L.remove();
       for (const t of [...things]) t.remove();
@@ -361,7 +363,7 @@ export async function createRenderer(canvas, o = {}) {
 
       // adopt late arrivals now and then
       if (f.figs && (frameN % 20 === 1 || f.cut)) for (const e of f.figs.values()) { const r = e.fig?.root; if (r && (!r.userData.s3seen || frameN - r.userData.s3seen > 120)) { r.userData.s3seen = frameN; adopt(r, 'character'); r.traverse(n => { if (n.isMesh && !n.userData.s3r) { n.userData.s3r = 1; n.receiveShadow = true; } }); } }
-      if (frameN % 30 === 5 || (f.cut && frameN > 1)) for (const c of scene.children) if (c !== sky.group && c !== home) adoptLoose(c);
+      if (frameN % 30 === 5 || (f.cut && frameN > 1)) { for (const c of scene.children) if (c !== sky.group && c !== home) adoptLoose(c); if (!R.building) Mat.kitKeep(scene, true); }
 
       fitShadow(L);
       updateLights(dt, R.time);
