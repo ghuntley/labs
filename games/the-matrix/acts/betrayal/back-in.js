@@ -8,6 +8,12 @@ import { UP } from './sets/tenement.js';
 import { approach, yawTo } from '../../core/util.js';
 
 const LINE = ['cypher', 'mouse', 'trinity', 'morpheus', 'neo', 'switch', 'apoc'];
+/** The old man waiting in the lobby, both hands resting on his cane. */
+function oldMan(g) {
+  const a = seat(npc(g, 'oldman', 'civilian:old', 'blind', { name: 'Old Man', glasses: true, data: { vary: false } }), 'blind');
+  const c = g.prop('cane').pos; a.ik = { handR: [c[0] - 0.02, 0.8, c[2] + 0.02], handL: [c[0] + 0.02, 0.74, c[2] + 0.02] }; a.hands = { L: 'grip', R: 'grip' };
+  return a;
+}
 
 export default chapter({
   id: 'back-in', lines,
@@ -214,7 +220,7 @@ export default chapter({
     { id: 'lobby', title: 'The tenement', film: [4159, 4168], set: 'btr-tenement', async run(g) {
       const neo = hero(g, COAT.neo, 'start', { walkOnly: true });
       const M = npc(g, 'morpheus', COAT.morpheus, 'start2', { team: 'hero' });
-      const old = seat(npc(g, 'oldman', 'civilian:old', 'blind', { name: 'Old Man', glasses: true }), 'blind'); old.ik = { handR: [0.3, 1.0, 4.47] };
+      const old = oldMan(g);
       g.music('mystery', { level: 0.25 });
       await scene(g, async () => {
         walk(g, M, 'lobby', { speed: 1.5 }); walk(g, neo, [-6.5, 0, 3.1], { speed: 1.4 });
@@ -232,7 +238,7 @@ export default chapter({
       const L0 = g.prop('lift0'), L1 = g.prop('lift1'); L0.set({ state: 1 });
       const neo = hero(g, COAT.neo, 'lift_out2', { walkOnly: true, cam: { dist: 1.6, shoulder: 0.3 } });
       const M = npc(g, 'morpheus', COAT.morpheus, 'lift_out', { team: 'hero' });
-      seat(npc(g, 'oldman', 'civilian:old', 'blind', { glasses: true }), 'blind').ik = { handR: [0.3, 1.0, 4.47] };
+      oldMan(g);
       g.control('none');
       await scene(g, async () => {
         shot(g, [0, 1.6, -1.7], [0, 1.35, 3], { fov: 52, aperture: 0.2 });

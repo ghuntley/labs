@@ -6,12 +6,12 @@ import { CELLS, NEO_CELL, HIDE_CELL, HIDE2_CELL, LEDGE, wipe } from './sets/offi
 
 const PI = Math.PI;
 const OFFICE = { key: 0.35, rim: 0.6, color: '#e4f6f2', rimColor: '#90f0e0' };
-const OUTSIDE = { interior: false, sun: { dir: [0.5, 0.8, 0.3], intensity: 2.4 }, fog: { density: 0.0022, color: '#9fb8b4', height: -120, falloff: 0.008 }, key: 0.13, grade: { strength: 0.7, teal: 0.8 } };
+const OUTSIDE = { interior: false, hdri: { id: 'overcast', mix: 0.3 }, sun: { dir: [0.5, 0.8, 0.3], intensity: 2.4 }, fog: { density: 0.0022, color: '#9fb8b4', height: -120, falloff: 0.008 }, key: 0.13, grade: { strength: 0.7, teal: 0.8 } };
 function workers(g, n = 7) {
   const pick = [1, 4, 9, 12, 15, 18, 22, 6].filter(i => ![NEO_CELL, HIDE_CELL, HIDE2_CELL].includes(i)).slice(0, n);
   pick.forEach((i, k) => { const c = CELLS[i], d = c.open === 'n' ? 1 : -1; npc(g, 'w' + k, k % 2 ? 'civilianf:suit' : 'civilian:suit', [c.x, 0, c.z + d * 0.35, d > 0 ? 0 : PI], { base: 'sit_type', seed: 100 + k, solid: false, data: { lod: 2 } }); });
 }
-const agents = (g, at = ['lift', 'lift2', 'lift3', 'lift4', 'lift5']) => ['smith', 'brown', 'jones', 'cop', 'cop'].map((c, i) => npc(g, i > 2 ? 'cop' + (i - 2) : c, c, at[i], { seed: 90 + i }));
+const agents = (g, at = ['lift', 'lift2', 'lift3', 'lift4', 'lift5']) => ['smith', 'brown', 'jones', 'cop', 'cop'].map((c, i) => npc(g, i > 2 ? 'cop' + (i - 2) : c, c, at[i], { seed: 90 + i, data: i > 2 ? { extra: 1 } : {} }));
 const onPhone = a => { a.hold('cellphone', 'handL'); a.data.phone = true; return a; };
 // Hunched over the desk with the phone at his ear.
 const hunch = (a, k = 1) => bend(a, { add: { spine: [10 * k, 0, 0], chest: [8 * k, 0, 0], head: [-8 * k, 0, 0] } });
@@ -45,7 +45,7 @@ export default {
       await scene(g, async () => {
         reveal(g, 0.4);
         g.look('matrix-day', OUTSIDE);
-        await shot(g, [30, -112, 22], [12, 0, 4], { fov: 62, dur: q(g, 2.4), to: { pos: [29, -104, 20], roll: 0.12 }, aperture: 0 });
+        await shot(g, [30, -112, 22], [12, 0, 4], { fov: 62, dur: q(g, 2.4), to: { pos: [29, -104, 20], roll: 0.12 }, aperture: 'wide' });
         g.look('office');
         await shot(g, [-14.2, 1.4, -8.4], [30, 8, -60], { fov: 50, dur: q(g, 1.1), to: { pos: [-15.0, 1.15, -8.3], look: [-16, 1.3, -11] }, aperture: 0.1 });
         await cover(g, ['boss.1'], { '*': (a, b, i, d) => shot(g, [-15.1, 1.0, -8.1], [-16.05, 1.3, -10.6], { fov: 46, dur: d, to: { pos: [-15.2, 1.0, -8.3] }, linear: true, span: 2.2, tall: { look: [-16.05, 1.25, -10.6], span: 1.3 } }) }, o);
@@ -82,7 +82,7 @@ export default {
         cr.place('courier'); neo.pose('sit'); neo.turn(0.3, true);
         await cover(g, ['courier.1', 'courier.2'], map, { pair: [neo, cr] });
       }, { keep: true });
-      frame(g, cr, 'ms', { from: neo, ang: -18, el: -6, h: 1.0 });
+      frame(g, cr, 'ms', { from: neo, ang: -18, el: -6, h: 1.0, fov: 40 });
       await sign(g);
       const env = g.prop('envelope'), cell = g.prop('cell');
       await scene(g, async () => {
@@ -134,7 +134,7 @@ export default {
       const neo = onPhone(hero(g, 'neo:office', [1.9, 0, -3.0, 0], { control: 'none' })); neo.mode = 'fixed'; neo.pose('crouch_idle');
       const [sm, br, jo, c1, c2] = agents(g, [[-4, 0, 7, PI], [-4.3, 0, 8, PI], [-3.7, 0, 8.6, PI], [4, 0, 9, PI], [12.8, 0, 7, PI]]);
       st.guards = [sm, br, jo, c1, c2].map(a => a.id);
-      await scene(g, async () => { shot(g, [1.7, 2.9, -2.9], [1.7, 0, -3.3], { fov: 64, dur: 8, to: { roll: 0.3 }, aperture: 0, span: 2.6 }); await g.talk(['rise.3', 'rise.4'], { cam: false }); }, { keep: true });
+      await scene(g, async () => { shot(g, [1.7, 2.9, -2.9], [1.7, 0, -3.3], { fov: 64, dur: 8, to: { roll: 0.3 }, aperture: 'wide', span: 2.6 }); await g.talk(['rise.3', 'rise.4'], { cam: false }); }, { keep: true });
       const cell = i => [CELLS[i].x, 0, CELLS[i].z];
       const leg = async o => { const r = await sneak(g, neo, { warnLine: 'warn.1', r: 0.7, ...o }); if (r === 'caught') { g.endLine(); /* the attempt is over: the shout cuts across the call */ const seen = aside(g, 'spotted.1', { actor: 'cop1', gap: 0 }); g.sfx('sting'); g.control('none'); await g.all(g.wait(1.1), seen); await g.fail('They saw you. Wait for Morpheus and stay behind the partitions.'); } };
       const sp = g.quick ? 4 : 1;
@@ -160,7 +160,7 @@ export default {
         frame(g, neo, 'ms', { ang: 15, h: 1.2, el: 8, dur: 5 }); await g.say('office.1');
         // Whip out through the glass to the platform.
         g.sfx('whoosh_cine', { vol: 0.5 });
-        await shot(g, [19, 1.6, -9], [21, 1.5, -9], { fov: 45, dur: q(g, 0.7), to: { pos: [23.5, 2.2, -8], look: [21.9, 1.0, 4.5] }, aperture: 0 });
+        await shot(g, [19, 1.6, -9], [21, 1.5, -9], { fov: 45, dur: q(g, 0.7), to: { pos: [23.5, 2.2, -8], look: [21.9, 1.0, 4.5] }, focus: 8, aperture: 'wide' });
         await shot(g, [23.5, 2.2, -8], [21.9, 1.0, 4.5], { fov: 40, dur: q(g, 1.2), to: { fov: 24 }, aperture: 0.1 });
       }, { keep: true });
       await reply(g, [['officeask.1', 0], ['officeask2.1', 1]], { who: neo, cam: { ang: 25 } });
@@ -223,9 +223,9 @@ export default {
       const st = begin(g, { crowd: 1 }); g.music('sorrow', { level: 0.4 });
       const bike = g.prop('bike'), seatAt = () => onProp(bike, [0, 0, -0.2]);
       const tr = seat(hero(g, 'trinity', 'bike', { control: 'none', outdoor: true, glasses: true }), [...seatAt(), PI / 2], clipOr(g, 'ride', 'sit_drive'), { seat: 0.8 });
-      const neo = npc(g, 'neo', 'neo:office', 'lobby', { base: 'bound' }), sm = npc(g, 'smith', 'smith', [0.8, 0, 9.5, PI]), br = npc(g, 'brown', 'brown', [-0.8, 0, 9.5, PI]);
-      const cop = npc(g, 'cop1', 'cop', [3.2, 0, 6.6, -2], { seed: 5 }); cop.look(neo);
-      [[-4.5, 8.6, 1.2], [5.2, 8.8, -1.3], [6.0, 7.6, -1.6], [-5.4, 7.4, 1.5]].forEach(([x, z, y], i) => npc(g, 'by' + i, i % 2 ? 'civilianf:suit' : 'civilian:suit', [x, 0, z, y], { seed: 30 + i, held: i === 2 ? { handR: 'briefcase' } : {}, data: { lod: 1 } }).look(neo));
+      const neo = npc(g, 'neo', 'neo:office', 'lobby', { base: 'bound' }), sm = npc(g, 'smith', 'smith', [0.8, 0, 9.5, PI]), br = npc(g, 'brown', 'brown', [-0.8, 0, 9.5, PI], { data: { extra: 1 } });
+      const cop = npc(g, 'cop1', 'cop', [3.2, 0, 6.6, -2], { seed: 5, data: { extra: 1 } }); cop.look(neo);
+      [[-4.5, 8.6, 1.2], [5.2, 8.8, -1.3], [6.0, 7.6, -1.6], [-5.4, 7.4, 1.5]].forEach(([x, z, y], i) => npc(g, 'by' + i, i % 2 ? 'civilianf:suit' : 'civilian:suit', [x, 0, z, y], { seed: 30 + i, held: i === 2 ? { handR: 'briefcase' } : {}, data: { lod: 2 } }).look(neo));
       const trio = [neo, sm, br];
       await scene(g, async () => {
         reveal(g, 0.4); trio.forEach((a, i) => a.walk([[1, 1.8, 0.2][i], 0, 6.6 + (i ? 0.4 : 0)], { speed: 1, direct: true }));

@@ -110,6 +110,7 @@ def _(G, w, h, d, o):
 def _(G, w, h, d, o):
     for i in range(o.get('n', 5)):
         x, z, r = G.r(-w / 2, w / 2), G.r(-d / 2, d / 2), G.r(0.5, 1.4)
+        if o.get('avoid') and math.hypot(x - o['avoid'][0], z - o['avoid'][1]) < 4: x -= 8
         p1, p2, p3 = G.r(0, 6), G.r(0, 6), G.r(0, 6); n = 28
         kk = lambda a: 1 + 0.22 * math.sin(2 * a + p1) + 0.14 * math.sin(3 * a + p2) + 0.07 * math.sin(7 * a + p3)
         pts = [(x + math.cos(a) * r * kk(a) * 1.4, z + math.sin(a) * r * kk(a)) for a in np.linspace(0, math.tau, n + 1)[:-1]]

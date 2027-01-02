@@ -9,6 +9,8 @@ import { EXPOSURE, followExposure, gradeGain } from '../../../games/the-matrix/c
 import { skinHook } from '../../../games/the-matrix/cast/skinlight.js';
 import { FX_SLOTS } from '../../../games/the-matrix/cast/shaders.js';
 import { TUNING as T } from '../../../games/the-matrix/cast/tuning.js';
+import { facePositions } from '../../../games/the-matrix/cast/kit.js';
+import { Grid, nearest } from '../../../games/the-matrix/cast/bind.js';
 import { load } from './harness.mjs';
 
 const settle = (f, s = 1.5) => { for (let i = 0; i < s * 30; i++) f.update(1 / 30, { dist: 1 }); };
@@ -175,4 +177,58 @@ test('shoulders draw in under the close-cut shirt, also when another figure borr
   assert.deepEqual(Float32Array.from(pos(host).array), before); assert.deepEqual(host.face.base, neck);
   host.root.add(lent); host.update(1 / 30, { dist: 1 });
   host.dispose(); donor.dispose(); cast.dispose();
+});
+
+// distance from each point of Q to the nearest vertex of a face
+const offSkin = (f, P, Q) => {
+  const b = nearest(new Grid(P.subarray(0, f.K.face.nskin * 3), 0.01), Q);
+  return Array.from(b, (j, i) => Math.hypot(Q[i * 3] - P[j * 3], Q[i * 3 + 1] - P[j * 3 + 1], Q[i * 3 + 2] - P[j * 3 + 2])).sort((a, c) => a - c);
+};
+
+test('the woman in red has hair of her own and an even join between neck and chest', async () => {
+  const cast = await load(2), f = cast.create('reddress'), it = cast.W.item(f.rec.hair);
+  assert.equal(f.rec.hair, 'h_reddress');
+  assert.ok(it.rigid && it.raw.scalp, 'fitted when built, with the scalp shaded beneath');
+  const n = it.lods.map(l => l.length / 3);
+  assert.ok(n[0] < 10000 && n[1] < n[0] * 0.6 && n[2] < n[1] * 0.5 && n[2] > 200, `triangles ${n}`);
+  assert.equal(f.headU.uMake2.value.w, 1);
+  const other = cast.create('trinity'); assert.equal(other.headU.uMake2.value.w, 0);
+  f.dispose(); other.dispose(); cast.dispose();
+});
+
+test('Cypher\'s goatee lies on his face and each tuft moves whole with the jaw', async () => {
+  const cast = await load(2), f = cast.create('cypher'), it = cast.W.item(f.rec.beard), h = f.asm.hairs.find(a => a.beard);
+  assert.ok(h && f.hairMesh.material.defines.C_BEARD);
+  const P = f.hairMesh.geometry.attributes.position.array, d = offSkin(f, f.face.base, P);
+  assert.ok(d[d.length >> 1] < 0.005 && d.at(-1) < 0.012, `goatee stands ${d.at(-1)} off the skin`);
+  let tufts = 0; for (let i = 0; i < it.n; i++) if (it.root[i] !== i) { tufts++; assert.equal(h.bind[i], h.bind[it.root[i]]); }
+  assert.ok(tufts > 300);
+  const before = Float32Array.from(P); f.setMouth(1, 'A'); settle(f, 0.5);
+  let moved = 0; for (let i = 1; i < P.length; i += 3) moved = Math.max(moved, before[i] - P[i]);
+  assert.ok(moved > 0.004, `chin hair dropped ${moved}`);
+  f.dispose(); cast.dispose();
+  // lower tiers blend it over the skin in a single pass
+  const low = await load(1), g = low.create('cypher');
+  assert.ok(g.hairMesh.material.transparent && g.hairMesh.material.userData.u.uHairP.value.w > 1);
+  g.dispose(); low.dispose();
+});
+
+test('teeth take light as one curved row', async () => {
+  const cast = await load(2), f = cast.create('smith'), F = f.K.face;
+  assert.ok(f.mouthMesh.material.defines.C_MOUTH);
+  assert.doesNotMatch(compile(f.mouthMesh.material).fragmentShader, /undefined|NaN/);
+  for (let i = F.nskin; i < F.nskin + F.nmouth; i++) if (F.pos[i * 3 + 2] > 0.11) assert.ok(f.faceN[i * 3 + 2] > 0.6);
+  f.dispose(); cast.dispose();
+});
+
+test('the helmet strap follows the jaw of whoever wears it', async () => {
+  const cast = await load(2), it = cast.W.item('helmet');
+  for (const seed of [1, 2, 5]) {
+    const f = cast.create('soldier', { seed }), FP = facePositions(f.K, f.body, f.headDef), Q = cast.W.place(it, it, f.body, FP, 1, {}), low = [];
+    for (let i = 0; i < it.n; i++) if (it.pos[i * 3 + 1] < 0.26) low.push(Q[i * 3], Q[i * 3 + 1], Q[i * 3 + 2]);
+    const d = offSkin(f, FP, Float32Array.from(low));
+    assert.ok(d.length > 50 && d[d.length >> 1] < 0.007 && d.at(-1) < 0.013, `seed ${seed}: strap ${d.at(-1)} off the skin`);
+    f.dispose();
+  }
+  cast.dispose();
 });

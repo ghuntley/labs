@@ -51,9 +51,10 @@ export class Residency {
 }
 
 // Hear about every chapter change, including those after this act has finished. The shell trims the
-// shared asset cache between chapters, directly or through the renderer, so ride along with that call.
-// Returns false when there is nothing to listen to.
+// shared asset cache between chapters, directly or through the renderer. Older shells without the
+// `onTrim` hook get their `trim` wrapped. Returns false when there is nothing to listen to.
 export function followTrim(assets, fn) {
+  if (typeof assets?.onTrim === 'function') { assets.onTrim(keep => fn(keep)); return true; }
   if (!assets || typeof assets.trim !== 'function') return false;
   const tag = Symbol.for('mx.rescue.trim');
   try {

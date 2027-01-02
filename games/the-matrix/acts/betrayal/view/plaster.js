@@ -1,5 +1,6 @@
 // The lath wall between shaft and bathroom: bullet holes, light shafts, shadows of troopers, and the breach.
 import { THREE, mesh, beamTex, glowTex, puffTex, canvasTex, isFallback, sprite } from './core.js';
+import { surface } from './surface.js';
 import { rng } from '../../../core/util.js';
 
 const W = 4, H = 3.6, MAX = 96, TILE = 1.6, ROWS = 32;   // matches the `lath` material of the set
@@ -35,6 +36,16 @@ function leakTex() {
   }, { flip: true });
 }
 
+let lathMaps = null;
+/** Fetch the wall's surface maps ahead of `plasterWall`, so its material is complete when first drawn. */
+export async function loadPlaster(V) {
+  lathMaps = null;
+  if (!(V.q?.detail > 0) || !V.assets) return;
+  const S = surface('lath.m');
+  try { lathMaps = (await Promise.all([S.normal, S.orm].map(n => V.assets.texture(`assets/betrayal/tex/${n}.webp`, { repeat: true, flipY: false })))).map(t => t.image); } catch { lathMaps = null; }
+}
+export const dropPlaster = () => { lathMaps = null; };
+
 export function plasterWall(V, p) {
   const lo = (V.q?.detail ?? 2) < 2, g = new THREE.Group(), cw = lo ? 768 : 1024, ch = Math.round(cw * H / W), px = cw / 512;
   const tex = canvasTex(cw, ch, () => {}, { flip: true }), c = tex.image.getContext('2d');
@@ -49,7 +60,7 @@ export function plasterWall(V, p) {
   const lx = z => -z;
   const mat = new THREE.MeshStandardMaterial({ map: tex, color: 0x9a9284, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.9 });
   const geo = new THREE.PlaneGeometry(W, H).rotateY(Math.PI);   // face the shaft (-Z local); u runs with world +Z
-  const wall = mesh(geo, mat, 0, H / 2, 0, g); wall.receiveShadow = true;
+  const wall = mesh(geo, mat, 0, H / 2, 0, g); wall.receiveShadow = true; wall.userData.damp = true;
   // Tile placement that lines up with the lath above and below (u = world z, v = world y).
   const y0 = p.pos?.[1] ?? 14, tw = cw * TILE / W, th = ch * TILE / H, fr = v => v - Math.floor(v);
   const ox = fr(-W / 2 / TILE) * tw, oy = fr(-(y0 + H) / TILE) * th;
@@ -60,10 +71,13 @@ export function plasterWall(V, p) {
     const r = rng(5); for (let i = 0; i < 26; i++) { const x = r() * cw, y = r() * ch, R = 60 + r() * 160, gr = b.createRadialGradient(x, y, 0, x, y, R); gr.addColorStop(0, 'rgba(20,16,10,.35)'); gr.addColorStop(1, 'rgba(20,16,10,0)'); b.fillStyle = gr; b.fillRect(x - R, y - R, R * 2, R * 2); }
     drawn = -1;
   }).catch(() => {});
-  if (V.q?.detail > 0) V.assets?.texture('assets/betrayal/tex/lath_n.webp', { repeat: true, flipY: false }).then(t => {
-    if (!t?.image) return; const n = canvasTex(cw, ch, ctx => tile(ctx, t.image), { flip: true }); n.colorSpace = THREE.NoColorSpace;
-    mat.normalMap = n; mat.normalScale.set(0.8, 0.8); mat.needsUpdate = true;
-  }).catch(() => {});
+  // All three maps share one layout, as parallax mapping requires. The wall is a single sheet, so its outline stays whole.
+  const S = surface('lath.m'); mat.name = 'lath.wall'; mat.userData.finish = { ...S.finish };
+  if (lathMaps) {
+    const tiled = img => { const n = canvasTex(cw, ch, ctx => tile(ctx, img), { flip: true }); n.colorSpace = THREE.NoColorSpace; return n; };
+    mat.normalMap = tiled(lathMaps[0]); mat.normalScale.set(0.8, 0.8); mat.roughnessMap = mat.aoMap = tiled(lathMaps[1]); mat.roughness = 1;
+    if (!isFallback(V.R)) mat.userData.pom = { ...S.pom, silhouette: false };
+  }
 
   const glow = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: glowTex(), color: new THREE.Color(1.6, 1.5, 1.3), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, side: THREE.DoubleSide }), MAX);
   const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute([-0.015, 0, 0, 0.015, 0, 0, 0.07, 0, -1.5, -0.07, 0, -1.5, 0, -0.015, 0, 0, 0.015, 0, 0, 0.07, -1.5, 0, -0.07, -1.5], 3));
@@ -117,6 +131,6 @@ export function plasterWall(V, p) {
     shafts.visible = !d.gun; shafts.material.opacity = (shafts.count > 20 ? 0.1 : 0.16) + 0.02 * Math.sin(t * 3);
     glow.visible = !d.gun; mat.color.setHex(d.gun ? 0x847c70 : 0x9a9284);
   };
-  g.userData.dispose = () => { for (const t of [tex, leak, mat.normalMap]) if (t) { t.dispose(); t.image.width = t.image.height = 1; } base.width = base.height = 1; glow.dispose(); shafts.dispose(); g.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); }); };
+  g.userData.dispose = () => { for (const t of [tex, leak, mat.normalMap, mat.roughnessMap]) if (t) { t.dispose(); t.image.width = t.image.height = 1; } base.width = base.height = 1; glow.dispose(); shafts.dispose(); g.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); }); };
   return g;
 }

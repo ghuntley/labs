@@ -79,6 +79,7 @@ export const TUNING = {
   skinBleed: 0.05,         // warmth along that edge
   skinThrough: 1.3,        // light from behind shining through ears, nostrils and fingers
   hairFollow: 0.6,         // how far hair follows the exposure gain of the face
+  mouthLight: 0.8,         // share of the light on the face that reaches the teeth
   eyeGlint: 1.0,           // brightness of the catchlight in the eyes
   eyeLate: 0.6,            // share of light added by a scene's own relighting that reaches the eyes
   irisMute: 0.35,          // share of saturation taken out of iris colours

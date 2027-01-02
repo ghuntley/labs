@@ -77,6 +77,12 @@ test('simulation code is free of DOM and three.js', () => {
   }
 });
 
+test('lit surfaces use physically based materials', () => {
+  const dirs = only ? [join(GAME, only), join(GAME, 'acts', only)] : [GAME];
+  const old = dirs.flatMap(walk).filter(f => /\.m?js$/.test(f) && !f.includes('/vendor/') && /new\s+(?:[\w$]+\.)?Mesh(?:Lambert|Phong|Toon|Matcap)Material\b/.test(readFileSync(f, 'utf8')));
+  assert.deepEqual(old, []);
+});
+
 test('every module parses', async () => {
   const { spawnSync } = await import('node:child_process');
   const dirs = only ? [join(GAME, only), join(GAME, 'acts', only)] : [GAME];

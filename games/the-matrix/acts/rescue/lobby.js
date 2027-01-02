@@ -1,6 +1,6 @@
 // Chapter 22: the lobby shootout and the cable ride.
 import lines from './lines/lobby.js';
-import { chapter, tallOr, TUNE, q, pause, scene, cut, cam, push, seat, captive, face, fall, corpse, shoot, burst, arm, chatter, ride, glide, hurt, slow, stop, squad, fresh,
+import { chapter, tallOr, TUNE, q, pause, heard, unheard, scene, cut, cam, push, seat, captive, gripHead, face, fall, corpse, shoot, burst, arm, chatter, ride, glide, hurt, slow, stop, squad, fresh,
   LOADOUTS, EDGES, setLoadout, hasLoadout, loadout, remember, seatPilot, heliPoint, clamp, lerp, easeOut } from './common.js';
 import { timing, cableRide, strain } from './mech.js';
 import { assault, preWreck, wear, allyCartwheel } from './assault.js';
@@ -95,6 +95,7 @@ export default chapter({
         await pause(g, 1.6);
         neo.place([0, 0, 8.4, N]); g1.place([1.0, 0, 7.5]); g1.turn(neo, true); neo.turn(g1, true);
         push(g, [-2.6, 1.4, 6.6], [0.5, 1.4, 8.0], { fov: 40, dur: 5, keep: [g1, neo] });
+        await heard(g);
         g1.anim('point');
         await g.say('guard.1', { to: neo });
       }, { keepCamera: true });
@@ -301,17 +302,18 @@ export default chapter({
       g.prop('mood').set({ state: 0.6 });
       g.music('tension', { level: 0.5 });
       await scene(g, async () => {
-        c.smith.ik = { handL: c.m.at(0.13, 1.3, 0.12), handR: c.m.at(-0.13, 1.3, 0.12) };
+        gripHead(c.smith, c.m);
         g.prop('door').to({ state: 1 }, 0.25); g.sfx('door_kick', { pos: c.brown.pos });
         cam(g, [1.2, 1.6, 0.2], [4.6, 1.5, 1.2], { fov: 40 });
         c.brown.walk([2.6, 0, 0.8, -1.9], { speed: 3 }); c.jones.walk([3.3, 0, 1.9, -2.0], { speed: 3 });
         await pause(g, 1.1);
         c.brown.place([2.6, 0, 0.8]); c.jones.place([3.3, 0, 1.9]); c.brown.turn(c.smith, true); c.jones.turn(c.smith, true);
-        c.smith.ik = {}; c.smith.turn(c.brown);
+        gripHead(c.smith); c.smith.turn(c.brown, true);
         await g.talk(['caught.1'], { kinds: ['medium'] });
         c.smith.anim('earpiece'); g.sfx('click');
         await g.talk(['caught.2', 'caught.3'], { kinds: ['two', 'close'] });
       }, { keepCamera: true });
+      gripHead(c.smith);
 
       await cut(g, 'gov-shaft');
       const neo = g.hero('neo:coat', 'start', { walkOnly: true, cam: CARCAM });
@@ -348,11 +350,14 @@ export default chapter({
       say(g, 'lift.2');
       await g.interact('hatch', 'Open the hatch', { text: 'Open the ceiling hatch', r: 1.4 });
       await scene(g, async () => {
+        // Give Trinity the floor for whatever part of her line the climb will not cover.
+        if (unheard(g) > 1.6) { face(g, trinity, { d: 1.3, ang: 0.5, up: 0.1, dur: 3 }); await heard(g, 1.5); }
         neo.place('hatch'); neo.anim('reach');
         cam(g, [-0.6, 0.9, 0.9], [H.hatch[0], 2.2, H.hatch[1]], { fov: 55 });
         g.sfx('lever'); await g.prop('hatch').to({ state: 1 }, q(g, 0.6));
         neo.anim('climb_up', { root: false });
         await g.leap(neo, [H.hatch[0], 2.6, H.hatch[1]], q(g, 0.9), { stay: true, face: false });
+        await heard(g);
       }, { keepCamera: true });
 
       await cut(g, 'gov-office', { variant: 'seated' });
@@ -471,7 +476,7 @@ export default chapter({
       g.sfx('rumble'); g.sfx('whoosh_cine'); g.shake(0.6); g.cam.handheld = 2;
       const smoke = g.emit('embers', { pos: [0, Y - 2, 0], size: [3, 8, 3] });
       let sway = 0;
-      ride(g, () => ({ pos: [1.3, Y + 2.6, 1.3], look: [-0.3, Y + 1.1, -0.5], fov: 70, roll: sway * 0.15 }), { aperture: 0, keep: [neo, trinity] });
+      ride(g, () => ({ pos: [1.3, Y + 2.6, 1.3], look: [-0.3, Y + 1.1, -0.5], fov: 70, roll: sway * 0.15 }), { aperture: 0.2, keep: [neo, trinity] });
       await strain(g, { dur: TUNE.blastHoldSec, lean: true, drain: 0.3, label: 'Ride out the shockwave', side: 0.72,
         update: (s, dt) => {
           const k = Math.sin(Math.min(1, s.prog) * Math.PI);
@@ -488,7 +493,7 @@ export default chapter({
       const pry = (gap) => { neo.ik = { handL: [0.04 + gap, Y + 1.3, H.z1 - 0.14], handR: [-0.04 - gap, Y + 1.3, H.z1 - 0.14] }; };
       const atDoor = () => { neo.pose('idle'); neo.pos = [0, Y - 0.05, H.z1 - 0.62]; neo.yaw = S; trinity.pos = [-0.9, Y - 0.2, -0.9]; trinity.yaw = 1.3; trinity.ik = { handR: [clampP.pos[0], Y + 1.95, clampP.pos[2]], handL: [clampP.pos[0], Y + 1.8, clampP.pos[2]] }; pry(0); };
       await scene(g, async () => {
-        cam(g, [1.4, Y + 1.2, -1.2], [0, Y + 1.2, 0.8], { fov: 58, aperture: 0.2 });
+        cam(g, [1.4, Y + 1.2, -1.2], [0, Y + 1.2, 0.8], { fov: 58, aperture: 0.2, focus: neo });
         g.sfx('whoosh');
         const p0 = [...neo.pos]; neo.ik = {}; neo.anim('leap', { dur: 0.6, root: false });
         await g.tween(q(g, 0.6), u => { neo.pos = [lerp(p0[0], 0, u), lerp(p0[1], Y - 0.05, u) + Math.sin(u * Math.PI) * 0.3, lerp(p0[2], H.z1 - 0.62, u)]; neo.yaw = lerp(W, 0, u); });

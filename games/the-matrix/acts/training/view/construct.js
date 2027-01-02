@@ -27,12 +27,13 @@ export async function build(ctx) {
       S.root.add(g); S.props.racks = g;
     }
   }
+  if (S.def.props?.tv && S.mats.tv) { await S.mats.tv.userData.load(); S.onReset(() => S.mats.tv.userData.reset()); }
   S.on((dt, rdt, g, c) => {
     let i = 0;
     for (const a of g.actors.values()) { if (i >= blobs.length) break; if (!a.visible || a.pos[1] > 1.5) continue; const b = blobs[i++]; b.visible = true; b.position.set(a.pos[0], 0.02, a.pos[2]); }
     for (; i < blobs.length; i++) blobs[i].visible = false;
     const tv = g.props.get('tv');
-    if (tv && S.mats.tv) S.mats.tv.userData.draw(Math.round(c.tv ?? tv.state), S.t, dt || 1);
+    if (tv && S.mats.tv) S.mats.tv.userData.draw(Math.round(c.tv ?? tv.state), S.t, dt, { shot: c.tvShot, age: c.tvAt === undefined ? undefined : Math.max(0, g.time - c.tvAt) });
     // furniture materialises
     for (const id of ['chair_a', 'chair_b', 'tv']) { const o = S.props[id]; if (o) { const k = c.appear ?? 1; o.scale.setScalar(Math.max(0.001, k)); } }
   });

@@ -51,7 +51,7 @@ const BLOCKS = {
     }
     return false;
   },
-  lafayette: ([x, y, z], g) => Math.abs(x) > 4.5 || Math.abs(z) > 3.55 || y > 2.8 || (!g.btr?.bare && Math.abs(Math.abs(x) - 1.3) < 0.55 && Math.abs(z + 0.5) < 0.55 && y < 1.2) || (x < -4.2 && z > -1.8 && z < 0.8),
+  lafayette: ([x, y, z], g) => Math.abs(x) > 4.5 || Math.abs(z) > 3.55 || y > 2.8 || (!g.btr?.bare && Math.abs(Math.abs(x) - 1.38) < 0.75 && Math.abs(z + 0.5) < 0.7 && y < 1.55) || (x < -4.2 && z > -1.8 && z < 0.8),
 };
 const blockOf = g => g.setDef?.camBlock || BLOCKS[g.setId];
 

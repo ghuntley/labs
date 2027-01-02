@@ -96,7 +96,7 @@ export default {
       }, { text: 'See who is still awake', bot: 1 });
       neo.place([1.1, 0, -4.9, -2.2]);
       await cut(g, async () => {
-        cy.pose('sit'); cy.anim('startle', { upper: true }); ch(g, { screens: 0.2 }); g.sfx('click'); g.sfx('sting', { vol: 0.5 });
+        cy.pose('sit_talk'); cy.anim('startle', { upper: true }); ch(g, { screens: 0.2 }); g.sfx('click'); g.sfx('sting', { vol: 0.5 });
         await talk(g, 'scare', { kinds: ['close', 'medium'] });
         ch(g, { screens: 1 }); cy.turn(2.2);
       }, { keepCamera: true });
@@ -141,7 +141,8 @@ export default {
       for (let i = 0; i < 3; i++) {
         await timing(g, { n: 1, title: ['Cut into the steak', 'Savour the bite', 'Raise your glass'][i], label: 'Indulgence', sweep: 1.5, window: 0.3 });
         cy.anim(i === 2 ? 'drink' : 'eat', { upper: true }); g.sfx(i === 2 ? 'glass_clink' : 'gulp', { vol: 0.5 });
-        await cut(g, () => talk(g, lines3[i], { kind: i === 1 ? 'ecu' : 'close', with: 'smith' }), { keepCamera: true });
+        // He finishes the mouthful before he speaks.
+        await cut(g, async () => { cover(g, cy, sm, 'medium'); await W(g, i === 2 ? TUNE.sipSec : TUNE.biteSec); await talk(g, lines3[i], { kind: i === 1 ? 'ecu' : 'close', with: 'smith' }); }, { keepCamera: true });
         tbl();
       }
       await reply(g, [['bliss.1', []]], { keepCamera: true, kind: 'close' });

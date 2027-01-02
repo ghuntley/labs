@@ -148,8 +148,9 @@ export class Wardrobe {
     A.hairs = [];
     const byTex = {}; for (const h of [].concat(rec.hair || [], rec.beard || [])) { const it = this.item(h); if (it) { (byTex[it.tex || 'hair/strands.webp'] ||= []).push(it); A.used.push(it); } }
     for (const t in byTex) {
-      const h = { ...this.buildHair(A, byTex[t], body, FP, k), tex: t, face: !!byTex[t][0].face, groom: !!byTex[t][0].raw.tiles };
-      if (h.face) h.bind = nearest(new Grid(FP.subarray(0, K.face.nskin * 3), 0.015), h.geo.attributes.position.array.map(v => v / k));
+      const h = { ...this.buildHair(A, byTex[t], body, FP, k), tex: t, face: !!byTex[t][0].face, groom: !!byTex[t][0].raw.tiles, beard: !!byTex[t][0].beard };
+      if (h.beard) h.bind = this.beardBind(byTex[t][0]);
+      else if (h.face) h.bind = nearest(new Grid(FP.subarray(0, K.face.nskin * 3), 0.015), h.geo.attributes.position.array.map(v => v / k));
       A.hairs.push(h);
       for (const it of byTex[t]) if (it.raw.scalp) { const s = this.pk.view(it.raw.scalp); if (!A.scalp) A.scalp = Uint8Array.from(s); else for (let i = 0; i < s.length; i++) A.scalp[i] = Math.max(A.scalp[i], s[i]); }
     }
@@ -167,12 +168,35 @@ export class Wardrobe {
     for (let i = 0; i < c.length; i++) for (let a = 0; a < 3; a++) D[i * 3 + a] = FP[c[i] * 3 + a] - (F.pos[c[i] * 3 + a] * body.s + body.off[a]);
     return D;
   }
+  /** Parts of headwear that lie on the skin, such as a chin strap, follow each face closely. it.hug: [from, to] heights. */
+  faceGrid() { return (this._hg ||= new Grid(this.K.face.pos.subarray(0, this.K.face.nskin * 3), 0.01)); }
+  hug(it, Q, FP, body, k, out) {
+    const F = this.K.face, [y0, y1] = it.hug || [1e9, 0];
+    it.hugB ||= bindTo(this.faceGrid(), it.pos, it.beard ? 0.0015 : 0.004, 0.5);
+    const { bi, bw } = it.hugB;
+    for (let i = 0; i < Q.length; i += 3) {
+      const t = Math.min(1, Math.max(0, (y0 - it.pos[i + 1]) / (y0 - y1))); if (t <= 0) continue;
+      for (let a = 0; a < 3; a++) {
+        let d = 0;
+        for (let j = 0; j < 4; j++) { const c = bi[(i / 3) * 4 + j] * 3 + a; d += (FP[c] - (F.pos[c] * body.s + body.off[a])) * bw[(i / 3) * 4 + j] / 255; }
+        out[i + a] += ((Q[i + a] + d) * k - out[i + a]) * t;
+      }
+    }
+  }
+  /** Each tuft of a groomed beard moves whole with the skin at its root. */
+  beardBind(it) {
+    if (it.fb) return it.fb;
+    const b = nearest(this.faceGrid(), it.pos); for (let i = 0; i < b.length; i++) b[i] = b[it.root[i]];
+    return (it.fb = b);
+  }
   place(it, o, body, FP, k, A) {
     const P = o.pos || o.P, soft = o === it ? 0 : 0.02;
     if (it.space === 'head') {
       A.hd ||= this.headDelta(body, FP); this.bound(o, it);
       const Q = new Float32Array(P.length); for (let i = 0; i < P.length; i++) Q[i] = P[i] * body.s + body.off[i % 3];
-      return this.refit(Q, o.bi, o.bw, it.rigid ? null : A.hd, k);
+      const out = this.refit(Q, o.bi, o.bw, it.rigid ? null : A.hd, k);
+      if ((it.hug || it.beard) && o === it) this.hug(it, Q, FP, body, k, out);
+      return out;
     }
     if (it.ref === body.name) return this.refit(P, null, null, null, k);
     this.bound(o, it, soft);
@@ -267,15 +291,22 @@ export class Wardrobe {
       if (A.tuck) fig.wearMesh.material.userData.tuck = A.tuck;
     }
     for (const hr of A.hairs) {
-      const geo = fig.shareGeo(hr), hp = hr.face ? {} : rec.hairP || {};
+      const geo = fig.shareGeo(hr), hp = hr.face ? (hr.beard ? { rough: 0.6, shine: 0.5 } : {}) : rec.hairP || {};
       const hc = (hr.face && rec.groom?.beardColor) || rec.hairColor || '#1a1410';
       if (hr.face) this.followFace(fig, geo, hr);
       const U = { tHair: this.tex.get(hr.tex, rec.lead), uHairC: { value: new THREE.Color(hc) }, uHairC2: { value: new THREE.Color(hp.c2 || hc) },
         uHairP: { value: new THREE.Vector4(hp.rough ?? 0.45, hp.shine ?? 1, hp.c2 ? (hp.mix ?? 1) : 0, this.detail >= 2 && fig.headMin === 0 ? 0.8 : 0.42) } };
-      const defines = hr.groom ? { C_GROOM: 1 } : {}, off = hr.groom ? { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 } : {};
+      const defines = hr.groom ? { C_GROOM: 1, ...(hr.beard ? { C_BEARD: 1 } : {}) } : {}, off = hr.groom ? { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 } : {};
+      const soft = this.detail >= 2 && fig.headMin === 0;
+      if (hr.beard && !soft) {
+        // without the second pass a beard is blended over the skin in one, since a cut-out edge would look harsh
+        U.uHairP.value.w = 1.1;
+        const hm = fig.mesh(geo, fig.mat('hair', U, { physical: false, defines: { ...defines, C_HAIRPASS2: 1 }, params: { side: THREE.DoubleSide, ...off, transparent: true, depthWrite: false, forceSinglePass: true } }), 'hair', { shadow: false });
+        fig.hairMesh ||= hm; hm.renderOrder = 1; fig.lods.push({ geo, idx: hr.lods, L: hr.L, head: true, cut: null });
+        continue;
+      }
       const hm = fig.mesh(geo, fig.mat('hair', U, { physical: false, defines, params: { side: THREE.DoubleSide, ...off } }), 'hair'); fig.hairMesh ||= hm;
       hm.customDepthMaterial = this.hairDepth(U.tHair);
-      const soft = this.detail >= 2 && fig.headMin === 0;
       fig.lods.push({ geo, idx: hr.lods, L: hr.L, head: true, cut: soft ? U.uHairP.value : null });
       if (soft) {
         const m2 = fig.mesh(geo, fig.mat('hair', U, { physical: false, defines: { ...defines, C_HAIRPASS2: 1 }, params: { side: THREE.DoubleSide, ...off, transparent: true, depthWrite: false, forceSinglePass: true } }), 'hair2', { shadow: false });
@@ -328,7 +359,7 @@ export class Wardrobe {
     for (const a of idle.slice(keep)) this.drop(a);
     const live = new Set(); for (const a of this.cache.values()) for (const it of a.used) live.add(it);
     for (const k in this.items) { const it = this.items[k]; if (it.pos && !live.has(it)) this.items[k] = { name: k, raw: it.raw }; }
-    if (!this.cache.size) { this._g = {}; this._cd = {}; this.maps.trim(); for (const m of this._hd?.values() || []) m.dispose(); this._hd?.clear(); }
+    if (!this.cache.size) { this._g = {}; this._cd = {}; this._hg = null; this.maps.trim(); for (const m of this._hd?.values() || []) m.dispose(); this._hd?.clear(); }
   }
   dispose() { for (const a of [...this.cache.values()]) this.drop(a); for (const m of this._hd?.values() || []) m.dispose(); }
 }

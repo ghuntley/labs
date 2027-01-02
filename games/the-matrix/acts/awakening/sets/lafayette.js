@@ -64,7 +64,7 @@ export default {
   id: 'lafayette', look: 'matrix-noir', ambience: 'storm', floor: 0, floorMat: 'wood', bounds: [-17, -2, -6, 15, 8, 10],
   colliders: [...main, ...wings], anchors, props,
   emitters: [{ fx: 'dust_motes', pos: [0, 2, -1], size: [8, 3, 5] }],
-  env: { interior: true, reverb: 'room', probes: [{ pos: [0, 1.6, 0.5], box: [-5, 0, -4, 5, 4.2, 4] }, { pos: [9.2, 1.6, 0], box: [5.2, 0, -4, 13.2, 4.2, 4] }] },
+  env: { interior: true, reverb: 'room', finish: { imperfect: 1, weather: 1.25, wear: 1.2, damp: 0.4, dust: 0.9 }, hdri: { id: 'home', mix: 0.3 }, contact: 1.1, grounding: 1.2, probes: [{ pos: [0, 1.6, 0.5], box: [-5, 0, -4, 5, 4.2, 4] }, { pos: [9.2, 1.6, 0], box: [5.2, 0, -4, 13.2, 4.2, 4] }] },
   layout: { well: [-12.8, 0, 5.5], scope: [7.6, 1.32, -3.24], vitals: [11.0, 1.4, 2.0, -2.3] },
   variants: {
     night: { look: 'matrix-noir', ambience: 'storm' },
