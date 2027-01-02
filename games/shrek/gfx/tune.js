@@ -1,9 +1,12 @@
 // Feel and budget tuning for the renderer. Switches in `on` turn single features off for comparison.
 export const TUNE = {
-  on: { pom: true, silhouette: true, ao: true, contact: true, bounce: true, gi: true, shafts: true, volumetrics: true, bloom: true, dof: true, autoExposure: true, rim: true, finish: true, dapple: true, dynamicRes: true, reflections: true, refraction: true, flicker: true, dappleClouds: true, shotLight: true, shotShadow: true, taa: true, reactive: true, motionBlur: true },
+  on: { pom: true, silhouette: true, ao: true, contact: true, bounce: true, gi: true, shafts: true, volumetrics: true, bloom: true, dof: true, autoExposure: true, rim: true, finish: true, dapple: true, dynamicRes: true, reflections: true, refraction: true, flicker: true, dappleClouds: true, shotLight: true, shotShadow: true, taa: true, reactive: true, motionBlur: true, fit: true },
 
   // exposure
   exposureAdaptUpPerSec: 2.2, exposureAdaptDownPerSec: 1.4, exposureKey: 0.16,
+  // fit toward the film: share kept in play, seconds to ease between play and cutscene, calibration of the meter,
+  // widest colour shift in stops, and how far one frame's reading counts in general, in close-ups and under bursts of light
+  fitPlay: 0.85, fitEaseSec: 1.2, fitBias: 0.16, fitSpread: 0.85, fitChroma: 0.6, fitTintMax: 0.45, fitTrust: 0.8, fitTrustClose: 0.7, fitTrustBurst: 0.25, fitKeep: 1,
   // light blending and flicker
   envRefreshSec: 0.35, flickerHz: 9, flickerDepth: 0.22, lightFadePerSec: 6, flashMaxPerSec: 3,
   // shadows
@@ -28,5 +31,5 @@ export const TUNE = {
   // shot light
   shotFadeSec: 0.25, shotSettleSec: 0.3, shotLow: 0.65, shotHigh: 1.35, shotRound: 0.45, shotEven: 0.6, shotKeepMax: 0.2,
   shotSat: 0.9, shotFireGold: 0.6, shotFlicker: 0.6, shotRim: 0.35, shotForm: 0.6, shotWrap: 0.06, shotKnee: 0.8, shotFlat: 0.45, shotFlatDim: 0.8,
-  shotReach: 3.5, shotQuad: 0.85, shotSoft: 0.06,
+  shotReach: 3.5, shotQuad: 0.85, charFire: 0.35, shotSoft: 0.06,
 };

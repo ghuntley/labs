@@ -33,7 +33,7 @@ test('moods resolve and blend to finite values', () => {
 });
 
 test('env overrides apply', () => {
-  const L = resolveLook('meadow_day', { sun: { elevation: 30, azimuth: 90, intensity: 2 }, fog: { density: .01, start: 5 }, lamps: { intensity: .5, reach: .7 }, beams: { intensity: 2, hard: 1 }, rig: { level: 1.2 }, canopy: .6, gaps: .5, shafts: .4, emit: .5, sky: { cloudType: 'storm' } });
+  const L = resolveLook('meadow_day', { fit: false, sun: { elevation: 30, azimuth: 90, intensity: 2 }, fog: { density: .01, start: 5 }, lamps: { intensity: .5, reach: .7 }, beams: { intensity: 2, hard: 1 }, rig: { level: 1.2 }, canopy: .6, gaps: .5, shafts: .4, emit: .5, sky: { cloudType: 'storm' } });
   assert.ok(L.dir[0] > .8 && Math.abs(L.dir[1] - .5) < 1e-6);
   assert.deepEqual([L.sunI, L.fogD, L.fogStart, L.lampK, L.lampReach, L.beam, L.beamHard, L.rig, L.rigLevel, L.canopy, L.leaf, L.shaftK, L.emit, L.cloudKind], [2, .01, 5, .5, .7, 2, 1, 1, 1.2, .6, 1, .4, .5, 'storm']);
   assert.equal(resolveLook('lair', { rig: false }).rig, 0);

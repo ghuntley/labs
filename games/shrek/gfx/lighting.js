@@ -293,6 +293,11 @@ const AFTER = /* glsl */`
     }
   }
   reflectedLight.indirectDiffuse += gRim.rgb * rim * side * up * (.2 + alb * 1.5) * mix(gChar.w, 1., gSunVis) * gCharK * gOcc * own;
+  if (gFire.w > 0.) {
+    // at night fires nearby warm the side of everyone turned to them
+    float fw = saturate(dot(wn, gFire.xyz) * .75 + .25); fw *= fw;
+    reflectedLight.indirectDiffuse += alb * vec3(1.3, .72, .32) * (fw * .9 + .1 + rim * fw) * gFire.w * gCharK * gOcc * own;
+  }
   }
   ${SHOT_AFTER}
   float knee = gSw > 0. ? (gChar.y > 0. ? mix(gChar.y, GS(8).w, gSw) : GS(8).w / max(gSw, .05)) : gChar.y;

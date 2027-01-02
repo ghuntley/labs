@@ -38,7 +38,7 @@ export const SHOT_PRESETS = {
 const DAY = { level: .66, fill: .25, angle: 60, elevation: 30, range: [50, 80], soft: 1.3, keep: .35, rim: .7, follow: .5, tint: .7 };
 const LOW = { ...DAY, level: .68, fill: .24, angle: 64, elevation: 20, range: [48, 92], rim: 1.2, soft: 1.1, tint: .6 };
 const WOOD = { ...DAY, level: .66, fill: .26, follow: .45 };
-const NIGHT = { level: .27, expect: .3, fill: .16, angle: 64, elevation: 22, range: [50, 85], rim: 1.2, keep: .25, fire: 1, follow: .4 };
+const NIGHT = { level: .25, expect: .3, fill: .16, angle: 64, elevation: 22, range: [50, 85], rim: 1.2, keep: .25, fire: 1, follow: .4, wide: [12, 22] };
 const ROOM = { level: .37, expect: .5, fill: .16, angle: 62, elevation: 26, range: [48, 82], rim: 1, keep: .25, follow: .4 };
 
 export const SHOT_MOODS = {
@@ -46,7 +46,7 @@ export const SHOT_MOODS = {
   storybook: { ...ROOM, level: .5 },
   swamp_day: { ...WOOD },
   swamp_dusk: { ...LOW, level: .58 },
-  swamp_night: { ...NIGHT, level: .25 },
+  swamp_night: { ...NIGHT, level: .23 },
   swamp_party: { ...NIGHT, level: .3, fill: .22, fire: 1.5 },
   hearth: { ...ROOM, level: .36, elevation: 16, fire: 1 },
   forest_day: { ...WOOD },
@@ -56,7 +56,7 @@ export const SHOT_MOODS = {
   sunrise: { ...LOW },
   golden: { ...LOW },
   sunset: { ...LOW, level: .6, fill: .22, tint: .6, warm: '#ffd8a8', warmK: .5 },
-  moonlit: { ...NIGHT, level: .25 },
+  moonlit: { ...NIGHT, level: .23 },
   overcast: { ...DAY, level: .62, fill: .36, soft: 2.2, keep: .5, rim: .5 },
   duloc_day: { ...DAY, level: .72, fill: .3 },
   duloc_dusk: { ...LOW, level: .62 },

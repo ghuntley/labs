@@ -50,6 +50,7 @@ export const U = {
   gShotP: { value: [new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4()] },   // passing lights that keep their full strength
   gShotMap: { value: null },
   gSlot: { value: -1 },        // per material: -1 found by place, 0 not lit, 1.. subject
+  gFire: v4(0, 1, 0, 0),       // xyz toward nearby firelight, w its strength on characters at night
   gTaa: v4(0, 0, 0, 0),        // temporal antialiasing: x frame 0..63, y noise offset 0..1, z on, w texture bias
   gNoise: { value: null },
   gGiA: { value: null },
@@ -66,7 +67,7 @@ vec3 gHash33(vec3 q){ q = fract(q * vec3(.1031, .1030, .0973)); q += dot(q, q.yx
 `;
 
 export const UNIFORMS_GLSL = /* glsl */`
-uniform vec4 gSun, gSunCol, gAmb, gGnd, gFog, gFog2, gFogSun, gFog3, gFog4, gRim, gFill, gKey, gDapple, gCanopy, gChar, gEmber, gEmber2, gLeaf, gGiMin, gGiInv, gUnder, gUnder2, gWind, gPom, gMisc, gWater, gRig, gRig2, gRig3, gCover, gCover2, gShape, gShape2, gTaa;
+uniform vec4 gSun, gSunCol, gAmb, gGnd, gFog, gFog2, gFogSun, gFog3, gFog4, gRim, gFill, gKey, gDapple, gCanopy, gChar, gEmber, gEmber2, gLeaf, gGiMin, gGiInv, gUnder, gUnder2, gWind, gPom, gMisc, gWater, gRig, gRig2, gRig3, gCover, gCover2, gShape, gShape2, gFire, gTaa;
 uniform sampler2D gNoise;
 // Temporal antialiasing. gDither is noise in 0..1 that changes every frame while it runs.
 #define GFX_TAA (gTaa.z > .5)

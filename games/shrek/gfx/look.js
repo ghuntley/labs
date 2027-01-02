@@ -1,5 +1,6 @@
 // Resolves a mood plus env overrides into a flat record of numbers that can be blended.
 import { MOODS } from './moods.js';
+import { fitLook } from './grade.js';
 
 export function rgb(c) {
   if (Array.isArray(c)) return c.slice(0, 3);
@@ -67,6 +68,11 @@ export function resolveLook(id, over = {}, base = {}) {
   const amb = over?.ambient ?? base?.ambient;
   if (M.rig && amb && typeof amb === 'object' && (amb.sky ?? amb.color) !== undefined && !(over?.rig?.tint ?? base?.rig?.tint) && !M.balance?.sky) { const h = hue(L.ambSky); L.rigTint = hue(L.rigTint.map((v, i) => v + (h[i] - v) * .6)); }
   if (M.balance && (over?.balance ?? base?.balance) !== false) balance(L, M.balance);
+  // The fit toward the film lies over authored levels. `fit` scales it; `balance: false` or a grade of one's own turns it off.
+  const fit = over?.fit ?? base?.fit, own = over?.grade ?? base?.grade;
+  const raw = (over?.balance ?? base?.balance) === false || (!!own && typeof own === 'object');
+  const fk = fit === false || (fit === undefined && raw) ? 0 : typeof fit === 'number' ? fit : fit?.strength ?? 1;
+  fitLook(L, L.id, Math.max(0, Math.min(1.5, fk)), fit && typeof fit === 'object' ? fit : undefined);
   if (L.ember < 0) { L.ember = 0; L.emberAuto = 1; } else L.emberAuto = 0;
   cloudsFor(L, over?.sky?.cloudType ?? base?.sky?.cloudType ?? (over?.sky?.clouds === undefined && base?.sky?.clouds === undefined ? M.clouds[3] : undefined));
   // authored display colours should survive the mood's exposure
@@ -185,6 +191,7 @@ export function blendLook(a, b, t) {
   if (!a.charKnee) o.charKnee = b.charKnee; else if (!b.charKnee) o.charKnee = a.charKnee;
   if (!a.adapt !== !b.adapt) { const r = a.adapt ? a : b; o.adapt = r.adapt; o.adaptK = r.adaptK * (a.adapt ? 1 - t : t); }
   if (!a.rig !== !b.rig) { const r = a.rig ? a : b; for (const k in r) if (k.startsWith('rig') && k !== 'rig') o[k] = r[k]; }
+  if (!a.fitK !== !b.fitK) { const r = a.fitK ? a : b; for (const k of ['fitMid', 'fitLo', 'fitHi', 'fitFloor', 'fitC0', 'fitC1', 'fitSat']) o[k] = r[k]; }
   if (!a.mistD && b.mistD) o.mistC = b.mistC; if (a.mistD && !b.mistD) o.mistC = a.mistC;
   return o;
 }

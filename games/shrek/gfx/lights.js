@@ -57,6 +57,7 @@ export function createLights(R) {
       i *= (look.lampK ?? 1) * (hot ? look.hotK ?? 1 : 1);
       if (rk !== 1 && r > 0) r = Math.max(Math.min(r, 6), r * rk);
     }
+    else if (e.flicker && !e.d.passing && look?.fireK) { i *= look.fireK; r *= Math.sqrt(look.fireK); }
     return [i, r];
   }
 
@@ -87,6 +88,7 @@ export function createLights(R) {
     active.length = 0; halos.length = 0; passing.length = 0;
     const put = (L, e) => {
       const l = e.l; L.position.copy(e.pos); L.color.copy(l.color); L.intensity = l.intensity * e.k * e.w; L.distance = l.distance; L.decay = l.decay;
+      if (e.d.dynamic && e.flicker && !e.d.passing && look?.fireK) { L.intensity *= look.fireK; L.distance *= Math.sqrt(look.fireK); }
       if (!e.d.dynamic) {
         // deep red lamps (embers, cracks) can be held tighter than the rest
         const hot = look && l.color.g < l.color.r * .15 && l.color.b < l.color.r * .15, rk = reach * (hot ? look.hotReach ?? 1 : 1);

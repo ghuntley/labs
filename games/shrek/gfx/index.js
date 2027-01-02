@@ -14,6 +14,7 @@ import { createLights } from './lights.js';
 import { createPost } from './post.js';
 import { createReflections } from './reflect.js';
 import { createShotLight } from './shotlight.js';
+import { shotGrade } from './grade.js';
 import { createVelocity } from './velocity.js';
 import { scales, shutter, phaseOf } from './taa.js';
 import { createBounce, setAlbedo, albedoOf } from './bounce.js';
@@ -40,11 +41,12 @@ export function pickTier(want) {
   return 'high';
 }
 
-// `?gfx=notaa,nomblur,upscale=0.67` for comparison.
+// `?gfx=notaa,nomblur,nofit,upscale=0.67` for comparison.
 const debug = {};
 try { for (const k of (new URLSearchParams(globalThis.location?.search || '').get('gfx') || '').split(',')) { const [a, b] = k.split('='); if (a) debug[a] = b === undefined ? true : +b; } } catch {}
 if (debug.notaa) TUNE.on.taa = false;
 if (debug.nomblur) TUNE.on.motionBlur = false;
+if (debug.nofit) TUNE.on.fit = false;
 
 const smooth = t => t * t * (3 - 2 * t);
 const damp = (a, b, k, dt) => b + (a - b) * Math.exp(-k * dt);
@@ -312,6 +314,13 @@ export async function createRenderer(canvas, o = {}) {
   const lightmap = (m, src, k = 1) => lib.baked(m, 'lightMap', src, k);
 
   // ---------------------------------------------------------------- frame
+  let cineK = 1, burstK = 0, gradeOf = null, gradeTo = null;
+  const gradeNow = { fit: 1, ev: 0, contrast: 1, sat: 1, tint: [1, 1, 1], vignette: 0 }, plain = { fit: 1, ev: 0, contrast: 1, sat: 1, tint: [1, 1, 1], vignette: 0 };
+  function easeGrade(k) {
+    const t = gradeTo || plain;
+    for (const n of ['fit', 'ev', 'contrast', 'sat', 'vignette']) gradeNow[n] += (t[n] - gradeNow[n]) * k;
+    for (let i = 0; i < 3; i++) gradeNow.tint[i] += (t.tint[i] - gradeNow.tint[i]) * k;
+  }
   const tmpV = new THREE.Vector3(), hazeOut = [], shaftOut = [];
   const temporal = () => usePost && !!R.q.taa && TUNE.on.taa !== false;
   function resize() {
@@ -406,7 +415,7 @@ export async function createRenderer(canvas, o = {}) {
       R.lightId = id; over = ov; envOf = R.env;
       // set-level sun placement and the like persist; a different mood chosen mid-scene keeps only placement
       const base = def && def.light && def.light !== id ? persistent(R.env) : R.env;
-      const L = resolveLook(id, ov, base);
+      const L = resolveLook(id, TUNE.on.fit === false || !usePost ? { ...ov, fit: false } : ov, base);
       if (L.adapt > 0 && setRoot && R.setAlbedo === undefined) measure();
       sky.load(L);
       if (dur > 0 && R.look) { from = R.look; to = L; blendT = 0; blendDur = dur; }
@@ -506,6 +515,15 @@ export async function createRenderer(canvas, o = {}) {
       U.gShape.value.y = nb;
 
       const exposure = L.exposure * Math.max(0, 1 + (p.exposure || 0)); R.exposure = exposure;
+      // cutscenes take the film's full grade; play keeps a gentler share of it
+      const cineWant = !f.g || f.g.cine || (p.bars || 0) > .5 || f.shot?.cine ? 1 : 0;
+      cineK = cut || Math.abs(cineWant - cineK) < .01 ? cineWant : damp(cineK, cineWant, 3 / TUNE.fitEaseSec, Math.max(rdt, el));
+      if (shotRig.grade !== gradeOf) { gradeOf = shotRig.grade; gradeTo = shotGrade(gradeOf, rgb); }
+      easeGrade(cut ? 1 : 1 - Math.exp(-Math.max(rdt, el) * 4));
+      // a burst of fire or magic should light the frame, so the meter holds while it lasts
+      let burst = 0;
+      if (lights.passing.length) for (const e of lights.list) if (e.on && e.d.passing && e.pos.distanceTo(camera.position) < 60) burst = Math.max(burst, Math.min(1, Math.max(0, (e.l.intensity - 15) / 40)));
+      burstK = cut || burst > burstK ? burst : damp(burstK, burst, 1.5, Math.max(rdt, el));
       const flash = (p.flash || 0) * (R.settings.flash ?? 1);
       enter('main');
 
@@ -571,6 +589,7 @@ export async function createRenderer(canvas, o = {}) {
       const cs = cascades(), sm = cs[cs.length - 1];
       post.render({ camera, look: L, post: p, dt: rdt, cut, focus: focusNow, blur: blurNow, sunDir: lightDir, sunCol, shadow: sm?.shadow.map ? (cs[0].shadow.map && nearR > 6 && L.interior ? cs[0].shadow : sm.shadow) : null,
         shutter: tOn && TUNE.on.motionBlur ? shutter(rdt, (R.settings.motion ?? 1) * (R.settings.motionBlur ?? 1), p.slow || 0) : 0, camBlur: f.shot && f.shot.mode !== 'follow' ? 1 : TUNE.motionBlurPlayCam, sharpen: R.settings.sharpen,
+        cine: cineK, grade: gradeNow, burst: burstK, spare: L.fitK > 0 ? shotRig.framed(f, cut, Math.max(rdt, el)) : null,
         volRange: L.interior ? 30 : 50, subject: shotRig.active, shafts: shaftOut, halos: lights.halos, haze: hazeOut, time: R.time, exposure, flash });
       enter(null); fresh = false;
     },

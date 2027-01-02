@@ -72,9 +72,9 @@ export function createShotLight(R, ctx) {
   const info = { on: false, strength: 0, subject: null, with: [], side: 1, angle: 0, elevation: 0, key: 0, fill: 0, rim: 0, source: null, color: null, shadow: false, preset: 'auto' };
   const st = { k: 0, n: 0, take: -1, mode: '', desc: undefined, age: 0, was: 1, prev: null, cfg: null, fresh: true, again: false, remeasure: 0 };
   let standing, standG, standGen;
-  const cands = [], pool = [];
+  const cands = [], pool = [], kept = []; let frameT = 0;
   const owned = new Map();   // material -> slot uniform
-  const general = { dir: new THREE.Vector3(.5, .7, .5).normalize(), want: new THREE.Vector3(.5, .7, .5).normalize(), t: 0 };
+  const general = { dir: new THREE.Vector3(.5, .7, .5).normalize(), want: new THREE.Vector3(.5, .7, .5).normalize(), t: 0, fire: 0, fireNow: 0, fdir: new THREE.Vector3(0, 1, 0), fwant: new THREE.Vector3(0, 1, 0) };
 
   // ---------------------------------------------------------------- who
   function gather(f) {
@@ -427,6 +427,17 @@ export function createShotLight(R, ctx) {
       const L = R.look, cfg = shotBase(L.id), m = measure(focus, cfg, .4);
       const d = general.want.set(0, 0, 0);
       for (const s of m.src) d.addScaledVector(s.d, s.w);
+      general.fire = 0;
+      if (L.charFire > 0) {
+        let sum = 0; _a.set(0, 0, 0);
+        for (const e of lights.list) {
+          if (!e.vis || !(e.flicker > 0) || e.d.passing || e.d.glow || e.l.color.r < e.l.color.b * 1.8) continue;
+          const dd = e.pos.distanceTo(focus); if (dd > 16) continue;
+          const w = lights.power(e, L)[0] / (dd * dd + 9) * (1 - smooth(10, 16, dd));
+          sum += w; _a.addScaledVector(_b.subVectors(e.pos, focus).normalize(), w);
+        }
+        if (sum > 0) { general.fire = L.charFire * smooth(.02, .5, sum) * TUNE.charFire / Math.max(.3, L.exposure); _a.y = Math.max(_a.y, 0) * .5 + sum * .15; general.fwant.copy(_a).normalize(); }
+      }
       if (d.lengthSq() < 1e-10) d.copy(R.lightDir);
       d.normalize();
       // never straight down or from underfoot
@@ -437,6 +448,9 @@ export function createShotLight(R, ctx) {
     }
     if (cut) general.dir.copy(general.want); else general.dir.lerp(general.want, 1 - Math.exp(-dt * 1.5)).normalize();
     U.gKey.value.set(general.dir.x, general.dir.y, general.dir.z, U.gKey.value.w);
+    const kf = cut ? 1 : 1 - Math.exp(-dt * 2);
+    general.fireNow += (general.fire - general.fireNow) * kf; general.fdir.lerp(general.fwant, kf).normalize();
+    U.gFire.value.set(general.fdir.x, general.fdir.y, general.fdir.z, TUNE.on.rim && general.fireNow > 1e-3 ? general.fireNow : 0);
   }
 
   function off() {
@@ -449,9 +463,33 @@ export function createShotLight(R, ctx) {
     set(desc) { standing = desc ?? undefined; standG = undefined; st.again = true; return api; },
     // Called when a figure's materials are tagged.
     adopt(fig) { claim(fig, 0); for (let i = 0; i < st.n; i++) if (slots[i].fig === fig && st.k > 0) claim(fig, i + 1); },
-    clear() { off(); st.g = null; st.k = 0; st.n = 0; st.fresh = true; st.prev = null; for (const S of slots) S.a = S.fig = S.m = S.src = null; cands.length = 0; pool.length = 0; general.t = 0; },
+    clear() { off(); st.g = null; st.k = 0; st.n = 0; st.fresh = true; st.prev = null; for (const S of slots) S.a = S.fig = S.m = S.src = null; cands.length = 0; pool.length = 0; kept.length = 0; frameT = 0; general.t = 0; general.fire = general.fireNow = 0; U.gFire.value.w = 0; },
     dispose() { api.clear(); freeShadow(); depthMat.dispose(); },
     get active() { return st.k > 0 && info.on ? slots[0] : null; },
+    // The few people who fill most of the frame, lit by the rig or not: [{ at, tail, r, hs, w }].
+    framed(f, cut, dt) {
+      const cam = R.camera, tan = 2 * Math.tan(cam.fov * RAD / 2);
+      frameT -= dt;
+      if (cut || frameT <= 0) {
+        frameT = .3; gather(f);
+        const lit = st.k > 0 && info.on ? slots.slice(0, st.n).map(s => s.fig) : [];
+        const pick = [];
+        for (const c of cands) {
+          const heads = c.at.distanceTo(cam.position) * tan / c.hs; if (heads > 24) continue;
+          _n.copy(c.at).project(cam); if (_n.z > 1 || Math.abs(_n.x) > 1.2 || Math.abs(_n.y) > 1.4) continue;
+          pick.push({ c, s: heads * (lit.includes(c.fig) ? .5 : 1) * (c.a === f.g?.player ? .8 : 1) * (kept.some(k => k.fig === c.fig) ? .8 : 1) });
+        }
+        pick.sort((a, b) => a.s - b.s);
+        const next = pick.slice(0, 3).map(({ c }) => { const k = kept.find(q => q.fig === c.fig) || { ...pose(), fig: c.fig, a: c.a, w: 0 }; k.a = c.a; return k; });
+        kept.length = 0; kept.push(...next);
+      }
+      for (const k of kept) {
+        facePose(k.a, k.fig, k);
+        const want = k.fig.root.visible && !k.fig.dead ? 1 - smooth(14, 24, k.at.distanceTo(cam.position) * tan / k.hs) : 0;
+        k.w = cut ? want : k.w + (want - k.w) * (1 - Math.exp(-dt * 4));
+      }
+      return kept;
+    },
 
     update(f, dt, cut, focus, envDesc, kit) {
       const g = f.g, cam = R.camera, L = R.look;

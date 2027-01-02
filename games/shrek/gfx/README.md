@@ -26,6 +26,7 @@ env: {
   hdri: 'forest', hdriMix: 0.8, hdriRot: 0,         // see HDRIS in gfx/sky.js
   exposure, sat, contrast, bloom, vignette,         // or inside grade: { ..., lift: [r,g,b], gain: [r,g,b], tint }
   key: 0.15, ev: [-0.6, 0.6],                       // auto exposure target and its range in stops
+  fit: 0.5 | false | { q: [8, 24, 80], lift: 0.3 }, // see "Exposure and grade"
   vol: 1,        // volumetric sun light through the shadow map
   dapple: 0.5,   // broken canopy light even without real trees overhead
   canopy: 0.7 | false | { shade: 0.7, open: 0.4, size: 20 },   // broad shade with scattered pools of sun (size in metres)
@@ -78,6 +79,29 @@ Some moods rescale authored levels so that numbers written on the daylight scale
 | `lava` | ambient × 0.9, sun × 1.5, under × 0.6 |
 | `keep_dark` | ambient × 0.9, sun × 1.4, key × 0.75, exposure × 0.9, ambient and fog colours pulled toward cool grey-blue |
 
+## Exposure and grade
+
+Each story mood knows how the film looks in the scenes that use it: the luma of its shadows, middle and highlights, the colour of its darker and brighter parts, and its saturation (`FILM` in `grade.js`). The renderer meters every frame and moves exposure, contrast, colour and saturation part of the way there, within limits. A set already lit like the film is barely touched, and one that is too bright or flat is brought closer. Cutscenes take the full correction. Play keeps 85% of it and never aims below a readable level.
+
+- Close-ups and bursts of fire or magic lean on the correction usual for the mood, so a face or a blast of dragon fire does not drive the exposure.
+- The same table (`FIT`) deepens the ratio of lit to unlit: less ambient and fog, a little more sun by day, stronger fires at night, a dimmer sky under a low sun. The people in frame are spared part of the correction, so faces hold steadier than the set around them.
+- At night, fires nearby warm the side of every character turned to them, also outside staged shots.
+
+```js
+env: { fit: 0.5 }                          // half strength; false turns it off
+env: { fit: { q: [8, 24, 80] } }           // aim for these display levels (0..255) at the 10th, 50th and 90th percentile
+env: { fit: { lift: 0.5, ev: [-1, 0.5], tone: 0.5, tint: 0.3, vib: 0.5, vivid: 0.4, lo: [1.1, 0.8], hi: [1.2, 0.7] } }
+g.cam.frame('fiona', 'close', { light: { grade: { ev: -0.5, contrast: 1.1, sat: 0.9, tint: '#ffe0c0', vignette: 0.1 } } });
+```
+
+`lift` shifts the aim in stops, `ev` limits the correction, `tone`, `tint` and `vib` set how far contrast, colour and saturation move. `lo` and `hi` are red/green and blue/green ratios, `vivid` the saturation aimed for. `keep` is the share spared on the people in frame, and `strength` inside the object scales it all. The other keys of `FIT` work too.
+
+**Grading by hand.** An `env` or `g.light` override with a `grade: { ... }` object, or with `balance: false`, is taken as hand graded and gets no fit. Add `fit: 1` (or a share) to keep it. Because the fit answers what it measures, nudging `exposure` or `key` moves the picture less than before; prefer `fit: { lift }` or a per-shot `grade`.
+
+A per-shot `grade` goes in any shot light description and leaves the shot's lighting automatic. `ev` is in stops, `contrast` and `sat` multiply, `tint` shifts colour at the same brightness, `vignette` adds, and `fit` (0..1 or `false`) scales the automatic correction for that shot.
+
+`?gfx=nofit` or `R.tune.on.fit = false` switches the fit off. `min` renders without it. To refit: `node tests/shrek/gfx/survey.mjs shots.json out --hdr`, then `python3 tests/shrek/gfx/fit.py fit out`.
+
 ## Shot light
 
 In staged shots the renderer lights whoever the shot is about. It turns the scene's own light down on them and gives them a key from the side, a controlled fill and one restrained rim. The side, angle and colour of the key come from the strongest light of the set nearby: the sun, a torch or hearth, or a window shaft indoors. At night fires lead and the moon rims. The key's level follows the light measured at that spot part of the way, so a face in shade sits darker than one in the sun. On `medium` and up the key casts its own soft shadow across the face. The set itself is left alone.
@@ -122,6 +146,7 @@ Presets: `auto side back three front top under soft hard silhouette natural cand
 | `play` | Share kept behind the gameplay camera. Default 0. |
 | `lock`, `track` | `lock: 'world'` holds the direction for the shot (orbits do by default). `track: true` keeps following the face, `false` ignores it. |
 | `flicker`, `fade` | Fire flicker on the key (0..1), and seconds to ease changes within a shot. Cuts are instant. |
+| `grade` | `{ ev, contrast, sat, tint, vignette, fit }` for the whole frame. See "Exposure and grade". |
 | `zones` | `[{ box: [x0, y0, z0, x1, y1, z1], light: {...} }]` chosen by where the camera looks. |
 
 Lights take part by themselves. On a light, `motivate: 2` doubles its pull, `motivate: false` (or `motive: false`) ignores it, and `keep: true` leaves it at full strength on lit subjects, as flashes and effect lights are.

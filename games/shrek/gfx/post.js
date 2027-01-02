@@ -4,6 +4,7 @@ import * as THREE from '../vendor/three.module.min.js';
 import { U, NOISE_GLSL, UNIFORMS_GLSL, DAPPLE_GLSL } from './shared.js';
 import { TUNE } from './tune.js';
 import { createTAA } from './taa.js';
+import { LIMITS, trustIn } from './grade.js';
 import { RCAS } from './taaglsl.js';
 
 const VERT = 'varying vec2 vUv; void main(){ vUv = position.xy * .5 + .5; gl_Position = vec4(position.xy, 0., 1.); }';
@@ -236,20 +237,94 @@ void main(){ vec3 s = vec3(0.);
   s = s * 2. + texture2D(tIn, vUv + uPx).rgb + texture2D(tIn, vUv - uPx).rgb + texture2D(tIn, vUv + uPx * vec2(1., -1.)).rgb + texture2D(tIn, vUv + uPx * vec2(-1., 1.)).rgb;
   gl_FragColor = vec4(mix(texture2D(tBase, vUv).rgb, s / 12., uMixK), 1.); }`;
 
-// log-average meter, then temporal adaptation in a single texel
+// Meter: log luminance and colour of each cell, then adaptation in a row of texels.
 const METER = `varying vec2 vUv; uniform sampler2D tIn;
-void main(){ float s = 0., w = 0.;
-  for (int i = 0; i < 4; i++) for (int j = 0; j < 4; j++) { vec2 uv = vUv + (vec2(i, j) - 1.5) / 64.; vec3 c = texture2D(tIn, uv).rgb; float l = dot(c, vec3(.2126, .7152, .0722)); s += log2(clamp(l, 1e-3, 16.)); w += 1.; }
-  gl_FragColor = vec4(s / w, 0., 0., 1.); }`;
-const ADAPT = `varying vec2 vUv; uniform sampler2D tIn, tPrev; uniform vec4 uAd; uniform vec2 uRate;
-void main(){ float s = 0., w = 0.;
-  for (int i = 0; i < 8; i++) for (int j = 0; j < 8; j++) { vec2 uv = (vec2(i, j) + .5) / 8.; vec2 d = uv - .5; float k = 1.2 - length(d) * 1.6; s += texture2D(tIn, uv).r * k; w += k; }
-  float avg = s / w;
-  float goal = clamp(log2(uAd.x) - avg, uAd.y, uAd.z) * .7;
-  float prev = texture2D(tPrev, vec2(.5)).r;
-  if (isnan(prev) || uAd.w < 0.) prev = goal;
-  float r = goal > prev ? uRate.x : uRate.y;
-  gl_FragColor = vec4(mix(prev, goal, 1. - exp(-r * max(uAd.w, 0.))), avg, 0., 1.); }`;
+void main(){ float s = 0.; vec3 acc = vec3(0.);
+  for (int i = 0; i < 4; i++) for (int j = 0; j < 4; j++) { vec2 uv = vUv + (vec2(i, j) - 1.5) / 64.; vec3 c = clamp(texture2D(tIn, uv).rgb, 0., 16.); float l = dot(c, vec3(.2126, .7152, .0722)); s += log2(clamp(l, 1e-3, 16.)); acc += c; }
+  acc /= 16.;
+  gl_FragColor = vec4(s / 16., acc); }`;
+const lim = r => r.map(v => v.toFixed(3)).join(', ');
+// Histogram of the meter, one bin a texel: x cells in the bin, y their summed offset inside it.
+const BINS = 56, BIN0 = -10, BINW = .25;
+const HIST = `uniform sampler2D tIn; uniform float uBars;
+void main(){ float b = floor(gl_FragCoord.x), n = 0., o = 0.;
+  for (int j = 0; j < 16; j++) { float y = (float(j) + .5) / 16.; if (y < uBars || y > 1. - uBars) continue;
+    for (int i = 0; i < 16; i++) { float v = clamp((texelFetch(tIn, ivec2(i, j), 0).r - (${BIN0.toFixed(1)})) / ${BINW}, 0., ${BINS - .001});
+      if (floor(v) == b) { n += 1.; o += fract(v); } } }
+  gl_FragColor = vec4(n, o, 0., 1.); }`;
+// Texel 0: x stops of exposure, y mean, z stops of that from the fit, w pivot.
+// Texel 1: x, y slopes below and above the pivot, z saturation. Texels 2, 3: colour gains for the darker and brighter parts.
+const ADAPT = `varying vec2 vUv; uniform sampler2D tIn, tPrev, tHist; uniform vec4 uAd; uniform vec2 uRate;
+uniform vec4 uF0;   // wanted median, pull, lowest and highest trim
+uniform vec4 uF1;   // spread below, spread above, tone pull, tint pull
+uniform vec4 uF2;   // wanted colour ratios below and above
+uniform vec4 uF3;   // log2 base exposure, share of height hidden by bars, tint limit, on
+uniform vec4 uF4;   // wanted saturation, its pull, usual trim, trust in this frame
+uniform float uHold;   // 1 while a passing effect lights the frame: its highlights stay
+vec4 cell(int i, int j){ return texelFetch(tIn, ivec2(i, j), 0); }
+bool inside(int j){ float y = (float(j) + .5) / 16.; return y >= uF3.y && y <= 1. - uF3.y; }
+vec3 pct(float n){
+  vec3 want = vec3(.1, .5, .9) * n, q = vec3(4.), got = vec3(0.); float c = 0.;
+  for (int i = 0; i < ${BINS}; i++) {
+    vec2 h = texelFetch(tHist, ivec2(i, 0), 0).xy;
+    if (h.x <= 0.) continue;
+    vec3 hit = step(want, vec3(c + h.x)) * (1. - got);
+    // spread the bin's cells around their mean
+    float mid = float(i) + h.y / h.x;
+    q = mix(q, ${BIN0.toFixed(1)} + (mid + clamp((want - c) / h.x - .5, -.5, .5) * .5) * ${BINW}, hit);
+    got = max(got, hit); c += h.x;
+    if (got.z > 0.) break;
+  }
+  return q;
+}
+vec3 gains(vec3 c, vec2 want){
+  c = max(c, vec3(1e-5));
+  vec2 have = log2(c.rb / c.g);
+  vec2 d = clamp((want - have) * uF1.w, -uF3.z, uF3.z);
+  vec3 g = vec3(exp2(d.x), 1., exp2(d.y));
+  return g / dot(g, vec3(.2126, .7152, .0722));
+}
+void main(){
+  int o = int(gl_FragCoord.x);
+  vec4 prev = texelFetch(tPrev, ivec2(o, 0), 0);
+  bool snap = isnan(prev.r) || uAd.w < 0.;
+  float dt = max(uAd.w, 0.);
+  float avg = 0., goal = 0.;
+  if (o == 0) {
+    float s = 0., w = 0.;
+    for (int i = 0; i < 8; i++) for (int j = 0; j < 8; j++) { vec2 uv = (vec2(i, j) + .5) / 8.; vec2 d = uv - .5; float k = 1.2 - length(d) * 1.6; s += texture2D(tIn, uv).r * k; w += k; }
+    avg = s / w; goal = clamp(log2(uAd.x) - avg, uAd.y, uAd.z) * .7;
+  }
+  vec4 now = o == 0 ? vec4(goal, avg, 0., 0.) : vec4(1.);
+  if (uF3.w > 0.) {
+    float n = 0.; for (int j = 0; j < 16; j++) if (inside(j)) n += 16.;
+    vec3 q = pct(n);
+    if (o == 0) {
+      float ex = goal + uF3.x;
+      float have = q.y + clamp(q.z - uF1.y - q.y, -${LIMITS.reach.toFixed(2)}, ${LIMITS.reach.toFixed(2)}) * .35 + ex;
+      float ev = mix(uF4.z, clamp((uF0.x - have) * uF0.y, uF0.z, uF0.w), uF4.w);
+      now = vec4(goal + ev, avg, ev, q.y + ex + ev);
+    } else if (o == 1) {
+      float sat = 0., sn = 0.;
+      for (int j = 0; j < 16; j++) { if (!inside(j)) continue; for (int i = 0; i < 16; i++) { vec4 v = cell(i, j); if (v.r < q.x) continue;
+        float hi = max(v.g, max(v.b, v.a)), lo = min(v.g, min(v.b, v.a)); sat += (hi - lo) / max(hi, 1e-5); sn += 1.; } }
+      sat = max(sat / max(sn, 1.) * .94 - .055, .05);
+      float s0 = clamp(mix(1., uF1.x / max(q.y - q.x, .3), uF1.z), ${lim(LIMITS.lo)}), s1 = clamp(mix(1., uF1.y / max(q.z - q.y, .3), uF1.z), ${lim(LIMITS.hi)});
+      float sv = clamp(pow(uF4.x / sat, uF4.y), ${lim(LIMITS.sat)});
+      now = vec4(s0, mix(s1, max(s1, 1.), uHold), mix(sv, max(sv, 1.), uHold), 1.);
+    } else {
+      vec3 c = vec3(0.);
+      for (int j = 0; j < 16; j++) { if (!inside(j)) continue; for (int i = 0; i < 16; i++) { vec4 v = cell(i, j);
+        if (o == 2 ? (v.r >= q.x && v.r <= q.y) : (v.r > q.y && v.r <= q.z + 1.5)) c += v.gba / max(dot(v.gba, vec3(.2126, .7152, .0722)), 1e-4) * (o == 2 ? 1. : sqrt(exp2(v.r))); } }
+      now = vec4(gains(c, o == 2 ? uF2.xy : uF2.zw), 1.);
+    }
+  }
+  if (snap) { gl_FragColor = now; return; }
+  if (o == 0) {
+    float r = 1. - exp(-(now.x > prev.x ? uRate.x : uRate.y) * dt);
+    gl_FragColor = vec4(mix(prev.x, now.x, r), avg, mix(prev.z, now.z, r), mix(prev.w, now.w, r));
+  } else gl_FragColor = mix(prev, now, 1. - exp(-uRate.y * .6 * dt));
+}`;
 
 const RAYS = `${HEAD}
 uniform sampler2D tColor; uniform vec4 uSunS;
@@ -273,6 +348,26 @@ uniform vec4 uP1;     // fade, flash, hurt, desat
 uniform vec4 uP2;     // dream, glow, vignette, white
 uniform vec4 uP3;     // sepia, blur, slow, time
 uniform vec4 uP4;     // dof on, rays, auto exposure, aspect
+uniform vec4 uFit;    // fit on, extra stops, extra contrast, share spared on the people in frame
+uniform vec4 uKeepA[3], uKeepB[3];   // view-space head and radius, feet and weight
+// A soft window around each person in frame, held to their depth.
+float kept(vec2 uv){
+  float z = zAt(uv); vec3 P = vpos(uv, z), rd = normalize(vpos(uv, 1.)); float w = 0.;
+  for (int i = 0; i < 3; i++) {
+    if (uKeepB[i].w <= 0.) break;
+    vec3 a = uKeepA[i].xyz, ab = uKeepB[i].xyz - a; float r = uKeepA[i].w;
+    // nearest point of the body to this pixel's ray
+    float t = max(dot(a, rd), 0.); vec3 q = rd * t;
+    vec3 c = a + ab * clamp(dot(q - a, ab) / max(dot(ab, ab), 1e-6), 0., 1.);
+    t = max(dot(c, rd), 0.); q = rd * t;
+    c = a + ab * clamp(dot(q - a, ab) / max(dot(ab, ab), 1e-6), 0., 1.);
+    float side = length(rd * max(dot(c, rd), 0.) - c) / r;
+    float deep = abs(P.z - c.z) / r;
+    w = max(w, uKeepB[i].w * (1. - smoothstep(.8, 1.8, side)) * (1. - smoothstep(1., 3., deep)));
+  }
+  return w;
+}
+float bend(float e, vec2 s){ float a = abs(e), r = 3.; return e + sign(e) * ((e < 0. ? s.x : s.y) - 1.) * (a < r ? a : r + (a - r) / (1. + (a - r) * .5)); }
 void main(){
   vec2 uv = vUv, cc = uv - .5;
   float dream = uP2.x;
@@ -283,16 +378,25 @@ void main(){
   vec3 wide = texture2D(tWide, uv).rgb;
   if (uP3.y > 0.) c = mix(c, wide, clamp(uP3.y, 0., 1.));
   if (dream > 0.) { c = mix(c, wide, dream * (.25 + .6 * smoothstep(.1, .6, length(cc)))); c += wide * dream * .25; }
-  float ex = uG.x * (uP4.z > 0. ? exp2(texture2D(tExp, vec2(.5)).r) : 1.);
+  vec4 E = uP4.z > 0. ? texelFetch(tExp, ivec2(0), 0) : vec4(0.);
+  float ex = uG.x * exp2(E.r + uFit.y);
   c += texture2D(tBloom, uv).rgb * uG.w;
   c += wide * uP2.y * .6;
   if (uP4.y > 0.) c += texture2D(tRays, uv).rgb * uP4.y;
   c *= ex * uGain;
+  float vib = 1.;
+  if (uFit.x > 0.) {
+    vec3 S = texelFetch(tExp, ivec2(1, 0), 0).xyz; vib = S.z;
+    float L0 = max(gLuma(c), 1e-6), e = log2(L0) - E.w - uFit.y;
+    float k = uFit.w > 0. ? kept(uv) * uFit.w : 0.;
+    c *= exp2(bend(e, mix(S.xy, vec2(1.), k)) - e - E.z * k * (E.z < 0. ? 1. : .6));
+    c *= mix(texelFetch(tExp, ivec2(2, 0), 0).rgb, texelFetch(tExp, ivec2(3, 0), 0).rgb, smoothstep(-1.5, 1.5, e));
+  }
   c *= 1. + uP1.y * 1.5; c += uP1.y * .08;
   // grade in a log-ish space before the curve
   float l = gLuma(c);
-  c = max(mix(vec3(l), c, uG.y * (1. - uP1.w) * (1. - uP3.z * .3)), 0.);
-  c = .18 * pow(c / .18 + 1e-6, vec3(uG.z));
+  c = max(mix(vec3(l), c, uG.y * vib * (1. - uP1.w) * (1. - uP3.z * .3)), 0.);
+  c = .18 * pow(c / .18 + 1e-6, vec3(uG.z * uFit.z));
   float vr = length(cc * vec2(1., .85)) * 1.25;
   c *= 1. - uP2.z * smoothstep(.35, 1.05, vr);
   c = aces(c);
@@ -330,6 +434,8 @@ void main(){
   gl_FragColor = vec4(c + d / 255., 1.);
 }`;
 
+const NOGRADE = { fit: 1, ev: 0, contrast: 1, sat: 1, tint: [1, 1, 1], vignette: 0 };
+
 export function createPost(renderer) {
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
   const tri = new THREE.Mesh(geo); tri.frustumCulled = false;
@@ -356,9 +462,10 @@ export function createPost(renderer) {
       down: pass(DOWN, { tIn: u(null), uPx: u(new THREE.Vector2()), uPre: V4() }),
       up: pass(UP, { tIn: u(null), tBase: u(null), uPx: u(new THREE.Vector2()), uMixK: u(.6) }),
       meter: pass(METER, { tIn: u(null) }),
-      adapt: pass(ADAPT, { tIn: u(null), tPrev: u(null), uAd: V4(), uRate: u(new THREE.Vector2(TUNE.exposureAdaptUpPerSec, TUNE.exposureAdaptDownPerSec)) }),
+      hist: pass(HIST, { tIn: u(null), uBars: u(0) }),
+      adapt: pass(ADAPT, { tIn: u(null), tPrev: u(null), tHist: u(black), uHold: u(0), uAd: V4(), uF0: V4(), uF1: V4(), uF2: V4(), uF3: V4(), uF4: V4(), uRate: u(new THREE.Vector2(TUNE.exposureAdaptUpPerSec, TUNE.exposureAdaptDownPerSec)) }),
       rays: pass(RAYS, { tColor: u(null), uSunS: V4() }),
-      fin: pass(FINAL, { tColor: u(null), tBloom: u(black), tDof: u(black), tExp: u(black), tRays: u(black), tWide: u(black), uDof: dofU, uG: V4(), uLift: V3(), uGain: V3(), uTint: V3(), uP1: V4(), uP2: V4(), uP3: V4(), uP4: V4() }),
+      fin: pass(FINAL, { tColor: u(null), tBloom: u(black), tDof: u(black), tExp: u(black), tRays: u(black), tWide: u(black), uDof: dofU, uG: V4(), uLift: V3(), uGain: V3(), uTint: V3(), uP1: V4(), uP2: V4(), uP3: V4(), uP4: V4(), uFit: V4(0, 0, 1, 0), uKeepA: arr(3), uKeepB: arr(3) }),
       fxaa: pass(FXAA, { tIn: u(null), uPx: u(new THREE.Vector2()), uK: u(new THREE.Vector3(1, .15, 0)) }),
     };
   }
@@ -376,7 +483,7 @@ export function createPost(renderer) {
     if (ow) taa.setSize(w, h, ow, oh);
     T = { scene: sceneRT(w, h, l >= 3 && !ow ? 4 : 0), comp: rt(w, h), ldr: rt(ow || w, oh || h, { type: THREE.UnsignedByteType }),
       ao: rt(hw, hh), ao2: rt(hw, hh), vol: rt(w / vd, h / vd), vol2: rt(w / vd, h / vd), pre: rt(hw, hh), dof: rt(hw, hh), rays: rt(w >> 2, h >> 2),
-      meter: rt(16, 16), exp: [rt(1, 1), rt(1, 1)], down: [], up: [], wide: [] };
+      meter: rt(16, 16, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }), hist: rt(BINS, 1, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }), exp: [rt(4, 1, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }), rt(4, 1, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter })], down: [], up: [], wide: [] };
     const n = l >= 3 ? 6 : 5;
     for (let i = 0; i < n; i++) { T.down.push(rt(hw >> i, hh >> i)); T.up.push(rt(hw >> i, hh >> i)); }
     for (let i = 0; i < 5; i++) T.wide.push(rt(Math.max(8, 256 >> i), Math.max(8, 144 >> i)));
@@ -456,11 +563,26 @@ export function createPost(renderer) {
     // wide blurred copy feeds the meter, full-screen blur, dream and glow
     down(col, T.wide[0], W * .25, H * .25);
     for (let i = 1; i < 5; i++) down(T.wide[i - 1].texture, T.wide[i], T.wide[i - 1].width, T.wide[i - 1].height);
-    const auto = on.autoExposure;
+    const sg = f.grade || NOGRADE, share = sg.fit ?? 1;
+    const auto = on.autoExposure, fit = auto && on.fit !== false && L.fitK > 0;
     if (auto) {
       P.meter.uniforms.tIn.value = T.wide[2].texture; draw(P.meter, T.meter);
       const q = P.adapt.uniforms; q.tIn.value = T.meter.texture; q.tPrev.value = T.exp[flip].texture;
       q.uAd.value.set(L.key / L.exposure, L.evLo, L.evHi, fresh || f.cut ? -1 : f.dt);
+      q.uF3.value.w = 0;
+      if (fit) {
+        const cine = f.cine ?? 1, k = (TUNE.fitPlay + (1 - TUNE.fitPlay) * cine) * share, bars = (p.bars || 0) > .5 && W > H * 1.6 ? .09 : 0;
+        const h = P.hist.uniforms; h.tIn.value = T.meter.texture; h.uBars.value = bars; draw(P.hist, T.hist); q.tHist.value = T.hist.texture;
+        // a face that fills the frame, or a burst of fire, says little about the light of the place
+        const s = f.subject, hold = (f.burst || 0) * L.fitHold;
+        const trust = trustIn(s ? s.at.distanceTo(camera.position) * 2 / e[5] / s.hs : 0, hold, TUNE), half = k * (.3 + .7 * trust);
+        q.uHold.value = hold;
+        q.uF4.value.set(L.fitSat, L.fitVib * half, L.fitTrim * k, trust);
+        q.uF0.value.set(L.fitFloor + (L.fitMid - L.fitFloor) * cine + TUNE.fitBias, L.fitPull * k, L.fitDown, L.fitUp);
+        q.uF1.value.set(L.fitLo * TUNE.fitSpread, L.fitHi * TUNE.fitSpread, L.fitTone * half, L.fitTint * half);
+        q.uF2.value.set(L.fitC0[0] * TUNE.fitChroma, L.fitC0[1] * TUNE.fitChroma, L.fitC1[0] * TUNE.fitChroma, L.fitC1[1] * TUNE.fitChroma);
+        q.uF3.value.set(Math.log2(Math.max(L.exposure, 1e-3)), bars, TUNE.fitTintMax, 1);
+      }
       flip ^= 1; draw(P.adapt, T.exp[flip]); fresh = false;
     }
     const needWide = (p.blur || 0) > 0 || (p.dream || 0) > 0 || (p.glow || 0) > 0;
@@ -484,18 +606,28 @@ export function createPost(renderer) {
     const q = P.fin.uniforms;
     q.tColor.value = col; q.tBloom.value = bloomK > 0 ? T.up[0].texture : black; q.tDof.value = useDof ? T.dof.texture : black; q.tExp.value = T.exp[flip].texture;
     q.tRays.value = rays > .01 ? T.rays.texture : black; q.tWide.value = needWide ? T.wideUp[0].texture : black;
-    q.uG.value.set(f.exposure, L.sat, L.contrast, bloomK * 4);
-    q.uLift.value.fromArray(L.lift); q.uGain.value.fromArray(L.gain);
+    q.uG.value.set(f.exposure, L.sat * sg.sat, L.contrast, bloomK * 4);
+    let nk = 0;
+    if (fit && f.spare) for (const s of f.spare) {
+      if (nk >= 3 || s.w < .01) continue;
+      sv.copy(s.at).applyMatrix4(camera.matrixWorldInverse); q.uKeepA.value[nk].set(sv.x, sv.y + s.hs * .3, sv.z, Math.max(s.r, s.hs * 1.2) * 1.1);
+      sv.copy(s.tail).applyMatrix4(camera.matrixWorldInverse); q.uKeepB.value[nk++].set(sv.x, sv.y, sv.z, s.w);
+    }
+    for (let i = nk; i < 3; i++) q.uKeepB.value[i].w = 0;
+    q.uFit.value.set(fit ? 1 : 0, sg.ev, sg.contrast, nk ? Math.min(1, (L.fitKeep || 0) * TUNE.fitKeep) : 0);
+    q.uLift.value.fromArray(L.lift); q.uGain.value.set(L.gain[0] * sg.tint[0], L.gain[1] * sg.tint[1], L.gain[2] * sg.tint[2]);
     const t = p.tint || [0, 0, 0]; q.uTint.value.set(t[0] || 0, t[1] || 0, t[2] || 0);
     q.uP1.value.set(p.fade || 0, f.flash || 0, p.hurt || 0, Math.min(1, p.desat || 0));
-    q.uP2.value.set(p.dream || 0, p.glow || 0, Math.min(1, L.vignette + (p.vignette || 0) * .6 + (p.slow || 0) * .2), p.white || 0);
+    q.uP2.value.set(p.dream || 0, p.glow || 0, Math.max(0, Math.min(1, L.vignette + sg.vignette + (p.vignette || 0) * .6 + (p.slow || 0) * .2)), p.white || 0);
     q.uP3.value.set(Math.min(1, p.sepia || 0), p.blur || 0, p.slow || 0, f.time);
     q.uP4.value.set(useDof ? 1 : 0, rays > .01 ? rays : 0, auto ? 1 : 0, W / H);
     draw(P.fin, T.ldr);
+    if (api.probe) api.probe({ col, burst: f.burst || 0, meter: T.meter, exp: T.exp[flip], uniforms: q, draw, pass: (fs, uniforms) => new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: fs, uniforms, depthTest: false, depthWrite: false }), rt });
     const fq = P.fxaa.uniforms; fq.tIn.value = T.ldr.texture; fq.uPx.value.set(1 / T.ldr.width, 1 / T.ldr.height);
     if (temporal && !taa.seed) { if (young > .3) fq.uK.value.set(young, 0, 0); else fq.uK.value.set(0, 0, Math.min(1, (TUNE.taaSharpen * (taa.up ? 1.1 : 1) + TUNE.taaSharpenMoving * Math.min(1, taa.speed / 4)) * (f.sharpen ?? 1))); }
     else fq.uK.value.set(1, level >= 3 ? .12 : .2, 0);
     draw(P.fxaa, null);
   }
-  return { size, begin, render, free, taa, get target() { return target; }, get depth() { return target?.depthTexture; }, reset() { fresh = true; }, dispose() { free(); taa.dispose(); } };
+  const api = { size, begin, render, free, taa, get target() { return target; }, get depth() { return target?.depthTexture; }, reset() { fresh = true; }, dispose() { free(); taa.dispose(); } };
+  return api;
 }
