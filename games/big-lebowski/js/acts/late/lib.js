@@ -237,7 +237,7 @@ export function fadeIn(g, sec = 1) { g.fadeV = 1; return g.fade(0, sec); }
 export function* cutaway(g, fn, sec = 0.35) { yield g.fade(1, sec); fn(); g.jumped = true; yield g.fade(0, sec); }
 
 // Cabin scenes: tell the set how fast the road goes by.
-export function driving(g, speed, road = 'city') { g.vars.drive = { speed, road }; bed(g, 'engine', speed ? 0.25 : 0, 0.8 + speed / 40); }
+export function driving(g, speed, road = 'city', o = {}) { g.vars.drive = { ...g.vars.drive, speed, road, ...o }; bed(g, 'engine', speed ? 0.25 : 0, 0.8 + speed / 40); }
 
 // ------------------------------------------------------------------ custom games
 export const help = (keys, touch, pad) => ({ keys, touch, pad: pad || keys });
@@ -296,3 +296,20 @@ export function react(g, label, o = {}) {
 
 // g.explore that counts every discovery's line as offered, found or not.
 export function roam(g, items, o) { for (const it of items) { if (it.say) g.block(it.say); if (it.line) g.block(it.line); } return g.explore(items, o); }
+
+// A close shot of someone riding in the cabin, framed the way the set's own cameras are.
+export function seatCam(who, close = false) {
+  let c = null;
+  return shot((dt, g, S) => {
+    if (c && S) return c;
+    const a = g.who(who), d = g.pos('driver'), h = head(g, S, who);
+    const fx = Math.sin(d.ry), fz = Math.cos(d.ry), lx = fz, lz = -fx; // forward and left
+    const along = (a.x - d.x) * fx + (a.z - d.z) * fz, side = (a.x - d.x) * lx + (a.z - d.z) * lz; // side: 0 driver, negative passenger
+    const mid = -0.42, rear = along < -0.6, caged = g.tags.has('squad') || g.tags.has('taxi');
+    const ahead = rear ? (caged ? 0.5 : 1.2) : 1.7, lat = rear ? mid + (side - mid) * -0.45 : side * 0.5 + mid * 0.5 + (side - mid) * -0.28;
+    const ox = lx * (lat - side) + fx * ahead, oz = lz * (lat - side) + fz * ahead;
+    c = { pos: [h[0] + ox, h[1] + 0.04, h[2] + oz], at: [h[0], h[1] - 0.1, h[2]], fov: rear ? (caged ? (close ? 55 : 65) : close ? 34 : 42) : close ? 20 : 27, dof: 0.5 };
+    return c;
+  }, () => { c = null; });
+}
+export const cabCam = (g, n, alt = 'front') => (g.camNamed(n) ? n : alt);

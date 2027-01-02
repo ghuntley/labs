@@ -77,16 +77,17 @@ export default {
       need: ['plank', 'late_nail', 'chair'],
       *run(g) {
         const me = g.me, woo = g.a('woo'), blond = g.a('blond'), b = g.pos('brace');
-        // how far ahead the door is
-        const fx = Math.sin(b.ry), fz = Math.cos(b.ry);
-        const reach = clamp(g.w.ray(b.x, b.z, fx, fz, 2.5, 1.5), 0.8, 1.6), D = g.x.door || {};
-        g.vars.door = { ...b, reach };
-        if (D.shut) g.tag(D.shut);
-        const plank = g.prop('plank', 'plank', g.rel(b, 0, 0.62));
+        // how far ahead the door is; the built set swings its own door
+        const fx = Math.sin(b.ry), fz = Math.cos(b.ry), D = g.x.door;
+        const reach = D ? clamp((D.hinge[0] - b.x) * fx + (D.hinge[2] - b.z) * fz, 0.7, 1.8) : clamp(g.w.ray(b.x, b.z, fx, fz, 2.5, 1.5), 0.8, 1.6);
+        const pz = reach - 0.23, top = D ? 0.09 : 0.04;
+        g.vars.brace = { ...b, reach, pz, top };
+        if (D) g.vars.door = 0; else g.prop('plank', 'plank', g.rel(b, 0, pz));
+        me.place(g.rel(b, 0, pz - 0.6));
         g.effect('fill', 'light', g.up(b, 0.8, 1.8, -0.8), { c: '#ffc890', i: 0.25, r: 5, kind: 'fill' });
         me.v.phone = 1; me.v.k = 0;
-        const low = rel(g, b, [0.75, 0.22, Math.min(0.95, reach - 0.12)], [0, 0.75, 0.1], { fov: 62, dof: 0.3 });
-        const side = rel(g, b, [-1.5, 0.8, 0.1], [0, 0.6, 0.3], { fov: 48, safe: true });
+        const low = rel(g, b, [0.85, 0.25, reach - 0.15], [0, 0.7, pz - 0.5], { fov: 62, dof: 0.3 });
+        const side = rel(g, b, [-1.6, 0.9, pz - 0.5], [0, 0.6, pz - 0.3], { fov: 48, safe: true });
         g.camera(low); fadeIn(g, 0.8); yield 1;
         g.mark('hammer');
         const calls = ['call1', 'call2', 'call3', 'call4']; let ci = 0, lift = 0;
@@ -95,7 +96,7 @@ export default {
           kind: 'hammer', n: K.nails * K.blowsPerNail, verb: 'Hammer', label: 'Nail down the brace', goal: 'Nail a brace behind the door', done: 'Fortified',
           onStrike(g, p, q, n) {
             lift = 1; g.vars.nails = p; g.sfx('hammer', 0.6 + q * 0.2, 0.9 + g.rand() * 0.2); g.shake(0.08 + q * 0.05); g.rumble(0.3, 50);
-            g.burst('dust', g.up(plank, (g.rand() - 0.5) * 0.7, 0.05, 0), { n: 3, s: 0.25 });
+            g.burst('dust', g.up(b, (g.rand() - 0.5) * 0.7, top, pz), { n: 3, s: 0.25 });
             if (p > ci / 4.2 && ci < 4) { g.say(calls[ci++], { now: ci === 4 }); if (ci === 2) g.camera(side); if (ci === 4) g.camera(low); }
           },
           each(dt) { lift = Math.max(0, lift - dt * 3.5); me.v.k = Math.sin(lift * PI); },
@@ -119,12 +120,11 @@ export default {
         g.mark('thugs');
         g.camera(rel(g, b, [0.6, 1.5, -2.6], [0, 1.2, reach], { fov: 50, safe: true }));
         g.sfx('click'); yield 0.3; g.sfx('creak'); g.sfx('door');
-        if (D.open) { if (D.shut) g.tag(D.shut, false); g.tag(D.open); }
-        else g.flash(0.25);
-        g.tween(chair, { rx: 1.5 }, 0.5, 'in'); chair.move(g.rel(b, 0, reach - 0.9), { sec: 0.5, ease: 'in', dy: 0.2 });
+        if (D) { g.vars.door = 1; g.vars.doorRate = 2.5; } else g.flash(0.25);
+        g.tween(chair, { rx: 1.5 }, 0.5, 'in'); chair.move(g.rel(b, -0.9, reach - 0.7), { sec: 0.5, ease: 'in', dy: 0.2 });
         g.after(0.5, () => { g.sfx('thud'); g.sfx('clank', 0.4); g.shake(0.2); });
-        const inA = spot(g, b, 0.55, Math.max(0, reach - 0.6), PI), inB = spot(g, b, -0.55, Math.max(-0.2, reach - 0.8), PI);
-        if (D.open) { woo.place('outside').show(); blond.place(g.rel('outside', 0.6, -0.6)).show(); woo.walk(inA, { direct: true }); blond.walk(inB, { direct: true }); }
+        const inA = spot(g, b, 0.45, reach - 0.75, PI), inB = spot(g, b, -0.4, reach - 0.5, PI);
+        if (D) { woo.place('outside').show(); blond.place(g.rel('outside', 0.6, -0.6)).show(); woo.walk(inA, { direct: true }); blond.walk(inB, { direct: true }); }
         else { woo.place(inA).show(); blond.place(inB).show(); }
         me.walk(spot(g, b, 0.2, -1.6), { speed: 1.5 }); me.act('recoil', 0.8);
         g.setMusic('heist'); yield 1.2;

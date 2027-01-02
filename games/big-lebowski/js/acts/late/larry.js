@@ -355,9 +355,9 @@ export default {
       },
     },
     {
-      id: 'burgers', title: 'Smooth sailing', set: 'cabin', look: 'night', inside: 'night', amb: 'car', tags: ['smashed'],
+      id: 'burgers', title: 'Smooth sailing', set: 'cabin', look: 'night', amb: 'car', tags: ['smashed'],
       me: ['dude_cardigan', 'rider', 'sitCar', { hold: 'burger', look: 'none', mood: 'weary' }],
-      cast: { walter: ['driver', 'drive', { model: 'walter_suit', look: 'none', mood: 'weary' }], donny: ['rear1', 'sitCar', { hold: 'burger', mood: 'joy' }] },
+      cast: { walter: ['driver', 'drive', { model: 'walter_suit', look: 'none', mood: 'weary' }], donny: ['rear2', 'sitCar', { hold: 'burger', mood: 'joy' }] },
       *run(g) {
         driving(g, 12, 'city'); bed(g, 'wind', 0.4);
         g.camera('front'); fadeIn(g, 1); yield 2.5;

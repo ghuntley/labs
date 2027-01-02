@@ -94,14 +94,18 @@ export default {
         const sd = Math.sign((side.x - tub.x) * cs - (side.z - tub.z) * sn) || 1;
         const T = (dx, dy, dz) => g.up(tub, dx * sd, dy, dz);
         const at = (dx, dz, ry = 0) => { const [x, y, z] = T(dx, 0, dz); return { x, y, z, ry: tub.ry + ry * sd }; };
-        g.vars.tub = { ...tub, sd };
-        g.prop('deck', 'late_deck', at(-0.1, 1.05, PI), { dy: 0.5 }); g.prop('candles', 'late_candles', at(-0.3, 1.0), { dy: 0.5 }); g.prop('candles2', 'late_candles', at(-0.42, -0.5, 1), { dy: 0.52 });
-        g.effect('candle', 'light', T(0.2, 1.1, 0.7), { c: '#ffa850', i: 0.5, r: 4, kind: 'candle' });
+        const real = g.has('entry'), L = real ? 1.3 : 0.8; // how far the tub runs ahead
+        g.vars.tub = { ...tub, sd, L, real };
+        if (real) g.prop('deck', 'late_deck', at(0.15, -1.0, 0.4), { dy: 0.48 });
+        else {
+          g.prop('deck', 'late_deck', at(-0.1, 1.05, PI), { dy: 0.5 }); g.prop('candles', 'late_candles', at(-0.3, 1.0), { dy: 0.5 }); g.prop('candles2', 'late_candles', at(-0.42, -0.5, 1), { dy: 0.52 });
+          g.effect('candle', 'light', T(0.2, 1.1, 0.7), { c: '#ffa850', i: 0.5, r: 4, kind: 'candle' });
+        }
         g.effect('steam', 'steam', T(0, 0.5, 0.3), { s: 0.7 });
         bed(g, 'whale', 0.5);
         const face = cam(T(0.55, 0.95, 0.9), T(0, 0.72, -0.25), 38, { dof: 0.7 });
         const high = cam(T(0.9, 1.9, 0.9), T(0, 0.5, 0.1), 50);
-        g.camera(cam(T(0.25, 0.75, 0.45), T(-0.1, 0.55, 1.05), 40, { dof: 0.8, to: T(0.3, 0.8, 0.3), sec: 4 }));
+        g.camera(real ? cam(T(0.9, 0.75, -0.5), T(0.1, 0.55, -1.0), 40, { dof: 0.8, to: T(0.8, 0.8, -0.3), sec: 4 }) : cam(T(0.25, 0.75, 0.45), T(-0.1, 0.55, 1.05), 40, { dof: 0.8, to: T(0.3, 0.8, 0.3), sec: 4 }));
         fadeIn(g, 1.5); yield 3;
         g.camera(cam(T(0.7, 1.0, 1.3), T(0, 0.65, -0.1), 42, { to: T(0.55, 0.95, 0.95), sec: 14, dof: 0.5 }));
         yield 1.5; g.sfx('beep', 0.5);
@@ -110,7 +114,7 @@ export default {
         // the door goes in
         g.sfx('crash'); g.sfx('slam'); g.shake(0.6); bed(g, 'whale', 0); g.setMusic('tension'); me.shut(false).act('flinch', 1);
         const spots = ['tubside', 'tubside2', 'tubside3'];
-        gang.forEach((a, i) => { a.place(`hall@${(i - 1) * 0.5},${-1.2 - i * 0.9}`).show(); a.fixed = false; });
+        gang.forEach((a, i) => { a.place(`hall@${(i - 1) * 0.3},${-1.6 - i * 0.8}`).show(); a.fixed = false; });
         g.camera('doorway'); yield 0.8;
         const walks = gang.map((a, i) => a.walk(['hall', 'bathdoor', spots[i]], { speed: 1.7, face: 'me' }));
         yield 1.6;
@@ -135,14 +139,14 @@ export default {
         fe.pose('flail'); g.vars.foam = 1;
         g.say('splash');
         g.mark('fend');
-        const arena = cam(T(1.25, 1.75, 0.25), T(0, 0.55, 0.2), 58);
+        const arena = cam(T(1.5, 1.9, 0.4), T(0, 0.5, 0.4), 58, { dof: 0 });
         // From the tub's left, looking across it, the foot of the tub is on screen left.
         const lr = sd > 0 ? -1 : 1;
-        const home = at(0, 0.75, PI), from = d => (d === 'up' ? at(-0.25, 0.2, PI / 2) : at(0.05, 0.2 + (d === 'right' ? lr : -lr) * 0.6, (d === 'right' ? lr : -lr) > 0 ? PI : 0));
+        const home = at(0, L, PI), from = d => (d === 'up' ? at(-0.25, 0.45, PI / 2) : at(0.05, 0.4 + (d === 'right' ? lr : -lr) * 0.75, (d === 'right' ? lr : -lr) > 0 ? PI : 0));
         const put = (p, dy = 0.42) => { fe.b.x = p.x; fe.b.y = tub.y + dy; fe.b.z = p.z; fe.b.ry = p.ry; };
         const lines3 = ['fend1', 'fend2', 'fend3'];
         let splashT = 0;
-        g.camera(arena); gang.forEach(a => a.pose('menace'));
+        g.camera(arena); gang.forEach(a => a.pose('menace')); g.vars.hideGang = true;
         const r = yield fend(g, {
           goal: 'Fend off the marmot', label: 'Splash it away', what: 'marmot', verb: 'Splash', warnSfx: 'squeal', great: 'Splashed!', good: 'Back off', bad: 'Nibbled', any: false,
           onWarn(g, d, i) { if (i % 2 === 1 && lines3[(i - 1) / 2]) { g.say(lines3[(i - 1) / 2], { drop: true }); gang[(i >> 1) % 3].act('point', 1.2); } put(from(d)); },
@@ -152,7 +156,7 @@ export default {
           onStruck() { g.sfx('splashbig', 0.6); me.act('flinch', 0.8); g.burst('splash', T(0, 0.6, 0), { n: 30 }); fe.move(home, { sec: 0.4, arc: 0.2, dy: 0.42 }); },
           each(dt) { if ((splashT -= dt) <= 0) { splashT = 0.25; g.burst('splash', [fe.x, fe.y + 0.05, fe.z], { n: 5, s: 0.5 }); } me.tilt[1] = Math.sin(g.time * 14) * 0.05; },
         });
-        me.tilt[1] = 0; g.flags.fended = r.hits;
+        me.tilt[1] = 0; g.flags.fended = r.hits; g.vars.hideGang = false;
         for (const b of lines3) g.block(b);
         yield hush(g, 3);
         fr.act('pick', 0.8); yield 0.4; fe.hide(); g.vars.foam = 0.3; g.setMusic(null);

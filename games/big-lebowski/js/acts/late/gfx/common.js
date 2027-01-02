@@ -1,11 +1,5 @@
 // Runtime graphics shared by the late chapters.
 import * as THREE from '../../../gfx/three.js';
-import * as CastMoves from '../../../cast/moves.js';
-
-// Our hand props borrow the grips of their nearest shared relatives.
-const GRIPS = CastMoves.GRIPS;
-if (GRIPS) for (const [mine, like] of Object.entries({ late_record: 'record', late_ball: 'ball', late_shopbag: 'bag', late_shopbag2: 'bag', late_reflex: 'mallet', late_card: 'sheet', late_mug: 'coffee', late_togo: 'coffee', late_shoes: 'parcel', late_mirror: 'wallet' }))
-  if (!GRIPS[mine] && GRIPS[like]) GRIPS[mine] = GRIPS[like];
 
 export const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 export const rnd = (a = 1) => (Math.random() - 0.5) * 2 * a;

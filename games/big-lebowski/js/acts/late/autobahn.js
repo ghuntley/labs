@@ -1,7 +1,7 @@
 // 14. Autobahn
 import lines from './lines/autobahn.js';
 import { K } from './tuning.js';
-import { roam, talk, pick, act, pose, sip, single, pair, rel, named, ride, shot, bed, fadeIn, fadeOut, hush, clamp, damp, lerp, PI, game, help, bar, dot, panel, spot, near, react, driving } from './lib.js';
+import { seatCam, roam, talk, pick, act, pose, sip, single, pair, rel, named, ride, shot, bed, fadeIn, fadeOut, hush, clamp, damp, lerp, PI, game, help, bar, dot, panel, spot, near, react, driving } from './lib.js';
 import { steady } from './play.js';
 import * as art from './art.js';
 
@@ -284,11 +284,11 @@ export default {
       },
     },
     {
-      id: 'homework', title: 'The Louisiana Purchase', set: 'cabin', look: 'day', inside: 'day', amb: 'suburb', quiet: true,
+      id: 'homework', title: 'The Louisiana Purchase', set: 'cabin', look: 'day', amb: 'suburb', quiet: true,
       me: ['dude_cardigan', 'driver', 'sitCar'], need: ['sheet'],
       *run(g) {
         driving(g, 0, 'suburb');
-        g.camera('front'); yield 1;
+        g.camera(seatCam('me')); yield 1;
         g.mark('search');
         yield g.mash({ goal: 'Something’s wedged in the seat', verb: 'Dig it out', sec: 1.6, sfx: 'crinkle', done: 'Got it', onFill(g, v) { g.me.tilt[1] = -v * 0.15; } });
         g.me.tilt[1] = 0; g.me.hold('sheet'); g.sfx('paper');
@@ -296,7 +296,7 @@ export default {
         yield g.read('Found in the seat', 'A crumpled page of ninth-grade history.', { art: art.homework, kind: 'hand', say: [B[0]] });
         g.hud.panel = panel('hw', '', art.homework);
         g.setMusic('noir');
-        yield talk(g, [B[1]]);
+        yield talk(g, [B[1]], { 0: seatCam('me', true) });
         g.hud.panel = null; yield 1; yield fadeOut(g);
       },
     },

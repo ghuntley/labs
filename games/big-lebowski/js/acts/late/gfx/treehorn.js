@@ -48,9 +48,9 @@ export default function (S, g) {
     },
     update(dt) {
       if (nails) {
-        const D = g.vars.door, p = (g.vars.nails || 0) * K.nails;
+        const D = g.vars.brace, p = (g.vars.nails || 0) * K.nails;
         for (let i = 0; i < K.nails; i++) {
-          const u = Math.min(1, Math.max(0, p - i)), [x, y, z] = g.up(D, -0.36 + i * 0.18, 0.04 + (1 - u) * 0.07, 0.62);
+          const u = Math.min(1, Math.max(0, p - i)), [x, y, z] = g.up(D, -0.4 + i * 0.18, D.top + (1 - u) * 0.07, D.pz);
           nails.userData.set(i, M.makeScale(1.8, 1.5, 1.8).setPosition(x, y, z));
         }
         nails.userData.flush();

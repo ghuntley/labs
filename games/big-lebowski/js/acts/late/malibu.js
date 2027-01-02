@@ -1,22 +1,21 @@
 // 18. Stay Out of Malibu
 import lines from './lines/malibu.js';
 import { K } from './tuning.js';
-import { roam, talk, pick, act, pose, look, named, ride, shot, cam, bed, fadeIn, fadeOut, hush, lerp, PI, panel, driving, key, react } from './lib.js';
+import { seatCam, cabCam, roam, talk, pick, act, pose, look, named, ride, shot, cam, bed, fadeIn, fadeOut, hush, lerp, PI, panel, driving, key, react } from './lib.js';
 import { soothe } from './play.js';
 import * as art from './art.js';
 
 const gfx = () => import('./gfx/malibu.js');
-const cab = () => import('./gfx/cabin.js');
 
 export default {
   lines,
   scenes: [
     {
-      id: 'squad', title: 'In the back of the squad car', set: 'cabin', look: 'night', inside: 'night', amb: 'car', tags: ['squad'], gfx: cab,
+      id: 'squad', title: 'In the back of the squad car', set: 'cabin', look: 'night', amb: 'car', tags: ['squad'],
       me: ['dude_cardigan', 'rear2', 'sitCar', { mood: 'dazed' }], cast: { cop2: ['driver', 'drive', { look: 'none' }] },
       *run(g) {
-        const me = g.me; driving(g, 16, 'coast');
-        g.camera('back'); fadeIn(g, 1.5); me.tilt[1] = 0.12; yield 1.5;
+        const me = g.me; driving(g, 16, 'coast', { siren: true });
+        g.camera(cabCam(g, 'rear')); fadeIn(g, 1.5); me.tilt[1] = 0.12; yield 1.5;
         g.mark('hum');
         const hums = ['hum1', 'hum2'];
         g.say(hums[0]);
@@ -25,9 +24,9 @@ export default {
           each() { me.tilt[1] = Math.sin(g.time * 1.9) * 0.1; } });
         g.block('hum2');
         yield hush(g, 6);
-        yield talk(g, 'hum3', { 0: () => { me.tilt[1] = 0; me.act('fist', 1.2); } });
-        yield talk(g, 'cop', { 0: 'front' });
-        g.camera('back'); me.pose('slump'); yield 1.5; yield fadeOut(g);
+        yield talk(g, 'hum3', { 0: [seatCam('me', true), () => { me.tilt[1] = 0; me.act('fist', 1.2); }] });
+        yield talk(g, 'cop', { 0: seatCam('cop2') });
+        g.camera(seatCam('me')); me.pose('slump'); yield 1.5; yield fadeOut(g);
       },
     },
     {
@@ -84,19 +83,20 @@ export default {
       },
     },
     {
-      id: 'taxi', title: 'The cab ride', set: 'cabin', look: 'sodium', inside: 'night', music: 'easy', amb: 'car', tags: ['taxi'], gfx: cab,
+      id: 'taxi', title: 'The cab ride', set: 'cabin', look: 'sodium', music: 'easy', amb: 'car', tags: ['taxi'],
       me: ['dude_cardigan', 'rear2', 'sitCar', { mood: 'pain' }], cast: { cabbie: ['driver', 'drive'] },
       *run(g) {
-        const me = g.me, cb = g.a('cabbie'); driving(g, 18, 'coast');
-        g.camera('back'); fadeIn(g, 1); yield 2;
+        const me = g.me, cb = g.a('cabbie'); driving(g, 18, 'city', { lights: 1.5 });
+        const D = () => seatCam('me'), C = () => seatCam('cabbie');
+        g.camera(D()); fadeIn(g, 1); yield 2;
         g.mark('radio');
         const B = g.block('cab').filter(e => e.k === 'say');
         yield soothe(g, { kind: 'endure', sec: 6, every: 1.8, goal: 'Endure the radio', verb: 'Breathe', label: 'The Desert Breezes', now: 'Here comes the chorus!', good: 'Let it go', bad: 'That harmony…',
           onSurge() { me.act('flinch', 0.8); }, onCalm() { me.act('no', 0.6); }, onBoil() { me.act('facepalm', 1); } });
-        yield talk(g, B, { 0: ['back', act('me', 'facepalm')], 1: ['front', act('cabbie', 'no')], 2: 'back', 3: ['front', act('cabbie', 'point')] });
-        g.camera('back');
-        yield pick(g, [['hate', 2, { 0: ['back', act('me', 'fist')] }], ['polite', 1, { 0: ['back', act('me', 'shrug')] }]], { who: 'cabbie', sec: 8 });
-        yield talk(g, 'fine', { 0: ['front', look('cabbie', 'none')] });
+        yield talk(g, B, { 0: [D(), act('me', 'facepalm')], 1: [C(), act('cabbie', 'no')], 2: D(), 3: [C(), act('cabbie', 'point')] });
+        g.camera(C());
+        yield pick(g, [['hate', 2, { 0: [seatCam('me', true), act('me', 'fist')] }], ['polite', 1, { 0: [D(), act('me', 'shrug')] }]], { who: 'cabbie', sec: 8 });
+        yield talk(g, 'fine', { 0: [seatCam('cabbie', true), look('cabbie', 'none')] });
         g.sfx('skid'); g.shake(0.6); driving(g, 0, 'coast'); cb.act('point'); me.tilt[0] = 0.2; yield 0.6; g.fadeV = 1; yield 0.4;
       },
     },
