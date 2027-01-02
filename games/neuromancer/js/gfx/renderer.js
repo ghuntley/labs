@@ -130,7 +130,7 @@ export class Renderer {
     }
     this.reflect();
     this.r.setRenderTarget(this.post.main); this.r.clear(); this.r.render(this.scene, this.cam);
-    this.post.render(this.cam, this.grade, this.fx, this.time);
+    this.post.render(this.cam, this.grade, this.fx, this.time, dt);
   }
   dispose() { this.charShadow?.dispose(); this.post.dispose(); this.reflT?.dispose(); this.pmrem.dispose(); this.r.dispose(); this.r.forceContextLoss(); }
 }

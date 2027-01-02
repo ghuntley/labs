@@ -47,7 +47,7 @@ def grow(R, p, d, L, bend=0.15, lift=0.1, n=4):
 def along(P, t):
     f = t * (len(P) - 1); i = min(len(P) - 2, int(f)); return P[i] + (P[i + 1] - P[i]) * (f - i)
 
-def _tree(g, seed, h=8.0, spread=0.42, trunk=0.32, tex_='ob_leaf', cells=(0, 1, 2), bark='bark', nb=6, per=16, card=0.17, flat=0.85, tint='#ffffff', lean=0.05, multi=1):
+def _tree(g, seed, h=8.0, spread=0.42, trunk=0.32, tex_='ob_leaf', cells=(0, 1, 2), bark='bark', nb=6, per=13, card=0.17, flat=0.85, tint='#ffffff', lean=0.05, multi=1):
     """A broadleaf tree: flared trunk, scaffold limbs, secondary branches and sprays gathered in clumps with gaps between."""
     R = random.Random(seed); B = Mat(bark); r0 = h * 0.03; F = Fol(R)
     ln = np.array([R.uniform(-1, 1), 0, R.uniform(-1, 1)]) * h * lean
@@ -62,22 +62,23 @@ def _tree(g, seed, h=8.0, spread=0.42, trunk=0.32, tex_='ob_leaf', cells=(0, 1, 
         for i in range(nb // multi + (1 if multi > 1 else 0)):
             t = i / max(1, nb // multi); a = i * 2.4 + m + R.uniform(-0.4, 0.4)
             st = along(T_, 0.6 + 0.38 * t); el = 0.35 + 0.9 * t + R.uniform(-0.15, 0.2)
-            d = norm(np.array([math.cos(a), el, math.sin(a)])); L = rad * R.uniform(0.85, 1.15) * (1.05 - 0.35 * t)
+            d = norm(np.array([math.cos(a), el, math.sin(a)])); L = rad * R.uniform(0.7, 0.95) * (1.05 - 0.35 * t)
             P = limb(g, B, grow(R, st, d, L, 0.18, 0.06), r0 * 0.5 * (1 - 0.4 * t), r0 * 0.1, 6, 2)
             clumps.append((P[-1], d, 1.0))
             for j in range(3):
                 s0 = along(P, 0.4 + j * 0.22); d2 = norm(d + rv(R, 0.9) + UP * 0.2); L2 = L * R.uniform(0.35, 0.55)
                 Q = limb(g, B, grow(R, s0, d2, L2, 0.2, 0.05, 2), r0 * 0.2, r0 * 0.05, 4, 2); clumps.append((Q[-1], d2, 0.85))
     clumps.append((along(T_, 1.0) + UP * h * 0.05, UP, 1.1))
+    for i in range(5): a = i * 1.26; clumps.append((C + np.array([math.cos(a) * 0.45, R.uniform(-0.1, 0.35), math.sin(a) * 0.45]) * rad, norm(np.array([math.cos(a), 0.6, math.sin(a)])), 1.0))
     hue = np.array([R.uniform(0.95, 1.08), 1.0, R.uniform(0.9, 1.05)])
     for (p, d, k) in clumps:
-        cr = rad * 0.3 * k * R.uniform(0.8, 1.2); ch = hue * np.array([R.uniform(0.92, 1.1), R.uniform(0.95, 1.05), R.uniform(0.9, 1.05)])
+        cr = rad * 0.36 * k * R.uniform(0.85, 1.2); ch = hue * np.array([R.uniform(0.92, 1.1), R.uniform(0.95, 1.05), R.uniform(0.9, 1.05)])
         nf = lambda Q, p=p: norm(norm(Q - C + 1e-3) * 0.65 + norm(Q - p + UP * cr * 0.3 + 1e-3) * 0.5 + UP * 0.25)
         for j in range(per):
             o = norm(rv(R) + UP * 0.25 + d * 0.4); q = p + o * cr * R.uniform(0.3, 1.0) * (1, flat, 1)
             out = np.linalg.norm((q - C) / (1, flat, 1)) / rad; hgt = np.clip((q[1] - C[1]) / rad * 0.5 + 0.5, 0, 1)
-            sh = np.clip(0.42 + 0.45 * out + 0.25 * hgt + 0.15 * o[1], 0.4, 1.15)
-            cell = cells[j % len(cells)]; size = h * card * R.uniform(0.75, 1.2)
+            sh = np.clip(0.5 + 0.4 * out + 0.25 * hgt + 0.15 * o[1], 0.5, 1.2)
+            cell = cells[j % len(cells)]; size = h * card * 1.1 * R.uniform(0.75, 1.2)
             n = norm(o + rv(R, 0.8))
             if cell in (0, 2) and tex_ == 'ob_leaf' or (tex_ == 'ob_leaf2' and cell == 1): F.card(q - o * size * 0.5, o + UP * 0.2, n, size * 1.15, C4(cell), nf, ch * sh * 0.8, ch * sh)
             else: F.card(q, rv(R) + UP * 0.5, n, size, C4(cell), nf, ch * sh * 0.85, ch * sh, centred=True)
@@ -85,13 +86,13 @@ def _tree(g, seed, h=8.0, spread=0.42, trunk=0.32, tex_='ob_leaf', cells=(0, 1, 
 
 K = dict(cell=1.0, maxpts=220)
 family('ob_tree0', _tree, 11, **K)
-family('ob_tree1', _tree, 12, 9.5, 0.36, 0.36, 'ob_leaf', (2, 1, 2), 'bark2', 7, 15, 0.15, 1.0, **K)
-family('ob_tree2', _tree, 13, 6.5, 0.5, 0.3, 'ob_leaf', (0, 1, 0), 'bark', 6, 15, 0.19, 0.7, **K)
-family('ob_tree3', _tree, 14, 5.5, 0.48, 0.3, 'ob_leaf', (3, 3, 1), 'bark2', 6, 13, 0.2, 0.8, '#ffffff', 0.08, 2, **K)
-family('ob_maple', _tree, 15, 5.0, 0.55, 0.28, 'ob_leaf2', (1,), 'bark2', 6, 14, 0.2, 0.65, '#ffffff', 0.1, 2, **K)
-family('ob_olive', _tree, 16, 4.5, 0.5, 0.35, 'ob_leaf', (2, 2, 1), 'bark', 6, 12, 0.2, 0.75, '#c8d0c0', 0.12, 2, **K)
+family('ob_tree1', _tree, 12, 9.5, 0.36, 0.36, 'ob_leaf', (2, 1, 2), 'bark2', 7, 12, 0.15, 1.0, **K)
+family('ob_tree2', _tree, 13, 6.5, 0.5, 0.3, 'ob_leaf', (0, 1, 0), 'bark', 6, 12, 0.19, 0.7, **K)
+family('ob_tree3', _tree, 14, 5.5, 0.48, 0.3, 'ob_leaf', (3, 3, 1), 'bark2', 6, 10, 0.2, 0.8, '#ffffff', 0.08, 2, **K)
+family('ob_maple', _tree, 15, 5.0, 0.55, 0.28, 'ob_leaf2', (1,), 'bark2', 6, 11, 0.2, 0.65, '#ffffff', 0.1, 2, **K)
+family('ob_olive', _tree, 16, 4.5, 0.5, 0.35, 'ob_leaf', (2, 2, 1), 'bark', 6, 10, 0.2, 0.75, '#c8d0c0', 0.12, 2, **K)
 
-def _mid(g, seed, h=8.0, tex_='ob_leaf', cells=(1, 0), n=70):
+def _mid(g, seed, h=8.0, tex_='ob_leaf', cells=(1, 0, 2), n=110):
     """Lighter tree for the middle distance."""
     R = random.Random(seed); B = Mat('bark'); F = Fol(R); C = UP * h * 0.62; rad = h * 0.36
     limb(g, B, [(0, -0.3, 0), (0.1, h * 0.3, 0), (0, h * 0.7, 0.1)], h * 0.03, h * 0.01, 6, 2, 0.5)
@@ -102,7 +103,7 @@ def _mid(g, seed, h=8.0, tex_='ob_leaf', cells=(1, 0), n=70):
     for j in range(n):
         p = cl[j % 6]; o = norm(rv(R) + UP * 0.2); q = p + o * rad * 0.4 * R.uniform(0.3, 1)
         sh = np.clip(0.55 + 0.4 * (q[1] - C[1] + rad) / (2 * rad) + 0.1 * o[1], 0.45, 1.1)
-        F.card(q, rv(R) + UP * 0.5, norm(o + rv(R, 0.7)), h * 0.3 * R.uniform(0.8, 1.2), C4(cells[j % len(cells)]), lambda Q: norm(Q - C + UP * 0.5), sh * 0.85, sh, centred=True)
+        F.card(q, rv(R) + UP * 0.5, norm(o + rv(R, 0.7)), h * 0.24 * R.uniform(0.8, 1.2), C4(cells[j % len(cells)]), lambda Q: norm(Q - C + UP * 0.5), sh * 0.85, sh, centred=True)
     F.done(g, leafm(tex_, sway=0.4))
 family('ob_mid0', _mid, 1, cell=1.5, maxpts=80); family('ob_mid1', _mid, 2, 10.0, 'ob_leaf', (1, 2), cell=1.5, maxpts=80)
 
@@ -158,13 +159,13 @@ def _jpine(g, seed):
     F.done(g, leafm('ob_leaf2', '#c0d0c0', 0.3))
 family('ob_jpine', _jpine, 5, **K); family('ob_jpine2', _jpine, 8, **K)
 
-def _bamboo(g, seed, n=14, h=6.5):
+def _bamboo(g, seed, n=11, h=6.5):
     R = random.Random(seed); F = Fol(R)
     for i in range(n):
         b = np.array([R.gauss(0, 0.45), -0.1, R.gauss(0, 0.45)]); hh = h * R.uniform(0.7, 1.1); out = norm(b * (1, 0, 1) + rv(R, 0.2) * (1, 0, 1)) * hh * R.uniform(0.08, 0.2)
         t = np.linspace(0, 1, 7)[:, None]; P = b + UP * hh * t + out * t ** 2; r = R.uniform(0.03, 0.05)
         m = tube(P, np.linspace(r, r * 0.4, 7), 6, caps=False); k = R.uniform(0.75, 1.15); m.C = np.tile([k, k, k * R.uniform(0.8, 1.1)], (len(m.P), 1)); g.add(Mat('plain', '#5e7034', 0.35), m)
-        for j in range(1, 12):
+        for j in range(1, 8):
             q = along(P, j / 16); rr = r * (1 - 0.6 * j / 16) * 1.15; g.cyl(Mat('plain', '#8a9060', 0.5), q[0], q[1], q[2], rr, 0.025, 6, caps='')
         for j in range(9):
             q = along(P, R.uniform(0.4, 1.0)); a = R.uniform(0, TAU); d = np.array([math.cos(a), R.uniform(-0.3, 0.5), math.sin(a)])
@@ -204,7 +205,7 @@ def _ivy(g, seed, w=3.0, h=3.0):
     F.done(g, leafm('ob_leaf3', sway=0.2))
 family('ob_ivy', _ivy, 1, ground=False, lit='p')
 
-def _grass(g, seed, cells=(0,), r=1.0, n=26, h=0.22, ar=1.6, sway=0.4, lo=0.6, hi=1.05):
+def _grass(g, seed, cells=(0,), r=1.0, n=26, h=0.22, ar=1.6, sway=0.4, lo=0.85, hi=1.2):
     """A patch of sward: many low crossed cards, leaning outward."""
     R = random.Random(seed); F = Fol(R)
     for i in range(n):
@@ -215,8 +216,8 @@ def _grass(g, seed, cells=(0,), r=1.0, n=26, h=0.22, ar=1.6, sway=0.4, lo=0.6, h
             F.card(c, UP + nn * 0.35, norm(nn + UP * 0.35), k, C8(cell), norm(UP + nn * 0.25), lo * v, hi * v, ar)
     F.done(g, leafm('ob_grass', sway=sway))
 G = dict(lit='p', ground=False)
-family('ob_grass0', _grass, 1, **G); family('ob_grass1', _grass, 2, (0, 1), 1.0, 22, 0.32, 1.4, **G)
-family('ob_grass2', _grass, 3, (1, 1, 0), 0.7, 14, 0.55, 1.1, 0.7, **G)
+family('ob_grass0', _grass, 1, (0,), 1.0, 24, 0.16, 2.2, **G); family('ob_grass1', _grass, 2, (0, 1), 1.0, 20, 0.24, 1.8, **G)
+family('ob_grass2', _grass, 3, (1, 1, 0), 0.7, 12, 0.45, 1.2, 0.7, **G)
 family('ob_flow0', _grass, 4, (2, 2, 0), 0.8, 16, 0.4, 1.1, 0.6, **G); family('ob_flow1', _grass, 5, (3, 3, 1), 0.8, 16, 0.45, 1.1, 0.6, **G); family('ob_flow2', _grass, 6, (4, 2, 0), 0.8, 16, 0.4, 1.1, 0.6, **G)
 family('ob_dry0', _grass, 7, (6, 5), 1.0, 18, 0.4, 1.3, 0.4, **G); family('ob_dry1', _grass, 8, (5,), 0.5, 8, 0.7, 1.0, 0.5, **G)
 family('ob_reed', _grass, 9, (7,), 0.5, 10, 1.1, 0.9, 0.7, **G)
@@ -249,3 +250,79 @@ def _liana(g, seed, L=4.0, cells=(0, 1, 7)):
         ms.append(frond(q, (math.cos(a), 0, math.sin(a)), l, l * 0.55, 0.2, 0.9, C8(R.choice(cells)), 3))
     g.add(leafm('ob_tropic', sway=0.3).but(e=0.1), join(ms))
 family('ob_liana0', _liana, 1, nolod=0, ground=False); family('ob_liana1', _liana, 2, 3.0, (2, 5, 0), nolod=0, ground=False); family('ob_liana2', _liana, 3, 5.0, (3, 4, 1), nolod=0, ground=False)
+
+# ------------------------------------------------------------------ garden furniture
+def _umbrella(g, c1, c2='#f0eadc', r=1.45):
+    """Striped market umbrella with a scalloped valance."""
+    w = wood('#8a6a48'); g.cyl(w, 0, 0, 0, 0.022, 2.6, 8); g.lathe(iron('#303030'), 0, 0, 0, [(0.24, 0), (0.24, 0.04), (0.05, 0.1), (0, 0.1)], 12)
+    n = 12; A_, B_ = [], []
+    for i in range(n):
+        a0, a1 = i * TAU / n, (i + 1) * TAU / n; u, v = np.meshgrid(np.linspace(0, 1, 4), np.linspace(0, 1, 5))
+        p0 = np.array([math.cos(a0), 0, math.sin(a0)]); p1 = np.array([math.cos(a1), 0, math.sin(a1)])
+        e = p0 * (1 - u[..., None]) + p1 * u[..., None]; sag = np.sin(u * PI) * 0.06 * v
+        P = e * (r * v)[..., None]; P[..., 1] = 2.62 - 0.5 * v ** 1.3 - sag
+        val = np.stack([P[-1], P[-1] - UP * (0.14 + 0.05 * np.sin(u[-1] * PI))[:, None]])
+        (A_ if i % 2 else B_).extend([grid(P), grid(val)])
+        g.rod(w, (0, 2.58, 0), p0 * r + UP * 2.1, 0.01, 4, caps=False)
+        if i % 2 == 0: g.rod(w, (0, 1.95, 0), p0 * r * 0.5 + UP * 2.4, 0.007, 3, caps=False)
+    g.add(Mat('plain', c1, 0.9, mode='cut'), join(A_)); g.add(Mat('plain', c2, 0.9, mode='cut'), join(B_)); g.ball(w, 0, 2.65, 0, 0.04, 6)
+family('ob_umb0', _umbrella, '#2e5a48', nolod=0, cell=0.5); family('ob_umb1', _umbrella, '#b0483a', nolod=0, cell=0.5); family('ob_umb2', _umbrella, '#2e4a78', nolod=0, cell=0.5)
+
+@piece()
+def ob_bistro(g):
+    """Breakfast table laid under a cloth, with two chairs: for the edges of the meadow."""
+    from lib_props import plate, cup
+    ir = paint('#e8e6de', 0.4); g.cyl(ir, 0, 0, 0, 0.03, 0.74, 8); g.cyl(ir, 0, 0, 0, 0.25, 0.03, 12); g.cyl(cloth('#f0ece4'), 0, 0.72, 0, 0.5, 0.03, 20)
+    g.add(cloth('#f0ece4'), lathe([(0.56, 0.5), (0.5, 0.74)], 20))
+    for i, a in enumerate((0.4, 2.6, 4.4)):
+        x, z = math.sin(a), math.cos(a)
+        with g.at(x * 0.3, 0.75, z * 0.3): plate(g)
+        with g.at(x * 0.8, 0, z * 0.8, a + PI):
+            g.cyl(ir, 0, 0.43, 0, 0.2, 0.03, 12)
+            for sx in (-1, 1):
+                g.rod(ir, (sx * 0.17, 0, 0.15), (sx * 0.15, 0.44, 0.13), 0.012, 4); g.rod(ir, (sx * 0.17, 0, -0.18), (sx * 0.15, 0.88, -0.2), 0.012, 4)
+            g.tube(ir, [(-0.15, 0.88, -0.2), (0, 0.93, -0.24), (0.15, 0.88, -0.2)], 0.014, 4); g.tube(ir, [(-0.15, 0.7, -0.19), (0, 0.72, -0.23), (0.15, 0.7, -0.19)], 0.01, 4)
+
+def _stone(g, seed, sx=1.0, sy=1.0, sz=0.8, c='#d8d4cc', n=28):
+    """Weathered garden boulder, cut by fracture planes and softened in Blender."""
+    from lib_late import crag
+    m = crag(seed, n, n * 2 // 3, 0.16, 1.0).xf(Sc(sx, sy, sz))
+    m = bl.mod(m, ('subsurf', 1), ('displace', 0.08, 0.5), ('decimate', 0.35), angle=50)
+    m = m.xf(T(0, sy * 0.45, 0)); keep = m.P[m.I][:, :, 1].max(1) > -0.05; m = Mesh(m.P, m.N, m.UV * 1.5, m.I[keep])
+    k = np.clip(0.72 + 0.3 * m.P[:, 1] / sy + 0.1 * m.N[:, 1], 0.6, 1.1); m.C = np.repeat(k[:, None], 3, 1)
+    g.add(Mat('rock', c), m)
+family('ob_stone0', _stone, 3, 1.0, 1.25, 0.8, nolod=0); family('ob_stone1', _stone, 8, 1.2, 0.7, 0.9, nolod=0); family('ob_stone2', _stone, 21, 0.8, 1.5, 0.7, nolod=0)
+family('ob_stone3', _stone, 5, 1.0, 0.55, 0.8, '#d8d4cc', 16, nolod=0)
+
+def _mound(g, seed, r=1.0, h=0.25):
+    R = random.Random(seed); a, t = np.meshgrid(np.linspace(0, TAU, 25), np.linspace(1, 0, 7))
+    ph = R.uniform(0, 6); rr = r * t * (1 + 0.15 * np.sin(a * 3 + ph) + 0.08 * np.sin(a * 5 + ph * 2))
+    P = np.stack([np.cos(a) * rr, h * (1 - t ** 2) ** 1.2 - 0.02, np.sin(a) * rr], -1); P[..., 1] += (fbm(P * 3, 2, seed) - 0.5) * 0.08 * (1 - t)
+    g.add(Mat('moss', '#b8c0a8'), grid(P, P[..., [0, 2]], flip=True))
+family('ob_mound', _mound, 1, nolod=0); family('ob_mound2', _mound, 2, 1.0, 0.12, nolod=0)
+
+@piece()
+def ob_toro(g):
+    """Kasuga stone lantern."""
+    st = Mat('rock', '#9a988e', sc=0.5)
+    g.lathe(st, 0, 0, 0, [(0.36, 0), (0.36, 0.1), (0.3, 0.14), (0.26, 0.24), (0.14, 0.32)], 6, angle=20)
+    g.lathe(st, 0, 0.3, 0, [(0.13, 0), (0.12, 0.3), (0.15, 0.33), (0.15, 0.38), (0.12, 0.41), (0.12, 0.7)], 12)
+    g.lathe(st, 0, 1.0, 0, [(0.12, 0), (0.3, 0.12), (0.34, 0.16), (0.34, 0.22), (0, 0.22)], 6, angle=20)
+    for i in range(6): a = i * TAU / 6; g.cyl(st, math.sin(a) * 0.2, 1.22, math.cos(a) * 0.2, 0.035, 0.32, 6, caps='')
+    g.cyl(lampglow('#ffb868', 2.5), 0, 1.24, 0, 0.15, 0.28, 6, caps='')
+    a, t = np.meshgrid(np.linspace(0, TAU, 37), np.linspace(0, 1, 7)); k = (a / (TAU / 6)) % 1; cor = np.abs(k - 0.5) * 2
+    hexr = math.cos(PI / 6) / np.cos((k - 0.5) * PI / 3); rr = (0.56 * (1 - t) + 0.1 * t) * hexr
+    P = np.stack([np.sin(a) * rr, 1.56 + 0.3 * t ** 1.6 + 0.08 * cor ** 3 * (1 - t), np.cos(a) * rr], -1)
+    g.add(st, grid(P)); g.add(st, grid(P - (0, 0.05, 0), flip=True)); g.add(st, grid(np.stack([P[0] - (0, 0.05, 0), P[0]])))
+    g.lathe(st, 0, 1.84, 0, [(0.12, 0), (0.08, 0.06), (0.1, 0.12), (0.05, 0.2), (0, 0.26)], 10)
+
+@piece(nolod=1, lit='p', ground=False)
+def ob_lilies(g):
+    R = random.Random(3); ms = []
+    for i in range(9):
+        a = R.uniform(0, TAU); d = R.uniform(0, 0.8); r = R.uniform(0.14, 0.28); x, z = math.cos(a) * d, math.sin(a) * d
+        ms.append(quad((-r, 0, r), (2 * r, 0, 0), (0, 0, -2 * r), uv=(0, 0, 1, 1)).xf(xf(x, i * 0.002, z, R.uniform(0, 6))))
+        if i % 4 == 0:
+            for j in range(8):
+                b = j * TAU / 8; g.add(Mat('plain', '#f0d0d8', 0.6, mode='cut'), quad((0, 0, 0), (0.05, 0.02, 0), (0.02, 0.07, 0.06)), xf(x, 0.01, z, b))
+    g.add(oa.M('ob_lily', mode='cut'), join(ms))

@@ -153,18 +153,20 @@ export function setupEnv(W) {
   const V = W.vol, look = W.look, n = V.ind.n; let s = 0;
   for (let i = 0; i < n; i++) s += lum(V.ind.sh[i * 12] + V.dir.sh[i * 12], V.ind.sh[i * 12 + 1] + V.dir.sh[i * 12 + 1], V.ind.sh[i * 12 + 2] + V.dir.sh[i * 12 + 2]);
   W.avg = Math.max(0.05, s / n);
-  const env = { key: null, vol: null };
+  const env = { key: null, vol: null, meter: look.meter ?? 1, jump: W.meta.wrap ? 40 : 1.5 };
   if (W.L.sun) env.key = { dir: new THREE.Vector3(...W.L.sun.d), k: look.contact ?? 0.5 };
   const v = look.vol;
   if (v && W.R.q.vol) {
-    W.volTex = V.texture(v.direct ?? 0.35);
+    W.volTex = V.texture(v.direct ?? 0.3);
     const sun = W.L.sun, f = W.u.uFog.value;
-    env.vol = { tex: W.volTex, noise: W.u.tNoise.value, lo: V.lo, hi: V.hi, density: v.d ?? 0.02, falloff: v.h || 0, base: v.y || 0, amb: v.amb ?? 1, far: v.far || 50, g: v.g ?? 0.6, noiseK: v.noise ?? 0.5,
+    env.vol = { tex: W.volTex, noise: W.u.tNoise.value, lo: V.lo, hi: V.hi, density: v.d ?? 0.02, falloff: v.h || 0, base: v.y || 0, amb: (v.amb ?? 1) * (W.meta.wrap ? 1 : 0.8), clear: 4, cap: v.cap ?? Math.min(12, (W.meta.wrap ? 0.1 : 0.06) / Math.max(v.d ?? 0.02, 0.002)), far: v.far || 50, g: v.g ?? 0.6, noiseK: v.noise ?? 0.5,
       sunD: new THREE.Vector3(...(sun ? sun.d : [0, 1, 0])), sunC: new THREE.Vector3(...(sun ? sun.c : [0, 0, 0])).multiplyScalar(v.sun ?? 1), out: new THREE.Vector3(f.x, f.y, f.z).multiplyScalar(v.out ?? 0.5), lights: [], all: [] };
     const lk = v.lights ?? 1;
     for (const k of W.keys) {
       const g = (k.vol ?? (k.t === 1 ? 1 : k.t === 2 ? 0.3 : 0.6)) * lk; if (g <= 0) continue;
-      env.vol.all.push({ p: [...k.p, Math.min(k.r, 30)], c: [k.c[0] * g, k.c[1] * g, k.c[2] * g, k.a ? k.a * k.a + 0.2 : 0.15], d: k.t === 1 ? [...k.d, k.k[0]] : k.t === 2 ? [...k.d, 0] : [0, -1, 0, -2], w: lum(...k.c) * g });
+      // the glow of a lamp reaches only as far as it clearly outshines the room
+      const w = lum(...k.c) * g, reach = Math.min(k.r, 30, Math.max(3, Math.sqrt(w / (W.avg * 0.5))));
+      env.vol.all.push({ p: [...k.p, reach], c: [k.c[0] * g, k.c[1] * g, k.c[2] * g, k.a ? k.a * k.a + 0.2 : 0.4], d: k.t === 1 ? [...k.d, k.k[0]] : k.t === 2 ? [...k.d, 0] : [0, -1, 0, -2], w: lum(...k.c) * g });
     }
   }
   return env;

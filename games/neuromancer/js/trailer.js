@@ -189,11 +189,11 @@ export async function installTrailer({ view, hud, prefs }) {
         else if (g) hud.update(g, view, dt, KEYS);
         const a = clock - comboT; $('combo').style.opacity = a < 0.9 ? Math.min(1, (0.9 - a) * 4) : 0;
       }
-      if (draw) view.render(sdt);
+      if (draw) { view.render(sdt); view.R.fx.settle = false; }
       clock += dt;
       return out;
     },
-    skip(sec) { for (let i = 0; i < Math.round(sec * 60); i++) api.step(1 / 60, 1, false); },
+    skip(sec) { for (let i = 0; i < Math.round(sec * 60); i++) api.step(1 / 60, 1, false); if (sec > 0) view.R.fx.settle = true; },
     cues: () => log,
     // Render the game's own score and effects offline. Returns base64 16-bit stereo PCM.
     async audio({ sec = 30, rate = 48000, moods = [], cues = [], music = 0.5, sfx = 0.8, score = null, voices = [], voice = 1 } = {}) {

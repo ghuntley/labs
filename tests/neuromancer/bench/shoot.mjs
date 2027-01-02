@@ -1,6 +1,7 @@
 // Captures the fixed comparison shots.
 //   node tests/neuromancer/bench/shoot.mjs <outdir> [filter,filter|all|more] 
 // W=1280 SCALE=1 Q=high ROOT=<repo root to serve> BASE=<url> EV=<js run before each frame is taken> EXTRA=<json of extra shots>
+// VARIANTS=<json {name: js}> also draws each shot once per variant into <outdir>/<name>/
 // Needs playwright-core on NODE_PATH and CHROME.
 import fs from 'node:fs';
 import { host } from './host.mjs';
@@ -14,7 +15,7 @@ if (filter && !extra && filter !== 'all' && filter !== 'more') list = list.filte
 fs.mkdirSync(out, { recursive: true });
 const HS = await host(), open = HS.open;
 
-async function take([s, ev]) {
+async function take([s, ev, vars]) {
   const A = __TRAILER__, V = A.view, wait = ms => new Promise(r => setTimeout(r, ms));
   const ready = async () => { for (let i = 0; i < 3; i++) { V.update(0); await Promise.all([...V.people.values()].map(e => e.job)); await wait(30); } for (const e of V.people.values()) e.alpha = 1; };
   let note = '';
@@ -56,17 +57,20 @@ async function take([s, ev]) {
   V.fade = 0; V.fadeTo = 0;
   // a few drawn frames let anything temporal settle
   for (let i = 0; i < (s.frames ?? 1); i++) A.step(1 / 60);
-  const i = V.R.r.info.render, c = document.getElementById('scene');
+  const i = V.R.r.info.render, c = document.getElementById('scene'), calls = i.calls, tris = Math.round(i.triangles / 1000);
+  const more = {};
+  if (vars) { const img = c.toDataURL('image/jpeg', 0.9).slice(23); for (const [k, js] of Object.entries(vars)) { await (new Function('A', 'V', 'return (async()=>{' + js + '})()'))(A, V); for (let j = 0; j < (s.frames ?? 1); j++) A.step(0); more[k] = c.toDataURL('image/jpeg', 0.9).slice(23); } return { note, calls, tris, tex: V.report().tex, img, more }; }
   return { note, calls: i.calls, tris: Math.round(i.triangles / 1000), tex: V.report().tex, img: s.hud ? null : c.toDataURL('image/jpeg', 0.9).slice(23) };
 }
 
-const stats = {};
+const stats = {}, vars = process.env.VARIANTS ? JSON.parse(fs.existsSync(process.env.VARIANTS) ? fs.readFileSync(process.env.VARIANTS, 'utf8') : process.env.VARIANTS) : null;
 for (const [name, s] of list) {
   const t = Date.now();
   try {
     const p = await open(...(s.size || [W, H]));
     if (process.env.SCALE && !s.size) await p.evaluate(k => { const R = __TRAILER__.view.R; if (R.fixed !== k) { R.fixed = k; R.resize(innerWidth, innerHeight, 1); } }, +process.env.SCALE);
-    const r = await p.evaluate(take, [{ frames: +(process.env.FRAMES || 1), ...s }, process.env.EV || '']);
+    const r = await p.evaluate(take, [{ frames: +(process.env.FRAMES || 1), ...s }, process.env.EV || '', vars]);
+    for (const [k, img] of Object.entries(r.more || {})) { fs.mkdirSync(`${out}/${k}`, { recursive: true }); fs.writeFileSync(`${out}/${k}/${name}.jpg`, Buffer.from(img, 'base64')); } delete r.more;
     if (r.img) fs.writeFileSync(`${out}/${name}.jpg`, Buffer.from(r.img, 'base64')); else await p.screenshot({ path: `${out}/${name}.jpg`, type: 'jpeg', quality: 90, timeout: 300000 });
     delete r.img; stats[name] = r;
     console.log(`${name} ${r.calls} calls ${r.tris}k ${r.tex}MB ${Date.now() - t}ms | ${r.note}`);

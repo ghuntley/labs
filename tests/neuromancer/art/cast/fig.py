@@ -11,8 +11,8 @@ from rig import *
 import baker, lmap
 
 # Surface classes understood by js/gfx/cast/shade.js, with their usual roughness.
-CLS = {'cloth': 0, 'leather': 1, 'nylon': 2, 'denim': 3, 'knit': 4, 'silk': 5, 'hair': 6, 'eye': 7, 'mouth': 8, 'metal': 9, 'gloss': 10, 'glow': 11, 'glass': 12, 'skin': 13, 'matte': 14, 'mirror': 15}
-ROUGH = {'cloth': .82, 'leather': .5, 'nylon': .62, 'denim': .85, 'knit': .92, 'silk': .45, 'hair': .45, 'eye': .08, 'mouth': .3, 'metal': .3, 'gloss': .25, 'glow': .5, 'glass': .1, 'skin': .5, 'matte': .7, 'mirror': .06}
+CLS = {'cloth': 0, 'leather': 1, 'nylon': 2, 'denim': 3, 'knit': 4, 'silk': 5, 'hair': 6, 'eye': 7, 'mouth': 8, 'metal': 9, 'gloss': 10, 'glow': 11, 'glass': 12, 'skin': 13, 'matte': 14, 'mirror': 15, 'lash': 16, 'velvet': 17, 'canvas': 18, 'rubber': 19}
+ROUGH = {'cloth': .82, 'leather': .5, 'nylon': .62, 'denim': .85, 'knit': .92, 'silk': .45, 'hair': .45, 'eye': .08, 'mouth': .3, 'metal': .3, 'gloss': .25, 'glow': .5, 'glass': .1, 'skin': .5, 'matte': .7, 'mirror': .06, 'lash': .6, 'velvet': .9, 'canvas': .88, 'rubber': .55}
 # dye regions: 0 none, 1 top, 2 legs, 3 shoes, 4 hands
 side = lambda *n: tuple(x + s for x in n for s in 'LR')
 TORSO = ('hips', 'spine', 'chest', 'chest2') + side('clav')
@@ -210,7 +210,7 @@ class Fig:
         s.hairimg = h.image('hair', size=S // 2) if s.hair is not None else None
         if s.hairimg is None: s.hair = None
         s.keep = np.ones(len(s.body.F), bool)
-        s.swatches = []; s.strand = None; s.matched = False
+        s.swatches = []; s.strand = None; s.matched = False; s.shapes = list(SHAPE_NAMES); s.hires = 0; s.wrinkle = None; s.photo = None
         s._head_regions(); s._body_regions()
 
     def match(s):
@@ -540,6 +540,7 @@ class Fig:
 
     def tone(s, col, k=1.0, sat=1.0):
         """Shift the skin toward another tone."""
+        if getattr(s, 'photographed', False): return s
         s.match(); c = hexc(col); tgt = s.skin * (1 - k) + c * k
         def f(a, ref):
             # scale in a roughly linear space so that shadows keep their depth
@@ -598,7 +599,13 @@ class Fig:
         c = s.hair.P[s.hair.F].mean(1); near = np.linalg.norm(np.c_[np.abs(c[:, 0]), c[:, 1:]] - s.eye, axis=1) < .03 * s.fk
         s.hair = s.hair.take(s.hair.F[near]) if near.any() else None; return s
 
+    def drop_lashes(s):
+        if s.hair is None: return s
+        c = s.hair.P[s.hair.F].mean(1); near = np.linalg.norm(np.c_[np.abs(c[:, 0]), c[:, 1:]] - s.eye, axis=1) < .03 * s.fk
+        s.hair = s.hair.take(s.hair.F[~near]) if (~near).any() else None; return s
+
     def iris(s, col, k=1.0, slit=False):
+        s.iris_col = hexc(col)
         e = s.h_eye > .5
         if not e.any(): return s
         ys, xs = np.nonzero(e); cy, cx = (ys.min() + ys.max()) / 2, (xs.min() + xs.max()) / 2; R = (ys.max() - ys.min()) / 2
@@ -614,6 +621,9 @@ class Fig:
 
     def makeup(s, liner=0.0, shadow=None, lips=None, blush=0.0, tired=0.0, stubble=0.0, age=0.0, grime=0.0, freckles=0.0, flush=0.0):
         a = s.himg; ex = s.eye[0] / s.fk; S = s.S; q = S / 1024; sk = s.hskin
+        if getattr(s, 'photographed', False):   # the photograph carries its own
+            liner, tired, stubble, age, grime, freckles, flush, blush = (v * .3 for v in (liner, tired, stubble, age, grime, freckles, flush, blush))
+            shadow = shadow and (shadow[0], shadow[1] * .3); lips = lips and (lips[0], lips[1] * .3)
         dark = lambda m, c=(.25, .22, .22): a * (1 - m[..., None]) + a * np.array(c, np.float32) * m[..., None]
         if liner: a = dark(np.clip(s.blob(ex + .002, .002, .02, .0075) * 1.4, 0, 1) * liner * .6 * sk, (.3, .24, .28))
         if shadow: c, kk = shadow; a = mix(a, a * hexc(c) * 1.3, s.blob(ex + .002, .008, .022, .012) * kk * sk)
@@ -648,6 +658,7 @@ class Fig:
 
     def smooth_face(s, k=.6):
         """Airbrush: the uncanny evenness of surgery."""
+        if getattr(s, 'photographed', False): k *= .3
         b = cv2.bilateralFilter(s.himg.astype(np.float32), 0, .12, s.S / 120)
         s.himg = mix(s.himg, b, s.hskin * k * (1 - s.blob(s.eye[0] / s.fk, .012, .025, .02))); s.hn = s.hn * (1 - .6 * k); return s
 
@@ -674,7 +685,7 @@ class Fig:
 
     def expr(s, **w):
         """Bake a resting expression into the face."""
-        for n, v in w.items(): s.head.P = s.head.P + s.head.S[:, SHAPE_NAMES.index(n)] * v
+        for n, v in w.items(): s.head.P = s.head.P + s.head.S[:, s.shapes.index(n)] * v
         return s
 
     # ------------------------------------------------------------ body shape
@@ -907,10 +918,19 @@ class Fig:
         big = [w for w in s.swatches if w['big']]; small = [w for w in s.swatches if not w['big']]
         slots = (['hair'] if s.hair is not None else []) + (['strand'] if s.strand else []) + big
         nsmall = (len(small) + 15) // 16; total = len(slots) + nsmall
-        rows = (total + 3) // 4
-        s.AW, s.AH = 2 * S, S + rows * h
-        at = lambda i: ((i % 4) * h, S + (i // 4) * h, h, h)
-        s.R = {'body': (0, 0, S, S), 'head': (S, 0, S, S)}
+        if s.hires:
+            # a head twice the size on top; body and swatches share the rows beneath
+            cells = [(S + (i % 2) * h, 2 * S + (i // 2) * h) for i in range(4)]
+            rows = (max(0, total - 4) + 3) // 4
+            cells += [((i % 4) * h, 3 * S + (i // 4) * h) for i in range(rows * 4)]
+            s.AW, s.AH = 2 * S, 3 * S + rows * h
+            at = lambda i: (*cells[i], h, h)
+            s.R = {'body': (0, 2 * S, S, S), 'head': (0, 0, 2 * S, 2 * S)}
+        else:
+            rows = (total + 3) // 4
+            s.AW, s.AH = 2 * S, S + rows * h
+            at = lambda i: ((i % 4) * h, S + (i // 4) * h, h, h)
+            s.R = {'body': (0, 0, S, S), 'head': (S, 0, S, S)}
         for i, w in enumerate(slots):
             if isinstance(w, str): s.R[w] = at(i)
             else: w['at'] = at(i)
@@ -961,6 +981,7 @@ class Fig:
                 if m.tag == 'head': hw = hw * np.isin(np.arange(len(m.P)), m.F[s.t_extra])
                 t = sstep(0, .16 * s.k, drop) * hw * .8
                 if t.max() > .05: m.W = m.W * (1 - t[:, None]); m.W[:, B['hair']] += t; s.meta['sway'] = 1
+        if s.AH > s.AW: s.meta['tall'] = round(s.AH / s.AW, 3)
         if s.sub: s.meta['sub'] = 1   # the game rounds these off when it loads them
         s._occlude(meshes)
         AW, AH = s.AW, s.AH
@@ -982,31 +1003,63 @@ class Fig:
         # head: oilier on the T-zone and lips
         tz = np.clip(s.blob(0, .045, .03, .015, False) + s.blob(0, -.02, .012, .03, False), 0, 1)
         hr = np.clip(s.hrough + .04 - tz * .08 - (s.hspec - .08) * .6, .3, .8)
+        if s.meta.get('lead'): hr = np.clip(s.hrough + .06 - tz * .07 - np.clip(s.hspec - .08, -.1, .15) * .4, .36, .8)
         hr = np.where(s.hairm > .5, .5, hr); hr = np.where(s.h_mouth > .5, .3, hr); hr = np.where(s.h_eye > .5, .06, hr)
         hao = aomap(meshes[1])
-        put(s.R['head'], fillout(s.himg, ndimage.binary_dilation(s.hcov, iterations=6)), s.hn, hr, s.hskin, hao, 0.)
+        hc_ = fillout(s.himg, ndimage.binary_dilation(s.hcov, iterations=6)); hn_ = s.hn
+        if s.hires: hc_, hn_ = s._enlarge(hc_, hn_)
+        put(s.R['head'], hc_, hn_, hr, s.hskin, hao, 0. if s.wrinkle is None else s.wrinkle)
         cut = False
         if s.hair is not None:
             a = s.hairimg; put(s.R['hair'], fillout(a[..., :3], a[..., 3] > .3), None, .45, 0, 1, 0, a[..., 3]); cut = True
         if s.strand: put(s.R['strand'], fillout(s.strand['c'], s.strand['a'] > .3), None, .45, 0, 1, 0, s.strand['a']); cut = True
-        for w in s.swatches: put(w['at'], w['c'], w['n'], w['r'])
+        for w in s.swatches:
+            put(w['at'], w['c'], w['n'], w['r'], w.get('skin', 0.), w.get('ao', 1.), w.get('x', 0.), w.get('a'))
+            if w.get('a') is not None: cut = True
         for m in meshes:
             if m.tag == 'body': m.UV = s._uv(m.UV, s.R['body'])
             elif m.tag == 'head': m.UV = s._uv(m.UV, s.R['head'])
             elif m.tag == 'hair': m.UV = s._uv(m.UV, s.R['hair'])
             else:
-                w = m.sw; m.UV = s._uv(m.UV, s.R['strand'] if w.get('strand') else w['at'], 0 if w.get('strand') else .06)
+                w = m.sw; m.UV = s._uv(m.UV, s.R['strand'] if w.get('strand') else w['at'], 0 if w.get('strand') else w.get('pad', .06))
         D[..., :2] = D[..., :2] * .5 + .5
         s.meshes, s.C, s.D, s.Mk, s.cut = meshes, C, D, Mk, cut
         return s
+
+    def _enlarge(s, c, n):
+        """The head at twice the working size, with the fine detail of the source maps and the photograph put back."""
+        import photo
+        H = s.S * 2; up = lambda a: cv2.resize(np.asarray(a, np.float32), (H, H), interpolation=cv2.INTER_CUBIC)
+        band = lambda a: a - up(rs(a, s.S))
+        src = s.hraw.image('head', size=H); sn = s.hraw.image('head', 'normal', H)
+        C = up(c); N = up(n); det = band(src)
+        if sn is not None: N = N + band(sn[..., :2] * 2 - 1) * .8
+        if s.photo:
+            m = s.head; P0 = s.hraw.P[m.w] + s.off
+            (hp, hN), _ = raster(m, H, P0, m.N)
+            pc = photo.sample(s.photo['ph']['g'], photo.proj(s, hp)); w = np.clip(up(s.photo['w']), 0, 1)
+            # only where later painting left the photograph alone
+            keep = up(1 - ss(.05, .2, np.abs(s.himg - s.photo['ref']).max(-1)))
+            w = (w * keep)[..., None]; pd = band(pc)
+            det = det * (1 - w) + pd * w
+            L = lum(pc); N = N + h2n(.1 * np.tanh((L - blur(L, 3)) / (s.photo['mean'] + .1) / .1), 3 * s.photo['bump']) * w
+        return np.clip(C + det, 0, 1).astype(np.float32), N.astype(np.float32)
 
     def save(s, name, out=None, tex=True, geo=True, q=80):
         out = out or f'{ASSETS}/cast'; os.makedirs(out, exist_ok=True)
         if not hasattr(s, 'meshes'): s.finish()
         if tex:
-            img(s.C if s.cut else s.C[..., :3]).save(f'{out}/{name}.webp', quality=q, method=4, alpha_quality=80)
-            k = .75 if s.S >= 768 else .5; dw, dh = int(s.AW * k), int(s.AH * k)
-            img(rs(s.D, dw, dh)).save(f'{out}/{name}_n.webp', quality=78, method=4)
+            lead = s.meta.get('lead'); cap = (560 if s.hires else 300) * 1024 if lead else 0
+            def enc(im, path, q, cap, **kw):
+                while True:
+                    im.save(path, quality=q, method=4, **kw)
+                    if not cap or os.path.getsize(path) <= cap or q <= 60: break
+                    q -= 6
+            enc(img(s.C if s.cut else s.C[..., :3]), f'{out}/{name}.webp', q, cap, alpha_quality=80)
+            k = .75 if s.S >= 768 else .5
+            if s.hires: k = .625
+            dw, dh = int(s.AW * k), int(s.AH * k)
+            enc(img(rs(s.D, dw, dh)), f'{out}/{name}_n.webp', 78, cap * .4)
             img(rs(s.Mk, s.AW // 2, s.AH // 2)).save(f'{out}/{name}_m.webp', quality=80, method=4)
         if geo: write(s, f'{out}/{name}.bin')
         sz = sum(os.path.getsize(f) for f in glob.glob(f'{out}/{name}[._]*') if os.path.basename(f).split('.')[0] in (name, name + '_n', name + '_m'))
@@ -1018,8 +1071,9 @@ def write(s, path):
     ms = sorted(s.meshes, key=lambda m: (m.grp, kind(m)))
     cat = lambda f: np.concatenate([f(m) for m in ms])
     P, N, UV, W = cat(lambda m: m.P), cat(lambda m: m.N), cat(lambda m: m.UV), cat(lambda m: m.W)
-    S = cat(lambda m: m.S if m.S is not None else np.zeros((len(m.P), NS, 3)))
-    info = cat(lambda m: np.c_[m.cls, m.reg, np.where(m.tag in ('body', 'head'), 255, np.clip(m.ao, 0, 1) * 255), np.full(len(m.P), 255 if m.tag in ('body', 'head') else 0)])
+    names = getattr(s, 'shapes', SHAPE_NAMES)
+    S = cat(lambda m: m.S if m.S is not None else np.zeros((len(m.P), len(names), 3)))
+    info = cat(lambda m: np.c_[m.cls, m.reg, np.where((m.tag in ('body', 'head')) | bool(getattr(m, 'sw', {}).get('mapped')), 255, np.clip(m.ao, 0, 1) * 255), np.full(len(m.P), 255 if m.tag in ('body', 'head') else 200 if getattr(m, 'sw', {}).get('mapped') else 0)])
     n = len(P); assert n < 65536, n
     # index lists per (group, cut) for each level of detail
     groups, I, off, vo = [], [], 0, 0
@@ -1029,6 +1083,7 @@ def write(s, path):
         def red(F, k, err):
             t = max(8, int(len(F) * k)); return baker.simplify(m.P, F, t, attr, [.3, .3, .3, 1, 1], err, 0) if len(F) > 200 else F
         F2 = red(F1, .45 if m.tag != 'head' else .6, .02); F3 = red(F1, .16 if m.tag != 'head' else .2, .08)
+        if m.tag == 'lash': F2 = F3 = F1[:0]
         key = (m.grp, kind(m))
         if not groups or groups[-1]['k'] != key: groups.append({'k': key, 'l': [[], [], []]})
         for l, F in enumerate((F1, F2, F3)): groups[-1]['l'][l].append(F + vo)
@@ -1056,5 +1111,5 @@ def write(s, path):
     sc = .04; q = np.clip(np.round(S / sc * 127), -127, 127).astype('i1')
     on = np.nonzero(np.abs(q).max((1, 2)) > 0)[0]
     if len(on) and not getattr(s, 'noshapes', False):
-        meta.update(sh=SHAPE_NAMES, sc=sc, si=pk.add(delta(on[:, None])), sd=pk.add(q[on].transpose(1, 2, 0)))
+        meta.update(sh=names, sc=sc, si=pk.add(delta(on[:, None])), sd=pk.add(q[on].transpose(1, 2, 0)))
     pk.save(path, meta)
