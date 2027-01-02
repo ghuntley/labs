@@ -1,0 +1,126 @@
+# 6 | Back to Normal | Utopia
+@about Home again, everyone picks up exactly where they left off. Violet has news she hasn't told the others.
+
+## Home | set=bedroom mood=day music=suburb src=18
+//= Ginger ale in bed; the group chat debate over a soap opera; Dad checking for fever; Mom fussing over the little brother; the Top Quark cartoon; toy birds going out of fashion.
+N chill: A few days later everything was normal. Mom brought ginger ale, and the group chat ran nonstop.
+>play sift skin=chat n=6 goal="Keep up with the group chat"
+% +|Link: he was right to be honest
+% -|Calista: you are all hopeless
+% +|Marty: worst episode ever
+% -|Loga: omigod you don't get it
+% +|Quendy: can we all calm down
+% -|Link: then why even ask
+@0.2 ~link cross: She asked him a straight question! What's he supposed to do, lie?
+@0.6 ~calista scorn: You are all completely hopeless.
+<
+N joke: I love a good debate.
+^toon hype: Captain Top Quark here! Charge the Friendship Cannon! Set course for planet Gloom!
+= Top Quark | A cartoon captain and his crew of subatomic sidekicks, adored by six-year-olds and sold in every shape imaginable.
+N dry: My little brother watched cartoons in his closet at full blast. He had a metal bird now too, which proved they were over.
+= How trends travel | Fads start with college kids and trickle down. Once six-year-olds have one, it's dead.
+
+## Through the suburbs | set=sky mood=day music=fly src=18
+//= Flying the family upcar through stacked suburbs where every house sits in its own pod.
+>play fly course=suburbs len=1400 goal="Fly out through the stacked suburbs"
+@0.1 N chill: It felt good to borrow the upcar. Suburbs piled on top of suburbs, every lawn sealed in its own bubble.
+@0.5 ^adf perky: Now entering Fox Hollow. Have a premium day!
+@0.8 ~violet warm: Quendy invited me to her party. Any chance of a ride?
+<
+
+## The pickup | set=sky mood=golden music=fly src=18
+//= Meeting Violet at a surface mall; shared music; pulling the lift lever; her homeschooling jokes; weather blimps like a herd under trademarked clouds; her hope that the attack changed them.
+>play fly course=sunset len=1600 with=violet goal="Fly Violet to Quendy's party"
+@0.05 violet awkward: What's a real party like? I haven't been to many.
+@0.2 titus chill: Like a party. What do you do instead?
+@0.3 violet joke: We're homeschooled. One family teaches macramé. Another teaches competitive beekeeping.
+@0.5 N wonder: Weather blimps drifted through the sunset like a herd of something huge and golden.
+@0.7 violet grave: Do you think it'll be different now? After what happened to us?
+@0.85 titus chill: It's just nice having voices in my head again.
+<
+= Clouds™ | Even the clouds are a branded product, tended by fleets of weather blimps.
+
+## Quendy's party | set=party mood=party music=party src=19
+//= Link and Marty battling invisible monsters in the hall; a ski-lodge action comedy; Quendy resents being sidelined and shows off a snack trick; Calista mocks Violet's vocabulary; overheard chatter about truffles.
+@cast link e fight
+@cast marty f fight
+@cast quendy b
+@cast violet c
+@cast calista d
+@cast loga g
+link urgent: Out of the way! Swamp mutant, on your left!
+N dry: Link and Marty were fighting monsters only they could see.
+>play swarm skin=mutant n=8 goal="Join the monster hunt in the hallway"
+@0.3 marty cross: Link, you missed the spine leech!
+<
+>explore goal="Mingle"
+*Talk to Quendy | b | who=quendy
+~quendy bitter: Look at those two. Suddenly Calista and Link are inseparable.
+~quendy hurt: I'm so tired of being the nice one everybody walks over.
+~titus curious: How'd you flip that shrimp with your thumb?
+~quendy warm: Here, I'll show you. Violet's great, by the way. Calista thinks she's stuck up.
+*Check on Violet | c | who=violet
+~violet cross/strained politeness: I said the word picayune. Now Calista keeps pretending I'm speaking French.
+*Eavesdrop | s1
+~clerk.guest cocky: Honestly? Truffles are completely undervalued.
+N sad: Nobody mentioned the moon. It was like nothing had ever happened.
+*Watch the movie | s2 | last
+^adm hype: One man! One ski lodge! One secret buried under the slopes!
+<
+
+## Interlude | set=void mood=feed music=tense src=f4
+//= The President denies that industry causes the lesions.
+>play sift skin=spin n=6 goal="Help the press office clean up the story"
+% +|The watchdogs speak for nobody
+% -|Doctors link the sores to factory runoff
+% +|Stand behind American business
+% -|Another town reports an outbreak
+% -|Congress moves to investigate
+% +|Freedom never hurt anyone
+@0.1 ^prez grand/blustering and stumbling: These rumors that American industry causes lesions are pure nonsense. And liberty, folks... liberty never gave anybody a rash.
+<
+
+## Upstairs | set=party mood=party music=tense src=20
+//= Link and Marty push a scrambling site; Titus refuses and reminds them what they survived.
+@cast link b
+@cast marty c
+link sly: Titus. Perfect timing. We found a new scrambler. Smooth as butter.
+>chat with=link goal="Answer Link"
+? marty joy: One little zap. You in?
++ own | cross: Did you forget what just happened to our heads? | link confused: Huh? Whatever. More for us.
+- crew | awkward: Maybe later, okay? | link cocky: Later works!
+<
+@do pose link slump
+@do pose marty slump
+N dread: They twitched and folded onto the carpet. I backed out of the room.
+
+## On the porch | set=porch mood=night music=tender src=20
+//= The blue dome; muting the music so dancers move in silence; Violet dreams of mountains; Titus shares a memory; she reveals her damaged feed; he hides what his friends are doing.
+@cast violet b lean
+@do feed hush
+N think: Out on the porch we switched the music off. Inside, people danced to total silence.
+violet kind: I liked the pine trees in that movie. I'd love to see real mountains someday.
+titus sad: Everybody snapped right back to how they were.
+~violet think: Brittle. People want to forget.
+violet grave/steadying herself: Titus. My feedware got damaged.
+titus fear: Damaged how?
+violet think: The hack only jammed the rest of you. Mine took it worse. That's what the doctors told me, right before I showed you the garden.
+titus fear: Are you going to be okay?
+violet kind: They think so. Breathe.
+N awkward: I pictured Link twitching on the carpet.
+>chat with=violet goal="She's asking what's on your mind"
+? ~violet curious: What are you thinking about?
+~ own | joke: Whether that guy meant mushroom truffles or chocolate ones. | violet joke/laughing softly: {laugh} Keep wondering. I can practically hear the gears.
+~ quiet | (Keep it to yourself.) | violet kind: That's all right. You're allowed a secret or two.
+<
+= Feedware | The implant is woven into the brain. Violet's is the only one the hack left damaged.
+
+## Nudging | set=dream mood=dream music=dream src=21
+//= A dream of free games; something probes his feed claiming to be police; a gifted lizard; he forgets most of it.
+N daze: That night I dreamed of an arcade where every game was free.
+>play swarm skin=dream n=6 goal="Collect the free prizes"
+@0.4 ^nudge eerie: Don't mind us. We're with the police. Just a few routine tests.
+@0.8 ^nudge lull: Here is the pet lizard you always wanted. It's all yours. Sleep now.
+<
+N confused: In the morning all I remembered was the lizard.
+= Nudging | Something can reach into a sleeping mind through the feed and leave gifts behind. It says it's the police.

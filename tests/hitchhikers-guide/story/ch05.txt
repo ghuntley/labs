@@ -1,0 +1,150 @@
+# 5 | Hitchhikers | Arthur wakes in the dark hold of a Vogon ship.
+
+== vogsphere | The Vogons
+set vogon
+music vogon
+play jeltz bridge
+cast vogon=vogon hatch
+talk
+0 narr:disgust/savouring the unpleasantness | Prostetnic Vogon Jeltz was not a pretty sight, even to other Vogons. His rubbery green hide was thick enough for a career in civil service politics.
+1-2 narr:wry | When the first Vogons heaved themselves out of the seas of Vogsphere, evolution took one look and gave up on them. They carried on regardless, out of sheer stubbornness.
+3 narr:tell/lyrical, then blunt | Nature tried to make amends with jewelled crabs, which the Vogons smashed with mallets, and graceful gazelle-like creatures, [blunt] which the Vogons sat on.
+4 narr:explain | On discovering space travel, the entire race moved to the Megabrantis cluster and became the backbone of the Galactic Civil Service.
+5 narr:deadpan | Jeltz was a typical Vogon, thoroughly vile. He also disliked hitchhikers.
+end
+
+== hold | The Dentrassi quarters
+set hold
+music vogon
+play arthur floor lie
+cast ford ford
+opt {"dark":0.85}
+talk
+6-8 narr:whisper/hushed | Deep in the bowels of the flagship, a match flared. Ford Prefect, whose real name died out with the Great Collapsing Hrung Disaster, peered into the dark.
+9-11 narr:sly | He silently thanked the Dentrassi, the unruly cooks the Vogons hired for long voyages. The only Vogon a Dentrassi enjoyed seeing was an annoyed one.
+12 arthur:pain1 | {groan} What happened?
+13 ford:breezy/cheerful non sequitur | I bought some peanuts.
+14-15 ford:explain | Have some. Your first matter transference beam drains salt and protein. The beer should have cushioned you.
+16-17 arthur:weary/dazed | {groan} It's dark.
+18 ford:deadpan | Yes. It's dark.
+19 arthur:baffled1/slowly | No light. Dark. No light.
+20 narr:wry | Ford had never understood the human need to state the obvious. He once theorised that if humans stopped exercising their lips, their brains might start working.
+21 ford:warm1 | How do you feel?
+22-23 arthur:weary/weak gallows humour | Like a military academy. Bits of me keep passing out.
+24 arthur:nervous | If I ask where we are, will I regret it?
+25 ford:breezy | We're safe.
+26 arthur:relief | Oh, good.
+27 ford:tell/casually | We're in a galley cabin aboard one of the ships of the Vogon Constructor Fleet.
+~ 28 arthur:sarcastic/exquisitely dry | Ah. This is clearly some unusual meaning of the word safe that I hadn't come across before.
+! pose arthur idle
+29-30 arthur:nervous | How did we get here?
+31 ford:breezy | Hitched a lift.
+32 arthur:doubt3/incredulous | What, we thumbed a ride and a green alien with eyes on stalks wound down the window and offered us a lift to the Basingstoke bypass?
+33 ford:explain/cheerfully matter-of-fact | Well, the thumb's an electronic signalling device and the roundabout's at Barnard's Star, six light years off. Otherwise, more or less.
+34 arthur:doubt | And the bug-eyed monster?
+35 ford:deadpan | Is green, yes.
+36 arthur:firm1/briskly reasonable | Fine. When can I go home?
+37 ford:flat | You can't.
+end
+explore Find the light switch
+go switch | Find the light switch
+38 ford:tell | Cover your eyes.
+! sfx click
+! fx dark 0
+39-40 arthur:disgust/appalled disbelief | Good grief. Is this really the inside of a flying saucer?
+done
+end
+
+== bridge5 | The captain's bridge
+set vogon
+music vogon
+play jeltz bridge
+cast vogon=vogon hatch
+talk
+41 narr:wry | Demolishing inhabited planets always left Jeltz irritable. He longed for someone to shout at.
+! go jeltz seat
+! pose jeltz sit
+! sfx creak
+42 jeltz:angry3/bellowing | Go away!
+! hide vogon
+42 narr:deadpan | The guard fled, relieved not to deliver the news that a new starship drive unveiled on Damogran had just made every hyperspace expressway pointless.
+! show cook=dentrassi galley
+43-45 narr:sly | Then a huge furry Dentrassi bounded in with lunch, grinning like a lunatic. Jeltz brightened. A Dentrassi that pleased meant something aboard worth getting furious about.
+jeltz:smug/gloating rumble | Aha. Something is going on aboard my ship.
+end
+
+== guide5 | Don't Panic
+set hold
+music vogon
+play arthur start
+cast ford ford
+talk
+46-47 ford:proud1 | Well? What do you reckon?
+48 arthur:disgust1/tactful | It's a bit squalid, isn't it?
+49-52 ford:explain | It's a working ship. These are the Dentrassi quarters. Vogons run the place, Dentrassi do the cooking. They let us on.
+53 arthur:baffled | I'm confused.
+end
+explore Look around the cabin
+see mattress | Prod a mattress
+54 narr:deadpan | Swamp-grown mattresses from Squornshellous Zeta are carefully dispatched and cured before sale. Hardly any revive.
+done
+see mess | The clutter
+49 arthur:disgust | Unwashed cups, and what I sincerely hope is not alien underwear.
+done
+then ford | See what Ford has
+55-56 arthur:curious | What's that?
+! gift guide
+57 ford:proud | The Hitchhiker's Guide to the Galaxy. Electronic. Whatever you need to know, it's in there.
+58-59 arthur:relief/touched, wry | I like the cover. Don't Panic. It's the first helpful thing anyone's said to me all day.
+60-63 ford:explain/brisk demonstration | Press here for the index. Type in Vogons. And there you go.
+! sfx beep
+! guide Vogon Constructor Fleets
+64-66 guide:deadpan/calm, measured reading | Vogon Constructor Fleets. If you wish to hitch a lift from a Vogon, here is what to do. // Forget it.
+66 guide:explain/accelerating bureaucratic list | To rescue their own grandmother they'd require a form in triplicate, submitted, returned, disputed, mislaid, recovered, mislaid once more, and eventually composted.
+67-68 guide:grim/grave warning | Never, under any circumstances, let a Vogon recite verse to you.
+done
+end
+talk
+69-70 arthur:baffled | What an odd book. So how did we get aboard?
+71 ford:proud1 | It's out of date. I'm researching the new edition. The Dentrassi cooks are our little loophole.
+72-73 ford:excited/rattling off enthusiastically | Great guys, the Dentrassi. Best cooks going, and they smuggle hitchhikers aboard mainly to annoy the Vogons. That's my job: seeing the wonders of the universe for under thirty Altairan dollars a day. Fun, eh?
+74-75 arthur:flat/lost | Amazing.
+76 ford:wry | Of course, I only meant to visit Earth for seven days. Stayed fifteen years.
+77-78 arthur:curious | How did you get there?
+ford:breezy | Caught a ride with a teaser.
+79-82 arthur:baffled | A what?
+ford:joke | Rich kids with nothing better to do. They find a planet that hasn't made contact and buzz it.
+83-84 ford:joke/amused, slightly scornful | Land next to some poor soul nobody will believe, strut about in silly antennae going beep beep. Childish, really.
+85 arthur:polite/strained, careful politeness | Ford, forgive a foolish question. Why exactly am I here?
+86 ford:tell | I rescued you from the Earth.
+87 arthur:nervous | And what happened to the Earth?
+~ 88 ford:sheepish1 | Ah. It's been demolished.
+89 arthur:flat/dangerously level | Has it.
+90 ford:tell | Yes. Just boiled off into space.
+~ 91 arthur:tense/trembling understatement | Look. I'm a bit upset about that.
+92-93 ford:think/considering it carefully | Hmm. Yes, I can understand that.
+> 94 arthur:hysterical3 | Understand that? Understand that!
+95-98 ford:urgent/urgent hiss | Keep looking at the book! Don't panic!
+> 99 arthur:panic3 | I'm not panicking!
+> 100 ford:firm | Yes you are.
+101 arthur:hysterical | Fine, so I'm panicking! Name one other option!
+end
+game hold panic | Don't Panic
+pages 96-102
+cfg {"mode":"resist","time":8,"zone":0.32,"drift":0.8,"label":"Breathe","color":"#70e070","lose":"You panicked"}
+tip Keep your eyes on those large friendly letters. Hold the needle in the band.
+cue 0.2 102 ford:warm | Stick with me and enjoy yourself. The Galaxy's a fun place.
+end
+talk
+102 ford:breezy/tossing it off | You'll need this fish in your ear.
+~ 103 arthur:polite3/extremely polite disbelief | I beg your pardon?
+104 narr:wry | Ford held up a jar containing a small, wriggling yellow fish. Arthur wished desperately for something familiar. A packet of cornflakes would have done.
+! sfx gargle
+105-106 ford:urgent/hushing | Shh! Listen. This could be important.
+107-108 ford:tense | It's the captain on the tannoy.
+109-111 arthur:panic | But I don't speak Vogon!
+112 ford:urgent | You don't have to. Just put the fish in your ear.
+! sfx squelch
+! gift fish
+113-115 narr:awe/wonder dawning | The fish slithered deep into his ear. The howling gargle stayed exactly as it was, and yet, impossibly, it was now perfectly plain English.
+end

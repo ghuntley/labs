@@ -24,3 +24,4 @@ export const controls_match_the_moment = live(u => (u.mode === 'play' || (u.prom
 export const result_only_after_play_stops = live(u => !u.result || (u.kind === 'chapter' ? u.mode === 'done' && u.won : u.kind === 'lost' ? u.mode === 'lost' && !u.won : u.kind === 'relay' && u.mode === 'over'));
 export const at_most_six_jumpers = live(u => u.peers >= 0 && u.peers <= 5);
 export const words_keep_to_the_edges = live(u => u.centred === 0);
+export const only_the_opening_is_spent_in_bed = live(u => !u.rest || (u.set === 'house' && (u.mode !== 'play' || u.task === 'escape')));

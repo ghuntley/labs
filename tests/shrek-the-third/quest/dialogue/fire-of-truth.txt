@@ -1,0 +1,52 @@
+## intro
+narrator warm 0.5 | Night fell on the mountain, and Merlin lit a fire that showed what people kept hidden. | Hushed, mysterious storyteller.
+## fire
+merlin theatrical 0.8 | Gaze into the Fire of Truth! What do you see? | Wild mystical showman.
+donkey excited 0.8 | Ooh, guessing games! I see a triple chocolate waffle! | Childlike delight.
+merlin calm 0.5 | Lovely. Your turn, monster. | Casual and breezy.
+## pram
+shrek awkward 0.6 | I see... a sparkly unicorn. | Covering fear with a flat lie. | key
+merlin happy 0.6 | Marvellous! Now the lad. | Oblivious approval.
+artie bored 0.6 | This is so dumb. | Sulky teenager.
+merlin annoyed 0.8 | You're dumb! Have a go! | Snapping out of serenity.
+## birds
+artie calm 0.5 | Okay. Two birds in a nest. A dad and his chick. | Reluctant, then drawn in.
+merlin excited 0.7 | Yes! Keep going! | Eager encouragement.
+artie confused 0.7 | The dad flew off. Why would he leave it alone? | Hurt creeping in.
+artie desperate 0.8 | It's trying to fly and it can't! It's falling! | Rising panic, too personal. | key
+## after
+merlin awkward 0.6 | Blimey. You've got issues, son. | Blunt and tactless.
+artie annoyed 0.6 | Fine. I'm the bird. My dad walked out. Big deal. | Defensive, masking pain.
+## nudge
+donkey whisper 0.6 | Go talk to him. | Insistent nudge.
+## mood
+shrek awkward 0.5 | So, Artie... | Clearing his throat.
+merlin happy 0.7 | A little music for your heart to heart! | Calling loudly, far too helpful. | filter=far
+## talk
+shrek tender 0.5 | I know how it feels to not be ready. Even ogres get frightened. Now and then. | Halting, gentle honesty.
+## ask1
+artie sad 0.7 | I can't be king. I'm just not built for it. | Quiet defeat.
+## yes1
+shrek warm 0.6 | Nobody feels built for it at the start. | Gentle reassurance.
+## no1
+shrek annoyed 0.5 | Course you can. Stop moping. | Clumsy and blunt.
+artie annoyed 0.5 | Wow. Thanks. | Flat and unimpressed.
+## dad
+artie heartbroken 0.7 | My own dad dropped me at that school and never looked back. | Voice tight with old hurt. | key
+## yes2
+shrek sad 0.5 | My old man wasn't much of a father either. | Quiet, rueful.
+## no2
+shrek awkward 0.5 | Cheer up. Have a marshmallow. | Awkwardly dodging.
+artie confused 0.5 | Seriously? | Unimpressed.
+## worse
+artie sad 0.5 | Bet he wasn't worse than mine. | Sceptical.
+shrek amused 0.6 | He tried to cook me. Bathed me in gravy and tucked me in with a sprig of parsley. | Deadpan, darkly funny. | key
+artie amused 0.6 | Okay. You win. | Laughing despite himself.
+## lesson
+shrek warm 0.6 | Hard to believe, handsome as I am, but folk called me a monster. And I believed it. | Light joke turning sincere.
+shrek tender 0.7 | Then one day you stop listening, and you trust yourself. | Soft, heartfelt. | key
+## end
+artie warm 0.6 | You're all right, Shrek. Less shouting, more bathing. | Shy warmth turning teasing.
+shrek warm 0.5 | Cheers, Artie. | Touched.
+artie joking 0.6 | Because you really reek. | Teasing.
+shrek annoyed 0.4 | Got it. | Dry and deadpan.

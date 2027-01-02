@@ -1,0 +1,11 @@
+c1 @people wang,shi,ding,yang close=1
+c2 @people yebase,yeold,yecorps,shen close=1
+c3 @people chang,lei,pan,wei close=1
+c4 @people newton,einstein,neumann,evans close=1
+c5 @people wen,mozi,bai,zhetai close=1
+c6 @people pupil,pupil2,qin,vinci close=1
+b1 @people wang,shi,yebase,yeold,wen,newton,qin
+b2 @people ding,yang,lei,chang,einstein,pupil,pupil2
+c7 @people zhou,fuxi,galileo,aristotle close=1
+c8 @people sha,major,hunter,philo close=1
+c9 @people newton,einstein,wen,ding close=1 ry=1.2

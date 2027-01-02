@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Time Enough for Love</title>
+<meta name="description" content="Play Lazarus Long in an adaptation of Robert A. Heinlein's Time Enough for Love. Keep your wisdom out of the Archives and relive two thousand years of adventures, from wagon trains to starships.">
+<meta name="theme-color" content="#140e0a">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="modulepreload" href="../skyspine/vendor/three.module.min.js">
+<link rel="preload" href="assets/fraunces.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css?v=fcd06297">
+<link rel="stylesheet" href="../touch-lock.css">
+<script data-cfasync="false" type="importmap">{"imports":{
+"./js/audio.js":"./js/audio.js?v=4782c5a3",
+"./js/bot.js":"./js/bot.js?v=64a7408b",
+"./js/campaign.js":"./js/campaign.js?v=1b4c8ff5",
+"./js/cast.js":"./js/cast.js?v=6e66609d",
+"./js/clutter.js":"./js/clutter.js?v=96640dab",
+"./js/courses.js":"./js/courses.js?v=94dd28c9",
+"./js/gfx/actors.js":"./js/gfx/actors.js?v=ab0e30f8",
+"./js/gfx/assets.js":"./js/gfx/assets.js?v=8567cbd9",
+"./js/gfx/baked.js":"./js/gfx/baked.js?v=ba177640",
+"./js/gfx/beasts.js":"./js/gfx/beasts.js?v=16dbc3c8",
+"./js/gfx/dressing.js":"./js/gfx/dressing.js?v=7d548a9a",
+"./js/gfx/fx.js":"./js/gfx/fx.js?v=91878ffe",
+"./js/gfx/glsl.js":"./js/gfx/glsl.js?v=957be4c8",
+"./js/gfx/ground.js":"./js/gfx/ground.js?v=ce414708",
+"./js/gfx/kit.js":"./js/gfx/kit.js?v=bd177b88",
+"./js/gfx/materials.js":"./js/gfx/materials.js?v=e55cfe57",
+"./js/gfx/post.js":"./js/gfx/post.js?v=56b32213",
+"./js/gfx/renderer.js":"./js/gfx/renderer.js?v=a9636f61",
+"./js/gfx/sky.js":"./js/gfx/sky.js?v=0dff889a",
+"./js/gfx/stage.js":"./js/gfx/stage.js?v=03c44034",
+"./js/gfx/surface.js":"./js/gfx/surface.js?v=6d82670a",
+"./js/gfx/three.js":"./js/gfx/three.js?v=730c7ba1",
+"./js/hud.js":"./js/hud.js?v=da0c9f10",
+"./js/input.js":"./js/input.js?v=5bde94f6",
+"./js/journey.js":"./js/journey.js?v=74cc8dbf",
+"./js/live.js":"./js/live.js?v=bb0f6fc0",
+"./js/looks.js":"./js/looks.js?v=9210e8e7",
+"./js/main.js":"./js/main.js?v=40ccf238",
+"./js/modes.js":"./js/modes.js?v=994c6b90",
+"./js/net.js":"./js/net.js?v=dc05ecba",
+"./js/pack.js":"./js/pack.js?v=ecb55633",
+"./js/relief.js":"./js/relief.js?v=b2fb2801",
+"./js/rooms.js":"./js/rooms.js?v=46344ce1",
+"./js/sets.js":"./js/sets.js?v=4deeead0",
+"./js/sim.js":"./js/sim.js?v=2e473500",
+"./js/sizes.js":"./js/sizes.js?v=154a2ddf",
+"./js/story/c01.js":"./js/story/c01.js?v=a06c0e11",
+"./js/story/c02.js":"./js/story/c02.js?v=8669cbce",
+"./js/story/c03.js":"./js/story/c03.js?v=68a4008b",
+"./js/story/c04.js":"./js/story/c04.js?v=4ea77cd7",
+"./js/story/c05.js":"./js/story/c05.js?v=7c090071",
+"./js/story/c06.js":"./js/story/c06.js?v=a54d30a4",
+"./js/story/c07.js":"./js/story/c07.js?v=83e91086",
+"./js/story/c08.js":"./js/story/c08.js?v=b8d72650",
+"./js/story/c09.js":"./js/story/c09.js?v=79b96f04",
+"./js/story/c10.js":"./js/story/c10.js?v=985317d1",
+"./js/story/c11.js":"./js/story/c11.js?v=a36920b1",
+"./js/story/c12.js":"./js/story/c12.js?v=e4c42db7",
+"./js/story/c13.js":"./js/story/c13.js?v=6e3f1798",
+"./js/story/c14.js":"./js/story/c14.js?v=641dbb90",
+"./js/story/index.js":"./js/story/index.js?v=cedc1d70",
+"./js/tracks.js":"./js/tracks.js?v=4fa4611d",
+"./js/trailer.js":"./js/trailer.js?v=dbe8cdb9",
+"./js/tuning.js":"./js/tuning.js?v=8013f1db",
+"./js/util.js":"./js/util.js?v=904260ad",
+"./js/view.js":"./js/view.js?v=00c6d03a",
+"./js/voices.js":"./js/voices.js?v=b1e24730",
+"./js/world.js":"./js/world.js?v=a6922122"
+}}</script>
+<script data-cfasync="false" type="module" src="../touch-lock.js"></script>
+<script data-cfasync="false" type="module" src="js/main.js?v=40ccf238"></script>
+</head>
+<body data-screen="loading">
+<div id="game">
+  <canvas id="scene" aria-label="Game view"></canvas>
+  <canvas id="marks" aria-hidden="true"></canvas>
+
+  <div id="hud" hidden>
+    <div id="frame">
+      <section id="tl">
+        <div id="where"><div id="chapter" class="lbl"></div><div id="scenename"></div></div>
+        <div id="goalbox" hidden>
+          <div id="goal"></div>
+          <div class="bar"><i id="goalbar"></i></div>
+          <div id="goalrow"><span id="goalcount"></span><span id="aim" hidden><i id="aimdir"></i><span id="aimtext"></span><b id="aimdist"></b></span></div>
+        </div>
+      </section>
+      <nav id="targets" aria-label="Places to go" hidden></nav>
+
+      <section id="tc">
+        <div id="banner"><div id="bkicker" class="lbl"></div><div id="btitle"></div><div id="bsub"></div></div>
+        <div id="warn" role="alert"></div>
+      </section>
+
+      <section id="tr">
+        <div class="row">
+          <div id="tally"><span id="net" class="pill">Solo</span><div id="score">0</div></div>
+          <button id="journalbtn" class="icon" aria-label="Notebook" title="Notebook (Tab)"><svg viewBox="0 0 24 24"><path d="M5 3h12a2 2 0 0 1 2 2v16H7a2 2 0 0 1-2-2zm2 2v12h10V5zm2 2h6v2H9zm0 4h6v2H9z"/></svg></button>
+          <button id="pause" class="icon" aria-label="Pause" title="Pause (Esc)"><svg viewBox="0 0 24 24"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg></button>
+        </div>
+        <div id="party" hidden>
+          <div id="partyhead"><span class="lbl">Common campfire</span><span id="cache" hidden></span></div>
+          <div class="bar faith"><i id="hearthbar"></i></div>
+          <ol id="roster" aria-label="Fellow travellers"></ol>
+          <button id="share">Share water</button>
+        </div>
+        <button id="toast" hidden><span class="lbl">Notebook</span><b id="toasttitle"></b></button>
+        <div id="feed" aria-live="polite"></div>
+      </section>
+
+      <section id="vitals" hidden>
+        <div class="gauge" id="g1"><span class="lbl" id="g1label">Water</span><div class="bar hp"><i id="g1lag"></i><i id="g1bar"></i></div><b id="g1v">100</b></div>
+        <div class="gauge" id="g2" hidden><span class="lbl" id="g2label"></span><div class="bar"><i id="g2bar"></i></div><b id="g2v"></b></div>
+        <div id="skills"></div>
+      </section>
+
+      <section id="bc">
+        <button id="prompt" hidden><kbd id="promptkey">E</kbd><span id="prompttext"></span></button>
+        <div id="bark" aria-live="polite"><b id="barkwho"></b><span id="barktext"></span></div>
+        <div id="hint"></div>
+      </section>
+
+      <section id="br"><div id="judge"></div><canvas id="gauge" aria-hidden="true" hidden></canvas></section>
+
+      <div id="rite" data-game-controls hidden>
+        <div id="ritehead"><span class="lbl" id="ritelabel"></span><span id="ritepips"></span></div>
+        <canvas id="ritecv" aria-label="Task"></canvas>
+        <div id="ritecue"></div>
+        <div id="ritehelp"></div>
+      </div>
+    </div>
+
+    <section id="talk" hidden aria-live="polite">
+      <div id="talkbox">
+        <section id="standing" hidden>
+          <div id="sthead"><span id="stname"></span><span id="stlabel" class="lbl"></span><span id="pips"></span></div>
+          <div id="sttemper"></div>
+        </section>
+        <div id="talkwho"></div>
+        <p id="talktext"></p>
+        <p id="tell" hidden></p>
+        <div id="choices"></div>
+        <div id="talkbar">
+          <button id="insight" hidden>Read them</button>
+          <button id="autobtn" aria-pressed="true">Auto</button>
+          <button id="skiptalk">Skip</button>
+          <button id="next" class="primary">Continue</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="result" hidden>
+      <div class="panel">
+        <div class="lbl" id="rkicker"></div>
+        <h2 id="rtitle"></h2>
+        <div id="rscore">0</div>
+        <dl id="rstats"></dl>
+        <div id="rnotes" class="scroll"></div>
+        <div id="rnext"></div>
+        <div class="row"><button id="rgo" class="primary">Continue</button><button id="ralt" hidden>Skip ahead</button><button id="rquit">Chapters</button></div>
+      </div>
+    </section>
+  </div>
+
+  <div id="touch" data-game-controls hidden>
+    <div id="lookzone"></div>
+    <div id="stickzone"><div id="stick" aria-label="Move"><i></i></div></div>
+    <div id="pads">
+      <button data-act="use" aria-pressed="false"><span>Use</span></button>
+      <button data-act="alt" aria-pressed="false"><span>Hold</span></button>
+      <button data-act="act" id="t-act" aria-pressed="false"><span>Act</span></button>
+    </div>
+  </div>
+
+  <main id="title" class="screen" hidden>
+    <div class="brand">
+      <div class="kicker">After the novel by Robert A. Heinlein</div>
+      <h1><span>Time Enough</span> <span>for Love</span></h1>
+      <div class="tag">Two thousand years of adventures. And they want to write it all down.</div>
+    </div>
+    <nav class="menu" aria-label="Main menu">
+      <button id="play" class="primary"><b id="playlabel">Begin</b><small id="playsub"></small></button>
+      <button id="chapters"><b>Chapters</b><small id="chapsub"></small></button>
+      <button id="cross"><b>The wagon train</b><small id="crosssub">Drive wagons across the prairie with other settlers</small></button>
+      <div class="seg" role="radiogroup" aria-label="Company">
+        <button id="m-live" role="radio" aria-checked="true">Travel with others</button>
+        <button id="m-solo" role="radio" aria-checked="false">Travel alone</button>
+      </div>
+      <div class="row"><button id="journal">Notebook</button><button id="settings">Settings</button><button id="help">Guide</button></div>
+      <span id="host"></span>
+    </nav>
+    <footer id="record"></footer>
+  </main>
+
+  <section id="select" class="screen" hidden aria-label="Chapters">
+    <header><button id="back" class="icon" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 4l-8 8 8 8 1.5-1.5L10 12l6.5-6.5z"/></svg></button><h2>Chapters</h2><span id="selcount" class="lbl"></span></header>
+    <div id="selbody">
+      <ol id="chaplist" class="scroll"></ol>
+      <div id="chapdetail">
+        <div id="chaphead"><div class="lbl" id="chapkicker"></div><h3 id="chaptitle"></h3><p id="chapwho"></p><button id="chapgo" class="primary">Play chapter</button></div>
+        <ol id="scenelist" class="scroll"></ol>
+      </div>
+    </div>
+  </section>
+
+  <section id="pausemenu" class="screen modal" hidden aria-label="Paused">
+    <div class="panel scroll">
+      <div class="lbl" id="pausekicker"></div>
+      <h2>Paused</h2>
+      <p id="pausenote"></p>
+      <nav class="menu">
+        <button id="resume" class="primary"><b>Resume</b></button>
+        <div class="row"><button id="restart">Restart</button><button id="skipscene">Skip scene</button></div>
+        <div class="row"><button id="journal2">Notebook</button><button id="settings2">Settings</button><button id="help2">Guide</button></div>
+        <div id="follow"></div>
+        <div class="row"><button id="tochapters">Chapters</button><button id="quit">Main menu</button></div>
+      </nav>
+    </div>
+  </section>
+
+  <section id="ending" class="screen modal" hidden aria-label="The end">
+    <div class="panel scroll">
+      <div class="lbl">The end of the record</div>
+      <h2>The wild geese are calling</h2>
+      <p>The Archives have their book, Lazarus has kept most of his secrets, and somewhere out there is one more road he has never taken.</p>
+      <dl id="estats"></dl>
+      <nav class="menu"><button id="ehome" class="primary"><b>Return</b></button><button id="ejournal"><b>Read your notebook</b></button></nav>
+    </div>
+  </section>
+
+  <dialog id="dlg-journal" aria-labelledby="h-journal">
+    <header><h2 id="h-journal">Notebook</h2><select id="jchap" aria-label="Chapter"></select><button class="close" data-close aria-label="Close">✕</button></header>
+    <div class="scroll" id="jbody"></div>
+  </dialog>
+
+  <dialog id="dlg-settings" aria-labelledby="h-settings">
+    <header><h2 id="h-settings">Settings</h2><button class="close" data-close aria-label="Close">✕</button></header>
+    <div class="scroll" id="opts"></div>
+  </dialog>
+
+  <dialog id="dlg-help" aria-labelledby="h-help">
+    <header><h2 id="h-help">Traveler's guide</h2><button class="close" data-close aria-label="Close">✕</button></header>
+    <div class="scroll help">
+      <table id="helptable"></table>
+      <h3>Living a long life</h3>
+      <ul>
+        <li><b>Keep your wisdom.</b> The Archives want every wise word you have. When someone fishes for it, turn the question aside with a quip, a yarn, a dodge or plain silence. A slip leaks wisdom onto the record.</li>
+        <li><b>Battles of wits.</b> Everyone has a temperament. Read the hint under their question and pick the answer that suits them. <b>Read them</b> spends insight to be sure. Optional sights while exploring earn more insight.</li>
+        <li><b>Explore.</b> Gold diamonds lead on. Blue circles are optional. Walk up and interact, or tap a marker or its name in the list to go there.</li>
+        <li><b>Wagons.</b> Once you roll out, the team keeps a steady pace. Push forward to hurry. Press Act as the ring closes to urge them on. Hold firm when lopers close in, cross gullies between the flags, and drink to keep your water up.</li>
+        <li><b>On foot.</b> Outrun whatever is chasing you. In no man's land, freeze whenever a flare lights the sky.</li>
+        <li><b>Fly and drive.</b> Steer through the rings, hold Act to boost and roll clear of trouble. On the county road, mind the ruts.</li>
+        <li><b>Stealth.</b> Crouch to be harder to see. Crates, hay and screens hide you while crouched.</li>
+        <li><b>Tasks.</b> Hold a balance, strike on the mark, follow a signal or answer a sequence.</li>
+        <li>Your progress is saved automatically, even partway through a scene. Choose <b>Continue</b> to pick up where you left off.</li>
+        <li>Every chapter is open from the start and any scene can be skipped. Your notebook collects what you learn along the way.</li>
+      </ul>
+      <h3>Traveling with others</h3>
+      <ul>
+        <li>Up to six travelers share a world. Those exploring your scene walk beside you. Pause to join another traveler's scene.</li>
+        <li><b>The wagon train</b> puts everyone on one stretch of prairie. Staying close makes water last twice as long. Casks you find also fill a common store anyone can draw from. Fellow settlers keep you company when you are alone.</li>
+        <li><b>Share water</b> restores every other traveler. When lopers come, press it to circle the wagons together. Deeds feed the common campfire, and when it is full everyone is restored.</li>
+      </ul>
+      <h3>Credits</h3>
+      <p class="note">An unofficial fan adaptation of <i>Time Enough for Love</i> by Robert A. Heinlein (1973). All text is newly written, and the story is abridged and adapted. Voices are original synthetic performances: Built with Fish Audio (Drama 3), cast with Qwen3-TTS. Models built in Blender. Characters, animals and motion capture adapted from the Microsoft Rocketbox library (MIT), with animation by Quaternius (CC0) and the CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu, NSF EIA-0196217). Textures, skies and scanned rocks from Poly Haven and ambientCG (CC0). Terrain from Mapzen Terrain Tiles on AWS. Music rendered with the FluidR3 soundfont. Fonts: Fraunces and Alegreya Sans (OFL). <a href="assets/CREDITS.txt" target="_blank" rel="noopener">Full credits</a></p>
+    </div>
+  </dialog>
+
+  <div id="loading"><div class="lbl" id="loadkicker">Time Enough for Love</div><div id="loadtext">Opening the Archives</div><div class="bar"><i id="loadbar"></i></div><p id="loadtip"></p></div>
+  <div id="error" hidden><h2>Something went wrong</h2><p id="errmsg"></p><button id="reload" class="primary">Try again</button></div>
+</div>
+<noscript><p class="noscript">This game needs JavaScript and WebGL 2.</p></noscript>
+</body>
+</html>

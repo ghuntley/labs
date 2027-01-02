@@ -1,0 +1,17 @@
+# Fixed comparison shots for the Three Body worlds, skies and effects. See shoot.mjs.
+01-waste      kingwen/waste       open
+02-fire       kingwen/waste       trek:0:3     cam=2.2,1.5,-23.5/5,1.1,-28/45
+03-giant      kingwen/waste       trek:1:4
+04-zhaoge     kingwen/zhaoge      open
+05-hall       kingwen/hall        open
+06-summit     mozi/summit         open
+07-gothic     copernicus/gothic   open
+08-trisolar   copernicus/trisolar hold:0:1.5
+09-qinhall    newton/qinhall      open
+10-qin        newton/qin1         sketch:0:1.5
+11-qin-open   newton/qin1         sketch:0:1.5 cam=6,4,10/0,-6,-60/55
+12-un         pendulum/un         open
+13-monument   pendulum/monument   open
+14-post       listener/post       open
+15-palace     listener/palace     open
+16-sophon     sophon/sophontest   open

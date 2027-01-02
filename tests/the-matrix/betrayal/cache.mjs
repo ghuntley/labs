@@ -55,8 +55,8 @@ if (!r.fallback) assert.equal(r.a.env, 0, 'no studio environment maps under the 
 assert.ok(r.first.models.includes('alley') && r.first.users === 1);
 if (r.keep >= 1) assert.ok(r.second.models.includes('alley'), 'kept for one chapter');
 assert.ok(!r.fourth.models.includes('alley'), 'dropped after a few chapters');
-assert.ok(r.shared.models.includes('kit') && r.shared.users > 0, 'hosted props hold the kit');
-assert.ok(r.left.models.includes('kit'), 'kept just after leaving');
+assert.ok(r.shared.models.includes('kit-shop') && r.shared.users > 0, 'hosted props hold the kit');
+assert.ok(r.left.models.includes('kit-shop'), 'kept just after leaving');
 assert.deepEqual(r.gone, { models: [], materials: 0, textures: 0, users: 0 }, 'dropped once later chapters pass');
 assert.deepEqual(r.empty, { models: [], materials: 0, textures: 0, users: 0 });
 assert.ok(r.fresh && r.b.blank === 0 && Math.abs(r.a.mean - r.b.mean) < 1e-6, 'reloaded intact');

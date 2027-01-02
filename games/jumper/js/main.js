@@ -361,7 +361,7 @@ function ending() {
 // ---------------------------------------------------------------- multiplayer
 function give() {
   if (!game || screen !== 'play' || !link.live || !link.peers.size) return;
-  if (game.relay) { link.emit(EV.here); hud.feed('You signal the crew'); sound.play('aid', 0.5); return; }
+  if (game.relay) { link.emit(EV.here); hud.tell('You signal the crew'); sound.play('aid', 0.5); return; }
   if (giveCd > 0) { sound.play('deny'); return; }
   if (link.give()) { giveCd = T.aidCooldownS; game.add(10); hud.feed('Focus lent'); sound.play('aid', 0.6); }
 }
@@ -400,9 +400,9 @@ const net = {
   join: p => hud.feed(`${p.name} jumped in`),
   part: p => hud.feed(`${p.name} left`),
   move: p => { if (cur && p.scene === cur.i) hud.feed(`${p.name} is in this scene`); },
-  aid: p => { aid(T.aidS); hud.feed(`${p?.name || 'Another jumper'} lends you focus`); },
+  aid: p => { aid(T.aidS); hud.tell(`${p?.name || 'Another jumper'} lends you focus`); },
   surge: () => { if (!game) return; aid(R.surgeMs / 1000); game.add(100, 'Focus surge'); hud.banner('Shared focus', 'Focus surge', 'Longer jumps for everyone', 2.6); },
-  event: (k, p) => { if (!game) return; if (k === EV.here) hud.feed(`${p.name}: over here!`); else if (k === EV.cheer && game.relay) hud.feed(`${p.name} cheers`); },
+  event: (k, p) => { if (!game) return; if (k === EV.here) { p.call = performance.now() + 4000; hud.tell(`${p.name}: over here!`); sound.play('aid', 0.5); } else if (k === EV.cheer && game.relay) hud.feed(`${p.name} cheers`); },
   jumped: (p, a, b) => { if (view.peers.includes(p)) { view.peerJump(p, a, b); sound.play('jump', 0.25, 1.2); } },
 };
 

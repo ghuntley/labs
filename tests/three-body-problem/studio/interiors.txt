@@ -1,0 +1,34 @@
+# Comparison shots for the interiors area. See shoot.mjs.
+01-command    frontiers/command     open
+02-command-b  frontiers/command     beat
+03-dingflat   pool/flat             open
+04-yeflat     yewenjie/yeflat       open
+05-yangroom   yewenjie/yeflat       open  cam=4.3,1.7,-0.6/7.5,1.0,0.6/60
+06-yeeve      mozi/yeeve            open
+07-canteen    rebels/canteen        open
+08-canteen2   rebellion/raid        open
+09-cafe       meetup/cafe           open
+10-cafe-b     meetup/cafe           talk:5:1.3 cover=2
+11-interrog   deaths/interrog       open
+12-observe    protons/interrog2     open
+13-eto        second/factions       open
+14-command2   guzheng/briefing      open
+15-diner      dashi/diner           open
+16-hut        spring/hut            open  cam=0.2,1.6,-0.4/0.9,1.65,-2.75/55
+# Second set: the remaining rooms.
+21-hutroom    spring/hut            open
+22-cell       spring/cell           open
+23-nanolab    shooter/lab           open
+24-home       shooter/home          open
+25-crime      problem/crime         open
+26-villa      shooter/villa         open
+27-precinct   problem/precinct      open
+28-miyun      flicker/miyunlab      open
+29-hq         spring/hq             open
+30-ruan       madness/ruan          open
+31-reunion    repent/reunion        open
+32-hallway    frontiers/hallway     open
+33-night      shooter/night         open
+34-drunk      bugs/drunk            open
+35-heli       redcoast1/heli        open
+36-study      problem/crime         open  cam=-2.6,1.8,-1.0/1.2,0.6,-4.2/55

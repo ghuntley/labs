@@ -6,6 +6,11 @@ import { U, TEX, FOG_GLSL, patch } from '../gfx/mats.js';
 import { COMMON } from '../gfx/glsl.js';
 import { smooth, rng, clamp, damp } from '../util.js';
 import * as O from '../orbit.js';
+import { windowOn } from './interiors_kit.js';
+import { plant } from '../gfx/exteriors_flora.js';
+import { defer } from '../gfx/exteriors_assets.js';
+import { Path, range } from '../gfx/exteriors_land.js';
+import { skyline as citySkyline } from './exteriors_city.js';
 
 export { THREE, tree, pine, deadTree, bush, tuft, fern, rock, rockGeo, terrain, fbm2, palm, broadleaf, card, Fleet, model, smooth, rng, clamp, damp, U, TEX, O };
 export const PI = Math.PI, N = PI, S_ = 0, E = PI / 2, W = -PI / 2;
@@ -17,23 +22,35 @@ export const row = (n, from, step, w, y0, y1, o) => Array.from({ length: n }, (_
 // Things that rise into view.
 export const rise = (depth = 60) => ({ anim: (v, g) => { g.position.y = -(1 - v * v * (3 - 2 * v)) * depth; }, rate: 0.5 });
 
-export function woods(S, n, x0, z0, x1, z1, { avoid, kind = 'mixed', s = 1, ground = () => 0, tint, solid = true, seed = 3, far = 60, cx = 0, cz = 0 } = {}) {
-  const R = rng(seed), k = S.k, m = Math.round(n * (S.dry ? 1 : Math.max(0.6, S.dens)));
+// Trees strewn over a rectangle. `kind` is 'tree', 'pine', 'mixed', 'dead', 'palm', a species name or a list of them.
+export function woods(S, n, x0, z0, x1, z1, { avoid, kind = 'mixed', s = 1, ground = () => 0, tint, solid = true, seed = 3, far = 60, cx = 0, cz = 0, near = 28, turn, budget = 40, vary = 0.25 } = {}) {
+  const R = rng(seed), k = S.k, m = Math.round(n * (S.dry ? 1 : Math.max(0.6, S.dens))), list = [];
   for (let i = 0; i < n; i++) {
-    const x = R.range(x0, x1), z = R.range(z0, z1), sc = s * R.range(0.8, 1.3), pick = R();
+    const x = R.range(x0, x1), z = R.range(z0, z1), sc = s * R.range(1.05 - vary, 1.05 + vary), pick = R();
     if (avoid?.(x, z)) continue;
-    const near = S.L.zoneAt(x, z, 1);
-    if (near && solid) S.solid(x, z, 0.6 * sc, 0.6 * sc);
-    if (S.dry || (i >= m && !near)) continue;
-    const y = ground(x, z), d = Math.hypot(x - cx, z - cz);
-    k.far = d > far;
-    const kd = kind === 'mixed' ? (pick < 0.55 ? 'pine' : 'tree') : kind;
-    if (kd === 'pine') pine(k, R, x, z, sc, y, tint);
-    else if (kd === 'dead') deadTree(k, R, x, z, sc, y);
-    else if (kd === 'palm') palm(k, R, x, z, sc, y);
-    else { const lo = k.lo; if (k.far) k.lo = true; tree(k, R, x, z, sc * 1.3, y, tint); k.lo = lo; }
-    k.far = false;
+    const inside = S.L.zoneAt(x, z, 1);
+    if (inside && solid) S.solid(x, z, 0.6 * sc, 0.6 * sc);
+    if (S.dry || (i >= m && !inside)) continue;
+    list.push({ x, z, sc, pick, d: Math.hypot(x - cx, z - cz), i });
   }
+  if (S.dry) return;
+  const grow = () => {
+    list.sort((a, b) => a.d - b.d);
+    const cap = k.lo ? budget * 0.4 : budget;
+    list.forEach(({ x, z, sc, pick, d, i }, j) => {
+      const T = rng(seed * 7919 + i), y = ground(x, z);
+      k.lod = d > far || far === 0 ? 3 : d < near && j < cap ? 0 : j < cap * 4 ? 1 : 2;
+      if (far > 0 && k.lod === 2 && j > cap * 8) k.lod = 3;
+      const kd = Array.isArray(kind) ? kind[Math.floor(pick * kind.length)] : kind === 'mixed' ? (pick < 0.55 ? 'pine' : 'tree') : kind;
+      if (kd === 'pine') pine(k, T, x, z, sc, y, tint);
+      else if (kd === 'dead') deadTree(k, T, x, z, sc, y);
+      else if (kd === 'palm') palm(k, T, x, z, sc, y);
+      else if (kd === 'tree') tree(k, T, x, z, sc * 1.3, y, tint);
+      else plant(k, kd, x, y - 0.1 * sc, z, { s: sc, R: T, tint, lod: k.lod, turn: typeof turn === 'function' ? turn(T, kd, x, z) : turn });
+    });
+    k.lod = undefined;
+  };
+  if (S.land?.o.shape) defer(k, grow, 1); else grow();
 }
 export function undergrowth(S, n, x0, z0, x1, z1, { avoid, ground = () => 0, kinds = ['tuft', 'fern', 'bush'], tint, seed = 9, s = 1 } = {}) {
   if (S.dry) return;
@@ -52,6 +69,11 @@ export const basin = (r0, r1, amp, f = 0.01, cx = 0, cz = 0) => (x, z) => { cons
 // A strip of road or path following the ground.
 export function ribbon(S, mat, c, pts, w, ground = () => 0, lift = 0.03) {
   if (S.dry) return;
+  const L = S.k.adopted?.[0];
+  if (L && !S.barren && ['path', 'gravel', 'dirt'].includes(mat)) { L.paths.push({ mat, path: new Path(pts, w), plain: () => strip(S, mat, c, pts, w, ground, lift) }); return; }
+  strip(S, mat, c, pts, w, ground, lift);
+}
+function strip(S, mat, c, pts, w, ground, lift) {
   const k = S.k, curve = new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(p[0], 0, p[1]))), len = curve.getLength(), n = Math.ceil(len / 3);
   const was = k.ground; k.ground = true;
   const b = k.begin(mat, pts[0][0], pts[0][1], c), base = b.k;
@@ -113,14 +135,8 @@ export function works(S, x, z, d, h, a, seed, lit = 0.4) {
   });
 }
 export function skyline(S, cx, cz, r0, r1, n, { y = 0, h0 = 15, h1 = 80, arc = [-PI, PI], seed = 5 } = {}) {
-  if (S.dry) return; const R = rng(seed);
-  for (let i = 0; i < n; i++) { const a = R.range(...arc), r = R.range(r0, r1), w = R.range(14, 34); const m = 'fac' + R.int(0, 2), c = R.pick([0x9a948a, 0x7a8088, 0xb0a898, 0x60666e, 0x8a7a6a]), h = R.range(h0, h1), d = w * R.range(0.7, 1.3), ry = R() * 0.3, X = cx + Math.sin(a) * r, Z = cz + Math.cos(a) * r;
-    S.k.box(m, c, X, y, Z, w, h, d, { ry });
-    if (S.k.lo) continue;
-    const q = (i * 0.618) % 1; // setbacks, crowns and masts
-    if (q < 0.4) S.k.box(m, c, X, y + h, Z, w * 0.6, h * 0.18, d * 0.6, { ry });
-    else if (q < 0.6) { S.k.box('concrete', 0x555555, X, y + h, Z, w * 0.4, h * 0.08, d * 0.4, { ry, raw: true }); S.k.cyl('concrete', 0x555555, X, y + h, Z, w * 0.03, h * 0.35, { r2: 0.1, n: 5 }); }
-    else if (q < 0.8) S.k.box('concrete', 0x666666, X, y + h, Z, w + 1.5, 1.5, d + 1.5, { ry, raw: true }); }
+  if (S.dry) return;
+  citySkyline(S.k, { cx, cz, r0, r1: r1 * 1.3, n: Math.round(n * 1.3), y, h0, h1: Math.min(h1, 90), arc, seed, mix: h1 > 80 ? 0.5 : 0.25 });
 }
 export function fenceRun(S, x0, z0, x1, z1, solid = true) {
   const len = Math.hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.round(len / 4)), a = Math.atan2(-(z1 - z0), x1 - x0);
@@ -138,23 +154,26 @@ export function motes(S, x0, y0, z0, x1, y1, z1, c = 0xffe8c0, rate = 6, size = 
   S.tick((dt, t, cam, fx) => { if (fx && R() < dt * rate * fx.k) fx.emit({ x: R.range(x0, x1), y: R.range(y0, y1), z: R.range(z0, z1), vx: R.range(-0.05, 0.05), vy: R.range(-0.03, 0.05), vz: R.range(-0.05, 0.05), life: 6, size, col: c, gain: 1.5, a: 0.6, fadeIn: 0.3 }); });
 }
 export function smoke(S, x, y, z, { size = 0.4, rate = 3, col = 0x888888, a = 0.25, life = 4, up = 0.8 } = {}) {
-  const R = rng(8);
-  S.tick((dt, t, cam, fx) => { if (fx && R() < dt * rate) fx.emit({ add: false, kind: 1, x, y, z, vx: R.range(-0.1, 0.3), vy: up, vz: R.range(-0.1, 0.1), life, size, grow: 4, col, a, fadeIn: 0.2 }); });
+  const R = rng(8); let first = true;
+  const one = (fx, age) => {
+    const p = fx.emit({ add: false, kind: 1, x: x + R.range(-0.2, 0.2) * size, y, z: z + R.range(-0.2, 0.2) * size, vx: R.range(-0.1, 0.3) * Math.max(1, size * 0.5), vy: up * R.range(0.85, 1.15), vz: R.range(-0.1, 0.1), life: life * R.range(0.85, 1.15), size: size * R.range(0.85, 1.2), grow: 4, col, a: Math.min(1, a * 1.2), fadeIn: 0.15, wind: 0.6 });
+    if (p && age) { p.t = age * p.life; p.x += (p.vx + 0.3) * p.t; p.y += p.vy * p.t; }
+  };
+  S.tick((dt, t, cam, fx) => {
+    if (!fx) return;
+    if (first) { first = false; const n = Math.min(24, rate * life); for (let i = 0; i < n; i++) one(fx, (i + 0.5) / n); }
+    for (let n = dt * rate + R(); n > 1; n--) one(fx, 0);
+  });
 }
 
 // ---------------------------------------------------------------- rooms
-// A framed window with nothing but light behind it.
+// A framed window laid on a wall, showing a view chosen to suit the colour of its light.
 export function pane(S, x, y, z, w, h, a, c, gain = 1, blinds = 0) {
   if (S.dry) return;
   S.windows.push({ x, y, z, w, h, a, c, fake: true, floor: 0 });
-  S.k.at(x, y, z, a, k => {
-    for (let i = 0; i < 6; i++) k.panel(+(gain * (0.55 + i * 0.16)).toFixed(2), c, 0, i * h / 6, 0.005, w, h / 6 + 0.002);
-    const n = Math.max(2, Math.round(w / 0.9)), f = 0x2c2a28;
-    for (let i = 0; i <= n; i++) k.box('satin', f, -w / 2 + i * w / n, 0, 0.03, 0.06, h, 0.06, { skip: '' });
-    for (const v of [0, 0.68, 1]) k.box('satin', f, 0, v * h - 0.03, 0.03, w + 0.06, 0.06, 0.06, { skip: '' });
-    k.box('satin', 0x8a8478, 0, -0.08, 0.08, w + 0.2, 0.05, 0.16, { skip: '' });
-    for (let i = 0; i < blinds * 14; i++) k.box('satin', 0x9a9080, 0, h - 0.08 - i * 0.07, 0.08, w, 0.04, 0.01, { skip: '' });
-  });
+  const R = (c >> 16) & 255, B = c & 255, dim = Math.max(R, B) < 0xd0 && B > R;
+  const name = S.viewName || (S.id.startsWith('rc') ? (dim ? 'peak' : 'ridges') : dim ? 'citynight' : R > B + 60 ? 'ridges' : 'compound');
+  windowOn(S, x, y, z, w, h, a, name, { gain: Math.min(1.6, 0.6 + gain), blinds, style: 'wood' });
 }
 export function wallPane(S, r, s, at, y, w, h, c, gain = 1, blinds = 0, light = 1) {
   const [x, z, a] = S.side(r, s, at); pane(S, x, y, z, w, h, a, c, gain, blinds);
@@ -181,9 +200,9 @@ export function beams(S, r, every = 2, c = 0x8a6a50, mat = 'wood') {
   if (S.dry) return; const alongZ = r.d >= r.w, L = alongZ ? r.d : r.w;
   for (let t = every / 2; t < L; t += every) S.k.box(mat, c, alongZ ? r.cx : r.x0 + t, r.y + r.h - 0.22, alongZ ? r.z0 + t : r.cz, alongZ ? r.w : 0.18, 0.22, alongZ ? 0.18 : r.d, { skip: 't' });
 }
-export function fire(S, x, y, z, s = 1, { r = 9, p = 14, c = 0xff8a40, when } = {}) {
+export function fire(S, x, y, z, s = 1, { r = 9, p = 14, c = 0xff8a40, when, far = 90, ...look } = {}) {
   const L = S.light(x, y + 0.6 * s, z, c, r, 1.3, { p, fl: 1 });
-  S.tick((dt, t, cam, fx, g) => { if (!fx || (when && !when(g))) return; if (Math.abs(cam.position.x - x) + Math.abs(cam.position.z - z) < 90) { fx.fire(x, y, z, s, dt); fx.sprite(x, y + 0.3 * s, z, 1.1 * s, c, 0.5 + Math.sin(t * 11 + x) * 0.1); } });
+  S.tick((dt, t, cam, fx, g) => { if (!fx || (when && !when(g))) return; if (Math.abs(cam.position.x - x) + Math.abs(cam.position.z - z) < far) { fx.fire(x, y, z, s, dt, look); fx.sprite(x, y + 0.5 * s, z, 1.6 * s, c, 0.16 + Math.sin(t * 11 + x) * 0.03 + Math.sin(t * 6.3 + z) * 0.03); } });
   return L;
 }
 export function brazier(S, x, z, o = {}) { S.prop('brazier', x, z, 0, undefined, { y: o.y || 0 }); return fire(S, x, (o.y || 0) + 1.2, z, 0.8, o); }
@@ -330,6 +349,7 @@ export function boulder(S, x, z, s, { y = 0, sy = 1, c = 0xaaaaaa, mat = 'rock',
 // A ring of distant peaks.
 export function peaks(S, r, n, h, { c = 0x8a8078, mat = 'rock', y = -10, seed = 4, arc = [-PI, PI], cx = 0, cz = 0 } = {}) {
   if (S.dry) return; const R = rng(seed);
+  if (!S.barren && mat === 'rock') { const full = arc[1] - arc[0] > 6.2; range(S, { r0: r * 0.7, r1: r * 1.7, h: h * 1.1, y, cx, cz, seed, scale: h * 12, kind: 'hills', arc: full ? null : [arc[0] - 0.3, arc[1] + 0.3], layers: [{ n: 'aerial', c }, { n: 'scree', c }, 'scree', 'scree', { n: 'rock', c: new THREE.Color(c).multiplyScalar(1.8) }], canopy: 0.4, canopyC: 0x30382c }); return; }
   for (let i = 0; i < n; i++) { const a = R.range(...arc), d = r * R.range(0.9, 1.3), s = h * R.range(0.5, 1.2); S.k.geo(mat, c, rockGeo(1 + i % 4, 3), cx + Math.sin(a) * d, y, cz + Math.cos(a) * d, { sx: s * 1.6, sy: s * 1.3, sz: s * 1.4, ry: R() * 6, uvk: s * 0.6 }); }
 }
 

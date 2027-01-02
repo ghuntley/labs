@@ -1,0 +1,21 @@
+# Exteriors: fixed comparison shots. See shoot.mjs.
+01-stage      madness/stage         open
+02-campus     madness/campus        go:0:2
+03-grounds    repent/grounds        go:0:2
+04-forest     spring/forest         open
+05-forest-b   spring/forest         find:0:1.5 cam=6,2.2,9/-6,5,-14/55
+06-moat       dashi/moat            open
+07-moat-b     dashi/moat            talk:0:1 cam=4,1.8,5/-30,14,-58/40
+08-loess      evans/loess           go:0:1.5
+09-loess-w    evans/loess           open
+10-felled     evans/felled          go:0:1 cam=8,11,-12/-4,7,-36/55
+11-wheat      bugs/field            go:0:1.5
+12-canal      guzheng/canal         zither:0:1.5
+13-city       shooter/city          open
+14-church     flicker/church        open cam=8,2,22/0,14,-20/62
+15-miyun      flicker/miyun         go:0:3
+16-compound   frontiers/outside     open
+17-deck       second/deck           open
+18-canal-w    guzheng/canal         open
+19-village    repent/village        open
+20-caves      evans/loess           open cam=0,2,15/-18,3,15/60

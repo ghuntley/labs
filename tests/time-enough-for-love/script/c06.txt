@@ -1,0 +1,78 @@
+# 6 | Sky Merchant | Blessed, Valhalla and Landfall · centuries ago
+@about Fly a three-cornered trade route as Captain Aaron Sheffield, and stumble on the one adventure you never tried.
+@narr laz
+@kind tale
+
+## The long way round pays | set=bridge mood=works music=space me=laz body=lazCaptain stay=1
+@alias Captain Sheffield
+N story: In those days, Minerva, I was a sky merchant. Just me and a scout ship I named the Libby, after an old friend.
+N wry: Haul goods back and forth between two worlds and you'll starve. Make it a triangle, and you can get rich.
+= Triangular trade | Landfall's luxuries sold on Blessed, Blessed's goods sold on Valhalla, and Valhalla's machines sold on Landfall. Money from one planet is wastepaper on the next, so a trader carries cargo.
+>play fly course=lane space=1 len=1100 goal="Run the Libby through the debris to the jump point"
+@0.1 N calm: Easy does it. Cargo bruised is cargo halved.
+@0.5 ^libby warm: Check your figures twice, Lazarus. Space doesn't forgive sloppy arithmetic.
+@0.8 N warm: That's what Andy always used to say.
+<
+= Andy Libby | Andrew Jackson "Slipstick" Libby, a shy farm boy from the Ozarks who could compute orbits in his head. With Lazarus he devised the drive that opened the stars.
+
+## Hard bargaining on Blessed | set=bazaar mood=dusk music=intrigue me=laz body=lazCaptain
+@alias Captain Sheffield
+@cast merchant b
+merchant sly: Captain Sheffield! For you, my friend, a very special price.
+>parley with=merchant temper=trader need=2 goal="Sell your cargo for what it is worth"
+! merchant joy: A pleasure doing business, Captain. Truly a pleasure.
+? merchant sly: Times are hard. I can offer half what you paid.
++ bluff | calm: Shame. The fellow across the square offered double. | merchant tense: Across the square? Let us not be hasty.
+- deal | warm: Half sounds fair to me.
+- plain | weary: I really need the money.
+? merchant curious: And where are you bound next, Captain?
++ dodge | wry: Wherever the wind and the prices take me. | merchant wry: A careful man. I respect that.
+- plain | warm: Valhalla, with a hold full of your best goods.
+- quip | joke: Into your debt, at this rate.
+? merchant sly: Shall we say cost, plus a modest ten percent?
++ deal | sly: Cost plus forty, and I'll put in a good word for you on three worlds. | merchant joke: {laugh} You rob me, Captain. Agreed!
+- mum | (Nod eagerly.)
+- yarn | warm: Let me tell you about my childhood.
+<
+
+## Cold harbor | set=torheim mood=snow music=frontier me=laz body=lazWinter
+@alias Captain Sheffield
+@cast trader b
+N wry: Valhalla. A fine, honest world, provided you like your weather frozen.
+trader warm: Welcome to Torheim, Captain! Come in before your beard snaps off.
+>explore goal="Trade in Torheim before the storm closes in"
+*Sell your cargo at the exchange | s1 | who=trader
+trader joy: Goods from Blessed? We'll take the lot.
+= Valhalla | A chilly, free and technically advanced world. Its port is Torheim, and its workshops build instruments other colonies cannot.
+*Look over the instrument maker's bench | s2
+>> rite kind=beat skin=work n=4 goal="Test the instruments before you buy"
+N proud: Good tools. These will fetch a fine price on Landfall.
+*Warm up by the stove | s3 | opt
+N wry: I've been cold on a hundred planets. Valhalla takes it personally.
+*Head back to the Libby | end | last
+trader urgent: Storm's coming, Captain. Best lift now!
+<
+
+## Open doors on Landfall | set=landfall mood=summer music=frontier me=laz body=lazCaptain
+@alias Captain Sheffield
+@cast cook b
+N warm: Landfall had no landing fee and no questions. You could sink or swim as you pleased.
+cook cross: You the captain with the spare galley gear? My lunchroom's drowning in customers.
+>play rite kind=beat skin=cook n=5 goal="Help the cook through the lunch rush"
+@0.1 cook urgent: Order up! Keep those plates moving!
+@0.6 N joke: Keep the menu short and the griddle hot. That's the whole restaurant business.
+<
+cook warm: You've done this before.
+laz sly: Once or twice. On five planets.
+= New Canaveral | A boomtown on Landfall, which asked no newcomer to sign a register. Lazarus claims to have run restaurants on five worlds, and to know nothing about the business.
+
+## The unrealized potential | set=garden mood=dawn music=wonder me=laz v=holo
+@cast minerva b
+laz calm: Privacy's as needful as company, Minerva. But I'm glad of yours this morning.
+minerva curious: You once called a time machine mythical. Why?
+laz wry: Because there ain't one.
+minerva sly: Every jump through n-space slips outside ordinary time. One need only choose when to come back.
+laz shock: {gasp} Say that again.
+minerva calm: I left it off your list. You asked for something new, and the past is old.
+laz joy: {laugh} Minerva, pack my bags. Ira just won his bet!
+= Choosing when | Outside the frame of light speed, a ship can re-enter time as many years off as the light-years it crosses. Pilots treat that as error. Minerva saw a door.

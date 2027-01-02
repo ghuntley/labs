@@ -1,0 +1,39 @@
+# 10 | The Drive | How a student with a broom invented the impossible.
+
+== lab | A laboratory, after a party
+set lab
+music improb
+play student=scientist start
+talk
+! guide Infinite Improbability Drive
+0-2 guide:explain/bright and informative | The Infinite Improbability Drive crosses vast distances in a nothingth of a second, without all that tiresome messing about in hyperspace. This is how it was found.
+3 guide:explain | Modest amounts of improbability were nothing new. Connect a Bambleweeny sub-meson brain to a vector plotter steeped in something turbulent. // A freshly brewed cup of tea, for instance.
+4 narr:wry | Such gadgets livened up parties. Respectable physicists disapproved, chiefly because they were never invited.
+5 prof:pompous/grumpy, dismissive | An infinite improbability generator? Virtually impossible. Sweep up, boy.
+end
+explore Tidy the lab after the party
+need brain | The Sub-Meson Brain
+6 student:think/musing | Virtually impossible. Hmm.
+done
+need kettle | Put the kettle on
+! sfx kettle
+7 student:think | If it's virtually impossible, then logically it's finitely improbable.
+done
+then bench | Work it out
+7 student:excited/dawning, giddy | All I need is the precise odds against it. Plug those into an ordinary generator, brew it a piping hot cuppa, // and flick the switch!
+done
+end
+game fold wire | Wire up the generator
+pages 3-8
+cfg {"levels":2,"theme":"circuit","from":"Tea","to":"Drive"}
+tip Turn the tiles to connect the cup of tea to the generator.
+cue 0.0 7 student:focus | Logic circuits to the vector plotter. Tea at full strength.
+cue 0.5 8 student:nervous/holding his breath | And now, the switch.
+end
+talk
+! on gold
+! sfx chime
+! fx flash
+8 student:awe/astonished delight | It worked! The golden Infinite Improbability generator, out of thin air!
+9 narr:proud/then abruptly deadpan | The Institute handed him its top medal for cleverness. [deadpan] A furious crowd of eminent physicists then ran him out of town, having discovered the one thing they truly despised was a know-it-all.
+end

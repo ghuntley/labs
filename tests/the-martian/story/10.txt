@@ -1,0 +1,137 @@
+# 19 | Taiyang Shen | Near Earth | Hermes & Earth
+= Five-minute calls home, a launch from the Gobi, and a docking that cannot fail.
+
+## talk calls | Calls home | set=hermes look=float pov=lewis cast=robert
+> Hermes has stopped spinning for the rendezvous. Each crew member gets a few live minutes with family.
+L 243 robert | I understand why you're doing this. Selfishly, I still miss my wife.
+L 244 robert | Oh, I found something for the collection. A sealed 1976 eight-track of ABBA's greatest hits.
+? 244 Melissa Lewis, react.
++ An original 1976 pressing? Incredible find! | robert | I knew you'd love it.
+- We're discussing disco now? | robert | When do we not?
+L 245 helena | The children are well. Eliza has a crush and Victor made goalkeeper.
+L 246 vogel | And my mother?
+L 246 helena | About the same. She'll be here when you return. Will you be safe, Alex?
+L 246 vogel | As safe as we can be. I promise to be careful.
+N 244 Long haul | Fourteen and a half hours to Beijing for Teddy and Venkat, dreading customs.
+
+## talk jiuquan | Jiuquan | set=china look=control pov=teddy cast=guo,su,venkat,mitch
+> An observation gallery above a control room much like Houston's.
+L 245 su | You are official guests, so there is no need to wait at customs. I can take you straight to your hotel.
+L 245 venkat | I think I love you.
+L 247 guo | An American probe on a Chinese booster. A first, I believe. My staff remark on Mr. Henderson's dedication.
+? 247 Su Bin waits to translate.
++ He's a pain in the neck. | guo | You may say that. I may not.
+~ He's very committed. | guo | Indeed.
+L 248 mitch | The interface fits perfectly. My only worry is last night's dinner. I think it had an eyeball.
+L 248 venkat | The local engineers cooked that specially for you. There may have been an eyeball.
+N 247 Why Beck | He explains to his sister that he's doctor, biologist and EVA specialist, on standby to grab the probe by hand.
+N 248 Present tense | Amy asks what Watney did. Beck corrects her grammar.
+
+## talk families | Harder calls | set=hermes look=float pov=martinez cast=marissa
+> Not every call goes smoothly.
+L 249 marissa | You volunteered for 533 more days. He'll be in kindergarten. He won't remember you.
+? 249 Answer Marissa.
++ I know. I'm sorry. We'll get through this. | marissa | We'll get through it.
+- It's my duty, end of discussion. | marissa | I've known you since we were fifteen. Don't.
+L 251 dad | Why would you do this to your mother?
+L 251 johanssen | He's my crewmate, Dad. I can't leave him to die.
+L 251 dad | I wish we'd raised you more selfish. I sell napkins. How is my daughter in space?
+L 252 johanssen | Tell Mom I'll be fine. Whatever happens.
+N 252-253 Chosen to survive | Pressed, she admits the crew has a private last-resort plan should supplies fail: only she, the youngest and lightest, would come home. The details horrify her father.
+N 250 No guidance aboard | Built in thirty days, the probe is a shell of supplies with thrusters, flown remotely by Martinez.
+N 251 Carrying in the groceries | Worst case, Beck hauls the cargo across in four trips.
+
+## fly taiyang | Launch from the Gobi | set=pad look=cold pov=venkat mode=ascend
+> American and Chinese engineers side by side. Only this booster can match Hermes's speed past Earth.
+E 253 A flawless ascent. The control room cheers in two languages.
+N 254 Zhu Tao's loss | Four years of his life now sit in a warehouse. "A net loss for knowledge." "A net gain for Mark Watney."
+
+## fly dock | Come to Papa | set=space look=earth pov=martinez mode=dock
+> 61 metres, 2.3 m/s. Null the drift, slow to under 1 m/s and guide the boom into the funnel.
+E 256 Clamps ring through the hull. Docking complete, seal tight. Beck stands down.
+N 254 On standby | Beck in Airlock 3 with the outer door open, tethered, thruster pack on his back.
+N 255 Vogel in reserve | Suited in Airlock 2 in case Beck needs rescuing.
+N 256 Houst— Jiuquan | Lewis catches herself mid-call. Martinez spends the walk to the cargo hold needling Johanssen with tasteless jokes about the contingency plan.
+
+# 20 | Space Pirate | Sol 376–390 | Mars
+= Months of steady work finish the rover. Watney builds a bedroom out of his own house and contemplates interplanetary law.
+
+## build balloon | The trailer balloon | set=base look=day sol=376 pov=watney at=rover1 st=+balloon
+> All 760 holes drilled and 759 webs chiselled. Finish the mobile life-support bay.
+B 257 File the edges | Deburr the opening | No sharp composite near pressure fabric.
+B 257 Pop-tent canvas, floor removed | Cover the hole | Sealed from inside, it swells into a roomy dome.
+B 258 Spare valve patches | Pass tubing through | Ten-centimetre squares with a valve in the middle, spares sent for a scrubbed-mission scenario.
+B 258 Shelf for the AREC | Mount the external freezer | Outside in the cold, just below the panel racks.
+B 258 Slow the pace | Set a work rhythm | One four-hour EVA a day and rest when your back complains.
+D Bolt the regulator to the roof | It has to live inside the pressure hull.
+
+## build reservoir | Heat reservoir | set=hab look=day sol=380 pov=watney at=lab
+> Submerge the RTG so none of its heat escapes.
+B 258 Large rigid sample box | The tank | Or, to civilians, a plastic box.
+B 258 Perforated coil of tubing | The bubbler | Dozens of tiny holes in a glued spiral, end capped. Small bubbles take up more heat.
+B 259 Vacuum-bag the RTG in Airlock 2 | Exclude air | Trapped air would insulate or burst the bag. A depressurized airlock makes a perfect seal.
+B 259 Twenty litres of water | Fill and test | A degree a minute. Regulator air churns through and mixes it evenly.
+D Boil it off | You need a reservoir, not a kettle.
+N 259 Thinking about law | Idle weeks turn the mind to treaties.
+
+## talk pirate | International waters | set=hab look=night sol=381 pov=watney at=bunk
+> A legal thought experiment.
+L 260 watney | No nation may claim anything off Earth. Outside any territory, maritime law applies. So Mars is international waters.
+? 260 You board the Ares 4 MAV without explicit permission. What does that make you?
++ A pirate. A space pirate! | watney | Arr.
+- A lawful tenant. | watney | Where's the fun in that?
+~ A tourist. | watney | A tourist who commandeers spacecraft. That's a pirate.
+N 260 Your flag | Inside the Hab, American law. One step outside, the high seas.
+
+## scan route | Plot the crossing | set=hab look=day sol=383 pov=watney at=console img=route line=1
+> 3,200 km on a coarse satellite map, with ten kilometres of relief. Mark the waypoints.
+F 260 0.18,0.142 | Acidalia Planitia | 650 km of flat, easy going.
+F 261 0.336,0.323 | Mawrth Vallis | An ancient river valley aimed almost straight at your goal. A gift.
+F 261 0.62,0.56 | Arabia Terra | Cratered, brutal uplands.
+F 260 0.885,0.85 | Schiaparelli | Low again, which means a descent into the basin.
+E 261 1,350 gentle kilometres, then 1,850 hard ones.
+
+## calc bedroom | Room to stand | set=hab look=day sol=387 pov=watney at=wall
+> The pop-tent is 1.2 m tall. You want 2 m and double the floor. Spare canvas is nearly gone.
+V h | Wall height | 1.2..3/0.1=1.2 | m |
+V floors | Hexagonal floors | 1..3/1=1 | | Only two exist.
+V src | Canvas source | pick spare=Remaining spare:4; hab=Cut from the Hab:40; suit=EVA suits:2 | |
+O need | Canvas required | round((floors*10+h*5)*(floors>1?1:0.6)) | m²
+G 262 h>=2 && h<=2.2 | Tall enough to stand, no waste
+G 262 floors==2 | Two hex floors to keep it flat
+G 263 src>=need | Enough canvas
+S h=2 floors=2 src=40
+E 263 Thirty square metres, taken from low on the Hab wall. Paper model checked three times.
+N 261 Ninety-two sols in a closet | Twenty-two was miserable. You need somewhere to stand without a suit.
+N 262 Why floors matter | Pressurized fabric wants to be a sphere. Segmented flooring holds it flat.
+N 263-264 Five saved meals | Departure, Halfway, Arrival, Survived Something Awful, and Last Meal. Possibly a poor name.
+
+## field cutHab | Surgery on the Hab | set=hab look=cold sol=388 pov=watney start=reclaimer o2=300 st=+depress
+> Begin with a potato and Martian coffee: hot water with a caffeine tablet.
+T 264 work reclaimer | Drain the reclaimer and seal the tanks | Not losing another 300 litres.
+T 264 haul med>lock3*1 | Stash pressure-sensitive items in Airlock 3 | Pens, vitamins, medical supplies.
+T 264 work console | Shut the Hab down system by system | Main computer last. Controlled depress is a designed case.
+T 265 cut wall | Cut one strip for walls and one for the ceiling | No right angles. Pressure vessels dislike corners.
+T 265 fix wall | Pull the remaining canvas down and reseal | Pitching a tent from inside while wearing armour.
+T 265 find center*3 | Hunt leaks with fine dust | One-twentieth atmosphere. Talc-fine grit streams to every pinhole.
+X -depress,+lopsided
+E 265 Holds for an hour. Lopsided but sealed. Every creak keeps you awake.
+N 266 Strong medicine | A sleeping pill costs you half the morning.
+
+## build bed2 | Assemble the bedroom | set=hab look=day sol=389 pov=watney at=center
+> Build it indoors, out of the suit.
+B 266 Keep the airlock collar | Salvage from the remaining tent | Scrap the rest of its canvas. Fewer seams overall.
+B 266 Join the two floors | Seal the hexes together | Then the walls and roof.
+B 266 Helmetless EVA suit inside | Pressurize to 1.2 atm | The suit objects that its helmet is missing. You mute the alarm and wait an hour.
+B 267 Attach to the rover airlock | Deploy outside | Fills in three seconds and holds. First try.
+D Sew in every scrap of old tent | Seams are the weak points.
+X +bedroom
+N 267 Catch | You can't leave it deployed and walk away. The first overnight test will have you inside it.
+N 267 Hundreds of EVAs | A normal Mars astronaut does about forty. You've lost count.
+
+## talk ready | Manifest | set=hab look=dawn sol=390 pov=watney at=console
+> Everything is ready. You don't feel ready.
+L 268 watney | 1,692 potatoes. Vitamins. 620 litres of water. 36 kWh. 29 panels. 1,400 watts of heat and a lifetime supply of disco.
+? 268 What would an Apollo astronaut do?
++ Drink three whiskey sours, drive a Corvette to the pad and fly to the Moon in something smaller than this rover. | watney | Those guys were cool.
+- Wait for a committee. | watney | Wrong era.

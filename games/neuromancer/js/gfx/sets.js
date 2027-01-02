@@ -1,15 +1,9 @@
-import { Kit } from './kit.js';
-import { layout } from '../../core/layouts.js';
+// Builds the set for a scene from its baked world.
 import { loadModels } from './models.js';
-import { SETS1 } from './sets1.js';
-import { SETS2 } from './sets2.js';
-import { SETS3 } from './sets3.js';
-import { SETS4 } from './sets4.js';
+import { hasWorld } from './world/world.js';
+import { buildWorldSet } from './world/set.js';
 
-export const SETS = { ...SETS1, ...SETS2, ...SETS3, ...SETS4 };
-export async function buildSet(id, variant, q) {
+export async function buildSet(id, variant, R) {
   await loadModels();
-  const k = new Kit(id, variant || '', layout(id), q);
-  (SETS[id] || SETS.chat)(k);
-  return k.finish();
+  return buildWorldSet(R, id, hasWorld(id, variant) ? variant : '');
 }

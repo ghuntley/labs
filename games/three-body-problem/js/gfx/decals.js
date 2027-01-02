@@ -2,6 +2,8 @@
 import * as THREE from './three.js';
 import { rng, hash } from '../util.js';
 import { TEX, patch } from './mats.js';
+import { loadBitmap, texOpts } from './assets.js';
+import { ART } from './interiors_index.js';
 
 const cv = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 const cache = new Map();
@@ -135,19 +137,80 @@ const PAINT = {
   exit: [256, 96, (x, R, W, H) => { x.fillStyle = '#0a8a40'; x.fillRect(0, 0, W, H); x.fillStyle = '#fff'; x.font = `bold 56px ${SANS}`; x.textAlign = 'center'; x.fillText('EXIT', W / 2, 68); }],
 };
 
+function material(t, o) {
+  let m;
+  if (o.glow) { m = new THREE.MeshBasicMaterial({ map: t, transparent: !!o.alpha, depthWrite: !o.alpha, blending: o.add ? THREE.AdditiveBlending : THREE.NormalBlending, vertexColors: !!o.vc }); m.color.setScalar(o.glow); }
+  else {
+    m = new THREE.MeshStandardMaterial({ map: t, roughness: o.rough ?? 0.8, transparent: !!o.alpha, depthWrite: !o.alpha, alphaTest: o.cut ? 0.5 : 0, vertexColors: !!o.vc, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
+    const frag = [['#include <roughnessmap_fragment>', `vec3 dw = texture2D(tWear, (vW.xy + vW.z * 0.7) * 1.3).rgb; float roughnessFactor = clamp(roughness + (dw.r - 0.5) * 0.3, 0.1, 1.0); diffuseColor.rgb *= 0.94 + dw.b * 0.12;`]];
+    // paint, weave and paper have a little relief of their own, read from the picture
+    if (o.bump) frag.push(['#include <normal_fragment_maps>', `{
+      vec2 dx = dFdx(vMapUv), dy = dFdy(vMapUv); vec3 lw = vec3(0.3, 0.6, 0.1);
+      float h0 = dot(texture2D(map, vMapUv).rgb, lw), hx = dot(texture2D(map, vMapUv + dx).rgb, lw) - h0, hy = dot(texture2D(map, vMapUv + dy).rgb, lw) - h0;
+      vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), r1 = cross(sy, normal), r2 = cross(normal, sx); float det = dot(sx, r1);
+      vec3 g = sign(det) * (hx * r1 + hy * r2) * uBump * length(sx) * 0.5;
+      normal = normalize(abs(det) * normal - g); }`]);
+    patch(m, 'decal', { frag, fpars: 'uniform sampler2D tWear;\n' + (o.bump ? 'uniform float uBump;\n' : ''), ...(o.bump ? { key: 'bump', u: { uBump: { value: o.bump } } } : {}) });
+  }
+  m.userData.shared = true; m.userData.noShadow = true; return m;
+}
 function make(key, w, h, draw, o) {
   if (cache.has(key)) return cache.get(key);
   const c = cv(w, h), x = c.getContext('2d'); draw(x, rng(hash(key)), w, h);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
-  let m;
-  if (o.glow) { m = new THREE.MeshBasicMaterial({ map: t, transparent: !!o.alpha, depthWrite: !o.alpha, blending: o.add ? THREE.AdditiveBlending : THREE.NormalBlending }); m.color.setScalar(o.glow); }
-  else { m = new THREE.MeshStandardMaterial({ map: t, roughness: o.rough ?? 0.8, transparent: !!o.alpha, depthWrite: !o.alpha, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }); patch(m, 'decal', { frag: [['#include <roughnessmap_fragment>', `vec3 dw = texture2D(tWear, (vW.xy + vW.z * 0.7) * 1.3).rgb; float roughnessFactor = clamp(roughness + (dw.r - 0.5) * 0.3, 0.1, 1.0); diffuseColor.rgb *= 0.94 + dw.b * 0.12;`]], fpars: 'uniform sampler2D tWear;\n' }); }
-  m.userData.shared = true; m.userData.noShadow = true; m.userData.aspect = w / h;
+  const m = material(t, o); m.userData.aspect = w / h;
   cache.set(key, m); return m;
 }
 const STYLE = { world: { glow: 1.6 }, canal: { glow: 1.5 }, screen: { glow: 1.4 }, term: { glow: 1.5 }, scope: { glow: 1.6 }, waveg: { glow: 1.6 }, waver: { glow: 1.8 }, orbitmap: { glow: 1.8 }, neg: { glow: 1.2 }, stained: { glow: 1.6 }, rose: { glow: 1.6 }, lattice: { glow: 1.1 }, holo: { glow: 1.8, alpha: 1, add: 1 }, dazibao: { alpha: 1 }, helipad: { alpha: 1 }, tally: { alpha: 1 }, stain: { alpha: 1 }, grime: { alpha: 1 }, shade: { alpha: 1 }, edge: { alpha: 1 }, exit: { glow: 1.8 }, rug: { rough: 1 } };
-export const aspect = k => (PAINT[k] ? PAINT[k][0] / PAINT[k][1] : 3);
-export function decalMat(k, v = 0) { const [w, h, d] = PAINT[k]; return make(k + v, w, h, d, STYLE[k] || {}); }
+
+// ---------------------------------------------------------------- pictures drawn ahead of time (assets/interiors)
+const PAINTED = { ...STYLE, world: { glow: 1.5 }, canal: { glow: 1.25 }, screen: { glow: 1.5 }, orbitmap: { glow: 1.7 }, stained: { glow: 2.2 }, rose: { glow: 2.2 }, tiles: { glow: 1.4, vc: 1 }, papers: { vc: 1, rough: 0.9, bump: 0.6 }, spines: { rough: 0.7, bump: 2 }, books: { rough: 0.8, bump: 3 }, files: { rough: 0.8, bump: 3 }, bar: { rough: 0.6, bump: 2 }, galley: { rough: 0.6, bump: 2 }, hood: { rough: 0.5, bump: 1.5 },
+  clock: { cut: 1, rough: 0.4 }, fu: { cut: 1 }, prints: { vc: 1, rough: 0.5 }, quilted: { vc: 1, rough: 1, bump: 6 }, news: { vc: 1, rough: 0.95, bump: 1 }, weave: { vc: 1, rough: 1, bump: 4 }, rug: { vc: 1, rough: 1, bump: 3 }, gauges: { rough: 0.5 }, pennant: { cut: 1, rough: 0.95 }, white: { rough: 0.35 }, photo: { rough: 0.4 }, mended: { rough: 0.55, bump: 2 }, art: { rough: 0.6, bump: 2 }, land: { rough: 0.6, bump: 1.5 }, grand: { rough: 0.7, bump: 1 }, mural: { rough: 0.9, bump: 1.5 }, frieze: { rough: 0.9, bump: 4 }, sign: { rough: 0.5 }, banner: { rough: 1 }, vbanner: { rough: 1 }, oldbanner: { rough: 1 }, chalk: { rough: 0.95 }, chalkb: { rough: 0.95 }, cafemenu: { rough: 0.95 } };
+const COUNT = {};
+for (const n in ART) { const k = n.replace(/\d+$/, ''); if (!n.startsWith('v_')) COUNT[k] = (COUNT[k] || 0) + 1; }
+// Which file stands for a kind and variant. Kinds shared with other sets keep their old meaning.
+const ALIAS = { banner2: 'vbanner', chalk2: 'chalkb' };
+function fileOf(k, v) {
+  k = ALIAS[k] || k;
+  const n = COUNT[k]; if (!n) return null;
+  let i = Math.abs(v | 0) % n;
+  if (k === 'faction') i = (Math.max(1, v) - 1) % n;
+  else if (k === 'art') i = v === 3 ? 3 : Math.abs(v | 0) % 3;
+  else if (k === 'land') i = v === 7 ? 1 : v === 5 ? 0 : Math.abs(v | 0) % n;
+  else if (['world', 'screen', 'rug'].includes(k)) i = Math.min(Math.abs(v | 0), n - 1);
+  return k + i;
+}
+const pending = new Set(), images = new Map();
+// Loads one picture, upright for the usual texture coordinates.
+export function artImage(n, max = 2048) {
+  if (!images.has(n)) {
+    const cap = texOpts.max <= 256 ? 256 : texOpts.max <= 512 ? 768 : max;
+    const job = loadBitmap(`interiors/${n}.webp`, cap).then(async b => {
+      let t;
+      try { const f = await createImageBitmap(b, { imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); if (f !== b && f.width) { t = new THREE.Texture(f); t.flipY = false; } } catch { /* fall through */ }
+      if (!t) { const c = cv(b.width, b.height); c.getContext('2d').drawImage(b, 0, 0); t = new THREE.CanvasTexture(c); }
+      t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = texOpts.aniso; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.needsUpdate = true;
+      return t;
+    });
+    images.set(n, job);
+    const done = job.catch(e => { images.delete(n); console.warn('picture', n, e?.message); }).finally(() => pending.delete(done));
+    pending.add(done);
+  }
+  return images.get(n);
+}
+// Resolves once every picture asked for so far has arrived.
+export const loadDecals = () => Promise.all([...pending]);
+const blankTex = (() => { const t = new THREE.DataTexture(new Uint8Array([90, 90, 90, 255]), 1, 1); t.needsUpdate = true; return t; })();
+
+export const aspect = (k, v = 0) => { if (PAINT[k]) return PAINT[k][0] / PAINT[k][1]; const f = fileOf(k, v); return f ? ART[f][0] / ART[f][1] : 3; };
+export function decalMat(k, v = 0) {
+  const f = fileOf(k, v);
+  if (!f) { const [w, h, d] = PAINT[k]; return make(k + v, w, h, d, STYLE[k] || {}); }
+  if (cache.has('@' + f)) return cache.get('@' + f);
+  const m = material(blankTex, { vc: 1, ...(PAINTED[ALIAS[k] || k] || {}) }); m.userData.aspect = aspect(k, v);
+  artImage(f).then(t => { m.map = t; }, () => {});
+  cache.set('@' + f, m); return m;
+}
 // A small plate with lettering, for doors and walls.
 export function plateMat(text, { bg = '#1c2024', fg = '#e8e4d8', glow = 0, wide = 3 } = {}) {
   return make(`plate|${text}|${bg}|${fg}|${glow}|${wide}`, 128 * wide, 128, (x, R, W, H) => {

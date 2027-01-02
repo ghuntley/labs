@@ -1,0 +1,70 @@
+# 2 | A Thousand and One Days | The Howard Clinic · 4272
+@about They want your wisdom on the record. Give them anything but a straight answer, and strike a bargain in reverse.
+@narr justin
+@kind frame
+
+## The wrong window | set=clinic mood=clinic music=intrigue me=laz body=lazOld
+@cast laz seat1 seated
+@cast ira seat2 seated
+ira calm: Your wisdom, Lazarus. Fifty professions. Two thousand years of seeing the world.
+laz gruff: You've knocked on the wrong door, son.
+>parley with=ira temper=patient need=3 resist=1 goal="Keep your wisdom out of the Archives"
+! ira joy: Splendid. I shall have that recorded for all time.
+? ira curious: Surely a man of your years has learned how the world ought to be run?
++ quip | wry: Years don't make you wise. They just give you more mistakes to brag about. | ira warm: Even that is worth keeping.
+- plain | grave: Well, the first rule of government is simple.
+- deal | sly: What's it worth to you?
+? ira curious: Your memoirs skip your earliest years. Who taught you to think this way?
++ yarn | warm: My grandfather. Gramp. He said always cut the cards, and grin when you lose. | ira curious: Meaning one should never neglect a chance to improve the odds? | laz joke: Gramp would've told you to talk plainer.
+- plain | calm: Let me give you a full account, starting in 1912.
+- dodge | cross: Nobody taught me. I hatched.
+? ira sly: Is it true your memoirs leave a great deal out?
++ dodge | sly: If I told you, they wouldn't leave it out anymore. | ira joy: {laugh} Fair enough.
+- plain | warm: Oh, plenty. Fetch a pencil.
+- bluff | proud: Every word is gospel.
+? ira grave: Then tell me plainly. What is the secret of a long life?
++ mum | (Sip your coffee and let the silence do the work.) | ira wry: I see. The secret is that there is no secret.
+- plain | grave: The secret, son, is to keep breathing.
+- yarn | proud: Clean living and early nights.
+<
+= Gramp | Ira Johnson, a Missouri country doctor and Lazarus's grandfather. His advice outlived him by two thousand years: cut the cards, and take a loss with a smile.
+laz gruff: Fine. If I think of something worth keeping, I'll say the word "Notebook." Have your machine write it down.
+@do sfx print
+laz cross: What's it chattering about already?
+ira sly: I asked it to go back over our talk and pick out anything that sounded wise.
+>play rite kind=weave skin=edit n=2 goal="Strike out the nonsense before it reaches the Archives"
+@0.1 laz cross: That one's just a wisecrack. Out it goes.
+@0.5 laz angry: A question mark? On that one? The nerve of this contraption.
+<
+
+## Scheherazade in reverse | set=clinic mood=clinic music=frame me=laz body=lazOld
+@cast laz seat1 seated
+@cast ira seat2 seated
+laz sly: Here's my offer. A Scheherazade deal, backwards.
+ira curious: Backwards?
+laz sly: You come every day and listen. You, not some deputy. I bet you'll get bored long before a thousand and one days are up.
+ira joy: I accept.
+= The reverse Scheherazade | In the old tale a storyteller keeps talking for 1,001 nights to stay alive. Lazarus turns it around: Ira must keep showing up to listen for 1,001 days.
+laz story: Reminds me of a swindler I knew. Sandy Macdougal. Claimed he'd fought the Romans.
+ira wry: My computer has a truth analyzer, you know.
+laz proud: Then warn it. The wilder the story, the likelier it happened.
+= Sandy Macdougal | A con man Lazarus says he met in Vancouver. His whole method was to find a greedy mark. His downfall was being greedier still.
+N wry: The Senior fell asleep halfway through redrafting his will. The Chairman counted that as a victory.
+
+## Off the record | set=ward mood=clinic music=intrigue me=laz body=lazOld
+@cast ishtar b
+@cast galahad c
+N story: Meanwhile the clinic's two best technicians had been assigned to the most difficult patient in the galaxy.
+ishtar cross: Galahad, he has unplugged the monitors again.
+galahad joke: Third time today. I think he's keeping score.
+laz gruff: Take those helmets off. If I'm contagious, the whole planet's had it for centuries.
+ishtar warm: Very well. But you stay where we can see you.
+~laz sly: We'll see about that.
+>play sneak tasks=1 n=3 goal="Unplug the recorders before the technicians notice"
+@0.05 galahad curious: Did you hear something?
+@0.4 ~laz sly: One less ear in the wall.
+@0.7 ishtar cross: Lazarus? Where has he got to now?
+<
+ishtar wry: You do realize we can hear you through the backup system.
+laz joke: {laugh} Then I hope it enjoyed the whistling.
+= Ishtar and Galahad | The rejuvenation technicians assigned to the Senior. Ishtar runs the case with brisk authority. Galahad keeps everyone laughing, including, against his will, the patient.

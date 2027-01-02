@@ -27,7 +27,7 @@ export function lookFor(mood, L) {
   if (k === 'dusk' && L.sunny) k = 'golden';
   const o = { ...LOOKS[k], ...(L.grade || {}), ...(L.grade?.[k] || {}), key: k };
   if (L.sealed) { o.noSky = true; o.noShadow = true; o.fog = 0x050505; o.dens = 0; o.ibl = 'works'; o.power = 0.2; o.weather = null; o.lightning = false; o.face = o.face ?? 0.5; }
-  if (L.city && k === 'night') { o.ibl = 'city'; o.iblGain = 1.5; o.hemiC = 0x8078a0; o.bounce = 0x503828; o.fog = 0x1a1824; o.stars = 0.3; }
+  if (L.city && k === 'night') { o.ibl = 'city'; o.iblGain = 0.25; o.hemiC = 0x8078a0; o.bounce = 0x503828; o.fog = 0x1a1824; o.stars = 0.3; }
   if (L.grade?.over?.[k]) Object.assign(o, L.grade.over[k]);
   return o;
 }

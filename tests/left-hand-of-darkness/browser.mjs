@@ -117,6 +117,8 @@ try {
     await m.tap('#help'); await m.waitForSelector('#dlg-help[open]');
     await touch('touchStart', [195, 650]); for (let y = 640; y > 250; y -= 20) await touch('touchMove', [195, y]); await touch('touchEnd');
     await wait(m, () => document.querySelector('#dlg-help .scroll').scrollTop > 50);
+    // a tap during a fling only stops the fling
+    await ev(m, () => new Promise(done => { const e = document.querySelector('#dlg-help .scroll'); let y = -1, still = 0; const f = () => { still = e.scrollTop === y ? still + 1 : 0; y = e.scrollTop; if (still > 5) done(); else setTimeout(f, 60); }; f(); }));
     await m.tap('#dlg-help [data-close]');
     await m.tap('#play'); await playing(m, '1.1');
     await wait(m, () => document.getElementById('net').textContent === 'Offline');
@@ -232,9 +234,28 @@ try {
         assert.deepEqual(r.bad, [], `${q} ${id}`); assert.ok(r.mean > 12 && r.mean < 240, `${q} ${id} brightness ${r.mean}`);
         assert.ok(r.dressed > 0 && r.shades > 0, `${q} ${id} dressing`); if (id === '4.4') assert.ok(r.beams > 0); assert.ok(r.lit, `${q} post effects`);
       }
+      // a falling cinder bursts into view, dims with flashes off and clears away
+      const c = await f.evaluate(() => {
+        const A = window.__TRAILER__, v = A.view, R = v.R, g = A.game, gl = R.gl;
+        const read = () => { const px = new Uint8Array(R.w * R.h * 4); R.render(0, v.focus); gl.readPixels(0, 0, R.w, R.h, gl.RGBA, gl.UNSIGNED_BYTE, px); return px; };
+        const at = R.cam.getWorldDirection(new A.THREE.Vector3()).multiplyScalar(9).add(R.cam.position);
+        const burst = flash => {
+          v.opts.flash = flash; R.flashes = []; v.fx.clear(); v.fx.update(0);
+          const before = read();
+          v.handle(g, { type: 'cinder', x: at.x, y: at.y - 2.4, z: at.z }); v.fx.update(0.2);
+          const lit = R.flashes.length, after = read(); let gain = 0;
+          for (let i = 0; i < after.length; i += 4) gain += Math.max(0, after[i] - before[i]);
+          v.fx.update(3);
+          return { lit, gain: gain / (after.length / 4), left: v.fx.temp.filter(t => t.blast).length };
+        };
+        const full = burst(1), calm = burst(0);
+        return { full, calm, bad: R.r.info.programs.filter(p => p.diagnostics && !p.diagnostics.runnable).length };
+      });
+      assert.equal(c.bad, 0, `${q} burst shader`); assert.ok(c.full.gain > 1, `${q} burst shows ${c.full.gain}`);
+      assert.ok(c.calm.gain < c.full.gain && c.calm.lit === 0, `${q} burst dims with flashes off`); assert.equal(c.full.left + c.calm.left, 0, `${q} burst clears`);
       await f.context().close();
     }
-    console.log('render: low, medium and high presets OK');
+    console.log('render: low, medium and high presets and cinder bursts OK');
   }
   assert.deepEqual(errors, []);
 } finally { await browser.close(); }

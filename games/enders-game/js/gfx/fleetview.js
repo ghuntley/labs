@@ -3,7 +3,8 @@ import * as THREE from './three.js';
 import { instance } from './kit.js';
 import { Streaks, Glows } from './streaks.js';
 import { glowMat, cu } from './scenery.js';
-import { makeLight, makeWave, setAlpha } from './spells.js';
+import { makeLight } from './spells.js';
+import { PlanetBurst } from './burst.js';
 import { U, noiseTexture } from './materials.js';
 import { FIELD } from '../fleet.js';
 import { T } from '../tuning.js';
@@ -63,23 +64,29 @@ export class FleetView {
 
   makePlanet(p) {
     const map = this.v.K.homeworld, clouds = this.v.K.earthclouds;
-    this.pu = { tMap: { value: map }, tC: { value: clouds }, tN: { value: noiseTexture() }, uSun: { value: this.R.sunDir }, uTime: U.uTime, uB: { value: 0 } };
+    this.pu = { tMap: { value: map }, tC: { value: clouds }, tN: { value: noiseTexture() }, uSun: { value: this.R.sunDir }, uTime: U.uTime, uB: { value: 0 }, uHit: { value: V(0, 0.3, 0.95).normalize() } };
     const g = this.planet = new THREE.Group(); g.position.set(p.x, 0, p.z); this.root.add(g);
     const m = this.own_(new THREE.SphereGeometry(p.r, 64, 40), new THREE.ShaderMaterial({ uniforms: this.pu,
       vertexShader: 'varying vec2 vUv; varying vec3 vN; varying vec3 vV; varying vec3 vP; void main(){ vUv=uv; vP=position; vec4 w=modelMatrix*vec4(position,1.); vN=normalize(mat3(modelMatrix)*normal); vV=normalize(cameraPosition-w.xyz); gl_Position=projectionMatrix*viewMatrix*w; }',
-      fragmentShader: `uniform sampler2D tMap,tC,tN; uniform vec3 uSun; uniform float uTime,uB; varying vec2 vUv; varying vec3 vN; varying vec3 vV; varying vec3 vP;
+      fragmentShader: `uniform sampler2D tMap,tC,tN; uniform vec3 uSun; uniform float uTime,uB; uniform vec3 uHit; varying vec2 vUv; varying vec3 vN; varying vec3 vV; varying vec3 vP;
         void main(){ vec3 n=normalize(vN); float d=dot(n,uSun); vec3 a=texture2D(tMap,vUv).rgb; float c=texture2D(tC,vUv+vec2(uTime*.004,0.)).r;
           vec3 col=mix(a*1.4,vec3(1.),c*.7); float lit=smoothstep(-.15,.7,d); float f=pow(1.-clamp(dot(n,vV),0.,1.),2.5);
           vec3 o=col*(lit*1.7+.06)+vec3(.3,.8,.6)*f*(.3+lit)*1.3;
-          if(uB>0.){ float k=texture2D(tN,vUv*vec2(4.,2.)).r*.7+texture2D(tN,vUv*vec2(12.,6.)).g*.3; float front=length(normalize(vP)-vec3(0.,.3,.95))*.5+(k-.5)*.5;
-            float e=uB*1.6-front; if(e>.25) discard; o=mix(o,vec3(.7,.9,1.)*6.,smoothstep(-.05,.2,e)); o+=vec3(.6,.8,1.)*(1.-smoothstep(0.,.04,abs(k-.5)))*smoothstep(-.5,0.,e)*4.; }
+          if(uB>0.){ // fractures race out from the point of impact
+            vec3 pd=normalize(vP); vec2 w=vec2(pd.x+pd.y*.7,pd.z-pd.y*.6);
+            float k=texture2D(tN,w*.9).r, k2=texture2D(tN,w*2.3+.3).g; float front=acos(clamp(dot(pd,uHit),-1.,1.))/3.1416+(k-.5)*.3;
+            float e=uB*1.3-front; float wd=.012+.05*clamp(e,0.,1.);
+            float vein=max(1.-smoothstep(0.,wd,abs(k-.5)),(1.-smoothstep(0.,wd*.8,abs(k2-.5)))*.8);
+            float on=smoothstep(0.,.15,e);
+            o*=1.-.6*on;
+            o+=mix(vec3(1.,.35,.06),vec3(1.,.8,.55),smoothstep(.2,.9,e))*vein*on*6.;
+            o+=vec3(1.,.4,.1)*(1.-smoothstep(0.,wd*4.,abs(k-.5)))*on*.8;
+            o+=vec3(.6,.85,1.)*exp(-abs(e)*14.)*.9+vec3(1.,.6,.3)*smoothstep(.7,1.3,e)*1.2; }
           gl_FragColor=vec4(o,1.); }` }));
-    g.add(m); m.rotation.y = 0;
+    g.add(m); m.rotation.y = 0; this.world = m;
     const halo = this.own_(new THREE.SphereGeometry(p.r * 1.1, 48, 24), glowMat('void main(){ float f=abs(dot(normalize(vN),normalize(vV))); gl_FragColor=vec4(uC*pow(f,2.2)*uA,1.); }', cu(0x60c090, 2.2), { side: THREE.BackSide }));
     g.add(halo); this.halo = halo;
-    this.shell = this.own_(new THREE.SphereGeometry(1, 48, 24), glowMat(`void main(){ float f=1.-abs(dot(normalize(vN),normalize(vV))); float n=texture2D(tNoise,vUv*vec2(8.,4.)+uTime*.1).r; float w=texture2D(tNoise,vUv*vec2(3.,2.)-uTime*.05).g; gl_FragColor=vec4(uC*(pow(f,4.)*.8*smoothstep(.3,.7,w+n*.3)+smoothstep(.55,.8,n)*.25)*uA,1.); }`, cu(DOC, 0), { side: THREE.FrontSide }));
-    this.shell.position.copy(g.position); this.shell.visible = false;
-    this.wave = makeWave(DOC); this.wave.position.copy(g.position); this.wave.visible = false; this.root.add(this.wave);
+    this.burst = new PlanetBurst(this.root, p, { map, clouds, sun: this.R.sunDir, q: this.R.q, hit: this.pu.uHit });
   }
 
   colorOf(s) { return s.side ? this.foe : s.q ? s.q.L.color : this.mineC; }
@@ -94,6 +101,7 @@ export class FleetView {
         const s = e.s, p = this.a.set(s.x, s.y, s.z), c = e.how === 'chain' ? DOC : e.how === 'still' ? 0x806040 : s.side ? this.foe : 0xff9040;
         if (e.how === 'still') { fx.glowAt(p, c, 3, 0.8, 1); break; }
         if (this.booms++ > (this.lite ? 5 : 12)) break;
+        if (G.burst !== undefined) { fx.glowAt(p, c, 2, 0.35, 1.8); fx.burst(p, { color: c, n: 6, speed: 8, grav: 0, life: 0.8, size: 0.25, up: 0 }); break; }
         const big = G.mode === 'pilot' ? 1.8 : 1;
         fx.glowAt(p, c, 4 * big, 0.3, 4); fx.burst(p, { color: c, n: 10 * big, speed: 10 * big, grav: 0, life: 0.6, size: 0.25 * big });
         if (G.mode === 'pilot' || e.how === 'chain' || Math.random() < 0.3) fx.wave(p, c, 5 * big, 0.4, 1.5);
@@ -102,7 +110,7 @@ export class FleetView {
       }
       case 'hop': this.beams.flash(e.a, e.b, 0.35, DOC, 6, 0.5); break;
       case 'field': { const p = this.a.set(e.x, 0, e.z); fx.wave(p, DOC, 10 + e.n * 0.3, 0.8, 1.6); fx.glowAt(p, DOC, 10, 0.4, 1.8); this.R.flashLight(p, DOC, 300, 60, 0.8); v.shake(Math.min(0.6, 0.2 + e.n * 0.02)); v.flash(Math.min(0.5, 0.1 + e.n * 0.01), DOC); if (e.n >= 20) v.slow = 0.8; break; }
-      case 'planetburst': v.flash(1, DOC); v.shake(1); v.slow = 1.2; fx.burst(this.a.set(G.planet.x, 0, G.planet.z), { color: DOC, n: 120, speed: 50, grav: 0, life: 2.5, size: 0.8 }); this.R.flashLight(this.a, DOC, 2000, 150, 3); break;
+      case 'planetburst': v.flash(0.35, DOC); v.shake(0.5); this.a.copy(this.pu.uHit.value).multiplyScalar(G.planet.r).add(this.planet.position); fx.burst(this.a, { color: DOC, n: 60, speed: 30, grav: 0, life: 1.2, size: 0.5, up: 0 }); this.R.flashLight(this.a, DOC, 800, 120, 1); break;
       case 'order': fx.wave(this.a.set(e.x, 0, e.z), e.attack ? 0xff6040 : 0x80d0ff, 6, 0.5, 2); (this.pings ||= []).push({ x: e.x, z: e.z, t: 0, c: e.attack ? 0xff6040 : 0x80d0ff }); break;
       case 'ability': for (const q of G.squads) if (q.ships.length && (q.focus > 0 || q.scatter > 0)) fx.wave(this.a.set(q.x, 0, q.z), e.a === 'focus' ? 0xffa040 : q.L.color, 10, 0.6, 1.2); break;
       case 'blast': fx.explode(this.a.set(e.m.x, 0, e.m.z), 1.2, 0xff6030); v.shake(0.4); break;
@@ -177,20 +185,32 @@ export class FleetView {
     for (const tr of G.traps) { fx.decal('t' + tr.id, tr.x, -0.5, tr.z, T.trapR * smooth(tr.t * 4), 1, this.mineC, 0); this.glows.add(tr.x, 0, tr.z, T.trapR, this.mineC, 0.5); }
     for (const c of G.cells || []) { const o = this.obj('c' + c.id, () => makeLight(0xffd070, 1.6, c.id, false)); o.position.set(c.x, 0, c.z); o.userData.spin.rotation.y = t * 2; }
     for (const s of G.shots) {
-      const u = s.t * s.t, x = lerp(s.x0, s.x, u), z = lerp(s.z0, s.z, u), y = Math.sin(s.t * Math.PI) * 6;
-      this.glows.add(x, y, z, 4, DOC, 4); this.beams.add(lerp(s.x0, s.x, Math.max(0, u - 0.25)), y * 0.8, lerp(s.z0, s.z, Math.max(0, u - 0.25)), x, y, z, 0.5, DOC, 5);
+      let tx = s.x, tz = s.z;
+      if (s.planet) { // aim at the near face of the world
+        const h = this.pu.uHit.value.set(s.x0 - s.x, 0, s.z0 - s.z).normalize(); h.y = 0.45; h.normalize();
+        tx += h.x * G.planet.r; tz += h.z * G.planet.r;
+      }
+      const u = s.t * s.t, x = lerp(s.x0, tx, u), z = lerp(s.z0, tz, u), y = Math.sin(s.t * Math.PI) * 6 + (s.planet ? u * this.pu.uHit.value.y * G.planet.r : 0);
+      this.glows.add(x, y, z, 4, DOC, 4); this.beams.add(lerp(s.x0, tx, Math.max(0, u - 0.25)), y * 0.8, lerp(s.z0, tz, Math.max(0, u - 0.25)), x, y, z, 0.5, DOC, 5);
     }
     for (const [key, o] of this.objs) if (!o.userData.live) { o.traverse(c => { if (c.userData.own) c.geometry.dispose(); if (c.userData.ownMat) c.material.dispose(); }); this.root.remove(o); this.objs.delete(key); }
 
     if (this.planet) {
       const b = G.burst;
       if (b !== undefined) {
-        this.pu.uB.value = b / 2.2; this.halo.visible = b < 1;
-        const R = G.planet.r + b * 22; this.shell.visible = this.wave.visible = b < 5;
-        this.shell.scale.setScalar(R); this.shell.material.uniforms.uA.value = Math.max(0, 1.2 - b * 0.3);
-        this.wave.scale.set(R, 6, R); setAlpha(this.wave, Math.max(0, 0.8 - b * 0.2));
-        this.glows.add(G.planet.x, 0, G.planet.z, 26 + b * 10, DOC, Math.max(0, 2.2 - b * 1.1));
-        if (b < 3 && dt > 0) for (let i = 0; i < 4 * fx.k; i++) fx.emit(G.planet.x + rnd(6), rnd(6), G.planet.z + rnd(6), { k: 2, color: i % 2 ? DOC : 0xffa060, i: 1.6, vx: rnd(30), vy: rnd(20), vz: rnd(30), s0: 2, s1: 6, life: 1.5, drag: 1 });
+        const t = b - T.planetCrackS, P = G.planet;
+        this.pu.uB.value = Math.max(0.001, b / T.planetCrackS); this.world.visible = t <= 0;
+        this.halo.visible = b < 0.8; this.halo.material.uniforms.uA.value = 2.2 * Math.max(0, 1 - b / 0.8);
+        this.planet.position.set(P.x + (t < 0 ? rnd(0.15) * this.v.opts.shake : 0), 0, P.z);
+        if (t > 0 && !this.broke) {
+          this.broke = true;
+          if (t < 0.5) {
+            this.v.flash(0.6, DOC); this.v.shake(1); this.v.slow = 1.2; this.a.set(P.x, 0, P.z);
+            fx.burst(this.a, { color: 0xff8030, n: 120, speed: 70, grav: 0, life: 3, size: 0.4, up: 0 }); this.R.flashLight(this.a, 0xffc090, 2000, 150, 3);
+          }
+        }
+        if (t < 0) { const h = this.a.copy(this.pu.uHit.value).multiplyScalar(P.r * 1.05); this.glows.add(P.x + h.x, h.y, P.z + h.z, 4 + b * 5, DOC, 1.2); }
+        this.burst.update(b, this.R.cam.position, this.beams);
       }
     }
     this.beams.update(dt); this.glows.update();

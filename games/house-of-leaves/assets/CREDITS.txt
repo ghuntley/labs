@@ -1,0 +1,74 @@
+House of Leaves: credits and licences
+
+An unofficial fan adaptation of House of Leaves by Mark Z. Danielewski
+(Pantheon Books, 2000). All text in this game is an original retelling.
+This game is not affiliated with or endorsed by the author or publisher.
+
+The world, most props, music and sound were made for this game.
+The following freely licensed assets were adapted for it.
+
+CHARACTERS AND ANIMALS
+Microsoft Rocketbox Avatar Library
+https://github.com/microsoft/Microsoft-Rocketbox
+Copyright (c) 2020 Microsoft. MIT License, see MIT-rocketbox.txt.
+
+ANIMATION
+Universal Animation Library and Universal Animation Library 2 by Quaternius
+https://quaternius.com, CC0 1.0 Universal.
+Microsoft Rocketbox motion capture, MIT License.
+The data used in this project was obtained from mocap.cs.cmu.edu. The
+database was created with funding from NSF EIA-0196217.
+
+TEXTURES, MODELS AND LIGHTING
+Poly Haven, https://polyhaven.com, CC0 1.0 Universal.
+ArmChair_01, asphalt_02, bar_chair_round_01, BarberShopChair_01, barrel_03,
+beige_wall_001, belfast_sunset_puresky, boombox, boulder_01,
+bronze_whale_statue, brown_leather, bull_head, burned_ground_01,
+cayley_interior, ceiling_interior, ceramic_vase_01, chinese_commode,
+chinese_screen_panels, ClassicConsole_01, ClassicNightstand_01,
+coast_sand_01, CoffeeTable_01, concrete_cat_statue, concrete_floor_worn_001,
+concrete_pavement, concrete_wall_006, corrugated_iron, covered_car,
+dark_paneled_wood, decrepit_wallpaper, dirty_carpet, electric_stove,
+fancy_picture_frame_01, fern_02, filmstrip_projector_8mm, floor_tiles_06,
+forest_leaves_02, forrest_ground_01, gothic_statue, GothicCommode_01,
+GreenChair_01, hanging_picture_frame_01, horse_statue_01,
+industrial_microscope, interior_tiles, kloofendal_48d_partly_cloudy_puresky,
+kloofendal_overcast_puresky, lantern_chandelier_01, leafy_grass, lifebuoy,
+marble_01, marble_bust_01, metal_office_desk, metal_plate_02,
+metal_tool_chest, metal_trash_can, old_military_crate, old_tyre,
+old_wooden_floor_02, painted_wooden_bench, painted_wooden_cabinet,
+painted_wooden_chair_01, painted_wooden_shelves, pine_bark, potted_plant_02,
+qwantani_night_puresky, raw_plank_wall, red_brick, rock_face_03,
+rock_moss_set_01, Rockingchair_01, roof_slates_03, rough_linen,
+round_wooden_table_01, rusty_metal_04, SchoolDesk_01, scuffed_cement,
+side_table_01, snow_02, Sofa_01, sofa_02, standing_chalkboard_01,
+steel_frame_shelves_01, stone_fire_pit, street_lamp_01, Television_01,
+television_02, terrazzo_tiles, trashbag, tree_stump_01, utility_box_01,
+velour_velvet, vintage_day_bed, vintage_grandfather_clock_01,
+vintage_radio_transceiver, vintage_suitcase, vintage_video_camera,
+walnut_veneer_02, weathered_brown_planks, weathered_plank_siding,
+wheelchair_01, white_stucco, wine_barrel_01, withered_grass, wood_floor,
+wooden_bookshelf_worn, wooden_bucket_01, wooden_crate_01, wooden_ladder,
+wooden_lantern_01, wooden_picnic_table, wooden_stool_02, worn_plaster_wall.
+
+FONTS
+EB Garamond and Courier Prime, SIL Open Font License 1.1.
+See f/OFL-ebgaramond.txt and f/OFL-courierprime.txt.
+
+VOICES
+Built with Fish Audio.
+
+All speech is synthetic. Each character has an original voice made for this
+game from a written description. None imitates a real actor, narrator or
+any other person.
+
+The reference voices were designed with Qwen3-TTS 12Hz 1.7B VoiceDesign by
+the Qwen team, https://huggingface.co/Qwen, Apache License 2.0.
+
+The performances were generated offline with drama3-small by pentacoxian-dev
+(https://huggingface.co/pentacoxian-dev/drama3-small-GGUF), a compressed
+derivative of Fish Audio Drama 3 (https://huggingface.co/fishaudio/drama-3),
+run with audio.cpp. These Fish Audio Materials are licensed under the Fish
+Audio Community License, Version 1.0. Copyright (c) 39 AI, INC. All Rights
+Reserved. Only the finished recordings ship with the game. Fish Audio does
+not sponsor or endorse it.

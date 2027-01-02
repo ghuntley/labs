@@ -97,6 +97,7 @@ export class View {
     for (const c of this.crowd) c.f.dispose();
     for (const f of this.peerFigs.values()) f.dispose();
     for (const o of this.objs.values()) o.userData.tracks?.dispose();
+    this.plume?.material.dispose(); this.plume = null;
     this.figs.clear(); this.objs.clear(); this.boatLight = null; this.pit = this.line = null; this.peerFigs.clear(); this.crowd = [];
     if (this.shades) { this.shades.g.dispose(); this.shades.mesh.material.dispose(); this.shades = null; }
     this.root?.removeFromParent(); this.root = null; this.g = null; this.st.clear();
@@ -168,6 +169,7 @@ export class View {
     }
     if (a.me && g.mode?.tired) s.walk = 'trudge';
     else if (a.pose === 'haul' || a.pose === 'shove') { s.walk = 'walk'; s.speed = a.speed * T.haulGait; }
+    s.air = a.pose === 'ski' && a.me ? clamp((g.mode?.hop || 0) / 0.7, 0, 1) : 0;
     // eyes on whoever is speaking
     const other = g.talk ? (a === g.speaker ? this.shot?.other : g.speaker) : g.choice && a !== g.p ? g.p : null;
     if (other && other !== a && !a.act && a.pose !== 'lie' && a.speed < 0.5) {
@@ -190,7 +192,6 @@ export class View {
     if (!o) {
       o = this.prop(pr.m); this.objs.set(pr, o); o.rotation.order = 'YXZ';
       if (pr.tracks && this.L.snowy) o.userData.tracks = new Tracks(this.root, 0.35, 0.06);
-      if (pr.rope) { o.userData.rope = new THREE.Mesh(this.ropeGeo, this.ropeMat); this.root.add(o.userData.rope); }
       if (pr.oars) o.userData.oars = [1, -1].map(s => { const piv = new THREE.Group(); piv.position.set(s * 0.72, 0.62, 0); o.add(piv); const oar = this.prop('oar', piv); if (s < 0) oar.rotation.y = Math.PI; piv.userData.s = s; return piv; });
     }
     return o;
@@ -207,6 +208,19 @@ export class View {
         pt.cut = new THREE.BufferGeometry(); for (const n in pt.geo.attributes) pt.cut.setAttribute(n, pt.geo.attributes[n]); pt.cut.setIndex(keep);
       }
       c.geometry = pt.cut;
+    });
+  }
+  // Traces from the nose of a sledge to either hip of whoever hauls it; with no one, they fall slack.
+  traces(o, f, nose = 1.4) {
+    const R = o.userData.traces ||= [0, 1].map(() => { const r = new THREE.Mesh(this.ropeGeo, this.ropeMat); this.root.add(r); return r; });
+    for (const r of R) r.visible = !!f && o.visible;
+    if (!f || !o.visible) return;
+    o.updateMatrixWorld(); f.root.updateMatrixWorld(true); f.worldOf('hips', tmp);
+    const yaw = f.root.rotation.y, sx = Math.cos(yaw) * 0.17, sz = -Math.sin(yaw) * 0.17;
+    R.forEach((r, i) => {
+      const k = i ? -1 : 1;
+      o.localToWorld(r.position.set(k * 0.3, 0.3, nose)); tmp2.set(tmp.x + sx * k, tmp.y + 0.04, tmp.z + sz * k);
+      r.lookAt(tmp2); r.scale.set(0.75, 0.75, Math.max(0.01, r.position.distanceTo(tmp2)));
     });
   }
   tilt(o, x, z, yaw, len = 1.2) {
@@ -232,15 +246,21 @@ export class View {
     const props = [...g.props, ...(m?.props || [])];
     if (g.mode && g.after && g.mode !== g.after) props.push(...g.after.props);
     for (const pr of props) {
-      const o = this.objFor(pr); o.visible = !pr.hide; if (pr.hide) continue; o.position.set(pr.x, pr.y, pr.z); this.tilt(o, pr.x, pr.z, pr.yaw, pr.m === 'landboat' ? 4 : 1.3);
+      const o = this.objFor(pr); o.visible = !pr.hide; if (pr.hide) { if (o.userData.traces) this.traces(o, null); continue; } o.position.set(pr.x, pr.y, pr.z); this.tilt(o, pr.x, pr.z, pr.yaw, pr.m === 'landboat' ? 4 : 1.3);
       if (pr.loose) { const S = L.surface || L.height; o.rotation.x = (pr.tilt || 0) - Math.atan2(S(pr.x, pr.z - 1.3) - S(pr.x, pr.z + 1.3), 2.6); }
       else if (pr.tilt) o.rotation.x += pr.tilt;
-      if (!!pr.loose !== !!o.userData.loose) this.loose(o, !!pr.loose);
-      if (pr.rope && !o.userData.rope) { o.userData.rope = new THREE.Mesh(this.ropeGeo, this.ropeMat); this.root.add(o.userData.rope); }
-      if (o.userData.rope) o.userData.rope.visible = !!pr.rope;
+      const hitched = pr.tow || (m?.sl === pr && !pr.loose && (pr.rope || pr.m === 'sledge'));
+      const cut = !!pr.loose || (!!hitched && pr.m === 'sledge');
+      if (cut !== !!o.userData.loose) this.loose(o, cut);
       o.userData.tracks?.add(pr.x, pr.z, pr.yaw, L.height);
-      const rope = o.userData.rope;
-      if (rope && pr.rope) { rope.position.set(pr.x + Math.sin(pr.yaw) * 1.3, pr.y + 0.35, pr.z + Math.cos(pr.yaw) * 1.3); tmp.set(g.p.x, g.p.y + 1, g.p.z); rope.lookAt(tmp); rope.scale.z = rope.position.distanceTo(tmp); }
+      if (hitched || o.userData.traces) {
+        const who = pr.tow || g.p, f = hitched && !who.hidden && (who.pose === 'haul' || who.pose === 'brace') ? this.figs.get(who.id) : null;
+        this.traces(o, f, pr.m === 'sledgeOld' ? 1.2 : 1.4);
+      }
+      if (m?.sl === pr && m.mate?.pose === 'shove' && !m.mate.hidden && !m.lost) {
+        const f = this.figs.get(m.mate.id);
+        if (f && Math.hypot(pr.x - this.camPos.x, pr.z - this.camPos.z) < 40) { o.updateMatrixWorld(); f.reach('L', o.localToWorld(V3(0.22, 0.97, -1.64))); f.reach('R', o.localToWorld(V3(-0.22, 0.97, -1.64))); }
+      }
       if (o.userData.oars) {
         if (!this.boatLight || this.R.lights !== this.boatLight) this.R.setLights(this.boatLight = [{ pos: V3(), color: 0xa8c0ff, i: 10, range: 14 }, ...this.R.lights]);
         this.boatLight[0].pos.set(pr.x + 2, 4, pr.z + 1);
@@ -249,7 +269,7 @@ export class View {
       }
       if (pr.m === 'litter') o.position.y += Math.abs(Math.sin(this.time * 5)) * 0.04;
     }
-    for (const [pr, o] of this.objs) if (!props.includes(pr) && !pr.keep) o.visible = false;
+    for (const [pr, o] of this.objs) if (!props.includes(pr) && !pr.keep) { o.visible = false; if (o.userData.traces) this.traces(o, null); }
 
     // things to find along the way
     if (m && ROAD.has(m.k)) {
@@ -318,9 +338,14 @@ export class View {
       this.shipH = h;
       ship.visible = !!g.stage.land || coming; ship.position.y = h;
       for (const c of ship.children) if (c.material.name === 'thrust') c.visible = u < 1;
-      if (coming) this.fx.glowAt(V3(ship.position.x, h + 2, ship.position.z), 0xffb070, 16, 0.08, 4);
+      const burn = coming ? 1 : g.stage.land ? 1 - smooth((u - 0.72) / 0.26) : 0;
+      if (burn > 0 && !this.plume) { this.plume = this.fx.plume(); this.ground0 = L.height(ship.position.x, ship.position.z); }
+      if (this.plume) {
+        const J = this.plume, top = h + 7; J.visible = burn > 0.01;
+        J.position.set(ship.position.x, top, ship.position.z); J.scale.set(18 + 14 * (1 - clamp(h / 40, 0, 1)), Math.max(10, Math.min(80, (top - this.ground0) * 1.5)), 1);
+        J.material.uniforms.uK.value = burn * (0.92 + 0.08 * Math.sin(this.time * 31)); J.material.uniforms.uGround.value = this.ground0;
+      }
       if (g.stage.land && u < 1) {
-        this.fx.glowAt(V3(ship.position.x, h + 4, ship.position.z), 0xffa060, 14 + h * 0.05, 0.08, 4);
         if (h < 120) { for (let i = 0; i < 3; i++) { const a = Math.random() * 6.28; this.fx.emit(Math.cos(a) * 10, 2, ship.position.z + Math.sin(a) * 10, { soft: true, k: 1, color: 0xc8ccd4, a: 0.4, vx: Math.cos(a) * 25, vy: 3, vz: Math.sin(a) * 25, life: 4, s0: 6, s1: 22, drag: 0.8 }); } this.shake(dt * 0.8); }
       }
     }
@@ -415,11 +440,12 @@ export class View {
       const y = this.L.course ? this.L.height(x, z) : this.L.floorAt(x, z);
       f.root.position.set(x, y, z); f.root.rotation.y = pr.yaw; pr.ry = y; pr.rx = x; pr.rz = z;
       const ski = pr.a === 3; if (ski && this.K.ski) this.gear(f, 'ski');
-      f.update(dt, { speed: pr.speed, pose: ski ? 'ski' : f.sl ? 'haul' : pr.a === 4 ? 'kneel' : null, k: ski ? 0 : 0.5, far: true });
+      f.update(dt, { speed: f.sl && !ski ? pr.speed * T.haulGait : pr.speed, walk: f.sl && !ski ? 'walk' : null, pose: ski ? 'ski' : f.sl ? 'haul' : pr.a === 4 ? 'kneel' : null, k: ski ? 0 : 0.5, far: true });
       if (ski) this.moveGear(f, pr);
-      if (f.sl) { const s = f.sl.position, dx = pr.x - s.x, dz = pr.z - s.z, d = Math.hypot(dx, dz) || 1; if (d > 12) s.set(pr.x, y, pr.z + 3.3); else if (d > 3.3) { s.x = pr.x - dx / d * 3.3; s.z = pr.z - dz / d * 3.3; } s.y = this.L.height(s.x, s.z); this.tilt(f.sl, s.x, s.z, Math.atan2(dx, dz)); }
+      if (f.sl) { const s = f.sl.position, dx = pr.x - s.x, dz = pr.z - s.z, d = Math.hypot(dx, dz) || 1; if (d > 12) s.set(pr.x, y, pr.z + 3.3); else if (d > 3.3) { s.x = pr.x - dx / d * 3.3; s.z = pr.z - dz / d * 3.3; } s.y = this.L.height(s.x, s.z); this.tilt(f.sl, s.x, s.z, Math.atan2(dx, dz));
+        if (!f.sl.userData.loose) this.loose(f.sl, true); this.traces(f.sl, f); }
     }
-    for (const [id, f] of this.peerFigs) if (!seen.has(id)) { f.sl?.removeFromParent(); f.dispose(); this.peerFigs.delete(id); }
+    for (const [id, f] of this.peerFigs) if (!seen.has(id)) { f.sl?.removeFromParent(); f.sl?.userData.traces?.forEach(r => r.removeFromParent()); f.dispose(); this.peerFigs.delete(id); }
   }
 
   // ---------------------------------------------------------------- events
@@ -456,7 +482,7 @@ export class View {
       case 'pick': fx.burst(V3(e.x, e.y + 0.6, e.z), { n: 16, color: 0x80c8ff, speed: 4, grav: 2, life: 0.7 }); break;
       case 'gate': fx.burst(at(p, 1), { n: 14, color: 0xffd080, speed: 5, grav: 1 }); break;
       case 'land': fx.puff(at(p, 0.1), { n: 6, color: snow, size: 0.6 }); break;
-      case 'cinder': { const q = V3(e.x, e.y + 0.5, e.z); fx.glowAt(q, 0xff7020, 4, 0.4, 5); fx.burst(q, { n: 24, speed: 9, life: 0.8, size: 0.12 }); fx.puff(q, { n: 6, color: 0x201c1a, size: 2, life: 1.6 }); this.R.flashLight(q, 0xff7020, 40, 20, 0.4); this.shake(0.25); break; }
+      case 'cinder': { const fl = this.opts.flash; fx.blast(e.x, e.y, e.z, 0.9, 0.4 + 0.6 * fl); if (fl > 0) this.R.flashLight(V3(e.x, e.y + 1.8, e.z), 0xff7020, 40 * fl, 20, 0.5); this.shake(0.25); break; }
       case 'rockfall': fx.puff(V3(e.x, e.y + 1, e.z), { n: 12, color: 0xb0b4bc, size: 3, speed: 5, life: 1.6, a: 0.5 }); this.shake(0.3); break;
       case 'sonic': fx.wave(at(p, 1), 0x80a0ff, 10, 0.6); break;
       case 'call': fx.wave(at(p, 1.6), 0x80c0ff, 12, 0.9); this.shiftV = 0.8; break;

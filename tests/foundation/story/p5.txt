@@ -3,7 +3,7 @@
 @139
 Jorane Sutt joins his manicured fingertips.
 Sutt: In strictest confidence, it may be another of Hari Seldon's crises. We're facing atomic weapons and don't know where they come from.
-* Encyclopedia: Hober Mallow :: With psychohistoric inevitability the traders grew rich, and with riches came power. Mallow began an ordinary trader and ended the first of the Merchant Princes.
+* Encyclopedia: Hober Mallow :: As psychohistory foretold, the traders made fortunes, and fortunes brought power. Mallow started as one trader among many and became the first of the Merchant Princes.
 * An Outlander :: Hober Mallow of Smyrno, in a short Smyrnian jacket, is never overpolite to a Foundation man.
 * Trimensional star-map :: Half a dozen systems blaze red on the table.
 ? Sutt speaks of a crisis.
@@ -17,7 +17,7 @@ Three trade ships, inviolate under the Conventions and armed with nuclear explos
 * The mayor's secretary :: Sutt has fended off crackpots claiming to have solved all of Seldon's future history.
 ! goto korell | Find the Korellian Republic on the star-map.
 @141
-Sutt: No doubt your grandfather was a baron, and your estates were taken when Sef Sermak redistributed the land.
+Sutt: I suppose some baron in your family lost his lands when Sef Sermak broke up the estates.
 * Blood-poor :: Mallow's grandfather died heaving coal at starving wages. "By Black Space, no!"
 * Anacreon and Loris :: The wars of that era. Sutt claims he doesn't care an electron about ancestry.
 * Smyrnian crews :: Two of the lost ships had them. Details wait at the Admiralty; the ship is ready in six days.
@@ -29,17 +29,17 @@ The mayor, who watched it all, darkens the visiplate.
 Sutt: He could be a good actor.
 = 2 | Sutt and the Primate | council | terminus
 @142
-That evening on the twenty-first floor of the Hardin Building, Publis Manlio sips Sutt's wine.
-Sutt: It is a mere paying out of rope on the chance that somewhere along it is a noose.
+After dark, twenty-one storeys up the Hardin Building, Publis Manlio tastes the wine Sutt has poured.
+Sutt: We simply let out the line and hope a noose is waiting somewhere on it.
 * Publis Manlio :: Foreign Secretary, and to the outer suns Primate of the Church, Purveyor of the Holy Food, Master of the Temples.
-* Guarded :: "If there is treachery, it is the capable men that are implicated. And Mallow will be guarded."
+* Guarded :: "Where there's treason, look for the able men. Mallow will be watched."
 @143
 Sutt: For the first time an opponent has atomic power, and for the first time in over seventy years we face a domestic crisis.
-* In embryo :: "Any fool can tell a crisis when it arrives." Nearly seventy-five years have passed since the second.
+* In embryo :: "Once a crisis is upon you, any idiot can see it." Nearly seventy-five years have passed since the second.
 * These traders :: Useful but too strong. Outlanders educated apart from religion, bound by neither patriotism, descent nor awe.
 * Manlio's doubt :: Both earlier crises threatened extermination.
 ? Through Sutt's eyes: where must the cure begin?
-+ "Put our own house in order. These traders." => Manlio stiffens, eyes sharp. {b+1}
++ "Clean up at home first. Curb these traders." => Manlio stiffens, eyes sharp. {b+1}
 - Wait for Seldon to appear. => Sutt has no intention of waiting. {b-1}
 @144
 Sutt: Since Hardin, primacy and mayoralty have never been combined. It might happen now.
@@ -57,7 +57,7 @@ Twer: The Secretary of Education has resigned. The Actionist party is splitting.
 + "I'm leaving next week. There's a Seldon crisis coming." => "What's a Seldon crisis?" {c+1}
 - Join his campaign instead. => And abandon the mission? {c-1,a-1}
 @146
-Mallow: Hardin said, "To succeed, planning alone is insufficient. One must improvise as well."
+Mallow: Hardin used to say, "A plan won't win on its own. You have to improvise too."
 * The Whassallian Rift :: All Mallow will say of his destination.
 * The Far Star :: Mallow's ship. No trader sails who can't pick his own crew.
 * A queer glint :: In Twer's eye as he accepts his first trip in three years.
@@ -76,32 +76,32 @@ Mallow: Good trading material here. You might call this virgin territory.
 @148
 Mallow: Only three ships out of more than three hundred were lost. Perhaps few of theirs have atomic power. Perhaps they're hiding it.
 * The in-betweens :: Both sides wait. Mallow is one against a world and cannot weaken first.
-* Battle stations :: "The men have given entry to a Foundation missionary."
+* Battle stations :: "Sir, the watch let a Foundation missionary on board."
 ? Sergeant: "He's in need of hospitalization, sir."
-+ "Order the men to battle stations." => "There'll be more than one in need of that." {c+2}
++ "Order the men to battle stations." => "He won't be the only one needing a hospital." {c+2}
 - Welcome him aboard warmly. => On a world where missionaries are forbidden. {b-2}
 @149
 In five minutes every man is at his gun. You search the lounge, draw the drapes, step out for half a minute and return humming.
 * Tinter and Demen :: Lieutenant Tinter shifts uneasily; Watch-Sergeant Demen stands stolid. Coordinators and trajectorian stay at their posts.
 * Speed :: The great virtue in the anarchic Periphery.
 ? Demen: "It was a sort of mutual agreement, sir."
-+ A week confined for the men, and Demen relieved. => "An action against my orders is bad in itself." {c+2}
++ A week confined for the men, and Demen relieved. => "Disobeying my orders is wrong enough on its own." {c+2}
 - Overlook it this once. => Discipline on a trader's ship does not survive once. {c-2}
 @150
 The scarlet-robed man has a bruise on one temple and turns his whole body as a unit.
-Parma: My son, my children. May you always be in the protecting arms of the Galactic Spirit.
-* In the face of death :: "There's no merit in discipline under ideal circumstances."
+Parma: My son, dear children. May the Galactic Spirit shelter you in his arms forever.
+* In the face of death :: "Anyone can keep discipline when things are easy."
 * Enemy units in sight :: "Maintain vigil! That is all!"
 ? Twer: "The man's sick. Have him seen to."
-+ Shove Twer back. "Your name, revered one?" => "I am Jord Parma of the Anacreonian worlds. Save me from the heathen!" {c+1,b+1}
++ Shove Twer back. "Your name, revered one?" => "Jord Parma, from the worlds of Anacreon. Protect me from these heathens!" {c+1,b+1}
 - Send him to sickbay. => You learn nothing before the alarm. {b-1}
 @151
 Several thousand Korellians fill the port under magnesium flares.
-Parma: Thou shalt not stand idly by to the hurt of thy fellowman.
+Parma: Thou shalt not look on unmoved while thy brother suffers.
 * No promises, no threats :: Mallow's orders to Tinter at the outer speaker.
 * Against both laws :: By convention no Foundation missionary may enter Korell.
 ? Twer grabs your shoulder.
-+ "By Seldon and all the Galaxy, don't get in my way, Twer!" => "Or it will be the last of you." {c+1}
++ "In the name of Seldon and the whole Galaxy, get out of my way, Twer!" => "Or you'll never cross anyone again." {c+1}
 - Promise to protect the priest. => Twer is satisfied. The mob is not. {b-2}
 @152
 Tinter: They demand Jord Parma. Someone claims to govern the district.
@@ -139,10 +139,10 @@ Asper: Remember Askone twenty years ago. Now the Grand Master can't call his und
 * Crimson and gold :: Commerce that carries compulsory religion: Temples of Health, religious schools, autonomous clergy.
 * "Money is my religion." :: Mallow's answer delights the Commdor.
 ? Asper: "Now tell me what the catch is."
-+ "You'll be burdened with an immense quantity of riches." => "The true wealth is the love of one's people." {a+2}
++ "You'll have a dreadful heap of wealth to carry around." => "A ruler's real treasure is his people's love." {a+2}
 - Insist on missionary rights. => The audience ends there. {a-2}
 @157
-Mallow: One can gather gold with one hand and love with the other.
+Mallow: There's a hand for gold and another for love.
 You draw out a flat linked chain. In a darkened room one of the Commdora's attendants wears it, and luminescence streams up like an aurora shaped into a cloak.
 * A house like a fortress :: On a height above the capital, thick reinforced walls, built for defence.
 * Pebble necklace :: Dull stones that blaze crimson and gold inside the field.
@@ -161,19 +161,19 @@ You ask payment in iron, coal, bauxite, tobacco, pepper, magnesium and hardwood.
 * One per cent :: Production costs cut to a hundredth. Dust precipitators and lighting round out the catalogue.
 * "Religion would cut my profits." :: The whole crew is invited to dinner.
 ? Why mention the foundries?
-+ To get inside and look for atomic power. => "Tomorrow, tomorrow. Would you dine with us tonight?" {b+2,a+1}
++ To get inside and look for atomic power. => "In the morning, in the morning. Tonight you must be our guests at dinner." {b+2,a+1}
 - Purely for the commission. => Profitable, and beside the point. {a+1,b-1}
 = 6 | The Commdora | palace | korell
 @160
 Licia, the Commdora, much younger, pale and cold. "Perhaps your little wizened soul is plotting against my father."
-* A political marriage :: "If ever a poor woman was sacrificed for policy, it was myself." She sneers at guests who eat meat by the quarter and wine by the hogshead.
-* Asper's threat :: He offers to send her home less her tongue. "My father would pulverize your toy nation to meteoric dust."
+* A political marriage :: "No woman was ever bartered away for politics more cruelly than I." She sneers at guests who eat meat by the quarter and wine by the hogshead.
+* Asper's threat :: He offers to send her home less her tongue. "My father could blast this plaything of a nation into dust."
 ? Mark what this quarrel reveals.
 + Her father commands power far beyond Korell. => A thread worth following. {b+2}
 - Court gossip. Ignore it. => You would miss the most important fact on Korell. {b-2}
 @161
 Asper clasps the belt on her and pushes the knob himself.
-Asper: You may wear it tonight, and I'll get you more. Now keep still.
+Asper: Wear it this evening. There will be others. Now hold still.
 The Commdora keeps still.
 = 7 | An Open Door | ship | korell
 @161
@@ -181,7 +181,7 @@ Mallow: I'm throwing my weight against a door and finding it ajar. We're getting
 * No atomic economy :: Twer sees no sign of one. Easy entry means nothing to see.
 @162
 Mallow: Not if it were just starting, for a war economy. You'd find it in shipyards and foundries.
-* Toss a coin :: "They haven't got it, or they're not showing it."
+* Toss a coin :: "Either it's not there, or they're keeping it hidden."
 * The royal ground car :: Twer has all the gadgets.
 = 8 | The Foundry | foundry | korell
 @162
@@ -208,9 +208,9 @@ Mallow: You're Acting Captain until I return, or forever.
 + "Then you know nothing." => Fifty minutes later a lifeboat kicks away from the Far Star. {b+1,c+1}
 = 10 | The Last Patrician | ruins | siwenna
 @165
-Barr: I am Onum Barr of Siwenna, and once Patrician of the Empire.
+Barr: My name is Onum Barr. I come from Siwenna, and was once a Patrician of the Empire.
 * An open door :: Barr lives alone with the books he saved, too old to fear. He notes the blue-steel weapon and the force-shield.
-* Old maps :: "They would have to be old indeed for star positions to be misplaced."
+* Old maps :: "Charts would need to be ancient indeed before the stars had wandered off them."
 ? The old man faces you without cringing.
 + Drop your shield and ask to sit. => "If the chairs will hold you." {b+1}
 - Keep the shield up and demand answers. => He has nothing left to lose. {c-1}
@@ -221,8 +221,8 @@ Barr: Siwenna is no longer capital of the Normannic Sector. That is on Orsha II,
 * Black bread and dried corn :: Barr's hospitality. The sector's twenty-five first-rank worlds are sliding downhill.
 ! route siwenna,orsha | Follow the shift of the Normannic capital from Siwenna to Orsha II.
 @167
-Barr: You look more like a fighting man. You hold your hand near your gun and have a scar on your jaw.
-* A trader's overhead :: "Fighting is only useful when there's money at the end."
+Barr: You have the air of a soldier. That hand hovering by your blaster, that scar along your jaw.
+* A trader's overhead :: "I only fight when there's a profit waiting afterward."
 * Wiscard's remnants :: Pirates among the Red Stars. The present viceroy rules by murder and pillage, by the word of a boy Emperor since assassinated.
 * Five years too long :: How Barr regards his own life.
 ? Barr: "What if you are one of his spies?"
@@ -243,7 +243,7 @@ Barr: I had six sons. Five died. The sixth serves as a gunner in the viceroy's f
 + "Yes, I had." => He nods. He knew you when you entered. {c+1}
 - Deny it. => He saw it with his own eyes. {b-1}
 @170
-Barr: In all the history of atomics no portable force-shield was invented. There were tales of magicians at the Galaxy's edge who glowed in the dark.
+Barr: Through all the centuries of atomic science, nobody built a force-shield a man could carry. Yet stories came of sorcerers on the rim of the Galaxy who shone in darkness.
 * Lumbering powerhouses :: Imperial shields guard cities or ships, never one man.
 * A daughter for a kinglet :: The viceroy guards his retreat. Rumour says he married a daughter to some kinglet in the uncharted Periphery.
 * New blood :: "I do not examine my guests."
@@ -251,11 +251,11 @@ Barr: In all the history of atomics no portable force-shield was invented. There
 + "I say nothing. But I'd like to ask something." => "Does Siwenna still have working generators?" {b+2}
 - Tell him about Korell. => Far too much, even for a friend. {b-2}
 @171
-Barr: Half a planet would be wiped out before the smallest power station was touched.
+Barr: Armies would sooner lay waste to half a world than harm even the least of the power stations.
 * Tech-men :: A hereditary caste that tends the city stations. Siwenna's generators are the largest this side of Trantor.
 * Nine emperors in fifty years :: Seven assassinated. Even a tech-man may be bribed.
 ? Barr: "Money buys all else."
-+ "There is quite enough that money won't buy." => You ask the way to the nearest city station. {b+1,a+1}
++ "Plenty of things have no price." => You ask the way to the nearest city station. {b+1,a+1}
 @172
 Barr folds a forged passport into your hand and warns you to curb your barbarous accent and astounding archaisms.
 * Still called rebels :: The citizens of Siwenna.
@@ -267,7 +267,7 @@ Barr folds a forged passport into your hand and warns you to curb your barbarous
 @172
 The tech-man is plump, ringed and scented, the first person on Siwenna who doesn't look hungry.
 @173
-Tech-man: You wish to be adopted into our clan! Leave before I report you to the Protector of the City.
+Tech-man: You dare ask to join our clan! Get out, or the Protector of the City hears of this.
 * A gewgaw :: Yesterday's gift. The outrage is rehearsed for any spy of the viceroy.
 * Your Wisdom :: The proper address for a tech-man.
 ? How do you answer the tirade?
@@ -283,8 +283,8 @@ Mallow: I waited three days. This takes three seconds. Draw that blaster and sho
 - Explain the physics to him. => He would call it charlatanry twice over. {b-1}
 @175
 He tests it on his own hand at minimum burn.
-Tech-man: And what if I shoot you now and keep the shield?
-* A second sample :: "Do you think I gave you my only one?" And a blaster, you claim, built to pierce it.
+Tech-man: Suppose I kill you where you stand and take the shield for myself?
+* A second sample :: "Did you imagine that was the only one I carry?" And a blaster, you claim, built to pierce it.
 * Ejection into space :: The penalty for showing the generators.
 ? What is your price?
 + "I want to see your generators. From a distance." => "Come with me." {b+2}
@@ -294,7 +294,7 @@ Tech-man: And what if I shoot you now and keep the shield?
 An underground passage leads from the tech-man's small two-storey house into the huge windowless cube at the city's centre. For fifteen minutes you walk the silent, ozone-tinged powerhouse.
 * Untouched :: Your eyes miss nothing. Your fingers touch nothing.
 @176
-Tech-man: They never break down. They were built for eternity.
+Tech-man: Breakdowns? Impossible. These machines were made to last for eternity.
 Mallow: Eternity is a long time.
 * A quartz D-tube :: "Could you repair it?" "It is unscientific to suppose meaningless cases. Now get out!"
 * Two days later :: Mallow is back aboard the Far Star, and the tech-man's shield is dead for good.
@@ -305,7 +305,7 @@ Mallow: Eternity is a long time.
 @177
 Six months on, in the sunroom of your new house, Ankor Jael lights your cigar.
 Mallow: I'd rather rest in a council seat.
-* Ankor Jael :: Ex-Minister of Education, ousted by Sutt. "It takes a lot to buy off prejudice, you dirty Smyrnian."
+* Ankor Jael :: Ex-Minister of Education, ousted by Sutt. "Buying your way past prejudice costs a fortune, you filthy Smyrnian."
 * Outgrown :: Twer is loud and forceful, with only nuisance value.
 * Listen in :: Sutt arrives early after a month of being dodged. Jael hides next door with the speaker low.
 ? Jael doubts your chances.
@@ -319,12 +319,12 @@ Sutt: We know how many factories you're building. This palace cost more than my 
 + Tell him the plain truth. => "That's why I'm going to tell you." Sutt blinks. {b+1,a+1}
 - Refuse to answer. => Silence looks like guilt. {c-1}
 @179
-Sutt: It is the custom of all traders to advance the religion with their trade.
+Sutt: By long custom, every trader spreads the faith alongside his goods.
 Mallow: I adhere to law, and not to custom.
 * Showpieces :: Your report mentions only antique Imperial blasters that may not work.
 * Sutt's creed :: Religion is the most potent device for controlling men and worlds, and trade exists to spread it.
 * The taint in the blood :: "You're a Smyrnian after all."
-? Sutt: "There are times when custom can be the higher law."
+? Sutt: "Sometimes custom stands above the law itself."
 + "Then appeal to the courts." => His eyes seem to sink into their sockets. {c+2}
 - Promise to carry priests next voyage. => A promise you would have to break. {a-1,b-1}
 @180
@@ -342,10 +342,10 @@ Sutt: Trial for the murder of an Anacreonian priest. Twenty years. You have five
 + "You have your wish." => Sutt smiles savagely and leaves. {c+2}
 - Yield to his terms. => A doubtfully converted friend, and finished. {c-3}
 @182
-Jael: Hardin said, "An atom blaster is a good weapon, but it can point both ways."
+Jael: As Hardin put it, "A blaster serves you well, until someone turns it around."
 * Seventy years :: Without a single conquest for the religious policy.
 * King Sutt :: He could rouse the subject hierarchies against heresy and crown himself.
-* Sutt's man :: "Jaim Twer was his man from the beginning."
+* Sutt's man :: "Jaim Twer worked for him all along."
 ? Jael: "Is it true about the priest?"
 + "True enough. And lawful." => "He's not out to convict you." {c+1}
 - Deny it to Jael. => Lying to your one ally. {b-1}
@@ -357,19 +357,19 @@ Fourth day of the trial. Every councillor attends but one with a fractured skull
 * Public hearings :: Mallow could have stopped them. He didn't want to.
 @184
 Jael: Manlio prosecutes as Foreign Secretary and rouses the fanatics as Primate.
-Mallow: I admit the truth of every point made against me.
+Mallow: Every fact charged against me is true.
 * Both ways :: "We'll show them the atom blaster can point both ways."
 * A lone beam :: One giant figure on every 'visor of the Foundation's worlds.
 ? How do you open your defence?
 + Admit the facts, then supply what is missing. => A triumphant snarl from the gallery, then silence. {b+2,c+1}
 - Deny everything. => Against an eyewitness. {c-2}
 @185
-Mallow: Twer boasted of a lay education, yet had never heard of a Seldon crisis.
+Mallow: Twer bragged about his lay schooling, but a Seldon crisis meant nothing to him.
 * Only one schooling :: Leaves out Seldon's planned history: the priesthood's. Twer was Sutt's bought man for three years.
 * Censored :: The outer planets hear nothing of Seldon crises.
 * No trading record :: Mallow knows the whole field and nothing of Twer's career.
 ? Why bring a known spy?
-+ "A known enemy is relatively safe." => "I handed him a few fathoms of my own rope." {b+2}
++ "A known enemy is relatively safe." => "So I fed him a length of rope of my own." {b+2}
 - Claim you were fooled. => And look a fool before the council. {c-1}
 @186
 Mallow: I sent Twer for the officers and set up a Visual Record. I have watched it fifty times. This will be the fifty-first.
@@ -384,11 +384,12 @@ The record plays out exactly as charged. Twer's horror betrays his priestly scho
 ? What does the prosecution leave out?
 + Jord Parma himself: birthplace, schooling, past. => They gave no details because they could not. {b+2}
 - Repeat that the ship was in danger. => The very defence they prepared for. {b-1}
+!> play record | Search the Visual Record. Find the instant a light glints on the missionary, then enlarge it.
 @188
 Mallow: There never was a Jord Parma. Enlarge that scene, Jael!
 On the frozen hand glow three letters: K S P.
 * Ultraviolet :: Mallow flooded the lounge with UV for the recording. The tattoo is invisible in ordinary light.
-* A farce :: "The biggest farce ever cooked up over an issue that never existed."
+* A farce :: "An utter farce, staged over a quarrel that was never real."
 ? The gallery leans in.
 + Let the letters speak, then explain. => "That is a sample of tattooing, gentlemen." The word hangs over the chamber. {b+2,c+1}
 @189
@@ -410,12 +411,12 @@ Mallow: Have Manlio and Sutt arrested for endangering the state. I must be mayor
 @191
 Licia: Haven't you five ships? Just one could blast that Foundation into stinking rubble.
 * A sixth promised :: For a year now. Her father grows stingy.
-* Palsied idiots :: Her view of councillors hugging their profits. "My source would be more corpse than source."
+* Palsied idiots :: Her view of councillors hugging their profits. "If I named my informant, you'd make a corpse of him."
 * Toys and trash :: If trade is ruined, how long can Terminus hold out?
 ? As Asper, weigh her words.
 + "Those toys and trash mean money." => He knows what he is about to lose. {a+1}
 @192
-Asper: I am weary. There is war between Korell and the Foundation.
+Asper: I am so tired. Korell is at war with the Foundation.
 * Three years :: Since the barbarian came with his magic sideshow.
 * The viceroy's court :: Licia dreams of leaving this barbarous world. To the closed door Asper vows to do without her father's arrogance and her tongue.
 = 17 | The Dark Nebula | fleet | korell
@@ -433,7 +434,7 @@ Mallow: Four trapped on the ground. Two unreported. A scratch.
 * Minister of Education and Propaganda :: Jael's new post. Sutt's Religionists may force a special election.
 * Too frank :: Last night's speech: three years of trade to Korell's benefit, and now retreat without battle.
 ? Jael: "Was there any need to be so frank?"
-+ "Isn't there such a thing as stealing Sutt's thunder?" => "Not the way you did it." {c+1}
++ "Can't a man steal a little of Sutt's thunder?" => "Not the way you did it." {c+1}
 - Promise the public a glorious offensive. => A promise you cannot keep. {c-1,arms+1}
 @194
 Sutt: Abandon economic bribery and return to the tested policy of our fathers.
@@ -441,10 +442,10 @@ Sutt: Abandon economic bribery and return to the tested policy of our fathers.
 * Roles reversed :: Their first meeting since the trial. Sutt does not shake hands.
 * Tried and hallowed :: Men like Sutt opposed missionary conquest when it was new.
 ? Sutt: "A strong offensive is indicated."
-+ "And if you beat Korell, what of the Empire?" => The real enemy. {b+2}
++ "Suppose Korell falls to you. Then what about the Empire?" => The real enemy. {b+2}
 - Agree to the offensive. => The viceroy takes notice. {arms+2,chaos+2}
 @195
-Mallow: Seldon crises are not solved by individuals but by historic forces. Seldon counted on the broad sweeps of economics and sociology.
+Mallow: Great historical forces decide a Seldon crisis, never single men. Seldon relied on the wide currents of economics and society.
 * Fifty hostile neighbours :: Sutt argues the viceroy won't gamble on the rim, unless the Foundation looks dangerous.
 * Coalition or jail :: Mallow's offer.
 * A weapon discovered late :: Only after visiting the Empire did Mallow see what trade could become.
@@ -458,7 +459,7 @@ Mallow: There will be no battles. Just a knife that won't cut, a stove that won'
 * Little things :: People endure bombardment and stale bread in caves, but not small annoyances without glory.
 ! act embargo korell | Cut off trade with Korell and let the stalemate begin.
 @197
-Sutt: A housewives' rebellion? "Give us back our Automatic Super-Kleeno Atomic Washing Machines!"
+Sutt: An uprising in the kitchens? "Return our Super Automatic Atomic Laundry Machines!"
 * The industrialists :: In two years the factories fail together. Going back means a twentieth of the profit.
 * Thumb-sized generators :: The Empire thinks in planets. A metal-poor world had to make generators the size of a thumb.
 ? Sutt: "He'll get new generators from the Empire."
@@ -473,17 +474,18 @@ Mallow: The war is between those two systems, the big and the little. They bribe
 + Do nothing. Hold the embargo and wait. => The most unfought war on record begins in earnest. {a+3,b+3,trade+4,tech+1}
 - Launch Sutt's frontal offensive. => Korell burns, and the Empire turns its gaze outward. {a-3,arms+3,chaos+3}
 - Sue for peace and hand Asper the generators. => Dependence runs the other way now. {a-3,c-2,chaos+3}
+!> play embargo | Fight the war by doing nothing. Hold the embargo for three years, keep Terminus steady, and refuse every invitation to battle.
 @199
 Sutt: They have a consciousness of destiny a Smyrnian can never understand.
 Mallow: Take him away. He's under arrest.
 * A blood-blind bull :: Sutt has lost his judgement. Jael fears a martyr and a rising.
 * Religion played out :: Sutt tried to seize the Foundation by faith and failed.
-* A poor blaster :: "It's a poor atom blaster that won't point both ways."
+* A poor blaster :: "A blaster that can't be turned around isn't worth much."
 ? Jael fears popular rebellion.
 + "I'm sure of the Seldon crisis." => Prosperity binds Terminus as surely as Korell. {c+2}
 @200
 Mallow: Where Sutt's propaganda prospers, prosperity dies. Where it fails, my factories stay staffed.
 Jael: So you're establishing a plutocracy. What of the future?
 * The future :: "What business of mine is the future? There will be other crises when money power is as dead as religion is now."
-* Encyclopedia: Korell :: After three years of the most unfought war on record, Korell surrendered unconditionally, and Hober Mallow took his place beside Hari Seldon and Salvor Hardin.
+* Encyclopedia: Korell :: The war dragged on for three years with hardly a shot fired. Korell yielded without terms, and history set Hober Mallow alongside Hari Seldon and Salvor Hardin.
 ! proj future | Look past Mallow's age in the projection, toward the crises his successors must face.

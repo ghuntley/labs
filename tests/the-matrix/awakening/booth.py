@@ -8,10 +8,12 @@ import clutter as cl
 
 LY = layout('booth')['default']['layout']
 b = B(31, micro=0.012, least=0.15, most=6, near=[(4, -1, -5, 10, 5, 75)]); b.minbev = 0.06; C = cm(); P = pr.pal()
-stone = L('concrete_rough', 'rubble', tint='#8a7a6a'); ash = L('concrete', 'ashlar', tint='#8c8478')
+stone = L('concrete_rough', 'rubble', tint='#7c766c'); ash = L('concrete', 'ashlar', tint='#807e76')
 alu = L('metal_brushed'); gl = M('boothglass', '#9ab8b8', 0.05, 0.2, alpha=0.22, double=True)
 
-with b.at(-3, -0.12, 80): roadway(b, C, 280, 8, 4.2, dress=100, at=-40)
+from scanmesh import Kit
+K = Kit('kit_street')
+with b.at(-3, -0.12, 80): roadway(b, C, 280, 8, 4.2, wet=True, dress=100, at=-40)
 # Ground beyond the pavements, so the backdrop never shows through.
 b.quad(L('concrete_dark'), (-120, -0.14, 230), (120, -0.14, 230), (120, -0.14, -70), (-120, -0.14, -70))
 
@@ -33,7 +35,7 @@ with b.at(9.2, 0, -40, -PI / 2):
         for j in range(4): b.bx(stone, 40 + s * 1.6, j * 0.65, 0, 40 + s * 2.2, j * 0.65 + 0.62, 0.22, 0.04)
     b.bx(ash, 38, 0, -3.2, 42, 5, -3)
     with b.at(39.3, 0, -2.95): pr.door_leaf(b, P['wood'], P['brass'], 1.4, 2.6)
-    b.ball(E('stairglow', '#ffc890', 4), 40, 3.3, -1.5, 0.1, 8)
+    b.ball(E('stairglow', '#90d8c0', 4), 40, 3.3, -1.5, 0.1, 8)
     for j in range(4): b.bx(ash, 38.4, 0, -3, 41.6, 0.15 * (4 - j), -2.6 + j * 0.35)
     for x in (22, 30, 50, 58, 66):
         b.bx(ash, x - 0.9, 3.0, 0, x + 0.9, 6.2, 0.24); window(b, C, x, 4.6, 0.25, 1.4, 2.8, 0.2)
@@ -122,7 +124,12 @@ for x, z, sx, sy, sz, k in LY['obst']:
                 with b.at(dx, 0, dz, i * 0.3): pr.crate(b, P['worn'], 0.75)
             with b.at(0, 0.75, 0, 0.5): pr.cardboard(b, P, 0.6, 0.3, 0.5)
 for i in range(8):
-    with b.at(8.7, 0, b.rnd(5, 55)): pr.trash_bag(b, P, b.rnd(0.22, 0.32))
+    z, r = b.rnd(5, 55), b.rnd(0.22, 0.32)
+    with b.rich(): K.put(b, 'bag', 8.75, -0.02, z, i * 1.7, h=r * 2.1)
+    with b.cheap(), b.at(8.7, 0, z): pr.trash_bag(b, P, r)
+with b.extra(3):
+    for z, n, yw in ((19, 'bin', 0.4), (28.5, 'util2', -PI / 2), (47, 'drum', 0), (47.7, 'drum', 2), (71, 'bin', 1)): K.put(b, n, 8.8, 0, z, yw)
+    for z in (16, 36, 56): K.put(b, 'ac', 9.0, 5.6, z, -PI / 2, sc=1.2)
 with b.at(5.6, 0, 26): pr.hydrant(b, M('hydrant', '#6a1c14', 0.5))
 # street sign
 with b.at(5.4, 0, 58.5):

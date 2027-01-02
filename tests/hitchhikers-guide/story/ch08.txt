@@ -1,0 +1,25 @@
+# 8 | Thirty Seconds | Space is big, and the odds of rescue are not encouraging.
+
+== drift | Adrift
+set void
+music cosmos
+play arthur start
+cast ford ford
+talk
+! guide Space
+0-2 guide:awe/expansive, then chatty | Space is vast. Staggeringly vast. Vast on a scale your brain will flatly refuse to accept. [chatty] The walk to the chemist may seem a trek. Next to space, it barely counts.
+3 guide:explain/brisk practical advice | On the lovely planet Bethselamin, any weight you gain is surgically removed on departure. Always get a receipt from the lavatory.
+4-6 narr:awe/measured wonder | Interstellar distances defeat the imagination. Even light needs eight minutes to reach where Earth used to be, and four more years to the nearest star.
+end
+game hold breath | Hold your breath
+pages 7-9
+cfg {"mode":"steady","time":14,"zone":0.34,"drift":0.7,"label":"Hold","color":"#80c0ff","lose":"You let your breath go"}
+tip One lungful of air lasts thirty seconds. Keep it steady.
+cue 0.0 7-8 narr:deadpan | To cross the Galaxy takes light five hundred thousand years. The hitchhiking record is just under five, though you see very little on the way.
+cue 0.5 9 guide:grim1 | Your chance of rescue in that half minute is roughly one in two raised to the power of two hundred and sixty-seven thousand.
+end
+talk
+10 narr:sly | By an astonishing coincidence, that was also the phone number of an Islington flat where Arthur once met a lovely girl at a party, and lost her to a gatecrasher.
+11 narr:warm/with quiet satisfaction | That number lives on in its own odd fashion. With one second to spare, rescue arrived.
+! warp improb
+end

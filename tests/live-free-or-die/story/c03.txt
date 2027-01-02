@@ -1,0 +1,74 @@
+# 3 | Dragon's Tears | Two hundred paper cups, one long shot, and a fortune by Wednesday. | 1
+
+== hold | The Spinward Crossing
+set city
+music folk
+2.1 n:warm | Tyler's grandfather had captained tramp steamers in the South Seas. All his life, Tyler had wanted to be a trader among the stars.
+2.1 n:joke | On Monday he drove to Boston with a pickup full of dented groceries rescued from the stockroom.
+set hold
+2.2 drath:bitter/sour | Two speeches and some smuggled gold coins. That covers the gate toll. Not the fuel. Not the mortgage.
+2.2 wat:weary | I know, Drath. The cartoonist is bringing samples. It's all we've got.
+2.2 drath:bitter | Back to hauling cargo for the big lines, then.
+2.2 wat:plead/comic despair | And I'll be stuck on the gas mine run. There isn't a decent bar on that whole station!
+2.3 guard:brisk | ID checks out. Some folks can't tell Glatun from Horvath, so we keep watch. Drive on in.
+2.4 ty:smug/showman patter | Captain! Rare delicacies from the four corners of the Earth. Two hundred and twenty-three of them.
+2.4 wat:wry | You're behind on your phone bill. This is grocery store trash, isn't it?
+2.4 ty:annoy/muttering | I hate it when people know my life better than I do.
+
+play samples | Test the samples
+@start wat:brisk/bored | Nothing. Nothing. Oh, that one's violently poisonous.
+@half ty:joke | Number thirty-seven. Note to self, never hand a Glatun a cola.
+@win *2.4 wat:awe/entranced | Wait. This one. What is this smell?
+end
+
+2.4 n:joke | His mane stood straight up. He dipped a finger, tasted, and then buried his whole snout in the cup.
+2.4 ty:nervous | You okay there?
+2.4 wat:tipsy/woozy delight | What is this stuff? It has a kick!
+2.4 ty:sly/spinning a tall tale | Dragon's Tears. You tell a dragon ten jokes it's never heard, then ten sad stories, and catch the tears.
+2.4 wat:joke | You are a terrible liar. My scanner says it comes from a plant.
+2.4 ty:smug | Sure. But think of the marketing.
+
+== deal | The first deal
+set hold
+music trade
+2.5 wat:tipsy | Tyler! Meet Drath, my purser. And Fabet, my, uh...
+2.5 fabet:brisk | Engineer. So what is it?
+2.5 ty:sly | Dragon's Tears. I'm thinking a hundred weights of your chips for one of mine.
+2.5 drath:angry | A hundred? You're out of your mind!
+2.5 fabet:tipsy/blurting gleefully | {laugh} Those chips are scrap! A hundred years old! We'll get rich off this stuff!
+2.5 drath:whisper/panicked stage whisper | Hush! The humans aren't supposed to know that!
+
+play deal1 | Haggle with the crew
+@start drath:sly/trying to sound sober | Fifty weights of your tears for one of ours. Very fair.
+@half fabet:tipsy | Got any more?
+@push drath:annoy | You drive a hard bargain for a primitive.
+@win 2.6 drath:tipsy/over-careful | Two weights of chips for one of tears. I find that acceptable.
+end
+
+2.6 drath:brisk/reciting | A spoken agreement before the ship's contract node is binding under Federal law.
+2.6 ty:sad/mock misery | I feel like I'm giving it away. But fine. I agree.
+2.6 drath:triumph | Ha! You're bound now!
+2.6 ty:tense | One problem. If the Horvath find out, they'll take it all.
+2.6 wat:sly | Then we smuggle. They won't see us move. Tuesday night, nine o'clock, an empty field near your home.
+2.7 n:joke | Driving away, Tyler set his phone on the dashboard and cursed the aliens loudly for anyone listening.
+
+== boston | Seed money
+set office
+music trade
+2.8 jeff:confuse | Project Babylon? Tyler, I don't know any...
+2.8 n:wry | Tyler held up a notepad. It read: secure room, now.
+2.8 jeff:nervous/overacting | Oh! That project! We'd better use the shielded room.
+2.9 jeff:annoy | This room costs my department a thousand an hour. What is this?
+2.9 ty:brisk | Alien circuitry. I need a million dollars fast, a hundred grand of it in cash.
+2.9 jeff:nervous | I can't just barge in on Weasley Rayl!
+2.10 rayl:cold/mild menace | This had better be important, or your career just ended.
+2.11 rayl:warm/hearty | Mister Tyler! Wonderful to see you.
+2.11 ty:wry | Tyler Vernon. We both have that problem with names.
+2.11 ty:brisk | Tomorrow night I trade for a truckload of these chips. You host the auction Wednesday and take one percent.
+
+play deal2 | Haggle with Weasley Rayl
+@start rayl:doubt | Two hundred thousand, and twenty percent for the house.
+@push rayl:wry | I'd be cheating my shareholders.
+@half jeff:awe | A whole truckload. You could buy a country with that.
+@win rayl:warm/grudging respect | Done. Wednesday, eight in the morning. I'll fill the room with checkbooks.
+end

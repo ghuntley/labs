@@ -1,0 +1,95 @@
+# 9 | Improbability | Reason is out to lunch, and Southend is behaving strangely.
+
+== seafront | The sea front at Southend
+set southend
+music improb
+play arthur start lie
+cast ford ford lie
+talk
+0-1 narr:deadpan | A computer fretted to itself as an airlock opened and shut for no apparent reason. Reason was, in fact, out to lunch.
+2-4 narr:joke/breezy absurdity | A hole opened in the Galaxy, a nothingth of a second long. Out tumbled party balloons, seven tiny market analysts, and a quarter of a million lightly fried eggs.
+5-6 narr:wry | The ripple ran back through time and startled some drifting atoms into clinging together and copying themselves. That is how life began.
+7-9 ford:relief/gasping, triumphant | {gasp} There you go! Told you I'd think of something!
+10 arthur:sarcastic/gasping | Oh, sure. Sure.
+11-12 ford:smug/breathless | Stroke of genius, finding a passing ship to rescue us.
+13 arthur:doubt | Come off it. The odds were astronomical.
+14 ford:breezy | Don't knock it. It worked.
+15 arthur:nervous | What kind of ship is this?
+16 ford:tell | No idea. Haven't opened my eyes yet.
+17 arthur:tell | Nor have I.
+! pose arthur idle
+! pose ford idle
+! fx flash
+18-20 arthur:surprise | Good God. It looks exactly like the sea front at Southend.
+21 ford:relief | Oh, I'm so glad you said that.
+22 arthur:curious | Why?
+23 ford:tell | Because I thought I was going mad.
+24 arthur:think | Maybe you are. Maybe you only imagined I said it.
+25-26 ford:annoyed1 | Well, did you or didn't you?
+27 arthur:doubt1 | I think so.
+28-29 arthur:think/reasoning carefully | Given the circumstances, anyone taking this for Southend must be mad.
+30 ford:curious | Do you think it's Southend?
+> 31 arthur:tell | Oh yes.
+> 32 ford:tell | So do I.
+33 arthur:firm1/concluding | Then we must be mad.
+34 ford:breezy | Nice day for it.
+> 35 gag:cheery/passing by, unhinged | Lovely!
+36 arthur:baffled | Who was that?
+37 ford:tell/offhand | Five heads? Carrying a shrub stuffed with smoked herring?
+38 arthur:tell | Yes.
+39 ford:breezy | Dunno. Just someone.
+40 arthur:flat | Ah.
+41-42 arthur:nervous/delicate cough | {cough} If this is Southend, there's something rather odd about it.
+43 ford:tell | You mean how the sea stays still and the buildings wash up and down?
+! sfx boom
+! fx shake
+! follow ford
+end
+game arena unreason | Make a run for it
+pages 44-58
+cfg {"theme":"chase","pick":"doughnut","haz":"fish","count":6,"hazards":4,"radius":11,"lose":"Unreason swept you away"}
+tip Grab the doughnuts popping out of the road and dodge the falling fish. Dash to escape.
+cue 0.0 44-45 narr:excited/giddy | Doughnuts burst from the road at ten pence each, horrid fish rained from the sky, and the pair of them ran for it.
+cue 0.25 46 trillian:flat/calm, measured announcement | Improbability at two to the hundred-thousandth power. Decreasing.
+cue 0.4 47-51 ford:urgent/shouting over the chaos | That sounded like a probability reading! A very improbable one!
+cue 0.6 52-55 arthur:panic | But what does it mean?
+cue 0.68 ford:baffled | What, the custard?
+cue 0.75 arthur:indignant | No! The probability!
+cue 0.85 56-57 arthur:sarcastic | I can only assume this isn't first class.
+end
+talk
+! fx wobble
+58-59 arthur:panic/woozy and alarmed | Southend's dissolving. My legs have wandered off toward the sunset. There goes my left arm! [sudden horror] What happens to my digital watch now?
+! hide ford
+! show ford=penguin ford
+! sfx pop
+~ 60 arthur:firm/wearily reproachful | Ford. You're turning into a penguin. // Stop it.
+61-62 trillian:flat | Now two to the seventy-five-thousandth power. Still decreasing.
+63-64 ford:angry/indignant squawking | Who are you? What's happening? Can anybody stop it?
+65 trillian:polite/soothing airline hostess | Please relax. You are perfectly safe.
+66 ford:indignant3 | That's not the point! The point is I'm now a perfectly safe penguin, and my friend is running out of limbs!
+67-69 arthur:cheery1 | It's all right, I've got them back. A bit longer than I usually like, mind.
+70 ford:angry | Isn't there anything you think you should tell us?
+71-72 trillian:warm/clearing her throat, formal welcome | {cough} Welcome aboard the starship Heart of Gold.
+73-74 trillian:polite/reassuring, with a dry twist | Please don't be alarmed by anything you see or hear. Normality will be restored just as soon as we're sure what normal is. Thank you.
+! warp improb
+end
+
+== cubicle | The pink cubicle
+set cubicle
+music improb
+play arthur door
+cast ford ford
+talk
+75-78 ford:manic/ecstatic, rapid | Arthur, this is incredible! We've been rescued by a ship running on the Infinite Improbability Drive! They actually built it! Arthur, this is... [puzzled] Arthur? What's going on?
+! sfx chatter
+end
+game hold monkeys | Hold the door shut
+pages 79-81
+cfg {"mode":"resist","time":7,"zone":0.3,"drift":0.9,"label":"Push","color":"#ff80c0","lose":"The monkeys got in"}
+tip Keep pushing back. Something outside wants a word.
+cue 0.1 79 narr:joke | Tiny furry hands with inky fingers squeezed through the cracks around the door.
+end
+talk
+80-81 arthur:panic/strained, bewildered urgency | Ford! There's an infinite number of monkeys out there, and they want to discuss this script for Hamlet they've worked out!
+end

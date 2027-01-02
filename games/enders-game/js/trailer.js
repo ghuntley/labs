@@ -82,7 +82,7 @@ export async function installTrailer({ view, hud }) {
         for (const [n, v, r] of cuesFor(g, e)) log.push({ t: clock, n, v, r });
         if ((e.type === 'line' || e.type === 'cue') && e.line && voices.has(e.line)) { say = { l: e.line, t: 0 }; log.push({ t: clock, say: e.line.v, ch: g.scene.ch.n }); }
       }
-      if (say) { view.mouth = voices.level(say.l.v, say.t); say.t += dt; }
+      if (say) { if (voices.has(say.l)) view.mouth = voices.level(say.l.v, say.t); say.t += dt; } // otherwise the caller drives the mouth
       view.render(g, sdt);
       if (showHud) hud.update(g, dt, 'keys');
       clock += dt;

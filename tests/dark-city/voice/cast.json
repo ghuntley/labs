@@ -1,0 +1,245 @@
+{
+ "john": {
+  "instruct": "A 30-year-old man with a soft mid-Atlantic accent and a warm, slightly husky medium-low baritone. Intelligent, guarded and searching, with quiet intensity and an undertow of bewilderment. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "text": "I woke up in a room I'd never seen. The water was cold, and somebody had left a key in my coat. So tell me. Who am I supposed to be?",
+  "f0": [
+   95,
+   140
+  ],
+  "seed": 1000
+ },
+ "emma": {
+  "instruct": "A 28-year-old American woman, a nightclub singer, with a low, velvety, slightly breathy alto. Tender, melancholy and sincere, with a 1940s elegance. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "text": "I waited for you every night this week. I kept the light on in the hall, just in case. Isn't that foolish? I suppose I never stopped hoping.",
+  "f0": [
+   165,
+   225
+  ],
+  "seed": 1037
+ },
+ "bumstead": {
+  "instruct": "A 48-year-old American police inspector with a dry, gravelly, measured baritone. Weary, precise and quietly observant, speaking slowly with understated irony. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "text": "Twenty years I've worked these streets. You learn to look at the small things. A loose thread. A clock that runs fast. Now, why would a man do that?",
+  "f0": [
+   90,
+   130
+  ],
+  "seed": 1074
+ },
+ "schreber": {
+  "instruct": "A 40-year-old man with a faint, unplaceable European accent and a breathy, reedy, slightly strained tenor. Nervous, obsequious and precise, speaking in careful halting phrases with a wheeze underneath. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "text": "Please, you must understand. I am only a physician. I did what was asked of me, nothing more. Well, almost nothing more. There is so little time.",
+  "f0": [
+   120,
+   175
+  ],
+  "seed": 1111
+ },
+ "hand": {
+  "instruct": "A gaunt 50-year-old man with a thin, nasal, high-pitched and sibilant voice, an odd clipped accent. Eerie, polite and insinuating, drawing out words with unsettling curiosity. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "text": "How very curious. You have wandered a long way from where we left you. Shall we walk together a while? We have so much to discuss, yes?",
+  "f0": [
+   130,
+   210
+  ],
+  "seed": 1148
+ },
+ "book": {
+  "instruct": "A 70-year-old man with a deep, resonant, cultured English bass-baritone. Imperious, cold and unhurried, every word weighed with ancient authority. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "text": "We have watched your kind for longer than you can imagine. Patience is the one virtue we have never lacked. Bring him before us. We will decide.",
+  "f0": [
+   75,
+   115
+  ],
+  "seed": 1185
+ },
+ "wall": {
+  "instruct": "A 45-year-old man with a flat, hollow, guttural low voice. Stiff, mechanical and faintly menacing, speaking in clipped formal phrases. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "text": "The subject has left the building. We searched the upper floors and found nothing. This outcome is not acceptable. We will continue the search.",
+  "f0": [
+   85,
+   125
+  ],
+  "seed": 1222
+ },
+ "stranger": {
+  "instruct": "A 55-year-old man with a dry, papery, whispering mid-pitched voice. Formal, anxious and alien, with an odd stilted cadence. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "text": "There is a discrepancy in the records. The eastern district was not completed as planned. Forgive us. We thought you should be informed at once.",
+  "f0": [
+   110,
+   160
+  ],
+  "seed": 1259
+ },
+ "sleep": {
+  "instruct": "A 10-year-old child with a thin, eerie, high and breathy voice, cold and unsettling, like a creepy child in a ghost story. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "text": "We found you. You cannot hide from us here. Come with us now. It will be over very soon.",
+  "f0": [
+   230,
+   380
+  ],
+  "seed": 1296
+ },
+ "walenski": {
+  "instruct": "A 45-year-old American ex-cop with a hoarse, cracked, ragged voice. Exhausted, paranoid and frantic, swinging between muttering and sudden outbursts. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "text": "Round and round, that's all it ever does. I rode those trains for weeks. You think I'm crazy? Look at the walls, Frank. Just look at them!",
+  "f0": [
+   100,
+   160
+  ],
+  "seed": 1333
+ },
+ "karl": {
+  "instruct": "A 72-year-old man with a gravelly, jovial, slightly wheezy voice and a vague old-world accent. Warm, blustery and forgetful, fond of a chuckle. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "text": "Well, look who it is! Come in, come in out of the cold. Sit yourself down. Now where did I put those old pictures? They were right here a minute ago.",
+  "f0": [
+   95,
+   150
+  ],
+  "seed": 1370
+ },
+ "may": {
+  "instruct": "A 27-year-old American woman with a bright, brassy, slightly smoky voice. Flirtatious, streetwise and teasing, with a hidden softness. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "text": "Relax, handsome. Nobody's going to bite. Well, not unless you ask nicely. So what's a guy like you doing out here all alone tonight?",
+  "f0": [
+   180,
+   250
+  ],
+  "seed": 1407
+ },
+ "husselbeck": {
+  "instruct": "A 26-year-old American rookie policeman with a clear, eager, slightly nasal tenor. Earnest, chatty and a little nervous around his superiors. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "text": "Sorry to bother you, sir. The report just came up from the lab. I thought you'd want to see it right away. Is there anything else I can get you?",
+  "f0": [
+   120,
+   170
+  ],
+  "seed": 1444
+ },
+ "clerk": {
+  "instruct": "A 50-year-old American hotel clerk with a nasal, whiny, fast-talking New York voice. Petty, irritable and officious. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "text": "Listen, pal, I don't make the rules around here. I just keep the books. You want a room, you pay up front. That's how it works. Any questions?",
+  "f0": [
+   120,
+   180
+  ],
+  "seed": 1481
+ },
+ "clerk2": {
+  "instruct": "A 45-year-old African American man with a rich, smooth, medium-deep voice. Brisk and matter-of-fact, a little put upon. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "text": "That's exactly what I told him, officer. Word for word. He walked right out that door and never looked back. I've got it all written down here.",
+  "f0": [
+   90,
+   130
+  ],
+  "seed": 1518
+ },
+ "chief": {
+  "instruct": "A 55-year-old American police chief with a loud, gruff, barking voice. Blustering, impatient and self-important. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "text": "I've got the whole city breathing down my neck over this. I want results, and I want them tonight. Do I make myself clear? Good. Now get to work.",
+  "f0": [
+   95,
+   140
+  ],
+  "seed": 1555
+ },
+ "cop": {
+  "instruct": "A 40-year-old American beat cop with a thick, tough, gravelly New York accent. Cocky, suspicious and slow-witted. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "text": "Hold it right there, buddy. What's the big hurry? Nobody walks out of here until I say so. Now let's see some identification.",
+  "f0": [
+   90,
+   135
+  ],
+  "seed": 1592
+ },
+ "cabbie": {
+  "instruct": "A 50-year-old American cab driver with a friendly, raspy, chatty Brooklyn voice. Easygoing and folksy. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "text": "Sure, I know the place. Best summer of my life, let me tell you. Sit back and relax, pal. I'll have you there in ten minutes, tops.",
+  "f0": [
+   100,
+   150
+  ],
+  "seed": 1629
+ },
+ "kate": {
+  "instruct": "A 45-year-old American woman with a tired, fragile, trembling mid-pitched voice. Worried and worn down. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "text": "He hasn't come out of that room in days. I leave his supper by the door, and he barely touches it. I just don't know what else to do.",
+  "f0": [
+   170,
+   240
+  ],
+  "seed": 1666
+ },
+ "waitress": {
+  "instruct": "A 35-year-old American woman with a casual, smoky, friendly working-class voice. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "text": "Hey, hon, before you go. Some fella stopped by earlier asking for you. Left this at the bar. Said it was important, whatever that means.",
+  "f0": [
+   170,
+   240
+  ],
+  "seed": 1703
+ },
+ "jeremy": {
+  "instruct": "A 40-year-old American working man with a plain, grumbling, nasal mid-range voice. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "text": "Another double shift, and for what? The boss says next month, always next month. Pass me the bread, would you? I'm starving over here.",
+  "f0": [
+   105,
+   155
+  ],
+  "seed": 1740
+ },
+ "sylvia": {
+  "instruct": "A 38-year-old American housewife with a sharp, tired, mid-pitched voice. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "text": "You think you've had a long day? Try keeping this house together. Eat your supper before it gets cold. Honestly, I don't know why I bother.",
+  "f0": [
+   180,
+   250
+  ],
+  "seed": 1777
+ },
+ "announcer": {
+  "instruct": "A 40-year-old American woman with a crisp, clear, impersonal public-address voice, polite and formal. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "text": "Attention, please. The station will be closing shortly. All passengers are kindly requested to proceed to the nearest exit. Thank you.",
+  "f0": [
+   180,
+   250
+  ],
+  "seed": 1814
+ },
+ "boy": {
+  "instruct": "A cheerful 9-year-old American boy with a bright, high, natural child's voice. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "text": "Look at that! Did you see how high it went? I bet I can do it again. Watch me this time, okay? Here I go!",
+  "f0": [
+   220,
+   360
+  ],
+  "seed": 1851
+ },
+ "man": {
+  "instruct": "A 35-year-old ordinary American man with a plain, friendly, mid-pitched voice. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "text": "Papers! Get your evening paper right here! You want the crosstown line, friend? It's just down those stairs. Can't miss it.",
+  "f0": [
+   100,
+   150
+  ],
+  "seed": 1888
+ },
+ "woman": {
+  "instruct": "A 32-year-old ordinary American woman with a clear, warm, mid-pitched voice. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "text": "Excuse me, is this seat taken? I've been on my feet all evening. What a night it's been. I can't wait to get home.",
+  "f0": [
+   180,
+   250
+  ],
+  "seed": 1925
+ },
+ "vendor": {
+  "instruct": "A 40-year-old man with a muffled, bored, gruff voice, speaking from behind a counter. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "text": "Yeah, yeah, I heard you the first time. It's in the window. Put your money in and take it. I've got other customers, you know.",
+  "f0": [
+   95,
+   140
+  ],
+  "seed": 1962
+ }
+}

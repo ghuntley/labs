@@ -31,7 +31,7 @@ N tense: Christmas Day. The steakhouse was closed, and the highway was nearly em
 N dread: Two cars followed Millie off the exit.
 >jump at=car | Jump into the back of her car
 <
-@cast millie car sit
+@cast millie car
 davy whisper: Don't turn around. And try not to move your lips.
 millie joke (through clenched teeth): What if they bugged the car?
 davy wry: Merry Christmas to you too. Just drive.

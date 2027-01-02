@@ -1,0 +1,90 @@
+# 15 | Iris | Sol 122 onward | Mars & Earth
+= JPL builds a supply probe in sixty-three days. NASA trades inspections for time.
+// p172 is a blank page in the print edition.
+
+## field repair | Back on the air | set=base look=day sol=122 pov=watney start=rover2 o2=300
+> Patch the Hab, gather the dead harvest, restore power.
+T 173 fix airlock1 | Seal the gap where Airlock 1 stood | Spare canvas and seal strips. The main air tanks survived to reinflate it.
+T 173 find inhab*3 | Gather potatoes for outdoor storage | 1,841 in all. Food runs out on Sol 584.
+T 173 work solar | Bring power back online | Rover, array and Pathfinder were all outside the blast.
+X -breach,-rolled,+patched,+pflive,+spuds
+R food=584 water=620
+E 173 "[08:12] WATNEY: Test." Thirteen minutes later Houston answers, relieved.
+
+## talk status | Status report | set=cabin look=chat sol=122 pov=watney
+> Venkat Kapoor now handles every direct message himself.
+L 173 jpl | Check the oxygenator and reclaimer first.
+L 173 watney | Obviously. Oxygenator perfect. Reclaimer dead, probably burst lines from freezing. What blew the Hab?
+L 173 jpl | Likely canvas fatigue at Airlock 1. Alternate between 2 and 3 from now on. A full canvas inspection procedure is coming.
+? 173 Hours of staring at walls. Your reply?
++ Thrilling. Let me know if you find a way for me not to starve. | jpl | Will do.
+~ Understood. Rotating airlocks. | jpl | Thanks, Mark.
+L 175 jpl | The probe is called Iris, after the swift messenger of the gods. Also goddess of rainbows. Food and a radio only.
+L 175 watney | Got it. Reclaimer's fixed, by the way, and I still have 620 litres.
+N 182 Bonus Mars time | Houston fills your days with geology and medical checks, comparing it to Opportunity's long life. You point out Opportunity never came home.
+
+## calc iris | Forty-eight days | set=jpl look=day pov=bruce cast=norm
+> 475 days until Sol 584. Transit takes 414 and pad integration 13. Design a probe that can be built in what's left.
+V land | Landing system | pick powered=Powered descent:1; tumble=Airbag tumbler:0 | |
+V cargo | Payload | pick full=Food, life support, radios:1; food=Rugged food and one radio:0 | |
+V parts | Source parts | pick new=Build new:1; ares4=Raid Ares 4 presupply stock:0 | |
+O avail | Days available | 475-414-13 | days
+O need | Days required | 48+land*90+cargo*60+parts*40 | days
+G 174 land==0 | No time for powered descent
+G 174 cargo==0 | Nothing fragile aboard
+G 174 need<=avail | Fit the schedule
+S land=0 cargo=0 parts=0
+E 174 A standard tumbler on the borrowed booster. One shot. Food is still food even after a hard landing.
+N 174 One booster | EagleEye 3's Saturn mission is on hold. If Iris fails, there is no second rocket.
+
+## calc purnell | Twenty-five trajectories | set=office look=night pov=rich at=desk
+> 3:42 a.m. Astrodynamicist Rich Purnell needs a course for every possible launch day. Tune today's transfer so it meets Mars.
+V ang | Injection angle | 0..90/1=20 | ° |
+V burn | Burn duration | 100..400/5=150 | s |
+O miss | Miss distance | round(abs(ang-57)*40+abs(burn-265)*9) | 1000 km
+O fuel | Propellant used | round(burn*0.3+abs(ang-57)) | %
+G 176 miss<=80 | Intercept Mars
+G 176 fuel<=100 | Stay within the booster's capacity
+S ang=57 burn=265
+E 176 All twenty-five courses take 414 days. Halfway through an email he stops typing: with the planets placed this badly, it would almost be easier to…
+N 175 Constant thrust | Plotting Hermes, with its endless gentle ion push, was far harder than these impulsive burns.
+
+## calc fifteen | Create fifteen days | set=office look=meet pov=teddy cast=venkat,bruce,maurice,keller,mitch,annie
+> Iris is fifteen days behind. Dr. Keller says rations can't be cut and Watney can't drive four days after they run out. Find the time.
+V mount | Mounting time | 2..3/1=3 | days | Overtime can save one day.
+V insp | Inspections | 0..10/1=10 | days | Time-based checks. Shortening them voids them.
+V stretch | Extra days stretched from rations | 0..10/1=0 | days |
+O gained | Days gained | (3-mount)+(10-insp)+stretch | days
+O risk | Added failure risk | insp<10?2.5:0 | %
+G 180 gained>=15 | Find fifteen days
+G 180 stretch<=4 | Ask no more than four days of Watney
+G 179 insp==0 || insp==10 | Inspections are all or nothing
+S mount=2 insp=0 stretch=4
+E 180 A 2.5% chance of failure beats a certainty. "Take the risk, or he dies."
+N 176 Turf war | The Ares 3 team wins control of Iris over the Ares 4 team, who have thirteen more probes coming.
+N 177 A booster kept waiting | Pad leader Maurice Stein braces the standing rocket and drains its corrosive propellant.
+N 178 Behind | Twenty-nine days in and at least two weeks late. Bruce hasn't seen daylight.
+N 181 On vacation | Denied supercomputer time for a side project, Rich takes leave and stays at his desk.
+N 178-179 The medical floor | Already underfed, soon living on potatoes and vitamins.
+
+## build poll | Go for launch | set=control look=day pov=mitch cast=venkat
+> Sixty-three days after it began, Iris sits atop a booster still stencilled for another mission. Run the poll.
+B 184 Weather | Launch weather | Clear and warm at the Cape. Go.
+B 185 Propulsion | Propulsion | Go. In Pasadena hundreds of engineers watch at 6 a.m.
+B 185 Guidance | Guidance | Go. On Hermes the crew listens two minutes behind, Martinez praying openly.
+B 186 Flight | Flight director's call | Go for launch on schedule.
+D Hold for inspections | That decision was made weeks ago.
+N 182 The clean room | Where Mariner, Viking and the rovers were born. Engineers weep as the last bolt is torqued.
+N 183 One hundred grams | Family letters, a presidential note and a drive of music. No disco.
+N 183 No fallback | Asked what happens if the launch fails, Annie talks about the weather.
+N 184 Many gods | Venkat promises to petition every one of them.
+N 186 Record crowd | The largest gathering ever for an uncrewed launch. Rich Purnell doesn't notice the office has emptied.
+
+## fly liftoff | Liftoff of Iris | set=pad look=day pov=mitch mode=ascend doomed=1
+> Ride the ascent from the flight director's console. A slight shimmy appears after the pitch-over.
+E 191 Loss of signal. A destroyer reports debris falling from the sky. "GC, Flight. Lock the doors."
+N 187 Shimmy | A minor mixture imbalance shakes the stack. Guidance compensates.
+N 188 Liquefaction | Violent acceleration plus sideways shaking turned the protein cubes to slurry, which sloshed to one edge.
+N 189 Five bolts | At second-stage ignition 300 kg slammed onto one bolt. The skipped inspections would have caught a flaw in another.
+N 190 Tumbling | Precession, lost telemetry, then nothing.
+N 191 The red folder | Teddy puts away the congratulatory speech and takes out the other one. On Venkat's screen: "How'd the launch go?"

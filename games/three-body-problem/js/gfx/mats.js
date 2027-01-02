@@ -4,6 +4,12 @@ import * as THREE from './three.js';
 import { loadTex, texOpts, pool } from './assets.js';
 import { loadDetail, tDetail } from './detail.js';
 import { RELIEF, FORM_V, LOOK, tier, surface, directChunk } from './relief.js';
+import { SUN, SUN_PARS, sunChunk } from './light-sun.js';
+import { RIG, LU, rigKey, rigPars as pars0, rigDirect as direct0, rigIndirect as indirect0, rigFace as face0 } from './light-rig.js';
+// The light rig's uniforms take a prefix in the shader, so that no material's own uniforms can clash with them.
+const LU_RE = new RegExp(`\\b(${Object.keys(LU).join('|')})\\b`, 'g'), apart = g => g.replace(LU_RE, 'rig_$1');
+const LU_G = Object.fromEntries(Object.entries(LU).map(([k, v]) => ['rig_' + k, v]));
+const rigPars = (...a) => apart(pars0(...a)), rigDirect = (...a) => apart(direct0(...a)), rigIndirect = (...a) => apart(indirect0(...a)), rigFace = (...a) => apart(face0(...a));
 export { reliefOf, LOOK } from './relief.js';
 
 const blank = (r, g, b, a = 255) => { const t = new THREE.DataTexture(new Uint8Array([r, g, b, a]), 1, 1); t.needsUpdate = true; return t; };
@@ -85,6 +91,15 @@ float gOpen = 1.0;
     gOpen = mix(1.0, gOpen, uOccP.y);
   }
 }`;
+// Indoors the traced volume carries bounce and broad occlusion; only the tight contact at the foot of things remains.
+const FIELD_RIG = `float gOpen = 1.0;
+if (uOccP.y > 0.0) {
+  float hy = max(vW.y - uOccP.z, 0.0) / uOccP.w;
+  vec2 ouv = (vW.xz + vWN.xz * 0.12 * uOccP.w - uOcc.xy) * uOcc.zw;
+  gOpen = mix(texture2D(tOcc, ouv).a, 1.0, smoothstep(0.0, OPEN_H * uOccP.w, hy * uOccP.w));
+  gOpen = mix(1.0, gOpen, uOccP.y);
+}`;
+const FACE_PARS = apart('uniform vec4 uFace, uFaceC, uFaceD, uKick; uniform vec3 uKickC;\n');
 const OPEN = { ground: '1e4', surf: '0.9', model: '0.35', actor: '0.5', decal: '0.9', leaf: '1.2', facade: '2.0' };
 
 // Patch a standard material. kind: 'surf' | 'ground' | 'model' | 'actor' | 'facade' | 'leaf' | 'decal'
@@ -97,15 +112,30 @@ export function patch(m, kind = 'surf', o = {}) {
   const field = FIELD.replaceAll('OPEN_H', OPEN[kind] || '1.0');
   m.onBeforeCompile = s => {
     prev?.(s);
-    Object.assign(s.uniforms, U, own);
-    const S = build(), sss = !!(o.sss || S?.sss);
+    Object.assign(s.uniforms, U, LU_G, own);
+    const S = build(), sss = !!(o.sss || S?.sss), rig = RIG.on, body = kind === 'actor' && o.key !== 'flag';
     let v = PARS_V + (S ? FORM_V : '') + (o.vpars || '') + s.vertexShader, f = PARS_F + (S ? S.pars : '') + (o.fpars || '') + s.fragmentShader;
+    const fieldK = rig ? FIELD_RIG.replaceAll('OPEN_H', OPEN[kind] || '1.0') : field;
     if (o.vmain || S) v = v.replace('#include <begin_vertex>', '#include <begin_vertex>\n' + (S ? 'vEdge = aEdge; vForm = aForm;\n' : '') + (o.vmain || ''));
     v = v.replace('#include <fog_vertex>', `#include <fog_vertex>
       vW = cameraPosition + (vec4(mvPosition.xyz, 0.0) * viewMatrix).xyz;
       vWN = inverseTransformDirection(transformedNormal, viewMatrix);`);
-    if (sss || S?.shade) f = f.replace('#include <lights_physical_pars_fragment>', directChunk(THREE.ShaderChunk.lights_physical_pars_fragment, { sss, shade: S?.shade }));
-    if (S?.shade) f = f.replace('#include <lights_fragment_begin>', THREE.ShaderChunk.lights_fragment_begin.replace(/(#if \( NUM_POINT_LIGHTS > 0 \) && defined\( RE_Direct \))/, 'float keepShade = gShade; gShade = 1.0;\n$1').replace(/(#if \( NUM_DIR_LIGHTS > 0 \) && defined\( RE_Direct \))/, 'gShade = keepShade;\n$1'));
+    const split = SUN.split && !rig;
+    if (split) f = f.replace('#include <shadowmap_pars_fragment>', '#include <shadowmap_pars_fragment>\n' + SUN_PARS);
+    if (sss || S?.shade) f = f.replace('#include <lights_physical_pars_fragment>', directChunk(THREE.ShaderChunk.lights_physical_pars_fragment, { sss, shade: S?.shade }) + (o.direct || ''));
+    if (rig) f = f.replace('#include <lights_physical_pars_fragment>', rigPars(body ? 'actor' : 'surf') + '#include <lights_physical_pars_fragment>').replace('float gShade = 1.0;\n', rigPars(body ? 'actor' : 'surf') + 'float gShade = 1.0;\n');
+    if (rig && !S?.shade && sss) f = f.replace('vec4 gSss = vec4(0.0);', rigPars(body ? 'actor' : 'surf') + 'vec4 gSss = vec4(0.0);');
+    if (!rig && body) f = f.replace(sss ? 'vec4 gSss = vec4(0.0);' : '#include <lights_physical_pars_fragment>', FACE_PARS + '$&');
+    if (S?.shade || rig || body || split) {
+      let L = split ? sunChunk(THREE.ShaderChunk.lights_fragment_begin) : THREE.ShaderChunk.lights_fragment_begin;
+      if (S?.shade) L = L.replace(/(#if \( NUM_POINT_LIGHTS > 0 \) && defined\( RE_Direct \))/, 'float keepShade = gShade; gShade = 1.0;\n$1').replace(/(#if \( NUM_DIR_LIGHTS > 0 \) && defined\( RE_Direct \))/, 'gShade = keepShade;\n$1');
+      if (rig) {
+        L = L.replace('IncidentLight directLight;', 'IncidentLight directLight;\n' + (S?.shade ? 'float rigShade = gShade; gShade = 1.0;\n' : '') + rigDirect(body ? 'actor' : 'surf', sss) + (S?.shade ? '\ngShade = rigShade;' : ''));
+        L = L.replace(/(getDirectionalLightInfo\( directionalLight, directLight \);)/, '$1 directLight.color *= mix(1.0, rig_uVolB.z, rIn);');
+      } else if (body) L = L.replace('IncidentLight directLight;', 'IncidentLight directLight;\n' + rigFace(true));
+      f = f.replace('#include <lights_fragment_begin>', L);
+      if (rig) f = f.replace('#include <lights_fragment_maps>', rigIndirect(kind));
+    }
     if (S) {
       f = f.replace('#include <map_fragment>', S.pre).replace('#include <color_fragment>', '#include <color_fragment>\n' + S.post)
         .replace('#include <roughnessmap_fragment>', S.rough).replace('#include <metalnessmap_fragment>', S.metal)
@@ -146,9 +176,9 @@ export function patch(m, kind = 'surf', o = {}) {
           radiance = mix(radiance, rr * 1.5, wet * uFieldP.w);
         }
         #endif
-        ${field}
+        ${fieldK}
         #include <lights_fragment_end>`);
-    } else f = f.replace('#include <lights_fragment_end>', field + '\n#include <lights_fragment_end>');
+    } else f = f.replace('#include <lights_fragment_end>', fieldK + '\n#include <lights_fragment_end>');
     f = f.replace('#include <aomap_fragment>', `#include <aomap_fragment>
       reflectedLight.indirectDiffuse *= gOpen; reflectedLight.indirectSpecular *= gOpen * gOpen;
       reflectedLight.directDiffuse *= mix(1.0, gOpen, 0.45); reflectedLight.directSpecular *= mix(1.0, gOpen, 0.6);`);
@@ -159,7 +189,7 @@ export function patch(m, kind = 'surf', o = {}) {
       #endif`);
     s.vertexShader = v; s.fragmentShader = f;
   };
-  m.customProgramCacheKey = () => 'am-' + kind + (o.key || '') + (o.surf ? build().key : '') + (o.tiered ? LOOK.tier : '');
+  m.customProgramCacheKey = () => 'am-' + rigKey() + (SUN.split ? 'c' : '') + kind + (o.key || '') + (o.surf ? build().key : '') + (o.tiered ? LOOK.tier : '');
   return m;
 }
 
@@ -167,7 +197,7 @@ export function patch(m, kind = 'surf', o = {}) {
 // name: [metres per tile, roughness scale, metalness, macro variation]
 export const SURF = {
   asphalt: [6, 1, 0, 0.3], concrete: [3, 1, 0, 0.3], precast: [4, 1, 0, 0.25], floor: [4, 1, 0, 0.3], epoxy: [4, 0.6, 0, 0.15], hangar: [8, 1, 0, 0.3], paving: [3, 1, 0, 0.2],
-  plaster: [3, 1, 0, 0.12], oldplaster: [3, 1, 0, 0.25], wallpaper: [2.5, 1, 0, 0.2], brick: [2.5, 1.4, 0, 0.2], block: [3, 1, 0, 0.25],
+  plaster: [3, 1, 0, 0.12], oldplaster: [3, 1, 0, 0.15], wallpaper: [2.5, 1, 0, 0.2], brick: [2.5, 1.4, 0, 0.2], block: [3, 1, 0, 0.25],
   corrugated: [3, 0.8, 0.5, 0.2], rust: [3, 1, 0.3, 0.3], plate: [1, 0.9, 0.6, 0.2], steel: [3, 0.7, 0.6, 0.2],
   grass: [4, 1, 0, 0.45], drygrass: [4, 1, 0, 0.45], dirt: [5, 1, 0, 0.45], path: [3, 1, 0, 0.35], sand: [6, 1, 0, 0.3], rock: [8, 1, 0, 0.4], basalt: [6, 0.9, 0, 0.35],
   carved: [3, 0.85, 0, 0.4], cliff: [20, 1, 0, 0.4], forest: [4, 1, 0, 0.4], needles: [4, 1, 0, 0.4], bark: [1.5, 1, 0, 0.2], gravel: [3, 1.5, 0, 0.3],
@@ -177,6 +207,8 @@ export const SURF = {
 };
 // Laid floors keep their pattern square: no rotated second sample.
 const LAID = new Set('parquet wood planks floortile tile plate hex paving steel marble carved'.split(' '));
+// Surfaces that fill the screen load at full size on the upper presets.
+const HERO = new Set('oldplaster concrete floor plaster brick block paving dirt gravel needles bark planks parquet terrazzo rock sand drygrass roof steel tile floortile marble ceiling wood'.split(' '));
 export const TEX = {};
 const cache = new Map();
 
@@ -186,7 +218,8 @@ export async function loadCommon() {
 }
 export function loadSurfs(names) {
   return pool([...new Set(names)].filter(n => SURF[n] && !TEX[n]).map(n => async () => {
-    const [a, d, h] = await Promise.all([loadTex(`mat/${n}.webp`), texOpts.max > 256 ? loadTex(`mat/${n}_n.webp`, { srgb: false, max: texOpts.detail ? 512 : 256 }) : null,
+    const hero = texOpts.hero && HERO.has(n);
+    const [a, d, h] = await Promise.all([loadTex(`mat/${n}.webp`, hero ? { max: texOpts.hero } : {}), texOpts.max > 256 ? loadTex(`mat/${n}_n.webp`, { srgb: false, max: hero ? 1024 : texOpts.detail ? 512 : 256 }) : null,
       texOpts.max > 256 ? loadTex(`mat/${n}_h.webp`, { srgb: false, max: texOpts.detail ? 512 : 256 }) : null]);
     TEX[n] = { a, d, h };
   }));
@@ -194,7 +227,7 @@ export function loadSurfs(names) {
 
 const MASKED = new Set(['corrugated', 'rust', 'plate']);
 // per kind of stuff: [imperfection, edge wear]
-const AGE = [[0.5, 1], [0.8, 1], [0.8, 1], [0.8, 1], [0.2, 0], [0.3, 0], [1, 0.5]];
+const AGE = [[0.5, 0.9], [0.7, 0.9], [0.7, 0.8], [0.7, 0.9], [0.2, 0], [0.3, 0], [0.8, 0.5]];
 function reliefU(name, tile) {
   const [depth, kind, su = 0, sv = 0, layer = -1] = RELIEF[name] || RELIEF.matte, [imp, wear] = AGE[kind];
   const clean = name === 'mirror' || name === 'chrome' || name === 'glass';
@@ -271,4 +304,5 @@ export function facade(style = 0) {
 }
 export const FACADE = { uNight: { value: 1 } };
 
+export function refreshShared() { for (const m of cache.values()) m.needsUpdate = true; }
 export function shared(key, make) { if (!cache.has(key)) { const m = make(); m.userData.shared = true; cache.set(key, m); } return cache.get(key); }

@@ -171,7 +171,70 @@ export function frame(g, subject, kind = 'medium', o = {}) {
     const r = place(g, look, { yaw, angle: ang, dist: D * k * (o.zoom ?? 1), up: lying ? D * 0.7 : (o.up ?? u), skip: [a] });
     pos = r.pos; fov = widen(o.fov ?? f, r.k);
   }
-  return g.cam.shot({ pos, look, fov, roll: o.roll || 0, dur: o.dur || 6, blend: o.blend, linear: true, track: o.track, aperture: o.aperture ?? (kind === 'wide' || kind === 'full' ? 0.2 : kind === 'medium' ? 0.45 : 0.6), to: { pos: mix3(pos, look, o.push ?? 0.07) } });
+  return g.cam.shot({ subject: a, light: o.light, pos, look, fov, roll: o.roll || 0, dur: o.dur || 6, blend: o.blend, linear: true, track: o.track, aperture: o.aperture ?? (kind === 'wide' || kind === 'full' ? 0.2 : kind === 'medium' ? 0.45 : 0.6), to: { pos: mix3(pos, look, o.push ?? 0.07) } });
+}
+
+/** Vertical fov in degrees of a lens of `mm` on a 36 mm wide gate. */
+export const lens = mm => 2 * Math.atan(10.125 / mm) * 180 / Math.PI;
+/** Share of the frame height left between the letterbox bars. */
+export const GATE = 0.79;
+// Height in metres of what the letterboxed frame holds, and where the eyes sit in it (-1 bottom, 1 top).
+const SIZES = { ecu: [0.2, 0.12], cu: [0.32, 0.25], mcu: [0.48, 0.32], ms: [0.8, 0.42], mls: [1.25, 0.5], fs: [2.1, 0.62], ws: [3.6, 0.45] };
+
+/**
+ * Compose a shot the way a camera crew would: a lens, a shot size and a place in the frame.
+ *   size   ecu cu mcu ms mls fs ws, or the height in metres held between the bars
+ *   mm     focal length (default 65 for close work, 40 wider); the camera stands wherever that lens needs
+ *   ang    swing around the subject from its facing, radians (+ puts the camera on the subject's left); `from` measures it
+ *          from the line to another actor; `yaw` gives the world direction from subject to camera
+ *   x, y   where the eyes sit in the frame, -1..1 (x right, y up). By default they leave room to look into.
+ *   el     camera height above the eyes in metres
+ *   over   an actor whose shoulder crosses the foreground; `ang` then only gives the side and `edge` how far in it sits
+ *   push   share of the distance travelled in; `slide` metres travelled sideways; `rise` metres up
+ *   max    furthest the camera may stand; `free` skips the search for a clear position
+ * `cover` cuts to it; `compose` returns the numbers without cutting.
+ */
+export function compose(g, subject, o = {}) {
+  const a = Array.isArray(subject) ? null : g.actor(subject);
+  const eye = a ? eyeOf(a) : subject.slice(0, 3), at = o.at || eye;
+  const lying = a && isLying(a), k = a ? clamp(a.height / 1.8, 0.72, 1.05) : 1;
+  const [H0, y0] = typeof o.size === 'number' ? [o.size, a ? 0.3 : 0] : SIZES[o.size || 'mcu'] || SIZES.mcu;
+  const H = H0 * (typeof o.size === 'number' ? 1 : k), mm = o.mm || (H < 0.6 ? 65 : H < 1.5 ? 50 : 35);
+  let fov = lens(mm), D = H / GATE / 2 / tanH(fov);
+  if (o.max && D > o.max) { fov = 2 * Math.atan(tanH(fov) * D / o.max) * 180 / Math.PI; D = o.max; }
+  const other = o.from ? g.actor(o.from) : o.over ? g.actor(o.over) : null, over = o.over ? g.actor(o.over) : null;
+  let face = a ? (a.faceTarget != null && a.mode !== 'fixed' ? (typeof a.faceTarget === 'number' ? a.faceTarget : yawTo(a.pos, a.faceTarget.pos)) : a.yaw) : 0;
+  if (a && other && other !== a) { const t = yawTo(eye, eyeOf(other)); face = a.mode === 'fixed' && !lying ? a.yaw + clamp(wrap(t - a.yaw), -0.9, 0.9) : t; }
+  let yaw = o.yaw ?? face + (o.ang ?? 0.35), el = o.el ?? (lying ? D * 0.6 : 0);
+  let pos;
+  if (over && over !== a && o.yaw === undefined && !isLying(over)) {
+    // Stand behind the other actor so that their head and shoulder fill one edge of the frame.
+    const oe = eyeOf(over), gap = dist2(oe, at), back = Math.max(gap + 0.7, Math.min(D, gap + 1.6)), s = Math.sign(o.ang ?? 1) || 1;
+    fov = 2 * Math.atan(H / GATE / 2 / back) * 180 / Math.PI; D = back;
+    const off = (o.edge ?? 0.85) * tanH(fov) * 16 / 9 * (back - gap) + 0.12;
+    yaw = yawTo(at, oe) + s * Math.asin(clamp(off / gap, 0, 0.9)); el = o.el ?? (oe[1] - at[1]) * (back / gap) * 0.8;
+  }
+  if (o.free) pos = [at[0] + Math.sin(yaw) * D, at[1] + el, at[2] + Math.cos(yaw) * D];
+  else {
+    const r = place(g, at, { yaw, angle: 0, dist: D, up: el, skip: [a, over, ...(o.skip || [])].filter(Boolean), spread: o.spread ?? 0.6 });
+    pos = r.pos; if (r.k < 0.98) fov = Math.min(70, 2 * Math.atan(tanH(fov) / r.k) * 180 / Math.PI);
+  }
+  const tall = isTall(g), d = dist(pos, at), f = norm(sub(at, pos)), rl = Math.hypot(f[0], f[2]) || 1, r = [-f[2] / rl, 0, f[0] / rl];
+  const u = [r[1] * f[2] - r[2] * f[1], r[2] * f[0] - r[0] * f[2], r[0] * f[1] - r[1] * f[0]];
+  // Room in front of the face: a subject looking screen right sits left of centre.
+  const gaze = a && !lying ? Math.sin(face) * r[0] + Math.cos(face) * r[2] : 0;
+  let x = o.x ?? -clamp(gaze, -1, 1) * 0.4, y = o.y ?? (lying ? 0 : y0);
+  const th = tanH(fov) * d, tw = halfWide(g, fov) * d, gate = tall ? tanH(viewFov(fov, aspectOf(g))) * d : th * GATE;
+  if (tall) { x *= 0.3; y *= 0.6; }
+  const look = [0, 1, 2].map(i => at[i] - r[i] * x * tw - u[i] * y * gate);
+  const move = [0, 1, 2].map(i => f[i] * d * (o.push ?? 0.05) + r[i] * (o.slide || 0) + (i === 1 ? o.rise || 0 : 0));
+  const still = !o.slide && !o.rise;
+  const to = { pos: pos.map((v, i) => v + move[i]), look: still ? look : look.map((v, i) => v + (o.hold ? 0 : r[i] * (o.slide || 0) + (i === 1 ? o.rise || 0 : 0))) };
+  return { pos, look, fov, to, focus: d, subject: a || undefined, aperture: o.aperture ?? (H < 0.4 ? 0.7 : H < 1 ? 0.55 : H < 2 ? 0.35 : 0.2) };
+}
+export function cover(g, subject, o = {}) {
+  const c = compose(g, subject, o);
+  return g.cam.shot({ ...c, roll: o.roll || 0, dur: o.dur || 6, blend: o.blend, linear: !o.ease, ease: o.ease === true ? easeInOut : o.ease, track: o.track, light: o.light, ...(o.still ? { to: undefined } : {}) });
 }
 
 /** A hand-placed shot nudged clear of walls and bystanders. */
@@ -195,7 +258,7 @@ export function arc(g, a, o = {}) {
     if (!best || s < best.s) best = { s, b0, b1, k };
   }
   const r = Math.max(0.6, R * best.k), path = [0, 1, 2, 3, 4].map(i => at(lerp(best.b0, best.b1, i / 4), r));
-  return g.cam.shot({ pos: path[0], path, look, fov: widen(o.fov ?? 36, r / R), dur: o.dur || 6, ease: easeInOut, aperture: o.aperture ?? 0.5 });
+  return g.cam.shot({ subject: a, light: o.light, pos: path[0], path, look, fov: widen(o.fov ?? 36, r / R), dur: o.dur || 6, ease: easeInOut, aperture: o.aperture ?? 0.5 });
 }
 
 /** Let a line that was started in the background finish. Callers resume one per step, in order. */
@@ -220,7 +283,14 @@ export async function talk(g, ids, o = {}) {
     let other = (l.to && g.actor(l.to)) || (o.with && g.actor(o.with)) || (prev && prev !== a ? prev : null) || cast.find(c => c !== a) || (a !== g.player ? g.player : null);
     if (other === a) other = cast.find(c => c !== a) || null;
     if (a && other) { a.look(other); other.look(a); }
-    if (a && g.cine) frame(g, a, l.cam || kinds[n % kinds.length], { from: other, side: (o.side ?? 1) * (cast.indexOf(a) % 2 ? -1 : 1), dur: g.lineDur(l) + 0.5 });
+    const side = (o.side ?? 1) * (cast.indexOf(a) % 2 ? -1 : 1), dur = g.lineDur(l) + 0.5, pick = o.cover?.[id] ?? o.cover?.[a?.id];
+    // o.cover maps a line or speaker to options for `cover`, a list of them taken in turn, or a function.
+    const c = Array.isArray(pick) ? pick[n % pick.length] : pick;
+    if (a && g.cine) {
+      if (typeof c === 'function') c(g, a, other, { side, dur, id });
+      else if (c !== false && c) cover(g, a, { from: other, dur, ...c, ang: (c.ang ?? 0.35) * side });
+      else if (c !== false) frame(g, a, l.cam || kinds[n % kinds.length], { from: other, side, dur });
+    }
     n++;
     if (g.line) await heard(g);
     await g.say(id, { gap: g.quick ? 0 : 0.2 });

@@ -1,0 +1,634 @@
+{
+ "n": {
+  "name": "Narrator",
+  "sex": "m",
+  "age": [
+   40,
+   62
+  ],
+  "f0": [
+   80,
+   120
+  ],
+  "takes": 6,
+  "design": "Male voice. A 55-year-old American man with a deep, warm, resonant bass-baritone and a gentle grain. A seasoned audiobook storyteller for an epic science fiction adventure: vivid, humane, full of wonder and quiet gravity. Speaks at a relaxed, conversational volume, never shouting. Clean, dry studio recording on a close microphone. Natural, believable and expressive, like a skilled actor in a film.",
+  "ref": "Far below them the little star burned like a needle of light. And all around it, turning slowly through the endless sky, drifted the green and living world."
+ },
+ "kendy": {
+  "name": "Kendy",
+  "sex": "m",
+  "age": [
+   38,
+   60
+  ],
+  "f0": [
+   75,
+   115
+  ],
+  "takes": 6,
+  "design": "Male voice. A 50-year-old man with a very deep, smooth, controlled bass-baritone and precise, clipped diction. A patient authoritarian intelligence: calm, formal, imperious and faintly paternal, with cold menace beneath perfect courtesy. Mid-Atlantic accent. Clean, dry studio recording on a close microphone. Natural, believable and expressive, like a skilled actor in a film.",
+  "ref": "I have waited a very long time for this conversation. You will tell me who you are. Then, perhaps, I will decide what is to be done with you."
+ },
+ "gavving": {
+  "name": "Gavving",
+  "sex": "m",
+  "age": [
+   18,
+   28
+  ],
+  "f0": [
+   115,
+   165
+  ],
+  "takes": 6,
+  "design": "Male voice. A 21-year-old American man with a clear, youthful, slightly husky light baritone. Earnest, curious and thoughtful. Speaks at a relaxed, conversational volume, never shouting. Clean, dry studio recording on a close microphone. Natural, believable and expressive, like a skilled actor in a film.",
+  "ref": "If nobody has ever been up there, how do we know what's waiting for us? I'm not saying we shouldn't go. I'd just like to understand it first."
+ },
+ "grad": {
+  "name": "The Grad",
+  "sex": "m",
+  "age": [
+   22,
+   32
+  ],
+  "f0": [
+   120,
+   175
+  ],
+  "takes": 6,
+  "design": "Male voice. A 26-year-old American man with a bright, agile tenor. A clever, curious young scholar, quick-witted and warm. Speaks at a relaxed, conversational volume, never shouting. Clean, dry studio recording on a close microphone. Natural, believable and expressive, like a skilled actor in a film.",
+  "ref": "This is the fascinating part, if you'll listen for a moment. Everything out here has found some way to move. Plants, animals, even the trees."
+ },
+ "clave": {
+  "name": "Clave",
+  "sex": "m",
+  "age": [
+   28,
+   42
+  ],
+  "f0": [
+   85,
+   125
+  ],
+  "takes": 6,
+  "design": "Male voice. A 35-year-old American man with a deep, rich, confident chest voice, a low baritone. A charismatic born leader: warm, good-humored and assured. Speaks at a relaxed, conversational volume, never shouting. Clean, dry studio recording on a close microphone. Natural, believable and expressive, like a skilled actor in a film.",
+  "ref": "All right, everybody. Gather your packs and check your lines. Whatever we need is somewhere over our heads, and we're going to go and get it.",
+  "pick": "clave.d3"
+ },
+ "minya": {
+  "name": "Minya",
+  "sex": "f",
+  "age": [
+   25,
+   38
+  ],
+  "f0": [
+   165,
+   225
+  ],
+  "takes": 6,
+  "design": "Female voice. A 30-year-old woman with a low, clear, slightly smoky alto and a faint, unusual lilt, lightly Irish. A disciplined warrior: guarded, decisive, proud and intense, with vulnerability she keeps hidden. Clean, dry studio recording on a close microphone. Natural, believable and expressive, like a skilled actor in a film.",
+  "ref": "Keep your arm straight and breathe out slowly. You don't get a second chance up here. Now, are you going to trust me, or are we going to argue about it?"
+ },
+ "lawri": {
+  "name": "Lawri",
+  "sex": "f",
+  "age": [
+   22,
+   34
+  ],
+  "f0": [
+   200,
+   270
+  ],
+  "takes": 6,
+  "design": "Female voice. A 26-year-old woman with a crisp, bright, precise mezzo-soprano and a refined British accent. Haughty, brilliant and imperious, quick-tempered and proud, with real courage and feeling under the polish. Clean, dry studio recording on a close microphone. Natural, believable and expressive, like a skilled actor in a film.",
+  "ref": "That information is classified, and you know it perfectly well. Honestly, must I explain everything twice? Give me that. I'll do it myself."
+ },
+ "merril": {
+  "name": "Merril",
+  "sex": "f",
+  "age": [
+   38,
+   55
+  ],
+  "f0": [
+   150,
+   210
+  ],
+  "takes": 5,
+  "design": "Female voice. A 45-year-old American woman with a husky, gravelly, low contralto. Tough, blunt, stoic and dry-witted, fiercely independent, with a rough warmth. Clean, dry studio recording on a close microphone. Natural, believable and expressive, like a skilled actor in a film.",
+  "ref": "Don't look at me like that. I can carry my own weight, and yours too if I have to. Now keep your hands free and watch the tunnel."
+ },
+ "alfin": {
+  "name": "Alfin",
+  "sex": "m",
+  "age": [
+   48,
+   68
+  ],
+  "f0": [
+   100,
+   160
+  ],
+  "takes": 5,
+  "design": "Male voice. A 62-year-old American man with a thin, raspy, sour, aged voice. A grumbling, suspicious old gardener who holds grudges. Speaks at a relaxed, conversational volume, never shouting. Clean, dry studio recording on a close microphone. Natural, believable and expressive, like a skilled actor in a film.",
+  "ref": "Oh, wonderful. Another brilliant idea. Nobody ever asks what I think, do they? I've been tending that garden since before you were born."
+ },
+ "harp": {
+  "name": "Harp",
+  "sex": "m",
+  "age": [
+   28,
+   45
+  ],
+  "f0": [
+   95,
+   140
+  ],
+  "takes": 3,
+  "design": "Male voice. A 35-year-old American man with a rich, mellow, honeyed baritone. A charming, easygoing storyteller and bard, mild and amused, with a theatrical lilt. Clean, dry studio recording on a close microphone. Natural, believable and expressive, like a skilled actor in a film.",
+  "ref": "Did I ever tell you about the day the turkeys got loose? Oh, it's a good one. Sit yourself down. This happened years ago, long before the drought."
+ },
+ "laython": {
+  "name": "Laython",
+  "sex": "m",
+  "age": [
+   18,
+   28
+  ],
+  "f0": [
+   105,
+   170
+  ],
+  "takes": 4,
+  "design": "Male voice. A young man in his early twenties with a smooth, swaggering light baritone and a casual American accent. Brash and self-assured. Speaks at a relaxed, conversational volume, never shouting. Clean, dry studio recording on a close microphone. Natural, believable and expressive, like a skilled actor in a film.",
+  "ref": "Would you look at the size of that thing. That's dinner for the whole tribe. Come on, I know you want to try it as much as I do."
+ },
+ "scientist": {
+  "name": "The Scientist",
+  "sex": "m",
+  "age": [
+   55,
+   80
+  ],
+  "f0": [
+   90,
+   140
+  ],
+  "takes": 3,
+  "design": "Male voice. An 80-year-old grandfather with a frail, thin, wavering, elderly voice and a soft American accent. Weary and grave. Speaks calmly at a relaxed, conversational volume. Clean, dry studio recording on a close microphone. Natural, believable and expressive, like a skilled actor in a film.",
+  "ref": "Listen to me carefully, because I will only say this once. Everything that lives out here has a way of surviving. Even the trees. Especially the trees."
+ },
+ "chairman": {
+  "name": "The Chairman",
+  "sex": "m",
+  "age": [
+   42,
+   62
+  ],
+  "f0": [
+   80,
+   120
+  ],
+  "takes": 3,
+  "design": "Male voice. A 55-year-old American man with a very deep, low, slow bass voice. A weary, stern chief, speaking quietly and heavily. Speaks calmly at a relaxed, conversational volume. Clean, dry studio recording on a close microphone. Natural, believable and expressive, like a skilled actor in a film.",
+  "ref": "I do not need a speech. I need to know what happened out there. Sit down, have something to eat, and afterwards you will tell me everything."
+ },
+ "jayan": {
+  "name": "Jayan",
+  "sex": "f",
+  "age": [
+   22,
+   34
+  ],
+  "f0": [
+   200,
+   270
+  ],
+  "takes": 3,
+  "design": "Female voice. A 27-year-old American woman with a soft, gentle, warm mezzo voice. Quiet, kind and practical. Clean, dry studio recording on a close microphone. Natural, believable and expressive, like a skilled actor in a film.",
+  "ref": "You don't have to carry all of that by yourself. Here, let me take some. We'll go slowly, and we'll get there together."
+ },
+ "jinny": {
+  "name": "Jinny",
+  "sex": "f",
+  "age": [
+   22,
+   34
+  ],
+  "f0": [
+   190,
+   260
+  ],
+  "takes": 3,
+  "design": "Female voice. A 27-year-old American woman with a clear, direct, slightly breathy voice. Spirited, frank and loyal. Clean, dry studio recording on a close microphone. Natural, believable and expressive, like a skilled actor in a film.",
+  "ref": "That actually looks like fun. Can we try it? Oh, come on, just once. I promise I'll be careful."
+ },
+ "mayrin": {
+  "name": "Mayrin",
+  "sex": "f",
+  "age": [
+   35,
+   50
+  ],
+  "f0": [
+   170,
+   230
+  ],
+  "takes": 2,
+  "design": "Female voice. A 42-year-old American woman with a hard, low, cutting alto. Scornful and quietly resentful. Speaks at a relaxed, conversational volume, never shouting. Clean, dry studio recording on a close microphone. Natural, believable and expressive, like a skilled actor in a film.",
+  "ref": "Well, look at you. The great hunter, playing games while the rest of us starve. Don't bother answering. I already know."
+ },
+ "jiovan": {
+  "name": "Jiovan",
+  "sex": "m",
+  "age": [
+   35,
+   52
+  ],
+  "f0": [
+   95,
+   140
+  ],
+  "takes": 3,
+  "design": "Male voice. A 42-year-old American man with a rough, strained, gravelly voice, speaking through gritted teeth. A sardonic, embittered veteran hunter in chronic pain. Clean, dry studio recording on a close microphone. Natural, believable and expressive, like a skilled actor in a film.",
+  "ref": "You want to know how it happened? Fine. But you keep it to yourself. I used to be the best hunter in this whole tree, you know."
+ },
+ "glory": {
+  "name": "Glory",
+  "sex": "f",
+  "age": [
+   38,
+   55
+  ],
+  "f0": [
+   180,
+   250
+  ],
+  "takes": 3,
+  "design": "Female voice. A 50-year-old American woman with a soft, slightly wobbly, anxious, motherly voice. Timid, apologetic and kind. Speaks at a relaxed, conversational volume, never shouting. Clean, dry studio recording on a close microphone. Natural, believable and expressive, like a skilled actor in a film.",
+  "ref": "I'm so sorry. I didn't mean to slip. Thank you for catching me, really. I promise I'm going to get better at this."
+ },
+ "king": {
+  "name": "King",
+  "sex": "c",
+  "age": [
+   6,
+   20
+  ],
+  "f0": [
+   220,
+   380
+  ],
+  "takes": 3,
+  "design": "A cheerful nine-year-old American boy with a genuine young child's voice, excited and curious. Clean, dry studio recording on a close microphone. Natural, believable and expressive, like a skilled actor in a film.",
+  "ref": "What are you making? Why do you need so much rope? Is it a hunting trip? Can I come too? Please?"
+ },
+ "levoy": {
+  "name": "Sharon Levoy",
+  "sex": "f",
+  "age": [
+   28,
+   42
+  ],
+  "f0": [
+   180,
+   240
+  ],
+  "takes": 2,
+  "design": "Female voice. A 35-year-old woman with a crisp, articulate, academic voice and a neutral transatlantic accent. A precise astrophysicist lecturing for the record. Clean, dry studio recording on a close microphone. Natural, believable and expressive, like a skilled actor in a film.",
+  "ref": "For the record, the companion is an old neutron star, no more than twenty kilometers across. That explains why we never detected it."
+ },
+ "goldblatt": {
+  "name": "Sam Goldblatt",
+  "sex": "m",
+  "age": [
+   38,
+   58
+  ],
+  "f0": [
+   100,
+   160
+  ],
+  "takes": 3,
+  "design": "Male voice. A 48-year-old American man with a full, resonant baritone and a light New York accent. An enthusiastic, competitive astrophysicist. Speaks at a relaxed, conversational volume, never shouting. Clean, dry studio recording on a close microphone. Natural, believable and expressive, like a skilled actor in a film.",
+  "ref": "Hold on a minute. Look at those lines in the spectrum. That's oxygen. Either somebody got here before us, or we have just found something remarkable."
+ },
+ "dalton": {
+  "name": "Claire Dalton",
+  "sex": "f",
+  "age": [
+   30,
+   50
+  ],
+  "f0": [
+   160,
+   220
+  ],
+  "takes": 2,
+  "design": "Female voice. A woman with a rich, worldly, unhurried alto and an old-fashioned mid-century American accent. Wise, wistful and quietly defiant. Clean, dry studio recording on a close microphone. Natural, believable and expressive, like a skilled actor in a film.",
+  "ref": "Look at it. Isn't this exactly why we came all this way? If we fly past something like that, we might as well have stayed home."
+ },
+ "quinn": {
+  "name": "Captain Quinn",
+  "sex": "m",
+  "age": [
+   35,
+   52
+  ],
+  "f0": [
+   90,
+   130
+  ],
+  "takes": 2,
+  "design": "Male voice. A 45-year-old American man with a calm, thoughtful, steady baritone. A measured starship captain. Clean, dry studio recording on a close microphone. Natural, believable and expressive, like a skilled actor in a film.",
+  "ref": "There's water in there. A great deal of it. If we can refuel here, then stopping costs us nothing but time. I think it's worth considering."
+ },
+ "sal": {
+  "name": "Sal",
+  "sex": "f",
+  "age": [
+   40,
+   58
+  ],
+  "f0": [
+   140,
+   200
+  ],
+  "takes": 3,
+  "design": "Female voice. A 55-year-old woman with a very low, deep, husky contralto and a light Scottish accent. A seasoned veteran, dry and unhurried. Speaks calmly at a relaxed, conversational volume. Clean, dry studio recording on a close microphone. Natural, believable and expressive, like a skilled actor in a film.",
+  "ref": "Well done, all of you. That is how you handle them. Keep your bows strung and your eyes open. I have a feeling today is going to be interesting."
+ },
+ "smitta": {
+  "name": "Smitta",
+  "sex": "f",
+  "age": [
+   30,
+   48
+  ],
+  "f0": [
+   130,
+   190
+  ],
+  "takes": 3,
+  "design": "Female voice. An androgynous, low, husky voice of a person in their late thirties with a light Irish accent. Calm, seasoned and knowing, with tension held in check. Clean, dry studio recording on a close microphone. Natural, believable and expressive, like a skilled actor in a film.",
+  "ref": "Steady now. They're clever, these ones. You can frighten them off if you keep your nerve. But if you kill one, you'll have to kill all three."
+ },
+ "thanya": {
+  "name": "Thanya",
+  "sex": "f",
+  "age": [
+   28,
+   45
+  ],
+  "f0": [
+   180,
+   250
+  ],
+  "takes": 2,
+  "design": "Female voice. A 38-year-old woman with a firm, level, lower-pitched voice and a light Irish accent. A cautious squad leader. Speaks at a relaxed, conversational volume, never shouting. Clean, dry studio recording on a close microphone. Natural, believable and expressive, like a skilled actor in a film.",
+  "ref": "Slow down. We don't know who they are or what they want. I'd rather take one alive and ask a few questions first."
+ },
+ "denisse": {
+  "name": "Denisse",
+  "sex": "f",
+  "age": [
+   22,
+   38
+  ],
+  "f0": [
+   190,
+   260
+  ],
+  "takes": 2,
+  "design": "Female voice. A 28-year-old woman with a cool, clear, medium-pitched voice and a light Irish accent. A calm scout. Speaks at a relaxed, conversational volume, never shouting. Clean, dry studio recording on a close microphone. Natural, believable and expressive, like a skilled actor in a film.",
+  "ref": "Contact. Three hundred meters below us, moving this way. I count at least six, and they're carrying something long."
+ },
+ "pilot": {
+  "name": "Navy pilot",
+  "sex": "m",
+  "age": [
+   28,
+   45
+  ],
+  "f0": [
+   100,
+   150
+  ],
+  "takes": 3,
+  "design": "Male voice. A 35-year-old man with a smug, drawling, condescending voice and a casual British accent. A cocky military pilot. Clean, dry studio recording on a close microphone. Natural, believable and expressive, like a skilled actor in a film.",
+  "ref": "Relax, would you? I've flown this thing a hundred times. Just sit back, enjoy the view, and try not to touch anything."
+ },
+ "patry": {
+  "name": "Patry",
+  "sex": "m",
+  "age": [
+   32,
+   50
+  ],
+  "f0": [
+   90,
+   135
+  ],
+  "takes": 3,
+  "design": "Male voice. A 40-year-old man with a hard, clipped, low baritone and a British accent. A ruthless, efficient military squad leader. Speaks at a relaxed, conversational volume, never shouting. Clean, dry studio recording on a close microphone. Natural, believable and expressive, like a skilled actor in a film.",
+  "ref": "Stay close to me and keep clear of that yellow growth. They can't have gone far. We're going in after them, and we do it quietly."
+ },
+ "kara": {
+  "name": "Kara",
+  "sex": "f",
+  "age": [
+   38,
+   58
+  ],
+  "f0": [
+   140,
+   200
+  ],
+  "takes": 4,
+  "design": "Female voice. A 48-year-old woman with a deep, slow, resonant contralto and a subtle, lilting, unfamiliar accent, faintly Nordic. A serene, formidable leader and sage, measured and unreadable. Clean, dry studio recording on a close microphone. Natural, believable and expressive, like a skilled actor in a film.",
+  "ref": "You arrive in our home on a piece of bark, in the middle of a war. An unusual way to travel. Tell me who you are, and speak carefully."
+ },
+ "debby": {
+  "name": "Debby",
+  "sex": "f",
+  "age": [
+   22,
+   35
+  ],
+  "f0": [
+   190,
+   260
+  ],
+  "takes": 3,
+  "design": "Female voice. A 28-year-old woman with a soft, clear, gentle voice and a faint Nordic lilt. Earnest, open and brave. Clean, dry studio recording on a close microphone. Natural, believable and expressive, like a skilled actor in a film.",
+  "ref": "Here, try this. It tastes strange at first, I know. But you'll need your strength. Nobody should go hungry in our forest."
+ },
+ "ilsa": {
+  "name": "Ilsa",
+  "sex": "f",
+  "age": [
+   25,
+   40
+  ],
+  "f0": [
+   170,
+   230
+  ],
+  "takes": 3,
+  "design": "Female voice. A 32-year-old woman with a low, quiet, steady voice and a faint Nordic lilt. Resigned on the surface, with fierce resolve beneath. Clean, dry studio recording on a close microphone. Natural, believable and expressive, like a skilled actor in a film.",
+  "ref": "We grow up knowing they might come for us. Well, they came. That doesn't mean I've given up. It only means I've been waiting."
+ },
+ "lizeth": {
+  "name": "Lizeth",
+  "sex": "f",
+  "age": [
+   22,
+   35
+  ],
+  "f0": [
+   200,
+   280
+  ],
+  "takes": 2,
+  "design": "Female voice. A 27-year-old woman with a sharp, blunt, fierce voice and a faint Nordic lilt. Impatient warrior. Clean, dry studio recording on a close microphone. Natural, believable and expressive, like a skilled actor in a film.",
+  "ref": "Watch your mouth, stranger. Everything that falls in this forest belongs to us. Now answer the question."
+ },
+ "anthon": {
+  "name": "Anthon",
+  "sex": "m",
+  "age": [
+   28,
+   45
+  ],
+  "f0": [
+   100,
+   150
+  ],
+  "takes": 4,
+  "design": "Male voice. A 36-year-old man with a wiry, slightly raspy baritone and a faint Nordic lilt. A bold, intense war leader holding his fire in check. Speaks at a relaxed, conversational volume, never shouting. Clean, dry studio recording on a close microphone. Natural, believable and expressive, like a skilled actor in a film.",
+  "ref": "Today they learn what it costs to hunt us. Cut your lines when I give the word, and hold on tight. We ride for the tree."
+ },
+ "guard": {
+  "name": "Navy guard",
+  "sex": "m",
+  "age": [
+   30,
+   50
+  ],
+  "f0": [
+   90,
+   140
+  ],
+  "takes": 2,
+  "design": "Male voice. A 42-year-old man with a deep, warm, amused baritone and a northern English accent. Cheerful in a faintly menacing way. Speaks calmly at a relaxed, conversational volume. Clean, dry studio recording on a close microphone. Natural, believable and expressive, like a skilled actor in a film.",
+  "ref": "Good morning, everyone. I see some of you are waking up. Don't struggle, now. I think you'll like your new home. Lovely food, lovely weather.",
+  "pick": "guard.e0"
+ },
+ "klance": {
+  "name": "Klance",
+  "sex": "m",
+  "age": [
+   48,
+   68
+  ],
+  "f0": [
+   100,
+   160
+  ],
+  "takes": 4,
+  "design": "Male voice. A 60-year-old man with a precise, fussy, slightly nasal voice and a posh British accent. An eccentric, brilliant old scholar. Speaks at a relaxed, conversational volume, never shouting. Clean, dry studio recording on a close microphone. Natural, believable and expressive, like a skilled actor in a film.",
+  "ref": "They want the tree moved again, and today of all days. Well, what have we here? Now this is quite extraordinary. Come in, sit down."
+ },
+ "heln": {
+  "name": "Heln",
+  "sex": "f",
+  "age": [
+   35,
+   52
+  ],
+  "f0": [
+   160,
+   220
+  ],
+  "takes": 2,
+  "design": "Female voice. A 45-year-old woman with a tired, flat, matter-of-fact voice. World-weary but not unkind. Clean, dry studio recording on a close microphone. Natural, believable and expressive, like a skilled actor in a film.",
+  "ref": "You walk like you grew up in a tree. I've been here ten years, give or take. You stop counting after a while. Eat while it's hot."
+ },
+ "horse": {
+  "name": "Horse",
+  "sex": "m",
+  "age": [
+   55,
+   78
+  ],
+  "f0": [
+   95,
+   160
+  ],
+  "takes": 3,
+  "design": "Male voice. A 68-year-old man with a wheezy, chuckling, folksy, gravelly old voice and a rustic accent. Good-natured, chatty and resigned. Clean, dry studio recording on a close microphone. Natural, believable and expressive, like a skilled actor in a film.",
+  "ref": "Heh, you want to know everything at once, don't you? Keep pedaling, friend. I've been turning these wheels longer than you've been alive."
+ },
+ "karal": {
+  "name": "Karal",
+  "sex": "m",
+  "age": [
+   25,
+   40
+  ],
+  "f0": [
+   100,
+   150
+  ],
+  "takes": 2,
+  "design": "Male voice. A 32-year-old man with an earnest, slightly awkward, decent voice and a mild British accent. A young soldier. Clean, dry studio recording on a close microphone. Natural, believable and expressive, like a skilled actor in a film.",
+  "ref": "Are you all right? Good. Stay down here where it's safe. I have to go and warn the others. Please, just stay where you are."
+ },
+ "dloris": {
+  "name": "Dloris",
+  "sex": "f",
+  "age": [
+   45,
+   65
+  ],
+  "f0": [
+   140,
+   200
+  ],
+  "takes": 3,
+  "design": "Female voice. A 55-year-old woman with a hard, weary, stern, low voice. A strict overseer worn down by years of compromise. Clean, dry studio recording on a close microphone. Natural, believable and expressive, like a skilled actor in a film.",
+  "ref": "That's forbidden, and you know it. Get back to your work. I don't have time for this today."
+ },
+ "ordon": {
+  "name": "Ordon",
+  "sex": "m",
+  "age": [
+   25,
+   40
+  ],
+  "f0": [
+   110,
+   165
+  ],
+  "takes": 2,
+  "design": "Male voice. A 30-year-old man with a loud, laddish, friendly voice and a cockney-tinged British accent. A chatty soldier. Clean, dry studio recording on a close microphone. Natural, believable and expressive, like a skilled actor in a film.",
+  "ref": "See those birds up there? Lovely eating, that. The old man used to let us chase them. Not anymore, worse luck."
+ },
+ "mark": {
+  "name": "Mark",
+  "sex": "m",
+  "age": [
+   28,
+   45
+  ],
+  "f0": [
+   80,
+   125
+  ],
+  "takes": 4,
+  "design": "Male voice. A 36-year-old man with a thick, gruff, blunt, gravelly bass and a working-class accent. A stocky, tough soldier of few words, stubborn and surprisingly good-humored. Clean, dry studio recording on a close microphone. Natural, believable and expressive, like a skilled actor in a film.",
+  "ref": "Name's Mark. I carry the armor. Look, I don't much care where we're going, as long as I get to ride on the inside this time."
+ }
+}

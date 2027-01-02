@@ -12,6 +12,10 @@ export const T = {
   readCharsPerS: 15, lineMinS: 1.6, lineGapS: 0.35, skipGuardS: 0.25, choiceGraceS: 0.35,
   establishS: 2.6, skyBlendS: 2.4,
 
+  // faces
+  lipsHz: 25, lipsLeadS: 0.04, lipsK: 0.85, feelK: 0.85, feelPerS: 5, hearFeelK: 0.4, lingerFeelK: 0.5, lingerS: 6,
+  blinkS: 0.17, blinkEveryS: 3.8, nodRad: 0.07, hearNodS: 5, faceFarM: 22,
+
   // quick actions
   qteWindowS: 2.2, qtePerfectS: 0.7, qteRetryS: 0.9, qteBufferS: 0.2, actAfterS: 0.9,
   holdDriftPerS: 0.55, holdPushPerS: 1.5, holdBand: 0.24, holdDrainPerS: 0.35, holdGraceS: 0.4,

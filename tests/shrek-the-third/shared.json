@@ -1,0 +1,63 @@
+{
+ "ship": {
+  "marks": [
+   "start",
+   "center",
+   "bow",
+   "stern",
+   "helm",
+   "wheel",
+   "captain",
+   "railL",
+   "railR",
+   "railL2",
+   "railR2",
+   "bunk1",
+   "bunk2",
+   "bunk3",
+   "cabin",
+   "mast"
+  ],
+  "variants": [
+   "night",
+   "dawn",
+   "dusk",
+   "storm",
+   "harbour",
+   "docked"
+  ]
+ },
+ "rodeo": {
+  "marks": [
+   "start",
+   "entrance",
+   "sign",
+   "center",
+   "plaza",
+   "uptown",
+   "castle",
+   "shopL1",
+   "shopL2",
+   "shopL3",
+   "shopR1",
+   "shopR2",
+   "shopR3",
+   "cafe",
+   "mailbox",
+   "puppets",
+   "poster",
+   "alley",
+   "bakery",
+   "a",
+   "b",
+   "c",
+   "d"
+  ],
+  "variants": [
+   "mourning",
+   "attack",
+   "occupied",
+   "night"
+  ]
+ }
+}

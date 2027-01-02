@@ -1,0 +1,544 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Dark City</title>
+<meta name="description" content="Wake without a name in a city that rebuilds itself every midnight. A fully voiced, playable retelling of Dark City, where your will can bend the buildings back. Alone or with other strays.">
+<meta name="theme-color" content="#0b0e0c">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css?v=4d9dc34e">
+<link rel="stylesheet" href="../touch-lock.css">
+<script data-cfasync="false" type="importmap">{"imports":{
+"./js/acts/act1/arch.js":"./js/acts/act1/arch.js?v=32d34c18",
+"./js/acts/act1/art.js":"./js/acts/act1/art.js?v=c49e39ad",
+"./js/acts/act1/automat.js":"./js/acts/act1/automat.js?v=6e450474",
+"./js/acts/act1/billboard.js":"./js/acts/act1/billboard.js?v=66afbc14",
+"./js/acts/act1/bridge.js":"./js/acts/act1/bridge.js?v=fc3dbdd4",
+"./js/acts/act1/club.js":"./js/acts/act1/club.js?v=95b5876c",
+"./js/acts/act1/corridor.js":"./js/acts/act1/corridor.js?v=977e6a4e",
+"./js/acts/act1/flat.js":"./js/acts/act1/flat.js?v=9f82ab84",
+"./js/acts/act1/geo.js":"./js/acts/act1/geo.js?v=1c26f475",
+"./js/acts/act1/hotel.js":"./js/acts/act1/hotel.js?v=6af390d6",
+"./js/acts/act1/images.js":"./js/acts/act1/images.js?v=fc3bba59",
+"./js/acts/act1/index.js":"./js/acts/act1/index.js?v=4a2dbd78",
+"./js/acts/act1/lobby.js":"./js/acts/act1/lobby.js?v=04603c49",
+"./js/acts/act1/may.js":"./js/acts/act1/may.js?v=a264447d",
+"./js/acts/act1/office.js":"./js/acts/act1/office.js?v=f05e0227",
+"./js/acts/act1/pieces.js":"./js/acts/act1/pieces.js?v=f27fa6bd",
+"./js/acts/act1/precinct.js":"./js/acts/act1/precinct.js?v=16bf1d26",
+"./js/acts/act1/scenes/automat.js":"./js/acts/act1/scenes/automat.js?v=52b02666",
+"./js/acts/act1/scenes/billboard.js":"./js/acts/act1/scenes/billboard.js?v=bb705e97",
+"./js/acts/act1/scenes/bridge.js":"./js/acts/act1/scenes/bridge.js?v=c33f7f99",
+"./js/acts/act1/scenes/clock.js":"./js/acts/act1/scenes/clock.js?v=21b8250b",
+"./js/acts/act1/scenes/club.js":"./js/acts/act1/scenes/club.js?v=084cbb34",
+"./js/acts/act1/scenes/corridor.js":"./js/acts/act1/scenes/corridor.js?v=a17f4e32",
+"./js/acts/act1/scenes/flat.js":"./js/acts/act1/scenes/flat.js?v=5ea23060",
+"./js/acts/act1/scenes/hotel.js":"./js/acts/act1/scenes/hotel.js?v=30c9e167",
+"./js/acts/act1/scenes/lobby.js":"./js/acts/act1/scenes/lobby.js?v=5f008b36",
+"./js/acts/act1/scenes/may.js":"./js/acts/act1/scenes/may.js?v=64752f1a",
+"./js/acts/act1/scenes/office.js":"./js/acts/act1/scenes/office.js?v=2e3bfe0c",
+"./js/acts/act1/scenes/precinct.js":"./js/acts/act1/scenes/precinct.js?v=328da094",
+"./js/acts/act1/scenes/street.js":"./js/acts/act1/scenes/street.js?v=2000d387",
+"./js/acts/act1/set.js":"./js/acts/act1/set.js?v=d1145a00",
+"./js/acts/act1/sign.js":"./js/acts/act1/sign.js?v=0fb2cc76",
+"./js/acts/act1/signcut.js":"./js/acts/act1/signcut.js?v=27f57d13",
+"./js/acts/act1/stage.js":"./js/acts/act1/stage.js?v=5c87df10",
+"./js/acts/act1/street.js":"./js/acts/act1/street.js?v=4ccecc4a",
+"./js/acts/act1/tune.js":"./js/acts/act1/tune.js?v=73c77993",
+"./js/acts/act10/index.js":"./js/acts/act10/index.js?v=105b7e33",
+"./js/acts/act11/index.js":"./js/acts/act11/index.js?v=105b7e33",
+"./js/acts/act12/index.js":"./js/acts/act12/index.js?v=105b7e33",
+"./js/acts/act13/index.js":"./js/acts/act13/index.js?v=105b7e33",
+"./js/acts/act14/index.js":"./js/acts/act14/index.js?v=105b7e33",
+"./js/acts/act2/index.js":"./js/acts/act2/index.js?v=c3e2d391",
+"./js/acts/act2/lib/mesh.js":"./js/acts/act2/lib/mesh.js?v=fe40c543",
+"./js/acts/act2/lib/morph.js":"./js/acts/act2/lib/morph.js?v=45027b8e",
+"./js/acts/act2/lib/paint.js":"./js/acts/act2/lib/paint.js?v=b482d2d3",
+"./js/acts/act2/lib/parts.js":"./js/acts/act2/lib/parts.js?v=bec76b67",
+"./js/acts/act2/lib/plan.js":"./js/acts/act2/lib/plan.js?v=54adfcac",
+"./js/acts/act2/lib/room.js":"./js/acts/act2/lib/room.js?v=3f237945",
+"./js/acts/act2/lib/scene.js":"./js/acts/act2/lib/scene.js?v=1d693217",
+"./js/acts/act2/lib/stage.js":"./js/acts/act2/lib/stage.js?v=c02f986a",
+"./js/acts/act2/lib/street.js":"./js/acts/act2/lib/street.js?v=88d9b6a1",
+"./js/acts/act2/lib/tuning.js":"./js/acts/act2/lib/tuning.js?v=e05a2987",
+"./js/acts/act2/lib/under.js":"./js/acts/act2/lib/under.js?v=80bd5bf9",
+"./js/acts/act2/scenes/bathhouse.js":"./js/acts/act2/scenes/bathhouse.js?v=ebd6c134",
+"./js/acts/act2/scenes/council.js":"./js/acts/act2/scenes/council.js?v=87bade7d",
+"./js/acts/act2/scenes/goodwins.js":"./js/acts/act2/scenes/goodwins.js?v=4e63dee7",
+"./js/acts/act2/scenes/homecoming.js":"./js/acts/act2/scenes/homecoming.js?v=e8843770",
+"./js/acts/act2/scenes/laboratory.js":"./js/acts/act2/scenes/laboratory.js?v=38512509",
+"./js/acts/act2/scenes/midnight.js":"./js/acts/act2/scenes/midnight.js?v=11a5646c",
+"./js/acts/act2/scenes/walenski.js":"./js/acts/act2/scenes/walenski.js?v=2c1e3367",
+"./js/acts/act2/sets/baths.js":"./js/acts/act2/sets/baths.js?v=09b5c44e",
+"./js/acts/act2/sets/chamber.js":"./js/acts/act2/sets/chamber.js?v=157699f4",
+"./js/acts/act2/sets/eddie.js":"./js/acts/act2/sets/eddie.js?v=f33fbb44",
+"./js/acts/act2/sets/goodwin.js":"./js/acts/act2/sets/goodwin.js?v=35958847",
+"./js/acts/act2/sets/home.js":"./js/acts/act2/sets/home.js?v=29b2f70f",
+"./js/acts/act2/sets/midnight.js":"./js/acts/act2/sets/midnight.js?v=30920ec1",
+"./js/acts/act2/sets/stairwell.js":"./js/acts/act2/sets/stairwell.js?v=859d8c44",
+"./js/acts/act2/sets/works.js":"./js/acts/act2/sets/works.js?v=f5759bf5",
+"./js/acts/act3/aquarium.js":"./js/acts/act3/aquarium.js?v=080fb078",
+"./js/acts/act3/art.js":"./js/acts/act3/art.js?v=8c005520",
+"./js/acts/act3/bulbs.js":"./js/acts/act3/bulbs.js?v=8bad7265",
+"./js/acts/act3/climb.js":"./js/acts/act3/climb.js?v=91992ebb",
+"./js/acts/act3/geo.js":"./js/acts/act3/geo.js?v=d6dbb334",
+"./js/acts/act3/guest.js":"./js/acts/act3/guest.js?v=d980f505",
+"./js/acts/act3/index.js":"./js/acts/act3/index.js?v=cfdf8e95",
+"./js/acts/act3/karl.js":"./js/acts/act3/karl.js?v=6c3636b8",
+"./js/acts/act3/kit.js":"./js/acts/act3/kit.js?v=e7656fde",
+"./js/acts/act3/nature.js":"./js/acts/act3/nature.js?v=d27af061",
+"./js/acts/act3/neptune.js":"./js/acts/act3/neptune.js?v=416642c5",
+"./js/acts/act3/neptunest.js":"./js/acts/act3/neptunest.js?v=3a5c74fe",
+"./js/acts/act3/parts.js":"./js/acts/act3/parts.js?v=103270d8",
+"./js/acts/act3/river.js":"./js/acts/act3/river.js?v=7de81354",
+"./js/acts/act3/roofkit.js":"./js/acts/act3/roofkit.js?v=af243c60",
+"./js/acts/act3/roofs.js":"./js/acts/act3/roofs.js?v=edbe02ff",
+"./js/acts/act3/sculpt.js":"./js/acts/act3/sculpt.js?v=30963e93",
+"./js/acts/act3/sea.js":"./js/acts/act3/sea.js?v=7eca5bfb",
+"./js/acts/act3/shore.js":"./js/acts/act3/shore.js?v=ffb75685",
+"./js/acts/act3/shots.js":"./js/acts/act3/shots.js?v=9b4de65b",
+"./js/acts/act3/stage-climb.js":"./js/acts/act3/stage-climb.js?v=25effdd0",
+"./js/acts/act3/stage-gate.js":"./js/acts/act3/stage-gate.js?v=8b88cc57",
+"./js/acts/act3/stage-imprint.js":"./js/acts/act3/stage-imprint.js?v=aa293446",
+"./js/acts/act3/stage-karl.js":"./js/acts/act3/stage-karl.js?v=00ed2b31",
+"./js/acts/act3/stage-neptune.js":"./js/acts/act3/stage-neptune.js?v=a72e8367",
+"./js/acts/act3/stage-river.js":"./js/acts/act3/stage-river.js?v=3ce8ad5d",
+"./js/acts/act3/stage-roofs.js":"./js/acts/act3/stage-roofs.js?v=b11365e5",
+"./js/acts/act3/stage-rooms.js":"./js/acts/act3/stage-rooms.js?v=3e7a841d",
+"./js/acts/act3/stage-shore.js":"./js/acts/act3/stage-shore.js?v=3c7e9b31",
+"./js/acts/act3/stage-street.js":"./js/acts/act3/stage-street.js?v=8a385619",
+"./js/acts/act3/stage-subway.js":"./js/acts/act3/stage-subway.js?v=44662f8e",
+"./js/acts/act3/subway.js":"./js/acts/act3/subway.js?v=c002272d",
+"./js/acts/act3/tuning.js":"./js/acts/act3/tuning.js?v=73d01389",
+"./js/acts/act4/arch.js":"./js/acts/act4/arch.js?v=2efdc165",
+"./js/acts/act4/build.js":"./js/acts/act4/build.js?v=d2f717f9",
+"./js/acts/act4/canal.js":"./js/acts/act4/canal.js?v=5fafe691",
+"./js/acts/act4/canalend.js":"./js/acts/act4/canalend.js?v=b34c52c1",
+"./js/acts/act4/edge.js":"./js/acts/act4/edge.js?v=f697c5ee",
+"./js/acts/act4/fremont.js":"./js/acts/act4/fremont.js?v=fe0dc916",
+"./js/acts/act4/geo.js":"./js/acts/act4/geo.js?v=b38c59be",
+"./js/acts/act4/grill.js":"./js/acts/act4/grill.js?v=e46a17e2",
+"./js/acts/act4/index.js":"./js/acts/act4/index.js?v=c908ae07",
+"./js/acts/act4/kit.js":"./js/acts/act4/kit.js?v=091bb3a3",
+"./js/acts/act4/machine.js":"./js/acts/act4/machine.js?v=450da9f1",
+"./js/acts/act4/morning.js":"./js/acts/act4/morning.js?v=e86b6b1a",
+"./js/acts/act4/orbit.js":"./js/acts/act4/orbit.js?v=9f678eca",
+"./js/acts/act4/outskirts.js":"./js/acts/act4/outskirts.js?v=12c2ec96",
+"./js/acts/act4/pier.js":"./js/acts/act4/pier.js?v=05005ea3",
+"./js/acts/act4/scenes.js":"./js/acts/act4/scenes.js?v=16735c07",
+"./js/acts/act4/scenes/below.js":"./js/acts/act4/scenes/below.js?v=f99c884f",
+"./js/acts/act4/scenes/canal.js":"./js/acts/act4/scenes/canal.js?v=bf66e1de",
+"./js/acts/act4/scenes/dawn.js":"./js/acts/act4/scenes/dawn.js?v=04bd8e2e",
+"./js/acts/act4/scenes/duel.js":"./js/acts/act4/scenes/duel.js?v=7c3d5f5c",
+"./js/acts/act4/scenes/edge.js":"./js/acts/act4/scenes/edge.js?v=7c064842",
+"./js/acts/act4/scenes/fringe.js":"./js/acts/act4/scenes/fringe.js?v=f748443b",
+"./js/acts/act4/scenes/lessons.js":"./js/acts/act4/scenes/lessons.js?v=3b595447",
+"./js/acts/act4/scenes/orbit.js":"./js/acts/act4/scenes/orbit.js?v=680113b6",
+"./js/acts/act4/scenes/rooms.js":"./js/acts/act4/scenes/rooms.js?v=d45d2c5e",
+"./js/acts/act4/scenes/shared.js":"./js/acts/act4/scenes/shared.js?v=a08d3d39",
+"./js/acts/act4/scenes/shore.js":"./js/acts/act4/scenes/shore.js?v=b7e7e70c",
+"./js/acts/act4/scenes/station.js":"./js/acts/act4/scenes/station.js?v=e9f8a6a1",
+"./js/acts/act4/school.js":"./js/acts/act4/school.js?v=a385f852",
+"./js/acts/act4/shaders.js":"./js/acts/act4/shaders.js?v=6542da04",
+"./js/acts/act4/signs.js":"./js/acts/act4/signs.js?v=980a7f0f",
+"./js/acts/act4/sky.js":"./js/acts/act4/sky.js?v=d520c182",
+"./js/acts/act4/stage.js":"./js/acts/act4/stage.js?v=604cba2d",
+"./js/acts/act4/station.js":"./js/acts/act4/station.js?v=26885d48",
+"./js/acts/act4/supper.js":"./js/acts/act4/supper.js?v=7854c3cb",
+"./js/acts/act4/visit.js":"./js/acts/act4/visit.js?v=8beffe16",
+"./js/acts/act4/works.js":"./js/acts/act4/works.js?v=b4da8910",
+"./js/acts/act5/alley.js":"./js/acts/act5/alley.js?v=8d6bfb3e",
+"./js/acts/act5/avenue.js":"./js/acts/act5/avenue.js?v=0ae743c3",
+"./js/acts/act5/cabin.js":"./js/acts/act5/cabin.js?v=a57cbd73",
+"./js/acts/act5/district.js":"./js/acts/act5/district.js?v=45107a1d",
+"./js/acts/act5/fronts.js":"./js/acts/act5/fronts.js?v=d9ef8124",
+"./js/acts/act5/goodwin.js":"./js/acts/act5/goodwin.js?v=c08368a8",
+"./js/acts/act5/hatch.js":"./js/acts/act5/hatch.js?v=3a7928c1",
+"./js/acts/act5/house.js":"./js/acts/act5/house.js?v=9b5efe6e",
+"./js/acts/act5/index.js":"./js/acts/act5/index.js?v=acf60ad0",
+"./js/acts/act5/lib/air.js":"./js/acts/act5/lib/air.js?v=ce34944d",
+"./js/acts/act5/lib/arch.js":"./js/acts/act5/lib/arch.js?v=06e2fdd7",
+"./js/acts/act5/lib/body.js":"./js/acts/act5/lib/body.js?v=e4a52685",
+"./js/acts/act5/lib/geo.js":"./js/acts/act5/lib/geo.js?v=80c11c37",
+"./js/acts/act5/lib/grade.js":"./js/acts/act5/lib/grade.js?v=fd3e6d99",
+"./js/acts/act5/lib/light.js":"./js/acts/act5/lib/light.js?v=75881f22",
+"./js/acts/act5/lib/paint.js":"./js/acts/act5/lib/paint.js?v=2d9790ef",
+"./js/acts/act5/lib/plan.js":"./js/acts/act5/lib/plan.js?v=39c712a5",
+"./js/acts/act5/lib/ride.js":"./js/acts/act5/lib/ride.js?v=393462b0",
+"./js/acts/act5/lib/scene.js":"./js/acts/act5/lib/scene.js?v=12a38b3d",
+"./js/acts/act5/lib/stage.js":"./js/acts/act5/lib/stage.js?v=fada44fc",
+"./js/acts/act5/lib/street.js":"./js/acts/act5/lib/street.js?v=e173145c",
+"./js/acts/act5/lib/tuning.js":"./js/acts/act5/lib/tuning.js?v=8cf356d7",
+"./js/acts/act5/lib/works.js":"./js/acts/act5/lib/works.js?v=f3c91acd",
+"./js/acts/act5/scenes/alley.js":"./js/acts/act5/scenes/alley.js?v=516e5b46",
+"./js/acts/act5/scenes/drives.js":"./js/acts/act5/scenes/drives.js?v=0cbd024c",
+"./js/acts/act5/scenes/goodwins.js":"./js/acts/act5/scenes/goodwins.js?v=9aac8a93",
+"./js/acts/act5/title.js":"./js/acts/act5/title.js?v=0e487fee",
+"./js/acts/act6/air.js":"./js/acts/act6/air.js?v=d7804f60",
+"./js/acts/act6/doctor.js":"./js/acts/act6/doctor.js?v=0f6353c4",
+"./js/acts/act6/gate.js":"./js/acts/act6/gate.js?v=282395af",
+"./js/acts/act6/hotel.js":"./js/acts/act6/hotel.js?v=fbb35930",
+"./js/acts/act6/index.js":"./js/acts/act6/index.js?v=538b6a37",
+"./js/acts/act6/kit.js":"./js/acts/act6/kit.js?v=5829e714",
+"./js/acts/act6/masses.js":"./js/acts/act6/masses.js?v=8c63ebe2",
+"./js/acts/act6/models.js":"./js/acts/act6/models.js?v=546c1ee6",
+"./js/acts/act6/opening.js":"./js/acts/act6/opening.js?v=50a758b2",
+"./js/acts/act6/reel.js":"./js/acts/act6/reel.js?v=4ff77e28",
+"./js/acts/act6/roofs.js":"./js/acts/act6/roofs.js?v=3c77ed92",
+"./js/acts/act6/sky.js":"./js/acts/act6/sky.js?v=5a00430a",
+"./js/acts/act6/spirals.js":"./js/acts/act6/spirals.js?v=f576d111",
+"./js/acts/act6/tuning.js":"./js/acts/act6/tuning.js?v=98f806a2",
+"./js/acts/act6/watch.js":"./js/acts/act6/watch.js?v=53354b0c",
+"./js/acts/act7/index.js":"./js/acts/act7/index.js?v=105b7e33",
+"./js/acts/act8/index.js":"./js/acts/act8/index.js?v=105b7e33",
+"./js/acts/act9/index.js":"./js/acts/act9/index.js?v=105b7e33",
+"./js/app/hud.js":"./js/app/hud.js?v=65d4fa6e",
+"./js/app/input.js":"./js/app/input.js?v=7ac78d84",
+"./js/app/link.js":"./js/app/link.js?v=60c5c191",
+"./js/app/main.js":"./js/app/main.js?v=3362608c",
+"./js/app/save.js":"./js/app/save.js?v=226b412e",
+"./js/app/trailer.js":"./js/app/trailer.js?v=2b70bef9",
+"./js/app/voice.js":"./js/app/voice.js?v=35dd6d66",
+"./js/audio/bank.js":"./js/audio/bank.js?v=df18df56",
+"./js/audio/citysound.js":"./js/audio/citysound.js?v=d05ca0ff",
+"./js/audio/defs.js":"./js/audio/defs.js?v=a990600e",
+"./js/audio/engine.js":"./js/audio/engine.js?v=fde88354",
+"./js/audio/index.js":"./js/audio/index.js?v=b383e6d1",
+"./js/audio/spaces.js":"./js/audio/spaces.js?v=0909e72f",
+"./js/audio/store.js":"./js/audio/store.js?v=26c29fd5",
+"./js/audio/tuning.js":"./js/audio/tuning.js?v=dd5240ba",
+"./js/bake/codec.js":"./js/bake/codec.js?v=48c55931",
+"./js/bake/field.js":"./js/bake/field.js?v=0713a36a",
+"./js/bake/glsl.js":"./js/bake/glsl.js?v=edcefad5",
+"./js/bake/index.js":"./js/bake/index.js?v=c70935b0",
+"./js/bake/signature.js":"./js/bake/signature.js?v=d0d5dd17",
+"./js/bake/tuning.js":"./js/bake/tuning.js?v=52bd9662",
+"./js/cast/build.js":"./js/cast/build.js?v=aa17630e",
+"./js/cast/crowd.js":"./js/cast/crowd.js?v=af3bdf4a",
+"./js/cast/expr.js":"./js/cast/expr.js?v=47f42d64",
+"./js/cast/figure.js":"./js/cast/figure.js?v=3209d5f5",
+"./js/cast/index.js":"./js/cast/index.js?v=33efba81",
+"./js/cast/kit.js":"./js/cast/kit.js?v=10cf1d9d",
+"./js/cast/proxy.js":"./js/cast/proxy.js?v=a35c4360",
+"./js/cast/shade.js":"./js/cast/shade.js?v=74a6c586",
+"./js/cast/skin.js":"./js/cast/skin.js?v=5bbd0199",
+"./js/cast/tuning.js":"./js/cast/tuning.js?v=27656eaf",
+"./js/city/arch.js":"./js/city/arch.js?v=7e2af952",
+"./js/city/batch.js":"./js/city/batch.js?v=62a14acf",
+"./js/city/builder.js":"./js/city/builder.js?v=1f6d02ad",
+"./js/city/buildings.js":"./js/city/buildings.js?v=a378edda",
+"./js/city/dust.js":"./js/city/dust.js?v=2df45660",
+"./js/city/forms.js":"./js/city/forms.js?v=3cd810ad",
+"./js/city/furniture.js":"./js/city/furniture.js?v=18a68457",
+"./js/city/glsl.js":"./js/city/glsl.js?v=fd0bea57",
+"./js/city/host.js":"./js/city/host.js?v=d70c16fd",
+"./js/city/kerbside.js":"./js/city/kerbside.js?v=6c1633e5",
+"./js/city/kit.js":"./js/city/kit.js?v=aa3d11ab",
+"./js/city/lamps.js":"./js/city/lamps.js?v=66afd09e",
+"./js/city/layout.js":"./js/city/layout.js?v=133be710",
+"./js/city/lightmap.js":"./js/city/lightmap.js?v=936b5ad9",
+"./js/city/massing.js":"./js/city/massing.js?v=e8f55892",
+"./js/city/material.js":"./js/city/material.js?v=5e2af5b8",
+"./js/city/mesh.js":"./js/city/mesh.js?v=f50c23b4",
+"./js/city/models.js":"./js/city/models.js?v=94cc2014",
+"./js/city/motion.js":"./js/city/motion.js?v=1d262a00",
+"./js/city/orbit.js":"./js/city/orbit.js?v=235a584b",
+"./js/city/posters.js":"./js/city/posters.js?v=d4526eac",
+"./js/city/props.js":"./js/city/props.js?v=ccef9de4",
+"./js/city/roads.js":"./js/city/roads.js?v=7cfac5c3",
+"./js/city/signs.js":"./js/city/signs.js?v=eba15b69",
+"./js/city/skyline.js":"./js/city/skyline.js?v=c54863bb",
+"./js/city/streetplan.js":"./js/city/streetplan.js?v=85c2411c",
+"./js/city/streets.js":"./js/city/streets.js?v=eddf7be8",
+"./js/city/styles.js":"./js/city/styles.js?v=a00d49bb",
+"./js/city/surfdata.js":"./js/city/surfdata.js?v=a358e87e",
+"./js/city/tablemodel.js":"./js/city/tablemodel.js?v=ab9af17b",
+"./js/city/textures.js":"./js/city/textures.js?v=b6988660",
+"./js/city/traffic.js":"./js/city/traffic.js?v=16006c5e",
+"./js/city/tuning.js":"./js/city/tuning.js?v=89c7d133",
+"./js/city/vehicles.js":"./js/city/vehicles.js?v=461bff99",
+"./js/city/view.js":"./js/city/view.js?v=c48f8916",
+"./js/city/vista.js":"./js/city/vista.js?v=09e61a82",
+"./js/city/vistakit.js":"./js/city/vistakit.js?v=d3b39a06",
+"./js/core/action.js":"./js/core/action.js?v=056031f0",
+"./js/core/actor.js":"./js/core/actor.js?v=9010b0b1",
+"./js/core/assets.js":"./js/core/assets.js?v=4b446cae",
+"./js/core/city.js":"./js/core/city.js?v=21283914",
+"./js/core/dsl.js":"./js/core/dsl.js?v=b06324d3",
+"./js/core/feel.js":"./js/core/feel.js?v=5e896c50",
+"./js/core/game.js":"./js/core/game.js?v=11d66907",
+"./js/core/kit.js":"./js/core/kit.js?v=91aa0d99",
+"./js/core/lips.js":"./js/core/lips.js?v=15d0e58a",
+"./js/core/play.js":"./js/core/play.js?v=c67affd8",
+"./js/core/quality.js":"./js/core/quality.js?v=aa6d201d",
+"./js/core/rules.js":"./js/core/rules.js?v=09f3a096",
+"./js/core/shift.js":"./js/core/shift.js?v=5a2ad72d",
+"./js/core/subs.js":"./js/core/subs.js?v=acb6a0e8",
+"./js/core/tasks.js":"./js/core/tasks.js?v=63918aec",
+"./js/core/tuner.js":"./js/core/tuner.js?v=5cefc306",
+"./js/core/util.js":"./js/core/util.js?v=ed5dc6f2",
+"./js/core/vocab.js":"./js/core/vocab.js?v=776ce1d3",
+"./js/core/world.js":"./js/core/world.js?v=1f78dd82",
+"./js/fx/alien.js":"./js/fx/alien.js?v=1144ff81",
+"./js/fx/aura.js":"./js/fx/aura.js?v=ab027c61",
+"./js/fx/beam.js":"./js/fx/beam.js?v=ea6e4ccb",
+"./js/fx/bursts.js":"./js/fx/bursts.js?v=c5203a7c",
+"./js/fx/caustics.js":"./js/fx/caustics.js?v=8bca638f",
+"./js/fx/debris.js":"./js/fx/debris.js?v=85d5af85",
+"./js/fx/distort.js":"./js/fx/distort.js?v=af3fcd3a",
+"./js/fx/emitters.js":"./js/fx/emitters.js?v=04427560",
+"./js/fx/env.js":"./js/fx/env.js?v=2662faae",
+"./js/fx/fields.js":"./js/fx/fields.js?v=0b24ba7f",
+"./js/fx/fracture.js":"./js/fx/fracture.js?v=1fcb9d1d",
+"./js/fx/goal.js":"./js/fx/goal.js?v=e0928534",
+"./js/fx/index.js":"./js/fx/index.js?v=750baf07",
+"./js/fx/masonry.js":"./js/fx/masonry.js?v=bae653dd",
+"./js/fx/missiles.js":"./js/fx/missiles.js?v=afe156d9",
+"./js/fx/particles.js":"./js/fx/particles.js?v=2680b2a3",
+"./js/fx/physics.js":"./js/fx/physics.js?v=8270a226",
+"./js/fx/recipes.js":"./js/fx/recipes.js?v=5fbe8736",
+"./js/fx/ribbons.js":"./js/fx/ribbons.js?v=bc155e67",
+"./js/fx/scene.js":"./js/fx/scene.js?v=2979eee7",
+"./js/fx/surface.js":"./js/fx/surface.js?v=620b44cf",
+"./js/fx/textures.js":"./js/fx/textures.js?v=9ba53df0",
+"./js/fx/tuning.js":"./js/fx/tuning.js?v=bd4f63dc",
+"./js/fx/util.js":"./js/fx/util.js?v=65a14ec9",
+"./js/fx/water.js":"./js/fx/water.js?v=aba100bb",
+"./js/fx/waterglsl.js":"./js/fx/waterglsl.js?v=329953e7",
+"./js/fx/weather.js":"./js/fx/weather.js?v=bf0c67a4",
+"./js/fx/will.js":"./js/fx/will.js?v=e6a00579",
+"./js/gfx/bake.js":"./js/gfx/bake.js?v=5c391fd5",
+"./js/gfx/extras.js":"./js/gfx/extras.js?v=d46e0dd9",
+"./js/gfx/geo.js":"./js/gfx/geo.js?v=20fd93ca",
+"./js/gfx/glsl.js":"./js/gfx/glsl.js?v=5ca7e6d1",
+"./js/gfx/glsl2.js":"./js/gfx/glsl2.js?v=e57c7c7f",
+"./js/gfx/grade.js":"./js/gfx/grade.js?v=73f07076",
+"./js/gfx/index.js":"./js/gfx/index.js?v=c5c9eba9",
+"./js/gfx/lamps.js":"./js/gfx/lamps.js?v=229b2169",
+"./js/gfx/lights.js":"./js/gfx/lights.js?v=8e6ee1b2",
+"./js/gfx/looks.js":"./js/gfx/looks.js?v=9a9cfbaf",
+"./js/gfx/materials.js":"./js/gfx/materials.js?v=4c546f85",
+"./js/gfx/meta.js":"./js/gfx/meta.js?v=f989db8d",
+"./js/gfx/post.js":"./js/gfx/post.js?v=f84fdc20",
+"./js/gfx/rig.js":"./js/gfx/rig.js?v=2f92730c",
+"./js/gfx/rigspec.js":"./js/gfx/rigspec.js?v=73f49870",
+"./js/gfx/shadows.js":"./js/gfx/shadows.js?v=ba6cbb23",
+"./js/gfx/shared.js":"./js/gfx/shared.js?v=4fd23499",
+"./js/gfx/sky.js":"./js/gfx/sky.js?v=0df468d2",
+"./js/gfx/surface-glsl.js":"./js/gfx/surface-glsl.js?v=9c7bc873",
+"./js/gfx/surfaces.js":"./js/gfx/surfaces.js?v=5c05a2b7",
+"./js/gfx/trims.js":"./js/gfx/trims.js?v=19efda60",
+"./js/gfx/tuning.js":"./js/gfx/tuning.js?v=653a5a16",
+"./js/perform/aim.js":"./js/perform/aim.js?v=dc1d36b7",
+"./js/perform/anim.js":"./js/perform/anim.js?v=3483eeb7",
+"./js/perform/body.js":"./js/perform/body.js?v=021cf9c3",
+"./js/perform/contact.js":"./js/perform/contact.js?v=6e6e8d90",
+"./js/perform/direct.js":"./js/perform/direct.js?v=a42ce086",
+"./js/perform/express.js":"./js/perform/express.js?v=a6c3fec7",
+"./js/perform/face.js":"./js/perform/face.js?v=9bb305ef",
+"./js/perform/held.js":"./js/perform/held.js?v=61a59290",
+"./js/perform/index.js":"./js/perform/index.js?v=c60df765",
+"./js/perform/limbs.js":"./js/perform/limbs.js?v=844d4853",
+"./js/perform/moods.js":"./js/perform/moods.js?v=21326988",
+"./js/perform/motion.js":"./js/perform/motion.js?v=39bae7a6",
+"./js/perform/music.js":"./js/perform/music.js?v=1fdd9a60",
+"./js/perform/ride.js":"./js/perform/ride.js?v=6f4c42e4",
+"./js/perform/rig.js":"./js/perform/rig.js?v=2c119809",
+"./js/perform/score.js":"./js/perform/score.js?v=22fccff3",
+"./js/perform/speech.js":"./js/perform/speech.js?v=4630a665",
+"./js/perform/surface.js":"./js/perform/surface.js?v=b518f83a",
+"./js/perform/tuning.js":"./js/perform/tuning.js?v=26462ba2",
+"./js/props/clutter.js":"./js/props/clutter.js?v=62489197",
+"./js/props/decode.js":"./js/props/decode.js?v=fafd03a3",
+"./js/props/index.js":"./js/props/index.js?v=7eda265c",
+"./js/props/material.js":"./js/props/material.js?v=7626c4bc",
+"./js/props/meta.js":"./js/props/meta.js?v=73c7ac87",
+"./js/props/tuning.js":"./js/props/tuning.js?v=9a532e46",
+"./js/sets/below.js":"./js/sets/below.js?v=50cc1ca5",
+"./js/sets/city.js":"./js/sets/city.js?v=f88f49fe",
+"./js/sets/common.js":"./js/sets/common.js?v=16a7609f",
+"./js/sets/homes.js":"./js/sets/homes.js?v=50cf6430",
+"./js/sets/index.js":"./js/sets/index.js?v=ad3c93ad",
+"./js/sets/late.js":"./js/sets/late.js?v=414f5b0b",
+"./js/sets/pieces.js":"./js/sets/pieces.js?v=4f0cd711",
+"./js/sets/places.js":"./js/sets/places.js?v=5a6683d0",
+"./js/sets/places2.js":"./js/sets/places2.js?v=25b8fae0",
+"./js/story/act1.js":"./js/story/act1.js?v=76d085bb",
+"./js/story/act2.js":"./js/story/act2.js?v=ce8bb994",
+"./js/story/act3.js":"./js/story/act3.js?v=7746c979",
+"./js/story/act4.js":"./js/story/act4.js?v=4d27d025",
+"./js/story/content.js":"./js/story/content.js?v=41382dbf",
+"./js/story/index.js":"./js/story/index.js?v=c2f7b80e",
+"./js/story/kit.js":"./js/story/kit.js?v=0b7b1901",
+"./js/story/lines.js":"./js/story/lines.js?v=7aeb358d",
+"./js/story/lines1.js":"./js/story/lines1.js?v=fca9c431",
+"./js/story/lines2.js":"./js/story/lines2.js?v=d909130d",
+"./js/story/lines3.js":"./js/story/lines3.js?v=8948db22",
+"./js/story/lines4.js":"./js/story/lines4.js?v=fe8bc5a1",
+"./js/vendor/BufferGeometryUtils.js":"./js/vendor/BufferGeometryUtils.js?v=6ab4e71d",
+"./js/vendor/GLTFLoader.js":"./js/vendor/GLTFLoader.js?v=5c12e0b6",
+"./js/vendor/HDRLoader.js":"./js/vendor/HDRLoader.js?v=9ab1c758",
+"./js/vendor/RGBELoader.js":"./js/vendor/RGBELoader.js?v=49cebf52",
+"./js/vendor/SkeletonUtils.js":"./js/vendor/SkeletonUtils.js?v=72c3c7fe",
+"./js/vendor/meshopt_decoder.module.js":"./js/vendor/meshopt_decoder.module.js?v=f53041b4",
+"./js/vendor/three.js":"./js/vendor/three.js?v=ec8b53b3",
+"./js/view/art.js":"./js/view/art.js?v=516727e6",
+"./js/view/camera.js":"./js/view/camera.js?v=04c4c26d",
+"./js/view/follow.js":"./js/view/follow.js?v=3524b3cb",
+"./js/view/images.js":"./js/view/images.js?v=f86808be",
+"./js/view/lens.js":"./js/view/lens.js?v=2753b98a",
+"./js/view/marks.js":"./js/view/marks.js?v=5dd07bbb",
+"./js/view/stage.js":"./js/view/stage.js?v=8f40284c"
+}}</script>
+<script data-cfasync="false" type="module" src="../touch-lock.js"></script>
+<script data-cfasync="false" type="module" src="js/app/main.js?v=3362608c"></script>
+</head>
+<body data-screen="loading">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="spiral" viewBox="0 0 64 64"><path d="M32 32c2 0 3 2 2 4-2 3-7 2-8-2-2-6 4-11 10-9 8 2 11 12 6 18-6 8-19 7-25-1-7-10-3-24 8-29 14-6 30 2 34 16" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></symbol></svg>
+<div id="game">
+  <canvas id="scene" aria-label="Game view"></canvas>
+  <div id="veil"></div>
+  <canvas id="marks" aria-hidden="true"></canvas>
+
+  <div id="hud" hidden>
+    <section id="tl">
+      <div id="banner"><div class="lbl" id="bkick"></div><h2 id="btitle"></h2><p id="bsub"></p></div>
+      <div id="where" class="lbl"></div>
+      <div id="goal" aria-live="polite"></div>
+      <div id="meter" hidden><div class="mrow"><span id="mlabel"></span><span id="mtext"></span></div><div class="bar"><b id="mlag"></b><i id="mbar"></i></div></div>
+      <div id="vitals" hidden>
+        <div class="bar thin hp"><i id="hpbar"></i></div>
+        <div class="bar thin will"><i id="willbar"></i></div>
+      </div>
+      <div id="clue" hidden><div class="lbl">Noted</div><b id="cluet"></b><span id="cluex"></span></div>
+    </section>
+    <section id="tr">
+      <div class="trrow">
+        <span id="net">Solo</span>
+        <button id="bookbtn" class="icon" aria-label="Notebook"><svg viewBox="0 0 24 24"><path d="M6 3h12v18H6zM9 3v18M12 8h4M12 12h4" fill="none" stroke="currentColor" stroke-width="1.7"/></svg></button>
+        <button id="pause" class="icon" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke="currentColor" stroke-width="3"/></svg></button>
+      </div>
+      <div id="party" hidden><div class="lbl">Shared will</div><div class="bar thin"><i id="partybar"></i></div><ul id="roster"></ul><button id="aid">Lend will</button></div>
+      <ul id="feed" aria-live="polite"></ul>
+      <ul id="heard"></ul>
+    </section>
+
+    <div id="touch" data-game-controls hidden>
+      <div id="stickzone"><div id="stick"><i></i></div></div>
+      <div id="lookzone"></div>
+      <div id="pads">
+        <button data-act="jump" id="t-jump"><span>Jump</span></button>
+        <button data-act="use" id="t-use"><span>Use</span></button>
+        <button data-act="tune" id="t-tune"><svg><use href="#spiral"/></svg><span>Tune</span></button>
+      </div>
+    </div>
+
+    <div id="dock">
+      <div id="caption"></div>
+      <div id="track" hidden><i id="zone"></i><b id="needle"></b><div id="notes"></div></div>
+      <canvas id="maze" width="220" height="220" hidden></canvas>
+      <div id="prompt" hidden><kbd id="pkey">E</kbd><span id="ptext"></span><span id="palt"></span></div>
+      <div id="hint"></div>
+      <div id="subs" hidden aria-live="polite"><b id="who"></b><span id="line"></span></div>
+    </div>
+    <div id="talkbar" hidden><button id="skip">Skip</button><button id="next">Next</button></div>
+    <section id="choice" hidden><p id="ask"></p><div id="opts-list"></div></section>
+    <div id="failed" hidden><b id="why"></b><span>Trying again</span></div>
+  </div>
+
+  <section id="result" class="screen side" hidden>
+    <div class="panel scroll">
+      <div class="lbl" id="rkick"></div><h2 id="rtitle"></h2><div id="rscore">0</div><dl id="rstats"></dl><p id="rnext"></p>
+      <nav class="menu"><button id="rgo" class="primary">Continue</button><button id="rquit">Chapters</button></nav>
+    </div>
+  </section>
+
+  <section id="title" class="screen" hidden aria-label="Main menu">
+    <div class="titlebox scroll">
+      <svg class="sig"><use href="#spiral"/></svg>
+      <h1>Dark City</h1>
+      <p class="tag">Every midnight the city is remade. Tonight you stayed awake.</p>
+      <nav class="menu">
+        <button id="play" class="primary"><b id="playlabel">Begin</b><small id="playsub"></small></button>
+        <button id="chapters"><b>Chapters</b><small id="chapsub"></small></button>
+        <button id="shift"><b>Midnight Shift</b><small>Hold a district against the machines, together</small></button>
+      </nav>
+      <div id="modes" role="radiogroup" aria-label="Company"><button id="m-live" role="radio">With other strays</button><button id="m-solo" role="radio">Alone</button></div>
+      <div class="row small"><button id="book">Notebook</button><button id="settings">Settings</button><button id="help">Guide</button></div>
+      <div id="record"></div>
+      <div id="host"></div>
+      <p id="built">Built with Fish Audio</p>
+    </div>
+  </section>
+
+  <section id="select" class="screen" hidden aria-label="Chapters">
+    <header><button id="back">Back</button><h2>Chapters</h2><span id="selcount" class="lbl"></span></header>
+    <div id="chaplist" class="scroll"></div>
+  </section>
+
+  <section id="pausemenu" class="screen side" hidden aria-label="Paused">
+    <div class="panel scroll">
+      <div class="lbl" id="pkick"></div><h2>Paused</h2><p id="pnote"></p>
+      <nav class="menu">
+        <button id="resume" class="primary">Resume</button>
+        <div class="row"><button id="restart">Restart scene</button><button id="skipstep">Skip ahead</button></div>
+        <div class="row"><button id="book2">Notebook</button><button id="settings2">Settings</button><button id="help2">Guide</button></div>
+        <div id="follow"></div>
+        <div class="row"><button id="tochapters">Chapters</button><button id="quit">Main menu</button></div>
+      </nav>
+    </div>
+  </section>
+
+  <section id="ending" class="screen side" hidden aria-label="The end">
+    <div class="panel scroll">
+      <svg class="sig"><use href="#spiral"/></svg>
+      <div class="lbl">Shell Beach</div><h2>Morning</h2><p id="etext"></p><dl id="estats"></dl>
+      <nav class="menu"><button id="eshift" class="primary">Play Midnight Shift</button><button id="ehome">Main menu</button></nav>
+    </div>
+  </section>
+
+  <dialog id="dlg-book" aria-labelledby="h-book">
+    <header><h2 id="h-book">Notebook</h2><select id="bchap" aria-label="Chapter"></select><button data-close aria-label="Close">✕</button></header>
+    <div class="scroll" id="bbody"></div>
+  </dialog>
+  <dialog id="dlg-settings" aria-labelledby="h-set">
+    <header><h2 id="h-set">Settings</h2><button data-close aria-label="Close">✕</button></header>
+    <div class="scroll" id="opts"></div>
+  </dialog>
+  <dialog id="dlg-help" aria-labelledby="h-help">
+    <header><h2 id="h-help">Guide</h2><button data-close aria-label="Close">✕</button></header>
+    <div class="scroll help">
+      <table id="helptable"></table>
+      <h3>Tuning</h3>
+      <ul>
+        <li>John's gift grows through the story. At first it only answers fear. Later he can hold back the machines, reshape buildings and finally remake the world.</li>
+        <li><b>Hold Tune</b> on anything marked with a spiral. To reshape a building, keep holding and push forward or back until it meets the golden outline. On a touch screen you can slide your thumb up or down on the Tune button.</li>
+        <li>When the machines seize a building, hold Tune against them until their grip breaks.</li>
+        <li>Masonry catches and other wills surge back. Press <b>Interact</b> at that moment to heave or counter. Holding on works too, more slowly.</li>
+        <li>In a fight, <b>Interact</b> throws force, holding <b>Tune</b> wards off blows or springs a trap in the surroundings, and <b>Jump</b> dodges. Ward just as a blow lands to turn it back. Strike into an attack for a harder blow; foes brace against blows struck too quickly.</li>
+      </ul>
+      <h3>Other lives</h3>
+      <ul>
+        <li>As Inspector Bumstead the same button is <b>Scrutinise</b>, as Emma it is <b>Remember</b>, and as Dr. Schreber it is <b>Compound</b>. Hold it to uncover hidden clues and stray memories.</li>
+        <li>In scenes no one could witness, you are an unseen watcher. Choose where to look.</li>
+        <li>Kindness and cruelty are remembered. The ending takes note.</li>
+        <li>Every chapter is open, any step can be skipped from the pause menu, and your place is saved as you play. Each failure makes the next try gentler.</li>
+      </ul>
+      <h3>Other strays</h3>
+      <ul>
+        <li>Up to six players share the city. Strays in your scene walk beside you and share what they find. Their presence strengthens your tuning.</li>
+        <li><b>Lend will</b> restores every stray. When the machines stir, answer together.</li>
+        <li><b>Midnight Shift</b> is a co-operative stand. Hold seized buildings until the clocks start; two minds on one building push harder. Lose four and the district falls. Drive off Strangers and gather drifting memories to restore your will.</li>
+      </ul>
+      <h3>Credits</h3>
+      <p class="note">An unofficial fan adaptation of <i>Dark City</i> (1998, Director's Cut 2008), directed by Alex Proyas and written by Alex Proyas, Lem Dobbs and David S. Goyer. All dialogue is paraphrased and some material is abridged or left out. The score is original. All voices are synthetic. <b>Built with Fish Audio</b>: performed with Fish Audio Drama 3 under the Fish Audio Community License, in original voices designed with Qwen3-TTS VoiceDesign (Apache 2.0). Choir samples derived from VocalSet (Wilkins, Seetharaman, Wahl, Pardo 2018), CC BY 4.0, via epic-choir by thepok. <a href="assets/CREDITS.txt" target="_blank" rel="noopener">Full credits</a></p>
+    </div>
+  </dialog>
+
+  <div id="loading"><svg class="sig spin"><use href="#spiral"/></svg><div class="lbl" id="lkick">Dark City</div><div id="ltext">The clock is stopping</div></div>
+  <div id="error" hidden><h2>The city will not rise</h2><p id="errmsg"></p><button id="reload" class="primary">Try again</button></div>
+</div>
+<noscript><p style="color:#ccc;padding:2em">Dark City needs JavaScript and WebGL 2.</p></noscript>
+</body>
+</html>

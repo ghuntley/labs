@@ -1,0 +1,145 @@
+# 31 | Lunch with the Mice | A stray remark starts a war, and two mice make Arthur an offer.
+
+== war | Cause and effect
+set cosmos war
+music chase
+play arthur start
+opt {"ride":"fleet"}
+talk
+0-1 narr:epic/portentous | At the very instant Arthur muttered about his lifestyle, a freak wormhole carried his words across time and space to a far galaxy, where two warlords faced each other on the brink of battle.
+2 vlhurg:menace | Take back what you said about my mother!
+3 ggrunt:angry1 | Never.
+arthur:gloom/distant echo | My whole way of life appears to be going rather badly.
+4 narr:deadpan | In the Vl'hurg tongue, this happened to be the foulest insult imaginable.
+vlhurg:angry3 | War!
+end
+game fly armada | Lead the avenging fleet
+pages 4-6
+cfg {"course":"war","craft":"fleet","gates":10,"speed":60,"rocks":0.5,"color":"#ff5080"}
+tip Steer the mighty armada across the void toward the source of the insult.
+cue 0.0 5 narr:grim | After a few thousand years of slaughter, both sides realised it had all been a ghastly misunderstanding.
+cue 0.4 5 ggrunt:angry | Then together we strike at the galaxy that insulted us!
+cue 0.7 6 narr:epic | For millennia the combined fleet thundered on, and at last swooped screaming upon the first planet it found. // The Earth.
+end
+talk
+6 narr:deadpan | Where, owing to a terrible error of scale, the entire armada was accidentally swallowed by a small dog.
+! sfx bark
+7-8 narr:wry | Scholars of cause and effect say this sort of thing happens constantly. // It's just life, they say.
+end
+
+== lunch | Lunch with the mice
+set banquet
+music magrathea
+play arthur door
+cast slarti door2
+cast ford s1 sit
+cast trillian s2 sit
+cast zaphod s3 sit
+cast benji=mouse m1
+cast frankie=mouse m2
+talk
+9-10 trillian:relief | Arthur! You're safe!
+11 arthur:surprise | Am I? Oh, good.
+! move slarti side
+! go arthur table
+12-13 arthur:curious | What happened to you lot?
+14 zaphod:cheery/mouth full | Our hosts gassed us, zapped our minds, and now they're making it up with a terrific lunch. Try the Vegan rhino cutlet!
+15 arthur:baffled | Hosts? I don't see any...
+16 benji:polite/crisp | Welcome to lunch, Earth creature.
+> 17-18 arthur:disgust/yelping | Ugh! There are mice on the table!
+! wait 1.2
+19-21 arthur:sheepish3/mortified | Oh! Oh, I'm so sorry. I wasn't quite prepared.
+22 trillian:polite | Arthur, this is Benji mouse.
+23 benji:cold1 | Hi.
+24 trillian:polite | And this is Frankie mouse.
+25 frankie:cheery | Pleasure.
+26-29 arthur:baffled | But aren't those...
+trillian:wry/resigned | The mice I brought from Earth. Yes.
+30 trillian:deadpan | Pass the grated Arcturan Mega-Donkey?
+31-32 slarti:polite | {cough} Excuse me.
+33 benji:cold | Yes, thank you, Slartibartfast. You may go.
+34 slarti:flustered | Oh. Very well. I'll get on with my fjords, then.
+35 frankie:sly | Actually, no need. We won't be wanting the new Earth, now we've found a native who was there right up to the end.
+36 slarti:shock | You can't be serious! I have a thousand glaciers poised to roll across Africa!
+37 frankie:sarcastic | Take a quick skiing holiday before you scrap them.
+38 slarti:indignant | Skiing? Those glaciers are works of art!
+39 benji:firm | That will be all.
+40-42 slarti:sad/dignified | Goodbye, Earthman. I hope the lifestyle comes together.
+! hide slarti
+43 benji:firm | Now. To business.
+! sfx clink
+44-45 zaphod:cheery | To business!
+46 benji:cold | I beg your pardon?
+47-48 ford:sheepish | Sorry. Thought you were proposing a toast.
+49-50 benji:explain | For ten million years we've run your planet, hunting for this wretched Ultimate Question.
+> 51 arthur:firm | Why?
+> 52 frankie:annoyed | Tried that one. Why? Forty-two. Doesn't work.
+53 arthur:annoyed | No, why have you been doing it?
+54 frankie:weary/rapid, exasperated | Oh! Habit, mostly. Frankly we're sick of it, and doing the whole thing again because of those Vogons gives me the screaming horrors.
+55-56 frankie:excited | Besides, we've been offered a whopping contract for the five-D chat show circuit back in our own dimension.
+57-58 zaphod:breezy | I'd take it. Wouldn't you, Ford?
+ford:breezy | Like a shot.
+59-60 frankie:explain | Only we need a product. Some kind of Ultimate Question.
+61-62 zaphod:explain | See, they go on air, reveal the answer's forty-two, and that's a very short show. No follow-up.
+63 benji:firm | We need something that sounds good.
+64 arthur:indignant | An Ultimate Question that sounds good? From a pair of mice?
+65-66 frankie:sarcastic/cynical rush | Sure, idealism, pure research, the pursuit of truth. But sooner or later you suspect the whole universe is run by maniacs. So, another ten million years, or take the money and run? I could use the exercise.
+end
+game quiz offer | Hear out the offer
+pages 67-91
+cfg {"soft":true}
+ask 68-71 ford:explain | Your brain was part of the next-to-last state of the program, right?
++ I suppose so?
+= 72 arthur:doubt | Well. I suppose. I've never felt part of anything much.
+- I'm more of a radio person.
+= 71 zaphod:annoyed | Just go with it, Earthman.
+ask 73 benji:sly | The question is very likely encoded in your brain. So we'd like to buy it.
++ What, the question?
+= 74-76 arthur:curious | What, the question?
+= zaphod:cheery | For loads of money!
+= ~ 77 frankie:deadpan | No, no. It's the brain we want to buy.
+= > 78 arthur:shock3 | What!
+- How much?
+= 76 zaphod:proud | Now you're talking!
+ask 79 ford:indignant | I thought you said you could read it electronically!
++ Surely it can stay where it is?
+= 80-82 frankie:explain/breezily clinical | Oh, we can. Once it's out. It has to be prepared.
+= benji:cold | Treated.
+= > frankie:cheery | Diced.
+= > 83 arthur:panic | Thank you!
+- Sounds reasonable.
+= 83 think:panic | It does not sound reasonable!
+ask 84-85 frankie:cheery | We can fit a replacement. A simple electronic one would do.
++ A simple one?!
+= 86 arthur:indignant | A simple one!
+= 87 zaphod:joke/wicked glee | Teach it three phrases. Pardon? I'm lost. Any chance of tea? Nobody would spot the swap.
+= > 88 arthur:shock | What?
+= 89 zaphod:smug/then yelping | See what I mean? [yelping] Ow!
+- Will it come with a warranty?
+= 85 frankie:wry | Ninety days.
+ask 90 arthur:resolve | I'd notice the difference.
++ ...wouldn't I?
+= 91 frankie:deadpan | No you wouldn't. You'd be programmed not to.
+- Fine, take it.
+= 90 think:firm | Absolutely not.
+end
+talk
+! move ford door
+92-93 ford:firm1 | Sorry, mice, old chaps. I don't think we have a deal.
+94 benji:menace/all charm gone | I rather think we must have a deal.
+! sfx whine
+! music chase
+end
+game arena escape | Escape the mice
+pages 94-98
+cfg {"theme":"chase","pick":"plate","hide":["benji","frankie"],"haz":"mouse","count":5,"hazards":3,"radius":6,"lose":"The mice cornered you"}
+tip Dodge the swooping glass transports and grab whatever you can throw. Dash to break free.
+cue 0.0 94 narr:urgent | With a shrill whine the two glass transports lifted off the table and swooped at Arthur.
+cue 0.35 95-96 trillian:urgent | Arthur, move! The door!
+cue 0.7 97-98 ford:shock | Oh, great. They've brought the heavy mob!
+end
+talk
+! sfx alarm
+! fx shake
+99 narr:relief/brisk | Fortunately for everyone, at that precise moment every alarm on the planet went off at once.
+end

@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Cryptonomicon · The whole novel, playable</title>
+<meta name="description" content="Play through Neal Stephenson's Cryptonomicon chapter by chapter. Break codes at Bletchley, fight with Detachment 2702, dig Golgotha, build the Crypt and hunt for the gold, solo or with live companions.">
+<meta name="theme-color" content="#0d0b08">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css?v=cdadc05c">
+<link rel="stylesheet" href="../touch-lock.css">
+<script data-cfasync="false" type="importmap">{"imports":{
+"./core/book.js":"./core/book.js?v=42cc6314",
+"./core/cast.js":"./core/cast.js?v=5699a989",
+"./core/crypto.js":"./core/crypto.js?v=9244e851",
+"./core/games/arena.js":"./core/games/arena.js?v=d070bf80",
+"./core/games/cipher.js":"./core/games/cipher.js?v=7e3ebdad",
+"./core/games/dig.js":"./core/games/dig.js?v=d0114675",
+"./core/games/drive.js":"./core/games/drive.js?v=5e6b4daa",
+"./core/games/haven.js":"./core/games/haven.js?v=2b829155",
+"./core/games/index.js":"./core/games/index.js?v=3285f4aa",
+"./core/games/sonar.js":"./core/games/sonar.js?v=023e7995",
+"./core/games/task.js":"./core/games/task.js?v=ae35da2a",
+"./core/games/tunnel.js":"./core/games/tunnel.js?v=e9ef8c55",
+"./core/mission.js":"./core/mission.js?v=d192a33b",
+"./core/nav.js":"./core/nav.js?v=4883d582",
+"./core/net.js":"./core/net.js?v=d79f57a6",
+"./core/save.js":"./core/save.js?v=9669f362",
+"./core/script.js":"./core/script.js?v=8b3da9da",
+"./core/story.js":"./core/story.js?v=0dd94f27",
+"./core/tuning.js":"./core/tuning.js?v=dbc41e80",
+"./core/util.js":"./core/util.js?v=d33fc015",
+"./core/voice.js":"./core/voice.js?v=7565b349",
+"./core/voicepacks.js":"./core/voicepacks.js?v=d8f42727",
+"./js/arenaview.js":"./js/arenaview.js?v=4c3775be",
+"./js/audio.js":"./js/audio.js?v=4287f135",
+"./js/desk.js":"./js/desk.js?v=b7492e3d",
+"./js/dom.js":"./js/dom.js?v=8f8ef2a1",
+"./js/driveview.js":"./js/driveview.js?v=57f80b51",
+"./js/explore.js":"./js/explore.js?v=04cfd00e",
+"./js/gfx/actors.js":"./js/gfx/actors.js?v=fcc8a9bf",
+"./js/gfx/assets.js":"./js/gfx/assets.js?v=5e347f7c",
+"./js/gfx/build.js":"./js/gfx/build.js?v=fdea9668",
+"./js/gfx/cards.js":"./js/gfx/cards.js?v=3e54bb62",
+"./js/gfx/cast/body.js":"./js/gfx/cast/body.js?v=2ad28146",
+"./js/gfx/cast/face.js":"./js/gfx/cast/face.js?v=5d82b706",
+"./js/gfx/cast/light.js":"./js/gfx/cast/light.js?v=6d4838be",
+"./js/gfx/cast/shade.js":"./js/gfx/cast/shade.js?v=84d616d5",
+"./js/gfx/dress.js":"./js/gfx/dress.js?v=65662b39",
+"./js/gfx/ext/cast.js":"./js/gfx/ext/cast.js?v=452b2f27",
+"./js/gfx/ext/index.js":"./js/gfx/ext/index.js?v=6493670c",
+"./js/gfx/ext/land.js":"./js/gfx/ext/land.js?v=9db9adea",
+"./js/gfx/ext/light.js":"./js/gfx/ext/light.js?v=7740f9fb",
+"./js/gfx/ext/rooms.js":"./js/gfx/ext/rooms.js?v=a4bc5a06",
+"./js/gfx/facades.js":"./js/gfx/facades.js?v=39999537",
+"./js/gfx/fx.js":"./js/gfx/fx.js?v=60eb07d9",
+"./js/gfx/gorge.js":"./js/gfx/gorge.js?v=57b0fe6b",
+"./js/gfx/indoor.js":"./js/gfx/indoor.js?v=7e819a9e",
+"./js/gfx/light/bake.js":"./js/gfx/light/bake.js?v=1e1fcf5a",
+"./js/gfx/light/field.js":"./js/gfx/light/field.js?v=7f47cb61",
+"./js/gfx/light/probe.js":"./js/gfx/light/probe.js?v=bc5b60fe",
+"./js/gfx/lighting.js":"./js/gfx/lighting.js?v=44cd8cf5",
+"./js/gfx/looks.js":"./js/gfx/looks.js?v=28606653",
+"./js/gfx/manifest.js":"./js/gfx/manifest.js?v=7ee2f8d9",
+"./js/gfx/marks.js":"./js/gfx/marks.js?v=0ff73eef",
+"./js/gfx/materials.js":"./js/gfx/materials.js?v=7cb0830b",
+"./js/gfx/nature.js":"./js/gfx/nature.js?v=a6df4eaf",
+"./js/gfx/outdoor.js":"./js/gfx/outdoor.js?v=221813ce",
+"./js/gfx/post.js":"./js/gfx/post.js?v=ae270f82",
+"./js/gfx/quality.js":"./js/gfx/quality.js?v=9f9c1db9",
+"./js/gfx/relief.js":"./js/gfx/relief.js?v=fd175501",
+"./js/gfx/render.js":"./js/gfx/render.js?v=cf994e7f",
+"./js/gfx/rooms.js":"./js/gfx/rooms.js?v=34e1e91f",
+"./js/gfx/setkit.js":"./js/gfx/setkit.js?v=7fbaf592",
+"./js/gfx/sets.js":"./js/gfx/sets.js?v=bf20a1fd",
+"./js/gfx/solid.js":"./js/gfx/solid.js?v=2a101b27",
+"./js/gfx/sun.js":"./js/gfx/sun.js?v=2c7ba57c",
+"./js/gfx/three.js":"./js/gfx/three.js?v=c36c792f",
+"./js/gfx/trim.js":"./js/gfx/trim.js?v=a0ebe84d",
+"./js/gfx/vista.js":"./js/gfx/vista.js?v=902b975b",
+"./js/input.js":"./js/input.js?v=47191861",
+"./js/live.js":"./js/live.js?v=710d90cd",
+"./js/main.js":"./js/main.js?v=8beae897",
+"./js/synth.js":"./js/synth.js?v=72dbd0af",
+"./js/trailer.js":"./js/trailer.js?v=e0e8b003",
+"./js/tunnelview.js":"./js/tunnelview.js?v=c4062109",
+"./js/vendor/SunLight.js":"./js/vendor/SunLight.js?v=c4abc446",
+"./js/vendor/SunLightShadow.js":"./js/vendor/SunLightShadow.js?v=0f2d3f57",
+"./js/vendor/opus.js":"./js/vendor/opus.js?v=ddfe3f39",
+"./js/vendor/three.core.js":"./js/vendor/three.core.js?v=92c55622",
+"./js/vendor/three.module.js":"./js/vendor/three.module.js?v=2938dde5",
+"./js/voice.js":"./js/voice.js?v=2fb7ffe9",
+"./js/world.js":"./js/world.js?v=0a2502d9"
+}}</script>
+<script data-cfasync="false" type="module" src="../touch-lock.js"></script>
+<script data-cfasync="false" type="module" src="js/main.js?v=8beae897"></script>
+</head>
+<body data-screen="loading">
+<div id="game">
+  <canvas id="scene" aria-label="Game view"></canvas>
+  <div id="hurtfx"></div>
+  <div id="tags" aria-hidden="true"></div>
+  <div id="fade"></div>
+
+  <div id="hud" hidden>
+    <div id="topbar">
+      <div id="left">
+        <section id="tl">
+          <div id="kicker" class="lbl"></div>
+          <div id="chtitle"></div>
+          <div id="where"></div>
+        </section>
+        <div id="banner"><div id="bkicker" class="lbl"></div><div id="btitle"></div><div id="bsub"></div></div>
+        <div id="toasts" aria-live="polite"></div>
+      </div>
+      <section id="tc">
+        <div id="objective"></div>
+        <div class="bar"><i id="objbar"></i></div>
+        <div id="objrow"><span id="objsub"></span><span id="objdist"></span><span id="compass" hidden><i id="needle"></i><span id="cdist"></span></span></div>
+      </section>
+      <section id="tr">
+        <div class="row">
+            <button id="net" class="pill" title="Companions">Solo</button>
+            <button id="listen" class="icon" aria-pressed="false" aria-label="Listening mode" title="Listening mode (L)"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 0 0-9 9v7a2 2 0 0 0 2 2h3v-8H5v-1a7 7 0 0 1 14 0v1h-3v8h3a2 2 0 0 0 2-2v-7a9 9 0 0 0-9-9z"/></svg></button>
+            <button id="journalbtn" class="icon" aria-label="Journal" title="Journal (Tab)"><svg viewBox="0 0 24 24"><path d="M5 3h12a2 2 0 0 1 2 2v16H7a2 2 0 0 1-2-2zm2 2v12h10V5zm2 2h6v2H9zm0 4h6v2H9z"/></svg></button>
+            <button id="pause" class="icon" aria-label="Pause" title="Pause (Esc)"><svg viewBox="0 0 24 24"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg></button>
+          </div>
+        <div id="score">0</div>
+        <ol id="crew" aria-label="Companions"></ol>
+      </section>
+      <section id="bl" hidden>
+        <div class="meter"><span class="lbl" id="hplabel">Health</span><div class="bar hp"><i id="hplag"></i><i id="hpbar"></i></div><b id="hpv">100</b></div>
+        <div class="meter" id="m2" hidden><span class="lbl" id="m2label"></span><div class="bar"><i id="m2bar"></i></div><b id="m2v"></b></div>
+      </section>
+      <section id="br" hidden><div id="ammo"></div><div id="kit"></div><div id="kitbtns" data-game-controls><button id="kreload" class="sm">Reload</button><button id="kwind" class="sm" hidden>Second wind</button><button id="kping" class="sm">Signal</button></div></section>
+    </div>
+    <div id="reticle" hidden></div>
+    <div id="waypoint" hidden><i></i></div>
+    <div id="low">
+      <div id="tip"></div>
+      <div id="subs" aria-live="polite"><b></b><span></span></div>
+      <button id="prompt" data-game-controls hidden><kbd id="pkey">E</kbd><span id="ptext"></span><i id="pfill"></i></button>
+      <button id="guide" hidden><kbd>G</kbd> Take me there</button>
+    </div>
+    <div id="puzzle" hidden></div>
+  </div>
+
+  <div id="touch" data-game-controls hidden>
+    <div id="stickzone"><div id="stick" aria-label="Move"><i></i></div></div>
+    <div id="pads">
+      <button data-act="sneak" aria-pressed="false">Sneak</button>
+      <button data-act="sprint" aria-pressed="false">Run</button>
+      <button data-act="alt" aria-pressed="false">Special</button>
+      <button data-act="roll" aria-pressed="false">Roll</button>
+      <button data-act="use" aria-pressed="false">Use</button>
+      <button data-act="fire" aria-pressed="false">Fire</button>
+    </div>
+  </div>
+
+  <section id="talk" hidden aria-live="polite">
+    <div class="paper">
+      <header><span id="twho" class="lbl"></span><span id="tpage" class="lbl"></span></header>
+      <h2 id="ttitle"></h2>
+      <button id="tpeek" class="ghost">Show the text</button><div id="tbody" class="scroll"><div id="ttext"></div><div id="tchoices"></div><details id="tnotes"><summary></summary><ul></ul></details></div>
+      <footer><button id="treplay" class="ghost vb" aria-label="Hear again" title="Hear again (V)"><svg viewBox="0 0 24 24"><path d="M12 5V1L7 6l5 5V7a6 6 0 1 1-6 6H4a8 8 0 1 0 8-8z"/></svg></button><button id="tlisten" class="ghost vb" aria-pressed="false" aria-label="Keep listening" title="Keep listening (L)"><svg viewBox="0 0 24 24"><path d="M6 5l10 7-10 7zM17 5h2.5v14H17z"/></svg></button><span id="tdots"></span><button id="tback" class="ghost">Back</button><button id="tnext" class="primary">Continue</button></footer>
+    </div>
+  </section>
+
+  <section id="desk" hidden aria-label="Mission">
+    <div class="deskpanel">
+      <header><div><div id="dkicker" class="lbl"></div><h2 id="dtitle"></h2><p id="dhelp"></p></div><div class="bar"><i id="dbar"></i></div></header>
+      <div id="dbody" class="scroll"></div>
+      <footer><button id="dhint">Hint</button><button id="dshare" hidden>Accept shared result</button><span class="grow"></span><button id="dskip" class="ghost">Skip</button><button id="dpause" class="ghost">Menu</button></footer>
+    </div>
+  </section>
+
+  <section id="card" class="screen modal" hidden>
+    <div class="panel">
+      <div id="ckicker" class="lbl"></div>
+      <h2 id="ctitle"></h2>
+      <div id="cstars"></div>
+      <p id="ctext"></p>
+      <dl id="cstats"></dl>
+      <nav class="menu" id="cbtns"></nav>
+    </div>
+  </section>
+
+  <main id="title" class="screen" hidden>
+    <div class="brand">
+      <div class="kicker">After the novel by Neal Stephenson</div>
+      <h1 aria-label="Cryptonomicon">Cryptonomicon</h1>
+      <p class="tag">Two wars over secrets. One mountain of gold.</p>
+    </div>
+    <nav class="menu" aria-label="Main menu">
+      <button id="play" class="primary"><b>Begin</b><small></small></button>
+      <button id="chapters"><b>Chapters</b><small>All 102 chapters, prologue and appendix</small></button>
+      <button id="dig"><b>Golgotha Dig</b><small>Co-op gold hunt with up to eight players</small></button>
+      <div class="row"><button id="ops">Operations</button><button id="settings">Settings</button><button id="help">Manual</button></div>
+      <label class="switch"><input type="checkbox" id="listenbox"><span>Listen hands-free, like an audiobook</span></label>
+      <label class="switch"><input type="checkbox" id="online" checked><span>Play alongside live companions</span></label>
+      <span id="host"></span>
+    </nav>
+    <footer id="record"></footer>
+  </main>
+
+  <section id="pausemenu" class="screen modal" hidden aria-label="Paused">
+    <div class="panel">
+      <h2>Paused</h2>
+      <p id="pausenote"></p>
+      <nav class="menu">
+        <button id="resume" class="primary"><b>Resume</b></button>
+        <button id="retry"><b>Restart mission</b></button>
+        <button id="restart"><b>Restart chapter</b></button>
+        <button id="skipm"><b>Skip mission</b></button>
+        <div class="row"><button id="chapters2">Chapters</button><button id="journal2">Journal</button></div>
+        <div class="row"><button id="settings2">Settings</button><button id="help2">Manual</button></div>
+        <button id="quit"><b>Save and quit</b></button>
+      </nav>
+    </div>
+  </section>
+
+  <dialog id="dlg-chapters" aria-labelledby="h-ch" class="dlg wide">
+    <header><h2 id="h-ch">Chapters</h2><button class="close" data-close aria-label="Close">✕</button></header>
+    <div class="filters" id="chfilter"></div>
+    <div class="scroll" id="chlist"></div>
+  </dialog>
+  <dialog id="dlg-ops" aria-labelledby="h-ops" class="dlg wide">
+    <header><h2 id="h-ops">Operations</h2><button class="close" data-close aria-label="Close">✕</button></header>
+    <div class="filters" id="opfilter"></div>
+    <div class="scroll" id="oplist"></div>
+  </dialog>
+  <dialog id="dlg-journal" aria-labelledby="h-j" class="dlg wide">
+    <header><h2 id="h-j">Journal</h2><button class="close" data-close aria-label="Close">✕</button></header>
+    <div class="scroll" id="jbody"></div>
+  </dialog>
+  <dialog id="dlg-crew" aria-labelledby="h-crew" class="dlg">
+    <header><h2 id="h-crew">Societas Eruditorum</h2><button class="close" data-close aria-label="Close">✕</button></header>
+    <div class="scroll" id="crewbody"></div>
+  </dialog>
+  <dialog id="dlg-settings" aria-labelledby="h-settings" class="dlg">
+    <header><h2 id="h-settings">Settings</h2><button class="close" data-close aria-label="Close">✕</button></header>
+    <div class="scroll" id="opts"></div>
+  </dialog>
+  <dialog id="dlg-help" aria-labelledby="h-help" class="dlg">
+    <header><h2 id="h-help">Field manual</h2><button class="close" data-close aria-label="Close">✕</button></header>
+    <div class="scroll help">
+      <table id="helptable"></table>
+      <h3>The book</h3>
+      <p>Every chapter of <i>Cryptonomicon</i> is here, in the novel's order, crossing between the 1940s and the 1990s. Walk to the gold marker to carry the story on, or press <b>G</b> to be taken there. Loose pages scattered through each scene hold extra details, which also appear under each passage. Any chapter can be opened from the chapter list, and progress saves itself as you go. <b>Continue</b> returns you to the page you left, and each unfinished chapter keeps its own place.</p>
+      <h3>Voices</h3>
+      <p>A narrator and a full cast perform every passage. Select any line to hear it again from there, or open the marginal notes to have them read. In <b>listening mode</b> the story walks on, turns its own pages and carries on into the next chapter, stopping only for questions and operations. Voice volume and subtitles are in Settings.</p>
+      <h3>Operations</h3>
+      <ul>
+        <li><b>◆ Codebreaking.</b> Substitution, Vigenère, Enigma, Morse, one-time pads, Pontifex, direction finding, traffic analysis and Turing machines.</li>
+        <li><b>▲ Field operations.</b> Assaults, ambushes, brawls, stealth and escapes. Enemies glow before they strike. Roll through danger.</li>
+        <li><b>■ Tunnelling.</b> Survey, dig and flood your way through Goto's mountain.</li>
+        <li><b>⬢ Data haven.</b> Lay cable, site relays, route traffic and fit out the Crypt.</li>
+        <li><b>● Search.</b> Follow a detector, a GPS bearing, a sound or a sonar trace.</li>
+        <li><b>➤ Passage.</b> Drive, ride, run, fly and swim. Push forward to boost.</li>
+      </ul>
+      <p>Puzzles offer hints. Any operation can be retried or skipped, and replayed from <b>Operations</b>.</p>
+      <h3>Companions</h3>
+      <p>With live companions on, you share a room with up to seven other readers. You see them when you are in the same scene, can travel to anyone's chapter or follow them, and every operation or chapter one of you finishes gives the others an intel charge for a free hint or a second wind. In <b>Golgotha Dig</b> the whole crew decodes intercepts, digs up caches, drives off rivals and banks the gold together. AI partners fill empty places.</p>
+      <h3>Credits</h3>
+      <p class="note">An unofficial, non-commercial fan adaptation of <i>Cryptonomicon</i> by Neal Stephenson (1999). The text is condensed and paraphrased. Pontifex is Bruce Schneier's Solitaire cipher. Vehicles, machines and props were modelled in Blender for this game; music and sound are synthesized live. Built with Fish Audio: voices were performed by Drama 3 from characters designed with Qwen3-TTS (Apache 2.0); none imitates a real person. Characters adapted from the Microsoft Rocketbox library (MIT). Animation from Quaternius (CC0) and the CMU Graphics Lab Motion Capture Database. Textures, skies and some props from Poly Haven (CC0). Fonts: Courier Prime, Libre Baskerville and Oswald (SIL OFL). <a href="assets/CREDITS.txt" target="_blank" rel="noopener">Full credits</a></p>
+    </div>
+  </dialog>
+
+  <div id="loading"><div class="lbl" id="loadkicker">Cryptonomicon</div><div id="loadtext">Opening the book</div><div class="bar"><i id="loadbar"></i></div></div>
+  <div id="error" hidden><h2>Unable to start</h2><p id="errmsg"></p><button id="reload" class="primary">Try again</button></div>
+</div>
+<noscript><p class="noscript">Cryptonomicon needs JavaScript and WebGL 2.</p></noscript>
+</body>
+</html>

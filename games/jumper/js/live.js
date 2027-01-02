@@ -40,7 +40,7 @@ export class Link {
   leave() {
     this.epoch++; clearTimeout(this.timer);
     if (this.room) { this.flush(); const r = this.room; this.room = null; try { r.leave({ flush: true }); } catch { /* gone */ } }
-    this.want = false; this.joining = false; this.drop('off'); this.game = null;
+    this.want = false; this.joining = false; this.waiting = false; this.roomId = null; this.drop('off'); this.game = null;
   }
   drop(status) { if (this.live && this.game?.relay) this.game.unlink(); this.live = false; this.peers.clear(); this.world = null; this.set(status); }
   async join() {
@@ -75,7 +75,11 @@ export class Link {
     const me = v.members.find(m => m.playerId === this.client.playerId && m.online !== false);
     if (!me) return;
     const g = this.game, first = !this.live || this.seat !== me.seatId || this.roomId !== v.roomId;
-    if (first && g.relay && g.keeps(v.shared, me.seatId)) { this.leave(); return; }
+    if (first && g.relay && this.roomId !== v.roomId && (g.keeps(v.shared, me.seatId) || this.waiting && v.shared.over)) {
+      // hold the seat without leaving the round in hand, until someone else turns up
+      this.waiting = true; this.set('live'); return;
+    }
+    this.waiting = false;
     if (first) {
       if (this.live && g.relay) g.unlink();
       this.peers.clear(); this.seat = me.seatId; this.roomId = v.roomId; this.live = true;

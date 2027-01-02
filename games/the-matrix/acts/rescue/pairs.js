@@ -20,3 +20,21 @@ export const GRIP = {
   smith: [-0.15, 1.43, 0.33],        // his face
   morpheus: [0, 1.35, 0.18],        // Morpheus's face
 };
+
+// The cuffed wrists of the seated prisoner, behind the chair and just under its rails.
+export const BOUND = { mid: [0, 0.6, -0.3], gap: 0.2 };
+
+// Smith stoops behind the prisoner to speak beside his ear. Points in the prisoner's frame.
+export const OVER = {
+  stand: [-0.32, 0, -0.6],
+  smith: [-0.23, 1.42, 0.04],
+  look: [-0.1, 1.3, 1.6],
+};
+
+// An Agent at the prisoner's right drives a syringe into the side of his neck.
+export const INJECT = {
+  stand: [0.74, 0, -0.1],
+  neck: [0.07, 1.19, 0.1],          // where the needle enters
+  dir: [-0.95, 0.05, 0.3],          // the way the needle points
+  length: 0.24,
+};

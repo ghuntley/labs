@@ -159,5 +159,11 @@ test('a crew rescues together, and carries on alone if the link drops', async ()
   b.l.leave(); assert.ok(!b.g.linked); assert.equal(b.g.w.r, 2);
   b.l.attach(b.g, 0); await null; await null; assert.ok(b.g.linked, 'rejoins company');
   a.l.leave(); b.l.leave(); h.w = S.liveModes[MODES.relay].shared.initial(4);
-  b.l.attach(b.g, 0); await null; await null; assert.ok(!b.g.linked, 'an empty room does not reset a round'); assert.equal(h.seats.length, 0);
+  b.l.attach(b.g, 0); await null; await null; assert.ok(!b.g.linked, 'an empty room does not reset a round'); assert.equal(b.g.w.r, 2);
+  h.run([b], 1); assert.ok(!b.g.linked); assert.equal(h.seats[0].state, null);
+  const c = await h.join('c'); h.run([b, c], 0.5);
+  assert.ok(b.g.linked && c.g.linked, 'company brings the crew back together'); assert.equal(b.g.M, c.g.M); assert.equal(b.l.here.length, 1);
+  // a dropped connection to the same room is picked up again, even alone
+  c.l.leave(); h.run([b], 10); b.l.drop('retrying'); assert.ok(!b.g.linked); h.run([b], 0.2); assert.ok(b.g.linked);
+  b.l.leave(); assert.equal(h.seats.length, 0);
 });

@@ -1,0 +1,211 @@
+# 6 | Signs of Life | Houston | Earth
+= Two months after the memorial, a night-shift satellite controller notices that the Ares 3 site has changed.
+
+## talk memorial | After the memorial | set=office look=day pov=venkat cast=teddy
+> Johnson Space Center, Building 1. Venkat Kapoor, director of Mars operations, has just come back from Mark Watney's memorial.
+L 49 narr | Forty-seven unread emails. Beyond the window the campus runs out toward Mud Lake. The President spoke today, and the crew sent eulogies from Hermes, ten months from home.
+L 50 teddy | You could have said a few words, Venk.
+L 50 venkat | Words won't bring him back. If we're working again, authorize my satellite time.
+L 50 teddy | This again. Walk me through it.
+? 50 Make the case for imaging the Ares 3 site.
++ A sixth Ares mission could reuse the supplies. Three probes instead of fourteen. | teddy | That site took a 175 km/h storm. It'll be wrecked.
+- I just want closure. | teddy | Closure doesn't justify retasking orbiters.
+~ We owe it to the program to look. | teddy | Sentiment isn't a budget line. What would we gain?
+L 51 venkat | If the Hab is still standing, everything inside is fine, and the rovers shrug off storms. We have twelve satellites up there. Lend me one for a few hours.
+L 51 teddy | It isn't about the satellites. Our imagery is public. His body will be within twenty metres of the Hab, for the whole world to see.
+L 52 teddy | Give it a year and the sand will cover him.
+? 52 Teddy is protecting the agency's image. What changes his mind?
++ Public sympathy is high now. Pitch Ares 6 as bringing him home, before people move on. | teddy | Hm. Bringing him home.
+- Threaten to go to the press. | teddy | You'd be out of a job by lunch, and still without pictures.
+- Agree to wait a year. | venkat | In a year nobody in Congress will care.
+N 49 No eulogy | Venkat declined to speak. NASA Administrator Teddy Sanders reminded the audience that spaceflight is dangerous and the agency won't retreat.
+N 51 Two months of refusals | Every imagery request since the accident had been quietly denied while coverage of Watney's death ran hot.
+
+## scan mindy | The 3 a.m. shift | set=satcon look=night pov=mindy img=site1
+> Mindy Park, master's in mechanical engineering, minds Mars orbiters overnight. Seventeen frames from 31.2°N, 28.5°W. Examine the site.
+F 53 0.50,0.45 | The Hab | Intact and inflated. Dr. Kapoor will be pleased. And no sign of a body nearby.
+F 54 0.40,0.66 | Two white circles | Rover emergency pop-tents, side by side below the Hab.
+F 55 0.74,0.30 | The solar array | Dark and spotless after the worst sandstorm on record.
+F 54 0.62,0.68 | The rovers | Both present, some twenty metres from the tents.
+E 53 A call for the mission logs, some reading, and then a call to Security for Kapoor's emergency number.
+N 52 Night photo booth | The orbiters mostly run themselves. The job is emailing out imagery and drinking coffee.
+
+## talk evidence | Wake-up call | set=satcon look=night pov=mindy cast=venkat
+> Kapoor arrives in jeans and a T-shirt on two hours' sleep.
+L 54 venkat | Hab's intact, panels fine, rovers fine, dish gone. Is this about the body?
+L 54 mindy | No. Look there, below the Hab.
+L 54 venkat | Pop-tents. Lewis probably had them deployed during the evacuation as a fallback.
+? 54 Answer him.
++ I read the logs for Sols 1 to 6 several times. They were never deployed. | venkat | Then the storm triggered an automatic deployment.
+- Maybe the image is corrupted. | venkat | Seventeen frames don't all corrupt the same way.
+? 55 Why can't that be automatic?
++ They detached from the rovers and lined up neatly twenty metres away. | venkat | Well. Something activated them.
+~ Storms don't usually park things in rows. | venkat | Unlikely, I'll grant you.
+- The rovers drove off by themselves. | venkat | Rovers don't do that.
+L 55 mindy | And why are the solar cells clean after a sandstorm? I never found his body, either.
+L 55 venkat | Oh. Oh, God.
+
+## build proof | The clincher | set=office look=day pov=venkat cast=teddy,annie
+> In Teddy's office, Annie Montrose of media relations is swearing steadily. Lay out proof that survives every innocent explanation.
+B 56 Rover 2 faces away from the Hab | Rule out wind and burial: what moved? | Lewis plugged it in on Sol 5. The charge port is in the nose, so it had to face the Hab. It has moved since.
+B 56 The dismantled MDV | Show deliberate work | The lander has been taken apart. Nobody would do that unreported.
+B 56 Fuel plant torn from the MAV struts | Deliver the clincher | That damage could never have been allowed before liftoff. It happened after the crew left.
+D The missing body | Could have been buried by the storm.
+D Clean panels alone | A 30 km/h breeze might conceivably clear them.
+D Deployed tents alone | Autodeployment plus wind. Unlikely, not impossible.
+
+## talk silence | Who gets told | set=office look=day pov=teddy cast=venkat,annie
+> Teddy squares a photograph with the edge of his desk.
+L 57 annie | Why not just ask Lewis over CAPCOM?
+? 57 Decide whether the Hermes crew learns the truth.
++ Not yet. They have ten months of flight and need to stay focused. | venkat | Let them face it when they aren't flying a spacecraft.
+- Tell them today. They deserve to know. | venkat | And have them fly for ten months knowing they left him alive?
+L 57 annie | We can sit on the images for twenty-four hours. A statement has to go out with them.
+L 57 teddy | Venk, take anyone and any overtime. Finding a way to talk to him is your only job.
+L 58 teddy | I'm flying to Chicago. His parents should hear it from me before the news does.
+L 58 annie | They'll be thrilled he's alive.
+L 58 teddy | He's alive. On my numbers he starves long before we can reach him.
+N 55 Media meltdown | Annie Montrose will be the one facing reporters every day.
+N 57 Total control | NASA carries every message to and from Hermes, so the secret can be kept.
+
+## build radios | Four radios, none left | set=office look=day pov=venkat cast=chuck,morris
+> Twenty experts, twelve hours, nothing. Chuck and Morris explain how one storm silenced Ares 3.
+B 59 Primary dish | First link | Torn away by the storm.
+B 59 Three backups in the MAV | Where were the redundant systems? | The MAV carried three independent radios that could reach Earth, Hermes and the orbiters.
+B 60 The crew flew the MAV away | How did four become one? | Nobody imagined a person on Mars without a MAV.
+B 60 One in three | Chuck's empirical odds | One of three Ares missions so far. Not reassuring.
+D SuperSurveyor 3 | Its transmitter would need to be fourteen times stronger. Or seventeen, depending on which engineer you ask.
+D A bigger dish on Earth | The signal needed would be absurdly strong.
+N 58 No apology needed | Venkat apologizes for his temper. Two hours of sleep.
+
+## talk podium | The announcement | set=press look=day pov=annie cast=teddy,venkat
+> Every documentary for decades will replay this clip.
+L 60 reporter | Annie, has something happened on Hermes?
+? 61 Deliver the news.
++ Satellite imagery confirms that astronaut Mark Watney is currently alive. | narr | One second of silence. Then the room erupts.
+- Take questions first. | narr | The room would eat you alive. Statement first.
+L 61 teddy | Nine days on, support is pouring in. The entire SETI network listened to Mars yesterday and heard nothing.
+L 62 teddy | Three orbiters have been shifted for more coverage. We hope to catch him outside and judge his health from how he moves.
+L 62 teddy | I can't promise a rescue. I promise this agency will think of nothing else until he is home or confirmed dead.
+N 61 Daily briefings | Venkat is tired of daily press conferences. Annie is tired of hourly ones. A cable network gives the story a half hour every weekday.
+
+## talk hop | JPL's idea | set=office look=dusk pov=teddy cast=venkat
+> Venkat brings a proposal from the Jet Propulsion Laboratory.
+L 63 venkat | Strip the Ares 4 lander, add fuel, touch down at Ares 3, then burn everything on a lateral hop to the Ares 4 site and its MAV.
+L 63 teddy | And the weight comes from?
+L 63 venkat | Safety and emergency equipment. The Ares 4 crew is pushing hard for it.
+? 62-63 Six more lives on a stripped lander. Your ruling?
++ Refused. Make it safer, and find a way to keep him alive four years. | venkat | We will work on both.
+- Approve it on the spot. | narr | On a sketch that strips out the safety gear? Think again.
+L 63 teddy | What's it like out there, believing everyone gave up on him?
+L 64 teddy | What is he thinking right now?
+L 64 watney | Log entry, Sol 61. How does Aquaman command whales? Whales are mammals. It makes no sense.
+
+# 7 | Sirius | Sol 63–71 | Mars
+= Watney turns a short-range rover into an expedition vehicle and digs up a forbidden source of heat.
+
+## calc range | Rover range | set=hab look=day sol=63 pov=watney at=console st=-rig,+crops
+> Schiaparelli is 3,200 km away. Each rover battery holds 9,000 Wh and driving costs 200 Wh per km. The heater draws 400 W.
+V batt | Batteries aboard | 1..2/1=1 | |
+V heat | Cabin heater | toggle=1 | | 400 W around the clock.
+V panels | Solar panels carried | 0..20/1=0 | panels | 2 m² each, about 1,290 Wh per panel per day.
+O wh | Stored energy | batt*9000 | Wh
+O drive | Energy for driving | max(0,wh-(heat?9800:0)) | Wh
+O km | Range per charge | floor(drive/200) | km
+O charge | Daily recharge | panels*1290 | Wh
+G 67 km>=90 | Reach 90 km per charge
+G 67 charge>=wh | Recharge fully each day
+G 68 panels<=14 | No more than two stacks of seven
+S batt=2 heat=0 panels=14
+E 67 Ninety kilometres a charge in theory. At least 35 sols of driving, more likely 50. Fourteen panels on the roof.
+N 65 Quiet weeks | Water finished, crops thriving, nothing trying to kill you. Time to plan the trip to Ares 4 yourself.
+N 65 A MAV already waiting | The Ares 4 MAV landed early, flown down remotely by Martinez from orbit. Houston is 4 to 20 light-minutes away.
+N 66 The road | 650 easy kilometres across Acidalia Planitia, then cratered highlands. Rover 2 gets the job, for old times' sake.
+N 66 Short legs | Rovers were built for a 10 km radius and 35 km per charge.
+N 67 Thin sunlight | Mars gets 500 to 700 W/m². Top speed 25 km/h, so drive in twilight and charge through the day.
+
+## field battery | Saddlebags | set=base look=day sol=64 pov=watney start=airlock1 o2=300
+> Borrow Rover 1's battery and give Rover 2 its own power plant.
+T 68 fix rover1 | Release two clamps and drop the battery | Out in moments. Enormous, even in this gravity.
+T 69 haul rover1>rover2*1 | Drag it to Rover 2 | No room underneath, on the roof, or through the airlock.
+T 69 fix rover2 | Rig a canvas saddlebag harness | Ten-centimetre strips of spare Hab canvas, resined into two ten-metre loops.
+T 69 haul dig>rover2*1 | Load rocks as a counterweight | Pull the rocks down and the battery swings up against the flank.
+T 70 haul solar>rover2*2 | Stack fourteen panels on the roof | Two stacks of seven on the sample bag, strapped to the tie-down handles. Done before noon.
+X +rovermod
+N 68 Breach kit, again | Six square metres of spare canvas and the same resin that saved your life.
+N 69 No splicing | You'll step outside once a day and swap the plugs by hand.
+N 70 Old drill partners | You and Vogel drilled on the array for a week. Losing 14% of it doesn't matter with one occupant. The lattices tilt at 14 degrees for reasons you never learned.
+
+## field resow | Reap and resow | set=hab look=day sol=65 pov=watney start=lock1
+> Thirty-nine sols since planting.
+T 71 plant farm | Lift the tubers, sparing the plants | Small but plentiful. No pests, no blight.
+T 71 work lab | Cut seed pieces with one eye each | Hundreds of future plants.
+T 71 plant farm2 | Resow the near beds | The whole floor is becoming a field.
+T 71 plant farm3 | Resow the far beds | If they keep this up you can last a long while.
+T 71 look bunks | Browse Johanssen's computer | A complete Agatha Christie. You'll start with The Mysterious Affair at Styles.
+X +field
+
+## drive sirius1 | Sirius 1 | set=base look=day sol=67 pov=watney km=25 len=480 route=loop cold=1
+> Heater off, three layers on, fresh filters. Stay within a kilometre of home. The name is a dog joke.
+W 72 First lap | Back and forth over the same 500 metres packs the soil hard and flatters the numbers.
+W 72 Untouched ground | Wander at random for an honest test.
+W 72 The cold sets in | Within an hour you're shaking and numb.
+W 72 Abort to base | Heater on. Thermodynamics wins this round.
+E 72 Even a reduced heater eats a quarter of your power. What would Poirot do?
+N 71 Naming rights | If NASA names missions after gods, you can name yours after the Dog Star.
+N 73 Little grey cells | Time to think like a Belgian detective.
+
+## drive sirius2 | Sirius 2: due south | set=trail look=day sol=69 pov=watney km=4 len=700 route=out biome=plain goal=rtg
+> The MAV's radioisotope generator makes 1,500 W of heat. Lewis buried it four kilometres south under a green flag.
+W 75 Out of sight | The Hab drops behind the horizon. For the first time the emptiness lands on you.
+W 75 Rusting desert | Iron oxide over everything, in every direction.
+W 75 Green on the hilltop | A three-metre pole with a bright green flag, placed to be avoided.
+E 76 You dig out the finned cylinder. Its warmth comes through your gloves. Ten minutes home with the heater off and the cabin hits 37°C.
+N 73 The RTG | Sealed plutonium-238 pellets whose decay heat becomes electricity. Used on probes since the 1960s; steady output that can't be throttled.
+N 74 Why the MAV had one | Years alone making fuel can't depend on clean solar cells. 2.6 kg of fuel, 1,500 W thermal, 100 W electric.
+N 74 Breadcrumbs | You were laying panels with Vogel when Lewis drove south. The flag exists to keep people away.
+
+## calc heat | Tune the cabin | set=cabin look=day sol=69 pov=watney
+> Hammer out insulation until the RTG's 1,500 W roughly balances the loss. Aim for a cabin that settles just below comfort, so short heater bursts top it up.
+V cut | Insulation panels removed | 0..10/1=0 | panels |
+O eq | Settling temperature | 67-cut*6 | °C
+G 76 eq<=20 | Keep it from becoming an oven
+G 76 eq>=13 | Lose heat only slowly
+S cut=8
+E 76 A slowly losing battle, by design. You tape spare foam into a patch in case you need the heat back.
+
+## drive sirius3 | Sirius 3 | set=base look=dawn sol=70 pov=watney km=81 len=760 route=loop swap=1
+> The full-range test, warm this time. Swap battery leads halfway.
+W 77 First light | Circling the Hab on virgin soil.
+W 77 Battery one flat | Just under two hours. Quick EVA, swap the cables.
+W 77 Second stint | Flat ground and steady draw.
+W 77 81 km in 3 h 27 min | Stop with charge to spare. The fans and oxygen pump need it while you recharge.
+E 78 Twelve hours of charging, one fewer than planned thanks to the RTG's 100 W. Sirius 3 is a success.
+N 77 Dragging panels | Half the array laid out before you realize panels can be dragged instead of carried.
+N 77 What NASA would think | Probably hide under their desks clutching slide rules.
+
+## calc sirius4 | Provision Sirius 4 | set=hab look=day sol=71 pov=watney at=o2tanks
+> A twenty-day shakedown. The rover alone holds seven days of oxygen. A person uses 588 L of oxygen a day; liquid oxygen is about 1,000 times denser.
+V lox | Liquid O2 brought from the Hab | 0..50/5=0 | L | Leave one Hab tank at home.
+V water | Drinking water | 0..100/10=0 | L | 2 L a day.
+V filt | CO2 filter hours packed | 0..2000/100=0 | h | 2,089 hours remain in stock.
+O o2d | Days of oxygen | floor(7+lox*1000/588) | days
+O wd | Days of water | water/2 | days
+O fd | Days of filters | floor(filt/24.65) | days
+G 78 o2d>=40 | Oxygen to cover the trip twice over
+G 78 lox<=25 | Take only one tank
+G 78 wd>=20 && fd>=20 | Water and filters for twenty days
+G 78 wd<=30 && filt<=700 | Don't haul the whole warehouse
+S lox=25 water=40 filt=500
+E 78 Forty-nine days of oxygen and ample filters. The destination stays your secret for now.
+N 78 Lessons of Apollo 13 | Every system takes the same standard CO2 filter.
+
+## build leave | Leaving the farm | set=hab look=day sol=71 pov=watney at=regulator
+> The crop must survive twenty days unattended.
+B 79 Saturate the soil | Water deeply | Most of your reserve goes into the beds.
+B 79 Vent a tank of CO2 | Feed the plants air | Ten litres of liquid CO2 from the fuel plant. Then leave promptly.
+B 79 Shut down the regulator | Keep the humidity in | Moisture will condense everywhere and drip back.
+B 79 Shut down the oxygenator | Preserve the CO2 | Nothing left running to strip it out.
+D Exhale for a week and store it | You have nowhere to store breath, and that much CO2 would kill you.
+X +humid
+E 79 Sirius 4 departs tomorrow.

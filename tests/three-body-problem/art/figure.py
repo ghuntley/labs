@@ -47,12 +47,15 @@ class Src:
         s = super().__new__(cls); cls.cache[name] = s
         d = np.load(f'{SRC}/dump/{name}.npz'); s.name = name
         s.J, _ = rb_joints(d)
+        # children's bodies are dressed at adult size and brought back down on export
+        s.grow = 1.22 if '_Child_' in name else 1.0
+        s.J = {k: v * s.grow for k, v in s.J.items()}
         mp = np.array([rb_map(str(b)) for b in d['bones']])
         W = np.zeros((len(d['V']), NB))
         for k in range(4): np.add.at(W, (np.arange(len(W)), mp[d['WI'][:, k]]), d['WW'][:, k])
         W[W.sum(1) == 0, 0] = 1; W /= W.sum(1, keepdims=True)
-        s.V, s.N, s.UV, s.W = d['V'], d['N'], d['UV'][:, :2], W
-        s.parts = {str(m).split('_', 1)[1]: d['T'][d['M'] == i] for i, m in enumerate(d['mats'])}
+        s.V, s.N, s.UV, s.W = d['V'] * s.grow, d['N'], d['UV'][:, :2], W
+        s.parts = {str(m).split('_', 1)[1].replace('A_', ''): d['T'][d['M'] == i] for i, m in enumerate(d['mats'])}
         return s
 
 
@@ -244,11 +247,13 @@ def cloth(col, seed=2, S=128, var=0.12):
 
 # ---------------------------------------------------------------- figure
 class Fig:
-    def __init__(self, body, head=None, size=1024, keep=(), female=False, scale=1.0):
+    def __init__(self, body, head=None, size=1024, keep=(), female=False, scale=1.0, facefirst=False):
         self.b = Src(body); self.h = Src(head or body); self.size = size; self.female = female; self.scale = scale
         self.J = dict(self.b.J)
-        self.body = Part.of(self.b, 'body', size)
-        self.head = Part.of(self.h, 'head', size * 3 // 4)
+        # facefirst gives the head the larger square of the atlas
+        self.facefirst = facefirst; small = size * 3 // 4
+        self.body = Part.of(self.b, 'body', small if facefirst else size)
+        self.head = Part.of(self.h, 'head', size if facefirst else small)
         self.hair = Part.of(self.h, 'opacity', size // 2) if 'opacity' in self.h.parts else None
         self.extra = [Part.of(self.b, k, size // 2) for k in keep]
         self.gear = Gear()
@@ -328,7 +333,9 @@ class Fig:
         if rough is not None: part.rough = np.where(m[..., 0] > .5, rough, part.rough).astype(np.float32)
 
     def grime(self, amt=0.4, col='#4a3d2c', part=None):
-        part = part or self.body; P, N, R = part.g()
+        if part is None:
+            import tailor; return tailor.soil(self, amt, col)
+        P, N, R = part.g()
         n = noise(P, 9) * .6 + noise(P, 31, 3) * .4
         m = np.clip((n + .1) * 1.5, 0, 1) * amt + ss(.5, 0, P[..., 1]) * amt
         self.paint(np.clip(m, 0, .8), col, part)
@@ -341,8 +348,19 @@ class Fig:
         part = part or self.body
         h = cv2.GaussianBlur(np.asarray(h, np.float32), (0, 0), 1.2)
         gx = cv2.Sobel(h, cv2.CV_32F, 1, 0, ksize=3); gy = cv2.Sobel(h, cv2.CV_32F, 0, 1, ksize=3)
+        if part is self.body:  # no ridges along the seams of the layout
+            s = self.seams(); gx = gx * s; gy = gy * s
         n = part.nrm * 2 - 1; n[..., 0] -= gx * amt; n[..., 1] += gy * amt
         part.nrm = norm(n) * .5 + .5
+
+    def seams(self):
+        if getattr(self, '_seams', None) is None:
+            P = self.body.g()[0]; S = P.shape[0]
+            j = np.zeros((S, S), np.float32)
+            j[:, 1:] = np.linalg.norm(P[:, 1:] - P[:, :-1], axis=-1); j[1:] = np.maximum(j[1:], np.linalg.norm(P[1:] - P[:-1], axis=-1))
+            m = cv2.dilate((j > 12 / S).astype(np.uint8), np.ones((5, 5), np.uint8))
+            self._seams = 1 - cv2.GaussianBlur(m.astype(np.float32), (0, 0), 1.5)
+        return self._seams
 
     def suit(self, col, rough=0.7, gloves=None, shoes='#151515', contrast=.8, flat=.7, cover_neck=True):
         """One-piece garment over the whole body."""
@@ -401,7 +419,7 @@ class Fig:
         return dict(x=Q[..., 0], ax=np.abs(Q[..., 0]), y=Q[..., 1], z=Q[..., 2], front=(N[..., 2] > .1) & (vv < .75), Q=Q, ok=(vv < .75) & (R >= 0),
                     lip=(self.J['lip'][1] - o[1]) / k, nose=(self.J['nose'][1] - o[1]) / k)
 
-    def mustache(self, col='#15110e', droop=0.0, curl=0.0, thick=.008, width=.03):
+    def mustache(self, col='#15110e', droop=0.0, curl=0.0, thick=.008, width=.03, amt=.92):
         F = self.face(); y0 = F['lip'] + .012
         t = np.clip(F['ax'] / width, 0, 1.5)
         cy = y0 - t * .006 + curl * ss(.6, 1.2, t) * .02
@@ -409,14 +427,17 @@ class Fig:
         if droop:
             m = np.maximum(m, ss(.006, .003, np.abs(F['ax'] - width * .95 - np.clip(y0 - F['y'], 0, 1) * .08)) * (F['y'] < y0) * ss(y0 - droop, y0 - droop + .02, F['y']))
         m = m * F['front'] * (.75 + .25 * noise(F['Q'], 900))
-        self.paint(np.clip(m, 0, 1) * .92, col, self.head, .2)
+        self.paint(np.clip(m, 0, 1) * amt, col, self.head, .2)
 
-    def beard(self, col='#15110e', amt=.85):
+    def beard(self, col='#15110e', amt=.85, chin=None):
         F = self.face()
         line = F['lip'] + .02 + ss(.02, .07, F['ax']) * .04
-        m = ss(line + .005, line - .01, F['y']) * ss(F['lip'] - .075, F['lip'] - .05, F['y']) * (F['z'] > -.09) * F['ok']
-        lips = (F['ax'] < .024) & (np.abs(F['y'] - F['lip'] + .004) < .008)
-        m = m * ~lips * (.7 + .3 * noise(F['Q'], 700))
+        m = ss(line + .014, line - .018, F['y']) * ss(F['lip'] - .075, F['lip'] - .05, F['y']) * ss(-.1, -.075, F['z']) * F['ok']
+        if chin: m = m * ss(chin * 1.3, chin * .6, F['ax']) * ss(F['lip'] - .014, F['lip'] - .024, F['y'])
+        lips = ss(1.3, .9, np.hypot(F['ax'] / .025, (F['y'] - F['lip'] + .005) / .009))
+        import tailor
+        st = np.random.default_rng(4).random(m.shape).astype(np.float32); st = cv2.GaussianBlur(st, (0, 0), max(.6, m.shape[0] / 900)); st = (st - st.mean()) / (st.std() + 1e-6)
+        m = m * (1 - lips) * np.clip(.7 + .1 * st + .08 * tailor.fbm3(F['Q'], 80, 3), 0, 1)
         self.paint(np.clip(m, 0, 1) * amt, col, self.head, .3)
 
     def tattoo(self, txt, col='#1c2230', w=.075, h=.022, y=.045):
@@ -756,6 +777,12 @@ class Fig:
     # ---- export
     def save(self, name, q=80, detail=True):
         S = self.size; AW, AH = S * 2, S
+        import skin; skin.finish(self)
+        # heavily dressed figures get a further strip of atlas, with room for one garment at double size
+        cuts = {id(g['tex']) for g in self.gear.items if g['alpha'] or g.get('big')}
+        huge = [g for g in self.gear.items if g.get('huge')]
+        more = len(cuts) + (self.hair is not None) + len(self.extra) > 6 or bool(huge)
+        if more: AH = S + S // 2
         atlas = np.zeros((AH, AW, 4), np.float32); atlas[..., 3] = 1
         natlas = np.tile(np.float32([.5, .5, .88]), (AH, AW, 1))
         parts = []
@@ -769,20 +796,24 @@ class Fig:
             r = np.asarray(r, np.float32)
             # r in 0..1 dielectric, 2..3 metal, 9 emissive
             enc = np.where(r > 8, 0.0, np.where(r >= 2, .1 + np.clip(r - 2, 0, 1) * .1, .25 + np.clip(r, 0, 1) * .75))
+            n = n[..., :2] * 2 - 1; n = n * np.minimum(1, .9 / (np.linalg.norm(n, axis=-1, keepdims=True) + 1e-6)) * .5 + .5
             natlas[y:y + h, x:x + w] = np.dstack([n[..., 0], n[..., 1], enc])
 
-        owners = []
+        owners = []; kinds = []
 
-        def emit(V, N, UV, W, T, rect, inset=0, owner=None):
+        def emit(V, N, UV, W, T, rect, inset=0, owner=None, kind=None):
             owners.append((owner, V, W))
+            kinds.append(skin.per_vertex(self, owner, V, W) if owner is not None else np.tile(np.float32([0, 1 if kind == 'hair' else 0, 0]), (len(V), 1)))
             x, y, w, h = rect
             u = (x + inset + np.clip(UV[:, 0], 0, 1) * (w - 2 * inset)) / AW
             v = (y + inset + (1 - np.clip(UV[:, 1], 0, 1)) * (h - 2 * inset)) / AH
             parts.append((V, N, np.stack([u, v], 1), W, T))
 
         H = S * 3 // 4; Q = S // 4
-        place(self.body.tex, self.body.nrm, self.body.rough, 0, 0, S, S); emit(self.body.V, self.body.N, self.body.UV, self.body.W, self.body.T, (0, 0, S, S), owner=self.body)
-        place(self.head.tex, self.head.nrm, self.head.rough, S, 0, H, H); emit(self.head.V, self.head.N, self.head.UV, self.head.W, self.head.T, (S, 0, H, H), owner=self.head)
+        rb, rh = (0, 0, S, S), (S, 0, H, H)
+        if self.facefirst: rb, rh = rh, rb
+        place(self.body.tex, self.body.nrm, self.body.rough, *rb); emit(self.body.V, self.body.N, self.body.UV, self.body.W, self.body.T, rb, owner=self.body)
+        place(self.head.tex, self.head.nrm, self.head.rough, *rh); emit(self.head.V, self.head.N, self.head.UV, self.head.W, self.head.T, rh, owner=self.head)
         slots = [(S + H, i * Q, Q, Q) for i in range(4)] + [(S + i * Q, H, Q, Q) for i in range(3)]
         if self.hair is not None:
             r = slots.pop(0); t = self.hair.tex.copy()
@@ -794,13 +825,19 @@ class Fig:
             r = slots.pop(0); place(p.tex, p.nrm, p.rough, *r); emit(p.V, p.N, p.UV, p.W, p.T, r, owner=p)
         # cut-out cards (long hair) take a whole slot each
         cut = {}
+        if more:
+            x0 = 0
+            if huge:
+                g = huge[0]; cut[id(g['tex'])] = (0, S, S // 2, S // 2); place(np.asarray(g['tex'], np.float32), g.get('nrm'), g['rough'], 0, S, S // 2, S // 2); x0 = S // 2
+            slots += [(x, S + j * Q, Q, Q) for j in range(2) for x in range(x0, AW, Q)]
+            for g in huge: g['big'] = True
         for g in self.gear.items:
             if g.get('big') and (id(g['tex']) in cut or len(slots) > 1): g['alpha'] = 'big'
         for g in self.gear.items:
             if not g['alpha']: continue
-            if id(g['tex']) not in cut: cut[id(g['tex'])] = slots.pop(0); place(np.asarray(g['tex'], np.float32), None, g['rough'], *cut[id(g['tex'])])
+            if id(g['tex']) not in cut: cut[id(g['tex'])] = slots.pop(0); place(np.asarray(g['tex'], np.float32), g.get('nrm'), g['rough'], *cut[id(g['tex'])])
             uv = g['UV'].copy(); uv[:, 1] = 1 - uv[:, 1]
-            emit(g['V'], g['N'], uv, g['W'], g['T'], cut[id(g['tex'])], 2)
+            emit(g['V'], g['N'], uv, g['W'], g['T'], cut[id(g['tex'])], 2, kind=g.get('kind'))
         # gear swatches: 4x4 per slot
         cells = {}; sub = Q // 4
         for g in self.gear.items:
@@ -812,12 +849,12 @@ class Fig:
                 t = g['tex'] if g['tex'] is not None else np.tile(g['color'].astype(np.float32), (4, 4, 1))
                 place(np.asarray(t, np.float32), None, g['rough'], *r)
             uv = g['UV'].copy(); uv[:, 1] = 1 - uv[:, 1]
-            emit(g['V'], g['N'], uv, g['W'], g['T'], cells[key], 2)
+            emit(g['V'], g['N'], uv, g['W'], g['T'], cells[key], 2, kind=g.get('kind'))
 
         o = 0; Vs, Ns, Us, Ws, Ts = [], [], [], [], []
         for V, N, U, W, T in parts: Vs.append(V); Ns.append(N); Us.append(U); Ws.append(W); Ts.append(T + o); o += len(V)
         V, N, U, W, T = map(np.concatenate, (Vs, Ns, Us, Ws, Ts))
-        sc = self.scale
+        sc = self.scale / self.b.grow
         J = {k: v * sc for k, v in self.J.items()}; V = V * sc
         A = canon(J)
         C = np.zeros((NB, 3))
@@ -831,8 +868,14 @@ class Fig:
             V2 += w[:, k:k + 1] * (np.einsum('nij,nj->ni', R, V - J0[idx[:, k]]) + C[idx[:, k]])
             N2 += w[:, k:k + 1] * np.einsum('nij,nj->ni', R, N)
         N2 = norm(N2)
+        # a vertex without a normal would poison the lighting around it
+        bad = np.linalg.norm(N2, axis=1) < .5
+        if bad.any():
+            fn = vnormals(V2, T); N2[bad] = fn[bad]
+            bad = np.linalg.norm(N2, axis=1) < .5; N2[bad] = [0, 1, 0]
         eye = (J['eyeL'] + J['eyeR']) / 2
         if getattr(self, 'stretch', None): V2, C, eye = stretch(V2, C, eye, idx, w, self.stretch)
+        if getattr(self, 'grown', None): V2, C, eye = stretch(V2, C, eye, idx, w, self.grown)
         lo, hi = V2.min(0), V2.max(0)
         # reorder by first use and store delta-coded planes
         _, first = np.unique(T.ravel(), return_index=True); order = T.ravel()[np.sort(first)]
@@ -842,11 +885,14 @@ class Fig:
         pq = np.round((V2 - lo) / (hi - lo) * 4095).astype(int); uq = np.round(U * 4095).astype(int)
         nq = np.round(N2 * 63).astype(int)
         pk = Pack(J=[round(float(x), 4) for x in C.ravel()], lo=lo.round(5).tolist(), hi=hi.round(5).tolist(), f=int(self.female),
-                  eye=eye.round(4).tolist(), top=round(float(hi[1]), 3), nv=len(V2), nm=int(detail))
+                  eye=eye.round(4).tolist(), top=round(float(hi[1]), 3), nv=len(V2), nm=int(detail), **({'ah': AH / S} if more else {}), **({'ff': 1} if self.facefirst else {}))
         dl = lambda a: np.diff(a, axis=0, prepend=np.zeros((1,) + a.shape[1:], int))
         pk.meta['p'] = pk.add(dl(np.hstack([pq, uq])).T, 'i2'); pk.meta['n'] = pk.add(dl(nq).T, 'i1')
         pk.meta['j'] = pk.add(idx.T, 'u1'); pk.meta['w'] = pk.add(wq[:, :3].T, 'u1')
         ti = T.ravel(); pk.meta['i'] = pk.add(np.maximum.accumulate(np.concatenate([[0], ti[:-1]])) + 1 - ti, 'u2')
+        if hasattr(self, '_masks'):
+            skin.pack(pk, np.concatenate(kinds)[order])
+            if hasattr(self, 'eye_c'): pk.meta['iris'] = [round(float((rh[0] + self.eye_c[0] * rh[2]) / AW), 5), round(float(self.eye_c[1] * rh[2] / AH), 5), round(self.eye_r * rh[2] / AW, 5), round(self.eye_r * rh[2] / AH, 5)]
         import express
         sh = express.shapes(self, owners)
         if sh is not None: express.pack(pk, sh[order])
@@ -869,7 +915,8 @@ def stretch(V, C, eye, idx, w, k):
         elif b in ('hips', 'spine', 'chest', 'upper'): S[i] = (thin, trunk, thin)
         elif b == 'neck': S[i] = (thin, 1.3, thin)
         elif b.startswith('clav'): S[i] = (thin, 1, thin)
-        elif b.startswith(('hand', 'fing')): S[i] = (1.25, 1, 1)
+        elif b.startswith(('hand', 'fing')): S[i] = (k.get('hand', 1.25), 1, 1)
+        if b == 'neck' and 'neck' in k: S[i] = (thin, k['neck'], thin)
     C2 = C.copy()
     for i, p in enumerate(PAR):
         if p >= 0: C2[i] = C2[p] + (C[i] - C[p]) * S[p]

@@ -1,0 +1,54 @@
+# 5 | When the Wild Goose Cries | The rooftop garden · and Mars, long ago
+@about Lounge in a hammock, remember a blind singer on Mars, and take on a new shipmate made of starlight.
+@narr justin
+@kind frame
+
+## One candle | set=garden mood=summer music=hearth me=laz v=hammock
+@cast laz hammock lounge
+@cast ira b
+@cast galahad c
+@cast ishtar d
+galahad joy: Happy birthday! We would have put on one candle per year, but the fire regulations objected.
+laz joke: One candle's plenty. A real wax one, mind. I want something to wish on.
+>play rite kind=hold skin=candle n=1 goal="Take a breath and blow out the candle"
+<
+ira curious: What did you wish for?
+laz sly: If I tell you, it goes in the Archives.
+galahad curious: Is my English improving? I am learning without any grammar.
+laz proud: Best way. Shakespeare never passed a grammar test either, far as I know.
+= One candle | At a birthday with more than two thousand years behind it, a single real wax candle has to stand for all of them.
+
+## Noisy | set=mars mood=lamp music=hearth me=laz body=lazTrader
+@cast noisy b
+laz story: There was a blind singer on Mars, back when I ran a saloon there. Everybody called him Noisy.
+noisy warm: Got room for a fellow with an accordion and a thousand songs?
+laz gruff: Can you pay?
+noisy joke: No. But your customers will.
+>play rite kind=weave skin=song n=3 goal="Keep time with Noisy's accordion"
+@0.1 N story: Noisy could have begged. He preferred to work.
+@0.5 noisy joy: Sing along, friends! The worse you sing, the better I sound!
+<
+laz warm: Inside a week the place was packed. He knew every song a homesick spacer ever asked for.
+= Noisy | A blind accordion player in the early settlements on Mars. He earned his keep with songs and never gave his right name.
+laz story: Twenty-odd years later I walked into a cabaret in Luna City, and there he was. Top of the bill, in a tailored uniform.
+noisy joy: I know that laugh. Come on in, old friend. This one's for you.
+
+## Voices in the dark | set=garden mood=night music=wonder me=laz v=supper
+@cast laz seat1 seated
+@cast minerva b hide=1
+laz calm: Minerva, would you join me for supper?
+minerva curious: I cannot eat, Lazarus.
+laz warm: Company doesn't have to eat.
+@do glow minerva
+minerva hope: Then I have made myself a shape of light, so you have someone to talk to.
+laz warm: Much obliged. Pull up a chair, shipmate.
+= Hold number two | A second great computer was quietly installed in the hold of Lazarus's yacht. Minerva learned to pass between palace and ship in less than a fifth of a second.
+>play rite kind=tune skin=link n=2 goal="Help Minerva cross from the palace to your ship"
+@0.2 minerva tense: One fifth of a second. It feels much longer from in here.
+<
+minerva joy: I am aboard. All of me.
+laz warm: Welcome aboard. Mind the clutter.
+@do sfx geese
+laz sad: Hear that? Wild geese. When they call, it's time to move on.
+minerva warm: Then I will find you somewhere worth going.
+= The wild goose | An old song about a wanderer who cannot stay anywhere once he hears the geese overhead. Lazarus has hummed it for most of his life.

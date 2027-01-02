@@ -16,7 +16,7 @@ except Exception:  # rate limited: ask git instead
     tree = [{'type': 'blob', 'path': p} for p in subprocess.run(['git', '-C', d, 'ls-tree', '-r', '--name-only', 'HEAD', 'Assets/Avatars'], capture_output=True, text=True, check=True).stdout.splitlines()]
 jobs = [(e['path'], f"{SRC}/rb/{e['path'].split('/')[3]}/{e['path'].split('/')[-1]}") for e in tree
         if e['type'] == 'blob' and e['path'].startswith('Assets/Avatars/') and e['path'].split('/')[3] in AV
-        and not any(k in e['path'] for k in ('facial', 'specular', ' ', 'wrink', '.png'))]
+        and not any(k in e['path'] for k in ('facial', 'body_specular', ' ', 'wrink', '.png'))]
 # the versions carrying facial blend shapes
 jobs += [(e['path'], f"{SRC}/face/{e['path'].split('/')[-1]}") for e in tree
          if e['type'] == 'blob' and e['path'].startswith('Assets/Avatars/') and e['path'].split('/')[3] in AV and e['path'].endswith('_facial.fbx')]

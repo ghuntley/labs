@@ -4,6 +4,7 @@ import { KINDS } from '../../core/data.js';
 import { T } from '../tuning.js';
 import { mesh, skin, info, shapeFor } from './models.js';
 import { ringMesh } from './fx.js';
+import { Wrecks } from './wreck.js';
 
 const SIZE = { troop: 0.85, fodder: 1.0, seed: 1.05, lancer: 1.05, leviathan: 1.15, premise: 1.0, prowler: 1.15 };
 export const faceAngle = f => Math.atan2(Math.cos((f * Math.PI) / 3), -Math.sin((f * Math.PI) / 3)); // model +z toward hex direction f
@@ -34,13 +35,14 @@ function gauge() {
         gl_FragColor=vec4(o.rgb,o.a*uA); }` });
   const g = new THREE.Mesh(GQ ||= new THREE.PlaneGeometry(1.9, 1.9).rotateX(-Math.PI / 2), m); g.renderOrder = 2; return g;
 }
-let GQ;
+let GQ; const AXIS = new THREE.Vector3();
 
 export class Pieces {
   constructor(board, fx, q) {
     this.board = board; this.fx = fx; this.q = q; this.root = new THREE.Group(); this.map = new Map(); this.traps = new Map(); this.dying = [];
     this.sel = 0; this.time = 0; this.speed = 1; this.anims = [];
     this.selRing = ringMesh(0xfff0c0, 0.1); this.selRing.visible = false; this.root.add(this.selRing);
+    this.fallen = 0; this.wrecks = new Wrecks(board, fx); this.root.add(this.wrecks.root);
   }
   get lo() { return this.q.detail ? '' : '_lo'; }
   color(o) { return this.board.colors[o] || new THREE.Color(1, 1, 1); }
@@ -55,6 +57,7 @@ export class Pieces {
     const v = { id: p.id, k: p.k, o: p.o, c: p.c, g, body, m, u: mat.userData.u, gauge: gg, h: info(k.id).h * sc, lift: 0, sq: 0, flash: 0, lag: 1, val: 1, yaw: faceAngle(p.f), busy: 0, off: new THREE.Vector3(), ph: Math.random() * 6, alpha: 1 };
     this.board.pos(p.c, g.position); body.rotation.y = v.yaw;
     this.root.add(g); this.map.set(p.id, v); this.dress(v, p); v.lag = v.val;
+    if (this.q.detail && !k.bio) this.wrecks.want(k.id + this.lo);
     return v;
   }
   dress(v, p) {
@@ -68,7 +71,7 @@ export class Pieces {
     v.spent = !!(p.a || p.st) && this.showSpent === p.o;
   }
   drop(v) { this.root.remove(v.g); v.m.material.dispose(); v.gauge.material.dispose(); this.map.delete(v.id); }
-  clear() { for (const v of [...this.map.values()]) this.drop(v); for (const d of this.dying) this.drop(d); this.dying = []; for (const t of this.traps.values()) { this.root.remove(t); t.material.dispose(); } this.traps.clear(); for (const a of this.anims) a.res(); this.anims = []; }
+  clear() { for (const v of [...this.map.values()]) this.drop(v); for (const d of this.dying) this.drop(d); this.dying = []; this.wrecks.clear(); for (const t of this.traps.values()) { this.root.remove(t); t.material.dispose(); } this.traps.clear(); for (const a of this.anims) a.res(); this.anims = []; }
 
   /** Bring every piece in line with state s. */
   sync(s, { viewer = -1, snap = false } = {}) {
@@ -125,17 +128,41 @@ export class Pieces {
     const dir = new THREE.Vector3().subVectors(d.g.position, a.g.position); dir.y = 0; const L = dir.length() || 1; dir.divideScalar(L);
     a.yaw = Math.atan2(dir.x, dir.z); a.busy++;
     await this.anim(windup, u => { a.off.copy(dir).multiplyScalar(-0.3 * ease(u)); a.lean = -0.25 * u; a.off.y = 0.15 * u; });
-    await this.anim(T.lungeS, u => { a.off.copy(dir).multiplyScalar(-0.3 + (L * 0.62 + 0.3) * u * u); a.lean = -0.25 + 0.6 * u; a.off.y = 0.15; });
+    const go = Math.max(0.3, L - T.contactM);
+    await this.anim(T.lungeS, u => { a.off.copy(dir).multiplyScalar(-0.3 + (go + 0.3) * u * u); a.lean = -0.25 + 0.6 * u; a.off.y = 0.15; });
     d.flash = 1; d.kick = dir.clone(); d.kickT = 1;
     await impact?.();
-    this.anim(T.recoverS, u => { const e = 1 - ease(u); a.off.copy(dir).multiplyScalar(L * 0.62 * e); a.off.y = Math.sin(Math.PI * u) * 0.2; a.lean = 0.35 * e; }).then(() => { a.busy--; a.off.set(0, 0, 0); a.lean = 0; });
+    this.anim(T.recoverS, u => { const e = 1 - ease(u); a.off.copy(dir).multiplyScalar(go * e); a.off.y = Math.sin(Math.PI * u) * 0.2; a.lean = 0.35 * e; }).then(() => { a.busy--; a.off.set(0, 0, 0); a.lean = 0; });
   }
-  hurt(id, left) { const v = this.map.get(id); if (!v) return; v.flash = 1; if (left !== undefined) { v.val = Math.max(0, left); v.gauge.material.uniforms.uV.value = v.val; } }
-  kill(id) {
+  hurt(id, left, k = 1) { const v = this.map.get(id); if (!v) return; v.flash = Math.max(v.flash, k); if (left !== undefined) { v.val = Math.max(0, left); v.gauge.material.uniforms.uV.value = v.val; } }
+  /** how: 'die' breaks apart, 'blast' is thrown upward, 'burn' chars and falls, 'fade' withers away. */
+  kill(id, how = 'die') {
     const v = this.map.get(id); if (!v) return;
-    this.map.delete(id); v.die = 0; this.dying.push(v);
-    const col = this.color(v.o), p = v.g.position.clone(); p.y += v.h * 0.5;
-    this.fx.shatter(v.g.position, col, 18, 5); this.fx.spark(p, col, { n: 30, speed: 6, life: 0.7 }); this.fx.glow(p, col, 3.5, 0.35); this.fx.ring(v.g.position, col, 0.3, 2.6, 0.6); this.fx.puff(v.g.position, 0x504840, { n: 8, size: 0.9 });
+    this.map.delete(id); this.fallen++;
+    const k = KINDS[v.k], col = this.color(v.o), foot = v.g.position.clone(), p = foot.clone(); p.y += v.h * 0.5;
+    const dir = v.kick && v.kickT > 0.5 ? v.kick : null, flash = this.flashK ?? 1;
+    if (how === 'fade') { v.die = 0; v.how = how; this.dying.push(v); return; }
+    const along = dir ? { x: dir.x, y: 0.5, z: dir.z } : null, burn = how === 'burn';
+    if (k.bio) { // living things topple and come apart into drifting light
+      v.die = 0; v.how = how; v.fall = dir ? dir.clone() : new THREE.Vector3(Math.sin(v.ph), 0, Math.cos(v.ph)); v.from = v.body.position.clone();
+      v.glow = burn ? new THREE.Color(3, 0.9, 0.2) : new THREE.Color(col).lerp(new THREE.Color(0.6, 1, 0.5), 0.4).multiplyScalar(2.2);
+      v.m.castShadow = false; this.dying.push(v);
+      this.fx.spark(p, v.glow, { n: 24, speed: 4, life: 0.8, dir: along, g: 1.5, gain: 1.2, size: 0.1 });
+      this.fx.rise(foot, col, { n: 30, r: 0.7, life: 1.2, speed: 1.3, size: 0.09 });
+      this.fx.puff(foot, 0x70786a, { n: 8, size: 1, a: 0.3 });
+    } else {
+      const heat = burn ? new THREE.Color(3, 0.9, 0.2) : new THREE.Color(0xff7a30).lerp(col, 0.35).multiplyScalar(3);
+      const parts = this.wrecks.burst(k.id + this.lo, foot.clone().add(v.body.position), { tint: col, yaw: v.body.rotation.y, scale: v.m.scale.x, flash, heat,
+        dir: dir && [dir.x, dir.z], lift: how === 'blast' ? 1.7 : burn ? 0.5 : 1.1, power: T.burstMps * (burn ? 0.6 : 1) });
+      if (parts) this.drop(v); else { v.die = 0; v.how = how; this.dying.push(v); }
+      this.fx.shatter(foot, parts || [col], parts ? 16 : 26, how === 'blast' ? 5.5 : 4.5, { dir, h: v.h * 0.8 });
+      this.fx.spark(p, 0xffb060, { n: 26, speed: 6, life: 0.7, dir: along, size: 0.09 });
+      this.fx.spark(p, col, { n: 14, speed: 4, life: 0.6 });
+      this.fx.spark(p, 0xff8030, { n: 10, speed: 1.5, life: 1.3, g: -0.5, size: 0.07 });
+      this.fx.puff(foot, 0x5a524a, { n: 9, size: 1, a: 0.32 });
+      this.fx.puff(p, 0x3a3632, { n: 4, size: 0.8, a: 0.25, rise: 1.2, life: 1.4 });
+    }
+    this.fx.glow(p, col, 3, 0.3, 1.6); this.fx.ring(foot, col, 0.3, 2.6, 0.6);
   }
   async push(id, c) {
     const v = this.map.get(id); if (!v) return;
@@ -166,7 +193,7 @@ export class Pieces {
     for (const v of this.map.values()) {
       const sel = v.id === this.sel;
       v.lift = damp(v.lift, sel ? T.selectLiftM + Math.sin(this.time * 4) * 0.03 : 0, T.selectEasePerS, dt);
-      v.sq = Math.max(0, v.sq - dt / T.squashS); v.flash = Math.max(0, v.flash - dt / (T.flashMs / 1000) * 0.5);
+      v.sq = Math.max(0, v.sq - dt / T.squashS); v.flash = Math.max(0, v.flash - dt / (T.flashMs / 1000) * 0.6);
       let grow = 1; if (v.grow !== undefined) { v.grow = Math.min(1, v.grow + dt / T.spawnS); grow = Math.max(0.01, outBack(v.grow)); if (v.grow >= 1) delete v.grow; }
       const sq = Math.sin(v.sq * Math.PI) * T.landSquash * v.sq * 1.5;
       const fly = KINDS[v.k].fly ? Math.sin(this.time * 1.8 + v.ph) * 0.06 : 0;
@@ -175,7 +202,7 @@ export class Pieces {
       v.body.scale.set(grow * (1 + sq * 0.6), grow * (1 - sq), grow * (1 + sq * 0.6));
       v.body.rotation.order = 'YXZ'; v.body.rotation.y = angDamp(v.body.rotation.y, v.yaw, 14, dt); v.body.rotation.x = damp(v.body.rotation.x, v.lean || 0, 20, dt);
       const shaken = v.val <= 0.5; v.body.rotation.z = shaken ? Math.sin(this.time * 9 + v.ph) * 0.025 + 0.06 : 0;
-      const fl = v.flash * (this.flashK ?? 1); v.u.uFlash.value.setRGB(fl * 1.6, fl * 1.3, fl * 1.1);
+      const fl = v.flash * v.flash * (this.flashK ?? 1); v.u.uFlash.value.setRGB(fl * 1.3, fl * 1.05, fl * 0.85);
       v.u.uDim.value = damp(v.u.uDim.value, v.spent ? 0.62 : 1, 8, dt); v.u.uEmit.value = (v.spent ? 0.35 : 1) * (sel ? 1.8 : 1) * (0.9 + 0.1 * Math.sin(this.time * 2 + v.ph));
       v.u.uFade.value = damp(v.u.uFade.value, v.alpha, 6, dt);
       v.lag = v.lag > v.val ? Math.max(v.val, v.lag - dt * 0.8) : v.val;
@@ -185,10 +212,23 @@ export class Pieces {
     }
     this.selRing.visible = this.map.has(this.sel);
     this.dying = this.dying.filter(v => {
-      v.die += dt / T.dieS; const u = Math.min(1, v.die);
-      v.u.uFade.value = 1 - u; v.u.uFlash.value.setScalar((1 - u) * 1.5 * (this.flashK ?? 1)); v.body.scale.setScalar(1 - u * 0.5); v.body.position.y = -u * 0.4; v.body.rotation.z = u * 0.8; v.gauge.visible = false;
+      if (v.fall) {
+        v.die += dt / T.witherS; const u = Math.min(1, v.die), tip = Math.min(1, u * 2.6), e2 = tip * tip;
+        const fl = Math.max(0, 1 - (u * T.witherS) / (T.flashMs / 600)) * (this.flashK ?? 1);
+        v.u.uFlash.value.setRGB(fl * 1.2, fl, fl * 0.8); v.u.uDim.value = 1 - u * 0.55; v.u.uEmit.value = 1 - u; v.gauge.visible = false;
+        v.u.uMelt.value.set(v.glow.r, v.glow.g, v.glow.b, Math.max(0.001, (u - 0.08) / 0.92));
+        v.g.quaternion.setFromAxisAngle(AXIS.set(v.fall.z, 0, -v.fall.x), e2 * 0.75);
+        v.body.position.copy(v.from).multiplyScalar(1 - e2); v.g.position.addScaledVector(v.fall, dt * 3 * (1 - tip));
+        v.body.scale.set(1 + e2 * 0.08, 1 - e2 * 0.25, 1 + e2 * 0.08);
+        if (Math.random() < dt * 40) this.fx.spark(AXIS.copy(v.g.position).addScaledVector(v.fall, v.h * 0.4 * e2).setY(v.g.position.y + v.h * (0.8 - u * 0.6)), v.glow, { n: 2, speed: 0.8, life: 0.9, g: -1.5, gain: 1.2, size: 0.08 });
+        if (u >= 1) { this.drop(v); return false; } return true;
+      }
+      v.die += dt / T.dieS; const u = Math.min(1, v.die), fl = v.how === 'fade' ? 0 : Math.max(0, 1 - (v.die * T.dieS) / (T.flashMs / 500)) * (this.flashK ?? 1);
+      v.u.uFade.value = 1 - u * u; v.u.uFlash.value.setRGB(fl * 1.2, fl, fl * 0.8); v.u.uDim.value = 1 - u * 0.6; v.u.uEmit.value = 1 - u;
+      v.body.scale.set(1 - u * 0.3, 1 - u * 0.5, 1 - u * 0.3); v.body.position.y = -u * 0.4; v.body.rotation.z = u * u * 0.9; v.gauge.visible = false;
       if (u >= 1) { this.root.remove(v.g); v.m.material.dispose(); v.gauge.material.dispose(); return false; } return true;
     });
+    this.wrecks.update(dt, !this.anims.length && !this.dying.length);
     for (const t of this.traps.values()) t.material.userData.u.uEmit.value = 0.8 + 0.4 * Math.sin(this.time * 3);
   }
 }

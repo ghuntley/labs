@@ -1,0 +1,76 @@
+// Shared reactions heard during missions. Grouped by @name.
+@deal.push.ty ty:smug | Come on. You can do better than that.
+@deal.push.ty ty:sly | We both know it's worth more.
+@deal.soft.ty ty:warm | I like you. Let's find a number we both like.
+@deal.bluff.ty ty:cold | Plenty of other buyers out there.
+@deal.read.ty think:think | What's really eating them?
+@deal.walk.ty ty:cold | Then I guess we're done here.
+@deal.lose.ty ty:bitter | Well, that went sideways. Run it back.
+@deal.win.ty ty:smug | Pleasure doing business.
+@deal.angry.wat wat:annoy | Now you're just insulting me!
+@deal.happy.wat wat:warm | Now we're talking, my friend.
+@deal.angry.rayl rayl:annoy | Don't waste my afternoon.
+@deal.happy.rayl rayl:warm | Now that's more reasonable.
+@deal.angry.kolu kolu:angry | Get out of my bar!
+@deal.happy.kolu kolu:warm | Hmph. Maybe we can deal.
+@deal.angry.hetun hetun:cold | This is beneath us.
+@deal.happy.hetun hetun:warm | A sensible proposal.
+@deal.angry.degraff degraff:annoy | Work with me here, Tyler.
+@deal.happy.degraff degraff:warm | I can sell that upstairs.
+@deal.angry.gorku gorku:cold | Careful, my friend.
+@deal.happy.gorku gorku:joke | {chuckle} Very good.
+@deal.angry.lamarche lamarche:annoy | The committee is losing patience.
+@deal.happy.lamarche lamarche:warm | Go on, General. You have our attention.
+@deal.push.degraff degraff:resolve | With respect, the facts are on our side.
+@deal.soft.degraff degraff:warm | I share your concern completely.
+@deal.bluff.degraff degraff:cold | Then the next attack is on this committee.
+@deal.angry.drath drath:angry | Robbery! Pure robbery!
+@deal.happy.drath drath:warm | Acceptable. Quite acceptable.
+@deal.push.wat wat:sly | You saw the crowd. This sells itself.
+@deal.soft.wat wat:warm | For an old friend like you?
+@deal.bluff.wat wat:cold | There are other bars on this station.
+@lose.ty ty:annoy | {groan} Okay. Again, from the top.
+@lose.ty ty:resolve | Not good enough. One more try.
+@lose.ty ty:wry | Let's pretend that never happened.
+@win.ty ty:triumph | That's how it's done!
+@win.ty ty:relief | {sigh} We pulled it off.
+@win.ty ty:joy | Beautiful. Just beautiful.
+@great.ty ty:excite | Now that is a thing of beauty!
+@ind.build foster:brisk | New mirrors joining the array.
+@ind.build foster:warm | Another collector online.
+@ind.melt bell:excite | She's molten! Start pulling metal.
+@ind.sell ty:smug | Sold. Pleasure doing business.
+@ind.poor ty:annoy | Can't afford that yet.
+@ind.fuel ty:annoy | We're running low on fuel.
+@ind.raid argus:urgent | Hostile contacts inbound. Defend the array.
+@ind.raid foster:urgent | Raiders going after the mirrors!
+@ind.done foster:triumph | Target reached, boss!
+@ind.tug argus:brisk | Tug in position.
+@forge.hot bell:urgent | Too hot! Back it off!
+@forge.cold foster:tense | It's cooling too fast. More beam.
+@forge.good foster:warm | Right in the sweet spot. Hold it there.
+@forge.break bell:shock | Lost it! Start the cut again.
+@fly.hit astro:pain | We're hit!
+@fly.hit ty:shock | Hey! Watch the paint!
+@fly.near astro:excite | Close one!
+@fly.boost astro:joy | Hang on to something!
+@fly.cargo argus:brisk | Cargo secured.
+@fly.drop argus:brisk | Delivery confirmed.
+@fly.scan mathilda:excite | Got another one logged.
+@cmd.kill sharp:triumph | Target destroyed!
+@cmd.kill foster:triumph | Scratch one!
+@cmd.leak adm:angry | Impact on Earth! Stop the next wave!
+@cmd.lost foster:urgent | We just lost an array!
+@cmd.hot paris:tense | Mirrors overheating.
+@cmd.wave paris:urgent | New contacts through the gate!
+@cmd.breach astro:excite | Their shields are down! Hit them!
+@cmd.salvo kinyon:command | Launch the salvo.
+@ops.seen has:tense | Easy. Somebody's looking our way.
+@ops.caught spuler:cold | You've been made.
+@ops.good lyle:warm | Another one signed.
+@scan.miss chris:doubt | Nope. Just noise.
+@scan.hit chris:excite | There it is!
+@live.aid astro:warm | Got your back, partner.
+@live.raid argus:urgent | All crews, raiders in the system. Lend your beams.
+@live.held argus:warm | Raiders repelled. Well flown, all crews.
+@live.built foster:joy | The shared array just came online!

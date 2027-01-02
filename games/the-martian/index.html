@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>The Martian · A playable adaptation</title>
+<meta name="description" content="Stranded on Mars with food for 300 days. Farm potatoes, make water from rocket fuel, cross 3,200 km of desert and catch a ride home. All 26 chapters, solo or in a live rescue network.">
+<meta name="theme-color" content="#120a06">
+<meta name="color-scheme" content="dark">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="format-detection" content="telephone=no">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="modulepreload" href="../skyspine/vendor/three.module.min.js">
+<link rel="preload" href="assets/f/cond.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css?v=19e87239">
+<link rel="stylesheet" href="../touch-lock.css">
+<script data-cfasync="false" type="importmap">{"imports":{
+"./core/drive.js":"./core/drive.js?v=7b495090",
+"./core/expr.js":"./core/expr.js?v=d075ad38",
+"./core/field.js":"./core/field.js?v=d867b226",
+"./core/fly.js":"./core/fly.js?v=c058e3b6",
+"./core/frame.js":"./core/frame.js?v=fda74753",
+"./core/game.js":"./core/game.js?v=58f150bc",
+"./core/net.js":"./core/net.js?v=4278676c",
+"./core/proc.js":"./core/proc.js?v=5e654e03",
+"./core/puzzle.js":"./core/puzzle.js?v=f8ae7a55",
+"./core/quality.js":"./core/quality.js?v=f9a1169c",
+"./core/resume.js":"./core/resume.js?v=9c7715e6",
+"./core/scatter.js":"./core/scatter.js?v=117203d8",
+"./core/sim.js":"./core/sim.js?v=7fd77c6c",
+"./core/tuning.js":"./core/tuning.js?v=9188c8fe",
+"./core/util.js":"./core/util.js?v=b11b03b4",
+"./core/voice.js":"./core/voice.js?v=9beaf58f",
+"./core/world.js":"./core/world.js?v=eb3178bd",
+"./js/audio.js":"./js/audio.js?v=abed6320",
+"./js/director.js":"./js/director.js?v=baa9584c",
+"./js/gfx/actor.js":"./js/gfx/actor.js?v=c23a7306",
+"./js/gfx/assets.js":"./js/gfx/assets.js?v=d3e4daf2",
+"./js/gfx/decals.js":"./js/gfx/decals.js?v=b91a9a4a",
+"./js/gfx/dress.js":"./js/gfx/dress.js?v=1fefdeb3",
+"./js/gfx/fx.js":"./js/gfx/fx.js?v=3a643c30",
+"./js/gfx/pose.js":"./js/gfx/pose.js?v=3cc9aec9",
+"./js/gfx/probe.js":"./js/gfx/probe.js?v=ea3e8d05",
+"./js/gfx/relief.js":"./js/gfx/relief.js?v=0609f0f8",
+"./js/gfx/renderer.js":"./js/gfx/renderer.js?v=e0dab9cf",
+"./js/gfx/sets.js":"./js/gfx/sets.js?v=1745cd94",
+"./js/gfx/shade.js":"./js/gfx/shade.js?v=a6fd5ee9",
+"./js/gfx/shapes.js":"./js/gfx/shapes.js?v=5b83bfa7",
+"./js/gfx/site.js":"./js/gfx/site.js?v=e5e3fe88",
+"./js/gfx/sky.js":"./js/gfx/sky.js?v=7d8d87e9",
+"./js/gfx/terrain.js":"./js/gfx/terrain.js?v=46dce412",
+"./js/gfx/three.js":"./js/gfx/three.js?v=730c7ba1",
+"./js/input.js":"./js/input.js?v=4eaeff5d",
+"./js/layout.js":"./js/layout.js?v=5bbcb499",
+"./js/live.js":"./js/live.js?v=73258836",
+"./js/main.js":"./js/main.js?v=a133260c",
+"./js/scans.js":"./js/scans.js?v=d1066594",
+"./js/synth.js":"./js/synth.js?v=7c13d759",
+"./js/trailer.js":"./js/trailer.js?v=7ccfe648",
+"./js/ui.js":"./js/ui.js?v=9333e20b",
+"./js/view.js":"./js/view.js?v=11d2c653",
+"./js/voice.js":"./js/voice.js?v=6c1fbb76",
+"./story/chapters.js":"./story/chapters.js?v=d862fafe",
+"./story/voices.js":"./story/voices.js?v=37861f34"
+}}</script>
+<script data-cfasync="false" type="module" src="../touch-lock.js"></script>
+<script data-cfasync="false" type="module" src="js/main.js?v=a133260c"></script>
+</head>
+<body data-screen="loading">
+<div id="game">
+  <canvas id="scene" aria-label="Game view"></canvas>
+  <div id="veil"></div>
+
+  <div id="hud" hidden>
+    <div id="marks" aria-hidden="true"></div>
+    <div id="frame">
+      <div id="zl" class="zone">
+        <section id="tl">
+          <div id="where" class="lbl"></div>
+          <h2 id="btitle"></h2>
+          <div id="objective"></div>
+          <div class="bar"><i id="objbar"></i></div>
+          <div id="res"></div>
+        </section>
+        <div id="compass" hidden><i></i><span></span></div>
+      </div>
+      <div id="zr" class="zone">
+        <section id="tr">
+          <div class="row">
+            <div id="scorebox"><span class="lbl">Score</span><b id="score">0</b></div>
+            <button id="logbtn" class="icon" aria-label="Mission log" title="Mission log (J)"><svg viewBox="0 0 24 24"><path d="M5 3h12a2 2 0 0 1 2 2v16H7a2 2 0 0 1-2-2zm2 2v12h10V5zm2 2h6v2H9zm0 4h6v2H9z"/></svg></button>
+            <button id="pause" class="icon" aria-label="Pause" title="Pause (Esc)"><svg viewBox="0 0 24 24"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg></button>
+          </div>
+          <div id="netbox">
+            <button id="nettoggle" aria-expanded="false"><span id="net">Solo</span><span class="bar"><i id="supbar"></i></span></button>
+            <div id="crew" hidden>
+              <div class="lbl">Rescue network</div>
+              <p id="crewnote"></p>
+              <ol id="roster"></ol>
+              <button id="aid">Send aid</button>
+            </div>
+          </div>
+        </section>
+        <div id="near"></div>
+        <div id="feed" aria-live="polite"></div>
+      </div>
+      <div id="zg" class="zone"><section id="gauges"></section></div>
+      <div id="zt" class="zone"><div id="warn" role="alert"></div><div id="caption" aria-live="polite"></div></div>
+      <div id="zb" class="zone">
+        <div id="sub" aria-live="polite"></div>
+        <button id="prompt" tabindex="-1" hidden><kbd></kbd><span></span><i></i></button>
+        <div id="hint"></div>
+      </div>
+      <div id="panel"></div>
+    </div>
+    <div id="card" hidden><div class="cardin"></div></div>
+  </div>
+
+  <div id="touch" data-game-controls hidden>
+    <div id="stickzone"><div id="stick" aria-label="Move"><i></i></div></div>
+    <div id="pads">
+      <button data-act="down2" class="sm"></button>
+      <button data-act="run" class="sm"></button>
+      <button data-act="alt"></button>
+      <button data-act="act" class="big"></button>
+    </div>
+  </div>
+
+  <main id="title" class="screen" hidden>
+    <div class="brand">
+      <div class="kicker">Ares 3 · Acidalia Planitia · Sol 6</div>
+      <h1><small>The</small>Martian</h1>
+      <p class="tag">Stranded. Presumed dead. 3,200 kilometres from the only way home.</p>
+    </div>
+    <nav class="menu" aria-label="Main menu">
+      <button id="play" class="primary"><b>Begin mission</b><small>Join the live rescue network</small></button>
+      <button id="solo"><b>Play solo</b><small>Offline</small></button>
+      <button id="chapters"><b>Chapters</b><small>All 26 chapters, any order</small></button>
+      <div class="row"><button id="settings">Settings</button><button id="help">Field manual</button></div>
+      <span id="host"></span>
+    </nav>
+    <footer id="record"></footer>
+  </main>
+
+  <section id="pausemenu" class="screen modal" hidden aria-label="Paused">
+    <div class="box">
+      <div class="lbl" id="pausekicker"></div>
+      <h2>Paused</h2>
+      <p id="pausenote"></p>
+      <nav class="menu">
+        <button id="resume" class="primary"><b>Resume</b></button>
+        <div class="row"><button id="restart">Restart scene</button><button id="skip">Skip scene</button></div>
+        <div class="row"><button id="log2">Mission log</button><button id="chapters2">Chapters</button></div>
+        <div class="row"><button id="settings2">Settings</button><button id="help2">Field manual</button></div>
+        <button id="quit"><b>Save and quit</b></button>
+      </nav>
+    </div>
+  </section>
+
+  <dialog id="dlg-chapters" class="wide" aria-labelledby="h-ch">
+    <header><h2 id="h-ch">Chapters</h2><button class="close" data-close aria-label="Close">✕</button></header>
+    <div class="scroll"><div id="chlist"></div></div>
+  </dialog>
+  <dialog id="dlg-log" aria-labelledby="h-log">
+    <header><h2 id="h-log">Mission log</h2><button class="close" data-close aria-label="Close">✕</button></header>
+    <div class="scroll" id="logbody"></div>
+  </dialog>
+  <dialog id="dlg-settings" aria-labelledby="h-set">
+    <header><h2 id="h-set">Settings</h2><button class="close" data-close aria-label="Close">✕</button></header>
+    <div class="scroll" id="opts"></div>
+  </dialog>
+  <dialog id="dlg-help" aria-labelledby="h-help">
+    <header><h2 id="h-help">Field manual</h2><button class="close" data-close aria-label="Close">✕</button></header>
+    <div class="scroll help">
+      <table id="helptable"></table>
+      <h3>How to play</h3>
+      <ul>
+        <li><b>On foot.</b> Follow the blue marker. Hold interact (or tap it on a touch screen) to dig, repair or carry. Watch your air on EVAs, and brace when a gust is coming.</li>
+        <li><b>Driving.</b> Reach each waypoint before the battery runs flat. Boosting drains it faster. When the beacon is out of range, steer by Phobos.</li>
+        <li><b>Engineering.</b> Tune the worksheet until every goal checks out, then commit. In assembly scenes pick the right part for each step.</li>
+        <li><b>Process control.</b> Hold to raise the needle and keep it inside the moving band. Some rigs also need cooling.</li>
+        <li><b>Signals.</b> Read Pathfinder's camera as hexadecimal, lay Morse in stones, and search orbital images.</li>
+        <li><b>Flight.</b> Keep the ascent inside the corridor. Dock slowly and centred. On a spacewalk, match speed before you grab. Hold the secondary control to let the autopilot steady you.</li>
+        <li>Every scene is worth up to 150 points or more. Mistakes and retries cost points. Hints are always available, and any scene can be skipped from the pause menu.</li>
+      </ul>
+      <h3>Voices</h3>
+      <ul>
+        <li>The whole story is performed by a narrator and a full cast. Built with Fish Audio. Dialogue moves on by itself when a line ends; press or tap to skip ahead.</li>
+        <li>Any entry in the mission log can be played again. Voice volume, subtitles and auto-advance are in Settings.</li>
+      </ul>
+      <h3>Rescue network</h3>
+      <ul>
+        <li>Up to six players share a live network. Everyone plays their own mission and can see where the others are.</li>
+        <li>Players in the same place appear beside you. Choose <b>Join</b> next to a name to jump to their scene. Finishing a scene alongside another player earns a co-op bonus.</li>
+        <li>Completed scenes and aid fill a shared support meter. When it is full, a supply drop restores air, charge and progress for everyone.</li>
+        <li><b>Send aid</b> to top up another player's supplies. Playing solo, the same control radios Houston for support.</li>
+      </ul>
+      <h3>Credits</h3>
+      <p class="note">An unofficial, non-commercial fan adaptation of <i>The Martian</i> by Andy Weir. All text in the game is paraphrased, and some figures in the puzzles are simplified or invented for play.</p>
+      <p class="note">Vehicles, spacecraft, the spacesuit, props, sound and music were made for this game. Characters and motion capture: <a href="assets/c/LICENSE-rocketbox.txt" target="_blank" rel="noopener">Microsoft Rocketbox Avatar Library</a> (MIT licence). Ground and surface textures, rock scans, light probes and window views: Poly Haven (CC0). Mars elevation: MGS MOLA (NASA PDS Geosciences Node). Mars colour: Viking MDIM 2.1 mosaic via NASA Solar System Treks. Earth: NASA Blue Marble and VIIRS via GIBS. Stars and Phobos: NASA 3D Resources. Music rendered with the FluidR3 GM soundfont (MIT). Voices are original synthetic performances. <b>Built with Fish Audio</b>: performed with <a href="assets/v/LICENSE-voices.txt" target="_blank" rel="noopener">Fish Audio Drama 3</a> from voices designed with Qwen3-TTS VoiceDesign (Apache 2.0). Fonts: Barlow and IBM Plex Mono (SIL Open Font License). Rendering: three.js (MIT).</p>
+    </div>
+  </dialog>
+
+  <div id="loading"><div class="lbl" id="loadkicker">Ares 3</div><div id="loadtext">Establishing downlink</div><div class="bar"><i id="loadbar"></i></div></div>
+  <div id="error" hidden><h2>Signal lost</h2><p id="errmsg"></p><button id="reload" class="primary">Try again</button></div>
+</div>
+<noscript><p class="noscript">The Martian needs JavaScript and WebGL 2.</p></noscript>
+</body>
+</html>

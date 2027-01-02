@@ -582,7 +582,7 @@ async function boot() {
   $('loadbar').style.setProperty('--v', 0.4);
   try {
     const V = await import('./view.js');
-    try { view = new V.View($('scene'), wantQuality() || (TRAILER ? 'high' : undefined)); }
+    try { view = await V.View.create($('scene'), wantQuality() || (TRAILER ? 'high' : undefined)); }
     catch (e) { console.warn(e); return fail('The Three-Body Problem needs WebGL 2. Try a current browser with hardware acceleration turned on.'); }
     // after the graphics ran out of room, start a step lower
     let cap = null; try { cap = TRAILER ? null : sessionStorage.getItem(CAP); } catch { /* private mode */ }
@@ -593,7 +593,7 @@ async function boot() {
   $('scene').addEventListener('webglcontextlost', e => { e.preventDefault(); if (!TRAILER && !params.has('q')) try { sessionStorage.setItem(CAP, LEVELS[Math.max(1, LEVELS.indexOf(view.R.level) - 1)]); } catch { /* private mode */ } fail('The graphics context was lost. Reload to continue; your progress is saved.'); });
   hud = new Hud(view, prefs); input = new Input($('scene'), prefs); input.bindPads($('game'));
   sound = new Sound(prefs); link = new Link(net);
-  view.voiceLevel = () => sound.level();
+  view.voiceLevel = () => sound.level(); view.voiceClock = line => sound.clock(line);
   applyPrefs(); resize(); addEventListener('resize', resize);
   if (TRAILER) {
     const { installTrailer } = await import('./trailer.js');

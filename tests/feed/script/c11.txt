@@ -1,0 +1,89 @@
+# 11 | So Much to Do | Utopia
+@about With time running short, Violet wants to see the world. The world on offer is a dead sea and a borrowed prayer.
+
+## The family room | set=home mood=day music=sad src=33
+//= Daytime programming; Violet's wish to see the deep ocean; a feed ad intrudes on the silence; she has known for weeks; the fake fireplace; the brother bursts in with cartoons; no timeline.
+@cast violet b seated
+@cast titus a seated
+@cast bro far hide=1
+violet sad: The universe is enormous, and I've never even seen the bottom of the ocean.
+titus chill: You need a reservation for that.
+^adm hype: Lost for words? Try ChatterPro! Instant conversation starters!
+= ChatterPro | A service that supplies small talk for awkward silences, including the ones that matter.
+>chat with=violet goal="Find something to say"
+? violet urgent: I probably don't have long, and my list is endless.
++ own | hurt: How long have you known? | violet sad: A few weeks. | titus kind: You shouldn't have carried that by yourself.
+- feed | perky: So! Seen any good shows lately? | violet sad: I've known for weeks, Titus.
+<
+violet think: You throw something in the air and assume it'll come back down.
+N sad: We stared at the fake logs in our perfect brick fireplace.
+@do show bro
+@do sfx door
+^toon hype: Chin up, Down Quark! Your pals are right behind you!
+N dry: My brother hurled his sneakers at the wall and collapsed into cartoons.
+~titus fear: Do they know how long?
+~violet grave: They used to say years. Now they say it could be any time.
+
+## Interlude | set=void mood=feed music=sad src=f10
+//= A children's puppet show about a lost dog that isn't coming back.
+^toon.puppet sad/small puppet voice: If Biscuit came home, would everything be okay again?
+^old.puppet kind: No, Timmy. She was a good dog. But no dog can fix everything.
+
+## The dead sea | set=shore mood=toxic music=sad src=34
+//= A lifeless, iridescent sea visited in orange protective suits; a sand angel; Titus trusts science; the irony that Violet half agrees with the hacker; her worsening symptoms.
+@cast violet b
+N think: There wasn't time to go under the sea, so we went and stood next to it. It was dead, but the colors were amazing.
+>explore goal="Spend the afternoon by the water" follow=violet
+*Wade to the edge | s1
+~titus hope: Science keeps inventing stuff. They'll fix this.
+~violet bitter: Have you looked at this ocean lately?
+*Watch the sky traffic | s2 | opt
+N chill: Cargo haulers and needle-thin transports slid over, bound for somewhere else.
+*Make a sand angel | s3
+~titus cross: The crazy part? That hacker wrecked your life, and you halfway agree with him.
+~violet fear: My hands freeze up every other day now. Sometimes my face. I'm getting error messages instead of pictures.
+~titus awkward: I'm really glad we're friends. You know that, right?
+~violet warm: That'll do.
+<
+
+## Interlude | set=void mood=feed music=tense src=f11
+//= A crime drama whose dialogue loops through the same handful of lines.
+>play sift skin=loop n=6 goal="Same lines, new order"
+% +|Did you hand it over?
+% -|Get out of my light.
+% +|What do you take me for?
+% -|Did you hand it over?
+% +|Get out of my light.
+% -|What do you take me for?
+@0.3 ^cop.detective angry: Did you hand it over?
+@0.7 ^man.suspect scorn: Get out of my light.
+<
+
+## Limbo | set=school mood=day music=play src=35
+//= Calista's cosmetic lesion; Quendy's gossip; Link revealed as a clone of Abraham Lincoln while playing limbo with a cable; Violet reads an old prayer for a dying people; an invitation to Friday's party; her lonely homeschool announcements.
+@cast calista b
+@cast quendy c
+@cast link d dance
+@cast marty e
+~quendy sly: See that enormous gash on Calista's neck? Fake. She paid for it.
+~titus surprise: It's the size of a pancake!
+~titus joke: Violet, you up? Calista bought herself a designer lesion.
+~violet dry: Wonderful. There goes my appetite.
+= Cosmetic lesions | Once a mark of illness, now a fashion. Shops fit them while you wait.
+~violet curious: Why is Link called Link, anyway?
+~titus sly: Government project. His family had him cloned from Abraham Lincoln.
+~violet surprise: The Abraham Lincoln? What's he doing right now?
+~titus joke: Limbo. Under a network cable. Bending forward.
+>play rite kind=beat skin=limbo n=3 goal="Take a turn under the cable"
+@0.5 ~violet dry: Civilization had a good run.
+<
+= Link Arwaker | Cloned from Abraham Lincoln by a wealthy family with government help. Currently attempting the limbo the wrong way round.
+~violet grave/reading softly: I'm reading an old Maya prayer. Spirits of sky and earth, let our children keep their mornings. Keep their paths green and open.
+~titus chill: There's a party Friday at Link's. Want to come?
+>chat with=violet goal="Answer Violet"
+? ~violet awkward: Do they hate me?
++ own | warm: Nobody hates you.
+- feed | perky: Great question! Let's circle back to that! | ~violet dry: I'll take that as a maybe.
+<
+~violet firm: Then count me in. I could use some living.
+~violet joke/lonely underneath: I do my own morning announcements here. Into a trash can, for the echo.

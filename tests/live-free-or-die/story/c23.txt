@@ -1,0 +1,52 @@
+# 23 | Night Wolves | Strictly peaceful searchlights, and a dinner thirteen years late. | 3
+
+== wolves | Strictly commercial
+set fabber
+music trade
+25.1 ty:joke/villainous cackle | So! What evil schemes are we hatching today?
+25.1 kelly:sly/sweetly innocent | Nothing evil, sir. This is an emergency rescue shuttle. It carries thirty-eight people and docks by cutting through a hull.
+25.1 gran:doubt | With five-terawatt searchlights. I wouldn't look into one.
+25.1 kelly:brisk | The Navy ordered three hundred.
+25.1 kelly:sly | And this support ship launches sensor buoys. At six hundred gravities.
+25.1 gran:wry | Purely for rescue, I'm sure.
+
+play wolves | Outfit the fleet, discreetly
+@start kelly:whisper | Keep every design looking civilian.
+@half gran:doubt | That looks an awful lot like a missile.
+@win kelly:smug | A complete line of rescue equipment, sir.
+end
+
+25.1 kelly:tender | Sir, you look exhausted.
+25.1 ty:weary | I just hope we have three years.
+
+== steel | A steel sandwich
+set office
+music build
+25.2 ty:think | Bryan. Layer iron, carbon and nickel, seal the edges, and melt it into steel.
+25.2 foster:excite | Like a stuffed pancake! My new wide-beam tugs can shape it. We call them Potter's Hands.
+25.2 ty:warm | Oh, and my daughter Steren's getting married.
+25.2 foster:confuse | You've never once mentioned her name.
+
+play steel | Cast a two-kilometer ring
+@start foster:brisk | Seal the edges before the carbon boils off.
+@half foster:tense | Keep it round. Steady pressure.
+@win foster:triumph | One solid steel ring. Not a weld in it!
+end
+
+== dinner | Family dinner
+set dinner
+music folk
+26.1 steren:wry | He'll be yelling at thin air. That's just business.
+26.1 tom:nervous | An honor, sir. We studied Troy in class. You didn't use enough ice.
+26.1 steren:annoy | No shop talk!
+26.1 ty:sad | Shop's about all I've got, sweetheart.
+? Where should the wedding be?
+* Offer a yacht in orbit.
+26.1 ty:excite | Sapphire dance floor, right over the Moon?
+26.1 steren:joke | Absolutely not.
+* Offer an island.
+26.1 ty:warm | How about an island? No photographers.
+26.1 steren:joy | Now you're talking.
+end?
+26.1 tom:curious | So what's Troy really for?
+26.1 ty:sly | Ask me in two months.

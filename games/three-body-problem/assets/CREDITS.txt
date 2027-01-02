@@ -21,6 +21,9 @@ from a written description with Qwen3-TTS VoiceDesign by the Qwen team
 (Apache License 2.0). No real person's voice was cloned.
 
 CHARACTERS AND MOTION CAPTURE
+Faces are of invented people, generated for this game and fitted to the
+heads below with landmarks from MediaPipe (Apache License 2.0).
+
 Microsoft Rocketbox Avatar Library
 https://github.com/microsoft/Microsoft-Rocketbox
 Copyright (c) 2020 Microsoft. MIT License, see MIT-rocketbox.txt.
@@ -28,8 +31,7 @@ Copyright (c) 2020 Microsoft. MIT License, see MIT-rocketbox.txt.
 MakeHuman base mesh, shape targets and system skins, from the MPFB 2 data
 and the MakeHuman system assets
 (https://static.makehumancommunity.org, https://github.com/makehumancommunity/mpfb2).
-Community skin onlytheghosts_old_eurasian_female by OnlyTheGhosts, from the
-MakeHuman skins01 pack. CC0 1.0 Universal.
+CC0 1.0 Universal.
 
 ANIMATION
 Universal Animation Library and Universal Animation Library 2 by Quaternius
@@ -38,29 +40,47 @@ CC0 1.0 Universal.
 
 TEXTURES
 Poly Haven, https://polyhaven.com, CC0 1.0 Universal.
-american_walnut_veneer, asphalt_02, blue_metal_plate, brown_leather,
-ceiling_interior, cliff_side, coast_sand_01, concrete_block_wall,
-concrete_floor_02, concrete_floor_painted, concrete_floor_worn_001,
-concrete_pavement, concrete_wall_006, concrete_wall_008, corrugated_iron_02,
+aerial_grass_rock, aerial_ground_rock, american_walnut_veneer, asphalt_02,
+bark_brown_02, bark_willow_02, blue_metal_plate, brick_4, brick_pavement_04,
+brown_leather, brown_mud_02, brown_mud_dry, brown_mud_leaves_01,
+brown_mud_rocks_01, ceiling_interior, clay_plaster, cliff_side,
+coast_sand_01, concrete_block_wall, concrete_floor_02,
+concrete_floor_painted, concrete_floor_worn_001, concrete_pavement,
+concrete_wall_006, concrete_wall_008, corrugated_iron_02, dandelion_01,
 dark_paneled_wood, dark_rock, decrepit_wallpaper, dry_ground_rocks,
-forest_ground_04, forest_leaves_02, gravel_floor, hangar_concrete_floor,
-herringbone_parquet, hessian_230, interior_tiles, leafy_grass,
-linoleum_brown, long_white_tiles, marble_01, metal_plate,
-painted_plaster_wall, pine_bark, poly_wool_herringbone, red_brick_03,
-reed_roof_04, rock_face_03, rock_surface, roof_slates_03, rough_linen,
-rusty_metal_04, stony_dirt_path, terrazzo_tiles, weathered_planks,
-white_planks_clean, withered_grass, wood_floor, worn_plaster_wall.
+excavated_soil_wall, farm_soil, fern_02, fir_tree_01, forest_ground_04,
+forest_leaves_02, forest_leaves_03, forest_leaves_04, forrest_ground_01,
+forrest_ground_03, grass_medium_01, grass_path_2, gravel_floor,
+gravelly_sand, hangar_concrete_floor, herringbone_parquet, hessian_230,
+interior_tiles, island_tree_01, large_grey_tiles, leafy_grass,
+linoleum_brown, long_white_tiles, marble_01, marble_cliff_03,
+medieval_blocks_03, metal_plate, mossy_rock, mud_cracked_dry_03,
+painted_plaster_wall, palm_tree_bark, pine_bark, pine_tree_01,
+plastered_wall_03, poly_wool_herringbone, red_brick_03,
+red_plaster_weathered, reed_roof_04, rock_boulder_cracked, rock_boulder_dry,
+rock_face, rock_face_03, rock_face_04, rock_surface, rocky_terrain_02,
+rocky_trail, roof_slates_03, rough_linen, rough_wood, rusty_metal_04,
+shrub_01, shrub_02, shrub_03, snow_02, stony_dirt_path, teak_veneer,
+terrazzo_tiles, weathered_planks, weed_plant_02, white_planks_clean,
+withered_grass, wood_floor, worn_plaster_wall.
 
 LIGHTING (HDRI)
 Poly Haven, https://polyhaven.com, CC0 1.0 Universal.
 autoshop_01, belfast_sunset_puresky, citrus_orchard_road_puresky,
-industrial_pipe_and_valve_01, kloofendal_48d_partly_cloudy_puresky,
+farm_field_puresky, industrial_pipe_and_valve_01, kloofendal_48d_partly_cloudy_puresky,
 kloofendal_overcast_puresky, kloppenheim_06_puresky,
 modern_buildings_night, qwantani_moon_noon_puresky, rostock_laage_airport,
 table_mountain_1_puresky, wooden_lounge.
 
-EARTH IMAGERY
+EARTH AND PLANET IMAGERY
 NASA Visible Earth, Blue Marble "land_ocean_ice_2048". Public domain.
+Planet, sun, moon and Earth textures by Solar System Scope (INOVE),
+https://www.solarsystemscope.com/textures/, based on NASA elevation and
+imagery data. Licensed under CC BY 4.0,
+https://creativecommons.org/licenses/by/4.0/. Resized, recoloured and
+repacked for this game.
+Maps drawn from Natural Earth data, https://www.naturalearthdata.com.
+Public domain.
 
 MUSIC
 Original score, rendered with FluidSynth and
@@ -72,6 +92,9 @@ Jost, Copyright 2020 The Jost Project Authors.
 DM Mono, Copyright 2020 The DM Mono Project Authors.
 Noto Serif SC, Copyright 2012 Google Inc.
 SIL Open Font License 1.1, see the *-OFL.txt files in fonts/.
+Lettering painted into textures was set in Noto Sans SC, Noto Serif SC,
+Ma Shan Zheng, Zhi Mang Xing, Long Cang, ZCOOL XiaoWei, Caveat and
+Liberation (SIL Open Font License 1.1) and DejaVu (Bitstream Vera licence).
 
 RENDERING
 three.js r188, MIT License, see MIT-three.txt.

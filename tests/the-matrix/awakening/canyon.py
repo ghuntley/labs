@@ -28,17 +28,28 @@ def landing(b, mat, x0, x1, y, d, step=0.12, rail=True, gap=None, fine=True):
         bar(b, mat, (x, y - 0.1, 0), (x, y - 0.1, d), 0.06)
         bar(b, mat, (x, y - 1.3, 0.02), (x, y - 0.12, d * 0.85), 0.05)
     if not rail: return
+    if fine:
+        # corner posts, a mid rail and a band of X bracing under the handrail
+        for x in (x0, x1): b.bx(mat, x - 0.035, y, d - 0.035, x + 0.035, y + 1.12, d + 0.035)
+        b.bx(mat, x0, y + 0.78, d - 0.02, x1, y + 0.81, d + 0.02)
+        m = max(2, int((x1 - x0) / 0.5)); w = (x1 - x0) / m
+        for i in range(m):
+            a = x0 + i * w; bar(b, mat, (a, y + 0.8, d), (a + w, y + 1.05, d), 0.018); bar(b, mat, (a, y + 1.05, d), (a + w, y + 0.8, d), 0.018)
+        for x in (x0, x1):
+            for i in range(int(d / 0.5)):
+                a = i * 0.5; bar(b, mat, (x, y + 0.8, a), (x, y + 1.05, a + 0.5), 0.018); bar(b, mat, (x, y + 1.05, a), (x, y + 0.8, a + 0.5), 0.018)
+            b.bx(mat, x - 0.02, y + 0.78, 0, x + 0.02, y + 0.81, d)
     for yy in (0.12, 1.05):
         b.bx(mat, x0, y + yy, d - 0.03, x1, y + yy + 0.05, d + 0.03)
         for x in (x0, x1): b.bx(mat, x - 0.03, y + yy, 0, x + 0.03, y + yy + 0.05, d)
     sp = 0.16 if fine else 0.4
     for i in range(int((x1 - x0) / sp) + 1):
         x = x0 + i * sp
-        if fine: b.bx(mat, x - 0.012, y, d - 0.012, x + 0.012, y + 1.05, d + 0.012, skip='yY')
+        if fine: b.bx(mat, x - 0.012, y, d - 0.012, x + 0.012, y + 0.8, d + 0.012, skip='yY')
         else: b.panel(mat, x, y + 0.52, d, 0.04, 1.05, None)
     for x in (x0, x1):
         for i in range(int(d / sp)):
-            b.bx(mat, x - 0.012, y, i * sp, x + 0.012, y + 1.05, i * sp + 0.024, skip='yY')
+            b.bx(mat, x - 0.012, y, i * sp, x + 0.012, y + (0.8 if fine else 1.05), i * sp + 0.024, skip='yY')
 
 
 def flight(b, mat, xa, ya, xb, yb, z0, z1, n=14):
@@ -46,12 +57,16 @@ def flight(b, mat, xa, ya, xb, yb, z0, z1, n=14):
     for z in (z0, z1):
         b.slab(mat, [(xa, ya - 0.2), (xb, yb - 0.2), (xb, yb + 0.02), (xa, ya + 0.02)], z - 0.015, z + 0.015)
         bar(b, mat, (xa, ya + 0.95, z), (xb, yb + 0.95, z), 0.04)
+        if n > 10: bar(b, mat, (xa, ya + 0.5, z), (xb, yb + 0.5, z), 0.025)
         for i in range(0, n + 1, 3 if n > 10 else 4):
             u = i / n; x, y = xa + (xb - xa) * u, ya + (yb - ya) * u
             bar(b, mat, (x, y, z), (x, y + 0.95, z), 0.025)
     w = abs(xb - xa) / n
     for i in range(1, n):
-        u = i / n; b.box(mat, xa + (xb - xa) * u, ya + (yb - ya) * u, (z0 + z1) / 2, w * 1.1, 0.03, z1 - z0)
+        u = i / n; x, y = xa + (xb - xa) * u, ya + (yb - ya) * u
+        if n > 10:
+            for k in (-1, 0, 1): b.box(mat, x + k * w * 0.36, y, (z0 + z1) / 2, w * 0.22, 0.03, z1 - z0, skip='zZ')
+        else: b.box(mat, x, y, (z0 + z1) / 2, w * 1.1, 0.03, z1 - z0)
 
 
 def stack(b, mat, x0, x1, y0, n, fh, d=1.4, fine=0):
@@ -136,7 +151,7 @@ def escape(b, C, P, G, ESC, neon):
     """West face of the hotel. Local x runs along world +Z from z=12, local +Z runs out along world -X."""
     R = random.Random(5); ey = ESC['y']; lz = ESC['out']
     iron = L('metal_painted', 'esciron', tint='#6c7c78', rough=0.45, metal=0.3)
-    brick = L('brick', 'hotelwall', tint='#8a6a58'); trim = C['stone']
+    brick = L('brick', 'hotelwall', tint='#6e6458'); trim = C['stone']
     with b.group('escape'):
         with b.at(-96, 0, 12, -PI / 2):
             b.quad(brick, (-10, G, 0.01), (10, G, 0.01), (10, 0.7, 0.01), (-10, 0.7, 0.01))
@@ -157,7 +172,8 @@ def escape(b, C, P, G, ESC, neon):
             for j in range(34): b.rod(iron, (-0.26, ey + 0.3 + j * 0.3, lz), (0.26, ey + 0.3 + j * 0.3, lz), 0.018, 5)
             # zigzag stairs below the landing and a second stack beside it, running to the roof
             with b.at(0, 0, 0.2):
-                stack(b, iron, -1.6, 2.4, ey - 6 * fh, 6, fh, 1.5)
+                stack(b, iron, -1.6, 2.4, ey - 6 * fh, 6, fh, 1.5, fine=1)
+                flight(b, iron, 0.4, ey - fh, 1.6, ey - 0.05, 0.75, 1.4, 8)
                 stack(b, iron, -6.6, -1.9, ey - 6 * fh, 8, fh, 1.5, fine=3)
             # the block carries on down the alley
             b.bx(C['dbrick'], -34, G, -24, -10, -1.5, 0, skip='y')
@@ -174,6 +190,14 @@ def escape(b, C, P, G, ESC, neon):
             b.bx(L('metal_brushed', 'galv', rough=0.5), 7.5, G + 4, 0.22, 8.2, 1.6, 0.8, skip='z')
             for j in range(14): b.bx(iron, 7.46, G + 5 + j * 2.4, 0.22, 8.24, G + 5.1 + j * 2.4, 0.84, skip='z')
             for j, yy in enumerate((-3.9, -4.1, -11.2)): b.cable(C['iron'], (-10, yy, 0.6), (10, yy - 0.4, 0.6), 0.5 + j * 0.2, 0.015, 10, 3)
+            # things tenants leave on the landings
+            from scanmesh import Kit
+            K = Kit('kit_street')
+            with b.extra(3):
+                K.put(b, 'ac', -5.9, ey + 0.02, 0.5, 0, sc=1.0); K.put(b, 'ac', -2.6, ey - fh + 0.02, 0.5, 0, sc=1.0); K.put(b, 'ac', 4.45, ey + fh + 0.9, 0.45, 0)
+                K.put(b, 'bag', -2.5, ey + fh, 0.6, 1, h=0.6); K.put(b, 'jerry', 2.1, ey, 0.6, 0.4); K.put(b, 'util', 6.6, ey - 1, 0.45, 0)
+                for x, z in ((-2, 10.8), (4, 2.6), (6.5, 2.4), (7.2, 3.0)): K.put(b, 'bag', x, G, z, x, h=0.8)
+                K.put(b, 'bin', -7.8, G + 0.12, 1.0, 0.5); K.put(b, 'drum', 7.8, G + 0.12, 1.2)
             # caged wall lamps
             for x, y in ESC['lamps']:
                 b.box(iron, x, y + 0.2, 0.4, 0.08, 0.06, 0.4); b.cyl(iron, x, y + 0.1, 0.6, 0.22, 0.12, 10, 0.05)

@@ -235,6 +235,17 @@ export const POSES = {
     leg(P, 'L', 0, 0.02, 0.02, 0.6); leg(P, 'R', 0, 0.03, 0.02, 0.6);
     arm(P, 'L', 1.55, 0.15, 0.2); arm(P, 'R', 1.55, 0.15, 0.2);
   },
+  // lying back on a bed with a book; k lowers the book and lifts the head
+  lounge(P, t, k) {
+    for (let i = 0; i < NB; i++) { P.q[i * 4] = P.q[i * 4 + 1] = P.q[i * 4 + 2] = 0; P.q[i * 4 + 3] = 1; }
+    const b = Math.sin(t * 1.5) * 0.012, back = 1.2 - k * 0.1, flat = 1.5708 - back;
+    set(P, 'hips', -back); set(P, 'spine', 0.08); set(P, 'chest', 0.1 + b); set(P, 'chest2', 0.08);
+    set(P, 'neck', 0.45 - k * 0.1, -0.12); set(P, 'head', 0.42 - k * 0.28, -0.2);
+    P.h[0] = 0; P.h[1] = 0.12; P.h[2] = 0;
+    leg(P, 'L', flat + 0.6, 1.2, 0.12, back); leg(P, 'R', flat + 0.1, 0.22, 0.08, back + 0.9);
+    arm(P, 'L', 1.2, 0.7, 1.3); arm(P, 'R', 1.2, 0.7, 1.3);
+    for (const s of ['L', 'R']) { const g = s === 'L' ? 1 : -1; set(P, 'fing' + s, 0, 0, -g * 0.5); set(P, 'fing2' + s, 0, 0, -g * 0.4); }
+  },
   carry(P) { arm(P, 'L', 1.25, 0.5, 1.3); arm(P, 'R', 1.25, 0.5, 1.3); rx(P, 'spine', -0.08); },
   shoulder(P) { arm(P, 'R', 0.9, 0.9, 2.0); rx(P, 'spine', 0.15); },
   offer(P, t, k) { arm(P, 'L', 1.2, 0.9 * k + 0.2, 0.5); arm(P, 'R', 1.2, 0.9 * k + 0.2, 0.5); },

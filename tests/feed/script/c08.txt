@@ -1,0 +1,123 @@
+# 8 | Lift | Utopia
+@about A bad week at School ends with a brand-new upcar and some news nobody bothered to share.
+
+## School™ | set=school mood=day music=suburb src=25
+//= Corporate-run School; classmates mocking the teacher; Violet's worries about a poisoned world and softened news; the republic argument; only 73 percent have feeds; Violet got hers at seven; her insult and apology.
+@cast titus a seated
+@cast loga c seated
+@cast calista d seated
+N cocky: School's way better since the corporations took over. Free pizza, and classes on finding bargains.
+~loga bored: Could this teacher be any more boring?
+>play sift skin=quiz n=5 goal="Pass today's bargain-hunting quiz"
+% +|Two-for-one glow sneakers
+% -|Full price plain socks
+% +|Limited drop hoverboard, 40% off
+% -|Library book, free
+% +|Bundle deal with bonus points
+<
+N weary: Meanwhile Violet was at home reading about how the world's dying.
+~violet grave: Things are terrible in South America. The networks were told to keep the coverage cheerful.
+~titus cross: Then do something. It's a democracy.
+~violet firm: It's a republic. We elect people to decide for us.
+~titus think: So let everyone vote on their feeds.
+~violet kind: Only about seventy-three percent of Americans have feeds. I didn't get mine until I was seven.
+= The other 27 percent | More than a quarter of the country lives without a feed. People who have one rarely think about them.
+~violet angry: The feed is turning us into a nation of clueless, self-absorbed morons.
+~violet awkward: I didn't mean you. Titus, I'm sorry.
+N hurt: The apology was the worst part.
+
+## The dimples | set=home mood=day music=suburb src=25
+//= Mom's clumsy reassurance; the brother agrees he's dumb; Dad asks where Violet lives; Titus learns his face was modeled on a forgotten actor; his parents reward his bravery with an upcar.
+@cast mom b
+@cast dad c seated
+@cast bro d
+titus sad: Mom, am I stupid?
+mom warm: You're a nontraditional learner, sweetie.
+bro joke: Nope. He's stupid.
+mom grand: You have your father's eyes, my nose, and the chin of DelGlacey Murdoch!
+titus confused: Who?
+dad awkward: An actor. We figured he'd be huge. We gave the conception lab his picture.
+mom warm: He played a doorman once. In a darling little hat.
+>play sift skin=films n=6 goal="Look up DelGlacey Murdoch's film career"
+% +|Doorman Number Two. One star
+% -|Galactic Ace, starring someone else
+% +|The Waiter Who Waited. Half a star
+% +|Man at Bus Stop. Straight to daytime
+% -|Winner of every award, without him
+% +|Neighbor With Rake. One and a half stars
+@0.3 N bitter: I looked him up. Not one of his movies broke two stars.
+<
+= DelGlacey Murdoch | A forgotten actor whose chin and hairline Titus's parents ordered from the conception lab.
+dad warm: Anyway, champ, you were real brave up there.
+titus dry: I fell over.
+mom joy: So we're buying you your own upcar!
+titus joy/ecstatic: No way! You guys are the greatest parents alive!
+N chill: And suddenly I didn't feel stupid at all.
+
+## Interlude | set=void mood=feed music=tense src=f6
+//= An intercepted presidential insult to the Global Alliance leader is spun as a compliment.
+^doc.spokes awkward/nervous press secretary: When the President called the Alliance Prime Minister a big manure-head, he was praising how fertile her thinking is. It's an idiom.
+
+## Test drive | set=dealer mood=day music=gloss src=26
+//= Test-driving upcars; an autumnal red; Violet suggests ox carts and elephant seats; rival ads for the sporty Swarp and the roomy Gryphon.
+@cast violet b
+@cast dad c
+dad chill: Take a few up. Feel the handling.
+violet tease: Have you considered an ox cart? Very slimming on the profile.
+dad cross: Thanks, Violet. Big decisions happening here.
+>play fly course=test len=1300 with=violet style=test goal="Test-drive the upcars"
+@0.1 ^adm hype: The Gryphon! Room for the whole crew and the party follows you!
+@0.45 ^adf lull: The Swarp. Just you and the open mountain road.
+@0.8 violet warm: Get the red. It's autumnal.
+<
+
+## The lot | set=dealer mood=day music=tense src=26
+//= Violet calls Titus lucky; he bristles and claims they earned a reward for testifying; she tells him the hacker died from the police beating; he buys the Gryphon.
+@cast violet b
+@cast dad far
+violet think: A present for being in the hospital. You're lucky.
+titus cross: You mean spoiled? We earned it. We have to testify against that guy.
+violet grave: Nobody told you? There's no trial. He died the next day. The police beat him, Titus. We watched it happen.
+@do sfx hush
+N dread: Plastic flags snapped overhead. Cheerful music drifted down from nowhere.
+>play rite kind=hold skin=sign n=1 goal="Buy the Gryphon"
+<
+@do sfx on
+N cold: I bought the Gryphon.
+
+## Family dinner | set=home mood=evening music=tense src=27
+//= Dad brags; the forest Violet wanted to visit was cleared for an air factory; Dad dismisses her; the family hid the hacker's death; the brother blares music; Violet's foot goes dead; the disposable table.
+@cast titus a table
+@cast violet b table
+@cast dad c table
+@cast mom d table
+@cast bro e table
+dad cocky: My kid, driving his own car! Can you believe it?
+violet hope: Tomorrow we're going hiking in Jefferson Park.
+dad chill: Can't. They cleared it for an air factory.
+violet surprise: But trees make air!
+dad scorn: Ever compare a tree's output to a factory's? People need air, sweetheart.
+= Air factories | Jefferson Park was cleared to make room for one. In Titus's house this counts as progress.
+^toon.jingle hype: Choco-Choco Crunch! Crunch it with your bunch!
+mom cross: No music at the table!
+>chat with=dad goal="Say something for once"
+? dad chill: No trial, by the way. We'll probably sue the club.
++ own | angry: Why didn't anyone tell me he was dead? It's my head! | dad angry: I just bought you a car, and this is the thanks I get?
+- feed | chill: Sure. Whatever. Is there more casserole? | ~violet sad: You can ask him, you know.
+<
+~violet kind: You're not being a brat.
+dad cross: No chatting at dinner!
+N fear: Then Violet went white and completely still.
+~violet fear/controlled whisper: My foot stopped working. Don't say anything. It passes.
+N dread: Mom crumpled up the disposable table and tossed it. Violet sat alone in the middle of the rug until, slowly, her toes moved.
+
+## Under the pyramid | set=car mood=night music=tender src=27,f7
+//= Waiting in a mall lot beneath spotlights and a glowing pyramid; Titus frets about his car's handling; a syrupy pop ballad.
+@cast titus a seated
+@cast violet b seated
+@do cam reveal 1
+violet curious: What are you thinking?
+titus awkward: Whether the Swarp would've handled better.
+violet dry/gently: The color's lovely. Very autumnal.
+^adf.singer lull/breathy pop ballad: Hold on, hold on, don't let the night go...
+N chill: Her dad's headlights swept in. She waved twice crossing the lot, and I floated home through the billboards.

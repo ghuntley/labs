@@ -122,6 +122,8 @@ export class Hud {
   banner(kicker, title, sub, t = 3) { this.text('bkicker', kicker); this.text('btitle', title); this.text('bsub', sub || ''); this.bannerT = t; this.cls('banner', 'on', true); this.cls('left', 'titled', true); }
   hint(t, dur = 7) { this.text('hint', this.prefs.hints && FEEL.hints ? t : ''); this.hintT = dur; }
   feed(t) { const f = $('feed'), d = el('div', '', t); f.append(d); while (f.children.length > 3) f.firstChild.remove(); setTimeout(() => d.remove(), 2800); }
+  // News from another jumper, shown wherever there is room for it.
+  tell(t) { this.feed(t); if (getComputedStyle($('feed')).display === 'none' && !this.g?.talk) this.word(t, 'crew', 2.4); }
   word(t, kind = '', dur = 1.6) { this.text('word', t); $('word').className = 'on ' + kind; this.cache['word.on'] = true; this.wordT = dur; }
   caption(t) { if (this.prefs.captions && t) { this.text('caption', `[${t}]`); this.capT = 2.4; } }
   quiet(l) { return !this.prefs.subs && !!this.voiced?.(l); }
@@ -174,7 +176,7 @@ export class Hud {
     tick('capT', () => this.text('caption', ''));
     tick('noteT', () => this.cls('note', 'on', false));
     const mode = g.mode, t = g.task, live = mode === 'play';
-    this.data('mode', mode); this.data('task', t?.k || ''); this.data('jumps', g.stats.jumps); this.data('set', g.L.id); this.data('step', g.si);
+    this.data('mode', mode); this.data('task', t?.k || ''); this.data('jumps', g.stats.jumps); this.data('set', g.L.id); this.data('step', g.si); this.data('rest', g.p.pose && g.p.mark?.bed ? 'bed' : '');
     const talking = mode === 'talk' || mode === 'choice';
     this.vis('talk', talking); this.cls('hud', 'talking', talking); this.cls('hud', 'lost', mode === 'lost');
     if (!talking) this.data('asking', 0);
@@ -235,13 +237,19 @@ export class Hud {
   draw(g, t) {
     this.clear(); if (!this.view.g) return;
     const x = this.x, W = this.w, H = this.h; x.setTransform(this.s, 0, 0, this.s, 0, 0);
+    const called = [];
     for (const p of this.view.peers || []) {
-      const q = this.view.screen(p.x, p.y + 2.15); if (!q.on) continue;
+      const q = this.view.screen(p.x, p.y + 2.15), call = p.call > performance.now();
+      if (call) {
+        if (q.on) { const u = (performance.now() % 800) / 800; x.globalAlpha = 1 - u; x.strokeStyle = hex(PEERS[p.id % PEERS.length]); x.lineWidth = 3; x.beginPath(); x.arc(q.x, q.y - 5, 10 + u * 22, 0, 7); x.stroke(); x.globalAlpha = 1; }
+        else called.push({ x: p.x, y: p.y, c: hex(PEERS[p.id % PEERS.length]) });
+      }
+      if (!q.on) continue;
       x.fillStyle = hex(PEERS[p.id % PEERS.length]); x.strokeStyle = 'rgba(0,0,0,.6)'; x.lineWidth = 2;
       x.beginPath(); x.moveTo(q.x - 7, q.y - 9); x.lineTo(q.x + 7, q.y - 9); x.lineTo(q.x, q.y); x.closePath(); x.stroke(); x.fill();
     }
     if (!t || this.view.noMarks) return;
-    const gs = t.goals().slice().sort((a, b) => g.dist(a) - g.dist(b)).slice(0, 3);
+    const gs = [...called, ...t.goals().slice().sort((a, b) => g.dist(a) - g.dist(b)).slice(0, 3)];
     const pad = 26, top = Math.min(H * 0.3, 150), bot = H - (this.upright ? 190 : 110);
     for (const q of gs) {
       const s = this.view.screen(q.x, q.y + 1); if (s.on) continue;
@@ -249,7 +257,7 @@ export class Hud {
       const k = Math.min(Math.abs((W / 2 - pad) / (dx || 1e-6)), Math.abs(((bot - top) / 2) / (dy || 1e-6)));
       x.save(); x.translate(cx + dx * k, cy + dy * k); x.rotate(Math.atan2(dy, dx));
       x.fillStyle = 'rgba(8,12,20,.6)'; x.beginPath(); x.arc(0, 0, 16, 0, 7); x.fill();
-      x.strokeStyle = GOAL_C[q.kind] || '#ffc860'; x.lineWidth = 3.5; x.lineJoin = x.lineCap = 'round';
+      x.strokeStyle = q.c || GOAL_C[q.kind] || '#ffc860'; x.lineWidth = 3.5; x.lineJoin = x.lineCap = 'round';
       x.beginPath(); x.moveTo(-4, -8); x.lineTo(5, 0); x.lineTo(-4, 8); x.stroke(); x.restore();
     }
   }

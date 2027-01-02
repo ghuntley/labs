@@ -52,6 +52,7 @@ export const ui = extract(({ document: d, window: w }) => {
     dialog: dialog?.id ?? '', close: click(dialog?.querySelector('[data-close], #labs-close')),
     clicks, small, centred: centred.join(),
     drawn: !!canvas && canvas.width > 0 && canvas.height > 0,
+    quality: canvas?.dataset.quality ?? '', set: canvas?.dataset.set ?? '', speaker: canvas?.dataset.speaker ?? '',
     locked: !here || !canvas || w.getComputedStyle(canvas).touchAction === 'none',
     chapters: el('chaplist')?.children.length ?? 0, picked: d.querySelectorAll('#chaplist [aria-current="true"]').length, scenes: el('scenelist')?.children.length ?? 0,
     company: d.querySelectorAll('#title .seg [aria-checked="true"]').length,

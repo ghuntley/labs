@@ -1,0 +1,95 @@
+// 9. Ludicrous Speed. Film 1609-1860. Player: Barf, then Sandurz.
+
+== jets
+starr (nervous1): Uh oh. Here comes the parade float from hell.
+barf (fear): Time we were somewhere else, boss.
+starr (command): Kick in the secret hyperjets.
+barf (excite): Secret hyperjets, kicking in.
+starr (command) {pa}: Strap yourselves in back there. We're about to go hyperactive!
+
+== count
+sandurz (triumph1): Gaining fast, sir. Sixty seconds and Lone Starr belongs to us.
+helmet (menace) {mask}: Good. Make ready to fire.
+sandurz (command): Make ready to fire!
+helmet (command) {mask}: On three. One. Two.
+@zip
+helmet (surprise) {mask}: Hold on!
+@visor up
+helmet (confuse): What was that? They've vanished!
+sandurz (confuse): I couldn't say, sir. That camper must be fitted with hyperjets.
+* helmet (outrage): And ours runs on what, a salad spinner?
+sandurz (calm1): It does not, sir.
+helmet (anger): Then go after them!
+
+== ludicrous
+sandurz (command) {pa}: All hands, make ready for light speed.
+> helmet (disgust): Light speed? Light speed is for turtles.
+sandurz (confuse): You find light speed sluggish, sir?
+helmet (manic): We'll skip straight ahead to ludicrous speed!
+@gasp
+sandurz (fear): Ludicrous speed, sir? No one has ever attempted it. The hull may not survive.
+* helmet (sly: taunting): Why, Colonel. Are you scared?
+sandurz (fear: voice cracking high) {pa}: Make ready,
+sandurz (command: recovering his dignity) {pa}: make ready for ludicrous speed!
+
+// Player (Sandurz) works through the absurd checklist.
+== checklist
+sandurz (command) {pa}: Buckle every belt. Lock every hatch.
+sandurz (command1) {pa}: Shutter all the stores in the shopping galleria.
+sandurz (command1) {pa}: Tonight's circus performance is postponed.
+sandurz (calm: reading on and on) {pa}: Please return all zoo animals to their enclosures.
+> helmet (anger): Hand me that microphone, you pitiful excuse for a colonel.
+
+== go
+helmet (command) {pa}: Attention, everyone. Ludicrous speed in
+sandurz (nervous): Sir, perhaps your seat belt?
+helmet (disgust): I don't do seat belts.
+helmet (manic3) {pa}: Ludicrous speed! Punch it!
+@go
+helmet (panic3: stretched by acceleration): Whoaaa! Why did I do this? I can feel my brain sliding down into my socks!
+
+== plaid
+@pass
+barf (surprise3): What in the universe just went by?
+starr (awe1): That was Spaceball One.
+* barf (awe): They've hit plaid!
+
+== brake
+helmet (panic3): We overshot! Hit the brakes!
+sandurz (fear): Impossible, sir! Regulations say we decelerate gradually!
+helmet (outrage3): Forget regulations! Stop this bucket! That's a direct order! Stop!
+@stop
+@crash
+
+== dazed
+sandurz (nervous: helping him up): Sir? Are you injured?
+helmet (confuse: dazed and oddly polite): Never better. And yourself?
+sandurz (calm1): Quite well, sir.
+helmet (calm1): Glad to hear it.
+* sandurz (wry): Fortunate that you had your helmet on.
+helmet (sleepy1): Mm. Fortunate.
+sandurz (calm): Your orders, sir?
+helmet (think): Have we come to a stop?
+sandurz (calm): A complete stop, sir.
+helmet (weary): In that case, everybody take five.
+sandurz (dry1): As you say, sir.
+* helmet (sleepy: fading): Stretch your legs. Have a smoke.
+@timber
+
+== empty
+starr (relief): All right, ease us out of hyperactive.
+barf (joy): Easing out. You pulled it off, boss! They won't find their way back for ten days.
+starr (jokey): [laughs] Plot us a heading for Druidia.
+barf (calm): Heading for Drui
+@sputter
+barf (surprise: shaken with the ship): dru, dru, druidia!
+starr (confuse): What's happening?
+barf (panic): Power's dropping everywhere! You want to know why? The tank is dry!
+starr (annoy): Hyperactive must have guzzled the lot.
+* barf (whine): Didn't I say to put in more than five bucks' worth?
+starr (resolve): No choice. We set down here. Get ready for a crash landing. Barf, I need a reading, now!
+barf (fear: praying rapidly): Our Father up in heaven, hallowed be, uh, the kingdom and so forth.
+> starr (annoy): Not that kind of reading!
+starr (command) {pa}: Stay buckled, folks. Doing all right back there, Princess?
+vespa (outrage) {pa}: Do I sound all right, you moron? Who gave you a license?
+* starr (dry: to himself): She's fine. Eagle Five, on final approach.

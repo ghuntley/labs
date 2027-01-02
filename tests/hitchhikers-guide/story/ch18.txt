@@ -1,0 +1,61 @@
+# 18 | Curiously Enough | The missiles have become something else entirely.
+
+== conservatory | A redesigned interior
+set conservatory
+music wonder
+play arthur pool
+cast zaphod chair sit
+cast ford stair sit
+cast trillian table
+talk
+0 narr:awe/delighted surprise | The Heart of Gold sailed serenely on, its interior fetchingly redone as a conservatory, with ferns, a spiral staircase to nowhere, and the computer housed in a sundial.
+1 zaphod:baffled | What the hell just happened?
+2 arthur:explain1 | Well, I was saying there's this switch over here. [puzzled] It's a potted plant now.
+3-4 ford:curious | Where are we?
+trillian:think | Exactly where we were, I think.
+! pose zaphod idle
+5-6 zaphod:urgent | Then what happened to the missiles?
+! on whale
+7-8 ford:doubt/slowly, disbelieving | Looks like they've become a pot of petunias // and one extremely startled whale.
+9 eddie:cheery | Odds against that: nearly nine million to one!
+10-11 zaphod:awe1 | Did you think of that, Earthman?
+12 arthur:sheepish | Well, all I did was...
+13 zaphod:proud | Firing the drive without the proofing screens! Kid, you just saved our lives!
+14 arthur:sheepish/modestly | Oh. Well, it was nothing, really.
+> 15 zaphod:breezy/instantly dismissive | Was it? Forget it, then. Computer, take us in to land.
+16 arthur:indignant1 | But...
+> 17 zaphod:firm | I said forget it.
+end
+
+== fall | The thoughts of a whale
+set fall
+music wonder
+play whale=whale start
+opt {"ride":"whale"}
+talk
+18-20 narr:tender/gentle, wry sympathy | Also forgotten was the sperm whale, called into being several miles above an alien world. Here is the complete record of its thoughts.
+end
+game fly whale | Find names for things
+pages 21-33
+cfg {"course":"fall","craft":"whale","gates":12,"speed":40,"color":"#a0e0ff"}
+tip Steer the falling whale through each new discovery.
+words Stomach | Head | Wind | Tail | Sky | Cloud | Excitement | Dizziness | More wind | Big | Flat | Ground
+cue 0.0 21-23 whale:surprise/newborn astonishment | Ah! What's happening? Er, excuse me, who am I? // Hello?
+cue 0.1 24-25 whale:curious | What am I doing here? What is the point of me?
+cue 0.18 26 whale:think/earnestly working it out | Steady now. Ooh, a yawning, tingly feeling in my, my... I'd better start naming things. Let's call it my stomach.
+cue 0.32 27 whale:excited | And this whistling roar past my head? I'll call that wind! There does seem to be an awful lot of it.
+cue 0.45 27 whale:joy/gleeful | And this! A tail! I can thrash it about wonderfully! Doesn't achieve much, but still!
+cue 0.58 27-28 whale:think | Now, have I formed a coherent picture of things? [cheerfully blunt] No.
+cue 0.66 29-31 whale:excited | Never mind! So much to discover! I'm dizzy with anticipation. // Or is that the wind?
+cue 0.8 32 whale:awe/mounting wonder | Ooh, and what's that enormous thing hurtling toward me? Broad and flat. Needs a broad, booming sort of name. Ow. Ownd. // Ground! Perfect!
+cue 0.95 33 whale:hope/innocent, hopeful | Do you suppose it'll want to be my friend?
+end
+talk
+! sfx thud
+! fx dark 1
+34 narr:grim/quiet | And after a sudden thud, the rest was silence.
+! wait 1
+! fx dark 0
+35 petunia:weary3/long-suffering resignation | Oh no. // Not again.
+35 narr:think/musing | Many believe that if we knew why the bowl of petunias thought that, we would understand a great deal more about the universe.
+end

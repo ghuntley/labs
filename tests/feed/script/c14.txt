@@ -1,0 +1,110 @@
+# 14 | The List | Slumberland
+@about Violet sends messages in the small hours. Titus can't bring himself to open them.
+
+## 3:15 a.m. | set=dream mood=memory music=tender src=43,44 pct=52.0 me=violet
+//= Violet's overnight message: her mother refused the feed; early ads with spinning heads; riding on her mother's shoulders joking that plastic clothes are dinosaurs; standing in mud as a child waiting for the scheduled sun.
+*violet whisper: It's after three in the morning. Still nothing from FeedTech.
+*violet think: My mother refused to get a feed. Her nickname for it was the skull barnacle. Back then, ads showed spinning glass heads calling your name.
+>play roam skin=memory n=3 goal="Walk through Violet's memory"
+@0.1 *violet warm: I used to ride on her shoulders past the shops while she'd whisper that everyone's clothes were made of oil.
+@0.45 *violet joke: And I'd tell some lady she was wearing lovely dinosaurs.
+@0.75 *violet sad: My favorite thing was standing barefoot in the mud after the scheduled rain, waiting for them to switch the sun back on. That was a whole afternoon.
+<
+
+## Late for School | set=car mood=day music=cold src=44 pct=82.4
+//= Titus puts off the message, can't shake the hospital smell, and sits in the lot while the trees turn red to mark him late.
+@cast titus a seated
+N weary: I could tell the message was long, so I saved most of it for the drive.
+N dread: I sat in the School lot until the trees blushed red, their way of marking me tardy. I kept my hand on the throttle and didn't move.
+= Tardy trees | The trees in the School lot turn red around any student who arrives late.
+
+## Things to do | set=dream mood=memory music=tender src=45 pct=80.9
+//= Violet's list: dancing, a volcano, silence, moss, the last fish, old paintings, mountains, an ordinary hometown, growing old, a dog named after a pamphleteer, grandchildren, and the fear of Titus waiting politely at her bedside.
+*violet hope: Final list of things I want to do. Dance badly in public. Peer into a volcano.
+>play swarm skin=wishes n=8 goal="Gather the pieces of her list"
+@0.1 *violet wonder: Sit somewhere with no engines. Find out if moss still exists. Swim with the last fish.
+@0.35 *violet warm: Get old. Have a boring job and complain about it. Own a cardigan and a dog named after some obscure philosopher.
+@0.6 *violet kind: Teach my grandkids to shuck corn, and tell them how our family crossed an ocean to be free.
+@0.85 *violet grief: And never remember you standing by my bed, counting the minutes until it's polite to leave.
+<
+
+## Hollow | set=school mood=day music=cold src=46,47 pct=78.6
+//= A hologram teacher after budget cuts; skimming the list; unanswered calls.
+@cast titus a seated
+@cast teacher b
+N cold: Budget cuts. Our teacher was a hologram now. If you looked at it sideways, its face caved in like an empty mask.
+>play sift skin=skim n=6 goal="Skim her list"
+% +|See a volcano
+% -|Hear nothing at all for one whole day
+% -|The way my grandmother shucked corn
+% +|Get older
+% -|What I'm most afraid of
+% +|A dog named Paine
+@0.2 N weary: I skimmed her list in pieces. I never answered.
+<
+~violet hope: Titus? Did you get my list?
+~violet sad: Titus?
+
+## In mal | set=pool mood=day music=tense src=48 pct=76.3
+//= Avoiding Violet's calls at Link's pool, Titus is the one who suggests scrambling.
+@cast link b
+@cast marty c
+link chill: How's Violet doing?
+titus cold: Fine, I guess. I've had my busy signal on.
+>play rite kind=beat skin=volley n=3 goal="Keep the ball in the air"
+@0.1 N bitter: We batted a ball around the pool for a while.
+<
+titus firm: Anybody feel like getting scrambled?
+marty surprise: You? Seriously?
+link sly: I know a site. Very exclusive.
+
+## Scrambled | set=mall mood=mal music=mal src=48 pct=76.3
+//= An abstract scramble: tumbling colors, an ice cream counter, rhyming nonsense, sharing Violet's private list in a fitting room, slow-motion fountain drops, news of a disaster, flying on autopilot.
+@cast link b
+@cast marty c
+>play swarm skin=mal n=10 goal="Drift"
+@0.1 N daze: Colors came at me in slabs. Then somehow we were holding a tub of ice cream.
+@0.35 link daze: Light. Bright. Kite. Ever notice a kite just hangs on nothing?
+@0.6 marty hurt: Unit, this list she wrote? It's wrecking me. Why aren't you talking to her?
+<
+N awkward: I'd shown them her list. In a fitting room. I don't know why.
+~violet urgent: Two villages on the Gulf are gone, covered in black sludge. Titus? Are you scrambled?
+~titus daze: Violet. Violet. I'm coming over.
+~violet angry: Don't you dare fly like this!
+
+## Five days | set=creville mood=low music=mal src=48 pct=76.3
+//= On her lawn Titus promises to finish the list in five days; her father has stopped teaching her; she asked him about the soul.
+@cast violet b
+^news news: The Global Alliance now demands the breakup of American corporations, at any cost.
+titus daze: Your list! We can knock it out in five days. Except the growing old part.
+violet sad: You came back. I was afraid you wouldn't.
+violet hurt: Dad stopped my lessons. He says there's no point now. So I asked him if people have souls.
+N daze: I knew that mattered. But the grass smelled incredible, and then I was asleep.
+
+## Denied | set=durn mood=dark music=dread src=49 pct=76.2 me=violet
+//= Played from inside Violet's recorded memory: her legs fail on the stairs, she can't breathe, and Nina cheerfully denies the petition because her erratic shopping makes her a poor investment.
+*violet cold: This came this morning. See for yourself.
+N dread: Suddenly I was her, coming down the stairs.
+@do sfx glitch
+@do pose violet down
+violet fear: My legs. I can't... Dad!
+>play rite kind=hold skin=breath n=2 goal="Breathe"
+<
+^nina perky: Hi, Violet! Nina here! Panic sweats? We've got a deodorant for that! But first, some news.
+^nina perky/relentlessly cheerful: FeedTech is sorry to decline your request. Our sponsors reviewed your shopping history and just couldn't get a read on you!
+violet plead: No. Please. I need help.
+^nina perky: Maybe if we shop together for six months, we can build a profile investors adore! What do you say?
+= A poor investment | FeedTech weighs repairs against future purchases. A customer nobody can predict isn't worth saving.
+violet grief: Go away. Please don't help me.
+
+## Dusk on the lawn | set=creville mood=dusk music=sad src=50 pct=76.2
+//= Waking with a headache while her father watches; "you didn't ask"; small talk about obscure bands; feeling nothing.
+@cast violet b ground
+@cast titus a ground
+@cast durn far
+titus awkward: I didn't know about the rejection.
+violet cold: You never asked.
+N sad: She talked about some gloomy band she used to love. Her father watched from the window.
+violet weary: Feeling better?
+titus cold: I can't feel anything.
+N grave: The next day, both her arms quit for an hour.

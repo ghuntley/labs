@@ -35,14 +35,18 @@ export const OFFICE_SKY = { type: 'overcast', zenith: '#7f9a9c', horizon: '#c8d4
 export const OFFICE_CITY = { sky: OFFICE_SKY, sun: { dir: [-0.5, 0.65, 0.57], color: '#eef4ec', intensity: 2.6 }, ambient: { sky: '#b0c8c8', ground: '#60665e', intensity: 1.1 }, fog: { color: '#a8bcb8' } };
 export const OFFICE_ENV = {
   interior: true, sky: OFFICE_SKY, reverb: 'room', far: 3000,
-  sun: { dir: [-0.42, 0.5, -0.76], color: '#e8f2ec', intensity: 1.8, soft: 3 },
-  ambient: { sky: '#bacac8', ground: '#42453f', intensity: 0.28, fill: 0.35 },
-  fog: { color: '#364341', density: 0.004 },
-  vol: { density: 0.01, aniso: 0.6, ambient: 0.1, sun: 0.8, lights: 0.3, noise: 0.4, dist: 20 },
-  key: 0.1, ev: [-1, 1],
-  grade: { from: 'lobby', strength: 0.6, contrast: 1.17, sat: 1.0, balance: [1.0, 1.01, 1.05], teal: 0.45, warm: 0.05, skin: 0.8, black: 0.02 },
-  fill: { key: 0.3, rim: 0.5, color: '#fff0e0', rimColor: '#dce8ee' },
-  bloom: 0.07, vignette: 0.42, autoLight: false, finish: { imperfect: 0.7, weather: 0.4, wear: 0.5 },
+  sun: { dir: [-0.42, 0.5, -0.76], color: '#dcecee', intensity: 1.6, soft: 2 },
+  ambient: { sky: '#a8c4c4', ground: '#34382f', intensity: 0.18, fill: 0.25 },
+  gi: 0.75, envI: 0.9,
+  fog: { color: '#1e2a28', density: 0.003, exact: true },
+  vol: { density: 0.006, aniso: 0.6, ambient: 0.04, sun: 0.6, lights: 0.2, noise: 0.4, dist: 20 },
+  key: 0.065, ev: [-1.5, 0.8], levels: 0.7,
+  grade: { from: 'lobby', strength: 0.7, contrast: 1.18, sat: 1.1, balance: [0.97, 1.02, 1.02], teal: 0.6, warm: 0.05, skin: 0.6, black: 0.008 },
+  // Faces take their key from the bay and a teal edge from the monitors.
+  shotLight: { from: [1.5, 2.4, -7], color: '#dcecea', rimColor: '#8fd8d4', fillColor: '#5a8a88', angle: 72, range: [55, 95], elevation: 26, key: 1.05, fill: 0.12, rim: 1, keep: 0.25, standIn: 7 },
+  skinLight: { color: 0.5 },
+  fill: { key: 0.12, rim: 0.45, color: '#e4f0ec', rimColor: '#c8e4e8' },
+  bloom: 0.07, vignette: 0.5, autoLight: false, finish: { imperfect: 0.7, weather: 0.4, wear: 0.5 },
   giBox: [-5, -0.5, -8, 7.6, 4, 12.4], probes: [{ pos: [0, 1.6, -1.5], box: [-4.6, 0, -7.4, 4.6, 3.4, 3.2] }],
 };
 export const OFFICE_WET = { wet: 1, grade: { from: 'office', strength: 0.4, contrast: 1.14, sat: 1.0, balance: [1.0, 1.0, 1.06], teal: 0.6, warm: 0.1, skin: 0.8, black: 0.02 }, fill: { key: 0.35, rim: 0.7, color: '#f4f2ec', rimColor: '#b8e4ec' }, reflectors: [{ y: 0.012, strength: 0.8, distort: 0.6 }] };

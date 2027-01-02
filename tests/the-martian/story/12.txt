@@ -1,0 +1,138 @@
+# 23 | Around the Storm | Sol 476–498 | Mars
+= Watney measures an invisible storm with three solar panels, outruns it south, and reaches the edge of Schiaparelli.
+
+## calc stormcalc | Percent power loss | set=cabin look=haze sol=476 pov=watney
+> Oxygen reclamation takes 20% of a clear day's power. The rest buys 90 km. Yesterday you generated 97%, today 92.5%.
+V loss | Loss per sol | 0..10/0.5=0 | % | Difference between the two days.
+V now | Current loss | 0..100/0.5=0 | % | Enter the fatal threshold: where nothing is left even for oxygen.
+O left | Power for driving | max(0,80-now) | %
+O km | Range | round(90*left/80) | km
+O days | Sols from 7.5% to that level | loss>0?round((now-7.5)/loss):0 | sols
+G 301 loss==4.5 | Work out the daily decline
+G 298 now==80 | Find where all power goes to oxygen
+S loss=4.5 now=80
+E 301 Sixteen sols sitting still and the dark would kill you. The storm is moving west. You need its shape.
+N 299 Faster than the weather | Stay ahead of it and travel perpendicular, toward the thinner side.
+
+## build logger | Power loggers | set=cabin look=haze sol=477 pov=watney
+> You need simultaneous readings from three places 40 km apart. Build two recorders to leave behind.
+B 300 Cameras from the spare suit | Recording device | Suit cameras burn a timestamp into every frame.
+B 300 Power meter in a sample box | What to film | Camera glued under the lid, staring at the readout.
+B 300 Small rechargeable battery | Night power | Harvested from the same suit.
+B 301 Bank of resistors | Heater | Surplus panel output becomes warmth.
+B 301 One panel each | Field test | An hour outside. Both log cleanly.
+D Read the panels as you drive past | Readings must be taken at the same moment in different places.
+D Leave the spare computer | You have no second spare, and it would freeze.
+
+## drive probe | Eighty kilometres south | set=trail look=haze sol=478 pov=watney km=80 len=700 route=out biome=crater tow=1
+> Drop a logger at the start and another at the midpoint.
+W 302 Logger one | Left behind at camp.
+W 302 Logger two, 40 km | Quick EVA. Your eyes can't judge whether it's brighter or darker.
+W 302 80 km south | The rover itself is the third station. You eat the belated Halfway meal.
+E 302 Tomorrow, back the way you came to collect them. Like a wrong motorway exit.
+N 302 Opposite of Idaho | You're considering a retirement home in Western Australia.
+
+## calc shape | Shape of the storm | set=cabin look=haze sol=479 pov=watney
+> Noon losses: north 12.3%, middle 9.5%, south 6.4%. The storm drifts west. Choose your escape.
+V head | Heading | pick e=East:1; n=North:2; w=West:3; s=South:4 | |
+V then | After clearing it | pick w=West:3; e=East:1; s=Keep going south:4 | |
+O grad | Gradient | round((12.3-6.4)/80*1000)/10 | % per 100 km
+G 303 head==4 | Head toward thinner dust
+G 303 then==1 | Then resume toward Schiaparelli
+S head=4 then=1
+E 303 South, let it pass to the north, then east. Exactly the way you hoped. After driving the same stretch a third time.
+
+## drive flee | Outrunning the dark | set=trail look=haze sol=484 pov=watney km=540 len=950 route=out biome=plain tow=1 clear=1
+> Due south until generation returns to 100%.
+W 303 15.6% loss | Better than yesterday's 17%. You're gaining.
+W 303 Pythagoras | 90 km driven, 37 km closer to the goal.
+W 304 Air Day under the haze | Eighty pages of Christie and a wrong guess at the murderer.
+W 305 100% | Clear sky over Terra Meridiani. 540 km off course.
+E 305 Arrival slips only four sols, to Sol 498. Forty-four left for the MAV.
+N 304 Everyone else knows | A hundred million people on Earth can see exactly how far south the storm reaches.
+
+## talk opp | Opportunity | set=cabin look=day sol=487 pov=watney
+> The detour has put you 300 km from another old rover.
+? 305-306 Four sols to reach Opportunity and maybe a radio. Eleven to the MAV.
++ Skip it. A working radio is under two weeks away. | watney | Besides, I've desecrated enough historic sites.
+- Detour for company. | watney | Tempting. It's the loneliness talking, not reason.
+L 306 watney | I just caught myself planning for after I reach the MAV. As if it's a given.
+N 307 Swapping rooms | At the MAV the life support moves into the sealed bedroom and you live in the emptied trailer, which doubles as a workshop.
+N 307 Three to a rover | Mission rules kept each rover able to rescue the other's crew.
+
+## drive ramp | Entrance Ramp | set=trail look=day sol=498 pov=watney km=45 len=800 route=out biome=ramp tow=1 crash=1
+> A 1.5 km drop over 45 km. Two degrees on paper.
+W 308 Schiaparelli rim | Barely visible, 62 km out.
+W 308 Entrance Crater | Turn south onto the ramp. Sink to a new low. Reach rock bottom. The jokes write themselves.
+W 309 Rough descent | Dunes, boulders, uneven ground. Careful on every crest.
+W 310 Hidden edge | Hard ground ends beneath a skin of dust.
+E 310 The left front wheel drops. The rover rolls, panels scatter, the tow clamp snaps and the trailer flips onto its balloon.
+N 309 Born of wind | Millennia of weather cut the gap and filled it with sand that settled unevenly, hard in places and powder in others.
+
+# 24 | Rolled | Sol 498–505 | Mars
+= Twenty metres downhill and on its side, with the MAV 220 km away.
+
+## scan crashsite | The crash from orbit | set=satcon look=day pov=mindy img=crash
+> Department heads crowd around the image. Reconstruct what happened.
+F 311 0.50,0.15 | Normal tracks | Coming in from the north.
+F 311 0.48,0.38 | Disturbed ground | Where it went wrong. A trench marks the slide.
+F 311 0.42,0.55 | Trailer, inverted | Flipped forward onto its roof.
+F 312 0.58,0.75 | Rover on its side | No starburst in the sand, so probably no breach.
+F 311 0.70,0.50 | Scattered rectangles | Solar panels.
+E 312 No footprints yet. The next pass is in nine minutes.
+
+## field assess | Damage report | set=trail look=day sol=498 pov=watney biome=crash start=rover o2=300
+> You curled up and cowered through the roll. It worked. Now look outside.
+T 313 look rover | Inspect the rover | Hull sound. Three panels crushed beneath it. Tow hook sheared.
+T 314 go trailer | Find the trailer | Upside down on its balloon, which miraculously held. Some god smiled.
+T 314 find panels*4 | Gather the surviving panels | Twenty-six recovered and set out to charge.
+T 314 work camp | Spell ROLLED. FIXING NOW. | Terse. Houston will cope.
+N 312 Sideways typing | Reaching up to the console. Tanks sealed, bed spilled everywhere.
+N 313 Twenty sols | 483 hours of filters and plenty of oxygen. The nav computer reports an unacceptable tilt.
+N 315 Space paparazzi | Mindy has lost her shyness entirely.
+
+## calc lever | Archimedes' lever | set=trail look=day sol=499 pov=watney biome=crash at=rover
+> Anchor your longest cable to a buried drill bit, tie it to the high rail, and pull sideways at the middle.
+V len | Cable run | 10..80/5=10 | m | Your lucky cable reaches 60 m.
+V defl | Sideways pull | 0.5..5/0.5=5 | m |
+O ratio | Mechanical advantage | round(len/(4*defl)*10)/10 | ×
+O pull | Force on the rover | round(400*ratio) | N
+G 316 len<=60 | Within cable length
+G 316 pull>=8000 | At least 8,000 N to tip it
+G 316 defl>=0.5 && len>=40 | Stand well clear
+S len=60 defl=0.5
+E 316 Something had to give. The rover drops onto its wheels in a silent cloud of dust.
+X +righted
+N 315 Lucky cable | The same lead that killed Pathfinder. Every system checks out. Beers for all of JPL.
+
+## proc flip | Somersault | set=trail look=dusk sol=500 pov=watney biome=crash at=trailer mode=balance dur=22 diff=2 fx=tow
+> Four hours digging a trench for the nose. Tow steadily so the trailer pivots over and lands on its wheels.
+K Throttle | Cable tension | Rotation | The cable went slack and the trailer slid. Keep steady tension.
+X +flipped
+E 318 It lands upright. You sit stunned that the plan worked.
+N 317 Early dark | In the shadow of the western wall, daylight ends abruptly. Phobos helps a little. Deimos helps nobody.
+
+## field rehook | Back in action | set=trail look=day sol=501 pov=watney biome=crash start=rover o2=260
+> Nothing tea for breakfast: hot water plus nothing.
+T 318 look trailer | Check inside the trailer | 41°C. With no CO2 to process, the RTG's heat had nowhere useful to go.
+T 319 work trailer | Refill the RTG reservoir | Mop the spill with a jumpsuit. Both machines pass diagnostics.
+T 319 fix rover | Reconnect the hoses | They released cleanly, as designed.
+T 319 haul trailer>rover*1 | Swap in the trailer's tow hook | Four sols lost. Rolling again.
+E 320 ALL BETTER NOW.
+
+## drive crawl | Five km/h | set=trail look=day sol=502 pov=watney km=45 len=420 route=out biome=ramp tow=1 crawl=1
+> Creep down the rest of the ramp so you can react if a wheel sinks.
+W 321 Like Dad driving | Eight cautious hours, reminiscent of holiday drives to Sandusky.
+W 322 Not one powder pit | Of course.
+W 322 Basin floor | Full sunlight again. Time for the meal marked for surviving something that should have killed you.
+E 322 148 km to go.
+N 320 Ominous | Bruce hints at surprises in the MAV plan he'd rather discuss in person.
+N 321 Control Room 2 | The Ares 3 team will handle the MAV. Mitch and Venkat will both be there.
+
+## drive arrive | The beacon | set=trail look=day sol=505 pov=watney km=50 len=800 route=out biome=basin tow=1 goal=mav
+> A blip of the Ares 3 homing signal. NASA has the MAV calling you home.
+W 323 Homing | Three redundant radios to Earth, and one faint whisper that a dune can block.
+W 323 GOT BEACON | Not enough rocks to add your enthusiasm.
+W 323 Over the last dune | Twenty-seven metres of gleaming cone.
+W 323 Twenty metres out | You stop and suit up.
+E 324 You stumble, fall, leap, pump both fists and embrace Landing Strut B. Then you climb inside and seal the hatch.

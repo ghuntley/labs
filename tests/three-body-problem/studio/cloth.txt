@@ -1,0 +1,7 @@
+d1 @people yebase,yang,lei,zhetai
+d2 @people wen,mozi,qin,wanggame
+d3 @people wang,shi,ding,wei
+d4 @people newton,pope,aristotle,knight
+d5 @people feng,hunter,qinsoldier,zhou ry=2.4
+d6 @people yebase,yang,mozi,wanggame close=1
+d7 @people wen,qin,lihua,newton clip=walk t=0.4 ry=1.0

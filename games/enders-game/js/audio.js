@@ -2,6 +2,7 @@
 import { audioSession } from '../../audio-session.js';
 import { TRACKS } from './tracks.js';
 import { Voices } from './voice.js';
+import { T as TUNE } from './tuning.js';
 
 const REV = '05e71930'; // set by tests/enders-game/stamp.mjs
 const url = n => new URL(`../assets/audio/${n}.mp3?v=${REV}`, import.meta.url).href;
@@ -95,7 +96,7 @@ export class Synth {
       case 'doctor': T(0, 150, 1500, 0.8, 0.1 * v, 'sawtooth', { lp: 2500, a: 0.1, wet: 0.5 }); T(0, 300, 2400, 0.8, 0.06 * v, 'sine', { a: 0.2 }); break;
       case 'field': T(0, 120, 30, 1.6, 0.7 * v, 'sine', { wet: 0.5 }); H(0, 1.6, 0.35 * v, 'bandpass', 4000, 200, { wet: 0.6 }); [74, 81, 86].forEach(m => T(0, hz(m), hz(m) * 0.97, 1.5, 0.05 * v, 'sine', { wet: 0.8 })); break;
       case 'hop': T(0, 1200 * r, 2400 * r, 0.08, 0.03 * v, 'sine', { wet: 0.4 }); break;
-      case 'planet': T(0, 80, 20, 4, 0.9 * v, 'sine', { wet: 0.6 }); H(0, 4.5, 0.7 * v, 'lowpass', 5000, 60, { wet: 0.7 }); [50, 57, 62, 69, 74].forEach(m => T(0.2, hz(m), hz(m), 4, 0.05 * v, 'sawtooth', { lp: 1500, a: 1, wet: 0.8 })); break;
+      case 'planet': { const c = TUNE.planetCrackS; H(0, c, 0.4 * v, 'lowpass', 200, 2500, { a: c * 0.8, wet: 0.4 }); T(0, 40, 110, c, 0.4 * v, 'sawtooth', { lp: 600, a: c * 0.7 }); T(c, 80, 20, 4, 0.9 * v, 'sine', { wet: 0.6 }); H(c, 4.5, 0.7 * v, 'lowpass', 5000, 60, { wet: 0.7 }); [50, 57, 62, 69, 74].forEach(m => T(c + 0.2, hz(m), hz(m), 4, 0.05 * v, 'sawtooth', { lp: 1500, a: 1, wet: 0.8 })); break; }
       case 'waveIn': T(0, 330, 330, 0.2, 0.07 * v, 'sawtooth', { lp: 1500 }); T(0.25, 330, 440, 0.3, 0.07 * v, 'sawtooth', { lp: 1500 }); break;
       case 'trap': T(0, 300, 1200, 0.2, 0.08 * v, 'square', { lp: 2500 }); T(0.1, 1200, 600, 0.2, 0.05 * v, 'square', { lp: 2500 }); break;
       // play

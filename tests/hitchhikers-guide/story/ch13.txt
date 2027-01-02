@@ -1,0 +1,106 @@
+# 13 | Phil | Ford meets his semi-cousin, and Arthur meets someone he knows.
+
+== walk | Another door
+set bay
+music ship
+play arthur c2
+cast ford c2c
+cast marvin c2b
+follow ford
+lead marvin c3
+talk
+0-1 marvin:gloom | And of course I've this dreadful pain in all the diodes down my left side.
+2 arthur:sarcastic/grimly | No. Really?
+3-4 marvin:gloom | I keep asking for replacements. Nobody ever listens.
+5 ford:joke/muttering, delighted | Well, well, well. Zaphod Beeblebrox.
+end
+explore Go on to the bridge
+go c3 | Reach the bridge door
+! move marvin c3b
+6-7 marvin:grim | You realise what's happened now, I suppose.
+8 arthur:weary | No. What?
+9-10 marvin:dread | We've reached another of those doors.
+11 ford:annoyed | Well? Do we go in?
+12 marvin:sarcastic | Do we go in? Yes. Probably the greatest demand on my intellect all day.
+! sfx slide
+13-14 door:joy/overcome with gratitude | Thank you for making a simple door very happy.
+15-16 marvin:gloom3/funereal | Funny how, just when you think life can't get any worse, it suddenly does.
+17-18 marvin:gloom | I expect you'll want to see the aliens. Shall I sit in a corner and rust, or fall apart where I stand?
+19 zaphod:breezy | Just show 'em in, Marvin.
+20-22 ford:joke/stifling laughter | {chuckle} Shh. Come on in.
+done
+end
+
+== reunion | The reunion
+set bridge
+music zaphod
+play arthur door
+cast ford door2
+cast zaphod lounge sit
+cast marvin corner sit
+talk
+23-24 narr:joke | A man lounged with his feet on the console, picking the teeth of his right-hand head while the left one grinned broadly.
+! move ford mid2
+! go arthur mid
+25 zaphod:breezy/exaggerated nonchalance | Ford. Hey. How you doing? Glad you could drop by.
+26-27 ford:breezy/equally cool drawl | Zaphod. You're looking sharp. Third arm works for you. Lovely ship you've nicked.
+28-29 arthur:shock | You know this man?
+30-31 ford:proud | Know him? Zaphod, meet my friend Arthur Dent. I saved him when his planet blew up.
+32 zaphod:breezy | Oh, sure. Hi, Arthur. Glad you made it.
+33 ford:proud/building to a flourish | And Arthur, this is my semi-cousin, Zaphod Beeb...
+> 34 arthur:cold/sharply | We've met.
+~ 35-36 ford:baffled/thrown completely | Er. What?
+37 arthur:firm | I said we've met.
+38-39 zaphod:flustered | Hey, er, have we?
+40-41 ford:annoyed | What do you mean, met? This is Zaphod Beeblebrox of Betelgeuse Five, not some bloke from Croydon!
+42 arthur:cold/icy, deliberate | Never mind that. Our paths have crossed before, Zaphod Beeblebrox. // Or do you prefer Phil?
+> 43 ford:shock3 | What?
+44 zaphod:bluff | You'll have to jog my memory. I'm terrible with species.
+end
+game quiz phil | Jog Zaphod's memory
+pages 45-51
+cfg {"soft":true}
+ask 44 zaphod:doubt | So where was this supposed to be?
++ At a party
+= 45-46 arthur:firm | At a party.
+= zaphod:breezy | Yeah, I doubt that.
+- At the council offices
+= 45 zaphod:disgust | Do I look like a guy who visits council offices?
+ask 47 ford:annoyed | Cool it, Arthur!
++ Six months ago, on Earth
+= 48-49 arthur:resolve | Six months ago. On Earth. In England.
+- Fine, forget it
+= 48 think:resolve | No. I know it was him.
+ask 49 zaphod:smug | Earth? Never heard of it, kid.
++ London. Islington.
+= 50 arthur:firm | London. // Islington.
+= ~ 51 zaphod:sheepish/guilty start | Oh. // That party.
+- Guildford
+= 50 ford:annoyed | That's my cover story!
+end
+talk
+52 ford:indignant | You've been on that miserable rock too?
+53 zaphod:breezy/evasive | No, course not. Well, maybe I swung by. On my way somewhere.
+54 ford:indignant3 | I was stranded there for fifteen years!
+55 zaphod:sheepish | Hey, I didn't know that!
+56-57 ford:annoyed | What were you even doing there?
+zaphod:breezy | Sightseeing.
+58 arthur:angry/trembling with indignation | He gatecrashed a party. A fancy dress party.
+> 59 ford:deadpan | Well, it would have to be, wouldn't it?
+60 arthur:sad | There was a girl. Oh, never mind. It's all gone up in smoke now.
+61 ford:annoyed | Will you stop moping about that planet? Who was she?
+62 arthur:tender/wistful, then indignant | She was wonderful. Beautiful, charming, fiercely intelligent. I'd finally got her to myself when your friend barges in.
+62 zaphod:smug/remembered chat-up line | Hey gorgeous, this fella putting you to sleep? Come chat with me. I'm from outer space.
+62 arthur:gloom | I never saw her again.
+63-64 ford:shock | Zaphod?
+arthur:firm | He only had one head and two arms then, and called himself Phil, but...
+! show trillian far
+65 trillian:wry/amused, pleasant | To be fair to him, he really was from outer space.
+! wait 1.5
+66-67 arthur:shock/stunned, barely audible | Tricia McMillan? // What are you doing here?
+68 trillian:breezy/dry and matter-of-fact | Same as you. Hitched a lift. With degrees in maths and astrophysics, it was that or the dole queue on Monday.
+! sfx chime
+69 eddie:cheery | Infinity minus one! Improbability sum complete!
+70-71 zaphod:nervous | Trillian, is this gonna happen every time we use that drive?
+~ 72 trillian:deadpan | Very probably, I'm afraid.
+end

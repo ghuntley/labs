@@ -1,0 +1,2 @@
+Baked irradiance volumes and reflection probes for the generated interiors of Blindsight.
+Computed from the game's own geometry by tests/blindsight/light/relight.py, using Intel Embree (Apache-2.0) and Intel Open Image Denoise (Apache-2.0).

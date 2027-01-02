@@ -1,0 +1,157 @@
+# 6 | The Devil's Baklava | Theseus cuts into Rorschach. When the drones keep dying, the crew must go in themselves.
+
+== eaves | Eavesdropping
+set theseus rorschach
+music dread
+play crypt
+cast ike ike dome1
+cast susan susan dome2
+opt {"dome":1}
+file 125-126 | Interstellar seeds | Szpindel's argument: a seed flung across light-years cannot know its opponents in advance, so it plays a mixed strategy. That makes first contact poker, where the underdog has a chance, and not chess.
+file 128-129 | Rorschach's hull | Sixty percent superconducting carbon nanotube. Largely hollow, with an atmosphere inside. Lethal radiation and particle streams. No entrances found.
+talk
+123 n:sly/quiet | They never sealed the dome. I waited below and listened.
+end
+explore Listen in
+go eaves | Wait beneath the dome
+124 ike:warm/reassuring | It used her name because that's the only one it had.
+124 michelle:fear/unconvinced | Do you think it's hostile?
+124 ike:think/thoughtful | Hostile, friendly. Those are Earth words. Maybe they don't apply out here.
+125 michelle:plead/despairing | Tell me we're not hopelessly outmatched.
+125 ike:brave/stubborn cheer | Outmatched, sure. Hopelessly, never.
+126 ike:joke/wry | Be glad it's poker. At chess we wouldn't stand a chance.
+127 ike:proud/grinning | We might be the first to learn what happens to humanity. That puts us in the semifinals.
+127 ike:dread/low and certain | When that thing really attacks, we'll know.
+! fx ghost
+! sfx skitter
+127 n:panic/breathless | Something with arms squirmed out of sight behind me. I fled.
+done
+end
+
+== grunts | Bates's litter
+set theseus rorschach
+music ship
+play spineA
+cast bates bates fab1
+cast g1 grunt fab2
+cast g2 grunt fab3
+file 129-130 | Grunts | Armored combat drones grown in Fab. They fight better without a human in the loop. Bates describes herself as a safety precaution.
+file 134-135 | Why vampires slept | Prey takes time to replenish. Vampires evolved to shut down for decades, which also let their victims forget them.
+explore Talk to Major Bates
+need bates | Find Bates at Fab
+129 siri:think/probing | It sounded like it knew what it was saying.
+129 bates:dry/dry | I suppose that's the point.
+130 bates:firm/matter-of-fact | The grunts run faster without me. I'm a safety precaution.
+130 siri:curious/curious | Why would something so different attack us?
+130 bates:cold/flat | Depends whether being different is reason enough.
+done
+end
+game read bates | Read Major Bates
+pages 130-134
+cfg {"who":["bates","bates"],"tells":3}
+words Jaw tightens at Sarasti's name | Inspects each grunt twice | Glances up the spine
+ask ? | "Sarasti doesn't guess." What lies underneath? | Doubt and resentment | Blind devotion | Indifference
+ask ? | What does she resent about you? | That Earth doesn't trust them to speak for themselves | That you outrank her | That you take up a seat
+end
+talk
+132 siri:think/reasonable | Nobody sees a system clearly from inside it. I'm outside.
+133 bates:dry/pointed | You're talking to me right now.
+? How do you answer?
+* "Then tell me what you'd do differently." ~ bates+10
+134 bates:dry/guarded | Strong leader. Could spend more time with the troops.
+* "I'm sworn to confidentiality." ~ bates-5
+133 bates:scorn/disbelieving | Thanks.
+end?
+! sfx chime
+133 sarasti:cold/over the intercom | Orbital insertion in fifteen minutes.
+end
+
+== bore | Breaking in
+set space orbit
+music tense
+play eye
+file 135-137 | Orbit and breach | An eccentric orbit keeps Rorschach in sight and brings Theseus close for a few hours each pass. Jack's lasers cut through 34 cm of layered hull. Interior: methane, ammonia, hydrogen, 281 K.
+talk
+135-136 n:tense/measured | Sarasti chose an orbit that brushed close and swung away again.
+136 sarasti:cold/quiet command | Now.
+end
+game hold bore | Burn through the hull
+pages 136-137
+cfg {"time":10,"zone":0.28,"drift":0.9,"label":"Cut","look":"laser"}
+tip Keep the laser steady through the interference.
+cue 0.3 136 ike:whisper/awed whisper | I'll be damned. It's working.
+end
+talk
+137 ike:weary/disappointed | Methane, ammonia. No oxygen.
+137 bates:tense/wary | Dark in there. But warm.
+end
+
+== baklava | First look inside
+set rorschach a
+music rorschach
+play entry
+opt {"probe":1}
+talk
+137 n:eerie/hushed | A misted tunnel. Walls curved like fossilized gut, built from countless leaves of carbon.
+138 ike:wonder/softly, with grim relish | Ladies and gentlemen. The Devil's Baklava.
+! fx ghost
+138 n:fear/shaken | I could have sworn something moved. Something familiar.
+! fx dark 1
+! sfx static
+end
+
+== farewell | Farewell to Helen
+set heaven abstract
+music memory
+play me
+file 141-146 | Helen's Heaven | An abstraction of shifting panes that smells of cinnamon. Heaven adjusts its residents' minds. Helen still nurses her grievances against Jim.
+talk
+141 n:weary/reluctant | I couldn't reach Dad before launch. So I called Helen.
+142 helen:joy/gushing | Siri! What a lovely surprise!
+142 siri:cold/flat | We ship out tomorrow.
+143 helen:sly/confiding, manipulative | I'm glad your father's not listening. There are things he did, when you were small.
+144 siri:cross/sharp | He didn't abandon me.
+144 helen:bitter/wounded | He abandoned us both.
+145 siri:weary/tired | You're a god in here. Didn't that help at all?
+145-146 n:bitter/cold conclusion | She'd only be happy in her own creation once the rest of creation was gone.
+end
+
+== orders | No vote
+set theseus rorschach
+music tense
+play s1
+cast ike ike s2
+cast bates bates s3
+cast susan susan deck1
+opt {"holo":"rorschach"}
+file 146-150 | Exposure limits | Drones die within minutes inside Rorschach. A shielded human takes a lethal dose in about fifty minutes but shows no symptoms for hours. The crypt pods can repair the damage afterward.
+talk
+146 bates:cross/frustrated | Another drone dead. The shielding was sound.
+147 ike:think/musing | Why put an atmosphere in there unless something lives in it?
+end
+game dive drone | Send in one more drone
+pages 147-149
+cfg {"mode":"drone","tasks":[["scan","p1","Map the junction"],["scan","p2","Sample the wall"]],"dose":3,"surge":9,"end":"die"}
+tip Move through the tunnels and hold to scan. Reach shelter when a surge builds.
+end
+talk
+! move susan s4
+149 susan:firm/resolute | We can go in ourselves.
+149 ike:scorn/incredulous | You'd take a lethal dose in fifty minutes.
+149-150 susan:firm/insistent | And the pods would fix us. It kills flesh slower than machines.
+150 ike:angry/losing his temper | Cutting your brain up doesn't give each piece a vote. Your alters...
+151 sascha:menace/icy fury | Never call us that. Ever.
+151 michelle:grief/hurt | Do you think I'm just Mom pretending?
+! show sarasti sarasti over
+151 sarasti:cold/final | Irrelevant. We don't vote here. Everyone goes.
+151 siri:tense/protesting | Not me. I'm a Synthesist.
+151 sarasti:menace/quiet contempt | On Earth you're a Synthesist. Here you're mass. Do as you're told.
+! hide sarasti
+152 bates:warm/gruff kindness | You're an observer. There'll be plenty to observe.
+152 n:dread/bleak | I knew why he was sending me. A decoy gives the enemy one more target.
+end
+game prep prep1 | Prepare for the descent
+pages 152
+cfg {"hours":3}
+tip Spend your remaining hours steadying the crew or fitting out gear.
+end

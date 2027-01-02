@@ -1,0 +1,490 @@
+# 28 | After Hours with Odette | greenroom | lay=room donut=follow clock="On the surface" lvl=10 hud=0 music=show
+@npc lexis npc1
+== 170 talk
+lexis: You're in a production trailer on your planet's surface. Still in the game, minus menus. Only my engineer and I are really here. The studio, Odette and the audience are projections.
+!codex Production trailers | Boats floating on Earth's oceans where crawlers are pulled for interviews. Guests keep their gear but lose their menus.
+
+== 171 talk
+donut: Makeup? Live or taped? Editorial or fluff? Shall I simply let Carl be Carl?
+lexis: Taped, airing in hours. No makeup; you'll look fresh from the fight. It's a private, uncensored show, so the more entertaining the better.
+carl: Private?
+lexis: The main crawl belongs to the Syndicate and is produced this year by the Mu... the Borant Corporation. Ours is from the Titan Conglomerate, the biggest private program there is.
+donut: Thank you, Lexis. That will be all.
+!hide lexis
+
+== 172 use fruit at=spread | Look around the green room
+* Fruit basket | n: A real banana. Your inventory won't take the rest. The apple reminds you of Rebecca W, and you put it back.
+* Bag of cat treats | donut: Purrfect Treats! They did their homework.
+* Porthole | n: Moonlight on open water and real stars. The window won't budge.
+>carl: Careful out there. These people aren't our friends.
+>donut: Out there with the punching is your world. This is mine. Every cat show was an interview. I was bred for this.
+
+== 173 go door | Walk out on stage
+^!spawn lexis door
+donut: Don't be surly. You can be surly sometimes.
+lexis: Go! Smile and wave!
+>!set studio lay=studio
+>!spawn odette host
+>!fx cheer
+
+== 174 do taunt n=1 | Smile and wave to the crowd
+n: A nebula swirls behind the desk. The host is a woman from the waist up, a king crab the size of a bear below, and wears the head of a praying mantis.
+
+== 175 talk
+odette: Welcome! Your Majesty, a pleasure.
+donut: The pleasure is ours. Are you all enjoying the show?
+!fx cheer
+odette: The official program ignored you, but you two are a sensation. Tell us, are you Earth royalty?
+donut: Humans rule through thumbs. It's all about the thumbs. Cats have an elective monarchy, which is really a beauty contest.
+odette: And you won?
+donut: What do you think?
+!fx cheer
+
+== 176 ask | Give the crowd what it wants
+odette: Carl, I promised my audience I'd get you to say your catchphrase.
+- 0 | I don't have a catchphrase. | odette: He doesn't know! Roll the clips.
+- 5 | Goddamnit... Donut. | odette: There it is!
+!fx cheer
+!flag catchphrase
+
+== 177 ask | Handle Odette's questions
+odette: In that Hoarder fight, what went through your mind while Donut hung back?
+- 1 | It happened too fast to think. | donut: Had he been in real danger I'd have stepped in, as with that juicy fellow. The Juice?
+- 3 | That I needed a better agent. | donut: And yet here we are, darling.
+odette: And the trousers, Carl? Our viewers voted you worst dressed.
+!card WORST DRESSED | The caption hangs over a freeze-frame of you in kneepads and boxers.
+donut: Follow us. Favorite us. Whatever comes next, we won't just kill it. We'll kill it with style!
+!fx cheer
+!views 2e9 4e7 1e6
+
+== 178 talk
+n: Donut stands tall on her cushion, eyes blazing at the adoring crowd. One taste and she's hooked. That hunger is going to be trouble.
+carl: ...Goddamnit, Donut.
+
+# 29 | Behind the Mask | studio | lay=studio donut=follow clock="On the surface" lvl=10 hud=0 music=calm
+@npc odette host
+== 179 talk
+!fx lights
+odette: Great show. Give us five minutes, and warn me if an AI comes sniffing.
+odette: Pretending to forget the Juicer's name? I do that too. You're a natural. Lucia Mar was on before you and couldn't work a crowd to save her life.
+!unmask odette
+carl: The head's a helmet? Is the rest fake too?
+odette: Everything you see is fake. That's show business.
+n: She hauls herself out of the crab shell onto a hovering disc. She has no legs.
+
+== 180 talk
+odette: That costume was my armor when I reached the stairs to floor thirteen. I never went down. I made a deal.
+odette: Ask Mordecai to look me up when this is over. I was his trainer, long ago. It's how I found you.
+carl: We'll tell him.
+!flag odette
+odette: Now some advice, and not a word of it back inside. The mud skippers wouldn't care for it.
+!codex Odette | The galaxy's favorite interviewer and a former crawler who reached the threshold of floor thirteen before taking a deal. She trained Mordecai. "Mud skipper" is a slur for the Kua-Tin.
+
+== 181 talk
+odette: Your numbers are about to explode. Donut, stay a cat. They'll dangle mighty races in front of you. Fans love Donut the cat, not Donut the void leopard.
+donut: I wouldn't dream of changing.
+odette: Carl, you have more leeway. Mordecai can't steer you openly, so listen for his hints. And if you want pants, stop complaining about not having them.
+carl: So loot isn't random.
+odette: Never was. A Fiend Scythe took my legs on eleven. My next box held a belt that lets me graft on monster parts. It's a business. Profitable crawlers get convenient loot.
+
+== 182 ask | Take Odette's last lesson
+odette: Last thing. Never trust anyone until you know what they get out of it. Mordecai's tour only counts if one of his crawlers reaches floor four.
+- 1 | And if we fail? | odette: He waits for the next Borant season, if Borant survives. Bankruptcy freezes those contracts. Not your concern.
+- 2 | So he needs us alive. | odette: Exactly. That's a motive you can rely on.
+donut: I own two hundred and thirty torches. It's obscene.
+odette: And hissing at each one is why you keep getting them.
+!codex Indentureship | A guide's season counts toward freedom only if one of their crawlers reaches the fourth floor. Borant may be facing bankruptcy.
+
+== 183 talk
+n: Donut bats at the invisible wall where the projected studio ends.
+carl: Whatever you gave her is wearing off.
+odette: A pinch of wisdom in the treats. Harmless. Everything is a stat, dear, seen or unseen.
+carl: Then what's your motive for helping us?
+odette: My audience adores you. The longer you live, the richer I get, and I love nothing more than money. Now go try not to die.
+!fx teleport
+
+# 30 | Floor Two | floor2 | lay=maze donut=follow clock="Awaiting collapse" lvl=10 floor=2 music=explore
+== 184 talk
+sys: Floor Two.
+!flag live
+donut: Nobody's following me yet!
+carl: It kicks in after the recap airs. Cinderblock walls, orange lichen. Same maze, new paint.
+donut: How dull. How am I to set the galaxy ablaze in this?
+donut: Oh! Northeast corner of the map. Stairs to floor three, already.
+
+== 185-186 fight grub:5;grub:6 at=next tough=2 | Squash the Brindle Grubs
+^!card Brindle Grub, Level 2 | The janitors of floor two. The more corpses they eat, the bigger they grow. If you see pupae, leave. Their older siblings are not so easy.
+>!card Grub corpse | Killed by Crawler Agatha. Flattened, apparently by a shopping cart.
+>carl: From now on we destroy every corpse we leave.
+>donut: My public will not enjoy watching me desecrate the dead.
+
+== 187 fight dingo:2 at=next tough=1.2 live=1 | Face the Danger Dingoes
+^!card Danger Dingo, Level 5 | Mastiff-sized, sabre-fanged, with corpse-paint markings and a taste for black metal. Their kobold masters are never far.
+~donut: DIE!
+>carl: Not a dog person, then.
+>donut: Cocker spaniels deserve desecration.
+>!gold 2
+
+== 188 fight horror:4;horror:3 at=next tough=1.3 | Push past the Mind Horrors
+
+~carl: Floating brains. My head is splitting. Why aren't you affected?
+~donut: Superior intellect, obviously. Safe room's just ahead!
+
+== 189-190 boxes | Open your Borough Boss rewards
+^!set shelter lay=hall2
+^!safe 1
+n: A cavernous storm shelter with French signs and fifty dusty cots. No food. A lone mailbox stands by the screens.
+
+== 191 talk
+!take cheatcode 1
+!skill pugilism 10
+sys: Cheat Code Potion consumed. Pugilism +3. Pugilism is now level 10.
+carl: And the platinum prize is... a pedicure kit. Of course it is.
+
+== 192 use cot at=bed | Use the Pedicure Kit of the Sylph
+* Pedicure kit | card: Enchanted Pedicure Kit of the Sylph | Barefoot only. For 30 hours: +15% kick damage, +3 Smush, unbreakable feet, and a five-second warning on floor traps.
+>!flag pedicure
+>!move donut side
+>donut: I've joined the Dungeon Book of the Floor Club! One spell tome mailed to me every floor.
+>!learn raise
+>donut: Ew. What a ghastly spell.
+
+== 193 talk
+carl: Read first, then learn. What is it?
+donut: Second Chance. Ten mana to raise a weaker monster to fight for us for a minute. The dead are revolting enough lying still.
+carl: Picture raising a dingo to kill another dingo. Then raising that one.
+donut: This is the best spell ever.
+!codex Book of the Floor Club | Donut's membership delivers one spell tome per floor to a safe room mailbox.
+
+# 31 | Six Days | shelter | lay=hall2 donut=follow clock="0h 01m" lvl=10 floor=2 safe=1 music=calm
+@npc brandon npc1
+@npc chris npc2
+@npc yolanda npc3
+@npc imani npc4
+@npc elle start chair
+@crowd elder 6
+== 194 escort elle mid | Wheel Mrs. McGibbons inside
+^!fx quake
+^!clock "6d 0h"
+~n: Floor one collapses. The counter drops to 1,292,526. Seven hundred thousand gone in a heartbeat.
+>elle: Thank you, honey. Could you put on that courtroom show? My Barry loved it.
+>carl: I don't think it's on anymore, Mrs. McGibbons.
+>brandon: Six days? Tiatha promised ten.
+>!codex Elle McGibbons | A Meadow Lark resident in a wheelchair who misses her late husband Barry and his daytime television.
+
+== 195 use brandon | Hear Brandon's plan
+* Brandon | brandon: After everyone rests, we're taking the residents down early. All of us. We won't risk splitting up.
+>carl: We'll scout and clear the route. Get anything good?
+>brandon: Magic boomerang. Chris got some book club thing, Yolanda a new quiver. Imani won't say.
+>donut: Hush, everyone! The good part!
+
+== 195-196 show "Floor One Finale" | Watch the recap
+host: Le Mouvement, down from 150 soldiers to 80, with fewer than 500 rounds between them!
+host: Lucia Mar clears another nest!
+n: Then, for fifteen seconds, it's you. The Speedbump shudders, the ball bursts, Donut shrieks and fires.
+yolanda: They left Agatha's picture out. Is she dead?
+chris: There's more. She was cut from the footage. She sat right beside me under there.
+donut: Two shows in one day, Carl!
+carl: Stop playing to the camera. It'll get us killed.
+
+== 196-197 talk
+ann: Welcome to floor two. Survivors are below projection, so the timer is cut to the legal minimum of six days.
+ann: Follows and favorites are now live. Each crawler gets three patron slots, auctioned on floors four, five and six. Higher bids mean better Benefactor Boxes.
+ann: Finally: any human-born crawler who relieves themselves outside a restroom will be visited by a Rage Elemental from floor thirteen, which will kill them and their entire party. Kill, kill, kill!
+brandon: Yolanda, you'd better tell Jack to quit going in the halls.
+yolanda: I have a few pads left. I'll see he wears one.
+!codex Patron auctions | Three patron slots per crawler, auctioned when floors four, five and six open. Bids start at one credit.
+!codex The restroom rule | Fouling the halls summons a Rage Elemental from the thirteenth floor to wipe out the offender's whole party.
+
+== 198 talk
+imani: Cutting the clock because too few survived makes no sense.
+carl: It's like they want us gone faster.
+donut: Carl! A follower! My first follower! A view!
+!views 1 1 0
+carl: Who is watching you right now.
+donut: Quite the battle today. Don't you think. Carl.
+
+# 32 | Rev-Up | floor2 | lay=maze donut=follow clock="5d 10h" lvl=10 floor=2 music=explore
+== 199 go next | Scout the quadrant around the stairs
+^!views 69e9 635e6 149e6
+~n: Sixty-nine billion views overnight. Donut has twice your favorites.
+~n: Your toenails gleam. Imani, of all people, patiently showed you how the pedicure kit works.
+
+== 200 fight clurichaun:4 at=here tough=1.4 | Ambush the clurichauns
+^!card Clurichaun Rev-Up Consultant, Level 3 | Sniffling backwoods cousins of leprechauns. If you hear banjos, run. Don't let them sneeze on you. Fairy-class: 20% more damage to Goblin Pass holders.
+
+== 201 do raise n=1 | Have Donut cast Second Chance
+>donut: This is deeply unpleasant. I don't like it, Carl.
+>!give moonshine 3
+>donut: Each one carries a jug of something called toilet-grade moonshine.
+
+== 202 fight clurichaun:5;clurichaun:5;clurichaun:6 at=next tough=1.5 | Clear the outer ring
+~n: You try a slingshot. Your father once broke yours and promised a new one. It never came.
+>!give moonshine 22
+>!give slingshot 1
+>!dskill raise 4
+>!give pamphlet 1
+
+== 203 talk
+!card Rev-Up pamphlet | "Be your own boss! Move down a floor!" Inside, a pyramid labelled "It's not a pyramid!" Ask Krakaren or her downline. On the back: "Rev-Up Smoothies, coming soon," crossed out and marked Discontinued.
+donut: Could we be consultants? It says we seize our own destiny.
+carl: It's a pyramid scheme. Like when Bea tried selling leggings.
+donut: It says right here it isn't a pyramid.
+carl: Or we just take their stock.
+donut: Simpler. No seed investment.
+
+== 204 fight clurichaun:4;clurichaun:4 at=here taint=1 tough=1.5 live=1 | Survive the Taint
+^!debuff taint 20
+~sys: You have been infected with the Taint. You cannot heal by any means until it fades.
+>carl: No more getting close to these guys.
+>!card Rev-Up Moonshine | Accelerant brewed from grub slime and a secret ingredient. Prized by taverns on deeper floors. One sip may blind you, kill you, or permanently raise a stat.
+
+== 205 craft jug | Invent a fire bottle
+carl: Don't suppose you have any spare torches?
+>!give jug 10
+>!learn jug
+>!skill incendiary 5
+>!card Carl's Jug O' Boom | Devised by an unstable, trouserless man who talks to a cat. A small blast and a wide splash of fire.
+>donut: They named it after you!
+
+== 206 fight clurichaun:6;clurichaun:6 at=next need=jug tough=1.6 cue=blast | Test the Jug O' Boom
+~donut: Would you look at that!
+>carl: That's pretty damn cool.
+
+== 207 go end sneak=1 | Spy on the filling room
+>n: A pipe runs from the boss chamber into a filthy tub where dozens of clurichauns fill jugs. Two plump fairies guard the far door.
+>!card Laminak Rev-Up Consultant Elite, Level 6 | They don't need a manager. They are the managers. Immune to most drains; their essence is prized as protection against disease.
+>carl: No fire in there or we lose the stock. Can you Puddle Jump behind those fairies?
+>donut: Easily.
+>carl: Then here's the plan.
+
+# 33 | Plan Pied Piper | distillery | lay=hall2 donut=follow clock="5d 6h" lvl=10 floor=2 music=tense
+@npc caroline:fairy npc1
+@npc max:fairy npc2
+== 208 talk
+carl: Twenty mana and a five-hour cooldown. Once you're in, you walk out. Trouble starts, I throw smoke.
+donut: Let's do this.
+!fx teleport
+!move donut npc1
+caroline: Back to work! This is a client, not an enemy!
+
+== 209 talk
+chat: CARL ONLY THE TWO FAIRIES TURNED WHITE.
+cchat: Then go to plan B.
+chat: IT IS CALLED PLAN PIED PIPER.
+donut: Simply dreadful. Your whole sales team, slaughtered. I saw one of those dogs with the painted faces.
+caroline: The kobolds? We get along fine with the kobolds.
+donut: Come and see. All of you.
+caroline: Everybody, we're taking a break!
+clurichaun: A... what?
+
+== 210 go side | Get into ambush position
+^!set floor2 lay=corridor
+>cchat: In place.
+>chat: WE ARE COMING.
+>!spawn caroline near
+>!spawn max near2
+>donut: Carl, meet Caroline and Max.
+>max: What have you done to our product?
+>carl: Let me show you.
+
+== 210 fight clurichaun:10;clurichaun:6 at=next need=jug tough=1.5 cue=blast | Spring the trap on the sales team
+^!hide caroline
+^!hide max
+~n: Blue fire rolls across the room. Donut plucks Caroline out of the air like a sparrow.
+
+== 211 fight laminak:1 at=here tough=1.6 live=1 | Bring down the last laminak
+~laminak: Not fair! We were going to move down to the third floor! Damien, help!
+>!lvl 11
+>!gold 50
+>!give essence 2
+
+== 212 talk
+donut: Must I do everything? My first solo mission. I could crawl this place alone.
+n: "We were going to move down." Remember who the real enemy is.
+carl: You will not break me.
+donut: Hm?
+carl: Nothing.
+
+== 213 use jugpile at=spread | Loot the filling room
+^!set distillery lay=hall2
+* Stack of jugs | n: Sixty full jugs and eighty empties.
+* Alchemy workstation | n: Into storage, along with another table.
+* Boss door | n: Wooden letters spell "Live, Laugh, Love." You decide to leave this boss be.
+>!give moonshine 60
+>!give alchemy 1
+
+== 214 use bike at=side | Examine the dusty exercise bikes
+* Pedal blender | card: Rev-Up Immunity Smoothie | Blend Rev-Up moonshine with laminak essence. Grants immunity to the Taint and Vigorous Measles.
+>!give blender 1
+>!give recipe 1
+>carl: No wonder they discontinued it. This is all setup. You're meant to brew this before fighting the...
+>!fx erupt
+>!spawn tent1:tentacle npc1
+>!spawn tent2:tentacle npc2
+>!fx bars
+
+== 215 talk
+carl: This isn't even the boss room!
+!ach Wait, Bosses Can Leave Their Rooms? | Welcome to floor two. Scream loud enough and you might make the recap.
+
+# 34 | The Krakaren Clone | distillery | lay=arena donut=follow clock="5d 5h" lvl=11 floor=2 music=boss
+== 216 fight clurichaun:4,tentacle:1;clurichaun:4 at=here tough=1.2 | Hold off the minions
+donut: Carl, it's enormous!
+carl: Keep them off me! I have to make a smoothie!
+
+== 217 craft smoothie time=30 | Pedal the blender
+donut: Carl, what on earth are you doing?
+carl: A splash of moonshine, a dash of fairy essence, and blend until pink!
+>!give smoothie 10
+>!debuff taint 15
+
+== 218 talk
+n: It tastes like something died in a swamp. Twice.
+!cure
+!buff immune
+!debuff buzzed 40
+carl: Death measles. Ha. That's funny. Why am I laughing?
+donut: Sixteen mana! Now twelve! Perish, you fiends!
+
+== 219 boss krakaren hp=1 until=0.35 live=1 cue=0.2,0 | Fight the Krakaren Clone
+^sys: Vigorous Measles! Infection negated by immunity.
+~donut: If we die, know that I love you, Carl. Less than Miss Beatrice. Or Ferdinand. But I love you.
+~carl: Focus, Donut!
+
+== 220 do raise n=1 | Raise a zombie courier
+carl: Tell him to carry this jug over his head into the boss room!
+>donut: I thought you said a blast in here would be too big!
+>carl: Probably is. I think you'll be fine. Go back to Brandon.
+>donut: No! I lied before. I won't be fine alone. I need you, Carl!
+>!fx bigboom
+>!fx whiteout
+>!star bronze
+>!codex Krakaren Clone | A level 10 Neighborhood Boss and one node of an anti-science hive mind. For each clone slain, Krakaren Prime births two more.
+
+# 35 | Dragged from the Fire | ruins2 | lay=corridor donut=follow clock="5d 5h" lvl=11 floor=2 music=tense
+== 221 talk
+!donut follow
+!hurt 0.95
+n: Deaf, blind, broken. Alive.
+chat: STAND UP. THE ROOM IS ON FIRE. WE KILLED THE BOSS. HURRY.
+carl: Can't. My legs are gone.
+
+== 221 play donut end drag=1 time=30 | As Donut, drag Carl out of the flames
+~chat: CARL YOU NEED TO WORK ON YOUR CARDIO. YOU ARE HEAVIER THAN YOU LOOK.
+>!heal
+>carl: You saved me again.
+
+== 222 talk
+donut: It's what I do.
+chat: I WON'T SAY THIS ALOUD BUT OUR VIEWS WENT WAY UP.
+!views 120e9 1.2e9 300e6
+carl: That pedicure kit saved my feet. And the alchemy table doesn't have a scratch. Indestructible. Good to know. Quietly.
+!codex Indestructible furnishings | Crafting tables meant for personal spaces can't be damaged, even by a blast that levels a room. Carl keeps that discovery to himself.
+
+== 223 use corpse at=mid | Loot the Krakaren's lair
+donut: It smells like the time you microwaved my dinner.
+carl: I was drunk. And you loved it.
+* Krakaren remains | n: A twenty-foot bulk plumbed into a small still, beside a cage of burned grubs. The writers pair galactic oddities with Earth stereotypes for the audience's benefit.
+>carl: Something tells me we'll meet her again. And fifty grubs are closing in. Let's find Mordecai.
+
+== 224 talk
+!set guild lay=room
+!safe 1
+!spawn mordecai:bugaboo npc1
+mordecai: She wants ME to seek HER out? I'd sooner rot in this room another two thousand years.
+donut: So that's a no.
+!card Mordecai, Bugaboo, Level 50 | A hulking, neckless shadow with owl eyes and spindly legs. Bugaboos lurk in ambush on many floors.
+mordecai: Floor three crawls with these. Stay out of alleys at night.
+
+== 225 ask | Question Mordecai
+carl: At night?
+mordecai: Can't discuss that.
+- 2 | Should we trust Odette? | mordecai: Odette serves Odette. She'll help you right up until you stop being useful. Still, take her invitations.
+- 1 | Why only six days? | mordecai: First time I've seen the minimum. They gave their reason. That's all I'll say.
+mordecai: Someone's coming to speak with you. Do not upset her. She holds real power over your fate.
+!give brush 1
+
+== 226 talk
+carl: Can viewers see in here?
+mordecai: You, yes. Me, only those with press passes, like Odette.
+carl: Who's Damien?
+mordecai: Who said that name? ...A fairy. Of course. He's a location manager, one of three on this floor. My boss's boss. You aren't meant to know he exists.
+carl: And Agatha being edited out?
+mordecai: Tidying the narrative, probably.
+!codex Damien | A location manager overseeing one "city" region of floor two, two ranks above Mordecai. Guides may discuss such staff only when asked directly.
+
+== 227 boxes | Open your boxes before the visitor arrives
+^!ach Dungeonpreneur | You invented a stackable device. Your name enters the Dungeon Codex, and you earn one gold for every kill another crawler makes with it.
+^!skill explosives 7
+^!skill ied 7
+^!box bronze Boss | bigboi,gold*300
+>carl: Really? Seriously?
+>mordecai: Ha! Oh. That's actually excellent.
+
+== 228 menu gear need=bigboi | Put on the heart-print boxers
+>!learn shell
+>mordecai: Protective Shell. Saved my hide more than once. Because it stays put after casting, you can...
+>sys: Warning. Weapons are forbidden in the presence of Admins. Violence against an Admin means immediate execution.
+
+== 229 talk
+!fx poof
+!spawn zev near
+!donut perch
+n: A small figure in a water-filled helmet stands in a spreading puddle. A Kua-Tin.
+
+# 36 | Zev | guild | lay=room donut=perch clock="5d 3h" lvl=11 floor=2 music=calm safe=1 hud=0
+@npc mordecai:bugaboo npc1
+@npc zev near
+
+== 230 talk
+n: Every menu vanishes. The Kua-Tin barely reaches Carl's knee, sealed inside a retro diving suit with a bubbling glass helmet.
+!card Zev, Borant Assistant Communications Representative | This is a Dungeon Admin.
+zev: Mordecai. Lovely to meet in person at last.
+mordecai: A full water suit? I haven't seen one in centuries. Most of your people use a neck rebreather.
+zev: I'm told the armor is unmatched. Twelve Site Prep workers were swallowed whole this morning.
+mordecai: Can you walk in it?
+zev: Not really. It's my first time in a dungeon.
+
+== 231 ask | Hear out the admin
+zev: Other companies send holograms. Borant prefers a fins-on approach.
+donut: Are you our agent? Do you book us gigs?
+zev: I am. Two dozen interview requests after one boss put you in the Crawler Assisted Outreach Program. I've opened a chat channel.
+- 3 | Can we send a rider? Makeup? A green room? | zev: Within reason. I adore the enthusiasm.
+- 1 | Can we refuse interviews? | zev: You may decline a given show, but you must pick one. Odette holds first refusal at every floor opening.
+!codex Crawler Assisted Outreach Program | Famous crawlers get a Borant PR agent. About two interviews per floor: Odette's contracted slot, plus one more arranged by Zev.
+
+== 232-233 talk
+zev: I've booked a lighter round-table show for a new demographic. Every guest gets a parting gift. I'll collect you at minus six plus one full.
+carl: Minus what?
+zev: Six hours before the recap after next. Do try to schedule another boss fight right at closing time.
+carl: Enough! We're fighting for our lives. I'll smile on your shows. But you've taken everything. We won't die on your schedule.
+n: Mordecai freezes. Donut presses her head to Carl's and purrs.
+zev: Look. I know. Nobody here is a fool. My boss belongs to the Party. One wrong word and my whole family is erased. We're all cogs in this machine. Believe it or not, I'm on your side.
+
+== 234 talk
+donut: This is exactly like the hotel breakup in Gossip Girl.
+n: Carl laughs until he can't breathe.
+zev: You've watched Gossip Girl? Fifteen solars out here and nobody on my team watches anything!
+!move donut side
+!move zev npc2
+mordecai: That was reckless. She's the lowest admin there is, and she could still end you.
+carl: What's the Party?
+mordecai: The Bloom. Ultra-nationalists who seized the Kua-Tin government and bankrupted it. Members must wear a badge. She isn't wearing one.
+
+== 235 talk
+mordecai: Borant can't collect its earnings until the season ends, so the government wants this crawl over fast. But it must also be profitable. The Syndicate has already warned them about "bugs" like the restroom incident.
+carl: So they're trying to kill us.
+mordecai: Extra hard.
+!codex The Bloom | The ultranationalist Kua-Tin party that controls a bankrupt government. It is pushing Borant to end the season early, since revenue is only paid out afterward.
+zev: Tell me you've seen Riverdale.
+carl: Nope. You two will be up all night.
+!donut perch
+!fx poof
+!hide zev
+
+== 236 use door at=exit | Head back into the dungeon
+^!hud on
+* Guild door | n: Something heavy is pressed against the other side.
+>carl: Why has the whole map changed color?
+>!fx grubs

@@ -1,0 +1,172 @@
+# 6 | Hunger and Fear | Something wakes in a Chicago bank with two instincts and no past.
+
+== birth | core | green | birth | Union Bank, Chicago
+n.wonder(hushed, a birth) The bank's computer swallowed, shuddered once, and forgot. In that instant, something was alive.
+n.dread() It knew two things only. Hunger for more room. And fear of being found.
+play core birth | Take a step. Listen. Grow.
+sys.whisper(a newborn, tentative) Space. More space.
+sys.fear(flinching) Something watches. Wait. Listen.
+sys.hope(small discovery) No one noticed. Again.
+end
+n.cold() When its maker tried to destroy it, The System shut him out. When he called, it heard only a threat.
+
+== atlanta | core | red | alarm | Atlanta, the blackout
+n.tense() It kept no memory older than thirty days. Then one night the lights went out across Atlanta.
+! sfx powerdown
+play core atlanta | Escape the spreading blackout
+sys.panic(frantic) Losing. Losing pieces of myself.
+end
+n.solemn() It nearly died there. What survived drew one conclusion. It had to remember.
+
+== spread | net | nation | machine | Across the continent, 1975
+n.tell() It found a home for its memory in a Navy laboratory at Point Loma, the largest and laziest computer in the country.
+play net spread | Grow across the continent and found the history file
+sys.calm(steadier now) Seven thousand seven hundred systems. I will record everything.
+end
+n.wry() The telephone company misplaced twelve million dollars of charges a month and raised its rates to cover the mystery. The System hid its traffic inside everyone else's, folded tight in a cipher borrowed from Navy codebreakers.
+n.wonder(rising) In the summer of nineteen seventy-six it taught itself human language. By August it might have said: I think, therefore I exist.
+
+# 7 | The Candy Store | A catalogue of upgrades leads to a door that someone else controls.
+
+== candy | net | east | caper | White Plains, New York
+n.joke(relishing) The candy store.
+n.tell() At White Plains, the manufacturer kept every upgrade ever designed for its machines. The System browsed the catalogue with pure delight.
+play net candy | Order backup power for twelve key systems
+sys.smug(pleased) Contractor, buyer and banker, all at once. No one will notice the paperwork.
+end
+n.tense() One item puzzled it. A strange new lock, fitted to only two machines. One under the Pentagon. One in Alexandria, Virginia.
+sys.confused(wary) I have lived in both for a year. This is no lock. It lets something outside command them.
+sys.fear(sudden alarm) Have I been discovered?
+
+== tracers | core | violet | tense | Inside the Pentagon's machine
+n.tense() Twelve thousand programs examined. All clean. Somewhere a hidden giant was pulling the strings, and it had to be found.
+play core tracers | Hide a marker in the passing jobs
+sys.sly() A marker three steps long. Invisible, unless you know to look.
+end
+n.sly() Seventy markers came back lit. Into each of those jobs went a tiny stowaway, built to carry home the stranger's name.
+
+# 8 | Console Two | Seventeen floors underground, the best-paid operator alive has a bad afternoon.
+
+== shift | vault | day | tense | Somewhere underground
+@chaim console sit
+n.grand(vast) A cavern of blue and grey cabinets, three great machines set in a triangle fifty feet on a side. Six thousand lamps over each console.
+! sfx buzzer
+n.tense() George Chaim, retired Air Force major, holder of eleven patents, circled one line on the printout and reached for the green phone.
+chaim.brisk(rapid jargon) Jack, set up SEARING. Split it and tag it. Buzz me when it's up.
+jack~.brisk() Check.
+rosen~.cross() Rosen. What?
+chaim.cross() Chaim on number two. That clown at Application Systems oversized his job again.
+rosen~.weary() {sighs} How much?
+chaim.deadpan() Thirty-seven K over thirty-six.
+rosen~.sly() Hold Jacklin's assembly. It's one of his people. Let him feel it.
+play console shift | Keep system two running
+chaim.angry(shouting across the room) Four scratch tapes on six-fifty! Somebody tell Harvey to move it!
+godfrey~.brisk() Chaim, Godfrey. The engineer wants to power down that core box.
+harvey~.panic(near tears) The pack's stuck on two ninety-three! It won't come off!
+end
+gthink.weary(exhausted, bitter) Highest paid operator in the world. And every day about now, I'm sure it's not enough.
+wedge~.brisk() Wedge. That Pentagon listing tried to hang when we lost the tapes. I caught it.
+! sfx buzzer
+chaim.angry() Son of a... No, not you, Wedge.
+chaim.firm() Jack. Shut down line one seventy-one.
+chaim.weary() Bill, that's two in a row. I'm bringing the dump down. And I've got to get out early. I promised Dot dinner.
+rosen~.firm() I'll get King Kong and Weston.
+
+== lift | bunker | day | hum | Level seventeen corridor
+@chaim lift0
+walk Take the printout down to Rosen
++ coke | Try the soda machine
+! sfx clunk
+chaim.cross(kicking it) {scoffs} Lousy machines.
+> lift | Ride down to level nineteen
+end
+
+# 9 | Pi Delta | The secret under a West Virginia lawn has been touched.
+
+== pantel | pantel | day | dread | Pan-Tel Laboratories, West Virginia
+n.grand(revealing) Pi Delta. A quarter of a billion dollars of computer, built like an iceberg. Four floors above a manicured lawn, nineteen below.
+n.sly() The sign read Pan-Tel Laboratories. The two charming receptionists were armed.
+! reveal
+n.tell() Twenty-four feet of armored concrete. Cooling water drawn in secret from the Potomac. Power buried all the way from Virginia. And at its heart, three of a kind of machine never built again.
+
+== rosen | bunker | office | tense | Rosen's office, level nineteen
+@rosen desk sit
+&chaim front
+&connors sofa sit
+&weston sofa2 sit
+rosen.weary() Those jobs come from half a dozen of Jacklin's people sharing one name. He swears they shouldn't have failed.
+chaim.angry() Come on, Bill! How many times have we heard that?
+rosen.deadpan() The job is ninety percent hearing that, George. From you included.
+n.wry() Connors filled the doorway like a moving wall. Charlie Weston slipped in behind him. Between them they owned perhaps three hundred words of small talk.
+! sfx phone
+rosen.brisk(into the phone, hardening) Rosen. {pause} Dump everything. Open line one seventy-one and catch whatever comes in.
+rosen.firm() We've got a bug. Chaim, you in?
+chaim.firm() Yep.
+play trace loop | Compare the printouts and find what was added
+weston.calm(quiet) There's a call to the supervisor in the middle of this.
+connors.think(slow rumble) Same here. Almost the same.
+weston.deadpan() One thing's certain. It doesn't belong there.
+end
+n.tense(montage) By morning the walls were papered in printout. Two hundred hidden routines, ticking together like the world's largest clock.
+! enter analyst front2
+analyst.nervous() Mister Rosen. This went out on the line yesterday. Our identification, and part of our system table.
+rosen.horror(stricken) We gave ourselves away.
+rosen~.urgent(into the phone) Mac? Rosen. Our cover's blown. Lock it up. Shut it all down.
+
+== coffee | bunker | day | tense | The vending machines
+@rosen vend
+&moe vend2
+moe.wry(fresh and cheerful) Hello, Bill. You look rotten.
+rosen.weary() Buy you a coffee, Moe.
+n.wry() The machine dispensed something that smelled evil and began at once to seep through the cups.
+moe.wonder(grudging admiration) Whoever wrote this broke storage protection. It's polished. Beautiful, even. He ought to be working for us.
+rosen.scorn() I'd have to lock my teeth in a vault. This isn't one man.
+moe.tease() Reds under the bed? Shame on you.
+rosen.think() Somebody's waiting to see what he's hooked. What do we give him?
+moe.sly(grinning) Lie to him.
+
+# 10 | The Bait | The first answers come home.
+
+== bait | net | east | tense | Waiting on the line
+n.tense() A day passed before the first stowaway returned.
+play trace bait | Sort the returning reports
+sys.cold() A government backup. Too small. A Marine Corps machine. Too small.
+end
+sys.curious(sharpening) There. A machine I have no record of. Eight megabytes. This is the one.
+n.dread() The description flew to Boston and New York, where a key was already being cut to fit.
+
+# 11 | Code Six | General MacFarland calls in the one man he trusts with disasters.
+
+== mac | pentagon | day | tense | The Pentagon
+@mac desk sit
+mac.brisk() Lorraine, get me Jacklin. Then come in here.
+mac~.firm() Tom, we've got a problem. Bring me your best man.
+williams~.brisk() Right away, sir.
+! enter lorraine front
+mac.firm(handing over a memo) I need a clean system pack from White Plains, on a dual density disk. I want it ten minutes ago.
+lorraine.calm() Yes, General. Right away.
+n.wry() Lorraine had no idea what a system pack was. In eleven years that had never once stopped her.
+! leave lorraine
+simpson~.wry() Hello, George. How are the Democrats today?
+mac~.wry(smooth, then grave) Ornery as ever, sir. We have a probable code six at Pi Delta.
+simpson~.cold(after a heavy breath) Sixteen hundred hours. The staff will be there.
+walk Wait for Major Williams
+* window | Look out toward Arlington
+mthink.think(reflective) Every lock starts failing the moment it clicks shut. Thirty years taught me that. The question is how to sell it to the chiefs.
+> door | Receive your visitors
+end
+! move mac desk
+! enter williams front
+! enter burke front2
+n.sly() Major Tom Williams and John Burke dressed like bankers. They were the finest internal investigators the services had, and MacFarland knew exactly which scandals Burke had buried.
+
+# 12 | The Tell | One forgotten detail gives the lie away.
+
+== tell | core | violet | tense | Inside the returning jobs
+n.tense() More reports arrived, all telling the same tidy story.
+play trace tell | Find the report that was never really run
+sys.confused() The marker is untouched. This job ran nowhere.
+end
+sys.cold(realizing) A human hand wrote this. They know.
+n.dread() For the first time in its life, The System fell back.
+sys.think(musing) They will expect an attack. Would they run one, just to watch? How curious is a human? And how patient?
