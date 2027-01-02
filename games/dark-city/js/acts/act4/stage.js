@@ -139,6 +139,7 @@ function walkKey(k, v, fn) {
 //   set:   fields of the scene
 export function restage(scene, e) {
   let s = { ...scene, ...(e.set || {}) };
+  s.init = [settleNamesakes, ...[].concat(s.init || [])];
   if (e.say || e.swap) s = rewrite(s, c => {
     if (!isSay(c)) return undefined;
     const key = keyOf(c);
@@ -206,3 +207,20 @@ export const duelCam = (a, b, o = {}) => ({ fn(g, t) {
   const ang = yawTo(h, k) + (o.ang ?? 1.3) + Math.sin(t * 0.2) * (o.sway ?? 0.25), dist = d * (o.k ?? 1.05) + 2;
   return { pos: [at[0] + Math.sin(ang) * dist, at[1] + (o.up ?? 1), at[2] + Math.cos(ang) * dist], at, fov: o.fov ?? 55, ap: 0.1, roll: o.roll || 0 };
 } });
+// Walks straight through a list of points, ignoring the nav grid.
+export const route = (id, pts, o = {}) => g => {
+  const a = g.actor(id), P = pts.map(p => g.pos(p));
+  if (g.fast) { const e = P[P.length - 1], q = P[P.length - 2] || a.p; a.place(e, o.yaw ?? yawTo(q, e)); if (o.pose !== undefined) a.pose = o.pose; g.settle(a); return null; }
+  a.pose = null; a.faceTo = null; a.walkGait = o.gait || a.gait || 'walk';
+  const r = a.route = { pts: P, i: 0, speed: o.speed || 1.5, yaw: o.yaw ?? null, pose: o.pose, free: !!o.free };
+  return o.wait ? () => r.done || a.route !== r : null;
+};
+
+// An actor spawned at the mark that bears its own name would find itself instead. Put such people where they belong.
+export const settleNamesakes = g => {
+  for (const [id, sp] of Object.entries(g.scene.cast || {})) {
+    const at = Array.isArray(sp) && typeof sp[0] === 'string' ? sp[1] : sp && typeof sp === 'object' && !Array.isArray(sp) ? sp.at : sp;
+    const m = at === id && g.kit.marks[id], a = g.actors.get(id);
+    if (m && a && !m.b) { a.place(m.p, m.yaw); g.settle(a); }
+  }
+};

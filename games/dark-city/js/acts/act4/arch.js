@@ -322,3 +322,70 @@ export function waterTank(m, x, y, z, s = 1) {
     m.cyl(['roof', 0x3a3a3a], 2.2, 1.4, 0, 6.8, 0, { r2: 0.1, seg: 20 });
   }, 0, 0, s);
 }
+
+// ---------------------------------------------------------------- interiors
+// A wall slab in the current frame, x from -L/2 to L/2, its face at z = 0 and thickness behind.
+// gaps: [[centre, width, height, sill = 0]]
+export function slab(m, mat, L, h, th = 0.2, gaps = [], o = {}) {
+  let a = -L / 2 - (o.ext || 0);
+  for (const [c, w, gh = 2.2, sill = 0] of [...gaps].sort((p, q) => p[0] - q[0])) {
+    m.span(mat, a, 0, -th, c - w / 2, h, 0, o); if (sill > 0) m.span(mat, c - w / 2, 0, -th, c + w / 2, sill, 0, o); m.span(mat, c - w / 2, sill + gh, -th, c + w / 2, h, 0, o); a = c + w / 2;
+  }
+  m.span(mat, a, 0, -th, L / 2 + (o.ext || 0), h, 0, o);
+}
+// Converts gaps given as offsets from the room centre (as k.room takes them) into each face's frame.
+export const faceGaps = (side, gaps = []) => (gaps || []).map(([c, ...r]) => [side === 's' || side === 'e' ? -c : c, ...r]);
+// The shell of a room whose inner faces lie on x0..x1, z0..z1. o: wall, floor, ceil, th, n/s/e/w gaps (false omits), each(L, side, gaps).
+export function shell(m, x0, z0, x1, z1, h, o = {}) {
+  const th = o.th || 0.2;
+  if (o.floor !== null) m.span(o.floor || 'floorboards', x0 - th, -0.2, z0 - th, x1 + th, 0, z1 + th, { bevel: 0 });
+  if (o.ceil !== null) m.span(o.ceil || ['plaster', 0x8a867a], x0 - th, h, z0 - th, x1 + th, h + 0.2, z1 + th, { bevel: 0 });
+  faces(m, x0, z0, x1, z1, (L, side) => {
+    if (o[side] === false) return;
+    const gaps = faceGaps(side, o[side]);
+    if (o.wall !== null) slab(m, o.walls?.[side] || o.wall || 'plaster', L, h, th, gaps, { ext: side === 'n' || side === 's' ? th : 0, bevel: 0 });
+    o.each?.(L, side, gaps);
+  }, 0);
+}
+// A panelled door leaf standing in the frame, hinged look only.
+export function doorLeaf(m, mat, w = 1, h = 2.15, o = {}) {
+  const t = 0.05;
+  if (o.glass) {
+    for (const s of [-1, 1]) m.b(mat, 0.12, h, t, s * (w / 2 - 0.06), 0, 0);
+    m.b(mat, w, 1.0, t, 0, 0, 0); m.b(mat, w, 0.14, t, 0, h - 0.14, 0);
+    m.noShadow(() => m.box(o.glass === true ? 'glassFrosted' : o.glass, w - 0.24, h - 1.14, 0.015, 0, 1.0 + (h - 1.14) / 2, 0, { bevel: 0 }));
+    panels(m, mat, -w / 2 + 0.08, w / 2 - 0.08, 0.15, 0.9, 1, t / 2);
+  } else {
+    m.b(mat, w, h, t, 0, 0, 0);
+    if (o.plain) { m.box(o.inset || 0x101010, 0.3, 0.2, 0.01, 0, 1.6, t / 2 + 0.005, { bevel: 0 }); for (let i = -1; i <= 1; i++) m.box('iron', 0.02, 0.2, 0.02, i * 0.09, 1.6, t / 2 + 0.015, { bevel: 0 }); }
+    else { panels(m, mat, -w / 2 + 0.06, w / 2 - 0.06, 0.15, 0.95, w / 2, t / 2); panels(m, mat, -w / 2 + 0.06, w / 2 - 0.06, 1.1, h - 0.12, w / 2, t / 2); }
+  }
+  m.ball('brass', 0.03, w / 2 - 0.08, 1.0, t / 2 + 0.05, { seg: 8 }); m.box('brass', 0.05, 0.16, 0.01, w / 2 - 0.08, 1.0, t / 2 + 0.005, { bevel: 0 });
+}
+// A closed door on a wall face.
+export function wallDoor(m, x, o = {}) {
+  const w = o.w || 1, h = o.h || 2.15, mat = o.mat || 'woodDark';
+  m.at(x, 0, 0, 0, () => { m.at(0, 0, 0.03, 0, () => doorLeaf(m, mat, w, h, o)); casing(m, o.frame || mat, w, h, { t: 0.1, d: 0.07, grand: o.grand }); if (o.transom) { m.noShadow(() => m.quad(o.transom, w, 0.4, 0, h + 0.35, 0.02)); m.b(o.frame || mat, w + 0.2, 0.08, 0.07, 0, h + 0.55, 0.035); for (const s of [-1, 1]) m.b(o.frame || mat, 0.1, 0.5, 0.07, s * (w / 2 + 0.05), h + 0.1, 0.035); } });
+}
+// A moulded picture frame on a wall; the picture itself goes at z = 0.03.
+export function frameOn(m, mat, x, y, w, h, t = 0.06) {
+  m.box(mat, w + t * 2, t, 0.05, x, y + h / 2 + t / 2, 0.025); m.box(mat, w + t * 2, t, 0.05, x, y - h / 2 - t / 2, 0.025);
+  for (const s of [-1, 1]) m.box(mat, t, h, 0.05, x + s * (w / 2 + t / 2), y, 0.025);
+}
+// Hanging schoolhouse globe.
+export function schoolLamp(m, x, y, z, drop = 0.5, o = {}) {
+  m.cyl('brass', 0.012, drop, x, y - drop, z, { seg: 6 }); m.cyl('brass', 0.07, 0.08, x, y - drop - 0.06, z, { seg: 10 }); m.cyl('brass', 0.08, 0.03, x, y - 0.03, z, { seg: 10 });
+  const r = o.r || 0.17;
+  m.noShadow(() => m.lathe(o.off ? 0x777770 : glow(o.col || 0xffe8c0, o.k || 2.2), [[0, -r * 1.9], [r * 0.6, -r * 1.8], [r, -r * 1.3], [r, -r * 0.8], [r * 0.5, -r * 0.3], [r * 0.4, 0]], x, y - drop - 0.05, z, { seg: 16 }));
+}
+// Bars across an opening.
+export function bars(m, x0, x1, y0, y1, z = 0, o = {}) {
+  const mat = o.mat || 'iron', gap = o.gap || 0.13, n = Math.max(1, Math.round((x1 - x0) / gap));
+  for (let i = 0; i <= n; i++) m.cyl(mat, o.r || 0.014, y1 - y0, x0 + (x1 - x0) * i / n, y0, z, { seg: 6 });
+  for (const y of o.rails || [y0 + 0.1, (y0 + y1) / 2, y1 - 0.05]) m.box(mat, x1 - x0 + 0.04, 0.05, 0.02, (x0 + x1) / 2, y, z, { bevel: 0 });
+}
+// Coffers in a ceiling.
+export function coffers(m, mat, x0, z0, x1, z1, y, nx, nz, w = 0.3, d = 0.3) {
+  for (let i = 1; i < nx; i++) m.box(mat, w, d, z1 - z0, x0 + (x1 - x0) * i / nx, y - d / 2, (z0 + z1) / 2);
+  for (let j = 1; j < nz; j++) m.box(mat, x1 - x0, d * 0.98, w, (x0 + x1) / 2, y - d / 2, z0 + (z1 - z0) * j / nz);
+}

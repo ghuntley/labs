@@ -45,3 +45,15 @@ export function floorWear(k, x0, z0, x1, z1, n = 6, kinds = ['stain', 'grime', '
 }
 // Props that never block the way.
 export const deco = (k, id, x, z, yaw = 0, o = {}) => k.prop(id, x, z, yaw, { solid: false, ...o });
+
+// Collision for a room whose inner faces lie on the given lines; gaps as for k.room.
+export function hull(k, x0, z0, x1, z1, h, o = {}) {
+  const t = 0.1, n = k.ops.length, g = {};
+  for (const s of ['n', 's', 'e', 'w']) if (o[s] !== undefined) g[s] = o[s];
+  k.room(x0 - t, z0 - t, x1 + t, z1 + t, { h, wall: 'concrete', floor: o.floor === null ? null : 'concrete', ceil: o.ceil === null ? null : 'concrete', ...g });
+  k.ops.length = n;
+}
+// A picture in a frame drawn by the modeller. (x, z) on the wall face.
+export const pic = (k, kind, x, y, z, yaw, w, h, o = {}) => k.picture(kind, x + Math.sin(yaw) * (o.out ?? 0.03), y, z + Math.cos(yaw) * (o.out ?? 0.03), w, h, yaw, o);
+// A thing drawn by a modeller.
+export const thingOf = (k, model) => (name, props, fn, o) => k.thing(name, props, t => model(t, fn, { seed: name.length * 17 + name.charCodeAt(name.length - 1), ...o }));
