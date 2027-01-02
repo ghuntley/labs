@@ -51,6 +51,7 @@ export class Cloth {
     });
     this.last = new THREE.Vector3(); this.vel = new THREE.Vector3(); this.lean = [0, 0, 0]; this.used = [...this.used];
     this.hasDrape = this.pieces.some(p => p.drape);
+    this.ease = -1; this.snap = true;
   }
   bindPos(b) { const e = _m.copy(this.fig.S.skel.boneInverses[b]).invert().elements; return [e[12], e[13], e[14]]; }
 
@@ -65,7 +66,7 @@ export class Cloth {
     return out.setFromRotationMatrix(_m.makeBasis(_x, _y, _z));
   }
 
-  reset() { this.fresh = true; }
+  reset() { this.fresh = true; this.snap = true; }
 
   skin(p, i, o, k = 0) {
     const { j, w } = p.d, P = p.rest; let x = 0, y = 0, z = 0; const px = P[i * 3], py = P[i * 3 + 1], pz = P[i * 3 + 2];
@@ -83,6 +84,8 @@ export class Cloth {
       p.g0.set(p.g);
       if (p.drape) {
         p.anchor ||= (i, o) => this.skin(p, i, o);
+        const c = p.drape.ctl, cp = f.fx.coatPart || 0;
+        c.force = Math.max(0, cp); c.hold = Math.max(0, -cp); c.floor = this.gy; c.base = this.last.y; c.dt = this.ease; c.speed = Math.hypot(this.vel.x, this.vel.z);
         p.drape.solve(this.skinM[f.K.bi.hips].elements, this.legs, p.anchor, p.g, this.lean, p.d.opens ? open : 0);
         this.settle(p);
       } else for (let i = 0; i < p.n; i++) this.skin(p, i, p.g, i * 3);
@@ -121,6 +124,9 @@ export class Cloth {
     let ax = (f.wind.x * gust - this.vel.x) * T.trailGain, az = (f.wind.z * gust - this.vel.z) * T.trailGain; const al = Math.hypot(ax, az);
     if (al > T.trailMax) { ax *= T.trailMax / al; az *= T.trailMax / al; }
     this.lean[0] = ax; this.lean[2] = az;
+    // parting eases in real time, so it keeps up with poses that are driven through slow motion
+    const slow = Math.min(1, Math.max(0.05, ctx.g?.scale ?? 1));
+    this.ease = this.snap || jump > T.teleportDist ? -1 : dt / slow; this.snap = false;
     this.targets();
     const sim = this.quality > 0 && near;
     if (!sim) { for (const p of this.pieces) p.x.set(p.g); this.fresh = true; this.write(); return; }
@@ -131,6 +137,15 @@ export class Cloth {
     }
     const sp = Math.hypot(mx, my, mz) / Math.max(dt, 1e-4), carry = 1 - T.clothInertia * Math.min(1, T.clothMaxSpeed / Math.max(sp, 1e-3));
     if (dt > 0) for (const p of this.pieces) { const k = p.drape ? Math.max(carry, T.skirtCarry) : carry * (p.d.carry ?? 1); for (let i = 0; i < p.n * 3; i += 3) { p.x[i] += mx * k; p.x[i + 1] += my * k; p.x[i + 2] += mz * k; p.o[i] += mx * k; p.o[i + 1] += my * k; p.o[i + 2] += mz * k; } }
+    if (!fresh) for (const p of this.pieces) {
+      // parted cloth goes along with its guide, all the way when time has nearly stopped
+      const pt = p.drape?.parter, on = pt ? Math.max(pt.on, pt.rec) : 0; if (on <= 0) continue;
+      const k = on * (T.coatPartCarry + (1 - T.coatPartCarry) * Math.max(pt.rec, 1 - Math.min(1, slow * 2))), ck = dt > 0 ? Math.max(carry, T.skirtCarry) : 0;
+      for (let i = 0; i < p.n * 3; i += 3) {
+        const dx = (p.g[i] - p.g0[i] - mx * ck) * k, dy = (p.g[i + 1] - p.g0[i + 1] - my * ck) * k, dz = (p.g[i + 2] - p.g0[i + 2] - mz * ck) * k;
+        p.x[i] += dx; p.x[i + 1] += dy; p.x[i + 2] += dz; p.o[i] += dx; p.o[i + 1] += dy; p.o[i + 2] += dz;
+      }
+    }
     this.acc = Math.min(this.acc + dt, T.clothStep * T.clothMaxSteps);
     let n = Math.floor(this.acc / T.clothStep + 1e-6), h = T.clothStep;
     if (n === 0 && dt > 0) { n = 1; h = this.acc; } // slow motion: take the short step directly
@@ -149,8 +164,9 @@ export class Cloth {
 
   step(p, h, u, live) {
     const { x, o, g, g0, free, n, d } = p, f = this.fig, sk = !!p.drape;
-    const tilt = sk ? 1 - Math.min(1, p.drape.upright / 0.8) : 0;
-    const chair = sk ? p.drape.chair || 0 : 0;
+    const pt = sk ? p.drape.parter : null, part = pt ? Math.max(pt.on, pt.rec) : 0;
+    const tilt = sk ? (1 - Math.min(1, p.drape.upright / 0.8)) * (1 - part) : 0;
+    const chair = sk ? Math.max(p.drape.chair || 0, part * (0.4 + 0.6 * (pt?.rec || 0))) : 0;
     const grav = -T.gravity * (d.grav ?? (sk ? 0.5 + 0.5 * tilt : 1)) * h * h, drag = Math.exp(-(d.drag ?? (sk ? T.skirtDrag : T.clothDrag)) * h), stiff = (d.stiff ?? (sk ? T.skirtStiff : 0.02)) * (1 - 0.7 * tilt) + chair * 0.2;
     const W = f.wind, ws = (d.wind ?? 1) * live, gust = 0.7 + 0.3 * Math.sin(this.t * 1.7) + 0.2 * Math.sin(this.t * 4.3);
     const open = f.fx.coatOpen || 0, windy = W.x !== 0 || W.z !== 0 || W.y !== 0;
@@ -175,7 +191,7 @@ export class Cloth {
         const i = L[l], j = L[l + 1], a = i * 3, b = j * 3, wi = free[i] === 0 ? 0 : 1, wj = free[j] === 0 ? 0 : 1; if (!wi && !wj) continue;
         const dx = x[b] - x[a], dy = x[b + 1] - x[a + 1], dz = x[b + 2] - x[a + 2], len = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1e-6;
         // across a draped skirt the rest length follows the guide, so spreading over the legs does not crumple it
-        const df = len - (L[l + 5] || chair > 0.5 ? Math.hypot(g[b] - g[a], g[b + 1] - g[a + 1], g[b + 2] - g[a + 2]) : L[l + 2]);
+        const df = len - (L[l + 5] || chair > 0.5 || part > 0.3 ? Math.hypot(g[b] - g[a], g[b + 1] - g[a + 1], g[b + 2] - g[a + 2]) : L[l + 2]);
         const c = (df / len) * L[l + 3] * (df < 0 ? L[l + 4] : 1) / (wi + wj);
         x[a] += dx * c * wi; x[a + 1] += dy * c * wi; x[a + 2] += dz * c * wi; x[b] -= dx * c * wj; x[b + 1] -= dy * c * wj; x[b + 2] -= dz * c * wj;
       }
@@ -186,7 +202,8 @@ export class Cloth {
   }
 
   limit(p) {
-    const { x, g, free, n } = p, maxD = p.maxD * this.fig.scale * (p.drape ? (2 - Math.min(1, p.drape.upright / 0.8)) * (1 - 0.75 * (p.drape.chair || 0)) : 1);
+    const { x, g, free, n } = p, pt = p.drape?.parter, part = pt ? Math.max(pt.on, pt.rec) : 0;
+    const maxD = p.maxD * this.fig.scale * (p.drape ? (1 + (1 - Math.min(1, p.drape.upright / 0.8)) * (1 - part)) * (1 - 0.75 * Math.max(p.drape.chair || 0, part * (0.4 + 0.6 * (pt?.rec || 0)))) : 1);
     for (let i = 0; i < n; i++) {
       const fr = free[i]; if (fr === 0) continue; const k = i * 3, r = p.rootI[i] * 3;
       let dx = x[k] - g[k], dy = x[k + 1] - g[k + 1], dz = x[k + 2] - g[k + 2], len = Math.sqrt(dx * dx + dy * dy + dz * dz); const md = maxD * fr + 0.01;
@@ -206,7 +223,7 @@ export class Cloth {
 
   collide(p) {
     const { x, g, n, free, d } = p, pad = (d.pad ?? 0.025) * this.fig.scale, sided = !!p.drape;
-    if (!(sided && p.drape.chair > 0.5)) for (const c of p.cols) {
+    if (!(sided && (p.drape.chair > 0.5 || p.drape.parter?.rec > 0.5))) for (const c of p.cols) {
       const ax = c.A.x, ay = c.A.y, az = c.A.z, bx = c.E.x - ax, by = c.E.y - ay, bz = c.E.z - az, bb = bx * bx + by * by + bz * bz || 1e-6, R = c.r + pad;
       for (let i = 0; i < n; i++) {
         if (free[i] === 0) continue; const k = i * 3;
