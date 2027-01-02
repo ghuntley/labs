@@ -89,7 +89,7 @@ export default {
   variants: {
     mourning: { look: 'overcast', ambience: 'wind' },
     attack: { look: 'day', ambience: 'town_chaos' },
-    occupied: { look: 'occupied', ambience: 'town_chaos', colliders: wreck.map(([x, z, r]) => block(x, z, r, 1.2, r * 1.6, { mat: 'wood', cam: false })) },
+    occupied: { look: 'occupied', ambience: 'town_chaos', emitters: [{ fx: 'smoke', pos: [-14, 10, -10], scale: 4 }, { fx: 'smoke', pos: [16, 12, 30], scale: 5 }, { fx: 'fire', pos: [-5.6, 0.6, -27], scale: 1.2 }, { fx: 'embers', pos: [-5.6, 1.5, -27], size: [2, 2, 2] }], colliders: wreck.map(([x, z, r]) => block(x, z, r, 1.2, r * 1.6, { mat: 'wood', cam: false })) },
     night: { look: 'night', ambience: 'night' },
   },
 };

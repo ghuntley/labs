@@ -5,17 +5,16 @@ import * as Pt from '../view/paint.js';
 import * as Nt from '../view/nature.js';
 import { building, shopInside, farTown } from '../view/town.js';
 import { cart } from '../view/models.js';
+import { showPoster } from '../view/models4.js';
 import { LOTS, STREET_TREES, WRECKS } from './rodeo.js';
 const PI = Math.PI;
 
-const charmingFace = (x, w, h, r) => Pt.portrait({ hair: '#e8c050', long: true, crown: true, cloth: '#a01c2c', bg: ['#6a2a6a', '#2a1030'] })(x, w, h, r);
+const TAGS = [['Charming rules!', '#f0f0e8'], ['Villains 4ever', '#e8c040'], ['No ogres', '#e85a4a'], ['C ♥ R', '#f08ab0'], ['Boo!', '#a0e070'], ['Hex was here', '#c0a0f0']];
+const graffiti = i => (x, w, h, r) => { const [t, c] = TAGS[i % TAGS.length]; x.save(); x.translate(w / 2, h / 2); x.rotate(-0.08 + (i % 3) * 0.07); Pt.fit(x, t, 0, 0, w * 0.9, h * 0.5, { color: c, font: Pt.BODY, weight: 900, stroke: '#1a1410', sw: h * 0.08 }); x.restore(); x.fillStyle = c; for (let k = 0; k < 8; k++) x.fillRect(w * (0.15 + r() * 0.7), h * 0.6, 3, h * (0.1 + r() * 0.25)); };
 const posterDraw = mood => (x, w, h, r) => {
   Pt.parchment('', '')(x, w, h, r);
-  if (mood === 'occupied') {
-    Pt.fit(x, 'TONIGHT!', w / 2, h * 0.1, w * 0.8, h * 0.1, { color: '#8a1a2a' });
-    x.save(); x.translate(w * 0.15, h * 0.18); x.beginPath(); x.rect(0, 0, w * 0.7, h * 0.5); x.clip(); charmingFace(x, w * 0.7, h * 0.5, r); x.restore();
-    Pt.lines(x, 'IT\'S A\nCHARMING LIFE', w / 2, h * 0.82, w * 0.86, h * 0.09, { color: '#3a1a40' });
-  } else if (mood === 'mourning') {
+  if (mood === 'occupied') showPoster(x, w, h, r);
+  else if (mood === 'mourning') {
     x.fillStyle = '#1e1c22'; x.fillRect(w * 0.05, h * 0.04, w * 0.9, h * 0.92);
     x.save(); x.translate(w * 0.2, h * 0.12); x.beginPath(); x.rect(0, 0, w * 0.6, h * 0.48); x.clip(); Pt.portrait({ frog: true, bg: ['#3a3a40'] })(x, w * 0.6, h * 0.48, r); x.restore();
     Pt.lines(x, 'IN MEMORY OF\nKING HAROLD', w / 2, h * 0.76, w * 0.8, h * 0.08, { color: '#e8e0d0' });
@@ -76,7 +75,7 @@ export const build = stage(async S => {
     const a = mk(one), b = mk(two); g.add(a, b); b.visible = false; g.userData.set = v => { a.visible = v < 0.5; b.visible = v >= 0.5; }; S.prop('bootery', g);
   }
   {
-    const g = S.make(q => { q.box('w#3a2414', 0, -0.06, -0.03, 1.12, 1.52, 0.04); q.card(S.painted(256, 360, posterDraw(mood)), 0, 0, 0, 1, 1.4); });
+    const g = S.make(q => { if (!occ) q.box('w#3a2414', 0, -0.06, -0.03, 1.12, 1.52, 0.04); q.card(S.painted(occ ? 384 : 256, occ ? 540 : 360, posterDraw(mood)), 0, 0, 0, 1, 1.4); });
     S.prop('poster', g);
   }
   {
@@ -108,7 +107,7 @@ export const build = stage(async S => {
     else if (occ) Nt.deadTree(G, x, 0.2, z, 6.5, { seed: i + 5 });
     else Nt.tree(S, G, x, 0.2, z, 6.5, { color: mourn ? '#7a4a3a' : i % 4 === 1 ? '#a04a3a' : '#b0603a', r: 2.1, n: 28 });
   });
-  for (const s of [-1, 1]) for (const z of [-40, -20 + (s > 0 ? 2.5 : 0), 0, 20, 40, 60]) { const x = s * (z === 20 ? 9 : 6.9); if (s < 0 && z === 40) continue; A.lamppost(G, S, x, 0, z, night || occ); if (night && z % 40 === 0) S.light([x, 3.6, z], '#ffb060', 30, 16); }
+  for (const s of [-1, 1]) for (const z of [s > 0 ? -43.5 : -44.5, -20 + (s > 0 ? 2.5 : 0), 0, 20, 40, 60]) { const x = s * (z === 20 ? 9 : 6.9); if (s < 0 && z === 40) continue; A.lamppost(G, S, x, 0, z, night || occ); if (night && z % 40 === 0) S.light([x, 3.6, z], '#ffb060', 30, 16); }
 
   // ---- town gate and welcome sign
   await S.glb('gate', 0, 0, -51, 0);
@@ -175,7 +174,18 @@ export const build = stage(async S => {
     for (const [x, z, r] of WRECKS) { G.rot(x, 0.5, z, 0.2, x, 1.3, () => cart(G, false)); A.crate(G, x + 0.3, 0, z + 1.3, 0.8, 0.6); G.rot(x - 0.2, 0.35, z - 1.4, PI / 2, 0.7, 0, () => A.barrel(G, 0, -0.5, 0)); for (let i = 0; i < 6; i++) G.box('w#6a4a2a', x + R.range(-1, 1), 0.02, z + R.range(-1.8, 1.8), 0.2, 0.05, 1.4, { ry: R() * 3, rx: 0.1 }); }
     for (const z of [-30, -8, 10, 34, 50]) { A.bunting(G, [-10, 9, z], [10, 9, z + 3], 2.2, ['#6a3a2a', '#8a6a3a', '#4a3a4a'], 14); }
     for (let i = 0; i < 40; i++) { const s = i % 2 ? 1 : -1; G.box(i % 3 ? 'f#c8b898' : 'w#5a4030', s * R.range(5, 9.5), 0.05, R.range(-48, 68), R.range(0.2, 0.5), 0.03, R.range(0.3, 1), { ry: R() * 3, b: 0 }); }
-    const uv = S.tile(128, 180, posterDraw('occupied'));
+    const uv = S.tile(192, 270, posterDraw('occupied'));
+    // a wall of posters beside the booth and inside the alley
+    for (const [z, y, a] of [[-37.3, 1.5, 0.06], [-34.8, 1.0, -0.05], [-37.4, 0.2, -0.04], [-33.0, 1.3, 0.04], [-31.9, 1.6, -0.05]]) G.at(9.9, y, z, -PI / 2, () => G.rot(0, 0, 0, 0, 0, a, () => G.card(S.atlasMat, 0, 0, 0, 0.8, 1.12, uv)));
+    for (const [x, y, a] of [[-13, 1.2, 0.05], [-14.2, 1.5, -0.06], [-15.5, 1.1, 0.03]]) G.at(x, y, -37.03, PI, () => G.rot(0, 0, 0, 0, 0, a, () => G.card(S.atlasMat, 0, 0, 0, 0.9, 1.26, uv)));
+    const tags = S.painted(1024, 512, (x, w, h, r) => { for (let i = 0; i < 6; i++) { x.save(); x.translate((i % 2) * w / 2, Math.floor(i / 2) * h / 3); graffiti(i)(x, w / 2, h / 3, r); x.restore(); } }, { alpha: true });
+    const tag = (i, w = 3) => { const u = (i % 2) / 2, v = 1 - (Math.floor((i % 6) / 2) + 1) / 3; G.card(tags, 0, 0, 0, w, w / 3, [u, v, u + 0.5, v + 1 / 3]); };
+    [[-16, 2.6, -42.97, 0], [-18, 1.2, -37.03, PI], [9.6, 1.6, -46.5, -PI / 2], [-9.6, 1.4, -46, PI / 2], [9.6, 1.8, -29, -PI / 2], [-9.6, 1.6, -20, PI / 2], [9.6, 1.5, -10, -PI / 2], [-9.6, 1.8, 0, PI / 2], [14.6, 1.8, 20, -PI / 2], [-14.6, 1.8, 20, PI / 2], [9.6, 1.6, 50, -PI / 2], [-9.6, 1.6, 51, PI / 2], [14, 3, -51.5, PI], [-15, 2.5, -51.5, PI]].forEach(([x, y, z, ry], i) => G.at(x, y, z, ry, () => tag(i)));
+    // coin slot on the puppet booth
+    S.bake('c-coinslot', 8.22, 0.45, -40.42, -PI / 2, 0.9);
+    S.light([7.6, 2.6, -40], '#ffc890', 8, 6);
+    // more wreckage along the pavements
+    for (let i = 0; i < 18; i++) { const s = i % 2 ? 1 : -1, z = -32 + i * 4.8 + R() * 2; if (z > 12 && z < 28) continue; const x = s * R.range(9.0, 9.5); if (i % 3 === 0) G.rot(x, 0.3, z, 1.4, R() * 3, 0, () => A.chair(G)); else if (i % 3 === 1) A.crate(G, x, 0, z, 0.7, R()); else G.ball('c#8a7a60', x, 0.3, z, 0.35, 0.35, 0.3, { lump: 0.15, seed: i }); }
     for (let i = 0; i < 12; i++) { const s = i % 2 ? 1 : -1, z = -45 + i * 8.3; if (z > 12 && z < 28) continue; if (s < 0 && z < -36 && z > -44) continue; G.at(s * 9.75, 0, z, -s * PI / 2, () => G.card(S.atlasMat, 0, 4.9 + 1.2, 0.05, 1.3, 1.8, uv)); }
     for (const s of [-1, 1]) G.at(s * 7, 0, 70.6, PI, () => A.hangBanner(S, G, 0, 3, 3.4, 10, Pt.banner({ bg: '#5a1a6a', text: 'C' })));
     for (const [x, z] of [[-7.8, -12], [7.8, 30], [-7.8, 52]]) { G.lathe('m#2a2a2e', x, 0, z, [[0.3, 0], [0.08, 0.2], [0.08, 0.9], [0.45, 1.2], [0.4, 1.25], [0, 1.1]], { seg: 10 }); G.cone('E#ff7020', x, 1.15, z, 0.3, 0.6, { seg: 7 }); S.glow([x, 1.6, z], 4, '#ff7020', 0.5); S.light([x, 2.2, z], '#ff8030', 20, 12, { flicker: 'fire' }); }

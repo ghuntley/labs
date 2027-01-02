@@ -86,3 +86,36 @@ def('rubble', 1.5, G => { for (let i = 0; i < 12; i++) A.rock(G, Math.sin(i * 2.
 def('paintpot', 0.6, (G, d) => { G.lathe('w#8a6844', 0, 0, 0, [[0.25, 0], [0.32, 0.55], [0.29, 0.55], [0.25, 0.1]], { seg: 12 }); G.disc('g' + (d.color || '#3a8a8a'), 0, 0.5, 0, 0.29, { seg: 12 }); G.rod('w#c8a070', [0.1, 0.4, 0], [0.25, 0.9, 0], 0.025); });
 def('slipper', 0.2, G => { G.ball('g#a8d8ff', 0, 0.06, 0, 0.07, 0.06, 0.16, { seg: 8 }); G.cyl('g#a8d8ff', 0, -0.02, -0.1, 0.02, 0.08, { seg: 5 }); });
 def('mushroom', 0.6, G => { G.cyl('k#e8dcc0', 0, 0, 0, 0.08, 0.4, { seg: 8 }); G.dome('e#50c0a0', 0, 0.36, 0, 0.3, 0.22, { seg: 12 }); });
+
+// ---- the occupied town
+// Poster for Charming's show: the prince triumphant over a flattened ogre.
+export const showPoster = (x, w, h, r) => {
+  Pt.parchment('', '', { bg: '#ecdcb8' })(x, w, h, r);
+  Pt.lines(x, 'Happily Ever After,\nOnce and for All', w / 2, h * 0.11, w * 0.9, h * 0.075, { color: '#b02030' });
+  x.save(); x.beginPath(); x.rect(w * 0.08, h * 0.21, w * 0.84, h * 0.56); x.clip();
+  Pt.grad(x, w, h, ['#f0b040', '#f8d878', '#e8a040']);
+  for (let i = 0; i < 12; i++) { const a = i / 12 * PI * 2; Pt.poly(x, [[w * 0.45, h * 0.4], [w * 0.45 + Math.cos(a) * w, h * 0.4 + Math.sin(a) * w], [w * 0.45 + Math.cos(a + 0.25) * w, h * 0.4 + Math.sin(a + 0.25) * w]], 'rgba(255,250,220,0.35)'); }
+  // flattened ogre
+  Pt.ell(x, w * 0.58, h * 0.71, w * 0.22, h * 0.055, '#f0e8d0'); Pt.ell(x, w * 0.56, h * 0.71, w * 0.13, h * 0.05, '#6a4a30');
+  Pt.circ(x, w * 0.78, h * 0.69, w * 0.1, '#8aa040'); for (const d of [-1, 1]) Pt.ell(x, w * 0.78 + d * w * 0.09, h * 0.63, w * 0.035, h * 0.012, '#8aa040', d * -0.6);
+  x.strokeStyle = '#2a2010'; x.lineWidth = w * 0.012; for (const d of [-1, 1]) { const ex = w * 0.78 + d * w * 0.035, ey = h * 0.68, k = w * 0.018; x.beginPath(); x.moveTo(ex - k, ey - k); x.lineTo(ex + k, ey + k); x.moveTo(ex + k, ey - k); x.lineTo(ex - k, ey + k); x.stroke(); }
+  Pt.ell(x, w * 0.8, h * 0.73, w * 0.018, h * 0.018, '#e06a7a');
+  // triumphant prince
+  x.lineCap = 'round'; x.strokeStyle = '#2a2a40'; x.lineWidth = w * 0.06; x.beginPath(); x.moveTo(w * 0.36, h * 0.52); x.lineTo(w * 0.3, h * 0.75); x.moveTo(w * 0.4, h * 0.52); x.lineTo(w * 0.52, h * 0.56); x.lineTo(w * 0.54, h * 0.65); x.stroke();
+  Pt.poly(x, [[w * 0.28, h * 0.37], [w * 0.46, h * 0.37], [w * 0.43, h * 0.55], [w * 0.32, h * 0.55]], '#2a50b0');
+  x.fillStyle = '#e8c040'; x.fillRect(w * 0.31, h * 0.5, w * 0.13, h * 0.015);
+  x.strokeStyle = '#2a50b0'; x.lineWidth = w * 0.045; x.beginPath(); x.moveTo(w * 0.44, h * 0.39); x.lineTo(w * 0.56, h * 0.33); x.moveTo(w * 0.3, h * 0.39); x.lineTo(w * 0.24, h * 0.47); x.stroke();
+  x.strokeStyle = '#e8ecf4'; x.lineWidth = w * 0.025; x.beginPath(); x.moveTo(w * 0.57, h * 0.32); x.lineTo(w * 0.72, h * 0.23); x.stroke();
+  x.strokeStyle = '#c89020'; x.beginPath(); x.moveTo(w * 0.54, h * 0.3); x.lineTo(w * 0.6, h * 0.345); x.stroke();
+  Pt.ell(x, w * 0.37, h * 0.32, w * 0.075, h * 0.06, '#f0c840'); Pt.ell(x, w * 0.375, h * 0.325, w * 0.05, h * 0.042, '#f0c0a0'); Pt.crownShape(x, w * 0.37, h * 0.265, w * 0.045, '#e8a020');
+  x.restore();
+  x.fillStyle = '#2a3a8a'; x.fillRect(w * 0.05, h * 0.79, w * 0.9, h * 0.09); Pt.fit(x, 'TONIGHT ONLY', w / 2, h * 0.838, w * 0.8, h * 0.065, { color: '#f8e8b0' });
+  x.save(); x.translate(w / 2, h * 0.93); x.rotate(-0.05); x.fillStyle = '#c02a20'; x.fillRect(-w * 0.46, -h * 0.03, w * 0.92, h * 0.06); Pt.fit(x, "Shrek's farewell performance", 0, 0, w * 0.86, h * 0.045, { color: '#fff0d0', font: Pt.BODY }); x.restore();
+};
+def('showposter', 1.4, (G, d, S) => G.card(S.painted(384, 540, showPoster, { double: true }), 0, 0, 0, 1, 1.4));
+def('coinslot', 0.5, (G, d, S) => { G.box('m#c8a040', 0, 0, 0, 0.5, 0.5, 0.06); G.box('f#111111', 0, 0.3, 0.035, 0.16, 0.03, 0.01, { b: 0 }); G.card(S.painted(256, 128, Pt.sign('5 coins\nper show', { bg: '#f0e0b0', fg: '#6a1a1a', wood: false, font: Pt.BODY })), 0, 0.04, 0.035, 0.4, 0.2); });
+def('strings', 1.4, G => { for (const [x, z, y] of [[0, 0, 1.0], [-0.25, 0.05, 0.55], [0.25, 0.05, 0.55], [-0.1, 0.1, 0.3], [0.1, 0.1, 0.3]]) G.cyl('f#e8e8e0', x, y, z, 0.004, 1.3 - y, { seg: 3, open: true }); });
+def('puppethand', 0.2, G => { G.rod('c#2a4a8a', [0, 0.05, -0.3], [0, 0.05, 0], 0.04); G.ball('k#f4f0e8', 0, 0.05, 0.05, 0.05, 0.035, 0.06, { seg: 8 }); G.rod('k#f4f0e8', [0, 0.05, 0.08], [0, 0.05, 0.2], 0.015, { seg: 5 }); });
+def('boot', 0.3, G => { G.cyl('c#2a1e18', 0, 0.06, 0, 0.06, 0.24, { r2: 0.08, seg: 10 }); G.ball('c#2a1e18', 0, 0.05, 0.06, 0.06, 0.05, 0.12, { seg: 8 }); G.box('m#d0a040', 0, 0.12, 0.07, 0.06, 0.04, 0.02); });
+def('firewheel', 1.2, G => { G.rot(0, 0, 0, 0, 0, PI / 2, () => { G.ring('w#3a2418', 0, 0, 0, 0.58, 0.06, { seg: 18 }); for (let i = 0; i < 5; i++) G.box('w#3a2418', 0, -0.03, 0, 1.15, 0.06, 0.05, { ry: i * PI / 5, b: 0 }); }); });
+def('loot', 1, G => { A.crate(G, 0, 0, 0, 0.9); G.ball('c#b09870', 0.8, 0.35, 0.1, 0.35, 0.4, 0.3, { lump: 0.1 }); A.vase(G, -0.1, 0.9, 0, 0.7, 'm#d0a040'); G.ball('g#c02040', 0.25, 1.0, 0.2, 0.1); });
