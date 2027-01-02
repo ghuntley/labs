@@ -1,0 +1,51 @@
+## intro
+narrator amused 0.5 | Their only hope was a retired wizard with a very shaky wand. | Wry storyteller.
+## meditate
+merlin dreamy 0.6 | I am a gentle bumblebee. Bzzz. | Serene meditative chant. | say=I am a gentle bumblebee. Buzz.
+artie urgent 0.6 | Mister Merlin, we need a spell to get us home. | Earnest and hurried.
+merlin weary 0.6 | No chance. My magic days are done. Fancy a cuddle? | Dismissive, then sweet.
+## ask1
+merlin annoyed 0.7 | Off you pop. I'm healing. | Grumpy and dismissive.
+## yes1
+artie crying 0.9 | It's just so awful! There's a wicked man doing wicked things! | Outrageously fake sobbing. | key
+merlin awkward 0.6 | Oh dear. There, there. | Deeply uncomfortable.
+## no1
+artie determined 0.6 | Come on, I believe in you! | Earnest pep talk.
+merlin annoyed 0.8 | I said no! | Snapping.
+## ask2
+merlin nervous 0.6 | Please stop leaking on my robe. | Squirming.
+## yes2
+artie crying 1 | Why won't you help them? Why? | Wailing melodramatically.
+shrek pleading 0.6 | Show some mercy, grandad. | Playing along.
+## no2
+artie smug 0.5 | I'll pay you in exposure. | Cheeky offer.
+merlin bored 0.5 | I have plenty of exposure. | Dry and deadpan.
+## cave
+merlin weary 0.6 | All right! My spellbook's somewhere in the cave. | Caving in.
+artie smug 0.7 | Too easy. | Instantly cheerful.
+shrek amused 0.7 | Quite the performance, kid. | Impressed chuckle.
+## warn
+merlin nervous 0.6 | I'm a tad out of practice. There may be side effects. | Casual warning.
+donkey panicked 0.8 | Side effects? | Alarmed squeak.
+merlin calm 0.6 | Nothing lasting. Horribly painful, perhaps. Probably. | Airily unhelpful.
+merlin embarrassed 0.5 | Whoops. | Sheepish.
+donkey nervous 0.7 | Is this wise? | Worried.
+shrek warm 0.6 | Artie trusts him. So do I. | Sincere.
+## spell
+merlin theatrical 0.9 | Wizzity wazzity, zip zap zoom! Send these friends home... um... soon! | Grand incantation, fumbling the rhyme. | key
+merlin surprised 0.9 | Good heavens, it worked! | Astonished delight.
+## fall
+donkey pained 0.6 | Man, that was one bumpy ride. | Groaning, dazed.
+shrek confused 0.8 | Donkey? | Bewildered.
+donkey confused 0.6 | What? Got something on my face? | Oblivious.
+donkey panicked 1 | I've been zapped into a fluffy little backup sidekick! | Horrified shriek. | key
+puss disgusted 0.8 | At least you are not a lumpy grey piñata! | Outraged disgust. | say=At least you are not a lumpy grey pinyata!
+donkey disgusted 0.7 | Ever heard of trousers? It's breezy down here! | Scandalised.
+## laugh
+donkey annoyed 0.7 | Oh, you think this is hilarious? | Indignant.
+artie amused 0.6 | Sorry, guys. | Stifling laughter.
+shrek warm 0.7 | Don't be. You brought us home. | Proud and grateful.
+## walk
+donkey pained 0.7 | How does anybody walk in these silly boots? | Whining, hobbling.
+puss annoyed 0.8 | Careful! Those were crafted in Madrid by the finest... | Fussy outrage, cut off.
+donkey amused 0.6 | You'll get the hang of that. | Smug and knowing.

@@ -1,0 +1,57 @@
+## intro
+narrator excited 0.5 | And just when all seemed lost, a light swung round from the rafters. | Storyteller building excitement.
+## stop
+artie shouting 1 | Everybody freeze! | Brave, ringing shout. | key
+charming annoyed 0.8 | Oh, what now? | Exasperated.
+shrek surprised 0.7 | Artie? | Hopeful disbelief.
+## plea
+artie determined 0.6 | Who here honestly wants to fight? | Earnest appeal.
+artie confused 0.6 | Okay, wow. So you all want to be bad guys forever? | Taken aback, then probing.
+hook weary 0.6 | It's all we villains know, lad. | Resigned.
+artie warm 0.6 | Haven't you ever dreamed of something else? | Gentle and sincere.
+## trees
+tree annoyed 0.7 | Easy for you. You're not an evil tree. | Resentful. | actor=steve; voice=tree2; name=Steve
+charming furious 0.9 | Fools! Stop listening to him! | Shrieking in outrage.
+tree weary 0.6 | What Steve means is, honest jobs are scarce when folks hate you. | Weary and reasonable. | actor=ed; name=Ed
+## speech
+artie warm 0.7 | A friend told me that people can call you a villain, or an ogre, or a nobody. | Sincere, growing in confidence. | key
+artie determined 0.8 | That doesn't make it true. What counts is who you choose to be. | Heartfelt and inspiring. | key
+artie determined 0.7 | The only one holding you back is you! | Pointing emphatically.
+rumple afraid 0.8 | Me? | Alarmed squeak.
+pirate angry 0.8 | Get him! | Rowdy battle cry.
+artie panicked 0.8 | No, no! Each of you! Individually! | Frantic correction.
+## dreams
+horseman dreamy 0.6 | I always longed to play the harp. | Wistful deadpan.
+evilqueen dreamy 0.7 | I'd adore running a little bakery. | Surprisingly wistful.
+hook proud 0.8 | I knit tiny jumpers for kittens! | Blurting out a secret. | key
+hook determined 0.7 | And they're adorable! | Defiantly sincere.
+## peace
+mabel amused 0.6 | Missed you, sis. | Gruff affection.
+## lunge
+charming furious 1 | This is my show! | Deranged shriek.
+## gloat
+charming triumphant 1 | A glorious new age dawns! Kneel before your king! | Ecstatic gloating.
+shrek amused 0.7 | Ahem. Your aim could use some practice. | Dry and smug. | key
+charming heartbroken 0.8 | This was meant to be my happy ending! | Whining despair.
+shrek determined 0.7 | Keep searching. I'm hanging on to mine. | Firm, warm resolve. | key
+charming afraid 0.8 | Mummy? | Tiny, doomed squeak.
+## crown
+shrek warm 0.7 | It's yours if you want it. Your call this time. | Gentle and proud.
+## yes
+artie determined 0.7 | I think I'm ready. | Quiet courage.
+## no
+artie awkward 0.5 | Does it come with homework? | Nervous joke.
+shrek amused 0.6 | Loads. | Chuckling.
+## chant
+crowd singing 0.9 | Artie! Artie! Artie! | Joyful chanting crowd.
+## swap
+merlin confused 0.6 | Pardon, I believe that's my seat. | Bemused latecomer.
+puss angry 0.8 | You! Fix this at once, wizard! | Demanding.
+merlin nervous 0.6 | Right, right. Slight pinch. | Hurried.
+donkey happy 1 | I'm back in my own hooves! | Overjoyed.
+puss happy 0.9 | And I am fabulous once more! | Delighted.
+merlin embarrassed 0.6 | Oh dear. Ah, close enough. | Sheepish mutter.
+## end
+shrek proud 0.7 | Told you. The lad will make a fine king. | Proud and fond.
+fiona tender 0.7 | So would you have, you know. | Soft and loving.
+shrek tender 0.8 | I've got a far more important job lined up. | Deeply tender. | key
