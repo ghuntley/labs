@@ -53,3 +53,12 @@ test('Smith is left to the animator while the light breaks out of him', async ()
   });
   assert.ok(n > 30);
 });
+
+test('the low shot of Neo\'s body keeps clear of kneeling Brown', async () => {
+  let near = Infinity;
+  await play('the-one', 'gone', g => {
+    const b = g.actor('brown');
+    if (b?.base === 'kneel' && g.cam.pos[1] < 0.8) near = Math.min(near, flat(g.cam.pos, b.pos));
+  });
+  assert.ok(near > 0.6 && near < Infinity, `camera ${near.toFixed(2)} m from Brown`);
+});

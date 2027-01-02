@@ -196,6 +196,8 @@ export const keyName = (g, a) => {
   const I = g.input, l = (I.device === 'touch' && !I.namer && (g.ui?.labels?.[a] || TOUCH[a])) || I.label?.(a) || a;
   return l === 'LMB' || l === 'Mouse0' ? 'Click' : l === 'left stick' ? 'the left stick' : l === 'ShiftLeft' ? 'Shift' : l;
 };
+// "Press E", or just "Click" for the mouse button.
+export const pressName = (g, a, verb = 'Press') => { const k = keyName(g, a); return k === 'Click' ? (verb[0] < 'a' ? 'Click' : 'click') : `${verb} ${k}`; };
 
 // One frame of mechanic HUD. Everything is claimed from the edge docks.
 export function hud(c, w, h, g) {

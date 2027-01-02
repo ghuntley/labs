@@ -204,3 +204,12 @@ test('the crane kick orbit holds Trinity from head to foot on every screen', asy
     assert.ok(seen > 30, 'orbit ran');
   }
 });
+
+test('direct touch leaves other acts\' set pieces alone', async () => {
+  const T = await phone();
+  // rescue keeps its own finger state, an object, under the same name.
+  T.g.activity({ control: 'none', state: { finger: { down: true, x: 10, y: 10 } }, update() {} });
+  assert.equal(T.down(100, 700), false);
+  T.s.finger = 'drag';
+  assert.equal(T.down(100, 700), true);
+});

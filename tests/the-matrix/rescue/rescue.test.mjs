@@ -279,3 +279,20 @@ test('a free mouse aims the door gun under the pointer', async () => {
   const p = H.project(r.g, s.aim, 1280, 720);
   assert.ok(Math.abs(p[0] - 640 * 1.3) < 20 && Math.abs(p[1] - 360 * 0.9) < 20, `reticle at ${p}`);
 });
+
+test('helicopter: the rotor ambience returns after the approach', async () => {
+  const r = await autoplay('helicopter', { quick: true, single: true });
+  assert.equal(r.beat, 'minigun');
+  assert.equal(r.game.ambId, 'helicopter');
+});
+
+test('scripted shots keep the camera out of Neo', async () => {
+  for (const [id, beat] of [['plan', 'breaking-in'], ['lobby', 'elevator']]) {
+    const ch = await loadChapter(id); let near = Infinity;
+    await autoplay(ch, { beat: ch.beats.findIndex(b => b.id === beat), single: true, quick: true, each(g) {
+      const p = g.player, c = g.cam;
+      if (p?.visible && g.cine && c.mode === 'shot' && !c.blend && c.pos[1] < p.pos[1] + p.height) near = Math.min(near, Math.hypot(c.pos[0] - p.pos[0], c.pos[2] - p.pos[2]));
+    } });
+    assert.ok(near > 0.3, `${id}/${beat}: camera ${near.toFixed(2)} m from Neo's centre`);
+  }
+});

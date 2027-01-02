@@ -144,7 +144,7 @@ export default {
       await reply(g, [['deny.1', ['deny.2']]], { keepCamera: true, kind: 'close' });
       stand(neo, [-1.0, 0, 1.0, 0.8]); neo.pose('hands_head'); neo.mode = 'fixed'; mor.hold(null);
       g.intensity(1); g.cam.handheld = 2; g.grade({ aberration: 0.6, vignette: 0.6 });
-      g.cam.orbit(neo, { from: 0, to: 3, radius: 2.2, height: 1.5, up: 1.5, dur: 8 });
+      g.cam.orbit(neo, { from: -0.3, to: -3, radius: 2.2, height: 1.5, up: 1.5, dur: 8 });   // away from Morpheus
       g.say('deny.3', { wait: false });
       await struggle(g, { title: 'Tear yourself out', during: 'deny.3', onPress: () => { shake(g, 0.15); g.grade({ glitch: 0.5 }); }, update: s => g.grade({ glitch: s.p * 0.6 }) });
       await heard(g);

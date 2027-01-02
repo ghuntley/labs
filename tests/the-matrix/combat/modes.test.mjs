@@ -130,3 +130,13 @@ test('simulation modules stay free of the view', () => {
     assert.doesNotMatch(s, /Math\.random|document\.|window\./, f);
   }
 });
+
+test('restarting a survival run redraws the arena boundary', async () => {
+  const g = new Game(makeEnv(), { headless: true, quiet: true });
+  await g.start(await loadChapter('survival')); await g.advance(3);
+  const edges = () => g.world.cols.filter(c => c.tag === 'arena-edge').length, n = edges();
+  assert.ok(n > 0 && g.props.has('arena-floor'));
+  g.retry(); await g.advance(3);
+  assert.equal(edges(), n);
+  assert.ok(g.props.has('arena-floor'));
+});

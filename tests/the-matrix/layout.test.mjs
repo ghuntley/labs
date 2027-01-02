@@ -34,3 +34,9 @@ test('built-in overlays keep text at the edges', () => {
 });
 
 test('projection centres the look point', () => { const [x, y, z] = project(fake(false), [0, 0, 5], 800, 600); assert.deepEqual([x, y, z], [400, 300, 5]); });
+
+test('the pause menu covers the HUD, so open choices cannot take its clicks', async () => {
+  const css = (await import('node:fs')).readFileSync(new URL('../../games/the-matrix/style.css', import.meta.url), 'utf8');
+  const z = sel => +(new RegExp(`^${sel} \\{[^}]*z-index: *(\\d+)`, 'm').exec(css)?.[1] ?? 0);
+  assert.ok(z('\\.modal') > z('#hud'), `modal ${z('\\.modal')} under HUD ${z('#hud')}`);
+});

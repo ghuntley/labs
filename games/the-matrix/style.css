@@ -187,7 +187,7 @@ h1 span { display: block; }
 #game .menu button.labs-open:is(:hover, :focus-visible) { border-color: var(--g); background: rgba(20, 70, 42, .8); }
 #game .menu button.labs-open:focus-visible { box-shadow: 0 0 0 2px #000, 0 0 0 4px var(--g); }
 #record { margin-top: 22px; font: 14px "MX Mono", monospace; color: var(--dim); }
-.modal { display: grid; place-items: center; background: radial-gradient(ellipse at center, rgba(0, 8, 4, .86), rgba(0, 0, 0, .96)); animation: fadein .2s; }
+.modal { z-index: 2; display: grid; place-items: center; background: radial-gradient(ellipse at center, rgba(0, 8, 4, .86), rgba(0, 0, 0, .96)); animation: fadein .2s; }
 .panel { width: min(420px, 100%); margin: auto; }
 .panel .menu { width: 100%; }
 h2 { font: 300 34px/1.15 "MX Wide", sans-serif; letter-spacing: .12em; text-transform: uppercase; margin: 6px 0 10px; }

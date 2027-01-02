@@ -1,6 +1,7 @@
 // The simulation and the scripting context handed to every chapter beat.
 // Pure JavaScript: runs identically in the browser and in node tests.
 import { T } from './tuning.js';
+import { CUES } from './cues.js';
 import { World } from './world.js';
 import { Actor, clipMeta } from './actor.js';
 import { Camera } from './camera.js';
@@ -94,7 +95,10 @@ export class Game {
   async start(chapter, beat = 0) {
     this.chapter = chapter; this.lines = chapter.lines || {}; this.vars = { ...(chapter.vars || {}), ...(this.opts.vars || {}) }; this.opts.vars = null;
     this.rand = rng(this.seed ^ hash(chapter.id));
-    this.runBeat(clamp(beat, 0, chapter.beats.length - 1));
+    const i = clamp(beat, 0, chapter.beats.length - 1), cue = i > 0 && CUES[chapter.id]?.[chapter.beats[i].id];
+    // Entered midway: pick up the music that would have been playing.
+    if (cue) this.music(cue[0], { level: cue[1] });
+    this.runBeat(i);
     await flush();
   }
   clearBeat() {

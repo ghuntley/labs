@@ -243,7 +243,8 @@ export default {
       C.slice(1).forEach((k, i) => { k.hold(null, 'handL'); const p = k.at(0.4, 0.05, 0.3); st.dropped.push([p[0], 0.05, p[2], yawTo(p, inRoom(R, 0.5, 0.3)) + i * 0.5]); }); st.torches = [];
       st.bulb = 1.5; st.house = 1; st.torch = 1; st.wash = 1; st.lit = { who: 'trinity', h: 3, key: 0.6, rim: 1.4, follow: true }; g.grade({ exposure: 0.3 });
       follow(g, { blend: 0.4 });
-      await g.fight({ kit: 'awakened', style: 'trinity', damageTaken: A.fightDamageTaken, text: 'Take down the officers', failText: 'The officers overwhelmed Trinity.', barks: false, waves: [
+      // The first fight in the game: hip fire finds the last officer even if the player never turns the camera.
+      await g.fight({ kit: 'awakened', style: 'trinity', autoAim: true, damageTaken: A.fightDamageTaken, text: 'Take down the officers', failText: 'The officers overwhelmed Trinity.', barks: false, waves: [
         { foes: [{ type: 'cop_melee', actor: C[1], hp: A.officerHp }, { type: 'cop_melee', actor: C[2], hp: A.officerHp, delay: 1.5 }] },
         { text: 'Take a gun and finish it', foes: [{ type: 'cop', actor: C[3], hp: A.officerHp }], start: () => { g.arm(tr, 'pistol'); g.sfx('cock'); cries.swap('fight.2'); } },
       ] });

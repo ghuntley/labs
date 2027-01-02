@@ -11,7 +11,7 @@ import * as P from '../../../games/the-matrix/acts/finale/lib/play.js';
 import { polyline, pursuer, hurt } from '../../../games/the-matrix/acts/finale/lib/chase.js';
 import { cityPlan, collidersOf, course, bakeShade, roofAt, HERO_BOXES, SUN } from '../../../games/the-matrix/acts/finale/lib/city-plan.js';
 import { squid, flock, kill } from '../../../games/the-matrix/acts/finale/lib/swarm.js';
-import { keyName } from '../../../games/the-matrix/acts/finale/lib/screens.js';
+import { keyName, pressName } from '../../../games/the-matrix/acts/finale/lib/screens.js';
 import { worldOf, walk, badAnchors } from './walk.mjs';
 
 const { T } = S;
@@ -143,6 +143,7 @@ test('activity prompts name one of their own touch buttons', async () => {
 test('keyName follows the bound control', () => {
   const g = { input: { label: a => ({ interact: 'Use', attack: 'LMB' })[a] } };
   assert.equal(keyName(g, 'interact'), 'Use'); assert.equal(keyName(g, 'attack'), 'Click');
+  assert.equal(pressName(g, 'interact', 'Tap'), 'Tap Use'); assert.equal(pressName(g, 'attack', 'Tap'), 'Click'); assert.equal(pressName(g, 'attack', 'press'), 'click');
 });
 
 // ------------------------------------------------------------------ chatter

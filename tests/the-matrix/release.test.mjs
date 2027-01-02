@@ -46,3 +46,15 @@ for (const c of CHAPTERS) {
     assert.ok(covered >= 0.9 * (c.film[1] - c.film[0]), `beats cover ${covered} of ${c.film[1] - c.film[0]} s`);
   });
 }
+
+test('scenes entered midway open with the music they would inherit', async () => {
+  const { CUES } = await import('../../games/the-matrix/core/cues.js'), { Game } = await import('../../games/the-matrix/core/game.js'), { makeEnv } = await import('../../games/the-matrix/core/headless.js');
+  for (const [id, cues] of Object.entries(CUES)) {
+    const ch = await loadChapter(id);
+    for (const [beat, [music]] of Object.entries(cues)) {
+      const i = ch.beats.findIndex(b => b.id === beat); assert.ok(i > 0, `${id}/${beat}`);
+      const g = new Game(makeEnv(), { headless: true, auto: true, quiet: true });
+      await g.start(ch, i); assert.equal(g.musicId, music, `${id}/${beat}`); g.stop();
+    }
+  }
+});

@@ -1,7 +1,7 @@
 // Bespoke interactions for the finale. Every one works with mouse, keys, pad and touch, has an autopilot,
 // and eases off if the player struggles so the story never stalls.
 import { T, clamp, lerp, damp, diff } from './stage.js';
-import { hud, ring, keyName, ecg, MONO } from './screens.js';
+import { hud, ring, keyName, pressName, ecg, MONO } from './screens.js';
 import { project as toScreen, thumbH, viewFov } from '../../../core/layout.js';
 
 const ANY = ['attack', 'interact', 'jump', 'heavy', 'counter'];
@@ -42,7 +42,7 @@ export function struggle(g, o = {}) {
     bot(s, inp) { const k = Math.floor(s.t * 9); if (k !== s.k) { s.k = k; inp.tap(a); } },
     draw(c, w, h, s, g) {
       const D = hud(c, w, h, g);
-      D.caption(o.text, D.touch ? `Tap anywhere rapidly${g.opts.autoMash ? ` or hold ${keyName(g, a)}` : ''}` : `Tap ${keyName(g, a)} rapidly${g.opts.autoMash ? ' or hold it' : ''}`);
+      D.caption(o.text, D.touch ? `Tap anywhere rapidly${g.opts.autoMash ? ` or hold ${keyName(g, a)}` : ''}` : `${pressName(g, a, 'Tap')} rapidly${g.opts.autoMash ? ' or hold it' : ''}`);
       const G = D.gauge(1.25); ring(c, G.x, G.y, G.r * (1 + s.kick * 0.15), Math.min(1, s.v / (o.to ?? 1)), D.key(G, a), o.color);
     } });
 }
@@ -113,7 +113,7 @@ export function parry(g, o) {
     draw(c, w, h, s, g) {
       const D = hud(c, w, h, g), said = s.msgT > 0;
       // the verdict takes the place of the instruction, so the plate keeps its size
-      D.caption(o.text, said ? s.msg : `${D.touch ? 'Tap anywhere' : `Press ${keyName(g, 'attack')}`} as each strike comes in`, said ? { subColor: s.msg === 'Too slow' ? '#ff9a8a' : s.msg === 'Effortless' ? '#ffffff' : '#8dffb0' } : {});
+      D.caption(o.text, said ? s.msg : `${D.touch ? 'Tap anywhere' : `${pressName(g, 'attack')}`} as each strike comes in`, said ? { subColor: s.msg === 'Too slow' ? '#ff9a8a' : s.msg === 'Effortless' ? '#ffffff' : '#8dffb0' } : {});
       D.pips(n, s.i);
       const G = D.gauge(1.5, 0.85);
       if (s.ph === 'wind') { const k = clamp(s.u / (s.W * 0.7), 0, 1.4); ring(c, G.x, G.y, G.r, 1, D.key(G, 'attack'), k > 0.75 ? '#ffffff' : '#4dff88'); closing(c, G, 2.2 - 1.2 * k); }
@@ -208,7 +208,7 @@ export function heartbeat(g, o = {}) {
     bot(s, inp) { const ph = (s.t / per) % 1; if (s.t > 0.5 && ph < 0.06) inp.tap('attack'); },
     draw(c, w, h, s, g) {
       const D = hud(c, w, h, g);
-      D.caption(o.text, `${D.touch ? 'Tap anywhere' : `Press ${keyName(g, 'attack')}`} on each beat`);
+      D.caption(o.text, `${D.touch ? 'Tap anywhere' : `${pressName(g, 'attack')}`} on each beat`);
       const { G, box } = D.side ? { G: D.gauge(1.5, 0.85), box: D.panel() } : D.pair(), from = D.side ? 2.2 : 1.8;
       ecg(c, w, h, s.scr, g, box); c.shadowBlur = 0;
       const ph = (s.t / per) % 1; ring(c, G.x, G.y, G.r * (1 + s.pulse * 0.2), s.beats / n, '♥', '#ff6a5a');
@@ -309,7 +309,7 @@ export function turret(g, o) {
     draw(c, w, h, s, g) {
       s.aspect = w / h;
       const D = hud(c, w, h, g);
-      D.caption(o.text, o.sub || (D.touch ? `Drag to aim, hold ${keyName(g, 'attack')} to fire` : `Aim with ${g.input.device === 'pad' ? keyName(g, 'move') : 'the mouse'} and press ${keyName(g, 'attack')}`));
+      D.caption(o.text, o.sub || (D.touch ? `Drag to aim, hold ${keyName(g, 'attack')} to fire` : `Aim with ${g.input.device === 'pad' ? keyName(g, 'move') : 'the mouse'} and ${pressName(g, 'attack', 'press')}`));
       const R = Math.max(22, h * 0.05 * scale(s));
       for (const t of o.targets()) {
         spot(s, t); c.strokeStyle = t === s.over ? '#fff' : '#ff5040'; c.lineWidth = 2; const X = t.sx * w, Y = t.sy * h;
