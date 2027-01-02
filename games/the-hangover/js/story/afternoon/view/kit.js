@@ -420,6 +420,7 @@ export class Kit {
   // Dress every prop in the plan with a table of builders.
   dress(table, list = this.def.props || []) {
     for (const [kind, x, z, f, w, h, d, o = {}] of list) {
+      if (kind === 'solid') continue;
       const fn = table[kind]; if (!fn) { if (!o.skip) console.warn('no builder for', kind); continue; }
       this.at(x, o.y || 0, z, face(f), () => fn(this, w, h, d, o));
     }

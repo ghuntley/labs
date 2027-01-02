@@ -31,8 +31,8 @@ export async function build(ctx) {
   k.box('corrugated', -70, 0, -60, 30, 7, 18, { b: 0 }); k.box(k.m('stucco', '#c8b8a0'), -60, 0, 50, 20, 5, 12, { b: 0 }); k.box('corrugated', 70, 0, 60, 24, 6, 14, { b: 0 });
   for (let i = 0; i < 4; i++) k.at(-52 + i * 3.5, 0, -46, 0, () => parked(k, 2, 1.5, 4.6, { seed: i, car: 'pickup' }));
   // the Strip on the horizon, north and east
-  skyline(k, -40, -700, { spread: 700, s: 1.35, n: 24 });
-  k.at(0, 0, 0, -PI / 2, () => skyline(k, -80, -720, { spread: 560, s: 1.25, n: 14, seed: 12 }));
+  skyline(k, -20, -820, { spread: 900, s: 1.15, n: 26 });
+  k.at(0, 0, 0, -PI / 2, () => skyline(k, -120, -850, { spread: 700, s: 1.05, n: 16, seed: 12 }));
   mountains(k, k.vc('rock', '#857468', { relief: false, scale: 10, mapping: 'world' }), { r0: 1000, r1: 1800, h: 150, seed: 11 });
 
   const avoid = [[-16, -200, 12, 200], [8, -30, 28, 0], [13.5, 9.5, 1.5]];

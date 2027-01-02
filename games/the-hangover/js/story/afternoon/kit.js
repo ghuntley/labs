@@ -1,7 +1,7 @@
 // Staging helpers shared by the afternoon and homecoming acts. Pure simulation.
 import { K } from './tuning.js';
-import { PEOPLE } from '../../core/catalog.js';
-import { clamp, mix, mixV, flat, headingTo, offset, wrapAngle, toward, follow, hash, sub, unit, along } from '../../core/math.js';
+import { frame, mount as mount0, rider, roam, lock, avoid, eyeOf, hold2, lying, cover, onScreen, dolly } from './lens.js';
+import { clamp, mix, mixV, flat, headingTo, offset, wrapAngle, toward, follow, hash, sub } from '../../core/math.js';
 
 export { K, clamp, mix, follow };
 const PI = Math.PI;
@@ -67,131 +67,67 @@ export function go(g, map, o = {}) {
 export function look(list, t, snap) { for (const a of list) if (a && a !== t) a.turn(t, snap); }
 export function sit(a, t, pose = 'sit', seat = 0.45) { a.stop(); return a.sit(mark(a.g, t), { pose, seat }); }
 export function stand(g, a, t) { const p = mark(g, t) ?? g.world.free(a.at(0, 0, 0.8)); a.stand(Array.isArray(p) && p.length === 3 ? [...p, a.heading] : p); return a; }
-export function lead(g, a, cam) { a = body(g, a); a.stay = false; if (!g.party.includes(a)) g.party.push(a); if (g.me !== a) g.become(a, cam || { blend: 0.4 }); g.hold(false); return a; }
+export function lead(g, a, cam) { a = body(g, a); a.stay = false; if (!g.party.includes(a)) g.party.push(a); if (g.me !== a) g.become(a, cam || { blend: 0.4 }); else if (cam) g.cam.chase(cam); g.hold(false); return a; }
+// Hand the camera back to the director after a kept shot.
+export const free = g => g.cam.chase({ blend: 0.5 });
+// Bring two people face to face for a hug, kiss, handshake or high five.
+export async function pair(g, a, b, clip = 'hug', o = {}) {
+  const gap = o.gap ?? { hug: 0.6, kiss: 0.55, handshake: 0.95, high_five: 0.95 }[clip] ?? 0.9;
+  const h = headingTo(b.pos, a.pos), p = g.world.free(offset(b.pos, h, 0, 0, gap), 0.2);
+  if (flat(p, a.pos) > 0.15) { if (o.snap || g.quick || flat(p, a.pos) > 4) a.place(p); else await a.walk(p, { limit: 1.5, near: 0.08 }); }
+  a.turn(b, true); b.turn(a, true);
+  if (o.cam !== false && g.cine) frame(g, a, 'two', { with: b, force: true, side: o.side, yaw: o.yaw, low: 1.0 });
+  const one = a.play(clip, o.sec ? { sec: o.sec } : {}); if (!o.solo) b.play(o.other || clip, o.sec ? { sec: o.sec } : {});
+  await (o.wait !== undefined ? wait(g, o.wait) : one);
+}
 export function solo(g, a, cam) { a = body(g, a); for (const p of [...g.party]) if (p !== a) g.leave(p); a.stay = false; g.become(a, cam || { snap: true }); return a; }
 
 // ---------------------------------------------------------------- camera
 export function cam(g, from, at, o = {}) {
   const L = Array.isArray(at) ? at : g.cam.point(at), push = K.on.pushIn ? o.push ?? 0.07 : 0;
-  return g.cam.shot({ from, at: L, fov: o.fov ?? 42, sec: o.sec ?? 6, blur: o.blur ?? 0.2, ease: o.ease || 'linear', blend: o.blend, track: o.track, to: o.to ? { from: o.to, at: o.at2 || L, fov: o.fov2 } : push ? { from: mixV(from, L, push) } : undefined });
+  return g.cam.shot({ from, at: L, fov: o.fov ?? 42, sec: o.sec ?? 6, blur: o.blur ?? 0.2, ease: o.ease || 'linear', blend: o.blend, track: o.track, trackUp: o.trackUp, to: o.to ? { from: o.to, at: o.at2 || L, fov: o.fov2 } : push ? { from: mixV(from, L, push) } : undefined });
 }
 export const wait = (g, s) => g.wait(g.quick ? Math.min(s, 0.03) : s);
 export async function establish(g, from, at, to, o = {}) {
   await g.cam.shot({ from, at, fov: o.fov ?? 48, sec: g.quick ? 0.03 : o.sec ?? K.establishSec, blur: 0.05, ease: 'inOut', to: { from: to || mixV(from, at, 0.15), at: o.at2 || at, fov: o.fov2 ?? o.fov ?? 48 } });
 }
-// ---------------------------------------------------------------- coverage
-// Like g.cam.frame, but tries other angles when a wall or another body is in the way.
-// distance, look drop, fov, angle off the subject's facing
-const LENS = { tight: [1.0, -0.03, 30, 0.3], close: [1.5, -0.08, 32, 0.35], medium: [2.4, -0.3, 38, 0.45], full: [4.4, -0.7, 42, 0.45], wide: [7.5, -0.6, 50, 0.5], low: [2.7, -0.25, 42, 0.4], high: [3.6, -0.5, 44, 0.4] };
-const bulk = a => ({ big: 1.18, heavy: 1.12 }[PEOPLE[a.who]?.build] || 1);
-const lying = a => /^(down|lie)/.test(a.pose) || !!(a.act?.hold && /knock|fall|collapse|tackled|faint|lie/.test(a.act.clip));
-// Where someone will be facing once they finish turning.
-const facingOf = a => (a.fixed || a.facing == null ? a.heading : typeof a.facing === 'number' ? a.facing : headingTo(a.pos, a.facing.pos));
-const SPREAD = /^(plant|planter|urn|flowers|sidetable|tentpost)$/;
-// How badly other bodies crowd the line from `pos` to `at`.
-function crowdIn(g, pos, at, skip) {
-  const d = sub(at, pos), L = Math.hypot(...d) || 1, u = d.map(v => v / L); let cost = 0;
-  for (const o of g.actors.values()) {
-    if (!o.visible || o.ride || o.creature || skip.includes(o) || lying(o)) continue;
-    const e = o.eye, t = (e[0] - pos[0]) * u[0] + (e[2] - pos[2]) * u[2], h = Math.hypot(u[0], u[2]) || 1, s = t / (h * h);
-    if (s < -0.3 || s > L - 0.25) continue;
-    const y = pos[1] + u[1] * s; if (y > e[1] + 0.3 || y < o.pos[1]) continue;
-    const q = Math.hypot(pos[0] + u[0] * s - e[0], pos[2] + u[2] * s - e[2]), r = (0.42 + 0.3 * (1 - s / L)) * bulk(o);
-    if (q < r) cost += 0.6 + (r - q) * 10;
-  }
-  // Leaves, blooms and lampshades spread wider than their collision.
-  for (const o of g.world.solids) {
-    if (!o.tag || !SPREAD.test(o.tag)) continue;
-    const h = Math.hypot(u[0], u[2]) || 1, s = clamp(((o.x - pos[0]) * u[0] + (o.z - pos[2]) * u[2]) / (h * h), 0, L * 0.7);
-    const q = Math.hypot(pos[0] + u[0] * s - o.x, pos[2] + u[2] * s - o.z) - o.ext;
-    if (q < 0.6 && pos[1] + u[1] * s < o.y1 + 0.6) cost += 1 + (0.6 - q) * 6;
-  }
-  return cost;
+// ---------------------------------------------------------------- coverage (see lens.js)
+export { frame, rider, roam, dolly, lock, avoid, eyeOf, hold2 as shotOf, lying };
+// Speak with coverage while staying in play: for finds made while searching.
+export async function over(g, parts, o = {}) {
+  const D = g.director, l = L(g, parts);
+  const on = !!D && !g.cine && !D.lock && o.cam !== false && !g.me?.ride && (D.mode || g.cam.mode === 'chase');
+  if (!on) return g.talk(l, { ...o, cam: false });
+  D.over = true;
+  // Gather the friends who have a say, and keep everyone still while they talk.
+  const cast = [...new Set(l.filter(x => typeof x === 'string').map(x => g.speaker(g.lineOf(x))).filter(Boolean))];
+  const held = g.party.filter(a => a !== g.me && !a.stay && !a.fixed && !a.guest);
+  for (const a of held) { a.stay = true; a.stop(); }
+  const hub = cast.includes(g.me) || !cast[0] ? g.me : cast[0];
+  if (hub && !hub.fixed && !g.quick && o.gather !== false) gather(g, hub, [...cast.filter(a => a !== hub), ...held.filter(a => !cast.includes(a))], held);
+  await g.talk(l, { ...o, cam: false });
+  D.over = false; D.idle = 0;
+  for (const a of held) a.stay = false;
+  g.regroup();
 }
-export function frame(g, a, kind = 'medium', o = {}) {
-  a = body(g, a); if (!a) return g.now(false);
-  let b = o.with ? body(g, o.with) : null; if (b === a) b = null;
-  const side = o.side ?? 1, sec = o.sec ?? 4, eye = a.eye, head = facingOf(a);
-  if ((kind === 'over' || kind === 'two') && !b) kind = 'medium';
-  const seated = a.fixed || b?.fixed, toB = b ? headingTo(a.pos, b.pos) : head, off = wrapAngle(toB - head);
-  // Shoot from in front of the face, leaning toward whoever is being spoken to.
-  const face = head + clamp(off, a.fixed ? -0.7 : -1.0, a.fixed ? 0.7 : 1.0);
-  const cands = [];
-  if (lying(a) && kind !== 'group') {
-    const at = mixV(eye, [a.pos[0], eye[1] - 0.1, a.pos[2]], 0.2);
-    for (const [i, t] of [0.6, -0.6, 1.3, -1.3, 0, 2.2, -2.2].entries()) cands.push({ p: offset(at, a.heading + t * side, 0, 1.5, 1.5), at, fov: 40, skip: [a], pen: i * 0.2 });
-    kind = 'down';
-  }
-  if (kind === 'group') {
-    const all = (o.all || [a, b, ...g.party]).map(x => x && body(g, x)).filter((x, i, l) => x && l.indexOf(x) === i && flat(x.pos, a.pos) < 6);
-    const m = [0, 1, 2].map(i => all.reduce((s, x) => s + x.eye[i], 0) / all.length), r = Math.max(1, ...all.map(x => flat(x.eye, m)));
-    const base = o.yaw ?? head + 0.5 * side, at = [m[0], m[1] - 0.35, m[2]];
-    for (const [i, t] of [0, 0.5, -0.5, 1, -1, 1.6, -1.6].entries()) cands.push({ p: offset(m, base + t, 0, 0.3, r * 2.4 + 2.2), at, fov: 44, skip: all, pen: i * 0.25 });
-  }
-  if (kind === 'over') {
-    if (seated || lying(b) || flat(a.pos, b.pos) < 1.2 || Math.abs(off) > 1.3 || g.aspect < 1) kind = 'medium';
-    else for (const s of [side, -side]) {
-      // Keep the near shoulder at the edge of the frame.
-      const h = headingTo(b.pos, a.pos), at = [eye[0], eye[1] - 0.12, eye[2]], back = 1.3, L = flat(a.pos, b.pos) + back;
-      const fov = clamp(2 * Math.atan(0.5 * bulk(a) / L) * 180 / PI, 22, 44), half = Math.atan(Math.tan(fov * PI / 360) * (g.aspect || 1.78));
-      const p = offset(b.pos, h, s * (Math.tan(half * 0.95) * back + 0.22 * bulk(b)) * L / (L - back), 0, -back); p[1] = b.eye[1] + 0.06;
-      cands.push({ p, at, fov, skip: [a, b], pen: s === side ? 0 : 0.6, over: true });
+// Stand friends in a loose ring around someone, clear of each other and of walls.
+export function gather(g, hub, list, movable = list, gap = 1.5) {
+  const placed = [hub], free = p => !g.world.blocked(p[0], p[1], p[2], 0.35) && g.world.clearWalk(hub.pos, p, 0.15) && placed.every(a => flat(a.pos, p) > 1.1);
+  for (const a of list) {
+    if (a.fixed || a.ride || lying(a) || a.creature) { placed.push(a); continue; }
+    const d = flat(a.pos, hub.pos);
+    if (d > 1.1 && d < 3 && placed.every(b => flat(b.pos, a.pos) > 1.0)) { placed.push(a); continue; }
+    if (!movable.includes(a)) { placed.push(a); continue; }
+    const h0 = d > 0.2 ? headingTo(hub.pos, a.pos) : hub.heading + 1;
+    for (const r of [gap, gap * 1.3, gap * 0.85]) {
+      const p = [0, 0.5, -0.5, 1, -1, 1.5, -1.5, 2, -2, 2.6, -2.6, PI].map(t => offset(hub.pos, h0 + t, 0, 0, r)).find(free);
+      if (p) { a.stop(); a.place(p, headingTo(p, hub.pos)); break; }
     }
+    placed.push(a);
   }
-  if (kind === 'two') {
-    const m = mixV(eye, b.eye, 0.5), D = clamp(flat(a.pos, b.pos) * 1.7, 2.8, 4.6), at = [m[0], m[1] - 0.25, m[2]];
-    const apart = Math.abs(wrapAngle(facingOf(b) - head));
-    // Side by side: from the front. Face to face: in profile.
-    const base = seated || apart < 1.4 ? head + wrapAngle(facingOf(b) - head) / 2 : toB + PI / 2 * side;
-    for (const [i, t] of [0, 0.4, -0.4, 0.8, -0.8, PI, PI - 0.5, PI + 0.5].entries()) cands.push({ p: offset(m, base + t, 0, -0.05, D), at, fov: 40, skip: [a, b], pen: i * 0.25 + (apart < 1.4 && i > 4 ? 3 : 0) });
-  }
-  if (LENS[kind] || kind === 'over') {
-    const [D, drop, fov, ang] = LENS[kind] || LENS.medium, s = clamp(a.height / 1.8, 0.6, 1.1), at = [eye[0], eye[1] + drop * s, eye[2]];
-    const first = o.angle ?? ang * side, late = kind === 'over' ? 2.5 : 0;
-    for (const [i, t] of [first, -first, first * 1.9, -first * 1.9, 0, first * 2.8, -first * 2.8, 1.9 * side, -1.9 * side].entries())
-      cands.push({ p: offset(at, face + t, 0, kind === 'low' ? -0.8 : kind === 'high' ? 1.6 : 0.05, D * bulk(a) * (o.zoom ?? 1)), at, fov, skip: [a], pen: late + i * 0.2 + (i > 6 ? 1.5 : 0) });
-  }
-  let best = null;
-  for (const c of cands) {
-    if (best && c.pen >= best.cost) continue;
-    const d = sub(c.p, c.at), L = Math.hypot(...d), u = unit(d), from = Math.min(0.6, L * 0.5), hit = g.world.ray(along(c.at, u, from), u, L - from + 0.15);
-    let cost = c.pen;
-    if (hit) {
-      const l = Math.max(0.6, from + hit.t - 0.2); c.p = along(c.at, u, l);
-      c.fov = Math.min(62, 360 / PI * Math.atan(Math.tan(c.fov * PI / 360) * L / l)); cost += (1 - l / L) * 8 + (c.over ? 4 : 0);
-    }
-    cost += crowdIn(g, c.p, c.at, c.skip);
-    if (!best || cost < best.cost) best = { ...c, cost };
-    if (cost < 0.5) break;
-  }
-  return g.cam.shot({ from: best.p, at: best.at, fov: o.fov ?? best.fov, sec, blend: o.blend, ease: 'linear', blur: o.blur ?? (/wide|full|group/.test(kind) ? 0.2 : 0.5), track: a.trip ? a : undefined, to: K.on.pushIn ? { from: mixV(best.p, best.at, 0.06) } : undefined });
-}
-async function cover(g, ids, o) {
-  const kinds = o.shots || ['over', 'close', 'medium', 'two', 'close', 'over'];
-  const cast = [...new Set(ids.filter(i => typeof i === 'string').map(i => g.speaker(g.lineOf(i))).filter(Boolean))];
-  let n = o.n || 0, prev = null;
-  for (const id of ids) {
-    if (typeof id === 'function') { await id(g); continue; }
-    if (typeof id === 'number') { await g.wait(id); continue; }
-    const l = g.lineOf(id), a = g.speaker(l);
-    const b = (l.to && g.actors.get(l.to)) || (prev && prev !== a ? prev : cast.find(c => c !== a)) || (a && a !== g.me ? g.me : null);
-    if (a && b && b !== a && o.gaze !== false) {
-      a.watch(b); b.watch(a);
-      if (o.turn) { a.turn(b); b.turn(a); }
-      // Nobody delivers a line with their back to the listener.
-      else if (o.turn !== false && !a.fixed && !a.trip && !a.act && a.pose !== 'phone' && !lying(a) && flat(a.pos, b.pos) < 6 && Math.abs(wrapAngle(headingTo(a.pos, b.pos) - facingOf(a))) > 1.3) a.turn(b, true);
-    }
-    if (a?.ride && !a.ride.socket && !g.skipping) mount(g, a.ride.host, 'hood');
-    else if (a && !g.skipping) {
-      let k = l.cam || kinds[n % kinds.length];
-      if ((k === 'over' || k === 'two') && (!b || b === a || flat(a.pos, b.pos) > 4.5)) k = 'medium';
-      frame(g, a, k, { with: b !== a ? b : null, side: o.side ?? 1, sec: g.length(l) + 0.4 });
-    }
-    n++;
-    await g.say(id, { gap: o.gap ?? K.lineGapSec });
-    if (a) prev = a;
-  }
-  if (o.gaze !== false) for (const c of [...cast, g.me]) c?.watch(null);
+  const other = placed[1];
+  if (other && movable.includes(other) && !hub.fixed) hub.turn(other, true);
+  for (const a of placed.slice(1)) if (movable.includes(a)) a.turn(hub, true);
 }
 export async function beat(g, a, face, o = {}) {
   a = body(g, a); if (!a) return;
@@ -209,7 +145,6 @@ export function talk(g, parts, o = {}) {
   const l = L(g, parts), run = () => (o.cam === false ? g.talk(l, o) : cover(g, l, o));
   return g.cine ? run() : g.cut(run, o);
 }
-export const over = (g, parts, o = {}) => g.talk(L(g, parts), { cam: false, ...o });
 export const bg = (g, parts, o) => g.chatter(L(g, parts).filter(x => typeof x === 'string'), o);
 export const bark = (g, id) => { if (!g.line) g.say(id, { wait: false }); };
 export const quiet = (g, limit = 10) => g.until(() => !g.line, g.quick ? 0.5 : limit);
@@ -219,7 +154,11 @@ export async function ask(g, title, opts, o = {}) {
   const list = opts.map((c, i) => { const [line, then, x = {}] = Array.isArray(c) ? c : [c]; return { line, then, value: i, ...x }; });
   const best = Math.max(0, list.findIndex(c => c.good));
   const first = list.find(c => c.line), who = first && g.cine && !g.skipping && o.cam !== false && g.speaker(g.lineOf(first.line));
-  if (who && !who.ride) { const to = g.lineOf(first.line).to; frame(g, who, 'medium', { with: to && g.actors.get(to) }); }
+  if (who) {
+    const to = g.lineOf(first.line).to, D = g.director, b = o.with || (to && g.actors.get(to)) || (D && (D.last !== who ? D.last : D.other));
+    if (who.ride) { if (who.ride.host.vehicle) { cabin(g, who.ride.host); rider(g, who, 'pair'); } }
+    else frame(g, who, o.kind || (b && b !== who && flat(b.pos, who.pos) < 3.5 ? 'two' : 'medium'), { with: b && b !== who ? b : null, lift: K.menuLift, side: o.side });
+  }
   const i = await g.choose(list.map((c, i) => ({ line: c.line || undefined, text: c.text, need: c.need, tag: c.tag, value: i })), { title, limit: o.limit ? o.limit * (g.easy ? K.easyScale : 1) : 0, auto: best, timeout: best });
   const c = list[i];
   if (o.key) g.memo[o.key] = c.value;
@@ -240,26 +179,49 @@ export async function card(g, c, sec = K.cardSec) { g.card(c); await wait(g, sec
 export const press = (g, label, o = {}) => g.react({ label, ...o });
 export function hit(g, pos, o = {}) {
   g.sound(o.sound || 'thud', { pos }); g.shake(o.shake ?? K.shakeLight); g.hitStop(o.stop ?? K.hitStopSec);
-  g.effect(o.fx || 'hit', { pos, scale: o.scale || 1 });
+  g.effect(o.fx || 'hit', { pos, scale: o.scale || 1, ...(o.dir ? { dir: o.dir } : {}) });
 }
 export const slowmo = (g, k = 0.35, s = 0.6) => { if (K.on.slowmo && !g.quick) g.slow(k, s); };
 // One blow landing on someone.
+const REACH = { swing: 1.25, swing_wild: 1.3, punch: 0.95, haymaker: 1.0, shove: 0.9, slap: 0.8, kick: 1.1 };
+// Whether a body can lie along heading h from p.
+const roomToFall = (g, p, h) => [-0.85, -0.45, 0.5, 0.95].every(f => { const q = offset(p, h, 0, 0, f); return !g.world.blocked(q[0], q[1], q[2], 0.22); });
 export async function strike(g, a, b, o = {}) {
-  a.turn(b, true); a.play(o.clip || 'punch');
-  await wait(g, o.at ?? 0.3);
-  hit(g, b.chest, { sound: o.sound || 'punch', shake: o.shake ?? K.shakeHeavy });
+  const clip = o.clip || 'punch', react = o.react || 'knockdown', falls = /knock|fall|collapse/.test(react);
+  const want = REACH[clip] || 1, gap = flat(a.pos, b.pos);
+  if (o.close !== false && !a.fixed && (gap > want + 0.35 || gap < want - 0.3)) {
+    const p = g.world.free(offset(b.pos, headingTo(b.pos, a.pos), 0, 0, want));
+    if (gap > 3 || g.quick || g.skipping) a.place(p); else await a.go(p, { speed: 4, limit: 0.6, near: 0.1 });
+  }
+  a.turn(b, true);
+  if (falls && !b.fixed) {
+    const h0 = headingTo(b.pos, a.pos), h = [0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2, 1.6, -1.6].map(t => h0 + t).find(h => roomToFall(g, b.pos, h));
+    b.turn(h ?? h0, true);
+  }
+  if (o.cam !== false && g.cine && !g.skipping && !g.director?.lock) frame(g, b, 'two', { with: a, force: true, low: 1.6, zoom: 1.25, side: o.side, yaw: o.yaw, push: 0.02, blur: 0.15 });
+  a.play(clip);
+  await wait(g, o.at ?? g.clip(clip, a).hit ?? 0.3);
+  const d = sub(b.pos, a.pos);
+  hit(g, mixV(a.chest, b.chest, 0.8), { sound: o.sound || 'punch', shake: o.shake ?? K.shakeHeavy, dir: d });
   if (o.slow) slowmo(g);
-  const p = b.play(o.react || 'knockdown');
-  if (/knock|fall|collapse/.test(o.react || 'knockdown')) g.after(0.6, () => g.sound('body_fall', { at: b }));
+  const p = b.play(react);
+  if (falls) g.after(0.6, () => { g.sound('body_fall', { at: b }); if (/dirt|grass/.test(g.placeDef.ground || '')) g.effect('dust', { pos: b.at(0, 0, -0.3), scale: 0.8 }); });
   if (o.wait !== false) await p;
 }
 export function down(a, t) { if (t) a.place(t); a.stop(); a.rest(); a.setPose('down'); return a; }
 export async function getUp(g, a) { a.setPose('idle'); await a.play('get_up', { sec: g.quick ? 0.05 : 1.4 }); }
 
 // ---------------------------------------------------------------- props
-export const item = (g, id, what, pos, o = {}) => g.thing(id, { model: 'aft-item', at: pos, size: [0.2, 0.15, 0.2], solid: false, data: { item: what, scale: o.scale || 1, lie: o.lie ?? true, tilt: o.tilt || 0 } });
+// A hand item put down somewhere. It rests as that kind of thing would unless `lie` says otherwise.
+export const item = (g, id, what, pos, o = {}) => g.thing(id, { model: 'aft-item', at: pos, size: [0.2, 0.15, 0.2], solid: false, data: { item: what, scale: o.scale || 1, lie: o.lie, tilt: o.tilt || 0 } });
+// Hold something up for the others to see.
+export function show(a, what, hand = 'R') { a.hold(what, hand); a.play('show', { upper: true }); return a; }
 export const prop = (g, id, kind, pos, size = [0.5, 0.5, 0.5]) => g.thing(id, { model: 'aft-prop', at: pos, size, solid: false, data: { kind } });
 export async function give(g, a, b, what) {
+  if (!a.fixed && !b.fixed && !lying(a) && !lying(b)) {
+    if (flat(a.pos, b.pos) > 1.3) { const p = g.world.free(offset(b.pos, headingTo(b.pos, a.pos), 0, 0, 1.05)); if (g.quick) a.place(p); else await a.walk(p, { limit: 1.5, speed: 2 }); }
+    a.turn(b); b.turn(a);
+  }
   a.hold(what); a.play('give'); b.play('take'); await wait(g, 0.6); a.hold(null); b.hold(what); g.sound('grab', { vol: 0.4 }); await wait(g, 0.4);
 }
 export function door(g, id, open = 1, sec = 0.7) {
@@ -267,8 +229,46 @@ export function door(g, id, open = 1, sec = 0.7) {
   return t ? t.tween({ open }, sec, open ? 'out' : 'inOut') : g.now(true);
 }
 
+// ---------------------------------------------------------------- life on screen (see view/life.js)
+let LIFE = null;
+function life(g, what, o) {
+  if (!g.keep) return;
+  const gen = g.gen, place = g.placeDef;
+  g.view(V => {
+    const run = M => (gen === g.gen && place === g.placeDef ? M.withStage(V, g, S => M[what](V, S, what === 'extras' ? g : o, o)) : undefined);
+    if (LIFE) return run(LIFE);
+    let h = null, dead = false;
+    V.model('aft-life').then(M => { LIFE = M; if (M && !dead) h = run(M); }).catch(e => console.warn(e));
+    return { update: dt => h?.update(dt), end: () => { dead = true; h?.end(); } };
+  });
+}
+// Loose things with weight. { what, n, pos | at: [[x,y,z,h]], vel, jit, spread, rest, knock, breakAt, life, name }
+export const loose = (g, o) => { if (K.on.physics && !(g.skipping && !o.rest && !o.name)) life(g, 'loose', o); };
+// Knock about, or shatter, a named set of loose things.
+export const shove = (g, name, o = {}) => { if (K.on.physics) life(g, 'shove', { name, ...o }); };
+export const smash = (g, thing, o = {}) => { if (K.on.physics && !g.skipping) life(g, 'smash', { thing, ...o }); else thing.hide(); };
+export const scuff = (g, kind, pos, o = {}) => life(g, 'mark', { kind, pos, ...o });
+// Cheap background extras for this scene. spots: [[x, z, heading, clip]]
+export function extras(g, o) {
+  life(g, 'extras', o);
+  return { react: (clip, face) => life(g, 'react', { name: o.name, clip, face }) };
+}
+// Hold a phone to the ear, seated or in cuffs. Pass false to put it away.
+export function call(a, on = true) {
+  const g = a.g;
+  if (!on) { a.hold(null); a.reach = {}; if (a.pose === 'phone') a.setPose('idle'); return a; }
+  a.hold('phone');
+  if (a.marks.cuffs) { const y = eyeOf(a)[1] - a.pos[1]; a.reach = { R: a.at(0.06, y - 0.2, 0.24), L: a.at(-0.01, y - 0.23, 0.25) }; }
+  else if (a.fixed) { if (!a.calling) { a.calling = true; life(g, 'onCall', { who: a }); } }
+  else a.setPose('phone');
+  return a;
+}
+export function lamp(g, o) { const name = o.name || 'lamp' + (g.loopN++); life(g, 'lamp', { ...o, name }); return { stop: () => life(g, 'unlamp', { name }) }; }
+
 // ---------------------------------------------------------------- vehicles
 export function car(g, id, model, at, state, o = {}) { return g.car(id, model, mark(g, at), { ...(state ? { state } : {}), ...o }); }
+// A car that only dresses the background.
+export const parked = (g, id, model, at, o = {}) => car(g, id, model, at, o.state, { ...o, data: { traffic: true, ...(o.data || {}) } });
 export function board(g, c, list) { list.forEach((a, i) => { if (!a) return; a = body(g, a); a.stop(); a.stay = false; if (a.ride?.socket) a.carriedBy(null); c.seat(a, i); }); return c; }
 export function alight(g, c) { for (const a of g.actors.values()) if (a.ride?.host === c) c.unseat(a); }
 // Seat a crew in a car on a road. Order is driver first.
@@ -308,27 +308,52 @@ export function roll(g, c, points, o = {}) {
     c.speed = (o.reverse ? -1 : 1) * (d - prev) / Math.max(1e-3, g.dt || 0.016); prev = d; c.brake = !o.through && raw > 0.75;
   }, 'linear').then(() => { c.pos = [...pts[pts.length - 1]]; if (!o.through) c.speed = 0; c.steer = 0; c.brake = false; if (o.face !== undefined) c.heading = o.face; c.solid = solid; c.sync(); return true; });
 }
-const MOUNT = {
-  hood: { rel: [0.5, 1.75, 3.0], relAt: [0, 1.2, -0.4], fov: 30 },
-  side: { rel: [4.2, 1.3, 0.4], relAt: [0, 1.0, -0.3], fov: 38 },
-  left: { rel: [-4.2, 1.3, 0.4], relAt: [0, 1.0, -0.3], fov: 38 },
-  low: { rel: [1.6, 0.6, 5.5], relAt: [0, 0.8, 0], fov: 40 },
-  chase: { rel: [0.8, 2.2, -6.5], relAt: [0, 1, 4], fov: 50 },
-  wide: { rel: [7, 2.5, 9], relAt: [0, 0.8, 0], fov: 40 },
-};
-export function mount(g, c, kind = 'hood', o = {}) { const m = { ...MOUNT[kind], ...o }; return g.cam.shot({ mount: c, rel: m.rel, relAt: m.relAt, fov: m.fov, blur: 0.3 }); }
+// A soft light in the cabin after dark.
+function cabin(g, c) {
+  if (c.lit || !/night|dawn|dusk/.test(g.lookId)) return; c.lit = true;
+  lamp(g, { follow: c, off: [0, 1.3, 0.35], color: '#ffd2a0', power: K.cabinLight, range: 3.5 });
+}
+export function mount(g, c, kind, o) { cabin(g, c); return mount0(g, c, kind, o); }
+// Talk in a moving car, cutting between the cabin and the road.
 export async function carTalk(g, c, parts, o = {}) {
-  let n = o.n || 0;
+  let n = o.n || 0, prev = null; cabin(g, c);
   for (const id of L(g, parts)) {
     if (typeof id !== 'string') { await g.talk([id], { cam: false }); continue; }
-    const a = g.speaker(g.lineOf(id)), s = a?.ride?.host === c ? a.ride.off : null;
+    const l = g.lineOf(id), a = g.speaker(l), to = (l.to && g.actors.get(l.to)) || (prev !== a ? prev : null);
+    if (a && to && to !== a) { if (a.pose !== 'sit_drive') a.watch(to); if (to.pose !== 'sit_drive') to.watch(a); }
     if (!g.skipping) {
-      if (!s || n % 4 === 3) mount(g, c, ['hood', 'side', 'low'][n % 3]);
-      else if (s[2] < -0.5) mount(g, c, 'hood', { rel: [s[0] * 0.5, 1.85, 1.4], relAt: [s[0], 1.22, s[2]], fov: 32 });
-      else mount(g, c, 'hood', { rel: [-s[0] * 0.4, 1.6, 2.0], relAt: [s[0], 1.22, s[2]], fov: 30 });
+      if (!a?.ride || a.ride.socket) mount(g, c, 'hood');
+      else if (a.ride.host !== c) rider(g, a);
+      else if (n % 6 === 5) mount(g, c, o.out || 'door');
+      else rider(g, a, n % 4 === 0 ? 'pair' : n % 7 === 3 && !/trashed|ruined|wrecked/.test(c.state) ? 'out' : 'one');
     }
     n++; await g.say(id, { gap: 0.2 });
+    if (a) prev = a;
   }
+  for (const a of g.actors.values()) if (a.ride?.host === c) a.watch(null);
+}
+// Inside a drive event: stop the car, talk in the cabin, then hand back the wheel.
+export async function pullUp(g, s, c, parts, o = {}) {
+  const was = g.cam.mode === 'manual' ? g.cam.custom : null;
+  s.hold = true;
+  await g.until(() => Math.abs(c.speed) < 3, g.quick ? 0.1 : 2.5);
+  if (was) await carTalk(g, c, parts, o); else await g.talk(L(g, parts), { cam: false });
+  if (was && g.cam.shotNow?.mount) g.cam.manual(was);
+  s.hold = false;
+}
+// A puff from the tailpipe, or smoke off the tyres.
+export function rev(g, c, sound = 'engine_rev') {
+  g.sound(sound, { at: c }); const d = sub(c.at(0, 0, -1), c.pos);
+  g.effect('exhaust', { pos: c.at(-0.5, 0.3, -c.size[2] / 2), dir: [d[0], 0.2, d[2]] });
+}
+export function skid(g, c, o = {}) {
+  g.sound('skid', { at: c });
+  for (const s of [-0.7, 0.7]) g.effect(o.dust ? 'dust' : 'skid', { pos: c.at(s, 0, -1.4), scale: o.scale || 1.2 });
+}
+// Dust kicked up behind a car for as long as it moves.
+export function trail(g, c, o = {}) {
+  let t = 0, s = 1;
+  return g.every(dt => { if ((t -= dt) > 0 || Math.abs(c.speed) < 4 || c.gone) return; t = o.every || K.dustEverySec; s = -s; g.effect('dust', { pos: c.at(s * 0.7, 0.1, -1.8), scale: o.scale || 1.3 }); });
 }
 
 // ---------------------------------------------------------------- small games of our own
@@ -341,7 +366,7 @@ export async function nerve(g, o = {}) {
   if (o.text) g.goal(o.text);
   g.hint(o.hint || (holding ? 'Hold {use}' : 'Keep tapping {use}'), 4);
   const r = await g.minigame({
-    kind: 'nerve', stick: false, labels: { use: o.label || 'Hold on' }, state: { v: 0.6, sum: 0, kick: 0 },
+    kind: 'nerve', who: o.who, stick: false, labels: { use: o.label || 'Hold on' }, state: { v: 0.6, sum: 0, kick: 0 },
     step(s, dt, g, inp) {
       s.v -= (o.drain ?? K.nerveDrainPerSec) / ease(g) * dt; s.kick = toward(s.kick, 0, dt * 5);
       if (inp.take('use')) { s.v += K.nervePerPress; s.kick = 1; g.sound(o.sound || 'tick', { vol: 0.4, rate: 0.9 + s.v * 0.4 }); o.onPress?.(s); }
@@ -449,4 +474,98 @@ export async function slides(g, list, o = {}) {
     });
   }
   g.hint('');
+}
+
+// Sweep a view across a few things in the world and pick them out. spots: [{ at, label, run, wrong }]
+// from: where the camera stands. Never fails.
+export async function spot(g, o) {
+  const pts = o.spots.map(s => { const w = g.where(s.at); return w.body?.pose ? eyeOf(w.body) : [w.pos[0], w.pos[1] + (s.up || 0), w.pos[2]]; });
+  const need = o.spots.map((s, i) => i).filter(i => !o.spots[i].wrong).slice(0, o.count || 99), got = new Set();
+  const from = o.from, hs = pts.map(p => headingTo(from, p)), h0 = hs[0], rel = hs.map(h => wrapAngle(h - h0));
+  const mid = h0 + (Math.min(...rel) + Math.max(...rel)) / 2, span = Math.max(0.15, (Math.max(...rel) - Math.min(...rel)) / 2 + 0.12);
+  const pitch = pts.reduce((s, p) => s + (p[1] - from[1]) / Math.max(1, flat(p, from)), 0) / pts.length;
+  const fov = o.fov ?? 40, half = Math.atan(Math.tan(fov * PI / 360) * (g.aspect || 1.78));
+  const pan = Math.max(0.05, span - half * 0.6);
+  g.goal(o.text || 'Take a look around'); g.hint(o.hint || '{move} to look around, {use} to pick something out', 6);
+  let misses = 0;
+  const st = { yaw: mid + pan * 0.8, x: -pan * 0.8 };
+  g.cam.manual(c => { c.pos = [...from]; c.look = [from[0] + Math.sin(st.yaw) * 10, from[1] + pitch * 10, from[2] + Math.cos(st.yaw) * 10]; c.fov = fov; });
+  lock(g, true);
+  const screen = p => onScreen(g, p);
+  while (need.some(i => !got.has(i))) {
+    const r = await g.minigame({
+      kind: 'spot', pointer: true, labels: { use: o.label || 'Look', alt: 'Hint' }, buttons: ['use', 'alt'], state: { idle: 0, near: -1 },
+      step(s, dt, g, inp) {
+        s.idle += dt;
+        // x runs across the whole sweep, in radians to the right of the middle.
+        st.x = clamp(st.x + inp.x * K.spotRate * dt, -span, span);
+        let press = inp.take('use');
+        if (inp.point) {
+          const i = pts.findIndex((p, i) => { const v = screen(p); return v && !got.has(i) && Math.hypot((v[0] - inp.point.x) * (g.aspect || 1.78), v[1] - inp.point.y) < 0.3; });
+          if (i >= 0) { st.x = -wrapAngle(hs[i] - mid); press = true; } else st.x = clamp(st.x + inp.point.x * half, -span, span);
+        }
+        if (inp.take('alt') || inp.take('clue')) { s.idle = 99; g.sound('knack'); }
+        st.yaw = follow(st.yaw, mid - clamp(st.x, -pan, pan), g.quick ? 99 : 6, dt);
+        let best = -1, bd = K.spotReachRad * ease(g);
+        hs.forEach((h, i) => { const d = Math.abs(-wrapAngle(h - mid) - st.x); if (!got.has(i) && d < bd) { bd = d; best = i; } });
+        if (best !== s.near && best >= 0) g.sound('tick', { vol: 0.4 });
+        s.near = best;
+        if (press) { if (best >= 0) return { i: best }; s.idle += 2; g.sound('ui_no', { vol: 0.5 }); }
+      },
+      bot(s, inp) {
+        const i = need.find(i => !got.has(i)), d = -wrapAngle(hs[i] - mid) - st.x;
+        if (g.quick) st.x += d; else if (Math.abs(d) > 0.03) { inp.x = clamp(d * 8, -1, 1); return; }
+        if (s.near === i && (s.t > 0.4 || g.quick)) inp.tap('use');
+      },
+      draw(c, w, h, s, ui) {
+        const show = s.idle > K.spotHintSec || g.easy || o.reveal;
+        pts.forEach((p, i) => {
+          const q = ui.project(p); if (!q || got.has(i)) return;
+          if (i === s.near || (show && need.includes(i))) {
+            const r = (i === s.near ? 30 : 22) + Math.sin(s.t * 5) * 3;
+            c.beginPath(); c.arc(q[0], q[1], r, 0, 7); c.lineWidth = 6; c.strokeStyle = 'rgba(0,0,0,.45)'; c.stroke(); c.lineWidth = 3; c.strokeStyle = i === s.near ? ui.ink.gold : ui.ink.cool; c.stroke();
+          }
+        });
+        // the sweep along the bottom, with a tick for each thing
+        const b = ui.dock('bottom', Math.min(460, w * 0.86), ui.px * 3.4); ui.panel(b);
+        ui.font(0.95, 700); c.textBaseline = 'middle'; c.textAlign = 'left'; c.fillStyle = s.near >= 0 ? ui.ink.gold : ui.ink.dim;
+        c.fillText(s.near >= 0 ? o.spots[s.near].label : o.idle || 'Look around', b.x + 12, b.y + ui.px, b.w * 0.72);
+        c.textAlign = 'right'; c.fillStyle = ui.ink.text; c.fillText(`${need.filter(i => got.has(i)).length}/${need.length}`, b.x + b.w - 12, b.y + ui.px);
+        const x = b.x + 14, bw = b.w - 28, y = b.y + ui.px * 2.3, X = v => x + bw * (v / span / 2 + 0.5);
+        c.fillStyle = 'rgba(255,255,255,.15)'; c.fillRect(x, y - 3, bw, 6);
+        hs.forEach((hh, i) => { if (got.has(i) || show || o.ticks !== false) { c.fillStyle = got.has(i) ? ui.ink.cool : 'rgba(255,255,255,.55)'; c.beginPath(); c.arc(X(-wrapAngle(hh - mid)), y, 5, 0, 7); c.fill(); } });
+        c.fillStyle = '#fff'; c.fillRect(X(st.x) - 2, y - 11, 4, 22);
+      },
+    });
+    const S = o.spots[r.i];
+    if (S.wrong) { misses++; g.sound('miss'); g.note(S.wrong, 1.8); continue; }
+    got.add(r.i); g.sound(S.sound || 'found'); g.effect('sparkle', { pos: pts[r.i], scale: 0.5 });
+    if (S.note) g.note(S.note, 2.4);
+    if (S.run) { lock(g, false); await S.run(g); lock(g, true); g.cam.manual(c => { c.pos = [...from]; c.look = [from[0] + Math.sin(st.yaw) * 10, from[1] + pitch * 10, from[2] + Math.cos(st.yaw) * 10]; c.fov = fov; }); g.goal(o.text || 'Take a look around'); }
+  }
+  lock(g, false); free(g);
+  return finish(g, 1 - misses * 0.15);
+}
+
+// Turn a dial until a blurred picture comes sharp. Never fails.
+export async function focus(g, o = {}) {
+  g.goal(o.text || 'Bring it into focus'); g.hint(o.hint || '{move} left and right until the picture is sharp', 5);
+  const at = o.at ?? g.rand.range(0.55, 0.85), was = g.fx.blur;
+  const r = await g.minigame({
+    kind: 'focus', labels: { use: o.label || 'Focus' }, buttons: ['use'], state: { v: o.from ?? 0.15, hold: 0 },
+    step(s, dt, g, inp) {
+      s.v = clamp(s.v + inp.x * K.focusRate * dt + (inp.held.use ? Math.sign(at - s.v) * Math.min(Math.abs(at - s.v), K.focusRate * 0.6 * dt) : 0));
+      if (Math.abs(inp.x) > 0.2 && (s.tk = (s.tk || 0) - dt) <= 0) { s.tk = 0.15; g.sound('tick', { vol: 0.25, rate: 0.8 + s.v * 0.5 }); }
+      const d = Math.abs(s.v - at), win = K.focusWindow * ease(g) * (1 + s.t / 15);
+      s.win = win; s.in = d < win;
+      g.grade({ blur: s.in ? 0 : clamp(d * 2.2, 0.15, 1) * (o.blur ?? 1) }, true);
+      o.step?.(s.in ? 1 : clamp(1 - d * 2), s);
+      s.hold = s.in ? s.hold + dt : 0;
+      if (s.hold > (g.quick ? 0 : K.focusHoldSec)) return s;
+    },
+    bot(s, inp) { const d = at - s.v; if (g.quick) s.v = at; else inp.x = Math.abs(d) < 0.02 ? 0 : clamp(d * 8, -1, 1); },
+    draw(c, w, h, s, ui) { const win = s.win || K.focusWindow; ui.bar('bottom', o.label || 'Focus', s.v, { lo: clamp(at - win), hi: clamp(at + win), text: s.in ? 'Sharp' : '', w: 360 }); },
+  });
+  g.grade({ blur: was }, true);
+  return finish(g, 1.2 - r.t / 12);
 }

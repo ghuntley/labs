@@ -165,7 +165,7 @@ export async function build(ctx) {
       const ry = Math.atan2(-x * 0.5, -z - 0.5); stool(x, z, ry);
       const cx = x * 0.75, cz = -0.7 + Math.sqrt(Math.max(0, 1.04 ** 2 - (cx / 0.94) ** 2));
       if (busy || r() < 0.5) { k.model('chipset', cx, 0.95, cz - 0.05, r() * 6); k.model('cards', cx * 0.85, 0.95, cz - 0.28, ry); }
-      if (busy && r() < 0.8) { const p = k.world(x, 0, z), q = k.world(cx, 0, -0.5); spots.push([p[0], p[2], Math.atan2(q[0] - p[0], q[2] - p[2]), 'sit_table']); }
+      if (busy && r() < 0.7) { const p = k.world(x, 0, z), q = k.world(cx, 0, -0.5); spots.push([p[0], p[2], Math.atan2(q[0] - p[0], q[2] - p[2]), 'sit_table']); }
     }
     k.model('cards', 0, 0.95, -0.25, 0.1);
     if (busy) { const p = k.world(0, 0, -1.2), q = k.world(0, 0, 0); spots.push([p[0], p[2], Math.atan2(q[0] - p[0], q[2] - p[2]), 'deal']); }
@@ -174,13 +174,13 @@ export async function build(ctx) {
   k.at(0, 0, 0.15, 0, () => bj([[-0.9, 1.15], [0, 1.25], [0.9, 1.15]], false));
   k.model('chipset', 0.12, 0.95, 0.55, 1); k.model('chipset', -0.1, 0.95, 0.58, 2);
   over(0, 0.3, true);
-  k.at(8, 0, -3.85, 0, () => bj(SEATS, false)); over(8, -4);
+  k.at(8, 0, -3.85, 0, () => bj(SEATS, true)); over(8, -4);
   const craps = (busy) => {
     k.model('craps', 0, 0, 0, 0, 1, F);
     if (busy) for (const [x, z] of [[1.4, -1], [1.4, 0.6], [-1.4, 0.8], [-1.4, -1.2], [0, 2.5]]) { const p = k.world(x, 0, z), q = k.world(0, 0, z * 0.5); spots.push([p[0], p[2], Math.atan2(q[0] - p[0], q[2] - p[2]), r() < 0.3 ? 'cheer' : 'idle']); }
   };
   k.at(-8, 0, -4, 0, () => craps(!flash)); over(-8, -4, flash);
-  if (flash) for (let i = 0; i < 8; i++) { const a = 2.2 + i * 0.45; spots.push([-8 + Math.sin(a) * 3.4, -4 + Math.cos(a) * 3.8, a + PI, i % 2 ? 'cheer' : 'clap']); }
+  if (flash) for (let i = 0; i < 6; i++) { const a = 3.3 + i * 0.4; spots.push([-8 + Math.sin(a) * 3.8, -4 + Math.cos(a) * 4.2, a + PI, i % 2 ? 'cheer' : 'clap']); }
 
   const glows = ['#ff4060', '#40a0ff', '#c060ff', '#ffc040'].map(c => k.neon(c, 1.8));
   const wheels = [];
@@ -207,7 +207,7 @@ export async function build(ctx) {
 
   let seed = 2;
   k.dress({
-    bjtable(k, w, h, d) { const p = k.world(0, 0, 0), near = Math.abs(p[0] - 8) < 0.1; if (near) k.at(0, 0, 0.15, 0, () => bj(SEATS, false)); else bj(SEATS, true); over(p[0], p[2]); },
+    bjtable(k, w, h, d) { const p = k.world(0, 0, 0), near = Math.abs(p[0] - 8) < 0.1; if (near) k.at(0, 0, 0.15, 0, () => bj(SEATS, true)); else bj(SEATS, true); over(p[0], p[2]); },
     crapstable() { const p = k.world(0, 0, 0); craps(true); over(p[0], p[2]); },
     roulette() {
       const p = k.world(0, 0, 0); k.model('roulette', 0, 0, 0, 0, 1, F); over(p[0], p[2]);
@@ -270,8 +270,10 @@ export async function build(ctx) {
 
   k.clutter('casino', [-16, -16, 16, 16], { count: 50, only: ['ticket', 'chips', 'cards'], avoid: [[-5, -4, 6, 18], [-2.5, -14, 2.5, 0]] });
   for (let i = 0; i < 6; i++) spots.push([r.range(-15, -11) * (i % 2 ? 1 : -1), r.range(10, 12), r() * 6, i % 3 ? 'talk' : 'idle']);
-  for (const [x, z] of [[-11, -8], [-12, -3], [11, -6], [15.5, -2], [10, -13], [-9, -14.5]]) spots.push([x, z, r() * 6, 'talk']);
-  k.crowd(40, { kind: 'casino' }, r.shuffle(spots));
+  for (const [x, z, h] of [[-12.5, -7.5, 1.2], [-11.6, -7.0, -2], [10.5, -6.8, 0.8], [11.3, -6.2, -2.3], [15.5, -2.5, 0], [10, -13, 1.5], [-9, -14.5, 1.5]]) spots.push([x, z, h, 'talk']);
+  // Dealers and players at the tables first, then the slots.
+  const tables = spots.filter(s => s[3] === 'deal' || s[3] === 'sit_table'), rest = r.shuffle(spots.filter(s => !tables.includes(s)));
+  k.crowd(34, { kind: 'casino' }, [...tables, ...rest]);
 
   // spinning wheels, flickering slots, and a red light while the pit boss watches
   let watch = 0;

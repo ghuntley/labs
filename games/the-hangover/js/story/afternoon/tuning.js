@@ -37,5 +37,36 @@ export const K = {
   // flashes of memory
   flashSec: 1.6,
 
-  on: { idle: true, slowmo: true, pushIn: true },
+  // coverage
+  eyeLine: 0.3,              // where eyes sit, -1 bottom .. 1 top of the frame
+  lookRoom: 0.2,             // how far off centre a speaker sits, away from where they look
+  shoulderEdge: 0.82,        // where the near head sits in an over-the-shoulder shot
+  frameMargin: 0.72,         // how far toward the edge a head may sit in a two-shot
+  turnSpeakerRad: 0.75,      // speakers further off their listener than this turn to them
+  turnListenerRad: 1.0,
+  headTurnRad: 1.0,          // how far a head turns toward whoever is spoken to
+  menuLift: 0.18,            // raise faces while a menu covers the bottom of the screen
+  playLift: 0.1,
+
+  // cameras while playing
+  roamFollowRate: 3.5,
+  roamLookAheadM: 0.9,
+  roamAheadRate: 1.6,
+  roamDeadM: 0.35,
+  roamBlendSec: 0.6,
+  roamTurnRate: 1.2,
+  holdIdleSec: 2.5,          // a held shot gives way to the walking camera after this long with nothing to do
+
+  dustEverySec: 0.35,
+  cabinLight: 1.6,
+
+  // a little more to do
+  focusRate: 0.7,
+  focusWindow: 0.09,
+  focusHoldSec: 0.5,
+  spotHintSec: 7,
+  spotRate: 0.9,             // radians a second
+  spotReachRad: 0.07,
+
+  on: { idle: true, slowmo: true, pushIn: true, direct: true, roam: true, physics: true },
 };
