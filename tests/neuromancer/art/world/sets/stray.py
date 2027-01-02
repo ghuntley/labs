@@ -1,5 +1,6 @@
 # Villa Straylight and the beach inside the construct.
 from tk import *
+from straykit import *
 
 GOTH = ['art12', 'art13', 'art14', 'art3', 'art0', 'art1', 'art4', 'art9', 'art17', 'art16']
 
@@ -222,55 +223,167 @@ def cave(s):
 
 @world('pool', share={'dark': ''})
 def pool(s):
-    R = s.R; dark = s.v == 'dark'; K = 0.45 if dark else 1.0; s.sound('pool', 'dread' if dark else 'stray'); s.h = 9
-    s.hall(5, 0.6); s.vol = (-17, 0, -21, 17, 8, 15); s.volcell = 2
-    s.mood('tech', env='night', fog=('#040a0e', 0.015, 0.8), refl=-0.15, reflK=0.6, rim=['#60d8e8', 0.2], skinGrey=0.55, vol=dict(d=0.006, far=50), emit=0.6 if dark else 1.0, grime=0.3,
-           grade=dict(bloom=0.1, contrast=1.08, vig=0.5))
-    s.xk = 0.4 if dark else 0.6
-    P = (-3, -8, 3, 2)
-    s.floorcut(Mat('flag', '#8a9098', r=0.55), -26, -31, 26, 25, [P])
-    s.basin(*P, depth=1.6, bed=caustic(Mat('pooltile', '#30c8d8', e=0.3), 0.9, 0.3), rim=Mat('travertine', '#c8c8c0'), c='#10a0b8', clear=0.7, wave=0.2, scale=1.5, e=0.06, lip=0.3, up=0.08, level=-0.15)
+    R = s.R; dark = s.v == 'dark'; K = 0.6 if dark else 1.0; W = 0.35 if dark else 1.0
+    s.sound('pool', 'dread' if dark else 'stray'); s.h = 11
+    s.hall(4, 0.8); s.vol = (-17, 0, -21, 17, 8, 15); s.volcell = 2; s.maxkeys = 64
+    s.mood('tech', env='night', fog=('#060c12' if dark else '#0c1016', 0.012, 0.8), refl=-0.15, reflK=0.7, rim=['#60d8e8', 0.2], skinGrey=0.4, vol=dict(d=0.007, far=50, amb=0.5),
+           emit=0.45 if dark else 1.0, grime=0.3, wear=0.5, wind=0.5, grade=dict(bloom=0.09, contrast=1.1, vig=0.5, sat=0.9 if dark else 1.05, shadows=[0.9, 1.0, 1.1], highs=[1.08, 1.0, 0.92]))
+    s.xk = 0.8 if dark else 1.3
+    P = (-3, -8, 3, 2); lime = Mat('travertine', '#a8a49c'); st = Mat('ashlar', '#a09c94'); gilt = brass('#a88448', 0.35)
+    # paving around the pool, garden earth beyond
+    s.floorcut(caustic(Mat('flag', '#b8b0a4', r=0.55, sc=0.8), 0.25, 0.2), -13, -15, 13, 14.5, [P])
+    # inlaid walks and a compass rose before the stairs
+    for sx in (-1, 1): s.floor(Mat(sa.img('sl_mosaic'), '#a0a0a0'), sx * 2.2 - 0.3, 3.2, sx * 2.2 + 0.3, 14.5, 0.008)
+    for (a, b, c, d) in ((-7.4, -12.4, 7.4, -12.1), (-7.4, 6.1, 7.4, 6.4), (-7.4, -12.1, -7.1, 6.1), (7.1, -12.1, 7.4, 6.1)): s.floor(Mat('flag', '#4a4440', r=0.4), a, b, c, d, 0.005)
+    with s.mode(lmk=0.5): s.floorcut(Mat('soil', '#6a6050'), -34, -40, 34, 30, [(-13, -15, 13, 14.5)])
+    for (a, b, c, d) in ((-13.2, -15.2, 13.2, -15), (-13.2, -15, -13, 14.5), (13, -15, 13.2, 14.5)): s.box(lime, a, 0, b, c, 0.06, d, 0.01, skip='y')
+    mos = Mat(sa.img('sl_mosaic'), '#c0c0c0')
+    for (a, b, c, d) in ((-4.2, -9.2, 4.2, -8.4), (-4.2, 2.4, 4.2, 3.2), (-4.2, -8.4, -3.4, 2.4), (3.4, -8.4, 4.2, 2.4)): s.floor(mos, a, b, c, d, 0.008)
+    s.basin(*P, depth=1.6, bed=caustic(Mat('pooltile', '#30c0c8', e=0.22), 0.9, 0.3), rim=lime, c='#0e98a8', clear=0.7, wave=0.2, scale=1.5, e=0.04, lip=0.4, up=0.08, level=-0.15)
+    s.floor(mos.but(e=0.25), -0.8, -7, 0.8, 1, -1.59)
+    for i in range(12):
+        x, z = R.uniform(-12, 12), R.uniform(-14, 13)
+        if abs(x) < 4.5 and -9.5 < z < 3.5: continue
+        s.fdecal(R.choice(['damp', 'dirt', 'stain']), x, z, R.uniform(2, 4), ry=i, a=0.5, y=0.006)
+
+    for _ in range(60):
+        x, z = R.uniform(-12.5, 12.5), R.uniform(-14.5, 14)
+        if abs(x) < 3.5 and -8.5 < z < 2.5: continue
+        with s.mode(lod=1): s.add(sa.M('sl_leaves', '#c8b8a0', mode='cut'), quad((-0.12, 0, 0.12), (0.24, 0, 0), (0, 0, -0.24), uv=sa.sub(R.choice([0, 1]), 2, 2, 0.04)), xf(x, 0.012, z, R.uniform(0, 6)))
     for z in (-6, -3, 0):
         for sx in (-1, 1): s.panel(lampglow('#60f0ff', 3), sx * 2.98, -0.9, z, 0.22, 0.22, -sx * PI / 2)
-    s.wash((0, 0.1, -3), 5, 9, (0, 1, 0), '#30d8f0', 50 * K, vol=0.3)
-    s.lamp(0, 1.5, -3, '#30d8f0', 18 * K, r=24, rad=2.0, vol=0.1)
-    rk = caustic(Mat('rock', '#8a8c90', sc=1.5), 0.6, 0.12)
-    dome = s.cavern(rk, 0, -3, 25, 27, 14, 96, 24, 0.14, 4)
-    st = caustic(Mat('ashlar', '#a0a0a8'), 0.5, 0.15)
-    for b in s.L['blocks'][1:]:
-        h = 2.6 + R.uniform(0, 2.5); cx, cz, w, d = centre(b)
-        s.box(st, b[0], 0, b[1], b[2], h, b[3], 0, skip='y')
-        s.box(st, b[0] - 0.08, h, b[1] - 0.08, b[2] + 0.08, h + 0.2, b[3] + 0.08, 0.03)
-        # broken top
-        if w > d: s.box(st, b[0] + w * 0.2, h + 0.2, b[1], b[0] + w * 0.55, h + 0.9, b[3], 0, skip='y')
-        else: s.box(st, b[0], h + 0.2, b[1] + d * 0.3, b[2], h + 0.8, b[1] + d * 0.7, 0, skip='y')
-    for i in range(30):
-        a = i / 30 * TAU + R.uniform(0, 0.1)
-        if abs(math.cos(a)) < 0.15 and math.sin(a) > 0: continue
-        s.put(R.choice(['crag', 'crag2', 'crag3']), math.cos(a) * 21.5, -0.5, -3 + math.sin(a) * 23.5, a, R.uniform(1.8, 4), tint='#a0a4a8')
-    for i in range(8):
-        a = i / 8 * TAU + 0.4; x, z = math.cos(a) * 18.5, -3 + math.sin(a) * 20
-        s.column(Mat('ashlar', '#a0a0a8'), x, z, 0.6, R.uniform(4, 9), kind='classic', n=16)
-        s.key((x * 0.9, 0.3, -3 + (z + 3) * 0.9), (x * 1.2, 8, -3 + (z + 3) * 1.2), '#2a80b0', 14 * K, 70, key=False)
-    top = dome[9:23].reshape(-1, 3); s.stalactites(rk, [top[R.randrange(len(top))] for _ in range(90)], (1.2, 4.0), 0.2)
-    s.stalactites(rk, [(math.cos(a) * 19.5, 0, -3 + math.sin(a) * 21) for a in (R.uniform(0, TAU) for _ in range(30)) if not (abs(math.cos(a)) < 0.3 and math.sin(a) > 0)], (1.0, 3.0), 0.3, up=True)
-    # stairs
-    s.stairs(Mat('ashlar', '#a0a0a8'), 0, 14.5, PI, 4, 16, 0.25, 0.4)
-    for sx in (-1, 1): s.box(Mat('ashlar', '#a0a0a8'), sx * 2, 0, 14.5, sx * 2.5, 5, 22, 0)
-    s.box(lampglow('#ffc080', 1.0), -2, 4, 21, 2, 7, 21.1, 0); s.lamp(0, 5.5, 19, '#ffc080', 6 * K)
-    s.put('diveboard', 0, 0, -9.6); s.lift(-0.5, -10, 0.5, -7, 3.05)
+    s.wash((0, 0.1, -3), 5, 9, (0, 1, 0), '#30d0e8', 40 * K, vol=0.25)
+    s.lamp(0, 1.5, -3, '#30d0e8', 14 * K, r=24, rad=2.0, vol=0.1)
+    s.put('sl_lily', -1.2, -0.15, -5.5, 0.3, 0.8, anim=dict(spin=0.02), nocast=True); s.put('sl_lily', 1.3, -0.15, -0.5, 2, 0.7, anim=dict(spin=-0.02), nocast=True)
+
+    # the vault of the hull
+    rk = caustic(Mat('rock', '#8a8480', sc=2), 0.35, 0.1)
+    dome = s.cavern(rk, 0, -4, 34, 36, 17, 72, 18, 0.1, 4, lmk=0.3)
+    top = dome[8:17].reshape(-1, 3); s.stalactites(rk, [top[R.randrange(len(top))] for _ in range(40)], (1.5, 4.0), 0.18)
+
+    # remnants of the labyrinth in the collision blocks
+    for i, b in enumerate(s.L['blocks'][1:]):
+        cx, cz, w, d = centre(b); L_ = max(w, d); ry = 0 if w > d else PI / 2
+        n = ['sl_ruinwall', 'sl_ruinwall2', 'sl_ruinwall2', 'sl_ruinwall', 'sl_ruinwall2', 'sl_ruinwall', 'sl_ruinwall3', 'sl_ruinwall3'][i]
+        bw = {'sl_ruinwall': 3.0, 'sl_ruinwall2': 4.0, 'sl_ruinwall3': 2.2}[n]
+        s.put(n, cx, 0, cz, ry + (PI if i % 2 else 0), (L_ / bw, 1.15 if n != 'sl_ruinwall3' else 1.2, 1))
+        with s.at(cx, 0, cz, ry):
+            for sx in (-1, 1):
+                s.put(R.choice(['sl_monstera', 'sl_blooms', 'fern']), sx * (L_ / 2 - 0.2), 0, 0.55, R.uniform(0, 6), R.uniform(0.7, 1.0))
+                s.put('sl_blooms', sx * (L_ / 2 - 0.5), 0, -0.6, R.uniform(0, 6), 0.9, lod=1)
+            s.put('ivy', R.uniform(-0.5, 0.5) * (L_ - 2), 0, 0.3, 0, (0.6, 0.75, 0.6), tint='#b0c8a0')
+            s.put('ivy', 0.3, 0, -0.3, PI, (0.6, 0.7, 0.6), tint='#b0c8a0', lod=1)
+            if i < 6:
+                s.put('sl_vine3', 0.4, 3.3 if n != 'sl_ruinwall' else 3.2, 0.4, 0, 1.0, nocast=True)
+                s.key((0, 0.2, 1.6), (0, 3, 0), '#ffb070' if i % 2 else '#50c8d8', 5 * (W if i % 2 else K), 70, key=False, vol=0.3)
+
+    # arcade enclosing the garden
+    def arcade(x0, z0, x1, z1, skip=()):
+        L_ = math.hypot(x1 - x0, z1 - z0); n = round(L_ / 5); ry = math.atan2(-(z1 - z0), x1 - x0); ux, uz = (x1 - x0) / L_, (z1 - z0) / L_
+        for i in range(n):
+            t = (i + 0.5) * L_ / n; x, z = x0 + ux * t, z0 + uz * t
+            if i in skip: s.put('sl_column2', x - ux * 2.5, 0, z - uz * 2.5, i); continue
+            s.put('sl_arcade', x, 0, z, ry, (L_ / n / 5, 1, 1))
+            s.put(R.choice(['sl_vine', 'sl_vine2', 'sl_vine3']), x, 8.6, z, ry, R.uniform(1.0, 1.4), nocast=True)
+            if i % 2 == 0:
+                s.put('sl_lantern', x, 7.8, z, 0, 1.8, nocast=True); s.lamp(x, 5.6, z, '#ffa860', 5 * W, r=10, rad=0.3, key=False)
+    arcade(-17.5, 15, -17.5, -21.5, (1, 4)); arcade(-17.5, -21.5, 17.5, -21.5, (3, 5)); arcade(17.5, -21.5, 17.5, 15, (2, 5))
+    arcade(17.5, 15.5, 3.5, 15.5, (1,)); arcade(-3.5, 15.5, -17.5, 15.5, (2,))
+    # a second, higher terrace behind
+    for sx in (-1, 1):
+        s.box(st, sx * 24, 0, -30, sx * 34, 4, 24, 0, skip='y')
+        for z in (-20, -14, 4, 10): s.put('sl_arcade', sx * 25, 4, z, PI / 2, 1.2, far=True)
+        for z in (-6, 18): s.put('sl_column', sx * 25, 4, z, 0, 1.2, far=True)
+    s.box(st, -34, 0, -40, 34, 4, -28, 0, skip='y')
+    for x in (-18, -12, 12, 18): s.put('sl_arcade', x, 4, -29, 0, 1.2, far=True)
+
+    # cascade at the far end, under a great arch
+    with s.at(0, 0, -27.5):
+        s.archway(st, 0, 6, 7, 2.0, 1.5, top=13); s.box(lime, -4.8, 13, -1.2, 4.8, 13.6, 1.2, 0.05)
+        s.box(Mat('rock', '#403c38'), -3, 0, -3, 3, 11, -1.2, 0)
+        for (x, y, r) in ((-2.4, 0, 1.6), (2.5, 0.5, 1.4), (-2.6, 4, 1.3), (2.7, 5.5, 1.2), (0, 9.6, 1.5), (-1.5, 9.3, 1.2)): s.put('crag', x, y - 0.5, -0.8, x, (r, r, r * 0.7), tint='#807870')
+        for (x, w, e, z) in ((0, 3.0, 0.9, -0.5), (-0.9, 1.4, 0.7, -0.2), (1.0, 1.2, 0.6, -0.1)):
+            s.add(sa.M('sl_falls', '#80e0f0', e=e, mode='add', z=1.0), quad((x - w / 2, 0, z + 0.6), (w, 0, 0), (0, 9.6, -0.6), uv=(0, 0, 1, 1)))
+        s.put('sl_vine2', 0, 10, 1.1, 0, 1.3, nocast=True)
+        s.add(water('#108898', 0.5, 2.0, 0.5, 0.08), quad((-5, 0.25, 6), (10, 0, 0), (0, 0, -7), 4, 4), lit='vl')
+        s.box(lime, -5.3, 0, 6, 5.3, 0.4, 6.4, 0.03); s.box(lime, -5.3, 0, -1, -5, 0.4, 6, 0.03); s.box(lime, 5, 0, -1, 5.3, 0.4, 6, 0.03)
+        s.lamp(0, 1.5, 1.5, '#40d0e8', 16 * K, r=18, rad=1.5, key=False); s.lamp(0, 8, 1, '#40c0e0', 8 * K, r=14, key=False)
+        s.steam(0, 0.5, 0.5); s.put('statue', -6.5, 0, 2, 0.3, 2.2, tint='#c8c0b0'); s.put('statue', 6.5, 0, 2, -0.3, 2.2, tint='#c8c0b0', far=True)
+        for sx in (-1, 1): s.key((sx * 5, 0.3, 5), (sx * 6.5, 3, 2), '#ffb070', 8 * W, 50, key=False)
+
+    # gardens beyond the walkable floor
+    for _ in range(44):
+        side = R.randrange(4)
+        if side == 0: x, z = R.uniform(-23, -18.5), R.uniform(-26, 20)
+        elif side == 1: x, z = R.uniform(18.5, 23), R.uniform(-26, 20)
+        elif side == 2: x, z = R.choice([-1, 1]) * R.uniform(8, 22), R.uniform(-27, -22.5)
+        else: x, z = R.choice([-1, 1]) * R.uniform(5, 20), R.uniform(17, 22)
+        n = R.choice(['palm', 'sl_banana', 'sl_banana', 'sl_monstera2', 'palmlet', 'palmlet', 'bush2', 'bougain'])
+        s.put(n, x, 0, z, R.uniform(0, 6), R.uniform(1.0, 1.6) * (1.8 if n in ('bush2', 'bougain') else 1.3 if n == 'palmlet' else 1), nocast=n != 'palm')
+    for (x, z, k) in ((-21, -12, 1.0), (21, 2, 1.1), (-12, -25, 0.9), (13, -25.5, 1.0), (-21, 10, 0.9)): s.put('sl_bigtree', x, 0, z, x, k)
+    for i in range(10):
+        a = i / 10 * TAU; x, z = math.cos(a) * 21, -3 + math.sin(a) * 23
+        if abs(x) < 6: continue
+        s.key((x * 0.85, 0.4, -3 + (z + 3) * 0.85), (x, 7, z), ['#ffb070', '#40c0c8', '#ff70a0', '#80e0a0'][i % 4], 14 * (W if i % 2 == 0 else K), 60, key=False, vol=0.5)
+    # low planting along the edges of the floor
+    for _ in range(70):
+        side = R.randrange(3)
+        x, z = [(-15.5 + R.uniform(-1, 1.5), R.uniform(-20, 14)), (15.5 + R.uniform(-1.5, 1), R.uniform(-20, 14)), (R.uniform(-16, 16), -19.5 + R.uniform(-1, 1.5))][side]
+        if not s.clear_of_marks(x, z, 2.5): continue
+        n = R.choice(['fern', 'fern2', 'sl_blooms', 'sl_monstera', 'fern2']); s.put(n, x, 0, z, R.uniform(0, 6), R.uniform(0.7, 1.2), nocast=True, lod=1 if n == 'fern2' else 0)
+    for (x, z) in ((-16.5, -8), (16.5, -14), (-16.5, 6), (16.5, 10), (-9, -20.8), (10, -20.8)): s.put('sl_banana', x, 0, z, x + z, 1.1)
+
+    # stairs down into the country
+    s.stairs(st, 0, 14.5, PI, 5, 14, 0.25, 0.45)
+    for sx in (-1, 1):
+        s.box(st, sx * 2.5, 0, 14.5, sx * 3.3, 4.6, 23, 0.05); s.box(lime, sx * 2.4, 4.6, 14.4, sx * 3.4, 4.8, 23, 0.03)
+        s.put('sl_censer', sx * 2.9, 4.8, 15, 0, 1.0); s.fire(sx * 2.9, 6.15, 15, 0.8); s.lamp(sx * 2.9, 6.8, 14.5, '#ff9040', 5 * K, r=12)
+    s.box(st, -3.3, 0, 20.8, 3.3, 3.5, 24, 0)
+    with s.at(0, 3.5, 22): s.archway(st, 0, 4, 3, 1.5, 1.0); s.quad(lampglow('#ffb070', 0.8), (-2, 0, -0.8), (4, 0, 0), (0, 5, 0))
+    s.box(Mat('rock', '#6a6460'), -8, 0, 23, 8, 14, 28, 0); s.lamp(0, 6, 20, '#ffb070', 6 * K)
+
+    s.put('sl_dive', 0, 0, -9.6); s.lift(-0.5, -10, 0.5, -7, 3.05)
     for m in ('chair', 'chair2', 'chair3'):
-        x, z, ry = s.mk(m); s.chair(x, z, ry, 'poolchair', tint='#9a9890')
-    s.rtab(6.4, -6, 0.45, 0.75, Mat('marble', mode='std'), chrome(r=0.25))
+        x, z, ry = s.mk(m); s.chair(x, z, ry, 'sl_seat')
+    s.rtab(6.4, -6, 0.45, 0.75, lime, gilt)
     for i in range(3): s.put('wineglass', 6.4 + math.cos(i * 2) * 0.2, 0.75, -6 + math.sin(i * 2) * 0.2)
-    s.put('bottle0', 6.4, 0.75, -6); s.put('parasol', 7.0, 0, -6.8, 0, tint='#909090')
-    s.put('futon', -8, 0, 8, E_, tint='#a0a0b0'); s.lift(-9.2, 6.8, -6.8, 9.2, 0.2)
-    s.put('lounger', -5.5, 0, 0, E_); s.put('lounger', -5.5, 0, -1.5, E_)
-    for (x, z) in ((-6.5, -11), (6.5, -11), (-10, 4.8), (10, 2.8)): s.put('potpalm', x, 0, z, x, 1.5)
-    if not dark: s.lamp(5, 3, -3, '#ffd8b0', 4, r=8); s.lamp(-8, 3, 8, '#ffd8b0', 3, r=7)
-    s.lamp(0, 4, 9, '#60a0c0', 4 * K, r=10, key=False)
+    s.put('bottle0', 6.4, 0.75, -6); candles(s, 6.55, 0.75, -6.2, 3, 0.06, 0.6 * K)
+    # pavilions in the garden, fire bowls and urns tucked against the ruins
+    for (x, z, ry) in ((12.5, -14.5, -0.6), (-20.5, -4, PI / 2), (20.5, 8, -PI / 2)):
+        s.put('sl_canopy', x, 0, z, ry, 1.0, far=abs(x) > 16); s.put('sl_divan', x, 0, z, ry)
+        s.put('sl_lantern', x, 4.3, z, 0, 1.0, nocast=True); s.lamp(x, 2.8, z, '#ffa860', 4 * W, r=9)
+    s.rug('rug3', 12.5, -14.5, 4, 4, 0.3, c='#c0b0a8'); s.rug('rug0', 5.8, -3.2, 3.2, 4.2, 0.1, c='#b0a8a0')
+    for (x, z) in ((10.7, -2.6), (6.4, -11.7), (-6.4, -11.7), (-10.7, -0.6), (9.6, -16.7), (-8.6, -16.7)):
+        s.put('sl_censer', x, 0, z); s.fire(x, 1.35, z, 0.6); s.lamp(x, 2.0, z, '#ff9040', 3 * K, r=9, rad=0.2)
+    for (x, z) in ((10.7, 2.8), (10.8, -11.7), (-10.8, -11.7), (-10.7, 4.8)): s.put('sl_planter', x, 0, z, x)
+    s.put('sl_cage', 11.8, 0, 0.5); s.put('sl_cage', -11.8, 0, 2, 1)
+    s.put('sl_divan', 8.5, 0, -10.6, 0); s.put('sl_divan', 9.6, 0, 0, -PI / 2)
+    with s.at(-8, 0, 8, E_):
+        s.add(cloth('#b8a898'), cushion(2.0, 0.2, 2.2, 0.15, 5, 0.05))
+        for sx in (-1, 1): s.add(cloth('#d0c8b8'), pillow(0.6, 0.38, 0.13, 6), xf(sx * 0.45, 0.25, -0.8, sx * 0.08))
+        s.add(sa.M('sl_silk', '#a89890', mode='cloth'), cloth_sheet(2.1, 1.1, lambda x, z: 0.23 + 0.03 * np.sin(x * 9 + z * 5) - np.maximum(np.abs(x) - 0.95, 0) * 1.5, 12, 8, sa.sub(0, 2, 2)), T(0, 0, 0.5))
+    s.lift(-9.2, 6.8, -6.8, 9.2, 0.2)
+    s.rug('rug1', -8.3, 8, 4.2, 4.2, 0.5, c='#b0a8a0')
+    for (x, z, i) in ((-9.3, 7.2, 0), (-9.4, 8.6, 2), (-8.6, 9.5, 3)): s.add(sa.M('sl_silk', '#a89890', mode='cloth'), fit(pillow(0.6, 0.6, 0.2, 5), sa.sub(i, 2, 2)), xf(x, 0.1, z, i))
+    s.put('poolchair', -10, 0, 10.5, 2.2, tint='#d8d0c0')
+    # lanterns strung over the water
+    for (a, b) in (((-10.7, 4.2, 2), (10.7, 4.2, 0)), ((-8.5, 4.4, -11.7), (8.5, 4.4, -11.7)), ((-8.5, 4.4, -11.7), (-10.7, 4.2, 2)), ((8.5, 4.4, -11.7), (10.7, 4.2, 0))):
+        for p in (a, b): s.cyl(gilt, p[0], 2.0, p[2], 0.04, p[1] - 2.0, 6)
+        C = catenary(a, b, 0.5, 12); s.tube(rubber(), C, 0.012, 4, caps=False)
+        for j in (3, 6, 9): s.put('sl_lantern', *C[j], j, 0.6, nocast=True)
+    for (x, y, z) in ((7.5, 6.5, -6.5), (9, 7.5, -4), (6, 8, -8.5), (-7, 7, -5), (11, 6, -9)):
+        s.rod(rubber(), (x, y, z), (x, 15, z), 0.01, 3, caps=False); s.put('sl_lantern', x, y, z, x, 1.3, nocast=True)
+    s.lamp(0, 3.4, 1, '#ffa860', 2 * W, r=9, key=False); s.lamp(0, 3.6, -11.7, '#ffa860', 2 * W, r=9, key=False)
+    # a shaft of false moonlight
+    s.key((-6, 15, -8), (0, 0, -3), '#90b8ff', 40 * K, 30, vol=1.0, key=False); s.shaft((-6, 15, -8), '#90b8ff', 3.5, 16.5, 0.035, to=(0, 0, -3), top=1.2)
+    s.key((7.5, 3.5, -1.5), (4.5, 1.1, -3), '#ffc898', 3.0 * K, 50, vol=0.2); s.key((2.5, 3.5, 1), (4.8, 1.1, -1.2), '#a0d8ff', 1.5 * K, 50, vol=0.2)
+    s.key((-5, 3.5, 6), (-7, 1, 7.6), '#ffc898', 2.5 * K, 55, vol=0.2)
+    s.key((4, 4, 9), (1, 1.2, 6), '#ffc8a0' if not dark else '#80c0ff', 3 * K, 60, vol=0.2)
+    s.weather('motes', 300, '#ffd8a0' if not dark else '#80c0e0', 16)
+    for i, (x, y, z) in enumerate(((7, 2.2, -7), (-7, 2.5, -10), (12, 3, 6))): s.holo('butterfly', (x, y, z), '#ffb0e0', 0.18, 0.8 * W, orbit=1.5, sp=0.4)
+    keep(s, 'diveboard')
     s.spare('bathchair', 4.6, 0, 5.8)
-    s.probe(0, 2, -3, (-22, 0, -27, 22, 12, 21))
+    s.probe(0, 2, -3, (-22, 0, -27, 22, 14, 21))
     s.cams(((6, 2.6, 11), (-1, 0.5, -5)), ((-8, 2, -8), (4, 1, -2)))
 
 
@@ -308,27 +421,107 @@ def stacks(s):
 
 @world('core')
 def core(s):
-    R = s.R; H = 5; s.sound('core', 'dread'); s.density = 14; s['floatY'] = 0.5
-    villa(s, env='studio', rim=['#a0d0ff', 0.2], fog=('#08080c', 0.005, 0.5), vol=dict(d=0.012), grime=0.1)
-    wd = Mat('dwood'); br = brass('#b08a48')
-    s.shell(Mat('dpanels', '#c0a090'), Mat('dpanels'), Mat('coffer', '#5a4030'), h=H, pad=0.4, skirt='skirt2', crown='crown2', trimc=wd)
-    s.floor(Mat('chiprug', sc=1.0), -3.8, -3.8, 3.8, 3.8, 0.012)
-    for (a, b, c, d) in ((-3.8, -3.8, 3.8, -3.7), (-3.8, 3.7, 3.8, 3.8), (-3.8, -3.8, -3.7, 3.8), (3.7, -3.8, 3.8, 3.8)): s.floor(br, a, b, c, d, 0.016)
-    for w in s.walls:
+    R = s.R; H = 5.2; E = 4.2; s.sound('core', 'dread'); s.density = 12; s.cell = 0.2; s['floatY'] = 0.5
+    look(s, env='studio', rim=['#90c0ff', 0.2], fog=('#06060c', 0.006, 0.5), vol=dict(d=0.014, amb=0.6), grime=0.12, wear=0.4,
+         grade=dict(bloom=0.09, contrast=1.1, vig=0.5, sat=1.05, shadows=[0.92, 0.97, 1.1], highs=[1.06, 1.0, 0.94]))
+    s.xk = 1.05; s.vol = (-4, 0, -4, 4, 5, 4)
+    wd = Mat('dwood', '#a08878'); dk = Mat('dwood', '#6a584c'); br = brass('#b08a48', 0.32)
+    s.shell(Mat('dwood', '#807068'), dk, None, h=H, pad=0.7, trimc=wd)
+    # the carpet, woven after a microchip
+    s.box(cloth('#101830'), -3.3, 0, -3.3, 3.3, 0.02, 3.3, 0.005, skip='yY')
+    s.floor(sa.M('sl_chiprug', '#d8d8e0', mode='cloth', e=0.03), -3.3, -3.3, 3.3, 3.3, 0.02, uv=(0, 0, 1, 1), lit='lm')
+    for (a, b, c, d) in ((-3.36, -3.36, 3.36, -3.3), (-3.36, 3.3, 3.36, 3.36), (-3.36, -3.3, -3.3, 3.3), (3.3, -3.3, 3.36, 3.3)): s.box(br, a, 0, b, c, 0.025, d, 0)
+
+    for wi, w in enumerate(s.walls):
         with w:
-            for x in np.arange(-3, 3.1, 1.5): s.box(br, x - 0.03, 0, 0, x + 0.03, H, 0.04, 0.005)
-            for x in np.arange(-2.25, 2.3, 1.5):
-                s.raised(wd, x - 0.7, x + 0.7, 0.3, 1.4, 1, tmat=br); s.panel(art.M('gothic'), x, 2.8, 0.01, 1.3, 2.4); s.rectframe(br, x, 2.8, 1.3, 2.4, 0.04, 0.04)
-            s.handrail(br, (-3, 1.6, 0), (3, 1.6, 0), (0, 0, 0.1), 0.02)
-            s.led((-3.8, 0.25, 0.05), (3.8, 0.25, 0.05), '#ffb070', 2, 0.02, i=1.2, d=(0, 1, 0.3), key=False)
-    s.cyl(Mat('bmarble', mode='std'), 0, 0, 0, 0.8, 0.1, 40, bev=0.02)
-    s.put('pedestal', 0, 0.1, 0); s.put('head', 0, 1.6, 0, 0, 1.3, tag='@head', dyn=True)
-    s.lamp(0, 1.0, 1.0, '#c0e0ff', 1.5, r=7); s.key((0.8, 4.5, 1.8), (0, 2.0, 0), '#ffe0c0', 4, 35, vol=0.8); s.key((-1.5, 4, -1.5), (0, 2.0, 0), '#ff6080', 3, 40); s.key((1.8, 3.5, -1.2), (0, 2.0, 0), '#80b0ff', 3, 40)
-    s.torus(lampglow('#c0e0ff', 4), 0, H - 0.05, 0, 1.5, 0.03, 48, 6); s.add(lampglow('#c0e0ff', 3), disc(0.6, 32).flip(), T(0, H - 0.02, 0))
-    s.wash((0, H - 0.2, 0), 2.5, 2.5, (0, -1, 0), '#c0e0ff', 4); s.shaft((0, H, 0), '#c0e0ff', 1.4, H, 0.06, top=0.5)
-    s.weather('motes', 300, '#c0e0ff', 8)
-    s.roomprobe()
+            south = w.faces(N_)
+            # low run of drawer cabinets
+            x = -E + 0.45
+            while x < E - 1.2:
+                n = R.choice(['sl_drawers', 'sl_drawers2']); bw = s.size(n)[0]
+                if not (south and abs(x + bw / 2) < 1.5): s.put(n, x + bw / 2, 0, 0.02)
+                x += bw + 0.02
+            # pilasters dividing three bays
+            for px in (-1.35, 1.35, -E + 0.25, E - 0.25):
+                s.box(wd, px - 0.13, 0.95 if abs(px) < 2 else 0, 0, px + 0.13, H - 0.5, 0.42, 0.015, skip='z')
+                s.box(br, px - 0.02, 1.1, 0.42, px + 0.02, H - 0.7, 0.435, 0)
+                for yy in (1.0, H - 0.75): s.box(br, px - 0.16, yy, 0.0, px + 0.16, yy + 0.08, 0.46, 0.01, skip='z')
+            for b, (a0, a1) in enumerate(((-E + 0.42, -1.52), (-1.18, 1.18), (1.52, E - 0.42))):
+                cx = (a0 + a1) / 2
+                if south and b == 1:
+                    # the blank door with its Chubb lock
+                    s.box(Mat('scuffed', '#3a3c44', 0.4, 0.8), -0.9, 0, 0, 0.9, 2.7, 0.12, 0.02, skip='z'); s.rectframe(br, 0, 1.35, 1.8, 2.7, 0.1, 0.2, bottom=False)
+                    s.cyl(br, 0.55, 1.2, 0.12, 0.07, 0.02, 20, axis='z'); s.cyl(paint('#050505'), 0.55, 1.2, 0.14, 0.02, 0.005, 10, axis='z')
+                    curiowall(s, a0, a1, 2.95, H - 0.6, 0.05)
+                    continue
+                if b == 1:
+                    # a great clockwork rose behind the head
+                    cy = 2.75
+                    s.add(sa.M('sl_starmap', e=0.35), _disc(1.15), T(cx, cy, 0.03))
+                    s.torus(br, cx, cy, 0.08, 1.17, 0.05, 64, 8, axis='z'); s.torus(br, cx, cy, 0.1, 1.05, 0.015, 64, 5, axis='z')
+                    bz = brass('#7a5a30', 0.4)
+                    for (gx, gy, gr, t) in ((-0.92, -1.2, 0.3, 24), (-0.55, -1.42, 0.17, 16), (0.9, -1.22, 0.27, 22), (0.98, 1.08, 0.2, 18), (-0.98, 1.1, 0.22, 18)):
+                        s.add(bz, gear(gr, t, 0.04, 0.62), xf(cx + gx, cy + gy, 0.14, rz=gx * 3))
+                        for q in range(3): s.add(bz, rbox(gr * 1.3, 0.025, 0.03), xf(cx + gx, cy + gy, 0.14, rz=q * PI / 3 + gx))
+                    for (rr, tl) in ((0.75, 0.5), (0.5, -0.7)): s.add(br, torus(rr, 0.012, 48, 4), xf(cx, cy, 0.2, tl, PI / 2 - 0.5))
+                    s.ball(Mat('plain', '#ffcf80', 0.3, e=1.5), cx, cy, 0.2, 0.09, 14)
+                    for k in range(12):
+                        a = k * TAU / 12; s.ball(lampglow('#ffd8a0', 5), cx + math.cos(a) * 1.17, cy + math.sin(a) * 1.17, 0.14, 0.025, 6)
+                    curiowall(s, a0, a1, 4.0, H - 0.55, 0.05, k=0.9)
+                    s.wash((cx, cy, 0.5), 1.6, 1.6, (0, 0, 1), '#6080ff', 1.2, key=False)
+                    continue
+                curiowall(s, a0, a1, 1.0, H - 0.6, 0.03, depth=0.22, k=1.15)
+                s.wash((cx, 2.8, 0.9), 1.8, 2.6, (0, 0, 1), '#ffb878', 1.4, key=False)
+                s.key((cx, H - 0.7, 1.6), (cx, 2.4, 0.2), '#ffc890', 2.6, 75, key=False)
+            # cornice
+            s.box(wd, -E, H - 0.55, 0, E, H, 0.55, 0.02, skip='zY'); s.trim(br, 'crown2', -E, E, H - 0.5, 0.5, 0.8)
+            s.led((-E + 0.6, H - 0.57, 0.5), (E - 0.6, H - 0.57, 0.5), '#ffb070', 2.5, 0.02, i=1.0, d=(0, -1, -0.3), key=False)
+
+    # ceiling: a stepped octagonal well opening on the silicon core
+    s.poly(dk, [(-E, -E), (E, -E), (E, E), (-E, E)], H, [circle(3.0, 8, a0=PI / 8)], down=True, lit='lm')
+    core_m = Mat('circuit', '#8090b0', e=0.25, sc=1.5)
+    for i, (r0, r1, y0, y1) in enumerate(((3.0, 2.4, H, H + 0.5), (2.4, 1.8, H + 0.5, H + 1.1), (1.8, 1.2, H + 1.1, H + 1.9))):
+        s.add(wd, lathe([(r0, y0), (r0, y1), (r1, y1)], 8, PI / 8, TAU + PI / 8, inside=True, angle=20))
+        s.add(br, lathe([(r0 - 0.02, y0 - 0.06), (r0 - 0.02, y0 + 0.04)], 8, PI / 8, TAU + PI / 8, inside=True, angle=20))
+        s.add(lampglow('#60a0ff' if i % 2 == 0 else '#ff4060', 3), lathe([(r0 - 0.03, y1 - 0.08), (r0 - 0.03, y1 - 0.04)], 8, PI / 8, TAU + PI / 8, inside=True, angle=20))
+    s.add(core_m, lathe([(1.2, H + 1.9), (1.2, H + 5)], 16, inside=True))
+    s.add(lampglow('#a0c8ff', 5), disc(1.2, 16).flip(), T(0, H + 5, 0))
+    for y in np.arange(H + 2.2, H + 5, 0.6): s.torus(br, 0, y, 0, 1.18, 0.03, 24, 5)
+    # ribs across the corners
+    for k in range(8):
+        a = k * TAU / 8 + PI / 8; d = A((math.sin(a), 0, math.cos(a)))
+        s.beam(wd, d * 3.0 + (0, H - 0.1, 0), d * 5.6 + (0, H - 0.1, 0), 0.16, 0.2)
+    # fibres spilling from the core to the walls
+    for k in range(8):
+        a = k * TAU / 8; d = A((math.sin(a), 0, math.cos(a)))
+        fibre(s, [d * 1.0 + (0, H + 3, 0), d * 1.1 + (0, H + 1.6, 0), d * 1.9 + (0, H + 0.3, 0), d * 2.8 + (0, H - 0.45, 0), d * 3.75 + (0, H - 0.5, 0)], 4, 0.008, 0.1, ('#ff5060', '#5080ff', '#ffc070'), 1.2, dark=0.6)
+
+    # the terminal
+    s.cyl(Mat('bmarble', mode='std'), 0, 0, 0, 0.75, 0.08, 8, bev=0.015); s.add(br, disc(0.7, 48, 0.66), T(0, 0.083, 0))
+    s.put('sl_plinth', 0, 0.08, 0); s.put('sl_head', 0, 1.58, 0, 0, 1.2, tag='@head', dyn=True)
+    s.key((1.3, 4.3, 2.0), (0, 2.0, 0), '#ffe2c4', 3.2, 28, vol=0.5, key=True)
+    s.key((-1.6, 3.4, -1.6), (0, 2.0, 0), '#ff5070', 2.2, 35, vol=0.3); s.key((1.8, 3.2, -1.4), (0, 2.0, 0), '#6090ff', 2.2, 35, vol=0.3)
+    s.key((0, H + 2.5, 0), (0, 0, 0), '#a8c8ff', 5, 40, vol=1.2); s.shaft((0, H + 2, 0), '#a8c8ff', 1.5, H + 2, 0.05, top=0.7)
+    s.lamp(-0.8, 1.2, 1.2, '#c0d8ff', 0.5, r=5, key=False)
+    # side keys for those who gather here
+    s.key((0.6, 4.2, 2.6), (2.0, 2.0, 0.0), '#ffd8b8', 2.0, 45, vol=0.2); s.key((-0.6, 4.2, 2.4), (-2.0, 2.0, 0), '#c8d8ff', 2.0, 45, vol=0.2)
+    # orrery and drifting keepsakes
+    s.put('sl_orrery', 0, 4.15, 0, 0.4, 0.95, anim=dict(spin=0.05), nocast=True, lit='p')
+    s.lamp(0, 4.0, 0.01, '#ffd8a0', 0.8, r=5, key=False)
+    for (x, z) in ((-2.9, -2.9), (2.9, -2.9), (-2.9, 2.9), (2.9, 2.9)): s.put('sl_mobile', x, H - 0.5, z, x + z, 1.1, anim=dict(spin=0.08), nocast=True, lit='p')
+    for i, (x, y, z) in enumerate(((-2.6, 3.6, -1.2), (2.7, 3.8, -1.6), (-1.2, 4.0, -2.8), (1.5, 3.7, 2.8))):
+        s.put('sl_flotsam2' if i % 2 else 'sl_flotsam', x, y, z, i, 1.0, anim=dict(spin=0.03 * (1 if i % 2 else -1), bob=0.06, f=0.3), nocast=True, lit='p')
+    for i in range(7):
+        a = i * 0.9 + 0.3; r = 1.7 + (i % 3) * 0.4
+        s.put('sl_crane', math.cos(a) * r, 3.2 + (i % 4) * 0.3, math.sin(a) * r, a, 1.3, rx=0.2 * (i % 3 - 1), anim=dict(orbit=[0, 0, r, 0.04], ph=a, bob=0.1), nocast=True, lit='p', tint=['#ffffff', '#ffb0a0', '#ffe0a0'][i % 3])
+    s.weather('motes', 220, '#c0d8ff', 8)
+    keep(s, 'pedestal')
+    s.probe(0.9, 2.0, 1.2, (-E, 0, -E, E, H, E))
     s.cams(((1.8, 2.2, 3.3), (0, 1.9, 0)), ((0.5, 2.2, 1.3), (0, 2.1, 0)))
+
+
+def _disc(r, n=48):
+    m = cap(circle(r, n), 0); m.UV = m.P[:, :2] / r * 0.5 + 0.5; return m
 
 
 # ------------------------------------------------------------------ the beach
@@ -414,41 +607,91 @@ def beach(s):
 
 @world('bunker')
 def bunker(s):
-    R = s.R; H = 2.6; s.sound('fire', 'beach'); s.density = 14; s.cell = 0.2
-    villa(s, env='overcast', rim=['#ff9040', 0.2], fog=('#100a06', 0.015, 0.6), vol=dict(d=0.012), grime=0.6, wear=0.9, grade=dict(bloom=0.1, sat=0.85, contrast=1.08, vig=0.5)); s.xk = 0.7
+    R = s.R; H = 2.6; s.sound('fire', 'beach'); s.density = 16; s.cell = 0.18
+    look(s, env='overcast', rim=['#ff9040', 0.22], fog=('#0c0a0a', 0.012, 0.6), vol=dict(d=0.016, amb=0.6), grime=0.7, wear=0.9,
+         grade=dict(bloom=0.1, sat=0.9, contrast=1.1, vig=0.5, shadows=[0.9, 0.98, 1.12], highs=[1.08, 1.0, 0.9])); s.xk = 0.7
     holes = lambda w: [(0.25, 1.6, 2.5, 0.3)] if w.faces(E_) and w.x < 0 else [(0, 0, 1.3, 2.05)] if w.faces(N_) and w.z > 3 else []
-    s.shell(Mat('cfloor', '#6a6864'), Mat('boardform', '#8a8a86'), Mat('concrete', '#5a5a58'), h=H, holes=holes, depth=0.6)
-    s.put('woodstove', 0, 0, -3.3); s.fire(0, 0.32, -3.25, 0.6); s.lamp(0, 0.7, -2.6, '#ff9040', 5, r=9, rad=0.2, vol=0.5)
-    s.put('driftpile', 1.5, 0, -3.4, 0.1); s.put('kettle', 0.25, 0.93, -3.15, 1)
-    with s.at_wall(0, -3.5): s.decal('scorch', 0, 1.6, 2.2, 2.2, a=0.8)
-    s.put('blanketnest', -2.75, 0, -1.6); s.seat(-2.2, -1.5, -0.34)
-    for i in range(3):
-        for j in range(3):
-            for q in range(2):
-                if j == 2 and R.random() < 0.4: continue
-                s.put('ration', 2.35 + q * 0.55, j * 0.3, 1.9 + i * 0.42, W_ + R.uniform(-0.08, 0.08))
-    for z in np.arange(-1.4, 2.6, 0.6):
-        for j in range(R.randint(2, 5)): s.put('ration', 7.95, j * 0.3, z, W_ + R.uniform(-0.1, 0.1))
-    with s.at_wall(5.5, -1.5): s.shelving(-1.2, 1.2, 2.0, 0.4, 4, steel('#6a6a66'), ['tin', 'can', 'ration', 'jar', 'ammobox', 'tin'], gap=(0.02, 0.15))
-    s.put('mjerry', 5, 0, 2.5, 1, 1.2); s.put('canister', 6.5, 0, 2.4, 0, 0.7); s.put('bucket', 4.3, 0, 2.5)
-    s.put('lantern', 5.5, 1.0, -1.5, 0, 1.2); s.lamp(6, 1.9, 0.5, '#ffb070', 2.5, r=6)
+    cc = Mat('boardform', '#7c8084')
+    s.shell(Mat('cfloor', '#68686a', r=0.8), cc, Mat('concrete', '#606060'), h=H, holes=holes, depth=0.6)
+    dw = Mat('bark2', '#a8a298'); rust = Mat('rust2', '#908880', sc=0.6)
+    # hearth
+    s.put('sl_hearth', 0, 0, -3.35, 0, (1.3, 1.1, 1.1)); s.fire(0, 0.22, -3.3, 0.9); s.fire(0.25, 0.22, -3.25, 0.55); s.fire(-0.25, 0.22, -3.3, 0.5)
+    s.lamp(0, 0.6, -2.7, '#ff8a3a', 7, r=10, rad=0.25, vol=0.6); s.lamp(0.3, 1.4, -2.3, '#ff9a50', 1.2, r=7, rad=0.3, key=False)
+    s.put('kettle', 0.55, 1.145, -2.9, 1, 0.9); s.put('tin', -0.6, 1.145, -2.9); s.put('pot', -1.1, 0, -3.0)
+    for sx in (-1, 1):
+        for j in range(4): s.add(Mat('concrete', '#6a6a68'), cbox(0.4, 0.2, 0.3, 0.02), xf(sx * 1.08, 0.1 + j * 0.2, -3.55, R.uniform(-0.1, 0.1)))
+    with s.at_wall(0, -3.5): s.decal('scorch', 0, 1.7, 2.8, 2.4, a=0.9); s.decal('soot', 0, 2.2, 4, a=0.8)
+    s.fdecal('scorch', 0, -2.8, 2.2, a=0.8)
+    s.put('sl_woodpile', 2.1, 0, -3.4, 0.05, 1.1); s.put('sl_woodpile2', -1.9, 0, -3.4, -0.1, 1.2); s.put('driftpile', 3.2, 0, -3.3, 0.6, 0.7)
+    s.put('sl_branch', 3.5, 0, -3.5, 0.5, rx=-0.1, rz=0.12); s.put('sl_branch2', -3.5, 0, -3.5, 2, rx=-0.12); s.put('sl_branch', -3.3, 0, -3.6, 4, 0.9, rx=-0.08)
+    with s.at_wall(2.3, -3.5): s.put('sl_salvage', 0, 2.3, 0, 0, 1.15)
+    with s.at_wall(-2.4, -3.5): s.put('sl_rag1', 0, 2.4, 0, 0, 1.3)
+    # the nest
+    s.put('sl_nest', -2.55, 0, -1.5); s.seat(-2.2, -1.5, -0.3); s.put('sl_keepsakes', -3.2, 0.0, 0.15, 0.5, 1.4)
+    with s.at_wall(-3.5, -2.7): s.put('sl_rag0', 0, 2.45, 0, 0, (1.2, 1.3, 1))
+    with s.at_wall(-3.5, -1.0): s.put('sl_rag3', 0, 1.55, 0.03, 0, (1.6, 0.8, 1.5)); s.put('sl_rag2', -1.3, 1.55, 0.05, 0, (0.9, 1.1, 1.5))
+    with s.at_wall(-3.5, -2.7): s.put('sl_branch2', 0.9, 0, 0.25, 1, 1.3, rx=-0.12)
+    s.key((-0.8, 1.3, -2.9), (-2.2, 0.8, -1.5), '#ffa060', 1.6, 60, vol=0.1)
+    # driftwood frame and a line of drying things overhead
+    for z in (-2.2, 0.4, 2.6): s.add(dw, stick(R, (-3.8, 2.42, z), (3.8, 2.4, z + 0.2), 0.06, 0.01, 6, 6))
+    s.add(dw, stick(R, (-2.6, 2.36, -3.8), (-2.4, 2.36, 3.8), 0.05, 0.01, 6, 6))
+    C = catenary((-3.7, 2.3, 1.2), (-1.0, 2.35, 3.7), 0.15, 10); s.tube(Mat('plain', '#8a7a5a', 0.9), C, 0.008, 4, caps=False)
+    for j, k in ((3, 1), (6, 2)):
+        m = hanging(0.6, 0.5 + 0.1 * k, j, 3, 0.03, nx=10, ny=4, uv=sa.sub(k, 2, 2), ragged=0.06); two(s, sa.M('sl_blanket', mode='cloth'), m, xf(*C[j], -0.75))
+    for i in range(5):
+        x = -1.5 + i * 0.7; L_ = R.uniform(0.15, 0.35); s.rod(Mat('plain', '#8a7a5a', 0.9), (x, 2.4, 0.45), (x, 2.4 - L_, 0.45), 0.004, 3, caps=False)
+        s.add(dw if i % 2 else Mat('plain', '#c8c0b0', 0.7), stick(R, (x - 0.08, 2.4 - L_, 0.45), (x + 0.08, 2.38 - L_, 0.47), 0.015) if i % 2 else lump(i, 6, 4).xf(xf(x, 2.37 - L_, 0.45, s=(0.04, 0.05, 0.03))))
+    # ration canisters
+    s.put('sl_drum', 2.5, 0, 2.0, PI + 0.5); s.put('sl_drum2', 3.2, 0, 2.9, 2.5); s.put('sl_drum2', 3.25, 0, 1.95, 4.0, 0.8)
+    s.put('sl_packets', 2.2, 0, 1.4, 1); s.put('ration', 3.3, 0, 3.5, 0.2); s.put('ration', 2.4, 0, 3.1, 1.2); s.put('ration', 2.45, 0.3, 3.1, 1.0)
+    contact(s, 2.8, 2.5, 2.4, a=0.6)
+    with s.at_wall(2.3, 3.5): s.put('sl_rag2', 0, 2.4, 0)
+    # the corner by the door
+    with s.at_wall(-3.5, 2.4): s.put('sl_plankshelf', 0, 0, 0.02)
+    with s.at_wall(-2.2, 3.5): s.put('sl_salvage', 0, 2.2, 0, 0, 0.9)
+    s.put('sl_watercan', -1.6, 0, 3.5, 0.3); s.put('sl_watercan', -2.05, 0, 3.55, -0.2, 0.9); s.put('bucket', -2.6, 0, 3.4)
+    s.put('crate', -3.4, 0, 0.9, PI / 2); s.put('tin', -3.4, 0.35, 0.8); s.put('mug', -3.4, 0.35, 1.05); candles(s, -3.4, 0.35, 1.2, 2, 0.04, 0.4)
+    # a windbreak of salvaged sheet and boards beside the door
+    with s.at_wall(1.25, 3.5):
+        for k in range(5): s.add(Mat('rplanks', '#908880'), rbox(0.22, 1.9 - k * 0.13, 0.03), xf(-0.4 + k * 0.23, 0.95 - k * 0.06, 0.05 + (k % 2) * 0.03, rz=R.uniform(-0.04, 0.04)))
+    with s.at_wall(-1.2, 3.5): s.add(rust, rbox(0.7, 1.3, 0.02), xf(0, 0.65, 0.12, rx=-0.15))
+    s.put('sl_branch2', 3.55, 0, -2.0, 1, 1.2, rz=0.1)
+    for (x, z) in ((-1.2, -2.6), (1.3, 3.3), (-2.9, 3.0)):
+        for _ in range(5): s.add(dw, stick(R, (x + R.uniform(-0.4, 0.4), 0.03, z + R.uniform(-0.2, 0.2)), (x + R.uniform(-0.4, 0.4), 0.04, z + R.uniform(-0.2, 0.2)), 0.025, 0.05, 5, 3))
+    s.put('wstool', 1.1, 0, -2.6); s.put('sack', 3.4, 0, -2.4, 0.2, 1.2)
+    s.scatter(['tin', 'can', 'tin'], 0.9, -3.0, 3.2, -2.7, 4)
+    # store room
+    for i, z in enumerate((-0.4, 0.5, 1.4, 2.3)): s.put('sl_drum2' if i != 1 else 'sl_drum', 7.8, 0, z, W_ + i * 0.3 if i != 1 else W_)
+    s.put('sl_drum2', 7.8, 1.0, -0.4, 1, 0.9)
+    with s.at_wall(5.5, -1.5): s.shelving(-1.2, 1.2, 2.0, 0.4, 4, steel('#6a6a66'), ['tin', 'can', 'ammobox', 'tin', 'sl_packets'], gap=(0.05, 0.2))
+    s.put('mjerry', 5, 0, 2.55, 1, 1.2); s.put('sl_watercan', 6.3, 0, 2.55); s.put('woodstove', 7.0, 0, -1.4, 0.3, 0.7); keep(s, 'blanketnest')
+    s.put('lantern', 5.5, 1.02, -1.6, 0, 1.2); s.lamp(5.8, 1.8, 0.3, '#ffb070', 1.6, r=6)
+    s.stack('ration', 6.9, 2.5, 3, 0.1)
     # slit and door
     with s.at(-3.8, 0, 0, E_):
-        s.quad(lampglow('#8090b0', 1.2), (-1.0, 1.6, -0.6), (2.5, 0, 0), (0, 0.3, 0)); s.wash((0.25, 1.75, 0.2), 2.5, 0.3, (0, -0.3, 1), '#8090c0', 5, vol=1.0)
+        s.quad(lampglow('#8090b0', 1.2), (-1.0, 1.6, -0.6), (2.5, 0, 0), (0, 0.3, 0)); s.wash((0.25, 1.75, 0.3), 2.5, 0.3, (0, -0.4, 1), '#7890c8', 2.5, vol=1.0)
+        for x in np.arange(-0.8, 1.5, 0.4): s.rod(rust, (x, 1.6, -0.2), (x + 0.02, 1.9, -0.2), 0.012, 5)
         with s.group('day'): s.quad(lampglow('#e0e8f0', 4), (-1.0, 1.6, -0.58), (2.5, 0, 0), (0, 0.3, 0))
     with s.at(0, 0, 3.8, N_):
         s.quad(lampglow('#60708a', 0.8), (-0.65, 0, -0.6), (1.3, 0, 0), (0, 2.05, 0)); s.floor(Mat('sand', '#707070', mode='std'), -0.65, -0.6, 0.65, 0)
-        with s.group('day'): s.quad(lampglow('#e0e8f0', 3), (-0.65, 0, -0.58), (1.3, 0, 0), (0, 2.05, 0))
-        with s.at(-0.65, 0, 0, -1.7): s.box(Mat('rust2'), 0, 0, -0.03, 1.25, 2.0, 0.03, 0.01)
-        s.lamp(0, 1.2, 0.3, '#7080a0', 1.0, r=5, key=False)
+        with s.group('day'): s.quad(lampglow('#f0e0c8', 3), (-0.65, 0, -0.58), (1.3, 0, 0), (0, 2.05, 0))
+        s.wash((0, 1.1, 0.2), 1.2, 1.8, (0, -0.2, 1), '#7088c0', 1.4, vol=0.8)
     s.hide('day'); s.spotmark('day', -2.5, 1.8, 0.2); s.spotmark('wall', 3.78, 1.4, -2.6, W_)
-    s.beams(Mat('concrete', '#5a5a58'), -3.8, -3.8, 3.8, 3.8, H, 2.5, 0.3, 0.2)
-    s.pipes((3.6, 2.3, -3.8), (3.6, 2.3, 3.8), 2, 0.04, [Mat('rust'), steel('#6a6a66')])
-    s.put('crate', -3.2, 0, 0.6, 0.3); s.put('tin', -3.2, 0.35, 0.6); s.put('mug', -3.0, 0.35, 0.65)
-    s.scatter(['tin', 'can', 'tin'], 0.8, -2.8, 3.4, -1.8, 5); s.put('driftpile', -1.6, 0, -3.4, -0.2, 0.8); s.put('wstool', 1.0, 0, -2.3); s.put('sack', -3.3, 0, 2.8, 0.5, 1.3); s.put('sack', -3.3, 0.2, 2.8, 0.8, 1.3)
-    with s.at_wall(3.5, -2.6): s.decal('crack1', 0, 1.4, 2.5, a=0.8); s.put('wstool', 0.3, 0, 0.5)
-    s.put('ration', 1.6, 0, 3.3, 0.4); s.put('pot', -0.9, 0, -2.9); s.fdecal('dirt', 0, 3, 2.5); s.fdecal('scorch', 0, -2.8, 1.8)
-    for (x, z) in ((-3.5, 3.5), (3.5, -3.5), (1.2, 3.6)): s.rock(x, z, 0.6, -0.25, Mat('sand', '#707070', mode='std'), 0.5)
-    s.grime(14, a=0.7, floor=('damp', 'stain', 'crack1'), fn=8)
+    s.beams(Mat('concrete', '#5a5a58'), -3.8, -3.8, 3.8, 3.8, H, 2.5, 0.3, 0.16)
+    s.pipes((3.65, 2.3, -3.8), (3.65, 2.3, 3.8), 2, 0.04, [rust, steel('#6a6a66')])
+    with s.at_wall(3.5, -2.6): s.decal('crack1', 0, 1.4, 2.5, a=0.8)
+    # exposed rebar and spalled patches
+    for (x, z) in ((-1.0, 3.5), (3.5, 3.3), (1.2, 3.5)):
+        with s.at_wall(x, z):
+            for k in range(4): s.rod(rust, (-0.3 + k * 0.2, 1.9 + (k % 2) * 0.1, 0.02), (-0.28 + k * 0.2, 2.4, 0.03), 0.01, 4)
+            s.decal('ruststain', 0, 2.1, 1.0, a=0.8)
+    # drifts of sand
+    sand = Mat('sand', '#8a8a8c', mode='std')
+    def drift_(x, z, rx, rz, h):
+        f = lambda a, b: h * np.clip(1 - np.hypot(a / rx, b / rz), 0, 1) ** 1.5 * (0.8 + 0.4 * noise2(a * 2 + x, b * 2 + z, 3)) - 0.01
+        m = cloth_sheet(rx * 2, rz * 2, f, 10, 10); m.UV = m.P[:, [0, 2]]; s.add(sand, m, T(x, 0, z), lit='vl')
+    for a in ((0, 3.6, 1.6, 1.2, 0.12), (-3.6, 3.6, 1.2, 1.2, 0.3), (3.7, -3.7, 1.0, 1.0, 0.25), (3.7, 0.5, 0.8, 1.5, 0.08), (5.5, 0.5, 1.5, 1.2, 0.05), (-3.7, 0.3, 0.7, 1.2, 0.12), (1.5, 3.7, 1, 0.6, 0.15)): drift_(*a)
+    s.grime(16, a=0.7, floor=('damp', 'stain', 'crack1'), fn=8)
+    s.weather('motes', 80, '#ffb080', 6)
     s.roomprobe()
     s.cams(((0.9, 1.6, 3.0), (-1, 0.8, -3)), ((-1, 1.6, 0), (7, 1, 0.5)))
