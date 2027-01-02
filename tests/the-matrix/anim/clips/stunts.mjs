@@ -445,7 +445,7 @@ const LAUNCH = fly({ hip: [0, 1.05, 0], rot: [0, 0, 0], spine: [-5, 0, 0], head:
   fL: leg([0.1, 0.12, -0.03], { pitch: 70 }), fR: leg([-0.12, 0.3, 0.1], { pitch: 60 }) });
 def('takeoff', m => K(m, [[0, CALM], [0.3, st({ hip: [0, 0.78, -0.03], rot: [15, 0, 0], spine: [8, 0, 0], look: [0, 5, 2], lookW: 1, ...sym(H([0.32, 1.0, -0.05], { f: 'fist' })), ...legs({ at: [0.18, 0, 0], yaw: 12 }) }, CALM)],
   [0.45, LAUNCH, 'out'], [0.8, LAUNCH], [m.dur, HOVER]], NOLAG), { ...AIR, face: 'focus', events: [[0.4, 'launch']] });
-variant('takeoff_air', m => K(m, [[0, fly({}, JUMP)], [0.2, LAUNCH, 'out'], [0.8, LAUNCH], [m.dur, HOVER]], NOLAG), { ...AIR, dur: 1.2, face: 'focus' });
+def('takeoff_air', m => K(m, [[0, fly({}, JUMP)], [0.2, LAUNCH, 'out'], [0.8, LAUNCH], [m.dur, HOVER]], NOLAG), { ...AIR, dur: 1.2, face: 'focus' });
 // Rise: the body lifts from the floor as one piece, pivoting on the heels.
 def('rise', m => {
   // heels travel from z = 0.85 to the origin as the body comes upright
@@ -470,5 +470,5 @@ def('power_up', m => {
   def('one_flick', m => strike(m, { base: GUARD_ONE, wind: one({ hip: [0, 0.92, 0.05], L: fist('L', [-0.1, 1.45, 0.3], { dir: [-0.6, 0.8, 0], palm: [0, 0, -1], pole: [0.3, -0.5, 1] }) }), windT: 0.06, hit: F1, after: g({ L: { at: [0.16, 1.5, 0.8], keep: 1 } }, F1) }), { dur: 0.45, hits: [0.17], limb: 'handL' });
   const I0 = one({ hip: [0, 0.92, 0.1], rot: [2, -40, 0], spine: [2, 0, 0], fL: { at: [0.12, 0, 0.3] }, L: W([0, 1.38, 0.52], { f: 'knife', dir: FW, palm: RT, pole: [0.4, -1, -0.3] }) });
   const I1 = one({ hip: [0, 0.9, 0.18], rot: [5, -60, 0], spine: [5, -15, 0], fL: { at: [0.12, 0, 0.35] }, L: fist('L', [0, 1.38, 0.68], { palm: RT }) });
-  variant('one_inch1', m => K(m, [[0, GUARD_ONE], [0.16, I0, 'out'], [0.25, I0], [0.3, I1, 'in'], [0.55, I1, 'out'], [m.dur, GUARD_ONE]], NOLAG), { dur: 0.8, hits: [0.3], limb: 'handL' });
+  def('one_inch1', m => K(m, [[0, GUARD_ONE], [0.16, I0, 'out'], [0.25, I0], [0.3, I1, 'in'], [0.55, I1, 'out'], [m.dur, GUARD_ONE]], NOLAG), { dur: 0.8, hits: [0.3], limb: 'handL' });
 }

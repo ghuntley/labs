@@ -1,16 +1,18 @@
 // Procedural layers mixed into Animator: lean, breathing, flinches, look, aim, IK, physics and output.
 import { clamp, lerp, damp, smooth, wrap, qmul, qinvmul, qmulinv, qrot, qirot, qaxis, qeuler, qexp, qnlerp, qfromto, qalign, qcopy, qscale, spring, wobble, noise } from './math.js';
-import { NB, B, CH, HC, HIPS, SPINE, CHEST, UCHEST, NECK, HEAD } from './skeleton.js';
+import { NB, B, CH, HC, Skel, HIPS, SPINE, CHEST, UCHEST, NECK, HEAD } from './skeleton.js';
 import { HAND_POSES, PROP_GRIP, fingerPose } from './hands.js';
 import { Ragdoll } from './ragdoll.js';
 import { TUNE as T } from './tuning.js';
 import { isLow } from './context.js';
+import { REF_MOUTH, REF_EAR } from './props.js';
 
 const _q = new Float64Array(4), _q2 = new Float64Array(4), _q3 = new Float64Array(4), _v = new Float64Array(3), _v2 = new Float64Array(3), _v3 = new Float64Array(3), _w = new Float64Array(3);
 const _feet = [new Float64Array(7), new Float64Array(7)], _pin = [new Float64Array(8), new Float64Array(8)];
 // spring slots
 const LEAN_X = 0, LEAN_Z = 2, DIP = 4, FL_X = 6, FL_Y = 8, FL_Z = 10, HD_X = 12, HD_Y = 14, LOOK_Y = 16, LOOK_P = 18, EYE_Y = 20, EYE_P = 22, AIM_Y = 24, AIM_P = 26, REC = 28, NOD = 30;
 const IKN = ['handL', 'handR', 'footL', 'footR'];
+const REF_SK = new Skel();
 
 // Rotate bone b by a model-space rotation vector, then refresh its descendants.
 function turn(sk, P, b, x, y, z, to = 14) { qexp(_q, 0, x, y, z); sk.addWorld(P, b, _q); sk.fk(P, b, Math.max(to, b + 1)); }
@@ -135,12 +137,15 @@ export const procedural = {
       if (this.lod < 2) { qeuler(_q, 0, sp[NOD], noise(this.time * 0.9, this.seed) * sp[NOD] * 1.5, noise(this.time * 0.7, this.seed + 3) * sp[NOD]); qmul(P.q, HEAD * 4, P.q, HEAD * 4, _q, 0); sk.fk(P, HEAD, 6); }
     }
 
+    if (this.refit && this.lod < 2 && !this.gun) this.fitHands(P);
+
     // ---- aim or look
     const pin = this.nearHead(P);
     const aiming = this.aim(dt, a, P);
     this.look(dt, a, P, aiming);
     if (pin && this.lookW > 0.01) this.pinHead(P, pin);
     if (this.actClip && this.layerW > 0.01) this.reachOut(a, P);
+    this.fitProps(dt, a, P);
 
     // ---- feet
     if (T.footIK && onFoot && this.lod < 2 && (ctx.ground || ctx.world)) this.footIK(dt, a, P, standing);
@@ -155,9 +160,10 @@ export const procedural = {
 
   // Whole-body offsets: lift given back to a carrier, flight attitude, closing the gap to a partner.
   place(dt, a, P, c, m) {
-    // baked height yields to height the carrier supplies
+    // baked height yields to height a script supplies; combat adds only a little of its own on top
     let lift = 0;
-    if (T.liftComp && m.lift && c === this.actClip) {
+    const mv = a.f?.mv, own = mv && this.act?.seq === a.f.seq && this.ctx.g?.combat?.tune?.melee?.bakedLiftMul < 1 && !mv.o?.hover && !mv.o?.path;
+    if (T.liftComp && m.lift && c === this.actClip && !own) {
       const g = this.ctx.world?.ground?.(this.rp[0], this.rp[1], this.rp[2], 0.1);
       const up = Math.max(0, g ? this.rp[1] - g.y : this.rp[1] - this.y0);
       const baked = Math.max(0, P.p[1] - 0.9);
@@ -312,6 +318,23 @@ export const procedural = {
     let by = dy + rec * T.recoilRad; const bl = Math.hypot(dx, by, dz);
     qalign(_q3, 0, L.s, 0, 0, 0, 0, 1, dx / bl, by / bl, dz / bl, 0, 1, 0);
     qnlerp(_q2, 0, sk.wq, L.e * 4, _q3, 0, w); sk.setWorld(P, L.e, _q2); sk.fkLimb(P, L);
+  },
+
+  // Hands authored against the reference head land on the same spot of this figure's head.
+  fitHands(P) {
+    const sk = this.sk, k = this.k, F = this.faceFit, h = HEAD * 3, M = this.marks.mouth, E = this.marks.ear;
+    const wide = E[0] - REF_EAR[0] * k, deep = M[2] - REF_MOUTH[2] * k;
+    let ready = false;
+    for (let i = 0; i < 2; i++) {
+      const e = sk.limbs[i].e * 3;
+      if (Math.abs(sk.wp[e + 1] - sk.wp[h + 1]) > 0.45 * k || Math.abs(sk.wp[e] - sk.wp[h]) > 0.45 * k || Math.abs(sk.wp[e + 2] - sk.wp[h + 2]) > 0.45 * k) continue;
+      if (!ready) { REF_SK.fk(this.pose, 0, 14); ready = true; }
+      const R = REF_SK.wp;
+      qirot(_v, 0, REF_SK.wq, HEAD * 4, R[e] - R[h], R[e + 1] - R[h + 1], R[e + 2] - R[h + 2]);
+      const w = 1 - smooth((Math.hypot(_v[0], _v[1] - 0.06, _v[2] - 0.04) - 0.24) / 0.14); if (w <= 0) continue;
+      sk.point(_v2, 0, HEAD, _v[0] * k + Math.sign(_v[0]) * wide * smooth(Math.abs(_v[0]) / REF_EAR[0]), _v[1] * k + F[0], _v[2] * k + deep * smooth((_v[2] + 0.02) / 0.1));
+      sk.ikSwing(P, i, lerp(sk.wp[e], _v2[0], w), lerp(sk.wp[e + 1], _v2[1], w), lerp(sk.wp[e + 2], _v2[2], w));
+    }
   },
 
   // Hands held at the head (phone, glasses, earpiece) should travel with it when the gaze turns.
@@ -537,10 +560,9 @@ export const procedural = {
       let g = this.gun.grip; const obj = ctx.held?.handR?.obj, u = obj?.userData?.gripL || obj?.userData?.foregrip || obj?.userData?.grip2;
       if (u) g = Array.isArray(u) ? u : u.position ? [u.position.x, u.position.y, u.position.z] : u.isVector3 ? [u.x, u.y, u.z] : g;
       // weapon frame in the right hand: +Z = -X, +Y = +Z, +X = -Y
-      const s = this.fig.scale || k;
-      sk.point(_v, 0, B.handR, -0.08 * s - g[2], -0.03 * s - g[0], g[1]);
-      // left grip point sits at (0.08, -0.03, 0) in the left hand
-      qrot(_v2, 0, sk.wq, B.handL * 4, 0.08 * s, -0.03 * s, 0);
+      const G0 = this.gripL, G1 = this.gripR;
+      sk.point(_v, 0, B.handR, G1[0] - g[2], G1[1] - g[0], G1[2] + g[1]);
+      qrot(_v2, 0, sk.wq, B.handL * 4, G0[0], G0[1], G0[2]);
       const e = B.handL * 3;
       const tx = lerp(sk.wp[e], _v[0] - _v2[0], gw), ty = lerp(sk.wp[e + 1], _v[1] - _v2[1], gw), tz = lerp(sk.wp[e + 2], _v[2] - _v2[2], gw);
       sk.ikSwing(P, 0, tx, ty, tz);
@@ -630,10 +652,11 @@ export const procedural = {
     const P = this.fin, bones = this.bones;
     for (let b = 0; b < NB; b++) { const o = bones[b]; if (o) o.quaternion.set(P.q[b * 4], P.q[b * 4 + 1], P.q[b * 4 + 2], P.q[b * 4 + 3]); }
     if (bones[0]) bones[0].position.set(P.p[0], P.p[1], P.p[2]);
+    this.seatProps();
     const fb = this.fig.bones;
     if (fb.eyeL || fb.eyeR) { qeuler(_q, 0, -this.eyeP, this.eyeY, 0); fb.eyeL?.quaternion.set(_q[0], _q[1], _q[2], _q[3]); fb.eyeR?.quaternion.set(_q[0], _q[1], _q[2], _q[3]); }
     // world-space eye point for others to look at
-    this.sk.point(_v, 0, HEAD, 0, 0.08 * this.k, 0.08 * this.k);
+    this.sk.point(_v, 0, HEAD, 0, this.eyeAt[0], this.eyeAt[1]);
     this.toWorld(_v[0], _v[1], _v[2], (this.eyeW ||= [0, 0, 0]), 0);
 
     if (this.hasFingers && (this.lod < 2 || this.fresh)) {

@@ -23,13 +23,14 @@ export const HAND_POSES = {
   smoke: [0.4, 0.15, 0.18, 0.6, 0.7, 0.3, 0.5],
   type: [0.3, 0.35, 0.35, 0.38, 0.4, 0.5, 0.4],
   phone: [0.35, 0.45, 0.5, 0.55, 0.6, 0.1, 0.8],
+  glass: [0.35, 0.42, 0.45, 0.48, 0.52, 0.05, 0.75],
 };
 
 // Grip used for each held prop.
 export const PROP_GRIP = {
   pistol: 'trigger', deagle: 'trigger', smg: 'trigger', rifle: 'trigger', shotgun: 'trigger', minigun: 'grip', lightning_rifle: 'trigger',
   cellphone: 'phone', handset: 'grip', pill_red: 'pinch', pill_blue: 'pinch', glasses: 'pinch', knife: 'grip', spoon: 'pinch',
-  cookie: 'pinch', cigarette: 'smoke', glass_drink: 'grip', bottle: 'grip', mug: 'grip', flashlight: 'grip', baton: 'grip',
+  cookie: 'pinch', cigarette: 'smoke', glass_drink: 'glass', bottle: 'glass', mug: 'grip', flashlight: 'grip', baton: 'grip',
   cuffs: 'grip', briefcase: 'grip', duffel: 'grip', envelope: 'pinch', disk: 'pinch', book: 'phone', remote: 'phone',
   battery: 'grip', syringe: 'grip', clipboard: 'phone', tray: 'flat', wand: 'grip',
 };

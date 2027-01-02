@@ -11,6 +11,7 @@ import { Face } from './face.js';
 import { styleFor, EMO_TALK } from './style.js';
 import { TUNE as T } from './tuning.js';
 import { procedural } from './procedural.js';
+import { props, faceMarks } from './props.js';
 
 const _q = new Float64Array(4);
 const SPINES = [SPINE, CHEST, UCHEST];
@@ -71,6 +72,15 @@ export class Animator {
     const tl = B.thighL * 3, fl = B.footL * 3;
     const ankle = off[1] + off[tl + 1] + off[B.shinL * 3 + 1] + off[fl + 1];
     this.hipOff = [0, (REST.thighL[1] - REST.footL[1]) * this.k + ankle - (REST.hips[1] * this.k + off[tl + 1]), REST.thighL[2] * this.k - off[tl + 2]];
+    // grip points and eyes of this body
+    const sock = (n, s) => { const o = fig.socket?.(n)?.position; return o && o.x ? [o.x, o.y, o.z] : [0.08 * s * this.k, -0.03 * this.k, 0]; };
+    this.gripL = sock('handL', 1); this.gripR = sock('handR', -1);
+    const eye = fig.rest?.eyeL, ey = REST.eyeL[1] - REST.head[1], ez = REST.eyeL[2] - REST.head[2];
+    this.eyeAt = eye && eye.z > 0 ? [eye.y, eye.z] : [ey * this.k, ez * this.k];
+    this.faceFit = [this.eyeAt[0] - ey * this.k, this.eyeAt[1] - ez * this.k];
+    this.refit = Math.abs(this.faceFit[0]) + Math.abs(this.faceFit[1]) > 0.004;
+    for (let i = 3; i < 14 * 3 && !this.refit; i++) if (Math.abs(off[i] - REF.off[i] * this.k) > 0.004) this.refit = true;
+    this.marks = faceMarks(fig, this.k, this.faceFit);
     this.fingers = FINGER_BONES.map(l => l.map(n => fig.bones[n] || null));
     this.hasFingers = this.fingers.some(l => l.some(Boolean));
     this.fq = new Float32Array(60); this.hand = new Float32Array(HC * 2); this.hand.set(HAND_POSES.relaxed, 0); this.hand.set(HAND_POSES.relaxed, 7);
@@ -386,7 +396,7 @@ export class Animator {
       this.lastEnd = prev?.m.end;
       if (prev && prevMode === 'full' && prev.m.end) { const e = postureOf(this.clip(prev.m.end)); if (isLow(e)) { this.lastLow = e; this.lastLowC = prev.m.end; this.lastLowT = 0; this.lastLowAt = [this.rp[0], this.rp[2]]; } }
       this.actSeq = seq; this.act = act; this.actClip = act ? this.resolveAct(act.clip, a) : null;
-      this.juggle = 0; this.holdT = 0; this.y0 = this.rp[1];
+      this.juggle = 0; this.airFor = act?.t || 0; this.holdT = 0; this.y0 = this.rp[1];
       if (!act) this.partner = null;
       if (this.actClip) {
         const c = this.actClip, m = c.m;
@@ -442,6 +452,8 @@ export class Animator {
       // a body juggled by combat stays airborne until it lands
       const f = a.f;
       if (c.name === 'launched' && f && act.root === false) {
+        // combat may hold the clip early in its rise, so time the flight here too
+        if (f.state === 'air') { this.airFor = (this.airFor || 0) + dt * (act.speed || 1); if (this.airFor > 0.4) t = Math.max(t, 0.41); }
         if (f.state === 'air' && t > 0.4) { this.juggle = 1; t = 0.4; }
         else if (this.juggle === 1) { this.juggle = 2; this.landT = 0.72; this.cut = 0.06; }
         if (this.juggle === 2) { this.landT += dt * 1.3; t = Math.min(c.dur, this.landT); }
@@ -550,4 +562,4 @@ export class Animator {
     return this.pick(fam && 'talk_' + fam, fam && alt && 'talk_' + alt, this.rand() < 0.5 ? 'talk_2' : 'talk', 'talk');
   }
 }
-Object.assign(Animator.prototype, procedural, context);
+Object.assign(Animator.prototype, procedural, context, props);

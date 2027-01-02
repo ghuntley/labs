@@ -38,7 +38,7 @@ for (const [n, d] of Object.entries(DEFS)) {
     seq.loop = !!m.loop;
     if (!seq.loop && !/spasm|electro|dodge/.test(n)) { const c = despike(seq, [...m.hits, ...(m.keep || [])]); if (c && process.env.VERBOSE) console.log('despiked', n, c); }
     if (seq.loop) seq.f[seq.n - 1] = seq.f[0].clone();
-    for (const k of ['face', 'mask', 'add', 'seat', 'noik', 'air', 'gun', 'fade', 'fadeOut', 'end', 'start', 'kind', 'phys', 'keepHands', 'abs', 'full', 'lift', 'alt', 'holdAt', 'meet', 'flip', 'aimArm', 'turn']) if (m[k] !== undefined) m.info[k] = m[k];
+    for (const k of ['face', 'mask', 'add', 'seat', 'noik', 'air', 'gun', 'fade', 'fadeOut', 'end', 'start', 'kind', 'phys', 'keepHands', 'abs', 'full', 'lift', 'alt', 'holdAt', 'meet', 'flip', 'aimArm', 'turn', 'sip']) if (m[k] !== undefined) m.info[k] = m[k];
     if (m.hits.length) m.info.hits = m.hits;
     if (m.pair) m.info.pair = m.pair.clip;
     if (m.pair) m.info.pd = m.pair.dist;

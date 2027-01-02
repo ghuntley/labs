@@ -81,6 +81,9 @@ export const context = {
     this.actFlip = false; this.partner = null;
     const act = a.act, gun = this.gun;
     let c = this.clip(name);
+    // a caller may prefer a variant the library does not list
+    const pref = act?.alt && this.clip(act.alt);
+    if (pref) { c = pref; name = act.alt; }
     if (!c) return this.lib.fallback(name);
     // weapons
     if (gun) {
@@ -101,6 +104,7 @@ export const context = {
       const d = a.f?.state === 'dive' ? this.diveFor(a, a.f.ddir) : null;
       if (d) c = d; else { this.diveWait = true; this.diveFrom = [this.rp[0], this.rp[2]]; } // scripts start moving on the next step
     }
+    // a body already rising has no time to gather
     if (name === 'takeoff' && (a.mode === 'fly' || a.grounded === false) && act?.root === false) c = this.pick('takeoff_air', name);
     if (ONEHAND[name] && (this.baseName === 'guard_one' || (a.f && this.ctx.g?.combat?.can?.(a, 'onehand')))) c = this.pick(ONEHAND[name], name);
 
@@ -118,7 +122,7 @@ export const context = {
     if (act?.loop && !c.loop) c = this.pick(c.name + '_loop', c.name);
     if (c.m.meet && !this.partner) this.partner = this.findPartner(a, T.meetRangeM, false, PARTNER[name]);
     if (c.m.flip && a.held?.handL && !a.held?.handR) this.actFlip = true;
-    if (act?.mirror !== undefined) this.actFlip = !!act.mirror;
+    if (act?.mirror !== undefined && !/^dive_shoot_[fb]$/.test(c.name)) this.actFlip = !!act.mirror;
     if (name === 'phone_answer') this.phoneT = T.phoneHoldSec + 2;
     if (name === 'phone_hangup') this.phoneT = -1;
     return c;
@@ -159,7 +163,8 @@ export const context = {
   // Combat holds a victim while the attacker plays a paired clip: show the matching half.
   pairedAct(a, dt) {
     const f = a.f; let V = this.vic;
-    if (!T.autoPair || !f) { this.vic = null; return null; }
+    // newer combat plays the victim's half itself and decides when a pair fits
+    if (!T.autoPair || !f || 'pair' in f || (a.act && this.clip(a.act.clip)?.m.kind === 'paired')) { this.vic = null; return null; }
     if (f.state === 'held' && f.heldBy?.f?.mv) {
       const by = f.heldBy, mv = by.f.mv, src = by.act && this.clip(by.act.clip);
       if (src?.m.pair && mv.target === a && /_v$/.test(src.m.pair)) {

@@ -3,7 +3,7 @@ export const TUNE = {
   // switches
   footIK: true, footLock: true, handIK: true, lookAt: true, breathing: true, lean: true, fidgets: true,
   autoGestures: true, autoStance: true, autoAir: true, flinch: true, ragdoll: true, deathPhysics: true, turnSteps: true, throttle: true,
-  autoPair: true, autoPhone: true, meet: true, liftComp: true, keepSeat: true,
+  autoPair: true, autoPhone: true, meet: true, liftComp: true, keepSeat: true, fitProps: true,
 
   // blending
   fadeSec: 0.15, fadeOutSec: 0.22, baseFadeSec: 0.3, strikeFadeSec: 0.07, hitFadeSec: 0.05, layerFadeSec: 0.35,

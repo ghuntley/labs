@@ -44,6 +44,13 @@ export const SCENES = {
   ragdoll: { set: { colliders: stairs }, view: 'side', dist: 6, follow: 1, at: [0.4, 0.6, 0.8, 1.0, 1.3, 1.7, 2.5, 3.5], setup(g, S) { return (S.a = g.spawn('a', 'cop', [0, 1.08, 2.75, PI])); }, tick(g, t, S) { once(S, 1, t > 0.3, () => (S.a.ragdoll = { impulse: [0, 1.5, -3], t: 0 })); } },
   carry: { view: 'q', follow: 1, at: [0.5, 1.0, 1.5, 2.0], setup(g, S) { S.a = g.spawn('a', 'trinity', [0, 0, 0, 0], { held: { handR: 'duffel' } }); S.a.walk([0, 0, 6]); return S.a; } },
   fly: { view: 'side', follow: 1, dist: 6, at: [0.3, 0.8, 1.4, 2.0], setup(g, S) { S.a = g.spawn('a', 'neo', [0, 3, 0, 0], { mode: 'fly' }); S.a.ctrl = (x, dt) => { const v = g.time > 0.5 ? [0, 8, 12] : [0, 0, 0]; x.vel = v; x.speed = Math.hypot(...v); for (let i = 0; i < 3; i++) x.pos[i] += v[i] * dt; }; return S.a; } },
+  // any clip on a chosen character: clip:cast/clip/prop/base/flags (flags: l = left hand, k = look aside, u = upper body)
+  clip: { view: 'qr', at: [0.5, 1.0, 1.5, 2.2], setup(g, S) {
+    const [c, clip, prop, base, fl = ''] = S.arg.split('/'); S.clip = clip; S.fl = fl;
+    S.a = g.spawn('a', c.replace('+', ':'), [0, 0, 0, 0], { base: base || undefined, mode: /^(sit|lie)/.test(base) ? 'fixed' : 'ground', held: prop ? { [fl.includes('l') ? 'handL' : 'handR']: prop } : {} });
+    if (fl.includes('k')) S.a.look([2.5, 1.5, 2]);
+    return S.a;
+  }, tick(g, t, S) { once(S, 1, t > 0.2, () => { if (meta.CLIP_META[S.clip]?.loop) S.a.pose(S.clip); else if (S.clip) S.a.anim(S.clip, S.fl.includes('u') ? { upper: true } : {}); }); } },
   finisher: fight({ go: (g, S, ML) => ML.startFinisher(g.combat, S.a, S.e, S.arg || 'finisher_a') }),
   throw: fight({ go: (g, S, ML) => ML.startThrow(g.combat, S.a, S.e) }),
   counter: fight({ go: (g, S, ML) => (S.a.f.ctrN = +(S.arg || 0), ML.doCounter(g.combat, S.a, [S.e], false)) }),

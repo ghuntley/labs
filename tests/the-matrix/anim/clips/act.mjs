@@ -276,7 +276,7 @@ const carry = (name, R, o = {}) => {
   loop(name, 4, m => live(m.dur, spec, (s, u) => { nudge(s.R, [0.004 * S(u), 0.006 * S(u, 1, 0.25), 0]); }, { fps: 8, life: 0 }), { hidden: true });
 };
 carry('carry_side', gR([-0.3, 0.88, 0.03], { sp: 'c', dir: [0, -1, 0.1], palm: LF, pole: [-0.5, 0, -1] }));
-carry('carry_front', gR([-0.17, 1.16, 0.3], { sp: 'c', dir: [0.4, 0, 1], palm: [1, 0, -0.4], pole: [-0.5, -1, -0.5] }));
+carry('carry_front', Bd.vessel([-0.17, 1.16, 0.3], UP, [0.4, 0, 1], { sp: 'c', pole: [-0.5, -1, -0.5] }));
 carry('carry_light', gR([-0.2, 1.25, 0.4], { sp: 'c', dir: FW, palm: LF, pole: [-0.5, -1, -0.4] }));
 carry('carry_read', gR([-0.12, 1.22, 0.32], { sp: 'c', dir: [0.5, 0.3, 0.8], palm: [0.3, 0.8, -0.5], f: 'phone', pole: [-0.6, -1, -0.4] }));
 carry('carry_show', gR([-0.15, 1.25, 0.34], { sp: 'c', dir: [0.4, 0.6, 0.7], palm: [0.8, 0.3, -0.5], f: 'pinch', pole: [-0.6, -1, -0.3] }));

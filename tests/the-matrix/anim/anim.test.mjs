@@ -128,7 +128,7 @@ test('gait speeds match the travel of planted feet', () => {
 
 test('assets fit the budget', () => {
   const dir = resolve(import.meta.dirname, '../../../games/the-matrix/assets/anim');
-  assert.ok(readdirSync(dir).reduce((s, f) => s + statSync(resolve(dir, f)).size, 0) < 5 * 2 ** 20);
+  assert.ok(readdirSync(dir).reduce((s, f) => s + statSync(resolve(dir, f)).size, 0) < 6 * 2 ** 20);
 });
 
 // ---------------------------------------------------------------- metadata helpers

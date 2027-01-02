@@ -94,12 +94,17 @@ G1('facepalm', st({ spine: [10, 0, 0], ...NOLOOK, head: [22, 0, 4], R: hR([-0.04
 
 // ================================================================ to the mouth and face
 {
-  // A glass stands along the thumb side.
-  const low = gR([-0.16, 1.18, 0.3], { sp: 'c', dir: [0.4, 0, 1], palm: [1, 0, -0.4] });
-  const sip = k => hR([-0.04, 1.6 + 0.05 * k, 0.22 - 0.01 * k], { grip: 1, dir: [0.5, 0.1 + 0.5 * k, -0.85 + 0.2 * k], palm: [0.85, 0, 0.5], f: 'grip', pole: [-0.6, -1 + 0.5 * k, 0.2], lim: 1.9 });
+  // A glass stands along the thumb side. The runtime fits the rim of whatever is held to the lips (anim/props.js).
+  const low = Bd.vessel([-0.16, 1.18, 0.3], UP, [0.4, 0, 1], { sp: 'c', f: 'glass' });
   const d = (R, o = {}) => st({ R, ...o });
-  G2('drink', [[0, d(low)], [0.2, d(low)], [0.65, d(sip(0), { head: [4, 0, 0], ch: { look: 0.2 } })], [1.0, d(sip(1), { head: [-22, 0, 0], spine: [-5, 0, 0], lookW: 0.3, ch: { look: 0 } })],
-    [1.3, d(sip(1), { head: [-25, 0, 0], spine: [-6, 0, 0], lookW: 0.3, ch: { look: 0 } })], [1.75, d(low, { head: [4, 0, 0] })], [2.0, d(low)]], { ...ONE, events: [[1.0, 'gulp']], holdAt: 1.3 });
+  const sip = (tilt, pole) => {
+    const a = tilt * Math.PI / 180, u = [0.22, Math.cos(a), -Math.sin(a)].map(v => v / Math.hypot(0.22, 1));
+    const at = [0, 1, 2].map(i => Bd.MOUTH[i] - u[i] * 0.05 + [-0.015, Math.sin(a) * 0.036 - 0.006, 0.008 + Math.cos(a) * 0.036][i]);
+    return Bd.vessel(at, u, [0.5, 0.85, 0.3], { sp: 'h', psp: 'c', pole, f: 'glass' });
+  };
+  const back = k => ({ head: [-16 * k, 0, 0], spine: [-4 * k, 0, 0], lookW: 0.3, ch: { look: 0 } });
+  G2('drink', [[0, d(low)], [0.12, d(low)], [0.6, d(sip(39, [-0.6, -1, 0.1]), { head: [0, 0, 0], ch: { look: 0.2 } })], [0.95, d(sip(53, [-0.75, -0.8, 0.1]), back(0.8))],
+    [1.3, d(sip(66, [-0.85, -0.7, 0.1]), back(1.15))], [1.75, d(low, { head: [4, 0, 0] })], [2.0, d(low)]], { ...ONE, events: [[1.0, 'gulp']], holdAt: 1.3, sip: [0.3, 0.6, 1.3, 1.65] });
 }
 {
   const low = gR([-0.12, 1.2, 0.3], { sp: 'c', dir: [0.5, 0.2, 0.8], palm: [0.6, 0.6, -0.4], f: 'pinch' });

@@ -54,6 +54,14 @@ function box(x, y, z, sx, sy, sz, c = 0x8a6a50, rx = 0) {
   m.position.set(x, y, z); m.rotation.x = rx; m.receiveShadow = true; props.add(m); return m;
 }
 function gun(len) { const g = new THREE.Group(), m = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.05, len), new THREE.MeshStandardMaterial({ color: 0x151515 })); m.position.set(0, 0.04, len / 2 - 0.05); g.add(m); const h = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.1, 0.04), m.material); g.add(h); return g; }
+function heldModel(id) {
+  if (/pistol|deagle/.test(id)) return gun(0.2);
+  if (/rifle|shotgun/.test(id)) return gun(0.75);
+  if (/smg/.test(id)) return gun(0.35);
+  const real = cast?.prop?.(id); if (real) return real;
+  const m = new THREE.Mesh(new THREE.BoxGeometry(...(/duffel/.test(id) ? [0.2, 0.3, 0.5] : [0.015, 0.14, 0.05])), new THREE.MeshStandardMaterial({ color: 0x202020 }));
+  if (/duffel/.test(id)) m.position.y = -0.17; return m;
+}
 function dress(name, fig) {
   props.clear();
   for (const s of ['handL', 'handR']) fig.socket(s).clear();
@@ -68,8 +76,8 @@ function dress(name, fig) {
     for (const s of [-1, 1]) box(s * 0.36, 0.76, 0, 0.1, 0.06, 0.5);
   }
   const prop = (sx, sy, sz, y = 0, z = 0, c = 0x202020) => { const g = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), new THREE.MeshStandardMaterial({ color: c })); g.position.set(0, y, z); fig.attach('handR', g); };
-  if (/phone/.test(name)) prop(0.015, 0.14, 0.05);
-  if (/drink|carry_front/.test(name)) prop(0.07, 0.12, 0.07, 0.02, 0, 0x88aa99);
+  if (/phone/.test(name)) prop(0.02, 0.048, 0.14, 0, 0.02);
+  if (/drink|carry_front/.test(name)) prop(0.07, 0.1, 0.07, 0, 0, 0x88aa99);
   if (/carry_side/.test(name)) prop(0.1, 0.3, 0.4, -0.17);
   if (/carry_light|^search$/.test(name)) prop(0.04, 0.04, 0.2, 0, 0.05);
   if (/^(type|operate)$/.test(name)) box(0, 0.52, 0.7, 1, 1.04, 0.5);
@@ -91,6 +99,69 @@ function aim(view, c, dist, o) {
 }
 
 window.P = {
+  // Proportions and face landmarks of cast figures, in metres.
+  async measure(ids) {
+    const { Animator } = await import(G + 'anim/animator.js'), res = {};
+    for (const id of ids) {
+      const fig = await figure(0, id); fig.root.updateMatrixWorld(true);
+      const an = new Animator({ clips: {}, get: () => null, live: new Map() }, fig, { cast: id });
+      const w = n => fig.bones[n].getWorldPosition(new THREE.Vector3()).toArray().map(v => +v.toFixed(3));
+      res[id] = { k: an.k, hipOff: an.hipOff, arm: an.sk.armLen, leg: an.sk.legLen, grip: an.gripR, eye: an.eyeAt, marks: an.marks, refit: an.refit, b: Object.fromEntries([...BODY, 'eyeL'].map(n => [n, w(n)])) };
+    }
+    return res;
+  },
+  // Grid of single moments: [{scene, t, view, dist, focus, label}].
+  async grid(o) {
+    const { runScene } = await import('./scenes.js');
+    anim ||= await (await import(G + 'anim/index.js')).createAnim({ tier: 'high', assets: { buffer: async p => (await fetch(G + p)).arrayBuffer() } });
+    const W = o.w || 260, H = o.h || 260, cols = o.cols || 6, list = o.shots;
+    out.width = cols * W; out.height = Math.ceil(list.length / cols) * H;
+    const g2 = out.getContext('2d'); g2.fillStyle = '#222'; g2.fillRect(0, 0, out.width, out.height);
+    renderer.setSize(W, H, false); cam.aspect = W / H; cam.updateProjectionMatrix();
+    for (const f of figs) if (f) f.fig.dispose(); figs.length = 0;
+    const pool = new Map(), v = new THREE.Vector3();
+    for (let n = 0; n < list.length; n++) {
+      const sh = list[n], R2 = await runScene(sh.scene), { g } = R2;
+      props.clear();
+      const live = new Map(), ctx = { g, world: g.world, ground: (x, y, z) => g.world.ground(x, y, z)?.y ?? y, dist: 2, held: {} };
+      let t = 0;
+      while (t < sh.t - 1e-6) {
+        const before = g.time; await R2.step(1 / 60); t += 1 / 60; const dt = g.time - before;
+        for (const a of g.actors.values()) {
+          let L = live.get(a);
+          if (!L) {
+            const id = o.cast ? a.cast + ':' + a.costume : null, key = id + '#' + live.size;
+            if (!pool.has(key)) { const f = await figure(pool.size, id); pool.set(key, f); }
+            const fig = pool.get(key); fig.root.visible = true; fig.teleport?.();
+            for (const s of ['handL', 'handR']) fig.socket(s).clear();
+            if (R2.sc.props === 'sit' || /^sit/.test(a.base || '')) box(a.pos[0], 0.225, a.pos[2] - 0.05, 0.45, 0.45, 0.45);
+            L = { fig, an: anim.bind(fig, a), held: {} }; live.set(a, L);
+          }
+          const { fig, an } = L;
+          fig.root.position.fromArray(a.pos); fig.root.rotation.set(a.pitch, a.yaw, a.roll, 'YXZ');
+          for (const s in L.held) if (L.held[s].id !== a.held[s]) { L.held[s].obj?.removeFromParent(); delete L.held[s]; }
+          for (const s in a.held) if (!L.held[s]) { const obj = heldModel(a.held[s]); fig.attach(s, obj); L.held[s] = { id: a.held[s], obj }; }
+          if (sh.sync) an.baseT = Math.max(0, t - 0.2);
+          ctx.held = L.held; an.update(dt, a, ctx);
+          fig.update(dt, ctx);
+        }
+      }
+      const first = [...live.values()][0]; first.fig.root.updateMatrixWorld(true);
+      first.fig.bones[sh.focus || o.focus || 'head'].getWorldPosition(v);
+      const ctr = [v.x, v.y + (sh.dy ?? o.dy ?? 0), v.z];
+      sun.target.position.set(ctr[0], 0, ctr[2]); sun.position.set(ctr[0] + 2.5, ctr[1] + 6, ctr[2] + 4);
+      aim(sh.view || o.view || 'qr', ctr, sh.dist || o.dist || 1.6, o);
+      renderer.render(scene, cam);
+      const x = (n % cols) * W, y = Math.floor(n / cols) * H;
+      g2.drawImage(renderer.domElement, x, y);
+      g2.fillStyle = 'rgba(0,0,0,.55)'; g2.fillRect(x, y, W, 14); g2.fillStyle = '#fff'; g2.font = '11px sans-serif';
+      g2.fillText(sh.label || `${sh.scene.replace(/^clip:/, '')} ${sh.t.toFixed(2)}`, x + 3, y + 11);
+      g2.strokeStyle = '#222'; g2.strokeRect(x, y, W, H);
+      for (const L of live.values()) { L.an.dispose(); L.fig.root.visible = false; }
+    }
+    for (const f of pool.values()) f.dispose(); figs.length = 0;
+    return out.toDataURL('image/jpeg', 0.88);
+  },
   async load(url) { clips = { ...clips, ...readPack(await inflate(await (await fetch(url)).arrayBuffer())) }; return Object.keys(clips); },
   info: () => Object.fromEntries(Object.entries(clips).map(([k, c]) => [k, c.m])),
   // rows: [{clip, times?, n?, view?, pair?, label?}]
@@ -116,7 +187,7 @@ window.P = {
       const c0 = [p.p[0], p.p[1], p.p[2]];
       for (let i = 0; i < times.length; i++) {
         const t = times[i]; c.sample(t, p); apply(fig, p);
-        if (o.cast) { fig.teleport?.(); fig.update(1 / 30, {}); }
+        if (o.cast) { fig.teleport?.(); fig.update(1 / 30, {}); fig.update(1 / 30, {}); }
         if (fig2) { c2.sample(Math.min(t, c2.dur), p2); apply(fig2, p2); if (o.cast) { fig2.teleport?.(); fig2.update(1 / 30, {}); } }
         const follow = row.follow ?? o.follow;
         let ctr = follow ? [p.p[0], Math.max(0.7, p.p[1] * 0.95), p.p[2]] : [0, o.cy ?? 0.95, 0];
@@ -166,18 +237,15 @@ window.P = {
           const { fig, an } = L;
           fig.root.position.fromArray(a.pos); fig.root.rotation.set(a.pitch, a.yaw, a.roll, 'YXZ');
           if (L.tp !== a.teleported) { L.tp = a.teleported; an.reset(); fig.teleport?.(); }
-          for (const s of ['handL', 'handR']) if (L.held[s] !== a.held[s]) {
-            for (const ch of [...fig.socket(s).children]) ch.removeFromParent();
-            const id = (L.held[s] = a.held[s]); if (!id) continue;
-            if (/pistol|deagle/.test(id)) fig.attach(s, gun(0.2)); else if (/rifle|shotgun/.test(id)) fig.attach(s, gun(0.75)); else if (/smg/.test(id)) fig.attach(s, gun(0.35));
-            else { const m = new THREE.Mesh(new THREE.BoxGeometry(...(/duffel/.test(id) ? [0.2, 0.3, 0.5] : [0.015, 0.14, 0.05])), new THREE.MeshStandardMaterial({ color: 0x202020 })); if (/duffel/.test(id)) m.position.y = -0.17; fig.attach(s, m); }
-          }
-          an.update(dt * a.timeScale, a, ctx); fig.update(dt * a.timeScale, ctx);
+          for (const s in L.held) if (L.held[s].id !== a.held[s]) { L.held[s].obj?.removeFromParent(); delete L.held[s]; }
+          for (const s in a.held) if (!L.held[s]) { const obj = heldModel(a.held[s]); fig.attach(s, obj); L.held[s] = { id: a.held[s], obj }; }
+          ctx.held = L.held; an.update(dt * a.timeScale, a, ctx); fig.update(dt * a.timeScale, ctx);
         }
         if (t + 1e-6 < times[i]) continue;
         const ctr = [0, 0, 0];
         for (const L of live.values()) { L.fig.root.updateMatrixWorld(true); L.fig.bones.hips.getWorldPosition(v); ctr[0] += v.x / live.size; ctr[1] += v.y / live.size; ctr[2] += v.z / live.size; }
         ctr[1] = o.cy ?? Math.max(0.8, sc.follow ? ctr[1] : 0.95);
+        if (o.focus) { [...live.values()][0].fig.bones[o.focus].getWorldPosition(v); ctr[0] = v.x; ctr[1] = v.y; ctr[2] = v.z; }
         sun.target.position.set(ctr[0], 0, ctr[2]); sun.position.set(ctr[0] + 2.5, ctr[1] + 6, ctr[2] + 4);
         aim(o.view || sc.view || 'q', ctr, o.dist || sc.dist || 4.6, o);
         renderer.render(scene, cam);

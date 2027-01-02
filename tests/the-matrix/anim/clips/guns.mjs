@@ -84,8 +84,8 @@ const CF = frame([-0.25, 1.12, 0.15], [0, 1, 0.15], [0, 0.15, -1]);
 const COVER = st({ hip: [0, 0.58, -0.08], rot: [15, -15, 0], spine: [15, 10, 0], look: [1, 1.1, 3], lookW: 0.8, R: hold('R', CF, { pole: [-0.5, -1, 0.3] }), L: W([0.18, 0.62, 0.25], { f: 'relaxed', dir: FW, palm: DN }),
   fL: { at: [0.18, 0, 0.2], yaw: 5 }, fR: { at: [-0.17, 0, -0.25], yaw: -25, pitch: 40 } }, CROUCH);
 loop('cover_idle', COVER, { br: 2, mod: (s, u) => { s.head = [0, 12 * S(u), 0]; } });
-loop('cover_rifle', st({ ...two(frame([-0.15, 0.85, 0.22], [0.4, 0.3, 0.85]), RIFLE_G), rot: [15, -25, 0] }, COVER), { hidden: 1, dur: 2, br: 2 });
-loop('cover_dual', st(dual(CF, frame([0.25, 1.12, 0.2], [0, 1, 0.15], [0, 0.15, -1])), COVER), { hidden: 1, dur: 2, br: 2 });
+loop('cover_rifle', st({ ...two(frame([-0.15, 0.85, 0.22], [0.4, 0.3, 0.85]), RIFLE_G), rot: [15, -25, 0] }, COVER), { dur: 2, br: 2 });
+loop('cover_dual', st(dual(CF, frame([0.25, 1.12, 0.2], [0, 1, 0.15], [0, 0.15, -1])), COVER), { dur: 2, br: 2 });
 
 // ---------------------------------------------------------------- running with a weapon
 function armedRun(m, spec, mask = UPPER) {
@@ -114,19 +114,19 @@ runDef('rifle_run', st(two(frame([-0.18, 1.15, 0.2], [0.6, 0.35, 0.7]), RIFLE_G)
 
 // ---------------------------------------------------------------- firing
 function fire(name, base, mk, o = {}) {
-  (o.hidden ? variant : def)(name, m => {
+  def(name, m => {
     const k = mk(1), k2 = mk(0.4);
     return K(m, [[0, base], [Math.min(0.04, m.dur * 0.25), k, 'snap'], [m.dur * 0.5, k2, 'out'], [m.dur, base]], RIGID);
-  }, { gun: 'fire', upper: true, face: 'focus', ...(o.hidden ? { dur: o.dur || 0.3 } : {}) });
+  }, { gun: 'fire', upper: true, face: 'focus', ...(o.dur ? { dur: o.dur } : {}) });
 }
 const rec = (base, hands, k, a = 1) => st({ ...hands, spine: add(base.spine, [-3 * k * a, 0, 0]), head: add(base.head, [-2 * k * a, 0, 0]) }, base);
 fire('pistol_fire', PAIM, k => rec(PAIM, two(kick(PF, 0.05 * k, 0.3 * k)), k));
-fire('deagle_fire', PAIM, k => rec(PAIM, two(kick(PF, 0.08 * k, 0.55 * k)), k, 2), { hidden: 1, dur: 0.35 });
-fire('aim_hold_fire', AHOLD, k => rec(AHOLD, { R: hold('R', kick(AF, 0.06 * k, 0.45 * k), { pole: [-0.5, -1, 0] }) }, k), { hidden: 1 });
+fire('deagle_fire', PAIM, k => rec(PAIM, two(kick(PF, 0.08 * k, 0.55 * k)), k, 2), { dur: 0.35 });
+fire('aim_hold_fire', AHOLD, k => rec(AHOLD, { R: hold('R', kick(AF, 0.06 * k, 0.45 * k), { pole: [-0.5, -1, 0] }) }, k), { dur: 0.3 });
 fire('dual_fire', DAIM, k => rec(DAIM, dual(kick(DR, 0.05 * k, 0.3 * k), kick(DL, 0.03 * k, 0.15 * k)), k));
-fire('dual_fire2', DAIM, k => rec(DAIM, dual(kick(DR, 0.03 * k, 0.15 * k), kick(DL, 0.05 * k, 0.3 * k)), k), { hidden: 1, dur: 0.25 });
+fire('dual_fire2', DAIM, k => rec(DAIM, dual(kick(DR, 0.03 * k, 0.15 * k), kick(DL, 0.05 * k, 0.3 * k)), k), { dur: 0.25 });
 fire('rifle_fire', RAIM, k => rec(RAIM, two(kick(RF, 0.04 * k, 0.08 * k), RIFLE_G, RO), k));
-fire('shotgun_fire', RAIM, k => rec(RAIM, two(kick(RF, 0.08 * k, 0.3 * k), RIFLE_G, RO), k, 3), { hidden: 1, dur: 0.45 });
+fire('shotgun_fire', RAIM, k => rec(RAIM, two(kick(RF, 0.08 * k, 0.3 * k), RIFLE_G, RO), k, 3), { dur: 0.45 });
 fire('smg_fire', SAIM, k => rec(SAIM, two(kick(SF, 0.03 * k, 0.12 * k), SMG_G), k));
 
 // ---------------------------------------------------------------- reloads
@@ -141,7 +141,7 @@ fire('smg_fire', SAIM, k => rec(SAIM, two(kick(SF, 0.03 * k, 0.12 * k), SMG_G), 
   // dual: drop both magazines, seat new ones at the belt
   const up = (x, y = 1.5, z = 0.25) => frame([x, y, z], [0, 1, 0.2], [0, 0.2, -1]);
   const dn = (x, y = 1.05) => frame([x, y, 0.15], [0, -0.3, 1], [0, 1, 0.3]);
-  variant('dual_reload', m => K(m, [[0, DAIM], [0.25, st(dual(up(-0.25), up(0.25)), DB), 'out'], [0.5, st(dual(up(-0.27, 1.55), up(0.27, 1.55)), DB)], [0.85, st(dual(dn(-0.2), dn(0.2)), DB)], [1.0, st(dual(dn(-0.2, 1.0), dn(0.2, 1.0)), DB), 'in'], [m.dur, DAIM]]), { dur: 1.3, gun: 'reload', upper: true });
+  def('dual_reload', m => K(m, [[0, DAIM], [0.25, st(dual(up(-0.25), up(0.25)), DB), 'out'], [0.5, st(dual(up(-0.27, 1.55), up(0.27, 1.55)), DB)], [0.85, st(dual(dn(-0.2), dn(0.2)), DB)], [1.0, st(dual(dn(-0.2, 1.0), dn(0.2, 1.0)), DB), 'in'], [m.dur, DAIM]]), { dur: 1.3, gun: 'reload', upper: true, events: [[1.0, 'mag']] });
 }
 {
   const F1 = frame([-0.14, 1.25, 0.25], [0.35, 0.3, 0.9], [-0.4, 0.9, 0]);
@@ -205,7 +205,7 @@ const DLANDB = P(DOWNED, { rot: [-70, 0, 0], spine: [30, 0, 0], hip: [0, 0.18, 0
 def('dive_shoot', m => diveClip(m, DSIDE, { drift: [0, 0, -8], land: DLANDB, travel: [-4, 0, 0] }), { gun: 'aim', air: 1, noik: 1, face: 'focus', fade: 0.06 });
 variant('dive_shoot_r', m => diveClip(m, DSIDE, { drift: [0, 0, -8], land: false }), { dur: 1.2, gun: 'aim', air: 1, noik: 1, face: 'focus', fade: 0.06 });
 def('dive_shoot_f', m => diveClip(m, DFWD, { drift: [8, 0, 0], land: false, travel: [0, 0, 4] }), { dur: 1.2, gun: 'aim', air: 1, noik: 1, face: 'focus', fade: 0.06 });
-variant('dive_shoot_b', m => diveClip(m, DBACK, { drift: [-8, 0, 0], land: false }), { dur: 1.2, gun: 'aim', air: 1, noik: 1, face: 'focus', fade: 0.06 });
+def('dive_shoot_b', m => diveClip(m, DBACK, { drift: [-8, 0, 0], land: false, travel: [0, 0, -4] }), { dur: 1.2, gun: 'aim', air: 1, noik: 1, face: 'focus', fade: 0.06 });
 
 // Shoot-dodge: drop into a low sideways slide and come back up firing.
 def('shoot_dodge', m => {

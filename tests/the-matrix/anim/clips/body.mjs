@@ -1,5 +1,5 @@
 // Shared everyday poses for acting loops and one-shots.
-import { P, mir, STAND, SIT, KNEEL, DOWN, PRONE, CROUCH, H, W, Hd, Air, AirP, Pv, UP, DN, FW, BK, LF, RT, hand, pairH, grab, keep, moved, legs, xf, add } from './common.mjs';
+import { P, STAND, SIT, KNEEL, Air, UP, DN, FW, hand, pairH, grab, legs, xf, add, sub, mul, cross, norm } from './common.mjs';
 
 export const st = (o, base = STAND) => P(base, o);
 // Right-side hand shorthands in chest, head and world space.
@@ -19,12 +19,17 @@ export const g2 = (at, o = {}) => ({ R: grab('R', at, o), L: grab('L', at, o) })
 export const feet = (x, z = 0, yaw = 8, o = {}) => legs({ at: [x, 0, z], yaw, ...o });
 export const NOLOOK = { look: null, lookW: 0, ch: { look: 0 } };
 
+// Right hand around a vessel standing along `up` (thumb side), fingers reaching toward `dir`.
+export function vessel(at, up, dir, o = {}) {
+  const u = norm(up), d = norm(sub(dir, mul(u, u[0] * dir[0] + u[1] * dir[1] + u[2] * dir[2])));
+  return hand('R', at, { grip: 1, dir: d, palm: cross(u, d), f: 'grip', lim: 1.8, ...o });
+}
 // Landmarks in rest-body coordinates.
-export const MOUTH = [0, 1.625, 0.115], EAR = [-0.085, 1.675, 0.0], EYE = [-0.032, 1.69, 0.1], BROW = [0, 1.74, 0.11], CHIN = [0, 1.585, 0.1];
+export const MOUTH = [0, 1.612, 0.118];
 
 // ---------------------------------------------------------------- standing holds
-// Phone at the right ear. The prop's long axis is taken along +Y (thumb side) or +Z; fingers point up and back.
-export const PHONE_R = hR([-0.115, 1.635, 0.06], { grip: 1, dir: [0.05, 0.75, -0.65], palm: [1, 0, 0.1], f: 'phone', pole: [-0.35, -1, 0.25], lim: 1.8 });
+// Phone at the right ear. Its long axis runs along the fingers, top at the ear.
+export const PHONE_R = hR([-0.105, 1.6, 0.065], { grip: 1, dir: [0.1, 0.7, -0.7], palm: [1, 0, 0.15], f: 'phone', pole: [-0.35, -1, 0.25], lim: 1.8 });
 export const PHONE = st({ head: [4, 0, -6], R: PHONE_R, ch: { look: 0.7 } });
 
 export const HANDS_UP = st({ spine: [-2, 0, 0], sh: [6, 0, 6, 0], ...c2([-0.4, 1.62, 0.1], { dir: [-0.1, 1, 0.05], palm: FW, f: 'open', pole: [-1, -0.8, 0] }) });
