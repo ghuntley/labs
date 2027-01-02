@@ -33,6 +33,8 @@ export function install({ app, V, hud, audio, show, sandboxDef, load }) {
     get clock() { return clock; },
     camera(pos, look, fov = 45, o = {}) { const g = app.g; if (!pos) g.cam.follow({ snap: true }); else g.cam.shot({ pos, look, fov, aperture: 0.3, ...o }); draw(g, 0, 0); },
     each(fn) { each = fn; },
+    // Preview the touch layout.
+    touch(on = true) { app.dev.setDevice(on ? 'touch' : 'keys'); app.g.input.device = on ? 'touch' : 'keys'; app.hideHud = false; show('play'); },
     hud(on, x) { app.hideHud = !on; if (x) extra = x; show('play'); },
     draw() { draw(app.g, 0, 0); },
     state: () => ({ ch: app.g?.chapter?.id, beat: app.g?.beat, state: app.g?.state, set: app.g?.setId, t: app.g?.realTime, warnings: app.g?.errors, error: app.g?.error && String(app.g.error.stack), ...V.R.stats() }),
