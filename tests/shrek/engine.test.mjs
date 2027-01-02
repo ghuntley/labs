@@ -219,3 +219,16 @@ test('an idle hero turns when asked and lets go when steered', async () => {
   const a = g.player; a.yaw = 0; a.turn(2); await g.advance(60); assert.ok(Math.abs(a.yaw - 2) < 0.01); assert.equal(a.facing, null);
   const b = g.add('donkey', [3, 0, 0]); a.turn(b); await g.advance(10); g.input.y = 1; await g.advance(5); assert.equal(a.facing, null);
 });
+test('chasers in the way step aside and orbits work round a point', async () => {
+  const g = await manual(async g => { g.hero('shrek', [0, 0, -10, 0]); const c = g.add('guard', [0.5, 0, -2, Math.PI]); g.cam.orbit([0, 0, 0], { dur: 1 }); await g.wait(0.2); g.cam.follow({ snap: true, yaw: 0 }); await g.games.flee({ to: [0, 12], chasers: [c] }); g.vars.free = true; return forever(g); }, 'meadow');
+  await g.advance(30); assert.ok(Number.isFinite(g.cam.focus));
+  g.input.y = 1; g.input.press('run'); await g.advance(360);
+  assert.equal(g.state, 'play'); assert.ok(g.vars.free); assert.ok(g.actor('guard').solid);
+});
+test('carried props follow their bearer until released', async () => {
+  const g = await manual(async g => { const s = g.add('shrek', [0, 0, 0, 0]); const p = g.addProp('box', { at: [3, 3], size: [0.5, 0.5, 0.5], solid: true }); p.carry(s); await s.closeIn(g.add('donkey', [0, 0, 6, Math.PI])); g.vars.there = true; return forever(g); }, 'meadow');
+  await g.advance(400); const s = g.actor('shrek'), p = g.props.get('box');
+  assert.ok(g.vars.there && !p.col && p.pos[2] > s.pos[2] && Math.abs(s.distTo('donkey') - s.reachGap('donkey')) < 0.3);
+  await Promise.all([p.to({ pos: [0, 0, 0] }, 0.2), g.advance(30)]); assert.equal(p.carrier, null); assert.ok(p.col);
+  const d = g.actor('donkey').attach(s, { hold: 'under' }); assert.ok(s.reach.handR); d.attach(null); assert.deepEqual(s.reach, {});
+});

@@ -8,6 +8,7 @@ import { Poser, clamp, sm, mix } from './poser.js';
 import { DEFS, ALIAS, SWAP, SPARE } from './clips.js';
 import { CLIP_INFO } from './info.js';
 import { measureShape } from './shape.js';
+import { PUPPETS, contact } from './contact.js';
 import { ACTING, REST, MOOD, FACE_MOOD, BEATS, ONE_HAND, REACT, habitsOf, planBeats, stressAt } from './acting.js';
 
 export { decode };
@@ -17,6 +18,7 @@ export const FEEL = {
   leanRad: 0.1, bankRad: 0.16, landDip: 0.12, lookRate: 7, lookYawMax: 1.25, lookPitchMax: 0.6,
   talkInRate: 5, talkOutRate: 2.5, faceRate: 9, fidgetSec: [6, 12], footIkM: 18, farM: 45,
   stockyWalk: 1.35, walkLookYawMax: 0.85,
+  reachLeanRad: 0.5, reachDip: 0.3, reachStep: 0.2, reachGiveUp: 2.2,
   kissRangeM: 2.4, kissRise: 0.07, kissShare: 0.62, kissGap: 0.14,
 };
 
@@ -113,7 +115,7 @@ class Puppet {
   reset() {
     Object.assign(this, { fresh: true, t: this.seed * 20, speed: 0, move: 0, phase: this.seed, key: '', fade: 1, fadeT: 0.2, talkW: 0, talkClip: 'say', talkT: this.seed * 5, talkHold: 0,
       lookY: 0, lookP: 0, lookW: 0, lean: 0, bank: 0, dip: 0, dipV: 0, airW: 0, wasAir: false, fallV: 0, yaw: null, blinkT: 1 + this.seed * 3, mouth: 0, idleT: 0, fidget: null, fidgetAt: mix(...FEEL.fidgetSec, this.rand()),
-      squash: 0, line: null, acc: 0, footY: [0, 0], strafe: 0, back: 1, reachW: { L: 0, R: 0 }, reachP: { L: V3(), R: V3() }, gripW: { L: 0, R: 0 }, prev: null, stanceT: 0, stance: null, vis: 'A', visI: -1 });
+      squash: 0, line: null, acc: 0, footY: [0, 0], strafe: 0, back: 1, reachW: { L: 0, R: 0 }, reachP: { L: V3(), R: V3() }, reachN: { L: V3(), R: V3() }, reachG: { L: null, R: null }, stoop: [0, 0, 0, 0], loadW: 0, load: null, gripW: { L: 0, R: 0 }, prev: null, stanceT: 0, stance: null, vis: 'A', visI: -1 });
     this.beats = []; this.react = null;
   }
   dispose() { if (PUPPETS.get(this.actor) === this) PUPPETS.delete(this.actor); }
@@ -518,12 +520,38 @@ class Puppet {
       v1.copy(S.P[LEG[s][2]]); v1.x += (s === 'L' ? 1 : -1) * 0.06 * S.leg * S.girth; S.bend(v2, 'leg' + s); v2.z += 0.3; S.reach(O, 'leg' + s, v1, v2, 1, true, true);
     }
 
+    // things carried in the hands
+    const load = a.carried?.find(p => p.visible && /both|over|hand/.test(p.carrier.how));
+    if (load) this.load = load;
+    this.loadW = ease(this.loadW, load ? 1 : 0, 8);
+    if (this.load && this.loadW > 0.01 && !lying) this.bearLoad(O, this.load, this.loadW, scale);
+    else if (!load) this.load = null;
+
     // reach goals from scripts
+    const goals = {};
     for (const s of 'LR') {
-      const r = a.reach?.['hand' + s];
-      if (r) { space.updateWorldMatrix(true, false); this.reachP[s].set(r[0], r[1], r[2]).applyMatrix4(inv.copy(space.matrixWorld).invert()); }
-      this.reachW[s] = ease(this.reachW[s], r ? 1 : 0, 10);
-      if (this.reachW[s] > 0.01) { const p = this.poser.begin(O, c); p.dirty = false; p.to(s, this.reachP[s], { w: this.reachW[s] }); }
+      const r = a.reach?.['hand' + s]; let on = 0;
+      if (r) {
+        space.updateWorldMatrix(true, false);
+        if (contact(this, a, s, r, ctx, tmpV, tmpV2)) {
+          inv.copy(space.matrixWorld).invert(); this.reachP[s].copy(tmpV).applyMatrix4(inv);
+          if (tmpV2.lengthSq() > 0) this.reachN[s].copy(tmpV2).transformDirection(inv); else this.reachN[s].set(0, 0, 0);
+          this.reachG[s] = Array.isArray(r) ? null : r; on = Array.isArray(r) ? 1 : clamp(r.w ?? 1);
+          if (on > 0) goals[s] = this.reachG[s] || true;
+        }
+      }
+      this.reachW[s] = ease(this.reachW[s], on, 10);
+    }
+    this.stoopTo(O, goals, grounded && !airborne && !lying && !a.mount && this.move < 0.3, ease);
+    for (const s of 'LR') {
+      const w = this.reachW[s]; if (w <= 0.01) continue;
+      const p = this.poser.begin(O, c); p.dirty = false;
+      const n = this.reachN[s], G = this.reachG[s];
+      if (!G || n.lengthSq() < 0.5) { p.to(s, this.reachP[s], { w }); continue; }
+      // Palm flat on the surface, fingers onward from the shoulder.
+      const d = s === 'L' ? 1 : -1, f = v1.subVectors(this.reachP[s], S.P[ARM[s][1]]).normalize();
+      f.y += G.part === 'clasp' ? 0 : 0.6; f.addScaledVector(n, -f.dot(n)); if (f.lengthSq() < 1e-4) f.set(0, 1, 0); f.normalize();
+      p.to(s, v2.copy(this.reachP[s]).addScaledVector(n, S.palm * 0.35), { w, f: [f.x * d, f.y, f.z], n: [-n.x * d, -n.y, -n.z], g: G.grip ?? 0.25, e: [0.7, -1, -0.3] });
     }
 
     // feet meet the ground
@@ -540,6 +568,46 @@ class Puppet {
     const st = (fig.motion ||= {}); st.speed = this.speed; st.phase = this.phase; st.air = airborne; st.clip = act?.clip || stance; st.talk = this.talkW; st.lean = this.lean; st.bank = this.bank;
     this.express(dt, a, gp, snap);
     this.fresh = false;
+  }
+
+  // Lean, twist and bend the knees to bring a far goal within reach.
+  stoopTo(O, goals, free, ease) {
+    const S = this.S, want = [0, 0, 0, 0]; let n = 0;
+    if (free) for (const s in goals) {
+      const G = goals[s]; if (G === true || G.lean === false || G.part === 'clasp') continue;
+      const sh = S.P[ARM[s][1]], T = this.reachP[s], over = T.distanceTo(sh) - S.arm * 0.92;
+      if (over <= 0 || over > S.arm * FEEL.reachGiveUp) continue;
+      const w = this.reachW[s], dx = T.x - sh.x, dz = T.z - sh.z, dy = T.y - sh.y, hz = Math.hypot(dx, dz) || 1e-3;
+      const low = clamp(-dy / S.arm - 0.6, 0, 1.5);
+      want[0] += clamp(over / S.torso * 0.9 + low * 0.2, 0, FEEL.reachLeanRad) * w;
+      want[1] += clamp(Math.atan2(dx, dz), -0.5, 0.5) * 0.6 * w;
+      want[2] += clamp(low * 0.3, 0, FEEL.reachDip) * w;
+      want[3] += clamp((over - S.torso * 0.3) / S.leg, 0, FEEL.reachStep) * (dz / hz) * w; n++;
+    }
+    const k = this.stoop; for (let i = 0; i < 4; i++) k[i] = ease(k[i], n ? want[i] / n : 0, 6);
+    if (k[0] < 0.005 && Math.abs(k[1]) < 0.005 && k[2] < 0.005) return;
+    const l = v3.copy(S.P[B.footL]), r = tmpV.copy(S.P[B.footR]);
+    O.h.y -= k[2] * S.leg; O.h.z += k[3] * S.leg;
+    O.add(B.spine, k[0] * 0.4, k[1] * 0.3).add(B.chest, k[0] * 0.35, k[1] * 0.35).add(B.chest2, k[0] * 0.25, k[1] * 0.35).add(B.head, -k[0] * 0.4);
+    S.fk(O);
+    if (k[2] > 0.005 || Math.abs(k[3]) > 0.005) { S.reach(O, 'legL', l, FWD, 1, true, true); S.reach(O, 'legR', r, FWD, 1, true, true); }
+  }
+  // Arms round a carried prop. The view then sets the prop between the hands.
+  bearLoad(O, p, w, scale) {
+    const S = this.S, P = this.poser.begin(O, this.c), how = p.carrier?.how || this.loadHow || 'both'; this.loadHow = how;
+    const [W, H, D] = p.size.map(v => v * p.scale / scale), half = clamp(W / 2, S.arm * 0.15, S.shoulder + S.arm * 0.35);
+    const sh = S.P[B.armL], cx = (S.P[B.armL].x + S.P[B.armR].x) / 2, cz = (S.P[B.armL].z + S.P[B.armR].z) / 2;
+    const front = Math.max(S.front * 0.8, 0) + cz;
+    if (how === 'over') {
+      const y = S.P[B.head].y + S.headR * 1.9;
+      for (const s of 'LR') P.to(s, v1.set(cx + (s === 'L' ? 1 : -1) * half * 0.8, y, cz + S.arm * 0.1), { w, f: [0, 0.2, 1], n: [0, 1, 0], g: 0.4, e: [1, 0, 0] });
+    } else if (how === 'both') {
+      const y = sh.y - S.arm * 0.55, z = front + Math.min(D * 0.4, S.arm * 0.45) + S.arm * 0.12;
+      for (const s of 'LR') P.to(s, v1.set(cx + (s === 'L' ? 1 : -1) * half, y, z), { w, f: [0, 0, 1], n: H < W * 0.4 ? [-0.4, 1, 0] : [-1, 0.2, 0], g: 0.35, e: [0.6, -1, -0.3] });
+    } else {
+      const s = how[4], d = s === 'L' ? 1 : -1;
+      P.to(s, v1.set(cx + d * S.shoulder * 0.8, sh.y - S.arm * 0.5, front + S.arm * 0.4), { w, f: [-0.2, 0, 1], n: [0, 1, 0], g: 0.3, e: [0.6, -1, -0.3] });
+    }
   }
 
   layer(d, meta, P, t, u, n, w, mask, loop = false, flip = false) {
@@ -592,7 +660,7 @@ class Puppet {
       case 'pole': if (fight) p.grip(s, 0.9); else p.arm(s, 0.3, -0.5, 0.35, { b: [0.03, 1, 0.08], k: [0, 0, 1], g: 0.9, w }); break;
       case 'bow': if (fight) p.grip(s, 0.9); else p.arm(s, 0.3, -0.7, 0.35, { b: [0, 0.8, 0.6], k: [0, -0.6, 0.8], g: 0.9, w }); break;
       case 'gun': p.mid(s, 0.5, -0.45, 0.3, { b: [-0.3, 0, 1], k: [0, -1, 0], g: 0.9, w }); p.mid(other, -0.1, -0.45, 0.65, hold([-0.5, 0, 1], [0, 1, 0])); break;
-      case 'two': for (const k of 'LR') p.mid(k, 0.9, -0.45, 0.45, hold([0, 0, 1], [-1, 0, 0])); break;
+      case 'two': if (this.c.held === 'chair') p.pair(-0.35, -0.8 + bob, 0.9 + p.deep * 0.25, 0.3, { w }); else for (const k of 'LR') p.mid(k, 0.9, -0.45, 0.45, hold([0, 0, 1], [-1, 0, 0])); break;
       case 'read': p.mid(s, 0.4, -0.35, 0.5, hold([-0.3, 0.5, 1], [-0.5, 0.5, -0.5], { g: 0.5 })); break;
       case 'shield': p.arm(s, 0.15, -0.5, 0.45, hold([-0.7, 0, 1], [-0.7, 0, -0.7])); break;
       default: p.grip(s, 0.75, 0.7, w);
@@ -635,5 +703,4 @@ class Puppet {
     fig.setGaze?.(gp || null);
   }
 }
-const PUPPETS = new WeakMap();
 const ZERO = [0, 0, 0, 0, 0], UP = new THREE.Vector3(0, 1, 0), FWD = new THREE.Vector3(0, 0, 1), tmpV = V3(), tmpV2 = V3(), CURL = [1.35, 1.6, 1.1];

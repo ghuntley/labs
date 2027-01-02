@@ -10,7 +10,7 @@ function camp(g) {
 }
 
 export default chapter('squatters', lines, 'shrek donkey mouse dwarf snowwhite wolf pinocchio pig:bricks witch bear:baby bear:mama', [
-  scene('noise', 'Noises in the Night', [726, 765], 'swamp-hut/guests', async g => {
+  scene('noise', 'Noises in the Night', [726, 824], 'swamp-hut/guests', async g => {
     const s = sit(g.hero('shrek', 'chair', IN), 'chair', 0.58);
     const M = mice(g);
     open(g, 'sneaky');
@@ -33,7 +33,7 @@ export default chapter('squatters', lines, 'shrek donkey mouse dwarf snowwhite w
     await chat(g, 'grab.5');
   }),
 
-  scene('guests', 'Uninvited Guests', [765, 815], 'swamp-hut/guests', async g => {
+  scene('guests', 'Uninvited Guests', [824, 847], 'swamp-hut/guests', async g => {
     const s = g.hero('shrek', 'center', IN);
     prop(g, 'coffin', 'sw_coffin', [3.4, 1.0, 0.4, 1.57], [1, 0.9, 2.4]);
     lie(fixed(g, 'snowwhite', [3.4, 1.3, 0.4, 1.57]), null, 0, 'sleep');
@@ -54,7 +54,7 @@ export default chapter('squatters', lines, 'shrek donkey mouse dwarf snowwhite w
     await swing(g, 'door', 1, 0.3, 'door_burst');
   }),
 
-  scene('overrun', 'Overrun', [815, 880], 'swamp-home/camp', async g => {
+  scene('overrun', 'Overrun', [847, 903], 'swamp-home/camp', async g => {
     const s = g.hero('shrek', 'door'), folk = camp(g);
     const dw = g.add('dwarf', [1.5, -2.5, ], { id: 'dw1' }); dw.turn(s, true);
     g.prop('door').set({ state: 1 }); g.music('whimsy', { energy: 0.8 });
@@ -76,7 +76,7 @@ export default chapter('squatters', lines, 'shrek donkey mouse dwarf snowwhite w
     await pursue(g, pig, [freeSpot(g, pig, 5, 1.5), freeSpot(g, pig, 5, -1.5)], 'blame.4', { text: 'Follow the pig', speed: 2, rest: 1 });
   }),
 
-  scene('guide', 'Choosing a Guide', [880, 985], 'swamp-home/camp', async g => {
+  scene('guide', 'Choosing a Guide', [903, 985], 'swamp-home/camp', async g => {
     const s = g.hero('shrek', 'yard'); camp(g);
     const d = g.add('donkey', [3, 6]), pin = g.add('pinocchio', [-2.5, 7]), witch = g.add('witch', [-6, 14]), baby = g.add('bear:baby', [7, 13], { id: 'baby' }), mama = g.add('bear:mama', [-8, 0], { id: 'mama' });
     each([d, pin, witch, baby], a => a.turn(s, true));

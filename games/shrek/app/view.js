@@ -78,9 +78,20 @@ export async function createView(canvas, o = {}) {
     if (!obj.parent) home.add(obj);
     e.obj = obj; e.base = obj.scale.x; sync(e);
   }
+  // Set a carried prop on the hands that hold it.
+  function inHands(p, obj) {
+    const C = p.carrier, fig = V.figures.get(C.on)?.fig; if (!fig) return;
+    const at = s => fig.socket(s).getWorldPosition(new THREE.Vector3()), [, H] = p.size.map(v => v * p.scale);
+    let q;
+    if (C.how === 'both' || C.how === 'over') { q = at('handL').add(at('handR')).multiplyScalar(0.5); if (C.how === 'both') q.y -= Math.min(H * 0.4, C.on.h * 0.12); }
+    else q = at(C.how);
+    const y = C.on.yaw, [r, u, f] = C.at;
+    obj.position.set(q.x - Math.cos(y) * r + Math.sin(y) * f, q.y + u, q.z + Math.sin(y) * r + Math.cos(y) * f);
+    if (obj.parent && obj.parent !== V.root) obj.parent.worldToLocal(obj.position);
+  }
   function sync(e) {
     const { p, obj } = e; if (!obj) return;
-    if (!obj.userData.fixed) { obj.position.fromArray(p.pos); obj.rotation.set(p.rot[0], p.rot[1], p.rot[2], 'YXZ'); obj.scale.setScalar(e.base * p.scale); }
+    if (!obj.userData.fixed) { obj.position.fromArray(p.pos); obj.rotation.set(p.rot[0], p.rot[1], p.rot[2], 'YXZ'); obj.scale.setScalar(e.base * p.scale); if (p.carrier) guard('carry', () => inHands(p, obj)); }
     if (p.broken && !e.broken) { e.broken = true; if (!V.set?.onSmash?.(p, obj, p.how || {})) fx.shatter(obj, { surface: p.surface, ...p.how }); }
     else if (!p.broken && e.broken) { e.broken = false; fx.restore?.(obj); V.set?.onRestore?.(p, obj); }
     if (!p.broken) obj.visible = p.visible;
@@ -144,7 +155,7 @@ export async function createView(canvas, o = {}) {
     cam.updateMatrixWorld();
     const cut = c.cuts !== V.cuts; if (!skipDraw) V.cuts = c.cuts;
     for (const a of V.figures.keys()) if (a.gone) dropFigure(a);
-    const ctx = { ground, camera: cam, g, world: g.world, wind: g.set?.env?.wind };
+    const ctx = { ground, camera: cam, g, world: g.world, wind: g.set?.env?.wind, figure: a => V.figures.get(a)?.fig };
     const all = [...g.actors.values(), ...g.guests.values()];
     for (const a of all) if (!a.mount) guard('actor ' + a.who, () => drawActor(a, dt, ctx));
     for (const a of all) if (a.mount) guard('actor ' + a.who, () => drawActor(a, dt, ctx));

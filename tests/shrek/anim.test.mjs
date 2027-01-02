@@ -118,3 +118,17 @@ test('two who kiss meet in the middle; one kissing alone stays put', () => {
   assert.ok(gap < 0.12 && gap < before / 3, `${before} -> ${gap}`);
   for (const x of [A, B]) { S.g.actors.delete(x.a.id); x.an.dispose(); }
 });
+test('hands stay on what they touch and meet when clasped', () => {
+  const A = S.make('shrek'), B = S.make('fiona'); B.a.pos = [0, 0, A.a.reachGap(B.a)]; B.a.yaw = Math.PI;
+  const both = sec => { for (let t = 0; t < sec; t += 1 / 30) { A.run(1 / 30); B.run(1 / 30); } };
+  for (const x of [A, B]) { x.a.brain = () => true; x.a.g.actor = y => y; }
+  both(0.3); A.a.touch('handR', B.a, 'shoulder'); both(1.2);
+  assert.ok(at(A.fig, 'handR').distanceTo(at(B.fig, 'armL')) < 0.3);
+  B.a.pos = [0.1, 0, B.a.pos[2] + 0.2]; both(1.2);
+  assert.ok(A.an.stoop[0] > 0.1 && at(A.fig, 'handR').distanceTo(at(B.fig, 'armL')) < 0.35, 'leans after a moving target');
+  A.a.touch('both', null); A.a.clasp(B.a); both(1.2);
+  const [h] = Object.keys(A.a.reach), [k] = Object.keys(B.a.reach);
+  assert.ok(at(A.fig, h).distanceTo(at(B.fig, k)) < 0.3);
+  A.a.clasp(null); assert.deepEqual(B.a.reach, {});
+  for (const x of [A, B]) x.an.dispose();
+});
