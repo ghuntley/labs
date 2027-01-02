@@ -35,11 +35,12 @@ P.item('rubble', 1.6, 2.9, [1.2, 0.3, 1.0], 0.4, { solid: false });
 P.item('rubble', 5.0, 3.4, [1.4, 0.25, 0.6], 0, { solid: false });
 P.item('debrisfield', 4.5, 0, [7, 0.05, 7], 0, { solid: false, n: 60 });
 P.item('frame', 8.37, -2.0, [0.6, 0.8, 0.04], W, { y: BATH_Y + 1.5, art: 6 });
-P.light([4.6, BATH_Y + 2.8, -3.3], '#f4f2dc', 30, 12, { target: [4, BATH_Y, 1.5], angle: 1.0, shadow: true, volumetric: 0.1 });
-P.light([5, BATH_Y + 3.2, 1.0], '#d8e0c8', 8, 10, { volumetric: 0 });
-P.light([12, BATH_Y + 3, 0], '#a8b8a8', 6, 8, { volumetric: 0 });
-P.light([0, 26, 0], '#cfe0d8', 22, 30, { target: [0, 5, 0], angle: 0.5, volumetric: 0, specular: 0 });
-for (const [y, z, c] of [[16, -1.2, '#d8c8a0'], [19.5, 1.0, '#c8d8c0'], [23, -0.8, '#c8d8c0'], [12, 0.8, '#c8d8c0'], [8, -0.6, '#c8d8c0']]) P.light([0.3, y, z], c, 1.6, 6, { volumetric: 0, radius: 0.5, specular: 0 });   // vinyl mirrors these lamps as hard blotches
+// Lights are grouped by `zone`; only the part of the set the camera is in stays lit (view/set.js).
+const ZB = { zone: 'bath', fxShare: 0.2 }, ZS = { zone: 'shaft', fxShare: 0, only: 'world' }, ZD = { zone: 'base', fxShare: 0.2 };
+P.light([4.8, BATH_Y + 2.9, -3.4], '#f4f2dc', 40, 11, { ...ZB, target: [4.2, BATH_Y + 0.4, 1.5], angle: 0.75, penumbra: 0.5, shadow: true, volumetric: 0.15, fxShare: 0 });
+P.light([5, BATH_Y + 3.2, 1.0], '#d8e0c8', 5, 8, { ...ZB, volumetric: 0 });
+P.light([12, BATH_Y + 3, 0], '#a8b8a8', 6, 7, { ...ZB, volumetric: 0 });
+for (const [y, z, c] of [[16, -1.2, '#d8c8a0'], [19.5, 1.0, '#c8d8c0'], [23, -0.8, '#c8d8c0'], [12, 0.8, '#c8d8c0'], [8, -0.6, '#c8d8c0']]) P.light([0.3, y, z], c, 3, 5, { ...ZS, volumetric: 0, radius: 0.4, specular: 0.6 });
 
 // Basement.
 P.base = 0;
@@ -56,18 +57,18 @@ P.item('crates', 6.2, -1.6, [1.4, 1.1, 1.0], -0.2, { tag: 'cover' });
 P.item('drum', 1.6, 3.6, [0.6, 0.9, 0.6], 0, { mat: 'metal' });
 P.item('drum', 2.3, 3.9, [0.6, 0.9, 0.6], 1, { mat: 'metal' });
 P.item('puddles', 1, 0, [18, 0.01, 14], 0, { n: 10 });
-P.light([0, 3.8, 0], '#b8d0c8', 30, 16, { volumetric: 0 });
-P.light([6, 3.6, 0], '#e0c8a0', 28, 16, { volumetric: 0.2 });
-P.light([-5, 3.6, 5], '#b0d0c8', 26, 14, { volumetric: 0.2 });
-P.light([-3, 3.6, -5], '#b0d0c8', 22, 14, { volumetric: 0.2 });
-P.light([15, 2.3, -4], '#d8ecf0', 22, 16, { target: [6, 0.5, -3], angle: 0.5, volumetric: 0.3 });
-P.light([15, 2.3, 4.5], '#d8ecf0', 22, 16, { target: [6, 0.5, 3.5], angle: 0.5, volumetric: 0.3 });
+P.light([0, 3.8, 0], '#b8d0c8', 40, 12, { ...ZD, volumetric: 0 });
+P.light([6, 3.6, 0], '#e0c8a0', 45, 12, { ...ZD, volumetric: 0.2 });
+P.light([-5, 3.6, 5], '#b0d0c8', 36, 11, { ...ZD, volumetric: 0.2 });
+P.light([-3, 3.6, -5], '#b0d0c8', 32, 11, { ...ZD, volumetric: 0.2 });
+P.light([15, 2.3, -4], '#d8ecf0', 22, 14, { ...ZD, target: [6, 0.5, -3], angle: 0.5, volumetric: 0.3 });
+P.light([15, 2.3, 4.5], '#d8ecf0', 22, 14, { ...ZD, target: [6, 0.5, 3.5], angle: 0.5, volumetric: 0.3 });
 
 const B = BATH_Y;
 export default P.done({
   id: 'btr-walls', look: 'matrix-interior', ambience: 'sewer', floor: 0, floorMat: 'concrete',
   bounds: [-12, -2, -10, 18, 30, 10],
-  env: { interior: true, reverb: 'tunnel', wet: 0.4, fog: { color: '#262a22', density: 0.004 }, vol: { density: 0.005, lights: 0.6 }, key: 0.11, ev: [-1.5, 3], grade: { contrast: 1.14 }, reflectors: [{ pos: [4.6, B, 0], size: [8, 8], strength: 0.5 }, { pos: [1, 0, 0], size: [20, 16], strength: 0.8 }], giBox: [-9.5, -0.5, -8.5, 16.5, 27.5, 8.5], probes: [{ pos: [4.5, B + 1.6, 0], box: [0.85, B, -3.8, 8.4, B + 3.6, 3.8] }, { pos: [1, 1.8, 0], box: [-9, 0, -8, 11, 4.5, 8] }, { pos: [0.1, 20, 0], box: [-0.7, 4.5, -2, 0.7, 27, 2] }] },
+  env: { finish: { weather: 0.8, wear: 1.2, damp: 0.5 }, interior: true, reverb: 'tunnel', wet: 0.4, fog: { color: '#262a22', density: 0.004 }, vol: { density: 0.005, lights: 0.6 }, key: 0.07, ev: [-1, 2], ambient: { intensity: 0.3, fill: 0.15 }, gi: 0.7, fill: { key: 0.12, rim: 0.4 }, charLimit: 1.4, vignette: 0.5, grade: { contrast: 1.2, teal: 0.8 }, reflectors: [{ pos: [4.6, B, 0], size: [8, 8], strength: 0.5 }, { pos: [1, 0, 0], size: [20, 16], strength: 0.8 }], giBox: [-9.5, -0.5, -8.5, 16.5, 27.5, 8.5], probes: [{ pos: [4.5, B + 1.6, 0], box: [0.85, B, -3.8, 8.4, B + 3.6, 3.8] }, { pos: [1, 1.8, 0], box: [-9, 0, -8, 11, 4.5, 8] }, { pos: [0.1, 20, 0], box: [-0.7, 4.5, -2, 0.7, 27, 2] }] },
   // Keep scripted cameras on the same side of the plaster as their subject, and out of the pipe bank.
   camBlock: ([x, y, z]) => y > 4.6 && x < 0.95 && (x > 0.62 || x < -0.3 || Math.abs(z) > 1.9),
   anchors: {

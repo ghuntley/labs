@@ -10,7 +10,6 @@ def M(name, tex, size=1.0, tint='#ffffff', k='m', **f): T[name] = dict(tex=tex, 
 # plain vertex-coloured
 M('paint', 'noise', 1.5); M('satin', 'noise', 1.5, k='s'); M('gloss', None, k='g'); M('metal', 'paintmetal', 1.0, k='x'); M('chrome', None, k='c')
 M('dull', 'paintmetal', 1.2, k='r'); M('cloth', 'fabric', 0.5); M('cloth2', 'fabric', 0.5, double=1); M('hide', 'leather', 0.6, k='s')
-M('flat2', 'noise', 1.5, double=1)
 M('brass', None, tint='#c8a050', k='x'); M('copper', None, tint='#b06a40', k='x'); M('steel', 'paintmetal', 0.8, '#b8bcbc', 'x'); M('iron', 'paintmetal', 1, '#3a3c3c', 'r')
 M('galv', 'paintmetal', 0.8, '#a8acaa', 'x'); M('porcelain', None, tint='#e8e6dc', k='g'); M('blackp', None, tint='#161616', k='g'); M('rubber', 'noise', 1, '#1c1c1c')
 M('paper', 'noise', 1, '#d8d2c0'); M('card', 'noise', 0.7, '#9a7a54'); M('beige', 'noise', 1, '#cfc4a8', 's')
@@ -37,7 +36,7 @@ for i in range(1, 5): M(f'fac{i}', f'fac{i}', 12 if i in (1, 4) else 18)
 M('glass', None, k='glass'); M('glassd', None, k='glassd'); M('mirror', None, k='mirror'); M('water', None, k='water'); M('puddle', None, 0, k='puddle'); M('void', None, k='void')
 def E(name, col, k=2.0): T[name] = dict(tex=None, size=1, tint=col, k='e', emit=k)
 E('lamp', '#ffd9a0', 3); E('tube', '#e8f4e8', 3); E('sky', '#e8f0e8', 2.2); E('skyw', '#fff0d8', 2.4); E('dimlamp', '#ffc080', 1.2); E('oven', '#ff8a30', 1.1)
-E('glow', '#ffffff', 2.0); E('red', '#ff3020', 3); E('amber', '#ffb040', 2.5); E('neon', '#40ffb0', 3); E('screen', '#6a8a90', 0.5); E('shade', '#ffcf90', 1.3); E('frost', '#e8ecd8', 1.6)
+E('glow', '#ffffff', 2.0); E('red', '#ff3020', 3); E('amber', '#ffb040', 2.5); E('neon', '#40ffb0', 3); E('screen', '#6a8a90', 0.5); E('frost', '#e8ecd8', 1.6)
 E('ember', '#ff6010', 3)
 
 def decal(name):
@@ -48,9 +47,16 @@ def decal(name):
 
 def key(name):
     t = T[name]
-    if t['k'] in ('e', 'd', 'glass', 'glassd', 'mirror', 'water', 'puddle', 'void'): return name
-    return f"{t['tex'] or 'none'}.{t['k']}" + ('.2' if t.get('double') else '')
+    if t['k'] in ('e', 'd', 'glass', 'glassd', 'mirror', 'water', 'puddle', 'void', 'marks'): return name
+    k = f"{t['tex'] or 'none'}.{t['k']}"
+    if t.get('var'): return f"{k}.{2 if t.get('double') else 1}.{t['var']}"
+    return k + ('.2' if t.get('double') else '')
 M('shell', None, tint='#9cc4d0', k='g', double=1)
 E('blue', '#3080ff', 3); E('lcd', '#a8d890', 1.5)
 M('leather2', 'leather', 0.6, k='g', double=1)
 E('dimwin', '#c8b890', 0.8); 
+# Thin surfaces light passes through, a patterned carpet and the weathering decal atlas.
+M('curtain', 'fabric', 0.5, double=1, var='curtain'); M('cloth2', 'fabric', 0.5, double=1, var='drape')
+M('leaf', 'leaf', 0, k='s', double=1, uv=1); M('shade', 'shade', 0.5, double=1)
+M('carpet_pat', 'carpet2', 1.6, '#c8b8a8')
+M('marks', None, 0, k='marks', uv=1)

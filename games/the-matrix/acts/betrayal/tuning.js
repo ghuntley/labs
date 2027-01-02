@@ -34,8 +34,16 @@ export const TUNE = {
   catSpeedMps: 0.95, catAwayRad: 1.0, catBackRad: 0.45, catTimeoutSec: 9,
 
   // fights
-  mouseSurviveSec: 28, mouseHp: 260, duelSurviveSec: 42, duelHp: 320, smithHp: 900, duelSlamEverySec: 11,
-  basementSurviveSec: 16,
+  mouseSurviveSec: 28, mouseHp: 200,
+  // Troopers storming room 1313. Pressure builds over the stand and eases when Mouse is badly hurt.
+  // Lists are per difficulty and temper combat's own scaling.
+  mouseFoeHp: 100, mouseFoeAcc: 0.4, mouseFoeDmgMul: [3.2, 0.95, 0.55], mouseFoeGapSec: 1.0, mouseSpawnSec: 1.5, mouseFoesMax: 4, mouseShooters: [2, 3, 3],
+  mouseRampMul: 0.5, mouseEaseBelow: 0.4, mouseEaseMul: 0.6,
+  duelSurviveSec: 42, duelHp: 320, smithHp: 900, duelSlamEverySec: 11,
+  basementSurviveSec: 16, basementHp: 150,
+  // Covering Trinity in the basement. Losing this one fails the beat, so mercy starts early.
+  basementFoeHp: 130, basementFoeDmgMul: [6, 2, 1.2], basementSpawnSec: 1.1, basementFoesMax: 5, basementShooters: [2, 3, 3],
+  basementEaseBelow: 0.4, basementEaseMul: 0.5,
 
   // operator puzzles
   scanRate: 1.1, scanRadius: 0.09, scanLockSec: 0.9, scanHintAfterSec: 10,
@@ -59,6 +67,7 @@ export const TUNE = {
   slideSpeedMps: 3.6, slideSteerMps: 3.2, slideHitCost: 0.2,
 
   // run
+  packMaxMps: 9.5, packCatchUpPerSec: 1.6, packAccelMps2: 14, packRestM: 0.8, packWakeM: 2.2, packApartM: 0.9,
   runLimitSec: 80, runTouchSprintStick: 0.6, runParSec: 34, runChaseMps: 5.6, chaseCamRate: 1.8, chaseCamIdleSec: 1.2,
 
   // lightning rifle

@@ -28,16 +28,16 @@ P.item('poster', -1.15, -6.98, [0.45, 0.7, 0.02], S, { y: 1.4, art: 3 });
 P.item('boxes', 2.3, -6.3, [1.2, 0.8, 0.8], 0.2);
 P.item('litter', 0, 0, [5, 0.02, 12], 0, { n: 30 });
 
-P.light([0, 2.6, -6.4], '#e8f4ec', 45, 18, { target: [0, 0.5, 2], angle: 0.9, shadow: true, volumetric: 0.3 });
-P.light([-3.2, 2.6, 1.5], '#e4ece4', 16, 10, { target: [1.5, 0.5, 2.5], angle: 0.8, volumetric: 0.3 });
-P.light([0, 2.9, 4], '#d8e4dc', 6, 9, { volumetric: 0.1 });
-P.light([0, 2.9, 0], '#c8d8d0', 4, 8, { volumetric: 0 });
+// Daylight from the shop front. `chars` is the share that reaches people, so faces near the door hold up.
+P.light([0, 2.6, -6.4], '#e8f4ec', 32, 16, { target: [0, 0.5, 2], angle: 0.8, shadow: true, volumetric: 0.3, fxShare: 0.2, chars: 0.45 });
+P.light([-3.2, 2.6, 1.5], '#e4ece4', 16, 9, { target: [1.5, 0.5, 2.5], angle: 0.7, volumetric: 0.3, fxShare: 0.3 });
+P.light([0, 2.9, 4], '#d8e4dc', 4, 7, { volumetric: 0.1 });
 P.light([1.6, 1.6, 2.2], '#ffc890', 2, 3);
 
 export default P.done({
   id: 'btr-tvshop', look: 'matrix-interior', ambience: 'room', floorMat: 'wood',
   bounds: [-6, -2, -12, 6, 6, 9],
-  env: { interior: true, reverb: 'room', fog: { color: '#2a3430', density: 0.006 }, vol: { density: 0.012 }, key: 0.065, ev: [-2, 1.5], grade: { sat: 0.9, strength: 0.6, contrast: 1.18, teal: 1, skin: 0.7, balance: [0.88, 1.03, 1.1] }, probes: [{ pos: [0, 1.6, -1], box: [-3.6, 0, -7, 3.6, 3.8, 7] }] },
+  env: { finish: { weather: 1.2, wear: 1.2 }, interior: true, reverb: 'room', fog: { color: '#2a3430', density: 0.005 }, vol: { density: 0.01 }, key: 0.05, ev: [-1.5, 1], charLimit: 1.4, fill: { key: 0.1, rim: 0.35 }, ambient: { intensity: 0.3, fill: 0.15 }, gi: 0.7, fxShare: 0.4, vignette: 0.5, grade: { sat: 0.9, strength: 0.6, contrast: 1.22, teal: 1, skin: 0.7, balance: [0.88, 1.03, 1.1] }, probes: [{ pos: [0, 1.6, -1], box: [-3.6, 0, -7, 3.6, 3.8, 7] }] },
   anchors: {
     start: [0, 0, -6.2, S], enter: [0, 0, -8, S], enter2: [0.5, 0, -7.6, S],
     mid: [0, 0, -1.5, S],
