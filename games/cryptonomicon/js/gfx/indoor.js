@@ -171,19 +171,18 @@ export const IN = {
     S.room(14, 14, 4, { floor: FLOORC, wall: CONC, ceil: CONC, wains: null, win: [], trim: null });
     if (k === 'x') {
       for (let i = 0; i < 6; i++) S.put('turntable', -5 + i * 2, -6.4, 0, { s: 1.6 });
-      S.b.put('gauges', -6.9, 0.3, -2, H); S.b.put('gauges', -6.9, 0.3, 0.5, H); S.put('switchbox', 6.4, -1, -H); S.cols.pop(); S.solid(6.4, -1, 0.6, 1);
+      S.b.put('gauges', -6.9, 0.3, -2, H); S.b.put('gauges', -6.9, 0.3, 0.5, H); S.put('switchbox', 6.6, -1.2, -H); S.cols.pop(); S.solid(6.6, -1.2, 0.5, 1.7);
       desk(S, 6.3, 3, -H, ['papers', 'morsekey', 'desklamp']);
       S.lamp(0, 2, -5, 0xffa060, 14, 10);
     } else if (k === 'base') { // rows of human computers
       for (let r = 0; r < 3; r++) for (const s of [-1, 1]) { const x = s * 4, z = -4.5 + r * 4; S.put('longtable', x, z, H, { s: 0.8 }); for (let i = -1; i <= 1; i++) { S.on('abacus', 0.64, x, z, H, 0, i * 1.2, { ry: H, s: 1.6 }); S.on('papers', 0.64, x, z, H, 0.1, i * 1.2 + 0.5); S.put('chair40', x + i * 1.2, z + 1, PI); } }
       S.put('mapboard', 0, -6.8); S.extras = ['local', 'filipina', 'local'];
     } else {
-      S.put('computer', -1.4, -6.1); S.put('computer', 1.4, -6.1); S.put('tabulator', -5, -6.4); S.put('tabulator', 5, -6.4); S.put('computer', -6.1, -1, H);
+      S.put('computer', -1.4, -6.1); S.put('computer', 1.4, -6.3, 0, { pipes: true }); S.put('tabulator', -5, -6.4); S.put('tabulator', 5, -6.4); S.put('computer', -6.1, -1, H);
       S.lamp(0, 1.6, -4.6, 0xff9040, 16, 10); S.lamp(-4.8, 1.6, -1, 0xff9040, 10, 8);
       desk(S, 6.3, -1, -H, ['cards', 'abacus', 'desklamp']);
       S.put('longtable', 0.5, 0.5, H, { s: 0.9 }); S.on('cards', 0.72, 0.5, 0.5, H, 0, -1.2); S.on('papers', 0.72, 0.5, 0.5, H, 0, 0); S.on('abacus', 0.72, 0.5, 0.5, H, 0, 1.2);
     }
-    for (let i = 0; i < 3; i++) S.b.cyl(STEEL, 0.1, 14, -7, 3.6, 3 + i * 0.4, { rz: -H });
     S.hang(-3, 2.5, 0xffe0b0, 12, 12); S.hang(3, -2.5, 0xffe0b0, 12, 12); S.hang(3, 4, 0xffe0b0, 8, 10);
   },
   hotel(S) {
@@ -371,9 +370,6 @@ export const IN = {
     S.look = 'sub'; S.amb = 'sub'; S.lookX = { hemi: 0.35, light: 0.6 };
     const hull = wreck ? ['rust', { color: 0x8a9080, desat: 0.5, alb: 0.12 }] : ['concrete', { color: 0xb8c0b0, desat: 1, alb: 0.2, seam: 1.2 }];
     shell(S, hull, 5.4, 1.3, 2.2, len, { floor: PLATE, margin: 0.7, cam: 3.4 });
-    const rib = plain(0x5a605a, 0.5, 0.5);
-    for (let z = -len / 2 + 1; z < len / 2; z += 1.5) vault(S, rib, 5.3, 2.15, 0.12, { y: 1.3, z, seg: 14 });
-    for (const [x, y, r, c] of [[-1.6, 2.75, 0.08, 0x8a7a50], [-1.2, 3.0, 0.06, 0x7a3030], [1.5, 2.8, 0.1, 0x6a7a80], [1.1, 3.05, 0.05, 0x202020], [0.6, 3.2, 0.05, 0x202020]]) S.b.cyl(plain(c, 0.5, 0.5), r, len, x, y, -len / 2, { rx: H, n: 8 });
     S.b.put('hatch', 0, 0, -len / 2 + 0.3); S.b.put('hatch', 0, 0, len / 2 - 0.3, PI);
     for (let z = -len / 2 + 3, i = 0; z < len / 2 - 3; z += 3.2, i++) {
       const s = i % 2 ? 1 : -1, x = s * 2.25;
@@ -382,11 +378,11 @@ export const IN = {
       else { S.put('valve', x + s * 0.1, z, -s * H); S.put('valve', x + s * 0.1, z + 0.8, -s * H); }
       S.b.put('valve', -x - s * 0.2, 0, z + 1.2, s * H);
       const c = wreck ? 0x80c0a0 : k === 'red' ? 0xff4030 : 0xffc080;
-      S.far.box(plain(c, 0.5, 0, 3), 0.2, 0.15, 0.2, 0, 3.3, z); S.lamp(0, 2.8, z, c, 7, 8, wreck ? { flicker: 0.3 } : {});
+      S.lamp(0, 2.8, z, c, 7, 8, wreck ? { flicker: 0.3 } : {});
     }
     S.put('periscope', 0.9, -1, 0); S.cols.pop(); S.post(0.9, -1, 0.4);
     if (wreck) { S.flooded = true; S.add(water({ w: 6, d: len, y: 0.25, color: 0x1a2a24, amp: 0.02, chop: 0.3, opacity: 0.8 })); S.put('safe', -1.6, -len / 2 + 1.5, 0.5); S.put('goldcrate', 1.5, -len / 2 + 1.4, 0.3); S.emit('steam', 1.5, 1.5, 3, 0.5); }
-    else { S.put('table', -1.9, 1.5, H); S.b.at(-1.9, 0.835, 1.4, H, b => lay(b, k === 'red' ? 'luzon' : 'atlantic', 0.75, 0.5)); S.on('enigma', 'table', -1.9, 1.5, H, 0.4); }
+    else { S.solid(-2.1, 1.5, 1.0, 1.6, 0, true); S.b.at(-1.9, 0.835, 1.4, H, b => lay(b, k === 'red' ? 'luzon' : 'atlantic', 0.75, 0.5)); S.on('enigma', 0.83, -1.9, 1.5, H, 0.55); }
     if (S.arena) for (let z = -10; z < 10; z += 6) S.emit('steam', (z % 4 ? 1 : -1) * 2, 1.5, z, 0.6);
   },
   plane(S) {
@@ -420,17 +416,13 @@ export const IN = {
       for (const s of [-1, 1]) S.solid(s * 2.1, -0.5, 1.6, 13.6);
       for (const z of [-6, 0, 6]) S.lamp(0, 2.5, z, 0xfff0e0, 6, 9);
     } else if (tube) {
-      for (let z = -7; z <= 7; z += 3.5) for (const s of [-1, 1]) { S.box(velvet(0x805048, 0.1), 0.6, 0.5, 2.6, s * 1.9, 0, z); S.b.box(velvet(0x805048, 0.1), 0.15, 0.8, 2.6, s * 2.2, 0.5, z); S.b.cyl(GOLD, 0.03, 2.6, s * 1.5, 0, z + 1.6, { n: 6 }); }
-      for (const z of [-6, -2, 2, 6]) { S.far.box(plain(0xffe0a0, 0.5, 0, 3), 0.3, 0.1, 0.3, 0, 2.65, z); S.lamp(0, 2.3, z, 0xffd090, 6, 8, { flicker: 0.05 }); }
+      for (let z = -7; z <= 7; z += 3.5) for (const s of [-1, 1]) S.solid(s * 1.95, z, 0.6, 2.7, 0, true);
+      for (const z of [-6, -2, 2, 6]) { S.lamp(0, 2.3, z, 0xffd090, 6, 8, { flicker: 0.05 }); }
       S.extras = ['civ40', 'woman40'];
     } else {
-      for (let z = -9; z <= 9; z += 1.2) vault(S, plain(0x4a5040, 0.6, 0.4), w - 0.08, 1.56, 0.1, { y: 1.2, z, seg: 12 });
-      for (const s of [-1, 1]) { S.box(CLOTH(0x6a6a48), 0.5, 0.06, 14, s * 1.95, 0.5, 0, { solid: false }); S.solid(s * 1.95, 0, 0.5, 14);
-        if (S.ornate) { const al = plain(0x6a6e66, 0.5, 0.6);
-          S.b.cyl(al, 0.03, 14, s * 1.7, 0.52, -7, { rx: H, n: 6 }); S.b.cyl(plain(0x202020, 0.7), 0.02, 18, s * 0.9, 2.55, -9, { rx: H, n: 5 });
-          for (let z = -7; z <= 7; z += 1.75) { S.b.cyl(al, 0.025, 0.52, s * 1.72, 0, z, { n: 5 }); S.b.box(CLOTH(0x8a8060, 0.15), 0.03, 0.5, 0.06, s * 2.24, 0.56, z + 0.8); S.b.box(CLOTH(0x8a8060, 0.15), 0.4, 0.012, 0.05, s * 2.0, 0.56, z + 0.8); } } }
-      crates(S, -1.4, -9.2, 3, 'mcrate');
-      for (const z of [-6, 0, 6]) { const c = k === 'fire' ? 0xff5030 : 0xffc080; S.far.box(plain(c, 0.5, 0, 3), 0.2, 0.1, 0.2, 0, 2.65, z); S.lamp(0, 2.15, z, c, 7, 8, k === 'fire' ? { flicker: 0.4 } : {}); }
+      for (const s of [-1, 1]) S.solid(s * 1.95, 0, 0.5, 14);
+      crates(S, -1.9, -9.2, 3, 'mcrate');
+      for (const z of [-6, 0, 6]) { const c = k === 'fire' ? 0xff5030 : 0xffc080; S.lamp(0, 2.15, z, c, 7, 8, k === 'fire' ? { flicker: 0.4 } : {}); }
       if (k === 'fire') S.emit('smoke', 1.5, 0.5, -5, 0.5);
       S.extras = ['marine', 'marine'];
     }

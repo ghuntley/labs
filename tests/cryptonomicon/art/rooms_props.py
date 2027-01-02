@@ -65,7 +65,7 @@ for pack, spec in SPEC.items():
                     key[k] = len(P); c = me.vertices[vi].co
                     P.append((c.x, c.z, -c.y)); N.append((nn.x, nn.z, -nn.y)); UV.append((u, v)); S.append(sl)
                 I.append(key[k])
-        P = np.array(P, np.float32); lo, hi = P.min(0), P.max(0)
+        P = np.array(P, np.float32) * next((float(q[6:]) for q in opt if q.startswith('scale=')), 1.0); lo, hi = P.min(0), P.max(0)
         P -= [(lo[0] + hi[0]) / 2, lo[1], (lo[2] + hi[2]) / 2]
         np.savez(f'{out}/{name}.npz', p=P, n=np.array(N, np.float32), uv=np.array(UV, np.float32), s=np.array(S, np.int32), i=np.array(I, np.uint32))
         names = [next(m.name for m, i in zip(mats, imgs) if i == s) for s in slots]

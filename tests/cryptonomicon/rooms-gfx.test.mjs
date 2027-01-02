@@ -54,12 +54,12 @@ test('every scanned piece named in the code ships in a pack', async () => {
   const { SWAPS } = await import('../../games/cryptonomicon/js/gfx/rooms/index.js');
   const { inflateSync } = await import('node:zlib');
   const have = new Set();
-  for (const p of ['furn', 'deco']) {
+  for (const p of ['furn', 'deco', 'works']) {
     const b = inflateSync(readFileSync(new URL(`${p}.bin`, dir)));
     for (const k of Object.keys(JSON.parse(b.subarray(8, 8 + b.readUInt32LE(4))).models)) have.add(k);
     for (const x of ['', '_n', '_r']) assert.ok(existsSync(new URL(`${p}${x}.webp`, dir)));
   }
   for (const k of Object.keys(SCANS)) assert.ok(have.has(k), k);
   for (const [, k] of src().matchAll(/'(r_[a-z0-9]+)'/g)) assert.ok(have.has(k), k);
-  for (const k of ['desk40', 'fireplace', 'bed40', 'pew']) assert.equal(typeof SWAPS[k], 'function');
+  for (const k of ['desk40', 'fireplace', 'bed40', 'pew', 'tabulator', 'periscope']) assert.equal(typeof SWAPS[k], 'function');
 });

@@ -10,6 +10,9 @@ import { FURNISH } from './furniture.js';
 import { modelSize } from '../build.js';
 import * as Gr from './grand.js';
 import * as Cb from './cabins.js';
+import { MACHINES } from './machines.js';
+import * as Wk from './works.js';
+import * as Hl from './hull.js';
 
 export const INDOOR = new Set('study hut lab hotel house cabinwood office hospital hall tokyo church castle bar sub plane tunnel vault crypt jail hold'.split(' '));
 
@@ -53,7 +56,7 @@ const SWAP = {
   servers(S, b) { A.servers(b, S.rr); },
   gauges(S, b, o) { A.panel(b, o.art || (S.name === 'sub' ? 'm_sub' : 'm_radio')); },
 };
-Object.assign(SWAP, FURNISH);
+Object.assign(SWAP, FURNISH, MACHINES);
 export const SWAPS = SWAP;
 
 export function prepare(S) {
@@ -86,6 +89,7 @@ export const DRESS = {
   hotel: S => { if (S.v.kind === 'lobby') Gr.lobby(S); },
   hall: S => (S.v.kind === 'air' ? Gr.airport : S.v.kind === 'palace' ? Gr.palace : Gr.ballroom)(S),
   church: Gr.church, castle: Gr.castle,
-  plane: S => { if (S.v.kind === 'air' || S.v.kind === 'first') Cb.airliner(S); },
+  plane: S => { const k = S.v.kind; if (k === 'air' || k === 'first') Cb.airliner(S); else if (k === 'tube') Cb.tube(S); else if (k !== 'train') Cb.transport(S); },
+  hut: Wk.hut, lab: Wk.lab, sub: Hl.sub,
 };
 export function build(S) { if (!S.rr) return; fitOut(S); DRESS[S.name]?.(S); }

@@ -53,5 +53,17 @@ export const SURFS = {
   plaid: {"kind":"cloth","scale":0.8,"depth":0.002,"avg":[0.149,0.024,0.025]},
   hide: {"kind":"leather","scale":0.8,"depth":0.002,"avg":[0.325,0.325,0.325]},
   rattan: {"kind":"bamboo","scale":0.6,"depth":0.01,"avg":[0.28,0.18,0.103]},
-  brick: {"kind":"brick","scale":2.4,"depth":0.01,"avg":[0.331,0.331,0.331]}
+  brick: {"kind":"brick","scale":2.4,"depth":0.01,"avg":[0.331,0.331,0.331]},
+  riveted: {"kind":"paint","scale":2.4,"depth":0.003,"avg":[0.309,0.309,0.309],"metal":0.25},
+  plating: {"kind":"iron","scale":2.0,"depth":0.004,"avg":[0.081,0.067,0.055],"metal":0.6},
+  chipped: {"kind":"paint","scale":2.0,"depth":0.002,"avg":[0.182,0.159,0.105],"metal":0.3},
+  timber: {"kind":"wood","scale":1.5,"depth":0.004,"avg":[0.148,0.13,0.11]},
+  cratewood: {"kind":"planks","scale":1.6,"depth":0.005,"avg":[0.345,0.234,0.133]},
+  shuttered: {"kind":"concrete","scale":4.0,"depth":0.008,"avg":[0.328,0.328,0.328]},
+  bunker: {"kind":"concrete","scale":4.0,"depth":0.008,"avg":[0.328,0.328,0.328]},
+  slabfloor: {"kind":"concrete","scale":4.0,"depth":0.004,"avg":[0.329,0.329,0.329]},
+  cavern: {"kind":"cliff","scale":6.0,"depth":0.03,"avg":[0.089,0.071,0.054]},
+  ashlar: {"kind":"stone","scale":3.0,"depth":0.015,"avg":[0.422,0.362,0.297]},
+  flags: {"kind":"church","scale":3.0,"depth":0.008,"avg":[0.17,0.137,0.092]},
+  gold: {"kind":"paint","scale":1.0,"depth":0.001,"avg":[0.352,0.352,0.352],"metal":1.0}
 };

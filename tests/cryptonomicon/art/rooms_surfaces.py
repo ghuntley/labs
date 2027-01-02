@@ -200,6 +200,23 @@ def slats():  # linear metal ceiling
     return dict(c=c, n=normals(h, 3), r=np.full((N, N), .5, np.float32), o=.5 + .5 * h, h=h)
 
 # name: (source, engine kind, metres per repeat, relief as a fraction of a repeat, options)
+def riveted():  # staggered hull plates with rows of rivets, over scanned painted steel
+    t = load('blue_metal_plate'); w = load('rusty_metal_sheet')
+    row = np.floor(Y * 2); u = (X + row * .5) % 1; v = (Y * 2) % 1
+    du = np.minimum(u, 1 - u); dv = np.minimum(v, 1 - v) / 2; d = np.minimum(du, dv)
+    seam = np.clip(1 - d / .004, 0, 1)
+    a = np.hypot(du - .016, ((Y * 32) % 1 - .5) / 32); b = np.hypot(dv - .016, ((X * 32) % 1 - .5) / 32)
+    riv = np.sqrt(np.clip(1 - (np.minimum(a, b) / .0055) ** 2, 0, 1))
+    l = lum(t['c']); wl = lum(w['c']); grime = np.clip(1 - d / .05, 0, 1) * (.5 + norm(wl))
+    c = .6 + (l - l.mean()) * 1.4 + (wl - wl.mean()) * .5 - .08 * grime - .2 * seam + .03 * riv
+    h = np.clip(.45 + .55 * riv - .45 * blur(seam, 1.2) + (t['h'] - .5) * .08, 0, 1)
+    return dict(c=np.repeat(c[..., None], 3, 2), n=normals(h, 3) + t['n'] * .5, r=np.clip(.5 + (w['r'] - w['r'].mean()) + grime * .2 - riv * .1, .3, .9), o=1 - .4 * blur(seam, 3), h=h)
+def castgold():  # hammered, handled gold
+    t = load('Metal032'); g = load('rust_coarse_01')
+    l = lum(g['c']); l = l - blur(l, 60)
+    c = .62 + l * 1.2 + (lum(t['c']) - lum(t['c']).mean()) * .5
+    return dict(c=np.repeat(c[..., None], 3, 2), n=g['n'] * .35 + t['n'] * .6, r=.22 + .2 * norm(g['r'], 1, 99), o=np.ones((N, N), np.float32), h=.7 + .3 * g['h'])
+
 SPEC = {
     'paint': (scan('plastered_wall_04', grey=2.5, calm=.3, rough=(.8, .92), nk=.5, flat=.15), 'plaster', 2.5, .001, {'matte': .5}),
     'oldpaint': (scan('painted_plaster_wall', grey=1.0, calm=.5, rough=(.7, .9)), 'plaster', 3.0, .0015, {}),
@@ -255,13 +272,25 @@ SPEC = {
     'hide': (scan('Leather037', grey=1.5, rough=(.35, .6)), 'leather', .8, .002, {}),
     'rattan': (scan('Wicker010A', 12, sat=.8), 'bamboo', .6, .01, {}),
     'brick': (scan('whitewashed_brick', 12, grey=1.0), 'brick', 2.4, .01, {}),
+    'riveted': (dep(riveted, 'blue_metal_plate', 'rusty_metal_sheet'), 'paint', 2.4, .003, {'metal': .25}),
+    'plating': (scan('metal_plate_02', sat=.6, con=1.3, rough=(.35, .7)), 'iron', 2.0, .004, {'metal': .6}),
+    'chipped': (scan('rusty_metal_sheet', sat=.8, con=1.2, rough=(.45, .85)), 'paint', 2.0, .002, {'metal': .3}),
+    'timber': (scan('rough_wood', sat=.7, rough=(.7, .95)), 'wood', 1.5, .004, {}),
+    'cratewood': (scan('raw_plank_wall', 10, sat=.7, rough=(.7, .9)), 'planks', 1.6, .005, {}),
+    'shuttered': (scan('wood_textured_concrete', grey=1.8, calm=.6, rot=True), 'concrete', 4.0, .008, {}),
+    'bunker': (scan('concrete_layers', grey=1.4, calm=.7), 'concrete', 4.0, .008, {}),
+    'slabfloor': (scan('concrete_floor_damaged_01', grey=1.6, calm=.6, rough=(.5, .85)), 'concrete', 4.0, .004, {}),
+    'cavern': (scan('rock_face_04', sat=.6, con=1.2, rough=(.45, .9)), 'cliff', 6.0, .03, {}),
+    'ashlar': (scan('sandstone_blocks_05', 10, sat=.6), 'stone', 3.0, .015, {}),
+    'flags': (scan('stone_floor', 16, sat=.6, rough=(.5, .85)), 'church', 3.0, .008, {}),
+    'gold': (dep(castgold, 'Metal032', 'rust_coarse_01'), 'paint', 1.0, .001, {'metal': 1.0}),
 }
 def safe(s):
     try: fetch(s)
     except Exception as e: print('FAILED', s, e)
 with ThreadPoolExecutor(8) as ex: list(ex.map(safe, sorted({s for v in SPEC.values() for s in v[0].src})))
 
-BIG = {'panels', 'parquet', 'slab', 'checker', 'oakfloor', 'oldfloor', 'logs', 'damask', 'floral', 'scroll', 'limestone', 'iznik', 'hull', 'block', 'terrazzo', 'silk'}
+BIG = {'panels', 'parquet', 'slab', 'checker', 'oakfloor', 'oldfloor', 'logs', 'damask', 'floral', 'scroll', 'limestone', 'iznik', 'hull', 'block', 'terrazzo', 'silk', 'riveted', 'bunker', 'cavern', 'ashlar', 'shuttered'}
 meta = {}
 for k, (src, kind, scale, depth, o) in SPEC.items():
     t = src()

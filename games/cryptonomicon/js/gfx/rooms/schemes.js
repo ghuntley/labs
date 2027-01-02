@@ -45,8 +45,8 @@ export function scheme(S) {
     case 'hut':
       if (k === 'hypo' || k === 'bureau') return { floor: k === 'hypo' ? n('oldlino', 0.13, { ...WORN, desat: 0.5 }) : n('oldfloor', 0.13, WORN), wall: t('oldpaint', 0xe0dcc8, 0.3, { ...WORN, bump: 0.5 }), dado: t('oldpaint', k === 'hypo' ? 0x7088a0 : 0x80906a, 0.14, WORN), ceil: t('formed', 0xd8d4c8, 0.24, WORN), trim: t('paint', 0x8090a0, 0.16, WORN), beams: 0 };
       if (k === 'pages') return { floor: t('screed', 0xd0c8c0, 0.13, WORN), wall: t('brick', 0xe0d8c8, 0.26, WORN), ceil: n('oldfloor', 0.12, WORN), trim: wood(0.08, WORN) };
-      return { floor: n('oldfloor', 0.13, WORN), wall: t('boards', 0xd8d0b0, 0.26, WORN), dado: t('boards', 0x6a8060, 0.12, WORN), ceil: t('boards', 0xe0d8c0, 0.24, WORN), trim: t('paint', 0x6a7860, 0.1, WORN) };
-    case 'lab': return k === 'x' ? { floor: t('screed', 0xc8c4bc, 0.13, WORN), wall: t('formed', 0xc8c8c0, 0.2, WORN), ceil: t('formed', 0xc8c8c0, 0.18, WORN) }
+      return { floor: n('oldfloor', 0.13, WORN), wall: t('boards', 0xd8d0b0, 0.26, WORN), dado: t('boards', 0x6a8060, 0.12, WORN), ceil: t('boards', 0xe0d8c0, 0.24, WORN), trim: t('paint', 0x6a7860, 0.1, WORN), beams: 0 };
+    case 'lab': return k === 'x' ? { floor: t('slabfloor', 0xc8c4bc, 0.13, WORN), wall: t('bunker', 0xc8c8c0, 0.2, WORN), ceil: t('formed', 0xc8c8c0, 0.18, WORN) }
       : k === 'base' ? { floor: t('screed', 0xc0b8a8, 0.13, WORN), wall: n('worn', 0.2, WORN), ceil: t('formed', 0xb0a898, 0.16, WORN) }
       : { floor: n('lino', 0.16, { desat: 0.5, age: 0.5 }), wall: t('block', 0xd8dcc8, 0.28, { age: 0.5 }), dado: t('block', 0x78908a, 0.14, { age: 0.5 }), ceil: t('formed', 0xd8d4cc, 0.22) };
     case 'hotel':
@@ -92,11 +92,11 @@ export function scheme(S) {
 // Finishes for vaulted spaces.
 export function vaultScheme(S) {
   const k = S.v.kind;
-  if (S.name === 'sub' && k !== 'wreck') return { wall: t('hull', 0xc8ccb8, 0.22, { ...WORN, seam: 1.5 }), floor: n('deckplate', 0.12, WORN) };
+  if (S.name === 'sub') return k === 'wreck' ? { wall: n('chipped', 0.1, { ...WORN, color: 0x90a090, desat: 0.5, scale: 3 }), floor: n('plating', 0.1, WORN) } : { wall: t('riveted', 0xc8ccb8, 0.22, WORN), floor: n('deckplate', 0.12, WORN) };
   if (S.name === 'plane') {
     if (k === 'air' || k === 'first') return { wall: n('lining', 0.45, { age: 0.05, macro: 0.02 }), floor: k === 'first' ? n('scroll', 0.1, { desat: 0.4, scale: 1.1 }) : n('aircarpet', 0.13) };
     if (k === 'tube') return { wall: t('hull', 0xe0d0a8, 0.26, { ...WORN, seam: 1.2 }), floor: n('oldfloor', 0.12, WORN) };
-    return { wall: t('hull', 0x9aa088, 0.16, { ...WORN, metal: 0.3, seam: 1.2 }), floor: n('deckplate', 0.12, WORN) };
+    return { wall: t('riveted', 0x98a080, 0.15, { ...WORN, metal: 0.3 }), floor: n('deckplate', 0.12, WORN) };
   }
   if (S.name === 'crypt') return { floor: k === 'built' ? t('raised', 0xc0c8d0, 0.11, { scale: 1.2 }) : t('screed', 0xb0c0d0, 0.14, { ...WORN, rough: 0.8 }) };
   if (S.name === 'tunnel' && k === 'burnt') return { wall: t('formed', 0x8a8078, 0.1, { ...WORN, grime: 0.25 }) };

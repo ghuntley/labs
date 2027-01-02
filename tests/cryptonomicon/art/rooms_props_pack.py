@@ -19,7 +19,7 @@ def fit(cells):
         occ[p[1]:p[1] + c, p[0]:p[0] + c] = True; pos[k] = p
     return pos
 
-for pack in ('furn', 'deco'):
+for pack in ('furn', 'deco', 'works'):
     meta = json.load(open(f'{work}/{pack}.json'))
     want = {}
     for name, m in meta.items():
