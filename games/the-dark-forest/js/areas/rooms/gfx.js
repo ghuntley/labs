@@ -1,8 +1,9 @@
 // rooms: drawing hooks. See tests/the-dark-forest/tools/README.md.
 import { viewFor, loadView, useView, flashView, windowMaterial } from './views.js';
 import { surfaces as finishes, CLOTH } from './surfaces.js';
+import { cabin } from './cabin.js';
 
-export const build = {};
+export const build = { cabin };
 export const models = {};
 export const surfaces = { pane: windowMaterial, ...finishes };
 export const modes = {};
