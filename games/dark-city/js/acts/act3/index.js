@@ -15,6 +15,9 @@ import sGate from './stage-gate.js';
 import sClimb from './stage-climb.js';
 import sRiver from './stage-river.js';
 import sShore from './stage-shore.js';
+import sImprint from './stage-imprint.js';
+import sStreet from './stage-street.js';
+import sRooms from './stage-rooms.js';
 
 const SETS = { roofs, aquarium, subway, karl, neptuneSt, climb, river, shore };
 const pick = f => Object.fromEntries(Object.entries(SETS).map(([id, m]) => [id, f(m)]).filter(([, v]) => v));
@@ -22,6 +25,6 @@ const pick = f => Object.fromEntries(Object.entries(SETS).map(([id, m]) => [id, 
 export default {
   sets: pick(m => m.build && (base => ({ ...base, build: m.build }))),
   defs: pick(m => m.def), dress: pick(m => m.dress),
-  scenes: { ...sRoofs, ...sNeptune, ...sSubway, ...sKarl, ...sGate, ...sClimb, ...sRiver, ...sShore },
+  scenes: { ...sRoofs, ...sNeptune, ...sSubway, ...sKarl, ...sGate, ...sClimb, ...sRiver, ...sShore, ...sImprint, ...sStreet, ...sRooms },
   images: {}, extra: [],
 };

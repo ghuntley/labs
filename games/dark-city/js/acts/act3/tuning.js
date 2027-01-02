@@ -11,6 +11,7 @@ export const T = {
   handheldM: 0.012,         // drift of a held camera
   handheldHz: 0.35,
   camPadM: 0.22,            // clearance kept from walls
+  carSwayM: 0.006,          // sway of a camera riding in a car
   apClose: 0.7, apMid: 0.45, apWide: 0.12,
   closeM: 1.15, midM: 2.1, wideM: 4.2,
 
@@ -19,6 +20,7 @@ export const T = {
   faceLightM: 1.5,          // distance from the face
   faceLightFadePerSec: 5,
   rimLightK: 2.2,
+  guestLightK: 0.7,         // share of that used on sets dressed by others
 
   // machinery
   tremorM: 0.03,            // shudder of moving masonry

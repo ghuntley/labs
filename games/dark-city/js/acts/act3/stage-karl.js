@@ -61,7 +61,7 @@ export default {
     'clock:1': [cam('clock')],
     'clock:2-4': [[kC({ a: 0.3 }), act('karl', 'nod')], [jC({ a: -0.35 }), act('me', 'point')], [kC({ a: 0.5, d: 1.2 }), act('karl', 'laugh')]],
     'clock:5': [[close('me', { abs: true, a: 0.75, d: 1.15, h: -0.1, roll: [0, T.rollRad], hand: 2, push: 0.2, dur: 5 }), look('me', [8.4, 1.7, 1.5]), act('me', 'shake'), post({ warp: 0.25 }, 2)]],
-    'clock:6': [[look('me', null), post({ warp: 0 }, 1, { bg: true }), shot([7.0, 1.7, -0.5], [3.3, 1.05, 0.1], { to: [6.6, 1.65, -0.45], fov: 36, ap: 0.35 }), act('karl', 'reach')]],
+    'clock:6': [[look('me', null), post({ warp: 0 }, 1), shot([7.0, 1.7, -0.5], [3.3, 1.05, 0.1], { to: [6.6, 1.65, -0.45], fov: 36, ap: 0.35 }), act('karl', 'reach')]],
   }, s => {
     s.init = chair(2.7, 0.1, 1.57);
     nth(s, 0, c => [place('me', [1.2, 0, 0.3, 1.45]), turnTo('me', 0), ...c.slice(1)]);

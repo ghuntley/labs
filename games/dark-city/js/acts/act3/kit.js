@@ -172,6 +172,7 @@ class Dressing {
     this.ticks = []; this.ends = []; this.jobs = []; this.parts = []; this.decals = []; this.t = 0; this.tris = 0;
     Object.assign(live, comfort(ctx.R));
     const hv = new THREE.Vector3();
+    live.guess = false;
     live.head = a => { // where the drawn head really is
       const f = this.stage.figs.get(a.id)?.fig; if (!f?.bone || !f.root.visible || !a.show) return null;
       const p = f.root.position; if (Math.abs(p.x - a.p[0]) + Math.abs(p.z - a.p[2]) > 0.5) return null;

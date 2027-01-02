@@ -3,7 +3,7 @@ import { T } from './tuning.js';
 import { clamp, lerp, smooth, yawTo, dist3 } from '../../core/util.js';
 
 // Comfort settings mirrored from the renderer.
-export const live = { shake: 1, flash: 1, motion: 1, head: null };
+export const live = { shake: 1, flash: 1, motion: 1, head: null, visit: null };
 
 const V = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
 const val = (v, u, d) => (v === undefined ? d : Array.isArray(v) ? lerp(v[0], v[1], u) : v);
@@ -15,10 +15,14 @@ const drift = (p, t, k = 1) => {
 };
 const actorOf = (g, id) => (id === 'me' ? g.me : g.actors.get(id));
 
+// Height and forward reach of the head in each pose, for a figure 1.68 m tall.
+const GUESS = { cower: [1.24, 0.3], crouch: [0.85, 0.29], kneel: [1.13, 0.22], sitGround: [0.74, 0.04], sit: [1.15, 0.11], lie: [0.23, -0.59], lieStrapped: [0.23, -0.59], lieSide: [0.19, -0.55] };
 // Where a subject's head is. Lying figures have it toward their -Z.
 export function headOf(a) {
   const real = live.head?.(a); if (real) return real;
   const h = a.head();
+  const m = live.guess && GUESS[a.pose];
+  if (m) { const k = a.h / 1.68; h[0] += Math.sin(a.yaw) * m[1] * k; h[1] = a.p[1] + m[0] * k; h[2] += Math.cos(a.yaw) * m[1] * k; return h; }
   if (/^lie/.test(a.pose || '')) { const d = a.h * 0.38; h[0] -= Math.sin(a.yaw) * d; h[2] -= Math.cos(a.yaw) * d; }
   return h;
 }
@@ -30,6 +34,7 @@ export function shot(pos, at, o = {}) {
   return {
     dur: o.dur || T.pushSec,
     fn(g, t) {
+      if (g.guest) live.visit(g);
       const dur = o.dur || T.pushSec, u = o.linear ? clamp(t / dur, 0, 1) : smooth(t / dur);
       let A = point(g, at); if (o.at2) A = V(A, point(g, o.at2), u);
       if (o.off) { const f = V(o.off, o.off2 || o.off, u); A = [A[0] + f[0], A[1] + f[1], A[2] + f[2]]; }
@@ -48,17 +53,19 @@ export function frame(who, o = {}) {
   return {
     dur: o.dur || T.pushSec,
     fn(g, t, rig) {
+      if (g.guest) live.visit(g);
       const dur = o.dur || T.pushSec, u = smooth(t / dur);
       const a = actorOf(g, who);
       const now = a ? headOf(a) : g.aim(who);
       if (!memo || memo.g !== g || t < memo.t || memo.n !== g.cam.n) {
         const w = o.with ? actorOf(g, o.with) : null;
         const base = o.abs ? 0 : w ? yawTo(now, w.p) : a ? a.yaw : g.where(who).yaw;
-        memo = { g, n: g.cam.n, base, at: now, t };
+        memo = { g, n: g.cam.n, base, at: now, t, real: !g.guest || !a || !!live.head?.(a) };
       }
+      if (!memo.real && live.head?.(a)) { memo.real = true; memo.at = now; }
       const dt = Math.max(0, t - memo.t); memo.t = t;
       // follow the body, not every nod of the head
-      if (o.track !== false) memo.at = dist3(memo.at, now) > 1 ? now : V(memo.at, now, 1 - Math.exp(-dt * (a?.speed > 0.2 || a?.fixed ? 12 : 3)));
+      if (o.track !== false) memo.at = dist3(memo.at, now) > 1 || t < 0.15 ? now : V(memo.at, now, 1 - Math.exp(-dt * (a?.speed > 0.2 || a?.fixed ? 12 : 3)));
       const H = memo.at;
       const ang = memo.base + val(o.a, u, 0.45), d = val(o.d, u, T.midM) * (1 - (o.push ?? (o.d && Array.isArray(o.d) ? 0 : T.pushFrac * 0.6)) * u);
       const sx = Math.cos(ang), sz = -Math.sin(ang), x = val(o.x, u, 0);
@@ -81,6 +88,7 @@ export function ots(who, from, o = {}) {
   return {
     dur: o.dur || T.pushSec,
     fn(g, t, rig) {
+      if (g.guest) live.visit(g);
       const u = smooth(t / (o.dur || T.pushSec)), A = headOf(actorOf(g, who)), B = headOf(actorOf(g, from));
       const yaw = yawTo(A, B), s = (o.sh ?? 1) * (o.w ?? 0.5), back = (o.back ?? 0.9) * (1 - (o.push ?? 0.3) * u);
       const at = [A[0], A[1] - (o.drop ?? 0.1), A[2]];
@@ -96,6 +104,7 @@ export function two(p, q, o = {}) {
   return {
     dur: o.dur || T.pushSec,
     fn(g, t, rig) {
+      if (g.guest) live.visit(g);
       const u = smooth(t / (o.dur || T.pushSec)), A = point(g, p), B = point(g, q);
       if (!memo || memo.n !== g.cam.n || memo.g !== g) memo = { g, n: g.cam.n, yaw: o.abs ? 0 : yawTo(A, B) + Math.PI / 2 * (o.sh ?? o.side ?? 1) };
       const M = V(A, B, o.k ?? 0.5), sep = Math.max(1, dist3(A, B)), d = val(o.d, u, sep * 1.1 + 2.2) * (1 - (o.push ?? 0.08) * u), ang = memo.yaw + val(o.a, u, 0);
@@ -203,3 +212,49 @@ export const watched = (s, i, fn, cam) => { opt(s, 0, i, fn, 'points'); if (cam)
 // Both turn to one another at once.
 export const meet = (a, b) => g => { const A = g.actor(a), B = g.actor(b); A.yaw = yawTo(A.p, B.p); B.yaw = yawTo(B.p, A.p); A.faceTo = B.faceTo = null; A.warped++; B.warped++; };
 export const isCam = c => c && typeof c === 'object' && 'cam' in c;
+
+// ---------------------------------------------------------------- on borrowed sets
+// These sets belong to other acts and may be rearranged, so places and cameras here hang off their marks.
+
+// A point `fwd` ahead of a mark, `left` to its left and `up` above it.
+export function rel(g, ref, fwd = 0, left = 0, up = 0, turn = 0) {
+  const m = g.where(ref), c = Math.cos(m.yaw), s = Math.sin(m.yaw);
+  return [m.p[0] + fwd * s + left * c, m.p[1] + up, m.p[2] + fwd * c - left * s, m.yaw + turn];
+}
+// A point `d` from one place toward another, shifted `left` of that line, facing along it.
+export function toward(g, from, to, d, left = 0) {
+  const a = g.pos(from), b = g.pos(to), y = yawTo(a, b), c = Math.cos(y), s = Math.sin(y);
+  return [a[0] + d * s + left * c, a[1], a[2] + d * c - left * s, y];
+}
+// Stands someone at a place worked out when the moment comes: put('me', g => rel(g, 'bar', 1))
+export const put = (who, where, o) => g => { g.exec({ place: [who, where(g)], ...o }); };
+export const send = (who, where, o) => g => g.exec({ move: [who, where(g)], ...o });
+export const sendOff = (who, where, o) => send(who, where, { ...o, bg: true });
+export const turn = (who, to) => g => { const a = g.actor(who); a.yaw = typeof to === 'number' ? to : yawTo(a.p, g.pos(to)); a.faceTo = null; a.warped++; };
+export const mood = (who, m) => ({ mood: [who, m] });
+export const upper = (who, p = null) => ({ upper: [who, p] });
+export const later = (t, ...c) => ({ side: [t, ...c.flat().map(cue)] });
+// Moves a thing that only some versions of a set have.
+export const maybe = (id, v, dur = 1) => g => { if (g.things[id]) g.exec({ set: [id, v], dur, bg: true }); };
+// Several shots in turn: cuts([2, a], [3, b])
+export const cuts = (...list) => ({ dur: list.reduce((s, l) => s + l[0], 0), fn(g, t, rig) {
+  for (let i = 0; i < list.length; i++) { const [d, c] = list[i]; if (t < d || i === list.length - 1) return rig.authored(g, typeof c === 'string' ? g.kit.shots[c] : c, t); t -= d; }
+} });
+// A shot in the frame of a mark or thing. pos, at, to, at2 are [fwd, left, up]; `at` may also name someone.
+export function near(ref, pos, at, o = {}) {
+  let memo = null;
+  return { dur: o.dur || T.pushSec, fn(g, t) {
+    if (!memo || memo.g !== g || memo.n !== g.cam.n || t < memo.t) {
+      const W = p => (typeof p === 'string' ? p : rel(g, ref, p[0], p[1] || 0, p[2] || 0).slice(0, 3));
+      memo = { g, n: g.cam.n, s: shot(W(pos), W(at), { ...o, to: o.to && W(o.to), at2: o.at2 && W(o.at2) }) };
+    }
+    memo.t = t;
+    return memo.s.fn(g, t);
+  } };
+}
+// A camera that stands at `pos` (worked out from the game) and looks at someone.
+export const from = (pos, at, o = {}) => ({ dur: o.dur || T.pushSec, fn(g, t, rig) {
+  const P = pos(g), v = shot(P.slice(0, 3), at, o).fn(g, t);
+  if (o.fit !== false && rig) v.pos = rig.fit(g, v.at, v.pos, T.camPadM);
+  return v;
+} });

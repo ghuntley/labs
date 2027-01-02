@@ -5,6 +5,7 @@
 //        @*                       every shot of the set
 //        t=3                      the game's own camera after 3 more seconds
 //        lines[=n]                one still per spoken line from here on (n at most)
+//        flow[=n]                 one still for every shot the bot passes through (n at most)
 //        js:...                   run code with A and g in scope
 // Env: Q=medium SIZE=800x450 FRAMES=4 BOT=1
 import fs from 'node:fs';
@@ -42,6 +43,25 @@ for (const v of views) {
           A.skip(1 / 30);
         }
         A.idle = true;
+      } else if (v.startsWith('flow')) {
+        const { botInput } = await import('/games/dark-city/js/core/game.js');
+        A.script = g => { const i = botInput(g); if (g.line || g.task?.sub) { i.useP = false; i.tuneP = false; } i.next = false; i.skip = false; return i; };
+        A.cam(null); const max = +(v.split('=')[1] || 40); let seen = null, c = 0, held = 0;
+        for (let i = 0; i < 30 * 900 && c < max && !g.leaving; i++) {
+          const sh = g.cam.shot;
+          if (sh && sh !== seen) {
+            seen = sh; held = 0;
+            for (const a of g.actors.values()) A.stage.syncActor(a, 0);
+            for (let w = 0; w < 100 && [...A.stage.figs.values()].some(r => !r.fig); w++) await new Promise(r => setTimeout(r, 50));
+            for (const a of g.actors.values()) A.stage.syncActor(a, 0.02);
+            adv(0.7);
+            if (g.cam.shot === seen && !g.vision) { snap(`${g.bi}_${(g.line?.l.text || g.task?.b.k || '').slice(0, 20).replace(/\W+/g, '_')}`); c++; }
+          }
+          held += 1 / 30;
+          if (g.line && !g.line.over && g.line.t > 0.1 && (held > 0.3 || g.vision)) g.line.t = Math.max(g.line.t, g.line.dur - 0.02);
+          A.skip(1 / 30);
+        }
+        A.script = null; A.idle = true;
       } else if (v[0] === '@') {
         for (const k of v === '@*' ? Object.keys(g.kit.shots) : [v.slice(1)]) { const sh = g.kit.shots[k]; A.cam((dt, g, rig) => rig.authored(g, sh, (sh.dur || 0) * 0.5)); snap(k); }
       } else {
