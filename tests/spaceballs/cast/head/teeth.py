@@ -39,6 +39,6 @@ def tidy(k=1.0):
             loc = np.interp(a, mid, prof)
             want = level - 0.0005 * (a / hw) ** 4
             dh = np.clip((want - loc) * 0.7, -0.0012, 0.0015) * ss(0.3, 1.0, t)
-            da = a * 0.10 * ss(0.3, 0.9, t)
+            da = a * 0.14 * ss(0.1, 0.8, t)
             D[i] = (tan * da[:, None] + np.array([0, sg, 0.]) * dh[:, None]) * k
     return D

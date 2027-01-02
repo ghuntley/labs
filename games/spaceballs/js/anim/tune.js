@@ -18,7 +18,7 @@ export const A = {
   // face
   mouthK: 0.95, mouthOpenPerS: 38, mouthClosePerS: 26, tonePerS: 25, blinkS: 0.15, blinkEveryS: 3.6, feelK: 1.1, feelPerS: 8, dartPerS: 22,
   // performance (perform.js)
-  lipK: 1.0, lipOpenPerS: 45, lipClosePerS: 32, lipShutPerS: 70, coartS: 0.16, richK: 1.0, onsetK: 0.25,
+  lipK: 1.0, lipOpenPerS: 45, lipClosePerS: 32, lipShutPerS: 70, coartS: 0.16, jawMax: 0.9, richK: 1.15, onsetK: 0.25,
   beatLeadS: 0.16, beatTailS: 0.45, beatNodRad: 0.07, beatTurnRad: 0.06, beatBrowK: 0.6, pitchTiltRad: 0.025,
   listenReactK: 0.6, listenNodRad: 0.07,
   // secondary motion

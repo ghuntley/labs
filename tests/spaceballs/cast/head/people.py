@@ -2,18 +2,18 @@
 #   views: portraits, the frontal one first.  vit: CharMorph Vitruvian morphs, for the other route.
 #   look: skin.py options.  graft: graft.py placement.  hair: groom style.  mat: shader settings.
 
-STARR_G = dict(seam=-.165, band=.035, zc=-.08)
-VESPA_G = dict(scale=.95, seam=-.15, band=.045, zc=-.088, drop=['locks', 'frizz'], dropc=[25])
+STARR_G = dict(seam=-.135, band=.03, zc=-.08, pivot=-.24, most=.28, all=.25)
+VESPA_G = dict(scale=.95, seam=-.125, band=.03, zc=-.088, pivot=-.25, most=.17, fit=.3, slim=.92, drop=['locks', 'frizz'], dropc=[25])
 STARR_B = ['starr', 'starr_guard', 'starr_prince']
 VESPA_B = ['vespa', 'vespa_jacket', 'vespa_night']
 
-starr_look = dict(soft=.5, hair='#4a3420', browc='#4e3826', brow=dict(thick=1.15, arch=.6, k=.45), stubble=.35, match=.85, liner=.35, sat=1.0)
+starr_look = dict(soft=.5, hair='#4a3a2c', browc='#4e3c2c', brow=dict(thick=1.15, arch=.6, k=.45), stubble=.25, match=.85, liner=.35, sat=1.0)
 vespa_look = dict(soft=1., low=.004, hair='#22150e', browc='#2a1a12', brow=dict(thick=.9, arch=1.2, k=.3), lip='#a8444c', lipk=.45, lipr=.3, blush=.45,
                   shadow='#7a5068', shadowk=.35, liner=.85, match=.85)
 
 HEADS = {
-    'starr': dict(male=1, views=['m2', 'm2_l', 'm2_r'], side=.5, bodies=STARR_B, graft=STARR_G, look=starr_look, iris='#56626c', seed=3,
-                  eyes=(.27, -.37), lash=.9, push=dict(chin=1.5, jaw=1.0)),
+    'starr': dict(male=1, views=['m5', 'm5_r', 'm5_m'], side=.4, bodies=STARR_B, graft=STARR_G, look=starr_look, iris='#56626c', seed=3,
+                  eyes=(.27, -.37), lash=.9),
     'vespa': dict(male=0, views=['f2', 'f2_l', 'f2_m'], side=.15, bodies=VESPA_B, graft=VESPA_G, look=vespa_look, iris='#56708a', seed=5,
                   eyes=(.31, -.37), lash=1.25, calm=.7, socket=.5, jewel='drop', push=dict(chin=2.5, nose=-1.5, tip=.8)),
 }
@@ -29,6 +29,6 @@ TRIALS = {
                     look=dict(vespa_look, brow=dict(thick=1.0, arch=1.2, k=.95))),
 }
 
-HEADS['starr']['hair'] = dict(main=dict(style='feathered', c='#4e3822', c2='#7c5c36', sway=.4, hang=.2), hat=dict(style='hat', c='#4e3822', sway=0, hang=0))
-HEADS['vespa']['hair'] = dict(main=dict(style='volume', c='#24160f', c2='#3a261a', sway=1.), frizz=dict(style='volume', frizz=1., c='#2a1c14', c2='#4a3426', sway=.6, hang=.3))
+HEADS['starr']['hair'] = dict(main=dict(style='tousled', c='#46342a', c2='#6c5440', par=[.45, .9, .6, .25], sway=.4, hang=.2), hat=dict(style='hat', c='#46342a', sway=0, hang=0))
+HEADS['vespa']['hair'] = dict(main=dict(style='big', c='#2a1c15', c2='#453024', sway=1.), frizz=dict(style='big', frizz=1., c='#2e2018', c2='#4a3628', sway=.6, hang=.3))
 for k in ('starr', 'vespa'): TRIALS[k + '_v']['hair'] = {'main': HEADS[k]['hair']['main']}

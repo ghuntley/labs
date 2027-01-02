@@ -4,7 +4,7 @@ import { interleave } from '../core/pack.js';
 
 // Which head each body wears.
 export const HEADS = { starr: 'starr', starr_guard: 'starr', starr_prince: 'starr', vespa: 'vespa', vespa_jacket: 'vespa', vespa_night: 'vespa' };
-export const SKIN = 0, EYE = 1, MOUTH = 2, LASH = 3, JEWEL = 4;
+export const SKIN = 0, EYE = 1, MOUTH = 2, LASH = 3, JEWEL = 4, YOKE = 5;
 const UNIT = 1 / 16000;
 
 export function unzig(a, ch, T = Int16Array) {
@@ -30,20 +30,22 @@ export function decodeKit(pk) {
     else for (let c = 0; c < 4; c++) A[i * 4 + c] = aux[c * n + i] / 255;
   }
   const names = m.sh.map(s => s[0]);
-  return { n, kind, uv, aux: A, hi: unzig(pk.u8(m.hi), 1, Uint16Array), lo: unzig(pk.u8(m.lo), 1, Uint16Array), nhi: m.nhi, names, at: Object.fromEntries(names.map((s, i) => [s, i])), shapes: shapes(pk, m), wr: m.wr };
+  return { n, kind, uv, aux: A, hi: unzig(pk.u8(m.hi), 1, Uint16Array), lo: unzig(pk.u8(m.lo), 1, Uint16Array), nhi: m.nhi, names, at: Object.fromEntries(names.map((s, i) => [s, i])), shapes: shapes(pk, m), wr: m.wr, tiles: m.tiles };
 }
 
 export function decodeHead(pk) {
   const m = pk.meta, h = { m, pos: floats(unzig(pk.u8(m.p), 3), UNIT, m.o), nor: floats(interleave(pk.i8(m.nr), 3), 1 / 127), j: interleave(pk.u8(m.j), 4), w: interleave(pk.u8(m.w), 4),
     a: interleave(pk.u8(m.a), 2), shapes: shapes(pk, m), fit: {} };
-  for (const b in m.fit) h.fit[b] = { n: m.fit[b].n, cut: pk.i8(m.fit[b].cut) };
+  for (const b in m.fit) { const f = m.fit[b]; h.fit[b] = { n: f.n, cut: pk.i8(f.cut), tint: f.tint, even: f.even, mi: unzig(pk.u8(f.mi), 1, Uint16Array), mn: interleave(pk.i8(f.mn), 3), ma: pk.u8(f.ma), md: floats(interleave(pk.i8(f.md), 3), 0.01 / 127), yoke: f.yoke && { pos: floats(unzig(pk.u8(f.yoke.p), 3), UNIT, m.o), nor: floats(interleave(pk.i8(f.yoke.nr), 3), 1 / 127), j: interleave(pk.u8(f.yoke.j), 4), w: interleave(pk.u8(f.yoke.w), 4), a: interleave(pk.u8(f.yoke.a), 2), i: unzig(pk.u8(f.yoke.i), 1, Uint16Array) } }; }
   if (m.jewel) h.jewel = { pos: floats(unzig(pk.u8(m.jewel.p), 3), UNIT, m.o), nor: floats(interleave(pk.i8(m.jewel.nr), 3), 1 / 127), c: floats(interleave(pk.u8(m.jewel.c), 3), 1 / 255), i: unzig(pk.u8(m.jewel.i), 1, Uint16Array) };
-  if (m.hair) h.hair = Object.fromEntries(Object.entries(m.hair).map(([k, v]) => [k, decodeHair(pk, v, m.o)]));
   return h;
 }
+export const decodeGrooms = pk => Object.fromEntries(Object.entries(pk.meta.hair).map(([k, v]) => [k, decodeHair(pk, v, pk.meta.o)]));
 function decodeHair(pk, v, o) {
-  return { ...v, pos: floats(unzig(pk.u8(v.p), 3), UNIT, o), nor: interleave(pk.i8(v.nr), 3), tan: interleave(pk.i8(v.t), 3), uv: floats(unzig(pk.u8(v.uv), 2), 1 / 32767),
-    d: interleave(pk.u8(v.d), 4), w: interleave(pk.u8(v.w), 2), idx: unzig(pk.u8(v.i), 1, Uint16Array) };
+  const pos = r => floats(unzig(pk.u8(r), 3), UNIT, o), nor = r => floats(interleave(pk.i8(r), 3), 1 / 127), u = (r, k = 1 / 255) => floats(pk.u8(r), k);
+  const c = v.cap;
+  return { ...v, layers: v.layers.map(L => ({ ...L, pos: pos(L.p), occ: u(L.occ), width: u(L.w, 0.0005), tile: pk.u8(L.tile), tint: u(L.tint), flag: pk.u8(L.flag), rank: pk.u8(L.rank) })),
+    cap: c && { pos: pos(c.p), nor: nor(c.nr), tan: nor(c.t), uv: floats(interleave(pk.u8(c.uv), 2), 1 / 255), d: floats(interleave(pk.u8(c.d), 2), 1 / 255), idx: unzig(pk.u8(c.i), 1, Uint16Array) } };
 }
 
 // Adds the weighted shapes to the rest positions and normals.

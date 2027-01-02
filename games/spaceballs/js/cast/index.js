@@ -51,7 +51,7 @@ class Body {
     u.uGlowC.value.set(e.glow ?? def.meta.glow ?? 0xffc050);
     this.cheap = this.crowd && this.low;
     const cut = this.geo = (def.head && !def.head.gone && !this.crowd && behead(def, def.head)) || def, bare = cut !== def;
-    if (bare) u.uSkinT = { value: new THREE.Vector3(...def.head.m.tint) };
+    if (bare) Object.assign(u, cut.u);
     this.mats = [skinMaterial(def, u, false, this.cheap, bare)]; if (def.hair) this.mats.push(skinMaterial(def, u, true, this.cheap, bare));
     this.root = new THREE.Group(); this.inner = new THREE.Group(); this.root.add(this.inner);
     this.mesh = new THREE.SkinnedMesh(cut.g, def.hair ? this.mats : this.mats[0]);

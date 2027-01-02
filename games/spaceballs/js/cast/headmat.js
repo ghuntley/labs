@@ -4,6 +4,7 @@ import * as THREE from '../gfx/three.js';
 import { adopt } from '../gfx/seams.js';
 import { U, settings, noiseTexture, look } from '../gfx/materials.js';
 import { K as T } from './tune.js';
+import { SKIN_PARS, SKIN_DIRECT, SKIN_SETUP, SKIN_FINISH } from './skin.js';
 
 const f = v => (+v).toFixed(4);
 
@@ -11,12 +12,6 @@ const COMMON = `
 uniform vec4 uFx; uniform vec4 uFx2; uniform vec4 uFx3; uniform vec4 uBody; uniform vec4 uHead;
 uniform vec3 uRim; uniform vec3 uFill; uniform vec3 uTint; uniform vec3 uBounce; uniform vec3 uSunV; uniform vec3 uKey; uniform vec3 uKeyD; uniform vec3 uGlowC;
 uniform sampler2D uNoise;
-vec3 hSafe(vec3 v, vec3 alt) { float l = dot(v, v); return l > 1e-12 ? v * inversesqrt(l) : alt; }
-float hLum(vec3 c) { return dot(c, vec3(.2126, .7152, .0722)); }
-`;
-const LIMIT = `
-vec3 hLimit(vec3 s, float k) { float l = max(max(s.r, s.g), s.b); return l > 1e-6 ? s * (k * (1. - exp(-l / k)) / l) : s; }
-vec3 hSkinAO(float a) { vec3 c = vec3(.9, .5, .4); return max(vec3(a), ((a * (2.0404 * c - .3324) + (-4.7951 * c + .6417)) * a + (2.7552 * c + .6903)) * a); }
 `;
 
 // The same effects the body wears (body.js), so that head and body change together.
@@ -55,15 +50,10 @@ if (!(outgoingLight.r >= 0. && outgoingLight.g >= 0. && outgoingLight.b >= 0.)) 
 }
 #include <opaque_fragment>`;
 
-const STATE = `
-float hJoin = 0., hAO = 1., hSSS = 0., hThin = 0., hSpec = 1., hEye = 0., hHair = 0., hIn = 0., hIris = 0., hOcc = 1., hJewel = 0., hLobe = 0.;
-vec3 hNg = vec3(0., 0., 1.), hThru = vec3(0.), hGlint = vec3(0.);
-vec3 hTan = vec3(0., 1., 0.); float hShift = 0.;
-`;
 
 // Direct light on skin, eyes and mouth.
 const DIRECT = `
-PhysicalMaterial hMat2;
+${SKIN_DIRECT}
 void RE_Direct_Head(const in IncidentLight L_, const in vec3 P, const in vec3 N, const in vec3 V, const in vec3 Nc, const in PhysicalMaterial m, inout ReflectedLight R) {
   if (uFx.y > .5 || hJewel > .5) { RE_Direct_Physical(L_, P, N, V, Nc, m, R); return; }
   vec3 L = L_.direction, C = L_.color; float nl = dot(N, L), ng = dot(hNg, L);
@@ -74,41 +64,35 @@ void RE_Direct_Head(const in IncidentLight L_, const in vec3 P, const in vec3 N,
     hGlint += C * (pow(nh, 700.) * 5. + pow(nh, 100.) * .06) * step(0., ng);
     return;
   }
-  // red light travels furthest under the skin and ignores the finest relief
-  vec3 w = vec3(.42, .18, .12) * (.6 + .8 * hSSS) * ${f(T.skinScatter)};
-  vec3 nn = vec3(mix(nl, ng, .7), mix(nl, ng, .35), nl);
-  vec3 sc = saturate((nn + w) / (1. + w)); sc = sc * sc * (3. - 2. * sc) * .4 + sc * .6;
-  float b = (ng - .02) / .22;
-  vec3 d = mix(vec3(saturate(nl)), sc / (1. + w * .5) + vec3(1., .32, .18) * exp(-b * b) * ${f(T.skinBleed)} * hSSS, step(.01, hSSS));
-  if (hJoin > 0.) { vec3 w0 = vec3(1., .32, .18) * .55; d = mix(d, saturate(nl) * .96 + max(saturate((nl + w0) / (1. + w0)) - saturate(nl), 0.), hJoin); }
-  R.directDiffuse += C * d * alb;
-  if (hThin > .01) { // light through ears and the wings of the nose
-    vec3 H = normalize(L + hNg * .4);
-    float tr = (pow(saturate(dot(V, -H)), 2.) * 1.1 + saturate(-ng * .9 + .1) * .3) * hThin;
-    hThru += C * .3183 * tr * mix(vec3(1., .16, .07), vec3(1., .36, .2), hThin * hThin);
-  }
-  // a broad sheen and a tighter one from the oil on the surface
-  float sv = saturate(nl) * hSpec;
-  if (sv > 0.) R.directSpecular += hLimit(C * sv * (.8 * BRDF_GGX(L, V, N, m) + .2 * hLobe * BRDF_GGX(L, V, N, hMat2)), ${f(T.skinSpecMax)});
+  hSkin(L, C, N, V, m, R);
 }
 #undef RE_Direct
 #define RE_Direct RE_Direct_Head
 `;
 
+// Light on hair: a white glint off the cuticle, a coloured one from inside the fibre, light passing through,
+// and the broad glow of light bouncing among many fibres, which matters most in fair hair.
 const HAIR_DIRECT = `
+float hKK(vec3 T, vec3 H, float e) { float d = dot(T, H); return pow(sqrt(max(0., 1. - d * d)), e); }
 void RE_Direct_Hair(const in IncidentLight L_, const in vec3 P, const in vec3 N, const in vec3 V, const in vec3 Nc, const in PhysicalMaterial m, inout ReflectedLight R) {
   if (uFx.y > .5) { RE_Direct_Physical(L_, P, N, V, Nc, m, R); return; }
-  vec3 L = L_.direction, C = L_.color; float nl = dot(N, L);
-  vec3 T = hSafe(hTan - N * dot(hTan, N) * .5, vec3(0., 1., 0.)), H = hSafe(L + V, N);
-  float wd = saturate(nl * .6 + .4);
-  R.directDiffuse += C * wd * wd * 1.25 * m.diffuseContribution * RECIPROCAL_PI;
-  // light caught in the strands along the outline
-  R.directDiffuse += C * pow(saturate(dot(V, -L)), 4.) * (1. - saturate(dot(N, V))) * (m.diffuseContribution + .02) * .25 * hAO;
-  vec3 T1 = hSafe(T + N * (hShift - .08), T), T2 = hSafe(T + N * (hShift + .12), T);
-  float d1 = dot(T1, H), d2 = dot(T2, H);
-  float s1 = pow(sqrt(max(0., 1. - d1 * d1)), mix(140., 30., m.roughness)), s2 = pow(sqrt(max(0., 1. - d2 * d2)), mix(60., 12., m.roughness));
-  float vis = smoothstep(-.2, .4, nl) * hAO;
-  R.directSpecular += hLimit(C * vis * hSpec * (s1 * .04 + s2 * .35 * (m.diffuseContribution + .015)), .5);
+  vec3 L = L_.direction, C = L_.color, alb = m.diffuseContribution; float nl = dot(N, L);
+  vec3 T = hSafe(hTan, vec3(0., 1., 0.)), H = hSafe(L + V, N);
+  float fair = saturate(hLum(alb) * 5.);
+  // fibres scatter sideways; the mass as a whole still turns from the light
+  float tl = dot(T, L), fib = sqrt(max(0., 1. - tl * tl));
+  float wrap = mix(.3, .5, fair), mass = saturate((nl + wrap) / (1. + wrap));
+  float deep = mix(hAO * hAO, 1., .25 + .35 * fair);
+  vec3 glow = mix(alb, alb * alb / max(max(alb.r, alb.g), max(alb.b, 1e-3)), .35 * (1. - mass));
+  R.directDiffuse += C * glow * RECIPROCAL_PI * mass * mix(.75, 1.15, fib) * deep * 1.2;
+  // through the fibres at the outline
+  float tt = pow(saturate(dot(V, -L)), 5.) * (.4 + .6 * (1. - saturate(dot(N, V))));
+  R.directDiffuse += C * tt * (alb * 1.6 + .01) * RECIPROCAL_PI * 2.5 * hAO * ${f(T.hairScatter)};
+  vec3 T1 = hSafe(T + N * (hShift - .1), T), T2 = hSafe(T + N * (hShift + .14), T);
+  float vis = smoothstep(-.25, .35, nl) * hAO * hAO;
+  float r1 = hKK(T1, H, mix(160., 40., m.roughness)), r2 = hKK(T2, H, mix(50., 14., m.roughness));
+  float fr = .25 + .75 * pow(1. - saturate(dot(L, H)), 3.) + .5;
+  R.directSpecular += hLimit(C * vis * hSpec * ${f(T.hairShine)} * (r1 * .035 * fr + r2 * .5 * (alb + .012)), .6);
 }
 #undef RE_Direct
 #define RE_Direct RE_Direct_Hair
@@ -146,9 +130,9 @@ export function headMaterial(u, h) {
       .replace('#include <project_vertex>', `#include <project_vertex>
       if (isEye) { vec3 wp = (modelMatrix * vec4(transformed, 1.)).xyz; vEV = normalize((cameraPosition - wp) * (mat3(modelMatrix) * mat3(skinMatrix) * uGaze)); }`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-      ${COMMON}${LIMIT}${STATE}${TBN}
+      ${COMMON}${SKIN_PARS}${TBN}
       ${fine ? '#define FINE' : ''}
-      uniform sampler2D tAlb, tNrm, tPore, tWr, tEye, tMouth; uniform mat3 uGaze; uniform vec3 uIris, uAvg; uniform vec4 uEyeP, uLids, uWr, uSkinP;
+      uniform sampler2D tAlb, tNrm, tPore, tWr, tEye, tMouth; uniform mat3 uGaze; uniform vec3 uIris, uNeck; uniform vec4 uEyeP, uLids, uWr, uSkinP;
       varying vec4 vAux; varying vec3 vK; varying vec3 vBind; varying vec3 vBN; varying vec3 vEV; varying vec2 vHUv;`)
       .replace('#include <map_fragment>', `${FX_PRE}
       float rough = .5, metal = 0., wrk = 0.; vec3 tn = vec3(0., 0., 1.);
@@ -157,21 +141,23 @@ export function headMaterial(u, h) {
         vec3 alb = texture2D(tAlb, vHUv).rgb, nm = texture2D(tNrm, vHUv).rgb;
         float thin = vAux.x, ins = vAux.y, pore = vAux.z, lip = vAux.w, join = vK.z;
         hAO = vK.y; hIn = ins; hJoin = join; hThin = thin * (1. - ins);
-        rough = mix(max(nm.b + uSkinP.x, mix(.42, .2, max(lip, 1. - step(.3, nm.b)))), .52, join);
+        rough = mix(max(nm.b + uSkinP.x, mix(.42, .2, max(lip, 1. - step(.3, nm.b)))), ${f(T.neckRough)}, join);
         vec2 nn = (nm.xy * 2. - 1.) * uSkinP.y;
         #ifdef FINE
         vec3 pr = texture2D(tPore, vHUv * 34.).rgb, pr2 = texture2D(tPore, vHUv * 13. + .37).rgb;
         nn += ((pr.xy * 2. - 1.) + (pr2.xy * 2. - 1.) * .5) * pore * uSkinP.z;
         rough += (pr2.b - .5) * .05 * pore; alb *= 1. + (pr2.b - .5) * .03 * pore;
+        hCav = mix(1., clamp(1.05 - length(pr.xy * 2. - 1.) * 1.5 + (pr2.b - .5), .5, 1.2), pore);
         vec3 wr = texture2D(tWr, vHUv).rgb; wrk = clamp(dot(wr, uWr.xyz), 0., 1.);
         alb *= 1. - vec3(.10, .15, .15) * wrk;
         #endif
-        alb = mix(alb, alb * vec3(1.08, .86, .85), uWr.w * pore);
+        alb = mix(alb, alb * vec3(1.08, .86, .85), uWr.w * pore * (1. - join));
+        alb = mix(alb, uNeck, join);
         nn *= 1. - join;
         tn = normalize(vec3(nn, 1.));
         diffuseColor.rgb = alb;
-        hSSS = (1. - ins) * (1. - smoothstep(.7, .85, nm.b) * .8);
-        hSpec = (1. - ins) * (1. - smoothstep(.65, .85, nm.b) * .7) * smoothstep(.3, .8, hAO) * uSkinP.w;
+        hSSS = mix((1. - ins) * (1. - smoothstep(.7, .85, nm.b) * .8), 1., join);
+        hSpec = mix((1. - ins) * (1. - smoothstep(.65, .85, nm.b) * .7), 1., join) * smoothstep(.3, .8, hAO) * uSkinP.w;
         hLobe = 1. + lip;
       } else if (kind == 1) {
         hEye = 1.;
@@ -206,6 +192,15 @@ export function headMaterial(u, h) {
         float tear = (1. - smoothstep(0., .05, abs(hh.y - bot - .03))) * smoothstep(.1, .3, edge);
         diffuseColor.rgb = max(mix(scl, iris, irisM) * (occ + (1. - occ) * vec3(.10, .06, .05)), vec3(.006)) + tear * .03;
         hOcc = occ; hIris = irisM; rough = .5; hSpec = 0.;
+      } else if (kind == 5) {
+        // the neck carried on down into the clothes
+        float on = smoothstep(0., .25, vK.z);
+        vec2 q = vec2(vBind.x + vBind.z * .6, vBind.y - vBind.z * .4);
+        vec3 pr = texture2D(tPore, q * 60.).rgb, mo = texture2D(tPore, q * 9. + .2).rgb;
+        float mott = (texture2D(uNoise, q * 5.).g - .5) * .12 + (mo.b - .5) * .08, blush = texture2D(uNoise, q * 2.3 + .4).r - .5;
+        diffuseColor.rgb = uNeck * (1. + mott * on * vec3(.8, 1.1, 1.1)) * mix(vec3(1.), vec3(1.03, .93, .93), clamp(blush * 2. + .3, 0., 1.) * on);
+        hAO = vK.y; rough = ${f(T.neckRough)} + (mo.b - .5) * .06 * on; hSSS = 1.; hLobe = 1.; hJoin = 1.;
+        hSpec = smoothstep(.3, .8, hAO) * uSkinP.w; wrk = (pr.b + mo.b) * .5 * on;
       } else if (kind == 2) {
         diffuseColor.rgb = texture2D(tMouth, vHUv).rgb; rough = .4; hIn = 1.; hSpec = .25; hAO = .8;
       } else {
@@ -218,24 +213,19 @@ export function headMaterial(u, h) {
         #ifdef FINE
         normal = hBump(normal, -wrk, .0003);
         #endif
+      } else if (kind == 5) {
+        #ifdef FINE
+        normal = hBump(normal, wrk, .00025);
+        #endif
       }`)
       .replace('#include <lights_physical_pars_fragment>', '#include <lights_physical_pars_fragment>\n' + DIRECT)
       .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
-      if (uFx.y < .5 && hJewel < .5) { float sp = hEye > .5 ? 0. : hSpec * .8; material.specularColor *= sp; material.specularColorBlended *= sp; material.specularF90 *= mix(.3, 1., sp) * (1. - hEye); }
-      hMat2 = material; hMat2.roughness = max(.2, material.roughness * .62);`)
+      if (uFx.y < .5 && hJewel < .5) { ${SKIN_SETUP} }`)
       .replace('#include <aomap_fragment>', `{
-        vec3 bN = inverseTransformDirection(normal, viewMatrix);
         vec3 alb = material.diffuseContribution;
-        reflectedLight.indirectDiffuse += alb * uBounce * (.5 - .5 * bN.y);
-        // The hand-made fill and lens key of the first renderer. The renderer turns these down where it lights faces itself.
-        float nv0 = saturate(dot(normal, geometryViewDir));
-        float kl = saturate(dot(normal, uKeyD) * .65 + .35), kg = dot(hNg, uKeyD);
-        vec3 keyD = mix(vec3(kl * kl), saturate((vec3(mix(dot(normal, uKeyD), kg, .7), dot(normal, uKeyD), dot(normal, uKeyD)) + vec3(.55, .42, .38)) / vec3(1.55, 1.42, 1.38)) * vec3(1.04, .97, .94) * .78, hSSS);
-        keyD = mix(keyD, vec3(kl * kl) * vec3(1.06, .98, .94), hJoin);
-        vec3 legacy = (uFill * (.4 + .6 * nv0) + uKey * keyD) * (1. - metalnessFactor);
-        reflectedLight.indirectDiffuse += alb * legacy;
+        vec3 legacy = uFill * .8 + uKey * .5;
         // what reaches this point, for light that should follow it
-        vec3 irr = (reflectedLight.directDiffuse + reflectedLight.indirectDiffuse) / max(alb, vec3(.02));
+        vec3 irr = (reflectedLight.directDiffuse + reflectedLight.indirectDiffuse) / max(alb, vec3(.02)) + legacy;
         if (hEye > .5) {
           vec3 N = hNg, V = geometryViewDir;
           vec3 Nc = normalize(N + (N - V * dot(N, V)) * .6 * hIris), R = reflect(-V, Nc);
@@ -248,25 +238,14 @@ export function headMaterial(u, h) {
           reflectedLight.indirectSpecular = vec3(0.);
         } else if (hIn > .5) {
           // inside the mouth light is soft and held back by the lips
-          vec3 tot = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse;
+          vec3 tot = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse + alb * legacy;
           reflectedLight.indirectDiffuse = tot * ${f(T.mouthLight)}; reflectedLight.directDiffuse = vec3(0.);
           reflectedLight.directSpecular *= .2; reflectedLight.indirectSpecular *= .1;
         } else if (hJewel > .5) {
           vec3 rv = inverseTransformDirection(reflect(-geometryViewDir, normal), viewMatrix);
           reflectedLight.indirectSpecular += mix(vec3(.06), diffuseColor.rgb, metalnessFactor) * (.3 + 1.2 * smoothstep(.2, .8, rv.y) + .5 * step(.6, sin(atan(rv.x, rv.z) * 3.))) * clamp(hLum(uFill + uRim + uKey) * 2. + .4, .4, 1.5);
         } else {
-          vec3 ao = mix(hSkinAO(hAO), hAO * mix(vec3(1.2, .95, .9), vec3(1.), hAO), hJoin);
-          reflectedLight.indirectDiffuse *= ao; reflectedLight.directDiffuse *= mix(vec3(1.), mix(ao, vec3(hAO), hJoin), mix(.45, .5, hJoin));
-          reflectedLight.directDiffuse += hLimit(hThru, 1.5) * ${f(T.skinThrough)} * mix(alb, vec3(hLum(alb)) * vec3(1.5, .9, .7), .5) * mix(.6, 1., hAO);
-          reflectedLight.directSpecular *= mix(1., hAO, .6);
-          reflectedLight.indirectSpecular *= computeSpecularOcclusion(saturate(nv0), hAO, material.roughness);
-          // a soft sheen from the lens key
-          float nh = saturate(dot(normal, normalize(uKeyD + geometryViewDir)));
-          reflectedLight.directSpecular += uKey * pow(nh, mix(60., 10., material.roughness)) * mix(.4, .12, material.roughness) * hSpec * hAO * (1. - hJoin);
-          // fine down at grazing angles, and the rim
-          float edgeL = pow(1. - saturate(dot(hNg, geometryViewDir)), 3.) * hAO;
-          reflectedLight.indirectDiffuse += (reflectedLight.directDiffuse + reflectedLight.indirectDiffuse) * edgeL * .25 * hSSS * (1. - hJoin);
-          reflectedLight.indirectDiffuse += uRim * edgeL * (.5 + .5 * normal.y) * .8 * mix(vec3(1.), vec3(1., .85, .8), hSSS * (1. - hJoin)) + uRim * edgeL * saturate(dot(normal, uSunV) + .3) * (.3 + diffuseColor.rgb);
+          ${SKIN_FINISH}
         }
       }`)
       .replace('#include <opaque_fragment>', FX_POST);
@@ -282,7 +261,7 @@ export function lashMaterial(u, h) {
   mat.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, shared(u), h);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vBind; varying vec2 vHUv;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvBind = position; vHUv = uv;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\n${COMMON}\nuniform sampler2D tLash; uniform vec4 uLash; varying vec3 vBind; varying vec2 vHUv;`)
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\n${COMMON}${SKIN_PARS}\nuniform sampler2D tLash; uniform vec4 uLash; varying vec3 vBind; varying vec2 vHUv;`)
       .replace('#include <map_fragment>', `${FX_PRE}
       float a = texture2D(tLash, vHUv).r * uLash.a; if (a < .03) discard;
       diffuseColor = vec4(uLash.rgb, clamp(a, 0., 1.));`)
@@ -293,60 +272,90 @@ export function lashMaterial(u, h) {
   return adopt(mat, 'body');
 }
 
-// Hair cards. vD: along the strand, depth in the mass, per-lock variation, coverage.
-export function hairMaterial(u, h, soft = false) {
-  const mat = new THREE.MeshStandardMaterial({ roughness: 0.45, metalness: 0, side: THREE.DoubleSide });
-  if (soft) { mat.transparent = true; mat.depthWrite = false; mat.userData.keepBlend = true; }
-  else { mat.alphaTest = 0.5; mat.alphaToCoverage = !!settings.msaa; }
-  mat.onBeforeCompile = sh => {
-    Object.assign(sh.uniforms, shared(u), h);
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>
-      attribute vec3 aTan; attribute vec4 aD; uniform vec3 uSwing; uniform vec4 uFx; uniform vec4 uHead;
+// Hair. vD: along the strand, light reaching it, per-lock variation, coverage. aW: half width of a loose strand.
+const HAIR_VERT = (sh, depth) => sh.vertexShader.replace('#include <common>', `#include <common>
+      attribute vec3 aTan; attribute vec4 aD; attribute float aW; uniform vec3 uSwing; uniform vec4 uFx; uniform vec4 uHead;
       varying vec4 vD; varying vec3 vTan; varying vec3 vBind; varying vec3 vBN; varying vec2 vHUv;`)
-      .replace('#include <begin_vertex>', `#include <begin_vertex>
+  .replace('#include <begin_vertex>', `#include <begin_vertex>
       vD = aD; vBind = position; vBN = normal; vHUv = uv;
       float sw = aD.x * aD.x;
       float ph = uFx.w * 2.1 + position.x * 20. + position.z * 15. + aD.z * 6.;
       transformed += (uSwing + vec3(sin(ph), 0., cos(ph * 1.3)) * .0015) * sw;`)
-      .replace('#include <project_vertex>', '#include <project_vertex>\nvTan = (modelViewMatrix * vec4(mat3(skinMatrix) * aTan, 0.)).xyz;');
+  .replace('#include <project_vertex>', `#include <project_vertex>
+      vTan = (modelViewMatrix * vec4(${depth ? '' : 'mat3(skinMatrix) * '}aTan, 0.)).xyz;
+      if (aW != 0.) { // a loose strand turns to the eye and never thins below a pixel
+        vec3 sd = cross(vTan, normalize(-mvPosition.xyz)); float sl = length(sd); sd = sl > 1e-4 ? sd / sl : vec3(1., 0., 0.);
+        float px = -mvPosition.z / projectionMatrix[1][1] * .0012, w = max(abs(aW), px);
+        vD.w *= clamp(abs(aW) / w * 1.6, .25, 1.);
+        mvPosition.xyz += sd * sign(aW) * w; gl_Position = projectionMatrix * mvPosition; }`);
+
+const HAIR_COVER = `
+      float cov = texture2D(tHair, vHUv).r;
+      vec2 tsz = vec2(textureSize(tHair, 0)), ddx = dFdx(vHUv * tsz), ddy = dFdy(vHUv * tsz);
+      float mip = max(0., .5 * log2(max(max(dot(ddx, ddx), dot(ddy, ddy)), 1e-8)));
+      float a = min(1., cov * (1. + mip * .22)) * vD.w;`;
+
+// The shadow hair casts keeps its gaps.
+export function hairDepth(u, h) {
+  const mat = new THREE.MeshDepthMaterial({ side: THREE.DoubleSide });
+  mat.userData.keepBlend = true;
+  mat.onBeforeCompile = sh => {
+    Object.assign(sh.uniforms, { uFx: u.uFx, uHead: u.uHead }, h);
+    sh.vertexShader = HAIR_VERT(sh, true);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tHair; varying vec4 vD; varying vec2 vHUv;')
+      .replace('#include <alphatest_fragment>', `${HAIR_COVER} if (a < .4) discard;`);
+  };
+  mat.customProgramCacheKey = () => 'hairdepth';
+  return mat;
+}
+
+export function hairMaterial(u, h, soft = false) {
+  const mat = new THREE.MeshStandardMaterial({ roughness: 0.45, metalness: 0, side: THREE.DoubleSide });
+  if (soft) { mat.transparent = true; mat.depthWrite = false; mat.userData.keepBlend = true; }
+  else { mat.alphaTest = 0.5; mat.alphaToCoverage = !!settings.msaa; mat.userData.dither = false; }
+  mat.onBeforeCompile = sh => {
+    Object.assign(sh.uniforms, shared(u), h);
+    sh.vertexShader = HAIR_VERT(sh);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-      ${COMMON}${LIMIT}${STATE}${TBN}
+      ${COMMON}${SKIN_PARS}${TBN}
+      #ifndef SB_LIGHT
+      bool sbCover(float a, float cut) { return a >= cut; }
+      #endif
       uniform sampler2D tHair; uniform vec3 uHairC, uHairC2; uniform vec4 uHairP;
       varying vec4 vD; varying vec3 vTan; varying vec3 vBind; varying vec3 vBN; varying vec2 vHUv;`)
       .replace('#include <map_fragment>', `${FX_PRE}
-      hHair = 1.;
-      vec3 ht = texture2D(tHair, vHUv).rgb;
-      vec2 tsz = vec2(textureSize(tHair, 0)), ddx = dFdx(vHUv * tsz), ddy = dFdy(vHUv * tsz);
-      float mip = max(0., .5 * log2(max(max(dot(ddx, ddx), dot(ddy, ddy)), 1e-8)));
-      float a = min(1., ht.b * (1. + mip * .15)) * vD.w;
-      ${soft ? 'if (a < .04 || a > .62) discard; diffuseColor.a = a / .62 * .8;' : 'diffuseColor.a = a;'}
-      float along = vD.x, depth = vD.y, hi = ht.r;
-      vec3 hc = mix(uHairC, uHairC2, clamp(vD.z * uHairP.z + along * uHairP.w, 0., 1.)) + vec3(.008, .007, .006);
-      diffuseColor.rgb = hc * (.4 + 1.2 * hi) * mix(.55, 1.1, along) * (.8 + .4 * ht.g) * (.8 + .4 * fract(vD.z * 7.31));
-      hAO = mix(.25, 1., depth) * mix(.6, 1., along);
-      hSpec = uHairP.y * (.5 + hi) * smoothstep(.2, .9, a); hTan = hSafe(vTan, vec3(0., 1., 0.)); hShift = (hi - .5) * .3 + (ht.g - .5) * .1;`)
+      hHair = 1.;${HAIR_COVER}
+      ${soft ? 'if (a < .04 || a > .62) discard; diffuseColor.a = a / .62 * .8;' : settings.msaa ? 'diffuseColor.a = a;' : 'if (!sbCover(smoothstep(.12, .8, a), .5)) discard; diffuseColor.a = 1.;'}
+      float along = vD.x, hi = texture2D(tHair, vHUv - vec2(0., .5)).r, id = fract(hi * 7.13 + vD.z * 3.7);
+      vec3 hc = mix(uHairC, uHairC2, clamp(vD.z * uHairP.z + along * uHairP.w, 0., 1.));
+      hc = max(hc, vec3(.012, .010, .009));
+      diffuseColor.rgb = hc * (.35 + 1.3 * hi) * mix(.7, 1.1, along) * (.85 + .3 * fract(vD.z * 7.31));
+      hAO = vD.y;
+      hSpec = uHairP.y * (.4 + 1.2 * hi) * smoothstep(.15, .8, a); hTan = hSafe(vTan, vec3(0., 1., 0.)); hShift = (hi - .5) * .35 + (id - .5) * .08 + (vD.z - .5) * .1;`)
+      .replace('#include <alphatest_fragment>', settings.msaa ? '#include <alphatest_fragment>' : '')
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = uHairP.x;')
       .replace('#include <metalnessmap_fragment>', `float metalnessFactor = 0.; ${FX_SURF}`)
       .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal = hSafe(vNormal, vec3(0., 0., 1.)); nonPerturbedNormal = normal; hNg = normal;')
-      .replace('#include <normal_fragment_maps>', 'normal = hBump(normal, hi, .00012);')
+      .replace('#include <normal_fragment_maps>', '')
       .replace('#include <lights_physical_pars_fragment>', '#include <lights_physical_pars_fragment>\n' + HAIR_DIRECT)
       .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
-      if (uFx.y < .5) { material.specularColor *= .3; material.specularColorBlended *= .3; material.specularF90 *= .3; }`)
+      if (uFx.y < .5) { material.specularColor *= .25; material.specularColorBlended *= .25; material.specularF90 *= .25; }`)
       .replace('#include <aomap_fragment>', `{
         vec3 bN = inverseTransformDirection(normal, viewMatrix), alb = material.diffuseContribution, V = geometryViewDir;
         reflectedLight.indirectDiffuse += alb * uBounce * (.5 - .5 * bN.y);
         float nv0 = saturate(dot(normal, V)), kl = saturate(dot(normal, uKeyD) * .65 + .35);
         reflectedLight.indirectDiffuse += alb * (uFill * (.3 + .5 * nv0) + uKey * kl * kl * .85);
-        reflectedLight.indirectDiffuse *= hAO * (.75 + .25 * bN.y + .1); reflectedLight.directDiffuse *= mix(1., hAO, .7);
+        float fair = saturate(hLum(alb) * 5.);
+        reflectedLight.indirectDiffuse *= mix(hAO, 1., .15 + .3 * fair) * (.8 + .25 * bN.y);
         reflectedLight.indirectSpecular *= hAO * hAO;
-        vec3 T = hSafe(hTan - normal * dot(hTan, normal) * .5, vec3(0., 1., 0.)), H = normalize(uKeyD + V);
-        float d1 = dot(hSafe(T + normal * (hShift - .08), T), H), d2 = dot(hSafe(T + normal * (hShift + .12), T), H);
-        reflectedLight.directSpecular += uKey * kl * hAO * hSpec * (pow(sqrt(max(0., 1. - d1 * d1)), 60.) * .06 + pow(sqrt(max(0., 1. - d2 * d2)), 20.) * .8 * (alb + .015));
+        vec3 T = hSafe(hTan, vec3(0., 1., 0.)), H = normalize(uKeyD + V);
+        reflectedLight.directSpecular += uKey * kl * hAO * hSpec * (hKK(hSafe(T + normal * (hShift - .1), T), H, 60.) * .05 + hKK(hSafe(T + normal * (hShift + .14), T), H, 20.) * .8 * (alb + .015));
         float edgeL = pow(1. - saturate(dot(hNg, V)), 3.) * hAO;
+        reflectedLight.indirectDiffuse += (reflectedLight.indirectDiffuse) * edgeL * .4;
         reflectedLight.indirectDiffuse += uRim * edgeL * (.5 + .5 * normal.y) * .3 + uRim * edgeL * saturate(dot(normal, uSunV) + .3) * (.15 + alb);
       }`)
       .replace('#include <opaque_fragment>', FX_POST);
   };
-  mat.customProgramCacheKey = () => 'hair' + (soft ? 's' : '');
+  mat.customProgramCacheKey = () => 'hair' + (soft ? 's' : '') + (settings.msaa ? 'm' : '');
   return adopt(mat, 'body');
 }

@@ -4,13 +4,13 @@ import numpy as np
 from hk import *
 import gnmh as gnm, lids, lashes
 
-CUT = 0.150          # template height at which the neck ends
+CUT = 0.168          # template height at which the neck ends
 SKIN, EYE, MOUTH, LASH = 0, 1, 2, 3
 
 
 def cutline(P):
     """Height above the cut, in template space. The cut dips a little at the front."""
-    return P[..., 1] - (CUT - 0.12 * (P[..., 2] - 0.02))
+    return P[..., 1] - (CUT - 0.08 * (P[..., 2] - 0.02))
 
 
 def eyeball(seg=28, rings=12):
@@ -48,6 +48,8 @@ def topo():
         lock = np.zeros(len(src), bool)
         for sg in (1, -1):
             for r in lids.margins(sg): lock |= np.isin(src, r)
+        # every level of detail ends on the same ring, where the yoke of each body begins
+        edge = loops(T)[0]; lock |= np.isin(src, edge)
         hi = simplify(V[src], TT, 13000, attr, [1.0] * 12, lock)
         lo = simplify(V[src], hi, 4200, attr, [1.0] * 12, lock)
         # ---- mouth
@@ -73,6 +75,6 @@ def topo():
         off = np.cumsum([0] + [len(p['src']) for p in parts])
         out['hi'] = np.concatenate([p['hi'] + o for p, o in zip(parts, off)]); out['lo'] = np.concatenate([p['lo'] + o for p, o in zip(parts, off)])
         out['nhi'] = sum(len(p['hi']) for p in parts[:-1]); out['nlo'] = len(out['lo'])
-        out['edge'] = loops(T)[0]
+        out['edge'] = edge
         return out
-    return cached('topo2', make)
+    return cached('topo3', make)

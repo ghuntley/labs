@@ -466,15 +466,15 @@ def mouth_tex(n=512):
     low = m.get(H.g('lower_teeth_and_gums').astype(float), T) > 0.5; tongue = m.get(H.g('tongue').astype(float), T) > 0.5
     enamel = lerp(np.array([0.70, 0.60, 0.48]), np.array([0.78, 0.72, 0.63]), ss(0.1, 0.6, cr)[:, None])
     enamel = lerp(enamel, np.array([0.70, 0.67, 0.62]), (ss(0.75, 1.0, cr) * 0.6)[:, None])
-    enamel = enamel * (tn * (1 - 0.14 * np.abs(ac) ** 2.5))[:, None]
+    enamel = enamel * (tn * (1 - 0.08 * np.abs(ac) ** 3))[:, None]
     col = lerp(np.array([0.46, 0.24, 0.22]), enamel, t[:, None])
     col[tongue] = [0.50, 0.26, 0.24]
     # the lips shade the teeth toward the corners, under the upper lip and over the lower row
-    depth = ss(0.085, 0.122, P[:, 2])
-    side = 1 - 0.35 * ss(0.010, 0.028, np.abs(P[:, 0]))
-    lip = np.where(low, 0.78 * (0.85 + 0.15 * ss(0.0, 0.7, cr)), 0.82 + 0.18 * ss(0.1, 0.8, cr))
-    lip = np.where(tongue, 0.8, lip)
-    col = col * ((0.86 + 0.14 * oc) * (0.3 + 0.7 * depth) * side * lip)[:, None]
+    depth = ss(0.09, 0.124, P[:, 2])
+    side = 1 - 0.5 * ss(0.008, 0.026, np.abs(P[:, 0]))
+    lip = np.where(low, 0.62 * (0.7 + 0.3 * ss(0.0, 0.8, cr)), 0.7 + 0.3 * ss(0.2, 0.9, cr))
+    lip = np.where(tongue, 0.7, lip)
+    col = col * ((0.9 + 0.1 * oc) * (0.2 + 0.8 * depth) * side * lip)[:, None]
     save_img(m.img(col), 'heads/mouth.webp', 90)
 
 

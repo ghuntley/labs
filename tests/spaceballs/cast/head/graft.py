@@ -3,7 +3,7 @@
 import numpy as np
 from scipy import ndimage
 from hk import *
-import gnmh as gnm, lids, topo
+import gnmh as gnm, lids, topo, yoke
 from figio import Fig
 
 SKINC = (6, 11, 12)
@@ -62,105 +62,121 @@ def dense_w(f, idx):
     return W / np.maximum(W.sum(1, keepdims=True), 1e-6)
 
 
-def graft(V, J, f, g):
-    """V, J: the face in GNM space. g: placement. Returns positions in body space and what the join needs."""
+def fan_of(g):
+    return yoke.Fan(g.get('zc', -.085), g['seam'] + .02, g.get('pivot', -.25))
+
+
+def dropped(f, g): return [f.xb[b] for b in g.get('drop', []) if b in f.xb]
+
+
+def graft(V, J, bodies, g):
+    """V, J: the face in GNM space. g: placement. Returns positions in body space and a yoke for every body."""
     H = gnm.head(); A = lids.adj(); T = lids.skin_tris(); t = topo.topo()
+    f = bodies[0]
     E = f.eye * [0, 1, 1]; s = g.get('scale', 1.0)
     mid = (J[2] + J[3]) / 2 * [0, 1, 1]
     off = np.array([0, g.get('dy', 0), g.get('dz', 0)])
     place = lambda X: (X - mid) * s + off
     W = place(V); W0 = W.copy()
-    B = f.P - E
-    sk = old_skin(f); BT = f.T[sk[f.T].all(1)]
-    BT = BT[(np.abs(B[BT][..., 0]) < .2).all(1) & (B[BT][..., 1] > -.35).all(1)]
-    BT = BT[np.linalg.norm(np.cross(B[BT[:, 1]] - B[BT[:, 0]], B[BT[:, 2]] - B[BT[:, 0]]), axis=1) > 1e-8]
-    seam, band = g['seam'], g.get('band', .035)
-    zc = g.get('zc', -.085)
-    BP, bi, bb = scatter(B, BT)
-    old = Profile(BP, zc, seam - .03, seam + band + .03)
-
+    zc = g.get('zc', -.085); seam = g['seam']; band = g.get('band', .04)
     skin = H.g('skin'); ext = H.g('skin_exterior')
-    # how far each vertex is above the cut, measured on the template so that every face shares the layout
     c = topo.cutline(H.V)
-    # 1. stretch the lower neck so that the cut lands on the seam
-    top = g.get('top', .05)                       # template height above the cut where stretching starts
-    edge = t['edge']
-    th_e = np.arctan2(W[edge, 0], W[edge, 2] - zc); o = np.argsort(th_e)
-    th = np.arctan2(W[:, 0], W[:, 2] - zc)
-    ye = np.interp(th, th_e[o], W[edge, 1][o], period=2 * np.pi)
-    ye = smooth(ye, A, 10)
-    target = seam + g.get('tilt', 0) * (W[:, 2] - zc)
-    k = ss(top, 0.0, c) * skin
-    W[:, 1] += (target - ye) * k
-    # 2. draw the neck onto the body's
-    h = W[:, 1] - target
+    ang = lambda P: np.arctan2(P[:, 0], P[:, 2] - zc)
+    th = ang(W)
+    # 1. stretch the lower neck so that its edge lands on the seam
+    edge = t['edge']; th_e = ang(W[edge]); o = np.argsort(th_e)
+    ye = smooth(np.interp(th, th_e[o], W[edge, 1][o], period=2 * np.pi), A, 10)
+    k = ss(g.get('top', .05), 0.0, c) * skin
+    W[:, 1] += (seam - ye) * k
+    W[edge, 1] = seam
+    h = W[:, 1] - seam
+    # 2. the neck takes a girth between its own and the body's, and stays inside every collar
+    fan = fan_of(g)
+    Rs, Ls = [], []
+    for b in bodies:
+        S = yoke.survey(b, E, fan, dropped(b, g)); R, L = yoke.surface(S, 2.5)
+        if (S['rs'] > 0).sum() > 200: Rs.append(R)
+        Ls.append(L)
+    R = Rs[0]; L = np.min(Ls, 0)
     GT = T[(c[T] > -.01).all(1) & ext[T].all(1)]
     GP, _, _ = scatter(W, GT)
-    new = Profile(GP, zc, seam - .03, seam + band + .03)
+    new = Profile(GP, zc, seam - .01, seam + band + .03)
     _, r = new.polar(W)
-    ratio = np.clip(old.at(W) / np.maximum(new.at(W), .01), .5, 1.6)
-    # the jaw keeps its shape
-    jaw = smooth(ss(.0, .02, topo.cutline(H.V) - g.get('hold', .07)) + H.g('chin_region'), A, 8)
-    wgt = ss(band, g.get('lap', .012), h) * skin * (1 - np.clip(jaw, 0, 1))
-    slim = g.get('slim', 1.0)
+    _, sf, _ = fan.coords(W)
+    want = yoke.look(R, fan, th, np.maximum(sf, 0))
+    own_r = new.at(W)
+    goal = lerp(own_r * g.get('slim', 1.0), want, g.get('fit', .5))
+    lim = yoke.look(np.minimum(yoke.gblur(np.minimum(L, .4), 1.), .4), fan, th, np.maximum(sf, 0))
+    goal = np.minimum(goal, lim - .002)
+    jaw = np.clip(smooth(ss(.0, .02, c - g.get('hold', .07)) + H.g('chin_region'), A, 8), 0, 1)
+    wgt = ss(band, 0., h) * skin * (1 - jaw)
+    ratio = smooth(np.clip(goal / np.maximum(own_r, .01), .6, 1.5), A, 8)
     fac = lerp(np.ones(len(W)), ratio, wgt)
-    fac = smooth(fac, A, 6); fac = lerp(fac, ratio, ss(g.get('lap', .012), .004, h) * skin)
-    if slim != 1.0: fac = fac * lerp(1, slim, ss(.09, .04, c) * (1 - wgt) * skin)
     d = W[:, [0, 2]] - [0, zc]
-    rr = r * fac
-    W[:, [0, 2]] = [0, zc] + d / np.maximum(r, 1e-6)[:, None] * rr[:, None]
+    W[:, [0, 2]] = [0, zc] + d * fac[:, None]
     W = np.where(skin[:, None], W, W0)
-    # relax the transition
-    W = smooth(W, A, 6, .5, mask=(wgt * (1 - wgt) * 4).clip(0, 1) * skin)
-    # lay the lowest band exactly on the body's surface, standing a hair proud of it and tucking under at the edge
-    S = Surface(B, BT); lap = g.get('lap', .016)
-    sel = np.where(skin & (h < band) & (c > -.02))[0]
-    ti, b2, dist = S.closest(W[sel], None, 32)
-    Q = S.point(ti, b2); QN = norm(S.interp(norm(f.N), ti, b2))
-    lift = lerp(-.002, g.get('proud', .001), ss(0.0, .005, h[sel]))
-    k = ss(lap * 2.2, lap, h[sel]) * ss(.03, .015, dist)
-    W[sel] = lerp(W[sel], Q + QN * lift[:, None], k[:, None])
-    W = smooth(W, A, 3, .5, mask=ss(lap * 3, lap * 1.8, h) * ss(lap * .8, lap * 1.4, h) * skin)
-
-    # 3. weights and normals from the body at the join
-    tree = cKDTree(BP); _, nn = tree.query(W, 8)
-    DW = dense_w(f, np.arange(len(f.P)))
-    tri = BT[bi[nn]]
-    bw = np.einsum('nkc,nkcb->nb', bb[bi[nn]], DW[tri]) / 8
-    bn = norm(np.einsum('nkc,nkcd->nd', bb[bi[nn]], f.N[tri]))
-    bao = np.einsum('nkc,nkc->n', bb[bi[nn]], f.mt[tri, 3] / 255.) / 8
-    # colour of the body's skin just below the join
-    low = np.where((BP[:, 1] < seam + .01) & (BP[:, 1] > seam - .04))[0]
-    if len(low) < 50: low = np.arange(len(BP))
-    _, nl = cKDTree(BP[low]).query(W, 24); li = low[nl]
-    buv = np.einsum('nkc,nkcd->nkd', bb[bi[li]], f.UV[BT[bi[li]]])
-    bcol = np.median(sample(f.tex, buv.reshape(-1, 2)).reshape(len(W), 24, 3), 1)
-    bcol = smooth(bcol, A, 10)
+    W = smooth(W, A, 8, .5, mask=ss(band * 1.2, band * .5, h) * skin * (1 - jaw))
+    W[edge, 1] = seam
+    # an even ring
+    for _ in range(3):
+        q = W[edge]; W[edge] = q * .5 + (np.roll(q, 1, 0) + np.roll(q, -1, 0)) * .25
+    # 3. weights: the head's own above, shared with the neck below
     headw = H.W[:, 1] + H.W[:, 2] + H.W[:, 3]
     own = np.zeros((len(W), 26)); own[:, 5] = headw; own[:, 4] = 1 - headw
     own[~skin] = 0; own[~skin, 5] = 1
-    jw = ss(band * 1.3, g.get('lap', .012), h) * skin
-    jw = np.maximum(jw, g.get('follow', 0) * (1 - headw) * skin)
-    Wt = lerp(own, bw, jw[:, None]); Wt = smooth(Wt, A, 4, .5, mask=skin * (h > .004))
-    return dict(W=W + E, J=place(J) + E, D=W - W0, place=place, unplace=lambda X: (X - off) / s + mid, s=s, E=E, join=jw, bn=bn, bao=bao, Wt=Wt, h=h, bcol=bcol, zc=zc, seam=seam, old=old)
+    B = f.P - E; sk = old_skin(f); BT = f.T[sk[f.T].all(1) & (np.abs(B[f.T][..., 1] - seam) < .05).all(1) & (np.abs(B[f.T][..., 0]) < .15).all(1)]
+    BP, bi, bb = scatter(B, BT, 20000); DW = dense_w(f, np.arange(len(f.P)))
+    near = np.where(skin & (h < band * 1.5))[0]
+    _, nn = cKDTree(BP).query(W[near], 16)
+    bw = own.copy(); bw[near] = np.einsum('nkc,nkcb->nb', bb[nn], DW[BT[bi[nn]]]) / 16
+    jw = ss(band * 1.3, 0., h) * skin
+    Wt = smooth(lerp(own, bw, jw[:, None]), A, 6, .5, mask=skin * (h < band * 1.5))
+    N = vnormals(W, T)
+    G = dict(W=W + E, J=place(J) + E, D=W - W0, place=place, unplace=lambda X: (X - off) / s + mid, s=s, E=E, join=jw, Wt=Wt, h=h, zc=zc, g=g, fan=fan, yokes={})
+    for b in bodies:
+        G['yokes'][b.name] = yoke.build(b, E, fan, W[edge], N[edge], Wt[edge], g, dropped(b, g), dense_w=dense_w)
+    return G
+
+
+CUT_RANGE = .25     # metres either side of the cut that the stored value spans
 
 
 def hide(f, g, G):
-    """What the new head replaces on an old body. Returns a signed height per vertex (above 0 is cut away in the
-    shader) and, for each index list, the triangles that can go altogether."""
-    B = f.P - G['E']; cl = f.mt[:, 1]; on = f.onhead()
-    bones = [f.xb[b] for b in g.get('drop', []) if b in f.xb]
+    """What the new head and yoke replace on an old body: a signed distance per vertex, in metres inside the cut."""
+    B = f.P - G['E']; cl = f.mt[:, 1]; on = f.onhead(); Y = G['yokes'][f.name]
+    bones = dropped(f, g)
     keepb = [f.xb[b] for b in g.get('keep', ['hat']) if b in f.xb]
-    near = (np.abs(B[:, 0]) < .3) & (B[:, 1] > -.4)
+    near = (np.abs(B[:, 0]) < .3) & (B[:, 1] > -.5)
     hw = f.weight([5] + bones)
-    target = G['seam'] + g.get('tilt', 0) * (B[:, 2] - G['zc'])
-    r = np.hypot(B[:, 0], B[:, 2] - G['zc'])
-    headish = (on | old_skin(f) | (hw > .5)) & near & (r < .2)
-    gone = (cl == 7) & near
+    th, s, r = G['fan'].coords(B)
+    inside = Y['end'](th) - g.get('lapcut', .02) - s
+    # under clothes none of the old skin is wanted
+    if g.get('all'): inside = np.where(r < g['all'], np.maximum(inside, .05), inside)
+    # skin well away from the yoke, such as a raised hand, is left alone
+    dist, _ = cKDTree(Y['P']).query(B)
+    upper = B[:, 1] > g['seam'] - .005
+    headish = near & (((on | old_skin(f) | (hw > .5)) & upper & (r < .2)) | (np.isin(cl, yoke.SKINC) & (r < .3)))
+    inside = np.where(upper, np.maximum(inside, B[:, 1] - g['seam']), np.where((dist > .06) & (not g.get('all')), np.minimum(inside, -.1), inside))
+    gone = (cl == 7) & near & (B[:, 1] > -.45)
     if bones: gone |= f.weight(bones) > .5
     for c in g.get('dropc', []): gone |= (cl == c) & (hw > .5)
     kept = f.weight(keepb) > .5 if keepb else np.zeros(len(B), bool)
-    cut = np.where(headish & ~kept, B[:, 1] - target - g.get('lapcut', .009), -1.0)
-    cut = np.where(gone & ~kept, 1.0, cut)
-    pick = lambda T: np.zeros(0, bool) if T is None or not len(T) else (cut[T] > 0).all(1) | (gone[T] & ~kept[T]).any(1)
-    return cut, pick(f.T), pick(f.A), pick(f.L)
+    cut = np.where(headish & ~kept, inside, -1.0)
+    return np.where(gone & ~kept, 1.0, cut)
+
+
+def mend(f, g, G, cut):
+    """Where the yoke ends on bare skin, the body's skin beyond takes up its normals and occlusion, and what lies
+    beneath the yoke sinks out of sight."""
+    Y = G['yokes'][f.name]; B = f.P - G['E']
+    idx = np.where(old_skin(f) & (cut > -.2) & (cut < 1))[0]
+    if not len(idx): return idx, np.zeros((0, 3)), np.zeros(0), np.zeros((0, 3))
+    last = np.where(Y['u'] > .8)[0]; last = last[Y['u'][last] < 1]
+    d, j = cKDTree(Y['P'][last]).query(B[idx], 6)
+    n0 = norm(f.N[idx]); n1 = norm(Y['N'][last][j].mean(1))
+    k = ss(.08, .01, d[:, 0]) * ss(-.2, .4, (n0 * n1).sum(1))
+    N = norm(lerp(n0, n1, k[:, None])); ao = lerp(f.mt[idx, 3] / 255., Y['ao'][last][j].mean(1), k)
+    th, s, r = G['fan'].coords(B[idx]); _, D = G['fan'].ray(th, s)
+    sink = ss(-.022, -.004, cut[idx]) * .008
+    m = (k > .02) | (sink > 0)
+    return idx[m], N[m], ao[m], (-D * sink[:, None])[m]

@@ -206,11 +206,16 @@ def paint(A, ref, n, o, seed=1):
     M['stubble'] = st
     # scalp under the hair
     hl = fields.hairline(P, o.get('recede', 0), o.get('low', 0), o.get('soft', 0))
-    nz = fields.grain(n, seed + 3, 6 * s) * .0012
+    nz = fields.grain(n, seed + 3, 10 * s) * .0015
     strands = fields.strand_noise(n, seed + 1, int(6 * s), .6)
-    sc = ss(-.008, .014, hl + nz + (strands - .3) * .004) * (1 - np.clip(f['ears'] * 2, 0, 1)) * (1 - f['inside']) * o.get('scalp', 1)
-    A = lerp(A, lerp(A * .55, hair * (.7 + .6 * strands[..., None]), .8), sc[..., None])
-    M['scalp'] = sc
+    bare = (1 - np.clip(f['ears'] * 2, 0, 1)) * (1 - f['inside']) * o.get('scalp', 1)
+    sc = ss(-.004, .016, hl + nz) * bare
+    # single hairs thicken toward the line, combed back from the face
+    fine = hairline_hairs(hl + nz, n, seed) * bare
+    A = lerp(A, A * .72, (ss(-.016, .004, hl + nz) * bare * .6)[..., None])
+    A = lerp(A, hair * 1.1, (fine * .75)[..., None])
+    A = lerp(A, lerp(A * .55, hair * (.7 + .6 * strands[..., None]), .85), sc[..., None])
+    M['scalp'] = np.maximum(sc, fine * .5)
     # inside: wet lip, then the dark of the mouth; the sockets behind the lids
     inside = f['inside']
     depth = ss(.125, .085, P[..., 2] + np.abs(P[..., 0]) * .6)
@@ -218,6 +223,24 @@ def paint(A, ref, n, o, seed=1):
     sock = ref * [.6, .35, .32]
     A = lerp(A, lerp(flesh, sock, f['socket'][..., None]), inside[..., None])
     return A, M
+
+
+def hairline_hairs(hl, n, seed):
+    """Short hairs drawn in the texture across the hairline, sparse outside it and dense within."""
+    rng = np.random.default_rng(seed + 11); s = n / 1024
+    m = fields.hmap(1024).cov; m = cv2.resize(m.astype(np.uint8), (n, n), interpolation=cv2.INTER_NEAREST) > 0
+    gy, gx = np.gradient(blur(hl, 4 * s))
+    ys, xs = np.where(m & (hl > -.012) & (hl < .02))
+    p = ss(-.012, .012, hl[ys, xs]) ** 1.5 + .01
+    k = rng.choice(len(ys), int(9000 * s), p=p / p.sum())
+    img = np.zeros((n, n), np.float32)
+    for i in k:
+        y, x = ys[i], xs[i]; d = np.array([gx[y, x], gy[y, x]]); d /= np.linalg.norm(d) + 1e-12
+        a = np.arctan2(d[1], d[0]) + rng.normal(0, .35); L = rng.uniform(5, 12) * s
+        b = a + rng.normal(0, .3)
+        pts = np.array([[x, y], [x + np.cos(a) * L / 2, y + np.sin(a) * L / 2], [x + np.cos(a) * L / 2 + np.cos(b) * L / 2, y + np.sin(a) * L / 2 + np.sin(b) * L / 2]])
+        cv2.polylines(img, [(pts * 8).astype(np.int32)], False, float(rng.uniform(.3, .9)), 1, cv2.LINE_AA, 3)
+    return np.clip(blur(img, .5 * s) * 1.3, 0, 1)
 
 
 def front(canvas, n, box):

@@ -15,10 +15,10 @@ const ROUND = { oh: .8, oo: 1, ch: .5, rr: .5 }, WIDE = { ee: 1, eh: .5, ss: .5 
 export const RICH = {
   calm: { smileL: .08 }, dry: { browR: .25, press: .15 }, wry: { browL: .5, smileL: .3, smirk: .8 }, jokey: { cheek: .3, laugh: .15 },
   warm: { cheek: .25, worry: .1 }, tender: { worry: .3, sad: .15 }, joy: { laugh: .35, cheek: .4, grin: .2 }, excite: { laugh: .3, grin: .2, browL: .2 },
-  triumph: { smileL: .3, glower: .2, grin: .3 }, smug: { browL: .6, smileL: .4, smirk: .7, cheek: .2 }, sly: { sneerL: .35, glower: .3, frown: .2 },
-  pompous: { browR: .4, press: .2, blink: .22 }, menace: { glower: .5, sneerL: .4, sneer: 0 }, command: { glower: .4, flare: .4 }, resolve: { press: .5, mm: 0, glower: .3 },
-  annoy: { sneerL: .4, sneer: 0, aside: .3, glower: .3 }, anger: { frown: .8, shout: .35, glower: .3, flare: .6, grin: .1, wide: .4 }, outrage: { shout: .45, gasp: .3, flare: 1, jaw: 0 },
-  disgust: { sneerL: .5, wince: .2 }, whine: { worry: .6, sad: .7 }, panic: { fear: .8, wide: .6, sad: .2, grin: .1, jaw: .1 }, fear: { fear: 1, wide: .5, sad: .2, ee: 0 },
+  triumph: { smileL: .3, glower: .2, grin: .3 }, smug: { browL: .8, smileL: .4, smirk: 1, cheek: .2, blink: .25 }, sly: { sneerL: .35, glower: .3, frown: .2 },
+  pompous: { brow: .9, browR: .6, press: .3, blink: .3, smirk: .7, sneerL: .25 }, menace: { glower: .5, sneerL: .4, sneer: 0 }, command: { glower: .4, flare: .4 }, resolve: { press: .5, mm: 0, glower: .3 },
+  annoy: { frown: .9, sneerL: .5, sneer: 0, aside: .3, glower: .4 }, anger: { frown: 1.1, shout: .4, glower: .4, flare: .5, grin: 0, wide: .3, sneer: .2 }, outrage: { frown: 1, shout: .6, wide: .8, gasp: .15, flare: .8, jaw: .1, sneer: .2 },
+  disgust: { sneer: 1.1, sneerL: .4, wince: .15, glower: .3 }, whine: { worry: .6, sad: .7 }, panic: { fear: .9, wide: .7, sad: .2, grin: .3, jaw: .25 }, fear: { fear: 1, wide: .5, sad: .2, ee: 0 },
   nervous: { fear: .35, worry: .4, sad: .25, grin: .2 }, plead: { worry: .6, sad: .7 }, surprise: { gasp: .8, wide: .6, jaw: 0, oo: 0, brow: .4 },
   confuse: { browL: .8, glower: .3, aside: -.4, smirk: .2, frown: .15 }, awe: { gasp: .4, jaw: .1 }, curious: { browR: .6, brow: .3 }, think: { aside: .5, browR: .5, press: .3, pout: 0 },
   relief: { worry: .3, sad: .1, cheek: .2 }, sad: { worry: .5, sad: .8 }, weary: { worry: .3 }, sleepy: { worry: .1 }, pain: { wince: 1, frown: .3, sad: .2, sneer: 0, squint: .2, grin: 0 },
@@ -27,11 +27,14 @@ export const RICH = {
 const FLUSH = { anger: .8, outrage: 1, annoy: .4, pain: .5, flirt: .3, whine: .4, manic: .4, panic: .3 };
 const PUPIL = { fear: 1, panic: 1, surprise: .8, awe: .8, flirt: .7, tender: .5, anger: -.5, menace: -.6, sly: -.4 };
 // Shapes that work the same part of the face share a budget.
-const SHARE = [[['smile', 'smirk', 'grin', 'laugh', 'smileL', 'smileR'], 1.2], [['frown', 'sneer', 'sneerL', 'glower', 'shout', 'wince'], 1.15], [['frown', 'glower', 'squint', 'sneer'], 1.0], [['wide', 'brow', 'browL', 'browR', 'gasp', 'fear', 'worry'], 1.5],
+const SHARE = [[['smile', 'smirk', 'grin', 'laugh', 'smileL', 'smileR'], 1.5], [['frown', 'sneer', 'sneerL', 'glower', 'shout', 'wince'], 1.9], [['frown', 'glower', 'squint', 'sneer'], 1.5], [['wide', 'brow', 'browL', 'browR', 'gasp', 'fear', 'worry'], 1.9],
   [['sad', 'worry', 'fear'], 1.3], [['squint', 'cheek', 'wince'], 1.2], [['jaw', 'gasp', 'shout', 'laugh'], 1.0]];
 // How much each held shape gives way to speech, and to closed lips.
-const YIELD = { jaw: .75, pout: .8, grin: .5, laugh: .5, shout: .55, gasp: .7, press: 1, mm: 1, smile: .3, smirk: .35, smileL: .3, smileR: .3, wince: .4, fear: .3, sneer: .4, sneerL: .4, aside: .6, aa: 1, oo: 1, ee: 1 };
+const YIELD = { jaw: .8, pout: .8, grin: .7, laugh: .6, shout: .65, gasp: .75, press: 1, mm: 1, smile: .3, smirk: .35, smileL: .3, smileR: .3, wince: .5, fear: .4, sneer: .55, sneerL: .6, flare: .4, aside: .6, aa: 1, oo: 1, ee: 1 };
 const OPENS = ['jaw', 'grin', 'laugh', 'shout', 'gasp', 'aa', 'oo', 'ee', 'sneer', 'sneerL', 'wince', 'fear'];
+// How far each shape drops the jaw, in units of the `jaw` shape.
+const JAW = { jaw: 1, laugh: .5, shout: .8, gasp: .6, grin: .1, fear: .15, aa: .52, eh: .34, ee: .15, oh: .43, oo: .12, th: .2, dd: .2, kk: .28, ch: .12, rr: .18 };
+const VISET = new Set(VIS);
 // Brows move first, mouths after.
 const QUICK = new Set(['wide', 'brow', 'browL', 'browR', 'worry', 'glower', 'gasp', 'fear', 'flare']);
 
@@ -134,7 +137,7 @@ export class Performer extends Face {
     }
     tgt.oo = Math.max(tgt.oo, this.carry.round * .5 * Math.min(1, w.dd + w.kk + w.th + w.ss + w.rr));
     tgt.ee = Math.max(tgt.ee, this.carry.wide * .3 * (w.dd + w.kk + w.th > .2 ? 1 : 0));
-    const norm = sum > 1.25 ? 1.25 / sum : 1;
+    const norm = sum > 1.1 ? 1.1 / sum : 1;
     for (const v of VIS) {
       let x = v === 'mm' ? shut : v === 'ff' ? bite : tgt[v] * norm * (1 - shut) * (1 - bite * .8);
       const fast = v === 'mm' || v === 'ff' || shut > .5;
@@ -187,13 +190,13 @@ export class Performer extends Face {
     const beat = L ? (D ? D.beat : this.beat) : this.beat, kind = D ? D.kind : .5;
     if (beat > .01) {
       const g = beat * A.beatBrowK;
-      if (cross > .4) { add('glower', g * .4); add('flare', g * .5); add('wide', g * .4); }
+      if (cross > .4) { add('glower', g * .4); add('flare', g * .3); add('wide', g * .3); }
       else if (kind < .3) add(this.side > 0 ? 'browL' : 'browR', g * 1.3);
       else if (kind < .45) add('squint', g * .6);
       else { add('brow', g); add('wide', g * .35); }
       if ((W.smile || 0) > .3) add('cheek', g * .6);
     }
-    if (L) { add('brow', Math.max(0, L.pitch) * .15 * (1 - cross)); add('cheek', this.open * .12); add('flare', this.open * .3 * cross); }
+    if (L) { add('brow', Math.max(0, L.pitch) * .15 * (1 - cross)); add('cheek', this.open * .12); add('flare', this.open * .15 * cross); }
 
     // ---- listening
     if (s.hear && !s.talk) {
@@ -258,6 +261,11 @@ export class Performer extends Face {
     const cl = Math.max(this.shut || 0, V.ff * .7), rnd_ = Math.max(V.oo, V.oh);
     if (cl > .01) for (const n of OPENS) out[this.at[n]] *= 1 - cl * .9;
     if (rnd_ > .01) for (const n of ['smile', 'smirk', 'grin', 'laugh', 'smileL', 'smileR']) out[this.at[n]] *= 1 - rnd_ * .5;
+    // held feelings and speech share one jaw
+    let held = 0; for (const n in JAW) held += out[this.at[n]] * JAW[n];
+    let said = (V.jaw || 0); for (const v of VIS) said += V[v] * (JAW[v] || 0);
+    const room = held + said > A.jawMax ? Math.max(.3, (A.jawMax - said) / Math.max(held, 1e-3)) : 1;
+    if (room < 1) for (const n in JAW) if (!VISET.has(n)) out[this.at[n]] *= room;
     for (const v of VIS) { const i = this.at[v]; out[i] = Math.min(1.3, out[i] + V[v]); }
     out[this.at.jaw] = Math.min(1.2, out[this.at.jaw] + (V.jaw || 0) + (chew ? .12 + .1 * Math.sin(this.t * 9) : 0));
     if (chew) out[this.at.aside] += Math.sin(this.t * 4.5) * .4;

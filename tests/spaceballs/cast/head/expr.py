@@ -8,19 +8,19 @@ import gnmh as gnm, lids
 # name: (OpenXR weights, {sampled expression: weight}). '_L' on a sampled name keeps the character's left half.
 SHAPES = {
     # ---- speech, at full voice
-    'aa': ({'jaw_drop': .36, 'upper_lip_raiser': .3, 'lower_lip_depressor': .2, 'lip_stretcher': .25, 'dimpler': .2}, {}),
-    'eh': ({'jaw_drop': .24, 'upper_lip_raiser': .3, 'lower_lip_depressor': .25, 'lip_stretcher': .45, 'lip_corner_puller': .12}, {}),
-    'ee': ({'jaw_drop': .12, 'upper_lip_raiser': .35, 'lower_lip_depressor': .3, 'lip_stretcher': .5, 'lip_corner_puller': .25}, {}),
-    'oh': ({'jaw_drop': .3, 'lip_funneler': .5, 'lip_pucker': .2, 'upper_lip_raiser': .2, 'lower_lip_depressor': .15}, {'funnel': .2}),
-    'oo': ({'jaw_drop': .1, 'lip_pucker': .6, 'lip_funneler': .4}, {'pucker': .2}),
+    'aa': ({'jaw_drop': .34, 'upper_lip_raiser': .15, 'lower_lip_depressor': .08, 'lip_stretcher': .15, 'dimpler': .15}, {}),
+    'eh': ({'jaw_drop': .22, 'upper_lip_raiser': .18, 'lower_lip_depressor': .1, 'lip_stretcher': .3, 'lip_corner_puller': .1}, {}),
+    'ee': ({'jaw_drop': .1, 'upper_lip_raiser': .22, 'lower_lip_depressor': .12, 'lip_stretcher': .35, 'lip_corner_puller': .2}, {}),
+    'oh': ({'jaw_drop': .28, 'lip_funneler': .6, 'lip_pucker': .25, 'upper_lip_raiser': .1, 'lower_lip_depressor': .08}, {'funnel': .25}),
+    'oo': ({'jaw_drop': .08, 'lip_pucker': .7, 'lip_funneler': .45}, {'pucker': .25}),
     'mm': ({'lip_pressor': .9, 'lip_suck': .3, 'chin_raiser_b': .25, 'lip_tightener': .3}, {}),
-    'ff': ({'jaw_drop': .05, 'lip_suck_lb': 1., 'lip_suck_rb': 1., 'upper_lip_raiser': .45, 'chin_raiser_b': .35}, {}),
-    'th': ({'jaw_drop': .16, 'tongue_out': .45, 'tongue_up': .3, 'upper_lip_raiser': .35, 'lower_lip_depressor': .25, 'lip_stretcher': .15}, {}),
-    'dd': ({'jaw_drop': .17, 'tongue_up': .9, 'upper_lip_raiser': .3, 'lower_lip_depressor': .25, 'lip_stretcher': .25}, {}),
-    'kk': ({'jaw_drop': .2, 'tongue_down': .4, 'upper_lip_raiser': .25, 'lower_lip_depressor': .2, 'lip_stretcher': .3}, {}),
-    'ch': ({'jaw_drop': .1, 'lip_funneler': .55, 'upper_lip_raiser': .4, 'lower_lip_depressor': .35, 'lip_pucker': .1}, {}),
-    'ss': ({'jaw_drop': .04, 'upper_lip_raiser': .4, 'lower_lip_depressor': .4, 'lip_stretcher': .35}, {}),
-    'rr': ({'jaw_drop': .14, 'lip_funneler': .4, 'lip_pucker': .25, 'upper_lip_raiser': .25, 'tongue_up': .5}, {}),
+    'ff': ({'jaw_drop': .04, 'lip_suck_lb': 1., 'lip_suck_rb': 1., 'upper_lip_raiser': .35, 'chin_raiser_b': .35}, {}),
+    'th': ({'jaw_drop': .14, 'tongue_out': .4, 'tongue_up': .3, 'upper_lip_raiser': .2, 'lower_lip_depressor': .1, 'lip_stretcher': .1}, {}),
+    'dd': ({'jaw_drop': .14, 'tongue_up': .9, 'upper_lip_raiser': .15, 'lower_lip_depressor': .1, 'lip_stretcher': .15}, {}),
+    'kk': ({'jaw_drop': .18, 'tongue_down': .4, 'upper_lip_raiser': .12, 'lower_lip_depressor': .08, 'lip_stretcher': .2}, {}),
+    'ch': ({'jaw_drop': .08, 'lip_funneler': .6, 'upper_lip_raiser': .28, 'lower_lip_depressor': .2, 'lip_pucker': .1}, {}),
+    'ss': ({'jaw_drop': .04, 'upper_lip_raiser': .25, 'lower_lip_depressor': .2, 'lip_stretcher': .25}, {}),
+    'rr': ({'jaw_drop': .12, 'lip_funneler': .45, 'lip_pucker': .3, 'upper_lip_raiser': .15, 'tongue_up': .5}, {}),
     # ---- eyes
     'blink': ({}, {}),
     'gaze': ({'eyes_look_left': 1.}, {}),      # toward the character's left; negative looks right
@@ -34,15 +34,15 @@ SHAPES = {
     'sneer': ({'nose_wrinkler': .9, 'upper_lip_raiser_l': .6, 'upper_lip_raiser_r': .4, 'brow_lowerer': .5, 'cheek_raiser': .4, 'lid_tightener': .3}, {'disgust': .35}),
     'brow': ({'inner_brow_raiser': .9, 'outer_brow_raiser': 1.2, 'upper_lid_raiser': .2}, {}),
     'squint': ({'lid_tightener': .8, 'cheek_raiser': .4, 'eyes_closed': .12}, {}),
-    'grin': ({'upper_lip_raiser': .35, 'lower_lip_depressor': .3, 'lip_stretcher': .5, 'lip_corner_puller': .4, 'jaw_drop': .06}, {'smile_wide': .4}),
+    'grin': ({'upper_lip_raiser': .25, 'lower_lip_depressor': .15, 'lip_stretcher': .35, 'lip_corner_puller': .5, 'jaw_drop': .06}, {'smile_wide': .4}),
     'pout': ({'lip_pucker': .7, 'lip_funneler': .2, 'chin_raiser_b': .3}, {'pucker': .3}),
     'jaw': ({'jaw_drop': .65, 'lower_lip_depressor': .15, 'lip_stretcher': .3}, {}),
     'puff': ({'cheek_puff': 1.5, 'lip_pressor': .4}, {'blow': .9}),
     # ---- more for the principals
     'laugh': ({'jaw_drop': .3, 'lip_corner_puller': .6, 'cheek_raiser': .7, 'lid_tightener': .4, 'upper_lip_raiser': .2}, {'happy': .5}),
-    'shout': ({'jaw_drop': .5, 'brow_lowerer': 1., 'upper_lip_raiser': .5, 'lower_lip_depressor': .4, 'nose_wrinkler': .5, 'upper_lid_raiser': .5, 'lip_stretcher': .3}, {'snarl': .3}),
+    'shout': ({'jaw_drop': .5, 'brow_lowerer': 1., 'upper_lip_raiser': .35, 'lower_lip_depressor': .25, 'nose_wrinkler': .5, 'upper_lid_raiser': .5, 'lip_stretcher': .3}, {'snarl': .3}),
     'gasp': ({'jaw_drop': .35, 'lip_funneler': .35, 'inner_brow_raiser': .7, 'outer_brow_raiser': .7, 'upper_lid_raiser': .8}, {'surprise': .3}),
-    'wince': ({'brow_lowerer': .7, 'inner_brow_raiser': .6, 'lid_tightener': .8, 'eyes_closed': .35, 'cheek_raiser': .6, 'nose_wrinkler': .5, 'lip_stretcher': .5, 'upper_lip_raiser': .4, 'lower_lip_depressor': .35}, {}),
+    'wince': ({'brow_lowerer': .7, 'inner_brow_raiser': .6, 'lid_tightener': .8, 'eyes_closed': .35, 'cheek_raiser': .6, 'nose_wrinkler': .5, 'lip_stretcher': .5, 'upper_lip_raiser': .3, 'lower_lip_depressor': .25}, {}),
     'fear': ({'inner_brow_raiser': 1., 'outer_brow_raiser': .4, 'brow_lowerer': .4, 'upper_lid_raiser': .7, 'lip_stretcher': .6, 'lip_corner_depressor': .3, 'jaw_drop': .1}, {}),
     'browL': ({'outer_brow_raiser_l': 1.3, 'inner_brow_raiser_l': .6, 'upper_lid_raiser_l': .2}, {}),
     'browR': ({'outer_brow_raiser_r': 1.3, 'inner_brow_raiser_r': .6, 'upper_lid_raiser_r': .2}, {}),
@@ -100,11 +100,5 @@ def shapes():
             if n in VISEMES: d *= ss(0.30, 0.275, H.V[:, 1])[:, None]
             out[n] = d.astype(np.float32)
         return out
-    return cached('shapes3', make)
-
-
-def for_face(V, J):
-    S = {k: v.astype(float) for k, v in shapes().items()}
-    S['blink'] = lids.close(V, J, gnm.xr().xr({'eyes_closed': 1.0}))
-    S['blink'][gnm.head().g('eyes')] = 0
-    return S
+    import hashlib, json
+    return cached('shapes_' + hashlib.md5(json.dumps(SHAPES).encode()).hexdigest()[:8], make)

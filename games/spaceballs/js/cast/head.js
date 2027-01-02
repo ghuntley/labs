@@ -3,8 +3,9 @@ import * as THREE from '../gfx/three.js';
 import { SEAMS } from '../gfx/seams.js';
 import { settings } from '../gfx/materials.js';
 import { pack, tex, image, forget, cfg } from '../app/assets.js';
-import { HEADS, JEWEL, decodeKit, decodeHead, blendShapes, keepTris } from './headkit.js';
-import { headMaterial, lashMaterial, hairMaterial } from './headmat.js';
+import { HEADS, JEWEL, YOKE, decodeKit, decodeHead, decodeGrooms, blendShapes, keepTris } from './headkit.js';
+import { headMaterial, lashMaterial, hairMaterial, hairDepth } from './headmat.js';
+import { spread } from './hair.js';
 import { K as T } from './tune.js';
 
 const dir = 'cast/heads/';
@@ -39,7 +40,7 @@ export function loadHead(name) {
       const [K, pk, alb, nrm] = await Promise.all([loadKit(), pack(`${dir}${name}.bin`), sized(`${dir}${name}.webp`, max, true), sized(`${dir}${name}_n.webp`, Math.min(max, 1024), false)]);
       forget(`${dir}${name}.bin`);
       const H = { ...decodeHead(pk), name, K, alb, nrm, users: 0 };
-      if (H.hair) H.hairT = await tex(dir + 'hair.webp', data);
+      if (H.m.hair) { const f = `${dir}${name}_hair.bin`; const [g, t] = await Promise.all([pack(f), tex(dir + 'hair.webp', data)]); H.hair = decodeGrooms(g); H.hairT = t; forget(f); }
       prepare(H);
       return H;
     })();
@@ -55,31 +56,44 @@ export function dropHeads(keep) {
 const attr = (a, n, norm = false) => new THREE.BufferAttribute(a, n, norm);
 
 function prepare(H) {
-  const K = H.K, J = H.jewel, n = K.n, m = n + (J ? J.pos.length / 3 : 0);
-  const grow = (a, w, fill) => { if (!J) return a; const o = new a.constructor(m * w); o.set(a); fill(o.subarray(n * w)); return o; };
-  H.P0 = grow(H.pos, 3, o => o.set(J.pos)); H.N0 = grow(H.nor, 3, o => o.set(J.nor));
-  const kind = new Float32Array(m * 3);
-  for (let i = 0; i < m; i++) { kind[i * 3] = i < n ? K.kind[i] & 7 : JEWEL; kind[i * 3 + 1] = i < n ? H.a[i * 2] / 255 : 1; kind[i * 3 + 2] = i < n ? H.a[i * 2 + 1] / 255 : 0; }
-  H.shared = {
-    uv: attr(grow(K.uv, 2, () => {}), 2), aK: attr(kind, 3),
-    aAux: attr(grow(K.aux, 4, o => { for (let i = 0; i < o.length / 4; i++) o.set([J.c[i * 3], J.c[i * 3 + 1], J.c[i * 3 + 2], 0], i * 4); }), 4),
-    skinIndex: attr(grow(H.j, 4, o => { for (let i = 0; i < o.length; i += 4) o[i] = 5; }), 4),
-    skinWeight: attr(grow(H.w, 4, o => { for (let i = 0; i < o.length; i += 4) o[i] = 255; }), 4, true),
-  };
-  const withJ = a => { if (!J) return a; const o = new Uint16Array(a.length + J.i.length); o.set(a); for (let i = 0; i < J.i.length; i++) o[a.length + i] = J.i[i] + n; return o; };
-  H.hi = attr(withJ(K.hi.subarray(0, K.nhi)), 1); H.lo = attr(withJ(K.lo), 1); H.lashI = attr(K.hi.subarray(K.nhi), 1);
+  const K = H.K;
   H.list = K.names.map(s => H.shapes[s] || K.shapes[s]);
   H.wr = K.names.map(s => K.wr[s] || null);
   H.face = { at: K.at, names: K.names, K: K.names.length, rich: true };
-  H.hairG = {};
+  H.hairG = {}; H.hairL = {};
+  const q = !settings.detail ? { share: T.hairLow, strands: 0, round: false } : settings.pom >= 3 ? { share: 1, strands: 1 } : { share: T.hairMid, strands: 0.5, round: false };
   for (const [k, v] of Object.entries(H.hair || {})) {
-    const c = v.pos.length / 3, g = new THREE.BufferGeometry(), j = new Uint8Array(c * 4), w = new Uint8Array(c * 4);
-    for (let i = 0; i < c; i++) { j[i * 4] = 5; j[i * 4 + 1] = 4; j[i * 4 + 2] = 3; const a = v.w[i * 2], b = v.w[i * 2 + 1]; w[i * 4] = a; w[i * 4 + 1] = b; w[i * 4 + 2] = Math.max(0, 255 - a - b); }
-    g.setAttribute('position', attr(v.pos, 3)); g.setAttribute('normal', attr(v.nor, 3, true)); g.setAttribute('aTan', attr(v.tan, 3, true));
-    g.setAttribute('uv', attr(v.uv, 2)); g.setAttribute('aD', attr(v.d, 4, true)); g.setAttribute('skinIndex', attr(j, 4)); g.setAttribute('skinWeight', attr(w, 4, true));
-    g.setIndex(attr(v.idx, 1)); H.hairG[k] = g;
-    const l = new THREE.BufferGeometry(); for (const a in g.attributes) l.setAttribute(a, g.attributes[a]); l.setIndex(g.index); l.setDrawRange(0, v.lo); (H.hairL ||= {})[k] = l;
+    const m = spread(v, K.tiles, q), c = m.n, g = new THREE.BufferGeometry(), j = new Uint8Array(c * 4), w = new Uint8Array(c * 4);
+    for (let i = 0; i < c; i++) {
+      // hair below the jaw follows the neck and shoulders in part
+      const t = Math.min(1, Math.max(0, (-0.06 - (m.pos[i * 3 + 1] - H.m.o[1])) / 0.14)), hang = t * t * (3 - 2 * t) * v.hang;
+      const a = Math.round(255 * (1 - hang)), b = Math.round(255 * hang * 0.5);
+      j[i * 4] = 5; j[i * 4 + 1] = 4; j[i * 4 + 2] = 3; w[i * 4] = a; w[i * 4 + 1] = b; w[i * 4 + 2] = Math.max(0, 255 - a - b);
+    }
+    g.setAttribute('position', attr(m.pos, 3)); g.setAttribute('normal', attr(m.nor, 3)); g.setAttribute('aTan', attr(m.tan, 3)); g.setAttribute('aW', attr(m.s, 1));
+    g.setAttribute('uv', attr(m.uv, 2)); g.setAttribute('aD', attr(m.d, 4)); g.setAttribute('skinIndex', attr(j, 4)); g.setAttribute('skinWeight', attr(w, 4, true));
+    g.setIndex(attr(m.idx, 1)); H.hairG[k] = g; v.lo = m.lo;
+    const l = new THREE.BufferGeometry(); for (const a in g.attributes) l.setAttribute(a, g.attributes[a]); l.setIndex(g.index); l.setDrawRange(0, v.lo); H.hairL[k] = l;
   }
+}
+
+// The head with its earrings and the skin that carries its neck down into one body's clothes.
+function assemble(H, Y) {
+  const K = H.K, J = H.jewel, n = K.n, nj = J ? J.pos.length / 3 : 0, ny = Y ? Y.pos.length / 3 : 0, m = n + nj + ny;
+  const P = new Float32Array(m * 3), N = new Float32Array(m * 3), uv = new Float32Array(m * 2), kind = new Float32Array(m * 3), aux = new Float32Array(m * 4), j = new Uint8Array(m * 4), w = new Uint8Array(m * 4);
+  P.set(H.pos); N.set(H.nor); uv.set(K.uv); aux.set(K.aux); j.set(H.j); w.set(H.w);
+  for (let i = 0; i < n; i++) { kind[i * 3] = K.kind[i] & 7; kind[i * 3 + 1] = H.a[i * 2] / 255; kind[i * 3 + 2] = H.a[i * 2 + 1] / 255; }
+  if (J) {
+    P.set(J.pos, n * 3); N.set(J.nor, n * 3);
+    for (let i = n; i < n + nj; i++) { const q = (i - n) * 3; kind[i * 3] = JEWEL; kind[i * 3 + 1] = 1; aux.set([J.c[q], J.c[q + 1], J.c[q + 2], 0], i * 4); j[i * 4] = 5; w[i * 4] = 255; }
+  }
+  if (Y) {
+    const o = n + nj; P.set(Y.pos, o * 3); N.set(Y.nor, o * 3); j.set(Y.j, o * 4); w.set(Y.w, o * 4);
+    for (let i = 0; i < ny; i++) { kind[(o + i) * 3] = YOKE; kind[(o + i) * 3 + 1] = Y.a[i * 2] / 255; kind[(o + i) * 3 + 2] = Y.a[i * 2 + 1] / 255; }
+  }
+  const more = a => { const o = new Uint16Array(a.length + (J ? J.i.length : 0) + (Y ? Y.i.length : 0)); o.set(a); let k = a.length; if (J) for (const i of J.i) o[k++] = i + n; if (Y) for (const i of Y.i) o[k++] = i + n + nj; return attr(o, 1); };
+  return { P0: P, N0: N, hi: more(K.hi.subarray(0, K.nhi)), lo: more(K.lo), lashI: attr(K.hi.subarray(K.nhi), 1),
+    shared: { uv: attr(uv, 2), aK: attr(kind, 3), aAux: attr(aux, 4), skinIndex: attr(j, 4), skinWeight: attr(w, 4, true) } };
 }
 
 // The body without its old head. Shares the body's vertices.
@@ -88,16 +102,21 @@ export function behead(def, H) {
   if (!fit || fit.n !== def.g.attributes.position.count) return null;
   if (def.cut) return def.cut;
   const cut = attr(fit.cut, 1, true);
+  // the skin about the join gets even normals and occlusion, and sinks beneath the new neck
+  const nor = def.g.attributes.normal.array.slice(), mt = def.g.attributes.mt.array.slice(), pos = def.g.attributes.position.array.slice();
+  for (let k = 0; k < fit.mi.length; k++) { const i = fit.mi[k]; for (let c = 0; c < 3; c++) { nor[i * 3 + c] = fit.mn[k * 3 + c]; pos[i * 3 + c] += fit.md[k * 3 + c]; } mt[i * 4 + 3] = fit.ma[k]; }
+  const own = { cut, position: attr(pos, 3), normal: attr(nor, 3, true), mt: attr(mt, 4) };
   const make = g => {
     if (!g) return null;
     const o = new THREE.BufferGeometry(); for (const k in g.attributes) o.setAttribute(k, g.attributes[k]);
-    o.setAttribute('cut', cut);
+    for (const k in own) o.setAttribute(k, own[k]);
     const I = g.index.array, op = g.groups[0].count, a = keepTris(I.subarray(0, op), fit.cut), b = keepTris(I.subarray(op), fit.cut);
     const all = new Uint16Array(a.length + b.length); all.set(a); all.set(b, a.length);
     o.setIndex(attr(all, 1)); o.addGroup(0, a.length, 0); if (b.length) o.addGroup(a.length, b.length, 1);
     return o;
   };
-  return (def.cut = { g: make(def.g), lo: make(def.lo) });
+  const L = H.m.look || {};
+  return (def.cut = { g: make(def.g), lo: make(def.lo), A: assemble(H, fit.yoke), u: { uSkinT: { value: V3(fit.tint) }, uNeck: U4(...H.m.neck, fit.even), uNeckS: { value: L.spec ?? 0.8 } } });
 }
 
 const V3 = a => new THREE.Vector3(a[0], a[1], a[2]), U4 = (x = 0, y = 0, z = 0, w = 0) => ({ value: new THREE.Vector4(x, y, z, w) });
@@ -111,11 +130,12 @@ export class Head {
     this.extra = { flush: 0, pupil: 0 };
     this.u = { tAlb: { value: H.alb }, tNrm: { value: H.nrm }, tPore: { value: K.pore }, tWr: { value: K.wrT }, tEye: { value: K.eye }, tMouth: { value: K.mouth }, tLash: { value: K.lash },
       uGaze: { value: new THREE.Matrix3() }, uEyeC: { value: H.m.eyes.map(V3) }, uEyeP: U4(L.pupil ?? 0.36, 0, L.white ?? 1, L.drop ?? -0.04), uLids: U4(...H.m.lids),
-      uIris: { value: V3(H.m.iris) }, uAvg: { value: V3(H.m.skin) }, uWr: U4(), uSkinP: U4(L.rough ?? 0.04, L.bump ?? 0.55, L.pore ?? 0.22, L.spec ?? 0.8),
+      uIris: { value: V3(H.m.iris) }, uNeck: { value: V3(H.m.neck) }, uWr: U4(), uSkinP: U4(L.rough ?? 0.04, L.bump ?? 0.55, L.pore ?? 0.22, L.spec ?? 0.8),
       uLash: U4(...H.m.lashc, L.lash ?? 1) };
-    this.P = attr(H.P0.slice(), 3).setUsage(THREE.DynamicDrawUsage); this.N = attr(H.N0.slice(), 3).setUsage(THREE.DynamicDrawUsage);
-    const geo = idx => { const g = new THREE.BufferGeometry(); g.setAttribute('position', this.P); g.setAttribute('normal', this.N); for (const k in H.shared) g.setAttribute(k, H.shared[k]); g.setIndex(idx); return g; };
-    this.g = geo(H.hi); this.lo = geo(H.lo); this.lg = geo(H.lashI);
+    const A = this.A = body.geo.A;
+    this.P = attr(A.P0.slice(), 3).setUsage(THREE.DynamicDrawUsage); this.N = attr(A.N0.slice(), 3).setUsage(THREE.DynamicDrawUsage);
+    const geo = idx => { const g = new THREE.BufferGeometry(); g.setAttribute('position', this.P); g.setAttribute('normal', this.N); for (const k in A.shared) g.setAttribute(k, A.shared[k]); g.setIndex(idx); return g; };
+    this.g = geo(A.hi); this.lo = geo(A.lo); this.lg = geo(A.lashI);
     this.mat = headMaterial(body.u, this.u); this.lmat = lashMaterial(body.u, this.u);
     this.mats = [this.mat, this.lmat]; this.meshes = [];
     this.mesh = this.add(this.g, this.mat); this.mesh.onBeforeRender = () => this.flush();
@@ -124,8 +144,8 @@ export class Head {
     for (const [k, g] of Object.entries(H.hairG)) {
       const v = H.hair[k];
       const hu = { tHair: { value: H.hairT }, uHairC: { value: V3(v.c) }, uHairC2: { value: V3(v.c2) }, uHairP: U4(...v.par), uSwing: { value: this.swing } };
-      const m = hairMaterial(body.u, hu); this.mats.push(m);
-      const e = this.hair[k] = { v, mesh: this.add(g, m) };
+      const m = hairMaterial(body.u, hu), dm = hairDepth(body.u, hu); this.mats.push(m, dm);
+      const e = this.hair[k] = { v, mesh: this.add(g, m) }; e.mesh.customDepthMaterial = dm;
       // a third of the cards is enough to cast the shadow
       e.mesh.onBeforeShadow = (r, o, c, sc, geo) => { e.range = geo.drawRange.count; geo.drawRange.count = Math.min(e.range, v.lo); };
       e.mesh.onAfterShadow = (r, o, c, sc, geo) => { geo.drawRange.count = e.range; };
@@ -147,7 +167,7 @@ export class Head {
     u.uWr.value.w = this.extra.flush; u.uEyeP.value.x = (look.pupil ?? 0.36) + this.extra.pupil * 0.15;
     if (!moved) return;
     L.set(W);
-    blendShapes(H.list, W, H.m.s, H.P0, H.N0, this.P.array, this.N.array);
+    blendShapes(H.list, W, H.m.s, this.A.P0, this.A.N0, this.P.array, this.N.array);
     this.P.needsUpdate = this.N.needsUpdate = true;
     const gx = this.w('gaze'), gy = this.w('look');
     _e.set(-(gy > 0 ? gy * T.gazeUpRad : gy * T.gazeDownRad), gx * T.gazeSideRad, 0); u.uGaze.value.setFromMatrix4(_m.makeRotationFromEuler(_e));

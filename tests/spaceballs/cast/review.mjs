@@ -10,11 +10,12 @@
 //   node tests/spaceballs/cast/review.mjs props starr --held mug,rifle --out ...
 //   node tests/spaceballs/cast/review.mjs jobs file.json --out ...
 // A name starting with @ is a body file in assets/cast rather than a cast id.
+// WEBKIT=1 renders in Playwright's WebKit.
 // Options: --q medium --cell 320x400 --cols 4 --look studio --a 0.4 --view full|face|bust --st k:v --fx k:v --held x --pose x --walk 1.7 --n 6 --t 1
 import { mkdirSync, writeFileSync, readFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { serve } from '../tools/serve.mjs';
-import { launch } from '../tools/browser.mjs';
+import { launch, pw } from '../tools/browser.mjs';
 import { MOODS, LOOPS, ACTS, HELD } from '../../../games/spaceballs/js/core/vocab.js';
 
 const A = {}, pos = []; const av = process.argv.slice(2);
@@ -40,7 +41,7 @@ const [w, h] = (A.cell || (face ? '300x300' : '280x400')).split('x').map(Number)
 const cols = +A.cols || Math.min(cells.length > 1 ? cells.length : 6, face ? 6 : mode === 'turn' || mode === 'face' || mode === 'sheet' ? 4 : 6);
 const out = A.out || '/tmp/review.jpg'; mkdirSync(dirname(out), { recursive: true });
 
-const srv = await serve(0), b = await launch();
+const srv = await serve(0), b = process.env.WEBKIT ? await pw().webkit.launch() : await launch();
 let bad = 0;
 try {
   const p = await b.newPage({ viewport: { width: w, height: h } });

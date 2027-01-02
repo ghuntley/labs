@@ -1,9 +1,10 @@
 # Builds the principal heads: assets/cast/heads/.
-#   python build.py [name ...]        (no names: the shared kit and every head)
+#   python build.py [kit] [name ...]        (no names: the shared kit and every head)
+#   python build.py hair name ...           only the hair of heads built before
 import sys, os, json, hashlib
 import numpy as np, cv2
 from hk import *
-import gnmh as gnm, lids, lashes, teeth, expr, fields, topo, graft, solve, skin, sculpt, vit
+import gnmh as gnm, lids, lashes, teeth, expr, fields, topo, graft, solve, skin, sculpt, vit, strands
 from figio import Fig, delta, planar, Pack
 from photo import lin, enc
 
@@ -71,7 +72,7 @@ def build_kit():
     kind = t['kind'] + (t['src'] == -2) * 8
     meta = dict(n=n, uv=pk.add(delta(np.round(uv * 32767))), kind=pk.add(kind, 'u1'), aux=pk.add(planar(u8(aux), 'u1')),
                 ex=pk.add(np.round(x[t['kind'] == topo.EYE] * 20000), '<i2'),
-                hi=pk.add(delta(t['hi'].ravel())), lo=pk.add(delta(t['lo'].ravel())), nhi=t['nhi'] * 3, wr={k: v for k, v in expr.WRINKLE.items()})
+                hi=pk.add(delta(t['hi'].ravel())), lo=pk.add(delta(t['lo'].ravel())), nhi=t['nhi'] * 3, wr={k: v for k, v in expr.WRINKLE.items()}, tiles=[r4(strands.rect(t), 5) for t in strands.NAMES])
     S = expr.shapes(); N0 = full_normals(H.V); dn = damp_neck()
     shapes = {}
     for k, D in S.items():
@@ -80,7 +81,7 @@ def build_kit():
     pk.save(f'{HD}/kit.bin', meta)
     # shared maps
     fields.pore_tile(); fields.eye_tex(); fields.mouth_tex(); lashes.texture()
-    import groom; groom.atlas()
+    strands.atlas()
     wr = fields.wrinkle_canvas()
     save_img(np.stack(wr, -1), 'heads/wrinkle.webp', 85, size=512)
     print('kit', n, 'verts', os.path.getsize(f'{HD}/kit.bin') // 1024, 'KB')
@@ -160,31 +161,25 @@ def build(name, c, out=None):
     V, J, A, ref, W = face(c)
     V = shape_face(V, J, c)
     bodies = [Fig(b) for b in c['bodies']]; f0 = bodies[0]; g = c['graft']
-    G = graft.graft(V, J, f0, g); s = G['s']
+    G = graft.graft(V, J, bodies, g); s = G['s']
 
     # ---- skin maps
     B = f0.P - G['E']
-    nk = (f0.mt[:, 1] == 6) & (np.abs(B[:, 0]) < .15) & (B[:, 1] < g['seam']) & (B[:, 1] > g['seam'] - .12)
-    if nk.sum() < 10: nk = (f0.mt[:, 1] == 6) & f0.onhead()
-    body = lin(np.median(f0.color(np.where(nk)[0]), 0))
     # the scenes are exposed for the tone of the old faces
     fc = (f0.mt[:, 1] == 6) & f0.onhead() & (B[:, 1] > -.06) & (B[:, 1] < .05) & (B[:, 2] > -.03) & (np.abs(B[:, 0]) < .06)
-    tone = np.median(f0.color(np.where(fc)[0]), 0) if fc.sum() > 10 else enc(body)
-    o = dict(o); o.setdefault('skin', '#' + ''.join(f'{int(v * 255):02x}' for v in tone))
+    o = dict(o)
+    if fc.sum() > 10: o.setdefault('skin', '#' + ''.join(f'{int(v * 255):02x}' for v in np.median(f0.color(np.where(fc)[0]), 0)))
     A, ref = skin.grade(A, ref, o)
     if W.max() > 0: A = skin.sharpen(A, n, o.get('sharp', .3))
     A, M = skin.paint(A, ref, n, o, seed)
     nr, rough, cav = skin.relief(A, W, n, o, M, seed)
-    # the body's remaining skin takes the tone of the new neck
+    # one tone for the neck, which the body's skin shares
     F = skin.F(n); neckz = (topo.cutline(F['P']) > .0) & (topo.cutline(F['P']) < .03) & (F['P'][..., 2] > .03)
-    neck = np.median(A[neckz], 0)
-    tint = np.clip(neck / body, .6, 1.6)
-    # at the join the new skin takes on the colour of the old, so that no line shows
-    jb = ss(g.get('fade', .05), .008, G['h']) * H.g('skin')
-    bc = lin(G['bcol']) * tint
-    m_ = fields.hmap(1024); JB = skin.rs(m_.bake(jb, m_.ST), n); BC = skin.rs(m_.bake(bc, m_.ST), n)
-    det = np.clip(A / np.maximum(fields.mblur(A, np.ones((n, n)), 12 * n / 1024), 1e-3), .8, 1.25)
-    A = lerp(A, BC * lerp(det, 1, JB[..., None] * .7), JB[..., None])
+    neck = lerp(np.median(A[neckz], 0), ref * g.get('neckk', .95), .6)
+    jb = ss(g.get('fade', .05), .004, G['h']) * H.g('skin')
+    m_ = fields.hmap(1024); JB = np.clip(skin.rs(m_.bake(jb, m_.ST), n), 0, 1)
+    det = np.clip(A / np.maximum(fields.mblur(A, np.ones((n, n)), 12 * n / 1024), 1e-3), .85, 1.15)
+    A = lerp(A, neck * lerp(det, 1, JB[..., None] * .8), JB[..., None])
     save_img(enc(A), f'{HD}/{out}.webp', c.get('q', 86))
     mr = c.get('mres', 1024)
     save_img(np.dstack([skin.rs(nr[..., :2], mr), skin.rs(rough, mr)]), f'{HD}/{out}_n.webp', 82)
@@ -192,8 +187,8 @@ def build(name, c, out=None):
     # ---- geometry
     src = np.maximum(t['src'], 0); kind = t['kind']; nv = len(src)
     N = full_normals(G['W']); N[H.g('skin')] = sculpt.shading_normals(G['W'], c.get('even', .5))[H.g('skin')]
-    jn = ss(.04, .012, G['h']) * H.g('skin')
-    N = norm(lerp(N, G['bn'], jn[:, None]))
+    jn = ss(.03, .003, G['h']) * H.g('skin')
+    N = norm(lerp(N, vnormals(G['W'], lids.skin_tris()), jn[:, None]))
     P = G['W'][src].copy(); NN = N[src].copy()
     R = lids.EYE_R * s
     for sg, j in ((-1, 2), (-2, 3)):
@@ -210,15 +205,24 @@ def build(name, c, out=None):
 
     # ---- occlusion
     T = lids.skin_tris(); idx = np.unique(src[kind == topo.SKIN])
-    occV, occT = [G['W']], [T]
-    BT = f0.T[(f0.P[f0.T][..., 1] < G['E'][1] + g['seam'] + .03).all(1) & (f0.P[f0.T][..., 1] > G['E'][1] - .5).all(1) & (np.abs(f0.P[f0.T][..., 0]) < .3).all(1) & (f0.mt[f0.T[:, 0], 1] != 7)]
-    occT.append(BT + len(V)); occV.append(f0.P)
-    if hair is not None and 'occ' in hair:
-        occT.append(hair['occ'][1] + len(V) + len(f0.P)); occV.append(hair['occ'][0])
-    ao = np.ones(len(V)); ao[idx] = ao_points(G['W'][idx], N[idx], np.concatenate(occV), np.concatenate(occT), 64, .06, 768, .0015)
+    T = T[(topo.cutline(H.V[T]) > 0).all(1)]
+    def occluders(f):
+        Y = G['yokes'][f.name]; cut = graft.hide(f, g, G)
+        BT = f.T[(cut[f.T] < .01).all(1) & (f.P[f.T][..., 1] > G['E'][1] - .6).all(1) & (np.abs(f.P[f.T][..., 0]) < .35).all(1)]
+        parts = [(G['W'], T), (Y['P'] + G['E'], Y['I']), (f.P, BT)]
+        if hair is not None and 'occ' in hair: parts.append(hair['occ'])
+        off = np.cumsum([0] + [len(p[0]) for p in parts])
+        return np.concatenate([p[0] for p in parts]), np.concatenate([p[1] + o for p, o in zip(parts, off)])
+    tone = lambda a: lerp(c.get('ao0', .35), 1.0, a ** 1.2)
+    ao = np.ones(len(V)); ao[idx] = tone(ao_points(G['W'][idx], N[idx], *occluders(f0), 64, .06, 768, .0015))
     ao = smooth(ao, lids.adj(), 2)
-    ao = lerp(c.get('ao0', .35), 1.0, ao ** 1.2)
-    ao = lerp(ao, G['bao'], jn)
+    for f in bodies:
+        Y = G['yokes'][f.name]
+        ya = tone(ao_points(Y['P'] + G['E'], Y['N'], *occluders(f), 48, .08, 512, .002)).reshape(Y['rows'] + 1, Y['n'])
+        ya = ndimage.gaussian_filter(ya, (1.2, 2.), mode=('nearest', 'wrap'))
+        _, k = cKDTree(G['W'][t['edge']]).query(Y['P'][:Y['n']] + G['E'])
+        ya = lerp(ao[t['edge'][k]][None], ya, ss(0, .03, Y['along'].reshape(ya.shape)))
+        Y['ao'] = np.clip(ya.ravel() + np.minimum(Y['relief'], 0) * .12, 0, 1)
     vao = np.where(kind == topo.SKIN, ao[src], 1.0)
     vj = np.where(kind == topo.SKIN, jn[src], 0.0)
 
@@ -229,7 +233,7 @@ def build(name, c, out=None):
     op = (lids.opening(V, J[2], 1) + lids.opening(V, J[3], -1)) / 2
     meta = dict(o=r4(origin, 3), s=s, p=pk.add(delta(q16(P - origin))), nr=pk.add(planar(i8(NN), 'i1')), j=pk.add(planar(jj, 'u1')), w=pk.add(planar(ww, 'u1')),
                 a=pk.add(planar(u8(np.c_[vao, vj]), 'u1')), eyes=r4(G['J'][2:4], 5), er=round(R, 5), lids=r4(op, 3),
-                iris=r4(lin(hexc(c.get('iris', '#5a6a78'))), 4), skin=r4(ref, 4), tint=r4(tint, 3), lashc=r4(lin(hexc(c.get('lashc', '#1a120e'))), 4),
+                iris=r4(lin(hexc(c.get('iris', '#5a6a78'))), 4), skin=r4(ref, 4), neck=r4(neck, 4), lashc=r4(lin(hexc(c.get('lashc', '#1a120e'))), 4),
                 look={k: v for k, v in c.get('mat', {}).items()})
     meta.update(pack_shapes(pk, {'blink': (D, to_topo(D, V, J, 1.0, lash))}, V, full_normals(V)))
     if c.get('jewel'):
@@ -238,17 +242,43 @@ def build(name, c, out=None):
     # ---- what each body gives up
     meta['fit'] = {}
     for f in bodies:
-        cut, *_ = graft.hide(f, g, G)
-        meta['fit'][f.name] = dict(n=len(f.P), cut=pk.add(np.round(np.clip(cut / .1, -1, 1) * 127).astype('i1')))
-    if hair is not None: meta['hair'] = groom.pack(pk, hair, origin, q16, i8, u8)
+        cut = graft.hide(f, g, G)
+        q = np.clip(np.round(cut / graft.CUT_RANGE * 127), -127, 126); q[cut >= 1] = 127
+        q[(cut > 0) & (q == 0)] = 1
+        mi, mn, mao, md = graft.mend(f, g, G, cut)
+        Y = G['yokes'][f.name]; yj, yw = top4(Y['W'] + 1e-9)
+        sk = np.where((f.mt[:, 1] == 6) & (cut < 0))[0]
+        body = lin(np.median(f.color(sk), 0)) if len(sk) > 20 else neck
+        meta['fit'][f.name] = dict(n=len(f.P), cut=pk.add(q.astype('i1')), tint=r4(np.clip(neck / np.maximum(body, .01), .5, 2.), 3), even=g.get('even', .7),
+                                   mi=pk.add(delta(mi)), mn=pk.add(planar(i8(mn), 'i1')), ma=pk.add(u8(mao), 'u1'), md=pk.add(planar(i8(md / .01), 'i1')),
+                                   yoke=dict(p=pk.add(delta(q16(Y['P'] + G['E'] - origin))), nr=pk.add(planar(i8(Y['N']), 'i1')), j=pk.add(planar(yj, 'u1')), w=pk.add(planar(yw, 'u1')),
+                                             a=pk.add(planar(u8(np.c_[Y['ao'], Y['along'] / .2]), 'u1')), i=pk.add(delta(Y['I'].ravel()))))
+    if hair is not None: meta['hair'] = 1; save_hair(out, hair, origin)
+    import pickle; pickle.dump(dict(V=V, J=J), open(f'{CACHE}/face_{out}.pkl', 'wb'))
     pk.save(f'{HD}/{out}.bin', meta)
-    print(' ', out, {e: os.path.getsize(f'{HD}/{out}{e}') // 1024 for e in ('.bin', '.webp', '_n.webp')}, 'skin', enc(ref).round(2), 'tint', tint.round(2))
+    print(' ', out, {e: os.path.getsize(f'{HD}/{out}{e}') // 1024 for e in ('.bin', '.webp', '_n.webp')}, 'skin', enc(ref).round(2))
     return dict(V=V, J=J, G=G, A=A)
+
+
+def save_hair(out, hair, origin):
+    import groom
+    pk = Pack(); pk.save(f'{HD}/{out}_hair.bin', dict(o=r4(origin, 3), hair=groom.pack(pk, hair, origin, q16, i8, u8)))
+
+
+def regrow(name, c):
+    """Only the hair of a head already built."""
+    import groom, pickle
+    d = pickle.load(open(f'{CACHE}/face_{name}.pkl', 'rb')); bodies = [Fig(b) for b in c['bodies']]
+    G = graft.graft(d['V'], d['J'], bodies, c['graft'])
+    save_hair(name, groom.make(c['hair'], d['V'], d['J'], G, bodies, c), np.round(G['E'], 3))
 
 
 if __name__ == '__main__':
     import people
     args = sys.argv[1:]
+    if args[:1] == ['hair']:
+        for k in args[1:]: regrow(k, people.HEADS[k])
+        sys.exit()
     if not args or 'kit' in args: build_kit()
     for k in (args or list(people.HEADS)):
         if k == 'kit': continue
