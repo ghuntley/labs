@@ -51,3 +51,30 @@ test('odd bodies take every kind of motion', async () => {
     for (const n of ['laugh', 'kick', 'twirl', 'cheerOnce', 'flex', 'knock']) { R.do(n); R.step(0.5, 0.1); assert.ok(R.an.cur.q.every(Number.isFinite), `${b} ${n}`); R.a.act = null; R.a.loop = 'idle'; }
   }
 });
+
+// The same decoding as js/cast/body.js, which needs three.js.
+function unzig(a, ch, T = Int16Array) {
+  const n = a.length / 2, per = n / ch, out = new T(n);
+  for (let c = 0; c < ch; c++) { let v = 0; for (let i = 0; i < per; i++) { const j = c * per + i, z = a[j] | (a[n + j] << 8); v = (v + ((z >>> 1) ^ -(z & 1))) << 16 >> 16; out[i * ch + c] = v; } }
+  return out;
+}
+// Share of edges that border a single triangle once vertices at one place are joined.
+function openEdges(P, I) {
+  const id = new Map(), w = v => { const k = `${P[v * 3]},${P[v * 3 + 1]},${P[v * 3 + 2]}`; if (!id.has(k)) id.set(k, id.size); return id.get(k); };
+  const E = new Map();
+  for (let t = 0; t < I.length; t += 3) for (let k = 0; k < 3; k++) {
+    const a = w(I[t + k]), b = w(I[t + (k + 1) % 3]); if (a === b) continue;
+    const e = a < b ? a * 65536 + b : b * 65536 + a; E.set(e, (E.get(e) || 0) + 1);
+  }
+  let o = 0; for (const c of E.values()) if (c === 1) o++;
+  return o / E.size;
+}
+
+test('coarser meshes for crowds have no cracks', async () => {
+  for (const b of ['guest', 'guestf', 'crew', 'trooper', 'dink', 'regular', 'starr']) {
+    const pk = await load(`cast/${b}.bin`), m = pk.meta, L = unzig(pk.u8(m.lod), 1, Uint16Array);
+    assert.ok(L.length === m.lop && L.length < m.op / 2 && L.every(i => i < m.n), b);
+    const open = openEdges(unzig(pk.u8(m.p), 3), L);
+    assert.ok(open < 0.15, `${b}: ${(open * 100).toFixed(0)}% of edges open`);
+  }
+});
