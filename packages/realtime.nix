@@ -239,6 +239,9 @@ buildNpmPackage {
     # The Matrix referees its broadcast, sparring and siege with the browser's rules.
     mkdir -p $out/games/the-matrix/core
     cp ${../games/the-matrix/core/net.js} $out/games/the-matrix/core/net.js
+    # Service Model's mutual-aid rota and checkpoint format.
+    mkdir -p $out/games/service-model/js
+    cp ${../games/service-model/js/rules.js} $out/games/service-model/js/rules.js
     # The live music scene and its career checkpoint format.
     scene=$out/games/music-tycoon/js
     mkdir -p "$scene"

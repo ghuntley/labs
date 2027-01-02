@@ -41,6 +41,7 @@ import { childrenOfTime } from './children-of-time.mjs';
 import { diaspora } from './diaspora.mjs';
 import { theMatrix } from './the-matrix.mjs';
 import { jumper } from './jumper.mjs';
+import { serviceModel } from './service-model.mjs';
 import { justSendIt } from './just-send-it.mjs';
 import { ghostDriver } from './ghost-driver.mjs';
 import { flickerbeams } from './flickerbeams.mjs';
@@ -740,6 +741,7 @@ export const registry = new Map([
   ['diaspora', diaspora(exact, integer)],
   ['the-matrix', theMatrix(exact, integer)],
   ['jumper', jumper(exact, integer)],
+  ['service-model', serviceModel(exact, integer)],
   ['just-send-it', justSendIt(exact, integer)],
   ['chrono-fantasy', chronoFantasy(exact, integer)],
   ['ai-showdown', aiShowdown(exact, integer)],
