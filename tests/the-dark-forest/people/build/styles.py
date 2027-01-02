@@ -69,12 +69,20 @@ def comb(topf, side=(-0.8, -0.6), backf=None, a=0.33, b=0.375, whorl=None):
 
 
 BASE = dict(fade=0.009, solid=0.016, wobble=0.005, ragged=0.010, edge_cards=0, over=0.004, tex=512, cards=220, grid=(20, 48), clumps=420,
-            clump=0.5, clump_var=0.07, relief=0.3, card_w=0.018, card_lift=0.0025, fly=0.005, fly_n=30)
+            clump=0.55, clump_var=0.09, relief=0.4, card_w=0.018, card_lift=0.0025, fly=0.004, fly_n=24, contrast=1.3, var=0.1)
 
 
 def G(line, thick, flow, L, seed, **k):
     meta = {m: k.pop(m) for m in ('sway', 'hang') if m in k}
-    return Groom(line, thick, flow, L, seed, **{**BASE, **k}).build(CUR, **meta)
+    k = {**BASE, **k}
+    k['clump_var'] = max(k['clump_var'], 0.08); k['relief'] = max(k['relief'], 0.35)
+    if k['tex'] >= 768: k.setdefault('grid', (26, 60)); k['grid'] = (26, 60)
+    # the mass of hair is made of locks, so its surface swells and dips along the comb
+    bump = k.pop('bump', 0.25)
+    def lumpy(P, N, e):
+        v = np.asarray(thick(P, N, e), float)
+        return v * (1 + bump * (fbm3(P * [1.6, 1.0, 0.8], 55, 2, seed + 50) - 0.5) * 2.5 * ss(0.004, 0.012, v))
+    return Groom(line, lumpy, flow, L, seed, **k).build(CUR, **meta)
 
 
 # ------------------------------------------------------------------ short hair
@@ -157,42 +165,50 @@ def balding(seed, H=0.006, **k):
     return G(line, lambda P, N, e: H * ramp(e, 0.02), lambda P, N: V3(P[:, 0] * 3, -0.8 * one(P[:, 0]), -0.6 * one(P[:, 0])), 0.035, seed, **{'fade': 0.012, 'solid': 0.02, 'cards': 80, 'strands': 14000, 'clumps': 200, **k})
 
 
-def tufts(n=120, L=0.03, w=0.018, up=0.5, tiles=(0, 1, 5), where=None, jit=0.25, also=None):
-    """Locks that stand off the volume and break its outline."""
+def tufts(n=120, L=0.03, w=0.018, up=0.5, tiles=(0, 1, 2), where=None, jit=0.25, also=None):
+    """Locks that rise out of the volume, follow the comb and settle again, breaking up its outline."""
     def extra(g, hm):
-        rng = g.rng; P = g.roots(n, lo=0.012, weight=where or (lambda P, e: top(P, 0.33, 0.37)))
-        N = norm(g.at(g.NV, P)); F = norm(g.at(g.F, P)); t = np.linspace(0, 1, 6)[:, None]
-        for p, nn, f in zip(P, N, F):
-            d = norm(f + nn * up * rng.uniform(0.5, 1.3) + rng.normal(0, jit, 3)); l = L * rng.uniform(0.7, 1.3)
-            q = g.surf(p[None], -0.004) + d * l * t + (f - nn * 0.6) * l * 0.5 * t ** 2
-            g.add_card(hm, q, w * rng.uniform(0.7, 1.3), int(rng.choice(tiles)), taper=0.7, twist=rng.normal(0, 0.4), fade=0.5, a0=0.55)
+        rng = g.rng; P = g.roots(n, lo=0.014, weight=where or (lambda P, e: 0.15 + top(P, 0.32, 0.37)))
+        K = 7; t = np.linspace(0, 1, K)
+        Ls = L * 1.5 * rng.uniform(0.7, 1.3, len(P))
+        SP, ln = g.trace(P, Ls, K - 1, jit * 0.6, stop=False)
+        for i in range(len(P)):
+            q = SP[i]; e = g.at(g.E, q); th = g.at(g.TH, q)
+            out = np.where(e < 0.004)[0]
+            if len(out):
+                if out[0] < 4: continue
+                q, th = q[:out[0]], th[:out[0]]
+            tt = np.linspace(0, 1, len(q))
+            rise = up * 0.012 * rng.uniform(0.5, 1.3) * np.clip(0.3 + th / 0.012, 0.3, 1.2)
+            h = -np.minimum(th, 0.008) * (1 - ss(0, 0.35, tt)) + rise * np.sin(np.pi * np.minimum(tt * 0.85, 1)) ** 0.8 + 0.001
+            g.add_card(hm, g.surf(q, h), w * rng.uniform(0.7, 1.3), int(rng.choice(tiles)), taper=0.6, twist=rng.normal(0, 0.15), fade=0.9, a0=0.55 + 0.15 * rng.random())
         if also: also(g, hm)
     return extra
 
 
 HI = dict(tex=768)
-add('loose', swept, 5, H=0.013, side=0.007, L=0.06, lift=0.008, across=0.8, line=hairline(front=-0.006, nape=-0.002, soft=0.7, ear=-0.008, temple=-0.008), mess=0.8, tex=1024, cards=360, card_lift=0.003,
-    fly=0.006, fly_n=40, sway=0.35, solid=0.012, extra=tufts(90, 0.035, 0.02, 0.35, also=lambda g, hm: [g.loose(hm, x, r, s) for x, r, s in ((-0.015, 0.014, 0.5), (0.0, 0.02, 0.7), (0.02, 0.016, 0.9))]))
-add('crew', crop, 6, H=0.007, side=0.004, L=0.018, line=hairline(recede=0.010, nape=0.006, burn=0.004), cards=120, fly_n=0, jitter=0.2, solid=0.012, extra=tufts(120, 0.014, 0.014, 0.6, (1, 2, 5)), **HI)
-add('neat', parted, 9, 0.034, 0.009, 0.055, 0.0025, 0.8, hairline(recede=0.006, nape=0.008, burn=0.008), 0.004, **HI)
-add('officer', swept, 7, H=0.009, side=0.0035, L=0.045, lift=0.006, across=0.3, line=hairline(recede=0.008, nape=0.008, burn=0.008, soft=0.3), mess=0.3, cards=200, card_lift=0.0015, fly_n=10, fly=0.003, **HI)
-add('crop', crop, 8, H=0.006, side=0.003, L=0.022)
+add('loose', swept, 5, H=0.012, side=0.008, L=0.06, lift=0.007, across=0.8, line=hairline(front=-0.006, nape=-0.002, soft=0.7, ear=-0.008, temple=-0.008), mess=0.8, tex=1024, cards=360, card_lift=0.003,
+    fly=0.006, fly_n=40, sway=0.35, solid=0.012, extra=tufts(160, 0.04, 0.02, 0.6, (0, 1, 2, 6)))
+add('crew', crop, 6, H=0.008, side=0.004, L=0.02, line=hairline(recede=0.010, nape=0.006, burn=0.004), cards=160, fly_n=0, jitter=0.2, solid=0.012, extra=tufts(120, 0.02, 0.014, 0.3, (1, 2, 3)), bump=0.15, **HI)
+add('neat', parted, 9, 0.034, 0.009, 0.055, 0.0025, 0.8, hairline(recede=0.006, nape=0.008, burn=0.008), 0.004, extra=tufts(70, 0.03, 0.018, 0.3), **HI)
+add('officer', swept, 7, H=0.009, side=0.0035, L=0.045, lift=0.006, across=0.3, line=hairline(recede=0.008, nape=0.008, burn=0.008, soft=0.3), mess=0.4, cards=200, card_lift=0.0015, fly_n=10, fly=0.003, extra=tufts(90, 0.035, 0.018, 0.3), bump=0.2, **HI)
+add('crop', crop, 8, H=0.007, side=0.0035, L=0.022, extra=tufts(90, 0.02, 0.014, 0.3, (1, 2, 3)), bump=0.15)
 add('buzz', crop, 10, H=0.002, side=0.0015, L=0.008, line=hairline(recede=0.008, nape=0.008, burn=0.008), cards=0, fade=0.01, solid=0.02, scalp=0.8, jitter=0.3, fly_n=0)
-add('grey_crop', crop, 11, H=0.008, side=0.004, L=0.02, line=hairline(front=0.004, recede=0.016, nape=0.006, burn=0.008), sweep=0.1, fwd=-0.6, extra=tufts(80, 0.014, 0.014, 0.6, (1, 2)), **HI)
-add('parted', parted, 12, -0.032, 0.011, 0.065, 0.004, 0.6, hairline(recede=0.006, nape=0.004), 0.005)
-add('statesman', parted, 13, 0.036, 0.011, 0.08, 0.004, 1.0, hairline(front=0.006, recede=0.018, nape=0.004, burn=0.006), 0.007, **HI)
-add('slick', combed, 14, H=0.008, side=0.004, L=0.09, line=hairline(front=0.004, recede=0.014, nape=0.004, burn=0.004), lift=0.006)
-add('quiff', swept, 15, H=0.012, side=0.003, L=0.05, lift=0.016, across=0.4, line=hairline(recede=0.004, nape=0.006, burn=0.006), mess=0.5, extra=tufts(70, 0.03, 0.018, 0.5))
+add('grey_crop', crop, 11, H=0.008, side=0.004, L=0.02, line=hairline(front=0.004, recede=0.016, nape=0.006, burn=0.008), sweep=0.1, fwd=-0.6, extra=tufts(100, 0.022, 0.014, 0.3, (1, 2, 3)), bump=0.15, **HI)
+add('parted', parted, 12, -0.032, 0.011, 0.065, 0.004, 0.6, hairline(recede=0.006, nape=0.004), 0.005, extra=tufts(70, 0.035, 0.02, 0.3))
+add('statesman', parted, 13, 0.036, 0.011, 0.08, 0.004, 1.0, hairline(front=0.006, recede=0.018, nape=0.004, burn=0.006), 0.007, extra=tufts(80, 0.045, 0.02, 0.25), bump=0.2, **HI)
+add('slick', combed, 14, H=0.008, side=0.004, L=0.09, line=hairline(front=0.004, recede=0.014, nape=0.004, burn=0.004), lift=0.006, extra=tufts(70, 0.045, 0.02, 0.25))
+add('quiff', swept, 15, H=0.012, side=0.003, L=0.05, lift=0.016, across=0.4, line=hairline(recede=0.004, nape=0.006, burn=0.006), mess=0.5, extra=tufts(120, 0.035, 0.018, 0.6))
 add('messy', swept, 16, H=0.014, side=0.008, L=0.05, lift=0.008, across=-0.5, line=hairline(front=-0.003, nape=-0.004, soft=0.6, ear=-0.008), mess=1.0, cards=300, card_lift=0.004, fly=0.008, fly_n=50,
-    extra=tufts(120, 0.035, 0.02, 0.28, jit=0.4), sway=0.3)
-add('fringe', swept, 17, H=0.012, side=0.005, L=0.05, lift=0.008, across=-0.7, line=hairline(front=-0.004, nape=0.002, soft=0.6), mess=0.6, loose=((-0.01, 0.014, -0.8), (0.01, 0.018, -0.6)))
+    extra=tufts(180, 0.035, 0.02, 0.7, (0, 1, 6), jit=0.5), sway=0.3)
+add('fringe', swept, 17, H=0.012, side=0.005, L=0.05, lift=0.008, across=-0.7, line=hairline(front=-0.004, nape=0.002, soft=0.6), mess=0.6, extra=tufts(100, 0.035, 0.02, 0.45))
 add('thin', thin, 18)
-add('wispy', thin, 19, H=0.008, recede=0.025, sparse=0.6, cards=200, card_lift=0.004, fly=0.01, fly_n=60, jitter=0.15, wave=0.15, extra=tufts(40, 0.03, 0.014, 0.2, (3, 4), jit=0.4))
+add('wispy', thin, 19, H=0.008, recede=0.025, sparse=0.6, cards=200, card_lift=0.004, fly=0.01, fly_n=60, jitter=0.15, wave=0.15, extra=tufts(60, 0.035, 0.016, 0.5, (2, 3), jit=0.4))
 add('balding', balding, 20)
 add('curly', curly, 21, H=0.018, side=0.012, card_lift=0.003, card_w=0.018, cards=320)
 add('coils', curly, 22, H=0.007, side=0.004, curl=140, amp=0.002, cards=60, card_w=0.014, card_lift=0.001, fly_n=0)
 add('unkempt', swept, 23, H=0.014, side=0.010, L=0.07, lift=0.004, across=0.3, line=hairline(front=0.004, recede=0.016, nape=-0.008, ear=-0.01), mess=1.0, cards=300, card_lift=0.005, fly=0.01, fly_n=60,
-    extra=tufts(120, 0.045, 0.02, 0.25, (0, 1, 6), jit=0.45))
+    extra=tufts(180, 0.045, 0.02, 0.7, (0, 1, 6), jit=0.5))
 
 
 # ------------------------------------------------------------------ longer hair

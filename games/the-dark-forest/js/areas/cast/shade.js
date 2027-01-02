@@ -83,12 +83,14 @@ void RE_Direct_Cast(const in IncidentLight I, const in vec3 P, const in vec3 N, 
 #elif defined(C_HAIR)
   vec3 T = cSafe(cTan - N * dot(cTan, N) * .5, vec3(0., 1., 0.)), H = cSafe(L + V, N);
   float w = saturate(nl * .6 + .4);
-  R.directDiffuse += C * w * w * 1.25 * M.diffuseContribution * RECIPROCAL_PI;
+  R.directDiffuse += C * mix(w * w * 1.25, saturate(nl * .8 + .2) * 1.05, smoothstep(.08, .4, cLum(M.diffuseColor))) * M.diffuseContribution * RECIPROCAL_PI;
   // two lobes along the strand: a white one off the surface and a coloured one from within
   float d1 = dot(cSafe(T + N * (cShift - .08), T), H), d2 = dot(cSafe(T + N * (cShift + .12), T), H);
-  float s1 = pow(sqrt(max(0., 1. - d1 * d1)), mix(140., 30., M.roughness)), s2 = pow(sqrt(max(0., 1. - d2 * d2)), mix(50., 12., M.roughness));
-  float vis = smoothstep(-.2, .4, nl) * cAO;
-  R.directSpecular += cCap(C * vis * cAniso * (s1 * .04 + s2 * .3 * (M.diffuseColor + .015)), .4);
+  float s1 = pow(sqrt(max(0., 1. - d1 * d1)), mix(160., 40., M.roughness)), s2 = pow(sqrt(max(0., 1. - d2 * d2)), mix(50., 14., M.roughness));
+  float vis = smoothstep(-.1, .5, nl) * cAO;
+  // pale hair scatters so much that its sheen hardly shows
+  float pale = smoothstep(.08, .4, cLum(M.diffuseColor));
+  R.directSpecular += cCap(C * vis * cAniso * (s1 * mix(.035, .02, pale) + s2 * mix(.3, .12, pale) * (M.diffuseColor + .012)), .3);
   R.directDiffuse += C * pow(saturate(dot(V, -L)), 4.) * .25 * (M.diffuseColor + .01) * cAniso; // light through the fringe
 #else
   float d = saturate(nl);
@@ -342,17 +344,18 @@ normal = cBump(-vViewPosition, normal, bump);
         if (a < cut + (dith - .5) * (cut > .6 ? 0. : .3)) discard;
         #endif
         vec3 hc = (beard ? uBeardC : uHairC) + vec3(.010, .0085, .0075);
-        diffuseColor.rgb = hc * (.35 + 1.3 * ht.r) * mix(.5, 1.2, vHair.x) * (.9 + .2 * vHair.y);
-        cAO = mix(.4, 1., vHair.x) * (.7 + .45 * ht.r); rough = beard ? .65 : uHairP.x;
+        float pale = smoothstep(.08, .4, cLum(hc));
+        diffuseColor.rgb = hc * mix(.35 + 1.3 * ht.r, .2 + 1.15 * ht.r, pale) * mix(.5, 1.15, vHair.x) * (.85 + .3 * vHair.y);
+        cAO = mix(.4, 1., vHair.x) * (.6 + .6 * ht.r); rough = beard ? .65 : uHairP.x;
         cAniso = uHairP.y * (beard ? .4 : 1.) * (.6 + .8 * ht.r) * smoothstep(.2, .9, a); cTan = cSafe(vTan, vec3(0., 1., 0.));
-        cShift = (ht.r - .5) * .3 + (ht.b - .5) * .08;
+        cShift = (ht.r - .5) * .35 + (ht.b - .5) * .12 + (vHair.y - .5) * .08;
       }`,
     nrm: `normal = cSafe(vNormal, vec3(0., 0., 1.)); nonPerturbedNormal = normal;
       #ifdef C_FINE
       if (!lash) normal = cBump(-vViewPosition, normal, ht.r * .0006);
       #endif`,
     pre: ``,
-    post: `reflectedLight.indirectDiffuse *= cAO; reflectedLight.indirectSpecular *= .25 * cAO * cAniso;`,
+    post: `reflectedLight.indirectDiffuse *= cAO; reflectedLight.directDiffuse *= mix(1., cAO, .6); reflectedLight.indirectSpecular *= .2 * cAO * cAniso;`,
   },
 };
 

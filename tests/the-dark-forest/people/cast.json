@@ -98,7 +98,7 @@
   "appearance": "Seasoned general: broad square face, strong jaw, deep-set steady eyes, weathered skin.",
   "hair": {
    "style": "grey_crop",
-   "colour": "#4e4b48"
+   "colour": "#45423f"
   },
   "costumes": {
    "usual": [
@@ -268,7 +268,7 @@
   "appearance": "Refined English scientist and former statesman: long patrician face, high forehead, blue-grey eyes.",
   "hair": {
    "style": "statesman",
-   "colour": "#6e6254"
+   "colour": "#5e5246"
   },
   "costumes": {
    "usual": [
@@ -335,7 +335,7 @@
   "appearance": "Hines broken by the years: ashen, hollow-cheeked, haunted eyes, grey stubble.",
   "hair": {
    "style": "unkempt",
-   "colour": "#7c7a76",
+   "colour": "#6c6a66",
    "stubble": 0.4
   },
   "costumes": {

@@ -51,7 +51,7 @@ person('beihai', 38, 'm', 'm_fit', 'Naval political officer: long composed face,
        costumes={'navy': [shoes('#121214'), legs('#1c2230', 'suit'), W('tie_in', 'shirt:#dcdcd8', 'plastic:#cccccc', 'silk:#15171c'), W('navy', 'suit:#1c2230', 'wool:#14161c', 'gold', 'shirt:#dcdcd8', 'wool:#8a2a2a')],
                  'fleet': fleet('fleet_hi')},
        when={'navy': 'before the Space Force is founded (chapter 3)', 'usual': 'Space Force, chapters 5-17', 'fleet': 'Asian Fleet, from chapter 20'})
-person('chang', 58, 'm', 'm', 'Seasoned general: broad square face, strong jaw, deep-set steady eyes, weathered skin.', 'grey_crop', '#4e4b48',
+person('chang', 58, 'm', 'm', 'Seasoned general: broad square face, strong jaw, deep-set steady eyes, weathered skin.', 'grey_crop', '#45423f',
        force('general', '#262e3c', '#5a2024'), rest={'browDown': 0.12}, express=0.9, shape={'edit': {'jaw': 0.5}},
        costumes={'army': force('general', '#3c4636', '#8a6a2a')}, when={'army': 'chapter 3, before Space Force uniforms are issued'})
 person('luoji2', 45, 'm', 'm_lean', 'The same man years on: gaunt, hollow-cheeked, bloodshot, with an unkempt beard and wild hair.', 'shag', '#1e1a17',
@@ -85,7 +85,7 @@ person('ye', 76, 'f', 'f_old', 'Frail retired astrophysicist in her seventies: t
 person('breaker', 42, 'm', 'm_lean', 'The Wallbreaker: skinny, pale, with heavy glasses, a bowler hat and a crumpled suit that hangs off him.', 'under_hat', '#2a2420',
        suit('#4e483e', '#4a3a3a', '#c8c4b8', 'suit_worn', 'wool', wear=0.5) + [W('bowler', 'coat:#232326', 'satin:#101012'), W('glasses_thick', 'gloss:#141210', 'thicklens')],
        build='skinny', rest={'browIn': 0.2, 'smile': 0.1}, aged=0.4, shape={'edit': {'gaunt': 0.8}})
-person('hines', 52, 'm', 'm', 'Refined English scientist and former statesman: long patrician face, high forehead, blue-grey eyes.', 'statesman', '#6e6254',
+person('hines', 52, 'm', 'm', 'Refined English scientist and former statesman: long patrician face, high forehead, blue-grey eyes.', 'statesman', '#5e5246',
        suit('#3a3e48', '#2c3e5a', '#d8dadc', f='stripe'), rest={'smile': 0.06}, express=0.9)
 
 
@@ -106,7 +106,7 @@ person('evans', 55, 'm', 'm_lean', 'Ascetic, fanatical heir: gaunt aristocratic 
 person('allen', 45, 'm', 'm_lean', 'Careful research physicist with a narrow face, earnest hazel eyes and light freckles.', 'parted', '#4e3a2a',
        [shoes('#3a2a20'), legs('#4a4a50', 'cotton'), top_('#8aa0b8', 'shirt_in'), W('labcoat', 'cotton:#d8dadc', 'plastic:#2a4a8a', 'plastic:#cccccc')],
        costumes={'field': [boots('#4a3a2a'), legs('#5a5444', 'canvas', 'slacks'), top_('#a8b4bc'), casual('#6a6450', 'jacket_open', 'canvas')]}, when={'field': 'in the desert, 8.5'})
-person('hines2', 64, 'm', 'm_old', 'Hines broken by the years: ashen, hollow-cheeked, haunted eyes, grey stubble.', 'unkempt', '#7c7a76',
+person('hines2', 64, 'm', 'm_old', 'Hines broken by the years: ashen, hollow-cheeked, haunted eyes, grey stubble.', 'unkempt', '#6c6a66',
        [shoes('#2a2420'), legs('#3a3632', 'wool'), top_('#9a968c', 'shirt_in'), W('suit_worn', 'wool:#4e4840', 'wool:#4e4840', 'plastic:#222222', 'shirt:#9a968c')],
        build='gaunt', aged=0.6, stubble=0.4, carry=1, bc='#6a6864', rest={'browIn': 0.2, 'frown': 0.1}, shape={'like': 'hines', 'keep': 0.4, 'edit': {'gaunt': 0.8}}, express=0.85)
 person('xiaoming', 26, 'm', 'm', 'Slick young hustler with a roundish face and quick lively eyes.', 'quiff', BLACK,
