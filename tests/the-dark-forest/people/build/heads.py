@@ -53,13 +53,16 @@ def child(V, J, k=1.0):
     s = np.sqrt(((A[sel] - ca) ** 2).sum() / ((B[sel] - cb) ** 2).sum())
     D = ((B - cb) * s - (A - ca)) * ss(0.14, 0.22, y)[:, None]; D[~H.g('skin_exterior')] = 0
     D = smooth(D, lids.adj(), 25)
-    low = ss(0.295, 0.19, y) * ss(0.13, 0.19, y)
-    D = D + np.stack([-x * 0.08, (0.30 - y) * 0.14, -(z - 0.03) * 0.08], 1) * low[:, None]
-    D = D + gauss(T, [0, 0.272, 0.14], [0.02, 0.022, 0.03])[:, None] * [0, 0.003, -0.010]
-    D = D + gauss(T, [0, 0.30, 0.125], [0.012, 0.012, 0.02])[:, None] * [0, 0, -0.004]
-    D = D + gauss(T, [0, 0.365, 0.11], [0.05, 0.03, 0.04])[:, None] * [0, 0.002, 0.006]
-    D = D + np.stack([x * 0.05, (y - 0.3) * 0.04, (z - 0.02) * 0.03], 1) * ss(0.30, 0.36, y)[:, None]
-    for sg in (1, -1): D = D + gauss(T, [sg * 0.04, 0.25, 0.10], [0.02, 0.02, 0.03])[:, None] * [sg * 0.004, 0, 0.004]
+    low = ss(0.29, 0.25, y) * ss(0.12, 0.19, y)
+    D = D + np.stack([-x * 0.10 * ss(0.26, 0.19, y), (0.29 - y) * 0.24, -(z - 0.03) * 0.10], 1) * low[:, None]
+    D = D + gauss(T, [0, 0.232, 0.125], [0.03, 0.015, 0.03])[:, None] * np.stack([-x * 0.12, 0 * x, 0 * x], 1)
+    D = D + gauss(T, [0, 0.270, 0.14], [0.02, 0.02, 0.03])[:, None] * np.stack([-x * 0.2, 0 * x + 0.005, 0 * x - 0.013], 1)
+    D = D + gauss(T, [0, 0.298, 0.125], [0.012, 0.012, 0.02])[:, None] * [0, 0, -0.006]
+    D = D + gauss(T, [0, 0.365, 0.11], [0.05, 0.03, 0.04])[:, None] * [0, 0.003, 0.008]
+    D = D + np.stack([x * 0.06, (y - 0.3) * 0.05, (z - 0.02) * 0.04], 1) * ss(0.30, 0.36, y)[:, None]
+    for sg in (1, -1):
+        D = D + gauss(T, [sg * 0.042, 0.255, 0.10], [0.022, 0.022, 0.03])[:, None] * [sg * 0.007, 0, 0.006]
+        D = D + gauss(T, [sg * 0.03, 0.322, 0.115], [0.025, 0.01, 0.02])[:, None] * [0, 0.002, -0.003]
     return warp(D * k, V, J)
 
 
@@ -93,7 +96,7 @@ def ident(name, o):
 
 def make(name, o, fem=False):
     """o: shape options of one person. -> dict(V, J, blink, lids, lash)."""
-    return cached(f'head_{name}_{zlib.crc32(repr((o, fem, 3)).encode())}', lambda: _make(name, o, fem))
+    return cached(f'head_{name}_{zlib.crc32(repr((o, fem, 4 if o.get('child') else 3)).encode())}', lambda: _make(name, o, fem))
 
 
 def _make(name, o, fem):
@@ -111,7 +114,7 @@ def _make(name, o, fem):
     V = tuck(V, o.get('ears', 0.3))
     V = lids.socket(V, J, o.get('socket', 0.35))
     own = (lids.opening(V, J[2], 1) + lids.opening(V, J[3], -1)) / 2
-    want = np.array(o.get('eyes', (0.27, -0.38) if o.get('child') else (0.23, -0.38) if fem else (0.20, -0.37)))
+    want = np.array(o.get('eyes', (0.30, -0.40) if o.get('child') else (0.23, -0.38) if fem else (0.20, -0.37)))
     V = lids.fit_opening(V, J, *lerp(own[2:], want, o.get('fit', 1.0 if o.get('child') else 0.55)))
     op = (lids.opening(V, J[2], 1) + lids.opening(V, J[3], -1)) / 2
     blink = lids.close(V, J, model.xr().xr({'eyes_closed': 1.0})) - faces.morphs()['blink']

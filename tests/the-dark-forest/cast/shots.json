@@ -26,5 +26,11 @@
  "commander": ["20.0", {"who": "Commander", "face": 1}],
  "guo": ["19.2", {"who": "Guo", "face": 1}],
  "city_crowd": ["19.0", {"skip": 3}],
- "father": ["5.2", {"who": "Father", "face": 1}]
+ "father": ["5.2", {"who": "Father", "face": 1}],
+ "emperor": ["8.0", {"who": "Qin Shi Huang", "face": 1}],
+ "evans": ["2.0", {"who": "Evans", "face": 1}],
+ "diaz": ["8.2", {"who": "Rey Diaz", "face": 1}],
+ "nurse": ["18.0", {"who": "Nurse", "face": 1}],
+ "miao": ["4.2", {"who": "Miao", "face": 1}],
+ "hall_crowd": ["7.1", {"wide": 1}]
 }

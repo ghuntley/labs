@@ -96,9 +96,9 @@ def mian(n):
     cap = dome_shell(rim, 0.012, 0.03, 10, 40, square=0.5, thick=0.004)
     th = np.linspace(0, 2 * np.pi, 40, endpoint=False); r0 = head_r(th, rim(th)) + 0.014
     parts = [cap, lathe(th, r0, rim(th), [(1, 0, 0.0), (1, 0.001, 0.008), (1, 0, 0.016)], 2)]
-    c = np.array([0, 0.462, HC[2] + 0.01]); R = rot([1, 0, 0], 0.10)
+    c = np.array([0, 0.458, HC[2] + 0.01]); R = rot([1, 0, 0], 0.08)
     parts.append(rbox(c, [0.17, 0.008, 0.30], 0.003, 1, R, 0)); parts.append(rbox(c - [0, 0.006, 0], [0.165, 0.004, 0.295], 0.002, 1, R, 1))
-    parts.append(tube([[-0.12, 0.415, HC[2]], [0.12, 0.415, HC[2]]], 0.004, 6, slot=2))
+    parts.append(tube([[-0.105, 0.41, HC[2]], [0.105, 0.41, HC[2]]], 0.0035, 6, slot=2))
     for z in (-0.145, 0.145):
         for x in np.linspace(-0.075, 0.075, 9):
             top = c + R @ [x, -0.006, z]
@@ -109,10 +109,10 @@ def mian(n):
 
 def pipe(n):
     """slots: 0 bowl, 1 stem."""
-    m = np.array([0.014, 0.231, 0.128])
-    P = spline([m, m + [0.008, -0.004, 0.025], m + [0.02, -0.016, 0.055], m + [0.03, -0.022, 0.075]], 10)
-    b = P[-1] + [0.004, -0.004, 0.012]
-    prof = [(0.004, -0.012), (0.012, -0.008), (0.016, 0.004), (0.0165, 0.02), (0.016, 0.03), (0.012, 0.03), (0.011, 0.018)]
+    m = np.array([0.017, 0.231, 0.124])
+    P = spline([m, m + [0.014, -0.006, 0.02], m + [0.03, -0.018, 0.04], m + [0.042, -0.024, 0.052]], 10)
+    b = P[-1] + [0.008, -0.002, 0.008]
+    prof = [(0.004, -0.012), (0.011, -0.008), (0.014, 0.004), (0.0145, 0.018), (0.014, 0.026), (0.010, 0.026), (0.009, 0.016)]
     bowl = tube([b + [0, y, 0] for _, y in prof], [r for r, _ in prof], 14)
     return head_finish(n, [bowl, tube(P, np.linspace(0.003, 0.005, 10), 6, slot=1), tube([P[-2], b], 0.007, 8)])
 
@@ -122,17 +122,17 @@ def earrings(n):
 
 
 # ------------------------------------------------------------------ pressure suit
-HMC = np.array([0.0, 0.292, 0.035]); HMR = np.array([0.125, 0.150, 0.155])
+HMC = np.array([0.0, 0.290, 0.035]); HMR = np.array([0.118, 0.145, 0.150])
 
 
 def helmet(n):
-    """slots: 0 shell, 1 trim, 2 visor, 3 lamp, 4 lining."""
+    """slots: 0 shell, 1 trim, 2 visor, 3 lamp, 4 lining, 5 fittings."""
     nu, nv = 48, 28
     A, Bq = np.meshgrid(np.linspace(0, 2 * np.pi, nu, endpoint=False), np.linspace(-0.95, 1.55, nv), indexing='ij')
     def at(a, b, k=1.0):
         d = np.stack([np.cos(b) * np.sin(a), np.sin(b), np.cos(b) * np.cos(a)], -1)
         return HMC + d * HMR * k
-    W_, H_, C_ = 1.0, 0.60, -0.10
+    W_, H_, C_ = 1.05, 0.64, -0.10
     e = lambda a, b: ((np.abs(((a + np.pi) % (2 * np.pi) - np.pi)) / W_) ** 3 + (np.abs(b - C_) / H_) ** 3) ** (1 / 3)
     # the seam runs down the back
     A2 = A + np.pi
@@ -142,18 +142,18 @@ def helmet(n):
     parts = [solidify(sh, 0.008, 4)]
     t = np.linspace(0, 2 * np.pi, 64, endpoint=False); ca, sa = np.cos(t), np.sin(t)
     oa = np.sign(ca) * np.abs(ca) ** (2 / 3) * W_; ob = C_ + np.sign(sa) * np.abs(sa) ** (2 / 3) * H_
-    parts.append(tube(at(oa, ob, 1.0), 0.011, 8, closed=True, slot=1))
+    parts.append(tube(at(oa, ob, 1.0), 0.008, 8, closed=True, slot=1))
     # visor
     rows = [at(oa * k, C_ + (ob - C_) * k, 1.0 + 0.03 * (1 - k * k)) for k in (1.0, 0.8, 0.6, 0.4, 0.2, 0.02)]
     parts.append(orient(grid(np.array(rows), True, slot=2), HMC))
     # neck ring
-    parts.append(tube(at(np.linspace(0, 2 * np.pi, 40, endpoint=False), np.full(40, -0.93), 1.03), 0.014, 8, closed=True, slot=1))
+    parts.append(tube(at(np.linspace(0, 2 * np.pi, 40, endpoint=False), np.full(40, -0.93), 1.03), 0.012, 8, closed=True, slot=1))
     for sg in (1, -1):
         p = at(np.array(sg * 1.25), np.array(0.25)); d = norm(p - HMC)
         parts.append(rbox(p, [0.03, 0.022, 0.04], 0.006, 1, basis([0, 0, 1.]), 1)); parts.append(disc(p + [0, 0, 0.02], [0, 0, 1.], 0.009, 0.004, 3, 10))
-        p = at(np.array(sg * 1.57), np.array(-0.15)); parts.append(disc(p, [sg, 0, 0.], 0.035, 0.012, 1, 16))
+        p = at(np.array(sg * 1.57), np.array(-0.15)); parts.append(disc(p, [sg, 0, 0.], 0.03, 0.010, 5, 16))
     q = np.linspace(0.62, 3.6, 14)
-    parts.append(tube(np.stack([np.zeros(14), np.sin(q), np.cos(q)], 1) * HMR * 1.01 + HMC, 0.012, 6, flat=0.4, up=[1, 0, 0.], slot=1))
+    parts.append(tube(np.stack([np.zeros(14), np.sin(q), np.cos(q)], 1) * HMR * 1.01 + HMC, 0.010, 6, flat=0.4, up=[1, 0, 0.], slot=1))
     g, mp = head_finish(n, parts)
     return g, mp
 
@@ -162,14 +162,14 @@ def hood(n):
     """The close cap worn under a helmet."""
     H = model.head(); V = H.V; x, y, z = np.abs(V[:, 0]), V[:, 1], V[:, 2]
     # everything but an oval over the face
-    e = np.sqrt((x / 0.066) ** 2 + ((y - 0.272) / 0.088) ** 2)
-    f = np.maximum((e - 1) * 0.07, 0.03 - z); f = np.minimum(f, y - 0.15)
+    e = np.sqrt((x / 0.062) ** 2 + ((y - 0.268) / 0.084) ** 2)
+    f = np.maximum((e - 1) * 0.07, 0.04 - z); f = np.minimum(f, y - 0.13)
     T = H.T[H.faces(H.g('skin_exterior'))]
-    g = cut(G(V.copy(), T), f)
+    g = cut(G(V.copy(), T), smooth(f, __import__('lids').adj(), 6))
     import lids
     Vs = smooth(V, lids.adj(), 40, 0.7, smooth(H.g('ears').astype(float), lids.adj(), 8))
     S = Surface(Vs, T); g = g.decimate(2500); ti, bw, _ = S.closest(g.V); g.V = S.point(ti, bw)
-    g.V = smooth(g.V, g.A, 6); g.V = g.V + g.N * 0.007
+    g.V = smooth_boundary(smooth(g.V, g.A, 6), g.T, 12); g.V = g.V + g.N * 0.007
     g.V = Surface(V, T).push_out(g.V, 0.003)
     g.UV = g.V[g.T][..., [0, 1]]
     return head_finish(n, [solidify(g, 0.003)])
@@ -185,8 +185,9 @@ def spacesuit(F, n, seed=90, bulk=1.0):
     tor = top(F, 1.17, -0.01, 0.045 * k + 0.006, 1.0, 1.0, 0, seed, 2500, fall=0.1, front=0.0, rise=0.0); tor.set(1); tor.meta.update(nohem=False, fold=0.0)
     parts.append(tor)
     A = np.linspace(0, 2 * np.pi, 40, endpoint=False)
-    ring = tube(N.at(N.base(A) + 0.0, A, 0.035 * s), 0.014 * s, 8, closed=True, slot=5); parts.append(bind(ring, g))
-    parts.append(stand_collar(N, g, 0.03, 0.02, 0, 0.01, slot=3, thick=0.01))
+    RP = N.at(N.base(A) + 0.012 * s, A, 0.04 * s); RP[:, 1] = lerp(RP[:, 1], RP[:, 1].mean(), 0.5)
+    ring = tube(RP, 0.016 * s, 8, closed=True, slot=5); parts.append(bind(ring, g))
+    parts.append(stand_collar(N, g, 0.04, 0.03, 0, 0.012, slot=3, thick=0.012))
     # chest pack and life support
     p, _ = on_front(tor, 0, float(F.y(1.29)), 0.0)
     parts.append(attach(rbox(p + [0, 0, 0.015], np.array([0.17, 0.10, 0.05]) * s, 0.012, 2, slot=1), bone='upperChest'))

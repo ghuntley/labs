@@ -13,7 +13,7 @@ decimated and re-rigged; textures were transferred and repainted.
   from written descriptions. No real person is depicted. The child's face is built from the parametric models only.
 
 MakeHuman community assets, CC0:
-- MargaretToigo: toigo_ankle_boots_female, toigo_ankle_boots_male, toigo_flats
+- MargaretToigo: toigo_ankle_boots_female, toigo_ankle_boots_male, toigo_flats, toigo_mj_cloth_shoes
 
 
 Apache License

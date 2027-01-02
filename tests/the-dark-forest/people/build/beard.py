@@ -216,7 +216,7 @@ def make(name, kind='full', seed=3, H=0.004, L=0.012, drop=0.0, hang=0.0, n=160,
             x, y = np.abs(P[..., 0]), P[..., 1]; cx = 0.0285 - np.maximum(0.232 - y, 0) * 0.45
             link = np.minimum(0.004 - np.abs(x - cx), np.minimum(y - 0.198, 0.242 - y))
             return np.maximum.reduce([tache_line(P), chin_line(P), link])
-    elif kind == 'sage': line = lambda P: np.maximum(tache_line(P, 0.034, 0.02), chin_line(P, 0.016, 0.016, 0.08))
+    elif kind == 'sage': line = lambda P: np.maximum(tache_line(P, 0.034, 0.02), chin_line(P, 0.012, 0.012, 0.09))
     else: line = lambda P: tache_line(P)
     chinw = lambda P: ss(0.225, 0.195, P[:, 1]) * ss(0.05, 0.015, np.abs(P[:, 0]))
     musw = lambda P: ss(0.232, 0.240, P[:, 1]) * ss(0.036, 0.026, np.abs(P[:, 0]))

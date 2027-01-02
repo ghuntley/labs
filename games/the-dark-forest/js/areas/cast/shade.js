@@ -419,8 +419,8 @@ export function lensMaterial(l, u) {
     sh.fragmentShader = 'uniform vec4 uFx, uFx2, uRigAt; uniform vec3 uKeyD, uKeyC;\n' + sh.fragmentShader.replace('#include <opaque_fragment>', `{
       vec3 V = normalize(vViewPosition); float fr = .04 + .96 * pow(1. - saturate(dot(normal, V)), 5.);
       vec3 gl = vec3(0.);
-      if (uRigAt.w > 0.) { vec3 L = normalize(mat3(viewMatrix) * uKeyD); gl = uKeyC * pow(saturate(dot(normal, normalize(L + V))), 300.) * 1.5; }
-      vec3 sp = min(reflectedLight.directSpecular + reflectedLight.indirectSpecular + gl, vec3(4.));
+      if (uRigAt.w > 0.) { vec3 L = normalize(mat3(viewMatrix) * uKeyD); gl = uKeyC * pow(saturate(dot(normal, normalize(L + V))), 600.) * .6; }
+      vec3 sp = min(reflectedLight.directSpecular * .12 + reflectedLight.indirectSpecular * .5 + gl, vec3(1.));
       float a = clamp(opacity + fr * .6, 0., .9), s = clamp(max(sp.r, max(sp.g, sp.b)), 0., 1.);
       float A = max(a, s * .8);
       outgoingLight = (diffuseColor.rgb * a + sp) / max(A, .02);

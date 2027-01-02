@@ -38,7 +38,7 @@ export const CLOTH = {
   glass: { f: 'smooth', r: 0.08, m: 0.6, k: 7, c: '#101820' },
   lens: { f: 'smooth', r: 0.05, k: 8, c: '#8090a0', o: 0.1 },
   thicklens: { f: 'smooth', r: 0.05, k: 8, c: '#a0b0b8', o: 0.22 },
-  visor: { f: 'smooth', r: 0.05, k: 8, c: '#6080a0', o: 0.16 },
+  visor: { f: 'smooth', r: 0.05, k: 8, c: '#6080a0', o: 0.1 },
 };
 // Colours the game supplies: $dye, $trim and $lamp come from the wearer's fleet.
 export function cloth(spec) {

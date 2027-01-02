@@ -43,8 +43,8 @@ def child_skin(p):
     """Painted, never photographed."""
     import skin
     alb, tone = skin.albedo(p['name'], p.get('tone', '#d8b49a'), True, 0.0, kid=True)
-    b = skin.front_to_uv(skin.brow_strip(thick=0.8, arch=0.6, length=0.85, density=0.6, lift=0.002, seed=7), box=skin.BROW_BOX)
-    alb = lerp(alb, hexc(p['hc']) * 1.6 + alb * 0.2, (np.clip(b, 0, 1) * 0.75)[..., None])
+    b = skin.front_to_uv(skin.brow_strip(thick=0.9, arch=0.5, length=0.8, density=0.55, lift=0.003, seed=7), box=skin.BROW_BOX)
+    alb = lerp(alb, hexc(p['hc']) * 1.6 + alb * 0.2, (np.clip(b, 0, 1) * 0.6)[..., None])
     return alb, tone
 
 
@@ -99,7 +99,7 @@ def person(name, force=False):
         meta = json.load(open(f'{CACHE}/meta_{src}.json'))
     else:
         if q.get('shape', {}).get('child'):
-            alb, tone = child_skin(q); nrm = None; iris = hexc('#3a2416')
+            alb, tone = child_skin(q); nrm = None; iris = '#3a2416'
         else:
             r = raw_bake(q, force); alb, tone, nrm, iris = r['alb'] / 255, r['tone'], r['nrm'], hexof(r['iris'])
         alb = finish_skin(q, alb, tone)

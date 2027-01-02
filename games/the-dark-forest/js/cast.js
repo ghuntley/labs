@@ -35,7 +35,16 @@ const SUIT = ['', 0xb8bcc2, 0xd07a30, 0x60c0ff];
 // Which of a person's outfits the story calls for. '' is their usual one.
 export function costumeOf(id, body, n, bi, set) {
   switch (body) {
+    case 'luoji': return n && n < 6 ? 'early' : n === 18 ? 'ward' : n >= 19 ? 'future' : '';
     case 'beihai': return n && n < 5 ? 'navy' : n >= 20 ? 'fleet' : '';
+    case 'wu': return n && n < 5 ? 'navy' : n >= 16 ? 'civil' : '';
+    case 'allen': return set === 'desert' ? 'field' : '';
+    case 'keiko': return set === 'bamboo' ? 'kimono' : '';
+    case 'diaz': return n === 7 ? 'formal' : '';
+    case 'officer1': return n && n < 5 ? 'army' : n >= 18 ? 'fleet' : '';
+    case 'officer2': return n && n < 5 ? 'air' : n >= 18 ? 'fleet' : '';
+    case 'crew': return n && n < 5 ? 'navy' : n && n < 18 ? 'force' : '';
+    case 'civ1': case 'civ2': case 'civ3': return n >= 18 ? (set === 'village' ? 'village' : 'future') : set === 'hall' ? 'formal' : '';
     case 'chang': return n && n < 5 ? 'army' : '';
     case 'yan': return n === 6 ? (bi === 4 ? 'fireside' : 'dream') : id === 'dream' ? 'dream' : n >= 32 ? 'end' : set === 'snowline' ? 'snow' : '';
   }
@@ -49,6 +58,7 @@ export function dress(id, b) {
   if (id === 'dream') d = { body: 'yan', ghost: 0.45, aura: 0xffd8c0, glow: 0.25 };
   else if (id === 'hines' && n >= 22) d.body = 'hines2';
   else if (id === 'luoji' && n >= 28) d.body = 'luoji2';
+  else if (id === 'mozi' && n >= 17 && BODIES.mozi2) d.body = 'mozi2';
   else if (id === 'newton' && n === 8) d = { body: 'newton', tint: 0xb0c0e0 };
   if (id === 'colonel') d.colors = EURO; if (id === 'officer3') d.colors = NORTH; if (id === 'oldding') d.colors = ['', 0x6a6e74, 0xa0a8b0, 0xc0e0ff];
   if (id === 'commander' || id === 'captain') d.colors = ['', 0x2a3448, 0xe0c070, 0xffd080];

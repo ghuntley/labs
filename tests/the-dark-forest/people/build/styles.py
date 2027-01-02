@@ -185,11 +185,11 @@ add('slick', combed, 14, H=0.008, side=0.004, L=0.09, line=hairline(front=0.004,
 add('quiff', swept, 15, H=0.012, side=0.003, L=0.05, lift=0.016, across=0.4, line=hairline(recede=0.004, nape=0.006, burn=0.006), mess=0.5, extra=tufts(70, 0.03, 0.018, 0.5))
 add('messy', swept, 16, H=0.014, side=0.008, L=0.05, lift=0.008, across=-0.5, line=hairline(front=-0.003, nape=-0.004, soft=0.6, ear=-0.008), mess=1.0, cards=300, card_lift=0.004, fly=0.008, fly_n=50,
     extra=tufts(120, 0.035, 0.02, 0.28, jit=0.4), sway=0.3)
-add('fringe', tousled, 17, H=0.012, side=0.006, L=0.045, fringe=0.014, sweep=0.6, extra=tufts(60, 0.03, 0.018, 0.3))
+add('fringe', swept, 17, H=0.012, side=0.005, L=0.05, lift=0.008, across=-0.7, line=hairline(front=-0.004, nape=0.002, soft=0.6), mess=0.6, loose=((-0.01, 0.014, -0.8), (0.01, 0.018, -0.6)))
 add('thin', thin, 18)
-add('wispy', thin, 19, H=0.008, recede=0.025, sparse=0.6, cards=200, card_lift=0.004, fly=0.01, fly_n=60, jitter=0.15, wave=0.15, extra=tufts(60, 0.03, 0.016, 0.4, (2, 3), jit=0.5))
+add('wispy', thin, 19, H=0.008, recede=0.025, sparse=0.6, cards=200, card_lift=0.004, fly=0.01, fly_n=60, jitter=0.15, wave=0.15, extra=tufts(40, 0.03, 0.014, 0.2, (3, 4), jit=0.4))
 add('balding', balding, 20)
-add('curly', curly, 21, H=0.02, side=0.012)
+add('curly', curly, 21, H=0.018, side=0.012, card_lift=0.003, card_w=0.018, cards=320)
 add('coils', curly, 22, H=0.007, side=0.004, curl=140, amp=0.002, cards=60, card_w=0.014, card_lift=0.001, fly_n=0)
 add('unkempt', swept, 23, H=0.014, side=0.010, L=0.07, lift=0.004, across=0.3, line=hairline(front=0.004, recede=0.016, nape=-0.008, ear=-0.01), mess=1.0, cards=300, card_lift=0.005, fly=0.01, fly_n=60,
     extra=tufts(120, 0.045, 0.02, 0.25, (0, 1, 6), jit=0.45))
@@ -215,7 +215,7 @@ def strands_by_face(n=3, L=0.12, x=0.045):
     return f
 
 
-def fringe_(n=40, end=0.335, sweep=0.0, spread=0.055):
+def fringe_(n=60, end=0.338, sweep=0.0, spread=0.062):
     def f(hm, g, sh, rng):
         for i in range(n):
             u = (i + rng.random()) / n * 2 - 1; x = u * spread
@@ -223,7 +223,7 @@ def fringe_(n=40, end=0.335, sweep=0.0, spread=0.055):
             e = end + 0.012 * abs(u) ** 2 + rng.uniform(-0.004, 0.004)
             t = np.linspace(0, 1, 8)
             P = np.array([LK.on(np.array([lerp(x * 0.5, x + sweep * 0.02, q), lerp(r[1], e, q), lerp(r[2], 0.13, min(1, q * 1.6))]), 0.008 + 0.004 * np.sin(q * 3) + 0.002 * (i % 3)) for q in t])
-            hm.add(P, 0.022 * (1 - 0.3 * t), LK.outward(P), int(rng.choice((8, 9, 10))), rng.random(), 0, 0.5, 2, 0, 0.6, 1 + i % 2)
+            hm.add(P, 0.02 * (1 - 0.3 * t), LK.outward(P), int(rng.choice((8, 9, 10, 11))), rng.random(), 0, 0.6, 2, 0, 0.6, 1 + i % 2)
     return f
 
 
@@ -274,9 +274,9 @@ STYLES['under_hat'] = lambda: LK.gathered(CUR, hairline(recede=0.01, soft=0.5), 
 # ------------------------------------------------------------------ beards
 def B(name, kind, **k): STYLES[name] = lambda: BD.make(CUR, kind, **k)
 B('b_full', 'full', seed=3, H=0.004, L=0.013, drop=0.003, hang=0.018, n=160, tex=768, fill=0.4, gain=0.8, hk=dict(w=0.010, mess=0.35, out=0.25, tiles=(1, 2, 3, 6)))
-B('b_trim', 'full', seed=4, H=0.004, L=0.009, drop=0.002, hang=0.010, n=100, fill=0.6, hk=dict(w=0.010, mess=0.15))
+B('b_trim', 'full', seed=4, H=0.004, L=0.009, drop=0.004, hang=0.010, n=100, fill=0.5, hk=dict(w=0.010, mess=0.15))
 B('b_short', 'short', seed=5, H=0.002, L=0.006, drop=0.003, fill=0.3, gain=0.7, cards=160, card_w=0.005, most=0.8)
-B('b_sage', 'sage', seed=6, H=0.003, L=0.012, hang=0.08, n=70, fill=0.6, hk=dict(w=0.010, mess=0.12, gather=1.5, out=0.15, tiles=(10, 11, 1)))
+B('b_sage', 'sage', seed=6, H=0.003, L=0.012, hang=0.05, n=50, fill=0.5, hk=dict(w=0.008, mess=0.2, gather=1.0, out=0.2, tiles=(1, 2, 3, 11)))
 B('b_scrag', 'full', seed=7, H=0.003, L=0.014, drop=0.004, hang=0.06, n=90, fill=0.3, gain=0.7, hk=dict(w=0.009, mess=0.4, gather=0.8, tiles=(1, 2, 3, 11)))
 B('b_curl', 'full', seed=8, H=0.007, L=0.012, hang=0.022, n=180, jitter=0.5, wave=0.5, fill=0.65, tiles=(7, 6), hk=dict(w=0.014, mess=0.5, tiles=(7, 6)))
 B('b_goat', 'goatee', seed=9, H=0.003, L=0.008, fill=0.6)
