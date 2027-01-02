@@ -15,7 +15,16 @@ import { Rig } from '../../../games/dark-city/js/view/camera.js';
 import { tier } from '../../../games/dark-city/js/core/quality.js';
 import { Modeller, archPts, gearPts, circle, rect } from '../../../games/dark-city/js/acts/act5/lib/geo.js';
 import { aim, titleCam } from '../../../games/dark-city/js/acts/act5/title.js';
+import { compose, on, lens, inFrame } from '../../../games/dark-city/js/acts/act5/lib/stage.js';
+import { graded, ownFace, settle, unsettle, shared, LEVELS } from '../../../games/dark-city/js/acts/act5/lib/grade.js';
+import { keyBearing } from '../../../games/dark-city/js/acts/act5/lib/light.js';
+import { HATCH } from '../../../games/dark-city/js/acts/act5/hatch.js';
 import { T } from '../../../games/dark-city/js/acts/act5/lib/tuning.js';
+import { unpack } from '../../../games/dark-city/js/core/assets.js';
+import { arrays, wrap, lit, pic } from '../../../games/dark-city/js/acts/act5/lib/kit.js';
+import { SCANS, material as scanMaterial, standIn } from '../../../games/dark-city/js/acts/act5/lib/scans.js';
+import { SCANMETA } from '../../../games/dark-city/js/acts/act5/lib/scanmeta.js';
+import { ART } from '../../../games/dark-city/js/acts/act5/lib/artmeta.js';
 
 const mine = id => !!(act.sets[id] || act.dress?.[id]);
 const demo = (music = 'title') => ({ id: 'title', scenes: [{ id: 't', set: 'title', music, chaos: 0.5, init: [{ chaos: 0.5, churn: 1.5 }], beats: [{ k: 'custom', update: () => false, start: g => { g.cam.shot = { ...g.kit.shots.main, t: 0, n: 1 }; } }], ...(sets.title.demo || {}) }] });
@@ -120,13 +129,19 @@ function fakeR(q) {
 }
 const model = async () => { const g = new THREE.Group(); g.userData = { set() {}, update() {}, dispose() {}, seats: [[0, 0.5, 0]], parts: {} }; return g; };
 
-test('every set draws at min, low and high within budget', async () => {
-  const err = console.error, warn = console.warn, errs = [], fetch0 = globalThis.fetch;
+// Draws every set on a stand-in renderer. With `real` the modelled pieces and picture sheets are served from disk.
+async function drawAll(tiers, real) {
+  const err = console.error, warn = console.warn, errs = [], fetch0 = globalThis.fetch, used = new Set();
   globalThis.document = { createElement: () => ({ width: 8, height: 8, getContext: () => stub(), style: {} }) };
   globalThis.fetch = async () => ({ ok: false, status: 404 });
+  if (real) {
+    globalThis.fetch = async u => { const f = new URL(String(u).split('?')[0]); if (!fs.existsSync(f)) return { ok: false, status: 404 }; used.add(f.pathname.split('/assets/')[1]); return { ok: true, status: 200, arrayBuffer: async () => { const b = fs.readFileSync(f); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length); } }; };
+    globalThis.Image = class { width = 64; height = 64; set src(v) { setTimeout(() => this.onload?.(), 0); } decode() { return Promise.resolve(); } };
+  }
   console.error = (...a) => errs.push(a.join(' ')); console.warn = () => {};
   try {
-    for (const [ch, si] of uses) for (const q of ['min', 'low', 'high']) {
+    for (const [ch, si] of uses) for (const q of tiers) {
+      if (real && !['alley', 'goodwinSt', 'avenue'].includes(ch.scenes[si].set)) continue;
       const g = game(ch, si), id = g.setId, R = fakeR(q), root = new THREE.Group();
       const things = new Map(Object.values(g.things).map(th => { const o = new THREE.Group(), inner = new THREE.Group(); o.add(inner); root.add(o); return [th.name, { g: o, inner, th }]; }));
       const stage = { root, things, figs: new Map(), rig: new Rig(), later() {}, audio: { sfx() {} } };
@@ -151,15 +166,50 @@ test('every set draws at min, low and high within budget', async () => {
       if (process.env.VERBOSE) console.log(id, JSON.stringify(ch.scenes[si].opts || {}), q, meshes, 'meshes', Math.round(tris / 1000) + 'k tris');
       for (const k of hooks) k.dispose?.();
     }
-  } finally { console.error = err; console.warn = warn; globalThis.fetch = fetch0; delete globalThis.document; }
+  } finally { console.error = err; console.warn = warn; globalThis.fetch = fetch0; delete globalThis.document; delete globalThis.Image; }
   assert.deepEqual(errs, []);
+  return used;
+}
+test('every set draws at min, low and high within budget', () => drawAll(['min', 'low', 'high'], false));
+test('the sets draw with their modelled pieces and pictures within budget', async () => {
+  const used = await drawAll(['low', 'medium', 'high'], true);
+  for (const f of ['kit.bin', 'props.bin', 'views.webp', 'bills.webp', 'shop.webp', 'cab.webp']) assert.ok(used.has('act5/' + f), `${f} was never loaded`);
 });
 
 test('assets stay within 10 MB and are credited', () => {
   const d = new URL('../../../games/dark-city/assets/act5/', import.meta.url);
   if (!fs.existsSync(d)) return;
-  const files = fs.readdirSync(d), size = files.reduce((n, f) => n + fs.statSync(new URL(f, d)).size, 0);
+  const files = fs.readdirSync(d, { recursive: true }).filter(f => fs.statSync(new URL(f, d)).isFile()), size = files.reduce((n, f) => n + fs.statSync(new URL(f, d)).size, 0);
   assert.ok(size < 10e6, `${(size / 1e6).toFixed(1)} MB`); assert.ok(files.includes('CREDITS.md'));
+  for (const n in SCANS) for (const s of ['', '_n', '_h']) assert.ok(files.includes(`tex/${n}${s}.webp`) && SCANMETA[n], `scan ${n}${s}`);
+  for (const n in ART) { assert.ok(files.includes(n + '.webp'), n); for (const c in ART[n]) { const [u0, v0, u1, v1] = ART[n][c]; assert.ok(u0 >= 0 && v0 >= 0 && u1 <= 1 && v1 <= 1 && u1 > u0 && v1 > v0, `${n}/${c}`); } }
+  // every source named by the build scripts is credited
+  const credits = fs.readFileSync(new URL('CREDITS.md', d), 'utf8'), src = f => fs.readFileSync(new URL(f, import.meta.url), 'utf8');
+  const named = [...src('surfaces.py').matchAll(/(?:P|maps)\('(\w+)'/g), ...src('props.py').matchAll(/\('\w+', '(\w+)', '\w+',/g), ...src('views.py').matchAll(/(?:model|scan)\('(\w+)'/g), ...src('art.py').matchAll(/grain\('(\w+)'/g)].map(m => m[1]);
+  assert.ok(named.length > 20);
+  for (const n of new Set(named)) assert.ok(credits.includes(`polyhaven.com/a/${n})`), `${n} is not credited`);
+});
+
+test('modelled pieces unpack, face outward and merge into the modeller', async () => {
+  for (const f of ['kit', 'props']) {
+    const b = fs.readFileSync(new URL(`../../../games/dark-city/assets/act5/${f}.bin`, import.meta.url)), pk = await unpack(b.buffer.slice(b.byteOffset, b.byteOffset + b.length));
+    const K = wrap(pk, 3), m = new Modeller(3, n => ({ glow: n === 'glow' }));
+    for (const n in pk.meshes) {
+      const a = arrays(pk, n); assert.ok(a.n > 0 && a.idx.length % 3 === 0, n);
+      assert.ok(a.pos.every(Number.isFinite) && a.uv.every(Number.isFinite), n);
+      for (let i = 0; i < a.idx.length; i++) if (a.idx[i] >= a.n) assert.fail(`${n}: index out of range`);
+    }
+    for (const p in pk.size) { m.use('stone'); assert.ok(K.put(m, p, 1, 0, 2, 0.5, { glow: lit(0xffcc88, 2), glass: pic(['pic', [0.1, 0.2, 0.3, 0.4]]) }, { s: [-1, 1, 1] }), p); assert.equal(m.cur.name, 'stone'); }
+    for (const [n, g] of m.geometries()) if (n === 'pic') { const U = g.attributes.uv.array; for (let i = 0; i < U.length; i += 2) assert.ok(U[i] > 0.099 && U[i] < 0.301 && U[i + 1] > 0.199 && U[i + 1] < 0.401); }
+    if (f === 'kit') { const t = arrays(pk, 'tread/main'); let up = 0; for (let i = 0; i < t.n; i++) up += t.nor[i * 3 + 2]; assert.ok(up > 0, 'steps face outward'); }
+  }
+});
+
+test('scanned surfaces join the renderer library or fall back to its own', () => {
+  const asked = [], R = { material: id => { asked.push(id); return { userData: { lib: id } }; } };
+  assert.equal(scanMaterial(R, 'scan:stock', {}).userData.lib, 'a5_stock');
+  assert.equal(scanMaterial({ material: id => ({ userData: { lib: id === 'a5_stock' ? 'matte' : id } }) }, 'scan:stock', {}).userData.lib, 'brick');
+  assert.equal(standIn('scan:setts'), 'cobble'); assert.equal(standIn('iron'), 'iron');
 });
 
 // Plays a scene with the autopilot, calling fn(g) every step.
@@ -233,5 +283,60 @@ test('the doctor walks into the wall at the end of the alley', () => {
   assert.ok(g.notes.some(n => n.title === 'A door under the city'));
   const h = resumed('bathhouse', 3, 3); assert.ok(!h.actor('schreber').show && h.me.show); assert.equal(h.things.seam.v + h.things.dim.v, 0);
   // there is cover along the way
-  const a = h.pos('a4'); a[1] = 1.6; assert.ok(!h.world.clear(a, [2.6, 1.6, 20.5]));
+  const a = h.pos('a4'), c = h.pos('cover'); a[1] = c[1] = 1.6; assert.ok(!h.world.clear(a, c));
+  for (const n of ['start', 'a1', 'a2', 'a3', 'a4', 'endW', 'wait', 'cover', 'cover2']) { const p = h.pos(n); assert.ok(!h.world.blocked(p[0], p[1], p[2], 0.25), `${n} is blocked`); }
+});
+
+test('staged close-ups frame off centre and light faces from the side', () => {
+  for (const [sx, sy, fov] of [[0.3, 0.2, 22], [-0.4, -0.1, 40]]) {
+    const pos = [3, 1.8, -2], sub = [0, 1.6, 4], cam = new THREE.PerspectiveCamera(fov, 16 / 9, 0.1, 100);
+    cam.position.set(...pos); cam.lookAt(...compose(pos, sub, sx, sy, fov)); cam.updateMatrixWorld();
+    const p = new THREE.Vector3(...sub).project(cam);
+    assert.ok(Math.abs(p.x - sx) < 0.01 && Math.abs(p.y - sy) < 0.01, `${p.x} ${p.y}`);
+  }
+  const g = resumed('goodwins', 2, 2), rig = new Rig(); g.me.place([0, 0, 14], 0);
+  const v = on('me', 'cu', { a: 0, push: 0, ref: 1, cue: { k: 1 } }).fn(g, 0, rig), h = g.me.head();
+  const d = Math.hypot(v.pos[0] - h[0], v.pos[1] - h[1], v.pos[2] - h[2]);
+  assert.ok(Math.abs(v.fov - lens(0.5, d)) < 0.5); assert.equal(v.subject, g.me.id); assert.equal(v.ref, 1);
+  // the key never stands in line with the lens
+  for (const face of [0, 0.5, -0.8, 1.5]) for (const lamps of [[], [[5, 4, 3, 40]], [[0, 4, 6, 40]]]) {
+    const az = keyBearing([0, 1.6, 0], face, [0, 1.6, 2], lamps);
+    assert.ok(Math.abs(az) > 0.9 && Math.abs(az) < 2.1, `key at ${az}`);
+  }
+});
+
+test('the alley door forms before it opens, and the doctor keeps ahead of John', () => {
+  assert.ok(HATCH.formed > 0 && HATCH.formed < 1 && T.hatchFormSec > T.hatchSwingSec);
+  const g = resumed('bathhouse', 3, 1); run(g, 0.2);
+  assert.ok(g.actor('schreber').p[2] - g.me.p[2] > 5);
+});
+
+test('composed shots keep their framing', () => {
+  for (const key in act.scenes) { const [c, id] = key.split('/'); assert.equal(story[c].scenes.find(s => s.id === id).keepFrames, true, key); }
+  const g = resumed('goodwins', 2, 2), rig = new Rig(); g.me.place([0, 0, 14], 0);
+  assert.equal(on('me', 'ms').fn(g, 0, rig).keep, true);
+  const pos = [2, 1, 0], at = [5, 1, 8], [x, z] = inFrame(pos, at, 0.8, 3, 36), cam = new THREE.PerspectiveCamera(36, 16 / 9, 0.1, 100);
+  cam.position.set(...pos); cam.lookAt(...at); cam.updateMatrixWorld();
+  assert.ok(Math.abs(new THREE.Vector3(x, 1, z).project(cam).x - 0.8) < 0.01);
+});
+
+test('grade and face light never double up with the renderer', () => {
+  const look = { amb: [0.1, 0.1, 0.1], con: 1.2, exposure: 1, mid: [1, 1, 0.8], fog: 0.01 };
+  const mine = graded(look, { shadowRange: 30 }), theirs = graded(look, { ownGrade: false });
+  assert.equal(mine.env.trim, false); assert.equal(mine.env.graded, true); assert.equal(theirs.env.graded, false); assert.equal(mine.env.ownFaceLight, false); assert.equal(mine.env.autoFill, false); assert.equal(mine.lookOpts.con, 1.2);
+  assert.equal(theirs.env.trim, undefined); assert.ok(LEVELS.every(k => !(k in theirs.lookOpts))); assert.deepEqual(theirs.lookOpts.mid, look.mid);
+  for (const id of ['alley', 'goodwinSt', 'avenue']) assert.equal(buildSet(sets[id], {}).def.env.trim, false, id);
+  let told; const R = { q: { level: 2 }, tune: { on: { rig: true } }, shotLight: d => { told = d; } };
+  assert.equal(ownFace(R, mine.env), false); assert.equal(ownFace({}, mine.env), true);
+  assert.equal(ownFace({ ...R, tune: { on: { rig: false } } }, mine.env), true);
+  const own = graded(look, { ownFaceLight: true }); assert.equal(own.env.shotLight, false); assert.equal(own.env.ownFaceLight, true);
+  assert.equal(ownFace({}, graded(look, { ownFaceLight: false }).env), false);
+  const g = resumed('goodwins', 2, 2), rig = new Rig(); g.me.place([0, 0, 14], 0);
+  const cam = on('me', 'cu', { cue: { az: -1.2, k: 0.8 } });
+  try {
+    assert.equal(settle(R, own.env), true); assert.equal(told, false); assert.equal(cam.fn(g, 0, rig).light, undefined);
+    assert.equal(settle(R, mine.env), false); assert.equal(cam.fn(g, 0, rig).light.side, 'left');
+  } finally { unsettle(); }
+  assert.equal(shared(false), false); assert.equal(shared({ k: 0.5 }).key, 0.5);
+  assert.ok(T.playExp > 1 && T.playExp < 2 && T.driveExp > 1);
 });

@@ -44,6 +44,12 @@ export const react = {
     return (seen[key] = list[i]);
   },
 
+  // Another take of the same move, when the library has one.
+  retake(name, c) {
+    const l = (this.lib.takes ||= {})[name] ||= [name, ...[2, 3, 4, 5].map(k => `${name}_v${k}`).filter(v => this.clip(v))];
+    return l.length > 1 ? this.pick(this.vary(name, l), name) : c;
+  },
+
   // Choose the clip shown for a combat one-shot. May set actFlip and whirlTo.
   reactFor(name, c, a) {
     const f = a.f, act = a.act;
@@ -54,13 +60,14 @@ export const react = {
     if (name === 'windup_light' || name === 'windup_heavy') {
       const p = f.pending, w = p?.m && WIND[p.m.clip];
       const v = w && w[name === 'windup_heavy' ? 1 : 0];
-      return v ? this.pick(v, name) : c;
+      const r = v ? this.pick(v, name) : c;
+    return /^(hit_|stagger)/.test(r.name) ? this.retake(r.name, r) : r;
     }
     if (name === 'kip_up' && f.diveLanded && f.state === 'dive' && prev && DIVE_UP[prev.name]) {
       this.actFlip = this.prevFlip; return this.pick(DIVE_UP[prev.name], name);
     }
     if (name === 'get_up') return (!this.lastLow || this.lastLow === 'down') && !/front/.test(this.lastLowC || '') ? this.pick('get_up_f', name) : c;
-    if (!REACTS.test(name)) return c;
+    if (!REACTS.test(name)) return c === this.clip(name) && c.m.hit && !act.hold ? this.retake(name, c) : c;
     if (a.alive === false && f.def?.deathClip === name) return c;
     // struck while lying on the floor: the body jolts where it lies
     const lying = prev?.m.h && prev.m.thud && this.actT > prev.m.thud - 0.05;
@@ -121,8 +128,8 @@ export const react = {
         if (kind === 'down') v = 'death_back2';
         else if (kind === 'sweep') v = 'death_back2';
         else if (h && !shot && (h.tier === 'heavy' || h.tier === 'medium' && kind === 'push' || kind === 'up')) v = 'death_back3';
-        else if (shot) v = this.vary('death', ['death_back', 'death_back2', 'death_back4', 'death_front', 'death_back4']);
-        else v = this.vary('death', ['death_back', 'death_back2', 'death_back4', 'death_front']);
+        else if (shot) v = this.vary('death', ['death_back', 'death_back2', 'death_back4', 'death_front', 'death_back5', 'death_back6', 'death_front3']);
+        else v = this.vary('death', ['death_back', 'death_back2', 'death_back4', 'death_front', 'death_back5', 'death_back6']);
         // corpses should not all lie in a row
         this.whirlTo = (this.rand() - 0.5) * T.corpseSpreadRad * 2;
         if (v && v !== 'death_back' && v !== 'death_front') this.actFlip = this.rand() < 0.5;
@@ -137,7 +144,8 @@ export const react = {
     // deaths in a crowd take turns across bodies too
     if (v && /^death/.test(v) && v === this.lib.lastDeath && name === 'death_back') v = v === 'death_back4' ? 'death_back' : 'death_back4';
     if (v && /^death/.test(v)) this.lib.lastDeath = v;
-    return v ? this.pick(v, name) : c;
+    const r = v ? this.pick(v, name) : c;
+    return /^(hit_|stagger)/.test(r.name) ? this.retake(r.name, r) : r;
   },
 
   // Called when a new one-shot starts, after its clip is chosen.
@@ -272,7 +280,7 @@ export function noteBlow(lib, g, e) {
   if (e.kind === 'melee' || e.kind === 'finisher') {
     let clip = src?.act?.clip;
     const O = src && lib.live.get(src);
-    if (O?.actClip && O.act === src.act) clip = O.actClip.name;
+    if (O?.actClip && O.act === src.act) clip = O.actClip.m.of || O.actClip.name;
     if (mv?.m?.clip && (!clip || !BLOW[clip] && !MULTI[clip])) clip = mv.m.clip;
     if (!BLOW[clip] && !MULTI[clip] && BLOW[e.move]) clip = e.move;
     let b = BLOW[clip];

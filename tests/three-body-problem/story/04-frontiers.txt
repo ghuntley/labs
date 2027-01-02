@@ -1,0 +1,109 @@
+= frontiers | The Frontiers of Science | 1 | 4 | More than forty years later, a nanotech researcher is summoned to a war that nobody can see.
+
+@ hallway | A knock at the door | hallway | wang | music=mystery cast=shi@a,cop@b,major@c
+% 4:1-8
+narr.calm: More than forty years later.
+narr.wry: Two policemen and two army officers stand at Wang Miao's door. The one in the grimy leather jacket is already lighting a cigarette.
+shi.impatient: Wang Miao?
+wang.cold: Please don't smoke in my home.
+cop.anxious: Sorry, Professor. This is Captain Shi Qiang.
+shi.sarcastic: Fine. We'll do it in the hall. You ask.
+% 4:9-17
+cop.neutral: Have you had any recent contact with members of the Frontiers of Science?
+wang.impatient: It's a respected international society. Why shouldn't I?
+shi.sarcastic: Who said you shouldn't? Listen to this guy.
+?@12 The detective blows smoke in your face.
+> [snubbed_shi,shi-1] "I don't have to answer that."
+wang.angry: I have a right to my privacy. Kindly leave.
+shi.smug: Privacy! A famous scholar like you owes the public something.
+> [humoured_shi,shi+1] "Ask me properly and I might."
+wang.wry: Try asking like a police officer, and I might answer.
+shi.amused: Ha. He's got teeth.
+.
+% 4:18-27
+major.warm: Forgive us, Professor. General Chang invites you to a meeting this afternoon. Your research centre has already agreed.
+~ exit shi
+~ exit cop
+major.whisper: What's wrong with that man? And why does the Battle Command Center want him?
++ Shi Qiang's record | Suspended after a reckless hostage case and accusations of brutal interrogations. The general asked for him personally, though he is told little.
+wang.confused[thinking]: Battle Command Center?
+
+@ command | Battle Command Center | command | wang | music=tense cast=chang@head,shi@a,ding@b,cia@c,brit@d
+% 4:28-34
+narr.curious: Cables snake across the floor. Nobody here has slept. Across the table sit two NATO colonels and two officers of the CIA.
++ An unlikely alliance | Major General Chang Weisi chairs a room of soldiers, police and scientists, joined by American and British liaison officers and CIA observers.
+!go seat | Take the last empty seat
+% 4:35-43
+shi.curious: So, Professor. You work on some new material?
+wang.cold: Nanomaterials.
+shi.amused: Strong stuff, I hear. Could a crook make a knife out of it and cut a car in half?
+wang.impatient: You wouldn't need a knife. A filament a hundredth the width of a hair, strung across a road, would slice a car like cheese. Anything can be misused.
+shi.joking: True. I once had a case where the weapon was a frozen fish.
+shi.whisper: Word of advice. Don't be too helpful. They pump us for information and tell us nothing.
+% 4:44-60
+chang.commanding: Comrades, let's begin. Of all the combat zones in the world, ours is now the focus.
+shi.whisper: Yeah, the foreigners are comrades too.
+chang.weary: Da Shi, put that out.
+shi.determined: General, same request as before. Information parity. The police have been here from day one and we still know nothing.
+chang.cold: No military operation has ever had information parity. You were about to be thrown off the force, Da Shi. Value this chance.
+shi.sarcastic: I thought my methods were crooked.
+chang.wry: Crooked, but useful. In wartime we can't be fussy.
+brit.grave: To be, or not to be.
+wang.confused[thinking]: Wartime? Outside that window people are walking their dogs in the spring sunshine.
+% 4:61-66
+chang.grave: The enemy's attacks have intensified. The targets are still leading scientists. Look at the list.
+!use list | Read the list of names
+wang.anxious: I recognise three of these. All physicists. And the last one...
+shi.smug: You know her? Or you'd like to.
+% 4:67-81
+narr.tender: A year ago, at the construction site of the Sinotron Two accelerator, he had seen a young woman standing in a shaft of sunlight before a half-built magnet.
+narr.calm: Yang Dong. The first experiment on that twenty-billion-yuan machine was meant to test her string theory model. She never gave interviews. She only smiled as she passed.
++ The missing soul | Wang, an amateur landscape photographer, began imagining Yang Dong in each of his pictures. He decided she was the soul they had always lacked.
+% 4:82-96
+chang.grave: Every physicist on that list has taken their own life in the past two months.
+wang.afraid: When?
+shi.calm[gently, for once]: The last one was two nights ago.
+wang.desperate: Why?
+chang.grave: The same cause drove them all. Dr Ding, would you show Professor Wang her note?
+shi.whisper: He was her boyfriend.
++ Ding Yi | A theoretical physicist made famous by discovering the macroatom while researching ball lightning.
+!use note | Read the note on birch bark
+dong.hollow: Everything points to one conclusion. Physics has never existed, and it never will. I know this is irresponsible. I have no other choice.
+wang.confused: Physics... doesn't exist?
+% 4:97-105
+ding.weary: Modern physics has lost its simplicity. The Frontiers of Science wants to use science itself to find the limits of science. A boundary beyond which we cannot know nature.
++ The Frontiers of Science | An international circle of scholars probing whether knowledge of nature has an outer limit. Most of the dead had ties to it. No coercion or drugs were found.
+wang.neutral: My contact is Shen Yufei, a physicist. They invited me to join. I declined. I do applied work.
+% 4:106-114
+chang.calm: We'd like you to accept, and tell us what goes on inside.
+wang.surprised: You want a mole?
+shi.amused: A mole! Ha!
+wang.determined: I'm sorry, General. I can't.
+chang.calm: Then we respect that. Thank you for coming.
+% 4:115-129
+shi.smug[loudly]: Good riddance. Send another bookworm in there and it's like tossing a dumpling to the dogs.
+wang.angry: Those people gave humanity things that can't be replaced. Have some respect.
+shi.sarcastic: At least I don't fold because somebody fed me nonsense.
+?@12 He's goading you, and you know it.
+> [defied_shi,reason+1] Prove him wrong.
+wang.determined: A person's judgement grows with their knowledge. I'd be far safer in there than you.
+> [for_dong,heart+1] Do it for Yang Dong.
+wang.cold: I want to know what happened to her. That's reason enough.
+.
+wang.determined: General, I've changed my mind. I'll join.
+shi.excited: Attaboy! Memorise their web addresses, peek at their screens...
+wang.furious: I'm not spying for you! I just want to prove you're a fool!
+shi.smug: Stay alive a while, and you'll have proved it.
+
+@ outside | Outside the compound | compound | wang | music=calm cast=chang@a
+% 4:130-145
+chang.warm: Pay Da Shi no mind. Twenty years ago he served in my company. He's very good at what he does.
+wang.confused: General, what does any of this have to do with the army? Where is the war?
+chang.curious: Has anything ever happened that overturned your whole life overnight?
+wang.neutral: No.
+chang.grave: Then you've been lucky.
+wang.confused: Most people live like that. Whole generations have.
+chang.grave: All lucky. The entire history of our species has been one long run of luck. And luck runs out. It has run out now. Prepare yourself.
+% 4:146-148
+!go car | Walk to the waiting car
+narr.curious: In the car, Wang learns the driver brought Ding Yi that morning. On impulse, he asks to be taken to Ding's home instead.

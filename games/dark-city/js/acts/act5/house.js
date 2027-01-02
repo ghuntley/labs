@@ -4,6 +4,8 @@ import { THREE, seg, lin, outBack, outCubic, inOut, ratchet } from './lib/scene.
 import * as A from './lib/arch.js';
 import { rng } from '../../core/util.js';
 
+import { fusebox } from './lib/works.js';
+
 const { PI, H, TAU, SEC } = A;
 
 // Measures shared with the layout.
@@ -11,8 +13,9 @@ export const HOUSE = { poor: { w: 10, d: 10, h: 7.4, sill: 0.36, door: -0.6 }, r
 
 export function houseMats(S) {
   S.palette({
-    hBrick: ['brick', { color: 0x6a4a3a, grime: 1.5 }], hStone: ['limestone', { color: 0x7c7668, clip: false, grime: 0.9 }],
-    hDark: ['limestone', { color: 0x5c574e, clip: false }], hRoof: ['roof', { color: 0x34383c, clip: false }],
+    hBrick: ['scan:pressed', { color: 0x6a4a3a, grime: 1.5 }], hStone: ['limestone', { color: 0x7c7668, clip: false, grime: 0.9 }],
+    hTrim: ['scan:dressed', { color: 0x827a68, grime: 1.0 }],
+    hDark: ['scan:dressed', { color: 0x5c574e, grime: 1.1 }], hRoof: ['roof', { color: 0x34383c, clip: false }],
   });
 }
 
@@ -36,7 +39,7 @@ function cottage(m, P, side = 0) {
   m.use('hBrick').box(cx, h, -0.15, W, 0.5, 0.3, { bev: 0 }); m.use('hDark').box(cx, h + 0.5, -0.15, W, 0.1, 0.42, { bev: 0 });
   m.use('hRoof').flat(cx, h + 0.02, -d / 2, W, d);
   for (const [x, y, ww, hh, v, k] of wins) {
-    A.window_(m, x, y, ww, hh, { depth: 0.16, tint: 0x8a8470, view: P(v), k, cols: 2, rows: 2, trim: 'hDark', surround: false, head: 'key', sw: 0.02 });
+    A.window_(m, x, y, ww, hh, { depth: 0.16, tint: 0x8a8470, view: P(v), k, cols: 2, rows: 2, sash: true, trim: 'hDark', surround: false, head: 'key', sw: 0.02 });
     m.use('hDark').on(x, y + hh, ww + 0.3, 0.22, 0.04);
   }
   if (hasDoor) {
@@ -56,7 +59,7 @@ function cottage(m, P, side = 0) {
     m.m('timber', 0x3a3a30).box(door, sill + dh + 0.42, 0.84, 2.1, 0.12, 0.05, { bev: 0 });
   }
   for (const [x, y, ww, hh] of wins) if (y > 4) { m.m('timber', 0x2e3a30); for (const s of [-1, 1]) { if (x - 0.9 < x0 && s < 0 || x + 0.9 > x1 && s > 0) continue; m.on(x + s * (ww / 2 + 0.24), y, 0.4, hh, 0.04); if (m.hi) for (let j = 0; j < 8; j++) m.on(x + s * (ww / 2 + 0.24), y + 0.1 + j * 0.19, 0.3, 0.04, 0.02, { z: 0.04, bev: 0 }); } }
-  if (mine(4.3)) { m.m('paint', 0x4a4c48).on(4.3, 1.3, 0.4, 0.55, 0.18); m.use('iron').cyl(4.3, 1.85, 0.06, 0.02, 5, { open: true, fixed: 5 }); m.use('hBrick').box(4.4, h, -1.2, 1.2, 1.0, 0.3); }
+  if (mine(4.3)) { if (!fusebox(m, 4.3, 1.57, 0x4a4c48)) m.m('paint', 0x4a4c48).on(4.3, 1.3, 0.4, 0.55, 0.18); m.use('iron').cyl(4.3, 1.85, 0.06, 0.02, 5, { open: true, fixed: 5 }); m.use('hBrick').box(4.4, h, -1.2, 1.2, 1.0, 0.3); }
   // a raised parapet over the middle
   if (mine(0)) { m.use('hBrick').ext([[-2.2, h + 0.5], [CUT, h + 0.5], [CUT, h + 1.3], [-1.2, h + 1.3], [-1.2, h + 0.9], [-2.2, h + 0.9]], 0.3, -0.3); }
   else if (side > 0) m.use('hBrick').ext([[CUT, h + 0.5], [2.2, h + 0.5], [2.2, h + 0.9], [1.2, h + 0.9], [1.2, h + 1.3], [CUT, h + 1.3]], 0.3, -0.3);
@@ -78,7 +81,7 @@ function bicycle(m, x, y, z) {
   }, -0.12);
 }
 // The cottage's door leaf, hinged at its left edge.
-function cottageLeaf(m) { A.door(m, 0.575, 0, 1.15, 2.2, { depth: 0, mat: 'timber', tint: 0x2c3a30 }); }
+function cottageLeaf(m) { A.door(m, 0.575, 0, 1.15, 2.2, { depth: 0, mat: 'timber', tint: 0x2c3a30, hero: true }); }
 
 // ---------------------------------------------------------------- the mansion
 const G0 = HOUSE.rich.sill, F1 = 5.6, F2 = 10.4, F3 = 14.6, BAY = 2.5, BAYZ = 0.2;
@@ -93,10 +96,10 @@ function storey(m, P, i, lit) {
   const holes = COLS.map(x => [x, ww, wy, wy + wh]);
   const dw = 2.0, spring = G0 + 2.75;
   if (i === 0) holes.push([0, dw, G0, spring + dw / 2]);
-  m.use('hStone'); A.pierced(m, -hw, hw, i ? 0 : -0.3, hgt, holes, 0.3);
+  m.use(i ? 'hStone' : 'hTrim'); A.pierced(m, -hw, hw, i ? 0 : -0.3, hgt, holes, 0.3);
   if (i === 0) {
     A.spandrel(m, 0, spring, dw, spring + dw / 2, 0.3);
-    A.rusticate(m, -hw, hw, G0, hgt - 0.5, holes.map(([x, q, a, b]) => [x, q + 0.1, a - 0.1, b + 0.1]), 0.5);
+    A.rusticate(m, -hw, hw, G0, hgt - 0.5, holes.map(([x, q, a, b]) => [x, q + 0.1, a - 0.1, b + 0.1]), 0.5, { len: 1.4, gap: 0.015, bev: 0.018 });
     m.use('hDark'); for (const s of [-1, 1]) m.on(s * (hw + 1.6) / 2, -0.3, hw - 1.6, G0 + 0.3, 0.12);
     for (const s of [-1, 1]) m.mould(SEC.sill(1.4), s < 0 ? -hw : 1.6, s < 0 ? -1.6 : hw, G0 - 0.1, 0.1);
   } else {
@@ -110,12 +113,12 @@ function storey(m, P, i, lit) {
   });
   COLS.forEach((x, j) => {
     const v = lit[j];
-    A.window_(m, x, wy, ww, wh, { depth: 0.26, tint: 0x2a2620, view: P(v), k: v === 'pale' ? 1.25 : [0.6, 0.55, 0.45][i] * (0.85 + ((j * 3 + i) % 4) * 0.07), cols: 3, rows: i === 2 ? 4 : 6, fw: 0.08,
-      trim: 'hStone', head: ['key', j % 3 ? 'ped' : 'hood', 'hood'][i], sw: 0.16 });
+    A.window_(m, x, wy, ww, wh, { depth: 0.26, tint: 0x2a2620, view: P(v), k: v === 'pale' ? (P.has ? 0.5 : 0.9) : [0.6, 0.55, 0.45][i] * (0.85 + ((j * 3 + i) % 4) * 0.07), cols: i ? 3 : 2, rows: i === 2 ? 4 : 6, fw: 0.08, sash: !i,
+      trim: i ? 'hStone' : 'hTrim', head: ['key', j % 3 ? 'ped' : 'hood', 'hood'][i], sw: 0.16 });
     if (i === 1) { m.use('hStone'); m.on(x, wy - 0.75, ww + 0.2, 0.6, 0.08); m.on(x, wy - 0.62, ww - 0.2, 0.34, 0.12); }
     if (i === 0 && m.hi) { m.use('iron'); A.railing(m, [[x - ww / 2, wy, 0.05], [x + ww / 2, wy, 0.05]], 0.7, { gap: 0.12 }); }
   });
-  m.use('hStone');
+  m.use('hTrim');
   if (i < 2) { m.mould(SEC.band(1.6), -hw, hw, hgt - 0.4, 0, { ret: d }); A.dentils(m, -hw, hw, hgt - 0.56, 0.1); }
   else {
     m.mould(SEC.cornice(1.5), -hw, hw, hgt - 0.6, 0, { ret: d });
@@ -123,14 +126,14 @@ function storey(m, P, i, lit) {
   }
   if (i === 0) {
     // the doorway
-    m.use('hStone'); A.archRing(m, 0, spring, dw / 2, 0.32, 0.12, { n: 13 });
+    m.use('hTrim'); A.archRing(m, 0, spring, dw / 2, 0.32, 0.12, { n: 13 });
     for (const s of [-1, 1]) { m.on(s * (dw / 2 + 0.16), G0, 0.32, spring - G0, 0.1); m.on(s * (dw / 2 + 0.16), spring - 0.15, 0.42, 0.18, 0.16); }
     m.glow(0xe8f0e0, 2.2, o_glow(P)).shape(A.archPts(0, spring, dw, spring, 0, 16), -0.3);
     m.m('paint', 0x1c1a16).box(0, spring - 0.06, -0.28, dw, 0.12, 0.1);
     for (let j = 1; j < 6; j++) { const a = j / 6 * PI; m.beam([0, spring, -0.27], [Math.cos(a) * dw / 2, spring + Math.sin(a) * dw / 2, -0.27], 0.035, 0.04, { bev: 0 }); }
   }
 }
-function mansionLeaf(m, s) { A.door(m, -s * 0.5, 0, 1.0, 2.7, { depth: 0, mat: 'paint', tint: 0x1e1a16 }); m.use('dark').box(-s * 0.5, 0, -0.07, 1, 2.7, 0.02, { bev: 0 }); }
+function mansionLeaf(m, s) { A.door(m, -s * 0.5, 0, 1.0, 2.7, { depth: 0, mat: 'paint', tint: 0x1e1a16, left: s > 0, hero: true }); m.use('dark').box(-s * 0.5, 0, -0.07, 1, 2.7, 0.02, { bev: 0 }); }
 
 // Steps, landing and the columns that carry the bay.
 function porch(m) {
@@ -139,16 +142,16 @@ function porch(m) {
   A.steps(m, 0, sill, land, 3.2, 4, run / 4);
   for (const s of [-1, 1]) {
     m.use('hDark').box(s * 2.2, -0.3, land + run / 2, 1.2, sill + 0.3, run);
-    m.use('hStone').box(s * 2.0, sill, land + run - 0.35, 0.6, 0.75, 0.6).box(s * 2.0, sill + 0.75, land + run - 0.35, 0.72, 0.1, 0.72);
-    A.urn(m, s * 2.0, sill + 0.85, land + run - 0.35, 1.3);
+    m.use('hTrim').box(s * 2.0, sill, land + run - 0.35, 0.6, 0.75, 0.6).box(s * 2.0, sill + 0.75, land + run - 0.35, 0.72, 0.1, 0.72);
+    A.urn(m, s * 2.0, sill + 0.85, land + run - 0.35, 1.3, true);
   }
 }
 function columns(m) {
   const { sill } = HOUSE.rich, top = F1 - 0.75;
   for (const s of [-1, 1]) {
     const x = s * 1.95, z = 1.55;
-    m.use('hStone').box(x, sill, z, 0.75, 0.7, 0.75).box(x, sill + 0.7, z, 0.85, 0.1, 0.85);
-    A.column(m, x, sill + 0.8, z, 0.24, top - sill - 0.8, { ionic: true, n: 18 });
+    m.use('hTrim').box(x, sill, z, 0.75, 0.7, 0.75).box(x, sill + 0.7, z, 0.85, 0.1, 0.85);
+    A.column(m, x, sill + 0.8, z, 0.24, top - sill - 0.8, { ionic: true, n: 18, hero: true });
     m.at(x, 0, 0, 0, () => A.pilaster(m, 0, sill, 0.5, top - sill, 0.14));
   }
 }
@@ -235,10 +238,15 @@ export function house(S, f, P, o = {}) {
   const pane = g => {
     if (!live) return P;
     const name = 'hPane' + g;
-    if (!groups[g]) { const m = S.own(new THREE.MeshStandardMaterial({ map: src.map, color: 0x404040, roughness: 0.3, emissive: 0xffffff, emissiveMap: src.map, emissiveIntensity: src.emissiveIntensity, vertexColors: true })); S.def(name, m); groups[g] = { m, k: src.emissiveIntensity }; }
+    if (!groups[g]) {
+      const deep = !!S.info(P('sheer')[0]).deep;
+      const m = deep ? S.def(name, S.printed(src.map, { lit: src.emissiveIntensity, rough: 0.12, color: 0x181818, deep: 1 }), { lib: true, deep: true, noShadow: true })
+        : S.def(name, S.own(new THREE.MeshStandardMaterial({ map: src.map, color: 0x404040, roughness: 0.3, emissive: 0xffffff, emissiveMap: src.map, emissiveIntensity: src.emissiveIntensity, vertexColors: true })));
+      groups[g] = { m, k: src.emissiveIntensity };
+    }
     const q = n => [name, P(n)[1]]; q.glow = 'hFan'; return q;
   };
-  const LITS = [['drape', 'pale', 'pale', 'dark'], ['dark', 'drape2', 'dark', 'sheer'], ['dark', 'dark', 'drape', 'dark']];
+  const LITS = [['pale', 'pale', 'pale', 'dark'], ['dark', 'drape2', 'dark', 'sheer'], ['dark', 'dark', 'drape', 'dark']];
   const still = (fn, at = [0, 0, 0]) => S.m.at(f.x, f.y, f.z, f.yaw, () => S.m.at(at[0], at[1], at[2], 0, () => fn(S.m)));
   const piece = (fn, at = [0, 0, 0]) => (live ? S.part(fn, { parent: root, at }) : (still(fn, at), null));
   const { poor } = HOUSE; if (live) S.lamp('hFan', 0xffffff, 1);
@@ -277,10 +285,10 @@ export function house(S, f, P, o = {}) {
     poorL.push(S.light(...W(poor.door, 3.2, 1.0), { color: 0xffc080, intensity: 10, range: 7 }));
   }
   if (rich || live) {
-    richL.push(S.light(...W(0, F1 - 2.0, 1.6), { color: 0xffe0b0, intensity: 14, range: 10, priority: 2, haze: 0.4 }));
-    for (const s of [-1, 1]) richL.push(S.through(W(s * 4.2, G0 + 2.1, 0.05), fwd(s * 0.1, -0.4, 1), { size: [1.45, 3.2], color: 0xffe8c8, intensity: 180, beam: 0.2, len: 7, slats: 3, cast: false, shadow: s > 0, haze: 0.3 }));
-    richL.push(S.light(...W(0, 8, 9), { color: 0xffd8a8, intensity: 40, range: 20, haze: 0, min: 1 }));
-    richL.push(S.light(...W(-14, 6, 10), { color: 0x9ab8c8, intensity: 80, range: 30, haze: 0, cast: false, min: 1 }));
+    richL.push(S.light(...W(0, F1 - 2.0, 1.6), { target: W(0, 0, 2.6), angle: 1.1, penumbra: 0.7, color: 0xffd8a0, intensity: 16, range: 9, priority: 2, haze: 0.3 }));
+    for (const s of [-1, 1]) richL.push(S.through(W(s * 4.2, G0 + 2.1, 0.05), fwd(s * 0.1, -0.4, 1), { size: [1.45, 3.2], color: 0xf0e8c8, intensity: s < 0 ? 60 : 110, beam: 0.12, len: 6, slats: 3, cast: false, shadow: s > 0, haze: 0.2 }));
+    // a little light grazing the front from one side
+    richL.push(S.light(...W(-16, 9, 7), { target: W(0, 6, 0), angle: 0.6, penumbra: 0.8, color: 0xa8b8b0, intensity: 160, range: 34, haze: 0, cast: false, min: 1 }));
     // the lantern under the bay
     const lan = piece(m => { m.use('iron').rod([0, F1 - 0.75, 1.3], [0, F1 - 1.1, 1.3], 0.015); A.lantern(m, 0, F1 - 1.75, 1.3, 0.7, { color: 0xffd8a0, k: 2 }); });
     if (parts) parts.lan = lan;
@@ -316,9 +324,11 @@ export function house(S, f, P, o = {}) {
     S.get('hFan').dim(seg(u, 0.8, 0.9));
     for (const l of poorL) l.k(1 - seg(u, 0.02, 0.12));
     for (const l of richL) l.k(seg(u, 0.82, 0.98));
-    heat.k(seg(u, 0.08, 0.25) * (1 - seg(u, 0.6, 0.8)));
+    heat.k(seg(u, 0.08, 0.25) * (1 - seg(u, 0.6, 0.8))); sky.k(1 - seg(u, 0.85, 1));
   };
-  const heat = live ? S.light(...W(0, 2, 4), { color: 0xff9040, intensity: 160, range: 30, dynamic: true, cast: false, priority: 3 }) : null;
+  const heat = live ? S.light(...W(0, 2, 4), { color: 0xffa860, intensity: 110, range: 30, dynamic: true, cast: false, priority: 3 }) : null;
+  // cool light from above while it grows, so that its shape reads
+  const sky = live ? S.light(...W(14, 22, 16), { target: W(0, 6, 0), angle: 0.5, penumbra: 0.7, color: 0xa8c0c8, intensity: 900, range: 50, dynamic: true, cast: false, haze: 0, priority: 3 }) : null;
   S.bind('grow', v => apply(v));
   if (door) S.on(() => { for (const l of leaves) l.g.rotation.y = l.dir * door.v * 1.5; });
   if (live) {

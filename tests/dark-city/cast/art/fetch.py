@@ -65,9 +65,23 @@ def tex(a):
     except Exception as e: print('FAIL', a, e)
 
 
+def heads():
+    """Google GNM (Apache-2.0) and the Vitruvian character (CC0). Needs `pip install -e $DC_SRC/gnm`."""
+    for url, d in (('https://github.com/google/GNM', 'gnm'), ('https://github.com/Upliner/CharMorph-Vitruvian', 'vit')):
+        if not os.path.isdir(f'{SRC}/{d}'): subprocess.run(['git', 'clone', '--depth', '1', url, f'{SRC}/{d}'], check=True)
+    if os.path.exists(f'{SRC}/gnmdata/gnm_openxr_head.npz'): return
+    sys.path.insert(0, f'{SRC}/gnm'); os.environ.setdefault('GNM_CACHE_DIR', f'{SRC}/gnmcache')
+    from gnm.shape import gnm_numpy
+    for v in (gnm_numpy.GNMVariant.HEAD, gnm_numpy.GNMVariant.OPENXR_HEAD): gnm_numpy.GNM.from_remote(version=gnm_numpy.GNMMajorVersion.V4, variant=v)
+    import glob, shutil
+    os.makedirs(f'{SRC}/gnmdata', exist_ok=True)
+    for f in glob.glob(os.environ['GNM_CACHE_DIR'] + '/v4_0/*.npz'): shutil.copy(f, f'{SRC}/gnmdata/')
+
+
 if __name__ == '__main__':
     os.makedirs(SRC, exist_ok=True)
-    what = sys.argv[1:] or ['rb', 'ual', 'tex', 'mh']
+    what = sys.argv[1:] or ['rb', 'ual', 'tex', 'mh', 'heads']
+    if 'heads' in what: heads()
     if 'rb' in what: rocketbox()
     if 'ual' in what: ual()
     with ThreadPoolExecutor(6) as ex:

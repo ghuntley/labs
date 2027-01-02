@@ -298,7 +298,7 @@ def reset():
     sc.world = bpy.data.worlds.new('w')
     sc.render.bake.use_selected_to_active = False
 
-def write(models, path):
+def write(models, path, extra=None):
     """One pack holding many models."""
     pk = Pack(models={})
     P, N, C, S, I, E = [], [], [], [], [], []
@@ -312,7 +312,7 @@ def write(models, path):
         S.append(np.stack([m['s'][:, 0] * 255, m['s'][:, 1] * 255, m['s'][:, 2]], 1).round().astype(np.uint8))
         E.append(m['e'].astype(np.uint16))
         I.append(m['i'].astype(np.uint16 if len(m['p']) < 65536 else np.uint32))
-        pk.meta['models'][name] = dict(v=[vo, len(m['p'])], i=[io, len(m['i'])], lo=[round(float(v), 4) for v in lo], ext=[round(float(v), 4) for v in ext], marks=m['marks'])
+        pk.meta['models'][name] = dict(v=[vo, len(m['p'])], i=[io, len(m['i'])], lo=[round(float(v), 4) for v in lo], ext=[round(float(v), 4) for v in ext], marks=m['marks'], **(extra or {}).get(name, {}))
         assert len(m['p']) < 65536, name
         vo += len(m['p']); io += len(m['i'])
     pk.add('p', np.concatenate(P)); pk.add('n', np.concatenate(N)); pk.add('c', np.concatenate(C)); pk.add('s', np.concatenate(S)); pk.add('e', np.concatenate(E)); pk.add('i', np.concatenate(I).astype(np.uint16))

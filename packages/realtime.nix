@@ -282,6 +282,9 @@ buildNpmPackage {
     # Cryptonomicon's shared dig and save format run identically offline and on the hub.
     mkdir -p $out/games/cryptonomicon/core
     cp ${../games/cryptonomicon/core/net.js} $out/games/cryptonomicon/core/net.js
+    # Shrek the Third's party, brawl and onion race referees.
+    mkdir -p $out/games/shrek-the-third/core
+    cp ${../games/shrek-the-third/core/net.js} $out/games/shrek-the-third/core/net.js
     # The live music scene and its career checkpoint format.
     scene=$out/games/music-tycoon/js
     mkdir -p "$scene"

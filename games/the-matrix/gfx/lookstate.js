@@ -3,6 +3,7 @@ import * as THREE from '../vendor/three.module.min.js';
 import { toColor, toVec } from './lights.js';
 import { TUNE } from './tuning.js';
 import { fitFogDensity, liftHaze } from './exposure.js';
+import { fitFor } from './lookfit.js';
 
 export const lumC = c => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
 const col = (c, k = 1) => toColor(c).multiplyScalar(k);
@@ -69,23 +70,31 @@ export function buildState(L, sky, env = {}) {
   const ev = [...(L.ev || [0, 0])], fixed = !ev[0] && !ev[1];
 
   const daylight = THREE.MathUtils.clamp((lumC(sp.horizon) + sunI * 0.3) / 2, 0, 1);
+  // fitted corrections; voids and flat white worlds keep what they were given
+  const fit = fitFor(L.id, env.void || sp.flat && !L.interior && skyLum > 1 || L.lookFit === false ? 0 : L.lookFit ?? 1, L.key ?? 0.16, dimKey), fk = Math.min(1, fit.on);
+  // exposure fixed by hand stays exact unless the author asks for the correction
+  fit.fixed = fixed ? 1 : 0;
+  if (fixed && L.lookFit === undefined) fit.max = fit.lift = fit.shape = 0;
+  const ease = v => 1 + (v - 1) * fk;
+  const veil = (L.interior ? TUNE.veilInside : TUNE.veilOutside);
+  const ambFill0 = L.ambient.fill ?? (L.interior ? 0.3 : 0.12);
   const fill = L.fill || {};
   const st = {
     id: L.id, interior: !!L.interior, dim,
     sunDir, sunCol, sunI, sunSoft: L.sun.soft ?? 1, sunShadow: L.sun.shadow === false ? 0 : +(L.sun.shadow ?? 1),
-    ambSky, ambGround, ambFill: L.ambient.fill ?? (L.interior ? 0.3 : 0.12),
+    ambSky, ambGround, ambFill: ambFill0 * ease(veil) * fit.amb, fit,
     sky: sp, skyType,
-    fogCol, fogSun, fogD, fogGlow, fogH: L.fog.height || (typeof L.ground === 'number' ? L.ground : 0), fogF: L.fog.falloff ?? 0, fogS, fogMax, fogSq: L.fog.exp2 ? 1 : 0, fogFit: exact || L.fog.gain !== undefined ? 0 : (L.fog.fit ?? 1),
-    volD: (L.vol.density ?? 0), volLift: vast ? 0 : 1, volA: L.vol.aniso ?? 0.5, volAmb: L.vol.ambient ?? 0.2, volSun: L.vol.sun ?? 1, volL: L.vol.lights ?? 1, volN: L.vol.noise ?? 0.3, volDist: L.vol.dist ?? 50,
+    fogCol, fogSun, fogD, fogGlow: fogGlow * ease(TUNE.veilFog), fogH: L.fog.height || (typeof L.ground === 'number' ? L.ground : 0), fogF: L.fog.falloff ?? 0, fogS, fogMax, fogSq: L.fog.exp2 ? 1 : 0, fogFit: exact || L.fog.gain !== undefined ? 0 : (L.fog.fit ?? 1),
+    volD: (L.vol.density ?? 0), volLift: vast ? 0 : 1, volA: L.vol.aniso ?? 0.5, volAmb: (L.vol.ambient ?? 0.2) * ease(TUNE.veilHaze), volSun: L.vol.sun ?? 1, volL: L.vol.lights ?? 1, volN: L.vol.noise ?? 0.3, volDist: L.vol.dist ?? 50,
     volTint: col(L.vol.color ?? '#ffffff'), volH: L.vol.height ?? 0, volF: L.vol.falloff ?? 0,
     exposure: L.exposure ?? 0, key: (L.key ?? 0.16) * dimKey, ev,
-    envI: (L.envI ?? 1) * (sp.flat && skyLum > 1 && !L.interior ? Math.min(1, (lumC(ambSky) / Math.PI) * 1.5 / skyLum) : 1), gi: L.gi ?? 1, bounce: L.bounce ?? 1, ao: L.ao ?? 1,
+    envI: (L.envI ?? 1) * (sp.flat && skyLum > 1 && !L.interior ? Math.min(1, (lumC(ambSky) / Math.PI) * 1.5 / skyLum) : 1), gi: (L.gi ?? 1) * (L.interior ? ease(TUNE.veilBounce) : 1), bounce: L.bounce ?? 1, ao: L.ao ?? 1,
     lightmap: (L.lightmap ?? 1) * dimLight, lmTint: col(L.lightmapTint ?? (L.id === 'alarm' ? '#ff5040' : '#ffffff')),
     giTint: col(L.giTint ?? '#ffffff'),
     practical: (L.practical ?? 1) * dimLight,
-    bloom: L.bloom, bloomThreshold: L.bloomThreshold, halation: L.halation, halC: col(L.halationColor),
+    bloom: L.bloom, softGlow: ease(TUNE.veilBloom), bloomThreshold: L.bloomThreshold, halation: L.halation, halC: col(L.halationColor),
     vignette: L.vignette, grain: L.grain, aberration: L.aberration, distortion: L.distortion, sharpen: L.sharpen,
-    fillKey: col(fill.color ?? '#ffffff', fill.key ?? 0), fillRim: col(fill.rimColor ?? '#ffffff', fill.rim ?? 0), rimTint: rimTint(fill.rimColor ?? '#ffffff', fill.rim ?? 0),
+    fillKey: col(fill.color ?? '#ffffff', (fill.key ?? 0) * ease(TUNE.veilCharFill)), fillRim: col(fill.rimColor ?? '#ffffff', fill.rim ?? 0), rimTint: rimTint(fill.rimColor ?? '#ffffff', fill.rim ?? 0),
     wet: L.wet ?? 0, rain: L.rain ?? 0, windows: L.windows ?? 0.1, windowGlow: L.windowGlow ?? 1, daylight,
     emissive: L.emissive ?? 1,
     code: L.code ?? 0, pulse: L.pulse ?? 0, lightning: L.lightning ?? 0, refl: L.refl ?? 1, ssr: L.ssr ?? 1,

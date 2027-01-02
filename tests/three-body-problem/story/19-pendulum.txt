@@ -1,0 +1,76 @@
+= pendulum | The Pendulum Monument and the Expedition | 1 | 19-20 | Trisolaris gives up on solving the three-body problem and turns to the stars.
+
+@ un | The giant moon | un | wang | music=wonder cast=einstein@steps
+% 19:1-13
+narr.awed: The pyramid is gone. In its place rises a dark slab like the United Nations headquarters, and somewhere an old man is playing Mozart on a violin.
+~ look moon
+narr.awed: A colossal silver disc climbs the sky. It gives no warmth. Mountains crease its face.
+wang.awed: That isn't a sun. It's a moon.
+!go einstein | Approach the violinist
+einstein.weary: Honoured Copernicus. Rest your feet. A little Mozart, and perhaps a coin for my lunch.
+% 19:14-25
+?@0 An upturned hat lies at his feet.
+> [paid_einstein,heart+1] Drop in a coin.
+einstein.warm: Thank you. May God not abandon you as he abandoned me.
+> [asked_moon,reason+1] "Where did that moon come from?"
+wang.curious: I've never seen that moon before.
+einstein.sad: It's cold now. Don't ask me about the past.
+.
+einstein.sad: I hoped general relativity would mend the model. A tiny correction for curved space. The error was tiny. The result was fatal.
+einstein.wry: Go on round the back. They're holding a ceremony.
+
+@ monument | The Pendulum Monument | monument | wang | music=ancient cast=secgen@a,advisor@b
+% 19:26-36
+narr.awed: Between two towers tall as skyscrapers hangs a streamlined mass of mirror steel, on a thread too fine to see.
+secgen.warm: Copernicus! The man who crossed five ages. Welcome.
+wang.curious: Why build a pendulum now?
+secgen.grave: As a monument. And a tombstone, for a hope that lasted nearly two hundred civilisations. The search for a solution to the three-body problem is over.
+% 19:37-48
+wang.determined: I have a model. An evolutionary algorithm. I believe it can work.
+narr.wry: The crowd loses interest at once.
+advisor.warm: Elegant work. We have dozens like it. And we have proven that no solution exists.
+!orbit kind=chaos | Nudge one body by a hair and watch two futures part
+advisor.grave: The smallest disturbance grows without limit. The system is fundamentally unpredictable.
+wang.confused: If something this simple is chaos, how can we trust ourselves to know the universe?
+~ enter einstein c
+einstein.furious: God is a shameless old gambler!
+secgen.grave: Then our only hope is to gamble too.
+% 19:49-59
+~ look moon
+secgen.grave: That moon is what remains of our sister half. Civilisation one ninety-one saw three flying stars stand still in the sky.
++ Frozen flying stars | A flying star that stops moving against the background is heading straight toward or away from the world. When all three froze, Civilisation 191 knew they were falling inward.
+!orbit kind=rip | Watch three suns sweep past inside the Roche limit
+secgen.dread: The first sun cracked the crust. The second opened a rift to the core. The third tore the planet in two.
+narr.hollow: It took ninety million years for life to return to the larger piece.
+% 19:60-69
+secgen.hollow: This system once had twelve planets. Eleven were swallowed. Only ours is left. Sooner or later, it goes too.
++ Breathing suns | Over vast cycles the suns' gaseous envelopes swell and shrink. A swollen envelope drags passing planets down into the fire.
+secgen.determined: We must leave this system and find a new home among the stars.
+% 19:70-79
+secgen.commanding: Release the pendulum!
+!press kind=release | Release the Pendulum Monument
+~ show swing
+narr.reverent: Its period wanders with the pull of the moon. A monument to order, or a surrender to chaos.
+game.grave: Four hundred and fifty-one years on, civilisation one ninety-two burned beneath twin suns. It proved the three-body problem unsolvable.
+game.commanding: The goal of Three Body has changed. Go to the stars. Find a new home.
+
+@ launch | Expedition | launch | wang | music=ascent cast=envoy@a
+% 19:80-82
+game.urgent: Emergency notice. Our servers are about to close. Proceeding directly to the final scene.
+% 20:1-19
+narr.awed: Bare desert again. What looked like stones across the plain are heads. Hundreds of millions of people, silent, all looking up.
+~ look fleet
+narr.awed: In the sky, a thousand stars stand in a perfect square.
+envoy.warm: Copernicus. You've come late. That is the Trisolaran Interstellar Fleet.
+wang.curious: Where is it bound?
+envoy.calm: Our nearest neighbour. A star some four light-years off, with planets of its own.
+wang.surprised: That's also the distance to our nearest star.
+% 20:20-24
+~ show ignition
+~ sky fleet
+~ sfx thrum
+narr.triumphant: A thousand engines ignite. Night turns to day, and the plain becomes a sea of raised arms.
+!track target=fleet secs=7 kind=fleet | Follow the fleet across the sky
+narr.reverent: They will not live to learn the outcome. The formation dwindles to a single star, and is gone.
+game.grave: The expedition is under way, and still travelling. Three Body is over.
+game.cold: If you hold to your promise, attend the gathering of the Earth-Trisolaris Organization.

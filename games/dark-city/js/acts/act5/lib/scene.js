@@ -2,22 +2,54 @@
 // Runs under the full renderer and, more plainly, under the placeholder.
 import * as THREE from '../../../vendor/three.js';
 import { Modeller, rgb } from './geo.js';
-import { rng, clamp, damp, smooth, lerp } from '../../../core/util.js';
+import { rng, clamp, smooth, lerp } from '../../../core/util.js';
 import { PROPS } from '../../../core/vocab.js';
 import * as assets from '../../../core/assets.js';
 import { T } from './tuning.js';
+import { bodies } from './body.js';
+import { faceLight, trims } from './light.js';
+import * as scans from './scans.js';
+import { kit, noKit } from './kit.js';
+import { ART } from './artmeta.js';
 
 export { THREE, rgb };
 const RELIEF = new Set(['brick', 'brickDark', 'brickPainted', 'stone', 'limestone', 'plasterWorn', 'woodPainted', 'cobble', 'paving', 'roof', 'corrugated', 'rock', 'bark', 'alienMetal', 'alienStone', 'tile']);
 const EXTRA = { matte: 'plaster', metal: 'steel', window: 'glass', carpaint: 'enamel' };
 const TINTED = { paint: ['painted', { seam: false }], matte: ['matte', {}], gilt: ['metal', { rough: 0.35, seam: false }], cloth: ['fabric', { side: 'double' }], glaze: ['enamel', {}], timber: ['woodPainted', { clip: false }] };
 const OUT = '\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n';
+const DIM = '#ifdef USE_COLOR\ntotalEmissiveRadiance *= vColor.rgb;\n#endif';
+// What lies behind a pane: the picture of a room, drawn back from the glass so that it shifts as the eye moves.
+// `edge` holds the picture's bounds and `surf.x` how deep the room is in metres.
+const DEEP = {
+  vp: 'attribute vec4 edge; attribute vec4 surf; varying vec4 vCell; varying float vDeep;',
+  v: 'vCell = edge; vDeep = surf.x;',
+  fp: 'varying vec4 vCell; varying float vDeep;',
+  emit: `{
+    vec3 P = -vViewPosition, N = normalize(vNormal), V = normalize(-P);
+    vec2 gx = dFdx(vEmissiveMapUv), gy = dFdy(vEmissiveMapUv);
+    vec3 px = dFdx(P), py = dFdy(P), r1 = cross(py, N), r2 = cross(N, px);
+    float det = dot(px, r1); det = abs(det) < 1e-14 ? 1e-14 : det;
+    vec3 gu = (r1 * gx.x + r2 * gy.x) / det, gv = (r1 * gx.y + r2 * gy.y) / det;
+    float cv = max(dot(N, V), 0.0);
+    if (vDeep > 0.0) {
+      vec2 lo = min(vCell.xy, vCell.zw), hi = max(vCell.xy, vCell.zw), mid = (lo + hi) * 0.5, half_ = (hi - lo) * 0.5;
+      vec2 off = -vec2(dot(V, gu), dot(V, gv)) / max(cv, 0.35) * vDeep;
+      off = clamp(off, -half_ * 0.3, half_ * 0.3);
+      vec2 q = mid + (vEmissiveMapUv - mid) * 0.8 + off;
+      totalEmissiveRadiance = emissive * textureGrad(emissiveMap, clamp(q, lo, hi), gx, gy).rgb;
+    }
+    totalEmissiveRadiance *= 1.0 - 0.6 * pow(1.0 - cv, 4.0);
+  }
+${DIM}`,
+};
 const NIL = { obj: new THREE.Object3D(), set() {}, remove() {}, stop() {}, k() {}, i: 0 };
 
 // Registers the drawing of a set. fn(S, m) may be async.
 export function scene(k, fn, o = {}) {
+  k.extra.v2 = true; // staged shots here carry `ref`
   return k.draw(async ctx => {
     const S = new Scene(ctx, o);
+    if (o.people !== false) { S.playExp = o.playExp; bodies(S); trims(S); }
     try { await fn(S, S.m); } catch (e) { console.error('act5:', e?.stack || e); }
     await S.finish();
     return { update: (dt, t) => S.update(dt, t), dispose: () => S.dispose() };
@@ -41,20 +73,33 @@ export class Scene {
   get view() { return this.stage?.cityView; }
   tier(...a) { return a[Math.min(this.lv, a.length - 1)]; }
   own(x) { this.owned.push(x); return x; }
-  modeller() { const m = new Modeller(this.lv, n => this.info(n)); m.S = this; m.r = this.r; return m; }
+  modeller() { const m = new Modeller(this.lv, n => this.info(n)); m.S = this; m.r = this.r; m.kit = this.kit || noKit; return m; }
+  // Fetches the modelled pieces; helpers in arch.js and works.js use them from here on.
+  async furnish(props = false) {
+    const [k, p] = await Promise.all([kit(this, 'kit'), props ? kit(this, 'props') : noKit]);
+    this.kit = this.m.kit = k; this.props = p; return k;
+  }
+  // One of the scanned props (tests/dark-city/act5/props.py). o: s, k, rx, rz, m, hero, mat. Returns whether it was drawn.
+  found(p, x, y, z, yaw = 0, o = {}) {
+    if (!this.props?.has(p)) return false;
+    const a = this.props.slots(p)[0], name = o.mat || 'scan:' + a;
+    if (!o.mat) this.mat(name, name, { grime: 0.6, proj: 'uv' });
+    return this.props.put(o.m || this.m, p, x, y, z, yaw, { '*': [name, o.tint, o.k ?? 1] }, o);
+  }
 
   // ---------------------------------------------------------------- materials
   // A library material under a name of our own.
   mat(name, id = name, o = {}) {
     if (this.mats.has(name)) return this.mats.get(name);
     let m;
-    if (this.real) m = this.R.material(id, o);
+    if (this.real) m = scans.material(this.R, id, o);
     else {
+      id = scans.standIn(id);
       const p = { ...o }; if (id === 'matte') p.color ??= 0xffffff; if (id === 'window') { p.color = 0x101418; p.rough = 0.2; }
       m = this.own(this.R.material(id === 'window' ? 'enamel' : EXTRA[id] || id, p).clone()); m.vertexColors = true;
       if (o.side === 'double') m.side = THREE.DoubleSide; else if (typeof o.side === 'number') m.side = o.side;
     }
-    this.mats.set(name, m); this.infos.set(name, { relief: RELIEF.has(id) && o.clip !== false && o.pom !== false && this.lv >= 2, lib: this.real, tile: o.tile });
+    this.mats.set(name, m); this.infos.set(name, { relief: (RELIEF.has(id) || scans.relief(id)) && o.clip !== false && o.pom !== false && this.lv >= 2, lib: this.real, tile: o.tile });
     return m;
   }
   // { name: 'id' | ['id', color | {...}, {...}] }
@@ -64,7 +109,7 @@ export class Scene {
   indoor(name, id, color, k = 0.12, o = {}) {
     if (this.mats.has(name)) return this.mats.get(name);
     const { room = 0xfff0d8, ...rest } = o;
-    const base = this.real ? this.R.material(id, { color, wet: 0, grime: 0.4, ...rest }) : this.mat(name, id, { color, ...rest });
+    const base = this.real ? scans.material(this.R, id, { color, wet: 0, grime: 0.4, ...rest }) : this.mat(name, id, { color, ...rest });
     const c = new THREE.Color(room).multiplyScalar(k), u = { uRoom: { value: c } };
     const m = this.ext(base, 'room', { u, fp: 'uniform vec3 uRoom;', emit: 'totalEmissiveRadiance += diffuseColor.rgb * uRoom;' });
     m.userData.room = u.uRoom.value; m.userData.room0 = c.clone();
@@ -165,6 +210,26 @@ export class Scene {
     const lit = o.lit ? this.tex(W, H, draw(1), { cap: o.cap }) : null;
     const e = 1.5;
     return { tex, lit, uv: n => { const [cx, cy, w, h] = at[n] || [0, 0, 4, 4]; return [(cx + e) / W, 1 - (cy + h - e) / H, (cx + w - e) / W, 1 - (cy + e) / H]; }, aspect: n => at[n][2] / at[n][3] };
+  }
+  // A sheet of pictures made ahead of time (tests/dark-city/act5/art.py), or null where it cannot be had.
+  // Returns { tex, mat, uv(name), has(name), cell(name), as(mat, o) } where `as` makes another finish of the same sheet.
+  async art(name, o = {}) {
+    const cells = ART[name]; if (!cells || this.bare) return null;
+    const tex = await this.load(name, { max: o.max }); if (!tex) return null;
+    const wrap = (id, q) => {
+      if (id) this.def(id, this.printed(tex, q), { ...(q.deep && this.real ? { lib: true, deep: true, noShadow: true } : {}), ...(q.info || {}) });
+      const at = {};
+      for (const n in cells) at[n] = q.deep ? [...cells[n], typeof q.deep === 'function' ? q.deep(n) : q.deep] : cells[n];
+      return { tex, mat: id, uv: n => at[n], has: n => !!at[n], cell: n => [id, at[n]], as: wrap };
+    };
+    return wrap(o.mat === false ? null : o.mat || 'art:' + name, o);
+  }
+  // A painted surface whose vertex colour scales what it gives off as well as what it reflects.
+  printed(tex, o = {}) {
+    const m = this.paint(tex, o);
+    if (o.lit === undefined || !this.real) return m;
+    if (o.deep) return this.ext(m, 'deep', DEEP);
+    return this.ext(m, 'dim', { emit: DIM });
   }
   // Tileable noise in four channels.
   noise() {
@@ -330,25 +395,8 @@ export class Scene {
   on(fn) { this.ticks.push(fn); return fn; }
   end(fn) { this.ends.push(fn); }
   cross(name, at, fn, down = false) { const th = this.g.things[name]; if (!th) return; let was = th.v; this.on(() => { const v = th.v; if (down ? was > at && v <= at : was < at && v >= at) fn(th); was = v; }); }
-  // A soft key that finds whoever an authored shot looks at, so that faces read at night.
-  faceLight(o = {}) {
-    if (this.bare || !T.on.faceLight) return;
-    const L = this.light(0, -50, 0, { color: o.color ?? 0xffd8b0, intensity: o.i ?? 4, range: o.range ?? 6, dynamic: true, bounce: false, haze: 0, priority: 3, cast: o.cast });
-    const pos = [0, 0, 0]; let k = 0, first = true;
-    this.on(dt => {
-      const rig = this.stage.rig, on = rig.mode !== 'follow' && (o.when ? o.when(this.g) : true); let want = 0;
-      if (on) {
-        const at = rig.at, cp = rig.pos, dx = cp[0] - at[0], dz = cp[2] - at[2], d = Math.hypot(dx, dz) || 1;
-        if (d < (o.reach || 10)) {
-          want = 1; const ux = dx / d, uz = dz / d, side = o.side ?? 1.5, f = o.front ?? 1.3;
-          const p = [at[0] + ux * f - uz * side, at[1] + (o.up ?? 0.8), at[2] + uz * f + ux * side];
-          for (let i = 0; i < 3; i++) pos[i] = first || rig.cut || k < 0.05 ? p[i] : damp(pos[i], p[i], 5, dt);
-          first = false; L.obj.position.set(pos[0], pos[1], pos[2]);
-        }
-      }
-      k = rig.cut || this.t < 0.2 ? want : damp(k, want, 4, dt); L.k(k);
-    });
-  }
+  // Side light for whoever a staged shot favours. See light.js.
+  faceLight(o = {}) { faceLight(this, o); }
 
   async finish() {
     this.meshes(this.m, this.root, { still: true });

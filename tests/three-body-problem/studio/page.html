@@ -1,0 +1,133 @@
+<!doctype html><meta charset="utf-8"><body style="margin:0;background:#000;overflow:hidden"><canvas id="c" style="width:100vw;height:100vh;display:block"></canvas>
+<script type="module">
+// Drives the game's own view to a fixed moment and draws one frame.
+const J = '/games/three-body-problem/js/';
+const { View } = await import(J + 'view.js'), C = await import(J + 'campaign.js'), { Game } = await import(J + 'sim.js'), { Bot } = await import(J + 'bot.js');
+const { rng } = await import(J + 'util.js'), { VOICES } = await import(J + 'voices.js'), { envelope } = await import(J + 'audio.js');
+const q = new URLSearchParams(location.search).get('q') || 'high';
+Math.random = rng(7);
+const V = window.V = new View(document.getElementById('c'), q); V.R.fixed = 1; V.resize(innerWidth, innerHeight, 1); await V.load();
+window.SC = C.SCENES.map(s => s.key);
+const STILL = ['use', 'find', 'choice', 'deduce', 'gates', 'morse', 'press', 'act', 'recall', 'shoot', 'link', 'sketch', 'pool'];
+const packs = {};
+async function clip(s, id) {
+  const e = VOICES[s.ch.id]?.[id]; if (!e) return null;
+  const buf = await (packs[s.ch.id] ||= fetch(`/games/three-body-problem/assets/voice/${s.ch.id}.bin`).then(r => r.arrayBuffer()));
+  return new OfflineAudioContext(1, 1, 24000).decodeAudioData(buf.slice(e[0], e[0] + e[1]));
+}
+window.size = (w, h) => V.resize(w, h, 1);
+window.go = async (key, mode, o = {}) => {
+  Math.random = rng(7);
+  if (B) { B.g.removeFromParent(); B.floor.removeFromParent(); B = null; }
+  const s = C.sceneById(key), S = await V.enter(s), g = window.g = new Game(s, S.L, { seed: 1 }), bot = new Bot(g, { talkS: 0.1, gap: 0.2 });
+  V.voiceLevel = null; V.voiceClock = null; V.bind(g); V.fade = 0;
+  const run = (n, f) => { for (let i = 0; i < n; i++) { g.step(1 / 30, f ? f() : bot.think(1 / 30)); for (const e of g.events) V.handle(e); g.events.length = 0; } };
+  const dry = (n, dt) => { const r = V.R.render; V.R.render = () => {}; try { for (let i = 0; i < n; i++) V.render(dt); } finally { V.R.render = r; } };
+  const idle = () => undefined;
+  if (mode === 'open') { run(2, idle); dry(5, 0.1); }
+  else {
+    g.noIntro = true; run(1);
+    let [want, nth = '0', secs = '1.3'] = mode.split(':'); nth = +nth; secs = +secs;
+    let n = 0, last = null; const target = want === 'line' ? s.beats.slice(nth).find(b => b.w) : null;
+    while (!g.done && n++ < 30000) {
+      if (want === 'talk' && g.line && g.line.b.w !== 'narr' && g.cast[g.line.b.w] && g.index > nth) break;
+      if (want === 'line' && g.line && (g.line.b === target || g.index > nth + 1)) break;
+      if (want === 'beat' && g.beat && g.beat.mode !== 'menu') break;
+      if (g.beat && g.beat !== last && g.beat.k === want) { last = g.beat; if (nth-- <= 0) break; }
+      run(1); if (n % 30 === 0) dry(1, 1);
+    }
+    if (g.line && o.cover !== undefined) {
+      g.line.dur = 1e6; for (let i = 0; i < 12; i++) { run(1, idle); if (i % 3 === 0) dry(1, 0.1); }
+      const c = g.cast[g.line.b.w] || g.p, other = c.me ? (g.partner && !g.partner.gone ? g.partner : g.nearestPerson()) : g.p;
+      if (c.me) V.turnTo(other);
+      V.shot = V.coverage(c, other, { e: 'calm' }, +o.cover); V.shot.t = 0; V.cut(); g.line.t = 0;
+    }
+    if (g.line) {
+      g.line.dur = 1e6;
+      const b = await clip(s, g.line.b.id).catch(() => null);
+      if (b) {
+        const env = envelope(b);
+        // stop on a clearly voiced moment near the asked time
+        let at = Math.round(secs * 50); for (let i = at; i < Math.min(env.length, at + 60); i++) if (env[i] > env[at] + 0.15) at = i;
+        secs = at / 50;
+        V.voiceLevel = () => env[Math.floor(g.line.t * 50)] || 0;
+        V.voiceClock = line => line.t;
+      }
+    }
+    const N = Math.round(secs * 30);
+    if (g.beat) { if (STILL.includes(g.beat.k) || (g.beat.k === 'orbit' && secs < 3)) { bot.o.gap = 99; bot.cd = 99; } for (let i = 0; i < N; i++) { run(1); if (i % 10 === 0) dry(1, 1 / 3); } }
+    else for (let i = 0; i < N; i++) { run(1, idle); if (i % 3 === 0) dry(1, 0.1); }
+    dry(g.line ? 2 : 8, g.line ? 0.03 : 0.15);
+    if (g.line) for (const a of V.actors.values()) if (a.face) { a.face.blinkT = 2; a.face.gxT = a.face.gyT = 0; a.face.gazeT = 2; dry(3, 0.05); }
+  }
+  if (o.cam) { const T = V.camPos.constructor, [p, l, f] = o.cam.split('/'); V.cine = () => ({ p: new T(...p.split(',').map(Number)), l: new T(...l.split(',').map(Number)), fov: +(f || 50) }); dry(3, 0.1); }
+  const info = V.R.r.info; info.autoReset = false; info.reset();
+  V.render(0.016); info.autoReset = true;
+  const url = V.R.canvas.toDataURL('image/jpeg', 0.9);
+  // exposure numbers
+  const c2 = document.createElement('canvas'); c2.width = 160; c2.height = 90; const x = c2.getContext('2d'); x.drawImage(V.R.canvas, 0, 0, 160, 90);
+  const d = x.getImageData(0, 0, 160, 90).data, L = []; let sat = 0;
+  for (let i = 0; i < d.length; i += 4) { L.push((0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]) / 255); const hi = Math.max(d[i], d[i + 1], d[i + 2]); sat += hi ? (hi - Math.min(d[i], d[i + 1], d[i + 2])) / hi : 0; }
+  L.sort((a, b) => a - b); const pc = p => +L[Math.floor(p * (L.length - 1))].toFixed(3);
+  return { url, at: (g.beat?.k || g.mode) + ' ' + g.index + (g.line ? ` ${g.line.b.w}.${g.line.b.e}` : ''), mean: +(L.reduce((a, b) => a + b, 0) / L.length).toFixed(3), p5: pc(0.05), p50: pc(0.5), p95: pc(0.95), sat: +(sat / L.length).toFixed(2), calls: info.render.calls, ktris: Math.round(info.render.triangles / 1000) };
+};
+// A neutral stage for looking at single models and people.
+let B = null;
+async function bench() {
+  const G = J + 'gfx/', T = await import(G + 'three.js'), M = await import(G + 'mats.js'), K = await import(G + 'kit.js'), H = await import(G + 'hdri.js');
+  if (B && !V.S) { B.g.clear(); return B; }
+  V.clear(); const R = V.R; await M.loadSurfs(['floor']); await H.loadEnv(H.envFor('day', {}));
+  R.anchor = null; R.water = false; R.reflY = null; R.extra = []; R.air = {}; R.setMood('day', { az: 35, el: 35, fog: 0.0005 });
+  const k = new K.Kit(); k.floor('floor', 0x8a8a88, 0, 0, 0, 4000, 4000); const floor = k.build(), g = new T.Group(); R.scene.add(floor, g); R.bakeField([], -10, -10, 10, 10);
+  Object.assign(R.fx, { fade: 0, dof: 0, dofFar: 0, gain: 1, wipe: 0, lids: 0, edge: 0, flash: 0, glitch: 0, mono: 0, thermal: 0, spiral: 0, mnestic: 0, blur: 0, hurt: 0 });
+  R.cam.near = 0.02; R.cam.far = 9000;
+  return (B = { T, R, g, G, floor });
+}
+const snap = (R, dist) => { R.shadowR = Math.max(4, dist); R.focus.set(0, 0, 0); R.render(0.016); R.render(0.016); return { url: R.canvas.toDataURL('image/jpeg', 0.9), at: 'bench', mean: 0, p5: 0, p95: 0, sat: 0, calls: 0, ktris: 0 }; };
+// models: "a,b,c" laid out in a row, each scaled to the same size.
+window.models = async (names, ry = 0.6) => {
+  const { T, R, g, G } = await bench(), Mo = await import(G + 'models.js'); await Mo.loadModels(names);
+  const n = names.length, cols = Math.ceil(Math.sqrt(n * 1.8)), rows = Math.ceil(n / cols);
+  names.forEach((nm, i) => { const d = Mo.MODELS[nm], o = Mo.model(nm, 0x8a6a50), s = 1.6 / Math.max(...d.size), h = new T.Group();
+    o.scale.setScalar(s); o.position.set(-(d.lo[0] + d.hi[0]) / 2 * s, -d.lo[1] * s, -(d.lo[2] + d.hi[2]) / 2 * s); h.add(o); h.rotation.y = ry;
+    h.position.set((i % cols - (cols - 1) / 2) * 2.2, (rows - 1 - Math.floor(i / cols)) * 2.2, 0); g.add(h); });
+  R.cam.fov = 30; R.cam.updateProjectionMatrix(); const h = rows * 2.2, w = cols * 2.2, dist = Math.max(h, w / R.cam.aspect) / 2 / Math.tan(15 * Math.PI / 180) + 1;
+  R.cam.position.set(0, h / 2 + dist * 0.2, dist); R.cam.lookAt(0, h / 2 - 0.2, 0); const r = snap(R, 20); g.clear(); return r;
+};
+// people: bodies side by side; close frames the faces. face: {shape: weight} holds an expression.
+window.people = async (names, { close = 0, ry = 0.3, clip, t = 1, face } = {}) => {
+  const { R, g, G } = await bench(), A = await import(G + 'actors.js'); await Promise.all(names.map(A.loadBody));
+  const sp = close > 1 ? 0.3 : close ? 0.42 : 0.9, all = names.map((n, i) => { const a = new A.Actor(n, { seed: 0 }); if (clip) { if (A.POSES[clip]) a.setPose(clip, 0); else a.play(clip, { hold: true, fade: 0, from: t }); }
+    a.update(0.001); a.holdFace?.(face || {}); a.root.position.x = (i - (names.length - 1) / 2) * sp; a.root.rotation.y = ry; if (close) a.root.position.y = 1.6 - a.def.eye[1]; g.add(a.root); return a; });
+  const w = names.length * sp; R.cam.fov = close ? 12 : 30; R.cam.updateProjectionMatrix();
+  const dist = Math.max(close > 1 ? 0.3 : close ? 0.6 : 2.3, w / R.cam.aspect) / 2 / Math.tan(R.cam.fov / 2 * Math.PI / 180), y = close > 1 ? 1.57 : close ? 1.58 : 1;
+  R.cam.position.set(0, y, dist); R.cam.lookAt(0, y, 0); const r = snap(R, 10); all.forEach(a => a.dispose()); return r;
+};
+// faces: many heads in a grid, for reviewing a cast.
+window.faces = async (names, { ry = 0.3, face } = {}) => {
+  const { T, R, g, G } = await bench(), A = await import(G + 'actors.js'); await Promise.all(names.map(A.loadBody));
+  const cols = Math.ceil(Math.sqrt(names.length * R.cam.aspect)), rows = Math.ceil(names.length / cols), sp = 0.32;
+  const all = names.map((n, i) => { const a = new A.Actor(n, { seed: 0 }); a.update(0.001); a.holdFace?.(face || {});
+    // heads and shoulders only, so that rows do not overlap
+    const src = a.def.g, P = src.attributes.position, I = src.index.array, keep = [], cut = a.def.eye[1] - 0.17;
+    for (let j = 0; j < I.length; j += 3) if (P.getY(I[j]) > cut && Math.abs(P.getX(I[j])) < 0.15) keep.push(I[j], I[j + 1], I[j + 2]);
+    const geo = new T.BufferGeometry(); for (const k in src.attributes) geo.setAttribute(k, src.attributes[k]); geo.setIndex(keep); a.mesh.geometry = geo;
+    a.root.position.set((i % cols - (cols - 1) / 2) * sp, 1.6 + (rows - 1 - Math.floor(i / cols)) * sp - a.def.eye[1], 0); a.root.rotation.y = ry; g.add(a.root); return a; });
+  R.cam.fov = 10; R.cam.updateProjectionMatrix();
+  const dist = Math.max(rows * sp, cols * sp / R.cam.aspect) / 2 / Math.tan(5 * Math.PI / 180), y = 1.6 + (rows - 1) * sp / 2 - 0.01;
+  R.cam.position.set(0, y, dist); R.cam.lookAt(0, y, 0); const r = snap(R, 6); all.forEach(a => a.dispose()); return r;
+};
+// Lays pictures out in a labelled grid.
+window.sheet = async (cells, cols, W) => {
+  const ims = await Promise.all(cells.map(async ([u]) => { const i = new Image(); i.src = u; await i.decode(); return i; }));
+  const H = Math.round(W * 9 / 16), c = document.createElement('canvas'); c.width = cols * W; c.height = Math.ceil(cells.length / cols) * H;
+  const x = c.getContext('2d'); x.fillStyle = '#111'; x.fillRect(0, 0, c.width, c.height); x.font = 'bold 14px sans-serif';
+  ims.forEach((im, i) => {
+    const X = (i % cols) * W, Y = Math.floor(i / cols) * H, k = Math.min(W / im.width, H / im.height);
+    x.drawImage(im, X + (W - im.width * k) / 2, Y + (H - im.height * k) / 2, im.width * k, im.height * k);
+    const t = cells[i][1]; x.fillStyle = 'rgba(0,0,0,.6)'; x.fillRect(X, Y, x.measureText(t).width + 10, 20); x.fillStyle = '#ff0'; x.fillText(t, X + 5, Y + 15);
+  });
+  return c.toDataURL('image/jpeg', 0.86);
+};
+window.ready = 1;
+</script>

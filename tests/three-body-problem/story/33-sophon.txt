@@ -1,0 +1,87 @@
+= sophon | Trisolaris: Sophon | 2 | 33 | Trisolaris unfolds a proton and forges the lock on human science.
+
+@ council | Beneath the pendulum | monument2 | consul | music=dread cast=princeps@a,warlord@b
+% 33:1-17
+narr.grave: Eighty-five thousand Trisolaran hours later. The princeps summons every consul beneath the Pendulum Monument and stops its swing.
+~ show halt
+princeps.cold: Earth has answered. Only forty thousand light-hours away.
+warlord.surprised: The nearest star!
+princeps.cold: And our fleet sails toward its own funeral.
+% 33:18-38
+!deduce | Why would the fleet lose?
+> Human technology accelerates. In 450 years they will surpass us.
+consul.grave: Their progress quickens with every age. Ours crawls at a steady pace. By the time we arrive, they will have overtaken us.
+>! The fleet is too small.
+>! Earth already has superior weapons.
+.
+princeps.commanding: Then we must strangle their science at the root.
++ Project Sophon | Alongside a campaign of false miracles and doubt on Earth, Trisolaris commits the resources of a second fleet to a secret project run by the science consul.
+% 33:39-51
+~ show ring
+princeps.cold: That ring in orbit is an accelerator. For Project Sophon.
+consul.reverent: We will turn a single proton into a computer.
+
+@ unfold | Unfolding | monument3 | consul | music=wonder cast=princeps@a,warlord@b
+% 33:52-64
+!press kind=unfold | Begin the first unfolding
+~ sky threads
+consul.anxious: My apologies, Princeps. One dimension too few. It became an endless thread.
+narr.awed: Gossamer strands drift down from the sky, glittering, weightless.
+% 33:65-90
+!press kind=unfold | Begin the second unfolding
+~ sky solids
+narr.awed: This time, giant mirrored solids bloom across the heavens. Then they melt and gather into eyes.
+consul.awed: Seen from nine dimensions, the inside of a proton is as vast and intricate as a universe.
+warlord.urgent: Those eyes are merging! It's shaping itself into a mirror! Princeps, take cover!
+~ sky mirror
+princeps.cold: Destroy it.
+!shoot target=mirror n=6 kind=defense | Direct the defence batteries at the mirror
+~ sky shards
+~ fx white
+% 33:91-116
++ A universe destroyed | The princeps asks whether a civilisation inside the proton was annihilated, then orders the fact broadcast so that Trisolarans accept the destruction of worlds as commonplace.
+consul.calm[nervously]: Next time it will be exactly two. I stake my life on it.
+% 33:117-131
+~ sky night
+~ sky sheet
+!hold secs=6 kind=unfold | Unfold the proton into two dimensions
+narr.awed: The night sky splits. A second Trisolaris hangs overhead, reflected in a membrane that wraps around the world.
+consul.reverent: Hold it steady with the beams. The planet itself will be our workbench.
+
+@ etch | Etching the sophon | membrane | consul | music=ascent form=fly
+% 33:130-131
+narr.reverent: Thousands of ships trace circuits across a plane many times the size of every continent.
+!fly n=8 kind=etch | Etch the circuits across the proton plane
+
+@ sophontest | Sophon One | sophonlab | consul | music=mystery cast=princeps@a
+% 33:132-168
+sophon.cold: Micro Intelligence two point one zero loaded. Sophon One awaits instructions.
+!find | Test the sophon's dimensions
+* d3 | Fold to three dimensions | A sphere the size of the moon.
+* d4 | Fold to four | It dwindles to the size of a flying star.
+consul.calm: What we see is only its shadow in our three dimensions.
+* d6 | Fold to six | 
+~ show sophon
+narr.awed: A mirrored sphere appears in midair inside the sealed control room.
+sophon.calm: I can see inside each of you. Your closed rooms are drawings on a page to me.
+.
+princeps.curious: And at eleven dimensions?
+consul.urgent: Stop! That is not an order. At eleven we would lose it forever.
+% 33:169-194
++ Four sophons | Two more pairs are built. Linked by quantum entanglement, Sophons One and Two fly to Earth while Three and Four remain to relay everything instantly.
+consul.triumphant: Hidden inside their accelerators, they will take the place of target particles and feed them nonsense.
+consul.smug: They will write on film and on retinas, and wrap their planet to make the background flicker. Other miracles are in development.
+
+@ collider | The lock | collider | sophon | music=chase form=fly
+narr.dread: Two protons cross the void and slip into the accelerators of Earth.
+!fly n=8 kind=intercept | Intercept the collisions meant to reveal nature
+~ show lock
+
+@ bugs | You're bugs | command2 | wang | music=none cast=chang@head,ding@c,shi@a
+% 33:195-199
+chang.grave: From this moment, everything we say is overheard. There are no more secrets.
+~ fx glitch
+~ count bugs
+narr.hollow: Three seconds later, every person in the room sees the same words burning in their eyes.
+sophon.cold: You're bugs.
+~ count off

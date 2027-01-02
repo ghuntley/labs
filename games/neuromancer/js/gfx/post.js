@@ -1,6 +1,7 @@
 // HDR film pipeline: ambient occlusion and contact shadows, volumetric light, bloom,
 // depth of field, ACES tone mapping and grade.
 import * as THREE from './three.js';
+import { TONE, TONE_GLSL, METER } from './tone.js';
 
 const VS = `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy,0.0,1.0); }`;
 const pass = (fs, uniforms, o = {}) => new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: `varying vec2 vUv;\n${fs}`, uniforms, depthTest: false, depthWrite: false, ...o });
@@ -14,7 +15,7 @@ const IGN = `float ign(vec2 p){ return fract(52.9829189*fract(dot(p, vec2(0.0671
 export const NVOL = 8;
 
 export const GRADE = { exposure: 1, bloom: 0.06, sat: 1, contrast: 1, lift: [0, 0, 0], gain: [1, 1, 1], vig: 0.35, grain: 0.025, ca: 0.0015, streak: 0,
-  ao: 1, sharp: 0.25, temp: 0, tint: 0, shadows: [1, 1, 1], highs: [1, 1, 1] };
+  ao: 1, sharp: 0.25, temp: 0, tint: 0, shadows: [1, 1, 1], highs: [1, 1, 1], meter: 1, clarity: TONE.clarity };
 
 export class Post {
   constructor(renderer, q) {
@@ -84,7 +85,7 @@ export class Post {
       this.volT = [T(), T()];
       const arr = () => Array.from({ length: NVOL }, () => new THREE.Vector4(0, 0, 0, 0));
       this.vol = pass(`${LIN} ${IGN} precision highp sampler3D;
-        uniform sampler3D tV; uniform sampler2D tN; uniform mat4 invVP; uniform vec3 cam, lo, hi, sunD, sunC, amb; uniform vec4 P, Q; uniform vec4 lp[${NVOL}], lc[${NVOL}], ld[${NVOL}]; uniform int nl; uniform float time;
+        uniform sampler3D tV; uniform sampler2D tN; uniform mat4 invVP; uniform vec3 cam, lo, hi, sunD, sunC, amb; uniform vec4 P, Q, S; uniform vec4 lp[${NVOL}], lc[${NVOL}], ld[${NVOL}]; uniform int nl; uniform float time;
         float hg(float c, float g){ float g2=g*g; return (1.0-g2)/(12.566*pow(max(1.0+g2-2.0*g*c,1e-3),1.5)); }
         void main(){ float z = lz(vUv); vec4 w = invVP*vec4(vUv*2.0-1.0, 1.0, 1.0); vec3 rd = normalize(w.xyz/w.w-cam);
           vec4 w0 = invVP*vec4(0.0,0.0,1.0,1.0); vec3 fw = normalize(w0.xyz/w0.w-cam);
@@ -97,13 +98,17 @@ export class Post {
             float inside = step(0.0,min(min(uvw.x,uvw.y),uvw.z))*step(max(max(uvw.x,uvw.y),uvw.z),1.0);
             float dens = P.x*exp(-max(p.y-Q.z,0.0)*P.y);
             if (Q.y>0.0){ float n = texture2D(tN, p.xz*0.045+p.y*0.03+time*vec2(0.004,0.002)).r*0.6+texture2D(tN, p.zy*0.11-time*0.006).g*0.4; dens *= mix(1.0, n*2.0, Q.y); }
-            vec3 L = mix(amb, v.rgb, inside)*P.z + sunC*v.a*inside*ph;
+            if (S.x>0.0) dens *= smoothstep(0.0, S.x, t)*0.75+0.25;
+            vec3 L = mix(amb, v.rgb, inside)*P.z + sunC*v.a*inside*ph; vec3 G = vec3(0.0);
             for (int k=0;k<${NVOL};k++){ if (k>=nl) break; vec3 d = lp[k].xyz-p; float d2 = dot(d,d); float r2 = lp[k].w*lp[k].w; if (d2>r2) continue;
               vec3 l = d*inversesqrt(d2); float a = 1.0-d2/r2; a *= a; if (ld[k].w>-1.5) a *= smoothstep(ld[k].w, mix(ld[k].w,1.0,0.6), dot(-l,ld[k].xyz));
-              L += lc[k].rgb*a/(d2+lc[k].w)*hg(dot(rd,l),0.35); }
+              G += lc[k].rgb*a/(d2+lc[k].w)*hg(dot(rd,l),0.35); }
+            // no lamp, however strong, may turn the air around it into a wall of glow
+            if (S.y>0.0){ float m = max(G.r,max(G.g,G.b)); G /= 1.0+m/S.y; }
+            L += G;
             float ext = exp(-dens*ds); acc += tr*L*(1.0-ext); tr *= ext; }
           gl_FragColor = vec4(min(acc,vec3(20.0)), tr); }`.replace('frame_()', '0.0'),
-        U({ tD: D, nf: v2(), tV: null, tN: null, invVP: new THREE.Matrix4(), cam: v3(), lo: v3(), hi: v3(), sunD: v3(), sunC: v3(), amb: v3(), P: new THREE.Vector4(), Q: new THREE.Vector4(), lp: arr(), lc: arr(), ld: arr(), nl: 0, time: 0 }));
+        U({ tD: D, nf: v2(), tV: null, tN: null, invVP: new THREE.Matrix4(), cam: v3(), lo: v3(), hi: v3(), sunD: v3(), sunC: v3(), amb: v3(), P: new THREE.Vector4(), Q: new THREE.Vector4(), S: new THREE.Vector4(), lp: arr(), lc: arr(), ld: arr(), nl: 0, time: 0 }));
       this.volBlur = pass(`${LIN} uniform sampler2D t; uniform vec2 px;
         void main(){ float z = lz(vUv); vec4 s = vec4(0.0); float w = 0.0;
           for (int i=-2;i<=2;i++) for (int j=-2;j<=2;j++){ vec2 uv = vUv+px*vec2(i,j)*0.75; float k = exp(-abs(lz(uv)-z)/max(z*0.08,0.1))+1e-3; s += texture2D(t,uv)*k; w += k; }
@@ -125,7 +130,34 @@ export class Post {
           bg /= bw; float fa = clamp(fw/${N}.0*2.5,0.0,1.0); if (fw>0.0) fg /= fw;
           gl_FragColor = vec4(mix(bg,fg,fa), max(fa, smoothstep(0.03,0.2,r0))); }`, U({ t: null, px: v2(), maxR: 10 }));
     }
-    this.fin = pass(`${LIN} ${SAFE}
+    if (!q.lite && type === THREE.HalfFloatType) {
+      // a coarse map of brightness, and the exposure and range settled on for the frame
+      this.meterT = [T(), T()]; this.meterT.forEach(t => t.setSize(METER[0], METER[1]));
+      this.eyeT = [T({ magFilter: THREE.NearestFilter, minFilter: THREE.NearestFilter }), T({ magFilter: THREE.NearestFilter, minFilter: THREE.NearestFilter })]; this.eyeT.forEach(t => t.setSize(1, 1));
+      this.meter = pass(`${SAFE} uniform sampler2D t, tV; uniform float hasV, expo;
+        void main(){ float s = 0.0; for (int i=0;i<4;i++) for (int j=0;j<4;j++){ vec2 uv = vUv+(vec2(i,j)-1.5)/vec2(${METER[0] * 4}.0,${METER[1] * 4}.0);
+          vec3 c = min(safe(texture2D(t,uv).rgb), vec3(16.0)); if (hasV>0.5){ vec4 v = texture2D(tV,uv); c = c*v.a+v.rgb; }
+          s += log2(clamp(dot(c,vec3(0.2126,0.7152,0.0722))*expo, 0.002, 8.0)); }
+          gl_FragColor = vec4(s/16.0, 0.0, 0.0, 1.0); }`, U({ t: this.main.texture, tV: null, hasV: 0, expo: 1 }));
+      this.meterBlur = pass(`uniform sampler2D t; void main(){ float s = 0.0, w = 0.0; for (int i=-2;i<=2;i++) for (int j=-2;j<=2;j++){ float k = exp(-float(i*i+j*j)*0.35); s += texture2D(t, vUv+vec2(i,j)/vec2(${METER[0]}.0,${METER[1]}.0)).r*k; w += k; } gl_FragColor = vec4(s/w, texture2D(t,vUv).r, 0.0, 1.0); }`, U({ t: this.meterT[0].texture }));
+      this.eye = pass(`uniform sampler2D t, prev; uniform float rate;
+        void main(){ float s = 0.0, s2 = 0.0, w = 0.0;
+          for (int i=0;i<${METER[0] / 2};i++) for (int j=0;j<${METER[1] / 2};j++){ vec2 uv = (vec2(i,j)+0.5)/vec2(${METER[0] / 2}.0,${METER[1] / 2}.0); float l = texture2D(t,uv).g;
+            vec2 d = uv-0.5; float k = 1.0-0.7*smoothstep(0.1,0.6,length(d)); s += l*k; s2 += l*l*k; w += k; }
+          float avg = s/w, sd = sqrt(max(s2/w-avg*avg,0.0));
+          // shadows and highlights: the mean of what lies a deviation either side
+          float lo = 0.0, lw = 0.0, hi = 0.0, hw = 0.0;
+          for (int i=0;i<${METER[0] / 2};i++) for (int j=0;j<${METER[1] / 2};j++){ float l = texture2D(t,(vec2(i,j)+0.5)/vec2(${METER[0] / 2}.0,${METER[1] / 2}.0)).g;
+            float a = step(l, avg-sd*1.0), b = step(avg+sd*1.0, l); lo += l*a; lw += a; hi += l*b; hw += b; }
+          vec3 now = vec3(avg, lw>0.5 ? lo/lw : avg-sd*1.3, hw>0.5 ? hi/hw : avg+sd*1.3);
+          vec3 was = texture2D(prev, vec2(0.5)).rgb;
+          vec3 d = now-was; // steps of at least what a half float can hold, or slow drift stalls
+          vec3 st = sign(d)*min(abs(d), max(abs(d)*rate, vec3(rate>0.0 ? 0.008 : 0.0)));
+          gl_FragColor = vec4(rate>=1.0 ? now : was+st, 1.0); }`, U({ t: this.meterT[1].texture, prev: null, rate: 1 }));
+      this.eyeAt = new THREE.Vector3(); this.eyeDir = new THREE.Vector3(); this.eyeFor = null; this.eyeI = 0;
+    }
+    this.fin = pass(`${LIN} ${SAFE} ${TONE_GLSL}
+      uniform sampler2D tM, tE; uniform vec3 meter; uniform float expo0;
       uniform sampler2D t, tB, tA, tV, tF; uniform vec2 px; uniform float expo, bloom, sat, con, vig, grain, ca, time, streak, fade, flash, glitch, warp, night, hurt, speed, dof, hasB, hasA, hasV, desat, aoK, sharp;
       uniform vec3 lift, gain, flashC, tintC, wb, shad, high; uniform float tintK;
       float h(vec2 p){ vec3 q = fract(vec3(p.xyx)*0.1031); q += dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
@@ -166,6 +198,12 @@ export class Post {
         if (dof>0.0){ vec4 f = texture2D(tF,uv); vec3 fc = f.rgb; if (hasA>0.5){ vec2 ao = texture2D(tA,uv).rg; fc *= mix(1.0, ao.r, aoK)*ao.g; } if (hasV>0.5){ vec4 v = texture2D(tV,uv); fc = fc*v.a+v.rgb; } c = mix(c, fc, f.a*min(dof*1.5,1.0)); }
         if (hasB>0.5){ vec3 b = texture2D(tB,vUv).rgb; c += b*bloom;
           if (streak>0.0){ vec3 s = vec3(0.0); float j = h(gl_FragCoord.xy+17.0)-0.5; for(int i=-10;i<=10;i++){ float o = (float(i)+j)/11.0; s += min(max(texture2D(tB,vUv+vec2(o*0.08,0.0)).rgb-1.5,0.0),vec3(6.0))*(1.0-abs(o))*(1.0-abs(o)); } c += s*vec3(0.5,0.7,1.0)*streak*0.09; } }
+        if (meter.x>0.0){
+          vec4 m = correct(texture2D(tE, vec2(0.5)).rgb, meter.x);
+          float l = log2(clamp(dot(c,vec3(0.2126,0.7152,0.0722))*expo0, 0.002, 8.0));
+          float d = l-texture2D(tM,uv).r; float local = meter.y*d/(1.0+abs(d)*0.8)*smoothstep(-7.0,-4.5,l);
+          c = tone(c*expo0, m, local)/expo0;
+        }
         c *= expo*wb;
         if (night>0.0){ float l = lum(c)*6.0; l = l/(1.0+l*0.6); c = mix(c, vec3(0.55,0.85,0.75)*l*(0.8+0.4*h(gl_FragCoord.xy+time)), night); }
         float v = (1.0-smoothstep(0.25,0.95,length(cc*vec2(1.0,0.85))));
@@ -183,7 +221,7 @@ export class Post {
         c += gn*grain*(1.0-0.6*l);
         gl_FragColor = vec4(c*(1.0-fade), 1.0);
       }`, U({ t: this.main.texture, tD: D, tB: null, tA: null, tV: null, tF: null, px: v2(), nf: v2(), expo: 1, bloom: 0.05, sat: 1, con: 1, vig: 0.3, grain: 0.02, ca: 0, time: 0, streak: 0, fade: 0, flash: 0, glitch: 0, warp: 0, night: 0, hurt: 0, speed: 0, dof: 0, hasB: 0, hasA: 0, hasV: 0, desat: 0, tintK: 0, aoK: 1, sharp: 0,
-      lift: v3(), gain: new THREE.Vector3(1, 1, 1), flashC: new THREE.Vector3(1, 1, 1), tintC: new THREE.Vector3(1, 1, 1), wb: new THREE.Vector3(1, 1, 1), shad: new THREE.Vector3(1, 1, 1), high: new THREE.Vector3(1, 1, 1) }));
+      tM: null, tE: null, meter: v3(), expo0: 1, lift: v3(), gain: new THREE.Vector3(1, 1, 1), flashC: new THREE.Vector3(1, 1, 1), tintC: new THREE.Vector3(1, 1, 1), wb: new THREE.Vector3(1, 1, 1), shad: new THREE.Vector3(1, 1, 1), high: new THREE.Vector3(1, 1, 1) }));
     this.env = null; // { vol, key } supplied by the world being drawn
   }
   setSize(w, h) {
@@ -193,7 +231,7 @@ export class Post {
     half(this.aoT); half(this.dofT); half(this.volT, this.q.vol > 16 ? 2 : 3);
   }
   draw(m, target) { this.quad.material = m; this.r.setRenderTarget(target); this.r.render(this.scene, this.cam); }
-  render(cam, g, fx, time) {
+  render(cam, g, fx, time, dt = 0) {
     const u = this.fin.uniforms, r = this.r, env = this.env || {};
     u.nf.value.set(cam.near, cam.far); u.px.value.set(1 / this.w, 1 / this.h);
     if (this.mips.length) {
@@ -220,7 +258,7 @@ export class Post {
       a.invVP.value.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse).invert(); a.cam.value.setFromMatrixPosition(cam.matrixWorld);
       a.tV.value = V.tex; a.tN.value = V.noise; a.lo.value.fromArray(V.lo); a.hi.value.fromArray(V.hi); a.time.value = time;
       a.P.value.set(V.density, V.falloff || 0, V.amb ?? 1, V.far || 60); a.Q.value.set(V.g ?? 0.6, V.noiseK ?? 0.5, V.base || 0, V.wrap ? 1 : 0);
-      a.sunD.value.copy(V.sunD); a.sunC.value.copy(V.sunC); a.amb.value.copy(V.out);
+      a.S.value.set(V.clear || 0, V.cap || 0, 0, 0); a.sunD.value.copy(V.sunD); a.sunC.value.copy(V.sunC); a.amb.value.copy(V.out);
       const n = Math.min(NVOL, V.lights.length); a.nl.value = n;
       for (let i = 0; i < n; i++) { const l = V.lights[i]; a.lp.value[i].fromArray(l.p); a.lc.value[i].fromArray(l.c); a.ld.value[i].fromArray(l.d); }
       this.draw(this.vol, this.volT[0]);
@@ -228,6 +266,20 @@ export class Post {
       this.draw(this.volBlur, this.volT[1]);
       u.tV.value = this.volT[1].texture; u.hasV.value = 1;
     } else u.hasV.value = 0;
+    u.meter.value.set(0, 0, 0);
+    const mk = (env.meter ?? (this.env ? 0.5 : 0)) * g.meter;
+    if (this.meterT && mk > 0) {
+      const m = this.meter.uniforms; m.tV.value = u.tV.value; m.hasV.value = u.hasV.value; m.expo.value = g.exposure;
+      this.draw(this.meter, this.meterT[0]); this.draw(this.meterBlur, this.meterT[1]);
+      // settle at once on a cut or in a new place, drift otherwise
+      const p = _v.setFromMatrixPosition(cam.matrixWorld), d = cam.getWorldDirection(_w);
+      const cut = this.eyeFor !== env || p.distanceTo(this.eyeAt) > (env.jump || 40) || d.dot(this.eyeDir) < 0.8 || fx.settle;
+      this.eyeFor = env; this.eyeAt.copy(p); this.eyeDir.copy(d);
+      const e = this.eye.uniforms; e.prev.value = this.eyeT[this.eyeI].texture; e.rate.value = cut ? 1 : 1 - Math.exp(-dt / TONE.adaptSec);
+      this.eyeI ^= 1; this.draw(this.eye, this.eyeT[this.eyeI]);
+      u.tM.value = this.meterT[1].texture; u.tE.value = this.eyeT[this.eyeI].texture; u.expo0.value = g.exposure;
+      u.meter.value.set(mk, g.clarity * mk * (fx.dof > 0.5 ? 0.5 : 1) * (1 - (fx.night || 0)), 0);
+    }
     u.dof.value = 0;
     // the middle tier keeps depth of field for close shots only
     if (this.dofT && fx.dof > (this.q.dof < 1 ? 0.5 : 0.01)) {
@@ -243,6 +295,6 @@ export class Post {
     if (fx.flashC) u.flashC.value.fromArray(fx.flashC); if (fx.tintC) u.tintC.value.fromArray(fx.tintC);
     this.draw(this.fin, null);
   }
-  dispose() { for (const t of this.targets) t.dispose(); for (const m of [this.down, this.up, this.ao, this.aoBlur, this.vol, this.volBlur, this.dofPre, this.dof, this.fin]) m?.dispose(); }
+  dispose() { for (const t of this.targets) t.dispose(); for (const m of [this.down, this.up, this.ao, this.aoBlur, this.vol, this.volBlur, this.dofPre, this.dof, this.fin, this.meter, this.meterBlur, this.eye]) m?.dispose(); }
 }
-const _v = new THREE.Vector3();
+const _v = new THREE.Vector3(), _w = new THREE.Vector3();

@@ -249,3 +249,21 @@ test('photographed skies, contact shadows, rim light and depth of field reach th
   assert.equal(r.play[1], r.play[0], why);
   assert.deepEqual(B.errors, []);
 });
+
+test('a bright frame is brought down to the lower key and can opt out', { skip: skip || (process.env.MX_Q === 'min' && 'no metering on min') }, async () => {
+  const r = await run(async () => {
+    const R = L.R, P = R.sys.post; await L.load('office');
+    const settle = async () => { P.resnap(true); await L.step(2); P.resnap(true); await L.step(1); for (let i = 0; i < 20; i++) { await new Promise(f => setTimeout(f, 20)); await L.step(1, 0.001); } return { lowered: R.lowered, ex: R.exposure, m: mean()[1] }; };
+    R.setLook('office', { exposure: 1.5, ev: [0, 0.5] }, 0);
+    const on = await settle(), fit = R.sys.state.fit.on;
+    R.setLook('office', { exposure: 1.5, ev: [0, 0.5], lookFit: false }, 0);
+    const off = await settle();
+    return { on, off, fit };
+  });
+  const why = JSON.stringify(r);
+  assert.equal(r.fit, 1, why);
+  assert.ok(r.on.lowered > 0.2 && r.on.lowered <= 1.6, why);
+  assert.ok(Math.abs(r.off.lowered) < 0.03, why);
+  assert.ok(r.on.ex < r.off.ex && r.on.m < r.off.m, why);
+  assert.deepEqual(B.errors, []);
+});

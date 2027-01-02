@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>The Three-Body Problem · A game after Cixin Liu</title>
+<meta name="description" content="A cinematic science-fiction adventure after Cixin Liu's The Three-Body Problem. Investigate the death of physics, cross Chaotic Eras under three suns and answer a message from the stars, alone or in a live observatory.">
+<meta name="theme-color" content="#080a10">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="modulepreload" href="js/vendor/three.module.js?v=2938dde5">
+<link rel="modulepreload" href="js/vendor/three.core.js?v=92c55622">
+<link rel="preload" href="assets/fonts/cormorant.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css?v=3e7c7720">
+<link rel="stylesheet" href="../touch-lock.css">
+<script data-cfasync="false" type="importmap">{"imports":{
+"./js/acting.js":"./js/acting.js?v=d2439d32",
+"./js/audio.js":"./js/audio.js?v=0dfe66be",
+"./js/beats.js":"./js/beats.js?v=58d9997d",
+"./js/bot.js":"./js/bot.js?v=18249839",
+"./js/campaign.js":"./js/campaign.js?v=38ca85a8",
+"./js/cast.js":"./js/cast.js?v=53677791",
+"./js/gfx/actors.js":"./js/gfx/actors.js?v=08c013b5",
+"./js/gfx/albedo.js":"./js/gfx/albedo.js?v=d2d44cf1",
+"./js/gfx/assets.js":"./js/gfx/assets.js?v=3704282b",
+"./js/gfx/bake.js":"./js/gfx/bake.js?v=625f8e02",
+"./js/gfx/contact.js":"./js/gfx/contact.js?v=160b9cde",
+"./js/gfx/crowd.js":"./js/gfx/crowd.js?v=deca1db9",
+"./js/gfx/decals.js":"./js/gfx/decals.js?v=df92aca4",
+"./js/gfx/detail.js":"./js/gfx/detail.js?v=54fa201c",
+"./js/gfx/edges.js":"./js/gfx/edges.js?v=f95fca44",
+"./js/gfx/envindex.js":"./js/gfx/envindex.js?v=f65a35a6",
+"./js/gfx/exteriors_assets.js":"./js/gfx/exteriors_assets.js?v=731ff953",
+"./js/gfx/exteriors_city.js":"./js/gfx/exteriors_city.js?v=a018e489",
+"./js/gfx/exteriors_flora.js":"./js/gfx/exteriors_flora.js?v=54d9f5a1",
+"./js/gfx/exteriors_index.js":"./js/gfx/exteriors_index.js?v=46563966",
+"./js/gfx/exteriors_land.js":"./js/gfx/exteriors_land.js?v=c668a91e",
+"./js/gfx/exteriors_mesh.js":"./js/gfx/exteriors_mesh.js?v=a4040713",
+"./js/gfx/exteriors_orn.js":"./js/gfx/exteriors_orn.js?v=263612c5",
+"./js/gfx/fx.js":"./js/gfx/fx.js?v=dc963eba",
+"./js/gfx/glsl.js":"./js/gfx/glsl.js?v=9048df02",
+"./js/gfx/guns.js":"./js/gfx/guns.js?v=47a9b487",
+"./js/gfx/hdri.js":"./js/gfx/hdri.js?v=91cc23af",
+"./js/gfx/heavens.js":"./js/gfx/heavens.js?v=f16e396b",
+"./js/gfx/interiors_index.js":"./js/gfx/interiors_index.js?v=13eecb29",
+"./js/gfx/kit.js":"./js/gfx/kit.js?v=1ecc5c08",
+"./js/gfx/light-bake.js":"./js/gfx/light-bake.js?v=7f892fb3",
+"./js/gfx/light-look.js":"./js/gfx/light-look.js?v=231ff382",
+"./js/gfx/light-rig.js":"./js/gfx/light-rig.js?v=36601d10",
+"./js/gfx/light-sun.js":"./js/gfx/light-sun.js?v=88f98471",
+"./js/gfx/marks.js":"./js/gfx/marks.js?v=211d79a6",
+"./js/gfx/mats.js":"./js/gfx/mats.js?v=3dc346c7",
+"./js/gfx/modelindex.js":"./js/gfx/modelindex.js?v=44e05ca4",
+"./js/gfx/models.js":"./js/gfx/models.js?v=71b4b6ba",
+"./js/gfx/nature.js":"./js/gfx/nature.js?v=73149e55",
+"./js/gfx/post.js":"./js/gfx/post.js?v=70e7d246",
+"./js/gfx/relief.js":"./js/gfx/relief.js?v=8d3bfd5f",
+"./js/gfx/renderer.js":"./js/gfx/renderer.js?v=2d612d27",
+"./js/gfx/scope.js":"./js/gfx/scope.js?v=79015be6",
+"./js/gfx/shafts.js":"./js/gfx/shafts.js?v=f090b2f6",
+"./js/gfx/skin.js":"./js/gfx/skin.js?v=5c84e981",
+"./js/gfx/sky.js":"./js/gfx/sky.js?v=4e9e3d73",
+"./js/gfx/three.js":"./js/gfx/three.js?v=345d8d5d",
+"./js/gfx/water.js":"./js/gfx/water.js?v=8b8e71e7",
+"./js/governor.js":"./js/governor.js?v=907ff0d5",
+"./js/hud.js":"./js/hud.js?v=6f1e6638",
+"./js/input.js":"./js/input.js?v=5c396a62",
+"./js/layout.js":"./js/layout.js?v=d91a367a",
+"./js/live.js":"./js/live.js?v=54305ab3",
+"./js/main.js":"./js/main.js?v=96c1b767",
+"./js/net.js":"./js/net.js?v=3ba61272",
+"./js/orbit.js":"./js/orbit.js?v=731deffc",
+"./js/sim.js":"./js/sim.js?v=683cdbfc",
+"./js/story.js":"./js/story.js?v=2667253a",
+"./js/tracks.js":"./js/tracks.js?v=27605709",
+"./js/trailer.js":"./js/trailer.js?v=7c46a247",
+"./js/tuning.js":"./js/tuning.js?v=30ec6910",
+"./js/util.js":"./js/util.js?v=31c7f4a1",
+"./js/vendor/three.core.js":"./js/vendor/three.core.js?v=92c55622",
+"./js/vendor/three.module.js":"./js/vendor/three.module.js?v=2938dde5",
+"./js/view.js":"./js/view.js?v=13ae8fe3",
+"./js/voices.js":"./js/voices.js?v=5818ed0e",
+"./js/world/common.js":"./js/world/common.js?v=0420847f",
+"./js/world/dress.js":"./js/world/dress.js?v=e08d4719",
+"./js/world/exteriors.js":"./js/world/exteriors.js?v=71e03398",
+"./js/world/exteriors_arch.js":"./js/world/exteriors_arch.js?v=76ecc95c",
+"./js/world/exteriors_city.js":"./js/world/exteriors_city.js?v=a936f935",
+"./js/world/exteriors_civic.js":"./js/world/exteriors_civic.js?v=281a9600",
+"./js/world/exteriors_kit.js":"./js/world/exteriors_kit.js?v=806ef707",
+"./js/world/exteriors_palace.js":"./js/world/exteriors_palace.js?v=0bd6e8ff",
+"./js/world/exteriors_sets.js":"./js/world/exteriors_sets.js?v=39e48d66",
+"./js/world/exteriors_works.js":"./js/world/exteriors_works.js?v=1c58a845",
+"./js/world/interiors.js":"./js/world/interiors.js?v=90fcb02e",
+"./js/world/interiors_kit.js":"./js/world/interiors_kit.js?v=58e5225b",
+"./js/world/interiors_rooms.js":"./js/world/interiors_rooms.js?v=e489e257",
+"./js/world/light-room.js":"./js/world/light-room.js?v=3d662150",
+"./js/world/lighting.js":"./js/world/lighting.js?v=00a23ed1",
+"./js/world/redcoast.js":"./js/world/redcoast.js?v=12c38c4b",
+"./js/world/redcoast_atlas.js":"./js/world/redcoast_atlas.js?v=e3480a02",
+"./js/world/redcoast_base.js":"./js/world/redcoast_base.js?v=3d61e941",
+"./js/world/redcoast_kit.js":"./js/world/redcoast_kit.js?v=c8c2ce04",
+"./js/world/redcoast_land.js":"./js/world/redcoast_land.js?v=0edd1a52",
+"./js/world/redcoast_peak.js":"./js/world/redcoast_peak.js?v=93f21c06",
+"./js/world/redcoast_rooms.js":"./js/world/redcoast_rooms.js?v=8bba642f",
+"./js/world/scatter.js":"./js/world/scatter.js?v=bd7551c7",
+"./js/world/sets.js":"./js/world/sets.js?v=eb3e2582",
+"./js/world/slices.js":"./js/world/slices.js?v=ef4f6671",
+"./js/world/space.js":"./js/world/space.js?v=c2b9cf37",
+"./js/world/stage.js":"./js/world/stage.js?v=1c91e102",
+"./js/world/trisolaris.js":"./js/world/trisolaris.js?v=c7af4911",
+"./js/world/trisolaris_alien.js":"./js/world/trisolaris_alien.js?v=5e7fd518",
+"./js/world/trisolaris_build.js":"./js/world/trisolaris_build.js?v=e83c5cd2",
+"./js/world/trisolaris_halls.js":"./js/world/trisolaris_halls.js?v=eaf79ddd",
+"./js/world/trisolaris_kit.js":"./js/world/trisolaris_kit.js?v=fee8429b",
+"./js/world/trisolaris_qin.js":"./js/world/trisolaris_qin.js?v=ce98c45d"
+}}</script>
+<script data-cfasync="false" type="module" src="../touch-lock.js"></script>
+<script data-cfasync="false" type="module" src="js/main.js?v=96c1b767"></script>
+</head>
+<body data-screen="loading">
+<div id="game">
+  <canvas id="scene" aria-label="Game view" data-game-controls></canvas>
+  <canvas id="marks" aria-hidden="true"></canvas>
+  <div id="bars" aria-hidden="true"><i></i><i></i></div>
+
+  <div id="touch" data-game-controls hidden>
+    <div id="stick" aria-hidden="true"><i></i></div>
+    <div id="pads">
+      <button data-act="act" id="t-act" aria-pressed="false"><span>Act</span></button>
+    </div>
+  </div>
+
+  <div id="hud" hidden>
+    <section id="tl">
+      <div id="count" hidden></div>
+      <div id="where"><span id="chapter" class="lbl"></span><span id="scenename"></span></div>
+      <div id="toast" role="status"><i aria-hidden="true"></i><span id="toasttext"></span></div>
+      <div id="objective" hidden>
+        <div id="goal"></div>
+        <div class="bar"><i id="goalbar"></i></div>
+        <div id="goalcount"></div>
+      </div>
+      <div id="hint"></div>
+      <div id="vitals" hidden>
+        <div class="gauge" id="g1"><span class="lbl" id="g1label"></span><div class="bar"><i id="g1lag"></i><i id="g1bar"></i></div></div>
+        <div class="gauge" id="g2" hidden><span class="lbl" id="g2label"></span><div class="bar"><i id="g2bar"></i></div></div>
+      </div>
+      <div id="mind" hidden>
+        <div class="lbl" id="mindlabel">Notes</div>
+        <ul id="facts"></ul>
+      </div>
+    </section>
+
+    <section id="tr">
+      <div class="row">
+        <span id="net" class="pill">Solo</span>
+        <button id="journalbtn" class="icon" aria-label="Archive" title="Archive (Tab)"><svg viewBox="0 0 24 24"><path d="M2 5c3.5-1.3 6.8-1 9.2.8V20C8.8 18.4 5.5 18.1 2 19.3zm20 0c-3.5-1.3-6.8-1-9.2.8V20c2.4-1.6 5.7-1.9 9.2-.7z"/></svg></button>
+        <button id="pause" class="icon" aria-label="Pause" title="Pause (Esc)"><svg viewBox="0 0 24 24"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg></button>
+      </div>
+      <div id="score">0</div>
+      <div id="party" hidden>
+        <div class="lbl">Shared data</div>
+        <div class="bar share"><i id="sharebar"></i></div>
+        <ol id="roster" aria-label="Observers"></ol>
+        <div id="chaos"></div>
+        <button id="signalbtn">Signal</button>
+      </div>
+      <div id="feed" aria-live="polite"></div>
+      <button id="card" hidden><span class="lbl">Archived</span><b id="cardtitle"></b><span id="cardtext"></span></button>
+    </section>
+
+    <div id="warn" role="alert"></div>
+    <div id="banner"><div id="bkicker" class="lbl"></div><div id="btitle"></div><div id="bsub"></div></div>
+
+    <div id="dock">
+      <button id="prompt" hidden><kbd id="promptkey">E</kbd><span id="prompttext"></span></button>
+      <div id="spots" hidden></div>
+      <div id="qte" data-game-controls hidden>
+        <button data-act="act" id="qtebtn" aria-pressed="false"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="45"/><circle id="qtering" cx="50" cy="50" r="45" pathLength="100"/></svg><kbd id="qtekey">E</kbd></button>
+        <div><b id="qteverb"></b><span id="qtego"></span></div>
+      </div>
+      <div id="balance" hidden>
+        <div class="lbl" id="ballabel"></div>
+        <div id="baltrack"><i id="balband"></i><i id="balneedle"></i></div>
+        <div class="bar"><i id="balbar"></i></div>
+      </div>
+    </div>
+    <div id="keypad" hidden>
+      <div id="codehead"><i id="lamp" aria-hidden="true"></i><span id="signal" class="morse" aria-hidden="true"></span><div id="codeout" aria-live="polite"></div></div>
+      <div id="keys"></div>
+    </div>
+
+    <section id="talk" hidden aria-live="polite">
+      <div id="talkbox"><div id="talkwho"></div><p id="talktext"></p></div>
+      <div id="talkbar">
+        <button id="skiptalk" title="Skip conversation (K)">Skip</button>
+        <button id="next" aria-label="Continue">Next</button>
+      </div>
+    </section>
+
+    <section id="ask" hidden>
+      <div id="askhead"><span id="askkind" class="lbl"></span><span id="askq"></span></div>
+      <div id="choices"></div>
+      <div id="timer"><i id="timerbar"></i></div>
+    </section>
+
+    <section id="result" hidden>
+      <div class="panel">
+        <div class="lbl" id="rkicker"></div>
+        <h2 id="rtitle"></h2>
+        <div id="rscroll" class="scroll">
+          <div id="rscore">0</div>
+          <dl id="rstats"></dl>
+          <div id="rpicks"></div>
+          <div id="rnotes"></div>
+        </div>
+        <div id="rnext"></div>
+        <div class="row"><button id="rgo" class="primary">Continue</button><button id="rquit">Chapters</button></div>
+      </div>
+    </section>
+  </div>
+
+  <main id="title" class="screen" hidden>
+    <div class="brand">
+      <div class="kicker">A science-fiction adventure after Cixin Liu</div>
+      <h1><span class="han" lang="zh-Hans" aria-hidden="true">三体</span><span class="the">The</span> Three-Body <span class="last">Problem</span></h1>
+      <div class="tag">Three suns. One signal. An answer that cannot be taken back.</div>
+    </div>
+    <nav class="menu" aria-label="Main menu">
+      <button id="play" class="primary"><b id="playlabel">Begin</b><small id="playsub"></small></button>
+      <button id="chapters"><b>Chapters</b><small id="chapsub"></small></button>
+      <div class="seg" role="radiogroup" aria-label="Company">
+        <button id="m-live" role="radio" aria-checked="true">Live observatory</button>
+        <button id="m-solo" role="radio" aria-checked="false">Observe alone</button>
+      </div>
+      <div class="row"><button id="journal">Archive</button><button id="settings">Settings</button><button id="help">Guide</button></div>
+      <span id="host"></span>
+    </nav>
+    <footer><span id="record"></span><span id="credit">Voices: <b>Built with Fish Audio</b></span></footer>
+  </main>
+
+  <section id="select" class="screen" hidden aria-label="Chapters">
+    <header><button id="back" class="icon" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 4l-8 8 8 8 1.5-1.5L10 12l6.5-6.5z"/></svg></button><h2>Chapters</h2><span id="selcount" class="lbl"></span></header>
+    <div id="selbody">
+      <ol id="chaplist" class="scroll"></ol>
+      <div id="chapdetail">
+        <div id="chaphead"><div class="lbl" id="chapkicker"></div><h3 id="chaptitle"></h3><p id="chapblurb"></p></div>
+        <ol id="scenelist" class="scroll"></ol>
+      </div>
+    </div>
+  </section>
+
+  <section id="pausemenu" class="screen modal" hidden aria-label="Paused">
+    <div class="panel scroll">
+      <div class="lbl" id="pausekicker"></div>
+      <h2>Paused</h2>
+      <p id="pausenote"></p>
+      <nav class="menu">
+        <button id="resume" class="primary"><b>Resume</b></button>
+        <div class="row"><button id="journal2">Archive</button><button id="settings2">Settings</button><button id="help2">Guide</button></div>
+        <div id="follow"></div>
+        <div class="row"><button id="skipbeat">Skip this moment</button><button id="restart">Restart scene</button></div>
+        <div class="row"><button id="skipscene">Skip scene</button><button id="tochapters">Chapters</button><button id="quit">Main menu</button></div>
+      </nav>
+    </div>
+  </section>
+
+  <section id="ending" class="screen modal" hidden aria-label="The end">
+    <div class="panel scroll">
+      <div class="lbl">Sunset on Radar Peak</div>
+      <h2 id="etitle">An observer</h2>
+      <p id="etext"></p>
+      <div id="estanding"></div>
+      <dl id="estats"></dl>
+      <nav class="menu"><button id="ehome" class="primary"><b>Return</b></button><button id="ejournal"><b>Open the archive</b></button></nav>
+    </div>
+  </section>
+
+  <dialog id="dlg-journal" aria-labelledby="h-journal">
+    <header><h2 id="h-journal">Archive</h2><button class="close" data-close aria-label="Close">✕</button></header>
+    <div id="jtabs" class="seg" role="tablist"><button data-tab="file" role="tab">Entries</button><button data-tab="picks" role="tab">Decisions</button><button data-tab="log" role="tab">Transcript</button></div>
+    <div id="jpick"><select id="jchap" aria-label="Chapter"></select></div>
+    <div class="scroll" id="jbody"></div>
+  </dialog>
+
+  <dialog id="dlg-settings" aria-labelledby="h-settings">
+    <header><h2 id="h-settings">Settings</h2><button class="close" data-close aria-label="Close">✕</button></header>
+    <div class="scroll" id="opts"></div>
+  </dialog>
+
+  <dialog id="dlg-help" aria-labelledby="h-help">
+    <header><h2 id="h-help">Observer's guide</h2><button class="close" data-close aria-label="Close">✕</button></header>
+    <div class="scroll help">
+      <h3>How to play</h3>
+      <ul>
+        <li><b>Investigate.</b> Walk up to the rings in the world, or click and tap them. What you learn goes into your notes, and now and then you will be asked to work out what it means.</li>
+        <li><b>Decide.</b> Choose between compassion, reason and disillusion. Some choices run on a clock. People remember what you said, and earlier decisions make later moments easier or harder.</li>
+        <li><b>Survive the sky.</b> Inside the game called Three Body, the suns obey no calendar. Warm yourself at fires when the cold comes and shelter in shade when the heat does.</li>
+        <li><b>Work the instruments.</b> Tune receivers, decode signals, set suns in motion, drill soldiers into logic gates and follow what crosses the sky. Every moment can be skipped from the pause menu, and every chapter is open from the start.</li>
+      </ul>
+      <h3>Controls</h3>
+      <table id="helptable"></table>
+      <h3>The live observatory</h3>
+      <ul>
+        <li>Up to eight observers share one observatory. Those in your scene appear beside you, and whatever they find is marked for you.</li>
+        <li><b>Signal</b> steadies every other observer for a few seconds. When a Chaotic Era approaches, press it to take shelter together.</li>
+        <li>Everything anyone discovers adds to the shared data. When it is full, a breakthrough steadies everyone. Solving an instrument also helps others working in the same scene.</li>
+        <li>You see how other observers decided, and can join any of them from the pause menu.</li>
+      </ul>
+      <h3>Credits</h3>
+      <p class="note">An unofficial, non-commercial fan adaptation of <i>The Three-Body Problem</i> by Cixin Liu, following the English translation by Ken Liu. All text is paraphrased. Some material is abridged or left out, and the choices are invented for this game. Props, architecture, music and sound were made for this game. Voices: Built with Fish Audio (Drama 3), from original synthetic voices designed with Qwen3-TTS. Characters adapted from the Microsoft Rocketbox Avatar Library (MIT) with MakeHuman assets (CC0). Animation from Quaternius' Universal Animation Library (CC0). Surface textures and lighting from Poly Haven (CC0). Earth imagery from NASA (public domain). Score rendered with the FluidR3_GM soundfont (MIT). Fonts: Cormorant Garamond, Jost, DM Mono and Noto Serif SC (SIL OFL). Rendering with three.js (MIT). <a href="assets/CREDITS.txt" target="_blank" rel="noopener">Full credits</a></p>
+    </div>
+  </dialog>
+
+  <div id="loading"><div class="lbl" id="loadkicker">Red Coast</div><div id="loadtext">Listening</div><div class="bar"><i id="loadbar"></i></div><p id="loadtip"></p></div>
+  <div id="error" hidden><h2>The signal was lost</h2><p id="errmsg"></p><button id="reload" class="primary">Try again</button></div>
+</div>
+<noscript><p class="noscript">The Three-Body Problem needs JavaScript and WebGL 2.</p></noscript>
+</body>
+</html>

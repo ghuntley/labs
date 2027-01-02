@@ -43,3 +43,9 @@ python3 lips.py           # needs torch, torchaudio, cmudict, num2words and ffmp
 ## Other
 
 `blender -b --python models.py` builds the hand-held props in `assets/models/hero.bin`. `python3 env.py <cache>` makes the small environment maps that light them.
+
+## Working on another machine
+
+`sh tests/neuromancer/art/setup.sh [seed.tar.gz] [generated-art.zip]` installs the tools. `python3 world/seed.py seed.tar.gz` packs the cached pieces and picture summaries, so single sets can be rebuilt elsewhere without disturbing shared pieces. A changed shared piece invalidates the baked light of every set that uses it, so add new pieces under new names.
+
+`tests/neuromancer/bench/` holds fixed comparison shots (`shoot.mjs`, `cast.mjs`) and tools to compare them (`compare.py`, `metrics.py`).

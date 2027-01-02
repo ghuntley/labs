@@ -1,0 +1,58 @@
+= rebels | Rebels of Earth | 2 | 21 | At a secret rally in a derelict canteen, the commander of the Earth-Trisolaris Organization steps forward.
+
+@ canteen | The derelict canteen | canteen | wang | music=dread cast=pan@table,rebel@a,rebel2@b
+% 21:1-3
+narr.dread: Three hundred people crowd the canteen of an abandoned chemical works. Famous faces, scientists, writers, officials.
+~ look orrery
+narr.curious: At the centre, three silver spheres circle one another above a metal plinth.
+% 21:4-25
+!find | Move through the crowd and listen
+* rebel | An accusation | Pan Han admits killing Shen Yufei.
+rebel.angry: Did you murder Comrade Shen Yufei?
+pan.cold: I did. She was a traitor hiding among the Adventists.
+* rebel2 | The factions | 
+rebel2.disgusted: You were meant to turn people against industry, not make yourself a celebrity!
+pan.smug: To steer the masses I have to be known. And the commander is an Adventist at heart, mark my words.
++ Whispers in the canteen | Some demand open revolt. Others accuse Pan Han's Environment Branch of chasing fame. Pan insists the Redemptionists must be purged before governments close in.
+* orrery | The three spheres | A working model of the three-body problem.
+.
+% 21:26-32
+rebel.shouting: The commander is here!
+~ music none
+~ enter yeold door
+~ fx mono
+narr.dread: The colour drains from the room. The commander of the rebels of Earth is Ye Wenjie.
+yeold.commanding: Eliminate human tyranny!
+crowd.shouting: The world belongs to Trisolaris!
+yeold.warm: Hello, comrades. My health has kept me away. I know how hard these days have been.
+% 21:33-46
+~ music tense
+yeold.calm: Pan Han.
+pan.anxious: Commander. Without firm action we'll lose everything.
+yeold.calm: Losing everything is precisely our aim. Everything human, ourselves included.
+pan.desperate: I went for Wei Cheng. Evans ordered it. She fired first!
+yeold.calm: Repeat our programme.
+pan.reverent: Humanity cannot cure its own madness. So we ask our Lord to come and remake us.
+% 21:47-61
+~ enter rafael c
+rafael.grieving: I lost my child and still hoped for peace. That hope died. But hear the truth. The Adventists' secret goal is the extinction of our species. It was Evans's goal from the first day.
+yeold.cold: The Adventists seized the Second Red Coast and kept the Lord's messages for themselves. Shen Yufei knew. That is why Evans sent you.
+% 21:62-64
+~ enter maiden d
+narr.cold: A young woman at Ye's side smiles and walks toward Pan Han.
+~ fx shadow
+~ exit pan
+narr.hollow: It is over in a moment. No one speaks.
+% 21:65-70
+yeold.warm: Ah, Xiao Wang. You're here too. Comrades, this is Professor Wang Miao. His nanomaterials are the first thing our Lord wants erased from Earth.
+?@10 She is smiling at you kindly.
+> [stayed_calm,shi+1] Keep your cover and nod.
+narr.anxious: He forces himself to nod. Nobody else even looks at him.
+> [asked_why,heart+1] "Professor Ye... why?"
+wang.afraid: Professor Ye. Why you?
+yeold.tender: Let me show you.
+.
+yeold.calm: Shall I go on with the story of Red Coast? Everyone here may listen.
+wang.confused: Red Coast? That wasn't the end?
+~ look orrery
+yeold.cold[softly]: No. I had only just begun.

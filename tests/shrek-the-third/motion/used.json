@@ -1,0 +1,1072 @@
+{
+"idle0": [
+"rb:m_idle_neutral_01"
+],
+"idle1": [
+"rb:m_idle_neutral_02"
+],
+"idle2": [
+"rb:m_idle_neutral_03"
+],
+"idle3": [
+"rb:m_idle_neutral_04"
+],
+"idle4": [
+"rb:m_idle_neutral_05"
+],
+"idle5": [
+"rb:m_idle_neutral_06"
+],
+"idle0F": [
+"rb:f_idle_neutral_01"
+],
+"idle1F": [
+"rb:f_idle_neutral_02"
+],
+"idle2F": [
+"rb:f_idle_neutral_03"
+],
+"idle3F": [
+"rb:f_idle_neutral_04"
+],
+"wait0": [
+"rb:m_idle_waiting_01"
+],
+"wait1": [
+"rb:m_idle_waiting_02"
+],
+"wait0F": [
+"rb:f_idle_waiting_01"
+],
+"heavy0": [
+"s:Heavyset_ID"
+],
+"heavy2": [
+"c:137_41"
+],
+"old0": [
+"s:Old_ID"
+],
+"old1": [
+"c:137_32"
+],
+"teen0": [
+"c:137_19"
+],
+"grace0": [
+"c:137_23"
+],
+"proud0": [
+"s:Proud_ID"
+],
+"strut0": [
+"s:Strutting_ID"
+],
+"akimbo": [
+"s:Akimbo_ID"
+],
+"folded": [
+"u:Idle_FoldArms_Loop"
+],
+"folded2": [
+"s:ArmsFolded_ID"
+],
+"behind": [
+"s:ArmsBehindBack_ID"
+],
+"stiff0": [
+"s:Stiff_ID"
+],
+"happy0": [
+"s:Elated_ID"
+],
+"happy1": [
+"c:80_43"
+],
+"sad0": [
+"rb:m_gestic_listen_sad_01"
+],
+"sad1": [
+"s:Depressed_ID"
+],
+"sad0F": [
+"rb:f_gestic_listen_sad_01"
+],
+"angry0": [
+"rb:m_idle_angry_01"
+],
+"angry1": [
+"rb:m_idle_angry_02"
+],
+"angry2": [
+"s:Angry_ID"
+],
+"angry0F": [
+"rb:f_idle_angry_01"
+],
+"nervous0": [
+"rb:m_idle_nervous_01"
+],
+"nervous1": [
+"rb:m_idle_nervous_02"
+],
+"nervous0F": [
+"rb:f_idle_nervous_01"
+],
+"think0": [
+"rb:m_gestic_thoughtful_01"
+],
+"think0F": [
+"rb:f_gestic_thoughtful_01"
+],
+"dizzy0": [
+"rb:m_idle_drunk_01"
+],
+"crouch0": [
+"u:Crouch_Idle_Loop"
+],
+"crouch1": [
+"rb:m_crouch_idle"
+],
+"crouch2": [
+"s:Crouched_ID"
+],
+"listen0": [
+"rb:m_gestic_listen_neutral_01"
+],
+"listen1": [
+"rb:m_gestic_listen_neutral_02"
+],
+"listen2": [
+"rb:m_gestic_listen_relaxed_01"
+],
+"hear_angry": [
+"rb:m_gestic_listen_angry_01"
+],
+"hear_excited": [
+"rb:m_gestic_listen_excited_01"
+],
+"hear_nervous": [
+"rb:m_gestic_listen_nervous_01"
+],
+"hear_sad": [
+"rb:m_gestic_listen_sad_01"
+],
+"listen0F": [
+"rb:f_gestic_listen_neutral_01"
+],
+"listen1F": [
+"rb:f_gestic_listen_neutral_02"
+],
+"listen2F": [
+"rb:f_gestic_listen_relaxed_01"
+],
+"hear_angryF": [
+"rb:f_gestic_listen_angry_01"
+],
+"hear_excitedF": [
+"rb:f_gestic_listen_excited_01"
+],
+"hear_nervousF": [
+"rb:f_gestic_listen_nervous_01"
+],
+"hear_sadF": [
+"rb:f_gestic_listen_sad_01"
+],
+"say_neutral0": [
+"rb:m_gestic_talk_neutral_01"
+],
+"say_neutral0F": [
+"rb:f_gestic_talk_neutral_01"
+],
+"say_neutral1": [
+"rb:m_gestic_talk_neutral_02"
+],
+"say_neutral1F": [
+"rb:f_gestic_talk_neutral_02"
+],
+"say_neutral2": [
+"rb:m_gestic_talk_neutral_03"
+],
+"say_neutral2F": [
+"rb:f_gestic_talk_neutral_03"
+],
+"say_calm0": [
+"rb:m_gestic_talk_relaxed_01"
+],
+"say_calm0F": [
+"rb:f_gestic_talk_relaxed_01"
+],
+"say_calm1": [
+"rb:m_gestic_talk_relaxed_02"
+],
+"say_calm1F": [
+"rb:f_gestic_talk_relaxed_02"
+],
+"say_angry0": [
+"rb:m_gestic_talk_angry_01"
+],
+"say_angry0F": [
+"rb:f_gestic_talk_angry_01"
+],
+"say_angry1": [
+"rb:m_gestic_talk_angry_02"
+],
+"say_angry1F": [
+"rb:f_gestic_talk_angry_02"
+],
+"say_excited0": [
+"rb:m_gestic_talk_excited_01"
+],
+"say_excited0F": [
+"rb:f_gestic_talk_excited_01"
+],
+"say_excited1": [
+"rb:m_gestic_talk_excited_02"
+],
+"say_excited1F": [
+"rb:f_gestic_talk_excited_02"
+],
+"say_nervous0": [
+"rb:m_gestic_talk_nervous_01"
+],
+"say_nervous0F": [
+"rb:f_gestic_talk_nervous_01"
+],
+"say_cool0": [
+"rb:m_gestic_talk_cool"
+],
+"say_cool0F": [
+"rb:f_gestic_talk_cool"
+],
+"say_neutral3": [
+"rb:m_gestic_talk_neutral_04"
+],
+"say_sad0": [
+"rb:m_gestic_talk_neutral_01"
+],
+"say_sad0F": [
+"rb:f_gestic_talk_neutral_01"
+],
+"say_proud0": [
+"rb:m_gestic_talk_self_assured_01"
+],
+"say_proud1": [
+"rb:m_gestic_talk_self_assured_02"
+],
+"say_proud0F": [
+"rb:f_gestic_talk_self-assured_01"
+],
+"say_proud1F": [
+"rb:f_gestic_talk_self-assured_01"
+],
+"say_angry2": [
+"rb:m_gestic_talk_angry_01"
+],
+"say_excited2": [
+"rb:m_gestic_talk_excited_01"
+],
+"say_nervous1": [
+"rb:m_gestic_talk_nervous_01"
+],
+"say_sad1": [
+"rb:m_gestic_talk_relaxed_02"
+],
+"say_host0": [
+"rb:m_moderate_01"
+],
+"say_host1": [
+"rb:m_moderate_02"
+],
+"say_host0F": [
+"rb:f_moderate_01"
+],
+"say_quarrel0": [
+"c:18_10"
+],
+"say_quarrel1": [
+"c:80_48"
+],
+"say_explain0": [
+"c:18_08"
+],
+"say_explain1": [
+"c:19_08"
+],
+"say_teach0": [
+"c:80_14"
+],
+"say_chat0F": [
+"a:Female1_D3_ConversationGestures"
+],
+"say_sit": [
+"u:Sitting_Talking_Loop"
+],
+"cheer0": [
+"rb:m_cheer_02"
+],
+"cheer1": [
+"rb:m_cheer_02"
+],
+"cheer2": [
+"rb:m_cheer_04"
+],
+"cheer3": [
+"rb:m_cheer_02"
+],
+"cheer0F": [
+"rb:f_cheer_01"
+],
+"cheer1F": [
+"rb:f_cheer_02"
+],
+"clap0": [
+"rb:m_claphands_01"
+],
+"clap1": [
+"rb:m_claphands_02"
+],
+"clap0F": [
+"rb:f_claphands_01"
+],
+"laugh0": [
+"rb:m_gestic_laugh_extreme"
+],
+"laugh1": [
+"rb:m_gestic_laugh_extreme"
+],
+"laugh2": [
+"rb:m_gestic_laugh_loud"
+],
+"laugh0F": [
+"rb:f_gestic_laugh_extreme"
+],
+"laugh1F": [
+"rb:f_gestic_laugh_loud"
+],
+"cry0": [
+"c:79_72"
+],
+"cry1": [
+"c:80_45"
+],
+"scared0": [
+"c:79_73"
+],
+"cower0": [
+"c:77_09"
+],
+"upset0": [
+"c:79_74"
+],
+"pound0": [
+"s:BeatChest_ID"
+],
+"conduct0": [
+"c:120_04"
+],
+"piano0": [
+"c:79_19"
+],
+"stir0": [
+"c:79_13"
+],
+"work0": [
+"rb:m_work_table"
+],
+"chop0": [
+"u:TreeChopping_Loop"
+],
+"push0": [
+"u:Push_Loop"
+],
+"balance0": [
+"c:49_18"
+],
+"balance1": [
+"s:Balance_ID"
+],
+"baby0": [
+"c:79_89"
+],
+"kneel0": [
+"u:Fixing_Kneeling"
+],
+"magic0": [
+"u:Spell_Simple_Idle_Loop"
+],
+"dance0": [
+"rb:m_dancing_neutral"
+],
+"dance1": [
+"rb:m_dancing_cool"
+],
+"dance2": [
+"rb:m_dancing_aggressive"
+],
+"silly0": [
+"rb:m_dancing_silly"
+],
+"dance0F": [
+"rb:f_dancing_neutral"
+],
+"dance1F": [
+"rb:f_dancing_cool"
+],
+"dance2F": [
+"rb:f_dancing_affective"
+],
+"silly0F": [
+"rb:f_dancing_silly"
+],
+"dance3": [
+"rb:m_dancing_cool"
+],
+"silly1": [
+"rb:m_dancing_silly"
+],
+"silly2": [
+"c:120_05"
+],
+"dance4": [
+"c:141_12"
+],
+"dance5": [
+"u:Dance_Loop"
+],
+"sit0": [
+"rb:m_sit_chair_idle_neutral_01"
+],
+"sit1": [
+"rb:m_sit_chair_idle_neutral_02"
+],
+"sit2": [
+"rb:m_sit_chair_idle_relaxed_01"
+],
+"sit3": [
+"rb:m_sit_chair_gestic_thoughtful"
+],
+"sit0F": [
+"rb:f_sit_chair_idle_neutral_01"
+],
+"sit2F": [
+"rb:f_sit_chair_idle_relaxed_01"
+],
+"table0": [
+"rb:m_sit_table_idle_neutral_01"
+],
+"table0F": [
+"rb:f_sit_table_idle_neutral_01"
+],
+"floor0": [
+"c:82_05"
+],
+"mourn0": [
+"c:22_03"
+],
+"g_walk0": [
+"rb:m_walk_neutral_01"
+],
+"g_walk1": [
+"rb:m_walk_neutral_02"
+],
+"g_walk2": [
+"rb:m_walk_neutral_03"
+],
+"g_brisk": [
+"rb:m_walk_fast_01"
+],
+"g_brisk2": [
+"rb:m_walk_fast_02"
+],
+"g_slow": [
+"rb:m_walk_slow_01"
+],
+"g_cool0": [
+"rb:m_walk_cool_01"
+],
+"g_cool1": [
+"rb:m_walk_cool_02"
+],
+"g_stroll": [
+"rb:m_walk_stroll_01"
+],
+"g_jog": [
+"rb:m_run_slow_01"
+],
+"g_run": [
+"rb:m_run_neutral"
+],
+"g_run2": [
+"rb:m_run_neutral_01"
+],
+"g_sprint": [
+"rb:m_run_fast_01"
+],
+"g_walk0F": [
+"rb:f_walk_neutral_01"
+],
+"g_walk1F": [
+"rb:f_walk_neutral_02"
+],
+"g_briskF": [
+"rb:f_walk_fast_01"
+],
+"g_slowF": [
+"rb:f_walk_slow_01"
+],
+"g_proudF": [
+"rb:f_walk_self-assured"
+],
+"g_cool0F": [
+"rb:f_walk_cool_01"
+],
+"g_strollF": [
+"rb:f_walk_stroll_01"
+],
+"g_jogF": [
+"rb:f_run_slow_01"
+],
+"g_runF": [
+"rb:f_run_neutral"
+],
+"g_sprintF": [
+"rb:f_run_fast_01"
+],
+"g_funny": [
+"rb:m_walk_funny_01"
+],
+"g_funny2": [
+"rb:m_walk_funny_02"
+],
+"g_funnyF": [
+"rb:f_walk_funny_01"
+],
+"g_scamper": [
+"rb:m_run_funny_02"
+],
+"g_scamperF": [
+"rb:f_run_funny_01"
+],
+"g_heavy": [
+"s:Heavyset_FW"
+],
+"g_proud": [
+"s:Proud_FW"
+],
+"g_strut": [
+"s:Strutting_FW"
+],
+"g_march": [
+"s:March_FW"
+],
+"g_old": [
+"s:Old_FW"
+],
+"g_sad": [
+"s:Depressed_FW"
+],
+"g_angry": [
+"s:Angry_FW"
+],
+"g_elated": [
+"s:Elated_FW"
+],
+"g_cat": [
+"s:Cat_FW"
+],
+"g_stiff": [
+"s:Stiff_FW"
+],
+"g_tiptoe": [
+"s:Tiptoe_FW"
+],
+"g_creep": [
+"s:OnToesCrouched_FW"
+],
+"g_crouch": [
+"s:Crouched_FW"
+],
+"g_waddle": [
+"s:WideLegs_FW"
+],
+"g_big": [
+"s:BigSteps_FW"
+],
+"g_grace": [
+"s:GracefulArms_FW"
+],
+"g_rushed": [
+"s:Rushed_FW"
+],
+"g_quail": [
+"s:Quail_FW"
+],
+"g_highknee": [
+"s:HighKnees_FW"
+],
+"g_monk": [
+"s:Monk_FW"
+],
+"g_behind": [
+"s:ArmsBehindBack_FW"
+],
+"g_folded": [
+"s:ArmsFolded_FW"
+],
+"g_akimbo": [
+"s:Akimbo_FW"
+],
+"g_balance": [
+"s:Balance_FW"
+],
+"g_run_heavy": [
+"s:Heavyset_FR"
+],
+"g_run_proud": [
+"s:Proud_FR"
+],
+"g_run_angry": [
+"s:Angry_FR"
+],
+"g_run_elated": [
+"s:Elated_FR"
+],
+"g_run_cat": [
+"s:Cat_FR"
+],
+"g_run_waddle": [
+"s:WideLegs_FR"
+],
+"g_run_rushed": [
+"s:Rushed_FR"
+],
+"g_wild": [
+"s:WildArms_FR"
+],
+"g_flail": [
+"s:ArmsAboveHead_FR"
+],
+"g_drunk": [
+"s:Drunk_FW"
+],
+"g_skip": [
+"s:Skip_FW"
+],
+"g_back": [
+"s:Neutral_BW"
+],
+"g_left": [
+"s:Neutral_SW"
+],
+"g_backrun": [
+"s:Neutral_BR"
+],
+"g_leftrun": [
+"s:Neutral_SR"
+],
+"g_strong": [
+"c:137_42"
+],
+"g_burly": [
+"c:17_08"
+],
+"g_jaunty": [
+"c:17_06"
+],
+"g_stealth": [
+"c:17_03"
+],
+"g_teen": [
+"c:137_20"
+],
+"g_lady": [
+"c:137_24"
+],
+"g_elder": [
+"c:137_33"
+],
+"g_lavish": [
+"c:91_11"
+],
+"g_child": [
+"c:142_01"
+],
+"g_sneaky": [
+"c:142_22"
+],
+"g_toon": [
+"c:120_17"
+],
+"g_scared": [
+"c:142_16"
+],
+"g_formal": [
+"u:Walk_Formal_Loop"
+],
+"g_carry": [
+"u:Walk_Carry_Loop"
+],
+"g_sneak": [
+"u:Crouch_Fwd_Loop"
+],
+"g_zombie": [
+"u:Zombie_Walk_Fwd_Loop"
+],
+"g_fightback": [
+"a:Male2_E5_Retreat"
+],
+"fight0": [
+"a:Male2_E8_Bounce"
+],
+"fight4": [
+"c:77_03"
+],
+"fight5": [
+"c:76_04"
+],
+"fight7": [
+"s:Punch_ID"
+],
+"fight8": [
+"s:KarateChop_ID"
+],
+"fight1": [
+"c:143_23"
+],
+"fight2": [
+"c:17_10"
+],
+"fight3": [
+"c:13_17"
+],
+"fight6": [
+"c:144_20"
+],
+"fight9": [
+"c:14_01"
+],
+"fight10": [
+"c:15_13"
+],
+"fight11": [
+"c:13_17"
+],
+"sword0": [
+"u:Sword_Idle"
+],
+"shield0": [
+"u:Idle_Shield_Loop"
+],
+"ready0": [
+"u:Idle_Loop"
+],
+"jab": [
+"a:Male2_E1_JabLeft"
+],
+"cross": [
+"a:Male2_E4_CrossRight"
+],
+"hook": [
+"a:Male2_E5_HookLeft"
+],
+"hookR": [
+"a:Male2_E6_HookRight"
+],
+"uppercut": [
+"a:Male2_E8_UppercutRight"
+],
+"backfist": [
+"a:Male2_E12_BackfistRight"
+],
+"bodyhook": [
+"a:Male2_E10_BodyHookRight"
+],
+"kick": [
+"a:Male2_G18_PushKickRight"
+],
+"kick2": [
+"a:Male2_G2_FrontKick"
+],
+"kickhigh": [
+"a:Male2_G9_RoundhouseRight"
+],
+"kickmid": [
+"a:Male2_G15_RoundhouseBodyRight"
+],
+"kickside": [
+"a:Male2_G3_SidekickLeadingRight"
+],
+"ujab": [
+"u:Punch_Jab"
+],
+"ucross": [
+"u:Punch_Cross"
+],
+"uhook": [
+"u:Melee_Hook",
+"u:Melee_Hook_Rec"
+],
+"slash": [
+"u:Sword_Regular_A",
+"u:Sword_Regular_A_Rec"
+],
+"slash2": [
+"u:Sword_Regular_B",
+"u:Sword_Regular_B_Rec"
+],
+"overhead": [
+"u:Sword_Attack"
+],
+"chop": [
+"u:Sword_Regular_C"
+],
+"throw": [
+"u:OverhandThrow"
+],
+"claw": [
+"u:Zombie_Scratch"
+],
+"kickspin": [
+"a:Male2_G20_ReverseSpinCrescentRight"
+],
+"hit0": [
+"u:Hit_Chest"
+],
+"hit1": [
+"u:Hit_Head"
+],
+"stagger": [
+"u:Idle_Shield_Break"
+],
+"dodgeL": [
+"a:Male2_E19_DodgeLeft"
+],
+"dodgeR": [
+"a:Male2_E20_DodgeRight"
+],
+"duck": [
+"a:Male2_E21_DuckLeft"
+],
+"block": [
+"a:Male2_E17_BlockMiddleHigh"
+],
+"block2": [
+"a:Male2_E13_BlockRightHigh"
+],
+"parry": [
+"u:Sword_Block"
+],
+"taunt0": [
+"a:Male2_D11_ReadyToTaunt1ToReady"
+],
+"taunt1": [
+"a:Male2_D12_ReadyToTaunt1ToReady"
+],
+"knockdown": [
+"u:Hit_Knockback"
+],
+"knockdown2": [
+"c:90_18"
+],
+"ko": [
+"u:Death01"
+],
+"slip": [
+"c:90_17"
+],
+"getup": [
+"u:LayToIdle"
+],
+"getup2": [
+"c:140_08"
+],
+"roll": [
+"u:Roll"
+],
+"shrug": [
+"rb:m_gestic_shrug_02"
+],
+"nod": [
+"rb:m_gestic_listen_accept_02"
+],
+"nod2": [
+"rb:f_gestic_listen_accept_01"
+],
+"no": [
+"rb:m_gestic_listen_deny_01"
+],
+"no2": [
+"rb:f_gestic_listen_deny_01"
+],
+"wave": [
+"rb:m_wave_01"
+],
+"wave2": [
+"rb:m_wave_02"
+],
+"waveF": [
+"rb:f_wave_01"
+],
+"present": [
+"rb:m_gestic_presentation_right_01"
+],
+"presentF": [
+"rb:f_gestic_presentation_right_01"
+],
+"cheerup": [
+"rb:m_cheer_04"
+],
+"cheerup2": [
+"rb:m_cheer_02"
+],
+"cheerupF": [
+"rb:f_cheer_04"
+],
+"warcry": [
+"c:19_10"
+],
+"pump": [
+"rb:m_cheer_05"
+],
+"pump2": [
+"rb:m_cheer_03"
+],
+"victory2": [
+"c:142_09"
+],
+"look": [
+"rb:m_idle_look_around_01"
+],
+"look2": [
+"rb:m_idle_look_around_02"
+],
+"lookF": [
+"rb:f_idle_look_around_01"
+],
+"scratch": [
+"rb:m_idle_scratch_head_01"
+],
+"scratchF": [
+"rb:f_idle_scratch_head_01"
+],
+"cough": [
+"rb:m_idle_cough_01"
+],
+"yawn": [
+"rb:m_idle_stretch_arms_01"
+],
+"yawn2": [
+"c:143_30"
+],
+"yawnF": [
+"rb:f_idle_stretch_arms_01"
+],
+"hair": [
+"rb:f_idle_touch_hair_01"
+],
+"touchface": [
+"rb:m_idle_touch_face_01"
+],
+"touchfaceF": [
+"rb:f_idle_touch_face_01"
+],
+"dust": [
+"rb:m_idle_dust_01"
+],
+"shake": [
+"rb:m_idle_shake_arms_01"
+],
+"neckroll": [
+"rb:m_idle_roll_head_01"
+],
+"drink": [
+"rb:m_drink_drinking"
+],
+"eat": [
+"u:Consume"
+],
+"laugh": [
+"rb:m_gestic_laugh_extreme"
+],
+"laughB": [
+"rb:m_gestic_laugh_extreme"
+],
+"laughF": [
+"rb:f_gestic_laugh_extreme"
+],
+"startle": [
+"c:120_15"
+],
+"bow": [
+"c:111_02"
+],
+"bow2": [
+"c:113_02"
+],
+"curtsy": [
+"c:113_03"
+],
+"highfive": [
+"c:141_22"
+],
+"handshake": [
+"c:141_23"
+],
+"use": [
+"u:Interact"
+],
+"take": [
+"u:PickUp_Table"
+],
+"open": [
+"u:Chest_Open"
+],
+"pickup": [
+"c:26_09"
+],
+"lift": [
+"a:Male2_A5_PickUpBox"
+],
+"sitdown": [
+"u:Sitting_Enter"
+],
+"standup": [
+"u:Sitting_Exit"
+],
+"cast": [
+"u:Spell_Simple_Enter",
+"u:Spell_Simple_Exit",
+"u:Spell_Simple_Shoot"
+],
+"land": [
+"u:Jump_Land"
+],
+"landhard": [
+"u:NinjaJump_Land"
+],
+"jump": [
+"u:Jump_Start"
+],
+"air": [
+"u:Jump_Loop"
+],
+"stop": [
+"rb:m_run_stop"
+],
+"stop2": [
+"rb:m_walk_stop"
+],
+"start": [
+"rb:m_run_start"
+],
+"start2": [
+"rb:m_walk_start"
+],
+"stopF": [
+"rb:f_run_stop"
+],
+"stop2F": [
+"rb:f_walk_stop"
+]
+}

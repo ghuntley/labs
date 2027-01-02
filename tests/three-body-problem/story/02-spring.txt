@@ -1,0 +1,141 @@
+= spring | Silent Spring | 0 | 2 | In the forests of the Greater Khingan Mountains, a borrowed book and a copied letter change the course of history.
+
+@ forest | Greater Khingan Mountains, 1969 | forest | ye | music=calm
+% 2:1-8
+narr.calm: Two years later. The Greater Khingan Mountains.
+magang.shouting: Timber!
+~ show fall
+~ sfx crash
+narr.grave: A hundred thousand young people of the Production and Construction Corps have come north. The war they expected never arrived, so they make war on the forest.
++ The Corps | The Inner Mongolia Production and Construction Corps, six divisions and forty-one regiments, cleared larch, pine, birch and fir and ploughed grassland into fields that later turned to desert.
+!find | Clear the fallen larch
+* b1 | Strip the branches | 
+* b2 | Strip the branches | 
+* b3 | The cut stump | 
+narr.sad: Each time she trims a fallen trunk, Wenjie feels she is tending the body of a giant. Sometimes the giant is her father.
+.
+% 2:9-19
+~ enter bai stump
+bai.commanding[calling over]: Ma Gang! Over here a moment.
+~ enter magang side
+bai.curious: Any idea how old this one was?
+magang.neutral: Count the rings if you like.
+bai.grave: I did. Over three hundred and thirty years. And how long did it take you?
+magang.smug: Ten minutes, tops. Fastest saw in the company. The model worker's banner goes wherever I go.
+bai.sad: It was a sapling in the Ming dynasty. A dozen generations. You felt nothing at all?
+magang.confused: It's a tree. Trees are the one thing we've got plenty of.
+magang.sarcastic[walking off]: Intellectuals. Always fussing over nothing.
+~ exit magang
+% 2:20-33
+bai.warm: Wenjie, come and sit. I know you feel it too. I think we're the only two here who do.
++ Bai Mulin | A slight, bespectacled reporter for the corps newspaper, Great Production News, known for delicate prose.
+bai.sad: A year ago they caught fish for lunch straight out of the stream here. Now it's a ditch of mud. Are we building, or destroying?
+ye.curious: Where do you get ideas like that?
+bai.whisper: From a book. Can you read English?
+!use book | Take the book
+ye.curious: Silent Spring. Rachel Carson. Where did you find this?
+bai.excited: The higher-ups want it translated for internal reference. I'm doing the section on forests. I mean to write to Beijing about what the Corps is doing.
+?@0 He offers to lend you a forbidden book.
+> [kept_book,reason+1] "I'll keep it safe."
+ye.determined: I'll keep it out of sight.
+> [wary_book] "You shouldn't be showing me this."
+ye.anxious: You shouldn't be carrying this around.
+bai.warm: Probably not. Read it anyway.
+.
+bai.warm: Keep it for a few days. Just don't let anyone see.
+~ exit bai
+% 2:34-38
+narr.grave: The book is only about pesticides. But it shows her that something ordinary, even righteous, can be a terrible wrong.
+narr.dread: How many other ordinary things are the same? Perhaps evil is to humanity what an iceberg is to the sea. The same substance, in another shape.
+narr.grave: People cannot awaken themselves, any more than they can lift themselves by their own hair. It would take a force from outside.
+narr.dread: That single thought will steer the rest of her life.
+
+@ hut | The guesthouse | hut | ye | music=tender cast=bai@bed
+% 2:39-50
+narr.calm: Four days later she returns the book. Bai is sprawled on his cot, caked in mud and sawdust.
+bai.weary: They had us clearing a cordon around Radar Peak today.
+ye.surprised: Radar Peak?
+!find | What do you know about Radar Peak?
+* window | The window | The great dish turns, but never sweeps like radar.
+narr.curious: No radar behaves like that dish. It shifts position from day to day, and when the wind crosses it, it howls.
+* map | Corps notice | Patrols on the peak may fire without warning.
++ Rumours of Radar Peak | When the dish is raised, animals panic, people feel dizzy and lose their hair, snow falls as rain and freezes on the trees, and strange lights cross the night. The road built for it was torn up afterwards.
+narr.dread: Last week two hunters strayed too close and were shot at. Whatever sits up there can give orders to the Corps.
+.
+% 2:51-64
+bai.excited: Here's my letter. Tell me what you think.
+ye.warm: It's beautiful.
+bai.amused[frustrated]: My hands won't stop shaking. First day with a chainsaw.
+?@0 His hands are trembling too much to write.
+> [offered_copy,heart+1] Offer to copy it for him.
+ye.warm: Give me the pen. I'll copy it out.
+> [hesitate_copy] Wait for him to ask.
+bai.pleading: Wenjie... would you mind?
+.
+!hold secs=5 kind=write | Copy the letter in a steady hand
+bai.curious: You studied physics, didn't you?
+ye.cold: Astrophysics. No use to anyone now.
+bai.warm: The stars, useless? How could that be?
+narr.tender: For the first time since her father died, she lets her guard down.
+% 2:65-71
+ye.tender: Leave me your jacket. I'll wash it.
+bai.amused: Absolutely not. Get some rest. I'm going back to headquarters. I'll put in a word for you.
+ye.calm: Don't. I like it here. It's quiet.
+bai.curious: Are you running from something?
+ye.cold: Good night.
+~ look window
+narr.dread: Far off, above the black trees, the great antenna rises again.
+
+@ hq | Company headquarters | hq | ye | music=tense cast=zhang@desk,cmdr@side
+% 2:72-89
+narr.dread: Three weeks later she is called in from the logging camp. On the desk lie a pistol, an opened envelope, and Silent Spring.
+!go front | Step up to the desk
+cmdr.cold: This is Director Zhang from the division's political department. Tell him the truth.
+zhang.cold: Did you write this letter?
+narr.anxious: It is signed only, the revolutionary masses.
+ye.afraid: No. That's my handwriting, but I only copied it. For a reporter. His name is...
+zhang.angry: Careful! Comrade Bai Mulin has explained everything. He posted it for you, knowing nothing of its contents.
+ye.hollow: He said that?
+zhang.cold: And this reactionary American book, which you stole from him while he was at work.
+% 2:90-95
+narr.grave: Bai had not planned to betray her. He wrote in good faith, and when fear came, he saved himself.
++ A footnote in history | Historians later called this moment in 1969 a turning point for humanity. Bai Mulin lived an unremarkable life and never spoke of Ye Wenjie again.
+cmdr.disgusted: With your family background, we took a chance on you. And this is how you repay us.
+zhang.commanding: Send her to division headquarters this afternoon. With the evidence.
+
+@ cell | The detention cell | cell | ye | music=dread
+% 2:96-107
+narr.hollow: The coal is gone and the stove is cold. Near dusk, a visitor arrives.
+~ enter lihua door
+lihua.warm: I'm Cheng Lihua, military representative at the Intermediate Court. Goodness, it's freezing. And you're so young.
+lihua.tender: Everyone makes mistakes, Wenjie. Sign this for me, and we'll sort the rest out together.
+narr.cold: Kindness like that is a luxury she no longer trusts.
+% 2:108-114
+!find | Read the document
+* doc1 | The first page | It concerns your father, not your own case.
+narr.curious: It has nothing to do with her case. It is a record of her father's conversations, supposedly supplied by her younger sister, Wenxue.
+* doc2 | The wording | Too careful and too cold to be Wenxue's.
+ye.cold[thinking]: Wenxue wrote like a string of firecrackers. This was written by someone patient.
+* doc3 | The project | It touches on a secret defence programme.
++ The document | A fabricated record aimed at senior figures connected to China's nuclear programme. Ye Zhetai, barred from the core project by his background, had done only peripheral theory. Three witnesses have already signed.
+narr.dread: Dozens of names. If she signs as a witness, countless lives will be ruined.
+.
+% 2:115-127
+ye.calm: I know nothing about these conversations.
+lihua.cold[still smiling]: Let me be frank. Your case can be a youthful error, or it can make you an active counter-revolutionary. The courts would always rather be too harsh.
+lihua.pleading: Look at me, child. Would I do you harm?
+?@0 The pen is in front of you.
+> [refused_plain,reason+1] "I have no knowledge of this."
+ye.determined: I have no knowledge of what is written here. I can't sign it.
+> [refused_father,heart+1] Think of your father, and refuse.
+[held_gaze] narr.grave: She remembers how he held his head up under the iron.
+ye.cold: My father is dead. I won't help you use him again.
+.
+~ sfx splash
+~ fx cold
+narr.cold: Without a word, Cheng Lihua empties a bucket of icy water over her and walks out.
+% 2:128-131
+~ exit lihua
+!recall n=4 kind=fever | Faces drift through the fever
+narr.hollow: In the cold she sees her sister on a rooftop, waving a red flag. Wenxue died two years ago, in the fighting between factions.
+narr.hollow: The faces change. The flag keeps swinging, like a pendulum counting down. Then everything turns to black ice.

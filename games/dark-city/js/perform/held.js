@@ -11,12 +11,12 @@ export const GRIPS = {
   key: ['pinch', 0.7], card: ['pinch', 0.5], book: ['pinch', 0.6], notebook: ['pinch', 0.55], photo: ['pinch', 0.5], papers: ['pinch', 0.5], cup: ['up', 0.6],
   cigarette: ['smoke', 0.45], phone: ['ear', 0.8], suitcase: ['hang', 1], doctorBag: ['hang', 1], crowbar: ['tool', 1], pipe: ['tool', 1], accordion: ['chest', 0.5],
   clipboard: ['pinch', 0.55], flashlight: ['gun', 0.95], bottle: ['up', 0.7], oar: ['staff', 1], teddy: ['up', 0.6], map: ['pinch', 0.5], magnifier: ['fist', 0.9],
-  umbrella: ['shade', 1], briefcase: ['hang', 1], broom: ['staff', 1], pencil: ['smoke', 0.7], pad: ['pinch', 0.4],
+  umbrella: ['shade', 1], briefcase: ['hang', 1], broom: ['staff', 1], pencil: ['smoke', 0.7], pad: ['pinch', 0.4], stick: ['tool', 0.9],
 };
 // What a pose puts in an empty hand.
-export const IMPLIED = { holdPhone: 'phone', read: 'papers', write: 'pencil', smoke: 'cigarette', drink: 'cup', sweep: 'broom' };
+export const IMPLIED = { holdPhone: 'phone', read: 'papers', write: 'pencil', smoke: 'cigarette', drink: 'cup', sweep: 'broom', playDrums: 'stick' };
 // And what the other hand holds meanwhile.
-export const IMPLIED_L = { write: 'pad' };
+export const IMPLIED_L = { write: 'pad', playDrums: 'stick' };
 
 const mats = new Map();
 function mat(R, c, rough = 0.6, metal = 0) {
@@ -48,7 +48,7 @@ const SHAPES = {
   oar: [Z(0.02, 2.2, 0, 0, 0.9, WOOD), B(0.14, 0.015, 0.5, 0, 0, 2.1, WOOD)], teddy: [S(0.09, 0, -0.01, 0.03, 0x8a6038, 1.2), S(0.065, 0, 0.12, 0.03, 0x8a6038), S(0.025, 0.05, 0.17, 0.03, 0x8a6038), S(0.025, -0.05, 0.17, 0.03, 0x8a6038)],
   magnifier: [Z(0.012, 0.11, 0, 0, 0, WOOD), Y(0.05, 0.01, 0, 0, 0.11, BRASS, 1)], umbrella: [Z(0.008, 0.9, 0, 0, 0.4, IRON), Z(0.02, 0.25, 0, 0, 0.75, 0x141416, 0, 0.5)],
   pad: [B(0.13, 0.006, 0.19, 0, -0.004, 0.075, 0x3a2a20), B(0.124, 0.01, 0.18, 0, 0.004, 0.075, PAPER), ...[0.03, 0.06, 0.09, 0.12].map((z) => B(0.09, 0.001, 0.004, 0, 0.0095, z, 0x6a6458))],
-  broom: [Z(0.014, 1.2, 0, 0, 0.3, WOOD), B(0.28, 0.05, 0.3, 0, 0, 1.0, 0x9a8048)], pencil: [Z(0.004, 0.12, 0, 0, 0.01, 0x8a6a20)],
+  broom: [Z(0.014, 1.2, 0, 0, 0.3, WOOD), B(0.28, 0.05, 0.3, 0, 0, 1.0, 0x9a8048)], pencil: [Z(0.004, 0.12, 0, 0, 0.01, 0x8a6a20)], stick: [Z(0.006, 0.36, 0, 0, 0.1, 0xb08a58, 0, 0.008)],
 };
 
 export function standIn(R, id) {

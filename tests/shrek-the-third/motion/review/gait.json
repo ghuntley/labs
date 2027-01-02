@@ -1,0 +1,12 @@
+{"w": 150, "h": 180, "n": 6, "all": {"yaw": 1.2}, "rows": [
+{"cast": "shrek", "speed": 1.8, "on": false},
+{"cast": "shrek", "speed": 1.8},
+{"cast": "fiona", "speed": 1.8, "on": false},
+{"cast": "fiona", "speed": 1.8},
+{"cast": "artie", "speed": 5, "on": false},
+{"cast": "artie", "speed": 5},
+{"cast": "puss", "speed": 1.5, "on": false},
+{"cast": "puss", "speed": 1.5},
+{"cast": "knight", "speed": 1.6, "base": "march", "on": false},
+{"cast": "knight", "speed": 1.6, "base": "march"}
+]}

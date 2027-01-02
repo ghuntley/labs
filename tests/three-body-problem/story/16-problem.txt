@@ -1,0 +1,80 @@
+= problem | The Three-Body Problem | 1 | 16 | A reclusive mathematician tells his story, and two sides want him dead for opposite reasons.
+
+@ precinct | Criminal Division, 3 a.m. | precinct | wang | music=tense cast=shi@a,wei@b,xu@c
+% 16:1-10
+shi.neutral: Sorry for the hour. This is Xu Bingbing, computer crimes. And I believe you know Wei Cheng.
+wei.hollow: Someone is going to kill me.
+shi.weary: From the top, please.
+% 16:11-23
+!use wei | Hear Wei Cheng's story
+wei.neutral: I've been lazy all my life. Numbers came easily, though. I see them as shapes, and shapes as numbers.
++ Wei Cheng | A prodigy who won his way to the International Mathematical Olympiad, drifted through a doctorate and was dismissed from teaching. A teacher once told him people like him never treasure their gift.
+
+@ temple | The mountain temple | temple | wei | music=calm cast=abbot@a
+% 16:24-33
+wei.calm: Sick of it all, I went to stay at a Buddhist temple in the mountains.
+abbot.warm: Emptiness isn't nothing. Emptiness is a kind of being. Fill yourself with it.
+wei.curious: That night I pictured infinite empty space. One sphere in it. Then two. Then a third.
+!orbit kind=dream | Add the third body and watch order dissolve
+narr.awed: The third sphere changed everything. The motion never repeated. For the first time in his life, Wei Cheng was obsessed.
+% 16:34-43
++ Poincaré | Henri Poincaré showed that the three-body problem is acutely sensitive to initial conditions and has no general solution by classical integrals. Wei believed a new numerical approach could still tame it.
+wei.excited: At each instant, breed thousands of possible futures, cull the wrong ones, and let the survivors evolve.
+!orbit kind=evolve n=3 | Evolve a population of orbits
+% 16:44-56
+~ enter shen gate
+shen.urgent: These burned pages. Are they yours? You're working on the three-body problem?
+shen.excited: Your method is brilliant. Come with me. I can give you a supercomputer.
+~ move shen pray
+narr.curious: That night he found her kneeling before the Buddha.
+shen.whisper[praying]: Buddha, help my Lord escape the sea of suffering.
+% 16:57-71
+!go abbot | Ask the abbot what her prayer means
+abbot.grave: There is only one explanation. Her Lord truly exists, in a way you could understand. Don't go with her.
+wei.wry: I went anyway.
+
+@ precinct2 | Two threats | precinct | wang | music=tense cast=shi@a,wei@b,xu@c
+% 16:72-81
+wei.neutral: We married for convenience. She funded the work and asked for nothing else.
++ A gallery of orbits | Wei's evolutionary algorithm found over a hundred stable three-body configurations. His real goal was a model that predicts all future motion from any starting state.
+% 16:82-106
+wei.anxious: Yesterday a man phoned. Stop the research or die. Then last night my wife woke me with a gun in my face.
+shen.cold[remembered]: If you solve it, you save the world. If you stop, you are a sinner. Either way, twice over.
+!deduce | What do the two threats have in common?
+> Both concern the three-body problem, and pull in opposite directions.
+shi.surprised: Now that's interesting. One side wants it dead, the other wants it done.
+>! Both came from the same person.
+>! Neither has anything to do with his work.
+.
+wang.confused: Twice the saving or destroying of the world. What does that mean?
+shi.commanding: We'll ask her. Bingbing, you're coming too.
+
+@ crime | Before dawn | crime | wang | music=dread cast=shi@a,wei@b,xu@c
+% 16:107-116
+xu.whisper: Professor Wang, you're quite famous in Three Body. I track it for the department. Its servers are abroad. It doesn't feel like a game at all.
+~ sfx distant
+narr.dread: One upstairs window is lit. From inside comes a sound like slapping against a wall.
+% 16:117-122
+!find | Take in the scene
+* body | Shen Yufei | She was dead before the police arrived.
+narr.hollow: Shen Yufei lies on the floor. She is already gone.
+* window2 | The open window | The killer fled in a black Santana.
+shi.angry: Black Santana, one man, no plate! Seal the fifth ring road!
+* casings | Shell casings | Five shots fired at her. She fired back twice and missed.
+.
+% 16:123-132
+shi.cold: You seem remarkably calm. They probably came for you.
+wei.hollow: What should I do? Even now I barely knew her.
+wei.neutral: Yesterday she quarrelled with Pan Han. He called them enemies under one banner. She said he was turning the Lord's power against mankind.
++ Adventists and Redemptionists | Pan Han wants the Lord to come and punish those who deserve it. Shen's side works to prevent that coming. When Pan asked which camp their commander favoured, Shen fell silent.
+% 16:133-143
+?@0 Da Shi sends you home. Wei Cheng lingers by his computer.
+> [asked_model,reason+1] Ask for his model.
+wang.determined: Could you give me an outline of your algorithm? I'd like to show it to... some friends.
+> [consoled_wei,heart+1] "I'm sorry for your loss."
+wang.tender: I'm sorry, Wei Cheng.
+wei.sad: Take this. It'll do more good with you.
+.
+wei.cold: The whole model is on this disc. Publish it under your own name. Do me that favour.
+wei.grave: You're a decent man, Professor. Walk away from this.
+wei.hollow: Every sunrise now feels like a sunset. And all because her God can't even save himself.

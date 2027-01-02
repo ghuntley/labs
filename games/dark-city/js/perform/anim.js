@@ -57,3 +57,20 @@ export function blendFrom(a, out, w, nt) {
   }
   for (let i = nt * 4; i < nt * 4 + 5; i++) out[i] = a[i] + (out[i] - a[i]) * w;
 }
+
+// Lays the motion of clip c, measured from its first frame, over `out`.
+export function addFrom(A, c, t, out, w, mask, ref, tmp) {
+  A.sample(c, 0, ref, 1); A.sample(c, t, tmp, 1);
+  for (let b = 0; b < A.nt; b++) {
+    const ww = mask ? w * mask[b] : w; if (ww <= 0) continue;
+    const k = b * 4;
+    // d = inv(ref) * tmp
+    const ax = -ref[k], ay = -ref[k + 1], az = -ref[k + 2], aw = ref[k + 3], bx = tmp[k], by = tmp[k + 1], bz = tmp[k + 2], bw = tmp[k + 3];
+    let dx = aw * bx + ax * bw + ay * bz - az * by, dy = aw * by - ax * bz + ay * bw + az * bx, dz = aw * bz + ax * by - ay * bx + az * bw, dw = aw * bw - ax * bx - ay * by - az * bz;
+    if (dw < 0) { dx = -dx; dy = -dy; dz = -dz; dw = -dw; }
+    dx *= ww; dy *= ww; dz *= ww; dw = 1 + (dw - 1) * ww;
+    const l = 1 / Math.hypot(dx, dy, dz, dw); dx *= l; dy *= l; dz *= l; dw *= l;
+    const x = out[k], y = out[k + 1], z = out[k + 2], q = out[k + 3];
+    out[k] = q * dx + x * dw + y * dz - z * dy; out[k + 1] = q * dy - x * dz + y * dw + z * dx; out[k + 2] = q * dz + x * dy - y * dx + z * dw; out[k + 3] = q * dw - x * dx - y * dy - z * dz;
+  }
+}

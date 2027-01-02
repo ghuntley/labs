@@ -1,4 +1,4 @@
-// Particles, beams, weather and holograms.
+// Particles, beams and holograms.
 import * as THREE from './three.js';
 import { U, NOISE } from './materials.js';
 
@@ -87,32 +87,6 @@ export class Fx {
     this.add.flush(); this.soft.flush();
   }
   dispose() { this.group.removeFromParent(); for (const b of [this.add, this.soft]) { b.g.dispose(); b.mat.dispose(); } }
-}
-
-// GPU weather wrapped around the camera: rain, snow, motes, embers.
-export function weather(kind, n = 1500, color = '#a0b0c8', box = 24) {
-  const cfg = { rain: [0.0045, 0.32, -14, 0.3], snow: [0.03, 0, -1.2, 0.8], motes: [0.015, 0, 0.05, 0.6], embers: [0.02, 0.05, 1.2, 1.5], ash: [0.02, 0, -0.5, 0.5] }[kind] || [0.02, 0, 0, 0.5];
-  const g = new THREE.InstancedBufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
-  const s = new Float32Array(n * 3); let q = 7; for (let i = 0; i < s.length; i++) { q = (q * 16807) % 2147483647; s[i] = q / 2147483647; }
-  g.setAttribute('aS', new THREE.InstancedBufferAttribute(s, 3)); g.instanceCount = n;
-  const m = new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
-    uniforms: { uTime: U.uTime, uC: { value: new THREE.Color(color).multiplyScalar(cfg[3]) }, uK: { value: new THREE.Vector4(cfg[0], cfg[1], cfg[2], box) } },
-    vertexShader: `attribute vec3 aS; uniform float uTime; uniform vec4 uK; varying vec3 vQ;
-      void main(){ float B = uK.w; vec3 p = aS*B; p.y += uTime*uK.z*(0.7+0.6*aS.x);
-        if (uK.y < 0.2) { p.x += sin(uTime*0.5+aS.y*40.0)*0.6; p.z += cos(uTime*0.4+aS.z*40.0)*0.6; } else p.x += uTime*1.0;
-        p = mod(p-cameraPosition+B*0.5, B)-B*0.5+cameraPosition;
-        vec4 mv = viewMatrix*vec4(p,1.0); float d = -mv.z;
-        float w = uK.x, a = (1.0-smoothstep(B*0.3,B*0.5,d))*smoothstep(0.3,1.5,d), len = uK.y;
-        if (uK.y > 0.2) { // rain: keep a pixel's width far off and thin out near the lens
-          w = max(uK.x, d*0.0011); a *= uK.x/w*smoothstep(0.8,3.5,d)*(0.5+aS.z); len *= 0.6+0.8*aS.y; }
-        vQ = vec3(position.xy, a);
-        mv.xy += position.xy*vec2(w, w+len);
-        gl_Position = projectionMatrix*mv; }`,
-    fragmentShader: `uniform vec3 uC; varying vec3 vQ; void main(){ float a = max(1.0-length(vQ.xy),0.0); gl_FragColor = vec4(uC*a*vQ.z,1.0); }`,
-  });
-  const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.renderOrder = 15; mesh.userData.noRefl = true; return mesh;
 }
 
 // Additive fresnel shell for holograms.

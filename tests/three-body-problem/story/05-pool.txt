@@ -1,0 +1,59 @@
+= pool | A Game of Pool | 1 | 5 | Ding Yi runs the simplest experiment in the world, five times over.
+
+@ flat | Ding Yi's apartment | dingflat | wang | music=sad cast=ding@sofa
+% 5:1-12
+narr.sad: A brand-new apartment, almost empty. The air smells of brandy. In one corner stands a pool table.
+ding.wry[drunk and bitter]: Bought this place three months ago. Did I honestly think she'd want to settle down and play house?
+ding.sad: She was like a star. Always far away. Even her light was cold.
+ding.disgusted: The police are idiots. Two of the dead never went near the Frontiers of Science. She was one of them.
+wang.anxious: Then tell me why. I'm already involved.
+ding.grave: Knowing more will drag you under.
+wang.determined: I'm an applied researcher. I'm harder to shake than you theorists.
+% 5:13-27
+ding.wry: All right. Do you play pool? She and I used to. It reminded us of particles colliding.
+~ move ding table
+!go table | Join Ding at the table
+ding.calm: Sink the black ball.
+!pool n=1 kind=same | Pot the black ball
+ding.commanding: Good. Now help me move the table. Again, by the window.
+!pool n=1 kind=same | Same shot, new place
+wang.impatient: Ding, what are we...
+ding.urgent: Shoot!
+!pool n=1 kind=same | Once more, back where you started
+% 5:28-34
+ding.triumphant[mock grandeur]: Five trials. Different places, different times. And every single collision gives the same result! Astonishing, isn't it? Explain it.
+!deduce | Why is the result always the same?
+> The masses, the layout and the speed never changed.
+wang.weary: Same masses. Same positions relative to the table. Same speed. So, the same outcome.
+>! Pure luck.
+ding.sarcastic: Five times running? Come on, Professor.
+>! The table is rigged.
+ding.amused: I wish it were that simple.
+.
+ding.joking: Drink up! We've discovered a great law. Physics is the same everywhere and everywhen. Beside us, Einstein and Hawking are mere technicians.
+% 5:35-41
+~ music dread
+ding.dread: Now imagine different results. The first time, it drops. The second, it veers off. The third, it flies up to the ceiling. The fourth, it tears through the wall and out into space.
+!pool n=3 kind=chaos | Imagine the experiment going wrong
+wang.afraid: This has really happened, hasn't it?
+ding.hollow: Three new accelerators. North America, Europe, and here at Liangxiang. Same particles, same energy, same everything. A different result every time.
++ Three expensive tables | The newest high-energy accelerators collide particles with ten times more energy than ever before. Repeated experiments under identical conditions no longer agree, even on the same machine.
+% 5:42-47
+!deduce | What follows if the laws change from place to place and moment to moment?
+> There are no universal laws. Physics doesn't exist.
+wang.hollow: Then there are no laws that hold across the universe. Which means physics... doesn't exist either.
+>! The machines need recalibrating.
+ding.cold: They checked. For months. Think bigger.
+.
+ding.sad: That's the first half of her note. You worked it out yourself. Now do you understand her, a little?
+ding.grave: Theory takes something close to religious faith. From there it's a short walk to the edge.
+% 5:48-51
+?@0 Ding holds out an address.
+> [promised_visit,heart+1] "I'll visit her mother."
+wang.tender: I'll go and see her mother. I promise.
+> [pressed_ding,reason+1] "Do you really believe it?"
+wang.determined: Do you truly believe the laws aren't universal?
+ding.hollow: I don't know anything.
+.
+ding.sad: Her mother lives alone now. Yang Dong was her whole life. Go, if you can.
+ding.wry: That is the question. I'm only finishing what that British colonel started.

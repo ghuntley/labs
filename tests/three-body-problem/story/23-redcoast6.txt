@@ -1,0 +1,64 @@
+= redcoast6 | Red Coast VI | 2 | 23 | Eight years later, on a lonely night shift, an answer arrives.
+
+@ nightshift | Night shift, 1979 | monitornight | ye | music=void
+% 23:1-10
+yeold.hollow: The next eight years were the quietest of my life. And in that quiet, the old pain woke up.
+narr.sad: She marries Yang Weining, more from gratitude than love. He gives up his post for her.
++ Years on the peak | Below Radar Peak the forest kept falling. Ye read history and philosophy in secret and came to see humanity's madness as incurable, while the world's arsenals stood ready overhead.
+% 23:11-15
+narr.hollow: Midnight. The waveform crawls across the screen, a desert of meaningless noise.
+!tune n=3 kind=alien | Pull the pattern out of the noise
+~ music dread
+ye.awed: Recognisability rating... AAAAA. It's using our own code.
+!use decoder | Open the decoded message
+% 23:16-25
+warn.urgent: Do not answer!
+warn.desperate: Do not answer! Do not answer!
+warn.urgent: This world has received your transmission. I am a pacifist here. You are fortunate that I heard you first.
+warn.grave: There are millions of stars in your direction. Stay silent, and your world stays hidden.
+warn.desperate: If you reply, you will be found. Your world will be invaded. Do not answer!
+% 23:26-32
+!deduce | Barely nine years since your test. How far away is the sender?
+> About four light-years.
+ye.awed: Four light-years. Alpha Centauri. The universe isn't empty after all.
+>! About nine light-years.
+ye.confused[thinking]: The signal had to go out and come back.
+>! Hundreds of light-years.
+.
++ Why the echo failed | Ye later learned the sun adds its own wave to whatever it amplifies, which is why Jupiter's bursts looked unfamiliar. The weak base receiver had simply missed her echo.
+narr.awed: For four hours she reads of Trisolaris, of civilisations reborn again and again, and of their plan to cross the stars.
+% 23:33-35
+!find | Cover your tracks
+* hide | Hide the messages | Copied into an encrypted, hidden directory.
+* wipe | Overwrite the log | Replaced with noise recorded a year ago.
+* buffer | Load a reply | A short message waits in the transmission buffer.
+.
+
+@ dawn | Dawn on Radar Peak | peakdawn | ye | music=none
+% 23:36
+narr.cold: She steps out into the first grey light. Above her the antenna lies open like a palm.
+!go door | Walk to the transmission control room
+
+@ reply | The reply | transmitdawn | ye | music=dread
+% 23:37-43
+narr.urgent: The duty officers barely stir. She warms up the transmitter, three hours early.
+!track target=sun secs=7 kind=antenna | Align the crosshair above the rising sun
+narr.dread: Her fingers rest above the red key. The fate of every human being hangs on them.
+?@0 What goes through her mind?
+> [for_father,doubt+1] Her father on that stage.
+[held_gaze] narr.grieving: She sees him again, holding his head high.
+narr.cold: She thinks of her father, and of the silence afterwards.
+> [for_forest,doubt+1] The falling forests.
+narr.cold: She thinks of the three-hundred-year-old larch, and the bare hills.
+> [no_hesitation] Nothing at all.
+narr.hollow: There is no hesitation left in her.
+.
+!press kind=transmit | Transmit
+~ sfx transmit
+~ fx red
+guard2.confused[sleepily]: What are you doing?
+narr.cold: She smiles, says nothing, and turns the dish away.
+% 23:44-50
+ye.cold: Come. I will help you take this world. Our civilisation can no longer save itself. We need your strength.
+narr.hollow: Outside, the new sun blinds her and she collapses on the grass.
+narr.sad: She wakes in the clinic with Yang beside her. The doctor tells her she is pregnant.

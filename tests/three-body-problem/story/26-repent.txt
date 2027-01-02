@@ -1,0 +1,81 @@
+= repent | No One Repents | 2 | 26 | Kindness in a mountain village thaws something in Ye Wenjie. A return to Beijing freezes it again.
+
+@ gatehouse | The gatehouse | gatehouse | ye | music=calm cast=pupil@a,pupil2@b
+% 26:1-17
+narr.calm: The deaths are ruled an accident. A new commissar arrives, and security on the peak is relaxed.
+pupil.curious: Teacher Ye? We're from Qijiatun. The book says falling things keep speeding up, but also reach a top speed. How?
+!deduce | Why does a falling body stop speeding up?
+> Air resistance grows until it balances gravity.
+ye.warm: Because the air pushes back harder the faster you fall, until it matches the pull of gravity.
+>! Gravity weakens near the ground.
+>! The book is mistaken.
+.
+pupil2.excited: Haven't you heard? The college entrance exams are back! Anyone can sit them now!
++ Lessons at the gate | Village teenagers hiked up Radar Peak with their textbooks. Soon Ye was teaching whole classes in the base canteen. On a lonely New Year's Eve they carried a pot of dumplings up through the snow for her.
+narr.tender: On New Year's Eve, alone in her empty quarters, she opens the door to a crowd of children with torches and a steaming pot of dumplings.
+
+@ village | Qijiatun | village | ye | music=tender cast=hunter@a,feng@b
+% 26:18-28
+narr.dread: The birth nearly kills her. In her fever three suns wheel overhead. Dozens of villagers give their blood to save her.
+hunter.warm: Come and stay with us. You and the little one. There's always room on the kang.
++ Qijiatun | For more than half a year Ye and baby Yang Dong lived with old Hunter Qi and his family. The women of the village nursed the child. The men, shyly respectful, brought game and handmade toys.
+!find | Spend a day in the village
+* stove | The heated kang | 
+narr.warm: Thick quilts on the heated brick bed, sorghum, tobacco smoke. Life here was dense and warm as an oil painting.
+* feng | Feng | 
+feng.amused: Look at those clever eyes. She's got her mother's brains, this one.
+* yard | The courtyard | 
+narr.tender: For the first time in years, something inside her begins to thaw.
+.
+% 26:29-38
+~ sky dusk
+feng.curious: Sister, why don't the stars fall down?
+ye.curious: Are you afraid they might?
+feng.amused: Afraid? They're so tiny.
+?@0 The kerosene lamp flickers between you.
+> [kind_answer,heart+1] Give her the gentle answer.
+ye.tender: They're much too far away to ever fall.
+> [true_answer,reason+1] Tell her what stars really are.
+ye.calm: Each one is a sun, Feng. Some far bigger than ours. Only distance keeps them small.
+feng.awed: Suns? All of them?
+.
+narr.reverent: Lying awake, she imagines the universe folded down to a little dome over this one village. It comforts her.
+
+@ reunion | Beijing, again | reunion | ye | music=sad cast=shao@a,minister2@b
+% 26:39-45
+narr.calm: Two more years. Then rehabilitation, back pay for her father, and a post at Tsinghua. The country is hungry for science again.
++ The spring of science | After the Cultural Revolution, science was celebrated as the road to the nation's future. Ye returned to Tsinghua for Yang Dong's schooling and slowly half-convinced herself Red Coast had been a dream.
+% 26:46-54
+!go front | Go in to your mother
+narr.cold: She visits her mother. Shao Lin, remarried to a senior official, is gracious and careful. Her father is never mentioned.
+~ exit shao
+minister2.cold: You're welcome here on one condition. Leave old debts alone. Your mother was a victim too.
+ye.angry: You have no right to speak about my father.
+minister2.cold: I'm merely passing on her wishes.
+
+@ grounds | The old sports ground | grounds | ye | music=sad
+% 26:55-60
+narr.grave: She tracks down three of the four Red Guards who killed her father, and asks to meet where he died.
+!go meet | Wait for them on the sports ground
+~ enter rg1 a
+~ enter rg2 b
+~ enter rg3 c
+narr.sad: They come in their faded uniforms. One has lost an arm.
+% 26:61-79
+rg1.cold: Didn't think we'd dare show up?
+ye.calm: I thought the past should have some kind of ending.
+rg1.sarcastic: You want an apology?
+rg2.angry: And who apologises to us? I was fifteen. I lost this arm in the fighting on this very campus.
+rg3.grieving: They shipped us to the poorest villages in the country. Tang Hongjing drowned in the Yellow River trying to save the commune's sheep.
++ No one repents | The former Red Guards spent their youth in remote villages and came home to nothing. One recalls a film in which a child at a Red Guard's grave asks whether they were heroes or enemies, and is told: history.
+rg1.shouting: We're history now! Nobody will remember. Not you, not us!
+~ exit rg1
+~ exit rg2
+~ exit rg3
+?@0 You are alone on the ground where your father died.
+> [last_doubt,doubt+1] Let the last doubt go.
+narr.cold: The small hope Qijiatun had kindled evaporates like dew.
+> [remember_village,heart+1] Hold on to Qijiatun a moment longer.
+narr.sad: She tries to remember Feng's voice by the lamp. It is already far away.
+.
+narr.hollow: Her ideal is fixed now. A superior civilisation, from elsewhere in the universe, must come.

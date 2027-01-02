@@ -1,8 +1,11 @@
 // Fixed comparison shots of the places players see most, faces in conversation and action.
 //   CHROME=... OUT=/tmp/shots Q=high ONLY=regex node tests/cryptonomicon/shots.mjs
+// LIST=file.mjs shoots the `SHOTS` exported there instead. A fifth entry is a camera for T.camera,
+// or the source of a function (T) => camera that runs once the scene is staged.
 import { createRequire } from 'node:module';
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { resolve } from 'node:path';
 
 // [name, setup, line to stage, close-up]
 export const SHOTS = [
@@ -32,10 +35,10 @@ export const SHOTS = [
   ['24-cabin', { ch: 60, step: 4, talk: true }, 1],
 ];
 
-export async function stage([, setup, line, close]) {
+export async function stage([, setup, line, close, cam]) {
   const T = window.__TRAILER__, { G, W } = T;
   await T.setup(setup);
-  if (line !== undefined) {
+  if (line != null) {
     G.ex.voiced = true; if (G.ex.shot) G.ex.shot.on = null;
     T.line(line); W.cut = true; T.skip(0.8); W.cut = true; T.skip(0.25);
     const a = G.ex.speaker;
@@ -44,7 +47,9 @@ export async function stage([, setup, line, close]) {
       T.camera({ from: [e.x + Math.sin(ang) * d, y + 0.02, e.z + Math.cos(ang) * d], at: [e.x, y - 0.06, e.z], fov: 32, dof: 0.6, focus: d, hide: a !== G.ex.me });
     }
   } else T.skip(0.5);
-  for (let i = 0; i < 6; i++) T.step(1 / 60);
+  let still = false;
+  if (cam) { const c = typeof cam === 'string' ? await (0, eval)(`(${cam})`)(T) : cam; if (c) T.camera(c); W.cut = true; T.skip(c?.hold ?? 0.1); still = !!c?.still; }
+  for (let i = 0; i < 6; i++) T.step(1 / 60, still ? 0.02 : 1); // `still` holds a fleeting effect in place
   const info = W.R.r.info.render; let ev = 0;
   if (W.R.rtA0 && W.R.q.post) { const b = new Uint16Array(4); W.R.r.readRenderTargetPixels(W.R.rtA0, 0, 0, 1, 1, b); ev = T.X.THREE.DataUtils.fromHalfFloat(b[0]); }
   return { url: W.R.canvas.toDataURL('image/jpeg', 0.9), errs: W.R.shaderErrors, calls: W.R.calls ?? info.calls, ev, look: W.set?.look };
@@ -61,7 +66,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   await p.goto((process.env.CRYPTO_URL ?? 'http://localhost:8766/games/cryptonomicon/') + `?trailer=1&q=${q}`);
   await p.waitForFunction(() => window.__TRAILER__);
   let bad = 0;
-  for (const s of SHOTS) {
+  for (const s of process.env.LIST ? (await import(pathToFileURL(resolve(process.env.LIST)).href)).SHOTS : SHOTS) {
     if (process.env.ONLY && !new RegExp(process.env.ONLY).test(s[0])) continue;
     const t = Date.now();
     try {

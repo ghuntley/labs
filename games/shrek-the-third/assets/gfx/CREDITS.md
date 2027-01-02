@@ -1,0 +1,86 @@
+# Credits: gfx
+
+Scanned surfaces and HDRI lighting probes come from [Poly Haven](https://polyhaven.com) and [ambientCG](https://ambientcg.com), both released under CC0 1.0.
+They were regraded and repacked by `tests/shrek-the-third/gfx/textures.py`. Every other texture here is original procedural work made by the same script.
+
+Parts of the shader and post-processing code adapt techniques from other games in this repository (Eisenhorn, Diaspora, Hammer's Slammers). `tex/puffs.webp` holds cumulus clouds rendered in Blender by `tests/enders-game/art/clouds.py` in this repository.
+
+## Surfaces
+
+- `cobble`: Poly Haven [cobblestone_floor_08](https://polyhaven.com/a/cobblestone_floor_08) (CC0)
+- `flagstone`: Poly Haven [monastery_stone_floor](https://polyhaven.com/a/monastery_stone_floor) (CC0)
+- `castle_stone`: Poly Haven [sandstone_blocks_05](https://polyhaven.com/a/sandstone_blocks_05) (CC0)
+- `castle_stone_mossy`: Poly Haven [mossy_stone_wall](https://polyhaven.com/a/mossy_stone_wall) (CC0)
+- `stone_rough`: Poly Haven [rustic_stone_wall](https://polyhaven.com/a/rustic_stone_wall) (CC0)
+- `marble`: ambientCG [Marble014](https://ambientcg.com/a/Marble014) (CC0)
+- `marble_check`: ambientCG [Tiles074](https://ambientcg.com/a/Tiles074) (CC0)
+- `brick`: Poly Haven [medieval_red_brick](https://polyhaven.com/a/medieval_red_brick) (CC0)
+- `plaster`: Poly Haven [plastered_wall_04](https://polyhaven.com/a/plastered_wall_04) (CC0)
+- `stucco`: Poly Haven [clay_plaster](https://polyhaven.com/a/clay_plaster) (CC0)
+- `plaster_cracked`: Poly Haven [worn_cracked_plaster](https://polyhaven.com/a/worn_cracked_plaster) (CC0)
+- `timber`: Poly Haven [rough_wood](https://polyhaven.com/a/rough_wood) (CC0)
+- `planks`: ambientCG [Planks037A](https://ambientcg.com/a/Planks037A) (CC0)
+- `planks_worn`: Poly Haven [weathered_brown_planks](https://polyhaven.com/a/weathered_brown_planks) (CC0)
+- `deck`: Poly Haven [wood_floor_worn](https://polyhaven.com/a/wood_floor_worn) (CC0)
+- `parquet`: Poly Haven [diagonal_parquet](https://polyhaven.com/a/diagonal_parquet) (CC0)
+- `wood_carved`: ambientCG [Wood066](https://ambientcg.com/a/Wood066) (CC0)
+- `wood_painted`: Poly Haven [white_planks_clean](https://polyhaven.com/a/white_planks_clean) (CC0)
+- `bark`: ambientCG [Bark014](https://ambientcg.com/a/Bark014) (CC0)
+- `thatch`: ambientCG [ThatchedRoof001A](https://ambientcg.com/a/ThatchedRoof001A) (CC0)
+- `roof_tile`: Poly Haven [clay_roof_tiles_02](https://polyhaven.com/a/clay_roof_tiles_02) (CC0)
+- `roof_slate`: Poly Haven [roof_slates_03](https://polyhaven.com/a/roof_slates_03) (CC0)
+- `shingles`: Poly Haven [roof_09](https://polyhaven.com/a/roof_09) (CC0)
+- `grass`: ambientCG [Grass004](https://ambientcg.com/a/Grass004) (CC0)
+- `meadow`: ambientCG [Grass001](https://ambientcg.com/a/Grass001) (CC0)
+- `dirt`: Poly Haven [dirt_floor](https://polyhaven.com/a/dirt_floor) (CC0)
+- `mud`: Poly Haven [brown_mud_03](https://polyhaven.com/a/brown_mud_03) (CC0)
+- `forest_floor`: Poly Haven [forest_leaves_04](https://polyhaven.com/a/forest_leaves_04) (CC0)
+- `sand`: Poly Haven [dense_sand](https://polyhaven.com/a/dense_sand) (CC0)
+- `sand_wet`: Poly Haven [damp_beach_sand_02](https://polyhaven.com/a/damp_beach_sand_02) (CC0)
+- `gravel`: Poly Haven [gravel_floor](https://polyhaven.com/a/gravel_floor) (CC0)
+- `rock`: Poly Haven [rock_face_03](https://polyhaven.com/a/rock_face_03) (CC0)
+- `cliff`: Poly Haven [cliff_side](https://polyhaven.com/a/cliff_side) (CC0)
+- `moss`: ambientCG [Moss002](https://ambientcg.com/a/Moss002) (CC0)
+- `iron`: ambientCG [Metal046A](https://ambientcg.com/a/Metal046A) (CC0)
+- `steel`: ambientCG [Metal009](https://ambientcg.com/a/Metal009) (CC0)
+- `gold`: ambientCG [Metal048A](https://ambientcg.com/a/Metal048A) (CC0)
+- `brass`: ambientCG [Metal048C](https://ambientcg.com/a/Metal048C) (CC0)
+- `copper`: ambientCG [Metal058A](https://ambientcg.com/a/Metal058A) (CC0)
+- `chainmail`: ambientCG [Chainmail004](https://ambientcg.com/a/Chainmail004) (CC0)
+- `linen`: Poly Haven [rough_linen](https://polyhaven.com/a/rough_linen) (CC0)
+- `velvet`: Poly Haven [velour_velvet](https://polyhaven.com/a/velour_velvet) (CC0)
+- `carpet_royal`: ambientCG [Carpet016](https://ambientcg.com/a/Carpet016) (CC0)
+- `canvas`: Poly Haven [hessian_380](https://polyhaven.com/a/hessian_380) (CC0)
+- `sail`: Poly Haven [rough_linen](https://polyhaven.com/a/rough_linen) (CC0)
+- `rope`: ambientCG [Rope001](https://ambientcg.com/a/Rope001) (CC0)
+- `leather`: Poly Haven [brown_leather](https://polyhaven.com/a/brown_leather) (CC0)
+- `wicker`: ambientCG [Wicker010A](https://ambientcg.com/a/Wicker010A) (CC0)
+- `wood_fine`: ambientCG [Wood066](https://ambientcg.com/a/Wood066) (CC0)
+- `wood_light`: ambientCG [Wood049](https://ambientcg.com/a/Wood049) (CC0)
+- `wood_panel`: Poly Haven [wooden_panels](https://polyhaven.com/a/wooden_panels) (CC0)
+- `autumn_leaves`: Poly Haven [dry_decay_leaves](https://polyhaven.com/a/dry_decay_leaves) (CC0)
+- `stone_trim`: Poly Haven [white_sandstone_blocks_02](https://polyhaven.com/a/white_sandstone_blocks_02) (CC0)
+- `terracotta`: Poly Haven [terracotta_floor_tiles](https://polyhaven.com/a/terracotta_floor_tiles) (CC0)
+- `gingham`: ambientCG [Fabric055](https://ambientcg.com/a/Fabric055) (CC0)
+- `ash`: Poly Haven [burned_ground_01](https://polyhaven.com/a/burned_ground_01) (CC0)
+- `snow`: Poly Haven [snow_02](https://polyhaven.com/a/snow_02) (CC0)
+
+## Lighting probes
+
+- `day`: Poly Haven [kloofendal_48d_partly_cloudy_puresky](https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky) (CC0)
+- `golden`: Poly Haven [belfast_sunset_puresky](https://polyhaven.com/a/belfast_sunset_puresky) (CC0)
+- `dawn`: Poly Haven [qwantani_dawn_puresky](https://polyhaven.com/a/qwantani_dawn_puresky) (CC0)
+- `overcast`: Poly Haven [kloofendal_overcast_puresky](https://polyhaven.com/a/kloofendal_overcast_puresky) (CC0)
+- `night`: Poly Haven [qwantani_night_puresky](https://polyhaven.com/a/qwantani_night_puresky) (CC0)
+- `storm`: Poly Haven [overcast_soil_puresky](https://polyhaven.com/a/overcast_soil_puresky) (CC0)
+- `hall`: Poly Haven [ballroom](https://polyhaven.com/a/ballroom) (CC0)
+- `chapel`: Poly Haven [afrikaans_church_interior](https://polyhaven.com/a/afrikaans_church_interior) (CC0)
+- `hearth`: Poly Haven [cabin](https://polyhaven.com/a/cabin) (CC0)
+- `tavern`: Poly Haven [warm_bar](https://polyhaven.com/a/warm_bar) (CC0)
+- `crypt`: Poly Haven [castle_zavelstein_cellar](https://polyhaven.com/a/castle_zavelstein_cellar) (CC0)
+- `theatre`: Poly Haven [theater_01](https://polyhaven.com/a/theater_01) (CC0)
+- `studio`: Poly Haven [studio_small_09](https://polyhaven.com/a/studio_small_09) (CC0)
+
+## Code
+
+three.js r188 (MIT, see `vendor/three.LICENSE.txt`) is bundled with the physical BRDF chunks of three.js r180 (MIT). The build script in `tests/shrek-the-third/vendor/` adapts generic build code from other games in this repository.

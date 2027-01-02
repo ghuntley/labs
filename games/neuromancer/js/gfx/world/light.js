@@ -99,22 +99,74 @@ export function gradeFigure(L, { floor = 0.12, ceil = 1.6, grey = 0.25, fillDir 
   return L;
 }
 
+const dot3 = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const unit = (x, y, z) => { const l = Math.hypot(x, y, z) || 1; return [x / l, y / l, z / l]; };
+// The colour of a light at unit luminance, with `keep` of its saturation. Strong neon is eased further.
+const hue = (c, keep) => {
+  const l = lum(c[0], c[1], c[2]); if (!(l > 1e-5)) return [1, 0.97, 0.94];
+  const hi = Math.max(c[0], c[1], c[2]), lo = Math.max(0, Math.min(c[0], c[1], c[2])), s = 1 - lo / hi;
+  const k = keep * (1 - 0.5 * Math.max(0, s - 0.5));
+  return [0, 1, 2].map(i => Math.max(0, 1 + (Math.min(3, c[i] / l) - 1) * k));
+};
+
+// Shape the light on someone seen in close-up, the way a gaffer would: one key from the side the
+// face turns toward, in the colour of the room's own lamps, a quieter fill and an edge from behind.
+// view: unit vector from the face to the camera. face: horizontal direction the face points.
+// side: fixes which side of the lens the key stands on.
+export function shapeFigure(L, view, face, { target = 0.8, ratio = 0.2, keep = 0.5, edge = 0.5, side = 0 } = {}) {
+  const sh = L.sh, amb = [sh[0], sh[1], sh[2]];
+  const vl = Math.hypot(view[0], view[2]) || 1, cx = view[0] / vl, cz = view[2] / vl, rx = cz, rz = -cx;
+  const top = L.keys[0], topL = top ? lum(...top.col) : 0;
+  const lampSide = top ? top.dir[0] * rx + top.dir[2] * rz : 0;
+  if (!side) { const turn = face[0] * rx + face[1] * rz; side = Math.abs(turn) > 0.15 ? Math.sign(turn) : lampSide < 0 ? -1 : 1; }
+  // the key stands about 65 degrees off the lens, drawn a little toward a real lamp on that side
+  let kx = cx * 0.38 + rx * side * 0.92, kz = cz * 0.38 + rz * side * 0.92, ky = 0.5;
+  if (top && lampSide * side > 0.2) { const h = Math.hypot(top.dir[0], top.dir[2]) || 1; kx += top.dir[0] / h * 0.3; kz += top.dir[2] / h * 0.3; ky = Math.max(0.35, Math.min(0.6, top.dir[1])); }
+  const key = unit(kx, ky, kz);
+  // colour: the key from the lamps in front of the face, the fill from the whole room
+  const sum = [...amb], front = amb.map(v => v * 0.5); let back = null, backL = 0;
+  for (const q of L.keys) {
+    const d = dot3(q.dir, view), w = 0.25 * (0.4 + Math.max(0, d)), l = lum(...q.col);
+    for (let i = 0; i < 3; i++) { sum[i] += q.col[i] * 0.25; front[i] += q.col[i] * w; }
+    if (d < 0.1 && l > backL) { back = q; backL = l; }
+  }
+  const kc = hue(front, keep * 0.8), fc = hue(sum, keep * 1.2);
+  // exposure of the face follows the room, compressed
+  const lv = target * Math.pow(Math.max(0.05, L.level) / target, 0.45);
+  const E = lv * 2.4, fillE = E * ratio, keyE = (E - fillE) * 1.45;
+  // an edge light from behind on the shadow side, in the colour of whatever is back there
+  const ec = hue(back ? back.col : L.rim || sum, 0.7), ed = unit(-cx * 0.6 - rx * side * 0.75, 0.45, -cz * 0.6 - rz * side * 0.75);
+  const out = [{ dir: key, col: kc.map(c => c * keyE) }, { dir: ed, col: ec.map(c => c * E * edge * (back ? 1.2 : 0.7)) }];
+  // keep the room's own strongest lamp as a third, quieter source
+  if (top && topL > 0.05) { const g = Math.min(topL, E * 0.15); out.push({ dir: top.dir, col: hue(top.col, 0.7).map(c => c * g) }); }
+  const a0 = lum(...amb), g = a0 > 1e-4 ? fillE / a0 : 0;
+  for (let i = 0; i < 3; i++) sh[i] = fc[i] * fillE;
+  for (let b = 3; b < 12; b += 3) {
+    const m = lum(sh[b], sh[b + 1], sh[b + 2]), lim = Math.min(1, 0.6 / (Math.abs(m) * g / fillE + 1e-6));
+    for (let i = 0; i < 3; i++) sh[b + i] = (m + (sh[b + i] - m) * keep) * g * 0.7 * lim;
+  }
+  L.keys = out; L.level = lv; L.dir.fromArray(key); L.side = side;
+  return L;
+}
+
 export function setupEnv(W) {
   const V = W.vol, look = W.look, n = V.ind.n; let s = 0;
   for (let i = 0; i < n; i++) s += lum(V.ind.sh[i * 12] + V.dir.sh[i * 12], V.ind.sh[i * 12 + 1] + V.dir.sh[i * 12 + 1], V.ind.sh[i * 12 + 2] + V.dir.sh[i * 12 + 2]);
   W.avg = Math.max(0.05, s / n);
-  const env = { key: null, vol: null };
+  const env = { key: null, vol: null, meter: look.meter ?? 1, jump: W.meta.wrap ? 40 : 1.5 };
   if (W.L.sun) env.key = { dir: new THREE.Vector3(...W.L.sun.d), k: look.contact ?? 0.5 };
   const v = look.vol;
   if (v && W.R.q.vol) {
-    W.volTex = V.texture(v.direct ?? 0.35);
+    W.volTex = V.texture(v.direct ?? 0.3);
     const sun = W.L.sun, f = W.u.uFog.value;
-    env.vol = { tex: W.volTex, noise: W.u.tNoise.value, lo: V.lo, hi: V.hi, density: v.d ?? 0.02, falloff: v.h || 0, base: v.y || 0, amb: v.amb ?? 1, far: v.far || 50, g: v.g ?? 0.6, noiseK: v.noise ?? 0.5,
+    env.vol = { tex: W.volTex, noise: W.u.tNoise.value, lo: V.lo, hi: V.hi, density: v.d ?? 0.02, falloff: v.h || 0, base: v.y || 0, amb: (v.amb ?? 1) * (W.meta.wrap ? 1 : 0.8), clear: 4, cap: v.cap ?? Math.min(12, (W.meta.wrap ? 0.1 : 0.06) / Math.max(v.d ?? 0.02, 0.002)), far: v.far || 50, g: v.g ?? 0.6, noiseK: v.noise ?? 0.5,
       sunD: new THREE.Vector3(...(sun ? sun.d : [0, 1, 0])), sunC: new THREE.Vector3(...(sun ? sun.c : [0, 0, 0])).multiplyScalar(v.sun ?? 1), out: new THREE.Vector3(f.x, f.y, f.z).multiplyScalar(v.out ?? 0.5), lights: [], all: [] };
     const lk = v.lights ?? 1;
     for (const k of W.keys) {
       const g = (k.vol ?? (k.t === 1 ? 1 : k.t === 2 ? 0.3 : 0.6)) * lk; if (g <= 0) continue;
-      env.vol.all.push({ p: [...k.p, Math.min(k.r, 30)], c: [k.c[0] * g, k.c[1] * g, k.c[2] * g, k.a ? k.a * k.a + 0.2 : 0.15], d: k.t === 1 ? [...k.d, k.k[0]] : k.t === 2 ? [...k.d, 0] : [0, -1, 0, -2], w: lum(...k.c) * g });
+      // the glow of a lamp reaches only as far as it clearly outshines the room
+      const w = lum(...k.c) * g, reach = Math.min(k.r, 30, Math.max(3, Math.sqrt(w / (W.avg * 0.5))));
+      env.vol.all.push({ p: [...k.p, reach], c: [k.c[0] * g, k.c[1] * g, k.c[2] * g, k.a ? k.a * k.a + 0.2 : 0.4], d: k.t === 1 ? [...k.d, k.k[0]] : k.t === 2 ? [...k.d, 0] : [0, -1, 0, -2], w: lum(...k.c) * g });
     }
   }
   return env;

@@ -21,7 +21,7 @@ export function kit(fx) {
 
     puff(x, y, z, size, life, c = DUST, a = 0.4, grow = 2.2) {
       const p = P.spawn(S.SMOKE, x, y, z, life, size, size * grow);
-      tint(p, c); p.a = a; p.drag = 2.5; p.grow = 1; p.spin = R.s(0.5); p.fin = 0.08; p.fout = 0.7; p.erode = 0.05; p.erode1 = 0.6;
+      tint(p, c); p.a = a; p.drag = 2.5; p.grow = 1; p.spin = R.s(0.5); p.fin = 0.08; p.fout = 0.7; p.erode = 0.0; p.erode1 = 0.5; p.play = 0.7;
       return p;
     },
     glow(x, y, z, size, life, c, k = 2, size1 = size) {

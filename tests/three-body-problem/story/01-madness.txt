@@ -1,0 +1,101 @@
+= madness | The Madness Years | 0 | 1 | Beijing, 1967. A physicist is put on trial before a crowd, and his daughter can only watch.
+
+@ campus | Tsinghua University, 1967 | campus | ye | music=dread
+% 1:1-15
+narr.grave: Beijing. Nineteen sixty-seven. Across the city, rival bands of young Red Guards fight one another in the streets.
+~ sfx distant
+narr.sad: On one rooftop, a girl of fifteen raises a red banner. She believes, with her whole heart, that a perfect world is coming. She does not live to see the evening.
++ Faction wars | Two Red Guard factions, the Red Union and the April Twenty-eighth Brigade, battle for a campus building. The defenders are said to have wired the building to explode. Fights like this break out all over Beijing.
+% 1:16-22
+narr.grave: At the edge of the city, on the sports ground of Tsinghua University, thousands have gathered for a struggle session.
++ Struggle sessions | Public rallies meant to break accused enemies of the revolution until they confessed. Rival factions agreed on one target: senior scholars, branded reactionary academic authorities.
+!go crowd | Make your way to the crowd
+% 1:23-26
+narr.calm: Ye Wenjie pushes through the crowd. The last man they bring onto the stage is her father.
+narr.grave: Professor Ye Zhetai. Others have confessed, or gone numb. He has done neither.
++ The iron plaque | Ye Zhetai is made to wear a tall hat welded from steel and, around his neck, the iron door of a laboratory oven, his name crossed out in red. Two of his own graduate students and four schoolgirls escort him.
+
+@ stage | The struggle session | stage | ye | music=tense cast=zhetai@mid,guardm@left,guard@right
+% 1:27-30
+guardm.commanding: Ye Zhetai. Between sixty-two and sixty-five, did you add the theory of relativity to the introductory course?
+zhetai.calm: Relativity is one of the foundations of physics. A survey course would be incomplete without it.
+guard.angry: Lies! Einstein served whoever paid him. He helped the Americans build their bomb!
+narr.cold: He saves his strength. Some accusations are not worth an answer.
+% 1:31-39
+~ enter shao wing
+narr.dread: Then they bring out someone else. His wife. Professor Shao Lin.
+shao.anxious[forcing her voice louder]: Ye Zhetai! You never imagined I would stand here and denounce you. For years you deceived me!
+shao.urgent: Comrades, general relativity describes a static, finite universe. It denies that matter is in motion. It is pure idealism!
+zhetai.wry[thinking, weary and fond]: Deceived you, Lin? Your own father said you were too clever. To do fundamental theory, he told me, one has to be a little foolish.
++ Einstein in Shanghai | In November 1922 Shao Lin's father walked with Einstein along Nanjing Road. Their only exchange concerned a boy breaking stones, who earned five cents a day. Her father concluded that in China any idea that tried to fly fell back to earth.
+% 1:40-41
+guardm.urgent: Bow your head!
+narr.grave: It may be a kindness from his old student. Bow, and the iron hat falls away. He keeps his head up.
+% 1:42-50
+shao.angry: You taught the Copenhagen interpretation of quantum mechanics. That observing something changes it. Idealism of the boldest kind!
+zhetai.calm: It is the account that best fits the experiments.
+zhetai.determined: Tell me. Should philosophy direct our experiments, or should experiments direct our philosophy?
+guardm.angry: Correct philosophy must direct science!
+zhetai.wry: Then correct philosophy drops out of the sky. That contradicts the very principles you claim to follow.
+narr.dread: The students have no reply. The schoolgirls do not need one.
+?@12 Your father stands alone up there.
+> [held_gaze,reason+1] Hold his gaze. {You will not look away.}
+ye.determined[thinking]: Look at me, Father. I'm here. I can hear every word.
+> [called_out,heart+1] Call out to him. {Your voice is lost in the crowd.}
+ye.desperate: Father!
+narr.sad: The chanting swallows her voice whole.
+> [look_down] Lower your eyes. {You cannot bear to watch.}
+ye.afraid[thinking]: Please, just bow your head. Just once.
+.
+% 1:51-60
+guardm.impatient: You also taught the big bang. The most reactionary theory of all.
+zhetai.calm: One day it may be overturned. For now, Hubble's law and the cosmic background radiation make it our best account of how the universe began.
+guard.curious: If time started at that point... what came before it?
+zhetai.warm[as to a curious student]: Nothing.
+guard.afraid: Nothing? That's reactionary!
+shao.cold: The theory leaves a vacancy. A place for God to fill.
+guard.angry: So you're saying God exists?
+zhetai.calm: I don't know.
+guard.confused: What?
+zhetai.grave: If you mean some mind beyond the universe, I don't know whether it exists. Science offers no evidence either way.
+% 1:61-70
+~ sfx chant
+guard.furious: There is no God! Religion is a drug invented by the ruling class!
+zhetai.calm: That is a rather one-sided opinion.
+~ music none
+~ fx shadow
+narr.dread: Words have failed them. They reach for something else.
+!go zhetai blocked | Try to reach your father
+% 1:73
+janitor.whisper[urgently]: Stay down, child. If you go up there, they'll take you too.
+~ fx black
+guardm.panicked: Stop! We're meant to struggle with words, not violence!
+narr.hollow: When the two students finally pull them away, it is too late.
+% 1:71-72
+narr.hollow: A terrible laughter breaks the silence. It comes from Shao Lin. The crowd drains away, until one young woman is left.
+
+@ after | After the crowd | stageafter | ye | music=sad cast=zhetai@down
+% 1:74-75
+narr.sad: She had screamed until she had no voice left. What she could not say sank into her blood, and stayed there.
+!go zhetai | Go to your father
+!press kind=give | Place his pipe in his hand
+narr.grieving: When they come to carry him away, she folds his cold fingers around his pipe.
+% 1:76-77
+narr.hollow: At home, her mother's laughter spills from an upstairs window. Wenjie turns and walks, not caring where.
+
+@ ruan | Professor Ruan's rooms | ruan | ye | music=sad
+% 1:78-80
+narr.tender: Her feet carry her to Professor Ruan Wen. Her mentor, and apart from her father, her closest friend.
+!find | Look around the room
+* painting | Mended paintings | Torn canvases have been carefully glued back together.
+narr.sad: Ruan studied at Cambridge. The Red Guards ransacked these rooms and paraded her for living like a capitalist. Someone has since put everything back in order.
+* piano | The piano | Upright again, wiped clean, and broken beyond playing.
+narr.tender: Once this was a refuge of books, records and music. Her father's pipe had been a gift from Ruan.
+* pipes | An empty pipe stand | Ruan never said whose pipes they had been.
++ Ruan Wen's pipes | A row of European pipes on a wooden stand, once belonging to a man she never named.
+.
+% 1:81-84
+!use desk | Approach the desk
+narr.hollow: Professor Ruan sits at her desk with her eyes closed. She is gone.
+narr.hollow: Wenjie feels nothing now. Like an instrument exposed to too much, her needle rests at zero.
+narr.sad: At the door she looks back. Ruan has put on a touch of lipstick, and her high heels.

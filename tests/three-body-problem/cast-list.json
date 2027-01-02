@@ -1,0 +1,653 @@
+[
+ {
+  "name": "Wang Miao",
+  "age": 40,
+  "sex": "male",
+  "build": "average",
+  "appearance": "Chinese nanomaterials researcher, long clean-shaven face, reserved",
+  "hair": "short black",
+  "costumes": [
+   "wang: slate jacket over white shirt",
+   "wanggame: grey-blue travelling robe",
+   "wanglab: white lab coat"
+  ]
+ },
+ {
+  "name": "Shi Qiang",
+  "age": 45,
+  "sex": "male",
+  "build": "heavy, broad",
+  "appearance": "Chinese police captain, square weathered face, stubble, rumpled",
+  "hair": "short black",
+  "costumes": [
+   "shi: worn brown leather jacket, grey shirt"
+  ]
+ },
+ {
+  "name": "Ye Wenjie",
+  "age": 20,
+  "sex": "female",
+  "build": "slender",
+  "appearance": "Chinese astrophysicist, oval face, grave",
+  "hair": "black, two braids in 1967-69, pinned up later",
+  "costumes": [
+   "ye: blue student tunic (1967, age 20)",
+   "yecorps: quilted olive corps uniform (1969, age 22)",
+   "yebase: blue-grey tunic at Red Coast (1971-79, age 24-32)",
+   "yemid: brown cardigan, greying (1980s, age 38)",
+   "yeold: grey cardigan, wire glasses, white hair (present, age 62)"
+  ]
+ },
+ {
+  "name": "Ding Yi",
+  "age": 38,
+  "sex": "male",
+  "build": "thin",
+  "appearance": "Chinese theoretical physicist, gaunt, unshaven",
+  "hair": "black",
+  "costumes": [
+   "ding: loose grey shirt"
+  ]
+ },
+ {
+  "name": "Chang Weisi",
+  "age": 55,
+  "sex": "male",
+  "build": "solid",
+  "appearance": "Chinese major general, stern rectangular face",
+  "hair": "short, greying",
+  "costumes": [
+   "chang: olive officer's uniform"
+  ]
+ },
+ {
+  "name": "Major",
+  "age": 35,
+  "sex": "male",
+  "build": "average",
+  "appearance": "Chinese army officer",
+  "hair": "short black",
+  "costumes": [
+   "major: olive officer's uniform"
+  ]
+ },
+ {
+  "name": "Shen Yufei",
+  "age": 35,
+  "sex": "female",
+  "build": "very slender",
+  "appearance": "Japanese-Chinese physicist, pale, fine features, glasses",
+  "hair": "black, tied back",
+  "costumes": [
+   "shen: dark tailored suit"
+  ]
+ },
+ {
+  "name": "Wei Cheng",
+  "age": 40,
+  "sex": "male",
+  "build": "soft",
+  "appearance": "Chinese mathematician, round face, unkempt",
+  "hair": "black, untidy",
+  "costumes": [
+   "wei: beige knit shirt"
+  ]
+ },
+ {
+  "name": "Pan Han",
+  "age": 45,
+  "sex": "male",
+  "build": "lean",
+  "appearance": "Chinese biologist, sharp cheekbones",
+  "hair": "black",
+  "costumes": [
+   "pan: black suit",
+   "zhou: as King Zhou of Shang in black robes with goatee and topknot"
+  ]
+ },
+ {
+  "name": "Sha Ruishan",
+  "age": 28,
+  "sex": "male",
+  "build": "average",
+  "appearance": "Chinese graduate student, round friendly face, round glasses",
+  "hair": "short black",
+  "costumes": [
+   "sha: olive jacket"
+  ]
+ },
+ {
+  "name": "Li Yao",
+  "age": 38,
+  "sex": "female",
+  "build": "average",
+  "appearance": "Wang Miao's wife, a doctor",
+  "hair": "black",
+  "costumes": [
+   "wife: rust cardigan"
+  ]
+ },
+ {
+  "name": "Young officer",
+  "age": 25,
+  "sex": "male",
+  "build": "average",
+  "appearance": "Chinese policeman",
+  "hair": "short black",
+  "costumes": [
+   "cop: police uniform"
+  ]
+ },
+ {
+  "name": "Xu Bingbing",
+  "age": 26,
+  "sex": "female",
+  "build": "average",
+  "appearance": "Chinese police computer specialist, glasses",
+  "hair": "black",
+  "costumes": [
+   "xu: police uniform"
+  ]
+ },
+ {
+  "name": "Lab director",
+  "age": 48,
+  "sex": "male",
+  "build": "stout",
+  "appearance": "Chinese scientist, glasses",
+  "hair": "black",
+  "costumes": [
+   "labdir: lab coat"
+  ]
+ },
+ {
+  "name": "Interrogator",
+  "age": 48,
+  "sex": "male",
+  "build": "average",
+  "appearance": "Chinese official, impassive",
+  "hair": "short black",
+  "costumes": [
+   "interrogator: dark suit"
+  ]
+ },
+ {
+  "name": "Ye Zhetai",
+  "age": 60,
+  "sex": "male",
+  "build": "thin",
+  "appearance": "Chinese physics professor, gaunt and dignified",
+  "hair": "grey",
+  "costumes": [
+   "zhetai: worn grey tunic"
+  ]
+ },
+ {
+  "name": "Shao Lin",
+  "age": 50,
+  "sex": "female",
+  "build": "average",
+  "appearance": "Chinese physicist, hard features",
+  "hair": "black, later grey",
+  "costumes": [
+   "shao: ill-fitting olive uniform (1967)",
+   "shaoold: plum suit (1980s, age 65)"
+  ]
+ },
+ {
+  "name": "Ruan Wen",
+  "age": 50,
+  "sex": "female",
+  "build": "average",
+  "appearance": "Chinese professor",
+  "hair": "greying",
+  "costumes": [
+   "ruan: dark violet cardigan"
+  ]
+ },
+ {
+  "name": "Red Guards",
+  "age": 19,
+  "sex": "mixed",
+  "build": "average",
+  "appearance": "University students in 1967",
+  "hair": "black, braids for women",
+  "costumes": [
+   "guard: olive uniform, cap, armband",
+   "guardm: olive uniform, armband"
+  ]
+ },
+ {
+  "name": "Yang Weining",
+  "age": 28,
+  "sex": "male",
+  "build": "slim",
+  "appearance": "Chinese chief engineer, gentle, round dark glasses",
+  "hair": "short black",
+  "costumes": [
+   "yang: 1960s olive army uniform"
+  ]
+ },
+ {
+  "name": "Lei Zhicheng",
+  "age": 45,
+  "sex": "male",
+  "build": "heavy",
+  "appearance": "Chinese political commissar, broad smiling face",
+  "hair": "short black",
+  "costumes": [
+   "lei: 1960s olive army uniform"
+  ]
+ },
+ {
+  "name": "Bai Mulin",
+  "age": 25,
+  "sex": "male",
+  "build": "thin",
+  "appearance": "Chinese journalist, delicate, round glasses",
+  "hair": "black",
+  "costumes": [
+   "bai: olive corps tunic"
+  ]
+ },
+ {
+  "name": "Ma Gang",
+  "age": 28,
+  "sex": "male",
+  "build": "muscular",
+  "appearance": "Chinese lumber worker",
+  "hair": "short black",
+  "costumes": [
+   "magang: dirty work clothes"
+  ]
+ },
+ {
+  "name": "Officials",
+  "age": 50,
+  "sex": "male",
+  "build": "stout",
+  "appearance": "Chinese cadres",
+  "hair": "short black",
+  "costumes": [
+   "cadre: dark blue tunic"
+  ]
+ },
+ {
+  "name": "Company commander",
+  "age": 50,
+  "sex": "male",
+  "build": "average",
+  "appearance": "Weathered Chinese officer",
+  "hair": "short",
+  "costumes": [
+   "cmdr: olive uniform and cap"
+  ]
+ },
+ {
+  "name": "Cheng Lihua",
+  "age": 45,
+  "sex": "female",
+  "build": "average",
+  "appearance": "Military representative, thick glasses",
+  "hair": "black",
+  "costumes": [
+   "lihua: olive army coat"
+  ]
+ },
+ {
+  "name": "Soldiers and corps members",
+  "age": 22,
+  "sex": "mixed",
+  "build": "average",
+  "appearance": "1960s Chinese soldiers and workers",
+  "hair": "black",
+  "costumes": [
+   "soldier67: army uniform and cap",
+   "corpsf: corps tunic, braids"
+  ]
+ },
+ {
+  "name": "Hunter Qi",
+  "age": 60,
+  "sex": "male",
+  "build": "wiry",
+  "appearance": "Weathered northeastern hunter, grey stubble",
+  "hair": "grey under fur hat",
+  "costumes": [
+   "hunter: brown quilted jacket"
+  ]
+ },
+ {
+  "name": "Feng",
+  "age": 30,
+  "sex": "female",
+  "build": "sturdy",
+  "appearance": "Rosy village woman",
+  "hair": "black",
+  "costumes": [
+   "feng: red quilted jacket"
+  ]
+ },
+ {
+  "name": "Village students",
+  "age": 12,
+  "sex": "mixed",
+  "build": "child",
+  "appearance": "Village schoolchildren; minors, always age-appropriate",
+  "hair": "black",
+  "costumes": [
+   "pupil: blue quilted jacket, fur hat",
+   "pupil2: plum quilted jacket, braids"
+  ]
+ },
+ {
+  "name": "Former Red Guards",
+  "age": 35,
+  "sex": "female",
+  "build": "thin, heavy, average",
+  "appearance": "Three worn women returned from the countryside",
+  "hair": "dull brown-black",
+  "costumes": [
+   "rg1, rg2, rg3: faded olive tunics"
+  ]
+ },
+ {
+  "name": "Village chief",
+  "age": 55,
+  "sex": "male",
+  "build": "wiry",
+  "appearance": "Weathered northwestern farmer",
+  "hair": "greying, white towel",
+  "costumes": [
+   "chief: dusty blue tunic"
+  ]
+ },
+ {
+  "name": "Mike Evans",
+  "age": 45,
+  "sex": "male",
+  "build": "tall, lean",
+  "appearance": "American environmentalist, green eyes, beard",
+  "hair": "light brown",
+  "costumes": [
+   "evans: worn field jacket",
+   "evans2: dark suit"
+  ]
+ },
+ {
+  "name": "Colonel Stanton",
+  "age": 50,
+  "sex": "male",
+  "build": "broad",
+  "appearance": "American officer",
+  "hair": "short",
+  "costumes": [
+   "stanton: khaki uniform"
+  ]
+ },
+ {
+  "name": "Foreign officers",
+  "age": 45,
+  "sex": "male",
+  "build": "average",
+  "appearance": "Western officials",
+  "hair": "short",
+  "costumes": [
+   "cia: suit",
+   "brit: khaki uniform",
+   "rafael: dark jacket",
+   "secgen: dark suit",
+   "advisor: suit, glasses"
+  ]
+ },
+ {
+  "name": "Trooper",
+  "age": 30,
+  "sex": "male",
+  "build": "athletic",
+  "appearance": "Tactical police",
+  "hair": "helmet",
+  "costumes": [
+   "trooper: tactical gear"
+  ]
+ },
+ {
+  "name": "Caf\u00e9 members",
+  "age": 40,
+  "sex": "mixed",
+  "build": "varied",
+  "appearance": "Members of the Frontiers of Science",
+  "hair": "varied",
+  "costumes": [
+   "philo: elderly philosopher, white goatee (70)",
+   "writer: novelist in bright patterned clothes",
+   "coder: software executive",
+   "exec: stout executive (50)",
+   "journo: reporter"
+  ]
+ },
+ {
+  "name": "Bodyguard",
+  "age": 22,
+  "sex": "female",
+  "build": "tall, athletic",
+  "appearance": "Smiling young woman",
+  "hair": "black",
+  "costumes": [
+   "maiden: black fitted clothes, red sash"
+  ]
+ },
+ {
+  "name": "Bystanders",
+  "age": 35,
+  "sex": "mixed",
+  "build": "average",
+  "appearance": "ETO members and passers-by",
+  "hair": "black",
+  "costumes": [
+   "civm, civm2, civf, civf2: everyday clothes",
+   "agent: observer suit"
+  ]
+ },
+ {
+  "name": "King Wen of Zhou",
+  "age": 70,
+  "sex": "male",
+  "build": "gaunt",
+  "appearance": "Ancient sage in the game, long beard",
+  "hair": "grey topknot",
+  "costumes": [
+   "wen: ragged brown robe, hide mantle, pack"
+  ]
+ },
+ {
+  "name": "Follower",
+  "age": 40,
+  "sex": "male",
+  "build": "thin",
+  "appearance": "Ragged traveller",
+  "hair": "black topknot",
+  "costumes": [
+   "follower: ragged robe"
+  ]
+ },
+ {
+  "name": "Fu Xi",
+  "age": 75,
+  "sex": "male",
+  "build": "average",
+  "appearance": "Ancient sage, white beard",
+  "hair": "white",
+  "costumes": [
+   "fuxi: green robe, hide mantle"
+  ]
+ },
+ {
+  "name": "Mozi",
+  "age": 55,
+  "sex": "male",
+  "build": "very tall, gaunt",
+  "appearance": "Philosopher with long goatee",
+  "hair": "black topknot",
+  "costumes": [
+   "mozi: black robe"
+  ]
+ },
+ {
+  "name": "Pope Gregory",
+  "age": 60,
+  "sex": "male",
+  "build": "stout",
+  "appearance": "Medieval pope",
+  "hair": "under mitre",
+  "costumes": [
+   "pope: red and gold vestments, mitre"
+  ]
+ },
+ {
+  "name": "Aristotle",
+  "age": 55,
+  "sex": "male",
+  "build": "average",
+  "appearance": "Bearded philosopher",
+  "hair": "brown",
+  "costumes": [
+   "aristotle: cream robe"
+  ]
+ },
+ {
+  "name": "Galileo",
+  "age": 60,
+  "sex": "male",
+  "build": "stout",
+  "appearance": "Bearded astronomer",
+  "hair": "brown",
+  "costumes": [
+   "galileo: dark robe, white collar"
+  ]
+ },
+ {
+  "name": "Leonardo da Vinci",
+  "age": 65,
+  "sex": "male",
+  "build": "average",
+  "appearance": "Long white beard",
+  "hair": "long white",
+  "costumes": [
+   "vinci: plum robe, beret"
+  ]
+ },
+ {
+  "name": "Knight",
+  "age": 35,
+  "sex": "male",
+  "build": "broad",
+  "appearance": "Medieval knight",
+  "hair": "helmet",
+  "costumes": [
+   "knight: mail and red surcoat"
+  ]
+ },
+ {
+  "name": "Abbot",
+  "age": 70,
+  "sex": "male",
+  "build": "average",
+  "appearance": "Kindly Buddhist abbot",
+  "hair": "shaven",
+  "costumes": [
+   "abbot: ochre kasaya"
+  ]
+ },
+ {
+  "name": "Newton",
+  "age": 50,
+  "sex": "male",
+  "build": "slight",
+  "appearance": "Long nose, haughty",
+  "hair": "long curled wig",
+  "costumes": [
+   "newton: red frock coat with gold trim"
+  ]
+ },
+ {
+  "name": "Von Neumann",
+  "age": 45,
+  "sex": "male",
+  "build": "stout",
+  "appearance": "Round cheerful face",
+  "hair": "dark, receding",
+  "costumes": [
+   "neumann: 1940s suit"
+  ]
+ },
+ {
+  "name": "Qin Shi Huang",
+  "age": 45,
+  "sex": "male",
+  "build": "imposing",
+  "appearance": "First Emperor, severe, goatee",
+  "hair": "under beaded crown",
+  "costumes": [
+   "qin: black and red brocade robe, sword"
+  ]
+ },
+ {
+  "name": "Court astronomer",
+  "age": 50,
+  "sex": "male",
+  "build": "average",
+  "appearance": "Official with goatee",
+  "hair": "under cap",
+  "costumes": [
+   "astro: dark blue robe"
+  ]
+ },
+ {
+  "name": "Qin soldier",
+  "age": 28,
+  "sex": "male",
+  "build": "athletic",
+  "appearance": "Ancient infantryman",
+  "hair": "topknot",
+  "costumes": [
+   "qinsoldier: lamellar armour"
+  ]
+ },
+ {
+  "name": "Einstein",
+  "age": 70,
+  "sex": "male",
+  "build": "stooped",
+  "appearance": "Shabby violinist, white moustache",
+  "hair": "wild white",
+  "costumes": [
+   "einstein: worn jacket"
+  ]
+ },
+ {
+  "name": "Trisolaran envoy",
+  "age": 30,
+  "sex": "male",
+  "build": "tall",
+  "appearance": "Human avatar of a Trisolaran",
+  "hair": "black",
+  "costumes": [
+   "envoy: pale suit with glowing seams"
+  ]
+ },
+ {
+  "name": "Trisolarans",
+  "age": "adult",
+  "sex": "none",
+  "build": "tall, elongated limbs",
+  "appearance": "Imagined aliens with metallic hide, crests and glowing eyes",
+  "hair": "none",
+  "costumes": [
+   "listener: grey robe, blue glow",
+   "princeps: ruler in dark cape, amber glow",
+   "consul: teal glow",
+   "warlord: armoured, red glow"
+  ]
+ }
+]

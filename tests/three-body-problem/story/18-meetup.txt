@@ -1,0 +1,48 @@
+= meetup | Meet-up | 1 | 18 | Seven players gather in a quiet café and learn the game is real.
+
+@ cafe | Yunhe Café | cafe | wang | music=mystery cast=philo@a,writer@b,coder@c,exec@d,journo@e
+% 18:1-7
+narr.curious: Only seven players. A philosopher, an avant-garde novelist, a software executive, a power-company director, a reporter, a doctoral student.
+~ enter pan door
+narr.dread: Their host walks in. Pan Han.
+!press kind=text | Quietly text Da Shi
++ Text exchange | Wang: Spotted Pan Han. Yunhe Café, Xicheng. Da Shi: We've got eyes on him. Play along. Act like a believer, but don't overdo it.
+pan.warm: You're all early! Three Body is meant for people like you. Ordinary minds can't appreciate it.
+philo.reverent: My grandson gave up on it. I found it strange, terrible and beautiful.
+% 18:8-19
+writer.excited: Two hundred and three civilisations rising and falling. A new kind of epic.
+wang.curious[thinking]: Two hundred and three? I've seen a hundred and eighty-four. The game runs differently for each of us.
+journo.weary: I'm sick of the real world. Three Body is my real life now.
+% 18:20-34
+wang.curious: I have a question I think we all share. Is it only a game?
+~ music dread
+pan.grave: The world of Three Body, Trisolaris, truly exists.
+journo.surprised: Where is it?
+pan.calm: That I can't say yet.
+!find seated | Listen to what Pan reveals
+* pan | Is the game accurate? | Dehydration is real. The human settings are borrowed.
+pan.calm: The game dresses Trisolaris in human history so you'll feel at home. But dehydration is real, and so are the three suns.
+* coder | The soldier computer | 
+coder.amused: I tested it with a hundred employees. It was slower than doing the sums by hand.
+pan.smug: Imagine each soldier flicking a flag a hundred thousand times a second. The beings who formed that computer had mirrored skins and spoke in focused light.
+* writer | What do they look like? | Nobody knows. They differ in every cycle.
+.
+% 18:35-48
+pan.reverent: The game gathers those who share an ideal. Tell me. How would you feel if Trisolaran civilisation came to our world?
+journo.determined: I'd welcome it. I've lost faith in people. We need something from outside.
+writer.disgusted: Humanity is hideous. Let something truly beautiful come.
+philo.grave: Consider the Aztecs and the conquistadors. Whatever the invaders are, their arrival can only help a terminally sick species.
+coder.angry: The conquistadors were murderers!
+exec.afraid: They wiped the Aztecs out. This is dangerous talk.
+% 18:49-53
+pan.cold: The others have spoken. Professor Wang? Where do you stand?
+?@10 Every eye in the café is on you.
+> [terse_cover,shi+1] "I'm with them."
+wang.calm: I stand with them.
+> [zeal_cover,doubt+1] Play the true believer.
+wang.determined: If humanity can't save itself, let a greater civilisation step in.
+.
+pan.cold: You two are no longer welcome. Your accounts will be deleted. Please go.
+~ exit coder
+~ exit exec
+pan.reverent: From now on, we are comrades.

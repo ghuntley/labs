@@ -2,6 +2,7 @@
 import * as THREE from './three.js';
 import { pack } from './assets.js';
 import { material, wantsShape, cuts, hasRelief, settings } from './materials.js';
+import { hub, reg } from './core/hub.js';
 import { analyse, solids, WEAR_ONLY, NO_EDGE } from './shape.js';
 
 export const lin = new Float32Array(256).map((_, i) => { const c = i / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
@@ -72,7 +73,17 @@ export const KITS = {
   clutter: 'toolbox medkit pcrate container jerrycan gastank cart chest boxes utility trashcan cablecoil canisters case duffel bulbs bookpile smallplant wastebin bollard pebbles chips spores scrap',
 };
 const HOME = Object.fromEntries(Object.entries(KITS).flatMap(([k, l]) => l.split(' ').map(n => [n, k])));
+const swapped = new Map();
 export async function model(name) {
+  const S = reg.models[name];
+  if (S && hub.on(S.owner || '') && hub.level >= (S.minLevel ?? 1)) {
+    const k = name + hub.level;
+    if (!swapped.has(k)) swapped.set(k, Promise.resolve().then(() => S(name, { hub })).catch(e => { console.error('[model ' + name + ']', e?.stack || e); hub.errors = (hub.errors || 0) + 1; swapped.delete(k); return legacyModel(name); }));
+    return swapped.get(k);
+  }
+  return legacyModel(name);
+}
+export async function legacyModel(name) {
   if (!models.has(name) && HOME[name]) await loadKit(HOME[name]);
   if (!models.has(name)) throw new Error('Unknown model ' + name);
   return models.get(name);
@@ -83,7 +94,7 @@ export function instance(md, { shadow = true } = {}) {
   const g = new THREE.Group();
   for (const p of md.parts) {
     const mesh = new THREE.Mesh(p.geo, p.mat);
-    mesh.castShadow = shadow && !noShadow(p.name); mesh.receiveShadow = p.name !== 'glow' && p.name !== 'leaf';
+    mesh.castShadow = shadow && !noShadow(p.name) && p.cast !== false; mesh.receiveShadow = p.name !== 'glow' && p.name !== 'leaf';
     g.add(mesh);
   }
   g.userData.model = md;
@@ -105,6 +116,13 @@ export class Batch {
       v.setFromMatrixPosition(it.matrix);
       const ck = `${Math.floor(v.x / cell)},${Math.floor(v.z / cell)}`;
       for (const p of it.md.parts) {
+        if (p.own) { // authored models keep their own attributes and are drawn instanced
+          const k2 = it.md.name + '*'; if (!this.inst.has(k2)) this.inst.set(k2, { md: { name: it.md.name, parts: it.md.parts.filter(q => q.own) }, list: [], shadow: true });
+          this.inst.get(k2).list.push({ matrix: it.matrix, tint: it.tint }); break;
+        }
+      }
+      for (const p of it.md.parts) {
+        if (p.own) continue;
         const k = p.name + (p.cut ? '!' : p.geo.attributes.aTan ? '+' : '') + ck;
         if (!buckets.has(k)) buckets.set(k, { p, list: [], nv: 0, ni: 0 });
         const b = buckets.get(k); b.list.push({ geo: p.geo, ...it }); b.nv += p.geo.attributes.position.count; b.ni += p.geo.index.count;
@@ -161,7 +179,7 @@ export class Batch {
       const im = new THREE.InstancedMesh(p.geo, p.mat, list.length);
       const tinted = list.some(l => l.tint);
       list.forEach((l, i) => { im.setMatrixAt(i, l.matrix); if (tinted) im.setColorAt(i, l.tint || white); });
-      im.castShadow = shadow && !noShadow(p.name); im.receiveShadow = p.name !== 'glow' && p.name !== 'leaf';
+      im.castShadow = shadow && !noShadow(p.name) && p.cast !== false; im.receiveShadow = p.name !== 'glow' && p.name !== 'leaf';
       im.computeBoundingSphere(); parent.add(im); out.push(im);
     }
     this.items = []; this.inst.clear();

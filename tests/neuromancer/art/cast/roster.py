@@ -1,5 +1,6 @@
 # Who wears what. Each entry builds one figure.
 from gear import *
+import wardrobe as wd
 
 R = {}
 def who(name, body, head=None, tier=1, **k):
@@ -9,8 +10,6 @@ def who(name, body, head=None, tier=1, **k):
 def sources(): return sorted({v for r in R.values() for v in (r['body'], r['head']) if v} | {'Male_Adult_12', 'Female_Adult_07'})
 
 M = lambda n: f'Male_Adult_{n:02d}'; F = lambda n: f'Female_Adult_{n:02d}'; BM = lambda n: f'Business_Male_{n:02d}'
-def sleeves_off(f, at=.12):
-    f.expose(ss(at, at + .01, f.along) * (f.r_arm + f.r_hand > .5))
 def trunks(f, col, lo=.1, shoes=None, top='#2a2a2e'):
     """Trousers or trunks and a sleeveless top over a bare body."""
     f.bare(torso=True, legs=True); body = (f.r_arm + f.r_hand < .3) * 1.
@@ -21,9 +20,6 @@ def trunks(f, col, lo=.1, shoes=None, top='#2a2a2e'):
     vest_ = ss(f.hy + .1, f.hy + .11, f.y) * (1 - ss(neck, neck + .01, f.y)) * (1 - ss(f.J[7, 0] - .06, f.J[7, 0] - .05, f.ax + np.maximum(f.y - (f.nk - .2), 0) * .3)) * body
     f.cover(vest_, top)
     f.cls_legs = 'cloth'; f.r_low = ((f.y < f.hy + .1) * body).astype(np.float32)
-def zip_(f, col='#8a8c90', y0=1.0, y1=1.5):
-    m = (1 - ss(.002, .004, f.ax)) * (f.z > 0) * ss(y0 * f.k, y0 * f.k + .01, f.y) * (1 - ss(y1 * f.k, y1 * f.k + .01, f.y)) * (1 - f.bskin)
-    f.paint(m, col, 'gloss', k=.3); f.dyeable *= 1 - m
 
 # ------------------------------------------------------------------ leads
 def _case(f):
@@ -31,13 +27,13 @@ def _case(f):
     f.tone('#d8b4a0', .3, .95); f.haircol('#241a14'); f.makeup(tired=.5, stubble=.3)
     cards(f, '#2a1e16', 120, .06, .028, .007, part=.02, messy=.5, back=.2)
 
-@who('case', M(10), M(20), 2)
+@who('case', M(6), M(20), 2)
 def case(f):
-    _case(f); f.dress('#625e46', '#1e1e22', '#2e2c2a', tk='nylon', lk='denim', k=.8, flat=.3, wear=.6)
+    _case(f); wd.windbreaker(f)
 
-@who('case2', M(7), M(20), 2)
+@who('case2', M(6), M(20), 2)
 def case2(f):
-    _case(f); f.dress('#1c1a1a', '#1c1c22', '#141414', tk='leather', lk='denim', k=1.1, flat=.3, wear=.25)
+    _case(f); wd.leather_jacket(f)
     with f.group('sling'): sling(f)
 
 def _molly(f):
@@ -49,9 +45,7 @@ def _molly(f):
 
 @who('molly', F(7), None, 2)
 def molly(f):
-    f.bare(arms=False); _molly(f)
-    f.dress('#17171a', '#141416', '#101012', tk='nylon', lk='leather', k=1.2, flat=.2)
-    f.paint(f.top, None, rough=.72); f.cls_top = 'cloth'
+    f.bare(arms=False); _molly(f); wd.molly_jacket(f)
 
 @who('molly2', F(7), None, 1)
 def molly2(f):
@@ -66,14 +60,14 @@ def molly5(f):
 
 @who('finn', M(3), None, 2)
 def finn(f):
-    f.dress('#6a5a44', '#3a3630', '#2a2018', tk='knit', k=1.1, wear=.8); f.pattern(f.top, 'tweed', 1.0)
+    wd.tweed(f)
     f.sculpt(hook=.4, nose=.4, gaunt=.5, chin=.3); f.makeup(age=.6, stubble=.5, tired=.5, grime=.3); f.haircol('#8a847a', amt=.6)
     f.build(chest=.95, waist=.95)
 
 @who('armitage', BM(3), None, 2)
 def armitage(f):
     f.build(chest=1.1, waist=.98, depth=1.06, arms=1.1, shoulders=.015)
-    f.suit('#2c2e33', '#c8ccd0', '#1a1c22'); f.tone('#c89878', .25); f.iris('#7a98b0'); f.smooth_face(.5); f.sculpt(jaw=.4, chin=.2)
+    wd.suiting(f, '#2c2e33', '#c8ccd0', '#1a1c22', pin=1.25); f.tone('#c89878', .25); f.iris('#7a98b0'); f.smooth_face(.5); f.sculpt(jaw=.4, chin=.2)
     f.haircol('#5a4632', amt=.7); earring(f)
 
 @who('corto', M(11), BM(3), 1)
@@ -83,8 +77,7 @@ def corto(f):
 @who('maelcum', M(11), M(12), 2)
 def maelcum(f):
     f.build(chest=1.1, waist=1.0, depth=1.08, arms=1.25, shoulders=.015); f.sculpt(jaw=.3)
-    f.bare(); sleeves_off(f, .1)
-    f.dress('#3a5a34', '#46505e', '#5a5448', tk='nylon', lk='denim', k=.8, flat=.6, wear=.6)
+    wd.torn_vest(f)
     dreads(f, '#1c1410', 64, .36, .0085, tip='#3a2a1c')
 
 @who('maelcum2', 'Construction_Male_02', M(12), 1)
@@ -96,53 +89,49 @@ def maelcum2(f):
 @who('ratz', BM(7), None, 2)
 def ratz(f):
     f.build(chest=1.15, waist=1.3, hips=1.15, depth=1.25, belly=.09, arms=1.2, legs=1.1); f.sculpt(full=.8, jaw=.5, width=.4)
-    f.dress('#b0aca0', '#2a2826', '#1a1a1a', k=.9, flat=.5, wear=.5); f.makeup(flush=.5, age=.4, stubble=.4, tired=.5); f.teeth()
-    prosthesis(f)
+    f.makeup(flush=.5, age=.4, stubble=.4, tired=.5); f.teeth()
+    wd.barman(f); wd.prosthesis(f)
 
 def _jane(f):
     f.sculpt(hook=.35, nose=.3, cheek=.5, chin=.3, gaunt=.3, width=-.2); f.tone('#d8b49c', .3); f.haircol('#1a1310'); f.iris('#3a2414')
     f.makeup(liner=.3, lips=('#8a3a3a', .4))
-@who('jane', F(14), F(8), 2)
+@who('jane', F(2), F(8), 2)
 def jane(f):
-    _jane(f); f.dress('#b4a890', '#a89c84', '#3a2c24', tk='knit', k=.7, flat=.7)
-    coat(f, '#b0a48c', 'knit', .3, .08, .08, .012, beltc='#7a6a50')
+    _jane(f); wd.robe(f, '#cfc6b4', 'knit', 'terry', trim='#b8ab92', sash='#a89878', under='#a89c88', bot=.25, flare=.08, loose=.016, hood=True); wd.shoes(f, '#b8ab92', 'cloth')
 
-def _linda(f, col):
+def _linda(f, col, trim):
     f.strip()
     f.tone('#e0bcaa', .25, .95); f.haircol('#2a1e18'); f.iris('#8a9098'); f.makeup(liner=.55, shadow=('#6a5070', .5), tired=.2, lips=('#9a4a50', .35), blush=.2); f.sculpt(gaunt=.15, cheek=.15)
-    f.bare(neck=False); f.neckline(col, -.15, .035); f.dress(col, col, '#e0e0dc', sk='matte', k=.8, flat=.7, wear=.4); zip_(f, '#808890', .95, 1.3)
-    headband(f)
-@who('linda', F(17), F(2), 2)
-def linda(f): _linda(f, '#56708e')
-@who('linda2', F(17), F(2), 1)
-def linda2(f): _linda(f, '#24201e')
+    wd.fatigues(f, col, trim); wd.scarf_band(f)
+@who('linda', 'Medical_Female_03', F(2), 2)
+def linda(f): _linda(f, '#5d7290', '#43546c')
+@who('linda2', 'Medical_Female_03', F(2), 1)
+def linda2(f): _linda(f, '#34302e', '#24211f')
 
 @who('deane', BM(3), BM(6), 2)
 def deane(f):
-    f.suit('#7a6c60', '#e8e0d8', '#d8c0c0', shoes='#3a2a20'); f.tone('#eab0a8', .5); f.smooth_face(.8); f.haircol('#6e665e'); f.iris('#6a90b8')
+    wd.suiting(f, '#7a6c60', '#e8e0d8', '#d8c0c0'); wd.shoes(f, '#3a2a20'); f.tone('#eab0a8', .5); f.smooth_face(.8); f.haircol('#6e665e'); f.iris('#6a90b8')
     glasses(f, '#d0a850', '#f0a0b8', 'glass', .022, .017, 4, .001, .45)
 
 def _riviera(f):
     f.build(chest=.94, waist=.9, arms=.92); f.haircol('#c8b080', amt=.6); f.iris('#8aa0b0'); f.sculpt(cheek=.4, gaunt=.3); f.smooth_face(.4)
 @who('riviera', M(11), M(16), 2)
 def riviera(f):
-    f.bare(); _riviera(f); f.dress('#d8d6d0', '#2a2a2e', '#151515', k=.6, flat=.4)
+    f.bare(); _riviera(f); wd.seersucker(f, '#d8d6d0', '#b8b4ac', '#2a2a2e', .3); wd.shoes(f)
 @who('riviera2', M(8), M(16), 1)
 def riviera2(f):
-    _riviera(f); f.dress('#a8b4c4', '#8a8e94', '#5a5048', k=.6, flat=.4); f.pattern(f.top, 'stripe')
+    _riviera(f); wd.seersucker(f, '#c4ccd6', '#6a80a0', '#8a8e94', .6); wd.shoes(f, '#5a5048')
 
-@who('cath', F(15), None, 2)
+@who('cath', F(8), F(15), 2)
 def cath(f):
     f.strip(); f.bare(); f.tone('#b07a50', .5); f.haircol('#5a3c26'); f.makeup(freckles=.7)
-    f.dress('#2a2426', '#2a2426', '#2a201a', k=.8, flat=.7, sk='cloth')
+    wd.shift(f); f.nails('#e070a0')
 
-@who('ashpool', BM(4), None, 2)
+@who('ashpool', M(6), BM(4), 2)
 def ashpool(f):
     f.build(chest=1.05, waist=1.0); f.tone('#d8c4c0', .4, .7); f.makeup(age=.8, tired=.5); f.sculpt(gaunt=.7, cheek=.4, hook=.3); f.haircol('#c8c8c8', crown=False)
-    # a heavy velvet robe; he is only ever seen seated, so it keeps to the body
-    f.dress('#4e1420', '#44121c', '#2a1014', tk='knit', lk='knit', sk='knit', k=1.0, flat=.8)
-    f.pattern(f.top, 'knit', .5)
-    collar(f, f.swatch('#3a0e18', 'knit'), .07, .03, .35, .015); belt(f, f.swatch('#6a5028', 'cloth'), 1.0, .04)
+    wd.robe(f, '#5a1624', 'velvet', 'silk', trim='#3e0e18', sash='#7a5a2a', under='#3a3034', bot=.2, flare=.1, loose=.02, quilt=True, follow=.95, pipe='#8a6a34')
+    wd.shoes(f, '#141214', 'velvet')
 
 @who('terzi', BM(5), None, 2)
 def terzi(f):
@@ -152,6 +141,7 @@ def terzi(f):
 @who('boy', 'Male_Child_02', None, 2)
 def boy(f):
     f.bare(legs=True); f.dress('#8c8474', '#7a7468', '#6a5a4a', k=.3, flat=.9, sk='cloth', wear=.5); f.iris('#8aa0b0', .8)
+
 
 # ------------------------------------------------------------------ supporting
 @who('wage', BM(1), M(14), 1)
@@ -234,6 +224,7 @@ def keeper(f): f.dress('#5a4a50', '#34303a', '#201a18', k=.9); f.haircol('#77736
 @who('matron', 'Business_Female_02', None, 1)
 def matron(f): f.dress('#e4e2dc', '#2a2a2e', '#1a1a1a', tk='leather', k=.6, flat=.4); f.haircol('#85827e', amt=.7); glasses(f, '#c0a060', '#181410', 'gloss', .028, .022, 2.3, .0015)
 
+
 # ------------------------------------------------------------------ heavies and uniforms
 @who('graftee', M(16), 'Sports_Male_02', 1)
 def graftee(f):
@@ -265,6 +256,7 @@ def officer(f): f.dress('#e4e4e0', '#e0e0dc', '#e0e0e0', k=.5, flat=.7)
 def tech(f): pass
 @who('aussie', M(14), 'Medical_Male_03', 0)
 def aussie(f): f.build(belly=.06, waist=1.15); f.dress('#6a4a2a', '#3a4a5a', None, lk='denim', flat=.6); f.makeup(flush=.8)
+
 
 # ------------------------------------------------------------------ crowds
 def civ(i, body, head=None, top=None, legs=None, shoes=None, bare=False, **k):

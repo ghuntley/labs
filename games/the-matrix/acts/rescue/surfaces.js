@@ -31,6 +31,7 @@ export const SURFACES = {
   livery: { m: 'c', rough: 0.4, decal: true },
   signs: { m: '', rough: 0.5, cut: 0.4, emit: 0.6 },
   screens: { m: '', unlit: true },
+  racks: { m: 'c', rough: 0.5, clamp: true },   // pictures of whole armoury bays
 };
 
 // Flat palette colours: [roughness, metalness, shared breakup maps, normal strength, kind].

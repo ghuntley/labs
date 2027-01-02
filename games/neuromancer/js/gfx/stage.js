@@ -115,7 +115,7 @@ export class Stage {
   ahead(d, y, w, h) { const p = this.v.g.p; return [p.x + Math.sin(p.yaw) * d, y, p.z + Math.cos(p.yaw) * d, p.yaw + Math.PI, w, h]; }
 
   run(name, val) {
-    const v = this.v, K = this.K, fx = v.fx, g = v.g, p = g?.p, s = this.s, on = val !== 0 && val !== 'off';
+    const v = this.v, K = this.K, fx = v.fx, C = v.cues, g = v.g, p = g?.p, s = this.s, on = val !== 0 && val !== 'off';
     if (!K && !['emp', 'figures', 'flash'].includes(name)) return;
     const at = (id) => { const a = g.actor(id); return a ? [a.x, 1.4, a.z] : [p.x, 1.4, p.z]; };
     switch (name) {
@@ -139,14 +139,14 @@ export class Stage {
       case 'fold': v.kick('warp', 3); v.kick('glitch', 0.8); s.fold = 1; break;
       case 'screen': this.showScreen(val); break;
       case 'duel': s.duel = true; break;
-      case 'duelend': s.duel = false; s.duelEnd = v.t; fx.burst(0, 6, 0, '#ff2020', { n: 80, sp: 12, s: 0.5, life: 1.2, g: -4 }); v.flash([1, 0.1, 0.1], 0.4); break;
-      case 'laser': { const a = g.actor('riviera') || { x: p.x + 8, z: p.z - 6 }; for (let i = 0; i < 3; i++) fx.tracer(a.x, 1.5, a.z, p.x + (i - 1) * 0.6, 1.3 + i * 0.2, p.z, '#ff1010', 0.02, 0.8 + i * 0.3, 8); v.kick('hurt', 0.4); break; }
-      case 'vanish': { const [x, y, z] = at('yonderboy'); fx.burst(x, y - 0.4, z, '#c080ff', { n: 60, sp: 2, s: 0.08, life: 1, g: 1 }); v.kick('glitch', 0.4); break; }
-      case 'burst': { const [x, , z] = K.spots.spot || at('riviera'); fx.burst(x, 1.2, z, '#ff5080', { n: 80, sp: 6, s: 0.15, life: 1, g: 0 }); fx.wave(x, 0.05, z, '#ff5080', 6, 0.8); v.trauma(0.5); v.kick('warp', 1.5); break; }
-      case 'shatter': { const sc = K.spots.screen && K.id === 'suite' ? K.spots.screen : [p.x, 1.5, p.z]; fx.burst(sc[0], sc[1], sc[2], '#c0e0ff', { n: 50, sp: 4, s: 0.05, life: 0.9, g: -9 }); v.flash([1, 1, 1], 0.3); v.trauma(0.4); if (K.id !== 'suite') v.kick('hurt', 0.8); else { const st = this.prop('shuriken'); st.scale.setScalar(2); st.rotation.y = sc[3]; this.add(st, sc[0] + 0.02, sc[1], sc[2]); } break; }
+      case 'duelend': s.duel = false; s.duelEnd = v.t; C.bits(0, 5, 0, '#ff4060', { n: 120, sp: 10, life: 1.4, s: 0.4, box: [3, 3, 3] }); C.sparks(0, 5, 0, '#ff2020', { n: 50, sp: 14, life: 1.2, s: 0.06, floor: 0 }); C.ripple(0, 0.9, 0, '#ff4060', 9, 0.9); C.lamp(0, 5, 0, '#ff2020', 80, 0.8, 20); v.flash([1, 0.1, 0.1], 0.4); break;
+      case 'laser': { const a = g.actor('riviera') || { x: p.x + 8, z: p.z - 6 }; for (let i = 0; i < 3; i++) { C.beam(a.x, 1.5, a.z, p.x + (i - 1) * 0.6, 1.3 + i * 0.2, p.z, '#ff1010', 0.015, 0.8 + i * 0.3, 8); C.sparks(p.x + (i - 1) * 0.6, 1.3 + i * 0.2, p.z, '#ff6030', { n: 8, sp: 3, floor: 0 }); } C.lamp(a.x, 1.5, a.z, '#ff1010', 15, 0.8); v.kick('hurt', 0.4); break; }
+      case 'vanish': { const [x, y, z] = at('yonderboy'); C.bits(x, y - 0.5, z, '#c080ff', { n: 90, sp: 1.5, d: [0, 1, 0], life: 1.2, s: 0.07 }); C.glow(x, y - 0.4, z, '#c080ff', 1.2, 0.3, 2); C.ripple(x, 0, z, '#c080ff', 2, 0.6); C.lamp(x, y, z, '#c080ff', 12, 0.5); v.kick('glitch', 0.4); break; }
+      case 'burst': { const [x, , z] = K.spots.spot || at('riviera'); C.bits(x, 1.2, z, '#ff5080', { n: 140, sp: 6, life: 1.2, s: 0.12, box: [0.4, 0.8, 0.4] }); C.sparks(x, 1.2, z, '#ff80a0', { n: 40, sp: 9, life: 0.8, s: 0.02, g: -3 }); C.glow(x, 1.2, z, '#ff5080', 3, 0.4, 3); C.ripple(x, 0, z, '#ff5080', 6, 0.8); C.lamp(x, 1.5, z, '#ff5080', 50, 0.8, 12); v.trauma(0.5); v.kick('warp', 1.5); break; }
+      case 'shatter': { const sc = K.spots.screen && K.id === 'suite' ? K.spots.screen : [p.x, 1.5, p.z]; if (K.id === 'suite' && sc.length > 3) { const d = [Math.sin(sc[3]), 0.3, Math.cos(sc[3])], w = (sc[4] || 1.5) / 2, h = (sc[5] || 1) / 2; C.shards(sc[0] + d[0] * 0.05, sc[1], sc[2] + d[2] * 0.05, '#c0e0ff', { n: 70, sp: 3, d, box: [Math.abs(d[2]) * w, h, Math.abs(d[0]) * w], s: 0.05 }); C.sparks(sc[0], sc[1], sc[2], '#a0d0ff', { n: 25, sp: 5, d, floor: 0, life: 0.6 }); C.glow(sc[0] + d[0] * 0.2, sc[1], sc[2] + d[2] * 0.2, '#c0e0ff', 1.2, 0.2, 3); C.lamp(sc[0] + d[0], sc[1], sc[2] + d[2], '#a0c0ff', 20, 0.4); } else { C.shards(sc[0], sc[1], sc[2], '#c0e0ff', { n: 40, sp: 3, box: [0.2, 0.2, 0.2], s: 0.03 }); C.flare(sc[0], sc[1], sc[2], '#e0f0ff', 0.5, 0.12); } v.flash([1, 1, 1], 0.3); v.trauma(0.4); if (K.id !== 'suite') v.kick('hurt', 0.8); else { const st = this.prop('shuriken'); st.scale.setScalar(2); st.rotation.y = sc[3]; this.add(st, sc[0] + 0.02, sc[1], sc[2]); } break; }
       case 'spot': s.dark = 0; this.setSpot(true); break;
       case 'kickcrab': { const c = K.spots.crab; if (c) this.during(1.6, (k) => { c.rotation.z = Math.sin(Math.min(1, k * 1.2) * Math.PI) * 3; c.position.y = Math.sin(Math.min(1, k * 2) * Math.PI) * 0.5; }, () => { c.rotation.z = 0; c.position.y = 0; }); break; }
-      case 'headshow': { const [x, y, z] = K.spots.head || [0, 0.8, -6]; const h = this.add(this.prop('head', 'head', { wear: 0.2 }), x, y, z); h.scale.setScalar(1.3); h.userData.mat.userData.u.uLoc.value.set(1, 1, 1); this.ticks.push(dt => { h.rotation.y += dt * 0.5; }); fx.burst(x, y + 0.3, z, '#ffe0a0', { n: 30, sp: 1.5, s: 0.04, g: 0, life: 1 }); break; }
+      case 'headshow': { const [x, y, z] = K.spots.head || [0, 0.8, -6]; const h = this.add(this.prop('head', 'head', { wear: 0.2 }), x, y, z); h.scale.setScalar(1.3); h.userData.mat.userData.u.uLoc.value.set(1, 1, 1); this.ticks.push(dt => { h.rotation.y += dt * 0.5; }); C.sparks(x, y + 0.3, z, '#ffe0a0', { n: 30, sp: 1.5, g: 0.3, life: 1.2, s: 0.01, e: 3 }); C.glow(x, y + 0.3, z, '#ffe0a0', 0.8, 0.6, 1.5); break; }
       case 'phones': { const L = K.spots.phones || []; this.during(6, (k, t) => { const i = Math.floor(t / 0.6); if (L[i]) { fx.glow(L[i][0], L[i][1], L[i][2], 0.5 + Math.sin(t * 40) * 0.1, '#ffe0a0', 1, 3); if (i !== this.ph) { this.ph = i; v.onCue?.('ring1'); } } }); break; }
       case 'trout': {
         const [x, y, z] = at('riviera'), f = this.add(new THREE.Mesh(new THREE.SphereGeometry(0.1, 12, 8), holoMat('#80e0ff', 2)), x, y + 0.2, z); f.scale.set(0.5, 0.7, 2);
@@ -185,11 +185,11 @@ export class Stage {
       case 'strike': case 'crash': {
         const gl = this.add(this.prop('glider'), 0, 30, -24); gl.scale.setScalar(1.3); const tx = p.x + (name === 'crash' ? 2 : -1), tz = p.z - 2;
         this.during(name === 'crash' ? 0.9 : 0.6, k => { gl.position.set(tx + (1 - k) * 20, (1 - k) * 25 + 1, tz - (1 - k) * 15); gl.rotation.set(0.8, 2.2, 0.3); }, () => {
-          v.trauma(0.8); fx.burst(tx, 1, tz, '#ffb040', { n: 50, sp: 8, s: 0.12, life: 0.8 }); fx.smoke(tx, 1, tz, '#606060', { n: 10 });
+          v.trauma(0.8); C.sparks(tx, 1, tz, '#ffb040', { n: 50, sp: 9, life: 0.9, s: 0.025, floor: 0 }); C.shards(tx, 1, tz, '#a0a0a0', { n: 20, sp: 6, d: [0, 1, 0], s: 0.08, e: 0.6 }); C.glow(tx, 1, tz, '#ffb040', 2.5, 0.3, 3); C.lamp(tx, 1.5, tz, '#ffb040', 40, 0.5, 12); C.dust(tx, 1, tz, { n: 12, s: 0.5, s1: 2.2, sp: 3, life: 2.5, a: 0.35, tint: [0.6, 0.6, 0.6], g: 0.5 }); v.thud(tx, tz, 2);
           this.during(2, k => { gl.position.y = 1 - k * k * 60; gl.position.x = tx + k * 8; gl.rotation.z += 0.1; }, () => gl.removeFromParent());
         }); break;
       }
-      case 'crabdrop': { const [x, , z] = at('roland'); const c = this.add(this.prop('crab', 'crab2'), x, 15, z); c.scale.setScalar(1.6); this.during(0.5, k => { c.position.y = 15 * (1 - k * k); }, () => { v.trauma(0.6); fx.smoke(x, 0.5, z, '#a09080', { n: 12, sp: 3 }); this.during(3, (k, t) => { c.rotation.y = t * 2; }); }); break; }
+      case 'crabdrop': { const [x, , z] = at('roland'); const c = this.add(this.prop('crab', 'crab2'), x, 15, z); c.scale.setScalar(1.6); this.during(0.5, k => { c.position.y = 15 * (1 - k * k); }, () => { v.trauma(0.6); v.thud(x, z, 1.8); this.during(3, (k, t) => { c.rotation.y = t * 2; }); }); break; }
       case 'drone': {
         if (this.drone) break; const d = this.drone = this.add(this.prop('drone'), p.x, 0, p.z - 2); d.scale.setScalar(2.2); d.userData.mat.userData.u.uLoc.value.set(0.8, 0.8, 0.8);
         const led = sprite('#ff2020', 0.25, 2); led.position.y = 0.2; d.add(led);
@@ -233,6 +233,6 @@ export class Stage {
     starsU.value = c.stars;
   }
   // Jump straight to the settled state after replaying earlier effects.
-  settle() { for (const k in this.cur) this.cur[k] = this.s[k]; this.s.look = null; if (this.s.duelEnd) this.s.duelEnd = this.v.t - 10; this.v.k = {}; this.v.fl = 0; this.v.fx.clear(); }
+  settle() { for (const k in this.cur) this.cur[k] = this.s[k]; this.s.look = null; if (this.s.duelEnd) this.s.duelEnd = this.v.t - 10; this.v.k = {}; this.v.fl = 0; this.v.fx.clear(); this.v.cues.clear(); }
   get exposure() { const c = this.cur; return (1 - c.dark * 0.8) * (1 - c.dim * 0.55) * (this.s.day ? 1.6 : 1); }
 }

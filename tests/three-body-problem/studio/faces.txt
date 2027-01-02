@@ -1,0 +1,6 @@
+g1 @faces wang,shi,ding,chang,yang,bai,wei,pan,lei,sha,interrogator,zhetai
+g2 @faces ye,yemid,yeold,shen,shao,lihua,feng,wife,guard,rg1,rg2,maiden
+g3 @faces wen,mozi,qin,zhou,follower,abbot,evans,stanton,neumann,newton,einstein,galileo
+g4 @faces major,cop,magang,cadre,cmdr,guardm,hunter,coder,journo,xu,writer,pope
+g5 @faces wang,shi,ding,chang,yebase,yeold,shen,lei,evans,neumann,newton,zhetai ry=1.0
+g6 @faces wang,shi,ding,chang,yebase,yeold,shen,lei,evans,neumann,newton,zhetai face=smile:0.7,aa:0.5

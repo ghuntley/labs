@@ -5,16 +5,16 @@ import { T } from '../../../core/tuning.js';
 import { clamp, damp } from '../../../core/util.js';
 
 // Filled in by the renderer: sun direction and colour, ambient level, lamps, exposure, camera.
-export const STAGE = { sun: new THREE.Vector3(0, 1, 0), sunC: new THREE.Color(0, 0, 0), amb: new THREE.Color(0.3, 0.3, 0.3), exposure: 1, indoor: false, lamps: [], cam: new THREE.Vector3(), on: false };
+export const STAGE = { sun: new THREE.Vector3(0, 1, 0), sunC: new THREE.Color(0, 0, 0), amb: new THREE.Color(0.3, 0.3, 0.3), exposure: 1, indoor: false, lamps: [], cam: new THREE.Vector3(), on: false, field: null };
 const lum = c => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
-const _c = new THREE.Color(), _d = new THREE.Vector3();
+const _c = new THREE.Color(), _d = new THREE.Vector3(), _f = new THREE.Color();
 
 export function keyLight(a, u, dt) {
   const S = STAGE; if (!S.on) return;
   const fx = Math.sin(a.yaw + a.lookA), fz = Math.cos(a.yaw + a.lookA), y = a.y + 1.6;
   // what already reaches the face
   const facing = Math.max(0, (S.sun.x * fx + S.sun.z * fz) * 0.8 + S.sun.y * 0.2);
-  let have = lum(S.amb) + lum(S.sunC) * (0.25 + 0.75 * facing) / Math.PI * (S.indoor ? 0.8 : 1);
+  let have = lum(S.field ? S.field(a.x, y, a.z, _f) : S.amb) + lum(S.sunC) * (0.25 + 0.75 * facing) / Math.PI * (S.indoor ? 0.8 : 1);
   let best = lum(S.sunC) / Math.PI * (S.indoor ? 0.3 : 1), bx = S.sun.x, bz = S.sun.z; _c.copy(S.sunC);
   for (const L of S.lamps) {
     if (L.intensity <= 0) continue;
@@ -31,7 +31,7 @@ export function keyLight(a, u, dt) {
   const ang = a.yaw + a.lookA + a.keyA; u.uKeyD.value.set(Math.sin(ang), 0.45, Math.cos(ang)).normalize();
   // lift faces toward a readable level without flattening well-lit ones
   const goal = 0.3 / Math.max(S.exposure, 0.5), need = clamp(goal - have, 0, goal * 0.8) + goal * 0.08;
-  u.uCap.value = Math.max(1.1 / Math.max(S.exposure, 0.5), S.indoor ? 0 : lum(S.sunC) * 1.3);
+  u.uCap.value = Math.max((S.field && S.indoor ? 0.75 : 1.1) / Math.max(S.exposure, 0.5), S.indoor ? 0 : lum(S.sunC) * 1.3);
   const k = need * Math.PI * T.faceKeyK * (a.keyK ?? 1);
   a.keyL = a.keyL === undefined || !dt ? k : damp(a.keyL, k, 3, dt);
   const l = lum(_c); if (l < 1e-4) _c.copy(S.amb); _c.multiplyScalar(1 / Math.max(lum(_c), 1e-4)).lerp(WHITE, 0.35);

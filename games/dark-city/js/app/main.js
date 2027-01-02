@@ -70,7 +70,7 @@ const quality = () => (LEVELS.includes(Q.get('q')) && Q.get('q') !== 'auto' ? Q.
 function resize() { const d = Math.min(devicePixelRatio || 1, 2) * scale; R.resize(Math.round(innerWidth * d), Math.round(innerHeight * d)); hud.resize(); }
 
 async function makeStage() {
-  const [{ createRenderer }, { createCast }, { createFx }, { createProps }, { Stage }, { createPerform }, { createBaker }] = await Promise.all(['../gfx/index.js', '../cast/index.js', '../fx/index.js', '../props/index.js', '../view/stage.js', '../perform/index.js', '../bake/index.js'].map(m => import(m)));
+  const [{ createRenderer }, { createCast }, { createFx }, { createProps }, { Stage }, { createPerform }, { createBaker }, { createCrowds }] = await Promise.all(['../gfx/index.js', '../cast/index.js', '../fx/index.js', '../props/index.js', '../view/stage.js', '../perform/index.js', '../bake/index.js', '../crowd/index.js'].map(m => import(m)));
   const cv = $('scene');
   R = await createRenderer(cv, { quality: quality(), capture: TRAILER, settings: { shake: prefs.shake, flash: prefs.flash, motion: prefs.motion } });
   cv.dataset.quality = quality();
@@ -80,6 +80,14 @@ async function makeStage() {
   const soft = (p, what) => Promise.resolve(p).catch(e => { console.warn(what, e?.message || e); return null; });
   const [perform, baker] = await Promise.all([soft(createPerform(R, { cast, props }), 'perform'), soft(createBaker(R), 'bake')]);
   if (baker) R.baker = baker;
+  const crowds = await soft(Promise.resolve().then(() => createCrowds(R, { cast, props, perform })), 'crowd');
+  if (crowds) {
+    const plain = cast.crowd; cast.crowds = crowds;
+    if (crowds.cap) cast.crowdCap = crowds.cap;
+    if (crowds.ranks) cast.ranks = (list, o) => crowds.ranks(list, o);
+    // only crowds the stage places; sets that steer figures one by one keep cast's own
+    if (crowds.crowd) cast.crowd = async (n, o = {}) => (o.staged && !o.exact && await crowds.crowd(n, o, plain)) || plain(Math.min(n, R.q.crowd), o);
+  }
   stage = new Stage(R, { cast, fx, props, audio, perform, baker });
 }
 

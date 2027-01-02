@@ -1,0 +1,57 @@
+= dashi | Da Shi | 1 | 10 | Over tripe and strong liquor, the detective lays out his one law of the universe.
+
+@ diner | Breakfast with Da Shi | diner | wang | music=whimsy cast=shi@a seated=1
+% 10:1-16
+shi.amused: Your keys. You left the car in the middle of a junction. So, professor. Bit much for you?
+wang.weary: You wouldn't understand.
+shi.wry: Your trouble is you understand too much. Come on. Drinks are on me.
+shi.shouting: Two plates of fried tripe and a bottle of erguotou!
+narr.wry: By the third glass, Wang has told him everything.
+shi.curious: So the universe... winked at you?
+wang.weary: That's a fair way to put it.
+shi.disgusted: Rubbish.
+wang.impatient: You're fearless because you're ignorant.
+shi.joking: More rubbish. Drink up!
+% 10:17-37
+wang.curious[tipsy]: Da Shi, have you ever wondered where mankind comes from, or where the stars are going?
+shi.neutral: Nope. I never look up at night. Look at the sky on a stakeout and your suspect walks.
+shi.smug: But I do have one ultimate rule. If something's weird enough, there's somebody behind it.
+?@12 He raises his glass.
+> [toasted_shi,shi+1] Drink to the rule.
+wang.amused: That's a terrible rule. Cheers.
+> [argued_shi,reason+1] "Nothing could do this to the whole universe."
+wang.desperate: Nothing can tamper with the entire universe! It's beyond supernatural.
+shi.sarcastic: I've seen plenty of beyond. Drink. Then sleep.
+.
+
+@ moat | The Forbidden City moat | moat | wang | music=calm
+% 10:38-52
+narr.relieved: He wakes in the back of his car at sunset, beside the moat of the Forbidden City. The world looks solid again.
+~ enter shi car
+shi.neutral: Sleep well? Next you eat, drink a bit more, and sleep again.
+wang.pleading: Da Shi. Please. Tell me what you know.
+shi.wry: Honestly? Next to nothing. They keep me in the dark too. But I'll tell you how it looks from the street.
+% 10:53-71
+!link kind=dashi n=5 | Connect the incidents the way Da Shi does
++ A wave of destruction | A bombing at the Liangxiang accelerator site, the murder of a Nobel laureate, and other attacks on research with no motive of money, revenge or politics.
+shi.grave: Attacks on labs. Scholars going mad. Protests, pastoral films, cults with deep pockets. Somebody's running a campaign to wreck science.
+wang.surprised: I believe you. Who exposes fake psychics best? Not scientists. Stage magicians.
+shi.amused: Ha! Now you get it. They laughed at me at first. Then my old commander pulled me in.
+% 10:72-87
+shi.grave: There are twenty-odd command centres like ours worldwide. The brass are scared stiff.
+wang.anxious: Of whom?
+shi.neutral: No clue. But everybody's scared of something. And this enemy is scared of you lot. Of basic science.
+!deduce | According to Da Shi, what is the enemy's real aim?
+> To confuse scientists' thinking.
+shi.determined: Kill one scientist and another steps up. Muddle their heads, and science is finished.
+>! To steal military secrets.
+shi.sarcastic: Then why go after theorists who've never built a thing?
+>! To make money.
+shi.impatient: Nobody's made a cent off any of this.
+.
+% 10:88-94
+wang.confused: But my work is applied. Why me?
+shi.curious: You're the odd one out. Maybe that stuff of yours frightens them. So keep making it. That's how you hit back.
+shi.determined: And play that game. Three Body. It's tied in. Try to beat it.
+~ exit shi
+narr.warm: He drives off before Wang can thank him.

@@ -1,5 +1,5 @@
 """Builds the cast into games/dark-city/assets/cast.
-python build.py [heads] [faces] [wear] [hair] [tex] [kit] [only=name,name] [force]"""
+python build.py [heads] [ghead] [faces] [wear] [hair] [tex] [kit] [only=name,name] [force]"""
 import sys, os, json, zlib, glob, time, traceback
 import numpy as np
 from multiprocessing import get_context
@@ -21,6 +21,13 @@ def do_head(fr):
 def do_face(n):
     import roster, face
     try:
+        import people
+        src = people.ALT if os.environ.get('ALT') else people.G
+        if n in src:
+            import gface
+            spec = dict(src[n], id=n); t = time.time()
+            if 'style' in roster.FACES[n]: spec.setdefault('style', roster.FACES[n]['style'])
+            put('f', n, gface.build(spec, f'{WORK}/prev_{n}.png' if os.environ.get('PREV') else None)); return f'face {n} {time.time() - t:.0f}s'
         spec = dict(roster.FACES[n], id=n); t = time.time(); m = face.build_face(spec, f'{WORK}/prev_{n}.png' if os.environ.get('PREV') else None)
         A = face.atlas(m['fr']); z = np.load(f'{WORK}/face_{n}.npz')
         pk = Pack(); pk.add('d', delta(np.round((z['P'] - A.P) * 20000))); pk.add('n', np.round(z['N'] * 127).T, 'i1'); pk.save(f'{OUT}/f/{n}.bin')
@@ -61,9 +68,11 @@ def do_hair(n):
     from bake import write_part
     try:
         fr, style = n.split('_', 1); d, src, tex = hair.build(fr, style)
-        pk = Pack(); m = write_part(pk, 'h', d, d.get('lo')); pk.meta.update(m); pk.save(f'{OUT}/h/{n}.bin'); put('h', n, dict(fr=fr, tex=src))
+        pk = Pack(); m = write_part(pk, 'h', d, d.get('lo')); pk.meta.update(m)
+        if d.get('groom'): import groom; groom.write(pk, d['groom'])
+        pk.save(f'{OUT}/h/{n}.bin'); put('h', n, dict(fr=fr, tex=src))
         path = f'{OUT}/h/{src}.webp'
-        if not os.path.exists(path):
+        if not os.path.exists(path) or src == n:
             tmp = f'{OUT}/h/{src}.{os.getpid()}.webp'; save(tex, tmp, 80); os.replace(tmp, path)
         return f'hair {n} {m["nt"]} tris'
     except Exception: return f'FAIL hair {n}\n{traceback.format_exc()}'
@@ -124,8 +133,8 @@ def do_kit():
     for d, names in live.items():
         for p in glob.glob(f'{OUT}/{d}/*'):
             n = os.path.basename(p).split('.')[0]
-            if n not in names and not (n.endswith('_n') and n[:-2] in names): os.remove(p)
-    import credits; credits.write(set(kit['hair'].values()))
+            if n not in names and not (n.endswith(('_n', '_m')) and n[:-2] in names): os.remove(p)
+    import credits, people; credits.write(set(kit['hair'].values()), {people.G[n]['photo'] for n in kit['faces'] if kit['faces'][n].get('g') and people.G.get(n, {}).get('photo')})
     tot = sum(os.path.getsize(p) for p in glob.glob(f'{OUT}/**/*', recursive=True) if os.path.isfile(p))
     print(f'kit: {len(kit["cast"])} cast, {len(kit["faces"])} faces, {len(kit["wear"])} garments, {len(kit["hair"])} hair; {tot / 1e6:.2f} MB')
 
@@ -135,8 +144,16 @@ if __name__ == '__main__':
     what = [a for a in args if '=' not in a and a != 'force'] or ['heads', 'tex', 'faces', 'wear', 'hair', 'kit']
     import roster, wardrobe
     pick = lambda kind, names: [n for n in names if (n in only if only else (force or not get(kind, n)))]
+    if 'faces' in what and not os.environ.get('ALT'):
+        import people, gnmfit
+        todo = [people.G[n]['photo'] for n in pick('f', list(roster.FACES)) if people.G.get(n, {}).get('photo') and not os.path.exists(gnmfit.path(people.G[n]['photo']))]
+        if todo:
+            gnmfit.see(todo)
+            for i in todo: gnmfit.run(i)
     with get_context('spawn').Pool(int(os.environ.get('JOBS', 4))) as pool:
         if 'heads' in what: pool.map(do_head, 'mfk')
+        if 'ghead' in what:
+            import gkit, gparts; gkit.write(); gparts.write()
         if 'tex' in what: do_tex()
         for w, kind, fn, names in (('faces', 'f', do_face, list(roster.FACES)), ('wear', 'g', do_wear, wardrobe.used()), ('hair', 'h', do_hair, wardrobe.hair_list())):
             if w in what:

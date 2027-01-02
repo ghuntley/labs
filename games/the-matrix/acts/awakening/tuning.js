@@ -44,5 +44,6 @@ export const A = {
   // Touch
   touchLookGain: 1.6, touchSwipe: 0.3, touchTargetPx: 36,
   // Camera
+  keyAngleDeg: 68, keyElevDeg: 26,
   shotPush: 0.06, dofScale: 14, dofWide: 0.08, rigSettleSec: 0.25, rigFollowK: 6, rigMaxFixM: 1.2, tallMaxFov: 95, secretScore: 100,
 };

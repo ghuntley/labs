@@ -1,0 +1,39 @@
+# Fixed comparison shots: name scene mode [options]. See shoot.mjs.
+# Places
+command      frontiers/command     open
+stage        madness/stage         open
+qin          newton/qin1           open
+dingflat     pool/flat             open
+yeflat       yewenjie/yeflat       open
+waste        kingwen/waste         open
+summit       mozi/summit           open
+peak         redcoast1/peak        open
+forest       spring/forest         open
+canteen      rebels/canteen        open
+cafe         meetup/cafe           open
+gothic       copernicus/gothic     open
+monument     pendulum/monument     open
+interrog     deaths/interrog       open
+yeeve        mozi/yeeve            open
+cell         spring/cell           open
+moat         dashi/moat            open
+nanolab      shooter/lab           open
+loess        evans/loess           go:0:1.5
+transmit     redcoast5/transmit    open
+office       redcoast2/office      open
+home         shooter/home          open
+post         listener/post         open
+city         shooter/city          open
+wheat        bugs/field            go:0:1.5
+space        redcoast5/signal      fly:0:1.5
+canal        guzheng/canal         zither:0:1.5
+# Faces and conversations
+f-wang       dashi/diner           line:1:1.3   cover=3
+f-shi        dashi/diner           line:2:1.3   cover=3
+f-yeold      yewenjie/yeflat       line:10:1.3  cover=3
+f-ye         redcoast5/transmit    line:13:1.3  cover=3
+f-ding       pool/flat             line:2:1.3   cover=3
+f-newton     newton/qinhall        line:1:1.3   cover=3
+two-shot     frontiers/command     line:5:1.3   cover=2
+# Phone
+phone        redcoast2/office      choice:0:1.5 size=390x844

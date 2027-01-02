@@ -45,7 +45,7 @@ function stray(cv) {
   return { needs: [], build: async () => { await buildTrack(cv, 't_stray', { near: 50 }); headlamps(cv, '#ffe0b0', 30); }, after: async () => {
     await riders(cv, ['case3', 'maelcum3']);
     const sp = cv.kit.mark('c_cart', 'spark'); let acc = 0;
-    cv.late.push((t, dt) => { acc += dt; if (acc > (cv.c.id === 'cart2' || cv.c.boosting ? 0.12 : 0.5)) { acc = 0; _v.set(sp[0] + (cv.er() - 0.5), sp[1] - 0.5, sp[2]).applyMatrix4(cv.model.matrixWorld); cv.fx.burst(_v.x, _v.y, _v.z, '#ffa040', { n: 4, sp: 3, s: 0.03, g: -9, life: 0.4, dir: [0, 0.5, 1], spread: 0.6 }); } });
+    cv.late.push((t, dt) => { acc += dt; if (acc > (cv.c.id === 'cart2' || cv.c.boosting ? 0.12 : 0.5)) { acc = 0; _v.set(sp[0] + (cv.er() - 0.5), sp[1] - 0.5, sp[2]).applyMatrix4(cv.model.matrixWorld); cv.fx.burst(_v.x, _v.y, _v.z, '#70a0ff', { n: 4, sp: 3, s: 0.03, g: -9, life: 0.4, dir: [0, 0.5, 1], spread: 0.6 }); } });
   } };
 }
 

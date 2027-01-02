@@ -1,0 +1,18 @@
+[
+ {"id": "10-hand", "act": "act2", "ch": "bathhouse", "scene": "baths", "set": "baths", "ref": 1891, "tags": ["face", "hero"], "beat": 7, "line": "stray.4", "at": 1.2},
+ {"id": "15-hand2", "act": "act3", "ch": "imprint", "scene": "plan", "set": "chamber", "ref": 2945, "tags": ["face"], "beat": 1, "line": "plan.6", "at": 1.2},
+ {"id": "15-beach", "act": "act3", "ch": "imprint", "scene": "rush", "set": "shore", "ref": 3018, "tags": ["play", "set"], "beat": 1, "at": 2, "kind": "go", "goal": "Run along the surf"},
+ {"id": "17-hand3", "act": "act3", "ch": "riverside", "scene": "river", "set": "river", "ref": 3419, "tags": ["face"], "beat": 8, "line": "ferry.5", "at": 1.2},
+ {"id": "26-hand5", "act": "act4", "ch": "edge", "scene": "surrender", "set": "edge", "ref": 5334, "tags": ["face", "pose"], "beat": 0, "line": "hostage.3", "at": 1.2},
+ {"id": "27-lesson", "act": "act4", "ch": "remember", "scene": "vendor", "set": "shore", "ref": 5490, "tags": ["play", "fx"], "beat": 2, "at": 2, "kind": "shape", "goal": "Raise a tower out of the sand"},
+ {"id": "27-school", "act": "act4", "ch": "remember", "scene": "school", "set": "school", "ref": 5532, "tags": ["fx"], "beat": 3, "at": 2, "kind": "tune", "goal": "Take hold of the machine"},
+ {"id": "29-hand6", "act": "act4", "ch": "dawn", "scene": "hand", "set": "edge", "ref": 6137, "tags": ["face"], "beat": 2, "line": "hand.6", "at": 1.2},
+ {"id": "x-vendor", "ch": "remember", "scene": "vendor", "set": "shore", "ref": 5490, "at": 1.2, "beat": 4, "line": "vendor.1"},
+ {"id": "x-post", "ch": "remember", "scene": "post", "set": "shore", "ref": 5500, "at": 1.2, "beat": 3, "line": "post.1"},
+ {"id": "x-post2", "ch": "remember", "scene": "post", "set": "shore", "ref": 5494, "at": 2, "beat": 2},
+ {"id": "x-karl", "ch": "remember", "scene": "karl", "set": "shore", "ref": 5511, "at": 2, "beat": 1},
+ {"id": "x-karl2", "ch": "remember", "scene": "karl", "set": "shore", "ref": 5514, "at": 1.2, "beat": 2, "line": "karl.3"},
+ {"id": "x-rush", "ch": "imprint", "scene": "rush", "set": "shore", "ref": 3019, "at": 3, "beat": 0},
+ {"id": "x-surr", "ch": "edge", "scene": "surrender", "set": "edge", "ref": 5318, "at": 1.2, "beat": 0, "line": "hostage.5"},
+ {"id": "x-hand7", "ch": "dawn", "scene": "hand", "set": "edge", "ref": 6115, "at": 1.2, "beat": 2, "line": "hand.3"}
+]

@@ -1,0 +1,37 @@
+= second | The Second Red Coast | 2 | 28-29 | A converted tanker in the Atlantic becomes the birthplace of a movement.
+
+@ deck | Judgment Day | deck | ye | music=epic cast=evans@a
+% 28:1-17
+narr.awed: Three more years. A helicopter carries her out over the Atlantic to a sixty-thousand-ton tanker with a giant dish amidships.
+narr.curious: Once again, the wind howls through an antenna. The ship is called Judgment Day.
+evans.triumphant: We heard them, on the frequency and bearing you gave us. The Trisolaran fleet is under way. It arrives in four hundred and fifty years.
+!go bow | Walk out before the gathered crowd
+evans.reverent: These are the first members of the Earth-Trisolaris Organization. We ask you to be our commander.
+ye.calm: I will do what I can.
+evans.shouting: Eliminate human tyranny!
+crowd.shouting: The world belongs to Trisolaris!
+
+@ factions | The Earth-Trisolaris Movement | eto | wang | music=mystery cast=shi@a
+% 29:1-5
+narr.grave: From captured files and testimony, the Battle Command Center pieces together the shape of the movement.
+shi.wry: Mostly professors and big shots. Ordinary folk wouldn't touch it. Turns out the more letters after your name, the easier it is to give up on people.
+% 29:6-18
+!find | Study the three factions
+* adv | Adventists | Humanity must be destroyed.
++ Adventists | Evans's faction. Despairing of human nature, they want Trisolaris to wipe humanity out. Their creed: we may not know what aliens are, but we know mankind.
+shi.disgusted: Evans's crowd. They want us gone, full stop.
+* red | Redemptionists | The Lord must be saved.
++ Redemptionists | A faith that worships Trisolaris. They hope solving the three-body problem will spare both worlds. The Three Body game was their chief recruiting ground, and Shen Yufei was secretly one of them.
+wang.grave: Shen Yufei. She was trying to save her Lord.
+* surv | Survivors | Serve the invaders so that one's descendants may live.
++ Survivors | A newer, smaller faction hoping that service now will buy survival for their descendants in 450 years.
+* game | The Three Body game | A recruiting tool dressed in human history.
+.
+!deduce | Which faction wanted Wei Cheng dead?
+> The Adventists.
+wang.determined: The Adventists. A solution would keep the fleet at home.
+>! The Redemptionists.
+shi.impatient: They're the ones who wanted it solved.
+>! The Survivors.
+.
+narr.dread: Trisolaris had sent nothing but a radio signal. It was enough to split humanity against itself.

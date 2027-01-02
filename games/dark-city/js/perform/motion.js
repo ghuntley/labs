@@ -1,9 +1,9 @@
 // How a body moves: clips blended, gaze, hands on things, fitting into seats, cars and other bodies.
 // Mixed into Figure (js/cast/figure.js).
 import * as THREE from '../vendor/three.js';
-import { clamp, damp, lerp, smooth, wrap } from '../core/util.js';
+import { clamp, damp, hash, lerp, smooth, wrap } from '../core/util.js';
 import { TUNE as T } from './tuning.js';
-import { blendFrom } from './anim.js';
+import { blendFrom, addFrom } from './anim.js';
 import { GRIPS, IMPLIED, IMPLIED_L, standIn, freeStandIn, cordless } from './held.js';
 import { findRide, toBody } from './ride.js';
 
@@ -15,17 +15,34 @@ const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new TH
 const HANDS = { point: [0.7, 0.02, 1, 0], temple: [0.8, 0.12, 0.75, 0], spread: [0.05, 0.05, 0.08, 1], claw: [0.35, 0.4, 0.5, 1], fist: [0.9, 1, 1, 0], gun: [0.6, 0.45, 1, 0], open: [0.1, 0.08, 0.12, 0.3] };
 const LOCO_OK = /^(float|floatTune|hover|swim|tread|climb|carried|row|cower|sneak)/; // poses that persist while moving
 const UPPER_WHILE_MOVING = /^(aim|aimRifle|holdPhone|holdUp|handsUp|read|tune|tunePush|tuneStrain|command|smoke|drink|armsCrossed)/;
+// Acts that colour whatever the body is doing and are laid over it.
+const ADDITIVE = /^(nod|shake|sigh|laugh|turnLook|lookAround)$/;
+// Acts of conversation, played smaller in a close frame.
+const GENTLE = /^(nod|shake|shrug|wave|gasp|recoil|startle|laugh|sigh|facepalm|lookAround|turnLook)$/;
 const SLOTS = { pad: 'handL', handR: 'handR', handL: 'handL', right: 'handR', left: 'handL', R: 'handR', L: 'handL', r: 'handR', l: 'handL', head: 'head', chest: 'upperChest', back: 'upperChest', hips: 'hips', hip: 'hips', mouth: 'head' };
 
 export class Motion {
   // ------------------------------------------------------------ control
   clip(name, kind = 'pose') { return this.anims.find(name, this.sex, kind); }
+  // The take of a pose this figure keeps to. `s.take` picks one outright.
+  take(name, s) {
+    const n = this.anims.takes?.[name];
+    if (!n || n < 2) return this.clip(name);
+    if (this.takeSeed === undefined) this.takeSeed = hash(String(this.o.seed ?? `${this.id}:${s.actor?.id ?? this.cast.count}`));
+    let i = s.take ?? (this.takeSeed >>> 3) % n;
+    // riders and the leading players, whose marks were staged with care, keep to the plainer takes
+    if (s.take == null && (this.def.hero || s.actor?.ride) && name !== 'sleepSlump') i = 0;
+    return (i && this.clip(`${name}_${i}`)) || this.clip(name);
+  }
   duration(name) { const c = this.clip(name, 'act'); return c ? c.dur : 0; }
-  act(name, { rate = 1, hold } = {}) {
-    const c = this.clip(name, 'act'); if (!c) return 0;
+  act(name, o = {}) {
+    const { rate = 1, hold } = o || {};
+    let c = this.clip(name, 'act'); if (!c) return 0;
+    const alt = this.actFor?.(name, c, o || {}); if (alt) c = alt;
     if (this.acting && this.acting.w > 0.05) this.snapshot(T.actInSec);
     const keep = hold ?? !!c.hold;
-    this.acting = { c, name, t: 0, rate: rate || 1, hold: keep, w: 0, mask: c.mask && c.mask !== 'full' ? c.mask : null, out: false, into: !!c.hold }; // falls take the whole body
+    this.acting = { c, name, t: 0, rate: rate || 1, hold: keep, w: 0, mask: c.mask && c.mask !== 'full' ? c.mask : null, out: false, into: !!c.hold, // falls take the whole body
+      add: !keep && (c.add || ADDITIVE.test(name)), gentle: GENTLE.test(name), at: o?.at, target: o?.target, thing: o?.thing, o };
     return c.dur / (rate || 1);
   }
   stop() { if (this.acting) { this.acting.hold = false; this.acting.out = true; } }
@@ -92,7 +109,7 @@ export class Motion {
   hold(id, slot = 'handR') {
     slot = slot || 'handR';
     this.attach(slot, null); if (!id) return null;
-    const props = id === 'pencil' || id === 'pad' ? null : this.cast.props?.();
+    const props = id === 'pencil' || id === 'pad' || id === 'stick' ? null : this.cast.props?.();
     if (props) {
       this.mount(slot, null, id); const s = this.slots[slot]; s.lent = true;
       Promise.resolve(props).then((p) => p.held(id)).then((obj) => (obj && !obj.userData.missing ? obj : standIn(this.R, id)), () => standIn(this.R, id)).then((obj) => {
@@ -116,8 +133,9 @@ export class Motion {
   choose(s) {
     let name = s.pose || null; const moving = (s.speed || 0) > T.moveStartMps;
     if (s.asleep) {
-      if (!name || !/^(sleep|lie|sitSlump|carried|recline)/.test(name)) name = name && /^sit/.test(name) ? 'sitSlump' : name === 'leanWall' ? 'sleepWall' : name && /^(crouch|kneel|cower)/.test(name) ? 'lieSide' : this.sleepClip;
+      if (!name || !/^(sleep|lie|sitSlump|carried|recline)/.test(name)) name = name && (/^sit/.test(name) || (this.clip(this.instead?.[name] || name)?.seat && /^play/.test(name))) ? 'sitSlump' : name === 'leanWall' ? 'sleepWall' : name && /^(crouch|kneel|cower)/.test(name) ? 'lieSide' : this.sleepClip;
     } else if (s.air && !name) name = this.def.alien ? 'hover' : 'air';
+    if (this.instead && this.instead[name]) name = this.instead[name];
     if (name === 'idle' && this.def.idle) name = this.def.idle;
     if (name && this.def.poses?.[name]) name = this.def.poses[name];
     else if (name === 'talk' && this.def.alien) name = this.clip('talkAlien') ? 'talkAlien' : null;
@@ -131,10 +149,12 @@ export class Motion {
 
   motion(dt, s, fresh) {
     const A = this.anims, P = this.pose;
+    this.attend(dt, s, fresh);
+    if (!this.started && this.clip('sleepStand3')) { const r = this.rand(); this.sleepClip = r < 0.4 ? 'sleepStand' : r < 0.6 ? 'sleepStand2' : r < 0.8 ? 'sleepStand3' : 'sleepStand4'; }
     const { name, over, gait } = this.choose(s); if (gait || (s.speed || 0) > T.moveStartMps) this.gaitNow = gait || null;
     const key = name && this.clip(name) ? name : '';
-    if (key !== this.curName || !this.started) {
-      const was = this.cur, next = key ? this.clip(key) : null;
+    if (key !== this.curName || !this.started || (s.take != null && s.take !== this.takeNow)) {
+      const was = this.cur, next = key ? this.take(key, s) : null; this.takeNow = s.take;
       let d = T.poseFadeSec;
       if (next?.seat || was?.seat) d = T.sitFadeSec; if (next?.lie || was?.lie) d = T.lieFadeSec;
       if (s.asleep && next?.shut) d = T.sleepFadeSec; else if (was?.shut && this.wasAsleep) d = T.wakeFadeSec;
@@ -159,7 +179,7 @@ export class Motion {
       A.sample(this.cur, this.t, P, 1); this.seatK = this.cur.seat ? 1 : 0;
     } else {
       this.seatK = 0;
-      const idle = this.clip(this.idleClip) || this.clip('idle');
+      const idle = (this.directed && this.stance() && this.clip(this.bd.stance)) || this.clip(this.idleClip) || this.clip('idle');
       A.sample(idle, this.t, P, 1);
       const mw = sp > T.moveStartMps ? 1 : 0; this.moveW = fresh ? mw : damp(this.moveW, mw, T.moveBlendPerSec, dt);
       if (this.moveW > 0.005) this.locomote(dt, s, P);
@@ -178,7 +198,7 @@ export class Motion {
     } else if (!oc) this.overClip = null;
 
     // one-shot
-    const a = this.acting;
+    const a = this.acting; this.headAdd = false;
     if (a) {
       a.t += dt * a.rate; const end = a.c.dur;
       const outS = a.c.hold ? T.lieFadeSec : T.actOutSec;
@@ -190,8 +210,18 @@ export class Motion {
         if (!mask && !a.hold && (this.moveW > 0.5 && !this.cur || this.cur?.seat || this.cur?.lie || this.cur?.air || /^(kneel|crouch|cower|hang|sit)/.test(this.curName)) && !(/^(getUp|wake)$/.test(a.name) || /^(jump|land|vault|climbUp)$/.test(a.name) && !this.cur)) mask = A.masks.upper;
         if (!mask && (this.cur?.lie || this.curName === 'hang') && !a.hold) mask = A.masks.head;
       }
-      A.sample(a.c, Math.min(a.t, end), P, smooth(a.w), mask);
-      if (!mask) this.seatK *= 1 - a.w;
+      let aw = smooth(a.w);
+      if (a.gentle && this.bd) aw *= lerp(1, T.actCloseK, this.bd.close) * (this.def.alien ? 0.6 : 1);
+      if (a.add) {
+        // the head's share waits until the head has been aimed
+        const M = mask || A.masks.upper, S = this.addMask ||= new Float32Array(this.nt), Hm = this.addHead ||= new Float32Array(this.nt), B = this.B;
+        S.set(M); Hm.fill(0); for (const b of [B.neck, B.head]) { Hm[b] = S[b]; S[b] = 0; }
+        const ref = this.addRef ||= A.buffer(), tmp = this.addTmp ||= A.buffer(), D = this.addD ||= A.buffer();
+        addFrom(A, a.c, Math.min(a.t, end), P, aw, S, ref, tmp);
+        for (const b of [B.neck, B.head]) { D[b * 4] = D[b * 4 + 1] = D[b * 4 + 2] = 0; D[b * 4 + 3] = 1; }
+        addFrom(A, a.c, Math.min(a.t, end), D, aw, Hm, ref, tmp); this.headAdd = true;
+      }
+      else { A.sample(a.c, Math.min(a.t, end), P, aw, mask); if (!mask) this.seatK *= 1 - a.w; }
       if (a.out && a.w <= 0) this.acting = null;
     }
     this.accel = dt > 0 ? (this.speed - before) / dt : 0;
@@ -223,6 +253,7 @@ export class Motion {
     const v = lerp(nat(a), nat(b), mixK), per = lerp(cyc(a), cyc(b), mixK);
     const cad = clamp(Math.max(sp, T.minStrideMps) / v, 0.5, g === 'limp' ? 2.2 : T.maxCadence);
     this.phase = (this.phase + (dt * cad) / per) % 2;
+    this.gaitClip = mixK > 0.5 ? b : a;
     A.sample(a, this.phase * cyc(a), P, this.moveW);
     if (mixK > 0.01 && b !== a) A.sample(b, this.phase * cyc(b), P, this.moveW * mixK);
   }
@@ -243,6 +274,8 @@ export class Motion {
     this.seize(dt, s, fresh);
     if (this.ride) this.aboard();
     if (s.touch != null || this.fit) this.seatFit(dt, s, fresh);
+    if (this.world || this.seatfit) this.fitBody(dt, s, fresh);
+    if (this.directed) this.pairBody(dt, s, fresh);
     const wp = va.setFromMatrixPosition(this.root.matrixWorld), me = this.root.matrixWorld.elements, yaw = Math.atan2(me[8], me[10]);
     let turn = 0;
     if (fresh) { this.vel.set(0, 0, 0); }
@@ -271,24 +304,44 @@ export class Motion {
       this.rot(B.foreArmL, 0, n(6) * tr * 1.5, 0); this.rot(B.foreArmR, 0, n(7) * tr * 1.5, 0); this.rot(B.handL, n(8) * tr * 3, 0, n(9) * tr * 2); this.rot(B.handR, n(10) * tr * 3, 0, n(11) * tr * 2);
     }
 
-    // gaze
-    const C = this.carry; let ty = 0, tp = 0, on = 0, gy = 0, gp = 0;
-    const look = s.look;
+    this.bear(dt, s, fresh);
+    if (this.directed) this.footwork(dt, s, fresh);
+    this.aimBody(dt, s);
+
+    // gaze: the eyes go first and the head follows, taking most but not all of the turn
+    const C = this.carry, F = this.pf; let ty = 0, tp = 0, on = 0;
+    const look = s.look, tgt = (this._look ||= V());
     if (look && !s.asleep && !(c?.shut) && this.curName !== 'embrace' && !(this.acting && !this.acting.mask && this.acting.w > 0.5)) {
       if (look.isVector3) vb.copy(look); else vb.set(look[0], look[1], look[2]);
-      this.root.worldToLocal(vb); vb.divideScalar(this.scale);
+      this.root.worldToLocal(vb); vb.divideScalar(this.scale); tgt.copy(vb);
       // direction in the frame of the chest
       this.chain(B.upperChest, qc, vc);
       vb.sub(vc).sub(vd.set(0, this.rest[B.head].y - this.rest[B.upperChest].y + this.faceOff.y, 0.05).applyQuaternion(qc));
+      this.lookD = vb.length() * this.scale;
       vb.applyQuaternion(qd.copy(qc).invert());
       const ay = Math.atan2(vb.x, vb.z), ap = -Math.atan2(vb.y, Math.hypot(vb.x, vb.z));
-      if (Math.abs(ay) < T.lookGiveUpRad) { on = 1; ty = clamp(ay, -T.lookMaxYawRad, T.lookMaxYawRad); tp = clamp(ap, -T.lookMaxPitchRad, T.lookMaxPitchRad); gy = ay; gp = ap; }
+      if (Math.abs(ay) < T.lookGiveUpRad) { on = 1; ty = clamp(ay, -T.lookMaxYawRad, T.lookMaxYawRad); tp = clamp(ap, -T.lookMaxPitchRad, T.lookMaxPitchRad); }
     }
-    if (!on) { ty = this.lookYaw; tp = this.lookPitch; }
-    const kl = fresh ? 1e3 : T.lookPerSec;
+    if (!on) { ty = this.lookYaw; tp = this.lookPitch; this.lookD = 0; }
+    // small turns are left mostly to the eyes
+    const share = T.headShare + (1 - T.headShare) * smooth((Math.abs(ty) - 0.2) / 0.6);
+    const hy = ty * share, hp = tp * 0.85;
+    if (fresh || this.lookW < 0.02) { this.lookYaw = hy; this.lookPitch = hp; this.lookLag = 0; this.lookV = 0; }
+    else if (dt > 0) {
+      const err = Math.abs(hy - this.lookYaw) + Math.abs(hp - this.lookPitch);
+      if (err > 0.35 && !this.lookLag && !this.turning) { this.lookLag = T.headLagSec; this.turning = true; }
+      if (err < 0.1) this.turning = false;
+      if (this.lookLag > 0) this.lookLag = Math.max(0, this.lookLag - dt);
+      else {
+        // eases out of rest and into arrival
+        this.lookV = damp(this.lookV || 0, 1, 10, dt);
+        const kl = T.headPerSec * (0.35 + 0.65 * this.lookV) * (this.def.alien ? 0.6 : 1);
+        this.lookYaw = damp(this.lookYaw, hy, kl, dt); this.lookPitch = damp(this.lookPitch, hp, kl, dt);
+        if (err < 0.03) this.lookV *= 0.9;
+      }
+    }
     this.lookW = fresh ? on : damp(this.lookW, on, T.lookBlendPerSec, dt);
-    if (fresh || this.lookW < 0.02) { this.lookYaw = ty; this.lookPitch = tp; } else { this.lookYaw = damp(this.lookYaw, ty, kl, dt); this.lookPitch = damp(this.lookPitch, tp, kl, dt); }
-    const lw = this.lookW * (this.acting?.mask === 'head' ? 0.3 : 0.9);
+    const lw = this.lookW * (this.acting?.mask === 'head' && !this.acting.add ? 0.3 : 0.92);
     if (lw > 0.005) {
       const cs = upright ? T.chestShare * clamp(Math.abs(this.lookYaw) - 0.3, 0, 1) : 0;
       if (cs) bones[B.upperChest].quaternion.multiply(qa.setFromAxisAngle(Y, this.lookYaw * cs * lw));
@@ -296,11 +349,28 @@ export class Motion {
       bones[B.neck].quaternion.slerp(qa.setFromEuler(e3.set(this.lookPitch * 0.4, this.lookYaw * rem * 0.4, 0, 'YXZ')), lw);
       bones[B.head].quaternion.slerp(qa.setFromEuler(e3.set(this.lookPitch * 0.6, this.lookYaw * rem * 0.6, 0, 'YXZ')), lw);
     }
-    this.gazeTo = on ? [gy - this.lookYaw * lw, gp - this.lookPitch * lw] : [0, 0];
     // carriage of the head, and the beat of speech
-    const talk = this.talk, nod = (this.stress - 0.2 * talk) * T.nodRad;
-    if (!c?.lie || !s.asleep) this.rot(B.head, C.nod * (1 - lw * 0.5) + nod + Math.sin(t * 1.9) * 0.012 * talk, C.turn * (1 - lw) + Math.sin(t * 1.3) * 0.04 * talk, C.tilt + Math.sin(t * 0.9 + 1) * 0.03 * talk);
+    const talk = this.talk, H = F.head, fo = F.follow;
+    let hpch = C.nod * (1 - lw * 0.5) + H[0] + fo[1] * T.avertHead, hyaw = C.turn * (1 - lw) + H[1] + fo[0] * T.avertHead, hroll = C.tilt + H[2];
+    if (!F.say && talk > 0.01) { hpch += (this.stress - 0.2 * talk) * T.nodRad + Math.sin(t * 1.9) * 0.01 * talk; hyaw += Math.sin(t * 1.3) * 0.03 * talk; hroll += Math.sin(t * 0.9 + 1) * 0.02 * talk; }
+    if (!c?.lie || !s.asleep) {
+      const k = c?.lie ? 0.5 : 1;
+      this.rot(B.neck, hpch * 0.35 * k, hyaw * 0.35 * k, hroll * 0.3 * k); this.rot(B.head, hpch * 0.65 * k, hyaw * 0.65 * k, hroll * 0.7 * k);
+    }
+    if (this.headAdd) for (const b of [B.neck, B.head]) bones[b].quaternion.multiply(qa.fromArray(this.addD, b * 4));
+    // the eyes hold their mark however the head moves
+    const G = (this.gazeTo ||= [0, 0]);
+    if (on) {
+      this.chain(B.head, qc, vc); vc.add(vd.copy(this.faceOff).applyQuaternion(qc));
+      vb.subVectors(tgt, vc).applyQuaternion(qd.copy(qc).invert());
+      G[0] = Math.atan2(vb.x, vb.z); G[1] = -Math.atan2(vb.y, Math.hypot(vb.x, vb.z));
+    } else { G[0] = -H[1] * 0.5; G[1] = -H[0] * 0.5; }
 
+    this.gesture(dt, s, fresh);
+    this.aimHands(dt, s);
+    if (this.seatfit) this.fitLimbs(dt, s, fresh);
+    if (this.mate) this.pairHands(dt, s);
+    if (c?.inst) this.playMusic(dt, s);
     if (this.fit) this.touchFit(dt, s, fresh);
     this.fingers(dt, fresh);
     if (this.pan) this.swing(dt, s, fresh);
@@ -439,7 +509,7 @@ export class Motion {
 
   // Hands on the wheel or the oars.
   steer() {
-    const r = this.ride, u = 1 / this.scale, w = smooth(this.fade) * (1 - this.overW) * (this.acting && this.acting.mask !== 'head' ? 1 - this.acting.w : 1);
+    const r = this.ride, u = 1 / this.scale, w = smooth(this.fade) * (1 - this.overW) * (this.acting && this.acting.mask !== 'head' && !this.acting.add ? 1 - this.acting.w : 1);
     if (w < 0.01) return;
     const G = (this._sg ||= V()), Fw = (this._sf ||= V()), N = (this._sn ||= V());
     if (r.oars && this.curName === 'row') {
@@ -518,6 +588,10 @@ export class Motion {
     } else if (sl.id === 'knife' && this.captive && this.gripW > 0.01) {
       // laid across the throat, its flat to the onlooker
       this.onOther(this.captive, 'neck', 0.12, 0.07, 0.22, O); basis(qd, Z, Zd.subVectors(O, P).normalize()); Q.slerp(qd, this.gripW);
+    } else if (m === 'tool' && this.acting?.name === 'smash') {
+      // swung over the head and down before the body
+      const a = this.acting, ph = a.t / a.c.dur, u = smooth((ph - 0.33) / 0.15), th = lerp(-0.5, 1.9, u);
+      basis(qd, Yd.set(1, 0, 0), Zd.set(0, Math.cos(th), Math.sin(th))); Q.slerp(qd, smooth(a.w));
     } else if (m === 'staff') {
       if (pose === 'sweep') {
         this.palm(other, O); Zd.subVectors(O, P).normalize();
@@ -603,6 +677,8 @@ export class Motion {
       const shape = src && (src.hand === 'temple' || src.hand === 'point' ? (i ? HANDS[src.hand] : src.hand === 'temple' ? HANDS.spread : null) : HANDS[src.hand]);
       if (shape) [th, ix, ot, sp] = shape;
       if (i && src?.gripR && HANDS[src.gripR]) [th, ix, ot, sp] = HANDS[src.gripR];
+      const gf = this.bd?.fing[i]; if (gf?.on) [th, ix, ot, sp] = gf;
+      if (this.seatfit?.shape[i]) [th, ix, ot, sp] = this.seatfit.shape[i];
       if (this.handShape?.[i]) [th, ix, ot, sp] = this.handShape[i];
       for (const k in this.slots) {
         const sl = this.slots[k];

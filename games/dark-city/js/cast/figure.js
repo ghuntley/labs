@@ -4,14 +4,22 @@ import { clamp, damp, lerp, smooth, rng, wrap } from '../core/util.js';
 import { TUNE as T } from './tuning.js';
 import { CAST } from '../core/vocab.js';
 import { morph, setLod, headGeometry } from './build.js';
-import { clothMaterial, headMaterial, hairMaterial, figureUniforms, shared } from './shade.js';
+import { clothMaterial, headMaterial, hairMaterial, strandsMaterial, figureUniforms, shared } from './shade.js';
+import { strandView } from './strands.js';
 import { mixin } from '../perform/index.js';
 import { Proxy } from './proxy.js';
+import { driveSkin } from './skin.js';
 
 const V = () => new THREE.Vector3(), Q = () => new THREE.Quaternion(), Q_ = Q, bx = V(), by = V();
 const qa = Q(), qb = Q(), qc = Q(), qd = Q(), e3 = new THREE.Euler(), va = V(), vb = V(), vc = V(), vd = V(), m4 = new THREE.Matrix4();
 const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1), DOWN = new THREE.Vector3(0, -1, 0);
-const IDENT = new THREE.Matrix4();
+const IDENT = new THREE.Matrix4(), LENS = Math.tan(T.lensDeg * Math.PI / 360);
+// How much nearer a long lens brings things. Upright screens widen the lens (view/camera.js); that is undone first.
+export function lensScale(cam) {
+  if (!cam?.fov) return 1;
+  const a = cam.aspect || 1.78, fov = a < 1.3 ? cam.fov / (1 + (1.3 - a) * 0.75) : cam.fov;
+  return clamp(Math.tan(fov * Math.PI / 360) / (cam.zoom || 1) / LENS, T.lensMin, T.lensMax);
+}
 
 export class Figure {
   constructor(cast, id, asset, o = {}) {
@@ -57,11 +65,11 @@ export class Figure {
     this.headGeo = shareMat ? asset.headGeo : own(headGeometry(asset.face, asset.face.head, asset.neck));
     this.head = add(this.headGeo, shareMat ? asset.mats.head : own(headMaterial(R, asset.face, cast.weave, this.U, { alien: this.def.alien })), 'head');
     if (asset.hair) {
-      const hc = new THREE.Color('#' + (o.hairColor || this.def.hair[1])), lvl = R.q?.level ?? 2, soft = !shareMat && !!asset.hairTex && (lvl >= 3 || (lvl >= 2 && this.hero));
-      this.hair = add(shareMat ? asset.hair : own(cloneLods(asset.hair)), shareMat ? asset.mats.hair : own(hairMaterial(R, asset.hairTex, hc, this.U, false, soft)), 'hair');
-      if (soft) { this.fringe = add(this.hair.geometry, own(hairMaterial(R, asset.hairTex, hc, this.U, true)), 'fringe'); this.fringe.castShadow = false; this.fringe.renderOrder = 1; }
+      const hc = this.hairC = new THREE.Color('#' + (o.hairColor || this.def.hair[1])), lvl = R.q?.level ?? 2, soft = !shareMat && !!asset.hairTex && (lvl >= 3 || (lvl >= 2 && this.hero));
+      this.hair = add(shareMat ? asset.hair : own(cloneLods(asset.hair)), shareMat ? asset.mats.hair : own(hairMaterial(R, asset.hairTex, hc, this.U, false, soft, asset.groom)), 'hair');
+      if (soft) { this.fringe = add(this.hair.geometry, own(hairMaterial(R, asset.hairTex, hc, this.U, true, false, asset.groom)), 'fringe'); this.fringe.castShadow = false; this.fringe.renderOrder = 1; }
     }
-    this.meshes = [this.cloth, this.head, this.hair].filter(Boolean);
+    this.meshes = [this.cloth, this.head, this.hair].filter(Boolean); this.hat = !!asset.hat;
     this.casts = this.meshes.filter((m) => m.castShadow); this.casting = true; this.rank = Infinity;
     // on phones the coarser mesh casts the shadow
     if (cast.thrifty && !shareMat) for (const m of this.casts) {
@@ -96,7 +104,7 @@ export class Figure {
   }
 
   dispose() {
-    if (this.dead) return; this.dead = true;
+    if (this.dead) return; this.dead = true; this.cast.stranded.delete(this);
     for (const k in this.slots) this.attach(k, null);
     this.contact?.remove(); this.root.removeFromParent(); this.skeleton.dispose();
     for (const x of this.own) x.dispose();
@@ -110,12 +118,13 @@ export class Figure {
     // far figures think less often
     const cam = this.R.camera; let dist = 0;
     if (cam) { this.root.getWorldPosition(va); dist = va.distanceTo(cam.position); }
+    // a long lens brings figures nearer: `dist` is how far off the figure looks through an ordinary lens
+    this.range = dist;
+    dist *= lensScale(cam);
     this.dist = dist;
     let lod = !this.hero && dist > T.lodM * (this.cast.lodK || 1) ? 1 : 0;
     if (this.cast.thrifty && cam) {
-      const k = this.cast.lodK || 1;
-      // a long lens brings figures nearer
-      const seen = dist * Math.min(1.3, Math.max(0.5, (cam.fov || 50) / 50));
+      const k = this.cast.lodK || 1, seen = dist;
       if (!this.hero && !this.asset.shared) {
         const e = cam.matrixWorld.elements, ahead = -((va.x - cam.position.x) * e[8] + (va.y + 1 - cam.position.y) * e[9] + (va.z - cam.position.z) * e[10]);
         this.rank = seen * (s.talk > 0.02 || s.lips ? 0.4 : 1) * (this.def.hero ? 0.75 : 1) * (this.lod ? 1 : 0.85) + (ahead < -0.5 ? 20 : 0);
@@ -125,6 +134,7 @@ export class Figure {
       if (casting !== this.casting && !this.ghost) { this.casting = casting; for (const m of this.casts) m.castShadow = casting; }
     }
     if (lod !== this.lod && !this.asset.shared) { this.lod = lod; for (const m of this.meshes) setLod(m.geometry, lod); if (this.fringe) this.fringe.visible = !lod && !this.ghost; }
+    if (this.asset.strands) this.nearHair();
     if (!fresh && dt > 0 && dist > T.farM * 0.5 && !this.hero && !this.R.capture) {
       this.acc += dt; const every = dist > T.farM ? 4 : 2; if (++this.tick % every) return; dt = Math.min(this.acc, 0.15);
     }
@@ -152,8 +162,34 @@ export class Figure {
     this.fresh = false;
   }
 
+  // Whether this figure is near enough for real strands, judged from the head.
+  nearHair() {
+    const cam = this.R.camera; if (!cam || !this.asset.strands) return;
+    this.bone('head', vb); const d = vb.distanceTo(cam.position) * lensScale(cam), e = cam.matrixWorld.elements;
+    const ahead = -((vb.x - cam.position.x) * e[8] + (vb.y - cam.position.y) * e[9] + (vb.z - cam.position.z) * e[10]);
+    this.strandD = d * (this.state.subject ? 0.6 : 1) * (this.def.hero ? 0.8 : 1) + (ahead < -0.3 ? 5 : 0);
+    const want = !this.ghost && !this.lod && this.root.visible && !!this.root.parent && d < T.strandM * (this.stranded ? 1.15 : 1) && this.cast.mayStrand(this);
+    if (want !== !!this.stranded) this.strand(want);
+    if (want) { const c = this.R.renderer?.domElement; if (c?.height) strandView.value.x = 1 / c.height; }
+  }
+  // Real strands over the under layer of the hair, or the cards alone.
+  strand(on) {
+    this.stranded = on;
+    if (on && !this.strands) {
+      const mat = strandsMaterial(this.R, this.hairC, this.U, this.asset.groom); this.own.push(mat);
+      const m = this.strands = new THREE.SkinnedMesh(this.asset.strands(), mat); m.bind(this.skeleton, IDENT); m.name = 'strands';
+      m.boundingSphere = this.hair.boundingSphere; m.computeBoundingBox = () => { m.boundingBox ||= m.geometry.boundingBox.clone(); }; m.receiveShadow = this.hair.receiveShadow; m.userData.cast = 'hair'; m.userData.noBatch = true; m.userData.noShadow = true; this.body.add(m);
+    }
+    if (this.strands) this.strands.visible = on;
+    if (on) this.cast.stranded.add(this); else this.cast.stranded.delete(this);
+    const g = this.hair.geometry; if (on) g.setDrawRange(0, g.userData.cap); else setLod(g, this.lod);
+    if (this.fringe) this.fringe.visible = !this.lod && !this.ghost;
+    for (const m of [this.hair, this.fringe]) if (m?.material.userData.groom) m.material.userData.groom.y = on ? T.strandUnder : 1;
+  }
+
   // Switches between solid and translucent. A depth-only pass first keeps inner layers from showing through.
   haunt(on) {
+    if (on && this.stranded) this.strand(false);
     this.ghost = on;
     if (on && !this.depth) this.depth = this.meshes.map((m) => {
       const src = m.material, d = new THREE.MeshBasicMaterial({ colorWrite: false, transparent: true, side: src.side, map: m === this.hair ? src.map : null, alphaTest: m === this.hair ? src.alphaTest : 0 });
@@ -175,7 +211,11 @@ export class Figure {
   get proxy() { return (this._proxy ||= new Proxy(this)); }
 
   // Lays the weights of the face shapes onto the head.
-  showFace(O) { morph(this.headGeo, this.asset.face, O, (this.R.q?.level ?? 2) >= 2 || this.hero); }
+  showFace(O) {
+    const face = this.asset.face;
+    morph(this.headGeo, face, O, (this.R.q?.level ?? 2) >= 2 || this.hero);
+    if (face.parts && this.head?.material) driveSkin(this.head.material, face, O);
+  }
 
   // Each panel of a skirt or coat hangs under gravity, is pushed aside by the legs, and trails with motion and wind.
   swing(dt, s, fresh) {
@@ -274,7 +314,7 @@ export class Figure {
 // A geometry that shares its buffers but keeps its own level of detail.
 function cloneLods(g) {
   const c = new THREE.BufferGeometry(); for (const k in g.attributes) c.setAttribute(k, g.attributes[k]);
-  c.setIndex(g.index); c.userData.lod = g.userData.lod; c.boundingSphere = g.boundingSphere; c.boundingBox = g.boundingBox; c.setDrawRange(0, g.userData.lod[0]);
+  c.setIndex(g.index); c.userData.lod = g.userData.lod; c.userData.cap = g.userData.cap; c.boundingSphere = g.boundingSphere; c.boundingBox = g.boundingBox; c.setDrawRange(0, g.userData.lod[0]);
   return c;
 }
 mixin(Figure);

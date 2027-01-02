@@ -265,7 +265,7 @@ export class DriveView {
       o.position.set(t.x, y0 + t.y + (o.userData.y || 0), -d); if (t.struck) { o.rotation.z += dt * 5; o.position.x += (t.x > m.x ? 1 : -1) * -d * 0.5; }
       if (t.kind === 'buoy') { o.rotation.z = Math.sin(w.time * 1.7 + t.id) * 0.08; o.rotation.x = Math.cos(w.time * 1.3 + t.id) * 0.06; }
       if (t.pick && !C.air) { o.userData.gem.rotation.y += dt * 2.5; o.userData.gem.position.y = 1.2 + Math.sin(w.time * 3 + t.id) * 0.15; }
-      if (t.kind === 'fire' && d < 70) for (let k = dt * 22 * w.R.q.parts + Math.random(); k > 1; k--) { const a = Math.random() * 6.28, q = Math.random() * 1.6; w.fx.spawn({ k: PK.fire, x: t.x + Math.cos(a) * q, y: 0.3, z: -d + Math.sin(a) * q, vy: 2.2, vz: m.v, s: 0.55, s1: 0.12, life: 0.55, c: [2, 0.7, 0.15], a: 0.5 }); }
+      if (t.kind === 'fire' && d < 70) for (let k = dt * 10 * Math.max(w.R.q.parts, 0.6) + Math.random(); k > 1; k--) { const a = Math.random() * 6.28, q = Math.random() * 1.5; w.fx.spawn({ k: PK.flame, x: t.x + Math.cos(a) * q, y: 0, z: -d + Math.sin(a) * q, vz: m.v, s: 0.9 + Math.random() * 0.5, life: 0.8, c: [w.R.q.lite ? 0.55 : 1, 1, 1], a: 0.8, fin: 0.2, hold: 0.6 }); }
     }
     for (const [id, o] of this.objs) if (!live.has(id)) { o.removeFromParent(); this.objs.delete(id); }
     // strike lanes

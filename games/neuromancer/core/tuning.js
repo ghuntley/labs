@@ -9,7 +9,8 @@ export const T = {
 
   // camera
   camDistM: 3.6, camHeightM: 1.55, camShoulderM: 0.45, camLag: 14, camMinM: 0.6, mouseRadPerPx: 0.0026, stickLookRadS: 2.6,
-  fovDeg: 58, runFovDeg: 64, fovLag: 4, talkCamLag: 3.5, fightCamLag: 1.8, fightCamIdleSec: 1.5,
+  fovDeg: 58, runFovDeg: 64, fovLag: 4, talkCamLag: 3.5, talkFovDeg: 26, talkPush: 0.06, talkPushSec: 9, seatSwivelRad: 0.8, fightCamLag: 1.8, fightCamIdleSec: 1.5,
+  camPadM: 0.2, camAsideM: 1.5, camLiftM: 0.25, camTightFovDeg: 6, camLeadM: 0.35, camLeadLag: 2.5, camThreatM: 0.9, camDriftRad: 0.12, camDriftSec: 14,
 
   // fighting
   hp: 100, mercySec: 0.8, bufferMs: 180, hitStopMs: 70, killStopMs: 140, slowMoScale: 0.3, slowMoSec: 0.6,
@@ -18,6 +19,7 @@ export const T = {
   shotDmg: 26, shotCoolSec: 0.4, shotRangeM: 22, aimConeDeg: 14,
   knockMps: 5, knockDecay: 10, attackTokens: 2, offscreenGraceSec: 0.6, regenPerSec: 6, regenDelaySec: 4,
   recoilRad: 0.42, recoilSec: 0.35, hitFlash: 0.3, traumaDecay: 1.6, shakeM: 0.12, shakeDeg: 1.5,
+  blowM: 0.34, blowSec: 0.14, fallSec: 0.5, muzzleLight: 14, muzzleSec: 0.09, strideM: 0.9, runStrideM: 1.5,
 
   // stealth and chases
   sightM: 11, sightDeg: 55, noticePerSec: 1.3, forgetPerSec: 0.5, cloakSec: 5, cloakRegen: 0.25,
@@ -47,7 +49,7 @@ export const T = {
 };
 
 // Switches for individual feel patterns.
-export const FEEL = { buffer: true, hitStop: true, magnet: true, slowMo: true, tokens: true, adapt: true, mercy: true, firstMiss: true, lastSliver: true, regen: true, counter: true, fightCam: true, fidgets: true, hairSway: true };
+export const FEEL = { buffer: true, hitStop: true, magnet: true, slowMo: true, tokens: true, adapt: true, mercy: true, firstMiss: true, lastSliver: true, regen: true, counter: true, fightCam: true, followCam: true, fidgets: true, hairSway: true };
 
 export const FOES = {
   thug: { hp: 70, dmg: 10, wind: 0.6, reach: 1.9, speed: 3.6, cool: 1.2, look: 'graftee', moves: ['cross', 'hook'] },

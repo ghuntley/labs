@@ -3,6 +3,7 @@
 // distances to exposed edges (wear and silhouette relief) and occlusion.
 import * as THREE from '../../../vendor/three.js';
 
+const NOCELL = [0, 0, 0, 0, 0];
 const FAR = 1000, TAU = Math.PI * 2, ST = 19;
 const _c = new THREE.Color(), _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _v = new THREE.Vector3(), _s = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
 export const rgb = c => (c == null ? [1, 1, 1] : Array.isArray(c) ? c : (_c.set(c), [_c.r, _c.g, _c.b]));
@@ -27,7 +28,7 @@ export class Modeller {
   constructor(level = 2, info = () => ({})) {
     this.level = level; this.info = info; this.bufs = new Map(); this.cur = null;
     this.M = new THREE.Matrix4(); this.N = new THREE.Matrix3(); this.stack = [];
-    this.col = [1, 1, 1]; this.occ = 0; this.ou = 0; this.ov = 0; this.shade = null;
+    this.col = [1, 1, 1]; this.occ = 0; this.ou = 0; this.ov = 0; this.shade = null; this.cellUV = null;
     this.detail = [0.35, 0.55, 0.8, 1, 1.2][level] ?? 1;
     this.cell = 0; this.cellKey = '';
   }
@@ -82,6 +83,11 @@ export class Modeller {
     A[o + 6] = (u + this.ou) * t; A[o + 7] = (w + this.ov) * t;
     if (this.shade) k *= this.shade(A[o], A[o + 1], A[o + 2], A[o + 3], A[o + 4], A[o + 5]);
     A[o + 8] = this.col[0] * k; A[o + 9] = this.col[1] * k; A[o + 10] = this.col[2] * k;
+    if (b.info.deep) {
+      // panes that look into a room carry the bounds of their picture and a depth of their own
+      const c = this.cellUV || NOCELL; e0 = c[0]; e1 = c[1]; e2 = c[2]; e3 = c[3];
+      lim = c[4] ?? 0; clip = 0;
+    }
     A[o + 11] = e0; A[o + 12] = e1; A[o + 13] = e2; A[o + 14] = e3;
     A[o + 15] = lim; A[o + 16] = clip; A[o + 17] = this.occ; A[o + 18] = 1;
     return b.n++;
@@ -100,7 +106,7 @@ export class Modeller {
     const ux = p1[0] - p0[0], uy = p1[1] - p0[1], uz = p1[2] - p0[2], vx = p3[0] - p0[0], vy = p3[1] - p0[1], vz = p3[2] - p0[2];
     let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
     const W = Math.hypot(ux, uy, uz), H = Math.hypot(vx, vy, vz), W2 = Math.hypot(p2[0] - p3[0], p2[1] - p3[1], p2[2] - p3[2]);
-    const uv = o.uv || [0, 0, W, H], u2 = o.uv ? uv[2] : W2, K = o.k || [1, 1, 1, 1];
+    const uv = o.uv || [0, 0, W, H], u2 = o.uv ? uv[2] : W2, K = o.k || [1, 1, 1, 1]; this.cellUV = o.cell || o.uv;
     const e = o.edges, lim = e ? Math.min(0.12, Math.min(W, H) * 0.3) : 0.12, cl = e ? 1 : 0;
     const E = (u, v) => (e ? [u, W - u, v, H - v] : [FAR, FAR, FAR, FAR]);
     this.q(this.v(...p0, nx, ny, nz, uv[0], uv[1], ...E(0, 0), lim, cl, K[0]), this.v(...p1, nx, ny, nz, uv[2], uv[1], ...E(W, 0), lim, cl, K[1]),
@@ -126,7 +132,7 @@ export class Modeller {
   wall(x0, z0, x1, z1, y0, y1, o) { return this.quad([x0, y0, z0], [x1, y0, z1], [x1, y1, z1], [x0, y1, z0], o); }
   // A disc facing +Z with picture UVs, or level with o.flat.
   disc(x, y, z, r, o = {}) {
-    const n = o.n || this.n(24, 8), uv = o.uv, f = !!o.flat;
+    const n = o.n || this.n(24, 8), uv = o.uv, f = !!o.flat; this.cellUV = o.cell || uv;
     const P = (a, b, k = 1) => {
       const u = uv ? uv[0] + (a / r * 0.5 + 0.5) * (uv[2] - uv[0]) : a, w = uv ? uv[1] + (b / r * 0.5 + 0.5) * (uv[3] - uv[1]) : b;
       return f ? this.v(x + a, y, z - b, 0, o.down ? -1 : 1, 0, u, w, FAR, FAR, FAR, FAR, 0.05, 0, k) : this.v(x + a, y + b, z, 0, 0, 1, u, w, FAR, FAR, FAR, FAR, 0.02, 0, k);
@@ -241,7 +247,7 @@ export class Modeller {
 
   // Outline [[x, y], ...] in XY pushed from z0 to z0 + depth.
   ext(pts, depth, z0 = 0, o = {}) {
-    const outer = clean(pts); if (outer.length < 3) return this; if (area(outer) < 0) outer.reverse();
+    const outer = clean(pts); if (outer.length < 3) return this; this.cellUV = o.cell; if (area(outer) < 0) outer.reverse();
     const holes = (o.holes || []).map(h => { h = clean(h); return area(h) > 0 ? h.reverse() : h; });
     const V2 = p => p.map(q => new THREE.Vector2(q[0], q[1]));
     const tris = THREE.ShapeUtils.triangulateShape(V2(outer), holes.map(V2)), all = outer.concat(...holes), z1 = z0 + depth;
@@ -360,7 +366,11 @@ export class Modeller {
     const at = (i, j) => P[Math.max(0, Math.min(nv, j)) * (nu + 1) + Math.max(0, Math.min(nu, i))];
     const [su, sv] = o.size || [1, 1], uv = o.uv;
     for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) {
-      const p = at(i, j), a = at(i - 1, j), b = at(i + 1, j), c = at(i, j - 1), d = at(i, j + 1);
+      const p = at(i, j); let a = at(i - 1, j), b = at(i + 1, j), c = at(i, j - 1), d = at(i, j + 1);
+      // where a row or column closes to a point, take the direction from its neighbour
+      const same = (s, t) => Math.abs(s[0] - t[0]) + Math.abs(s[1] - t[1]) + Math.abs(s[2] - t[2]) < 1e-7;
+      if (same(a, b)) { const q = j < nv ? j + 1 : j - 1; a = at(i - 1, q); b = at(i + 1, q); }
+      if (same(c, d)) { const q = i < nu ? i + 1 : i - 1; c = at(q, j - 1); d = at(q, j + 1); }
       const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = d[0] - c[0], vy = d[1] - c[1], vz = d[2] - c[2];
       const u = i / nu, v = j / nv;
       this.v(p[0], p[1], p[2], uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx, uv ? uv[0] + (uv[2] - uv[0]) * u : u * su, uv ? uv[1] + (uv[3] - uv[1]) * v : v * sv, FAR, FAR, FAR, FAR, 0.01, 0, o.k ? o.k(u, v) : 1);

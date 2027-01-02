@@ -8,6 +8,8 @@ import { hash } from '/games/dark-city/js/core/util.js';
 import { parsePack, decodeAudio } from '/games/dark-city/js/app/voice.js';
 import { lipTrack, lipsAt } from '/games/dark-city/js/core/lips.js';
 import { lines } from '/games/dark-city/js/story/index.js';
+import { World, solid } from '/games/dark-city/js/core/world.js';
+import { TUNE } from '/games/dark-city/js/perform/tuning.js';
 
 const Q = new URLSearchParams(location.search);
 const cv = document.getElementById('gl'), out = document.getElementById('out'), g2 = out.getContext('2d');
@@ -56,11 +58,17 @@ async function setup(spec) {
   const L = [];
   let t = spec.lead ?? 0.5;
   for (const [ref, who = 0, at] of spec.lines || []) { const x = await line(ref); x.who = who; x.at = at ?? t; t = x.at + x.dur + (spec.gap ?? 0.4); L.push(x); }
-  const figs = spec.figs || [{ id: spec.id || VOICE[L[0]?.l.who] || L[0]?.l.who || 'john', s: spec.s, act: spec.act, actAt: spec.actAt, hold: spec.hold, move: spec.move, actOpts: spec.actOpts }];
+  const figs = spec.figs || [{ id: spec.id || VOICE[L[0]?.l.who] || L[0]?.l.who || 'john', s: spec.s, act: spec.act, actAt: spec.actAt, hold: spec.hold, move: spec.move, actOpts: spec.actOpts, script: spec.script, at: spec.pos }];
+  TUNE.autoFit = TUNE.footLock = spec.nofit ? 0 : 1;
   const g = { chapter: { id: L[0]?.ch || spec.ch || 'waking' }, actors: new Map(), line: null, cam: { talk: null }, things: {}, over: [], time: 0, scene: {}, kit: { interior: true }, me: null,
     speakerOf(l) { for (const a of this.actors.values()) if (a.model.split('_')[0] === l.who.split('_')[0]) return a; return null; },
     partner(a) { for (const o of this.actors.values()) if (o !== a) return o; return null; },
     actor(id) { return this.actors.get(id); }, aim(x) { return Array.isArray(x) ? x : this.actors.get(x)?.face(); }, pos(x) { return Array.isArray(x) ? x : this.actors.get(x)?.p; } };
+  if (spec.ground) {
+    g.world = new World();
+    if (spec.ramp) { const [z0, len, rise] = spec.ramp; g.world.add(solid(0, 0, z0 + len / 2, 4, rise, len, { ramp: rise })); g.world.add(solid(0, 0, z0 + len + 5, 4, rise, 10)); }
+    else for (const [w, h, d, x, y, z] of spec.props || []) g.world.add(solid(x, y - h / 2, z, w, h, d));
+  }
   const stage = { figs: new Map(), things: new Map(), root, R, cast, g, rig: { mode: 'shot', key: 's1' }, shot: { subject: null, others: [] } };
   S = { spec, root, recs: [], L, g, stage, t: 0, end: spec.dur || (L.length ? t + 0.3 : 3), cam: null };
   await perform.load({ chapter: g.chapter.id, scene: 'studio', set: 'studio', game: g, models: figs.map(f => f.id) });
@@ -102,6 +110,7 @@ function step(dt, warm) {
     if (f.turn !== undefined) { const d = Math.atan2(Math.sin(f.turn - a.yaw), Math.cos(f.turn - a.yaw)); a.yaw += Math.max(-5 * dt, Math.min(5 * dt, d)); }
     const sp = !warm && f.move ? f.move : 0; a.speed = s.speed = sp || f.s?.speed || 0;
     if (sp) { a.p[0] += Math.sin(a.yaw) * sp * dt; a.p[2] += Math.cos(a.yaw) * sp * dt; }
+    if (g.world) a.p[1] = g.world.floor(a.p[0], a.p[2], a.p[1], 0.45);
     fig.root.position.set(...a.p); fig.root.rotation.y = a.yaw;
     if (a.moodT > 0 && (a.moodT -= dt) <= 0) a.mood = a.baseMood;
     let pose = a.pose;
@@ -120,8 +129,8 @@ function step(dt, warm) {
   perform.update(dt, g, S.stage);
 }
 
-function frame(w, h) {
-  const sp = S.spec, r = S.recs[sp.on || 0], f = r.fig, view = sp.view || (S.L.length ? 'face' : 'body'), z = sp.zoom || 1;
+function frame(w, h, on) {
+  const sp = S.spec, r = S.recs[on ?? sp.on ?? 0], f = r.fig, view = sp.view || (S.L.length ? 'face' : 'body'), z = sp.zoom || 1;
   const ang = (sp.ang ?? (view === 'face' || view === 'mouth' ? 0.2 : 0.5)) + (sp.abs ? 0 : r.a.yaw);
   let c, d;
   if (view === 'face' || view === 'mouth' || view === 'bust') {
@@ -131,7 +140,7 @@ function frame(w, h) {
   else if (view === 'hand' || view === 'handL') { c = f.bone(view === 'hand' ? 'handR' : 'handL'); d = 1.0 * z; }
   else if (view === 'feet') { c = f.root.position.clone(); c.y += 0.25; d = 2.2 * z; }
   else {
-    c = f.root.position.clone(); if (S.recs.length > 1 && !sp.solo) { c.set(0, 0, 0); for (const q of S.recs) c.add(q.fig.root.position); c.divideScalar(S.recs.length); }
+    c = f.root.position.clone(); if (S.recs.length > 1 && !sp.solo && !sp.each) { c.set(0, 0, 0); for (const q of S.recs) c.add(q.fig.root.position); c.divideScalar(S.recs.length); }
     c.y += sp.cy ?? Math.max(f.height, 1.5) * 0.5; d = Math.max(f.height, 1.5) * 2.3 * z;
   }
   if (sp.c) c = new THREE.Vector3(...sp.c);
@@ -140,12 +149,21 @@ function frame(w, h) {
   key.target.position.copy(f.root.position); key.position.copy(f.root.position).add(new THREE.Vector3(-2.2, 4, 3));
 }
 
-function draw(w, h) { if (cv.width !== w || cv.height !== h) renderer.setSize(w, h, false); frame(w, h); renderer.render(scene, camera); }
+function draw(w, h, on) { if (cv.width !== w || cv.height !== h) renderer.setSize(w, h, false); frame(w, h, on); renderer.render(scene, camera); }
 function label(t, x, y) { g2.font = '13px sans-serif'; const w = g2.measureText(t).width; g2.fillStyle = 'rgba(0,0,0,.6)'; g2.fillRect(x, y, w + 8, 17); g2.fillStyle = '#fff'; g2.fillText(t, x + 4, y + 13); }
 
 // A sheet of frames. times: seconds into the scene, or n evenly spaced.
 async function strip(spec, o = {}) {
   const info = await setup(spec), w = o.w || 240, h = o.h || 240;
+  if (spec.each) { // one tile per figure
+    const n = S.recs.length, cols = spec.cols || Math.min(n, 8); out.width = w * cols; out.height = h * Math.ceil(n / cols);
+    while (S.t < (spec.at ?? 0.5)) step(1 / 30);
+    S.recs.forEach((r, i) => {
+      S.recs.forEach((q, j) => { q.fig.root.visible = i === j; }); draw(w, h, i);
+      const x = (i % cols) * w, y = Math.floor(i / cols) * h; g2.drawImage(cv, x, y); label(spec.labels?.[i] || r.fig.cur?.name || '', x, y);
+    });
+    return { img: out.toDataURL('image/jpeg', 0.9), info };
+  }
   let times = o.times || spec.times;
   if (!times) { const n = o.n || spec.n || 8, a = spec.from ?? 0, b = spec.to ?? S.end; times = Array.from({ length: n }, (_, i) => a + (b - a) * (n > 1 ? i / (n - 1) : 0)); }
   const cols = o.cols || spec.cols || Math.min(times.length, 8), rows = Math.ceil(times.length / cols);

@@ -11,7 +11,9 @@ import { ALBEDO } from './baked.js';
 import { chamferBox } from './shape.js';
 import { hasFinish } from './finish.js';
 
-import { NEEDS, build } from './extras.js';
+import { needsOf, build, overridden } from './extras.js';
+import { hub, reg, setFor, guard } from './core/hub.js';
+import { field } from './core/lighting.js';
 
 export const toColor = t => (t === undefined ? null : Array.isArray(t) ? new THREE.Color(t[0], t[1], t[2]) : new THREE.Color(t));
 const Q = new THREE.Quaternion(), E = new THREE.Euler(), S = new THREE.Vector3(), V = new THREE.Vector3();
@@ -137,6 +139,9 @@ export class Scenery {
 
   dispose() {
     if (!this.root) return;
+    if (this.set) { const h = this.set; this.set = null; h.root?.removeFromParent(); guard('set.dispose', () => h.dispose?.()); }
+    for (const s of reg.systems) if (s.clear) guard('clear', () => s.clear(this));
+    field.provider = null;
     this.root.traverse(o => {
       if (o.userData.own) o.geometry.dispose();
       if (o.userData.ownMat) o.material.dispose();
@@ -157,27 +162,44 @@ export class Scenery {
   async build(L, env, look, alive = () => true) {
     const R = this.R, q = R.q;
     const names = new Set(), mats = new Set(), texs = new Set();
-    for (const it of L.items) (it.prim ? mats : names).add(it.m);
-    const extra = q.relief ? dressingModels(L) : []; for (const n of extra) names.add(n);
-    for (const e of L.extras) { const n = NEEDS[e.k]?.(e, q) || {}; for (const t of n.tex || []) texs.add(t); for (const m of n.mat || []) mats.add(m); for (const m of n.model || []) names.add(m); }
+    // An authored set may stand in for some or all of the generated scenery.
+    let H = null; const prov = q.relief || hub.params.has('sets') ? setFor(L) : null;
+    if (prov) {
+      try { H = await prov.load(L, { hub, R, env, look, fx: this.fx, S: this }); } catch (err) { console.error(`[${prov.owner}] set ${L.id}.${look}`, err?.stack || err); hub.errors = (hub.errors || 0) + 1; }
+      if (H && !alive()) { H.dispose?.(); return false; }
+    }
+    const all = H && (H.replace ?? 'all') === 'all', keep = H?.keep || {};
+    const kept = (k, x, dflt) => !H || (typeof keep[k] === 'function' ? keep[k](x) : keep[k] ?? dflt);
+    const items = H ? L.items.filter(it => kept('items', it, !all || !!it.tag)) : L.items;
+    const extras = H ? [...L.extras.filter(x => kept('extras', x, !all || x.k === 'screen')), ...(H.extras || [])] : L.extras;
+    const bare = H && !kept('dressing', L, !all), flat = H && !kept('ground', L, !all);
+    if (H?.look) env = { ...env, ...H.look };
+    for (const it of items) (it.prim ? mats : names).add(it.m);
+    const extra = q.relief && !bare ? dressingModels(L) : []; for (const n of extra) names.add(n);
+    for (const e of extras) { const n = needsOf(e, q); for (const t of n.tex || []) texs.add(t); for (const m of n.mat || []) mats.add(m); for (const m of n.model || []) names.add(m); }
     const cutNames = [...mats].filter(n => cuts(n));
-    const decalTex = extra.length || (q.relief && (L.decals.length || L.rooms.some(r => r.dress))) ? loadDecals() : null;
+    const decalTex = extra.length || (!bare && q.relief && (L.decals.length || L.rooms.some(r => r.dress))) ? loadDecals() : null;
     const [mods, mt, tx, mc] = await Promise.all([Promise.all([...names].map(async n => [n, await model(n)])), Promise.all([...mats].map(async n => [n, await material(n)])), Promise.all([...texs].map(async n => [n, await tex(n, { srgb: !n.includes('cloud'), clampV: !n.endsWith('/cloud.webp') })])), Promise.all(cutNames.map(async n => [n, await material(n, true)]))]);
     const K = Object.fromEntries(mods), MT = Object.fromEntries(mt), TX = Object.fromEntries(tx), MC = Object.fromEntries(mc);
-    const ground = L.terrain ? await terrain({ height: L.height, ...L.terrain }) : null;
+    const ground = L.terrain && !flat ? await terrain({ height: L.height, ...L.terrain }) : null;
     const dtex = await decalTex;
-    if (!alive()) { if (ground) { ground.geometry.dispose(); ground.material.dispose(); } return false; }
+    if (!alive()) { H?.dispose?.(); if (ground) { ground.geometry.dispose(); ground.material.dispose(); } return false; }
     this.dispose();
     const root = new THREE.Group(); this.root = root; this.L = L; this.tick = []; this.tagged = {}; this.hooks = {}; this.state = {};
-    this.lights = L.lights.map(l => ({ ...l, pos: new THREE.Vector3(l.x, l.y, l.z) }));
+    this.lights = L.lights.filter(l => kept('lights', l, !all)).map(l => ({ ...l, pos: new THREE.Vector3(l.x, l.y, l.z) }));
+    if (H) {
+      this.set = H; root.add(H.root); Object.assign(this.tagged, H.tagged); Object.assign(this.hooks, H.hooks);
+      for (const l of H.lights || []) if (!l.off) this.lights.push(l);
+      if (H.bake?.provider) field.provider = H.bake.provider;
+    }
     R.groundC = groundColour(L);
     await this.setLook(env, look);
     const own = (geo, mat, parent = root) => { const m = new THREE.Mesh(geo, mat); m.userData.own = m.userData.ownMat = true; parent.add(m); return m; };
     if (ground) root.add(ground);
-    if (L.grass && q.grass) { const g = grass({ height: L.height, ...L.grass, density: (L.grass.density || 1) * q.grass }); if (g) root.add(g); }
+    if (L.grass && q.grass && !flat) { const g = grass({ height: L.height, ...L.grass, density: (L.grass.density || 1) * q.grass }); if (g) root.add(g); }
 
     const batch = new Batch(), shell = new Batch(), r = rng(L.seed), groups = {};
-    const inside = solidsOf(L.items), probe = new THREE.Vector3();
+    const inside = solidsOf(items), probe = new THREE.Vector3();
     const prim = (it, m) => {
       const geo = primGeometry(it);
       if (!wantsShape(it.m) || (!hasRelief(it.m) && settings.tier < 2)) return { name: it.m, geo, mat: MT[it.m] };
@@ -187,8 +209,8 @@ export class Scenery {
       } });
       return { name: it.m, geo, mat: cut ? MC[it.m] : MT[it.m], cut };
     };
-    const counts = {}; for (const it of L.items) if (it.many) counts[it.m] = (counts[it.m] || 0) + 1;
-    for (const it of L.items) {
+    const counts = {}; for (const it of items) if (it.many) counts[it.m] = (counts[it.m] || 0) + 1;
+    for (const it of items) {
       if (it.many && counts[it.m] > 40 && !/fence|arch|tower/.test(it.m) && r() > q.density) continue;
       if (it.q) Q.fromArray(it.q); else { E.set(it.rx || 0, it.ry || 0, it.rz || 0, 'YXZ'); Q.setFromEuler(E); }
       if (it.tag) {
@@ -212,27 +234,30 @@ export class Scenery {
       }
       const dm = decalMesh(D.decals, dtex, L.height); if (dm) root.add(dm);
       this.dressed = { props: D.props.length, decals: D.decals.length };
-    } else this.dressed = { props: 0, decals: 0 };
+    } else this.dressed = { props: H?.dressed?.props || 0, decals: H?.dressed?.decals || 0 };
     batch.build(root, L.flight ? 500 : 120);
     // Indoors the key light shines through the shell so that figures and furniture still cast shadows.
     for (const b of shell.build(root, 400)) b.castShadow = false;
-    if (L.indoor && !L.circle && !L.float) { const cs = contactShadows(L, K); if (cs) root.add(cs); }
-    const shafts = L.extras.filter(e => e.k === 'shaft').map(e => { const a = new THREE.Vector3(e.x, e.y, e.z), b = new THREE.Vector3(e.tx, e.ty, e.tz); return { a, b, mid: a.clone().lerp(b, 0.5), r: e.r, c: new THREE.Color(e.color), k: e.a }; });
+    if (L.indoor && !L.circle && !L.float && !all) { const cs = contactShadows(L, K); if (cs) root.add(cs); }
+    const shafts = extras.filter(e => e.k === 'shaft').map(e => { const a = new THREE.Vector3(e.x, e.y, e.z), b = new THREE.Vector3(e.tx, e.ty, e.tz); return { a, b, mid: a.clone().lerp(b, 0.5), r: e.r, c: new THREE.Color(e.color), k: e.a }; });
     R.setLights(this.lights, shafts); this.beams = [];
-    for (const e of L.emitters) this.fx.emitter(e.kind, e.x, e.y, e.z, e.s, e.color);
+    for (const e of [...L.emitters.filter(x => kept('emitters', x, true)), ...(H?.fx || [])]) this.fx.emitter(e.kind, e.x, e.y, e.z, e.s, e.color);
     // a lit piece of generated geometry
     const solid = (name, geo, parent = root, limit = 0.2) => {
       if (wantsShape(name) && (hasRelief(name) || settings.tier >= 2)) shape(geo, { lite: !hasRelief(name), eps: 1e-3, clip: false, limit });
       const m = new THREE.Mesh(geo, MT[name]); m.userData.own = true; m.receiveShadow = true; parent.add(m); return m;
     };
-    for (const e of L.extras) this.extra(e, { own, solid, MT, TX, K, root });
+    for (const e of extras) this.extra(e, { own, solid, MT, TX, K, root });
     R.scene.add(root);
+    if (H?.built) await H.built(this);
+    for (const s of reg.systems) if (s.built) { try { await s.built(this, L); } catch (err) { console.error('[built]', err?.stack || err); hub.errors = (hub.errors || 0) + 1; } }
     return true;
   }
-  show(tag, on) { if (this.tagged[tag]) this.tagged[tag].visible = on; for (const l of this.lights || []) if (l.tag === tag) l.off = !on; }
+  show(tag, on) { if (this.set?.show) guard('set.show', () => this.set.show(tag, on)); if (this.tagged[tag]) this.tagged[tag].visible = on; for (const l of this.lights || []) if (l.tag === tag) l.off = !on; }
 
   extra(e, ctx) {
     const { own, root, TX } = ctx, q = this.R.q;
+    if (overridden(e.k)) return build(this, e, ctx);
     switch (e.k) {
       case 'shaft': {
         const a = new THREE.Vector3(e.x, e.y, e.z), b = new THREE.Vector3(e.tx, e.ty, e.tz);
@@ -276,6 +301,7 @@ export class Scenery {
   update(dt, t) {
     if (!this.root) return;
     for (const f of this.tick) f(dt, t);
+    if (this.set?.update) guard('set.update', () => this.set.update(dt, t));
     for (const b of this.beams) b.visible = !this.R.q.rays;
   }
 }

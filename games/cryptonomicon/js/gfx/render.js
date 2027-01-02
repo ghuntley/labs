@@ -8,7 +8,9 @@ import { ENVS } from './manifest.js';
 import { loadImage, pixels } from './assets.js';
 import { VS, AO_FS, BLUR_FS, GI_FS, VOL_FS, DOWN_FS, UP_FS, RAYS_FS, DOF_FS, FINAL_FS, TAA_FS, METER_FS, ADAPT_FS } from './post.js';
 import { Sun } from './sun.js';
+import { captureProbe, clearProbe } from './light/probe.js';
 import { STAGE } from './cast/light.js';
+import { FIELD, buildField, clearField, fieldAt } from './light/field.js';
 import { T as TUNE, FEEL } from '../../core/tuning.js';
 
 const SKY_VS = 'varying vec3 vD; void main(){ vD = position; vec4 p = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.0); gl_Position = p.xyww; }';
@@ -65,6 +67,10 @@ export class Renderer {
     this.lights = [];
     for (let i = 0; i < 8; i++) { const l = new THREE.PointLight(0xffffff, 0, 10, 2); l.visible = false; this.scene.add(l); this.lights.push(l); }
     this.lamps = [];
+    // shadow map for the lamp that matters most near the subject
+    const sp = this.spot = new THREE.SpotLight(0xffffff, 0, 20, 1.25, 0.2, 2); sp.castShadow = true; sp.visible = false;
+    sp.shadow.camera.near = 0.35; sp.shadow.bias = -0.0006; sp.shadow.normalBias = 0.03; sp.shadow.radius = 4; sp.shadow.autoUpdate = false;
+    this.scene.add(sp, sp.target); this.keyLamp = null; this.keyK = 0;
     this.sky = new THREE.Mesh(new THREE.SphereGeometry(10, 32, 16), new THREE.ShaderMaterial({ vertexShader: SKY_VS, fragmentShader: SKY_FS, side: THREE.BackSide, depthWrite: false,
       uniforms: { tSky: { value: null }, uRot: { value: 0 }, uInt: { value: 1 }, uSpan: { value: 0.53125 }, uTint: { value: new THREE.Color() }, uHor: { value: new THREE.Color() }, uSunD: { value: new THREE.Vector3() }, uSunC: { value: new THREE.Color() }, uHaze: { value: 0 } } }));
     this.sky.frustumCulled = false; this.sky.renderOrder = 1000; this.scene.add(this.sky);
@@ -84,6 +90,7 @@ export class Renderer {
     this.r.shadowMap.enabled = q.shadow > 0; this.sun.castShadow = q.shadow > 0;
     if (q.shadow) this.sun.shadow.mapSize.set(q.shadow, q.shadow);
     this.lights.forEach((l, i) => l.visible = i < q.lights);
+    this.spot.visible = !!q.keyShadow && FEEL.keyShadow; if (q.keyShadow) { this.spot.shadow.mapSize.set(q.keyShadow, q.keyShadow); this.spot.shadow.map?.dispose(); this.spot.shadow.map = null; this.spot.shadow.needsUpdate = true; }
     this.freeTargets();
     const mk = (fs, u = {}, o = {}) => new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: fs, depthTest: false, depthWrite: false, uniforms: { tSrc: { value: null }, tDepth: { value: null }, uTexel: { value: new THREE.Vector2() }, uNF: { value: new THREE.Vector2() }, uProj: { value: this.proj }, uFrame: this.uFrame, ...u }, ...o });
     const v = x => ({ value: x }), V4 = () => v(new THREE.Vector4());
@@ -106,7 +113,7 @@ export class Renderer {
       this.pFinal = mk(FINAL_FS, { ...lens, tAO: v(null), tBloom: v(null), tRays: v(null), tGI: v(null), tVol: v(null), tDof: v(null), uMix: V4(), uMix2: V4(), uLift: v(new THREE.Vector3()), uGain: v(new THREE.Vector3(1, 1, 1)), uGrade: V4(), uFx: V4(), uFlashCol: v(new THREE.Color()), tAdapt: v(null), uSharp: v(new THREE.Vector2(this.pTAA ? TUNE.sharpenK : 0, !q.msaa && !this.pTAA ? 1 : 0)) });
     }
     this.w = 0;
-    this.canvas.dataset.passes = q.post ? [...['ao', 'contact', 'gi', 'vol', 'dof', 'bloom'].filter(k => q[k]), 'meter', ...(this.pTAA ? ['taa'] : [])].join(' ') : 'direct';
+    this.canvas.dataset.passes = q.post ? [...['ao', 'contact', 'gi', 'vol', 'dof', 'bloom'].filter(k => q[k]), 'meter', ...(FEEL.field ? ['field'] : []), ...(this.pTAA ? ['taa'] : [])].join(' ') : 'direct';
   }
   freeTargets() { for (const t of this.targets || []) t.dispose(); this.targets = []; this.rtAO = this.rtAO2 = this.rtGI = this.rtGI2 = this.rtVol = this.rtVol2 = this.rtDof = this.rtRays = null; this.fresh = this.meter = true; }
 
@@ -159,7 +166,7 @@ export class Renderer {
     d.normalize(); this.sunDir = d;
     this.sun.color.setRGB(...L.sunCol); this.sun.intensity = L.sun;
     const lite = !!this.q.lite;
-    this.scene.environment = lite ? null : env?.map || null; this.scene.environmentIntensity = L.light;
+    clearProbe(); this.envMap = this.scene.environment = lite ? null : env?.map || null; this.scene.environmentIntensity = L.light;
     if (env) env.sh.forEach((c, i) => LU.uSH.value[i].set(...c)); else LU.uSH.value.forEach((c, i) => c.setScalar(i ? 0 : 0.5));
     LU.uEnvK.value = L.light;
     this.scene.environmentRotation.set(0, -rot, 0);
@@ -192,19 +199,53 @@ export class Renderer {
     STAGE.exposure = L.exposure * 1.12; STAGE.indoor = !!L.indoor; STAGE.lamps = this.lights.filter(l => l.visible);
   }
 
+  // Bake the light of the set now on stage; null drops it.
+  setField(S, hide) {
+    if (LU.uProbeC.value.w > 0) { this.scene.environment = this.envMap || null; this.scene.environmentIntensity = this.look.light; this.scene.environmentRotation.set(0, -this.look.rot, 0); }
+    clearProbe();
+    if (S && FEEL.field) buildField(this, S); else clearField(); STAGE.field = FIELD.on ? fieldAt : null; this.field = FIELD.on;
+    if (FIELD.on && FEEL.probe) captureProbe(this, S, hide);
+  }
   // lamps: [{x,y,z,color,power,range,flicker}] ; the nearest few become real lights
-  setLamps(l) { this.lamps = l || []; }
-  updateLights() {
-    const n = this.q.lights, f = this.focus;
-    const near = this.lamps.length > n ? this.lamps.map(l => [l, (l.x - f.x) ** 2 + (l.z - f.z) ** 2 - (l.pri || 0)]).sort((a, b) => a[1] - b[1]).slice(0, n).map(a => a[0]) : this.lamps;
+  setLamps(l) { this.lamps = l || []; this.keyLamp = null; this.keyK = 0; this.keySnap = true; }
+  get live() { return FIELD.spare.size ? this.lamps.filter(l => !FIELD.spare.has(l)) : this.lamps; }
+  updateLights(dt = 0) {
+    const n = this.q.lights, f = this.focus, live = this.live, all = this.flashes?.length ? [...this.flashes, ...live] : live;
+    const near = all.length > n ? all.map(l => [l, (l.x - f.x) ** 2 + (l.z - f.z) ** 2 - (l.pri || 0)]).sort((a, b) => a[1] - b[1]).slice(0, n).map(a => a[0]) : all;
     for (let i = 0; i < n; i++) {
       const P = this.lights[i], l = near[i];
-      if (!l) { P.intensity = 0; continue; }
+      const X = LU.uLampX.value[i];
+      if (!l) { P.intensity = 0; X.set(-1, 0); continue; }
+      X.set(FIELD.slot.get(l) ?? -1, FIELD.on ? l.spread || 0 : 0);
       P.userData.quiet = !!l.quiet;
-      P.position.set(l.x, l.y, l.z); P.color.set(l.color ?? 0xffc890); P.distance = l.range ?? 12;
+      P.position.set(l.x, l.y, l.z); P.color.set(l.color ?? 0xffc890); P.distance = (l.range ?? 12) * (FIELD.on ? l.reach || 1 : 1);
       const fl = l.flicker ? 1 + l.flicker * (Math.sin(this.time * 13 + i) * 0.5 + Math.sin(this.time * 7.3 + i * 2) * 0.5) : 1;
-      P.intensity = (l.power ?? 10) * fl;
+      P.intensity = (l.power ?? 10) * fl * (FIELD.on ? l.gain || 1 : 1);
     }
+    this.updateKey(near, dt);
+  }
+  updateKey(near, dt) {
+    const K = LU.uKeySlot.value; K.set(-1, 0);
+    if (!this.spot.visible) return;
+    const f = this.focus; let best = null, bs = 0;
+    if (FIELD.on) for (const l of near) {
+      if (l.quiet || (l.spread || 0) < 0.4 || (l.range ?? 12) < 6) continue;
+      const d2 = (l.x - f.x) ** 2 + (l.z - f.z) ** 2 + (l.y - f.y) ** 2, s = (l.power ?? 10) / (d2 + 4) * (l === this.keyLamp ? 1.6 : 1);
+      if (d2 < (l.range ?? 12) ** 2 * 0.6 && s > bs) { bs = s; best = l; }
+    }
+    if (this.keyLamp && !near.includes(this.keyLamp)) { this.keyLamp = null; this.keyK = 0; }
+    if (best !== this.keyLamp || !this.keyLamp) {
+      this.keyK = this.keySnap || !this.keyLamp ? 0 : this.keyK - dt * 4;
+      if (this.keyK <= 0) { this.keyLamp = best; this.keyK = this.keySnap && best ? 1 : 0; }
+    } else if (best) this.keyK = this.keySnap ? 1 : Math.min(1, this.keyK + dt * 3);
+    this.keySnap = false;
+    const l = this.keyLamp, sp = this.spot; if (!l) return;
+    // aim between straight down and the subject
+    sp.position.set(l.x, l.y, l.z); sp.distance = (l.range ?? 12) * 1.2;
+    let dx = (f.x - l.x) * 0.5, dz = (f.z - l.z) * 0.5; const dy = Math.max(1, l.y - f.y), h = Math.hypot(dx, dz), m = Math.min(1, dy * 0.8 / (h || 1));
+    sp.target.position.set(l.x + dx * m + 0.01, l.y - dy, l.z + dz * m); sp.target.updateMatrixWorld();
+    sp.shadow.needsUpdate = true;
+    K.set(near.indexOf(l), this.keyK * TUNE.keyShadowK);
   }
 
   pass(mat, src, dst, clear = true) {
@@ -217,8 +258,9 @@ export class Renderer {
   render(dt) {
     this.time += dt; U.uTime.value = this.time;
     const cam = this.camera, L = this.look;
+    if (this.meter || this.fresh) this.keySnap = true;
     if (this.sunDir) { const R = L.shadowR; this.sun.aim(this.sunDir, this.focus, L.indoor ? R * 0.45 : Math.min(9, R * 0.4), L.indoor ? R : R * 1.5); }
-    this.updateLights();
+    this.updateLights(dt);
     cam.updateMatrixWorld(); STAGE.cam.copy(cam.position);
     if (!this.q.post) { this.r.setRenderTarget(null); this.r.render(this.scene, cam); this.calls = this.r.info.render.calls; return; }
     // a jump of the camera starts history and metering afresh

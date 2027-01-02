@@ -53,7 +53,7 @@ function scalpFollow(face) {
   if (face.follow) return face.follow;
   const h = face.head, f = fitter(face.meta), o = [0, (h.eyes[0][1] + h.eyes[1][1]) / 2, face.meta.fit[2]];
   const k = Math.abs(h.eyes[0][0] - h.eyes[1][0]) / 0.063;
-  const acc = new Float32Array(NA * NE * 4), tmp = new Float32Array(3), P = h.pos, N = h.nor, Q = face.pos;
+  const acc = new Float32Array(NA * NE * 4), tmp = new Float32Array(3), P = h.ref || h.pos, N = h.nor, Q = face.pos;
   const cell = (x, y, z, r) => [(Math.atan2(x, z) / (2 * Math.PI) + 1) * NA, (Math.asin(Math.max(-1, Math.min(1, y / r))) / Math.PI + 0.5) * NE];
   for (let i = 0; i < h.n; i++) {
     if (h.kind[i] !== 0 && h.kind[i] !== 5) continue;
@@ -95,8 +95,42 @@ function scalpFollow(face) {
   });
 }
 
+// Body skin beneath the neck of a scanned head is drawn in out of sight; the head's own edge lies on the body.
+function sinkNeck(P, g, face, skinI) {
+  const h = face.head, cell = 0.02, grid = new Map(), key = (x, y, z) => ((x + 512) * 1024 + y + 512) * 1024 + z + 512;
+  let low = 9; const R = h.ref, N = h.nor, Q = face.pos;
+  for (let i = 0; i < h.n; i++) {
+    if (h.kind[i] !== 5 && h.kind[i] !== 0) continue;
+    const j = i * 3; if (R[j + 1] > h.eyes[0][1] - 0.04) continue;
+    low = Math.min(low, R[j + 1]); const k = key(Math.floor(R[j] / cell), Math.floor(R[j + 1] / cell), Math.floor(R[j + 2] / cell)), c = grid.get(k); if (c) c.push(i); else grid.set(k, [i]);
+  }
+  const rim = h.rim ||= neckRim(h);
+  for (let i = 0; i < g.n; i++) {
+    const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2];
+    if (y < low - cell || g.k[i * 3 + 1] !== skinI) continue;
+    const cx = Math.floor(x / cell), cy = Math.floor(y / cell), cz = Math.floor(z / cell); let best = -1, bd = cell * cell;
+    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let c = -1; c <= 1; c++) {
+      const l = grid.get(key(cx + a, cy + b, cz + c)); if (!l) continue;
+      for (const j of l) { const d = (R[j * 3] - x) ** 2 + (R[j * 3 + 1] - y) ** 2 + (R[j * 3 + 2] - z) ** 2; if (d < bd) { bd = d; best = j; } }
+    }
+    if (best < 0) continue;
+    let e = 1; for (const j of rim) e = Math.min(e, (R[j * 3] - x) ** 2 + (R[j * 3 + 1] - y) ** 2 + (R[j * 3 + 2] - z) ** 2);
+    const w = Math.min(1, Math.max(0, (Math.sqrt(e) - 0.008) / 0.03)), j = best * 3;
+    for (let c = 0; c < 3; c++) P[i * 3 + c] += (Q[j + c] - R[j + c]) * w - N[j + c] * 0.012 * w;
+  }
+}
+// Vertices along the open edge at the foot of the neck.
+function neckRim(h) {
+  const seen = new Map(), id = (i) => `${Math.round(h.pos[i * 3] * 5000)},${Math.round(h.pos[i * 3 + 1] * 5000)},${Math.round(h.pos[i * 3 + 2] * 5000)}`, E = new Map(), I = h.idx;
+  const w = (i) => { const k = id(i); if (!seen.has(k)) seen.set(k, i); return seen.get(k); };
+  for (let t = 0; t < I.length; t += 3) { if (h.kind[I[t]] !== 5) continue; for (let e = 0; e < 3; e++) { const a = w(I[t + e]), b = w(I[t + (e + 1) % 3]), k = a < b ? a * 65536 + b : b * 65536 + a; E.set(k, (E.get(k) || 0) + 1); } }
+  const out = new Set(); for (const [k, n] of E) if (n === 1) { const a = Math.floor(k / 65536), b = k % 65536; if (h.kind[a] === 5 && h.kind[b] === 5 && h.pos[a * 3 + 1] < h.eyes[0][1] - 0.15 * h.k) { out.add(a); out.add(b); } }
+  return [...out];
+}
+
 // Bare skin that meets the head follows whatever shape this face gave the neck.
 function followNeck(P, g, face, skinI) {
+  if (face.head.g) return sinkNeck(P, g, face, skinI);
   const h = face.head, cell = 0.01, grid = new Map(), key = (x, y, z) => ((x + 512) * 1024 + y + 512) * 1024 + z + 512;
   let low = 9;
   for (let i = 0; i < h.n; i++) {
@@ -125,7 +159,7 @@ export function outfit(kit, parts, def, face, textured) {
   const IT = n > 65535 ? Uint32Array : Uint16Array, I = new IT(ni), L = new IT(nl);
   const skin = col(face.meta.skin), skinI = kit.mats.indexOf('skin');
   const fr = face.meta.fr, warp = girthField(kit, fr, def.girth || 0);
-  const eyeShift = [0, 1, 2].map((i) => (face.meta.eyes[0][i] + face.meta.eyes[1][i]) / 2 - (face.head.eyes[0][i] + face.head.eyes[1][i]) / 2);
+  const eyeShift = face.meta.wear || [0, 1, 2].map((i) => (face.meta.eyes[0][i] + face.meta.eyes[1][i]) / 2 - (face.head.eyes[0][i] + face.head.eyes[1][i]) / 2);
   let o = 0, oi = 0, ol = 0, hem = null;
   for (const { g, cols, slot } of parts) {
     const info = g.meta || {};
@@ -176,36 +210,64 @@ function withLods(geo, hi, lo) {
 }
 export function setLod(geo, l) { const [a, b] = geo.userData.lod; if (l && b) geo.setDrawRange(a, b); else geo.setDrawRange(0, a); }
 
-export function hairGeometry(g, face, hat) {
-  const n = g.n, pos = g.pos.slice(), f = fitter(face.meta), follow = scalpFollow(face);
+// Guide locks of groomed hair, fitted to this head. Under a hat only the stretch of each below the brim is kept.
+export function fitGroom(G, face, hat) {
+  const pos = G.pos.slice(), follow = scalpFollow(face), n = G.n * G.k;
   for (let i = 0; i < n; i++) follow(pos, i * 3);
-  let idx = g.idx, lo = g.lo;
+  let keep = null;
   if (hat) {
-    // under a hat, hair is pressed to the skull and whatever would pierce the crown is left out
-    const tmp = Float32Array.from(hat.slice(0, 3)); f(tmp, 0);
-    const up = new THREE.Vector3(hat[3], hat[4], hat[5]), ax = new THREE.Vector3(hat[6], hat[7], hat[8]), az = new THREE.Vector3().crossVectors(ax, up);
-    const RX = hat[9] * face.meta.fit[6] * 0.93, RZ = hat[10] * face.meta.fit[8] * 0.93;
-    const h = new Float32Array(n);
-    for (let i = 0; i < n; i++) {
-      const x = pos[i * 3] - tmp[0], y = pos[i * 3 + 1] - tmp[1], z = pos[i * 3 + 2] - tmp[2], d = x * up.x + y * up.y + z * up.z; h[i] = d;
-      const k = Math.min(1, Math.max(0, (d + 0.06) / 0.055)); if (k <= 0) continue;
-      const a = x * ax.x + y * ax.y + z * ax.z, b = x * az.x + y * az.y + z * az.z;
-      const e = Math.hypot(a / RX, b / RZ), lim = 1 + 0.6 * (1 - k) * (1 - k);
-      if (e > lim) { const s = lim / e - 1; pos[i * 3] += (ax.x * a + az.x * b) * s; pos[i * 3 + 1] += (ax.y * a + az.y * b) * s; pos[i * 3 + 2] += (ax.z * a + az.z * b) * s; }
+    const h = underHat(pos, n, face, hat); keep = new Uint8Array(G.n * 2);
+    for (let i = 0; i < G.n; i++) {
+      let a = 0; while (a < G.k && h[i * G.k + a] >= 0) a++;
+      let b = a; while (b < G.k - 1 && h[i * G.k + b + 1] < 0) b++;
+      if (a < G.k) { keep[i * 2] = a; keep[i * 2 + 1] = b; }
     }
-    const below = (src) => { const keep = []; for (let i = 0; i < src.length; i += 3) if (Math.min(h[src[i]], h[src[i + 1]], h[src[i + 2]]) < 0.004) keep.push(src[i], src[i + 1], src[i + 2]); return Uint16Array.from(keep); };
-    idx = below(idx); if (lo) lo = below(lo);
+  }
+  return { pos, keep };
+}
+
+export function hairGeometry(g, face, hat) {
+  const n = g.n, pos = g.pos.slice(), follow = scalpFollow(face);
+  for (let i = 0; i < n; i++) follow(pos, i * 3);
+  let idx = g.idx, lo = g.lo, cap = g.groom?.cap || 0;
+  if (hat) {
+    const h = underHat(pos, n, face, hat);
+    const below = (src) => { const k = []; for (let i = 0; i < src.length; i += 3) if (Math.min(h[src[i]], h[src[i + 1]], h[src[i + 2]]) < 0.004) k.push(src[i], src[i + 1], src[i + 2]); return Uint16Array.from(k); };
+    cap = below(idx.subarray(0, cap)).length; idx = below(idx); if (lo) lo = below(lo);
   }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(g.nor, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(g.uv, 2));
   geo.setAttribute('skinIndex', new THREE.BufferAttribute(g.j, 4)); geo.setAttribute('skinWeight', new THREE.BufferAttribute(g.w, 4, true));
   geo.setAttribute('aAO', new THREE.BufferAttribute(g.ao, 1, true)); geo.setAttribute('aOp', new THREE.BufferAttribute(g.op || new Uint8Array(n).fill(255), 1, true)); geo.setAttribute('aTan', new THREE.BufferAttribute(g.tan, 3));
-  return withLods(geo, idx, lo);
+  withLods(geo, idx, lo); if (g.groom) geo.userData.cap = cap;
+  return geo;
+}
+
+// Under a hat, hair is pressed to the skull. Returns how far each point stands above the brim.
+function underHat(pos, n, face, hat) {
+  const f = fitter(face.meta);
+  const tmp = Float32Array.from(hat.slice(0, 3)); f(tmp, 0);
+  const up = new THREE.Vector3(hat[3], hat[4], hat[5]), ax = new THREE.Vector3(hat[6], hat[7], hat[8]), az = new THREE.Vector3().crossVectors(ax, up);
+  const RX = hat[9] * face.meta.fit[6] * 0.93, RZ = hat[10] * face.meta.fit[8] * 0.93;
+  const h = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    const x = pos[i * 3] - tmp[0], y = pos[i * 3 + 1] - tmp[1], z = pos[i * 3 + 2] - tmp[2], d = x * up.x + y * up.y + z * up.z; h[i] = d;
+    const k = Math.min(1, Math.max(0, (d + 0.06) / 0.055)); if (k <= 0) continue;
+    const a = x * ax.x + y * ax.y + z * ax.z, b = x * az.x + y * az.y + z * az.z;
+    const e = Math.hypot(a / RX, b / RZ), lim = 1 + 0.6 * (1 - k) * (1 - k);
+    if (e > lim) { const s = lim / e - 1; pos[i * 3] += (ax.x * a + az.x * b) * s; pos[i * 3 + 1] += (ax.y * a + az.y * b) * s; pos[i * 3 + 2] += (ax.z * a + az.z * b) * s; }
+  }
+  return h;
 }
 
 // The head keeps its own copy of positions, into which expressions are blended on the CPU.
 export function headGeometry(face, shared, bareNeck = false) {
   const h = face.head, geo = new THREE.BufferGeometry();
+  if (h.g) {
+    bareNeck = false;
+    if (!shared.attrs) shared.attrs = { uv: new THREE.BufferAttribute(h.uv, 2), skinIndex: new THREE.BufferAttribute(h.j, 4), skinWeight: new THREE.BufferAttribute(h.w, 4, true), aKind: new THREE.BufferAttribute(Float32Array.from(h.kind, (k) => (k === 5 ? 0 : k)), 1),
+      aX: new THREE.BufferAttribute(h.x, 4, true), aCr: new THREE.BufferAttribute(h.cr, 4, true) };
+  }
   if (!shared.attrs) shared.attrs = { uv: new THREE.BufferAttribute(h.uv, 2), skinIndex: new THREE.BufferAttribute(h.j, 4), skinWeight: new THREE.BufferAttribute(h.w, 4, true), aKind: new THREE.BufferAttribute(Float32Array.from(h.kind, (k) => (k === 5 ? 0 : k)), 1) };
   for (const k in shared.attrs) geo.setAttribute(k, shared.attrs[k]);
   const p = new THREE.BufferAttribute(face.pos.slice(), 3), n = new THREE.BufferAttribute(face.nor.slice(), 3);
@@ -223,7 +285,7 @@ export function morph(geo, face, w, normals = true) {
   if (h.expr) w = h.expr.resolve(w);
   for (let s = 0; s < w.length; s++) {
     const k = w[s]; if (k < 0.004 && k > -0.004) continue;
-    const S = h.shapes[s]; if (!S) continue; const I = S.idx, D = S.d;
+    const S = (face.shapes || h.shapes)[s]; if (!S) continue; const I = S.idx, D = S.d;
     for (let i = 0; i < I.length; i++) { const o = I[i] * 3, d = i * 3; p[o] += D[d] * k; p[o + 1] += D[d + 1] * k; p[o + 2] += D[d + 2] * k; }
     const Q = normals && h.nshapes[s];
     if (Q) for (let i = 0; i < Q.idx.length; i++) { const o = Q.idx[i] * 3, d = i * 3; n[o] += Q.d[d] * k; n[o + 1] += Q.d[d + 1] * k; n[o + 2] += Q.d[d + 2] * k; }

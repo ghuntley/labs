@@ -7,11 +7,13 @@ export async function build(ctx) {
   const M = await load(ctx, 'roofs');
   // Phones: one shadow cascade, and no live reflection of streets 34 m below.
   leanEnv(ctx, { cascades: 1, reflections: false });
-  if (lean(q)) for (const m of meshes(M)) if (/facade|brass|rubber|decals|patch|corrugated|door/.test(m.material.name)) m.castShadow = false;
+  if (lean(q)) for (const m of meshes(M)) if (/facade|brass|rubber|decals|patch|corrugated|door|puddle|roof_|asphalt/.test(m.material.name)) m.castShadow = false;
   if (gfxStub(R)) root.add(dome(0x020504, 0x1c2e2a, 0x050807));
   // Keep the playable strip and its neighbours clear; downtown rises ahead of both legs of the chase.
-  const city = nightCity(ctx, { cx: -20, cz: 110, y: LY.ground - 0.5, r0: 60, r1: 1100, cell: 64, seed: 12, lit: 0.15, fog: 0.0013, glow: 1.3,
-    skip: (x, z) => (x > -220 && x < 140 && z > -130 && z < 340), cores: [[260, 620, 260], [520, 60, 200], [-420, 420, 180]] });
+  const city = nightCity(ctx, { cx: -20, cz: 110, y: LY.ground - 0.5, r0: 60, r1: 1300, cell: 56, leanCell: 1.2, leanReach: 0.85, seed: 12, lit: 0.17, fog: 0.0011, glow: 1.8, moon: [0.5, 0.5, 0.6], fogColor: 0x142420,
+    // Mid-rise blocks fill in right up to the modelled neighbours, kept low so the skyline shows over them.
+    skip: (x, z) => (x > -195 && x < 95 && z > -115 && z < 295), height: (x, z, h) => (x > -260 && x < 180 && z > -170 && z < 380 ? Math.min(h, 18 + ((x * 7 + z * 3) % 22 + 22) % 22) : h),
+    cores: [[260, 620, 260], [520, 60, 200], [-420, 420, 180], [300, -300, 160]] });
   const glass = take(M, 'glass');
   const [wx, wy, wz] = LY.stair.win;
   // The lit window that draws Trinity across the chasm.
@@ -21,15 +23,15 @@ export async function build(ctx) {
   const yAt = (x, z) => LY.roofs.find(r => x >= r[0] && x <= r[2] && z >= r[1] && z <= r[3])[4];
   const lamps = LY.obst.filter(o => o[5] === 'hut').map(([x, z, sx, , sz]) => (sx >= sz ? [x, yAt(x, z) + 2.4, z + sz / 2 + 0.3] : [x + sx / 2 + 0.3, yAt(x, z) + 2.4, z]));
   // Coloured spill from signs and skylights, so each roof has its own accent.
-  const ACC = [0xff4030, 0x40d8ff, 0x60ff90, 0xffb040];
-  const accents = [...lamps.map(p => ({ p, c: 0xffc890, i: 9 })),
-    ...LY.clutter.filter(o => o[5] === 'bill').map((o, i) => ({ p: [o[0], yAt(o[0], o[1]) + 2.4, o[1]], c: ACC[i % 4], i: 16 })),
-    ...LY.clutter.filter((o, i) => o[5] === 'shed' && i % 3 < 2).map((o, i) => ({ p: [o[0], yAt(o[0], o[1]) + 3.6, o[1]], c: ACC[(i + 1) % 4], i: 8 })),
-    ...LY.obst.filter(o => o[5] === 'sky' && (Math.trunc(o[0]) + Math.trunc(o[1])) % 2).map(o => ({ p: [o[0], yAt(o[0], o[1]) + 1.6, o[1]], c: 0xffb870, i: 5 }))];
+  const ACC = [0xff4030, 0x40d8ff, 0x60ff90, 0xffa040];
+  const accents = [...lamps.map(p => ({ p, c: 0xffb070, i: 14, down: 1 })),
+    ...LY.clutter.filter(o => o[5] === 'bill').map((o, i) => ({ p: [o[0], yAt(o[0], o[1]) + 2.4, o[1]], c: ACC[i % 4], i: 24 })),
+    ...LY.clutter.filter((o, i) => o[5] === 'shed' && i % 3 < 2).map((o, i) => ({ p: [o[0], yAt(o[0], o[1]) + 3.6, o[1]], c: ACC[(i + 1) % 4], i: 12 })),
+    ...LY.obst.filter(o => o[5] === 'sky' && (Math.trunc(o[0]) + Math.trunc(o[1])) % 2).map(o => ({ p: [o[0], yAt(o[0], o[1]) + 1.6, o[1]], c: 0xffb060, i: 8 }))];
   const r = rng(5), G = lamps.map(p => [...p, 1.1, 0xffd8a0, 0.8]);
   const E = LY.escape, K = LY.canyon, zc = (K.z0 + K.z1) / 2, kh = (K.z1 - K.z0) / 2 - K.walk;
   const onWall = (x, y, d) => [-96 - d, y, E.z + x];
-  for (const [x, y] of E.lamps) G.push([...onWall(x, y, 0.7), 1.2, 0xffd8a0, 0.9]);
+  for (const [x, y] of E.lamps) G.push([...onWall(x, y, 0.7), 1.2, 0xffc890, 0.8]);
   G.push([...onWall(E.sign[0], E.sign[1], 2), 4, 0xff3020, 0.2]);
   for (const o of LY.clutter) if (o[5] === 'mast') G.push([o[0], yAt(o[0], o[1]) + 6.1, o[1], 0.7, 0xff2010, 1]);
   for (const [x, s] of K.lamps) G.push([x, LY.ground + K.lampH + 0.4, zc + s * (kh - 1.4), 1.6, 0xffb060, 0.8]);
@@ -40,7 +42,7 @@ export async function build(ctx) {
   root.add(pools([[-102, LY.ground + 0.2, 12, 10, 16, 0xc8d8c0, 0.12], ...(q.detail > 0 ? [[24, 40, 20, 200], [2, 201, 80, 18], [-68, 12, 8, 40], [-42, 12, 8, 40], [-14, 12, 8, 40], [4, 55, 40, 10], [6, 85, 40, 12], [6, 116, 40, 14]] : []).map(([x, z, w, d]) => [x, LY.ground + 1, z, w, d, 0xc89a60, 0.3])]));
   const rich = full(R);
   const fixed = [
-    { pos: [3, 0.5, 213], color: 0xffc890, intensity: 10, range: 16 },
+    { pos: [3.6, 0.9, 210.5], target: [2.4, -6, 214], color: 0xffc890, intensity: 40, range: 16, angle: 0.75, penumbra: 0.8 },
     { pos: [-101, LY.ground + 6, 11], color: 0xd0e0c8, intensity: 36, range: 25 },
     { pos: [wx, 0, 205], color: 0xffb860, intensity: 10, range: 14 },
     { pos: [wx, 1.5, 208.5], color: 0x60c0c0, intensity: 6, range: 12 },
@@ -54,12 +56,12 @@ export async function build(ctx) {
   if (q.detail > 0) for (const [y, o] of [[5, 0.05], [11, 0.035]]) { const p = pool(0x8aa8a0, 260, 22, o, [-10, LY.ground + y, zc]); p.userData.o = o; root.add(p); veil.push(p); }
   // Light on the fire escape: a raking key from across the alley and the lamps on the wall.
   const stage = [
-    { pos: onWall(9, -13, 9), target: onWall(-2, -3, 0), color: 0x90c8d8, intensity: lux(R, 0.8, 14), range: 30, angle: 0.6, penumbra: 0.7, beam: false, volumetric: 0, only: 'world', shadow: q.detail > 1, fxShare: 0.2 },
-    ...E.lamps.slice(0, 2).map(([x, y]) => ({ pos: onWall(x, y - 0.2, 0.9), color: 0xffd8b0, intensity: lux(R, 0.55, 2), range: 7, volumetric: 0, fxShare: 0.2 })),
+    { pos: onWall(9, -13, 9), target: onWall(-2, -3, 0), color: 0x70c8c0, intensity: lux(R, 0.7, 14), range: 30, angle: 0.45, penumbra: 0.7, beam: false, volumetric: 0, only: 'world', shadow: q.detail > 1, fxShare: 0.2 },
+    ...E.lamps.slice(0, 2).map(([x, y]) => ({ pos: onWall(x, y - 0.2, 0.9), color: 0xd8e0c8, intensity: lux(R, 0.4, 2), range: 6, volumetric: 0, fxShare: 0.2 })),
     { pos: onWall(E.sign[0] + 1, E.sign[1], 2.5), color: 0xff3020, intensity: lux(R, 0.5, 4), range: 12, volumetric: 0, fxShare: 0 },
   ];
   const SL = lights(ctx, stage); SL.forEach(l => l.set(0));
-  const L = lights(ctx, [...fixed, ...(rich ? (lean(q) ? accents.filter((a, i) => i % 2 === 0) : accents) : accents.slice(0, 1)).map(a => ({ pos: a.p, color: a.c, intensity: a.i, range: 13 }))]);
+  const L = lights(ctx, [...fixed, ...(rich ? (lean(q) ? accents.filter((a, i) => i % 2 === 0) : accents) : accents.slice(0, 1)).map(a => (a.down && rich ? { pos: a.p, target: [a.p[0], a.p[1] - 3, a.p[2]], angle: 1.15, penumbra: 0.8, color: a.c, intensity: a.i * 1.6, range: 12 } : { pos: a.p, color: a.c, intensity: a.i, range: 14 }))]);
   let shaft;
   if (rich && q.detail > 0) shaft = volume(ctx, { pos: [wx + 0.2, wy + 0.2, wz + 0.3], target: [4.6, -6, 213.5], size: [1.8, 1.8], color: 0x60c0c0, intensity: 0.55, soft: 0.7, spread: 1.3, falloff: 1.2 });
   else { const m = aimBeam(beam(0x60c0c0, 8, 0.9, 1.8, 0.3), [wx, wy, wz + 0.3], [2.5, -6, 213]); root.add(m); shaft = { set: k => { m.visible = k > 0; } }; }
@@ -72,7 +74,7 @@ export async function build(ctx) {
     ...LY.obst.filter(o => o[5] === 'hut').map(([x, z, sx, , sz]) => { const y = yAt(x, z), [dx, dz] = sx >= sz ? [0, 1] : [1, 0], e = (dx ? sx : sz) / 2 + 0.15; return cone([x + dx * e, y + 2.4, z + dz * e], [x + dx * (e + 0.8), y, z + dz * (e + 0.8)], 0.12, 1.6, 8, { falloff: 1.2 }); }),
     ...LY.clutter.filter(o => o[5] === 'bill').map(([x, z, sx, sy, sz]) => { const y = yAt(x, z), [tx, tz] = facing(x, z), [dx, dz] = sx >= sz ? [0, tz > 0 ? 1 : -1] : [tx > 0 ? 1 : -1, 0]; return cone([x + dx * 1.3, y + sy - 2.2, z + dz * 1.3], [x - dx * 0.2, y + sy + 2.2, z - dz * 0.2], 0.5, 2.6, 5, { color: 0xffe0b0, falloff: 1.1 }); }),
     // Street light rising through the gaps between roofs.
-    ...[[-68.2, 0.8, 12], [-42, 0.3, 11], [-14, 0, 12], [0.5, -0.5, 28], [1, -0.2, 54.7], [6, 0, 85.5], [4.5, -0.2, 116]].map(([x, y, z]) => cone([x, y - 10, z], [x + 0.8, y + 4, z + 0.6], 2.4, 5.5, 6, { color: 0xc8b898, soft: 1, falloff: 1.5, density: 0.15 })),
+    ...[[-68.2, 0.8, 12], [-42, 0.3, 11], [-14, 0, 12], [0.5, -0.5, 28], [1, -0.2, 54.7], [6, 0, 85.5], [4.5, -0.2, 116]].map(([x, y, z]) => cone([x, y - 10, z], [x + 0.8, y + 4, z + 0.6], 2.4, 5.5, 7, { color: 0xe0a868, soft: 1, falloff: 1.5, density: 0.15 })),
   ];
   const rovers = shafts(ctx, glades.slice(0, 4)).map((r, i) => ({ r, at: glades[i] }));
   const rove = cam => {
@@ -93,7 +95,7 @@ export async function build(ctx) {
       canyon.visible = east.visible = west.visible = nearC; esc.visible = nearE;
       if (nearC) {
         const run = (t * 9) % K.period; east.position.x = run; west.position.x = K.period - run;
-        street.set(1.4, 0.8 + (s.chasm || 0) * 3.2);
+        street.set(1.6, 0.8 + (s.chasm || 0) * 2.6);
       }
       for (const p of veil) { p.visible = nearC; p.material.opacity = p.userData.o * gain(R); }
       const lit = s.escape || 0; for (const l of SL) l.set(lit); for (const r of escRays) r.set(lit);

@@ -20,6 +20,14 @@ export const TUNE = {
   hazeGain: 0.0016,          // glow of lamps in the air
   shaftGain: 0.08,           // shadowed spot lights seen in the air
   beamGain: 0.12,            // R.shaft beams
+  // light on faces in staged shots
+  rigKey: 1.25,              // exposed irradiance of a key of level 1
+  rigAlien: 0.6,             // the Strangers' chalk skin takes less
+  rigRim: 1.6,               // edge light against key
+  rigKeepCap: 0.6,           // most of the room's light left on a face, per unit of keep, against the key
+  rigEye: 0.12,              // light for the eyes alone, against key
+  rigAdapt: 0.75,            // how far faces are held against the exposure meter
+  rigLegacy: 0,              // share left of the acts' own camera-side fills while the rig works
   // relief
   reliefShadow: 0.85,
   // reflections
@@ -45,8 +53,20 @@ export const TUNE = {
   grainHz: 24,
   shakeMaxFrac: 0.012,       // only used by post.shake
   shakeMaxRad: 0.012,
+  // temporal antialiasing
+  taaFrames: 12,             // frames gathered while the picture is still
+  taaFramesMoving: 4,        // and under fast motion
+  taaClip: 1.25,             // width of the accepted colour range, in deviations
+  taaReactive: 1.0,          // how readily effects shed their history
+  taaSharpen: 0.6,           // 0..1 contrast-adaptive sharpening
+  taaLodBias: -0.3,          // textures are sampled a little finer to make up for it
+  taaSettle: 6,              // frames gathered for a still
+  taaJumpM: 6, taaJumpCos: 0.8, // a camera that moves further in one frame has cut
+  velocityDraws: 300, velocityInstances: 4096, velocityJumpM: 2.5,
+  motionBlurShutter: 0.3,    // share of a sixtieth of a second
+  motionBlurMaxPx: 24,       // at 1080p
   // switches, for comparing with and without
-  on: { pom: true, reliefShadow: true, ao: true, contact: true, gi: true, vol: true, bloom: true, dof: true, reflect: true, grain: true, adapt: true, rim: true, bounce: true, weather: true },
+  on: { pom: true, reliefShadow: true, ao: true, contact: true, gi: true, vol: true, bloom: true, dof: true, reflect: true, grain: true, adapt: true, rim: true, bounce: true, weather: true, shadows: true, rig: true, taa: true, blur: true, trim: true, grade: true },
 };
 
 // Per tier, indexed by R.q.level.
@@ -67,3 +87,17 @@ export const TIERS = [
   { tex: 2048, ntex: 1024, aniso: 16, steps: 32, reachM: 36, rshadow: 14, pomMinM: 0.001, live: 64, cell: 12, grid: 16, spots: 2, points: 1, spotMap: 2048, pointMap: 1024,
     ao: 16, aoDiv: 2, contact: 14, gi: true, vol: 28, volDiv: 2, volLights: 12, shafts: 6, dof: 28, bloom: 6, msaa: 4, fxaa: false, reflect: 0.75, probe: 256, env: 256, bake: 48000, bevel: 2, weather: 2 },
 ];
+
+// The shadow atlas of each tier: size, the tile for the face in close-up, [count, pixels] of spot tiles and
+// of omni lamps (six faces each), how many views may be redrawn in a frame, and filter taps.
+const ATLAS = [null,
+  { w: 512, h: 512, face: 0, big: [1, 512], budget: 1, taps: 4, cache: false },
+  { w: 2048, h: 1024, face: 512, big: [1, 512], small: [2, 512], omni: [1, 256], budget: 6, taps: 6, cache: true },
+  { w: 4096, h: 2048, face: 1024, big: [3, 1024], small: [8, 512], omni: [2, 256], budget: 10, taps: 8, cache: true },
+  { w: 4096, h: 4096, face: 1024, big: [7, 1024], small: [8, 512], omni: [4, 512], budget: 16, taps: 12, cache: true },
+];
+TIERS.forEach((t, i) => { t.atlas = ATLAS[i]; });
+// Temporal antialiasing on desktops: internal scale and taps of motion blur.
+[null, null, { scale: 1, blur: 6 }, { scale: 1, blur: 10 }, { scale: 1, blur: 14 }].forEach((c, i) => { TIERS[i].taa = c; });
+// Phones and tablets at `medium` keep to what they drew before.
+TIERS[2].atlasHandheld = { w: 2048, h: 1024, face: 512, big: [1, 512], omni: [1, 256], budget: 4, taps: 4, cache: true };

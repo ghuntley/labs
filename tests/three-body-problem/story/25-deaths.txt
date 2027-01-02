@@ -1,0 +1,56 @@
+= deaths | The Deaths of Lei Zhicheng and Yang Weining | 2 | 25 | Under interrogation, Ye Wenjie confesses to two killings on Radar Peak.
+
+@ interrog | Interrogation | interrog | yeold | music=mystery cast=officer@a seated=1
+% 25:1-20
+officer.cold: Name.
+!press kind=answer | Give your name
+yeold.calm: Ye Wenjie. Born June 1943. Professor of astrophysics at Tsinghua, retired 2004.
+officer.cold: Our inquiry suggests that while at Red Coast you were involved in a homicide.
+yeold.calm: I killed two people. On the twenty-first of October, 1979. Commissar Lei Zhicheng, and my husband, Yang Weining.
+yeold.cold: I wasn't the only one who received that message.
+
+@ leioffice | Lei's office | rcoffice | ye | music=tense cast=lei@a
+% 25:21-32
+narr.dread: A hidden program on the mainframe had copied everything for the commissar.
+!go front | Approach the commissar's desk
+lei.menacing: Eight hours, and no report. You hid it. I know what you are, Ye Wenjie. You've always hated us.
+ye.cold[thinking]: He doesn't know I've already answered.
+lei.whisper: Keep quiet, and I'll handle the rest. Not a word, even to Yang. Do this, and think of your unborn child.
+!deduce | Why does Lei want you silent?
+> He means to claim the discovery for himself.
+narr.cold: She understands at once. Lei wants to be the man who discovered life beyond the Earth.
+>! He wants to protect you and your child.
+>! He intends to destroy the message.
+.
+
+@ edge | The ground wire | cliffedge | ye | music=dread
+% 25:33-37
+narr.cold: She loosens a bolt in an equipment cabinet. The fault looks exactly like the usual trouble with the ground wire down the cliff.
+!use cabinet | Loosen the grounding bolt
+narr.cold: As she expected, Lei volunteers to go down himself.
+!go post | Wait by the iron post
+% 25:38-40
+~ enter yang path
+yang.warm: Lei can't manage that dig alone. I'll go down and help.
+ye.urgent: No. Take the other rope.
+yang.amused: This one will hold both of us easily. Fine, fetch the other if you insist.
+~ exit yang
+narr.hollow: Before she is back with the second rope, he has followed Lei over the edge on the same line.
+!go rope | Return to the cliff with the second rope
+narr.dread: Lei and Yang are already climbing back. There will never be another chance.
+?@0 The rope runs taut over the edge.
+> [spared_thought,heart+1] Think of Yang.
+ye.grieving[thinking]: Forgive me. There is no other way now.
+> [no_feeling,doubt+1] Feel nothing.
+ye.hollow[thinking]: This is only the smallest beginning.
+.
+~ fx black
+narr.hollow: She cuts the rope. She does not describe what followed.
+
+@ confess | The record | interrog | yeold | music=sad cast=officer@a seated=1
+% 25:41-45
+officer.curious: Off the record. What did you feel?
+yeold.hollow: Nothing. I was calm. I had finally found a cause worth giving myself to. The whole species would pay. Two lives were a small beginning.
+yeold.cold: That's all I'll say about it.
+officer.cold: Very well. Check the record and sign.
+!press kind=sign | Sign the record

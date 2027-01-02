@@ -5,7 +5,8 @@ import { hash } from '../core/util.js';
 import { Kit, Atlas } from './kit.js';
 import { Anims } from '../perform/anim.js';
 import { Figure } from './figure.js';
-import { outfit, hairGeometry, headGeometry, setLod } from './build.js';
+import { outfit, hairGeometry, headGeometry, setLod, fitGroom } from './build.js';
+import { strandGeometry } from './strands.js';
 import { clothMaterial, headMaterial, hairMaterial, figureUniforms, shared } from './shade.js';
 import { createCrowd } from './crowd.js';
 import { disposeHeld } from '../perform/held.js';
@@ -40,6 +41,15 @@ export async function createCast(R, opts = {}) {
       for (const o of live) if (o !== f && o.rank < f.rank && o.root.visible && o.root.parent && ++n >= cast.lodBudget) return false;
       return true;
     },
+    // The nearest few figures in close view wear real strands.
+    stranded: new Set(), strandMax: TUNE.strandMax[level] || 0,
+    mayStrand(f) {
+      if (cast.stranded.has(f)) return true;
+      let far = null; for (const o of cast.stranded) { if (!o.root.visible || !o.root.parent) o.strand(false); else if (!far || o.strandD > far.strandD) far = o; }
+      if (cast.stranded.size < cast.strandMax) return true;
+      if (far && f.strandD < far.strandD * 0.8) { far.strand(false); return true; }
+      return false;
+    },
     release(f) { live.delete(f); f.asset.refs--; f.asset.t = ++tick; },
     load, spawn,
   };
@@ -71,11 +81,16 @@ export async function createCast(R, opts = {}) {
       const { geo, hem } = outfit(kit, parts, def, face, !!atlas);
       const hat = parts.find((q) => q.g.meta.hat)?.g.meta.hat;
       const neck = parts.some((q) => q.g.meta.neck);
-      const a = { key: ck, neck, id: key, def, face, fr: face.meta.fr, height: def.h || CAST[key]?.[2] || 1.75, geo, hem, hair: hair ? hairGeometry(hair, face, hat) : null, hairTex: hair?.tex || null, refs: 0, t: ++tick,
+      const a = { key: ck, neck, hat: !!hat, id: key, def, face, fr: face.meta.fr, height: def.h || CAST[key]?.[2] || 1.75, geo, hem, hair: hair ? hairGeometry(hair, face, hat) : null, hairTex: hair?.tex || null, groom: hair?.groom || null, refs: 0, t: ++tick,
         slots: parts.filter((q) => q.slot).map((q) => q.g.id), deps: ['face:' + def.face, ...items.map(([w]) => 'wear:' + w), ...(hair ? ['hair:' + hair.id] : [])] };
+      if (a.groom && !crowd && TUNE.strands[level] && a.hairTex) a.strands = () => {
+        if (!a.strandGeo) { const { pos, keep } = fitGroom(a.groom, face, hat); a.strandGeo = strandGeometry(a.groom, pos, Math.round(TUNE.strands[level] * a.groom.count / 12000), kit.B.head, keep); }
+        return a.strandGeo;
+      };
+      if (a.strands && def.hero) a.strands(); // grown while loading, so that the first close-up does not stall
       if (crowd) {
         a.shared = true; a.U = figureUniforms(); a.headGeo = headGeometry(face, face.head, neck);
-        a.mats = { cloth: clothMaterial(R, kit, atlas, weave, a.U), head: headMaterial(R, face, weave, a.U, { alien: def.alien }), hair: a.hair && hairMaterial(R, a.hairTex, new THREE.Color('#' + def.hair[1]), a.U) };
+        a.mats = { cloth: clothMaterial(R, kit, atlas, weave, a.U), head: headMaterial(R, face, weave, a.U, { alien: def.alien }), hair: a.hair && hairMaterial(R, a.hairTex, new THREE.Color('#' + def.hair[1]), a.U, false, false, a.groom) };
         for (const g of [a.geo, a.headGeo, a.hair]) if (g) setLod(g, level < 4 ? 1 : 0);
       }
       p.done = a; return a;
@@ -85,26 +100,31 @@ export async function createCast(R, opts = {}) {
   }
   function spawn(id, a, o) { cast.count++; const f = new Figure(cast, id, a, o); a.refs++; live.add(f); return f; }
   function free(a) {
-    a.geo.dispose(); a.hair?.dispose(); a.headGeo?.dispose(); if (a.mats) for (const k in a.mats) a.mats[k]?.dispose();
+    a.geo.dispose(); a.hair?.dispose(); a.strandGeo?.dispose(); a.headGeo?.dispose(); if (a.mats) for (const k in a.mats) a.mats[k]?.dispose();
     for (const s of a.slots) atlas.release(s); assets.delete(a.key);
   }
 
   // Lets go of idle characters so that their share of the atlas can be reused.
-  function evict() { for (const p of [...assets.values()]) if (p.done && p.done.refs <= 0 && !p.done.wanted) free(p.done); }
+  function evict() { for (const p of [...assets.values()]) if (p.done && p.done.refs <= 0 && !p.done.wanted && !p.done.held) free(p.done); }
 
   const api = {
     async preload(ids = []) {
       // the stage does not trim; let go of whoever the last scenes left behind
-      const idle = [...assets.values()].filter((p) => p.done && p.done.refs <= 0).sort((a, b) => b.done.t - a.done.t);
+      const idle = [...assets.values()].filter((p) => p.done && p.done.refs <= 0 && !p.done.held).sort((a, b) => b.done.t - a.done.t);
       if (idle.length > [8, 3, 4, 8, 12][level]) api.trim([].concat(ids, idle.slice(0, [8, 2, 3, 6, 10][level]).map((p) => p.done.id)));
       for (const p of assets.values()) if (p.done) p.done.wanted = false;
       await Promise.all([].concat(ids).map((id) => load(id).then((a) => { a.wanted = true; }).catch((e) => console.warn(`cast: ${id}: ${e.message}`)))); },
     async create(id, o = {}) { const a = await load(id, { hero: !!o.hero }); a.wanted = false; if (o.hero) { const twin = assets.get(`${a.id}|0|0`)?.done; if (twin) twin.wanted = false; } return spawn(id, a, o); },
     crowd: (n, o = {}) => createCrowd(cast, n, o),
+    // The parts figures are made of, for whoever draws people in numbers. See README.md.
+    kit, anims, spawn,
+    // What is asked for from outside stays until it is given back.
+    load: (id, o) => load(id, o).then((a) => { a.held = (a.held || 0) + 1; return a; }),
+    unload(a) { if (a?.held > 0) a.held--; },
     // Frees whatever is not in use and not listed.
     trim(keep = []) {
       const K = new Set([].concat(keep || []).map(resolve)), need = new Set();
-      for (const p of assets.values()) { const a = p.done; if (!a) continue; if (a.refs <= 0 && !K.has(a.id)) free(a); else a.deps.forEach((d) => need.add(d)); }
+      for (const p of assets.values()) { const a = p.done; if (!a) continue; if (a.refs <= 0 && !a.held && !K.has(a.id)) free(a); else a.deps.forEach((d) => need.add(d)); }
       if ([...assets.values()].some((p) => !p.done)) return;
       for (const k of [...kit.cache.keys()]) if (/^(face|wear|hair):/.test(k) && !need.has(k)) kit.drop(k);
     },

@@ -1,0 +1,50 @@
+= listener | Trisolaris: The Listener | 2 | 32 | On the far side of the signal, one lonely listener makes a choice.
+
+@ post | Listening Post 1379 | post | listener | music=void
+% 32:1-5
+narr.calm: The records say nothing of how Trisolarans look. Those who read them imagine faces of their own.
+narr.hollow: Listening Post 1379. One listener, one small window, a frozen Chaotic Era night.
+listener.weary: A thousand years this post has listened. Thousands like it. And all I have is this room.
++ The listener | Listening is a lowly trade. Listeners live sealed in cramped posts. Those who outlive their usefulness are dehydrated and burned.
+% 32:6-14
+!tune n=3 kind=earth | Find the signal hidden in the static
+listener.awed: Red ten. A self-decoding system!
+ye.reverent[distant, through static]: With goodwill, we hope to reach other civilisations in the universe, and to build a finer life together in this immense cosmos.
+~ show earth
+listener.awed: One sun. Oceans that never freeze. Green forests. It really exists. Paradise is real.
+% 32:15-26
+narr.sad: He dreams of that blue world, and wakes to the cold.
+listener.hollow: Six hundred thousand hours of solitude. Nothing I do matters. Except, perhaps, this.
+!deduce | How could Trisolaris learn how far away Earth is?
+> By getting Earth to answer, and timing the reply.
+listener.afraid: If they answer, the fleet will know exactly how far to go.
+>! By measuring the signal's strength.
+listener.calm: A faint source nearby looks just like a strong one far away.
+.
+% 32:27-31
+?@0 The government will soon send a lure. You may be first.
+> [for_earth,heart+1] "Let one beautiful world survive."
+listener.tender: I can't save my own life. Let me save theirs.
+> [for_meaning,reason+1] "Then my life will have meant something."
+listener.determined: Just once, let a listener matter.
+.
+!press kind=transmit | Send the warning
+~ sfx transmit
+listener.desperate: Do not answer! Do not answer! Do not answer!
+
+@ palace | The princeps | palace | listener | music=dread cast=princeps@a
+% 32:32-50
+!go front | Approach the throne of the princeps
+princeps.cold: Why did you do this?
+listener.calm: So that my life wouldn't be wasted.
+princeps.cold: You may have cost our civilisation its only chance.
+listener.pleading: We live only to survive. No art, no love, no beauty. What is such a life for?
+princeps.cold: Civilisations that indulged in those things were the first to perish.
+princeps.menacing: You are guilty. But I will let you live. Live long enough to watch that world lose all hope.
+% 32:51-69
+~ enter consul2 b
+princeps.cold: Burn the six thousand responsible. You among them.
+consul2.hollow: Thank you, Princeps. It will ease our conscience a little.
+~ exit consul2
++ The gamble | The warning can travel at most 1,200 light-years. The princeps orders the fleet launched toward the source regardless, gambling that the target lies within reach.
+princeps.commanding: Launch the fleet. Look at our suns. We have no choice but to gamble.

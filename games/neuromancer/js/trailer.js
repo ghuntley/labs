@@ -39,7 +39,7 @@ export async function installTrailer({ view, hud, prefs }) {
     Math.random = rng(seed); g = raid = hub = null; log = []; clock = 0; acc = 0; comboT = -9;
     Object.assign(api, { script: null, each: null, peers: null, hold: true, lips: null });
     Object.assign(view, { t: 20, tr: 0, fl: 0, k: {}, lastFlash: -9, fade: 0, fadeTo: 0, camHook: null, hideCraft: false, hideMarks: !h, frame: 0, lastWho: null, side: 1, dirty: true, g: null });
-    view.fx.seed = 1000 + seed; view.R.time = 20;
+    view.fx.seed = 1000 + seed; view.cues.seed = 1000 + seed; view.R.time = 20;
     showHud = !!h; hud.voice = null; hud.reset(); $('hud').hidden = !h;
   };
   const drain = (quiet) => {
@@ -143,7 +143,7 @@ export async function installTrailer({ view, hud, prefs }) {
       };
       view.camHook = cam => { f(cam, clock, api); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); };
     },
-    place(x, z, yaw = g.p.yaw) { Object.assign(g.p, { x, z, yaw, vx: 0, vz: 0 }); view.yaw = yaw; view.snap = true; },
+    place(x, z, yaw = g.p.yaw) { Object.assign(g.p, { x, z, yaw, vx: 0, vz: 0 }); view.yaw = yaw; view.snap = true; view.pinned = true; },
     fx(name, v = 1) { const e = { type: 'fx', name, v }; view.event(e); ear.event(e); },
     say(who, text) { g.mode = 'say'; g.goal = null; g.line = { t: 'say', who, text }; g.lineT = 0; },
     // Show a voiced line of the campaign and return its length in seconds.
@@ -189,11 +189,11 @@ export async function installTrailer({ view, hud, prefs }) {
         else if (g) hud.update(g, view, dt, KEYS);
         const a = clock - comboT; $('combo').style.opacity = a < 0.9 ? Math.min(1, (0.9 - a) * 4) : 0;
       }
-      if (draw) view.render(sdt);
+      if (draw) { view.render(sdt); view.R.fx.settle = false; }
       clock += dt;
       return out;
     },
-    skip(sec) { for (let i = 0; i < Math.round(sec * 60); i++) api.step(1 / 60, 1, false); },
+    skip(sec) { for (let i = 0; i < Math.round(sec * 60); i++) api.step(1 / 60, 1, false); if (sec > 0) view.R.fx.settle = true; },
     cues: () => log,
     // Render the game's own score and effects offline. Returns base64 16-bit stereo PCM.
     async audio({ sec = 30, rate = 48000, moods = [], cues = [], music = 0.5, sfx = 0.8, score = null, voices = [], voice = 1 } = {}) {

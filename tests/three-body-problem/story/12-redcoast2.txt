@@ -1,0 +1,60 @@
+= redcoast2 | Red Coast II | 1 | 12 | Two stories are told about Red Coast. Only one of them is true.
+
+@ cliff | The cliff edge | cliff | ye | music=mystery cast=lei@a
+% 12:1-10
+yeold.calm: At first they let me do only small repairs, always under guard.
+!use cab | Open the faulty cabinet
+!tune kind=sat n=1 | Bring the circuit back into tune
+narr.wry: She had taught herself electronics for radio astronomy. Soon she is indispensable. The gifted officers around her are all quietly playing dumb, hoping for a transfer.
++ Self-taught engineer | Mentored by a pioneer of Chinese radio astronomy, Ye learned electrical engineering and computing on her own. The base's best technicians hid their skill to escape the posting.
+% 12:11-25
+!go edge | Join the commissar at the cliff edge
+lei.warm: Wenjie. You've worked on the transmitter long enough. What do you make of it?
+ye.anxious: It's... just a radio transmitter.
+lei.smug: Just so. Have you heard of microwave ovens? Red Coast is one, aimed at enemy spacecraft. We cook their electronics from the inside.
+ye.curious: But the signal is modulated.
+lei.calm: To slip past shielding. We destroyed two test satellites only recently.
++ The cover story | Lei describes a 25-megawatt microwave weapon meant to cripple Soviet and American satellites and space stations.
+% 12:26-29
+~ enter yang path
+yang.angry: Commissar! What are you telling her?
+lei.cold: This is work.
+~ exit lei
+~ exit yang
+narr.sad: Ye decides that Yang, who brought her here, trusts her least of all.
+
+@ monitor | The Monitoring Department | monitor | ye | music=mystery cast=lei@a,yang@b
+% 12:30-46
+narr.awed: The next day she is moved to Monitoring, where the equipment is far finer. A ruby maser, receivers chilled in liquid helium, screens glowing green.
+lei.warm: These are the eyes of Red Coast. We listen in on the enemy in space.
+yang.angry: Commissar, this is unwise. I'll report it upstairs.
+lei.calm: As you wish. Don't mind him, Wenjie. My one hope is that someday I can call you Comrade Ye.
+~ exit yang
+~ exit lei
+narr.tender: For the first time since her father died, she cries.
+% 12:47-53
+!tune n=2 kind=sat | Lock on to the intercepted satellite
+!find | Look into what doesn't add up
+* log | Monitoring log | A prize American spy satellite was dropped after three days.
+ye.confused[thinking]: We broke their cipher. Why would Yang order us off the target?
+* sched | Transmission schedule | Several transmissions are set below microwave frequencies.
+ye.curious[thinking]: At these frequencies nothing would heat up at all.
+* dish2 | Targeting readout | The pointing is cruder than an artillery piece.
++ Things that don't fit | Intercepts from a KH-9 satellite are abandoned, planned transmissions fall outside the microwave band, and Yang grows harsher with her every day.
+.
+
+@ office | The base office | rcoffice | ye | music=tense cast=lei@a,yang@b
+% 12:54-61
+narr.anxious: Every senior officer is waiting. She resolves to take the blame for Lei.
+lei.cold: Ye Wenjie. I opposed this from the start. Chief Yang insisted, and our superiors have agreed. You are to be told the truth about Red Coast.
+narr.cold: In one sentence she understands. Lei has been lying to her all along.
+~ exit lei
+% 12:62-67
+yang.grave: You can still refuse. Once you know, you truly can never leave.
+?@0 Yang waits for your answer.
+> [chose_truth,reason+1] "Tell me."
+ye.determined: I agree. Tell me.
+> [thanked_yang,heart+1] "It was you protecting me."
+ye.tender: All this time, it was you. I'm sorry I doubted it. Tell me.
+.
+narr.reverent: On an early summer evening, with the wind singing in the antenna, Yang Weining tells her what Red Coast really is.

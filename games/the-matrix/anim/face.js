@@ -16,16 +16,19 @@ export class Face {
     this.out = {}; this.rand = rand; this.rate = blinkRate;
     this.next = 1 + rand() * TUNE.blinkEverySec; this.bt = -1; this.mouth = 0; this.vis = 'sil'; this.visT = 0; this.sent = false;
   }
-  reset() { for (const k in this.w) this.w[k] = 0; this.mouth = 0; this.bt = -1; this.live = true; }
+  reset() { for (const k in this.w) this.w[k] = 0; this.mouth = 0; this.bt = -1; this.live = true; if (this.perf) { for (const k in this.perf.x) delete this.out[k]; this.perf = null; } }
   blink() { if (this.bt < 0 && this.rate > 0) this.bt = 0; }
   // extra/extraW: an expression the current clip asks for.
   update(dt, a, fig, extra, extraW, snap) {
     const face = a.face || 'neutral', fw = a.faceW ?? 1;
-    const out = this.out, W = this.w; let any = false;
-    if (this.live || face !== 'neutral' || extra) for (let i = 0; i < KEYS.length; i++) {
+    const out = this.out, W = this.w, O = this.perf; let any = false;
+    const echo = O && O.echo, shade = O && O.shade && O.of === face ? O.shade : null;
+    if (this.live || face !== 'neutral' || extra || echo) for (let i = 0; i < KEYS.length; i++) {
       const k = KEYS[i], cur = W[k];
-      if (cur === 0 && k !== face && k !== extra) { if (out[k] !== undefined) delete out[k]; continue; }
+      if (cur === 0 && k !== face && k !== extra && k !== echo) { if (out[k] !== undefined) delete out[k]; continue; }
       let tgt = k === face ? fw : 0;
+      if (O && k === face && k !== 'sleep') tgt = Math.min(1.1, fw * O.gain) * (shade ? 1 - O.shadeW * 0.7 : 1);
+      if (k === echo) tgt = Math.max(tgt, face === 'neutral' || !face ? O.echoW : O.echoW * 0.5);
       if (k === extra) tgt = Math.max(tgt, face === 'neutral' || !face ? extraW : extraW * 0.5);
       let v = snap ? tgt : damp(cur, tgt, tgt > cur ? TUNE.faceInK : TUNE.faceOutK, dt);
       if (v < 0.004 && tgt === 0) v = 0;
@@ -33,6 +36,16 @@ export class Face {
       if (v > 0) { out[k] = v; any = true; } else if (out[k] !== undefined) delete out[k];
     }
     this.live = any;
+    if (O) {
+      // a richer expression and single actions, on figures that have them
+      if (shade && shade !== this.shade) { if (this.shade) delete out[this.shade]; this.shade = shade; this.shadeW = 0; }
+      if (this.shade) {
+        const tgt = shade ? Math.min(1.1, fw * O.gain) * O.shadeW : 0;
+        this.shadeW = snap ? tgt : damp(this.shadeW, tgt, tgt > this.shadeW ? TUNE.faceInK : TUNE.faceOutK, dt);
+        if (this.shadeW < 0.004 && !tgt) { delete out[this.shade]; this.shade = null; } else { out[this.shade] = this.shadeW; any = true; }
+      }
+      for (const k in O.x) { const v = O.x[k]; if (v > 0.01 || v < -0.01) { out[k] = v; any = true; } else if (out[k] !== undefined) delete out[k]; }
+    } else if (this.shade) { delete out[this.shade]; this.shade = null; }
     // blink
     const shut = Math.max(this.w.sleep, a.alive === false ? 1 : 0);
     let b = 0;

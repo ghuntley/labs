@@ -1,0 +1,63 @@
+= copernicus | Copernicus and the Tri-Solar Day | 1 | 15 | Wang returns to Three Body with an answer.
+
+@ gothic | The council of Pope Gregory | gothic | wang | music=ancient cast=pope@head,aristotle@a,galileo@b,vinci@c
+% 15:1-20
+narr.determined: This time Wang logs in with a purpose, and a new name. Copernicus.
+pope.cold: You are late, Copernicus. The council has long since begun.
+aristotle.curious: You changed your name, but we know you. You watched two civilisations burn and freeze in the East.
+galileo.sarcastic: The East! Mystics guessing at the sun through meditation.
+pope.sarcastic: Have you brought us a calendar too?
+wang.calm: No calendar. Only a model. Even if it's right, it may take ages to master the details.
+galileo.amused: Modest and empirical. Go on.
+% 15:21-22
+!deduce | Why does the sun move without pattern?
+> This world has three suns.
+wang.determined: It's simple. There are three suns. Their pull on one another makes their motion unpredictable.
+>! The sun is a temperamental god.
+galileo.disgusted: Another mystic.
+>! Our planet's orbit is wildly eccentric.
+wang.confused[thinking]: Even an eccentric orbit repeats.
+.
+!orbit kind=three | Show how three suns toss a planet between them
+wang.excited: When our planet circles one sun steadily, that's a Stable Era. When another sun tears it away, chaos. It's a cosmic football match, and we are the ball.
+% 15:23-40
+pope.cold: Burn him.
+galileo.weary: Has anyone ever seen three suns?
+!deduce | Where are the other two suns most of the time?
+> They are the flying stars.
+wang.calm: Everyone has seen them. A distant sun looks like a flying star.
+>! Hidden behind the planet.
+.
+galileo.impatient: Then we'd watch them shrink gradually into stars. We never do.
+!deduce | Why does a sun vanish suddenly into a flying star?
+> Beyond a certain distance its gaseous envelope turns invisible.
+wang.determined: Your own discovery, Galileo. A dense core inside a vast shell of gas. Past a threshold, our atmosphere hides the shell and only the core remains.
+wang.grave: That is why three flying stars bring the long cold. All three suns are far away.
+>! The suns switch themselves off.
+.
+aristotle.angry: Faulty logic! Then sometimes three suns should fill the sky at once. No record mentions it.
+vinci.curious: Leonardo da Vinci. There may be one record. A civilisation that saw two suns and perished at once.
+wang.cold: Because whoever sees three suns has seconds to live. They leave no records.
+% 15:41-50
+pope.warm[gently]: Burn him. Use a slow fire.
+narr.dread: They haul out a stake. The charred body on it belonged to Giordano Bruno.
+wang.impatient: You're just programs. I'll log back in.
+vinci.calm: The game has recorded your retina. You won't be coming back.
+wang.panicked: Let me go! I'm telling the truth!
+% 15:51-53
+~ fx red
+~ sfx crash
+~ enter knight gate
+knight.shouting: The world is ending! Dehydrate!
+narr.urgent: A knight on a burning horse crashes into the hall. The council stampedes for the tunnel.
+
+@ trisolar | Tri-solar day | trisolar | wang | music=epic
+% 15:54-62
+!go out | Break free and run outside
+narr.awed: Three enormous suns turn slowly about an unseen centre, like a vast fan driving death across the land.
+crowd.reverent[chanting together]: Tri-solar day.
+!hold secs=4 kind=heat | Bear witness to the three suns
+narr.awed: The day lasts an instant. Sunset, then sunrise again. Rivers of lava stretch to the horizon.
+~ fx white
+game.grave: Civilisation one eighty-three was destroyed by a tri-solar day. It had reached the Middle Ages.
+game.triumphant: In this civilisation, Copernicus revealed the true structure of the cosmos. Three Body now enters its second level.

@@ -1,0 +1,88 @@
+= newton | Newton, Von Neumann and the First Emperor | 1 | 17 | Thirty million soldiers become a computer.
+
+@ qinhall | The court of Qin Shi Huang | qinhall | wang | music=whimsy cast=newton@a,neumann@b,qin@throne
+% 17:1-10
+narr.amused: Level two opens with a sword fight at the foot of the pyramid. The loser flees, clutching his arm.
+newton.furious: Scoundrel! He dares claim he invented calculus!
+newton.smug: Isaac Newton, at your service.
+neumann.warm: And I'm Von Neumann. Forgive him. We've travelled east for one reason. The equations for three suns need more arithmetic than every mathematician alive could supply.
++ The journey east | Norbert Wiener also set out with them and died fighting pirates off Madagascar.
+% 17:11-32
+neumann.excited: So we compute with people. Thirty million ordinary soldiers. Mathematics by human wave.
+wang.confused: You need thirty million people who understand calculus?
+neumann.joking: Each needs only the simplest drill. Left, right. Black, white.
+qin.cold: Why come to me? Caesar has men enough.
+neumann.smug: Caesar's legions are soft, Majesty. And whoever masters the suns will master the world.
+qin.commanding: Then show me how three soldiers can calculate.
+% 17:33-54
+~ show soldiers
+neumann.excited: White is zero. Black is one. Two inputs, one output. This is a gate.
+!gates n=4 | Drill the logic gates
+qin.cold: Any fool can do that.
+neumann.triumphant: Precisely, Majesty. Chain ten million such gates and you have a machine that thinks. We'll call it...
+wang.amused: A computer.
+neumann.excited: A computer! Splendid.
+
+@ qin1 | Qin I | qin1 | wang | music=epic cast=newton@a,neumann@b,qin@c
+% 17:55-71
+narr.awed: Three months later, thirty million soldiers stand in a square thirty-six kilometres across.
+qin.shouting: Computer formation!
+~ show formation
+neumann.triumphant: Behold Qin One. The processor at the centre, built from your five finest legions. Memory around it. Light cavalry galloping the bus.
+!sketch kind=look | Survey the human computer
+* cpu | Central processor | Five elite legions form the adders and registers.
+* bus | System bus | Cavalry carry signals between components.
+neumann.warm: Hardware below, software on this scroll. Like a zither and its sheet music.
+* store | Hard drive | Three million scholars with brushes and paper.
+neumann.joking: Lucky you spared a few scholars when you buried the rest, Majesty.
+.
+% 17:72-87
+neumann.commanding: Power on! Run the self-test!
+~ show computing
+~ sfx buzz
+~ show lockup
+narr.urgent: Halfway through boot, the formation freezes. One faulty gate.
+newton.menacing: For reliability, Majesty, I suggest firm maintenance of defective parts.
+qin.cold: Replace the gate. Execute its soldiers. Henceforth, the same for every fault.
+?@10 Von Neumann looks at Newton with disgust.
+> [objected_qin,heart+1] Object to the order.
+wang.angry: That's monstrous. They're men, not components!
+qin.cold: In my empire they are whatever I require.
+> [silent_qin] Say nothing. It's only a game.
+narr.cold: Wang holds his tongue. The riders gallop into the formation.
+.
+~ hide lockup
+newton.shouting: Load Three Body one point oh! Begin the calculation!
+!orbit kind=fit | Tune the model to the observed suns
+qin.awed: Each man so simple, and together such grandeur. Discipline makes wisdom.
+neumann.cold: It's clockwork, Majesty. If the theory is wrong, we're all nothing.
+% 17:88-106
+narr.calm: Sixteen months of computation. Then Newton presents the forecast.
+newton.triumphant: The long night ends today. A year of stability begins. Watch for the sunrise!
+~ sky dawn
+~ enter astro steps
+astro.panicked: Majesty, the figures are wrong! How many suns do you see? There are three, one behind another!
+astro.desperate: A tri-solar syzygy! All three suns and our world in a single line!
+!deduce | What will three aligned suns do to the planet?
+> Their combined pull will lift everything off the ground.
+>! They will cancel each other out.
+>! The nearest will eclipse the others harmlessly.
+.
+newton.anxious[edging away]: A most auspicious omen! Allow me to recheck the sums.
+~ exit newton
+% 17:107-118
+wang.urgent: Majesty, draw your sword. Try to swing it.
+qin.surprised: Why is it so light?
+~ show syzygy
+~ sky syzygy
+~ fx quake
+narr.awed: Horses drift. Men float. The pyramid splits into its blocks and the whole human computer peels off the earth like a carpet.
+!recall n=5 kind=debris | Push off the drifting stones
+narr.awed: Far away, the ocean itself climbs into the sky in glassy ranges.
+% 17:119-127
+neumann.excited: I've got it! Electrical elements! Gates made of circuits, fast and tiny! Majesty, are you listening?
+narr.hollow: The emperor swings at him. Then two great stones meet, and there is only silence.
+game.grave: Civilisation one eighty-four was torn apart by a tri-solar syzygy. It had reached the age of science and industry.
+game.calm: Newton gave it classical mechanics. Calculus and the computer laid the groundwork for analysing three bodies.
+% 17:128-136
+admin.warm: Professor Wang? I'm a system administrator for Three Body. Tomorrow evening there's a gathering of players. We'd like you to come.

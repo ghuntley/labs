@@ -119,7 +119,26 @@ class Go extends Task {
   bot(inp) { const p = this.g.pos(this.target); if (this.b.use && this.near(p, (this.b.r || this.reach) * 0.8)) press(inp); else steer(this.g, inp, p, this.st); }
 }
 
-// items: [{ at, label, cmds, opt, need, take, auto, focus }]
+// Labels that promise a hand on the thing, and acts that put one there.
+const HANDLES = /^(open|take|pick|get|grab|try|knock|answer|search|unlock|lock|rattle|pull|push|press|turn|lift|feel|touch|ring|switch|shake|wake|tear|pry|collect|fetch|use)\b/i;
+const HANDS = /^(reach|pickUp|knock|openDoor|push|pull|tear|pry|shove|give|inject)$/;
+// What an item's own commands do with the player before anyone speaks.
+function staging(cmds, me, o = { moves: false, acts: null, poses: false }) {
+  for (const c of list(cmds)) {
+    if (c == null || typeof c === 'number') continue;
+    if (typeof c === 'function') { o.moves = true; return o; }
+    if (typeof c === 'string' || c.say) return o;
+    if (Array.isArray(c)) { staging(c, me, o); continue; }
+    const mine = v => Array.isArray(v) && (v[0] === 'me' || v[0] === me.id);
+    if (mine(c.place) || mine(c.move) || mine(c.ride) || mine(c.glide)) { o.moves = true; return o; }
+    if (mine(c.act) && !o.acts) o.acts = c.act[1];
+    if (mine(c.pose) || mine(c.upper)) o.poses = true;
+    for (const k of ['all', 'seq', 'side', 'then']) if (c[k] && typeof c[k] === 'object') staging(c[k], me, o);
+  }
+  return o;
+}
+
+// items: [{ at, label, cmds, opt, need, take, auto, focus, act, approach }]
 class Find extends Task {
   init() { this.items = this.b.items.map((it, i) => ({ ...it, i, done: false })); this.need = this.b.need || this.items.filter(i => !i.opt).length; }
   start() { this.init(); this.st = {}; this.cur = null; }
@@ -143,16 +162,47 @@ class Find extends Task {
     if (this.cur && (inp.useP || this.cur.auto || (this.cur.focus && this.g.tuner.focus > 0.8))) this.take(this.cur);
     return false;
   }
-  take(it) {
-    const g = this.g; it.done = true; this.cur = null;
-    const p = g.pos(it.at); if (dist2(p, this.me.p) > 0.3) this.me.faceTo = yawTo(this.me.p, p);
-    const a = g.actors.get(it.at); if (a && !a.pose && !a.asleep && !it.still) a.faceTo = yawTo(a.p, this.me.p);
-    g.sfx(it.sfx || (it.take ? 'found' : 'uiOk'), p, 0.7);
-    if (it.act !== null && !a) g.emit('act', { a: this.me, name: it.act || (it.take ? 'pickUp' : 'reach'), at: g.things[it.at] || Array.isArray(it.at) ? g.aim(it.at) : undefined, thing: g.things[it.at] ? it.at : undefined });
-    if (it.take && g.things[it.at]) { g.things[it.at].show = false; syncThing(g.things[it.at]); }
-    if (it.opt) this.bonus += F.scorePerfect;
-    this.play(it.cmds, it.free);
+  // Where to stand so that a hand reaches the item, or null to stay.
+  approach(it, p) {
+    const g = this.g, me = this.me, W = g.world;
+    if (it.approach === false || it.auto || it.free || me.ride || me.fixed || me.fly || me.pose || !me.ground) return null;
+    const to = it.stand ? g.pos(it.stand) : p, d = dist2(me.p, to), stop = it.stand ? 0 : F.handNearM;
+    if (d - stop < 0.3 || d > F.approachMaxM + stop) return null;
+    const ux = (to[0] - me.p[0]) / d, uz = (to[2] - me.p[2]) / d; let y = me.p[1], s = 0;
+    for (let n = 0.1; n <= d - stop + 1e-6; n += 0.1) {
+      const x = me.p[0] + ux * n, z = me.p[2] + uz * n, f = W.floor(x, z, y, 0.3);
+      if (Math.abs(f - y) > 0.3 || W.blocked(x, f, z, 0.26)) break;
+      y = f; s = n;
+    }
+    return s >= 0.3 ? [me.p[0] + ux * s, y, me.p[2] + uz * s] : null;
   }
+  take(it) {
+    const g = this.g, me = this.me; it.done = true; this.cur = null;
+    const p = g.pos(it.at); if (dist2(p, me.p) > 0.3) me.faceTo = yawTo(me.p, p);
+    const a = g.actors.get(it.at); if (a && !a.pose && !a.asleep && !it.still) a.faceTo = yawTo(a.p, me.p);
+    g.sfx(it.sfx || (it.take ? 'found' : 'uiOk'), p, 0.7);
+    const S = staging(it.cmds, me), handles = !!it.take || HANDLES.test(it.label || '');
+    const act = () => {
+      let name = it.act;
+      // unasked, a hand goes out only to what is handled and within reach; looking needs no gesture
+      if (name === undefined) name = a || S.moves || S.acts || S.poses || !handles || (!it.take && dist2(p, me.p) > F.handReachM) ? null : it.take ? 'pickUp' : 'reach';
+      if (name && !a) g.emit('act', { a: me, name, at: g.things[it.at] || Array.isArray(it.at) ? g.aim(it.at) : undefined, thing: g.things[it.at] ? it.at : undefined });
+      if (it.take && g.things[it.at]) { g.things[it.at].show = false; syncThing(g.things[it.at]); }
+    };
+    if (it.opt) this.bonus += F.scorePerfect;
+    const wants = it.approach || (!S.moves && !S.poses && (HANDS.test(S.acts || it.act || '') || (it.act === undefined && !S.acts && !a && handles)));
+    // no walk up when the next beat at once sets the player elsewhere
+    const next = g.scene.beats[g.bi + 1], cutAway = !it.opt && this.count >= this.need && next && staging(next.pre || (next.k === 'cut' || next.k === 'do' ? next.cmds : null), me).moves;
+    const to = wants && !cutAway && !g.fast ? this.approach(it, p) : null;
+    if (!to) { act(); this.play(it.cmds, it.free); return; }
+    const step = () => {
+      const done = g.moveTo(me, to, { direct: true, speed: F.approachMps, yaw: yawTo(to, p) }); let t = 0;
+      return dt => { if (done() || (t += dt) > F.approachMaxSec) { me.route = null; me.speed = 0; me.faceTo = yawTo(me.p, p); return true; } return false; };
+    };
+    this.stepping = true;
+    this.play([step, () => { this.stepping = false; act(); }, ...list(it.cmds)]);
+  }
+  end() { if (this.stepping && this.me) { this.me.route = null; this.me.speed = 0; } super.end(); }
   prompt() { return this.cur && !this.sub && !this.cur.auto ? { key: this.cur.focus ? 'tune' : 'use', text: this.cur.label || 'Look' } : null; }
   marks() { return this.sub ? [] : this.items.filter(i => this.open(i) && (!i.hidden || i.seen)).map(i => ({ p: this.g.aim(i.at), kind: i.opt ? 'opt' : 'find', label: i.label })); }
   meter() { return this.need > 1 ? { label: this.b.unit || 'Found', v: this.count / this.need, text: `${this.count} / ${this.need}` } : null; }

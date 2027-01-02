@@ -11,6 +11,8 @@ import { streetName } from './lib/paint.js';
 import { veils } from './lib/air.js';
 import { T } from './lib/tuning.js';
 import { cabin } from './cabin.js';
+import { pools } from './lib/light.js';
+import { graded } from './lib/grade.js';
 import * as F_ from './fronts.js';
 
 const { PI, H } = A;
@@ -18,11 +20,14 @@ export const HALF = 7, FACE = 11, LANE = -3, KERBSIDE = -5.4;
 const XH = 6, XW = 3.5, REACH = 110, Y = KERB, EL = 8.2;
 
 const BASE = {
-  fog: 0.014, fogH: 0.035, fogCol: [0.016, 0.022, 0.014], fogMax: 0.95, skyHor: [0.016, 0.022, 0.015], skyGlow: [0.03, 0.03, 0.012],
-  sun: [42, 160], sunI: 0.22, sunCol: [0.6, 0.8, 0.62], amb: [0.042, 0.062, 0.048], gnd: [0.03, 0.032, 0.014],
-  haze: 1.0, vol: 0.7, wet: 0.9, lamps: 1, lampCast: 0.7, lampCol: [1, 0.86, 0.42], coolCast: 0.4, coolCol: [0.72, 0.95, 0.82], tame: 0.2,
-  shadow: [0.88, 1.1, 0.95], mid: [1.02, 1.12, 0.78], high: [1.02, 1.06, 0.9], olive: 0.85, rim: [0.08, 0.11, 0.09], fill: [0.055, 0.06, 0.05], meter: 0.014, exposure: 1.08,
+  fog: 0.013, fogH: 0.035, fogCol: [0.008, 0.010, 0.007], fogMax: 0.95, skyHor: [0.009, 0.012, 0.009], skyGlow: [0.016, 0.016, 0.007],
+  sun: [42, 160], sunI: 0.1, sunCol: [0.6, 0.8, 0.62], amb: [0.024, 0.032, 0.025], gnd: [0.012, 0.013, 0.007], envI: 0.07,
+  haze: 0.5, vol: 0.8, wet: 0.9, lamps: 1, lampCast: 0.7, lampCol: [1, 0.86, 0.45], coolCast: 0.4, coolCol: [0.75, 0.95, 0.82], tame: 0.2,
+  shadow: [0.92, 1.08, 0.95], mid: [1.05, 1.09, 0.82], high: [1.03, 1.05, 0.92], lift: [0, 0, 0], toe: 0.02, con: 1.18, vig: 0.9,
+  olive: 0.8, rim: [0.03, 0.04, 0.034], rimL: 0.5, fill: [0.012, 0.013, 0.012], meter: 0.008, exposure: 1.0,
 };
+
+const ENV = { shadowRange: 40, bake: false };
 
 // The quarters. `cross` lists the side streets; `el` the one carrying the elevated railway.
 const QUARTERS = {
@@ -30,32 +35,34 @@ const QUARTERS = {
     name: 'CALDER AVE', sides: ['WEXLER ST', 'ORCHARD ST', 'HALE ST', 'BRANDT ST', 'LINDEN ST', 'ASH ST'],
     cross: [-85, 10, 150, 285, 400], el: 150, surface: 'asphalt',
     styles: ['brownstone', 'tenement', 'victorian', 'warehouse', 'brownstone', 'office'], low: 14, high: 30, lit: [0.1, 0.3], signs: 0.12, arch: { blade: false },
-    traffic: 0.8, parked: 0.35, crowd: 0.5, lamp: 0, lampGap: 26, gain: { window: 0.85, shop: 0.45, sign: 0.5 },
-    look: { fog: 0.017, fogCol: [0.018, 0.024, 0.013], lampCol: [1, 0.88, 0.4], olive: 0.95 },
-    cabin: { key: 0xf0dcb0, sweep: 0xffc868 },
+    traffic: 0.8, parked: 0.35, crowd: 0.5, lamp: 0, lampGap: 26, gain: { window: 0.7, shop: 0.3, sign: 0.4, street: 0.7, fill: 0.7, flood: 0.7 },
+    look: { fog: 0.014, fogCol: [0.007, 0.008, 0.005], lampCol: [1, 0.88, 0.45], olive: 0.9 },
+    cabin: { key: 0xe8e0c8, sweep: 0xffc868, own: true, k: 1.3 },
+    rig: { gain: 1.3, lock: 'camera', elevation: 12, elRange: [0, 25], color: [1.08, 1.0, 0.86], keep: 0.3 },
   },
   town: {
     name: 'MAIN ST', sides: ['CROSSTOWN', 'AVENUE C', 'FREMONT ST', 'AVENUE K', 'MERCER ST', 'AVENUE G', 'PELL ST'],
     cross: [-85, 20, 120, 215, 300, 400, 500], el: 120, surface: 'asphalt',
     styles: ['hotel', 'deco', 'tenement', 'office', 'victorian', 'hotel', 'tenement'], low: 20, high: 58, lit: [0.25, 0.5], signs: 0.7, arch: {},
-    traffic: 1.4, parked: 0.3, crowd: 1, lamp: 2, lampGap: 24, gain: { window: 1.05, shop: 0.8, sign: 0.9 },
-    look: { fog: 0.012, lampCast: 0.5, coolCast: 0.3, tame: 0.1, olive: 0.7 },
-    cabin: { key: 0xffdcb8, sweep: 0xffb070, rim: 0x80b0c0 },
+    traffic: 1.4, parked: 0.3, crowd: 1, lamp: 2, lampGap: 24, gain: { window: 0.7, shop: 0.45, sign: 0.6, street: 0.6, fill: 0.6, flood: 0.6 },
+    look: { fog: 0.012, lampCast: 0.5, coolCast: 0.3, tame: 0.15, olive: 0.7 },
+    cabin: { key: 0xe8e4d0, sweep: 0xffb070, rim: 0x90b8c0, own: true, haze: { color: [0.06, 0.075, 0.062], k: 1.2 } },
+    rig: { gain: 1.15, lock: 'camera', elevation: 14, elRange: [0, 28], color: [1.0, 1.02, 0.92], keep: 0.3 },
   },
   corner: {
     name: 'DOYLE AVE', sides: ['KESSLER ST', 'MARKET ST', 'VOSS ST', 'HALE ST', 'PELL ST', 'ASH ST'],
     cross: [-85, 52, 160, 270, 400, 500], el: 52, surface: 'asphalt',
     styles: ['tenement', 'warehouse', 'tenement', 'office', 'victorian'], low: 14, high: 34, lit: [0.15, 0.35], signs: 0.3, arch: {},
-    traffic: 0.7, parked: 0.4, crowd: 0.8, lamp: 0, lampGap: 26, gain: { window: 0.9, shop: 0.6, sign: 0.7 },
-    look: { fog: 0.016 },
+    traffic: 0.7, parked: 0.4, crowd: 0.8, lamp: 0, lampGap: 26, gain: { window: 0.65, shop: 0.35, sign: 0.5, street: 0.6, fill: 0.6, flood: 0.6 },
+    look: { fog: 0.015 },
     cabin: { key: 0xffd8a8, sweep: 0xffc070 },
   },
   edge: {
     name: 'CANAL RD', sides: ['FOUNDRY ST', 'GASWORKS RD', 'WHARF ST', 'TANNER ST', 'MILL ST', 'KILN ST', 'SLAG RD'],
     cross: [-85, 30, 140, 250, 390, 500], el: 140, surface: 'asphalt',
     styles: ['warehouse', 'industrial', 'warehouse', 'tenement', 'industrial'], low: 12, high: 28, lit: [0.05, 0.2], signs: 0.08, arch: { blade: false, grime: 1.4 },
-    traffic: 0.5, parked: 0.15, crowd: 0.2, lamp: 0, lampGap: 32, gain: { window: 0.8, shop: 0.4, sign: 0.5 },
-    look: { fog: 0.018, fogCol: [0.014, 0.022, 0.018], skyHor: [0.014, 0.022, 0.02], mid: [0.98, 1.12, 0.86], shadow: [0.84, 1.1, 1.04], lampCol: [1, 0.8, 0.4] },
+    traffic: 0.5, parked: 0.15, crowd: 0.2, lamp: 0, lampGap: 32, gain: { window: 0.6, shop: 0.25, sign: 0.35, street: 0.6, fill: 0.6, flood: 0.6 },
+    look: { fog: 0.017, fogCol: [0.008, 0.011, 0.009], skyHor: [0.008, 0.012, 0.011], mid: [1.02, 1.1, 0.86], shadow: [0.9, 1.08, 1.0], lampCol: [1, 0.82, 0.45] },
     cabin: { key: 0xe8dcc0, sweep: 0xffb060, rim: 0x80c0b0 },
   },
 };
@@ -92,9 +99,10 @@ function layout(P, o) {
   // fronts built by hand
   if (P.id === 'home') {
     H_('home', -1, drop, 14, 16, 17, { style: 'brownstone', seed: 301, G: 5.4, crown: 'mansard', lit: 0.25, arch: { col: 0x6a5444, quoins: true } }, 0.6);
-    H_('works', 1, 105, 22, 18, 20, { style: 'warehouse', seed: 302, G: 7, crown: 'tank', lit: 0.1, arch: { col: 0x5e5a50, surf: 'concrete' } });
-    H_('works2', -1, 100, 18, 18, 24, { style: 'office', seed: 303, G: 7, crown: 'flat', lit: 0.15, arch: { col: 0x66625a } });
-    take(1, drop - 8, drop + 8, { id: 'across', style: 'victorian', h: 17, d: 16, lit: 0.3, hero: true, arch: { base: 'entry', oriel: true } });
+    H_('works', 1, 62, 30, 18, 20, { style: 'warehouse', seed: 302, G: 7, crown: 'tank', lit: 0.1, arch: { col: 0x5e5a50, surf: 'concrete' } });
+    H_('mains', -1, OPENING + 6, 56, 18, 24, { style: 'warehouse', seed: 303, G: 8.4, crown: 'flat', lit: 0.1, arch: { col: 0x66625a, surf: 'concrete' } }, -1.6);
+    H_('works3', 1, 112, 22, 18, 20, { style: 'industrial', seed: 304, G: 7, crown: 'works', lit: 0.1 });
+    H_('opposite', 1, drop - 5, 16, 16, 17, { style: 'victorian', seed: 305, G: 5.2, crown: 'mansard', lit: 0.2, arch: { col: 0x6a6458 } });
   } else if (P.id === 'town') {
     H_('diner', -1, 70, 14, 14, 20.4, { style: 'tenement', seed: 311, G: 4.8, crown: 'roofsign', lit: 0.4, sign: 'HOTEL' });
     H_('bar', 1, 170, 12, 14, 24, { style: 'victorian', seed: 312, G: 4.8, crown: 'turret', lit: 0.4 });
@@ -145,11 +153,11 @@ function layout(P, o) {
 }
 
 export default base => ({
-  ...base, look: 'night', lookOpts: BASE, env: { shadowRange: 40, bake: false },
-  mats: ['brick', 'brickDark', 'stone', 'concrete', 'iron', 'rust'],
+  ...base, look: 'night', ...graded(BASE, ENV),
+  mats: ['iron', 'rust', 'corrugated'],
   build(k, o) {
     const P = plan(o), { Q, len, drop, cross, spans, z0, z1 } = P, { B, hosts } = layout(P, o), F = fittings(k), r = rng(P.seed + 5);
-    k.vary({ lookOpts: { ...BASE, ...Q.look } });
+    k.vary(graded({ ...BASE, ...Q.look }, ENV, Q.rig || { lock: 'camera' }));
 
     // ---- ground
     const blocks = [];
@@ -163,7 +171,8 @@ export default base => ({
   
     // ---- the car
     const kind = o.car || 'sedan';
-    const car = vehicleThing(k, 'car', kind, LANE, -30, SOUTH, { ghost: true, color: o.color, variant: o.variant, color2: o.color2, beam: true, seed: 7 });
+    // the inspector's car is all black
+    const car = vehicleThing(k, 'car', kind, LANE, -30, SOUTH, { ghost: true, color: o.color ?? (P.id === 'home' ? 0x101214 : undefined), variant: o.variant, color2: o.color2 ?? (P.id === 'home' ? 0x14161a : undefined), beam: true, seed: 7 });
     car.ops[0].lod = 0; // cameras ride inside, so it needs its cabin at every tier
     k.path('route', [[-3, 0, 40], [-3, 0, 120], [-3, 0, 200], [-3, 0, 280], [-3, 0, len - 70]]);
     k.mark('start', LANE, -30, SOUTH); k.mark('drop', -8.5, drop, W, Y);
@@ -182,14 +191,14 @@ export default base => ({
 
     // ---- furniture
     const clear = [];  // kerbs kept free of parked cars
-    const busy = (x, z) => Object.values(hosts).some(f => Math.sign(f.x) === Math.sign(x) && Math.abs(f.z - z) < (f === hosts.home ? 5 : 0));
+    const busy = (x, z) => Object.values(hosts).some(f => Math.sign(f.x) === Math.sign(x) && Math.abs(f.z - z) < (f === hosts.home ? 5 : f === hosts.opposite ? 6 : f === hosts.mains ? f.w / 2 + 1 : 0));
     spans.forEach(([a, b], i) => {
       for (const s of [-1, 1]) {
         const n = Math.max(1, Math.round((b - a) / Q.lampGap));
         for (let j = 0; j < n; j++) {
           let z = a + (j + (s > 0 ? 0.7 : 0.3)) * (b - a) / n;
           if (busy(s, z)) z += 7;
-          F.lamp(s * (HALF + 0.55), z, s > 0 ? W : E, { variant: Q.lamp, solid: false });
+          F.lamp(s * (HALF + 0.55), z, s > 0 ? W : E, { variant: Q.lamp, solid: false, baked: true, k: 0.8, i: 1.3, angle: 1.1 });
         }
         if (i && b - a > 30) {
           // odds and ends, fewer where the quarter is poor
@@ -215,10 +224,10 @@ export default base => ({
       }
     }
     if (hosts.home) {
-      clear.push([-8, drop - 22, 0, drop + 16]);
+      clear.push([-8, drop - 22, 0, drop + 16], [0, drop - 24, 8, drop + 4]);
       const unlamp = (z0, z1) => { for (let i = F.lamps.length - 1; i >= 0; i--) { const l = F.lamps[i]; if (l.x < 0 && l.x > -10 && l.z > z0 && l.z < z1) { F.lamps.splice(i, 1); F.list.splice(F.list.indexOf(l.p), 1); } } };
       unlamp(drop - 14, drop + 10); unlamp(OPENING - 16, OPENING + 12);
-      F.lamp(-(HALF + 0.55), drop - 7, E, { variant: 0, solid: false }); F.lamp(-(HALF + 0.55), OPENING, E, { variant: 0, solid: false });
+      F.lamp(-(HALF + 0.55), drop - 7, E, { variant: 0, solid: false, baked: true, k: 0.6, i: 0.7 }); F.lamp(-(HALF + 0.55), OPENING, E, { variant: 0, solid: false, baked: true, k: 0.8, i: 1.2 });
     }
     if (P.id === 'corner') {
       clear.push([-8, -45, 0, 50], [0, 5, 8, 35]);
@@ -230,7 +239,7 @@ export default base => ({
     const escort = { x: LANE, z: -30, yaw: 0, v: 0, axis: 'z', dir: 1, share: P.id === 'home' ? 1 : 2 };
     const roads = [{ axis: 'z', at: 0, from: z0, to: z1, width: HALF * 2, surface: Q.surface, lane: 3 },
       ...cross.map((z, i) => ({ axis: 'x', at: z, from: -REACH, to: REACH, width: XH * 2, surface: i % 2 ? 'cobble' : 'asphalt', park: false }))];
-    const lamps = Object.entries(hosts).map(([id, f]) => { const [x, y, z] = f.p(0, 2.5, 2); return { x, y, z, color: id.startsWith('works') ? 0xffb060 : id.startsWith('bar') ? 0xff7040 : 0xffc880, k: 1, pool: 10, size: 2, glint: 1.5, baked: true }; });
+    const lamps = Object.entries(hosts).map(([id, f]) => { const [x, y, z] = f.p(0, 2.5, 2); return { x, y, z, color: id.startsWith('works') ? 0xffb060 : id.startsWith('bar') ? 0xff7040 : 0xffc880, k: 0.6, pool: 8, size: 2, glint: 1.3, baked: true }; });
     if (P.el !== null) for (const x of [-5, 5]) lamps.push({ x, y: EL - 2, z: P.el, color: 0xffc070, k: 1.2, pool: 12, size: 1.5, glint: 1.5, baked: true });
     k.city({ seed: P.seed, buildings: B, view: {
       streets: { kerb: Y, roads, blocks, signalShare: 1, props: { only: [], extra: F.list, lampColor: 0xffc070 } },
@@ -268,26 +277,29 @@ export default base => ({
     k.shot('backseat', [0, 1.4, -1.1], [0, 1.25, 3], { ...rel, fov: 58, ap: 0.2 });
 
     k.extra.ave = { P, F, hosts, escort };
-    scene(k, draw, { seed: P.seed });
+    scene(k, draw, { seed: P.seed, playExp: T.driveExp });
   },
 });
 
 // ---------------------------------------------------------------- drawing
 async function draw(S, m) {
   const { P, F, hosts, escort } = S.k.extra.ave, Q = P.Q, r = rng(P.seed + 9), c = S.thing('car');
-  palette(S, { brick: ['brick', { color: 0x6e5040 }], brickDark: ['brickDark', { color: 0x4a3a32 }], ashlar: ['stone', { color: 0x6e6a5c }], conc: ['concrete', { color: 0x66645a, grime: 1.5 }], girder: ['painted', { color: 0x3c463a, seam: false, wear: 1.5 }] });
+  palette(S, { brick: ['scan:pressed', { color: 0x6e5040 }], brickDark: ['scan:soot', { color: 0x4a3a32 }], ashlar: ['scan:dressed', { color: 0x6e6a5c, grime: 1.2 }], conc: ['scan:poured', { color: 0x66645a, grime: 1.5 }],
+    stone: ['scan:dressed', { color: 0x8c8676, grime: 1.1 }], granite: ['scan:dressed', { color: 0x5c5a56, grime: 1.2 }], girder: ['painted', { color: 0x3c463a, seam: false, wear: 1.5 }] });
   const lit = { ...PANES, v0: [384, 192, shopView(0)], v1: [384, 192, shopView(1)], v2: [384, 192, shopView(2)], v3: [384, 192, shopView(3)], ...F_.pictures(P.id) };
   const flat = { ave: [384, 72, streetName(Q.name)], ...F_.boards(P.id) };
   P.cross.forEach((z, i) => { flat['x' + i] = [384, 72, streetName(Q.sides[i % Q.sides.length])]; });
-  const A_ = await sheet(S, { lit, flat }, { k: 1.5, flatLit: 0.14 });
+  const [, art] = await Promise.all([S.furnish(), S.art('cab', { mat: false })]);
+  const A_ = await sheet(S, { lit, flat }, { k: 1.0, flatLit: 0.07, views: true });
 
   escort.x = c.pos[0]; escort.z = c.pos[2];
-  lampGlow(S, F, { color: 0xffc070, k: 0.2, halo: 2.6 });
+  lampGlow(S, F, { color: 0xffc070, k: 0.16, halo: 2.2 });
+  pools(S, F, { color: 0xffc070, max: S.tier(2, 4, 6, 10), shadows: 0 });
   S.haloOpts = { fog: 0.008 };
   // shafts under the few lamps nearest the car
   const near = F.lamps.filter(l => Math.abs(l.x) < 10);
   if (S.hi) {
-    const pool = [0, 1, 2, 3].map(() => S.shaft([0, -20, 0], { dir: [0, -1, 0], length: 4.3, radius: 2.8, radius0: 0.25, color: 0xffc070, intensity: 0.3 }));
+    const pool = [0, 1, 2, 3].map(() => S.shaft([0, -20, 0], { dir: [0, -1, 0], length: 4.3, radius: 2.8, radius0: 0.25, color: 0xffc070, intensity: 0.2 }));
     S.on(() => { const L = near.filter(l => Math.abs(l.z - c.pos[2]) < 50).sort((a, b) => Math.abs(a.z - c.pos[2]) - Math.abs(b.z - c.pos[2])); pool.forEach((h, i) => { const l = L[i]; if (l) h.set({ pos: [l.x, l.y - 0.15, l.z] }); h.k(l ? 1 : 0); }); });
   }
 
@@ -307,27 +319,39 @@ async function draw(S, m) {
 
   // steam from the gratings
   const vents = P.spans.filter(([a, b]) => b > 0 && a < P.len - 60).slice(0, S.tier(0, 1, 3, 4));
-  vents.forEach(([a, b], i) => { const z = clamp((a + b) / 2 + 13, 0, P.len - 60), x = i % 2 ? 1.2 : 5.5; S.decal('manhole', x, 0.012, z, 1); S.emit('steam', x, 0, z, { size: 1.2, rate: 0.5 }); });
+  vents.forEach(([a, b], i) => { const z = clamp((a + b) / 2 + 13, 0, P.len - 60), x = i % 2 ? 1.2 : 5.5; S.decal('manhole', x, 0.012, z, 1); S.emit('steam', x, 0, z, { size: 0.8, rate: 0.3 }); });
 
   // haze down the side streets and at the ends
   const hz = P.id === 'edge' ? [0.05, 0.065, 0.05] : [0.07, 0.07, 0.04], V = [[0, 0, P.z1 - 10, 90, 50, 0, hz, 1.2], [0, 0, P.z0 + 10, 90, 50, 0, hz, 1.2]];
   for (const z of P.cross) for (const s of [-1, 1]) V.push([s * 70, 0, z, 60, 30, H, hz, 1]);
-  veils(S, V, { scale: 0.02, near: 10 });
+  veils(S, V, { scale: 0.02, near: 10, k: 0.45 });
+
+  // once the car has drawn up at the door, the road falls quiet
+  if (hosts.home) {
+    let quiet = false;
+    S.on(() => {
+      const tr = S.view?.traffic, q = Math.abs(c.pos[0] - KERBSIDE) < 0.05 && Math.abs(c.pos[2] - (P.drop - 1.5)) < 0.05;
+      if (!tr || q === quiet) return;
+      quiet = q; tr.set({ density: q ? 0 : Q.traffic });
+    });
+  }
 
   passersby(S, P);
-  cabin(S, { kind: S.o.car || 'sedan', lamps: near, ...Q.cabin });
+  cabin(S, { kind: S.o.car || 'sedan', lamps: near, art, ...Q.cabin });
 }
 
 // A few people on the pavements, moved on ahead whenever the car leaves them behind.
 function passersby(S, P) {
   const n = Math.round(S.tier(0, 3, 8, 12) * P.Q.crowd); if (!n || !S.c.cast?.crowd) return;
   const c = S.thing('car'), r = rng(P.seed + 3);
-  const walkable = z => P.spans.some(([a, b]) => z > a + 2 && z < b - 2);
+  // nobody wanders through the view from the parked car
+  const walkable = z => P.spans.some(([a, b]) => z > a + 2 && z < b - 2) && !(P.id === 'home' && (Math.abs(z - P.drop + 5) < 14 || Math.abs(z - OPENING - 6) < 30));
   S.wait(Promise.resolve(S.c.cast.crowd(n, { area: [-10, 0, 10, 10], seed: P.seed, kind: P.id === 'edge' ? 'work' : 'night', still: 0.3 })).then(cr => {
     if (!cr) return;
     const folk = cr.figures.map((f, i) => ({ f, i, s: { speed: 0, pose: null }, v: r() < 0.3 ? 0 : r.range(1, 1.5), dir: r() < 0.5 ? 1 : -1, x: 0, z: 0, yaw: 0 }));
     const put = (q, z) => {
       let t = 0; while (!walkable(z) && t++ < 20) z += 3;
+      if (!walkable(z)) z = P.drop + 12;
       const s = q.i % 2 ? 1 : -1; q.x = s * r.range(HALF + 1.6, FACE - 1.2); q.z = z;
       q.yaw = q.v ? (q.dir > 0 ? 0 : PI) : (s > 0 ? W : E) + r.range(-1, 1);
       q.s.pose = q.v ? null : r.pick(['smoke', 'idle2', 'armsCrossed', 'read']);

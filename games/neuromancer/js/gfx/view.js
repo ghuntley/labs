@@ -5,24 +5,26 @@ import { trimTex } from './assets.js';
 import { buildSet } from './sets.js';
 import { CourseView } from './course.js';
 import { Fx } from './fx.js';
+import { Cues } from './cues.js';
+import { loadFlip } from './flip.js';
+import { airLight, airLevel } from './world/air.js';
 import { Stage, DECK_VOICES } from './stage.js';
+import { Director, facing, swivel } from './director.js';
+import { Follow, chooseView, inTheWay } from './follow.js';
+import { lineInfo, loadLips } from './cast/face.js';
 import { person, preload, lightPerson, dropPerson, arm, receiver, holdLine, crowdFor, bodiesOf, trimCast } from './people.js';
 import { instance } from './models.js';
 import { caster, makeLight } from './world/light.js';
 import { loadBody } from './actors.js';
 import { T, FEEL, FOES } from '../../core/tuning.js';
 import { CAST } from '../../core/cast.js';
-import { free, inside, blocked } from '../../core/layouts.js';
+import { free, inside, findPath } from '../../core/layouts.js';
 import { walk, castOf, calls } from '../../core/script.js';
 import { clamp, damp, dampAngle, wrap, rng, hashStr, sat, dist2 } from '../../core/util.js';
 
 const _l = [0, 0, 0], _v = new THREE.Vector3(), _d = new THREE.Vector3();
-// sight cone lying on the floor, pointing +z
-const coneGeo = (() => {
-  const half = T.sightDeg / 2 / 57.3, R = T.sightM, P = [], C = [], n = 12;
-  for (let i = 0; i < n; i++) { const a = -half + 2 * half * i / n, b = -half + 2 * half * (i + 1) / n; P.push(0, 0, 0, Math.sin(a) * R, 0, Math.cos(a) * R, Math.sin(b) * R, 0, Math.cos(b) * R); const ea = i === 0 ? 0.5 : 0.12, eb = i === n - 1 ? 0.5 : 0.12; C.push(1, 1, 1, ea, ea, ea, eb, eb, eb); }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); return g;
-})();
+// What lies underfoot in each place, for the dust and spray that steps and falls raise.
+const GROUND = { beach: 'sand', meadow: 'grass', garden: 'sand', port: 'wet' };
 // Voices from nowhere in particular, which leave the camera where it is.
 const AMBIENT = new Set(['patron', 'doorlock', 'host', 'car', 'surgeon']);
 const DYES = [null, null, null, '#3a3e48', '#6a2a2a', '#2a4a6a', '#5a5a3a', '#8a8070', '#1e1e22', '#4a3a5a'];
@@ -30,7 +32,8 @@ const LOITER = { chat: ['drink', 'hold', 'talk', 'talk', ''], resto: ['table'], 
 
 export class View {
   constructor(canvas, tier) {
-    this.R = new Renderer(canvas, tier); this.fx = new Fx(this.R.scene, this.R.q.parts); this.stage = new Stage(this);
+    this.R = new Renderer(canvas, tier); this.fx = new Fx(this.R.scene, this.R.q.parts); this.cues = new Cues(this.R.scene, this.R.q.parts); this.R.flashes = this.cues.lights;
+    this.cues.light = (x, y, z) => { if (!this.K) return [0.5, 0.5, 0.5]; const L = airLight(this.K.W, x, y, z); return L.amb.map((v, i) => v + L.key[i] * 0.6); }; this.stage = new Stage(this); this.director = new Director(); this.follow = new Follow();
     this.t = 0; this.yaw = 0; this.pitch = 0.18; this.camPos = new THREE.Vector3(); this.camAt = new THREE.Vector3(); this.dist = T.camDistM;
     this.people = new Map(); this.crowd = []; this.peers = new Map(); this.k = {}; this.tr = 0; this.fl = 0; this.flC = [1, 1, 1];
     this.opt = { shake: 1, flash: 1, motion: 1 }; this.fade = 1; this.fadeTo = 0; this.gen = 0; this.idleLook = 0; this.loading = false; this.sets = 0;
@@ -42,16 +45,16 @@ export class View {
 
   // ------------------------------------------------------------ loading
   clearPeople() { for (const e of this.people.values()) this.drop(e); this.people.clear(); for (const e of this.peers.values()) this.drop(e); this.peers.clear(); }
-  drop(e) { if (e.f) dropPerson(e.f); e.seat?.removeFromParent(); if (e.cone) { e.cone.removeFromParent(); e.cone.material.dispose(); } e.gone = true; }
+  drop(e) { if (e.f) dropPerson(e.f); e.seat?.removeFromParent(); e.gone = true; }
   clearCrowd() { for (const c of this.crowd) dropPerson(c.f); this.crowd = []; }
   endCourse() { if (this.cv) { this.cv.dispose(); this.cv = null; } }
 
   async loadSet(id, variant, looks = []) {
     const key = id + ':' + variant, gen = ++this.gen; this.loading = true;
     try {
-      this.endCourse(); this.stage.reset(); this.clearPeople(); this.fx.clear(); this.R.extra = [];
+      this.endCourse(); this.stage.reset(); this.clearPeople(); this.fx.clear(); this.cues.clear(); this.R.extra = [];
       if (this.setKey !== key || this.dirty) { this.clearCrowd(); trimCast(new Set([...bodiesOf(looks), ...crowdFor(id)])); }
-      const need = preload(looks);
+      const need = Promise.all([preload(looks), this.R.q.lite || !looks.length ? null : loadLips(), looks.length ? loadFlip(this.R.q.lite ? 512 : 1024) : null]);
       if (this.setKey !== key || this.dirty) {
         if (this.K) { this.K.dispose(); this.K = null; } this.clearCrowd(); this.setKey = null;
         this.sets++;
@@ -63,6 +66,9 @@ export class View {
       await need; if (gen !== this.gen) return false;
       await this.R.setLook(this.K.look); this.R.lamps = this.K.lamps; this.K.group.visible = true; this.world.visible = true; this.K.attach();
       this.R.cam.near = 0.08; this.R.cam.far = 1500; this.fov = T.fovDeg;
+      const W = this.K.W, sun = W.L.sun ? (W.L.sun.c[1] / Math.PI) * 0.5 : 0;
+      this.ground = W.look.rain || W.look.wet > 0.4 ? 'wet' : GROUND[id] || 'hard';
+      this.cues.gain = clamp(0.8 + (airLevel(W) + sun) * 1.2, 0.9, 2.2);
       return true;
     } finally { if (gen === this.gen) this.loading = false; }
   }
@@ -72,7 +78,7 @@ export class View {
     walk(sc.steps, s => { if (s.t === 'do' && s.cmd === 'show') for (const c of s.args) looks.push(castOf(c).look); if (s.t === 'fight') for (const f of s.foes) looks.push(FOES[f].look); if (s.t === 'sneak') looks.push(sc.opts.watch || 'guard'); if (s.who && (s.t === 'chase' || s.t === 'flee')) looks.push(s.who); });
     const ok = await this.loadSet(sc.set, sc.variant, looks);
     if (!ok) return false;
-    this.yaw = g.camYaw; this.pitch = 0.16; this.snap = true; this.lastWho = null; this.hideMe = false; this.wasTalking = false; this.solo = null; this.deckN = 0; this.shotLine = null; this.occl = new Set(); this.reveal = false; this.intro = 1; this.calls = calls(sc.steps); this.call = false; this.mode = 'play';
+    this.yaw = g.camYaw; this.pitch = 0.16; this.snap = true; this.lastWho = this.partner = this.focusOn = this.subject = null; this.hideMe = false; this.wasTalking = false; this.solo = null; this.deckN = 0; this.shotLine = null; this.occl = new Set(); this.reveal = false; this.follow.reset(); this.aim = 'enter'; this.aimed = null; this.pinned = false; this.driftT = 0; this.drift = 0; this.idleSince = false; this.calls = calls(sc.steps); this.call = false; this.mode = 'play';
     if (sc.set === 'stacks' && sc.id === '20.2' || sc.id === '15.3') this.stage.run('drone', 1);
     await Promise.all([this.ensure('me', g.p), ...[...g.actors.values()].map(a => this.ensure(a.id, a))]);
     // a long session would otherwise keep every texture ever seen on the GPU
@@ -85,7 +91,7 @@ export class View {
   }
   async backdrop(id = 'ninsei', variant = '') { this.g = null; const ok = await this.loadSet(id, variant); if (ok) { this.mode = 'menu'; this.snap = true; } return ok; }
   async startCourse(c) {
-    const gen = ++this.gen; this.loading = true; this.endCourse(); this.fx.clear(); this.R.extra = [];
+    const gen = ++this.gen; this.loading = true; this.endCourse(); this.fx.clear(); this.cues.clear(); this.R.extra = [];
     if (!this.g) this.stage.reset(); // a raid entered straight from the menu
     if (this.K) this.K.group.visible = false; this.world.visible = false;
     if (c.id === 'october') preload(['boy', 'linda2', 'case']).catch(() => {});
@@ -94,10 +100,10 @@ export class View {
     this.cv = cv; this.loading = false; cv.update(0.016, { snap: true }); return true;
   }
   async stopCourse() {
-    this.gen++; this.loading = false; this.endCourse(); this.fx.clear();
+    this.gen++; this.loading = false; this.endCourse(); this.fx.clear(); this.cues.clear();
     for (const f of this.stage.figs) dropPerson(f); this.stage.figs = [];
     if (this.K) { this.K.group.visible = true; this.world.visible = true; await this.R.setLook(this.K.look); this.R.lamps = this.K.lamps; }
-    this.R.cam.near = 0.08; this.R.cam.far = 1500; this.fov = T.fovDeg; this.R.cam.up.set(0, 1, 0); this.snap = true;
+    this.R.cam.near = 0.08; this.R.cam.far = 1500; this.fov = T.fovDeg; this.R.cam.up.set(0, 1, 0); this.snap = true; this.aim = 'enter';
   }
 
   ensure(id, a) {
@@ -140,7 +146,7 @@ export class View {
   // Light a figure from the baked world around it.
   shade(e, f, x, y, z, o = {}) {
     const K = this.K; e.L ||= makeLight();
-    const L = K.figure(x, y, z, { L: e.L, talk: o.talk, toward: o.toward });
+    const L = K.figure(x, y, z, { L: e.L, talk: o.talk, toward: o.toward, view: o.view, face: o.face, side: o.side, edge: o.edge });
     let r = L.sh[0], g = L.sh[1], b = L.sh[2];
     for (const k of L.keys) { r += k.col[0] * 0.4; g += k.col[1] * 0.4; b += k.col[2] * 0.4; }
     if (o.add) { r += o.add; g += o.add; b += o.add; L.sh[0] += o.add; L.sh[1] += o.add; L.sh[2] += o.add; }
@@ -163,8 +169,12 @@ export class View {
         }
       }
       const d = Math.hypot(c.x - cam.x, c.z - cam.z);
-      c.f.root.visible = d < 70 && d > (this.talking || this.mode === 'menu' ? 2.5 : 1.3);
+      c.f.root.visible = d < 70 && d > (this.talking || this.mode === 'menu' ? 2.5 : FEEL.followCam ? 0.5 : 1.3);
       if (!c.f.root.visible) return;
+      if (FEEL.followCam) {
+        const want = p && !this.talking && !this.camHook && this.mode === 'play' ? Math.min(sat((d - 0.6) / 0.8), inTheWay(cam.x, cam.z, p.x, p.z, c) ? 0.15 : 1) : 1;
+        c.alpha = this.snap || c.alpha === undefined ? want : damp(c.alpha, want, 10, dt); c.f.u.uAlpha.value = c.alpha > 0.98 ? 1 : c.alpha;
+      }
       c.acc = (c.acc || 0) + dt;
       if (d > 25 && (this.frame + i) % 3 && c.f.init) return;
       c.f.update(c.acc, { x: c.x, y: K.floorAt(c.x, c.z) + (c.y || 0), z: c.z, yaw: c.yaw, speed: sp, pose: c.pose, dist: d }); c.acc = 0;
@@ -176,48 +186,91 @@ export class View {
 
   // ------------------------------------------------------------ events
   event(e) {
-    const g = this.g, fx = this.fx, p = g?.p; if (!g) return;
+    const g = this.g, C = this.cues, p = g?.p; if (!g) return;
     const y = this.K ? this.K.floorAt(p.x, p.z) : 0, me = this.people.get('me');
     const ent = f => this.people.get(f.id);
     const molly = p.look.startsWith('molly');
     switch (e.type) {
       case 'fx': if (['cart', 'shatter', 'phones'].includes(e.name) && !e.past) this.reveal = true; if (!['sfx', 'optic'].includes(e.name)) { this.stage.run(e.name, e.v); if (['kickcrab', 'day'].includes(e.name)) this.dirty = true; } else if (e.name === 'sfx') this.sfx(e.v); break;
-      case 'cut': this.yaw = g.camYaw; this.snap = true; break;
+      case 'cut': this.yaw = g.camYaw; this.snap = true; this.aim = 'cut'; break;
       case 'hide': { const o = this.people.get(e.id); if (o) { o.leaving = true; } break; }
       case 'leave': this.fadeTo = 1; break;
       case 'swing': if (me?.f?.claws) { me.f.claws.visible = true; me.clawT = 0.6; } break;
       case 'hit': case 'kill': {
         const f = e.f, o = ent(f), kill = e.type === 'kill'; if (o) { o.flash = 1; if (o.f) o.f.flinch = 1; }
-        const dx = f.x - p.x, dz = f.z - p.z, l = Math.hypot(dx, dz) || 1, col = CAST[f.look]?.holo || (molly ? '#c0e0ff' : '#ffd0a0');
-        fx.burst(f.x, y + 1.3, f.z, col, { n: kill ? 28 : e.heavy ? 18 : 10, sp: kill ? 6 : 4, dir: [dx / l, 0.3, dz / l], spread: 0.7, s: 0.05, life: 0.35 });
-        fx.flash(f.x, y + 1.3, f.z, col, kill ? 1.2 : 0.6, 0.1, 3);
-        if (kill) fx.wave(f.x, y + 0.05, f.z, col, 2.5, 0.4);
+        const dx = f.x - p.x, dz = f.z - p.z, l = Math.hypot(dx, dz) || 1, ux = dx / l, uz = dz / l, holo = CAST[f.look]?.holo, fy = this.K ? this.K.floorAt(f.x, f.z) : y;
+        const hx = f.x - ux * 0.2, hy = fy + (e.heavy ? 1.45 : 1.3), hz = f.z - uz * 0.2, k = kill ? 1.6 : e.heavy ? 1.3 : 1;
+        if (holo) {
+          C.bits(f.x, fy + 1.1, f.z, holo, { n: kill ? 70 : 18, sp: kill ? 3.5 : 2.5, life: kill ? 0.9 : 0.4, d: [ux, 0.3, uz], box: kill ? [0.3, 0.9, 0.3] : [0.2, 0.3, 0.2] });
+          C.glow(hx, hy, hz, holo, 0.6 * k, 0.15, 2); if (kill) { C.ripple(f.x, fy, f.z, holo, 2.2, 0.5); C.lamp(f.x, fy + 1.2, f.z, holo, 12, 0.4); }
+        } else {
+          const ranged = e.ranged || (kill && this.shotAt === this.t);
+          C.blow(hx, hy, hz, molly ? '#c8e4ff' : '#ffdcb0', ranged ? T.blowM * 0.65 : T.blowM * k, ranged ? T.blowSec * 0.85 : T.blowSec + 0.05 * k);
+          if (molly && !ranged) C.sparks(hx, hy, hz, '#c0e0ff', { n: 6 * k, sp: 5, life: 0.18, s: 0.008, d: [ux, 0.2, uz], e: 3 });
+          // sweat and dust knocked loose
+          C.drops(hx, hy, hz, { n: 16 * k, sp: 4 * k, d: [ux, 0.4, uz], spread: 0.8, life: 0.45, s: 0.016, a: 0.9, floor: fy, k: 5 });
+          C.dust(hx, hy, hz, { n: 2 * k, s: 0.08, s1: 0.35 * k, sp: 1.5, d: [ux, 0.2, uz], spread: 0.6, life: 0.5, a: 0.25 });
+          if (ranged) C.sparks(hx, hy, hz, molly ? '#a0e0ff' : '#ffc070', { n: 6, sp: 4, life: 0.2, d: [-ux, 0.3, -uz] });
+          if (kill) C.after(T.fallSec, () => { this.thud(f.x + ux * 0.4, f.z + uz * 0.4); });
+          else if (e.heavy) C.step(f.x, fy, f.z, this.ground, 1.5, [ux, 0.3, uz]);
+        }
         this.trauma(kill ? 0.4 : e.heavy ? 0.3 : e.ranged ? 0.08 : 0.18); break;
       }
-      case 'shoot': { const col = molly ? '#a0e0ff' : '#ffc070'; fx.tracer(p.x + Math.sin(p.yaw) * 0.5, y + 1.4, p.z + Math.cos(p.yaw) * 0.5, e.x, y + 1.3, e.z, col, 0.025, 0.08); fx.flash(p.x + Math.sin(p.yaw) * 0.6, y + 1.4, p.z + Math.cos(p.yaw) * 0.6, col, 0.4, 0.06); if (me) me.gunT = 1.5; this.trauma(0.08); break; }
-      case 'foeShot': { const col = e.f.d.beam ? '#ff1010' : CAST[e.f.look]?.holo || '#ff8030'; fx.tracer(e.f.x, y + 1.4, e.f.z, e.x + (e.x - e.f.x) * 0.5, y + 1.2, e.z + (e.z - e.f.z) * 0.5, col, e.f.d.beam ? 0.04 : 0.03, e.f.d.beam ? 0.3 : 0.1); fx.flash(e.f.x, y + 1.4, e.f.z, col, 0.6, 0.08); break; }
+      case 'shoot': {
+        const col = molly ? '#a0e0ff' : '#ffc070', [mx, my, mz] = this.muzzle(me, p, y);
+        this.shotAt = this.t; C.tracer(mx, my, mz, e.x, y + 1.3, e.z, col, { w: molly ? 0.012 : 0.016 });
+        if (molly) C.glow(mx, my, mz, col, 0.15, 0.06, 2); else this.gunfire(mx, my, mz, e.x - p.x, e.z - p.z, col);
+        if (me) me.gunT = 1.5; this.trauma(0.08); break;
+      }
+      case 'foeShot': {
+        const holo = CAST[e.f.look]?.holo, col = e.f.d.beam ? '#ff1010' : holo || '#ff9040', [mx, my, mz] = this.muzzle(ent(e.f), e.f, y);
+        let tx = e.x + (e.x - e.f.x) * 0.5, tz = e.z + (e.z - e.f.z) * 0.5, ty = y + 1.2;
+        const hitP = Math.hypot(e.x - p.x, e.z - p.z) < 1;
+        if (hitP) { tx = p.x; tz = p.z; } else if (this.K) { const t = this.K.sight().cast(mx, my, mz, tx, ty, tz); tx = mx + (tx - mx) * t; ty = my + (ty - my) * t; tz = mz + (tz - mz) * t; if (t < 1) { C.sparks(tx, ty, tz, '#ffb060', { n: 10, sp: 4, floor: y }); C.dust(tx, ty, tz, { n: 3, s: 0.1, s1: 0.5, a: 0.25 }); } }
+        if (e.f.d.beam || holo) { C.beam(mx, my, mz, tx, ty, tz, col, 0.02, e.f.d.beam ? 0.3 : 0.15); C.glow(mx, my, mz, col, 0.4, 0.12); C.lamp(mx, my, mz, col, 8, 0.2); }
+        else { C.tracer(mx, my, mz, tx, ty, tz, col); this.gunfire(mx, my, mz, tx - mx, tz - mz, col); }
+        break;
+      }
       case 'hurt': this.kick('hurt', 0.8); this.trauma(0.45); if (me) me.flash = 0.6; break;
-      case 'dash': fx.smoke(p.x, y + 0.2, p.z, '#8a8a90', { n: 5, s: 0.2, s1: 0.7, life: 0.6, a: 0.25 }); break;
-      case 'counter': fx.wave(e.f.x, y + 0.05, e.f.z, '#60e0ff', 2.2, 0.35); break;
-      case 'perfect': fx.wave(p.x, y + 0.05, p.z, '#60e0ff', 3, 0.5); this.flash([0.4, 0.8, 1], 0.15); break;
-      case 'gathered': case 'goalDone': if (e.pts !== 0) fx.burst(p.x, y + 1.2, p.z, '#60e0ff', { n: 12, sp: 2, s: 0.04, g: 1, life: 0.6 }); break;
-      case 'cloak': fx.burst(p.x, y + 1, p.z, '#c080ff', { n: 20, sp: 1.5, s: 0.05, g: 0, life: 0.5 }); break;
+      case 'dash': { const ux = Math.sin(p.yaw), uz = Math.cos(p.yaw); C.step(p.x, y, p.z, this.ground, 2.5, [-ux, 0.4, -uz]); C.after(T.dashSec, () => { if (this.g && this.K) C.step(p.x, this.K.floorAt(p.x, p.z), p.z, this.ground, 1.6, [ux, 0.3, uz]); }); break; }
+      case 'counter': C.ripple(e.f.x, y, e.f.z, '#60e0ff', 1.8, 0.35, 0.7); C.flare(e.f.x, y + 1.4, e.f.z, '#60e0ff', 0.5, 0.12, 3); break;
+      case 'perfect': C.ripple(p.x, y, p.z, '#60e0ff', 2.6, 0.5, 0.7); C.bits(p.x, y + 1, p.z, '#60e0ff', { n: 16, sp: 1, life: 0.5, s: 0.04 }); this.flash([0.4, 0.8, 1], 0.15); break;
+      case 'gathered': case 'goalDone': if (e.pts !== 0) { const t = e.key ? g.where(e.key) : p, ty = this.K ? this.K.floorAt(t.x, t.z) : y; C.ripple(t.x, ty, t.z, e.type === 'gathered' ? '#ffc040' : '#60e0ff', 1.6, 0.5, 0.6); C.sparks(t.x, ty + 0.2, t.z, e.type === 'gathered' ? '#ffc040' : '#60e0ff', { n: 14, sp: 2.2, d: [0, 1, 0], spread: 0.5, g: 0.5, life: 0.7, s: 0.01, e: 3 }); } break;
+      case 'cloak': C.bits(p.x, y + 1, p.z, '#c080ff', { n: 26, sp: 1.2, life: 0.5, s: 0.05 }); break;
       case 'runEv': this.cv?.event(e.e); if (e.e.type === 'hurt') { this.kick('hurt', 0.7); if (this.cv?.d.kind === 'matrix') this.kick('glitch', 0.6); } if (e.e.type === 'gate' && e.e.perfect) this.flash([0.5, 0.9, 1], 0.08); break;
     }
   }
+  // Where a shot leaves the hand.
+  muzzle(e, a, y) {
+    const f = e?.f, ux = Math.sin(a.yaw), uz = Math.cos(a.yaw);
+    if (f?.init && f.held?.visible) { f.held.getWorldPosition(_v); if (Math.hypot(_v.x - a.x, _v.z - a.z) < 1.2 && _v.y > y + 0.8) return [_v.x + ux * 0.2, _v.y + 0.05, _v.z + uz * 0.2]; }
+    return [a.x + ux * 0.55, y + 1.4, a.z + uz * 0.55];
+  }
+  gunfire(x, y, z, dx, dz, col) {
+    const C = this.cues, l = Math.hypot(dx, dz) || 1;
+    C.flare(x, y, z, col, 0.3, 0.06, 5); C.lamp(x, y, z, col, T.muzzleLight, T.muzzleSec);
+    C.dust(x, y, z, { n: 2, s: 0.05, s1: 0.3, sp: 1.2, d: [dx / l, 0.2, dz / l], spread: 0.3, life: 0.8, a: 0.15, g: 0.3 });
+  }
+  // A body or a heavy thing meeting the floor.
+  thud(x, z, k = 1) {
+    if (!this.K) return; const y = this.K.floorAt(x, z), C = this.cues;
+    if (this.ground === 'wet') { C.drops(x, y + 0.05, z, { n: 24 * k, sp: 3, spread: 0.9, floor: y }); C.ripple(x, y - 0.02, z, C.lit(x, y + 0.5, z, [1, 1, 1], 2), 1.2 * k, 0.7, 0.6); }
+    for (let i = 0; i < 6; i++) { const a = i * 1.047; C.dust(x + Math.cos(a) * 0.3, y + 0.12, z + Math.sin(a) * 0.3, { n: 1.5 * k, s: 0.15, s1: 0.6 * k, sp: 1.6 * k, d: [Math.cos(a), 0.25, Math.sin(a)], spread: 0.4, life: 1.1, a: this.ground === 'hard' ? 0.3 : 0.36, floor: y }); }
+    if (this.ground === 'sand' || this.ground === 'grass') C.step(x, y, z, this.ground, 3 * k);
+  }
   sfx(n) {
-    const p = this.g.p;
+    const p = this.g.p, C = this.cues;
     if (n === 'flip') this.kick('glitch', 1);
     else if (n === 'gunshot' || n === 'shotgun') { this.flash([1, 0.8, 0.5], 0.25); this.trauma(0.3); }
-    else if (n === 'boom' || n === 'crash') { this.trauma(0.6); if (n === 'boom') { this.flash([1, 0.6, 0.3], 0.4); this.fx.burst(0, 3, -8, '#ff8030', { n: 60, sp: 8, s: 0.15, life: 0.8 }); } }
+    else if (n === 'boom' || n === 'crash') { this.trauma(0.6); if (n === 'boom') { this.flash([1, 0.6, 0.3], 0.4); C.sparks(0, 2, -8, '#ff8030', { n: 70, sp: 10, life: 1, s: 0.025, spread: 1, floor: 0 }); C.bits(0, 2, -8, '#80d0ff', { n: 60, sp: 6, life: 1.1, s: 0.12, box: [0.5, 1, 0.5] }); C.glow(0, 2, -8, '#ff8030', 3.5, 0.4, 3); C.ripple(0, 0, -8, '#ff8030', 6, 0.7); C.lamp(0, 2.5, -8, '#ff8030', 60, 0.6, 14); C.dust(0, 2, -8, { n: 8, s: 0.6, s1: 2.2, sp: 3, life: 2.2, a: 0.25 }); } }
     else if (n === 'crack') this.kick('glitch', 0.8);
     else if (n === 'slap' || n === 'crunch') this.trauma(0.25);
     else if (n === 'blades') { for (const e of this.people.values()) if (e.f?.claws) { e.f.claws.visible = true; e.clawT = 2.5; } }
-    else if (n === 'splash') this.fx.burst(p.x, 0.3, Math.min(p.z - 1.5, 0.5), '#a0c0e0', { n: 30, sp: 3, dir: [0, 1, 0], spread: 0.5, s: 0.04, life: 0.7, g: -9 });
+    else if (n === 'splash') { const x = clamp(p.x, -2.5, 2.5), z = clamp(p.z - 2.5, -3, -0.3); C.drops(x, -0.1, z, { n: 50, sp: 4, spread: 0.5, life: 0.9, s: 0.018, floor: -0.3, k: 3 }); C.dust(x, 0.1, z, { n: 4, s: 0.15, s1: 0.6, sp: 1.5, d: [0, 1, 0], spread: 0.5, life: 0.7, a: 0.25 }); C.ripple(x, -0.12, z, C.lit(x, 0.5, z, [1, 1, 1], 2), 1.4, 1.0, 0.6); }
   }
 
   // ------------------------------------------------------------ frame
-  look(dx, dy) { this.yaw -= dx; this.pitch = clamp(this.pitch + dy, -0.35, 1.1); if (dx || dy) this.idleLook = 0; }
+  look(dx, dy) { this.yaw -= dx; this.pitch = clamp(this.pitch + dy, -0.35, 1.1); if (dx || dy) { this.idleLook = 0; this.looked = true; this.aim = null; this.aimed = this.g?.cur; } }
 
   setPeers(list) {
     if (this.cv) { this.cv.setPeers(list); return; }
@@ -283,6 +336,13 @@ export class View {
       const o = isMe ? this.lastWho || this.solo : g.p;
       if (o && dist2(a, o) < 8 && dist2(a, o) > 0.3) { look = wrap(Math.atan2(o.x - x, o.z - z) - yaw); if (Math.abs(look) > 1.8) look = 0; if (o.pose === 'sit' && pose !== 'sit') lookP = 0.2; else if (pose === 'sit' && o.pose !== 'sit') lookP = -0.15; }
     }
+    if (pose === 'sit' && !a.d && !floor) {
+      // seated people turn in their chairs toward whoever they are talking with
+      const o = g.mode === 'say' || g.mode === 'choose' ? (isMe ? (who && who !== a ? who : this.lastWho) : g.p) : null;
+      const want = o && dist2(a, o) < 8 && dist2(a, o) > 0.3 ? swivel(yaw, a.x, a.z, o) : 0;
+      e.swivel = this.snap || !f.init || e.swivel === undefined ? want : damp(e.swivel, want, 4, dt);
+      if (e.swivel) { yaw += e.swivel; if (o) { look = wrap(Math.atan2(o.x - x, o.z - z) - yaw); if (Math.abs(look) > 1.8) look = 0; } }
+    } else e.swivel = undefined;
     const saying = g.mode === 'say' && g.line?.who ? g.line : null, cam = this.R.cam.position;
     if (isMe && g.mode === 'task' && g.task.kind !== 'still' && g.task.kind !== 'aim') stt = 'use';
     if (isMe && g.mode === 'task' && g.task.kind === 'aim') pose = 'aim';
@@ -295,6 +355,7 @@ export class View {
     let toward = null;
     if (this.talking) { const c = this.R.cam.position, cx = c.x - x, cz = c.z - z, cl = Math.hypot(cx, cz) || 1, sd = this.side || 1; _d.set((cx * 0.55 - cz * 0.8 * sd) / cl, 0.45, (cz * 0.55 + cx * 0.8 * sd) / cl).normalize(); toward = (e.toward ||= [0, 0, 0]); _d.toArray(toward); }
     let add = 0; if (this.stage.spot) { const s = this.stage.spot.position; add = sat(1 - Math.hypot(s.x - x, s.z - z) / 3) * 2; }
+    e.fyaw = yaw + (f.lookA || 0);
     const L = this.shade(e, f, x, y + 1.3, z, { talk: this.talking && (talk || isMe || who === a), toward, add, keep: true });
     _d.copy(L.dir); if (toward) { _d.x = _d.x * 0.6 + toward[0] * 0.6; _d.y += 0.3; _d.z = _d.z * 0.6 + toward[2] * 0.6; }
     _d.y = Math.max(_d.y, 0.15); _d.normalize().multiplyScalar(0.85);
@@ -304,24 +365,31 @@ export class View {
     let target = e.leaving ? 0 : 1;
     if (!isMe && this.talking && this.occl?.has(a)) { target = 0; e.alpha = 0; }
     if (isMe) { const dc = Math.hypot(this.R.cam.position.x - x, this.R.cam.position.z - z); if (a.cloaked) target = 0.25; if (this.hideMe && this.talking) { target = 0; e.alpha = 0; } if (dc < 0.7 && !this.talking) target = Math.min(target, sat((dc - 0.3) / 0.4)); if (a.safe > 0 && a.st !== 'dash' && fighting && Math.floor(this.t * 16) % 2) target *= 0.6; }
+    else if (FEEL.followCam && !this.talking && !this.camHook && !big && !e.leaving) {
+      // people between the lens and the player thin out
+      const c = this.R.cam.position, dc = Math.hypot(c.x - x, c.z - z);
+      if (a.d) { if (dc < 1) target = Math.min(target, 0.3 + 0.7 * sat((dc - 0.4) / 0.6)); }
+      else if (a.pose !== 'lie' && a.pose !== 'dead') { target = Math.min(target, sat((dc - 0.4) / 0.6)); if (inTheWay(c.x, c.z, g.p.x, g.p.z, a)) target = Math.min(target, 0.2); }
+    }
     if (!(big && st.duelEnd)) e.alpha = this.snap ? target : damp(e.alpha, target, e.leaving ? 6 : 8, dt);
     f.u.uAlpha.value = e.alpha; f.root.visible = e.alpha > 0.03;
     if (f.cord) holdLine(f);
     e.flash = Math.max(0, e.flash - dt * 8);
-    if (a.d && a.st === 'wind') { const w = sat(a.stT / a.d.wind); f.u.uFlash.value.set(1, 0.25, 0.1, 0.3 + w * 0.9); }
+    if (a.d && a.st === 'wind') { const w = sat(a.stT / a.d.wind); f.u.uFlash.value.set(1, 0.25, 0.1, (0.15 + w * 0.5) * (0.5 + 0.5 * this.opt.flash)); }
     else f.u.uFlash.value.set(1, isMe ? 0.2 : 0.9, isMe ? 0.2 : 0.8, e.flash * this.opt.flash * (isMe ? 1 : T.hitFlash));
     if (!zg && !f.look.holo && e.alpha > 0.3 && !K.W.Q.occ) this.fx.shadow(x, K.floorAt(x, z) + 0.02, z, 0.55, 0.5 * e.alpha);
     // telegraphs
     if (a.d && a.st === 'wind') {
       const w = sat(a.stT / a.d.wind);
-      if (a.d.ranged) this.fx.beam(x, y + 1.4, z, a.ax, y + 1.3, a.az, 0.008 + w * 0.02, '#ff2010', 0.4 + w * 0.6, 3);
-      else { const cx = x + Math.sin(yaw) * 1.0, cz = z + Math.cos(yaw) * 1.0; this.fx.ring(cx, y + 0.04, cz, 1.3, '#ff3010', 0.8); this.fx.disc(cx, y + 0.04, cz, 1.3 * w, '#ff3010', 0.6, 1.5); }
-      this.fx.glow(x, y + 2.1, z, 0.25 + w * 0.2, '#ff4020', 1, 3);
+      if (a.d.ranged) { const [mx, my, mz] = this.muzzle(e, a, y); this.cues.aim(mx, my, mz, a.ax, y + 1.3, a.az, w); }
+      else this.cues.warn(x, y, z, yaw, a.d.reach + 0.5, w);
+      this.cues.glint(x, y + 2.05, z, 0.14 + w * 0.14, '#ff4020', 0.6 + w * 0.4);
     }
-    if (a.watch) {
-      const col = a.sees ? '#ff3020' : '#ffc040';
-      if (!e.cone) { e.cone = new THREE.Mesh(coneGeo, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false })); this.world.add(e.cone); }
-      e.cone.position.set(x, y + 0.05, z); e.cone.rotation.y = yaw; e.cone.material.color.set(col).multiplyScalar(a.sees ? 0.9 : 0.5);
+    if (a.watch && !e.leaving) this.cues.cone(x, y, z, yaw, T.sightM, T.sightDeg / 2 / 57.3, a.sees ? g.alert || 0 : 0, a.sees);
+    // steps raise spray or sand
+    if (!zg && a.speed > 1.5 && (this.ground === 'wet' || this.ground === 'sand') && e.alpha > 0.5 && (isMe || dist2(a, g.p) < 12)) {
+      e.stride = (e.stride || 0) + a.speed * dt;
+      if (e.stride > (a.speed > 4 ? T.runStrideM : T.strideM)) { e.stride = 0; e.foot = -(e.foot || 1); this.cues.step(x + Math.cos(yaw) * 0.12 * e.foot, K.floorAt(x, z), z - Math.sin(yaw) * 0.12 * e.foot, this.ground, a.speed > 4 ? 1.2 : 0.7); }
     }
   }
 
@@ -340,10 +408,8 @@ export class View {
       F.desat = this.cv.th?.desat || 0;
     } else if (this.K) {
       const K = this.K, wdt = S.freeze > 0 ? 0 : S.slow > 0 ? dt * 0.3 : dt;
-      K.calm = o.flash;
+      K.calm = o.flash; this.cues.flash = o.flash;
       for (const f of K.ticks) f(this.t, wdt, R.cam.position);
-      this.steamT = (this.steamT || 0) - wdt;
-      if (this.steamT <= 0) { this.steamT = 0.25; for (const s of K.steam) if (Math.hypot(s[0] - R.cam.position.x, s[2] - R.cam.position.z) < 40) this.fx.smoke(s[0], s[1], s[2], '#a0a0a8', { n: 1, sp: 0.3, dir: [0, 1, 0], spread: 0.4, life: 2.5, s: 0.25, s1: 1.3, a: 0.16, g: 0.3 }); for (const s of K.fires) this.fx.burst(s[0], s[1], s[2], '#ff7020', { n: 2, sp: 0.6, dir: [0, 1, 0], spread: 0.5, s: 0.03, g: 0.5, life: 1 }); }
       this.updateCrowd(wdt);
       (this.bodies ||= []).length = 0;
       if (g && this.mode === 'play') this.drawGame(wdt, dt); else this.menuCam(dt);
@@ -364,7 +430,7 @@ export class View {
       if (this.camHook && F.dof > 0) F.dof = 0; // a scripted camera sets its own focus
       if (this.camHook) this.camHook(R.cam, this);
     }
-    this.fx.update(dt);
+    this.fx.update(dt); this.cues.update(dt);
     F.fade = Math.max(this.fade, C.fade * 0.97);
     F.flash = Math.max(this.fl * o.flash, C.white * (0.35 + 0.5 * o.flash)); F.flashC = C.white > 0.05 ? [1, 1, 1] : this.flC;
     F.glitch = Math.min(1, this.k.glitch || 0) * Math.max(0.2, o.flash) * (o.motion ? 1 : 0.3);
@@ -393,16 +459,12 @@ export class View {
       this.drawPerson(e, e.a, wdt);
     }
     // markers
-    const pulse = 0.5 + 0.5 * Math.sin(this.t * 4);
-    for (const t of this.hideMarks ? [] : g.targets()) {
-      const y = K.floorAt(t.x, t.z);
-      if (t.actor) { this.fx.ring(t.x, y + 0.04, t.z, 0.7 + pulse * 0.1, '#ffc040', 0.8); continue; }
-      this.fx.ring(t.x, y + 0.04, t.z, 0.8, '#ffc040', 0.9); this.fx.ring(t.x, y + 0.04, t.z, 0.3 + ((this.t * 0.8) % 1) * 0.6, '#ffc040', 0.5);
-      this.fx.beam(t.x, y, t.z, t.x, y + 2.6, t.z, 0.12, '#ffb030', 0.25 + pulse * 0.1, 1.5);
-      this.fx.glow(t.x, y + 1.6 + pulse * 0.08, t.z, 0.18, '#ffd060', 1, 3);
-    }
-    if (g.mode === 'play' && !this.hideMarks) for (const l of g.looks) if (!l.done && dist2(l, p) < 25) { const y = K.floorAt(l.x, l.z); this.fx.glow(l.x, y + 1.3, l.z, 0.1 + pulse * 0.04, '#80d0ff', 0.9, 3); this.fx.ring(l.x, y + 0.04, l.z, 0.35, '#80d0ff', 0.5); }
+    for (const t of this.hideMarks ? [] : g.targets()) { const n = this.cues.n; this.cues.mark(t.x, K.floorAt(t.x, t.z), t.z, dist2(t, p), !!t.actor); if (!(this.cueSeen < 0)) this.cueSeen = this.cues.n > n && Number.isFinite(this.cues.A[0].array[n * 4] + this.cues.A[0].array[n * 4 + 1] + this.cues.A[0].array[n * 4 + 2]) ? 1 : -1; }
+    if (g.mode === 'play' && !this.hideMarks) for (const l of g.looks) if (!l.done && dist2(l, p) < 25) this.cues.look(l.x, K.floorAt(l.x, l.z), l.z, dist2(l, p));
     if (g.mode !== 'next' || this.snap) this.camera(dt); else this.place(this.R.cam, this.R.cam.fov, dt);
+    this.lightShot();
+    this.checkShot();
+    this.checkFollow(dt);
   }
 
   // pull the camera in front of walls
@@ -429,7 +491,7 @@ export class View {
     if (g.camOn) { const m = g.where(g.camOn); who = [...g.actors.values()].find(a => dist2(a, m) < 1) || m; }
     const meTalks = !!spk && !g.actor(spk) && spk === p.look.replace(/\d+$/, '');
     const heard = !!spk && !who && !meTalks; // a voice with no body in the room
-    if (line !== this.shotLine) { if (line && heard && DECK_VOICES[spk]) this.deckN = (this.deckN || 0) + 1; if (line) this.shotLine = line; }
+    if (line !== this.shotLine) { if (line && heard && DECK_VOICES[spk]) this.deckN = (this.deckN || 0) + 1; if (line) this.shotLine = line; if (line && who && !g.camOn) this.partner = who; }
     const spot = K.spots.screen, atDeck = !!spot && ['loft', 'garvey'].includes(K.id) && Math.hypot(spot[0] - p.x, spot[2] - p.z) < 4.5;
     const deck = this.stage.voicePrint(heard && atDeck && DECK_VOICES[spk] ? spk : null, dt);
     let scr = this.stage.screen, solo = false;
@@ -439,7 +501,7 @@ export class View {
     const thing = heard && spk === 'head' && K.spots.head?.isObject3D ? K.spots.head : null;
     const staged = this.reveal || S.duel || S.cabaret || S.freeze > 0 || S.fade > 0 || S.white > 0 || this.stage.jarre;
     if (!scr && !thing && (g.mode === 'choose' || (line && !who))) { // keep framing the last speaker, or the nearest listener
-      const prev = this.lastWho && g.actors.get(this.lastWho.id) === this.lastWho ? this.lastWho : null;
+      const live = a => a && g.actors.get(a.id) === a ? a : null, prev = live(this.partner) || live(this.lastWho);
       const onLine = this.stage.screen || (atDeck && this.deckN > 0);
       if (this.call && !staged) solo = true;
       else if (heard) solo = !AMBIENT.has(spk) && !staged;
@@ -466,8 +528,8 @@ export class View {
       if (!p.pose && !this.camHook) p.yaw = this.snap ? who.yaw : dampAngle(p.yaw, who.yaw, 6, dt);
     } else if (who || g.mode === 'play') this.solo = null;
     const onMe = (meTalks || solo) && !g.camOn;
-    this.talking = !!who; this.hideMe = false; (this.occl ||= new Set()).clear();
-    const pos = new THREE.Vector3(), at = new THREE.Vector3(); let fov = T.fovDeg, rate = T.camLag;
+    this.talking = !!who; this.hideMe = false; this.held = false; this.focusOn = null; this.subject = null; (this.occl ||= new Set()).clear();
+    const pos = new THREE.Vector3(), at = new THREE.Vector3(); let fov = T.fovDeg, rate = T.camLag; this.following = null;
 
     if (scr) {
       const ry = scr.rotation.y, w = scr.geometry.parameters.width, dd = Math.max(1.3, w * 1.7), sx = scr.position.x, sz = scr.position.z;
@@ -493,60 +555,48 @@ export class View {
       const ph = p.pose === 'sit' ? 1.2 : p.pose === 'lie' || p.pose === 'dead' ? 0.4 : 1.55;
       // aim at the head itself, whatever the pose or seat
       const subj = (o, id, y) => {
-        const s = { x: o.x, y, z: o.z, pose: o.pose, yaw: o.home ?? o.yaw }, f = id && this.people.get(id)?.f;
-        if (f?.init && (f.look?.h || 1) < 3) { f.bone('head').getWorldPosition(_v); if (Math.hypot(_v.x - o.x, _v.z - o.z) < 1.5) { s.y = _v.y + 0.07; if (o.pose === 'lie' || o.pose === 'dead') { s.x = _v.x; s.z = _v.z; } } }
+        const s = { x: o.x, y, z: o.z, pose: o.pose, yaw: o.yaw, known: false, o }, f = id && this.people.get(id)?.f;
+        if (f?.init && (f.look?.h || 1) < 3) { f.bone('head').getWorldPosition(_v); if (Math.hypot(_v.x - o.x, _v.z - o.z) < 1.5) { s.y = _v.y + 0.07; s.known = true; if (o.pose === 'lie' || o.pose === 'dead' || o.pose === 'sit') { s.x = _v.x; s.z = _v.z; } } }
         return s;
       };
       let A = subj(p, 'me', gy + ph), B = subj(who, who.id, wy + wh);
       if (onMe) [A, B] = [B, A];
-      let dx = B.x - A.x, dz = B.z - A.z; const d = Math.hypot(dx, dz) || 1; dx /= d; dz /= d;
-      // A three-quarter single on the speaker, from whichever side is open.
-      const base = B.pose === 'sit' ? B.yaw : Math.atan2(-dx, -dz), want = clamp(d * 0.75, 1.5, 2.2); let best = null;
-      const own = blocked(L, B.x, B.z, 0.1);
-      for (const off of [0.55, 0.9, 0.3, 1.3, 0.1]) for (const s of [this.side || 1, -(this.side || 1)]) {
-        const an = base + off * s, cx = B.x + Math.sin(an) * want, cz = B.z + Math.cos(an) * want, t = this.clip(B.x, B.z, cx, cz);
-        const px = B.x + (cx - B.x) * t, pz = B.z + (cz - B.z) * t;
-        // keep the listener out of the line of sight
-        const lx = px - B.x, lz = pz - B.z, ll = Math.hypot(lx, lz) || 1, along = ((A.x - B.x) * lx + (A.z - B.z) * lz) / ll, perp = Math.abs((A.x - B.x) * lz - (A.z - B.z) * lx) / ll;
-        const hit = !solo && along > 0 && along < ll + 0.4 && perp < 0.35 + 0.3 * along / ll;
-        let score = ll - off * 0.3 - (hit ? 2 : 0) - (off < 0.2 ? 0.6 : 0) + (this.call ? (s < 0 ? 0.25 : 0) : s === this.side ? 0.1 : 0);
-        // prefer open floor to standing in the furniture
-        if (!own) { const b = blocked(L, px, pz, 0) || blocked(L, (px + B.x) / 2, (pz + B.z) / 2, 0); if (b) score -= 0.5; }
-        for (const o of g.actors.values()) {
-          if (o === who) continue;
-          const oa = ((o.x - B.x) * lx + (o.z - B.z) * lz) / ll, op = Math.abs((o.x - B.x) * lz - (o.z - B.z) * lx) / ll;
-          if (oa > 0.2 && oa < ll + 0.4 && op < 0.3 + 0.25 * oa / ll) score -= 1.5;
-        }
-        if (!best || score > best.score) best = { score, s, x: px, z: pz, ll, blocked: hit };
-      }
-      if (solo && this.call && K.call) { const [cx, cz] = K.call.cam; best = { s: 1, x: cx, z: cz, ll: Math.hypot(cx - B.x, cz - B.z), blocked: false }; }
-      this.side = best.s;
-      if (solo && this.call && K.call) { if (!this.camHook) p.yaw = K.call.yaw; }
+      const d = Math.hypot(B.x - A.x, B.z - A.z) || 1, low = (onMe ? ph : wh) < 1;
+      const walking = !onMe && !!who.path?.length && !who.follow;
+      const call = solo && this.call && K.call;
+      const ahead = walking && (who.path.find(q => Math.hypot(q[0] - who.x, q[1] - who.z) > 0.4) || who.path.at(-1));
+      B.face = call ? K.call.yaw : walking ? Math.atan2(ahead[0] - who.x, ahead[1] - who.z) : low ? Math.atan2(A.x - B.x, A.z - B.z) : facing(B.yaw, B.x, B.z, A, B.pose === 'sit');
+      const shot = (who.id || 'm') + onMe, D = this.director;
+      if (!this.wasTalking) D.end();
+      const sight = K.sight();
+      const env = { sight: (a, b, c, e, h, i) => sight.cast(a, b, c, e, h, i), open: (x, z) => K.open || K.camFree(x, z) || !K.camFree(B.x, B.z), others: [...g.actors.values()].filter(o => o !== who) };
+      let fixed = call ? K.call.cam : null;
+      // in a cramped space, look through the listener's eyes
+      if (!fixed && L.tight && !onMe) { const r = Math.min(d, 1.8), an = B.face + 0.15; fixed = [B.x + Math.sin(an) * r, B.z + Math.cos(an) * r]; }
+      const fr = D.frame({ key: shot, pair: who.id, B, A, line, info: line ? lineInfo(line) : null, choosing: g.mode === 'choose', solo, low, walking, env, fixed, onMe, keepAxis: true,
+        room: (B.y - K.floorAt(B.x, B.z)) * 1.3 + 0.1, aspect: cam.aspect, short: innerHeight < 520, ceil, motion: this.opt.motion, cut: this.snap || (B.known && !D.known), snap: this.snap || (B.known && !D.known) }, dt);
+      D.known = B.known;
+      this.side = fr.side;
+      if (call) { if (!this.camHook) p.yaw = K.call.yaw; }
       else if (solo && !p.pose && !this.camHook) {
         // boxed in by furniture: turn with the camera so the face stays in view
-        const toCam = Math.atan2(best.x - p.x, best.z - p.z), off = wrap(toCam - who.yaw), aim = who.yaw + off - clamp(off, -0.5, 0.5);
-        p.yaw = this.snap || this.cut || this.shotOf !== 'solotrue' || !this.wasTalking ? aim : dampAngle(p.yaw, aim, 6, dt);
+        const toCam = Math.atan2(fr.pos[0] - p.x, fr.pos[2] - p.z), off = wrap(toCam - who.yaw), aim = who.yaw + off - clamp(off, -0.5, 0.5);
+        p.yaw = this.snap || this.cut || fr.cut || !this.wasTalking ? aim : dampAngle(p.yaw, aim, 6, dt);
       }
-      // in a cramped space, look through the listener's eyes
-      this.hideMe = !onMe && (best.blocked || best.ll < 1.1 || !!L.tight);
-      if (L.tight && !onMe) { const r = Math.min(d, 1.8); best.x = B.x + Math.sin(base + 0.15) * r; best.z = B.z + Math.cos(base + 0.15) * r; best.ll = r; }
+      this.hideMe = !onMe && (fr.hit || fr.d < 1.1 || !!L.tight);
       { // anyone else crowding the lens steps out of the shot
-        const lx = best.x - B.x, lz = best.z - B.z, ll = Math.hypot(lx, lz) || 1;
+        const lx = fr.pos[0] - B.x, lz = fr.pos[2] - B.z, ll = Math.hypot(lx, lz) || 1;
         for (const o of g.actors.values()) {
           if (o === who || (CAST[o.look]?.h || 1) > 3) continue;
           const oa = ((o.x - B.x) * lx + (o.z - B.z) * lz) / ll, op = Math.abs((o.x - B.x) * lz - (o.z - B.z) * lx) / ll;
-          if (oa > 0.3 && oa < ll + 0.5 && op < 0.25 + 0.3 * oa / ll) this.occl.add(o);
+          if (oa > 0.3 && oa < ll + 0.5 && op < 0.28 + 0.38 * oa / ll) this.occl.add(o);
         }
       }
-      // a medium close-up with the eyes in the upper third, clear of the subtitles
-      const low = (onMe ? ph : wh) < 1, short = innerHeight < 520, tall = (low ? 1.5 : 1.1) * (short ? 1.25 : 1) * (g.mode === 'choose' ? 1.15 : 1);
-      fov = clamp(2 * Math.atan(tall / 2 / Math.max(1, best.ll)) * 57.3, 26, 68);
-      const seen = 2 * best.ll * Math.tan(fov / 114.6) * (cam.aspect < 1 ? 1.25 : 1), eye = g.mode === 'choose' ? 0.2 : short ? 0.22 : cam.aspect < 1 ? 0.32 : 0.28;
-      pos.set(best.x, Math.min(ceil, B.y + 0.05 + (low ? 0.6 : 0)), best.z); at.set(B.x, B.y - (low ? 0.1 : seen * (0.5 - eye)), B.z);
-      const shot = (who.id || 'm') + onMe; if (this.shotOf !== shot && this.wasTalking) this.cut = true; this.shotOf = shot;
-      this.R.fx.dof = 0.8; this.R.fx.focus = pos.distanceTo(at);
+      pos.fromArray(fr.pos); at.fromArray(fr.at); fov = fr.fov;
+      if (fr.cut && this.wasTalking) this.cut = true; this.shotOf = shot; this.held = true; this.subject = B.o;
+      this.R.fx.dof = fr.size === 'wide' ? 0.65 : fr.size === 'medium' ? 0.8 : 1.0; this.focusOn = fr.head;
     } else {
-      this.R.fx.dof = 0; if (g.mode === 'play' || g.mode === 'task') { this.lastWho = null; this.reveal = false; this.deckN = 0; }
+      this.R.fx.dof = 0; if (g.mode === 'play' || g.mode === 'task') { this.lastWho = this.partner = null; this.reveal = false; this.deckN = 0; }
       const fight = g.goal?.t === 'fight';
       this.idleLook += dt;
       // drift behind the player when steering without looking
@@ -566,8 +616,15 @@ export class View {
         spread = this.spread = damp(this.spread ?? 0.2, far * 0.1, 2, dt);
       }
       let dist = (L.cam || T.camDistM) + (fight ? 1.0 + spread : 0) + (p.speed > 4.5 ? 0.4 : 0);
-      const fx_ = Math.sin(this.yaw), fz = Math.cos(this.yaw), sh = (L.tight ? 0.15 : T.camShoulderM) * (cam.aspect < 1 ? 0.5 : 1);
+      const sh = (L.tight ? 0.15 : T.camShoulderM) * (cam.aspect < 1 ? 0.5 : 1);
       const h = Math.min(T.camHeightM, ceil - gy - 0.2) - (p.pose === 'sit' ? 0.35 : p.pose === 'lie' || p.pose === 'dead' ? 0.9 : 0);
+      if (p.speed > 4.5 && this.opt.motion) fov = T.runFovDeg;
+      if (L.tight) fov = 68;
+      if (FEEL.followCam) {
+        const fr = this.followCam({ gy, h, ceil, dist, sh, fov, fight, staged }, dt);
+        pos.fromArray(fr.pos); at.fromArray(fr.at); fov = fr.fov; this.following = gy + h;
+      } else {
+      const fx_ = Math.sin(this.yaw), fz = Math.cos(this.yaw);
       let ax = p.x - fz * sh, az = p.z + fx_ * sh; const ts = this.clip(p.x, p.z, ax, az); ax = p.x + (ax - p.x) * ts; az = p.z + (az - p.z) * ts;
       const cp = Math.cos(this.pitch), spch = Math.sin(this.pitch);
       let cx = ax - fx_ * dist * cp, cz = az - fz * dist * cp, cy = gy + h + dist * spch;
@@ -576,17 +633,17 @@ export class View {
       const k = Math.max(this.clipK, 0.12);
       pos.set(ax + (cx - ax) * k, clamp(gy + h + (cy - gy - h) * k + (1 - k) * 0.3, gy + 0.3, Math.max(gy + 0.5, ceil)), az + (cz - az) * k);
       at.set(ax + fx_ * 4, gy + h - spch * 4 + 0.3, az + fz * 4);
-      if (p.speed > 4.5 && this.opt.motion) fov = T.runFovDeg;
-      if (L.tight) fov = 68;
+      }
       if (this.wasTalking) { this.cut = this.camPos.distanceTo(pos) > 4; }
       if (this.returning > 0) { this.returning -= dt; rate = 5; }
       if (this.wasTalking) this.returning = 0.8;
     }
     if (this.talking && !this.wasTalking && (onMe || this.camPos.distanceTo(pos) > 5)) this.cut = true;
     if (this.wasSolo && !this.talking) this.cut = true;
+    if (this.talking && !this.pinned) this.aim ||= 'talk';
     this.wasSolo = solo;
     this.wasTalking = this.talking;
-    if (this.snap || this.cut) { this.camPos.copy(pos); this.camAt.copy(at); this.fov = fov; this.snap = false; this.cut = false; }
+    if (this.snap || this.cut || this.held) { this.camPos.copy(pos); this.camAt.copy(at); this.fov = fov; this.snap = false; this.cut = false; }
     else {
       const a = 1 - Math.exp(-(this.talking || this.returning > 0 ? rate : 30) * dt);
       this.camPos.lerp(pos, a); this.camAt.lerp(at, this.talking || this.returning > 0 ? a : 1);
@@ -595,7 +652,113 @@ export class View {
     // portrait screens need a wider lens
     const aspectK = cam.aspect < 1 ? 1.25 : 1, want = Math.min(90, this.fov * aspectK);
     this.place(cam, want, dt);
+    // focus on the face itself, measured along the view axis
+    if (this.focusOn) {
+      this.R.fx.focus = Math.max(0.3, -_v.fromArray(this.focusOn).applyMatrix4(cam.matrixWorldInverse).z);
+    }
     this.focusP = (this.focusP || new THREE.Vector3()).set(p.x, gy, p.z); this.R.focus(this.focusP);
+  }
+  // What the player will head for next, looking past any narration.
+  nextGoal() {
+    const g = this.g, p = g.p;
+    if (g.mode === 'play' && g.goal) {
+      if (g.goal.t === 'fight') { let x = 0, z = 0, n = 0; for (const f of g.foes) if (f.st !== 'dead') { x += f.x; z += f.z; n++; } return n ? { x: x / n, z: z / n, direct: true, cur: g.cur } : null; }
+      let best = null; for (const t of g.targets()) if (!best || dist2(t, p) < dist2(best, p)) best = t;
+      return best && { x: best.x, z: best.z, cur: g.cur };
+    }
+    for (let i = g.stack.length - 1; i >= 0; i--) {
+      const f = g.stack[i]; if (!f?.steps) return null;
+      for (let j = f.i; j < f.steps.length; j++) {
+        const s = f.steps[j];
+        if (s.t === 'say' || s.t === 'note') continue;
+        if (s.t === 'do') { if (['put', 'face'].includes(s.cmd)) return null; continue; }
+        const at = Array.isArray(s.at) ? s.at[0] : s.at;
+        if (typeof at !== 'string' || !(g.actor(at) || g.L.marks[at])) return null;
+        const m = g.where(at); return { x: m.x, z: m.z, cur: s };
+      }
+    }
+    return null;
+  }
+  followCam({ gy, h, ceil, dist, sh, fov, fight, staged }, dt) {
+    const g = this.g, p = g.p, K = this.K, L = K.L, sight = K.sight();
+    const env = K.camEnv ||= { sight: (a, b, c, d, e, f) => sight.cast(a, b, c, d, e, f), open: K.open ? null : (x, z) => K.camFree(x, z), others: [] };
+    const y = gy + h;
+    let snap = this.snap || this.cut || this.wasTalking || this.wasSolo;
+    const free_ = !this.pinned && !this.camHook && !staged && !L.tight;
+    if (this.snap && !this.aim) this.aim = 'enter';
+    if (!this.aim && g.mode === 'play' && this.aimed !== g.cur && this.idleSince) this.aim = 'goal';
+    if (this.aim && (g.mode !== 'next' || this.snap)) {
+      const why = this.aim; this.aim = null;
+      if (free_) {
+        const to = this.nextGoal(); let goal = null;
+        if (to && dist2(to, p) > 1.0) {
+          let [tx, tz] = [to.x, to.z];
+          if (!to.direct) { const path = findPath(L, p.x, p.z, to.x, to.z), q = path.find(q => Math.hypot(q[0] - p.x, q[1] - p.z) > 2.5) || path.at(-1); if (q) [tx, tz] = q; }
+          goal = Math.atan2(tx - p.x, tz - p.z);
+        }
+        env.others = [...g.actors.values()].filter(o => !o.leaving && dist2(o, p) < 6 && !['lie', 'dead'].includes(o.pose));
+        for (const c of this.crowd) if (!c.walk && dist2(c, p) < 6) env.others.push(c);
+        const v = chooseView(env, { x: p.x, y, z: p.z }, { yaw: this.yaw, goal, dist, pitch: 0.16, hold: why === 'cut', ceil, aspect: this.R.cam.aspect, aside: !fight && !p.pose });
+        const turn = Math.abs(wrap(v.yaw - this.yaw));
+        if (why !== 'goal' || turn >= 0.5) {
+          if (why === 'goal' || (why === 'talk' && turn > 1.2)) this.cut = true;
+          this.yaw = v.yaw; this.pitch = 0.16; snap = true; this.follow.open(v, p.x, p.z); this.looked = false; this.driftT = 0; this.drift = 0;
+        }
+        this.aimed = to?.cur || g.cur;
+      } else this.aimed = g.cur;
+    }
+    if (g.mode === 'play') { this.aimed = g.cur; this.idleSince = false; } else if (g.mode !== 'next' && g.mode !== 'wait') this.idleSince = true;
+    // lean a little into sideways motion, or toward the threats in a fight
+    let lx = 0, lz = 0;
+    if (fight) {
+      let w = 0; for (const o of g.foes) { if (o.st === 'dead') continue; const d = dist2(o, p); if (d > 12) continue; const k = 1 / (1 + d * 0.3); lx += (o.x - p.x) * k; lz += (o.z - p.z) * k; w += k; }
+      if (w) { lx = lx / w * 0.25; lz = lz / w * 0.25; const l = Math.hypot(lx, lz); if (l > T.camThreatM) { lx *= T.camThreatM / l; lz *= T.camThreatM / l; } }
+    } else if (g.mode === 'play' && !L.tight) {
+      const rx = -Math.cos(this.yaw), rz = Math.sin(this.yaw), side = clamp(((p.vx || 0) * rx + (p.vz || 0) * rz) / 4, -1, 1) * T.camLeadM * this.opt.motion;
+      lx = rx * side; lz = rz * side;
+    }
+    // while the narrator speaks the camera drifts slowly round
+    const telling = g.mode === 'say' && free_;
+    if (telling) this.driftT += dt;
+    const want = telling ? Math.sin(Math.min(1, this.driftT / T.camDriftSec) * Math.PI / 2) * T.camDriftRad * this.opt.motion : 0;
+    if (!telling && this.drift) { this.yaw += this.drift; this.drift = 0; this.driftT = 0; }
+    else this.drift = want;
+    return this.follow.frame({ x: p.x, y, z: p.z, floor: gy, yaw: this.yaw + this.drift, pitch: this.pitch, dist, shoulder: sh, ceil, env, snap, release: this.looked || fight, lead: [lx, lz], fov, motion: L.tight ? 0 : this.opt.motion }, dt);
+  }
+  // Shape the light on the people in a conversation shot once the camera stands.
+  lightShot() {
+    const S = this.director.shot, cam = this.R.cam.position, p = this.g.p;
+    if (!this.focusOn || !this.subject || !S || this.camHook || this.stage.spot) return;
+    const [hx, hy, hz] = this.focusOn;
+    const light = (e, main) => {
+      const f = e?.f, a = e?.a; if (!f || !f.root.visible || e.fyaw === undefined || (f.look.h || 1) > 3) return;
+      if (!main && (a === this.subject || Math.hypot(a.x - hx, a.z - hz) > 4)) return;
+      const x = main ? hx : a.x, y = main ? hy - 0.2 : f.root.position.y + 1.3, z = main ? hz : a.z, yaw = main ? S.face : e.fyaw;
+      _d.set(cam.x - x, cam.y - y, cam.z - z).normalize();
+      const L = this.shade(e, f, x, y, z, { talk: main || a === p, keep: true, toward: e.toward, view: _d.toArray(e.view ||= [0, 0, 0]), face: [Math.sin(yaw), Math.cos(yaw)], side: S.lightSide || 0, edge: main ? 0.5 : 0.3 });
+      if (main) S.lightSide = L.side;
+    };
+    light(this.people.get(this.subject === p ? 'me' : this.subject.id), true);
+    for (const e of this.people.values()) light(e, false);
+  }
+  // Remembers whether conversation shots held their subject in frame and lit: 1 so far, -1 after a miss.
+  checkShot() {
+    const S = this.director.shot;
+    if (!this.focusOn || !this.subject || !S || this.camHook || this.shotSeen < 0) return;
+    const e = this.people.get(this.subject === this.g.p ? 'me' : this.subject.id), L = e?.L, q = this.project(...this.focusOn);
+    const lit = !L || (Number.isFinite(L.level) && L.level >= 0 && L.keys.every(k => k.col.every(v => Number.isFinite(v) && v >= 0)));
+    const held = !q.behind && q.x > 0 && q.x < 1 && q.y > 0 && q.y < 1;
+    if (!lit || (!held && !S.walking && S.t > 0.5)) this.shotSeen = -1; else if (held) this.shotSeen = 1;
+  }
+  // The same for the follow camera: 1 while it has kept the player in frame, -1 once it lost them for a second.
+  checkFollow(dt) {
+    const g = this.g, p = g.p;
+    if (this.followSeen < 0) return;
+    if (this.following == null || g.mode !== 'play' || this.camHook) { this.lost = 0; return; }
+    const q = this.project(p.x, this.following - 0.3, p.z);
+    if (!q.behind && q.x > -0.05 && q.x < 1.05 && q.y > -0.05 && q.y < 1.05) { this.lost = 0; this.followSeen = 1; }
+    else if (this.returning > 0 || this.pitch < 0 || this.pitch > 0.5 || this.follow.d < 1.2) this.lost = 0;
+    else if ((this.lost = (this.lost || 0) + dt) > 1) this.followSeen = -1;
   }
   place(cam, fov, dt) {
     const s = this.tr * this.tr * this.opt.shake, t = this.t * 30;
@@ -626,6 +789,7 @@ export class View {
       tris: cv ? cv.group.children.length : K ? K.W.tris : 0,
       tex: W ? Math.ceil(W.bank.mb) : 0,
       track: cv?.trackWhole ? (cv.trackWhole() && (!cv.d.ground || cv.model?.userData.wheels?.length) ? 1 : -1) : 0,
+      shot: this.shotSeen || 0, follow: this.followSeen || 0, cues: this.cueSeen || 0,
       cast: cv ? (cv.craftId && !cv.kit.has('c_' + cv.craftId) ? -1 : cv.peers.size) : cast,
       sane: Number.isFinite(c.x + c.y + c.z + R.cam.quaternion.w) && (cv ? !K?.group.visible : !!K && W === K.W && K.group.visible) ? 1 : 0,
     };
@@ -633,5 +797,5 @@ export class View {
   render(dt) {
     this.R.render(dt);
   }
-  dispose() { this.gen++; this.clearPeople(); this.clearCrowd(); this.endCourse(); this.K?.dispose(); this.fx.dispose(); this.R.dispose(); }
+  dispose() { this.gen++; this.clearPeople(); this.clearCrowd(); this.endCourse(); this.K?.dispose(); this.fx.dispose(); this.cues.dispose(); this.R.dispose(); }
 }

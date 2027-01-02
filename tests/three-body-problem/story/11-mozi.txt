@@ -1,0 +1,70 @@
+= mozi | Mozi and the Fiery Flames | 1 | 11 | An astronomer builds a clockwork universe, and Wang looks closely at the sun.
+
+@ summit | Atop the pyramid | summit | wang | music=ancient cast=mozi@a
+% 11:1-18
+narr.calm: Wang buys a V-suit of his own. When he returns, ages have worn the pyramid smooth and its peak has become an observatory.
+mozi.warm: I am Mozi. And you must be Hairen, who walked with King Wen.
+[doubted_wen] wang.wry: I walked with him. I never believed a word.
+mozi.grave: Three hundred and sixty-two thousand years have passed since your last visit. Civilisation has restarted four times.
++ Civilisation 139 | The record holder reached the Steam Age. Mozi says it was pure luck. The present age is the Han dynasty.
+% 11:19-32
+!find | Survey Mozi's observatory
+* scope | Small telescope | A skeleton stands on the plain, gazing upward.
+mozi.wry: Confucius. He thought ritual propriety would govern the sun. He forecast five years of stability. It lasted a month.
+mozi.grave: Then one day the sun climbed to midheaven, shrank, and went out. In its place hung a flying star.
+wang.surprised: Went out? Suddenly? And a flying star took its place?
+* gears | The gear train | Labourers below turn a capstan to drive the machine.
+* sphere | The copper sphere | Mozi's model of the universe.
+mozi.triumphant: The universe is a machine. A hollow shell adrift in a sea of fire. Stars are pinholes. The sun is one great hole.
+.
+% 11:33-62
+!deduce | What is wrong with a single rigid shell?
+> The sun moves against the fixed stars.
+wang.curious: But the sun travels across the background of stars. Holes in one shell can't move relative to each other.
+>! Fire couldn't shine through holes.
+mozi.impatient: Look closer before you object.
+.
+mozi.excited: Exactly! So there are two shells, one inside the other. The outer hole casts a bright patch onto the inner shell.
+wang.curious: And the flying stars?
+mozi.disgusted: Stray dust inside the shells. Unimportant.
++ Mozi's model universe | Nested copper shells lit from within by the glow of hundreds of thousands of fireflies. A clerk stands inside recording the simulated sky to compile a calendar.
+% 11:63-75
+mozi.smug: My model promises four stable years. Emperor Wu has ordered rehydration. I've won the game.
+~ sky stable
+wang.curious: Let me borrow your telescope.
+!track target=sun secs=7 kind=scope | Follow the sun through the smoked glass
+narr.awed: Through the filter, the sun is unlike any he knows. A small, dense, blazing core, wrapped in a vast and gauzy envelope of gas.
+wang.excited[thinking]: The core is tiny. Most of what we see is vapour around it. The designers hid real data in here.
++ The structure of the sun | Seen closely, this world's sun has a compact, brilliant core inside an enormous diffuse atmosphere. Its apparent disc is largely scattered light.
+% 11:76-86
+~ sky night
+~ music dread
+narr.dread: Day seventeen. Sunrise is five hours overdue. Crowds gather below with torches.
+mozi.smug: Don't fret. My calendar cannot err.
+~ sky inferno
+narr.afraid: The horizon blazes and curves upward, from one end of sight to the other. That curve is the rim of the sun.
+rider.shouting: Dehydrate! Dehydrate!
+narr.urgent: Herds race across the plain already burning. The ground is a black sill against a wall of fire.
+% 11:87-96
+!hold secs=5 kind=heat | Keep watching as the world burns
+mozi.desperate: The Stable Era will hold! The universe is a machine! I built this machine!
+~ fx white
+~ sky ash
+game.grave: Civilisation one forty-one was consumed by fire. It had reached the Eastern Han.
+game.calm: The seed remains. It will grow again.
+
+@ yeeve | An evening with Ye Wenjie | yeeve | wang | music=tender cast=yeold@a
+% 11:97-102
+narr.weary: Work steadies him through the day. At night the sky feels like a lens with him beneath it, and he drives to Ye Wenjie's.
+[comforted_ye] yeold.warm: Xiao Wang. You look better today.
+wang.amused: Your ginseng did wonders.
+yeold.wry: That was nothing. We used to dig wild ginseng around the base. I hear it's abandoned now.
+% 11:103-117
+!find seated | Draw her out
+* yeold | Ask about her past |
+wang.curious: I've heard a little about what you went through.
+yeold.calm: From Ruishan, I expect. It's all past. He rang last night, very agitated. Xiao Wang, when you reach my age you'll find that what once seemed earth-shaking hardly matters.
+wang.curious: You mean Red Coast?
+yeold.warm: Would you like to hear about it? That book got so much wrong. Call it an old woman looking for a listener.
+.
+narr.reverent: And so she begins.
