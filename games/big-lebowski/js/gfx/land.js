@@ -1,11 +1,11 @@
 // Terrain, water and signs.
 import * as THREE from './three.js';
 import { tex, pixels } from './assets.js';
-import { G, SURF, TIERS, patch, extend, DIRECT, LIGHTS_BEGIN, matQuality, avgColor, fogU, colorSize } from './materials.js';
+import { G, SURF, TIERS, patch, extend, DIRECT, LIGHTS_BEGIN, matQuality, avgColor, fogU, colorSize, lampU } from './materials.js';
 import { buildGrass, rng } from './flora.js';
 import { META } from './meta.js';
 
-const GRASSY = { grass: 1, meadow: 1.2, forest: 0.25, leaves: 0.1 };
+const GRASSY = { grass: 1, meadow: 1.2, forest: 0.25, leaves: 0.1, lawn: 1, drygrass: 0.9, chaparral: 0.12 };
 
 export function heightField(meta, data) {
   const { x: x0, z: z0, size, n } = meta, H = Float32Array.from(data, v => v / 100);
@@ -17,7 +17,7 @@ export function heightField(meta, data) {
   return { h, H };
 }
 
-const RELIEF = { grass: 0.03, meadow: 0.04, leaves: 0.045, forest: 0.045, mud: 0.05, soil: 0.06, path: 0.04, gravel: 0.035, shingle: 0.06, sand: 0.025, cobble: 0.06, paving: 0.02, asphalt: 0.012, road: 0.012 };
+const RELIEF = { grass: 0.03, meadow: 0.04, leaves: 0.045, forest: 0.045, mud: 0.05, soil: 0.06, path: 0.04, gravel: 0.035, shingle: 0.06, sand: 0.025, cobble: 0.06, paving: 0.02, asphalt: 0.012, road: 0.012, tarmac: 0.012, sidewalk: 0.012, concrete: 0.008, lawn: 0.025, drygrass: 0.04, chaparral: 0.05 };
 
 // The heights of the four layers in the four channels of one texture, which keeps the terrain
 // within the sixteen samplers every WebGL 2 device offers.
@@ -42,7 +42,7 @@ async function terrainMaterial(layers, splat, meta, o) {
   const [maps, nors, hs] = await Promise.all([Promise.all(L.map(l => tex(`tex/${SURF[l].tex}.webp`, { repeat: true, max: colorSize(SURF[l]) }))), full ? get('_n', { srgb: false, max: T.nmax }) : [], full ? reliefOf(L, lv >= 3 ? 512 : 256) : null]);
   const steps = [0, 5, 8, 20][lv], reach = [0, 5, 9, 18][lv];
   const U = { tSplat: { value: splat }, uHF: { value: new THREE.Vector3(meta.x, meta.z, meta.size) }, uTile: { value: new THREE.Vector4(...L.map(l => 1 / SURF[l].tile)) },
-    uRel: { value: new THREE.Vector4(...L.map(l => RELIEF[l] ?? 0.03)) }, uHard: { value: new THREE.Vector4(...L.map(l => (/asphalt|road|paving|cobble/.test(l) ? 1 : 0))) },
+    uRel: { value: new THREE.Vector4(...L.map(l => RELIEF[l] ?? 0.03)) }, uHard: { value: new THREE.Vector4(...L.map(l => (/asphalt|road|paving|cobble|tarmac|sidewalk|concrete/.test(l) ? 1 : 0))) },
     uFrost: { value: o.frost || 0 }, uGTint: { value: new THREE.Color(...(o.tint || [1, 1, 1])) }, uFar: { value: new THREE.Color(...(L[2] === 'leaves' ? [0.62, 0.85, 1.1] : [1, 1, 1])) }, uT1: { value: new THREE.Color(...(L[1] === 'gravel' ? [0.42, 0.38, 0.33] : L[1] === 'path' || L[1] === 'mud' ? [1.5, 1.6, 1.8] : L[1] === 'sand' ? [0.8, 0.8, 0.85] : [1, 1, 1])) } };
   maps.forEach((m, i) => { U['tL' + i] = { value: m }; if (full) U['tN' + i] = { value: nors[i] }; });
   if (full) U.tRelief = { value: hs };
@@ -204,7 +204,7 @@ export async function buildLand(view, d, opts) {
   geo.addEventListener('dispose', () => splat.dispose());
 
   // distant hills ringing the playable ground
-  if (d.skirt !== 0) {
+  if (d.skirt !== 0 && !(d.view && d.skirt === undefined)) {
     const cx = meta.x + meta.size / 2, cz = meta.z + meta.size / 2, half = meta.size / 2, amp = (d.hills ?? 30) * 0.8, R = rng(5), ph = R() * 10;
     const rings = 14, segs = 96, pos = [], idx = [];
     for (let r = 0; r <= rings; r++) for (let s = 0; s <= segs; s++) {
@@ -237,7 +237,7 @@ export async function buildLand(view, d, opts) {
       view.world.add(m); waters.push(w);
     }
   }
-  for (const [text, x, y, z, ry, w, h, bg, fg] of d.signs || []) view.world.add(signMesh(text, x, y, z, ry, w, h, bg, fg));
+  for (const sg of d.signs || []) view.world.add(signMesh(...sg));
   const gw = [0, 1, 2, 3].map(i => GRASSY[meta.layers[i]] || 0);
   const land = { h, mesh, waters, grassH: d.grassH || 1,
     grassAt(x, z) {
@@ -250,12 +250,62 @@ export async function buildLand(view, d, opts) {
       for (const q of d.nograss || []) if (x > q[0] && x < q[2] && z > q[1] && z < q[3]) return 0;
       return k * Math.min(1, sp[o + 3] / 200);
     }, update() {} };
-  const grass = await buildGrass(view, land, d.grass ?? 1, season, frost, avgColor('grass').map((c, i) => c * (season === 'autumn' ? [1.2, 0.95, 0.8][i] : season === 'winter' ? [1.2, 0.95, 1.0][i] : 1) * 1.1));
+  const grass = await buildGrass(view, land, d.grass ?? 1, season, frost, (d.grassCol || avgColor(meta.layers.find(l => GRASSY[l] >= 0.9) || 'grass').map((c, i) => c * (season === 'autumn' ? [1.2, 0.95, 0.8][i] : season === 'winter' ? [1.2, 0.95, 1.0][i] : 1) * 1.1)));
   if (grass) land.update = () => grass.update();
   return land;
 }
 
-export function signMesh(text, x, y, z, ry, w, h, bg, fg) {
+// Lettering for the city's signs. Returns a canvas.
+const FACES = { shop: ['800', '"Arial Black", Impact, "Helvetica Neue", Arial, sans-serif'], script: ['italic 700', '"Brush Script MT", "Segoe Script", Georgia, serif'], road: ['600', '"Helvetica Neue", Helvetica, Arial, sans-serif'],
+  street: ['600', 'Helvetica, Arial, sans-serif'], stop: ['800', 'Helvetica, Arial, sans-serif'], board: ['900', 'Impact, "Arial Black", Arial, sans-serif'], plain: ['700', 'Georgia, serif'], neon: ['italic 600', '"Trebuchet MS", Verdana, sans-serif'], hand: ['700', '"Comic Sans MS", "Marker Felt", cursive'] };
+function citySign(text, w, h, bg, fg, style) {
+  const c = document.createElement('canvas'), big = Math.max(w, h) > 6 ? 768 : Math.max(w, h) < 1.5 ? 256 : 512;
+  if (w >= h) { c.width = big; c.height = Math.max(32, Math.round(big * h / w)); } else { c.height = big; c.width = Math.max(32, Math.round(big * w / h)); }
+  const g = c.getContext('2d'), W = c.width, H = c.height, u = Math.min(W, H), R = rng(text.length * 31 + w * 7);
+  const [wt, face] = FACES[style] || FACES.shop;
+  if (style === 'stop') {
+    const oct = r => { g.beginPath(); for (let i = 0; i < 8; i++) { const a = Math.PI / 8 + i * Math.PI / 4; g.lineTo(W / 2 + Math.cos(a) * r, H / 2 + Math.sin(a) * r); } g.closePath(); };
+    oct(W * 0.52); g.fillStyle = fg; g.fill(); oct(W * 0.48); g.fillStyle = bg; g.fill();
+  } else { g.fillStyle = style === 'neon' ? '#120c10' : bg; g.fillRect(0, 0, W, H); }
+  if (style === 'road' || style === 'street') { g.strokeStyle = fg; g.lineWidth = Math.max(2, u * 0.035); const i = u * 0.06; g.beginPath(); g.roundRect ? g.roundRect(i, i, W - 2 * i, H - 2 * i, u * 0.1) : g.rect(i, i, W - 2 * i, H - 2 * i); g.stroke(); }
+  if (style === 'shop') { g.fillStyle = fg; g.fillRect(0, 0, W, H * 0.07); g.fillRect(0, H * 0.93, W, H * 0.07); }
+  if (style === 'board') { // a sun, stripes or a disc behind the words
+    g.globalAlpha = 0.22; g.fillStyle = fg; const k = (R() * 3) | 0;
+    if (k === 0) { g.beginPath(); g.arc(W * 0.85, H * 0.5, H * 0.45, 0, 7); g.fill(); }
+    else if (k === 1) for (let i = 0; i < 4; i++) g.fillRect(0, H * (0.78 + i * 0.055), W, H * 0.025);
+    else { g.beginPath(); g.moveTo(0, H); g.lineTo(W * 0.3, 0); g.lineTo(W * 0.42, 0); g.lineTo(W * 0.12, H); g.fill(); }
+    g.globalAlpha = 1;
+  }
+  const lines = String(text).split('\n'), room = style === 'stop' ? 0.78 : 0.86;
+  const sizes = lines.map((l, i) => { let fs = (H * (style === 'stop' ? 0.4 : 0.74)) / (lines.length * 1.12) * (style === 'board' && i ? 0.62 : style === 'board' && lines.length > 1 ? 1.3 : 1);
+    g.font = `${wt} ${fs}px ${face}`; const mw = g.measureText(l).width; return mw > W * room ? fs * W * room / mw : fs; });
+  if (style === 'road' || style === 'plain') sizes.fill(Math.min(...sizes));
+  const tot = sizes.reduce((a, b) => a + b * 1.15, 0); let y = (H - tot) / 2;
+  g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = fg;
+  lines.forEach((l, i) => {
+    const fs = sizes[i]; g.font = `${wt} ${fs}px ${face}`; const cy = y + fs * 0.6; y += fs * 1.15;
+    if (style === 'neon') { g.shadowColor = fg; g.shadowBlur = fs * 0.4; g.strokeStyle = fg; g.lineWidth = fs * 0.08; g.strokeText(l, W / 2, cy); g.strokeText(l, W / 2, cy); g.shadowBlur = 0; g.fillStyle = '#fff6f0'; g.globalAlpha = 0.6; g.fillText(l, W / 2, cy); g.globalAlpha = 1; return; }
+    if (style === 'shop' || style === 'board') { g.fillStyle = 'rgba(0,0,0,0.28)'; g.fillText(l, W / 2 + fs * 0.05, cy + fs * 0.05); g.fillStyle = fg; }
+    g.fillText(l, W / 2, cy);
+  });
+  if (style !== 'stop' && style !== 'neon') { // sun fade and grime
+    for (let i = 0; i < 40; i++) { g.fillStyle = `rgba(60,45,30,${0.02 + R() * 0.05})`; g.fillRect(R() * W, 0, 1 + R() * 6, H * (0.2 + R() * 0.8)); }
+    const vg = g.createLinearGradient(0, 0, 0, H); vg.addColorStop(0, 'rgba(255,250,235,0.10)'); vg.addColorStop(1, 'rgba(50,35,20,0.18)'); g.fillStyle = vg; g.fillRect(0, 0, W, H);
+  }
+  return c;
+}
+
+export function signMesh(text, x, y, z, ry, w, h, bg, fg, style, lit) {
+  if (style) {
+    const t = new THREE.CanvasTexture(citySign(text, w, h, bg, fg, style)); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+    const P = { map: t, alphaTest: style === 'stop' ? 0.5 : 0 };
+    const mat = matQuality.level === 0 ? new THREE.MeshLambertMaterial(P) : new THREE.MeshStandardMaterial({ ...P, roughness: style === 'road' ? 0.4 : 0.5 });
+    const glow = style === 'neon' ? 'max(uE, 0.6) * 3.0' : lit ? `uE * ${style === 'board' ? '(0.35 + 0.6 * (1.0 - vMapUv.y))' : '1.1'}` : style === 'road' || style === 'stop' ? 'uE * 0.12' : '';
+    patch(mat, { key: 'csign' + glow, bake: false, vol: true, uniforms: { uE: lampU.uLamp }, fhead: 'uniform float uE;', light: glow ? `reflectedLight.indirectDiffuse += diffuseColor.rgb * ${glow};` : '' });
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat); m.receiveShadow = true;
+    m.position.set(x, y, z); m.rotation.y = ry; m.userData.own = m.userData.ownMat = true; m.geometry.addEventListener('dispose', () => t.dispose());
+    return m;
+  }
   const c = document.createElement('canvas'); c.width = 512; c.height = Math.max(32, Math.round(512 * h / w));
   const g = c.getContext('2d'); g.fillStyle = bg; g.fillRect(0, 0, c.width, c.height);
   g.strokeStyle = fg; g.lineWidth = 4; g.strokeRect(8, 8, c.width - 16, c.height - 16);

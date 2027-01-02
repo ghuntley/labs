@@ -6,6 +6,9 @@ from props import shelfbooks
 from dress import hint
 import random
 
+# Worked surfaces of the city take the same small chamfer as the older ones.
+CHAMFER.update({'formica', 'terrazzo', 'concrete', 'hide', 'hardwood', 'panelling', 'corduroy'})
+
 
 def own(m, *k):
     """A private stream of chance for added detail, so that the layout drawn from m.rng stays as it was."""

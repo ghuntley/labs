@@ -212,7 +212,7 @@ void RE_Direct_X(const in IncidentLight directLight, const in vec3 geometryPosit
 `;
 export const LIGHTS_BEGIN = () => THREE.ShaderChunk.lights_fragment_begin.replace('#if ( NUM_DIR_LIGHTS > 0 ) && defined( RE_Direct )', 'gSun = true;\n#if ( NUM_DIR_LIGHTS > 0 ) && defined( RE_Direct )');
 
-const WET = new Set(['road', 'asphalt', 'cobble', 'paving', 'mud', 'path', 'slab']);
+const WET = new Set(['road', 'asphalt', 'cobble', 'paving', 'mud', 'path', 'slab', 'tarmac', 'sidewalk', 'concrete', 'marking']);
 const OUTDOOR = new Set(['ground', 'tar', 'stone', 'roof', 'thatch', 'bark', 'plaster']);
 
 const SURF_PARS = `
@@ -339,7 +339,8 @@ function surfAge(o) {
     diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.62, 0.57, 0.5), grime * 0.6); sRough = mix(sRough, 0.95, grime * 0.4);
     if (uF.y > 0.5) { float ledge = up * smoothstep(0.4, 0.8, hgt);
     float moss = smoothstep(0.7, 0.9, we.g * 0.5 + broad * 0.25 + cav * 0.5 + foot * 0.35 + ledge * 0.2 + (we.b - 0.5) * 0.3 + (neglect - 0.5) * 0.35) * (1.0 - inside) * uS1.w * max(wall, ledge);
-    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.06, 0.07, 0.025) * (0.6 + 0.8 * we.b), moss * 0.65); sRough = mix(sRough, 0.95, moss); }
+    // in this dry climate the same places gather pale dust and soot rather than moss
+    diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.2, 0.16, 0.11), vec3(0.07, 0.06, 0.05), we.b) * (0.7 + 0.6 * we.b), moss * 0.4); sRough = mix(sRough, 0.95, moss); }
     if (isK(K_METAL)) { float rust = smoothstep(0.6, 0.8, gr.b * 0.6 + we.g * 0.4 + (neglect - 0.4) * 0.4 + grime * 0.3) * (1.0 - inside * 0.8) * mix(0.3, 0.8, uK.x);
     diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.16, 0.06, 0.02) * (0.6 + we.b), rust); sRough = mix(sRough, 0.85, rust); sMetal *= 1.0 - rust; }
     if (isK(K_CAR)) { float road = saturate((1.0 - vBake.x) * 1.8 + (we.g - 0.5) * 0.5) * 0.5 * (1.0 - up);
@@ -417,6 +418,8 @@ export function surface(name, { bake = true } = {}) {
   return using(`m:${name}:${bake}:${matQuality.level}`, async () => {
     const S = SURF[name] || SURF.matte, T = tier(), simple = matQuality.level === 0;
     if (S.clear) return clearGlass();
+    if (S.glaze) return glazing(name, S);
+    if (S.cut) return cutout(name, S, bake);
     if (S.unlit || S.pane || S.lamp) { const m = await emitter(name, S); return draws(m, m.map, m.normalMap, m.userData.hgt); }
     const decal = S.kind === 'decal', big = S.tex === 'scan' || S.tex === 'paintings' || S.big || decal ? 2 : 1;
     const rep = { repeat: !decal && S.kind !== 'scan' };
@@ -510,6 +513,42 @@ async function emitter(name, o) {
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = eH.b;')
       .replace('#include <normal_fragment_maps>', o.tex ? '{ vec3 mapN; mapN.xy = eN.xy * 2.0 - 1.0; mapN.z = sqrt(max(0.0, 1.0 - dot(mapN.xy, mapN.xy))); normal = normalize(tbn * mapN); }' : '');
   });
+}
+
+// Windows seen from outside. By day the glass mirrors the sky over a dim room; after dark the rooms glow.
+// The vertex colour is the light inside: black leaves a window dark.
+async function glazing(name, S) {
+  const simple = matQuality.level === 0, rep = { repeat: !!S.tiled, max: tier().max };
+  const [map, em] = await Promise.all([tex(`tex/${S.tex}.webp`, rep), tex(`tex/${S.tex}_e.webp`, { ...rep, srgb: false })]);
+  const uniforms = { uE: lampU.uLamp, tE: U(em) };
+  const head = 'uniform float uE; uniform sampler2D tE;';
+  const body = S.tiled ? 0.5 : 0.16;
+  if (simple) {
+    const m = new THREE.MeshLambertMaterial({ vertexColors: true, map });
+    patch(m, { key: 'gz' + name, uniforms, fhead: head, frag: 'vec3 gIn = texture2D(map, vMapUv).rgb; vec3 gL0 = vColor.rgb; diffuseColor.rgb = gIn * 0.3;',
+      light: `reflectedLight.indirectDiffuse += gIn * gL0 * texture2D(tE, vMapUv).r * uE * 1.6;` });
+    return draws(m, map, em);
+  }
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, map, roughness: 0.06, metalness: 0 });
+  patch(m, { key: 'gz' + name, vol: true, uniforms, fhead: head + ' uniform sampler2D tGrime;', pre: 'gE *= 0.4;',
+    frag: `vec3 gIn = texture2D(map, vMapUv).rgb; vec3 gL0 = vColor.rgb; float gEm = texture2D(tE, vMapUv).r;
+      ${S.tiled ? 'float gWall = 1.0 - smoothstep(0.1, 0.16, gIn.b);' : 'float gWall = 0.0;'}
+      diffuseColor.rgb = gIn * mix(${body.toFixed(2)}, 0.6, gWall);
+      totalEmissiveRadiance = gIn * gL0 * gEm * uE * ${S.tiled ? '0.7' : '1.5'} + gIn * ${S.tiled ? '0.0' : '0.05'} * (1.0 - uE) * (0.3 + 0.7 * step(0.05, gL0.r + gL0.g));`,
+    light: 'reflectedLight.indirectSpecular *= 1.0 - 0.5 * uE;' });
+  extend(m, s => { s.fragmentShader = s.fragmentShader.replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(0.05 + 0.1 * texture2D(tGrime, vWPos.xy * 0.5 + vWPos.z * 0.3).r, 0.6, gWall);')
+    .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.specularColor = vec3(mix(0.07, 0.04, gWall));'); });
+  return draws(m, map, em);
+}
+
+// Open mesh such as chain-link: cut out near by, a faint veil far off.
+async function cutout(name, S, bake) {
+  const simple = matQuality.level === 0, rep = { repeat: true };
+  const map = await tex(`tex/${S.tex}.webp`, rep);
+  const P = { map, vertexColors: true, side: THREE.DoubleSide, transparent: true, depthWrite: false };
+  const m = simple ? new THREE.MeshLambertMaterial(P) : new THREE.MeshStandardMaterial({ ...P, metalness: S.metal * 0.6, roughness: 0.5 });
+  patch(m, { key: 'cut', bake, vol: true, frag: 'diffuseColor.a = clamp(diffuseColor.a * 1.5, 0.0, 1.0);' });
+  return draws(m, map);
 }
 
 // Clear glass: what lies behind shows through, dimmed by whatever the surface reflects.

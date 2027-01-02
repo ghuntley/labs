@@ -1,166 +1,218 @@
-// Scenery outside the windows of an interior, lit independently of the room.
+// Scenery outside the windows of an interior, or beyond the edge of an outdoor set.
+// Views: la, downtown, valley, estate, beach, hills. Older names map onto these.
+// Set metadata: view, viewY (ground height), viewR (clear radius), viewDir ([x, z] toward the sea, the skyline or the hills),
+// viewDrop (how far the basin lies below a `hills` view), viewGain, viewFog.
 import * as THREE from './three.js';
-import { tex } from './assets.js';
-import { G, avgColor, colorSize, SURF } from './materials.js';
-import { buildTrees, rng } from './flora.js';
-import { META } from './meta.js';
+import { buildTrees } from './flora.js';
+import { Scenery, K, sceneryLight, sceneryMaterial, sparkMaterial } from './scenery.js';
 
-// Surface kinds understood by the shader.
-const PLAIN = 0, WALL = 1, ROOF = 2, GROUND = 3, HILL = 4, SEA = 5, STONE = 6;
+const ALIAS = { street: 'la', upper: 'downtown', oxford: 'downtown', suburb: 'valley', garden: 'estate', park: 'estate', wood: 'estate', sea: 'beach' };
+export const VIEWS = ['la', 'downtown', 'valley', 'estate', 'beach', 'hills'];
+const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
-const FRAG = `uniform sampler2D tWall, tRoof, tGround, uNoise; uniform vec3 uHaze, uAvgW, uAvgR, uAvgG, uSun; uniform float uK, uNight, uTime;
-varying vec3 vW; varying vec3 vC; varying vec3 vN; varying vec3 vU;
-vec3 detail(sampler2D t, vec2 uv, vec3 avg){ vec3 c = texture2D(t, uv).rgb; vec3 w = vec3(0.3, 0.6, 0.1); return vec3(clamp(dot(c, w) / max(dot(avg, w), 0.01), 0.3, 2.2)); }
-float h21(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-void main(){
-  float kind = floor(vU.z + 0.5); vec2 uv = vU.xy; vec3 c = vC;
-  float dist = length(vW - cameraPosition);
-  float n1 = texture2D(uNoise, vW.xz * 0.013 + vW.y * 0.02).r, n2 = texture2D(uNoise, uv * 0.11 + vW.zx * 0.05).g;
-  vec3 glow = vec3(0.0);
-  if (kind == 1.0 || kind == 7.0) {
-    c *= mix(vec3(1.0), detail(tWall, uv / 3.0, uAvgW), 0.8) * (0.85 + 0.3 * n2);
-    c *= 0.7 + 0.3 * smoothstep(0.0, 4.0, uv.y);
-    if (kind == 1.0) {
-      vec2 cell = vec2(2.6, 3.2), id = floor(uv / cell), f = fract(uv / cell);
-      float win = step(0.3, f.x) * step(f.x, 0.7) * step(0.28, f.y) * step(f.y, 0.82);
-      float frame = step(0.27, f.x) * step(f.x, 0.73) * step(0.25, f.y) * step(f.y, 0.85);
-      float bars = max(step(abs(f.x - 0.5), 0.012), step(abs(f.y - 0.55), 0.012));
-      float r = h21(id + floor(vW.xz * 0.05));
-      float fade = 1.0 - smoothstep(120.0, 320.0, dist);
-      vec3 glass = mix(vec3(0.03, 0.035, 0.045), uHaze / max(uK, 0.05) * 0.25, f.y * 0.6 * r);
-      c = mix(c, mix(vec3(0.75, 0.72, 0.66), glass, win * (1.0 - bars)), frame * fade);
-      c = mix(c, c * 0.8, (1.0 - fade) * 0.5);
-      if (uNight > 0.5 && r > 0.82) glow = vec3(1.0, 0.6, 0.28) * 0.9 * win * (1.0 - bars) * (0.4 + 0.6 * fade);
-    }
-  } else if (kind == 2.0) c *= mix(vec3(1.0), detail(tRoof, uv / 3.0, uAvgR), 0.8) * (0.8 + 0.4 * n2);
-  else if (kind == 3.0) c *= mix(vec3(1.0), detail(tGround, vW.xz / 4.0, uAvgG), 0.7) * (0.7 + 0.6 * n1);
-  else if (kind == 4.0) { float m = texture2D(uNoise, vec2(uv.x * 0.02, uv.y * 0.05)).b; c *= 0.65 + 0.7 * m * (0.6 + n1); }
-  else if (kind == 5.0) { float w = texture2D(uNoise, vW.xz * vec2(0.02, 0.12) + uTime * 0.01).r; c = mix(c, uHaze / max(uK, 0.05), 0.35 + 0.3 * w); }
-  float lit = 0.55 + 0.6 * max(dot(normalize(vN), uSun), 0.0);
-  vec3 o = c * uK * lit + glow;
-  o = mix(o, uHaze, min(0.88, 1.0 - exp(-dist / (kind == 4.0 ? 420.0 : 520.0))));
-  gl_FragColor = vec4(o, 1.0);
-#include <tonemapping_fragment>
-#include <colorspace_fragment>
-}`;
-
-export async function buildBackdrop(view, d, opts) {
-  const L = view.look, night = !!L.night || view.lookName === 'dusk';
-  const info = META.sky[L.sky];
-  const k = night ? 0.05 : (0.4 + L.sunI * 0.3) * 0.95;
-  const haze = new THREE.Color(...(L.night ? [0.02, 0.028, 0.045] : info.hor.map(c => c * L.skyI)));
-  const R = rng(d.name.length * 31);
-  const season = opts.season || d.season || opts.out || (view.lookName === 'winter' ? 'winter' : 'summer');
-  const v = { la: 'street', downtown: 'upper', valley: 'suburb', estate: 'garden', beach: 'sea', hills: 'park' }[d.view] || d.view, y0 = d.viewY ?? (v === 'oxford' ? -11 : v === 'upper' ? -4 : -0.3);
-  const pos = [], col = [], nor = [], uvs = [], C = new THREE.Color(), A = new THREE.Vector3(), B = new THREE.Vector3();
-  const quad = (a, b, c, e, color, kind = PLAIN, w = 1, h = 1, u0 = 0) => {
-    C.set(color); A.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]); B.set(e[0] - a[0], e[1] - a[1], e[2] - a[2]); A.cross(B).normalize();
-    const P = [[a, u0, 0], [b, u0 + w, 0], [c, u0 + w, h], [e, u0, h]];
-    for (const i of [0, 1, 2, 0, 2, 3]) { pos.push(...P[i][0]); col.push(C.r, C.g, C.b); nor.push(A.x, A.y, A.z); uvs.push(P[i][1], P[i][2], kind); }
+export async function buildBackdrop(view, d, opts = {}) {
+  const v = VIEWS.includes(d.view) ? d.view : ALIAS[d.view] || 'la';
+  const out = !!d.hf, near = !out, low = view.q.mat <= 1;
+  let cx = 0, cz = 0, R0, y0 = d.viewY ?? -0.3;
+  if (out) { cx = d.hf.x + d.hf.size / 2; cz = d.hf.z + d.hf.size / 2; R0 = d.viewR ?? d.hf.size / 2; y0 = d.viewY ?? (view.land ? view.land.h(cx + d.hf.size / 2 - 1, cz) : 0); }
+  else { const b = d.bounds || [-5, -5, 5, 5]; cx = (b[0] + b[2]) / 2; cz = (b[1] + b[3]) / 2; R0 = d.viewR ?? Math.max(14, Math.hypot(b[2] - b[0], b[3] - b[1]) / 2 + 8); }
+  const dir = d.viewDir || d.seaDir || [0, -1], A0 = Math.atan2(dir[1], dir[0]);
+  const toward = (a, w = 1) => smooth(1 - w, 1 - w * 0.4, Math.cos(a - A0));
+  const S = new Scenery(d.name.length * 31 + 7), trees = [], R = S.R;
+  const tree = (kind, x, z, s = 1, y = y0) => trees.push([kind, x, y, z, s, R() * 6]);
+  const polar = (a, r) => [cx + Math.cos(a) * r, cz + Math.sin(a) * r];
+  const face = (x, z) => Math.atan2(cx - x, cz - z); // turns a front toward the middle
+  const FAR = 1400, dens = low ? 0.5 : 1, half = out ? d.hf.size / 2 - 1 : 0;
+  const clear = (x, z, pad = 0) => !out || Math.max(Math.abs(x - cx), Math.abs(z - cz)) > half + pad;
+  // ground, left open over an outdoor set's own terrain
+  const ground = (color, k, r1 = FAR, y = y0, hole = half) => {
+    if (!hole) return S.flat(cx - r1, cz - r1, cx + r1, cz + r1, y, color, k);
+    S.flat(cx - r1, cz - r1, cx + r1, cz - hole, y, color, k); S.flat(cx - r1, cz + hole, cx + r1, cz + r1, y, color, k);
+    S.flat(cx - r1, cz - hole, cx - hole, cz + hole, y, color, k); S.flat(cx + hole, cz - hole, cx + r1, cz + hole, y, color, k);
   };
-  const box = (x, y, z, w, h, dd, color, kind = WALL, top = '#55524e') => {
-    const x0 = x - w / 2, x1 = x + w / 2, z0 = z - dd / 2, z1 = z + dd / 2, y1 = y + h, u = Math.floor(R() * 20) * 2.6;
-    // whole bays per face
-    const W = kind === WALL ? Math.max(1, Math.round(w / 2.6)) * 2.6 : w, D = kind === WALL ? Math.max(1, Math.round(dd / 2.6)) * 2.6 : dd, H = kind === WALL ? Math.max(1, Math.round(h / 3.2)) * 3.2 : h;
-    quad([x0, y, z1], [x1, y, z1], [x1, y1, z1], [x0, y1, z1], color, kind, W, H, u); quad([x1, y, z0], [x0, y, z0], [x0, y1, z0], [x1, y1, z0], color, kind, W, H, u + 5.2);
-    quad([x1, y, z1], [x1, y, z0], [x1, y1, z0], [x1, y1, z1], color, kind, D, H, u + 13); quad([x0, y, z0], [x0, y, z1], [x0, y1, z1], [x0, y1, z0], color, kind, D, H, u + 26);
-    quad([x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [x0, y1, z0], top, PLAIN);
+  const ring = (r, step, fn) => { const n = Math.max(3, Math.floor(2 * Math.PI * r / step)); for (let i = 0; i < n; i++) { const a = i / n * 6.2832, [x, z] = polar(a, r); fn(x, z, a, i); } };
+  const blocks = (r0, r1, pitch, fn) => {
+    const n = Math.ceil(r1 / pitch);
+    for (let i = -n; i < n; i++) for (let j = -n; j < n; j++) { const x = cx + (i + 0.5) * pitch, z = cz + (j + 0.5) * pitch, r = Math.hypot(x - cx, z - cz); if (r < r0 || r > r1 || !clear(x, z, pitch * 0.4)) continue; fn(x, z, r, i, j); }
   };
-  const roof = (x, y, z, w, h, dd, color, wall) => {
-    const x0 = x - w / 2 - 0.2, x1 = x + w / 2 + 0.2, s = Math.hypot(h, dd / 2);
-    quad([x0, y, z + dd / 2 + 0.2], [x1, y, z + dd / 2 + 0.2], [x1, y + h, z], [x0, y + h, z], color, ROOF, w, s);
-    quad([x1, y, z - dd / 2 - 0.2], [x0, y, z - dd / 2 - 0.2], [x0, y + h, z], [x1, y + h, z], color, ROOF, w, s);
-    quad([x + w / 2, y, z + dd / 2], [x + w / 2, y, z - dd / 2], [x + w / 2, y + h, z], [x + w / 2, y + h, z], wall, STONE, dd, h);
-    quad([x - w / 2, y, z - dd / 2], [x - w / 2, y, z + dd / 2], [x - w / 2, y + h, z], [x - w / 2, y + h, z], wall, STONE, dd, h);
-  };
-  const spire = (x, y, z, r, h, color, r1 = 0.01) => { for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283, b = (i + 1) / 8 * 6.283, P = (t, q, yy) => [x + Math.cos(t) * q, yy, z + Math.sin(t) * q]; quad(P(b, r, y), P(a, r, y), P(a, r1, y + h), P(b, r1, y + h), color, STONE, r, h); } };
-  const house = (x, z, w, h, dd, wall, top) => {
-    box(x, y0, z, w, h, dd, wall); const rh = dd * 0.36; roof(x, y0 + h, z, w, rh, dd, top, wall);
-    box(x + w * 0.42, y0 + h, z, 0.9, rh + 1.3, 1.6, '#7a5040', STONE);
-    box(x + w * 0.42, y0 + h + rh + 1.3, z - 0.4, 0.3, 0.5, 0.3, '#a06040', STONE); box(x + w * 0.42, y0 + h + rh + 1.3, z + 0.4, 0.3, 0.5, 0.3, '#a06040', STONE);
-  };
-  const hills = (r, amp, color) => { const n = 96, f = t => amp * (1 + 0.6 * Math.sin(t * 3 + 1) + 0.25 * Math.sin(t * 11) + 0.08 * Math.sin(t * 37)); for (let i = 0; i < n; i++) { const a = i / n * 6.2832, b = (i + 1) / n * 6.2832, s = r * 6.2832 / n; quad([Math.cos(b) * r, y0 - 5, Math.sin(b) * r], [Math.cos(a) * r, y0 - 5, Math.sin(a) * r], [Math.cos(a) * r, y0 + f(a), Math.sin(a) * r], [Math.cos(b) * r, y0 + f(b), Math.sin(b) * r], color, HILL, s, amp, i * s); } };
-  const flat = (x0, z0, x1, z1, y, color, kind = GROUND) => quad([x0, y, z1], [x1, y, z1], [x1, y, z0], [x0, y, z0], color, kind);
+  const road = (z, hw, c) => { for (let x = -300; x < 300; x += 24) S.quad([cx + x, y0 + 0.03, z + hw], [cx + x + 24, y0 + 0.03, z + hw], [cx + x + 24, y0 + 0.03, z - hw], [cx + x, y0 + 0.03, z - hw], c, K.ROAD, [hw, x, hw, x + 24, -hw, x + 24, -hw, x]); };
+  let gt = 'tarmac';
 
-  const trees = [], town = v === 'street' || v === 'oxford' || v === 'upper';
-  const green = season === 'autumn' ? '#5e5a2c' : season === 'winter' ? '#4c5234' : '#4a5a30', wood = season === 'autumn' ? '#5a4428' : season === 'winter' ? '#4a4440' : '#34462a';
-  flat(-700, -700, 700, 700, y0, v === 'sea' ? '#7a7264' : town ? '#55524c' : green);
-  const stone = ['#b8a888', '#a89878', '#c0b49a', '#8a5a48', '#b0a48c'], pick = a => a[(R() * a.length) | 0];
-  const tree = (kind, x, z, s = 1) => trees.push([kind, x, y0, z, s, R() * 6]);
-
-  if (v === 'street' || v === 'upper' || v === 'suburb') {
-    const sub = v === 'suburb';
-    for (const sg of [-1, 1]) {
-      if (v === 'upper' && sg < 0) continue;
-      for (let x = -70; x < 70; x += sub ? 13 : 6.5) {
-        const z = sg * (sub ? 26 : 20), h = sub ? 6.2 : 9.6 + (R() < 0.5 ? 3.2 : 0);
-        house(x, z, sub ? 9 : 6.5, h, 8, sub ? pick(['#8a5444', '#b8ac98', '#94604c']) : pick(stone), sub ? '#6a4438' : '#4a4c52');
-        if (sub) { tree('hedge', x - 1.5, z - sg * 7.5, 0.9); tree('hedge', x + 1.5, z - sg * 7.5, 0.9); if (R() < 0.6) tree(R() < 0.5 ? 'birch' : 'rowan', x + 6.5, z - sg * 6, 0.9); }
+  if (v === 'la') {
+    ground('#5c5852', K.GROUND, 420); ground('#ffffff', K.CITY, FAR, y0, 420);
+    if (near) { // the street outside
+      for (const sg of [-1, 1]) {
+        const z = cz + sg * (R0 + 4), back = sg > 0 ? Math.PI : 0;
+        road(z, 7, '#4a4846');
+        S.flat(cx - 300, Math.min(z + sg * 7, z + sg * 11), cx + 300, Math.max(z + sg * 7, z + sg * 11), y0 + 0.12, '#a09a90');
+        for (let x = cx - 160; x < cx + 160;) {
+          const w = S.rnd(10, 22), t = R();
+          if (t < 0.6) S.shop(x + w / 2, y0, z + sg * 18, back, w - 0.5, 14, R() < 0.3 ? 8 : 4.6);
+          else if (t < 0.88) S.flats(x + w / 2, y0, z + sg * 20, back, w - 2, 14, 2 + ((R() * 3) | 0));
+          else S.billboard(x + w / 2, y0, z + sg * 16, back + 0.5);
+          x += w + (R() < 0.2 ? 8 : 0);
+        }
+        let prev = null;
+        for (let x = cx - 150; x < cx + 150; x += 30) {
+          const p = [x, y0 + 10.2, z + sg * 8]; S.pole(x, y0, z + sg * 8, Math.PI / 2);
+          if (prev) for (const o of [-1.1, 0, 1.1]) { const dy = o ? 0 : 3.5; S.wire([prev[0], prev[1] - dy, prev[2] + o], [p[0], p[1] - dy, p[2] + o]); }
+          prev = p; S.lamp(x + 15, y0, z + sg * 7.6, back);
+        }
+        for (let x = cx - 120; x < cx + 120; x += S.rnd(7, 16)) if (R() < 0.6) S.car(x, y0, z + sg * 5.6, sg * Math.PI / 2);
+        for (let x = cx - 100; x < cx + 100; x += S.rnd(14, 26)) tree(R() < 0.75 ? 'fanpalm' : 'ficus', x, z + sg * 8.6, S.rnd(0.8, 1.15));
       }
-      if (sub) flat(-200, sg * 14 - 4, 200, sg * 14 + 4, y0 + 0.03, '#4a4846');
+      S.flat(cx - 300, cz - R0 + 3, cx + 300, cz + R0 - 3, y0 + 0.1, '#8e887e');
     }
-    if (v === 'upper') {
-      for (let i = 0; i < 26; i++) tree(['sycamore', 'birch', 'oak', 'ash'][i % 4], (R() - 0.5) * 110, -16 - R() * 45, 0.8 + R() * 0.4);
-      for (let x = -90; x < 90; x += 9) house(x, -70 - R() * 6, 9, 11, 9, pick(stone), '#4a4c52');
-      flat(-200, -12, 200, -4, y0 + 0.03, green);
+    blocks(near ? R0 + 50 : R0, 400, low ? 60 : 44, (x, z) => {
+      if (near && Math.abs(z - cz) < R0 + 34) return;
+      const t = R(), ry = Math.round(face(x, z) / 1.5708) * 1.5708;
+      if (t < 0.3) S.flats(x, y0, z, ry, S.rnd(16, 26), 16, 2 + ((R() * 4) | 0)); else if (t < 0.5) S.shop(x, y0, z, ry, S.rnd(18, 30), 16, 5); else if (t < 0.62) S.works(x, y0, z, ry, 26, 22, S.rnd(8, 14));
+      else if (t < 0.7) S.tower(x, y0, z, S.rnd(20, 30), S.rnd(30, 70), 0.6); else { S.house(x - 8, y0, z, ry); S.house(x + 8, y0, z + 6, ry); S.tree(x, y0, z - 10, 1.3); }
+      if (R() < 0.7) for (let i = 0; i < 3; i++) S.palm(x + 18, y0, z - 12 + i * 11, S.rnd(15, 24));
+    });
+    const [sx, sz] = polar(A0, Math.max(750, R0 + 400)); S.skyline(sx, y0, sz, low ? 10 : 18, 170, 230);
+    S.hills(cx, y0, cz, 1000, 1400, 190, '#8a7458', a => 0.25 + 0.75 * toward(a + 1.2, 1.6), 128, 6, 1);
+  } else if (v === 'downtown') {
+    ground('#55524e', K.GROUND, 520); ground('#ffffff', K.CITY, FAR, y0, 520);
+    blocks(near ? R0 + 22 : R0, 500, low ? 64 : 52, (x, z, r, i, j) => {
+      const ry = (i + j) % 2 ? 0 : Math.PI / 2, core = toward(Math.atan2(z - cz, x - cx), 1.3), t = R();
+      if (r > 110 && t < 0.25 + core * 0.6) S.tower(x + S.rnd(-6, 6), y0, z, S.rnd(24, 36), S.rnd(50, 110) + core * S.rnd(40, 150), (i & 1) * 0.6);
+      else if (t < 0.75) S.works(x, y0, z, ry, S.rnd(26, 40), S.rnd(24, 36), S.rnd(10, 26));
+      else S.box(x, y0, z, 34, S.rnd(18, 40), 30, S.pick(['#b8ac98', '#a89c88', '#c4b8a0', '#8a6a58']), K.BRICK);
+      if (r < 220) { S.spark(x + 24, y0 + 8, z + 24, '#ffa850', 6); if (R() < 0.4) S.palm(x + 23, y0, z, 20); }
+    });
+    if (near) for (let i = 0; i < 6; i++) { const [x, z] = polar(i * 1.05 + 0.3, R0 + 4); tree('fanpalm', x, z, 1); }
+    S.hills(cx, y0, cz, 1000, 1400, 220, '#86725a', a => toward(a, 1.8), 128, 6, 3);
+  } else if (v === 'valley') {
+    gt = 'lawn'; ground('#6a6a48', K.GROUND, 400); ground('#e8e0d0', K.CITY, FAR, y0, 400);
+    if (near) for (const sg of [-1, 1]) {
+      const z = cz + sg * (R0 + 6), back = sg > 0 ? Math.PI : 0; road(z, 5.5, '#55524e');
+      let i = 0;
+      for (let x = cx - 130; x < cx + 130; x += 17, i++) {
+        S.house(x, y0, z + sg * 17, back, 12, 9); S.flat(x + 2, Math.min(z + sg * 5.5, z + sg * 12.5), x + 5.5, Math.max(z + sg * 5.5, z + sg * 12.5), y0 + 0.05, '#a8a296');
+        if (R() < 0.5) S.car(x + 3.7, y0, z + sg * 9.5, 0); if (R() < 0.35) S.car(x - 3, y0, z + sg * 4.3, Math.PI / 2);
+        if (Math.abs(x - cx) < 90) tree(S.pick(['ficus', 'fanpalm', 'jacaranda', 'palm', 'pine', 'fanpalm']), x - 6, z + sg * 8, S.rnd(0.7, 1)); else S.tree(x - 6, y0, z + sg * 8);
+        if (i % 3 === 0) S.lamp(x + 8, y0, z + sg * 6, back);
+      }
     }
-    if (sub) for (let i = 0; i < 24; i++) tree(i % 2 ? 'oak' : 'ash', (R() - 0.5) * 160, (i % 4 < 2 ? -1 : 1) * (40 + R() * 30), 1 + R() * 0.4);
-    hills(320, 18, wood);
-  } else if (v === 'oxford') {
-    for (let gz = -12; gz <= 12; gz++) for (let gx = -12; gx <= 12; gx++) {
-      const x = gx * 20 + (R() - 0.5) * 6, z = gz * 16 + (R() - 0.5) * 4, r = Math.hypot(x, z);
-      if (r < 22 || r > 230 || (Math.abs(x + 18) < 12 && Math.abs(z + 70) < 12)) continue;
-      if (R() < 0.18) { tree(R() < 0.5 ? 'far' : 'sycamore', x, z, 0.8 + R() * 0.4); continue; }
-      house(x, z, 12 + R() * 6, 6.5 + R() * 5, 8, pick(stone), R() < 0.6 ? '#4c5058' : '#6e4a3c');
+    blocks(near ? R0 + 45 : R0, 390, low ? 34 : 24, (x, z) => {
+      if (near && Math.abs(z - cz) < R0 + 36) return;
+      S.house(x + S.rnd(-3, 3), y0, z + S.rnd(-3, 3), R() < 0.5 ? 0 : Math.PI / 2, 12, 9);
+      if (R() < 0.75) S.tree(x + 9, y0, z + 8, S.rnd(0.9, 1.5)); if (R() < 0.22) S.palm(x - 8, y0, z + 9, S.rnd(14, 22));
+    });
+    const h0 = Math.max(620, R0 + 300);
+    S.hills(cx, y0, cz, h0, h0 + 400, 150, '#9a8058', a => 0.45 + 0.55 * toward(a, 2), 128, 7, 5);
+    S.hills(cx, y0, cz, h0 + 430, h0 + 800, 300, '#8a7a68', a => toward(a, 1.5), 96, 5, 9);
+  } else if (v === 'estate') {
+    gt = 'lawn'; ground('#56663a', K.GROUND, FAR);
+    const kinds = ['oak', 'ficus', 'sycamore', 'pine', 'datepalm', 'eucalyptus', 'jacaranda'];
+    if (near) {
+      for (let i = 0; i < 46 * dens; i++) { const [x, z] = polar(R() * 6.283, R0 + 6 + R() * 60); tree(kinds[i % kinds.length], x, z, S.rnd(0.8, 1.2)); }
+      ring(R0 + 3, 5, (x, z, a, i) => { if (i % 7 < 5) tree(i % 3 ? 'hedge' : S.pick(['birdofparadise', 'bougainvillea', 'oleander', 'agave']), x, z, 1.1); });
+      for (let i = 0; i < 8; i++) { const [x, z] = polar(A0 + 0.6 + (i % 2) * 0.12, R0 + 14 + (i >> 1) * 9); tree(i % 2 ? 'cypress' : 'fanpalm', x, z, 1); }
     }
-    // the campanile of St Barnabas, with Wytham Wood beyond
-    box(-18, y0, -70, 5.5, 30, 5.5, '#b8a888', STONE); box(-18, y0 + 24, -70, 5.7, 4, 5.7, '#3a342c', STONE); box(-18, y0 + 30, -70, 6.2, 0.8, 6.2, '#c0b090', STONE); spire(-18, y0 + 30.8, -70, 3.8, 5, '#6a5a50');
-    for (let i = 0; i < 7; i++) { const a = R() * 6.283, r = 110 + R() * 110, x = Math.cos(a) * r, z = Math.sin(a) * r; box(x, y0, z, 7, 26, 7, '#b8a888', STONE); spire(x, y0 + 26, z, 3.8, 18, '#b0a080'); }
-    box(90, y0, 120, 20, 18, 20, '#b8a888', STONE); spire(90, y0 + 18, 120, 11, 8, '#6a7078', 8); spire(90, y0 + 26, 120, 8, 8, '#6a7078', 2); spire(90, y0 + 34, 120, 2, 7, '#b8a888', 0.5);
-    hills(380, 32, wood);
-  } else if (v === 'sea') {
-    flat(-700, -700, 700, -22, y0 + 0.05, '#4e5c62', SEA); flat(-700, 22, 700, 700, y0 + 0.05, '#4e5c62', SEA);
-  } else {
-    const kinds = ['oak', 'beech', 'ash', 'sycamore'], near = v === 'wood' ? 11 : v === 'park' ? 28 : 18;
-    for (let i = 0; i < (v === 'wood' ? 60 : 40); i++) { const a = R() * 6.283, r = near + R() * (v === 'park' ? 90 : 45); tree(kinds[i % 4], Math.cos(a) * r, Math.sin(a) * r, 0.8 + R() * 0.5); }
-    for (let i = 0; i < 50; i++) { const a = i / 50 * 6.283 + R() * 0.1, r = 110 + R() * 60; tree('far', Math.cos(a) * r, Math.sin(a) * r, 1 + R() * 0.6); }
-    if (v === 'garden') for (let i = 0; i < 40; i++) { const a = i / 40 * 6.283; if (i % 5 < 3) tree(i % 2 ? 'bramble' : 'bush', Math.cos(a) * (12 + R() * 3), Math.sin(a) * (12 + R() * 3), 1.1 + R() * 0.5); }
-    hills(300, 16, wood);
+    for (let i = 0; i < 300 * dens; i++) { const [x, z] = polar(R() * 6.283, (near ? R0 + 60 : R0) + R() * 280); if (!clear(x, z, 4)) continue; if (R() < 0.12) S.palm(x, y0, z, S.rnd(16, 24)); else S.tree(x, y0, z, S.rnd(1.3, 2.4)); }
+    for (let i = 0; i < 10; i++) { const [x, z] = polar(R() * 6.283, Math.max(R0 * 1.4, 80) + 60 + R() * 150); S.at(x, y0, z, face(x, z), () => { S.box(0, 0, 0, 26, 7, 14, '#e0d4bc', K.HOUSE, null); S.hip(0, 7, 0, 26, 3.5, 14, '#a85a3c'); }); }
+    const h0 = Math.max(400, R0 * 1.5 + 150), hh = S.hills(cx, y0, cz, h0, h0 + 520, 170, '#7e7448', a => 0.3 + 0.7 * toward(a, 2), 128, 8, 2);
+    for (let i = 0; i < 160 * dens; i++) { const a = R() * 6.283, t = 0.05 + R() * 0.5, [x, z] = polar(a, h0 + 520 * t); S.blob(x, hh(a, t) + 3, z, 9, 7, '#3c4a26', 5); }
+  } else if (v === 'beach') {
+    gt = 'sand';
+    // laid out in a frame where the sea lies toward -Z
+    let ry = Math.atan2(-dir[0], -dir[1]); if (out) ry = Math.round(ry / (Math.PI / 2)) * Math.PI / 2;
+    const shore = near ? R0 + 22 : half, sea = near ? y0 - 1.2 : (d.water?.find(w => w.sea)?.y ?? y0 - 1), side = d.pier ?? 1, E = 2400;
+    S.at(cx, 0, cz, ry, () => {
+      const z0 = -shore, water = (xa, xb, za, zb, s0 = 0) => S.quad([xa, sea, zb], [xb, sea, zb], [xb, sea, za], [xa, sea, za], '#1e4a58', K.SEA, [xa, z0 - zb + s0, xb, z0 - zb + s0, xb, z0 - za + s0, xa, z0 - za + s0]);
+      if (near) {
+        S.flat(-E, -R0 - 4, E, E, y0, '#8a8068', K.GROUND);
+        S.quad([E, sea - 0.4, z0 - 8], [-E, sea - 0.4, z0 - 8], [-E, y0, -R0 - 4], [E, y0, -R0 - 4], '#c8b48c', K.SAND);
+        water(-E, E, -E, z0 + 10);
+      } else {
+        const wl = d.shore ?? 0; // where the waterline crosses the set, in this frame
+        water(-E, E, -E, z0, shore + wl); water(-E, -half, z0, wl, shore + wl); water(half, E, z0, wl, shore + wl);
+        for (const [a, b] of [[-E, -half], [half, E]]) { S.quad([b, sea - 0.3, wl - 4], [a, sea - 0.3, wl - 4], [a, y0, wl + 30], [b, y0, wl + 30], '#c0ac88', K.SAND); S.flat(a, wl + 30, b, half, y0, '#8a8068'); }
+        S.flat(-E, half, E, E, y0, '#8a8068');
+      }
+      if (side) { // a pier off to one side, and the lights strung round the bay
+        const px = (Math.max(260, R0 + 120)) * side;
+        S.box(px, sea + 6, z0 - 150, 22, 1.2, 320, '#6a5a48', K.PLAIN, '#7a6a58');
+        for (let i = 0; i < 26; i++) for (const s of [-9, 9]) { S.box(px + s, sea - 2, z0 - i * 12, 0.8, 8, 0.8, '#3a3028', K.PLAIN, null); if (i % 2) S.spark(px + s, sea + 11, z0 - i * 12, '#ffd8a0', 5); }
+        S.box(px, sea + 7, z0 - 260, 16, 7, 30, '#d8d0c0', K.HOUSE);
+        for (let i = 0; i < 32; i++) { const a = i / 32 * 6.283; S.spark(px + 4, sea + 28 + Math.sin(a) * 16, z0 - 200 + Math.cos(a) * 16, ['#ff4080', '#40c0ff', '#ffd040'][i % 3], 5, 1.4); }
+        for (let i = 0; i < 200 * dens; i++) { const t = R(); S.spark(-side * (500 + t * 900 + S.rnd(-30, 30)), sea + 3 + R() * R() * 70, z0 - 100 - t * t * 1100, R() < 0.7 ? '#ffb060' : '#fff0d8', 8, 1.3); }
+      }
+      const z1 = near ? -R0 + 6 : (d.shore ?? 0) + 45;
+      for (let x = -600; x < 600; x += S.rnd(14, 24)) {
+        if (Math.abs(x) < R0 + 12) continue;
+        S.at(x, y0, z1 + S.rnd(0, 8), Math.PI, () => S.box(0, 0, 0, S.rnd(9, 14), R() < 0.6 ? 6 : 3, 10, S.pick(['#d8d0c0', '#a8b8c0', '#c8b8a0', '#e0e0d8', '#8a9aa0']), K.HOUSE, '#77736c'));
+        if (R() < 0.6) S.palm(x + 8, y0, z1 - 8, S.rnd(14, 22));
+      }
+      for (let i = 0; i < 110 * dens; i++) {
+        const x = S.rnd(-600, 600), z = R0 + 25 + R() * 320;
+        if (R() < 0.15) S.flats(x, y0, z, Math.PI, 20, 16, 3 + ((R() * 5) | 0)); else S.house(x, y0, z, Math.PI);
+        if (R() < 0.5) S.palm(x + 9, y0, z, S.rnd(15, 24)); else S.tree(x - 9, y0, z, 1.2);
+      }
+    });
+    if (near) {
+      const c = Math.cos(ry), s = Math.sin(ry), W = (x, z) => [cx + x * c + z * s, cz - x * s + z * c];
+      for (let i = 0; i < 12; i++) { const [x, z] = W((i % 2 ? 1 : -1) * (R0 * 0.7 + R() * 50), -R0 + R() * 10 - 2); tree(i % 3 ? 'fanpalm' : 'datepalm', x, z, S.rnd(0.8, 1.1)); }
+      for (let i = 0; i < 14; i++) { const [x, z] = W(S.rnd(-60, 60), R0 + 4 + R() * 16); tree(S.pick(['palm', 'fanpalm', 'ficus', 'eucalyptus']), x, z, 1); }
+    }
+    const sd = side || 1, h0 = Math.max(800, R0 + 500);
+    // in the frame above, local -X lies at angle A0 - 90 degrees
+    S.hills(cx, sea, cz, h0, h0 + 600, 240, '#857058', a => { const rel = Math.atan2(Math.sin(a - A0), Math.cos(a - A0)) * sd; return Math.max(smooth(0.7, 1.5, -rel), smooth(1.5, 2.3, rel) * 0.7); }, 128, 7, 4);
+  } else { // hills: chaparral ridges on one side, the basin glittering below on the other
+    gt = 'drygrass';
+    const drop = d.viewDrop ?? (near ? 80 : 40), yb = y0 - drop, basin = a => toward(a, 1.3);
+    const ri = near ? R0 + 12 : half, seg = 72, P = (t, r, y) => [cx + Math.cos(t) * r, y, cz + Math.sin(t) * r];
+    const edge = (a, r) => { if (near) return r; const c = Math.cos(a), s = Math.sin(a); return r / Math.max(Math.abs(c), Math.abs(s)); };
+    const top = a => { if (near) return y0; const p = P(a, edge(a, ri), 0); return view.land ? view.land.h(p[0], p[2]) : y0; };
+    if (near) for (let i = 0; i < seg; i++) S.quad([cx, y0, cz], P((i + 1) / seg * 6.2832, ri, y0), P(i / seg * 6.2832, ri, y0), [cx, y0, cz], '#8a7650', K.GROUND);
+    for (let i = 0; i < seg; i++) {
+      const a = i / seg * 6.2832, b = (i + 1) / seg * 6.2832, ra = edge(a, ri), rb = edge(b, ri), run = 40 + drop * 2;
+      S.quad(P(a, ra, top(a) - 0.2), P(a, ra + run, yb - 1), P(b, rb + run, yb - 1), P(b, rb, top(b) - 0.2), '#8a7650', K.HILL, [0, 60, 0, 5, 1, 5, 1, 60]);
+    }
+    S.flat(cx - 3000, cz - 3000, cx + 3000, cz + 3000, yb, '#ffffff', K.CITY);
+    const h0 = Math.max(240, ri * 1.5 + 60);
+    S.hills(cx, yb - 10, cz, h0, h0 + 600, 170 + drop, '#94805a', a => 1 - basin(a), 128, 9, 6);
+    S.hills(cx, yb - 10, cz, h0 + 550, h0 + 1200, 340 + drop, '#8a7862', a => 1 - basin(a) * 0.9, 128, 7, 8);
+    S.hills(cx, yb, cz, 2300, 2900, 300, '#7a7080', a => 0.4 + 0.6 * basin(a), 96, 4, 11);
+    const [sx, sz] = polar(A0 + 0.25, 1500); S.skyline(sx, yb, sz, 14, 160, 200);
+    if (near) for (let i = 0; i < 44 * dens; i++) { const [x, z] = polar(R() * 6.283, R0 - 2 + R() * 12); const a = Math.atan2(z - cz, x - cx); if (basin(a) > 0.3 && i % 3) continue; tree(basin(a) < 0.1 && i % 7 === 0 ? 'eucalyptus' : basin(a) < 0.1 && i % 9 === 0 ? 'oak' : S.pick(['scrub', 'scrub', 'scrub', 'yucca', 'agave']), x, z, S.rnd(0.9, 1.8)); }
   }
 
-  const gt = v === 'sea' ? 'shingle' : town ? 'asphalt' : 'grass';
-  const [tW, tR, tG] = await Promise.all(['ashlar', 'slate', gt].map(t => tex(`tex/${t}.webp`, { repeat: true, max: colorSize(SURF[t]) })));
-  const avg = t => ({ value: new THREE.Color(...avgColor(t)).multiplyScalar(1) });
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-  g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('aU', new THREE.Float32BufferAttribute(uvs, 3));
-  const sun = new THREE.Vector3(view.sunDir.x, Math.max(0.35, view.sunDir.y), view.sunDir.z).normalize();
-  const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ side: THREE.DoubleSide, fog: false,
-    uniforms: { tWall: { value: tW }, tRoof: { value: tR }, tGround: { value: tG }, uNoise: G.uNoise, uTime: G.uTime, uHaze: { value: haze }, uAvgW: avg('ashlar'), uAvgR: avg('slate'), uAvgG: avg(gt), uSun: { value: sun }, uK: { value: k }, uNight: { value: night ? 1 : 0 } },
-    vertexShader: 'attribute vec3 color; attribute vec3 aU; varying vec3 vW; varying vec3 vC; varying vec3 vN; varying vec3 vU; void main(){ vW = position; vC = color; vN = normal; vU = aU; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0); }',
-    fragmentShader: FRAG }));
-  m.userData.own = m.userData.ownMat = true; m.frustumCulled = false; view.world.add(m);
+  const light = sceneryLight(view.look, view.sunDir, view.lookName);
+  const gain = opts.viewGain ?? d.viewGain ?? (out ? 1 : 1.1);
+  const mat = await sceneryMaterial(light, { ground: gt, gain, fog: d.viewFog ?? (v === 'hills' ? 2.2 : 1) });
+  const grp = new THREE.Group(); grp.name = 'backdrop';
+  const m = S.mesh(mat); m.frustumCulled = false; m.userData.ownMat = true; grp.add(m);
+  const sm = sparkMaterial(light, (view.H || 720) * 0.9), sp = S.sparks(sm);
+  if (sp) { sp.userData.ownMat = true; sp.visible = light.night > 0; grp.add(sp); } else sm.dispose();
+  view.world.add(grp);
 
+  const tm = [], treeCol = l => l.amb.clone().multiplyScalar(1.0).add(l.sunC.clone().multiplyScalar(0.4)).multiplyScalar(gain);
   if (trees.length) {
-    const f = await buildTrees(view, { trees, bounds: [0, 0, 0, 0] }, { season });
+    const f = await buildTrees(view, { trees, bounds: [cx - R0 - 10, cz - R0 - 10, cx + R0 + 10, cz + R0 + 10] }, { season: 'summer' });
     const mats = new Map();
     f.grp.traverse(o => {
       if (!o.isInstancedMesh) return;
       o.castShadow = o.receiveShadow = false; const src = o.material;
       if (!mats.has(src)) {
-        const bm = new THREE.MeshBasicMaterial({ map: src.map, alphaTest: src.alphaTest, side: THREE.DoubleSide, vertexColors: true, color: new THREE.Color(k * 1.15, k * 1.1, k * 1.05), fog: false });
+        const bm = new THREE.MeshBasicMaterial({ map: src.map, alphaTest: src.alphaTest, side: THREE.DoubleSide, vertexColors: true, color: treeCol(light), fog: false });
+        const U = { uHaze: mat.uniforms.uHaze, uFogD: mat.uniforms.uFogD };
         bm.onBeforeCompile = s => {
-          s.uniforms.uHaze = { value: haze };
-          s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 bake; varying float vD;').replace('#include <color_vertex>', '#include <color_vertex>\nvColor.rgb *= 0.45 + 0.75 * bake.x;')
+          Object.assign(s.uniforms, U);
+          s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 bake; varying float vD;').replace('#include <color_vertex>', '#include <color_vertex>\nvColor.rgb *= 0.4 + 0.8 * bake.x;')
             .replace('#include <project_vertex>', '#include <project_vertex>\nvD = -mvPosition.z;');
-          s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uHaze; varying float vD;')
+          s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uHaze; uniform float uFogD; varying float vD;')
             .replace('#include <alphatest_fragment>', 'diffuseColor.a *= 1.0 + clamp(vD / 60.0, 0.0, 1.5);\n#include <alphatest_fragment>')
-            .replace('#include <opaque_fragment>', 'outgoingLight = mix(outgoingLight, uHaze, min(0.85, 1.0 - exp(-vD / 520.0)));\n#include <opaque_fragment>');
+            .replace('#include <opaque_fragment>', 'outgoingLight = mix(outgoingLight, uHaze, min(0.9, 1.0 - exp(-vD / uFogD)));\n#include <opaque_fragment>');
         };
         bm.customProgramCacheKey = () => 'backdrop-tree';
-        mats.set(src, bm);
+        mats.set(src, bm); tm.push(bm);
       }
       o.material = mats.get(src); o.userData.ownMat = true; o.userData.own = true; o.userData.keepGeo = true;
     });
+    grp.add(f.grp);
   }
+  return view.backdrop = { grp, mat, relight() { const l = sceneryLight(view.look, view.sunDir, view.lookName); mat.userData.light(l); sm.uniforms.uNight.value = l.night; if (sp) sp.visible = l.night > 0; for (const b of tm) b.color.copy(treeCol(l)); } };
 }
