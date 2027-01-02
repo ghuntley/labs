@@ -53,18 +53,29 @@ function curtain(on, kicker = '', title = '', tip = '') { $('loading').hidden = 
 function fatal(msg) { $('errmsg').textContent = msg; $('error').hidden = false; curtain(false); show('error'); }
 const focus = id => { if (dev?.device !== 'touch') $(id)?.focus({ preventScroll: true }); };
 
-let back = null;
+let back = null, backLoad = null;
 function dropBackdrop() { if (back) { back.stop(); back = null; } document.body.classList.remove('live'); }
-async function showBackdrop() {
-  const ch = backdropChapter(); if (!ch || back || QUICK || AUTO || V.q.level < 2 || calm) return;
-  const g = back = new Game(makeEnv({ load: (g, def) => V.load(g, def) }), { aspect: innerWidth / innerHeight });
-  try { await V.preload(ch); if (back !== g) return; await g.start(ch); for (let i = 0; i < 10 && (g.loading || i < 2); i++) { if (g.loading) await g.loading; await settle(); } if (back !== g) return; g.events = g.events.filter(e => !/^(sound|music|ambience|energy)$/.test(e.type)); g.ready = true; } catch (e) { console.warn(e); if (back === g) dropBackdrop(); }
+// The still picture shows at once; on capable machines the living scene takes over if the player lingers.
+function showBackdrop() {
+  const ch = backdropChapter(); if (!ch || back || QUICK || AUTO || calm || (V.q.level < 3 && !Q.has('backdrop')) || (matchMedia('(pointer: coarse)').matches && !Q.has('backdrop'))) return;
+  const g = back = new Game(makeEnv({ load: (g, def) => V.load(g, def) }), { aspect: innerWidth / innerHeight, quiet: true });
+  backLoad = (async () => {
+    try {
+      await new Promise(r => setTimeout(r, Q.has('backdrop') ? 0 : 1200)); if (back !== g) return;
+      await V.preload(ch); if (back !== g) return;
+      await g.start(ch); for (let i = 0; i < 10 && (g.loading || i < 2); i++) { if (g.loading) await g.loading; await settle(); }
+      if (back !== g) return; if (g.state !== 'play') return dropBackdrop();
+      g.events = g.events.filter(e => !/^(sound|music|ambience|energy|hush)$/.test(e.type)); await g.advance(2); V.frame(g, 0.03, 0.03, true); await V.cast.ready();
+      if (back === g) g.ready = true;
+    } catch (e) { console.warn(e); if (back === g) dropBackdrop(); }
+  })();
 }
 function teardown() { dropBackdrop(); online?.leave(); if (app.g) { app.g.tap = null; app.g.stop(); app.g = null; } if (dev) dev.g = null; endT = 0; }
 async function enter(what, scene, o, meta) {
   const my = ++gen; show('loading'); curtain(true, meta.kicker, meta.title, meta.tip); teardown(); audio.stopAll(); audio.pause(false);
   try {
     const ch = typeof what === 'string' ? await loadChapter(what) : what; if (my !== gen) return null;
+    if (backLoad) { await Promise.race([backLoad, new Promise(r => setTimeout(r, 15000))]); backLoad = null; if (my !== gen) return null; }
     if (!CAPTURE) V.sweep();
     const pack = ch.mode ? 'barks' : ch.id; if (app.pack && app.pack !== pack && app.pack !== 'barks') audio.unload(app.pack);
     const env = makeEnv({ voice: (c, id) => audio.length(c, id), mouth: l => audio.mouth(l), load: async (g, def) => {
@@ -295,7 +306,7 @@ async function boot() {
   let M; try { M = await Promise.all([import('./view.js'), import('../audio/index.js'), import('./assets.js'), import('../play/modes.js'), import('./thumbs.js')]); }
   catch (e) { console.error(e); return fatal('The game could not be downloaded. Check your connection and reload.'); }
   assets = M[2].assets; MODES = M[3].MODES || {}; thumbs = M[4].THUMBS;
-  if (thumbs.menu) { $('menu').style.setProperty('--art', `url("${assets.url(thumbs.menu)}")`); $('menu').style.setProperty('--art-tall', `url("${assets.url(thumbs['menu-tall'] || thumbs.menu)}")`); $('menu').classList.add('art'); }
+  if (thumbs.menu) { const art = k => `url("${new URL(assets.url(thumbs[k] || thumbs.menu), location.href)}")`; $('menu').style.setProperty('--art', art('menu')); $('menu').style.setProperty('--art-tall', art('menu-tall')); $('menu').classList.add('art'); }
   audio = app.audio = M[1].createAudio({ capture: CAPTURE, assets });
   if (!CAPTURE) import('../../audio-session.js').then(m => { app.session = m.audioSession({ muted: prefs.muted, connect: (c, out) => { audio.attach(c, out); applyPrefs(); } }); }).catch(() => {});
   try { V = app.V = await M[0].createView($('scene'), { tier: LEVELS.includes(Q.get('q')) ? Q.get('q') : prefs.tier, capture: CAPTURE, settings: prefs, audio, sets: SETS, models: MODELS }); }
@@ -307,7 +318,8 @@ async function boot() {
   hud = app.hud = new Hud(dev, prefs);
   online = app.online = new Online({ feed: t => hud.feed(t), sfx, prefs, get g() { return app.g; } });
   applyPrefs(); resize(); addEventListener('resize', resize); addEventListener('orientationchange', () => setTimeout(resize, 300));
-  Object.assign(app, { play, playMode, toMenu, pause, resume, sandbox });
+  Object.assign(app, { play, playMode, toMenu, pause, resume, sandbox, tune: TUNE });
+  import('../play/tune.js').then(m => { app.brawl = m.BRAWL; }).catch(() => {});
   Object.defineProperty(app, 'save', { get: () => save.data });
   if (CAPTURE) { document.body.classList.add('capture'); (await import('./capture.js')).install({ app, V, hud, audio, sandbox, showHud: on => { app.hideHud = !on; $('hud').hidden = !on; syncTouch(); }, load: (ch, s, o) => enter(ch, s, o, {}) }); return; }
   bind();

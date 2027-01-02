@@ -1,5 +1,5 @@
 // Real keyboard, mouse and multi-touch input, saved progress, two live profiles, offline play and capture.
-// node tests/shrek/browser.mjs   (needs serve-realtime on :8766; SHREK_URL, ONLY=desk,touch,live,save,capture)
+// node tests/shrek/browser.mjs   (needs serve-realtime on :8766; SHREK_URL, ONLY=desk,touch,live,save,menu,capture)
 import assert from 'node:assert/strict';
 import { launch } from './tools/browser.mjs';
 
@@ -133,6 +133,22 @@ try {
     await wait(b, () => __SHREK__.online.world.kos > 0); await shot(b, 'arena');
     await a.context().close(); await wait(b, () => __SHREK__.g.guests.size === 0); await b.context().close();
     console.log('live OK');
+  }
+
+  if (want('menu')) {
+    // The living backdrop, leaving it mid-load, and dodging by tapping either half of the screen.
+    const p = await open({ viewport: { width: 800, height: 450 } }, '&backdrop', { offline: true });
+    if (await ev(p, async () => !!(await import('/games/shrek/app/backdrop.js')).backdropChapter())) {
+      await p.waitForSelector('body.live', { state: 'attached' }); await shot(p, 'backdrop');
+      await p.reload(); await screen(p, 'menu'); await p.waitForTimeout(300);
+    }
+    await ev(p, () => { __SHREK__.playMode('trial'); }); await screen(p, 'play');
+    assert.equal(await ev(p, () => __SHREK__.V.root.name), 'glade');
+    await ev(p, () => { const g = __SHREK__.g; g.minigame({ kind: 'evade', control: 'none', buttons: ['hit', 'dodge'], labels: { hit: 'Left', dodge: 'Right' }, state: { lane: 0 }, draw() {}, update: (s, dt, g, i) => { if (i.take('hit')) s.lane--; if (i.take('dodge')) s.lane++; } }); });
+    await wait(p, () => __SHREK__.g.ui.game);
+    await p.mouse.click(700, 200); await wait(p, () => __SHREK__.g.ui.game.lane === 1);
+    await p.mouse.click(100, 200); await wait(p, () => __SHREK__.g.ui.game.lane === 0);
+    await p.context().close(); console.log('menu OK');
   }
 
   if (want('capture')) {

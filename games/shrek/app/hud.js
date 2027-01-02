@@ -36,7 +36,8 @@ export class Hud {
     const sub = u.sub && (this.prefs.subs || !x.voiced) ? u.sub : null;
     if (this.cache.sub !== sub) { this.cache.sub = sub; const e = $('sub'); e.hidden = !sub; if (sub) { e.firstChild.textContent = sub.who; e.firstChild.hidden = !sub.who; e.lastChild.textContent = sub.text; e.dataset.who = sub.id; e.classList.toggle('off', !!sub.off); } }
     this.put('caption', x.caption || '');
-    this.put('hint', g.cine ? '' : this.txt(u.hint));
+    // A legend of keys says nothing on a touch screen, where the buttons carry their names.
+    this.put('hint', g.cine || (this.dev.device === 'touch' && /^\{\w+\}[^·]*·.*\{\w+\}/.test(u.hint || '')) ? '' : this.txt(u.hint));
     const use = !g.cine && u.use; this.put('use', use ? `${this.dev.label(use.action)}|${use.label}` : '', (e, v) => { e.hidden = !v; if (v) { const [k, l] = v.split('|'); e.firstChild.textContent = k; e.lastChild.textContent = l; } });
     // timed prompt
     const P = u.prompt, pe = $('prompt'); pe.hidden = !P;
@@ -74,6 +75,7 @@ export class Hud {
       const labels = { ...(H ? { roar: H.roarLabel } : g.sys?.style ? { roar: g.sys.style.label } : {}), ...(u.labels || {}) };
       if (u.use && !P) labels[u.use.action] = 'Use';
       for (const a of list) if (!this.buttons[a]) { const b = el('button', 'tb tb-' + a, TOUCH_NAMES[a] || a); b.dataset.act = a; b.type = 'button'; this.dev.bindButton(b, a); $('buttons').append(b); this.buttons[a] = b; }
+      body.classList.toggle('halves', u.game?.kind === 'evade' && list.length === 2 && !P);
       body.classList.toggle('lanes', !!u.game && list.length > 1 && list.length <= 4 && g.control === 'none' && u.game.kind !== 'course');
       const key = list.join() + JSON.stringify(labels);
       if (this.cache.tb !== key) { this.cache.tb = key; for (const [a, b] of Object.entries(this.buttons)) { const i = list.indexOf(a); b.hidden = i < 0; b.style.order = i; b.dataset.i = i; b.classList.toggle('main', i === 0); b.textContent = labels[a] || TOUCH_NAMES[a]; if (u.game?.lane && list.length > 1) b.dataset.n = i + 1; else delete b.dataset.n; } }
