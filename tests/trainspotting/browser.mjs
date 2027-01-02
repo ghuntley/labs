@@ -180,7 +180,7 @@ try {
     await touch('touchEnd'); await wait(m, () => !TS.input.touch.held.size && TS.input.touch.y === 0);
     await ev(m, () => TS.game.game.win(1));
     await wait(m, () => TS.game.game?.name === 'dance'); await m.waitForSelector('#taps:not([hidden])');
-    await ev(m, () => { const G = TS.game.game; G.list[0].t = G.t + 0.05; G.list[0].lane = 2; G.list[0].hit = 0; });
+    await ev(m, () => { const G = TS.game.game; Object.defineProperty(G.list[0], 't', { get: () => G.t }); G.list[0].lane = 2; G.list[0].hit = 0; });
     await tap('#taps button >> nth=2'); await wait(m, () => TS.game.game.hits >= 1);
     await ev(m, () => TS.game.game.win(1));
     await wait(m, () => TS.game.game?.name === 'bingo' && TS.game.game.cur);

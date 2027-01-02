@@ -14,6 +14,7 @@ import { modelsIn } from '../core/script.js';
 import { ANIMALS, GANG, MODELS } from '../core/roster.js';
 import { isSeated, Person, rehearse } from '../core/director.js';
 import { ease } from '../core/body.js';
+import { tallFov } from '../core/lens.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const v3 = p => V(p.x, p.y, p.z);
@@ -445,10 +446,10 @@ export class Stage {
         const off = s.pos.clone().sub(s.at); off.applyAxisAngle(V(0, 1, 0), s.drift * Math.min(s.t, 12) * m).multiplyScalar(1 - (S.mode === 'shot' ? S.push || 0 : 0.08) * Math.min(1, s.t / 10) * m);
         pos = s.at.clone().add(off); at = s.at; fov = s.fov;
       }
-      roll = S.roll || 0; if (portrait) fov = Math.min(95, fov * 1.35);
+      roll = S.roll || 0; if (portrait) fov = tallFov(fov, cam.aspect, T.tallShotKeep, T.tallShotMaxDeg);
       this.v.clearView = !w.indoor; if (this.blend > 0) { this.blend -= dt; k = S.blend || T.camBlendPerSec; }
     } else if (C.mode === 'fn') {
-      const r = C.fn(dt, this); pos = v3(d.point(r.pos)); at = v3(d.point(r.at)); fov = (r.fov || fov) + (portrait ? 12 : 0); roll = r.roll || 0; k = r.k || 0;
+      const r = C.fn(dt, this); pos = v3(d.point(r.pos)); at = v3(d.point(r.at)); fov = r.fov || fov; if (portrait) fov = d.game ? tallFov(fov, cam.aspect, T.tallPlayKeep, T.tallPlayMaxDeg) : tallFov(fov, cam.aspect, T.tallShotKeep, T.tallShotMaxDeg); roll = r.roll || 0; k = r.k || 0;
       if (C.yaw === undefined) this.yaw = Math.atan2(at.x - pos.x, at.z - pos.z); else this.yaw = C.yaw;
       if (this.blend > 0) { this.blend -= dt * 1.5; k = C.blend; }
     } else {
@@ -469,7 +470,7 @@ export class Stage {
       pos = V(o.x + dx * this.dist, o.y + Math.sin(pitch) * this.dist, o.z + dz * this.dist);
       if (!w.indoor && !b.free) pos.y = Math.max(pos.y, w.height(pos.x, pos.z) + 0.3);
       at = o.clone().add(V(-dx * 2, -Math.sin(pitch) * 2, -dz * 2));
-      fov = (C.fov || fov) + clamp((b.speed - 2.5) / 3, 0, 1) * T.fovRunAddDeg * this.opts.motion + (portrait ? 14 : 0);
+      fov = (C.fov || fov) + clamp((b.speed - 2.5) / 3, 0, 1) * T.fovRunAddDeg * this.opts.motion ; if (portrait) fov = tallFov(fov, cam.aspect, T.tallPlayKeep, T.tallFollowMaxDeg);
       if (this.blend > 0) { this.blend -= dt * 1.6; k = this.opts.motion > 0.3 ? T.camBlendPerSec : 0; }
       const me = this.figs[d.me.id]; if (me && !d.me.hidden && this.dist < 0.6) me.f.root.visible = false; else if (me && d.game && !d.me.hidden) for (const id in this.figs) { const o = this.figs[id]; if (o !== me && o.f.root.visible && Math.hypot(o.a.x - pos.x, o.a.z - pos.z) < 0.7) o.f.root.visible = false; }
       this.v.clearView = !w.indoor;

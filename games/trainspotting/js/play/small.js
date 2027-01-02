@@ -86,7 +86,7 @@ export class Rhythm extends Small {
     this.g.show({ k: 'beats', list: this.list, lanes: this.lanes, now: this.t, lead: P.rhythmLeadSec }); this.g.count(this.hits, this.need);
     if (this.list.every(b => b.hit)) { const s = this.hits / this.need; if (s >= this.harder(this.o.pass ?? 0.5)) this.win(this.q / this.need); else this.lose(this.o.why || 'You lost the beat'); }
   }
-  pilot() { const b = this.list.find(b => !b.hit && Math.abs(b.t - this.t) < 0.02); return b ? { lane: b.lane } : {}; }
+  pilot() { const b = this.list.find(b => !b.hit && Math.abs(b.t - this.t) < 0.04); return b ? { lane: b.lane } : {}; }
 }
 
 // Ease something along without tripping the alarm: hold to advance, let go when it stirs. { sec, verb, meter, alarm, onFill }

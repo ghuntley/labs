@@ -19,6 +19,7 @@ export const T = {
   camDistM: 3.8, camDistIndoorM: 2.6, camHeightM: 1.5, camShoulderM: 0.4, camFollowPerSec: 11, camCollideInPerSec: 30, camCollideOutPerSec: 4,
   camAutoFollowPerSec: 0.9, lookRadPerPx: 0.0042, touchLookRadPerPx: 0.006, pitchMinRad: -0.45, pitchMaxRad: 1.1,
   fovDeg: 55, fovIndoorDeg: 62, fovRunAddDeg: 7, fovBlendPerSec: 5, lookAheadM: 0.7, camBlendPerSec: 6,
+  tallShotKeep: 0.45, tallShotMaxDeg: 92, tallPlayKeep: 0.6, tallPlayMaxDeg: 100, tallFollowMaxDeg: 84,
   shakeDecayPerSec: 1.6, shakeMaxM: 0.14, shakeMaxRad: 0.03, hitStopMs: 70, fadeSec: 0.4,
 
   // retries and scoring

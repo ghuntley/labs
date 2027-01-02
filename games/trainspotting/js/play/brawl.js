@@ -235,7 +235,7 @@ export class Cross extends Play {
     const ry = Math.atan2(this.fx, this.fz);
     // the camera backs up only as far as the buildings behind allow
     const room = s0 => Math.max(1.8, g.w.ray(this.a.x, this.a.z, -this.fx, -this.fz, 8, 3) + s0 - 0.5);
-    this.view(() => { const s = this.along(me), back = Math.min(5.5, room(s)), c = this.at(s - back, this.side(me) * 0.6 + 0.5), t = this.at(s + 4.5, this.side(me) * 0.6); return { pos: [c.x, me.y + 3.2, c.z], at: [t.x, me.y + 0.4, t.z], fov: 58 + (5.5 - back) * 4, k: 5 }; }, { yaw: ry });
+    this.view((dt, S) => { const tall = S?.v.cam.aspect < 1 ? 1 : 0, far = 5.5 + tall * 2.5, s = this.along(me), back = Math.min(far, room(s)), c = this.at(s - back, this.side(me) * 0.6 + 0.5), t = this.at(s + 4.5, this.side(me) * 0.6); return { pos: [c.x, me.y + 3.2 + tall * 2.5, c.z], at: [t.x, me.y + 0.4, t.z], fov: 58 + (far - back) * 4, k: 5 }; }, { yaw: ry });
   }
   at(s, off = 0) { const x = this.a.x + this.fx * s - this.fz * off, z = this.a.z + this.fz * s + this.fx * off; return { x, z, y: this.g.w.height(x, z), ry: Math.atan2(this.fx, this.fz) }; }
   along(p) { return (p.x - this.a.x) * this.fx + (p.z - this.a.z) * this.fz; }
@@ -268,6 +268,17 @@ export class Cross extends Play {
     }
     g.count(this.max - this.hits, this.max, 'chances left');
     if (s > this.len - 1) this.finish(clamp(1 - this.hits * 0.25, 0.3, 1), { hits: this.hits }, 0.4);
+  }
+  // Seconds until the next car reaches the player in this lane.
+  eta(l) { const off = this.side(this.me) * l.dir; let e = 1e9; for (const c of l.cars) { const rel = off - c.x; if (rel > -c.L) e = Math.min(e, Math.max(0, rel - c.L) / c.v); } return e; }
+  // A warning on the tarmac of any lane about to be crossed by traffic, for when the car is still out of frame.
+  draw(kit) {
+    const { THREE } = kit, geo = new THREE.PlaneGeometry(14, 1.8).rotateX(-Math.PI / 2);
+    const strips = this.lanes.map(l => { const m = kit.add(new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, 0.25, 0.1), transparent: true, opacity: 0, depthWrite: false }))); m.renderOrder = 5; m.rotation.y = Math.atan2(this.fx, this.fz); return m; });
+    return { update: () => this.lanes.forEach((l, i) => {
+      const m = strips[i], e = this.eta(l), k = e < P.crossWarnSec && l.s > this.along(this.me) - 1.5 ? 1 - e / P.crossWarnSec : 0; m.visible = k > 0; if (!k) return;
+      const q = this.at(l.s, this.side(this.me) - l.dir * 4); m.position.set(q.x, q.y + 0.05, q.z); m.material.opacity = 0.08 + k * 0.22 + (Math.sin(this.t * 18) > 0 ? 0.06 : 0);
+    }), dispose: () => freeAll(kit) };
   }
   clear(l, secs) { const off = this.side(this.me) * l.dir; return !l.cars.some(c => { const rel = off - c.x; return rel > -c.L - 1 && rel < c.L + 1.5 + c.v * secs; }); }
   auto() {
