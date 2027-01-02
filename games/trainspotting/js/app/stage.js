@@ -67,7 +67,8 @@ export class Stage {
     this.shot = null; this.camN = -1; this.seen = null; this.partner = null; this.fill = null; this.gameDraw = null; this.trauma = 0; this.flashV = 0; this.tagKey = null; this.propN = 0;
   }
   dispose() {
-    for (const id in this.figs) this.figs[id].f.dispose();
+    for (const id in this.figs) this.unfigure(id);
+    for (const o of this.marks) for (const m of [o.b, o.b.children[0], o.s]) { m.geometry.dispose(); m.material.dispose(); }
     for (const g of this.peers.values()) g.f.dispose();
     for (const h of this.draws.values()) this.undraw(h);
     if (this.gameDraw) this.undraw(this.gameDraw);
@@ -168,6 +169,8 @@ export class Stage {
     };
   }
   draw(fn) { const kit = this.kit(); let h = {}; try { h = fn(kit) || {}; } catch (e) { console.error(e); } if (typeof h === 'function') h = { update: h }; return { kit, h }; }
+  // A broken effect is dropped; it must not stop the picture.
+  redraw(D, dt, real) { if (!D.h.update) return; try { D.h.update(dt, real); } catch (e) { console.error(e); D.h.update = null; D.kit.root.visible = false; } }
   undraw(D) { try { D.h.dispose?.(); } catch (e) { console.error(e); } D.kit.root.removeFromParent(); }
 
   // ------------------------------------------------------------ frame
@@ -197,10 +200,10 @@ export class Stage {
     for (const id in d.emitters) { const E = d.emitters[id]; const e = this.emitters[id] ||= this.v.fx.add({ ...E }); e.p = E.p; e.on = !E.off; if (e.obj) { e.obj.position.set(...E.p); e.obj.visible = !E.off; } }
     for (const id in this.emitters) if (!d.emitters[id]) { this.v.fx.remove(this.emitters[id]); delete this.emitters[id]; }
     for (const h of d.draws) if (!this.draws.has(h)) this.draws.set(h, this.draw(h.fn));
-    for (const [h, D] of this.draws) { if (!d.draws.includes(h)) { this.undraw(D); this.draws.delete(h); } else D.h.update?.(wdt, dt); }
+    for (const [h, D] of this.draws) { if (!d.draws.includes(h)) { this.undraw(D); this.draws.delete(h); } else this.redraw(D, wdt, dt); }
     if (this.gameDraw && this.gameDraw.G !== d.game) { this.undraw(this.gameDraw); this.gameDraw = null; }
     if (d.game?.draw && !this.gameDraw) { const g = d.game; this.gameDraw = this.draw(k => g.draw(k)); this.gameDraw.G = g; }
-    this.gameDraw?.h.update?.(wdt, dt);
+    if (this.gameDraw) this.redraw(this.gameDraw, wdt, dt);
 
     this.beacons(dt); this.company(peers, dt);
     this.camera(dt); this.lighting(); this.seat();

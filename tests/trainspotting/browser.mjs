@@ -138,12 +138,12 @@ try {
     for (const offline of [false, true]) {
       const r = await open(small, { offline });
       assert.equal(await r.textContent('#playlabel'), 'Play');
-      await go(r, 4, ['free']); await r.click('#pausebtn'); await r.click('#skipscene');
+      await go(r, 4, ['free']); await ev(r, () => { TS.game.flags.kept = 7; }); await r.click('#pausebtn'); await r.click('#skipscene');
       await wait(r, () => TS.game.si === 1 && TS.game.mode === 'play' && TS.save.sc === 1);
       await r.click('#pausebtn'); await r.click('#quit'); await screen(r, 'title');
       await r.reload(); await screen(r, 'title'); await wait(r, () => document.getElementById('playlabel').textContent === 'Continue');
       await fixture(r, 4, ['free']); await r.click('#play'); await playing(r, 4);
-      assert.equal(await ev(r, () => TS.game.si), 1);
+      assert.equal(await ev(r, () => TS.game.si), 1); assert.equal(await ev(r, () => TS.game.flags.kept), 7);
       if (offline) { await ev(r, () => TS.launchLive()); await playing(r); await wait(r, () => TS.game.game?.t > 1 && !TS.game.game.online); }
       await r.context().close();
     }

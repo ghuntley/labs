@@ -30,6 +30,7 @@ export class Hud {
   choose(c, pick) {
     this.choice = c; this.sel = 0; this.pick = pick; this.vis('choices', !!c); $('hud').classList.toggle('choosing', !!c);
     if (!c) return;
+    this.vis('prompt', false); this.under = null;
     $('ask').textContent = c.q || ''; this.vis('askbar', c.limit > 0);
     const box = $('opts'); box.textContent = '';
     c.list.forEach((o, i) => { const b = el('button'); b.type = 'button'; if (this.input.device === 'keys') b.append(el('kbd', '', String(i + 1))); b.append(el('span', '', o.text)); b.onclick = () => pick(i); box.append(b); });
@@ -84,7 +85,7 @@ export class Hud {
     const kk = controls && this.input.device !== 'touch' ? JSON.stringify([controls, this.input.device]) : '';
     if (kk !== this.kk) {
       this.kk = kk; const box = $('keys'); box.textContent = '';
-      if (kk) for (const [a, l] of [['move', controls.move && (controls.moveLabel || (controls.move === 'x' ? 'Left / right' : 'Move'))], ['act', controls.act], ['alt', controls.alt], ['run', controls.run && 'Run']]) {
+      if (kk) for (const [a, l] of [['move', controls.move && (controls.moveLabel || (controls.move === 'x' ? 'Left / right' : 'Move'))], ...(controls.pair ? [['alt', controls.alt], ['act', controls.act]] : [['act', controls.act], ['alt', controls.alt]]), ['run', controls.run && 'Run']]) {
         if (!l) continue; const sp = el('span'); sp.append(el('kbd', '', a === 'move' ? (this.input.device === 'pad' ? 'L' : controls.move === 'x' ? 'A D' : 'WASD') : this.input.label(a)), l); box.append(sp);
       }
     }

@@ -100,3 +100,17 @@ test('every chapter is marked out of the same total', async () => {
   const rate = async (n, s) => { const ch = mk(function* (g) { for (let i = 0; i < n; i++) { const w = g.play('hold', {}); g.game.win(s); yield w; } }); let r; const d = new Director(ch, { on: (e, x) => { if (e === 'end') r = x.rating; } }, { games: GAMES, layouts: await layoutsFor(ch) }); d.start(0); for (let i = 0; i < 100 && d.mode !== 'end'; i++) d.update(0.1, {}); return r; };
   assert.equal(await rate(1, 1), T.chapterMax); assert.equal(await rate(5, 0.5), await rate(1, 0.5)); assert.ok(await rate(2, 0.2) < await rate(2, 0.8));
 });
+
+test('choices and marks survive a resume, and a restart takes them back', async () => {
+  const run = function* (g) { g.flags.n = (g.flags.n || 0) + 1; g.flags.seen = new Set([1]); const w = g.play('hold', {}); g.game.win(0.5); yield w; yield 1; };
+  const ch = chapter({ id: 't', lines, scenes: ['a', 'b', 'c'].map(id => scene({ id, set: 'volley', run })) }), layouts = await layoutsFor(ch);
+  const d = new Director(ch, {}, { games: GAMES, layouts }); d.start(0);
+  while (d.si < 1) d.update(0.1, {});
+  const before = JSON.stringify(d.memo());
+  d.update(0.1, {}); d.start(1); d.update(0.1, {}); assert.equal(d.flags.n, 2); assert.equal(d.stake, 2); assert.equal(JSON.stringify(d.memo()), before);
+  const e = new Director(ch, {}, { games: GAMES, layouts });
+  assert.ok(!e.recall({ ch: 'other' })); assert.ok(e.recall(JSON.parse(before))); e.start(1);
+  assert.equal(e.flags.n, 2);
+  while (d.mode !== 'end') d.update(0.1, {}); while (e.mode !== 'end') e.update(0.1, {});
+  assert.equal(e.rating(), d.rating()); assert.ok(e.rating() > 6000);
+});

@@ -36,6 +36,7 @@ if (saved && typeof saved === 'object') {
   for (const k in DEFAULT_KEYS) if (Array.isArray(saved.keys?.[k]) && saved.keys[k].length) prefs.keys[k] = saved.keys[k].filter(c => typeof c === 'string').slice(0, 3);
 }
 if (!LEVELS.includes(prefs.quality)) prefs.quality = 'auto';
+const MEMO = 'trainspotting.run-v1'; // choices and marks gathered so far in the chapter under way
 const savePrefs = () => { if (!TRAILER) store.set(PREF, prefs); };
 let progress = { data: Save.blank(), start() {}, finish(s, d) { if (d) this.data = d; }, checkpoint(d) { this.data = d; }, menu() {} };
 
@@ -139,7 +140,7 @@ function hooks(id) {
         await stage.load(g); if (id !== runId) return;
         hud.clear(); hud.text('where', g.ch.live ? 'Five-a-side' : `${CHAPTERS[ci]?.title || ''} · ${sc.title || ''}`);
         loading(false); show('play'); acc = 0; idleT = 0;
-        if (!NOSAVE && !g.ch.live) progress.checkpoint(Save.mark(progress.data, ci, g.si));
+        if (!NOSAVE && !g.ch.live) { progress.checkpoint(Save.mark(progress.data, ci, g.si)); store.set(MEMO, g.memo()); }
         go();
         if (sc.card !== false && sc.title && !g.ch.live) hud.card({ title: sc.title, sub: sc.place || '' });
         const nx = g.ch.scenes[g.si + 1]; if (nx && !QUICK) setTimeout(() => { if (id === runId) S.preload(nx).catch(() => {}); }, 4000);
@@ -152,14 +153,15 @@ function hooks(id) {
 function attach() { if (!game || NOSAVE && !params.has('net')) return; if (game.ch.live) link.attach(game, LIVE); else if (prefs.crew) link.attach(game, MODE); }
 
 let runs = 0;
-async function run(ch, si, L) {
+async function run(ch, si, L, memo) {
   const id = ++runId;
   hud.data('runs', ++runs); hud.data('live', ch.live ? 1 : 0); hud.data('mode', ''); hud.data('kind', '');
   const g = game = new Director(ch, hooks(id), { games: GAMES, layouts: L, seed: NOSAVE ? 7 : (Date.now() & 0xffff) });
   g.assist = prefs.assist; g.auto = prefs.auto || AUTO;
+  if (memo) g.recall(memo);
   g.start(si);
 }
-async function launch(i, si = 0) {
+async function launch(i, si = 0, resume = false) {
   drop(); ci = i; const id = runId, C = CHAPTERS[i];
   loading(true, `Chapter ${i + 1}`, C.title); show('loading');
   try {
@@ -167,7 +169,8 @@ async function launch(i, si = 0) {
     if (id !== runId) return;
     if (!NOSAVE) progress.start(MODE);
     const at = typeof si === 'string' && isNaN(+si) ? Math.max(0, ch.scenes.findIndex(s => s.id === si)) : +si || 0;
-    run(ch, at, L);
+    const memo = resume && !NOSAVE ? store.get(MEMO) : null;
+    run(ch, at, L, memo && memo.si === at && at > 0 ? memo : null);
   } catch (e) { console.error(e); fail(`This chapter could not be loaded. ${params.has('debug') ? e.message : 'Check your connection and reload.'}`); }
 }
 async function launchLive() {
@@ -204,6 +207,7 @@ function handle(e, x) {
     case 'round': if (!NOSAVE) { progress.finish(x.points || null, Save.recordLive(progress.data, x.points || 0)); progress.start(LIVE); } break;
     case 'end': {
       const score = Math.min(T.scoreMax, x.rating); voices.stop();
+      if (!NOSAVE) store.set(MEMO, null);
       if (!NOSAVE) progress.finish(!prefs.assist && score > 0 ? score : null, Save.record(progress.data, ci, score));
       hud.data('done', Save.countDone(progress.data));
       const nx = CHAPTERS[ci + 1];
@@ -376,7 +380,7 @@ function aid() { if (hushed) return; const r = link.aid(); if (r) { hud.toast(r,
 
 function bindUi() {
   const on = (id, fn) => { $(id).onclick = () => { sound.play('ui'); fn(); }; };
-  on('play', () => { const r = Save.resumeAt(progress.data); launch(r.ch, r.sc); });
+  on('play', () => { const r = Save.resumeAt(progress.data); launch(r.ch, r.sc, true); });
   on('select', openChapters); on('pselect', openChapters); on('live', launchLive);
   on('crew', () => { prefs.crew = !prefs.crew; savePrefs(); refresh(); });
   on('settings', openOpts); on('psettings', openOpts); on('about', () => openInfo('Controls & credits', about)); on('prec', () => openInfo('What was said', recap));

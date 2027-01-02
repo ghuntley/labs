@@ -146,7 +146,7 @@ export class Sneak extends Errand {
 export class Carry extends Play {
   start() {
     const g = this.g, o = this.o, me = this.mine();
-    this.controls = { move: true, act: 'Heave left', alt: 'Heave right' }; this.help = 'Keep the load level with the two buttons as you walk.';
+    this.controls = { move: true, act: 'Heave right', alt: 'Heave left', pair: true }; this.help = 'Keep the load level with the two buttons as you walk.';
     this.to = this.spot(o.to ?? this.far(15)); const R = routeTo(g, this.to); this.len = R.len;
     this.sp = o.speed || (g.w.indoor ? P.carryMps : P.carryOutMps);
     this.load = this.prop(o.prop || 'bigtv', me, { s: o.s || 1 }); me.gait = 'carry'; me.pose('carry');
@@ -164,7 +164,7 @@ export class Carry extends Play {
     if (this.o.sec) { this.left -= dt; g.timer(this.left); if (this.left <= 0) return this.fail('Too slow'); }
     if (this.down > 0) { b.move(g.w, 0, 0, 2, dt); if (this.down <= 0) { this.lift(true); me.pose('carry'); } return; }
     const hit = b.move(g.w, inp.mx || 0, inp.mz || 0, this.sp, dt);
-    const moving = clamp(b.speed / this.sp, 0, 1), push = (inp.altHeld || inp.alt ? 1 : 0) - (inp.held || inp.act ? 1 : 0);
+    const moving = clamp(b.speed / this.sp, 0, 1), push = (inp.held || inp.act ? 1 : 0) - (inp.altHeld || inp.alt ? 1 : 0);
     const drift = (Math.sin(this.t * 1.1) * 0.8 + Math.sin(this.t * 2.3 + 2) * 0.6 + this.lean * 0.8) * this.harder(P.carryWobblePerSec) * (0.35 + moving);
     this.vel += (drift * 1.6 + push * P.carryFixPerSec * 1.6 - b.turn * 0.15) * dt; if (hit && moving > 0.5) this.vel += (this.lean > 0 ? 1 : -1) * 3 * dt;
     this.vel *= Math.exp(-1.8 * dt); this.lean = clamp(this.lean + this.vel * dt, -1, 1);
@@ -180,7 +180,7 @@ export class Carry extends Play {
     if (dist2(me, this.to) < (this.o.r || (g.w.indoor ? 1.2 : 2.2))) { g.sfx('thud', 0.6); this.finish(1 - this.drops / this.max * 0.7, { drops: this.drops }, 0.3); }
   }
   end_() { if (this.inHands) this.me.held = this.lent.get(this.me)?.held ?? null; }
-  auto() { const i = this.walk(this.to, false), e = this.lean + this.vel * 0.5; if (e > 0.15) i.held = true; if (e < -0.15) i.altHeld = true; return i; }
+  auto() { const i = this.walk(this.to, false), e = this.lean + this.vel * 0.5; if (e > 0.15) i.altHeld = true; if (e < -0.15) i.held = true; return i; }
 }
 
 // search: { spots: [{ at, label, has, over, text, fn }], need, sec, watcher }
