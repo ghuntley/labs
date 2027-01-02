@@ -62,6 +62,8 @@ export class Face {
     } else if (talk > 0.02) vis = 'A';
     else this.vis = 'sil';
     if (a.fx?.mouthseal > 0.5) { talk = 0; vis = 'sil'; }
+    // a battle cry dies with the one shouting it
+    else if (a.alive === false && L && (L.bark || this.hush)) { talk = 0; vis = 'sil'; }
     this.mouth = snap ? talk : damp(this.mouth, talk, TUNE.mouthK, dt);
     if (this.mouth < 0.005) this.mouth = 0;
     if (any || out.blink > 0 || this.sent) { fig.setFace?.(out); this.sent = any || out.blink > 0; }

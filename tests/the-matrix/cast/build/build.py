@@ -7,7 +7,10 @@ from geo import *
 def kit():
     import kit, people, lashes
     bodies = {n: people.get_body(n) for n in people.BODIES}
-    heads = {n: people.make_head(n) for n in people.HEADS}
+    import faces, multiprocessing
+    faces.morphs()
+    with multiprocessing.get_context('fork').Pool(4) as pool:
+        heads = dict(zip(people.HEADS, pool.map(people.make_head, list(people.HEADS))))
     pk = kit.build(bodies, heads)
     import skin
     pk.meta['skins'] = {n: r4(hexc(t), 3) for n, (_, t, _) in skin.SKINS.items()}

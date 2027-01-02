@@ -377,7 +377,7 @@ def apron(F, name, bot=0.5, waist=1.06, bib=True, ease=0.035, seed=2, pocket_=Tr
     def p(B):
         if pocket_:
             for sg in (1, -1): pocket(B, sg * 0.09 * s, F.y(waist - 0.17), 0.13 * s, 0.14 * s, B.issk)
-    return skirted(F, name, parts, sk, cl, p, seed, 0.5, 512, 0.003, 'none')
+    return skirted(F, name, parts, sk, cl, p, seed, 0.5, 512, 0.003, 'none', 0.6, ())
 
 
 def gloves(F, name, length=1.85, fingerless=False, ease=0.003):
@@ -497,3 +497,32 @@ def on_head(pts, off=0.0):
     from hair import scalp
     S = scalp().S; ti, bw, _ = S.closest(np.asarray(pts, float)); n = norm(S.interp(S.N, ti, bw))
     return S.point(ti, bw) + n * off, n
+
+
+# ------------------------------------------------------------------ layered outfits
+def over_skirt(sk, a0, a1, v1, off, slot=1, rows=10, cols=24, v0=0.0, a1b=None, join=None, lift=None):
+    """A panel lying `off` outside the closed skirt `sk`, between angles a0..a1 (0 = front) and down to v1.
+    It rides on the same cloth, so the layers never cross. a1b: (a0, a1) at the hem. join: upper garment to start from."""
+    U, Vv = np.meshgrid(np.linspace(0, 1, cols), np.linspace(0, 1, rows))
+    b0, b1 = a1b or (a0, a1)
+    th = lerp(lerp(a0, b0, Vv), lerp(a1, b1, Vv), U); v = lerp(v0, v1, Vv); u = (th / (2 * np.pi)) % 1.0
+    P = sk.point(u, v); D = np.stack([np.sin(th), 0 * th, np.cos(th)], -1)
+    o = off(th, Vv) if callable(off) else off + 0 * th
+    P = P + D * o[..., None]
+    if join is not None:
+        Q = join; qt = np.arctan2(Q[:, 0], Q[:, 2]); qr = np.hypot(Q[:, 0], Q[:, 2]); i = np.argsort(qt)
+        jr = ndimage.gaussian_filter1d(np.interp(th[0], qt[i], qr[i], period=2 * np.pi), 1.0, mode='nearest')
+        r = np.hypot(P[..., 0], P[..., 2]); k = ss(0.0, 0.6, Vv)
+        r2 = np.where(Vv > 0, np.maximum(lerp(jr[None], r, k), r - 0.012 * (1 - k)), jr[None])
+        P[..., 0] = D[..., 0] * r2; P[..., 2] = D[..., 2] * r2
+    if lift is not None: P[..., 1] += lift(U, Vv)
+    g = orient(grid(P, False, slot=slot), np.stack([0 * P[..., 0].ravel(), P[..., 1].ravel(), 0 * P[..., 0].ravel()], 1))
+    g.va['cu'] = u.ravel(); g.va['cv'] = v.ravel(); g.va['cw'] = ss(0.0, 0.15, v.ravel())
+    g.W = sk.W[cKDTree(sk.V).query(g.V)[1]]
+    g.meta['nohem'] = False; g.meta['fold'] = 0.0
+    return g
+
+
+def level_hem(g, F, y):
+    be = np.unique(boundary_edges(g.T)); be = be[(np.abs(g.V[be, 1] - F.y(y)) < 0.03) & (np.abs(g.V[be, 0]) < 0.32 * F.s)]
+    g.V[be, 1] = F.y(y); return g

@@ -157,7 +157,10 @@ def pack_hair(wp, name, hm, cloth=None, credit=None, tiles=None, **meta):
                        tan=pk.mesh(np.concatenate([np.round(norm(tan) * 60) * 2, np.round(norm(N) * 60) * 2, np.zeros((len(V), 2))], 1), 'i1', 8),
                        att=pk.mesh(np.round(np.clip(att, 0, 1) * 255), 'u1', 4))
         if getattr(hm, 'lods', None): e['sh']['lods'] = [pk.mesh(t, 'u2', 1, True) for t in hm.lods]
-    if getattr(hm, 'scalp', None) is not None: e['scalp'] = pk.add(np.round(np.clip(hm.scalp, 0, 1) * 15) * 17, 'u1', 1)
+    if getattr(hm, 'scalp', None) is not None:
+        s = np.asarray(hm.scalp); hv = gnm.head().V[topo.head_topo().vid]
+        if len(s) < len(hv): s = np.concatenate([s, s[cKDTree(hv[:len(s)]).query(hv[len(s):])[1]]])  # baked before the head gained vertices
+        e['scalp'] = pk.add(np.round(np.clip(s, 0, 1) * 15) * 17, 'u1', 1)
     if cloth is not None: e['cloth'] = wp._cloth(cloth)
     if credit: wp.credits[credit[0]] = credit
     e.update(meta); pk.meta['items'][name] = e
