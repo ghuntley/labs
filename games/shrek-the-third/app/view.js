@@ -146,7 +146,7 @@ export async function createView(canvas, o = {}) {
     safe('world', () => world.update?.(dt, rdt, cam));
     safe('fx', () => fx.update(dt, rdt, cam));
     if (V.audio) safe('audio', () => V.audio.update(rdt, { pos: c.pos, fwd: c.forward }, { scale: g.scale, g }));
-    if (!noDraw) R.render({ dt, rdt, time: g.time, realTime: g.realTime, post: g.post, focus: c.focus, aperture: (c.aperture || 0) * (V.settings.dof ?? 1), cut, g, figs: V.figs, cine: !!g.cine, shot: { mode: c.mode, kind: c.kind, subject: c.subject || null, light: c.light, look: c.look, cuts: c.cuts } });
+    if (!noDraw) R.render({ dt, rdt, time: g.time, realTime: g.realTime, post: g.post, focus: c.focus, aperture: (c.aperture || 0) * (V.settings.dof ?? 1), cut, g, figs: V.figs, cine: !!g.cine, shot: { mode: c.mode, kind: c.kind, subject: c.star, light: c.light, look: c.look, cuts: c.cuts } });
   }
   return V;
 }
