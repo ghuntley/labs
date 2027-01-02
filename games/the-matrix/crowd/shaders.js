@@ -40,6 +40,19 @@ vec2 aUv = vec2(float(g0.w & 65535u), float(g0.w >> 16u)) / 65535.0;` : ''}
 
 // Keep the photographed shading and replace the hue. Lifting dark cloth would magnify its noise,
 // so contrast eases off the further a garment is lifted.
+// Per-pixel noise that changes every frame under temporal antialiasing, and a cut-out test to match.
+export const NOISE = /* glsl */`
+#ifdef MX_TAA_ON
+float cIgn(vec2 p) { return mxDither(p); }
+bool cCover(float a, float cut, float w) { return mxCover(clamp((a - cut) / w + 0.5, 0.0, 1.0), 0.5, gl_FragCoord.xy); }
+#define C_BIAS , MX_LODBIAS
+#else
+float cIgn(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }
+bool cCover(float a, float cut, float w) { return a >= cut; }
+#define C_BIAS
+#endif
+`;
+
 export const DYE = /* glsl */`
 vec3 cDye(vec3 c, float l, vec4 t, float m) {
   if (t.a <= 0.0 || m <= 0.004) return c;
@@ -63,7 +76,7 @@ varying vec3 vCUv; varying vec4 vCEx; varying float vCFade;
 flat varying vec4 vCTop; flat varying vec4 vCLegs; flat varying vec4 vCAcc; flat varying vec4 vCPar;
 float cLum(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
 vec3 cLin(vec3 c) { return c * (c * (c * 0.305306011 + 0.682171111) + 0.012522878); }
-float cIgn(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }
+${NOISE}
 ${DYE}
 mat3 cFrame(vec3 p, vec3 N, vec2 uv) {
   vec3 q0 = dFdx(p), q1 = dFdy(p); vec2 s0 = dFdx(uv), s1 = dFdy(uv);
@@ -78,7 +91,7 @@ const FCOL = /* glsl */`
 #ifdef C_FADE
 if (vCFade != 0.0) { float n = cIgn(gl_FragCoord.xy); if (vCFade > 0.0 ? n > vCFade : n < 1.0 + vCFade) discard; }
 #endif
-vec4 cTx = texture(tCol, vCUv);
+vec4 cTx = texture(tCol, vCUv C_BIAS);
 vec3 cAlb; float cRg = 0.8, cCloth = 0.0, cSkin = vCEx.y, cHair = 0.0; vec2 cN = vec2(0.0);
 #ifdef C_CARDS
 {
@@ -87,7 +100,7 @@ vec3 cAlb; float cRg = 0.8, cCloth = 0.0, cSkin = vCEx.y, cHair = 0.0; vec2 cN =
   vec2 dx = dFdx(tx), dy = dFdy(tx);
   float mip = max(0.0, 0.5 * log2(max(dot(dx, dx), dot(dy, dy))));
   float cov = cTx.g * (1.0 + mip * 0.3);
-  if (cov < 0.4) discard;
+  if (!cCover(cov, 0.4, 0.35)) discard;
   float sh = cTx.r * cTx.r * 4.0, wm = (cTx.b - 0.5) * 0.6;
   cAlb = vCTop.rgb * sh * vec3(1.0 + wm, 1.0, 1.0 - wm);
   cRg = 0.62; cHair = 1.0; cSkin = 0.0;
@@ -104,7 +117,7 @@ vec3 cAlb; float cRg = 0.8, cCloth = 0.0, cSkin = vCEx.y, cHair = 0.0; vec2 cN =
   cCloth = head ? 0.0 : clamp(mk.r + mk.g + mk.b, 0.0, 1.0);
   cHair = head ? mk.b : 0.0;
   #ifdef C_MAPS
-  vec3 dt = texture(tDat, vCUv).rgb;
+  vec3 dt = texture(tDat, vCUv C_BIAS).rgb;
   cN = (dt.xy - 0.502) * 1.0; cRg = dt.z;
   #else
   cRg = mix(0.8, 0.55, cSkin);
@@ -213,4 +226,14 @@ vCTop = cT(${ROW}, cRow); vCLegs = cT(${ROW + 1}, cRow); vCAcc = cT(cPart > 0.5 
   };
   m.customProgramCacheKey = () => key;
   return m;
+}
+
+/** Motion vectors for a batch: the same skinning, read once more from last frame's poses. */
+export function bodyVelocity(U, bones, prev) {
+  const old = skin(bones, false).split('int cJ = int(aJ.x) * 3;')[1].replace(/cT\(/g, 'cO(');
+  return {
+    uniforms: { tPose: U.tPose, tGeo: U.tGeo, tPrev: prev },
+    vertexShader: `#include <common>\n${VPARS}\nuniform highp sampler2D tPrev;\nvec4 cO(int x, int y) { return texelFetch(tPrev, ivec2(x, y), 0); }\nvoid main(){\n${skin(bones, false)}\nvec3 transformed = cW;\n#include <project_vertex>\n}`,
+    prev: `int cJ = int(aJ.x) * 3;${old}transformed = cW;`,
+  };
 }

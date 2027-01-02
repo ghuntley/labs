@@ -3,7 +3,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { TUNE } from './tuning.js';
 import { Skeleton, newPose } from './rig.js';
-import { bodyMaterial, ROW, ROW_W, SLOT_BITS, GEO_W } from './shaders.js';
+import { bodyMaterial, bodyVelocity, ROW, ROW_W, SLOT_BITS, GEO_W } from './shaders.js';
 import { lumOf } from './kinds.js';
 
 const _f = new THREE.Frustum(), _m = new THREE.Matrix4(), _s = new THREE.Sphere(), _s2 = new THREE.Sphere(), _v = new THREE.Vector3();
@@ -102,6 +102,13 @@ export class CrowdRenderer {
       B.shadow.mesh.customDepthMaterial = bodyMaterial(this.U, { bones: 2, depth: true });
     }
     this.batches = Object.values(B); for (const b of this.batches) this.root.add(b.mesh);
+    // last frame's poses, for motion vectors under temporal antialiasing
+    if (R.q?.taa && R.renderer) {
+      this.prevU = { value: null };
+      const vn = bodyVelocity(this.U, near, this.prevU), vf = bodyVelocity(this.U, far, this.prevU), vc = bodyVelocity(this.U, Math.min(near, 2), this.prevU);
+      B.near.mesh.userData.velocity = vn; B.far.mesh.userData.velocity = vf; B.cards.mesh.userData.velocity = vc;
+      if (B.fnear) { B.fnear.mesh.userData.velocity = bodyVelocity(this.U, Math.min(near, 3), this.prevU); B.fcards.mesh.userData.velocity = vc; }
+    }
     this.skel = {}; this.pose = newPose(); this.list = []; this.shade = []; this.frame = 0; this.time = 0; this.owner = [];
     this.stats = { people: 0, drawn: 0, lod: [0, 0, 0, 0], tris: 0, calls: 0, casters: 0, ms: 0 };
     this.extras = []; // props, impostors, grounding: {begin(), add(p, row, level, fade), end(), dispose()}
@@ -111,6 +118,7 @@ export class CrowdRenderer {
     const d = new Float32Array(cap * STRIDE); if (this.data) d.set(this.data);
     for (let i = cap - 1; i >= this.cap; i--) this.free.push(i);
     this.tex?.dispose(); this.data = d; this.cap = cap;
+    this.prev?.dispose(); this.prev = null;
     this.tex = new THREE.DataTexture(d, ROW_W, cap, THREE.RGBAFormat, THREE.FloatType); this.tex.needsUpdate = true;
     if (this.U) this.U.tPose.value = this.tex;
   }
@@ -118,7 +126,7 @@ export class CrowdRenderer {
   row(p) {
     if (p.row !== undefined && this.owner[p.row] === p) return p.row;
     if (!this.free.length) this.grow(this.cap * 2);
-    p.row = this.free.pop(); this.owner[p.row] = p; p.cacheOk = false; return p.row;
+    p.row = this.free.pop(); this.owner[p.row] = p; p.cacheOk = false; p.newRow = true; return p.row;
   }
   release() {
     for (let i = 0; i < this.cap; i++) { const p = this.owner[i]; if (p && p.rowF !== this.frame) { this.owner[i] = null; p.row = undefined; this.free.push(i); } }
@@ -188,6 +196,11 @@ export class CrowdRenderer {
 
     for (const b of this.batches) b.begin();
     for (const e of this.extras) e.begin(this, camera);
+    const keep = this.prevU && this.R.taa !== null;
+    if (keep) {
+      if (!this.prev) { this.prev = new THREE.DataTexture(new Float32Array(this.data.length), ROW_W, this.cap, THREE.RGBAFormat, THREE.FloatType); this.prev.needsUpdate = true; this.prevU.value = this.prev; }
+      if (dt > 0 || cut) this.prev.image.data.set(this.data.subarray(0, (this.top || 0) * STRIDE));
+    }
     let top = 0;
     for (const p of list) {
       if (p.skip) continue;
@@ -196,6 +209,8 @@ export class CrowdRenderer {
       if (p.lod < 3 || (p.from >= 0 && p.from < 3)) {
         const row = this.row(p); p.rowF = this.frame; if (row >= top) top = row + 1;
         this.writePose(p, row, p.from >= 0 ? Math.min(p.lod, p.from) : p.lod);
+        if (keep && (p.newRow || cut)) { this.prev.image.data.set(this.data.subarray(row * STRIDE, row * STRIDE + 288), row * STRIDE); this.fresh = true; }
+        p.newRow = false;
         if (p.lod < 3) this.emit(p, p.lod, 0, fIn);
         if (p.from >= 0 && p.from < 3) this.emit(p, p.from, 1, -Math.max(0.02, 1 - p.fadeT));
         for (const e of this.extras) e.add(p, row, p.lod, fIn);
@@ -211,18 +226,20 @@ export class CrowdRenderer {
     st.calls = 0; st.tris = 0;
     for (const e of this.extras) e.end(this);
     for (const b of this.batches) { b.flush(); if (b.drawn) { st.calls++; if (b !== this.B.shadow) st.tris += b.drawn / 3; } }
-    if (top) this.upload(top);
+    if (top) { this.upload(top, this.tex, this.data); if (keep && (dt > 0 || cut || this.fresh)) this.upload(top, this.prev, this.prev.image.data); }
+    this.fresh = false;
+    this.top = top;
     st.people = total; st.drawn = cnt[0] + cnt[1] + cnt[2] + cnt[3]; st.lod = cnt; st.casters = shade.length; st.ms = performance.now() - t0;
   }
 
-  upload(rows) {
+  upload(rows, tex, data) {
     const r = this.R.renderer; if (!r) return;
-    const t = this.upTex === this.tex && r.properties.get(this.tex).__webglTexture;
-    if (!t) { this.tex.needsUpdate = true; r.initTexture(this.tex); this.upTex = this.tex; return; }
+    const t = tex.userData.up && r.properties.get(tex).__webglTexture;
+    if (!t) { tex.needsUpdate = true; r.initTexture(tex); tex.userData.up = true; return; }
     const gl = r.getContext(), S = r.state;
     S.bindTexture(gl.TEXTURE_2D, t);
     S.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); S.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); S.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
-    gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, ROW_W, rows, gl.RGBA, gl.FLOAT, this.data, 0);
+    gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, ROW_W, rows, gl.RGBA, gl.FLOAT, data, 0);
     S.unbindTexture();
   }
   writePose(p, row, level) {
@@ -234,7 +251,7 @@ export class CrowdRenderer {
       if (dx || dy || dz) { for (let i = at; i < at + 288; i += 12) { D[i + 3] += dx; D[i + 7] += dy; D[i + 11] += dz; } p.cx = p.wx; p.cy = p.wy; p.cz = p.wz; }
     } else {
       p.anim.pose(this.pose); S.solve(this.pose, p.anim.look);
-      S.write(D, at, p.wx, p.wy, p.wz, p.wyaw, p.s * p.w, p.s);
+      S.write(D, at, p.wx, p.wy, p.wz, p.wyaw, p.s * p.w, p.s, p.G);
       p.cx = p.wx; p.cy = p.wy; p.cz = p.wz; p.cacheOk = every > 1;
     }
     for (let i = 0; i < 24; i++) D[at + ROW * 4 + i] = p.look[i];
@@ -247,6 +264,6 @@ export class CrowdRenderer {
   dispose() {
     for (const b of this.batches) { b.mesh.material.dispose(); b.mesh.customDepthMaterial?.dispose(); b.dispose(); }
     for (const e of this.extras) e.dispose();
-    this.geo.dispose(); this.tex.dispose(); this.root.removeFromParent();
+    this.geo.dispose(); this.tex.dispose(); this.prev?.dispose(); this.root.removeFromParent();
   }
 }

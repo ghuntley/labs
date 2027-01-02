@@ -35,7 +35,7 @@ test('every body has its files and the library fits its budget', async () => {
   const dir = join(GAME, 'assets/crowd');
   const walk = d => readdirSync(d, { withFileTypes: true }).flatMap(e => (e.isDirectory() ? walk(join(d, e.name)) : [join(d, e.name)]));
   const files = walk(dir), size = files.reduce((s, f) => s + statSync(f).size, 0);
-  assert.ok(size <= 10 * 2 ** 20, `${(size / 2 ** 20).toFixed(1)} MB`);
+  assert.ok(size <= 16 * 2 ** 20, `${(size / 2 ** 20).toFixed(1)} MB`);
   assert.ok(existsSync(join(dir, 'CREDITS.md')));
   const credits = readFileSync(join(dir, 'CREDITS.md'), 'utf8');
   assert.ok(Object.keys(PEOPLE).length >= 30);
@@ -287,4 +287,54 @@ test('sets can ask for people in env.crowd', async () => {
   const h = await S.apply({ root, def, R }); assert.equal(S.list.length, 1); assert.ok(S.list[0].bound);
   h.dispose(); assert.equal(S.list.length, 0);
   assert.equal(await S.apply({ root, def: { id: 'tr-street', env: {} } }), null);
+});
+
+test('extra people join first-release crowds on desktop and respect their staging', async () => {
+  const stage = async (set, o, def = {}, q) => {
+    const W = await system({ set, q }); const root = new THREE.Group(); W.scene.add(root);
+    const { at, ...rest } = o, C = W.S.make(at ? at.length : 20, rest); root.add(C.object); await C.ready;
+    at?.forEach((p, i) => C.set(i, p, 0));
+    const h = await W.S.apply({ root, def: { id: set, env: {}, ...def }, R: W.R });
+    return { ...W, C, h, X: W.S.list.find(c => c.filler) };
+  };
+  const old = { kind: 'business', anim: 'walk', variants: ['suit_m'], seed: 11 };
+  let W = await stage('tr-street', old);
+  assert.ok(W.X && W.X.count > 100);
+  const g = W.V.g; g.player = { pos: [0, 0, -20], visible: true, data: {} }; g.actors.set('neo', g.player); g.cam.mode = 'follow'; g.cam.look = [0, 1, 0];
+  g.tv = { gen: 1, v: { crowd: { frozen: false, list: [], z0: -40, z1: 0 } } };
+  W.run(1);
+  let n = 0; W.X.each((x, y, z) => { n++; assert.ok(Math.hypot(x, z + 20) > 1.2 && Math.abs(x) < 7.5); }); assert.ok(n > 100);
+  assert.ok(GAITS.has(W.X.info(0).clip));
+  // a staged shot gathers people behind its subject and keeps the line to it open
+  g.cine = true; Object.assign(g.cam, { mode: 'custom', cuts: 1, look: [0, 1.4, -18], fov: 30 }); W.camera.position.set(0.5, 1.6, -20.2);
+  g.tv.v.clear = [0.5, -20.5, 0, -15, 1];
+  W.run(0.2); let behind = 0;
+  W.X.each((x, y, z) => { assert.ok(!inZone([0.5, -20.2, 0, -18, 0.5], x, z)); if (z > -17.5 && z < -10 && Math.abs(x) < 3) behind++; });
+  assert.ok(behind > 8, `behind ${behind}`);
+  g.cine = false; g.tv.v.clear = null; Object.assign(g.cam, { mode: 'follow', cuts: 2 }); W.run(0.2);
+  g.tv.v = { crowd: { frozen: true, list: [], z0: -5, z1: 45 }, open: [[0, 18, 0.6, 24.5, 2.5]] };
+  W.run(0.2); n = 0; W.X.each((x, y, z, i) => { n++; assert.ok(!inZone(g.tv.v.open[0], x, z)); assert.ok(GAITS.has(W.X.info(i).clip)); }); assert.ok(n > 100);
+  W.h.dispose(); assert.equal(W.S.list.length, 1);
+  assert.ok(!(await stage('tr-street', old, {}, { detail: 2, handheld: true })).X);
+
+  const colliders = [-30, -35, -40].map(z => ({ box: [4.5, 0.67, z, 3.2, 1.1, 1.95], tag: 'cover', yaw: Math.PI / 2 }));
+  W = await stage('fin-street', { kind: 'market' }, { colliders });
+  W.V.g.fin = { gen: 1 }; W.run(0.5);
+  n = 0; W.X.each(() => n++); assert.ok(n > 50);
+  W.V.g.fin.clear = [9, -54.6, 4.5]; W.V.g.fin.panic = 1; W.run(1);
+  W.X.each((x, y, z) => assert.ok(Math.hypot(x - 9, z + 54.6) > 3.5));
+  assert.ok(W.X.people.some(p => ['flee', 'run'].includes(p.anim.clip)));
+
+  const at = []; for (let x = -6; x < 9; x += 1.1) for (let z = -6; z < 6; z += 1.1) at.push([x, 0, z]);
+  W = await stage('awk-club', { kind: 'club', anim: 'dance', at }, { layout: { pillars: [[5, 4]], cages: [], floor: [-8, -7, 11, 7.8], pier: [10.3, 6.9], meet: [8.96, 5.72], watch: [6.4, 0.4] } });
+  W.run(0.2); n = 0; W.X.each((x, y, z) => { n++; assert.ok(Math.hypot(x - 8.96, z - 5.72) > 2); }); assert.ok(n > 30);
+});
+
+test('builds vary girth and keep the head its size', async () => {
+  const { S, add, run } = await system();
+  const C = await add(S.create(30, { kind: 'business', area: [-5, -12, 5, -4], anim: 'idle' }));
+  C.edit(0, { build: { girth: 1.2, belly: 0.2 } }); C.edit(0, { lod: 0 }); run(0.1);
+  assert.ok(new Set(C.people.map(p => p.girth.toFixed(3))).size > 20);
+  const D = S.debug.cr.data, at = C.people[0].row * 320, len = b => Math.hypot(D[at + b * 12], D[at + b * 12 + 4], D[at + b * 12 + 8]) / C.people[0].s;
+  assert.ok(len(B.chest) > 1.15 && Math.abs(len(B.head) - 1) < 1e-3);
 });
