@@ -15,9 +15,10 @@ import { makeTerrain } from './terrain.js';
 import { makeWater, WATERS } from './water.js';
 import { makeScatter, SCATTER } from './scatter.js';
 import { Decals, DECALS } from './decals.js';
-import { loadModel, prepare } from './models.js';
+import { loadModel, prepare, setAdopter } from './models.js';
 import { boxUv } from './geometry.js';
 import { extend } from './surface.js';
+import { FX_U, FX_LAYER, GLSL_FX, GLSL_FX_DEPTH, fxUpdate, toFxLayer, fromFxLayer } from './fxhooks.js';
 
 export { TIERS, GFX_TUNE };
 
@@ -25,7 +26,7 @@ const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const smooth = t => t * t * (3 - 2 * t);
 const hash1 = n => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
 // Lights that go with the stage's own fire emitters when nothing else supplies them.
-const EMIT_LIGHT = { fire: 'fire', torch: 'torch', candle: 'candle', embers: 'candle', cauldron: 'magic', alarm_light: { color: '#ff3020', intensity: 20, range: 14 }, lava_bubbles: { color: '#ff6020', intensity: 20, range: 14 } };
+const EMIT_LIGHT = { fire: 'fire', torch: 'torch', candle: 'candle', embers: 'candle', cauldron: 'magic', magic_aura: { color: '#e080ff', intensity: 8, range: 8, flicker: 0.15 }, alarm_light: { color: '#ff3020', intensity: 20, range: 14 }, lava_bubbles: { color: '#ff6020', intensity: 20, range: 14 } };
 
 function gpuName(gl) { try { const e = gl.getExtension('WEBGL_debug_renderer_info'); return String(gl.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : gl.RENDERER)); } catch { return ''; } }
 
@@ -45,7 +46,7 @@ export async function createRenderer(canvas, o = {}) {
   patchChunks(q.level >= 3 ? 12 : q.level >= 1 ? 8 : 8);
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(55, 16 / 9, 0.05, 3000);
   const T = new Textures(o.assets, { aniso: Math.min(q.aniso, renderer.capabilities.getMaxAnisotropy()), max: Math.max(q.texSize, 256) });
-  const mats = new Materials(T, q);
+  const mats = new Materials(T, q); setAdopter(m => mats.shade(m));
   const shared = loadShared(T);
   const sky = new Sky(renderer, T, q, hdr); scene.add(sky.mesh);
   const shadows = new SunShadows(scene), sun = shadows.sun;
@@ -66,7 +67,9 @@ export async function createRenderer(canvas, o = {}) {
   // lighting state
   let look = resolve('neutral'), from = null, to = look, fade = 1, fadeDur = 0, fadeStart = null, sinceBake = 9, lightArgs = ['neutral', {}];
   const focusPt = new THREE.Vector3(), fwd = new THREE.Vector3(), tmp = new THREE.Vector3(), tmpC = new THREE.Color();
-  let focusD = 5, dofK = 0, bolt = 0;
+  const subs = [];
+  let building = 0, announced = null, announcedOver = null;
+  let focusD = 5, dofK = 0, bolt = 0, envMoved = false;
 
   const groundAt = (x, z) => (stage.terrain ? stage.terrain.userData.heightAt(x, z) : stage.def.terrain ? stage.def.terrain(x, z) : stage.def.floor ?? 0);
   const ctx = () => ({ mats, q, camera, def: stage.def, mirrors, ripples, terrain: stage.terrain, groundAt: stage.terrain?.userData.heightAt || stage.def.terrain || null, groundBounds: stage.terrain?.userData.bounds, time: () => time, addLight: d => R.addLight(d), assets: o.assets });
@@ -79,7 +82,7 @@ export async function createRenderer(canvas, o = {}) {
     look = L; R.look = L;
     U.s2SunDir.value.fromArray(L.dir);
     const I = Math.max(L.sun[0], L.sun[1], L.sun[2], 1e-4);
-    setC(sun.color, L.sun, 1 / I); sun.intensity = I; sun.userData.base = I;
+    setC(sun.color, L.sun, 1 / I); sun.intensity = I; sun.userData.base = sun.userData.set = I;
     setC(U.s2SunColor.value, L.sun); setC(U.s2Ambient.value, L.amb); setC(U.s2Bounce.value, L.bounce); setC(U.s2Rim.value, L.rim); setC(U.s2Fill.value, L.fill);
     const fl = stage.floor;
     U.s2Fog.value.set(L.fogC[0], L.fogC[1], L.fogC[2], L.fogD); U.s2FogP.value.set(fl + L.fogH, L.fogFall, L.fogMax, L.fogStart); setC(U.s2FogSun.value, L.fogSun);
@@ -95,12 +98,14 @@ export async function createRenderer(canvas, o = {}) {
       const g = post.g;
       g.uLook.value.set(L.sat, L.con, L.vig, L.grain); setV(g.uShade.value, L.shade); setV(g.uHigh.value, L.high); setV(g.uGain.value, L.gain); g.uLift.value = L.lift;
       g.uBloom.value = L.bloom; g.uThr.value.set(L.thr, 0.6);
-      g.uAdapt.value.x = sceneLevel(L.target * 255); g.uAdapt.value.y = L.adapt;
+      g.uAdapt.value.x = sceneLevel(L.target * 255); g.uAdapt.value.y = L.adapt; g.uChroma.value = L.adapt > 0 ? L.chroma : 0;
+      g.uFar.value.set(L.farC[0], L.farC[1], L.farC[2], L.skyOff ? 0 : L.indoors);
       setV(g.uSunL.value, L.sun);
-      const air = (L.interior ? 0.012 : 0.0022 + Math.min(L.fogD, 0.02) * 0.3) * L.vol;
-      g.uAir.value.set(air, L.interior ? 30 : 70, fl, L.interior ? 0.01 : 0.06);
+      // Indoors, light that ignores the roof would only fog the room; true window light gets the full effect.
+      const air = (L.interior ? (L.shadow >= 0.99 ? 0.014 : 0.006) : 0.0016 + Math.min(L.fogD, 0.02) * 0.22) * L.vol;
+      g.uAir.value.set(air, L.interior ? 16 : 70, fl, L.interior ? 0.01 : 0.06);
       g.uDapple.value = L.dapple;
-      g.uOcc.value.set(1, q.shadows ? clamp(luma(L.sun) / 3) * 0.5 * L.shadow : 0, L.gi, 0.0016 * L.haze);
+      g.uOcc.value.set(1, q.shadows ? clamp(luma(L.sun) / 3) * 0.5 * L.shadow : 0, L.gi, 0.0013 * L.haze);
     } else {
       const fc = setC(new THREE.Color(), L.fogC);
       if (L.fogD > 0) { if (!scene.fog) scene.fog = new THREE.FogExp2(fc, 0); scene.fog.color.copy(fc); scene.fog.density = Math.sqrt(L.fogD * 0.012) * 0.9 + L.fogD * 0.3; } else scene.fog = null;
@@ -110,7 +115,7 @@ export async function createRenderer(canvas, o = {}) {
   function bake() { sky.bake(); if (hdr) scene.environment = sky.env; sinceBake = 0; }
 
   // ------------------------------------------------------------ scene upkeep
-  const seen = new WeakSet(), later = [];
+  let seen = new WeakSet(); const later = [];
   function scan(root, budget) {
     root.updateMatrixWorld(true);
     const b = { left: budget, later };
@@ -129,8 +134,9 @@ export async function createRenderer(canvas, o = {}) {
     fig.root.traverse(n => {
       if (!n.isMesh) return;
       for (const m of [].concat(n.material)) {
-        if (!m || m.s2) { if (m?.s2?.f.lib && !seen.has(n)) { seen.add(n); prepare(n, q); } continue; }
+        if (!m) continue;
         mats.character(m);
+        if (m.s2?.f.lib && !seen.has(n)) { seen.add(n); prepare(n, q); }
       }
       if (q.shadows && !n.receiveShadow && !n.userData.noreceive && n.material?.isMeshStandardMaterial) n.receiveShadow = true;
     });
@@ -154,14 +160,15 @@ export async function createRenderer(canvas, o = {}) {
     renderer.toneMapping = post ? THREE.NoToneMapping : THREE.ACESFilmicToneMapping;
     renderer.shadowMap.enabled = q.shadows > 0;
     shadows.setTier(q); pool.setTier(q); mirrors.setTier(q, hdr);
-    mats.q = q; T.aniso = Math.min(q.aniso, renderer.capabilities.getMaxAnisotropy()); T.max = Math.max(q.texSize, 256);
+    T.aniso = Math.min(q.aniso, renderer.capabilities.getMaxAnisotropy()); T.max = Math.max(q.texSize, 256); mats.setTier(q); seen = new WeakSet(); later.length = 0;
     W = H = 0; setSize();
     scene.traverse(n => { if (n.material) for (const m of [].concat(n.material)) m.needsUpdate = true; });
   }
 
   canvas.addEventListener?.('webglcontextlost', e => { e.preventDefault(); lost = true; }, false);
   canvas.addEventListener?.('webglcontextrestored', () => {
-    lost = false; scene.environment = null; sky.reset(); sky.setTier(q); configure(); apply(look); bake(); snap = true;
+    lost = false; scene.environment = null; sky.reset(); sky.setTier(q); configure(); apply(look); bake(); snap = true; gov.hold = 3;
+      if (stage.root) scan(stage.root, 100000);
   }, false);
 
   function release(S) {
@@ -174,24 +181,64 @@ export async function createRenderer(canvas, o = {}) {
     S.root?.traverse(n => { if (n.geometry && !n.isInstancedMesh) n.geometry.dispose(); else if (n.isInstancedMesh) n.dispose(); });
   }
   function park() {
+    for (const l of autoLamps.values()) l.remove(); autoLamps.clear();
     stage.lamps = pool.take(); stage.mirrors = mirrors.list; mirrors.list = []; stage.contacts = contacts.fixed; contacts.fixed = [];
     stage.group.removeFromParent(); return stage;
   }
   function enter(S) { stage = S; scene.add(S.group); pool.give(S.lamps); pool.warm = false; mirrors.list = S.mirrors; contacts.fixed = S.contacts; S.lamps = []; S.mirrors = []; S.contacts = []; snap = true; }
 
-  const drawVolumes = rt => {
-    volumeView.tDepth.value = post.scene.depthTexture; volumeView.uView.value.set(1 / rt.width, 1 / rt.height, camera.near, camera.far);
+  const drawLayer = layer => {
     const bg = scene.background, mask = camera.layers.mask, sm = renderer.shadowMap.autoUpdate, mu = scene.matrixWorldAutoUpdate;
-    scene.background = null; camera.layers.set(VOLUME_LAYER); renderer.shadowMap.autoUpdate = false; scene.matrixWorldAutoUpdate = false;
+    scene.background = null; camera.layers.set(layer); renderer.shadowMap.autoUpdate = false; scene.matrixWorldAutoUpdate = false;
     renderer.render(scene, camera);
     scene.background = bg; camera.layers.mask = mask; renderer.shadowMap.autoUpdate = sm; scene.matrixWorldAutoUpdate = mu;
   };
+  const drawVolumes = rt => { volumeView.tDepth.value = post.scene.depthTexture; volumeView.uView.value.set(1 / rt.width, 1 / rt.height, camera.near, camera.far); drawLayer(VOLUME_LAYER); };
+  const fxRoots = new Set();
+  const drawFx = rt => {
+    FX_U.s2Depth.value = post.scene.depthTexture; FX_U.s2View.value.set(1 / rt.width, 1 / rt.height, camera.near, camera.far); FX_U.s2Fx.value.w = 1;
+    drawLayer(FX_LAYER);
+    FX_U.s2Depth.value = null; FX_U.s2View.value.w = 0; FX_U.s2Fx.value.w = 0;
+  };
+  const attached = o => { while (o.parent) { if (!o.visible) return false; o = o.parent; } return o === scene; };
+
+  // Fire and magic emitters carry a light unless the stage or the effects module supplies one nearby.
+  const autoLamps = new Map();
+  function syncEmitters(g) {
+    const live = g?.emitters;
+    for (const [id, l] of autoLamps) if (!live?.has(id) || l.game !== g) { l.remove(); autoLamps.delete(id); }
+    if (!live || stage.env.autoLights === false) return;
+    for (const [id, e] of live) {
+      const k = EMIT_LIGHT[e.name], o = e.o; if (!k || !o || o.light === false) continue;
+      const src = o.actor?.pos || o.pos; if (!src) continue;
+      if (Array.isArray(o.size) && Math.max(...o.size) > 8) continue; // a field of sparks is not a lamp
+      const p = toVec3(src, tmp), s = clamp(typeof o.size === 'number' ? o.size : o.scale || o.radius || 1, 0.4, 3);
+      const taken = pool.lamps.some(l => !l.def.auto && !l.dead && (l.parent || l.follow ? l.world : l.position).distanceTo(p) < 2.5 + s * 0.5);
+      let l = autoLamps.get(id);
+      if (!l) {
+        if (taken) continue;
+        l = pool.add({ ...(typeof k === 'string' ? { kind: k } : k), pos: [p.x, p.y, p.z], auto: true, priority: 0.9 });
+        l.game = g; l.intensity *= s; l.distance *= Math.sqrt(s); autoLamps.set(id, l);
+      }
+      if (o.color) toColor(o.color, l.color);
+      l.visible = !taken && o.actor?.visible !== false;
+      l.position.set(p.x, p.y + (o.actor ? (o.actor.height || 1.8) * 0.7 : 0.5 * s), p.z);
+    }
+  }
 
   const R = {
     THREE, renderer, scene, camera, sun, hemi, assets: o.assets, settings, capture, q, tier, lighting: 'neutral', look, hdr,
     // Shared inputs for custom shaders. See README "Hooks".
     uniforms: U,
-    glsl: { uniforms: GLSL_UNIFORMS, common: GLSL_COMMON, fog: GLSL_FOG },
+    glsl: { uniforms: GLSL_UNIFORMS, common: GLSL_COMMON, fog: GLSL_FOG, fx: GLSL_FX, depth: GLSL_FX_DEPTH },
+    // For effect shaders. `uniforms` and `glsl` light, shadow and fog them; `layer(obj)` draws an object after the
+    // scene with depth to read. Without post-processing `layer` leaves the object where it is and returns false.
+    fx: {
+      uniforms: FX_U, glsl: GLSL_FX + GLSL_FX_DEPTH,
+      get layered() { return !!post; },
+      layer(obj) { if (!post || !obj) return false; toFxLayer(obj); fxRoots.add(obj); return true; },
+      unlayer(obj) { if (fxRoots.delete(obj)) fromFxLayer(obj); },
+    },
     ids: { materials: Object.keys(LIBRARY), lighting: Object.keys(PRESETS), water: Object.keys(WATERS), scatter: SCATTER, decals: DECALS },
 
     setTier(t) {
@@ -211,7 +258,7 @@ export async function createRenderer(canvas, o = {}) {
     // An independent copy of a material, keeping its treatment.
     clone(m) { return mats.clone(m); },
     // Adds GLSL to a shaded material: extend(m, { fpars, vbegin, color, rough, normal, emit, light, out }, uniforms)
-    extend(m, code, uniforms = {}) { if (!m.s2) mats.shade(m, { lite: true }); return extend(m, code, uniforms); },
+    extend(m, code, uniforms = {}) { if (!m) return m; if (!m.s2) mats.shade(m, { lite: true }); return extend(m, code, uniforms); },
     // Gives a geometry UVs in metres.
     boxUv(geo, scale = 1) { return boxUv(geo, new THREE.Vector3(scale, scale, scale)); },
     // Prepares meshes added after the stage was built.
@@ -219,6 +266,7 @@ export async function createRenderer(canvas, o = {}) {
     model(path, p = {}) { return loadModel(path, p || {}, ctx()); },
 
     beginStage(def = {}, variant = '') {
+      building = 1;
       if (stage.root || stage.owned.length || pool.lamps.length) release(park()); else park().group.removeFromParent();
       enter(newStage(def, variant));
       const m = def.marks && Object.values(def.marks)[0];
@@ -227,18 +275,12 @@ export async function createRenderer(canvas, o = {}) {
       for (const v of def.env?.volumes || []) R.addVolume(v);
     },
     async endStage(def, root) {
+      building = building === 3 ? 4 : 0;
       stage.root = root; def = def || stage.def;
       if (root) scan(root, 400000);
       // things made but never attached are dropped
       stage.owned = stage.owned.filter(obj => { if (obj.parent) return true; obj.userData.dispose?.(); return false; });
       stage.scatters = stage.scatters.filter(s => s.parent); stage.waters = stage.waters.filter(w => w.parent);
-      if (def.env?.autoLights !== false) for (const e of def.emitters || []) {
-        const k = EMIT_LIGHT[e.fx]; if (!k || !e.pos) continue;
-        const p = toVec3(e.pos); if (pool.lamps.some(l => (l.def.pos ? toVec3(l.def.pos, tmp) : tmp.copy(l.position)).distanceTo(p) < 2.5)) continue;
-        const s = clamp(typeof e.size === 'number' ? e.size : e.scale || 1, 0.4, 3);
-        const l = R.addLight({ ...(typeof k === 'string' ? { kind: k } : k), pos: [p.x, p.y + 0.5 * s, p.z], auto: true });
-        if (e.color) toColor(e.color, l.color); l.intensity *= s; l.distance *= Math.sqrt(s);
-      }
       await R.settle();
       if (!lost) {
         try { renderer.setRenderTarget(post ? post.scene : null); if (renderer.compileAsync && !capture) await Promise.race([renderer.compileAsync(scene, camera), new Promise(r => setTimeout(r, 4000))]); else renderer.compile(scene, camera); } catch (e) { console.warn('gfx: precompile', e); }
@@ -259,10 +301,15 @@ export async function createRenderer(canvas, o = {}) {
     },
 
     setLighting(id, over = {}, dur = 0) {
+      // The game announces a stage's lighting once before the view is built and again after.
+      // What the view itself chose in between stands.
+      if (building === 4) { building = 0; if (!dur && id === announced && over === announcedOver) return look; }
+      else if (building === 1) { building = 2; announced = id; announcedOver = over; }
+      else if (building === 2) building = 3;
       if (id && typeof id === 'object') { dur = typeof over === 'number' ? over : 0; over = id; id = R.lighting; }
       if (!PRESETS[id]) { if (id !== undefined) console.warn(`gfx: unknown lighting "${id}"`); id = PRESETS[R.lighting] && id === undefined ? R.lighting : 'day'; }
       lightArgs = [id, over || {}]; R.lighting = id;
-      const next = resolve(id, stage.env, over || {});
+      const next = resolve(id, stage.env, over || {}, stage.def.lighting);
       sky.probe(next.hdri);
       if (dur > 0) { from = look; to = next; fade = 0; fadeDur = dur; fadeStart = game ? game.clock : null; }
       else { from = null; to = next; fade = 1; apply(next); snap = true; }
@@ -270,7 +317,7 @@ export async function createRenderer(canvas, o = {}) {
     },
 
     addLight(d) { return pool.add(d); },
-    flash(pos, color = 0xffffff, intensity = 30, dur = 0.3, range = 15) { if (pos) pool.flash(pos, color, intensity, dur, range, settings.flash ?? 1); },
+    flash(pos, color = 0xffffff, intensity = 30, dur = 0.3, range = 15) { if (pos?.pos && pos.x === undefined) ({ pos, color = color, intensity = intensity, dur = dur, range = range } = pos); if (pos) pool.flash(pos, color, intensity, dur, range, settings.flash ?? 1); },
     addVolume(d = {}) { const v = makeVolume(d, q); (d.parent || stage.group).add(v.object); stage.volumes.push(v); return v; },
     addMirror(mesh, p = {}) { return mirrors.add(mesh, p); },
     addContact(d) { return contacts.place(d); },
@@ -284,6 +331,7 @@ export async function createRenderer(canvas, o = {}) {
       if (lost) return;
       const now = performance.now(), real = lastNow ? (now - lastNow) / 1000 : 0; lastNow = now;
       const g = f.g || null; if (g) game = g;
+      if (building === 4) building = 0;
       // frames may be skipped; measure elapsed time on the game clock when there is one
       let rdt = f.rdt ?? f.dt ?? 0, dt = f.dt ?? rdt;
       if (f.clock !== undefined) { if (lastClock !== null && f.clock >= lastClock) { const el = f.clock - lastClock; if (el > rdt + 1e-3) { dt = Math.max(dt, el * (g?.timeScale ?? 1)); rdt = el; } } lastClock = f.clock; }
@@ -320,13 +368,16 @@ export async function createRenderer(canvas, o = {}) {
         if (e > 0 && e < 0.9 && hash1(slot + 7) < 0.75 * look.lightning) bolt = (Math.exp(-e * 9) + (e > 0.25 ? 0.7 * Math.exp(-(e - 0.25) * 7) : 0)) * calm;
       }
       if (look.pulse > 0) pulse = 1 + look.pulse * 0.35 * Math.sin(time * 5) * (0.3 + 0.7 * calm);
-      sun.intensity = sun.userData.base * pulse * (1 + bolt * 3);
+      if (sun.userData.set !== undefined && sun.intensity !== sun.userData.set) sun.userData.base = sun.intensity; // edited from outside
+      sun.intensity = sun.userData.set = sun.userData.base * pulse * (1 + bolt * 3);
       if (look.cycle > 0) { const I = Math.max(...look.sun, 1e-4); tmpC.setHSL((time * 0.08 * (0.3 + 0.7 * motion)) % 1, 0.7, 0.6); setC(sun.color, look.sun, 1 / I).lerp(tmpC, 0.6 * look.cycle); setC(U.s2Rim.value, look.rim).lerp(tmpC.setHSL((time * 0.08 + 0.5) % 1, 0.9, 0.55).multiplyScalar(luma(look.rim) * 2), look.cycle); }
       sky.u.uFlash.value = bolt * 0.5;
-      if (hdr) scene.environmentIntensity = (look.pulse > 0 ? 0.6 + 0.4 * pulse + (pulse - 1) : 1) * (1 + bolt * 1.5);
+      if (hdr && (look.pulse > 0 || bolt > 0 || envMoved)) { scene.environmentIntensity = (look.pulse > 0 ? 0.6 + 0.4 * pulse + (pulse - 1) : 1) * (1 + bolt * 1.5); envMoved = look.pulse > 0 || bolt > 0; }
 
       shadows.update(camera, U.s2SunDir.value, look, focusPt, k, cut || capture);
+      if (g?.emitters) syncEmitters(g); else if (stage.def.emitters && !autoLamps.size) syncEmitters(stage.fake ||= { emitters: new Map(stage.def.emitters.map((e, i) => [i, { name: e.fx, o: e }])) });
       pool.update(rdt, time, camera, focusPt, cut, 0.4 + 0.6 * calm);
+      fxUpdate(shadows, pool, look);
 
       // figures
       let np = 0, nr = 0;
@@ -353,7 +404,8 @@ export async function createRenderer(canvas, o = {}) {
 
       let layered = false;
       for (const v of stage.volumes) if (!v.dead && v.layer(!!post) && v.object.visible) layered = true;
-      if (post) post.drawVolumes = layered ? drawVolumes : null; else { volumeView.uView.value.w = 0; volumeView.tDepth.value = null; }
+      if (post) { post.drawVolumes = layered ? drawVolumes : null; let any = false; for (const o of fxRoots) if (attached(o)) { any = true; break; } post.drawFx = any ? drawFx : null; }
+      else { volumeView.uView.value.w = 0; volumeView.tDepth.value = null; if (fxRoots.size) { for (const o of fxRoots) fromFxLayer(o); fxRoots.clear(); } }
 
       renderer.info.reset();
       mirrors.update(camera, camera.aspect);
@@ -366,9 +418,9 @@ export async function createRenderer(canvas, o = {}) {
         stats.calls = renderer.info.render.calls; stats.tris = renderer.info.render.triangles; return;
       }
       const G = post.g;
-      G.uExp.value = exposure; G.uClock.value = (f.clock ?? time) % 1000; G.uScale.value = k;
+      G.uExp.value = exposure; G.uClock.value = (f.clock ?? time) % 1000; G.uMotion.value = motion; G.uScale.value = k;
       G.uLook.value.z = look.vig + (P.vignette || 0) * 0.7;
-      G.uFxA.value.set(clamp(P.desat || 0), clamp(P.blur || 0), clamp(P.hurt || 0) * calm, clamp(P.dream || 0));
+      G.uFxA.value.set(clamp(P.desat || 0), clamp(P.blur || 0), clamp(P.hurt || 0) * calm * 0.6, clamp(P.dream || 0));
       G.uFxB.value.set(clamp(P.magic || 0), clamp(Math.max(P.tv || 0, look.tv)), clamp(P.sepia || 0), clamp(P.dizzy || 0) * motion);
       G.uFxC.value.set(Math.min(P.flash || 0, 1.5) * GFX_TUNE.flashMax * calm, clamp(P.whiteout || 0), clamp(P.fade || 0), clamp(P.slow || 0));
       if (P.flashColor) G.uFlashC.value.fromArray(P.flashColor); if (P.fadeColor) G.uFadeC.value.fromArray(P.fadeColor);
@@ -376,10 +428,34 @@ export async function createRenderer(canvas, o = {}) {
       // depth of field
       const want = f.blur > 0 ? f.blur : g && !g.cine && g.cam?.mode === 'follow' ? GFX_TUNE.gameplayDof * (settings.dof ?? 1) : 0;
       const rate = cut ? 1 : 1 - Math.exp(-GFX_TUNE.focusRate * rdt);
-      focusD += (fd - focusD) * rate; dofK += (want - dofK) * rate;
+      let aim = fd, size = k, front = 0, behind = 0;
+      if (f.blur > 0 && f.figs) {
+        // find who the shot is about, so faces never fall out of focus
+        subs.length = 0;
+        for (const [a, e] of f.figs) {
+          const fig = e.fig || e; if (!fig?.root?.visible) continue;
+          const h = a.height || fig.height || 1.8; tmp.fromArray(a.eye || a.pos); if (!a.eye) tmp.y += h * 0.85;
+          tmp.applyMatrix4(camera.matrixWorldInverse); const z = -tmp.z; if (z < 0.1) continue;
+          tmp.applyMatrix4(camera.projectionMatrix); const off = Math.max(Math.abs(tmp.x), Math.abs(tmp.y) * 0.8); if (off > 0.95) continue;
+          subs.push({ z, h, off, w: h / z * (1.2 - off) });
+        }
+        if (subs.length) {
+          const near = subs.reduce((p, s) => (Math.abs(s.z - fd) < Math.abs(p.z - fd) ? s : p));
+          const main = subs.reduce((p, s) => (s.w > p.w ? s : p));
+          const fixed = g?.cam?.focusAt !== undefined;
+          let s = near;
+          if (!fixed && Math.abs(near.z - fd) > Math.max(near.h * 0.8, fd * 0.25) && main.h / main.z > 0.25) { s = main; aim = main.z; }
+          size = clamp(s.h / 1.8, 0.3, 14);
+          if (Math.abs(s.z - aim) < s.h) aim += (s.z - aim) * 0.7;
+          // companions at about the same depth share the focus
+          for (const o of subs) { const d = o.z - aim; if (Math.abs(d) < Math.max(1.6 * size, aim * 0.3) && o.h / o.z > 0.15) { front = Math.max(front, -d + o.h * 0.25); behind = Math.max(behind, d + o.h * 0.3); } }
+        }
+      }
+      focusD += (aim - focusD) * rate; dofK += (want - dofK) * rate;
       // long lenses and near subjects blur more
-      const lens = clamp(40 / camera.fov, 0.6, 1.8) * clamp(1.25 - Math.log2(Math.max(focusD / k, 0.5)) * 0.18, 0.45, 1.3);
+      const lens = clamp(40 / camera.fov, 0.6, 1.8) * clamp(1.25 - Math.log2(Math.max(focusD / size, 0.5)) * 0.18, 0.45, 1.3);
       G.uDof.value.set(Math.max(focusD, 0.1), dofK * lens, GFX_TUNE.maxCocFrac, f.blur > 0 ? 0 : 1);
+      G.uSlab.value.set(Math.min(Math.max(front, 0.5 * size), focusD * 0.6), Math.max(behind, 0.7 * size));
 
       // air
       const sv = tmp.copy(U.s2SunDir.value).transformDirection(camera.matrixWorldInverse); G.uSunV.value.copy(sv);
@@ -400,6 +476,7 @@ export async function createRenderer(canvas, o = {}) {
       stats.calls = renderer.info.render.calls; stats.tris = renderer.info.render.triangles;
       // shadow maps exist only after the first draw
       if (!s0 && sun.castShadow && sun.shadow.map) { G.tShadow.value = sun.shadow.map.texture; G.uShadowM.value.copy(sun.shadow.matrix); G.uHasShadow.value.x = 1; if (shadows.far.shadow.map && shadows.far.parent) { G.tShadow2.value = shadows.far.shadow.map.texture; G.uShadowM2.value.copy(shadows.far.shadow.matrix); G.uHasShadow.value.y = 1; } }
+      if (!s0 && sun.shadow.map) fxUpdate(shadows, pool, look);
       post.render(camera, rdt, cut || (capture && rdt > 0.2));
     },
     stats: () => ({ tier, calls: stats.calls, tris: stats.tris, textures: renderer.info.memory.textures, programs: renderer.info.programs?.length || 0, geometries: renderer.info.memory.geometries, scale: +gov.scale.toFixed(2), size: [W, H], lights: pool.lamps.length, lighting: R.lighting }),
@@ -416,8 +493,10 @@ export async function createRenderer(canvas, o = {}) {
       for (const S of mats.sets.values()) for (const fn of S.users) if (live.has(fn.owner)) { for (const f of S.files) T.touch(f); break; }
       T.touch(`hdri/${look.hdri}.webp`);
       T.trim(1);
-      for (const m of mats.custom) if (!live.has(m)) mats.custom.delete(m);
+      for (const S of stashed.values()) S.root?.traverse(n => { if (n.material) for (const m of [].concat(n.material)) live.add(m); });
+      mats.forget(live);
       renderer.renderLists.dispose();
+      for (const o of fxRoots) if (!o.parent) { fromFxLayer(o); fxRoots.delete(o); }
     },
     get exposure() { return U.s2Misc.value.x; },
     get debug() { return { post, sky, pool, shadows, mirrors, mats, stage, contacts, lightArgs }; },

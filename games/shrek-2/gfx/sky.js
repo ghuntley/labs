@@ -251,7 +251,7 @@ void main(){
     vec3 h = pow(texture2D(tHdri, vec2(vUv.x + uE.x, vUv.y)).rgb, vec3(2.2));
     h = min(h / max(1. - h, .04), vec3(16.));
     // keep the photograph's structure, in the colours of this light
-    vec3 tinted = mix(h * uHdriK, s2Luma(h) * uAmb * 2., .55);
+    vec3 tinted = mix(h * uHdriK, s2Luma(h) * uAmb * 2., .7);
     c = mix(sky, tinted, uE.y);
     c = mix(c, mix(c, uGroundL, .6), smoothstep(0., -.3, d.y) * (1. - uE.z));
   }
@@ -267,7 +267,7 @@ export class Sky {
     this.u = {
       uTop: c3(), uMid: c3(), uHor: c3(), uGround: c3(), uGlowC: c3(), uDiscD: u(new THREE.Vector3(0, 1, 0)), uDiscC: c3(), uMoonD: u(new THREE.Vector3(0, 1, 0)), uCloudC: c3(), uCloudS: c3(),
       uP: u(new THREE.Vector4()), uQ: u(new THREE.Vector4()), uC: u(new THREE.Vector4(1, 0, 0.13, 0.37)),
-      uFog: U.s2Fog, uFogP: U.s2FogP, uFogSun: U.s2FogSun, uFogD: U.s2SunDir, uTime: U.s2Time, uFlash: u(0), tNoise: U.s2Noise, tClouds: u(null), tN3: u(null),
+      uFog: u(new THREE.Vector4()), uFogP: u(new THREE.Vector4()), uFogSun: U.s2FogSun, uFogD: U.s2SunDir, uTime: U.s2Time, uFlash: u(0), tNoise: U.s2Noise, tClouds: u(null), tN3: u(null),
     };
     this.e = { ...this.u, tHdri: u(null), uAmb: c3(), uHdriK: c3(), uGroundL: c3(), uSkyK: c3(), uKey: c3(), uE: u(new THREE.Vector4()) };
     this.mesh = new THREE.Mesh(new THREE.SphereGeometry(10, 32, 16), new THREE.MeshBasicMaterial());
@@ -314,6 +314,10 @@ export class Sky {
     U_.uQ.value.set(L.stars, L.moon, L.moonSize, L.clouds);
     U_.uC.value.x = L.cloudScale; U_.uC.value.y = L.cirrus;
     this.mesh.visible = !L.skyOff;
+    // room haze stays in the room
+    const out = 1 - (L.indoors || 0);
+    U_.uFog.value.set(L.farC[0], L.farC[1], L.farC[2], L.fogD * out + Math.min(L.fogD, 0.002) * (1 - out));
+    U_.uFogP.value.copy(U.s2FogP.value);
     this.probe(L.hdri);
     this.dirty = true;
   }

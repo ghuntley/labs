@@ -65,6 +65,27 @@ export function band(r, soft) {
   return v => (lo === -Infinity || lo === null ? 1 : sm((v - lo) / soft + 0.5)) * (hi === Infinity ? 1 : sm((hi - v) / soft + 0.5));
 }
 
+// Rectangle around any shape, or null.
+export function extent(s) {
+  if (!s || typeof s !== 'object') return null;
+  if (Array.isArray(s)) {
+    if (typeof s[0] === 'number') return boundsOf(s);
+    const all = s.map(extent); if (!all.length || !all.every(Boolean)) return null;
+    return [Math.min(...all.map(b => b[0])), Math.min(...all.map(b => b[1])), Math.max(...all.map(b => b[2])), Math.max(...all.map(b => b[3]))];
+  }
+  if (s.invert) return null;
+  if (s.rect) return boundsOf(s.rect);
+  if (s.circle) { const c = s.circle; return c.length === 4 ? boundsOf([c[0], c[2], c[3]]) : boundsOf(c); }
+  if (s.cyl) return boundsOf([s.cyl[0], s.cyl[2], s.cyl[3]]);
+  if (s.ellipse) { const [x, z, a, b] = s.ellipse; return [x - a, z - b, x + a, z + b]; }
+  if (s.min && s.max) return [s.min[0], s.min[2], s.max[0], s.max[2]];
+  if (s.box) { const B = s.box, [x, z, w, d] = B.length === 6 ? [B[0], B[2], B[3], B[5]] : B, r = s.yaw ? Math.hypot(w, d) / 2 : 0; return r ? [x - r, z - r, x + r, z + r] : [x - w / 2, z - d / 2, x + w / 2, z + d / 2]; }
+  const pts = s.poly || s.polygon || s.path || s.line;
+  if (!pts?.length) return null;
+  const w = s.path || s.line ? (s.width ?? (s.r ? s.r * 2 : 2)) / 2 + 0.5 : 0, P = pts.map(xz);
+  return [Math.min(...P.map(p => p[0])) - w, Math.min(...P.map(p => p[1])) - w, Math.max(...P.map(p => p[0])) + w, Math.max(...P.map(p => p[1])) + w];
+}
+
 export function boundsOf(b, def) {
   b = b || def || [-50, -50, 50, 50];
   if (b.length === 6) return [b[0], b[2], b[3], b[5]];

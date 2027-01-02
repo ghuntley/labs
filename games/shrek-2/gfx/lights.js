@@ -85,11 +85,11 @@ export class Lamp extends THREE.Object3D {
     super();
     const K = KINDS[d.kind] || (KINDS[d.type]) || {};
     this.isLamp = true; this.pool = pool; this.def = d;
-    this.spot = d.type === 'spot' || d.type === 'SpotLight';
+    this.spot = d.type === 'spot' || d.type === 'SpotLight' || d.type === 'spotlight' || (!d.type && !!d.target);
     this.color = toColor(d.color ?? K.color ?? 0xffd8a0);
     this.intensity = d.intensity ?? K.intensity ?? 20;
     this.distance = d.range ?? d.distance ?? K.range ?? (this.spot ? 20 : 15);
-    this.angle = d.angle ?? 0.6; this.penumbra = d.penumbra ?? 0.5; this.decay = d.decay ?? 2;
+    this.angle = d.angle > 1.6 ? d.angle * Math.PI / 180 : d.angle ?? 0.6; this.penumbra = d.penumbra ?? 0.5; this.decay = d.decay ?? 2;
     this.flicker = d.flicker === true ? 0.3 : +(d.flicker ?? K.flicker ?? 0) || 0;
     this.wantsShadow = !!d.shadow; this.haze = d.haze ?? 1; this.priority = d.priority ?? 1; this.fixedGain = d.gain === false || d.always;
     this.castShadow = false;
@@ -99,7 +99,8 @@ export class Lamp extends THREE.Object3D {
     else if (d.dir) this.target.position.copy(this.position).add(toVec3(d.dir).normalize().multiplyScalar(5));
     else this.target.position.copy(this.position).add(new THREE.Vector3(0, -5, 0));
     this.seed = (pool.serial++ * 7.31) % 100; this.w = 0; this.slot = null; this.world = new THREE.Vector3(); this.aim = new THREE.Vector3(); this.out = 0;
-    if (d.parent) { d.parent.add(this); d.parent.add(this.target); }
+    this.follow = d.follow || null;
+    if (d.parent?.isObject3D) { d.parent.add(this); d.parent.add(this.target); }
   }
   get range() { return this.distance; } set range(v) { this.distance = v; }
   set(p) {
@@ -130,7 +131,7 @@ export class LightPool {
     }
     this.since = 1;
   }
-  add(d) { const l = new Lamp(d || {}, this); this.lamps.push(l); this.since = 1; return l; }
+  add(d) { if (Array.isArray(d)) d = { pos: d }; const l = new Lamp(d || {}, this); this.lamps.push(l); this.since = 1; return l; }
   drop(l) { const i = this.lamps.indexOf(l); if (i >= 0) this.lamps.splice(i, 1); if (l.slot) { l.slot.lamp = null; l.slot.l.intensity = 0; l.slot = null; } this.since = 1; }
   take() { const all = this.lamps; for (const l of all) { if (l.slot) { l.slot.lamp = null; l.slot.l.intensity = 0; } l.slot = null; l.w = 0; } this.lamps = []; this.flashes = []; this.want = null; return all; }
   give(all) { this.lamps = all.filter(l => !l.dead); this.since = 1; }
@@ -146,6 +147,7 @@ export class LightPool {
   live(l) {
     if (!l.visible || l.intensity <= 0) return false;
     if (l.parent) { let o = l; while (o.parent) { if (!o.visible) return false; o = o.parent; } if (o !== this.scene) return false; l.getWorldPosition(l.world); }
+    else if (l.follow) { const o = l.follow.root || l.follow; if (o.isObject3D) { if (!o.visible) return false; o.getWorldPosition(l.world).add(l.position); } else if (o.pos) { if (o.visible === false || o.gone) return false; l.world.fromArray(o.pos).add(l.position); } }
     else l.world.copy(l.position);
     return true;
   }

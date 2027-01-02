@@ -37,22 +37,33 @@ vec3 lamps(vec3 ro, vec3 rd, float dist){
     if (h2 >= R2) continue;
     float hw = sqrt(R2 - h2), a = max(tc - hw, 0.), b = min(tc + hw, dist);
     if (b <= a) continue;
-    float h = sqrt(h2 + .6), win = 1. - h2 / R2;
+    float h = sqrt(h2 + 1.2), win = 1. - h2 / R2;
     acc += uLampC[i] * (atan((b - tc) / h) - atan((a - tc) / h)) / h * win * win;
   }
   return acc;
 }`;
+const TONE = `
+vec3 aces(vec3 c){
+        c *= ${TONE_GAIN.toFixed(5)};
+        c = mat3(.59719, .07600, .02840, .35458, .90834, .13383, .04823, .01566, .83777) * c;
+        c = (c * (c + .0245786) - .000090537) / (c * (.983729 * c + .4329510) + .238081);
+        return clamp(mat3(1.60475, -.10208, -.00327, -.53108, 1.10813, -.07276, -.07367, -.00605, 1.07602) * c, 0., 1.);
+      }
+      vec3 toSRGB(vec3 c){ return mix(c * 12.92, 1.055 * pow(c, vec3(1. / 2.4)) - .055, step(.0031308, c)); }
+`;
 // Circle of confusion in -1..1 (negative in front of the focus).
 const COC = `
 uniform vec4 uDof; // focus, strength, max radius (fraction of height), far-only
+uniform vec2 uSlab; // metres kept sharp in front of and behind the focus
 float coc(float z){
   float f = uDof.x;
-  float c = (z - f) / max(z, 1e-3);
-  // a band around the subject stays sharp
-  float band = mix(.12, .6, uDof.w);
+  // the subject and anyone beside it stay sharp
+  float e = z < f ? min(z - (f - uSlab.x), 0.) : max(z - (f + uSlab.y), 0.);
+  float c = e / max(z, 1e-3);
+  float band = mix(.06, .6, uDof.w);
   c = sign(c) * max(abs(c) - band, 0.) / (1. - band);
   if (c < 0.) c *= (1. - uDof.w) * .8;
-  return clamp(c * uDof.y * 1.6, -1., 1.);
+  return clamp(c * uDof.y * 2.2, -1., 1.);
 }`;
 
 export class Post {
@@ -64,7 +75,7 @@ export class Post {
     const P = (f, un, x) => { const m = pass(f, un, x); this.mats.push(m); return m; };
     this.scene = T({ ...hdr, depthBuffer: true, samples: q.msaa || 0 });
     this.scene.depthTexture = new THREE.DepthTexture(4, 4, THREE.UnsignedIntType);
-    this.lit = T(); this.ldr = T(ldr); this.fxRT = T(); this.drawVolumes = null;
+    this.lit = T(); this.ldr = T(ldr); this.fxRT = T(); this.drawVolumes = null; this.drawFx = null; this.layerRT = null; this.mk = T;
     this.mips = Array.from({ length: q.bloom || 0 }, () => T());
     this.aoRT = q.ao ? [T(ldr), T(ldr)] : null;
     this.giRT = q.gi && q.ao ? [T(), T()] : null;
@@ -80,11 +91,11 @@ export class Post {
       uCamW: u(new THREE.Matrix4()), uCamP: v3(), uSunV: v3(0, 1, 0), uSunL: v3(), uSunS: v4(),
       uOcc: v4(1, 0.5, 0.6, 0), // ao, contact shadow, bounce, lamp haze
       uAir: v4(0, 60, 0, 0.05), // density, reach, base height, falloff
-      uDapple: u(0), uScale: u(1),
+      uDapple: u(0), uScale: u(1), uFar: v4(0, 0, 0, 0), uChroma: u(0), uMotion: u(1),
       tShadow: u(null), uShadowM: u(new THREE.Matrix4()), tShadow2: u(null), uShadowM2: u(new THREE.Matrix4()), uHasShadow: v2(),
       uLamp: u(Array.from({ length: NL }, () => new THREE.Vector4())), uLampC: u(Array.from({ length: NL }, () => new THREE.Color())),
       s2Fog: U.s2Fog, s2FogP: U.s2FogP, s2FogSun: U.s2FogSun, s2SunDir: U.s2SunDir, s2Noise: U.s2Noise, s2Time: U.s2Time,
-      uDof: v4(10, 0, 0.012, 0),
+      uDof: v4(10, 0, 0.012, 0), uSlab: u(new THREE.Vector2(0.3, 0.3)),
       uExp: u(1), uAdapt: v4(0.3, 0.5, 1, 0), // target, strength, blend, unused
       uBloom: u(0.06), uThr: u(new THREE.Vector2(1.2, 0.6)),
       uLook: v4(1, 1, 0.3, 0.01), uShade: v3(1, 1, 1), uHigh: v3(1, 1, 1), uGain: v3(1, 1, 1), uLift: u(0),
@@ -194,8 +205,8 @@ export class Post {
             float h = exp(-max(w.y - uAir.z, 0.) * uAir.w);
             sum += l * h * (.55 + .9 * textureLod(s2Noise, w.xz * .03 + w.y * .02 + s2Time * .004, 0.).r);
           }
-          float mu = dot(rd, s2SunDir), g = .6;
-          float ph = min((1. - g * g) / pow(1. + g * g - 2. * g * mu, 1.5), 5.) * .12 + .06;
+          float mu = dot(rd, s2SunDir), g = .65;
+          float ph = min((1. - g * g) / pow(1. + g * g - 2. * g * mu, 1.5), 4.) * .1 + .03;
           acc += uSunL * sum * st * uAir.x * ph;
         }
         if (uOcc.w > 0.) acc += lamps(uCamP, rd, dist) * uOcc.w;
@@ -213,7 +224,7 @@ export class Post {
     // ---- everything that happens between surface and lens
     const defs = {}; if (this.aoRT) defs.AO = 1; if (this.giRT) defs.GI = 1; if (this.volRT) defs.VOL = 1;
     this.atmos = P(DEPTH + GLSL_FOG + (this.volRT ? '' : LAMPS(NL)) + `
-      uniform sampler2D tSrc, tAO, tGI, tVol, tFx; uniform float uFxOn; uniform mat4 uCamW; uniform vec3 uCamP, s2FogSun, s2SunDir; uniform vec4 s2Fog, s2FogP, uOcc, uUnder;
+      uniform sampler2D tSrc, tAO, tGI, tVol, tFx, tLayer; uniform float uFxOn, uLayerOn; uniform mat4 uCamW; uniform vec3 uCamP, s2FogSun, s2SunDir; uniform vec4 s2Fog, s2FogP, uOcc, uUnder, uFar;
       void main(){
         vec3 c = safe(texture2D(tSrc, vUv).rgb);
         float d = texture2D(tDepth, vUv).x; vec3 vp = vdir(vUv) * linZ(d); vec3 rd = normalize(mat3(uCamW) * vp); float dist = length(vp);
@@ -230,7 +241,12 @@ export class Post {
           c += bounce;
           #endif
           #endif
-          if (s2Fog.a > 0.) c = mix(c, s2FogColor(rd, s2Fog.rgb, s2FogSun, s2SunDir), s2FogAmount(uCamP, rd, dist, s2Fog, s2FogP));
+          if (s2Fog.a > 0.) {
+            // seen from indoors, the far world takes the haze of the sky outside
+            float away = uFar.a * smoothstep(35., 160., dist);
+            float amt = mix(s2FogAmount(uCamP, rd, dist, s2Fog, s2FogP), min(1. - exp(-max(dist - 40., 0.) * .0016), .7), away);
+            c = mix(c, s2FogColor(rd, mix(s2Fog.rgb, uFar.rgb, away), s2FogSun, s2SunDir), amt);
+          }
         } else dist = 1e4;
         #ifdef VOL
         c += texture2D(tVol, vUv).rgb;
@@ -238,9 +254,10 @@ export class Post {
         if (uOcc.w > 0.) c += lamps(uCamP, rd, dist) * uOcc.w;
         #endif
         if (uFxOn > 0.) { vec4 v = texture2D(tFx, vUv); c = c * (1. - v.a) + v.rgb; }
+        if (uLayerOn > 0.) { vec4 v = texture2D(tLayer, vUv); c = c * (1. - sat(v.a)) + safe(v.rgb); }
         if (uUnder.a > 0.) c = mix(c * uUnder.rgb * 2., uUnder.rgb, 1. - exp(-min(dist, 200.) * uUnder.a));
         gl_FragColor = vec4(c, 1.);
-      }`, { ...C, ...G, tSrc: u(this.scene.texture), tAO: u(null), tGI: u(null), tVol: u(null), tFx: u(this.fxRT.texture), uFxOn: u(0) }, { defines: defs });
+      }`, { ...C, ...G, tSrc: u(this.scene.texture), tAO: u(null), tGI: u(null), tVol: u(null), tFx: u(this.fxRT.texture), uFxOn: u(0), tLayer: u(null), uLayerOn: u(0) }, { defines: defs });
 
     // ---- depth of field
     const DN = q.dof || 8;
@@ -251,10 +268,10 @@ export class Post {
         for (int i = 0; i < 4; i++) {
           vec2 uv = vUv + vec2(i & 1, i >> 1) * uPx - uPx * .5;
           vec3 s = min(texture2D(tSrc, uv).rgb, 24.); float cc = coc(linZ(texture2D(tDepth, uv).x));
-          float w = 1. / (1. + luma(s) * .25); c += s * w; wsum += w; k = abs(cc) > abs(k) ? cc : k;
+          float w = 1. / (1. + luma(s) * .25); c += s * w; wsum += w; k = i == 0 ? cc : min(k, cc);
         }
         gl_FragColor = vec4(c / wsum, k);
-      }`, { ...C, uDof: G.uDof, tSrc: u(this.lit.texture), uPx: v2() });
+      }`, { ...C, uDof: G.uDof, uSlab: G.uSlab, tSrc: u(this.lit.texture), uPx: v2() });
     this.dofGather = P(COC + `
       uniform sampler2D tSrc; uniform float uAsp; uniform float uTexel;
       void main(){
@@ -279,8 +296,8 @@ export class Post {
         bg /= bw; float fa = sat(cover / ${DN}.);
         if (m.a < -.02) fa = max(fa, sat(mc * 3.));
         vec3 f = fw > 0. ? fg / fw : bg;
-        gl_FragColor = vec4(mix(bg, f, fa), max(m.a > 0. ? m.a : 0., fa));
-      }`, { uDof: G.uDof, tSrc: u(null), uAsp: G.uAsp, uTexel: u(0) });
+        gl_FragColor = vec4(mix(bg, f, fa), fa);
+      }`, { uDof: G.uDof, uSlab: G.uSlab, tSrc: u(null), uAsp: G.uAsp, uTexel: u(0) });
     this.dofFill = P(`
       uniform sampler2D tSrc; uniform vec2 uPx;
       void main(){
@@ -313,38 +330,44 @@ export class Post {
     { tSrc: u(null), uPx: v2() }, { blending: THREE.AdditiveBlending, transparent: true });
 
     // ---- eye adaptation
-    this.meter = P(`
-      uniform sampler2D tSrc;
+    this.meter = P(TONE + `
+      uniform sampler2D tSrc; uniform vec3 uShade, uHigh, uGain;
       void main(){
-        float s = 0.;
-        for (int i = 0; i < 4; i++) for (int j = 0; j < 4; j++) s += log(clamp(luma(texture2D(tSrc, vUv + (vec2(i, j) - 1.5) / 64.).rgb), .004, 6.));
-        vec2 c = vUv - .5; gl_FragColor = vec4(s / 16., 1.2 - dot(c, c) * 2.5, 0., 1.);
-      }`, { tSrc: u(this.lit.texture) });
+        float s = 0., ch = 0.;
+        for (int i = 0; i < 4; i++) for (int j = 0; j < 4; j++) {
+          vec3 q = max(texture2D(tSrc, vUv + (vec2(i, j) - 1.5) / 64.).rgb, 0.); float l = luma(q);
+          s += log(clamp(l, .004, 6.));
+          if ((i + j) % 2 == 0) {
+            // saturation as it will show on screen
+            vec3 o = toSRGB(aces(q * mix(uShade, uHigh, smoothstep(.02, .8, l)) * uGain));
+            float hi = max(o.r, max(o.g, o.b)), lo = min(o.r, min(o.g, o.b));
+            ch += (hi - lo) / max(hi, .02);
+          }
+        }
+        vec2 c = vUv - .5; gl_FragColor = vec4(s / 16., 1.2 - dot(c, c) * 2.5, ch / 8., 1.);
+      }`, { tSrc: u(this.lit.texture), uShade: G.uShade, uHigh: G.uHigh, uGain: G.uGain });
     this.adapt = P(`
-      uniform sampler2D tSrc, tPrev; uniform vec4 uAdapt;
+      uniform sampler2D tSrc, tPrev; uniform vec4 uAdapt; uniform float uChroma;
       void main(){
-        float s = 0., w = 0.;
-        for (int i = 0; i < 16; i += 1) for (int j = 0; j < 16; j += 1) { vec2 m = texelFetch(tSrc, ivec2(i, j), 0).rg; s += m.r * m.g; w += m.g; }
-        float avg = s / w;
+        float s = 0., w = 0., ch = 0.;
+        for (int i = 0; i < 16; i += 1) for (int j = 0; j < 16; j += 1) { vec3 m = texelFetch(tSrc, ivec2(i, j), 0).rgb; s += m.r * m.g; ch += m.b * m.g; w += m.g; }
+        float avg = s / w; ch /= w;
         float want = clamp((log(uAdapt.x) - avg) * uAdapt.y, -1., 1.1);
-        float prev = texelFetch(tPrev, ivec2(0), 0).r;
-        if (!(prev == prev)) prev = want;
-        gl_FragColor = vec4(mix(prev, want, uAdapt.z), avg, 0., 1.);
-      }`, { tSrc: u(this.lumRT.texture), tPrev: u(null), uAdapt: G.uAdapt });
+        // rein in frames far louder than the film, lift very dull ones a little
+        float calm = uChroma > 0. ? clamp(pow(uChroma / max(ch, .1), 1.6), .55, 1.15) : 1.;
+        vec3 prev = texelFetch(tPrev, ivec2(0), 0).rgb;
+        if (!(prev.r == prev.r)) prev.r = want;
+        if (!(prev.b > .1)) prev.b = calm;
+        gl_FragColor = vec4(mix(prev.r, want, uAdapt.z), avg, mix(prev.b, calm, uAdapt.z), ch);
+      }`, { tSrc: u(this.lumRT.texture), tPrev: u(null), uAdapt: G.uAdapt, uChroma: G.uChroma });
 
     // ---- grade
     const gd = {}; if (this.mips.length) gd.BLOOM = 1; if (this.dofRT) gd.DOF = 1;
-    this.comp = P(DEPTH + COC + `
+    this.comp = P(DEPTH + COC + TONE + `
       uniform sampler2D tSrc, tBloom, tSoft, tDof, tExp, s2Noise;
-      uniform float uExp, uBloom, uLift, uClock, uAsp, uDofOn; uniform vec2 uPx;
+      uniform float uExp, uBloom, uLift, uClock, uAsp, uDofOn, uMotion; uniform vec2 uPx;
       uniform vec4 uLook, uFxA, uFxB, uFxC; uniform vec3 uShade, uHigh, uGain, uFlashC, uFadeC;
-      vec3 aces(vec3 c){
-        c *= ${TONE_GAIN.toFixed(5)};
-        c = mat3(.59719, .07600, .02840, .35458, .90834, .13383, .04823, .01566, .83777) * c;
-        c = (c * (c + .0245786) - .000090537) / (c * (.983729 * c + .4329510) + .238081);
-        return clamp(mat3(1.60475, -.10208, -.00327, -.53108, 1.10813, -.07276, -.07367, -.00605, 1.07602) * c, 0., 1.);
-      }
-      vec3 toSRGB(vec3 c){ return mix(c * 12.92, 1.055 * pow(c, vec3(1. / 2.4)) - .055, step(.0031308, c)); }
+      
       vec3 softAt(vec2 uv){
         #ifdef BLOOM
         return texture2D(tSoft, uv).rgb;
@@ -365,23 +388,23 @@ export class Post {
           vec2 q = cc * vec2(uAsp, 1.); q = mat2(cs, sn, -sn, cs) * q; uv = q / vec2(uAsp, 1.) * (1. - .06 * dizzy) + .5;
           uv += vec2(sin(uv.y * 9. + T * 3.), cos(uv.x * 8. + T * 2.4)) * .008 * dizzy;
         }
-        if (dream > 0.) uv += vec2(sin(uv.y * 6. + T * 1.3), cos(uv.x * 5. + T)) * .004 * dream;
+        if (dream > 0.) uv += vec2(sin(uv.y * 6. + T * 1.3), cos(uv.x * 5. + T)) * .004 * dream * uMotion;
         if (tv > 0.) {
           vec2 q = cc * (1. + r2 * .18 * tv); uv = mix(uv, q * .96 + .5 + (uv - vUv), tv);
-          float ln = floor(uv.y * 240.); uv.x += (s2Hash(vec2(ln, floor(T * 24.))) - .5) * .0015 * tv;
+          float ln = floor(uv.y * 240.); uv.x += (s2Hash(vec2(ln, floor(T * 24.))) - .5) * .0015 * tv * uMotion;
         }
         vec3 c = texture2D(tSrc, uv).rgb;
         #ifdef DOF
         if (uDofOn > 0.) {
           vec4 b = texture2D(tDof, uv); float k = abs(coc(linZ(texture2D(tDepth, uv).x)));
-          c = mix(c, b.rgb, smoothstep(.03, .25, max(k, b.a > k + .1 ? b.a : 0.)));
+          c = mix(c, b.rgb, smoothstep(.04, .3, max(k, b.a)));
         }
         #endif
         if (dizzy > 0.) { vec2 o = vec2(cos(T * 2.1), sin(T * 1.6)) * .018 * dizzy; c = mix(c, (texture2D(tSrc, uv + o).rgb + texture2D(tSrc, uv - o).rgb) * .5, .6 * sat(dizzy)); }
         if (tv > 0.) { vec2 o = vec2(.0025 * tv, 0.); c.r = mix(c.r, texture2D(tSrc, uv + o).r, .8); c.b = mix(c.b, texture2D(tSrc, uv - o).b, .8); }
         if (blur > 0.) c = mix(c, blurred(uv, .02 * blur), sat(blur * 4.));
         if (dream > 0.) c = mix(c, blurred(uv, .018), dream * (.25 + .75 * smoothstep(.02, .3, r2)));
-        float ex = uExp * exp(texelFetch(tExp, ivec2(0), 0).r);
+        vec3 ad = texelFetch(tExp, ivec2(0), 0).rgb; float ex = uExp * exp(ad.r);
         c *= ex;
         #ifdef BLOOM
         vec3 bl = texture2D(tBloom, uv).rgb * (ex / uExp) / ${Math.max(1, this.mips.length)}.;
@@ -407,7 +430,8 @@ export class Post {
         L = luma(c);
         float satNow = max(c.r, max(c.g, c.b)) - min(c.r, min(c.g, c.b));
         // vibrance: muted colours gain more than loud ones
-        float s = uLook.x > 1. ? 1. + (uLook.x - 1.) * (1.3 - sat(satNow / (L + .05)) * .8) : uLook.x;
+        float sk = uLook.x * ad.b, loud = sat(satNow / (max(c.r, max(c.g, c.b)) + .01));
+        float s = sk > 1. ? 1. + (sk - 1.) * (1.3 - sat(satNow / (L + .05)) * .8) : 1. - (1. - sk) * (.7 + .4 * loud);
         c = max(mix(vec3(L), c, s * (1. - desat) * (1. - uFxC.w * .25) * (1. - hurt * .4)), 0.);
         c = c * (1. + uFlashC * uFxC.x * 1.5) + uFlashC * uFxC.x * .5;
         c = aces(c);
@@ -461,7 +485,7 @@ export class Post {
     this.w = w; this.h = h;
     const S = (t, k) => t.setSize(Math.max(2, Math.round(w / k)), Math.max(2, Math.round(h / k)));
     for (const t of [this.scene, this.lit, this.ldr]) t.setSize(w, h);
-    S(this.fxRT, 2);
+    S(this.fxRT, 2); if (this.layerRT) S(this.layerRT, this.q.level >= 3 ? 1 : 1.5);
     this.mips.forEach((m, i) => S(m, 2 << i));
     this.aoRT?.forEach(t => S(t, this.q.ao > 2 ? 1.5 : 2));
     this.giRT?.forEach(t => S(t, 4));
@@ -487,6 +511,11 @@ export class Post {
     if (this.volRT) { this.draw(this.vol, this.volRT[0]); A.tVol.value = this.soften(this.volRT, 1.2); }
     A.uFxOn.value = this.drawVolumes ? 1 : 0;
     if (this.drawVolumes) { r.setRenderTarget(this.fxRT); r.setClearColor(0, 0); r.clear(); this.drawVolumes(this.fxRT); r.setClearColor(0, 1); }
+    A.uLayerOn.value = this.drawFx ? 1 : 0;
+    if (this.drawFx) {
+      if (!this.layerRT) { const k = this.q.level >= 3 ? 1 : 1.5; this.layerRT = this.mk(); this.layerRT.setSize(Math.round(this.w / k), Math.round(this.h / k)); }
+      r.setRenderTarget(this.layerRT); r.setClearColor(0, 0); r.clear(); this.drawFx(this.layerRT); r.setClearColor(0, 1); A.tLayer.value = this.layerRT.texture;
+    }
     this.draw(this.atmos, this.lit);
 
     this.draw(this.meter, this.lumRT);

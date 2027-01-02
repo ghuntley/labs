@@ -2,7 +2,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { install } from './surface.js';
 import { toColor } from './shared.js';
-import { mask, boundsOf } from './shapes.js';
+import { mask, boundsOf, extent } from './shapes.js';
 import { rng, fbm, hash } from '../core/math.js';
 
 // Builds one clump. `color` rgb, and uv.y = how freely the vertex moves (0 root .. 1 tip); uv.x = 1 where the instance tint applies.
@@ -82,7 +82,7 @@ const KINDS = {
   clover: { per: 3, range: 25, sway: 0.3, make: (B, R, d) => { for (let i = 0; i < (d ? 8 : 4); i++) { const a = R() * 6.28, r = R() * 0.3; B.disc([Math.cos(a) * r, R.range(0.04, 0.1), Math.sin(a) * r], 0.06, 3, C('#4e8a2a').multiplyScalar(R.range(0.7, 1.2)), { star: 0.4, tilt: [R.range(-0.3, 0.3), R.range(-0.3, 0.3)], flex: 0.5 }); } } },
   weeds: { per: 1, range: 35, sway: 0.5, make: (B, R, d) => { for (let i = 0; i < (d ? 7 : 4); i++) B.blade([0, 0, 0], i * 0.9 + R(), R.range(0.25, 0.4), 0.12, 0.8, 0.5, 3, C('#2a4a18'), C('#6a8a30'), { profile: leaf, tint: 1 }); } },
   mushrooms: { per: 0.15, range: 25, sway: 0, colors: ['#c8402a', '#d8a060', '#b88a60', '#e8d8c0'], sss: 0.5, make: (B, R) => { for (let i = 0; i < 3; i++) { const a = R() * 6.28, r = R() * 0.2, h = R.range(0.07, 0.16), x = Math.cos(a) * r, z = Math.sin(a) * r; B.blob([x, h / 2, z], h * 0.18, C('#e8dcc0'), { sy: 3, flex: 0, seg: 4, rings: 2 }); B.blob([x, h, z], h * 0.55, C('#ffffff'), { sy: 0.55, flex: 0, tint: 1, seg: 7, rings: 3 }); } } },
-  pebbles: { per: 0.8, range: 25, sway: 0, colors: ['#8a8478', '#a09888', '#6e6a64'], sss: 0, make: (B, R) => { for (let i = 0; i < 4; i++) { const a = R() * 6.28, r = R() * 0.4, s = R.range(0.03, 0.09); B.blob([Math.cos(a) * r, s * 0.2, Math.sin(a) * r], s, C('#ffffff'), { sy: 0.6, flex: 0, tint: 1, seg: 5, rings: 2 }); } } },
+  pebbles: { per: 0.8, range: 25, sway: 0, colors: ['#6a6258', '#7a7064', '#58524c'], sss: 0, rough: 0.9, make: (B, R) => { for (let i = 0; i < 4; i++) { const a = R() * 6.28, r = R() * 0.4, s = R.range(0.03, 0.08); B.blob([Math.cos(a) * r, s * 0.1, Math.sin(a) * r], s, C('#ffffff'), { sy: 0.5, flex: 0, tint: 1, seg: 6, rings: 3 }); } } },
   lilypads: { per: 0.8, range: 50, sway: 0, flat: true, make: (B, R, d) => { for (let i = 0; i < 3; i++) { const a = R() * 6.28, r = 0.2 + R() * 0.4; B.disc([Math.cos(a) * r, 0.01 + i * 0.004, Math.sin(a) * r], R.range(0.15, 0.3), d ? 10 : 6, C('#4a7a2a').multiplyScalar(R.range(0.8, 1.2)), { flex: 0 }); } B.disc([0.3, 0.05, 0], 0.09, 6, C('#f8c8d8'), { star: 0.5, cup: 0.6, flex: 0, tint: 0, inner: C('#f0c040') }); } },
   shrubs: { per: 0.15, range: 70, sway: 0.4, shadow: true, make: (B, R, d) => { for (let i = 0; i < (d ? 26 : 10); i++) { const a = R() * 6.28, e = R.range(0.2, 1.3); B.blade([Math.cos(a) * 0.1, 0.05, Math.sin(a) * 0.1], a, R.range(0.5, 0.8), d ? 0.3 : 0.45, Math.cos(e) * 0.9, 0.3, 3, C('#1e3a14'), C('#5a8a2c').multiplyScalar(R.range(0.8, 1.2)), { profile: leaf, tint: 1, up: 0.4 }); } } },
 };
@@ -193,29 +193,24 @@ export function makeScatter(d, ctx) {
   const custom = d.geometry || d.object, terrain = ctx.terrain, lvl = q.level ?? 3;
   let area = d.area || d.bounds, inside = null;
   if (d.radius && d.pos) area = [d.pos[0], d.pos[2] ?? d.pos[1], d.radius];
-  if (area && !(Array.isArray(area) && typeof area[0] === 'number' && area.length !== 3)) {
-    inside = mask(area, 0.3);
-    const A = area; area = null;
-    if (Array.isArray(A) && A.length === 3) area = A;
-    else if (A.rect) area = A.rect; else if (A.circle) area = A.circle;
-    else if (A.ellipse) { const [x, z, a, b] = A.ellipse; area = [x - a, z - b, x + a, z + b]; }
-    else { const pts = A.poly || A.polygon || A.path; if (pts) { const w = A.width || 2, P = pts.map(p => (p.length > 2 ? [p[0], p[2]] : p)); area = [Math.min(...P.map(p => p[0])) - w, Math.min(...P.map(p => p[1])) - w, Math.max(...P.map(p => p[0])) + w, Math.max(...P.map(p => p[1])) + w]; } }
-  }
-  const [x0, z0, x1, z1] = boundsOf(area, terrain?.userData.bounds || def?.bounds), W = x1 - x0, D = z1 - z0, A = W * D;
+  if (area && !(Array.isArray(area) && typeof area[0] === 'number' && area.length !== 3)) { inside = mask(area, 0.3); area = extent(area); }
+  else if (!area && (d.mask || d.where)) area = extent(d.mask || d.where);
+  const [x0, z0, x1, z1] = boundsOf(area, terrain?.userData.bounds || def?.bounds), W = Math.max(x1 - x0, 0.1), D = Math.max(z1 - z0, 0.1), A = W * D;
   // `height` is the ground, as in R.terrain; `scale` sizes the plants
   const hf = d.ground ?? d.heightAt ?? d.height ?? d.y ?? terrain?.userData.heightAt ?? def?.terrain ?? def?.floor ?? 0;
-  const ground = typeof hf === 'function' ? hf : () => hf;
+  let ground = typeof hf === 'function' ? hf : () => hf;
   const tall = d.scale ?? d.size ?? 1, [s0, s1] = Array.isArray(tall) ? tall : [tall * 0.7, tall * 1.3];
   const avoid = d.avoid ? mask(d.avoid, 0.4) : null, where = d.mask || d.where ? mask(d.mask || d.where, 0.8) : null;
-  const water = d.water ?? (typeof def?.water === 'number' ? def.water : null);
+  const water = d.water ?? (typeof def?.water === 'number' ? def.water : typeof def?.env?.water === 'number' ? def.env.water : null);
+  if (K.flat && water !== null && d.height === undefined && d.y === undefined) { const bed = ground; ground = (x, z) => (bed(x, z) < water - 0.1 ? water : NaN); }
   const on = d.on ? [].concat(d.on) : null;
-  const solids = d.avoidSolids !== false && !d.points && def?.solids ? def.solids.filter(s => !s.hidden && s.tag !== 'ceiling') : [];
+  const solids = d.avoidSolids !== false && !d.points && def?.solids ? def.solids.filter(s => s && !s.hidden && !s.off && s.tag !== 'ceiling') : [];
   const solidHit = solids.length ? solidTest(solids) : null;
   const maxSlope = d.slope ?? 35, grassy = /grass|lawn/.test(kind), clumpK = d.clump ?? (grassy ? 0.25 : 0.7);
   const R = rng(d.seed ?? hash(kind + x0 + ',' + z0)), seed = (R() * 100) | 0;
   const green = /grass|flowers|daisies|clover|ferns|lawn/.test(kind) && !where;
   const layers = terrain?.userData.layers, pick = layers && layers.map(l => (on ? on.includes(l) : /grass|moss|forest|foliage/.test(l)) ? 1 : 0);
-  const useLayers = layers && (on || green);
+  const useLayers = layers && (on || (green && pick.some(Boolean)));
 
   // how welcome this plant is at a spot, 0..1
   const suit = (x, z, y) => {
@@ -225,18 +220,18 @@ export function makeScatter(d, ctx) {
     if (where) w *= where(x, z, y); if (avoid) w *= 1 - avoid(x, z, y); if (w <= 0) return 0;
     if (useLayers) { const tw = terrain.userData.weightsAt(x, z); let s = 0; for (let k = 0; k < pick.length; k++) s += tw[k] * pick[k]; w *= Math.min(1, Math.max(0, (s - 0.3) * 2.5)); if (w <= 0) return 0; }
     else if (!terrain && green && def?.surfaceAt && !d.area && def.surfaceAt(x, z) !== 'grass') return 0;
-    if (typeof hf === 'function' && maxSlope < 90) { const e = 0.4; if (Math.atan(Math.hypot(ground(x + e, z) - y, ground(x, z + e) - y) / e) * 57.3 > maxSlope) return 0; }
+    if (typeof hf === 'function' && maxSlope < 90 && !K.flat) { const e = 0.4; if (Math.atan(Math.hypot(ground(x + e, z) - y, ground(x, z + e) - y) / e) * 57.3 > maxSlope) return 0; }
     if (solidHit && solidHit(x, y, z)) return 0;
     if (clumpK) w *= 1 - clumpK + clumpK * Math.min(1, Math.max(0, (fbm(x / 7, z / 7, 2, seed) - 0.38) * 4));
     return w;
   };
 
-  const range = (d.range || K.range) * [0.5, 0.65, 0.85, 1, 1.25][lvl];
-  const palette = (d.colors || (d.color || d.tint ? [d.color || d.tint] : K.colors) || ['#ffffff']).map(c => toColor(c));
+  const range = (d.range || K.range) * ([0.5, 0.65, 0.85, 1, 1.25][lvl] ?? 1);
+  const palette = [].concat(d.colors || d.color || d.tint || K.colors || '#ffffff').map(c => toColor(c));
   const vary = d.vary ?? 0.18, owned = [];
   const det = lvl >= 2 ? 1 : 0, geo0 = custom ? null : clumpGeo(kind, K, det);
   const per = K.per * (d.density ?? 1) * (custom ? 0.2 : 1);
-  const triBudget = [12e3, 50e3, 90e3, 150e3, 240e3][lvl] * (grassy ? 1 : 0.45);
+  const triBudget = ([12e3, 50e3, 90e3, 150e3, 240e3][lvl] ?? 1e5) * (grassy ? 1 : 0.45);
   const cap = Math.max(16, Math.floor(custom ? 2000 * q.grass + 100 : Math.min(d.max || Infinity, triBudget / (geo0.index.count / 3))));
 
   // ---- wide meadows: a fixed set of clumps that travels with the camera over a baked map
@@ -269,9 +264,9 @@ export function makeScatter(d, ctx) {
   const pts = []; let wide = 1;
   if (d.points) for (const p of d.points) pts.push(p.length === 2 ? [p[0], ground(p[0], p[1]), p[1]] : p);
   else {
-    const want = d.count ? d.count * Math.min(1, q.grass + 0.2) : A * per * q.grass, limit = d.count ? Math.max(cap, Math.min(d.count, cap * 2)) : cap;
-    const tries = Math.ceil(Math.min(want, limit * 2.5, 60000));
-    for (let i = 0; i < tries; i++) { const x = x0 + R() * W, z = z0 + R() * D, r = R(), y = ground(x, z); if (suit(x, z, y) > r) pts.push([x, y, z]); }
+    const want = d.count ? d.count * Math.min(1, q.grass + 0.2) : A * per * q.grass, limit = d.count && !d.max ? Math.max(cap, Math.min(d.count, cap * 2)) : cap;
+    const tries = Math.ceil(Math.min(d.count ? Math.max(want * 6, 200) : want, d.count ? 40000 : limit * 2.5, 60000));
+    for (let i = 0; i < tries; i++) { const x = x0 + R() * W, z = z0 + R() * D, r = R(), y = ground(x, z); if (suit(x, z, y) > r) { pts.push([x, y, z]); if (d.count && pts.length >= Math.min(want, limit)) break; } }
     const had = pts.length * (want / Math.max(tries, 1));
     if (pts.length > limit) pts.length = limit;
     if (!d.count && !custom && pts.length) wide = Math.min(1.8, (had / q.grass / pts.length) ** 0.3);
@@ -279,8 +274,8 @@ export function makeScatter(d, ctx) {
   const geo = d.geometry || geo0; let mat = d.material;
   if (!custom) { mat = coverMaterial(kind, K, d, mats, range); owned.push(mat); }
   const parts = [];
-  if (d.object) { d.object.updateMatrixWorld(true); const inv = d.object.matrixWorld.clone().invert(); d.object.traverse(n => { if (n.isMesh) parts.push({ geo: n.geometry, mat: n.material, m: inv.clone().multiply(n.matrixWorld) }); }); }
-  else parts.push({ geo, mat, m: null });
+  if (d.object) { d.object.updateMatrixWorld(true); const inv = d.object.matrixWorld.clone().invert(); d.object.traverseVisible(n => { if (n.isMesh) parts.push({ geo: n.geometry, mat: n.material, m: inv.clone().multiply(n.matrixWorld) }); }); }
+  else parts.push({ geo, mat: mat || mats.material('foliage'), m: null });
 
   // chunks, so what is behind the camera or far away costs nothing
   let bx0 = Infinity, bz0 = Infinity, bx1 = -Infinity, bz1 = -Infinity;
@@ -305,7 +300,7 @@ export function makeScatter(d, ctx) {
       const im = new THREE.InstancedMesh(part.geo, part.mat, list.length);
       inst.forEach((e, i) => { im.setMatrixAt(i, part.m ? M2.multiplyMatrices(e.m, part.m) : e.m); if (e.c) im.setColorAt(i, e.c); });
       im.receiveShadow = true; im.castShadow = !!(d.shadow ?? ((K.shadow || custom) && lvl >= 3));
-      im.computeBoundingSphere(); im.userData.gfx = 'scatter';
+      im.computeBoundingSphere(); if (!custom) im.userData.gfx = 'scatter';
       group.add(im); chunks.push(im);
     }
   }

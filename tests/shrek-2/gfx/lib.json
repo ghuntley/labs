@@ -36,7 +36,7 @@
   "grass": {"tex":"grass","size":3,"color":"#537021","rough":0.92,"metal":0,"kind":"ground"},
   "grass_dry": {"tex":"grass_dry","size":3,"color":"#7c6c3c","rough":0.92,"metal":0,"kind":"ground"},
   "dirt": {"tex":"dirt","size":3.5,"color":"#785b3e","rough":0.92,"metal":0,"kind":"ground"},
-  "mud": {"tex":"mud","size":3,"color":"#513b27","rough":0.55,"metal":0,"kind":"ground"},
+  "mud": {"tex":"mud","size":3,"color":"#513b27","rough":0.62,"metal":0,"kind":"ground"},
   "forest_floor": {"tex":"forest_floor","size":3.5,"color":"#535424","rough":0.92,"metal":0,"kind":"ground"},
   "moss": {"tex":"moss","size":2,"color":"#3f5410","rough":0.92,"metal":0,"kind":"ground"},
   "sand": {"tex":"sand","size":3,"color":"#c5ab81","rough":0.92,"metal":0,"kind":"ground"},

@@ -39,10 +39,10 @@ void main(){
     float m = 1. - smoothstep(1. - uB.w, 1., r); if (m <= 0.) continue;
     float streak = mix(1., .3 + 1.4 * textureLod(s2Noise, q * .3 + vec2(s2Time * .008, uP.w), 0.).g, uB.z);
     float dust = .75 + .5 * textureLod(s2Noise, q * .2 + vec2(t * 1.5 - s2Time * .02, uP.w), 0.).r;
-    sum += m * streak * dust * smoothstep(0., .06, t) * (1. - smoothstep(.55, 1., t)) / (1. + t * max(uB.x - 1., 0.) * .35);
+    sum += m * m * streak * dust * smoothstep(0., .1, t) * (1. - smoothstep(.45, 1., t)) / (1. + t * max(uB.x - 1., 0.) * .35);
   }
   float len = sum * st * length(rd * vec3(1., uP.z, 1.));
-  float k = 1. - exp(-len * uP.x * 1.2);` + OUT_ADD;
+  float k = 1. - exp(-len * uP.x * .6);` + OUT_ADD;
 
 const FOG = steps => HEAD + `
 void main(){
@@ -60,10 +60,11 @@ void main(){
     float edge = 1. - smoothstep(.4, 1., length(p.xz));
     float h = 1. - smoothstep(-.8, 1., p.y);
     float n = textureLod(s2Noise, w.xz * .05 + dr + p.y * .04, 0.).r * .65 + textureLod(s2Noise, w.xz * .16 - dr * 1.7 + w.y * .08, 0.).g * .35;
-    sum += edge * h * (.25 + smoothstep(.3, .7, n));
+    sum += edge * h * (.15 + smoothstep(.3, .75, n)) * smoothstep(.5, 6., t * wl);
   }
-  float a = (1. - exp(-sum * st * wl * uP.x * .1)) * uP.y;
-  vec3 c = uColor * (s2Ambient * 1.1 + s2SunColor * (.1 + .2 * pow(max(dot(V, s2SunDir), 0.), 4.)));
+  float a = min(1. - exp(-sum * st * wl * uP.x * .05), .8) * uP.y;
+  vec3 c = uColor * (s2Ambient * .8 + s2SunColor * (.05 + .15 * pow(max(dot(V, s2SunDir), 0.), 4.)));
+  if (s2Fog.a > 0.) c = mix(c, s2Fog.rgb * uColor * 1.2, .4);
   gl_FragColor = vec4(c, a);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -111,7 +112,7 @@ export function makeVolume(d, q) {
     const mat = volumeMaterial(uni, BEAM(steps));
     mesh = new THREE.Mesh(g, mat); mesh.position.copy(pos); mesh.scale.set(r0, len, r0);
     mesh.quaternion.setFromUnitVectors(DOWN, dir.normalize());
-    uni.uB.value.set(ratio, d.square || d.shape === 'box' ? 0.8 : 0, d.streaks ?? (cone ? 0.25 : 0.7), d.soft ?? 0.6);
+    uni.uB.value.set(ratio, d.square || d.shape === 'box' ? 0.8 : 0, d.streaks ?? (cone ? 0.25 : 0.7), d.soft ?? 0.8);
     uni.uP.value.x = d.density ?? 0.5; uni.uP.value.z = len / r0;
     if (!follow) uni.uColor.value = toColor(d.color).multiplyScalar(d.intensity ?? 1);
   }
@@ -120,7 +121,7 @@ export function makeVolume(d, q) {
   const inv = new THREE.Matrix4();
   mesh.onBeforeRender = (r, s, cam) => {
     inv.copy(mesh.matrixWorld).invert(); uni.uCamL.value.setFromMatrixPosition(cam.matrixWorld).applyMatrix4(inv);
-    if (follow) uni.uColor.value.copy(U.s2SunColor.value).multiplyScalar(0.45 * (d.intensity ?? 1));
+    if (follow) uni.uColor.value.copy(U.s2SunColor.value).multiplyScalar(0.5 * (d.intensity ?? 1));
   };
   const h = {
     object: mesh, mesh, def: d,

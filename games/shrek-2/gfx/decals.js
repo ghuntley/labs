@@ -47,12 +47,12 @@ export class Decals {
 
   geometry(d, ctx) {
     const kind = d.kind || d.type || 'grime', name = DECALS.includes(kind) ? kind : ALIAS[kind] || 'grime', cell = DECALS.indexOf(name);
-    const n = toVec3(d.normal || [0, 1, 0]).normalize();
+    const n = d.normal ? toVec3(d.normal).normalize() : d.facing !== undefined ? new THREE.Vector3(Math.sin(d.facing), 0, Math.cos(d.facing)) : new THREE.Vector3(0, 1, 0);
     const ground = d.ground || (typeof d.height === 'function' ? d.height : null) || ctx.groundAt;
     const p = Array.isArray(d.pos) && d.pos.length === 2 ? new THREE.Vector3(d.pos[0], ground ? ground(d.pos[0], d.pos[1]) : 0, d.pos[1]) : toVec3(d.pos || [0, 0, 0]);
-    const s = d.size ?? 1.5, [w, h] = Array.isArray(s) ? s : [s, s];
+    const s = d.size ?? d.scale ?? 1.5, [w, h] = Array.isArray(s) ? (s.length === 3 ? [s[0], s[2]] : s) : [s, s];
     const upright = DEF[name]?.upright || Math.abs(n.y) < 0.7;
-    const rot = d.rot ?? d.rotation ?? (upright ? 0 : ((this.n++ * 2.39996) % 6.283));
+    const rot = d.rot ?? d.rotation ?? d.yaw ?? (upright ? 0 : ((this.n++ * 2.39996) % 6.283));
     // frame: x right, y up the image, z out of the surface
     const up = Math.abs(n.y) > 0.95 ? new THREE.Vector3(0, 0, -1) : new THREE.Vector3(0, 1, 0);
     const X = new THREE.Vector3().crossVectors(up, n).normalize(), Y = new THREE.Vector3().crossVectors(n, X);
@@ -79,6 +79,7 @@ export class Decals {
   mesh(g, m) { const o = new THREE.Mesh(g, m); o.receiveShadow = true; o.renderOrder = -4; o.name = 'decal'; o.userData.gfx = 'decal'; o.userData.dispose = () => g.dispose(); return o; }
   // One decal, or a list of them merged by material.
   make(d, ctx) {
+    if (typeof d === 'string') d = { kind: d };
     if (!Array.isArray(d) && !d.list) return this.mesh(this.geometry(d, ctx), this.material(d.kind || d.type || 'grime', d));
     const list = Array.isArray(d) ? d : d.list.map(e => ({ ...d, list: null, ...e })), by = new Map(), group = new THREE.Group();
     for (const e of list) { const m = this.material(e.kind || e.type || 'grime', e); let g = this.geometry(e, ctx); if (g.index) g = g.toNonIndexed(); (by.get(m) || by.set(m, []).get(m)).push(g); }

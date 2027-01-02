@@ -2,14 +2,25 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { LIBRARY, KINDS, ALIASES } from './library.js';
 import { TEX } from './texdata.js';
-import { install, uninstall } from './surface.js';
+import { install, uninstall, reinstall, extend } from './surface.js';
 import { flat, toColor } from './shared.js';
 
 const u = value => ({ value });
 const v4 = (x = 0, y = 0, z = 0, w = 0) => u(new THREE.Vector4(x, y, z, w));
 const num = (v, d = 0) => (v === undefined || v === null || v === '' ? d : v === true ? 1 : v === false ? 0 : Number.isFinite(+v) ? +v : d);
 const srgb8 = v => Math.round(255 * Math.min(1, Math.max(0, v)) ** (1 / 2.2));
-const CHAR_KINDS = /^(skin|fur|hair|eye|character)$/;
+const CHAR_KINDS = /^(skin|fur|hair|eye|character|costume)$/;
+
+// The mean colour a material shows by default. Very saturated scans (wood, earth, foliage) are eased
+// so that warm light on them does not turn everything orange.
+export function natural(L, avg, out = new THREE.Color()) {
+  out.setRGB(avg[0], avg[1], avg[2]);
+  if (L.special || !/wood|ground|foliage/.test(L.kind) && L.tex !== 'leather' && L.tex !== 'rust') return out;
+  const l = out.r * 0.2126 + out.g * 0.7152 + out.b * 0.0722, hi = Math.max(out.r, out.g, out.b), lo = Math.min(out.r, out.g, out.b);
+  const s = 1 - lo / Math.max(hi, 1e-4), cap = L.kind === 'wood' || L.tex === 'leather' || L.tex === 'rust' || out.r > out.g ? 0.72 : 0.86;
+  if (s > cap) { const k = (cap + (s - cap) * 0.3) / s; out.setRGB(l + (out.r - l) * k, l + (out.g - l) * k, l + (out.b - l) * k); }
+  return out;
+}
 
 export const resolveId = id => {
   if (typeof id !== 'string') return null;
@@ -20,7 +31,7 @@ export const resolveId = id => {
 
 export class Materials {
   constructor(T, q) {
-    this.T = T; this.q = q; this.cache = new Map(); this.sets = new Map(); this.custom = new Set(); this.warned = new Set();
+    this.T = T; this.q = q; this.cache = new Map(); this.sets = new Map(); this.custom = new Set(); this.built = new Set(); this.warned = new Set();
     this.flatN = flat(128, 128, 255); this.flatM = flat(255, 128, 255);
   }
 
@@ -29,12 +40,34 @@ export class Materials {
     let S = this.sets.get(name);
     const info = TEX[name];
     if (S) { for (const e of S.files) this.T.touch(e); return S; }
-    S = { name, info, files: [], users: new Set(), c: flat(...info.avg.map(srgb8), 255, true), n: this.flatN, m: this.flatM, ready: null };
+    S = { name, info, files: [], users: new Set(), c: flat(...info.avg.map(srgb8), 255, true), n: this.flatN, m: this.flatM, ready: null, maps: false };
     this.sets.set(name, S);
-    const maps = this.q.detail > 0, max = this.q.texSize;
-    const get = (e, k, o) => { const f = `tex/${name}${e}.webp`; S.files.push(f); return this.T.load(f, { max, ...o }).then(t => { S[k] = t; for (const fn of S.users) fn(S); }, () => {}); };
-    S.ready = Promise.all([get('', 'c', { srgb: true }), maps && get('_n', 'n'), maps && get('_m', 'm')]);
+    S.ready = this.fetch(S, '', 'c', { srgb: true });
+    this.detail(S);
     return S;
+  }
+  fetch(S, e, k, o) { const f = `tex/${S.name}${e}.webp`; S.files.push(f); return this.T.load(f, { max: this.q.texSize, ...o }).then(t => { S[k] = t; for (const fn of S.users) fn(S); }, () => {}); }
+  detail(S) { if (S.maps || !(this.q.detail > 0)) return; S.maps = true; S.ready = Promise.all([S.ready, this.fetch(S, '_n', 'n'), this.fetch(S, '_m', 'm')]); }
+
+  // Rebuilds the shaders of existing materials for another tier, keeping their identity and any edits.
+  setTier(q) {
+    const was = this.q; this.q = q;
+    if (was.level === q.level) return;
+    for (const S of this.sets.values()) this.detail(S);
+    for (const m of this.built) {
+      const { lib, params } = m.userData; if (!m.s2 || !LIBRARY[lib]) continue;
+      const n = this.build(lib, params || {});
+      this.release(n); this.release(m);
+      const uni = { ...m.s2.uni };
+      for (const k in n.s2.uni) if (!uni[k] || k === 's2E') uni[k] = n.s2.uni[k];
+      if (n.s2.f.moss) this.use('moss', (S, _, un = uni) => { un.s2Moss.value = S.c; }, m);
+      const maps = !!n.s2.f.maps;
+      this.use(LIBRARY[lib].tex, (S, mm = m, un = uni) => { mm.map = S.c; mm.normalMap = maps ? S.n : null; un.s2Mask.value = S.m; }, m);
+      m.userData.pom = n.userData.pom;
+      reinstall(m, n.s2.base, uni);
+      this.built.delete(n); n.dispose();
+    }
+    for (const m of [...this.custom]) if (m.s2 && !m.s2.f.char && !m.userData.gfx) this.shade(m, {}, true);
   }
   // Calls fn(set) now and whenever one of its maps arrives.
   use(name, fn, owner) { const S = this.set(name); fn.owner = owner; S.users.add(fn); fn(S); return S; }
@@ -58,7 +91,7 @@ export class Materials {
     const L = LIBRARY[id], info = TEX[L.tex], q = this.q;
     const avg = new THREE.Color().setRGB(...info.avg);
     const tint = p.tint ?? p.color;
-    const base = tint !== undefined && tint !== null && tint !== '' ? toColor(tint) : L.color ? toColor(L.color) : avg.clone();
+    const base = tint !== undefined && tint !== null && tint !== '' ? toColor(tint) : L.color ? toColor(L.color) : natural(L, info.avg);
     const recol = tint !== undefined && tint !== null && tint !== '' || !!L.color;
     const scale = num(p.scale, 1) || 1, size = L.size * scale;
     const rough = num(p.rough ?? p.roughness, L.rough), metal = num(p.metal ?? p.metalness, L.metal || 0);
@@ -108,7 +141,7 @@ export class Materials {
     if (moss > 0) { uni.s2Moss = u(null); this.use('moss', (S, _, un = uni) => { un.s2Moss.value = S.c; }, m); }
     this.use(L.tex, (S, mm = m, un = uni) => { mm.map = S.c; if (maps) { mm.normalMap = S.n; un.s2Mask.value = S.m; } }, m);
     install(m, clean(f), uni);
-    m.userData.pom = steps ? pom : 0;
+    m.userData.pom = steps ? pom : 0; this.built.add(m);
     return m;
   }
 
@@ -118,25 +151,33 @@ export class Materials {
   }
 
   // ------------------------------------------------------------ custom materials
-  shade(m, p = {}) {
+  shade(m, p = {}, force = false) {
     if (!m || !m.isMeshStandardMaterial) return m;
-    if (m.userData.lib && m.s2) return m;
+    if (m.userData.lib && (m.s2 || LIBRARY[m.userData.lib])) return m.s2 ? m : this.adopt(m);
+    if (m.s2 && m.userData.gfx) return m;
     if (p && Object.keys(p).length) Object.assign(m.userData, p);
     const d = m.userData;
-    if (d.noshade) return m;
-    if (m.s2) { if (!p || !Object.keys(p).length) return m; uninstall(m); }
+    if (d.noshade) { if (m.s2) { uninstall(m); m.needsUpdate = true; } return m; }
+    if (m.s2 && !force && (!p || !Object.keys(p).length)) return m;
+    const put = (f, uni) => (m.s2 ? reinstall(m, f, uni) : install(m, f, uni));
     const q = this.q, kind = d.kind || '', K = KINDS[kind] || {};
-    const char = !!d.character || CHAR_KINDS.test(kind);
+    const char = d.character !== undefined ? !!d.character : CHAR_KINDS.test(kind);
     const sss = num(d.sss, K.sss || 0), sheen = num(d.sheen, m.sheen > 0 ? 0 : K.sheen || 0), coat = num(d.coat, 0);
     const sssC = toColor(d.sssColor || K.sssColor || '#ffc8a0');
-    const light = this.lightUniforms({ sss, sssC, sheen, coat, kind, rim: num(d.rim, 1), fill: num(d.fill, 1), thin: d.thin !== undefined ? num(d.thin) : undefined, bounce: num(d.bounce, 1) });
-    const f = { sss: sss > 0 ? 1 : 0, sheen: sheen > 0 && q.detail > 0 ? 1 : 0, coat: coat > 0 && q.detail > 0 ? 1 : 0, char: char ? 1 : 0, sway: d.sway ? 1 : 0 };
+    const aniso = num(d.aniso, K.aniso || 0);
+    const light = this.lightUniforms({ sss, sssC, sheen, coat, kind, aniso, rim: num(d.rim, 1), fill: num(d.fill, 1), thin: d.thin !== undefined ? num(d.thin) : undefined, bounce: num(d.bounce, 1) });
+    const f = { sss: sss > 0 ? 1 : 0, sheen: sheen > 0 && q.detail > 0 ? 1 : 0, coat: coat > 0 && q.detail > 0 ? 1 : 0, aniso: aniso > 0 && q.detail > 1 ? 1 : 0, char: char ? 1 : 0, sway: d.sway ? 1 : 0 };
+    if (d.keepNormals) f.keepN = 1;
+    if (kind === 'hair') f.hair = 1;
+    if (kind === 'eye' || d.catchlight) f.eye = 1;
     const uni = { ...light };
     if (f.sway) uni.s2Sway = swayUniform(d.sway);
     const pom = m.normalMap ? num(d.pom, 0) : 0;
+    // per-vertex translucency (ears, leaves, thin cloth) from a float attribute
+    if (typeof d.thinAttr === 'string' && /^\w+$/.test(d.thinAttr)) Object.assign(f, { sss: 1, vpars: `attribute float ${d.thinAttr}; varying float vS2Thin;`, vbegin: `vS2Thin = ${d.thinAttr};`, fpars: 'varying float vS2Thin;', emit: 's2Thin = vS2Thin;' });
     const hinted = kind || ['wear', 'grime', 'moss', 'wet', 'macro'].some(k => d[k] !== undefined);
-    if (char || d.lite || (!pom && !hinted && (m.transparent || q.detail === 0)) || m.transmission > 0) {
-      install(m, clean({ ...f, lite: 1 }), uni);
+    if ((char && !pom) || d.lite || (!pom && !hinted && (m.transparent || q.detail === 0)) || (kind === 'foliage' && !pom && m.alphaTest > 0) || m.transmission > 0) {
+      put(clean({ ...f, lite: 1 }), uni);
       this.custom.add(m); return m;
     }
     const moss = num(d.moss, 0);
@@ -156,8 +197,9 @@ export class Materials {
       s2E: v4(kind === 'metal' || m.metalness > 0.5 ? 1 : 0, f.clip, d.flipY || (m.normalMap && !m.normalMap.flipY) ? 1 : 0, 0),
       s2Avg: u(new THREE.Color(1, 1, 1)), s2Chip: u(d.chip ? toColor(d.chip) : new THREE.Color(-1, -1, -1)), s2Accent: u(new THREE.Color()),
     });
+    this.release(m);
     if (moss > 0) { uni.s2Moss = u(null); this.use('moss', (S, _, un = uni) => { un.s2Moss.value = S.c; }, m); }
-    install(m, clean(f), uni);
+    put(clean(f), uni);
     this.custom.add(m);
     return m;
   }
@@ -170,12 +212,35 @@ export class Materials {
     for (const k in m.s2.uni) { const v = m.s2.uni[k].value; uni[k] = { value: v && v.clone && !v.isTexture && !Array.isArray(v) ? v.clone() : v }; }
     for (const S of this.sets.values()) for (const fn of [...S.users]) if (fn.owner === m) { const g = S2 => fn(S2, c, uni); g.owner = c; S.users.add(g); }
     if (m.s2.prev) { c.onBeforeCompile = m.s2.prev; const pk = m.s2.prevKey; c.customProgramCacheKey = () => pk; }
-    return install(c, { ...m.s2.f }, uni);
+    install(c, { ...m.s2.base }, uni);
+    if (m.s2.ext) extend(c, m.s2.ext.code, Object.fromEntries(Object.keys(m.s2.ext.uni).map(k => [k, uni[k]])));
+    if (this.built.has(m)) this.built.add(c); else if (this.custom.has(m)) this.custom.add(c);
+    return c;
+  }
+
+  forget(live) {
+    for (const m of this.custom) if (!live.has(m)) this.custom.delete(m);
+    const kept = new Set(this.cache.values());
+    for (const m of this.built) if (!live.has(m) && !kept.has(m)) { this.built.delete(m); this.release(m); }
+  }
+
+  // A library material copied with a plain .clone() lost its shader; give it back.
+  adopt(m) {
+    const n = this.build(m.userData.lib, m.userData.params || {});
+    this.release(n); this.built.delete(n);
+    const uni = n.s2.uni, maps = !!n.s2.f.maps;
+    if (n.s2.f.moss) this.use('moss', (S, _, un = uni) => { un.s2Moss.value = S.c; }, m);
+    this.use(LIBRARY[m.userData.lib].tex, (S, mm = m, un = uni) => { mm.map = S.c; if (maps) { mm.normalMap = S.n; un.s2Mask.value = S.m; } }, m);
+    install(m, n.s2.base, uni); this.built.add(m);
+    return m;
   }
 
   // Light-only treatment for figures that did not ask for anything themselves.
   character(m) {
-    if (!m || !m.isMeshStandardMaterial || m.s2 || m.userData.noshade || m.userData.lib) return m;
+    if (!m || !m.isMeshStandardMaterial || m.userData.noshade || m.userData.gfx) return m;
+    if (m.userData.lib) return m.s2 || !LIBRARY[m.userData.lib] ? m : this.adopt(m);
+    // cloth, wax or metal shaded for a costume still wants the light a figure gets
+    if (m.s2) return m.s2.f.char || m.userData.character !== undefined ? m : this.shade(m, { character: true });
     if (m.transparent && m.blending !== THREE.NormalBlending) return m;
     return this.shade(m, { character: true });
   }

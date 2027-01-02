@@ -19,7 +19,7 @@ export const LEVELS = Object.keys(TIERS);
 // Feel and pacing of the renderer.
 export const GFX_TUNE = {
   governorWindowSec: 2, governorSlowMs: 26, governorFastMs: 17.5, governorStepDown: 0.12, governorStepUp: 0.06, governorMinScale: 0.6,
-  governorPatienceSec: 8, governorDropSec: 6,
+  governorPatienceSec: 8, governorDropSec: 6, governorCrawlMs: 70,
   lightFadeSec: 0.35, lightResortSec: 0.25, flashMinGapSec: 0.34, flashMax: 0.85,
   focusRate: 8, shadowNearM: 9, shadowFarM: 48, shadowIndoorM: 16, shadowFarEvery: 3,
   gameplayDof: 0.12, maxCocFrac: 0.014, envRebakeSec: 0.25, lightningGapSec: 7,
@@ -43,14 +43,16 @@ export class Governor {
   // Returns 'scale', 'drop' or null.
   sample(dt, canDrop) {
     const t = this.t;
-    if (dt <= 0 || dt > 0.25) return null;
+    if (dt <= 0 || dt > 1.5) return null;
+    dt = Math.min(dt, 0.25);
     if (this.hold > 0) { this.hold -= dt; return null; }
     this.acc += dt; this.n++;
     if (this.acc < t.governorWindowSec) return null;
     this.ms = (this.acc / this.n) * 1000; const span = this.acc; this.acc = 0; this.n = 0;
     if (this.ms > t.governorSlowMs) {
       this.good = 0;
-      if (this.scale > t.governorMinScale + 1e-3) { this.ceiling = Math.max(t.governorMinScale, this.scale - 0.02); this.scale = Math.max(t.governorMinScale, this.scale - t.governorStepDown); return 'scale'; }
+      if (canDrop && this.ms > t.governorCrawlMs) { this.reset(); return 'drop'; }
+      if (this.scale > t.governorMinScale + 1e-3) { this.ceiling = Math.max(t.governorMinScale, this.scale - 0.02); this.scale = Math.max(t.governorMinScale, this.scale - t.governorStepDown * (this.ms > 40 ? 1.6 : 1)); return 'scale'; }
       this.bad += span;
       if (canDrop && this.bad >= t.governorDropSec) { this.reset(); return 'drop'; }
       return null;

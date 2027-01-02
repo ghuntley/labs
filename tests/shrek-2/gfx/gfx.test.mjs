@@ -91,3 +91,16 @@ test('edge analysis finds the sides of a box', async () => {
   const p = metricUv(new THREE.PlaneGeometry(4, 4)); analyze(p);
   assert.equal(p.attributes.s2Edge.getX(0), 0, 'open planes are not clipped');
 });
+
+test('presets called on a stage of the other sort', () => {
+  const inn = { interior: true, sun: { dir: [0, 1, 1], intensity: 9 }, grade: { exposure: 2 } };
+  assert.equal(resolve('moonlit', inn, {}, 'tavern').interior, false, 'stepping outside');
+  assert.equal(resolve('moonlit', inn, {}, 'tavern').exposure, 1);
+  assert.equal(resolve('forge', { interior: false }, {}, 'night').interior, true, 'stepping inside');
+  assert.ok(resolve('forge', { interior: false }, {}, 'night').stars > 0, 'the sky outside is the stage\'s own');
+  const storm = resolve('storm', { interior: true }, {}, 'storm');
+  assert.ok(storm.interior && storm.wet === 0, 'weather stays outside');
+  assert.equal(resolve('bedroom_night', { sky: { moonDir: [0, 0.3, -1] } }).disc, 0, 'no sun beside a placed moon');
+  assert.ok(resolve('sunset', { sun: { dir: [0.5, 0.8, 0.3] } }).discDir[1] < 0.3, 'a sunset stays low');
+  for (const a of Object.keys(PRESETS)) for (const b of ['day', 'tavern']) finite(resolve(a, { interior: true, sky: { moonDir: [0, 1, 0] } }, {}, b), a);
+});

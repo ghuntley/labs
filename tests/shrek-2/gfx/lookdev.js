@@ -21,13 +21,13 @@ function kit({ R, THREE, root }) {
     add, root,
     box: (mat, x, y, z, w, h, d, o = {}) => add(o.bevel ? new RoundedBoxGeometry(w, h, d, 2, o.bevel) : new THREE.BoxGeometry(w, h, d), mat, x, y + h / 2, z, o),
     cyl: (mat, x, y, z, r, h, o = {}) => add(new THREE.CylinderGeometry(o.r2 ?? r, r, h, o.n || 24), mat, x, y + h / 2, z, o),
-    ball: (mat, x, y, z, r, o = {}) => add(new THREE.SphereGeometry(r, 32, 20), mat, x, y, z, o),
+    ball: (mat, x, y, z, r, o = {}) => add(new THREE.SphereGeometry(r, o.n || 32, o.n ? o.n * 0.6 | 0 : 20), mat, x, y, z, o),
     floor: (mat, w, d, o = {}) => add(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2), mat, o.x || 0, o.y || 0, o.z || 0, { cast: false, ...o }),
   };
 }
 function tree(K, R, x, y, z, s = 1, r = Math.random) {
   K.cyl('bark', x, y - 0.3, z, 0.35 * s, 4 * s, { r2: 0.22 * s, n: 12 });
-  for (let i = 0; i < 6; i++) { const a = i * 1.3 + r(); K.ball('foliage', x + Math.cos(a) * 1.3 * s * (i ? 1 : 0), y + (4.6 + (i ? r() * 1.2 : 1.6)) * s, z + Math.sin(a) * 1.3 * s * (i ? 1 : 0), (1.5 + r() * 0.6) * s, { p: { sway: 0.3 } }); }
+  for (let i = 0; i < 6; i++) { const a = i * 1.3 + r(); K.ball('foliage', x + Math.cos(a) * 1.3 * s * (i ? 1 : 0), y + (4.6 + (i ? r() * 1.2 : 1.6)) * s, z + Math.sin(a) * 1.3 * s * (i ? 1 : 0), (1.5 + r() * 0.6) * s, { p: { sway: 0.3 }, n: 16 }); }
 }
 function cottage(K, R, THREE, x, z, ry = 0) {
   const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = ry; K.root.add(g);
@@ -64,7 +64,7 @@ const SCENES = {
       K.box('wood_light', -2.2, 0, -4.4, 0.8, 0.8, 0.8, { ry: 0.4, bevel: 0.03 });
       K.cyl('iron', 2.8, 0, 1, 0.06, 3); K.ball('glow', 2.8, 3.1, 1, 0.18, { cast: false }); R.addLight({ kind: 'lamp', pos: [2.8, 3.1, 1.3] });
       K.ball('gold', -5.2, 2.05, 8, 0.25);
-      for (let i = 0; i < 26; i++) { const a = r() * 6.28, d = 20 + r() * 30, x = Math.cos(a) * d, z = Math.sin(a) * d; if (z > 8 && Math.abs(x) < 14) continue; tree(K, R, x, hills(x, z), z, 1 + r() * 0.8, r); }
+      for (let i = 0; i < 26; i++) { const a = r() * 6.28, d = 20 + r() * 30, x = Math.cos(a) * d, z = Math.sin(a) * d; if (z > 4) continue; tree(K, R, x, hills(x, z), z, 1 + r() * 0.8, r); }
       const avoid = [{ rect: [-13, -14, -3, -4] }, { rect: [1, -19, 9, -11] }];
       root.add(R.scatter({ kind: 'grass', area: [-25, -25, 25, 25], avoid }));
       root.add(R.scatter({ kind: 'flowers', area: [-20, -15, 20, 22], avoid }));
@@ -176,7 +176,7 @@ const dev = window.dev = {
     await V.people.preload(cast);
     g = new Game(makeEnv({ stages, loadStage: (g, d, p) => V.loadStage(g, d, p) }), { seed: 1, aspect: innerWidth / innerHeight });
     const ch = { id: 'dev', lines: {}, stages: [stage], cast, scenes: [{ id: 'look', stage, variant: o.variant || '', async run(g) {
-      const at = Object.keys(stages[stage].marks || { start: 1 })[0];
+      const M = stages[stage].marks || { start: 1 }, at = o.at || ['center', 'yard', 'start'].find(k => M[k]) || Object.keys(M)[0];
       if (cast[0]) { g.hero(cast[0], stages[stage].marks ? at : [0, 0, 0], { kit: 'auto' }); cast.slice(1).forEach((c, i) => g.spawn('npc' + i, c, g.player.at(1.5 * (i + 1), 0, -0.8))); }
       await g.until(() => false);
     } }] };
