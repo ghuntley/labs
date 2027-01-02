@@ -8,6 +8,7 @@ import { speakerName } from '../core/vocab.js';
 import { PAD } from '../core/input.js';
 import { NET, EMOTES, ROSTER, BOARD_STORY, BOARD_SIEGE, blankSave, validSave } from '../core/net.js';
 import * as P from '../core/progress.js';
+import { PAR } from '../core/par.js';
 import { LinkSession, SparSession, SiegeSession } from '../core/arena.js';
 import { Devices, DEFAULT_KEYS, NAMES, keyName, TOUCHN } from './input.js';
 import { Live } from './live.js';
@@ -222,7 +223,7 @@ function finish(g) {
   const next = (t, s, fn) => { $('rnext').firstChild.textContent = t; $('rnext').lastChild.textContent = s || ''; result = { fn, t: performance.now() }; };
   const alt = (t, fn) => { $('ralt').hidden = false; $('ralt').textContent = t; $('ralt').onclick = () => { sfx('ui_ok'); fn(); }; };
   if (won) {
-    const t = P.tally(g.stats, { beats: g.chapter.beats.length, from: run?.from || 0, skips: run?.skips || 0, difficulty: g.difficulty });
+    const t = P.tally(g.stats, { beats: g.chapter.beats.length, from: run?.from || 0, skips: run?.skips || 0, difficulty: g.difficulty, par: story ? PAR[g.chapter.id] || 0 : 0 });
     const own = !story && g.vars.result && typeof g.vars.result === 'object' ? g.vars.result : !story && g.vars.cleared !== undefined ? { won: !!g.player?.alive, text: `${g.vars.cleared} wave${g.vars.cleared === 1 ? '' : 's'} cleared` } : null;
     const lost = own && own.won === false;
     if (lost) R.classList.add('dead');
@@ -234,7 +235,7 @@ function finish(g) {
     const s = Math.round(g.stats.time);
     if (Array.isArray(own?.stats)) for (const [k, v] of own.stats.slice(0, 6)) stat(k, v);
     else { stat('Time', `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`);
-      if (g.stats.kills) stat('Enemies down', g.stats.kills); if (g.stats.combo > 2) stat('Best combo', g.stats.combo); if (g.stats.perfect) stat('Perfect moments', g.stats.perfect); if (story || g.stats.deaths) stat('Flatlines', g.stats.deaths); }
+      if (g.stats.kills) stat('Enemies down', g.stats.kills); if (g.stats.combo > 2) stat('Best combo', g.stats.combo); if (g.stats.perfect) stat('Perfect moments', g.stats.perfect); if (g.stats.secrets) stat('Discoveries', g.stats.secrets); if (story || g.stats.deaths) stat('Flatlines', g.stats.deaths); }
     if (story) {
       progress.finish(run.ranked && !run.skips ? t.score : null, P.complete(progress.data, run.i, t, g.carry));
       const n = CHAPTERS[run.i + 1], id = CHAPTERS[run.i].id;
@@ -272,7 +273,7 @@ function extras(g) {
   const peers = [...session.peers.values()];
   x.peers = peers.filter(p => p.body?.remote).map(p => ({ target: p.body, label: p.name, peer: true }));
   if (session instanceof LinkSession) {
-    x.charge = session.charge; x.surge = session.surgeT > 0;
+    if (peers.length || session.surgeT > 0) { x.charge = session.charge; x.surge = session.surgeT > 0; }
     x.crew = peers.filter(p => p.s).slice(0, 5).map(p => ({ here: p.s.k >> 5 === run.i, text: `${p.name} · ${p.s.k >> 5 === run.i ? 'here' : 'ch. ' + ((p.s.k >> 5) + 1)}` }));
   } else {
     x.score = Math.round(session.score);
