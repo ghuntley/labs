@@ -18,7 +18,7 @@ export const district = {
     for (let i = 0; i < 6; i++) { const a = (i + 0.5) / 6 * 6.283; B.push({ id: 'p' + i, x: Math.sin(a) * 24, z: Math.cos(a) * 24, w: 6, d: 6, h: 1 + (i % 3) * 2, style: 'industrial', min: 0.5, max: 24, tunable: true, walk: true, seed: 50 + i, lit: 0.2 }); }
     k.city({ seed: 21, buildings: B, frozen: true, view: { streets: false, traffic: false } });
     k.cyl(0, 0, 0, 30, 0.1, 'cobble', { seg: 48 });
-    k.cyl(0, 0, 0, 4, 0.7, 'stone', { solid: true }); k.water('pool', 0, 0.72, 0, 6, 6);
+    k.cyl(0, 0, 0, 4, 0.7, 'stone', { solid: true }); k.water('pool', 0, 0.72, 0, 6.4, 6.4, { shape: 'round' });
     k.cyl(0, 0.7, 0, 0.6, 5, 'iron'); k.cyl(0, 5.5, 0, 1.3, 2.4, 'brass');
     for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2; k.picture('clock', Math.sin(a) * 1.33, 6.7, Math.cos(a) * 1.33, 2, 2, a, { lit: 0.8 }); }
     k.light(0, 9, 0, { intensity: 120, range: 40, color: 0xffc890 });

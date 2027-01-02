@@ -554,7 +554,7 @@ export const COMMANDS = {
   upper: (g, [who, p]) => { g.actor(who).overlay = p || null; },
   gait: (g, [who, p]) => { g.actor(who).gait = p || null; },
   mood: (g, [who, m]) => { const a = g.actor(who); a.mood = a.baseMood = m; },
-  act: (g, [who, name], c) => { const a = g.actor(who); g.emit('act', { a, name, hold: c.hold }); if (c.then) a.pose = c.then; return c.dur && !g.fast ? g.timer(c.dur) : null; },
+  act: (g, [who, name], c) => { const a = g.actor(who); g.emit('act', { a, name, hold: c.hold, rate: c.rate }); if (c.then) a.pose = c.then; return c.dur && !g.fast ? g.timer(c.dur) : null; },
   hold: (g, [who, item]) => { g.actor(who).held = item || null; },
   show: (g, v, c) => { for (const id of pair(v)) { const a = id === 'me' ? g.me : g.actors.get(id); if (a) { a.show = true; if (c.at) { const m = g.where(c.at); a.place(m.p, m.yaw); g.settle(a); } } else { const t = g.thing(id); t.show = true; syncThing(t); } } },
   hide: (g, v) => { for (const id of pair(v)) { const a = id === 'me' ? g.me : g.actors.get(id); if (a) { a.show = false; a.route = null; } else { const t = g.thing(id); t.show = false; syncThing(t); } } },
