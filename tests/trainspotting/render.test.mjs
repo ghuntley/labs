@@ -75,3 +75,9 @@ test('leading faces can speak, feel and glance', async () => {
     assert.ok(d.v[h.k + '.o'].some(v => v > 0), `${id}: the mouth is unshaded`);
   }
 });
+
+test('every model in the roster is built', async () => {
+  const { MODELS } = await import('../../games/trainspotting/js/core/roster.js');
+  const { BUILT } = await import('../../games/trainspotting/js/cast/roster.js');
+  for (const id of MODELS) { assert.ok(BUILT.has(id) && has(`cast/${id}.bin`), `${id} is not built`); const d = await load(`cast/${id}.bin`); for (const k of [d.head, d.body]) if (k) assert.ok(has(`cast/${k}.bin`), `${id} borrows ${k}`); }
+});

@@ -54,7 +54,7 @@ function geometry(d, p, morphs) {
   if (v[k + '.o']) g.setAttribute('hollow', new THREE.BufferAttribute(v[k + '.o'], 1, true));
   g.setIndex(new THREE.BufferAttribute(v[k + '.i'], 1));
   const names = [];
-  if (morphs && p.morphs) {
+  if (morphs && p.morphs?.some(m => morphs.includes(m))) { // an empty list of shapes breaks the shader
     g.morphAttributes.position = []; g.morphTargetsRelative = true;
     for (const m of p.morphs) {
       if (!morphs.includes(m)) continue;
