@@ -6,6 +6,7 @@ from human import *
 from mesh import *
 from closet import *
 import roster as R
+import groom
 
 
 def jitter(name, k=.45):
@@ -16,8 +17,9 @@ def jitter(name, k=.45):
 
 
 def cast(name, sex, height, age, src, skin=None, hair=None, mix_=None, age_=None, stubble=0., beard=None, makeup=None, wig=None, hat=None, extra=None,
-         weight=0., muscle=0., race=(1, 0, 0), bulk=0., tier=0, body=None, variants=('',), frame=None, grey=0., ruddy=.15, **fm):
-    """Registers a person from a short description. extra(h, variant) adds whatever is particular to them."""
+         weight=0., muscle=0., race=(1, 0, 0), bulk=0., tier=0, body=None, variants=('',), frame=None, grey=0., ruddy=.15, cut=None, **fm):
+    """Registers a person from a short description. extra(h, variant) adds whatever is particular to them.
+    cut grows combed hair in the given colour, with options for groom.combed."""
     spec = {**macro(sex, age, race, weight, muscle, .5), **shape(**(body or {}))}
     form = {**jitter(name), **fm}
     if age_ is None: age_ = float(np.clip((age - 30) / 35, 0, 1))
@@ -35,7 +37,8 @@ def cast(name, sex, height, age, src, skin=None, hair=None, mix_=None, age_=None
         if makeup: h.makeup(**makeup)
         if wig: h.wig(wig, hair)
         if extra: extra(h, v)
-        if wig or getattr(h, 'nohair', False): h.haircol = (lum(h.haircol) + (h.haircol - lum(h.haircol)) * .8).astype(np.float32) * .9
+        if cut is not None: groom.wear(h, *groom.combed(h, h.seed, **cut), h.haircol, shade=.85)
+        elif wig or getattr(h, 'nohair', False): h.haircol = (lum(h.haircol) + (h.haircol - lum(h.haircol)) * .8).astype(np.float32) * .9
         if hat: h.wearhat(*hat[:2], **(hat[2] if len(hat) > 2 else {}))
     R.heads(name, *variants)
 
@@ -76,7 +79,7 @@ dress_('tracy', 'robe', do(robe, '#ece8e2', '#d8d0c4', to=.4, under='#e8c8cc'), 
 dress_('tracy', 'pool', do(frock, 'toigo_camisole_dress_with_full_skirt', '#e8a040', to=.42, pattern=lambda c: blooms(c, ['#f6eedc', '#d86a40'], .08, leaf='#7a8a40')), do(flats, '#c8a070'))
 dress_('tracy', 'bride', do(ballgown), do(flats, '#f0ece4'), head='bride')
 
-cast('sid', M, 1.80, 64, 'Business_Male_07', '#c08c70', mix_='Business_Male_04', extra=lambda h, v: h.bald(), weight=.25, ruddy=.35, jowl=.6, jaw=.4)
+cast('sid', M, 1.80, 64, 'Business_Male_07', '#c08c70', '#9a968f', 'Business_Male_04', extra=lambda h, v: h.bald(), cut=dict(recede=.012, full=1.2, part=None, lift=.8), weight=.25, ruddy=.35, jowl=.6, jaw=.4)
 dress_('sid', 'day', do(jacket, '#2a2c34', '#2a8a88', '#cfc6b0'), BROWN)
 dress_('sid', 'tux', TUX, do(flower), BLACK)
 
@@ -149,7 +152,7 @@ dress_('eddie', 'suit', do(casual, '#c8b898', '#4a4038', short=True, pattern=lam
 cast('assistant', F, 1.68, 27, 'Female_Adult_12', '#c89880', '#4a3022', 'Female_Adult_03', makeup=SOFT)
 dress_('assistant', 'dress', do(frock, 'mindfront_f_dress_11', '#8a6a9a'), do(tag, -.09, .42), do(flats, '#3a2a30'))
 
-cast('valsh', M, 1.80, 52, 'Medical_Male_03', '#c89880', '#5a5048', 'Male_Adult_13', weight=.2, grey=.3)
+cast('valsh', M, 1.80, 52, 'Medical_Male_03', '#c89880', '#5a4232', 'Male_Adult_13', weight=.2, grey=.1, cut=dict(recede=.02, full=1.1))
 dress_('valsh', 'coat', do(labcoat), do(stethoscope), BLACK)
 cast('felix', M, 1.72, 68, 'Male_Adult_03', '#c89888', None, 'Male_Adult_05', weight=.3, age_=1.)
 dress_('felix', 'gown', do(patient), do(shoes, 'toigo_mj_cloth_shoes', '#c8d0d8', None, 'knit'), marks=dict(bracelet=1))

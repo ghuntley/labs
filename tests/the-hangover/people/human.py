@@ -232,23 +232,28 @@ class Body:
     def w(s, *names): return wsum(s.W, names)
 
 
-def bulk_warp(k=1., belly=1., limbs=1.):
+def bulk_warp(k=1., belly=1., limbs=1., chest=0., girth=0., spread=.35):
     """Adds girth beyond what the sliders reach: a rounder trunk, a belly and thicker limbs. Works in base-mesh units."""
     def w(v):
         B = base(); v = v.copy(); W = B.W; J = lambda n: B.joint(v, n)
         hip, nk = J('pelvis'), J('neck'); H = nk[1] - hip[1]; t = (v[:, 1] - hip[1]) / H
         tor = relax(wsum(W, TORSO + ['thighL', 'thighR']), adjacency(len(v), B.allT), 6, .5)
-        cz = hip[2] + .2; prof = ss(-.45, .0, t) * ss(1.05, .7, t); g = np.exp(-((t - .25) / .35) ** 2)
+        cz = hip[2] + .2; prof = ss(-.45, .0, t) * ss(1.05, .7, t); g = np.exp(-((t - .25) / spread) ** 2) * (ss(1.05, .8, t) if spread > .35 else 1)
         sx = 1 + .13 * k * prof * tor; front = ss(-.3, .8, v[:, 2] - cz)
         v[:, 0] *= sx
         v[:, 2] += (v[:, 2] - cz) * (.12 * k * prof + .45 * belly * k * g * front) * tor
         v[:, 1] -= .25 * belly * k * g * front * tor * ss(.4, 0, t)
+        if chest or girth:
+            # a fuller chest and flanks, carried up toward the shoulders
+            c = np.exp(-((t - .6) / .22) ** 2) * ss(1.02, .82, t); w = np.exp(-((t - .3) / .45) ** 2) * ss(-.4, -.05, t) * ss(1., .7, t)
+            v[:, 2] += (v[:, 2] - cz) * (.22 * chest * c * (.4 + .6 * front) + .1 * girth * w) * tor
+            v[:, 0] *= 1 + (.07 * chest * c + .12 * girth * w) * tor
         # arms move out with the shoulders and thicken
         A = adjacency(len(v), B.allT)
         for s, sg in (('L', 1), ('R', -1)):
             arm = relax(wsum(W, [b for b in ARMS + HANDS if b.endswith(s)]), A, 4, .5)
             sh, el = J(s.lower() + '-shoulder'), J(s.lower() + '-elbow')
-            v[:, 0] += sg * abs(sh[0]) * .1 * k * arm
+            v[:, 0] += sg * abs(sh[0]) * (.1 * k + .06 * chest) * arm
             for a, b, names, amt in ((sh, el, ['upperArm' + s], .18), (el, J(s.lower() + '-hand'), ['foreArm' + s], .1), (J(s.lower() + '-upper-leg'), J(s.lower() + '-knee'), ['thigh' + s], .16), (J(s.lower() + '-knee'), J(s.lower() + '-ankle'), ['shin' + s], .08)):
                 d = norm(b - a); q = v - a; rad = q - (q @ d)[:, None] * d; ww = relax(wsum(W, names), A, 4, .5)
                 v += rad * (amt * limbs * k * ww)[:, None]

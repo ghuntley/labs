@@ -7,7 +7,7 @@ import { Library } from './motion.js';
 import { Animator } from './anim.js';
 import { Face, S as SH, SHAPES, EXPR } from './face.js';
 import { holdOf } from './acting.js';
-import { decodeMesh, geometry, setLevel, morph, skeleton, skinned, shrink } from './model.js';
+import { decodeMesh, geometry, setLevel, cheapShadow, morph, skeleton, skinned, shrink } from './model.js';
 import { makeShading, figureUniforms, hairDepth } from './shade.js';
 import { FEEL } from './tuning.js';
 import { buildGear, palette, GEAR } from './gear.js';
@@ -141,10 +141,10 @@ export async function createPeople(R) {
       for (const m of Bd.meshes) add(Bd, m);
       for (const m of H.meshes) {
         const s = add(H, m);
-        if (m.alpha) { this.hairMesh = s; s.customDepthMaterial = hairDepth(H.hair || hairTex); if (FEEL.softHairM[level()] > 0) { const sm = skinned(s.geometry, shading.hairSoft(H.hair || hairTex, U), skel); sm.castShadow = false; sm.renderOrder = 2; sm.userData.soft = true; this.group.add(sm); this.meshes.push(sm); this.soft = sm; } }
+        if (m.alpha) { this.hairMesh = s; s.customDepthMaterial = hairDepth(H.hair || hairTex); if (H.pk.groom) cheapShadow(s, m); if (FEEL.softHairM[level()] > 0) { const sm = skinned(s.geometry, shading.hairSoft(H.hair || hairTex, U), skel); sm.castShadow = false; sm.renderOrder = 2; sm.userData.soft = true; this.group.add(sm); this.meshes.push(sm); this.soft = sm; } }
         else { this.headMesh = s; this.face.bind(m.shapes ? m.shapes.list.map(x => x.name) : []); }
       }
-      this.lod = 0;
+      this.lod = 0; this.groomed = !!H.pk.groom; U.ppCut.value.set(0.42, this.groomed ? 1 : 0, 0, 0);
       // sockets ride the bones
       const pin = (n, bone, x, y, z) => { const s = this.sockets[n]; bones[bone].add(s); s.position.set(x - J[bone * 3], y - J[bone * 3 + 1], z - J[bone * 3 + 2]); s.quaternion.identity(); };
       for (const S of SIDE) { const s = this.sockets[S.s]; bones[S.hand].add(s); s.position.set(S.sg * F.palm, -0.03 * F.k, 0); }
@@ -201,7 +201,11 @@ export async function createPeople(R) {
       if (far !== this.lod) { this.lod = far; for (const m of this.meshes) { const s = m.userData.src; if (s?.far) setLevel(m.geometry, s, far); } }
       const vis = seen || dist < 12;
       for (const m of this.meshes) m.visible = vis;
-      if (this.soft) this.soft.visible = seen && dist < FEEL.softHairM[lv] && !this.hooded;
+      if (this.soft) {
+        this.soft.visible = seen && dist < (this.groomed ? FEEL.groomSoftM[lv] : FEEL.softHairM[lv]) && !this.hooded;
+        // with the blended pass on, only the dense core is drawn solid
+        this.U.ppCut.value.x = this.soft.visible && this.groomed ? 0.62 : 0.42;
+      }
       if (this.hairMesh && (this.hooded || dist > FEEL.hairM[lv])) this.hairMesh.visible = false;
       if (this.gear) this.gear.visible = vis && dist < FEEL.gearM[lv];
       this.acc += dt;

@@ -124,3 +124,34 @@ void occlude(void *p, int n, const float *P, const float *N, int rays, float dis
     out[i] = 1 - occ / rays;
   }
 }
+
+// Draws antialiased strands over an image, back to front. Each strand has n points of (x, y, radius, value, alpha).
+// col and a hold premultiplied coverage. wrapx repeats across the image.
+void strands(int W, int H, int ns, int n, const float *P, float *col, float *a, int wrapx, int wrapy) {
+  float *cov = calloc(W * H, sizeof(float)), *val = calloc(W * H, sizeof(float));
+  int *touched = malloc(sizeof(int) * W * H);
+  for (int s = 0; s < ns; s++) {
+    const float *S = P + (size_t)s * n * 5; int nt = 0;
+    for (int i = 0; i + 1 < n; i++) {
+      const float *p = S + i * 5, *q = p + 5; float r = fmaxf(p[2], q[2]) + 1;
+      int x0 = (int)floorf(fminf(p[0], q[0]) - r), x1 = (int)ceilf(fmaxf(p[0], q[0]) + r), y0 = (int)floorf(fminf(p[1], q[1]) - r), y1 = (int)ceilf(fmaxf(p[1], q[1]) + r);
+      float dx = q[0] - p[0], dy = q[1] - p[1], l2 = dx * dx + dy * dy + 1e-9f;
+      for (int y = y0; y <= y1; y++) {
+        int yy = y; if (wrapy) yy = ((y % H) + H) % H; else if (y < 0 || y >= H) continue;
+        for (int x = x0; x <= x1; x++) {
+          int xx = x; if (wrapx) xx = ((x % W) + W) % W; else if (x < 0 || x >= W) continue;
+          float px = x + .5f - p[0], py = y + .5f - p[1], t = fminf(1, fmaxf(0, (px * dx + py * dy) / l2));
+          float d = hypotf(px - dx * t, py - dy * t), rad = p[2] + (q[2] - p[2]) * t;
+          float c = rad < .5f ? fmaxf(0, 1 - d) * rad * 2 : fminf(1, fmaxf(0, rad + .5f - d));
+          c *= p[4] + (q[4] - p[4]) * t;
+          if (c <= 0) continue;
+          int k = yy * W + xx;
+          if (cov[k] == 0) touched[nt++] = k;
+          if (c > cov[k]) { cov[k] = c; val[k] = p[3] + (q[3] - p[3]) * t; }
+        }
+      }
+    }
+    for (int i = 0; i < nt; i++) { int k = touched[i]; float c = cov[k]; col[k] = col[k] * (1 - c) + val[k] * c; a[k] = a[k] * (1 - c) + c; cov[k] = 0; }
+  }
+  free(cov); free(val); free(touched);
+}

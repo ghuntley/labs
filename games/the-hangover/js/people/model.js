@@ -17,6 +17,7 @@ export function decodeMesh(pk, m) {
     },
     shapes: null, near: v[k + '.i'].length, far: 0,
   };
+  if (m.alpha) out.attrs.ppT = new THREE.BufferAttribute(strands(pos, uv, v[k + '.i']), 3);
   // Both levels of detail share one index buffer; swapping buffers on a live geometry is unreliable.
   const I = v[k + '.i'], Lo = v[k + '.l'];
   if (Lo) { const both = new I.constructor(I.length + Lo.length); both.set(I); both.set(Lo, I.length); out.index = new THREE.BufferAttribute(both, 1); out.far = Lo.length; }
@@ -40,6 +41,23 @@ export function decodeMesh(pk, m) {
   return out;
 }
 
+// Direction in which v grows over each vertex: the way strands run along a hair card.
+function strands(P, UV, I) {
+  const T = new Float32Array(P.length);
+  for (let i = 0; i < I.length; i += 3) {
+    const a = I[i], b = I[i + 1], c = I[i + 2];
+    const e1x = P[b * 3] - P[a * 3], e1y = P[b * 3 + 1] - P[a * 3 + 1], e1z = P[b * 3 + 2] - P[a * 3 + 2];
+    const e2x = P[c * 3] - P[a * 3], e2y = P[c * 3 + 1] - P[a * 3 + 1], e2z = P[c * 3 + 2] - P[a * 3 + 2];
+    const u1 = UV[b * 2] - UV[a * 2], v1 = UV[b * 2 + 1] - UV[a * 2 + 1], u2 = UV[c * 2] - UV[a * 2], v2 = UV[c * 2 + 1] - UV[a * 2 + 1];
+    const det = u1 * v2 - u2 * v1; if (Math.abs(det) < 1e-12) continue;
+    const s = det > 0 ? 1 : -1;
+    let x = (e2x * u1 - e1x * u2) * s, y = (e2y * u1 - e1y * u2) * s, z = (e2z * u1 - e1z * u2) * s; const l = Math.hypot(x, y, z) || 1; x /= l; y /= l; z /= l;
+    for (let j = 0; j < 3; j++) { const o = I[i + j] * 3; T[o] += x; T[o + 1] += y; T[o + 2] += z; }
+  }
+  for (let o = 0; o < T.length; o += 3) { const l = Math.hypot(T[o], T[o + 1], T[o + 2]); if (l > 1e-6) { T[o] /= l; T[o + 1] /= l; T[o + 2] /= l; } else T[o + 1] = -1; }
+  return T;
+}
+
 export function geometry(mesh, own) {
   const g = new THREE.BufferGeometry();
   for (const k in mesh.attrs) g.setAttribute(k, mesh.attrs[k]);
@@ -53,6 +71,14 @@ export function geometry(mesh, own) {
 }
 
 export function setLevel(g, mesh, far) { if (mesh.far) far ? g.setDrawRange(mesh.near, mesh.far) : g.setDrawRange(0, mesh.near); }
+
+// Shadows are cast by the cheaper level of detail.
+export function cheapShadow(m, mesh) {
+  if (!mesh.far) return;
+  let s = 0, c = 0; const g = m.geometry;
+  m.onBeforeShadow = () => { s = g.drawRange.start; c = g.drawRange.count; g.setDrawRange(mesh.near, mesh.far); };
+  m.onAfterShadow = () => g.setDrawRange(s, c);
+}
 
 // Mixes facial shapes on the CPU; only the vertices that move are touched.
 export function morph(g, weights, map) {

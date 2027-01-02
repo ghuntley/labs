@@ -106,6 +106,16 @@ def trousers(o, col=None, name='mindfront_male_trousers_1', crease=.6, loose=0.,
     return finish(c, o, crease, **k)
 
 
+def raise_waist(o, c, y):
+    """Draws the waistband of trousers up to a height above the hips all the way round."""
+    v = c.p.v; hy = o.b.J['hips'][1]; want = hy + y * o.u; y0 = hy - .15 * o.u
+    a = np.arctan2(v[:, 0], v[:, 2] - o.cz); nb = 24; b = ((a + np.pi) / (2 * np.pi) * nb).astype(int) % nb
+    top_ = np.full(nb, -9.); np.maximum.at(top_, b, v[:, 1]); top_ = ndimage.uniform_filter1d(top_, 3, mode='wrap')
+    lift = np.maximum(want - np.interp(a, (np.arange(nb) + .5) / nb * 2 * np.pi - np.pi, top_, period=2 * np.pi), 0)
+    f = np.clip((v[:, 1] - y0) / np.maximum(want - lift - y0, .05), 0, 1); v[:, 1] += lift * f
+    return c
+
+
 def jeans(o, col=None, **k):
     c = o.wear('male_casualsuit04', pick='bottom', kind='denim', budget=2000, px=600 if o.hero else 300)
     if col is not None: c.dye(col, contrast=.8)

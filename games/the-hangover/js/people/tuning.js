@@ -81,6 +81,7 @@ export const FEEL = {
   lodM: [4, 9, 13, 18, 26],
   faceM: [0, 7, 11, 15, 20],
   softHairM: [0, 0, 3, 5, 7],
+  groomSoftM: [0, 0, 6, 9, 12],
   hairM: [6, 14, 22, 30, 40],
   gearM: [10, 18, 28, 40, 60],
   farAnimM: [8, 14, 20, 28, 40],

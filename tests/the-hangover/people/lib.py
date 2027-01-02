@@ -314,3 +314,10 @@ class Pack:
         raw = b'HGP1' + struct.pack('<I', len(j)) + j + bytes(s.buf); z = zlib.compress(raw, 9)
         path = f'{OUT}/{name}'; os.makedirs(os.path.dirname(path), exist_ok=True); open(path, 'wb').write(z); return len(z)
 def r4(v): return [round(float(x), 4) for x in np.ravel(v)]
+
+
+def draw_strands(P, W, H, col=None, a=None, wrap=(0, 0)):
+    """Composites strands (n, k, 5: x, y, radius, value, alpha) back to front. Returns premultiplied value and coverage."""
+    P = F32(P); col = np.zeros((H, W), np.float32) if col is None else F32(col.copy()); a = np.zeros((H, W), np.float32) if a is None else F32(a.copy())
+    if len(P): lib().strands(W, H, len(P), P.shape[1], ptr(P), ptr(col), ptr(a), wrap[0], wrap[1])
+    return col, a

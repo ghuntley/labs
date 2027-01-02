@@ -6,13 +6,10 @@ import numpy as np
 from lib import *
 from human import *
 from mesh import *
-import head as heads, wear, hair
+import head as heads, wear, groom
 
 
-def hair_atlas():
-    f = f'{WORK}/hair.npy'
-    if not os.path.exists(f): np.save(f, hair.strand_atlas())
-    return np.load(f)
+def hair_atlas(): return groom.sheet()
 
 
 def save_hair(img, name, q=80):
@@ -59,7 +56,7 @@ def save_head(h, **kw):
                 x1, y1 = min(x1, W), min(y1, H); x0, y0 = min(x0, x1 - 4), min(y0, y1 - 4)
                 tiles.append(c.col[y0:y1, x0:x1]); c.auv = np.stack([(c.uv[:, 0] * W - x0) / (x1 - x0), ((1 - c.uv[:, 1]) * H - y0) / (y1 - y0)], 1)
             groups = [[c] for c in own]
-            if sh: tiles.append(resize(hair_atlas(), S, S // 2)); groups.append(sh)
+            if sh: tiles.append(resize(hair_atlas(), S, S)); groups.append(sh)
             w = min(S, max(256, max(t.shape[1] for t in tiles))) if len(tiles) == 1 else S
             hs = [int(np.clip(t.shape[0] * w / t.shape[1], 64, S // len(tiles) if len(tiles) > 1 else S)) for t in tiles]; tot = sum(hs); y = 0
             for t, hh, g in zip(tiles, hs, groups):
@@ -77,8 +74,7 @@ def emit_cards(pk, cards, shapes):
     u, f = np.unique(T.ravel(), return_index=True); order = u[np.argsort(f)]; rank = np.zeros(off[-1], int); rank[order] = np.arange(len(order))
     L = []
     for c, o in zip(cards, off):
-        if c.name in ('hair', 'beard'):   # every third card at a distance
-            if c.name == 'hair': L.append(c.t[islands(len(c.v), c.t)[c.t[:, 0]] % 3 == 0] + o)
+        if getattr(c, 'farT', None) is not None: L.append(c.t[c.farT] + o)
         elif c.name == 'cards':
             keep = c.vtint[c.t[:, 0]] > 0
             if keep.sum() > 200: L.append(c.t[keep] + o)
@@ -143,7 +139,9 @@ if __name__ == '__main__':
     roster = load_roster()
     a = sys.argv[1:]; j = 4
     if '-j' in a: i = a.index('-j'); j = int(a[i + 1]); del a[i:i + 2]
-    if not os.path.exists(f'{OUT}/hair.webp') or 'hair' in a: save_hair(resize(hair_atlas(), 1024, 512), 'hair.webp', 78)
+    tmp = f'{WORK}/hair_{os.getpid()}.webp'; save_hair(hair_atlas(), tmp, 80)
+    if not os.path.exists(f'{OUT}/hair.webp') or open(tmp, 'rb').read() != open(f'{OUT}/hair.webp', 'rb').read(): shutil.copy(tmp, f'{OUT}/hair.webp')
+    os.remove(tmp)
     names = [n for n in roster.JOBS if not a or any(n == x or (x.endswith('*') and n.startswith(x[:-1])) for x in a)]
     lib(); hair_atlas()
     bad = 0

@@ -6,7 +6,7 @@ from human import *
 from mesh import *
 from head import Head
 from wear import Outfit, label, NEUTRAL
-import hair as G
+import groom
 from closet import *
 import build
 
@@ -25,7 +25,7 @@ def manifest():
 _cache = {}
 def body(name):
     key = PEOPLE[name]['frame']; P = PEOPLE.get(key, PEOPLE[name])
-    if key not in _cache: _cache.clear(); _cache[key] = Body(P['spec'], P['height'], bulk_warp(P['bulk']) if P['bulk'] else None)
+    if key not in _cache: _cache.clear(); _cache[key] = Body(P['spec'], P['height'], (bulk_warp(**P['bulk']) if isinstance(P['bulk'], dict) else bulk_warp(P['bulk'])) if P['bulk'] else None)
     return _cache[key]
 
 
@@ -77,28 +77,22 @@ def wear(who, look, h, b, **meta):
     CAST.setdefault(who, {})[look] = dict(h=h, b=b, **meta)
 
 
-def shag(length=0., width=1.1, base=1.06, lift=0.):
-    """Reshapes borrowed hair: longer or shorter below the crown, fuller at the sides."""
-    def f(q):
-        q = q.copy(); low = ss(.04, -.1, q[:, 1]); r = q[:, [0, 2]] - [0, -.09]
-        q[:, [0, 2]] = [0, -.09] + r * (base + (width - base) * low)[:, None]; q[:, 1] -= length * low
-        q[:, 1] += lift * ss(.05, .12, q[:, 1]); return q
-    return f
-
-
 # ================================================================== the four friends
 BLUE = '#8fb0d4'
+PHIL_HAIR = '#5c4330'
 
 @person('phil', 'male', 1.85, {**macro('male', 34, weight=-.05, muscle=.55, ideal=.7), **shape(measure_shoulder_dist=.3)}, 'Male_Adult_06', True,
         jaw=.45, chin=.4, chinw=.3, cheek=.5, full=-.2, nose=.25, noseb=.4, brow=.3, asym=.5, scale=.97)
 def _(h, v):
     rough = v in ('rough', 'cut')
-    h.skin('#c08a6c', .5).hair('#5e4630', contrast=.7).eyes('#5a7a8c', .6)
+    h.skin('#c08a6c', .5).eyes('#5a7a8c', .6)
     if h.quick: return
     h.blend('Male_Adult_01', .25).brows('#4a3424', .5)
+    groom.shave(h)
     h.weather(ruddy=.35, tired=.8 if rough else .15, age=.2, blotch=.3 if rough else 0, grime=.15 if rough else 0)
     h.stubble('#3a2a1e', .8 if rough else .5)
-    if rough: h.tousle(.6, .4)
+    style = dict(full=1.2, wave=1.6, mess=1.5, loose=6, lift=.7, nape=-.105) if rough else {}
+    groom.wear(h, *groom.swept(h, h.seed, **style), PHIL_HAIR)
     if v == 'cut': h.pad()
 heads('phil', '', 'rough', 'cut')
 PH = dict(shades='aviator')
@@ -172,18 +166,19 @@ def _(o):
     suit(o, '#17171b', '#eeeeea', '#121214', 'tux'); flower(o); shoes(o, 'shoes04')
 
 
-ALAN_HAIR = '#4a3222'
-@person('alan', 'male', 1.75, {**macro('male', 36, weight=1., muscle=-.2), **shape(stomach_pregnant=.7, measure_waist_circ=.8, measure_hips_circ=.4, torso_scale_depth=.4, upperarm_fat=.6, measure_neck_circ=.6, neck_double=.6)},
-        'Sports_Male_01', True, bulk=.8, full=2., jowl=1.8, jaw=1.5, width=1.5, neck=1.6, nosew=1., nose=.2, chin=-.5, length=-.5, asym=.4, scale=1.06)
+ALAN_HAIR = '#523828'
+@person('alan', 'male', 1.75, {**macro('male', 36, weight=1., muscle=-.2), **shape(stomach_pregnant=.35, measure_waist_circ=1., measure_hips_circ=.6, torso_scale_depth=.6, upperarm_fat=1., lowerarm_fat=.6, upperleg_fat=.6,
+        measure_neck_circ=1., neck_double=1., measure_underbust_circ=.7, torso_muscle_pectoral=.5, torso_scale_horiz=.4)},
+        'Sports_Male_01', True, bulk=dict(k=1.05, belly=1., chest=1., girth=1., spread=.5), heavy=.9, face=shape(head_fat=.5, cheek_volume=.6), full=2., jowl=1.4, jaw=1.2, width=1.5, neck=1.6, nosew=1., nose=.2, chin=-.5, length=-.5, asym=.4, scale=1.07)
 def _(h, v):
     h.skin('#c99478', .4)
     if h.quick: return
     h.blend('Male_Adult_14', .3).brows(ALAN_HAIR, .7, 1.)
     h.weather(ruddy=.6, tired=.4, blotch=.4)
     hat = v == 'hat'
-    h.transplant('Business_Female_03', ALAN_HAIR, warp=shag(-.02, 1.16, 1.1, .008), puff=.01, lump=.007)
-    h.whiskers('#4a2e1c', bulk=.009, drop=.014, grow=.012, fill_=1., cheek=.006)
-    if hat: h.wearhat('elvs_male_trilby_hat', '#8d8478', '#3a3028', size=.95, lift=-.012, tilt=-.1)
+    groom.full_beard(h, '#47311f', h.seed)
+    groom.wear(h, *groom.shaggy(h, h.seed, **(dict(full=.85, fringe=.04, hat=True) if hat else {})), ALAN_HAIR)
+    if hat: h.wearhat('elvs_male_trilby_hat', '#8d8478', '#3a3028', size=.95, lift=-.018, tilt=-.08, snug=True)
 heads('alan', '', 'hat')
 AL = dict(shades='round')
 
@@ -197,6 +192,7 @@ def _(o):
 def _(o):
     l = trousers(o, '#dcd8cc', loose=.05, crease=.7, wear=.4, dust=.25)
     t = tee(o, '#a9abb0', art_sunset(), (0, .3), .3, tucked=True, crease=.7, rumple=.4, wear=.5, stains=1, fade=.25)
+    raise_waist(o, l, .1)
     o.tuck(t, l, .004); o.belt('#5a3a24', y=.1, h=.04); shoes(o, 'brown')
 
 

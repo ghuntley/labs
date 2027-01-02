@@ -46,6 +46,7 @@ export function figureUniforms() {
     ppEye: { value: new THREE.Vector4(0, 1.65, 0.12, 0.015) }, // eye height, depth, radius
     ppGap: { value: new THREE.Vector4(0, 0, 0, 0) }, ppGapH: { value: 0 },
     ppHat: { value: new THREE.Vector4(0, 9, 0, 0) },           // hair above this plane is tucked under a hat
+    ppCut: { value: new THREE.Vector4(0.42, 0, 0, 0) },        // x: where opaque hair is cut, y: 1 for groomed locks
   };
 }
 
@@ -53,6 +54,9 @@ const VPARS = `
 attribute vec4 ppM;
 varying vec4 vPpM; varying vec3 vPpRest; varying vec3 vPpN; flat varying float vPpK;
 uniform vec4 ppMark2, ppSway, ppHat;
+#ifdef PP_HAIR
+attribute vec3 ppT; varying vec3 vPpT;
+#endif
 `;
 const VMAIN = `
 vPpM = ppM; vPpK = floor(ppM.x * 255.0 + 0.5); vPpRest = position; vPpN = normal;
@@ -66,6 +70,9 @@ if (ppHat.w > 0.0 && mod(vPpK, 16.0) == 6.0 && vPpK > 15.5 && vPpK < 31.5) {
 #endif
 `;
 const VSWAY = `
+#ifdef PP_HAIR
+vPpT = mat3(modelViewMatrix) * mat3(skinMatrix) * ppT;
+#endif
 {
   float kk = mod(vPpK, 16.0);
   #ifdef PP_HAIR
@@ -79,8 +86,11 @@ const VSWAY = `
 
 const FPARS = `
 varying vec4 vPpM; varying vec3 vPpRest; varying vec3 vPpN; flat varying float vPpK;
-uniform vec4 ppMark, ppMark2, ppEye, ppGap; uniform float ppGapH; uniform vec3 ppTint1, ppTint2, ppSkin, ppHair, ppBeard; uniform sampler2D ppDetail;
+uniform vec4 ppMark, ppMark2, ppEye, ppGap, ppCut; uniform float ppGapH; uniform vec3 ppTint1, ppTint2, ppSkin, ppHair, ppBeard; uniform sampler2D ppDetail;
 float ppAO = 1.0; float ppSSS = 0.0; float ppFuzz = 0.0; float ppSheen = 0.0; float ppWet = 0.0; float ppDirect = 1.0; float ppSpecK = 1.0; float ppTrans = 0.0;
+#ifdef PP_HAIR
+varying vec3 vPpT;
+#endif
 vec3 ppTan = vec3(0.0, 1.0, 0.0); vec3 ppSoftN = vec3(0.0, 0.0, 1.0);
 vec3 ppBump(vec3 p, vec3 n, float h) {
   vec3 dx = dFdx(p), dy = dFdy(p); float hx = dFdx(h), hy = dFdy(h);
@@ -99,11 +109,11 @@ void ppDirectLight(const in IncidentLight L, const in vec3 P, const in vec3 N, c
     float w = saturate((nl + 0.45) / 1.45);
     out_.directDiffuse += irr * w * w * 1.1 * M.diffuseColor * RECIPROCAL_PI;
     vec3 H = normalize(L.direction + V);
-    vec3 T1 = normalize(ppTan + N * (0.08 + ppSheen * 0.3)), T2 = normalize(ppTan - N * (0.15 - ppSheen * 0.3));
+    vec3 T1 = normalize(ppTan + N * (0.08 + ppSheen * 0.4)), T2 = normalize(ppTan - N * (0.15 - ppSheen * 0.4));
     float a1 = dot(T1, H), a2 = dot(T2, H);
-    float s1 = pow(sqrt(max(0.0, 1.0 - a1 * a1)), 90.0), s2 = pow(sqrt(max(0.0, 1.0 - a2 * a2)), 24.0);
-    float vis = smoothstep(-0.1, 0.4, nl) * ppAO;
-    out_.directSpecular += irr * vis * (s1 * 0.035 * vec3(1.0, 0.97, 0.94) + s2 * 0.16 * (M.diffuseColor + 0.03)) * ppSpecK;
+    float s1 = pow(sqrt(max(0.0, 1.0 - a1 * a1)), 60.0), s2 = pow(sqrt(max(0.0, 1.0 - a2 * a2)), 16.0);
+    float vis = smoothstep(-0.1, 0.5, nl) * ppAO * ppAO;
+    out_.directSpecular += irr * vis * (s1 * 0.018 * vec3(1.0, 0.95, 0.9) + s2 * 0.12 * (M.diffuseColor + 0.01)) * ppSpecK;
     out_.directDiffuse += irr * pow(saturate(dot(V, -L.direction)), 4.0) * M.diffuseColor * 0.25 * ppAO;
   #else
     if (ppSSS > 0.0) {
@@ -232,20 +242,28 @@ const HAIR = `
 {
   vec4 tx = sampledDiffuseColor; tx = vec4(vec3(tx.r * tx.r), tx.g);
   float g = tx.r / 0.336;
-  vec3 tint = ppSlot > 1.5 ? ppBeard : ppSlot > 0.5 ? ppHair : vec3(0.012, 0.01, 0.009);
+  bool beard = ppSlot > 1.5 && ppSlot < 2.5;
+  vec3 tint = beard ? ppBeard : ppSlot > 0.5 ? ppHair : vec3(0.012, 0.01, 0.009);
   diffuseColor.rgb = ppSlot > 0.5 ? tint * g : tint;
   ppSheen = tx.r - 0.33;
-  ppSpecK = ppSlot > 1.5 ? 0.5 : ppSlot > 0.5 ? 1.0 : 0.0;
+  ppSpecK = beard ? 0.4 : ppSlot > 2.5 ? 0.2 : ppSlot > 0.5 ? 1.0 : 0.0;
+  // inner locks sit in the shade of the outer ones even in direct light
+  if (ppCut.y > 0.5) { ppDirect = mix(1.0, ppAO, 0.5); ppAO = mix(1.0, ppAO, 0.7); }
   // keep coverage in the distance, where mips thin the strands
   vec2 ts = vec2(textureSize(map, 0)); vec2 dx = dFdx(vMapUv * ts), dy = dFdy(vMapUv * ts);
   float lod = max(0.0, 0.5 * log2(max(dot(dx, dx), dot(dy, dy))));
-  float a = min(tx.a * (1.0 + min(lod, 4.0) * 0.22), 1.0);
+  float a = min(tx.a * (1.0 + min(lod, 4.0) * 0.22), 1.0) * (1.0 - vPpM.w);
+  if (ppCut.y > 0.5 && ppSlot < 2.5) {
+    // ribbons seen edge-on thin away instead of drawing lines
+    vec3 fn = normalize(cross(dFdx(vViewPosition), dFdy(vViewPosition)));
+    a *= mix(0.35, 1.0, smoothstep(0.03, 0.25, abs(dot(fn, ppV))));
+  }
   #if defined(PP_SOFT)
-  diffuseColor.a = saturate(a * 1.1); if (a < 0.04) discard;
+  diffuseColor.a = saturate(a * 1.25); if (a < 0.03) discard;
   #elif defined(PP_A2C)
-  diffuseColor.a = saturate((a - 0.4) / max(fwidth(a), 0.08) + 0.5); if (diffuseColor.a < 0.02) discard;
+  diffuseColor.a = saturate((a - ppCut.x) / max(fwidth(a), 0.12) + 0.5); if (diffuseColor.a < 0.02) discard;
   #else
-  if (a < 0.42) discard; diffuseColor.a = 1.0;
+  if (a < ppCut.x) discard; diffuseColor.a = 1.0;
   #endif
   if (ppMark.x > 0.0) { diffuseColor.rgb *= 1.0 - 0.25 * ppMark.x; ppSpecK *= 1.0 + ppMark.x; }
   if (ppMark.y > 0.0) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.2, 0.16, 0.11), ppMark.y * 0.3);
@@ -256,9 +274,8 @@ const HAIRN = `
 normal = normalize(vNormal); nonPerturbedNormal = normal;
 {
   // strand direction follows v on the card
-  vec3 q0 = dFdx(-vViewPosition), q1 = dFdy(-vViewPosition); vec2 s0 = dFdx(vMapUv), s1 = dFdy(vMapUv);
-  vec3 t = cross(q1, normal) * s0.y + cross(normal, q0) * s1.y;
-  float l = dot(t, t); ppTan = l > 1e-20 ? t * inversesqrt(l) : normalize(cross(normal, vec3(1.0, 0.0, 0.01)));
+  vec3 t = vPpT - normal * dot(vPpT, normal);
+  float l = dot(t, t); ppTan = l > 1e-6 ? t * inversesqrt(l) : normalize(cross(normal, vec3(1.0, 0.0, 0.01)));
 }
 `;
 
@@ -322,6 +339,8 @@ function patch(sh, o, U) {
     // the shared lighting has applied occlusion already
     f = f.replace('reflectedLight.indirectDiffuse *= ao;', 'reflectedLight.indirectDiffuse *= ao / max(ppAO, 0.01);')
       .replace(/reflectedLight\.indirectSpecular \*= saturate\(pow[^;]*;/, 'if (ppKind == 5.0 || ppKind == 12.0) reflectedLight.indirectSpecular *= ppAO;');
+    // layered locks read as deep crevices to screen-space occlusion; give some of that light back
+    if (o.hair && o.ssao) f = f.replace('reflectedLight.indirectDiffuse *= ao / max(ppAO, 0.01);', 'reflectedLight.indirectDiffuse *= ao / max(ppAO, 0.01); if (ppCut.y > 0.5) reflectedLight.indirectDiffuse *= ppSlot > 1.5 && ppSlot < 2.5 ? 1.3 : 1.4;');
   }
   sh.fragmentShader = f;
 }
@@ -340,7 +359,7 @@ export function makeShading(R) {
   function make(o, U, params) {
     const q = Math.min(level(), 3);
     const m = new THREE.MeshStandardMaterial({ roughness: 0.8, metalness: 0, ...params });
-    const opt = { q, hg, ...o };
+    const opt = { q, hg, ssao: !!R.q?.ao, ...o };
     m.onBeforeCompile = sh => patch(sh, opt, U);
     const key = `pp${q}${o.hair ? 'h' : 'b'}${o.soft ? 's' : ''}${o.a2c ? 'a' : ''}`;
     m.customProgramCacheKey = () => key;

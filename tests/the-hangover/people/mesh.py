@@ -26,12 +26,13 @@ class Part:
         s.lod = 1.                       # share of triangles kept at the far level, relative
 
     def take(s, idx, t):
-        for k in ('v', 'uv', 'W', 'n', 'ao', 'aux', 'aux2', 'vkind', 'vtint', 'src', 'lock'):
+        for k in ('v', 'uv', 'W', 'n', 'ao', 'aux', 'aux2', 'vkind', 'vtint', 'src', 'lock', 'roots'):
             a = getattr(s, k, None)
             if a is not None: setattr(s, k, a[idx])
         s.E = {k: e[idx] for k, e in s.E.items()}; s.t = t; return s
     def keep(s, m):
         t = s.t[m]
+        if getattr(s, 'farT', None) is not None: s.farT = s.farT[m]
         if not len(t): s.t = t; return s
         return s.take(*sub(t))
     def reduce(s, target, err=.02, flags=()):

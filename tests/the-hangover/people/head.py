@@ -116,7 +116,7 @@ def sculpt(src, spec):
     return relax(out * ss(.06, .02, dist[:, 0])[:, None], src.A, 3, .5)
 
 
-def form(P, k, jaw=0., chin=0., chinw=0., cheek=0., full=0., nose=0., nosew=0., noseb=0., brow=0., width=0., length=0., lips=0., jowl=0., asym=0., neck=0., skull=0.):
+def form(P, k, jaw=0., chin=0., chinw=0., cheek=0., full=0., nose=0., nosew=0., noseb=0., brow=0., width=0., length=0., lips=0., jowl=0., asym=0., neck=0., skull=0., heavy=0.):
     """Broad reshaping. Each slider runs about -1..1; positive enlarges."""
     q = P / k; x, y, z = q[:, 0], q[:, 1], q[:, 2]; ax = np.abs(x); sg = np.sign(x); o = np.zeros_like(q)
     g = lambda cx, cy, cz, rx, ry, rz: np.exp(-(((ax - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 + ((z - cz) / rz) ** 2))
@@ -135,6 +135,15 @@ def form(P, k, jaw=0., chin=0., chinw=0., cheek=0., full=0., nose=0., nosew=0., 
     o[:, 0] += asym * .002 * g(0, -.06, .04, .04, .06, .04); o[:, 1] += asym * .0015 * sg * g(.03, -.07, .03, .02, .02, .03)
     nk = ss(-.11, -.15, y); o[:, 0] += x * neck * .15 * nk; o[:, 2] += (z + .09) * neck * .12 * nk
     o[:, 1] += skull * .006 * ss(.03, .1, y)
+    if heavy:
+        # weight carried in the cheeks, under the jaw and around the neck, leaving eyes, nose and lips alone
+        keep = 1 - .8 * np.clip(g(0, -.035, .05, .018, .025, .03) + g(.032, 0, .02, .02, .014, .03) + g(0, -.072, .045, .035, .015, .025), 0, 1)
+        ck2 = g(.05, -.035, -.005, .03, .03, .05); jw2 = g(.06, -.085, -.05, .04, .04, .06); un2 = g(0, -.135, -.015, .05, .03, .05)
+        o[:, 0] += sg * heavy * (.008 * ck2 + .006 * jw2 + .003 * un2) * keep
+        o[:, 2] += heavy * (.007 * ck2 + .002 * jw2 + .008 * un2) * keep
+        o[:, 1] -= heavy * (.002 * ck2 + .003 * jw2 + .006 * un2) * keep
+        o[:, 0] += x * heavy * .06 * ss(.1, -.01, y)
+        o[:, 0] += x * heavy * .12 * nk; o[:, 2] += (z + .09) * heavy * .1 * nk
     return o * k
 
 
@@ -408,23 +417,6 @@ class Head:
         i = s.surface()[0]; out = np.zeros(len(s.v)); cnt = np.zeros(len(s.v)); sel = s.cls == 0; I = s.t[sel].ravel()
         np.add.at(out, I, sample(img, s.cuv[sel].reshape(-1, 2))); np.add.at(cnt, I, 1); return (out / np.maximum(cnt, 1))[i]
 
-    def groom(s, style, col=None, n=None, **o):
-        """Grows extra hair over the scalp."""
-        n = n or (700 if s.hero else 260)
-        if col is not None: s.hair(col)
-        if not s.hero: o.setdefault('width', groomer.STYLES[style].get('width', .022) * 1.5); o.setdefault('seg', max(4, groomer.STYLES[style].get('seg', 6) - 2))
-        cards = groomer.groom(s, style, s.seed + 1, n, **o); s.cards.append(cards); return cards
-
-    def beard(s, col=None, n=None, paint=.9, **o):
-        n = n or (800 if s.hero else 280); col = hexc(col) if col is not None else s.haircol
-        if not s.hero: o['width'] = o.get('width', .014) * 1.6
-        zone = {k: o[k] for k in ('cheek', 'neck', 'stache') if k in o}
-        p = groomer.beard(s, s.seed + 2, n, **o); s.beardcol = col; s.cards.append(p)
-        m = ss(-.006, .012, s.zone(s.pos, **zone)) * (1 - s.lips * .9) * s.outer * groomer.only(o.get('only'), (s.pos - s.mouth) / s.k)
-        st = noise(s.N, (s.N / 150, 1), s.seed + 4)
-        s.col = over(s.col, col * (.75 + .15 * st[..., None]), np.clip(blur(m, 2) * paint, 0, 1)); s.matte = np.maximum(s.matte, m)
-        return p
-
     def wig(s, name, col=None, warp=None, budget=None, contrast=1., alpha=1.3, size=1., off=(0, 0, 0)):
         """A ready-made hairstyle from the MakeHuman packs, refitted to this skull."""
         p = proxy(name); b = s.b; v = b.f(fit(p, b.raw)); r = s.skullR / b.skullR
@@ -462,6 +454,7 @@ class Head:
     def build(s):
         b, k, N = s.b, s.k, s.N
         join = ss(.07, .0, s.nh) * (s.skinm if s.S.female else s.outer)   # meet the body's skin at the join
+        if getattr(s, 'meta', {}).get('groom') and hasattr(s, 'beardm'): join = join * (1 - s.beardm * ss(-.005, .02, s.nh))
         s.col = over(s.col, s.necktone, join * .9)
         rough = mix(mix(mix(.58 - .16 * s.gloss - .08 * s.lips, .55, join), .62, s.hairm), .8, s.matte); rough = np.where(s.inner, .35, np.where(s.ball, .08, rough))
         nrm = s.nrm * (1 - join)[..., None] + bump(blur(s.h, 1.5 * N / 1024), 2.5 * N / 1024)
@@ -537,7 +530,7 @@ class Head:
         earp = np.array([np.percentile(ear[:, 0], 40), s.eye[1] + .004 * k, ear[ear[:, 0].argmax(), 2] + .005]) if len(ear) > 5 else s.eye + np.array([.075, 0, -.1]) * k
         tm = v[(np.abs(q[:, 1] - .012) < .012) & (q[:, 2] > -.06) & (q[:, 2] < -.02)]
         temple = np.abs(tm[:, 0]).max() if len(tm) else .072 * k
-        extra = [c for c in s.cards if c.name in ('hair', 'wig')] + [c for c in s.parts if c.name == 'mane']
+        extra = [c for c in s.cards if c.name in ('hair', 'wig')]
         vol = max([0.] + [float(np.percentile(c.v[:, 1], 97) - s.top) for c in extra])
         nk = v[np.abs(v[:, 1] - (s.chin[1] - .03 * k)) < .012]
         neck = [np.abs(nk[:, 0]).max(), (nk[:, 2].min() + nk[:, 2].max()) / 2, np.ptp(nk[:, 2]) / 2] if len(nk) > 5 else [.06, s.rc[2], .06]
@@ -550,24 +543,7 @@ class Head:
                     mouth=r4(s.mouth), nose=r4(s.nose), chin=r4(s.chin), skull=r4(s.skull), skullR=r4(s.skullR), top=round(float(s.top), 4), vol=round(vol, 4), k=round(float(k), 3),
                     neck=r4(neck), joint=r4(s.pivot), hat=dict(y=round(float(hy), 4), r=r4(full), b=r4(bare)))
 
-    def mane(h, col, thick, strands=300, **o):
-        """A sculpted mass of hair with loose strands over it."""
-        so = {k[2:]: o.pop(k) for k in list(o) if k.startswith('s_')}
-        h.hair(col); h.nohair = True; o.setdefault('seed', h.seed)
-        p = h.add(groomer.mane(h, col, thick, **o))
-        if strands: h.cards.append(groomer.fringe(h, p, strands, seed=h.seed, **so))
-        return p
-    def fleece(h, col, thick=.012, strands=300, cheek=0., neck=0., stache=1., only=None, **o):
-        so = {k[2:]: o.pop(k) for k in list(o) if k.startswith('s_')}; zone = dict(cheek=cheek, neck=neck, stache=stache)
-        h.beardcol = hexc(col); p = h.add(groomer.fleece(h, col, thick, zone, only, h.seed, **o))
-        m = ss(-.008, .006, h.zone(h.pos, **zone)) * (1 - h.lips * .9) * h.outer * groomer.only(only, (h.pos - h.mouth) / h.k)
-        h.col = over(h.col, hexc(col) * .8, blur(m, 2) * .9); h.matte = np.maximum(h.matte, m)
-        so.setdefault('length', .022); so.setdefault('width', .013); so.setdefault('cells', (5, 6, 1))
-        if strands: h.cards.append(groomer.fringe(h, p, strands, seed=h.seed + 3, name='beard', **so))
-        return p
-
-
-# ------------------------------------------------------------------ borrowed hair and beards
+# ------------------------------------------------------------------ borrowed beards and things worn on the head
 _don = {}
 def donor(name, res=1024):
     """Another head, prepared only to lend its hair or beard."""
@@ -591,69 +567,7 @@ def project(h, D, imgs, G=384, centre=(0, -.03, -.08), warp=None):
     return [sample(i, uv) for i in imgs], resize(ok * 1., h.N)
 
 
-def _transplant(h, name, col=None, warp=None, puff=0., size=1., off=(0, 0, 0), contrast=.8, cards=True, shell=True, keep=None, gap=.004, mirror=False, gain=1., lump=0., cut=.5):
-    """Wears another head's hair: its sculpted mass and its loose cards, refitted to this skull."""
-    D = donor(name, 1024 if h.hero else 512); h.used.append(f'rb:{name}')
-    col = hexc(col) if col is not None else D.haircol
-    M = np.array([-1., 1, 1]) if mirror else np.ones(3)
-    sc = h.k / D.k * size
-    def move(P):
-        q = (P - D.eye) / D.k * M
-        if warp: q = warp(q.copy())
-        P = h.eye + (q * size + np.asarray(off)) * h.k
-        if lump: P = P + norm(P - (h.skull)) * (fbm3(q * 28, h.seed + 3, 2) * lump * h.k)[:, None]
-        return P
-    # keep the borrowed mass outside this skull
-    sc_ = groomer.Scalp(h)
-    def clear(P, g):
-        o, d = sc_.out(P); return P + o * np.maximum(g * h.k - d, 0)[:, None]
-    i, V, T, N = D.surface(); hm = D.vert(D.hairm)
-    q = (V - D.eye) / D.k
-    if keep: hm = hm * keep(q)
-    full = np.zeros(len(D.v)); full[i] = hm
-    h.hair(col); h.nohair = True
-    # paint under it
-    (dm,), ok = project(h, D, [D.hairm])
-    h.col = over(h.col, col * .8, dm * ok * h.outer * .9); h.sethair(np.maximum(h.hairm, dm * ok * h.outer))
-    if shell:
-        sel = (full[D.t[D.cls == 0]] > cut).sum(1) >= 2
-        idx = np.where(D.cls == 0)[0][sel]; m = np.zeros(len(D.t), bool); m[idx] = True
-        vi, uv, t, cn = D.corners(m)
-        if mirror: t = t[:, ::-1]
-        P = move(D.v[vi]); o = norm(P - sc_.c)
-        P = clear(P + o * puff * h.k, gap)
-        # tuck the rim into the scalp
-        _, inv = weld(P); be = border(inv[t]); rim = np.zeros(inv.max() + 1); rim[be.ravel()] = 1
-        A = adjacency(len(rim), inv[t]); e = relax(rim, A, 2, .5)[inv]
-        o, d = sc_.out(P); P = P - o * (np.clip(e * 2, 0, 1) * np.minimum(d + .004 * h.k, .012 * h.k))[:, None]
-        L = lum(D.col); mean = np.median(L[(D.hairm > .6) & D.cov])
-        img = np.clip(col * gain * np.clip((L / (mean + .01)) ** contrast, .4, 1.9)[..., None], 0, 1)
-        img = fill(img, (D.hairm > .5) & D.cov)
-        n = norm(norm(cn * M) * .5 + norm(P - sc_.c) * .5)
-        p = Part('mane', P, t, uv, None, n, img, 'hair', D.nrm, .62, px=768 if h.hero else 384)
-        p.aux = h.sway(P) * .4; p.W = h.hang(P, p.aux); p.edge = 1 - np.clip(e * 2, 0, 1)
-        h.add(p); h.mass = p
-    if cards and (D.cls == 4).any():
-        img = D.S.img('hair', 1024 if h.hero else 512, 'RGBA')
-        vi, uv, t, cn = D.corners(D.cls == 4)
-        q = (D.v[vi] - D.eye) / D.k
-        lab = islands(len(vi), t); bad = np.zeros(len(vi), bool)
-        for l in np.unique(lab):
-            k = lab == l; c = q[k].mean(0)
-            if abs(c[1]) < .025 and c[2] > -.005 and abs(c[0]) < .06 and np.ptp(q[k][:, 1]) < .03: bad[k] = True
-            if keep and keep(c[None])[0] < .5: bad[k] = True
-        t = t[~bad[t[:, 0]]]
-        if mirror: t = t[:, ::-1]
-        P = move(D.v[vi]); P = clear(P + norm(P - sc_.c) * puff * h.k, gap + .003)
-        L = lum(img); a = img[..., 3]; mean = np.median(L[a > .3])
-        g = fill(np.clip(.58 * gain * (L / max(mean, .03)) ** .7, .25, 1), a > .15)
-        c = Part('wig', P, t, uv, None, norm(norm(P - sc_.c) * .7 + norm(cn * M) * .3), np.stack([g, g, g, a], -1), 'hair', alpha=True)
-        c.take(*sub(t)); c.aux = h.sway(c.v) * .5; c.W = h.hang(c.v, c.aux); c.crop = False; c.lodkeep = True
-        h.cards.append(c)
-    return h
-
-
-def _hat(h, name='fedora01', col=None, band=None, size=1., lift=0., tilt=0., fwd=0., contrast=.8, kind='cloth', budget=None):
+def _hat(h, name='fedora01', col=None, band=None, size=1., lift=0., tilt=0., fwd=0., contrast=.8, kind='cloth', budget=None, snug=False):
     """A hat from the packs, seated on this skull; hair beneath it is pressed flat."""
     p = proxy(name); b = h.b; v = b.f(fit(p, b.raw)); h.used.append(name)
     sc = groomer.Scalp(h); k = h.k
@@ -667,6 +581,16 @@ def _hat(h, name='fedora01', col=None, band=None, size=1., lift=0., tilt=0., fwd
         need = np.percentile(d[up], 8) if up.any() else 0
         if need > .002 * k: break
         v = h.skull + (v - h.skull) * 1.03
+    if snug:   # centre the crown over the skull and widen it until the whole crown of the head is inside
+        i_, V_, T_, _ = h.surface(); top_ = V_[V_[:, 1] > h.eye[1] + .06 * k]
+        c_ = np.array([0, 0, (top_[:, 2].min() + top_[:, 2].max()) / 2])
+        hv_ = v[v[:, 1] > np.percentile(v[:, 1], 75)]; hc = (hv_.min(0) + hv_.max(0)) / 2
+        v = v + [0, 0, c_[2] - hc[2] + fwd * k]
+        for _ in range(12):
+            hb = BVH(v, p['T']); o = np.array([0, h.eye[1] + .05 * k, c_[2]]); d = norm(top_ - o); r = np.linalg.norm(top_ - o, axis=1)
+            t, hit, _ = hb.cast(np.broadcast_to(o, d.shape), d, .4)
+            if ((hit < 0) | (t < r + .006 * k)).mean() < .01: break
+            v = np.array([0, h.eye[1] + .05 * k, c_[2]]) + (v - [0, h.eye[1] + .05 * k, c_[2]]) * [1.02, 1.01, 1.02]
     i, uv, t = split(p['T'], p['U'], p['vt']); R = 512 if h.hero else 256
     img = load(p['tex']['diffuse'], R, 'RGB') if 'diffuse' in p['tex'] else np.full((R, R, 3), .5, np.float32)
     L = lum(img); hits = uvhits(uv, t, R, R, 1.5); mean = np.median(L[hits.cov])
@@ -687,10 +611,18 @@ def _hat(h, name='fedora01', col=None, band=None, size=1., lift=0., tilt=0., fwd
     def press(P, keep=.0):
         y0 = np.interp(np.arctan2(P[:, 0], P[:, 2] - h.skull[2]), mid, low, period=2 * np.pi) + .005
         o, d = sc.out(P); f = ss(y0 - .01, y0 + .015, P[:, 1]); return P - o * (np.maximum(d - .001, 0) * f)[:, None], P[:, 1] - y0
-    for q in h.parts:
-        if q.name == 'mane': q.v, _ = press(q.v)
     for c in h.cards:
-        if c.name in ('wig', 'hair'):
+        if c.name == 'hair':   # groomed locks come out from under the brim
+            # the underside of the hat all around, just outside the skull
+            hb = BVH(v, p['T']); A = np.linspace(-np.pi, np.pi, 48, endpoint=False); D = np.stack([np.sin(A), 0 * A, np.cos(A)], 1)
+            r0 = sc.rad(A, np.full(48, .35)); O = sc.c + D * (r0 + .012 * k)[:, None] - [0, .1, 0]
+            t, hit, _ = hb.cast(O, np.array([0, 1., 0]), .4); under_ = np.where(hit >= 0, O[:, 1] + t, np.nan)
+            under_ = np.where(np.isnan(under_), np.nanmedian(under_), under_); under_ = ndimage.minimum_filter1d(under_, 5, mode='wrap')
+            ca = np.arctan2(c.v[:, 0], c.v[:, 2] - sc.c[2]); up = c.v[:, 1] - np.interp(ca, A, under_, period=2 * np.pi)
+            o = norm((c.v - sc.c) * [1, 0, 1]); cr = np.hypot(c.v[:, 0], c.v[:, 2] - sc.c[2])
+            lim = np.interp(ca, A, r0, period=2 * np.pi) - .004 * k + np.maximum(-up, 0) * 1.2
+            c.v = c.v - o * np.maximum(cr - lim, 0)[:, None]; c.keep((up[c.t] < .005).any(1))
+        elif c.name == 'wig':
             c.v, up = press(c.v); c.keep((up[c.t] < .02).any(1))
     hv = np.unique(h.t[h.cls == 4])
     if len(hv):
@@ -774,18 +706,20 @@ def _hardhat(h, col='#e8b820'):
 def _pad(h, col='#f1efe8'):
     """A gauze pad taped to the side of the neck."""
     k = h.k; i, V, T, N = h.surface()
-    c = h.chin + np.array([.055, -.03, -.05]) * k; j = cKDTree(V).query(c)[1]; c, n = V[j], N[j]
+    # on the side of the neck, above the collar
+    o = np.array([[.3, h.chin[1] + .03 * k, h.rc[2] - .005 * k]]); t, hit, _ = h.bvh.cast(o, np.array([-1., 0, 0]))
+    c = o[0] - [t[0], 0, 0]; j = cKDTree(V).query(c, k=6)[1]; n = norm(N[j].mean(0) * [1, .3, 1])
     up = norm(np.array([0, 1., 0]) - n * n[1]); sd = np.cross(up, n); R = np.stack([sd, up, n], 1)
-    g = blob(c + n * .004, (.026 * k, .02 * k, .005 * k), 12, 6, .35, R); W, _ = h.follow(g[0]); h.add(solid('gauze', g, col, W, 'cloth'))
-    for dy in (-.012, .012):
-        g = blob(c + n * .008 + up * dy * k, (.034 * k, .005 * k, .002 * k), 8, 4, .3, R); W, _ = h.follow(g[0]); h.add(solid('tape', g, '#e6dccb', W, 'cloth'))
+    g = blob(c + n * .004, (.022 * k, .016 * k, .005 * k), 12, 6, .35, R); W, _ = h.follow(g[0]); h.add(solid('gauze', g, col, W, 'cloth'))
+    for dy in (-.01, .01):
+        g = blob(c + n * .008 + up * dy * k, (.028 * k, .004 * k, .002 * k), 8, 4, .3, R); W, _ = h.follow(g[0]); h.add(solid('tape', g, '#e6dccb', W, 'cloth'))
     return h
 
 
 Head.wearhat = _hat; Head.rollers = _rollers; Head.pad = _pad; Head.bloom = _bloom; Head.unpin = _unpin; Head.bun = _bun; Head.earrings = _earrings; Head.hardhat = _hardhat
 
 
-def _whiskers(h, col=None, src='Delivery_Male_01', amt=1., bulk=0., drop=0., grow=0., contrast=.8, strands=0, fill_=0., cheek=0., only=None, **so):
+def _whiskers(h, col=None, src='Delivery_Male_01', amt=1., bulk=0., drop=0., grow=0., contrast=.8, fill_=0., cheek=0., only=None):
     """A beard borrowed from a bearded head, painted on and, with bulk, pushed out from the jaw."""
     D = donor(src, 1024 if h.hero else 512); h.used.append(f'rb:{src}')
     L = lum(D.col); zone = ss(-.03, -.005, D.zone(D.pos, cheek=.02, neck=.02))
@@ -823,9 +757,7 @@ def _whiskers(h, col=None, src='Delivery_Male_01', amt=1., bulk=0., drop=0., gro
         d = N * (bulk * w * (.4 + .6 * low) * side * lump)[:, None] * h.k + np.array([0, -1, .3]) * (drop * w * low * (.3 + .7 * chin) * lump)[:, None] * h.k
         h.v[i] += relax(d, A, 2, .5); del h._surf
         h.bvh = BVH(h.v, h.skinT)
-    if strands: h.cards.append(groomer.fuzz(h, strands, **so))
     return h
 
 
-Head.transplant = _transplant
 Head.whiskers = _whiskers
