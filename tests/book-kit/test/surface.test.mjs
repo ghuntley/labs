@@ -292,10 +292,43 @@ test('the kit lighting adapter and the fallback backend build', async () => {
   const m = S.material('brick_red', { bake: { map: null } });
   assert.ok(m[STATE].hooks.bake && m[STATE].hooks.pars.includes('sfKitSurface'));
   assert.ok(m[STATE].hooks.pars.includes('sfDeal'));
+  assert.equal(m[STATE].hooks.cutaway, true); assert.equal(S.material('brick_red', { cutaway: false })[STATE].hooks.cutaway, false);
   m.userData.kit.setLight(makeSample()); m.userData.kit.set('somethingOfRender', 1); m.userData.kit.set('tiling', 'hex');
   assert.deepEqual(calls.slice(0, 2), ['light', 'somethingOfRender']); assert.ok(m[STATE].hooks.pars.includes('sfHex'));
   S.dispose();
   const g = await setup({ backend: 'gpu' });
   await g.S.load('brick_red'); assert.ok(g.S.material('brick_red').map);
   g.S.dispose();
+});
+
+test('clones are independent and keep their variant', async () => {
+  const { S } = await setup();
+  const mesh = S.mesh(boxUv(new THREE.BoxGeometry(2, 2, 2)), 'brick_red', { dirt: 0.6 }), c = mesh.material.clone();
+  assert.equal(c.customProgramCacheKey(), mesh.material.customProgramCacheKey());
+  assert.equal(c.userData.surface.id, 'brick_red'); assert.equal(c.userData.kit.get('dirt'), 0.6);
+  c.userData.kit.set('dirt', 0.1);
+  assert.equal(mesh.material.userData.kit.get('dirt'), 0.6);
+  S.dispose();
+});
+
+test('texture arrays pack several surfaces', async () => {
+  const { S } = await setup();
+  for (const id of ['brick_red', 'cobble_grey']) { await S.load(id); for (const k of ['a', 'n', 'h']) S.textures(id)[k].image = { width: 1, height: 1, data: [10, 20, 30, 255] }; }
+  const A = await S.array(['brick_red', 'cobble_grey', 'brick_red'], { size: 4 });
+  assert.deepEqual(A.layers, { brick_red: 0, cobble_grey: 1 });
+  assert.equal(A.a.image.depth, 2); assert.equal(A.h.image.data[4 * 16 + 1], 20);
+  assert.deepEqual(S.trimUv('trim_wood', 'rail'), [0, 1]);
+  A.dispose(); S.dispose();
+});
+
+test('the webgpu stand-in backend is used and follows scene settings', async () => {
+  const seen = [];
+  const impl = { surfaceBackend: () => ({ make(rec) { seen.push(rec.p.wet); return (rec.mat = new THREE.MeshStandardMaterial()); }, update(rec) { seen.push(rec.p.wet); } }) };
+  const { S } = await setup({ backend: 'gpu', impl });
+  await S.load('brick_red');
+  const mesh = S.mesh(new THREE.BoxGeometry(1, 1, 1), 'brick_red');
+  S.set({ wet: 0.5 });
+  assert.deepEqual(seen, [0, 0.5]); assert.equal(mesh.material.userData.kit.get('wet'), 0);
+  assert.ok(!mesh.geometry.attributes.relief0);
+  S.dispose();
 });

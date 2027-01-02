@@ -122,7 +122,7 @@ export function kitPatch(ctx) {
           .replace('#include <project_vertex>', () => '#include <project_vertex>\n' + st.vmain);
       };
       impl.lit(m, { ...HOOKS, ...c, bridge: false, ...(p.bake ? { bake: p.bake } : {}), ...(rec.p.cut && !rec.p.triplanar ? CUT : {}),
-        uniforms: rec.U, backLight: rec.p.scatter > 0 && ctx.T.level > 0, ...(p.receiveShadow === false ? { receiveShadow: false } : {}) });
+        uniforms: rec.U, cutaway: p.cutaway ?? true, backLight: rec.p.scatter > 0 && ctx.T.level > 0, ...(p.receiveShadow === false ? { receiveShadow: false } : {}) });
       st.kit = m.userData.kit; st.table = tableOf(m); st.base = st.table?.hash;
       return m;
     },

@@ -51,7 +51,7 @@ node tests/book-kit/tools/surface/fetch.mjs brick_red soil --to games/<slug>/ass
 | `find(nameOrTags, hints)` | Nearest installed id for a free-text name (`'Wall_Brick_Old_01'`) or `['stone','floor']`. `hints: { color, rough, metal }`. |
 | `resolve(id)` | The installed id that will be drawn for `id`. |
 | `textures(id)` | `{ a, n, h, e, info }` raw `THREE.Texture`s in the packing of section 4, for other modules' shaders. |
-| `await array(ids, { size })` | *(full)* `{ a, n, h, layers: {id: index} }` as `DataArrayTexture`s, for terrain and batching. |
+| `await array(ids, { size })` | `{ a, n, h, layers: {id: index}, info, dispose() }` as `DataArrayTexture`s in the same packing, for terrain and batching. `size` defaults to the tier's texture size, at most 1024. |
 | `prepare(objectOrGeometry, opts)` | Adds relief data (section 5). Returns the prepared geometry or object. |
 | `mesh(geometry, id, overrides, opts)` | `Mesh` with material, shadows and prepared geometry. `opts === false` skips preparation. |
 | `apply(root, mapping, opts)` | Replaces host materials under `root`. `mapping`: `{ hostName: id \| [id, overrides] }` or `(material, mesh) => ...`. Unmapped names go through `find` when `opts.auto`. `opts`: `{ auto, overrides, uv: 'box'\|'m'\|'tile', keepColor }`. Returns `{ replaced, ready, undo() }`. |
@@ -118,7 +118,8 @@ Every material carries `userData.avg` (mean linear albedo after tint), `userData
 | `flank` | per kind | Hides stretching on steep flanks of the relief (high and up). |
 | `sheen`, `scatter` | per kind | Cloth sheen and soft subsurface wrap. |
 | `bake` | – | render's baked light descriptor, forwarded untouched. |
-| `unique` | false | Do not share this material. |
+| `cutaway` | true | Whether render's occluder fade (`engine.setCutaway`) may open this surface. |
+| `unique` | false | Do not share this material. `material.clone()` also gives an independent copy. |
 
 ## 4. Textures and files
 
@@ -231,7 +232,8 @@ Regenerate: `python -m surface.make <ids|globs|groups> [--publish]`. Recipes liv
 | rain ripples, streaks, bevels | – | – | yes | yes | yes |
 
 ## 11. Seams
-- **render**: families are built with `engine.impl.lit` when present and fall back to a patched `MeshStandardMaterial`. Parallax self-shadow is applied in the `direct` hook. Five samplers, one more with emission, three more with a layer.
+- **render**: families are built with `engine.impl.lit` when present and fall back to a patched `MeshStandardMaterial`. Parallax self-shadow is applied in the `direct` hook. `cutaway` defaults to true. Five samplers, one more with emission, three more with a layer.
 - **light**: `params.bake` is forwarded; `userData.avg` is set; `surface.resolve` has the shape you asked for, with file paths.
 - **build**: `find` and automatic stand-ins cover missing ids. `wear_path` decals will be in the decal set.
-- **nature**: same `_a`/`_n` layout; `textures(id)` now and `array(ids)` later.
+- **nature**: same `_a`/`_n` layout; use `textures(id)` or `array(ids)`.
+- **webgpu**: until `surface/gpu/` lands, `install` draws through `impl.surfaceBackend(ctx)` when the engine offers it.

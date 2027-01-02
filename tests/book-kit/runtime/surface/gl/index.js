@@ -84,6 +84,8 @@ export function create(ctx) {
     m.defaultAttributeValues = { ...(m.defaultAttributeValues || {}), mask: [0, 0, 0, 1], relief0: [0, 0, 0, 1], relief1: [0, 0, 0, 1], relief2: [0, 0, 0, 0] };
     recs.set(m, rec);
     st.m = m;
+    // a clone is an independent copy in the same variant
+    if (rec.mat) m.clone = () => variant(rec.mat.clone(), v);
     return st;
   }
   const recs = new WeakMap();

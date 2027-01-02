@@ -142,4 +142,4 @@ node tests/book-kit/tools/surface/shoot.mjs ./surface-test.js /tmp/t a:high:a
 
 ## Not there yet
 
-Decals, trim sheets, texture arrays, interior-mapped windows and the WebGPU version are still to come. Their calls are safe to make: decals return empty groups, glass and emissive are simple stand-ins, and on WebGPU surfaces draw as standard materials with the right colour and scale.
+Decals, trim sheets, interior-mapped windows and the full WebGPU version are still to come. Their calls are safe to make: decals return empty groups, glass and emissive are simple stand-ins, and on WebGPU surfaces draw through the engine's stand-in with basic parallax, wear and weather.
