@@ -50,12 +50,12 @@ function studio() {
     slideBoat: beach({ cast: { a: P('father', 17.55, -30, 0.3, { y: deck(-30), mood: 'joy', pose: 'handsHips' }), b: P('karl_young', 18.45, -30.1, -0.2, { y: deck(-30.1), mood: 'amused', pose: 'armsCrossed' }) }, cam: on(['a', 'b'], 3.0, 0.15, { drop: 0.3, fov: 36, ap: 0.3 }) }),
     slideFamily: beach({ cast: { a: P('father', -3.55, -12, 0.25, { mood: 'smile' }), b: P('mother', -2.65, -12.05, -0.25, { mood: 'smile' }), c: P('john_boy', -3.1, -11.5, 0, { mood: 'joy' }) }, cam: on(['a', 'b', 'c'], 3.1, 0.1, { drop: 0.25, fov: 38, ap: 0.3 }) }),
     slideMother: beach({ cast: { a: P('mother', -10, -14, 0.4, { mood: 'tender', look: [-9, 1.55, -11] }) }, cam: on('a', 1.5, 0.3, { drop: 0.1, fov: 28, ap: 0.7 }) }),
-    slideScar: beach({ cast: { a: P('john_boy', 2, -12, 0.2, { mood: 'smile', pose: 'handsHips' }) }, cam: on('a', 1.5, 0.8, { drop: 0.22, dx: 0.08, fov: 32, ap: 0.5 }), scar: 'a' }),
+    slideScar: beach({ cast: { a: P('john_boy', 2, -12, 0.2, { mood: 'smile', pose: 'handsHips' }) }, cam: on('a', 1.25, 0.8, { drop: 0.22, dx: 0.1, fov: 32, ap: 0.5 }), scar: 'a' }),
     fire: { set: 'shore', opts: { fire: true }, size: WIDE, wait: 3, cam: { pos: [-12, 2.0, 9], at: [-14, 3.6, 24], fov: 50, ap: 0 } },
 
     ferry: { set: 'river', size: WIDE, show: { ferry: [-15, -2.4, -75] }, cam: { pos: [4, 3, 3], at: [-15, 4, -75], fov: 34, ap: 0 } },
     kiss: { set: 'river', size: WIDE, cast: { a: P('john', 3.8, 2.6, E, { pose: 'kiss', mood: 'tender' }), b: P('emma_young', 4.2, 2.6, W, { pose: 'kiss', mood: 'tender' }) }, cam: on(['a', 'b'], 2.2, 0.35, { drop: 0.12, fov: 32, ap: 0.6 }), lights: [{ pos: [4, 3, -1], color: 0xffc890, intensity: 30, range: 10, cast: false, priority: 10 }, ...key([4, 1.6, 2.6], 0.9, 6)] },
-    meet: { set: 'river', size: WIDE, cast: { a: P('john', 4.4, 3, -1.8, { mood: 'smile', look: 'b' }), b: P('emma_young', 3.5, 2.78, 1.35, { mood: 'smile', look: 'a' }) }, cam: on(['a', 'b'], 2.5, -0.1, { drop: 0.15, fov: 32, ap: 0.5 }), lights: key([3.8, 1.6, 2.8], -0.9, 8) },
+    meet: { set: 'river', size: WIDE, cast: { a: P('john', 4.25, 2.95, -1.8, { mood: 'smile', look: 'b' }), b: P('emma_young', 3.5, 2.78, 1.35, { mood: 'smile', look: 'a' }) }, cam: on(['a', 'b'], 2.5, -0.1, { drop: 0.15, fov: 32, ap: 0.5 }), lights: key([3.8, 1.6, 2.8], -0.9, 8) },
     knife: { set: { id: 'studio', look: 'dim', build: backdrop(0x3a0c0a) }, size: WIDE, cast: { a: P('hand_bare', 0, 0, 0.5, { mood: 'menace', hold: 'knife', pose: 'holdUp' }) }, cam: on('a', 1.5, 0.2, { drop: 0.1, fov: 34, ap: 0.6 }), lights: key([0, 1.6, 0], 1.2, 16, 0xff6040) },
 
     window0: { set: 'street', opts: { crowd: false }, size: [640, 900], cam: { pos: [6, 9, 20], at: [-8, 8, -10], fov: 55, ap: 0 } },
@@ -75,8 +75,8 @@ function studio() {
       const [ax, ay] = at('foreArmL'), [bx, by] = at('handL'), L = Math.hypot(bx - ax, by - ay);
       x.translate(ax, ay); x.rotate(Math.atan2(by - ay, bx - ax)); x.globalCompositeOperation = 'multiply';
       for (let i = 0; i < 70; i++) {
-        const a = i * 2.4, q = Math.sqrt(i / 70), u = L * (0.45 + Math.cos(a) * 0.24 * q), v = L * Math.sin(a) * 0.07 * q, r = L * (0.05 + (i % 5) * 0.012), g = x.createRadialGradient(u, v, 0, u, v, r);
-        g.addColorStop(0, 'rgba(190,95,90,.35)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(u - r, v - r, r * 2, r * 2);
+        const a = i * 2.4, q = Math.sqrt(i / 70), u = L * (0.42 + Math.cos(a) * 0.28 * q), v = L * Math.sin(a) * 0.1 * q, r = L * (0.06 + (i % 5) * 0.015), g = x.createRadialGradient(u, v, 0, u, v, r);
+        g.addColorStop(0, 'rgba(170,70,70,.5)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(u - r, v - r, r * 2, r * 2);
       }
       x.globalCompositeOperation = 'screen';
       for (let i = 0; i < 24; i++) { const a = i * 2.4, q = Math.sqrt(i / 24); x.fillStyle = 'rgba(120,80,70,.18)'; x.beginPath(); x.ellipse(L * (0.45 + Math.cos(a) * 0.18 * q), L * Math.sin(a) * 0.05 * q, L * 0.04, L * 0.012, i, 0, 7); x.fill(); }
@@ -91,6 +91,7 @@ function studio() {
       R.resize(s.size[0], s.size[1]);
       const scene = { id: 'shot', set: s.set, opts: s.opts, look: s.look, cast: s.cast || {}, post: s.post, beats: [{ k: 'custom', update: () => false }] };
       await A.scene({ id: 'studio', scenes: [scene] }, 0, { mute: true, idle: true, setup: async g => {
+        for (const [id, c] of Object.entries(s.cast || {})) if (c[1][1]) { const a = g.actors.get(id); a.fixed = true; a.p[1] = c[1][1]; a.warped++; }
         for (const id of s.hide || []) if (g.things[id]) g.things[id].show = false;
         for (const [id, p] of Object.entries(s.show || {})) { const t = g.things[id]; if (t) { t.show = true; t.pos = p.slice(); } }
         for (const l of s.lights || []) R.light({ type: l.target ? 'spot' : 'point', ...l });

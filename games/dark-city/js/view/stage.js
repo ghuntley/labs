@@ -26,6 +26,13 @@ function visions(o, out = new Set()) {
   return out;
 }
 // Effects a scene may call for, to warm up while it loads.
+function swaps(o, out = []) {
+  if (!o || typeof o !== 'object') return out;
+  if (Array.isArray(o)) { for (const x of o) swaps(x, out); return out; }
+  if (Array.isArray(o.swap)) out.push(o.swap);
+  for (const k in o) if (k !== 'set') swaps(o[k], out);
+  return out;
+}
 function effectsIn(o, out = new Set()) {
   if (!o || typeof o !== 'object') return out;
   if (Array.isArray(o)) { for (const x of o) effectsIn(x, out); return out; }
@@ -70,7 +77,8 @@ export class Stage {
     const all = [...k.ops, ...Object.values(k.things).flatMap(t => t.ops)];
     const mats = [...new Set([...all.filter(o => o.mat && typeof o.mat === 'string').map(o => o.mat), ...(k.def.mats || [])])];
     const pids = [...new Set([...all.filter(o => o.t === 'prop').map(o => o.id), ...(k.def.props || [])])];
-    const models = [...new Set([...g.actors.values()].map(a => a.model).concat(g.scene.preload || []))];
+    const changes = swaps(g.scene.beats, swaps(g.scene.init));
+    const models = [...new Set([...g.actors.values()].map(a => a.model).concat(g.scene.preload || [], changes.map(c => c[1])))];
     this.seen = {};
     const vis = R.q.level ? [...visions(g.scene.beats), ...visions(g.scene.init)].map(v => { const f = imageFor(v, 0, 0, true); return f && safe(picture(f.src), v).then(i => { if (i && token === this.token) this.seen[v] = { i, f }; }); }) : [];
     const warm = R.q.level && this.fx.preload ? [...effectsIn(g.scene.beats)].filter(n => !(this.warmed ||= new Set()).has(n)) : [];
@@ -85,6 +93,14 @@ export class Stage {
     if (decals?.length) try { R.decals(decals, { parent: root }); } catch (e) { console.warn('decals', e.message); }
     for (const th of Object.values(k.things)) jobs.push(this.buildThing(th));
     for (const a of g.actors.values()) jobs.push(this.figure(a));
+    // Changes of costume wait in the wings, so that nobody vanishes while one is made.
+    this.spares = new Map();
+    for (const [who, model] of changes) {
+      const a = who === 'me' ? g.me : g.actors.get(who), key = a && `${a.id}/${model}`;
+      if (!a || model === a.model || this.spares.has(key)) continue;
+      this.spares.set(key, null);
+      jobs.push(safe(this.cast.create(model, { hero: a === g.me }), model).then(fig => { if (!fig) return; if (token !== this.token) return fig.dispose(); fig.root.visible = false; root.add(fig.root); this.spares.set(key, fig); }));
+    }
     await Promise.all(jobs);
     if (token !== this.token) return;
     if (k.def.ready) await safe(Promise.resolve().then(() => k.def.ready(this.ctx)), 'ready');
@@ -102,7 +118,9 @@ export class Stage {
   clear() {
     this.token = null; this.loaded = false;
     for (const h of this.hooks) try { h.dispose?.(); } catch (e) { console.warn(e); }
-    for (const f of this.figs.values()) f.fig?.dispose();
+    for (const f of this.figs.values()) { f.fig?.dispose(); f.old?.dispose(); }
+    for (const f of this.spares?.values() || []) f?.dispose();
+    this.spares = new Map();
     for (const c of this.cleanups || []) try { c(); } catch (e) { console.warn(e); }
     this.hooks = []; this.cleanups = []; this.figs.clear(); this.things.clear(); this.rocks.clear(); this.extra = [];
     this.cityView?.dispose(); this.cityView = null; this.vistas = [];
@@ -251,17 +269,27 @@ export class Stage {
   }
 
   // ---------------------------------------------------------------- people
-  async figure(a) {
-    const rec = { a, model: a.model, fig: null, warped: -1, held: null, s: {} };
+  async figure(a, old = null) {
+    const rec = { a, model: a.model, fig: null, old, warped: -1, held: null, s: {} };
     this.figs.set(a.id, rec);
     const fig = await safe(this.cast.create(a.model, { hero: a === this.g.me }), a.model);
     if (this.figs.get(a.id) !== rec) { fig?.dispose(); return; }
+    rec.old?.dispose(); rec.old = null;
     if (!fig) return;
     rec.fig = fig; this.root.add(fig.root);
+    if (this.loaded) this.syncActor(a, 0.016);
+  }
+  change(a, r) {
+    const key = `${a.id}/${a.model}`, spare = this.spares.get(key), old = r.fig || r.old;
+    if (!spare) { this.figure(a, old); return; }
+    this.spares.delete(key);
+    if (r.fig) { if (r.held) r.fig.hold?.(null); r.fig.root.visible = false; this.spares.set(`${a.id}/${r.model}`, r.fig); } else old?.dispose();
+    this.figs.set(a.id, { a, model: a.model, fig: spare, warped: -1, held: null, s: {} });
   }
   syncActor(a, dt) {
     let r = this.figs.get(a.id);
-    if (!r || r.model !== a.model) { r?.fig?.dispose(); this.figure(a); return; }
+    if (!r) { this.figure(a); return; }
+    if (r.model !== a.model) { this.change(a, r); r = this.figs.get(a.id); }
     const f = r.fig; if (!f) return;
     const g = this.g;
     let vis = a.show;
@@ -289,7 +317,7 @@ export class Stage {
     switch (e.type) {
       case 'sfx': A.sfx(e.id, { pos: e.pos || undefined, vol: e.vol ?? 1, rate: e.rate || (A.city ? 1 : 1 + (Math.random() - 0.5) * 2 * F.pitchJitter) }); break;
       case 'fx': this.fx.burst(e.name, { ...(e.o || {}), pos: e.pos, scale: e.scale, color: e.color, dir: e.dir, to: e.to }); if (e.name === 'tuneShieldHit') (this.ward || this.guard)?.hit?.(e.pos, 1); break;
-      case 'act': { const f = this.figs.get(e.a?.id)?.fig; f?.act(e.name, { hold: !!e.hold, rate: e.rate }); break; }
+      case 'act': { const r = this.figs.get(e.a?.id); if (r && r.a === e.a && r.model !== e.a.model) this.syncActor(e.a, 0.016); const f = this.figs.get(e.a?.id)?.fig; f?.act(e.name, { hold: !!e.hold, rate: e.rate }); break; }
       case 'debris': this.fx.debris({ pos: e.pos, count: Math.ceil(e.count * Math.max(0.3, this.R.q.particles)), kind: e.kind, size: e.size, spread: 1.5, ...(e.o || {}) }); break;
       case 'shatter': { const r = this.things.get(e.id); if (r) { const c = r.g.clone(); c.visible = true; this.root.add(c); c.updateMatrixWorld(true); try { this.fx.shatter(c, { point: g.aim(e.id), kind: e.kind, force: e.force ?? 1.5, ...(e.o || {}) }); } catch { c.removeFromParent(); } } break; }
       case 'flash': this.flashK = Math.max(this.flashK, e.k); this.flashC = e.color || 0xffffff; break;
@@ -316,7 +344,7 @@ export class Stage {
 
     this.syncThings(dt);
     for (const a of g.actors.values()) this.syncActor(a, dt);
-    for (const [id, r] of this.figs) if (g.actors.get(id) !== r.a) { r.fig?.dispose(); this.figs.delete(id); }
+    for (const [id, r] of this.figs) if (g.actors.get(id) !== r.a) { r.fig?.dispose(); r.old?.dispose(); this.figs.delete(id); }
     this.cityView?.update(dt, cam);
     this.props.update?.(dt);
     for (const h of this.hooks) h.update?.(dt, this.time);
@@ -339,7 +367,7 @@ export class Stage {
     this.warp = damp(this.warp || 0, strain * 0.45, 6, dt);
     if (this.warp > 0.01) { P.warp = Math.max(P.warp || 0, this.warp * (own ? 1 : R.settings.motion ?? 1)); if (T.beam) { const s = this.project(T.beam.to); if (s) P.warpAt = [s[0], 1 - s[1]]; } }
     if (g.gift !== 'tune' && T.focus > 0.01) { P.desat = Math.max(P.desat || 0, T.focus * 0.5); P.vignette = T.focus * 0.6; if (g.gift === 'recall') P.memory = Math.max(P.memory || 0, T.focus * 0.35); }
-    this.bars = damp(this.bars || 0, rig.mode !== 'follow' && g.task && !g.task.free || (g.locked && rig.mode !== 'follow') ? 1 : 0, 4, dt);
+    if (!g.leaving) this.bars = damp(this.bars || 0, rig.mode !== 'follow' && g.task && !g.task.free || (g.locked && rig.mode !== 'follow') ? 1 : 0, 4, dt);
     P.letterbox = this.noBars ? 0 : Math.max(P.letterbox || 0, this.bars * 0.6);
     if (this.noFade) P.fade = 0;
     R.render({ dt, time: this.time, focus: rig.focus, aperture: rig.aperture, cut: rig.cut, post: P });
