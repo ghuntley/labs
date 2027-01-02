@@ -201,3 +201,35 @@ export function scrubShot(g, who, kind, o = {}) {
 export const cov = (kind, o = {}) => (a, other, i, dur, g) => { if (a) frame(g || a.g, a, kind, { from: other || undefined, dur: dur + 1, ...(typeof o === 'function' ? o(a, other, i) : o) }); };
 export const ots = (kind = 'mcu', o = {}) => (a, other, i, dur, g) => { if (a) frame(g || a.g, a, kind, { over: other || undefined, dur: dur + 1, ...o }); };
 export const two = (kind = 'ms', o = {}) => (a, other, i, dur, g) => { if (a) frame(g || a.g, a, kind, { with: other || undefined, dur: dur + 1, ...o }); };
+
+// The bullet-time orbit around a frozen pair. `a` hangs in the air facing `b`. The camera swings from one
+// flank round behind `b` to the other flank, and the lens opens wherever a wall keeps it close, so the whole
+// pose stays in frame. o: { from, to (degrees off a's facing), lo, hi (heights to hold), wide (metres across
+// a's pose), radius, box, eye: [start, end], weight (0 on a .. 1 on b), dur }
+export function sweepCam(g, a, b, o, u, asp = aspectOf(g)) {
+  const e = u * 0.6 + easeInOut(u) * 0.4, ang = lerp(o.from, o.to, e) * RAD, yaw = yawTo(a, b) + ang;
+  const sep = Math.hypot(b[0] - a[0], b[2] - a[2]), tall = tallness(asp), side = Math.abs(Math.sin(ang));
+  // Narrow screens and views along the line between them favour the one in the air.
+  const w = (o.weight ?? 0.4) * (1 - 0.7 * tall) * (0.3 + 0.7 * side);
+  const y = (o.lo + o.hi) / 2, c = [lerp(a[0], b[0], w), y, lerp(a[2], b[2], w)], dir = [Math.sin(yaw), 0, Math.cos(yaw)];
+  let r = o.radius;
+  if (o.box) { // [x0, z0, x1, z1]: stay inside the room even where a doorway opens
+    const [x0, z0, x1, z1] = o.box;
+    if (Math.abs(dir[0]) > 1e-4) r = Math.min(r, ((dir[0] > 0 ? x1 : x0) - c[0]) / dir[0]);
+    if (Math.abs(dir[2]) > 1e-4) r = Math.min(r, ((dir[2] > 0 ? z1 : z0) - c[2]) / dir[2]);
+  } else { const hit = g.world.raycast(c, dir, o.radius + 0.3, 'cam'); if (hit) r = Math.min(r, hit.t - 0.3); }
+  r = Math.max(1.2, r);
+  const near = r - sep * (1 - w) * (1 - side) * 0.5;
+  const across = (sep * side * (1 - 0.8 * tall) + o.wide * (1 - 0.1 * tall)) / 2 / (near * asp), up = (o.hi - o.lo) / 2 / near;
+  const want = 2 * Math.atan(Math.max(across, up)) / RAD, k = viewFov(10, asp) / 10;
+  const eye = lerp(o.eye[0], o.eye[1], e);
+  return { pos: [c[0] + dir[0] * r, eye, c[2] + dir[2] * r], look: c, fov: clamp(Math.min(want, A.tallMaxFov) / k, 25, 80) };
+}
+export function sweep(g, a, b, o) {
+  let t = 0;
+  const put = (c, u) => { const r = sweepCam(g, a, b, o, u); c.pos = r.pos; c.look = r.look; c.fov = r.fov; c.roll = 0; };
+  g.cam.focusOverride = undefined;
+  g.cam.drive(c => put(c, clamp(t / o.dur, 0, 1)));
+  g.cam.aperture = aperture(o.soft ?? 0.12, o.radius, g.cam.fov);
+  return g.task((dt, rdt) => { t += g.skipping ? 1e6 : rdt; return t >= o.dur; }, { real: true });
+}

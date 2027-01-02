@@ -1,8 +1,8 @@
 // Shared staging helpers for act 1. Pure simulation code.
 import { A } from './tuning.js';
 import { clamp, damp, dist2, lerp, local, mix3, yawTo, wrap, dampAngle } from '../../core/util.js';
-import { frame, cov, ots, two, aperture, bodyPoint, live, aspectOf, tallness, fitFov, scrubShot } from './cine.js';
-export { frame, cov, ots, two, aperture, bodyPoint, live, scrubShot, aspectOf, tallness, fitFov };
+import { frame, cov, ots, two, aperture, bodyPoint, live, aspectOf, tallness, fitFov, scrubShot, sweep } from './cine.js';
+export { frame, cov, ots, two, aperture, bodyPoint, live, scrubShot, aspectOf, tallness, fitFov, sweep };
 export { A, clamp, damp, dist2, lerp, local, mix3, yawTo, wrap, dampAngle };
 
 // Per-beat state shared with set views. Views only read it.

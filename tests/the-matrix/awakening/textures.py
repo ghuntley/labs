@@ -152,15 +152,23 @@ def neon():
 
 
 def stencil():
-    """Painted boarding-house board, stencilled on pale planks."""
-    W, H = 1024, 512; im = Image.new('L', (W, H)); d = ImageDraw.Draw(im)
-    d.rounded_rectangle([40, 30, W - 40, H - 30], 50, outline=255, width=16)
-    d.text((512, 190), 'CITY BOARDING', font=font('serif', 118), fill=255, anchor='mm'); d.text((512, 340), 'ROOMS BY THE WEEK', font=font('serif', 70), fill=255, anchor='mm')
-    m = arr(im); m[:, ::96] *= 0.2
-    n = noise(W, H, 8, 5, 9); m = m * np.clip(n * 2.4 - 0.4, 0, 1)
-    bg = np.array([0.45, 0.44, 0.38]) * (0.7 + 0.5 * noise(W, H, 4, 5, 3))[..., None]
-    yy = np.arange(H)[:, None, None]; bg = bg * np.where(yy % 128 < 4, 0.4, 1.0)
-    save(img(bg * (1 - m[..., None] * 0.85)), 'stencil')
+    """Pale plank hoarding (6.4 x 3.2 m) with a boarding-house sign stencilled on it."""
+    W, H = 1536, 768; im = Image.new('L', (W, H)); d = ImageDraw.Draw(im)
+    cx, cy = 900, 350
+    d.rectangle([cx - 150, cy - 62, cx + 150, cy + 62], outline=255, width=6)
+    d.text((cx, cy - 18), 'CITY BOARDING', font=font('serif', 36), fill=255, anchor='mm'); d.text((cx, cy + 28), 'ROOMS BY THE WEEK', font=font('serif', 24), fill=255, anchor='mm')
+    m = arr(im.filter(ImageFilter.GaussianBlur(1.0))); m[:, ::48] *= 0.2
+    n = noise(W, H, 12, 5, 9); m = m * np.clip(n * 3 - 0.6, 0.25, 1)
+    g = np.random.default_rng(3); yy, xx = np.mgrid[0:H, 0:W]
+    plank = g.uniform(0.88, 1.05, W // 48 + 1)[xx // 48]
+    grain = np.asarray(Image.fromarray(g.random((30, 500)).astype(np.float32)).resize((W, H), Image.BICUBIC))
+    streak = np.asarray(Image.fromarray(g.random((3, 110)).astype(np.float32)).resize((W, H), Image.BICUBIC))
+    blot = noise(W, H, 5, 5, 21)
+    dirt = np.clip((yy / H - 0.6) * 1.8, 0, 1) * (0.5 + noise(W, H, 6, 4, 5)) + np.clip(streak - 0.5, 0, 1) * 2.0 * (1.1 - yy / H) + np.clip(blot - 0.52, 0, 1) * 2.5
+    v = plank * (0.9 + 0.16 * grain) * (0.85 + 0.25 * noise(W, H, 4, 5, 3)) * (1 - 0.5 * np.clip(dirt, 0, 1))
+    v = np.where(xx % 48 < 2, v * 0.55, v)
+    bg = np.array([0.74, 0.72, 0.64]) * v[..., None]
+    save(img(bg * (1 - m[..., None] * 0.72)), 'stencil')
 
 
 def rug():

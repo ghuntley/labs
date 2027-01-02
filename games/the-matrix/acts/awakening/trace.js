@@ -1,11 +1,11 @@
 import lines from './lines/trace.js';
-import { frame, cov, range, bodyPoint, paired, travelAt, mood, lerp, clipOr, begin, hold, q, hero, scene, seat, npc, shot, cover, reply, explore, qte, reveal, impact, fire, drive, follow, local, dist2, yawTo, clamp, chatter, aside } from './lib.js';
+import { frame, cov, range, bodyPoint, paired, travelAt, mood, lerp, clipOr, begin, hold, q, hero, scene, seat, npc, shot, cover, reply, explore, qte, reveal, impact, fire, drive, follow, local, dist2, yawTo, clamp, chatter, aside, sweep, A, bend, unbend } from './lib.js';
 import { overlay, trace, breathe, attend, swipe } from './play.js';
 
 const NIGHT = { variant: 'night' };
-const DARK = { ambient: { sky: '#5a8a90', ground: '#1a2424', intensity: 0.12 }, fog: { density: 0.01, color: '#0a1a1c' }, vol: false,
-  fill: { key: 0.15, rim: 0.6, rimColor: '#70e0e8' }, autoExposure: false, exposure: 0.6, grade: { teal: 0.9, contrast: 1.18, cool: 0.2 }, bloom: 0.1, vignette: 0.5 };
-const MOOD = { key: 0.45, rim: 1.3, color: '#c8f0f0', rimColor: '#60e0f0' };
+const DARK = { ambient: { sky: '#6a9aa0', ground: '#2a3a3a', intensity: 0.5, fill: 0.5 }, fog: { density: 0.012, color: '#0e2426' }, vol: false,
+  fill: { key: 0.7, rim: 1.2, color: '#c0e4e8', rimColor: '#70e0e8' }, charLimit: 1.3, autoExposure: false, exposure: 0.8, grade: { teal: 0.9, contrast: 1.1, cool: 0.2 }, bloom: 0.1, vignette: 0.4 };
+const MOOD = { key: 0.8, rim: 1.5, color: '#d8f4f4', rimColor: '#70e8f0' };
 // Dress the shared hotel set for the opening: torch beams, debris, the stencilled wall.
 function dress(g, o = {}) {
   const st = begin(g, { torches: [], aim: {}, dropped: [], bulb: 0, house: 0.15, mood: MOOD, room: roomBox(g), ...o });
@@ -70,7 +70,7 @@ export default {
     } },
 
     { id: 'breach', title: 'Room 303', film: [86, 125], set: 'hotel', stage: NIGHT, async run(g) {
-      const st = dress(g, { house: 0.08 });
+      const st = dress(g, { house: 0.3, hall: 0.3 });
       const tr = seat(hero(g, 'trinity', 'desk', { kit: 'awakened', control: 'none', glasses: false }), 'desk', 'sit_type');
       const out = g.anchor('door_out'), R = roomBox(g), P = posts(g, R);
       const C = cops(g, [0, 1, 2, 3].map(i => [i % 2 ? 0.55 : -0.5, 0, out[2] + 6.5 + i * 1.4, Math.PI]));
@@ -82,12 +82,15 @@ export default {
         const eye = [0.1, 1.45, out[2] + 1.5]; st.aim.bigcop = eye; st.flare = 2.2;
         shot(g, eye, [0, 1.45, out[2] + 8], { fov: 24, dur: 2, to: { fov: 34 }, aperture: 0.2 });
         adv(); reveal(g, 0.8); await hold(g, 1.5);
-        delete st.aim.bigcop; st.flare = 1;
-        frame(g, C[0], 'mcu', { ang: -45, x: -0.3, h: 0.7, track: true, dur: 1.4, push: 0.1, light: { key: 0.4, rim: 1.6, ang: 70 } }); await hold(g, 1.3);
-        // Long lens down the corridor: silhouettes behind their beams.
-        shot(g, [-0.3, 1.35, out[2] - 3.5], [0, 1.3, out[2] + 6], { fov: 26, dur: 3, to: { pos: [-0.2, 1.3, out[2] - 2.8] }, linear: true, aperture: 0.3 }); await hold(g, 2.6);
+        delete st.aim.bigcop; st.flare = 0.6; st.hall = 1;
+        frame(g, C[0], 'mcu', { ang: -45, x: -0.3, h: 0.7, track: true, dur: 1.4, push: 0.1, light: { key: 0.7, rim: 1.8, ang: 70 } }); await hold(g, 1.3);
+        // Long lens down the corridor: silhouettes against the lit far end, beams crossing onto the walls.
+        st.aim = { bigcop: [1.3, 1.5, out[2] - 1.5], cop2: [-1.3, 1.9, out[2] - 0.5], cop3: [1.3, 2.3, out[2] + 1.5], cop4: [-1.3, 0.6, out[2] + 1] };
+        st.lit = { who: 'bigcop', h: 2.4, key: 0.8, rim: 2, ang: 55, rimAng: 20 }; st.haze = 1.8;
+        shot(g, [-0.3, 1.25, out[2] - 3.5], [0, 1.25, out[2] + 6], { fov: 28, dur: 3, to: { pos: [-0.2, 1.2, out[2] - 2.8] }, linear: true, aperture: 0.2 }); await hold(g, 2.6);
+        st.aim = {}; st.lit = null; st.flare = 1; st.haze = 1;
         C.forEach((c, i) => c.place([i ? -0.6 + (i % 2) * 0.5 : 0.35, 0, out[2] + (i ? 0.6 + i * 0.8 : 0), i ? 2.6 : Math.PI / 2]));
-        frame(g, C[0], 'ms', { ang: 150, el: 4, x: -0.45, h: 1.3, light: { key: 0.1, rim: 1.5 } });
+        frame(g, C[0], 'ms', { ang: 150, el: 4, x: -0.45, h: 1.3, light: { key: 0.6, rim: 1.6 } });
         await hold(g, 0.5); C[0].anim('kick_door'); await g.wait(0.33);
         g.sfx('door_kick'); g.fx('splinters', { pos: [1.4, 1.2, out[2]], dir: [1, 0, 0] }); g.fx('dust', { pos: [1.6, 1.2, out[2]] }); g.shake(0.5); openDoor(g);
         const shout = aside(g, 'breach.1');
@@ -95,7 +98,7 @@ export default {
         // From the doorway: Trinity small in the pool of torchlight.
         const d = g.anchor('desk');
         shot(g, [R.e - 0.5, 2.0, R.n + 0.5], [d[0] - 0.8, 0.9, d[2]], { fov: 48, dur: 3, to: { pos: [R.e - 0.7, 1.9, R.n + 0.9] }, aperture: 0.2 });
-        st.aim.cop2 = [d[0], 1.1, d[2]]; st.aim.cop3 = [d[0] + 0.5, 1.4, d[2] + 1];
+        st.hall = 0; st.bulb = 0.6; st.aim.cop2 = [d[0], 1.1, d[2]]; st.aim.cop3 = [d[0] + 0.5, 1.4, d[2] + 1];
         await hold(g, 2.3);
         C.forEach((c, i) => { c.place(P[i]); c.turn(tr, true); }); st.aim = {};
         g.cam.handheld = 1.2;
@@ -169,15 +172,20 @@ export default {
     } },
 
     { id: 'fight', title: 'The crane kick', film: [173, 201], set: 'hotel', stage: NIGHT, async run(g) {
-      const st = dress(g, { bulb: 0.6, back: 0.8, house: 0.3 }); openDoor(g, true); g.music('none');
-      const R = roomBox(g), c = inRoom(R, 0.55, 0.42), face = -Math.PI / 2 - 0.35;
+      const st = dress(g, { bulb: 1.0, back: 0.8, house: 0.7, wash: 1 }); openDoor(g, true); g.music('none');
+      const R = roomBox(g), face = -Math.PI / 2 - 0.12;
+      const meta = g.clip('crane_kick'), hit = meta.hits?.[0] || 1.1, authored = meta.pose !== undefined;
+      const apex = authored ? meta.pose * meta.dur : Math.max(0.3, hit - 0.35), lift = authored ? 0 : 0.45;
+      const run = authored ? travelAt(meta, apex) : 0.3, gap = A.craneGapM;
+      // The pair hangs in the middle of the clear floor, so the camera has room all the way round.
+      const mid = inRoom(R, 0.5, 0.42), c = local(mid, face, 0, 0, -run - gap * 0.4);
       const tr = hero(g, 'trinity', [...c, face], { kit: 'awakened', control: 'none', cam: { dist: 3 }, style: 'trinity', glasses: false }); tr.pose('hands_head');
       const C = cops(g, [local(c, face, 0, 0, 0.9), inRoom(R, 0.2, 0.15), inRoom(R, 0.85, 0.15), inRoom(R, 0.15, 0.7)]); C.forEach(k => k.turn(tr, true)); st.torches = C.map(k => k.id);
       const big = C[0]; big.pose('idle'); big.hold('cuffs'); big.hold(null, 'handL');
       await scene(g, async () => {
         reveal(g, 0.3);
-        st.torch = 0.5; frame(g, tr, 'mw', { ang: 40, el: 40, h: 1.6, y: 0.15, dur: 2, push: 0.12 }); big.anim('reach'); g.sfx('cloth'); await hold(g, 1.5);
-        frame(g, tr, 'ecu', { ang: 55, x: 0.4, h: 0.26, dur: 1.6, push: 0.1, light: { key: 0.6, rim: 1.6 } }); g.sfx('heartbeat'); await hold(g, 1.3);
+        st.torch = 0.6; frame(g, tr, 'mw', { ang: 40, el: 40, h: 1.6, y: 0.15, dur: 2, push: 0.12 }); big.anim('reach'); g.sfx('cloth'); await hold(g, 1.5);
+        frame(g, tr, 'ecu', { ang: 55, x: 0.4, h: 0.26, dur: 1.6, push: 0.1, light: { key: 0.8, rim: 1.6 } }); g.sfx('heartbeat'); await hold(g, 1.3);
       }, { keep: true });
       frame(g, tr, 'mw', { with: big, side: 1, ang: -25, h: 1.6 });
       await qte(g, { action: 'attack', label: 'Strike', slow: 0.3 });
@@ -185,42 +193,50 @@ export default {
       await g.wait(0.4);
       frame(g, tr, 'mw', { with: big, side: 1, ang: 15, el: 5, h: 1.5 });
       await qte(g, { action: 'counter', label: 'Break his arm', slow: 0.25, window: 1.8 });
-      paired(g, tr, big, 'disarm', 'stagger'); await g.wait(0.4); g.sfx('bone'); g.sfx('hurt'); big.hold(null); impact(g, big.chest, 0.3, 'hit');
+      paired(g, tr, big, 'disarm', 'stagger', { holdV: true }); await g.wait(0.4); g.sfx('bone'); g.sfx('hurt'); big.hold(null); impact(g, big.chest, 0.3, 'hit');
       await g.wait(0.6);
       // He reels back, opening the gap she will cross.
-      const meta = g.clip('crane_kick'), hit = meta.hits?.[0] || 1.1, authored = meta.pose !== undefined;
-      const apex = authored ? meta.pose * meta.dur : Math.max(0.3, hit - 0.35), lift = authored ? 0 : 0.45;
-      const run = authored ? travelAt(meta, hit) : 0.6, gap = (meta.reach || 1.1) + 0.15;
-      big.anim('stagger'); await g.leap(big, local(c, face, 0, 0, run + gap), 0.4, { face: false });
+      const top = local(c, face, 0, 0, run), foe = local(top, face, 0, 0, gap);
+      const hurt = g.clip('disarm').pair?.clip; if (!hurt) big.anim('stagger');
+      await g.leap(big, foe, 0.4, { face: false }); big.turn(tr, true);
       frame(g, tr, 'mw', { with: big, side: 1, h: 2.2, el: -6 });
-      st.torch = 1;
+      st.torch = 0.8;
       await qte(g, { action: 'heavy', label: 'Crane kick', slow: 0.3 });
-      // The first bullet-time shot: freeze at the apex and orbit.
+      // The first bullet-time shot: freeze at the apex and sweep round the pair.
       tr.mode = 'fixed'; tr.anim('crane_kick'); const act = tr.act; act.root = false;
-      const along = t => { const p = local(c, face, 0, lift * Math.sin(Math.PI * clamp(t / (apex * 2), 0, 1)) , authored ? Math.min(run, travelAt(meta, t)) : run * clamp(t / hit, 0, 1)); tr.pos = p; };
+      const reach = authored ? travelAt(meta, hit) - run : 0.3, close = Math.max(0, gap - (meta.reach || 1.1) * 0.9);
+      const along = t => {
+        const f = t <= apex ? (authored ? travelAt(meta, t) : run * t / apex) : run + close * clamp(authored ? (travelAt(meta, t) - run) / (reach || 1) : (t - apex) / (hit - apex), 0, 1);
+        tr.pos = local(c, face, 0, lift * Math.sin(Math.PI * clamp(t / (apex * 2), 0, 1)), f);
+      };
       const stop = g.every(() => along(act.t));
-      g.sfx('whoosh'); await g.until(() => act.t >= apex, 2);
-      g.slowmo(0.015, 0, { now: true }); g.sfx('slow_in'); g.music('bullet_time', { level: 0.8 }); st.back = 1.4; st.bulb = 0.8; st.torch = 0.6;
-      big.emote('fear');
-      const mid = local(tr.pos, face, 0, 0, 0.55);
-      C.slice(1).forEach((k, i) => { k.place(inRoom(R, [0.1, 0.9, 0.12][i], [0.1, 0.12, 0.75][i])); k.turn(tr, true); });
-      // Swing from her flank round behind her and on to the other flank, inside the walls.
-      const room = Math.min(mid[0] - R.w, R.e - mid[0], mid[2] - R.n, R.s - 0.8 - mid[2]) - 0.25;
-      const rad = clamp(room, 2.0, 3.4), fov = clamp(2 * Math.atan(1.35 / rad) * 180 / Math.PI, 40, 75);
-      st.lit = { who: 'trinity', h: 2, key: 0.8, rim: 1.8 };
-      await g.cam.orbit({ pos: mid, yaw: face }, { from: 1.25, to: Math.PI * 2 - 1.1, radius: rad, height: 1.0, heightTo: 1.5, up: 1.35, dur: q(g, 4.2), fov, aperture: 0.15 });
-      st.lit = null; g.slowmo(1, 0, { now: true }); g.sfx('slow_out'); g.music('action', { level: 1 });
+      g.sfx('whoosh'); big.look(tr);
+      if (!hurt) g.after(Math.max(0, apex - 0.2), () => big.anim('hit_body', { hold: true }));
+      await g.until(() => act.t >= apex, 2); along(apex);
+      g.slowmo(0.015, 0, { now: true }); g.sfx('slow_in'); g.music('bullet_time', { level: 0.8 });
+      big.emote('fear'); big.look(null); if (hurt) bend(big, { add: { spine: [8, 0, 0], chest: [6, 0, 0] }, head: [-18, 0, 0] });
+      // The others stand clear of the camera's path, their beams crossing behind her.
+      C.slice(1).forEach((k, i) => { k.place(inRoom(R, [0.06, 0.08, 0.9][i], [0.08, 0.72, 0.72][i])); k.turn(tr, true); });
+      st.aim = { cop2: inRoom(R, 1, 0.6, 2.6), cop3: inRoom(R, 0.75, 1, 2.0), cop4: inRoom(R, 1, 0.2, 2.4) };
+      st.torch = 0.6; st.flare = 0.4; st.bulb = 0.3; st.wash = 0; st.haze = 1.5;
+      const y0 = authored ? 0 : -0.2;
+      st.stage = { at: [top[0], 1.75 + y0, top[2]], k: 1 };
+      st.lit = { who: 'trinity', h: 2.2, key: 1.0, rim: 2.4, ang: 50, el: 15, side: 1, spec: 0.8 };
+      await sweep(g, top, foe, { from: 94, to: -100, lo: 0.9 + y0, hi: 2.7 + y0, wide: 1.7, weight: 0.45, radius: A.craneOrbitM, eye: [1.3, 1.5], box: [R.w + 0.35, R.n + 0.35, R.e - 0.35, R.s - 1.0], dur: q(g, A.craneOrbitSec) });
+      unbend(big, true); st.lit = null; st.stage = null; st.aim = {}; st.haze = 1; st.flare = 1; st.torch = 1; st.back = 1; st.bulb = 1.1; st.wash = 1;
+      g.slowmo(1, 0, { now: true }); g.sfx('slow_out'); g.music('action', { level: 1 });
       await g.until(() => act.t >= hit || act.ended, 1.5);
       g.sfx('kick_heavy'); impact(g, big.chest, 0.8); big.anim('launched', { hold: true });
       const wall = [R.w + 0.45, 0, clamp(local(c, face, 0, 0, 6)[2], R.n + 1.2, R.s - 1.6)];
-      shot(g, local(mid, face, -1.6, 1.3, -1.2), [wall[0], 1.1, wall[2]], { fov: 50, aperture: 0.1 });
+      st.lit = { who: 'bigcop', h: 2.2, key: 0.9, rim: 1.6 };
+      shot(g, local(mid, face, -1.8, 1.4, -1.4), [wall[0], 1.2, wall[2]], { fov: 50, aperture: 0.1 });
       await g.leap(big, wall, 0.4, { arc: 0.4, face: false });
       stop(); tr.pos = [tr.pos[0], 0, tr.pos[2]]; tr.mode = 'ground';
       g.sfx('wall_break'); g.fx('debris', { pos: [R.w, 1.2, wall[2]], normal: [1, 0, 0], surface: 'plaster' }); g.fx('ground_crack', { pos: [R.w + 0.02, 1.3, wall[2]], normal: [1, 0, 0], radius: 0.8, surface: 'plaster' }); g.fx('dust', { pos: [R.w + 0.3, 1, wall[2]], scale: 2 }); g.shake(0.6);
       big.alive = false; big.solid = false; big.mode = 'fixed'; big.data.ragdoll = false;
       await hold(g, 0.5);
       // Wall run along the north wall.
-      st.bulb = 0.7; st.back = 1;
+      st.bulb = 1.2; st.back = 1; st.wash = 1.2; st.lit = { who: 'trinity', h: 2.6, key: 0.9, rim: 1.8 };
       const w0 = [R.w + 2.2, 0, R.n + 0.5], w1 = [Math.min(R.e - 1.2, R.w + 6), 0, R.n + 0.5];
       C[1].place(inRoom(R, 0.45, 0.55)); C[2].place(inRoom(R, 0.7, 0.6)); C[3].place(inRoom(R, 0.25, 0.6)); C.slice(1).forEach(k => k.turn(tr, true));
       shot(g, [mid[0] + 0.5, 1.2, R.n + 4.2], [(w0[0] + w1[0]) / 2, 1.5, R.n], { fov: 55, aperture: 0.1 });
@@ -233,7 +249,7 @@ export default {
       tr.anim('backflip', { dur: 0.7 });
       await g.leap(tr, inRoom(R, 0.72, 0.3), 0.6, { arc: authored ? 0.3 : 0.6 }); tr.mode = 'ground'; tr.turn(C[1], true); g.sfx('land');
       C.slice(1).forEach((k, i) => { k.hold(null, 'handL'); const p = k.at(0.4, 0.05, 0.3); st.dropped.push([p[0], 0.05, p[2], yawTo(p, inRoom(R, 0.5, 0.3)) + i * 0.5]); }); st.torches = [];
-      st.bulb = 1.4; st.house = 1; st.torch = 1; g.grade({ exposure: 0.5 });
+      st.bulb = 1.5; st.house = 1; st.torch = 1; st.wash = 1; st.lit = { who: 'trinity', h: 3, key: 0.6, rim: 1.4, follow: true }; g.grade({ exposure: 0.3 });
       follow(g, { blend: 0.4 });
       await g.fight({ kit: 'awakened', style: 'trinity', damageTaken: 0.6, text: 'Take down the officers', failText: 'The officers overwhelmed Trinity.', barks: false, waves: [
         { foes: [{ type: 'cop_melee', actor: C[1], hp: 70 }, { type: 'cop_melee', actor: C[2], hp: 70, delay: 1.5 }] },
@@ -244,7 +260,7 @@ export default {
 
     { id: 'exit', title: 'Another way out', film: [201, 226], set: 'hotel', stage: NIGHT, async run(g) {
       const R = roomBox(g), B = bodies(g); openDoor(g, true);
-      const st = dress(g, { dropped: B.map((b, i) => { const p = b.at(0.6, 0.05, 0.3); return [p[0], 0.05, p[2], [1.2, 2.4, 4.4, 0.6][i]]; }), bulb: 0.8, back: 0.8, house: 0.5 });
+      const st = dress(g, { dropped: B.map((b, i) => { const p = b.at(0.6, 0.05, 0.3); return [p[0], 0.05, p[2], [1.2, 2.4, 4.4, 0.6][i]]; }), bulb: 1.0, back: 0.8, house: 0.6 });
       g.music('tension', { level: 0.3 });
       const tr = hero(g, 'trinity', [...inRoom(R, 0.55, 0.45), -2], { kit: 'awakened', glasses: false }); tr.hold('pistol');
       await scene(g, async () => { shot(g, [R.e - 0.4, 2.9, R.n + 0.4], inRoom(R, 0.45, 0.5, 0.2), { fov: 58, dur: 3.5, to: { pos: [R.e - 0.8, 2.8, R.n + 0.8] }, aperture: 0 }); await hold(g, 0.8); await g.say('after.1'); });
@@ -256,7 +272,7 @@ export default {
       tr.hold('cellphone'); tr.pose('phone_talk'); g.control('none');
       await scene(g, async () => {
         // The stencilled wall behind her for the whole call.
-        const sx = (R.w + R.e) / 2 + 0.6; tr.place([sx + 1.0, 0, R.n + 1.2, -1.3]); st.wash = 1; B[1].show(false);
+        const sx = (R.w + R.e) / 2 + 0.6; tr.place([sx + 1.1, 0, R.n + 1.2, -1.3]); st.wash = 1; B[1].show(false);
         frame(g, tr, 'ms', { ang: 75, x: 0.4, h: 1.3, y: 0.3, dur: 12, arc: -20, push: 0.15 });
         await g.talk('exit', { cam: false });
       }, { keep: true });

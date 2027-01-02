@@ -33,7 +33,7 @@ export const A = {
   pillHoldSec: 0.9, breathSec: 3.2, keysIdleSec: 1.6, keysTailSec: 0.9, sealSec: 5, pinnedSec: 3.2, lookHintSec: 4,
   cursorSpeed: 1.6, repeatDelaySec: 0.25, repeatEverySec: 0.12,
   indoorCamDistM: 2.5, indoorCamShoulderM: 0.4,
-  hitStopSec: 0.09,
+  hitStopSec: 0.09, craneGapM: 1.25, craneOrbitM: 3.3, craneOrbitSec: 4.2,
   // Agency
   talkPaceMin: 0.4, huntSlipAt: 0.62, huntSlipSec: 0.9,
   attendDwellSec: 0.6, noticeScore: 40, focusRadius: 0.1, focusPull: 0.32, focusPullEverySec: 1.3, focusControl: 0.9,

@@ -44,7 +44,7 @@ for (const s of list) {
       if (s.set && !s.cast) for (const a of g.actors.values()) a.show(false);
       for (let i = 0; i < 100 && [...g.props.values()].some(p => p.model && !V.props.has(p.id)); i++) { await new Promise(r => setTimeout(r, 50)); T.draw(); }
       if (s.at > now) await T.skip(s.at - now, Math.min(0.3, s.at - now));
-      if (s.until) { const f = new Function('g', 'return ' + s.until); for (let i = 0; i < 5400 && !f(g); i++) { await g.advance(1, 1 / 30); if (i % 30 === 0) g.events = g.events.filter(e => !/^(fx|sfx|shake|hit|score)$/.test(e.type)); } await T.skip(s.after || 0.3, 0.3); }
+      if (s.until) { const f = new Function('g', 'return ' + s.until); await T.until(f, 180); await T.skip(s.after || 0.3, 0.3); }
       if (s.eval) await new Function('g', 'V', 'T', `return (async()=>{${s.eval}})()`)(g, V, T);
       if (s.cam) T.camera(s.cam.slice(0, 3), s.cam.slice(3, 6), s.cam[6] || 50);
       await T.step(1 / 60, 1);

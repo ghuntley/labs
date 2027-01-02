@@ -2,7 +2,7 @@ import lines from './lines/white-rabbit.js';
 import { frame, cov, ots, begin, hold, q, hero, scene, seat, npc, shot, cover, reply, explore, follow, reveal, local } from './lib.js';
 import { overlay, possessed, lookAround, swipe, spots, rhythm, focus, attend } from './play.js';
 
-const MSG = ['Rise and shine, Neo...', 'You belong to the Matrix...', 'Go after the white rabbit.', 'Someone at the door, Neo.'];
+const MSG = ['Wake up, Neo...', 'You belong to the Matrix...', 'Go after the white rabbit.', 'Knock, knock, Neo.'];
 const HOME = { key: 0.35, rim: 0.8, color: '#d8e8c8', rimColor: '#60e0b0' };
 const GLOW = { key: 0.3, color: '#a8f0c8', ang: 35, el: 10 };
 const CLUB = { key: 0.6, rim: 1.2, color: '#f0dcc8', rimColor: '#50e0d0' };
@@ -31,7 +31,7 @@ export default {
   id: 'white-rabbit', lines, sets: ['awk-apartment', 'awk-club'], cast: ['neo:casual', 'choi', 'dujour', 'trinity:club', 'civilian:club', 'civilianf:club'],
   clips: ['dance', 'dance2'],
   beats: [
-    { id: 'wake', title: 'Rise and shine', film: [402, 482], set: 'awk-apartment', async run(g) {
+    { id: 'wake', title: 'Wake up, Neo', film: [402, 482], set: 'awk-apartment', async run(g) {
       const st = begin(g, { screen: 'search', mood: HOME }); g.music('mystery', { level: 0.3 });
       const neo = seat(hero(g, 'neo:casual', 'desk', { control: 'none' }), 'desk', 'sit_slump'); neo.emote('sleep'); neo.data.glance = false;
       // Cheek down on his forearm, face turned toward the lens.
