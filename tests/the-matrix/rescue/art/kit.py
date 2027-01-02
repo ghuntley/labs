@@ -10,6 +10,9 @@ Materials:
   T(name, tile, color)      textured surface from assets/rescue/tex/<name>_*.webp, tinted by vertex colour
   L(id, color, ...)         shared library material lib_<id>
   P(color, kind)            flat palette colour; kinds matte satin gloss metal chrome glow glass
+
+`B(name, micro=...)` rounds off the hard edges of every box and cylinder that has no bevel of its own.
+`with b.fine():` sends extra detail to a companion part that lower quality tiers leave out.
 """
 import bpy, bmesh, math, os, sys, json, random, subprocess, struct
 from mathutils import Vector, Matrix, Euler
@@ -64,6 +67,11 @@ def P(color, kind='satin'):
     return Mat('pal_' + kind, color, 1.0, {}, not kind.startswith('glow') and kind != 'glass')
 
 
+# Cells of the marks atlas; keep in step with MARK in acts/rescue/surfaces.js.
+MARKS = 'rust leak drain hatch vent scuff hazard warning moss tar grit crack skid paper damp stencil'.split()
+MARK = T('marks', 1, ao=False, noocc=1)
+
+
 def rng(seed=1):
     return random.Random(seed)
 
@@ -79,7 +87,9 @@ class Geo:
 
 class B:
     """Builder. All primitives go to the current part through the current transform."""
-    def __init__(s, name):
+    def __init__(s, name, micro=0.0, least=0.012, most=30.0):
+        """micro: largest automatic bevel in metres. Boxes thinner than `least` or longer than `most` stay sharp."""
+        s.micro, s.least, s.most = micro, least, most
         s.name = name; s.parts = {}; s.order = []; s.stack = [Matrix.Identity(4)]; s.meta = {}
         s.part('static'); s.m = P('#808080'); s.r = random.Random(7); s.uvoff = (0, 0); s.ao_on = True
 
@@ -88,6 +98,35 @@ class B:
         if name not in s.parts:
             s.parts[name] = {}; s.order.append(name); s.meta[name] = dict(origin=tuple(origin), **meta)
         s.cur = name; return s
+
+    def fine(s, level=2, shadow=False):
+        """Detail for medium and up, in a part beside the current one. Level 0 keeps it in the part itself."""
+        b = s
+        class C:
+            def __enter__(c):
+                c.was = b.cur
+                if not level: return b
+                meta = {k: v for k, v in b.meta[c.was].items() if k != 'origin'}
+                meta['detail'] = level
+                if not shadow: meta['noshadow'] = 1
+                b.part(c.was + '_fine', b.meta[c.was]['origin'], **meta); return b
+            def __exit__(c, *e): b.cur = c.was
+        return C()
+
+    def sharp(s):
+        """No automatic bevels inside."""
+        b = s
+        class C:
+            def __enter__(c): c.was = b.micro; b.micro = 0.0; return b
+            def __exit__(c, *e): b.micro = c.was
+        return C()
+
+    def _auto(s, m, *dims):
+        m = m or s.m
+        if not s.micro or any(k in m.key for k in ('glow', 'glass', 'screens', 'signs', 'decals', 'marks', 'louvre')): return 0.0
+        lo, hi = min(dims), max(dims)
+        if lo < s.least or hi > s.most: return 0.0
+        return min(s.micro, lo * 0.18)
 
     def use(s, m):
         s.m = m; return s
@@ -171,9 +210,52 @@ class B:
         bm.free()
 
     # ---- primitives
+    def cbox(s, x, y, z, sx, sy, sz, bev, m=None, skip=''):
+        """Chamfered box whose chamfers blend the normals of the faces they join, so one segment reads as a round."""
+        h = (sx / 2, sy / 2, sz / 2); c = (x, y, z); bev = min(bev, min(h) * 0.9)
+        gone = {( 'xyz'.index(ch.lower()), 1 if ch.isupper() else -1) for ch in skip}
+        cut = lambda a, g: 0.0 if (a, g) in gone else bev
+        V, N, F = [], [], []
+        def vert(a, sg):
+            # corner of the face on axis a in octant sg
+            p = [c[k] + sg[k] * (h[k] if k == a else h[k] - cut(k, sg[k])) for k in range(3)]
+            n = [0.0, 0.0, 0.0]; n[a] = float(sg[a]); V.append(tuple(p)); N.append(tuple(n)); return len(V) - 1
+        idx = {}
+        for a in range(3):
+            for i in (-1, 1):
+                for j in (-1, 1):
+                    for k in (-1, 1): idx[(a, (i, j, k))] = vert(a, (i, j, k))
+        def face(f):
+            P_ = [Vector(V[i]) for i in f]; n = (P_[1] - P_[0]).cross(P_[2] - P_[0])
+            if n.length < 1e-12: n = (P_[2] - P_[0]).cross(P_[-1] - P_[0])
+            if n.length < 1e-12: return
+            mid = sum(P_, Vector()) / len(P_) - Vector(c)
+            F.append(tuple(f) if n.dot(mid) > 0 else tuple(reversed(f)))
+        def sg3(a, ga, u, gu, w, gw):
+            r = [0, 0, 0]; r[a] = ga; r[u] = gu; r[w] = gw; return tuple(r)
+        for a in range(3):
+            u, w = (a + 1) % 3, (a + 2) % 3
+            for ga in (-1, 1):
+                if (a, ga) in gone: continue
+                face([idx[(a, sg3(a, ga, u, i, w, j))] for i, j in ((-1, -1), (1, -1), (1, 1), (-1, 1))])
+                for gu in (-1, 1):
+                    if (u, gu) in gone: continue
+                    p, q = sg3(a, ga, u, gu, w, -1), sg3(a, ga, u, gu, w, 1)
+                    face([idx[(a, p)], idx[(a, q)], idx[(u, q)], idx[(u, p)]])
+        for i in (-1, 1):
+            for j in (-1, 1):
+                for k in (-1, 1):
+                    g = (i, j, k)
+                    if any((a, g[a]) in gone for a in range(3)): continue
+                    face([idx[(a, g)] for a in range(3)])
+        s.emit(V, F, m, normals=N)
+
     def box(s, x, y, z, sx, sy, sz, m=None, bev=0.0, seg=1, skip=''):
         """Box centred at x,y,z. skip: faces to omit ('x','X','y','Y','z','Z' for -/+)."""
         hx, hy, hz = sx / 2, sy / 2, sz / 2
+        if s.micro and seg == 1 and len(skip) < 3:
+            r = bev if bev > 0 else s._auto(m, sx, sy, sz)
+            if r > 0: return s.cbox(x, y, z, sx, sy, sz, r, m, skip)
         if bev > 0:
             bev = min(bev, min(sx, sy, sz) * 0.45)
             bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1)
@@ -274,6 +356,7 @@ class B:
 
     def cyl(s, x, y, z, r, h, m=None, n=16, r2=None, bev=0.0, caps=True):
         r2 = r if r2 is None else r2
+        if not bev and caps and s.micro and n >= 8 and min(r, r2) >= 0.015: bev = min(s._auto(m, r * 2, h, r * 2), min(r, r2) * 0.3)
         if bev: s.lathe([(r - bev, 0), (r, bev), (r2, h - bev), (r2 - bev, h)], m, n, x, y, z, caps=caps)
         else: s.lathe([(r, 0), (r2, h)], m, n, x, y, z, caps=caps)
 
@@ -321,6 +404,9 @@ class B:
         for i in range(n): bm.faces.new((lo[i], lo[(i + 1) % n], hi[(i + 1) % n], hi[i]))
         ft = bm.faces.new(hi); fb = bm.faces.new(lo[::-1])
         bm.normal_update()
+        if not bev and s.micro and not smooth and len(poly) <= 12:
+            xs, zs = [p[0] for p in poly], [p[1] for p in poly]
+            bev = s._auto(m, max(xs) - min(xs), y1 - y0, max(zs) - min(zs))
         if bev:
             es = [e for e in bm.edges if not (not bot and all(abs(v.co.y - y0) < 1e-6 for v in e.verts))]
             bmesh.ops.bevel(bm, geom=es, offset=bev, segments=1, affect='EDGES', profile=0.5)
@@ -439,6 +525,30 @@ class B:
         h = h or w; u, v = (cell % 4) / 4, 1 - (cell // 4 + 1) / 4; e = 0.004
         s.quad((x - w / 2, y - h / 2, z), (x + w / 2, y - h / 2, z), (x + w / 2, y + h / 2, z), (x - w / 2, y + h / 2, z), m or T('decals', 1, ao=False, noocc=1), uv=(u + e, v + e, u + 0.25 - e, v + 0.25 - e))
 
+    def mark(s, name, x, y, z, w, h=None, m=None):
+        """A fitting or stain from the marks atlas, facing +Z."""
+        s.decal(MARKS.index(name), x, y, z, w, h, m or MARK)
+
+    def fmark(s, name, x, y, z, w, h=None, ry=0, m=None):
+        with s.at(x, y, z, ry=ry, rx=-PI / 2): s.mark(name, 0, 0, 0, w, h, m)
+
+    def wmark(s, name, x, y, z, ry, w, h=None, m=None):
+        """On a wall at (x,y,z), facing the direction ry turns +Z to."""
+        with s.at(x, y, z, ry=ry): s.mark(name, 0, 0, 0.004, w, h, m)
+
+    def bolt(s, x, y, z, r=0.008, m=None, axis='+z'):
+        """Hex bolt head standing out along `axis`."""
+        rot = {'+y': {}, '-y': dict(rx=PI), '+z': dict(rx=PI / 2), '-z': dict(rx=-PI / 2), '+x': dict(rz=-PI / 2), '-x': dict(rz=PI / 2)}[axis]
+        with s.at(x, y, z, **rot): s.lathe([(r, 0), (r * 0.8, r * 0.7), (0, r * 0.7)], m, 6, smooth=0)
+
+    def plate(s, x, y, z, w, h, m=None, t=0.006, gap=None, bolts=None):
+        """Access panel on a wall in the local XY plane: a raised plate over a dark seam."""
+        if gap is not None: s.quad((x - w / 2 - 0.006, y - h / 2 - 0.006, z + 0.001), (x + w / 2 + 0.006, y - h / 2 - 0.006, z + 0.001), (x + w / 2 + 0.006, y + h / 2 + 0.006, z + 0.001), (x - w / 2 - 0.006, y + h / 2 + 0.006, z + 0.001), gap)
+        s.cbox(x, y, z + t / 2, w, h, t, min(0.004, t * 0.45), m, 'z')
+        if bolts is not None:
+            for i in (-1, 1):
+                for j in (-1, 1): s.bolt(x + i * (w / 2 - 0.02), y + j * (h / 2 - 0.02), z + t, 0.007, bolts)
+
     def fdecal(s, cell, x, y, z, w, h=None, ry=0, m=None):
         with s.at(x, y, z, ry=ry, rx=-PI / 2): s.decal(cell, 0, 0, 0, w, h, m)
 
@@ -460,9 +570,10 @@ class B:
         """ao: dict(dist=1.5, rays=24, k=0.8, floor=None)."""
         bpy.ops.wm.read_factory_settings(use_empty=True)
         sc = bpy.context.scene
+        if ao and ao.get('groups'): ao = dict(ao, groups=[g + [n + '_fine' for n in g if n + '_fine' in s.parts] for g in ao['groups']])
         if ao: s._bake(ao, occluders)
         for name, fn in getattr(s, 'shades', []):
-            for m, g in s.parts.get(name, {}).values():
+            for m, g in [*s.parts.get(name, {}).values(), *s.parts.get(name + '_fine', {}).values()]:
                 if not m.ao: continue
                 memo = {}
                 for i in range(len(g.v)):

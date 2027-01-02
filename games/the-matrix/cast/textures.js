@@ -205,7 +205,7 @@ export class TexArray {
         else { i = this.take(); if (!i) return 0; for (let k = 3; k >= 0; k--) this.quads.push([i, k]); }
       }
       [i, q] = this.quads.pop();
-    } else if (!(i = this.take())) return 0;
+    } else if (!(i = this.take()) && !this.o.fixed) return 0;
     e = { i, q, id: q < 0 ? i : i + (q + 1) / 8, t: ++this.clock, pin: 0, fill }; this.map.set(path, e);
     if (fill) this.put(i, this.solid(fill));
     e.p = this.T.track(this.load(path, e));
@@ -244,16 +244,19 @@ export class TexArray {
   dispose() { this.dead = true; clearTimeout(this.idle); freeCanvas(this.cv); this.tex.dispose(); this.data = null; }
 }
 
-/** A fixed set of layers in one array texture, so a material spends a single sampler on them. */
+/** A fixed set of layers in one array texture, so a material spends a single sampler on them. Layer i holds paths[i]. */
 export function layerSet(T, paths, size, fills, o = {}) {
-  const A = new TexArray(T, size, paths.length + 1, [0, 0, 0, 0], o);
+  const A = new TexArray(T, size, paths.length, [0, 0, 0, 0], { ...o, fixed: true }); A.next = 0;
   paths.forEach((p, i) => { A.layer(p, fills[i] || [0, 0, 0, 0]); A.map.get(p).pin = 1; });
   return A.u;
 }
 
 export function headLayers(T, detail) {
-  return (T.head ||= layerSet(T, [0, 1, 2, 3, 4, 5].map(i => `skin/h${i}.webp`), detail >= 2 ? 1024 : detail >= 1 ? 512 : 128, [[255, 140, 128, 106], [128, 128, 106, 106]]));
+  // phones hold these shared maps a little smaller
+  const size = detail >= 2 ? (T.q.handheld && detail < 3 ? 768 : 1024) : detail >= 1 ? 512 : 128;
+  return (T.head ||= layerSet(T, [0, 1, 2, 3, 4, 5].map(i => `skin/h${i}.webp`), size, [[255, 140, 110, 106], [128, 128, 106, 106]]));
 }
+export function marksLayer(T, detail) { return (T.marks ||= layerSet(T, ['fx/marks.webp'], detail >= 2 ? 512 : 256, [[128, 0, 0, 110]], { repeat: true })); }
 export function poreLayer(T, detail) { return (T.pore ||= layerSet(T, ['skin/pores.webp'], detail >= 1 ? 256 : 16, [[128, 128, 128, 0]], { repeat: true })); }
 
 // Longest side of per-character textures by tier: [lead, everyone else, lead in close-up], and how many may be sharp at once.

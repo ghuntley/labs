@@ -13,7 +13,7 @@ def build_item(name):
     if kind == 'wear':
         F = form(body); r = fn(F, name)
         g, mp = r[0], r[1]; cloth = r[2] if len(r) > 2 else None
-        g.va['ao'] = vertex_ao(g, F)
+        g.va['ao'] = vertex_ao(g, F, bare=(lambda P: opt['bare'](F, P)) if 'bare' in opt else None)
         for k in list(g.va):
             if k not in ('ao', 'cu', 'cv', 'cw'): del g.va[k]
         g.W = g.W.astype(np.float32)
@@ -77,7 +77,7 @@ def main(only=None):
         if not os.path.exists(p): continue
         r = pickle.load(open(p, 'rb'))
         if k == 'h': pack_hair(wp, 'h_' + n, r['hm'], **r['extra']); continue
-        opt = {a: b for a, b in wardrobe.ITEMS[n][3].items() if a not in ('hide', 'hideopt', 'nomap')}
+        opt = {a: b for a, b in wardrobe.ITEMS[n][3].items() if a not in ('hide', 'hideopt', 'nomap', 'bare')}
         if r['map']:
             from PIL import Image
             w = Image.open(f"{OUT}/{r['map']}").size[0]

@@ -2,6 +2,7 @@
 // Node conventions: prop_<id> (extras swing/hinge/slide), show_<key> / hide_<key> follow per-beat state.
 import * as THREE from '../../../vendor/three.module.min.js';
 import { effects } from './fx.js';
+import { beams } from './beams.js';
 import { load, bare, bareEnv, light, lightPool, halos, fin, envMap } from './kit.js';
 
 const J = (v, d) => { if (v === undefined) return d; try { return typeof v === 'string' ? JSON.parse(v) : v; } catch { return d; } };
@@ -83,6 +84,7 @@ export async function stage(ctx, name, o = {}) {
     },
   };
   const fx = effects(ctx); S.fx = fx;
+  S.beams = beams(ctx);
   S.view = (x = {}) => ({
     props, noPlaceholders: true, cache: true, S,
     resume(g) { S.F = undefined; S.dirty = true; x.resume?.(g); },
@@ -99,10 +101,11 @@ export async function stage(ctx, name, o = {}) {
       for (const ob of live) ob.userData.update(dt);
       x.update?.(dt, rdt, g, F);
       fx.update(dt, rdt, g, F);
+      S.beams.update(rdt || dt);
       if (S.dirty) { S.dirty = false; S.apply(); } else pool?.update(dt);
       env?.update();
     },
-    dispose() { fx.dispose(); x.dispose?.(); env?.dispose(); M.dispose(); },
+    dispose() { fx.dispose(); S.beams.dispose(); x.dispose?.(); env?.dispose(); M.dispose(); },
   });
   return S;
 }

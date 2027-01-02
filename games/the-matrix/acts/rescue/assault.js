@@ -102,13 +102,13 @@ export async function stunt(g, a, target, plan, o = {}) {
   const fwd = [Math.sin(travel), 0, Math.cos(travel)];
   let u = 0;
   g.cam.drive((c) => {
-    const look = [a.pos[0], a.pos[1] + 1.0, a.pos[2]];
+    const look = [a.pos[0], a.pos[1] + (plan.kind === 'cartwheel' ? T.cartwheelLookM : 1.0), a.pos[2]];
     const along = lerp(-1.2, 1.6, u), r = 3.6;
     let pos = [look[0] + perp[0] * side * r + fwd[0] * along, plan.kind === 'wallrun' ? 0.5 : plan.kind === 'slide' ? 0.45 : 0.9, look[2] + perp[2] * side * r + fwd[2] * along];
     if (plan.kind === 'wallrun') pos = [to[0] - plan.wall * 1.2, 0.4, to[2] + fwd[2] * 3.5];
     c.pos = safeCam(g, look, pos); c.look = look; c.fov = 52; c.roll = plan.kind === 'cartwheel' ? 0.12 * side * Math.sin(u * Math.PI) : 0;
   }, { blend: 0 });
-  g.cam.aperture = 0.3;
+  g.cam.aperture = 0.3; g.cam.focusOverride = undefined; g.cam.custom.rescue = { ride: true, keep: [a] };
   // A burst of stone around the take-off.
   const near = PILLARS.map(id => g.props.get(id)).filter(Boolean).sort((x, y) => dist2(x.pos, from) - dist2(y.pos, from))[0];
   if (near && dist2(near.pos, from) < 7) { chip(g, near, 0.12, from); chip(g, near, 0.08, to); }

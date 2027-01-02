@@ -19,7 +19,7 @@ const BTN = 'plastic:#151515';
 const suit = (c, shirt = '#d8dcd4', tie = '#1c201e', g = 'suit', t = 'suiting') => [g, `${t}:${c}`, `suiting:${c}`, 'shirt:' + shirt, 'silk:' + tie, BTN];
 const EAR = ['earpiece', 'plastic:#b8bcb8'];
 const AGENT = { glasses: 'agent', wear: W(SHOE, suit('#2a302c'), EAR) };
-const agent = (head, hair, hairColor, o = {}) => ({ body: 'm_avg', head, skin: { tex: 'm_fair' }, eyes: '#4a5a50', hairColor, hair, hairP: { rough: 0.35, shine: 1.2 }, groom: { brow: 3 }, ...o, wear: { suit: AGENT, ...(o.wear || {}) } });
+const agent = (head, hair, hairColor, o = {}) => ({ aged: 0, body: 'm_avg', head, skin: { tex: 'm_fair' }, eyes: '#4a5a50', hairColor, hair, hairP: { rough: 0.35, shine: 1.2 }, groom: { brow: 3 }, ...o, wear: { suit: AGENT, ...(o.wear || {}) } });
 
 const TRIN_SUIT = [['catsuit', 'vinyl:#0c0c0e', 'patent:#0a0a0a', 'metal'], ['f_boots', 'vinyl:#0c0c0e']];
 const TRIN_LEGS = [['f_boots', 'vinyl:#0c0c0e'], ['f_tights', 'vinyl:#0c0c0e']];
@@ -90,7 +90,7 @@ const civilian = extras(8, (r, c, v) => {
       makeup: r() < 0.4 ? { eye: '#0a0808', eyeK: 0.7 } : undefined, glasses: r() < 0.3 ? 'wrap' : undefined,
       wear: W(BOOT, ['trousers', 'leather:' + k2], topw, v % 3 === 0 && ['bomber', 'leather:' + k], v % 3 === 1 && ['vest', 'vinyl:' + k2]) };
   }
-  const topw = [[['tee', 'jersey:' + top]], [['inner', 'jersey:#8a8a84'], ['bomber', 'nylon:' + top]], [['flannel', 'plaid:' + top]], [['sweater2', 'knit:' + top]],
+  const topw = [[['tee', 'jersey:' + top]], [['inner', 'jersey:#8a8a84'], ['bomber', 'quilt:' + top]], [['flannel', 'plaid:' + top]], [['sweater2', 'knit:' + top]],
     [['hoodie', 'jersey:' + top]], [['polo', 'cotton:' + top]], [['casualjacket', 'canvas:' + top, 'cotton:#8a8478', 'cotton:#b0aca0']], [['inner', 'jersey:#b8b4a8'], ['blazer', 'wool:' + top, BTN, BTN]]][v % 8];
   return { ...base, wear: W(v % 2 ? shoe('#b8b4ac', 'sneakers') : shoe('#3a2a1e'), [v % 3 ? 'jeans' : 'chinos', (v % 3 ? 'denim:' : 'cotton:') + legs], topw) };
 });
@@ -250,6 +250,8 @@ export const ROSTER = {
   civilianf: { body: 'f_avg', head: 'civ_f1', skin: { tex: 'f_fair' }, vary: civilianf, wear: { suit: {}, casual: {}, old: {}, vendor: {}, club: {} } },
 };
 
+const AGED = { ship: 0.6, burned: 0.8, captive: 0.5, old: 0.4, vendor: 0.35, fatigues: 0.4, tactical: 0.25, casual: 0.15, flight: 0.2 };
+
 export function resolve(id, costume, def, seed, rand, most) {
   const r = ROSTER[id] || (def[2] === 'f' ? ROSTER.civilianf : ROSTER.civilian);
   const w = r.wear[costume] || Object.values(r.wear)[0] || {};
@@ -258,6 +260,8 @@ export function resolve(id, costume, def, seed, rand, most) {
   if (w.groom) out.groom = { ...base.groom, ...w.groom };
   if (w.skin) out.skin = { ...base.skin, ...w.skin };
   if (!out.hair) out.hair = null;
+  // how hard the whole outfit has been lived in; agents and evening wear stay immaculate
+  out.aged = w.aged ?? base.aged ?? AGED[costume] ?? 0;
   out.key = id + ':' + costume + (base.variant !== undefined ? '#' + base.variant : '');
   return out;
 }

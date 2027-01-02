@@ -1,6 +1,6 @@
 // Chapter 21: Smith's interrogation, Neo's decision and the armoury.
 import lines from './lines/plan.js';
-import { chapter, tallOr, TUNE, q, pause, scene, cut, cam, push, cover, seat, captive, face, headOf, reclined, ship, ride, beside, SHIPCAM, TANK, examine, LOADOUTS, EDGES, setLoadout, remember, forget, arm, local, easeOut, yawTo } from './common.js';
+import { chapter, tallOr, TUNE, q, pause, scene, cut, cam, push, cover, seat, captive, lean, gripHead, face, headOf, reclined, ship, ride, beside, SHIPCAM, TANK, examine, LOADOUTS, EDGES, setLoadout, remember, forget, arm, local, easeOut, yawTo } from './common.js';
 import { resist, strain } from './mech.js';
 import { drawVitals, drawCard } from './hud.js';
 import { AIR, N, S, E, W } from './layout.js';
@@ -9,7 +9,7 @@ const ROOMCAM = { dist: 2.4, shoulder: 0.45, height: 1.55 };
 const mood = (g, v, d = 2) => g.prop('mood').to({ state: v }, q(g, d));
 
 // Over Morpheus's shoulder toward the bay, the film's master shot.
-const master = (g, o = {}) => push(g, o.pos || [0.55, 1.45, 1.5], o.look || [-0.2, 1.5, -7], { fov: 46, k: 0.1, dur: o.dur || 6, aperture: 0.3 });
+const master = (g, o = {}) => push(g, o.pos || [0.55, 1.45, 1.5], o.look || [-0.2, 1.5, -7], { fov: 46, k: 0.1, dur: o.dur || 6, aperture: 0.3, focus: g.actors.get('smith') || undefined });
 const overShip = (g, a, o = {}) => face(g, a, { d: 1.15, ang: 0.3, ...o });
 const lying = (g, m, o = {}) => reclined(g, m, { side: -1, d: 1.1, ...o });
 // A choice spoken on camera: frame the speaker above the menu.
@@ -263,8 +263,8 @@ export default chapter({
       const h = headOf(m), ch = g.anchor('chair1'), at = (r, u, f) => local(ch, ch[3], r, u, f);
       // Tank stands at the head of the chair, hand on the jack.
       const plug = local(h, ch[3], 0, -0.12, -0.14);
-      tank.place(beside(g, 'chair1', 0.75, -0.85)); tank.turn(plug, true);
-      tank.ik = { handR: plug }; tank.look(h);
+      tank.place(beside(g, 'chair1', 0.6, -0.75)); tank.turn(plug, true);
+      lean(tank, 0.6); tank.ik = { handR: plug }; tank.look(h);
       neo.place(beside(g, 'chair1', -1.0, -0.7)); trinity.place(beside(g, 'chair1', -1.05, 0.35));
       // From the foot of the chair: Morpheus in the foreground, the three of them around him.
       push(g, at(0.9, 1.75, 2.3), at(0, 1.2, -0.5), { to: at(0.6, 1.65, 1.7), fov: 40, dur: 5, aperture: 0.35, keep: [m, tank, neo] });
@@ -273,7 +273,7 @@ export default chapter({
       push(g, at(1.3, 2.0, 1.5), at(-0.1, 1.05, -0.6), { fov: 44, dur: 4, k: 0.1, aperture: 0.4, keep: [m, tank, neo] });
       await g.qte({ action: 'interact', label: 'Stop him', window: 2.5 });
       g.slowmo(1); g.sfx('sting');
-      tank.ik = {}; tank.look(null);
+      tank.ik = {}; lean(tank, 0); tank.look(null);
       await scene(g, async () => {
         overShip(g, neo, { d: 1.1, k: 0.15 }); await g.say('stop.1');
         tank.turn(neo); trinity.turn(neo);
@@ -441,7 +441,7 @@ export default chapter({
       await scene(g, async () => {
         g.sfx('cock');
         await g.talk(['kit_ready.1'], { kinds: ['medium'] });
-        push(g, [0, 1.2, -5], [0, 1.2, 2], { to: [0, 1.6, -9], fov: 44, dur: 2.5, aperture: 0.1 });
+        push(g, [0, 1.2, -5], [0, 1.2, 2], { to: [0, 1.6, -9], fov: 44, dur: 2.5, aperture: 0.1, keep: [neo, trinity] });
         await pause(g, 1.5);
         await g.fadeOut(q(g, 0.6), [1, 1, 1]);
       }, { keepCamera: true });
@@ -496,12 +496,14 @@ export default chapter({
       g.intensity(0.9);
       let done = false, i = 0;
       const shots = [() => cam(g, [0.6, 1.35, 0.6], [0.1, 1.1, -0.95], { fov: 34, aperture: 0.7 }), () => cam(g, [-0.55, 1.38, -1.6], [0, 1.12, -0.05], { fov: 34, aperture: 0.7, keep: [m] }),
-        () => push(g, [0.75, 1.3, 0.2], [0.1, 1.12, -0.95], { fov: 30, dur: 6, aperture: 0.8 }), () => push(g, tallOr(g, [1.9, 1.45, 1.0], [2.0, 1.3, -0.5]), [0.05, 1.05, -0.5], { fov: 34, dur: 6, aperture: 0.7, keep: [smith, m] })];
+        // On his feet now, gripping Morpheus's head: over Morpheus's shoulder onto Smith, then back onto Morpheus.
+        () => push(g, m.at(0.66, 1.47, -0.02), tallOr(g, m.at(-0.13, 1.33, 0.32), m.at(-0.08, 1.32, 0.28)), { fov: 40, dur: 6, k: 0.08, aperture: 0.6, focus: smith, fixed: true }),
+        () => push(g, m.at(0.62, 1.52, 0.68), tallOr(g, m.at(0, 1.27, 0.17), m.at(-0.04, 1.29, 0.2)), { fov: 42, dur: 6, k: 0.08, aperture: 0.6, focus: m, fixed: true })];
       shots[0]();
       g.bg(async () => {
         for (const id of ['hate.2', 'hate.3', 'hate.4', 'hate.5']) {
           shots[i++ % 4]();
-          if (id === 'hate.4') { smith.ik = { handL: m.at(0.13, 1.3, 0.12), handR: m.at(-0.13, 1.3, 0.12) }; g.sfx('boom_low'); }
+          if (id === 'hate.4') { gripHead(smith, m); g.prop('chair2').set({ pos: [0.45, 0, -1.5], yaw: -0.3 }); g.sfx('boom_low'); }
           await g.say(id, { gap: g.quick ? 0 : 0.4 });
         }
         done = true;

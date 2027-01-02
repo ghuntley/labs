@@ -411,7 +411,9 @@ export function searchLayout(w, h, s, g) {
   }
   const strip = vis === 1, cols = strip ? n : across, rows = Math.ceil(n / cols);
   const cw = Math.min(84, (inner - 2 * arrow) / across), pw = cw * across + info + 12 + 2 * arrow, ph = Math.max(vis * ch + head + 12, side ? 110 : 0);
-  const r = L.claim(dock, ph, pw);
+  let r = L.claim(pin?.r.dock || dock, ph, pw);
+  // When a subtitle leaves, stay put instead of sliding away from under the finger.
+  if (pin && r.dock === pin.r.dock && r.x === pin.r.x && (r.dock === 'bottom' ? r.y > pin.r.y : r.y < pin.r.y)) r = pin.r;
   let first;
   if (strip) {
     // Hold still under a finger; otherwise keep a neighbour in view on each side.
@@ -446,7 +448,14 @@ function glyph(c, kind, gx, gy, k) {
   c.stroke();
 }
 const inPanel = (s, x, y) => { const G = s.grid; return !!G && x >= G.r.x && x <= G.r.r && y >= G.r.y && y <= G.r.b; };
-const PICK = { hit: inPanel, only: true };
+// Subtitles coming and going can shift the panel between two taps. A quick second tap where the
+// cell was picked still means that cell.
+export function searchRetap(s, x, y) {
+  const p = s.pick, G = s.grid;
+  return !!p && !!G && p.t > 0 && p.i === s.i && s.picked === s.i && (p.gx !== G.gx || p.gy !== G.gy) && Math.hypot(x - p.x, y - p.y) < Math.min(G.cw, G.ch) / 2;
+}
+// A tap means what was under the finger when it landed.
+const PICK = { hit: (s, x, y) => { s.seen = s.grid; return inPanel(s, x, y) || searchRetap(s, x, y); }, only: true };
 export function drawSearch(c, w, h, s, g) {
   const G = searchLayout(w, h, s, g), { r, across: cols, vis, first, cw, ch, gx, gy } = G, CY = '#7fe0ff', PALE = '#b4e4f6';
   report(g, s, w, h); s.grid = G; s.first = first; listen(g, s, PICK);

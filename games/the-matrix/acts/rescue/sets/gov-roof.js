@@ -2,6 +2,7 @@
 import { block } from '../../../core/kit.js';
 import { ROOF as R, duelAt as D, N, S, E, W } from '../layout.js';
 import { ROOF_ENV } from '../looks.js';
+import { SHARED } from '../clutter.js';
 
 const P = R.pad, c = (min, max, o = {}) => ({ min, max, mat: 'concrete', ...o });
 const [hx, hy, hz, hyaw] = R.heli;
@@ -72,7 +73,7 @@ export default {
     debris: { kind: 'marker', pos: [0, 0, 0], hidden3d: true },
   },
   emitters: [{ fx: 'smoke', pos: [R.hut.x + 0.5, 2.4, R.hut.z - 2.2], scale: 1.5 }, { fx: 'wind_debris', pos: [0, 1, 0], size: [30, 3, 30] }],
-  env: ROOF_ENV,
+  env: { ...ROOF_ENV, dress: SHARED['gov-roof'] },
   variants: {
     calm: { emitters: [], props: { hutdoor: { kind: 'door', pos: [R.hut.x, 0, R.hut.z - R.hut.sz / 2], yaw: N, size: [1.2, 2.3, 0.1], mat: 'metal', state: 0 } } },
   },
