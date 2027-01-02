@@ -265,3 +265,13 @@ test('emitters lit by an elevator blast wait for it; dust thins under sustained 
   assert.equal(first, 1); assert.ok(last < 0.6);
   run(12, 0.1); assert.equal(fx.ctx.haze(), 1);
 });
+
+test('a broken pillar keeps its top only under a ceiling; impacts throw single grains', async () => {
+  const { fx, R, THREE, run } = await makeFx({ def: { ...DEF, colliders: [{ box: [10, 4.5, 0, 6, 1, 6], mat: 'concrete' }] } });
+  const hanging = x => { const h = fx.shatter(box(THREE, R, [1, 4, 1], [x, 2, 0]), { surface: 'stone', force: 5 }); return h.bodies.filter(b => b.fixed && b.p[1] > 2).length; };
+  assert.equal(hanging(-10), 0); assert.ok(hanging(10) > 0);
+  fx.clear();
+  fx.spawn('impact', { pos: [0, 1.5, 0], normal: [0, 0, 1], surface: 'stone' }); run(0.1);
+  const grains = fx.ctx.spr.pool.live.filter(p => p.lit && !p.add && p.mode !== 3);
+  assert.ok(grains.length > 10 && grains.every(p => p.s0 < 0.05));
+});

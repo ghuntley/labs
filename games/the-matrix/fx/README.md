@@ -70,7 +70,7 @@ Everything here is cosmetic. Simulation code calls `g.fx` and `g.emit`; view cod
 | `glitch` | No position: full screen. With `pos`/`actor`: local, `size`, `screen: true` adds the full-screen pass. `dur`, `intensity`, `kind: 'dejavu'`. |
 | `electric` | `kind: 'body' \| 'arc' \| 'rifle' \| 'crackle'` (inferred), `to`, `dir`, `dur`. |
 | `lightning` | With `to`: a bolt between points. Without: a sky strike at `pos`, `height`. `dur`, `screen: false`. |
-| `emp` | `radius` (60 m), `dur` (3.2), `charge` seconds, `screen: false`. |
+| `emp` | `radius` (60 m), `dur` (3.2), `charge` seconds, `screen: false`. Seen from inside its reach, the glowing cloud stays short of the camera. |
 | `light_burst` | Light tearing out of a body over `dur` (2.6). `scale` below 0.9 or `kind: 'pulse'` is a short pulse for repeated calls. `kind: 'full'` forces the build-up, `kind: 'release'` peaks at once (automatic right after `shatter_body`). `fixed`, `drive: false`, `screen: false`. |
 | `shatter_body` | Breaks the posed body into glowing shards. Hide the actor yourself, or pass `hide: true`. `dur`, `force`, `dir`. |
 | `sonic_boom` | `dir` of flight, `radius` (9 m), `dur`, `actor` to follow, `screen`. |
@@ -115,7 +115,7 @@ Common: `pos`/`at`, `size` (box centred on `pos`), `dir`, `to`, `scale`, `color`
 
 `prop.destroy({dir, point, force})` reaches `fx.shatter(obj, o)`. `force` up to 30 is m/s. Options, also readable from `obj.userData.fx`:
 
-- `surface`, `chunks`, `color`, `round` (cylindrical), `hollow` (wood breaks into boards; automatic for boxy props), `uvScale`, `keep` (0..1 left standing; tall stone pillars keep a stump), `keepTop: false`, `pieces` (Object3D of pre-cut parts), `chip: true` (chip even if not breakable), `fx: false`.
+- `surface`, `chunks`, `color`, `round` (cylindrical), `hollow` (wood breaks into boards; automatic for boxy props), `uvScale`, `keep` (0..1 left standing; tall stone pillars keep a stump), `keepTop` (leave the top hanging; automatic when a ceiling collider sits above), `pieces` (Object3D of pre-cut parts), `chip: true` (chip even if not breakable), `fx: false`.
 - Child meshes named `frag_*` are used as pre-fractured pieces. Unlit dressing (blob shadows, glows) and meshes with `userData.noFracture` are ignored.
 - `fx.restore(obj)` undoes it. `fx.chip(obj, {point, normal, dir, surface, amount, now, scale})` adds damage.
 - `fx.body(obj, {vel, spin, mass, size | radius, bounce, friction, drag, gravity, ghost, life, onHit})` → `{pos, vel, sleeping, push(dv, at), wake(), remove()}`.

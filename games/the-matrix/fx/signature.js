@@ -97,6 +97,7 @@ export function signature(ctx, K, E) {
 
   // ------------------------------------------------------------ agent morph
   // A violent shiver: the silhouette tears sideways, ghost copies jitter around it and the air boils.
+  const POSED = [['upperChest', 0.4], ['hips', 0.36], ['shinL', 0.24], ['shinR', 0.24], ['footL', 0.18], ['footR', 0.18], ['foreArmL', 0.18], ['foreArmR', 0.18]];
   E.agent_morph = e => {
     const B = body(e), dur = e.o.dur || TUNE.morphSec, h = B.h, c = e.color || [0.7, 0.85, 0.9];
     const wantGhosts = e.o.ghosts !== false && ctx.detail >= 1; let ghosts = null, ghostOf = null;
@@ -109,17 +110,16 @@ export function signature(ctx, K, E) {
       const ch = B.chest(), mo = 0.4 + 0.6 * (ctx.R.settings?.motion ?? 1);
       // pull the card toward the camera so it covers the body
       const tc = unit(sub(ctx.camPos, ch), [0, 0, 1]), hd = B.joint('head');
-      let q = add([ch[0], f[1] + h * 0.52, ch[2]], tc, 0.35), hw = 0.55 * e.scale, asp = (h * 0.62) / 0.55;
-      if (hd[1] - f[1] < h * 0.6) { // lying or crouched: fit the card to the pose as the camera sees it
-        const rt = unit(cross(UP, tc), [1, 0, 0]), up = cross(tc, rt); let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
-        for (const j of ['headTop', 'hips', 'handL', 'handR', 'footL', 'footR']) {
-          const o = sub(B.joint(j), ch), x = o[0] * rt[0] + o[1] * rt[1] + o[2] * rt[2], y = o[0] * up[0] + o[1] * up[1] + o[2] * up[2];
-          x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
+      if (hd[1] - f[1] < h * 0.6) { // lying or crouched: soft patches strung along the pose
+        const k = (h / 1.8) * e.scale;
+        for (let i = 0; i < POSED.length; i++) {
+          const [j, r] = POSED[i], q = add(B.joint(j), tc, 0.3);
+          ctx.dist.put(DK.shimmer, q[0], q[1], q[2], r * k, 2.4 * env * mo, t, 1, 0, 0, 1, 0, 1, 0.1, c[0], c[1], c[2], 0.08 * env, seed + i * 3.1, 1);
         }
-        q = add(add(add(ch, rt, (x0 + x1) / 2), up, (y0 + y1) / 2), tc, 0.35);
-        hw = Math.max(0.35, (x1 - x0) / 2 + 0.25); asp = Math.max(0.35, (y1 - y0) / 2 + 0.25) / hw;
+      } else {
+        const q = add([ch[0], f[1] + h * 0.52, ch[2]], tc, 0.35);
+        ctx.dist.put(DK.shimmer, q[0], q[1], q[2], 0.55 * e.scale, 2.4 * env * mo, t, 0, 0, 0, 1, 0, (h * 0.62) / 0.55, 0.1, c[0], c[1], c[2], 0.12 * env, seed, 1);
       }
-      ctx.dist.put(DK.shimmer, q[0], q[1], q[2], hw, 2.4 * env * mo, t, 0, 0, 0, 1, 0, asp, 0.1, c[0], c[1], c[2], 0.12 * env, seed, 1);
       const q2 = add(hd, tc, 0.3);
       ctx.dist.put(DK.shimmer, q2[0], q2[1] + 0.08, q2[2], 0.24, 3.5 * env * mo, t, 0, 0, 0, 1, 0, 1.2, 0.1, c[0], c[1], c[2], 0.1 * env, seed + 5, 1);
       if ((tick -= dt) <= 0) {
@@ -231,28 +231,32 @@ export function signature(ctx, K, E) {
     for (let i = K.n(40); i > 0; i--) { const d = R.dir(), s = add(p, d, 6 * Math.max(k, 0.2)); const g = K.glow(s[0], s[1], s[2], 0.05 * Math.max(k, 0.3), c, 5, charge, { tile: SPR.streak, fin: 0.5, fout: 0.1 }); g.mode = 1; g.stretch = 0.08; K.velv(g, mul(d, -6 * Math.max(k, 0.2) / charge)); }
     const shell = makeShell(ctx, c, violet);
     const L = ctx.light.hold(p, c, 0, rad * 1.5);
-    let fired = false, bolts = [], next = 0;
+    let fired = false, bolts = [], next = 0, vis = rad;
     const sc = Math.max(k, 0.15), I0 = 0.6 + 0.4 * K.flashK();
     ctx.task(dur + charge, (dt, t) => {
       if (t < charge) { const u = t / charge; ctx.spr.put(SPR.glow, p[0], p[1], p[2], (1 + 3 * u) * sc, c[0] * 3, c[1] * 3, c[2] * 3, u); L.I = 50 * u * sc; return; }
       if (!fired) {
         fired = true;
         const cd = ctx.camDist(p); if (e.o.screen !== false) ctx.screen.push('flash', clamp(1.0 - cd / (rad * 2), 0.2, 0.8), 1.0, { color: c });
-        K.wave({ kind: 'sphere', pos: p, r0: rad * 0.05, r1: rad * 1.05, life: dur, str: 2, param: 1, color: c, glow: 0.1, ease: 1.5 });
+        // Watched from inside its reach, the visible body of the pulse stays short of the lens
+        // so it keeps a bright heart and a darker rim.
+        if (cd > rad * 0.15) vis = Math.min(rad, cd * 1.1);
+        K.wave({ kind: 'sphere', pos: p, r0: vis * 0.05, r1: vis * 1.05, life: dur, str: 2, param: 1, color: c, glow: 0.1, ease: 1.5 });
         // a billowing cloud of ionised air carries the pulse, as in the film
-        const n = K.n1(60);
+        // most of the cloud gathers behind the heart, so whatever sits there stands out against the glow
+        const n = K.n1(60), away = unit(sub(p, ctx.camPos), [0, 0, -1]);
         for (let i = 0; i < n; i++) {
-          const d = R.dir(), f = Math.cbrt(R.range(0.05, 1)), q = add(p, d, rad * 0.06 * f), drag = 1.3;
-          K.puff(q[0], q[1], q[2], { seq: i % 2 ? 'smoke' : 'wisp', v: d, speed: rad * 0.8 * f * drag, life: dur * R.range(0.9, 1.4), s0: rad * 0.1, s1: rad * R.range(0.35, 0.55), color: f < 0.6 ? violet : c, color1: mul(c, 0.4), a: 0.16, emis: (2.2 - f * 1.8) * R.range(0.5, 1.5) * I0, drag, grav: 0, wind: 0, turb: 0, grow: 2.5, fin: 0.08, fout: 0.7, erode: 0.15 });
+          const d = unit(add(R.dir(), away, 0.5)), f = 0.08 + 0.92 * R() ** 0.8, q = add(add(p, d, vis * 0.06 * f), away, vis * 0.12), drag = 1.3;
+          K.puff(q[0], q[1], q[2], { seq: i % 3 ? 'wisp' : 'smoke', v: d, speed: vis * 0.85 * f * drag, life: dur * R.range(0.9, 1.4), s0: vis * 0.08, s1: vis * (0.25 + 0.4 * f) * R.range(0.8, 1.2), color: f < 0.5 ? violet : c, color1: mul(c, 0.4), a: 0.16 - 0.07 * f, emis: (0.15 + 4.5 * (1 - f) ** 2.5) * R.range(0.6, 1.4) * I0, drag, grav: 0, wind: 0, turb: 0, grow: 2.5, fin: 0.08, fout: 0.7, erode: 0.15, dust: 0.8 });
         }
-        for (let i = K.n(60); i > 0; i--) { const d = R.dir(), g = K.glow(p[0], p[1], p[2], 0.05 * sc + 0.02, cyan, 4, R.range(0.8, dur), { tile: SPR.streak }); g.mode = 1; g.stretch = 0.06; K.velv(g, d, rad * R.range(0.5, 1.6)); g.drag = 1.5; }
+        for (let i = K.n(60); i > 0; i--) { const d = R.dir(), g = K.glow(p[0], p[1], p[2], 0.05 * sc + 0.02, cyan, 4, R.range(0.8, dur), { tile: SPR.streak }); g.mode = 1; g.stretch = 0.06; K.velv(g, d, vis * R.range(0.5, 1.6)); g.drag = 1.5; }
       }
-      const u = (t - charge) / dur, r = rad * (0.05 + 0.95 * (1 - (1 - u) ** 2.5)), I = (1 - u) ** 1.5 * I0;
-      shell.set(p, r, I, t); L.I = 400 * I * sc * sc + 20 * I;
+      const u = (t - charge) / dur, r = vis * (0.05 + 0.95 * (1 - (1 - u) ** 2.5)), I = (1 - u) ** 1.5 * I0;
+      shell.set(p, r, I * 0.6, t); L.I = 400 * I * sc * sc + 20 * I;
       ctx.spr.put(SPR.glow, p[0], p[1], p[2], r * 1.2, c[0] * 0.4, c[1] * 0.4, c[2] * 0.4, I);
-      ctx.spr.put(SPR.glow, p[0], p[1], p[2], rad * (0.15 + 0.2 * u), violet[0] * 1.5, violet[1] * 1.5, violet[2] * 1.5, I * I);
-      ctx.spr.put(SPR.glow, p[0], p[1], p[2], rad * 0.12, 4, 5, 7, I * I);
-      ctx.spr.put(SPR.flare, p[0], p[1], p[2], rad * 0.8, c[0], c[1], c[2], I * I * 0.5 * K.flashK(), 1, 0, 0, 1, 0, 0, 0, 0, 0.12);
+      ctx.spr.put(SPR.glow, p[0], p[1], p[2], vis * (0.3 + 0.2 * u), violet[0] * 1.5, violet[1] * 1.5, violet[2] * 1.5, I);
+      ctx.spr.put(SPR.glow, p[0], p[1], p[2], vis * 0.16, 4, 5, 7, I);
+      ctx.spr.put(SPR.flare, p[0], p[1], p[2], vis * 0.8, c[0], c[1], c[2], I * I * 0.5 * K.flashK(), 1, 0, 0, 1, 0, 0, 0, 0, 0.12);
       if ((next -= dt) <= 0) {
         next = 0.07; bolts = [];
         for (let i = 0; i < 6 * clamp(ctx.qp, 0.4, 1); i++) {
@@ -261,7 +265,7 @@ export function signature(ctx, K, E) {
           else for (const s of boltTree(add(p, d1, r * 0.1), add(p, d2, r * 1.05), R, { jag: 0.16, levels: 5, forks: 2 })) bolts.push(s);
         }
       }
-      if (u < 0.8) for (const b of bolts) ctx.rib.strip(b.pts, Math.max(0.04, r * 0.02) * b.w, mul(cyan, 4), I, PROF.bolt);
+      if (u < 0.8) for (const b of bolts) ctx.rib.strip(b.pts, Math.max(0.04, r * 0.014) * b.w, mul(cyan, 3), I * 0.8, PROF.bolt);
     }, () => { shell.dispose(); L.remove(); });
   };
 

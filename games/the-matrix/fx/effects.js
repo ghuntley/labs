@@ -118,14 +118,12 @@ export function effects(ctx, K) {
       // sustained fire on masonry fills the air with a hanging haze
       if (S.dusty >= 1 && ctx.throttle('haze', 0.3 / Math.max(0.3, ctx.qp))) K.puff(q[0] + out[0] * 0.3, q[1] + out[1] * 0.3, q[2] + out[2] * 0.3, { seq: 'wisp', v: out, speed: 0.8, life: R.range(4, 6), s0: 0.5 * dk, s1: R.range(1.6, 2.4) * dk, color: dust, a: 0.2 * S.dusty, drag: 1.5, grav: -0.03, fin: 0.25, erode: 0.1, dust: 1 });
       if (S.hard > 0.3 && lod > 0.4) {
-        for (let i = K.n(2); i > 0; i--) K.mote(SPR.grit, q[0], q[1], q[2], R.range(0.35, 0.7), 0.08 * dk, 0.32 * dk, mul(chip, 1.1), { v: R.cone(out, 0.3), speed: R.range(2, 4.5), drag: 3, grav: 6, grow: 2, spin: R.sym(3) });
-        // fine powder drifting down out of the burst
-        for (let i = K.n(10 * air); i > 0; i--) K.mote(SPR.dot, q[0], q[1], q[2], R.range(0.7, 1.6), R.range(0.008, 0.016), 0.006, mul(dust, 1.4), { v: R.cone(out, 0.45), speed: R.range(1, 4.5), drag: 3, grav: 1.5, a: 0.8 });
+        K.grit(q, out, TUNE.impactGrit * S.dusty * dk * lod * (0.4 + 0.6 * air), mix(chip, dust, 0.6).map(v => v * 1.6), { speed: 5 * dk, spread: 0.4 });
       }
     }
     if (S.chips > 0 && s !== 'fabric' && s !== 'carpet') {
       const big = s === 'stone' ? 1.8 : s === 'glass' ? 1.6 : 1;
-      K.chips(chipKind(s), q, out, TUNE.impactChips * S.chips * k * lod, chip, { speed: 4.5, spread: 0.5, size: (s === 'paper' ? 0.05 : 0.016) * big * k, up: 0.8 });
+      K.chips(chipKind(s), q, out, TUNE.impactChips * S.chips * k * lod, chip, { speed: 4.5, spread: 0.5, size: (s === 'paper' ? 0.05 : 0.016) * big * Math.sqrt(k), up: 0.8 });
     }
     if (s === 'glass') { for (let i = K.n(4); i > 0; i--) { const g = K.glow(q[0], q[1], q[2], 0.05, [0.8, 1, 1], 3, R.range(0.2, 0.5), { tile: SPR.glint }); K.velv(g, R.cone(out, 0.7), R.range(1, 3)); g.grav = 9; } }
     if (s === 'fabric' || s === 'carpet' || s === 'paper') for (let i = K.n(5); i > 0; i--) { const f = K.mote(SPR.chip, q[0], q[1], q[2], R.range(0.6, 1.2), 0.012, 0.01, chip, { v: R.cone(out, 0.6), speed: R.range(1, 3), drag: 4, grav: 2, spin: 8 }); f.flutter = 3; }
@@ -200,7 +198,7 @@ export function effects(ctx, K) {
       const q = at(), sz = clamp(0.35 + area * 0.35, 0.35, 2.2) * (o.chip ? 0.6 : 1);
       K.puff(q[0], q[1], q[2], { seq: i % 3 ? 'wisp' : 'smoke', v: dirn(), speed: R.range(0.8, 3.5), life: R.range(1.6, 3.4), s0: sz * 0.3, s1: sz * R.range(1.0, 1.7), color: c, a: (o.chip ? 0.42 : 0.5) * air, drag: 2.5, grav: 0.1, floor: fl + sz * 0.3, delay: R() * 0.12, fout: 0.7, dust: 0.9 });
     }
-    if (S.hard >= 0.5 || s === 'dirt') for (let i = K.n(clamp(area * 4, 2, 12) * (o.chip ? 0.5 : 1)); i > 0; i--) { const q = at(); K.mote(SPR.grit, q[0], q[1], q[2], R.range(0.6, 1.1), 0.15, R.range(0.35, 0.6) * clamp(k, 0.6, 1.6), mul(S.chip, 0.8), { v: dirn(), speed: R.range(2, 5), drag: 2, grav: 8, grow: 2, spin: R.sym(2) }); }
+    if (S.hard >= 0.5 || s === 'dirt') K.grit(p, d, clamp(30 + area * 50, 30, 220) * (o.chip ? 0.5 : 1) * (0.4 + 0.6 * air), mix(S.chip, c, 0.5).map(v => v * 1.5), { speed: 5.5, spread: 0.6, box, floor: fl, size: 0.01 * clamp(Math.sqrt(k), 0.8, 1.5), life: 1.3 });
     const kind = s === 'fabric' || s === 'carpet' ? null : chipKind(s);
     if (kind) K.chips(kind, p, d, clamp(10 + area * 14 + vol * 6, 8, 70) * Math.max(0.4, S.chips), o.chipColor || S.chip, { speed: o.speed || 4.5, spread: 0.6, size: (kind === 'paper' ? 0.12 : 0.03) * clamp(k, 0.6, 1.8), box, up: 1 });
     if (s === 'metal') K.sparks(p, d, 30 * k, { speed: 8, life: 0.8 });
@@ -216,7 +214,7 @@ export function effects(ctx, K) {
     burst(s, { pos: e.pos, size: box, dir: d, scale: k, color: e.color });
     if (e.o.chunks !== false && !['paper', 'fabric', 'carpet', 'water', 'flesh'].includes(s)) {
       const n = Math.min(24, K.nd((e.o.count || 7) * Math.sqrt(k)));
-      ctx.destr.chunks(add(e.pos, d || UP, 0.1), d || UP, n, 0.06 * clamp(k, 0.5, 2.5), SURF[s].chip, s, e.o.speed || 4.5, d ? 0.5 : 1, box);
+      ctx.destr.chunks(add(e.pos, d || UP, 0.1), d || UP, n, 0.055 * clamp(k, 0.4, 2.5), SURF[s].chip, s, e.o.speed || 4.5, d ? 0.5 : 1, box);
     }
   };
   E.splinters = e => {

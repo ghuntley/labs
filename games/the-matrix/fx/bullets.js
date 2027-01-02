@@ -180,12 +180,12 @@ export class Bullets {
         .replace('#include <opaque_fragment>', `{
           vec3 V = normalize(vViewPosition), N = normalize(normal), Rf = reflect(-V, N);
           vec3 W = inverseTransformDirection(Rf, viewMatrix);
-          float sky = smoothstep(0.1, 0.3, W.y) * (0.25 + 0.35 * smoothstep(0.3, 0.9, W.y)) + smoothstep(-0.5, -0.9, W.y) * 0.15;
-          float hor = exp(-abs(W.y + 0.02) * 16.0) * 1.2;
-          float key = pow(max(dot(Rf, normalize(vec3(-0.4, 0.8, 0.45))), 0.0), 14.0) * 7.0 + pow(max(dot(Rf, normalize(vec3(0.8, 0.1, 0.3))), 0.0), 24.0) * 3.0;
+          float sky = smoothstep(0.2, 0.7, W.y) * 0.7 + smoothstep(-0.5, -1.0, W.y) * 0.2;
+          float hor = exp(-abs(W.y + 0.05) * 12.0) * 0.5;
+          float key = pow(max(dot(Rf, normalize(vec3(-0.45, 0.75, 0.5))), 0.0), 18.0) * 12.0 + pow(max(dot(Rf, normalize(vec3(0.8, 0.15, 0.4))), 0.0), 24.0) * 6.0;
           float fr = pow(max(1.0 - abs(dot(N, V)), 0.0), 4.0);
           float groove = 1.0 - 0.7 * (1.0 - smoothstep(0.01, 0.03, abs(vBz + 0.2)));
-          outgoingLight = min(outgoingLight, uRim) * 0.2 + uRim * diffuseColor.rgb * (0.05 + sky + hor + key + fr * 0.6) * groove;
+          outgoingLight = min(outgoingLight, uRim) * 0.15 + uRim * diffuseColor.rgb * (0.08 + sky + hor + key + fr * 0.6) * groove;
         }
         #include <opaque_fragment>`);
     });
@@ -237,7 +237,7 @@ export class Bullets {
     const c = this.ctx, at = vec(s.b.stop?.to) || s.p;
     // Only some rounds of a volley carry coils, spread apart, or they would knot up.
     let n = 0, near = false;
-    for (const o of this.map.values()) if (o !== s && o.coil && o.isFrozen && o.ft < TUNE.frozenRingSec * 1.5) { n++; if (len(sub(o.coil, at)) < 0.35) near = true; }
+    for (const o of this.map.values()) if (o !== s && o.coil && o.isFrozen && o.ft < TUNE.frozenRingSec * 1.5) { n++; if (len(sub(o.coil, at)) < 0.5) near = true; }
     s.coil = n < TUNE.frozenCoilsMax && !near ? [...at] : null;
     if (c.freezeBudget <= 0) return; c.freezeBudget--;
     // a brief pressure pulse in the air where the round is caught
@@ -330,7 +330,10 @@ export class Bullets {
     let trails = 0; for (const s of this.map.values()) if (s.trail > 0.1) trails++;
     this.crowd = 1 / Math.sqrt(Math.max(1, trails / 6));
     const sky = Lt.sky, ex = Lt.managed && Lt.sceneExposure > 0 && (Lt.meter?.cpu || Lt.fireExp) ? 1 / (Lt.meter?.cpu || Lt.sceneExposure) : Lt.exposure;
-    const sl = Math.max(1e-4, sky[0] * 0.3 + sky[1] * 0.6 + sky[2] * 0.1), tint = v => (0.6 + 0.4 * clamp(v / sl, 0.5, 1.6)) * TUNE.bulletShine * ex;
+    const sl = Math.max(1e-4, sky[0] * 0.3 + sky[1] * 0.6 + sky[2] * 0.1);
+    // follow the light in the room part of the way, so rounds in a dim corridor are not the brightest thing there
+    const lvl = Lt.managed && Lt.sceneExposure > 0 ? clamp(Math.sqrt(((sl + (Lt.sun[0] * 0.3 + Lt.sun[1] * 0.6 + Lt.sun[2] * 0.1) * 0.35) / ex) / 0.3), 0.45, 1.5) : 1;
+    const tint = v => (0.6 + 0.4 * clamp(v / sl, 0.5, 1.6)) * TUNE.bulletShine * ex * lvl;
     this.uRim.value.set(tint(sky[0]), tint(sky[1]), tint(sky[2]));
     let arcs = 0; this.frozenN = 0; for (const s of this.map.values()) if (s.frozen > 0.01) this.frozenN++;
     const coiled = [];
@@ -341,7 +344,11 @@ export class Bullets {
       const k = s.frozen * (1 - smooth(0.7, 2.0, u)), share = 1 / Math.sqrt(Math.max(1, coiled.length / 4));
       if (!ctx.on('distortion')) break;
       arcs++;
-      this.coils.put(q, s.d, clamp(s.travelled, 1.2, TUNE.frozenCoilM), TUNE.frozenRingRadiusM * Math.sqrt(clamp(s.b.scale || 1, 0.5, 2)), k * share * TUNE.frozenCoilGain, s.ft, s.seed);
+      // Seen from behind, a long coil would wrap around the lens; end it short of the camera.
+      let L = clamp(s.travelled, 1.2, TUNE.frozenCoilM);
+      const cx = q[0] - ctx.camPos[0], cy = q[1] - ctx.camPos[1], cz = q[2] - ctx.camPos[2], back = cx * s.d[0] + cy * s.d[1] + cz * s.d[2];
+      if (back > 0 && cx * cx + cy * cy + cz * cz - back * back < 2.5) L = Math.min(L, Math.max(0.8, back * 0.8));
+      this.coils.put(q, s.d, L, TUNE.frozenRingRadiusM * Math.sqrt(clamp(s.b.scale || 1, 0.5, 2)), k * share * TUNE.frozenCoilGain, s.ft, s.seed);
       if (k > 0.02 && arcs <= 6) ctx.dist.put(DK.lens, q[0], q[1], q[2], TUNE.frozenRingRadiusM * 0.9, 0.5 * k);
     }
     for (const s of this.map.values()) {

@@ -60,9 +60,9 @@ void main() {
     vec2 n = texture2D(uNoise, uv).rg - 0.5; vec2 n2 = texture2D(uNoise, uv * 2.3 + 0.37).rg - 0.5;
     float m = (1.0 - smoothstep(0.2, 1.0, r)); off = (n + n2 * 0.5) * m * 2.5; mask = m;
   } else if (kind == 3) { // morph shimmer: fast horizontal tearing over a body-shaped column
-    float body = (1.0 - smoothstep(0.45, 1.0, abs(q.x) * (1.0 + 0.6 * smoothstep(0.3, 1.0, q.y)))) * (1.0 - smoothstep(0.8, 1.0, abs(q.y)));
+    float body = par > 0.5 ? 1.0 - smoothstep(0.35, 1.0, r) : (1.0 - smoothstep(0.45, 1.0, abs(q.x) * (1.0 + 0.6 * smoothstep(0.3, 1.0, q.y)))) * (1.0 - smoothstep(0.8, 1.0, abs(q.y)));
     float t = floor(uTime * 30.0);
-    float band = floor(q.y * 38.0 + h1(t + seed) * 3.0);
+    float band = floor(q.y * (par > 0.5 ? 14.0 : 38.0) + h1(t + seed) * 3.0);
     float j = h2(vec2(band, t + seed)) - 0.5;
     float wave = sin(q.y * 23.0 + uTime * 47.0 + seed) * 0.5 + sin(q.y * 61.0 - uTime * 71.0) * 0.3;
     vec2 n = texture2D(uNoise, vec2(q.x * 0.5 + seed, q.y * 1.5 + uTime * 2.0)).rg - 0.5;

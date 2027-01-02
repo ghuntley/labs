@@ -81,6 +81,18 @@ export function kit(ctx) {
     if (o.v) velv(p, o.v, o.speed ?? 1); p.grav = o.grav ?? 0; p.drag = o.drag ?? 0; p.fout = o.fout ?? 0.5; p.fin = o.fin ?? 0; if (o.grow) p.grow = o.grow; if (o.delay) p.age = -o.delay;
     if (o.floor != null) { p.floor = o.floor; p.bounce = o.bounce ?? -1; } return p;
   };
+  // A spray of single grains: heavier flecks arc and fall, finer powder hangs and drifts down.
+  K.grit = (pos, dir, n, c, o = {}) => {
+    const cnt = K.n(n), sp = o.speed ?? 4, sz = (o.size ?? 0.009) * (ctx.qp < 1 ? 1 + (1 - ctx.qp) * 0.5 : 1), box = o.box;
+    const fl = o.floor ?? ctx.floorAt(pos[0], pos[1] + 0.05, pos[2]);
+    for (let i = 0; i < cnt; i++) {
+      const d = dir ? R.cone(dir, o.spread ?? 0.45, _d) : R.dir(_d), w = R() * R(), s = sp * (0.25 + R() * 0.6 + w * 0.5), size = sz * (0.6 + w * 1.3);
+      const p = ctx.spr.add(w > 0.45 ? SPR.chip : SPR.disc, pos[0] + (box ? R.sym(box[0] / 2) : 0), pos[1] + (box ? R.sym(box[1] / 2) : 0), pos[2] + (box ? R.sym(box[2] / 2) : 0), R.range(0.6, 1.5) * (o.life ?? 1) * (1.2 - w * 0.4), size, size * 0.7);
+      vel(p, d[0] * s, d[1] * s + (o.up || 0), d[2] * s); rgb(p, c, R.range(0.8, 1.7));
+      p.add = 0; p.lit = 1; p.a = R.range(0.75, 1); p.drag = 3.2 - w * 2.4; p.grav = 2 + w * 7; p.fout = 0.4; p.floor = fl; p.rot = R() * 6.28; p.spin = R.sym(10); p.aspect = R.range(0.6, 1);
+      if (w > 0.3) { p.tile = SPR.drop; p.mode = 1; p.stretch = 0.006 * clamp(ctx.timeScale, 0.2, 1); }
+    }
+  };
   K.ring = (pos, n, r0, r1, life, c, k = 1, o = {}) => {
     const p = K.glow(pos[0], pos[1], pos[2], r0, c, k, life, { tile: o.tile ?? SPR.ring, s1: r1, grow: o.grow ?? 2, a: o.a ?? 1, delay: o.delay, fout: o.fout ?? 1, fin: o.fin });
     if (n) flat(p, n); return p;

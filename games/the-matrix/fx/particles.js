@@ -186,7 +186,10 @@ void main() {
   vec3 col = L * vCol.rgb;
   float alpha = a * k;
   vec3 em = vec3(0.0);
-  if (vP.y < 0.0) em = vCol.rgb * (-vP.y) * uExposure * alpha;
+  if (vP.y < 0.0) { // light from within: denser folds glow harder and the billows keep their shape
+    float fold = clamp((A.g + B.b + front) / max(3.0 * d, 0.15), 0.0, 1.0);
+    em = vCol.rgb * (-vP.y) * uExposure * alpha * (0.35 + 1.1 * fold * fold) * (0.6 + 0.6 * d);
+  }
   col = mix(col, uFog.rgb, fogK);
   em *= 1.0 - fogK;
   if (alpha + em.r + em.g < 0.003) discard;

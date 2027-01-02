@@ -62,7 +62,7 @@ export const TUNE = {
 
   // bullet time
   bulletLengthM: 0.05,          // drawn larger than life so rounds read on screen
-  bulletShine: 0.6,             // brightness of the surroundings reflected in a round, in exposed light
+  bulletShine: 0.26,            // brightness of the surroundings reflected in a round, in exposed light
   bulletMinPixels: 2.5,
   trailLengthM: 9,
   trailRadiusM: 0.07,
@@ -72,15 +72,16 @@ export const TUNE = {
   trailSlowBelow: 0.75,         // time scale under which trails appear
   trailSlowSpeedMps: 25,        // or when a round moves slower than this in real time
   frozenRingSec: 2.2,
-  frozenRingRadiusM: 0.23,
-  frozenCoilsMax: 7,
-  frozenCoilGain: 0.8, 
+  frozenRingRadiusM: 0.2,
+  frozenCoilsMax: 5,
+  frozenCoilGain: 0.75,
   frozenCoilM: 2.4,           // length of the coil left behind a stopped round
   dropDelaySec: 0.25,
 
   // impacts
   impactSparks: 14,
   impactChips: 9,
+  impactGrit: 48,               // single grains thrown by one hit on masonry
   impactDust: 3,
   impactDustOpacity: 0.75,
   dustBuildup: 24,              // recent impacts' worth of dust in the air that halves each new cloud

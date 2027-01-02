@@ -200,6 +200,8 @@ export class Destruction {
     const innerC = surf === 'wood' ? [1.25, 1.15, 1.0] : surf === 'stone' || surf === 'concrete' ? [1.15, 1.15, 1.12] : [1.05, 1.03, 1];
     const keep = cfg.keep ?? ((surf === 'stone' || surf === 'concrete' || surf === 'brick') && he[1] > 1.2 && he[1] > Math.max(he[0], he[2]) * 1.5 ? 0.18 : 0);
     const parts = [], q = fr.q.toArray();
+    // The top of a pillar only stays put when there is something above to hang from.
+    const topY = fr.c.y + he[1], hang = keep > 0 && he[1] > 1.2 && (cfg.keepTop ?? ctx.col.ceiling(fr.c.x, topY - 0.3, fr.c.z) < topY + 0.4);
     const meshes = cells.map(c => hullMesh(c, surf === 'metal' || boards ? null : r)).filter(m => m.vol > 1e-7);
     for (const m of meshes) {
       const shade = r.range(0.85, 1.08), t = textured === 'lib' ? [shade, shade, shade] : textured ? [shade, shade, shade].map((v, i) => v * (src.color ? [src.color.r, src.color.g, src.color.b][i] : 1)) : base.map(v => v * shade);
@@ -209,7 +211,7 @@ export class Destruction {
       const b = new Body().setup(m.he, Math.max(0.05, m.vol * (DENSITY[surf] || 1500)), m.pts); b.p = w; b.q = [...q];
       b.bounce = surf === 'wood' ? 0.3 : 0.18; b.fric = 0.7;
       const hgt = (m.c[1] + he[1]) / (2 * he[1]);
-      if (keep > 0 && (hgt < keep || (cfg.keepTop !== false && he[1] > 1.2 && hgt > 1 - keep * 0.6))) { b.fixed = true; b.breakable = true; }
+      if (keep > 0 && (hgt < keep || (hang && hgt > 1 - keep * 0.6 && m.c[1] + m.he[1] > he[1] - 0.05))) { b.fixed = true; b.breakable = true; }
       else {
         this.launch(b, w, hit, rec, clamp(1.2 - Math.cbrt(m.vol) * 1.5, 0.4, 1.2));
         const d = len(sub(w, point)); if (d > 0.8 && hit.force < 8) b.delay = Math.min(0.5, (d - 0.8) * 0.18 * r.range(0.5, 1.5)); // far pieces let go a moment later
