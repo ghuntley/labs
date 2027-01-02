@@ -21,25 +21,27 @@ export default async (engine, P, { THREE }) => {
 
   const W = 14, L = 30, H = 8.5, X = W / 2, Z = L / 2, bays = 6, bay = L / bays;
   const night = P.has('night');
-  const envDay = { preset: 'interior', bounds: [-X, 0, -Z, X, H + 2.5, Z], sun: { dir: [0.8, 0.5, -0.33], temp: 4800, intensity: 14, softness: 1.2 }, sky: { type: 'clear', intensity: 2.2 },
-    volumetric: { density: 0.008, anisotropy: 0.6, distance: 40, ambient: 0.25, lights: 0.25, noise: 0.3, sun: 1.2 }, gi: { bounce: 1 } };
+  const envDay = { preset: 'interior', bounds: [-X, 0, -Z, X, H + 2.5, Z], sun: { dir: [0.8, 0.5, -0.33], temp: 5200, intensity: 12, softness: 1 }, sky: { type: 'clear', intensity: 1.5, glow: 0.4 }, fog: { density: 0.004 },
+    volumetric: { density: 0.01, anisotropy: 0.5, distance: 40, ambient: 0.2, lights: 0.2, noise: 0.4, sun: 1.8 }, gi: { bounce: 1 } };
   const envNight = { ...envDay, sun: { dir: [0.78, 0.52, -0.34], color: [0.55, 0.7, 1], intensity: 0.5 }, sky: { type: 'night', intensity: 2 }, volumetric: { density: 0.01, distance: 40, ambient: 0.3, lights: 0.8 } };
   call('setEnvironment', night ? envNight : envDay);
-  call('setLook', P.get('look') || { preset: 'filmic', exposure: { bias: 0, max: 4 }, bloom: { strength: 0.04 } });
+  const lookDay = P.get('look') || { preset: 'filmic', exposure: { key: 0.1, bias: -0.2, max: 4 }, grade: { contrast: 1.12, saturation: 0.92, temperature: -0.1 }, vignette: 0.25, bloom: { strength: 0.06 } };
+  const lookNight = P.get('look') || { preset: 'filmic', exposure: { key: 0.05, max: 4 }, grade: { contrast: 1.12, saturation: 0.9, shadows: [0.92, 0.98, 1.12] }, vignette: 0.3, bloom: { strength: 0.08 } };
+  call('setLook', night ? lookNight : lookDay);
 
   const floor = S('floor', { rough: 0.14, sizeM: 3.2, normal: 0.5, imperfect: 0.6, macro: 0.25, relief: 0 });
-  const stone = S('stone', { rough: 0.8, sizeM: 3.2, dirt: 0.25 });
-  const plaster = S('plaster', { tint: [1.0, 0.95, 0.88] });
-  const marble = S('marble', { rough: 0.22, sizeM: 2.2 });
+  const stone = S('stone', { rough: 0.8, sizeM: 3.2, dirt: 0.3, tint: [0.8, 0.84, 0.92] });
+  const plaster = S('plaster', { tint: [0.85, 0.85, 0.85] });
+  const marble = S('marble', { rough: 0.22, sizeM: 2.2, tint: [0.85, 0.88, 0.95] });
   const darkMarble = S('marble', { rough: 0.18, tint: [0.12, 0.13, 0.13], sizeM: 2 });
-  const wood = S('wood', { rough: 0.38, tint: [0.75, 0.85, 0.9] });
-  const leather = S('leather', { rough: 0.45 });
+  const wood = S('wood', { rough: 0.38, recolor: [0.11, 0.06, 0.035] });
+  const leather = S('leather', { rough: 0.45, recolor: [0.05, 0.09, 0.06] });
   const velvet = S('velvet', { sheen: 0.8 }), drape = S('velvet', { sheen: 0.8, side: 'double', sizeM: 0.3 });
   const books = S('leather', { recolor: [0.5, 0.5, 0.5], vertexColors: true, rough: 0.5, sizeM: 0.6 });
   const brass = std('brass', { color: [0.91, 0.72, 0.42], metalness: 1, roughness: 0.28 });
   const iron = std('iron', { color: [0.08, 0.08, 0.085], metalness: 1, roughness: 0.45 });
   const paper = std('paper', { color: [0.7, 0.64, 0.52], roughness: 0.8 });
-  const green = std('shade', { color: [0.02, 0.16, 0.07], roughness: 0.15, emissive: [0.05, 0.5, 0.18], emissiveIntensity: 0.5, clearcoat: 1 });
+  const green = std('shade', { color: [0.02, 0.16, 0.07], roughness: 0.15, emissive: [0.03, 0.4, 0.12], emissiveIntensity: 0.12, clearcoat: 1, clearcoatRoughness: 0.05 });
   const bulb = glow('bulb', [1, 0.62, 0.3], 30), warm = glow('warm', [1, 0.7, 0.42], 8), opal = glow('opal', [1, 0.72, 0.45], 5);
   const wax = std('wax', { color: [0.8, 0.74, 0.6], roughness: 0.5, emissive: [1, 0.5, 0.2], emissiveIntensity: 0.15 });
 
@@ -50,7 +52,20 @@ export default async (engine, P, { THREE }) => {
 
   // ---- shell
   B.span(floor, -X - 1, -0.3, -Z - 1, X + 1, 0, Z + 1, 0);
-  B.span(std('ground', { color: [0.16, 0.15, 0.12], roughness: 0.9 }), -80, -0.6, -80, 80, -0.3, 80, 0, NC);
+
+  // ---- courtyard seen through the windows, kept low enough on the sun side to leave the light clear
+  const O = new Batch(), lawn = std('lawn', { color: [0.07, 0.1, 0.04], roughness: 0.95 }), leaf = std('leaf', { color: [0.05, 0.09, 0.03], roughness: 0.8 }), facade = std('facade', { color: [0.42, 0.38, 0.32], roughness: 0.85 }), pane = std('pane', { color: [0.03, 0.035, 0.04], roughness: 0.2 });
+  O.span(lawn, -90, -0.6, -90, 90, -0.3, 90, 0, NC);
+  const wing = (len, hgt) => {
+    O.box(facade, len, hgt, 6, 0, hgt / 2 - 0.3, -3, 0, NC); O.box(facade, len + 0.6, 0.5, 6.8, 0, hgt - 0.3, -3, 0, NC); O.box(facade, len + 0.2, 0.3, 6.4, 0, 4.2, -3, 0, NC);
+    for (let x = -len / 2 + 2; x < len / 2 - 1; x += 3.6) for (let y = 1.2; y + 2.4 < hgt; y += 4.2) { O.box(pane, 1.5, 2.4, 0.1, x, y + 1.2, 0.02, 0, NC); O.box(facade, 1.9, 0.15, 0.3, x, y - 0.05, 0.1, 0, NC); }
+  };
+  O.at(0, 0, -48, 0, () => wing(70, 13)); O.at(52, 0, 0, -Math.PI / 2, () => wing(90, 9));
+  const tree = (x, z, h) => { O.cyl(wood, 0.25, 0.15, h * 0.5, x, -0.3, z, 6, NC); for (let i = 0; i < 7; i++) O.ball(leaf, h * (0.13 + R() * 0.08), x + (R() - 0.5) * h * 0.35, h * (0.5 + R() * 0.35), z + (R() - 0.5) * h * 0.35, { ...NC, seg: 10 }, 0.85); };
+  for (let i = 0; i < 9; i++) tree(-24 + i * 6 + R() * 3, -30 - R() * 10, 7 + R() * 5);
+  for (let i = 0; i < 12; i++) tree(30 + R() * 12, -40 + i * 7 + R() * 3, 6 + R() * 4);
+  for (let i = 0; i < 14; i++) O.ball(leaf, 1 + R() * 0.5, 16 + R() * 2, 0.3, -28 + i * 4, { ...NC, seg: 10 }, 0.8);
+  for (const m of O.build(root)) m.userData.kit = { noGI: true };
   const win = { w: 2.6, y0: 1.6, y1: 6.2 }, holes = Array.from({ length: bays }, (_, i) => ({ x: bay * (i + 0.5), ...win }));
   const T = 0.7;
   // right wall with windows: local x runs along -z... place so local +z faces outward (+x)
@@ -71,12 +86,13 @@ export default async (engine, P, { THREE }) => {
   B.span(stone, -X - T, 0, -Z - T, -X, H, Z + T, 0);
   // end walls, the far one with a great window
   B.at(-X - T, 0, -Z - T, 0, () => {
-    B.add(stone, archWall(W + 2 * T, H + 3, T, [{ x: X + T, w: 4, y0: 2.6, y1: 6.4 }]));
-    B.add(marble, archRing(4, 2.6, 6.4, 0.3, 0.1), { m: new THREE.Matrix4().makeTranslation(X + T, 0, T) });
+    B.add(stone, archWall(W + 2 * T, H + 3, T, [{ x: X + T, w: 4, y0: 2.4, y1: 5.5 }]));
+    B.add(marble, archRing(4, 2.4, 5.5, 0.3, 0.1), { m: new THREE.Matrix4().makeTranslation(X + T, 0, T) });
     const cx = X + T, z = T / 2;
-    for (let i = -2; i <= 2; i++) B.box(iron, 0.06, 3.8 + Math.sqrt(4 - (i * 0.66) ** 2), 0.08, cx + i * 0.66, 2.6 + (3.8 + Math.sqrt(4 - (i * 0.66) ** 2)) / 2, z, 0.005);
-    for (let y = 3.55; y < 6.5; y += 0.95) B.box(iron, 4, 0.06, 0.08, cx, y, z, 0.005);
-    B.add(iron, new THREE.TorusGeometry(1.1, 0.03, 6, 32, Math.PI), { m: new THREE.Matrix4().makeTranslation(cx, 6.4, z) });
+    for (let i = -2; i <= 2; i++) B.box(iron, 0.06, 3.1 + Math.sqrt(4 - (i * 0.66) ** 2), 0.08, cx + i * 0.66, 2.4 + (3.1 + Math.sqrt(4 - (i * 0.66) ** 2)) / 2, z, 0.005);
+    for (let y = 3.18; y < 5.6; y += 0.775) B.box(iron, 4, 0.06, 0.08, cx, y, z, 0.005);
+    B.add(iron, new THREE.TorusGeometry(1.1, 0.03, 6, 32, Math.PI), { m: new THREE.Matrix4().makeTranslation(cx, 5.5, z) });
+    B.box(marble, 4.9, 0.16, 0.4, cx, 2.32, T + 0.1, 0.02);
   });
   B.span(stone, -X - T, 0, Z, X + T, H + 3, Z + T, 0);
   B.span(stone, -X - T, H, -Z, -X, H + 3, Z, 0); B.span(stone, X, H, -Z, X + T, H + 3, Z, 0);
@@ -89,8 +105,15 @@ export default async (engine, P, { THREE }) => {
     B.box(darkMarble, 0.08, 0.35, L, s * (X - 0.04), 0.175, 0, 0.015);
   }
   for (const s of [-1, 1]) { B.box(marble, W, 0.25, 0.5, 0, H - 0.1, s * (Z - 0.2), 0.03); B.box(darkMarble, W, 0.35, 0.08, 0, 0.175, s * (Z - 0.04), 0.015); }
+  // carpet runner down the nave
+  const rug = S('velvet', { recolor: [0.07, 0.018, 0.016], sizeM: 0.5, rough: 0.9 }), trim = S('velvet', { recolor: [0.2, 0.14, 0.06], sizeM: 0.5, rough: 0.9 });
+  for (const [z0, z1] of [[-Z + 2, -2.2], [2.2, Z - 2]]) {
+    B.span(rug, -0.55, 0, z0, 0.55, 0.012, z1, 0, NC);
+    for (const s of [-1, 1]) B.span(trim, s * 0.44 - 0.025, 0, z0 + 0.1, s * 0.44 + 0.025, 0.014, z1 - 0.1, 0, NC);
+    for (const z of [z0 + 0.12, z1 - 0.12]) B.span(trim, -0.465, 0, z - 0.025, 0.465, 0.014, z + 0.025, 0, NC);
+  }
   // inlaid border on the floor
-  for (const s of [-1, 1]) { B.box(darkMarble, 0.25, 0.004, L - 3, s * 2.6, 0.002, 0, 0, NC); B.box(darkMarble, 5.45, 0.004, 0.25, 0, 0.002, s * (Z - 1.5), 0, NC); }
+  for (const s of [-1, 1]) { B.box(darkMarble, 0.25, 0.004, L - 3, s * 2.95, 0.002, 0, 0, NC); B.box(darkMarble, 6.15, 0.004, 0.25, 0, 0.002, s * (Z - 1.5), 0, NC); }
 
   // ---- columns, pilasters and ribs
   const colX = 3.6, colH = 5.6, spring = 0.5 + colH - 0.06;
@@ -104,10 +127,10 @@ export default async (engine, P, { THREE }) => {
       B.box(marble, 1.0, 0.16, 1.0, x, 0.5 + colH - 0.14, z, 0.02);
       // sconce pair on the column
       for (const f of [-1, 1]) {
-        const lz = z + f * 0.52, ly = 2.9;
+        const lz = z + f * 0.62, ly = 2.9;
         B.rod(brass, [x, ly - 0.25, z + f * 0.28], [x, ly - 0.12, lz], 0.015); B.cyl(brass, 0.03, 0.06, 0.05, x, ly - 0.14, lz, 12);
         B.ball(opal, 0.1, x, ly, lz, { ...NC, seg: 16 });
-        light({ pos: [x, ly, lz + f * 0.08], temp: 3000, intensity: 1.6, range: 5, radius: 0.1 });
+        light({ pos: [x, ly, lz + f * 0.2], temp: 3200, intensity: 2, range: 5, radius: 0.25 });
       }
       // transverse arch to the wall
       const tm = new THREE.Matrix4().makeTranslation(s * (colX + X) / 2 + s * 0.05, spring, z);
@@ -152,9 +175,14 @@ export default async (engine, P, { THREE }) => {
     const z = -Z + (i + 0.5) * bay;
     B.at(-X, 0, z, Math.PI / 2, () => {
       bookcase(3.8, 4.2);
+      // framed roundel above
+      B.add(brass, new THREE.TorusGeometry(0.85, 0.07, 10, 48), { m: new THREE.Matrix4().makeTranslation(0, 6.3, 0.08) });
+      B.add(darkMarble, new THREE.CircleGeometry(0.85, 48), { ...NC, m: new THREE.Matrix4().makeTranslation(0, 6.3, 0.04) });
+      for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2; B.rod(brass, [0, 6.3, 0.08], [Math.cos(a) * (k % 2 ? 0.45 : 0.7), 6.3 + Math.sin(a) * (k % 2 ? 0.45 : 0.7), 0.08], 0.025, 6, NC); }
+      B.ball(brass, 0.12, 0, 6.3, 0.08, { ...NC, seg: 16 });
       for (const f of [-1, 1]) { B.rod(brass, [f, 4.5, 0.1], [f, 4.75, 0.75], 0.015); B.add(brass, halfPipe(0.07, 0.7), { m: new THREE.Matrix4().makeTranslation(f, 4.73, 0.78) }); B.box(warm, 0.6, 0.02, 0.08, f, 4.71, 0.78, 0, NC); }
     });
-    for (const f of [-1, 1]) light({ type: 'spot', pos: [-X + 0.85, 4.65, z + f], target: [-X, 2.2, z + f], angle: 0.75, penumbra: 0.8, temp: 3200, intensity: 7, range: 6 });
+    for (const f of [-1, 1]) light({ type: 'spot', pos: [-X + 0.85, 4.65, z + f], target: [-X, 2.2, z + f], angle: 0.75, penumbra: 0.8, temp: 3400, intensity: 9, range: 6 });
   }
 
   // ---- reading tables with lamps
@@ -171,7 +199,15 @@ export default async (engine, P, { THREE }) => {
     B.box(warm, 0.26, 0.01, 0.11, 0, 0.355, 0.1, 0, NC);
   });
   const stack = (x, y, z) => { let h = y; for (let i = 0, n = 1 + Math.floor(R() * 4); i < n; i++) { const t = 0.03 + R() * 0.04; B.color = palette[Math.floor(R() * 7)].map(v => v * 2); B.at(x, h, z, R() * 0.8, () => { B.box(books, 0.24, t, 0.17, 0, t / 2, 0, 0.004); B.box(paper, 0.225, t * 0.8, 0.172, 0.01, t / 2, 0, 0, NC); }); h += t; } B.color = [1, 1, 1]; };
-  const openBook = (x, y, z, ry) => B.at(x, y, z, ry, () => { for (const s of [-1, 1]) B.add(paper, new THREE.BoxGeometry(0.17, 0.02, 0.25), { ...NC, m: new THREE.Matrix4().makeRotationZ(s * 0.08).setPosition(s * 0.085, 0.015, 0) }); });
+  const openBook = (x, y, z, ry) => B.at(x, y, z, ry, () => {
+    B.box(leather, 0.37, 0.008, 0.27, 0, 0.01, 0, 0, NC);
+    for (const s of [-1, 1]) {
+      const g = new THREE.PlaneGeometry(0.17, 0.25, 10, 1); g.rotateX(-Math.PI / 2); const p = g.attributes.position;
+      for (let k = 0; k < p.count; k++) { const u = (p.getX(k) * s + 0.085) / 0.17; p.setY(k, 0.016 + 0.022 * Math.sin(Math.min(1, u * 1.6) * Math.PI * 0.75)); }
+      g.computeVertexNormals(); B.add(paper, g, { ...NC, m: new THREE.Matrix4().makeTranslation(s * 0.085, 0, 0) });
+      B.box(paper, 0.16, 0.012, 0.25, s * 0.088, 0.02, 0, 0, NC);
+    }
+  });
   const table = (x, z, shadowed) => {
     const len = 3.2, wid = 1.2, top = 0.78;
     B.box(wood, wid, 0.06, len, x, top - 0.03, z, 0.015); B.box(leather, wid - 0.3, 0.006, len - 0.3, x, top + 0.003, z, 0.002, NC);
@@ -180,13 +216,13 @@ export default async (engine, P, { THREE }) => {
     B.box(wood, 0.05, 0.05, len - 0.3, x, 0.15, z, 0.01);
     for (const b of [-0.8, 0.8]) for (const a of [-1, 1]) {
       lamp(x + a * 0.06, top, z + b + a * 0.2, a * Math.PI / 2);
-      light({ type: 'spot', pos: [x + a * 0.16, top + 0.33, z + b + a * 0.2], dir: [a * 0.25, -1, 0], angle: 1.15, penumbra: 0.6, temp: 2900, intensity: 2.2, range: 3, radius: 0.06, shadow: shadowed && a > 0 && b > 0 ? 'static' : false });
+      light({ type: 'spot', pos: [x + a * 0.16, top + 0.33, z + b + a * 0.2], dir: [a * 0.25, -1, 0], angle: 1.15, penumbra: 0.6, temp: 3100, intensity: 1.3, range: 3, radius: 0.06, shadow: shadowed && a > 0 && b > 0 ? 'static' : false });
       if (R() < 0.85) B.at(x + a * (wid / 2 + 0.25 + R() * 0.15), 0, z + b + (R() - 0.5) * 0.2, -a * Math.PI / 2 + (R() - 0.5) * 0.4, chair);
       if (R() < 0.7) openBook(x + a * 0.38, top, z + b - a * 0.05, Math.PI / 2 + (R() - 0.5) * 0.5);
       if (R() < 0.6) stack(x + a * 0.3, top, z + b - a * 0.5);
     }
   };
-  for (let i = 0; i < bays; i++) { const z = -Z + (i + 0.5) * bay; if (i !== 2 && i !== 3) table(i % 2 ? 1.2 : -1.2, z, i === 4); }
+  for (let i = 0; i < bays; i++) { const z = -Z + (i + 0.5) * bay; if (i !== 2 && i !== 3) table(i % 2 ? 1.75 : -1.75, z, i === 4); }
 
   // ---- chandeliers
   const chandelier = (x, y, z, shadow) => {
@@ -201,14 +237,14 @@ export default async (engine, P, { THREE }) => {
         B.ball(bulb, 0.025, cx, y + dy + 0.24, cz, { ...NC, seg: 8 }, 1.6);
       }
     }
-    light({ pos: [x, y + 0.3, z], temp: 2900, intensity: 16, range: 12, radius: 0.5, shadow: shadow ? 'static' : false, near: 0.6, priority: 2 });
+    light({ pos: [x, y + 0.3, z], temp: 3300, intensity: 14, range: 12, radius: 0.5, shadow: shadow ? 'static' : false, near: 0.6, priority: 2 });
   };
   [-10, 0, 10].forEach((z, i) => chandelier(0, 5.0, z, i === 1));
   // aisle pendants
   for (let i = 0; i < bays; i++) for (const s of [-1, 1]) {
     const x = s * 5.3, z = -Z + (i + 0.5) * bay, y = 4.6;
     B.rod(iron, [x, y, z], [x, H + 1.6, z], 0.01, 6, NC); B.cyl(brass, 0.08, 0.03, 0.1, x, y + 0.17, z, 12, NC); B.ball(opal, 0.2, x, y, z, { ...NC, seg: 20 });
-    light({ pos: [x, y - 0.05, z], temp: 3100, intensity: 5, range: 8, radius: 0.2 });
+    light({ pos: [x, y - 0.05, z], temp: 3400, intensity: 5, range: 8, radius: 0.2 });
   }
 
   // ---- centrepiece: armillary sphere on a plinth
@@ -251,14 +287,14 @@ export default async (engine, P, { THREE }) => {
 
   const cam = engine.camera; cam.near = 0.1; cam.far = 300;
   const shots = {
-    hall: [[-1.6, 1.65, 14], [1.0, 3.0, -6], 60],
-    windows: [[-5.2, 2.2, 6.5], [6, 3.2, -3], 60],
-    table: [[-0.6, 1.55, 9.6], [1.3, 0.95, 7.6], 45],
+    hall: [[-0.4, 1.75, 14.3], [0.6, 3.1, -6], 60],
+    windows: [[-2.6, 1.9, 4.2], [6, 3.4, -4.5], 62],
+    table: [[-0.1, 1.6, 9.9], [-1.8, 0.95, 7.6], 45],
     floor: [[1.8, 0.55, 5.5], [-0.5, 1.6, -4], 55],
     reverse: [[2.4, 3.6, -13], [-1.5, 1.8, 4], 58],
   };
   const go = n => {
-    if (n === 'night' || n === 'day') { call('setEnvironment', n === 'night' ? envNight : envDay); n = 'hall'; }
+    if (n === 'night' || n === 'day') { call('setEnvironment', n === 'night' ? envNight : envDay); call('setLook', n === 'night' ? lookNight : lookDay); n = 'hall'; }
     const s = shots[n]; if (!s) { call('debug', n === 'none' ? null : n); return; }
     cam.position.fromArray(s[0]); cam.fov = s[2]; cam.lookAt(...s[1]); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); call('cut');
   };

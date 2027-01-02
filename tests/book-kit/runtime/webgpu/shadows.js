@@ -80,8 +80,9 @@ export class ShadowAtlas {
       for (let k = 0; k < 8; k++) lb.expandByPoint(_c.set(k & 1 ? b.max.x : b.min.x, k & 2 ? b.max.y : b.min.y, k & 4 ? b.max.z : b.min.z).applyMatrix4(cam.matrixWorldInverse));
       const half = Math.max(lb.max.x - lb.min.x, lb.max.y - lb.min.y) / 2 + 0.5; lb.getCenter(_c);
       cam.left = _c.x - half; cam.right = _c.x + half; cam.bottom = _c.y - half; cam.top = _c.y + half; cam.near = -lb.max.z - 40; cam.far = -lb.min.z + 1; cam.updateProjectionMatrix();
-      const texel = 2 * half / this.px;
-      this.writeView(0, cam, this.tiles[0], texel, texel * TUNE.shadowBiasTexels / (cam.far - cam.near), half);
+      // one fixed view may use the whole cascade block
+      const tile = this.cascades >= 3 ? [0, 0, this.px * 2] : this.tiles[0], texel = 2 * half / tile[2]; this.fixedTile = tile;
+      this.writeView(0, cam, tile, texel, texel * TUNE.shadowBiasTexels / (cam.far - cam.near), half);
       this.splits = [1e6, 1e6, 1e6, 1e6]; this.sunViews = 1; this.fixed = true; this.range = 1e6;
       return;
     }
@@ -150,7 +151,7 @@ export class ShadowAtlas {
       this.rt.scissorTest = false; this.rt.viewport.set(0, 0, this.W, this.H); r.setRenderTarget(this.rt); r.clear(false, true, false); this.cleared = true;
       if (sunOnly) for (const L of this.locals.values()) L.key = '';
     } else this.clearSunTiles();
-    for (let i = 0; i < (this.sunViews || 0); i++) this.draw(scene, this.cams[i], this.tiles[i]);
+    for (let i = 0; i < (this.sunViews || 0); i++) this.draw(scene, this.cams[i], this.fixed ? this.fixedTile : this.tiles[i]);
     if (redrawLocals) for (const [h, L] of this.locals) { L.cams.forEach((c, i) => this.draw(scene, c, this.localTiles[L.slot * 6 + i])); const p = todo.find(t => t.h === h); if (p) L.key = p.key; }
     this.rt.scissorTest = false; this.rt.viewport.set(0, 0, this.W, this.H);
     if (!sunOnly) this.dirtyAll = false; else this.dirtyAll = true;

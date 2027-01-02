@@ -6,7 +6,8 @@ import { makeSample, hemisphereSH, blendSample, copySample, luminance } from '..
 import { resolveProbe, resolveReflector, resolveVolume, isSkyState, box as toBox, vec } from '../core/descriptors.js';
 import { EnvState, deriveEnvironment, applyToEnv, loadHdri } from '../core/envstate.js';
 import { LightList, lightToward } from '../core/lightlist.js';
-import { solveIrradiance, sampleVolume, volumeMean, sceneBounds, visible, shRadiance, pickVolume } from '../core/irradiance.js';
+import { solveIrradiance } from './gi.js';
+import { sampleVolume, volumeMean, sceneBounds, visible, shRadiance, pickVolume } from '../core/irradiance.js';
 import { samplePano, rotateY, downsample, asPano, projectSH, makePano } from '../core/hdri.js';
 import { Exposure, targetEV, guessLuminance, meter, centreWeights } from '../core/exposure.js';
 import { PostState, comfortOf } from '../core/poststate.js';
@@ -248,7 +249,14 @@ export class GpuEngine {
   }
   bindVolume(v) {
     this.volume = v || null;
-    if (v) { v.dims ||= v.n; v.mean = volumeMean(v); if (this.env.indoor && v.mean > 0) this.engine.env.exposureSteady = this.steady((v.mean * 0.3) / Math.PI * 1.5); }
+    if (v) {
+      v.dims ||= v.n; v.mean = volumeMean(v);
+      if (this.env.indoor && v.mean > 0) {
+        this.engine.env.exposureSteady = this.steady((v.mean * 0.3) / Math.PI * 1.5);
+        // Indoors the default fog takes the colour of the light in the room, not of the sky outside.
+        if (!this.env.fog.color) { const n = v.sh.length / 12, c = [0, 0, 0]; for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) c[k] += v.sh[i * 12 + k]; const g = (v.intensity ?? 1) / n / Math.PI; this.engine.env.fogColor.setRGB(c[0] * g, c[1] * g, c[2] * g); }
+      }
+    }
     this.G.setVolume(this.volume);
     return this.volume;
   }
@@ -263,7 +271,7 @@ export class GpuEngine {
     let b = toBox(o.bounds) || d.gi.bounds || d.bounds;
     if (!b) { const sb = sceneBounds(root, d.indoor ? null : this.eye, 48); if (!sb) return null; if (!d.indoor) sb.max.y = Math.min(sb.max.y, sb.min.y + 16); b = toBox(sb); }
     const t0 = performance.now();
-    const v = solveIrradiance(root, { bounds: b, probes: o.probes || d.gi.probes || F.gi || 600, rays: o.rays || F.giRays || 32, bounces: o.bounces || 3,
+    const v = solveIrradiance(root, { indoor: !!d.indoor && d.gi.solver !== 'core', bounds: b, probes: o.probes || d.gi.probes || F.gi || 600, rays: o.rays || F.giRays || 32, bounces: o.bounces || 3,
       bounce: (o.bounce ?? d.gi.bounce ?? 1) * this.state.look.bounce, intensity: d.gi.intensity ?? 1, lights: this.lights.items,
       sun: e.sunIntensity > 0 ? { dir: e.sunDir.toArray(), color: [e.sunColor.r, e.sunColor.g, e.sunColor.b].map(c => c * e.sunIntensity) } : null, sky: this.skyRadiance() });
     this.stat.giMs = performance.now() - t0; this.giDirty = false;
