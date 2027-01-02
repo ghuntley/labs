@@ -273,6 +273,9 @@ buildNpmPackage {
     cp ${../games/integral-trees/core/skirmish.js} "$ring/skirmish.js"
     cp ${../games/integral-trees/core/net.js} "$ring/net.js"
     cp ${../games/integral-trees/core/save.js} "$ring/save.js"
+    # Electric Sheep: The Hunt's shared Fusion meter and co-op sweep rules.
+    mkdir -p $out/games/electric-sheep-fps/core
+    cp ${../games/electric-sheep-fps/core/net.js} $out/games/electric-sheep-fps/core/net.js
     # The live music scene and its career checkpoint format.
     scene=$out/games/music-tycoon/js
     mkdir -p "$scene"

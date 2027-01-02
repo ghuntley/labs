@@ -1,0 +1,25 @@
+# Electric Sheep: The Hunt · feel review
+
+**Feeling:** A tired professional with a precise weapon, in a world that is running down.
+
+Numbers live in `games/electric-sheep-fps/core/tuning.js` (`T`, `WEAPONS`, `FOES`), switches in `ON`. `tests/electric-sheep-fps/sim.test.mjs` and `story.test.mjs` check the timing rules.
+
+| Area | Status and evidence |
+| --- | --- |
+| Forgiveness | Present. 110 ms coyote time, 130 ms jump buffer, 180 ms trigger buffer, a hurtbox narrower than the body, health drops that drift to the player, 220 ms of safety in a dodge, generous reach and facing for interactions, flight gates 30% wider than drawn. `core/sim.js`, `core/game.js` `reach`, `core/tasks.js` |
+| Movement | Present. 90 ms to speed, 70 ms to stop, doubled turning, a slower walk out of combat. The jump is set by height and rise time and falls 1.5× faster. A dodge burst on a 0.9 s cooldown. Steps snap to the floor. Checked at several frame rates. `core/sim.js` `movePlayer` |
+| Response | Present. Fixed 60 Hz step, look sampled every frame before the simulation, presses latched until a step reads them, newest direction wins, shaped sticks, automatic fire that keeps its rate across steps, dynamic resolution. `js/main.js` `frame`, `js/input.js`, `js/gfx/quality.js` |
+| Impact | Present. Hit stop of 30 ms on a head shot, 70 ms on a kill and 140 ms on a boss. Hit flash, flinch, recoil and knockback, trauma shake, muzzle light, laser beams drawn in true perspective from the muzzle, scorch marks that stay, slow motion on the last kill. `js/gfx/view.js` `onSim` |
+| Animation | Present. Blended motion capture, eased raising of sidearms, struck bodies that topple back toward clear floor, head look toward the speaker, talking gestures and mouths driven by each clip, spring recoil, sway and reload on skinned first-person hands, squash on struck drones, idle animals that notice the player, drifting ash and dust. `js/gfx/actors.js`, `js/gfx/hands.js`, `js/gfx/view.js` |
+| Camera | Present. First person with damped steps, a landing dip, a slight roll when strafing and a wider lens at speed. Left alone in conversation, the view eases toward whoever is speaking and narrows a little. `js/gfx/view.js`, `js/director.js` `follow` |
+| Sound | Present. A cue for every verb with small pitch changes, rising pitch for streaks, positional warnings before attacks, cues in the key of the score, fourteen moods that follow the action, ambience per place, silence before a boss and when the television goes off. The mix ducks under speech. `js/synth.js`, `js/audio.js` |
+| Voices | Dialogue moves on about 0.4 s after each line, the next clip is decoded ahead, one press skips, R or **Again** repeats, loud cues get a beat first and pausing keeps the place. Arriving early lets the remaining lines finish, and flights pace themselves to their conversation. `core/game.js`, `js/voice.js` |
+| Fair fights | Present. 0.45–0.9 s telegraphs with light and sound, two shooters and two brawlers at a time, extra grace and a longer wind-up from off screen, the first shot misses, softer blows near the end and no one-hit kill from health. Ten kinds of enemy and five bosses. Aim help and automatic fire on touch. `core/sim.js` `foe`, `hurt` |
+| Teaching | Present. The opening fight has two enemies, then four. Hints for the device in use the first time each verb appears, a gold marker on every objective, a nudge after 45 s. `js/main.js` `teach` |
+| Mastery | Partly. Double damage for head shots, heavy hits interrupt a wind-up, dodging through fire, accuracy and readings in the chapter tally. The cause of a fall is named, one press retries from the start of the fight, and each fall eases damage by 10% up to 30%. |
+| Reward | Present. Rolling score, popups, bounties, a chapter tally that counts up, a stasis field late in the story, the shared Fusion surge and harder sites after each won sweep. `js/hud.js`, `core/net.js` |
+| Interface | Present. Every word on the gameplay screen sits at an edge: objective top left, score and crew top right, health and ammunition in the bottom corners or under the objective on touch, dialogue and prompts along the bottom. On upright phones subtitles hang under the top corners and outrank passing notices. One press to start, lagging health bars, edge markers for threats, hold 0.6 s to skip, recap, auto-pause when hidden, a 0.35 s guard on choices, and a save on every line. `js/hud.js`, `js/main.js` |
+| Everyone can play | Present. Touch, mouse, keyboard and gamepad. Subtitles and sound captions, separate voice volume, text size, field of view, shake, flashes and camera motion down to zero, vibration off, rebinding, toggles for aim, sprint and crouch, three difficulties, game speed to 50%, any fight or errand skippable. |
+| Skipped | Platforming rules, wall jumps and upgrades. Choices change dialogue only, because the story follows the novel. |
+
+**Try:** Play the opening fight. If the laser feels sluggish, change `WEAPONS.laser.rateSec` or `fireBufferMs`; if enemies crowd you, lower `rangedTokens`. In the first conversation, `lineGapSec` sets the pace and `duckDb` how far the music drops.

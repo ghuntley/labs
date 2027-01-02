@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Electric Sheep: The Hunt</title>
+<meta name="description" content="A first-person shooter through all 22 chapters of Philip K. Dick's Do Androids Dream of Electric Sheep?, fully voiced. Hunt escaped androids across a dust-choked San Francisco and clear the city in a live co-op sweep.">
+<meta name="theme-color" content="#0d0a08">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="modulepreload" href="../skyspine/vendor/three.module.min.js">
+<link rel="stylesheet" href="style.css?v=162bcc20">
+<link rel="stylesheet" href="../touch-lock.css">
+<script data-cfasync="false" type="importmap">{"imports":{
+"./core/bot.js":"./core/bot.js?v=f4d94420",
+"./core/game.js":"./core/game.js?v=4eb1ecc4",
+"./core/levels.js":"./core/levels.js?v=e62c8f36",
+"./core/net.js":"./core/net.js?v=20a7870a",
+"./core/sim.js":"./core/sim.js?v=0d86a09e",
+"./core/story.js":"./core/story.js?v=14264931",
+"./core/sweep.js":"./core/sweep.js?v=5ae90b8b",
+"./core/tasks.js":"./core/tasks.js?v=bed668b6",
+"./core/tuning.js":"./core/tuning.js?v=c44d3597",
+"./core/util.js":"./core/util.js?v=e6d9bb04",
+"./core/voice.js":"./core/voice.js?v=90c9f883",
+"./core/world.js":"./core/world.js?v=0f55dfc6",
+"./js/audio.js":"./js/audio.js?v=863cc44e",
+"./js/director.js":"./js/director.js?v=ab60a844",
+"./js/gfx/actors.js":"./js/gfx/actors.js?v=fdc4d83b",
+"./js/gfx/arm/grips.js":"./js/gfx/arm/grips.js?v=cfb44d68",
+"./js/gfx/arm/pack.js":"./js/gfx/arm/pack.js?v=f8bd034e",
+"./js/gfx/arm/rig.js":"./js/gfx/arm/rig.js?v=7ebb08dc",
+"./js/gfx/arm/sleeve.js":"./js/gfx/arm/sleeve.js?v=d8f1148f",
+"./js/gfx/assets.js":"./js/gfx/assets.js?v=6c98e676",
+"./js/gfx/clutter.js":"./js/gfx/clutter.js?v=01e8161d",
+"./js/gfx/flight.js":"./js/gfx/flight.js?v=0980c62b",
+"./js/gfx/fx.js":"./js/gfx/fx.js?v=d1e223c2",
+"./js/gfx/geo.js":"./js/gfx/geo.js?v=bda1ae5d",
+"./js/gfx/hands.js":"./js/gfx/hands.js?v=3a817572",
+"./js/gfx/kit.js":"./js/gfx/kit.js?v=f2dc7bb6",
+"./js/gfx/materials.js":"./js/gfx/materials.js?v=fd20c370",
+"./js/gfx/models.js":"./js/gfx/models.js?v=23c07391",
+"./js/gfx/paintings.js":"./js/gfx/paintings.js?v=e4c6f099",
+"./js/gfx/post.js":"./js/gfx/post.js?v=8812efea",
+"./js/gfx/quality.js":"./js/gfx/quality.js?v=08a64697",
+"./js/gfx/renderer.js":"./js/gfx/renderer.js?v=98eba332",
+"./js/gfx/sets.js":"./js/gfx/sets.js?v=c9f3f95d",
+"./js/gfx/signs.js":"./js/gfx/signs.js?v=83f2faa8",
+"./js/gfx/sky.js":"./js/gfx/sky.js?v=04289be2",
+"./js/gfx/three.js":"./js/gfx/three.js?v=730c7ba1",
+"./js/gfx/view.js":"./js/gfx/view.js?v=ae9b79ab",
+"./js/hud.js":"./js/hud.js?v=d20de6bc",
+"./js/input.js":"./js/input.js?v=3e4a5a09",
+"./js/live.js":"./js/live.js?v=e9d5eba3",
+"./js/main.js":"./js/main.js?v=69f654e3",
+"./js/synth.js":"./js/synth.js?v=56d05577",
+"./js/trailer.js":"./js/trailer.js?v=b5cb7b8c",
+"./js/voice.js":"./js/voice.js?v=6e44df8a"
+}}</script>
+<script data-cfasync="false" type="module" src="../touch-lock.js"></script>
+<script data-cfasync="false" type="module" src="js/main.js?v=69f654e3"></script>
+</head>
+<body data-screen="loading">
+<div id="game">
+  <canvas id="scene" aria-label="Game view"></canvas>
+
+  <div id="touch" data-game-controls hidden>
+    <div id="lookzone"></div>
+    <div id="stickzone"><div id="stick" aria-label="Move stick"><i></i></div></div>
+    <div id="pads">
+      <button data-act="fire" data-drag id="t-fire">Fire</button>
+      <button data-act="use" id="t-use">Use</button>
+      <button data-act="run" id="t-run">Boost</button>
+      <button data-act="aim" id="t-aim">Aim</button>
+      <button data-act="dash" id="t-dash">Dodge</button>
+      <button data-act="reload" id="t-reload">Reload</button>
+      <button data-act="swap" id="t-swap">Swap</button>
+      <button data-act="jump" id="t-jump">Jump</button>
+      <button data-act="stasis" id="t-stasis">Stasis</button>
+      <button data-act="melee" id="t-melee">Strike</button>
+    </div>
+  </div>
+
+  <div id="hud" hidden>
+    <div id="marks" aria-hidden="true"></div>
+    <div id="hurts" aria-hidden="true"></div>
+    <div id="cross" aria-hidden="true" hidden><i></i><i></i><i></i><i></i><b></b><s id="hitm"></s></div>
+
+    <section id="tl">
+      <div id="chap" class="lbl"></div>
+      <div id="goal"></div>
+      <div id="far"></div>
+      <div id="goalbar" class="bar" hidden><i></i></div>
+      <div id="notice" aria-live="polite"><div class="lbl" id="notek"></div><div id="notet"></div><div id="notes"></div></div>
+    </section>
+
+    <div id="shelf"></div>
+    <div id="boss" hidden><div id="bossn"></div><div class="bar"><i id="bosslag"></i><i id="bossbar"></i></div></div>
+
+    <section id="tr">
+      <div class="row" id="trtop"><div id="trstat"><span id="net" class="pill">Offline</span><div id="score">0</div></div><button id="pause" class="icon" aria-label="Pause" title="Pause (Esc)"><svg viewBox="0 0 24 24"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg></button></div>
+      <div id="bounty"></div>
+      <div id="combo"></div>
+      <div id="linkbox" hidden><div class="row"><span class="lbl" id="linklabel">Fusion</span><button id="signal" class="mini" title="Signal (G)">Signal</button></div><div class="bar"><i id="linkbar"></i></div></div>
+      <ol id="crew"></ol>
+      <div id="feed" aria-live="polite"></div>
+    </section>
+
+    <div id="vitals" hidden>
+      <div class="row"><span class="lbl" id="hplabel">Health</span><b id="hpv">100</b></div>
+      <div class="bar hp"><i id="hplag"></i><i id="hpbar"></i></div>
+      <div id="kit">
+        <div class="gauge" id="g-dash"><span class="lbl">Dodge</span><div class="bar"><i id="dashbar"></i></div></div>
+        <div class="gauge" id="g-stasis" hidden><span class="lbl" id="stlabel">Stasis</span><div class="bar"><i id="stbar"></i></div></div>
+      </div>
+    </div>
+    <div id="arms" hidden>
+      <div id="wname" class="lbl"></div>
+      <div id="ammo"><b id="ammov">0</b><span id="ammom"></span></div>
+      <div class="bar" id="ammobar"><i></i></div>
+      <div id="slots"></div>
+    </div>
+
+    <div id="dock">
+      <div id="hint"></div>
+      <div id="caption"></div>
+      <div id="sub" aria-live="polite"></div>
+      <button id="prompt" hidden><kbd></kbd><span></span></button>
+      <div id="vk" hidden>
+        <div id="vkhead"><span class="lbl">Voigt-Kampff</span><span id="vkq"></span></div>
+        <canvas id="vkc" width="720" height="120" aria-label="Empathy trace"></canvas>
+        <div id="vkfoot"><span id="vkr"></span><span id="vklog"></span></div>
+      </div>
+      <div id="talk" hidden>
+        <i id="vbar" aria-hidden="true"></i>
+        <div id="who"></div>
+        <p id="line" aria-live="polite"></p>
+        <div id="talkbar"><button id="autov" class="mini" aria-pressed="true" title="Advance dialogue automatically">Auto</button><button id="again" class="mini" title="Hear this line again (R)" aria-label="Hear this line again" hidden>↻ Again</button><button id="skip" data-act="skip" class="mini" data-game-controls><i></i>Hold to skip</button><button id="next" class="mini">Next ▸</button></div>
+      </div>
+      <div id="choice" hidden><p id="ask"></p><div id="opts-c"></div></div>
+      <div id="task" hidden>
+        <div id="taskv"></div>
+        <div id="lamp"><i></i></div>
+        <div id="track"><i id="band"></i><i id="needle"></i></div>
+        <div class="bar" id="taskp"><i></i></div>
+        <div id="taskh"></div>
+        <button id="taskb" data-act="use" data-game-controls>Press</button>
+      </div>
+    </div>
+
+    <div id="failed" class="over" hidden><div class="panel"><div class="overtext"><div class="lbl">Down</div><h2 id="why"></h2></div><div class="row"><button id="retry" class="primary">Try again</button><button id="skipg">Skip this fight</button></div></div></div>
+    <div id="endc" class="over" hidden><div class="panel"><div class="overtext"><div class="lbl" id="endk"></div><h2 id="endt"></h2><p id="endn"></p><p id="endd"></p></div><div id="ends"></div><div class="row"><button id="go" class="primary">Continue</button><button id="endq">Main menu</button></div></div></div>
+  </div>
+
+  <main id="title" class="screen" hidden>
+    <div class="brand"><div class="lbl">After Philip K. Dick</div><h1>Electric <span>Sheep</span></h1><div id="subtitle">The Hunt</div><p>One day. Six bounties. Twenty-two fully voiced chapters through the eyes of a bounty hunter and the man who shelters his quarry.</p></div>
+    <nav class="menu" aria-label="Main menu">
+      <button id="play" class="primary"><b id="playt">Begin the hunt</b><small id="plays">Chapter 1</small></button>
+      <button id="chapters"><b>Chapters</b><small id="chaps">Choose any chapter</small></button>
+      <button id="sweep"><b>Night Sweep</b><small id="sweeps">Co-op waves with up to six hunters</small></button>
+      <div class="row"><button id="settings">Settings</button><button id="help">Field manual</button></div>
+      <span id="host"></span>
+    </nav>
+    <footer id="record"></footer>
+  </main>
+
+  <section id="pausemenu" class="screen modal" hidden aria-label="Paused">
+    <div class="panel">
+      <h2>Paused</h2><p id="pausenote"></p>
+      <nav class="menu">
+        <button id="resume" class="primary"><b>Resume</b></button>
+        <button id="skipg2"><b>Skip this objective</b></button>
+        <button id="restart"><b>Restart scene</b></button>
+        <button id="log"><b>Recap</b></button>
+        <div class="row"><button id="settings2">Settings</button><button id="help2">Field manual</button></div>
+        <button id="quit"><b>Save and quit</b></button>
+      </nav>
+    </div>
+  </section>
+
+  <dialog id="dlg-ch" aria-labelledby="h-ch"><header><h2 id="h-ch">Chapters</h2><button class="close" data-close aria-label="Close">✕</button></header><div class="scroll" id="chlist"></div></dialog>
+  <dialog id="dlg-log" aria-labelledby="h-log"><header><h2 id="h-log">Recap</h2><button class="close" data-close aria-label="Close">✕</button></header><div class="scroll prose" id="loglist"></div></dialog>
+  <dialog id="dlg-settings" aria-labelledby="h-settings"><header><h2 id="h-settings">Settings</h2><button class="close" data-close aria-label="Close">✕</button></header><div class="scroll" id="opts"></div></dialog>
+  <dialog id="dlg-help" aria-labelledby="h-help"><header><h2 id="h-help">Field manual</h2><button class="close" data-close aria-label="Close">✕</button></header>
+    <div class="scroll prose">
+      <table id="helptable"></table>
+      <h3>The hunt</h3>
+      <ul>
+        <li>A gold diamond marks your objective. A red wedge at the edge of the screen marks a threat you cannot see.</li>
+        <li>Enemies glow and sound a warning before they attack. Dodge sideways through the shot. Red ground marks a charge or a slam.</li>
+        <li>Health returns after a few quiet seconds. Fallen enemies sometimes drop more. Head shots do double damage.</li>
+        <li>Later you carry a stasis field that freezes nearby androids for a few seconds.</li>
+      </ul>
+      <h3>The Voigt-Kampff test</h3>
+      <ul>
+        <li>Ask a question and watch the trace. A tall, immediate peak is <b>strong</b>. A small one is <b>weak</b>. A trace that barely stirs is <b>flat</b>. A peak that arrives well after the question is <b>delayed</b>. Noise is <b>unreadable</b>.</li>
+        <li>Words can lie. The needles do not.</li>
+      </ul>
+      <h3>The story</h3>
+      <ul>
+        <li>Every line is voiced and moves on by itself. Press once to skip a line, or switch off <b>Auto</b> to read at your own pace.</li>
+        <li>Any fight or errand can be skipped from the pause menu. Progress saves itself, and <b>Continue</b> picks up where you stopped.</li>
+        <li>In the air, steer through the gold rings. The autopilot takes over if you let go.</li>
+      </ul>
+      <h3>Other hunters</h3>
+      <ul>
+        <li>Online, you share a room with up to five other players. Those in the same place appear as faint echoes.</li>
+        <li>Every objective anyone finishes fills the Fusion meter. When it is full, everyone hits harder and scores more for twenty seconds.</li>
+        <li><b>Night Sweep</b> puts you in one arena with other hunters against five shared waves and a Nexus prototype. The team shares a pool of revives. Alone, an AI partner fights beside you.</li>
+      </ul>
+      <h3>Credits</h3>
+      <p>An unofficial fan adaptation of <i>Do Androids Dream of Electric Sheep?</i> by Philip K. Dick (1968), not affiliated with the author's estate or publisher. Contains violence and mature themes.</p>
+      <p>Hero models and animals built in Blender for this game. Characters from the Microsoft Rocketbox library (MIT). Hands from MakeHuman (CC0). Animation by Quaternius (CC0) and from the CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu, created with funding from NSF EIA-0196217). Textures, props and lighting from Poly Haven (CC0). Paintings by Edvard Munch (public domain). Fonts Fraunces, Barlow and Courier Prime (SIL OFL).</p>
+      <p>Voices: Built with Fish Audio. Original synthetic voices, designed with Qwen3-TTS (Apache 2.0) and performed with a compressed Fish Audio Drama 3 model. No real person's voice was cloned. <a href="assets/CREDITS.txt" target="_blank" rel="noopener">Full credits and licences</a></p>
+    </div>
+  </dialog>
+
+  <div id="loading"><div class="lbl">Electric Sheep</div><div id="loadtext">Waking the mood organ</div><div class="bar"><i id="loadbar"></i></div></div>
+  <div id="error" hidden><h2>The signal is lost</h2><p id="errmsg"></p><button id="reload" class="primary">Try again</button></div>
+</div>
+<noscript><p class="noscript">Electric Sheep: The Hunt needs JavaScript and WebGL 2.</p></noscript>
+</body>
+</html>
