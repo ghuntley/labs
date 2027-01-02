@@ -244,7 +244,7 @@ function countUp(r) {
 const rbtns = () => [...$('result').querySelectorAll('button')].filter(b => !b.hidden);
 function markResult() { rbtns().forEach((b, i) => b.classList.toggle('sel', i === rsel && input.device !== 'touch' && i > 0)); }
 function closeResult() { result = null; hud.vis('result', false); }
-function ending() { drop(); progress.menu(); $('endtext').textContent = `${Save.countDone(progress.data)} of ${CHAPTERS.length} chapters played. Total score ${fmt(progress.data.total)}.`; show('ending'); sound.score('escape'); focus('endgo'); startDemo(); }
+function ending() { drop(); progress.menu(); [...$('roll').children].forEach((e, i) => e.style.setProperty('--i', i >> 1)); $('endtext').textContent = `${Save.countDone(progress.data)} of ${CHAPTERS.length} chapters played. Total score ${fmt(progress.data.total)}.`; show('ending'); sound.score('escape'); focus('endgo'); startDemo(); }
 
 function pause() {
   if (screen !== 'play' || !game) return;
@@ -411,7 +411,7 @@ function bindUi() {
   on('settings', openOpts); on('psettings', openOpts); on('about', () => openInfo('Controls & credits', about)); on('prec', () => openInfo('What was said', recap));
   on('resume', resume); on('restart', () => { const g = game; closeResult(); voices.held = null; show('play'); g.start(g.si); });
   on('skipscene', () => { const g = game; closeResult(); voices.held = null; show('play'); if (g.mode === 'idle') g.mode = 'play'; g.skipScene(); });
-  on('quit', toTitle); on('endgo', toTitle); on('pausebtn', pause); on('skipbtn', () => game?.skipTalk()); on('aidbtn', aid);
+  on('quit', toTitle); on('endgo', toTitle); on('endabout', () => openInfo('Controls & credits', about)); on('pausebtn', pause); on('skipbtn', () => game?.skipTalk()); on('aidbtn', aid);
   for (const b of document.querySelectorAll('.back')) b.onclick = () => { sound.play('back'); goBack(); };
   document.addEventListener('visibilitychange', () => { if (document.hidden && !AUTO) pause(); else last = performance.now(); });
   addEventListener('pagehide', () => { if (!AUTO) pause(); link.leave(); });
