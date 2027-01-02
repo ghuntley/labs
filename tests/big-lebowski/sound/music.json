@@ -1,0 +1,66 @@
+{
+"theme": {
+"len": 62.60868,
+"start": 0.5,
+"bpm": 92.0,
+"key": -5,
+"take": "theme_0",
+"at": 1.02
+},
+"lounge": {
+"len": 57.6,
+"start": 0.5,
+"bpm": 100.0,
+"key": 2,
+"take": "lounge_0",
+"at": 1.36
+},
+"swagger": {
+"len": 46.15385,
+"start": 0.5,
+"bpm": 104.0,
+"key": 0,
+"take": "swagger_0",
+"at": 6.26
+},
+"noir": {
+"len": 52.95676,
+"start": 0.5,
+"bpm": 72.51,
+"key": 5,
+"take": "noir_0",
+"at": 3.34
+},
+"techno": {
+"len": 40.0,
+"start": 0.5,
+"bpm": 120.0,
+"key": 5,
+"take": "techno_0",
+"at": 4.02
+},
+"road": {
+"len": 46.44975,
+"start": 0.5,
+"bpm": 124.0,
+"key": -3,
+"take": "road_0",
+"at": 6.81
+},
+"brawl": {
+"len": 33.79805,
+"start": 0.5,
+"bpm": 142.02,
+"key": 2,
+"take": "brawl_0",
+"at": 8.52
+},
+"mellow": {
+"len": 35.99236,
+"start": 0.5,
+"bpm": 80.02,
+"key": 5,
+"take": "mellow_0",
+"at": 24.01
+}
+}

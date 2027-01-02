@@ -7,7 +7,8 @@
   python music.py manifest                 write games/big-lebowski/js/sound/tracks.js
 
 Tracks named in TEMPO (js/core/cues.js) are warped beat by beat onto exactly that tempo and start on a downbeat.
-picks.json may name a take per cue, or {take, from, bars} to choose where the loop is cut.
+picks.json may name a take per cue, or {take, from, bars} to choose where the loop is cut; `rigid` stretches it evenly.
+Take `c` is the composed version from compose.py.
 """
 import ctypes, ctypes.util, glob, json, math, os, re, subprocess, sys, zlib
 import numpy as np, soundfile as sf, pyloudnorm
@@ -258,7 +259,7 @@ def find_loop(a, c, p, o, down, gridded, pick={}):
         starts = [first + k * bar for k in range(int(dur / bar)) if 1.0 <= first + k * bar <= max(16, dur - c['sec'] * 0.7)]
         nb = max(4, int(round(c['sec'] / bar / 4)) * 4)
         lens = [m * bar for m in sorted({nb + d for d in (8, 4, 0, -4, -8, -12, -16)} | {nb - 2, nb - 6}, reverse=True) if m >= 8 and m * bar > min(24, c['sec'] * 0.6)]
-        if 'from' in pick: starts = [min(starts, key=lambda s: abs(s - pick['from']))]
+        if 'from' in pick: starts = [first + round((pick['from'] - first) / bar) * bar]
         if 'bars' in pick: lens = [pick['bars'] * bar]
     else:
         starts = list(np.arange(3, max(12, dur - c['sec'] * 0.8), 0.5)); lens = list(np.arange(max(20, c['sec'] - 20), c['sec'] + 4, 0.25))
@@ -315,13 +316,14 @@ def build(*names):
         if n in TEMPO or (gridded and r['steady'] < 0.9 and 'beats' in r):
             q = 60 / c['bpm'] if n in TEMPO else p; k = q / p
             if abs(k - 1) > 0.12: print(f'WARNING {n}: {r["bpm"]} bpm is far from {c["bpm"]}')
-            T, _ = track(a, SR, np.array(r['beats']), p)
+            # a take that holds one tempo throughout is stretched evenly; others are followed beat by beat
+            T = o + np.arange(int((len(a) / SR - o) / p)) * p if pick.get('rigid') else track(a, SR, np.array(r['beats']), p)[0]
             D = T[0] * k + np.arange(len(T)) * q
             a = warp(a, SR, T[::2] if len(T) % 2 else np.append(T[::2], T[-1]), D[::2] if len(T) % 2 else np.append(D[::2], D[-1]))
             down = list(np.interp(down, T, D)); p = q; o = D[0] % q
         cost, s, L = find_loop(a, c, p, o, down, gridded, pick)
         # cut just ahead of the downbeat so its attack stays whole
-        lead = 0.02 if gridded else 0
+        lead = 0.01 if gridded else 0
         i0, N = int(round((s - lead) * SR)), int(round(L * SR))
         x = min(i0, int(SR * (min(p, 0.4) if gridded else 2.5)))
         y = a[i0:i0 + N].copy()
@@ -330,7 +332,7 @@ def build(*names):
         A, Bf = y[-x:], a[i0 - x:i0]; rho = float(np.clip((A * Bf).sum() / (np.sqrt((A * A).sum() * (Bf * Bf).sum()) + 1e-9), 0, 1))
         g1, g2 = np.cos(t * np.pi / 2), np.sin(t * np.pi / 2); norm = np.sqrt(g1 ** 2 + g2 ** 2 + 2 * rho * g1 * g2)
         y[-x:] = (A * g1 + Bf * g2) / norm
-        g = 10 ** ((c['lufs'] - pyloudnorm.Meter(SR).integrated_loudness(y)) / 20); y = limit(y * g).astype(np.float32)
+        g = 10 ** ((c['lufs'] + 0.45 - pyloudnorm.Meter(SR).integrated_loudness(y)) / 20); y = limit(y * g).astype(np.float32)  # the encoder loses 0.45 dB
         pd = int(PAD * SR); sf.write(f'{W}/fo.wav', np.concatenate([y[-pd:], y, y[:pd]]), SR, subtype='FLOAT')
         subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', f'{W}/fo.wav', '-c:a', 'libmp3lame', '-b:a', '96k', f'{GAME}/assets/music/{n}.mp3'], check=True)
         pc = key_of(y, c['key'])
