@@ -17,3 +17,14 @@ s-hall       kingwen/hall          open cam=-2.5,2.2,-5.5/0.5,2.2,-15/55
 s-peak       redcoast6/dawn        open
 s-cliff      redcoast2/cliff       open cam=-5.6,1.6,2.6/-8,0.8,0/50
 s-summit     mozi/summit           open cam=4.5,2.6,7/0,2.2,1/50
+b-small      @models bottles,meal,camera,radio,book,birchbook,oilamp,vsuit,hourglass
+b-farm       @models cart,lorry,logpile,stump,watchtower,loudspeaker
+s-ambulance  rebellion/ambulance   open
+s-car        dashi/moat            open cam=-1.5,1.6,13/-6,0.7,9.5/45
+s-ship       guzheng/canal         track:0:1.5
+s-cut        guzheng/canal         track:0:6.5
+s-wheat      bugs/field            open cam=0.5,1.5,6/-1,0.6,-6/55
+s-village    repent/village        open cam=-2.5,2.0,10.5/-6,1.1,6/50
+s-hay        evans/loess           open cam=13,2.6,30/12,1.2,22/55
+s-desk       redcoast2/office      open cam=-0.3,1.35,-0.6/-0.55,0.8,-1.6/50
+s-diner      dashi/diner           open cam=0.3,1.5,1.0/0,0.8,0/50

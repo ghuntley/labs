@@ -6,7 +6,7 @@ import bpy, bmesh
 import numpy as np
 from mathutils import Vector
 from bkit import Model, export, M
-from vehicles import car, van, heli, boat_hull, rail, wheel
+from vehicles import car, van, heli, boat_hull, rail, wheel, santana, ambulance
 
 OUT = os.environ.get('AM_OUT', os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../games/three-body-problem/assets'))
 REG = {}
@@ -615,21 +615,8 @@ def telescope(m):
     m.cyl('white', (0, 1.2, -.4), (0, 1.5, .6), .07, .09, 14); m.cyl('black', (0, 1.5, .6), (0, 1.52, .66), .1, n=14)
 
 
-def ambulance(m, L, W, H):
-    for s in (1, -1):
-        m.box('red', (s * (W / 2 + .005), 1.0, -.6), (.02, .16, 3.6), 0); m.box('red', (s * (W / 2 + .01), 1.5, -.6), (.02, .5, .16), 0); m.box('red', (s * (W / 2 + .01), 1.5, -.6), (.02, .16, .5), 0)
-        m.box('glass', (s * (W / 2 + .005), 1.55, .6), (.02, .5, .7), 0)
-    m.box('lblue', (-.4, H + .06, L / 2 - 1.5), (.7, .14, .3), .03); m.box('lred', (.4, H + .06, L / 2 - 1.5), (.7, .14, .3), .03)
-
-
-def santana():  # a boxy black saloon
-    L = 4.55
-    keys = [(-L / 2, .9, .34, .86), (-L / 2 + .08, .97, .28, .92), (-L / 2 + .4, 1, .24, .94), (0, 1, .22, .93), (L / 2 - .9, 1, .22, .88), (L / 2 - .1, .98, .24, .82), (L / 2, .92, .3, .74)]
-    return car('santana', L, 1.75, keys, [(-1.45, .9, .86), (-.95, 1.4, .86), (-.2, 1.42, .86), (.4, 1.4, .86), (.95, .9, .86)], 2.55, .32, paint='gloss', roof='gloss')
-
-
 VEH = {'car': lambda: car('car'), 'carlo': lambda: car('carlo', lod=0), 'santana': santana, 'van': lambda: van('van', lod=0),
-       'ambulance': lambda: van('ambulance', 5.4, 2.1, 2.4, lod=0, extra=ambulance), 'heli': lambda: heli('heli', 'civ')}
+       'ambulance': ambulance, 'heli': lambda: heli('heli', 'civ')}
 
 
 def build(g, only=None):
