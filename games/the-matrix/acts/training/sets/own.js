@@ -8,8 +8,6 @@ const def = (id, d) => ({ id, floor: 0, colliders: [], props: {}, ...d, ...art(i
 
 // Centre line of the waste pipe, u in 0..1.
 export const pipePath = u => [Math.sin(u * 7) * 6, 60 - u * 60, u * 130 + Math.cos(u * 5) * 3];
-// Flight line over the fields.
-export const fieldPath = u => [Math.sin(u * 4) * 25, 7 - Math.sin(u * Math.PI) * 2.5, -120 + u * 240];
 
 export const own = [
   // Power plant. Neo's pod opens toward +Z; the tower core is behind (-Z). Gel surface at y = 0.55.
@@ -44,13 +42,14 @@ export const own = [
       key: 0.065, ev: [-0.8, 1.0], grade: { strength: 0.5, contrast: 1.08, sat: 0.95 }, fill: { key: 0.7, rim: 1.3, color: '#c8dcec', rimColor: '#80d0f0' },
       lightning: 0, wind: [3, 0, 1], giBox: [-24, -4, -18, 24, 14, 18] } }),
 
-  def('tr-fields', { look: 'wasteland', ambience: 'pod_field', floorMat: 'dirt', bounds: [-400, -10, -400, 400, 300, 400],
-    anchors: { start: [0, 7, -120, S], close: [2, 0, 0, S] },
-    props: { harv0: { kind: 'harvester', pos: [44, 9, -60], yaw: -2.2, size: [8, 6, 12] }, harv1: { kind: 'harvester', pos: [-6, 10, 20], yaw: 2.4, size: [8, 6, 12] }, harv2: { kind: 'harvester', pos: [-34, 12, 160], yaw: N, size: [8, 6, 12] } },
+  // Fetus fields. The flight and the machinery along it are laid out in ../fields.js.
+  // Ambient occlusion stays off: it would blacken the glow inside the sacs.
+  def('tr-fields', { look: 'wasteland', ambience: 'pod_field', floorMat: 'dirt', bounds: [-400, -10, -400, 400, 300, 500],
+    anchors: { start: [0, 3.4, -100, S], close: [2, 0, 0, S] },
     emitters: [{ fx: 'ash' }],
-    env: { sky: 'storm', fog: { color: '#1e3038', gain: 0.8, density: 0.014, falloff: 0.06, height: 0, start: 6, max: 0.95, sun: 0.1 }, vol: false,
-      sun: { dir: [-0.4, 0.55, 0.75], color: '#90c0d8', intensity: 1.5, shadow: false }, ambient: { sky: '#4c6878', ground: '#2a1a18', intensity: 0.6 },
-      key: 0.06, ev: [-0.8, 1.0], grade: { strength: 0.45, contrast: 1.06, sat: 0.9, warm: 0.0 }, lightning: 0, gi: false } }),
+    env: { sky: 'storm', fog: { color: '#2c4446', gain: 1.0, density: 0.02, falloff: 0.06, height: 0, start: 3, max: 1, sun: 0.1, exact: true }, vol: false,
+      sun: { dir: [-0.3, 0.6, 0.75], color: '#90c4c8', intensity: 0.9, shadow: false }, ambient: { sky: '#4c7074', ground: '#2e1c16', intensity: 0.6 },
+      key: 0.055, ev: [-0.8, 1.2], grade: { strength: 0.5, contrast: 1.1, sat: 0.9, warm: 0.1 }, lightning: 0, gi: false, ao: 0, bloom: 0.1, motionBlur: 0.4 } }),
 
   // Jump program. Near roof at y = 0 (z -30..0), far roof from z = 40, street at y = -120.
   def('tr-jump', { look: 'rooftop', ambience: 'wind_high', floor: -120, floorMat: 'concrete', killY: -200, bounds: [-500, -130, -500, 500, 300, 500],

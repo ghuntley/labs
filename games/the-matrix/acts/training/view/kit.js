@@ -281,14 +281,14 @@ export function liquid(S, { w = 10, d = 10, seg = 32, color = 0x882244, glow = 0
 
 // Storm sky of the machine world: a heavy, churning deck with one cold break low on the horizon.
 // Returns its uniforms: `flash`, `fdir` and `burn` are driven by the view.
-export function stormSky(S, { dark = 0x04080a, lit = 0x1e343c, horizon = 0x14222a, glow = 0x70d0e0, glowK = 0.9, dir = [0.1, 0.16, 1], gap = [0.55, 0.16], cover = 0.62, scale = 1, speed = 0.012, gain = 1, r = 900 } = {}) {
+export function stormSky(S, { dark = 0x04080a, lit = 0x1e343c, horizon = 0x14222a, glow = 0x70d0e0, glowK = 0.9, dir = [0.1, 0.16, 1], gap = [0.55, 0.16], cover = 0.62, scale = 1, speed = 0.012, gain = 1, r = 900, haze = 0.1, fogBelow = false } = {}) {
   const C = c => ({ value: new THREE.Color(c).multiplyScalar(gain) });
   const u = { dark: C(dark), lit: C(lit), hor: C(horizon), glow: { value: new THREE.Color(glow).multiplyScalar(glowK * gain) }, sd: { value: new THREE.Vector3(...dir).normalize() }, gapS: { value: new THREE.Vector2(...gap) },
-    P: { value: new THREE.Vector3(cover, scale, gain) }, t: { value: 0 }, flash: { value: 0 }, burn: { value: 0 }, fdir: { value: new THREE.Vector3(0, .3, 1) }, tex: { value: TX.noise4() } };
+    P: { value: new THREE.Vector3(cover, scale, gain) }, hzK: { value: new THREE.Vector2(haze, fogBelow ? 1 : 0) }, t: { value: 0 }, flash: { value: 0 }, burn: { value: 0 }, fdir: { value: new THREE.Vector3(0, .3, 1) }, tex: { value: TX.noise4() } };
   const oct = (S.q.detail ?? 2) < 2 ? 3 : 4;
   const m = S.keep(new THREE.ShaderMaterial({ uniforms: u, side: THREE.BackSide, depthWrite: false, fog: false,
     vertexShader: 'varying vec3 vD; void main(){ vD=position; vec4 p=projectionMatrix*modelViewMatrix*vec4(position,1.); gl_Position=p.xyww; }',
-    fragmentShader: `uniform vec3 dark,lit,hor,glow,sd,fdir,P; uniform vec2 gapS; uniform float t,flash,burn; uniform sampler2D tex; varying vec3 vD;
+    fragmentShader: `uniform vec3 dark,lit,hor,glow,sd,fdir,P; uniform vec2 gapS,hzK; uniform float t,flash,burn; uniform sampler2D tex; varying vec3 vD;
     float fbm(vec2 p){ float a=.5,s=0.,n=0.; for(int i=0;i<${oct};i++){ vec4 q=texture2D(tex,p); s+=(i==0?q.a:q.g)*a; n+=a; p=mat2(1.7,1.25,-1.25,1.7)*p+vec2(.17,.31)+t*.3; a*=.52; } return s/n; }
     void main(){ vec3 d=normalize(vD); float h=max(d.y,0.);
       // angular offset from the break
@@ -307,8 +307,8 @@ export function stormSky(S, { dark = 0x04080a, lit = 0x1e343c, horizon = 0x14222
       float f=flash*(pow(max(dot(d,normalize(fdir)),0.),8.)+.05);
       c+=vec3(.55,.8,1.)*f*(.15+(1.-dens)*.9+l*.6)*P.z;
       vec3 hz=hor+glow*gw*.04;
-      c=mix(hz,c,smoothstep(0.,.1,h));
-      if(d.y<0.) c=mix(hz,dark,smoothstep(0.,.25,-d.y));
+      c=mix(hz,c,smoothstep(0.,hzK.x,h));
+      if(d.y<0.) c=mix(hz,dark,smoothstep(0.,.25,-d.y)*(1.-hzK.y));
       if(burn>0.){ float e=smoothstep(.3,.8,n*.8+l*.4); c=mix(c,mix(vec3(.04,.006,.0),vec3(1.8,.4,.05),e*e)*smoothstep(-.05,.2,h),burn); }
       gl_FragColor=vec4(c,1.);
       #include <tonemapping_fragment>

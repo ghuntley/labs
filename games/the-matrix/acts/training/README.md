@@ -10,6 +10,7 @@ Chapters `pod`, `neb`, `construct`, `dojo`, `jump`, `red-dress`, `sentinel`, `cy
 | `hud.js` | Their HUD, arranged in the edge docks of `core/layout.js` |
 | `framing.js` | Recomposes scripted shots for portrait screens |
 | `crowd.js` | Deterministic pedestrian flow, and the scenery walkers that thicken it on screen |
+| `city.js`, `fields.js` | Generated scenery: the city around the jump towers, and the flight and layout of the fetus fields |
 | `sets/` | Pure set data. `own.js` holds the act's private sets |
 | `view/` | Set views. `kit.js` is the shared runtime |
 | `models.js` | Small props and stand-ins for `neb` and `sentinel` |
