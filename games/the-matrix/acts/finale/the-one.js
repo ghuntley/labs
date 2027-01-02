@@ -268,10 +268,18 @@ export default S.chapter({
         onTap: s => { if (s.n % 6 === 0) g.fx('light_burst', { actor: sm, scale: 0.2 + s.v * 0.3, kind: 'pulse' }); } });
       g.grade({ aberration: 0 });
       await scene(g, async () => {
-        // arms flung wide while the light tears out; the effects own the lighting of these two shots
-        sm.emote('rage'); sm.anim('burst_out', { from: 0.25, speed: 0.3, fade: 0.2 });
-        shot(g, [0, 1.45, 5.9], [0, 1.4, 8], { fov: 42, dur: 2.2, push: 0.1, aperture: 0.3, lit: false, tall: { pos: [0, 1.4, 5.1], look: [0, 1.35, 8], fov: 52 } });
+        // Arms flung wide and trembling while the light tears out. The effects own the lighting of these two shots.
+        sm.stopAnim(); sm.pose(null); sm.turn(PI, true); sm.emote('rage'); sm.hands.L = sm.hands.R = 'open'; sm.data.stance = false;
+        const k = sm.height / 1.8; let w = 0;
+        const strain = dt => {
+          w += dt; const u = Math.min(1, w / 2), j = Math.sin(w * 47) * 0.012 * (0.4 + u), y = (1.3 + 0.1 * u) * k;
+          sm.ik.handL = sm.at(-0.9 * k, y - 0.05 + j, 0.1); sm.ik.handR = sm.at(0.9 * k, y + 0.03 - j, 0.1);
+          sm.look(sm.at(Math.sin(w * 9) * 0.15, (1.55 + 0.4 * u) * k, 2));
+        };
+        strain(0); const calm = g.every(strain);
+        shot(g, [0, 1.5, 6.0], [0, 1.48, 8], { fov: 42, dur: 2.2, push: 0.1, aperture: 0.3, lit: false, tall: { pos: [0, 1.4, 5.1], look: [0, 1.35, 8], fov: 52 } });
         g.fx('light_burst', { actor: sm, dur: 2.2, kind: 'full' }); g.sfx('riser'); await hold(g, 2.0);
+        calm();
         // seen from behind the other two Agents. No full-screen flash: the burst carries its own.
         A[1].place([-0.75, 0, 11.0]); A[2].place([0.75, 0, 10.8]);
         for (const a of [A[1], A[2]]) { a.stopAnim(); a.pose(null); a.turn(sm, true); }
