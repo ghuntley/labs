@@ -228,13 +228,13 @@ export class View {
         if (G.def.id === 'cricket') { this.figs.get(p.id)?.act(e.streak % 2 ? 'punch' : 'lunge'); const o = this.crowd[e.streak % Math.max(1, this.crowd.length)]; o?.f.act('hit'); }
         this.gulp = 1; break;
       }
-      case 'beat': if (G.off && !e.lead) { this.hurtV = Math.max(this.hurtV, 0.25); if (g.L.core) fx.wave(V3(g.L.core.x, 2.2, g.L.core.z), 0xa0ff40, 5, 0.6, 1); } break;
+      case 'beat': if (G.off && !e.lead) { this.hurtV = Math.max(this.hurtV, 0.25); if (g.L.core) fx.wave(V3(g.L.core.x, 2.2, g.L.core.z), 0xa0ff40, 3.6, 0.6, 1, 0.4); } break;
       case 'right': if (!g.o.vision) this.burst(at(p, 1.5 * k), { color: GOLD, n: 16, speed: 2.5, grav: 0 }); break;
       case 'wrong': this.hurtV = 0.4; break;
       case 'mix': if (g.L.glass && G?.theme === 'cocktail') this.burst(V3(g.L.glass[0], g.L.glass[1] + 0.3, g.L.glass[2]), { color: new THREE.Color().setHSL((e.n * 0.17) % 1, 0.9, 0.6), n: 16, speed: 1.2, grav: 2, life: 0.7, size: 0.03 });
         else if (!g.o.vision) this.burst(at(p, 1.3), { color: new THREE.Color().setHSL((e.n * 0.17) % 1, 0.9, 0.6), n: 12, speed: 2, grav: -1, life: 0.7 }); break;
-      case 'gate': { const c = new THREE.Color(G.cfg.color || '#ffc860'); fx.wave(at(e.q), c, e.q.r * 1.2, 0.22, 1.2); fx.burst(at(e.q), { color: c, n: 24, speed: e.q.r * 2, size: 0.3, grav: 0, life: 0.7 }); if (this.craft) this.craft.trick = 1; break; }
-      case 'pick': { const c = (PICK[G.cfg.pick] || PICK.key)[2]; fx.burst(V3(e.k.x, p.y + 1, e.k.z), { color: c, n: 20, speed: 3, grav: -1.5, life: 0.8 }); fx.wave(V3(e.k.x, p.y + 1, e.k.z), c, 2, 0.4); break; }
+      case 'gate': { const c = new THREE.Color(G.cfg.color || '#ffc860'); fx.wave(at(e.q), c, e.q.r, 0.16, 1, 0.45); fx.burst(at(e.q), { color: c, n: 24, speed: e.q.r * 2, size: 0.18, grav: 0, life: 0.6, i: 2.5 }); if (this.craft) this.craft.trick = 1; break; }
+      case 'pick': { const c = (PICK[G.cfg.pick] || PICK.key)[2]; fx.burst(V3(e.k.x, p.y + 1, e.k.z), { color: c, n: 20, speed: 3, grav: -1.5, life: 0.8 }); fx.wave(V3(e.k.x, p.y + 1, e.k.z), c, 1.3, 0.35, 1.5, 0.6); break; }
       case 'hurt':
         this.hurtV = 0.9; this.shake(0.5);
         if (e.o) fx.explode(at(p), 1.5, G.name === 'sea' ? 0xc0e8ff : 0xff8030); else this.figs.get(p.id)?.act('hit');
@@ -252,7 +252,7 @@ export class View {
         if (!g.o.vision || G.kind === 'fly') this.burst(at(p, 1.4 * k), { color: GOLD, n: 36, speed: G.kind === 'fly' ? 14 : 4, size: G.kind === 'fly' ? 0.3 : 0.06, grav: 0.5, life: 1.2 });
         break;
       case 'lost': this.shake(0.5); this.hurtV = 1; break;
-      case 'courage': fx.wave(at(p, 1), GREEN, G?.kind === 'fly' ? 12 : 3 * k, 0.7); this.sparkle(p, GREEN, 24); break;
+      case 'courage': fx.wave(at(p, 1), GREEN, G?.kind === 'fly' ? 10 : 2.5 * k, 0.7, 1.5, 0.6); this.sparkle(p, GREEN, 24); break;
       case 'aid': this.burst(at(p, 1.2 * k), { color: GREEN, n: 6, speed: 2, grav: -1, life: 0.6 }); break;
     }
   }

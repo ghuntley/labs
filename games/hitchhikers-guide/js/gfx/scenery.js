@@ -293,7 +293,8 @@ export class Scenery {
         
         break;
       }
-      case 'glow': { const m = halo(e.color, e.r, e.a ?? 1, e.x, e.y, e.z); if (e.pulse) this.tick.push((dt, t) => { m.material.uniforms.uA.value = (e.a ?? 1) * (0.7 + 0.3 * Math.sin(t * e.pulse + e.x)); }); if (e.talk) this.tick.push(() => { m.material.uniforms.uA.value = (e.a ?? 1) * (0.6 + this.talk * 1.6); }); break; }
+      case 'glow': { const m = halo(e.color, e.r, e.a ?? 1, e.x, e.y, e.z); if (e.pulse) this.tick.push((dt, t) => { m.material.uniforms.uA.value = (e.a ?? 1) * (0.7 + 0.3 * Math.sin(t * e.pulse + e.x)); }); // a glow that fills a room swells gently with speech; small ones flicker with each syllable
+        if (e.talk) { let v = 0; const big = e.r > 2; this.tick.push(dt => { v = damp(v, this.talk, big ? 5 : 25, dt); m.material.uniforms.uA.value = (e.a ?? 1) * (0.6 + v * (big ? 1 : 1.6)); }); } break; }
       case 'sign': { // lettering on a screen or board
         const t = lettering(e.text, { w: 1024, h: Math.round(1024 * e.h / e.w), color: e.color, bg: e.bg === undefined ? '#04140a' : e.bg, glow: !e.flat, size: e.size, font: e.font });
         const mat = e.flat ? new THREE.MeshStandardMaterial({ map: t, roughness: 0.7, transparent: e.bg === null }) : new THREE.MeshBasicMaterial({ map: t, color: new THREE.Color(1, 1, 1).multiplyScalar(e.k2 ?? 1.8), transparent: e.bg === null, depthWrite: e.bg !== null });
@@ -388,7 +389,7 @@ export class Scenery {
         const cone = own(new THREE.CylinderGeometry(e.r, e.r * 0.6, 0.8 * e.r, 24, 1, true), glowMat('void main(){ gl_FragColor=vec4(uC*(1.-vUv.y)*.12*uA,1.); }', cu(e.color, 1)));
         cone.position.set(e.x, e.y - 0.4 * e.r, e.z);
         const core = halo(e.color, e.r * 0.5, 0.8, e.x, e.y, e.z);
-        this.tick.push(dt => { pts.rotation.y += dt * 0.25; core.material.uniforms.uA.value = 0.6 + this.talk * 2; });
+        let v = 0; this.tick.push(dt => { pts.rotation.y += dt * 0.25; v = damp(v, this.talk, 15, dt); core.material.uniforms.uA.value = 0.6 + v * 2; });
         break;
       }
       case 'face': { // the screen of a thinking machine

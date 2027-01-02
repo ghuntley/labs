@@ -1210,7 +1210,7 @@ def petunias(m):
         z = norm(d); x = norm(np.cross([0, 1, 0], z)); R = np.stack([x, np.cross(z, x), z], 1)
         add(g, R, at, np.clip(col, 0, 1))
 
-    PAL = [('#f060b0', '#8a1860'), ('#b070f0', '#50208a'), ('#ff8aa0', '#a02850'), ('#d868e0', '#702080'), ('#f8d0ec', '#b040a0'), ('#9a78f0', '#3a2088')]
+    PAL = [('#f060b0', '#8a1860'), ('#b070f0', '#50208a'), ('#ff8aa0', '#a02850'), ('#d868e0', '#702080'), ('#9a78f0', '#3a2088')]
 
     def bloom(at, d, S):
         pet, throat = map(hexc, PAL[r.integers(len(PAL))])
@@ -1235,7 +1235,7 @@ def petunias(m):
     for i in range(26):
         a = i * 2.4 + 0.7; k = math.sqrt((i + 0.3) / 26)
         p = np.array([math.cos(a) * 0.27 * k, 0.37 - 0.15 * k * k + r.uniform(-0.01, 0.015), math.sin(a) * 0.27 * k])
-        bloom(p, [math.cos(a) * (0.2 + 1.5 * k) + r.uniform(-0.2, 0.2), 1 - 0.75 * k, math.sin(a) * (0.2 + 1.5 * k) + r.uniform(-0.2, 0.2)], r.uniform(0.07, 0.09))
+        bloom(p, [math.cos(a) * (0.2 + 1.5 * k) + r.uniform(-0.2, 0.2), 1 - 0.6 * k, math.sin(a) * (0.2 + 1.5 * k) + r.uniform(-0.2, 0.2)], r.uniform(0.07, 0.09))
     m.raw(geo.merge(parts), 'petal', cols=np.concatenate(tints))
     m.bake = dict(ground=False, dist=0.15)
 

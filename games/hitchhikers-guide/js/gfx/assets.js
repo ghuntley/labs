@@ -2,7 +2,7 @@
 import * as THREE from './three.js';
 import { inflate, decode } from '../pack.js';
 
-const REV = 'ffa17604'; // set by tests/hitchhikers-guide/stamp.mjs
+const REV = 'c27a4576'; // set by tests/hitchhikers-guide/stamp.mjs
 const base = new URL('../../assets/', import.meta.url);
 export const assetUrl = name => new URL(`${name}?v=${REV}`, base).href;
 

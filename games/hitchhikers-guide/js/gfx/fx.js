@@ -11,7 +11,7 @@ void main(){ float r=length(vUv); if(r>1.) discard; float a;
   if(vK<.5) a=(1.-r)*(1.-r);
   else if(vK<1.5){ float n=texture2D(tNoise,vUv*.25+vSeed).r; a=(1.-smoothstep(.2,1.,r+(n-.5)*.9))*.8; }
   else if(vK<2.5){ float n=texture2D(tNoise,vUv*.3+vec2(vSeed,-uTime*.8)).g; a=(1.-smoothstep(.1,1.,r+(n-.5)*1.1)); }
-  else a=(1.-smoothstep(0.,.15,abs(r-.8)));
+  else { float d=abs(r-.85); a=(1.-smoothstep(0.,.06,d))*.8+(1.-smoothstep(0.,.14,d))*.2; }
   gl_FragColor=vec4(vC.rgb, vC.a*a); }`;
 
 class Pool {
@@ -74,7 +74,7 @@ export class FX {
     for (let j = 0; j < n; j++) this.emit(p.x + rnd(0.2), p.y, p.z + rnd(0.2), { soft: true, k: 1, vx: rnd(speed), vy: Math.random() * up, vz: rnd(speed), color, life: life * (0.7 + Math.random() * 0.6), s0: size * 0.5, s1: size * 1.6, a, drag: 2, spin: rnd(), fin: 8 });
   }
   glowAt(p, color, size = 1, life = 0.15, i = 4) { this.emit(p.x, p.y, p.z, { color, i, s0: size, s1: size * 1.3, life }); }
-  wave(p, color, size = 4, life = 0.5, i = 3) { this.emit(p.x, p.y, p.z, { color, i, s0: size * 0.2, s1: size, life, k: 3 }); }
+  wave(p, color, size = 4, life = 0.5, i = 3, a = 1) { this.emit(p.x, p.y, p.z, { color, i, s0: size * 0.2, s1: size, life, k: 3, a }); }
   explode(p, s = 1, color = 0xff8030) {
     this.glowAt(p, color, 5 * s, 0.35, 6); this.wave(p, color, 8 * s, 0.5);
     for (let j = 0; j < 14 * this.k; j++) this.emit(p.x, p.y, p.z, { k: 2, vx: rnd(6 * s), vy: rnd(6 * s), vz: rnd(6 * s), color, i: 3, life: 0.5 + Math.random() * 0.6, s0: 1.2 * s, s1: 3 * s, drag: 3 });
