@@ -3,7 +3,7 @@ import { T } from '../core/tuning.js';
 import { Director, autopilot } from '../core/director.js';
 import { clamp } from '../core/world.js';
 import { layoutsFor, layout } from '../core/layouts.js';
-import { chapter, scene, isSolemn } from '../core/script.js';
+import { chapter, scene, isSolemn, isMourning } from '../core/script.js';
 import { nameOf } from '../core/roster.js';
 import { asset } from '../core/rev.js';
 import * as Save from '../core/save.js';
@@ -134,7 +134,7 @@ function hooks(id) {
   return {
     dur: l => (QUICK ? 0.05 : voices.dur(l)),
     load: (sc, go) => {
-      const g = game; loading(true, g.ch.live ? 'Live' : `${ci + 1}. ${CHAPTERS[ci]?.title || ''}`, sc.title || '');
+      const g = game; hud.data('mode', ''); loading(true, g.ch.live ? 'Live' : `${ci + 1}. ${CHAPTERS[ci]?.title || ''}`, sc.title || '');
       build(async () => {
         if (id !== runId) return;
         if (perf.down && prefs.quality === 'auto') { autoQ = perf.down; perf.down = null; gov.scale = 1; makeView(autoQ); applyPrefs(); await view.init(); }
@@ -209,7 +209,7 @@ function handle(e, x) {
     case 'round': if (!NOSAVE) { progress.finish(x.points || null, Save.recordLive(progress.data, x.points || 0)); progress.start(LIVE); } break;
     case 'end': {
       const score = Math.min(T.scoreMax, x.rating); voices.stop();
-      const B = bests(), id = CHAPTERS[ci]?.id, was = +B[id] || 0, full = g.cleared >= g.ch.scenes.length, grave = isSolemn(g) || !!sound.grave?.(true);
+      const B = bests(), id = CHAPTERS[ci]?.id, was = +B[id] || 0, full = g.cleared >= g.ch.scenes.length, grave = isMourning(g);
       if (!NOSAVE && score > was) store.set(BEST, { ...B, [id]: score });
       const versus = was && full && score ? (score > was ? ' · New best' : ` · Best ${fmt(was)}`) : '';
       if (!NOSAVE) store.set(MEMO, null);
@@ -347,7 +347,7 @@ function applyPrefs() {
 }
 async function setQuality() {
   params.delete('q'); const q = wantQuality(); if (q === view.qname) return;
-  const g = game; loading(true, 'Settings', 'Changing the picture');
+  const g = game; hud.data('mode', ''); loading(true, 'Settings', 'Changing the picture');
   await build(async () => { demo = null; makeView(q); applyPrefs(); await view.init(); if (g && g === game) { await stage.load(g); if (g.talk) stage.cutFor = { by: g.talk.by, line: g.talk.line }; } }).catch(e => { console.warn(e); fail('The picture could not be changed. Reload to continue.'); });
   loading(false); if (!g) startDemo();
 }
@@ -427,7 +427,7 @@ async function boot() {
   } catch (e) { console.warn(e); return fail('The game failed to load. Check your connection and try again.'); }
   input = new Input($('scene'), prefs); input.bindTouch($('touch')); input.onMenu = menu; hud = new Hud(prefs, input);
   sound = new Sound(prefs); voices = new Voices(sound);
-  link = new Link({ status: (s, text) => { hud.text('net', text || ''); hud.vis('aidbtn', s === 'live' && game && !game.ch.live); hud.data('net', s); }, toast: (t, k) => { if (!isSolemn(game)) hud.toast(t, k); }, boost: v => { if (!game) return; const d = v - game.boost; game.boost = v; if (game.game && !game.ch.live) game.game.ease = clamp(game.game.ease + d, 0, 0.6); } });
+  link = new Link({ status: (s, text) => { hud.text('net', text || ''); const sh = link.world?.shout, call = !!sh?.live && !sh.by.includes(link.seat); hud.text('aidbtn', call ? 'Chip in' : 'Lend a hand'); hud.vis('aidbtn', s === 'live' && game && !game.ch.live && (link.peers.size > 0 || call)); hud.data('net', s); }, toast: (t, k) => { if (!isSolemn(game)) hud.toast(t, k); }, boost: v => { if (!game) return; const d = v - game.boost; game.boost = v; if (game.game && !game.ch.live) game.game.ease = clamp(game.game.ease + d, 0, 0.6); } });
   sound.onReady = () => { const c = game && (game.talk || game.voice); if (c && screen === 'play') { c.t = 0; voices.say(c.line); } };
   applyPrefs();
   const resize = fit; addEventListener('resize', resize); addEventListener('orientationchange', () => setTimeout(resize, 300));

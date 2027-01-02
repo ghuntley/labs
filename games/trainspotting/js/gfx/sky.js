@@ -6,7 +6,7 @@ import { G } from './materials.js';
 
 const vert = `varying vec3 vDir; void main(){ vDir = position; vec4 p = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_Position = p.xyww; }`;
 const frag = `
-uniform sampler2D tSky; uniform sampler2D uNoise; uniform float uRot, uI, uNight, uFull, uTime, uEnv, uFogMix, uDisc, uRange;
+uniform sampler2D tSky; uniform sampler2D uNoise; uniform float uRot, uI, uNight, uFull, uTime, uEnv, uFogMix, uDisc, uRange, uCity;
 uniform vec3 uSunDir, uSunCol, uFog, uGround, uTint;
 varying vec3 vDir;
 float h31(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
@@ -22,7 +22,7 @@ void main(){
     if (uEnv < 0.5) {
       vec3 q = d * 220.0; vec3 id = floor(q); float r = h31(id);
       vec3 o = fract(q) - 0.5; float st = step(0.9965, r) * (1.0 - smoothstep(0.0, 0.35, length(o)));
-      c += vec3(0.8, 0.9, 1.0) * st * (0.4 + 2.5 * fract(r * 911.0)) * smoothstep(0.02, 0.3, h);
+      c += vec3(0.8, 0.9, 1.0) * st * (0.4 + 2.5 * fract(r * 911.0)) * smoothstep(0.02, 0.3, h) * (1.0 - 0.8 * uCity);
       float bd = dot(d, normalize(vec3(0.6, 0.3, 0.74))) * 4.0; float band = exp(-bd * bd);
       c += vec3(0.012, 0.014, 0.02) * band * texture2D(uNoise, d.xz * 1.5).r * 2.0 * smoothstep(0.0, 0.4, h);
       vec3 mx = normalize(cross(uSunDir, vec3(0, 1, 0))); vec3 my = cross(mx, uSunDir);
@@ -32,12 +32,16 @@ void main(){
       c += disc * lit * vec3(2.4, 2.4, 2.2) * (0.7 + 0.5 * texture2D(uNoise, mp * 0.3).g);
       vec2 cp = d.xz / (h + 0.08);
       float cl = smoothstep(0.5, 0.8, texture2D(uNoise, cp * 0.08 + uTime * 0.004).r * 0.7 + texture2D(uNoise, cp * 0.23 + uTime * 0.006).g * 0.4);
-      c = mix(c, vec3(0.02, 0.026, 0.04) + vec3(0.08, 0.1, 0.14) * pow(md, 6.0), cl * 0.8 * smoothstep(0.0, 0.15, h));
+      // over a city the cloud is lit from below by the street lamps
+      vec3 sodium = vec3(0.16, 0.075, 0.03) * uCity;
+      cl = mix(cl, 0.35 + 0.65 * cl, uCity * 0.6);
+      c = mix(c, vec3(0.02, 0.026, 0.04) + vec3(0.08, 0.1, 0.14) * pow(md, 6.0) + sodium * (0.25 + 0.75 * exp(-h * 4.0)), cl * 0.8 * smoothstep(0.0, 0.15, h));
       vec3 e = texture2D(tSky, vec2(az / 6.2831853 + 0.5 + uRot, (1.0 - max(el, 0.0) / 1.5707963) * (64.0 / 65.0))).rgb;
       c += e * e * uRange * vec3(0.012, 0.016, 0.026) * smoothstep(0.0, 0.2, h);
     } else { // moonlit cloud from the photographed night sky
       vec3 e = texture2D(tSky, vec2(az / 6.2831853 + 0.5 + uRot, clamp((1.0 - max(el, 0.0) / 1.5707963) * (64.0 / 65.0), 0.002, 0.998))).rgb;
       c = mix(c * 6.0, e * e * uRange * vec3(0.16, 0.2, 0.3), 0.6); }
+    c += vec3(0.12, 0.06, 0.028) * uCity * exp(-h * 7.0) * (uEnv > 0.5 ? 3.0 : 1.0);
     c *= uI;
   } else {
     float u = az / 6.2831853 + 0.5 + uRot;
@@ -61,7 +65,7 @@ export class Sky {
   constructor(renderer, hd = false) {
     this.r = renderer; this.hd = hd; this.pm = new THREE.PMREMGenerator(renderer);
     this.u = { tSky: { value: null }, uNoise: G.uNoise, uTime: G.uTime, uRot: { value: 0 }, uI: { value: 1 }, uNight: { value: 0 }, uFull: { value: 0 }, uEnv: { value: 0 },
-      uFogMix: { value: 0.5 }, uDisc: { value: 1 }, uRange: { value: 8 }, uSunDir: { value: new THREE.Vector3(0, 1, 0) }, uSunCol: { value: new THREE.Color() }, uFog: { value: new THREE.Color() },
+      uFogMix: { value: 0.5 }, uCity: { value: 0 }, uDisc: { value: 1 }, uRange: { value: 8 }, uSunDir: { value: new THREE.Vector3(0, 1, 0) }, uSunCol: { value: new THREE.Color() }, uFog: { value: new THREE.Color() },
       uGround: { value: new THREE.Color(0.1, 0.1, 0.08) }, uTint: { value: new THREE.Color(1, 1, 1) } };
     this.mat = new THREE.ShaderMaterial({ uniforms: this.u, vertexShader: vert, fragmentShader: frag, side: THREE.BackSide, depthWrite: false, fog: false });
     this.mesh = new THREE.Mesh(new THREE.SphereGeometry(100, 32, 16), this.mat); this.mesh.frustumCulled = false; this.mesh.renderOrder = -10;
@@ -86,8 +90,8 @@ export class Sky {
     u.tSky.value = t; u.uRange.value = info.range; u.uRot.value = info.u - az; u.uI.value = look.skyI; u.uNight.value = look.night ? 1 : 0; u.uFull.value = 0;
     u.uSunDir.value.copy(sunDir); u.uSunCol.value.setRGB(...look.sunCol).multiplyScalar(look.sunI);
     u.uFog.value.setRGB(...look.fogCol); u.uFogMix.value = Math.min(0.9, 0.25 + look.fog * 30); u.uDisc.value = Math.min(1, look.sunI / 2.5);
-    u.uTint.value.setRGB(1, 1, 1);
-    const ck = key + (indoorEnv || '');
+    u.uTint.value.setRGB(...(look.skyTint || [1, 1, 1])); u.uCity.value = look.night ? look.glow || 0 : 0;
+    const ck = key + (indoorEnv || '') + u.uCity.value + (look.skyTint || '');
     if (!this.cache.has(ck)) {
       const saved = { t: u.tSky.value, n: u.uNight.value, i: u.uI.value };
       if (indoorEnv) { u.tSky.value = env; u.uRange.value = env.userData.range; u.uFull.value = 1; u.uNight.value = 0; u.uI.value = 1; }

@@ -25,4 +25,6 @@ export const result_has_a_reason = playing(u => !u.result || ['end', 'fail'].inc
 export const hud_never_shows_broken_values = playing(u => !/\bNaN\b|\bundefined\b|\[object/.test(u.words));
 export const crew_is_bounded = playing(u => u.peers >= 0 && u.peers <= 7);
 export const match_shows_a_score = playing(u => !u.live || u.mode !== 'game' || /\d+ – \d+/.test(u.board));
+export const epilogue_accounts_for_the_gang = ok(u => u.screen !== 'ending' || u.roll === 5);
+export const mourning_chapters_end_without_a_tally = playing(u => !u.result || u.kind !== 'end' || ![10, 12, 13, 17].includes(u.ch) || !/\d,\d{3}|\/ 10/.test(u.kick));
 export const words_keep_to_the_edges = playing(u => !u.crowded);

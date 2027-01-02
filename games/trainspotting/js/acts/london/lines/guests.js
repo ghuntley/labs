@@ -32,7 +32,7 @@ begbie!proud: Exactly. Now, what's for tea? I'm starving.`,
   // ---- errands
   settled: `vo!deadpan: Francis made himself at home inside a day.`,
   errands: `
-begbie!shout: Rents! Fags!
+begbie!shout: Rents! Smokes!
 begbie!shout: Get us another can!
 begbie!irritated: Change the channel, this is rubbish!
 begbie!shout: Kettle's away!

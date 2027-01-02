@@ -27,7 +27,20 @@ export class Swim extends Play {
     if (o.bubbles !== false) for (const t of [...this.list.map(t => t.p), ...(this.exit ? [this.exit] : [])]) { for (const u of [0.35, 0.7]) this.bubbles.push({ x: lerp(a.x, t.x, u) + this.r(-2, 2), y: lerp(a.y, t.y, u), z: lerp(a.z, t.z, u) + this.r(-2, 2) }); a = t; }
     this.currents = (Array.isArray(o.currents) ? o.currents : o.currents ? [{ at: this.list[0].p, r: 14, push: [1.6, 0, 0.8] }] : []).map(c => ({ ...c, p: g.pos(c.at) }));
     if (o.grade !== false) g.grade({ underwater: 1 }, 3);
-    this.view(() => { const d = this.dir(), c = this.pos, cp = this.pitch * 0.75, cy = this.yaw - 0.35, R = P.swimCamM, A = P.swimCamAheadM; return { pos: [c.x - Math.sin(cy) * Math.cos(cp) * R, Math.max(this.floor(c.x, c.z) - 0.4, c.y - Math.sin(cp) * R + 0.7), c.z - Math.cos(cy) * Math.cos(cp) * R], at: [c.x + d.x * A, c.y + d.y * A, c.z + d.z * A], fov: 62 + this.kick * 8, k: 8, roll: (this.bank || 0) * 0.08 }; });
+    this.view((dt, S) => {
+      const d = this.dir(), c = this.pos, cp = this.pitch * 0.75, cy = this.yaw - 0.35, R = P.swimCamM, A = P.swimCamAheadM;
+      const x = c.x - Math.sin(cy) * Math.cos(cp) * R, z = c.z - Math.cos(cy) * Math.cos(cp) * R, y = Math.max(Math.max(this.floor(c.x, c.z), this.floor(x, z)) - 0.4, c.y - Math.sin(cp) * R + 0.7);
+      let pos = [x, y, z];
+      if (S?.clear) { // rise over shells and rocks that crowd the lens, or come in closer
+        const sx = Math.cos(cy) * 0.8, sz = -Math.sin(cy) * 0.8, from = { x: c.x, y: c.y + 0.3, z: c.z };
+        const room = up => Math.min(S.clear(from, { x, y: y + up, z }), S.clear(from, { x, y: y + up - 1.3, z }), S.clear(from, { x: x + sx, y: y + up - 0.5, z: z + sz }), S.clear(from, { x: x - sx, y: y + up - 0.5, z: z - sz }));
+        let lift = this.wantUp || 0, k = this.wantK || 1;
+        if ((this.probeT = (this.probeT || 0) - dt) <= 0) { this.probeT = 0.12; lift = 0; k = 1; if (y - this.floor(x, z) < 12) for (const up of [0, 1.5, 3]) { lift = up; if (room(up) > 0.97) break; if (up === 3) { lift = 1.5; k = Math.max(0.4, S.clear(from, { x, y: y + lift, z }) - 0.12); } } this.wantUp = lift; this.wantK = k; }
+        this.camUp = this.camUp === undefined ? lift : damp(this.camUp, lift, lift > this.camUp ? 6 : 1.5, dt); this.camK = this.camK === undefined ? k : damp(this.camK, k, k < this.camK ? 12 : 2, dt);
+        pos = [lerp(c.x, x, this.camK), lerp(c.y, y + this.camUp, this.camK), lerp(c.z, z, this.camK)];
+      }
+      return { pos, at: [c.x + d.x * A, c.y + d.y * A, c.z + d.z * A], fov: 62 + this.kick * 8, k: 8, roll: (this.bank || 0) * 0.08 };
+    });
     this.place(0); this.show();
   }
   dir() { const c = Math.cos(this.pitch); return { x: Math.sin(this.yaw) * c, y: Math.sin(this.pitch), z: Math.cos(this.yaw) * c }; }
@@ -73,8 +86,10 @@ export class Swim extends Play {
   stop() { const keep = this.result && this.o.stay, p = { ...this.pos }; super.stop(); if (keep) { this.me.b.free = true; this.me.b.place(p); } }
   auto() { const T = this.goalT(); if (!T) return {}; return { yaw: Math.atan2(T.x - this.pos.x, T.z - this.pos.z), pitch: clamp(Math.atan2(T.y - this.pos.y, dist2(T, this.pos)), -1.35, 1.35), held: true }; }
   draw(kit) {
-    const { THREE, view } = kit, glows = this.list.map(t => ({ t, h: halo(kit, [1.6, 1.3, 0.8], 5) }));
-    const bubMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.7, 1.1, 1.3), transparent: true, opacity: 0.35, depthWrite: false, blending: THREE.AdditiveBlending }), bubGeo = new THREE.SphereGeometry(1, 12, 8);
+    const { THREE, view } = kit, glows = this.list.map(t => ({ t, h: halo(kit, [1.1, 0.85, 0.5], 3) }));
+    const bubGeo = new THREE.SphereGeometry(1, 16, 12), bubMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+      vertexShader: 'varying vec3 vN; varying vec3 vV; void main(){ vN = normalize(normalMatrix * normal); vec4 mv = modelViewMatrix * vec4(position, 1.0); vV = -mv.xyz; gl_Position = projectionMatrix * mv; }',
+      fragmentShader: 'varying vec3 vN; varying vec3 vV; void main(){ vec3 n = normalize(vN); float f = pow(1.0 - abs(dot(n, normalize(vV))), 2.5); float s = smoothstep(0.93, 0.97, dot(n, normalize(vec3(-0.5, 0.6, 0.6)))); gl_FragColor = vec4(vec3(0.6, 1.0, 1.2) * (0.05 + f * 1.1 + s * 1.2), 1.0); }' });
     const bubs = this.bubbles.map(q => { const grp = kit.add(new THREE.Group()); grp.position.set(q.x, q.y, q.z); for (let i = 0; i < 9; i++) { const m = new THREE.Mesh(bubGeo, bubMat); m.scale.setScalar(0.08 + Math.random() * 0.22); m.position.set((Math.random() - 0.5) * 1.2, (Math.random() - 0.5) * 2.4, (Math.random() - 0.5) * 1.2); grp.add(m); } return { q, grp }; });
     const ex = this.exit ? halo(kit, [0.8, 1.2, 1.4], 10) : null; if (ex) ex.position.set(this.exit.x, this.exit.y + 1, this.exit.z);
     // water of our own when the set brings none
@@ -92,7 +107,7 @@ export class Swim extends Play {
       undo = () => { fog.color.copy(was.c); fog.density = was.d; view.sky.mesh.visible = was.sky; pg.dispose(); motes.material.dispose(); };
     }
     return { update: () => {
-      for (const { t, h } of glows) { h.visible = !t.done; h.position.set(t.obj.x, t.obj.y, t.obj.z); h.material.uniforms.uS.value = 4 + Math.sin(this.t * 3) * 0.8; }
+      for (const { t, h } of glows) { h.visible = !t.done; h.position.set(t.obj.x, t.obj.y, t.obj.z); h.material.uniforms.uS.value = (2.6 + Math.sin(this.t * 3) * 0.5) * clamp(h.position.distanceTo(kit.camera.position) / 10, 0.4, 1.3); }
       for (const { q, grp } of bubs) { grp.visible = !q.done; grp.rotation.y = this.t * 0.8; grp.position.y = q.y + Math.sin(this.t * 2 + q.x) * 0.2; }
       if (ex) ex.visible = this.got === this.list.length;
       if (this.dome) { this.dome.position.copy(kit.camera.position); motes.position.set(Math.round(this.pos.x / 15) * 15, Math.round(this.pos.y / 15) * 15, Math.round(this.pos.z / 15) * 15); }
