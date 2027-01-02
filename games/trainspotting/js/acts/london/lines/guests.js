@@ -12,7 +12,7 @@ mum~!anxious: And you'll never guess. That Francis Begbie is wanted by the polic
 
   // ---- Begbie arrives
   door: `
-begbie!joy: Rent boy! Surprise!
+begbie!joy: Rents! Surprise!
 renton!flat: Franco. What a surprise.`,
   replica: `
 renton!panic: Jesus, Franco!
