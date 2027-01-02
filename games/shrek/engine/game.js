@@ -1,4 +1,5 @@
 // The simulation and the scripting context (`g`) given to every scene. No DOM, no three.js.
+import { extendProp } from '../anim/body.js';
 import { TUNE } from './tune.js';
 import { World } from './world.js';
 import { Actor, clipInfo } from './actor.js';
@@ -61,6 +62,7 @@ export class Prop {
   }
   restore() { if (this.carrier) this.carry(null); Object.assign(this, JSON.parse(this.home), { broken: false, how: null }); this.sync(); }
 }
+extendProp(Prop, Actor);
 
 export class Game {
   // env: { sets, models, play, clips, voice(chapter, id) -> sec, mouth(line) -> 0..1, speech(line) -> track data, load(g, def) }
