@@ -1,10 +1,11 @@
 // Beats shared by the DuLoc chapters.
-import { carryProp, clamp, evade, flat, go, heading, mix3, offset, prop, safeCam, sit, staged, swing } from '../swamp/kit/index.js';
+import { carryProp, clamp, crowd, evade, flat, go, heading, mix3, offset, prop, safeCam, sit, staged, swing } from '../swamp/kit/index.js';
 
 export const DULOC = {
   crawlSpeed: 0.45, dunkDepthM: 0.16, tableLiftM: 0.55,
   kegSlideM: 7, barrelMps: 10, barrelHits: 6,
-  ratMps: 3, flightMps: 26, tossHeightM: 4.2,
+  ratMps: 3, flightMps: 26, tossHeightM: 3.4, tossGravity: 10, tossHang: 0.12, tossChargePerSec: 0.9, tossWaitSec: 4,
+  dragonInChurchM: 6.5, spellSec: 11, spellMaxSec: 20, spellRiseM: 3.2, spellSpin: 3.2,
 };
 
 export const mood = (g, m, id) => g.cue('crowd', { id, mood: m });
@@ -55,7 +56,7 @@ export function toss(g, model, from, to, o = {}) {
   return g.arc(p, to, o.dur ?? 0.6, { height: o.h ?? 1 }).then(() => { if (!o.keep) g.removeProp(p); return p; });
 }
 
-// Sidestep telegraphed strikes without travelling. `strike(g, pos, st)` shows the blow; `warn(g, pos, st)` announces it.
+// Sidestep telegraphed strikes without travelling. `strike(g, pos, st)` shows the blow; `onWarn` gets `st.pos`.
 export async function sidestep(g, o = {}) {
   const p = g.player, c = o.at ? g.pos(o.at) : [...p.pos], yaw = o.yaw ?? p.yaw, lane = o.lane ?? 1.4, mode = p.mode;
   const spot = l => offset(c, yaw, l * lane, 0, 0), marks = [];
@@ -99,3 +100,22 @@ export function heldFlower(g, a, o = {}) {
   f.gone = () => { stop(); g.removeProp(f); };
   return f;
 }
+
+// The wedding party at the altar. `groom` picks Farquaad's costume.
+export function wedding(g, o = {}) {
+  const hero = (who, where, x) => (o.hero === who.split(':')[0] ? g.hero(who, where, x) : g.add(who, where, x));
+  const f = hero(o.bride || 'fiona:bride', o.f || 'bride'), q = g.add(o.groom || 'farquaad:groom', o.q || 'groom'), b = g.add('bishop', 'bishop', { held: { handR: 'book' } });
+  const cr = g.add('crier', 'crier'), th = g.add('thelonius', 'brute');
+  const card = cueCard(g, cr, ['REVERENT\nSILENCE', 'APPLAUSE', 'LAUGH', 'AWW']);
+  // A few guests in the front pews who react up close.
+  const guests = o.guests === false ? [] : crowd(g, ['villager:townsman', 'villagerf:townswoman', 'villagerf:fan', 'villager:townsman'], o.guests || [[-3.4, 0, -9.2, Math.PI], [3.4, 0, -9.2, Math.PI], [-4.6, 0, -9.4, Math.PI], [4.6, 0, -9.4, Math.PI]], { prefix: 'guest', solid: false });
+  return { f, q, b, cr, th, card, guests };
+}
+// Raise a card and have the congregation obey.
+export function cue(g, W, i) {
+  const [m, snd, clip] = [['sit', null, null], ['cheer', 'applause', 'clap'], ['cheer', 'laugh_crowd', 'laugh'], ['idle', 'aww', 'swoon']][i];
+  W.card.say(i, snd); mood(g, m, 'guests');
+  for (const a of W.guests) { a.pose(clip === 'clap' || clip === 'swoon' ? clip : null); if (clip === 'laugh') a.play('laugh'); }
+  g.after(3, () => { W.card.hide(); for (const a of W.guests) a.pose(null); if (i) mood(g, 'sit', 'guests'); });
+}
+export const cardShot = (g, W) => g.cam.shot({ from: W.cr.at(0.6, 2.0, 3.6), at: W.cr.at(0, 1.9, 0), fov: 42 });

@@ -4,12 +4,30 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import *
 
 
+def lancet(s, ST, w, h, y=0, tint='#f0dcc8', k=1.0):
+    """A tall leaded window of pale glass with a coloured border and diamond quarries."""
+    lead = paint('#3a3438', var=0)
+    with s.at(0, y, 0):
+        s.extrude(glow(tint, k), arch_pts(w, h, 10, 1), .05, z=.03, b=0)
+        archway(s, ST, w, h, .3, .5, 1, z=.15, n=11)
+        s.box(ST, 0, -.3, .2, w + .8, .3, .5, b=.04)
+        cols = ['#e88a50', '#7a8ad8', '#e8c060']
+        for sx in (-1, 1):
+            for i in range(int(h / .8)):
+                s.box(glow(cols[i % 3], k * .8), sx * (w / 2 - .2), i * .8 + .05, .07, .3, .7, .02, b=0)
+        for i in range(1, int(h / 1.2) + 1): s.box(lead, 0, i * 1.2, .08, w, .06, .04, b=0)
+        s.box(lead, 0, 0, .08, .07, h + w * .8, .04, b=0)
+        for i in range(0, int(h / 1.2), 2):
+            s.extrude(glow(cols[(i // 2) % 3], k), ngon(.32, 4), .03, y=i * 1.2 + .6, z=.09, b=0)
+        s.torus(lead, 0, h + w * .25, .1, w * .22, .05, n=16, rx=PI / 2)
+
+
 def church():
     s = Scene('church', reach=4)
-    ST = M('stone_white', '#e8e0d4'); H = 20
+    ST = M('stone_white', '#dfe2ea'); H = 20
     bays = [24 - i * 8 for i in range(7)]  # 24 .. -24
     holes = [(z, 3.2, 7, 14, 1) for z in bays[1:6]]
-    F = room(s, -13, -30, 13, 32, H, ST, M('marble', '#d8d0c4'), None, holes={'e': holes, 'w': holes}, d=1)
+    F = room(s, -13, -30, 13, 32, H, ST, M('marble', '#c8c8cc'), None, holes={'e': holes, 'w': holes}, d=1)
     # chequered border and carpet
     for i in range(30):
         for sx in (-1, 1): s.box(M('marble', '#706860'), sx * 2.6, 0, 30 - i * 1.5, .6, .01, .75, b=0)
@@ -44,7 +62,7 @@ def church():
                 for x in (-.55, .55): s.box(ST, x, 7, -.5, .12, 8.6, .12, b=0)
                 s.torus(ST, 0, 15, -.5, .7, .08, n=12, k=4, rx=PI / 2)
     # pews
-    for i in range(9):
+    for i in range(8):
         for sx in (-1, 1):
             with s.at(sx * 5.55, 0, 20 - i * 3.4, PI): pew(s, 5.6)
     # chancel
@@ -60,16 +78,22 @@ def church():
         s.solid(0, 0, 0, 4, 1.3, 1.4, surface='stone', nocam=True)
     for sx in (-1, 1):
         for z in (-18, -26):
-            with s.at(sx * 6, .6, z): candelabra(s, 2.2, 5, GOLD)
-        with s.at(sx * 8, 16, -29.6): crest(s, 3, 10)
+            with s.at(sx * 9, .6, z): candelabra(s, 2.2, 5, GOLD)
+        with s.at(sx * 8.6, 1.4, -29.95): lancet(s, ST, 3.6, 10)
+        for side in ('e',) if sx > 0 else ('w',):
+            for z in (-16, -24):
+                with onwall(s, F, side, z, .05): lancet(s, ST, 4, 9, 1.6)
     # great window, which the dragon breaks
-    with s.at(0, 6, -29.9):
-        s.extrude(glow('#ffb070', 2.5), arch_pts(10, 8, 12, 1), .05, z=.02, b=0)
-        archway(s, ST, 10, 8, .7, .8, 1, z=.3, n=15)
-        with s.prop('glass', 0, 0, .15, size=(10, 14, .3), surface='stone', smashFx='glass_break', smashSound='glass_break'):
-            s.extrude(M('stained_glass', glow=2.2), arch_pts(10, 8, 12, 1), .1, b=0)
-            for x in (-3, -1, 1, 3): s.box(ST, x, 0, .1, .2, 11 if abs(x) < 2 else 9.5, .2, b=0)
-            s.torus(ST, 0, 10.5, .1, 2, .15, n=20, rx=PI / 2)
+    with s.at(0, 2.4, -29.9):
+        s.extrude(glow('#f0b890', 1.1), arch_pts(10, 9, 12, 1), .05, z=.02, b=0)
+        s.extrude(glow('#c88a90', 0.8), [(-4.9, 0), (4.9, 0), (4.9, 2), (2, 2.8), (0, 2.2), (-2.5, 3), (-4.9, 2.1)], .03, z=.06, b=0)
+        archway(s, ST, 10, 9, .7, .8, 1, z=.3, n=15)
+        s.box(ST, 0, -.5, .3, 12, .5, .8, b=.05)
+        with s.prop('glass', 0, 0, .15, size=(10, 17, .3), surface='stone', smashFx='glass_break', smashSound='glass_break'):
+            s.extrude(M('stained_glass', glow=1.2), arch_pts(10, 9, 12, 1), .1, b=0)
+            for x in (-3, -1, 1, 3): s.box(ST, x, 0, .1, .2, 13 if abs(x) < 2 else 11, .2, b=0)
+            for y in (3, 6, 9): s.box(ST, 0, y, .1, 10, .15, .18, b=0)
+            s.torus(ST, 0, 12.5, .1, 2, .15, n=20, rx=PI / 2)
     with onwall(s, F, 's', 0):
         s.extrude(glow('#ffc890', 2), arch_pts(6, 6, 12, 1), .05, z=.02, b=0); archway(s, ST, 6, 6, .6, .8, 1, z=.3)
         for sg in (-1, 1):
@@ -77,8 +101,8 @@ def church():
                 with s.at(-sg * 1.5, 0, 0): door(s, 3, 8, DARK, t=.2)
     for z in (16, 0, -12):
         with s.at(0, 11, z): chandelier(s, 2.2, 12, GOLD, 12)
-        s.light(0, 10, z, '#ffd8a8', 120, 30)
-    s.light(0, 5, -14, '#ffe0c0', 40, 20)
+        s.light(0, 10, z, '#f0e8f0', 80, 30)
+    s.light(0, 6, -14, '#f4ece8', 30, 20)
     s.export('assets/duloc/church.glb')
 
 
