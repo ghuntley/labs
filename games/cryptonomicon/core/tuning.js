@@ -23,7 +23,7 @@ export const T = {
   // rooms
 
   // land
-  coverK: 1, windowDayK: 0.2, windowLitK: 0.6, signGlowK: 0.9,
+  coverK: 1, windowDayK: 0.2, windowLitK: 0.6, signGlowK: 0.9, heroLampK: 1.5,
 
   // cast
 

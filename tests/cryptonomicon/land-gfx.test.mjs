@@ -74,3 +74,34 @@ test('every architectural style builds sound geometry and keeps its footprint an
   for (let i = 0; i < 4; i++) if (r() < 0.6) r();
   assert.equal(S.r(), r());
 });
+
+test('hero models unpack soundly and suit their era and side', async () => {
+  const { inflateSync } = await import('node:zlib');
+  const { parsePack } = await import('../../games/cryptonomicon/js/gfx/assets.js');
+  const { PACKS, unpackHero, choose, onCourse, isHero } = await import('../../games/cryptonomicon/js/gfx/land/heroes.js');
+  const { COURSES } = await import('../../games/cryptonomicon/core/games/drive.js');
+  const open = f => { const b = inflateSync(readFileSync(new URL('assets/' + f, root))); return parsePack(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); };
+  const old = open('models.bin').meta.models;
+  for (const [p, names] of Object.entries(PACKS)) {
+    for (const s of ['.webp', '_n.webp', '_r.webp']) assert.ok(existsSync(new URL(`assets/ext/land/${p}${s}`, root)), p + s);
+    const pk = open(`ext/land/${p}.bin`);
+    assert.deepEqual(Object.keys(pk.meta.models).sort(), [...names].sort());
+    for (const n of names) {
+      const hi = unpackHero(pk, n), lo = unpackHero(pk, n, true);
+      assert.ok(hi.uv.every(v => v >= 0 && v <= 1) && hi.p.every(Number.isFinite), n);
+      assert.ok(hi.i.every(i => i < hi.p.length / 3) && lo.i.every(i => i < lo.p.length / 3), n);
+      assert.ok(lo.i.length < hi.i.length * 0.6 && hi.i.length / 3 < 30000, `${n} ${hi.i.length / 3}`);
+      if (old[n]) for (const k of [0, 2]) assert.ok(Math.abs(hi.size[k] / old[n].ext[k] - 1) < 0.3, `${n} ${hi.size} vs ${old[n].ext}`);
+    }
+  }
+  assert.equal(choose('truck', { set: 'shanghai' }).n, 'truckus');
+  assert.equal(choose('truck', { set: 'jungle' }).n, 'truck');
+  assert.equal(choose('truck', { set: 'ruins', tint: 0x403830 }).n, 'truckburnt');
+  assert.equal(choose('truck', { set: 'road', era: 90 }).n, 'lorry');
+  assert.equal(choose('crate', {}), null);
+  assert.equal(onCourse('jeep', COURSES['jeep:overtake'], 90, 'ride'), 'jeepney');
+  assert.equal(onCourse('jeep', COURSES['jeep:strafe'], 40, 'ride'), 'jeep');
+  for (const C of Object.values(COURSES)) for (const era of [40, 90]) for (const n of [C.ride, ...C.obs, C.lead, C.chase].filter(Boolean)) for (const role of ['ride', 'lead', 'obs']) {
+    const h = onCourse(n, C, era, role, 1); assert.ok(h === n || isHero(h), h);
+  }
+});

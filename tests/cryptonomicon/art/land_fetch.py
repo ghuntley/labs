@@ -26,6 +26,9 @@ TEX = {
     'tilewall': 'rectangular_facade_tiles', 'greytile': 'grey_roof_tiles', 'setts': 'cobblestone_pavement', 'paving': 'concrete_pavement',
     'siding': 'weathered_plank_siding', 'louvre': 'worn_shutter', 'roller': 'painted_metal_shutter', 'boards': 'dark_wooden_planks',
 }
+# grain for the painted surfaces of hero models
+BAKESRC = {'b_paint': 'green_metal_rust', 'b_rust': 'rust_coarse_01', 'b_wood': 'weathered_brown_planks', 'b_plank': 'wood_planks', 'b_fine': 'oak_veneer_01', 'b_cloth': 'rough_linen',
+           'b_hess': 'hessian_380', 'b_leather': 'brown_leather', 'b_stone': 'concrete_wall_008', 'b_plate': 'metal_plate_02', 'b_hull': 'rusty_metal_04', 'b_deck': 'wood_floor_deck', 'b_tread': 'metal_plate'}
 # scanned only to furnish the rooms rendered behind windows
 ROOMSRC = {'wallpaper': 'decrepit_wallpaper', 'oldfloor': 'old_wood_floor', 'ceiling': 'ceiling_interior', 'velvet': 'velour_velvet', 'linen': 'rough_linen',
            'satin': 'crepe_satin', 'walnut': 'lacquered_cherry_wood', 'panel': 'dark_paneled_wood', 'terrazzo': 'terrazzo_tiles', 'hessian': 'hessian_230',
@@ -73,7 +76,7 @@ if __name__ == '__main__':
     if 'leaves' in what: jobs += [(acg, a) for a in ACG_LEAVES] + [(phleaf, a) for a in PH_LEAVES]
     if 'models' in what: jobs += [(model, k, a) for k, a in MODELS.items()]
     if 'furnish' in what: jobs += [(model, 'f_' + a, a) for a in FURNISH]
-    if 'tex' in what: jobs += [(tex, k, a) for k, a in {**TEX, **ROOMSRC}.items()]
+    if 'tex' in what: jobs += [(tex, k, a) for k, a in {**TEX, **ROOMSRC, **BAKESRC}.items()]
     def run(j):
         try: j[0](work, *j[1:])
         except Exception as e: print('FAILED', j[1:], e)
