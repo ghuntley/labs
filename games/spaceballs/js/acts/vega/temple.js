@@ -37,7 +37,7 @@ const wake = scene('wake', 'Yogurt?', 41, [2680, 2768], 'temple', async g => {
       steam: async () => { g.cam.shot('statue'); g.rumble(2, 0.4); g.sfx('steam'); steam = ['earL', 'earR'].map(k => g.emitter('steam', idol.mark(k), { scale: 2 })); await g.wait(1.8); },
       each: L => { if (L.id === 'wake.2') P.dot.run('hall'); if (L.id === 'wake.4') { P.dot.stop(); P.dot.run('p4'); } },
     });
-    g.cam.shot('face'); idol.tween({ eyes: 1 }, 0.5); g.sfx('flamer'); g.shake(0.6); fire = ['eyeL', 'eyeR'].map(k => g.emitter('fire', idol.mark(k), { scale: 1.5 })); g.react(all, 'recoil'); await g.wait(1.5);
+    g.cam.shot('face'); idol.tween({ eyes: 1 }, 0.5); g.sfx('flamer'); g.shake(0.6); fire = ['eyeL', 'eyeR'].map(k => g.emitter('embers', idol.mark(k), { scale: 1 })); g.react(all, 'recoil'); await g.wait(1.5);
   });
   // The statue puts on a show.
   g.music('action'); g.take(P.starr);
@@ -51,7 +51,7 @@ const wake = scene('wake', 'Yogurt?', 41, [2680, 2768], 'temple', async g => {
     await g.talk('voice', { away: () => g.cam.shot('statue'), emerge: async () => {
       [...steam, ...fire].forEach(e => e.stop()); idol.tween({ eyes: 0 });
       g.cam.shot({ pos: [3.6, 1.0, 5.5], at: [0, 1, 9.5], fov: 45 }); g.sfx('gears'); g.rumble(1.5, 0.3);
-      await idol.tween({ door: 1 }, 1.5); g.fx('steam', { at: idol.mark('door'), scale: 2 });
+      await idol.tween({ door: 1 }, 1.5); g.fx('steam', { at: idol.mark('door'), scale: 0.7 });
       yogurt.show(); await yogurt.go('sage', { speed: 1.4 }); g.music('temple');
     } });
   });

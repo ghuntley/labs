@@ -32,7 +32,7 @@ const combing = scene('combing', 'Comb the desert', 43, [2852, 2883], 'desert', 
   const small = [['trooper2', 'trooper2'], ['mini', 'trooper:desert']].map(([id, cast], i) => g.spawn(id, cast, g.at('field', -3 + i * 1.2, -14, Math.PI), { pose: 'comb', held: 'minicomb', solid: false }));
   await g.cut(async () => {
     squads.forEach(s => { s.men.forEach(a => { a.speed = 0.5; }); s.comb.move({ to: s.comb.rel(0, 0, 6) }, 12, 'linear'); });
-    g.cam.shot({ pos: g.by(c, 14, 30, 0, 8), at: g.mark('field'), fov: 55, to: { pos: g.by(c, 8, 26, 0, 5) }, dur: 4 }); await g.wait(3);
+    g.cam.shot({ pos: g.by('row2', 8, 20, 0, 6), at: g.by('row2', -3, 2, 0, 1.5), fov: 55, to: { pos: g.by('row2', 5, 17, 0, 4.5) }, dur: 4 }); await g.wait(3);
     await g.talk('combing', { turn: false });
   });
   // The player pushes one of the giant combs.
@@ -40,7 +40,7 @@ const combing = scene('combing', 'Comb the desert', 43, [2852, 2883], 'desert', 
   me.ride(null); me.place(g.pos(me), S.comb.yaw); g.possess(me, { control: 'none' });
   const off = S.comb.def.marks.gripL; S.comb.ride(me, -off[0], 0, -(off[2] - 0.4));
   const dust = g.emitter('sandBlow', S.comb, { scale: 1.5 }); dust.k = 0;
-  g.cam.drive(cam => { cam.at = v3(S.comb.x, S.comb.y + 2, S.comb.z); cam.pos = S.comb.rel(7, 5, 12); cam.fov = 50; }, 0.5);
+  g.cam.drive(cam => { cam.at = v3(S.comb.x, S.comb.y + 1.4, S.comb.z); cam.pos = S.comb.rel(5.5, 3.6, 9.5); cam.fov = 50; }, 0.5);
   const nag = g.nag('combBarks', 4, 0.5);
   await g.play(holdWalk, { text: 'Comb the desert. Long, even strokes.', label: 'Comb', to: me.rel(0, 0, 16), speed: 2.2, goalLabel: 'Desert combed', nag: 2, barks: { idle: 'combBarks' }, onToggle: (g, s, on) => { dust.k = on ? 1 : 0; S.men[1].speed = on ? 2 : 0; if (on) g.sfx('sandstep'); } });
   nag(); dust.stop(); S.men[1].speed = 0;
