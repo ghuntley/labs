@@ -7,7 +7,7 @@ const list = s => s.trim().split(/\s+/);
 // name, height (m, top of head), build, looks (first is default), rig, owner
 // rig: 'biped' | 'quad' | 'custom' (custom figures animate themselves through fig.animate)
 const ch = (owner, name, height, build, looks, rig = 'biped', extra = {}) => ({ name, height, build, looks: list(looks), rig, owner, ...extra });
-const L = (...a) => ch('cast', ...a), F = (...a) => ch('folk', ...a);
+const L = (...a) => ch('cast', ...a), F = (...a) => ch('folk', ...a), B = (...a) => ch('beasts', ...a);
 
 export const CHARACTERS = {
   // leads (owner: cast)
@@ -20,13 +20,13 @@ export const CHARACTERS = {
   harold: L('King Harold', 1.78, 'heavy', 'royal cloak nightshirt armor', 'biped', { color: '#7a2a6a' }),
   lillian: L('Queen Lillian', 1.74, 'f', 'royal nightgown ball', 'biped', { color: '#3f8a7a' }),
 
-  // fairy-tale friends (owner: folk)
-  gingy: F('Gingy', 0.32, 'small', 'cookie', 'biped', { color: '#b06a30' }),
-  pinocchio: F('Pinocchio', 0.95, 'small', 'puppet real', 'biped', { color: '#d8b080' }),
-  wolf: F('Big Bad Wolf', 1.9, 'm', 'nightgown', 'biped', { color: '#d8a0b0' }),
-  pig: F('Little Pig', 1.0, 'small', 'horst dieter heim', 'biped', { color: '#e8a8a0' }),
-  mouse: F('Blind Mouse', 0.22, 'small', 'mouse', 'biped', { color: '#a09890' }),
-  // palace and city
+  // fairy-tale friends (owner: beasts)
+  gingy: B('Gingy', 0.32, 'small', 'cookie', 'biped', { color: '#b06a30' }),
+  pinocchio: B('Pinocchio', 0.95, 'small', 'puppet real', 'biped', { color: '#d8b080' }),
+  wolf: B('Big Bad Wolf', 1.9, 'm', 'nightgown', 'biped', { color: '#d8a0b0' }),
+  pig: B('Little Pig', 1.0, 'small', 'horst dieter heim', 'biped', { color: '#e8a8a0' }),
+  mouse: B('Blind Mouse', 0.22, 'small', 'mouse', 'biped', { color: '#a09890' }),
+  // palace and city (owner: folk)
   herald: F('Royal Messenger', 1.75, 'm', 'herald announcer trumpeter'),
   guard: F('Guard', 1.9, 'm', 'armor visor captain traffic', 'biped', { color: '#a0a8b0' }),
   cedric: F('Cedric', 1.75, 'm', 'servant'),
@@ -45,7 +45,7 @@ export const CHARACTERS = {
   heir: F('Young Nobleman', 1.85, 'm', 'finery undies'),
   dwarf: F('Dwarf', 1.15, 'small', 'driver smith miner'),
   redhood: F('Little Red Riding Hood', 1.3, 'small', 'hood', 'biped', { color: '#c02020' }),
-  mermaid: F('Mermaid', 1.6, 'f', 'mermaid', 'custom'),
+  mermaid: B('Mermaid', 1.6, 'f', 'mermaid', 'custom'),
   // the Poison Apple
   doris: F('Doris', 1.85, 'heavy', 'barmaid'),
   cyclops: F('Cyclops', 2.3, 'heavy', 'doorman'),
@@ -53,7 +53,7 @@ export const CHARACTERS = {
   horseman: F('Headless Horseman', 1.9, 'm', 'horseman'),
   witch: F('Witch', 1.65, 'f', 'witch'),
   pirate: F('Pirate', 1.8, 'm', 'pirate'),
-  treant: F('Tree', 2.4, 'heavy', 'tree'),
+  treant: B('Tree', 2.4, 'heavy', 'tree'),
   // potion factory
   jerome: F('Jerome', 1.25, 'small', 'clerk'),
   elf: F('Elf Worker', 1.2, 'small', 'hazmat worker'),
@@ -62,14 +62,14 @@ export const CHARACTERS = {
   beauty: F('Sleeping Beauty', 1.68, 'f', 'gown'),
   kid: F('Child', 1.25, 'small', 'hansel gretel'),
   tiny: F('Tiny Guest', 0.2, 'small', 'tom thumbelina'),
-  // creatures
-  mongo: F('Mongo', 22, 'heavy', 'mongo foam armless', 'biped', { color: '#a8602a' }),
-  frog: F('King Harold', 0.18, 'small', 'king lady', 'custom', { color: '#5a8a30' }),
-  horse: F('Horse', 2.0, 'm', 'white brown black armored', 'quad'),
-  puppy: F('Puppy', 0.35, 'small', 'puppy', 'quad', { color: '#f0ece4' }),
-  dragon: F('Dragon', 9, 'f', 'dragon', 'custom', { color: '#a03a50' }),
-  dronkey: F('Dronkey', 0.7, 'small', 'dronkey', 'custom'),
-  dove: F('Dove', 0.3, 'small', 'dove crow', 'custom', { color: '#f4f4f4' }),
+  // creatures (owner: beasts)
+  mongo: B('Mongo', 22, 'heavy', 'mongo foam armless', 'biped', { color: '#a8602a' }),
+  frog: B('King Harold', 0.18, 'small', 'king lady', 'custom', { color: '#5a8a30' }),
+  horse: B('Horse', 2.0, 'm', 'white brown black armored', 'quad'),
+  puppy: B('Puppy', 0.35, 'small', 'puppy', 'quad', { color: '#f0ece4' }),
+  dragon: B('Dragon', 9, 'f', 'dragon', 'custom', { color: '#a03a50' }),
+  dronkey: B('Dronkey', 0.7, 'small', 'dronkey', 'custom'),
+  dove: B('Dove', 0.3, 'small', 'dove crow', 'custom', { color: '#f4f4f4' }),
 };
 
 // 'shrek:human' -> { id, look, def, height }
@@ -174,7 +174,7 @@ export const MODELS = list(`onion_carriage royal_carriage fairy_carriage coach l
   piano magic_mirror potion_shelf feast treasure storybook suitcase
   palace_far castle_far farfaraway_sign oak pine palm willow dead_tree bush boulder`);
 
-// Hand props (owner: folk). Held with actor.hold(id).
+// Hand props (owner: beasts). Held with actor.hold(id).
 export const HAND_PROPS = list(`wand rapier sword spear halberd pitchfork torch club axe crossbow bow shield
   potion potion_red potion_green vial card scroll book diary letter mug tankard goblet teacup tray bottle milk spoon fork knife drumstick food burger bag
   coins coin key ring rose flower basket suitcase bucket clipboard quill trumpet megaphone cane hammer broom hat hand_mirror pepper lantern doll match dynamite net spray onion apple glasses crown blanket towel`);

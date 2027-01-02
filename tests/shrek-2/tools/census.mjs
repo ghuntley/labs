@@ -36,7 +36,7 @@ for (const c of CHAPTERS.filter(c => sel === 'all' || c.id === sel || c.act === 
     for (const a of g.actors.values()) {
       if (!a.visible) continue;
       const ref = `${a.char}:${a.look}`;
-      add(I.CHARACTERS[a.char].owner === 'folk' ? 'Folk on screen (seconds)' : 'Leads on screen (seconds)', ref, g, dt, a === g.player ? 'playable' : a.size !== 1 ? `size=${+a.size.toFixed(1)}` : undefined);
+      add({ folk: 'Folk on screen (seconds)', beasts: 'Beasts on screen (seconds)' }[I.CHARACTERS[a.char].owner] || 'Leads on screen (seconds)', ref, g, dt, a === g.player ? 'playable' : a.size !== 1 ? `size=${+a.size.toFixed(1)}` : undefined);
       if (a.pose !== 'idle') add(a.rig === 'biped' ? 'Poses, bipeds (seconds)' : `Poses, ${a.rig === 'quad' ? 'quadrupeds' : 'custom rigs'} (seconds)`, a.pose, g, dt, a.char);
       for (const k in a.held) add('Hand props (seconds)', a.held[k], g, dt, `${k}@${a.char}`);
       for (const k in a.fx) add('Body effects (seconds)', k, g, dt, a.char);

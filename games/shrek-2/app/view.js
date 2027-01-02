@@ -3,6 +3,7 @@ import * as THREE from '../vendor/three.module.min.js';
 import { createRenderer } from '../gfx/index.js';
 import { createCast } from '../cast/index.js';
 import { createFolk } from '../folk/index.js';
+import { createBeasts } from '../beasts/index.js';
 import { createAnim } from '../anim/index.js';
 import { createFx } from '../fx/index.js';
 import { createPlayView } from '../play/view.js';
@@ -15,13 +16,13 @@ const tmp = new THREE.Vector3();
 
 export async function createView(canvas, o = {}) {
   const R = await createRenderer(canvas, { tier: o.tier, capture: o.capture, assets, settings: o.settings });
-  const [cast, folk, anim, fx] = await Promise.all([createCast(R), createFolk(R), createAnim(R), createFx(R)]);
-  const owner = ref => (who(ref).def.owner === 'cast' ? cast : folk);
+  const [cast, folk, beasts, anim, fx] = await Promise.all([createCast(R), createFolk(R), createBeasts(R), createAnim(R), createFx(R)]);
+  const libs = { cast, folk, beasts }, owner = ref => libs[who(ref).def.owner] || folk;
   const people = {
-    preload: refs => Promise.all([cast.preload(refs.filter(r => owner(r) === cast)), folk.preload(refs.filter(r => owner(r) === folk))]),
+    preload: refs => Promise.all(Object.values(libs).map(l => l.preload(refs.filter(r => owner(r) === l)))),
     create(ref, p) { try { return owner(ref).create(ref, p) || standIn(ref, p); } catch (e) { fault('figure ' + ref, e); return standIn(ref, p); } },
-    prop: id => folk.prop(id), crowd: (n, p) => folk.crowd(n, p),
-    ready: () => Promise.all([cast.ready?.(), folk.ready?.()]), trim() { cast.trim?.(); folk.trim?.(); },
+    prop: (id, p) => beasts.prop(id, p), crowd: (n, p) => folk.crowd(n, p),
+    ready: () => Promise.all(Object.values(libs).map(l => l.ready?.())), trim() { for (const l of Object.values(libs)) l.trim?.(); },
   };
   const faults = new Set();
   const fault = (what, e) => { const k = `${what}: ${e?.message || e}`; if (!faults.has(k)) { faults.add(k); console.error(k, e); } };
@@ -35,7 +36,7 @@ export async function createView(canvas, o = {}) {
     propObj: id => V.props.get(id)?.obj || null,
     onFrame(fn) { V.hooks.push(fn); return () => { V.hooks = V.hooks.filter(f => f !== fn); }; },
     async model(name, p = {}) { const f = (V.g?.env.models || o.models)?.[name]; if (f) return (await f())(V, p); if (fx.hasModel(name)) return fx.model(name, p); V.g?.warn(`unknown model ${name}`); return block(p); },
-    held: id => V.stage?.held?.(id) || people.prop(id),
+    held: (id, p) => V.stage?.held?.(id) || people.prop(id, p),
     preload, loadStage, clearStage, frame, resize: (w, h) => R.resize(w, h),
     sweep() { for (const a of [...V.figs.keys()]) dropFig(a); clearStage(); V.g = null; R.trim?.(); assets.trim(1); people.trim(); fx.trim?.(); },
   };
@@ -143,7 +144,7 @@ export async function createView(canvas, o = {}) {
     if (a.mount && typeof a.mount.seat === 'string') { const m = V.figs.get(a.mount.on)?.fig; const s = m?.socket?.(a.mount.seat); if (s && !m.root.userData.noSeat) { m.root.updateMatrixWorld(true); s.getWorldPosition(fig.root.position); } }
     if (f.warped !== a.warped) { f.warped = a.warped; f.an?.reset(); fig.reset?.(); }
     for (const s in f.held) if (f.held[s].id !== a.held[s]) { f.held[s].obj?.removeFromParent(); delete f.held[s]; }
-    for (const s in a.held) if (!f.held[s]) { const obj = V.held(a.held[s]); if (obj) fig.attach(s, obj); f.held[s] = { id: a.held[s], obj }; }
+    for (const s in a.held) if (!f.held[s]) { const obj = V.held(a.held[s], { char: a.char, look: a.look, height: fig.height || a.height, socket: s }); if (obj) fig.attach(s, obj); f.held[s] = { id: a.held[s], obj }; }
     for (const k in f.fx) if (!(k in a.fx)) { fig.effect(k, 0); delete f.fx[k]; }
     for (const k in a.fx) if (f.fx[k] !== a.fx[k]) { f.fx[k] = a.fx[k]; fig.effect(k, a.fx[k]); }
     const d = dt * a.timeScale; ctx.held = f.held; ctx.dist = R.camera.position.distanceTo(fig.root.position);
