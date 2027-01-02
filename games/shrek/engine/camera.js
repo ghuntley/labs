@@ -92,17 +92,21 @@ export class Camera {
     } else {
       const [d, drop, f, ang] = FRAMING[kind] || FRAMING.medium;
       let dd = d * hs * (o.zoom ?? 1), dr = drop * hs;
-      if (kind === 'medium' || kind === 'low') { const cap = a.h * a.size * 1.5 * (o.zoom ?? 1); if (dd > cap) { dr *= cap / dd; dd = cap; } }
-      if (kind === 'full' || kind === 'wide') { const body = a.h * a.size; dd = Math.max(dd * 0.8, body * (kind === 'full' ? 2.3 : 4.2)) * (o.zoom ?? 1); dr = Math.min(dr, body * 0.4); }
+      const giant = !!a.info?.neck;
+      if (giant) { dd = ({ extreme: 2.2, close: 3.2, medium: 4.6, low: 5, high: 6 }[kind] || d) * hs * (o.zoom ?? 1); dr *= 0.3; }
+      else if (kind === 'medium' || kind === 'low') { const cap = a.h * a.size * 1.5 * (o.zoom ?? 1); if (dd > cap) { dr *= cap / dd; dd = cap; } }
+      if (kind === 'full' || kind === 'wide') { const body = a.h * a.size; dd = (giant ? body * (kind === 'full' ? 2.6 : 4) : Math.max(dd * 0.8, body * (kind === 'full' ? 2.3 : 4.2))) * (o.zoom ?? 1); dr = Math.min(dr, body * 0.4); }
       look = [eye[0], eye[1] - dr, eye[2]]; fov = f;
-      if (quad) { const back = (kind === 'full' || kind === 'wide' ? 0.8 : kind === 'medium' ? 0.3 : 0.1) * (a.info.eye[1] * a.k * a.size); look = offset(look, a.yaw, 0, 0, -back); }
+      if (giant) look = kind === 'full' || kind === 'wide' ? offset(a.pos, a.yaw, 0, a.h * a.size * 0.45, a.h * a.size * 0.3) : offset(look, yaw, 0, -hs * 0.15, hs * 0.3);
+      if (quad && !a.info.neck) { const back = (kind === 'full' || kind === 'wide' ? 0.8 : kind === 'medium' ? 0.3 : 0.1) * (a.info.eye[1] * a.k * a.size); look = offset(look, a.yaw, 0, 0, -back); }
       let an = o.angle ?? ang * side;
       if (b && o.angle === undefined) {
         // Swing out far enough that the partner stays out of the frame.
         const L = Math.max(0.3, flat(eye, b.pos)), clear = Math.atan2(b.r * b.size + 0.15, L) + Math.atan(Math.tan(f / 114.6) * 1.5);
-        if (dd > L - b.r * 1.5) an = side * clamp(Math.max(ang, clear), ang, 1.25);
+        if (giant) an = side * 0.85; else if (dd > L - b.r * 1.5) an = side * clamp(Math.max(ang, clear), ang, 1.25);
       }
       pos = offset(look, yaw + an, 0, kind === 'low' ? -dd * 0.35 : kind === 'high' ? dd * 0.5 : hs * 0.1, dd);
+      if (giant) pos[1] = Math.max(pos[1], a.pos[1] + hs * (kind === 'low' ? 0.3 : 0.6));
     }
     return this.judge(a, b, kind, pos, look, fov, o);
   }

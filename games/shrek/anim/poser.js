@@ -66,6 +66,14 @@ export class Poser {
   head(s, x, y, z, o) {
     const S = this.fk(), d = sgn(s), r = S.headR; fr.copy(S.W[B.head]);
     T.set(S.headC.x + x * d * r, S.headC.y + y * r, S.headC.z + z * r).applyQuaternion(fr).add(S.P[B.head]);
+    if (S.chibi > 0) {
+      // Short arms can't reach a big head: bow the head to meet the hand, and aim lower.
+      const w = o?.w ?? 1, over = T.distanceTo(S.P[ARM[s][1]]) / S.arm - 0.95;
+      if (over > 0 && w > 0.05) {
+        this.look(clamp(over * 1.2, 0, 0.45) * w * S.chibi).shrug(0.25 * w * S.chibi, 0.1, s); this.fk(); fr.copy(S.W[B.head]);
+        T.set(S.headC.x + x * d * r, S.headC.y + (y - clamp(over, 0, 0.5) * S.chibi) * r, S.headC.z + z * r).applyQuaternion(fr).add(S.P[B.head]);
+      }
+    }
     return this.place(s, o);
   }
   // Around the mouth, in head radii.
