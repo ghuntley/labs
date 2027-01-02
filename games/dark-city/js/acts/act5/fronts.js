@@ -106,8 +106,8 @@ export function home(S, f, P) {
   });
   const leaf = S.part(q => { q.at(dw / 2, 0, 0, 0, () => A.door(q, 0, 0, dw, dh, { depth: 0, mat: 'paint', tint: 0x2e4a3c })); }, { at: f.p(-dw / 2, sill, -0.3), yaw: f.yaw });
   S.bind('fdoor', v => { leaf.rotation.y = f.yaw + v * 1.5; });
-  lit(S, f, 0, sill + 3.4, 1.6, { color: 0xffd090, intensity: 26, range: 11, priority: 1 });
-  lit(S, f, -4, 2.8, 1.0, { color: 0xe0e0a0, intensity: 8, range: 6, min: 1 });
+  lit(S, f, 0, sill + 3.6, 1.4, { target: f.p(0, 0, 2.2), angle: 0.9, penumbra: 0.7, color: 0xffd090, intensity: 24, range: 10, priority: 1, haze: 0.5 });
+  lit(S, f, -4, 2.8, 1.0, { color: 0xe0e0a0, intensity: 4, range: 6, min: 1 });
   lit(S, f, 0, sill + 2, -1.2, { color: 0xffc080, intensity: 6, range: 4, min: 1 });
   mark(S, f, 'leak', 2.6, 3.6, [1, 2]); mark(S, f, 'grime', -2.6, 2, 1.5);
 }
@@ -150,8 +150,8 @@ export function works(S, f, P, id) {
     card(m, P.flat('ghost'), 0, top + 1.6, 0.42, 9, 2.25); m.use('iron').cbox(0, top + 1.6, 0.3, 9.2, 2.45, 0.2, { bev: 0 });
   });
   const [dx] = holes[1];
-  lit(S, f, dx, 4.4, 1.6, { color: 0xffc070, intensity: 30, range: 12 });
-  lit(S, f, holes[0][0], 3.8, 1.5, { color: 0xd8d090, intensity: 12, range: 8, min: 1 });
+  lit(S, f, dx, 4.7, 0.9, { target: f.p(dx, 0, 1.8), angle: 1.0, penumbra: 0.6, color: 0xffc070, intensity: 40, range: 12, haze: 0.7 });
+  lit(S, f, holes[0][0], 3.8, 1.5, { color: 0xd8d090, intensity: 6, range: 7, min: 1 });
   for (let i = 0; i < 4; i++) mark(S, f, r.pick(['leak', 'soot', 'grime', 'crack']), r.range(-hw + 1, hw - 1), r.range(2.5, 6), r.range(1.5, 3), 0.02);
   S.emit('steam', ...f.p(hw - 1.4, 2.5, 1.2), { size: 0.8, rate: 0.4, min: 2 });
 }
@@ -179,9 +179,9 @@ function shop(S, f, P, o) {
       S.halo(...m.world(x, f.top + 0.5 + bh / 2, 1.0), 3, o.glow, 0.2);
     }
   });
-  lit(S, f, -1, 2.4, 1.4, { color: o.glow || 0xffc880, intensity: 28, range: 12 });
-  lit(S, f, 0, 2.8, -1.5, { color: o.bulb || 0xffd8a0, intensity: 10, range: 6, min: 2 });
-  const [x, , z] = f.p(-1, 0, 2.2); S.spill(x, Y + 0.01, z, w, 4, o.glow || 0xffc880, 0.12, { yaw: f.yaw });
+  lit(S, f, -1, 3.0, 0.8, { target: f.p(-1, 0, 3.5), angle: 1.0, penumbra: 0.7, color: o.glow || 0xffc880, intensity: 24, range: 10 });
+  lit(S, f, 0, 2.8, -1.5, { color: o.bulb || 0xffd8a0, intensity: 6, range: 6, min: 2 });
+  const [x, , z] = f.p(-1, 0, 2.2); S.spill(x, Y + 0.01, z, w, 4, o.glow || 0xffc880, 0.07, { yaw: f.yaw });
 }
 const counter = (m, w, d, r, c = 0x7a2018) => {
   const L = w - 4, x = -1;
@@ -241,8 +241,8 @@ export function railway(S, z, { reach, half, y }) {
   }
   // lamps hung beneath
   for (const x of [-4, 4, -20, 20]) { m.glow(0xffc070, 2.5).ball(x, y - 1.6, z, 0.15, { rows: 4 }); G().rod([x, y - 1.1, z], [x, y - 1.5, z], 0.02); S.halo(x, y - 1.6, z, 2, 0xffc070, 0.25); }
-  S.light(0, y - 2.2, z, { color: 0xffc070, intensity: 60, range: 16 });
-  S.light(0, y - 3, z - 9, { color: 0xffc890, intensity: 70, range: 18, min: 1 });
+  S.light(0, y - 2.2, z, { target: [0, 0, z + 0.1], angle: 1.1, color: 0xffc070, intensity: 70, range: 16 });
+  S.light(0, y - 3, z - 9, { target: [0, y - 1, z], angle: 0.6, color: 0xffc890, intensity: 40, range: 18, min: 1, haze: 0 });
   // a row of small lamps along each girder
   for (const s of [-1, 1]) for (let x = -24; x <= 24; x += 4) { m.glow(0xffc070, 2).cbox(x, y - 1.45, z + s * (hw + 0.1), 0.2, 0.12, 0.2); if (x % 8 === 0) S.halo(x, y - 1.5, z + s * (hw + 0.3), 1.3, 0xffc070, 0.25); }
   G(); for (const s of [-1, 1]) { m.box(0, y + 1.2, z + s * hw, L, 0.08, 0.08, { bev: 0 }); for (let x = -60; x <= 60; x += 3) m.box(x, y + 0.2, z + s * hw, 0.08, 1.0, 0.08, { bev: 0 }); }
@@ -264,7 +264,7 @@ export function railway(S, z, { reach, half, y }) {
     q.glow(0xfff0d0, 4).ball(8.05, 1.6, 0, 0.2, { rows: 4 });
   }, { at: [0, y + 0.3, z + 1.8], shadow: false });
   if (!S.bare) S.glows(Array.from({ length: cars }, (_, i) => [-i * pitch, 2.7, 0, 7, 0xffc070, 0.12]), { parent: train, fog: 0.008 });
-  S.light(0, 2.5, -3, { color: 0xffc070, intensity: 80, range: 22, parent: train, min: 1 });
+  S.light(0, 2.5, -3, { color: 0xffc070, intensity: 40, range: 18, parent: train, min: 1 });
   // it sets out as the car draws near, so that the two meet
   const lap = reach * 2 + len + 60, c = S.thing('car'), mid = reach + 20; let u = mid - 10, told = false, was = c.pos[2];
   S.on(dt => {
@@ -305,7 +305,7 @@ export function extras(S, P, A_) {
     m.use('girder'); for (const s of [-1, 1]) { m.box(0, y - 0.5, z + s * 1.6, F * 2, 0.5, 0.3); m.tube([[-F, y - 4, z + s * 1.6], [-5, y - 1.2, z + s * 1.6], [0, y - 0.6, z + s * 1.6], [5, y - 1.2, z + s * 1.6], [F, y - 4, z + s * 1.6]], 0.18, { cuts: 16, fixed: 4 }); }
     for (const s of [0, PI]) m.at(0, y, z, s, () => { for (let i = -3; i <= 3; i++) card(m, A_.lit(i % 3 ? 'crossed' : 'dark'), i * 2.8, 1.9, 1.72, 1.6, 1.8, 0.6); });
     m.glow(0xffc070, 2.5).ball(0, y - 0.3, z, 0.18, { rows: 4 }); S.halo(0, y - 0.3, z, 2.2, 0xffc070, 0.25);
-    S.light(0, y - 1.5, z, { color: 0xffc070, intensity: 60, range: 18 });
+    S.light(0, y - 1.5, z, { target: [0, 0, z + 0.1], angle: 0.8, color: 0xffc070, intensity: 120, range: 18 });
   }
   if (P.id === 'town') {
     // strings of bulbs across the street
