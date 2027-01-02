@@ -11,6 +11,7 @@ import { Sky } from './sky.js';
 import { Post, VOL_LIGHTS } from './post.js';
 import { createWater, createReflector, createVolume } from './water.js';
 import { analyse } from './shape.js';
+import { createShotLight } from './shotlight.js';
 import { FOG, COMMON } from './glsl.js';
 
 export { TIERS };
@@ -31,7 +32,7 @@ export function flicker(t, seed, kind = 1) {
 
 export async function createRenderer(canvas, o = {}) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, stencil: false, preserveDrawingBuffer: !!o.capture, powerPreference: 'high-performance' });
-  renderer.toneMapping = THREE.NoToneMapping; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.toneMapping = THREE.NoToneMapping; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.autoClear = false; renderer.info.autoReset = false; renderer.setPixelRatio(1);
   const gl = renderer.getContext();
   let gpu = ''; try { const e = gl.getExtension('WEBGL_debug_renderer_info'); gpu = String(gl.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : gl.RENDERER)); } catch { /* hidden */ }
@@ -39,6 +40,8 @@ export async function createRenderer(canvas, o = {}) {
   const autoTier = pickTier(gpu, handheld, navigator.deviceMemory || 8, navigator.hardwareConcurrency || 8);
   const floatOK = renderer.extensions.has('EXT_color_buffer_float') || renderer.extensions.has('EXT_color_buffer_half_float');
   cfg.assets = o.assets || null;
+  // ?gfx=noshot,notaa switches features off for comparison
+  const flags = {}; try { for (const t of (new URLSearchParams(location.search).get('gfx') || '').split(',')) if (t) { const [k, v] = t.split(/[=:]/); flags[k] = v === undefined ? true : isNaN(+v) ? v : +v; } } catch { /* no location */ }
 
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(55, 16 / 9, 0.1, 2500);
   const sun = new THREE.DirectionalLight(0xffffff, 3); sun.name = 'gfx:sun'; scene.add(sun, sun.target);
@@ -105,12 +108,12 @@ export async function createRenderer(canvas, o = {}) {
       isLight: true, isSpotLight: spot, isPointLight: !spot, type: spot ? 'SpotLight' : 'PointLight',
       position: v3(d.pos || d.position || [0, 3, 0]), color: col(d.color || '#ffc890'), intensity: d.intensity ?? (spot ? 20 : 15), distance: d.range ?? d.distance ?? (spot ? 15 : 12),
       angle: d.angle ?? 0.6, penumbra: d.penumbra ?? 0.5, decay: d.decay ?? 2, flicker: d.flicker ?? (d.fire ? 'fire' : 0), visible: true, priority: d.priority || 0, glow: d.glow ?? 1, follow: d.follow || d.attach || null, offset: d.offset ? v3(d.offset) : null,
-      seed: lights.size * 1.37 + (d.pos?.[0] || 0), userData: {}, target: { position: v3(d.target || d.to || [0, 0, 0]) }, beam: null, fixed: !!d.fixed,
+      seed: lights.size * 1.37 + (d.pos?.[0] || 0), userData: {}, target: { position: v3(d.target || d.to || [0, 0, 0]) }, beam: null, fixed: !!d.fixed, name: d.name || d.id || '', keep: !!d.keep,
       get range() { return L.distance; }, set range(v) { L.distance = v; },
       set(p = {}) {
         if (p.pos || p.position) v3(p.pos || p.position, L.position); if (p.color !== undefined) L.color.copy(col(p.color));
         if (p.target || p.to) v3(p.target || p.to, L.target.position);
-        for (const k of ['intensity', 'angle', 'penumbra', 'decay', 'flicker', 'visible', 'priority', 'glow', 'follow']) if (p[k] !== undefined) L[k] = p[k];
+        for (const k of ['intensity', 'angle', 'penumbra', 'decay', 'flicker', 'visible', 'priority', 'glow', 'follow', 'name', 'keep']) if (p[k] !== undefined) L[k] = p[k];
         if (p.range ?? p.distance) L.distance = p.range ?? p.distance;
         syncBeam(); return L;
       },
@@ -140,26 +143,31 @@ export async function createRenderer(canvas, o = {}) {
     }
     active.sort((a, b) => a.score - b.score);
     for (const L of lights) L.was = false;
-    const n = Math.min(max, active.length);
+    const n = Math.min(max, active.length), next = active[max];
+    active.length = n; active.forEach((L, i) => { L.rank = i; });
+    // flashes and lights marked `keep` lead, so the shot rig can leave them alone
+    let ex = 0; for (const L of active) { L.exempt = !!(L.flash || L.keep); if (L.exempt) ex++; }
+    if (ex) active.sort((a, b) => b.exempt - a.exempt);
     for (let i = 0; i < n; i++) {
       const L = active[i]; L.was = true;
       let k = L.flash ? (1 - L.t / L.life) ** 1.5 : L.k;
       // fade the last slot out as the next candidate approaches, to hide popping
-      if (!L.flash && active.length > max && i >= max - 2) k *= Math.min(1, Math.max(0, (active[max].score - L.score) / 4));
+      if (!L.flash && next && L.rank >= max - 2) k *= Math.min(1, Math.max(0, (next.score - L.score) / 4));
       const I = L.intensity * k;
       G.uLP.value[i].set(L.position.x, L.position.y, L.position.z, L.distance);
       G.uLC.value[i].set(L.color.r * I, L.color.g * I, L.color.b * I, L.decay);
       if (L.isSpotLight) { tmp.subVectors(L.target.position, L.position).normalize(); G.uLD.value[i].set(tmp.x, tmp.y, tmp.z, Math.cos(Math.min(1.5, L.angle))); } else G.uLD.value[i].set(0, -1, 0, -2);
     }
-    G.uLN.value = n; active.length = n;
+    G.uLN.value = n;
   }
 
   // ------------------------------------------------------------ geometry and adoption
   // The view's draw list is gathered before shadows are drawn, so objects on their own layer can join just that pass.
-  const drawShadows = renderer.shadowMap.render;
+  const drawShadows = renderer.shadowMap.render; let rig = null;
   renderer.shadowMap.render = function (lights, sc, cam) {
     const mask = cam.layers.mask; cam.layers.enable(SHADE_LAYER);
     try { drawShadows.call(this, lights, sc, cam); } finally { cam.layers.mask = mask; }
+    if (cam === camera && sc === scene) rig?.drawShadow(cam);
   };
 
   const prepared = new WeakMap();
@@ -203,7 +211,7 @@ export async function createRenderer(canvas, o = {}) {
   const R = {
     THREE, renderer, scene, camera, assets: o.assets, settings: o.settings || {}, capture: !!o.capture, tier: 'high', q: {}, exposure: 1, time: 0,
     floatOK, sun, sunDir: new THREE.Vector3(0.5, 0.8, 0.35).normalize(), uniforms: G, look: null, lookEnv: {}, def: null, gpu, wind: G.uWind.value,
-    handlesFade: true,
+    handlesFade: true, flags, noRig: !!flags.noshot,
 
     setTier(t) {
       auto = !TIERS[t];
@@ -212,11 +220,11 @@ export async function createRenderer(canvas, o = {}) {
       R.tier = tier; R.q = { ...TIERS[tier], tier, handheld, auto };
       const q = R.q;
       cfg.cap = q.texSize; cfg.aniso = Math.min(q.aniso, renderer.capabilities.getMaxAnisotropy());
-      setShadeQuality(q); Mat.setupKit(q, renderer, scene); if (!first) { Mat.touchAll(); refreshAll(); }
+      setShadeQuality(q); Mat.setupKit(q, renderer, scene); rig?.dispose(); if (!first) { Mat.touchAll(); refreshAll(); }
       post?.dispose(); post = new Post(renderer, q, floatOK); R.post = post;
       sky.setQuality(q);
       renderer.shadowMap.enabled = q.shadows > 0; sun.castShadow = q.shadows > 0;
-      if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; }
+      if (sun.shadow.map) { sun.shadow.map.depthTexture?.dispose(); sun.shadow.map.dispose(); sun.shadow.map = null; }
       sun.shadow.mapSize.set(q.shadows || 512, q.shadows || 512);
       gov.reset();
       if (cur) apply(cur);
@@ -300,7 +308,7 @@ export async function createRenderer(canvas, o = {}) {
       gov.grace = Math.max(gov.grace, 1.5);
     },
     clearSet(root) {
-      R.building = false; Mat.kitPhase(false, true); for (const f of setHooks) f('clear', R.def, root);
+      R.building = false; Mat.kitPhase(false, true); rig.clear(); for (const f of setHooks) f('clear', R.def, root);
       root?.removeFromParent();
       for (const L of [...lights]) L.remove();
       for (const t of [...things]) t.remove();
@@ -327,6 +335,9 @@ export async function createRenderer(canvas, o = {}) {
     },
 
     addLight,
+    // shotLight(desc) lights the subjects of staged shots for the rest of the beat; null clears. See README.md.
+    shotLight: d => rig.set(d),
+    get shotInfo() { return rig.info; },
     // flashLight(pos, color, intensity, range, life) or flashLight({pos, color, intensity, range, life|dur})
     flashLight(pos, color = '#ffd9a0', intensity = 30, range = 14, life = 0.25) {
       if (pos && !Array.isArray(pos) && !pos.isVector3 && !pos.isObject3D) ({ pos, color = '#ffd9a0', intensity = 30, range = 14, life = pos.dur ?? 0.25 } = pos);
@@ -379,6 +390,7 @@ export async function createRenderer(canvas, o = {}) {
 
       fitShadow(L);
       updateLights(dt, R.time);
+      rig.update({ g, figs: f.figs, shot: f.shot, cine: f.cine ?? !!g?.cine, focus: f.focus, focusAt: focus, dt: rdt, cut: f.cut, L, env: R.lookEnv, time: R.time, capture: R.capture });
       for (const t of things) t.update?.(L);
       for (const fn of before) fn(renderer, scene, camera);
 
@@ -466,7 +478,7 @@ export async function createRenderer(canvas, o = {}) {
     pf.focus = f.focus || 6; pf.aperture = Math.max(0, f.aperture || 0);
     if (post.aoRT) { tmp.copy(lightDir).transformDirection(camera.matrixWorldInverse); post.ao.uniforms.uL.value.set(tmp.x, tmp.y, tmp.z, lit ? L.contact * Math.min(1, sunBase / 1.5) : 0); }
     if (post.volRT) {
-      const u = post.vol.uniforms, map = lit && sun.shadow.map?.texture;
+      const u = post.vol.uniforms, map = lit && sun.shadow.map?.depthTexture;
       const inside = L.interior > 0.5;
       u.uVol.value.set(map ? L.vol * (inside ? 0.003 : 0.0012 + Math.min(0.003, L.fogD * 0.2)) : 0, Math.min(70, sun.shadow.camera.right * 2.2), groundY, inside ? 0.02 : 0.06);
       u.tShadow.value = map || null; if (map) u.uShadowM.value.copy(sun.shadow.matrix);
@@ -484,6 +496,7 @@ export async function createRenderer(canvas, o = {}) {
     pf.rays[0] = tmp.x * 0.5 + 0.5; pf.rays[1] = tmp.y * 0.5 + 0.5; pf.rays[2] = vis * L.rays * 0.35;
   }
 
+  rig = createShotLight(R, { lights, active, sun, lightDir, flicker, drawShadows: (l, s, c) => drawShadows.call(renderer.shadowMap, l, s, c) });
   R.setTier(o.tier); R.setLook('day');
   await settled();
   return R;

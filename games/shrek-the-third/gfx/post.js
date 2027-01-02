@@ -128,13 +128,13 @@ export class Post {
         gl_FragColor = vec4(acc / ${q.gi || 6}. * uGain * (1. - smoothstep(50., 120., z)), 1.);
       }`, { ...this.common, tSrc: U(this.scene.texture), uPx: U(new THREE.Vector2()), uGain: U(1) });
 
-    this.vol = P(DEPTH + THREE.ShaderChunk.packing + `
+    this.vol = P(DEPTH + `
       #define VN ${q.vol || 8}
-      uniform sampler2D tShadow, tNoise; uniform mat4 uShadowM, uCamW; uniform vec3 uCamP, uSunW, uVolC; uniform vec4 uVol; uniform float uTime;
+      uniform highp sampler2DShadow tShadow; uniform sampler2D tNoise; uniform mat4 uShadowM, uCamW; uniform vec3 uCamP, uSunW, uVolC; uniform vec4 uVol; uniform float uTime;
       uniform vec4 uLP[${VOL_LIGHTS}]; uniform vec3 uLC[${VOL_LIGHTS}];
       float lit(vec3 w){ vec4 s = uShadowM * vec4(w, 1.); s.xyz /= s.w;
         if (s.x < 0. || s.x > 1. || s.y < 0. || s.y > 1. || s.z > 1.) return .6;
-        return step(s.z - .002, unpackRGBAToDepth(texture2D(tShadow, s.xy))); }
+        return texture(tShadow, vec3(s.xy, s.z - .002)); }
       void main(){
         vec3 vp = vpos(vUv); float full = length(vp), dist = min(full, uVol.y);
         vec3 rd = normalize(mat3(uCamW) * vp), acc = vec3(0.);

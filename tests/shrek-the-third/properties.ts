@@ -23,3 +23,5 @@ export const choices_offer_options = live(u => !u.choices || u.options > 0);
 export const cutscenes_hide_prompts = live(u => u.ctrl !== 'cine' || !u.prompt);
 export const at_most_five_companions = live(u => u.peers <= 5 && u.seen <= 5);
 export const words_keep_to_the_edges = live(u => u.centred === 0);
+export const scenery_and_cast_draw_without_faults = live(u => u.faults === 0);
+export const lips_move_within_range = live(u => u.lips >= 0 && u.lips <= 100);

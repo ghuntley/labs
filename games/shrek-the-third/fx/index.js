@@ -92,7 +92,7 @@ export async function createFx(R) {
     R.flashLight?.([p[0], p[1], p[2]], colArr(c), i, range, life);
   };
   F.holdLight = (p, c, i, range) => {
-    const l = R.addLight({ pos: [...p], color: colArr(c), intensity: i, range, flicker: 'fire', priority: 1 }), rm = l.remove;
+    const l = R.addLight({ pos: [...p], color: colArr(c), intensity: i, range, flicker: 'fire', priority: 1, keep: true }), rm = l.remove;
     held.add(l); l.remove = () => { held.delete(l); return rm(); }; return l;
   };
   F.skyFlash = k => { sky = Math.max(sky, k * F.flashK); };

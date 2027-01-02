@@ -59,7 +59,8 @@ try {
 
     // The first chapter speaks.
     await a.click('#play'); await playing(a, 'dinner-theatre');
-    if (await voiced(a)) { await speaking(a); assert.ok(packs.includes('dinner-theatre')); assert.ok(!packs.includes('the-ball')); await a.waitForSelector('#sub:not([hidden])'); }
+    if (await voiced(a)) { await speaking(a); assert.ok(packs.includes('dinner-theatre')); assert.ok(!packs.includes('the-ball')); await a.waitForSelector('#sub:not([hidden])');
+      assert.ok(await ev(a, () => { const l = { id: 'ride.1', _ch: 'dinner-theatre', t: 0.5 }; S3.audio.mouth(l); return l.track?.aligned && l.track.words.length > 3; }), 'lip sync is aligned'); }
     await clean(a);
     await finish(a); await screen(a, 'results'); assert.ok(+(await a.getAttribute('body', 'data-stars')) >= 1);
     await a.click('#next'); await playing(a, 'royal-duties');

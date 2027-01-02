@@ -1,4 +1,5 @@
 // Drives figures in node without a renderer.
+import { readFile } from 'node:fs/promises';
 import * as THREE from '../../../games/shrek-the-third/vendor/three.module.min.js';
 import { createCast } from '../../../games/shrek-the-third/app/cast.js';
 import { CAST, CLIPS } from '../../../games/shrek-the-third/core/vocab.js';
@@ -63,3 +64,11 @@ export function finite(f) {
 }
 export const dirOf = (f, n = 'handR') => new THREE.Vector3(0, 0, 1).applyQuaternion(f.socket(n).getWorldQuaternion(new THREE.Quaternion()));
 export const sockAt = (f, n) => f.socket(n).getWorldPosition(new THREE.Vector3());
+
+// A cast that loads the baked hero models from disk.
+export function diskAssets(o = {}) {
+  const root = new URL('../../../games/shrek-the-third/', import.meta.url), log = [];
+  const read = async p => { log.push(p); if (o.fail?.(p)) throw new Error('404 ' + p); const b = await readFile(new URL(p, root)); return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength); };
+  return { log, url: p => p, buffer: read, texture: async p => { await read(p); const t = new THREE.Texture(); t.name = p; return t; } };
+}
+export const makeHeroCast = (detail = 3, o = {}) => createCast({ ...fakeR(detail), assets: diskAssets(o), ...o.R });

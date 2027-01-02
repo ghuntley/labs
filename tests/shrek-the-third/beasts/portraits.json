@@ -1,0 +1,20 @@
+[
+{"id": "shrek-a", "cast": "shrek", "ref": 1725, "y": 1.84, "z": 0.25, "span": 0.8, "yaw": 0.35, "key": 0.9, "look": "day"},
+{"id": "shrek-gold", "cast": "shrek", "ref": 1160, "y": 1.84, "z": 0.25, "span": 0.8, "yaw": 0.1, "key": 1.1, "look": "golden", "el": 24},
+{"id": "shrek-side", "cast": "shrek", "ref": 1150, "y": 1.84, "z": 0.25, "span": 0.8, "yaw": -0.8, "key": -0.2, "look": "golden", "face": "laugh", "el": 24},
+{"id": "shrek-eyes", "cast": "shrek", "ref": 1725, "y": 1.89, "z": 0.3, "span": 0.3, "yaw": 0.3, "key": 0.9},
+{"id": "shrek-mouth", "cast": "shrek", "ref": 2884, "y": 1.76, "z": 0.36, "span": 0.4, "yaw": 0.25, "key": 0.8, "shape": "A"},
+{"id": "shrek-angry", "cast": "shrek", "ref": 2884, "y": 1.84, "z": 0.25, "span": 0.8, "yaw": -0.4, "key": -1.2, "look": "candlelit", "face": "angry", "el": 20},
+{"id": "fiona-a", "cast": "fiona", "ref": 1145, "y": 1.72, "z": 0.1, "span": 0.56, "yaw": 0.4, "key": 1.0, "look": "golden", "el": 24},
+{"id": "fiona-side", "cast": "fiona", "ref": 1254, "y": 1.72, "z": 0.1, "span": 0.56, "yaw": -1.0, "key": -0.4, "look": "golden", "el": 24},
+{"id": "fiona-back", "cast": "fiona", "ref": 1150, "y": 1.72, "z": 0.1, "span": 0.56, "yaw": 2.6, "key": 1.5, "look": "golden", "gaze": false, "el": 24},
+{"id": "fiona-eyes", "cast": "fiona", "ref": 1145, "y": 1.72, "z": 0.15, "span": 0.22, "yaw": 0.3, "key": 0.9},
+{"id": "fiona-smile", "cast": "fiona", "ref": 1190, "y": 1.72, "z": 0.1, "span": 0.56, "yaw": 0.15, "key": 0.8, "look": "day", "face": "smile"},
+{"id": "charming-a", "cast": "charming", "ref": 3105, "y": 1.69, "z": 0.08, "span": 0.4, "yaw": 0.25, "key": 0.9, "look": "day"},
+{"id": "charming-side", "cast": "charming", "ref": 135, "y": 1.69, "z": 0.08, "span": 0.4, "yaw": 0.7, "key": 1.3, "look": "golden", "el": 24},
+{"id": "charming-back", "cast": "charming", "ref": 4427, "y": 1.69, "z": 0.08, "span": 0.4, "yaw": 2.5, "key": 1.5, "look": "day", "gaze": false},
+{"id": "charming-eyes", "cast": "charming", "ref": 2215, "y": 1.685, "z": 0.1, "span": 0.17, "yaw": 0.25, "key": 0.9},
+{"id": "charming-shout", "cast": "charming", "ref": 2110, "y": 1.69, "z": 0.08, "span": 0.4, "yaw": -0.3, "key": 0.6, "look": "day", "face": "angry", "shape": "A"},
+{"id": "shrek-talk", "cast": "shrek", "ref": 1150, "y": 1.84, "z": 0.25, "span": 0.8, "yaw": 0.3, "key": 0.9, "say": "What are you people doing in my beautiful swamp?", "emo": "excited", "dur": 3.0, "at": 0.5, "strip": 8, "gap": 0.12},
+{"id": "fiona-talk", "cast": "fiona", "ref": 1205, "y": 1.72, "z": 0.1, "span": 0.56, "yaw": 0.3, "key": 0.9, "say": "Before you go, there is something very important I must tell you.", "emo": "nervous", "dur": 3.5, "at": 0.7, "strip": 8, "gap": 0.12}
+]

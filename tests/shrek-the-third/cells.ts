@@ -49,6 +49,7 @@ export const ui = extract(({ document: d, window: w }) => {
     heroes: d.querySelectorAll('.pick [aria-pressed="true"]').length, buttons: d.querySelectorAll('#panel button').length,
     ch: body.ch ?? '', beat: Number(body.beat ?? 0), ctrl: body.ctrl ?? '', task: body.task ?? '', act: body.act ?? '', net: body.net ?? '',
     peers: Number(body.peers ?? 0), seen: Number(body.seen ?? 0), stars: Number(body.stars ?? 0), done: body.done ?? '',
+    faults: Number(body.faults ?? 0), figs: Number(body.figs ?? 0), lips: body.lips ? Number(body.lips) : 0,
     score: Number(h.score ?? 0), shownScore: Number(text('score').replaceAll(',', '')), hp: h.hp === undefined || h.hp === '' ? 100 : Number(h.hp),
     where: text('where'), sub: shown('sub'), line: el('sub')?.lastElementChild?.textContent ?? '', choices: shown('choices'), options: d.querySelectorAll('#choices button').length,
     prompt: shown('prompt'), qte: shown('qte'), heading: d.querySelector('#panel h1, #panel h2')?.textContent ?? '',

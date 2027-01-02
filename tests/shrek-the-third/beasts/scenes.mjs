@@ -1,6 +1,6 @@
 // Contact sheet of staged scenes in the real engine, with real held items, riders and carried actors.
 //   node tests/shrek-the-third/beasts/scenes.mjs scenes.json|held|mounts out.jpg [--q low] [--cols 6] [--size 320x360]
-// A scene: { cast, base, held, heldL, clip, u, yaw, zoom, y, speed, data, face, scale, label, fx, t, look, riders: [{ cast, off, socket, base, yaw, held, face, data }] }
+// A scene: { cast, base, held, heldL, clip, u, yaw, zoom, y, speed, data, face, scale, label, fx, t, look, old (generated model), talk, frame: 'face', riders: [{ cast, off, socket, base, yaw, held, face, data }] }
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { args, serve, browser, page } from '../tools/lib.mjs';
 
@@ -40,6 +40,7 @@ const p = await page(b, `${srv.url}?trailer=1&q=${a.q || 'low'}`, { size });
 let code = 0;
 try {
   await p.waitForFunction(() => window.capture?.ready);
+  await p.evaluate(() => { globalThis.S3_HERO_PREVIEW = true; });
   const cast = [...new Set(scenes.flatMap(s => [s.cast, ...(s.riders || []).map(r => r.cast)]))];
   await p.evaluate(async ([cast, set]) => {
     await window.capture.stage({ set, cast, run(g) { for (const pr of [...g.props.values()]) pr.remove(); const M = g.setDef.marks || {}; window.__o = [...g.where(M.center ? 'center' : 'start').pos]; } });
@@ -50,6 +51,7 @@ try {
     await p.evaluate(async s => {
       const C = window.capture, g = C.g, o = window.__o;
       for (const x of [...g.actors.values()]) x.remove();
+      const heroes = C.V.cast.beasts.sys?.heroes; if (heroes) heroes.on = !s.old;
       const mk = (id, d, at) => {
         const x = g.spawn(id, d.cast, at, { base: d.base, face: d.face, scale: d.scale, seed: d.seed || 1, solid: false, data: { still: true, ...d.data } });
         if (d.held) x.hold(d.held); if (d.heldL) x.hold(d.heldL, 'handL'); if (d.fx) x.effect(d.fx, 1); return x;
@@ -57,14 +59,15 @@ try {
       const h = mk('h', s, [o[0], o[1] + (s.y || 0), o[2], 0]);
       h.mode = 'fixed'; h.pos[1] = o[1] + (s.y || 0); h.ctrl = () => true;
       if (s.speed) { h.speed = s.speed; h.moveDir = [0, 0, 1]; }
+      if (s.talk) { h.speaking = { t: 0.6, dur: 99, emo: s.talk, int: 0.9, text: 'What are you doing in my swamp?', viseme: 'A' }; h.talk = 0.9; }
       (s.riders || []).forEach((r, i) => { const x = mk('r' + i, r, h.pos); x.attach(h, r.off || [0, h.height * 0.7, 0], { socket: r.socket, base: r.base, yaw: r.yaw }); });
-      const H = h.height, yaw = s.yaw ?? 0.5, d = H * 3.3 * (s.zoom || 1), look = [o[0], h.pos[1] + H * (s.look ?? (s.riders ? 0.75 : 0.55)), o[2]];
+      const H = h.height, yaw = s.yaw ?? 0.5, face = s.frame === 'face', d = H * (face ? 1.15 : 3.3) * (s.zoom || 1), look = [o[0], h.pos[1] + H * (s.look ?? (face ? 0.86 : s.riders ? 0.75 : 0.55)), o[2] + (s.fwd || 0) * H];
       g.cam.shot({ pos: [look[0] + Math.sin(yaw) * d, look[1] + H * 0.25, look[2] + Math.cos(yaw) * d], look, fov: 30, aperture: 0 });
       await C.seek(s.t || 1, 1);
       if (s.clip) { const m = g.clip(s.clip); h.anim(s.clip, { hold: true }); await C.seek(s.u !== undefined ? s.u * m.dur : m.hits[0] ?? m.dur / 2, 2); }
       await C.step(1 / 30); await C.step(1 / 30);
     }, s);
-    shots.push({ img: (await p.screenshot({ type: 'jpeg', quality: 85 })).toString('base64'), label: s.label || [s.cast, s.held, s.clip || s.base, ...(s.riders || []).map(r => '+' + r.cast)].filter(Boolean).join(' ') });
+    shots.push({ img: (await p.screenshot({ type: 'jpeg', quality: 85 })).toString('base64'), label: s.label || [s.old ? 'before' : '', s.cast, s.held, s.clip || s.base, ...(s.riders || []).map(r => '+' + r.cast)].filter(Boolean).join(' ') });
   }
   const info = await p.evaluate(() => window.capture.info());
   if (info.error || info.faults.length) { console.error(JSON.stringify(info)); code = 1; }

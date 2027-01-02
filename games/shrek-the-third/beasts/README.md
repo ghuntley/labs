@@ -2,7 +2,7 @@
 
 `beasts/` and `people/` share one runtime and one model builder, both kept here. This folder also holds the ogres, fairy-tale creatures and animals. The humans are described in [`people/README.md`](../people/README.md).
 
-Every character is generated in code when a chapter loads. There are no model or texture files to download.
+The leads are baked, textured hero models (see [Hero models](#hero-models)). Everyone else is generated in code when a chapter loads. Both kinds share one animation runtime and one Figure API.
 
 ## Using characters
 
@@ -75,6 +75,44 @@ Each id in `HELD` has a grip. Cups, trays and poles stay upright, two-handed ite
 ### Body effects
 
 All of `BODY_FX`, with values 0..1. `flash` obeys the flash setting. `poof` hides the body in a puff above 0.6. `nose` grows Pinocchio's nose, `claws` extends Puss's claws, `bigeyes` swells the eyes and pupils (Puss also does this in `plead`). `chained` wraps chains round the torso; `shrek:chained` has its own shackles.
+
+## Hero models
+
+`hero/` loads baked models from `assets/beasts/` and `assets/people/` through `R.assets` and drives them with the same solver. A character switches over only when every one of its costumes has a hero model. `preload` fetches them and `trim` frees them. A figure created without a preload animates at once and shows its meshes when they arrive; if loading fails the generated model takes over. `create(id, { generated: true })` forces the generator, as does a renderer without `R.assets`.
+
+For code that works with figures (for example `motion/` through `app/hooks.js`):
+
+- `fig.S`, `fig.rig`, `fig.info`, `fig.bones`, `fig.sockets` and every `HOOKS` call behave the same on both kinds. Edits to `fig.S.q` and `fig.S.p` in `solve` or `post` reach the hero bones.
+- `fig.hero` is set on hero figures. `fig.mesh` is then a group of skinned meshes and has no `geometry`; use `fig.stats()` for counts and `fig.body` for shape. `fig.bones` holds the hero bones under our names; read poses from `fig.S` rather than from a bone's local `position`, because some hero bones have an extra parent.
+- Hero bipeds are bound in a T-pose, generated ones in an A-pose. Rest rotations are identity in both.
+- Hero skirts, hair, capes and ears are simulated after `post` and are not in `fig.springs`.
+
+### Faces
+
+- Skin (`hero/skin.js`) scatters light through a pre-integrated table indexed by baked curvature, uses two specular lobes and reads blush, cavity and pore strength from the `_m` map. `skin.py` in the toolkit paints those maps from each face's landmarks; a character tunes them with `look=dict(age=, pores=, freckle=, stubble=, moles=, ...)`. Face maps are 2048 pixels and are reduced to 1024 below `high`.
+- Eyes (`hero/eyes.js`) refract into the iris and take their occlusion from the lid opening stored with the look, which follows blinks and expressions.
+- Brows and lashes are alpha-blended cards cut from the shared `strands.webp`. Teeth, gums and tongue come from `features.py`.
+- `TUNE.skin`, `TUNE.brow` and `TUNE.hair` in `hero/tuning.js` hold the shared shading values.
+
+Rebuild with `python3 tests/shrek-the-third/beasts/hero/build.py [character[:costume]]`. `fit.mjs --report` lists landmarks that moved from the generated figure.
+
+## Body proxy
+
+`fig.body` describes the dressed shape of any figure as one rounded elliptical segment per part, measured from the mesh (`rt/proxy.js`). Loose cloth and hair such as skirts, capes and braids are left out, as are ears, tails of bipeds and wings.
+
+```js
+const B = fig.body.update();            // refresh from fig.S, e.g. inside HOOKS.solve
+const chest = B.part('chest');          // { name, bone, i, a, b, u, w, rx, rz, cap, r, len, rest }
+B.radius.foreArmL;                      // mean radius in metres
+const { part, d, normal } = B.nearest(p);   // d < 0 inside
+B.push(p, 0.02, part => /Arm|hand/.test(part.name));
+const local = B.toLocal(worldPoint), world = B.toWorld(local);
+```
+
+- Coordinates are model space, the same as `fig.S.wp`. `B.scale` converts lengths to world metres.
+- A part is the segment `a`→`b` with half extents `rx` along `u` and `rz` along `w`, and end caps of length `cap`.
+- Bipeds: `hips spine chest neck head` and `upperArm foreArm hand thigh shin foot` + `L|R`. Quadrupeds: `hips spine chest neck neck2 head tail1 tail2` and `front|back` + `Upper|Lower|Foot` + `L|R`. Missing parts return `null`.
+- `dist(part, p, normal)` measures one part. Hero proxies are precomputed; generated ones are measured on first use (a few milliseconds, once per model).
 
 ## Crowds
 
@@ -157,11 +195,14 @@ Describe a biped as in `people/cast/leads.js`, register it in `roster.js` and ad
 
 ```
 node --test tests/shrek-the-third/beasts/*.test.mjs tests/shrek-the-third/people/*.test.mjs
+node tests/shrek-the-third/beasts/soak.mjs [chapter ...]        # live figures through every chapter
+node tests/shrek-the-third/beasts/studio.mjs --compare shrek /tmp/cmp.jpg   # generated and hero side by side
 node tests/shrek-the-third/beasts/studio.mjs --turn shrek,fiona /tmp/turn.jpg
 node tests/shrek-the-third/beasts/studio.mjs --faces shrek /tmp/faces.jpg
 node tests/shrek-the-third/beasts/studio.mjs --clips shrek@wave,jab /tmp/clips.jpg
 node tests/shrek-the-third/beasts/studio.mjs --lineup costumes /tmp/all.jpg
 node tests/shrek-the-third/beasts/scenes.mjs held /tmp/held.jpg      # or mounts, in the real engine
+node tests/shrek-the-third/beasts/portrait.mjs tests/shrek-the-third/beasts/portraits.json /tmp/faces   # fixed close-ups in the real renderer
 node tests/shrek-the-third/tools/shot.mjs --script tests/shrek-the-third/beasts/bench.mjs
 node tests/shrek-the-third/beasts/export.mjs /tmp/glb shrek,fiona --clips idle,walk   # rigged .glb with baked clips
 ```

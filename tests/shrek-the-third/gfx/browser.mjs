@@ -143,6 +143,37 @@ try {
     if (q.dof) { cam.focus = 3.4; cam.aperture = 1; await probe('depthOfField', () => { cam.aperture = 0; }, () => { cam.aperture = 1; }, 0.3); cam.aperture = 0; }
     const hot = frame(); ok(hot[(67 * 240 + 120) * 4] > 200, 'bright light survives tone mapping');
 
+    // ------------------------------------------------------------ shot lighting
+    {
+      let who, other;
+      const g = await H.stage(C, { look: 'candlelit', floor: 0, env: { grain: 0, sun: false, shotLight: { fill: 0.3 } }, cast: ['fiona', 'artie'],
+        build: ({ root }) => { const w = new T.Mesh(new T.BoxGeometry(20, 8, 0.5), R.material('plaster')); w.position.set(0, 4, -4); root.add(w); R.addLight({ name: 'hearth', pos: [-3, 1.5, 1.5], color: '#ff9a48', intensity: 12, range: 10 }); },
+        run: g => { who = g.spawn('fiona', 'fiona', [0, 0, 0, 0], { mode: 'fixed' }); other = g.spawn('artie', 'artie', [6, 0, 0, 0], { mode: 'fixed' }); g.cutscene(true); } });
+      const eye = who.eye, halves = x => { let l = 0, r = 0, red = 0, blue = 0; for (let j = 45; j < 90; j++) for (let i = 0; i < 30; i++) { const a = (j * 240 + 90 + i) * 4, b = (j * 240 + 120 + i) * 4; l += x[a] + x[a + 1] + x[a + 2]; r += x[b] + x[b + 1] + x[b + 2]; red += x[a] + x[b]; blue += x[a + 2] + x[b + 2]; } return { l, r, warm: red / Math.max(1, blue) }; };
+      const lit = async (light, o = {}) => { g.cam.shot({ pos: [eye[0], eye[1], eye[2] + 1.6], look: [eye[0], eye[1] - 0.05, eye[2]], fov: 32, aperture: 0, light, ...o }); await C.step(1 / 60); await R.ready(); await C.step(1 / 60); return grab(); };
+      const plain = await lit(false); ok(!R.shotInfo.on, 'light: false turns the rig off');
+      const auto = await lit(undefined), I = { ...R.shotInfo };
+      if (q.rig) {
+        ok(I.on && I.subject === 'fiona', `the rig finds the subject (${I.subject})`);
+        ok(I.side === -1 && I.source === 'hearth', `the key comes from the set's light (${I.side} ${I.source})`);
+        ok(I.fill === 0.3, 'env.shotLight applies');
+        ok(I.shadow === !!q.faceShadow, 'face shadow follows the tier');
+        info.shotLight = +diff(plain, auto).toFixed(2); ok(info.shotLight > 1, `shot lighting changes the frame (${info.shotLight})`);
+        const L = halves(await lit({ side: 'left', angle: 70, rim: 0, color: '#ffffff' })), Rt = halves(await lit({ side: 'right', angle: 70, rim: 0, color: '#ffffff' }));
+        ok(L.l / L.r > (Rt.l / Rt.r) * 1.15, `side moves the key (${(L.l / L.r).toFixed(2)} ${(Rt.l / Rt.r).toFixed(2)})`);
+        const cold = halves(await lit('moon')), fire = halves(await lit('fire'));
+        ok(fire.warm > cold.warm * 1.3, `presets colour the key (${fire.warm.toFixed(2)} ${cold.warm.toFixed(2)})`);
+        if (q.faceShadow) { const a = await lit({ side: 'left', angle: 70, shadow: 1 }), b = await lit({ side: 'left', angle: 70, shadow: 0 }); info.faceShadow = +diff(a, b).toFixed(2); ok(info.faceShadow > 0.05, `face shadow shows (${info.faceShadow})`); }
+        R.shotLight('dramatic'); await lit(undefined); ok(R.shotInfo.preset === 'dramatic', 'R.shotLight applies');
+        await lit('soft'); ok(R.shotInfo.preset === 'soft', 'the shot outranks R.shotLight');
+        R.shotLight(null); await lit(undefined); ok(R.shotInfo.preset === 'auto', 'R.shotLight(null) clears');
+        await lit(undefined, { subject: 'artie' }); ok(R.shotInfo.subject === 'fiona', 'a named subject out of frame falls back');
+        await lit(undefined, { pos: [3, 6, 22], look: [3, 1, 0], fov: 45 }); ok(!R.shotInfo.on, 'wide shots keep the scene light');
+        g.cam.follow({ target: who, snap: true }); g.cutscene(false); await C.step(1 / 60); await C.step(1 / 60); ok(!R.shotInfo.on, 'play keeps the shaped fill');
+        g.cam.follow({ target: who, snap: true, light: 'soft' }); await C.step(1 / 60); ok(R.shotInfo.on && R.shotInfo.subject === 'fiona', 'light on the follow camera lights the player');
+      } else ok(!I.on, 'no rig on this tier');
+    }
+
     ok(gl.getError() === 0, 'no GL errors');
     return { bad, info, faults: V.faults };
   });

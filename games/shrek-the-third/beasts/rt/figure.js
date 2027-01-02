@@ -17,6 +17,9 @@ import { holdPose, keepHeld, adjustHeld } from './grips.js';
 import { settle, seatLift, bearLoad } from './mounts.js';
 import { makeRig } from './rigs.js';
 import { BodyFx } from './bodyfx.js';
+import { BodyProxy } from './proxy.js';
+import { Hero } from '../hero/index.js';
+import { TUNE as HERO } from '../hero/tuning.js';
 import { HOOKS } from '../../app/hooks.js';
 const clipOf = (fig, name) => { const own = fig.rig.clip?.(name) || LIB[name]; return (HOOKS.clip && HOOKS.clip(fig, name, own)) || own; };
 
@@ -48,24 +51,31 @@ export class Figure {
   mount(model) {
     if (this.disposed) return;
     if (this.mesh) this.unmount();
-    this.model = model; const info = this.info = model.info;
+    this.model = model; const info = this.info = model.info; this._body = null;
     this.U = castUniforms(model.table, info);
-    this.mat = castMaterial(this.sys.R, this.U, { double: info.double });
-    const { mesh, bones, skel } = instantiate(model, this.mat);
-    this.mesh = mesh; this.skel = skel; mesh.name = 'body'; this.inner.add(mesh);
-    if (this.sys.R?.q && !this.sys.R.q.shadows) mesh.castShadow = false;
-    this.S = new Skel(model, bones);
-    this.bones = {}; bones.forEach(b => (this.bones[b.name] = b));
+    let bones;
+    if (model.hero) { // baked model: the skeleton is live at once, meshes may follow
+      this.hero = new Hero(this, model, () => this.sys.fallback?.(this));
+      bones = this.hero.objs; this.mesh = this.hero.body.root; this.skel = { bones }; this.inner.add(this.mesh);
+      this.S = new Skel(model, null);
+    } else {
+      this.mat = castMaterial(this.sys.R, this.U, { double: info.double });
+      const made = instantiate(model, this.mat); bones = made.bones;
+      this.mesh = made.mesh; this.skel = made.skel; this.mesh.name = 'body'; this.inner.add(this.mesh);
+      if (this.sys.R?.q && !this.sys.R.q.shadows) this.mesh.castShadow = false;
+      this.S = new Skel(model, bones);
+    }
+    this.bones = {}; bones.forEach((b, i) => (this.bones[model.bones[i].name] = b));
     for (const [alias, n] of Object.entries(info.alias || {})) if (!this.bones[alias] && this.bones[n]) this.bones[alias] = this.bones[n];
     this.height = info.height; this.extent = info.extent || info.height; this.faceSize = info.faceSize || (info.headR || info.height * 0.08) * 1.25;
     this.rig = makeRig(this.S, info, this); this.ctx.R = this.rig;
-    this.face = new Face(this.S, info, this.rnd);
+    this.face = this.hero ? this.hero.face(this.S, info, this.rnd) : new Face(this.S, info, this.rnd);
     this.springs = new Springs(this.S, model.springs);
-    this.rig.bindSprings?.(this.springs);
+    this.rig.bindSprings?.(this.springs); this.hero?.bind(this.rig);
     for (const n of Object.keys(model.sockets)) this.placeSocket(n);
     for (const [n, s] of Object.entries(this.sockets)) if (!model.sockets[n]) this.placeSocket(n);
     this.fx = new BodyFx(this);
-    this.fur = addFur(this);
+    const hero = this.hero; this.fur = hero ? (model.def.fur && HERO.furShells[this.sys.heroes.lib.level] ? { mesh: { get visible() { return this.on; }, set visible(v) { this.on = v; if (!v) hero.fur(false); } }, U: { uFur: { value: new THREE.Vector4() } }, len: 1 } : null) : addFur(this);
     this.curLod = -1; this.st.baseName = null; this.st.actSeq = -1; this.fresh = true;
     HOOKS.mount?.(this);
     if (this.lastA) this.update(0, this.lastA, this.lastCtx || {});
@@ -73,7 +83,9 @@ export class Figure {
   unmount() {
     HOOKS.unmount?.(this);
     for (const s of Object.values(this.sockets)) this.inner.add(s);
-    this.fx?.dispose(); this.sys.furOn?.delete(this); if (this.fur) { this.fur.mesh.material.dispose(); this.fur = null; }
+    this.fx?.dispose(); this.sys.furOn?.delete(this);
+    if (this.hero) { this.hero.dispose(); this.hero = null; this.fur = null; this.mesh = null; return; }
+    if (this.fur) { this.fur.mesh.material.dispose(); this.fur = null; }
     this.inner.remove(this.mesh); this.skel.dispose(); this.mat.dispose(); this.mesh = null;
   }
   placeSocket(n) {
@@ -93,6 +105,8 @@ export class Figure {
     obj.traverse?.(m => { if (m.isMesh) m.castShadow = true; });
     return obj;
   }
+  // Measured shape of the dressed body, for contact solving (see proxy.js).
+  get body() { if (!this.model) return null; return this._body ||= new BodyProxy(this); }
   setLod(n) { this.lod = n ?? -1; }
   teleport() { HOOKS.teleport?.(this); this.fresh = true; this.springs?.reset(); this.st.yaw = null; }
   clipMeta(n) { return meta(n); }
@@ -101,7 +115,7 @@ export class Figure {
     const h = this.S.i('head'); if (h < 0) return [0, this.height * 0.6, 0];
     const p = this.S.point(h, tv.set(...(this.info.faceC || [0, 1, 0])), tv2); this.inner.localToWorld(p); this.root.worldToLocal(p); return [p.x, p.y, p.z];
   }
-  stats() { const g = this.mesh?.geometry, f = this.fur?.mesh.visible ? this.fur.mesh.geometry : null; return { tris: g ? g.index.count / 3 : 0, fur: f ? f.index.count / 3 * f.instanceCount : 0, lod: this.curLod, bones: this.S?.n || 0, verts: g ? g.attributes.position.count : 0 }; }
+  stats() { if (this.hero) return this.hero.stats(); const g = this.mesh?.geometry, f = this.fur?.mesh.visible ? this.fur.mesh.geometry : null; return { tris: g ? g.index.count / 3 : 0, fur: f ? f.index.count / 3 * f.instanceCount : 0, lod: this.curLod, bones: this.S?.n || 0, verts: g ? g.attributes.position.count : 0 }; }
   dispose() {
     if (this.disposed) return; this.disposed = true;
     if (this.mesh) this.unmount();
@@ -130,20 +144,22 @@ export class Figure {
     const fovK = ctx.camera?.fov ? clamp(ctx.camera.fov / 45, 0.25, 1.5) : 1;
     const dist = ctx.dist ?? 5, rel = dist * fovK / Math.max(0.6, (info.extent || info.height) * W);
     const q = this.sys.R?.q?.detail ?? 3, busy = this.o.hero ? 1 : clamp(Math.sqrt(TUNE.busyFrom / Math.max(1, ctx.V?.figs?.size || 0)), TUNE.busyMin, 1);
-    const bias = (q <= 0 ? 0.35 : q === 1 ? 0.6 : q === 2 ? 0.8 : 1) * busy;
+    const bias = (q <= 0 ? 0.35 : q === 1 ? 0.6 : q === 2 ? 0.8 : 1) * busy * (this.hero ? HERO.lodK : 1);
     let lod = this.lod >= 0 ? this.lod : rel > TUNE.lod2 * bias ? 2 : rel > TUNE.lod1 * bias ? 1 : 0;
     if (this.lod < 0 && this.o.hero) lod = Math.min(lod, 1);
     if (this.lod < 0 && this.curLod >= 0 && lod < this.curLod && rel > (this.curLod === 2 ? TUNE.lod2 : TUNE.lod1) * bias * 0.9) lod = this.curLod; // hysteresis
+    if (this.hero) lod = this.hero.lod(lod, ctx.V?.figs?.size || 0);
     this.sys.work?.();
     if (lod !== this.curLod || (lod > 0 && !this.lodReady)) this.applyLod(lod);
     if (this.fur) {
-      const far = TUNE.furDist * bias / busy; let on = this.curLod === 0 && (this.lod >= 0 || rel < far);
+      const far = TUNE.furDist * (this.hero ? Math.max(bias / HERO.lodK, 0.6) : bias) / busy; let on = this.curLod <= (this.hero ? this.sys.heroes.lib.minLod : 0) && (this.lod >= 0 || rel < far);
       if (this.lod < 0 && this.sys.furOn) { // only the nearest few wear fur
         const F = this.sys.furOn;
         if (on && !F.has(this) && F.size >= TUNE.furMax) { let worst = null; for (const o of F) if (!worst || o.furRel > worst.furRel) worst = o; if (worst && (worst.disposed || !worst.root.visible || rel < worst.furRel * 0.8)) { F.delete(worst); if (worst.fur) worst.fur.mesh.visible = false; } else on = false; }
         if (on) F.add(this); else F.delete(this);
       }
       this.furRel = rel; this.fur.mesh.visible = on; this.fur.U.uFur.value.x = this.fur.len * (this.lod >= 0 ? 1 : clamp((far - rel) / (far * 0.3)));
+      if (this.hero) this.hero.fur(on, this.fur.U.uFur.value.x, rel, ctx.V?.figs?.size || 0);
     }
     // far figures animate at a reduced rate
     this.skip = (this.skip || 0) + dt;
@@ -365,7 +381,7 @@ export class Figure {
     }
     adjustHeld(this, a);
     HOOKS.post?.(this, P, a, ctx, dt, fresh);
-    S.flush();
+    if (this.hero) this.hero.update(dt, a, ctx, fresh); else S.flush();
   }
 
   runAct(clip, t, dur, rec, a, P, w, upper, act) {
@@ -450,6 +466,7 @@ export class Figure {
   }
 
   applyLod(l) {
+    if (this.hero) { this.curLod = Math.min(2, l); this.lodReady = true; this.hero.body.setLod(this.curLod); return; }
     this.curLod = l; let lods = this.model.lods;
     if (l > 0 && !lods) { if (this.lod >= 0 || this.sys.R?.capture || !this.sys.queueLod) lods = buildLods(this.model); else this.sys.queueLod(this.model); }
     this.lodReady = l === 0 || !!lods;
