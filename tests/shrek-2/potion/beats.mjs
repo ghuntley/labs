@@ -22,15 +22,16 @@ for (const job of jobs) {
       const r = await T.until(() => gone() || f(g), 400); if (r < 0 || gone()) return null;
       await T.until(gone, Math.max(0, wait - 0.3)); if (gone()) return null;
       await T.skip(Math.min(0.3, Math.max(wait, 0.05)), 0.3); if (gone()) return null;
-      if (ev) { await new Function('g', 'V', 'T', `return (async()=>{${ev}})()`)(g, T.V, T); await T.settle(); }
+      let out; if (ev) { out = await new Function('g', 'V', 'T', `return (async()=>{${ev}})()`)(g, T.V, T); await T.settle(); }
       await T.step(1 / 30, 1);
       const r1 = p => p.map(v => +v.toFixed(2)).join(',');
-      return { ...T.state(), info: `cam ${g.cam.mode}/${g.cam.shotState?.kind || ''} ${r1(g.cam.pos)} > ${r1(g.cam.look)} fov ${Math.round(g.cam.fov)} | ` + [...g.actors.values()].filter(a => a.visible && Math.hypot(a.pos[0] - g.cam.look[0], a.pos[2] - g.cam.look[2]) < 8).slice(0, 8).map(a => `${a.id}[${r1(a.pos)} y${a.yaw.toFixed(1)} ${a.pose}${a.move ? '+' + a.move.name : ''}]`).join(' ') };
+      return { ...T.state(), out, info: `cam ${g.cam.mode}/${g.cam.shotState?.kind || ''} ${r1(g.cam.pos)} > ${r1(g.cam.look)} fov ${Math.round(g.cam.fov)} | ` + [...g.actors.values()].filter(a => a.visible && Math.hypot(a.pos[0] - g.cam.look[0], a.pos[2] - g.cam.look[2]) < 8).slice(0, 8).map(a => `${a.id}[${r1(a.pos)} y${a.yaw.toFixed(1)} ${a.pose}${a.move ? '+' + a.move.name : ''}]`).join(' ') };
     }, [i, cond, wait, A.eval]);
     if (!st) { console.log('missed', ch, i, beat); continue; }
     const f = `${dir}/${String(n++).padStart(2, '0')}-${ch}${i}-${what.replace(/[^\w.]+/g, '_').slice(0, 24)}${k[2] ? '+' + k[2] : ''}.jpg`;
     await B.page.screenshot({ path: f, type: 'jpeg', quality: 82, timeout: 240000 }); files.push(f);
     if (A.info) console.log(f.split('/').pop(), st.info);
+    if (st.out !== undefined) console.log(JSON.stringify(st.out));
     const probs = [].concat(st.warnings || [], st.faults || [], st.error || []);
     if (probs.length) { bad++; console.log(f, probs.join('; ').slice(0, 400)); }
   }

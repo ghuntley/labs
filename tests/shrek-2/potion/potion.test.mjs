@@ -100,7 +100,7 @@ for (const c of mine) {
 
 // Inserts and deliberate over-the-back shots.
 const MEANT = new Set(['diary:restless.2', 'diary:restless.4', 'diary:creep.2', 'diary:creep.3', 'diary:box.1', 'ambush:claws.6', 'ambush:duel.1',
-  'factory:reveal.3', 'factory:reveal.4', 'factory:catwalk.1', 'factory:catwalk.2', 'factory:cauldron.1', 'heist:disguise.1', 'heist:climb.10', 'heist:after.2',
+  'factory:reveal.4', 'heist:disguise.1',
   'potion:leave.9', 'impostor:miss.3', 'impostor:trapped.3', 'impostor:balcony.1', ...[1, 2, 3, 7, 8].map(n => `impostor:window.${n}`)]);
 for (const c of mine) test(`${c.id}: speakers are in clear view`, async () => {
   const { rows, stat, r } = await audit(c.id);

@@ -49,6 +49,8 @@ const solids = [
   // Floor machinery.
   ...VATS.map(([x, z, r]) => post(x, z, r, 1.3, { surface: 'metal', tag: 'vat', cam: false })),
   ...STILLS.map(([x, z, r, h]) => post(x, z, r, h, { surface: 'metal', tag: 'still' })),
+  // Riser pipes beside the catwalk, for the camera only.
+  ...STILLS.filter(([x, z]) => x < 0 && z > -30).map(([, z, , h]) => post(-21.2, z - 1, 0.35, h - 4.7, { y: 6.5, walk: false, cam: false, tag: 'pipe' })),
   B(CONVEYOR[0], 0, CONVEYOR[1], CONVEYOR[2], 1.1, CONVEYOR[3], { surface: 'wood', tag: 'conveyor', cam: false }),
   ...CRATES.map(([x, z, sx, sy, sz]) => block(x, z, sx, sy, sz, { surface: 'wood', tag: 'crate' })),
   ...TUBS.map(([x, z, r]) => post(x, z, r, 1.3, { surface: 'wood', tag: 'vat', cam: false })),

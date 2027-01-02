@@ -1,7 +1,7 @@
 // Staging helpers shared by the act 2 chapters. Pure simulation.
 import { clamp, offset, yawTo, flatDist, mix, lerp } from '../../../core/math.js';
 import { T } from './tuning.js';
-import { direct, vantage, fitting, cover, twoShot as twoShot0 } from './director.js';
+import { direct, vantage, fitting, cover, duo } from './director.js';
 export { cover };
 import { card } from './ui.js';
 export * from '../../../core/math.js';
@@ -101,6 +101,9 @@ export async function hop(g, a, to, o = {}) {
   if (o.face !== undefined) a.turn(o.face);
 }
 
+// Freeze an actor partway through a move, e.g. holding out a bottle.
+export function strike(a, name, at = 0.5, o = {}) { a.play(name, { hold: true, ...o }); a.move.t = a.move.dur * at; a.move.speed = 0; return a; }
+
 // Layered impact.
 export function bonk(g, at, o = {}) {
   const p = g.locate(at), c = p.actor ? p.actor.chest : p.pos;
@@ -120,8 +123,8 @@ export function cheer(g, n = 100, text) { g.score(n); g.sound('objective'); if (
 // Cutscene that always leaves actors where the next beat expects them.
 export async function cine(g, fn, after) { const r = await g.cinema(fn); after?.(); return r; }
 
-// Two-shot from the side.
-export const twoShot = (g, a, b, o = {}) => twoShot0(g, a, b, { angle: 0.4, ...o });
+// Two-shot from the side, leaning toward a's face.
+export const twoShot = (g, a, b, o = {}) => duo(g, a, b, o);
 
 // Fade between stages inside a scene.
 export async function cutTo(g, stage, o = {}) { await g.fadeOut(o.out ?? 0.4); g.ui.overlay = null; await g.stage(stage, o); }

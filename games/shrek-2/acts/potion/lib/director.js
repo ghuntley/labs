@@ -1,6 +1,6 @@
 // Conversation coverage for act 2. Framing itself lives in core/director.js.
 import { dist, flatDist, yawTo, angle, mix, clamp } from '../../../core/math.js';
-import { heading, isDown, isSeated, build } from '../../../core/director.js';
+import { heading, isDown, isSeated, build, pair, twoShot } from '../../../core/director.js';
 export * from '../../../core/director.js';
 
 // Takes over framing and conversation coverage for this game.
@@ -15,6 +15,8 @@ export function direct(g) {
     const cast = [...new Set(ids.filter(i => typeof i === 'string').map(i => g.speaker(g.lineDef(i))).filter(Boolean))];
     const shots = o.shots || ['medium', 'ots', 'close', 'two', 'ots', 'close'];
     let n = 0, prev = null, held = null;
+    // `keep` pins the camera to the given side of the first speaker.
+    if (o.keep) g.cam.director = null;
     for (const id of ids) {
       if (typeof id === 'function') { held = null; await id(g); continue; }
       if (typeof id === 'number') { await g.wait(id); continue; }
@@ -24,14 +26,14 @@ export function direct(g) {
       if (b && a && (b === a || flatDist(a.pos, b.pos) > 12)) b = null;
       if (a && b && o.look !== false) {
         a.lookAt(b); b.lookAt(a);
-        if (o.turn !== false) { square(a, b, o.turn); square(b, a, o.turn); if (o.cheat !== false) cheat(g, a, b, o.side); }
+        if (o.turn !== false) { square(a, b, o.turn); square(b, a, o.turn); if (o.keep) pin(g, a, b, o.side ?? 1); if (o.cheat !== false) cheat(g, a, b, o.side); }
       }
       if (a && a.visible) {
         let k = l.shot || shots[n % shots.length];
         if ((k === 'ots' || k === 'two') && (!b || dist(a.pos, b.pos) > 6)) k = 'medium';
         // The same speaker carrying on in the same framing holds the shot.
         if (!(held && held.a === a && held.k === k && g.cam.shotState === held.s)) {
-          cover(g, a, k, { from: b, side: o.side ?? 1, dur: g.lineDur(l) + 0.5, push: 0.05 });
+          cover(g, a, k, { from: b, side: o.keep && b ? pin(g, a, b, o.side ?? 1) : o.side ?? 1, dur: g.lineDur(l) + 0.5, push: 0.05 });
           held = { a, k, s: g.cam.shotState };
         }
       }
@@ -57,9 +59,31 @@ export function cover(g, a, kind = 'medium', o = {}) {
   if (x.zoom === undefined) {
     if (B.quad && (kind === 'close' || kind === 'ots')) x.zoom = 1.15;
     else if (a.char === 'shrek' && !a.look.startsWith('human') && kind === 'close') x.zoom = 1.2;
+    // Crowns and tall hair need headroom.
+    else if (kind === 'close' && /^(harold|lillian|fiona)$/.test(a.char)) x.zoom = 1.15;
   }
-  if (kind === 'two' && x.angle === undefined) x.angle = 0.45;
+  if (kind === 'two') x.angle = lean(g, x.angle ?? 0.3);
   return g.cam.frame(a, kind, x);
+}
+
+// Two-shot leaning `angle` radians toward a's face.
+export const duo = (g, a, b, o = {}) => twoShot(g, a, b, { ...o, angle: lean(g, o.angle ?? 0.25) });
+
+// core/director.js adds its own lean and may apply it the other way round, so measure it once.
+let leanSign = 0;
+function lean(g, want) {
+  if (!leanSign) {
+    const open = { aspect: 1.7, actors: new Map(), cam: {}, world: { ray: () => null, near: () => [], ground: () => null } };
+    const body = z => ({ char: 'servant', look: '', rig: 'biped', height: 1.8, pos: [0, 0, z], yaw: z ? Math.PI : 0, pose: 'idle', data: {}, facing: null, g: open });
+    leanSign = pair(open, body(0), body(2), { side: 1, angle: 0.5 }, []).pos[2] < 1 ? -1 : 1;
+  }
+  return leanSign * want - (g.aspect < 1 ? 0.6 : 0.2);
+}
+
+function pin(g, a, b, s) {
+  const key = [a.uid, b.uid].sort().join(':'), D = g.cam.director;
+  if (!D || D.key !== key) g.cam.director = { key, gen: g.gen, first: a.uid, s, asked: 1 };
+  return 1;
 }
 
 const free = a => !(a.mount || a.trip || a.mode === 'fixed' || isDown(a) || isSeated(a) || a.move?.hold || a.data.still);
