@@ -8,7 +8,7 @@ import * as THREE from '../../../vendor/three.module.min.js';
 // angle: degrees between the camera axis and the key. up: height of the key. reach: metres over which it falls off.
 const BASE = { key: 1.25, rim: 1.3, keep: 0.2, angle: 70, up: 0.55, reach: 1.0, sat: 1.12, color: '#ffeede', rimColor: '#c0e4dc' };
 export const LOOKS = {
-  'fin-subway': { color: '#f8f0e0', rimColor: '#a0e0d4' },
+  'fin-subway': { key: 1.05, rim: 1.4, angle: 75, color: '#f8f0e0', rimColor: '#a0e0d4' },
   hotel: { color: '#f8f0dc', rimColor: '#bce0c8' },
   'hotel/escape': { key: 0.9, rim: 0.8, keep: 0.5, rimColor: '#d0e4f0' },
   'neb-core': { key: 0.95, keep: 0.32, color: '#e0e8f4', rimColor: '#88b8ff', sat: 1.08 },
@@ -109,6 +109,18 @@ const _h = new THREE.Vector3(), _f = new THREE.Vector3(), _u = new THREE.Vector3
 const UP = new THREE.Vector3(0, 1, 0);
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
+// The ship's deck hangs a five-metre glow in front of the console, where the reverse shot of the operator stands.
+// Hide such a glow while the camera is inside it, or it washes the whole frame.
+const glows = new WeakMap(); let hidden = [];
+export function clearGlow(V, g) {
+  for (const s of hidden) s.visible = true;
+  hidden = [];
+  if (!g?.fin || g.fin.gen !== g.gen || g.setId !== 'neb-core' || g.cam.mode === 'follow' || !V.root) return;
+  let list = glows.get(V.root);
+  if (!list) glows.set(V.root, list = V.root.children.filter(o => o.isSprite && o.scale.x >= 4));
+  for (const s of list) if (s.visible && s.position.distanceTo(V.R.camera.position) < s.scale.x * 0.5) { s.visible = false; hidden.push(s); }
+}
+
 // Install once per view. g.fin.light may override the look for a beat, or switch it off with false.
 // g.fin.lit holds overrides for the current shot: {on: actor, side: ±1, ...look} or false.
 export function portrait(V) {
@@ -119,7 +131,8 @@ export function portrait(V) {
   const C = V.cast, make = C?.create;
   if (make) C.create = function (id, o) { const fig = make.call(this, id, o); if (o?.lod === undefined && V.g?.finLit) adopt(fig); return fig; };
   R.onBeforeRender(() => {
-    const g = V.g; if (!g || !g.fin || g.fin.gen !== g.gen) { U.finP0.value.w = 0; st.k = 0; return; }
+    const g = V.g; clearGlow(V, g);
+    if (!g || !g.fin || g.fin.gen !== g.gen) { U.finP0.value.w = 0; st.k = 0; return; }
     const F = g.fin, cam = R.camera, now = g.realTime ?? g.time, dt = Math.min(0.1, Math.max(0, now - st.t)); st.t = now;
     const cut = g.cam.cuts !== st.cuts || g.cam.s !== st.shot; st.cuts = g.cam.cuts; st.shot = g.cam.s;
     const over = F.lit && F.lit.s === g.cam.s ? F.lit : null;

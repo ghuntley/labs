@@ -464,7 +464,8 @@ export const deckShot = {
   kiss: (g, a, b, d = 4) => shot(g, chairCam(g, 0.6, 1.35, 0.8), add(a.eye, [0, 0.2, 0]), { fov: 40, dur: d, push: 0.1, keep: [a, madd(a.eye, norm([b.pos[0] - a.eye[0], 0, b.pos[2] - a.eye[2]]), 0.45).map((v, i) => v + (i === 1 ? 0.3 : 0))], margin: 0.2 }),
   wide: (g, d = 6) => shot(g, [-2.6, 2.1, -3.6], [0.2, 1.3, -6.0], { fov: 55, dur: d, to: { pos: [-2.4, 2.0, -3.9] } }),
   deck: (g, d = 4) => shot(g, [4.6, 3.0, 5.4], chairCam(g, -0.3, 1, 0), { fov: 48, dur: d, push: 0.1 }),
-  tank: (g, a, d = 4) => shot(g, [0.6, 1.72, -6.75], add(a.eye, [0, -0.05, 0]), { fov: 40, dur: d, push: 0.06 }),
+  // the operator lifts his eyes to the upper screens, so the reverse shot sees his face
+  tank: (g, a, d = 4) => { a.look([0.2, 2.1, -7.5]); return shot(g, [0.6, 1.72, -6.75], add(a.eye, [0, -0.05, 0]), { fov: 40, dur: d, push: 0.06 }); },
   one: (g, a, d = 4) => on(g, a, [a.pos[0] > 0 ? 0.3 : -0.3, 0, 1.15], { fov: 34, dur: d, push: 0.08 }),
 };
 // Lean over someone lying in a chair and kiss them.
@@ -487,18 +488,28 @@ export function lamps(g, list) {
   });
 }
 // Quiet the alarm wash on the wrecked deck and light Neo's chair coolly from above.
-export function hush(g) {
-  shipSet(g, { alarm: 0.15, power: 0.25 });
+// `siege` keeps the beacons pulsing and lights the machines coming through the breach.
+export function hush(g, siege = false) {
+  shipSet(g, siege ? { alarm: 0.35, power: 0.35 } : { alarm: 0.15, power: 0.25 });
   for (const e of [...g.emitters.values()]) if (e.name === 'fire' || e.name === 'smoke') {
     e.stop();
     // withdraw it before the view prewarms a column of smoke
     if (g.events?.some(v => v.type === 'emit' && v.id === e.id)) g.events = g.events.filter(v => !((v.type === 'emit' || v.type === 'emitStop') && v.id === e.id));
   }
-  g.look('real-world', { grade: { strength: 0.6, sat: 0.75, balance: [0.9, 1.0, 1.1] }, fill: { key: 0.6, rim: 0.4, color: '#d8e4f4', rimColor: '#80b8ff' } });
+  if (siege) {
+    g.look('real-world', { key: 0.06, ev: [-2, 2.5], fxShare: 0.3, ambient: { sky: '#60a8b0', intensity: 0.8, fill: 0.6 }, grade: { strength: 0.7, sat: 0.85, balance: [0.75, 1.05, 1.0] }, fill: { key: 0.6, rim: 0.8, color: '#d0e8ec', rimColor: '#60c8e0' } });
+    lamps(g, [{ pos: [-2.2, 1.6, 4.6], color: '#a0d8e8', intensity: 14, range: 9, specular: 0.6 }, { pos: [-6, 3.5, 3.5], color: '#60c0e0', intensity: 20, range: 9 }, { pos: [-2, 4, -1], color: '#70c8e0', intensity: 14, range: 9 }]);
+  } else g.look('real-world', { grade: { strength: 0.6, sat: 0.75, balance: [0.9, 1.0, 1.1] }, fill: { key: 0.6, rim: 0.4, color: '#d8e4f4', rimColor: '#80b8ff' } });
   lamps(g, [{ pos: chairCam(g, 0.8, 3.4, 0.8), target: chairCam(g, -0.4, 1, -0.5), color: '#b8d4ff', intensity: 14, range: 9, specular: 0.3 },
     { pos: chairCam(g, -1.6, 2.6, -1.8), color: '#80b0ff', intensity: 4, range: 6, specular: 0.3 },
     { pos: chairCam(g, 0.6, 1.8, 0.4), color: '#c8d8f0', intensity: 2.5, range: 4, specular: 0.2 },
     { pos: [0, 3.2, -4.6], color: '#a8c8ff', intensity: 14, range: 9 }, { pos: [3, 3, -5.5], color: '#a8c8ff', intensity: 8, range: 7 }, { pos: [3.5, 3, 4], color: '#a8c8ff', intensity: 8, range: 7 }]);
+}
+// Proximity alarm on the intact deck: beacons pulse and the room dims, but stays in the film's teal.
+export const ALARM = { ambience: 'ship_alarm' };
+export function alertDeck(g, dur = 0) {
+  shipSet(g, { alarm: 0.7, power: 0.6 }); g.emit('alarm_light', { pos: [0, 4.5, -4] });
+  g.look('real-world', { grade: { strength: 0.7, sat: 0.9, balance: [0.8, 1.05, 1.0] }, fill: { key: 0.6, rim: 0.8, color: '#d0e8ec', rimColor: '#60c8e0' } }, dur);
 }
 export function sparks(g, n = 3) {
   const spots = [[-5, 4.5, -3], [5, 4.8, 2], [-2, 5, 6], [4, 4, -5], [-6, 3.5, 3]];

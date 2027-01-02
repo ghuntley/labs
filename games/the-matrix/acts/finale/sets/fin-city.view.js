@@ -67,10 +67,8 @@ function batch() {
   };
 }
 
-// Scale the sun by cSun, both for stock three.js lights and for the renderer's own sun.
-const sunless = chunk => chunk.replace('getDirectionalLightInfo( directionalLight, directLight );', '$& directLight.color *= cSun;')
-  .replace(/directLight\.color = MX_SUNC\.rgb;/g, 'directLight.color = MX_SUNC.rgb * cSun;')
-  .replace('reflectedLight.directDiffuse += MX_SUNC.rgb *', 'reflectedLight.directDiffuse += cSun * MX_SUNC.rgb *');
+// Scale the sun by cSun. The renderer carries this statement over to its own sun.
+export const sunless = chunk => chunk.replace('getDirectionalLightInfo( directionalLight, directLight );', '$& directLight.color *= cSun;');
 
 // Apply the baked city shade to a lit material, so towers cast long shadows on every quality tier.
 function shader(bake) {

@@ -53,6 +53,7 @@ export default S.chapter({
         shot(g, [-4.4, 1.5, 26.5], [-2.2, 1.8, 34], { fov: 40, dur: 2, push: 0.1 }); await hold(g, 1.3); phoneShot(g, 1.4); await hold(g, 1.2);
         shot(g, [-4.6, 1.05, -12.3], [-6.75, 0.35, -13.3], { fov: 42, dur: 3, push: 0.18 }); await hold(g, 2.6);
         for (const [a, x, z] of [[neo, -1.5, -36], [tr, -0.4, -37], [mo, -2.6, -37.5]]) { a.place([x, 0, z, 0]); a.run([x, 0, -5], { speed: 4, direct: true }); }
+        S.lamps(g, [{ pos: [-1.5, 3.5, -39], color: '#c8e8e0', intensity: 16, range: 10 }, { pos: [-1.5, 3.2, -27], color: '#e0ece0', intensity: 10, range: 9, only: 'chars' }]);
         shot(g, [0.6, 1.5, -14], [-1.4, 1.4, -34], { fov: 22, dur: 4, to: { fov: 28 }, keep: [neo, tr, mo, [-1.5, 1.7, -20]], margin: 0.6, lift: 0 });
         await g.say('arrive.1');
       });

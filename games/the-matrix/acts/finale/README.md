@@ -56,6 +56,7 @@ Use `g.addProp(id, {model: 'sentinel', pos, data: {...}})` and change `prop.data
 
 - `on()` loosens close-ups that sit too tight or too square on a face (`closeMinSpanM`, `closeMinAngleRad`). `exact: true` keeps the framing as written.
 - `view/portrait.js` relights whoever a staged camera frames closely, with a side key, falloff and a rim, inside the characters' shaders. `LOOKS` holds the values per set. `g.fin.light` overrides them for a beat and `shot(..., {lit})` for one shot; `false` turns it off.
+- On the ship's deck, `alertDeck()` keeps the proximity alarm in teal with pulsing beacons, and `hush()` relights the wrecked deck coolly (`hush(g, true)` for the breach and the EMP). Never override `dim` there: `neb-core` scales its lights against its variant's value. `lamps()` adds lights for the rest of a beat.
 - `view/lod.js` simplifies geometry, culls repeated props and limits how many passers-by cast shadows. `crowd(lanes, {cam, lod: crowdLod(q)})` draws only the people in view, the nearest few in full.
 - The street set is split into zones (`zone_*`) that are drawn only when visible. It and the city set cast shadows from merged stand-ins (`shade_*`).
 - The city darkens its sun with a baked shade map, so towers shadow each other on every tier. `g.fin.clear`, `throng` and `wedge` steer the crowd around Neo.

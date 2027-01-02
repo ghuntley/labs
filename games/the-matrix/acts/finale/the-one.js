@@ -300,8 +300,8 @@ export default S.chapter({
       }, { keep: true });
     } },
 
-    { id: 'emp', title: 'The pulse', film: [7616, 7649], set: 'neb-core', stage: { variant: 'wrecked' }, async run(g) {
-      begin(g); g.music('action_big', { level: 1 });
+    { id: 'emp', title: 'The pulse', film: [7616, 7649], set: 'neb-core', stage: HUSH, async run(g) {
+      begin(g); S.hush(g, true); g.music('action_big', { level: 1 });
       const B = () => anc(g, 'breach', [-4, 6, 2]).slice(0, 3);
       const invade = n => { const b = B(), L = []; for (let i = 0; i < n; i++) { const a = i * 2.4, p = squid(g, add(b, [g.rand.range(-1, 1), -1 - (i % 3), g.rand.range(-1, 1)]), { scale: 0.55, mode: 'attack', v: 2.5, wob: 0.6, lod: i < 2 ? 0 : 1 }); p.sq.to = i < 2 ? chairCam(g, i ? 1.2 : 0.2, 2.6 + i * 0.5, 0.6) : [Math.cos(a) * 5.5, 2.5 + (i % 3) * 0.7, Math.sin(a) * 5.5]; p.sq.look = chairCam(g, 0, 1, 0); p.sq.near = 20; L.push(p); } flock(g, L); return L; };
       sparks(g, 4); let C = deck(g, { morpheus: 'emp' }), L = invade(6);
@@ -342,11 +342,14 @@ export default S.chapter({
     } },
 
     { id: 'awake', title: 'Home', film: [7649, 7670], set: 'neb-core', stage: { variant: 'dark', fadeIn: false }, async run(g) {
-      begin(g); S.black(g); g.music('rebirth', { level: 0.3 }); shipSet(g, { power: 0.6 }); g.look('real-world', { dim: 0.6, exposure: 0.6 });
-      S.lamps(g, [{ pos: chairCam(g, 0.8, 3.4, 0.8), target: chairCam(g, -0.4, 1, -0.5), color: '#c8dcff', intensity: 18, range: 9 }, { pos: [3.4, 2.8, 3.8], color: '#a8c8ff', intensity: 10, range: 8 }, { pos: [-3, 3.5, 3], color: '#90b0e0', intensity: 14, range: 10 }]);
+      begin(g, { light: { key: 0.85, rim: 1.6, keep: 0.25, angle: 75, reach: 0.9, color: '#d8e2f2' } }); S.black(g); g.music('rebirth', { level: 0.3 });
+      // The deck stays dark after the pulse. Its variant's `dim` must be left alone: the set scales its lights against it.
+      shipSet(g, { power: 0.35 }); g.look('real-world', { ev: [-2, 2.5], fxShare: 0.25 });
+      S.lamps(g, [{ pos: chairCam(g, 0.8, 3.4, 0.8), target: chairCam(g, -0.4, 1, -0.5), color: '#c8dcff', intensity: 14, range: 9, specular: 0.5 }, { pos: [3.4, 2.8, 3.8], color: '#a8c8ff', intensity: 6, range: 8, specular: 0.5 },
+        { pos: [-5.5, 3.2, 0.5], target: [-4, 0.3, 2.2], color: '#80a8e0', intensity: 30, range: 10 }]);
       const C = deck(g, { morpheus: [4.2, 0, 4.8, -2.0] }); C.neo.effect('blood', 0.3);
       [[-4, 0.4, 2], [-5.5, 0.4, -2], [5.5, 0.4, -3], [-2, 0.4, 6.5]].forEach((p, i) => { const s = squid(g, p, { scale: 0.55, mode: 'dead', yaw: i * 1.7, lod: 1 }); s.data.eyes = 0; });
-      g.emit('smoke', { pos: [-4, 0.5, 2], rate: 0.3 });
+      g.emit('smoke', { pos: [-4, 0.5, 2], rate: 0.3, opacity: 0.4 });
       C.trinity.pose('kneel'); C.trinity.mode = 'fixed'; C.trinity.look(C.neo.eye);
       await scene(g, async () => {
         shot(g, [-1, 3.5, 7], [-4.5, 0.5, 0], { fov: 55, dur: 4, to: { pos: [0, 3, 7] } }); reveal(g, 2); await hold(g, 3);

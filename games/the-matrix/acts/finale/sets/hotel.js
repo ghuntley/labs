@@ -10,7 +10,8 @@ import gen from './gen/hotel.js';
 // Variant `escape` opens the window: fire escape flights down to the alley at y = -7, which runs north to z = -64.
 const inside = { ...gen.anchors };
 for (const k of ['esc_mid', 'esc_foot', 'yard', 'alley_mid', 'alley_start', 'alley_far']) delete inside[k];
-const day = { look: 'matrix-interior', env: { interior: true } };
+// The reflection probe stands mid-corridor. At `start` it would sit inside the light from the window.
+const day = { look: 'matrix-interior', env: { interior: true, probes: [{ pos: [0, 1.6, 2], box: [-1.3, 0, -14, 9, 3.2, 14] }] } };
 
 export default {
   id: 'hotel', look: 'matrix-noir', ambience: 'hotel', floor: 0, floorMat: 'concrete', bounds: [-9, -2, -18, 11, 6, 17],
@@ -33,7 +34,8 @@ export default {
       // waypoints from the alley up the fire escape and in through the window
       climb: [[0.6, -7, -15], [7.25, -3.5, -15], [7.25, -3.5, -16.25], [0.8, 0, -16.25], [0, 0, -15.2], [0, 0, -13]],
       // a high sun reaches down the narrow alley
-      env: { interior: false, sun: { dir: [0.15, 0.9, -0.4] }, ambient: { intensity: 2, fill: 0.8 }, bounce: 1.5, key: 0.14, ev: [-1, 3.5] } },
+      env: { interior: false, sun: { dir: [0.15, 0.9, -0.4] }, ambient: { intensity: 1.5, fill: 0.6 }, bounce: 1.2, key: 0.11, ev: [-1, 3.5],
+        grade: { contrast: 1.15, sat: 1.08, strength: 0.9, balance: [0.92, 1.02, 1.05] } } },
   },
   assets: ['assets/finale/hotel.glb'],
   view: () => import('./hotel.view.js'),

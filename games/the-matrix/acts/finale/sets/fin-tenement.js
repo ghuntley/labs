@@ -13,7 +13,8 @@ export default {
   emitters: [{ fx: 'dust_motes', pos: [19.7, 8.3, 12], size: [7, 2.5, 5] }, { fx: 'flies', pos: [32.8, 1, 12.5], radius: 2 }],
   env: { interior: true, reverb: 'room' },
   variants: { outside: { look: 'matrix-day', ambience: 'city_day', anchors: { start: anchors.ledge },
-    env: { interior: false, reverb: 'outdoor', sun: { dir: [0.25, 0.9, -0.35], intensity: 3 }, ambient: { intensity: 1.2 }, giBox: [28, -1, -34, 37, 20, 44] } } },
+    env: { interior: false, reverb: 'outdoor', sun: { dir: [0.25, 0.9, -0.35], intensity: 3 }, ambient: { intensity: 1.0 }, giBox: [28, -1, -34, 37, 20, 44], key: 0.1,
+      grade: { contrast: 1.16, sat: 1.12, strength: 0.9, balance: [0.9, 1.02, 1.06] } } } },
   assets: ['assets/finale/tenement.glb'],
   view: () => import('./fin-tenement.view.js'),
 };

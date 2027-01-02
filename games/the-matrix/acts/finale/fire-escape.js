@@ -116,8 +116,8 @@ export default S.chapter({
       ch?.end();
     } },
 
-    { id: 'swarm', title: 'Here they come', film: [7259, 7295], set: 'neb-core', stage: { variant: 'alarm' }, async run(g) {
-      begin(g); g.music('dread', { level: 0.8 });
+    { id: 'swarm', title: 'Here they come', film: [7259, 7295], set: 'neb-core', stage: S.ALARM, async run(g) {
+      begin(g); S.alertDeck(g); g.music('dread', { level: 0.8 });
       let C = deck(g, { trinity: 'watch' });
       await scene(g, async () => { g.sfx('alarm'); await talk(g, ['swarm.1', 'swarm.2'], deckCover(g)); }, { keep: true });
 
@@ -139,7 +139,7 @@ export default S.chapter({
         shot(g, [-12, 0, 16], [-3, -4, 6], { fov: 50, dur: 4, to: { pos: [-10, -1, 13] } }); await hold(g, 1.2); g.sfx('laser_cut'); await hold(g, 2.4);
       }, { keep: true });
 
-      await cut(g, 'neb-core', 'alarm'); sparks(g, 2);
+      await cut(g, 'neb-core', '', { stage: S.ALARM }); S.alertDeck(g); sparks(g, 2);
       C = deck(g, { morpheus: 'emp', trinity: [3.4, 0, -5.0, -2.3], tank: false });
       const tk = hero(g, 'tank', [0, 0, -5.75, PI], { kit: [], control: 'none' }); tk.pose('operate');
       const pound = g.every(dt => { if (g.rand() < dt * 0.8) { g.shake(0.3); sfx(g, 'impact_metal', { vol: 0.6 }); } });
@@ -180,8 +180,8 @@ export default S.chapter({
       chs.forEach(c => c.end());
     } },
 
-    { id: 'breach', title: 'Inside the hull', film: [7331, 7348], set: 'neb-core', stage: { variant: 'wrecked' }, async run(g) {
-      begin(g); g.music('action_big', { level: 1 }); sparks(g, 4);
+    { id: 'breach', title: 'Inside the hull', film: [7331, 7348], set: 'neb-core', stage: { variant: 'wrecked', look: 'real-world' }, async run(g) {
+      begin(g); S.hush(g, true); g.music('action_big', { level: 1 }); sparks(g, 4);
       const B = anc(g, 'breach', [-4, 6, 2]).slice(0, 3);
       const C = deck(g, { morpheus: false });
       const mo = hero(g, 'morpheus:ship', [-1.5, 0, 6.3, -2.6], { kit: [], control: 'none' }); mo.hold('lightning_rifle'); mo.pose('rifle_aim'); mo.turn(B, true);

@@ -19,7 +19,7 @@ export default S.chapter({
       await scene(g, async () => {
         show(g, code, { text: 'SIGNAL LOST', color: '#ff5a48', blink: true }); g.sfx('glitch'); await hold(g, 1.4); g.screen(null);
         await talk(g, ['lost.1', 'lost.2', 'lost.3'], deckCover(g), { pair: [C.trinity, mo] });
-        g.look('alarm', {}, 0.3); g.ambience('ship_alarm'); shipSet(g, { alarm: 1 }); g.sfx('alarm'); g.emit('alarm_light', { pos: [0, 4.5, -4] });
+        g.ambience('ship_alarm'); S.alertDeck(g, 0.3); g.sfx('alarm');
         show(g, alert, { text: 'PROXIMITY ALERT' }); g.music('dread', { level: 0.8 });
         deckShot.wide(g, 4); await hold(g, 1.4); g.screen(null);
         await talk(g, ['alarm.1', 'alarm.2'], deckCover(g), { pair: [C.trinity, mo] });

@@ -29,9 +29,10 @@ export async function build(ctx) {
   const beamC = day ? 0xe8f0d8 : 0x4a90a0;
   const beam = shaft([0, 2.2, -14], [0, 0.2, -6], 1.3, 2.6, beamC, day ? 0.22 : 0.14); root.add(beam);
   for (const [y, z] of [[1.3, 1.6], [1.8, 2.1], [2.2, 2.4]]) root.add(shaft([8.8, y, z], [5.5, y - 1.1, z - 0.3], 0.25, 0.9, beamC, day ? 0.1 : 0.1));
-  if (q.detail > 0) {
-    S.add(mist([-1, 0.3, -13, 1, 2.6, 13], 16, { size: [2.5, 4], color: day ? 0xb8c0a8 : 0x3a6a68, k: day ? 0.18 : 0.35, drift: [0, 0, 0.15], flat: 0.8 }));
-    S.add(mist([2, 0.3, -2, 8.5, 2.6, 4.5], 10, { size: [2.5, 4], color: day ? 0xb8c0a8 : 0x3a6a68, k: day ? 0.15 : 0.35, drift: [0.1, 0, 0.05], flat: 0.8, seed: 8 }));
+  // Dust hangs in the daylight. At night these cards would only lift the blacks.
+  if (day && q.detail > 0) {
+    S.add(mist([-1, 0.3, -13, 1, 2.6, 13], 16, { size: [2.5, 4], color: 0xb8c0a8, k: 0.18, drift: [0, 0, 0.15], flat: 0.8 }));
+    S.add(mist([2, 0.3, -2, 8.5, 2.6, 4.5], 10, { size: [2.5, 4], color: 0xb8c0a8, k: 0.15, drift: [0.1, 0, 0.05], flat: 0.8, seed: 8 }));
   }
   const n = M.marks.neon; if (n) root.add(halos([[n[0] - 0.6, n[1], n[2] + 0.5, 7, [0.05, 0.25, 0.22]]], { kind: 'soft' }));
   // a soft fill that follows the action indoors in the escape variant, where the sun is blocked
