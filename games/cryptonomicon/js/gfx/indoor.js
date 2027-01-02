@@ -5,6 +5,7 @@ import { U, quality } from './materials.js';
 import { pic, lay } from './rooms/art.js';
 import * as A from './rooms/pictures.js';
 import { M as K, F, cloth, velvet, hide, paint } from './rooms/kit.js';
+import * as Fu from './rooms/furniture.js';
 
 const PI = Math.PI, H = PI / 2;
 const WOOD = K.oak, DARKWOOD = K.walnut;
@@ -29,7 +30,7 @@ function desk(S, x, z, ry, items = ['papers', 'desklamp'], o = {}) {
   if (items.includes('crt') || items.includes('laptop')) S.lamp(x + Math.sin(ry) * 0.6, 1.3, z + Math.cos(ry) * 0.6, 0x80b0ff, 2.5, 4);
 }
 const sconce = (S, x, y, z, ry, power = 5) => { S.b.put('sconce', x, y, z, ry); S.lamp(x + Math.sin(ry) * 0.6, y + 0.2, z + Math.cos(ry) * 0.6, 0xffb870, power, 7); };
-const hearth = (S, x, z, ry = 0) => { S.put('fireplace', x, z, ry); S.emit('hearth', x + Math.sin(ry) * 0.4, 0.06, z + Math.cos(ry) * 0.4, 0.36); S.lamp(x + Math.sin(ry) * 0.8, 0.6, z + Math.cos(ry) * 0.8, 0xff8030, 9, 8, { flicker: 0.2 }); };
+const hearth = (S, x, z, ry = 0) => { S.put('fireplace', x, z, ry); S.emit('hearth', x + Math.sin(ry) * 0.1, 0.12, z + Math.cos(ry) * 0.1, 0.3); S.lamp(x + Math.sin(ry) * 0.8, 0.6, z + Math.cos(ry) * 0.8, 0xff8030, 9, 8, { flicker: 0.2 }); };
 const door = (S, x, z, ry) => S.b.put('door', x, 0, z, ry);
 const art = (S, x, y, z, ry, s = 1) => S.b.put('painting', x, y, z, ry, s);
 const strip = (S, x, z, w, d, c = 0xf0f4ff, power = 10) => { S.far.box(plain(c, 0.5, 0, 1.5), w, 0.05, d, x, S.ceil - 0.06, z); if (S.ornate) S.b.box(plain(0x8a8c8c, 0.5, 0.5), w + 0.12, 0.03, d + 0.12, x, S.ceil - 0.03, z); if (power) S.lamp(x, S.ceil - 1.0, z, c, power * 0.85, 12); };
@@ -72,6 +73,7 @@ function shell(S, mat, w, y0, h, len, o = {}) {
   S.area(-w / 2 + m, w / 2 - m, -len / 2 + 0.5, len / 2 - 0.5); S.spawn = { x: 0, z: len / 2 - 2, yaw: PI };
 }
 function chandelier(S, x, y, z, power = 30, range = 18) {
+  if (S.b.raw && Fu.chandelier(S.b, x, y, z, S.ceil > 8 ? 3.2 : 2.5, S.ceil)) return S.lamp(x, y - 0.5, z, 0xffc890, power, range);
   const g = plain(0xffd8a0, 0.5, 0, 3);
   S.b.cyl(GOLD, 0.03, S.ceil - y, x, y, z, { n: 6 });
   for (const [r, dy, n] of [[1.1, 0, 12], [0.6, 0.6, 8]]) {
@@ -108,7 +110,7 @@ function stained(S, x, y, z, ry, w, h, i = 0) {
 // a runner of carpet down the room
 function runner(S, w, len, x, z, name = 'runner') {
   const n = Math.max(1, Math.round(len / (w * (name === 'aisle' ? 2 : 3))));
-  for (let i = 0; i < n; i++) lay(S.b, name, w, len / n, x, 0.012, z - len / 2 + (i + 0.5) * len / n, { k: 0.75, turn: i % 2 ? 2 : 0 });
+  for (let i = 0; i < n; i++) lay(S.b, name, w, len / n, x, 0.012, z - len / 2 + (i + 0.5) * len / n, { k: 0.75, color: name === 'aisle' ? 0xb8d8d8 : 0xffffff, turn: i % 2 ? 2 : 0 });
 }
 // a hanging curtain
 const drape = (S, mat, w, h, d, x, y, z) => { if (!S.ornate) return S.b.box(mat, w, h, d, x, y, z); const turn = d > w; S.b.drape(mat, turn ? d : w, h, Math.max(0.08, Math.min(w, d)), x, y, z, { ry: turn ? H : 0 }); };
@@ -146,7 +148,7 @@ export const IN = {
     S.room(13, 11, 4.2, { floor: PARQ, wall: lib ? WOOD : bright(0xc8c8b0, 1.3), ceil: bright(), wains: DARKWOOD, trim: DARKWOOD, win: ['w'], every: 5, beams: 3.2 });
     S.b.put('rug', 0, 0.005, 0.5, H, 1.3);
     for (const x of [-5, -3.2, 3.2, 5]) S.put('shelfbooks', x, -5.25);
-    hearth(S, 0, -5.15); art(S, 0, 2.6, -5.42, 0, 1.3);
+    hearth(S, 0, -5.15); art(S, 0, 2.75, -5.42, 0, 1.3);
     if (meet) table(S, 0, -0.5, H, ['papers', 'note', 'papers'], 3);
     else desk(S, -2.6, -2, 0.25, S.v.items || ['papers', 'desklamp', 'phone'], { old: true });
     S.put('mapboard', 6.2, -2.2, -H); S.put('globe', 5.6, 0.6);
@@ -211,7 +213,7 @@ export const IN = {
     }
     S.room(12, 10, 3.4, { floor: CARPET(0xc0a090, 5), wall: bright(0xe0d0b8, 1.5), ceil: bright(), wains: null, trim: DARKWOOD, win: ['n'], every: 6, winW: 2.6, winH: 2, sill: 0.8, ...(dark ? night : {}) });
     S.put('bed40', -4.8, -0.5, H, { s: 1.15 }); S.b.put('rug', -1.5, 0.005, -0.5);
-    for (const z of [-2.1, 1.1]) { S.box(DARKWOOD, 0.5, 0.6, 0.6, -5.7, 0, z); sconce(S, -5.98, 1.6, z, H, 4); }
+    for (const z of [-2.1, 1.1]) { if (Fu.scans()) { S.b.raw('r_nightstand', -5.7, 0, z, H, 1); S.solid(-5.7, z, 0.5, 0.6, 0, true); } else S.box(DARKWOOD, 0.5, 0.6, 0.6, -5.7, 0, z); sconce(S, -5.98, 1.6, z, H, 4); }
     desk(S, 5.4, -1.5, -H, k === 'phreak' ? ['crt', 'tv', 'papers'] : ['laptop', 'papers', 'phone']);
     if (k === 'maps') { S.put('mapboard', -4.6, -4.8); S.put('mapboard', 4.6, -4.8); S.put('mapboard', 5.8, 2.5, -H); for (let i = 0; i < 6; i++) S.on('papers', 0.72, -4.8, -0.5, H, (i % 3 - 1) * 0.5, (i >> 1) * 0.6 - 0.3, { ry: i }); }
     else { S.put('sofa', 3.5, 4.4, PI); S.put('rtable', 3.5, 3, 0, { s: 0.8 }); art(S, -5.95, 2.2, -0.5, H, 1.2); }
@@ -310,7 +312,7 @@ export const IN = {
       for (const x of [-6, -3, 3, 6]) A.hanging(S.b, Math.abs(x) > 4 ? 'banner' : 'banner2', x, 5.4, -13.98, 0, 1.8, { rod: GOLD, r: 0.05, wave: 0.03 });
       S.extras = ['suit', 'suit', 'suit'];
     } else {
-      S.box(DARKWOOD, 12, 0.8, 4, 0, 0, -12); drape(S, velvet(0x90403a, 0.1), 14, 7, 0.2, 0, 0.8, -13.8);
+      S.box(DARKWOOD, 12, 0.8, 4, 0, 0, -12); drape(S, velvet(0x805048, 0.09), 14, 7, 0.2, 0, 0.8, -13.8);
       S.lamp(0, 4, -9, 0xff9060, 40, 14); S.lamp(-4, 4, -10, 0x8080ff, 30, 12);
       for (let i = 0; i < 8; i++) { const s = i % 2 ? 1 : -1, z = -7 + (i >> 1) * 5.5; S.put('roundtable', s * 6.2, z); S.put('chair40', s * 6.2, z + 1.3, PI); S.put('chair40', s * 7.5, z, -s * H); }
       S.put('barcounter', -5, 12.5, PI); S.put('bottles', -5, 13.8, PI);
@@ -353,7 +355,7 @@ export const IN = {
   castle(S) {
     S.look = 'dim'; S.lookX = { light: 0.5, hemi: 0.25 }; S.amb = 'church';
     S.room(14, 16, 6, { floor: FLAGS, wall: STONE, ceil: DARKWOOD, wains: null, trim: DARKWOOD, win: ['w'], winW: 1, winH: 2.6, sill: 2, every: 8, beams: 2.5, outside: 0x8090a0, glow: 1.2 });
-    S.b.put('fireplace', 0, 0, -7.4, 0, 2); S.solid(0, -7.4, 4.4, 1.4); S.emit('hearth', 0, 0.12, -6.6, 0.7); S.lamp(0, 1, -6, 0xff8030, 30, 14, { flicker: 0.2 }); S.b.box(STONE, 4, 3.2, 0.8, 0, 2.8, -7.6);
+    S.b.put('fireplace', 0, 0, -7.4, 0, 2); S.solid(0, -7.4, 4.4, 1.4); S.emit('hearth', 0, 0.2, -7.3, 0.45); S.lamp(0, 1, -6, 0xff8030, 30, 14, { flicker: 0.2 }); S.b.box(STONE, 4, 3.2, 0.8, 0, 2.8, -7.6);
     table(S, 0, 0, 0, ['bowl', 'papers', 'bowl'], 3); S.on('lantern', 0.795, 0, 0); S.lamp(0, 1.6, 0, 0xffa050, 8, 8);
     for (const z of [-4, 0, 4]) { A.hanging(S.b, z ? 'hunt' : 'verdure', 6.98, 3.4, z, -H, z ? 2.4 : 3.4); sconce(S, 6.97, 2.2, z + 2, -H, 10); sconce(S, -6.97, 2.2, z + 2, H, 10); }
     S.put('trunk', -6.3, 5, H); S.put('radiopost', 6.4, -6.5, -H); S.put('armchair40', -3.5, -5.5, 0.8); S.put('armchair40', 3.5, -5.5, -0.8); S.put('mapboard', 5.5, -7.8);
@@ -377,7 +379,7 @@ export const IN = {
     S.room(14, 12, 3.6, { floor: BOARDS, wall: pub ? bright(0xd0c0a0, 1.2) : WOOD, ceil: DARKWOOD, wains: DARKWOOD, trim: DARKWOOD, win: ['w'], every: 6, winH: 1.6, sill: 1.2, beams: 2.4, ...(pub ? {} : night) });
     S.put('barcounter', -1, -4); S.put('barcounter', 3.2, -4); S.put('bottles', -1.5, -5.8); S.put('bottles', 1.6, -5.8); S.put('bottles', 4.7, -5.8);
     S.lamp(1, 2.4, -4.6, 0xffa050, 14, 10);
-    for (let i = 0; i < 6; i++) { S.b.cyl(DARKWOOD, 0.05, 0.75, -2.5 + i * 1.3, 0, -3.1, { n: 6 }); S.b.cyl(hide(0x8a2a20, 0.08), 0.2, 0.08, -2.5 + i * 1.3, 0.75, -3.1); }
+    for (let i = 0; i < 6; i++) { if (Fu.scans()) { S.b.raw('r_stool', -2.5 + i * 1.3, 0, -3.1, i, 1.05); continue; } S.b.cyl(DARKWOOD, 0.05, 0.75, -2.5 + i * 1.3, 0, -3.1, { n: 6 }); S.b.cyl(hide(0x8a2a20, 0.08), 0.2, 0.08, -2.5 + i * 1.3, 0.75, -3.1); }
     S.solid(0.8, -3.1, 7, 0.4);
     for (const [x, z] of [[-4.5, 0.5], [4.8, 1], [-4, 4], [4.5, 4.3]]) { S.put('rtable', x, z, 0, { s: 0.85 }); for (let i = 0; i < 3; i++) { const a = i * 2.1 + x; S.put(modern ? 'chair' : 'chair40', x + Math.sin(a) * 1.05, z + Math.cos(a) * 1.05, a + PI); } S.on(modern && x > 0 ? 'laptop' : 'lantern', 0.85, x, z, x, 0, 0, { s: modern && x > 0 ? 0.6 : 1 }); S.hang(x, z, 0xffb870, 8, 8); }
     if (pub) { hearth(S, 6.65, -1.2, -H); S.put('wbarrel', -6.3, -5.2); S.put('wbarrel', -5.4, -5.4); }

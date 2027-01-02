@@ -4,16 +4,17 @@ import { F } from './surfaces.js';
 const W = { grime: 0.02, macro: 0.05, age: 0.2 };
 const WORN = { grime: 0.1, macro: 0.14, age: 0.7, wear: 0.7 };
 const t = (n, color, alb, o = {}) => F(n, { color, alb, ...W, ...o });
-const n = (name, alb, o = {}) => F(name, { alb, ...W, ...o });
+const SATIN = { parquet: 1.5, oakfloor: 1.4, veneer: 1.3, panels: 1.2, slab: 1.2, checker: 1.5 };
+const n = (name, alb, o = {}) => F(name, { alb, ...W, ...(SATIN[name] ? { rough: SATIN[name] } : {}), ...o });
 const ceil = (c = 0xfff6e8, a = 0.5) => t('paint', c, a, { bump: 0.5 });
 const wood = (a = 0.08, o = {}) => n('veneer', a, o);
 const white = (a = 0.5) => t('paint', 0xfff8ee, a, { rough: 0.6, matte: 0.3 });
-const brass = () => t('brushed', 0xffc060, 0.55, { metal: 0.9, rough: 0.8, wear: 0.2 });
+const brass = () => t('brushed', 0xd8b078, 0.4, { metal: 0.9, rough: 1.1, wear: 0.2 });
 const steel = (a = 0.3) => t('brushed', 0xd8e0e8, a);
 
 // Shared finishes for furniture and fittings.
 export const FIN = {
-  walnut: () => wood(0.09), ebony: () => wood(0.05), oak: () => n('oak', 0.18, { rough: 1.1 }),
+  walnut: () => wood(0.09), ebony: () => wood(0.05), oak: () => n('oak', 0.14, { rough: 1.2, desat: 0.25 }),
   marble: () => n('marble', 0.45), darkmarble: () => n('darkmarble', 0.05),
   gilt: brass, steel, white,
   conc: (a = 0.2) => t('formed', 0xd8d4cc, a, { ...WORN, grime: 0.06 }),

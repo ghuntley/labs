@@ -6,6 +6,8 @@ import * as A from './pictures.js';
 import { adopt, sweepSurfaces } from './surfaces.js';
 import { scheme, vaultScheme } from './schemes.js';
 import { fitOut } from './fitout.js';
+import { FURNISH } from './furniture.js';
+import { modelSize } from '../build.js';
 
 export const INDOOR = new Set('study hut lab hotel house cabinwood office hospital hall tokyo church castle bar sub plane tunnel vault crypt jail hold'.split(' '));
 
@@ -49,6 +51,7 @@ const SWAP = {
   servers(S, b) { A.servers(b, S.rr); },
   gauges(S, b, o) { A.panel(b, o.art || (S.name === 'sub' ? 'm_sub' : 'm_radio')); },
 };
+Object.assign(SWAP, FURNISH);
 export const SWAPS = SWAP;
 
 export function prepare(S) {
@@ -65,10 +68,13 @@ export function prepare(S) {
     if (name === 'rug') { const n = o.art || S.deal(S.taste.rugs); A.rug(S, n, x, z, ry, n === 'braid' ? 3 * s : 2.8 * s, 3.8 * s); return b; }
     const f = !o.raw && SWAP[name];
     if (!f) return put(name, x, y, z, ry, s, o);
+    if (name === 'roses' && S.lastTop) y = S.lastTop;
     b.push(x, y, z, ry, o.rx || 0, o.rz || 0, s);
     const e = b.M.elements, w = [e[12], e[13], e[14], Math.atan2(e[8], e[10])];
-    const size = f(S, b, o, s) || SIZE[name] || [1, 1, 1];
-    b.pop(); A.mark(S, name, w[0], w[1], w[2], w[3], size, typeof s === 'number' ? s : s[0]);
+    const r = f(S, b, o, s);
+    b.pop();
+    if (r === false) return put(name, x, y, z, ry, s, o);
+    A.mark(S, name, w[0], w[1], w[2], w[3], r || SIZE[name] || modelSize(name), typeof s === 'number' ? s : s[0]);
     return b;
   };
 }

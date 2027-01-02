@@ -38,7 +38,7 @@ function curtains(S, mat) {
       cylz(b, S.era === 40 ? brass() : M.ebony, 0.018, o.w + cw * 2 + 0.2, o.x, y1, 0.2, { ax: 'x', n: 8 });
       for (const s of [-1, 1]) {
         if (fine()) ball(b, brass(), 0.04, o.x + s * (o.w / 2 + cw + 0.12), y1, 0.2, { n: 8 });
-        curtain(b, mat, cw, y1 - y0, o.x + s * (o.w / 2 + cw * 0.3), y0, 0.2, { tie: 0.35, tieAt: 0.38, side: s, amp: 0.07, folds: 5 });
+        curtain(b, mat, cw, y1 - y0, o.x + s * (o.w / 2 + cw * 0.3), y0, 0.2, { tie: 0.35, tieAt: 0.38, side: s, amp: 0.05, folds: 6 });
       }
       if (S.name === 'study' || S.name === 'hotel') curtain(b, mat, o.w + cw * 1.6, 0.32, o.x, y1 - 0.26, 0.28, { amp: 0.03, scallop: 0.08, folds: 10 });
     }

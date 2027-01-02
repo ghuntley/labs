@@ -63,7 +63,7 @@ export function rug(S, name, x, z, ry, w, d, o = {}) {
     sheet(b, name, (s, t) => [(s - 0.5) * w, 0, (0.5 - t) * d], 1, 1, { k: o.k ?? 0.8, turn: o.turn });
     if (fine()) { // bound edge and fringe
       const e = P(0x3a2a22, 1);
-      for (const s of [-1, 1]) { b.box(e, 0.01, y, d, s * w / 2, -y, 0, { bevel: 0 }); b.box(e, w, y, 0.01, 0, -y, s * d / 2, { bevel: 0 }); if (o.fringe !== false) b.box(P(0xa89c84, 1), w * 0.98, 0.004, 0.07, 0, -y + 0.002, s * (d / 2 + 0.035), { bevel: 0, cls: 4 }); }
+      for (const s of [-1, 1]) { b.box(e, 0.01, y, d, s * w / 2, -y, 0, { bevel: 0 }); b.box(e, w, y, 0.01, 0, -y, s * d / 2, { bevel: 0 }); if (o.fringe !== false) b.box(P(0x6e6658, 1), w * 0.98, 0.004, 0.05, 0, -y + 0.002, s * (d / 2 + 0.035), { bevel: 0, cls: 4 }); }
     }
   });
   mark(S, 'rug', x, 0, z, ry, [w, 0.02, d]);
