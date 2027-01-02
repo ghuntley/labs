@@ -1,0 +1,276 @@
+# key | search | seconds | what it should sound like
+step | footsteps concrete | 4-60 | footsteps of leather shoes on a pavement
+stepWood | footsteps wood | 4-60 | footsteps on a wooden floor
+stepTile | footsteps tile | 4-60 | footsteps on a hard tile floor
+stepMetal | footsteps metal stairs | 4-60 | footsteps on metal stairs
+stepWater | footsteps water | 4-60 | footsteps splashing in puddles
+stepGravel | footsteps gravel | 4-60 | footsteps on gravel
+stepCarpet | footsteps carpet | 4-60 | soft footsteps on carpet
+door | wooden door open | 0.4-4 | a wooden door opening
+doorClose | wooden door close | 0.3-3 | a wooden door closing
+doorSlam | door slam | 0.4-4 | a door slamming shut
+doorLocked | locked door | 0.5-5 | rattling a locked door handle
+knock | knock door | 0.5-5 | knocking on a wooden door
+creak | door creak | 1-6 | a creaking wooden door
+creakWood | wood creak | 0.5-6 | creaking floorboards
+elevator | elevator gate | 1-15 | an old elevator metal gate sliding
+elevBell | elevator bell | 0.5-5 | an elevator bell ding
+phoneRing | rotary phone ring | 1-20 | an old rotary telephone ringing
+phonePick | phone receiver | 0.3-4 | picking up an old telephone receiver
+phoneDial | rotary phone dial | 1-12 | dialing a rotary telephone
+clockTick | clock tick | 3-40 | a clock ticking
+clockBig | grandfather clock tick | 4-60 | a grandfather clock ticking slowly
+clockChime | clock chime | 2-40 | a grandfather clock chiming
+churchBell | church bell | 4-60 | a large church bell tolling
+switchThrow | lever | 0.5-5 | a heavy metal lever being pulled
+machineStart | machine start | 2-15 | a large machine starting up
+machineStop | machine stop | 2-15 | a large machine powering down
+machine | factory machine | 5-90 | heavy industrial machinery running
+gears | gears | 2-40 | large metal gears turning and clanking
+clockwork | clockwork | 3-60 | a large clockwork mechanism
+rumble | earthquake | 3-40 | a deep earthquake rumble
+grind | stone drag | 2-20 | heavy stone grinding against stone
+stoneDrag | concrete scrape | 2-20 | heavy concrete being dragged
+groan | metal groan | 2-20 | metal groaning under stress
+groan2 | metal creak | 3-60 | a huge metal structure creaking and groaning
+crash | debris crash | 1-10 | a heavy crash of falling debris
+collapse | building collapse | 3-20 | a building collapsing
+rubble | rubble | 1-10 | rocks and rubble falling
+debris | debris | 1-10 | small debris and dust falling
+glassBreak | glass shatter | 0.5-5 | glass shattering
+glassWindow | window smash | 0.8-6 | a window smashing
+glassDust | glass debris | 1-10 | many small pieces of glass falling and tinkling
+woodBreak | wood breaking | 0.4-5 | wood breaking and splintering
+brickHit | brick hit | 0.2-4 | a brick being struck hard
+crowbar | crowbar | 0.3-6 | a crowbar striking a wall
+pry | pry wood | 0.5-8 | prying wood with a crowbar
+splash | splash | 0.5-5 | an object splashing into water
+splashBig | large splash | 1-8 | a large heavy splash in water
+drip | water drop | 1-30 | single water drops dripping
+pour | pouring water | 1-10 | pouring liquid into a glass
+waterRush | waterfall | 5-60 | a torrent of rushing water
+wave | wave crash | 4-30 | an ocean wave crashing on the shore
+gunshot | revolver | 0.4-6 | a revolver gunshot
+shotgun | shotgun | 0.5-6 | a shotgun blast
+punch | punch | 0.2-3 | a punch hitting a body
+stab | stab | 0.2-4 | a knife stabbing
+knife | knife draw | 0.3-4 | drawing a knife from a sheath
+whoosh | whoosh | 0.3-3 | a fast whoosh
+thud | thud | 0.2-3 | a heavy dull thud
+bodyFall | body fall | 0.4-4 | a body falling to the floor
+gasp | man gasp | 0.3-6 | a man gasping in shock
+breath | heavy breathing | 3-30 | a man breathing heavily
+click | switch click | 0.05-2 | a light switch click
+hiss | steam | 1-10 | a burst of hissing steam
+steam | steam hiss loop | 5-60 | steam hissing continuously
+insect | insect | 1-30 | an insect clicking and chittering
+squeal | squeal | 0.5-8 | a creature squealing shrilly
+squelch | squelch | 0.5-8 | a wet squelching sound
+inject | syringe | 0.5-8 | a syringe injection
+paper | paper rustle | 0.4-6 | paper rustling
+page | page turn | 0.3-4 | turning a page in a book
+keys | keys | 0.4-5 | a bunch of keys jingling
+unlock | unlock door | 0.5-6 | a key unlocking a door
+coins | coins | 0.4-5 | coins dropping
+latch | latch | 0.2-4 | a metal latch clicking
+carStart | old car start | 2-15 | an old car engine starting
+carDoor | car door close | 0.3-4 | a car door closing
+engine | old car idle | 5-90 | an old car engine idling
+carPass | old car pass | 4-30 | an old car driving past
+brakes | tire screech | 0.8-6 | car brakes screeching
+horn | old car horn | 0.3-5 | an old car horn honking
+trainPass | subway pass | 5-40 | a subway train rushing past
+trainStop | train arrive | 4-40 | a train braking to a stop with squealing wheels
+trainDoor | train door | 0.8-8 | subway train doors sliding open
+trainHorn | train horn | 1-10 | a train horn blast
+projector | slide projector | 0.5-30 | a slide projector
+slide | slide change | 0.3-5 | a slide projector changing slides
+radioOn | radio tuning | 1-20 | tuning an old radio through static
+buzzer | door buzzer | 0.4-6 | an electric door buzzer
+thunder | thunder | 3-20 | a clap of thunder
+wind | wind gust | 3-30 | a gust of wind
+heartbeat | heartbeat | 1-20 | a heartbeat
+fireIgnite | fire whoosh | 0.5-8 | fire igniting with a whoosh
+fire | fire crackling | 8-90 | a fire crackling and burning
+rain | rain | 10-120 | steady rain falling on a street
+water | water lapping | 8-120 | water gently lapping against a wall
+oar | rowing | 3-40 | rowing a wooden boat with oars
+# ambience
+street | city night | 20-120 | a city street at night with distant traffic
+street2 | vintage traffic | 10-120 | vintage traffic on a city street
+siren | old siren | 3-40 | an old police siren wailing in the distance
+dog | distant dog | 1-20 | a dog barking in the distance
+alley | alley ambience | 15-120 | a quiet city alley at night
+room | room tone | 15-120 | quiet room tone in an apartment
+radiator | radiator | 2-40 | a radiator pipe knocking
+hotel | hotel lobby | 15-120 | a hotel lobby ambience
+club | bar crowd | 15-120 | a crowd murmuring in a bar
+clink | glass clink | 0.3-10 | glasses clinking
+applause | applause small | 2-15 | a small audience applauding
+office | office ambience | 10-120 | an old office with typewriters
+typewriter | typewriter | 2-30 | typing on a mechanical typewriter
+bath | indoor pool | 10-120 | an echoing indoor swimming pool
+lab | bubbling | 5-120 | bubbling liquid in a laboratory
+vials | test tube | 0.5-10 | glass test tubes clinking
+underworld | industrial ambience | 15-120 | a vast dark underground industrial hall
+cave | cave ambience | 15-120 | a deep cave ambience
+subway | subway station | 15-120 | an underground subway station platform
+train | inside train | 15-120 | riding inside a rattling subway train
+aquarium | aquarium bubbles | 8-120 | aquarium bubbles and a humming pump
+river | river night | 15-120 | a river flowing at night
+ferry | ship horn | 2-15 | a distant ship horn
+canal | canal | 10-120 | water in a canal tunnel
+rooftop | wind city | 15-120 | wind blowing on a city rooftop
+car | car interior | 15-120 | inside a moving car
+beach | beach seagulls | 15-120 | gentle waves on a beach with seagulls
+gull | seagull | 0.5-15 | a seagull calling
+sea | ocean waves | 15-120 | ocean waves rolling
+birds | morning birds | 10-120 | birds singing on a summer morning
+vinyl | vinyl crackle | 5-120 | vinyl record crackle
+hum | electrical hum | 5-120 | a low electrical hum
+neon | neon buzz | 3-60 | a buzzing neon sign
+# extras
+beads | beads | 0.5-8 | a bead curtain rattling
+shopBell | shop bell | 0.5-6 | a small bell on a shop door ringing
+cell | jail door | 0.8-8 | a metal jail cell door slamming
+drawer | drawer open | 0.3-4 | a wooden drawer opening
+suitcase | suitcase | 0.3-6 | suitcase latches opening
+cup | cup saucer | 0.2-4 | a cup set down on a saucer
+scribble | pencil | 1-15 | scribbling with a pencil
+mouse | mouse squeak | 0.2-8 | a mouse squeaking
+trap | mousetrap | 0.1-4 | a mousetrap snapping shut
+whistle | police whistle | 0.4-6 | a police whistle blowing
+match | match strike | 0.4-5 | striking a match
+cloth | cloth rustle | 0.4-6 | clothing rustling
+tear | paper tear | 0.4-5 | tearing paper
+metalHit | metal impact | 0.5-8 | a heavy metal impact
+chain | chain | 0.5-10 | chains rattling
+arc | electric arc | 0.5-10 | crackling electric arcs
+impact | cinematic impact | 1-10 | a deep cinematic boom
+riser | cinematic riser | 2-12 | a cinematic tension riser
+bowed | bowed metal | 3-40 | eerie bowed metal resonance
+waterphone | waterphone | 3-60 | an eerie waterphone
+whisper | whispers | 5-90 | many eerie whispers
+choir | choir | 3-60 | a choir singing aah
+choirMale | male choir | 3-60 | a male choir chanting
+signCreak | rusty hinge | 1-10 | a rusty metal hinge creaking
+camera | flash bulb | 0.2-5 | an old camera shutter and flash
+bathSplash | bathtub | 1-20 | water sloshing in a bathtub
+fan | ceiling fan | 5-60 | an electric fan whirring
+film | film projector | 5-90 | an old film projector running
+# second pass
+v_horn | @craigsmith auto horn | 0.3-15 | an old car horn honking
+v_start | @craigsmith auto start | 3-40 | an old car engine starting
+v_idle | @craigsmith auto idle | 5-60 | an old car engine idling
+v_pass | @craigsmith auto by | 4-40 | an old car driving past
+v_int | @craigsmith auto interior | 8-90 | inside a moving old car
+v_door | @craigsmith auto door | 0.3-15 | an old car door closing
+v_traffic | @craigsmith night traffic | 10-120 | light traffic on a city street at night
+v_office | @craigsmith office | 10-120 | an old office with typewriters and murmuring
+v_police | @craigsmith police station | 5-120 | a police station with murmuring voices
+v_phone | @craigsmith telephone | 0.5-30 | an old telephone
+v_elev | @craigsmith elevator | 2-40 | an old elevator
+v_subway | @craigsmith subway | 5-90 | a subway train
+v_trainstop | @craigsmith train stop | 5-60 | a train braking to a stop
+v_trainpass | @craigsmith train by | 5-60 | a train rushing past
+v_machine | @craigsmith machinery | 5-90 | heavy old machinery running
+v_gears | @craigsmith gears | 2-60 | large gears turning
+v_switch | @craigsmith switch | 0.3-15 | a heavy electrical switch thrown
+v_gun | @craigsmith pistol shot | 0.3-20 | a pistol gunshot
+v_collapse | @craigsmith collapse | 2-30 | a building collapsing with rubble
+v_wood | @craigsmith wood crash | 0.5-20 | wooden boards breaking
+v_glass | @craigsmith glass crash | 0.5-20 | glass breaking
+v_door2 | @craigsmith door | 0.3-20 | a wooden door opening and closing
+v_cell | @craigsmith jail | 0.5-30 | a jail cell door slamming
+v_clock | @craigsmith clock | 2-60 | a large clock striking
+v_bell | @craigsmith bell toll | 3-60 | a large bell tolling slowly
+v_steam | @craigsmith steam | 1-60 | steam hissing
+v_crowd | @craigsmith nightclub | 5-120 | a nightclub crowd murmuring
+v_applause | @craigsmith applause | 2-30 | an audience applauding
+v_radio | @craigsmith radio | 1-40 | an old radio tuning
+v_buzz | @craigsmith buzzer | 0.3-15 | an electric buzzer
+v_wind | @craigsmith wind | 5-90 | howling wind
+v_thunder | @craigsmith thunder | 3-40 | thunder
+v_whistle | @craigsmith police whistle | 0.3-15 | a police whistle
+v_ship | @craigsmith ship whistle | 2-30 | a ship horn in the distance
+v_water | @craigsmith water lapping | 5-90 | water lapping
+v_steps | @craigsmith footsteps | 3-60 | footsteps on a hard floor
+v_knife | @craigsmith stab | 0.3-15 | a knife stab
+v_punch | @craigsmith punch | 0.3-15 | a punch
+v_fall | @craigsmith body fall | 0.3-15 | a body falling
+v_dog | @craigsmith dog bark | 1-30 | a dog barking
+v_gull | @craigsmith gulls | 3-60 | seagulls calling
+v_proj | @craigsmith projector | 1-60 | a projector
+v_quake | @craigsmith earthquake | 3-60 | an earthquake rumble
+v_creak | @craigsmith creak | 1-30 | wood creaking
+v_metal | @craigsmith metal | 0.5-30 | heavy metal impact
+v_elec | @craigsmith electric | 1-40 | crackling electricity
+gun2 | gunshot pistol | 0.4-6 | a single pistol gunshot
+slide2 | slide projector | 0.3-60 | a slide projector changing slides
+door3 | door open | 0.4-3 | opening a wooden interior door
+door4 | door closing | 0.3-3 | closing a wooden interior door
+locked2 | door handle rattle | 0.5-6 | rattling a locked door handle
+pick2 | telephone pick up | 0.3-5 | picking up a telephone receiver
+gears2 | heavy machinery gears | 3-60 | huge heavy gears turning
+gears3 | winch | 2-40 | a heavy winch mechanism turning
+start2 | generator start | 3-30 | a large generator starting up
+stop2 | power down | 2-15 | a large machine powering down
+turbine | turbine | 5-60 | a large turbine spinning
+lever2 | breaker switch | 0.3-6 | a heavy breaker switch
+grind2 | stone sliding | 2-20 | a heavy stone slab sliding
+groan3 | hull groan | 3-60 | deep metal groaning of a ship hull
+groan4 | metal stress | 2-40 | deep groaning stressed metal
+debris2 | rocks falling | 1-15 | rocks and gravel falling
+debris3 | falling debris | 1-15 | small debris falling
+glass2 | glass debris | 1-15 | broken glass pieces falling
+glass3 | glass tinkling | 1-15 | glass tinkling
+wood2 | wood smash | 0.5-8 | wooden planks smashing
+brick2 | hammer brick | 0.3-10 | a hammer hitting bricks
+stab2 | knife stab flesh | 0.2-6 | a knife stabbing flesh
+hiss2 | air release | 0.5-10 | a hiss of released air pressure
+insect2 | creature clicking | 1-20 | an alien creature clicking
+insect3 | beetle | 1-30 | insect chittering clicks
+squeal2 | creature scream | 0.5-8 | a monstrous creature screaming
+squeal3 | pig squeal | 0.5-10 | a shrill animal squeal
+drip2 | dripping | 5-60 | water dripping in a cave
+click2 | light switch | 0.1-3 | a light switch click
+latch2 | door latch | 0.2-4 | a door latch clicking
+page2 | turning page book | 0.3-4 | turning a book page
+vials2 | glass bottles clink | 0.5-10 | small glass bottles clinking
+wind2 | strong wind | 15-120 | strong wind blowing
+wind3 | howling wind | 10-120 | wind howling
+tunnel | sewer ambience | 10-120 | dripping water in an echoing tunnel
+harbor | harbor ambience | 15-120 | a harbor at night with water lapping
+pool2 | empty indoor pool | 10-120 | an empty echoing indoor pool with water
+steamroom | shower echo | 10-120 | water running in an echoing tiled room
+factory2 | boiler room | 10-120 | a deep rumbling boiler room
+sub2 | underground ambience | 10-120 | an empty underground station ambience
+night2 | distant city | 15-120 | distant city hum at night
+rain2 | heavy rain | 15-120 | heavy rain
+rainwin | rain window | 15-120 | rain against a window
+squealT | train squeal | 3-40 | train wheels squealing
+brakeT | train brake | 3-40 | train brakes squealing
+chug | printing press | 5-60 | an old printing press machine rhythmically chugging
+piston | piston machine | 5-60 | rhythmic pistons of a large machine
+towerclock | tower clock | 5-90 | the mechanism of a large tower clock
+deskbell | desk bell | 0.5-6 | a reception desk bell
+gaspF | woman gasp | 0.3-5 | a woman gasping
+kids | children playing distant | 10-90 | children playing in the distance
+laugh | children laughing | 2-30 | children laughing
+fire2 | large fire | 8-90 | a large roaring fire
+flood | rushing river | 10-90 | a powerful rushing river
+splash2 | splash water | 0.5-4 | a splash in water
+coins2 | coin drop | 0.3-4 | a coin dropping
+unlockdoor | door unlock | 0.5-5 | unlocking a door
+# third pass
+gun3 | gunshot | 0.5-5 | a real gunshot from a handgun
+gun4 | 9mm pistol shot | 0.5-8 | a real pistol gunshot
+buzz2 | electric buzzer | 0.4-8 | an old electric buzzer buzzing
+chime2 | clock striking | 3-60 | a clock striking the hour
+chime3 | big ben bell | 3-60 | a huge clock tower bell striking
+gull3 | seagulls | 3-40 | seagulls calling
+creature | monster screech | 0.5-6 | a shrill monster screech
+creature2 | alien creature | 0.5-10 | an alien creature screeching
+creature3 | insect chirp clicks | 1-30 | insect clicking sounds
+squeakdoor | metal door slam | 0.5-8 | a heavy metal door slamming
+heart2 | real heartbeat | 3-30 | a real human heartbeat
