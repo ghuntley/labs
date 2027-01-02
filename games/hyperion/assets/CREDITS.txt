@@ -1,0 +1,51 @@
+Hyperion: credits and licences
+
+An unofficial, non-commercial fan adaptation of the novel Hyperion by
+Dan Simmons (1989). All dialogue and journal text is paraphrased for this
+game. Some material from the novel is omitted or abridged.
+
+The Time Tombs, ships, buildings, trees, props, the Shrike, effects, sound
+and the original score were made for this game. The following freely
+licensed assets were adapted, recoloured, redressed or retargeted for it.
+
+CHARACTERS
+Microsoft Rocketbox Avatar Library
+https://github.com/microsoft/Microsoft-Rocketbox
+Copyright (c) 2020 Microsoft. MIT License, see MIT-rocketbox.txt.
+
+ANIMATION
+Universal Animation Library and Universal Animation Library 2 by Quaternius
+https://quaternius.com
+CC0 1.0 Universal.
+
+Some combat and jumping motion capture: The data used in this project was
+obtained from mocap.cs.cmu.edu. The database was created with funding from
+NSF EIA-0196217. (BVH conversion by Bruce Hahne.)
+
+TEXTURES AND SKIES
+Poly Haven, https://polyhaven.com, CC0 1.0 Universal.
+belfast_sunset_puresky, brown_leather, brown_mud_02, burned_ground_01,
+clay_roof_tiles_02, cliff_side, coast_sand_01, cobblestone_04,
+concrete_floor_worn_001, concrete_panels, corrugated_iron, dark_wood,
+dry_ground_rocks, evening_road_01_puresky, forest_leaves_02, hessian_230,
+industrial_workshop_foundry, kloofendal_48d_partly_cloudy_puresky,
+kloofendal_overcast_puresky, kloppenheim_02_puresky, kloppenheim_06_puresky,
+large_floor_tiles_02, leafy_grass, marble_01, medieval_blocks_05,
+metal_plate_02, metasequoia_bark, monastery_stone_floor, mud_cracked_dry_03,
+overcast_soil_puresky, qwantani_dusk_2_puresky, qwantani_sunset_puresky,
+red_brick, reed_roof_04, rock_face_03, rock_wall_08, roof_slates_03,
+rough_plaster_03, rust_coarse_01, sandstone_cracks, seaworn_sandstone_brick,
+small_cathedral, snow_02, surgery, warm_bar, weathered_planks,
+white_plaster_02, wood_floor_deck.
+
+MUSIC
+Original score rendered with FluidSynth and the FluidR3_GM soundfont by
+Frank Wen (MIT License). The opening piano passage adapts the Prelude in
+C-sharp minor, Op. 3 No. 2, by Sergei Rachmaninoff (1892, public domain).
+
+FONTS
+Cinzel and Alegreya Sans, SIL Open Font License 1.1.
+See OFL-Cinzel.txt and OFL-AlegreyaSans.txt.
+
+ENGINE
+three.js, MIT License, Copyright 2010-2024 three.js authors.

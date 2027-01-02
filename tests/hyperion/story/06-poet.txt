@@ -1,0 +1,131 @@
+= poet | The Poet's Tale | Hyperion Cantos | silenus
+
+@ naiad | hoolie | flight | consul | Past the Ashes of Naiad
+> goal=Guide the tired mantas up the Hoolie into the night
+> vehicle=benares
+> len=800
+233|consul|More likely the SDF. Though they may have been fighting the Shrike.|Naiad|A town of twenty thousand lies smouldering: the River Front Inn, the customs house, the airfield, the little Shrike temple and the manta pens of the River Station.
+234|bettik|It will have to do, Colonel. But it is a crime.|Betty's Ford|Comsats are down and the relays at Karla Locks destroyed. Beyond Naiad lies orange prairie and ten-metre architect ant towers. The ferry at Betty's Ford is gone and the inn at Cave Point is silent.
+235|silenus|Me. At least I drew number three.|Prairie gossamers|Pale gossamers dance in the hollows. The Consul, drinking since noon, asks whose turn it is.
+236|sol|Let M. Silenus speak. Then we can discuss what we have heard.|Not yet|Kassad says they lack information. Silenus finishes his wine first.
+
+@ oldearth | oldearth | explore | silenus | Old Earth
+> goal=Walk the estate of a dying Earth
+> cast=mother,tutor
+237*|silenus|In the beginning was the Word. Then came the word processor. Then the thought processor. Then the death of literature.|A false start|Silenus begins with Sad King Billy's five seedships circling like golden dandelions, two thousand artists and ten times as many androids.
+238|silenus|We had our Grendel. We even had our Hrothgar. All we lacked was a Beowulf.|Hrothgar's mead hall|The City of Poets was Athens, Venice and Paris in one, and in the end only a hall with a monster outside. Silenus was then a satyr, flesh shaped to mirror his soul.
+239|silenus|The players aren't on stage yet. It is characters who win or lose immortality on the vellum.|Huck and Jim|He starts over. His father, long dead, survived only in a TechnoCore vault on his mother's estate.
+240*|silenus|I was born on Earth. Old Earth. And to hell with you, Lamia, if you don't believe it.|Notes for a sketch|A thousand-acre estate near the North American Preserve. Porcelain skies, royal oaks, giant elms, redwoods, banyans like temple pillars, willows over canals.
+241*|silenus|It was after the Big Mistake, but before everything became uninhabitable.|The Kiev Team's black hole|A jade tower, a crystal conservatory, Escher stairways. During Bad Times the family holidayed on Uncle Kowa's terraformed asteroid beyond the moon. The Old Families funded the Hegira to keep Earth to themselves.
+242*|silenus|At sixteen, in Benares, I saw my first beggar.|The Manhattan Archipelago|Great-aunt Sybil's parties, the Empire State Building rising from the lagoons. Renegade ARNists revived dinosaurs in the Preserve, home to licensed primitives like the Oglala Sioux and the Hell's Angels Guild.
+243*|mother|We were happy.|Amalfi Schwartz|His best friend lived on Mount Erebus in Antarctica. Farcasters were banned on Old Earth. His mother survives in memory as a white gown, blue veins on a hand pouring tea, candlelight in her hair.
+244*|tutor|Ovid. Senesh. Wu. Memorise it the first time.|Don Balthasar|An ancient tutor from Alexandria, glowing blue-white from crude early Poulsen treatments. Field trips to the ruins of Athens, Rome, London and Hannibal, Missouri. No RNA learning, no datasphere.
+245|silenus|I could recite Fitzgerald's Odyssey at six. My early poems were execrable.|Confusion to mathematics|Like Keats and Lamb, they toasted confusion to mathematics and mourned the rainbow Newton's prism unweaved.
+246*|silenus|My mother died with Old Earth.|The acid test|Balthasar scorned everything but Shakespeare's sonnets. Half the Old Families stayed for the end. At twenty, Silenus planned to die with the planet.
+247*|mother|The family will not die in debt.|Collateral|She banked a quarter million marks in the Ring Bank and froze him aboard a sublight ramship bound for Heaven's Gate around Vega: 129 ship years and well over a century and a half of time-debt.
+
+@ gate | gate | rhythm | silenus | Heaven's Gate
+> goal=Make yourself understood in the mud pits with the few words you have left
+> song=mud
+> notes=18
+248|silenus|Breathe and die. Heaven's Gate: my new home.|Frozen accounts|Twenty million crowd the sixty-mile radius of a failing atmosphere station. Old Earth accounts were absorbed into the Web. Long cryosleep carries a one-in-six chance of brain damage.
+249|silenus|A stroke. My entire vocabulary was nine words, all of them obscene.|Nine words|The left side of his brain was sealed off. Only the most charged words of the right hemisphere remained.
+250|mud|Going to the company store for some algae chews, huh?|Reborn in hell|Old Mud the dredge boss and Unk the back-alley enforcer understand him well enough. Three local years teach him to perceive anew in a comfortable Dark Age of invention.
+251|silenus|Prison has always been good for writers. It kills the twin demons of mobility and distraction.|While I slept|The Hegemony formalised, the All Thing took its place among benign despots, the TechnoCore seceded and returned as ally, the Ousters withdrew. History from inside is a dark, indigestible mass.
+252|silenus|Crawling through the station's lung tubes under the red eye of Vega Prime, I became a poet. All I lacked were words.|Words are supreme objects|Quoting William Gass. Monotonous labour freed the mind that a Sadu-Dekenar thought processor had dulled.
+253|silenus|Where has the universe hidden a word under its layers of biology, geometry and insensate rock?|No words|Russell: language makes possible thoughts that could not exist without it. The blimps of Jove II, the Labyrinth Builders, the Seneschai empaths, the stickmen of Durulis left mysteries but no language.
+254|silenus|To be a true poet is to become God.|Midwives of reality|Keats to Bailey: what the imagination seizes as Beauty must be truth. George Wu: poets are the mad midwives to reality. His friends on Heaven's Gate smiled and walked away.
+255|silenus|Poetry is only secondarily about words. Primarily it is about truth.|The sulphur rose|Old Mud died trying to save a single sulphur rose from a bulldozer. Slowly the words came back, and Silenus wrote his Cantos by ghee lamp.
+256|silenus|The difference between the right word and the almost right one is being struck by lightning or merely watching it.|A recipe discarded|Milton, Byron, Keats, Yeats, Pound, Eliot, Dylan Thomas, Delmore Schwartz, Steve Tem, Brevy, Daton, Wu, Edmond Ki Ferarra. He threw the mixture out and wrote in his own style.
+
+@ unk | gate | brawl | silenus | The Only Manuscript
+> goal=Fend off Unk's thugs on the way to the library
+> foes=thug,thug,thug
+> nonlethal=1
+> mood=dusk
+257|thug|What's in the bag?|Helenda|Unk and two cronies demand next month's protection money. They beat him nearly to death. Helenda, wife of an air-quality manager, rescues him and the manuscript and reads it while he heals.
+258|silenus|Five new teeth, a new left cornea, and a contract with Transline.|The Dying Earth|Helenda's sister Felia on Renaissance found an editor. A billion copies in a month. Helenda married him, her seventh marriage. Editor Tyrena Wingreen-Feif kept only the nostalgic passages.
+
+@ webhouse | webhouse | explore | silenus | Thirty-Eight Rooms on Thirty-Six Worlds
+> goal=Step through the farcaster rooms of your celebrity life
+> cast=helenda,tyrena
+259*|silenus|My home has thirty-eight rooms on thirty-six worlds. No doors.|Celebrity|Two and a half billion copies. The Marmon Hamlit show, CEO Senister Perot, All Thing Speaker Drury Fein, honorary degrees from New Earth and Cambridge Two.
+260*|silenus|From dinner on Renaissance Vector I can watch the Edgar Allan Sea break on Point Prospero.|A farcaster house|Glaciers of Nordholm, a tower room in the Kushpat Karakoram on Deneb Drei, a bedroom in a worldtree on God's Grove, a solarium on Hebron, a balcony over New Jerusalem, and a bathroom raft on Mare Infinitus.
+261*|helenda|Everyone in the Caribou Herd uses Flashback, darling.|The Caribou Herd|Writers, ARNists, Web aristocrats and reformed mobsters. Helenda fits him with implants. His first Flashback trip relives his ninth birthday.
+262*|silenus|The second trip nearly killed me. I was four, looking for my mother.|The sewing room|Breaking the first rule he ever learned, the child opens a forbidden door.
+263|silenus|A stim cable. An empty Flashback syringe. I woke screaming.|Lost epics|He refuses the drug again. Addicted instead to the datasphere, he loses the epics that had survived his stroke.
+264|silenus|I joined religions. Hell, I helped start them.|The All Thing|A season of obsessive voting, then Zen Gnosticism and a search for Places of Power. Keeping the house in the Web costs fifty thousand marks a day.
+
+@ transline | transline | talk | silenus | Transline
+> goal=Haggle with your editor above Tau Ceti Center
+> cast=tyrena
+265*|tyrena|Nobody reads poetry.|Green claws|Divorced and nearly broke, Silenus brings new Cantos. Tyrena calls The Dying Earth a fluke the mass subconscious was ready for.
+266|tyrena|We'll publish it. I'm just saying no one will buy it.|The 435th floor|An open disc in the Babel section of TC², reached only by a five-sided farcaster. Silenus thinks of hubris and power failures.
+267|tyrena|The Pilgrim's Progress Effect. Every decent family had to own a copy. Nobody had to read it.|Write what you want|Fewer than one percent of a hundred billion people read. This time she lets him keep the blank verse and the philosophy.
+268|tyrena|It's beautiful.|Ten months|He keeps four rooms and works eighteen hours a day. No poem is ever finished, only abandoned.
+? Tyrena wipes away a tear. | "Do you think it will sell?" => "Not a chance in hell." | "Is it ready?" => "It's perfect. A masterpiece." It will not sell.
+269*|tyrena|It's about loneliness? It is loneliness.|Twenty-three thousand|638 copies the second year. Urban Kapry calls it the ultimate act of noncommunication. Marmon Hamlit couldn't read it and didn't try.
+270|tyrena|The AI loved it. That's how we knew for sure people wouldn't.|One copy|The TechnoCore bought a single copy and shared it in real time.
+271*|tyrena|Decide whether you want to be a writer or the Web's biggest deadbeat.|The Dying Earth II|She mentions the dropouts gathering around Sad King Billy. Instead he writes a focus-tested sequel with an interactive holo cover.
+272|tyrena|Humans. Go figure.|Sequels|Nineteen million. Winona's anachronistic fiberplastic plantation, blockade runner Arturo Redgrave, and the ailing child telepath Innocence Sperry, who lingers until volume nine.
+273|silenus|One cool morning I woke to find my Muse had left me.|A fatline to the gods|Six painless years of hackwork and two more marriages. The thought processor prints his own dismay.
+274|silenus|I searched the prairies of Grass and the ebony cliffs of Nevermore. Not a whisper.|The summit|Tyrena is now publisher, her office atop a six-kilometre drop.
+275*|silenus|"Then, one fine morning in October, the Dying Earth swallowed its own entrails, spasmed its final spasm, and died."|Two hundred ninety-nine blank pages|Tyrena, in Lusus leather and iron, asks if it is a joke.
+276|tyrena|Transline owns you. Go home and start The Dying Earth X.|The Crimson Avenger|She offers novelisations of a holie hero, then threatens to put him in the romance factory as Rosemary Titmouse.
+277*|silenus|Tyrena, Tyrena, Tyrena. Good-bye.|Settled|He sold the house yesterday and repaid the advance. By way of Parsimony he sails for Asquith and the kingdom of Sad King Billy.
+
+@ asquith | palace | talk | silenus | Sad King Billy
+> goal=Take counsel with Sad King Billy
+> cast=billy
+278|silenus|His Royal Highness King William the Twenty-third. Like a wax candle left on a hot stove.|Windsor-in-Exile|Compared to Kinshasa worry dolls, the Sad Buddha of Tai Zhin and Charles Laughton. His laugh sounds like sobbing. His passion for art is unmatched since the Renaissance.
+279*|billy|Am I g-g-going to the palace or f-from it? Oh, g-good. Then I've had l-lunch.|Glennon-Height|A lifelong bachelor nearing sixty who loves every art and can practise none. General Horace Glennon-Height's rebellion now threatens Asquith.
+280|billy|I've d-decided to begin our own m-modest Hegira.|Ships at Parvati|Fomalhaut has fallen. The seedships wait at Parvati. In ten years Silenus has gone from protégé to tutor to friend.
+281*|billy|I ordered twenty thousand copies of the C-Cantos for the k-kingdom.|The bad parts left in|Billy found The Dying Earth interesting because someone had clearly abridged it and left in all the bad parts.
+? Who is the purest poet who ever lived? | Keats => "John Keats," whispers Billy. "Ahh." | Shakespeare? No... Keats => "Keats." The king smiles sadly.
+282*|billy|Do you know why the name is so appropriate for our venture?|Named for a moon|The first colonists came from a freehold on Saturn's moon Hyperion. Android seedships have been preparing the way for years.
+283*|billy|Behold Hyperion. Not technology. Mystery.|Utopia and pagan mystery|Absorbed, Billy forgets to stutter. A holo shows a hill city whose monuments echo the Time Tombs.
+284|billy|P-pack your bags, my boy. We're going to Hyperion.|White cities|Keats, Endymion, Port Romance and the City of Poets rise. The androids are promised freedom when the work is done. Glennon-Height is dead before they arrive, but there is no going back.
+
+@ grendel | poets | investigate | satyr | Grendel
+> goal=Trace the killings in the City of Poets
+> cast=billy,guard,poet
+> mood=dusk
+> alive=1
+285*|silenus|No Muse came. So for nine years I supplied the one thing Hyperion lacked: decadence.|The satyr|Biosculptor Graumann Hacket gives him the flanks, hooves and legs of a satyr. It was wonderful. It was hell. At his lowest, Grendel arrived.
+286*|guard|Like he was mauled by some vicious animal. But no animal I know could do that.|The disappearances|Implosionist Hoban Kristus misses his first performance in eighty-two years. Probes search six thousand kilometres of labyrinth under the Jade Tomb. Then sculptor Pete Garcia is found.
+287*|silenus|No pattern. No witnesses. No survivors.|Suspects|Security chief Truin Hines is fired and Town Administrator Pruett raises a police force. The Weimont family, Sira Rob and Chancellor Lehman's daughter are all taken.
+288*|billy|You're writing again, Silenus.|Lord Byron Plaza|Sissipriss Harris is the latest victim, found in the plaza. Billy's stutter vanished on landing.
+289|billy|Martin, someone or something is killing my people. I need your help.|With a pen|He writes with a pen only when it's worth reading. Billy may read it only if he outlives him.
+290*|silenus|Opinion one: it was stupid to come here. Opinion two: it's stupid to stay. Advice alpha and omega: leave.|The old legend|The indigenies link the Shrike to the Tombs. The first Hegemony surveyors stayed south of the Bridle Range.
+291*|billy|I know who the killer is.|Two days after|The city's least productive citizen began writing again two days after the first murders.
+292|silenus|Invisible blades. We watched the recording of Sira Rob's death in silence.|The disc|A hidden camera in the novelist's tower studio caught the attack.
+293*|billy|Freeze. Enhance.|A greeting|A face part steel, part chrome, part skull; eyes like lasers through blood-filled gems; a thirty-centimetre thorn at the brow. Her companion, from Endymion, was never found. "Shrike," Silenus murmurs.
+294*|billy|You queried the seedship computer about the Shrike three months before the first disappearance.|Full interrogation interface|Security wanted cortical probes. Billy chose to talk.
+295*|silenus|The Lord of Pain and the Angel of Final Atonement, come from beyond time to announce the end of the human race.|Frankenstein's monster|Archangel Michael, Moroni, Satan, Masked Entropy and Frankenstein's monster in one, because the cult believes humankind somehow created it.
+! What is killing the people of the City of Poets? | The Shrike of the old legends | A murderer with a pulse blade | A beast from the labyrinth
+! Why did Silenus research the Shrike before the killings? | He meant to use it in his poem | Billy ordered him to | He had seen it at the Tombs
+296|silenus|I can tell you who and what the Shrike really is. It's my Muse.|Hyperion Cantos|He believes his poem summoned it. The Cantos tell of the passing of the self-styled Titans called humankind, facing a god they helped create.
+
+@ alone | poets | trek | silenus | Alone with the Muse
+> goal=Walk the emptying city by night and skirt the time tides
+> hazard=tide
+> len=200
+> mood=night
+297|silenus|Twenty more died before Billy evacuated the city. At least two hundred of us stayed.|The seedship leaves|Government passes to the Home Rule Council. Under autumn meteors the last residents watch the seedship rise.
+298|silenus|I moved from room to room in Billy's abandoned palace, working on my poem and waiting.|The road in reverse|He sheds his satyr trappings and travels the pilgrim route backward: Chronos Keep, the tramway, the windwagon, Charon's barge. The aqueduct falls and the desert advances.
+299|silenus|The Shrike existed because of my poem, and the poem could not exist without the Shrike.|Eater of the Eloi|Within a dozen years only he and the Shrike remain. He hears metal on stone before dawn but never sees the watcher. He walks beneath the Sphinx's wings and watches stars through the Jade Tomb.
+300|billy|I-impressive, M-Martin. Do you really think h-humanity deserves such an end?|The intruder|Billy has followed the last pilgrimage down from Chronos Keep. His stutter is back. Silenus has written nothing in months.
+
+@ pyre | courtyard | explore | silenus | The Pyre
+> goal=Fight off the stun and reach the burning manuscript
+> cast=billy
+> shrike=1
+> fire=1
+301*|billy|You can't write this p-poem unless your Muse is sh-shedding blood, can you, Martin?|The last resident|The final verses date from the week J. T. Telio vanished, the last citizen besides Silenus. The unfinished poem leaves a chance humanity survives the Fall. Silenus finds a brass candlestick in his hand.
+302*|billy|I'm s-sorry, Martin, but this m-madness has to end.|The Laocoön fountain|Stunned, Silenus wakes in the courtyard beside Rithmet Corbet's dry fountain, where a bronze Laocoön wrestles serpents. Billy lights the pages.
+303*|billy|"Without stay or prop, but my own weak mortality, I bore the load of this eternal quietude..."|You summoned it|Weeping, Billy reads from Keats's The Fall of Hyperion and feeds the page to the fire.
+304*|billy|Go! Back to the pit you came from!|The third figure|Billy reads of Moneta's pale face, "deathwards progressing to no death." The Shrike is simply there, as if it always had been. Pigeons burst from the broken dome.
+305*|billy|Destroy it! Martin, for the love of God!|Both|The Shrike lifts the king like a father offering a son for baptism. Silenus understands Billy means both the Shrike and the poem. The lighter gives only sparks.
+? The Cantos lie soaked in kerosene at your feet. | Drop the lighter => Through your tears you see your life's work, and let the lighter fall. | Try once more => Sparks. You cannot do it.
+306*|silenus|For an instant the pyre was a perfect sculpture of flame, a blue and yellow Pietà.|The scream|He hurls the kerosene over both. A scream he cannot believe was human shakes the city. Long after the vision vanishes, he realises the scream he hears is his own.
+307|silenus|The poem must be finished. It will be finished. In the end will be the Word.|Waiting|His Muse fled. He recopied the pages, raved at the silent Tombs, walked fifteen hundred kilometres on rock eels and snow, and has waited two and a half centuries through Poulsen treatments and illegal cold sleep.

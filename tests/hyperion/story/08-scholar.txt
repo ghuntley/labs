@@ -1,0 +1,144 @@
+= scholar | The Scholar's Tale | The River Lethe's Taste Is Bitter | sol
+
+@ crawford | crawford | explore | sol | Barnard's World
+> goal=Walk through the years in Crawford
+> cast=sarai,rachel
+324*|sol|Sarai and I had enjoyed life before our daughter was born. Rachel made things as perfect as such things could be.|An island in a sea of corn|Sol teaches history and classics at Nightenhelser College in Crawford, three thousand kilometres from the capital, Bussard, amid endless fields of corn, beans, corn, wheat and corn.
+325*|sol|The poet Salmud Brevy called Crawford County the Eighth Circle of Desolation. We liked it.|Placher Hall|White houses under oaks and elms on humanity's second extrasolar colony. Georgian brick around an oval common, chalk dust, and steps worn by twenty generations.
+326*|sarai|You spilled fruit salad all over my dress.|Long sunsets|Farm-born Sarai, a music theorist, came home from New Lyons homesick for sunsets where Barnard's Star hangs like a tethered red balloon. Sol arrived at Dean Moore's party carrying Detresque's Variations in Loneliness.
+327*|sol|I hadn't known I was lonely until I met her.|Rachel Sarah Weintraub|A honeymoon on a motile isle of Maui-Covenant. Five years later, at 2:01 a.m., Rachel was born. Late at night both parents would tiptoe in just to look at her.
+328*|sol|Her nature became my touchstone. What Melville would have called my Greenwich Standard.|Beatrice|Curious, empathetic, fiercely fair. Reading about Dante's Beatrice, Sol thinks of those whose goodness makes us uncomfortably aware when we lie.
+329|sol|"Dad, I was five metres from the top. I'll make it next time."|Not insufferably perfect|At five she cut her dolls' hair and her own shorter. At seven she gave away the pantry to migrant workers. At ten, on Stubby Berkowitz's dare, she fell from Crawford's oldest elm.
+330*|rachel|Dad, do you still consider yourself a Jew?|Archaeology|At two she dug under the porch for potsherds and pennies. She chose Nightenhelser over Harvard on New Earth, then graduate work at Reichs University on Freeholm.
+331*|sol|So much of the dream has died. God broke His word. And this Diaspora is... forever.|Temple Beth-El|Sol has not been to the synagogue in Bussard since his bar mitzvah. Communities on Hebron seem to him like theme parks. He agrees to take her tomorrow.
+? "Dad, do you believe in God?" | "I'm waiting to." => The same answer you have given a million times. | Pause under the elms, then answer => "I'm waiting to."
+332*|rachel|The Time Tombs, Dad. I'll be working with Dr. Melio Arundez.|More artifacts than anywhere but Armaghast|Sarai thinks Hyperion sounds like a brand of household product. Rachel says the Shrike legend hasn't bothered anyone in two centuries.
+333|sarai|I hope it's not too exciting.|Moral Turning Points|Rachel blames the old deaths on rock eels. Dirigibles now serve the hotel at Chronos Keep. During her four years in transit Sol's second book makes him sought after.
+
+@ dream | dream | trek | sol | The Dream
+> goal=Walk toward the two red lights
+> hazard=tide
+> len=140
+334|voice|Sol! Take your daughter, your only daughter Rachel, whom you love, and go to the world called Hyperion and offer her there as a burnt offering.|Columns like redwoods|Stone legs like buildings, a crystal scarab turning overhead, cities burning far behind. "You can't be serious," says Sol.
+335|sol|I heard you the first time. The answer is still no.|The future of humankind|The voice insists the future of humanity depends on his obedience. It sounds to Sol like a bad holie director's idea of God.
+336|voice|Well, you had your chance, Sol Weintraub. If you change your mind, you know where to find me.|Jewels the size of small worlds|Sol hurls the bone knife into the dark and wakes half laughing, half shivering.
+
+@ sphinx | sphinx | trek | rachel | Inside the Sphinx
+> goal=Find your way through the shifting corridors of the Sphinx
+> hazard=tide
+> len=170
+> mood=night
+336|rachel|Nine archaeologists, six physicists, and a camp between the ruined city and the valley.|Pennants|Coloured pennants mark the limits of the time tides. The creature atop the Sphinx is neither human nor lion.
+337|rachel|A maze of senseless corridors. No crypts, no murals, no secret passages.|Cosmic rays|Rachel and Melio Arundez map the Sphinx with cosmic-ray detectors, a method first tried in the Egyptian pyramids, working by night under blue glow globes.
+338|rachel|Who built the Tombs, and for what purpose?|High tide at 10:00|Three weeks from the end, Rachel goes alone. Five times the stars of Barnard's World.
+339|rachel|No hidden rooms. Just a few more niches.|The basement|Triangular, trapezoidal and ten-sided doorways lead nowhere. Below: folding chairs, a chess set, half a doughnut and a toy dog in a grass skirt.
+340|rachel|02:15. The Sphinx has grown a dozen new chambers, some larger than the structure itself.|Like wings|Corridors twist back like Möbius strips. The outer structure flexes like wings. Melio used to joke about finding a teeny Tutankhamen.
+341|rachel|Footsteps above. The time-tide alarm. Then every light went out.|A hand around her heart|Even the bioluminescent globes and her comlog are dead. She remembers the nylon line strung to the surface.
+342|rachel|Melio? Tanya? Kurt?|Something sharp and infinitely cold|The ceiling descends and seals the exit. Metallic breathing, less than a metre away. There was no fatline on Hyperion then.
+
+@ merlin | clinic | talk | sol | Merlin's Sickness
+> goal=Learn what has happened to Rachel
+> cast=sarai,singh,melio,rachel
+343*|melio|Something happened. But we're not sure what.|Da Vinci|Five months of time-debt from Parvati. In the floating Med Center above the Como Sea on Renaissance Vector, Dr. Singh says Rachel has been unconscious seventeen weeks.
+344*|singh|Your daughter's illness has no name. The clinicians here call it Merlin's sickness.|A tidal surge|The field flooded the Sphinx. Specialists in ageing diseases are coming from TC², Lusus and Metaxas.
+345*|singh|Your daughter is ageing at a normal rate. But as near as we can tell, she is ageing backward.|Mom! Dad!|Rachel wakes asking whether they are in Keats.
+346|rachel|Daddy? Where am I? What happened?|Five weeks|Each time she wakes she remembers less. Sol thinks medicine has changed little since leeches, except the bills.
+347*|rachel|Okay, Rachel, you've just awakened. You're ageing backward. Every time we sleep, you lose another day.|Yesterday's Rachel|Recorded on the twelfth of Tenmonth, A.H. 457. Like a tapeworm virus eating data from the last entry back. Staying awake only brings catatonia.
+? Sarai asks why Rachel left with Melio. | "Let her be happy." => You watch the red sun together in silence. | "She has her life to live." => Sarai looks out at the harvest fields.
+348|sol|She's twenty-five and in love. Let her be happy.|The twenty-fifth night|Sol holds her while she cries, the twenty-fifth consecutive night. After eight weeks she leaves with Melio.
+349*|rachel|You can't start a relationship from scratch every day.|From Freeholm|By Tuesday she had forgotten Monday's lectures. Each morning Melio was a stranger. She turned down a research honorarium from Tau Ceti.
+350|rachel|Is my old room still there, Mom? See you later, alligators. I love you both.|Twenty-two again|Sol meets her by the floral clock at Bussard's terminex. She stares at him, stricken.
+
+@ home | crawford | explore | sol | Don't Tell Me
+> goal=Keep Rachel's days whole as the years run backward
+> cast=rachel,sarai,expert
+> mood=autumn
+351*|sol|It's been more than eleven years. I'm old. And bald. Welcome home, kiddo.|The orientation show|Each morning Rachel studies images of parents a dozen years older than she remembers. For her second twenty-second birthday they invite her old friends.
+352*|rachel|Dad, please don't let me do anything like that again.|The party|Niki has two children, Don and Howard talk investments, Marta envies her youth, and Linna, now a devout Zen Gnostic, leaves in tears. That spring the dream returns.
+353*|sol|You already have her! What do I have to do to get her back?|False time|Shrike dogma calls the four centuries since Earth's death "false time." Melio mounts a second expedition, carrying a fatline transmitter for the consulate in Keats.
+354|sol|She's getting smaller! How can that be?|Time, Hyperion, Abraham|Sol sets aside his book on Kierkegaard. Specialists arrive like pilgrims at a shrine.
+355*|expert|We just don't know enough.|A time-reversed equation|"Excellent. That's all I wanted to know, gentlemen."
+356*|rachel|Would you come downstairs and have a drink with me?|Twenty-one|Awake two days reading her own files, Rachel shares the only drink she and her father ever get drunk on together. They laugh until they cry.
+357|rachel|I know it's real, but I don't believe it.|Roger Sherman|She woke expecting tomorrow's paleontology exam. Sol tells her Roger died three years ago. She already knew.
+358*|rachel|Don't tell me, Dad. Don't let me tell me. That was a different Rachel.|The same smile|By the time she absorbs it all each day, she is exhausted and must sleep.
+? Rachel asks you to stop telling her. | "Yes. I understand." => You hold her while she cries. | Hold her without a word, then agree => "Yes," you say. "I understand."
+359*|sarai|Don't you have them every morning?|Nothing found|The second expedition finds nothing. Sol and Sarai borrow for limited Poulsen treatments and dress as they did fifteen years earlier. Sixteen-year-old Rachel asks for Rice Krispies.
+360*|sol|No school today, kiddo. We won't see Roger.|'While, crocodile|Why is the couch moved? Where is Chips? They tell her she has been ill. "'Later, alligator." "'While, crocodile."
+
+@ abraham | crawford | talk | sol | The Abraham Question
+> goal=Seek answers from a rabbi and an old researcher
+> cast=rabbi,melio
+> mood=autumn
+361|rabbi|Is it the dream that bothers you, or the fact that your daughter has been ill since you first had it?|Bussard|Sol flies low over harvested fields to the old synagogue. The rabbi seems a boy to him. Rachel is thirteen.
+362*|sol|What would have happened if Abraham had loved his son more than he loved God?|Call me Mort|The rabbi insists God stayed Abraham's hand. Sol answers that a show of obedience without inner commitment would not have satisfied the God of Genesis.
+363*|melio|I've been standing out here for an hour, Sol.|Someday, Mort|Sol hands back the yarmulke. Late that autumn Melio waits under the bare elm, barely aged.
+364|melio|It's as if the Hegemony has a policy of holding Hyperion at arm's length.|I failed her|Three years on Hyperion and months alone in the Sphinx yielded nothing before funding was cut.
+365|sol||The researcher's return|Dr. Arundez of Reichs University brings his report in person and leaves the same evening.
+366|melio|We'll mount another expedition.|The last time|Sol never sees him in person again. Weeks before Rachel's tenth birthday he farcasts to Lusus.
+
+@ bishop | sanctum | talk | sol | The Church of the Final Atonement
+> goal=Petition the Bishop of the Shrike Church on Lusus
+> cast=bishop,cultist,cultist
+367*|bishop|Please, please, come in, M. Weintraub.|Two red ovals|Five hours waiting before a twenty-metre rotating sculpture of steel and polychrome. The bishop's robe flows like arterial blood, and rings of red and black alternate on his fingers.
+368|bishop|Our formal name is the Church of the Final Atonement. We call it the Lord of Pain or, more commonly, the Avatar.|Flawed but challenging|The bishop claims to use Sol's obscure writings in courses on doctrinal apologetics.
+369*|bishop|The area you speak of, which we call the Covenant Arks, has been closed to researchers.|Initiation offered|Sol declines instruction unless it helps his daughter.
+? "What is the nature of your daughter's illness?" | "An illness related to time." => The bishop rises so fast his papers scatter. | Tell him everything => "You may go!"
+370*|bishop|Your daughter is the most blessed and cursed of individuals. She has been chosen by the Avatar.|Red death|She atones, he says, in a way all sinners and unbelievers must suffer very soon. Lusian exorcists drag Sol out.
+371|sol|Every Shrike temple in the Web was closed to me.|Anne of Green Gables|Thrown into the street with his crumpled hat. New Earth, Renaissance Vector, Fuji, TC² and both Denebs refuse him. He comes home with a boxed set of books.
+
+@ leaving | crawford | trek | sol | Leaving Crawford
+> goal=Get your family past the press and away from Crawford
+> hazard=crowd
+> len=150
+> mood=rain
+372|sarai|What fits an eight-year-old won't fit a seven-year-old.|The red ribbon|A new bicycle waits in the living room. Sarai always believed life's essence lay in the unselfconscious flow of little things.
+373|sarai|Goddamn it, there is no later! It's just not fair.|On the crest of the wave|"Come on, dear. We'll look together." Rachel rides each day's twelve to fifteen hours of now.
+374|sol|Crawford folded its protective wings around us like an awkward mother bird.|New friends every day|Few children will play along. Then one spring day seven-year-old Rachel comes home from the park surrounded by reporters.
+375|reporter|Hey, Solly! What are you and the missus going to do when the kid's gone?|The siege|Sol flings a reporter aside by his ponytail. After seven weeks under siege he goes on the offensive.
+376|-|IF IT GETS TO BE TOO MUCH, COME.|K'far Shalom|Eighty worlds in ten months bring faith healers, endorsements and cultists. One fatline from a kibbutz on Hebron catches his eye. The tabloids dub him the Wandering Jew.
+377|sol|You'll like Hebron. There are lots of parks.|The Doomed Child|Souvenir shops and tour buses, and after 438 years a farcaster terminex in Crawford. Ten days before her sixth birthday they leave in the rain.
+378|sol|No. It's not fair.|Hebron|Rachel clutches a teddy bear from the attic. Hebron is a desert world with one terminex, in New Jerusalem, and no tourists beyond it.
+
+@ hebron | hebron | explore | sol | K'far Shalom
+> goal=Build a quiet life in the village of Dan
+> cast=sarai,elder
+379*|sol|We 'casted and flew and walked a little. Not so far, but far enough to be an adventure.|The homesick toad|A curved adobe house above orange and olive groves, glowing pink after sunset. Each morning Sol is the first thing she sees.
+380*|elder|The house is a gift of the state. Work on your book, Sol.|First calluses|Avner, Robert and Ephraim urge him to write. Instead he clears stones and mends walls, pondering Kierkegaard, Kant and Vandeur. At seventy-three he gets his first calluses.
+381*|sol|I like it here, Daddy, but can we go home tomorrow?|Arguing with God|Under Hebron's two moons Sol finds himself in angry dialogue with God.
+382*|voice|Then define "innocent."|Obedience|Any allegiance that puts obedience above decent behaviour toward an innocent human being is evil. "A child is innocent. Isaac was. Rachel is."
+383|sarai|She was looking at her Pooh book and said, "I hear a voice in my head."|Days of the week|Rachel learned to read at four. Now she recites the days but cannot count from Monday to Thursday.
+384*|sarai|Do you think you're the only one who's had the dream?|What's minus?|Doctors say Rachel cannot survive fugue. Sarai insists she must return to Hyperion.
+385*|sarai|Both our names. We must go and offer ourselves instead.|Since her fifth birthday|Sarai has known for a year, waiting for Sol to see it.
+
+@ desert | desert | trek | sol | Three Days in the Mountains
+> goal=Walk out into the barren mountains and wrestle with God
+> hazard=heat
+> len=160
+386|voice|It could have been Abraham's. It can't be yours.|The two Holocausts|Three days and nights on crusty bread. He sees parents filing toward the ovens and carrying children from the ashes of cities.
+387|sol|What is the right answer for us?|Abraham's children|For Abraham, obedience. For Abraham's children, to grow up and offer themselves. The parents have already offered themselves. Sol tells Sarai no.
+388|sarai|What if we go as pilgrims?|A hundred specialists|Only pilgrims may approach the Tombs now, and the journey could kill Rachel.
+389|sarai|It's the Golem. The same one we see in the dreams.|Not the same dream|In Sarai's dream she hears what Rachel heard in the Sphinx. Visits home are always ruined by the press.
+390|sol|Go yourself, Mother. See a sunset. Walk in the fields.|The Abraham Problem|Sol urges her to visit her sister Tetha while he starts a new book with an awkward title for an awkward problem.
+
+@ grief | hebron | explore | sol | Sarai
+> goal=Find Rachel, and then face the mornings alone
+> mood=dusk
+391*|sol|I promise I'll think of something before time destroys everything.|The pine box|Rachel is in Sarai's closet among holos of her grown self, listening to the research comlog.
+392*|caller|M. Weintraub, there's been a terrible accident.|After sunset on the Sabbath|"Daddy, you never told me I had a sister." Only emergency holos are allowed now.
+393*|sol|There's been an accident, Rachel. Mommy died. We're going to say good-bye to her today.|The third morning|He tells her each morning. A stolen EMV running dark at Mach 1.5 struck Aunt Tetha's old Vikken.
+394|sol|I don't know, sweetheart.|Kates County|Sarai, Tetha and five others died at the Bussard opera house. Hebron jails a dozen pursuing reporters. Every question Sol asks ends with Why?
+395*|sol|The angry dialogue my people held with God for millennia had not ended.|The trap|Neither had imagined a future beyond Rachel's illness. Sol lets the pain fill him with the sharp-edged agony of resolve.
+396*|sol|She's with Aunt Tetha today.|Sleeping Beauty|At three, Rachel's favourite story is Sleeping Beauty. Sol begins petitioning the Shrike Church.
+397*|sol|You say, "In a while, crocodile."|Bridges burned|Language is the hardest loss. The next morning she has forgotten. He carries her across the Web pleading for passage.
+398|voice|Precisely, Sol. You're beginning to get the drift of things.|Mamma|Her last word, a little past five months. Carrying her brings brief cease-fires in his argument with a God he does not believe in.
+399*|sol|No. But I've found reason to hope.|Common Talk|He thanks the elders. On Devon Whiteshire's show he says the trip takes six weeks and Rachel is twelve weeks old.
+400|host|All he wants is a chance.|HS Intrepid|The Web responds. Sol endures the Hawking effect awake aboard a warship to Parvati, holding Rachel as he did the day she was born.
+
+@ answer | dream | talk | sol | Abraham's Choice
+> goal=Give your answer to the voice
+> cast=
+> eyes=1
+400*|sol|For the first time I held Rachel in the dream.|Awake in transit|Nausea, vertigo, hallucinations. They are the only conscious passengers aboard.
+? The voice demands your daughter once more. Rachel's eyes give an unspoken yes. | "There will be no more offerings." => "The time of obedience and atonement is past." | "Leave us alone, or join us as a father." => "You have Abraham's choice!"
+401*|sol|Now either leave us alone or join us as a father, not a receiver of sacrifices. You have Abraham's choice!|No more offerings|Neither children nor parents. No more sacrifices for anyone but our fellow humans. The floor rumbles, the red glow dies, and from far off comes the boom of gigantic footsteps.
+402|sol|She smiled back. It was her last or her first smile.|Seven weeks old|At Parvati they will transfer to the treeship Yggdrasil.

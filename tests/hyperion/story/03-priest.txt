@@ -1,0 +1,183 @@
+= priest | The Priest's Tale | The Man Who Cried God | dure
+
+@ oleg | spinship | talk | hoyt | The Nadia Oleg
+> goal=Question Father Duré on the voyage to Hyperion
+> cast=dure
+37|hoyt|Sometimes only a thin line separates orthodox zeal from apostasy.|Father Paul Duré|Young Lenar Hoyt of Pacem is ordered to escort the Jesuit Paul Duré into quiet exile. Duré, tall and white-haired, is a follower of St. Teilhard, an archaeologist, ethnologist and theologian who still believes the dwindling Church is humanity's last hope of immortality.
+38|-|After the dig on Armaghast there were whispers of excommunication. Instead Duré asked for Hyperion.|Apprentice, escort and spy|Hoyt must deliver Duré and return on the same ship, losing eight years to time-debt. The Holy Inquisition has not been invoked in the four centuries since Earth's death. Their transport is the pocked spinship HS Nadia Oleg.
+39*|dure|I have no intention of missionary work. I mean to go to Aquila, to Port Romance, and set up an ethnological research station near the Cleft.|Zero gravity|Workers, tourists and cult mystics drift twelve days in zero-g hammocks. Hoyt studies Hyperion through his comlog implant and finds no record of a diocese.
+40|dure|Not quite impassable. And not quite uninhabited. The Bikura live there. Cross-reference Mamet Spedling.|Spedling's report|A minor explorer for the Shackleton Institute on Renaissance Minor crossed the flame forests to the Pinion Plateau a century and a half ago. He took the Bikura for survivors of a lost seedship colony.
+41|dure|Even if the Shrike creature exists, it is not human. My preference is for human beings.|The price of the flame forest|Spedling dismissed the Bikura and fled when the forest stirred, losing four bearers, his records and his left arm. Hoyt urges the famous Tombs north of the Bridle Range on Equus. Duré lights a pipe in zero-g.
+42*|dure|Wonderful. In moments like this I get a sense of what a sacrifice it must have been for the Son of God to become the Son of Man.|Nine labyrinthine worlds|Hyperion is one of nine worlds with labyrinths some three quarters of a million years old. Duré fears Bikura culture will vanish first. At the dropship port the sunrise terminator rushes at them like a tidal wave of light.
+? Duré will not be swayed. What do you ask? | Why the Bikura? => "Why not? So little is known about them." | What if they are already gone? => "Precisely," says Duré, and puffs his pipe.
+43|hoyt|Five weeks of my time later I was back on Pacem. In four years no one had heard from Father Duré.|The search|Twenty minutes after landing at Keats, Hoyt was sent back up. The New Vatican spent a fortune on fatline inquiries. The Consul recalls that his attaché Theo worked the case for years among hundreds of unconnected plantations.
+44|silenus|Read.|Hoyt's return|Hoyt volunteered to go back, received an audience with His Holiness, and in under seven local months learned Duré's fate. A million suns blaze around the Yggdrasil as Hyperion swells ahead.
+
+@ keats | keats | explore | dure | Day One in Keats
+> goal=Explore Keats and find the ruined cathedral
+> cast=widow
+45*|dure|Day 1. So begins my exile.|Four calendars|The 17th of Thomasmas 2732 on Pacem; October 12, 589 p.c. Hegemony standard; the 23rd of Lycius, last of seven 43-day months, 426 after the dropship crash or the 128th year of Sad King Billy. Duré pities young Hoyt's cheerful naivety.
+46*|dure|Oh, Monsignor Edouard, if you could see me now. Punished but still unrepentant.|Sad King Billy|Equus, Aquila and unseen Ursa. Blue haze on the northern range, orange and yellow foothills, a lapis sky. The rough-hewn face of Sad King Billy broods over half a million people in Jacktown's slums and the polished Old City of Keats.
+47*|dure|There is a cathedral in Keats. Or rather, there was.|The ruin on the Hoolie|Empty for two centuries, hidden behind warehouses where the Old City frays into Jacktown. One west tower unfinished, the chapter house half fallen into the river, the facade scarred with post-Hegira sculpture.
+48*|dure|Without thinking I stepped behind the altar and began the Eucharist. And I had a congregation.|The blind woman|Dust hangs like incense in two shafts of light. The great cross lies in ceramic shards. After forty-six years of daily Mass, Duré looks up to see a blind old woman in black kneeling in the fourth pew.
+49*|dure|She was gone. Only a single red votive candle burned in the dark.|A poets' world without poetry|A narrow door leads through the chapter house to the riverbank. Keats has three Zen Gnostic centres and four High Mosques, but Duré thinks its true temples are the saloons, the fiberplastic market and the Shrike cult.
+
+@ airship | airship | flight | dure | South by Dirigible
+> goal=Ride the dirigible south over the Nine Tails
+> vehicle=airship
+> len=1100
+50|dure|Animals. Horse, Bear, Eagle. The first landing party must have been fixated on animals.|The route south|A weekly dirigible crawls down the Mane on Equus's east coast, crosses to Cat Key and its town of Felix, follows the Nine Tails for eight hundred kilometres, then crosses seven hundred of open sea to the Beak of Aquila.
+51|denzel|The official names are Creighton, Allensen and Lopez, after three middle-level bureaucrats of the old Survey Service.|Cargo and passengers|Duré bunks by the aft lock with three crates of gear beside a family of plantation workers, their pigs, feed hamsters and a confused rooster. Retired Professor Heremis Denzel of Endymion sets him straight over dinner.
+52|dure|Edouard, I feel very alone tonight. I falsified the findings at Armaghast.|The sin of Armaghast|Cirrus glows like burning coral and a vast manta-like shadow keeps pace below. Duré hoped to renew his faith in Teilhard's God, the En Haut and the En Avant. He confesses to forging evidence of a Christian culture six hundred light-years from Old Earth.
+53|dure|The Church is dying. We knew it as boys on the quiet playgrounds of Villefranche-sur-Saône.|Green phosphorescence|The Middle Sea glows an unhealthy green. Duré prays the dark mass ahead is the third of the Nine Tails and not a storm.
+
+@ romance | romance | explore | dure | Port Romance
+> goal=Cross the plank town and book passage up the Kans
+> cast=doctor,local
+53*|dure|Day 28. Eight days in Port Romance and I have seen three dead men.|The dead of Port Romance|One washed up behind the mooring tower, one pulled from a burned methane shop.
+54*|dure|No one in the crowd objected as I gave the stranger the last rites.|Six silver coins|A sandy-haired man shot three metres away carried no universal card and no comlog, only six silver coins. Duré stays with the body through the autopsy.
+55|doctor|That's all it's worth. His life. Your life. Mine.|It must be more|The cynical doctor says a heart would fetch money in the Web and is garbage here. Duré remembers dressing the body of Pope Urban XV with Edouard and Monsignor Frey. The stranger is buried between the mudflats and the yellow jungle.
+56*|dure|In two days a boat leaves up the Kans. I will not be sorry to leave.|The mouth of the Kans|Yellow weirwood buildings on scaffolds over the tidal flats of Toschahi Bay. Dredgers pound all night. Duré cannot afford a company skimmer for his crates.
+
+@ kans | jungle | flight | dure | Up the Kans
+> goal=Steer the Emporotic Girandole upriver through the jungle
+> vehicle=barge
+> len=700
+56|dure|Day 41. No sign of settlement since Melton's Landing.|Butter light|The jungle walls close over the brown Kans and filter the light to liquid yellow. Duré watches from the tin roof for a tesla tree.
+57|kady|No flame trees this far down. You got to get up to the Pinion 'fore you see a tesla, Padre.|The Girandole|An ancient flat-bottomed tug with five barges lashed around it. Afternoon deluges turn the river into a waterfall the boat must climb. Old Kady says Duré has come too late.
+58|dure|Meteors weave the stars together. Somewhere in the forest an animal screams.|Orbital mirrors|The forest fades from chrome yellow to saffron, ochre and umber. Glowbirds and gossamers drift. A glow in the east comes from orbital mirrors lighting the plantations.
+59|dure|Day 60. Arrived Perecebo Plantation. Sick.|Fever|Days of fever and delirium under a sky lit by orbital mirrors. A dark-haired woman nurses him. Agnus Dei, miserere nobis.
+60|orlandi|If you can travel in ten days, my guide can get you to the Cleft before the teslas are fully active.|Semfa and Tuk|Semfa, widowed when her husband Mikel died in a harvest accident, stays on at the matrix paddies. Overseer Orlandi waives the fees. Duré sets out with Tuk and two pack brids. Domine, dirige nos.
+
+@ flame | flameforest | trek | dure | The Flame Forest
+> goal=Cross the flame forest between tesla discharges
+> hazard=tesla
+> len=260
+> follow=tuk
+61|dure|Three thousand metres up. Through the clouds, the Kans winds back to the sea.|The climb|A week in trackless yellow rainforest. Magenta in the east marks the fiberplastic fields. Evergreens and everblues give way to mutated lodgepole pine.
+62|tuk|We best get the brids and ourselves outta here.|The first tesla|Triaspen, prometheus groves, phoenix plants, amber flame tongues and forked white bestos. The tesla tree stands a hundred metres tall with an onion-shaped accumulator gall and silver halo vines. They don osmosis masks, rubber-soled boots and gamma cloth.
+63|dure|The smell of ozone. Like the electric trains I played with as a boy.|04:00|Tuk drives a ring of arrestor rods near a bestos grove. After midnight the teslas loose a hundred arcs in ten seconds and a prometheus explodes thirty metres away.
+64|tuk|They're made for an hour, maybe two. Then they melt and we die.|Eight rods|A panicked brid bolts through the ring and is gone in a flash. Two rods fail. Duré vows to thank God for letting him see such a sight.
+65|dure|Day 87. Out of the smouldering edge of the forest.|New life from ash|Seed pods burst open in the burn. Five rods still work. The surviving brid drops dead when unloaded, and the two men sleep eighteen hours by a stream.
+
+@ cleft | cleft | explore | dure | The Cleft
+> goal=Reach the Cleft and survive alone on the rim
+> cast=tuk,bikura,bikura2
+65*|dure|The Cleft! A waterfall dropping almost three thousand metres into mist.|A dead world tectonically|Hyperion has no continental drift, like Mars, Lusus or Armaghast. Duré likens the Cleft to the Grand Canyon and the World Rift on Hebron.
+66*|tuk|Nobody I know ever crossed the whole flame forest this season. Three months 'fore I can go home.|Born of ice|Ice ages every thirty-seven million years, set by a binary dwarf, cracked the crust like Valles Marineris. The men shout echoes off the north wall seven hundred metres away.
+67*|dure|The Cleft sings its farewell to the sun.|The wind choir|Spray splits the sun into a dozen violet spheres and twice as many rainbows. Evening air rising through caves sounds like stone giants, bamboo flutes and palace-sized organs. The comlog finds only static.
+68*|dure|Day 88. Tuk is dead. Murdered.|Cold hands|Tuk slept under the stars four metres away. In the night Duré dreamed of cold hands touching the crucifix he has worn since childhood. He takes a machete and a low-power maser.
+69*|dure|Nothing taken but the arrestor rods. "Lord, have mercy on him. Grant him safe passage."|The grave|Two hours to dig in stony ground. Duré moves camp half a kilometre north and sleeps against a boulder.
+70|dure|To stay may mean death. To go back means certain death.|A hut against the rock|A hundred and twenty twenty-six-hour days until the teslas rest. Duré builds a shelter of saplings, gamma cloth and mud.
+71*|dure|Edouard, I knelt at Tuk's grave and nothing came.|Boundaries|Chalma roots and a few edible berries. Flame forest a kilometre south and four west; fifteen kilometres north a side chasm bars the way. He paces like a caged pelop of the padishahs of Armaghast.
+72|dure|As empty as the fake sarcophagi we dug from the sand near Tarum bel Wadi.|Terraces in the mist|Day 96. Four kilometres north the mist lifts from a dozen huts of chalma fronds, stone and sponge turf. At least thirty Bikura stand behind him.
+73*|dure|Small, bald, robed to the toes, all of an age. Like a flock of miniature Jesuits.|The Bikura|No weapons, empty hands, smooth faces, and no way to tell men from women. Duré had half expected hermits like those of the Moshé Mountains on Hebron.
+74*|alpha|You are the man who belongs to the cross shape... the cruciform.|Seedship English|The comlog translates at once: a worn-down archaic seedship English. The hunting maser is ten paces away. Duré knows he will not use it.
+? The Bikura wait for your answer. | "Yes. I wear the cross." => As one, they genuflect. | Stay silent, then nod => "Yes," you say at last. They genuflect in perfect unison.
+
+@ village | village | investigate | dure | Three Score and Ten
+> goal=Study the Bikura and uncover what they hide
+> cast=alpha,beta,del,bikura,bikura2
+75*|bikura|Come. It is time to go to the houses and sleep.|Three Score and Ten|That is what the Bikura call themselves. Duré wonders whether "sleep" is an idiom for death.
+76*|alpha|Yes. We killed your companion. He died the true death.|Alpha|Their afternoon sleep lasts two hours. They answer little. Duré names the first speaker Alpha.
+77*|beta|You cannot be killed because you are of the cruciform and follow the way of the cross.|Circular answers|Beta says they killed Tuk so that he would die. Del says: "Your companion died the true death. You did not."
+78|alpha|We are of the cruciform.|Neo-Kerwin Marxists|The seventy colonists of the crashed seedship were neo-Kerwin Marxists, indifferent to old religions. Jesus, Christ, Mary and St. Teilhard mean nothing here.
+79*|dure|At dusk every hut is empty. Then all seventy return from the direction of the abyss.|Vines over the void|Vines and roots cling to the cliff face and seem to end in empty air. Duré has holoscanned the village; they walk through their own images.
+80|dure|The more I learn, the less I understand.|Refused gifts|Beads, mirrors and pens litter the grass. They refuse any medical scan. Faces and voices seem neither male nor female, and they never remove their robes.
+81*|bikura|We are all that was and will be. We are the Three Score and Ten.|No names|None of sixteen thousand known human societies lacks individual names. Eppie, Gam, Zelda and Pete are Duré's inventions. Every third day all seventy forage in the forest.
+82*|dure|The hidden imager caught them going down the vines like arboreals.|Will's crooked finger|They walk three hundred metres to drink and keep no vessels. Will is known by a badly healed finger. Questions beginning with "when" go unanswered. Six Bikura firmly turned Duré back from the edge.
+83*|alpha|You cannot. You are of the cruciform but you are not of the Three Score and Ten.|The warning|For the first time Duré sees a Bikura frown. If he tries to descend, Alpha says calmly, they will kill him.
+84|alpha|And if you did it again, we would have to kill you again.|No children|Day 104. There are no children in the village, and no word for them.
+85*|del|He is the last to return. No one can return until one dies.|Return|Del points to Alpha as the youngest.
+86|dure|Seventy. Exactly the number on the manifest of the dropship that crashed here four centuries ago.|An impossible census|No more than ten years seem to separate oldest from youngest. No elders, no predators, stable food.
+87|dure|If chalma roots slowed ageing, every citizen with a universal card would retire here.|Theories|Even Hegemony anti-ageing drugs barely pass a hundred years. Duré turns over darker explanations.
+88|dure|Develop a strategy and act on it, Paul.|Problems and solutions|Why keep seventy? Where are the children? What is the way of the cross? Perhaps a nursery lies below the cliff, or something worse.
+! Why must the Three Score and Ten always number seventy? | It is the number of colonists on the lost dropship | Only seventy huts fit on the ledge | The Church decreed it
+! What lies beneath the cliff, and how will you learn it? | Climb down while they forage in the forest | Ask Alpha again | Wait for the teslas to rest
+89|dure|Problem: what is below the cliff? Solution: climb down and see.|Day 105|In the journal the discovery comes first as pure rapture: proof, Duré believes, of God's existence. He packs his discs in a bag woven of bestos leaves.
+
+@ descent | descent | trek | dure | Beneath the Overhang
+> goal=Climb down the vines to the hidden ledge
+> hazard=wind
+> len=150
+> vertical=1
+91|dure|I went over the edge at 07:30. Always two vines in hand.|The vine ladder|The Bikura make the hundred-and-fifty-metre descent in ten minutes. It takes Duré nearly an hour.
+92|dure|A path worn into solid rock. Four centuries could not do this.|Braided bridges|Under the overhang, braided vine bridges lead thirty metres inward to a ledge. Steps sag in the middle from millennia of feet.
+93|dure|Portals. Carved portals, and stained glass rising twenty metres.|The western slot|The ledge faces west along the Cleft, so the setting sun strikes this wall each evening.
+
+@ basilica | basilica | explore | dure | The Basilica
+> goal=Enter the temple in the cliff
+94*|dure|The colours swirl and melt like oil on water. The door swung inward at a touch.|Older than millennia|The "glass" is a single hard translucent substance. A ten-metre vestibule fills with a hundred hues. Duré thinks of the rebuilt St. Peter's on Pacem, which holds fifty thousand but never draws more than five.
+95*|dure|A cross. Set here thousands of years before humanity left Old Earth.|The jewelled cross|A hall larger than St. Peter's, empty but for a five-metre stone altar and a cross four metres high, inlaid with diamonds, sapphires, blood crystals, lapis, queen's tears and onyx.
+96*|dure|Without Armaghast and my exile, this might have waited centuries more.|Further steps|On the ledge outside, less-worn steps lead still deeper into the Cleft.
+89|dure|Thank you, Lord, for allowing me to see what I have seen today.|Smoke|Duré tries to leave at once. Smoke from the flame forest drives him back.
+90|dure|The miracle is real. I cannot wait another hundred days.|Waiting|The Bikura return without a glance. Duré says Mass at the rim. The forest stays active for three local months.
+
+@ captive | village | talk | dure | Judged by the Seventy
+> goal=Answer the Three Score and Ten
+> cast=alpha,beta,del,bikura,bikura2
+> mood=dusk
+96|dure|Day 107. I am a prisoner.|Seen at the stream|Del glimpses Duré washing at the stream and runs. The whole village is waiting.
+97*|alpha|He is not of the cruciform.|The inspection|They hold Duré down and examine his chest. Zed, with the scarred palm, nods. Beta pronounces that those not of the cruciform must die the true death.
+? Seventy stones are raised. | "I have been below the cliff and prayed at your altar!" => The crowd hesitates, struggling with a new thought. | Hold up the crucifix and confess the descent => "I follow the cross and wish to be of the cruciform."
+98|alpha|But he follows the cross. He has prayed in the room.|The argument|Zed objects that only the Three Score and Ten pray there. Gamma and Delta-Two repeat the sentence.
+99*|alpha|Can he not be made of the cruciform?|All die the true death|All except the Three Score and Ten, who followed the cross, prayed in the room and were made of the cruciform.
+100|dure|Who would believe me now? An old man returning with the same lies that exiled him.|Three days confined|They take his comlog, discs and chips and give him one of their robes. Only an unopened crate of medical gear remains at the old camp. Zed and Theta-Prime come for him.
+101*|alpha|You will be made of the cruciform.|The fire|The Bikura, who never cook or warm themselves, burn every record he made. Duré weeps for an hour. Soon the sun will set.
+
+@ labyrinth | labyrinth | explore | dure | The Labyrinth
+> goal=Descend to the floor of the Cleft and enter the labyrinth
+> cast=alpha,beta,bikura,bikura2
+> shrike=1
+102*|dure|No litany, no chant. Only the wind and the light held in a thousand jewels.|Sunset in the basilica|Day 112. The cruciform did not come off. Duré recounts how the seventy led him down and stood in a ring while amber, gold and lapis light lay on the skin like paint. "Bring him," says Alpha.
+103|dure|The ancient stair was worse than the vines. I whispered the rosary and followed the torches.|Down to the river|Beta hands out torches. Fire seems reserved for ritual. They reach the bottom just before dawn.
+104*|beta|Here.|A perfect square|The river is seventy metres wide. In the far wall, a square of darkness thirty metres on a side, and another on this side: an entrance to Hyperion's labyrinth.
+105|dure|Nine labyrinths among eight thousand worlds. I always thought them sterile.|The labyrinth worlds|Nine among 176 Web worlds and some two hundred colonies. Always at least 7.9 on the Solmev scale, around G-type stars, on tectonically dead worlds. Eight hundred thousand kilometres have been mapped on Svoboda.
+106*|dure|They put out the torches, and a rosy glow rose until the cave was brighter than Pacem under its three moons.|Nothing ever found|Kemp-Höltzer and Weinstein proposed a fusion tunneller. No tools, no shafts, no legends of the builders have ever been found.
+107*|dure|Crosses. Thousands of them, alive like soft coral. And something moving among the kneeling Bikura.|The Shrike|Three metres tall, its silver surface flowing like suspended mercury, blades at brow, wrists, elbows and knees. It spreads four arms and its fingers click like chrome scalpels, like a pontiff blessing the faithful.
+108*|dure|It did not move. It ceased to be there and was here.|Exultation|Red light burns inside the faceted eyes. Ringed by blades, Duré feels something nearer elation than fear, understanding how the presence of a demon can affirm the God of Abraham.
+109*|alpha|Cruciform. You will follow the cross all of your days. You will be of the cruciform now and forever.|Amen|The Shrike vanishes without a sound. Alpha peels a ten-centimetre cruciform from the wall, ties it on a cord and hangs it around Duré's neck. "Amen," he whispers.
+110|dure|Cool and lifeless now. I must rest!|The climb back|Duré wonders about bioluminescence and the builders. The Bikura lift him toward the three-kilometre stair.
+111|dure|Hands caught me as I fell. When I woke in my hut, a day was gone.|Carried|Only the medscanner remains. The Bikura seem to have lost interest. Duré resolves to leave, following the Kans if he must.
+
+@ cage | cleft | investigate | dure | Of the Cruciform
+> goal=Learn the truth of the cruciform
+> cast=beta,bikura,alpha,bikura2
+> mood=overcast
+112*|dure|It would not come off. Fibres spread from it like roots through my whole body.|The medscan|Ganglia radiate from a node over the sternum and end deep in the brain. No fever, no immune response.
+113*|dure|The DNA is mine. I am of the cruciform.|Ten kilometres|Pain like a heart attack stops him from going more than ten kilometres from the Cleft. To the north he finds the rusted ribs of the original dropship.
+114*|dure|The Bikura are sexless. Not altered. As if born so. But of what parents?|Beta's scan|Beta, Del and Theta allow scans. The answer must lie with the cruciform.
+115*|dure|Day 133. Alpha is dead.|The fall|Gathering chalma tubers after rain, Alpha slips from a slab and falls eighty metres without a cry. Duré weeps, gives last rites and hauls the body up.
+116|bikura|No. He is of the cruciform.|Warm|Gamma forbids the burial. The body is cold and broken beyond doubt.
+117*|beta|Stand away. It is almost time. You will come.|On the altar|The cruciform on Alpha's chest is warm. They lower him in a vine basket and lay him on the basilica altar while red light throws the shadow of the cross across the wall. This time Duré says no Amen.
+118|dure|"There is no reason to stay." "I wish to." And then it began.|The vigil|The cruciform swells and glows, its fibres holding the body like the armature in a sculptor's mould.
+119*|dure|At sunrise on the third day his chest rose. I followed Alpha out of the basilica.|Returned|Rebuilt, smooth-faced, not quite Alpha. The cruciform waits beneath Duré's own skin. It cannot be removed, and it does not like pain.
+120|dure|Then I will find another way.|Will's remains|Alpha now has the organs of a young man but is slower and duller. Will, of the broken finger, falls near mounds of red fire mantids. Only bones and the cruciform remain.
+121*|beta|He cannot die the true death. He is of the cruciform.|Two cruciforms|Duré briefly believes conservation of mass has beaten the parasite. Then he finds Theta carrying a second cruciform. When Theta dies, two will leave the tomb.
+! What does "return" mean to the Bikura? | The cruciform rebuilds the dead | A child is born in secret | A new colonist arrives
+! How will the count return to seventy after Will? | Theta carries his cruciform, and two will rise | Duré will take his place | The count is abandoned
+
+@ chapel | cleft | explore | dure | The Chapel on the Rim
+> goal=Raise a chapel above the Cleft
+> mood=dusk
+> chapel=1
+122*|dure|They achieved humanity's dream of immortality and paid for it with their humanity and their immortal souls.|Faith recovered|Day 195: why did God allow this? Day 214: in this forgotten corner Duré finds a strength of faith he has not known since boyhood.
+123*|dure|Life is sacred, but even more sacred is the soul.|The lesson of Armaghast|The cruciform seeks only to avoid death. Duré sees that his forgery offered the Church the same false life. If the Church must die, let it go bravely, in faith.
+124*|dure|Day 215. There is no way out.|Fourteen kilometres|He pushes into the quiet forest, collapses, and wakes crawling back. The Bikura carry him home. Day 223: another attempt, another failure.
+125*|dure|I am sixty-eight today. I continue work on the chapel.|The lost rods|A local year in purgatory. Quarrying stone, Duré finds the arrestor rods the Bikura threw over the edge. He comes to believe the parasite can be driven off.
+126*|dure|The chapel is finished. It is my life's work. Farewell, Edouard.|The last Mass|Day 438. Bread of chalma flour tastes like his first communion in Villefranche-sur-Saône. He seals his journals in a bag of bestos fibre and resolves to defy the cruciform in the flame forest.
+127|dure|After decades of uncertainty, and despite great fear, my heart and soul are at peace.|Act of Contrition|The journal ends with the Act of Contrition as sunset fills the chapel and the wind of the Cleft rises in a last chorus.
+
+@ sonofflames | pod | talk | consul | The Son of the Flames
+> goal=Hear the rest of Hoyt's story
+> cast=hoyt,kassad,silenus
+128|hoyt|That is the last entry. I arrived ten weeks later by my clock. More than eight years had passed on Hyperion.|Hoyt's account|Orlandi, now married to Semfa, remembered Duré. Unprecedented flame forest activity had defeated every rescue. Two skimmers flew up inside the Cleft.
+129*|hoyt|Father Duré had died the true death. Orlandi destroyed the village with shaped nuclear charges.|The official story|Hoyt claims one skimmer was lost to teslas, that the journals survived in the bestos bag, and that Duré was buried at Perecebo. Only Orlandi, Monsignor Edouard and his superiors know of the journals.
+130|silenus|Is that... all?|Sphere 11|Masteen sends them to the Consul's ship. Kassad mistakes the Steinway for a harpsichord. Hoyt is missing, and the Consul volunteers to fetch him, taking Masteen's override chit.
+131*|hoyt|The injector... malfunctioned. Please.|Under water light|Hoyt writhes on the grass floor of his pod in the light of Hyperion, as if in a cathedral.
+? Hoyt begs for relief. | "First, the rest of the story." => "You bastard," he gasps. Then, with something like relief: "All right. The truth." | Kneel beside him and wait => He cannot hold out. "All right. The truth."
+132|consul|I have to know.|Ultramorph|Nothing milder touches the pain any more. The Consul holds the injector just out of reach.
+133*|hoyt|The skimmer wasn't lost to teslas. The Bikura came in the night and killed Semfa and the others. They told me of the Son of the Flames.|The Son of the Flames|Three kilometres into the flame forest, at a great tesla tree, the Bikura knelt with bowed heads. Hoyt went closer. It was Duré.
+134*|hoyt|Seven years. Dying and forced to live again. But he won. The cruciform fell away, and he smiled at me, and died.|The true death|When Hoyt took the bestos bag, the cruciform dropped free. Duré looked at him, smiled, and died for the last time in his arms.
+135*|consul|One on the chest. And a second between the shoulder blades.|Two crosses|Orlandi burned the village and Hoyt laughed. The pain has grown every year, even in fugue. The Consul gives the injection and finds both cruciforms: Hoyt's, and Duré's.
+136|kassad|We have to go.|Like a sleeping son|"We're coming." The Consul carries Hoyt out himself into the blue-green light of Hyperion, remembering what it was to carry a sleeping son to bed.
