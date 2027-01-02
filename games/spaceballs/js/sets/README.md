@@ -52,3 +52,35 @@ node tests/spaceballs/fleet/smoke.mjs --only sets
 ```
 
 Build scripts read marks from `data/`, so rebuild a set after moving furniture marks.
+
+## Reusing this pipeline from another module
+
+```python
+# tests/spaceballs/stage/vault.py
+import sys, os; sys.path.insert(0, os.path.join(os.path.dirname(__file__), '../sets'))
+from furn import *          # or kit2, capital, regal; `from sk import *` for the bare kit
+L = js('/core/content.js', 'D.content.sets.vault')
+def build(m):
+    m.room(-5, -5, 5, 5, 4, deckm(), wallm())
+    m.light((0, 3, 0), '#ffe0c0', 1, 8, real=12)
+    with m.part('door', (0, 0, 5), solo=True): m.box(GREY, (0, 1, 5), (1, 2, .1))
+export_set(build, 'vault', owner='stage')
+```
+
+```js
+import { built } from '../sets/stage.js';
+export const vault = built('stage/vault', { art, sky: 0x908c90, amb: 0.2, gain: 1.5 }, (S, B, def) => ({ update(dt, g) {} }));
+```
+
+For your own surface pack, build it with `pack(build(table), out, cols)` from `tests/spaceballs/fleet/surfaces.py`, pass `layers=load_layers(path)` to `export_set` and `{ pack: loadPack('stage/surf', LAYERS, relief) }` to `built`. Single props: `export(fn, name, owner='stage')` in `mk.py` and `rig('stage/name')` in `js/fleet/rig.js`.
+
+## Handing light to the renderer
+
+`stage()` sets `B.bake` before `R.enter`:
+
+- `lights`: every authored lamp `{ pos, to, color, r, fall, ch, pri, real, flicker, live, dir, cone }`. `color` is linear and already scaled; irradiance at distance d is `color * falloff(l, d)`. `to` makes it a strip. `live` lamps (alarm, transporter, effects) stay hand-driven and should be left out of a bake.
+- `meshes()`: `[{ mesh, geo, matrix, surf: { albedo, emit, metal, rough, ch }, shell, moving }]`, one entry per instance, per-vertex linear values.
+- `emitters(cell)`: glowing surfaces gathered into sources `{ pos, normal, color, area, power, spread, ch }`.
+- `sky`, `ground`, `direct`, `lo`, `hi`, and `level`, the current dimming of the steady lamps.
+
+As `SEAMS.gi.k` rises, steady fill and the sky gradient fade to `SEAMS.gi.fill` (default 0) and the set's scaling of direct light eases to 1 (`SEAMS.gi.direct = 0` keeps it).

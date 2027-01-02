@@ -220,18 +220,20 @@ class Set(Model):
         return [(r, y0)] + [(x, y + y0) for x, y in top] + [(-r, y0)]
 
 
-def export_set(build, name, reach=1.5, lods=(0, 1), cell=.8, ground=False, strength=.8, **kw):
+def export_set(build, name, reach=1.5, lods=(0, 1), cell=.8, ground=False, strength=.8, owner='sets', layers=None, **kw):
+    """Writes assets/<owner>/<name>.bin. `layers` maps layer names to indices when the set uses its own pack."""
+    layers = layers or SET_LAYERS
     t0 = time.time(); pk = Pack(); meta = {'parts': {}, 'lods': len(lods)}; report = []
     lib = {}
     for li, lod in enumerate(lods):
-        m = Set(name, lod, cell, **kw); build(m); lib = m.lib
+        m = Set(name, lod, cell, **kw); m.layers = layers; build(m); lib = m.lib
         meshes = {k: merge(p.items, m.layers) for k, p in m.parts.items() if p.items}
         # instances occlude the static set
         occ = []
         libm = {}
         for key, f in lib.items():
-            lm = Set(key, lod, cell); lm.minfeat = m.minfeat; f(lm)
-            d = merge(lm.cur.items, SET_LAYERS); libm[key] = (d, lm)
+            lm = Set(key, lod, cell); lm.layers = layers; lm.minfeat = m.minfeat; f(lm)
+            d = merge(lm.cur.items, layers); libm[key] = (d, lm)
         if li == 0 or True:
             for (key, part), lst in m.inst.items():
                 d = libm[key][0]
@@ -263,15 +265,16 @@ def export_set(build, name, reach=1.5, lods=(0, 1), cell=.8, ground=False, stren
             if reach: bake_ao([d], min(reach, 1.), True, 10 if m.hi else 6, strength)
             meta['lib'].setdefault(key, [None] * li).append(write_mesh(pk, d)[0])
         report.append(tris)
-    path = f'{GAME}/assets/sets/{name}.bin'
+    path = f'{GAME}/assets/{owner}/{name}.bin'
     pk.save(path, meta)
     print(f'MODEL {name}: tris {report} {os.path.getsize(path) // 1024}K {time.time() - t0:.1f}s', flush=True)
     return meta
 
 
 def js(module, expr):
-    """Evaluate a JS expression against one of the set data modules (bound as `D`)."""
-    code = f"import('./games/spaceballs/js/sets/{module}').then(D=>console.log(JSON.stringify({expr})))"
+    """Evaluate a JS expression against one of the set data modules (bound as `D`), or any module under js/ when given as '/acts/vega/sets.js'."""
+    module = module[1:] if module.startswith('/') else 'sets/' + module
+    code = f"import('./games/spaceballs/js/{module}').then(D=>console.log(JSON.stringify({expr})))"
     return json.loads(subprocess.check_output(['node', '-e', code], cwd=os.path.join(GAME, '../..')))
 
 
