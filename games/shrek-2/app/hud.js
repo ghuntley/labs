@@ -84,10 +84,13 @@ export class Hud {
     // Tell canvas painters how much room the DOM takes.
     const w = innerWidth, hh = innerHeight;
     if (hh > w * 1.05) { const y = Math.max(64, Math.ceil(this.tl.getBoundingClientRect().bottom) + 8) + 'px'; if (y !== this._tlh) { this._tlh = y; this.root.style.setProperty('--tlh', y); }
-      const n = C.btns.children.length, ph = (g.ui.game || n > 3 ? 225 : n > 2 ? 190 : n ? 150 : 150) + 'px'; if (ph !== this._ph) { this._ph = ph; this.root.style.setProperty('--padh', ph); } }
+      const n = C.btns.children.length, ph = (g.ui.game?.noStick && (u.buttons?.length ?? 9) <= 1 ? 130 : g.ui.game || n > 3 ? 225 : n > 2 ? 190 : 150) + 'px'; if (ph !== this._ph) { this._ph = ph; this.root.style.setProperty('--padh', ph); } }
     const top = this.tc.getBoundingClientRect(), bot = this.bc.getBoundingClientRect();
-    u.frame = { w, h: hh, touch: C.device === 'touch', top: Math.max(0, top.bottom - 10), bottom: bot.height ? Math.max(0, (C.device === 'touch' && hh > w * 1.05 && !cine ? bot.height : hh - bot.top - 10)) : 0, scale: S.textScale || 1 };
+    const lifted = this.lift || 0;
+    u.frame = { w, h: hh, touch: C.device === 'touch', top: Math.max(0, top.bottom - 10), bottom: bot.height ? Math.max(0, (C.device === 'touch' && hh > w * 1.05 && !cine ? bot.height : hh - bot.top - lifted - 10)) : 0, scale: S.textScale || 1, lift: 0 };
     this.paint(g);
+    const lift = Math.min(u.frame.lift, Math.round(hh * 0.4));
+    if (lift !== lifted) { this.lift = lift; this.bc.style.translate = lift ? `0 ${-lift}px` : ''; }
   }
   drawParty(g, dt) {
     const K = this.app.coop, on = !!K && K.g === g && K.link.on; vis(this.party, on);
