@@ -37,7 +37,7 @@ async function sweep() {
   for (const s0 of C.SCENES) {
     const s = await C.loadScene(s0.i), L = C.linesOf(s), n = String(s0.i + 1).padStart(2, '0');
     const talk = s.steps.filter(t => t.body).flatMap(t => t.body).filter(l => l.t);
-    const l = talk.find(l => s.cast.some(c => c.who === l.w)) || talk[0];
+    const l = talk.find(l => l.w !== 'n' && l.w !== 'siri' && s.cast.some(c => c.who === l.w)) || talk[0];
     out.push({ id: `${n}-${s.id}`, scene: s.id, o: l ? { line: l.t.slice(0, 24), voice: false } : {}, at: 1.2 });
     if (A.games) for (const t of s.steps) if (t.k === 'game') out.push({ id: `${n}-${s.id}-${t.id}`, scene: s.id, o: { game: t.id, skip: 3 }, at: 0.8 });
   }
