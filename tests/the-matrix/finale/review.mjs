@@ -3,7 +3,7 @@ const A = (out, ch, beat, at, x = {}) => ({ out, ch, beat, at, settle: 4, ...x }
 const U = (out, ch, beat, until, after = 0.8, x = {}) => ({ out, ch, beat, until, after, settle: 4, ...x });
 const L = (out, ch, beat, id, after = 0.8) => U(out, ch, beat, `g.line?.id==='${id}'`, after);
 const G = (out, ch, beat, text, after = 1.5) => U(out, ch, beat, `g.ui.objective.includes('${text}')`, after, { hud: true });
-const K = (out, ch, beat, kind, after = 1) => U(out, ch, beat, `g.ui.activity?.kind==='${kind}'`, after, { hud: true });
+const K = (out, ch, beat, kind, after = 1, x = {}) => U(out, ch, beat, `g.ui.activity?.kind==='${kind}'`, after, { hud: true, ...x });
 const D = (out, set, variant, cam, x = {}) => ({ out, set, variant, cam, settle: 6, ...x });
 const aloft = { setup: 'g.look(g.setDef.aloft);' };
 const sen = "const m=await V.model('sentinel',{mode:'open',seed:3}); m.position.set(0,14,-60); V.root.add(m);";
