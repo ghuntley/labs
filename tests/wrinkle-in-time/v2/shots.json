@@ -1,0 +1,30 @@
+{
+  "game": "wrinkle-in-time", "adapter": "./adapter.mjs", "title": "A Wrinkle in Time",
+  "defaults": { "hud": false, "at": 1.0, "seed": 7 },
+  "shots": [
+    { "id": "attic", "label": "The attic bedroom", "tags": ["opening", "interior", "night"], "scene": "attic", "opts": { "line": "High in the attic" } },
+    { "id": "kitchen", "label": "Midnight in the kitchen", "tags": ["interior", "night"], "scene": "kitchen", "opts": { "line": "The kitchen light was on" }, "pick": true },
+    { "id": "face-charles", "label": "Charles Wallace", "tags": ["face"], "scene": "woods", "opts": { "line": "Was school awful again?" }, "cam": { "native": { "face": "cw", "angle": 20 } } },
+    { "id": "face-whatsit", "label": "Mrs Whatsit", "tags": ["face"], "scene": "kitchen", "opts": { "line": "I only got blown off course" }, "cam": { "native": { "face": "whatsit", "angle": -20 } } },
+    { "id": "woods", "label": "Through the pine woods", "tags": ["exterior", "walk"], "scene": "woods", "opts": { "walk": true, "near": ["p2", 14], "skip": 0.5 } },
+    { "id": "face-calvin", "label": "Calvin", "tags": ["face"], "scene": "woods", "opts": { "line": "Only because I'm tall" }, "cam": { "native": { "face": "cal", "angle": 20 } } },
+    { "id": "haunt", "label": "Inside the haunted house", "tags": ["interior"], "scene": "haunt", "opts": { "line": "a black pot bubbled" } },
+    { "id": "lab", "label": "The laboratory at dusk", "tags": ["interior"], "scene": "lab", "opts": { "line": "In the old stone dairy" } },
+    { "id": "yard", "label": "The garden by moonlight", "tags": ["exterior", "night", "walk"], "scene": "wall", "opts": { "walk": true, "near": ["garden", 12], "skip": 0.5 } },
+    { "id": "uriel", "label": "The winged being of Uriel", "tags": ["exterior", "creature"], "scene": "uriel", "opts": { "line": "Her colors faded to white" }, "cam": { "pos": [-3.2, 1.7, 1.2], "look": [0.8, 1.9, -7.2], "fov": 45 }, "pick": true },
+    { "id": "face-meg", "label": "Meg", "tags": ["face"], "scene": "uriel", "opts": { "line": "I'm here. I'm right here" }, "cam": { "native": { "face": "meg", "angle": 20 } }, "pick": true },
+    { "id": "flight", "label": "Flight over Uriel", "tags": ["action", "vista"], "scene": "flight", "opts": { "game": "uriel", "dist": 500, "skip": 2 } },
+    { "id": "summit", "label": "The Black Thing", "tags": ["vista", "night"], "scene": "summit", "opts": { "line": "The gold drained from the sky" }, "expect": ["dark"] },
+    { "id": "cave", "label": "The Happy Medium's cave", "tags": ["interior"], "scene": "orion", "opts": { "line": "Beside a bonfire" } },
+    { "id": "earth", "label": "The shadowed Earth", "tags": ["space"], "scene": "vision", "opts": { "line": "Why is Earth so hazy" }, "expect": ["dark"] },
+    { "id": "hill", "label": "The hill above Camazotz", "tags": ["vista", "exterior"], "scene": "hill", "opts": { "line": "Camazotz looked almost like home" } },
+    { "id": "street", "label": "The rhythm of the street", "tags": ["action", "crowd"], "scene": "hill", "opts": { "game": "bounce", "skip": 2 }, "pick": true },
+    { "id": "hall", "label": "The hall of machines", "tags": ["interior", "walk"], "scene": "hall", "opts": { "walk": true, "goal": "hall of machines", "near": ["m2", 14], "skip": 0.5 } },
+    { "id": "redeyes", "label": "The Man with Red Eyes", "tags": ["interior", "action"], "scene": "hall", "opts": { "game": "gaze", "skip": 2 } },
+    { "id": "column", "label": "The transparent column", "tags": ["interior"], "scene": "column", "opts": { "line": "In the next cell" } },
+    { "id": "it", "label": "IT", "tags": ["interior", "creature", "action"], "scene": "dome", "opts": { "game": "pulse", "skip": 3 }, "pick": true },
+    { "id": "ixchel", "label": "The beasts of Ixchel", "tags": ["exterior", "creature"], "scene": "frozen", "opts": { "line": "Three tall grey shapes" }, "at": 4 },
+    { "id": "council", "label": "The council hall", "tags": ["interior"], "scene": "choice", "opts": { "line": "Between the columns" } },
+    { "id": "phone", "label": "Phone portrait", "tags": ["phone"], "scene": "waking", "opts": { "line": "What a lovely sleep" }, "device": "phone", "hud": true }
+  ]
+}

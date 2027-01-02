@@ -1,7 +1,8 @@
 // Turns a layout into lit geometry, and keeps the moving parts of each place alive.
 import * as THREE from './three.js';
-import { model, instance, Batch, shape } from './kit.js';
-import { material, U, noiseTexture, wantsShape, cuts, gainFor, hasRelief, settings } from './materials.js';
+import { instance, Batch, shape } from './kit.js';
+import { surfaces, props } from '../bridge/sources.js';
+import { U, noiseTexture, wantsShape, cuts, gainFor, hasRelief, settings } from './materials.js';
 import { terrain, water, grass } from './ground.js';
 import { tex } from './assets.js';
 import { rng, fbm, damp, lerp } from '../util.js';
@@ -172,7 +173,7 @@ export class Scenery {
     for (const e of L.extras) { for (const t of TEX[e.k]?.(e) || []) texs.add(t); if (e.k === 'cavern') mats.add(e.mat || 'rock'); }
     const cutNames = [...mats].filter(n => cuts(n));
     const decalTex = extra.length || (q.relief && L.rooms.some(r => r.dress)) ? loadDecals() : null;
-    const [mods, mt, tx, mc] = await Promise.all([Promise.all([...names].map(async n => [n, await model(n)])), Promise.all([...mats].map(async n => [n, await material(n)])), Promise.all([...texs].map(async n => [n, await tex(n, { srgb: !n.includes('cloud') && !n.includes('puffs'), repeat: !n.includes('puffs'), clampV: !n.endsWith('/cloud.webp') })])), Promise.all(cutNames.map(async n => [n, await material(n, true)]))]);
+    const [mods, mt, tx, mc] = await Promise.all([Promise.all([...names].map(async n => [n, await props(n)])), Promise.all([...mats].map(async n => [n, await surfaces(n)])), Promise.all([...texs].map(async n => [n, await tex(n, { srgb: !n.includes('cloud') && !n.includes('puffs'), repeat: !n.includes('puffs'), clampV: !n.endsWith('/cloud.webp') })])), Promise.all(cutNames.map(async n => [n, await surfaces(n, { cut: true })]))]);
     const K = Object.fromEntries(mods), MT = Object.fromEntries(mt), TX = Object.fromEntries(tx), MC = Object.fromEntries(mc);
     const ground = L.terrain ? await terrain({ height: L.height, ...L.terrain }) : null;
     const dtex = await decalTex;

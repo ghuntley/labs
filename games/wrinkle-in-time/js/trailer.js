@@ -1,6 +1,6 @@
 // Deterministic capture hook, loaded only with ?trailer=1.
 // No wall clock, audio device or network: the caller advances frames by hand.
-import * as THREE from './gfx/three.js';
+import { THREE } from './bridge/index.js';
 import { Game, NO_INPUT } from './sim.js';
 import { Bot } from './bot.js';
 import { sceneById, loadScene, linesOf } from './campaign.js';
@@ -55,7 +55,7 @@ export async function installTrailer({ view, hud }) {
       if (o.pos) { g.placeAt(g.p, o.pos[0], o.pos[1], o.pos[2]); }
       for (let i = 0; i < Math.round((o.skip || 0) * 60); i++) { g.step(1 / 60, input(1 / 60)); g.events.length = 0; }
       await view.load(g);
-      view.fade = 0; view.noMarks = !(o.hud || o.marks); view.cine = o.cam ? shot(o.cam) : null; view.hideHero = !!o.hide; view.autoYaw = null; view.peers = []; view.wisps = []; view.mouth = null;
+      view.fade = 0; view.noMarks = !(o.hud || o.marks); view.cine = o.cam ? shot(o.cam) : null; view.hideHero = !!o.hide; view.autoYaw = null; view.peers = []; view.wisps = []; view.mouth = null; view.heard = null;
       if (o.yaw !== undefined) view.yaw = o.yaw;
       showHud = !!o.hud; $('hud').hidden = !showHud; hud.clear(); hud.reset(g);
       if (showHud && g.line) hud.line(g, g.line);
@@ -81,7 +81,7 @@ export async function installTrailer({ view, hud }) {
         for (const [n, v, r] of cuesFor(g, e)) log.push({ t: clock, n, v, r });
         if ((e.type === 'line' || e.type === 'cue') && e.line && voices.has(e.line)) { say = { l: e.line, t: 0 }; log.push({ t: clock, say: e.line.v, ch: g.scene.ch.n }); }
       }
-      if (say) { view.mouth = voices.level(say.l.v, say.t); say.t += dt; }
+      if (say) { view.mouth = voices.level(say.l.v, say.t); view.heard = { id: say.l.v, t: say.t }; say.t += dt; }
       view.render(g, sdt);
       if (showHud) hud.update(g, dt, 'keys');
       clock += dt;

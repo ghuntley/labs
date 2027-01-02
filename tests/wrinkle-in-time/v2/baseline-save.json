@@ -1,0 +1,211 @@
+{
+ "about": "Saves written by the baseline build. `storage` is the localStorage of a real session.",
+ "commit": "8a28d168",
+ "key": "labs.wrinkle-in-time.auto-v1",
+ "label": "1/35 scenes · Chapter 1: Mrs. Whatsit",
+ "storage": {
+  "wrinkle-in-time.prefs-v1": "{\"quality\":\"low\",\"voice\":1,\"music\":0.7,\"sfx\":0.8,\"muted\":false,\"auto\":true,\"subs\":true,\"captions\":true,\"shake\":0.5,\"flash\":1,\"motion\":1,\"rumble\":true,\"invert\":false,\"invertFly\":false,\"sens\":1,\"difficulty\":\"normal\",\"hints\":true,\"toggleHold\":false,\"text\":1,\"live\":false,\"guide\":true,\"keys\":{\"up\":[\"KeyW\",\"ArrowUp\"],\"down\":[\"KeyS\",\"ArrowDown\"],\"left\":[\"KeyA\",\"ArrowLeft\"],\"right\":[\"KeyD\",\"ArrowRight\"],\"act\":[\"Space\",\"KeyE\",\"Enter\"],\"alt\":[\"KeyU\",\"Backspace\"],\"help\":[\"KeyH\"],\"sprint\":[\"ShiftLeft\",\"ShiftRight\"],\"give\":[\"KeyG\"],\"lookL\":[\"KeyQ\",\"KeyZ\"],\"lookR\":[\"KeyR\",\"KeyC\"],\"skip\":[\"KeyX\"],\"journal\":[\"Tab\",\"KeyJ\"],\"pause\":[\"Escape\",\"KeyP\"]}}",
+  "labs.wrinkle-in-time.auto-v1": "{\"data\":{\"at\":1,\"step\":1,\"spots\":1,\"line\":0,\"best\":300,\"total\":300,\"secrets\":1,\"stars\":0,\"done\":[1,0]},\"rev\":\"local:0\",\"dirty\":true}"
+ },
+ "saves": [
+  {
+   "name": "browser",
+   "data": {
+    "at": 1,
+    "step": 1,
+    "spots": 1,
+    "line": 0,
+    "best": 300,
+    "total": 300,
+    "secrets": 1,
+    "stars": 0,
+    "done": [
+     1,
+     0
+    ]
+   },
+   "expect": {
+    "scene": "kitchen",
+    "cleared": 1,
+    "describe": "1/35 scenes · Chapter 1: Mrs. Whatsit",
+    "step": 1,
+    "mode": "walk",
+    "line": "",
+    "look": "night",
+    "music": "home",
+    "tags": {}
+   }
+  },
+  {
+   "name": "wall-talk",
+   "data": {
+    "at": 8,
+    "step": 3,
+    "spots": 0,
+    "line": 5,
+    "best": 1675,
+    "total": 7125,
+    "secrets": 8,
+    "stars": 20,
+    "done": [
+     255,
+     0
+    ]
+   },
+   "expect": {
+    "scene": "wall",
+    "cleared": 8,
+    "describe": "8/35 scenes · Chapter 3: Mrs. Which",
+    "step": 3,
+    "mode": "talk",
+    "line": "dacccb6b4b",
+    "look": "night",
+    "music": "night",
+    "tags": {}
+   }
+  },
+  {
+   "name": "summit-look",
+   "data": {
+    "at": 12,
+    "step": 1,
+    "spots": 0,
+    "line": 0,
+    "best": 1840,
+    "total": 12140,
+    "secrets": 11,
+    "stars": 49,
+    "done": [
+     4095,
+     0
+    ]
+   },
+   "expect": {
+    "scene": "summit",
+    "cleared": 12,
+    "describe": "12/35 scenes · Chapter 4: The Black Thing",
+    "step": 1,
+    "mode": "walk",
+    "line": "",
+    "look": "dusk",
+    "music": "dread",
+    "tags": {}
+   }
+  },
+  {
+   "name": "hall-game",
+   "data": {
+    "at": 20,
+    "step": 3,
+    "spots": 0,
+    "line": 0,
+    "best": 3500,
+    "total": 24140,
+    "secrets": 12,
+    "stars": 122,
+    "done": [
+     1048575,
+     0
+    ]
+   },
+   "expect": {
+    "scene": "hall",
+    "cleared": 20,
+    "describe": "20/35 scenes · Chapter 7: The Man with Red Eyes",
+    "step": 3,
+    "mode": "rhythm",
+    "line": "",
+    "look": "default",
+    "music": "camazotz",
+    "tags": {
+     "gate": false,
+     "table": false
+    }
+   }
+  },
+  {
+   "name": "column-walk",
+   "data": {
+    "at": 23,
+    "step": 0,
+    "spots": 1,
+    "line": 0,
+    "best": 3500,
+    "total": 29000,
+    "secrets": 13,
+    "stars": 173,
+    "done": [
+     8388607,
+     0
+    ]
+   },
+   "expect": {
+    "scene": "column",
+    "cleared": 23,
+    "describe": "23/35 scenes · Chapter 9: IT",
+    "step": 0,
+    "mode": "walk",
+    "line": "",
+    "look": "default",
+    "music": "dread",
+    "tags": {}
+   }
+  },
+  {
+   "name": "love-talk",
+   "data": {
+    "at": 33,
+    "step": 4,
+    "spots": 0,
+    "line": 7,
+    "best": 3500,
+    "total": 42850,
+    "secrets": 14,
+    "stars": 277,
+    "done": [
+     1073741823,
+     7
+    ]
+   },
+   "expect": {
+    "scene": "love",
+    "cleared": 33,
+    "describe": "33/35 scenes · Chapter 12: The Foolish and the Weak",
+    "step": 4,
+    "mode": "talk",
+    "line": "e12495d450",
+    "look": "default",
+    "music": "love",
+    "tags": {}
+   }
+  },
+  {
+   "name": "finished",
+   "data": {
+    "at": 34,
+    "step": 0,
+    "spots": 0,
+    "line": 0,
+    "best": 3500,
+    "total": 45125,
+    "secrets": 14,
+    "stars": 292,
+    "done": [
+     1073741823,
+     31
+    ]
+   },
+   "expect": {
+    "scene": "home",
+    "cleared": 35,
+    "describe": "35/35 scenes · Chapter 12: The Foolish and the Weak",
+    "step": 0,
+    "mode": "talk",
+    "line": "dae97608b2",
+    "look": "night",
+    "music": "finale",
+    "tags": {}
+   }
+  }
+ ]
+}

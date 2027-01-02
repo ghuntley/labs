@@ -1,0 +1,94 @@
+{
+ "kind": "game-layout",
+ "v": 1,
+ "game": "wrinkle-in-time",
+ "id": "flat",
+ "seed": 3471491994,
+ "indoor": false,
+ "bounds": [-8,0,-2,8,20,2],
+ "screen": {"rank":20,"seconds":23.4,"share":0.005,"modes":{"talk":7.6,"hold":15.7,"done":0.1},"scenes":["flat"],"dwell":[[0,0,23.4]]},
+ "play": {"surface":"grass","ambience":"void","cameraDistance":4.2,"speed":1,"reach":2.2,"flat":true},
+ "walkable": {
+  "outline": {"kind":"rects","rects":[[-8,-2,8,2]]},
+  "area": 60.7,
+  "freeArea": 60.7,
+  "bodyRadius": 0.28,
+  "region": {
+   "x0": -8,
+   "z0": -2,
+   "step": 0.16667,
+   "nx": 97,
+   "nz": 25,
+   "type": "rle",
+   "rle": [98,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,98]
+  },
+  "free": {
+   "x0": -8,
+   "z0": -2,
+   "step": 0.16667,
+   "nx": 97,
+   "nz": 25,
+   "type": "rle",
+   "rle": [98,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,98]
+  }
+ },
+ "colliders": [],
+ "marks": {
+  "start": {"pos":[0,0,0],"yaw":0,"uses":["spawn"],"seconds":23.4},
+  "a": {"pos":[-1.6,0,0],"yaw":0,"uses":["spawn"],"seconds":23.4},
+  "b": {"pos":[1.7,0,0],"yaw":0,"uses":["spawn"],"seconds":23.4}
+ },
+ "spawns": [
+  {"scene":"flat","who":"meg","model":"meg","mark":"start","player":true},
+  {"scene":"flat","who":"cw","model":"charles","mark":"a"},
+  {"scene":"flat","who":"cal","model":"calvin","mark":"b"}
+ ],
+ "routes": [],
+ "spots": [],
+ "games": [{"scene":"flat","id":"flat","kind":"hold","title":"Survive two dimensions","mode":"resist"}],
+ "keepClear": [],
+ "openings": [],
+ "portals": [],
+ "rooms": [],
+ "walls": [],
+ "lights": [],
+ "sun": {"dir":[0.4854,0.7174,0.4998],"color":[1,1,1],"intensity":2,"strength":1,"range":60},
+ "sky": {"type":"grad","zenith":[0.9,0.5,0.2],"horizon":[1.2,0.9,0.5],"ground":[0.3,0.2,0.3],"intensity":1,"visible":true,"probe":"env_dusk","probeMix":0.3},
+ "default": "default",
+ "variants": {
+  "default": {
+   "look": "flat",
+   "seconds": 23.4,
+   "sun": {"dir":[0.4854,0.7174,0.4998],"color":[1,1,1],"intensity":2,"strength":1,"range":60},
+   "sky": {
+    "type": "grad",
+    "zenith": [0.9,0.5,0.2],
+    "horizon": [1.2,0.9,0.5],
+    "ground": [0.3,0.2,0.3],
+    "intensity": 1,
+    "visible": true,
+    "probe": "env_dusk",
+    "probeMix": 0.3
+   },
+   "ambient": {"sky":[1.05,0.7,0.35],"ground":[0.03,0.021,0.014],"intensity":1},
+   "fog": {"color":[1.2,0.9,0.5],"density":0,"height":0,"falloff":0.02,"max":0.96,"sun":0.5},
+   "exposure": 0.9,
+   "grade": {"saturation":1.5,"contrast":1.2,"vignette":0.4,"shadows":[0.96,1,1.06],"highlights":[1.04,1,0.96],"bloom":0.07},
+   "character": {"fill":0.4,"rim":0.25},
+   "lightScale": 1,
+   "lamps": 1,
+   "glow": 1,
+   "wind": 1
+  }
+ },
+ "cameras": {},
+ "fx": [],
+ "shafts": [],
+ "extras": [{"kind":"paper"}],
+ "crowd": [],
+ "props": [],
+ "scatter": [],
+ "prims": [],
+ "dressing": {"props":[],"decals":0},
+ "layout": []
+}

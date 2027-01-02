@@ -1,7 +1,8 @@
 // Models built in Blender by tests/wrinkle-in-time/art/props.py, plus static batching.
 import * as THREE from './three.js';
 import { pack } from './assets.js';
-import { material, wantsShape, cuts, hasRelief, settings } from './materials.js';
+import { wantsShape, cuts, hasRelief, settings } from './materials.js';
+import { surfaces, provideProps } from '../bridge/sources.js';
 import { analyse, solids, WEAR_ONLY, NO_EDGE } from './shape.js';
 
 export const lin = new Float32Array(256).map((_, i) => { const c = i / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
@@ -25,7 +26,7 @@ export function loadKit(group) {
         geo.setAttribute('position', new THREE.BufferAttribute(P, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(N, 3));
         geo.setAttribute('uv', new THREE.BufferAttribute(T, 2)); geo.setAttribute('color', new THREE.BufferAttribute(C, 4));
         geo.setIndex(new THREE.BufferAttribute(n > 65535 ? idx : Uint16Array.from(idx), 1)); geo.computeBoundingSphere();
-        return { name: mn, geo, mat: await material(mn) };
+        return { name: mn, geo, mat: await surfaces(mn) };
       })).then(async parts => {
         const want = name.endsWith('far') ? [] : parts.filter(p => wantsShape(p.name)); // distant stand-ins need no relief
         if (want.length) {
@@ -42,7 +43,7 @@ export function loadKit(group) {
             const deep = hasRelief(p.name);
             if (!deep && settings.tier < 2) continue; // phones measure only what carries relief
             const cut = shape(p.geo, { lite: !deep, eps, inside, floor: m.lo[1] < 0.05 ? Math.max(m.lo[1], 0) + 0.01 : undefined, clip: cuts(p.name) });
-            if (cut) { p.mat = await material(p.name, true); p.cut = true; }
+            if (cut) { p.mat = await surfaces(p.name, { cut: true }); p.cut = true; }
           }
         }
         return { name, parts, box: new THREE.Box3(new THREE.Vector3(...m.lo), new THREE.Vector3(...m.hi)) };
@@ -70,6 +71,7 @@ export async function model(name) {
   if (!models.has(name)) throw new Error('Unknown model ' + name);
   return models.get(name);
 }
+provideProps(model);
 
 const noShadow = n => n === 'glow' || n === 'glass' || n === 'lamp' || n === 'pane' || n === 'rug';
 export function instance(md, { shadow = true } = {}) {

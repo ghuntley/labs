@@ -96,4 +96,4 @@ Project Authors) and Karla (The Karla Project Authors), SIL Open Font
 License 1.1. See fonts/OFL.txt.
 
 ENGINE
-three.js r170, MIT License.
+three.js r188, MIT License. See js/kit/vendor/LICENSE-three.txt.

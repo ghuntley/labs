@@ -1,0 +1,50 @@
+{
+ "game": "wrinkle-in-time",
+ "total": 4870.2,
+ "sets": [
+  {
+   "id": "home",
+   "file": "home.json",
+   "rank": 1,
+   "seconds": 643.5,
+   "indoor": true,
+   "variants": ["night","day","dusk"],
+   "scenes": ["kitchen","morning","after","lab"]
+  },
+  {"id":"central","file":"central.json","rank":2,"seconds":519.6,"indoor":true,"variants":["default"],"scenes":["hall","taken"]},
+  {
+   "id": "camazotz",
+   "file": "camazotz.json",
+   "rank": 3,
+   "seconds": 510.4,
+   "indoor": false,
+   "variants": ["default","dome","night"],
+   "scenes": ["hill","approach","alone"]
+  },
+  {"id":"corridor","file":"corridor.json","rank":4,"seconds":393,"indoor":true,"variants":["default"],"scenes":["corridor","column"]},
+  {"id":"council","file":"council.json","rank":5,"seconds":342.7,"indoor":true,"variants":["default"],"scenes":["council","choice"]},
+  {"id":"uriel","file":"uriel.json","rank":6,"seconds":316.5,"indoor":false,"variants":["day","night"],"scenes":["uriel","lesson"]},
+  {"id":"ixchel","file":"ixchel.json","rank":7,"seconds":314,"indoor":false,"variants":["default"],"scenes":["frozen"]},
+  {"id":"cave","file":"cave.json","rank":8,"seconds":288.1,"indoor":false,"variants":["default"],"scenes":["orion","farewell"]},
+  {"id":"yard","file":"yard.json","rank":9,"seconds":235,"indoor":false,"variants":["night"],"scenes":["wall","home"]},
+  {"id":"dome","file":"dome.json","rank":10,"seconds":222.3,"indoor":true,"variants":["default"],"scenes":["dome","love"]},
+  {"id":"den","file":"den.json","rank":11,"seconds":216,"indoor":true,"variants":["night","day"],"scenes":["den","waking"]},
+  {
+   "id": "cosmos",
+   "file": "cosmos.json",
+   "rank": 12,
+   "seconds": 213.4,
+   "indoor": false,
+   "variants": ["galaxy","dark","song","earth","clear"],
+   "scenes": ["vision","star","song"]
+  },
+  {"id":"woods","file":"woods.json","rank":13,"seconds":169.3,"indoor":false,"variants":["default"],"scenes":["woods"]},
+  {"id":"attic","file":"attic.json","rank":14,"seconds":132.2,"indoor":true,"variants":["storm"],"scenes":["attic"]},
+  {"id":"haunt","file":"haunt.json","rank":15,"seconds":89.5,"indoor":true,"variants":["default"],"scenes":["haunt"]},
+  {"id":"flight","file":"flight.json","rank":16,"seconds":79.9,"indoor":false,"variants":["default"],"scenes":["flight"]},
+  {"id":"school","file":"school.json","rank":17,"seconds":73.3,"indoor":true,"variants":["default"],"scenes":["school"]},
+  {"id":"summit","file":"summit.json","rank":18,"seconds":59.8,"indoor":false,"variants":["dusk","night"],"scenes":["summit"]},
+  {"id":"void","file":"void.json","rank":19,"seconds":28.5,"indoor":false,"variants":["default"],"scenes":["void"]},
+  {"id":"flat","file":"flat.json","rank":20,"seconds":23.4,"indoor":false,"variants":["default"],"scenes":["flat"]}
+ ]
+}

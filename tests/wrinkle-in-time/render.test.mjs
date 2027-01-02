@@ -12,7 +12,7 @@ import { decode } from '../../games/wrinkle-in-time/js/pack.js';
 
 const asset = f => new URL(`../../games/wrinkle-in-time/assets/${f}`, import.meta.url);
 const KIT = {};
-for (const f of readdirSync(asset('kit'))) {
+for (const f of readdirSync(asset('kit')).filter(f => f.endsWith('.bin'))) {
   const b = gunzipSync(readFileSync(asset('kit/' + f))), pk = decode(b.buffer.slice(b.byteOffset, b.byteOffset + b.length));
   for (const [n, m] of Object.entries(pk.models)) KIT[n] = { ...m, pk };
 }

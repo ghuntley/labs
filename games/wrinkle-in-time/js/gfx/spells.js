@@ -113,7 +113,6 @@ export function makeWave(color) {
   d.position.y = 0.06;
   return o;
 }
-export function setAlpha(o, a) { for (const c of o.children) if (c.material) c.material.uniforms.uA.value = a; }
 
 // A column of force where a strike lands.
 export function makeStrike(color, r) {
@@ -134,6 +133,5 @@ export function makeGate(color, r) {
     float inner=r<1.?smoothstep(.7,1.,r)*.08:0.;
     gl_FragColor=vec4((mix(uC,uC2,min(core,1.))*(core+glow+wisp+ticks+inner))*uA*(1.-smoothstep(1.25,1.35,r)),1.); }`, color, c2, { side: THREE.DoubleSide });
   mesh(o, G.gate, m, 13, false).scale.setScalar(r);
-  o.userData.mat = m;
   return o;
 }

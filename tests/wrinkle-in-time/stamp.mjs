@@ -19,6 +19,7 @@ export function stamped() {
   const map = `<script data-cfasync="false" type="importmap">{"imports":{\n${mods.map(f => `"./${f}":"./${v(f)}"`).join(',\n')}\n}}</script>\n`;
   next['index.html'] = String(read('index.html')).replace(/<script data-cfasync="false" type="importmap">[\s\S]*?<\/script>\n/, '')
     .replace('<script data-cfasync="false" type="module" src="../touch-lock.js">', m => map + m)
+    .replace(/href="(js\/[^"?]*)[^"]*"/g, (m, f) => `href="${v(f)}"`)
     .replace(/href="style\.css[^"]*"/, `href="${v('style.css')}"`)
     .replace(/src="js\/main\.js[^"]*"/, `src="${v('js/main.js')}"`);
   return Object.entries(next).map(([f, want]) => [f, String(read(f)), want]);

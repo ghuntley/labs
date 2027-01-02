@@ -66,7 +66,7 @@ test('every line is directed and voiced', () => {
 test('scenes are well formed and their assets exist', () => {
   assert.equal(new Set(SCENES.map(s => s.id)).size, SCENES.length); assert.ok(SCENES.length <= 60);
   const kit = new Set();
-  for (const f of readdirSync(asset('kit'))) { const b = gunzipSync(readFileSync(asset('kit/' + f))); for (const k in decode(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)).models) kit.add(k); }
+  for (const f of readdirSync(asset('kit')).filter(f => f.endsWith('.bin'))) { const b = gunzipSync(readFileSync(asset('kit/' + f))); for (const k in decode(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)).models) kit.add(k); }
   const audio = readFileSync(game('js/audio.js'), 'utf8'), kinds = new Set();
   for (const s of ALL) {
     const g = make(s.id), L = g.L, who = new Set(['meg', ...s.cast.map(c => c.who)]);

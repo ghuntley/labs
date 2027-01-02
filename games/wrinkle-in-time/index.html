@@ -11,7 +11,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="format-detection" content="telephone=no">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="modulepreload" href="../skyspine/vendor/three.module.min.js">
+<link rel="modulepreload" href="js/kit/vendor/three.core.js?v=92c55622">
+<link rel="modulepreload" href="js/kit/vendor/three.module.js?v=2938dde5">
 <link rel="preload" href="assets/fonts/display.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css?v=dc038bca">
 <link rel="stylesheet" href="../touch-lock.css">
@@ -19,6 +20,14 @@
 "./js/anim.js":"./js/anim.js?v=fcf1eab0",
 "./js/audio.js":"./js/audio.js?v=01942cf3",
 "./js/bot.js":"./js/bot.js?v=3ac332cf",
+"./js/bridge/actors.js":"./js/bridge/actors.js?v=ddb2036b",
+"./js/bridge/effects.js":"./js/bridge/effects.js?v=7327703f",
+"./js/bridge/index.js":"./js/bridge/index.js?v=f861519c",
+"./js/bridge/materials.js":"./js/bridge/materials.js?v=17df2a0c",
+"./js/bridge/renderer.js":"./js/bridge/renderer.js?v=a68241f3",
+"./js/bridge/scenery.js":"./js/bridge/scenery.js?v=b0847dca",
+"./js/bridge/seams.js":"./js/bridge/seams.js?v=0013b187",
+"./js/bridge/sources.js":"./js/bridge/sources.js?v=4c715a34",
 "./js/campaign.js":"./js/campaign.js?v=8b699fde",
 "./js/cast.js":"./js/cast.js?v=7f82a44c",
 "./js/dressing.js":"./js/dressing.js?v=8ddc1aab",
@@ -31,32 +40,34 @@
 "./js/gfx/fx.js":"./js/gfx/fx.js?v=2741e39f",
 "./js/gfx/glsl.js":"./js/gfx/glsl.js?v=957be4c8",
 "./js/gfx/ground.js":"./js/gfx/ground.js?v=0b9cdcc3",
-"./js/gfx/kit.js":"./js/gfx/kit.js?v=1873629c",
-"./js/gfx/materials.js":"./js/gfx/materials.js?v=94228428",
-"./js/gfx/post.js":"./js/gfx/post.js?v=cf9e42fb",
-"./js/gfx/renderer.js":"./js/gfx/renderer.js?v=cd040764",
-"./js/gfx/scenery.js":"./js/gfx/scenery.js?v=049c0d77",
+"./js/gfx/kit.js":"./js/gfx/kit.js?v=5f6be61b",
+"./js/gfx/materials.js":"./js/gfx/materials.js?v=7a790b4f",
+"./js/gfx/post.js":"./js/gfx/post.js?v=d3852c8d",
+"./js/gfx/renderer.js":"./js/gfx/renderer.js?v=ba8732da",
+"./js/gfx/scenery.js":"./js/gfx/scenery.js?v=f4215a44",
 "./js/gfx/shape.js":"./js/gfx/shape.js?v=49e1506d",
 "./js/gfx/sky.js":"./js/gfx/sky.js?v=0a198c47",
-"./js/gfx/spells.js":"./js/gfx/spells.js?v=f6cc9268",
-"./js/gfx/surface.js":"./js/gfx/surface.js?v=268ca730",
-"./js/gfx/three.js":"./js/gfx/three.js?v=730c7ba1",
+"./js/gfx/spells.js":"./js/gfx/spells.js?v=dcf02b61",
+"./js/gfx/surface.js":"./js/gfx/surface.js?v=a1977014",
+"./js/gfx/three.js":"./js/gfx/three.js?v=dfa22783",
 "./js/hud.js":"./js/hud.js?v=da15e8ae",
 "./js/input.js":"./js/input.js?v=9f52de2b",
+"./js/kit/vendor/three.core.js":"./js/kit/vendor/three.core.js?v=92c55622",
+"./js/kit/vendor/three.module.js":"./js/kit/vendor/three.module.js?v=2938dde5",
 "./js/live.js":"./js/live.js?v=959d81fd",
 "./js/looks.js":"./js/looks.js?v=bde8f64d",
-"./js/main.js":"./js/main.js?v=150d4017",
+"./js/main.js":"./js/main.js?v=c4e5c746",
 "./js/math.js":"./js/math.js?v=3b0bd3fa",
 "./js/net.js":"./js/net.js?v=334fd2b3",
 "./js/pack.js":"./js/pack.js?v=de1b2b18",
 "./js/places.js":"./js/places.js?v=4a5e147f",
 "./js/sim.js":"./js/sim.js?v=41aced6d",
 "./js/tracks.js":"./js/tracks.js?v=856addb0",
-"./js/trailer.js":"./js/trailer.js?v=f4d87650",
+"./js/trailer.js":"./js/trailer.js?v=3b73763a",
 "./js/tuning.js":"./js/tuning.js?v=ebf61857",
 "./js/util.js":"./js/util.js?v=c5a731b5",
-"./js/view.js":"./js/view.js?v=0df1fc9f",
-"./js/voice.js":"./js/voice.js?v=0ce50e8c",
+"./js/view.js":"./js/view.js?v=095c725c",
+"./js/voice.js":"./js/voice.js?v=424286f0",
 "./js/world.js":"./js/world.js?v=2313d193",
 "./story/ch1.js":"./story/ch1.js?v=52b89cce",
 "./story/ch10.js":"./story/ch10.js?v=c37ff59c",
@@ -73,7 +84,7 @@
 "./story/index.js":"./story/index.js?v=5d651061"
 }}</script>
 <script data-cfasync="false" type="module" src="../touch-lock.js"></script>
-<script data-cfasync="false" type="module" src="js/main.js?v=150d4017"></script>
+<script data-cfasync="false" type="module" src="js/main.js?v=c4e5c746"></script>
 </head>
 <body data-screen="loading">
 <div id="game">

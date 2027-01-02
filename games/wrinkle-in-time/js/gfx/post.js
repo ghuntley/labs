@@ -139,14 +139,13 @@ export class Post {
       uGP: arr(MAX_GLOWS), uGC: arr(MAX_GLOWS), uSA: arr(MAX_SHAFTS), uSB: arr(MAX_SHAFTS), uSC: arr(MAX_SHAFTS), tNoise: U(noiseTexture()),
     };
     this.rays = pass(DEPTH + `
-      uniform sampler2D tSrc, tShadow, tNoise; uniform vec3 uSun; uniform float uAsp;
+      uniform sampler2D tSrc, tNoise; uniform highp sampler2DShadow tShadow; uniform vec3 uSun; uniform float uAsp;
       uniform mat4 uShadowM, uCamW; uniform vec3 uCamP, uL, uLC; uniform vec4 uAir;
       uniform vec4 uGP[${MAX_GLOWS}], uGC[${MAX_GLOWS}], uSA[${MAX_SHAFTS}], uSB[${MAX_SHAFTS}], uSC[${MAX_SHAFTS}];
       float lit(vec3 w){
         vec4 sc=uShadowM*vec4(w,1.); vec3 c=sc.xyz/sc.w;
         if (c.x<0.||c.y<0.||c.x>1.||c.y>1.||c.z>1.) return 1.;
-        float d=dot(texture2D(tShadow,c.xy), vec4(1.,1./255.,1./65025.,1./16581375.)*(255./256.));
-        return step(c.z-.002,d);
+        return texture(tShadow, vec3(c.xy, c.z-.002)); // three r188 keeps shadows in a comparing depth texture
       }
       float phase(float c, float g){ float g2=g*g; return (1.-g2)/pow(1.+g2-2.*g*c,1.5)*.25; }
       float haze(vec3 w){ return .55+.9*textureLod(tNoise,w.xz*.05+w.y*.07+vec2(uAir.w*.004,uAir.w*.002),1.).r; }

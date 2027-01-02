@@ -1,0 +1,1845 @@
+{
+ "about": "Cast of A Wrinkle in Time, ranked by screen time. `book` paraphrases the novel and cites PDF pages. `assumed` marks what the novel leaves open. `recipe` is a draft for the kit cast builder; `want` lists what its catalogues lack.",
+ "rules": ["The leads are children. Keep their stated ages and real child proportions.","Children wear plain, modest, age-appropriate clothes.","Meg and Calvin are friends. No kisses and no romantic staging.","Original designs only: no likeness of any film actor or film costume."],
+ "narrator": {
+  "speaking": 809.1,
+  "voice": "A mature woman in her fifties, a warm, rich and intimate audiobook narrator with a gentle American accent. Expressive, captivating storytelling, clear diction, unhurried pace."
+ },
+ "cast": [
+  {
+   "rank": 1,
+   "id": "meg",
+   "name": "Meg Murry",
+   "kind": "human",
+   "tier": "hero",
+   "child": true,
+   "roles": ["meg"],
+   "speakers": [{"id":"meg","label":"Meg","body":"meg"},{"id":"think","label":"Meg","body":"meg"}],
+   "screen": {
+    "present": 4656.8,
+    "speaking": 738.7,
+    "lines": 195,
+    "poses": {"sit":97.9,"idle":3652.1,"move":211.7,"pull":27.2,"float":28.5,"ride":79.9,"brace":36.9,"hold":48.9,"lie":455.9,"open":18},
+    "scenes": ["attic","kitchen","morning","school","after","woods","haunt","lab","wall","void","uriel","flight","summit","lesson","flat","orion","farewell","hill","hall","taken","corridor","column","approach","dome","frozen","den","waking","council","choice","alone","love","home"]
+   },
+   "moods": {
+    "fear": 27,
+    "cross": 21,
+    "plead": 21,
+    "angry": 16,
+    "firm": 12,
+    "confused": 11,
+    "weary": 10,
+    "grief": 10,
+    "sad": 8,
+    "tender": 8,
+    "hope": 8,
+    "urgent": 7,
+    "surprise": 5,
+    "joy": 5,
+    "brave": 5,
+    "wonder": 4,
+    "curious": 4,
+    "shy": 3,
+    "joke": 3,
+    "think": 2,
+    "scorn": 1,
+    "warm": 1,
+    "proud": 1,
+    "whisper": 1,
+    "grand": 1
+   },
+   "book": {
+    "age": "About 13: newly in high school, the eldest child, younger than Calvin (14).",
+    "pages": [1,2,3,8,9,126,174],
+    "look": "Plain, awkward girl with glasses and a full set of metal braces. Shaggy mouse-brown hair, recently cut short, curly on one side and straight on the other. A bruise under one eye from a fight on the way home.",
+    "wears": "A blouse is the only school garment named, and something with pockets. Barefoot at night. On Ixchel she is given a light garment of pale fur.",
+    "manner": "Guarded, stubborn, quick to anger and to tears; pushes her glasses up her nose; fists in pockets."
+   },
+   "assumed": "Eye colour and the cut of her school clothes and nightwear.",
+   "voice": {
+    "design": "A thirteen-year-old American schoolgirl with a natural, youthful, slightly husky voice. Earnest, sincere and a little guarded. Realistic conversational delivery, clear studio recording.",
+    "sex": "f"
+   },
+   "shipped": [
+    {
+     "costume": "default",
+     "model": "meg",
+     "height": 1.52,
+     "gameHeight": 1.52,
+     "tris": 14421,
+     "bones": 34,
+     "expressions": ["blink","talk","smile","worry","frown"],
+     "marks": {"glasses":[0,1.4035,0.1291]},
+     "kb": 292,
+     "skin": "young_caucasian_female",
+     "makehumanAges": {"child":0.8,"young":0.2},
+     "hair": [{"item":"toigo_curled_under_bob","colors":["#5e4330"]}],
+     "clothes": [
+      {"item":"toigo_female_suit","colors":["#2c4468","#d8d0c0"]},
+      {"item":"shoes01","colors":[]},
+      {"kind":"glasses","colors":["#3b2418"]},
+      {"kind":"stockings","colors":["#4a4650"]}
+     ],
+     "eyes": "brown"
+    },
+    {
+     "costume": "night",
+     "model": "megnight",
+     "height": 1.52,
+     "gameHeight": 1.52,
+     "tris": 13299,
+     "bones": 34,
+     "expressions": ["blink","talk","smile","worry","frown"],
+     "marks": {"glasses":[0,1.4035,0.1291]},
+     "kb": 251,
+     "skin": "young_caucasian_female",
+     "makehumanAges": {"child":0.8,"young":0.2},
+     "hair": [{"item":"toigo_curled_under_bob","colors":["#5e4330"]}],
+     "clothes": [
+      {"kind":"shell","name":"pj","colors":["#a9b6cc","#98a6c0"]},
+      {"kind":"shell","name":"pjl","colors":["#98a6c0"]},
+      {"kind":"glasses","colors":["#3b2418"]}
+     ],
+     "eyes": "brown"
+    },
+    {
+     "costume": "fur",
+     "model": "megfur",
+     "height": 1.52,
+     "gameHeight": 1.52,
+     "tris": 14976,
+     "bones": 34,
+     "expressions": ["blink","talk","smile","worry","frown"],
+     "marks": {"glasses":[0,1.4035,0.1291]},
+     "kb": 267,
+     "skin": "young_caucasian_female",
+     "makehumanAges": {"child":0.8,"young":0.2},
+     "hair": [{"item":"toigo_curled_under_bob","colors":["#5e4330"]}],
+     "clothes": [
+      {"kind":"shell","name":"top","colors":["#cfc6b8","#b3a898"]},
+      {"kind":"skirt","name":"skirt","colors":["#cfc6b8","#b3a898"]},
+      {"kind":"boots","colors":["#9a9084"]},
+      {"kind":"glasses","colors":["#3b2418"]},
+      {"kind":"stockings","colors":["#8d8478"]}
+     ],
+     "eyes": "brown"
+    }
+   ],
+   "gameLook": {},
+   "recipe": {
+    "tier": "hero",
+    "minor": true,
+    "sex": "f",
+    "age": 13,
+    "height": 1.52,
+    "build": "slight",
+    "ancestry": {"european":1},
+    "face": {"noseTip":0.3,"mouthWidth":0.3,"chinWidth":-0.2},
+    "skin": {"tone":0.15,"freckles":0.15},
+    "eyes": {"color":"brown"},
+    "hair": {"color":"#6b5040"},
+    "attire": {
+     "hair": {"style":"shag","hex":"#6b5040"},
+     "items": [
+      {"id":"blouse","hex":"#d8d0c0","fabric":"cotton"},
+      {"id":"cardigan","hex":"#2c4468","fabric":"knit"},
+      {"id":"skirt_pleated","hex":"#4a4650","fabric":"wool"},
+      {"id":"shoes_flat","hex":"#3a2a20"},
+      {"id":"glasses_round","hex":"#3b2418"}
+     ]
+    },
+    "costumes": {
+     "night": {
+      "attire": {
+       "hair": {"style":"shag","hex":"#6b5040"},
+       "items": [
+        {"id":"shirt_button","hex":"#a9b6cc","fabric":"cotton"},
+        {"id":"jeans","hex":"#98a6c0","fabric":"cotton"},
+        {"id":"glasses_round","hex":"#3b2418"}
+       ]
+      }
+     },
+     "fur": {
+      "attire": {
+       "hair": {"style":"shag","hex":"#6b5040"},
+       "items": [
+        {"id":"tunic_long","hex":"#cfc6b8","fabric":"fur"},
+        {"id":"trousers_loose","hex":"#b3a898","fabric":"fur"},
+        {"id":"boots_fur","hex":"#9a9084"},
+        {"id":"glasses_round","hex":"#3b2418"}
+       ]
+      }
+     }
+    }
+   },
+   "want": ["dental braces","bruise under one eye, switchable","half-curly unruly bob","child flannel pyjamas","light pale fur garment for a child"]
+  },
+  {
+   "rank": 2,
+   "id": "charles",
+   "name": "Charles Wallace Murry",
+   "kind": "human",
+   "tier": "hero",
+   "child": true,
+   "roles": ["cw"],
+   "speakers": [{"id":"cw","label":"Charles Wallace","body":"cw"},{"id":"taken","label":"Charles Wallace","body":"cw"}],
+   "screen": {
+    "present": 2969.4,
+    "speaking": 508.9,
+    "lines": 120,
+    "poses": {"sit":463.6,"idle":2249.7,"move":77.7,"ride":79.9,"lie":17,"crouch":81.4},
+    "scenes": ["kitchen","after","woods","haunt","uriel","flight","summit","lesson","flat","orion","farewell","hill","hall","taken","corridor","column","approach","dome","love","home"]
+   },
+   "moods": {
+    "cold": 15,
+    "firm": 13,
+    "think": 11,
+    "sly": 8,
+    "proud": 8,
+    "joke": 6,
+    "cross": 6,
+    "angry": 6,
+    "urgent": 5,
+    "curious": 5,
+    "scorn": 5,
+    "warm": 4,
+    "whisper": 4,
+    "eerie": 4,
+    "joy": 3,
+    "fear": 3,
+    "wonder": 2,
+    "confused": 2,
+    "grief": 2,
+    "tender": 1,
+    "sad": 1,
+    "hope": 1,
+    "plead": 1,
+    "surprise": 1,
+    "tease": 1,
+    "solemn": 1,
+    "brave": 1
+   },
+   "book": {
+    "age": "5.",
+    "pages": [5,7,50,115,122,126,147],
+    "look": "Small and slight, with a soft round face that has kept its baby fullness, sandy-blond hair and clear blue eyes.",
+    "wears": "Faded blue footed pyjamas at night. Day clothes are not described.",
+    "manner": "Unusually still and grave for his age; hands on hips when indignant; feet dangle well above the floor when seated.",
+    "possessed": "Pupils shrink away until the eyes are opaque blue and later seem to roll; cheeks go white; a fixed, alien smile or slack jaw; a jerky, gliding, mechanical walk."
+   },
+   "assumed": "Day clothes.",
+   "voice": {
+    "design": "Little boy, seven years old, American accent. A genuine young child's voice, soft, clear and intelligent, calm and serious for his age.",
+    "sex": "c"
+   },
+   "shipped": [
+    {
+     "costume": "default",
+     "model": "charles",
+     "height": 1.12,
+     "gameHeight": 1.12,
+     "tris": 13587,
+     "bones": 34,
+     "expressions": ["blink","talk","smile","worry","frown"],
+     "marks": {},
+     "kb": 365,
+     "skin": "young_caucasian_male",
+     "makehumanAges": {"baby":0.6,"child":0.4},
+     "hair": [{"item":"short01","colors":["#b09468"]}],
+     "clothes": [{"item":"toigo_fisherman_sweater","colors":["#a8432f"]},{"item":"toigo_wool_pants","colors":["#5a5048"]},{"item":"shoes04","colors":[]}],
+     "eyes": "lightblue"
+    },
+    {
+     "costume": "night",
+     "model": "charlespj",
+     "height": 1.12,
+     "gameHeight": 1.12,
+     "tris": 13179,
+     "bones": 34,
+     "expressions": ["blink","talk","smile","worry","frown"],
+     "marks": {},
+     "kb": 364,
+     "skin": "young_caucasian_male",
+     "makehumanAges": {"baby":0.6,"child":0.4},
+     "hair": [{"item":"short01","colors":["#b09468"]}],
+     "clothes": [{"kind":"shell","name":"pj","colors":["#8fa9c9","#7f9abb"]}],
+     "eyes": "lightblue"
+    }
+   ],
+   "gameLook": {},
+   "recipe": {
+    "tier": "hero",
+    "minor": true,
+    "sex": "m",
+    "age": 5,
+    "height": 1.12,
+    "build": "average",
+    "ancestry": {"european":1},
+    "face": {"cheeks":0.6,"eyeSize":0.3,"width":0.3},
+    "skin": {"tone":0.12},
+    "eyes": {"color":"blue"},
+    "hair": {"color":"#a88a60"},
+    "attire": {
+     "hair": {"style":"crop_messy","hex":"#a88a60"},
+     "items": [{"id":"sweater","hex":"#a8432f","fabric":"knit"},{"id":"jeans","hex":"#5a5048","fabric":"wool"},{"id":"shoes_flat","hex":"#3a2a20"}]
+    },
+    "costumes": {
+     "night": {
+      "attire": {
+       "hair": {"style":"crop_messy","hex":"#a88a60"},
+       "items": [{"id":"shirt_button","hex":"#8fa9c9","fabric":"jersey"},{"id":"jeans","hex":"#7f9abb","fabric":"jersey"}]
+      }
+     }
+    }
+   },
+   "want": ["age 5 body and face","footed one-piece pyjamas","opaque blue eyes at runtime"]
+  },
+  {
+   "rank": 3,
+   "id": "calvin",
+   "name": "Calvin O'Keefe",
+   "kind": "human",
+   "tier": "hero",
+   "child": true,
+   "roles": ["cal"],
+   "speakers": [{"id":"cal","label":"Calvin","body":"cal"}],
+   "screen": {
+    "present": 3415,
+    "speaking": 347,
+    "lines": 105,
+    "poses": {"idle":2869,"move":76.3,"sit":174.5,"kneel":215.2,"ride":79.9},
+    "scenes": ["woods","haunt","lab","wall","uriel","flight","summit","lesson","flat","orion","farewell","hill","hall","taken","corridor","column","approach","dome","frozen","council","choice","home"]
+   },
+   "moods": {
+    "curious": 11,
+    "cross": 8,
+    "urgent": 8,
+    "confused": 7,
+    "firm": 7,
+    "shy": 6,
+    "think": 6,
+    "brave": 6,
+    "surprise": 5,
+    "joy": 5,
+    "fear": 5,
+    "tease": 4,
+    "sad": 4,
+    "whisper": 4,
+    "tender": 3,
+    "angry": 3,
+    "warm": 2,
+    "grief": 2,
+    "weary": 2,
+    "hope": 2,
+    "joke": 1,
+    "dread": 1,
+    "scorn": 1,
+    "solemn": 1,
+    "plead": 1
+   },
+   "book": {
+    "age": "14, in the eleventh grade.",
+    "pages": [26,27,34,157,158],
+    "look": "Very tall and skinny, bony wrists, overgrown orange hair, plenty of freckles, strikingly bright blue eyes and short dark lashes. A huge smile.",
+    "wears": "Blue sweater with sleeves too short, worn corduroy trousers three inches above the ankle.",
+    "manner": "Lanky, open and warm; restless like a colt when anxious."
+   },
+   "voice": {
+    "design": "A sixteen-year-old American high school boy with a light, youthful male voice. Friendly, relaxed, earnest and good-natured, speaking casually with a smile. Clear studio recording.",
+    "sex": "m"
+   },
+   "shipped": [
+    {
+     "costume": "default",
+     "model": "calvin",
+     "height": 1.8,
+     "tris": 14221,
+     "bones": 34,
+     "expressions": ["blink","talk","smile","worry","frown"],
+     "marks": {},
+     "kb": 272,
+     "skin": "young_caucasian_male",
+     "makehumanAges": {"child":0.55,"young":0.45},
+     "hair": [{"item":"short02","colors":["#c05a24"]}],
+     "clothes": [
+      {"item":"toigo_fisherman_sweater","colors":["#3d64a8"]},
+      {"item":"toigo_wool_pants","colors":["#7a5a3a"]},
+      {"item":"shoes02","colors":[]},
+      {"kind":"shell","name":"socks","colors":["#d8d2c4"]}
+     ],
+     "eyes": "blue"
+    }
+   ],
+   "gameLook": {},
+   "recipe": {
+    "tier": "hero",
+    "minor": true,
+    "sex": "m",
+    "age": 14,
+    "height": 1.76,
+    "build": {"weight":-0.9,"legLength":1.06,"armLength":1.05},
+    "ancestry": {"european":1},
+    "face": {"length":0.4,"noseLength":0.3},
+    "skin": {"tone":0.08,"freckles":0.8},
+    "eyes": {"color":"blue"},
+    "hair": {"color":"#c05a24"},
+    "attire": {
+     "hair": {"style":"crop_messy","hex":"#c05a24"},
+     "wear": 0.5,
+     "items": [{"id":"sweater","hex":"#3d64a8","fabric":"knit"},{"id":"jeans","hex":"#7a5a3a","fabric":"twill"},{"id":"shoes_sneaker","hex":"#8a8070"}]
+    }
+   },
+   "want": ["corduroy fabric","outgrown sleeves and hems","overgrown shaggy crop"]
+  },
+  {
+   "rank": 4,
+   "id": "whatsit",
+   "name": "Mrs Whatsit",
+   "kind": "human",
+   "tier": "hero",
+   "child": false,
+   "roles": ["whatsit"],
+   "speakers": [{"id":"whatsit","label":"Mrs. Whatsit","body":"whatsit"}],
+   "screen": {
+    "present": 935.8,
+    "speaking": 356.9,
+    "lines": 62,
+    "poses": {"idle":902.8,"move":12.4,"lie":20.7},
+    "scenes": ["kitchen","wall","uriel","orion","farewell","hill","choice","home"]
+   },
+   "moods": {
+    "joke": 9,
+    "warm": 7,
+    "tender": 7,
+    "solemn": 6,
+    "sad": 4,
+    "firm": 4,
+    "sly": 3,
+    "dread": 3,
+    "joy": 2,
+    "proud": 2,
+    "think": 2,
+    "whisper": 2,
+    "tease": 2,
+    "grief": 2,
+    "shy": 1,
+    "plead": 1,
+    "grand": 1,
+    "cross": 1,
+    "fear": 1,
+    "brave": 1,
+    "cold": 1
+   },
+   "book": {
+    "age": "Looks very old; claims over two billion years.",
+    "pages": [12,13,16,47,56,71,179],
+    "look": "Short, plump, shapeless little body. Bright eyes, a soft round bulb of a nose, a small puckered mouth, sparse grey hair in a tidy knot on top.",
+    "wears": "Bundled like a tramp: rough overcoat with the collar up, a shocking pink stole, four scarves tied round her head (blue-green paisley, red and yellow flowers, gold Liberty print, red and black bandanna), a man's felt hat on top, black rubber boots.",
+    "manner": "Mischievous, motherly, surprisingly agile. In the council hall her outline blurs like wet watercolour."
+   },
+   "voice": {
+    "design": "Very old elderly woman, grandmother in her eighties. Thin, frail, creaky, aged voice with a slight tremor. Kindly and eccentric, speaking at a relaxed pace with gentle amusement. American accent.",
+    "sex": "f"
+   },
+   "shipped": [
+    {
+     "costume": "default",
+     "model": "whatsit",
+     "height": 1.48,
+     "gameHeight": 1.48,
+     "tris": 16743,
+     "bones": 34,
+     "expressions": ["blink","talk","smile","worry","frown"],
+     "marks": {},
+     "kb": 285,
+     "skin": "old_caucasian_female",
+     "makehumanAges": {"old":1},
+     "hair": [],
+     "clothes": [
+      {"item":"fedora_cocked","colors":["#4a4038"]},
+      {"kind":"shell","name":"coat","colors":["#6a5644","#4e4034"]},
+      {"kind":"skirt","name":"tails","colors":["#6a5644","#4e4034"]},
+      {"kind":"boots","colors":["#121212"]},
+      {"kind":"scarf","colors":["#ff3d9a"]},
+      {"kind":"scarf","colors":["#2f5fa8","#3fa06a"]},
+      {"kind":"stockings","colors":["#3a3440"]}
+     ],
+     "eyes": "brownlight"
+    }
+   ],
+   "gameLook": {},
+   "recipe": {
+    "tier": "hero",
+    "sex": "f",
+    "age": 82,
+    "height": 1.48,
+    "build": {"weight":1,"belly":0.6,"legLength":0.94},
+    "ancestry": {"european":1},
+    "face": {"noseWidth":1,"noseTip":0.8,"noseLength":-0.4,"mouthWidth":-0.7,"width":0.6},
+    "skin": {"tone":0.2,"redness":0.4,"wrinkles":0.9},
+    "eyes": {"color":"hazel"},
+    "hair": {"color":"#9a968f"},
+    "attire": {
+     "hair": {"style":"topknot","hex":"#9a968f"},
+     "wear": 0.6,
+     "items": [
+      {"id":"coat_wool","hex":"#5e4c3c","fabric":"heavywool"},
+      {"id":"stole","hex":"#ff3d9a","fabric":"knit"},
+      {"id":"headscarf","hex":"#2f5fa8"},
+      {"id":"bandana","hex":"#b02020"},
+      {"id":"hat_fedora","hex":"#4a4038","fabric":"felt"},
+      {"id":"boots_leather","hex":"#121212","fabric":"rubber"}
+     ]
+    }
+   },
+   "want": ["several patterned head scarves layered","paisley, floral, Liberty and bandanna prints","rubber wellington boots","watercolour half-materialised state"]
+  },
+  {
+   "rank": 5,
+   "id": "father",
+   "name": "Mr Murry",
+   "kind": "human",
+   "tier": "hero",
+   "child": false,
+   "roles": ["dad"],
+   "speakers": [{"id":"dad","label":"Mr. Murry","body":"dad"}],
+   "screen": {
+    "present": 1120.4,
+    "speaking": 209.1,
+    "lines": 47,
+    "poses": {"idle":844.8,"move":12.7,"kneel":263},
+    "scenes": ["column","approach","dome","frozen","council","choice","home"]
+   },
+   "moods": {
+    "tender": 10,
+    "urgent": 7,
+    "firm": 4,
+    "weary": 4,
+    "sad": 3,
+    "solemn": 3,
+    "wonder": 2,
+    "think": 2,
+    "hope": 2,
+    "joke": 2,
+    "plead": 2,
+    "warm": 1,
+    "surprise": 1,
+    "cross": 1,
+    "joy": 1,
+    "grief": 1,
+    "angry": 1
+   },
+   "book": {
+    "age": "Unstated; a physicist with a teenage daughter.",
+    "pages": [34,133,157,158],
+    "look": "Tall and thin, high forehead, blue eyes. After long captivity his brown hair, the same colour as Meg's, is swept back almost to his shoulders and his silky beard is streaked with grey. His usual horn-rimmed glasses are gone.",
+    "wears": "Not described beyond being in shirt sleeves on Ixchel.",
+    "manner": "Gentle, weary, inward at first."
+   },
+   "assumed": "Age and clothes.",
+   "voice": {
+    "design": "An American man in his late forties, a thoughtful scientist and loving father. Warm, slightly weary baritone, gentle and sincere.",
+    "sex": "m"
+   },
+   "shipped": [
+    {
+     "costume": "default",
+     "model": "father",
+     "height": 1.84,
+     "tris": 11594,
+     "bones": 34,
+     "expressions": ["blink","talk","smile","worry","frown"],
+     "marks": {},
+     "kb": 255,
+     "skin": "middleage_caucasian_male",
+     "makehumanAges": {"young":0.6,"old":0.4},
+     "hair": [{"item":"toigo_inverted_bob","colors":["#6e5a48"]}],
+     "clothes": [{"item":"male_casualsuit01","colors":["#a8a294","#4c4640"]},{"item":"shoes03","colors":[]}],
+     "eyes": "blue"
+    }
+   ],
+   "gameLook": {},
+   "recipe": {
+    "tier": "hero",
+    "sex": "m",
+    "age": 46,
+    "height": 1.84,
+    "build": {"weight":-0.8},
+    "ancestry": {"european":1},
+    "face": {"forehead":0.6,"cheeks":-0.7,"cheekbones":0.5},
+    "skin": {"tone":0.15},
+    "eyes": {"color":"blue"},
+    "hair": {"color":"#6b5040"},
+    "attire": {
+     "hair": {"style":"long_m","hex":"#6b5040","grey":0.2},
+     "beard": {"style":"beard_full","grey":0.35},
+     "wear": 0.6,
+     "items": [{"id":"shirt_button","hex":"#a8a294"},{"id":"trousers_high","hex":"#4c4640","fabric":"wool"},{"id":"shoes_oxford","hex":"#2a2018"}]
+    }
+   },
+   "want": ["Mrs Who's spectacles worn in later scenes"]
+  },
+  {
+   "rank": 6,
+   "id": "which",
+   "name": "Mrs Which",
+   "kind": "human",
+   "tier": "support",
+   "child": false,
+   "roles": ["which"],
+   "speakers": [{"id":"which","label":"Mrs. Which","body":"which"}],
+   "screen": {"present":804,"speaking":185.5,"lines":35,"poses":{"idle":798.1,"move":5.8},"scenes":["wall","uriel","lesson","orion","farewell","choice","home"]},
+   "moods": {"firm":9,"solemn":9,"grand":5,"tender":3,"joke":2,"cross":2,"angry":2,"warm":1,"urgent":1,"tease":1},
+   "book": {
+    "age": "The eldest of the three stars.",
+    "pages": [48,52,73,179],
+    "look": "Usually only a silver shimmer. Once, as a joke, she takes the form of a storybook witch: beady eyes, hooked nose, long grey hair, bony hands.",
+    "wears": "Black robe, black peaked hat, broomstick.",
+    "manner": "Stern, slow and commanding; seldom fully solid."
+   },
+   "voice": {"design":"Elderly woman with a deep, husky, resonant female voice. Majestic, stern and slow, speaking with great authority.","sex":"f"},
+   "shipped": [
+    {
+     "costume": "default",
+     "model": "which",
+     "height": 1.78,
+     "tris": 12163,
+     "bones": 34,
+     "expressions": ["blink","talk","smile","worry","frown"],
+     "marks": {},
+     "kb": 248,
+     "skin": "old_caucasian_female",
+     "makehumanAges": {"old":1},
+     "hair": [{"item":"long01","colors":["#a0a0a4"]}],
+     "clothes": [
+      {"kind":"shell","name":"robe","colors":["#1e1c24","#121016"]},
+      {"kind":"skirt","name":"skirt","colors":["#1e1c24","#121016"]},
+      {"kind":"hat","colors":["#17151c"]}
+     ],
+     "eyes": "brown"
+    }
+   ],
+   "gameLook": {"which":{"ghost":0.75,"aura":10137855,"scale":1.08}},
+   "recipe": {
+    "tier": "support",
+    "sex": "f",
+    "age": 85,
+    "height": 1.85,
+    "build": {"weight":-1},
+    "ancestry": {"european":1},
+    "face": {"noseHump":1,"noseLength":1,"noseOut":0.8,"chinOut":1,"eyeSize":-0.8,"cheeks":-1},
+    "skin": {"tone":0.2},
+    "eyes": {"color":"dark"},
+    "hair": {"color":"#a0a0a4"},
+    "attire": {"hair":{"style":"long_straight","hex":"#a0a0a4"},"items":[{"id":"robe_wizard","hex":"#17151c","fabric":"wool"}]}
+   },
+   "want": ["pointed witch hat","broomstick in hand","shimmering half-materialised state"]
+  },
+  {
+   "rank": 7,
+   "id": "who",
+   "name": "Mrs Who",
+   "kind": "human",
+   "tier": "hero",
+   "child": false,
+   "roles": ["who"],
+   "speakers": [{"id":"who","label":"Mrs. Who","body":"who"}],
+   "screen": {
+    "present": 906.4,
+    "speaking": 137.3,
+    "lines": 21,
+    "poses": {"sit":89.5,"idle":810.5,"move":6.3},
+    "scenes": ["haunt","wall","uriel","lesson","orion","farewell","choice","home"]
+   },
+   "moods": {"solemn":4,"grand":4,"joke":2,"sly":2,"warm":2,"tender":2,"joy":1,"tease":1,"hope":1,"wonder":1,"firm":1},
+   "book": {
+    "age": "Unstated; an ancient star in the guise of a little old woman.",
+    "pages": [30,51,66],
+    "look": "Small and plump, beaming, in enormous gleaming spectacles twice the size and thickness of Meg's.",
+    "wears": "A long white robe sewn from stolen bedsheets.",
+    "manner": "Scholarly and amused; quotes in many languages; sews in a rocking chair."
+   },
+   "assumed": "Apparent age, hair and features.",
+   "voice": {"design":"A grandmotherly old Englishwoman with a rich, fruity, theatrical female voice. Dignified, amused and scholarly.","sex":"f"},
+   "shipped": [
+    {
+     "costume": "default",
+     "model": "mrswho",
+     "height": 1.42,
+     "gameHeight": 1.42,
+     "tris": 13236,
+     "bones": 34,
+     "expressions": ["blink","talk","smile","worry","frown"],
+     "marks": {"glasses":[0,1.3251,0.1359]},
+     "kb": 260,
+     "skin": "middleage_caucasian_female",
+     "makehumanAges": {"young":0.4,"old":0.6},
+     "hair": [{"item":"toigo_curled_under_bob","colors":["#8c8680"]}],
+     "clothes": [
+      {"kind":"shell","name":"robe","colors":["#ece8de","#d6d0c4"]},
+      {"kind":"skirt","name":"skirt","colors":["#ece8de","#d6d0c4"]},
+      {"kind":"scarf","colors":["#d8c9a0"]},
+      {"kind":"glasses","colors":["#2a2430"]},
+      {"kind":"lenses","colors":["#8090a0"]}
+     ],
+     "eyes": "brown"
+    }
+   ],
+   "gameLook": {},
+   "recipe": {
+    "tier": "hero",
+    "sex": "f",
+    "age": 70,
+    "height": 1.42,
+    "build": {"weight":1,"legLength":0.93},
+    "ancestry": {"european":1},
+    "face": {"width":0.7,"cheeks":0.8},
+    "skin": {"tone":0.2},
+    "eyes": {"color":"brown"},
+    "hair": {"color":"#8c8680"},
+    "attire": {
+     "hair": {"style":"bob_wavy","hex":"#8c8680"},
+     "items": [{"id":"robe_scholar","hex":"#ece8de","fabric":"cotton"},{"id":"glasses_round","hex":"#2a2430"}]
+    }
+   },
+   "want": ["oversized thick magnifying spectacles, removable","robe pieced from bedsheets"]
+  },
+  {
+   "rank": 8,
+   "id": "beast",
+   "name": "Aunt Beast",
+   "kind": "creature",
+   "tier": "hero",
+   "child": false,
+   "roles": ["beast"],
+   "speakers": [{"id":"beast","label":"Aunt Beast","body":"beast"}],
+   "screen": {"present":659.3,"speaking":187.7,"lines":30,"poses":{"idle":577.2,"move":4.2,"kneel":77.9},"scenes":["frozen","den","waking","council","choice"]},
+   "moods": {"tender":9,"warm":7,"joke":3,"solemn":2,"confused":2,"think":2,"curious":1,"firm":1,"cross":1,"sad":1,"shy":1},
+   "book": {
+    "pages": [161,162,164,167,174],
+    "look": "The smallest of the three, yet far taller than a man, upright, covered in soft dull grey fur. Four arms; each hand ends in many long waving tentacles, with more where hair and ears would be. No eyes, only soft indentations.",
+    "manner": "Tender and maternal. The voice seems to come from the moving tentacles. Cradles Meg and flings out all four arms in helplessness."
+   },
+   "voice": {"design":"Middle-aged woman with a very low, warm, breathy contralto voice. Soothing, motherly and slow, like a lullaby.","sex":"f"},
+   "shipped": [
+    {
+     "costume": "default",
+     "model": "beast",
+     "height": 3,
+     "gameHeight": 3,
+     "radius": 0.8,
+     "tris": 12840,
+     "bones": 31,
+     "expressions": [],
+     "marks": {"eye":[0,2.64,0.55],"hold":[0,1.7,0.75]},
+     "kb": 139,
+     "crowd": {"council":2}
+    }
+   ],
+   "gameLook": {"beast":{"tint":14734536}},
+   "creature": {"plan":"biped4","clips":["idle","walk","kneel","sit","talk","cradle","shrug","bow"]},
+   "want": ["four arms","tentacle fingers and crown driven by speech","soft fur"]
+  },
+  {
+   "rank": 9,
+   "id": "mother",
+   "name": "Mrs Murry",
+   "kind": "human",
+   "tier": "hero",
+   "child": false,
+   "roles": ["mom"],
+   "speakers": [{"id":"mom","label":"Mrs. Murry","body":"mom"}],
+   "screen": {"present":523.3,"speaking":125.3,"lines":25,"poses":{"idle":379.5,"sit":141.2,"move":2.5},"scenes":["kitchen","morning","lab","home"]},
+   "moods": {"warm":5,"joke":4,"think":3,"tease":2,"grief":2,"firm":2,"curious":1,"tender":1,"whisper":1,"sly":1,"solemn":1,"hope":1,"joy":1},
+   "book": {
+    "age": "Unstated; a scientist and mother of four.",
+    "pages": [8,33],
+    "look": "Strikingly beautiful: flaming red hair, creamy skin, violet eyes with long dark lashes.",
+    "wears": "Not described.",
+    "manner": "Composed, warm, quietly humorous."
+   },
+   "assumed": "Age, hairstyle and clothes.",
+   "voice": {
+    "design": "An intelligent, gracious American woman in her early forties. Serene, warm and composed, with a gentle, affectionate alto voice and quiet humor.",
+    "sex": "f"
+   },
+   "shipped": [
+    {
+     "costume": "default",
+     "model": "mother",
+     "height": 1.7,
+     "tris": 12814,
+     "bones": 34,
+     "expressions": ["blink","talk","smile","worry","frown"],
+     "marks": {},
+     "kb": 316,
+     "crowd": {"cave":1},
+     "skin": "young_caucasian_female2",
+     "makehumanAges": {"young":0.8,"old":0.2},
+     "hair": [{"item":"ponytail01","colors":["#b5401a"]}],
+     "clothes": [{"item":"female_elegantsuit01","colors":["#5d7a5a","#4a4038"]},{"item":"shoes04","colors":[]},{"kind":"stockings","colors":["#8a7464"]}],
+     "eyes": "blue"
+    }
+   ],
+   "gameLook": {},
+   "recipe": {
+    "tier": "hero",
+    "sex": "f",
+    "age": 42,
+    "height": 1.7,
+    "build": "lean",
+    "ancestry": {"european":1},
+    "face": {"cheekbones":0.5,"noseWidth":-0.3},
+    "skin": {"tone":0.08},
+    "eyes": {"color":"#5a4a80"},
+    "hair": {"color":"#b5401a"},
+    "attire": {
+     "hair": {"style":"chignon","hex":"#b5401a"},
+     "items": [{"id":"blouse","hex":"#5d7a5a"},{"id":"skirt_a","hex":"#4a4038","fabric":"wool"},{"id":"shoes_flat","hex":"#3a2a20"}]
+    }
+   },
+   "want": ["dressing gown for the midnight scene"]
+  },
+  {
+   "rank": 10,
+   "id": "redeyes",
+   "name": "The Man with Red Eyes",
+   "kind": "human",
+   "tier": "hero",
+   "child": false,
+   "roles": ["red"],
+   "speakers": [{"id":"red","label":"The Man with Red Eyes","body":"red"}],
+   "screen": {"present":400,"speaking":147.1,"lines":23,"poses":{"sit":400},"scenes":["hall","taken"]},
+   "moods": {"eerie":9,"cold":5,"sly":4,"joke":2,"cross":1,"angry":1,"solemn":1},
+   "book": {
+    "age": "Impossible to tell.",
+    "pages": [108,109,112,126],
+    "look": "Fiery red eyes and thin, nearly colourless lips. The rest of the face resists being read as young or old, kind or cruel.",
+    "wears": "Not described.",
+    "manner": "Always seated on a platform under a pulsing light. His lips never move; his smile is a grimace; he lifts one finger to command."
+   },
+   "assumed": "Build, hair and clothes.",
+   "voice": {
+    "design": "A smooth, velvety, hypnotic male voice. Soft-spoken, silky and falsely kind, like a charming gentleman hiding something sinister. Slow and soothing.",
+    "sex": "m"
+   },
+   "shipped": [
+    {
+     "costume": "default",
+     "model": "redeyes",
+     "height": 1.82,
+     "tris": 11513,
+     "bones": 34,
+     "expressions": ["blink","talk","smile","worry","frown"],
+     "marks": {},
+     "kb": 212,
+     "skin": "middleage_caucasian_male",
+     "makehumanAges": {"young":0.7,"old":0.3},
+     "hair": [{"item":"short02","colors":["#2a2624"]}],
+     "clothes": [{"item":"male_elegantsuit01","colors":["#2a2a30"]},{"item":"shoes03","colors":[]}],
+     "eyes": "brown"
+    }
+   ],
+   "gameLook": {"red":{"idle":"idle"}},
+   "recipe": {
+    "tier": "hero",
+    "sex": "m",
+    "age": 45,
+    "height": 1.82,
+    "build": "lean",
+    "face": {"lips":-1,"cheekbones":0.6},
+    "skin": {"tone":0.2},
+    "eyes": {"color":"#ff2010"},
+    "hair": {"color":"#2a2624"},
+    "attire": {
+     "hair": {"style":"slick_back","hex":"#2a2624"},
+     "items": [
+      {"id":"blazer","hex":"#2a2a30"},
+      {"id":"shirt_button","hex":"#3a3a40"},
+      {"id":"trousers_suit","hex":"#2a2a30"},
+      {"id":"shoes_oxford","hex":"#111111"}
+     ]
+    }
+   },
+   "want": ["glowing red eyes"]
+  },
+  {
+   "rank": 11,
+   "id": "uriel",
+   "name": "Mrs Whatsit transformed",
+   "kind": "creature",
+   "tier": "hero",
+   "child": false,
+   "roles": ["uriel"],
+   "speakers": [{"id":"uriel","label":"Mrs. Whatsit","body":"uriel"}],
+   "screen": {"present":278.3,"speaking":104.7,"lines":17,"poses":{"idle":195.2,"fly":79.9,"move":3.2},"scenes":["uriel","flight","summit","lesson"]},
+   "moods": {"tender":4,"warm":3,"solemn":3,"think":2,"grand":1,"sad":1,"urgent":1,"weary":1,"joy":1},
+   "book": {
+    "pages": [56,57,61],
+    "look": "A marble-white body with powerful flanks, horse-like yet unlike a horse, rising into a noble torso, arms and a head like a man's but beyond human. Wings unfold from the shoulders, made of rainbow light on water.",
+    "manner": "Radiant joy and dignity. Kneels so the children can climb on; carries three riders, Charles in front and Meg in the middle; flies smoothly."
+   },
+   "voice": {
+    "design": "A serene, radiant woman with a rich, resonant, musical alto voice, full of warmth, dignity and quiet joy. Slow, graceful delivery. Clear studio recording.",
+    "sex": "f"
+   },
+   "shipped": [
+    {
+     "costume": "default",
+     "model": "centaur",
+     "height": 3.1,
+     "gameHeight": 2.9,
+     "radius": 1.1,
+     "tris": 20635,
+     "bones": 36,
+     "expressions": [],
+     "marks": {"eye":[0,2.7384,0.7998],"seat":[0,1.76,-0.2]},
+     "kb": 263
+    }
+   ],
+   "gameLook": {"uriel":{"aura":16773328}},
+   "creature": {"plan":"centaur","clips":["idle","walk","kneel","talk","takeoff","flap","glide","bank"],"sockets":["seat0","seat1","seat2"]},
+   "want": ["cast head and torso with lip sync on a quadruped","clothed torso","iridescent translucent wings","cheap flock variant"]
+  },
+  {
+   "rank": 12,
+   "id": "fort",
+   "name": "Fortinbras",
+   "kind": "creature",
+   "tier": "support",
+   "child": false,
+   "roles": ["fort"],
+   "speakers": [],
+   "screen": {"present":672.6,"speaking":0,"lines":0,"poses":{"sit":191.3,"idle":465.8,"move":15.7},"scenes":["kitchen","after","woods","haunt","home"]},
+   "moods": {},
+   "book": {
+    "pages": [3,5,11,25],
+    "look": "A big black dog, part Llewellyn setter and part greyhound, with a slender dark head.",
+    "manner": "Lies under the table thumping his tail, growls with hackles up, bays, runs ahead."
+   },
+   "shipped": [
+    {
+     "costume": "default",
+     "model": "dog",
+     "height": 0.88,
+     "gameHeight": 0.85,
+     "radius": 0.35,
+     "tris": 5192,
+     "bones": 22,
+     "expressions": [],
+     "marks": {"eye":[0,0.83,0.5]},
+     "kb": 62
+    }
+   ],
+   "gameLook": {},
+   "creature": {"plan":"quadruped","clips":["idle","lie","sit","walk","run","bark","growl"]}
+  },
+  {
+   "rank": 13,
+   "id": "tall",
+   "name": "The tallest beast",
+   "kind": "creature",
+   "tier": "support",
+   "child": false,
+   "roles": ["tall"],
+   "speakers": [{"id":"tall","label":"The Tallest Beast","body":"tall"}],
+   "screen": {"present":435.6,"speaking":12.8,"lines":3,"poses":{"move":2.5,"idle":433.1},"scenes":["frozen","council","choice"]},
+   "moods": {"solemn":1,"joke":1,"curious":1},
+   "book": {"pages":[162],"look":"The tallest of the three who find the travellers; grave and commanding."},
+   "voice": {"design":"A towering, dignified alien elder with a very deep, slow, rumbling bass voice. Calm, grave and measured.","sex":"m"},
+   "shipped": [
+    {
+     "costume": "tall",
+     "model": "beast",
+     "height": 3,
+     "gameHeight": 3,
+     "radius": 0.8,
+     "tris": 12840,
+     "bones": 31,
+     "expressions": [],
+     "marks": {"eye":[0,2.64,0.55],"hold":[0,1.7,0.75]},
+     "kb": 139,
+     "crowd": {"council":2}
+    }
+   ],
+   "gameLook": {"tall":{"scale":1.18,"width":1.05,"tint":13156536}},
+   "creature": {"plan":"biped4","base":"beast","clips":["idle","walk","sit","talk","bow"]}
+  },
+  {
+   "rank": 14,
+   "id": "medium",
+   "name": "The Happy Medium",
+   "kind": "human",
+   "tier": "support",
+   "child": false,
+   "roles": ["medium"],
+   "speakers": [{"id":"medium","label":"The Happy Medium","body":"medium"}],
+   "screen": {"present":174.9,"speaking":38.8,"lines":10,"poses":{"sit":174.9},"scenes":["orion","farewell"]},
+   "moods": {"joy":2,"sad":2,"warm":2,"plead":1,"grief":1,"joke":1,"weary":1},
+   "book": {
+    "age": "Unstated.",
+    "pages": [74,75,87],
+    "look": "A jolly, laughing woman.",
+    "wears": "A turban of pale mauve silk and a long flowing gown of purple satin. Holds a crystal ball.",
+    "manner": "Merry, easily moved, fond of people."
+   },
+   "assumed": "Age, build and features.",
+   "voice": {
+    "design": "A woman in her late fifties with a low, husky, smoky voice and a Southern American drawl. Warm, jovial and motherly, chuckling easily.",
+    "sex": "f"
+   },
+   "shipped": [
+    {
+     "costume": "default",
+     "model": "medium",
+     "height": 1.62,
+     "tris": 9007,
+     "bones": 34,
+     "expressions": ["blink","talk","smile","worry","frown"],
+     "marks": {},
+     "kb": 164,
+     "skin": "middleage_caucasian_female",
+     "makehumanAges": {"young":0.6,"old":0.4},
+     "hair": [],
+     "clothes": [
+      {"kind":"shell","name":"gown","colors":["#6a2c8c","#4e1e6c"]},
+      {"kind":"skirt","name":"skirt","colors":["#6a2c8c","#4e1e6c"]},
+      {"kind":"hat","colors":["#c8a8d8","#a888c0"]}
+     ],
+     "eyes": "brown"
+    }
+   ],
+   "gameLook": {},
+   "recipe": {
+    "tier": "support",
+    "sex": "f",
+    "age": 55,
+    "height": 1.62,
+    "build": "heavy",
+    "ancestry": {"mena":0.5,"south_asian":0.3,"european":0.2},
+    "face": {"width":0.6,"cheeks":0.5},
+    "skin": {"tone":0.45},
+    "eyes": {"color":"brown"},
+    "hair": {"color":"#3a2a24"},
+    "attire": {"items":[{"id":"robe_scholar","hex":"#6a2c8c","fabric":"satin"}]}
+   },
+   "want": ["silk turban","flowing satin gown"]
+  },
+  {
+   "rank": 15,
+   "id": "paperboy",
+   "name": "The paper boy",
+   "kind": "human",
+   "tier": "support",
+   "child": true,
+   "roles": ["paperboy"],
+   "speakers": [{"id":"paperboy","label":"The Paper Boy","body":"paperboy"}],
+   "screen": {"present":152.7,"speaking":26.4,"lines":4,"poses":{"idle":142.3,"move":10.4},"scenes":["hill"]},
+   "moods": {"cold":1,"proud":1,"dread":1,"fear":1},
+   "book": {
+    "age": "About Calvin's age (14).",
+    "pages": [96,97],
+    "look": "Not described.",
+    "wears": "A bag of rolled papers slung over one shoulder.",
+    "manner": "Rides a slim powered cycle; recites rules anxiously."
+   },
+   "assumed": "Looks and clothes.",
+   "voice": {
+    "design": "A sixteen-year-old boy with a youthful male voice, reciting in a stiff, rehearsed, overly precise and obedient manner. Clear studio recording.",
+    "sex": "m"
+   },
+   "shipped": [
+    {
+     "costume": "default",
+     "model": "paperboy",
+     "height": 1.72,
+     "tris": 5631,
+     "bones": 34,
+     "expressions": [],
+     "marks": {},
+     "kb": 88,
+     "crowd": {"school":3},
+     "skin": "young_caucasian_male",
+     "makehumanAges": {"child":0.5,"young":0.5},
+     "hair": [{"item":"short02","colors":["#3a302a"]}],
+     "clothes": [{"item":"male_casualsuit01","colors":["#6a6e78","#44464c"]}],
+     "eyes": "brown"
+    }
+   ],
+   "gameLook": {},
+   "recipe": {
+    "tier": "support",
+    "minor": true,
+    "sex": "m",
+    "age": 14,
+    "height": 1.66,
+    "build": "lean",
+    "hair": {"color":"#3a302a"},
+    "attire": {
+     "hair": "side_part",
+     "items": [
+      {"id":"shirt_button","hex":"#6a6e78"},
+      {"id":"jeans","hex":"#44464c","fabric":"twill"},
+      {"id":"shoes_flat","hex":"#222222"},
+      {"id":"satchel","hex":"#b0a890","fabric":"canvas"}
+     ]
+    }
+   }
+  },
+  {
+   "rank": 16,
+   "id": "kid",
+   "name": "Camazotz boy",
+   "kind": "human",
+   "tier": "extra",
+   "child": true,
+   "roles": ["boy"],
+   "speakers": [],
+   "screen": {"present":225,"speaking":0,"lines":0,"poses":{"bounce":225},"scenes":["hill","column"]},
+   "moods": {},
+   "book": {
+    "age": "About 5 for the boy who drops his ball.",
+    "pages": [92,94,96],
+    "look": "Children playing in perfect unison; one bounces his ball clumsily.",
+    "wears": "Not described."
+   },
+   "assumed": "Looks and clothes.",
+   "shipped": [
+    {
+     "costume": "default",
+     "model": "kid",
+     "height": 1.2,
+     "gameHeight": 1.2,
+     "tris": 5470,
+     "bones": 34,
+     "expressions": [],
+     "marks": {},
+     "kb": 88,
+     "crowd": {"cave":1,"camazotz":8},
+     "skin": "young_caucasian_male",
+     "makehumanAges": {"baby":0.3,"child":0.7},
+     "hair": [{"item":"short02","colors":["#5a4030","#4a3020","#4a3020"]}],
+     "clothes": [{"item":"male_casualsuit04","colors":["#b0b0b0","#6a6a70"]}],
+     "eyes": "brown"
+    }
+   ],
+   "gameLook": {},
+   "recipe": {
+    "tier": "extra",
+    "minor": true,
+    "sex": "m",
+    "age": 5,
+    "height": 1.14,
+    "attire": {
+     "hair": "crop",
+     "items": [{"id":"shirt_button","hex":"#b0b0b0"},{"id":"jeans","hex":"#6a6a70","fabric":"twill"},{"id":"shoes_flat","hex":"#333333"}]
+    }
+   }
+  },
+  {
+   "rank": 17,
+   "id": "it",
+   "name": "IT",
+   "kind": "creature",
+   "tier": "hero",
+   "child": false,
+   "roles": ["it"],
+   "speakers": [{"id":"it","label":"IT","body":"it"}],
+   "screen": {"present":203.5,"speaking":5.1,"lines":1,"poses":{"idle":203.5},"scenes":["dome","love"]},
+   "moods": {"cold":1},
+   "book": {
+    "pages": [146,147],
+    "look": "A living, disembodied brain on a round dais, oversized just enough to horrify. (The game makes it far larger so it reads across the dome.)",
+    "manner": "Pulses and quivers; the pulse seizes the breath of everyone near."
+   },
+   "shipped": [
+    {
+     "costume": "default",
+     "model": "brain",
+     "height": 1.27,
+     "gameHeight": 3,
+     "radius": 3,
+     "tris": 20000,
+     "bones": 2,
+     "expressions": [],
+     "marks": {"eye":[0,0.7,0.9]},
+     "kb": 202
+    }
+   ],
+   "gameLook": {"it":{"scale":2.4}},
+   "creature": {"plan":"blob","clips":["pulse","quiver"]},
+   "want": ["anatomical gyri","wet membrane over deep subsurface scattering","inner glow driven by a pulse value"]
+  },
+  {
+   "rank": 18,
+   "id": "clerk",
+   "name": "The man on the bench",
+   "kind": "human",
+   "tier": "support",
+   "child": false,
+   "roles": ["clerk"],
+   "speakers": [{"id":"clerk","label":"The Man on the Bench","body":"clerk"}],
+   "screen": {"present":93.7,"speaking":26.3,"lines":5,"poses":{"sit":74.5,"idle":5.9,"move":13.4},"scenes":["hall"]},
+   "moods": {"cold":2,"proud":1,"fear":1,"scorn":1},
+   "book": {
+    "age": "Unstated.",
+    "pages": [104,105,107],
+    "look": "Individual features under a shared, commuter-like sameness; faces look sickly in the green marble light.",
+    "wears": "A nondescript business suit; carries a folder of papers in every colour.",
+    "manner": "Fussy and anxious."
+   },
+   "assumed": "Age and features.",
+   "voice": {"design":"A fussy, pedantic middle-aged office clerk with a thin, dry, anxious and bureaucratic voice.","sex":"m"},
+   "shipped": [
+    {
+     "costume": "default",
+     "model": "citizen",
+     "height": 1.78,
+     "tris": 5469,
+     "bones": 34,
+     "expressions": [],
+     "marks": {},
+     "kb": 126,
+     "crowd": {"camazotz":9,"central":7},
+     "skin": "young_caucasian_male",
+     "makehumanAges": {"young":0.8,"old":0.2},
+     "hair": [{"item":"short01","colors":["#3a302a","#3a302a","#3a302a"]}],
+     "clothes": [{"item":"male_elegantsuit01","colors":["#4a4c52"]}],
+     "eyes": "brown"
+    }
+   ],
+   "gameLook": {},
+   "recipe": {
+    "tier": "support",
+    "sex": "m",
+    "age": 48,
+    "height": 1.76,
+    "build": "average",
+    "ancestry": {"south_asian":1},
+    "hair": {"color":"#2a2420"},
+    "attire": {"outfit":"business_suit","colors":{"main":"#4a4c52"},"hair":"side_part"}
+   }
+  },
+  {
+   "rank": 19,
+   "id": "jenkins",
+   "name": "Mr Jenkins",
+   "kind": "human",
+   "tier": "support",
+   "child": false,
+   "roles": ["jenkins"],
+   "speakers": [{"id":"jenkins","label":"Mr. Jenkins","body":"jenkins"}],
+   "screen": {"present":73.3,"speaking":28.2,"lines":6,"poses":{"idle":73.3},"scenes":["school"]},
+   "moods": {"weary":2,"sly":1,"curious":1,"solemn":1,"cross":1},
+   "book": {
+    "age": "Unstated.",
+    "pages": [20,21],
+    "look": "The school principal. Not described.",
+    "wears": "Not described.",
+    "manner": "Surface concern over prying curiosity."
+   },
+   "assumed": "Everything visible.",
+   "voice": {"design":"A stuffy middle-aged American school principal. Dry, nasal, condescending and weary, with clipped formal diction.","sex":"m"},
+   "shipped": [
+    {
+     "costume": "default",
+     "model": "jenkins",
+     "height": 1.76,
+     "tris": 6371,
+     "bones": 34,
+     "expressions": [],
+     "marks": {"glasses":[0,1.6478,0.1514]},
+     "kb": 99,
+     "skin": "middleage_caucasian_male",
+     "makehumanAges": {"young":0.4,"old":0.6},
+     "hair": [{"item":"short02","colors":["#7a746e","#222222","#5a5450","#6a645e"]}],
+     "clothes": [{"item":"male_elegantsuit01","colors":["#5a5048"]},{"kind":"glasses","colors":["#222222","#5a5450","#6a645e"]}],
+     "eyes": "brown"
+    }
+   ],
+   "gameLook": {"jenkins":{"idle":"fold"}},
+   "recipe": {
+    "tier": "support",
+    "sex": "m",
+    "age": 55,
+    "height": 1.76,
+    "build": "stout",
+    "ancestry": {"european":1},
+    "hair": {"color":"#7a746e"},
+    "attire": {"outfit":"business_suit","colors":{"main":"#5a5048"},"hair":"receding","items":["glasses_rect"]}
+   }
+  },
+  {
+   "rank": 20,
+   "id": "cat",
+   "name": "The kitten",
+   "kind": "creature",
+   "tier": "extra",
+   "child": false,
+   "roles": ["cat"],
+   "speakers": [],
+   "screen": {"present":184.3,"speaking":0,"lines":0,"poses":{"sit":184.3},"scenes":["attic","morning"]},
+   "moods": {},
+   "book": {"pages":[2,3,18],"look":"A fluff of grey kitten with huge eyes.","manner":"Sleeps curled on the pillow, stretches, yawns."},
+   "shipped": [
+    {
+     "costume": "default",
+     "model": "cat",
+     "height": 0.3,
+     "gameHeight": 0.35,
+     "radius": 0.2,
+     "tris": 2840,
+     "bones": 19,
+     "expressions": [],
+     "marks": {"eye":[0,0.2,0.16]},
+     "kb": 32
+    }
+   ],
+   "gameLook": {"cat":{"scale":1.2}},
+   "creature": {"plan":"quadruped","clips":["sleep","sit","stretch","walk"]}
+  },
+  {
+   "rank": 21,
+   "id": "porter",
+   "name": "Miss Porter",
+   "kind": "human",
+   "tier": "support",
+   "child": false,
+   "roles": ["porter"],
+   "speakers": [{"id":"porter","label":"Miss Porter","body":"porter"}],
+   "screen": {"present":73.3,"speaking":17.8,"lines":3,"poses":{"idle":73.3},"scenes":["school"]},
+   "moods": {"scorn":2,"angry":1},
+   "book": {"age":"Unstated.","pages":[1,20],"look":"A cross teacher. Not described.","wears":"Not described.","manner":"Prim and disapproving."},
+   "assumed": "Everything visible.",
+   "voice": {
+    "design": "A stern female schoolteacher in her fifties, an American woman with a crisp, clipped, prim voice. Dry and disapproving. Clear studio recording.",
+    "sex": "f"
+   },
+   "shipped": [
+    {
+     "costume": "default",
+     "model": "porter",
+     "height": 1.64,
+     "tris": 7824,
+     "bones": 34,
+     "expressions": [],
+     "marks": {},
+     "kb": 117,
+     "skin": "middleage_caucasian_female",
+     "makehumanAges": {"young":0.5,"old":0.5},
+     "hair": [{"item":"toigo_curled_under_bob_with_bangs","colors":["#4a3a30","#3a2a24","#3a2a24"]}],
+     "clothes": [{"item":"female_elegantsuit01","colors":["#8a7a9a","#3a3a48"]},{"kind":"stockings","colors":["#8a7464"]}],
+     "eyes": "brown"
+    }
+   ],
+   "gameLook": {"porter":{"idle":"fold"}},
+   "recipe": {
+    "tier": "support",
+    "sex": "f",
+    "age": 52,
+    "height": 1.64,
+    "build": "average",
+    "ancestry": {"european":1},
+    "hair": {"color":"#4a3a30"},
+    "attire": {
+     "hair": "bun",
+     "items": [{"id":"blouse","hex":"#8a7a9a"},{"id":"cardigan","hex":"#5a5068"},{"id":"skirt_a","hex":"#3a3a48"},{"id":"shoes_heel","hex":"#2a2020"}]
+    }
+   }
+  },
+  {
+   "rank": 22,
+   "id": "dennys",
+   "name": "Dennys Murry",
+   "kind": "human",
+   "tier": "support",
+   "child": true,
+   "roles": ["dennys"],
+   "speakers": [{"id":"dennys","label":"Dennys","body":"dennys"}],
+   "screen": {"present":92.4,"speaking":12.1,"lines":3,"poses":{"sit":52,"idle":39.1,"move":1.4},"scenes":["morning","home"]},
+   "moods": {"cross":2,"think":1},
+   "book": {
+    "age": "10, twin brothers.",
+    "pages": [2,4],
+    "look": "Strong, fast and good at games. Nothing else is said.",
+    "wears": "Not described.",
+    "manner": "Easygoing and practical."
+   },
+   "assumed": "Colouring and clothes.",
+   "voice": {"design":"Young boy, eleven years old, American accent. Calm, matter-of-fact kid's voice.","sex":"c"},
+   "shipped": [
+    {
+     "costume": "default",
+     "model": "dennys",
+     "height": 1.4,
+     "gameHeight": 1.4,
+     "tris": 5469,
+     "bones": 34,
+     "expressions": ["blink","talk","smile","worry","frown"],
+     "marks": {},
+     "kb": 144,
+     "skin": "young_caucasian_male",
+     "makehumanAges": {"child":1},
+     "hair": [{"item":"short01","colors":["#8a5a34"]}],
+     "clothes": [{"item":"male_casualsuit01","colors":["#3e4c66"]},{"item":"shoes06","colors":[]},{"kind":"variant","colors":["#4f7a48"]}],
+     "eyes": "blue"
+    }
+   ],
+   "gameLook": {},
+   "recipe": {
+    "tier": "support",
+    "minor": true,
+    "base": "sandy",
+    "attire": {
+     "hair": {"style":"side_part","hex":"#8a5a34"},
+     "items": [{"id":"tshirt","hex":"#4f7a48"},{"id":"jeans","hex":"#3e4c66"},{"id":"shoes_sneaker","hex":"#d0c8b8"}]
+    }
+   }
+  },
+  {
+   "rank": 23,
+   "id": "sandy",
+   "name": "Sandy Murry",
+   "kind": "human",
+   "tier": "support",
+   "child": true,
+   "roles": ["sandy"],
+   "speakers": [{"id":"sandy","label":"Sandy","body":"sandy"}],
+   "screen": {"present":92.4,"speaking":10.2,"lines":3,"poses":{"sit":52,"idle":39.1,"move":1.4},"scenes":["morning","home"]},
+   "moods": {"proud":1,"tease":1,"joy":1},
+   "book": {
+    "age": "10, twin brothers.",
+    "pages": [2,4],
+    "look": "Strong, fast and good at games. Nothing else is said.",
+    "wears": "Not described.",
+    "manner": "Easygoing and practical."
+   },
+   "assumed": "Colouring and clothes.",
+   "voice": {"design":"Young boy, ten years old, American accent. A real child's voice, friendly and confident, speaking casually.","sex":"c"},
+   "shipped": [
+    {
+     "costume": "default",
+     "model": "sandy",
+     "height": 1.4,
+     "gameHeight": 1.4,
+     "tris": 5469,
+     "bones": 34,
+     "expressions": ["blink","talk","smile","worry","frown"],
+     "marks": {},
+     "kb": 145,
+     "skin": "young_caucasian_male",
+     "makehumanAges": {"child":1},
+     "hair": [{"item":"short01","colors":["#8a5a34"]}],
+     "clothes": [{"item":"male_casualsuit01","colors":["#3e4c66"]},{"item":"shoes06","colors":[]},{"kind":"variant","colors":["#b8862e"]}],
+     "eyes": "blue"
+    }
+   ],
+   "gameLook": {},
+   "recipe": {
+    "tier": "support",
+    "minor": true,
+    "sex": "m",
+    "age": 10,
+    "height": 1.4,
+    "build": "athletic",
+    "ancestry": {"european":1},
+    "skin": {"tone":0.15,"freckles":0.3},
+    "eyes": {"color":"blue"},
+    "hair": {"color":"#8a5a34"},
+    "attire": {
+     "hair": {"style":"crew","hex":"#8a5a34"},
+     "items": [{"id":"tshirt","hex":"#b8862e"},{"id":"jeans","hex":"#3e4c66"},{"id":"shoes_sneaker","hex":"#d0c8b8"}]
+    }
+   }
+  },
+  {
+   "rank": 24,
+   "id": "mid",
+   "name": "The middle beast",
+   "kind": "creature",
+   "tier": "support",
+   "child": false,
+   "roles": ["mid"],
+   "speakers": [{"id":"mid","label":"The Middle Beast","body":"mid"}],
+   "screen": {"present":103.8,"speaking":2.5,"lines":1,"poses":{"move":2.4,"idle":101.4},"scenes":["frozen","council"]},
+   "moods": {"fear":1},
+   "book": {"pages":[164],"look":"One of the three; cautious."},
+   "voice": {"design":"A cautious, gentle adult with a soft, low, breathy and slightly anxious voice.","sex":"m"},
+   "shipped": [
+    {
+     "costume": "mid",
+     "model": "beast",
+     "height": 3,
+     "gameHeight": 3,
+     "radius": 0.8,
+     "tris": 12840,
+     "bones": 31,
+     "expressions": [],
+     "marks": {"eye":[0,2.64,0.55],"hold":[0,1.7,0.75]},
+     "kb": 139,
+     "crowd": {"council":2}
+    }
+   ],
+   "gameLook": {"mid":{"scale":1.05,"tint":11581640}},
+   "creature": {"plan":"biped4","base":"beast","clips":["idle","walk","sit","talk","bow"]}
+  },
+  {
+   "rank": 25,
+   "id": "thin",
+   "name": "A thin beast",
+   "kind": "creature",
+   "tier": "support",
+   "child": false,
+   "roles": ["thin"],
+   "speakers": [{"id":"thin","label":"A Thin Beast","body":"thin"}],
+   "screen": {"present":84.8,"speaking":6.7,"lines":2,"poses":{"idle":84.8},"scenes":["council"]},
+   "moods": {"confused":1,"sad":1},
+   "book": {"pages":[178,179],"look":"A tall, thin beast at the council table, curious and wistful."},
+   "voice": {"design":"A slender, wistful creature with a light, airy, reedy and curious voice, soft and wondering.","sex":"f"},
+   "shipped": [
+    {
+     "costume": "thin",
+     "model": "beast",
+     "height": 3,
+     "gameHeight": 3,
+     "radius": 0.8,
+     "tris": 12840,
+     "bones": 31,
+     "expressions": [],
+     "marks": {"eye":[0,2.64,0.55],"hold":[0,1.7,0.75]},
+     "kb": 139,
+     "crowd": {"council":2}
+    }
+   ],
+   "gameLook": {"thin":{"scale":1.08,"width":0.78,"tint":14209216}},
+   "creature": {"plan":"biped4","base":"beast","clips":["idle","walk","sit","talk","bow"]}
+  },
+  {
+   "rank": 26,
+   "id": "matron",
+   "name": "The boy's mother",
+   "kind": "human",
+   "tier": "support",
+   "child": false,
+   "roles": ["matron"],
+   "speakers": [{"id":"matron","label":"The Boy’s Mother","body":"matron"}],
+   "screen": {"present":43.1,"speaking":13.2,"lines":3,"poses":{"idle":42.4,"move":0.7},"scenes":["hill"]},
+   "moods": {"fear":2,"urgent":1},
+   "book": {
+    "age": "Unstated.",
+    "pages": [93,94,96],
+    "look": "One of a row of mothers who seem identical, like paper dolls.",
+    "wears": "A printed dress; the prints differ but all look alike.",
+    "manner": "Nervous and brittle; claps in unison with the others."
+   },
+   "assumed": "Age and features.",
+   "voice": {"design":"A nervous, tightly wound suburban housewife in her thirties with a prim, brittle, clipped and slightly nasal American voice.","sex":"f"},
+   "shipped": [
+    {
+     "costume": "default",
+     "model": "matron",
+     "height": 1.66,
+     "tris": 8337,
+     "bones": 34,
+     "expressions": [],
+     "marks": {},
+     "kb": 120,
+     "crowd": {"camazotz":10},
+     "skin": "young_caucasian_female",
+     "makehumanAges": {"young":0.9,"old":0.1},
+     "hair": [{"item":"toigo_blunt_bob_with_bangs","colors":["#6a4a30","#4a3020","#4a3020"]}],
+     "clothes": [
+      {"item":"shoes04","colors":[]},
+      {"kind":"shell","name":"top","colors":["#c8c8c8"]},
+      {"kind":"skirt","name":"skirt","colors":["#d8d8d8","#8a8a8a"]},
+      {"kind":"stockings","colors":["#b8a898"]}
+     ],
+     "eyes": "brown"
+    }
+   ],
+   "gameLook": {},
+   "recipe": {
+    "tier": "support",
+    "sex": "f",
+    "age": 34,
+    "height": 1.66,
+    "build": "average",
+    "hair": {"color":"#6a4a30"},
+    "attire": {"hair":"bob_fringe","items":[{"id":"dress_1950s","hex":"#a8a8a8"},{"id":"shoes_flat","hex":"#444444"}]}
+   },
+   "want": ["printed fabric variants"]
+  },
+  {
+   "rank": 27,
+   "id": "guard",
+   "name": "Men in dark smocks",
+   "kind": "human",
+   "tier": "extra",
+   "child": false,
+   "roles": ["g1","g2"],
+   "speakers": [],
+   "screen": {"present":57.2,"speaking":0,"lines":0,"poses":{"idle":57.2},"scenes":["taken"]},
+   "moods": {},
+   "book": {"age":"Adults.","pages":[110,114,118],"look":"Four men.","wears":"Dark smocks.","manner":"Move smoothly and swiftly."},
+   "shipped": [
+    {
+     "costume": "default",
+     "model": "guard",
+     "height": 1.8,
+     "tris": 8094,
+     "bones": 34,
+     "expressions": [],
+     "marks": {},
+     "kb": 108,
+     "hair": [],
+     "clothes": [{"kind":"variant","colors":["#2c2c32"]}]
+    }
+   ],
+   "gameLook": {},
+   "recipe": {
+    "tier": "extra",
+    "sex": "m",
+    "age": 32,
+    "height": 1.82,
+    "build": "athletic",
+    "attire": {"hair":"crop","items":[{"id":"tunic_long","hex":"#2c2c32"},{"id":"trousers_suit","hex":"#26262a"},{"id":"shoes_oxford","hex":"#111111"}]}
+   }
+  },
+  {
+   "rank": 28,
+   "id": "late",
+   "name": "A hurrying man",
+   "kind": "human",
+   "tier": "extra",
+   "child": false,
+   "roles": ["late"],
+   "speakers": [{"id":"late","label":"A Hurrying Man","body":"late"}],
+   "screen": {"present":9.1,"speaking":1.6,"lines":1,"poses":{"idle":7.5,"move":1.6},"scenes":["hill"]},
+   "moods": {"fear":1},
+   "book": {"age":"Unstated.","pages":[102],"look":"Reminds Meg of the White Rabbit.","wears":"Not described.","manner":"Flustered."},
+   "assumed": "Everything visible.",
+   "voice": {"design":"A timid middle-aged man with a nervous male tenor voice, speaking in a hurried, flustered way. Clear studio recording.","sex":"m"},
+   "shipped": [
+    {
+     "costume": "default",
+     "model": "citizen",
+     "height": 1.78,
+     "tris": 5469,
+     "bones": 34,
+     "expressions": [],
+     "marks": {},
+     "kb": 126,
+     "crowd": {"camazotz":9,"central":7},
+     "skin": "young_caucasian_male",
+     "makehumanAges": {"young":0.8,"old":0.2},
+     "hair": [{"item":"short01","colors":["#3a302a","#3a302a","#3a302a"]}],
+     "clothes": [{"item":"male_elegantsuit01","colors":["#4a4c52"]}],
+     "eyes": "brown"
+    }
+   ],
+   "gameLook": {},
+   "recipe": {
+    "tier": "extra",
+    "sex": "m",
+    "age": 50,
+    "height": 1.7,
+    "build": "slight",
+    "ancestry": {"european":1},
+    "hair": {"color":"#c8c0b0"},
+    "attire": {"outfit":"business_suit","colors":{"main":"#6a6c70"},"hair":"balding"}
+   }
+  },
+  {
+   "rank": 29,
+   "id": "okeefe",
+   "name": "Calvin's mother",
+   "kind": "human",
+   "tier": "extra",
+   "child": false,
+   "roles": [],
+   "speakers": [],
+   "screen": {"present":0,"speaking":0,"lines":0,"poses":{},"scenes":[]},
+   "moods": {},
+   "book": {
+    "age": "Unstated; mother of eleven.",
+    "pages": [33,34,85],
+    "look": "Unkempt, stringy grey hair about her face, upper teeth missing.",
+    "wears": "Not described.",
+    "manner": "Seen for a moment in the crystal, scolding two small children."
+   },
+   "assumed": "Age and clothes.",
+   "shipped": [
+    {
+     "costume": "default",
+     "model": "okeefe",
+     "height": 1.62,
+     "tris": 6628,
+     "bones": 34,
+     "expressions": [],
+     "marks": {},
+     "kb": 115,
+     "crowd": {"cave":1},
+     "skin": "middleage_caucasian_female",
+     "makehumanAges": {"young":0.5,"old":0.5},
+     "hair": [{"item":"long01","colors":["#8a8680"]}],
+     "clothes": [{"item":"female_elegantsuit01","colors":["#7a6a58","#4a4a40"]},{"kind":"stockings","colors":["#8a7464"]}],
+     "eyes": "brown"
+    }
+   ],
+   "gameLook": {},
+   "recipe": {
+    "tier": "extra",
+    "sex": "f",
+    "age": 50,
+    "height": 1.62,
+    "build": "average",
+    "ancestry": {"european":1},
+    "skin": {"tone":0.15,"weathering":0.6},
+    "hair": {"color":"#8a8680"},
+    "attire": {"hair":"thinning_f","wear":0.8,"dirt":0.4,"items":[{"id":"dress_1940s","hex":"#7a6a58"},{"id":"apron","hex":"#a09888"}]}
+   }
+  },
+  {
+   "rank": 30,
+   "id": "kidgirl",
+   "name": "Camazotz girl",
+   "kind": "human",
+   "tier": "extra",
+   "child": true,
+   "roles": [],
+   "speakers": [],
+   "screen": {"present":0,"speaking":0,"lines":0,"poses":{},"scenes":[]},
+   "moods": {},
+   "book": {"age":"Unstated.","pages":[92,93],"look":"Children skipping rope in unison.","wears":"Not described."},
+   "assumed": "Looks and clothes.",
+   "shipped": [
+    {
+     "costume": "default",
+     "model": "kidgirl",
+     "height": 1.25,
+     "gameHeight": 1.25,
+     "tris": 7205,
+     "bones": 34,
+     "expressions": [],
+     "marks": {},
+     "kb": 125,
+     "crowd": {"school":2,"cave":1,"camazotz":6},
+     "skin": "young_caucasian_female",
+     "makehumanAges": {"baby":0.2,"child":0.8},
+     "hair": [{"item":"ponytail01","colors":["#6a4a30","#4a3020","#4a3020"]}],
+     "clothes": [
+      {"item":"shoes04","colors":[]},
+      {"kind":"shell","name":"top","colors":["#c0c0c0"]},
+      {"kind":"skirt","name":"skirt","colors":["#a8a8a8"]},
+      {"kind":"stockings","colors":["#e0e0e0"]}
+     ],
+     "eyes": "brown"
+    }
+   ],
+   "gameLook": {},
+   "recipe": {
+    "tier": "extra",
+    "minor": true,
+    "sex": "f",
+    "age": 8,
+    "height": 1.27,
+    "attire": {"hair":"braids_twin","items":[{"id":"blouse","hex":"#d0d0cc"},{"id":"dress_pinafore","hex":"#a8a8a8"},{"id":"shoes_flat","hex":"#333333"}]}
+   }
+  },
+  {
+   "rank": 31,
+   "id": "citizen",
+   "name": "Camazotz citizens",
+   "kind": "human",
+   "tier": "crowd",
+   "child": false,
+   "roles": [],
+   "speakers": [],
+   "screen": {"present":0,"speaking":0,"lines":0,"poses":{},"scenes":[]},
+   "moods": {},
+   "book": {
+    "age": "Adults.",
+    "pages": [99,101,104],
+    "look": "Varied features with an underlying sameness.",
+    "wears": "Nondescript business suits and briefcases.",
+    "manner": "An odd automatic stride, eyes straight ahead."
+   },
+   "shipped": [
+    {
+     "costume": "default",
+     "model": "citizen",
+     "height": 1.78,
+     "tris": 5469,
+     "bones": 34,
+     "expressions": [],
+     "marks": {},
+     "kb": 126,
+     "crowd": {"camazotz":9,"central":7},
+     "skin": "young_caucasian_male",
+     "makehumanAges": {"young":0.8,"old":0.2},
+     "hair": [{"item":"short01","colors":["#3a302a","#3a302a","#3a302a"]}],
+     "clothes": [{"item":"male_elegantsuit01","colors":["#4a4c52"]}],
+     "eyes": "brown"
+    },
+    {
+     "costume": "f",
+     "model": "citizeness",
+     "height": 1.66,
+     "tris": 6643,
+     "bones": 34,
+     "expressions": [],
+     "marks": {},
+     "kb": 116,
+     "crowd": {"camazotz":5,"central":4},
+     "skin": "young_caucasian_female",
+     "makehumanAges": {"young":0.9,"old":0.1},
+     "hair": [{"item":"bob02","colors":["#4a3a30","#3a2a24","#3a2a24"]}],
+     "clothes": [{"item":"female_elegantsuit01","colors":["#7c8088","#55585e"]},{"kind":"stockings","colors":["#8a7464"]}],
+     "eyes": "brown"
+    }
+   ],
+   "gameLook": {},
+   "recipe": {"tier":"crowd","count":6,"age":[25,60],"sex":["m","f"],"attire":{"outfit":"business_suit","colors":{"main":"#4a4c52"}}},
+   "want": ["briefcase"]
+  },
+  {
+   "rank": 32,
+   "id": "attendant",
+   "name": "Machine attendants",
+   "kind": "human",
+   "tier": "extra",
+   "child": false,
+   "roles": [],
+   "speakers": [],
+   "screen": {"present":0,"speaking":0,"lines":0,"poses":{},"scenes":[]},
+   "moods": {},
+   "book": {"age":"Adults.","pages":[107],"look":"Not described.","wears":"White robes.","manner":"Tend the computing machines and ignore visitors."},
+   "shipped": [
+    {
+     "costume": "default",
+     "model": "attendant",
+     "height": 1.8,
+     "tris": 8083,
+     "bones": 34,
+     "expressions": [],
+     "marks": {},
+     "kb": 107,
+     "crowd": {"central":5},
+     "skin": "young_asian_male",
+     "hair": [],
+     "clothes": [{"kind":"variant","colors":["#e4e4e0"]}]
+    }
+   ],
+   "gameLook": {},
+   "recipe": {
+    "tier": "extra",
+    "sex": "m",
+    "age": 35,
+    "height": 1.78,
+    "ancestry": {"east_asian":0.7,"european":0.3},
+    "attire": {"hair":"crop","items":[{"id":"robe_scholar","hex":"#e4e4e0","fabric":"cotton"}]}
+   }
+  }
+ ]
+}

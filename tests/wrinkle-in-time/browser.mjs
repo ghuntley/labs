@@ -4,7 +4,7 @@
 // Needs serve-realtime, CHROME and playwright-core on NODE_PATH.
 import { createRequire } from 'node:module';
 import assert from 'node:assert/strict';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 const { chromium, webkit, devices } = createRequire(import.meta.url)('playwright-core');
 const url = process.env.WIT_URL ?? 'http://localhost:8766/games/wrinkle-in-time/';
 const only = process.env.ONLY, live = !!process.env.WIT_SMOKE; // smoke runs publish no scores
@@ -390,6 +390,45 @@ try {
     console.log('resume: autosave within a scene OK');
   }
 
+  if (want('oldsave')) {
+    // Progress and settings stored by the build before the visual overhaul.
+    const old = JSON.parse(readFileSync(new URL('./v2/baseline-save.json', import.meta.url), 'utf8')), first = old.saves[0].expect;
+    const ctx = await browser.newContext(small), o = await ctx.newPage();
+    o.setDefaultTimeout(60000); o.on('pageerror', e => errors.push(e.message));
+    await o.route(/\/(sdk|realtime)\//, r => r.abort());
+    await o.addInitScript(st => { for (const [k, v] of Object.entries(st)) localStorage.setItem(k, v); }, old.storage);
+    await o.goto(url + '?debug&q=min'); await screen(o, 'title'); await wait(o, () => window.WIT);
+    assert.equal(await o.textContent('#playlabel'), 'Continue'); assert.equal(await o.textContent('#record'), old.label);
+    assert.deepEqual(await ev(o, () => [WIT.prefs.quality, WIT.view.opts.shake, WIT.prefs.live]), ['low', 0.5, false]);
+    await o.click('#play'); await playing(o, first.scene);
+    assert.deepEqual(await ev(o, () => [WIT.game.si, WIT.game.mode, WIT.game.st.look]), [first.step, first.mode, first.look]);
+    await ctx.close();
+    console.log('oldsave: progress and settings from the baseline load OK');
+  }
+
+  if (want('seams') && !live) {
+    const f = await open({ viewport: { width: 320, height: 180 } }, { query: '?trailer=1&q=min' });
+    await wait(f, () => window.__TRAILER__);
+    const r = await ev(f, async () => {
+      const A = window.__TRAILER__, v = A.view, { missing } = await import('./js/bridge/seams.js');
+      await A.scene('kitchen', { line: 'Far too drafty', voice: true }); A.skip(0.5); A.step();
+      const gaps = [['renderer', v.R], ['actors', v.actors], ['actor', v.figs.get('cw')], ['materials', v.mats], ['effects', v.fx], ['scenery', v.sc]].flatMap(([k, o]) => missing(k, o).map(m => k + '.' + m));
+      const said = { ...v.speech.out }, line = A.game.line.v;
+      // every shape and every named part of a place answers
+      for (const k of ['light', 'shadow', 'veil', 'wave', 'strike', 'gate', 'beacon', 'wisp']) { const s = v.fx.shape(k, { color: 0xffc860, r: 1, seed: 1 }, v.root); v.fx.alpha(s, 0.5); v.fx.spin(s, 1); v.fx.release(s); }
+      const parts = {};
+      for (const [id, o, n] of [['corridor', {}, 'lift'], ['den', {}, 'song'], ['vision', { game: 'lights' }, 'disc'], ['dome', {}, 'shell'], ['flight', { game: 'uriel' }, ''], ['hill', { game: true }, '']]) {
+        await A.scene(id, o); A.skip(0.3); A.step();
+        if (n) { parts[n] = v.sc.has(n); v.sc.set(n, n === 'lift' ? 'alpha' : n === 'song' ? 'on' : n === 'disc' ? 'visible' : 'color', n === 'shell' ? 0xffb060 : 1, 0.5); A.step(); }
+      }
+      return { gaps, said, line, parts, calls: v.R.stats().calls };
+    });
+    assert.deepEqual(r.gaps, []); assert.equal(r.said.id, r.line); assert.ok(r.said.t > 0.4 && r.said.t < 0.7, JSON.stringify(r.said));
+    assert.deepEqual(r.parts, { lift: true, song: true, disc: true, shell: true }); assert.ok(r.calls > 0);
+    await f.context().close();
+    console.log('seams: renderer, actors, materials, effects and scenery OK');
+  }
+
   if (want('text')) {
     const t = await open(phone);
     await t.tap('#labs-open'); await t.tap('#labs-progress'); await t.tap('#labs-devices summary');
@@ -421,8 +460,12 @@ try {
     const f = await open({ viewport: { width: 320, height: 180 } }, { query: '?trailer=1&q=low' });
     await wait(f, () => window.__TRAILER__);
     const bad = await ev(f, async () => {
-      const A = window.__TRAILER__, R = A.view.R, { LOOKS } = await import('./js/looks.js');
-      const count = rt => { const b = new Uint16Array(rt.width * rt.height * 4); R.r.readRenderTargetPixels(rt, 0, 0, rt.width, rt.height, b); let n = 0; for (const v of b) if ((v & 0x7c00) === 0x7c00) n++; return n; };
+      const A = window.__TRAILER__, R = A.view.R.host, { LOOKS } = await import('./js/looks.js');
+      const count = rt => { // environment light lives in a cube map
+        const n1 = rt.width * rt.height * 4, faces = rt.isWebGLCubeRenderTarget ? 6 : 1, b = new Uint16Array(n1 * faces); let n = 0;
+        for (let i = 0; i < faces; i++) R.r.readRenderTargetPixels(rt, 0, 0, rt.width, rt.height, b.subarray(i * n1, (i + 1) * n1), faces > 1 ? i : undefined);
+        for (const v of b) if ((v & 0x7c00) === 0x7c00) n++; return n;
+      };
       if (!R.floatOK) return [];
       const out = [];
       for (const [k, o] of Object.entries(LOOKS)) if (o.bodies || o.dark || o.liveSky) { await R.setEnv(o); if (count(R.envRT)) out.push(k); }
@@ -441,8 +484,12 @@ try {
     f.setDefaultTimeout(180000);
     await wait(f, () => window.__TRAILER__);
     const seen = await ev(f, async () => {
-      const A = window.__TRAILER__, R = A.view.R, { U } = await import('./js/gfx/materials.js');
-      const read = rt => { const b = new Uint16Array(rt.width * rt.height * 4); R.r.readRenderTargetPixels(rt, 0, 0, rt.width, rt.height, b); return b; };
+      const A = window.__TRAILER__, R = A.view.R.host, { U } = await import('./js/gfx/materials.js');
+      const read = rt => {
+        const n1 = rt.width * rt.height * 4, faces = rt.isWebGLCubeRenderTarget ? 6 : 1, b = new Uint16Array(n1 * faces);
+        for (let i = 0; i < faces; i++) R.r.readRenderTargetPixels(rt, 0, 0, rt.width, rt.height, b.subarray(i * n1, (i + 1) * n1), faces > 1 ? i : undefined);
+        return b;
+      };
       const bad = rt => (R.floatOK && rt ? read(rt).filter(v => (v & 0x7c00) === 0x7c00).length : 0);
       const lit = () => { if (!R.floatOK) return 1; const b = read(R.envRT); let s = 0; for (let i = 1; i < b.length; i += 4 * 97) s += A.THREE.DataUtils.fromHalfFloat(b[i]); return s; };
       const out = [];

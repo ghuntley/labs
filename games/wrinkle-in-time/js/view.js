@@ -1,12 +1,5 @@
 // Draws a Game: scenery, cast, effects and the camera.
-import * as THREE from './gfx/three.js';
-import { Renderer, QUALITY, LEVELS } from './gfx/renderer.js';
-import { FX } from './gfx/fx.js';
-import { Scenery, beamMaterial, glowMat, cu } from './gfx/scenery.js';
-import { makeLight, makeShadow, makeVeil, makeWave, makeStrike, makeGate, setAlpha } from './gfx/spells.js';
-import { model, instance } from './gfx/kit.js';
-import { loadBody, loadClips, Figure } from './gfx/actors.js';
-import { U } from './gfx/materials.js';
+import { THREE, QUALITY, LEVELS, prepare, createGraphics, Speech, rgb } from './bridge/index.js';
 import { LOOK, FACE, bodyOf } from './cast.js';
 import { lookFor } from './looks.js';
 import { modelsIn } from './sim.js';
@@ -24,25 +17,28 @@ const THEME = { light: { pick: 0xffd890, haz: 0x7040e0 }, essence: { pick: 0xffe
 const IN_GAME = new Set(['gameStart', 'note', 'beat', 'pick', 'won']);
 
 export class View {
+  // o: { fixed } for deterministic capture.
+  static async create(canvas, level, o = {}) { await prepare(canvas, { level, ...o }); return new View(canvas, level); }
   constructor(canvas, level) {
-    this.R = new Renderer(canvas, level);
-    this.fx = new FX(this.R); this.sc = new Scenery(this.R, this.fx);
+    const G = createGraphics(canvas, level);
+    this.R = G.R; this.fx = G.fx; this.sc = G.sc; this.actors = G.actors; this.mats = G.materials;
     this.opts = { shake: 1, flash: 1, motion: 1 };
     this.yaw = Math.PI; this.pitch = 0.2; this.lookT = 9; this.zoom = 1;
     this.camPos = V3(); this.camAt = V3(); this.focus = V3(); this.fov = T.fovDeg;
     this.trauma = 0; this.hurtV = 0; this.flashV = 0; this.fade = 1; this.time = 0; this.dof = 0; this.dofAt = 5;
     this.figs = new Map(); this.objs = new Map(); this.crowd = []; this.peerFigs = new Map(); this.peers = []; this.wisps = [];
-    this.K = {}; this.B = {}; this.gen = 0; this.mouth = null;
-    this.orbGeo = new THREE.IcosahedronGeometry(1, 2);
+    this.K = {}; this.gen = 0; this.mouth = null;
+    this.heard = null; this.speech = new Speech(); // heard: { id, t } of the voice now audible
   }
   resize(w, h, dpr) { this.R.resize(w, h, dpr); this.w = w; this.h = h; }
-  setQuality(l) { this.R.setQuality(l); this.fx.k = this.R.q.fx; if (this.sc.env && this.sc.root) { const G = this.R.post.grade; this.sc.base.fog.copy(G.uFog.value); this.sc.base.hemi = this.R.hemi.intensity; } }
+  setQuality(l) { this.R.setQuality(l); this.fx.setQuality(this.R.q); this.sc.rebase(); }
+  setComfort(c) { Object.assign(this.opts, c); this.R.setComfort(this.opts); }
 
   // ------------------------------------------------------------------ loading
   async preload(g) {
     const bodies = new Set([...modelsIn(g.scene), ...g.L.crowd.map(c => c.model)]);
     if (g.L.extras.some(e => e.k === 'flock')) bodies.add('centaur');
-    await Promise.all([loadClips(), ...[...bodies].map(async b => { this.B[b] = await loadBody(b); }), ...['ball'].map(async k => { this.K[k] = await model(k); })]);
+    await Promise.all([this.actors.load(bodies), ...['ball'].map(async k => { this.K[k] = await this.mats.prop(k); })]);
   }
   async load(g) {
     const gen = ++this.gen, alive = () => gen === this.gen;
@@ -58,29 +54,26 @@ export class View {
     for (const f of this.figs.values()) f.dispose();
     for (const e of this.crowd) e.f.dispose();
     this.figs.clear(); this.crowd = []; this.peerFigs.clear(); this.objs.clear();
-    if (this.root) { this.root.traverse(o => { if (o.userData.own) o.geometry.dispose(); if (o.userData.ownMat) o.material.dispose(); }); this.R.scene.remove(this.root); this.root = null; }
+    if (this.root) { this.mats.release(this.root); this.root = null; }
     this.g = null; this.craft = null; this.ball = null;
   }
-  own(geo, mat, parent = this.root) { const m = new THREE.Mesh(geo, mat); m.userData.own = m.userData.ownMat = true; parent.add(m); return m; }
-  glow(color, i = 4, o = {}) { return new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(i), ...o }); }
-  orb(color, r, i = 3, parent = this.root) { const m = new THREE.Mesh(this.orbGeo, this.glow(color, i)); m.userData.ownMat = true; m.scale.setScalar(r); parent.add(m); return m; }
   figure(id, modelName, extra = {}, parent = this.root) {
-    const d = this.B[modelName]; if (!d) return null;
-    const f = new Figure(d, { ...LOOK[id], ...extra }); f.id = id; f.dis = 0; parent.add(f.root); return f;
+    const f = this.actors.create(modelName, { ...LOOK[id], ...extra, who: id }); if (!f) return null;
+    f.id = id; f.dis = 0; parent.add(f.root); return f;
   }
-  prop(name, s = 1, parent = this.root) { const o = instance(this.K[name]); o.scale.setScalar(s); parent.add(o); return o; }
+  prop(name, s = 1, parent = this.root) { const o = this.mats.instance(this.K[name]); o.scale.setScalar(s); parent.add(o); return o; }
 
   setup(g) {
     this.g = g; const L = g.L, r = rng(L.seed + 7);
     this.root = new THREE.Group(); this.R.scene.add(this.root);
     this.time = 0; this.trauma = this.hurtV = this.flashV = 0; this.snap = true; this.shot = null; this.boltT = 4; this.lightning = 0;
     this.warp = 0; this.tesserT = -1; this.fadeT = -1; this.darkV = g.st.dark; this.frostV = g.st.frost; this.warmV = 0; this.burst = 0; this.gustV = 0; this.chillV = 0; this.dip = 0;
-    this.shiftX = this.shiftY = 0; this.yaw = g.p.yaw; this.pitch = 0.2; this.lookT = 9; this.fov = T.fovDeg; this.gshot = null; this.blobGeo = null; this.side = r() < 0.5 ? 1 : -1;
-    this.R.post.grade.uEdge.value.setRGB(0.5, 0.03, 0.05);
+    this.shiftX = this.shiftY = 0; this.yaw = g.p.yaw; this.pitch = 0.2; this.lookT = 9; this.fov = T.fovDeg; this.gshot = null; this.side = r() < 0.5 ? 1 : -1;
+    this.R.screen.damageColor = [0.5, 0.03, 0.05];
     for (const [t, on] of Object.entries(g.st.tags)) this.sc.show(t, on);
     if (g.o.ride) this.setupRide(g);
     else if (!g.o.vision) for (const a of g.actors) this.figFor(a);
-    this.wisp = null; if (g.o.vision) { this.wisp = makeLight(0xffe0a0, 0.4, 3, false); this.root.add(this.wisp); }
+    this.wisp = null; if (g.o.vision) { this.wisp = this.fx.shape('light', { color: 0xffe0a0, r: 0.4, seed: 3, beam: false }, this.root); }
 
     const budget = Math.min(1, Math.max(0.2, this.R.q.density));
     g.L.crowd.forEach((c, i) => {
@@ -89,17 +82,13 @@ export class View {
       if (!f) return;
       const e = { ...c, f, x0: c.x, z0: c.z, speed: 0, acc: 0, gone: false };
       if (c.ball) e.b = this.prop('ball', 1.1);
-      if (c.pose === 'skip') { e.rope = this.own(new THREE.TorusGeometry(0.75, 0.012, 4, 20, Math.PI), new THREE.MeshBasicMaterial({ color: 0x8a8078 })); e.rope.scale.set(0.6, 1, 1); }
+      if (c.pose === 'skip') { e.rope = this.mats.rope(0.75, 0x8a8078); this.root.add(e.rope); }
       this.crowd.push(e);
     });
     if (g.st.indoors) for (const e of this.crowd) if (e.group) e.gone = true;
     const fl = this.sc.flock;
     if (fl) for (let i = 0; i < Math.max(2, Math.round(fl.n * budget)); i++) this.crowd.push({ f: this.figure('flock', 'centaur', { shadow: false, scale: 1.3 }), fly: { ...fl, ph: i * 1.7, r: fl.r * (0.7 + (i % 3) * 0.25), y: fl.y + (i % 3) * 8 } });
     if (L.ballAt) { this.ball = this.prop('ball', 1.2); this.ball.position.set(L.ballAt.x, L.ground(L.ballAt.x, L.ballAt.z), L.ballAt.z); }
-    // a soft contact shadow under each figure
-    this.blobMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, vertexShader: 'varying vec2 vP; void main(){vP=position.xz; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying vec2 vP; void main(){ gl_FragColor=vec4(0.,0.,0.,(1.-smoothstep(.1,1.,length(vP)))*.45); }' });
-    this.blobGeo = new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2);
-    const keep = new THREE.Object3D(); keep.geometry = this.blobGeo; keep.material = this.blobMat; keep.userData.own = keep.userData.ownMat = true; this.root.add(keep);
     this.place(0); this.camera(0);
     for (let i = 0; i < 10; i++) { this.fx.update(0.15); this.sc.update(0.15, this.time); }
   }
@@ -107,19 +96,14 @@ export class View {
     let f = this.figs.get(a.id);
     if (!f && !a.hidden) {
       const extra = this.g.scene.set === 'council' && ['whatsit', 'who'].includes(a.id) ? { ghost: 0.35, aura: 0xc0d0ff } : {};
-      f = this.figure(a.id, a.model, extra); if (f) { this.figs.set(a.id, f); f.taken = a.taken; f.tk = a.taken; }
+      f = this.figure(a.id, a.model, extra); if (f) { this.figs.set(a.id, f); f.set('taken', a.taken); f.tk = a.taken; }
     }
     return f;
-  }
-  makeWisp(color, r) {
-    const o = new THREE.Group(); this.root.add(o); this.orb(color, r * 0.28, 3, o);
-    const h = this.own(new THREE.SphereGeometry(r * 1.6, 16, 12), glowMat('void main(){ float f=abs(dot(normalize(vN),normalize(vV))); gl_FragColor=vec4(uC*pow(f,2.5)*uA,1.); }', cu(color, 0.8), { side: THREE.FrontSide }), o);
-    o.userData.h = h; return o;
   }
   setupRide(g) {
     const root = new THREE.Group(), tilt = new THREE.Group(); root.add(tilt); this.root.add(root);
     const mount = this.figure('uriel', 'centaur', { scale: 1.25 }, tilt);
-    const seat = mount.def.marks.seat;
+    const seat = mount.mark('seat');
     const kids = [['cw', 'charles', 0.28], ['meg', 'meg', -0.12], ['cal', 'calvin', -0.55]].map(([id, m, z]) => { const f = this.figure(id, m, {}, tilt); f.root.position.set(0, (seat[1] + 0.08) * 1.25, z * 1.25); this.figs.set(id, f); return f; });
     this.figs.set('uriel', mount);
     this.craft = { root, tilt, mount, kids };
@@ -127,7 +111,7 @@ export class View {
 
   // ------------------------------------------------------------------ events
   shake(n) { this.trauma = Math.min(1, this.trauma + n); }
-  flash(n, c = 0xffffff) { this.flashV = Math.max(this.flashV, n); this.R.post.grade.uFlashCol.value.set(c); }
+  flash(n, c = 0xffffff) { this.flashV = Math.max(this.flashV, n); rgb(this.R.screen.flashColor, c); }
   strike(near = 1) { this.lightning = near; this.flash(0.25 * near, 0x90a8ff); this.shake(0.25 * near); }
   sparkle(p, color = GOLD, n = 30, r = 0.6) {
     for (let i = 0; i < n * this.fx.k; i++) this.fx.emit(p.x + rnd(r), p.y + Math.random() * 1.9, p.z + rnd(r), { color, i: 4, s0: 0.06, s1: 0, vx: rnd(0.6), vy: 0.3 + Math.random(), vz: rnd(0.6), life: 0.8 + Math.random() * 0.8, drag: 1 });
@@ -143,9 +127,9 @@ export class View {
     const fx = this.fx, p = g.p, G = g.game;
     if (!G && IN_GAME.has(e.type)) return;
     switch (e.type) {
-      case 'show': { const f = this.figFor(e.a); if (f) { f.init = false; f.dis = 1; f.tk = e.a.taken; } break; }
+      case 'show': { const f = this.figFor(e.a); if (f) { f.reset(); f.dis = 1; f.tk = e.a.taken; } break; }
       case 'hide': { const f = this.figs.get(e.a.id); if (f) { f.leaving = true; } break; }
-      case 'cut': this.snap = true; this.shot = null; for (const f of this.figs.values()) f.init = false; break;
+      case 'cut': this.snap = true; this.shot = null; for (const f of this.figs.values()) f.reset(); break;
       case 'act': this.figs.get(e.a?.id)?.act(e.clip); break;
       case 'look': this.relight(e.n); break;
       case 'cam': this.snap = true; this.shot = null; break;
@@ -188,7 +172,7 @@ export class View {
     }
   }
   effect(g, e) {
-    const H = this.sc.hooks, m = e.m && { x: e.m.x, y: g.L.ground(e.m.x, e.m.z), z: e.m.z };
+    const sc = this.sc, m = e.m && { x: e.m.x, y: g.L.ground(e.m.x, e.m.z), z: e.m.z };
     switch (e.n) {
       case 'gust': this.gustV = 1; this.shake(0.2); break;
       case 'chill': this.chillV = 1; break;
@@ -197,43 +181,46 @@ export class View {
       case 'taken': if (e.v > 0) { this.hurtV = 0.5; this.flash(0.2, 0x6080ff); } else if (e.a) this.sparkle(e.a, GOLD, 40); break;
       case 'vision': this.snap = true; this.dip = 0.8; break;
       case 'indoors': for (const c of this.crowd) if (c.group) { if (e.now) c.gone = true; else c.leaving = 0.001; } break;
-      case 'lift': if (H.lift) H.lift.material.uniforms.uA.value = 1; this.shake(0.3); break;
+      case 'lift': sc.set('lift', 'alpha', 1); this.shake(0.3); break;
       case 'pass': this.warp = 0.8; this.flash(0.4, BLUE); break;
-      case 'song': if (H.song) H.song.k = e.v ? 1 : 0; break;
+      case 'song': sc.set('song', 'on', !!e.v); break;
       case 'lightsoff': this.dip = 0.4; break;
     }
   }
   clearGame() {
     this.blasts = [];
-    for (const [k, o] of this.objs) if (k[0] === 'g') { o.userData.f?.dispose(); o.traverse(c => { if (c.userData.own) c.geometry.dispose(); if (c.userData.ownMat) c.material.dispose(); }); this.root.remove(o); this.objs.delete(k); }
-    if (this.sc.hooks.disc) this.sc.hooks.disc.visible = false;
+    for (const [k, o] of this.objs) if (k[0] === 'g') { o.userData.f?.dispose(); this.fx.release(o); this.objs.delete(k); }
+    this.sc.set('disc', 'visible', false);
   }
 
   // ------------------------------------------------------------------ per frame
   speaker(g) { const l = g.line || g.cue?.line || (g.game?.kind === 'quiz' && g.phase === 'play' ? g.game.q?.line : null); return l; }
+  // The line being spoken and the seconds into it: { id, t, text, mood, who } or null.
+  spoken(g, dt) { const l = this.speaker(g); return this.speech.track(l, dt, this.heard, g.line ? g.talk.t : g.cue?.line ? g.cue.t : undefined); }
   animate(f, a, dt, s) { f.root.position.set(a.x, a.y, a.z); f.root.rotation.y = a.yaw; f.update(dt, s); }
 
   place(dt) {
     const g = this.g, p = g.p, L = g.L, fx = this.fx, t = this.time, G = g.game, cam = this.R.cam.position;
     const line = this.speaker(g), spk = line && line.w !== 'think' ? g.actor(line.w) : null, inner = line?.w === 'think';
     const pulse = G?.kind === 'rhythm' ? G.pulse : Math.pow(Math.max(0, Math.sin(t * (L.id === 'dome' ? 3.77 : 3))), 4);
-    U.uPulse.value = this.R.pulse = pulse;
+    this.R.pulse(pulse);
+    const said = this.spoken(g, dt);
     const lis = g.talk ? g.listener() : null;
 
     if (!this.craft && !g.o.vision) for (const a of g.actors) {
       const f = this.figFor(a); if (!f) continue;
       if (a.hidden) {
-        if (f.leaving && f.dis < 1 && dt > 0) { f.dis = Math.min(1, f.dis + dt * 1.8); f.dissolve = f.dis; f.update(dt, { pose: a.pose, seat: a.seat }); }
+        if (f.leaving && f.dis < 1 && dt > 0) { f.dis = Math.min(1, f.dis + dt * 1.8); f.set('dissolve', f.dis); f.update(dt, { pose: a.pose, seat: a.seat }); }
         else { f.leaving = false; f.root.visible = false; }
         continue;
       }
-      f.leaving = false; f.dis = Math.max(0, f.dis - dt * 1.5); f.dissolve = f.dis;
+      f.leaving = false; f.dis = Math.max(0, f.dis - dt * 1.5); f.set('dissolve', f.dis);
       f.root.visible = !(a === p && this.hideHero);
-      f.tk = damp(f.tk, a.taken, 4, dt); f.taken = f.tk;
+      f.tk = damp(f.tk, a.taken, 4, dt); f.set('taken', f.tk);
       const talking = spk === a && a.id !== 'red' && a.id !== 'it';
-      const s = { speed: a.speed, pose: a.pose, seat: a.seat, talk: talking, mouth: talking && this.mouth !== null ? this.mouth : undefined, face: (spk === a || (inner && a === p)) ? FACE[line.m] : '' };
+      const s = { speed: a.speed, pose: a.pose, seat: a.seat, talk: talking, mouth: talking && this.mouth !== null ? this.mouth : undefined, face: (spk === a || (inner && a === p)) ? FACE[line.m] : '', mood: (spk === a || (inner && a === p)) ? line.m : '', line: spk === a ? said : null };
       const look = g.talk ? (spk === a ? lis : spk || (a === p ? null : p)) : null;
-      if (look && look !== a && dist2(look, a) < 12) { s.look = wrap(Math.atan2(look.x - a.x, look.z - a.z) - a.yaw); s.lookUp = Math.atan2((look.y + look.h) - (a.y + a.h), Math.max(1, dist2(look, a))) * 0.7; }
+      if (look && look !== a && dist2(look, a) < 12) { s.look = wrap(Math.atan2(look.x - a.x, look.z - a.z) - a.yaw); s.lookUp = Math.atan2((look.y + look.h) - (a.y + a.h), Math.max(1, dist2(look, a))) * 0.7; s.lookAt = this.eyeOf(look); }
       if (a.pose === 'bounce') { const ph = a.odd ? t * 1.3 + Math.sin(t * 2.1) * 0.3 : t * 1.6; s.beat = Math.abs(Math.sin(ph * Math.PI)); this.dribble(f, a, s.beat); }
       else if (f.ball) f.ball.visible = false;
       if (a.model === 'brain') { s.pulse = pulse * (G?.cfg.love ? 1 - G.progress * 0.7 : 1); }
@@ -244,10 +231,10 @@ export class View {
       }
       if (a === p && G?.kind === 'arena') f.root.visible = f.root.visible && !(G.mercy > 0 && Math.floor(t * 5) % 2 && this.opts.flash > 0.3);
       let aura = 0;
-      if (a === p && g.courage > 0) { aura = 0.35; f.u.uAura.value.set(0x80ffc0); }
-      if (G?.cfg.love && (a === p || a.id === 'cw')) { aura = a === p ? 0.2 + G.progress * 0.5 : G.progress * 0.6; f.u.uAura.value.set(GOLD); }
+      if (a === p && g.courage > 0) { aura = 0.35; f.set('auraColor', 0x80ffc0); }
+      if (G?.cfg.love && (a === p || a.id === 'cw')) { aura = a === p ? 0.2 + G.progress * 0.5 : G.progress * 0.6; f.set('auraColor', GOLD); }
       if (a.id === 'uriel') aura = 0.12;
-      f.aura = aura;
+      f.set('aura', aura);
       let yaw = a.yaw;
       if (g.talk && this.shot?.subj === a && this.shot.other && a.pose === 'idle' && !a.path) { // cheat toward the lens
         const o = this.shot.other, c = this.shot.pos, to = Math.atan2(o.x - a.x, o.z - a.z), tc = Math.atan2(c.x - a.x, c.z - a.z);
@@ -257,8 +244,8 @@ export class View {
       if (L.flat) { f.root.scale.set(1.1 + Math.sin(t * 3) * 0.03, 1, 0.04); f.root.rotation.y = 0; }
       f.update(dt, s);
       if (a !== p && !g.talk && !this.cine && a.model !== 'brain' && this.blocks(a.x, a.z, a.r, a.h)) f.root.visible = false;
-      if (this.blobGeo && !L.float && !L.flat && a.model !== 'brain') {
-        if (!f.blob) { f.blob = new THREE.Mesh(this.blobGeo, this.blobMat); f.blob.scale.setScalar(Math.max(0.3, a.r * 1.5)); this.root.add(f.blob); }
+      if (!L.float && !L.flat && a.model !== 'brain') { // a soft contact shadow under each figure
+        if (!f.blob) f.blob = this.fx.contact(Math.max(0.3, a.r * 1.5), this.root);
         f.blob.position.set(a.x, a.y + 0.03, a.z); f.blob.visible = f.root.visible && a.pose !== 'sit';
       }
     }
@@ -267,9 +254,9 @@ export class View {
 
     this.placeCrowd(g, dt);
     this.placeMarks(g, dt);
-    if (G) this.placeGame(g, G, dt);
+    if (G) this.placeGame(g, G, dt, said);
     else if (this.craft) { this.craft.root.position.set(p.x, p.y, p.z); }
-    if (this.wisp) { this.wisp.visible = !!G && (G.kind === 'arena' || G.kind === 'fly'); if (this.wisp.visible) { this.wisp.position.set(p.x, p.y + 1, p.z); this.wisp.scale.setScalar(G.kind === 'fly' ? 3.2 : 1); this.wisp.userData.spin.rotation.y = t * 3; if (dt > 0) fx.emit(p.x + rnd(G.kind === 'fly' ? 0.6 : 0.1), p.y + 1 + rnd(G.kind === 'fly' ? 0.6 : 0.1), p.z, { color: GOLD, i: 2, s0: G.kind === 'fly' ? 0.35 : 0.12, s1: 0, life: 0.4, a: 0.5 }); } }
+    if (this.wisp) { this.wisp.visible = !!G && (G.kind === 'arena' || G.kind === 'fly'); if (this.wisp.visible) { this.wisp.position.set(p.x, p.y + 1, p.z); this.wisp.scale.setScalar(G.kind === 'fly' ? 3.2 : 1); fx.spin(this.wisp, t * 3); if (dt > 0) fx.emit(p.x + rnd(G.kind === 'fly' ? 0.6 : 0.1), p.y + 1 + rnd(G.kind === 'fly' ? 0.6 : 0.1), p.z, { color: GOLD, i: 2, s0: G.kind === 'fly' ? 0.35 : 0.12, s1: 0, life: 0.4, a: 0.5 }); } }
     if (this.gustV > 0.05 && dt > 0 && !L.indoor) for (let i = 0; i < 3 * fx.k; i++) fx.emit(p.x - 6, p.y + Math.random() * 3, p.z + rnd(6), { soft: true, color: 0xa06030, a: 0.8, vx: 10, vy: rnd(), vz: rnd(), s0: 0.05, s1: 0.05, life: 1.2 });
     this.placePeers(g, dt);
     this.focus.set(p.x, p.y, p.z);
@@ -314,7 +301,7 @@ export class View {
       f.root.visible = vis; if (e.b) e.b.visible = vis && e.pose === 'bounce'; if (e.rope) e.rope.visible = vis && e.pose === 'skip';
       if (!vis) continue;
       e.acc += dt; const far = Math.hypot(e.x - cam.x, e.z - cam.z) > 35;
-      if (far && e.acc < 0.08 && f.init) continue;
+      if (far && e.acc < 0.08 && f.ready) continue;
       const y = L.ground(e.x, e.z), hop = e.pose === 'skip' ? beat * 0.12 : 0;
       f.root.position.set(e.x, y + hop, e.z); f.root.rotation.y = e.yaw;
       f.update(e.acc, { speed: e.speed, pose: e.pose === 'skip' ? 'idle' : e.pose, seat: e.seat, beat, talk: e.talk || (e.group === 'moms'), lookUp: e.lookUp });
@@ -335,14 +322,14 @@ export class View {
       if (Math.random() < dt * 10) this.fx.emit(q.x + rnd(0.25), top + rnd(0.3), q.z + rnd(0.25), { color: c, i: 3, s0: 0.035, s1: 0, vy: 0.4, life: 1 });
       if (!npc && !g.L.indoor && sp.kind !== 'see') {
         let m = this.objs.get('s' + sp.i);
-        if (!m) { m = this.own(new THREE.CylinderGeometry(0.2, 0.45, 6, 12, 1, true), beamMaterial(c, 0.4)); this.objs.set('s' + sp.i, m); }
-        m.visible = true; m.position.set(q.x, y + 3, q.z); m.material.uniforms.uA.value = 0.45 * clamp((dist2(q, g.p) - 3) / 10, 0, 1);
+        if (!m) { m = this.fx.shape('beacon', { color: c }, this.root); this.objs.set('s' + sp.i, m); }
+        m.visible = true; m.position.set(q.x, y + 3, q.z); this.fx.alpha(m, 0.45 * clamp((dist2(q, g.p) - 3) / 10, 0, 1));
       }
     }
   }
 
   obj(k, make) { let o = this.objs.get(k); if (!o) { o = make(); this.objs.set(k, o); } o.userData.live = true; return o; }
-  placeGame(g, G, dt) {
+  placeGame(g, G, dt, said) {
     const t = this.time, p = g.p, fx = this.fx, L = g.L;
     if (G.kind === 'fly') {
       const c = this.craft, k = G.vx / T.flySteerMps, ahead = G.at(G.d + 10, G.x, G.y), slope = Math.atan2(ahead.y - p.y, 10);
@@ -350,25 +337,25 @@ export class View {
         c.root.position.set(p.x, p.y - 2, p.z); c.root.rotation.set(0, Math.PI - k * 0.25, 0);
         c.tilt.rotation.set(-slope * 0.7 - G.vy / T.flySteerMps * 0.25, 0, -k * 0.5);
         const line = g.cue?.line, who = line && bodyOf(line.w);
-        c.mount.update(dt, { fly: true, talk: who === 'uriel', flap: G.boosting ? 6 : 4.2 });
-        for (const f of c.kids) f.update(dt, { pose: 'ride', talk: who === f.id, face: who === f.id ? FACE[line.m] : 'smile', mouth: who === f.id && this.mouth !== null ? this.mouth : undefined });
+        c.mount.update(dt, { fly: true, talk: who === 'uriel', line: who === 'uriel' ? said : null, flap: G.boosting ? 6 : 4.2 });
+        for (const f of c.kids) f.update(dt, { pose: 'ride', talk: who === f.id, face: who === f.id ? FACE[line.m] : 'smile', mood: who === f.id ? line.m : 'warm', line: who === f.id ? said : null, mouth: who === f.id && this.mouth !== null ? this.mouth : undefined });
         if (dt > 0 && Math.random() < 0.7) for (const s of [-1, 1]) { const w = c.tilt.localToWorld(V3(s * 5, 3.4, -0.5)); fx.emit(w.x, w.y, w.z, { color: new THREE.Color().setHSL((t * 0.3 + s * 0.2) % 1, 0.9, 0.6), i: 2, s0: 0.25, s1: 0, life: 0.8, a: 0.6 }); }
       }
       if (dt > 0 && Math.random() < 0.8) fx.emit(p.x + rnd(25), p.y + rnd(14), p.z - 80, { color: 0xffffff, i: 1, s0: 0.12, s1: 0.12, life: 2.2, a: 0.4 });
       const next = G.next;
       for (const q of G.gates) {
-        const o = this.obj('g' + q.i, () => { const m = makeGate(G.cfg.color ? new THREE.Color(G.cfg.color).getHex() : G.name === 'cosmos' ? 0x90c0ff : GOLD, q.r); m.position.set(q.x, q.y, q.z); this.root.add(m); return m; });
+        const o = this.obj('g' + q.i, () => { const m = fx.shape('gate', { color: G.cfg.color ? new THREE.Color(G.cfg.color).getHex() : G.name === 'cosmos' ? 0x90c0ff : GOLD, r: q.r }, this.root); m.position.set(q.x, q.y, q.z); return m; });
         o.visible = !q.st && q.d - G.d < 500 && !this.noMarks;
-        if (o.visible) { o.userData.mat.uniforms.uA.value = (q === next ? 1.3 : 0.4) * clamp((q.d - G.d) / 40, 0.15, 1); o.scale.setScalar(q === next ? 1 + Math.sin(t * 5) * 0.03 : 1); }
+        if (o.visible) { fx.alpha(o, (q === next ? 1.3 : 0.4) * clamp((q.d - G.d) / 40, 0.15, 1)); o.scale.setScalar(q === next ? 1 + Math.sin(t * 5) * 0.03 : 1); }
       }
     } else if (G.kind === 'arena') {
       const th = THEME[G.theme], y = L.ground(G.C.x, G.C.z);
-      if (this.sc.hooks.disc) { this.sc.hooks.disc.visible = true; this.sc.hooks.disc.scale.setScalar(G.R / 13); }
+      if (this.sc.has('disc')) { this.sc.set('disc', 'visible', true); this.sc.set('disc', 'scale', G.R / 13); }
       else fx.decal('arena', G.C.x, y, G.C.z, G.R, 0, 0x806040, 4);
       for (const o of this.objs.values()) o.userData.live = false;
       for (const k of G.picks) {
-        const o = this.obj('gp' + k.id, () => { const m = makeLight(th.pick, 0.36, k.id); this.root.add(m); return m; });
-        o.position.set(k.x, y + 1 + Math.sin(t * 3 + k.id) * 0.15, k.z); o.scale.setScalar(smooth(k.t * 3)); o.userData.spin.rotation.y = t * 1.8 + k.id;
+        const o = this.obj('gp' + k.id, () => fx.shape('light', { color: th.pick, r: 0.36, seed: k.id }, this.root));
+        o.position.set(k.x, y + 1 + Math.sin(t * 3 + k.id) * 0.15, k.z); o.scale.setScalar(smooth(k.t * 3)); fx.spin(o, t * 1.8 + k.id);
         if (Math.random() < dt * 8) fx.emit(k.x + rnd(0.3), y + 1 + rnd(0.3), k.z + rnd(0.3), { color: th.pick, i: 3, s0: 0.05, s1: 0, vy: 0.5, life: 0.8 });
       }
       for (const h of G.haz) {
@@ -379,22 +366,22 @@ export class View {
           continue;
         }
         const dark = G.theme === 'light', col = h.kind ? (dark ? 0xc03080 : 0xd08090) : th.haz;
-        const o = this.obj('gh' + h.id, () => { const m = dark ? makeShadow(h.r, col, h.id * 1.7) : makeVeil(h.r, col, h.id * 1.7); this.root.add(m); return m; });
+        const o = this.obj('gh' + h.id, () => fx.shape(dark ? 'shadow' : 'veil', { r: h.r, color: col, seed: h.id * 1.7 }, this.root));
         o.position.set(h.x, y + (dark ? 1.3 + Math.sin(t * 2 + h.id) * 0.15 : 1.1), h.z);
-        if (!dark) { const k = clamp((Math.hypot(h.x - this.camPos.x, h.z - this.camPos.z) - 1.5) / 3, 0.15, 1); for (const c of o.userData.spin.children) c.material.uniforms.uA.value = k; }
-        o.userData.spin.rotation.y = t * (dark ? 0.6 : 0.9) + h.id;
+        if (!dark) fx.alpha(o, clamp((Math.hypot(h.x - this.camPos.x, h.z - this.camPos.z) - 1.5) / 3, 0.15, 1));
+        fx.spin(o, t * (dark ? 0.6 : 0.9) + h.id);
         fx.decal('h' + h.id, h.x, y, h.z, h.r, 1, h.kind ? 0xff4060 : th.haz, 0);
         if (Math.random() < dt * 10) fx.emit(h.x + rnd(0.8), y + 0.6 + Math.random() * 1.2, h.z + rnd(0.8), { soft: true, k: 1, color: dark ? 0x08040c : 0x30323a, a: dark ? 0.5 : 0.3, s0: 0.5, s1: 1.3, life: 1.3, vy: 0.3, spin: 0.5, fin: 4 });
       }
       for (const s of G.strikes) fx.decal('k' + s.id, s.x, y, s.z, s.r, s.t / s.warn, th.haz, 0);
       for (const w of G.waves) {
-        const o = this.obj('gw' + w.id, () => { const m = makeWave(th.haz); this.root.add(m); return m; });
-        o.position.set(w.x, y, w.z); o.scale.set(w.r, 1, w.r); o.visible = w.t > 0; setAlpha(o, 1.2 * clamp((30 - w.r) / 8, 0, 1));
+        const o = this.obj('gw' + w.id, () => fx.shape('wave', { color: th.haz }, this.root));
+        o.position.set(w.x, y, w.z); o.scale.set(w.r, 1, w.r); o.visible = w.t > 0; fx.alpha(o, 1.2 * clamp((30 - w.r) / 8, 0, 1));
         if (w.t < 0) fx.decal('w' + w.id, w.x, y, w.z, 5, 1 + w.t / T.hazardWarnS, th.haz, 0);
       }
-      for (const b of this.blasts || []) { b.t += dt; const o = this.obj('gb' + b.id, () => { const m = makeStrike(th.haz, b.r); m.position.set(b.x, y, b.z); this.root.add(m); return m; }); setAlpha(o, Math.max(0, 1.6 * (1 - b.t / 0.5))); }
+      for (const b of this.blasts || []) { b.t += dt; const o = this.obj('gb' + b.id, () => { const m = fx.shape('strike', { color: th.haz, r: b.r }, this.root); m.position.set(b.x, y, b.z); return m; }); fx.alpha(o, Math.max(0, 1.6 * (1 - b.t / 0.5))); }
       if (this.blasts?.length) this.blasts = this.blasts.filter(b => b.t < 0.5);
-      for (const [k, o] of this.objs) if (k[0] === 'g' && !o.userData.live) { o.traverse(c => { if (c.userData.own) c.geometry.dispose(); if (c.userData.ownMat) c.material.dispose(); }); this.root.remove(o); this.objs.delete(k); }
+      for (const [k, o] of this.objs) if (k[0] === 'g' && !o.userData.live) { fx.release(o); this.objs.delete(k); }
     } else if (G.kind === 'hold' && dt > 0) {
       const col = new THREE.Color(G.cfg.color || '#ffc860');
       if (G.inside && G.started && Math.random() < dt * 20 && !g.o.vision) fx.emit(p.x + rnd(0.5), p.y + Math.random() * 1.5, p.z + rnd(0.5), { color: col, i: 3, s0: 0.05, s1: 0, vy: 0.8, life: 0.8 });
@@ -409,13 +396,13 @@ export class View {
       if (g.talk && !pr.always) continue;
       live.add(pr.id);
       let o = this.peerFigs.get(pr.id);
-      if (!o) { o = this.makeWisp(pr.color || peerColor(pr.id), pr.small ? 0.13 : 0.2); this.peerFigs.set(pr.id, o); }
+      if (!o) { o = this.fx.shape('wisp', { color: pr.color || peerColor(pr.id), r: pr.small ? 0.13 : 0.2 }, this.root); this.peerFigs.set(pr.id, o); }
       const fly = g.game?.kind === 'fly';
       const y = (fly ? pr.y : g.L.ground(pr.x, pr.z) + 1.3) + Math.sin(this.time * 2 + pr.id) * 0.12;
       o.position.set(pr.x, y, pr.z); o.scale.setScalar(fly ? 4 : 1); o.visible = !fly || Math.abs(pr.z - g.p.z) < 300;
       if (dt > 0 && Math.random() < dt * 15) this.fx.emit(pr.x + rnd(0.15), y + rnd(0.15), pr.z + rnd(0.15), { color: pr.color || peerColor(pr.id), i: 3, s0: fly ? 0.5 : 0.06, s1: 0, life: 0.7 });
     }
-    for (const [id, o] of this.peerFigs) if (!live.has(id)) { o.traverse(c => { if (c.userData.own) c.geometry.dispose(); if (c.userData.ownMat) c.material.dispose(); }); this.root.remove(o); this.peerFigs.delete(id); }
+    for (const [id, o] of this.peerFigs) if (!live.has(id)) { this.fx.release(o); this.peerFigs.delete(id); }
   }
 
   // ------------------------------------------------------------------ camera
@@ -588,7 +575,7 @@ export class View {
     }
     if (!fixed) this.fixT = 0;
     if (!g.talk && this.shot) { this.shot = null; this.snap = true; }
-    if (this.snap) { this.camPos.copy(pos); this.camAt.copy(look); this.fov = fov; this.snap = false; }
+    if (this.snap) { this.camPos.copy(pos); this.camAt.copy(look); this.fov = fov; this.snap = false; this.R.cut(); }
     else { const a = 1 - Math.exp(-k * dt); this.camPos.lerp(pos, a); this.camAt.lerp(look, a); this.fov = damp(this.fov, fov, 5, dt); }
     cam.position.copy(this.camPos); cam.lookAt(this.camAt);
     // turn aside so the subject stays clear of a panel docked at the edge
@@ -613,13 +600,12 @@ export class View {
     this.time += dt;
     const sdt = g.stopT > 0 ? dt * 0.1 : dt;
     this.place(sdt); this.camera(dt);
-    const R = this.R, Gr = R.post.grade, G = g.game, env = this.sc.env, fl = this.opts.flash, mo = this.opts.motion;
-    U.uPlayer.value.set(g.p.x, g.p.y, g.p.z);
+    const R = this.R, S = R.screen, G = g.game, env = this.sc.env, fl = this.opts.flash, mo = this.opts.motion;
+    R.player(g.p.x, g.p.y, g.p.z);
     if (env.storm) { this.boltT -= dt; if (this.boltT <= 0) { this.boltT = 7 + Math.random() * 9; this.lightning = 0.7; this.onCue?.('thunder'); } }
     this.lightning = Math.max(0, this.lightning - dt * 2.5);
     const li = this.lightning * (0.6 + 0.4 * Math.sin(this.time * 50)) * fl;
-    U.uPane.value.copy(this.sc.base.pane).multiplyScalar(1 + li * 8);
-    for (const l of this.sc.lights) if (l.storm) l.k = 1 + li * 5;
+    this.sc.lightning(li);
     this.sc.update(dt, this.time);
     this.fx.update(sdt);
     this.hurtV = Math.max(0, this.hurtV - dt * 1.8); this.flashV = Math.max(0, this.flashV - dt * 2); this.gustV = Math.max(0, this.gustV - dt * 0.6); this.chillV = Math.max(0, this.chillV - dt * 0.3); this.dip = Math.max(0, this.dip - dt * 1.5);
@@ -643,15 +629,15 @@ export class View {
       if (G.kind === 'arena' && G.lives === 1) edge = Math.max(edge, 0.2);
     }
     if (g.scene.set === 'dome' && g.st.music === 'love') warm = Math.max(warm, 0.5);
-    if (this.sc.hooks.shell) { const u = this.sc.hooks.shell.material.uniforms; u.uC.value.lerp(new THREE.Color(warm > 0.05 ? 0xffb060 : 0xff2040), Math.min(1, dt * 2)); this.sc.hooks.inlay?.material.uniforms.uC.value.copy(u.uC.value); }
-    if (env.dark && !env.burst) R.sky.u.uDarkD.value.w = damp(R.sky.u.uDarkD.value.w, this.burst, 3, dt);
+    this.sc.set('shell', 'color', warm > 0.05 ? 0xffb060 : 0xff2040, Math.min(1, dt * 2));
+    if (env.dark && !env.burst) R.sky('burst', damp(R.sky('burst'), this.burst, 3, dt));
     this.darkV = damp(this.darkV, dark, 3, dt); this.frostV = damp(this.frostV, Math.max(frost, this.chillV * 0.5), 2.5, dt); this.warmV = damp(this.warmV, warm, 2, dt);
     const z = v => (v < 0.005 ? 0 : v);
-    Gr.uShift.value.set(z(this.frostV), z(warp * Math.max(0.15, mo)), env.flat ? 0.8 : 0, z(this.warmV));
-    Gr.uEdge.value.setRGB(this.tesserT >= 0 && this.tesserDark ? 0.05 : 0.5, 0.02, this.tesserT >= 0 ? 0.12 : 0.05);
-    Gr.uFx.value.set(G?.kind === 'fly' && G.boosting ? 0.04 * mo : 0, edge * Math.max(0.3, fl), this.flashV * fl * 0.6, clamp(Math.max(fade, this.darkV * 0.9, this.dip), 0, 1));
-    Gr.uDof.value.set(this.dofAt, this.dof, this.lens || 0);
-    if (g.st.vision) { R.sun.intensity = this.sc.base.sun; R.hemi.intensity = this.sc.base.hemi; R.scene.environmentIntensity = this.sc.base.env; Gr.uFog.value.w = 0; }
+    S.frost = z(this.frostV); S.warp = z(warp * Math.max(0.15, mo)); S.flat = env.flat ? 0.8 : 0; S.warm = z(this.warmV);
+    S.damageColor[0] = this.tesserT >= 0 && this.tesserDark ? 0.05 : 0.5; S.damageColor[1] = 0.02; S.damageColor[2] = this.tesserT >= 0 ? 0.12 : 0.05;
+    S.blur = G?.kind === 'fly' && G.boosting ? 0.04 * mo : 0; S.damage = edge * Math.max(0.3, fl); S.flash = this.flashV * fl * 0.6; S.fade = clamp(Math.max(fade, this.darkV * 0.9, this.dip), 0, 1);
+    S.focus.distance = this.dofAt; S.focus.strength = this.dof; S.focus.far = this.lens || 0;
+    if (g.st.vision) this.sc.outdoors();
     R.render(dt, g.st.vision || (this.cine && this.camAt.distanceTo(this.focus) > 15) ? this.camAt : this.focus);
   }
 

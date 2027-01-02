@@ -1,0 +1,477 @@
+{
+ "about": "Seconds on screen in one full playthrough by the autopilot, hearing every line and visiting every optional spot. A character counts as present within 14 m of the player. Ranked by presence plus four times speaking time.",
+ "total": 4870.2,
+ "modes": {"talk":4008.7,"hold":233.2,"walk":173.5,"fly":142.6,"rhythm":134.3,"arena":73.7,"quiz":52.9,"fold":49.6,"done":1.8},
+ "sets": {
+  "home": {
+   "rank": 1,
+   "seconds": 643.5,
+   "share": 0.132,
+   "modes": {"talk":601.2,"walk":15.2,"hold":15.1,"quiz":12,"done":0.2},
+   "scenes": ["kitchen","morning","after","lab"]
+  },
+  "central": {"rank":2,"seconds":519.6,"share":0.107,"modes":{"talk":443.9,"hold":32.7,"rhythm":29.6,"walk":13.3,"done":0.1},"scenes":["hall","taken"]},
+  "camazotz": {
+   "rank": 3,
+   "seconds": 510.4,
+   "share": 0.105,
+   "modes": {"talk":385.7,"walk":60,"hold":28,"rhythm":21.4,"arena":15.2,"done":0.2},
+   "scenes": ["hill","approach","alone"]
+  },
+  "corridor": {"rank":4,"seconds":393,"share":0.081,"modes":{"talk":327,"hold":28.8,"fold":23.2,"walk":14,"done":0.1},"scenes":["corridor","column"]},
+  "council": {"rank":5,"seconds":342.7,"share":0.07,"modes":{"talk":321.6,"arena":17.6,"walk":3.4,"done":0.1},"scenes":["council","choice"]},
+  "uriel": {"rank":6,"seconds":316.5,"share":0.065,"modes":{"talk":262.9,"fold":26.5,"quiz":15.6,"walk":11.6,"done":0.1},"scenes":["uriel","lesson"]},
+  "ixchel": {"rank":7,"seconds":314,"share":0.064,"modes":{"talk":241.2,"rhythm":57.6,"hold":15.1,"done":0.1},"scenes":["frozen"]},
+  "cave": {"rank":8,"seconds":288.1,"share":0.059,"modes":{"talk":273,"walk":15,"done":0.1},"scenes":["orion","farewell"]},
+  "yard": {"rank":9,"seconds":235,"share":0.048,"modes":{"talk":213.5,"walk":12.1,"quiz":9.3,"done":0.1},"scenes":["wall","home"]},
+  "dome": {
+   "rank": 10,
+   "seconds": 222.3,
+   "share": 0.046,
+   "modes": {"talk":146.7,"rhythm":25.7,"hold":21.2,"arena":17.7,"quiz":9.3,"walk":1.6,"done":0.1},
+   "scenes": ["dome","love"]
+  },
+  "den": {"rank":11,"seconds":216,"share":0.044,"modes":{"talk":192.7,"hold":14.2,"quiz":6.8,"walk":2.3,"done":0.1},"scenes":["den","waking"]},
+  "cosmos": {"rank":12,"seconds":213.4,"share":0.044,"modes":{"talk":112.5,"fly":62.7,"arena":23.3,"hold":14.7,"done":0.2},"scenes":["vision","star","song"]},
+  "woods": {"rank":13,"seconds":169.3,"share":0.035,"modes":{"talk":155.5,"walk":13.7,"done":0.1},"scenes":["woods"]},
+  "attic": {"rank":14,"seconds":132.2,"share":0.027,"modes":{"talk":126.8,"walk":5.3,"done":0.1},"scenes":["attic"]},
+  "haunt": {"rank":15,"seconds":89.5,"share":0.018,"modes":{"talk":88.1,"walk":1.4,"done":0.1},"scenes":["haunt"]},
+  "flight": {"rank":16,"seconds":79.9,"share":0.016,"modes":{"fly":79.9,"done":0.1},"scenes":["flight"]},
+  "school": {"rank":17,"seconds":73.3,"share":0.015,"modes":{"talk":52.7,"hold":17.1,"walk":3.4,"done":0.1},"scenes":["school"]},
+  "summit": {"rank":18,"seconds":59.8,"share":0.012,"modes":{"talk":41.9,"hold":16.6,"walk":1.2,"done":0.1},"scenes":["summit"]},
+  "void": {"rank":19,"seconds":28.5,"share":0.006,"modes":{"talk":14.2,"hold":14.2,"done":0.1},"scenes":["void"]},
+  "flat": {"rank":20,"seconds":23.4,"share":0.005,"modes":{"hold":15.7,"talk":7.6,"done":0.1},"scenes":["flat"]}
+ },
+ "looks": {
+  "central": 519.6,
+  "corridor": 393,
+  "camazotz": 384.7,
+  "home.night": 356.4,
+  "council": 342.7,
+  "ixchel": 314,
+  "cave": 288.1,
+  "yard.night": 235,
+  "dome": 222.3,
+  "home.dusk": 214.2,
+  "uriel.day": 203.2,
+  "woods": 169.3,
+  "den.night": 141.9,
+  "attic.storm": 132.2,
+  "uriel.night": 113.3,
+  "camazotz.night": 102.6,
+  "cosmos.earth": 97.3,
+  "haunt": 89.5,
+  "flight": 79.9,
+  "den.day": 74.1,
+  "school": 73.3,
+  "home.day": 73,
+  "summit.night": 48.8,
+  "cosmos.galaxy": 39.3,
+  "cosmos.song": 39.3,
+  "void": 28.5,
+  "flat": 23.4,
+  "camazotz.dome": 23.1,
+  "cosmos.dark": 20.6,
+  "cosmos.clear": 16.7,
+  "summit.dusk": 11
+ },
+ "scenes": [
+  {"id":"attic","chapter":1,"title":"The attic bedroom","set":"attic","look":"storm","seconds":132.2,"modes":{"talk":126.8,"walk":5.3,"done":0.1}},
+  {
+   "id": "kitchen",
+   "chapter": 1,
+   "title": "Midnight in the kitchen",
+   "set": "home",
+   "look": "night",
+   "seconds": 356.4,
+   "modes": {"talk":334.8,"hold":15.1,"walk":6.4,"done":0.1}
+  },
+  {"id":"morning","chapter":2,"title":"The morning after","set":"home","look":"day","seconds":52,"modes":{"talk":51.9,"done":0.1}},
+  {
+   "id": "school",
+   "chapter": 2,
+   "title": "Mr. Jenkins's office",
+   "set": "school",
+   "look": "default",
+   "seconds": 73.3,
+   "modes": {"talk":52.7,"hold":17.1,"walk":3.4,"done":0.1}
+  },
+  {"id":"after","chapter":2,"title":"After school","set":"home","look":"day","seconds":21,"modes":{"talk":21,"done":0.1}},
+  {
+   "id": "woods",
+   "chapter": 2,
+   "title": "Through the pine woods",
+   "set": "woods",
+   "look": "default",
+   "seconds": 169.3,
+   "modes": {"talk":155.5,"walk":13.7,"done":0.1}
+  },
+  {
+   "id": "haunt",
+   "chapter": 2,
+   "title": "Inside the haunted house",
+   "set": "haunt",
+   "look": "default",
+   "seconds": 89.5,
+   "modes": {"talk":88.1,"walk":1.4,"done":0.1}
+  },
+  {
+   "id": "lab",
+   "chapter": 3,
+   "title": "Stew over a Bunsen burner",
+   "set": "home",
+   "look": "dusk",
+   "seconds": 214.2,
+   "modes": {"talk":193.5,"quiz":12,"walk":8.7,"done":0.1}
+  },
+  {
+   "id": "wall",
+   "chapter": 3,
+   "title": "The stone wall",
+   "set": "yard",
+   "look": "night",
+   "seconds": 166.4,
+   "modes": {"talk":147.2,"walk":9.9,"quiz":9.3,"done":0.1}
+  },
+  {"id":"void","chapter":4,"title":"The void","set":"void","look":"default","seconds":28.5,"modes":{"talk":14.2,"hold":14.2,"done":0.1}},
+  {"id":"uriel","chapter":4,"title":"The meadows of Uriel","set":"uriel","look":"day","seconds":203.2,"modes":{"talk":191.6,"walk":11.6,"done":0.1}},
+  {"id":"flight","chapter":4,"title":"Flight over Uriel","set":"flight","look":"default","seconds":79.9,"modes":{"fly":79.9,"done":0.1}},
+  {"id":"summit","chapter":4,"title":"The summit","set":"summit","look":"dusk","seconds":59.8,"modes":{"talk":41.9,"hold":16.6,"walk":1.2,"done":0.1}},
+  {
+   "id": "lesson",
+   "chapter": 5,
+   "title": "A shortcut through space",
+   "set": "uriel",
+   "look": "night",
+   "seconds": 113.3,
+   "modes": {"talk":71.3,"fold":26.5,"quiz":15.6,"done":0.1}
+  },
+  {
+   "id": "flat",
+   "chapter": 5,
+   "title": "A two-dimensional mistake",
+   "set": "flat",
+   "look": "default",
+   "seconds": 23.4,
+   "modes": {"hold":15.7,"talk":7.6,"done":0.1}
+  },
+  {"id":"orion","chapter":5,"title":"In Orion's belt","set":"cave","look":"default","seconds":121.2,"modes":{"talk":112.3,"walk":8.9,"done":0.1}},
+  {
+   "id": "vision",
+   "chapter": 5,
+   "title": "The shadowed Earth",
+   "set": "cosmos",
+   "look": "galaxy",
+   "seconds": 136.7,
+   "modes": {"talk":82,"fly":31.4,"arena":23.3,"done":0.1}
+  },
+  {"id":"star","chapter":6,"title":"A star gives its life","set":"cosmos","look":"dark","seconds":37.3,"modes":{"talk":22.6,"hold":14.7,"done":0.1}},
+  {
+   "id": "farewell",
+   "chapter": 6,
+   "title": "Farewell to the Medium",
+   "set": "cave",
+   "look": "default",
+   "seconds": 166.8,
+   "modes": {"talk":160.7,"walk":6.1,"done":0.1}
+  },
+  {
+   "id": "hill",
+   "chapter": 6,
+   "title": "The hill above Camazotz",
+   "set": "camazotz",
+   "look": "default",
+   "seconds": 384.7,
+   "modes": {"talk":307.1,"walk":27.5,"rhythm":21.4,"arena":15.2,"hold":13.5,"done":0.1}
+  },
+  {
+   "id": "hall",
+   "chapter": 7,
+   "title": "The marble hall",
+   "set": "central",
+   "look": "default",
+   "seconds": 417.9,
+   "modes": {"talk":360.8,"rhythm":29.6,"hold":14.2,"walk":13.3,"done":0.1}
+  },
+  {"id":"taken","chapter":8,"title":"Not Charles","set":"central","look":"default","seconds":101.7,"modes":{"talk":83.1,"hold":18.5,"done":0.1}},
+  {
+   "id": "corridor",
+   "chapter": 8,
+   "title": "The white corridor",
+   "set": "corridor",
+   "look": "default",
+   "seconds": 134.6,
+   "modes": {"talk":112.9,"hold":13.3,"walk":8.3,"done":0.1}
+  },
+  {
+   "id": "column",
+   "chapter": 9,
+   "title": "The column",
+   "set": "corridor",
+   "look": "default",
+   "seconds": 258.4,
+   "modes": {"talk":214.1,"fold":23.2,"hold":15.5,"walk":5.6,"done":0.1}
+  },
+  {"id":"approach","chapter":9,"title":"The dome","set":"camazotz","look":"dome","seconds":23.1,"modes":{"talk":17.4,"walk":5.6,"done":0.1}},
+  {
+   "id": "dome",
+   "chapter": 9,
+   "title": "IT",
+   "set": "dome",
+   "look": "default",
+   "seconds": 122.3,
+   "modes": {"talk":85.6,"rhythm":25.7,"quiz":9.3,"walk":1.6,"done":0.1}
+  },
+  {
+   "id": "frozen",
+   "chapter": 10,
+   "title": "Frozen",
+   "set": "ixchel",
+   "look": "default",
+   "seconds": 314,
+   "modes": {"talk":241.2,"rhythm":57.6,"hold":15.1,"done":0.1}
+  },
+  {
+   "id": "den",
+   "chapter": 11,
+   "title": "In Aunt Beast's care",
+   "set": "den",
+   "look": "night",
+   "seconds": 141.9,
+   "modes": {"talk":120.8,"hold":14.2,"quiz":6.8,"done":0.1}
+  },
+  {"id":"song","chapter":11,"title":"Aunt Beast's song","set":"cosmos","look":"song","seconds":39.3,"modes":{"fly":31.4,"talk":7.9,"done":0.1}},
+  {"id":"waking","chapter":11,"title":"Morning on Ixchel","set":"den","look":"day","seconds":74.1,"modes":{"talk":71.8,"walk":2.3,"done":0.1}},
+  {
+   "id": "council",
+   "chapter": 11,
+   "title": "The council hall",
+   "set": "council",
+   "look": "default",
+   "seconds": 97.5,
+   "modes": {"talk":78.4,"arena":17.6,"walk":1.5,"done":0.1}
+  },
+  {"id":"choice","chapter":12,"title":"It has to be me","set":"council","look":"default","seconds":245.1,"modes":{"talk":243.2,"walk":1.9,"done":0.1}},
+  {
+   "id": "alone",
+   "chapter": 12,
+   "title": "Alone on Camazotz",
+   "set": "camazotz",
+   "look": "night",
+   "seconds": 102.6,
+   "modes": {"talk":61.2,"walk":26.9,"hold":14.5,"done":0.1}
+  },
+  {
+   "id": "love",
+   "chapter": 12,
+   "title": "The thing IT has not",
+   "set": "dome",
+   "look": "default",
+   "seconds": 99.9,
+   "modes": {"talk":61.1,"hold":21.2,"arena":17.7,"done":0.1}
+  },
+  {"id":"home","chapter":12,"title":"Home in the broccoli","set":"yard","look":"night","seconds":68.6,"modes":{"talk":66.3,"walk":2.3,"done":0.1}}
+ ],
+ "roles": {
+  "meg": {
+   "present": 4656.8,
+   "speaking": 810.6,
+   "models": ["megnight","meg","megfur"],
+   "scenes": ["attic","kitchen","morning","school","after","woods","haunt","lab","wall","void","uriel","flight","summit","lesson","flat","orion","farewell","hill","hall","taken","corridor","column","approach","dome","frozen","den","waking","council","choice","alone","love","home"],
+   "poses": {"idle":3652.1,"lie":455.9,"move":211.7,"sit":97.9,"ride":79.9,"hold":48.9,"brace":36.9,"float":28.5,"pull":27.2,"open":18}
+  },
+  "cw": {
+   "present": 2969.4,
+   "speaking": 538,
+   "models": ["charlespj","charles"],
+   "scenes": ["kitchen","after","woods","haunt","uriel","flight","summit","lesson","flat","orion","farewell","hill","hall","taken","corridor","column","approach","dome","love","home"],
+   "poses": {"idle":2249.7,"sit":463.6,"crouch":81.4,"ride":79.9,"move":77.7,"lie":17}
+  },
+  "cal": {
+   "present": 3415,
+   "speaking": 377.2,
+   "models": ["calvin"],
+   "scenes": ["woods","haunt","lab","wall","uriel","flight","summit","lesson","flat","orion","farewell","hill","hall","taken","corridor","column","approach","dome","frozen","council","choice","home"],
+   "poses": {"idle":2869,"kneel":215.2,"sit":174.5,"ride":79.9,"move":76.3}
+  },
+  "whatsit": {
+   "present": 935.8,
+   "speaking": 335.2,
+   "models": ["whatsit"],
+   "scenes": ["kitchen","wall","uriel","orion","farewell","hill","choice","home"],
+   "poses": {"idle":902.8,"lie":20.7,"move":12.4}
+  },
+  "dad": {
+   "present": 1120.4,
+   "speaking": 205.9,
+   "models": ["father"],
+   "scenes": ["column","approach","dome","frozen","council","choice","home"],
+   "poses": {"idle":844.8,"kneel":263,"move":12.7}
+  },
+  "beast": {
+   "present": 659.3,
+   "speaking": 188.9,
+   "models": ["beast"],
+   "scenes": ["frozen","den","waking","council","choice"],
+   "poses": {"idle":577.2,"kneel":77.9,"move":4.2}
+  },
+  "who": {
+   "present": 906.4,
+   "speaking": 111.6,
+   "models": ["mrswho"],
+   "scenes": ["haunt","wall","uriel","lesson","orion","farewell","choice","home"],
+   "poses": {"idle":810.5,"sit":89.5,"move":6.3}
+  },
+  "which": {
+   "present": 804,
+   "speaking": 134.6,
+   "models": ["which"],
+   "scenes": ["wall","uriel","lesson","orion","farewell","choice","home"],
+   "poses": {"idle":798.1,"move":5.8}
+  },
+  "mom": {"present":523.3,"speaking":132.6,"models":["mother"],"scenes":["kitchen","morning","lab","home"],"poses":{"idle":379.5,"sit":141.2,"move":2.5}},
+  "red": {"present":400,"speaking":157.9,"models":["redeyes"],"scenes":["hall","taken"],"poses":{"sit":400}},
+  "uriel": {"present":278.3,"speaking":111.4,"models":["centaur"],"scenes":["uriel","flight","summit","lesson"],"poses":{"idle":195.2,"fly":79.9,"move":3.2}},
+  "fort": {"present":672.6,"speaking":0,"models":["dog"],"scenes":["kitchen","after","woods","haunt","home"],"poses":{"idle":465.8,"sit":191.3,"move":15.7}},
+  "tall": {"present":435.6,"speaking":14.3,"models":["beast"],"scenes":["frozen","council","choice"],"poses":{"idle":433.1,"move":2.5}},
+  "medium": {"present":174.9,"speaking":31.1,"models":["medium"],"scenes":["orion","farewell"],"poses":{"sit":174.9}},
+  "paperboy": {"present":152.7,"speaking":28.3,"models":["paperboy"],"scenes":["hill"],"poses":{"idle":142.3,"move":10.4}},
+  "it": {"present":203.5,"speaking":5.5,"models":["brain"],"scenes":["dome","love"],"poses":{"idle":203.5}},
+  "boy": {"present":225,"speaking":0,"models":["kid"],"scenes":["hill","column"],"poses":{"bounce":225}},
+  "clerk": {"present":93.7,"speaking":28.7,"models":["citizen"],"scenes":["hall"],"poses":{"sit":74.5,"move":13.4,"idle":5.9}},
+  "jenkins": {"present":73.3,"speaking":30.9,"models":["jenkins"],"scenes":["school"],"poses":{"idle":73.3}},
+  "cat": {"present":184.3,"speaking":0,"models":["cat"],"scenes":["attic","morning"],"poses":{"sit":184.3}},
+  "dennys": {"present":92.4,"speaking":13.6,"models":["dennys"],"scenes":["morning","home"],"poses":{"sit":52,"idle":39.1,"move":1.4}},
+  "sandy": {"present":92.4,"speaking":11.7,"models":["sandy"],"scenes":["morning","home"],"poses":{"sit":52,"idle":39.1,"move":1.4}},
+  "porter": {"present":73.3,"speaking":10.9,"models":["porter"],"scenes":["school"],"poses":{"idle":73.3}},
+  "mid": {"present":103.8,"speaking":3,"models":["beast"],"scenes":["frozen","council"],"poses":{"idle":101.4,"move":2.4}},
+  "thin": {"present":84.8,"speaking":7.7,"models":["beast"],"scenes":["council"],"poses":{"idle":84.8}},
+  "matron": {"present":43.1,"speaking":14.7,"models":["matron"],"scenes":["hill"],"poses":{"idle":42.4,"move":0.7}},
+  "g1": {"present":28.6,"speaking":0,"models":["guard"],"scenes":["taken"],"poses":{"idle":28.6}},
+  "g2": {"present":28.6,"speaking":0,"models":["guard"],"scenes":["taken"],"poses":{"idle":28.6}},
+  "late": {"present":9.1,"speaking":2.1,"models":["citizen"],"scenes":["hill"],"poses":{"idle":7.5,"move":1.6}}
+ },
+ "models": {
+  "meg": {
+   "present": 3338.4,
+   "speaking": 501.1,
+   "models": ["meg"],
+   "scenes": ["morning","school","after","woods","haunt","lab","wall","void","uriel","flight","summit","lesson","flat","orion","farewell","hill","hall","taken","corridor","column","approach","dome","frozen"],
+   "poses": {"idle":2609.9,"lie":314,"move":137.7,"ride":79.9,"sit":67.3,"hold":48.9,"brace":36.9,"float":28.5,"pull":15.3}
+  },
+  "calvin": {
+   "present": 3415,
+   "speaking": 377.2,
+   "models": ["calvin"],
+   "scenes": ["woods","haunt","lab","wall","uriel","flight","summit","lesson","flat","orion","farewell","hill","hall","taken","corridor","column","approach","dome","frozen","council","choice","home"],
+   "poses": {"idle":2869,"kneel":215.2,"sit":174.5,"ride":79.9,"move":76.3}
+  },
+  "charles": {
+   "present": 2613.1,
+   "speaking": 465.7,
+   "models": ["charles"],
+   "scenes": ["after","woods","haunt","uriel","flight","summit","lesson","flat","orion","farewell","hill","hall","taken","corridor","column","approach","dome","love","home"],
+   "poses": {"idle":2249.7,"sit":107.2,"crouch":81.4,"ride":79.9,"move":77.7,"lie":17}
+  },
+  "whatsit": {
+   "present": 935.8,
+   "speaking": 335.2,
+   "models": ["whatsit"],
+   "scenes": ["kitchen","wall","uriel","orion","farewell","hill","choice","home"],
+   "poses": {"idle":902.8,"lie":20.7,"move":12.4}
+  },
+  "beast": {
+   "present": 1283.6,
+   "speaking": 213.9,
+   "models": ["beast"],
+   "scenes": ["frozen","den","waking","council","choice"],
+   "poses": {"idle":1196.4,"kneel":77.9,"move":9.2}
+  },
+  "father": {
+   "present": 1120.4,
+   "speaking": 205.9,
+   "models": ["father"],
+   "scenes": ["column","approach","dome","frozen","council","choice","home"],
+   "poses": {"idle":844.8,"kneel":263,"move":12.7}
+  },
+  "megfur": {
+   "present": 829.8,
+   "speaking": 184.9,
+   "models": ["megfur"],
+   "scenes": ["den","waking","council","choice","alone","love","home"],
+   "poses": {"idle":610.2,"lie":141.9,"move":59.7,"open":18}
+  },
+  "mrswho": {
+   "present": 906.4,
+   "speaking": 111.6,
+   "models": ["mrswho"],
+   "scenes": ["haunt","wall","uriel","lesson","orion","farewell","choice","home"],
+   "poses": {"idle":810.5,"sit":89.5,"move":6.3}
+  },
+  "which": {
+   "present": 804,
+   "speaking": 134.6,
+   "models": ["which"],
+   "scenes": ["wall","uriel","lesson","orion","farewell","choice","home"],
+   "poses": {"idle":798.1,"move":5.8}
+  },
+  "mother": {"present":523.3,"speaking":132.6,"models":["mother"],"scenes":["kitchen","morning","lab","home"],"poses":{"idle":379.5,"sit":141.2,"move":2.5}},
+  "redeyes": {"present":400,"speaking":157.9,"models":["redeyes"],"scenes":["hall","taken"],"poses":{"sit":400}},
+  "megnight": {"present":488.6,"speaking":124.7,"models":["megnight"],"scenes":["attic","kitchen"],"poses":{"idle":432,"sit":30.6,"move":14.2,"pull":11.9}},
+  "centaur": {"present":278.3,"speaking":111.4,"models":["centaur"],"scenes":["uriel","flight","summit","lesson"],"poses":{"idle":195.2,"fly":79.9,"move":3.2}},
+  "dog": {"present":672.6,"speaking":0,"models":["dog"],"scenes":["kitchen","after","woods","haunt","home"],"poses":{"idle":465.8,"sit":191.3,"move":15.7}},
+  "charlespj": {"present":356.4,"speaking":72.3,"models":["charlespj"],"scenes":["kitchen"],"poses":{"sit":356.4}},
+  "medium": {"present":174.9,"speaking":31.1,"models":["medium"],"scenes":["orion","farewell"],"poses":{"sit":174.9}},
+  "paperboy": {"present":152.7,"speaking":28.3,"models":["paperboy"],"scenes":["hill"],"poses":{"idle":142.3,"move":10.4}},
+  "citizen": {"present":102.8,"speaking":30.8,"models":["citizen"],"scenes":["hill","hall"],"poses":{"sit":74.5,"move":15,"idle":13.4}},
+  "brain": {"present":203.5,"speaking":5.5,"models":["brain"],"scenes":["dome","love"],"poses":{"idle":203.5}},
+  "kid": {"present":225,"speaking":0,"models":["kid"],"scenes":["hill","column"],"poses":{"bounce":225}},
+  "jenkins": {"present":73.3,"speaking":30.9,"models":["jenkins"],"scenes":["school"],"poses":{"idle":73.3}},
+  "cat": {"present":184.3,"speaking":0,"models":["cat"],"scenes":["attic","morning"],"poses":{"sit":184.3}},
+  "dennys": {"present":92.4,"speaking":13.6,"models":["dennys"],"scenes":["morning","home"],"poses":{"sit":52,"idle":39.1,"move":1.4}},
+  "sandy": {"present":92.4,"speaking":11.7,"models":["sandy"],"scenes":["morning","home"],"poses":{"sit":52,"idle":39.1,"move":1.4}},
+  "porter": {"present":73.3,"speaking":10.9,"models":["porter"],"scenes":["school"],"poses":{"idle":73.3}},
+  "matron": {"present":43.1,"speaking":14.7,"models":["matron"],"scenes":["hill"],"poses":{"idle":42.4,"move":0.7}},
+  "guard": {"present":57.2,"speaking":0,"models":["guard"],"scenes":["taken"],"poses":{"idle":57.2}}
+ },
+ "poses": {
+  "idle": 15047.5,
+  "sit": 2095.6,
+  "kneel": 556.1,
+  "lie": 493.5,
+  "move": 462.4,
+  "ride": 239.9,
+  "bounce": 225,
+  "crouch": 81.4,
+  "fly": 79.9,
+  "hold": 48.9,
+  "brace": 36.9,
+  "float": 28.5,
+  "pull": 27.2,
+  "open": 18
+ },
+ "fixedCameras": {
+  "summit.view": 39.7,
+  "central.game:tables": 29.6,
+  "dome.game:pulse": 25.7,
+  "corridor.game:glasses": 23.2,
+  "corridor.column": 23,
+  "camazotz.game:bounce": 21.4,
+  "dome.game:love": 21.2,
+  "cave.okeefe": 18.6,
+  "central.game:grip": 18.5,
+  "school.game:temper": 17.1,
+  "ixchel.beasts": 16,
+  "corridor.game:ariel": 15.5,
+  "home.game:boots": 15.1,
+  "central.game:gaze": 14.2,
+  "dome.it": 14.2,
+  "home.game:math": 12,
+  "cave.mother": 10.7,
+  "haunt.enter": 10.5,
+  "dome.game:elements": 9.3,
+  "den.wake": 9,
+  "dome.enter": 7.2,
+  "summit.gold": 2.4
+ }
+}

@@ -4,6 +4,7 @@ import { tex } from './assets.js';
 import { ALBEDO } from './baked.js';
 import { finish, hasFinish, RELIEF_TIERS, reliefBudget } from './finish.js';
 import * as S from './surface.js';
+import { provideSurfaces } from '../bridge/sources.js';
 
 export const U = {
   uTime: { value: 0 }, uWind: { value: 1 }, uWet: { value: 0 }, uGlow: { value: 1 }, uPane: { value: new THREE.Color(0.5, 0.6, 0.8) }, uLamp: { value: 1 }, uRain: { value: 0 }, uPulse: { value: 0 }, uPlayer: { value: new THREE.Vector3() },
@@ -94,6 +95,7 @@ export function material(name, cut = false) {
   if (!cache.has(k)) cache.set(k, make(name, cut).catch(e => { cache.delete(k); throw e; }));
   return cache.get(k);
 }
+provideSurfaces((name, o) => material(name, !!o?.cut));
 // Will this surface break its own outline?
 export const cuts = n => { const F = finish(n), t = RELIEF_TIERS[settings.tier]; return settings.tier > 0 && F.cut && F.depth >= t.min; };
 

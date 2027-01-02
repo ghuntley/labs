@@ -31,7 +31,7 @@ export class Renderer {
   constructor(canvas, level) {
     this.canvas = canvas;
     const r = this.r = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, stencil: false, powerPreference: 'high-performance' });
-    r.setPixelRatio(1); r.toneMapping = THREE.NoToneMapping; r.shadowMap.type = THREE.PCFSoftShadowMap;
+    r.setPixelRatio(1); r.toneMapping = THREE.NoToneMapping; r.shadowMap.type = THREE.PCFShadowMap;
     this.gl = r.getContext();
     this.floatOK = r.extensions.has('EXT_color_buffer_float') || r.extensions.has('EXT_color_buffer_half_float');
     this.auto = pickQuality(this.gl);
@@ -54,7 +54,8 @@ export class Renderer {
     if (!this.floatOK) for (const t of [this.post.scene, ...this.post.mips, ...(this.post.aoRT || []), this.post.rayRT, this.post.rayRT2]) if (t) t.texture.type = THREE.UnsignedByteType;
     cfg.aniso = Math.min(q.aniso, this.r.capabilities.getMaxAnisotropy()); cfg.half = !q.detail; settings.detail = !!q.detail; settings.tier = q.relief; settings.lit = q.relief > 0; setRelief(q.relief);
     this.r.shadowMap.enabled = q.shadow > 0; this.sun.castShadow = q.shadow > 0;
-    if (this.sun.shadow.map) { this.sun.shadow.map.dispose(); this.sun.shadow.map = null; }
+    if (this.sun.shadow.map) { this.sun.shadow.map.depthTexture?.dispose(); this.sun.shadow.map.dispose(); this.sun.shadow.map = null; }
+    this.sun.shadow.radius = 1.5;
     this.sun.shadow.mapSize.set(q.shadow || 512, q.shadow || 512);
     for (const l of this.pool) this.scene.remove(l);
     this.pool = Array.from({ length: q.lights }, () => { const l = new THREE.PointLight(0xffffff, 0, 20, 1.5); this.scene.add(l); return l; });
@@ -158,7 +159,7 @@ export class Renderer {
     if (!P.rayRT) return;
     const v = P.vol, air = this.air || 0;
     v.uCamW.value.copy(cam.matrixWorld); v.uCamP.value.copy(cam.position);
-    const map = this.sun.shadow.map?.texture, sunOn = !inside && map && this.sun.intensity > 0.2 && air > 0;
+    const map = this.sun.shadow.map?.depthTexture, sunOn = !inside && map && this.sun.intensity > 0.2 && air > 0;
     v.tShadow.value = map || null; v.uShadowM.value.copy(this.sun.shadow.matrix); v.uL.value.copy(this.sunDir);
     v.uLC.value.copy(this.sun.color).multiplyScalar(this.sun.intensity);
     v.uAir.value.set(sunOn && this.dyn > 0.75 ? 0.003 * air : 0, this.shadowR * 2.2, focus.y, this.time);

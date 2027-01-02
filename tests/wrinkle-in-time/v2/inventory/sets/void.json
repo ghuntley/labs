@@ -1,0 +1,97 @@
+{
+ "kind": "game-layout",
+ "v": 1,
+ "game": "wrinkle-in-time",
+ "id": "void",
+ "seed": 1219850847,
+ "indoor": false,
+ "bounds": [-5,0,-5,5,20,5],
+ "screen": {"rank":19,"seconds":28.5,"share":0.006,"modes":{"talk":14.2,"hold":14.2,"done":0.1},"scenes":["void"],"dwell":[[0,0,28.5]]},
+ "play": {"surface":"grass","ambience":"void","cameraDistance":4.2,"speed":1,"reach":2.2,"floating":true},
+ "walkable": {
+  "outline": {"kind":"rects","rects":[[-5,-5,5,5]]},
+  "area": 97.9,
+  "freeArea": 97.9,
+  "bodyRadius": 0.28,
+  "region": {
+   "x0": -5,
+   "z0": -5,
+   "step": 0.10417,
+   "nx": 97,
+   "nz": 97,
+   "type": "rle",
+   "rle": [98,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,98]
+  },
+  "free": {
+   "x0": -5,
+   "z0": -5,
+   "step": 0.10417,
+   "nx": 97,
+   "nz": 97,
+   "type": "rle",
+   "rle": [98,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,2,95,98]
+  }
+ },
+ "colliders": [],
+ "marks": {"start":{"pos":[0,0,0],"yaw":0,"pose":"float","uses":["spawn"],"seconds":28.5}},
+ "spawns": [{"scene":"void","who":"meg","model":"meg","mark":"start","player":true}],
+ "routes": [],
+ "spots": [],
+ "games": [{"scene":"void","id":"void","kind":"hold","title":"Hold on through the void","mode":"steady"}],
+ "keepClear": [],
+ "openings": [],
+ "portals": [],
+ "rooms": [],
+ "walls": [],
+ "lights": [
+  {"id":"l0","type":"point","pos":[1.5,2.5,2.5],"color":[0.279,0.352,1],"intensity":6,"range":10,"decay":1.5,"group":"lamps","mode":"baked"},
+  {"id":"l1","type":"point","pos":[-2,2,-2],"color":[0.527,0.216,1],"intensity":6,"range":10,"decay":1.5,"group":"lamps","mode":"baked"}
+ ],
+ "sun": {"dir":[0.4854,0.7174,0.4998],"color":[0.216,0.279,1],"intensity":0.6,"strength":1,"range":60},
+ "sky": {
+  "type": "void",
+  "zenith": [0,0,0.004],
+  "horizon": [0.01,0.01,0.03],
+  "ground": [0.0035,0.0035,0.0105],
+  "intensity": 1,
+  "visible": true,
+  "nebula": [[0.05,0.06,0.2],[0.1,0.03,0.15]]
+ },
+ "default": "default",
+ "variants": {
+  "default": {
+   "look": "void",
+   "seconds": 28.5,
+   "sun": {"dir":[0.4854,0.7174,0.4998],"color":[0.216,0.279,1],"intensity":0.6,"strength":1,"range":60},
+   "sky": {
+    "type": "void",
+    "zenith": [0,0,0.004],
+    "horizon": [0.01,0.01,0.03],
+    "ground": [0.0035,0.0035,0.0105],
+    "intensity": 1,
+    "visible": true,
+    "nebula": [[0.05,0.06,0.2],[0.1,0.03,0.15]]
+   },
+   "ambient": {"sky":[0.117,0.162,0.527],"ground":[0.03,0.021,0.014],"intensity":0.8},
+   "fog": {"color":[0.01,0.01,0.03],"density":0,"height":0,"falloff":0.02,"max":0.96,"sun":0.5},
+   "exposure": 1.3,
+   "grade": {"saturation":1.05,"contrast":1.06,"vignette":0.7,"shadows":[0.96,1,1.06],"highlights":[1.04,1,0.96],"bloom":0.14},
+   "character": {"fill":0.4,"rim":1},
+   "weather": "gossamer",
+   "lightScale": 1,
+   "lamps": 1,
+   "glow": 1,
+   "wind": 1
+  }
+ },
+ "cameras": {},
+ "fx": [],
+ "shafts": [],
+ "extras": [{"kind":"dust","n":600,"r":30,"color":[0.117,0.162,1]}],
+ "crowd": [],
+ "props": [],
+ "scatter": [],
+ "prims": [],
+ "dressing": {"props":[],"decals":0},
+ "layout": []
+}

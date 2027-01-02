@@ -372,7 +372,7 @@ function adapt(raw) {
   let d = R.dyn;
   if (fps < 38 && d > 0.6) { d = Math.max(0.6, d - 0.1); perf.good = 0; }
   else if (fps > 56 && d < 1 && ++perf.good > 3) { d = Math.min(1, d + 0.05); perf.good = 0; }
-  if (d !== R.dyn) { R.dyn = d; R.resize(view.w, view.h, devicePixelRatio || 1); }
+  R.setScale(d);
 }
 
 function frame(now) {
@@ -410,6 +410,7 @@ function frame(now) {
   const evs = holdT > 0 ? [] : g.events.splice(0);
   onEvents(g, evs); sound.update(g, evs, dt);
   const m = sound.voices.mouth();
+  view.heard = sound.voices.clock();
   view.mouth = m !== null ? m : voiced() && sound.c && g.line && sound.voices.has(g.line) ? 0 : null;
   if (result) {
     endT += dt;
@@ -470,7 +471,7 @@ function closeJournal() {
 // ---------------------------------------------------------------- settings and help
 function syncAuto() { $('autobtn').setAttribute('aria-pressed', String(prefs.auto)); if (game && !AUTO) game.auto = prefs.auto; }
 function applyPrefs() {
-  Object.assign(view.opts, { shake: prefs.shake, flash: prefs.flash, motion: prefs.motion });
+  view.setComfort({ shake: prefs.shake, flash: prefs.flash, motion: prefs.motion });
   document.documentElement.style.setProperty('--ts', prefs.text);
   sound.apply(); syncAuto();
   if (game && !QUICK && prefs.voice > 0 && !sound.voices.cur) sound.voices.use(game.scene.ch.n);
@@ -588,11 +589,11 @@ async function boot() {
   $('loadbar').style.setProperty('--v', 0.4);
   try {
     const V = await import('./view.js');
-    try { view = new V.View($('scene'), wantQuality() || (TRAILER ? 'high' : undefined)); }
+    try { view = await V.View.create($('scene'), wantQuality() || (TRAILER ? 'high' : undefined), { fixed: TRAILER }); }
     catch (e) { console.warn(e); return fail('A Wrinkle in Time needs WebGL 2. Try a current browser with hardware acceleration turned on.'); }
   } catch (e) { console.warn(e); return fail('The game failed to load. Check your connection and try again.'); }
   $('scene').dataset.quality = view.R.level;
-  $('scene').addEventListener('webglcontextlost', e => { e.preventDefault(); fail('The graphics context was lost. Reload to continue; your progress is saved.'); });
+  view.R.onLost(() => fail('The graphics context was lost. Reload to continue; your progress is saved.'));
   hud = new Hud(view, prefs); input = new Input($('scene'), prefs); input.bindTouch($('touch')); input.bindHold($('stage'));
   sound = new Sound(prefs); link = new Link(net);
   view.onCue = c => { if (screen === 'play') sound.play(c, 0.6); };
