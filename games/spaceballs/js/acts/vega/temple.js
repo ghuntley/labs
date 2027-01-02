@@ -1,0 +1,95 @@
+// 14. Merchandising.
+import { scene, holdWalk } from '../../core/blocking.js';
+import { party, tag, gather, statue, dinks, lead } from './common.js';
+
+const tunnel = scene('tunnel', 'Follow the Dinks', 40, [2626, 2680], 'desert', async g => {
+  g.music('mystery');
+  const hatch = g.props.get('hatch');
+  await g.cut(async () => {
+    const P = party(g, 'templeOut'), D = dinks(g, g.at('temple', 0, 2.5), 5);
+    g.group([P.starr, D[0]], { d: 9, up: 2 });
+    hatch?.set('found', 1); g.sfx('creak'); g.fx('sand', { at: 'temple', scale: 2 }); await hatch?.tween({ open: 1 }, 1.2);
+    D.forEach(d => d.go('temple')); for (const a of Object.values(P)) a.go('temple', { near: 1 });
+    await g.wait(2.5);
+  });
+  await g.stage('temple');
+  statue(g);
+  const P = party(g, 'stairs');
+  ['starr', 'barf', 'vespa', 'dot'].forEach((k, i) => P[k].place(g.by('top', i % 2 ? 1 : -1, (i >> 1) * 1.5)));
+  const D = dinks(g, 'stairs', 5);
+  await g.chat('tunnel', { upto: 3, each: L => { if (L.id === 'tunnel.1') g.react(D, 'wave'); } });
+  g.take(P.starr); tag(g, [P.barf, P.vespa, P.dot]); D.forEach((d, i) => d.go(g.at('hall', (i - 2) * 1.2, 3)));
+  await g.reach('hall', 'Follow the Dinks into the temple', { r: 3 });
+  await g.cut(async () => { g.push('est', 4, 0.2); await g.talk('tunnel', { from: 4, cams: { 4: 'hold' } }); });
+  D.forEach((d, i) => d.run(g.at('mid', i % 2 ? 8 : -8, 4)));
+  await g.reach('mid', 'Approach the great statue', { r: 3 });
+});
+
+const wake = scene('wake', 'Yogurt?', 41, [2680, 2768], 'temple', async g => {
+  g.music('mystery');
+  const idol = statue(g), P = party(g, 'hero'); gather(g, P, true);
+  const all = Object.values(P);
+  const yogurt = g.spawn('yogurt', 'yogurt', g.at('statue', 0, 0.5), { visible: false });
+  let steam = [], fire = [];
+  await g.cut(async () => {
+    await g.talk('wake', {
+      steam: async () => { g.cam.shot('statue'); g.rumble(2, 0.4); g.sfx('steam'); steam = ['earL', 'earR'].map(k => g.emitter('steam', idol.mark(k), { scale: 2 })); await g.wait(1.8); },
+      each: L => { if (L.id === 'wake.2') P.dot.run('hall'); if (L.id === 'wake.4') { P.dot.stop(); P.dot.run('p4'); } },
+      fire: async () => { g.cam.shot('face'); idol.tween({ eyes: 1 }, 0.5); g.sfx('flamer'); g.shake(0.6); fire = ['eyeL', 'eyeR'].map(k => g.emitter('fire', idol.mark(k), { scale: 1.5 })); g.react(all, 'recoil'); await g.wait(1.5); },
+    });
+    g.music('none');
+    await g.talk('voice', { away: () => g.cam.shot('statue'), emerge: async () => {
+      [...steam, ...fire].forEach(e => e.stop()); idol.tween({ eyes: 0 });
+      g.cam.shot({ pos: [3.6, 1.0, 5.5], at: [0, 1, 9.5], fov: 45 }); g.sfx('gears'); g.rumble(1.5, 0.3);
+      await idol.tween({ door: 1 }, 1.5); g.fx('steam', { at: idol.mark('door'), scale: 2 });
+      yogurt.show(); await yogurt.go('sage', { speed: 1.4 }); g.music('temple');
+    } });
+  });
+  g.possess(P.starr, { control: 'none' });
+  await g.act('Bow to the great Yogurt', () => g.react(all, 'bow', { wait: 1 }));
+  await g.chat('fame', { each: L => { if (L.id === 'fame.7') { yogurt.hold('ring'); yogurt.tween({ glow: 1 }); g.fx('glitter', { at: yogurt.chest }); g.sfx('magic'); } } });
+  yogurt.tween({ glow: 0 }); yogurt.hold(null);
+  await g.chat('secret', { reveal: async () => { g.cam.shot('gate'); g.sfx('gears'); g.rumble(2, 0.3); await g.prop('gate').tween({ open: 1 }, 2); g.music('shop'); g.fx('confetti', { at: [9, 2, 1], scale: 2 }); await g.wait(0.8); } });
+});
+
+const shop = scene('shop', 'Where the real money is made', 41, [2768, 2819], 'shop', async g => {
+  g.music('shop');
+  const yogurt = g.spawn('yogurt', 'yogurt', g.at('entry', 0, 1.5)), P = party(g, 'entry'), all = Object.values(P);
+  const D = dinks(g, g.at('mid', 2.5, -3), 4);
+  await g.chat('tour', { upto: 1 });
+  g.possess(P.starr, { control: 'none' });
+  // Walk this way.
+  lead(g, P.starr, { ahead: 4, side: 1, up: 1.5, look: 1 });
+  P.starr.pose('limp');
+  await g.play(holdWalk, { text: 'Walk this way', label: 'Shuffle', to: 'mid', speed: 1.1, goalLabel: 'Shuffle', escort: [[yogurt, 0, 1.6], [P.barf, 1, -1.2], [P.vespa, -1, -1.4], [P.dot, 0, -2.4]] });
+  P.starr.pose('idle');
+  await g.chat('tour', { after: 1 });
+  g.take(P.starr, { walk: true });
+  g.merch('m', [-6, 0, -7], 'Spaceballs: the toilet paper');
+  const pitch = k => async () => {
+    await g.cut(async () => { yogurt.place(g.free(g.at(k, 1.1, -0.2))); yogurt.face(P.starr, true); P.starr.face(yogurt); yogurt.do('point'); await g.talk(k); });
+  };
+  await g.errands({ shirt: { at: 'shirt', label: 'The undershirt', fn: pitch('shirt') }, book: { at: 'book', label: 'The coloring pages', fn: pitch('book') }, lunch: { at: 'lunch', label: 'The lunch pail', fn: pitch('lunch') }, cereal: { at: 'cereal', label: 'The breakfast flakes', fn: pitch('cereal') } }, { text: 'Browse the merchandise' });
+  await g.use('flamer', 'The flamethrower', { text: 'See Yogurt’s personal favorite' });
+  await g.cut(async () => {
+    yogurt.place(g.at('flamer', 0, -1.5, Math.PI / 2)); P.starr.place(g.at('flamer', 2, -2.5)); P.starr.face(yogurt, true);
+    D.forEach((d, i) => { d.place(g.at('flamer', -2 - (i % 2) * 0.8, -1 - i * 0.5)); d.face(yogurt, true); });
+    yogurt.hold('flamer');
+    await g.talk('flamer', { turn: false, flame: async () => {
+      g.group([yogurt, ...D], { yaw: yogurt.yaw + 1.5, d: 6 }); yogurt.pose('aim');
+      const m = yogurt.rel(0.1, 0.6, 0.6), e = g.emitter('flamer', m, { to: yogurt.rel(0.1, 1.2, 4.5) }); g.sfx('flamer'); g.shake(0.3); g.react(D, 'jump');
+      await g.wait(1.8); e.stop(); yogurt.pose('idle');
+    } });
+    yogurt.hold(null);
+  });
+  await g.use('doll', 'The action figure', { text: 'Behold the collector’s piece' });
+  await g.cut(async () => {
+    yogurt.place(g.at('doll', 0, -1, Math.PI)); P.starr.place(g.at('doll', 1.2, -2.2)); g.pair(yogurt, P.starr, true);
+    all.slice(1).forEach((a, i) => { a.place(g.at('doll', [-1.6, -0.4, 2.4][i], -3.4)); a.face(yogurt, true); });
+    yogurt.hold('doll');
+    await g.talk('doll', { pull: async () => { g.cam.frame(yogurt, 'close'); yogurt.do('pullLever'); g.sfx('zip'); await g.wait(0.7); } });
+    yogurt.do('laugh'); await g.wait(1);
+  });
+});
+
+export default { id: 'temple', cast: ['starr', 'barf', 'vespa', 'dot', 'yogurt', 'dink', 'dink:chief'], models: ['statue'], scenes: [tunnel, wake, shop] };
