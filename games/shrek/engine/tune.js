@@ -21,10 +21,13 @@ export const TUNE = {
   // gameplay camera that keeps a second character in view
   watchTurnRate: 1.6, watchBackMul: 1.35, watchSmallBackMul: 1.1, watchSideRad: 0.45, watchFovMaxDeg: 72, watchBias: 0.45,
   // walking-and-talking camera
-  strollCam: true, strollAfterSec: 0.8, strollMinM: 7, strollNearM: 9, strollSpanM: 4.5, strollGapM: 0.7, strollHallM: 30, strollLingerSec: 4, strollCutSec: 9, strollFovDeg: 38, strollZoom: 1, strollBlur: 0.25,
+  strollCam: true, strollAfterSec: 0.25, strollMinM: 6, strollNearM: 9, strollSpanM: 4.5, strollGapM: 0.7, strollHallM: 30, strollLingerSec: 4, strollCutSec: 3.5, strollFovDeg: 34, strollZoom: 1, strollBlur: 0.3,
   strollLookRad: 0.6, strollLeaveSec: 0.6, talkLean: 0.3,
   // the same camera for talk in one place, with ordinary steering
-  chatCam: true, chatAfterSec: 0.7, chatMinSec: 2.2, chatNearM: 6.5, chatFarM: 10, chatWanderM: 5, chatCutSec: 6, chatLingerSec: 1.5, chatSpanM: 7,
+  chatCam: true, chatAfterSec: 0.25, chatMinSec: 1.4, chatNearM: 6.5, chatFarM: 10, chatWanderM: 5, chatCutSec: 3, chatLingerSec: 1.5, chatSpanM: 7, chatGoalM: 9, chatApartM: 4.5,
+  // closer shots inside that coverage, in head heights of frame; talk alone; cutting away to a distant speaker
+  singleFovDeg: 30, oneHeads: 4.2, nearHeads: 3.0, wideHeads: 6.5, singleBlur: 0.45,
+  soloCam: true, soloMinM: 7, soloMinSec: 2.2, cutawayMaxM: 60, cutawayMaxSec: 4.5, cutawayGapSec: 7,
   // framed shots keep their subjects in view; walkers step round one another
   angleYieldCost: 0.6, keepInFrame: true, keepInFrameRate: 4, avoidOthers: true, avoidLookM: 1.6, glanceInPlay: true,
   shakeDecayPerSec: 1.8, shakeMaxM: 0.14, shakeMaxRad: 0.03,

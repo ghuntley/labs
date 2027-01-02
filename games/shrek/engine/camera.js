@@ -52,7 +52,7 @@ export class Camera {
   staging(free = false) {
     const g = this.g, s = free ? null : this.shotNow, W = !free && this.mode === 'follow' ? this.stroll.on : null;
     let who = free ? null : this.lit.subject, mode = free ? 'lens' : this.mode;
-    if (W) { mode = 'stroll'; who ||= W.cast; }
+    if (W) { mode = 'stroll'; who ||= W.seen || W.cast; }
     else if (mode === 'follow') who ||= [this.target || g.player];
     else if (!who) {
       who = [].concat(s?.on || s?.track || s?.ride || []).map(a => (typeof a === 'string' ? g.actor(a) : a)).filter(a => a?.eye);
@@ -63,7 +63,7 @@ export class Camera {
           .sort((a, b) => a[1] - b[1]).slice(0, 3).map(x => x[0]);
       }
     }
-    return { mode, kind: this.lit.kind || mode, cine: !!g.cine, subjects: who.filter(a => a && !a.gone && a.visible), light: this.lit.light !== undefined ? this.lit.light : this.sceneLight, take: this.takes };
+    return { mode, kind: this.lit.kind || (W ? (W.one ? (W.kind === 'near' ? 'close' : 'medium') : 'two') : mode), cine: !!g.cine, subjects: who.filter(a => a && !a.gone && a.visible), light: this.lit.light !== undefined ? this.lit.light : this.sceneLight, take: this.takes };
   }
   // { from, at, fov, roll, to: { from, at, fov, roll }, path: [points], dur, blend, ease, track, blur, focus, ride: actor, rel: [r,u,f], light, subject }
   shot(o) {
