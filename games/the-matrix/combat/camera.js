@@ -30,7 +30,7 @@ export class CombatCam {
   // Half-angle within which a foe counts as seen. Narrow screens narrow it, within reason.
   cone() {
     const A = TUNE.ai.viewConeRad, asp = aspectOf(this.g); if (asp >= C.tallFrom) return A;
-    return Math.max(C.tallConeMin, Math.min(A, Math.atan(halfWidth(this.g.cam.fov || 55, asp)) * (A / 0.75)));
+    return Math.min(A, Math.max(C.tallConeMin, Math.atan(halfWidth(this.g.cam.fov || 55, asp)) * (A / 0.75)));
   }
 
   assist(cam, a, rdt) {
@@ -101,7 +101,7 @@ export class CombatCam {
         if (live(f.aimAt)) cam.yaw = dampAngle(cam.yaw, yawTo(a.pos, f.aimAt.pos), 3, rdt);
         else if (touch && !f.shelter && this.idle > 1.5 && !live(f.lock) && (inp.assist ?? true)) {
           // nobody in view: bring the nearest opponent round
-          if ((this.seekT = (this.seekT || 0) - rdt) <= 0) { this.seekT = 0.3; this.seek = c.foes(a).some(e => c.onScreen(e)) && !this.seek ? null : c.nearestVisible(a, 30); }
+          if ((this.seekT = (this.seekT || 0) - rdt) <= 0) { this.seekT = 0.3; this.seek = c.foes(a).some(e => c.onScreen(e, true)) && !this.seek ? null : c.nearestVisible(a, 30); }
           if (live(this.seek)) { const to = yawTo(a.pos, this.seek.pos); cam.yaw = dampAngle(cam.yaw, to, TUNE.touch.followK * 0.6, rdt); if (Math.abs(wrap(to - cam.yaw)) < 0.15) this.seek = null; }
           else this.seek = null;
         }

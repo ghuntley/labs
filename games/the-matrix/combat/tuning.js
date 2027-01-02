@@ -159,7 +159,7 @@ export const TUNE = {
     cineSec: 1.3, cineCoolSec: 10, cineRadiusM: 3.0, returnBlendSec: 0.35, collidePadM: 0.25,
     // narrow (portrait) screens, blended in from aspect 1.2 down to 0.5
     tallFrom: 1.2, tallFull: 0.5, tallDistMul: 1.12, tallFovDeg: 5, tallSqueezeFovDeg: 6, tallGunDistMul: 1.2, tallShoulderMul: 0.35, tallGunShoulderM: 0.42, tallDropM: 0.45, tallThumbDropM: 0.25,
-    tallPitchRad: -0.1, tallLockOffsetMul: 0.6, tallFitMaxM: 1.8, tallFitRangeM: 6, tallShiftM: 1.1, tallFollowRad: 0.22, tallCineMul: 1.45, tallOrbitFovDeg: 8, tallConeMin: 0.6,
+    tallPitchRad: -0.1, tallLockOffsetMul: 0.6, tallFitMaxM: 1.8, tallFitRangeM: 6, tallShiftM: 1.1, tallFollowRad: 0.22, tallCineMul: 1.45, tallOrbitFovDeg: 8, tallConeMin: 0.4,
     grabOffsetRad: 0.9,
   },
 

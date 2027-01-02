@@ -522,7 +522,7 @@ export function createPainter(ctx, env = {}) {
       const me = e.actor && e.actor === g.player;
       switch (e.type) {
         case 'hit':
-          if (e.target === g.player && e.src?.pos && e.kind !== 'chip' && (e.kind === 'bullet' || !g.combat.onScreen(e.src))) { hurts.push({ from: [...e.src.pos], t: 0, dmg: e.dmg || 5 }); if (hurts.length > 5) hurts.shift(); }
+          if (e.target === g.player && e.src?.pos && e.kind !== 'chip' && (e.kind === 'bullet' || !g.combat.onScreen(e.src, true))) { hurts.push({ from: [...e.src.pos], t: 0, dmg: e.dmg || 5 }); if (hurts.length > 5) hurts.shift(); }
           else if (e.src === g.player && e.target?.pos) seen.hitAt = e.point ? [...e.point] : e.target.chest;
           break;
         case 'lock': lockT = 0; break;

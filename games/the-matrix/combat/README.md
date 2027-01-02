@@ -34,8 +34,24 @@ await g.fight({
 | sprint | Shift | L3 | Sprint. On a pad one click lasts until the stick is released |
 | reload / swap / lock | X / G or Tab / T | D-down / D-right / R3 | Reload, cycle weapons and fists, lock on |
 
-On a gamepad RT fires while armed and D-pad up then toggles bullet time unless a finisher is offered. Touch gets wider aim assist and hold-to-combo.
+On a gamepad RT fires while armed and D-pad up then toggles bullet time unless a finisher is offered.
 Sprint and jump alongside a wall to wall-run. In flight: move, Space up, C down, Shift boost.
+
+### Touch
+`touch.js` fits every verb into the shell's eight buttons (`hud.touch`). Values are in `TUNE.touch`.
+
+| Verb | On touch |
+| --- | --- |
+| Strike, fire | Hold Hit or Fire. Fire finds the nearest visible target. With assists off an Aim button toggles aiming |
+| Counter, block | Tap or hold Parry |
+| Heavy, throw, disarm | Heavy. Pull away for a throw. With a gun in hand Heavy also counters, disarms and finishes |
+| Dodge, dive, cover | Dodge. A dive works for a second after firing. Dodge toward cover, or in place beside it, to take it; again to leave |
+| Pick up, swap | Swap |
+| Sprint, slide | Hold the stick at full tilt. Dodge onward at a sprint to slide |
+| Lock on | Tap an opponent; tap again to let go. Duels lock on by themselves |
+| Escape a grab | Hold Hit |
+
+The layout holds still during a fight. A `g.ui.prompt` on another action takes the last slot for the rest of the fight. Fights that ask for throws or disarms (`goal`, `bot` or `asks`) get a Power button that prefers them, and `headshot` goals aim assisted fire at the head. Hints are reworded to name the buttons shown, and `{sprint}` becomes the stick. The camera turns toward opponents left out of view. Outside fights an armed, threatened or flying hero gets buttons through `g.ui.touch` unless a script set its own.
 
 ### Cover
 In a fight, an armed hero (or anyone facing gunfire) can take cover behind nearby geometry.
@@ -65,6 +81,7 @@ Calling `g.abilities()` again keeps health and ammunition.
 | `until(g, enc)`, `survive` | End conditions. With either, clearing foes does not end the fight |
 | `goal` | `{counter: 3, heavy: 2}` ends when the player has done these. Keys: `light heavy hits kill counter parry block dodge perfectDodge throw disarm finisher guardBreak breakFree focus dive nearMiss headshot special stopped absorb bulletTime wallKick pickup cover sheltered clash` |
 | `bot` | Hint for the autopilot when using `until`: a goal key, a list, or `'flee'` |
+| `asks` | Optional goal keys, such as a bonus. Their prompts persist and touch offers them directly |
 | `noFail, failText, onDown` | Player at 0 hp emits `kill` and stays down until `g.combat.revive`. `onDown(g, enc, src, o)`; `onFail(g, enc, src, text)` runs just before a normal failure |
 | `keep` | Leave surviving foes in the world afterwards |
 | `update(g, enc, dt)` | Per-step hook |
@@ -84,7 +101,7 @@ Calling `g.abilities()` again keeps health and ammunition.
 
 Resolves `'done'`. `enc.end(value)` ends early.
 
-**Wave**: `{foes | foes(g, enc), text, start(g, enc), update(g, enc, dt), end(g, enc), until, goal, survive, bot, delay, stagger, maxAlive, kit, weapon, heal, clear}`.
+**Wave**: `{foes | foes(g, enc), text, start(g, enc), update(g, enc, dt), end(g, enc), until, goal, survive, bot, asks, delay, stagger, maxAlive, kit, weapon, heal, clear}`.
 `clear: true` removes leftovers when a scripted wave ends.
 
 **enc**: `{spec, wave, t, waveT, list, waves, counts, taken, dealt, best, alive(), spawn(def), end(v)}`.
@@ -154,6 +171,11 @@ Anchors named `leap*` attract superhuman leaps. Props with `breakable: true, hp`
 
 `cues.js` draws the combat layer on a canvas inside `#hud`: shaped telegraphs (amber chevron = counterable, red burst = dodge, violet jaws = grab, crosshair = incoming fire), off-screen arrows, foe and boss bars with guard, reticle, hit markers, damage direction, prompts and callouts. `g.fight({cues: false})` or `TUNE.opts.cues = false` hides it.
 
+Only icons, bars and reticles sit on targets. Every word goes to an edge dock from `core/layout.js`, beside the same icon that marks its target: prompts and status at the bottom, boss state at the top, callouts by the combo counter, spare weapons by the ammunition. Docks avoid the shell's HUD, and lesser words are dropped when space runs out. `createPainter(ctx, env)` draws without a page, for tests.
+
+### Camera on narrow screens
+`camera.js` reads `g.aspect`. Below 1.2 it widens and backs off a little, centres the group or the locked pair, lifts fighters above the thumbs and looks along the pair in cinematic inserts (`TUNE.cam.tall*`). Screen shape affects framing only; the rules of a fight do not depend on it.
+
 ## Modes
 `modes.js` exports `MODES` and `HELP` for the shell. `?ch=ladder` is eight dojo bouts with four fighters, unlocking skills, optional feats and ranks. `?ch=survival` is twenty Construct waves with four loadouts, an upgrade after each wave, rearranging cover and a boss every fifth wave. `?ch=arena` is a hidden test fight. Best results persist in local storage (`the-matrix.combat-v1`).
 Before ending, both set `g.vars.result = {won, title, text, stats: [[label, value], …], grade?}`. The ladder keeps `fighter`, `ranks` and `tally` in `g.vars`, so it resumes from a saved beat.
@@ -182,7 +204,7 @@ Live duels rely on these, which stay stable: events `counter`, `perfectDodge` an
 - `g.combat.net = e => send(e)` or `record = true` + `drainEvents()` gives `[kind, who, move, target, dx, dy, dz]`; `playAttack(a, e)` replays one.
 
 ## For other systems
-- anim: combat plays clips with `act.root = false` and moves the body itself. It reads `reach`, `at`, `cancel`, `pose`, `pair`, `dir` and `throws` from `CLIP_META`. Counters, throws, disarms and finishers play the paired `<clip>_v` half on the victim and follow its `path`. Duelists, Agents, bosses and heavies take `pair.stand`, fitted to their usual stun. Throws use the authored direction nearest the wanted one and set `act.mirror` on both halves for the right. Airborne strikes add `TUNE.melee.bakedLiftMul` of their lift on top of the baked height. A context-aware animator (`liftComp` in its tuning) chooses variants itself; older ones get `act.mirror` and `act.alt`. The animator may read `f.seq`, `f.state`, `f.stop`, `f.thud`, `f.mv`, `f.pair`, `f.pending.m`, `f.ddir`, `f.diveLanded`, `f.hand`, `f.grabbing` and `f.grabBy`.
+- anim: combat plays clips with `act.root = false` and moves the body itself. It reads `reach`, `at`, `cancel`, `pose`, `pair`, `dir` and `throws` from `CLIP_META`. Counters, throws, disarms and finishers play the paired `<clip>_v` half on the victim and follow its `path`. Duelists, Agents, bosses and heavies take `pair.stand`, with their usual stun. Every throw is staged in simulation with the authored direction nearest the wanted one (`throw_hip`, `throw_side`, `throw_shoulder`), setting `act.mirror` on both halves for the right and turning out the remainder. `pace.js` caps playback of wide strikes (`PACE`, `TUNE.melee.*ClipSpeed`) and eases recovery while gameplay timing stays put. Airborne strikes add `TUNE.melee.bakedLiftMul` of their lift on top of the baked height. A context-aware animator (`liftComp` in its tuning) chooses variants itself; older ones get `act.mirror` and `act.alt`. The animator may read `f.seq`, `f.state`, `f.stop`, `f.thud`, `f.mv`, `f.pair`, `f.pending.m`, `f.ddir`, `f.diveLanded`, `f.hand`, `f.grabbing` and `f.grabBy`.
 - fx: bullets may carry `frozen`, `dropped`, `rest`, `staged`, `trail`, `dir`, `weapon`.
 - audio: barks arrive as `line` events with `chapter: 'barks'`.
 
@@ -190,5 +212,5 @@ Live duels rely on these, which stay stable: events `counter`, `perfectDodge` an
 `TUNE.opts`: `shakeMul flashMul motionMul aimAssistMul toggleAim toggleSprint holdToCombo cinematic hints cues`. `TUNE.on` switches single feel patterns.
 
 ## Tests
-`node --test tests/the-matrix/combat/*.test.mjs`. Stills: `node tests/the-matrix/combat/capture.mjs [scene|mode:beat:t1:t2]`. Real input through both modes, including a mocked gamepad: `node tests/the-matrix/combat/browser.mjs`.
-Balance with simulated players (`novice average cautious aggressive guns melee expert`): `node tests/the-matrix/combat/balance.mjs [ladder|survival|siege|duels|story[:act]|ch:<id>[:beat]] --who novice,average --diff 1,2 --seeds 6`. In story runs the autopilot walks between fights and the simulated player fights without protection.
+`node --test tests/the-matrix/combat/*.test.mjs`. Stills: `node tests/the-matrix/combat/capture.mjs [scene|mode:beat:t1:t2] [--size 390x844] [--touch 1]`; the `frame` scene checks framing and cue placement. Real input through both modes on desktop, phone, tablet, WebKit when installed, and a mocked gamepad: `node tests/the-matrix/combat/browser.mjs [--only desk|touch|tablet|webkit|pad]`.
+Balance with simulated players (`novice average cautious aggressive guns melee expert`, and `touch touchNovice touchCover` limited to on-screen buttons): `node tests/the-matrix/combat/balance.mjs [ladder|survival|siege|duels|story[:act]|ch:<id>[:beat]] --who novice,average --diff 1,2 --seeds 6 [--aspect 0.46]`. In story runs the autopilot walks between fights and the simulated player fights without protection.

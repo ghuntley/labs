@@ -83,7 +83,7 @@ export function makePlayer(g, persona, seed = 1) {
     const d = dist2(p.pos, e.pos), to = dirTo(p.pos, e.pos), A = e.f?.arch || {};
     if (T) {
       // drag the view round only after losing sight of the target for a while
-      S.lost = c.onScreen(e) ? 0 : (S.lost || 0) + dt;
+      S.lost = c.onScreen(e, true) ? 0 : (S.lost || 0) + dt;
       if (S.lost > 2.5 && g.cam.mode === 'follow' && !live(f.lock)) { const off = Math.atan2(Math.sin(yawTo(p.pos, e.pos) - g.cam.yaw), Math.cos(yawTo(p.pos, e.pos) - g.cam.yaw)); inp.lookX -= Math.max(-2.5 * dt, Math.min(2.5 * dt, off)); }
     } else if (g.cam.mode === 'follow' && (armed || !live(f.lock))) g.cam.yaw = dampAngle(g.cam.yaw, yawTo(p.pos, e.pos), 5, dt);
     if (S.sideT <= 0) { S.sideT = R.range(0.8, 2); S.side = R() < P.strafe ? (R() < 0.5 ? -1 : 1) : 0; }
@@ -141,7 +141,7 @@ export function makePlayer(g, persona, seed = 1) {
 
     if (armed) {
       const sees = g.world.clear(eyeFrom(p), e.chest), W = WEAPONS[p.weapon], far = p.weapon === 'shotgun' ? 9 : 30;
-      if (S.on !== e) { S.on = e; S.settle = P.acquire * R.range(0.6, 1.4) * (c.onScreen(e) ? 1 : 1.8); }
+      if (S.on !== e) { S.on = e; S.settle = P.acquire * R.range(0.6, 1.4) * (c.onScreen(e, T) ? 1 : 1.8); }
       if (sees) S.settle -= dt;
       if (S.errT <= 0) {
         S.errT = 0.3; const k = P.aim * (c.focusing ? 0.7 : 1); S.err = [(R() - 0.5) * 2 * k, (R() - 0.5) * 1.4 * k, (R() - 0.5) * 2 * k];

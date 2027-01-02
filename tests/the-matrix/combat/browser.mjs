@@ -1,5 +1,5 @@
 // Plays both standalone modes with real keyboard, mouse and touch input and a mocked gamepad.
-//   node tests/the-matrix/combat/browser.mjs [--out /tmp/combat-live] [--root <repo>] [--only desk|touch|pad]
+//   node tests/the-matrix/combat/browser.mjs [--out /tmp/combat-live] [--root <repo>] [--only desk|touch|tablet|webkit|pad]
 import { createRequire } from 'node:module';
 import { mkdirSync, existsSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -18,11 +18,11 @@ const GL = !process.env.SWIFTSHADER && existsSync('/usr/lib/x86_64-linux-gnu/lib
 const browser = await pw.chromium.launch({ executablePath: process.env.CHROME || '/usr/local/bin/google-chrome', args: ['--no-sandbox', ...GL] });
 const errors = [];
 
-async function open(opts, init) {
-  const ctx = await browser.newContext(opts), p = await ctx.newPage(); p.setDefaultTimeout(90000);
+async function open(opts, init, b = browser) {
+  const ctx = await b.newContext(opts), p = await ctx.newPage(); p.setDefaultTimeout(90000);
   if (init) await ctx.addInitScript(init);
   p.on('pageerror', e => errors.push(e.stack || e.message));
-  p.on('console', m => { if ((m.type() === 'error' && !/Failed to load resource|WebSocket/.test(m.text())) || /^combat/.test(m.text())) errors.push(m.text()); });
+  p.on('console', m => { if ((m.type() === 'error' && !/Failed to load resource|WebSocket|Load failed/.test(m.text())) || /^combat/.test(m.text())) errors.push(m.text()); });
   await p.route(/\/(sdk|realtime)\//, r => r.abort());
   await p.goto(url); await p.waitForSelector('body[data-screen=title]', { state: 'attached' });
   return p;
@@ -90,28 +90,121 @@ try {
     await p.context().close();
     console.log('survival: loadout, firing, reload, bullet time, swap, cover, upgrade, end of run OK');
   }
-  if (!A.only || A.only === 'touch') {
-    const p = await open({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true, deviceScaleFactor: 1 });
-    const cdp = await p.context().newCDPSession(p);
-    const touch = (type, ...pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([x, y, id = 0]) => ({ x, y, id })) });
-    const mid = async sel => { const b = await p.locator(sel).boundingBox(); return [b.x + b.width / 2, b.y + b.height / 2, 1]; };
+  // Touch play on phones and tablets, upright and sideways.
+  const handheld = async (b, opts, name, full) => {
+    const p = await open(opts, null, b), { width: W, height: H } = opts.viewport;
+    const cdp = b === browser ? await p.context().newCDPSession(p) : null;
+    // Real touches through Chromium; pointer events elsewhere.
+    const held = new Map();
+    const touch = async (type, ...pts) => {
+      if (cdp) return cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([x, y, id = 0]) => ({ x, y, id })) });
+      const send = (t, [x, y, id = 0]) => ev(p, ([t, x, y, id]) => {
+        const M = window.__held ||= {}; if (t === 'pointerdown') M[id] = document.elementFromPoint(x, y);
+        M[id]?.dispatchEvent(new PointerEvent(t, { pointerId: 20 + id, pointerType: 'touch', isPrimary: id === 0, clientX: x, clientY: y, bubbles: true, cancelable: true }));
+      }, [t, x, y, id]);
+      if (type === 'touchEnd') { for (const q of held.values()) await send('pointerup', q); held.clear(); return; }
+      for (const q of pts) { const id = q[2] || 0; await send(held.has(id) ? 'pointermove' : 'pointerdown', q); held.set(id, q); }
+    };
+    const mid = async sel => { const r = await p.locator(sel).boundingBox(); return [r.x + r.width / 2, r.y + r.height / 2, 1]; };
+    const sx = 110, sy = H - 110;
+    const idle = () => wait(p, () => __MX__.g.player.f.state === 'idle' && !(__MX__.g.player.f.dodgeCool > 0));
+    const fits = async () => {
+      const L = await ev(p, () => [...document.querySelectorAll('#pads button')].map(e => { const r = e.getBoundingClientRect(); return { a: e.dataset.act, x: r.x, y: r.y, w: r.width, h: r.height, fs: parseFloat(getComputedStyle(e).fontSize) }; }));
+      assert.ok(L.length > 0 && L.length <= 8);
+      assert.deepEqual(L.map(q => q.a), await ev(p, () => __MX__.g.combat.hud.touch), `${name}: every button is shown`);
+      for (const q of L) {
+        assert.ok(q.w >= 43.5 && q.h >= 43.5 && q.fs >= 12, `${name}: ${q.a} is ${q.w}px`);
+        assert.ok(q.x >= 0 && q.y >= 0 && q.x + q.w <= W + 1 && q.y + q.h <= H + 1, `${name}: ${q.a} on screen`);
+      }
+      assert.ok(Math.abs(await ev(p, () => __MX__.g.aspect) - W / H) < 0.01);
+    };
+    // Words drawn by the cue layer stay out of the middle.
+    const edges = async () => {
+      const r = await ev(p, async () => {
+        const { g, V } = __MX__, cv = document.getElementById('combat-cues'), c = cv.getContext('2d'), { inClear } = await import('./core/layout.js'), out = [];
+        g.combat.callout('Perfect parry', 'perfect'); g.combat.hud = g.combat.buildHud(g.player);
+        c.fillText = function (s, x, y, max) { const fs = parseFloat(/(\d+)px/.exec(c.font)[1]), w = Math.min(c.measureText(s).width, max ?? 1e9), x0 = c.textAlign === 'center' ? x - w / 2 : c.textAlign === 'right' ? x - w : x; out.push({ s, fs, mid: inClear(innerWidth, innerHeight, x0, y - fs * 0.4, w, fs * 0.8, true, 2) }); return CanvasRenderingContext2D.prototype.fillText.apply(c, arguments); };
+        try { V.combat.cues.update(g, 0); } finally { delete c.fillText; }
+        return out;
+      });
+      assert.ok(r.some(q => q.s === 'PERFECT PARRY'), `${name}: callout shown`);
+      for (const q of r) assert.ok(!q.mid && q.fs >= 12, `${name}: "${q.s}"`);
+    };
+
     await p.tap('#programs'); await p.tap('[data-mode=survival]'); await choose(p, 2, 'tap'); await fighting(p);
     await ev(p, () => { __MX__.g.player.invulnerable = true; });
-    await p.waitForSelector('[data-act=attack]'); const hit = await mid('[data-act=attack]');
-    await touch('touchStart', [100, 300]); await touch('touchMove', [70, 300]); await touch('touchStart', [70, 300], hit);
-    await wait(p, () => __MX__.g.player.f.shots > 3 && __MX__.dev.stick[0] < -0.2); await snap(p, 'touch-fight'); await touch('touchEnd');
+    await p.waitForSelector('[data-act=attack]'); await fits(); const hit = await mid('[data-act=attack]');
+    await touch('touchStart', [sx, sy]); await touch('touchMove', [sx - 30, sy]); await touch('touchStart', [sx - 30, sy], hit);
+    await wait(p, () => __MX__.g.player.f.shots > 3 && __MX__.dev.stick[0] < -0.2); await snap(p, `${name}-fight`); await touch('touchEnd');
     await wait(p, () => !__MX__.dev.held.size);
-    await p.tap('[data-act=dodge]'); await wait(p, () => __MX__.g.combat.counts.dodge + __MX__.g.combat.counts.dive > 0);
-    await wait(p, () => __MX__.g.player.f.state === 'idle' && !(__MX__.g.player.f.dodgeCool > 0)); await toCover(p, 6.2);
-    await wait(p, () => __MX__.g.combat.hud.prompts.some(q => q.kind === 'cover' && q.action === 'dodge'));
-    await p.tap('[data-act=dodge]'); await wait(p, () => __MX__.g.player.f.shelter && __MX__.g.player.f.shelter.enter <= 0); await snap(p, 'touch-cover');
-    await p.waitForTimeout(400); await p.tap('[data-act=dodge]'); await wait(p, () => !__MX__.g.player.f.shelter);
-    await ev(p, () => { __MX__.g.player.place([0, 0, 0, 0]); });
-    await wait(p, () => __MX__.g.player.f.state === 'idle'); await ev(p, () => { __MX__.g.combat.pickups = []; __MX__.g.combat.enc.spec.drops = false; }); await p.tap('[data-act=swap]'); await wait(p, () => __MX__.g.player.weapon === 'fists');
-    await p.waitForSelector('[data-act=special]'); await p.tap('[data-act=attack]'); await count(p, 'light'); await snap(p, 'touch-melee');
-    await p.setViewportSize({ width: 390, height: 844 }); await p.waitForTimeout(800); await snap(p, 'touch-portrait');
+    await edges();
+    await p.tap('[data-act=dodge]'); await wait(p, () => __MX__.g.combat.counts.dodge + __MX__.g.combat.counts.dive > 0 || __MX__.g.player.f.shelter);
+    await ev(p, () => __MX__.g.combat.interrupt(__MX__.g.player));
+    if (full) {
+      await idle(); await toCover(p, 6.2);
+      await wait(p, () => __MX__.g.combat.hud.prompts.some(q => q.kind === 'cover' && q.action === 'dodge'));
+      await wait(p, () => document.querySelector('[data-act=dodge]').classList.contains('hot'));
+      await p.tap('[data-act=dodge]'); await wait(p, () => __MX__.g.player.f.shelter && __MX__.g.player.f.shelter.enter <= 0); await snap(p, `${name}-cover`);
+      await touch('touchStart', await mid('[data-act=attack]')); await wait(p, () => __MX__.g.player.f.shelter?.peek); await touch('touchEnd');
+      await p.waitForTimeout(400); await p.tap('[data-act=dodge]'); await wait(p, () => !__MX__.g.player.f.shelter);
+      await ev(p, () => { __MX__.g.combat.focus = 1; }); await p.tap('[data-act=focus]'); await wait(p, () => __MX__.g.combat.focusing); await p.tap('[data-act=focus]'); await wait(p, () => !__MX__.g.combat.focusing);
+    }
+    await ev(p, () => { __MX__.g.player.place([0, 0, 0, 0]); __MX__.g.cam.follow({ snap: true, yaw: 0 }); });
+    await idle(); await ev(p, () => { __MX__.g.combat.pickups = []; __MX__.g.combat.enc.spec.drops = false; }); await p.tap('[data-act=swap]'); await wait(p, () => __MX__.g.player.weapon === 'fists');
+    await p.waitForSelector('[data-act=special]'); await fits();
+    // one opponent, held in front
+    await ev(p, () => {
+      const g = __MX__.g, c = g.combat; c.enc.pending.length = 0; c.enc.spec.lock = undefined; c.enc.spec.duel = false;
+      for (const e of c.enemies) { c.interrupt(e); e.f.passive = true; e.place([e.pos[0] * 0.3, 0, -14]); }
+      const e = g.__foe = c.spawnFoe({ type: 'thug', at: [0.8, 0, 4], hp: 5000, hold: true, wait: 999, join: true }); e.f.t = 1e9;
+      g.player.place([0, 0, 0, 0]); g.cam.follow({ snap: true, yaw: 0 });
+    });
+    await p.waitForTimeout(1200);
+    const where = () => ev(p, () => { const { g, V } = __MX__, v = new V.THREE.Vector3().fromArray(g.__foe.chest).project(V.camera); return [(v.x * 0.5 + 0.5) * innerWidth, (0.5 - v.y * 0.5) * innerHeight]; });
+    let [fx, fy] = await where(); assert.ok(fx > 0 && fx < W && fy > 0 && fy < H, `${name}: opponent in frame`);
+    // a drag looks around and does not lock
+    await touch('touchStart', [fx, fy]); await touch('touchMove', [fx + 20, fy]); await touch('touchMove', [fx + 40, fy]); await touch('touchEnd');
+    assert.equal(await ev(p, () => !!__MX__.g.player.f.lock), false);
+    await ev(p, () => { __MX__.g.cam.yaw = 0; }); await p.waitForTimeout(300); [fx, fy] = await where();
+    await p.touchscreen.tap(fx, fy); await wait(p, () => __MX__.g.player.f.lock === __MX__.g.__foe);
+    await p.waitForTimeout(800); [fx, fy] = await where();
+    await p.touchscreen.tap(fx, fy); await wait(p, () => !__MX__.g.player.f.lock);
+    await p.tap('[data-act=attack]'); await count(p, 'light'); await snap(p, `${name}-melee`);
+    if (full) {
+      await idle(); await ev(p, () => { const g = __MX__.g; g.combat.interrupt(g.__foe); g.__foe.place(g.player.at(0, 0, 1.3)); }); await p.tap('[data-act=heavy]'); await count(p, 'heavy');
+      await wait(p, () => __MX__.g.__foe.f.state === 'idle'); await idle();
+      await touch('touchStart', await mid('[data-act=counter]')); await wait(p, () => __MX__.g.player.f.blocking); await touch('touchEnd'); await wait(p, () => !__MX__.g.player.f.blocking);
+      await ev(p, () => { const g = __MX__.g, e = g.__foe; g.combat.interrupt(e); e.place(g.player.at(0, 0, 1.4)); g.combat.command(e, 'cross'); e.f.dur = 3; e.f.tele.left = 0.5; const u = g.combat.update.bind(g.combat); g.__hold = true; g.combat.update = (a, b) => { if (g.__hold && e.f.tele) { e.f.st = 0; e.f.tele.left = 0.4; } return u(a, b); }; });
+      await wait(p, () => document.querySelector('[data-act=counter]').classList.contains('hot'));
+      await p.tap('[data-act=counter]'); await count(p, 'counter'); await ev(p, () => { __MX__.g.__hold = false; });
+      await idle();
+      await ev(p, async () => { const ML = await import('./combat/melee.js'), g = __MX__.g; g.player.invulnerable = false; g.player.hp = g.player.maxHp = 500; ML.startGrab(g.combat, g.__foe, g.player); });
+      await wait(p, () => __MX__.g.player.f.state === 'grabbed'); await edges();
+      await touch('touchStart', await mid('[data-act=attack]')); await count(p, 'breakFree'); await touch('touchEnd');
+      await ev(p, () => { __MX__.g.player.invulnerable = true; });
+      // sprint by pushing the stick fully
+      await idle(); await ev(p, () => { const g = __MX__.g; g.combat.interrupt(g.__foe); g.__foe.f.passive = true; g.__foe.place([0, 0, 16]); for (const e of g.combat.enemies) e.place([e.pos[0] * 0.2, 0, 16]); g.player.place([-4, 0, 0, Math.PI / 2]); g.cam.follow({ snap: true, yaw: Math.PI / 2 }); });
+      await touch('touchStart', [sx, sy]); await touch('touchMove', [sx, sy - 60]); await wait(p, () => __MX__.g.player.f.sprinting); await touch('touchEnd');
+      await wipe(p); await choose(p, 1, 'tap'); await wait(p, () => /wave 2/i.test(__MX__.g.combat.enc?.spec.text || ''));
+    }
     await p.context().close();
-    console.log('touch: move and fire together, dodge, cover, swap, strike OK');
+  };
+  const hand = (width, height) => ({ viewport: { width, height }, hasTouch: true, isMobile: true, deviceScaleFactor: 1 });
+  if (!A.only || A.only === 'touch') {
+    await handheld(browser, hand(390, 844), 'touch-tall', true);
+    await handheld(browser, hand(844, 390), 'touch', true);
+    console.log('touch: phone upright and sideways; move and fire together, dodge, cover, bullet time, swap, tap to lock, strikes, block, counter, escape, sprint, upgrade OK');
+  }
+  if (!A.only || A.only === 'tablet') {
+    await handheld(browser, hand(820, 1180), 'tablet-tall', false);
+    await handheld(browser, hand(1180, 820), 'tablet', false);
+    console.log('tablet: upright and sideways OK');
+  }
+  if (!A.only || A.only === 'webkit') {
+    let wk = null;
+    if (existsSync(pw.webkit.executablePath())) try { wk = await pw.webkit.launch(); } catch (e) { console.log('webkit: cannot start'); }
+    if (wk) { try { await handheld(wk, { ...pw.devices['iPhone 14'], deviceScaleFactor: 1 }, 'iphone', true); await handheld(wk, { ...pw.devices['iPhone 14 landscape'], deviceScaleFactor: 1 }, 'iphone-wide', false); console.log('webkit: iPhone upright and sideways OK'); } finally { await wk.close(); } }
+    else console.log('webkit: skipped (playwright-core install webkit)');
   }
   if (!A.only || A.only === 'pad') {
     const p = await open({ viewport: { width: 1280, height: 720 } }, () => {

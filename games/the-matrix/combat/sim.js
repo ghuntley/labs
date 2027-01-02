@@ -196,10 +196,11 @@ class Combat {
     const L = this.foes(a); if (L.length !== 1) return false; const r = L[0].f?.arch?.role; return r === 'duelist' || r === 'boss' || r === 'agent' || !!L[0].f?.hero || !!L[0].f?.puppet || !!L[0].f?.def?.boss;
   }
   nonlethal(e) { return !!(this.enc?.spec.nonlethal ?? (e?.f?.def?.nonlethal ?? e?.f?.arch?.nonlethal)); }
-  onScreen(a) {
+  // `seen` asks about the frame actually drawn. Rules of the fight use the fixed cone, so screen shape never changes them.
+  onScreen(a, seen) {
     const cam = this.g.cam; if (cam.mode !== 'follow') return true;
     const dx = a.pos[0] - cam.pos[0], dz = a.pos[2] - cam.pos[2];
-    return Math.abs(wrap(Math.atan2(dx, dz) - cam.yaw)) < this.camera.cone();
+    return Math.abs(wrap(Math.atan2(dx, dz) - cam.yaw)) < (seen ? this.camera.cone() : TUNE.ai.viewConeRad);
   }
   viewRay(a) {
     const g = this.g, cam = g.cam;
@@ -766,7 +767,7 @@ class Combat {
     const top = h.prompts.find(q => q.action === 'interact' || q.p !== undefined) || (this.enc && this.enc.t < 40 ? h.prompts.find(q => q.kind === 'finisher' || q.kind === 'absorb' || q.kind === 'stop' || q.action === 'swap') : null);
     const dev = g.input.device, key = !top ? '' : dev === 'touch' ? touchFor(this, top.action, top.kind, h.touch) : top.action;
     h.hint = top && key && !this.ownCues ? `{${key}} ${top.label}` : '';
-    for (const e of this.fighters) { const t = e.f?.tele; if (t && t.target === p && live(e)) h.threats.push({ actor: e, kind: t.kind, p: clamp(1 - t.left / t.dur, 0, 1), offscreen: !this.onScreen(e), angle: wrap(yawTo(p.pos, e.pos) - g.cam.yaw) }); }
+    for (const e of this.fighters) { const t = e.f?.tele; if (t && t.target === p && live(e)) h.threats.push({ actor: e, kind: t.kind, p: clamp(1 - t.left / t.dur, 0, 1), offscreen: !this.onScreen(e, true), angle: wrap(yawTo(p.pos, e.pos) - g.cam.yaw) }); }
     return h;
   }
   prompts(p, armed) {
