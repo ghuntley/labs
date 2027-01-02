@@ -26,4 +26,36 @@ export const TUNE = {
   blurCamera: 0.35,           // share of the camera's own motion that blurs
   blurMaxPx: 16,              // longest streak at 1080p
   blurMinPx: 0.75,
+
+  // Shot lighting (shotlight.js). Levels are radiance off a white surface after exposure.
+  lightLevel: 0.7,            // on the lit cheek at strength 1
+  lightFollow: 0.45,          // how far that follows the brightness the face had without the rig
+  lightDrift: 0.8,            // how far it follows changes the scene makes to its light within a shot
+  lightFloor: 0.6, lightCeil: 1.35, // bounds on that following
+  lightEven: 0.35,            // share of the gap between dark and fair skin made up
+  lightRim: 0.7,              // strength of a rim of 1, relative to the key
+  lightRimPower: 3.0,         // higher keeps the rim closer to the outline
+  lightRound: 0.3,            // extra key when it sits round behind the subject
+  lightLean: 1.5,             // pull of the place's own light on the choice of side
+  lightShort: 0.8,            // pull toward the cheek turned from the lens
+  lightMotivate: 0.7,         // how far the key swings toward its source
+  lightSoftM: 0.006,          // penumbra of the face shadow
+  lightWrap: 0.1,             // how far the key wraps round forms
+  lightDistM: 1.6,            // distance of the key from the face
+  lightShape: 0.35,           // share of the cast's own baked shaping kept under a shadowed key
+  lightShapeOpen: 0.8,        // and under one without a shadow map
+  lightBalance: 0.5,          // share of the cast's colour correction kept
+  lightCheek: 0.75,           // share of the key the lit cheek returns
+  lightHair: 0.7,             // key on hair relative to skin
+  lightCloth: 1.0,            // key on clothing relative to skin
+  lightClothFollow: 0.5,      // share of the levelling of skin that clothing follows
+  lightSunFill: 0.35,         // bounce added in full sun, relative to the sky's light
+  lightDim: 0.3,              // light at a face indoors, after exposure, below which the place counts as dim
+  lightGame: 0.8,             // share of the rig in close game cameras
+  lightGameM: 2.2,            // game cameras wider than this are left alone
+  lightSpare: 0.18,           // fill for people outdoors at night where the rig stands aside
+  lightFadeSec: 0.3, lightEaseSec: 0.5, lightSettleSec: 0.3,
+  lightSpill: 0.5,            // share of an older scene's camera fill left on the set
+  lightOthers: 3,             // most people lit at once
+  lightGroupM: 3.5,           // others this near the subject share the rig
 };

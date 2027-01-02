@@ -16,13 +16,14 @@ import { buildTrees, leafMaterial } from './flora.js';
 import { FX } from './fx.js';
 import { installHooks } from './hooks.js';
 import { TUNE } from './tuning.js';
+import { ShotLight } from './shotlight.js';
 
 export const QUALITY = {
   min: { name: 'Minimal', scale: 0.4, maxH: 270, mat: 0, shadow: 0, post: false, lights: 1, grass: 0, flora: 0.2, fx: 0.3, morphs: false, aniso: 1, clutter: 0 },
   low: { name: 'Low', scale: 0.6, maxH: 540, mat: 1, shadow: 0, post: true, ao: 6, aoDiv: 3, contact: 0, vol: 0, volLights: 2, dof: 8, bloom: 3, msaa: 0, fxaa: true, lights: 2, grass: 0, flora: 0.4, fx: 0.4, morphs: 'few', aniso: 2, clutter: 0.3 },
-  medium: { name: 'Medium', scale: 0.8, maxH: 720, mat: 2, shadow: 1024, post: true, ao: 8, contact: 6, vol: 10, volLights: 3, dof: 12, rays: false, bloom: 4, msaa: 0, fxaa: true, lights: 3, grass: 0.35, flora: 0.7, fx: 0.7, morphs: true, aniso: 4, clutter: 0.6, probe: 64 },
-  high: { name: 'High', scale: 1, maxH: 1080, mat: 3, shadow: 2048, post: true, ao: 12, contact: 10, gi: true, vol: 20, volLights: 5, dof: 20, rays: true, bloom: 5, msaa: 4, taa: true, blur: 10, lights: 5, grass: 1, flora: 1, fx: 1, morphs: true, aniso: 8, clutter: 1, probe: 128 },
-  ultra: { name: 'Ultra', scale: 1.25, maxH: 1440, mat: 3, shadow: 4096, post: true, ao: 16, contact: 14, gi: true, vol: 32, volLights: 6, dof: 28, rays: true, bloom: 6, msaa: 4, taa: true, blur: 14, lights: 6, grass: 1.6, flora: 1.3, fx: 1.2, morphs: true, aniso: 8, clutter: 1, probe: 256 },
+  medium: { name: 'Medium', scale: 0.8, maxH: 720, mat: 2, shadow: 1024, post: true, ao: 8, contact: 6, vol: 10, volLights: 3, dof: 12, rays: false, bloom: 4, msaa: 0, fxaa: true, face: 512, lights: 3, grass: 0.35, flora: 0.7, fx: 0.7, morphs: true, aniso: 4, clutter: 0.6, probe: 64 },
+  high: { name: 'High', scale: 1, maxH: 1080, mat: 3, shadow: 2048, post: true, ao: 12, contact: 10, gi: true, vol: 20, volLights: 5, dof: 20, rays: true, bloom: 5, msaa: 4, taa: true, blur: 10, face: 1024, lights: 5, grass: 1, flora: 1, fx: 1, morphs: true, aniso: 8, clutter: 1, probe: 128 },
+  ultra: { name: 'Ultra', scale: 1.25, maxH: 1440, mat: 3, shadow: 4096, post: true, ao: 16, contact: 14, gi: true, vol: 32, volLights: 6, dof: 28, rays: true, bloom: 6, msaa: 4, taa: true, blur: 14, face: 1024, lights: 6, grass: 1.6, flora: 1.3, fx: 1.2, morphs: true, aniso: 8, clutter: 1, probe: 256 },
 };
 
 // Switches for comparing and debugging: ?taa=0|1, ?upscale=0.67, ?blur=0, ?light=0.
@@ -146,6 +147,7 @@ export class View {
     // actorQuality.taa tells the cast that dithered coverage will be resolved over frames
     actorQuality.taa = !!this.post?.taa;
     if (this.post?.taa) { this.settle = n => this.converge(n); this.settleFrames = TUNE.taaSettleFrames; }
+    this.rig = new ShotLight(this); this.shotLights = this.rig.on;
     this.resize();
   }
 
@@ -184,7 +186,7 @@ export class View {
     this.world.traverse(o => { if (o.userData.own) { if (!o.userData.keepGeo) o.geometry?.dispose(); if (o.userData.ownMat) o.material.dispose(); } if (o.isInstancedMesh) o.dispose(); });
     this.set?.vol?.dispose(); G.tVol.value = G.tDir.value = this.blank; G.uWear.value.w = 0; G.uProbe.value.w = 0; this.contacts.begin(); this.contacts.end();
     this.world.clear(); this.dyn.clear(); this.fx.clear(); this.extraLights = []; this.spot.intensity = 0; this.set = null; this.land = null; this.flora = null; this.backdrop = null;
-    this.post?.taa?.clear(); this.flow = null; this.last = null; this.cutNow = true;
+    this.rig?.clear(); this.post?.taa?.clear(); this.flow = null; this.last = null; this.cutNow = true;
   }
 
   async load(name, lookName = 'day', opts = {}) {
@@ -227,6 +229,7 @@ export class View {
       this.world.add(me);
     }));
     this.set = { name, d, vol, tagged, lights: d.lights.map(l => (l.t ? { ...l } : l)) };
+    this.rig.load(groups);
     // Lights that belong to a tag follow a hidden marker the stage switches with the rest of that tag's dressing.
     for (const l of this.set.lights) if (l.t) { l.gate = new THREE.Object3D(); (tagged[l.t] = tagged[l.t] || []).push(l.gate); }
     G.uWear.value.set(d.wear ?? 0.5, indoor ? 1 : 0, 0, vol ? 1 : 0);
@@ -381,14 +384,14 @@ export class View {
   updateLights() {
     const all = this.set ? this.set.lights.concat(this.extraLights) : this.extraLights;
     const f = this.focus;
-    const cand = all.filter(l => !l.off && (!l.gate || l.gate.visible) && (l.dyn || l.gate || l.k !== 'lamp' || this.ins || this.look.lamps)).map(l => ({ l, d: (l.p[0] - f.x) ** 2 + (l.p[2] - f.z) ** 2 - (l.dyn ? 400 : 0) })).sort((a, b) => a.d - b.d);
+    const cand = all.filter(l => !l.off && !(l.mute >= 1) && (!l.gate || l.gate.visible) && (l.dyn || l.gate || l.k !== 'lamp' || this.ins || this.look.lamps)).map(l => ({ l, d: (l.p[0] - f.x) ** 2 + (l.p[2] - f.z) ** 2 - (l.dyn ? 400 : 0) })).sort((a, b) => a.d - b.d);
     this.pool.forEach((pl, i) => {
-      const l = cand[i]?.l; pl.userData.k = l?.k; if (!l) { pl.intensity = 0; return; }
+      const l = cand[i]?.l; pl.userData.k = l?.k; pl.userData.spill = !!l?.mute; pl.userData.src = l; if (!l) { pl.intensity = 0; return; }
       let fl = 1;
       if (l.k === 'fire') fl = 0.82 + 0.1 * Math.sin(this.time * 11 + i) + 0.08 * Math.sin(this.time * 23.7 + i * 2) + 0.06 * Math.sin(this.time * 5.3);
       if (l.k === 'candle') fl = 0.92 + 0.08 * Math.sin(this.time * 9 + i * 3);
       pl.position.set(l.p[0], l.p[1], l.p[2]); pl.color.set(l.c); pl.distance = l.r * 1.6;
-      pl.intensity = l.i * fl * (l.dyn ? 6 : this.ins ? 2.2 * (l.gate ? Math.max(1, this.lightK) : this.lightK) : 2.5 * this.lightK);
+      pl.intensity = l.i * fl * (1 - (l.mute || 0)) * (l.dyn ? 6 : this.ins ? 2.2 * (l.gate ? Math.max(1, this.lightK) : this.lightK) : 2.5 * this.lightK);
     });
   }
 
@@ -398,7 +401,9 @@ export class View {
     this.placeSun();
     G.uPlayer.value.copy(this.focus); G.uClear.value = this.clearView ? 1 : 0;
     if (!this.indoor) G.uWear.value.z = this.focus.y;
+    this.rig.prepare();
     this.updateLights();
+    this.rig.update(dt);
     this.land?.update(dt); this.flora?.update(dt); this.fx.update(dt);
     const g = this.grade;
     if (this.post) {
