@@ -30,6 +30,7 @@ export const T = {
   camAutoFollowPerSec: 0.8, lookRadPerPx: 0.0042, touchLookRadPerPx: 0.006, pitchMinRad: -0.5, pitchMaxRad: 1.1,
   fovDeg: 55, fovIndoorDeg: 62, fovRunAddDeg: 5, fovBlendPerSec: 4, lookAheadM: 0.6, portraitFovAddDeg: 14,
   actCamDistM: 3.0, lensClearM: 1.2, punchInFov: 0.82,
+  lensCreepPerSec: 0.004, lensLeadRoom: 0.13,
   shakeDecayPerSec: 1.6, shakeMaxM: 0.12, shakeMaxRad: 0.025, hitStopMs: 70, slowMoScale: 0.35, slowMoSec: 0.8,
 
   // driving

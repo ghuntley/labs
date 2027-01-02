@@ -7,7 +7,7 @@ import { G } from './materials.js';
 const vert = `varying vec3 vDir; void main(){ vDir = position; vec4 p = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_Position = p.xyww; }`;
 const frag = `
 uniform sampler2D tSky; uniform sampler2D uNoise; uniform float uRot, uI, uNight, uFull, uTime, uEnv, uFogMix, uDisc, uRange;
-uniform vec3 uSunDir, uSunCol, uFog, uGround, uTint;
+uniform vec3 uSunDir, uSunCol, uFog, uGround, uTint, uCity, uSmogC; uniform vec4 uSmog; // x amount, y height, z desaturation, w stars
 varying vec3 vDir;
 float h31(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 void main(){
@@ -16,36 +16,44 @@ void main(){
   vec3 c;
   if (uNight > 0.5) {
     float h = max(d.y, 0.0);
-    c = mix(vec3(0.030, 0.040, 0.065), vec3(0.004, 0.007, 0.016), pow(h, 0.45));
+    c = mix(vec3(0.030, 0.040, 0.065), vec3(0.004, 0.007, 0.016), pow(h, 0.45)) * uTint;
+    // the glow a city throws up into its own haze
+    vec3 city = uCity * (exp(-h * 7.0) * 0.8 + exp(-h * 2.2) * 0.25) * (0.8 + 0.4 * texture2D(uNoise, vec2(az * 0.6, 0.3)).r);
+    c += city;
     float md = max(dot(d, uSunDir), 0.0);
-    c += vec3(0.10, 0.13, 0.2) * pow(md, 12.0) * 0.6 + vec3(0.2, 0.25, 0.35) * pow(md, 300.0);
+    c += (vec3(0.10, 0.13, 0.2) * pow(md, 12.0) * 0.6 + vec3(0.2, 0.25, 0.35) * pow(md, 300.0)) * uDisc;
     if (uEnv < 0.5) {
       vec3 q = d * 220.0; vec3 id = floor(q); float r = h31(id);
       vec3 o = fract(q) - 0.5; float st = step(0.9965, r) * (1.0 - smoothstep(0.0, 0.35, length(o)));
-      c += vec3(0.8, 0.9, 1.0) * st * (0.4 + 2.5 * fract(r * 911.0)) * smoothstep(0.02, 0.3, h);
+      c += vec3(0.8, 0.9, 1.0) * st * (0.4 + 2.5 * fract(r * 911.0)) * smoothstep(0.02, 0.3, h) * uSmog.w;
       float bd = dot(d, normalize(vec3(0.6, 0.3, 0.74))) * 4.0; float band = exp(-bd * bd);
-      c += vec3(0.012, 0.014, 0.02) * band * texture2D(uNoise, d.xz * 1.5).r * 2.0 * smoothstep(0.0, 0.4, h);
+      c += vec3(0.012, 0.014, 0.02) * band * texture2D(uNoise, d.xz * 1.5).r * 2.0 * smoothstep(0.0, 0.4, h) * uSmog.w;
       vec3 mx = normalize(cross(uSunDir, vec3(0, 1, 0))); vec3 my = cross(mx, uSunDir);
       vec2 mp = vec2(dot(d, mx), dot(d, my)) / 0.028;
       float disc = (1.0 - smoothstep(0.94, 1.0, length(mp))) * step(0.0, dot(d, uSunDir));
       float lit = smoothstep(-0.2, 0.2, mp.x + 0.15);
-      c += disc * lit * vec3(2.4, 2.4, 2.2) * (0.7 + 0.5 * texture2D(uNoise, mp * 0.3).g);
+      c += disc * lit * vec3(2.4, 2.4, 2.2) * (0.7 + 0.5 * texture2D(uNoise, mp * 0.3).g) * step(0.5, uDisc);
       vec2 cp = d.xz / (h + 0.08);
       float cl = smoothstep(0.5, 0.8, texture2D(uNoise, cp * 0.08 + uTime * 0.004).r * 0.7 + texture2D(uNoise, cp * 0.23 + uTime * 0.006).g * 0.4);
-      c = mix(c, vec3(0.02, 0.026, 0.04) + vec3(0.08, 0.1, 0.14) * pow(md, 6.0), cl * 0.8 * smoothstep(0.0, 0.15, h));
+      c = mix(c, vec3(0.02, 0.026, 0.04) * uTint + city * 1.6 + uCity * 0.12 + vec3(0.08, 0.1, 0.14) * pow(md, 6.0) * uDisc, cl * 0.7 * smoothstep(0.0, 0.15, h));
       vec3 e = texture2D(tSky, vec2(az / 6.2831853 + 0.5 + uRot, (1.0 - max(el, 0.0) / 1.5707963) * (64.0 / 65.0))).rgb;
-      c += e * e * uRange * vec3(0.012, 0.016, 0.026) * smoothstep(0.0, 0.2, h);
+      c += e * e * uRange * vec3(0.012, 0.016, 0.026) * uTint * smoothstep(0.0, 0.2, h);
     } else { // moonlit cloud from the photographed night sky
       vec3 e = texture2D(tSky, vec2(az / 6.2831853 + 0.5 + uRot, clamp((1.0 - max(el, 0.0) / 1.5707963) * (64.0 / 65.0), 0.002, 0.998))).rgb;
-      c = mix(c * 6.0, e * e * uRange * vec3(0.16, 0.2, 0.3), 0.6); }
+      c = mix(c * 6.0, e * e * uRange * vec3(0.16, 0.2, 0.3) * uTint + uCity * 2.0, 0.6); }
     c *= uI;
   } else {
     float u = az / 6.2831853 + 0.5 + uRot;
     float v = uFull > 0.5 ? 0.5 - el / 3.14159265 : (1.0 - max(el, 0.0) / 1.5707963) * (64.0 / 65.0);
     vec3 e = texture2D(tSky, vec2(u, clamp(v, 0.002, 0.998))).rgb;
-    c = e * e * uRange * uI * uTint;
+    c = e * e * uRange * uI;
     if (uFull < 0.5) {
       float sd = max(dot(d, uSunDir), 0.0);
+      c = mix(c, vec3(dot(c, vec3(0.3, 0.59, 0.11))), uSmog.z) * uTint;
+      // a band of smog lying on the horizon, brightest toward the sun
+      float band = exp(-max(d.y, 0.0) / max(uSmog.y, 0.01)) * uSmog.x;
+      vec2 hz = normalize(d.xz + 1e-5), hs = normalize(uSunDir.xz + 1e-5); float tow = max(dot(hz, hs), 0.0);
+      c = mix(c, uSmogC * (0.85 + 0.6 * tow * tow * tow) + uSunCol * pow(sd, 5.0) * 0.12, clamp(band, 0.0, 1.0));
       c += uSunCol * (pow(sd, 8.0) * 0.06 + pow(sd, 200.0) * 0.3) * uDisc;
       if (uEnv < 0.5) c += uSunCol * smoothstep(0.99985, 0.99995, sd) * 12.0 * uDisc;
     }
@@ -62,7 +70,8 @@ export class Sky {
     this.r = renderer; this.hd = hd; this.pm = new THREE.PMREMGenerator(renderer);
     this.u = { tSky: { value: null }, uNoise: G.uNoise, uTime: G.uTime, uRot: { value: 0 }, uI: { value: 1 }, uNight: { value: 0 }, uFull: { value: 0 }, uEnv: { value: 0 },
       uFogMix: { value: 0.5 }, uDisc: { value: 1 }, uRange: { value: 8 }, uSunDir: { value: new THREE.Vector3(0, 1, 0) }, uSunCol: { value: new THREE.Color() }, uFog: { value: new THREE.Color() },
-      uGround: { value: new THREE.Color(0.1, 0.1, 0.08) }, uTint: { value: new THREE.Color(1, 1, 1) } };
+      uGround: { value: new THREE.Color(0.1, 0.1, 0.08) }, uTint: { value: new THREE.Color(1, 1, 1) },
+      uCity: { value: new THREE.Color(0, 0, 0) }, uSmogC: { value: new THREE.Color() }, uSmog: { value: new THREE.Vector4(0, 0.1, 0, 1) } };
     this.mat = new THREE.ShaderMaterial({ uniforms: this.u, vertexShader: vert, fragmentShader: frag, side: THREE.BackSide, depthWrite: false, fog: false });
     this.mesh = new THREE.Mesh(new THREE.SphereGeometry(100, 32, 16), this.mat); this.mesh.frustumCulled = false; this.mesh.renderOrder = -10;
     this.envScene = new THREE.Scene(); this.cache = new Map();
@@ -85,9 +94,10 @@ export class Sky {
     const az = Math.atan2(sunDir.z, sunDir.x) / (Math.PI * 2) + 0.5;
     u.tSky.value = t; u.uRange.value = info.range; u.uRot.value = info.u - az; u.uI.value = look.skyI; u.uNight.value = look.night ? 1 : 0; u.uFull.value = 0;
     u.uSunDir.value.copy(sunDir); u.uSunCol.value.setRGB(...look.sunCol).multiplyScalar(look.sunI);
-    u.uFog.value.setRGB(...look.fogCol); u.uFogMix.value = Math.min(0.9, 0.25 + look.fog * 30); u.uDisc.value = Math.min(1, look.sunI / 2.5);
-    u.uTint.value.setRGB(1, 1, 1);
-    const ck = key + (indoorEnv || '');
+    u.uFog.value.setRGB(...look.fogCol); u.uFogMix.value = look.fogMix ?? Math.min(0.9, 0.25 + look.fog * 30); u.uDisc.value = look.night ? (look.moon ?? 1) : (look.disc ?? Math.min(1, look.sunI / 2.5));
+    u.uTint.value.setRGB(...(look.skyTint || [1, 1, 1])); u.uCity.value.setRGB(...(look.city || [0, 0, 0]));
+    u.uSmogC.value.setRGB(...(look.smogCol || look.fogCol)); u.uSmog.value.set(look.smog || 0, look.smogH || 0.12, look.desat || 0, look.stars ?? 1);
+    const ck = key + (indoorEnv || '') + JSON.stringify([look.sky, look.skyTint, look.city, look.smog, look.smogCol, look.skyI, look.sunI]);
     if (!this.cache.has(ck)) {
       const saved = { t: u.tSky.value, n: u.uNight.value, i: u.uI.value };
       if (indoorEnv) { u.tSky.value = env; u.uRange.value = env.userData.range; u.uFull.value = 1; u.uNight.value = 0; u.uI.value = 1; }
