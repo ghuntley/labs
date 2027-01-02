@@ -1,0 +1,337 @@
+"""Garment generators: tops, trousers, skirts. Each returns a shell in the fitting pose with panel UVs in metres."""
+import numpy as np
+from scipy import ndimage
+from scipy.spatial import cKDTree
+from .geo import *
+from .rig import *
+from .mesh import *
+from .block import *
+from .field import SDF, Rays, sample_surface
+from .form import Tube, wrap, TAU
+from .sim import drape
+
+
+def neck_frame(F, P):
+    nk = F.nk; r = np.asarray(P) - nk['c']
+    return r @ nk['up'], r[..., 0], r @ nk['f']
+
+
+def neckline(F, P, width=0.012, front=0.015, back=0.0, rise=0.0, v=0.0, vw=None, scoop=1.0):
+    """Field > 0 on the garment side of the neck opening. The opening is the inside of a tilted,
+    flaring cylinder around the neck whose floor dips at the front."""
+    nk = F.nk; s = F.s; h, x, z = neck_frame(F, P)
+    rx = nk['rx'] + width * s; rz = nk['rz'] + width * s
+    fr = ss(-0.04 * s, 0.05 * s, z)
+    q = np.clip(np.abs(x) / (rx * 1.1), 0, 1)
+    drop = lerp(back, front, fr) * s * np.sqrt(np.maximum(1 - q ** 2, 0)) ** scoop
+    c = rise * s - drop
+    # the wall leans outward going up, so nothing of the jaw or head survives
+    lean = np.maximum(h - c, 0) * 0.6 + np.maximum(h - 0.03 * s, 0) * 1.5
+    e = (np.sqrt((x / rx) ** 2 + (z / rz) ** 2) - 1) * rx - lean
+    k = 0.012 * s
+    f = smax(c - h, e, k)
+    if v > 0:
+        w = (vw * s) if vw else rx; d = v * s
+        vf = (np.abs(x) - w * np.maximum((h + d) / d, 0)) * 0.8
+        vf = np.maximum(vf, -(h + d))
+        f = np.minimum(f, np.maximum(vf, -z - 0.0))
+    return f
+
+
+def torso_block(F, ease=0.012, fall=0.25, fit=0.0, top=None, bottom=0.5, flare=0.0, hem=0.9, square=0.0, chest=0.0, smooth_=2.0, under=None):
+    """Tube describing a tailored torso. ease: metres or curve over reference height.
+    fall: how quickly cloth tucks back in below the chest (m per m). fit: 0 hangs straight .. 1 follows the waist."""
+    tb = F.torso; t = tb.t; R = tb.R.copy(); s = F.s
+    sh = F.J['uaL'][1]; top = top or sh - 0.10 * s
+    yr = F.yref(t); e = curve(ease, yr) * s
+    # remove small anatomy
+    R = ndimage.gaussian_filter(R, (smooth_, smooth_ * 0.8), mode=('nearest', 'wrap'))
+    R = np.maximum(R, tb.R - 0.004)
+    H = R + e[:, None]; dy = t[1] - t[0]; i0 = np.searchsorted(t, top)
+    if under is not None:
+        # ease is measured from the body; inner layers only push the shell out where they need room
+        U = np.maximum(under.R - tb.R, 0)
+        H = np.maximum(H + 0.35 * U, under.R + np.where(U > 0.002, np.minimum(e[:, None], 0.008), 0))
+        R = np.maximum(R, under.R)
+    fl = (1 - fit) ; rate = fall + fit * 1.5
+    for i in range(i0, 0, -1):
+        H[i] = np.maximum(H[i], H[i + 1] - rate * dy)
+    # cloth also bridges upward hollows a little (under the seat, above the belly)
+    for i in range(np.searchsorted(t, F.L['crotch'][1]), i0): H[i] = np.maximum(H[i], H[i - 1] - (0.5 + fit) * dy)
+    if flare:
+        H = H + (flare * s * np.clip((F.y(1.08) - t) / max(F.y(1.08) - F.y(hem), 0.05), 0, 1.5) ** 1.2)[:, None]
+    if chest: H = H + chest * s * np.exp(-((t - F.y_chest) / (0.08 * s)) ** 2)[:, None] * np.maximum(np.cos(tb.ang), 0)[None]
+    if square:
+        # boxier section: blend toward a superellipse
+        a = tb.ang; wx = (H[:, 18] + H[:, 54]) / 2; zf = H[:, 0]; zb = H[:, 36]
+        ca, sa = np.cos(a)[None], np.sin(a)[None]; dz = np.where(ca > 0, zf[:, None], zb[:, None]); p = 2.8
+        se = (np.abs(sa / wx[:, None]) ** p + np.abs(ca / dz) ** p) ** (-1 / p)
+        H = np.maximum(lerp(H, se, square), R + np.minimum(e[:, None] * 0.5, 0.006))
+    # above the chest the block draws back inside the shoulders
+    up = np.clip((t - top) / (0.10 * s), 0, 1.5)[:, None]
+    H = H - up ** 1.5 * 0.09 * s
+    H = ndimage.gaussian_filter(H, (2.0, 1.5), mode=('nearest', 'wrap'))
+    return tb.copy(H)
+
+
+def shell_from(F, vol, field, edge=0.012, relax=4, keep=1):
+    """Extract the surface of a volume, trim it by field(P)>0 and remesh evenly."""
+    S = vol.sdf if isinstance(vol, Block) else vol
+    # trim coarsely in the volume to save work, keeping a margin
+    V, T = vol.mesh() if isinstance(vol, Block) else vol.mesh()
+    g = G(V, T); f = field(g.V)
+    g = g.sub((f[g.T] > -0.04).any(1))
+    g = largest(g, keep)
+    g = cut(g, field(g.V)); g = largest(g, keep)
+    V, T = remesh(g.V, g.T, edge * max(F.s, 0.75))
+    g = G(V, T); g = largest(g, keep)
+    bnd = np.zeros(len(g.V), bool); bnd[np.unique(boundary_edges(g.T))] = True
+    V = g.V.copy(); inner = (~bnd).astype(float)
+    for _ in range(relax):
+        V = smooth(V, g.A, 1, 0.5, inner); V = np.where(bnd[:, None], V, S.project(V, 0, 1))
+    g.V = V
+    g.V = settle_boundary(g, field, S)
+    return g
+
+
+def settle_boundary(g, field, S=None, it=6):
+    """Slide boundary vertices onto the zero line of the trim field and even them out."""
+    V = g.V.copy(); eps = 0.002
+    for l in loops(g.T):
+        if len(l) < 5: continue
+        P = V[l]
+        for _ in range(it):
+            P = 0.5 * P + 0.25 * (np.roll(P, 1, 0) + np.roll(P, -1, 0))
+            f0 = field(P); gr = np.stack([(field(P + d) - f0) / eps for d in np.eye(3) * eps], 1)
+            n2 = (gr ** 2).sum(1) + 1e-9
+            P = P - gr * np.clip(f0 / n2, -0.01, 0.01)[:, None]
+            if S is not None: P = S.project(P, 0, 1)
+        V[l] = P
+    return V
+
+
+# ------------------------------------------------------------------ tops
+def top(F, hem=0.92, sleeve=1.95, ease=0.014, fall=0.25, fit=0.2, flare=0.0, square=0.2, neck=None, sleeve_ease=0.012, sleeve_r=None,
+        sleeve_fit=0.5, shoulder=0.0, pad=0.0, chest=0.0, edge=0.013, hem_curve=None, open_front=None, under=None, extra=None, drop=0.0,
+        panels='shirt', armhole=0.0, blend=0.03, yoke=None, body_ease=None, min_gap=None):
+    """Upper-body garment. sleeve: end along the arm (0 shoulder, 1 elbow, 2 wrist), or None for sleeveless.
+    sleeve_r: radius curve over t in reference metres. open_front: half width of a front opening (number or curve over yr)."""
+    s = F.s; neck = neck or {}
+    sh = F.J['uaL'][1]
+    under = under if under else None
+    tb = torso_block(F, ease, fall, fit, flare=flare, hem=hem, square=square, chest=chest, under=under.tube if under else None)
+    B_ = Block(F)
+    e0 = float(np.mean(curve(ease, np.array([1.3, 1.4])))) * s if body_ease is None else body_ease * s
+    D = soft_dummy(F, sleeve is not None)
+    base = D.G - e0
+    if under: base = np.minimum(base, under.sdf(sleeve is not None).G - (min_gap or 0.006))
+    ytop = sh - 0.10 * s
+    env = B_.tube(tb, F.y(hem) - 0.08, ytop + 0.14 * s)
+    vol = smin(base, env, 0.04 * s)
+    if pad or shoulder:
+        for g_ in (1, -1):
+            c = F.J['uaL'] * [g_, 1, 1] + np.array([-0.01 * g_ * s + shoulder * g_ * s, 0.012 * s + pad * s, 0])
+            vol = smin(vol, B_.ellipsoid(c, np.array([0.06, 0.035, 0.065]) * s + e0), 0.04 * s)
+    if sleeve is not None:
+        for sd in 'LR':
+            ro = limb_outer(F, 'arm' + sd); rm = limb_radius(F, 'arm' + sd)
+            if under: ro = (lambda t, a=ro, b=under.limb_r('arm' + sd, True): a(t) + np.maximum(b(t) - a(t) - sleeve_ease * s * 0.6, 0))
+            def rad(t, ro=ro, rm=rm):
+                if sleeve_r is not None: return np.maximum(curve(sleeve_r, t) * s, ro(t) + 0.004)
+                r_fit = ro(t) + sleeve_ease * s
+                r_hang = np.interp(t, [0.2, 1.0, 2.0], [ro(0.35), ro(0.35) * 0.86, ro(0.35) * 0.72]) + sleeve_ease * s
+                return np.maximum(lerp(r_hang, r_fit, sleeve_fit), r_fit)
+            vol = smin(vol, B_.limb('arm' + sd, 0.15, sleeve + 0.15, rad, shift=limb_offset(F, 'arm' + sd)), blend * s)
+    if extra is not None: vol = extra(B_, vol)
+    B_.G = ndimage.gaussian_filter(vol.astype(np.float32), 1.2)
+
+    def field(P):
+        C_arm = arm_side(F, P, drop)
+        f = neckline(F, P, **neck)
+        onarm = np.zeros(len(P), bool)
+        for sd, g_ in (('L', 1), ('R', -1)):
+            m = P[:, 0] * g_ > 0
+            t, _ = F.limb_t('arm' + sd, P[m]); d = np.linalg.norm(P[m] - F.limb('arm' + sd).centre(t), axis=1)
+            oa = (C_arm[m] > -0.02) & (d < 0.2 * s) & (t > -0.1)
+            oa &= ~((P[m][:, 1] < sh - 0.2 * s) & (t < 0.5))
+            onarm[m] = oa
+            if sleeve is not None:
+                fm = f[m]; f[m] = np.where(oa, np.minimum(fm, (sleeve - t) * 0.27 * s), fm)
+        if sleeve is None: f = np.minimum(f, -arm_side(F, P, -armhole * s) + np.maximum(sh - 0.16 * s - P[:, 1], 0) * 3)
+        yh = F.y(hem) + (hem_curve(F.theta(P)) * s if hem_curve is not None else 0)
+        f = np.where(onarm & (sleeve is not None), f, np.minimum(f, P[:, 1] - yh))
+        if open_front is not None:
+            w = curve(open_front, F.yref(P[:, 1])) * s
+            f = np.minimum(f, np.where(P[:, 2] > F.zc, np.abs(P[:, 0]) - w, 1.0))
+        return f
+    g = shell_from(F, B_, field, edge)
+    g.meta.update(kind='top', block=B_, tube=tb, field=field, hem=hem, sleeve=sleeve)
+    g.W = F.weights(g.V, k=10, sigma=0.02)
+    g.W = smooth(g.W, g.A, 8)
+    if panels: panel_top(F, g, panels, drop, yoke)
+    return g
+
+
+def panel_top(F, g, style='shirt', drop=0.0, yoke=None):
+    """Cut UV panels along tailoring seams: fronts, back, sleeves, optional yoke."""
+    s = F.s; has_sl = g.meta.get('sleeve') is not None
+    zc = F.J['uaL'][2]
+    side = lambda P: P[:, 2] - zc
+    # seams are painted from these fields; UV panels follow them loosely
+    seams = [('side', side)]
+    if has_sl: seams.append(('armhole', lambda P: _armf(F, P, drop)))
+    if style in ('shirt', 'jacket'): seams.append(('centre', lambda P: np.where(P[:, 2] > zc, P[:, 0], 1.0)))
+    if style == 'coat': seams.append(('centre', lambda P: P[:, 0] + 0 * P[:, 1]))
+    if yoke is not None: seams.append(('yoke', lambda P: np.where(_armf(F, P, drop) < 0, P[:, 1] - F.y(yoke), 1.0)))
+    g.meta['seams'] = seams
+    C = g.V[g.T].mean(1)
+    arm = (_armf(F, C, drop) > 0) & has_sl
+    front = side(C) > 0; left = C[:, 0] > 0
+    lab = np.where(front, 0, 2)
+    if style in ('shirt', 'jacket'): lab = np.where(front, np.where(left, 0, 1), 2)
+    if style == 'coat': lab = np.where(front, 0, 2) + np.where(left, 0, 1)
+    if yoke is not None: lab = lab + np.where(C[:, 1] > F.y(yoke), 10, 0)
+    lab = np.where(arm, np.where(left, 4, 6) + np.where(front, 0, 1), lab)
+    up = {i: [0, 1, 0] for i in range(20)}
+    for sd, i in (('L', 4), ('R', 6)):
+        d = norm(F.J['ua' + sd] - F.J['hand' + sd]); up[i] = d; up[i + 1] = d
+    unwrap(g, lab, up); g.meta['panel'] = lab
+    return g
+
+
+def _armf(F, P, drop=0.0):
+    """> 0 on the sleeve side of the armhole."""
+    sh = F.J['uaL'][1]; s = F.s
+    low = np.maximum(P[:, 1] - (sh - 0.24 * s), np.abs(P[:, 0]) - 0.30 * s)
+    return np.minimum(arm_side(F, P, drop), low)
+
+
+def _adopt(g, o):
+    g.V, g.T, g.UV, g.slot, g.W, g.va = o.V, o.T, o.UV, o.slot, o.W, o.va
+
+
+# ------------------------------------------------------------------ trousers
+def trousers(F, waist=1.04, length=1.97, ease=0.010, leg_ease=0.012, leg_r=None, fit=0.4, rise=0.0, edge=0.013, under=None, extra=None,
+             crotch_drop=0.015, taper=None, front_dip=0.01, panels=True, seat=0.0):
+    """Trousers. length along the leg (1 knee, 2 ankle). leg_r: radius curve over t in reference metres."""
+    s = F.s; cy = F.L['crotch'][1]; hy = F.J['thL'][1]
+    under = under if under else None
+    tb = torso_block(F, ease, fall=0.6, fit=0.6, top=F.y(waist) + 0.02, smooth_=3.0, under=under.tube if under else None)
+    # below the widest hip the pelvis block tapers into the legs
+    R = tb.R.copy(); t = tb.t
+    for i in np.where(t < hy)[0]:
+        k = ss(hy, cy - 0.02 * s, t[i]); R[i] = R[i] * (1 - 0.35 * k) 
+        R[i] -= 0.05 * s * k * np.abs(np.cos(tb.ang)) ** 4
+    tb = tb.copy(R)
+    B_ = Block(F)
+    D = leg_dummy(F)
+    vol = D.G - lerp(min(ease, leg_ease) * 0.5, ease * 0.8, ss(cy - 0.1 * s, cy + 0.08 * s, B_.Y)).astype(np.float32) * s
+    if under: vol = np.minimum(vol, under.sdf(False).G - 0.006)
+    vol = smin(vol, B_.tube(tb, cy - 0.05 * s, F.y(waist) + 0.08), 0.03 * s)
+    vol = np.maximum(vol, B_.Y - (F.y(waist) + 0.08))
+    for sd, g_ in (('L', 1), ('R', -1)):
+        rm = limb_radius(F, 'leg' + sd); r5 = float(rm(0.5)); lt = F.limb('leg' + sd)
+        if under: rm = (lambda t, a=rm, b=under.limb_r('leg' + sd): a(t) + np.maximum(b(t) - a(t) - leg_ease * s * 0.5, 0))
+        def rad(t, rm=rm, r5=r5):
+            base = rm(t) + leg_ease * s
+            if leg_r is not None: return np.maximum(curve(leg_r, t) * s, base)
+            straight = np.interp(t, [0.15, 0.5, 1.0, 2.0], [r5 * 1.12, r5 * 1.04, r5 * 0.86, r5 * (taper or 0.80)]) + leg_ease * s
+            return np.maximum(lerp(straight, base, fit), base)
+        # a straight hang line from mid-thigh to ankle, centred on the flesh
+        off = limb_offset(F, 'leg' + sd)
+        pa, pb = lt.centre(0.5) + off(0.5), lt.centre(1.9) + off(1.9) * [1, 0, 0.6]
+        pa = pa + [g_ * 0.004 * s, 0, 0]; pb = pb + [g_ * 0.006 * s, 0, 0]
+        line = lambda t, pa=pa, pb=pb, lt=lt: (pa + (pb - pa) * ((np.asarray(t) - 0.5) / 1.4)[..., None]) - lt.centre(t)
+        vol = smin(vol, B_.limb('leg' + sd, 0.15, length + 0.12, rad, n=12, shift=line), 0.04 * s)
+    if crotch_drop > 0:
+        c = np.array([0, cy - crotch_drop * s + 0.04 * s, F.zc - 0.01 * s])
+        vol = smin(vol, B_.ellipsoid(c, np.array([F.J['thL'][0], 0.05 * s, 0.055 * s])), 0.04 * s)
+    if seat: vol = smin(vol, B_.ellipsoid([0, hy - 0.03 * s, F.zc - 0.05 * s], np.array([0.14, 0.1, 0.07 + seat]) * s), 0.04)
+    if extra is not None: vol = extra(B_, vol)
+    B_.G = vol.astype(np.float32)
+
+    def field(P):
+        th = F.theta(P)
+        f = F.y(waist) - front_dip * s * np.cos(th) - P[:, 1]
+        for sd, g_ in (('L', 1), ('R', -1)):
+            m = P[:, 0] * g_ >= 0; t, _ = F.limb_t('leg' + sd, P[m]); f[m] = np.minimum(f[m], (length - t) * 0.44 * s)
+        return f
+    g = shell_from(F, B_, field, edge)
+    g.meta.update(kind='legs', block=B_, tube=tb, field=field, length=length, waist=waist)
+    g.W = smooth(F.weights(g.V, ['torso', 'legL', 'legR', 'footL', 'footR'], k=10, sigma=0.02), g.A, 8)
+    if panels:
+        zc = F.J['thL'][2] - 0.005
+        zline = lambda P: P[:, 2] - np.interp(P[:, 1], [F.J['ftL'][1], F.J['shL'][1], F.J['thL'][1]], [F.J['ftL'][2], F.J['shL'][2], zc])
+        g.meta['seams'] = [('side', zline), ('centre', lambda P: P[:, 0] + 0 * P[:, 1])]
+        C = g.V[g.T].mean(1); lab = np.where(zline(C) > 0, 0, 2) + np.where(C[:, 0] > 0, 0, 1)
+        unwrap(g, lab, [0, 1, 0]); g.meta['panel'] = lab
+    return g
+
+
+# ------------------------------------------------------------------ skirts, coat tails, capes
+def hang_rings(F, y0, y1, rows, ease=0.02, flare=0.1, fall=0.0, under=None, nth=72, power=1.2):
+    """Radii of cloth hanging from y0 down to y1 (metres)."""
+    ys = np.linspace(y0, y1, rows); ang = np.arange(nth) / nth * TAU
+    tb = F.torso if under is None else under
+    R = tb.r(ys[:, None] + 0 * ang, ang[None] + 0 * ys[:, None]) + ease
+    for i in range(1, rows): R[i] = np.maximum(R[i], R[i - 1] - fall * abs(ys[i] - ys[i - 1]))
+    v = np.linspace(0, 1, rows)[:, None]
+    return ys, ang, R, v
+
+
+def skirt(F, top=1.08, bottom=0.4, ease=0.015, flare=0.15, gap=0.0, gap_top=0.0, arc=None, edge=0.014, under=None, start=None,
+          folds=10, famp=0.0, seed=0, sim=True, bend=0.3, stiff=0.08, hem_curve=None, shape=None, gather=0.0, steps=160, collide=None,
+          cols=None, rows=None, power=1.2, pleat=0.0, sdf=None, thick_top=0.0, **kw):
+    """Hanging skirt built as a flared grid and draped under gravity.
+    gap: half angle of a front opening at the hem. arc: (a0, a1) for a partial skirt or cape.
+    start: optional ring of points (function ang->points) the top row is sewn to."""
+    s = F.s; y0, y1 = float(F.y(top)), float(F.y(bottom))
+    L = y0 - y1; rows = rows or max(6, int(L / (edge * s)))
+    closed = gap <= 0 and gap_top <= 0 and arc is None
+    tb = under if under is not None else F.torso
+    circ = tb.girth(y0) + TAU * flare * s
+    span = TAU if closed else ((arc[1] - arc[0]) if arc else TAU - gap - gap_top)
+    cols = cols or max(8, int(circ * span / TAU / (edge * s)))
+    v = np.linspace(0, 1, rows); u = np.linspace(0, 1, cols, endpoint=not closed)
+    U, Vv = np.meshgrid(u, v)
+    if arc is not None:
+        a0, a1 = (arc if not callable(arc) else (None, None))
+        A = arc(U, Vv) if callable(arc) else lerp(a0, a1, U)
+    elif closed: A = U * TAU + np.pi   # seam at the back
+    else:
+        gp = lerp(gap_top, gap, Vv ** 0.8); A = gp + U * (TAU - 2 * gp)
+    ys = lerp(y0, y1, Vv)
+    # body envelope, never tucking in
+    prof_y = np.linspace(y0, y1, 40); pa = np.arange(72) / 72 * TAU
+    R = tb.r(prof_y[:, None] + 0 * pa, pa[None] + 0 * prof_y[:, None]) + ease * s
+    for i in range(1, 40): R[i] = np.maximum(R[i], R[i - 1])
+    env = Tube(prof_y[::-1], tb.centre(prof_y[::-1]), tb.F[:40], tb.S[:40], R[::-1])
+    r_env = env.r(ys, A); r0 = env.r(y0 + 0 * A, A)
+    k = shape(A, Vv) if shape is not None else 1.0
+    r = np.maximum(r0 + flare * s * Vv ** power * k + gather * s * ss(0, 0.15, Vv), r_env + 0.004)
+    r = np.maximum(r, r_env + flare * s * 0.5 * Vv * k)
+    rng = np.random.default_rng(seed); ph = rng.uniform(0, TAU, 4)
+    wav = np.sin(A * folds + ph[0]) * 0.6 + np.sin(A * round(folds * 1.7) + ph[1]) * 0.4 + np.sin(A * 3 + ph[2]) * 0.5
+    amp = (famp if famp else 0.01) * s
+    rr = r + amp * wav * Vv ** 0.8 * (1 if not sim else 0.6)
+    if pleat: rr = rr + pleat * s * np.sin(A * folds) * ss(0, 0.3, Vv)
+    # keep meridian length roughly constant when flaring
+    yy = ys + (hem_curve(A) * s * Vv if hem_curve is not None else 0)
+    P = np.stack([rr * np.sin(A), yy, F.zc + rr * np.cos(A)], -1)
+    if start is not None:
+        S0 = start(A[0]); d = S0 - P[0]
+        P = P + d[None] * (1 - ss(0, 0.35, Vv))[..., None]
+    # uv in metres on the flat pattern
+    du = np.concatenate([np.zeros((rows, 1)), np.cumsum(np.linalg.norm(np.diff(P, axis=1), axis=2), 1)], 1)
+    uv = np.stack([du - du[:, -1:] / 2, -Vv * L], -1)
+    g = grid(P, closed, uv=uv)
+    g = orient(g, np.stack([0 * g.V[:, 0], g.V[:, 1], 0 * g.V[:, 0] + F.zc], 1))
+    g.va['ang'] = A.ravel().copy()
+    if sim:
+        pin = (Vv.ravel() == 0).astype(float)
+        col = sdf if sdf is not None else torso_dummy(F)
+        g.meta['rest'] = g.V.copy()
+        g.V = drape(g.V, g.T, col, pin=pin, bend=bend, stiff=stiff, steps=steps, gap=max(ease * s * 0.7, 0.008), damp=2.5, seed=seed, **kw)
+    g.meta.update(kind='skirt', grid=(rows, cols, closed), y0=y0, y1=y1)
+    g.W = onehot('hips', len(g.V), F.nb)
+    return g

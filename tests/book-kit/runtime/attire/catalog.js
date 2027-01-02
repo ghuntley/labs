@@ -53,6 +53,15 @@ receding|straight|short|m old
 balding|straight|short|m old
 thinning_f|wavy|chin|f old
 wig_powdered|curly|updo|any court
+bowl|straight|short|child
+cadet_crop|straight|short|any child scifi
+mop_90s|wavy|chin|any teen 1990s
+curtains_90s|straight|short|teen 1990s
+scrunchie_pony|wavy|long|f teen 1990s
+braids_school|straight|shoulder|child teen
+space_buns|straight|updo|teen
+curls_teen|curly|chin|any teen
+locs_tied|coily|updo|any teen
 cyber_asym|straight|chin|any cyber
 `;
 
@@ -73,32 +82,31 @@ moustache_walrus|walrus moustache
 van_dyke|van dyke
 `;
 
-const BROWS = `brows_natural brows_thick brows_thin brows_arched brows_bushy brows_straight`;
 
-// Garments by setting. Each line: setting | slot | ids. '*' after an id marks a children's fit.
+// Garments by setting. Each line: setting | slot | ids.
 const WEAR = `
-modern|top|tshirt* shirt_button* shirt_flannel polo blouse tank sweater* sweater_turtle hoodie* cardigan
-modern|bottom|jeans* chinos trousers_suit shorts* skirt_pencil skirt_midi* leggings joggers
-modern|outer|jacket_field jacket_denim* jacket_leather jacket_bomber blazer coat_wool trenchcoat vest_puffer
-modern|full|dress_summer* dress_evening dress_knit
-modern|acc|tie scarf_knit* apron labcoat
+modern|top|tshirt shirt_button shirt_flannel polo blouse tank sweater sweater_turtle hoodie cardigan
+modern|bottom|jeans chinos trousers_suit shorts skirt_pencil skirt_midi leggings joggers
+modern|outer|jacket_field jacket_denim jacket_leather jacket_bomber blazer coat_wool trenchcoat vest_puffer
+modern|full|dress_summer dress_evening dress_knit
+modern|acc|tie scarf_knit apron labcoat
 period|top|shirt_collarless blouse_high waistcoat vest_knit sweater_cable
-period|bottom|trousers_high skirt_long skirt_pleated skirt_a knickerbockers* trousers_flared
-period|outer|jacket_tweed coat_chesterfield jacket_newsboy* coat_swing
-period|full|dress_1920s dress_1940s dress_1950s dress_pinafore* playsuit*
+period|bottom|trousers_high skirt_long skirt_pleated skirt_a knickerbockers trousers_flared
+period|outer|jacket_tweed coat_chesterfield jacket_newsboy coat_swing
+period|full|dress_1920s dress_1940s dress_1950s dress_pinafore playsuit
 military|top|tunic_1940s jacket_m43 shirt_service shirt_combat
 military|bottom|trousers_1940s trousers_cargo breeches_riding
 military|outer|greatcoat_1940s jacket_tanker vest_tactical vest_flak coat_officer
 military|acc|webbing_1940s belt_sam_browne holster_belt holster_thigh kneepads pack_field
-medieval|top|tunic* tunic_long chemise jerkin_leather gambeson doublet
-medieval|bottom|hose trousers_loose* skirt_peasant
-medieval|outer|cloak* cloak_short cape_shoulder surcoat tabard mantle_fur
+medieval|top|tunic tunic_long chemise jerkin_leather gambeson doublet
+medieval|bottom|hose trousers_loose skirt_peasant
+medieval|outer|cloak cloak_short cape_shoulder surcoat tabard mantle_fur
 medieval|full|gown_medieval kirtle
 medieval|armour|mail_shirt mail_coif plate_cuirass plate_pauldrons plate_arms plate_legs plate_gauntlets plate_sabatons plate_gorget plate_tassets leather_cuirass leather_bracers leather_pauldrons
 monastic|full|robe_monk robe_avout robe_scholar robe_wizard
 monastic|outer|cowl scapular hood_up hood_down
 monastic|acc|cord_belt sash
-classical|full|toga chiton peplos stola tunic_roman*
+classical|full|toga chiton peplos stola tunic_roman
 classical|outer|himation palla paludamentum
 classical|acc|belt_cord fibula
 court|top|coat_court bodice_court shirt_ruffled doublet_court
@@ -110,28 +118,40 @@ victorian|bottom|trousers_victorian skirt_bustle skirt_edwardian
 victorian|outer|frock_coat tailcoat jacket_norfolk coat_ulster capelet
 victorian|full|gown_victorian dress_edwardian
 victorian|acc|cravat shawl
-arctic|top|parka_fur parka_down* tunic_hieb sweater_arctic
-arctic|bottom|trousers_fur trousers_snow* breeches_hieb
-arctic|acc|mittens* scarf_arctic gaiters
+arctic|top|parka_fur parka_down tunic_hieb sweater_arctic
+arctic|bottom|trousers_fur trousers_snow breeches_hieb
+arctic|acc|mittens scarf_arctic gaiters
 scifi|top|tunic_scifi jacket_flight shirt_crew
 scifi|bottom|trousers_scifi trousers_flight
 scifi|full|jumpsuit_flight jumpsuit_crew suit_eva suit_pressure bodysuit_scifi
 scifi|armour|hardsuit_under hardsuit_torso hardsuit_arms hardsuit_legs hardsuit_pack hardsuit_heavy
 scifi|acc|pack_eva belt_utility
-worker|full|coveralls overalls* rags_tunic* fry_suit
-worker|top|shirt_work vest_hivis shirt_ragged*
-worker|bottom|trousers_work trousers_ragged*
+worker|full|coveralls overalls rags_tunic fry_suit
+worker|top|shirt_work vest_hivis shirt_ragged
+worker|bottom|trousers_work trousers_ragged
 worker|acc|belt_tool apron_leather
 cyber|top|jacket_cyber jacket_moto vest_cyber top_mesh hoodie_tech
 cyber|bottom|trousers_tech trousers_leather shorts_cyber
 cyber|outer|coat_cyber duster_cyber
 cyber|acc|harness_cyber collar_led arm_sleeve
-any|feet|shoes_sneaker* shoes_oxford shoes_heel shoes_flat* boots_work boots_combat boots_riding boots_leather* boots_fur* boots_scifi sandals* sabatons
-any|hands|gloves_leather gloves_work gloves_knit* gloves_long gloves_tactical gloves_scifi
-any|head|hat_cap* hat_beanie* hat_fedora hat_bowler hat_top hat_cloche hat_straw hat_wide hat_fur* hat_peaked cap_garrison cap_kepi helmet_m1 helmet_brodie helmet_tactical helmet_knight helmet_nasal helmet_roman helmet_flight helmet_hardsuit helmet_eva circlet crown tiara wreath headscarf bandana
-any|face|glasses_round* glasses_rect glasses_sun goggles mask_cloth mask_gas mask_half eyepatch visor_cyber
+teen|top|tshirt_90s shirt_flannel_open windbreaker_90s jacket_varsity sweater_school shirt_school tunic_cadet jacket_cadet jacket_future top_future
+teen|bottom|jeans_baggy trousers_school skirt_school trousers_cadet trousers_future shorts_cargo
+teen|full|coverall_cadet suit_flash coverall_courier coverall_miner dress_school jumpsuit_future
+teen|armour|flash_pads armour_cadet_torso armour_cadet_limbs gambeson_cadet
+teen|head|helmet_flash helmet_cadet
+teen|gear|belt_cadet pack_school
+teen|feet|boots_flash shoes_hightop
+teen|outer|cloak_cadet
+scifi|top|tunic_gold
+classical|armour|lorica pteruges
+classical|head|helmet_galea
+any|base|base_modest
+any|feet|shoes_sneaker shoes_oxford shoes_heel shoes_flat boots_work boots_combat boots_riding boots_leather boots_fur boots_scifi sandals sabatons
+any|hands|gloves_leather gloves_work gloves_knit gloves_long gloves_tactical gloves_scifi
+any|head|hat_cap hat_beanie hat_fedora hat_bowler hat_top hat_cloche hat_straw hat_wide hat_fur hat_peaked cap_garrison cap_kepi helmet_m1 helmet_brodie helmet_tactical helmet_knight helmet_nasal helmet_roman helmet_flight helmet_hardsuit helmet_eva circlet crown tiara wreath headscarf bandana
+any|face|glasses_round glasses_rect glasses_sun goggles mask_cloth mask_gas mask_half eyepatch visor_cyber
 any|jewel|necklace pendant earrings bracelet ring brooch amulet
-any|gear|belt_leather* belt_wide belt_sash pouches backpack* satchel quiver scabbard holster bandolier
+any|gear|belt_leather belt_wide belt_sash pouches backpack satchel quiver scabbard holster bandolier
 `;
 
 // Outfits: id | setting | items
@@ -173,19 +193,67 @@ miner|worker|fry_suit belt_tool boots_work
 vagrant|worker|shirt_ragged trousers_ragged cord_belt
 street_cyber|cyber|jacket_cyber top_mesh trousers_tech harness_cyber boots_combat visor_cyber
 courier_cyber|cyber|bodysuit_scifi jacket_moto gloves_tactical boots_scifi
+gold_uniform|scifi|tunic_gold trousers_scifi belt_wide boots_riding cape_shoulder
+legionary|classical|tunic_roman lorica pteruges belt_leather sandals helmet_galea
+cadet_scifi|teen|tunic_cadet trousers_cadet belt_cadet boots_scifi
+cadet_fatigue|teen|coverall_cadet belt_cadet boots_scifi
+flash_suit|teen|suit_flash flash_pads helmet_flash gloves_scifi boots_flash
+courier_teen|teen|coverall_courier gloves_work boots_work backpack
+miner_teen|teen|coverall_miner belt_tool gloves_work boots_work
+armour_teen|teen|gambeson_cadet trousers_loose armour_cadet_torso armour_cadet_limbs cloak_cadet boots_leather
+casual_90s|teen|tshirt_90s shirt_flannel_open jeans_baggy shoes_hightop
+casual_90s_sport|teen|windbreaker_90s tshirt_90s shorts_cargo shoes_hightop pack_school
+school_uniform|teen|shirt_school sweater_school trousers_school shoes_oxford
+school_uniform_skirt|teen|shirt_school sweater_school skirt_school shoes_flat
+casual_future|teen|jacket_future top_future trousers_future shoes_sneaker
+future_jumpsuit|teen|jumpsuit_future shoes_sneaker
+modest_base|any|base_modest
 `;
+
+// Items a figure under 18 may wear. Everything in the `teen` setting qualifies; nothing else does unless listed.
+const MINOR = `tshirt shirt_button shirt_flannel polo blouse sweater sweater_turtle hoodie cardigan jeans chinos trousers_suit shorts skirt_midi joggers
+jacket_field jacket_denim jacket_bomber blazer coat_wool vest_puffer dress_summer dress_knit tie scarf_knit apron labcoat
+shirt_collarless blouse_high waistcoat vest_knit sweater_cable trousers_high skirt_long skirt_pleated skirt_a knickerbockers trousers_flared
+jacket_tweed coat_chesterfield jacket_newsboy coat_swing dress_pinafore playsuit
+tunic tunic_long chemise jerkin_leather gambeson doublet trousers_loose skirt_peasant cloak cloak_short cape_shoulder tabard kirtle leather_bracers
+robe_monk robe_avout robe_scholar cowl scapular hood_up hood_down cord_belt sash tunic_roman belt_cord
+shirt_victorian blouse_victorian waistcoat_victorian trousers_victorian skirt_edwardian jacket_norfolk capelet
+parka_fur parka_down tunic_hieb sweater_arctic trousers_fur trousers_snow breeches_hieb mittens scarf_arctic gaiters
+tunic_scifi jacket_flight shirt_crew trousers_scifi trousers_flight jumpsuit_flight jumpsuit_crew suit_eva pack_eva belt_utility
+coveralls overalls shirt_work vest_hivis trousers_work belt_tool apron_leather hoodie_tech trousers_tech
+shoes_sneaker shoes_oxford shoes_flat boots_work boots_combat boots_riding boots_leather boots_fur boots_scifi sandals
+gloves_leather gloves_work gloves_knit gloves_scifi
+hat_cap hat_beanie hat_straw hat_wide hat_fur cap_kepi helmet_flight helmet_eva circlet wreath headscarf bandana
+glasses_round glasses_rect glasses_sun goggles mask_cloth pendant amulet bracelet
+belt_leather belt_wide belt_sash pouches backpack satchel quiver`;
+
+// Modest stand-ins used when a minor is given an item that is not on that list.
+export const MINOR_SWAP = {
+  tank: 'tshirt', top_mesh: 'tshirt', leggings: 'joggers', hose: 'trousers_loose', skirt_pencil: 'skirt_midi', dress_evening: 'dress_summer',
+  bodysuit_scifi: 'coverall_courier', fry_suit: 'coverall_miner', jacket_leather: 'jacket_denim', jacket_moto: 'jacket_bomber', jacket_cyber: 'jacket_future',
+  vest_cyber: 'vest_puffer', trousers_leather: 'jeans', shorts_cyber: 'shorts_cargo', shoes_heel: 'shoes_flat', shirt_ragged: 'shirt_work',
+  trousers_ragged: 'trousers_work', rags_tunic: 'tunic_long', hardsuit_under: 'suit_flash', hardsuit_torso: 'flash_pads', helmet_hardsuit: 'helmet_flash',
+  suit_pressure: 'suit_flash', hardsuit_heavy: 'suit_flash', plate_cuirass: 'armour_cadet_torso', mail_shirt: 'gambeson_cadet', leather_cuirass: 'armour_cadet_torso',
+  plate_arms: 'armour_cadet_limbs', tunic_1940s: 'tunic_cadet', shirt_combat: 'tunic_cadet', shirt_service: 'tunic_cadet', jacket_m43: 'jacket_cadet',
+  trousers_1940s: 'trousers_cadet', trousers_cargo: 'trousers_cadet', tunic_gold: 'tunic_cadet', gown_medieval: 'kirtle', chiton: 'tunic_long',
+  helmet_m1: 'helmet_cadet', helmet_tactical: 'helmet_cadet', helmet_knight: 'helmet_cadet', gloves_tactical: 'gloves_work',
+};
+export const MINOR_OUTFIT_SWAP = { hardsuit: 'flash_suit', courier_cyber: 'courier_teen', miner: 'miner_teen', plate_knight: 'armour_teen', man_at_arms: 'armour_teen',
+  uniform_1940s: 'cadet_scifi', infantry_modern: 'cadet_fatigue', gold_uniform: 'cadet_scifi', street_cyber: 'casual_future', crew_scifi: 'cadet_scifi' };
 
 // Built so far. Everything else above is planned.
 export const READY = new Set([]);
 
 const rows = s => s.trim().split('\n').map(l => l.split('|'));
+const minor = new Set(MINOR.split(/\s+/));
 export const CATALOG = {};
-for (const [id, texture, length, tags] of rows(HAIR)) CATALOG[id] = { id, kind: 'hair', texture, length, tags: tags.split(' ') };
-for (const [id, name] of rows(BEARDS)) CATALOG[id] = { id, kind: 'beard', name, tags: ['m'] };
-for (const id of BROWS.split(' ')) CATALOG[id] = { id, kind: 'brows', tags: [] };
-for (const [setting, slot, ids] of rows(WEAR)) for (let id of ids.split(' ')) {
-  const child = id.endsWith('*'); if (child) id = id.slice(0, -1);
-  CATALOG[id] = { id, kind: 'wear', setting, slot, child, tags: [setting, slot] };
+for (const [id, texture, length, tags] of rows(HAIR)) { const t = tags.split(' '); CATALOG[id] = { id, kind: 'hair', texture, length, tags: t, minor: !t.includes('old') }; }
+for (const [id, name] of rows(BEARDS)) CATALOG[id] = { id, kind: 'beard', name, tags: ['m'], minor: false };
+for (const [setting, slot, ids] of rows(WEAR)) for (const id of ids.split(' ')) {
+  CATALOG[id] = { id, kind: 'wear', setting, slot, minor: setting === 'teen' || slot === 'base' || minor.has(id), tags: [setting, slot] };
 }
-for (const [id, setting, items] of rows(OUTFITS)) CATALOG[id] = { id, kind: 'outfit', setting, items: items.split(' '), tags: [setting] };
+for (const [id, setting, items] of rows(OUTFITS)) {
+  const it = items.split(' ');
+  CATALOG[id] = { id, kind: 'outfit', setting, items: it, minor: it.every(i => CATALOG[i]?.minor), tags: [setting] };
+}
 for (const id of READY) if (CATALOG[id]) CATALOG[id].ready = true;

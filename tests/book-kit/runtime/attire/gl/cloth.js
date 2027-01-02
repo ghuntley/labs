@@ -1,0 +1,244 @@
+// The `cloth` material family for WebGL2: fabric and worn gear in one shader, driven by a palette.
+import * as THREE from '../../three.gl.js';
+import { lit } from './lit.js';
+
+const PARS = /* glsl */`
+uniform highp sampler2D tPal;
+uniform vec4 uStateA;   // wear, dirt, fray, wet
+uniform vec4 uStateB;   // snow, damage, fade, flash
+uniform vec4 uMisc;     // metres per uv, detail strength, normal strength, seed
+uniform vec3 uFlash;
+varying vec4 vAux;
+#ifdef A_MAPS
+uniform sampler2D tN; uniform sampler2D tS; uniform sampler2D tM;
+#endif
+#ifdef A_DETAIL
+uniform mediump sampler2DArray tWeave; uniform sampler2D tMarks;
+#endif
+#ifdef A_VMASK
+varying vec4 vMask;
+#endif
+
+// per-fragment extras shared between hooks
+vec3 aT; vec3 aSheen; float aSheenR; float aCls; float aAniso; float aFuzz; float aTrans; float aWrap;
+
+vec4 pal(int i, int k) { return texelFetch(tPal, ivec2(k, i), 0); }
+float aLum(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
+float aSat(float x) { return clamp(x, 0.0, 1.0); }
+
+mat3 aFrame(vec3 P, vec3 N, vec2 uv) {
+  vec3 q0 = dFdx(P), q1 = dFdy(P); vec2 s0 = dFdx(uv), s1 = dFdy(uv);
+  vec3 a = cross(q1, N), b = cross(N, q0);
+  vec3 T = a * s0.x + b * s1.x, B = a * s0.y + b * s1.y;
+  float d = max(dot(T, T), dot(B, B)); float k = d > 0.0 ? inversesqrt(d) : 0.0;
+  return mat3(T * k, -B * k, N);   // +y of the map points up the image, against v
+}
+
+float aCharlie(float r, float NoH) { float i = 1.0 / max(r, 0.07); float s = max(1.0 - NoH * NoH, 0.0078125); return (2.0 + i) * pow(s, i * 0.5) / 6.2831853; }
+float aVisCloth(float NoV, float NoL) { return aSat(1.0 / (4.0 * (NoL + NoV - NoL * NoV) + 1e-4)); }
+float aGGXaniso(float NoH, float ToH, float BoH, float at, float ab) { float a2 = at * ab; vec3 v = vec3(ab * ToH, at * BoH, a2 * NoH); float w = a2 / max(dot(v, v), 1e-7); return a2 * w * w * 0.3183099; }
+`;
+
+const SURFACE = /* glsl */`
+int si = int(vAux.x * 255.0 + 0.5);
+vec4 p0 = pal(si, 0), p1 = pal(si, 1), p2 = pal(si, 2), p3 = pal(si, 3), p4 = pal(si, 4), p5 = pal(si, 5), p6 = pal(si, 6);
+vec3 base = p0.rgb; float rough = p0.a, metal = p1.a;
+aCls = p2.z; aAniso = p2.w; aSheenR = p2.y;
+float sheen = p2.x, inner = vAux.y;
+bool soft = aCls < 5.5, isMetal = aCls > 5.5 && aCls < 6.5, isPaint = aCls > 6.5 && aCls < 7.5;
+float locked = p5.w;
+
+vec2 uv = vKitUv; vec3 nT = vec3(0.0, 0.0, 1.0); float ao = 1.0, shade = 1.0, mix2 = 0.0;
+vec3 mk = vec3(0.3, 0.2, 0.5);
+#ifdef A_MAPS
+  vec3 tn = texture2D(tN, uv).rgb, ts = texture2D(tS, uv).rgb; mk = texture2D(tM, uv).rgb;
+  nT.xy = (tn.xy * 2.0 - 1.0) * uMisc.z; nT.z = sqrt(max(1.0 - dot(nT.xy, nT.xy), 0.05)); ao = tn.z;
+  shade = ts.r * 2.0; rough += ts.g - 0.5; mix2 = ts.b;
+#endif
+#ifdef A_VMASK
+  mk = vec3(vMask.r, vMask.g, 0.5); ao = vMask.a;
+#endif
+#ifndef A_MAPS
+  base *= s.albedo; 
+#endif
+mat3 fr = aFrame(s.P, s.N, uv);
+vec2 m = uv * uMisc.x;   // metres
+
+float wear = aSat(p3.w + uStateA.x), dirt = aSat(p4.a + uStateA.y), fray = aSat(p5.y + uStateA.z) * (1.0 - locked);
+float wet = aSat(max(uStateA.w, kitWet())), snow = aSat(max(uStateB.x, kitSnow())), dmg = aSat(p5.x + uStateB.y);
+
+float cav = 0.5; vec3 marks = vec3(0.5, 0.0, 0.5), marks2 = marks;
+#ifdef A_DETAIL
+  vec2 wuv = m * p3.y;
+  #if KIT_Q >= 3
+  if (p6.x > 0.0) {
+    // parallax for deep weaves: mail, quilting, heavy knit. p6.x is depth in tiles.
+    vec3 vt = vec3(dot(s.V, fr[0]), -dot(s.V, fr[1]), max(dot(s.V, s.N), 0.3));
+    vec2 st = -vt.xy / vt.z * p6.x / 6.0; vec2 gx = dFdx(wuv), gy = dFdy(wuv);
+    float lay = 0.0; vec2 cu = wuv; float hh = 1.0 - textureGrad(tWeave, vec3(cu, p3.x), gx, gy).b;
+    for (int i = 0; i < 6; i++) { if (lay >= hh) break; cu += st; lay += 1.0 / 6.0; hh = 1.0 - textureGrad(tWeave, vec3(cu, p3.x), gx, gy).b; }
+    wuv = mix(wuv, cu, aSat(1.0 - length(gx) * 8.0));
+  }
+  #endif
+  vec3 wv = texture(tWeave, vec3(wuv, p3.x)).rgb;
+  float dk = p3.z * uMisc.y;
+  cav = mix(0.5, wv.b, min(dk, 1.5));
+  nT.xy += (wv.xy * 2.0 - 1.0) * dk;
+  marks = texture2D(tMarks, m * 1.7 + uMisc.w).rgb;
+  #if KIT_Q >= 2
+  marks2 = texture2D(tMarks, m * 5.3 + uMisc.w * 1.7).rgb;
+  #else
+  marks2 = marks;
+  #endif
+#endif
+nT = normalize(nT);
+
+vec3 col = mix(base, p1.rgb, mix2) * shade;
+float tone = cav - 0.5;
+tone *= p6.y;
+if (soft) { col *= 1.0 + tone * (aCls > 2.5 && aCls < 3.5 ? 0.5 : 0.7); rough -= tone * 0.25; }
+else if (isMetal) { col *= max(1.0 + tone * 0.9, 0.05); rough += tone * -0.35 + (marks.r - 0.5) * 0.12; }
+else { col *= 1.0 + tone * 0.25; rough += tone * 0.2 + (marks.r - 0.5) * 0.08; }
+
+// ---- wear: where the surface rubs
+float wn = marks.r * 0.6 + marks2.r * 0.4;
+float wm = aSat((mk.r * 0.9 + wear * 0.75 - 0.75 + (wn - 0.5) * 0.7) * 3.0) * step(0.001, wear);
+if (soft) {
+  if (aCls > 2.5 && aCls < 3.5) { // leather rubs pale and smoother, cracks in creases
+    col = mix(col, p4.rgb * shade, wm * 0.75); rough = mix(rough, rough * 0.8 + 0.1, wm);
+    col *= 1.0 - marks2.g * wear * 0.3;
+  } else {
+    col = mix(col, p4.rgb * (0.6 + 0.4 * shade) * (1.0 + tone), wm * 0.7); rough += wm * 0.08; sheen += wm * 0.15;
+  }
+} else if (isMetal) {
+  col = mix(col * (1.0 - 0.25 * wear * (1.0 - wm)), min(col * 1.25 + 0.04, vec3(1.0)), wm);
+  rough = mix(rough + wear * 0.18 * marks.r, rough * 0.7, wm);
+  rough += marks.g * (0.1 + wear * 0.3); nT.x += marks.g * 0.15 * wear;
+} else if (isPaint) {
+  float chip = aSat((mk.r * 1.1 + wear * 0.8 - 0.95 + (marks2.b - 0.5) * 0.9) * 8.0) + marks.g * wear * 0.8;
+  chip = aSat(chip) * step(0.001, wear);
+  col = mix(col * (1.0 - 0.12 * wear * wn), p4.rgb, chip); metal = mix(metal, 1.0, chip); rough = mix(rough + wear * 0.15 * wn, 0.38, chip);
+} else if (aCls < 8.5) {
+  col = mix(col, col * 1.3 + 0.03, wm * 0.5 + marks.g * wear * 0.4); rough += (wm + marks.g) * 0.2 * wear;
+}
+
+// ---- damage: scorches, gouges and, on loose adult cloth, small tears
+if (dmg > 0.001) {
+  float dn = marks.b * 0.5 + marks2.r * 0.5;
+  float scorch = aSat((dn - (1.0 - dmg * 0.45)) * 6.0);
+  float gouge = aSat(marks.g * 1.5 + marks2.g) * dmg;
+  col = mix(col, col * 0.18 + 0.01, scorch * 0.8); rough = mix(rough, 0.9, scorch); metal *= 1.0 - scorch * 0.7; sheen *= 1.0 - scorch;
+  if (soft) {
+    col *= 1.0 - gouge * 0.4;
+    #if defined(A_TEARS)
+    if (locked < 0.5 && vAux.z > 0.5) { float tear = (marks2.b * 0.6 + marks.r * 0.4 + mk.r * 0.25) - (1.12 - dmg * 0.3); if (tear > 0.0) discard; col *= 1.0 - aSat(1.0 + tear * 30.0) * 0.5; }
+    #endif
+  } else { nT.xy += gouge * 0.5; col = mix(col, vec3(0.5), gouge * 0.5 * float(isPaint || isMetal)); }
+}
+#if defined(A_TEARS)
+if (fray > 0.001 && soft && locked < 0.5 && vAux.z > 0.5) { if (mk.r > 0.55 && marks2.b + (mk.r - 0.8) * 2.0 > 1.25 - fray * 0.6) discard; }
+#endif
+
+// ---- dirt gathers low and in hollows
+float dm = aSat((mk.g * 0.8 + dirt * 0.8 - 0.7 + (marks.r - 0.5) * 0.8 + (0.5 - mk.b) * 0.4) * 2.5) * step(0.001, dirt);
+vec3 soil = mix(vec3(0.16, 0.125, 0.09), vec3(0.30, 0.26, 0.21), marks2.r * 0.6);
+col = mix(col, aLum(col) > 0.25 ? col * soil * 2.2 : mix(col, soil, 0.8), dm * 0.75);
+rough = mix(rough, 0.92, dm * 0.8); metal *= 1.0 - dm * 0.8; sheen *= 1.0 - dm * 0.6;
+
+// ---- wet
+if (wet > 0.001) {
+  float w = aSat(wet * 1.3 - 0.3 * marks.r + (0.5 - mk.b) * 0.3);
+  float por = soft ? (aCls > 4.5 ? 0.25 : aCls > 2.5 && aCls < 3.5 ? 0.5 : 1.0) : 0.15;
+  col *= mix(1.0, 0.45, w * por); col = mix(vec3(aLum(col)), col, 1.0 + 0.2 * w * por);
+  rough = mix(rough, soft ? 0.38 : min(rough, 0.12), w * (soft ? 0.8 : 1.0)); sheen *= 1.0 - w * 0.8;
+  nT.xy *= 1.0 - 0.4 * w * por;
+}
+vec3 Nw = normalize(fr * normalize(nT));
+// ---- snow settles on upward faces
+if (snow > 0.001) {
+  float up = dot(normalize(mix(s.Ng, Nw, 0.5)), vec3(0.0, 1.0, 0.0));
+  float sm = aSat((up - (1.0 - snow * 1.1) + (marks.r - 0.5) * 0.6 + (marks2.b - 0.5) * 0.3) * 5.0) * aSat(ao * 1.5 - 0.3);
+  sm = max(sm, aSat((marks2.b - 1.0 + snow * 0.25) * 8.0) * 0.5 * float(soft));
+  col = mix(col, vec3(0.82, 0.85, 0.9), sm); rough = mix(rough, 0.6, sm); metal *= 1.0 - sm; sheen = mix(sheen, 0.3, sm);
+  Nw = normalize(mix(Nw, s.Ng, sm * 0.6));
+}
+
+// inside faces are dimmer
+col *= 1.0 - inner * 0.35; ao *= 1.0 - inner * 0.4;
+if (!gl_FrontFacing) { ao *= 0.7; }
+
+s.albedo = max(col, 0.0); s.rough = clamp(rough, 0.06, 1.0); s.metal = aSat(metal); s.N = Nw; s.ao = ao;
+aT = normalize(fr[1] - Nw * dot(fr[1], Nw) + 1e-5);
+vec3 tint = s.albedo / max(max(s.albedo.r, max(s.albedo.g, s.albedo.b)), 0.02);
+aSheen = mix(vec3(1.0), tint, 0.6) * sheen * (0.25 + 0.75 * sqrt(aSat(aLum(s.albedo) * 4.0)));
+aFuzz = 0.0; aWrap = 0.0; aTrans = 0.0; s.specular = 1.0;
+if (aCls < 0.5) { s.specular = 0.5; aWrap = 0.25; aFuzz = 1.0; }
+else if (aCls < 1.5) { s.specular = 1.0; aSheen *= 0.6; }
+else if (aCls < 2.5) { s.specular = 0.2; aSheen = mix(tint, s.albedo * 3.0, 0.5) * sheen * 1.2; s.albedo *= 0.55; aFuzz = 1.0; }
+else if (aCls < 3.5) { s.specular = 1.0; }
+else if (aCls < 4.5) { s.specular = 0.4; aWrap = 0.5; aFuzz = 1.0; s.albedo *= 0.75 + 0.5 * cav; }
+else if (aCls < 5.5) { s.specular = 0.9; aWrap = 0.1; }
+if (aCls > 8.5) { s.emissive += base * max(p5.z, 0.0) * (0.6 + 0.4 * shade); }
+s.emissive += uFlash * uStateB.w;
+#if defined(A_MAPS)
+s.sunVis = mix(1.0, ao, 0.35);
+#endif
+if (uStateB.z > 0.0 && locked < 0.5 && uStateB.z > kitNoise()) discard;
+`;
+
+const DIRECT = /* glsl */`
+float nl = dot(s.N, l.L), NoL = max(nl, 0.0), NoV = max(dot(s.N, s.V), 1e-3);
+vec3 H = normalize(l.L + s.V + 1e-5); float NoH = aSat(dot(s.N, H)), VoH = aSat(dot(s.V, H));
+vec3 lc = l.color;
+float a = max(s.rough * s.rough, 0.003);
+vec3 f0 = mix(vec3(0.04 * s.specular), s.albedo, s.metal);
+vec3 F = kitF_Schlick(f0, VoH);
+float D = aAniso > 0.01 ? aGGXaniso(NoH, dot(aT, H), dot(cross(s.N, aT), H), max(a * (1.0 + aAniso), 0.01), max(a * (1.0 - aAniso * 0.8), 0.01)) : kitD_GGX(NoH, a);
+vec3 spec = F * min(D * kitV_Smith(NoV, NoL, a), 60.0) * NoL;
+float dif = aSat((nl + aWrap) / (1.0 + aWrap)); dif = mix(NoL, dif * dif * (3.0 - 2.0 * dif) * 0.5 + dif * 0.5, step(0.01, aWrap));
+vec3 dc = s.albedo * (1.0 - s.metal);
+// light bleeding through fibres warms the terminator
+vec3 dd = dc * dif * (1.0 - F * (1.0 - aFuzz));
+if (aFuzz > 0.0) dd += dc * dc * aSat(dif - NoL + 0.15 * (1.0 - NoL)) * 0.6 * step(-aWrap, nl);
+vec3 sh = aSheen * aCharlie(aSheenR * aSheenR + 0.05, NoH) * aVisCloth(NoV, NoL) * aSat(nl * 0.8 + 0.2);
+diffuse += lc * l.diffuse * dd * 0.3183099 * (1.0 - 0.25 * aSat(aLum(aSheen)));
+specular += lc * l.specular * (spec + min(sh, vec3(2.0)));
+`;
+
+const INDIRECT = /* glsl */`
+float NoV = max(dot(s.N, s.V), 1e-3);
+vec3 f0 = mix(vec3(0.04 * s.specular), s.albedo, s.metal);
+vec3 F = kitEnvBRDF(f0, s.rough, NoV);
+vec3 dc = s.albedo * (1.0 - s.metal);
+// multi-bounce occlusion keeps creases coloured
+vec3 ga = 2.0404 * dc - 0.3324, gb = -4.7951 * dc + 0.6417, gc = 2.7552 * dc + 0.6903;
+vec3 occ = max(vec3(i.ao), ((i.ao * ga + gb) * i.ao + gc) * i.ao);
+diffuse += i.E * dc * 0.3183099 * occ * (1.0 - F * 0.5);
+float rim = pow(1.0 - NoV, 4.0 - 2.0 * aSheenR);
+vec3 sp = i.radiance * F * i.specOcc * mix(1.0, 0.6, aFuzz);
+sp += i.E * 0.3183099 * aSheen * (0.08 + 0.9 * rim) * i.ao;
+specular += sp;
+`;
+
+export function clothMaterial(engine, o) {
+  const q = engine.q.level, defines = {};
+  if (o.maps) defines.A_MAPS = 1;
+  if (o.weave && q >= 1) defines.A_DETAIL = 1;
+  if (o.vmask) defines.A_VMASK = 1;
+  if (o.tears && q >= 1) defines.A_TEARS = 1;
+  const U = {
+    tPal: { value: o.palette }, uStateA: { value: new THREE.Vector4(0, 0, 0, 0) }, uStateB: { value: new THREE.Vector4(0, 0, 0, 0) },
+    uMisc: { value: new THREE.Vector4(o.uvm || 1, o.detail ?? 1, o.normalScale ?? 1, o.seed || 0) }, uFlash: { value: new THREE.Color(1, 1, 1) },
+  };
+  if (o.maps) Object.assign(U, { tN: { value: o.maps.n }, tS: { value: o.maps.s }, tM: { value: o.maps.m } });
+  if (defines.A_DETAIL) Object.assign(U, { tWeave: { value: o.weave }, tMarks: { value: o.marks } });
+  const base = { color: 0xffffff, roughness: 0.8, metalness: 0, side: o.side ?? THREE.DoubleSide };
+  if (!o.maps) { if (o.map) base.map = o.map; if (o.normalMap) base.normalMap = o.normalMap; }
+  const m = lit(engine, base, {
+    key: 'attire-cloth', defines, uniforms: U, samplers: 6, character: true, backLight: true, bake: o.bake,
+    vertexPars: `${o.maps || o.aux ? 'attribute vec4 aAux;' : ''} varying vec4 vAux; ${o.vmask ? 'attribute vec4 mask; varying vec4 vMask;' : ''}`,
+    vertex: `${o.maps || o.aux ? 'vAux = aAux;' : 'vAux = vec4(0.0);'} ${o.vmask ? 'vMask = mask;' : ''}`,
+    pars: PARS, surface: SURFACE, direct: q >= 1 ? DIRECT : undefined, indirect: q >= 1 ? INDIRECT : undefined,
+  });
+  return m;
+}
