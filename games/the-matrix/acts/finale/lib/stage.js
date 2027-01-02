@@ -113,7 +113,6 @@ export function chatter(g, ...ids) {
   return Q.done;
 }
 export const bark = (g, ...ids) => chatter(g, '!', ...ids);
-export const hush = g => { g.endLine(); };
 // Offer spoken replies. Returns the chosen index.
 export async function reply(g, ids, o = {}) {
   const cine = g.cine; if (cine) g.cutscene(false);
@@ -188,7 +187,7 @@ export async function hurl(g, a, to, o = {}) {
   const p = g.where(to).pos; a.turn(a.pos.map((v, i) => v * 2 - p[i]), true);
   a.anim(o.clip || 'launched', { hold: true }); sfx(g, 'whoosh_heavy', { pos: a.pos });
   await g.leap(a, p, o.dur ?? 0.5, { arc: o.arc ?? 0.5, face: false, ease: easeOut });
-  g.fx('dust', { pos: p, scale: 1.5 }); g.fx('land_dust', { pos: p }); sfx(g, 'body_fall', { pos: p }); g.shake(o.k ?? 0.45);
+  g.fx('dust', { pos: p, scale: 0.8 }); g.fx('land_dust', { pos: p }); sfx(g, 'body_fall', { pos: p }); g.shake(o.k ?? 0.45);
   if (o.wall) { g.fx('debris', { pos: add(p, [0, 1.3, 0]), normal: o.wall, surface: 'plaster' }); g.fx('ground_crack', { pos: add(p, [-o.wall[0] * 0.4, 1.4, -o.wall[2] * 0.4]), normal: o.wall, surface: 'plaster' }); sfx(g, 'wall_break', { pos: p }); }
 }
 // Leave through a hardline.
@@ -217,11 +216,14 @@ export async function duel(g, foe, o = {}) {
   stand(foe); stand(p); foe.solid = true;
   p.hpFloor = (o.floor ?? 0.05) * p.maxHp; if (o.heal !== false) p.hp = p.maxHp;
   const off = g.on('hit', e => { if (e.target === foe) dealt += e.dmg || 0; });
+  const bar = { hp: 1, maxHp: 1, name: o.name || foe.name, get f() { return foe.f; } };
   const spec = { text: o.text, music: o.music, keep: true, weapon: o.weapon || 'fists', kit: o.kit, playerFloor: o.floor ?? 0.05, damageTaken: o.taken ?? 1, duel: true, drops: false, barks: o.barks ?? false,
     foes: [{ type: o.type || 'boss_smith', actor: foe, hp, floor: 0.05, boss: true, name: o.name || foe.name, weapon: o.foeWeapon || 'fists', phases: false, style: o.foeWeapon ? 'gun' : 'melee', dmgMul: o.dmg, drop: false, noFinish: true, ...(o.foe || {}) }],
     until: (g, enc) => {
       const lost = Math.max(dealt, foe.maxHp - foe.hp) / foe.maxHp;
-      if (o.meter !== false) g.meter(o.meter || 'Pressure', clamp(Math.min(lost / take, min ? enc.t / min : 1), 0, 1));
+      // the boss bar shows what is left of this phase
+      if (g.ui.boss) { bar.hp = o.meter === false ? 1 - 0.15 * Math.min(1, lost / take) : 1 - clamp(Math.min(lost / take, min ? enc.t / min : 1), 0, 1); g.ui.boss.actor = bar; }
+      else if (o.meter !== false) g.meter(o.meter || 'Pressure', clamp(Math.min(lost / take, min ? enc.t / min : 1), 0, 1));
       if (g.quick) return enc.t > 1.5;
       if (o.lose && p.hp <= p.maxHp * o.lose && enc.t > min) { res = 'lost'; return true; }
       if (lost >= take && enc.t > min) { res = 'won'; return true; }
@@ -235,6 +237,7 @@ export async function duel(g, foe, o = {}) {
     } };
   if (!spec.kit) delete spec.kit;
   await g.fight(spec); off();
+  if (g.combat.hud) g.combat.hud.boss = null;   // the cue layer reads it once more before combat rebuilds it
   g.meter(null); p.hpFloor = 0; g.slowmo(1); g.control('none');
   for (const a of [p, foe]) { a.stopAnim(); a.stop(); a.ragdoll = null; a.timeScale = 1; a.alive = true; if (a.mode !== 'ground') a.mode = 'ground'; const gr = g.world.ground(a.pos[0], a.pos[1] + 1, a.pos[2]); if (gr) a.pos[1] = gr.y; }
   foe.ctrl = null; foe.hpFloor = 0;
@@ -251,7 +254,7 @@ export async function cut(g, set, variant = '', o = {}) {
   return begin(g, o.state || {});
 }
 // Crew on the main deck. Each entry: 'chair' | 'head' (beside Neo's head) | 'watch' (at the console) | a target | false.
-const WATCH = { tank: [0, 0, -5.75, Math.PI], trinity: [1.15, 0, -5.0, -2.7], morpheus: [-1.15, 0, -5.0, 2.7] };
+const WATCH = { tank: [0, 0, -5.75, Math.PI], trinity: [1.3, 0, -4.7, -2.3], morpheus: [-1.3, 0, -4.7, 2.3] };
 export function deck(g, who = {}) {
   const C = {}, W = { neo: 'chair', trinity: 'head', morpheus: 'watch', tank: 'watch', ...who };
   const cast = { neo: 'neo:ship', trinity: 'trinity:ship', morpheus: 'morpheus:ship', tank: 'tank' };
@@ -275,14 +278,42 @@ export const chairCam = (g, r, u, f, chair = 'chair0') => { const c = g.anchor(c
 // Coverage on the deck.
 export const deckShot = {
   face: (g, a, d = 4, chair = 'chair0') => shot(g, chairCam(g, 0.55, 1.75, 0.15, chair), a.eye, { fov: 34, dur: d, push: 0.1 }),
-  two: (g, a, b, d = 5) => shot(g, chairCam(g, 1.5, 1.55, 0.9), mix3(a.eye, b.eye, 0.5), { fov: 40, dur: d, push: 0.08 }),
-  over: (g, a, b, d = 4) => shot(g, chairCam(g, 0.7, 1.05, 0.1), b.eye, { fov: 36, dur: d, push: 0.08 }),
-  wide: (g, d = 6) => shot(g, [2.6, 1.7, -6.0], [-0.3, 1.4, -4.8], { fov: 48, dur: d, to: { pos: [2.3, 1.65, -5.9] } }),
-  tank: (g, a, d = 4) => shot(g, [0.95, 1.75, -6.05], a.eye, { fov: 40, dur: d }),
-  one: (g, a, d = 4) => on(g, a, [a.pos[0] > 0 ? 0.45 : -0.45, 0, 1.05], { fov: 36, dur: d, push: 0.08 }),
+  two: (g, a, b, d = 5) => shot(g, chairCam(g, 1.5, 1.5, 0.7), mix3(a.eye, b.eye, 0.55), { fov: 40, dur: d, push: 0.08 }),
+  over: (g, a, b, d = 4) => shot(g, chairCam(g, 0.75, 1.15, -0.05), add(b.eye, [0, -0.06, 0]), { fov: 30, dur: d, push: 0.08 }),
+  kiss: (g, a, b, d = 4) => shot(g, chairCam(g, 0.6, 1.35, 0.8), add(a.eye, [0, 0.2, 0]), { fov: 40, dur: d, push: 0.1 }),
+  wide: (g, d = 6) => shot(g, [-2.6, 2.1, -3.6], [0.2, 1.3, -6.0], { fov: 55, dur: d, to: { pos: [-2.4, 2.0, -3.9] } }),
+  deck: (g, d = 4) => shot(g, [4.6, 3.0, 5.4], chairCam(g, -0.3, 1, 0), { fov: 48, dur: d, push: 0.1 }),
+  tank: (g, a, d = 4) => shot(g, [0.6, 1.72, -6.75], add(a.eye, [0, -0.05, 0]), { fov: 40, dur: d, push: 0.06 }),
+  one: (g, a, d = 4) => on(g, a, [a.pos[0] > 0 ? 0.3 : -0.3, 0, 1.15], { fov: 34, dur: d, push: 0.08 }),
 };
-export const deckCover = g => ({ tank: (a, d) => (a.pos[2] < -5.4 && Math.abs(a.pos[0]) < 0.5 ? deckShot.tank(g, a, d) : deckShot.one(g, a, d)), '*': (a, d) => a && deckShot.one(g, a, d) });
+// Lean over someone lying in a chair and kiss them.
+export async function kissOver(g, a, b, d = 4) {
+  const e = b.eye, dir = norm([a.pos[0] - e[0], 0, a.pos[2] - e[2]]), p = madd(e, dir, 0.6);
+  stand(a, [p[0], a.pos[1], p[2]]); a.mode = 'fixed'; a.turn(e, true); a.look(null);
+  deckShot.kiss(g, b, a, d); a.anim('kiss', { dur: d }); await hold(g, d * 0.85);
+}
+export const deckCover = g => ({ tank: (a, d) => (a.pos[2] < -5.4 && Math.abs(a.pos[0]) < 0.5 ? deckShot.tank(g, a, d) : deckShot.one(g, a, d)),
+  '*': (a, d) => { if (!a) return; const t = a.lookAt?.pos ? a.lookAt : null; if (t && a.mode === 'ground') a.turn(t, true); deckShot.one(g, a, d); } });
 export const shipSet = (g, o) => g.call('set', o);
+// Extra lights for the rest of this beat (or until the next cut). [{pos, target, color, intensity, range}]
+export function lamps(g, list) {
+  const gen = g.gen;
+  g.view(V => {
+    const R = V.R; if (!R.stashSet || !R.onBeforeRender) return;
+    const L = list.map(d => R.addLight({ type: d.target ? 'spot' : 'point', temp: true, noDim: true, bounce: 0, priority: 6, angle: 0.8, penumbra: 0.8, ...d }));
+    // view hooks end with the beat, so the cleanup watches from the renderer
+    const off = R.onBeforeRender(() => { if (V.g !== g || g.gen !== gen) { for (const l of L) l.remove(); off?.(); } });
+  });
+}
+// Quiet the alarm wash on the wrecked deck and light Neo's chair coolly from above.
+export function hush(g) {
+  shipSet(g, { alarm: 0.15, power: 0.25 });
+  for (const e of [...g.emitters.values()]) if (e.name === 'fire') e.stop();
+  g.look('real-world', { grade: { strength: 0.6, sat: 0.75, balance: [0.9, 1.0, 1.1] }, fill: { key: 0.5, rim: 0.8, color: '#d8e4f4', rimColor: '#80b8ff' } });
+  lamps(g, [{ pos: chairCam(g, 0.8, 3.4, 0.8), target: chairCam(g, -0.4, 1, -0.5), color: '#b8d4ff', intensity: 22, range: 9 },
+    { pos: chairCam(g, -1.6, 2.6, -1.8), color: '#80b0ff', intensity: 6, range: 6 },
+    { pos: [0, 3.2, -4.6], color: '#a8c8ff', intensity: 14, range: 9 }, { pos: [3, 3, -5.5], color: '#a8c8ff', intensity: 8, range: 7 }, { pos: [3.5, 3, 4], color: '#a8c8ff', intensity: 8, range: 7 }]);
+}
 export function sparks(g, n = 3) {
   const spots = [[-5, 4.5, -3], [5, 4.8, 2], [-2, 5, 6], [4, 4, -5], [-6, 3.5, 3]];
   for (let i = 0; i < n; i++) g.emit('sparks', { pos: spots[i % spots.length], dir: [0, -1, 0] });

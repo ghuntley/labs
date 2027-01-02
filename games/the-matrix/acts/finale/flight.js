@@ -1,9 +1,9 @@
 import lines from './lines/flight.js';
 import * as S from './lib/stage.js';
 import { holdOn, seek, survey, act, pressed } from './lib/play.js';
-import { show, transmission, title, relays, caption, keyName } from './lib/screens.js';
+import { show, transmission, earpiece, title, relays, caption, keyName } from './lib/screens.js';
 import { airborne, glide, fly } from './lib/fly.js';
-const { begin, hold, q, hero, npc, go, shot, on, orbit, scene, talk, chatter, reply, qte, reach, add, local, clamp, carry, evAt, easeOut } = S;
+const { begin, hold, q, hero, npc, go, shot, on, orbit, scene, talk, chatter, reply, qte, add, local, clamp, carry, evAt, easeOut } = S;
 
 const PI = Math.PI, Y = 0.15, IN = PI / 4, OUT = -PI * 0.75;
 const BOOTH = [17.5, Y, 17.5], SPOT = [14.2, Y, 14.2, OUT];
@@ -44,7 +44,7 @@ function prompt(g, text, o = {}) {
   return act(g, { kind: 'prompt', state: {},
     update(s, dt, g, inp) { if ((s.t > 0.3 && pressed(inp)) || s.t > (o.max ?? 30)) { g.sfx(o.sfx || 'ui_ok'); return true; } },
     bot(s, inp) { if (s.t > 0.6) inp.tap('interact'); },
-    draw(c, w, h, s, g) { c.globalAlpha = clamp(s.t - 0.3, 0, 1) * (0.65 + 0.35 * Math.sin(s.t * 3)); caption(c, w, h, text, `Press ${keyName(g, 'interact')}`); } });
+    draw(c, w, h, s, g) { c.globalAlpha = clamp(s.t - 0.3, 0, 1) * (0.65 + 0.35 * Math.sin(s.t * 3)); c.translate(0, h * 0.3); caption(c, w, h, text, `Press ${keyName(g, 'interact')}`); } });
 }
 function glimpse(g, F, list) {
   const k = (F.glimpse = (F.glimpse || 0) + 1);
@@ -57,11 +57,12 @@ export default {
   clips: ['phone_talk', 'phone_hangup', 'glasses_on', 'look_around', 'takeoff', 'fly', 'fly_hover'], fx: ['sonic_boom', 'shockwave', 'code_burst', 'paper_burst'],
   beats: [
     { id: 'call', title: 'The last call', film: [7670, 7719], set: 'fin-city', stage: { ambience: 'code' }, async run(g) {
-      begin(g); g.ambience('code'); g.music('none');
+      const F = begin(g); g.ambience('code'); g.music('none');
       const scr = show(g, transmission, { phase: 'black' }), phase = (p, o) => Object.assign(scr, { phase: p, pt: g.realTime }, o);
       shot(g, [0, 300, 0], [0, 400, 10]);
-      await scene(g, async () => { g.sfx('phone_ring', { vol: 0.7 }); await hold(g, 2.6); g.sfx('phone_ring', { vol: 0.7 }); await hold(g, 1.2); }, { keep: true });
-      await prompt(g, 'Put the call through', { sfx: 'phone_pickup', max: 8 });
+      g.sfx('phone_ring', { vol: 0.7 }); const ringing = g.every(() => { if (g.beatT > (F.next || 2.6)) { F.next = g.beatT + 2.6; g.sfx('phone_ring', { vol: 0.6 }); } });
+      await hold(g, 0.8);
+      await prompt(g, 'Put the call through', { sfx: 'phone_pickup', max: 6 }); ringing();
       g.sfx('modem', { vol: 0.5 });
       await scene(g, async () => {
         phase('trace'); g.music('finale', { level: 0.3 }); g.sfx('typing', { vol: 0.5 }); await hold(g, 1.2);
@@ -79,32 +80,30 @@ export default {
       carry(g).farewell = await reply(g, ['call.8', 'call.9', 'call.10'], { prompt: 'One last thing' });
       await scene(g, async () => {
         await hold(g, 0.6); const len = q(g, 3.6); phase('tunnel', { len }); g.sfx('riser'); g.sfx('jack_in'); g.intensity(1);
-        await g.wait(len); g.post.fadeColor = [0.87, 1, 0.91]; g.post.fade = 1;
+        await g.wait(len); S.black(g);
       }, { keep: true });
     } },
 
     { id: 'street', title: 'Into the crowd', film: [7719, 7759], set: 'fin-city', stage: { ambience: 'city_day' }, async run(g) {
       const F = begin(g); g.ambience('city_day'); g.music('finale', { level: 0.45 });
       const neo = neoAt(g, [...at(0, 0, -0.05), IN]); neo.hold('handset'); neo.pose('phone_talk');
-      const crowd = passersby(g);
+      const crowd = passersby(g, 12);
       await scene(g, async () => {
         // pull back out of the receiver
-        const ear = neo.at(0.12, neo.height * 0.92, 0.02);
-        shot(g, neo.at(0.3, neo.height * 0.92, 0.1), ear, { fov: 40, dur: 4.5, to: { pos: neo.at(1.5, 1.55, -0.9), look: neo.at(0, 1.45, 0.1) }, ease: easeOut, aperture: 0.5 });
-        await hold(g, 3.6);
+        const ear = neo.at(0.12, neo.height * 0.92, 0.02), E = show(g, earpiece, { k: 0 });
+        shot(g, neo.at(0.42, neo.height * 0.92, 0.12), ear, { fov: 40, dur: 5, to: { pos: neo.at(1.25, 1.6, 0.35), look: neo.at(0, 1.55, 0.1) }, ease: easeOut, aperture: 0.6 });
+        await g.tween(q(g, 2.2), u => { E.k = u; }, u => u); g.screen(null);
+        await hold(g, 1.6);
         const done = neo.anim('phone_hangup'); neo.pose(null);
         await hold(g, evAt(g, 'phone_hangup', 'hangup', 0.55)); neo.hold(null); g.sfx('phone_hangup', { pos: neo.pos });
         await g.race(done, hold(g, 0.8));
-        shot(g, at(1.6, 1.3, -6.5), at(0, 1.3, -1), { fov: 42, dur: 4, to: { pos: at(1.3, 1.4, -6.2) } });
-        await go(g, neo, at(0, 0, -2.4), { direct: true, speed: 1.3 });
-      });
-      await reach(g, SPOT, 'Step out into the street', { r: 1.2, max: 12 });
-      g.control('none');
-      await scene(g, async () => {
+        // out of the booth while the crowd streams past
+        shot(g, at(2.2, 1.5, -7.5), at(0, 1.35, -1.5), { fov: 40, dur: 5, to: { pos: at(1.6, 1.55, -7.2), look: at(0, 1.45, -4) } });
         await go(g, neo, SPOT, { direct: true, speed: 1.3 }); neo.turn(OUT, true);
         neo.anim('look_around', { dur: 5 });
-        await orbit(g, neo, { from: -0.6, to: 1.9, radius: 2.3, radiusTo: 1.9, height: 1.5, up: 1.5, fov: 45, dur: 5 });
+        await orbit(g, neo, { from: -0.9, to: 1.2, radius: 1.9, radiusTo: 1.5, height: 1.6, up: 1.55, fov: 42, dur: 5.5 });
       }, { keep: true });
+      neo.place(SPOT);
       const see = () => glimpse(g, F, crowd);
       await survey(g, neo, { text: 'Take in the city', need: 3, dist: 2.4, marks: [
         { at: [-40, 30, 40], label: 'The towers', text: 'Every window, every floor: lines of falling green.', fn: see },
@@ -116,18 +115,18 @@ export default {
       F.glimpse++; F.code = 0; g.grade({ code: 0 }); for (const a of crowd) a.effect('code', 0);
       neo.turn(OUT);
       await hold(g, 0.5); neo.turn(OUT, true);
-      on(g, neo, [0.25, -0.02, 1.0], { fov: 34 });
+      on(g, neo, [0.25, -0.02, 1.3], { fov: 34, look: [0, -0.2, 0] });
       await qte(g, { action: 'interact', label: 'Put on your glasses', window: 3, retry: false });
       await scene(g, async () => {
         on(g, neo, [0.2, -0.03, 0.95], { fov: 32, dur: 3, push: 0.12 });
         neo.hold('glasses'); const done = neo.anim('glasses_on');
         await hold(g, evAt(g, 'glasses_on', 'on', 0.6)); neo.hold(null); neo.glasses = true; g.sfx('cloth');
         await g.race(done, hold(g, 1.2));
-        neo.emote('smirk', 0.5); neo.look(neo.at(0, 12, 4));
-        shot(g, neo.at(0.5, 0.7, 1.5), neo.at(0, 1.8, 0), { fov: 45, dur: 2.5, to: { pos: neo.at(0.5, 0.6, 1.3), look: neo.at(0, 2.1, 0) } });
+        neo.emote('smirk', 0.5); neo.look(neo.at(0, 3.2, 5));
+        shot(g, neo.at(0.1, 1.45, 1.3), neo.at(0, 1.68, 0), { fov: 36, dur: 2.5, to: { pos: neo.at(0.1, 1.4, 1.1), look: neo.at(0, 1.74, 0) } });
         g.intensity(0.8); await hold(g, 1.8);
       }, { keep: true });
-      await holdOn(g, { text: 'Take to the sky', action: 'jump', sec: 1.1, sfx: 'riser', step: v => { g.grade({ aberration: v * 0.5 }); g.cam.fov = 45 + v * 10; } });
+      await holdOn(g, { text: 'Take to the sky', action: 'jump', sec: 1.1, sfx: 'riser', step: v => { g.grade({ aberration: v * 0.5 }); g.cam.fov = 36 + v * 14; } });
       neo.look(null); g.grade({ aberration: 0 });
     } },
 
@@ -137,17 +136,17 @@ export default {
       const crowd = passersby(g, 8);
       crowd.forEach((a, i) => { const an = i / 8 * PI * 2 + 0.3, r = 3.2 + (i % 3) * 0.8; a.data.stopped = true; a.stop(); a.place([SPOT[0] + Math.sin(an) * r, Y, SPOT[2] + Math.cos(an) * r]); a.turn(neo, true); });
       await scene(g, async () => {
-        shot(g, neo.at(1.2, 0.5, 3.0), neo.at(0, 1.6, 0), { fov: 55, aperture: 0 });
+        shot(g, neo.at(1.0, 0.6, 3.4), neo.at(0, 2.0, 0), { fov: 58, aperture: 0 });
         neo.anim('takeoff'); await hold(g, evAt(g, 'takeoff', 'launch', 0.4));
         const base = [...neo.pos]; airborne(g, neo); F.gawk = base;
         g.sfx('takeoff'); g.sfx('boom_low'); g.shake(0.6);
-        g.fx('shockwave', { pos: base, radius: 9, kind: 'ground' }); g.fx('land_dust', { pos: base, scale: 3 }); g.fx('paper_burst', { pos: add(base, [0, 0.5, 0]), count: 30, dir: [0, 1, 0] });
+        g.fx('shockwave', { pos: base, radius: 7, kind: 'ground', dust: false }); g.fx('land_dust', { pos: base, scale: 1.2 }); g.fx('paper_burst', { pos: add(base, [0, 0.5, 0]), count: 16, dir: [0, 1, 0] });
         gawk(g, crowd, neo);
         chatter(g, 0.6, 'street.1', 'street.2');
         await glide(g, neo, add(base, [0, 40, 0]), q(g, 1.0), { ease: t => t * t, speed: 60 });
         g.fx('sonic_boom', { pos: neo.chest, dir: [0, 1, 0] });
         // the crowd stares after him
-        shot(g, add(base, [-1, 5.5, -1]), add(base, [0.5, 0.8, 0.5]), { fov: 55, dur: 2.4, to: { pos: add(base, [-1.5, 8, -1.5]) }, aperture: 0 });
+        shot(g, add(base, [-0.6, 3.4, -0.6]), add(base, [1.6, 1.2, 1.6]), { fov: 60, dur: 2.4, to: { pos: add(base, [-1.2, 5.5, -1.2]) }, aperture: 0 });
         glide(g, neo, [8, 90, 12], q(g, 2.4)); await hold(g, 2.4);
         // straight down on the city as he climbs toward the lens
         g.ambience('wind_high');
@@ -170,8 +169,8 @@ export default {
         const p = [neo.pos[0], Math.max(neo.pos[1], 300), neo.pos[2]]; neo.place(p, 0);
         shot(g, add(p, [0, 160, -0.5]), add(p, [0, -300, 0]), { fov: 50, aperture: 0 });
         g.sfx('takeoff'); g.sfx('riser');
-        await glide(g, neo, add(p, [0, 158, 0]), q(g, 3.5), { ease: t => t * t, speed: 60 });
-        g.flash(0.8); g.sfx('boom_low');
+        await glide(g, neo, add(p, [0, 150, 0]), q(g, 3.5), { ease: t => t * t, speed: 60 });
+        S.black(g); g.sfx('boom_low'); await hold(g, 0.5);
         show(g, title, { text: 'THE MATRIX', sub: 'Anything is possible', bg: '#000' });
         await hold(g, 5);
       }, { keep: true });

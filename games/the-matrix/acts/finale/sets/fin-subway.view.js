@@ -7,7 +7,8 @@ export async function build(ctx) {
   const { R, root, q, def } = ctx;
   const S = await stage(ctx, 'subway', {
     env: { bg: 0x050807, env: 0.25, hemi: 0.55, sky: 0xb8d4c4, ground: 0x24261e, fog: [0x0a1210, 0.016] },
-    lights: l => ({ ...l, intensity: l.intensity * 1.3 }), pool: 8, halo: 0.22,
+    lights: l => ({ ...l, intensity: l.intensity * 1.3 }),
+    extra: [{ pos: [-5.2, 2.6, -12.2], color: '#d8e0c0', intensity: 9, range: 8, halo: 0 }], pool: 8, halo: 0.22,
   });
   const { M } = S;
   root.add(halos(M.data('tun').map(p => [...p, 3, [0.5, 0.3, 0.15]]), { fog: 0.008 }));

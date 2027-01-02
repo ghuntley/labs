@@ -38,7 +38,7 @@ export async function stage(ctx, name, o = {}) {
   if (isBare) root.traverse(n => { const m = n.material; if (m?.metalnessMap && /rust|plate|shutter|corr|fac/.test(m.name)) { m.envMap = envMap(R); m.envMapIntensity = 0.5; } });
 
   // lights
-  let src = M.lights.map(l => ({ ...l }));
+  let src = [...M.lights, ...(o.extra || [])].map(l => ({ ...l }));
   if (o.lights) src = src.map(o.lights).filter(Boolean);
   let pool = null; const fixed = [];
   if (src.length) {
@@ -47,15 +47,15 @@ export async function stage(ctx, name, o = {}) {
       for (const s of spots) fixed.push({ l: light(ctx, s), s });
       if (pts.length) pool = lightPool(ctx, pts, o.pool ?? 7);
     } else {
-      const cap = o.cap ?? 32;
+      const cap = o.cap ?? 64;
       const keep = src.length > cap ? src.slice().sort((a, b) => (b.pri || 0) - (a.pri || 0) || b.intensity - a.intensity).slice(0, cap) : src;
-      for (const s of keep) { const { tag, pri, ...d } = s; const l = light(ctx, { type: 'point', ...d }); if (l) fixed.push({ l: l.light || l, s, base: (l.light || l).intensity }); }
+      for (const s of keep) { const { tag, pri, halo, hy, ...d } = s; if (pri) d.priority = pri; const l = light(ctx, { type: 'point', ...d }); if (l) fixed.push({ l: l.light || l, s, base: (l.light || l).intensity }); }
     }
   }
   let halo = null;
   if (o.halo !== false && src.length) {
     const c = new THREE.Color();
-    const list = src.filter(s => s.halo !== 0).map(s => { c.set(s.color); const k = (o.halo ?? 0.25); return [s.pos[0], s.pos[1] + (s.hy ?? 0.25), s.pos[2], s.halo || 2.2, [c.r * k, c.g * k, c.b * k]]; });
+    const list = src.filter(s => s.halo !== 0).map(s => { c.set(s.color); const k = (o.halo ?? 0.25) * (isBare ? 1 : 0.5); return [s.pos[0], s.pos[1] + (s.hy ?? 0.25), s.pos[2], s.halo || 2.2, [c.r * k, c.g * k, c.b * k]]; });
     if (list.length) { halo = halos(list, { kind: 'soft' }); root.add(halo); }
   }
 

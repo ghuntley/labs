@@ -1,5 +1,5 @@
 // Scripted effects for the finale's set pieces, driven by per-beat state in g.fin (see ../lib/stage.js).
-//   F.rounds  [{pos, dir, from, trail, s}]   oversized rounds with ripple trails
+//   F.rounds  [{pos, dir, from, trail, s, hand}]   oversized rounds with ripple trails; `hand` pins one to an actor's fingertips
 //   F.rings   [{pos, r, k, color}]           waypoint rings
 //   F.bursts  [{pos, t, kind}]               expanding flashes
 //   F.beam    {a, b, color}                  laser
@@ -78,7 +78,7 @@ export function effects(ctx) {
   const trails = new THREE.InstancedMesh(tg, trailMat(), MAX); trails.frustumCulled = false; trails.count = 0; trails.renderOrder = 6; trails.userData.noAO = true; grp.add(trails);
 
   const rings = [], bursts = [];
-  const ringGeo = new THREE.TorusGeometry(1, 0.035, 8, 64);
+  const ringGeo = new THREE.TorusGeometry(1, 0.022, 8, 72), ringGeo2 = new THREE.TorusGeometry(1, 0.008, 6, 72);
   let beam = null;
   // code vision fallback
   let code = null, saved = null, codeOn = false;
@@ -99,6 +99,7 @@ export function effects(ctx) {
       const L = F.rounds || []; const n = Math.min(MAX, L.length); let nt = 0;
       for (let i = 0; i < n; i++) {
         const b = L[i], s = b.s ?? 0.06; _v.fromArray(b.dir).normalize(); _q.setFromUnitVectors(Z, _v); _p.fromArray(b.pos);
+        if (b.hand) { const f = V.figure(b.hand), B = f?.bones; const tip = B?.index3R || B?.index2R || B?.handR; if (tip) { tip.getWorldPosition(_p); const th = B.thumb3R || B.thumb2R; if (th) _p.lerp(th.getWorldPosition(_s), 0.5); _p.y += s * 0.3; } }
         rounds.setMatrixAt(i, _m.compose(_p, _q, _s.setScalar(s)));
         if (b.trail > 0.01) { const w = s * 1.3; trails.setMatrixAt(nt++, _m.compose(_p, _q, _s.set(w, w, b.trail))); }
       }
@@ -108,12 +109,12 @@ export function effects(ctx) {
       const RG = F.rings || [];
       while (rings.length < RG.length) {
         const m = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color: 0x40ff80, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
-        const inner = new THREE.Mesh(ringGeo, m.material); inner.scale.setScalar(0.86); m.add(inner); m.userData.noAO = true; m.renderOrder = 6; grp.add(m); rings.push(m);
+        const inner = new THREE.Mesh(ringGeo2, m.material); inner.scale.setScalar(0.9); m.add(inner); m.userData.noAO = true; m.renderOrder = 6; grp.add(m); rings.push(m);
       }
       rings.forEach((m, i) => {
         const r = RG[i]; m.visible = !!r && r.k > 0.01; if (!m.visible) return;
         m.position.fromArray(r.pos); _q.setFromUnitVectors(Z, _v.fromArray(r.dir || [0, 0, 1]).normalize()); m.quaternion.copy(_q);
-        m.scale.setScalar(r.r * (1 + 0.03 * Math.sin(t * 4 + i))); m.children[0].rotation.x = Math.sin(t * 2 + i) * 0.25; m.children[0].rotation.y = t;
+        m.scale.setScalar(r.r * (1 + 0.03 * Math.sin(t * 4 + i))); m.children[0].scale.setScalar(0.9 - ((t * 0.8) % 1) * 0.5);
         m.material.color.set(r.color ?? 0x40ff80).multiplyScalar(2 * r.k);
       });
 

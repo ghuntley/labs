@@ -1,6 +1,6 @@
 // Pursuit along an authored route. Pursuers follow the player's own footsteps, so they handle stairs,
 // corners and doorways the same way under any combat implementation.
-import { T, clamp, lerp, dist, dist2, damp, fire, sfx, diff, impact, play } from './stage.js';
+import { T, clamp, lerp, dist, dist2, damp, wrap, fire, sfx, diff, impact, play } from './stage.js';
 
 export function polyline(g, pts) {
   const P = pts.map(t => [...g.where(t).pos]), S = [0];
@@ -74,7 +74,7 @@ const turn = (a, b, d) => { let x = (b - a) % (Math.PI * 2); if (x > Math.PI) x 
 export function hurt(g, n, why = 'The Agents caught up with you.') {
   const p = g.player; if (!p) return;
   n *= diff(g, 0.5, 1, 1.4); if (g.auto) n *= 0.2;
-  p.hp = Math.max(0, p.hp - n); p.data.hurtT = g.time;
+  p.hp = Math.max(g.auto ? 1 : 0, p.hp - n); p.data.hurtT = g.time;
   g.post.damage = 0.7; g.postTarget.damage = 0; g.shake(0.25); sfx(g, 'hurt');
   if (p.hp <= 0) { p.anim('death_front', { hold: true }); g.fail(why); }
 }
@@ -82,7 +82,7 @@ export function hurt(g, n, why = 'The Agents caught up with you.') {
 // Run a route. o: {text, events: {index: fn}, chasers, r, onStep}
 export async function run(g, pts, o = {}) {
   play(g); const R = polyline(g, pts), p = g.player, mark = { pos: R.at(T.chaseLeadM) }, fired = new Set();
-  let s = R.project(p.pos, 0, 0, R.len), fov0 = g.cam.baseFov;
+  let s = R.project(p.pos, 0, 0, R.len), fov0 = g.cam.baseFov, idle = 0;
   g.objective(o.text || 'Run!', mark, { hint: o.hint || 'Keep moving. Follow the marker.' });
   const end = R.P[R.P.length - 1], r = o.r ?? 2.5;
   const res = await g.task((dt, rdt, t) => {
@@ -95,16 +95,31 @@ export async function run(g, pts, o = {}) {
       g.meter(o.label || 'Lead', clamp(d / T.chaseFarM, 0, 1));
       g.intensity(clamp(1.2 - d / 25, 0.5, 1));
     }
-    if (g.cam.mode === 'follow') g.cam.baseFov = damp(g.cam.baseFov, fov0 + T.chaseFovKick * clamp(p.speed / 7, 0, 1), 3, rdt);
+    if (g.cam.mode === 'follow') {
+      g.cam.baseFov = damp(g.cam.baseFov, fov0 + T.chaseFovKick * clamp(p.speed / 7, 0, 1), 3, rdt);
+      // swing the view along the route when the player is not steering it
+      const inp = g.input; idle = Math.abs(inp.lookX) + Math.abs(inp.lookY) > 1e-4 ? 0 : idle + rdt;
+      const ahead = R.at(Math.min(R.len, s + T.chaseCamAheadM));
+      if (idle > T.chaseCamIdleSec && dist2(ahead, p.pos) > 1.5 && (p.speed > 1 || idle > 2)) {
+        const off = wrap(Math.atan2(ahead[0] - p.pos[0], ahead[2] - p.pos[2]) - g.cam.yaw);
+        const k = T.chaseCamK * (inp.device === 'keys' && !g.auto ? 0.6 : 1);
+        g.cam.yaw += clamp(off * k, -3, 3) * rdt;
+      }
+    }
     const x = o.update?.(s / R.len, dt, s); if (x) return { value: x };
     if (g.quick && t.t > 1) { for (const k in o.events || {}) if (!fired.has(k)) { fired.add(k); o.events[k](); } p.place(end); return { value: 'done' }; }
     return dist2(p.pos, end) < r && Math.abs(p.pos[1] - end[1]) < 2.5 ? { value: 'done' } : false;
   }, { kind: 'reach',
     bot: (inp, t) => {
-      const here = R.project(p.pos, s, 4, 12); let i = R.S.findIndex(v => v > here + 0.6); if (i < 0) i = R.P.length - 1;
+      // walk the waypoints in order; never step back to an earlier one
+      let i = t.i ?? Math.max(1, R.S.findIndex(v => v > s + 0.3)); if (i < 1) i = R.P.length - 1;
+      const here = R.project(p.pos, Math.max(s, R.S[i - 1]), 1, 6);
+      while (i < R.P.length - 1 && (dist2(p.pos, R.P[i]) < 0.7 || here > R.S[i] + 0.3)) i++;
+      t.i = i;
       const w = R.P[i], dx = w[0] - p.pos[0], dz = w[2] - p.pos[2], l = Math.hypot(dx, dz) || 1;
       g.setMove(dx / l, dz / l);
-      t.chk = (t.chk || 0) + 1 / 60; if (t.chk > 3) { if (t.was !== undefined && here - t.was < 1) { (g.finStuck ||= []).push(`${g.setId} ${p.pos.map(v => v.toFixed(1))}`); p.place(w); } t.was = here; t.chk = 0; }
+      if (t.chk === undefined || i !== t.ci || l < t.best - 0.5) { t.chk = t.t; t.ci = i; t.best = l; }
+      else if (t.t - t.chk > 3) { (g.finStuck ||= []).push(`${g.setId} ${p.pos.map(v => v.toFixed(1))}`); if (!g.quick) g.warn(`cannot walk to ${w.map(v => v.toFixed(1)).join(',')} in ${g.setId}`); p.place(w); t.chk = undefined; }
     },
     init: t => { t.end = () => { g.objective(''); g.meter(null); g.cam.baseFov = fov0; }; } });
   return res;

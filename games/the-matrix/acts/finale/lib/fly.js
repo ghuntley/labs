@@ -1,5 +1,5 @@
 // Free flight over downtown for the closing chapter. Pure simulation.
-import { T, clamp, lerp, damp, dist, sub, norm, madd, mix3, wrap, diff, burst } from './stage.js';
+import { T, clamp, lerp, damp, dist, sub, norm, madd, mix3, wrap, diff } from './stage.js';
 import { caption, ring, keyName } from './screens.js';
 import { project } from './play.js';
 
@@ -47,7 +47,7 @@ export function fly(g, a, o) {
     s.streak = clean ? s.streak + 1 : 0; if (clean) { s.perfect++; g.stats.perfect++; }
     g.score(T.flyRingScore * (clean ? 2 : 1) + s.streak * 25, 'ring');
     g.sfx('code', { rate: 0.9 + s.i * 0.05, vol: 0.7 }); g.sfx('whoosh_heavy', { vol: 0.5 });
-    burst(g, r.pos, { r: r.r * 1.6, dur: 0.8 }); g.fx('code_burst', { pos: r.pos, count: 40, dir: r.dir });
+    g.fx('code_burst', { pos: r.pos, count: 60, dir: r.dir, scale: 6 }); g.fx('sound_rings', { pos: r.pos, dir: r.dir, radius: r.r * 1.4, color: '#40ff80', count: 2 });
     r.k = 0; r.gone = true; s.i++; s.since = 0; s.flash = 1; s.burst = T.flyBurstSec;
     s.msg = clean ? (s.streak > 1 ? `Clean ×${s.streak}` : 'Clean') : ''; s.msgT = 1.2;
     g.intensity(clamp(0.6 + s.i / n * 0.4, 0, 1));
@@ -55,7 +55,7 @@ export function fly(g, a, o) {
   };
   g.cam.drive(cam, { blend: o.blend ?? 1 });
 
-  return g.activity({ kind: 'fly', control: 'none', real: true, touch: n ? ['attack'] : ['attack', 'interact'], state: { ...s0, draw },
+  return g.activity({ kind: 'fly', control: 'fly', real: true, touch: n ? ['sprint'] : ['sprint', 'interact'], state: { ...s0, draw },
     init(s) { S = s; },
     update(s, dt, g, inp) {
       if (g.quick) { if (s.t < 0.3) return; while (s.i < n) pass(s, 0); return { perfect: n }; }
@@ -142,17 +142,17 @@ export function fly(g, a, o) {
     s.aspect = w / h;
     // speed streaks
     if (s.boost > 0.05) {
-      c.strokeStyle = `rgba(230,255,240,${0.22 * s.boost})`; c.lineWidth = 1.5; c.beginPath();
-      for (let i = 0; i < 28; i++) {
-        const an = i * 2.39996, u = (s.t * 2.2 + i * 0.618) % 1, r0 = (0.45 + u * 0.5) * h, r1 = r0 + h * 0.12 * s.boost, cx = Math.cos(an) * 1.4, cy = Math.sin(an);
+      c.strokeStyle = `rgba(230,255,240,${0.12 * s.boost})`; c.lineWidth = 1; c.beginPath();
+      for (let i = 0; i < 22; i++) {
+        const an = i * 2.39996, u = (s.t * 2.2 + i * 0.618) % 1, r0 = (0.55 + u * 0.5) * h, r1 = r0 + h * 0.12 * s.boost, cx = Math.cos(an) * 1.4, cy = Math.sin(an);
         c.moveTo(w / 2 + cx * r0, h / 2 + cy * r0); c.lineTo(w / 2 + cx * r1, h / 2 + cy * r1);
       }
       c.stroke();
     }
     const t = rings[s.i], dev = g.input.device;
-    const steer = dev === 'keys' ? 'WASD or mouse to steer' : dev === 'touch' ? 'Drag to steer' : 'Stick to steer';
+    const steer = `${keyName(g, 'move')} to steer`;
     if (t) {
-      if (s.t < 9) { c.globalAlpha = clamp(9 - s.t, 0, 1); caption(c, w, h, o.text || 'Fly through the rings', `${steer}  ·  hold ${dev === 'touch' ? 'Act' : dev === 'pad' ? 'RT' : keyName(g, 'sprint')} to boost`); c.globalAlpha = 1; }
+      if (s.t < 9) { c.globalAlpha = clamp(9 - s.t, 0, 1); caption(c, w, h, o.text || 'Fly through the rings', `${steer}  ·  hold ${keyName(g, dev === 'pad' ? 'attack' : 'sprint')} to boost`); c.globalAlpha = 1; }
       const [x, y, z] = project(g, t.pos, s.aspect), d = Math.round(dist(a.pos, t.pos));
       let X = x * w, Y = y * h; const off = z <= 0 || x < 0.05 || x > 0.95 || y < 0.08 || y > 0.92;
       if (off) {
@@ -163,7 +163,7 @@ export function fly(g, a, o) {
       c.font = `600 ${Math.round(Math.max(13, h / 44))}px ui-monospace, Menlo, monospace`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#dfffe8'; c.shadowColor = '#000'; c.shadowBlur = 6;
       c.fillText(`${d} m`, X, Y + (off ? 30 : Math.min(h * 0.2, (t.r / Math.max(d, 5)) * h * 0.9 + 16)));
     } else if (s.free) {
-      caption(c, w, h, 'The city is yours', `Hold ${dev === 'touch' ? 'Use' : keyName(g, 'interact')} when you are ready to finish`);
+      caption(c, w, h, 'The city is yours', `Hold ${keyName(g, 'interact')} when you are ready to finish`);
       if (s.end > 0) ring(c, w / 2, h * 0.7, h * 0.05, s.end, keyName(g, 'interact'));
     }
     c.shadowColor = '#000'; c.shadowBlur = 6; c.fillStyle = '#dfffe8'; c.textBaseline = 'middle';

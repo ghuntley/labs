@@ -162,7 +162,7 @@ def put(i, x, z, yaw):
 
 
 n = 0
-for z in np.arange(-30, -94, 3.8):
+for z in np.arange(-30, -94, -4.6):
     if abs(z + 60.4) > 2: put(n, KX0 + 1.3, z, PI / 2); n += 1
     if not (GZ0 - 3 < z < GZ1 + 3): put(n, KX1 - 1.3, z - 1, -PI / 2); n += 1
 # central island splits the lane into two aisles

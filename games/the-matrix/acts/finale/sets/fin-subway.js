@@ -15,7 +15,7 @@ export default {
     kioskglass: { kind: 'glass', pos: [-5.2, 1.12, 10], yaw: Math.PI / 2, size: [4, 1.4, 0.05], mat: 'glass' },
   },
   emitters: [{ fx: 'dust_motes', pos: [-0.5, 2.2, 0], size: [8, 4, 60] }],
-  env: { interior: true },
+  env: { interior: true, reverb: 'hall', giBox: [-9, -2, -44, 10, 11, 52], key: 0.1 },
   assets: ['assets/finale/subway.glb'],
   view: () => import('./fin-subway.view.js'),
 };

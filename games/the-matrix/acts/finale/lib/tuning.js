@@ -12,6 +12,7 @@ export const T = {
   chaseNearM: 5, chaseFarM: 16, chaseCatchM: 1.3, chaseSlowMps: 4.0, chaseFastMps: 7.0, chaseGraceSec: 2.5,
   chaseShotEverySec: 1.6, chaseShotRangeM: 30, chaseMissShots: 2, chaseShotDmg: 6, chaseHitDmg: 22, chaseHitCoolSec: 2.2,
   chaseRegenPerSec: 3, chaseRegenDelaySec: 4, chaseRubber: 0.08, chaseLeadM: 9, chaseFovKick: 8, chaseSpeedMul: 1.65,
+  chaseCamAheadM: 5, chaseCamIdleSec: 0.8, chaseCamK: 2.2,
   routeReachM: 3, crumbStepM: 0.8, stumbleSec: 0.5, stumbleSlow: 0.55,
 
   // activities
@@ -25,6 +26,6 @@ export const T = {
   // flight
   flyCruiseMps: 42, flyBoostMps: 78, flyMinMps: 18, flyAccelK: 1.8, flyTurnRadPerSec: 1.6, flyPitchRadPerSec: 1.3, flyMaxPitchRad: 1.15,
   flySteerK: 6, flyMouseGain: 1.6, flyBankRad: 0.6, flyCamDistM: 6.5, flyCamUpM: 1.6, flyCamK: 7, flyFovDeg: 62, flyFovBoostDeg: 14,
-  flyRingM: 13, flyRingGrowPerSec: 0.6, flyCeilM: 620, flyFloorM: 7, flyEdgeM: 600, flyAssist: 0.7, flyAssistIdle: 1.6, flyAssistAfterSec: 14,
+  flyRingM: 13, flyRingGrowPerSec: 0.6, flyCeilM: 620, flyFloorM: 7, flyEdgeM: 500, flyAssist: 0.7, flyAssistIdle: 1.6, flyAssistAfterSec: 14,
   flyLookAheadM: 45, flyAvoidK: 3.5, flyBurstSec: 1.2, flyFreeMaxSec: 120, flyEndHoldSec: 1.0, flyRingScore: 150,
 };

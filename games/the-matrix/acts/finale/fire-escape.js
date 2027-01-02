@@ -20,13 +20,14 @@ export default {
       const sm = agent(g, 'smith', 'smith', [0.8, 0, 8.5, PI]);
       await scene(g, async () => {
         neo.run(R.slice(2, 4), { direct: true, speed: 5 });
-        shot(g, [1.6, 0.8, 8.4], [-1, 2.2, 3], { fov: 60, roll: -0.2, track: neo }); g.sfx('door_kick'); await hold(g, 1.3);
+        shot(g, [-0.6, 4.2, 0.2], [-1.1, 1.2, 6], { fov: 60, roll: -0.2, track: neo }); g.sfx('door_kick'); await hold(g, 1.3);
       });
       neo.stop();
-      const ch = pursuer(g, sm, { via: [[-1.15, 0, 7.2], ...R.slice(2, 9).filter(p => p[1] < neo.pos[1] - 0.3)], grace: 2.5 });
+      // pick up the route at the next waypoint ahead, wherever the opening run left Neo
+      let i0 = 2; while (i0 < 8 && (R[i0][1] < neo.pos[1] - 0.2 || (Math.abs(R[i0][1] - neo.pos[1]) < 0.3 && (dist2(R[i0], neo.pos) < 0.8 || (Math.abs(R[i0 + 1][1] - neo.pos[1]) < 0.3 && Math.sign(R[i0 + 1][0]) === Math.sign(neo.pos[0])))))) i0++;
+      const ch = pursuer(g, sm, { via: R.slice(1, i0), grace: 2.5 });
       chatter(g, 'stairs.1');
-      const i0 = R.findIndex(p => p[1] >= neo.pos[1] - 0.2 && dist2(p, neo.pos) < 8);
-      await run(g, [[...neo.pos], ...R.slice(Math.max(2, i0), 11)], { text: 'Get to the top floor', chasers: [ch], events: { [Math.max(1, 9 - Math.max(2, i0) + 1)]: () => bark(g, 'stairs.2') } });
+      await run(g, [[...neo.pos], ...R.slice(i0, 11)], { text: 'Get to the top floor', chasers: [ch], events: { [Math.max(1, 9 - i0)]: () => bark(g, 'stairs.2') } });
       ch.end();
     } },
 
@@ -57,7 +58,7 @@ export default {
       await scene(g, async () => {
         await go(g, neo, 'living', { run: true, direct: true });
         g.prop('doorR').to({ state: 0 }, 0.3);
-        on(g, gran, [0.4, 0.1, 1.6], { fov: 38 }); gran.look(neo); gran.emote('surprise'); await g.say('flat.1');
+        on(g, gran, [-0.5, 0.1, 1.7], { fov: 38 }); gran.look(neo); gran.emote('surprise'); await g.say('flat.1');
         on(g, neo, [0.4, 0, 1.5], { fov: 38 }); neo.look(gran); await g.say('flat.3'); neo.look(null);
       });
       bark(g, 'flat.2'); follow(g, { yaw: 1.0 });
@@ -68,7 +69,7 @@ export default {
         neo.place('kitchen'); neo.turn(PI / 2, true);
         g.say('flat.4', { wait: false });
         stand(gran, [...gran.at(0, 0, 0.9), gran.yaw]);
-        on(g, gran, [0.3, 0, 1.8], { fov: 38 });
+        on(g, gran, [-0.4, 0, 1.8], { fov: 38 });
         jo = await morph(g, gran, 'jones', 'jones', { dur: 1.0 }); jo.hold('knife');
         jo.place('kagent'); face(jo, neo); neo.place([26.6, Y, 13.2]); face(jo, neo);
         shot(g, [28.3, Y + 1.7, 11.6], mix3(jo.eye, neo.eye, 0.5), { fov: 55 }); jo.anim('windup_heavy', { hold: true }); await hold(g, 0.5);
@@ -78,22 +79,22 @@ export default {
         const k = g.prop('knife'), end = [...k.home.pos], from = jo.at(0.2, 1.6, 0.4);
         jo.anim('throw'); jo.hold(null); neo.anim('duck'); sfx(g, 'whoosh');
         k.set({ pos: from, visible: true, yaw: Math.atan2(end[0] - from[0], end[2] - from[2]) });
-        shot(g, add(end, [-0.9, 0.1, -0.9]), end, { fov: 40 });
+        shot(g, add(end, [-1.0, 0.15, -0.7]), add(end, [-0.1, 0, 0]), { fov: 40 });
         g.slowmo(0.3, 0.6); await k.to({ pos: end }, 0.22, u => u);
         g.sfx('impact_wood', { pos: end }); g.fx('dust', { pos: end, scale: 0.5 }); g.shake(0.3); await hold(g, 0.7);
       }, { keep: true });
     } },
 
-    { id: 'drop', title: 'The long way down', film: [7242, 7259], set: TEN, async run(g) {
+    { id: 'drop', title: 'The long way down', film: [7242, 7259], set: TEN, stage: { variant: 'outside' }, async run(g) {
       begin(g); g.music('chase', { level: 1 });
       const k = g.prop('knife'); k.show(true);
       const neo = neoRun(g, 'kwin', { control: 'none' }), jo = agent(g, 'jones', 'jones', 'kagent');
       const L = g.anchor('ledge'), H = g.anchor('heap');
       await scene(g, async () => {
-        shot(g, add(L, [2.5, 1.6, -2.5]), add(L, [0, 1.2, 0]), { fov: 50 });
+        shot(g, add(L, [4.5, 1.2, -4]), add(L, [-0.5, 1.0, 0]), { fov: 50 });
         neo.anim('vault'); await g.leap(neo, L, 0.6, { arc: 0.4 });
         chatter(g, 'drop.1');
-        shot(g, add(L, [1.2, 3.2, 0.3]), H, { fov: 60, dur: 2.5, to: { fov: 50 } }); await hold(g, 1.8);
+        neo.turn(H, true); shot(g, add(L, [5.2, 1.5, 5.5]), add(H, [-1.2, 3.0, 0]), { fov: 70, dur: 2.5, to: { pos: add(L, [5.0, 1.2, 5.0]) }, aperture: 0 }); await hold(g, 1.8);
       }, { keep: true });
       await qte(g, { action: 'jump', label: 'Jump!', window: 2.5 });
       await scene(g, async () => {
@@ -101,7 +102,7 @@ export default {
         shot(g, add(H, [2.8, 0.6, -5]), add(H, [-1, 3, 0]), { fov: 60, track: neo, trackUp: 1 });
         neo.anim('leap', { dur: 1.1 }); sfx(g, 'whoosh_heavy');
         await g.leap(neo, add(H, [0, 0.2, 0]), 1.15, { arc: 1.2, ease: u => u });
-        g.sfx('land_hard'); g.sfx('body_fall'); g.shake(0.7); g.fx('paper_burst', { pos: add(H, [0, 0.5, 0]), count: 30 }); g.fx('dust', { pos: H, scale: 2 }); g.fx('debris', { pos: add(H, [0, 0.5, 0]), surface: 'paper' });
+        g.sfx('land_hard'); g.sfx('body_fall'); g.shake(0.7); g.fx('paper_burst', { pos: add(H, [0, 0.5, 0]), count: 14 }); g.fx('dust', { pos: H, scale: 1.2 }); g.fx('debris', { pos: add(H, [0, 0.5, 0]), surface: 'paper' });
         neo.anim('land_hard'); neo.turn(PI, true);
         on(g, neo, [0.6, 0.1, 2.0], { fov: 40 }); await hold(g, 0.6); await g.say('drop.2');
         jo.place(L); jo.turn(neo, true); jo.pose('pistol_aim');
@@ -121,12 +122,17 @@ export default {
 
       await cut(g, 'sewer', 'attack');
       const ship = g.prop('ship'); ship.set({ pos: [0, -10, 0] }); ship.data.power = 0.5; ship.data.charge = 0.6;
+      const sw = swarm(g, 24, { z: -260, v: 30 });
       await scene(g, async () => {
         g.music('action_big', { level: 0.8 });
-        const sw = swarm(g, 16, { z: -230, v: 55 });
-        shot(g, [8, 6, -120], [0, 8, -230], { fov: 50, dur: 4, to: { pos: [10, 4, -100], look: [0, 6, -200] } }); await hold(g, 3.2);
-        sw.forEach((p, i) => { p.pos = [p.pos[0] * 1.2, p.pos[1], -90 - i * 6]; });
-        shot(g, [26, 2, 30], [0, 0, -40], { fov: 55, dur: 4, to: { pos: [22, 0, 24] } }); g.sfx('sentinel_attack'); await hold(g, 3.2);
+        // riding alongside the swarm
+        g.cam.drive(c => { const z = sw[2].pos[2]; c.pos = [13, 11, z + 12]; c.look = [0, 8, z - 10]; c.fov = 55; c.roll = 0.1; c.aperture = 0; }); await hold(g, 2.6);
+        // one unfolds in front of the lens
+        const lead = squid(g, [0, 8, -150], { mode: 'swim', yaw: 0 }); lead.sq.to = [0, 8, -138]; lead.sq.v = 14; lead.sq.wob = 0.2; flock(g, [lead]);
+        shot(g, [1.5, 8.5, -131], [0, 8, -140], { fov: 50, dur: 2.4, to: { pos: [1, 8.3, -132.5] } });
+        await hold(g, 0.6); lead.data.mode = 'open'; g.sfx('sentinel_attack'); await hold(g, 1.6); lead.show(false); lead.sq.off = true;
+        sw.forEach((p, i) => { p.pos = [p.pos[0] * 1.2, p.pos[1], -80 - i * 4]; p.sq.v = 45; });
+        shot(g, [26, 2, 30], [0, 0, -40], { fov: 55, dur: 4, to: { pos: [22, 0, 24] } }); await hold(g, 3.0);
         const spots = hullSpots(-10), cutters = spots.slice(0, 4).map((s, i) => { const p = squid(g, add(s, [s[0], 10, -8]), { mode: 'crawl', v: 14, wob: 0.1, lod: i > 1 ? 1 : 0 }); p.sq.to = s; p.sq.look = [0, -12, s[2] + 4]; p.sq.near = 1.5; p.sq.arrive = m => { m.data.laser = 1; m.data.reach = 2.2; g.emit('sparks', { pos: add(s, [0, -2.5, 0]), steady: true }); }; return p; });
         flock(g, cutters);
         shot(g, [-12, 0, 16], [-3, -4, 6], { fov: 50, dur: 4, to: { pos: [-10, -1, 13] } }); await hold(g, 1.2); g.sfx('laser_cut'); await hold(g, 2.4);
@@ -141,10 +147,10 @@ export default {
         await talk(g, ['swarm.3', 'swarm.4'], { trinity: (a, d) => on(g, a, [-0.4, 0, 1.1], { fov: 36, dur: d }), morpheus: (a, d) => { a.turn(C.trinity, true); on(g, a, [0.4, 0, 1.1], { fov: 36, dur: d, push: 0.1 }); } }, { pair: [C.trinity, C.morpheus] });
         deckShot.tank(g, tk);
       }, { keep: true });
-      shot(g, [0.6, 2.0, -4.4], [0, 1.6, -7], { fov: 50 });
-      await steady(g, { text: 'Bring the EMP charge up to full', label: 'Charge stability', sec: 4, step: s => shipSet(g, { power: 0.5 + s.p * 0.3 }) });
+      shot(g, [1.3, 1.9, -4.6], [-0.2, 1.7, -7], { fov: 50 });
+      await steady(g, { text: 'Bring the EMP charge up to full', label: 'Charge stability', sec: 4, step: s => { const v = Math.round(s.p * 10); if (v !== s.sent) { s.sent = v; shipSet(g, { power: 0.5 + v * 0.03 }); } } });
       await scene(g, async () => { await talk(g, ['swarm.5', 'swarm.6'], deckCover(g)); }, { keep: true });
-      shot(g, [0.6, 2.0, -4.4], [0, 1.6, -7], { fov: 50 });
+      shot(g, [1.3, 1.9, -4.6], [-0.2, 1.7, -7], { fov: 50 });
       await seek(g, { text: 'Lock onto the hardline in room 303', sub: 'Trace the line through each exchange', sfx: 'dial', targets: [{ x: -0.6, y: -0.3 }, { x: 0.5, y: 0.4 }, { x: -0.1, y: 0.1 }],
         paint: (c, w, h, s, X, Y, R) => { c.fillStyle = 'rgba(0,12,6,0.7)'; c.fillRect(X(-1.2), Y(1.2), R * 2.4, R * 2.4); c.strokeStyle = 'rgba(80,255,140,0.18)'; c.lineWidth = 1; c.beginPath(); for (let i = -6; i <= 6; i++) { c.moveTo(X(i / 5), Y(-1.2)); c.lineTo(X(i / 5), Y(1.2)); c.moveTo(X(-1.2), Y(i / 5)); c.lineTo(X(1.2), Y(i / 5)); } c.stroke();
           c.strokeStyle = '#4dff88'; c.lineWidth = 3; c.beginPath(); c.moveTo(X(-1.1), Y(-1.1)); for (let i = 0; i < s.i; i++) c.lineTo(X(s.blips[i].x), Y(s.blips[i].y)); c.lineTo(X(s.x), Y(s.y)); c.stroke(); } });
@@ -176,7 +182,7 @@ export default {
       const B = anc(g, 'breach', [-4, 6, 2]).slice(0, 3);
       const C = deck(g, { morpheus: false });
       const mo = hero(g, 'morpheus:ship', [-1.5, 0, 6.3, -2.6], { kit: [], control: 'none' }); mo.hold('lightning_rifle'); mo.pose('rifle_aim'); mo.turn(B, true);
-      g.emit('smoke', { pos: add(B, [0, -1, 0]), rate: 0.6 }); g.emit('sparks', { pos: add(B, [0, -0.3, 0]), steady: true, dir: [0, -1, 0] });
+      g.emit('smoke', { pos: add(B, [0, -1, 0]), rate: 0.3, opacity: 0.4 }); g.emit('sparks', { pos: add(B, [0, -0.3, 0]), steady: true, dir: [0, -1, 0] });
       const list = []; flock(g, list);
       const spawn = i => { const p = squid(g, add(B, [0, 1.5, 0]), { scale: 0.55, mode: 'attack', v: 3.2, wob: 0.5, lod: i % 2 }); const a = i * 2.1; p.sq.to = [B[0] + Math.cos(a) * 1.6 + 0.5, 2.2 + (i % 3) * 0.8, B[2] + Math.sin(a) * 1.8]; p.sq.look = mo.chest; p.sq.near = 6; p.sq.hp = 2; p.sq.age = 0; list.push(p); g.sfx('sentinel_attack', { pos: p.pos, vol: 0.6 }); return p; };
       await scene(g, async () => {
@@ -184,15 +190,15 @@ export default {
         spawn(0); spawn(1);
         shot(g, [-1, 1.2, 5.5], add(B, [0, -2, 0]), { fov: 60 }); show(g, alert, { text: 'HULL BREACH' }); await hold(g, 1.2); g.screen(null);
         await talk(g, ['breach.1', 'breach.2'], { ...deckCover(g), trinity: (a, d) => deckShot.over(g, C.neo, a, d) });
-        on(g, mo, [0.5, 0, 1.6], { fov: 40 }); await g.say('breach.3');
+        on(g, mo, [-0.9, 0.1, 1.5], { fov: 40 }); await g.say('breach.3');
       }, { keep: true });
-      shot(g, mo.at(0.9, 2.1, -1.6), add(B, [0.3, -3, 0]), { fov: 62 });
+      shot(g, mo.at(1.1, 2.2, -1.3), add(B, [0.5, -3, 0]), { fov: 62, aperture: 0 });
       let n = 2, next = 1.5, kills = 0, said = false; const need = 6;
       const live = () => list.filter(p => !p.sq.dead);
       await turret(g, { text: 'Hold the Sentinels back', targets: live, cool: 0.3, r: 0.11, max: 40,
         fire: t => { const from = mo.at(0.15, 1.45, 0.8), to = t ? t.pos : add(g.cam.pos, g.cam.forward.map(v => v * 8)); mo.aim = { to, w: 1 }; mo.anim('rifle_fire', { upper: true });
           g.fx('electric', { pos: from, to, kind: 'rifle' }); sfx(g, 'zap'); g.shake(0.15);
-          if (t && --t.sq.hp <= 0) { kill(t, 0.4); kills++; g.fx('sparks', { pos: t.pos, count: 40 }); g.fx('explosion', { pos: t.pos, scale: 0.35, kind: 'air', screen: false }); sfx(g, 'explosion', { vol: 0.5 }); } else if (t) { g.fx('sparks', { pos: t.pos }); t.sq.vel = [0, 3, 0]; } },
+          if (t && --t.sq.hp <= 0) { kill(t, 0.4); kills++; g.fx('sparks', { pos: t.pos, count: 40 }); g.fx('explosion', { pos: t.pos, scale: 0.2, kind: 'air', screen: false, debris: false }); sfx(g, 'explosion', { vol: 0.5 }); } else if (t) { g.fx('sparks', { pos: t.pos }); t.sq.vel = [0, 3, 0]; } },
         step: (s, dt) => { if ((next -= dt) < 0 && live().length < 3) { next = 1.6; spawn(n++); } for (const p of live()) { p.sq.age += dt; if (p.sq.age > 7) { p.sq.age = 3; g.shake(0.4); zap(g, add(mo.pos, [g.rand.range(-1, 1), 1, -1])); g.post.damage = 0.5; g.postTarget.damage = 0; } } if (!said && kills >= 3) { said = true; g.say('breach.4', { wait: false }); } },
         done: () => kills >= need, bar: () => [`Sentinels down ${kills} / ${need}`, kills / need, '#8fd0ff'] });
       if (!said) await g.say('breach.4');
@@ -211,18 +217,18 @@ export default {
         neo.place('door_out');
         shot(g, [0.7, 1.7, 0.5], [1.4, 1.65, 0.5], { fov: 30, dur: 1.5, push: 0.2 }); g.music('none'); await hold(g, 1.3);
         neo.anim('open_door'); g.sfx('door_open'); g.prop('door303').to({ state: 1 }, 0.5);
-        shot(g, [4.3, 1.75, 1.1], neo.eye, { fov: 40 }); await hold(g, 0.9);
+        shot(g, [4.2, 1.8, -0.2], neo.eye, { fov: 42 }); await hold(g, 0.9);
         on(g, sm, [0.3, 0, 1.2], { fov: 32 }); await hold(g, 0.8);
         neo.emote('surprise'); on(g, neo, [0.1, 0, 0.9], { fov: 30, dur: 2, push: 0.1 }); await hold(g, 1.4);
         // the shot, and the casing falling
-        fire(g, sm, neo, { blood: true, shell: true }); g.flash(0.25); g.shake(0.5); neo.anim('hit_shot'); neo.effect('blood', 0.8);
+        fire(g, sm, neo, { blood: true, shell: true }); g.flash(0.25); g.shake(0.5); neo.anim('hit_shot'); neo.effect('blood', 0.4);
         g.slowmo(0.3, 0, { now: true });
-        const c = { pos: sm.at(0.3, 1.4, 0.4), dir: [1, 0.3, 0.2], s: 0.03, trail: 0 }; F.rounds = [c]; let vy = 0.6;
+        const c = { pos: [2.6, 1.4, 1.3], dir: [1, 0.3, 0.2], s: 0.03, trail: 0 }; F.rounds = [c]; let vy = 0.6;
         const off = g.every(dt => { vy -= 9.8 * dt; c.pos = [c.pos[0], Math.max(0.01, c.pos[1] + vy * dt), c.pos[2] + 0.5 * dt]; if (c.pos[1] <= 0.01 && vy < -0.5) { vy = -vy * 0.4; g.sfx('shell'); } c.dir = [Math.cos(g.time * 20), Math.sin(g.time * 20), 0.3]; });
-        g.cam.drive(cam => { cam.pos = [c.pos[0] - 0.25, Math.max(0.06, c.pos[1] * 0.8), c.pos[2] + 0.25]; cam.look = [...c.pos]; cam.fov = 35; });
+        g.cam.drive(cam => { cam.pos = [c.pos[0] + 0.3, Math.max(0.06, c.pos[1] * 0.8), c.pos[2] + 0.2]; cam.look = [...c.pos]; cam.fov = 35; });
         await g.wait(q(g, 2.6), true); g.slowmo(1); off(); F.rounds = [];
         on(g, neo, [0.2, -0.1, 1.1], { fov: 32 }); neo.emote('pain'); neo.anim('look_hands'); await hold(g, 1.6);
-        shot(g, neo.at(0, 1.65, 0.1), neo.at(0.1, 1.1, 0.45), { fov: 50 }); g.post.damage = 0.8; g.sfx('heartbeat', { rate: 0.7 }); await hold(g, 1.8);
+        shot(g, neo.at(0, 1.62, 0.22), neo.at(0.1, 1.1, 0.5), { fov: 50 }); g.post.damage = 0.6; g.postTarget.damage = 0.2; g.sfx('heartbeat', { rate: 0.7 }); await hold(g, 1.8);
         await g.fadeOut(q(g, 0.6));
       }, { keep: true });
     } },

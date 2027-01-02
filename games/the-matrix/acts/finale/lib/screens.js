@@ -38,7 +38,7 @@ export function ecg(c, w, h, s, g) {
   for (let i = 0; i <= N; i++) {
     const u = i / N; let tt = t - (head - u) * sweep; if (u > head) tt -= sweep;
     const x = X + u * W, y = Y + H * 0.58 - wave(tt) * H * 0.32;
-    if (i === 0 || (u > head && u < head + 0.03) || tt < 0) c.moveTo(x, y); else c.lineTo(x, y);
+    if (i === 0 || (u > head && u < head + 0.03) || (tt < 0 && s.from !== undefined)) c.moveTo(x, y); else c.lineTo(x, y);
   }
   c.stroke();
   mono(c, H / 16, 'bold'); c.textAlign = 'left'; c.fillText('VITALS // RSI LINK 01', X + W * 0.05, Y + H * 0.14);
@@ -57,48 +57,82 @@ export function code(c, w, h, s, g) {
 export function alert(c, w, h, s, g) {
   const t = since(s, g), on = 0.55 + 0.45 * Math.sin(t * 9);
   c.fillStyle = `rgba(120,0,0,${0.12 * on})`; c.fillRect(0, 0, w, h);
-  c.globalAlpha = on; glow(c, '#ff4030', 16); c.lineWidth = 3; c.strokeRect(w * 0.25, h * 0.2, w * 0.5, h * 0.13);
-  mono(c, h / 22, 'bold'); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(s.text || 'WARNING', w / 2, h * 0.265);
+  c.globalAlpha = on; c.fillStyle = 'rgba(20,0,0,0.6)'; c.fillRect(w * 0.3, h * 0.14, w * 0.4, h * 0.09); glow(c, '#ff4030', 16); c.lineWidth = 2; c.strokeRect(w * 0.3, h * 0.14, w * 0.4, h * 0.09);
+  mono(c, h / 26, 'bold'); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(s.text || 'WARNING', w / 2, h * 0.185, w * 0.38);
 }
+
+// Spaced columns of single digits. `lit` 0..1 reveals them.
+function digitField(c, w, h, t, lit = 1, a = 1, zoom = 1) {
+  const px = Math.max(13, h / 26) * zoom, cw = px * 1.05, rh = px * 1.25;
+  mono(c, px, 'bold'); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#3fe08a'; c.shadowBlur = 0;
+  const cols = Math.ceil(w / cw / 2) + 1, rows = Math.ceil(h / rh / 2) + 1;
+  for (let i = -cols; i <= cols; i++) {
+    if (hash(i * 3.1 + 50) > lit) continue;
+    const grp = Math.floor((i + 400) / 5), sp = hash(grp) * 10, scroll = Math.floor(t * sp);
+    for (let j = -rows; j <= rows; j++) {
+      const k = j + scroll, v = Math.floor(hash(i * 91.7 + k * 13.3) * 10), b = 0.35 + 0.65 * hash(i * 7.7 + k * 3.1 + Math.floor(t * 3 + hash(i) * 5) * 0.37);
+      c.globalAlpha = a * b; c.fillText(DIG[v], w / 2 + i * cw, h / 2 + j * rh);
+    }
+  }
+  c.globalAlpha = 1;
+}
+const DIG = '0123456789'.split('');
 
 // The closing transmission. s.phase: 'black' | 'trace' | 'digits' | 'fail' | 'tunnel'; s.pt = time the phase began.
 export function transmission(c, w, h, s, g) {
   const t = since(s, g), u = g.realTime - (s.pt ?? s.t0);
-  c.fillStyle = '#010402'; c.fillRect(0, 0, w, h);
-  const px = Math.max(14, h / 28);
-  if (s.phase === 'black') return;
+  c.fillStyle = '#010503'; c.fillRect(0, 0, w, h);
+  const px = Math.max(15, h / 26);
+  if (s.phase === 'black') {
+    glow(c, '#3fe08a'); if (Math.floor(u * 2) % 2 === 0) c.fillRect(w * 0.06, h * 0.08, px * 0.7, px);
+    // the ring tone as a waveform
+    const on = (u % 2.6) < 1.6 ? 1 : 0.15; c.lineWidth = 2; c.globalAlpha = 0.7; c.beginPath();
+    for (let i = 0; i <= 200; i++) { const v = i / 200, e = Math.sin(v * Math.PI) * on; c.lineTo(w * (0.25 + v * 0.5), h * 0.62 + Math.sin(v * 60 + u * 30) * Math.sin(v * 9 - u * 4) * h * 0.05 * e); }
+    c.stroke(); c.globalAlpha = 1; return;
+  }
   if (s.phase === 'trace') {
-    glow(c); mono(c, px); c.textAlign = 'left';
-    const L = ['INCOMING CARRIER  14:32:21', 'SOURCE ......... UNRESOLVED', 'TRACE ROUTE .... ENGAGED', '', 'NODE 0413  >>  NODE 2290  >>  NODE 7718', 'RELAY  555-0187-3341   HANDSHAKE OK', 'SIGNAL INTEGRITY  99.2%', '', 'ISOLATING ORIGIN'];
-    let n = Math.floor(u * 45);
-    L.forEach((l, i) => { c.fillText(l.slice(0, Math.max(0, n)), w * 0.1, h * 0.2 + i * px * 1.6); n -= l.length + 4; });
-    for (let i = 0; i < 12; i++) { const v = Math.floor(hash(i + Math.floor(u * 8)) * 9000 + 1000); c.globalAlpha = 0.5; c.fillText(`${v} ${v * 7 % 9973} ${i % 2 ? 'ACK' : 'SYN'}`, w * 0.72, h * 0.2 + i * px * 1.3); }
-    c.globalAlpha = 1;
+    glow(c, '#3fe08a'); mono(c, px, 'bold'); c.textAlign = 'left'; c.textBaseline = 'alphabetic';
+    const L = ['Call trans opt: received. 2-19-98 13:24:18 REC:Log>', '', 'Trace program: running', '', 'Carrier anomalous // origin unresolved', 'Routing through exchange 0413 ...', 'Routing through exchange 2290 ...'];
+    let n = Math.floor(u * 22), cx = w * 0.06, cy = h * 0.12;
+    L.forEach((l, i) => {
+      const y = h * 0.12 + i * px * 1.7, str = l.slice(0, Math.max(0, n)); c.fillText(str, w * 0.06, y, w * 0.88);
+      if (n >= 0) { cx = w * 0.06 + Math.min(w * 0.88, c.measureText(str).width); cy = y; } n -= l.length + 12;
+    });
+    if (Math.floor(u * 2.5) % 2) c.fillRect(cx + 4, cy - px * 0.8, px * 0.65, px);
   } else if (s.phase === 'digits') {
-    glow(c, GREEN, 6); mono(c, px * 0.9); c.textAlign = 'left';
-    const cols = Math.floor(w / (px * 4.2)), rows = Math.floor(h / (px * 1.3));
-    for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++) {
-      const lock = hash(i * 13 + j) < u * 0.25, v = Math.floor(hash(i * 7 + j * 131 + (lock ? 0 : Math.floor(u * 12))) * 99999);
-      c.globalAlpha = lock ? 1 : 0.45; c.fillText(String(v).padStart(5, '0'), w * 0.04 + i * px * 4.2, (j + 1) * px * 1.3);
-    }
-    c.globalAlpha = 1;
+    digitField(c, w, h, t, Math.min(1, u / 2.5));
   } else if (s.phase === 'fail' || s.phase === 'tunnel') {
-    const z = s.phase === 'fail' ? 1 + u * 0.025 : 1.5 + (u * u) * 6;
-    rain(c, w, h, t, s.phase === 'fail' ? 0.25 : 0.9, Math.max(14, h / 34));
-    c.save(); c.translate(w / 2, h / 2); c.scale(z, z);
-    const bw = Math.min(w * 0.7, h * 1.3), bh = bw * 0.22;
-    if (s.phase === 'fail') { c.fillStyle = '#000'; c.fillRect(-bw / 2, -bh / 2, bw, bh); }
-    c.globalAlpha = s.phase === 'fail' ? (u < 1.2 && Math.floor(u * 6) % 2 ? 0.3 : 1) : Math.max(0, 1 - u / 2.5);
-    glow(c, GREEN, 18); c.lineWidth = 4; c.strokeRect(-bw / 2, -bh / 2, bw, bh); c.lineWidth = 1.5; c.strokeRect(-bw / 2 + 9, -bh / 2 + 9, bw - 18, bh - 18);
-    mono(c, bh * 0.42, 'bold'); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('SYSTEM FAILURE', 0, 4, bw * 0.9);
-    c.restore();
-    if (s.phase === 'tunnel') {
-      glow(c, GREEN, 8); c.lineWidth = 2;
-      for (let i = 0; i < 60; i++) { const a = hash(i) * 6.283, d = ((hash(i + 5) + u * 0.9) % 1), r0 = d * d * w * 0.8, r1 = r0 + 20 + d * 200; c.globalAlpha = d; c.beginPath(); c.moveTo(w / 2 + Math.cos(a) * r0, h / 2 + Math.sin(a) * r0); c.lineTo(w / 2 + Math.cos(a) * r1, h / 2 + Math.sin(a) * r1); c.stroke(); }
-      c.globalAlpha = Math.max(0, (u - (s.len || 4) + 0.8) / 0.8); c.shadowBlur = 0; c.fillStyle = '#dfffe8'; c.fillRect(0, 0, w, h);
+    const fail = s.phase === 'fail', len = s.len || 4;
+    // a slow push over the whole speech, then a rush through the letters
+    const z = fail ? 1 + Math.min(u, 30) * 0.07 : 3.1 * Math.exp((u / len) ** 1.5 * 4.5);
+    const bw = Math.min(w * 0.36, h * 0.7), bh = bw * 0.13;
+    if (fail || u < len * 0.5) digitField(c, w, h, t * 0.15, 1, fail ? 0.8 : 0.8 * (1 - u / (len * 0.5)), Math.min(z, 6));
+    if (!fail) {
+      // code tunnel
+      const k = Math.min(1, u / len * 1.6); glow(c, '#3fe08a', 8); c.lineWidth = 2;
+      for (let i = 0; i < 90; i++) { const a = hash(i) * 6.283, d = ((hash(i + 5) + u * 1.1) % 1), r0 = d * d * w * 0.8, r1 = r0 + 10 + d * 220; c.globalAlpha = d * k; c.beginPath(); c.moveTo(w / 2 + Math.cos(a) * r0, h / 2 + Math.sin(a) * r0); c.lineTo(w / 2 + Math.cos(a) * r1, h / 2 + Math.sin(a) * r1); c.stroke(); }
     }
+    c.save(); c.translate(w / 2, h / 2); c.scale(z, z);
+    c.globalAlpha = fail ? (u < 1 && Math.floor(u * 6) % 2 ? 0.25 : 1) : Math.max(0, 1 - (u / len - 0.45) * 4);
+    if (c.globalAlpha > 0) {
+      if (fail) { c.fillStyle = '#010503'; c.fillRect(-bw / 2, -bh / 2, bw, bh); }
+      glow(c, '#5cffb0', 12); c.lineWidth = bh * 0.06; c.strokeRect(-bw / 2, -bh / 2, bw, bh);
+      c.font = `bold ${bh * 0.62}px "Courier New", ui-monospace, monospace`; c.textAlign = 'center'; c.textBaseline = 'middle';
+      const txt = 'SYSTEM FAILURE', step = bw * 0.9 / txt.length;
+      for (let i = 0; i < txt.length; i++) c.fillText(txt[i], (i - (txt.length - 1) / 2) * step, bh * 0.05);
+    }
+    c.restore();
+    if (!fail) { c.globalAlpha = Math.max(0, (u - len + 0.7) / 0.7); c.shadowBlur = 0; c.fillStyle = '#000'; c.fillRect(0, 0, w, h); }
   }
   c.globalAlpha = 1; scan(c, w, h, 0.22); vignette(c, w, h, 0.8);
+}
+
+// Looking out through the holes of a telephone earpiece. s.k 0..1 pulls away.
+export function earpiece(c, w, h, s) {
+  const k = s.k || 0, z = 1 / (0.12 + (1 - k) * 1.6), R = h * 0.16 * z;
+  c.globalAlpha = Math.min(1, (1 - k) * 2.5); c.fillStyle = '#0b0d0c'; c.beginPath(); c.rect(0, 0, w, h);
+  for (let i = 0; i < 7; i++) { const a = i * 1.0472, d = i ? R * 2.8 : 0, x = w / 2 + Math.cos(a) * d, y = h / 2 + Math.sin(a) * d; c.moveTo(x + R, y); c.arc(x, y, R, 0, 7, true); }
+  c.fill('evenodd');
 }
 
 export function title(c, w, h, s, g) {
@@ -119,9 +153,8 @@ export function lids(c, w, h, s) {
 export const show = (g, paint, o = {}) => g.screen({ kind: 'fin', paint, ...o });
 
 // ------------------------------------------------------------------ activity HUD
-const KEY = { attack: 'Click / J', interact: 'E', jump: 'Space', counter: 'F', dodge: 'C', heavy: 'K', special: 'R', focus: 'Q', sprint: 'Shift' };
-const PAD = { attack: 'X', interact: 'Y', jump: 'A', counter: 'LB', dodge: 'B', heavy: 'RB', special: 'D-pad ↑', focus: 'RT', sprint: 'L3' };
-export const keyName = (g, a) => (g.input.device === 'touch' ? 'Act' : g.input.device === 'pad' ? PAD[a] || a : KEY[a] || a);
+// Name of the control bound to an action on the player's device.
+export const keyName = (g, a) => { const l = g.input.label?.(a) || a; return l === 'LMB' || l === 'Mouse0' ? 'Click' : l; };
 
 export function caption(c, w, h, text, sub) {
   const px = Math.max(16, h / 30); c.textAlign = 'center'; c.textBaseline = 'middle'; c.shadowColor = '#000'; c.shadowBlur = 8;

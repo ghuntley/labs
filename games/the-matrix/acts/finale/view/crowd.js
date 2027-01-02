@@ -1,4 +1,5 @@
-// Background pedestrians: one instanced mesh with a walk cycle in the vertex shader.
+// Background pedestrians walking along lanes. Drawn by the cast crowd when it is available,
+// otherwise as one instanced mesh with a walk cycle in the vertex shader.
 // lanes: [{a:[x,y,z], b:[x,y,z], w, n, still}]
 import * as THREE from '../../../vendor/three.module.min.js';
 import { mergeGeometries } from '../../../vendor/addons/utils/BufferGeometryUtils.js';
@@ -39,6 +40,34 @@ export function crowd(lanes, o = {}) {
       P.push({ L, len, ux: dx / len, uz: dz / len, s: r() * len, off: (r() - 0.5) * L.w, dir, v: L.still ? 0 : r.range(1.0, 1.6), h: r.range(0.92, 1.06), push: 0, ph: r() * 6.28, yaw: L.still ? (L.yaw ?? r() * 6.28) + r.range(-0.5, 0.5) : 0 });
     }
   }
+  let ext = null;
+  if (o.cast?.crowd && P.length) { try { ext = o.cast.crowd(P.length, { kind: o.kind || 'city', seed: o.seed || 21, shadow: !!o.shadow }); if (!ext.anim) { ext.dispose?.(); ext = null; } } catch (e) { console.warn(e); ext = null; } }
+  const own = ext ? null : ownMesh(P, r, o), pos = [0, 0, 0];
+  const api = {
+    object: ext ? ext.object : own.mesh, panic: 0, gaze: null, dispose() { ext?.dispose(); },
+    update(dt, avoid) {
+      for (let i = 0; i < P.length; i++) {
+        const p = P[i]; let sp = p.v * (1 + api.panic * 1.8); if (api.gaze && p.x !== undefined && Math.hypot(p.x - api.gaze[0], p.z - api.gaze[2]) < 45) sp = 0;
+        p.s += sp * p.dir * dt; if (p.s > p.len) { p.s = p.len; p.dir = -1; } if (p.s < 0) { p.s = 0; p.dir = 1; }
+        const x = p.L.a[0] + p.ux * p.s - p.uz * (p.off + p.push), z = p.L.a[2] + p.uz * p.s + p.ux * (p.off + p.push);
+        let want = 0;
+        if (avoid) for (const a of avoid) {
+          const dx = x - a[0], dz = z - a[2], d = Math.hypot(dx, dz);
+          if (d < 2.2) { const side = -dx * p.uz + dz * p.ux; want += (side >= 0 ? 1 : -1) * (2.2 - d) * 0.9; }
+        }
+        if (want) p.push = Math.max(-1.6, Math.min(1.6, p.push + want * Math.min(1, dt * 4))); else p.push *= 1 - Math.min(1, dt * 0.8);
+        p.ph += sp * dt * 4.6;
+        p.x = x; p.z = z; const gazing = api.gaze && !sp && Math.hypot(x - api.gaze[0], z - api.gaze[2]) < 45;
+        if (p.v || gazing) { const t = gazing ? Math.atan2(api.gaze[0] - x, api.gaze[2] - z) : Math.atan2(p.ux * p.dir, p.uz * p.dir); let d = (t - p.yaw) % 6.2832; if (d > 3.1416) d -= 6.2832; if (d < -3.1416) d += 6.2832; p.yaw = dt ? p.yaw + d * Math.min(1, dt * 5) : t; }
+        if (ext) { pos[0] = x; pos[1] = p.L.a[1]; pos[2] = z; ext.set(i, pos, p.yaw); } else own.put(i, p, x, z, sp);
+      }
+      if (ext) ext.update(dt); else own.flush();
+    },
+  };
+  api.update(0); return api;
+}
+
+function ownMesh(P, r, o) {
   const N = Math.max(1, P.length), g = body();
   const anim = new THREE.InstancedBufferAttribute(new Float32Array(N * 4), 4), coat = new Float32Array(N * 3), skin = new Float32Array(N * 3), c = new THREE.Color();
   P.forEach((p, i) => { c.setHex(r.pick(o.coats || COATS)).toArray(coat, i * 3); c.setHex(r.pick(SKIN)).toArray(skin, i * 3); anim.setXYZW(i, p.ph, p.v ? 1 : 0, r() < (o.bags ?? 0.4) ? 1 : 0, r()); });
@@ -63,27 +92,9 @@ export function crowd(lanes, o = {}) {
   const mesh = new THREE.InstancedMesh(g, mat, N); mesh.count = P.length; mesh.frustumCulled = false; mesh.castShadow = !!o.shadow; mesh.receiveShadow = false; mesh.customDepthMaterial = depth;
   mesh.userData.noAO = true;
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), s = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0);
-  const api = {
-    object: mesh, panic: 0, gaze: null,
-    update(dt, avoid) {
-      for (let i = 0; i < P.length; i++) {
-        const p = P[i]; let sp = p.v * (1 + api.panic * 1.8); if (api.gaze && p.x !== undefined && Math.hypot(p.x - api.gaze[0], p.z - api.gaze[2]) < 45) sp = 0;
-        p.s += sp * p.dir * dt; if (p.s > p.len) { p.s = p.len; p.dir = -1; } if (p.s < 0) { p.s = 0; p.dir = 1; }
-        const x = p.L.a[0] + p.ux * p.s - p.uz * (p.off + p.push), z = p.L.a[2] + p.uz * p.s + p.ux * (p.off + p.push);
-        let want = 0;
-        if (avoid) for (const a of avoid) {
-          const dx = x - a[0], dz = z - a[2], d = Math.hypot(dx, dz);
-          if (d < 2.2) { const side = -dx * p.uz + dz * p.ux; want += (side >= 0 ? 1 : -1) * (2.2 - d) * 0.9; }
-        }
-        if (want) p.push = Math.max(-1.6, Math.min(1.6, p.push + want * Math.min(1, dt * 4))); else p.push *= 1 - Math.min(1, dt * 0.8);
-        p.ph += sp * dt * 4.6;
-        p.x = x; p.z = z; anim.setY(i, sp ? 1 : 0);
-        if (p.v || api.gaze) { const t = api.gaze && !sp ? Math.atan2(api.gaze[0] - x, api.gaze[2] - z) : Math.atan2(p.ux * p.dir, p.uz * p.dir); let d = (t - p.yaw) % 6.2832; if (d > 3.1416) d -= 6.2832; if (d < -3.1416) d += 6.2832; p.yaw = dt ? p.yaw + d * Math.min(1, dt * 5) : t; }
-        q.setFromAxisAngle(Y, p.yaw); m.compose(v.set(x, p.L.a[1], z), q, s.setScalar(p.h));
-        mesh.setMatrixAt(i, m); anim.setX(i, p.ph);
-      }
-      mesh.instanceMatrix.needsUpdate = true; anim.needsUpdate = true;
-    },
+  return {
+    mesh,
+    put(i, p, x, z, sp) { q.setFromAxisAngle(Y, p.yaw); m.compose(v.set(x, p.L.a[1], z), q, s.setScalar(p.h)); mesh.setMatrixAt(i, m); anim.setX(i, p.ph); anim.setY(i, sp ? 1 : 0); },
+    flush() { mesh.instanceMatrix.needsUpdate = true; anim.needsUpdate = true; },
   };
-  api.update(0); return api;
 }

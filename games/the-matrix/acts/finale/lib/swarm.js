@@ -38,8 +38,8 @@ export function kill(p, floor) { p.data.mode = 'dead'; p.data.laser = 0; p.data.
 export function swarm(g, n = 14, o = {}) {
   const list = [], z0 = o.z ?? -220;
   for (let i = 0; i < n; i++) {
-    const a = i * 2.4, r = 4 + (i % 5) * 4;
-    const p = squid(g, [Math.cos(a) * r, 8 + Math.sin(a) * r * 0.7, z0 - i * 7], { lod: i < 3 ? 0 : 1, v: o.v ?? 45, wob: 3 });
+    const a = i * 2.4, r = 3 + (i % 5) * 3;
+    const p = squid(g, [Math.cos(a) * r, 8 + Math.sin(a) * r * 0.7, z0 - i * 4], { lod: i < 3 ? 0 : 1, v: o.v ?? 45, wob: 3 });
     const b = i * 2.4 + 0.5, R = 12 + (i % 4) * 5;
     p.sq.to = o.to ? o.to(i) : [Math.cos(b) * R, -6 + (i % 5) * 4, Math.sin(b) * R * 1.3]; p.sq.look = o.look || [0, -10, 0]; p.sq.near = 14;
     p.sq.arrive = s => { s.data.mode = i % 3 ? 'open' : 'attack'; };

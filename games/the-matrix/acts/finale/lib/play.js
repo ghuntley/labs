@@ -64,7 +64,7 @@ export function steady(g, o = {}) {
     },
     finish(s) { s.p = 1; o.step?.(s, 0); },
     bot(s, inp) { inp.mx = clamp((s.c - s.x) * 6, -1, 1); },
-    draw(c, w, h, s, g) { caption(c, w, h, o.text, 'Steer left and right to stay in the band'); const hf = s.half || 0.14; bar(c, w, h, s.x, o.label, { zone: [clamp(s.c - hf, 0, 1), clamp(s.c + hf, 0, 1)], y: 0.74 }); bar(c, w, h, s.p, '', { y: 0.8 }); } });
+    draw(c, w, h, s, g) { caption(c, w, h, o.text, `Steer with ${keyName(g, 'move')} to stay in the band`); const hf = s.half || 0.14; bar(c, w, h, s.x, o.label, { zone: [clamp(s.c - hf, 0, 1), clamp(s.c + hf, 0, 1)], y: 0.74 }); bar(c, w, h, s.p, '', { y: 0.8 }); } });
 }
 
 // Answer a string of telegraphed attacks in rhythm. o.moves: [{wind(i), hit(i, grade), miss(i)}]
@@ -112,7 +112,7 @@ export function seek(g, o) {
     draw(c, w, h, s, g) {
       const S = Math.min(w, h) * 0.36, X = v => w / 2 + v * S, Y = v => h / 2 - v * S;
       o.paint?.(c, w, h, s, X, Y, S);
-      caption(c, w, h, o.text, o.sub || 'Move onto the marker and hold steady');
+      caption(c, w, h, o.text, o.sub || `Steer with ${keyName(g, 'move')} onto the marker and hold`);
       tg.forEach((t, i) => {
         if (i < s.i) { c.fillStyle = 'rgba(80,255,140,0.6)'; c.beginPath(); c.arc(X(t.x), Y(t.y), 5, 0, 7); c.fill(); return; }
         if (i > s.i && !o.all) return;
@@ -161,7 +161,6 @@ export function survey(g, a, o) {
   return act(g, { kind: 'survey', touch: ['attack'], state: { seen: 0, dwell: 0 },
     update(s, dt, g, inp) {
       yaw -= inp.lookX + inp.mx * 1.8 * dt; pitch = clamp(pitch - inp.lookY + inp.my * 1.0 * dt, -0.3, 0.9);
-      if (s.auto) { const m = marks.find(m => !m.seen); if (m) yaw += clamp(rel(m), -2.5 * dt, 2.5 * dt); }
       let cur = null;
       for (const m of marks) if (!m.seen && Math.abs(rel(m)) < 0.3) cur = m;
       if (cur !== s.cur) { s.cur = cur; s.dwell = 0; }
@@ -170,9 +169,9 @@ export function survey(g, a, o) {
       if (s.seen >= (o.need ?? marks.length) && s.noteT < 2.2) return true;
       if (s.t > (o.max ?? 40)) return true;
     },
-    bot(s) { s.auto = true; }, end() { a.look(null); },
+    bot(s, inp) { const m = marks.find(m => !m.seen); if (m && Math.abs(rel(m)) > 0.15) inp.mx = clamp(-rel(m) * 3, -1, 1); }, end() { a.look(null); },
     draw(c, w, h, s, g) {
-      caption(c, w, h, o.text, `Look around  ·  ${Math.min(s.seen, o.need ?? marks.length)} / ${o.need ?? marks.length}`);
+      caption(c, w, h, o.text, `Look around with ${keyName(g, 'move')}  ·  ${Math.min(s.seen, o.need ?? marks.length)} / ${o.need ?? marks.length}`);
       for (const m of marks) { if (m.seen) continue; const d = rel(m), x = w / 2 - clamp(d / 1.2, -1, 1) * w * 0.42, y = h * 0.5; c.save(); c.translate(x, y); c.rotate(Math.PI / 4); c.strokeStyle = '#4dff88'; c.lineWidth = 2; c.globalAlpha = Math.abs(d) < 1.2 ? 1 : 0.6; const r = 10 + (m === s.cur ? s.dwell * 14 : 0); c.strokeRect(-r, -r, r * 2, r * 2); c.restore();
         if (Math.abs(d) < 0.6) { c.fillStyle = '#dfffe8'; c.font = `600 ${Math.round(h / 38)}px system-ui`; c.textAlign = 'center'; c.shadowColor = '#000'; c.shadowBlur = 6; c.fillText(m.label, x, y + 40); c.shadowBlur = 0; } }
       if (s.noteT > 0 && s.note) { c.globalAlpha = Math.min(1, s.noteT); c.fillStyle = '#fff'; c.font = `italic 500 ${Math.round(h / 30)}px Georgia, serif`; c.textAlign = 'center'; c.shadowColor = '#000'; c.shadowBlur = 8; c.fillText(s.note, w / 2, h * 0.78, w * 0.9); }
@@ -203,7 +202,7 @@ export function turret(g, o) {
     finish(s) { o.finish?.(s); },
     bot(s, inp) { const t = o.targets()[0]; if (!t) return; const [x, y] = project(g, t.pos, s.aspect); inp.ax = damp(inp.ax, clamp((x - 0.5) * 2, -1, 1), 10, 1 / 30); inp.ay = damp(inp.ay, clamp((0.5 - y) * 2, -1, 1), 10, 1 / 30); if (s.over && s.cool <= 0) inp.tap('attack'); },
     draw(c, w, h, s, g) {
-      s.aspect = w / h; caption(c, w, h, o.text, o.sub || `Aim and press ${keyName(g, 'attack')}`);
+      s.aspect = w / h; caption(c, w, h, o.text, o.sub || `Aim with ${keyName(g, 'move')} and press ${keyName(g, 'attack')}`);
       for (const t of o.targets()) { const [x, y, z] = project(g, t.pos, s.aspect); if (z <= 0) continue; c.strokeStyle = t === s.over ? '#fff' : '#ff5040'; c.lineWidth = 2; const r = h * 0.05, X = x * w, Y = y * h; c.beginPath(); for (const [a, b] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) { c.moveTo(X + a * r, Y + b * r * 0.5); c.lineTo(X + a * r, Y + b * r); c.lineTo(X + a * r * 0.5, Y + b * r); } c.stroke(); }
       const x = s.x * w, y = s.y * h, r = 12 + s.heat * 10; c.strokeStyle = s.over ? '#8fd0ff' : '#fff'; c.lineWidth = 2.5; c.beginPath(); c.arc(x, y, r, 0, 7); c.moveTo(x - r - 8, y); c.lineTo(x - r + 2, y); c.moveTo(x + r + 8, y); c.lineTo(x + r - 2, y); c.moveTo(x, y - r - 8); c.lineTo(x, y - r + 2); c.moveTo(x, y + r + 8); c.lineTo(x, y + r - 2); c.stroke();
       if (o.bar) { const [label, v, color] = o.bar(s); bar(c, w, h, v, label, { color, y: 0.86 }); }

@@ -11,19 +11,27 @@ export async function build(ctx) {
   root.add(halos(S.M.data('bulbs').map(p => [...p, 0.9, [0.3, 0.22, 0.12]])));
   for (let i = 0; i < 4; i++) { const f = S.props['fruit' + i]; if (f) f.userData.fx = { surface: 'wood', chunks: 14 }; }
   const Y = 0.12;
-  const C = crowd([
-    { a: [7, Y, -30], b: [7, Y, -93], w: 2.0, n: 30 }, { a: [13, Y, -30], b: [13, Y, -93], w: 2.0, n: 30 },
-    { a: [8.5, Y, -29], b: [11.5, Y, -36], w: 3, n: 8 }, { a: [8.5, Y, -77], b: [11.5, Y, -93], w: 4, n: 14 }, { a: [8, Y, -53], b: [12, Y, -56.5], w: 2, n: 5 },
-    { a: [5.9, Y, -31], b: [5.9, Y, -92], w: 0.3, n: 14, still: true, yaw: -Math.PI / 2 }, { a: [14.1, Y, -31], b: [14.1, Y, -78], w: 0.3, n: 11, still: true, yaw: Math.PI / 2 },
-    { a: [-90, Y, 8.6], b: [80, Y, 8.6], w: 1.2, n: 26 }, { a: [-90, Y, -10.5], b: [80, Y, -10.5], w: 1.5, n: 26 },
-  ], { density: Math.max(0.3, q.crowd ?? 1), shadow: q.detail > 2 });
-  root.add(C.object);
+  const o = { density: Math.max(0.4, q.crowd ?? 1), shadow: q.detail > 2, cast: ctx.V.cast };
+  const M = crowd([
+    { a: [6.8, Y, -30], b: [6.8, Y, -93], w: 1.6, n: 34 }, { a: [13.2, Y, -30], b: [13.2, Y, -93], w: 1.6, n: 34 },
+    { a: [8.5, Y, -28], b: [11.5, Y, -38], w: 4, n: 12 }, { a: [8.5, Y, -75], b: [11.5, Y, -93], w: 5, n: 16 }, { a: [8, Y, -53], b: [12, Y, -56.5], w: 3, n: 8 },
+    { a: [6.0, Y, -31], b: [6.0, Y, -92], w: 0.3, n: 18, still: true, yaw: -Math.PI / 2 }, { a: [14.0, Y, -31], b: [14.0, Y, -78], w: 0.3, n: 14, still: true, yaw: Math.PI / 2 },
+  ], { ...o, kind: 'market' });
+  const A = crowd([
+    { a: [-70, Y, 8.8], b: [60, Y, 8.8], w: 1.2, n: 32 }, { a: [-40, Y, 10.6], b: [55, Y, 10.6], w: 1.2, n: 20 }, { a: [-70, Y, -10], b: [60, Y, -10], w: 2.4, n: 44 },
+    { a: [-14, 0.02, -6.5], b: [-14, 0.02, 6.5], w: 3, n: 8 }, { a: [30, 0.02, -6.5], b: [30, 0.02, 6.5], w: 3, n: 8 },
+  ], { ...o, kind: 'city', seed: 8 });
+  root.add(M.object, A.object);
   const avoid = [];
   return S.view({
+    dispose() { M.dispose(); A.dispose(); },
     update(dt, rdt, g, F) {
       avoid.length = 0; if (g.player) avoid.push(g.player.pos);
       for (const a of g.actors.values()) if (a.data.chaser) avoid.push(a.pos);
-      C.panic = F.panic || 0; C.object.visible = !F.noCrowd; C.update(dt, avoid);
+      // only the crowd on this side of the passage is drawn
+      const z = R.camera.position.z;
+      M.object.visible = !F.noCrowd && (z < -14 || Math.abs(R.camera.position.x - 10) < 25); A.object.visible = !F.noCrowd && z > -30;
+      for (const C of [M, A]) if (C.object.visible) { C.panic = F.panic || 0; C.update(dt, avoid); }
     },
   });
 }
