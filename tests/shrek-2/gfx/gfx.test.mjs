@@ -149,3 +149,35 @@ test('shape, canopy gaps and indoor shadows', async () => {
   P.update(0.1, 0, cam, at, true);
   assert.ok(!inside.hidden && outside.hidden); assert.ok(outside.out < inside.out);
 });
+
+test('temporal antialiasing', async () => {
+  for (const t of LEVELS) assert.equal(!!TIERS[t].taa, TIERS[t].level >= 2, t);
+  const THREE = await import(G + 'vendor/three.module.min.js');
+  const { Temporal, JITTER, Motion } = await import(G + 'gfx/taa.js');
+  const mean = [0, 1].map(k => JITTER.reduce((s, j) => s + j[k], 0) / JITTER.length);
+  assert.ok(JITTER.every(j => j.every(v => Math.abs(v) <= 0.5)) && mean.every(v => Math.abs(v) < 0.08));
+  const post = { q: TIERS.high, common: {}, g: { uPx: { value: new THREE.Vector2() } }, ldr: { texture: null }, scene: { depthTexture: null }, draw() {} };
+  const A = new Temporal(post, { P: (f, uniforms) => ({ uniforms }), T: () => new THREE.WebGLRenderTarget(4, 4), DEPTH: '', hdr: {} });
+  A.setSize(100, 50);
+  const cam = new THREE.PerspectiveCamera(50, 2, 0.1, 100); cam.updateMatrixWorld();
+  const P0 = cam.projectionMatrix.clone();
+  const frame = (o = {}) => { A.begin(cam, o); const j = cam.projectionMatrix.elements[8]; A.run(null, null, null, 1); A.end(cam); assert.ok(cam.projectionMatrix.equals(P0)); return j; };
+  frame(); assert.equal(A.resolve.uniforms.uT.value.y, 1, 'no history at first');
+  assert.notEqual(frame(), 0, 'the projection is jittered'); assert.equal(A.resolve.uniforms.uT.value.y, 0);
+  cam.position.x = 0.1; frame();
+  // a point ahead of the camera was further right before the camera moved right
+  const q = new THREE.Vector4(0, 0, -5, 1).applyMatrix4(A.U.uReproj.value); assert.ok(q.x / q.w > 0);
+  assert.ok(A.shutter > 0); frame({ motion: 0 }); assert.equal(A.shutter, 0, 'settings.motion silences blur');
+  cam.position.x = 50; frame(); assert.equal(A.resolve.uniforms.uT.value.y, 1, 'a jump resets');
+  A.restart(); frame({ still: true, dt: 0 }); frame({ still: true, dt: 0 });
+  assert.equal(A.resolve.uniforms.uT.value.x, 0.5, 'stills average evenly'); assert.equal(A.layer.uniforms.uB.value.x, 0);
+
+  const r = { renderBufferDirect() {}, getRenderTarget: () => null, setRenderTarget() {}, setClearColor() {}, clear() {} };
+  const scene = new THREE.Scene(), M = new Motion(r, scene, cam), box = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial());
+  const pass = () => { M.begin(null, null, P0, P0); r.renderBufferDirect(cam, scene, box.geometry, box.material, box, null); scene.onAfterRender(r, scene, cam); return M.count; };
+  assert.equal(pass(), 0); assert.equal(pass(), 0);
+  box.position.x = 0.2; box.updateMatrixWorld(); assert.equal(pass(), 1, 'movers are redrawn');
+  assert.equal(pass(), 0);
+  box.position.x = 40; box.updateMatrixWorld(); assert.equal(pass(), 0, 'teleports carry no motion');
+  M.dispose();
+});

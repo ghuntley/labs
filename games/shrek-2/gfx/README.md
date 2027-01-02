@@ -190,6 +190,14 @@ R.fx.layer(puff);
 
 `g.grade({ fade, flash, desat, blur, hurt, dream, magic, tv, sepia, vignette, exposure, whiteout, dizzy })`, all 0..1 except `exposure` (stops). Depth of field follows the camera's `focus` and `blur`, settling on the characters in frame. A shot aimed more than 5 m away with `blur` of 0.5 or less holds everyone in view sharp. Pass `focus` to `g.cam.shot` to pin it.
 
+## Antialiasing and stills
+
+From `medium` up the frame is antialiased over time. Moving meshes and skinned bodies carry their own motion; lower tiers keep FXAA.
+- Effects in `R.fx.layer` are laid on after the history is resolved, so they never smear. Put fast or glowing things there.
+- `material.userData.reactive = 0..1` (or on the object, for transparent meshes) makes an animated surface lean on the current frame. `material.userData.static = true` leaves a mesh out of the motion pass.
+- `R.grab(canvas)` settles the last frame and copies it to a 2D canvas. `__TRAILER__.grab` uses it.
+- Motion blur on `high` and `ultra` follows `settings.motion`. `settings.motionBlur = 0` turns it off, `settings.taa = false` returns to the older antialiasing.
+
 ## Tiers
 
 `min low medium high ultra`, or `auto`. `R.q` exposes `level scale shadows texSize lights particles density crowd post`. A governor lowers resolution and, on auto, the tier when frames run slow.

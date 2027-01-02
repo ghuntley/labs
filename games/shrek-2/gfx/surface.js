@@ -503,6 +503,13 @@ ${f.out || ''}
 `;
 }
 
+// Under temporal accumulation, cut-out edges are dithered from frame to frame and resolve smoothly.
+const ALPHA = `uniform vec4 s2Frame;
+#ifdef USE_ALPHATEST
+#define S2_ALPHA_HOOK if (s2Frame.y > 0.) { float s2aw = clamp(fwidth(diffuseColor.a), 0., .5); diffuseColor.a += (fract(s2Ign(gl_FragCoord.xy) + s2Frame.x * .618034) - .5) * s2aw; }
+#endif
+`;
+
 // Replaces a chunk. If an earlier patch already expanded the chunk, the code goes around its text.
 const swap0 = (src, inc, code, prev) => {
   const tag = `#include <${inc}>`;
@@ -537,7 +544,7 @@ export function install(mat, f, uni, hook) {
     v = swap(v, 'begin_vertex', '#include <begin_vertex>\n' + VERT_BEGIN(f));
     v = swap(v, 'project_vertex', '#include <project_vertex>\n' + VERT_WORLD(f));
     const pars = (f.lite ? f.fpars || '' : fragPars(f)).replace(GLSL_UNIFORMS, '');
-    s = swap(s, 'common', `#include <common>\n${GLSL_UNIFORMS}\n${GLSL_COMMON}\nvarying vec3 vS2W;\n${LIGHT_GLOBALS}`);
+    s = swap(s, 'common', `#include <common>\n${GLSL_UNIFORMS}\n${GLSL_COMMON}\nvarying vec3 vS2W;\n${LIGHT_GLOBALS}${ALPHA}`);
     s = swap(s, 'clipping_planes_pars_fragment', '#include <clipping_planes_pars_fragment>\n' + pars);
     // a shader that brings its own lighting model keeps it
     const own = prev && /RE_Direct|lights_fragment_begin/.test(s.replace('#include <lights_fragment_begin>', ''));

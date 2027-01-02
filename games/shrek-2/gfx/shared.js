@@ -20,6 +20,7 @@ export const U = {
   s2Env: u(new THREE.Vector4(0, 0, 0, 1)),           // floor height, wetness, snow, weathering
   s2Misc: u(new THREE.Vector4(1, 1, 1, 1)),          // exposure, glow gain, relief range scale, relief step scale
   s2Air: u(new THREE.Vector4(0, 0, 0, 0)),           // leaf dapple, indoors, gaps in the canopy, 0
+  s2Frame: u(new THREE.Vector4(0, 0, 0, 0)),         // temporal phase, 1 while frames accumulate, 0, 0
   s2Push: u([0, 1, 2, 3].map(() => new THREE.Vector4(0, -1e4, 0, 0))), // bodies parting the grass
   s2Noise: u(null), s2Wear: u(null), s2Water: u(null),
 };
@@ -212,6 +213,11 @@ export function patchChunks(soft = 12) {
 
 `;
   C.lights_fragment_begin = C.lights_fragment_begin.slice(0, a) + block + C.lights_fragment_begin.slice(b);
+  C.alphatest_fragment = `
+#ifdef S2_ALPHA_HOOK
+S2_ALPHA_HOOK
+#endif
+` + C.alphatest_fragment;
 
   // Practical lights fall off a little more gently up close, so a candle never burns a white hole in the wall beside it.
   C.lights_pars_begin = C.lights_pars_begin.replace('float distanceFalloff = 1.0 / max( pow( lightDistance, decayExponent ), 0.01 );',
