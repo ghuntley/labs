@@ -7,6 +7,9 @@ import { clamp, mix, mix3, follow, follow3, followAngle, dist, flat, sub, unit, 
 // [distance in head heights, look drop in head heights, fov, angle off the eyeline]
 const FRAMING = { extreme: [2.4, 0, 28, 0.2], close: [4.3, 0.28, 30, 0.35], medium: [6.6, 0.85, 36, 0.45], full: [16, 3, 40, 0.5], wide: [30, 2.5, 48, 0.6], low: [7.6, 1.0, 40, 0.5], high: [12, 1.8, 42, 0.5] };
 
+// How far to raise subjects on a tall screen, in half views.
+export const tallLift = g => (g.cine ? 0 : TUNE.tallLift * clamp((1.1 - (g.aspect || 1.78)) / 0.5));
+
 export class Camera {
   constructor(g) { this.g = g; this.pos = [0, 2, -6]; this.look = [0, 1.5, 0]; this.fov = TUNE.camFovDeg; this.roll = 0; this.focus = 6; this.blur = 0; this.yaw = 0; this.pitch = -0.18; this.cuts = 0; this.takes = 0; this.stroll = new Stroll(this); this.reset(); }
   // The heading that pushing forward means.
@@ -120,8 +123,12 @@ export class Camera {
       const crown = c => c.eye[1] + c.headSize * (c.info?.rig === 'own' ? 1.1 : 0.95), top = Math.max(crown(a), crown(b)), bot = Math.max(Math.min(a.pos[1], b.pos[1]), Math.min(eye[1], be[1]) - big * 2.4);
       const span = flat(eye, be) + big * 3.4;
       look = [mid[0], (top + bot) / 2, mid[2]]; fov = 38;
-      const t = Math.tan(fov / 114.6), aspect = Math.min(1.78, Math.max(0.9, this.g.aspect)), d = Math.max(big * 6.5, span / (2 * t * aspect), (top - bot) * 1.28 / (2 * t));
-      pos = down ? offset(look, yaw + side * (o.angle ?? 1.35), 0, d * 0.6, d * 0.8) : offset(look, yaw + side * (o.angle ?? 1.35), 0, big * 0.4, d);
+      const tall = (this.g.aspect || 1.78) < 1, an = o.angle ?? (tall ? 0.95 : 1.35);
+      const t = Math.tan((tall ? viewFov(fov, this.g.aspect) : fov) / 114.6), aspect = tall ? this.g.aspect : Math.min(1.78, this.g.aspect);
+      const across = tall ? flat(eye, be) * Math.abs(Math.sin(an)) + big * 2.6 : span;
+      const d = Math.max(big * 6.5, across / (2 * t * aspect), (top - bot) * 1.28 / (2 * t)) + (tall ? flat(eye, be) * Math.abs(Math.cos(an)) * 0.4 : 0);
+      pos = down ? offset(look, yaw + side * an, 0, d * 0.6, d * 0.8) : offset(look, yaw + side * an, 0, big * 0.4, d);
+      if (tall) look[1] -= tallLift(this.g) * 0.8 * t * d;
     } else {
       const [d, drop, f, ang] = FRAMING[kind] || FRAMING.medium;
       let dd = d * hs * (o.zoom ?? 1), dr = drop * hs;
@@ -260,6 +267,7 @@ export class Camera {
   cover(list, o = {}) {
     const V = this.fit(list, o); if (!V) return Promise.resolve(false);
     const who = list.map(t => this.g.spot(t).actor).filter(Boolean);
+    const up = tallLift(this.g); if (up) V.look = [V.look[0], V.look[1] - up * 0.8 * Math.tan(viewFov(V.fov, this.g.aspect) / 114.6) * dist(V.pos, V.look), V.look[2]];
     return this.shot({ from: V.pos, at: V.look, fov: V.fov, blend: o.blend, dur: o.dur, to: o.push ? { from: mix3(V.pos, V.look, o.push) } : undefined, on: who.length ? who : undefined, blur: o.blur ?? 0.3 });
   }
   fit(list, o = {}) {
@@ -400,7 +408,8 @@ export class Camera {
           const mid = mix(bot, top, TUNE.watchBias), half = Math.max(top - mid, mid - bot);
           tilt = clamp(mid - pitch, -0.1, 0.4); widen = clamp(half * 114.6 * 1.15, tf, Math.max(tf, TUNE.watchFovMaxDeg)) - tf;
         }
-        this.tilt = !rdt ? tilt : follow(this.tilt, tilt, 3, rdt); tf += widen;
+        tf += widen; tilt -= Math.atan(tallLift(g) * Math.tan(viewFov(tf, g.aspect) / 114.6));
+        this.tilt = !rdt ? tilt : follow(this.tilt, tilt, 3, rdt);
         if (Math.abs(this.tilt) > 1e-3) { const q = pitch + this.tilt, cq = Math.cos(q); look = along(pos, [Math.sin(this.yaw) * cq, Math.sin(q), Math.cos(this.yaw) * cq], 10); } fov = rdt ? follow(this.fov, tf, 6, rdt) : tf; this.focus = this.cur;
       }
     } else if (this.mode === 'shot' && this.shotNow) {

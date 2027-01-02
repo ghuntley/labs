@@ -570,7 +570,7 @@ export class Game {
     const u = this.ui;
     for (const k of ['title', 'toast']) if (u[k] && (u[k].t += rdt) > u[k].dur) u[k] = null;
     if (this.hintLeft > 0 && (this.hintLeft -= rdt) <= 0) u.hint = '';
-    if (u.goal && this.free && this.stuckHint && (this.goalT += rdt) > TUNE.hintAfterSec) { this.hint(this.stuckHint, 7); this.goalT = 0; }
+    if (u.goal && this.free && !this.line && (this.stuckHint || u.mark) && (this.goalT += rdt) > TUNE.hintAfterSec) { this.hint(this.stuckHint || 'Follow the marker to carry on.', 6); this.goalT = -TUNE.hintAfterSec; }
     if (this.cam.back && this.state === 'play') this.releaseCam(rdt);
     this.cam.update(dt, rdt); this.input.end(rdt);
   }

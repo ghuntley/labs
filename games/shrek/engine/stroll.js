@@ -288,6 +288,7 @@ export class Stroll {
     const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, look = [r[0] * cx + f[0] * cz, (top + bot) / 2 - (top - bot) * (asp < 1 ? 0.45 : 0.08), r[2] * cx + f[2] * cz];
     let d = Math.max(big * 6, (x1 - x0) * 1.3 / (2 * t * asp), (top - bot) * 1.3 / (2 * t)) * z * TUNE.strollZoom + (z1 - z0) * 0.3;
     d = Math.min(d, big * (this.on?.loose ? 18 : 14) + 2);
+    if (asp < 1) look[1] = Math.min(look[1], (top + bot) / 2 - TUNE.tallLift * t * d);
     let pos = along(look, f, d); pos[1] = look[1] + big * (0.35 + lift);
     let cost = 0;
     const dir = sub(pos, look), l = Math.hypot(...dir), hit = g.world.ray(look, unit(dir), l + 0.3, true);
