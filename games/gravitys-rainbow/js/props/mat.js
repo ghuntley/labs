@@ -50,6 +50,15 @@ export function parallax(tex, ch, depth, steps, st0 = uv(), far = 12) {
   })().toVar();
 }
 
+// Perturbs a view-space normal by the screen-space slope of a height in metres.
+export function bump(n, h) {
+  return Fn(() => {
+    const N = vec3(n).toVar(), dx = dFdx(positionView), dy = dFdy(positionView), r1 = cross(dy, N), r2 = cross(N, dx), det = dot(dx, r1);
+    const g = det.sign().mul(r1.mul(dFdx(h)).add(r2.mul(dFdy(h))));
+    return normalize(abs(det).max(1e-12).mul(N).sub(g));
+  })();
+}
+
 // Extra light terms.
 //   sss: { color:[r,g,b], k, thin }   scattering under the skin; thin (0..1 or node) lets light through
 //   trans: vec3 node                   light passing through a thin sheet (cloth, paper)
@@ -72,7 +81,7 @@ function extra(m, X, q) {
     const fwd = dot(s.V, l.L).negate().clamp(0, 1).pow(4).mul(l.soft >= 0.25 ? 0.2 : 1.2);
     acc.diffuse.addAssign(T.mul(l.color).mul(through.mul(fwd.add(1))).mul(INV_PI));
   };
-  u.indirect = (i, acc) => { i.base(); acc.diffuse.addAssign(T.mul(i.sh.c0).mul(0.6 * INV_PI)); };
+  u.indirect = (i, acc) => { i.base(); acc.diffuse.addAssign(T.mul(i.sh.c0).mul(0.5 * INV_PI)); };
   return m;
 }
 // Without a baked set (grey stand-ins) the same terms ride on three's own lighting model.
@@ -195,13 +204,13 @@ let noiseP = null; export const SH = { noise: null };
 export const loadNoise = () => (noiseP ||= Assets.texture('props/noise.webp', { repeat: true }).then(t => (SH.noise = t), () => null));
 
 // A dynamic light when the renderer offers one.
-export function dynLight(p, color, range) {
+export function dynLight(p, color, range, o = {}) {
   let h = null; const pos = new THREE.Vector3();
   return {
     set(power, obj) {
       if (!p.engine.light) return;
       obj.getWorldPosition(pos);
-      if (!h) { if (power <= 0.01) return; try { h = p.engine.light({ pos: pos.clone(), color, power, range }); } catch { h = null; } if (!h) return; }
+      if (!h) { if (power <= 0.01) return; try { h = p.engine.light({ pos: pos.clone(), color, power, range, ...o }); } catch { h = null; } if (!h) return; }
       h.set?.(power, pos);
     },
     stop() { h?.stop?.(); h = null; },

@@ -75,38 +75,68 @@ def gauge(p, x, y, z, r, face, rim=None, needle=None, depth=None, ry=0.0):
         g = disc(r * 0.92, 28).xf(Rx(PI / 2)); g.UV = np.c_[g.P[:, 0] / (r * 1.84) + 0.5, g.P[:, 1] / (r * 1.84) + 0.5]
         p.add(Surf('image', '#ffffff', 0.35, img=srgb2lin(face[..., :3]), dens=2.5, noedge=True, g=0.2), g, T(0, 0, depth * 0.8))
 
-def pie(p, r=0.13, n=48, lo=False, seed=0, tin=True):
-    """Custard cream pie in a fluted tin, centred on the origin, about r*0.5 tall."""
-    h = r * 0.36; y0 = -h * 0.6
-    crust = Surf('custom', f=_crust, noedge=True); cream = Surf('custom', f=_cream, noedge=True)
-    a = np.linspace(0, TAU, n + 1); fl = 18
-    def rev(prof, amp, crimp=0.0):
+def pie(p, r=0.13, n=48, lo=False, seed=0, tin=True, share=None):
+    """Custard pie heaped with piped cream in a fluted tin, centred on the origin, about r*0.6 tall.
+    share: a key under which every pie of one prop reuses the same texels."""
+    h = r * 0.36; y0 = -h * 0.6; k = r / 0.13
+    crust = Surf('custom', f=_crust, noedge=True, k=k); cream = Surf('custom', f=_cream, noedge=True, k=k); cust = Surf('custom', f=_custard, noedge=True, k=k)
+    a = np.linspace(0, TAU, n + 1); fl = 16 if not lo else 12
+    sh = lambda s: None if share is None else f'{share}{s}'
+    def put(mat, g, s, X=None):
+        p.add(mat, g, X=X, L=g.P / k, keepuv=share is not None or None, share=sh(s))
+    def rev(prof, amp, crimp=0.0, wob=0.0):
         prof = A(prof); R_, Y_ = prof[:, 0:1] * r, prof[:, 1:2] * h + y0; am = A(amp)[:, None]
         w = np.sin(a * fl)[None]
-        rr = R_ * (1 + 0.035 * w * am); yy = Y_ + crimp * h * np.sin(a * fl + 1.2)[None] * am
+        irr = 1 + wob * (np.sin(a * 3 + 1) * 0.5 + np.sin(a * 5 + 2) * 0.3)[None]
+        rr = R_ * (1 + 0.03 * w * am) * irr; yy = Y_ + crimp * h * np.sin(a * fl + 1.4)[None] * am
         P = np.stack([rr * np.sin(a), np.broadcast_to(yy, rr.shape), rr * np.cos(a)], -1)
         return grid(P)
     if tin:
-        p.add(STEEL(c='#b0aca4', r=0.35, tarnish=0.3, dirt=0.3, size=0.3), rev([(0, 0), (0.78, 0), (0.8, 0.05), (0.97, 0.8), (1.04, 0.86), (1.04, 0.92)], [0, 0, 0.3, 1, 1, 1]))
-    p.add(crust, rev([(1.0, 0.85), (1.06, 0.98), (1.03, 1.14), (0.95, 1.2), (0.86, 1.1), (0.82, 0.95)], [1, 1, 1, 1, 0.7, 0.3], 0.07))
-    # piped cream: a swirl of rings
-    k = 8 if lo else 16; t = np.linspace(0, 1, k)
-    prof = [(0.86 * (1 - u) ** 0.9, 0.98 + 0.75 * np.sin(u * PI / 2) ** 1.2) for u in t]
-    prof = A(prof); R_, Y_ = prof[:, 0:1] * r, prof[:, 1:2] * h + y0
-    sw = np.sin(a[None] * 9 + t[:, None] * 9) ; ring = np.sin(t[:, None] * PI * 7)
-    amp = (0.05 * sw + 0.06 * ring) * np.sin(np.minimum(t, 0.97) * PI)[:, None] ** 0.5
-    rr = R_ * (1 + amp); yy = Y_ + amp * h * 1.2
-    P = np.stack([rr * np.sin(a), yy, rr * np.cos(a)], -1)
-    g = grid(P); X = np.zeros((len(g.P), 4)); X[:, 0] = np.repeat(t, n + 1); X[:, 1] = np.broadcast_to(amp, rr.shape).ravel() * 8
-    p.add(cream, g, X=X)
+        pr = [(0, 0), (0.76, 0), (0.8, 0.06), (0.96, 0.78), (1.03, 0.84), (1.04, 0.9), (1.0, 0.92)] if not lo else [(0.78, 0), (0.96, 0.78), (1.04, 0.88)]
+        put(STEEL(c='#b4b0a8', r=0.32, tarnish=0.25, dirt=0.25, size=0.3), rev(pr, [0, 0, 0.3, 1, 1, 1, 1] if not lo else [0, 1, 1]), 't')
+    pr = [(0.99, 0.86), (1.07, 0.98), (1.08, 1.12), (1.02, 1.26), (0.93, 1.28), (0.86, 1.16), (0.83, 1.0)] if not lo else [(1.0, 0.86), (1.08, 1.06), (0.98, 1.28), (0.84, 1.05)]
+    put(crust, rev(pr, [0.8, 1, 1, 1, 0.9, 0.6, 0.3] if not lo else [0.8, 1, 1, 0.4], 0.07, 0.01), 'c')
+    # custard filling
+    put(cust, rev([(0.86, 1.04), (0.7, 1.1), (0.4, 1.14), (0, 1.15)] if not lo else [(0.86, 1.04), (0.5, 1.12), (0, 1.15)], [0] * (3 if lo else 4)), 'f')
+    # whipped cream heaped on and swirled with a spoon
+    m = 10 if lo else 22; t = np.linspace(0, 1, m + 1)[:, None]; A_ = a[None]
+    rr = r * 0.74 * np.cos(t * PI / 2) ** 0.8
+    sw = A_ * 5 + t * 11 + 0.8 * np.sin(A_ * 2 + 1)
+    fold = (0.5 + 0.5 * np.sin(sw)) ** 1.5; fold2 = 0.5 + 0.5 * np.sin(A_ * 11 - t * 17)
+    env_ = np.sin(np.clip(t * 1.1 + 0.05, 0, 1) * PI) ** 0.7
+    lump = 0.06 * np.sin(A_ * 3 + t * 5 + 0.5) + 0.04 * np.sin(A_ * 7 - t * 3)
+    rr = rr * (1 + (0.08 * (fold - 0.5) + lump) * env_) + 1e-4
+    yy = y0 + h * (1.08 + 1.0 * np.sin(t * PI / 2) ** 1.3 + 0.35 * t ** 6 + (0.22 * (fold - 0.5) + 0.06 * fold2 + lump * 2) * env_)
+    lean = r * 0.08 * t ** 3
+    P = np.stack([rr * np.sin(A_) + lean, np.broadcast_to(yy, rr.shape), rr * np.cos(A_)], -1)
+    g = grid(P)
+    X = np.c_[np.broadcast_to(t, rr.shape).ravel(), (np.broadcast_to(fold, rr.shape) * 2 - 1).ravel(), np.zeros((rr.size, 2))]
+    put(cream, g, 'm', X)
+    if not lo:   # dollops around the edge
+        for i in range(10):
+            q = i * TAU / 10 + 0.3; tt = np.linspace(0, 1, 7)[:, None]; bb = np.linspace(0, TAU, 17)[None]
+            st = 1 + 0.12 * np.cos(bb * 8 + tt * 4)
+            r2 = r * 0.14 * np.sqrt(np.clip(1 - tt ** 1.6, 0, 1)) * (1 - 0.5 * tt) * st + 1e-4
+            Q = np.stack([r2 * np.sin(bb) + r * 0.03 * tt ** 2, h * 0.4 * tt + 0 * bb, r2 * np.cos(bb)], -1)
+            d = grid(Q); M = T(math.sin(q) * r * 0.70, y0 + h * 1.08, math.cos(q) * r * 0.70) @ Ry(q)
+            Xd = np.c_[np.full(r2.size, 0.2), (np.broadcast_to(np.cos(bb * 8 + tt * 3), r2.shape)).ravel(), np.zeros((r2.size, 2))]
+            p.add(cream, d, M, X=Xd, L=d.P / k, keepuv=True, share=(share or 'pie') + 'd')
 
-def _crust(X, o):
-    n = fbm(X.P, 60, 4, 3); f = fbm(X.P, 400, 2, 4); up = ss(0.2, 0.9, X.N[:, 1])
-    c = mix(C('#c98a3e'), C('#8a4a18'), np.clip(up * 0.6 + (n - 0.5) * 1.5, 0, 1))
-    c1, _, cid = cells(X.P, 250, 2); bl = ss(0.4, 0.1, c1) * (cid > 0.7)
-    o.set(c=c * (0.85 + 0.3 * f)[:, None], r=0.55 + (f - 0.5) * 0.3 - bl * 0.2, h=(n * 0.002 + f * 0.0006 + bl * 0.001))
-def _cream(X, o):
-    n = fbm(X.P, 50, 3, 7); ridge_ = X.X[:, 1]
-    c = mix(C('#e8c878'), C('#f6ecd2'), ss(-0.3, 0.5, ridge_ + (n - 0.5)))
-    c = mix(c, C('#c88a40'), ss(0.75, 1.0, X.X[:, 0]) * 0.5 * ss(0.4, 0.7, n))   # lightly browned peak
-    o.set(c=c, r=0.32 + (n - 0.5) * 0.15, h=n * 0.0015)
+def _crust(X, o, k=1.0):
+    P = X.L; n = fbm(P, 70, 4, 3); f = fbm(P, 500, 2, 4); up = ss(0.1, 0.9, X.N[:, 1])
+    c1, c2, cid = cells(P * np.float32([1, 2.5, 1]), 160, 2); flake = ss(0.0, 0.3, c2 - c1)
+    b1, _, bid = cells(P, 220, 5); bl = ss(0.45, 0.1, b1) * (bid > 0.75)
+    bake_ = np.clip(0.3 + up * 0.3 + (n - 0.5) * 0.7 + (X.cvx - 0.3) * 0.4, 0, 1)
+    c = mix(mix(C('#d4a060'), C('#b8742e'), ss(0.1, 0.6, bake_)), C('#84461a'), ss(0.6, 1.0, bake_))
+    o.set(c=c * (0.85 + 0.15 * flake + 0.2 * (f - 0.5))[:, None], r=0.62 + (f - 0.5) * 0.25 - bl * 0.2 - bake_ * 0.12, h=(n * 0.0016 + f * 0.0004 + flake * 0.0005 + bl * 0.0008) * k, ao=0.75 + 0.25 * flake)
+def _custard(X, o, k=1.0):
+    P = X.L; n = fbm(P, 40, 3, 9); f = fbm(P, 300, 2, 3)
+    c = mix(C('#e0a83a'), C('#f0c860'), ss(0.3, 0.7, n)); c = mix(c, C('#a8641e'), ss(0.62, 0.8, n) * 0.5)
+    o.set(c=c, r=0.25 + (f - 0.5) * 0.1, h=n * 0.001 * k)
+def _cream(X, o, k=1.0):
+    P = X.L; n = fbm(P, 60, 3, 7); f = fbm(P, 350, 2, 8); t, rg = X.X[:, 0], X.X[:, 1]
+    c = mix(C('#e6cf9c'), C('#f2e8d0'), ss(-1, 0.8, rg + (n - 0.5)))
+    # custard smeared into the lower turn, and a dusting of nutmeg
+    c = mix(c, C('#e8b850'), ss(0.4, 0.0, t) * ss(0.35, 0.7, n) * 0.7)
+    s1, _, sid = cells(P, 400, 4); c = mix(c, C('#7a4a24'), ss(0.3, 0.15, s1) * (sid > 0.8) * ss(0.3, 0.8, X.N[:, 1]) * 0.6)
+    o.set(c=c, r=0.45 + (f - 0.5) * 0.15, h=(n * 0.0012 + f * 0.0003) * k, ao=0.8 + 0.2 * ss(-1, 0.5, rg))

@@ -17,7 +17,7 @@ export const PT = {
   crabKickHz: 7, crabSwingHz: 1.6, crabSwingDamp: 0.12,
 
   // balloon
-  burnUpK: 10, burnDownK: 4, burnFlameM: 3.2, burnLight: 30, swayHz: 0.25, swayRad: 0.012,
+  burnUpK: 10, burnDownK: 4, burnFlameM: 3.4, burnFlameK: 6, burnLight: 20, swayHz: 0.25, swayRad: 0.012,
 
   // plane
   propRadS: 55, aileronRad: 0.35, ctlK: 6, splatPopS: 0.25, hitWobbleS: 0.8, hitWobbleRad: 0.12,
