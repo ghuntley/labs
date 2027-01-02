@@ -222,7 +222,7 @@ export class Vehicles {
       if (car.fillK < 0.01) { if (car.fill) { for (const l of car.fill) l.remove(); car.fill = null; } continue; }
       if (!car.fill) {
         const S = VEHICLES[car.id].seats, f = S[0], r = S[S.length - 1], two = r[2] < f[2] - 0.4;
-        const mk = (y, z, range) => R.light({ type: 'spot', parent: car.root, pos: [0, y, z], dir: [0, -0.25, -1], angle: 1.25, penumbra: 1, color: PT.cabinFillColor, power: 0.01, range, glow: 0, priority: 40, bake: false });
+        const mk = (y, z, range) => R.light({ type: 'spot', parent: car.root, pos: [0, y, z], dir: [0, -0.25, -1], angle: 1.25, penumbra: 1, color: PT.cabinFillColor, power: 0.01, range, glow: 0, priority: 40, bake: false, keep: false });
         car.fill = [mk(f[1] + 0.85, f[2] + 0.75, 2.2)];
         if (two && (R.q?.detail ?? 2) >= 1) car.fill.push(mk(r[1] + 0.8, r[2] + 0.75, 1.8));
       }

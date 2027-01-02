@@ -108,7 +108,7 @@ export class Mats {
       if (!this.full) { m.vertexColors = true; return m; }
       const def = this.rich ? '#define KIT_DETAIL\n' : '';
       const tint = new THREE.Color(o.tint ?? 0xffffff);
-      return this.treat(m, { ...(o.scatter ? { scatter: o.scatter, trans: 0.1, scatterColor: '#ffe8d0' } : {}), kind: 'plain', local: true, wear: o.wear ?? 0.5, dirt: o.dirt ?? 0.3, dust: o.dust ?? 0.05, grimeScale: o.grime ?? 3, imperfections: 0.8, edges: false,
+      return this.treat(m, { ...(o.scatter ? { scatter: o.scatter, trans: 0.1, scatterColor: '#ffe8d0' } : {}), ...(o.held ? { held: o.held } : {}), kind: 'plain', local: true, wear: o.wear ?? 0.5, dirt: o.dirt ?? 0.3, dust: o.dust ?? 0.05, grimeScale: o.grime ?? 3, imperfections: 0.8, edges: false,
         hook: { key: 'kit' + (this.rich ? 1 : 0), uniforms: { ...(o.rest || this.noRest), tDetail: this.tDetail, uTile: this.uTile, uLamp: o.lamps || this.lamps, uKit: U(new THREE.Vector4(o.bump ?? 1, 0, o.gain ?? 1, 0)), uTint: U(new THREE.Vector3(tint.r, tint.g, tint.b)) },
           vhead: VHEAD, vmain: VMAIN, fhead: def + FHEAD + (this.rich ? 'uniform mediump sampler2DArray tDetail; uniform float uTile[16];' : ''),
           sample: KIT, style: 'vKind.y < 0.5 ? 5.0 : vKind.y - 1.0', age: 'wear *= vKind.y < 0.5 ? 0.0 : 1.6; cav = (1.0 - sOcc) * 0.8; foot = 0.0;',
