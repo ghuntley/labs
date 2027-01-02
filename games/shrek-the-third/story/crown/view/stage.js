@@ -20,7 +20,8 @@ const _v = new THREE.Vector3(), _n = new THREE.Vector3();
 export function mergeGlb(G, src, o = {}) {
   src.traverse(n => {
     if (!n.isMesh) return;
-    const grp = n.parent?.name || n.name; if (o.only && !(n.name.startsWith(o.only) || grp.startsWith(o.only))) return; if (o.skip && (n.name.startsWith(o.skip) || grp.startsWith(o.skip))) return;
+    const named = k => { for (let q = n; q && q !== src; q = q.parent) if (q.name === k) return true; return false; };
+    if ((o.only && !named(o.only)) || (o.skip && named(o.skip))) return;
     const mn = n.material.name || '', geo = n.geometry, P = geo.attributes.position, N = geo.attributes.normal, U = geo.attributes.uv, C = geo.attributes.color;
     let spec;
     if (mn.startsWith('vc_')) spec = mn[3] + '#ffffff';
@@ -42,8 +43,8 @@ export function mergeGlb(G, src, o = {}) {
 const glbCache = new WeakMap();
 GLB.loader = async (S, file, o) => {
   let c = glbCache.get(S.mats); if (!c) glbCache.set(S.mats, c = new Map());
-  if (!c.has(file)) c.set(file, loadGlb(S.R, file).then(src => { const G = new Geo(S.mats, { detail: 2 }); mergeGlb(G, src, o); const out = G.done(); out.traverse(n => { n.userData.own = false; }); return out; }));
-  return (await c.get(file)).clone();
+  const key = file + JSON.stringify(o); if (!c.has(key)) c.set(key, loadGlb(S.R, file).then(src => { const G = new Geo(S.mats, { detail: 2 }); mergeGlb(G, src, o); const out = G.done(); out.traverse(n => { n.userData.own = false; }); return out; }));
+  return (await c.get(key)).clone();
 };
 export function disposeOwn(root) {
   root.traverse(n => { if (n.userData.own) n.geometry?.dispose(); if (n.isInstancedMesh && n.userData.own) n.dispose(); });

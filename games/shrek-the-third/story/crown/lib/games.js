@@ -13,9 +13,12 @@ export const tapper = (rate = 9, a = 'attack') => (s, i, g, t) => { const k = Ma
 export function activity(g, kind, o, def) {
   if (o.text) g.objective(o.text); if (o.hint) g.hint(o.hint, o.hintSec || 6);
   const up = def.update, fin = def.end;
+  // On foot, custom mechanics own the buttons.
+  const prev = g.heroOpts || {}, calm = def.control === 'walk' && !o.fight && g.player;
+  if (calm) { g.heroOpts = { ...prev, noFight: true, keepHp: true }; g.play.possess(g.player, g.heroOpts); }
   return g.activity({ kind: 'c-' + kind, control: 'none', touch: [], ...def, state: { draw: drawStd, ...(def.state || {}) },
     update: (s, dt, g2, i) => { const r = up(s, dt, g2, i); o.onTick?.(g, s, dt); return r; },
-    end: (s, g2) => { fin?.(s, g2); if (o.text) g.objective(''); g.meter(null); g.counter(null); g.ui.markers = []; g.ui.marker = null; if (o.hint) g.hint(''); },
+    end: (s, g2) => { fin?.(s, g2); if (calm && g.player) { g.heroOpts = prev; g.play.possess(g.player, { ...prev, keepHp: true }); } if (o.text) g.objective(''); g.meter(null); g.counter(null); g.ui.markers = []; g.ui.marker = null; if (o.hint) g.hint(''); },
   }).then(r => {
     const score = clamp(typeof r === 'number' ? r : r?.score ?? 1);
     g.score(Math.round(score * 250), 'game'); if (score > 0.9) g.stats.perfect++;
@@ -81,15 +84,10 @@ export function herd(g, o) {
   const clampA = p => { if (o.area) { p[0] = clamp(p[0], o.area[0], o.area[2]); p[2] = clamp(p[2], o.area[1], o.area[3]); } return g.world.spot(p, 0.3); };
   const get = (s, m) => { m.got = true; s.got++; m.a.stop(); g.sfx(o.sfx || 'pickup', { at: m.a }); g.score(20, 'herd'); if (o.onGet) o.onGet(g, m.a, s.got - 1); else { g.fx('poof', { pos: m.a.chest, scale: 0.6 }); m.a.remove(); } };
   return activity(g, 'herd', o, {
-    control: 'walk', touch: o.swat ? ['attack', 'jump'] : ['jump'], labels: { attack: o.swat || 'Swat' }, state: { got: 0, cool: 0, seq: pl.actSeq },
+    control: 'walk', touch: o.swat ? ['attack', 'jump'] : ['jump'], labels: { attack: o.swat || 'Swat' }, state: { got: 0, cool: 0 },
     update(s, dt, g, i) {
       s.cool -= dt; let swung = false;
-      if (o.swat) {
-        // The fight kit may already have consumed the press and started a swing.
-        const own = i.consume('attack') || i.consume('use'), seen = pl.actSeq !== s.seq && pl.act && !/jump|land|roll|double/.test(pl.act.clip);
-        if ((own || seen) && s.cool <= 0) { swung = true; s.cool = 0.3; if (own) { pl.anim(o.anim || 'shove'); g.sfx('whoosh', { vol: 0.5 }); } }
-        s.seq = pl.actSeq;
-      }
+      if (o.swat && s.cool <= 0 && (i.consume('attack') || i.consume('use'))) { swung = true; s.cool = 0.3; pl.anim(o.anim || 'shove', { dur: 0.4 }); g.sfx('whoosh', { vol: 0.5 }); }
       for (const m of list) {
         if (m.got) continue; const a = m.a, d = dist2(a.pos, pl.pos) - a.radius;
         if (o.swat ? swung && d < reach + 0.8 : d < reach) { if (o.swat) pl.yaw = yawTo(pl.pos, a.pos); get(s, m); continue; }
@@ -143,7 +141,7 @@ export function ferry(g, o) {
           if (near.actor) near.actor.attach(pl, near.off || [0, pl.height * 0.5, pl.radius + 0.2], { socket: near.socket, base: near.base || 'carried' });
           if (near.prop) { near.prop.set({ solid: false }); }
           if (near.held) pl.hold(near.held);
-          pl.pose(o.carryPose || 'carry'); o.onPick?.(g, near);
+          stance(g, o.carryPose || 'carry'); o.onPick?.(g, near);
         }
       } else {
         const it = s.cur, to = dest(it);
@@ -152,7 +150,7 @@ export function ferry(g, o) {
         const ok = dist2(pl.pos, g.where(to).pos) < (o.dropR || R) + pl.radius;
         g.ui.prompt = ok ? { action: 'use', label: it.dropLabel || o.dropLabel || 'Put down' } : null;
         if (ok && (i.consume('use') || o.auto)) {
-          it.st = 2; s.cur = null; s.got++; pl.pose('idle'); pl.anim('give', { speed: 1.5 }); if (it.held) pl.hold(null);
+          it.st = 2; s.cur = null; s.got++; stance(g, null); pl.anim('give', { speed: 1.5 }); if (it.held) pl.hold(null);
           if (it.actor) it.actor.attach(null, null, { base: 'idle' });
           g.sfx(o.sfx || 'thud'); g.score(30, 'ferry'); o.onDrop?.(g, it, s.got - 1);
         }
@@ -164,9 +162,12 @@ export function ferry(g, o) {
       if (!tgt) return; if (t.m !== tgt) { t.m = tgt; t.wp = null; t.walked = 0; t.stuck = 0; }
       if (dist2(pl.pos, g.where(tgt).pos) < (s.cur ? o.dropR || R : R) * 0.8 + pl.radius) i.tap('use'); else g.botWalk(tgt, t);
     },
-    end() { pl.pose('idle'); },
+    end() { stance(g, null); },
   });
 }
+
+// Set the hero's walking stance.
+export function stance(g, clip) { const o = { ...(g.heroOpts || {}), base: clip || undefined, keepHp: true }; g.heroOpts = o; g.play.possess(g.player, o); g.player.base = clip || 'idle'; }
 
 // ---------------------------------------------------------------- side-step arena: catch or dodge
 // The hero slides along a line. mode 'catch' | 'dodge'. {at, width, count, kind|kinds, bad, make(g,i,bad)->thing, onCatch, onHit, onMiss, fall, every, need}

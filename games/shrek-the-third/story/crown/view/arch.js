@@ -269,3 +269,19 @@ export function farCastle(G, x, y, z, s = 1, o = {}) {
   }, s);
 }
 export { archPts, circlePts, shift, starPts, wallShape };
+// A rugged cliff face along a path of [x,z] points, rising from y0 to height h(u). The face looks to the left of travel... see `out`.
+export function cliff(G, spec, pts, y0, h, o = {}) {
+  const n = o.n || pts.length * 8, m = o.m || 10, lean = o.lean ?? 0.35, amp = o.amp ?? 3, sd = o.seed || 1, out = o.out || 1;
+  const P = u => { const f = Math.min(pts.length - 1.0001, u * (pts.length - 1)), i = Math.floor(f), t = f - i; return [pts[i][0] + (pts[i + 1][0] - pts[i][0]) * t, pts[i][1] + (pts[i + 1][1] - pts[i][1]) * t]; };
+  const H = typeof h === 'function' ? h : u => h * (0.85 + 0.15 * Math.sin(u * 9 + sd));
+  const nz = (x, y) => Math.sin(x * 0.21 + sd) * Math.cos(y * 0.17 + x * 0.05) + 0.5 * Math.sin(x * 0.53 + y * 0.41 + sd * 2) + 0.25 * Math.sin(x * 1.3 - y * 0.9);
+  let len = 0; for (let i = 1; i < pts.length; i++) len += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+  const f = (u, v) => {
+    const a = P(Math.max(0, u - 0.01)), b = P(Math.min(1, u + 0.01)), p = P(u), dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1;
+    const nx = -dz / l * out, nzz = dx / l * out, hh = H(u), back = v * hh * lean - nz(u * len, v * hh) * amp * (0.3 + v);
+    const top = v > 0.85 ? (v - 0.85) * 40 : 0;
+    return [p[0] - nx * (back + top), y0 + v * hh, p[1] - nzz * (back + top)];
+  };
+  G.surf(spec, G.detail < 1 ? n >> 1 : n, G.detail < 1 ? 6 : m, f, { su: len, sv: 30, flip: out < 0, k: (u, v) => 0.7 + 0.35 * v + 0.1 * nz(u * len, v * 20) });
+  return f;
+}

@@ -109,11 +109,14 @@ leaf = np.clip(1 - c1, 0, 1) * 0.6 + np.clip(1 - c3, 0, 1) * 0.5
 mm = noise(6, octaves=3, seed=13)
 save('leaf', 0.55 + 0.5 * leaf + 0.15 * (np.sin(cid * 400)) * 0.5 + 0.1 * (mm - 0.5), leaf + mm * 0.2, 6)
 
-# rough rock / bark-like ground
-c1, c2, cid = cells(7, 14)
-mm = noise(6, octaves=5, seed=15)
-crack = ss(0.0, 0.15, c2 - c1 + (mm - 0.5) * 0.3)
-save('rock', (0.6 + 0.4 * crack) * (0.75 + 0.35 * mm), crack * 0.5 + mm * 0.7, 6)
+# rough rock: warped strata and fractures
+w1 = noise(3, octaves=4, seed=14); mm = noise(5, octaves=6, seed=15)
+strata = np.sin((Y * 7 + w1 * 1.6) * 2 * np.pi) * 0.5 + 0.5
+ridge = 1 - np.abs(noise(4, 6, 5, 21) * 2 - 1)
+c1, c2, cid = cells(5, 22)
+crack = ss(0.0, 0.08, c2 - c1 + (mm - 0.5) * 0.5)
+hh = mm * 0.6 + strata * 0.25 + ridge ** 3 * 0.3 + crack * 0.2
+save('rock', (0.62 + 0.5 * (hh - 0.4)) * (0.8 + 0.2 * crack), hh, 7)
 
 # damask wallpaper motif
 u = (X * 4) % 1 - 0.5; v = (Y * 4) % 1 - 0.5

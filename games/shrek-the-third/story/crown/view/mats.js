@@ -13,7 +13,7 @@ const FAM = {
   m: { tex: 'metal', rough: 0.38, metal: 0.85, kind: 'metal', uv: 1.5, ns: 0.5 },
   s: { tex: 'stone', rough: 0.9, kind: 'stone', uv: 0.4, ns: 1.2 },
   l: { tex: 'leaf', rough: 0.8, kind: 'foliage', uv: 0.7, ns: 1.2, sss: 0.4 },
-  r: { tex: 'rock', rough: 0.92, kind: 'stone', uv: 0.3, ns: 1.3 },
+  r: { tex: 'rock', rough: 0.92, kind: 'stone', uv: 0.12, ns: 1.2 },
   d: { tex: 'damask', rough: 0.8, kind: 'cloth', uv: 0.6, ns: 0.5 },
   h: { tex: 'shingle', rough: 0.8, kind: 'stone', uv: 0.5, ns: 1.2 },
   g: { rough: 0.28, kind: 'food' },
