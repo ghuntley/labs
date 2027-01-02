@@ -123,3 +123,20 @@ test('every tier compiles', { skip }, async () => {
   });
   assert.deepEqual(B.errors, []);
 });
+
+test('the geometry worker starts and answers', { skip }, async () => {
+  const r = await B.page.evaluate(async () => {
+    const B = window.B, base = '/games/the-matrix/relief/';
+    const { stampedWorker, arrays } = await import(base + 'meshes.js'), { frameFrom } = await import(base + 'study.js');
+    const { worker, free } = await stampedWorker(new URL(base + 'worker.js', location.href).href);
+    const F = frameFrom(new B.THREE.Matrix4().elements), a = arrays(new B.THREE.BoxGeometry(1, 1, 1));
+    const got = await new Promise((ok, no) => {
+      worker.onmessage = ({ data }) => { if (data.filled === undefined) ok(data); };
+      worker.onerror = e => no(new Error(e.message || 'worker failed'));
+      worker.postMessage({ batch: 1, box: [-5, -5, -5, 5, 5, 5], solid: [{ P: a.P, I: a.I, M: [new B.THREE.Matrix4().elements.slice()] }], jobs: [{ ...a, F, many: false, others: [], cut: true, depth: 0.02 }] });
+    });
+    worker.terminate(); free();
+    return got.error || got.r.stats.cut;
+  });
+  assert.equal(r, 24);
+});

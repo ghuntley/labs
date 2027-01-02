@@ -31,7 +31,7 @@ import { HEIGHTS } from './heights.js';
 import { finishOf, setFinish, bespoke } from './finish.js';
 import { splice, decodeOnly, usesLight, NO_LIGHT } from './splice.js';
 import { createTextures, surveyHeight } from './textures.js';
-import { eligible, triCount, standIn, createUploader, frameOf, matrixAt, placements, arrays, read3, readIndex, makeSpace } from './meshes.js';
+import { eligible, triCount, standIn, createUploader, frameOf, matrixAt, placements, arrays, read3, readIndex, makeSpace, stampedWorker } from './meshes.js';
 import { frameFrom, occupyWith, runJob } from './study.js';
 import { MATLIB } from '../gfx/matlib.js';
 import { isCharacter } from '../gfx/hook.js';
@@ -446,21 +446,28 @@ export async function install(R) {
 
   // ---- background analysis
   let worker = null, noWorker = (!!R.capture && !debug.rlworker) || !!debug.noworker || typeof Worker === 'undefined', batch = 0, active = null;
+  function lostWorker() { stopWorker(); noWorker = true; const S = active; active = null; if (S) { S.sent = null; S.done = []; if (S === cur) start(S); else S.tier = null; } }
+  // Stands in for the worker while its modules load.
   function getWorker() {
     if (worker || noWorker) return worker;
-    try {
-      worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' });
-      worker.onmessage = ({ data: m }) => {
+    const held = [], w = worker = { real: null, free: null, postMessage(m, tr) { if (w.real) w.real.postMessage(m, tr); else held.push([m, tr]); } };
+    stampedWorker(new URL('./worker.js', import.meta.url).href).then(({ worker: real, free }) => {
+      if (worker !== w) { real.terminate(); free(); return; }
+      w.real = real; w.free = free;
+      real.onmessage = ({ data: m }) => {
+        if (w.free) { w.free(); w.free = null; }
         const S = active; if (!S || m.batch !== batch) return;
         if (m.filled !== undefined) { S.stats.ms += m.filled; return; }
         if (m.error) { warn('geometry', m.error); return; }
         S.stats.ms += m.ms; S.done.push([S.sent[m.id], m.r]);
       };
-      worker.onerror = ev => { ev.preventDefault?.(); stopWorker(); noWorker = true; const S = active; active = null; if (S) { S.sent = null; S.done = []; if (S === cur) start(S); else S.tier = null; } };
-    } catch { noWorker = true; worker = null; }
+      real.onerror = ev => { ev.preventDefault?.(); if (worker === w) lostWorker(); };
+      for (const [m, tr] of held) real.postMessage(m, tr);
+      held.length = 0;
+    }).catch(() => { if (worker === w) lostWorker(); });
     return worker;
   }
-  function stopWorker() { worker?.terminate(); worker = null; }
+  function stopWorker() { worker?.real?.terminate(); worker?.free?.(); worker = null; }
   function cancel(S) {
     if (active !== S) return;
     active = null; batch++; worker?.postMessage({ cancel: true, batch });

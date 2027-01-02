@@ -143,3 +143,23 @@ export function occupy(space, o, owner, budget) {
 export const arrays = g => ({ P: read3(g.attributes.position), N: g.attributes.normal ? read3(g.attributes.normal) : null, I: readIndex(g) });
 export function study(g, F, o) { const a = arrays(g); return studyArrays(a.P, a.N, a.I, F, o); }
 export { makeSpace };
+
+// ------------------------------------------------------------------ worker
+// A worker does not see the page's import map, which carries the cache stamps. So its modules
+// are fetched here at their stamped addresses and handed over as blobs.
+const IMPORT = /(\bfrom\s*|\bimport\s*)(['"])(\.{1,2}\/[^'"]+)\2/g;
+export async function stampedWorker(url) {
+  const made = new Map(), stamp = u => (import.meta.resolve ? import.meta.resolve(u) : u);
+  const build = async u => {
+    if (made.has(u)) return made.get(u);
+    const res = await fetch(stamp(u)); if (!res.ok) throw new Error(`${u}: ${res.status}`);
+    let src = await res.text();
+    const deps = new Map();
+    for (const m of src.matchAll(IMPORT)) if (!deps.has(m[3])) deps.set(m[3], await build(new URL(m[3], u).href));
+    src = src.replace(IMPORT, (_, a, q, d) => `${a}${q}${deps.get(d)}${q}`);
+    const b = URL.createObjectURL(new Blob([src], { type: 'text/javascript' }));
+    made.set(u, b); return b;
+  };
+  const free = () => { for (const b of made.values()) URL.revokeObjectURL(b); made.clear(); };
+  try { return { worker: new Worker(await build(url), { type: 'module' }), free }; } catch (e) { free(); throw e; }
+}
