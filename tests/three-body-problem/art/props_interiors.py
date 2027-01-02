@@ -1,4 +1,4 @@
-"""Furniture and small things for the rooms on Earth. Built through models.py: `models.py -- rooms`."""
+"""Furniture and small things for the rooms on Earth. Built through models.py: `models.py -- rooms rooms2`."""
 import math, random
 import numpy as np
 from mathutils import Vector, Matrix, Euler
@@ -8,9 +8,12 @@ TAU = math.tau
 BOOKS = ['book1', 'book2', 'book3', 'book4', 'book5', 'bone', 'canvas', 'manila', 'navy', 'olive', 'rust']
 
 
+G = ['rooms']
+
+
 def model(name=None, ao=.6):
     def deco(f):
-        REG.setdefault('rooms', []).append((name or f.__name__, ao, f)); return f
+        REG.setdefault(G[0], []).append((name or f.__name__, ao, f)); return f
     return deco
 
 
@@ -959,3 +962,242 @@ def ineasel(m):
     """Display board on an easel; face at z≈.02 centred y=1.35, 0.9 x 1.2."""
     for s in (-1, 1): m.cyl('dark', (s * .4, 0, .1), (s * .15, 2.0, -.05), .015, n=6)
     m.cyl('dark', (0, 0, -.6), (0, 1.9, -.05), .015, n=6); B(m, 'dark', 0, .72, .03, 1.0, .03, .08); B(m, 'white', 0, .75, 0, .92, 1.22, .02, 0)
+
+
+# ================================================================ second pack
+G[0] = 'rooms2'
+
+
+@model()
+def instove(m):
+    """Cast-iron coal stove with a kettle; the flue rises to 3 m."""
+    L(m, 'iron', [(0, .15), (.2, .15), (.26, .35), (.25, .6), (.2, .72), (.22, .74), (.22, .77), (0, .77)], n=18)
+    for i in range(3): a = i * TAU / 3; m.cyl('iron', (math.cos(a) * .22, 0, math.sin(a) * .22), (math.cos(a) * .15, .2, math.sin(a) * .15), .025, n=6)
+    B(m, 'dark', 0, .32, .25, .2, .18, .04, .01); B(m, 'ember', 0, .37, .272, .12, .07, .005, 0); B(m, 'dark', 0, .2, .22, .14, .06, .04, .005)
+    m.ring('iron', (0, .5, 0), .262, .012, n=18, k=4)
+    C(m, 'dark', 0, .77, -.13, .055, 2.4, n=10)
+    for y in (1.3, 2.1): C(m, 'iron', 0, y, -.13, .062, .04, n=10)
+    L(m, 'alloy2', [(0, 0), (.1, 0), (.11, .06), (.08, .13), (.04, .15), (0, .16)], .03, .77, .07, n=14)
+    m.cyl('alloy2', (.12, .82, .07), (.2, .9, .07), .02, .012, n=6); m.tube('iron', [(-.05, .9, .07), (.03, .99, .07), (.11, .9, .07)], .006, n=4)
+
+
+@model()
+def inbreakfast(m):
+    """Luzhu, fried buns, cucumber and a bottle of erguotou for two."""
+    R = random.Random(2)
+    for z in (-.2, .2):
+        s = mark(m); bowl(m, r=.1, fill='rust'); C(m, 'blue', 0, .045, 0, .093, .012, .097, n=14, cap=False)
+        for i in range(7): m.ball(R.choice(['bone2', 'clay', 'leaf2', 'husk']), (R.uniform(-.05, .05), .06, R.uniform(-.05, .05)), (.02, .01, .015), 6)
+        for o in (0, .015): m.cyl('wood', (.13 + o, .006, -.11), (.14 + o, .006, .12), .004, n=4)
+        L(m, 'crystal', [(0, 0), (.018, 0), (.024, .05), (0, .045)], -.16, 0, .02, n=10)
+        moved(m, s, 0, 0, z, ry=180 if z < 0 else 0)
+    L(m, 'porcelain', [(0, 0), (.08, 0), (.14, .02), (0, .01)], -.3, 0, 0, n=16)
+    for i in range(6): a = i * 1.05; m.ball('clay' if i % 2 else 'bone', (-.3 + math.cos(a) * .07, .035, math.sin(a) * .07), (.04, .028, .04), 10)
+    L(m, 'porcelain', [(0, 0), (.06, 0), (.11, .02), (0, .01)], .3, 0, .08, n=16)
+    for i in range(10): B(m, R.choice(['leaf2', 'mint']), .3 + R.uniform(-.05, .05), .012 + (i // 5) * .015, .08 + R.uniform(-.05, .05), .05, .018, .02, .004, rot=(0, R.uniform(0, 180), 0))
+    s = mark(m); bottle(m, 'green', 'red', 'red', .24, .035, 12); moved(m, s, .32, 0, -.12)
+
+
+@model()
+def inrecords(m):
+    """Wind-up gramophone cabinet with records."""
+    R = random.Random(4); B(m, 'walnut', 0, .12, 0, .9, .7, .42, .01); sqlegs(m, 'walnut', .4, .17, .13, .02)
+    B(m, 'ebony', 0, .18, .2, .8, .4, .03, 0)
+    for i in range(40): B(m, R.choice(BOOKS), -.38 + i * .019, .2, .215, .014, .31, .02, 0)
+    B(m, 'canvas', 0, .62, .212, .8, .16, .01, 0)
+    B(m, 'varnish', 0, .82, 0, .5, .1, .38, .01); C(m, 'gloss', -.04, .92, 0, .15, .012, n=20); C(m, 'manila', -.04, .932, 0, .05, .002, n=12); m.cyl('chrome', (.18, .95, -.12), (.08, .95, .08), .008, n=6)
+
+
+@model()
+def inlabbench(m):
+    """Island bench with reagent shelf and glassware."""
+    R = random.Random(5); B(m, 'white', 0, .1, 0, 2.4, .76, .8, .01); B(m, 'dark', 0, 0, 0, 2.3, .1, .7, 0); B(m, 'trim', 0, .86, 0, 2.5, .04, .9, .008)
+    for s in (-1, 1):
+        for i in range(6): B(m, 'alloy', -1.0 + i * .4, .15, s * .402, .37, .66, .01, .003); B(m, 'blue', -1.0 + i * .4, .7, s * .41, .14, .02, .015, 0)
+    for x in (-1.1, 0, 1.1): B(m, 'alloy2', x, .9, 0, .04, .7, .04, 0)
+    for y in (1.25, 1.55): B(m, 'white', 0, y, 0, 2.3, .025, .28, .004)
+    for y in (1.275, 1.575):
+        x = -1.05
+        while x < 1.05:
+            h = R.uniform(.1, .2); c = R.choice(['varnish', 'crystal', 'white', 'crystal', 'blue']); C(m, c, x, y, R.uniform(-.05, .05), .04, h, n=8); C(m, 'red' if R.random() < .3 else 'trim', x, y + h, 0, .02, .03, n=6); x += R.uniform(.1, .22)
+    for i in range(8):
+        x, z = R.uniform(-1.1, 1.1), R.choice([-1, 1]) * R.uniform(.22, .36)
+        if i % 3 == 0: L(m, 'crystal', [(0, 0), (.06, 0), (.02, .12), (.02, .17), (0, .17)], x, .9, z, n=10)
+        elif i % 3 == 1: C(m, 'crystal', x, .9, z, .045, .12, n=10); C(m, R.choice(['mint', 'tiley']), x, .9, z, .046, .05, n=10)
+        else: B(m, 'beige', x, .9, z, .3, .2, .25, .015); B(m, 'dimg', x - .05, 1.0, z + (.126 if z > 0 else -.126), .12, .06, .004, 0)
+
+
+@model()
+def introlley(m):
+    for y in (.2, .55, .9): B(m, 'steel', 0, y, 0, .8, .025, .5, .005)
+    legs(m, 'steel', .38, .23, .95, .012)
+    for sx in (-1, 1):
+        for sz in (-1, 1): m.ball('rubber', (sx * .38, .04, sz * .23), .04, 8)
+    B(m, 'white', -.15, .925, 0, .35, .18, .3, .02); B(m, 'screen', -.15, .98, .151, .2, .08, .004, 0); B(m, 'blue', .22, .925, 0, .2, .1, .3, .01); B(m, 'yellow', 0, .225, 0, .5, .25, .35, .02)
+    for i in range(4): C(m, 'crystal', -.25 + i * .15, .575, 0, .05, .2, n=10)
+
+
+@model()
+def inevidence(m):
+    """Numbered evidence tents."""
+    for i, (x, z) in enumerate(((0, 0), (.5, .3), (-.3, .6))):
+        s = mark(m); m.extrude('yellow', [(-.06, 0), (.06, 0), (0, .13)], .1, plane='zy', bevel=0); B(m, 'trim', 0, .04, .035, .03, .04, .03, 0); moved(m, s, x, 0, z, ry=i * 70)
+
+
+@model()
+def intripod(m):
+    """Forensic lamp on a stand."""
+    for i in range(3): a = i * TAU / 3; m.cyl('dark', (0, .6, 0), (math.sin(a) * .4, 0, math.cos(a) * .4), .012, n=6)
+    C(m, 'steel', 0, .5, 0, .014, 1.2, n=8); s = mark(m); B(m, 'trim', 0, -.15, 0, .4, .3, .12, .02); B(m, 'cool', 0, -.12, .061, .34, .24, .005, 0); moved(m, s, 0, 1.8, 0, rx=25)
+
+
+@model()
+def inshroud(m):
+    """A still form under a white sheet."""
+    rings = []
+    for i in range(25):
+        t = i / 24; z = -.95 + t * 1.9
+        h = .03 + .17 * math.exp(-((t - .12) / .07) ** 2) + .2 * math.exp(-((t - .32) / .14) ** 2) + .13 * math.exp(-((t - .6) / .2) ** 2) + .12 * math.exp(-((t - .9) / .05) ** 2)
+        w = .3 + .14 * math.exp(-((t - .32) / .2) ** 2); h *= min(1, t * 12, (1 - t) * 12) * .95 + .05
+        rings.append([(math.cos(a) * w * (1 + .05 * math.sin(t * 30 + a * 3)), max(0, math.sin(a)) ** 1.5 * h + .005, z) for a in np.linspace(0, math.pi, 15)] + [(0, 0, z)])
+    o = m.loft('linen', rings, smooth=80); m.rough(o, .012, .25)
+
+
+@model()
+def inmainframe(m):
+    """Slate-grey deskside supercomputer."""
+    B(m, 'navy', 0, .05, 0, .5, 1.0, .9, .02); B(m, 'dark', 0, 0, 0, .46, .05, .86, 0)
+    for i in range(14): B(m, 'trim', 0, .15 + i * .045, .451, .4, .02, .005, 0)
+    B(m, 'alloy2', 0, .85, .452, .4, .12, .006, 0)
+    for i in range(6): B(m, 'lgreen' if i != 4 else 'amber', -.15 + i * .05, .9, .457, .02, .015, .004, 0)
+
+
+@model()
+def inaltar(m):
+    """Long narrow hall table with upturned ends, carrying vases and a scholar's rock."""
+    B(m, 'walnut', 0, .82, 0, 1.8, .05, .42, .01)
+    for s in (-1, 1):
+        m.box('walnut', (s * .93, .88, 0), (.1, .04, .42), .01, rot=(0, 0, s * 35))
+        for z in (-.16, .16): B(m, 'walnut', s * .75, 0, z, .06, .82, .06, .008)
+        B(m, 'walnut', s * .75, .15, 0, .04, .05, .32, .005)
+    B(m, 'walnut', 0, .7, .17, 1.5, .12, .03, .005)
+    for s in (-1, 1):
+        L(m, 'porcelain', [(0, 0), (.07, 0), (.13, .15), (.12, .28), (.05, .38), (.06, .45), (0, .44)], s * .6, .87, 0, n=18)
+        for y, r in ((.1, .118), (.2, .132), (.3, .108)): C(m, 'blue', s * .6, .87 + y, 0, r, .03, r, n=18, cap=False)
+    B(m, 'ebony', 0, .87, 0, .3, .05, .16, .01); m.rock('stone', (0, 1.08, 0), (.13, .2, .07), 3, 2, .4)
+
+
+@model()
+def inloungeset(m):
+    """Square side table for a reception room."""
+    B(m, 'walnut', 0, .6, 0, .55, .04, .55, .01); sqlegs(m, 'walnut', .24, .24, .6, .022); B(m, 'walnut', 0, .2, 0, .5, .02, .5, .005); B(m, 'linen', 0, .64, 0, .4, .005, .4, 0, rot=(0, 45, 0))
+
+
+@model()
+def inwardrobe(m):
+    B(m, 'wood', 0, .06, 0, 1.5, 2.0, .58, .01); B(m, 'walnut', 0, 0, 0, 1.44, .06, .54, 0); B(m, 'walnut', 0, 2.06, 0, 1.56, .06, .62, .01)
+    for i in range(3):
+        x = -.49 + i * .49; B(m, 'wood2', x, .4, .292, .47, 1.6, .015, .006); B(m, 'wood2', x, .12, .292, .47, .24, .015, .006); B(m, 'brass', x, .23, .305, .12, .02, .015, 0)
+        B(m, 'brass', x + (.18 if i != 1 else -.18), 1.1, .305, .02, .16, .015, 0)
+    B(m, 'chrome', 0, .6, .301, .32, 1.2, .005, 0); B(m, 'leather', -.3, 2.12, 0, .6, .22, .4, .03); B(m, 'card', .35, 2.12, 0, .5, .25, .4, .01)
+
+
+@model()
+def indresser(m):
+    """Chest of five drawers."""
+    B(m, 'wood', 0, .1, 0, 1.0, 1.05, .48, .01); sqlegs(m, 'walnut', .45, .2, .1, .025); B(m, 'walnut', 0, 1.15, 0, 1.04, .03, .52, .008)
+    for j in range(4): B(m, 'wood2', 0, .14 + j * .2, .242, .94, .18, .015, .006); [B(m, 'brass', s * .25, .22 + j * .2, .255, .1, .02, .015, 0) for s in (-1, 1)]
+    for s in (-1, 1): B(m, 'wood2', s * .24, .94, .242, .46, .17, .015, .006); B(m, 'brass', s * .24, 1.02, .255, .1, .02, .015, 0)
+
+
+@model()
+def inbedside(m):
+    B(m, 'wood', 0, .08, 0, .48, .5, .4, .01); sqlegs(m, 'walnut', .2, .16, .08, .02)
+    for j in range(2): B(m, 'wood2', 0, .12 + j * .22, .202, .42, .19, .012, .005); m.ball('brass', (0, .21 + j * .22, .215), .014, 8)
+    L(m, 'jade', [(0, 0), (.07, 0), (.09, .1), (.03, .22), (.01, .28), (0, .28)], -.08, .58, -.05, n=14); L(m, 'warmlamp', [(.15, 0), (.1, .2), (.095, .2), (.145, 0)], -.08, .82, -.05, n=18)
+    B(m, 'trim', .13, .58, .05, .14, .07, .07, .01); B(m, 'lred', .13, .6, .086, .09, .03, .004, 0)
+
+
+@model()
+def incabbage(m):
+    """Winter cabbages stacked in a stairwell, with a bundle of scallions."""
+    R = random.Random(8)
+    for j, n in enumerate((4, 3, 2)):
+        for i in range(n):
+            s = mark(m); m.ball('bone', (0, 0, .05), (.1, .1, .2), 10); m.ball('leaf2' if R.random() < .6 else 'mint', (0, .01, -.1), (.115, .11, .14), 10); moved(m, s, (i - (n - 1) / 2) * .21, .1 + j * .17, R.uniform(-.03, .03), ry=R.uniform(-8, 8))
+    for i in range(8): m.cyl('white', (.55 + (i % 4) * .03, .02 + (i // 4) * .03, .25), (.55 + (i % 4) * .03, .03 + (i // 4) * .03, -.05), .014, n=5); m.cyl('leaf2', (.55 + (i % 4) * .03, .03 + (i // 4) * .03, -.05), (.5 + i * .02, .05, -.4), .014, .004, n=5)
+
+
+@model(ao=.3)
+def inmeters(m):
+    """Bank of electricity meters and letter boxes; wall at z=0."""
+    B(m, 'enamel', 0, 0, .08, .9, .6, .16, .01)
+    for i in range(3):
+        for j in range(2): B(m, 'trim', -.28 + i * .28, .08 + j * .26, .161, .2, .2, .005, 0); B(m, 'white', -.28 + i * .28, .17 + j * .26, .165, .1, .04, .004, 0)
+        C(m, 'white', -.28 + i * .28, .6, .05, .015, 1.2, n=6)
+
+
+@model(ao=.3)
+def inmailboxes(m):
+    B(m, 'green', 0, 0, .1, .9, .6, .2, .01)
+    for i in range(4):
+        for j in range(3): B(m, 'enamel', -.33 + i * .22, .03 + j * .19, .201, .2, .17, .006, 0); B(m, 'trim', -.33 + i * .22, .14 + j * .19, .205, .14, .015, .004, 0); B(m, 'paper', -.33 + i * .22, .06 + j * .19, .205, .07, .04, .004, 0)
+    B(m, 'paper', .11, .32, .23, .12, .01, .08, 0, rot=(20, 0, 0))
+
+
+@model()
+def inoldcabinet(m):
+    """Wooden office cupboard of the 1960s."""
+    R = random.Random(3); B(m, 'wood2', 0, .08, 0, 1.0, 1.8, .42, .01); sqlegs(m, 'wood', .45, .17, .08, .03)
+    for s in (-1, 1):
+        B(m, 'oak', s * .24, .14, .212, .45, .7, .015, .006); B(m, 'wood', s * .24, .95, .2, .45, .85, .03, 0)
+        for xx in (-.21, .21): B(m, 'oak', s * .24 + xx, .95, .225, .04, .85, .02, 0)
+        for y in (.95, 1.37, 1.76): B(m, 'oak', s * .24, y, .225, .45, .04, .02, 0)
+        m.ball('brass', (s * .05, .9, .23), .015, 8)
+    for y in (.99, 1.41):
+        x = -.44
+        while x < .4:
+            if R.random() < .3: B(m, 'manila', x + .1, y, .215, .2, R.uniform(.1, .25), .01, 0); x += .22
+            else: B(m, R.choice(['book1', 'red', 'manila', 'canvas', 'book2']), x + .02, y, .215, .04, R.uniform(.24, .32), .012, 0); x += .045
+
+
+@model(ao=.4)
+def inthermosset(m):
+    """Two bamboo-cased flasks and mugs on a tray."""
+    B(m, 'red', 0, 0, 0, .5, .015, .3, .005)
+    for x in (-.14, .02):
+        C(m, 'bamboo', x, .015, -.04, .065, .3, n=14)
+        for y in (.08, .16, .24): m.ring('husk', (x, y, -.04), .066, .006, n=14, k=3)
+        L(m, 'alloy2', [(.065, 0), (.03, .05), (.03, .07), (0, .07)], x, .315, -.04, n=12); C(m, 'husk', x, .385, -.04, .022, .03, n=8)
+    for i in range(3): s = mark(m); cup(m, 'white', .035, .08, 'leather', 10); moved(m, s, .16 + (i % 2) * .02 - (i == 2) * .2, .015, .08 - (i == 1) * .14)
+
+
+@model()
+def inbench(m):
+    B(m, 'wood2', 0, .42, 0, 1.4, .04, .28, .008)
+    for s in (-1, 1):
+        for z in (-1, 1): m.box('wood', (s * .55, .21, z * .1), (.04, .44, .04), .004, rot=(z * -8, 0, s * 8))
+    B(m, 'wood', 0, .36, 0, 1.1, .06, .03, 0)
+
+
+@model()
+def inscope(m):
+    """Bench oscilloscope and instruments."""
+    B(m, 'beige', 0, 0, 0, .4, .22, .35, .015); B(m, 'phosphor', -.07, .05, .176, .18, .13, .004, 0)
+    for i in range(6): m.cyl('trim', (.07 + (i % 2) * .07, .06 + (i // 2) * .055, .175), (.07 + (i % 2) * .07, .06 + (i // 2) * .055, .195), .015, n=8)
+    B(m, 'navy', .45, 0, 0, .42, .14, .35, .01); B(m, 'amber', .38, .06, .176, .16, .04, .004, 0)
+    for i in range(8): B(m, 'grey', .52 + (i % 4) * .03, .04 + (i // 4) * .04, .177, .02, .02, .006, 0)
+    B(m, 'grey', .45, .14, 0, .42, .1, .33, .01); B(m, 'lgreen', .35, .18, .166, .1, .02, .004, 0)
+
+
+@model()
+def inenlarger(m):
+    """Safelight, chemical bottles and print boxes for a darkroom shelf."""
+    for i, c in enumerate(['varnish', 'varnish', 'white', 'chitin']): s = mark(m); bottle(m, c, 'paper', 'red', .26, .045, 10); moved(m, s, -.3 + i * .12, 0, 0)
+    B(m, 'yellow', .3, 0, 0, .3, .05, .24, .004); B(m, 'trim', .3, .05, 0, .28, .05, .22, .004, rot=(0, 8, 0)); B(m, 'red', .31, .1, 0, .26, .04, .2, .004, rot=(0, -6, 0))
+
+
+@model()
+def intripodcam(m):
+    for i in range(3): a = i * TAU / 3; m.cyl('dark', (0, 1.2, 0), (math.sin(a) * .4, 0, math.cos(a) * .4), .012, .008, n=6)
+    C(m, 'steel', 0, 1.0, 0, .014, .35, n=8); B(m, 'trim', 0, 1.35, 0, .15, .1, .06, .01); B(m, 'chrome', 0, 1.43, 0, .15, .025, .06, .005); m.cyl('trim', (0, 1.4, .03), (0, 1.4, .13), .035, n=12); m.cyl('glass', (0, 1.4, .13), (0, 1.4, .133), .028, n=12)

@@ -157,7 +157,7 @@ const STYLE = { world: { glow: 1.6 }, canal: { glow: 1.5 }, screen: { glow: 1.4 
 
 // ---------------------------------------------------------------- pictures drawn ahead of time (assets/interiors)
 const PAINTED = { ...STYLE, world: { glow: 1.5 }, canal: { glow: 1.25 }, screen: { glow: 1.5 }, orbitmap: { glow: 1.7 }, stained: { glow: 2.2 }, rose: { glow: 2.2 }, tiles: { glow: 1.4, vc: 1 }, papers: { vc: 1, rough: 0.9 },
-  clock: { cut: 1, rough: 0.4 }, pennant: { cut: 1, rough: 0.95 }, white: { rough: 0.35 }, photo: { rough: 0.4 }, mended: { rough: 0.55 }, art: { rough: 0.6 }, sign: { rough: 0.5 }, banner: { rough: 1 }, vbanner: { rough: 1 }, oldbanner: { rough: 1 }, chalk: { rough: 0.95 }, chalkb: { rough: 0.95 }, cafemenu: { rough: 0.95 } };
+  clock: { cut: 1, rough: 0.4 }, fu: { cut: 1 }, prints: { vc: 1, rough: 0.5 }, quilted: { vc: 1, rough: 1 }, news: { vc: 1, rough: 0.95 }, weave: { vc: 1, rough: 1 }, rug: { vc: 1, rough: 1 }, gauges: { rough: 0.5 }, pennant: { cut: 1, rough: 0.95 }, white: { rough: 0.35 }, photo: { rough: 0.4 }, mended: { rough: 0.55 }, art: { rough: 0.6 }, sign: { rough: 0.5 }, banner: { rough: 1 }, vbanner: { rough: 1 }, oldbanner: { rough: 1 }, chalk: { rough: 0.95 }, chalkb: { rough: 0.95 }, cafemenu: { rough: 0.95 } };
 const COUNT = {};
 for (const n in ART) { const k = n.replace(/\d+$/, ''); if (!n.startsWith('v_')) COUNT[k] = (COUNT[k] || 0) + 1; }
 // Which file stands for a kind and variant. Kinds shared with other sets keep their old meaning.

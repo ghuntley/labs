@@ -133,7 +133,7 @@ export function recess(S, r, s, at, w, y0, y1, depth, { wall = r.wall, wc = r.wc
 }
 
 // ---------------------------------------------------------------- the view outside
-const VIEWS = { city: [1.5, 0.52], citynight: [1.6, 0.55], compound: [1.5, 0.5], compoundnight: [1.5, 0.5], hutong: [1.5, 0.5], works: [1.7, 0.5], peak: [1.5, 0.5], camp: [1.4, 0.5], street: [1.4, 0.5], lake: [1.5, 0.5], dishes: [2.2, 0.5], ridges: [1.4, 0.5] };
+const VIEWS = { city: [1.5, 0.52], citynight: [1.6, 0.55], compound: [1.5, 0.5], compoundnight: [1.5, 0.5], hutong: [1.5, 0.5], works: [1.7, 0.5], peak: [1.5, 0.5], camp: [1.4, 0.5], street: [1.4, 0.5], lake: [1.5, 0.5], dishes: [2.2, 0.5], ridges: [1.4, 0.5], garden: [1.4, 0.5] };
 // A pane that shows a distant view. Texture coordinates are metres across the glass from the middle of the view;
 // the picture is looked up where the eye's ray meets a plane far behind, so it shifts as the viewer moves.
 function viewMat(name, depth, span) {
@@ -525,3 +525,24 @@ export function way(S, r, s, at, { name = 'door', to = 2.2, side = 0, ...o } = {
 export function plate(S, W, t, y = 1.35) { if (!S.dry) W.at(t, k => { k.box('satin', 0xdcd8cc, 0, y, 0.006, 0.086, 0.086, 0.012, { skip: 'k' }); k.box('satin', 0xc8c4b8, 0, y + 0.02, 0.013, 0.03, 0.045, 0.004, { skip: 'k' }); }); }
 // Soft darkening in the angle where two surfaces meet is left to the bake; this lays a contact patch under loose things.
 export function contact(S, x, z, w, d = w, a = 0) { S.flat('shade', x, 0.002, z, w, d, a); }
+// A photographic print, upright in the current frame or lying flat.
+export function print(S, i, x, y, z, w, { a = 0, flat = false, tilt = 0, c = 0xffffff } = {}) {
+  if (S.dry) return; const key = S.decalKey('prints'), h = w * 0.75; S.k.push(x, y, z, a, 1, flat ? -PI / 2 : 0, tilt);
+  S.k.quad(key, c, [-w / 2, -h / 2, 0], [w / 2, -h / 2, 0], [w / 2, h / 2, 0], [-w / 2, h / 2, 0], cell(i, 4, 2)); S.k.pop();
+}
+// A picture repeated over a stretch of wall.
+export function clad(S, W, kind, t0, t1, y0, y1, { size = 1, off = 0.01, c = 0xffffff } = {}) {
+  if (S.dry) return; const key = S.decalKey(kind), asp = aspect(kind), nx = Math.max(1, Math.round((t1 - t0) / (size * asp))), ny = Math.max(1, Math.round((y1 - y0) / size)), w = (t1 - t0) / nx, h = (y1 - y0) / ny;
+  W.at((t0 + t1) / 2, k => { for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) { const x = -(t1 - t0) / 2 + i * w, y = y0 + j * h; k.quad(key, c, [x, y, 0], [x + w, y, 0], [x + w, y + h, 0], [x, y + h, 0], UV); } }, off);
+}
+// A plain shelf on brackets.
+export function shelf(S, W, t, y, w, { d = 0.25, c = 0x6a4a30, mat = 'satin' } = {}) {
+  W.box(mat, c, t - w / 2, t + w / 2, y - 0.03, 0.03, d);
+  for (const s of [-0.38, 0.38]) W.box('metal', 0x444444, t + s * w - 0.01, t + s * w + 0.01, y - 0.18, 0.15, d * 0.7);
+  return (u = 0, name, a = 0, o) => { const [x, z] = W.P(t + u, d / 2); return S.on(name, x, W.r.y + y, z, W.a + a, o?.c, o); };
+}
+// A rug lying on the floor, tinted.
+export function rug(S, x, z, w, d, a = 0, { v, c = 0xffffff } = {}) {
+  if (S.dry) return; const key = v === undefined ? S.decalKey('weave') : S.decalKey('rug', v); S.k.push(x, 0.008, z, a);
+  S.k.quad(key, c, [-w / 2, 0, d / 2], [w / 2, 0, d / 2], [w / 2, 0, -d / 2], [-w / 2, 0, -d / 2], UV); S.k.pop();
+}
