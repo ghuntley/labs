@@ -59,7 +59,7 @@ const podbay = {
 export const STOOLS = [-6, -4.8, -3.6, -1.2, 0, 2.4, 3.6, 4.8, 6];
 export const TABLES = [[-5, -4.5], [0, -5], [5, -4.5]];
 const diner = {
-  look: 'diner', amb: 'diner', bounds: [-9, -8, 9, 6], room: [-9, 0.2, -8, 9, 4, 6], cam: { dist: 3.6 },
+  look: 'diner', amb: 'diner', env: { sky: 'space', noSky: false, fogSky: 0, flare: 0, rays: 0, dens: 0.0004, fogStart: 30, neb1: [0.16, 0.22, 0.5], neb2: [0.4, 0.16, 0.34], neb: 4, gain: 2, stars: 3, sunAt: [-0.6, 0.3], bodies: [[-1.35, -0.01, 0.06, 0xd09060, 5], [-1.95, 0.02, 0.025, 0x90b0e0, 1]] }, bounds: [-9, -8, 9, 6], room: [-9, 0.2, -8, 9, 4, 6], cam: { dist: 3.6 },
   walls: [box(0, 2, 15, 1, 0.85, { cam: false }), box(0, 5.5, 18, 1, 1.1, { cam: false }), ...TABLES.map(([x, z]) => ({ cyl: [x, z, 0.8], y0: -1, y1: 0.8, cam: false }))],
   marks: { door: [-8.4, 0, -1.5, E], mid: [0, 0, -1.5, N], starr: [-1.2, 0, 1.05, N], barf: [0, 0, 1.05, N], serve: [-0.6, 0, 3.1, S], serve2: [4.2, 0, 3.1, S],
     kane: [4.8, 0, 1.05, N], trucker: [6, 0, 1.05, N], patron: [3.6, 0, 1.05, N], table: [0.6, 0, -3.8, S], guest1: [-0.9, 0, -5.4, 1.2], guest2: [0.9, 0, -5.6, -1.1],
