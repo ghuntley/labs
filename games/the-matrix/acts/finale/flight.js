@@ -40,7 +40,7 @@ function makeRoom(list) {
   list.forEach((a, i) => {
     let L = WIDE[i % WIDE.length].map(([x, z]) => [x, Y, z]);
     if (S.dist2(a.pos, L[L.length - 1]) < S.dist2(a.pos, L[0])) L = L.reverse(); // join at the nearer end
-    a.data.lane = L; a.stop();
+    a.data.lane = a.data.wide = L; a.stop();
   });
 }
 function gawk(g, list, target) {
@@ -111,11 +111,14 @@ export default S.chapter({
         shot(g, at(2.2, 1.5, -7.5), at(0, 1.35, -1.5), { fov: 40, dur: 5, to: { pos: at(1.6, 1.55, -7.2), look: at(0, 1.45, -4) } });
         await go(g, neo, SPOT, { direct: true, speed: 1.3 }); neo.turn(OUT, true);
         neo.anim('look_around', { dur: 5 });
+        g.after(q(g, 2.5), () => { makeRoom(crowd); F.clear = [SPOT[0], SPOT[2], 5]; });
         await orbit(g, neo, { from: -0.9, to: 1.2, radius: 1.9, radiusTo: 1.5, height: 1.6, up: 1.55, fov: 42, dur: 5.5 });
       }, { keep: true });
       neo.place(SPOT);
       const see = () => glimpse(g, F, crowd);
-      makeRoom(crowd); F.clear = [SPOT[0], SPOT[2], 5];
+      if (!F.clear) { makeRoom(crowd); F.clear = [SPOT[0], SPOT[2], 5]; }
+      // anyone still close steps out of the way while the view changes
+      for (const a of crowd) if (S.dist2(a.pos, SPOT) < 5 && a.data.wide) { const L = a.data.wide; a.place(S.mix3(L[0], L[1], 0.3)); }
       await survey(g, neo, { text: 'Take in the city', need: 3, dist: 3.2, marks: [
         { at: [-40, 30, 40], label: 'The towers', text: 'Every window, every floor: lines of falling green.', fn: see },
         { at: [40, 60, -40], label: 'The skyline', text: 'They built it tall so no one would look past it.', fn: see },

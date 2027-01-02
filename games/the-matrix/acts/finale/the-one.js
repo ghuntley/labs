@@ -255,7 +255,7 @@ export default S.chapter({
         neo.show(false); neo.effect('code', 0);
         g.fx('ripple', { pos: sm.chest, kind: 'air', normal: [0, 0, -1], scale: 2 }); g.fx('shockwave', { pos: sm.chest, kind: 'air', radius: 2.5 }); g.fx('code_burst', { actor: sm }); g.sfx('goo'); g.sfx('morph'); g.shake(0.5);
         sm.anim('spasm', { loop: true }); sm.emote('pain');
-        shot(g, [0, 1.5, 9.8], [0, 1.5, 13], { fov: 60, tall: { pos: [1.0, 2.3, 7.0], look: [0, 1.3, 12.5], fov: 60 } }); A[1].anim('recoil'); A[2].anim('recoil'); A[1].turn(sm); A[2].turn(sm); await hold(g, 1.2);
+        shot(g, [0, 1.5, 9.8], [0, 1.5, 13], { fov: 60, tall: { pos: [0.9, 2.0, 8.6], look: [0, 1.2, 12.5], fov: 62 } }); A[1].anim('recoil'); A[2].anim('recoil'); A[1].turn(sm); A[2].turn(sm); await hold(g, 1.2);
       }, { keep: true });
       let t = 0;
       g.cam.drive((c, dt, rdt) => { t += rdt; const a = PI + Math.sin(t * 0.5) * 1.2; c.pos = [sm.pos[0] + Math.sin(a) * 1.5, 1.6, sm.pos[2] + Math.cos(a) * 1.5]; c.look = add(sm.eye, [0, -0.15, 0]); c.fov = 40; c.roll = Math.sin(t) * 0.08; });

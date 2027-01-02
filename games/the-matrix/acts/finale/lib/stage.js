@@ -25,15 +25,17 @@ export const anc = (g, a, fb) => g.setDef?.anchors?.[a] || fb;
 export const burst = (g, pos, o = {}) => { const F = g.fin; F.bursts = F.bursts.filter(b => g.time - b.t < (b.dur || 1.2)); F.bursts.push({ pos, t: g.time, ...o }); };
 
 // ------------------------------------------------------------------ actors
+// Spawn points name anchors, even when an actor shares the name.
+const spot = (g, at) => (typeof at === 'string' && g.setDef?.anchors?.[at]) || at;
 export function hero(g, cast, at, o = {}) {
-  const a = g.hero(cast, at, { kit: 'runner', ...o });
+  const a = g.hero(cast, spot(g, at), { kit: 'runner', ...o });
   if (o.base) a.pose(o.base);
   if (o.mode) a.mode = o.mode;
   return a;
 }
 export const runner = (g, at, o = {}) => hero(g, 'neo:black', at, { kit: ['vault', 'slide'], speed: T.chaseSpeedMul, glasses: false, cam: { dist: 3.2, fov: 60 }, ...o });
-export const npc = (g, id, cast, at, o = {}) => g.spawn(id, cast, at, { team: 'neutral', ...o });
-export function seat(a, at, clip = 'sit', s) { a.place(at); a.mode = 'fixed'; a.pose(clip); if (s !== undefined) a.data.seat = s; return a; }
+export const npc = (g, id, cast, at, o = {}) => g.spawn(id, cast, spot(g, at), { team: 'neutral', ...o });
+export function seat(a, at, clip = 'sit', s) { a.place(spot(a.g, at)); a.mode = 'fixed'; a.pose(clip); if (s !== undefined) a.data.seat = s; return a; }
 export function stand(a, at) { a.stopAnim(); a.pose(null); a.mode = 'ground'; delete a.data.seat; a.pitch = a.roll = 0; if (at) a.place(at); return a; }
 export const face = (a, b) => { a.turn(b, true); b.turn(a, true); };
 export const arm = (a, w = 'pistol') => { a.hold(w); return a; };
@@ -79,12 +81,16 @@ export function reframe(g, pos, look, fov, pts, o = {}) {
   const mid = pts.reduce((m, p) => add(m, p.map(v => v / pts.length)), [0, 0, 0]);
   const margin = o.margin ?? 0.3;
   const spread = (P, L) => {
-    const f = norm(sub(L, P)), r = norm([-f[2], 0, f[0]]);
+    const f = norm(sub(L, P)), r = norm([-f[2], 0, f[0]]), m = margin / Math.max(1, dist(P, mid));
     let lo = Infinity, hi = -Infinity;
-    for (const p of pts) { const d = sub(p, P), z = Math.max(0.3, d[0] * f[0] + d[1] * f[1] + d[2] * f[2]), x = d[0] * r[0] + d[2] * r[2]; lo = Math.min(lo, (x - margin) / z); hi = Math.max(hi, (x + margin) / z); }
+    for (const p of pts) { const d = sub(p, P), z = Math.max(0.3, d[0] * f[0] + d[1] * f[1] + d[2] * f[2]), x = (d[0] * r[0] + d[2] * r[2]) / z; lo = Math.min(lo, x - m); hi = Math.max(hi, x + m); }
     return { lo, hi, f, r };
   };
-  const aim = P => { const L = [mid[0], lerp(look[1], mid[1] - 0.12, o.lift ?? 0.6), mid[2]], s = spread(P, L), D = dist(P, L); return madd(L, s.r, (s.lo + s.hi) / 2 * D); };
+  const aim = P => {
+    let L = [mid[0], lerp(look[1], mid[1] - 0.12, o.lift ?? 0.6), mid[2]]; const D = dist(P, L);
+    for (let i = 0; i < 4; i++) { const s = spread(P, L); L = madd(P, norm(madd(s.f, s.r, (s.lo + s.hi) / 2)), D); }
+    return L;
+  };
   const need = P => { const s = spread(P, aim(P)); return (s.hi - s.lo) / 2 / 0.9; };
   const fovFor = w => 2 * Math.atan(w / asp) / rad / k;
   const cap = Math.max(fov, Math.min(o.maxFov ?? T.tallMaxFovDeg, 96 / k));
@@ -109,6 +115,8 @@ export function reframe(g, pos, look, fov, pts, o = {}) {
     }
   }
   if (swing) P = around(swing);
+  // still too tight: back away as far as the room allows
+  for (let i = 1; i <= 4 && pts.length > 1 && need(P) > halfW(cap); i++) { const C = around(swing, R0 * (1 + i * 0.2)); if (dist2(C, mid) <= dist2(P, mid) + 0.05) break; P = C; }
   const w = need(P);
   return { pos: P, look: aim(P), fov: clamp(fovFor(w), fov, cap), swing };
 }

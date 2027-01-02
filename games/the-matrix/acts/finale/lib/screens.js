@@ -177,9 +177,11 @@ export function title(c, w, h, s, g) {
   if (s.bg) { c.fillStyle = s.bg; c.fillRect(0, 0, w, h); }
   glow(c, '#bfffd4', 20); c.textAlign = 'center'; c.textBaseline = 'middle';
   const px = Math.round(Math.min(h / 9, w / 13));
-  c.font = `300 ${px}px "Courier New", ui-monospace, monospace`; if ('letterSpacing' in c) c.letterSpacing = `${Math.round(px * 0.2)}px`;
-  c.fillText(s.text, w / 2, h / 2, w * 0.9);
-  if (s.sub) { if ('letterSpacing' in c) c.letterSpacing = '2px'; mono(c, Math.max(14, Math.min(h / 34, w / 26))); c.globalAlpha *= Math.max(0, Math.min(1, (t - 1.5) / 1.5)); c.fillText(s.sub, w / 2, h / 2 + px * 1.1, w * 0.9); }
+  c.font = `300 ${px}px "Courier New", ui-monospace, monospace`;
+  // spaced by hand: not every browser has ctx.letterSpacing
+  const step = Math.min(c.measureText('M').width + px * 0.2, (w * 0.9) / s.text.length);
+  [...s.text].forEach((ch, i) => c.fillText(ch, w / 2 + (i - (s.text.length - 1) / 2) * step, h / 2));
+  if (s.sub) { mono(c, Math.max(14, Math.min(h / 34, w / 26))); c.globalAlpha *= Math.max(0, Math.min(1, (t - 1.5) / 1.5)); c.fillText(s.sub, w / 2, h / 2 + px * 1.1, w * 0.9); }
 }
 
 // Opaque displays that replace the 3D view may carry their own text anywhere.

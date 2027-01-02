@@ -37,7 +37,7 @@ export default S.chapter({
       const R = g.setDef.route, Y = R[9][1], neo = neoRun(g, [3.5, Y, 7.6, PI / 2], INDOOR);
       const sm = agent(g, 'smith', 'smith', [0.5, Y, 6.5, PI / 2]);
       const ch = pursuer(g, sm, { grace: 1.5 });
-      const gran = seat(npc(g, 'granny', 'civilianf:old', 'granny', { name: 'Old woman', seed: 404, solid: false }), 'granny', 'sit', 0.5);
+      const gran = seat(npc(g, 'granny', 'civilianf:old', 'granny', { name: 'Old woman', seed: 2, solid: false }), 'granny', 'sit', 0.5);
       chatter(g, 'left.1');
       await run(g, [[3.5, Y, 7.6], [19.5, Y, 7.6]], { text: 'The door on your left', chasers: [ch], r: 1.6 });
       ch.hold = 99; sm.place([Math.min(sm.pos[0], 9), Y, 7.6, PI / 2]);
@@ -58,7 +58,7 @@ export default S.chapter({
       await scene(g, async () => {
         await go(g, neo, 'living', { run: true, direct: true });
         g.prop('doorR').to({ state: 0 }, 0.3);
-        on(g, gran, [0.7, 0.15, 1.7], { fov: 38 }); gran.look(neo); gran.emote('surprise'); await g.say('flat.1');
+        on(g, gran, [0.6, 0.0, 1.7], { fov: 38, look: [0, -0.12, 0] }); gran.look(neo); gran.emote('surprise'); await g.say('flat.1');
         on(g, neo, [0.4, 0, 1.5], { fov: 38 }); neo.look(gran); await g.say('flat.3'); neo.look(null);
         neo.turn('kdoor'); shot(g, [18.2, Y + 1.8, 10.0], [23, Y + 1.3, 12.6], { fov: 55, dur: 3, push: 0.12 }); await g.say('flat.2');
       });
@@ -70,10 +70,10 @@ export default S.chapter({
         neo.place('kitchen'); neo.turn(PI / 2, true);
         chatter(g, 'flat.4');
         stand(gran, [...gran.at(0, 0, 0.9), gran.yaw]);
-        on(g, gran, [-0.4, 0, 1.8], { fov: 38 });
+        on(g, gran, [-0.4, -0.1, 2.2], { fov: 42, look: [0, -0.3, 0] });
         jo = await morph(g, gran, 'jones', 'jones', { dur: 1.0 }); jo.hold('knife');
         jo.place('kagent'); face(jo, neo); neo.place([26.6, Y, 13.2]); face(jo, neo);
-        shot(g, [28.3, Y + 1.7, 11.6], mix3(jo.eye, neo.eye, 0.5), { fov: 55, keep: [jo, neo], behind: neo, margin: 0.25 }); jo.anim('windup_heavy', { hold: true }); await g.all(hold(g, 0.5), heard(g));
+        shot(g, [28.3, Y + 1.7, 11.6], mix3(jo.eye, neo.eye, 0.5), { fov: 55, keep: [jo, neo], behind: neo, margin: 0.3, maxFov: 62, swingMax: 0.85 }); jo.anim('windup_heavy', { hold: true }); await g.all(hold(g, 0.5), heard(g));
       }, { keep: true });
       await qte(g, { action: 'dodge', label: 'Duck!', slow: 0.25 });
       await scene(g, async () => {

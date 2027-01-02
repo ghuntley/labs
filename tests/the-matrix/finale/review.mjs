@@ -22,7 +22,7 @@ export default [
   K('29-one-parry', 'the-one', 4, 'parry', 1.2), K('30-one-absorb', 'the-one', 5, 'struggle', 2), U('31-one-emp', 'the-one', 6, "g.setId==='sewer'", 1.6),
   L('32-one-awake', 'the-one', 7, 'wake.1'),
   A('33-flight-call', 'flight', 0, 3), U('34-flight-failure', 'flight', 0, "g.ui.screen?.phase==='fail'", 6), A('35-flight-booth', 'flight', 1, 2.8),
-  A('36-flight-crowd', 'flight', 1, 12.5), A('37-flight-takeoff', 'flight', 2, 0.3), K('38-flight-avenue', 'flight', 2, 'fly', 2.5), K('39-flight-roofs', 'flight', 2, 'fly', 24),
+  A('36-flight-crowd', 'flight', 1, 10.5), A('37-flight-takeoff', 'flight', 2, 0.3), K('38-flight-avenue', 'flight', 2, 'fly', 2.5), K('39-flight-roofs', 'flight', 2, 'fly', 24),
   D('40-set-subway', 'fin-subway', '', [0.5, 1.6, -30, -1, 1.8, 20, 45]), D('41-set-train', 'fin-subway', '', [1.5, 1.5, 16, 5.75, 1.2, 5, 55], { eval: "g.prop('train').set({visible:true,pos:[5.75,-1,10]});" }),
   D('42-set-hotel-hall', 'hotel', 'day', [0.3, 1.6, 6, 0, 1.5, -14, 50]), D('43-set-hotel-303', 'hotel', 'day', [8.5, 2.6, -2, 4, 0.8, 3, 60]),
   D('44-set-hotel-night', 'hotel', 'night', [8.5, 2.6, -2, 4, 0.8, 3, 60]), D('45-set-hotel-escape', 'hotel', 'escape', [0, -5.4, -40, 2, -2, -14, 55]),

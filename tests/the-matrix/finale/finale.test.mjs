@@ -116,6 +116,15 @@ test('holding forward is enough to climb the switchback stairs and the fire esca
   }
 });
 
+test('actors who share a name with their anchor still spawn on it', async () => {
+  for (const [id, beat, who] of [['chase', 2, 'suit'], ['fire-escape', 1, 'granny']]) {
+    const g = new Game(makeEnv(), { headless: true, auto: true, quiet: true });
+    await g.start(await loadChapter(id), beat); await g.advance(3);
+    const a = g.actor(who), p = g.setDef.anchors[who];
+    assert.ok(S.dist(a.pos, p) < 0.5, `${who} at ${a.pos}`);
+  }
+});
+
 // Prompts must name a control the touch player actually has.
 test('activity prompts name one of their own touch buttons', async () => {
   const ctx = new Proxy(function () {}, { get: (t, k) => (k === 'measureText' ? () => ({ width: 10 }) : k === Symbol.toPrimitive ? () => 0 : ctx), apply: () => ctx, set: () => true });

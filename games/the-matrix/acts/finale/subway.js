@@ -313,10 +313,10 @@ export default S.chapter({
       await duel(g, sm, { text: 'Drive Smith back', sec: 24, floor: 0.3, taken: 0.6, dmg: 0.8, bounds: ARENA, update: enc => { if (!said && enc.t > 10) { said = 1; chatter(g, 'rise.4'); } } });
       if (!said) chatter(g, 'rise.4');
       neo.place([-2.6, 0, 1, -PI / 2 - 0.6]); sm.place([-1.6, 0, -1.5, -0.5]); sm.turn(neo, true);
-      shot(g, [1.0, 1.6, 3.5], [-3.2, 1.4, 0], { fov: 55, keep: [neo, sm], margin: 0.4 });
+      shot(g, [1.0, 1.6, 3.5], [-3.2, 1.4, 0], { fov: 55, tall: { pos: [-0.6, 1.9, 4.6], look: [-2.4, 1.3, -0.6], fov: 55 } });
       await qte(g, { action: 'jump', label: 'Run up the wall', slow: 0.3 });
       await scene(g, async () => {
-        shot(g, [1.0, 1.4, 3.5], [-3.5, 1.8, 0], { fov: 55, keep: [neo, sm, [-4.5, 2.4, 0.2]], margin: 0.4 });
+        shot(g, [1.0, 1.4, 3.5], [-3.5, 1.8, 0], { fov: 55, tall: { pos: [0.2, 1.9, 5.2], look: [-3.0, 1.6, -0.4], fov: 58 } });
         neo.anim('wall_run_r', { dur: 0.7 }); sfx(g, 'whoosh');
         await g.leap(neo, [-4.5, 1.6, 0.2], 0.6, { arc: 0.3, stay: true });
         neo.turn(sm, true); neo.anim('flying_kick', { dur: 0.8 }); g.slowmo(0.3, 0.7);

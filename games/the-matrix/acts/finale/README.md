@@ -51,13 +51,24 @@ Use `g.addProp(id, {model: 'sentinel', pos, data: {...}})` and change `prop.data
 - Mechanics accept keyboard, mouse, pad and touch, ease off after `assistAfterSec`, and most finish on their own after `giveUpSec`.
 - Choices are remembered in `g.carry.finale`.
 
+## Phones, tablets and overlays
+
+- Mechanic HUD goes through `hud(c, w, h, g)` in `lib/screens.js`, which claims slots in the edge docks of `core/layout.js`. Captions sit at the top, gauges and bars at the bottom. World markers are icons; their words go in a dock.
+- Only opaque full-frame displays shown in cutscenes (`code`, `transmission`, full `ecg`, `title` on black) set `diegetic`.
+- Every mechanic works by touch alone. Cursors follow a drag or the stick and targets are at least 56 px across. The turret fires while held and pulls toward nearby targets. In flight a tap on Run latches boost and holding it boosts for as long as the thumb stays.
+- `shot(..., {keep: [a, b]})` refits a shot on narrow screens so those subjects stay in frame. `shot(..., {tall: {pos, look, fov}})` gives a separate portrait shot.
+- Sets free the GPU copies of their textures in `dispose()`. On `medium` and below, textures are capped at the tier's `texSize` (twice that for the sign and decal atlases).
+
 ## Building and testing
 
 ```
-node --test tests/the-matrix/finale/finale.test.mjs
+node --test tests/the-matrix/finale/*.test.mjs
+node tests/the-matrix/tools/overlay.mjs finale
 MX_ONLY=finale node --test tests/the-matrix/contract.test.mjs
 node tests/the-matrix/tools/play.mjs finale
 node tests/the-matrix/finale/live.mjs chase --shots        # real keyboard and mouse in Chrome
+node tests/the-matrix/finale/live.mjs flight --touch       # real touch input at phone size
+node tests/the-matrix/finale/shots.mjs tests/the-matrix/finale/devices.mjs --devices 1280x720,390x844t,844x390t --q low --dir /tmp/dev
 node tests/the-matrix/finale/board.mjs subway --beats 0,1  # one frame per camera cut
 node tests/the-matrix/finale/shots.mjs tests/the-matrix/finale/review.mjs --dir /tmp/review
 sh tests/the-matrix/finale/art/build.sh [model ...]        # rebuild assets

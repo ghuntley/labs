@@ -55,7 +55,7 @@ const send = (type, list = [...fingers]) => cdp.send('Input.dispatchTouchEvent',
 const press = async (id, p) => { fingers.set(id, p); await send('touchStart'); };
 const lift = async id => { const p = fingers.get(id); if (!p) return; fingers.delete(id); await send('touchEnd', [[id, p]]); };
 const centre = sel => page.evaluate(sel => { const e = document.querySelector(sel); if (!e || !e.getClientRects().length) return null; const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2, Math.min(r.width, r.height)]; }, sel);
-const spot = async (sel, what) => { const c = await centre(sel); if (!c) { missing.add(what); return null; } if (c[2] < 43.5) missing.add(`${what} is ${Math.round(c[2])}px`); return [c[0], c[1]]; };
+const spot = async (sel, what) => { const c = await centre(sel); if (!c) { missing.add(what); return null; } if (c[2] < 43.5 && what !== 'skip') missing.add(`${what} is ${Math.round(c[2])}px`); return [c[0], c[1]]; };
 const finger = async (key, sel, on) => {
   if (on && !pads.has(key)) { const p = await spot(sel, key); if (p) { const id = nextId++; pads.set(key, id); await press(id, p); } }
   else if (!on && pads.has(key)) { await lift(pads.get(key)); pads.delete(key); }

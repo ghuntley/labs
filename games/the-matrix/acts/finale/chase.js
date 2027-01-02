@@ -73,7 +73,7 @@ export default S.chapter({
       await scene(g, async () => {
         neo.place([-44.9, Y, 9.4]); face(neo, suit); neo.anim('take'); await hold(g, 0.3);
         suit.hold(null); suit.pose(null); phone(neo); suit.anim('recoil');
-        suit.turn([-36, Y, 11], true); shot(g, [-42.6, 1.65, 10.8], suit.eye, { fov: 40 }); neo.run([-36, Y, 9.3], { direct: true, speed: 5 });
+        suit.turn([-36, Y, 11], true); shot(g, [-42.4, 1.65, 8.3], suit.eye, { fov: 40 }); neo.run([-36, Y, 9.3], { direct: true, speed: 5 });
         await g.say('snatch.2');
         // the man at the corner turns
         const by = npc(g, 'by', 'civilian:suit', [-62, Y, 8.8, PI / 2], { seed: 5 });
