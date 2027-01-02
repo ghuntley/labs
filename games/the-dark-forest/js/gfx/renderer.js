@@ -40,7 +40,7 @@ export class Renderer {
   setQuality(level) {
     this.level = level; const q = this.q = tier(level, this.mobile);
     this.post?.dispose();
-    this.post = new Post(this.r, this.floatOK ? q : { ...q, meter: 0 });
+    this.post = new Post(this.r, this.floatOK ? q : { ...q, meter: 0, taa: 0 });
     if (!this.floatOK) for (const t of [this.post.scene, ...this.post.mips, this.post.rayRT, ...(this.post.giRT || []), ...(this.post.volRT || [])]) if (t) t.texture.type = THREE.UnsignedByteType;
     cfg.aniso = Math.min(q.aniso, this.r.capabilities.getMaxAnisotropy()); cfg.half = !q.detail || !!q.half; settings.detail = !!q.detail; settings.pom = q.pom; settings.level = level; settings.q = q; settings.mobile = this.mobile;
     if (q.field) this.scene.add(this.field); else this.field.removeFromParent();
@@ -61,7 +61,7 @@ export class Renderer {
     this.pool = Array.from({ length: q.lights }, () => { const l = new THREE.PointLight(0xffffff, 0, 20, 1.5); this.scene.add(l); return l; });
     this.scene.traverse(o => { if (o.material) [].concat(o.material).forEach(m => { m.needsUpdate = true; }); });
     this.kept = null; this.lampK = 1; this.field.set(null); if (this.env) this.scene.environment = this.envRT.texture;
-    if (this.env) { this.applyLook(this.env); this.bakeSky(); }
+    if (this.env) { this.applyLook(this.env); this.bakeSky(); this.bakeRing(); }
     this.dyn = 1; this.w = 0;
     if (this.cssW) this.resize(this.cssW, this.cssH, this.dpr);
   }
@@ -94,7 +94,7 @@ export class Renderer {
     this.scene.environmentIntensity = o.amb ?? 1;
     this.env = { o, L }; this.env.E = measureEnv(this);
     this.applyLook(this.env);
-    this.bakeSky();
+    this.bakeSky(); this.bakeRing();
     return L;
   }
 
@@ -103,7 +103,14 @@ export class Renderer {
     const u = this.sky.u, d = u.uSunDir.value, was = Math.atan2(d.z, d.x), e0 = Math.asin(Math.max(-1, Math.min(1, d.y)));
     u.uRot.value += az - was; d.set(Math.cos(az) * Math.cos(e0), Math.sin(e0), Math.sin(az) * Math.cos(e0));
     this.sunDir.set(Math.cos(az) * Math.cos(el), Math.sin(el), Math.sin(az) * Math.cos(el));
-    if (Math.abs(az - was) > 0.01) this.bakeSky();
+    if (Math.abs(az - was) > 0.01) { this.bakeSky(); this.bakeRing(); }
+  }
+
+  bakeRing() {
+    const g = this.post.grade, A = this.air, o = this.env.o;
+    if (!A || !this.floatOK || this.env.L.mode !== 0) { g.uAir.value.set(0, 0, 0, 0); return; }
+    g.tRing.value = this.sky.ring(this.r);
+    g.uAir.value.set(o.fogSkyK ?? A.ring, g.uSkyK.value.x * 0.9, (o.aerial ?? A.aerial), o.clearD ?? 12);
   }
 
   bakeSky() { this.sky.bake(this.r, this.sky.mesh.visible && this.floatOK ? this.q.skyBake || 0 : 0); }
@@ -140,7 +147,7 @@ export class Renderer {
     this.rayGain = o.rays ?? 0.5;
     // metered exposure: [target, strength, lowest, highest]
     const sp = o.sky === 'space' || o.sky === 'void', mt = o.meter || (sp ? [0.05, 0.25, -0.6, 0.4] : o.noSky ? [0.16, 0.6, -1, 1] : (o.lamp ?? 0) >= 1 && (o.power ?? 2.6) < 1.8 ? [0.07, 0.5, -0.8, 0.8] : [0.17, 0.5, -0.8, 0.8]);
-    this.post.adapt.uniforms.uM.value.set(...(A && !o.meter ? A.meter : mt)); this.post.fresh = true; this.post.evN = 0; this.post.ev = 0;
+    this.post.adapt.uniforms.uM.value.set(...(A && !o.meter ? A.meter : mt)); this.post.fresh = true; this.post.evN = 0; this.post.ev = 0; this.post.cut();
     const skyG = A ? o.skyK ?? A.sky : 1;
     g.uSkyK.value.set(skyG, A ? 0.6 : 0); this.post.lum.uniforms.uSkyW.value.set(A ? 0.3 : 1, skyG);
     this.post.down.uniforms.uThr.value.set(o.thr ?? 1.1, 0.6);
@@ -220,6 +227,9 @@ export class Renderer {
     radii.forEach((r, i) => { const b = S.boxes[i]; b.r = r; b.c.copy(focus).addScaledVector(fwd, ahead * r * (n === 1 ? 0.35 : i === 0 ? 0.3 : 0.5)); });
   }
 
+  cut() { this.post.cut(); this.post.fresh = true; this.post.evN = 0; }
+  get settleFrames() { return this.post.hist ? 6 : 0; }
+
   render(dt, focus) {
     const { r, cam, sun } = this;
     this.time += dt; U.uTime.value = this.time; this.sky.u.uTime.value = this.time;
@@ -240,8 +250,18 @@ export class Renderer {
     g.uSun.value.set(tmp.x * 0.5 + 0.5, tmp.y * 0.5 + 0.5, vis, this.rayGain);
     g.uTime.value = this.time;
     const k = this.post.ao.uniforms.uKey.value, kw = k.w; k.set(U.uSunV.value.x, U.uSunV.value.y, U.uSunV.value.z, kw);
-    r.autoClear = true; r.setRenderTarget(this.post.scene); r.setClearColor(this.clear || 0, 1);
+    r.autoClear = true; this.mirror?.();
+    r.setRenderTarget(this.post.scene); r.setClearColor(this.clear || 0, 1);
+    // a jump of the camera starts the history afresh
+    const P = this.post;
+    if (P.hist) {
+      cam.getWorldDirection(fwd);
+      if (this.lastP && (this.lastP.distanceTo(cam.position) > Math.max(3, this.shadowR * 0.5) || this.lastF.dot(fwd) < 0.8)) P.cut();
+      (this.lastP ||= new THREE.Vector3()).copy(cam.position); (this.lastF ||= new THREE.Vector3()).copy(fwd);
+      sun.shadow.bias = P.frame % 16; P.jitter(cam);
+    }
     r.render(this.scene, cam);
+    P.unjitter(cam);
     if (this.post.volRT) {
       const vu = this.post.vol.uniforms;
       vu.uCamW.value.copy(cam.matrixWorld); vu.uCamP.value.copy(cam.position); vu.uSunD.value.copy(this.sunDir); vu.tNoise.value = noiseTexture(); vu.uVol.value.w = this.time;
@@ -252,6 +272,7 @@ export class Renderer {
         else vu.uLP.value[i].w = 0;
       }
     }
+    P.still = !!this.hold || dt < 1e-3;
     this.post.render(cam, dt);
   }
 }

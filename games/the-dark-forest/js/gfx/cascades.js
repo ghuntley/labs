@@ -31,7 +31,7 @@ const GLSL = `
 		}
 		float getSunShadow(sampler2DShadow shadowMap, SunLightShadow S, int shadowIndex){
 			int o = shadowIndex * SUN_LIGHT_CASCADES;
-			float phi = interleavedGradientNoise(gl_FragCoord.xy) * PI2, tiles = S.shadowMapSize.x / S.shadowMapSize.y;
+			float phi = interleavedGradientNoise(gl_FragCoord.xy + S.shadowBias * 5.588238) * PI2, tiles = S.shadowMapSize.x / S.shadowMapSize.y;
 			vec3 p = vSunShadowWorldPosition.xyz, n = vSunShadowWorldNormal;
 			#ifdef CAST_LIGHT
 			// people: step out of their own small creases, which read as grime on a face

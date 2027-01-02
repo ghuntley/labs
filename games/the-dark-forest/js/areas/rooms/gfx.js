@@ -1,16 +1,12 @@
 // rooms: drawing hooks. See tests/the-dark-forest/tools/README.md.
+import { viewFor, loadView, useView, flashView, windowMaterial } from './views.js';
+import { surfaces as finishes, CLOTH } from './surfaces.js';
+
 export const build = {};
 export const models = {};
-export const surfaces = {};
+export const surfaces = { pane: windowMaterial, ...finishes };
 export const modes = {};
 export const ground = {};
-export async function init(v) {}
-export function needs(v, g, n) {}
-export async function fetch(v, g) {}
-export function setup(v, g) {}
-export function handle(v, e) {}
-export function cue(v, c, again) {}
-export function relit(v, env, look) {}
-export function update(v, dt, t) {}
-export function frame(v, dt) {}
-export function clear(v) {}
+export async function fetch(v, g) { const s = viewFor(g.m.L, g.beat.o); if (s) await loadView(s); }
+export function setup(v, g) { const s = viewFor(v.L, g.beat.o); useView(v, s); CLOTH.uBack.value = s ? Math.min(1.5, s[1]) : 0; }
+export function update(v) { flashView(v); }

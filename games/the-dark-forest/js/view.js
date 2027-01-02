@@ -12,6 +12,7 @@ import { V3, rnd, own, dispose, MIRROR, loadProps, additive, basic } from './gfx
 import { STAGE } from './gfx/stage.js';
 import { lightPlace } from './gfx/bake.js';
 import { CastLight, seat } from './gfx/rig.js';
+import { Movers } from './gfx/taa.js';
 import { crowdBodies, makeCrowd, placeCrowd } from './gfx/crowd.js';
 import * as AREA from './areas/gfx.js';
 import { SpaceView, spaceModels, isSpaceScene, craft, engines } from './gfx/space.js';
@@ -35,7 +36,7 @@ const HAZARD = { car: ['flycar', 1.3], debris: ['wreck1', 0.5], robot: ['robot',
 export class View {
   constructor(canvas, level, drops = 0) {
     this.R = new Renderer(canvas, level, drops);
-    this.castLight = new CastLight(this.R); this.fx = new FX(this.R); this.sc = new Scenery(this.R, this.fx);
+    this.castLight = new CastLight(this.R); this.movers = new Movers(V3); this.fx = new FX(this.R); this.sc = new Scenery(this.R, this.fx);
     this.beams = new Streaks(this.R.scene, 1500); this.glows = new Glows(this.R.scene, 3000);
     this.opts = { shake: 1, flash: 1, motion: 1, dof: 1 };
     this.camPos = V3(); this.camAt = V3(); this.focus = V3(); this.fov = 55;
@@ -80,7 +81,7 @@ export class View {
     await pre;
     if (!alive()) return false;
     this.clear();
-    this.R.field.set(null); this.castLight.reset();
+    this.R.field.set(null); this.castLight.reset(); this.movers.clear();
     this.setup(g);
     for (const c of g.fx) this.cue(c, true);
     g.events = g.events.filter(e => !(e.type === 'fx' && e.again));
@@ -483,7 +484,15 @@ export class View {
     // shadows gather on whatever the camera is looking at
     let at = this.focus;
     if (!this.L.space && (this.cine || this.talking || g.mode === 'rig')) { const d = Math.min(this.camPos.distanceTo(this.camAt), this.dof > 0.15 ? this.dofAt : 12); at = P3.subVectors(this.camAt, this.camPos).setLength(Math.max(0.5, d)).add(this.camPos); if (this.cine && this.camAt.distanceTo(this.focus) <= 15 && R.q.cascades < 2) at = this.focus; }
-    this.castLight.update(this, dt);
+    this.castLight.update(this, dt); R.noMirror = [this.beams.mesh, this.glows.mesh];
+    if (R.post.hist) {
+      if (this.cutNow) R.post.cut();
+      const M = this.movers, p = m.p; M.begin();
+      if (g.mode === 'drive') { M.add(p, p.x, p.y + (m.V.sail ? 5 : 1.6), p.z, m.V.sail ? 4 : 2.5, m.V.sail ? 3 : 0); for (const e of m.escort) M.add(e, e.x, e.y + 1.3, e.z, 2.6); }
+      else if (this.space?.ship) { const s = this.space.ship.position; M.add(p, s.x, s.y, s.z, (this.space.len || 10) * 0.6); }
+      else for (const [a, f] of this.figs) if (f.root.visible) M.add(a, a.x, f.root.position.y + f.height * 0.55, a.z, f.height * 0.27, f.height * 0.25);
+      R.post.movers = M.list;
+    }
     R.render(dt, at);
   }
 

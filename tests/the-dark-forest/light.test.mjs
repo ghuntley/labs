@@ -61,3 +61,11 @@ test('light on a face is held in range', async () => {
   const [d2, a2] = expose(0.2, 0.1, 1); assert.ok(d2 > 1 && a2 > 1 && a2 <= 1.8);
   assert.deepEqual(expose(1, 1, 1), [1, 1]);
 });
+
+test('temporal antialiasing jitters within a pixel and follows moving bodies', async () => {
+  const { JITTER, Movers } = await import('../../games/the-dark-forest/js/gfx/taa.js');
+  assert.ok(JITTER.every(([x, y]) => Math.abs(x) <= 0.5 && Math.abs(y) <= 0.5));
+  const M = new Movers((x, y, z) => new THREE.Vector3(x, y, z)), k = {};
+  M.begin(); M.add(k, 0, 0, 0, 1); assert.equal(M.list.length, 0);
+  M.begin(); M.add(k, 0.1, 0, 0, 1); assert.ok(Math.abs(M.list[0].d.x - 0.1) < 1e-9);
+});

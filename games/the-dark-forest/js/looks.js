@@ -5,12 +5,12 @@ import { LOOKS as AREA } from './areas/index.js';
 const IN = { env: 'hearth', age: 0.4, haze: 0.012, sky: 'grad', noSky: true, az: -0.7, el: 1.0, dens: 0.008, fall: 0, fogSun: 0, rays: 0, flare: 0, shadowR: 9, fill: 0.22, rim: 0.3, hemi: 0.9, amb: 1.3, exp: 1.3, power: 1.0, bloom: 0.09, shadowK: 0.6 };
 const OUT = { air: 'clear', vol: 0.0025, age: 0.55, moss: 0.2, bounce: 0x3a4030, sky: 'day', az: -2.3, el: 0.75, dens: 0.0012, fall: 0.01, exp: 0.95, amb: 1.1, power: 3.2, shadowR: 24, fill: 0.14, rim: 0.25, lamp: 0, glowK: 0.25 };
 const GREY = { air: 'grey', vol: 0.003, age: 0.6, moss: 0.2, bounce: 0x3a3a38, sky: 'overcast', az: -2.2, minEl: 0.7, dens: 0.003, fall: 0.012, power: 1.3, sun: 0xdde4ee, exp: 1.25, amb: 1.6, fogSun: 0.1, rays: 0, flare: 0, sat: 0.85, hemi: 0.5, fill: 0.2, rim: 0.3, glowK: 0.4, shadowR: 24, lamp: 0.4 };
-const GOLDEN = { ...OUT, air: 'low', vol: 0.003, sky: 'golden', az: -1.9, el: 0.043, minEl: 0.22, gain: 1.2, tint: [1.08, 1.0, 0.95], sun: 0xffb070, power: 3.0, dens: 0.0016, fogSun: 0.6, exp: 1.15, amb: 1.6, hemi: 0.6, hemiC: 0xb0a8c8, fill: 0.25, rim: 0.6, sat: 1.1, rays: 0.6, glowK: 0.7, glow: 0.35, fog: 0xb88878, cloudAmb: 1.0, cloudK: 1.2, flare: 0.25, lamp: 0.6 };
-const DUSK = { ...GOLDEN, air: 'dusk', tint: [0.8, 0.72, 1.0], gain: 0.75, sun: 0xff9a70, power: 1.9, minEl: 0.25, fog: 0x5c5470, dens: 0.0024, fogSun: 0.35, exp: 1.45, amb: 1.8, hemi: 1.0, hemiC: 0x8890c8, fill: 0.3, rim: 0.7, sat: 1.0, rays: 0.3, glowK: 1.0, lamp: 1, stars: 0.5, flare: 0.1, shade: [0.92, 0.96, 1.12] };
-const DAWN = { ...GOLDEN, air: 'low', tint: [1.0, 0.98, 1.05], gain: 1.0, sun: 0xffc890, power: 2.6, fog: 0xa8a0a8, dens: 0.002, fogSun: 0.5, sat: 1.0, hemiC: 0xa8b8d8, glowK: 0.6 };
+const GOLDEN = { ...OUT, air: 'low', vol: 0.003, sky: 'golden', az: -1.9, el: 0.043, minEl: 0.22, gain: 1.1, tint: [1.2, 1.0, 0.82], sun: 0xffb070, power: 3.0, dens: 0.0016, fogSun: 0.6, exp: 1.15, amb: 1.6, hemi: 0.6, hemiC: 0xb0a8c8, fill: 0.25, rim: 0.6, sat: 1.1, rays: 0.6, glowK: 0.7, glow: 0.35, fog: 0xb88878, cloudAmb: 1.0, cloudK: 1.2, flare: 0.25, lamp: 0.6 };
+const DUSK = { ...GOLDEN, air: 'dusk', sky: 'dusk', tint: [0.95, 0.9, 1.05], gain: 0.8, sun: 0xff9a70, power: 1.9, minEl: 0.25, fog: 0x5c5470, dens: 0.0024, fogSun: 0.35, exp: 1.45, amb: 1.8, hemi: 1.0, hemiC: 0x8890c8, fill: 0.3, rim: 0.7, sat: 1.0, rays: 0.3, glowK: 1.0, lamp: 1, stars: 0.5, flare: 0.1, shade: [0.92, 0.96, 1.12] };
+const DAWN = { ...GOLDEN, air: 'low', sky: 'dawn', tint: [1.15, 1.0, 0.92], gain: 1.0, sun: 0xffc890, power: 2.6, fog: 0xa8a0a8, dens: 0.002, fogSun: 0.5, sat: 1.0, hemiC: 0xa8b8d8, glowK: 0.6 };
 const NIGHT = { air: 'night', vol: 0.002, age: 0.5, moss: 0.1, sky: 'night', gain: 0.22, az: -2.0, minEl: 0.5, dens: 0.004, fall: 0.02, power: 1.2, sun: 0x8fa8ff, exp: 1.6, amb: 1.6, stars: 1.8, hemi: 1.0, hemiC: 0x6078b0, bounce: 0x181820, fill: 0.32, rim: 0.65, fogSun: 0.1, fog: 0x1c2840, flare: 0.1, rays: 0.2, glowK: 1.3, lamp: 1.2, shadowR: 22, bloom: 0.1, shade: [0.9, 0.98, 1.15], vig: 0.5 };
 const RAIN = { ...GREY, tint: [0.62, 0.68, 0.8], gain: 0.6, sun: 0xa8b8d8, power: 1.1, fog: 0x3a4250, dens: 0.008, fall: 0.012, exp: 1.55, hemi: 0.9, hemiC: 0x8898b8, fill: 0.3, rim: 0.55, weather: 'rain', wet: 0.8, wind: 2.2, glowK: 1.2, lamp: 1, sat: 0.8, con: 1.1, vig: 0.55, storm: true };
-const HAZE = { ...OUT, air: 'haze', moss: 0, age: 0.9, tint: [1.25, 1.0, 0.7], gain: 0.95, sun: 0xffd8a0, power: 2.8, el: 0.6, fog: 0xb89a70, dens: 0.0035, fall: 0.008, fogSun: 0.4, exp: 1.05, hemi: 0.6, hemiC: 0xd8c0a0, bounce: 0x806040, weather: 'dust', sat: 0.95, fill: 0.2, rays: 0.3 };
+const HAZE = { ...OUT, air: 'haze', sky: 'hazy', moss: 0, age: 0.9, tint: [1.25, 1.0, 0.7], gain: 0.95, sun: 0xffd8a0, power: 2.8, el: 0.6, fog: 0xb89a70, dens: 0.0035, fall: 0.008, fogSun: 0.4, exp: 1.05, hemi: 0.6, hemiC: 0xd8c0a0, bounce: 0x806040, weather: 'dust', sat: 0.95, fill: 0.2, rays: 0.3 };
 const SPACE = { env: 'studio', envK: 0.2, envMix: 0.7, vol: 0, haze: 0.004, grime: 0, age: 0.35, rimW: 0.3, sky: 'space', az: -0.6, el: 0.35, minEl: -1, power: 3.4, sun: 0xfff4e8, dens: 0, amb: 1.6, hemi: 0.9, hemiC: 0x8090c0, bounce: 0x202838, exp: 1.25, bloom: 0.12, streak: 0.7, flare: 0.6, rays: 0.2, shadowR: 40, fill: 0.28, rim: 0.6, liveSky: true, vig: 0.55, centred: true, glowK: 1.2, neb1: [0.05, 0.08, 0.2], neb2: [0.14, 0.07, 0.1], gain: 1 };
 
 const room = o => ({ ...IN, zen: [0.5, 0.4, 0.3], hor: [0.35, 0.27, 0.2], ground: [0.15, 0.1, 0.07], sun: 0xffc890, fog: 0x120c08, hemiC: 0xc8a080, bounce: 0x6a5040, pane: 0x203050, ...o });
@@ -24,7 +24,7 @@ const space = o => ({ ...SPACE, ...o });
 const port = o => deck({ env: 'hangar', envK: 0.3, envMix: 0.8, vol: 0.002, noSky: false, sky: 'space', zen: undefined, hor: undefined, ground: undefined, neb1: [0.06, 0.09, 0.22], neb2: [0.16, 0.08, 0.1], gain: 1, seed: 0.4, az: -1.2, el: 0.35, power: 2.2, sun: 0xfff0e0, amb: 2.2, hemi: 1.6, exp: 1.35, dens: 0.004, fogMax: 0.12, fogSky: 30, shadowR: 14, fill: 0.32, rim: 0.7, centred: true, ...o });
 
 const TIMES = { day: OUT, overcast: GREY, sunset: GOLDEN, dusk: DUSK, dawn: DAWN, night: NIGHT, rain: RAIN, haze: HAZE,
-  winter: { ...DUSK, tint: [0.7, 0.8, 1.1], gain: 0.7, sun: 0xa8b8ff, power: 1.5, fog: 0x4a5670, dens: 0.003, hemiC: 0x90a8e0, hemi: 1.2, weather: 'snow', sat: 0.8, moss: 0, leaf: 0x8090a0, bounce: 0x8090a8, stars: 1.2, exp: 1.3 },
+  winter: { ...DUSK, sky: 'dusk', fogSkyK: 0.3, tint: [0.7, 0.8, 1.1], gain: 0.7, sun: 0xa8b8ff, power: 1.5, fog: 0x4a5670, dens: 0.003, hemiC: 0x90a8e0, hemi: 1.2, weather: 'snow', sat: 0.8, moss: 0, leaf: 0x8090a0, bounce: 0x8090a8, stars: 1.2, exp: 1.3 },
   dream: { ...GREY, tint: [1.1, 0.95, 1.05], gain: 0.9, sun: 0xffe0e8, power: 1.8, fog: 0x9a90a8, dens: 0.02, fall: 0.01, exp: 1.35, hemi: 1.0, hemiC: 0xd0c0e0, weather: 'snow', wind: 2, glowK: 1.1, lamp: 1, bloom: 0.14, fill: 0.3, rim: 0.6, moss: 0, vig: 0.6, sat: 0.9 },
   chaos: { ...OUT, air: 'low', moss: 0, env: 'night', envMix: 0.3, sky: 'grad', zen: [0.05, 0.02, 0.06], hor: [0.6, 0.22, 0.12], ground: [0.15, 0.06, 0.05], neb1: [0.5, 0.2, 0.3], stars: 1.2, az: -1.8, el: 0.3, power: 2.6, sun: 0xff9060, glow: 0.5, bodies: [[-1.8, 0.3, 0.07, [1, 0.45, 0.2], 2], [-1.1, 0.45, 0.035, [0.5, 0.7, 1], 2], [-2.4, 0.18, 0.05, [1, 0.8, 0.5], 2]], fog: 0x6a3028, dens: 0.0025, fall: 0.01, exp: 1.25, amb: 1.4, hemi: 0.9, hemiC: 0xc090a0, bounce: 0x502018, fill: 0.28, rim: 0.7, weather: 'embers', glowK: 1, bloom: 0.12, flat: 0.06, fogSun: 0.3 },
   stable: { ...OUT, air: 'low', moss: 0, env: 'hall', envMix: 0.3, sky: 'grad', zen: [0.12, 0.16, 0.3], hor: [0.85, 0.6, 0.38], ground: [0.25, 0.18, 0.12], az: -2.0, el: 0.4, power: 3, sun: 0xffd0a0, glow: 0.4, bodies: [[-2.0, 0.4, 0.06, [1, 0.8, 0.55], 2]], fog: 0xa08060, dens: 0.0018, fall: 0.01, exp: 1.05, amb: 1.3, hemi: 0.8, hemiC: 0xc0b0b0, bounce: 0x604830, fill: 0.22, rim: 0.5, weather: 'dust', glowK: 0.8, flat: 0.05 },
@@ -39,10 +39,10 @@ const LOOKS = {
   'graveyard.rain': { ...RAIN, weather: 'storm', gain: 0.45, fog: 0x262c38, dens: 0.012, moss: 0.3, age: 1 },
   'graveyard.dawn': { ...DAWN, az: -0.9, moss: 0.2, age: 0.9, wet: 0.3, fogSun: 0.3, dens: 0.0015 },
   deck: { ...NIGHT, az: -1.9, dens: 0.0012, fall: 0.01, shadowR: 30, power: 1.5, hemi: 1.2, wind: 2 },
-  shipyard: { ...DUSK, az: -2.2, shadowR: 40, age: 1, moss: 0, dens: 0.002 },
+  shipyard: { ...DUSK, sky: 'evening', gain: 0.6, tint: [0.85, 0.8, 1.0], az: -2.2, shadowR: 40, age: 1, moss: 0, dens: 0.002 },
   command: deck({ env: 'studio', haze: 0.02, zen: [0.24, 0.3, 0.38], hor: [0.18, 0.22, 0.28], ground: [0.07, 0.08, 0.1], sun: 0xa0b8f0, power: 1.0, hemiC: 0x8098b8, bounce: 0x283040, exp: 1.8, amb: 1.7, fill: 0.3, rim: 0.7, vig: 0.6, bloom: 0.12, dens: 0.015, fog: 0x080c12, shadowR: 14 }),
-  courtyard: { ...OUT, az: 1.2, el: 0.85, fog: 0xb0b0b0, dens: 0.003, tint: [1.05, 1.0, 0.95], sat: 0.95, age: 0.8, amb: 1.4, hemi: 0.6, exp: 1.1, fill: 0.2 },
-  'courtyard.dusk': { ...DUSK, age: 0.8, dens: 0.004, exp: 1.7, hemi: 1.3 },
+  courtyard: { ...OUT, sky: 'fair', az: 1.2, el: 0.85, fog: 0xb0b0b0, dens: 0.003, tint: [1.05, 1.0, 0.95], sat: 0.95, age: 0.8, amb: 1.4, hemi: 0.6, exp: 1.1, fill: 0.2 },
+  'courtyard.dusk': { ...DUSK, sky: 'golden', gain: 0.6, tint: [0.9, 0.8, 1.0], age: 0.8, dens: 0.004, exp: 1.7, hemi: 1.3 },
   orrery: { ...VOID, noDisc: true, neb1: [0.02, 0.08, 0.14], neb2: [0.02, 0.04, 0.1], gain: 0.7, el: 0.8 },
   flat: room({ env: 'home', pane: 0x30406a, paneK: 1.4, exp: 1.4, hemi: 1.1, fill: 0.28, rim: 0.45 }),
   basement: night({ env: 'cellar', age: 1, haze: 0.03, vol: 0.004, exp: 1.8, hemi: 1.3, fill: 0.36, rim: 0.8, weather: 'motes', vig: 0.65, dens: 0.02 }),
@@ -69,25 +69,25 @@ const LOOKS = {
   'desert.dusk': { ...DUSK, moss: 0, az: -1.57, dens: 0.0012, stars: 1.5 },
   'desert.night': { ...NIGHT, moss: 0, dens: 0.002, bloom: 0.14, shadowR: 30, glowK: 2.2, exp: 1.4 },
   eden: { ...OUT, az: -2.1, el: 0.6, dens: 0.0007, sat: 1.12, weather: 'motes' },
-  'eden.sunset': { ...GOLDEN, az: -2.5, dens: 0.0007, fogSun: 0.4 },
+  'eden.sunset': { ...GOLDEN, sky: 'evening', az: -2.5, dens: 0.0007, fogSun: 0.4 },
   villa: day({ env: 'hearth', lightK: 0.6, lamp: 0.6, shadowR: 12, exp: 1.2 }),
   'villa.rain': room({ env: 'hearth', storm: true, zen: [0.36, 0.3, 0.28], hor: [0.28, 0.23, 0.2], sun: 0xffc090, power: 0.9, pane: 0x405070, paneK: 1.5, exp: 1.5, hemi: 1.2, fill: 0.3, rim: 0.55, shadowR: 12, vig: 0.5 }),
-  lake: { ...OUT, ...ROAD, az: 0.6, el: 0.6, dens: 0.0006, sat: 1.12, hemi: 0.5 },
+  lake: { ...OUT, sky: 'clear', ...ROAD, az: 0.6, el: 0.6, dens: 0.0006, sat: 1.12, hemi: 0.5 },
   forestroad: { ...OUT, ...ROAD, az: -2.2, el: 0.5, sun: 0xffe0b8, dens: 0.0022, fall: 0.012, fog: 0x98a4b4, fogSun: 0.5, vol: 0.004, amb: 1.6, exp: 1.15, hemi: 0.8, hemiC: 0xc0c8e0, moss: 0.5 },
-  snowline: { ...GOLDEN, az: -0.5, dens: 0.0004, moss: 0, fogY: -100, weather: 'snow', wind: 1.5, fogSun: 0.3, exp: 1.0 },
+  snowline: { ...GOLDEN, sky: 'evening', az: -0.5, dens: 0.0004, moss: 0, fogY: -100, weather: 'snow', wind: 1.5, fogSun: 0.3, exp: 1.0 },
   gallery: room({ env: 'gallery', age: 0.25, haze: 0.015, vol: 0.003, zen: [0.4, 0.33, 0.28], hor: [0.3, 0.25, 0.2], sun: 0xffd0a0, power: 1.0, el: 1.1, hemi: 1.1, exp: 1.5, shadowR: 18, fill: 0.3, rim: 0.6, vig: 0.55, dens: 0.012 }),
   launch: { ...NIGHT, az: 0.8, flare: 0, dens: 0.0006, fall: 0.004, shadowR: 60, moss: 0, fogSky: 2500, vol: 0.0005, haze: 0.0005 },
   'launch.overcast': { ...GREY, dens: 0.002, moss: 0, shadowR: 30 },
   stars: space({ seed: 0.55, gain: 0.9, neb1: [0.04, 0.07, 0.2], neb2: [0.1, 0.05, 0.12], flare: 0, rays: 0, az: 1.4, el: 1.1, noDisc: true, streak: 0.4 }),
   study: day({ env: 'hearth', sun: 0xffd8a8, vol: 0.005, weather: 'motes', lightK: 0.6, lamp: 0.6, exp: 1.05, amb: 1.0, pane: 0xd8c0a0 }),
-  ascent: { ...OUT, dens: 0.0003, fall: 0.002, fogY: -300, fogSky: 3000, shadowR: 40, az: -0.8, el: 0.5, centred: true, vol: 0 },
+  ascent: { ...OUT, sky: 'clear', dens: 0.0003, fall: 0.002, fogY: -300, fogSky: 3000, shadowR: 40, az: -0.8, el: 0.5, centred: true, vol: 0 },
   'ascent.orbit': space({ seed: 0.2, az: -0.8, el: 0.4 }),
   deep: space({ seed: 0.8, gain: 1.0, az: 0.4, el: 0.5, hemi: 1.3 }),
   'deep.insight': { ...VOID, noDisc: true, gain: 1.1, neb1: [0.04, 0.14, 0.3], neb2: [0.1, 0.2, 0.35], seed: 0.3, weather: 'bubbles', dens: 0.004, fog: 0x02060c, fall: 0, fogSun: 0, fogMax: 0.6, vig: 0.8, shade: [0.85, 1, 1.2] },
   sun: space({ az: -1.57, el: 0.1, power: 4, sun: 0xffd8a0, flare: 0.2, rays: 0.3, bloom: 0.14, gain: 0.6, noDisc: true }),
-  elevator: { ...OUT, dens: 0.0003, fall: 0.002, fogY: -300, fogSky: 3000, shadowR: 30, centred: true, vol: 0 },
+  elevator: { ...OUT, sky: 'clear', dens: 0.0003, fall: 0.002, fogY: -300, fogSky: 3000, shadowR: 30, centred: true, vol: 0 },
   'elevator.orbit': space({ seed: 0.25, az: -0.5 }),
-  fusion: { ...OUT, weather: 'petals', sat: 1.1, dens: 0.001, az: 1.0, el: 0.7, amb: 1.4, hemi: 0.6, exp: 1.1 },
+  fusion: { ...OUT, sky: 'fair', weather: 'petals', sat: 1.1, dens: 0.001, az: 1.0, el: 0.7, amb: 1.4, hemi: 0.6, exp: 1.1 },
   station: space({ seed: 0.35, az: -1.0, el: 0.02, minEl: 0.1, shadowR: 60 }),
   mind: { ...VOID, sky: 'void', env: 'neon', envK: 0.2, zen: [0.005, 0.008, 0.02], hor: [0.02, 0.03, 0.06], neb1: [0.1, 0.15, 0.3], neb2: [0.2, 0.15, 0.3], weather: 'gossamer', bloom: 0.16, power: 1 },
   balcony: { ...NIGHT, dens: 0.0015, moss: 0, power: 1.5, hemi: 1.3 },
@@ -103,7 +103,7 @@ const LOOKS = {
   'sphere.dim': cabin({ env: 'dark', zen: [0.2, 0.22, 0.3], hor: [0.16, 0.17, 0.24], ground: [0.08, 0.08, 0.12], sun: 0x90a0d0, power: 1.0, hemiC: 0x7080a8, bounce: 0x303848, fog: 0x0a0c14, dens: 0.01, exp: 2.0, fill: 0.5, rim: 1.2, vig: 0.6, lightK: 1.2, sat: 0.8 }),
   'sphere.assembly': cabin({ shadowR: 30, dens: 0.004, fog: 0x405068, power: 1.4, zen: [0.5, 0.56, 0.68], hor: [0.42, 0.48, 0.6], ground: [0.25, 0.3, 0.4], exp: 0.8, amb: 0.9, hemi: 0.9 }),
   desertroad: { ...HAZE, ...ROAD, dens: 0.0022 },
-  'desertroad.sunset': { ...GOLDEN, ...ROAD, moss: 0, az: -1.7, weather: 'dust', age: 0.9 },
+  'desertroad.sunset': { ...GOLDEN, sky: 'evening', ...ROAD, moss: 0, az: -1.7, weather: 'dust', age: 0.9 },
   village: { ...HAZE, dens: 0.003 },
   'village.night': { ...NIGHT, moss: 0, age: 0.9, dens: 0.002, power: 1.0, exp: 1.4, gain: 0.15, vol: 0.0008, haze: 0.001 },
   'village.overcast': { ...GREY, moss: 0, age: 0.9, weather: 'ash' },

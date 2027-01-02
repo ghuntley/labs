@@ -5,6 +5,7 @@ import { material, U, noiseTexture, hasRelief } from './materials.js';
 import { box, cylinder, withEdges } from './shapes.js';
 import { decalMaterial, decalMesh } from './decals.js';
 import { terrain, water, grass } from './ground.js';
+import { water as lake } from './water.js';
 import { tex } from './assets.js';
 import { rng, lerp } from '../util.js';
 
@@ -145,7 +146,7 @@ export class Scenery {
     await this.setLook(env, look);
     this.MT = MT; this.TX = TX;
     if (ground) { root.add(ground); this.hooks.ground = ground; }
-    if (L.water) { this.hooks.water = (G.water || water)({ ...L.water, R }, L, this); if (this.hooks.water) root.add(this.hooks.water); }
+    if (L.water) { this.hooks.water = (G.water || (q.field && R.floatOK ? lake : water))({ ...L.water, R }, L, this); if (this.hooks.water) root.add(this.hooks.water); }
     if (L.grass && q.grass) { const g = (G.grass || grass)({ height: L.height, ...L.grass, density: (L.grass.density || 1) * q.grass }, L, this); if (g) { root.add(g); this.hooks.grass = g; } }
 
     const batch = new Batch(), shell = new Batch(), r = rng(L.seed), groups = {};

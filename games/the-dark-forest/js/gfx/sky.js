@@ -48,8 +48,15 @@ vec3 space(vec3 d){
   if(uCapture<.5) c+=stars(d)*(.35+band*.5);
   return c;
 }
+uniform vec2 uEnc; // log curve of the encoding, unused
 vec3 photo(vec3 d){
   float az=atan(d.z,d.x)-uRot;
+  if(uEnc.x>0.){
+    float el=asin(clamp(d.y,.004,1.));
+    vec2 uv=vec2(az/6.2832+.5, el/1.5708);
+    vec3 c=(exp2(textureLod(tSky,uv,uCapture*4.).rgb*log2(1.+uRange*uEnc.x))-1.)/uEnc.x;
+    return uCapture>.5?min(c,vec3(2.5)):c;
+  }
   vec2 uv=vec2(az/6.2832+.5, .5+asin(clamp(d.y,.01,1.))/3.14159);
   vec3 c=textureLod(tSky,uv,uCapture*3.).rgb; c=min(c*c*uRange, vec3(5.));
   return c;
@@ -129,7 +136,7 @@ export class Sky {
   constructor() {
     const U = v => ({ value: v });
     this.u = {
-      tSky: U(null), tNoise: U(noiseTexture()), tCloud: U(noiseTexture()), tMoon: U(noiseTexture()), tEnv: U(noiseTexture()), tStars: U(noiseTexture()), uEnv: U(new THREE.Vector4()), uEnvT: U(col(0xffffff)), uRange: U(1), uRot: U(0), uMode: U(0), uTime: U(0), uGain: U(1), uCapture: U(0), uStars: U(0), uSeed: U(0), uFlash: U(0),
+      tSky: U(null), tNoise: U(noiseTexture()), tCloud: U(noiseTexture()), tMoon: U(noiseTexture()), tEnv: U(noiseTexture()), tStars: U(noiseTexture()), uEnv: U(new THREE.Vector4()), uEnvT: U(col(0xffffff)), uRange: U(1), uEnc: U(new THREE.Vector2()), uRot: U(0), uMode: U(0), uTime: U(0), uGain: U(1), uCapture: U(0), uStars: U(0), uSeed: U(0), uFlash: U(0),
       uTint: U(col(0xffffff)), uGround: U(col(0)), uSunDir: U(new THREE.Vector3(0, 1, 0)), uSunCol: U(col(0xffffff)), uZen: U(col(0)), uHor: U(col(0)), uNeb1: U(col(0x304080)), uNeb2: U(col(0x803040)),
       uBody: U([0, 1, 2].map(() => new THREE.Vector4())), uBodyC: U([0, 1, 2].map(() => new THREE.Vector4())), uSunP: U(new THREE.Vector4(0.0004, 20, 0.3, 0)),
     };
@@ -160,15 +167,37 @@ export class Sky {
     parent?.add(this.mesh); this.mesh.visible = vis; this.mesh.material = this.baked;
   }
 
+  // The colour of the sky just above the horizon all the way round, for the haze in front of distant things.
+  ring(renderer) {
+    if (!this.ringRT) {
+      this.ringRT = new THREE.WebGLRenderTarget(64, 1, { type: THREE.HalfFloatType, depthBuffer: false, wrapS: THREE.RepeatWrapping, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3));
+      const frag = FRAG.replace('void main(){', 'void skyMain(){') + `
+        varying vec2 vQ;
+        void main(){ vec3 acc=vec3(0.);
+          for(int i=-3;i<=3;i++)for(int j=0;j<3;j++){ float a=(vQ.x+float(i)/96.)*6.2832, e=.03+float(j)*.06; gDir=vec3(cos(a)*cos(e),sin(e),sin(a)*cos(e)); skyMain(); acc+=min(gl_FragColor.rgb,vec3(3.)); }
+          gl_FragColor=vec4(acc/21.,1.); }`;
+      this.ringMesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: this.u, depthTest: false, depthWrite: false, vertexShader: 'varying vec2 vQ; void main(){ vQ=position.xy*.5+.5; gl_Position=vec4(position.xy,0.,1.); }',
+        fragmentShader: frag.replace('varying vec3 vDir;', 'vec3 gDir;').replace('normalize(vDir)', 'normalize(gDir)') }));
+      this.ringMesh.frustumCulled = false; this.ringCam = new THREE.Camera();
+    }
+    const prev = renderer.getRenderTarget(), cap = this.u.uCapture.value, st = this.u.uStars.value;
+    this.u.uCapture.value = 1; this.u.uStars.value = 0;
+    renderer.setRenderTarget(this.ringRT); renderer.render(this.ringMesh, this.ringCam); renderer.setRenderTarget(prev);
+    this.u.uCapture.value = cap; this.u.uStars.value = st;
+    return this.ringRT.texture;
+  }
+
   // Returns lighting derived from the chosen sky.
   async set(o) {
     const u = this.u, info = SKIES[o.sky];
     const mode = info ? 0 : { space: 1, grad: 2, void: 3 }[o.sky] ?? 2;
     const [t, cl, moon, env] = await Promise.all([info ? tex(info.file || `tex/sky_${o.sky}.webp`, { srgb: false, clampV: true }) : null, tex('tex/cloud.webp', { srgb: false }), o.bodies ? tex('tex/moon.webp', { clampV: true }) : null, o.env ? probe(o.env) : null, mode === 1 ? tex(o.starmap || 'tex/stars.webp', { clampV: true }).then(t => { u.tStars.value = t; }) : null]);
     u.tCloud.value = cl; if (moon) u.tMoon.value = moon;
-    u.tSky.value = t; u.uMode.value = mode; u.uRange.value = info?.range ?? 6;
+    u.tSky.value = t; u.uMode.value = mode; u.uRange.value = info?.range ?? 6; u.uEnc.value.set(info?.log || 0, 0);
     const az = o.az ?? 0.8;
     let el = o.el ?? info?.el ?? 0.6;
+    const vel = info?.log ? info.el : el; // the glow in the photograph sits where its sun was
     u.uRot.value = info ? az - (info.u - 0.5) * Math.PI * 2 : 0;
     u.uTint.value = col(o.tint ?? 0xffffff); u.uGain.value = o.gain ?? 1;
     u.uStars.value = o.stars ?? 0; this.live = !!o.liveSky;
@@ -183,9 +212,9 @@ export class Sky {
     const power = o.power ?? 2.6;
     // keep cast shadows usable when the photographed sun grazes the horizon
     const lel = Math.max(el, o.minEl ?? 0.16);
-    u.uSunDir.value.set(Math.cos(az) * Math.cos(el), Math.sin(el), Math.sin(az) * Math.cos(el));
+    u.uSunDir.value.set(Math.cos(az) * Math.cos(vel), Math.sin(vel), Math.sin(az) * Math.cos(vel));
     u.uSunCol.value = sun.clone().multiplyScalar(Math.min(power, 3) * 0.5);
-    u.uSunP.value.set(0.0003, o.disc ?? 0, o.glow ?? 0.25, o.noDisc ? 1 : 0);
+    u.uSunP.value.set(info?.log ? 0.00012 : 0.0003, o.disc ?? (info?.log && !o.noDisc ? info.disc ?? 12 : 0), o.glow ?? 0.25, o.noDisc ? 1 : 0);
     for (let i = 0; i < 3; i++) {
       const b = o.bodies?.[i];
       if (!b) { u.uBody.value[i].set(0, 1, 0, 0); continue; }
