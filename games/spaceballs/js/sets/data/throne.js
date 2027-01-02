@@ -27,7 +27,7 @@ const study = {
   marks: {
     door: [2, 0, -4.3, N], mid: [0, 0, -1.5, N], throne: [0, 0, 4.3, S], king: [0, 0, 1.6, S], guest: [0, 0, 0, N], guest2: [1.3, 0, -0.6, N], guest3: [-1.3, 0, -0.6, N], guest4: [2.3, 0, -1.3, -0.4],
     chair: [-3.2, 0, 3.2, 2.4], usher: [3.2, 0, -3.2, W], window: [-4.0, 0, 0, W],
-    throne2: [-3.2, 0, 3.2, 2.4], dais: [0, 0, 2.1, S], hearth: [3.8, 0, 0, E], guard1: [-2.5, 0, 2, S], guard2: [2.5, 0, 2, S], guard3: [0.8, 0, -4, N], guard4: [3.2, 0, -4, N],
+    throne2: [-3.2, 0, 3.2, 2.4], dais: [0, 0, 2.1, S], hearth: [3.8, 0, 0, E], guard1: [-2.5, 0, 2, S], guard2: [2.5, 0, 2, S], guard3: [0.8, 0, -4, N], guard4: [2.9, 0, -4.2, N],
     ...many('court', 6, i => [(i % 2 ? 1 : -1) * 3, 0, -2.5 + (i >> 1) * 1.5, i % 2 ? W : E]), outside: [2, 0, -6.5, N], desk: [0, 0, 2.2, N],
   },
   props: { ...props, door: { at: [2, 0, -5], size: [1.8, 3, 0.3], st: { open: 0 } } },

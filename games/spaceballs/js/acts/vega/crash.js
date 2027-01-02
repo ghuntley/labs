@@ -17,7 +17,7 @@ const descent = scene('descent', 'Nose up!', 32, [1860, 1898], 'space', async g 
     onAt: [{ at: 0.05, fn: () => g.bark('descent.1', { force: true }) }, { at: 0.5, fn: () => g.bark('descentBarks.3') }] });
   await g.cut(async () => {
     const h = rideOf(g), end = v3(L.x, L.y + h, L.z);
-    g.cam.shot({ pos: vadd(end, v3(Math.cos(L.yaw) * 22, 3, -Math.sin(L.yaw) * 22)), at: ship, fov: 50 });
+    g.cam.shot({ pos: vadd(end, v3(Math.cos(L.yaw) * 15 + Math.sin(L.yaw) * 8, 2.5, -Math.sin(L.yaw) * 15 + Math.cos(L.yaw) * 8)), at: ship, fov: 50 });
     const hit = P(60, h); await ship.move({ to: hit, pitch: 0 }, 0.8, 'in');
     g.sfx('crash'); g.shake(1); setFx(g, 'wreck', 1); g.fx('sand', { at: hit, scale: 8 }); const dust = g.emitter('sandBlow', ship, { scale: 5 }); g.sfx('skid');
     await ship.move({ to: end, roll: 0 }, 2.2, 'out'); dust.stop(); ship.set('thrust', 0);
@@ -62,19 +62,20 @@ const dryer = scene('dryer', 'Survival gear only', 34, [1990, 2095], 'desert', a
   const trunk = g.prop('trunk', { model: 'trunk', at: [0, 0, 0] }); trunk.ride(starr, 0.9, 0.5, 0, Math.PI / 2);
   barf.ride(starr, 1.8, 0, 0); barf.pose('carryHeavy'); starr.pose('carryHeavy');
   vespa.hold('parasol'); tag(g, [vespa, dot]);
+  const cart = g.prop('cart', { model: 'cart', at: [0, 0, 0] }); cart.ride(dot, 0, 0, -1.0);
   const legs = [0.25, 0.5, 0.75, 1].map(u => along(g, 'shipDoor', stop, u));
   lead(g, starr, { ahead: 6, side: 2.5, up: 2 });
   const nag = g.every(() => { barf.speed = starr.speed; });
   await g.play('balance', { text: 'Haul the princess’s “bare necessities” across the dunes', style: 'trunk', pose: null, load: null, keepCam: true, path: legs, speed: 1.7, label: 'Trunk', barks: { drop: 'haul' }, onLeg: (g, s, i) => { if (i < 4) g.bark('haul.' + i); } });
-  nag(); halt([vespa, dot]);
+  nag(); halt([vespa, dot]); cart.ride(null);
   await g.cut(async () => {
     barf.ride(null); trunk.ride(null); starr.pose('idle'); barf.pose('idle');
-    starr.place(g.by(stop, -0.9, 0)); barf.place(g.by(stop, 0.9, 0)); trunk.place(g.by(stop, 0, 0.9, Math.PI / 2));
-    vespa.place(g.by(stop, 0.3, 2.6, Math.PI)); dot.place(g.by(stop, 1.8, 3, Math.PI)); g.sfx('thud');
+    starr.place(g.by(stop, -0.9, 0)); barf.place(g.by(stop, 0.9, 0)); trunk.place(g.by(stop, 0, 0.9, -Math.PI / 2));
+    vespa.place(g.by(stop, 0.3, 2.6, Math.PI)); dot.place(g.by(stop, 1.8, 3, Math.PI)); cart.place(g.by(stop, 2.8, 3.6, Math.PI - 0.4)); g.sfx('thud');
     let dryerP;
     await g.talk('dryer', {
-      open: async () => { g.insert(trunk, { d: 2.6, lift: 0.6, up: 1 }); starr.do('reach'); g.sfx('unlock'); await trunk.tween({ open: 1 }, 0.6); dryerP = g.prop('dryer', { model: 'bigdryer', at: [trunk.x, trunk.y + 0.5, trunk.z], yaw: trunk.yaw }); g.sfx('sting', { vol: 0.5 }); await dryerP.move({ y: trunk.y + 0.9 }, 0.5, 'back'); await g.wait(0.8); },
-      drop: async () => { g.group([starr, vespa]); starr.do('throw'); const to = g.by(trunk, 0, 2.2); await dryerP.move({ to: [to[0], to[1] + 0.25, to[2]], arc: 0.8, roll: 1.4 }, 0.6, 'linear'); g.sfx('thud'); g.fx('sand', { at: to, scale: 1.5 }); vespa.do('gasp'); await g.wait(0.6); },
+      open: async () => { g.cam.shot({ pos: g.by(stop, 3.4, 0.2, 0, 2.0), at: g.by(stop, 0, 0.9, 0, 1.0), fov: 45 }); g.cam.s.auto = true; starr.do('reach'); g.sfx('unlock'); await trunk.tween({ open: 1 }, 0.6); dryerP = g.prop('dryer', { model: 'bigdryer', at: [trunk.x, trunk.y + 0.5, trunk.z], yaw: trunk.yaw + 1.2 }); g.sfx('sting', { vol: 0.5 }); await dryerP.move({ y: trunk.y + 0.9 }, 0.5, 'back'); await g.wait(0.8); },
+      drop: async () => { g.group([starr, vespa]); starr.do('throw'); const to = g.by(trunk, 0, 1.8); await dryerP.move({ to: [to[0], to[1] + 0.25, to[2]], arc: 0.8, roll: 1.4 }, 0.6, 'linear'); g.sfx('thud'); g.fx('sand', { at: to, scale: 1.5 }); vespa.do('gasp'); await g.wait(0.6); },
       echo: async () => { g.cam.shot({ pos: vadd(vespa, v3(30, 12, 30)), at: vespa, fov: 50, to: { pos: vadd(vespa, v3(45, 18, 45)) }, dur: 2.5 }); g.fx('shockwave', { at: vespa, scale: 3 }); await g.wait(2.2); },
     });
     await g.talk('angry', { each: L => { if (L.id === 'angry.1') starr.go(g.by(stop, -1.2, 2), { face: vespa }); },
@@ -84,4 +85,4 @@ const dryer = scene('dryer', 'Survival gear only', 34, [1990, 2095], 'desert', a
   await g.cut(async () => { g.cam.shot({ pos: vadd(g.pos(stop), v3(-14, 5, -14)), at: g.pos(along(g, stop, 'camp', 0.4)), fov: 50 }); for (const a of [starr, barf]) a.go(along(g, stop, 'camp', 0.6)); await g.wait(2.5); });
 });
 
-export default { id: 'crash', cast: ['starr', 'barf', 'vespa', 'dot'], models: ['eagle5', 'vega', 'trunk', 'bigdryer', 'luggage'], scenes: [descent, landed, dryer] };
+export default { id: 'crash', cast: ['starr', 'barf', 'vespa', 'dot'], models: ['eagle5', 'vega', 'trunk', 'bigdryer', 'luggage', 'cart'], scenes: [descent, landed, dryer] };

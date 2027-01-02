@@ -158,7 +158,7 @@ export async function flight(g, o) {
   const path = spline(rest.path || [[0, 0, 0], [0, 0, (rest.len || 1500) / 2], [0, 0, rest.len || 1500]]), [bw, bh] = rest.box || [14, 8];
   const F = path.frame(path.len * 0.62), p = vadd(vadd(F.p, F.r, bw * 0.85), F.u, bh * 0.6);
   const k = Math.max(0.6, Math.max(...(g.models[rest.model || 'eagle5']?.size || [9])) / 9);
-  const m = g.prop('flymerch', { model: 'merch', at: p, scale: 5 * k });
+  const m = g.prop('flymerch', { model: 'merch', name: merch, at: p, scale: 5 * k });
   const glow = g.emitter('glitter', p, { scale: 3 * k });
   const stop = g.every(() => { const s = g.activity?.s?.ship; if (s && Math.hypot(s.x - p.x, s.y - p.y, s.z - p.z) < 7 * k) { stop(); m.remove(); glow.stop(); g.grabMerch(merch, p); } }, true);
   const r = await g.play('fly', rest);
@@ -199,7 +199,7 @@ export const drive = {
       s.rocks.push({ d, x, p: g.prop('rock' + i, { model: o.rock || 'play/boulder', at: p, yaw: i * 1.7, scale: o.rockScale || 1.6, size: [2, 1.5, 2] }) });
     }
     s.car.set('thrust', 1); s.dust = g.emitter('sandBlow', s.car, { off: [0, 0.3, -3], scale: 1.2 }); s.hum = g.loop('engine', 0.4, 0.8);
-    g.cam.drive((c, dt) => { const q = s.car; c.at = q.rel(0, 1.6, 6); const want = q.rel(0, 4.2, -10); want.y = Math.max(want.y, g.world.ground(want.x, want.z) + 1.5); c.pos = s.cp ? vmix(s.cp, want, Math.min(1, (dt || 1) * 6)) : want; s.cp = c.pos; c.fov = 55 + (s.v - s.top) * 0.8; });
+    g.cam.drive((c, dt) => { const q = s.car; c.at = q.rel(0, 1.5, 5); const want = q.rel(0, 3.4, -8.5); want.y = Math.max(want.y, g.world.ground(want.x, want.z) + 1.5); c.pos = s.cp ? vmix(s.cp, want, Math.min(1, (dt || 1) * 6)) : want; s.cp = c.pos; c.fov = 55 + (s.v - s.top) * 0.8; });
   },
   at(g, s, d, x) { const F = s.path.frame(clamp(d, 0, s.path.len)), px = F.p.x + F.r.x * x, pz = F.p.z + F.r.z * x; return v3(px, g.world.ground(px, pz), pz); },
   update(g, s, dt, I) {

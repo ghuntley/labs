@@ -105,7 +105,14 @@ const boom = scene('boom', 'Have a pleasant afternoon', 86, [4772, 4810], 'space
     const { maid } = orbit(g, { flow: false, st: { vacuum: 0, damage: 1 } });
     const e = maid.mark('earR'), out = vnorm(v3(e.x - maid.mark('head').x, 0, 0)), end = vadd(vadd(e, out, 900), v3(0, 100, 700));
     const ship = g.ship('eagle', 'eagle5', e, { scale: 4, st: { hyper: 1 } }); ship.aimAt(end); ship.move({ to: end }, 5, 'linear');
-    g.cam.shot({ pos: vadd(vadd(e, out, 1000), v3(0, 100, 1200)), at: [0, 50, 0], fov: 55 });
+    const eye = vadd(vadd(e, out, 1000), v3(0, 100, 1200)); g.cam.shot({ pos: eye, at: [0, 50, 0], fov: 55 });
+    // the lucky ones, already well away
+    const toCam = vnorm(v3(eye.x, eye.y - 50, eye.z)), side = vnorm(v3(toCam.z, 0, -toCam.x));
+    for (let i = 0; i < 6; i++) {
+      const s = (i % 2 ? 1 : -1) * (0.5 + (i >> 1) * 0.3), from = vadd(vadd(vadd(v3(0, 50, 0), toCam, 1050 + i * 40), side, s * 150), v3(0, (i % 3 - 1) * 60, 0));
+      const pod = g.flyPast('pod', from, vadd(vadd(vadd(from, toCam, 420), side, s * 380), v3(0, (i % 3 - 1) * 80, 0)), 6, { scale: 9, sfx: i ? null : 'flyby' });
+      g.emitter('trail', pod, { scale: 6, color: 0x80c0ff });
+    }
     for (let i = 0; i < 4; i++) { g.after(i * 0.3, () => g.boom(vadd(maid, v3(g.rand.range(-120, 120), g.rand.range(-300, 300), 100)), 40, { vol: 0.6 })); }
     await g.wait(1.4);
     maid.tween({ explode: 1 }, 6, 'linear'); g.sfx('bigExplode'); g.shake(1); g.flash(0.6);
@@ -121,4 +128,4 @@ const boom = scene('boom', 'Have a pleasant afternoon', 86, [4772, 4810], 'space
   });
 }, { stage: { look: 'canal' } });
 
-export default { id: 'countdown', cast: ['skroob:cap', 'sandurz', 'helmet', 'trooper:crew', 'trooper:black', 'starr', 'barf', 'vespa', 'dot', 'pizzaguy', 'lady', 'bear'], models: ['eagle5', 'megamaid', 'druidia'], optional: ['hunt'], scenes: [red, pods, cancel, boom] };
+export default { id: 'countdown', cast: ['skroob:cap', 'sandurz', 'helmet', 'trooper:crew', 'trooper:black', 'starr', 'barf', 'vespa', 'dot', 'pizzaguy', 'lady', 'bear'], models: ['eagle5', 'megamaid', 'druidia', 'pod'], optional: ['hunt'], scenes: [red, pods, cancel, boom] };

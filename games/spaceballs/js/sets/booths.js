@@ -3,7 +3,7 @@ import { bank, built } from './stage.js';
 import { sign, ink, lit, text, fill, grad, disc, ringc, poly, crown, shieldCrest, font, rnd, scan } from './art.js';
 import { ambience } from './common.js';
 
-const art = {
+export const art = {
   neon: { px: 512, glow: 2.2, draw(c, w, h) { c.shadowColor = '#ff3020'; c.shadowBlur = 18; text(c, 'Pizza & Loans', w * 0.05, h * 0.1, w * 0.9, h * 0.8, { f: 'script', fill: '#ffb0a0', size: 1 }); } },
   menu: sign(['TODAY’S RATES', 'Slice ....... $4', 'Loan ..... 900%', 'Late fee .. yes'], { bg: '#1c2420', fg: '#f0ece0', f: 'marker', px: 320 }),
   family: { px: 320, draw(c, w, h) { grad(c, 0, 0, w, h, ['#6a4a30', '#2a1a10']); pie(c, w / 2, h * 0.5, w * 0.36); text(c, 'THE FAMILY', w * 0.1, h * 0.84, w * 0.8, h * 0.1, { f: 'serif', fill: '#e8c880', size: 1 }); } },

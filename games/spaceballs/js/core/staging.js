@@ -40,7 +40,7 @@ export const STAGING = {
   block(map, o = {}) { return this.all(Object.entries(map).map(([k, t]) => { const a = this.thing(k); if (SEATED.includes(a.loop)) a.pose('idle'); return a.go(t, o); })); },
   extras() { return [...this.actors.values()].filter(a => a.o.extra); },
   // Take control of an actor already on stage, standing them up first.
-  take(a, o = {}) { a = this.thing(a); if (SEATED.includes(a.loop) || o.stand) { a.pose('idle'); a.solid = true; a.fixed = false; if (o.at) a.place(o.at); else a.place(this.free(a, 0.35)); } a.look(null); return this.possess(a, o); },
+  take(a, o = {}) { a = this.thing(a); if (SEATED.includes(a.loop) || o.stand) { a.pose('idle'); a.solid = true; a.fixed = false; if (o.at) a.place(o.at); else a.place(this.free(a, 0.35)); } else if (o.at) a.place(o.at); a.look(null); return this.possess(a, o); },
   // Hand control back and sit someone down.
   async sitDown(a, mark, pose = 'sit') { a = this.thing(a); a.ctl = null; if (a === this.player) { if (this.cutscene) this.afterCut = 'none'; else this.control = 'none'; } a.solid = false; if (a.dist(this.mark(mark)) > 0.3) await a.go(mark, { speed: 2.2 }); a.place(mark); a.pose(pose); return a; },
 

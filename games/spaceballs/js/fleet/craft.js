@@ -105,3 +105,64 @@ export async function mercedes(V, p) {
     },
   };
 }
+
+// Ground speed of a prop in metres per second, smoothed.
+export function odometer() {
+  let x, z, cut;
+  const o = { v: 0, d: 0 };
+  o.step = (p, dt) => {
+    o.d = 0;
+    if (x !== undefined && cut === p.cut && dt > 0) {
+      const d = Math.hypot(p.x - x, p.z - z);
+      if (d < F.wheelMaxM * 4) { o.d = (p.x - x) * Math.sin(p.yaw) + (p.z - z) * Math.cos(p.yaw); o.v += (d / dt - o.v) * Math.min(1, dt * 8); }
+    } else if (cut !== p.cut) o.v = 0;
+    if (dt > 0 || x === undefined) { x = p.x; z = p.z; cut = p.cut; }
+    return o;
+  };
+  return o;
+}
+
+export async function cruiser(V, p) {
+  const R = await rig('fleet/cruiser', opts('cruiser', p, { surf: { unit: 0.8, grime: 1, dust: 0.7, dustC: 0xc8a880, low: 0.6 } }));
+  const P = R.parts, S = bank({ thrust: F.thrustS, lights: 0.3 }), od = odometer();
+  return {
+    root: R.root, rig: R, dispose: R.dispose,
+    update(dt, p, V) {
+      S.step({ lights: 1, ...p.st }, dt); const t = V.time; od.step(p, dt);
+      R.u.uK3.value.x = p.y;
+      R.chan[1] = S.thrust * flick(t, 3); R.chan[3] = S.lights;
+      R.glow(1, 0.6 + Math.min(1, od.v / 20));
+      // riders are attached to the prop itself, so the hull stays put and only the pennant moves
+      if (ON.idle) P.flag.rotation.y = Math.sin(t * F.flagHz * (0.4 + S.thrust)) * F.flagRad * (0.4 + S.thrust);
+      R.lod(V, p);
+    },
+  };
+}
+
+export async function pod(V, p) {
+  const R = await rig('fleet/pod', opts('pod', p, { surf: { unit: 0.8, grime: 1, dust: 0 } }));
+  const P = R.parts, S = bank({ thrust: F.thrustS, door: [F.doorS, F.overshootK], lights: 0.3 });
+  return {
+    root: R.root, rig: R, dispose: R.dispose,
+    update(dt, p, V) {
+      settle(R, p, V); S.step({ lights: 1, ...p.st }, dt);
+      R.chan[1] = S.thrust * flick(V.time, 4); R.chan[3] = S.lights; R.chan[4] = S.door;
+      P.door.rotation.y = -S.door * F.hatchOpenRad;
+      R.lod(V, p);
+    },
+  };
+}
+
+export async function fighter(V, p) {
+  const R = await rig('fleet/fighter', opts('fighter', p, { surf: { unit: 1.5, grime: 1, dust: 0, dao: 0.5 }, lodK: 10 }));
+  const S = bank({ thrust: F.thrustS, lights: 0.3, hyper: F.hyperS }), seed = (p?.x || 0) * 0.37;
+  return {
+    root: R.root, rig: R, dispose: R.dispose,
+    update(dt, p, V) {
+      settle(R, p, V); S.step({ lights: 1, ...p.st }, dt);
+      R.chan[1] = S.thrust * flick(V.time, seed) * (1 + S.hyper * 0.6); R.chan[3] = S.lights;
+      R.glow(1, 0.8 + S.hyper * 1.5);
+      R.lod(V, p);
+    },
+  };
+}

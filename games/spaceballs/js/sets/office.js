@@ -12,7 +12,7 @@ const plaque = (title, lines, foot, col = '#d8dce4') => ({ px: 384, glow: 0.5, d
   text(c, foot, w * 0.1, h * 0.85, w * 0.8, h * 0.07, { f: 'script', fill: '#c8a860', size: 1 });
 } });
 
-const art = {
+export const art = {
   coin: coin('IN SKROOB WE TRUST', 'PRESIDENT FOR LIFE'),
   artl: sign(['"AIR"', 'PRICELESS. LITERALLY.'], { bg: '#b8bcc2', fg: '#111', px: 192 }),
   plate: ink('THE PRESIDENT', '#2a1c08', { f: 'wide', px: 256 }),

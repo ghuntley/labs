@@ -7,7 +7,7 @@ import { addFx } from './common.js';
 import { tier } from '../fleet/surf.js';
 import { LAND, hills } from './data/grounds.js';
 
-const art = {
+export const art = {
   board: ink(['GRAND INTERSTELLAR TEMPLE', 'OF THE DRUIDS (SLIGHTLY REFORMED)'], '#d8b868', { f: 'serif', px: 768 }),
   launch: ink('THIS WAY UP', '#e8e8e0', { f: 'wide', px: 512, worn: true }),
   rampl: ink('ROYAL GETAWAY RAMP · STAND CLEAR', '#2a2c30', { f: 'wide', px: 768 }),

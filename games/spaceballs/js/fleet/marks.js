@@ -54,7 +54,56 @@ function eagleBadge(c, w, h) {
   scuff(c, w, h, 40, 3, 0.35);
 }
 
+// An invented service emblem: a ringed planet over chevrons.
+function emblem(c, w, h, col) {
+  const x = w / 2, y = h / 2, R = Math.min(w, h) * 0.46;
+  c.strokeStyle = c.fillStyle = col; c.lineWidth = R * 0.1;
+  c.beginPath(); c.arc(x, y, R * 0.92, 0, 7); c.stroke();
+  c.beginPath(); c.arc(x, y - R * 0.12, R * 0.3, 0, 7); c.fill();
+  c.beginPath(); c.ellipse(x, y - R * 0.12, R * 0.62, R * 0.16, -0.3, 0, 7); c.stroke();
+  for (let i = 0; i < 2; i++) { const q = y + R * (0.36 + i * 0.2); c.beginPath(); c.moveTo(x - R * 0.35, q - R * 0.1); c.lineTo(x, q + R * 0.08); c.lineTo(x + R * 0.35, q - R * 0.1); c.stroke(); }
+}
+const monogram = { px: 128, draw: (c, w, h) => {
+  c.fillStyle = '#1c120e'; c.beginPath(); c.ellipse(w / 2, h / 2, w * 0.49, h * 0.48, 0, 0, 7); c.fill();
+  text(c, 'PV', w * 0.2, h * 0.15, w * 0.6, h * 0.7, { f: 'serif', fill: '#e0b860', size: 1 });
+} };
+
 export const DECALS = {
+  cruiser: {
+    num: stencil('78', 'rgba(70,60,46,.75)', 'wide'),
+    crest: { px: 192, draw: (c, w, h) => { emblem(c, w, h, 'rgba(70,60,46,.75)'); scuff(c, w, h, 60, 5, 0.6); } },
+    plate: plate('HLMT 1', 'MOTOR POOL'),
+  },
+  pod: {
+    num: { px: 256, draw: (c, w, h) => { text(c, 'POD 7', 0, 0, w, h * 0.62, { f: 'wide', fill: '#e8e4d8', size: 1 }); text(c, 'ONE OCCUPANT. NO BEARS.', w * 0.04, h * 0.66, w * 0.92, h * 0.3, { fill: '#e8a040', size: 1 }); scuff(c, w, h, 50, 9, 0.5); } },
+    haz: (c, w, h) => { hazard(c, 0, 0, w, h, '#d89a20', '#1a1a1a', h * 0.5); scuff(c, w, h, 40, 4, 0.6); },
+  },
+  fighter: { num: { px: 192, draw: stencil('SB-12', '#e8e4d8', 'wide') } },
+  comb: {
+    brand: { px: 1024, glow: 0.45, draw: (c, w, h) => {
+      const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#f4dc90'); g.addColorStop(0.5, '#c8a048'); g.addColorStop(1, '#e0c070');
+      text(c, 'Genuine', w * 0.04, h * 0.25, w * 0.26, h * 0.5, { f: 'serif', fill: g, size: 1 });
+      c.save(); c.translate(w / 2, h / 2); c.transform(1, 0, -0.22, 1, 0, 0);
+      text(c, 'DEUCE', -w * 0.17, -h * 0.48, w * 0.34, h * 0.96, { f: 'serif', fill: g, size: 1.1, stroke: '#8a6820', lw: 0.05 }); c.restore();
+      text(c, 'Hard Rubber', w * 0.7, h * 0.25, w * 0.27, h * 0.5, { f: 'serif', fill: g, size: 1 });
+    } },
+  },
+  luggage: { pv: monogram },
+  cart: { pv: monogram },
+  trunk: {
+    pv: monogram,
+    tag: { px: 128, draw: (c, w, h) => { c.fillStyle = '#3a6a8a'; rr(c, 2, 2, w - 4, h - 4, h * 0.2); c.fill(); c.strokeStyle = '#f0e0b0'; c.lineWidth = 3; c.stroke(); text(c, ['GRAND HOTEL', 'DRUIDIA'], w * 0.08, h * 0.1, w * 0.84, h * 0.8, { fill: '#f0e0b0', size: 1 }); } },
+    fragile: { px: 128, draw: sticker(['FRAGILE', 'ROYAL HAIR'], { bg: '#f4f0e4', fg: '#b02020' }) },
+  },
+  merch: {
+    logo: { px: 256, glow: 0.9, draw: (c, w, h) => {
+      c.fillStyle = '#101830'; rr(c, 0, 0, w, h, h * 0.15); c.fill(); c.strokeStyle = '#f0c040'; c.lineWidth = h * 0.06; rr(c, h * 0.04, h * 0.04, w - h * 0.08, h * 0.92, h * 0.12); c.stroke();
+      text(c, 'SPACEBALLS', w * 0.07, h * 0.14, w * 0.86, h * 0.5, { f: 'wide', fill: '#ffd040', size: 1 });
+      text(c, 'THE MERCHANDISE', w * 0.15, h * 0.64, w * 0.7, h * 0.22, { fill: '#ff7060', size: 1 });
+    } },
+    rare: { px: 192, glow: 0.9, draw: (c, w, h) => text(c, 'COLLECT THEM ALL!', 0, 0, w, h, { fill: '#ffd040', size: 1 }) },
+    crest: { px: 192, glow: 0.8, draw: (c, w, h) => emblem(c, w, h, '#c89020') },
+  },
   eagle5: {
     badge: { draw: eagleBadge, px: 384 },
     plate: plate('EAGLE 5'),
