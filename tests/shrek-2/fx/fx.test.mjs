@@ -149,3 +149,26 @@ test('props break into pieces', () => {
   assert.ok(W.bodies.some(b => Math.hypot(b.x - 5, b.z - 5) > 3), 'pieces fly');
   E.wrecks.remove(g); assert.equal(E.wrecks.live, 0);
 });
+
+test('small effects fit a close-up', () => {
+  const E = engine(), far = E.context('coins', { pos: [0, 1, 0] }).s;
+  E.R.camera.position.set(0, 1, 0.8); E.R.camera.updateMatrixWorld(); E.update(0, 0, E.R.camera);
+  const near = E.context('coins', { pos: [0, 1, 0] }).s;
+  assert.ok(near < 0.6 && far >= 1, `${near} vs ${far}`);
+  assert.equal(E.context('hit', { pos: [0, 1, 0] }).s, 1, 'impacts keep their size');
+});
+
+test('breath follows a breather on the move', () => {
+  const E = engine(), a = actor('shrek');
+  E.spawn('fire_breath', { actor: a, pos: a.pos, onActor: true, dur: 1 }); step(E, 0.3);
+  for (let i = 0; i < 10; i++) { a.pos[0] += 0.3; step(E, 1 / 30); }
+  const xs = E.sprites.live.map(p => p.x);
+  assert.ok(xs.length && Math.min(...xs) > 1.5, `left behind at ${Math.min(...xs)}`);
+});
+
+test('breakable props are cut ahead of time', () => {
+  const E = engine(), g = new THREE.Group(); g.add(new THREE.Mesh(new THREE.BoxGeometry(2, 2, 2), new THREE.MeshStandardMaterial())); E.R.scene.add(g);
+  g.visible = false; E.view = { props: new Map([['p', { obj: g, pr: { breakable: true }, broken: false }]]) };
+  step(E, 0.1); assert.equal(E.wrecks.cache.size, 0, 'hidden props wait');
+  g.visible = true; step(E, 2.5, 0.25); assert.ok([...E.wrecks.cache.values()][0]?.pieces.length);
+});

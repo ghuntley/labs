@@ -140,15 +140,15 @@ export class Body {
   hand() { return this.read(this.sock('hand_r')) || this.rel(-this.r, this.h * 0.7, this.h * 0.25); }
   // Tip of a held wand.
   tip() {
-    const side = this.a.held?.hand_l && !this.a.held.hand_r ? 'hand_l' : 'hand_r';
-    const s = this.sock(side), held = s?.children?.[0];
+    const H = this.a.held || {}, side = Object.keys(H).find(k => /wand/.test(H[k])) || (H.hand_l && !H.hand_r ? 'hand_l' : 'hand_r');
+    const s = this.sock(side), held = s?.children?.find(c => c.userData?.tip) || s?.children?.[0];
     if (held && this.a.held?.[side]) {
       const t = held.userData?.tip?.isObject3D && this.read(held.userData.tip);
       if (t) return t;
       const b = new THREE.Box3().setFromObject(held);
       if (!b.isEmpty()) { const o = this.read(s), c = arr(b.getCenter(V)); if (o) return [c[0] + (c[0] - o[0]) * 0.9, c[1] + (c[1] - o[1]) * 0.9, c[2] + (c[2] - o[2]) * 0.9]; }
     }
-    return this.hand();
+    return (side !== 'hand_r' && this.read(s)) || this.hand();
   }
   // A random point on the drawn surface, lifted off it by `lift` metres. Falls back to any().
   skin(r, lift = 0) {

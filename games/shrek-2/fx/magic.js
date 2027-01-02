@@ -88,8 +88,10 @@ function caster(K, p) {
   const g = K.fx.game(); if (!g?.actors) return null;
   let best = null, bd = 1.1;
   for (const t of g.actors.values()) {
-    if (t.gone || t.visible === false || !t.held || !Object.values(t.held).some(h => /wand/.test(h))) continue;
-    const d = dist(t.chest, p) / Math.max(1, t.height / 1.8); if (d < bd) { bd = d; best = t; }
+    if (t.gone || t.visible === false) continue;
+    const armed = t.held && Object.values(t.held).some(h => /wand/.test(h));
+    if (!armed && !/^cast/.test(t.move?.name || '')) continue;
+    const d = dist(t.chest, p) / Math.max(1, t.height / 1.8) + (armed ? 0 : 0.3); if (d < bd) { bd = d; best = t; }
   }
   return best && K.fx.body(best);
 }
@@ -246,11 +248,13 @@ export const MAGIC_FX = {
 
   wand_bolt(K, e) {
     const tn = tints(e.c || FAIRY); if (!e.c) tn[2] = vivid(GOLD);
-    const s = e.s, from = (e.body || caster(K, e.p))?.tip() || e.p, to = ahead(K, e), dur = e.dur || T.boltSec;
+    const s = e.s, wand = e.body || caster(K, e.p), from = wand?.tip() || e.p, to = ahead(K, e), dur = e.dur || T.boltSec;
+    // the tail stays on the wand as the arm sweeps through the cast
+    const src = wand && (() => (wand.shown ? wand.tip() : null));
     K.glint(from, tn[3], 0.6 * s, 0.3, { gain: 3 }); K.ring(from, tn[0], 0.05 * s, 0.5 * s, 0.3, { gain: 2 });
     K.glitter(from, tn, 12, 2 * s, { size: 0.04 * s, life: 0.5 });
-    K.comet(from, to, dur, tn, { size: 0.13 * s, bend: 0.1, turns: 1.2, star: true, rate: 140, hit: p => burst(K, p, tn, 0.8 * s, { k: 0.8 }) });
-    K.comet(from, to, dur, [tn[2], tn[1], tn[0], tn[3]], { size: 0.06 * s, bend: 0.16, turns: -2, rate: 60 });
+    K.comet(from, to, dur, tn, { src, size: 0.13 * s, bend: 0.1, turns: 1.2, star: true, rate: 140, hit: p => burst(K, p, tn, 0.8 * s, { k: 0.8 }) });
+    K.comet(from, to, dur, [tn[2], tn[1], tn[0], tn[3]], { src, size: 0.06 * s, bend: 0.16, turns: -2, rate: 60 });
   },
 
   wand_beam(K, e) { beamFx(K, e, false); },

@@ -1,5 +1,5 @@
 // Fire, smoke, weather and the loose things of the world.
-import { C, UP, GOLD, WHITE, PARTY, tints, UPRIGHT, SMOKE, FIRE, SOLID, TONGUE, DUST, BEAM, BOLT, T, TAU, clamp, lerp, smooth, outCubic, outQuad, env, add, sub, mul, mix, dist, norm, up, basis, color, pale, vivid, hue, palette } from './kit.js';
+import { C, UP, GOLD, WHITE, PARTY, UPRIGHT, SMOKE, FIRE, SOLID, TONGUE, DUST, BEAM, BOLT, T, TAU, clamp, lerp, smooth, outCubic, outQuad, env, add, sub, mul, mix, dist, norm, up, basis, color, pale, vivid, hue, palette } from './kit.js';
 
 const sp = s => (s > 1 ? s ** 0.7 : s ** 0.8);
 const tm = s => (s > 1 ? s ** 0.3 : Math.max(0.6, s ** 0.25));

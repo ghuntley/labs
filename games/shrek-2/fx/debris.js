@@ -25,7 +25,8 @@ function rockGeo() {
 function plankGeo() {
   // a board with splintered ends, long axis on X
   const s = new THREE.Shape([[-0.5, -0.3], [-0.38, 0], [-0.48, 0.5], [0.4, 0.5], [0.5, 0.15], [0.36, -0.1], [0.46, -0.5], [-0.42, -0.5]].map(([x, y]) => new THREE.Vector2(x, y)));
-  const g = new THREE.ExtrudeGeometry(s, { depth: 1, bevelEnabled: false }).translate(0, 0, -0.5).rotateX(Math.PI / 2);
+  // chamfered edges; the board is stretched along X and squashed in depth, so the chamfer allows for that
+  const g = new THREE.ExtrudeGeometry(s, { depth: 0.7, bevelEnabled: true, bevelThickness: 0.15, bevelSize: 0.02, bevelOffset: -0.02, bevelSegments: 1 }).translate(0, 0, -0.35).rotateX(Math.PI / 2);
   return metric(g);
 }
 function shardGeo() {
