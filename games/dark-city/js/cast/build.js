@@ -47,6 +47,54 @@ function fitter(meta) {
   return (p, o) => { p[o] = cx + (p[o] - cx) * sx + tx; p[o + 1] = cy + (p[o + 1] - cy) * sy + ty; p[o + 2] = cz + (p[o + 2] - cz) * sz + tz; };
 }
 
+// What the plain fit leaves over, gathered on a grid about the skull, so that hair lies on each face's own scalp.
+const NA = 32, NE = 16;
+function scalpFollow(face) {
+  if (face.follow) return face.follow;
+  const h = face.head, f = fitter(face.meta), o = [0, (h.eyes[0][1] + h.eyes[1][1]) / 2, face.meta.fit[2]];
+  const k = Math.abs(h.eyes[0][0] - h.eyes[1][0]) / 0.063;
+  const acc = new Float32Array(NA * NE * 4), tmp = new Float32Array(3), P = h.pos, N = h.nor, Q = face.pos;
+  const cell = (x, y, z, r) => [(Math.atan2(x, z) / (2 * Math.PI) + 1) * NA, (Math.asin(Math.max(-1, Math.min(1, y / r))) / Math.PI + 0.5) * NE];
+  for (let i = 0; i < h.n; i++) {
+    if (h.kind[i] !== 0 && h.kind[i] !== 5) continue;
+    const j = i * 3, x = P[j] - o[0], y = P[j + 1] - o[1], z = P[j + 2] - o[2], r = Math.hypot(x, y, z);
+    if (r < 0.04 * k || (x * N[j] + y * N[j + 1] + z * N[j + 2]) / r < 0.4) continue;
+    tmp[0] = P[j]; tmp[1] = P[j + 1]; tmp[2] = P[j + 2]; f(tmp, 0);
+    const [a, e] = cell(x, y, z, r), ia = Math.floor(a), ie = Math.floor(e), fa = a - ia, fe = e - ie;
+    for (let c = 0; c < 4; c++) {
+      const w = (c & 1 ? fa : 1 - fa) * (c & 2 ? fe : 1 - fe), q = (Math.min(NE - 1, ie + (c >> 1)) * NA + ((ia + (c & 1)) % NA)) * 4;
+      for (let d = 0; d < 3; d++) acc[q + d] += (Q[j + d] - tmp[d]) * w;
+      acc[q + 3] += w;
+    }
+  }
+  let G = new Float32Array(NA * NE * 3); const has = new Uint8Array(NA * NE);
+  for (let i = 0; i < NA * NE; i++) if (acc[i * 4 + 3] > 0.05) { has[i] = 1; for (let d = 0; d < 3; d++) G[i * 3 + d] = acc[i * 4 + d] / acc[i * 4 + 3]; }
+  for (let pass = 0; pass < 4; pass++) {   // fill the gaps, then ease it
+    const S = new Float32Array(G.length), got = has.slice();
+    for (let e = 0; e < NE; e++) for (let a = 0; a < NA; a++) {
+      const i = e * NA + a; let w = 0;
+      for (let de = -1; de <= 1; de++) for (let da = -1; da <= 1; da++) {
+        const ee = e + de; if (ee < 0 || ee >= NE) continue;
+        const j = ee * NA + ((a + da + NA) % NA); if (!has[j]) continue;
+        const ww = de || da ? 1 : 4; w += ww; for (let d = 0; d < 3; d++) S[i * 3 + d] += G[j * 3 + d] * ww;
+      }
+      if (w) { got[i] = 1; for (let d = 0; d < 3; d++) S[i * 3 + d] = has[i] && pass < 3 ? G[i * 3 + d] : S[i * 3 + d] / w; }
+    }
+    G = S; has.set(got);
+  }
+  return (face.follow = (p, j) => {
+    const x = p[j] - o[0], y = p[j + 1] - o[1], z = p[j + 2] - o[2], r = Math.max(Math.hypot(x, y, z), 1e-4);
+    f(p, j);
+    // long hair hanging free keeps the plain fit
+    const w = Math.min(1, Math.max(0, (0.24 * k - r) / (0.1 * k))); if (!w) return;
+    const [a, e0] = cell(x, y, z, r), e = Math.min(e0, NE - 1.001), ia = Math.floor(a), ie = Math.floor(e), fa = a - ia, fe = e - ie;
+    for (let c = 0; c < 4; c++) {
+      const ww = w * (c & 1 ? fa : 1 - fa) * (c & 2 ? fe : 1 - fe), q = ((ie + (c >> 1)) * NA + ((ia + (c & 1)) % NA)) * 3;
+      p[j] += G[q] * ww; p[j + 1] += G[q + 1] * ww; p[j + 2] += G[q + 2] * ww;
+    }
+  });
+}
+
 // Bare skin that meets the head follows whatever shape this face gave the neck.
 function followNeck(P, g, face, skinI) {
   const h = face.head, cell = 0.01, grid = new Map(), key = (x, y, z) => ((x + 512) * 1024 + y + 512) * 1024 + z + 512;
@@ -129,8 +177,8 @@ function withLods(geo, hi, lo) {
 export function setLod(geo, l) { const [a, b] = geo.userData.lod; if (l && b) geo.setDrawRange(a, b); else geo.setDrawRange(0, a); }
 
 export function hairGeometry(g, face, hat) {
-  const n = g.n, pos = g.pos.slice(), f = fitter(face.meta);
-  for (let i = 0; i < n; i++) f(pos, i * 3);
+  const n = g.n, pos = g.pos.slice(), f = fitter(face.meta), follow = scalpFollow(face);
+  for (let i = 0; i < n; i++) follow(pos, i * 3);
   let idx = g.idx;
   if (hat) {
     // under a hat, hair is pressed to the skull and whatever would pierce the crown is left out
