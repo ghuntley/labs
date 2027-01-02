@@ -203,7 +203,7 @@ export default {
         prince.place(at(-5, 2, 1.2));
         shot(g, [1.5, 2.5, 13], [1.5, 4.5, -4], { fov: 55, aperture: 0 });
         g.flash(0.6, [1, 0.6, 0.3]); g.sfx('thunder'); g.sfx('fire_ignite'); ctl(g, { flares: 1, shade: 1 });
-        g.emit('fog', { pos: [TRAP[0], 0, TRAP[1]], size: [10, 1.5, 6], dur: 8 });
+        g.emit('fog', { pos: [TRAP[0], 0, TRAP[1]], size: [10, 1.5, 6], dur: 4, opacity: 0.5, color: '#a89890' });
         await Q.pause(g, 1.2);
         await rise(g, shrek, { dur: 2.2 });
         ctl(g, { shade: 0, flares: 0 }); dim(g, 0.15, 1); spot(g, shrek);

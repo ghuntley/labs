@@ -1,6 +1,7 @@
-"""Downloads the CC0 scans (Poly Haven, https://polyhaven.com/license) used by the hero props and hero surfaces.
+"""Downloads the CC0 scans (Poly Haven, https://polyhaven.com/license, and ambientCG, https://docs.ambientcg.com/license/)
+used by the hero props, hero surfaces and foliage.
 
-  python3 fetch.py tex:bark_brown_01 model:cannon_01 ...      cached in $Q_CACHE (/tmp/qcache)
+  python3 fetch.py tex:bark_brown_01 model:cannon_01 acg:LeafSet024 ...      cached in $Q_CACHE (/tmp/qcache)
 """
 import json, os, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
@@ -54,9 +55,25 @@ def model(asset, res='1k'):
     return p
 
 
+ACG = {'d': 'Color', 'n': 'NormalGL', 'a': 'Opacity', 'r': 'Roughness', 'h': 'Displacement', 'ao': 'AmbientOcclusion'}
+
+
+def acg(asset, res='1k'):
+    """-> {d, n, a, r, h, ao: path} for an ambientCG atlas or surface."""
+    import zipfile, glob
+    d = f'{CACHE}/acg/{asset}'
+    if not os.path.exists(d + '/ok'):
+        z = d + '.zip'; get(f'https://ambientcg.com/get?file={asset}_{res.upper()}-JPG.zip', z)
+        with zipfile.ZipFile(z) as f:
+            for n in f.namelist():
+                if n.endswith('.jpg') and '/' not in n: f.extract(n, d)
+        os.remove(z); open(d + '/ok', 'w').close()
+    return {k: p[0] for k, v in ACG.items() if (p := glob.glob(f'{d}/*_{v}.jpg'))}
+
+
 def one(spec):
     kind, a = spec.split(':'); a, _, res = a.partition('@')
-    try: return (tex if kind == 'tex' else model)(a, res or '1k')
+    try: return {'tex': tex, 'model': model, 'acg': acg}[kind](a, res or '1k')
     except Exception as e: print('FAILED', spec, e); return None
 
 

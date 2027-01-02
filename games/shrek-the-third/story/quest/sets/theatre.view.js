@@ -58,9 +58,9 @@ export async function build(ctx) {
     cards(S, 'stage-sky', { opaque: true, glow: night ? 0.42 : 0.12, keyK: night ? 0 : 0.8, bump: 0.3, rough: 0.95 }),
     cards(S, 'stage-flats', { glow: night ? 0.1 : 0.04, back: '#4a3a2c', sway: true, shadow: !night || hi, keyK: night ? 0.8 : 1 }),
     cards(S, 'stage-show', { glow: night ? 0.2 : 0.06, back: '#4a3a2c', shadow: true }),
-    inlay(S, 'stage-floor', 0, 0.012, 3.3, 3.9, { tint: [0.95, 0.95, 0.95], rough: 0.65 }),
+    inlay(S, 'stage-floor', 0, 0.012, 3.3, 3.9, { tint: night ? [0.62, 0.6, 0.58] : [0.85, 0.84, 0.82], rough: 0.7 }),
     heroes(S, 'stageprops'), night ? heroes(S, 'clam', { glow: 1.2, coat: 0.3 }) : null,
-    surface(S, 'deck', { vcol: true, grime: 0.3, carve: false }), surface(S, 'stump', { vcol: true, grime: 0.25, moss: 0.12, carve: false, scale: 1.2 }),
+    surface(S, 'deck', { vcol: true, grime: 0.3, carve: false, mul: night ? [0.7, 0.68, 0.66] : [0.9, 0.9, 0.88] }), surface(S, 'stump', { vcol: true, grime: 0.25, moss: 0.12, carve: false, scale: 1.2, mul: night ? [0.82, 0.8, 0.78] : 1 }),
   ]);
   const glowList = [];
 
@@ -171,17 +171,17 @@ export async function build(ctx) {
   // banks of cloud cut-outs rising to either side of the moon; before the premiere they fill the whole opening
   const CL = ['cloud0', 'cloud1', 'cloud2', 'cloud3'];
   const bank = (list, full) => {
-    const rows = lo ? 8 : 12, step = lo ? 3.4 : 2.6;
+    const rows = lo ? 8 : full ? 10 : 12, step = (lo ? 3.4 : 2.6) * (full ? 1.3 : 1);
     for (let j = 0; j < rows; j++) {
       const t = j / (rows - 1), y = (full ? 1.2 : 5.5) + t * (full ? 16.5 : 12.5);
       for (let x = -16.5 + (j % 2) * step / 2; x <= 16.5; x += step) {
         const ax = Math.abs(x + r.range(-0.6, 0.6)), lump = Math.sin(t * 9 + (x > 0 ? 2 : 0)) * 1.3, edge = full ? 0 : 2.8 + t * t * 5 + t * 4 + lump + (x > 0 ? 1 : 0);
         const crest = full ? 0.42 + Math.min(0.6, Math.max(0, ax - 2) / 14) - Math.max(0, ax - 13) / 12 : 1.05 - Math.max(0, ax - 13) / 8;
         if (ax < edge || t > crest + r.range(-0.1, 0.1)) continue;
-        const w = r.range(4.2, 6.2) * (lo ? 1.25 : 1) * (1 - t * 0.2), z = (full ? -2.2 : BACK + 1.7) + (1 - t) * (full ? 3 : 1.8) + r() * 0.15;
-        const k = (0.6 + 0.4 * t) * r.range(0.85, 1.05);
-        list.push({ k: r.pick(CL), x: x + r.range(-0.7, 0.7), y: y + r.range(-0.5, 0.5), z, yaw: r.range(-0.25, 0.25), w, mid: true, flip: r() < 0.5, round: 0.5, seg: 2, rows: 2,
-          tint: night ? [k * 0.74, k * 0.78, k * 0.95] : [k, k * 0.92, k * 0.8], foot: 0.6, top: 1.1, glow: night ? 0.1 : 0.04, sway: 0.06, hang: true });
+        const w = (full ? r.range(4.5, 8.5) : r.range(3.8, 6.8)) * (lo ? 1.25 : 1) * (1 - t * 0.2), z = (full ? -2.2 : BACK + 1.7) + (1 - t) * (full ? 3 : 1.8) + r() * (full ? 0.9 : 0.3);
+        const k = (0.6 + 0.4 * t) * r.range(0.85, 1.05) * (full ? 0.8 + 0.3 * (0.5 + 0.5 * Math.sin(x * 0.45 + t * 7)) : 1);
+        list.push({ k: r.pick(CL), x: x + r.range(-1, 1), y: y + r.range(-0.7, 0.7), z, yaw: r.range(-0.25, 0.25), w, mid: true, flip: r() < 0.5, round: 0.5, seg: 2, rows: 2,
+          tint: night ? [k * 0.74, k * 0.78, k * 0.95] : [k * 1.05, k * 0.84, k * 0.6], foot: night ? 0.6 : 0.42, top: night ? 1.1 : 1.15, glow: night ? 0.1 : 0.03, sway: 0.06, hang: true, roll: r.range(-0.12, 0.12), both: true });
       }
     }
     return list;
@@ -217,15 +217,18 @@ export async function build(ctx) {
 
   // the stump house under its willow
   { const trunk = S.newGeo(), rest = S.newGeo(); split(model('swamphouse'), 'bark', trunk, rest);
+    for (const b of rest.bufs.values()) { let n = 0; const I = b.i.a; for (let t = 0; t < b.i.n; t += 3) if (b.p.a[I[t] * 3 + 1] < 6) { I[n++] = I[t]; I[n++] = I[t + 1]; I[n++] = I[t + 2]; } b.i.n = n; } // the crown stays open under the fronds
     const t2 = S.newGeo(); t2.put(trunk, HOUSE[0], 0, HOUSE[1], HOUSE[2], BIG); clad(S, t2, barkM); g.put(rest, HOUSE[0], 0, HOUSE[1], HOUSE[2], BIG); }
   g.at(HOUSE[0], 0, HOUSE[1], HOUSE[2], () => {
     // broad mantles of fronds: a pair over the shoulders and a crown on top, layered front to back
-    const mantle = (x, y, z, w, yaw, k = 1, flip = false, tilt = 0) => nat.on(g, 'drape', x, y, z, { yaw, w, h: w * 0.4, bend: w * 0.14, seg: lo ? 4 : 10, flip, tint: dimT(k), foot: 0.72, top: 1.08, sway: 0.04, hang: true, tilt });
+    const mantle = (x, y, z, w, yaw, k = 1, flip = false, tilt = 0) => nat.on(g, 'drape', x, y, z, { yaw, w, h: w * 0.4, bend: w * 0.14, seg: lo ? 4 : 10, flip, tint: dimT(k), foot: 0.72, top: 1.08, sway: 0.04, hang: true, tilt, both: true });
     mantle(0, 3.2, -3.0, 12, 0, 0.7, true);
     mantle(-3.4, 2.8, -0.3, 9, -0.35, 0.88, false, -0.15); mantle(3.5, 2.7, -0.1, 9.4, 0.35, 0.92, true, -0.15);
     mantle(-3.9, 2.9, -1.6, 8, -1.3, 0.78, true); mantle(4.0, 2.8, -1.5, 8, 1.3, 0.78);
     mantle(-1.2, 4.5, -2.6, 11, 0.1, 0.72, true); mantle(-1.1, 4.7, -1.0, 11.5, 0, 0.9, false, -0.1); mantle(-1.0, 4.9, 0.7, 9.5, 0.05, 1, true, -0.2);
     mantle(-4.0, 4.7, -1.2, 7.5, -1.4, 0.8); mantle(1.8, 4.7, -1.2, 7.5, 1.4, 0.8, true);
+    g.use('leaf', '#3e4224').with({ occ: 0.4, flags: 8 }, () => g.blob(2.6, -1.2, 6.6, -1.0, { sy: 0.45, det: 2, soft: 1, amp: 0.3 }));
+    mantle(-1.3, 4.2, 0.2, 8, 0.7, 0.8, false, -0.3); mantle(-1.1, 4.2, 0.0, 8, -0.7, 0.8, true, -0.3);
     if (!lo) { mantle(-2.3, 3.0, 1.7, 5, -0.5, 1, true, -0.2); mantle(2.5, 2.9, 1.8, 5.2, 0.5, 1, false, -0.2); mantle(-0.6, 3.9, 1.6, 6, 0, 0.95, false, -0.25); }
     for (const [k, a, d, h] of [['swords', 0.75, 3.8, 2.4], ['agave', -0.8, 3.9, 2.1], ['reeds', 1.15, 4.1, 2.7], ['fern', -1.2, 4.0, 1.9], ['swords', -1.6, 4.4, 2.5], ['reeds', -0.6, 4.4, 1.5], ['fern', 0.58, 4.5, 1.2], ['agave', 1.7, 4.2, 2.3]]) nat.on(g, k, Math.sin(a) * d, -0.05, Math.cos(a) * d, { yaw: a * 0.6, h, flip: a < 0, foot: 0.55, tint: dimT(0.95) });
   }, BIG);
@@ -280,8 +283,10 @@ export async function build(ctx) {
   g.use('dark'); for (const s of [-1, 1]) { g.box(3, 0.004, 0.025, TRAP[0], 0, TRAP[1] + s * 1.5, { bev: 0 }); g.box(0.025, 0.004, 3, TRAP[0] + s * 1.5, 0, TRAP[1], { bev: 0 }); }
   if (shells) {
     const lid = shells.object('clamlid'); lid.position.set(0, 1.3, -1.6);
-    const shell = new THREE.Group(); shell.scale.setScalar(CLAMK); shell.add(shells.object('clambase'), lid);
-    part('clam', shell).userData.set = s => { lid.rotation.x = -s * 1.5; };
+    // a velvet backing closes the gap between the halves while the shell stands open
+    const web = S.make(c => c.with({ mat: 'velvet', col: '#3e4a90', glow: 0.12 }, () => c.grid(16, 4, (u, t) => { const q = u * 2 - 1, w = 1.6 + 1.25 * Math.sqrt(t), k = 0.5 + 0.5 * t; return [q * w, 0.8 + t * 1.0, -1.6 + 0.12 + q * q * 0.3 * t, k, [0.2 + 0.12 * t, 0.24 + 0.12 * t, 0.5 + 0.15 * t]]; })));
+    const shell = new THREE.Group(); shell.scale.setScalar(CLAMK); shell.add(shells.object('clambase'), lid, web);
+    part('clam', shell).userData.set = s => { lid.rotation.x = -s * 1.5; web.visible = s > 0.5; web.scale.y = Math.min(1, s); };
   }
 
   // ------------------------------------------------------------ wings
@@ -370,7 +375,7 @@ export async function build(ctx) {
   const lamps = halos(S, [...glowList, ...(night ? foot : [])], { k: night ? 0.55 : 0.2 });
   // follow spots: ctl.spot = [x,y,z] | actor id, ctl.spot2 likewise
   const spots = ['spot', 'spot2', 'gallery'].map((key, i) => {
-    const src = i === 2 ? galSrc : [i ? 15.6 : -15.6, 14.8, 6.4], L2 = S.light(src, { type: 'spot', target: [0, 0, 0], angle: i === 2 ? 0.13 : 0.1, color: '#ffe2b8', intensity: i === 2 ? 200 : 150, range: 50, beam: i === 2 ? 0.5 : 0.3, priority: 3 });
+    const src = i === 2 ? galSrc : [i ? 15.6 : -15.6, 14.8, 6.4], L2 = S.light(src, { type: 'spot', target: [0, 0, 0], angle: i === 2 ? 0.13 : 0.1, color: '#ffd8a8', intensity: i === 2 ? 200 : 85, range: 50, beam: i === 2 ? 0.5 : 0.2, priority: 3 });
     const head = S.add(S.object(model('spotlight')), ...src); if (i === 2) { head.rotation.y = PI / 2; head.scale.setScalar(0.7); } else g.use('iron').cyl(0.08, 0.6, src[0], 13.5, src[2], { seg: 6 });
     L2.set({ visible: false });
     return { key, L: L2, head, at: new THREE.Vector3(0, 0, 0), on: false };
@@ -399,7 +404,7 @@ export async function build(ctx) {
     for (const s of spots) {
       const t = c[s.key], a = typeof t === 'string' ? gm.actor(t) : null, p = a ? a.chest : Array.isArray(t) ? t : null;
       if (!!p !== s.on) { s.on = !!p; s.L.set({ visible: s.on }); if (p) s.at.fromArray(p); }
-      if (p) { s.at.lerp(tmp.fromArray(p), c.snapSpot ? 1 : 1 - Math.exp(-dt * 8)); s.L.set({ target: s.at.toArray(), color: c[s.key + 'Col'] || '#ffe2b8' }); s.head.lookAt(s.at); }
+      if (p) { s.at.lerp(tmp.fromArray(p), c.snapSpot ? 1 : 1 - Math.exp(-dt * 8)); s.L.set({ target: s.at.toArray(), color: c[s.key + 'Col'] || '#ffd8a8' }); s.head.lookAt(s.at); }
     }
     const f = fl(dt); flares.level(f); flareL.level(f);
     const dm = dim(dt), d = 1 - dm * 0.8; for (const l of wash) l.level(d);

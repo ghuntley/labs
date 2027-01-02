@@ -35,17 +35,19 @@ export function rig(S, spec) {
     wrap(m, any) {
       if (!m?.userData?.s3 || !(m.userData.kit || any) || m.userData.qrig || m.blending === THREE.AdditiveBlending) return m;
       let w = mats.get(m); if (w) return w;
-      w = m.clone(); w.userData.qrig = true; w.u = m.u;
-      const prev = m.onBeforeCompile, pk = () => m.customProgramCacheKey();
+      w = m.clone(); w.userData.qrig = true;
+      // Chain onto the copy's own fresh hook, so whatever the renderer adds later is applied once.
+      const own = w.u && w.u !== m.u, prev = own ? w.onBeforeCompile : m.onBeforeCompile, pk = own ? w.customProgramCacheKey : () => m.customProgramCacheKey();
+      if (own) for (const k in m.u) w.u[k] = m.u[k]; else w.u = m.u;
       w.onBeforeCompile = function (sh, r) {
         prev.call(this, sh, r);
-        let f = sh.fragmentShader; const a = '#include <alphatest_fragment>', b = 'reflectedLight.indirectDiffuse *= gAO;';
+        let f = sh.fragmentShader; const a = '#include <alphamap_fragment>', b = 'reflectedLight.indirectDiffuse *= gAO;';
         if (!f.includes(a) || !f.includes(b) || !f.includes('gSun')) return; // an unfamiliar renderer keeps its own light
         Object.assign(sh.uniforms, u);
         f = f.replace('void main() {', () => `${head}\nvoid main() {`).replace(a, () => `${body}\n${pre}\n${a}`).replace(b, () => `${post}\n${b}`);
         sh.fragmentShader = f;
       };
-      w.customProgramCacheKey = () => pk() + '|q' + spec.key; w.needsUpdate = true;
+      w.customProgramCacheKey = function () { return pk.call(this) + '|q' + spec.key; }; w.needsUpdate = true;
       mats.set(m, w); S.trash.push(w); return w;
     },
     apply(obj, any) { obj.traverse(n => { if (n.isMesh && !Array.isArray(n.material)) n.material = R.wrap(n.material, any); }); return obj; },

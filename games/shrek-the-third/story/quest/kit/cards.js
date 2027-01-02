@@ -21,11 +21,11 @@ export function canvasMat(S, tex, o = {}) {
   const sway = o.sway ? 's3w.xyz += vec3(sin(uTime * .9 + aW.y) * aW.x, cos(uTime * .7 + aW.y * 1.3) * aW.x * .35, 0.);' : '';
   return S.R.patch(m, {
     key: `qcard${rig ? rig.key : ''}${o.sway ? 's' : ''}${o.opaque ? 'o' : ''}${o.back ? 'b' : ''}${o.tag || ''}`, uniforms: { ...u, ...(o.uniforms || {}) },
-    vHead: 'attribute vec4 aC; attribute vec2 aW; varying vec4 vCv;', vWorld: `vCv = aC; ${sway}`,
-    fHead: `varying vec4 vCv; uniform vec4 uCv; uniform vec3 uCb; ${rig?.head || ''} ${o.head || ''}`,
+    vHead: 'attribute vec4 aC; attribute vec2 aW; varying vec4 vCv; varying float aW2;', vWorld: `vCv = aC; aW2 = aW.x; ${sway.replace('aW.x', 'abs(aW.x)').replace('aW.x', 'abs(aW.x)')}`,
+    fHead: `varying vec4 vCv; varying float aW2; uniform vec4 uCv; uniform vec3 uCb; ${rig?.head || ''} ${o.head || ''}`,
     fMap: `vec4 cvT = texture2D(map, vMapUv);
       vec3 cvA = cvT.rgb; cvA = mix(vec3(luma(cvA)), cvA, uCv.w);
-      ${o.back ? 'if (!gl_FrontFacing) cvA = uCb * (.7 + .5 * texture2D(tNoise, vW.xy * vec2(2., .2)).r);' : ''}
+      ${o.back ? 'if (!gl_FrontFacing) cvA = aW2 < 0. ? cvA * .8 : uCb * (.7 + .5 * texture2D(tNoise, vW.xy * vec2(2., .2)).r);' : ''}
       diffuseColor = vec4(diffuse * cvA * vCv.rgb, cvT.a);
       ${o.surf || ''}
       ${rig ? rig.body + rig.pre : ''}
@@ -72,7 +72,7 @@ export class Cards {
         n.set(bend * 4 * q / w + (c.round || 0) * q, (c.round || 0) * (t * 2 - 1) + (c.up || 0), 1).normalize().transformDirection(M); N.push(n.x, n.y, n.z);
         const su = s0 + (c.flip ? 1 - s : s) * (s1 - s0), tv = t0 + (1 - t) * (t1 - t0); U.push(r[0] + su * r[2], r[1] + tv * r[3]);
         const k = (c.foot ?? 1) + ((c.top ?? 1) - (c.foot ?? 1)) * t; C.push(tint[0] * k, tint[1] * k, tint[2] * k, c.glow || 0);
-        W.push((c.sway || 0) * (c.hang ? 1 - t * 0.7 : t), ph);
+        W.push(((c.sway || 0) * (c.hang ? 1 - t * 0.7 : t) + (c.both ? 0.001 : 0)) * (c.both ? -1 : 1), ph);
       }
       for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = b + j * (nu + 1) + i; I.push(a, a + 1, a + nu + 2, a, a + nu + 2, a + nu + 1); }
     }
