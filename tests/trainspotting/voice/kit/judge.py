@@ -57,6 +57,7 @@ def judge(o, j, r):
     if not loose: s -= 0.12 * max(0, abs(st) - (10 if j.get('wide') else 7)) + (0 if tiny else 0.8 * max(0, 3.6 - o['mos']))
     elif hot: s -= 0.15 * max(0, st - 10) + (0 if tiny else 0.6 * max(0, 3.0 - o['mos']))
     if soft: s -= 1.5 * o['vf']  # a whisper has little pitch
+    if j.get('rush'): s -= 3 * max(0, ratio - 1.0)
     if 'burr' in o and r.get('burr'): s += (0.5 if loose else 1.0) * min(1.0, o['burr'] / max(0.3, r['burr']))  # keeps its accent
     return round(s, 3), not why, ','.join(why)
 
