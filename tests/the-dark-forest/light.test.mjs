@@ -54,3 +54,10 @@ test('each shadow cascade holds its centre inside its own tile', () => {
     }
   }
 });
+
+test('light on a face is held in range', async () => {
+  const { expose } = await import('../../games/the-dark-forest/js/gfx/rig.js');
+  const [d, a] = expose(3, 8, 1.5); assert.ok(d < 0.6 && a < 0.6);
+  const [d2, a2] = expose(0.2, 0.1, 1); assert.ok(d2 > 1 && a2 > 1 && a2 <= 1.8);
+  assert.deepEqual(expose(1, 1, 1), [1, 1]);
+});

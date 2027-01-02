@@ -11,6 +11,7 @@ import { U, material, loadShared, defineSurfaces } from './gfx/materials.js';
 import { V3, rnd, own, dispose, MIRROR, loadProps, additive, basic } from './gfx/props.js';
 import { STAGE } from './gfx/stage.js';
 import { lightPlace } from './gfx/bake.js';
+import { CastLight, seat } from './gfx/rig.js';
 import { crowdBodies, makeCrowd, placeCrowd } from './gfx/crowd.js';
 import * as AREA from './areas/gfx.js';
 import { SpaceView, spaceModels, isSpaceScene, craft, engines } from './gfx/space.js';
@@ -34,7 +35,7 @@ const HAZARD = { car: ['flycar', 1.3], debris: ['wreck1', 0.5], robot: ['robot',
 export class View {
   constructor(canvas, level, drops = 0) {
     this.R = new Renderer(canvas, level, drops);
-    this.fx = new FX(this.R); this.sc = new Scenery(this.R, this.fx);
+    this.castLight = new CastLight(this.R); this.fx = new FX(this.R); this.sc = new Scenery(this.R, this.fx);
     this.beams = new Streaks(this.R.scene, 1500); this.glows = new Glows(this.R.scene, 3000);
     this.opts = { shake: 1, flash: 1, motion: 1, dof: 1 };
     this.camPos = V3(); this.camAt = V3(); this.focus = V3(); this.fov = 55;
@@ -44,7 +45,7 @@ export class View {
   }
   async init() { await Promise.all([loadShared(), loadClips(), loadLips(), loadProps(), AREA.all('init', this), tex('tex/moon.webp', { clampV: true }).then(t => { this.K.moon = t; })]); }
   resize(w, h, dpr) { this.R.resize(w, h, dpr); this.w = w; this.h = h; }
-  setQuality(l) { this.R.setQuality(l); this.fx.k = this.R.q.fx; if (this.sc.env && this.sc.root) { this.sc.base.fog.copy(this.R.post.grade.uFog.value); this.sc.base.hemi = this.R.hemi.intensity; if (this.root) this.relighting = lightPlace(this).catch(e => console.warn(e)); } }
+  setQuality(l) { this.R.setQuality(l); this.fx.k = this.R.q.fx; if (this.sc.env && this.sc.root) { this.sc.base.fog.copy(this.R.post.grade.uFog.value); this.sc.base.hemi = this.R.hemi.intensity; this.castLight.reset(); if (this.root) this.relighting = lightPlace(this).catch(e => console.warn(e)); } }
 
   // ------------------------------------------------------------------ loading
   needs(g) {
@@ -79,7 +80,7 @@ export class View {
     await pre;
     if (!alive()) return false;
     this.clear();
-    this.R.field.set(null); this.R.rig.at.value.w = 0;
+    this.R.field.set(null); this.castLight.reset();
     this.setup(g);
     for (const c of g.fx) this.cue(c, true);
     g.events = g.events.filter(e => !(e.type === 'fx' && e.again));
@@ -123,7 +124,7 @@ export class View {
 
   figure(id, extra = {}) {
     const d = dress(id, this.g.beat), def = this.B[d.body]; if (!def) return null;
-    const f = new Figure(def, { ...d, ...extra }); f.id = id; this.root.add(f.root); return f;
+    const f = new Figure(def, { ...d, ...extra }); f.id = id; seat(f, this.R); this.root.add(f.root); return f;
   }
   // A soft shadow under someone's feet.
   blob() { const b = new THREE.Mesh(this.blobGeo, this.blobMat); b.scale.setScalar(0.42); this.root.add(b); return b; }
@@ -157,7 +158,7 @@ export class View {
   flash(n, c = [1, 1, 1]) { this.fl = Math.max(this.fl, n); this.R.post.grade.uFlashCol.value.setRGB(c[0], c[1], c[2]); }
   relight(look, now) {
     const env = lookFor(this.L.id, look); if (!now) this.dip = 1;
-    this.relighting = this.sc.setLook(env, look).then(async () => { AREA.call('relit', this, env, look); if (!now) { await lightPlace(this); this.capture(); } }).catch(e => console.warn(e));
+    this.relighting = this.sc.setLook(env, look).then(async () => { this.castLight.reset(); AREA.call('relit', this, env, look); if (!now) { await lightPlace(this); this.capture(); } }).catch(e => console.warn(e));
   }
   handle(g, e) {
     if (this.g !== g || !this.root) return;
@@ -342,7 +343,7 @@ export class View {
         const n = hashStr(String(pr.id));
         if (kind === 'p') {
           const body = g.mode === 'eva' ? 'eva' : 'crew';
-          loadBody(body).then(def => { if (this.peerFigs.get(pr.id) !== f) return; f.fig = new Figure(def, { colors: colorsFor(n), aura: 0x60e0d0 }); f.fig.aura = 0.3; f.root.add(f.fig.root); }).catch(() => {});
+          loadBody(body).then(def => { if (this.peerFigs.get(pr.id) !== f) return; f.fig = new Figure(def, { colors: colorsFor(n), aura: 0x60e0d0 }); f.fig.aura = 0.3; seat(f.fig, this.R); f.root.add(f.fig.root); }).catch(() => {});
         } else if (kind === 'c') { const name = g.mode === 'fly' ? m.F.craft : m.V.m; f.o = instance(this.K[name], { shadow: false }); f.o.scale.setScalar(g.mode === 'fly' ? m.F.s : 1); f.root.add(f.o); f.h = g.mode === 'fly' ? this.space.len * 0.6 : m.V.sail ? 10 : 3; }
         else { f.root.add(instance(this.K.ant)); f.root.scale.setScalar(2); f.root.rotation.x = -Math.PI / 2; }
       }
@@ -441,7 +442,7 @@ export class View {
       if (!L.space && span < 30) { dof = 0.3; this.dofAt = !c && m.cast[0] ? pos.distanceTo(this.eyeOf(m.cast[0])) : m.hero ? pos.distanceTo(this.eyeOf(m.hero)) : span; }
     }
     const snap = this.snap;
-    if (snap) { this.camPos.copy(pos); this.camAt.copy(look); this.fov = fov; this.snap = false; }
+    this.cutNow = snap; if (snap) { this.camPos.copy(pos); this.camAt.copy(look); this.fov = fov; this.snap = false; }
     else { const a = 1 - Math.exp(-k * dt); this.camPos.lerp(pos, a); this.camAt.lerp(look, a); this.fov = g.mode === 'scan' ? fov : damp(this.fov, fov, 5, dt); }
     cam.position.copy(this.camPos); cam.lookAt(this.camAt);
     const near = L.space ? (g.mode === 'eva' || g.o.look === 'claw' || g.mode === 'title' ? 0.3 : 2) : g.mode === 'drive' ? 0.3 : 0.1, far = L.space ? 16000 : 9000;
@@ -482,6 +483,7 @@ export class View {
     // shadows gather on whatever the camera is looking at
     let at = this.focus;
     if (!this.L.space && (this.cine || this.talking || g.mode === 'rig')) { const d = Math.min(this.camPos.distanceTo(this.camAt), this.dof > 0.15 ? this.dofAt : 12); at = P3.subVectors(this.camAt, this.camPos).setLength(Math.max(0.5, d)).add(this.camPos); if (this.cine && this.camAt.distanceTo(this.focus) <= 15 && R.q.cascades < 2) at = this.focus; }
+    this.castLight.update(this, dt);
     R.render(dt, at);
   }
 

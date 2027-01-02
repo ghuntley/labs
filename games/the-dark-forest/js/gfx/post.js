@@ -57,7 +57,7 @@ export class Post {
     const near1 = { ...hdr, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter };
     this.lumRT = q.meter ? new THREE.WebGLRenderTarget(32, 18, hdr) : null;
     this.expRT = q.meter ? [new THREE.WebGLRenderTarget(1, 1, near1), new THREE.WebGLRenderTarget(1, 1, near1)] : null;
-    this.expI = 0; this.fresh = true;
+    this.expI = 0; this.fresh = true; this.ev = 0;
     this.ldr = new THREE.WebGLRenderTarget(4, 4, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false });
 
     const U = v => ({ value: v });
@@ -214,7 +214,7 @@ export class Post {
 
     // Metering: the log brightness of the frame as it will be shown, weighted toward the middle.
     this.lum = pass(DEPTH + FOG + `
-      uniform sampler2D tSrc, tVol; uniform vec2 uCell; uniform float uExp0; uniform vec2 uSkyW;
+      uniform sampler2D tSrc, tVol; uniform vec2 uCell; uniform float uExp0; uniform vec2 uSkyW; uniform vec4 uSubj;
       void main(){
         float s=0., sky=0.;
         for(int i=0;i<4;i++)for(int j=0;j<4;j++){
@@ -228,8 +228,9 @@ export class Post {
           s+=log2(clamp(luma(c)*uExp0,.004,16.));
         }
         vec2 d=(vUv-.5)*vec2(1.2,1.5); float w=(exp(-dot(d,d)*5.)+.15)*mix(1.,uSkyW.x,sky/16.);
+        if(uSubj.w>0.){ vec2 q=(vUv-uSubj.xy)*vec2(1.6,1.)/uSubj.z; w+=uSubj.w*exp(-dot(q,q)); }
         gl_FragColor=vec4(s/16.,w,0.,1.);
-      }`, { ...this.common, tSrc: U(null), tVol: U(null), uCell: U(new THREE.Vector2(1 / 32, 1 / 18)), uExp0: U(1), uSkyW: U(new THREE.Vector2(1, 1)) }, { defines: this.volRT ? { VOL: 1 } : {} });
+      }`, { ...this.common, tSrc: U(null), tVol: U(null), uCell: U(new THREE.Vector2(1 / 32, 1 / 18)), uExp0: U(1), uSkyW: U(new THREE.Vector2(1, 1)), uSubj: U(new THREE.Vector4()) }, { defines: this.volRT ? { VOL: 1 } : {} });
     this.adapt = pass(`
       uniform sampler2D tSrc, tPrev; uniform vec4 uM; uniform vec2 uRate; // key, strength, lowest, highest (stops); blend, fresh
       void main(){
@@ -471,6 +472,13 @@ export class Post {
       const a = this.expRT[this.expI], b = this.expRT[this.expI ^= 1], u = this.adapt.uniforms;
       u.tSrc.value = this.lumRT.texture; u.tPrev.value = a.texture; u.uRate.value.set(1 - Math.exp(-dt * 1.5), this.fresh ? 1 : 0); this.fresh = false;
       this.draw(this.adapt, b); g.tExp.value = b.texture;
+      // the exposure in use, read back now and then for lighting decisions on the CPU
+      this.evN = (this.evN || 0) + 1;
+      if (u.uRate.value.y > 0.5 && r.readRenderTargetPixels) { const px = new Uint16Array(4); r.readRenderTargetPixels(b, 0, 0, 1, 1, px); this.ev = THREE.DataUtils.fromHalfFloat(px[0]) || 0; }
+      else if (!this.evBusy && this.evN % 15 === 0 && r.readRenderTargetPixelsAsync) {
+        const px = new Uint16Array(4); this.evBusy = true;
+        r.readRenderTargetPixelsAsync(b, 0, 0, 1, 1, px).then(() => { this.ev = THREE.DataUtils.fromHalfFloat(px[0]) || 0; }).catch(() => {}).finally(() => { this.evBusy = false; });
+      }
     }
     if (this.q.fxaa === false) { this.draw(this.comp, null); return; }
     this.draw(this.comp, this.ldr);

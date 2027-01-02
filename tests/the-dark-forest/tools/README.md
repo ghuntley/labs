@@ -121,3 +121,7 @@ and rim light for faces in conversation.
 Out of doors the renderer sets the ratio of sun to skylight from the look's `air` (`clear`, `haze`, `low`, `dusk`,
 `grey`, `night`, or `false`), adjusts it with `airK: {...}` (see `AIR` in `js/gfx/daylight.js`), and may swing the sun
 round to reach walkable ground unless `turn: false`. `nearR` and `farR` size the nearest and farthest shadow cascades.
+
+`js/gfx/rig.js` drives `RIG` and the cast's fill and rim every frame, turns on shadow reception for figures and gives
+each figure a `uCast` uniform (define `CAST_LIGHT`) that holds its light in range. Figure option `receive: false`
+opts out; a look's `rig: {...}` or `rig: false` adjusts or disables it. Give each figure its own materials.

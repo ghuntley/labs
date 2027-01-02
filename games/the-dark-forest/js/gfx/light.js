@@ -116,8 +116,17 @@ export function installField() {
   // lamps and the key light answer to what the field says reaches this point
   const parts = b.split(RE);
   // order: point, spot, sun, directional
-  b = parts[0] + 'directLight.color *= gFieldLamp;\n' + RE + parts[1] + RE + parts[2] + 'directLight.color *= gFieldSun;\n' + RE + parts[3] + 'directLight.color *= gFieldSun;\n' + RE + parts[4];
+  const CAST = '#ifdef CAST_LIGHT\ndirectLight.color = castTone(directLight.color, uCast.x);\n#endif\n';
+  b = parts[0] + 'directLight.color *= gFieldLamp;\n' + CAST + RE + parts[1] + CAST + RE + parts[2] + 'directLight.color *= gFieldSun;\n' + CAST + RE + parts[3] + 'directLight.color *= gFieldSun;\n' + CAST + RE + parts[4];
   C.lights_fragment_begin = BEGIN + b;
+  // light on people is held within what a face can carry, and a little less coloured
+  C.lights_pars_begin += `
+#ifdef CAST_LIGHT
+uniform vec4 uCast; // gain on direct light, gain on ambient light, saturation, ceiling
+vec3 castTone(vec3 c, float k){ float l = dot(c, vec3(.2126, .7152, .0722)); c = max(mix(vec3(l), c, uCast.z), 0.) * k; l *= k; return l > uCast.w ? c * ((uCast.w + (l - uCast.w) * .25) / l) : c; }
+#endif
+`;
+  C.lights_fragment_end = '#ifdef CAST_LIGHT\nirradiance = castTone(irradiance, uCast.y);\n#if defined( RE_IndirectSpecular )\nradiance *= uCast.y;\n#endif\n#endif\n' + C.lights_fragment_end;
   C.lights_fragment_maps = C.lights_fragment_maps + APPLY;
   C.envmap_physical_pars_fragment = C.lightprobes_pars_fragment + BOX + C.envmap_physical_pars_fragment.replace('reflectVec = transformDirectionByInverseViewMatrix( reflectVec, viewMatrix );', 'reflectVec = fieldBox( transformDirectionByInverseViewMatrix( reflectVec, viewMatrix ) );');
 }

@@ -33,6 +33,10 @@ const GLSL = `
 			int o = shadowIndex * SUN_LIGHT_CASCADES;
 			float phi = interleavedGradientNoise(gl_FragCoord.xy) * PI2, tiles = S.shadowMapSize.x / S.shadowMapSize.y;
 			vec3 p = vSunShadowWorldPosition.xyz, n = vSunShadowWorldNormal;
+			#ifdef CAST_LIGHT
+			// people: step out of their own small creases, which read as grime on a face
+			p += normalize(vec3(sunShadowMatrix[o][0][2], sunShadowMatrix[o][1][2], sunShadowMatrix[o][2][2])) * -.08 + n * .015;
+			#endif
 			#ifdef SUN_THROUGH
 			// foliage: look up the shadow a little way toward the sun, so that a crown shades its far side
 			vec3 toSun = normalize(vec3(sunShadowMatrix[o][0][2], sunShadowMatrix[o][1][2], sunShadowMatrix[o][2][2])) * -1.;
@@ -57,6 +61,9 @@ const GLSL = `
 				}
 				break;
 			}
+			#ifdef CAST_LIGHT
+			shadow = mix(.12, 1., shadow);
+			#endif
 			#ifdef SUN_THROUGH
 			shadow = mix(.3, 1., shadow);
 			#endif
@@ -76,6 +83,7 @@ export function installCascades(taps = 8, count = CASCADES) {
     C.__vis = true;
     C.lights_fragment_begin = C.lights_fragment_begin.replace('directLight.color *= ( directLight.visible && receiveShadow ) ? getSunShadow( sunShadowMap[ i ], sunLightShadow, UNROLLED_LOOP_INDEX ) : 1.0;',
       'gSunVis = ( directLight.visible && receiveShadow ) ? getSunShadow( sunShadowMap[ i ], sunLightShadow, UNROLLED_LOOP_INDEX ) : 1.0; directLight.color *= gSunVis;')
+      .replace(/directLight\.color \*= (\( directLight.visible && receiveShadow \) \? getShadow\( spotShadowMap[^;]*);/, '#ifdef CAST_LIGHT\ndirectLight.color *= .35 + .65 * ($1);\n#else\ndirectLight.color *= $1;\n#endif\n')
       .replace('directLight.color *= gFieldSun;\n', 'directLight.color *= gFieldSun; gSunVis *= gFieldSun;\n');
   }
 }

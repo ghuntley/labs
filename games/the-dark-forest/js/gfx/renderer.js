@@ -140,7 +140,7 @@ export class Renderer {
     this.rayGain = o.rays ?? 0.5;
     // metered exposure: [target, strength, lowest, highest]
     const sp = o.sky === 'space' || o.sky === 'void', mt = o.meter || (sp ? [0.05, 0.25, -0.6, 0.4] : o.noSky ? [0.16, 0.6, -1, 1] : (o.lamp ?? 0) >= 1 && (o.power ?? 2.6) < 1.8 ? [0.07, 0.5, -0.8, 0.8] : [0.17, 0.5, -0.8, 0.8]);
-    this.post.adapt.uniforms.uM.value.set(...(A && !o.meter ? A.meter : mt)); this.post.fresh = true;
+    this.post.adapt.uniforms.uM.value.set(...(A && !o.meter ? A.meter : mt)); this.post.fresh = true; this.post.evN = 0; this.post.ev = 0;
     const skyG = A ? o.skyK ?? A.sky : 1;
     g.uSkyK.value.set(skyG, A ? 0.6 : 0); this.post.lum.uniforms.uSkyW.value.set(A ? 0.3 : 1, skyG);
     this.post.down.uniforms.uThr.value.set(o.thr ?? 1.1, 0.6);
