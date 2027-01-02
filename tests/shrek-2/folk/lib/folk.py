@@ -192,7 +192,11 @@ class Base(Char):
     def common(self, yoke=True, hands=True):
         """Shared neck skin and hands."""
         if yoke and self.yoke_at and self.want('yoke'):
-            lk = self._begin('yoke'); m = self.yoke(self.yoke_at, rows=6); lk.add(m, self.skinmat, name='yoke'); self._end('yoke', lk, {}, self.occ)
+            lk = self._begin('yoke'); m = self.yoke(self.yoke_at, rows=6)
+            if self.fem:
+                # tuck the lower skin inside bodices
+                s = sstep(self.b.Y(0.80), self.b.Y(0.72), m.v[:, 1]) * (m.v[:, 2] > 0); m.v = m.v - m.n * (0.012 * s)[:, None]
+            lk.add(m, self.skinmat, name='yoke'); self._end('yoke', lk, {}, self.occ)
         if hands and self.want('hands'):
             lk = self._begin('hands'); lk.add(self.hand.copy(), self.handmat, sym=True, name='hand'); self._end('hands', lk, {})
 

@@ -95,18 +95,3 @@ def kirtle(o, col=DA, slot='a', blouse=CREAM, slot2='b', bodice=None, bslot='c',
     if apron_: apron(o, FB(apron_, aslot, extra=[folds(0.003, 40, (1, 0, 0.3), 2, 1, 0.06), stains('#a89878', 0.2, 8, 0.2)]), y1=max(y1 + 0.15 * o.k, o.knee - 0.2 * o.k), w=1.0)
     o.under()
     return v
-
-
-def coat(o, col=DA, slot='a', vest=DB, slot2='b', cls='velvet', trimc=GOLD, y1=None, open_=(0.12, 0.3), tail=(0.3, 0.9), cuffc=None, lapel=None, buttons_=GOLD, flare=0.08, extra=(), pat=None, collar=0.04, shirt=CREAM, frill=True):
-    """Long open coat over a waistcoat."""
-    inner = o.top(GB(o.c, vest, slot2, 'silk', amt=0.6, pat=(shade_of(vest, 1.2), 0.06, 0.5)), 0.12, neck=o.high(), sleeves=None)
-    o.hem(SK(vest, slot2, 'silk'), 0.16, 0.14, 0.02, famp=0.004)
-    if buttons_: o.buttons(inner, metal(buttons_), 0.3, 0.8, 5, r=0.008)
-    ex = list(extra) + ([edge(trimc, 0.014)] if trimc else [])
-    c = o.top(GB(o.c, col, slot, cls, amt=0.7, extra=ex, pat=pat), 0.16, neck=o.neck(0.0), sleeves=o.sleeve(0.95, 0.012), gap=0.02, opening=lambda t: lerp(open_[0], open_[1], t), hem=False)
-    if collar: o.collar(FB(lapel or col, None if lapel else slot, cls, extra=[edge(trimc, 0.01)] if trimc else []), collar, 0.012, o.neck(0.0), 0.02, opening=open_[1] + 0.1)
-    coat_tails(o, SK(col, slot, cls, extra=list(extra) + ([edge(trimc, 0.02)] if trimc else []) + [lining(shade_of(col, 0.6), dm=3)], pat=pat), 0.2, y1, tail[0], tail[1], flare, gap=0.03)
-    if cuffc: o.cuff(FB(cuffc, None, cls, extra=[edge(trimc, 0.01)] if trimc else []), 0.78, 0.18, 0.024, 0.012)
-    if lapel: lapels(o, c, FB(lapel, None, cls), 0.5, 0.98, 0.05, 0.03, 0.07)
-    if frill: jabot(o, inner, fabric(shirt, extra=[dots(shade_of(shirt, 0.8), 0.012, 0.3, 0.5)]))
-    return c

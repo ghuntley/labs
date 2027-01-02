@@ -34,7 +34,7 @@ function keyOf(ref) {
   return RECIPES[key] && BASES[RECIPES[key].base] ? key : null;
 }
 
-// '#base/part,part' assembles loose parts, for reviewing them in the studio.
+// '#base|pack/part,pack/part' assembles loose parts, for reviewing them in the studio.
 function scratch(ref) {
   const [base, list_] = ref.slice(1).split('|'); const key = 'townsman:' + ref.slice(1).replace(/\W/g, '_');
   RECIPES[key] = { base, parts: list_.split(','), scratch: true }; return key;
@@ -97,11 +97,11 @@ export function defOf(key, vi = 0) {
 }
 
 // Colours for one figure. Consecutive seeds walk through each palette.
-function dress(key, seed) {
+function dress(key, seed, parts) {
   const r = RECIPES[key], h = hash(key), dye = { ...(r.dye || {}) }, out = { seed, dye };
   const nth = (arr, salt) => arr[(seed + mix32(h, salt)) % arr.length];
   if (r.folk) {
-    const P = PEOPLE[r.folk] || PEOPLE.any, [skin, hair, eye] = nth(P, 1);
+    const P = (parts?.some(p => p.endsWith('/old')) ? PEOPLE.old : PEOPLE[r.folk]) || PEOPLE.any, [skin, hair, eye] = nth(P, 1);
     dye.skin ??= skin; dye.hair ??= hair; out.eyes = { ...EYES[eye] };
   }
   if (r.pal) Object.assign(dye, nth(r.pal, 2));
@@ -133,7 +133,7 @@ export async function createFolk(R) {
     create(ref, o = {}) {
       const k = keyOf(ref); if (!k) return standIn(ref, o);
       const seed = seedOf(o.seed), vi = o.variant ?? (seed + mix32(hash(k), 0));
-      const [id, def] = defOf(k, vi), opt = { ...dress(k, seed), hero: !!o.hero };
+      const [id, def] = defOf(k, vi), opt = { ...dress(k, seed, def.parts), hero: !!o.hero };
       if (o.dye) Object.assign(opt.dye, o.dye);
       const fig = lib.create(id, def, opt); fig.variant = id; fig.dye = opt.dye;
       return fig;
