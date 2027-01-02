@@ -306,3 +306,23 @@ export function seated(id, from, o = {}) {
     return { pos, at: P(o.at || [0, -0.06, 0]), fov: o.fov ?? 38, ap: o.ap ?? 0.5, roll: (o.roll || 0) + Math.sin(t * 1.3) * sway };
   } };
 }
+// A point `d` metres from `a` toward `b`, facing `b`.
+export const along2 = (a, b, d, side = 0) => g => { const p = before(a, b, d, side)(g); p[3] -= Math.PI; return p; };
+// Behind the player and off to one side, holding both them and what they work on.
+export function over2(target, o = {}) {
+  let held = null, last = -1;
+  return { fn(g, t, rig) {
+    const me = g.me, aim = () => (typeof target === 'function' ? target(g) : g.aim(target));
+    if (!held || t < last) { const q = aim(); held = { p: me.p.slice(), yaw: yawTo(me.p, q) }; }
+    last = t;
+    const q = aim(), v = o.th ? clamp(g.things[o.th]?.v || 0, 0, 1) : smooth(t / (o.dur || 8));
+    const yaw = held.yaw + Math.PI + (o.ang ?? 0.5) + (o.orbit || 0) * v, r = (o.back ?? 3) + (o.pull || 0) * v;
+    let pos = [held.p[0] + Math.sin(yaw) * r, held.p[1] + (o.up ?? 1.2) + (o.rise || 0) * v, held.p[2] + Math.cos(yaw) * r];
+    const k = o.k ?? 0.5, h = [held.p[0], held.p[1] + me.h * 0.8, held.p[2]];
+    const at = [lerp(h[0], q[0], k), lerp(h[1], q[1], k) + (o.lift || 0) * v, lerp(h[2], q[2], k)];
+    if (o.fit !== false && rig?.fit) pos = rig.fit(g, h, pos, 0.25);
+    return { pos, at, fov: o.fov ?? 52, ap: o.ap ?? 0.15, roll: o.roll || 0 };
+  } };
+}
+// A rush into or out of a planted memory.
+export const rush = (from, to, dur) => g => g.bg({ bg: true }, g.tween(dur, u => { for (const k in to) g.post[k] = lerp(from[k] ?? 0, to[k], u); }));

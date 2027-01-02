@@ -9,5 +9,6 @@ import orbit from './scenes/orbit.js';
 import lessons from './scenes/lessons.js';
 import shared from './scenes/shared.js';
 import below from './scenes/below.js';
+import shore from './scenes/shore.js';
 
-export default { ...edge, ...canal, ...duel, ...dawn, ...station, ...rooms, ...fringe, ...orbit, ...lessons, ...shared, ...below };
+export default { ...edge, ...canal, ...duel, ...dawn, ...station, ...rooms, ...fringe, ...orbit, ...lessons, ...shared, ...below, ...shore };
