@@ -440,3 +440,31 @@ def _louvreglow():
     sl = sstep(0.25, 0.45, (y / h * 5) % 1) * sstep(1.0, 0.85, (y / h * 5) % 1)
     k = (0.25 + 0.75 * sl) * (1 - 0.35 * np.abs(v) ** 2) * (1 - 0.35 * np.abs(u) ** 6)
     return dict(c=np.repeat(k[..., None], 3, 2).astype(np.float32))
+
+def lettering(name, lines, w=1024, h=256, f='bold', c='#ffffff', wear=0.3, lead=1.1, r=0.6, stretch=1.0):
+    """Painted lettering filling a w x h decal."""
+    def b():
+        im = Image.new('L', (w, h), 0); d = ImageDraw.Draw(im)
+        L = lines.split('\n') if isinstance(lines, str) else lines
+        if stretch != 1.0:
+            ww = int(w / stretch); im2 = Image.new('L', (ww, h), 0); fit_text(ImageDraw.Draw(im2), (ww * 0.03, h * 0.04, ww * 0.97, h * 0.96), L, f, 255, lead, maxpx=2000); im = im2.resize((w, h), Image.LANCZOS)
+        else: fit_text(d, (w * 0.03, h * 0.04, w * 0.97, h * 0.96), L, f, 255, lead, maxpx=2000)
+        m = arr(im); n = nz(w, h, 24, len(name), 5); g = nz(w, h, 96, len(name) + 1, 2)
+        o = m * (1 - wear * sstep(0.5, 0.75, n * 0.7 + g * 0.3))
+        return dict(c=(np.ones((h, w, 3), np.float32) * col(c) * (0.9 + 0.1 * g[..., None])), o=o.astype(np.float32), r=r)
+    return _cached(f'l_{name}_{_key(lines, w, h, f, c, wear, lead, r, stretch)[:6]}', b)[0]
+
+@made('paintline', 0.25)
+def _paintline():
+    """A worn painted road line running along v."""
+    w, h = 64, 256; n = nz(w, h, 10, 21, 5); g = nz(w, h, 48, 22, 2); x = np.abs(np.linspace(-1, 1, w))[None]
+    o = sstep(1.0, 0.8, x + (g - 0.5) * 0.3) * (1 - 0.6 * sstep(0.5, 0.75, n)) * (0.8 + 0.2 * g)
+    return dict(c=np.ones((h, w, 3), np.float32) * 0.9, o=o.astype(np.float32), r=0.7)
+
+@made('drain', 0.25)
+def _drain():
+    """A slotted drain cover running along v."""
+    w, h = 64, 256; y, x = np.mgrid[0:h, 0:w].astype(np.float32)
+    slot = ((y % 16) < 9) & (x > 10) & (x < 54); fr = (x < 6) | (x > 58)
+    v = np.where(slot, 0.03, np.where(fr, 0.4, 0.3)) * (0.8 + 0.4 * nz(w, h, 8, 5))
+    return dict(c=np.repeat(v[..., None], 3, 2).astype(np.float32), n=nrm(blur((~slot).astype(np.float32), 1, False), 3), r=0.5, m=0.5)

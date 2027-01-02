@@ -1154,3 +1154,34 @@ def carton(g, pic, i, x, y, z, w, h, d, ry=0.0, side='#806040', grid_=(4, 4)):
         # sides take a sliver of the same print
         u0, v0, u1, v1 = uv; e = (u0 + 0.004, v0, u0 + 0.012, v1)
         g.add(m, join([quad((w / 2, 0, d / 2), (0, 0, -d), (0, h, 0), uv=e), quad((-w / 2, 0, -d / 2), (0, 0, d), (0, h, 0), uv=e), quad((-w / 2, h, d / 2), (w, 0, 0), (0, 0, -d), uv=(u0, v1 - 0.01, u1, v1 - 0.004))]))
+
+@api
+def farlight(s, d, c='#c8d0ff', e=1.0, at=(0, 0, 0), dist=400.0, soft=0.03, **k):
+    """A distant source, like a moon, giving irradiance `e` from direction d. Baked with soft shadows."""
+    k.setdefault('key', False)
+    return s.point(A(at) + norm(d) * dist, c, e * dist * dist, dist * 3, dist * soft, **k)
+
+def tint(m, f):
+    """Multiply a mesh's vertex colours by f (scalar, rgb, or per-vertex array)."""
+    m = m.copy(); f = np.asarray(f, float)
+    if f.ndim == 1 and len(f) == len(m.P) and len(f) != 3: f = f[:, None]
+    m.C = (np.ones((len(m.P), 3)) if m.C is None else m.C) * f; return m
+
+def shaded(m, d=(-0.5, 0.7, -0.5), key=(1.0, 1.0, 1.0), amb=(0.25, 0.27, 0.32), ground=0.0):
+    """Paint simple directional shading into vertex colours, for distant unlit scenery."""
+    m = m.copy(); k = np.clip(m.N @ norm(d), 0, 1)[:, None]; up = (m.N[:, 1:2] * 0.5 + 0.5)
+    C = A(amb) * (0.55 + 0.45 * up) + A(key) * k
+    if ground: C = C * (0.55 + 0.45 * np.clip(m.P[:, 1:2] / ground, 0, 1))
+    m.C = C if m.C is None else m.C * C; return m
+
+@api
+def paintline(s, a, b, w=0.15, c='#d8d8d0', alpha=0.8, y=0.0, dash=0.0, gap=None, seg=4.0):
+    """A worn painted line on the ground from a to b (x, z)."""
+    a, b = A(a), A(b); L = float(np.linalg.norm(b - a)); d = (b - a) / L; ry = math.atan2(d[0], d[1])
+    step = dash or seg; gap = (dash if gap is None else gap) if dash else 0.0
+    n = max(1, int((L + gap) / (step + gap))) if dash else max(1, round(L / seg))
+    if not dash: step = L / n
+    m = art.dec('paintline', alpha, c)
+    for i in range(n):
+        p = a + d * (i * (step + gap) + step / 2)
+        s.add(m, quad((-w / 2, 0, step / 2), (w, 0, 0), (0, 0, -step), uv=(0, 0, 1, 1)), xf(p[0], y + 0.006, p[1], ry + (PI if i % 2 else 0)))

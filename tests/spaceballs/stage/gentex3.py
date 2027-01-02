@@ -129,3 +129,75 @@ def _fleece():
     o = np.clip((0.3 + 0.7 * lock) * r2 * (0.4 + 0.7 * strand) * (0.8 + 0.45 * broad), 0.02, 1)
     v = 0.8 * blur(tone.astype(np.float32), 4) * (1 + (l - 1) * 0.8) * (0.78 + 0.3 * lock) * (0.9 + 0.2 * r2) * (0.9 + 0.2 * broad)
     return dict(c=grey(np.clip(v, 0, 1)), o=o.astype(np.float32), h=blur((lock * 0.7 + strand * 0.3).astype(np.float32), 1.5), bump=12, r=0.95)
+
+def layout(S, rows, cols, seed, stagger=0.5, jit=0.0):
+    """A bond of panels. Returns (distance to the nearest joint in pixels, panel id, count)."""
+    R = rnd(seed); x, y = uv(S); row = (y * rows).astype(int); fy = (y * rows) % 1
+    jx = np.zeros((S, S), np.float32); pid = np.zeros((S, S), np.int32); xs = x[0]
+    for i in range(rows):
+        cuts = np.sort(((np.arange(cols) + (i % 2) * stagger + R.uniform(-jit, jit, cols)) / cols) % 1)
+        idx = np.searchsorted(cuts, xs) % cols
+        dist = np.min(np.abs(((xs[:, None] - cuts[None] + 0.5) % 1) - 0.5), 1)
+        m = row[:, 0] == i; jx[m] = dist * S; pid[m] = i * cols + idx
+    jy = np.minimum(fy, 1 - fy) * S / rows
+    return np.minimum(jx, jy), pid, rows * cols
+
+def shuffled(a, pid, n, seed):
+    """Offset a map differently inside each panel."""
+    S = a.shape[0]; R = rnd(seed); o = R.integers(0, S, (n, 2)); yy, xx = np.mgrid[0:S, 0:S]
+    return a[(yy + o[pid, 0]) % S, (xx + o[pid, 1]) % S]
+
+@gen('shellpan', 9.0, n=0.7, d=0.025, uses='ph:plastered_wall_04,ph:worn_plaster_wall', q=62, nq=60, v=3)
+def _shellpan():
+    """The skin of a Spaceball dome: big cast panels with recessed joints, a few hatches and weather streaks."""
+    S = 1024; x, y = uv(S); l, h0, r0 = stone_grain('ph:plastered_wall_04'); w = rel(scan('ph:worn_plaster_wall')['c'])
+    R = rnd(31); j, pid, n = layout(S, 3, 3, 31, 0.5, 0.2)
+    tone = R.uniform(0.97, 1.03, n)[pid]; g = shuffled(l, pid, n, 5)
+    face = sstep(1.0, 4.5, j)
+    # a chamfered hatch let into some panels
+    hatch = np.zeros((S, S), np.float32); im = np.zeros((S, S), np.uint8)
+    for k in range(n):
+        ys, xs = np.nonzero((pid == k) & (j > 30))
+        if R.random() < 0.35 and len(xs) and np.ptp(xs) < 500:
+            cx, cy = int(xs.mean() + R.uniform(-40, 40)), int(ys.mean()); a, b, c = R.integers(40, 80), R.integers(35, 60), 18
+            pts = np.array([(cx - a + c, cy - b), (cx + a, cy - b), (cx + a, cy + b - c), (cx + a - c, cy + b), (cx - a, cy + b), (cx - a, cy - b + c)], np.int32)
+            cv2.polylines(im, [pts], True, 255, 3, cv2.LINE_AA)
+    hatch = im / 255.0
+    streak = pnoise(S, (48, 3), 12, 4); below = np.zeros((S, S), np.float32)
+    fy = (y * 3) % 1; below = np.exp(-fy * 5) * sstep(0.45, 0.8, streak)
+    broad = pnoise(S, 3, 14, 5)
+    v = 0.7 * tone * (1 + (g - 1) * 1.3) * (1 + (np.clip(w, 0.7, 1.3) - 1) * 0.1) * (0.95 + 0.1 * broad) * (1 - 0.1 * below)
+    v = v * (0.62 + 0.38 * sstep(0, 3.0, j)) * (1 - 0.3 * hatch)
+    H = face * (0.9 + 0.1 * h0) - hatch * 0.5
+    return dict(c=grey(v), h=blur(H.astype(np.float32), 1.0), bump=6, r=np.clip(0.62 + 0.25 * (r0 - r0.mean()) + 0.12 * (broad - 0.5) + 0.2 * (1 - face), 0, 1))
+
+@gen('tarmac', 6.0, n=0.6, d=0.008, uses='ph:asphalt_04,ph:concrete_floor_worn_001', q=60, nq=60, v=2)
+def _tarmac():
+    """Fine-grained apron surfacing laid in broad bays, with sealed joints and traffic wear."""
+    S = 1024; l, h0, r0 = stone_grain('ph:asphalt_04'); w = rel(scan('ph:concrete_floor_worn_001')['c'])
+    l2 = np.tile(tex.resize(l, 512), (2, 2)); h2 = np.tile(tex.resize(h0, 512), (2, 2))
+    j, pid, n = layout(S, 2, 2, 8, 0.0); tone = rnd(3).uniform(0.96, 1.04, n)[pid]
+    face = sstep(0.8, 3.0, j); broad = pnoise(S, 4, 40, 5)
+    v = 0.6 * tone * (1 + (l2 - 1) * 1.3) * (1 + (np.clip(w, 0.5, 1.5) - 1) * 0.5) * (0.92 + 0.16 * broad) * (0.8 + 0.2 * face)
+    return dict(c=grey(v), h=((0.5 + 0.5 * face) * (0.5 + 0.5 * h2)).astype(np.float32), bump=3, r=np.clip(0.72 + 0.3 * (r0 - r0.mean()) + 0.2 * (broad - 0.5), 0.4, 1))
+
+@gen('castc', 2.5, n=0.7, d=0.008, uses='ph:granular_concrete', res=512, q=60, nq=60, v=2)
+def _castc():
+    """Cast concrete for kerbs and plinths."""
+    S = 512; l, h0, r0 = stone_grain('ph:granular_concrete', S); f = pnoise(S, 4, 5, 4)
+    return dict(c=grey(0.7 * (1 + (l - 1) * 0.8) * (0.92 + 0.16 * f)), h=h0.astype(np.float32), bump=3, r=np.clip(0.8 + 0.3 * (r0 - r0.mean()), 0, 1))
+
+@gen('winband', 1.0, res=128, v=1)
+def _winband():
+    """A row of rounded backlit windows, one to the tile."""
+    S = 128; x, y = uv(S); x = x * 2 - 1; y = y * 2 - 1
+    q = np.hypot(np.maximum(np.abs(x) - 0.3, 0), np.maximum(np.abs(y) - 0.15, 0)) - 0.5
+    m = sstep(0.06, -0.06, q); core = 0.65 + 0.35 * np.exp(-(x * x * 1.2 + y * y * 2.0))
+    return dict(c=grey(0.04 + m * core), r=0.5)
+
+@gen('galband', 1.0, res=128, v=1)
+def _galband():
+    """Two rows of long lit panes between mullions, for distant galleries."""
+    S = 128; x, y = uv(S)
+    fx = sstep(0.04, 0.08, x) * sstep(0.96, 0.92, x); fy = np.abs((y * 2) % 1 - 0.5); m = fx * sstep(0.42, 0.36, fy)
+    return dict(c=grey(0.05 + m * (0.75 + 0.25 * (1 - fy * 2))), r=0.5)
