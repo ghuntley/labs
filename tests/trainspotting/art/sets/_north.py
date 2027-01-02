@@ -4,37 +4,22 @@ import math, random, contextlib, os
 import numpy as np
 from common import *
 from common import room as _room
-import dress as _dress
 from plan import PLAN
 from props import rumple, pillowform, heapof
 
-# ------------------------------------------------------------ decals placed by hand
-if not getattr(_dress, '_north', False):
-    _orig = _dress.dress
-
-    def _both(st, extra):
-        mine = st.g.pop('decal', [])
-        _orig(st, extra)
-        if mine: st.g['decal'] = st.g.get('decal', []) + mine
-    _dress.dress = _both; _dress._north = True
-
-
-def _drect(kind):
-    i = _dress.CELLS.index(kind); e = .006; u0, v0 = (i % 4) / 4 + e, 1 - (i // 4 + 1) / 4 + e; q = .25 - 2 * e
-    return [(u0, v0), (u0 + q, v0), (u0 + q, v0 + q), (u0, v0 + q)]
+# ------------------------------------------------------------ decals and pictures placed by hand
+from arch import poster as art
 
 
 def stain(m, kind, x, y, w, h=None, a=.7, z=.008, rot=0):
     """A decal on the wall in the current frame (facing +Z), centred at x, y."""
-    h = h or w
-    with m.at(x, y, z, rz=rot), m.use('decal', a):
-        m.quad((-w / 2, -h / 2, 0), (w / 2, -h / 2, 0), (w / 2, h / 2, 0), (-w / 2, h / 2, 0), _drect(kind), sub=0)
+    decal(m, kind, x, y, w, h, z - .006, a, rot=rot)
 
 
-def spill(m, kind, x, z, w, d=None, a=.7, y=.008, rot=0):
-    d = d or w
-    with m.at(x, y, z, ry=rot), m.use('decal', a):
-        m.quad((-w / 2, 0, d / 2), (w / 2, 0, d / 2), (w / 2, 0, -d / 2), (-w / 2, 0, -d / 2), _drect(kind), sub=0)
+def spill(m, kind, x, z, w, d=None, a=.7, y=.008, rot=0): floordecal(m, kind, x, z, w, d or w, y - .008, rot, a)
+
+
+def framed(m, k, x, y, w, h=None, fc='#3a2a20', frame='wood', z=0): painting(m, k, x, y, w, h, z, frame, fc)
 
 
 # ------------------------------------------------------------ set scaffolding
@@ -1083,7 +1068,7 @@ def cornice(s, c='#a89880', R=None):
             s.box(0, R.H - .17, 0, L, R.H - .12, .035, skip='bt', bev=-1)
 
 
-def wash(s, p, c, r=4., k=.8, skip=('glow', 'pane', 'clear', 'decal', 'lamp', 'window')):
+def wash(s, p, c, r=4., k=.8, skip=('glow', 'pane', 'clear', 'decal', 'decal2', 'lamp', 'window')):
     """Stains nearby surfaces with the colour of a strong light, standing in for coloured bounce."""
     p = np.array(p, float); c = col(c); c = c / max(c.max(), 1e-3)
     for mat in list(s.g):
@@ -1145,13 +1130,12 @@ def shopfront(m, x0, x1, c='#1e3a2e', text='', fg='#e8d8a8', kind='goods', h=3.6
     if kind == 'shut':
         m.m('shutter', r.choice([None, (.8, .8, .85), (.7, .6, .55), (.6, .7, .8)])); m.quad((a, 0, .05), (b, 0, .05), (b, fy, .05), (a, fy, .05))
         m.m('metal', '#555555'); bx(m, a, fy - .25, 0, b, fy, .25)
-        if r.random() < .6:
-            m.m('matte', r.choice(['#c03030', '#202020', '#e0e0e0', '#3060c0'])); letters(m, r.choice(['HIBS', 'JAMBO', 'SKIDS', 'RAVE', 'NO POLL TAX', 'GAZ', 'LEITH']), (a + b) / 2 + r.uniform(-.5, .5), r.uniform(.8, 1.5), .4, .06, .06, .15, .2, seed=int(x0))
+        if r.random() < .7: stain(m, r.choice(['tag', 'tag2', 'graffiti', 'graffiti2']), (a + b) / 2 + r.uniform(-.4, .4), r.uniform(1.1, 1.6), min(2.4, b - a - 1), None, .9, .06)
         return
     if kind == 'board':
         m.m('plywood', (.75, .7, .65)); m.quad((a, 0, .05), (b, 0, .05), (b, fy, .05), (a, fy, .05))
-        for i in range(int((b - a) / .8)):
-            if r.random() < .7: poster(m, a + .5 + i * .8, 1.5 + r.uniform(-.2, .2), .55, .8, r.choice(['gig', 'sun', 'stripes', 'figure']), i + int(x0), r.uniform(-.05, .05), z=.06, fade=.7)
+        for i in range(int((b - a) / 1.3)):
+            if r.random() < .75: stain(m, r.choice(['flypost', 'flypost2', 'torn']), a + .7 + i * 1.3, 1.5 + r.uniform(-.2, .2), 1.2, 1.2, 1, .06)
         return
     dx = door_ if door_ is not None else (a + .7 if r.random() < .5 else b - .7)
     dw = 1.2
@@ -1169,10 +1153,10 @@ def shopfront(m, x0, x1, c='#1e3a2e', text='', fg='#e8d8a8', kind='goods', h=3.6
         m.m('paint', c); bx(m, p, 0, 0, q, .55, .1, 'bd'); bx(m, p, .55, 0, q, .62, .14)
         y0, y1 = .62, fy - .05
         if kind == 'goods':
-            m.m('goods', (.8, .8, .8)); u = r.random(); flat(m, p, y0, q, y1, .03, [(u, 0), (u + (q - p) / 2.2, 0), (u + (q - p) / 2.2, 1), (u, 1)])
+            m.m('goods', (.6, .6, .6)); u = r.random(); flat(m, p, y0, q, y1, .03, [(u, 0), (u + (q - p) / 1.6, 0), (u + (q - p) / 1.6, (y1 - y0) / 1.6), (u, (y1 - y0) / 1.6)])
         elif kind == 'video':
-            m.m('videos'); u = r.random(); flat(m, p, y0, q, y1, .03, [(u, 0), (u + (q - p) / 2.2, 0), (u + (q - p) / 2.2, 1), (u, 1)])
-            for i in range(int((q - p) / .9)): poster(m, p + .5 + i * .9, 1.5, .6, .85, 'film', i + 20, z=.05)
+            m.m('videos', .7); u = r.random(); flat(m, p, y0, q, y1, .03, [(u, 0), (u + (q - p) / 1.4, 0), (u + (q - p) / 1.4, (y1 - y0) / 1.4), (u, (y1 - y0) / 1.4)])
+            for i in range(int((q - p) / .9)): art(m, ('action', 'film2', 'spy', 'boxing')[i % 4], p + .5 + i * .9, 1.5, .85, z=.04, tape=False)
         elif kind == 'pub':
             m.m('lamp', '#e8a050'); m.quad((p, y0 + .4, .03), (q, y0 + .4, .03), (q, y1, .03), (p, y1, .03), [(0, 0), (1, 0), (1, 1), (0, 1)], sub=0)
             m.m('paint', c); bx(m, p, .6, 0, q, y0 + .4, .1)
@@ -1238,10 +1222,12 @@ def stack(m, x, y, z, h=2.2, d=3.0, mat=('tenement', None), pots=5):
     for i in range(pots): m.cyl(x, y + h + .2, z - d / 2 + d * (i + .5) / pots, .14, .5, 6, .11, caps=False)
 
 
-def tenement(m, L, floors=4, D=11, mat=('sandstone', None), ground_=None, lit=.3, fh=3.2, gh=4.0, trim=('stone', '#a89c88'), cheap=False, sides=True, state=None, bay=2.8):
+def tenement(m, L, floors=4, D=11, mat=('sandstone', None), ground_=None, lit=.3, fh=3.2, gh=4.0, trim=('stone', '#a89c88'), cheap=False, sides=True, state=None, bay=2.8, holes=()):
     """A tenement block along +X from the origin, front at z=0 facing +Z. `ground_` fills the ground floor."""
     r = m.rng; H = gh + (floors - 1) * fh + .4
-    m.m(*mat); m.quad((0, -.5, 0), (L, -.5, 0), (L, H, 0), (0, H, 0), sub=0 if cheap else 6)
+    m.m(*mat)
+    if holes: wall(m, L, H, [dict(x=hx, w=hw, h=hh) for hx, hw, hh in holes], .01, y0=-.5)
+    else: m.quad((0, -.5, 0), (L, -.5, 0), (L, H, 0), (0, H, 0), sub=0 if cheap else 6)
     if sides:
         m.quad((0, -.5, -D), (0, -.5, 0), (0, H, 0), (0, H, -D)); m.quad((L, -.5, 0), (L, -.5, -D), (L, H, -D), (L, H, 0))
         m.tri((0, H, -D), (0, H, 0), (0, H + 3, -D / 2)); m.tri((L, H, 0), (L, H, -D), (L, H + 3, -D / 2))
@@ -1262,7 +1248,11 @@ def tenement(m, L, floors=4, D=11, mat=('sandstone', None), ground_=None, lit=.3
             x = L * (i + .5) / nb
             if i == nb // 2 and not cheap: close(m, x, r.choice(['#3a1a14', '#1a2a3a', '#1e3a2a', '#222222']), trim=trim)
             else: owin(m, x, 1.0, 1.15, 2.1, lit, trim=trim, cheap=cheap, state=state)
-    if hasattr(m, 'solid'): m.solid(0, -D, L, .1, 12)
+    if hasattr(m, 'solid'):
+        c = 0
+        for hx, hw, hh in sorted(holes):
+            m.solid(c, -D, hx - hw / 2, .1, 12); m.solid(hx - hw / 2, -D, hx + hw / 2, -1.6, 12); c = hx + hw / 2
+        m.solid(c, -D, L, .1, 12)
     return H
 
 
@@ -1296,7 +1286,7 @@ def lamppost(s, x, z, ry=0, h=7, light=True, c='#ff9a40', y=None):
         if light: s.light(0, h - .5, 1.5, c, 1.8, 16)
 
 
-def kerb(s, x0, z0, x1, z1, mat='paving', tint=None, y=.12):
+def kerb(s, x0, z0, x1, z1, mat='slab', tint=.8, y=.12):
     x0, x1 = min(x0, x1), max(x0, x1); z0, z1 = min(z0, z1), max(z0, z1)
     s.m(mat, tint); s.box(x0, -.1, z0, x1, y, z1, skip='d', bev=-1); s.floor(x0, z0, x1, z1, y)
 
@@ -1317,29 +1307,39 @@ def trafficlight(s, x, z, ry=0, y=0, go=False):
             on = (i == 0) if go else (i == 2); s.m('glow' if on else 'gloss', c if on else '#222222'); disc(s, 0, 2.53 + i * .27, .205, .1, 10)
 
 
-def crag(m, rx, rz, h, seed=0, n=40, rings=8, mat=('rubble', '#5a5650'), top=.72, y0=-3):
-    """A volcanic plug: steep broken sides and a rough flat top."""
-    a = np.linspace(0, 2 * PI, n + 1); a[-1] = 0
-    G, C = [], []
-    m.m(*mat); base = m.tint.copy()
-    for j in range(rings + 1):
-        t = j / rings; row, crow = [], []
-        for i in range(n + 1):
-            ca, sa = math.cos(a[i]), math.sin(a[i])
-            nz = float(fbm(ca * 2 + 5, sa * 2 + 5, 1.0, 3, seed)); fine_ = float(fbm(ca * 9 + t * 2, sa * 9 - t * 3, 1.0, 2, seed + 4))
-            k = (1 - (1 - top) * t ** .7) * (.8 + .45 * nz) + (fine_ - .5) * .12
-            if j == rings: k *= .97
-            row.append((ca * rx * k, y0 + (h - y0) * t + (fine_ - .5) * h * .06 * (0 < j < rings), sa * rz * k)); crow.append(base * (.65 + .7 * fine_) * (.8 + .3 * t))
-        G.append(row); C.append(crow)
-    G = np.array(G); k_ = 6.
-    uv = np.stack([np.broadcast_to(np.linspace(0, 2 * PI * rx / k_, n + 1), (rings + 1, n + 1)), G[..., 1] / k_], -1)
-    m.sheet(G, lambda c: c * [1, 0, 1], uv, np.array(C))
+def crag(m, rx, rz, h, seed=0, n=120, rings=16, mat=('concrete', '#5a544c'), top=.86, y0=-3):
+    """A volcanic plug: a grassy skirt, sheer fluted cliffs and a rough flat top."""
+    a = np.linspace(0, 2 * PI, n + 1); a[-1] = 0; ca, sa = np.cos(a), np.sin(a)
+    t = np.linspace(0, 1, rings + 1)[:, None]
+    lobe = fbm(ca * 1.8 + 5, sa * 1.8 + 5, 1.0, 3, seed)[None]
+    flute = fbm(ca * 9 + 3, sa * 9 + t * .5, 1.0, 3, seed + 4)
+    brk = fbm(ca * 20 + t * 4, sa * 20 - t * 5, 1.0, 2, seed + 8)
+    sk = .38 + (lobe - .5) * .4
+    u = np.clip((t - sk) / (1 - sk), 0, 1)
+    prof = np.where(t < sk, 1.3 - .3 * np.clip(t / sk, 0, 1) ** .7, 1 - (1 - top) * u ** 1.3)
+    k = prof * (.88 + .24 * lobe) + ((flute - .5) * .3 + (brk - .5) * .08) * sstep(sk - .1, sk + .1, t)
+    k[-1] *= .97
+    Y = y0 + (h - y0) * t + (brk - .5) * h * .05 * ((t > 0) & (t < 1))
+    G = np.stack([ca * rx * k, np.broadcast_to(Y, k.shape), sa * rz * k], -1)
+    m.m(*mat); base = m.tint.copy(); green = tintfor(mat[0], '#46522c')
+    gk = np.clip((1 - sstep(sk - .05, sk + .08, t + (flute - .5) * .25)) + np.clip((brk - .6) * 4, 0, .5), 0, 1)[..., None]
+    shade = (np.clip(.35 + 1.5 * (flute - .2), .4, 1.5) * (.8 + .4 * brk))[..., None]
+    C = (base * (1 - gk) + green * gk) * shade
+    uv = np.stack([np.broadcast_to(np.linspace(0, 2 * PI * rx / 20, n + 1), k.shape), G[..., 1] / 20], -1)
+    # faceted, so the cliffs break the light
+    P = np.stack([G[:-1, :-1], G[:-1, 1:], G[1:, 1:], G[1:, :-1]], 2).reshape(-1, 4, 3)
+    Cc = np.stack([C[:-1, :-1], C[:-1, 1:], C[1:, 1:], C[1:, :-1]], 2).reshape(-1, 3)
+    U = np.stack([uv[:-1, :-1], uv[:-1, 1:], uv[1:, 1:], uv[1:, :-1]], 2).reshape(-1, 2)
+    N = nrm(np.cross(P[:, 2] - P[:, 0], P[:, 3] - P[:, 1])); o = np.arange(len(P))[:, None] * 4
+    T = np.concatenate([o + [0, 1, 2], o + [0, 2, 3]])
+    if (N * P[:, 0] * [1, 0, 1]).sum() < 0: N = -N; T = T[:, ::-1]
+    m.add(P.reshape(-1, 3), T, np.repeat(N, 4, 0), U, Cc)
     m.face([tuple(p) for p in G[-1][:-1]], (0, 1, 0))
 
 
 def castle(m, sc=1.0, y=0):
     """Edinburgh Castle seen from a distance: curtain walls, the half-moon battery, barracks and the great hall. Long axis X."""
-    st, dk = ('sandstone', '#7a7064'), ('sootstone', '#5e5850')
+    st, dk = ('sandstone', '#8a7c68'), ('sootstone', '#5a5248')
     with m.at(0, y, 0, sc=sc):
         def blk(x, z, w, d, h, mat=st, y0=0, roofed=True, wins=True):
             m.m(*mat); m.box(x - w / 2, y0 - 4, z - d / 2, x + w / 2, y0 + h, z + d / 2, skip='d', bev=-1)
@@ -1383,39 +1383,128 @@ def monument(m, sc=1.):
                 with m.at(ry=k * PI / 2): m.face([(px, y + 1 + py, w / 2 + .05) for px, py in gothic(w * .4, h * .7, 4)], (0, 0, 1))
             y += h
         m.m(*st); m.cyl(0, y, 0, 2.2, 14, 8, 0)
-        m.m('marble', '#d8d8d0'); m.cbox(0, 2, 0, 2, 4, 2, bev=-1)
+        m.m('matte', '#c8c8c0'); m.cbox(0, 2, 0, 2, 4, 2, bev=-1)
 
 
 def bus(m, c='#7a1a24', c2='#e8e0d0', L=9.6):
-    """A double-decker, nose toward +Z."""
+    """A double-decker in madder and white, nose toward +Z."""
+    import vehicles as VH
     w = 1.25; h = L / 2
-    m.m('carpaint', c); m.rbox(-w, .35, -h, w, 1.5, h, .12); m.rbox(-w, 2.45, -h, w, 3.0, h, .08); m.rbox(-w, 3.9, -h, w, 4.35, h, .2, 2)
-    m.m('carpaint', c2); m.box(-w - .01, 2.6, -h + .1, w + .01, 2.9, h - .1, bev=-1)
+    m.m('carpaint', c); m.rbox(-w, .35, -h, w, 1.5, h, .12, 2); m.rbox(-w, 3.9, -h, w, 4.35, h, .22, 2); m.rbox(-w, 2.42, -h, w, 2.6, h, .06)
+    m.m('carpaint', c2); m.rbox(-w, 2.58, -h, w, 3.0, h, .06)
     m.m('window', '#1c2228'); m.box(-w + .03, 1.45, -h + .05, w - .03, 3.95, h - .05, bev=-1)
-    m.m('carpaint', c)
-    for z in np.linspace(-h + .1, h - .1, 8):
-        for sx in (-1, 1): m.cbox(sx * (w - .04), 1.45, z, .08, 2.5, .14, bev=-1)
-    m.m('glow', '#a08040'); flat(m, -.7, 2.62, .7, 2.88, h + .01); m.m('matte', '#111111'); letters(m, '22', 0, 2.66, .18, h + .015)
-    m.m('matte', '#151515'); m.box(-w + .1, .25, -h + .3, w - .1, .4, h - .3, bev=-1)
-    for z in (h - 2.2, -h + 2.4):
-        for sx in (-1, 1): m.m('rubber', '#151515'); m.rod((sx * (w - .3), .5, z), (sx * (w + .02), .5, z), .5, 12); m.m('metal', '#888888'); m.rod((sx * w, .5, z), (sx * (w + .03), .5, z), .25, 8)
+    for z in np.linspace(-h + .12, h - .12, 8):
+        for sx in (-1, 1):
+            m.m('carpaint', c); m.cbox(sx * (w - .04), 1.45, z, .08, 1.0, .14, bev=-1); m.m('carpaint', c2); m.cbox(sx * (w - .04), 3.0, z, .08, .95, .14, bev=-1)
+    for sx in (-1, 1):
+        for sz in (-1, 1): m.m('carpaint', c); m.cbox(sx * (w - .1), 1.45, sz * (h - .1), .2, 2.5, .2, bev=-1)
+    m.m('carpaint', c2); m.cbox(0, 3.0, h - .05, .08, .95, .06, bev=-1); m.m('carpaint', c); m.cbox(0, 1.45, h - .05, .08, 1.0, .06, bev=-1)
+    m.m('matte', '#111111'); flat(m, -1.0, 2.62, 1.0, 2.95, h + .01); m.m('glow', '#806030'); letters(m, '22 LEITH', 0, 2.69, .18, h + .015)
+    with m.at(ry=PI): m.m('matte', '#111111'); flat(m, -.4, 2.62, .4, 2.95, h + .01); m.m('glow', '#806030'); letters(m, '22', 0, 2.69, .18, h + .015)
+    for sx in (-1, 1):
+        with m.at(sx * (w + .005), 0, 0, ry=sx * PI / 2):
+            m.m('matte', '#e8d8a0'); letters(m, 'CITY BUSES', 0, .95, .25, .005)
+            m.m('matte', '#2a4a8a'); flat(m, -2.2, 2.64, 2.2, 2.95, .005); m.m('matte', '#f0e0a0'); letters(m, 'CHOOSE A BETTER BREW', 0, 2.72, .15, .01)
+    with m.at(w + .005, 0, h - 1.1, ry=PI / 2):  # doors on the nearside
+        m.m('window', '#1c2228'); flat(m, -.55, .45, .55, 2.4, .005); m.m('metal', '#888888'); flat(m, -.03, .45, .03, 2.4, .01)
+    m.m('matte', '#151515'); m.box(-w + .1, .25, -h + .3, w - .1, .4, h - .3, bev=-1); m.box(-w, .35, h - .1, w, .55, h + .08, bev=-1)
+    wm = Mesh(); VH.wheel(wm, .5, .3, 14)
+    for z in (h - 2.6, -h + 2.6):
+        for sx in (-1, 1):
+            with m.at(sx * (w - .13), .5, z): m.merge(wm)
     for sx in (-.9, .9): m.m('headlamp', '#fff0d0'); m.cbox(sx, .8, h, .25, .18, .04, bev=-1); m.m('gloss', '#a01010'); m.cbox(sx, .9, -h, .2, .3, .04, bev=-1)
+    m.m('matte', '#e8e8e0'); m.cbox(0, .6, h + .01, .5, .11, .02, bev=-1); m.m('matte', '#d8b020'); m.cbox(0, .7, -h - .01, .5, .11, .02, bev=-1)
     solid(m, -w, -h, w, h, 4)
 
 
-def cab(m, c='#121214'):
-    """A black hackney cab, nose toward +Z."""
-    m.m('carpaint', c)
-    m.rbox(-.87, .3, -2.25, .87, 1.05, 2.25, .18, 2); m.rbox(-.8, 1.0, -1.9, .8, 1.78, .75, .22, 2)
-    m.m('window', '#1c2228'); m.box(-.81, 1.12, -1.6, .81, 1.58, .55, bev=-1); m.box(-.65, 1.12, -1.91, .65, 1.58, .76, bev=-1)
-    m.m('carpaint', c); m.box(-.82, 1.1, -.55, .82, 1.6, -.45, bev=-1)
-    m.m('glow', '#c88a20'); m.cbox(0, 1.76, .5, .4, .12, .1, bev=-1)
-    m.m('chrome', '#bbbbbb'); m.box(-.35, .45, 2.24, .35, .9, 2.28, bev=-1); m.box(-.9, .35, 2.2, .9, .47, 2.34, bev=-1); m.box(-.9, .35, -2.34, .9, .47, -2.2, bev=-1)
-    for sx in (-.62, .62):
-        m.m('headlamp', '#fff0d0'); m.ball(sx, .78, 2.24, .1, 8, sz=.5); m.m('gloss', '#a01010'); m.cbox(sx * 1.1, .8, -2.26, .12, .2, .04, bev=-1)
-    for z in (1.4, -1.4):
-        for sx in (-1, 1): m.m('rubber', '#151515'); m.rod((sx * .68, .33, z), (sx * .9, .33, z), .33, 12); m.m('chrome', '#aaaaaa'); m.rod((sx * .89, .33, z), (sx * .91, .33, z), .17, 8)
-    solid(m, -.9, -2.3, .9, 2.3, 1.8)
+def shelter(m, L=4, ad='whisky'):
+    """A bus shelter, open toward +Z."""
+    m.m('metal', '#3a3e42')
+    for x in (-L / 2, 0, L / 2): m.cbox(x, 0, -.6, .08, 2.5, .08, bev=-1)
+    m.box(-L / 2 - .1, 2.5, -.75, L / 2 + .1, 2.62, .7, bev=-1)
+    m.m('clear'); m.quad((-L / 2, .3, -.6), (L / 2, .3, -.6), (L / 2, 2.4, -.6), (-L / 2, 2.4, -.6), sub=0)
+    m.m('metal', '#3a3e42'); m.cbox(L / 2, .2, 0, .12, 2.1, 1.3, bev=-1)
+    for sg in (-1, 1):
+        with m.at(L / 2 + sg * .062, 0, 0, ry=sg * PI / 2): art(m, ad, 0, 1.25, 1.6, 1.15, tape=False)
+    m.m('paint', '#8a2a20'); m.cbox(-.5, .6, -.4, 2, .06, .25, bev=-1)
+    solid(m, -L / 2, -.7, L / 2, -.5, 1.2); solid(m, L / 2 - .1, -.6, L / 2 + .1, .6, 1.2)
+
+
+def busstop(m):
+    m.m('metal', '#6a6e70'); m.cyl(0, 0, 0, .04, 2.9, 6)
+    m.m('paint', '#e8e4d8'); m.box(0, 2.4, -.02, .5, 2.9, .02, bev=-1); m.m('paint', '#8a1a20'); m.box(.05, 2.62, -.025, .45, 2.85, .025, bev=-1)
+    m.m('paint', '#222222'); m.cbox(0, 1.2, 0, .3, .45, .1, bev=-1)
+    if hasattr(m, 'post'): m.post(0, 0, .1)
+
+
+def kiosk(m, c='#1e4a34'):
+    """A newspaper kiosk."""
+    m.m('paint', c); m.box(-1.1, 0, -.8, 1.1, 2.4, .8, skip='d'); m.box(-1.3, 2.4, -1, 1.3, 2.7, 1.3)
+    m.m('matte', '#e8d8a0'); letters(m, 'NEWS', 0, 2.45, .2, 1.31)
+    m.m('matte', '#2a2420'); flat(m, -.9, 1.0, .9, 2.1, .81)
+    m.m('goods'); flat(m, -.9, 1.4, .9, 2.1, .82, [(0, 0), (1.1, 0), (1.1, .45), (0, .45)])
+    m.m('wood', '#7a5a40'); m.box(-1.1, .95, .8, 1.1, 1.0, 1.1, bev=-1)
+    for i in range(4): news(m, -.75 + i * .5, 1.0, .95)
+    for i, t in enumerate(('EVENING', 'RECORD')):
+        x = -.55 + i * 1.1; m.m('matte', '#ece8dc'); flat(m, x - .4, .15, x + .4, .85, .81); m.m('matte', '#a01c1c'); flat(m, x - .4, .7, x + .4, .85, .815)
+        m.m('matte', '#111111'); letters(m, t, x, .45, .1, .815)
+    solid(m, -1.1, -.8, 1.1, 1.1, 2.5)
+
+
+def mannequin(m, c='#8a2a2a', c2='#2a2a30', sit=False):
+    skin = '#d8cfc4'
+    if sit:
+        m.m('cloth', c2); rc(m, 0, .05, .1, .36, .16, .5, .06); rc(m, -.1, .02, .5, .14, .13, .5, .05); rc(m, .1, .02, .5, .14, .13, .5, .05); y = .2
+    else:
+        m.m('cloth', c2)
+        for sx in (-.1, .1): m.cyl(sx, .05, 0, .06, .85, 8, .09)
+        m.m('gloss', '#1a1a1a')
+        for sx in (-.1, .1): rc(m, sx, 0, .04, .1, .08, .24, .03)
+        y = .88
+    m.m('cloth', c); m.lathe([(.17, y), (.15, y + .2), (.2, y + .45), (.19, y + .55), (.06, y + .62)], 10, sz=.65)
+    for sx in (-1, 1): m.rod((sx * .21, y + .53, 0), (sx * .27, y + .02, .06), .055, 6, .04)
+    m.m('gloss', skin); m.cyl(0, y + .6, 0, .05, .1, 8); m.ball(0, y + .78, 0, .1, 10, sy=1.2)
+
+
+def scaffold(m, L, H, d=1.3):
+    """Scaffolding sheeted in polythene along +X."""
+    m.m('metal', '#8a8c8e'); n = max(1, int(L / 2.4))
+    for i in range(n + 1):
+        x = L * i / n
+        for z in (.2, d): m.cyl(x, 0, z, .03, H, 5, caps=False)
+    for y in np.arange(3.2, H, 2.2):
+        m.m('planks', '#8a7a60'); m.box(0, y, .15, L, y + .05, d, bev=-1)
+        m.m('metal', '#8a8c8e'); m.rod((0, y + 1, d), (L, y + 1, d), .025, 4, caps=False)
+    u, v = np.meshgrid(np.linspace(0, L, int(L) + 2), np.linspace(3.4, H, int(H - 3) + 2))
+    f = fbm(u, v, .5, 2, 3); m.m('matte', '#c8ccd0'); base = m.tint.copy()
+    m.sheet(np.stack([u, v, d + .05 + (f - .5) * .25 + .06 * np.sin(u * 2.6)], -1), (0, 0, 1), c=base * (.75 + .4 * f)[..., None])
+    for i in range(n + 1):
+        if hasattr(m, 'post'): m.post(L * i / n, d, .08)
+
+
+def hanging(m, x, y, text, bg='#1e3a2e', fg='#e8d8a8', w=.9, h=.7):
+    """A projecting shop sign."""
+    m.m('metal', '#1a1a1a'); m.rod((x, y + h / 2 + .1, 0), (x, y + h / 2 + .1, w + .4), .02, 4)
+    m.m('paint', bg); m.box(x - .03, y - h / 2, .3, x + .03, y + h / 2, .3 + w, bev=-1)
+    for sg in (-1, 1):
+        with m.at(x + sg * .03, 0, .3 + w / 2, ry=sg * PI / 2):
+            th = min(h * .4, w * .85 / (len(text) * .95)); m.m('matte', fg); letters(m, text, 0, y - th / 2, th, .005, th * .16)
+
+
+def recess(m, x, w=2.4, d=1.6, h=3.2, mat=('sandstone', None), c='#1e2a24'):
+    """A deep doorway set back from the wall plane. The wall behind must leave room or be hidden by a surround."""
+    m.m(*mat)
+    m.quad((x - w / 2, 0, 0), (x - w / 2, 0, -d), (x - w / 2, h, -d), (x - w / 2, h, 0)); m.quad((x + w / 2, 0, -d), (x + w / 2, 0, 0), (x + w / 2, h, 0), (x + w / 2, h, -d))
+    m.quad((x - w / 2, h, -d), (x + w / 2, h, -d), (x + w / 2, h, 0), (x - w / 2, h, 0)); m.quad((x - w / 2, 0, -d), (x + w / 2, 0, -d), (x + w / 2, h, -d), (x - w / 2, h, -d))
+    with m.at(x, 0, -d):
+        m.m('gloss', c); flat(m, -.7, 0, .7, 2.3, .02)
+        for k in (-1, 1):
+            for a, b in ((.2, 1.0), (1.2, 2.1)): bx(m, k * .33 - .22, a, .02, k * .33 + .22, b, .05)
+        m.m('lamp', '#ffb060'); flat(m, -.7, 2.4, .7, 2.9, .02); m.m('gold', '#b09040'); m.ball(.1, 1.1, .08, .04, 6)
+
+
+def pillar(m, x, z, h, r=.3, mat=('stone', '#b8ac98'), y=0):
+    m.m(*mat); m.cbox(x, y, z, r * 2.6, r * .6, r * 2.6, bev=-1); m.cyl(x, y + r * .6, z, r, h - r * 1.4, 10, r * .85, caps=False); m.cbox(x, y + h - r * .8, z, r * 2.7, r * .8, r * 2.7, bev=-1)
 
 
 def modern(m, L, floors=5, D=14, c='#b8b0a0', band='#d8d0c0', gh=4.4, fh=3.4, ground_=None, lit=.2):
@@ -1438,7 +1527,7 @@ def modern(m, L, floors=5, D=14, c='#b8b0a0', band='#d8d0c0', gh=4.4, fh=3.4, gr
     return H
 
 
-def archway(m, span, depth, H, rise=None, width=40, mat=('sootstone', None), spring=5.):
+def archway(m, span, depth, H, rise=None, width=40, mat=('sootstone', None), spring=5., dark=.45):
     """A masonry bridge crossing the X axis with one great arch opening along Z, centred on the origin."""
     rise = rise or span / 2; n = 16; R = span / 2
     P = [(R * math.cos(PI * i / n), spring + rise * math.sin(PI * i / n)) for i in range(n + 1)]
@@ -1450,12 +1539,14 @@ def archway(m, span, depth, H, rise=None, width=40, mat=('sootstone', None), spr
             q = [(bx_, by, z), (ax, ay, z), (ax, H, z), (bx_, H, z)]; m.face(q, (0, 0, sg), [(p[0] / k, p[1] / k) for p in q])
         for sx in (-1, 1):
             q = [(sx * R, -.5, z), (sx * width / 2, -.5, z), (sx * width / 2, H, z), (sx * R, H, z)]; m.face(q, (0, 0, sg), [(p[0] / k, p[1] / k) for p in q])
+    zs = np.linspace(-depth / 2, depth / 2, 9); dk = (1 - (1 - dark) * sstep(0, min(8, depth / 2), depth / 2 - abs(zs)))[:, None] * m.tint
     for sx in (-1, 1):
-        q = [(sx * R, -.5, -depth / 2), (sx * R, -.5, depth / 2), (sx * R, spring, depth / 2), (sx * R, spring, -depth / 2)]; m.face(q, (-sx, 0, 0), [(p[2] / k, p[1] / k) for p in q])
+        G = np.array([[(sx * R, y, z) for z in zs] for y in (-.5, spring)])
+        m.sheet(G, (-sx, 0, 0), np.stack([G[..., 2] / k, G[..., 1] / k], -1), np.broadcast_to(dk, G.shape))
         solid(m, sx * R, -depth / 2, sx * width / 2, depth / 2, H)
-    G = np.array([[(x, y, z) for z in np.linspace(-depth / 2, depth / 2, 5)] for x, y in P])
+    G = np.array([[(x, y, z) for z in zs] for x, y in P])
     uv = np.stack([G[..., 2] / k, np.broadcast_to((np.arange(n + 1) * PI * R / n / k)[:, None], G.shape[:2])], -1)
-    m.sheet(G, lambda c: np.array([0, spring, 0]) - c * [1, 1, 0], uv)
+    m.sheet(G, lambda c: np.array([0, spring, 0]) - c * [1, 1, 0], uv, np.broadcast_to(dk, G.shape))
     ground(m, -width / 2, -depth / 2, width / 2, depth / 2, H)
     for sg in (1, -1):
         with m.at(0, 0, sg * depth / 2, ry=0 if sg > 0 else PI):
