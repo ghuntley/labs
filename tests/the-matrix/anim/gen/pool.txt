@@ -1,0 +1,19 @@
+# Pools of unconstrained takes. Chosen samples are kept in takes.mxa with their prompt.
+face|60|8|gets punched in the face and staggers backward|gets hit in the face|recoils after being punched in the face|flinches and steps back after being hit in the head
+side|60|8|gets punched on the side of the head|is hit on the left side of the face and turns away|takes a hook punch to the jaw|gets slapped in the face
+gut|60|8|reacts to being hit in the stomach|recoils in pain after being punched in the gut|gets kicked in the stomach and doubles over|doubles over in pain after being hit in the gut
+chest|60|6|is knocked back by a punch|reacts to an impact from the front|gets hit in the chest and recoils
+rib|60|6|gets hit in the ribs and twists in pain|is kicked in the side and bends sideways in pain|reacts to being hit on the left side
+heavy|60|8|takes a heavy hit and staggers back|gets punched hard and stumbles backward|is kicked in the chest and staggers backward|gets hit hard and nearly falls backward
+spin|60|6|gets hit hard in the head and spins around|is struck on the side and staggers sideways|gets knocked sideways by a punch
+stag|90|8|stumbles backwards, losing balance|staggers backward dizzily|loses balance and stumbles backward several steps|is pushed hard and stumbles backwards
+stagf|90|6|stumbles forward, losing balance|doubles over in pain and staggers backward|hunches over in pain and stumbles
+shot|60|8|gets shot in the shoulder|is shot and flinches|gets shot in the chest and recoils|reacts to being shot in the stomach
+leg|60|6|gets kicked in the leg and buckles|is hit in the knee and stumbles|hurts their leg and staggers
+dfront|120|8|falls forward onto the ground|is shot and falls face down|collapses forward onto the floor|gets shot and falls forward, dead
+dspin|120|8|gets shot, spins around and falls to the ground|is hit, twists around and collapses backward|spins and falls onto their back
+dknee|150|8|falls to their knees and then collapses forward|drops to both knees and falls face down|kneels down in pain and collapses onto the floor|collapses to the knees and then falls forward
+dback|120|6|falls backward onto the ground|is shot and falls onto their back|gets knocked down and falls on their back
+ddrop|90|6|collapses straight down onto the ground|legs give way and falls onto their back|is knocked out and crumples to the floor
+dslip|90|6|slips and falls backward onto the ground|has their legs swept out and falls on their back|trips and falls flat on their back
+daze|120|4|is dizzy and sways unsteadily|staggers dizzily in place
