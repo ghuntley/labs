@@ -1,0 +1,132 @@
+# 11 | Aunt Beast | Healing in the care of those who have never needed eyes.
+
+== den | In Aunt Beast's care
+set den night
+music ixchel
+play megfur bed 0 lie
+cast beast beast beast
+talk
+167 n:tender/soft, drowsy comfort | When Meg woke, the pain was gone. She lay on something wonderfully soft in a warm, dark chamber.
+167 beast:joke/deep, motherly, chuckling affection | So you are awake, little one. What a funny little tadpole you are! Is the pain gone?
+167 meg:hope/soft, grateful relief | All gone.
+168 beast:tender/deep, soothing, with a grave undertone | Rest. The Black Thing does not give up its victims willingly.
+168 meg:confused/drowsy puzzlement | Why is it so dark in here?
+168 beast:confused/deep, gentle bewilderment | What is this dark? What is this light? We do not understand what it means, to see.
+168 beast:think/deep, musing, faintly pitying | We do not know what things look like. We know what things are like. It must be very limiting, this seeing.
+169 meg:joy/eager, delighted protest | Oh no, it's the most wonderful thing in the world!
+169 beast:curious/deep, gentle curiosity | Then try to tell me. What is this light?
+169 meg:confused/fumbling for words | Well, when our planet turns toward the sun, we get light. And when it turns away, it's night.
+169 beast:warm/deep, glowing contentment | We have a wonderful sun. It gives us warmth, and food, and music.
+169 beast:joke/deep, fond amusement | {sigh} How complicated life on your planet must be.
+169-170 meg:plead/sudden alarm, pleading | Charles Wallace! Please, you have to help us!
+170 beast:warm/deep, reassuring admiration | We will help. No one has ever escaped a dark planet before. Your father must be remarkable.
+170 meg:angry/hot, accusing anger | He left Charles there! He has to go back!
+170 beast:firm/deep, firm motherly calm | No one is abandoning anyone. That is not our way. Now be still, and grow well.
+171 beast:tender/deep, wistful tenderness | It is so long since my own little ones grew up and went away.
+end
+game hold heal | Let the warmth return
+pages 171
+cfg {"mode":"charge","time":8,"zone":0.36,"drift":0.4,"label":"Rest","color":"#e0b080"}
+tip Breathe slowly with Aunt Beast and let your strength come back.
+cue 0.2 171 beast:tender/deep, soft and nurturing | Eat slowly, small one. I will stay with you.
+end
+talk
+171 meg:curious/shy curiosity | What should I call you?
+end
+game quiz name | Find a name
+pages 171-172
+cfg {"time":0,"soft":true}
+tip Think of the words you use for people.
+ask 171 beast:think/deep, thoughtful musing | Mother is a special, one-of-a-kind name. What else might fit? | Aunt | Teacher | Acquaintance
+ask 172 beast:joke/deep, amused dismay | Monster? What a horrid word. Surely there is a kinder one. | Beast | Thing | Creature
+end
+talk
+172 beast:warm/deep, contented warmth | Yes. Aunt Beast.
+172 meg:joke/giggling happily, then hopeful | {laugh} Aunt Beast is perfect. Will you sing to me?
+! fx song
+! fade
+end
+
+== song | Aunt Beast's song
+set cosmos song
+music love
+play megfur start
+opt {"vision":true}
+talk
+172 n:wonder/transcendent, dreamlike wonder | Her song was more than music. It lifted Meg among the stars, where light and darkness had no meaning.
+end
+game fly song | Ride Aunt Beast's song
+pages 172
+cfg {"gates":10,"speed":40,"course":"cosmos","color":"#ffc890"}
+tip Drift along the melody among the stars.
+cue 0.1 172 n:wonder/floating, dreamlike and serene | The music held her more surely than any arms, and carried her upward.
+cue 0.5 172 think:tender/drowsy, peaceful wonder | There's no dark here, and no light. Only the song.
+cue 0.85 172 n:tender/soft as a lullaby | Somewhere inside the melody, Meg fell asleep.
+end
+
+== waking | Morning on Ixchel
+set den day
+music ixchel
+play megfur a
+cast beast beast beast
+talk
+172 n:tender/soft and drowsy, waking | When she woke, a dull grey light filled the chamber, and Aunt Beast's furry head drooped in sleep.
+173 beast:warm/deep, contented, turning grave at the end | What a lovely sleep. You may call our world Ixchel. We share a sun with lost Camazotz, and nothing more.
+end
+explore Explore the chamber before leaving
+see chimes | Listen to the hanging stones
+173 n:wonder/humbled wonder | Meg understood that it was she who was limited. These beings sensed things she could not dream of.
+done
+need beast | Ask Aunt Beast who helps them
+173 meg:curious/earnest curiosity | Do you fight the Black Thing? Who helps you?
+173-174 beast:warm/deep, searching, loving warmth | Good helps us. The stars help us. Perhaps what you call light. Love helps us. Oh, child, I cannot explain.
+174 beast:solemn/deep, slow, reverent recitation | We look not at the things which are seen, but at the things which are not seen. For the things which are seen are temporal, but the things which are not seen are eternal.
+174 meg:hope/sudden hopeful eagerness | Do you know Mrs. Whatsit?
+174 beast:confused/deep, bemused, then@Come. brisk | Your language is so simple that it becomes extremely complicated. Come. Let us find your father.
+done
+then door | Go with Aunt Beast
+done
+end
+
+== council | The council hall
+set council
+music ixchel
+play megfur start
+cast beast beast start2
+cast dad father d
+cast cal calvin e
+cast tall beast f
+cast thin beast g
+cast mid beast h
+follow beast
+explore Join the others at the great table
+go c | Go to the table
+175 n:wonder/hushed, spacious awe | Shafts of pale light fell through open arches onto a great round table of stone.
+! go dad c2
+175 dad:hope/moved with relief | They promised us you were all right.
+175 meg:cross/sullen mutter, looking away | I'm fine.
+175 cal:joy/exuberant delight | Meg! You've never tasted food like this!
+175 n:joke/dubious, then pleasantly surprised | The strange fruits looked grey and dull, but they tasted wonderful.
+176 dad:solemn/grave, careful explanation | We are planning how to rescue Charles. I dare not tesser again. Only Mrs. Who's glasses kept us in this solar system, and their power is spent.
+176 cal:sad/discouraged | These people can tesser, but not onto a dark planet.
+176 meg:angry/furious, accusing outburst | Then call Mrs. Whatsit! Father, don't you care about Charles at all?
+177 beast:cross/deep, gentle rebuke | Child.
+177 cal:angry/exasperated, snapping back | What do you think we've been doing all this time? You try describing them!
+177 beast:tender/deep, patient compassion | Try, child. But why all this anger and blame?
+done
+end
+game arena describe | Show them who the Mrs. W's are
+pages 177-178
+cfg {"count":6,"hazards":3,"radius":9,"theme":"essence"}
+tip Gather what they truly are. Avoid mere appearances.
+words Courage | Laughter | Hope | Starlight | Wisdom | Love
+cue 0.05 177-178 n:think/thoughtful, then deflated | She pictured scarves and spectacles and a pointed hat. It meant nothing to them.
+cue 0.4 178 beast:tender/deep, soft guidance | Don't use words. Think about what they are.
+cue 0.75 178 cal:urgent/eager, blurting out ideas | Angels! Guardian angels! Messengers!
+end
+talk
+178 beast:sad/deep, hopeful, then@No. disappointed | I thought for a moment... No. It isn't clear enough.
+178 thin:confused/airy, puzzled wonder | How strange that they cannot tell us what they know.
+178 beast:tender/deep, pitying tenderness | They are very young. On their earth they turn alone in space.
+179 thin:sad/airy, sorrowful sympathy | Oh. Aren't they lonely?
+end

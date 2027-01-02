@@ -1,0 +1,134 @@
+# 7 | The Man with Red Eyes | Inside CENTRAL Central Intelligence, a gentle voice asks for surrender.
+
+== hall | The marble hall
+set central
+music camazotz
+play meg door
+cast cw charles door2
+cast cal calvin door3
+cast clerk citizen clerk sit
+cast red redeyes red sit
+follow cw cal
+talk
+103 cal:firm/protective and determined | Let me go in first and scout it out.
+103 meg:firm/firm refusal, then softer and vulnerable | No. We stay together. But let's hold hands.
+! sfx slide
+104 n:eerie/hushed, cavernous unease | The great bronze door parted onto a hall of dull green marble, where people sat waiting like statues.
+end
+explore Find out how to see whoever is in charge
+see wall | Touch the blank wall
+104 cw:curious/intrigued, then unsettled | It looks like you could walk through it. But it's solid, and icy cold.
+done
+need clerk | Ask the man on the bench
+104 cw:curious/prim, formal politeness | Excuse me. What's the procedure for seeing someone in authority?
+105 clerk:cold/clipped, bureaucratic monotone | Present your papers to the A machine. Put your S papers in the B slot. You ought to know that.
+105 clerk:proud/fussy pride turning to nervous alarm | I operate a number one spelling machine on the second grade level. One letter is jamming. There is danger of jammed minds.
+105 cw:tease/cheeky and mischievous | Strawberry jam, or raspberry?
+106 clerk:fear/shrill, trembling panic | I shall have to report you. I have been reprocessed once. I will not risk being sent to IT.
+106 cw:sly/cheeky and unbothered | Good idea. Who do you report us to?
+106 clerk:scorn/prim, pedantic correction | To whom do I report you.
+106 cw:joke/shrugging it off with a grin | To whom, then. I'm not in second grade yet.
+106 think:fear/anxious, silently begging | Don't be so proud, Charles. Please don't. That's just what she warned you about.
+! pose clerk idle
+! go clerk bywall
+107 clerk:cold/flat, rehearsed and hollow | Just relax and don't fight. It will be much easier.
+! fx open
+! sfx slide
+! move clerk clerk
+done
+end
+explore Walk down the hall of machines
+go m1 | Enter the machine hall
+107 n:dread/low, oppressive dread | Beyond lay an endless room of humming machines, their lights flickering in the gloom.
+107 cal:fear/shaky bravado, then a frightened confession | The only thing we have to fear is fear itself. I'm quoting, like Mrs. Who. Meg, I'm scared stiff.
+done
+go m2 | Keep walking
+108 cw:fear/terrified, panicked and breathless | Don't let go of my hand! Hold me tight! He's trying to get at me!
+108 cal:urgent/alarmed, urgent | Let's go back!
+108 cw:solemn/steadying himself, grave resolve | No. We can't make decisions based on fear.
+done
+go c | Approach the platform
+108 n:dread/slow, menacing suspense | On a raised platform sat a man in a chair. Above him a red light throbbed in time with his glowing eyes.
+108 red:eerie/silky, soothing and sinister | I have been waiting for you, my dears.
+109 n:whisper/chilled whisper | His lips never moved. The voice spoke inside their minds.
+109 red:sly/silky, suspicious curiosity | But why are there three of you?
+109 cw:brave/forced casual bravado | Calvin just came along for the ride.
+109 cw:urgent/frantic warning, shouting | Shut your eyes! Don't look at the light. He'll hypnotize you!
+110 red:eerie/velvety, hypnotic persuasion | Why fight someone who only wishes to spare you pain? I will gladly carry every burden of thought and decision for you.
+110 cw:firm/cool, polite defiance | We'll make our own decisions, thank you.
+110 red:eerie/silken, coaxing invitation | Let me show you. Let us say the multiplication table together.
+done
+end
+game rhythm tables | Break the rhythm
+pages 110-111
+cfg {"bpm":100,"beats":28,"mode":"off","label":"Resist"}
+tip Resist! Tap between the beats of the red light, never on them.
+cue 0.05 110 red:cold/flat, rhythmic, hypnotic chant | Once one is one. Once two is two. Once three is three.
+cue 0.25 110 cw:angry/shouting defiantly out of rhythm | Mary had a little lamb! Its fleece was white as snow!
+cue 0.5 111 cal:brave/bellowing defiantly | Fourscore and seven years ago our fathers brought forth on this continent a new nation, conceived in liberty!
+cue 0.8 111 meg:plead/desperate cry | Father! Father!
+end
+talk
+111 red:joke/silken, false delight | {laugh} Splendid! You have passed your first test with flying colors.
+112 meg:brave/nervous but brave | Please. We've come for our father. Can you tell us where he is?
+112 red:sly/silky and cruel, twisting the knife | The question is not can I, young lady, but will I. Why do you want him? He abandoned you.
+112-113 meg:angry/furious, tearful outburst | You don't want your father for a reason. You want him because he's your father!
+113 red:eerie/silky, mocking patience | My, how impatient. And you needn't speak aloud to me, children.
+113 cw:firm/crisp, pointed defiance | And we'll keep speaking aloud, especially to people we don't trust.
+113 red:sly/silky, feigned innocence | And what cause have I given you for distrust?
+! go cw front run
+! act cw punch
+! sfx hit
+114 red:cross/icy, controlled irritation | May I ask why you did that?
+114 cw:firm/steady, piercing accusation | Because you aren't you. Something else is talking through you.
+114 red:eerie/slow, hypnotic lure | Then find out who I am. Look deep into my eyes.
+end
+game hold gaze | Keep your eyes from the light
+pages 114-115
+cfg {"mode":"resist","time":8,"zone":0.28,"drift":0.9,"label":"Look away","color":"#ff5040"}
+tip The red light tugs at your gaze. Hold steady and look away.
+cue 0.1 114 red:eerie/slow, velvety, hypnotic coaxing | Look into my eyes, and you will know everything.
+cue 0.55 114 meg:plead/frightened, begging urgently | Charles, don't look at him! Please don't!
+end
+talk
+115 cw:whisper/entranced whisper | I have to.
+! fx taken cw 0.6
+! move cw front
+115 meg:urgent/screaming in alarm | No! Charles, no!
+! go meg front run
+! pose cw lie
+! fx taken cw 0
+! sfx thud
+115 n:urgent/sudden rush, then slow relief | Meg threw herself at her brother and knocked him to the floor. Slowly, his eyes cleared.
+! pose cw idle
+115 red:angry/cold, quiet menace | I am not pleased. If you wish to see your father again, you will cooperate.
+116 meg:cross/sullen defiance | You could at least feed us. We're starving.
+116 red:joke/silky, patronizing amusement | {laugh} What an amusing girl.
+116 red:sly/silky bargaining | If I feed you, will you stop interfering?
+116 meg:firm/flat, stubborn refusal | No.
+116 red:cold/cold, with false regret | How tiresome. Hunger works wonders, though I dislike such primitive methods.
+117 meg:plead/desperate pleading | Charles, let me do it instead!
+117 red:cold/cold, dismissive contempt | Only the boy's mind is complex enough. Yours would not survive.
+117 meg:fear/frightened and insistent | And Charles's will?
+117 red:cold/silky indifference | I think not. There is always a possibility.
+117 meg:firm/fierce and stubborn | Then he mustn't do it!
+! fx table
+118 red:eerie/silken, smug hospitality | Ah. A roast turkey dinner. It has no taste of its own, but a little conditioning does wonders.
+118 n:wonder/lush and tempting, with an undertone of unease | Turkey and gravy, cranberries, butter melting over peas. It looked and smelled like a holiday feast.
+118 think:cross/suspicious, muttering inwardly | There's something rotten in the state of Camazotz.
+118 cw:confused/flat and puzzled | I don't smell anything.
+! put cw t1
+! put cal t2
+! put meg t3
+! pose cw sit
+! pose cal sit
+119 cal:surprise/amazed, mouth half full | If this isn't real, it's the best imitation I've ever had.
+119 cw:scorn/disgusted and outraged | It tastes like sand! That's not fair!
+119 red:eerie/deeply hypnotic, lulling calm | You have shut me out. Come in, Charles. I am peace and utter rest. Coming to me is the last hard decision you will ever make.
+120 cw:think/cautious bargaining | If I come in, just to look, will you tell us where Father is?
+120 red:solemn/smooth, weighty assurance | That is a promise.
+120 cw:firm/determined, warning her off | I'll try to keep part of myself outside. Don't stop me this time, Meg.
+120 meg:plead/frantic pleading | He's stronger than you! Mrs. Whatsit warned you!
+120 cw:grief/quiet, heartbreaking longing | I have to try. For Father. I want to know my father.
+120 cal:brave/steady, loyal courage | He's right, Meg. We'll be with him, whatever happens.
+end

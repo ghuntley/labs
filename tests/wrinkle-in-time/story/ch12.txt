@@ -1,0 +1,221 @@
+# 12 | The Foolish and the Weak | One child returns alone to face IT with the only thing IT does not have.
+
+== choice | It has to be me
+set council
+music mystery
+play megfur c
+cast beast beast c3
+cast dad father c2
+cast cal calvin e
+cast tall beast f
+talk
+! sfx boom
+179 which:grand/deep, booming, majestic arrival | We are here!
+! fx shimmer w1
+! show whatsit whatsit w1
+! show who mrswho w2
+! show which which w3
+179 n:hope/hushed, hopeful wonder | Between the columns stood the three ladies, faint as light through water.
+179 whatsit:warm/warm and a little breathless | We came in a hurry. You wanted us?
+180 meg:angry/furious accusation | Father left him on Camazotz!
+180 whatsit:cold/unexpectedly cool and distant | And what do you expect us to do?
+180 meg:plead/desperate pleading | It's Charles Wallace! Please save him!
+180 whatsit:sad/sorrowful and quiet | You know we can do nothing on Camazotz. That is not our way, Meg.
+180-181 dad:firm/grim determination | Teach me to tesser back. I'll try to take my son from IT.
+181 which:solemn/slow, deep and grave | And you know that you will not succeed?
+181 cal:brave/eager, brave outburst | Then let me go! I almost got through to him.
+181 whatsit:firm/firm and sorrowful | No, Calvin. He has gone too deep. You would only be lost with him.
+181 meg:plead/anguished accusation | Are you just going to throw Charles away?
+181 which:angry/thunderous, deep command | Silence, child!
+182 meg:fear/terrified, sobbing refusal | I can't go! I can't! You know I can't!
+182 which:solemn/slow, deep and calm | Did anybody ask you to?
+182 meg:grief/sobbing, bitter surrender | All right, I'll go! I know you want me to!
+182 whatsit:tender/infinitely gentle and patient | We want nothing from you that is done without grace, or without understanding.
+182 n:tender/soft release, like an exhale | And suddenly the last of the cold left her mind.
+182-183 meg:hope/quiet, dawning acceptance and courage | But I do understand. It has to be me. I'm the one closest to him. There's nobody else.
+183 dad:angry/furious, desperate protective protest | I won't allow it! She's weak. She nearly died!
+183 cal:angry/angry, hurt protest | Then why did you bring me? To take care of her!
+183 whatsit:tender/gentle gratitude | You have done that, Calvin.
+183-184 beast:tender/deep, loving offer | I could go with her and hold her.
+184 whatsit:firm/gentle but final | No.
+184 beast:shy/deep, humble and wistful | I only wanted you to know that I would.
+184 cal:cross/blurted out in protest | She's backward!
+184 meg:cross/indignant, comically offended | I resent that! I'm better at math than you are.
+184 whatsit:solemn/solemn and searching | Have you the courage to go alone?
+184 meg:weary/quiet, honest and resigned | No. But it doesn't matter.
+185 whatsit:solemn/grave, then quietly reassuring | The danger is grave. It may be fatal. But I do not believe it will be.
+185 cal:confused/frustrated confusion | Can't the Medium see what will happen?
+185-186 whatsit:think/thoughtful and wise | Life is like a sonnet. A strict form, yet within it you have complete freedom.
+186 whatsit:warm/warm, encouraging wisdom | You are given the form. You must write the sonnet yourself.
+186 meg:plead/strained, urgent pleading | Please. If I have to go, let me go now. Waiting only makes it harder.
+186 which:grand/deep, slow and momentous | It is time.
+186 whatsit:firm/gentle but commanding | You may say goodbye.
+186 meg:shy/awkward and sincere | Thank you, all of you. I know you saved my life.
+end
+explore Say your goodbyes
+need beast | Say goodbye to Aunt Beast
+187 meg:tender/soft, heartfelt farewell | Thank you. I love you.
+187 beast:tender/deep, overflowing tenderness | And I you, little one.
+done
+need cal | Say goodbye to Calvin
+187 n:tender/quiet, restrained emotion | Calvin gripped her hand hard, then turned away without a word.
+done
+need dad | Say goodbye to Father
+187 meg:grief/tearful, sincere apology | I'm sorry, Father. I wanted you to fix everything, so I blamed you. I was scared.
+187 dad:tender/tender, voice thick with emotion | I wanted to fix it for you. That's what every parent wants.
+187-188 dad:tender/achingly fond farewell | Little Megaparsec. Don't be afraid to be afraid.
+188 meg:firm/steady, finding her strength | Mother always pushed me out into the world. She'd want me to do this.
+188 meg:brave/faltering, then@No. brave resolve | Tell Mother... No. I'll tell her myself.
+done
+then whatsit | Receive your gifts
+188 meg:fear/trembling with fear | The Black Thing nearly got me last time.
+188 whatsit:joke/wry and airy, with a twinkle | Your father still treats tessering like a machine. We won't let it get you. I don't think.
+188 meg:fear/faltering doubt | But what if I can't get him away?
+188 whatsit:firm/firm and kind | Stop. We won't send you empty-handed.
+188-189 whatsit:tender/deeply loving, a solemn blessing | I give you my love, Meg. Never forget that. My love, always.
+! gift love
+189 who:grand/grand, ringing benediction | God hath chosen the foolish things of the world to confound the wise, and the weak things of the world to confound the things which are mighty.
+189 who:solemn/solemn blessing | May the right prevail.
+! fx vanish w2
+! hide who
+! hide whatsit
+189 dad:plead/anguished cry | No!
+189 which:solemn/slow, deep and compassionate | I cannot hold your hand, child.
+! tesser dark
+done
+end
+
+== alone | Alone on Camazotz
+set camazotz night
+music dread
+play megfur hill
+talk
+190 n:dread/bleak, lonely chill | Through the cold once more, and Meg stood alone on the same hill.
+190 which:solemn/slow, deep and momentous | I have not given you my gift. You have something that IT has not. This is your only weapon. But you must find it for yourself.
+end
+explore Walk alone to the dome
+go street | Walk down the dark street
+! fx lightsoff
+190 n:eerie/eerie, hushed stillness | The street was empty. In every house, at the same instant, the lights went out.
+done
+go blocks | Pass the silent towers
+191 n:eerie/hushed and watchful | A single watchman paced before each tower. None of them so much as glanced at her.
+191 think:confused/anxious, puzzling to herself | What have I got that IT hasn't got?
+191 think:firm/steeling herself | Father saved me last time. Now I have to do it myself.
+191 think:think/reasoning anxiously to herself | IT isn't used to being resisted. Is that what I have? No. IT can resist too.
+done
+go ave | Turn toward the dome
+192 think:fear/frightened, faltering | What if Charles isn't even there?
+done
+end
+game hold steps | Keep walking toward the dome
+pages 192
+cfg {"mode":"steady","time":8,"zone":0.32,"drift":0.7,"label":"Courage","color":"#c8a0ff"}
+tip Every step is harder. Hold on to what you were given.
+cue 0.1 192 think:firm/steadying herself, one step at a time | I'm going to Charles. That's all that matters.
+cue 0.55 192 think:hope/tentative, growing warmer | I didn't understand Mrs. Who. But I think she meant it's all right to be only me.
+end
+explore Reach the dome
+go dome | Go to the dome
+192 think:hope/small, warming hope | Father said it's all right to be afraid. And Mrs. Whatsit loves me. That's quite something.
+done
+end
+
+== love | The thing IT has not
+set dome
+music it
+play megfur close
+cast cw charles near2 crouch
+cast it brain dais
+opt {"taken":"cw"}
+talk
+193 n:dread/oppressive horror | The pulse seized her again. Charles Wallace crouched beside IT, his eyes rolling.
+193 taken:cold/eerie, droning, mocking singsong | You have nothing that IT hasn't got. How nice to have you back, dear sister. Mrs. Whatsit is our friend, you know.
+193 meg:angry/furious defiance | No! You're lying!
+end
+game arena hate | Resist IT's lies
+pages 193-194
+cfg {"count":5,"hazards":6,"radius":10,"theme":"resist"}
+tip Dodge the waves of IT's power and hold on to what is true.
+words Mrs. Whatsit is good | Anger is not enough | IT knows hate | Hold on | Remember
+cue 0.1 194 taken:scorn/hollow sneer | Nonsense. You have nothing that IT doesn't have.
+cue 0.55 194 think:fear/strained, struggling realization | Hate is no use. IT knows all about hate.
+end
+talk
+194 taken:cold/flat, cruel and hollow | Mrs. Whatsit hates you.
+194 meg:firm/clinging to the words, growing certain | Mrs. Whatsit loves me. That's what she told me. That she loves me.
+! music love
+194 n:wonder/luminous, breathtaking revelation | And suddenly she knew. Love. That was what she had that IT did not have.
+195 think:tender/soft, certain realization | I can't love IT. But I can love Charles Wallace.
+end
+game hold love | Love Charles Wallace
+pages 195
+cfg {"mode":"charge","time":16,"zone":0.34,"drift":0.7,"label":"Love","color":"#ffd890","love":true}
+tip Stand your ground and love him. Keep the light steady.
+cue 0.05 195 meg:tender/overflowing with tender love | Charles, I love you. My little brother, who always takes care of me. Come home.
+cue 0.5 195 meg:grief/tearful, pouring out her love | You are my darling and my dear. I love you. I love you.
+end
+talk
+! fx taken cw 0
+! pose cw idle
+195 meg:joy/triumphant, joyful cry of love | I love you, Charles! I love you!
+! go cw meg run
+195 cw:grief/sobbing with relief, a frightened little boy | Meg! Meg! Meg!
+! sfx howl
+! tesser
+196 n:hope/turbulent rush into soaring release | A whirl of darkness, an angry howl, and then the presence of Mrs. Whatsit, carrying them through.
+end
+
+== home | Home in the broccoli
+set yard night
+music finale
+play megfur garden
+cast cw charles garden2
+talk
+196 cw:joy/ecstatic, overjoyed | Meg, you saved me! You saved me!
+! show dad father garden3
+! show cal calvin garden4
+196 meg:confused/giddy and disoriented, calling out | Father! Cal! Where are we?
+196 cw:joke/helpless giggles | {laugh} In the twins' vegetable garden! We landed in the broccoli!
+196 cal:joy/jubilant shout | You did it, Meg!
+196 dad:tender/deeply moved, proud and tender | I'm very proud of you, my daughter. Now I must go to your mother.
+197 dad:joke/squinting, with a happy laugh | {laugh} And first thing tomorrow, I need new glasses.
+end
+explore Run to meet the family
+go lawn | Run toward the house
+! show mom mother porch
+! show sandy sandy porch2
+! show dennys dennys porch3
+197 dennys:cross/calling from a distance, bossy | Hey, Meg, it's bedtime!
+197 sandy:joy/overjoyed shout | Father!
+! move meg meet7 run
+! move dad meet run
+! move mom meet2 run
+! move sandy meet3 run
+! move dennys meet4 run
+! move cw meet5 run
+! move cal meet6 run
+! sfx smash
+! show fort dog porch
+! move fort meet8 run
+! sfx bark
+197 n:joy/joyful, tumbling celebration | They ran together across the wet grass in a tangle of arms and laughter, and Fortinbras burst straight through the screen door to join them.
+197 mom:joy/overjoyed, laughing through tears | You're home! You're all home!
+197 n:warm/warm and joyful | Meg pulled Calvin into the middle of it all, and Mother gave him a hug of his very own.
+done
+end
+talk
+197 cw:whisper/hushed, expectant whisper | Listen.
+! fx shimmer g1
+! show whatsit whatsit g1
+! show who mrswho g2
+! show which which g3
+198 whatsit:joy/merry and hurried, cut off mid-sentence | Oh, my darlings, I'm so sorry we haven't time to say goodbye properly. You see, we have to...
+! sfx gust
+! fx vanish g1
+! hide whatsit
+! hide who
+! hide which
+198 n:warm/warm, wistful, smiling farewell | But they never learned what the three ladies had to do. For there was a gust of wind, and they were gone.
+! finale
+end

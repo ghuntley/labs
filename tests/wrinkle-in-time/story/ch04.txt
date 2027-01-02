@@ -1,0 +1,145 @@
+# 4 | The Black Thing | Through nothingness to the meadows of Uriel, and up to face the shadow.
+
+== void | The void
+set void
+music void
+play meg start
+talk
+49 n:dread/hushed and chilling, each phrase falling away | The moon went out like a candle. Then the wind, the sound, even her body were gone.
+49 think:fear/panicked and disoriented | Charles! Where am I? There's nothing. Nothing at all.
+end
+game hold void | Hold on through the void
+pages 49-50
+cfg {"mode":"steady","time":8,"zone":0.32,"drift":0.6,"label":"Breathe","color":"#8a9cff"}
+tip Find your heartbeat. Keep the needle inside the band.
+cue 0.2 49 n:whisper/barely above a whisper, very slowly | Slowly her heart began to beat again.
+cue 0.6 50 think:plead/desperate, frightened pleading | Let me wake up. Please, let me wake up.
+end
+
+== uriel | The meadows of Uriel
+set uriel day
+music uriel
+play meg start
+cast cw charles a
+cast cal calvin b
+talk
+50 cw:cross/indignant and out of breath | Well! That was quite a trip. You might have warned us!
+50 cw:urgent/calling out anxiously | Meg! Calvin! Where are you?
+50 cal:weary/winded, groaning with a laugh | Give me a minute. I'm older than you.
+50 n:wonder/soft and shimmering wonder | Calvin shimmered into being, as if seen through water, and then he was solid again.
+50 cal:fear/alarmed, calling out | Where's Meg?
+50 meg:weary/breathless and shaky | I'm here. I'm right here.
+51 n:wonder/full of wonder, opening into awe | They stood in a golden meadow scattered with tiny flowers. Beyond it rose a mountain whose peak was lost in cloud.
+! show whatsit whatsit w1
+! show who mrswho w2
+! show which which w3
+51 who:grand/grand, theatrical witchy recitation | When shall we three meet again, in thunder, lightning, or in rain?
+52 which:joke/slow, dry and indulgent | Well. Just to keep you girls happy.
+52 whatsit:joy/shrieking with laughter | {laugh} Oh, Mrs. Which, the broomstick!
+52 cw:cross/reproachful and protective | If you've finished, you frightened Meg half to death.
+52 which:warm/slow, deep and warmly wise | We must keep our sense of humor. The only way to bear something deadly serious is to treat it a little lightly.
+53 cal:cross/wary and demanding | Where are we?
+53 whatsit:proud/proud tour guide, rattling it off | Uriel. Third planet of the star Malak, in the spiral nebula Messier one hundred and one.
+53 cal:confused/incredulous protest | Even at the speed of light that would take years!
+53 whatsit:joke/airy and playful, relishing the pun | Oh, we don't travel at the speed of anything. We tesser. Or you might say, we wrinkle.
+53 who:hope/uplifting, then@Euripides a crisp footnote | Nothing is hopeless. We must hope for everything. Euripides.
+end
+explore Explore the meadow and speak with the three ladies
+see flowers | Look at the flowers
+51 n:tender/serene and soothing | The air smelled of the rarest spring morning, and Meg's racing heart grew calm.
+done
+see river | The crystal stream
+57 n:wonder/soft, distant wonder | Far off, over a garden by a shining river, winged shapes wheeled in the sunlight.
+done
+need which | Ask Mrs. Which about Father
+54 meg:plead/hopeful and pleading | Is my father here?
+54 which:tender/slow, deep and gentle | Not here, Meg. Let Mrs. Whatsit explain. She is young, and words come more easily to her.
+done
+then whatsit | Talk to Mrs. Whatsit
+54 whatsit:solemn/serious and measured, all playfulness gone | We stopped to catch our breath, and to show you what you face. Your father is safe for now. But he is only one reason we are here.
+54 meg:plead/impatient, desperate outburst | Then take me to him! I've never been patient!
+55 who:solemn/grave and resolute | To stake one's life for the truth. That is what we must do.
+55 whatsit:solemn/quiet and weighty | That is what your father is doing.
+55 whatsit:warm/brightening into a radiant smile | Now, why don't you wander about? You're quite safe on Uriel.
+done
+end
+talk
+55 which:firm/deep, slow command | Show them.
+55 whatsit:fear/nervous and hesitant | Now? Should I change?
+55 which:firm/slow, deep and final | Better.
+55 who:joke/eager and fussy, enjoying herself | Shall I change too? I've had such fun in these clothes. Still, Mrs. Whatsit does it best.
+56 whatsit:tender/soft and reassuring | Don't be frightened, loves.
+! fx transform w1
+! hide whatsit
+! show uriel centaur mount
+56 n:wonder/rising awe, reverent and radiant | Her colors faded to white. Before them stood a creature of living marble, and from its shoulders unfolded wings made of rainbows.
+! pose cal kneel
+56 uriel:tender/gentle, humble and kind | No, Calvin. Not to me. Never to me. Stand up.
+! pose cal idle
+56 which:firm/slow, deep command | Carry them.
+56-57 uriel:warm/warm, amused and inviting | Keep calling me Mrs. Whatsit. I've so enjoyed the name. Climb on.
+end
+
+== flight | Flight over Uriel
+set flight
+music flight
+play meg start
+cast uriel centaur mount
+cast cw charles a
+cast cal calvin b
+opt {"ride":true}
+game fly uriel | Fly over Uriel
+pages 57-61
+cfg {"gates":16,"speed":38,"breath":0.62,"course":"uriel"}
+tip Steer through the rings of light. High up, hold to breathe through your flower.
+cue 0.03 57 cw:wonder/shouting with wonder over the wind | Look! The mountains go on forever!
+cue 0.14 57 n:wonder/soaring, sweeping exhilaration | They swept over a plain of great granite shapes, and on above a garden lovelier than any dream.
+cue 0.26 58 meg:joy/elated, calling over the wind | What are they singing? I want to know what it means!
+cue 0.3 58 uriel:warm/encouraging and free | Try, Charles. You needn't hold back here.
+cue 0.34 58 cw:plead/frustrated and straining, calling out | I can't translate it. I don't know enough yet!
+cue 0.38 58 think:wonder/sudden, delighted recognition | I know that look. It's how I feel when a math problem is just about to come clear.
+cue 0.42 59 uriel:grand/exultant, ringing proclamation | Sing unto the Lord a new song! Let the inhabitants of the rock sing, let them shout from the top of the mountains!
+cue 0.52 59 n:joy/radiant, overflowing joy | Joy rang through Meg from head to foot, brighter than anything she had ever known.
+cue 0.56 59-60 uriel:sad/regretful and gentle | We must go now. Each of you take one of these flowers.
+cue 0.59 60 cal:curious/curious and a little wary | Where are we going?
+cue 0.62 60 uriel:solemn/grave and resolute | Up. Hold on tight.
+cue 0.67 60 n:eerie/hushed and drifting, touched with unease | Clouds closed around them in a cold white drift, and Charles Wallace seemed to be slipping further away.
+cue 0.72 61 uriel:urgent/urgent but steady | Breathe through your flowers now. The air is growing thin.
+cue 0.88 61 uriel:weary/tired, breathing hard | Nearly there. That great white disk is one of Uriel's moons.
+end
+
+== summit | The summit
+set summit dusk
+music dread
+play meg start
+cast cw charles a
+cast cal calvin b
+cast uriel centaur mount
+talk
+! cam gold
+62 meg:wonder/breathless delight | Oh, it's beautiful!
+! cam off
+62 uriel:solemn/grave and ominous | Now turn around. Face the dark, and look as far as you can.
+end
+explore Walk to the edge and look out
+go edge | Look out over the clouds
+! look night
+! cam view
+62-63 n:dread/awe turning slowly into dread | The gold drained from the sky. Stars beyond counting came out. And among them hung a shadow where no stars shone.
+62 cal:fear/uneasy and frightened | That shadow. What is it? I don't like it.
+63 uriel:solemn/low, grave command | Watch.
+done
+end
+game hold shadow | Face the Black Thing
+pages 63
+cfg {"mode":"resist","time":10,"zone":0.28,"drift":0.8,"label":"Breathe","color":"#7a5cff"}
+tip The shadow pulls at you. Keep breathing through the flowers.
+cue 0.1 63 n:dread/cold, creeping horror | It was only a shadow. Yet nothing had ever filled her with such cold and hopeless fear.
+cue 0.6 63 n:hope/soft relief, warmth returning | Her face fell into the blossoms, and their sweetness brought her back.
+end
+talk
+64 think:fear/frightened, protective worry | Charles shouldn't have to see this. He's too little.
+64 cal:whisper/shaken whisper | Make it go away, Mrs. Whatsit. It's evil.
+! cam off
+64 n:sad/heavy, sorrowful quiet | Without a word, the great creature turned from the darkness and carried them down.
+end

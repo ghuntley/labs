@@ -1,0 +1,165 @@
+# 5 | The Tesseract | Learning to fold space, and seeing Earth through a crystal ball.
+
+== lesson | A shortcut through space
+set uriel night
+music night
+play meg start
+cast cw charles a
+cast cal calvin b
+cast uriel centaur mount
+cast who mrswho w2
+cast which which w3
+talk
+65 meg:grief/shaken and tearful | That dark thing. Is that what my father is fighting?
+65 which:solemn/very slow, deep and grave | Yes. He is behind the darkness, where even we cannot see him.
+! move uriel near
+65 uriel:tender/comforting, luminous reassurance | Do not despair, my child. Would we have brought you if there were no hope? For his children, your father may do what he cannot do alone.
+66 which:solemn/slow, deep and ominous | We must go behind the shadow.
+66 uriel:warm/gentle and encouraging | In short stages. We will tesser again. Do you understand?
+66 meg:cross/blunt and grumpy | No.
+66 uriel:think/patient, graceful teacher | Light takes the long way round. We take shortcuts, as in mathematics. Mrs. Who, show them with your skirt.
+end
+game fold skirt | Fold the cloth
+pages 66-68
+cfg {"levels":3}
+tip Turn the folds so the two marks meet. The shortest way is not a straight line.
+cue 0.05 66 uriel:think/thoughtful, illustrating a point | An ant walking from one hand to the other would have a long journey.
+cue 0.4 67 uriel:joy/bright delight at the reveal | But bring the hands together, and the ant is there at once.
+cue 0.6 67 meg:weary/discouraged, with a heavy sigh | {sigh} I suppose I'm hopeless. I just don't get it.
+cue 0.68 67 uriel:tender/patient and encouraging | You think only in three dimensions, Meg. Don't be afraid to try.
+end
+game quiz dims | Build the dimensions
+pages 67-68
+cfg {"time":0,"soft":true}
+tip Follow Charles Wallace from a single line to the fifth dimension.
+ask 67 cw:think/patient little teacher | Okay. What's the first dimension? | A line | A circle | A cube
+ask 68 cw:curious/encouraging, step by step | And the second? | A flat square | A single point | A sphere
+ask 68 cw:think/pleased, pressing on | And the third? | A solid, with sides and a top | A longer line | A shadow
+ask 68 cw:sly/savoring the tricky one | Now the fourth. | Time | Color | Weight
+cue 0.8 68 cw:think/working it out step by step, growing excited | A line, a square, a cube. Then time. And the fifth dimension is the tesseract.
+end
+talk
+68 cw:proud/triumphant and pleased with himself | So a straight line is not the shortest distance between two points.
+68-69 meg:joy/ecstatic flash of understanding | I see it! Just for a second, I saw it!
+69 which:firm/slow, deep and decisive | Now we go. There is not all the time in the world.
+69 uriel:tender/tender farewell before a journey | Hold hands if you wish. Though we travel together, we travel alone.
+! fx vanish w2
+! hide who
+! hide uriel
+! hide which
+! tesser
+end
+
+== flat | A two-dimensional mistake
+set flat
+music tense
+play meg start
+cast cw charles a
+cast cal calvin b
+talk
+70 n:urgent/sudden, strained alarm | Without warning, a crushing weight pressed Meg flat, as thin as a paper doll.
+end
+game hold flat | Survive two dimensions
+pages 70
+cfg {"mode":"resist","time":6,"zone":0.3,"drift":1.0,"label":"Hold on","color":"#f0c040"}
+tip Push back against the pressure until Mrs. Which pulls you free.
+cue 0.1 70 n:fear/strained and breathless | She tried to gasp, but a paper doll cannot gasp.
+cue 0.3 70 which:urgent/deep voice, alarmed and booming | Oh no! We cannot stop here! This is a two-dimensional planet!
+end
+talk
+! tesser
+end
+
+== orion | In Orion's belt
+set cave
+music mystery
+play meg start
+cast cw charles a
+cast cal calvin b
+cast whatsit whatsit w1
+cast who mrswho w2
+cast which which w3
+cast medium medium seat sit
+lead whatsit path1 path2 w4
+follow cw cal who which
+talk
+71 cw:angry/furious and out of breath | Really, Mrs. Which, you might have killed us!
+71 which:joke/slow, deep and sheepishly dignified | Children, I apologize.
+71 whatsit:joke/soothing, with a whimsical chuckle | Now, Charles. When you have no body of your own, it's hard to remember how limiting protoplasm is.
+71 who:warm/dreamy recitation, then cozy fondness | We are such stuff as dreams are made on. The Tempest. I do like that play.
+72 whatsit:think/chatty and reassuring, playful at the end | We're in Orion's belt, to visit a friend. And don't fret about home. We took a wrinkle in time as well. You'll be back five minutes before you left.
+end
+explore Follow Mrs. Whatsit through the grey mist
+go path1 | Walk through the mist
+73 n:eerie/flat, hushed and featureless | All around them was grey. Not quite fog, yet nothing could be seen through it.
+73 cal:confused/uneasy, half joking | I hope this is a nice planet. I can't see a thing.
+73 whatsit:warm/brisk and motherly | Come along, children. A little walk will do you good.
+74 whatsit:warm/cheerful and fond | You'll love the Happy Medium. So long as she can laugh, everything will come right.
+done
+go path2 | Approach the cave
+73 meg:fear/nervous and hesitant | Are we going in there?
+74 which:cross/slow, deep and sternly reproving | Mrs. Whatsit, being very young is no excuse for talking too much.
+74 cal:curious/blunt curiosity | Just how old are you?
+74 whatsit:proud/grandly precise, then airily offhand | Exactly two billion, three hundred and seventy-nine million years. Give or take a few months.
+done
+go c | Go down to the fire
+! put whatsit w4
+! put who w5
+! put which w6
+! put cw d
+! put cal e
+75 n:curious/whimsical and intrigued | Beside a bonfire sat a woman in a mauve turban and purple satin, laughing into a crystal ball.
+75 medium:joy/bubbling with glee | {laugh} Oh, how delightful!
+75 which:grand/booming, majestic announcement | We are here!
+75 whatsit:warm/affectionate, then earnest | Medium, dear, these are the children. They must see their home planet.
+76 medium:sad/pouting, theatrical dismay | Oh, why must I look at unpleasant things?
+76 which:firm/slow, deep and stern | There will be fewer pleasant things to see if no one attends to the unpleasant ones.
+done
+end
+
+== vision | The shadowed Earth
+set cosmos galaxy
+music cosmos
+play meg start
+opt {"vision":true}
+talk
+76 who:wonder/reverent wonder | How small is the earth to one who looks from heaven.
+76 whatsit:whisper/hushed, tender whisper | Your own Milky Way.
+end
+game fly vision | Steer through the crystal vision
+pages 76-77
+cfg {"gates":10,"speed":60,"course":"cosmos"}
+tip Follow the path of stars toward home.
+cue 0.2 76 which:firm/deep, ringing command | Look!
+cue 0.7 77 whatsit:tease/gently chiding, amused | No, no, Medium dear. That's Mars.
+end
+talk
+! look earth
+77 medium:plead/whining, reluctant | Do I have to?
+77 which:angry/thunderous command | Now!
+77 meg:fear/anxious, hoping she's wrong | Why is Earth so hazy? Is it our atmosphere?
+77 which:tender/slow, deep and compassionate | No, Meg. You know it is not. You must be brave.
+77 cw:fear/horrified recognition | It's the Dark Thing!
+77 whatsit:sad/sorrowful and heavy | It has been there a great many years. That is why your world is so troubled.
+78 whatsit:tender/gentle explanation | We showed it to you on Uriel first. It would have been too cruel to see it first around your own world.
+78 cw:angry/fierce childish fury | I hate the Dark Thing!
+78 cal:urgent/demanding, urgent | But what is it?
+78 which:grand/deep, terrible and resounding | It is evil. It is the powers of darkness!
+78 meg:plead/small and frightened | What's going to happen?
+78 which:grand/deep, defiant battle cry | We will continue to fight!
+79 whatsit:brave/rousing encouragement | And you're not alone. Some of our finest fighters have come from your little planet.
+79 who:grand/ringing, triumphant proclamation | And the light shineth in darkness, and the darkness comprehended it not.
+end
+game arena lights | Gather the lights of Earth
+pages 79-80
+cfg {"count":8,"hazards":4,"radius":12,"theme":"light"}
+tip Gather the lights while steering clear of the drifting shadow.
+words Jesus | Leonardo | Michelangelo | Shakespeare | Bach | Curie | Einstein | Gandhi | Beethoven | Euclid
+cue 0.1 79 cal:hope/dawning excitement | Leonardo da Vinci? And Michelangelo?
+cue 0.45 79 cw:joy/tumbling out with excitement | And Shakespeare, and Bach, and Madame Curie and Einstein!
+cue 0.8 79-80 meg:cross/grudging, then insistent | Euclid, I suppose. But what about Father?
+end
+talk
+80 which:solemn/slow, deep and momentous | We are going to your father.
+80 whatsit:dread/low, grave warning | He is on a planet that has given in. You must prepare to be very strong.
+end

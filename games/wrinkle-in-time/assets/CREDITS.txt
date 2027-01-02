@@ -1,0 +1,90 @@
+A Wrinkle in Time: credits and licences
+
+An unofficial, non-commercial fan adaptation of the novel A Wrinkle in Time
+by Madeleine L'Engle (1962). Dialogue and narration are paraphrased and
+abridged for this game.
+
+Buildings, props, trees, clouds, creatures, effects, sound and the score
+were made for this game. The following freely licensed assets and models
+were used, adapted, recoloured, redressed or retargeted for it.
+
+VOICES
+Built with Fish Audio.
+Every line was performed with Fish Audio Drama 3 (https://huggingface.co/fishaudio/drama-3),
+in the compressed drama3-small edition (https://huggingface.co/pentacoxian-dev/drama3-small-GGUF),
+under the Fish Audio Community License 1.0. Fish Audio does not sponsor or endorse this game.
+Each character's voice is an original synthetic voice designed from a text description
+with Qwen3-TTS 12Hz 1.7B VoiceDesign (https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign),
+Apache License 2.0. No real person's voice was cloned.
+Both models ran on audio.cpp (https://github.com/0xShug0/audio.cpp), Apache License 2.0.
+
+CHARACTERS
+MakeHuman base mesh, targets, rig, skins and system assets, and the MPFB 2 data
+(https://static.makehumancommunity.org, https://github.com/makehumancommunity/mpfb2).
+CC0 1.0 Universal.
+Community assets from the MakeHuman CC0 packs: clothing and hair by
+Margaret Toigo and face units by Mika Suominen.
+toigo_blunt_bob_with_bangs, toigo_curled_under_bob,
+toigo_curled_under_bob_with_bangs, toigo_female_suit, toigo_fisherman_sweater,
+toigo_inverted_bob, toigo_wool_pants
+
+ANIMATION
+Universal Animation Library and Universal Animation Library 2 by Quaternius
+https://quaternius.com
+CC0 1.0 Universal.
+
+TEXTURES AND SKIES
+Poly Haven, https://polyhaven.com, CC0 1.0 Universal.
+aerial_grass_rock, aerial_rocks_02, bark_willow, beige_wall_001,
+belfast_sunset_puresky, blue_metal_plate, brown_leather, castle_wall_slates,
+clean_asphalt, concrete_pavement, concrete_tile_facade, concrete_wall_008,
+dirty_carpet, distressed_painted_planks, farm_soil, floor_tiles_06,
+forest_ground_04, forest_leaves_04, granite_tile, grey_roof_01,
+kloofendal_48d_partly_cloudy_puresky, kloofendal_overcast_puresky,
+knitted_fleece, leafy_grass, marble_01, oak_veneer_01, pine_bark,
+polar_fleece, qwantani_moonrise_puresky, red_brick_03, rock_face,
+rock_face_03, rough_linen, rustic_stone_wall, smooth_concrete_floor,
+velour_velvet, weathered_brown_planks, white_planks_clean,
+white_sandstone_blocks_02, withered_grass, wood_floor_worn, wood_table_worn,
+worn_plaster_wall
+
+SCANNED FURNITURE, ROCKS AND OBJECTS
+Poly Haven, https://polyhaven.com, CC0 1.0 Universal. Simplified and
+combined for this game.
+alarm_clock_01, ArmChair_01, baseball_01, book_encyclopedia_set_01,
+boulder_01, brass_pot_01, ceramic_vase_01, chemistry_set,
+ClassicNightstand_01, clipboard, dead_tree_trunk_02, dining_chair_02,
+fancy_picture_frame_01, fancy_picture_frame_02, food_apple_01,
+GothicCabinet_01, GreenChair_01, hanging_picture_frame_01, jug_01,
+mantel_clock_01, metal_office_desk, namaqualand_boulder_02,
+namaqualand_boulder_03, ornate_mirror_01, painted_wooden_cabinet,
+painted_wooden_chair_02, painted_wooden_nightstand, painted_wooden_stool,
+pot_enamel_01, rock_07, rock_moss_set_01, Rockingchair_01, SchoolChair_01,
+SchoolDesk_01, side_table_tall_01, small_wooden_table_01, sofa_03, tea_set_01,
+Television_01, tree_stump_01, vintage_electric_kettle,
+vintage_grandfather_clock_01, vintage_microscope, vintage_suitcase,
+vintage_wooden_drawer_01, wall_clock, wine_barrel_01, wooden_bookshelf_worn,
+wooden_bowl_01, wooden_bucket_01, wooden_crate_01, wooden_crate_02,
+wooden_table_02, WoodenTable_01
+
+FOLIAGE
+ambientCG, https://ambientcg.com, CC0 1.0 Universal.
+LeafSet010, LeafSet014, LeafSet016, LeafSet019, LeafSet022, LeafSet024,
+LeafSet027, LeafSet028, LeafSet030
+
+PLANETS
+Earth: NASA Blue Marble and Blue Marble cloud composite (public domain).
+Moon: CGI Moon Kit, NASA's Scientific Visualization Studio (public domain).
+Mars: Viking MDIM 2.1 colour mosaic via NASA Mars Trek (NASA/JPL/USGS, public domain).
+
+MUSIC
+Original score rendered with FluidSynth and the FluidR3_GM soundfont by
+Frank Wen (MIT License).
+
+FONTS
+Cormorant Garamond (The Cormorant Project Authors), Literata (The Literata
+Project Authors) and Karla (The Karla Project Authors), SIL Open Font
+License 1.1. See fonts/OFL.txt.
+
+ENGINE
+three.js r170, MIT License.
