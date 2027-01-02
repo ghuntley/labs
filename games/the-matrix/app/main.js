@@ -1,150 +1,456 @@
-// Boot, main loop, input and a minimal shell.
+// Boot, screens, campaign flow and the main loop.
 import { Game, flush } from '../core/game.js';
-import { CHAPTERS, chapterIndex } from '../core/chapters.js';
-import { SETS, loadChapter } from '../core/registry.js';
+import { CHAPTERS, ACTS, chapterIndex } from '../core/chapters.js';
+import { SETS, LOADERS, loadChapter } from '../core/registry.js';
 import { makeEnv } from '../core/headless.js';
-import { BINDINGS } from '../core/input.js';
 import { T } from '../core/tuning.js';
-import { createView } from './view.js';
-import { SCREENS, drawActivity } from './screens.js';
-import { createAudio } from '../audio/index.js';
-import { audioSession } from '../../audio-session.js';
+import { speakerName } from '../core/vocab.js';
+import { PAD } from '../core/input.js';
+import { NET, EMOTES, ROSTER, BOARD_STORY, BOARD_SIEGE, blankSave, validSave } from '../core/net.js';
+import * as P from '../core/progress.js';
+import { LinkSession, SparSession, SiegeSession } from '../core/arena.js';
+import { Devices, DEFAULT_KEYS, NAMES, keyName, TOUCHN } from './input.js';
+import { Live } from './live.js';
+import { Rain } from './rain.js';
 
 const $ = id => document.getElementById(id);
 const Q = new URLSearchParams(location.search);
-const capture = Q.has('trailer');
-const settings = { shake: 1, flash: 1, motion: 1, tier: Q.get('q') || 'auto' };
-const app = window.__MX__ = { settings, g: null, V: null, screen: 'loading', chapter: null };
-const audio = app.audio = createAudio({ capture });
-if (!capture) audioSession({ connect: (c, m) => audio.attach(c, m) });
+const CAPTURE = Q.has('trailer');
+// ?quick=1: the autopilot plays shortened scenes for automated tests. Nothing is saved.
+const QUICK = Q.has('quick'), AUTO = QUICK || Q.has('auto');
+const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
+const clone = o => JSON.parse(JSON.stringify(o));
+
+// ---------------------------------------------------------------- preferences
+const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* private mode */ } } };
+const PREF = 'the-matrix.prefs-v1';
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const LEVELS = ['auto', 'min', 'low', 'medium', 'high', 'ultra'];
+const prefs = { tier: 'auto', master: 0.9, music: 0.6, sfx: 0.85, voice: 1, muted: false, subs: true, subSize: 1, captions: false, shake: calm ? 0 : 1, flash: calm ? 0.25 : 1, motion: calm ? 0.2 : 1,
+  hud: 1, diff: 1, speed: 1, hints: true, sens: 1, invert: false, toggle: false, assist: true, rumble: true, dragLook: false, online: true, who: 0, keys: clone(DEFAULT_KEYS) };
+const saved = CAPTURE ? null : store.get(PREF);
+if (saved && typeof saved === 'object') {
+  for (const k in prefs) if (k !== 'keys' && typeof saved[k] === typeof prefs[k] && (typeof saved[k] !== 'number' || Number.isFinite(saved[k]))) prefs[k] = saved[k];
+  for (const k in DEFAULT_KEYS) if (Array.isArray(saved.keys?.[k])) { const v = saved.keys[k].filter(c => typeof c === 'string').slice(0, 3); if (v.length) prefs.keys[k] = v; }
+}
+const lim = (k, a, b) => { prefs[k] = Math.max(a, Math.min(b, prefs[k])); };
+for (const k of ['master', 'music', 'sfx', 'voice', 'shake', 'flash', 'motion']) lim(k, 0, 1);
+lim('speed', 0.5, 1); lim('hud', 0.8, 1.4); lim('subSize', 0.8, 1.6); lim('sens', 0.3, 2.5);
+prefs.diff = Math.round(Math.max(0, Math.min(2, prefs.diff))); prefs.who = Math.abs(Math.round(prefs.who)) % ROSTER.length;
+if (!LEVELS.includes(prefs.tier)) prefs.tier = 'auto';
+const savePrefs = () => { if (!CAPTURE) store.set(PREF, prefs); };
+const wantTier = () => (LEVELS.includes(Q.get('q')) ? Q.get('q') : prefs.tier);
+
+// ---------------------------------------------------------------- state
+const app = window.__MX__ = { settings: prefs, g: null, V: null, screen: 'loading', chapter: null, runs: 0 };
+let V, hud, dev, audio, live, rain, assets, session = null, run = null, gen = 0, endT = 0, result = null, emoteI = 0, thumbs = {}, MODES = {}, crewSeen = [];
+let progress = { data: blankSave(), start() {}, hold() {}, finish(s, d) { if (d) this.data = d; }, checkpoint(d) { this.data = d; }, menu() {} };
+const sfx = n => audio?.sfx(n, {});
+
+function applyPrefs() {
+  const r = document.documentElement.style; r.setProperty('--u', prefs.hud); r.setProperty('--subs', prefs.subSize);
+  audio?.setVolumes({ master: prefs.muted ? 0 : prefs.master, music: prefs.music, sfx: prefs.sfx, voice: prefs.voice });
+  app.audioSession?.mute(prefs.muted);
+  if (app.g) tune(app.g);
+}
+function tune(g) { g.userScale = prefs.speed; g.opts.hints = prefs.hints; g.opts.autoMash = prefs.toggle || prefs.assist; g.opts.assist = prefs.assist; }
 
 function show(s) {
   app.screen = s; document.body.dataset.screen = s;
   $('title').hidden = s !== 'title'; $('pausemenu').hidden = s !== 'paused'; $('result').hidden = s !== 'result';
-  $('loading').hidden = s !== 'loading'; $('hud').hidden = !(s === 'play' || s === 'paused') || app.hideHud;
-  if (s !== 'play' && document.pointerLockElement) document.exitPointerLock();
+  $('hud').hidden = !(s === 'play' || s === 'paused') || !!app.hideHud;
+  if (dev) { dev.enabled = s === 'play' && !CAPTURE; dev.clear(); if (s !== 'play') dev.unlock(); }
+  syncTouch();
+  if (rain) { if (s === 'title') { if (!rain.on) rain.start(calm || QUICK); } else rain.stop(); }
 }
+function syncTouch() { const t = dev?.device === 'touch'; document.body.classList.toggle('touch', !!t); $('touch').hidden = !(t && app.screen === 'play'); }
+function curtain(on, kicker, text, tip) {
+  const l = $('loading'); document.body.dataset.loading = on ? '1' : '';
+  if (on) { l.hidden = false; l.classList.remove('done'); if (kicker !== undefined) { $('loadkicker').textContent = kicker; $('loadtext').textContent = text; $('loadtip').textContent = tip || ''; } }
+  else if (CAPTURE) l.hidden = true;
+  else { l.classList.add('done'); setTimeout(() => { if (l.classList.contains('done')) l.hidden = true; }, 380); }
+}
+const loadBar = v => $('loadbar').style.setProperty('--v', v);
+function fatal(msg) { $('errmsg').textContent = msg; $('error').hidden = false; $('loading').hidden = true; document.body.dataset.screen = 'error'; app.screen = 'error'; $('reload').onclick = () => location.reload(); }
 
-async function boot() {
-  app.V = await createView($('scene'), { tier: settings.tier, capture, settings, audio, sets: SETS });
-  const fit = () => app.V.resize(innerWidth, innerHeight); fit(); addEventListener('resize', fit);
-  CHAPTERS.forEach((c, i) => { const li = document.createElement('li'), b = document.createElement('button'); b.textContent = c.title; b.dataset.ch = c.id; b.onclick = () => play(c.id); li.append(b); $('chapters').append(li); });
-  if (capture) { document.body.classList.add('capture'); installCapture(); show('play'); return; }
-  if (Q.get('ch')) await play(Q.get('ch'), +(Q.get('beat') || 0)); else if (Q.get('set')) await sandbox(Q.get('set')); else show('title');
-  requestAnimationFrame(loop);
-}
+// ---------------------------------------------------------------- flow
+function teardown() { if (app.g) { session?.unbind(); app.g.tap = null; app.g.stop(); app.g = null; } if (dev) dev.g = null; result = null; endT = 0; }
 function newGame(o = {}) {
-  app.g?.stop();
-  const env = makeEnv({ loadSet: (g, def, p) => app.V.loadSet(g, def, p), voice: (c, id) => audio.voiceDur(c, id), mouth: l => audio.mouth(l) });
-  return (app.g = new Game(env, { auto: Q.has('auto'), quick: Q.has('quick'), seed: +(Q.get('seed') || 1), ...o }));
-}
-async function play(id, beat = 0, o = {}) {
-  show('loading'); app.chapter = id;
-  const ch = typeof id === 'string' ? await loadChapter(id) : id;
-  const g = newGame(o);
-  await Promise.all([app.V.preload(ch), audio.loadChapter(ch.id)]);
-  await g.start(ch, beat); while (g.loading) { await g.loading; await flush(); }
-  show('play'); return g;
-}
-app.play = play;
-// ?set=<id>&variant=&cast=a,b : walk around a set.
-function sandbox(id, o = {}) {
-  const def = SETS[id], names = Object.keys(def.anchors || {}), cast = (o.cast || Q.get('cast') || 'neo,morpheus').split(',');
-  return play({ id: 'sandbox', lines: {}, sets: [id], cast, beats: [{ id: 's', set: id, stage: { variant: o.variant ?? Q.get('variant') ?? '' }, async run(g) {
-    g.hero(cast[0], names[0] || [0, 0, 0], { kit: 'hero' }); cast.slice(1).forEach((c, i) => g.spawn('npc' + i, c, names[i + 1] || [i * 1.5, 0, 2])); await g.until(() => false);
-  } }] });
+  teardown();
+  const env = makeEnv({
+    loadSet: async (g, def, p) => {
+      const slow = setTimeout(() => { if (app.g === g && app.screen === 'play' && !CAPTURE) curtain(true); }, 300);
+      try { await V.loadSet(g, def, p); } finally { clearTimeout(slow); if (app.g === g && app.screen === 'play') { curtain(false); last = performance.now(); } }
+    },
+    voice: (c, id) => audio.voiceDur(c, id), mouth: l => audio.mouth(l),
+  });
+  const g = app.g = new Game(env, { auto: AUTO, quick: QUICK, seed: +(Q.get('seed') || 1), difficulty: prefs.diff, ...o });
+  tune(g); dev.g = g; hud.reset(); hud.g = g;
+  return g;
 }
 
-// ---------------------------------------------------------------- input
-const keyMap = {}; for (const [a, ks] of Object.entries(BINDINGS)) for (const k of ks) keyMap[k] = a;
-const held = new Set();
-const typing = e => /INPUT|TEXTAREA|SELECT/.test(e.target?.tagName);
-addEventListener('keydown', e => {
-  if (typing(e)) return; const g = app.g;
-  if (e.code === 'Escape' || e.code === 'KeyP') { if (app.screen === 'play') pause(); else if (app.screen === 'paused') resume(); return; }
-  if (app.screen !== 'play' || !g) return;
-  if (/^Digit[1-9]$/.test(e.code)) g.input.choice = +e.code[5] - 1;
-  const a = keyMap[e.code]; if (!a) return; e.preventDefault(); if (e.repeat) return; held.add(a); g.input.press(a);
-});
-addEventListener('keyup', e => { const a = keyMap[e.code]; if (a) { held.delete(a); app.g?.input.release(a); } });
-addEventListener('blur', () => { held.clear(); app.g?.input.clear(); });
-const cv = $('scene');
-cv.addEventListener('mousedown', e => { if (app.screen !== 'play' || capture) return; if (!document.pointerLockElement && app.g?.free) cv.requestPointerLock?.()?.catch?.(() => {}); const a = keyMap['Mouse' + e.button]; if (a) app.g?.input.press(a); if (app.g?.cine) app.g.input.tap('interact'); });
-addEventListener('mouseup', e => { const a = keyMap['Mouse' + e.button]; if (a) app.g?.input.release(a); });
-addEventListener('mousemove', e => { if (app.screen === 'play' && app.g && (document.pointerLockElement || e.buttons & 4)) { app.g.input.lookX += e.movementX * T.camSens; app.g.input.lookY += e.movementY * T.camSens; } });
-function pollInput(g) { if (g.auto || capture) return; g.input.mx = (held.has('right') ? 1 : 0) - (held.has('left') ? 1 : 0); g.input.my = (held.has('up') ? 1 : 0) - (held.has('down') ? 1 : 0); if ((g.input.held.skip || 0) > T.skipHoldSec) g.skip(); }
+async function enter(idOrCh, beat, o, meta, sess) {
+  const my = ++gen; show('loading'); curtain(true, meta.kicker, meta.title, meta.tip); loadBar(0.05);
+  teardown(); audio.stopAll(); audio.pause(false);
+  const A = assets.progress, a0 = A.done, iv = setInterval(() => loadBar(0.1 + 0.8 * ((A.done - a0) / Math.max(1, A.total - a0))), 100);
+  try {
+    const ch = typeof idOrCh === 'string' ? await loadChapter(idOrCh) : idOrCh; if (my !== gen) return null;
+    const pack = ch.mode ? 'barks' : ch.id;
+    if (app.loaded && app.loaded !== pack) audio.unloadChapter(app.loaded);
+    const g = newGame({ carry: (app.carry ||= {}), ...o }); app.chapter = ch.id; session = sess || null;
+    if (session) session.bind(g, meta.index ?? 0);
+    const tap = g.tap; g.tap = e => { tap?.(e); onEvent(g, e); };
+    await Promise.all([V.preload(ch), Promise.resolve(audio.loadChapter(pack)).catch(e => console.warn(e))]);
+    if (my !== gen) return null; app.loaded = pack;
+    await g.start(ch, beat);
+    for (let i = 0; i < 20 && (g.loading || i < 2); i++) { if (g.loading) await g.loading; await flush(); }
+    if (my !== gen) return null;
+    loadBar(1); V.frame(g, 0, 0);
+    return g;
+  } catch (e) { console.error(e); if (my === gen) fatal('This chapter failed to load. Check your connection and try again.'); return null; }
+  finally { clearInterval(iv); }
+}
+const ranked = () => prefs.diff > 0 && prefs.speed === 1 && !AUTO;
 
-function pause() { show('paused'); held.clear(); app.g.input.clear(); audio.pause(true); }
-function resume() { show('play'); audio.pause(false); }
-$('play').onclick = () => play(CHAPTERS[0].id); $('pause').onclick = pause; $('resume').onclick = resume;
-$('restart').onclick = () => { app.g.retry(); resume(); }; $('skipbeat').onclick = () => { app.g.skipBeat(); resume(); };
-$('quit').onclick = $('rquit').onclick = () => { app.g.stop(); audio.stopAll(); show('title'); };
-$('rnext').onclick = () => { const g = app.g; if (g.state === 'failed') { g.retry(); show('play'); } else { const n = CHAPTERS[chapterIndex(app.chapter) + 1]; n ? play(n.id) : show('title'); } };
+async function play(id, beat = 0) {
+  const i = chapterIndex(id); if (i < 0) return playMode(id);
+  const c = CHAPTERS[i];
+  if (!(session instanceof LinkSession)) live.leave();
+  const sess = session instanceof LinkSession ? session : new LinkSession(hooks);
+  progress.start(BOARD_STORY);
+  run = { i, from: beat, skips: 0, kind: 'story', ranked: ranked() && !beat };
+  const g = await enter(id, beat, {}, { id, index: i, kicker: `Chapter ${i + 1} of ${CHAPTERS.length}`, title: c.title, tip: c.blurb }, sess);
+  if (!g) return;
+  begin();
+  progress.checkpoint(P.at(progress.data, i, g.beat));
+  if (!g.ui.banner) g.banner(c.title, `Chapter ${i + 1}`, 3.2);
+  prefetch(i + 1);
+}
+function begin() { app.runs++; document.body.dataset.runs = app.runs; curtain(false); show('play'); last = performance.now(); acc = 0; if (session && prefs.online) live.attach(session); netLabel(); }
+// Warm the cache for the next chapter while this one plays.
+function prefetch(i) {
+  const c = CHAPTERS[i]; if (!c || QUICK || navigator.connection?.saveData) return; const my = gen;
+  setTimeout(() => { if (my === gen) loadChapter(c.id).then(ch => { for (const s of (ch.sets || []).slice(0, 2)) for (const a of (SETS[s]?.assets || []).slice(0, 6)) assets.prefetch(a); }).catch(() => {}); }, 10000);
+}
+
+async function playMode(kind) {
+  live.leave();
+  if (kind === 'spar' || kind === 'siege') {
+    const spar = kind === 'spar', sess = new (spar ? SparSession : SiegeSession)(hooks, { who: prefs.who });
+    run = { kind, skips: 0, ranked: ranked() };
+    progress.start(BOARD_SIEGE);
+    const g = await enter(sess.chapter(spar ? 'dojo' : 'construct'), 0, { quick: false }, { id: sess.mode, kicker: 'Training program', title: spar ? 'Sparring' : 'Siege', tip: spar ? 'Best of three. A program stands in until a challenger arrives.' : 'Hold out together against rising waves.' }, sess);
+    if (g) begin(); return;
+  }
+  run = { kind: 'mode', id: kind, skips: 0 }; progress.hold();
+  const g = await enter(kind, +(Q.get('beat') || 0), {}, { id: kind, kicker: 'Training program', title: MODES[kind]?.title || kind, tip: MODES[kind]?.blurb });
+  if (g) begin();
+}
+
+const hooks = {
+  join: p => hud.feed(`${p.name} jacked in`),
+  leave: p => { if (live.status === 'live') hud.feed(`${p.name} left`); },
+  feed: m => hud.feed(m),
+  surge: who => { app.g?.banner('Free Mind', who === 'You' ? 'Signal charged' : `${who} charged the signal`, 2.4); sfx('success'); },
+  match: won => { if (won) progress.checkpoint({ ...progress.data, wins: Math.min(1e6, progress.data.wins + 1) }); },
+  wave: n => { if (n > progress.data.wave) progress.checkpoint({ ...progress.data, wave: Math.min(1000, n) }); },
+  wipe: (n, score) => { if (run?.kind !== 'siege') return; const s = Math.min(NET.maxScore, Math.round(score)); progress.finish(run.ranked && s > 0 ? s : null); progress.start(BOARD_SIEGE); hud.feed(`Run over · ${s.toLocaleString('en-US')} points`); },
+};
+
+function onEvent(g, e) {
+  if (g !== app.g) return;
+  if (e.type === 'beat' && run?.kind === 'story' && app.screen !== 'loading') progress.checkpoint(P.at(progress.data, run.i, e.index));
+  else if (e.type === 'hit') { if (e.target === g.player) dev.rumble(0.5, 90); else if (e.src === g.player && e.dmg > 15) dev.rumble(0.25, 40); }
+  else if (e.type === 'shake' && e.v > 0.4) dev.rumble(Math.min(1, e.v), 200);
+}
+
+function toTitle() {
+  gen++; live.leave(); teardown(); session = null; run = null; audio.stopAll(); audio.pause(false);
+  V.clearAll(); hud.clearOverlay(); progress.menu(); refresh(); curtain(false); show('title'); audio.music('title', { level: 0.5 });
+  delete document.body.dataset.state;
+  if (dev.device === 'keys') $('play').focus({ preventScroll: true });
+}
+function refresh() {
+  const d = progress.data, going = P.started(d);
+  $('playlbl').textContent = going ? 'Continue' : 'Jack in';
+  $('playsub').textContent = `${d.ch + 1}. ${CHAPTERS[d.ch].title}${d.b ? ` · scene ${d.b + 1}` : ''}`;
+  $('record').textContent = going || d.wave ? P.describe(d) : `${CHAPTERS.length} chapters · ${ACTS.length} acts · fully voiced`;
+  $('online').setAttribute('aria-pressed', String(prefs.online)); $('online').textContent = prefs.online ? 'Online: on' : 'Online: off';
+}
+function netLabel() {
+  const st = live.status, n = session?.count || 1;
+  const t = !session || !prefs.online ? 'Solo' : st === 'live' ? (n > 1 ? `Live · ${n}` : 'Live') : st === 'off' ? 'Offline' : 'Linking…';
+  if ($('net').textContent !== t) { $('net').textContent = t; $('net').classList.toggle('live', st === 'live'); }
+}
+function pause() {
+  if (app.screen !== 'play' || !app.g || result) return;
+  const g = app.g;
+  crewSeen = session instanceof LinkSession ? [...session.peers.values()].filter(p => p.s && CHAPTERS[p.s.k >> 5]).map(p => ({ name: p.name, ch: p.s.k >> 5, b: p.s.k & 31 })) : [];
+  live.leave(); audio.pause(true); show('paused');
+  const story = run?.kind === 'story', b = g.chapter.beats[g.beat];
+  $('pkicker').textContent = story ? `Chapter ${run.i + 1} · scene ${g.beat + 1} of ${g.chapter.beats.length}` : 'Training program';
+  $('ptitle').textContent = story ? CHAPTERS[run.i].title : run?.kind === 'spar' ? 'Sparring' : run?.kind === 'siege' ? 'Siege' : 'Paused';
+  $('pnote').textContent = g.ui.objective || b?.title || '';
+  $('restart').hidden = $('skipbeat').hidden = !story && run?.kind !== 'mode';
+  $('pcrew').replaceChildren(...(crewSeen.length ? [el('div', 'lbl', 'Crew online'), ...crewSeen.map(c => { const bt = el('button', '', `Join ${c.name} · ${CHAPTERS[c.ch].title}`); bt.onclick = () => play(CHAPTERS[c.ch].id, c.b); return bt; })] : []));
+  if (dev.device !== 'touch') $('resume').focus({ preventScroll: true });
+}
+function resume() { if (app.screen !== 'paused') return; audio.pause(false); show('play'); last = performance.now(); acc = 0; if (session && prefs.online) live.attach(session); }
+function again(g, skip) { result = null; endT = 0; g.post.fade = 0; if (skip) { run.skips++; g.state = 'play'; g.skipBeat(); } else g.retry(); show('play'); last = performance.now(); acc = 0; }
+
+function finish(g) {
+  const story = run?.kind === 'story', won = g.state === 'done', R = $('result');
+  R.classList.toggle('dead', !won); R.dataset.kind = g.state; R.dataset.score = 0; $('rgrade').hidden = !won; $('rstats').replaceChildren(); $('ralt').hidden = true;
+  const stat = (k, v) => $('rstats').append(el('dt', '', k), el('dd', '', String(v)));
+  const next = (t, s, fn) => { $('rnext').firstChild.textContent = t; $('rnext').lastChild.textContent = s || ''; result = { fn, t: performance.now() }; };
+  const alt = (t, fn) => { $('ralt').hidden = false; $('ralt').textContent = t; $('ralt').onclick = () => { sfx('ui_ok'); fn(); }; };
+  if (won) {
+    const t = P.tally(g.stats, { beats: g.chapter.beats.length, from: run?.from || 0, skips: run?.skips || 0, difficulty: g.difficulty });
+    $('rkicker').textContent = story ? `Chapter ${run.i + 1} complete` : 'Program complete';
+    $('rtitle').textContent = story ? CHAPTERS[run.i].title : MODES[run.id]?.title || 'Cleared';
+    $('rtext').textContent = story && run.i === CHAPTERS.length - 1 ? 'The call has been made. Where it goes from here is up to you.' : '';
+    R.dataset.score = t.score; $('rgrade').firstChild.textContent = P.GRADE[t.grade]; $('rgrade').lastChild.textContent = t.score.toLocaleString('en-US');
+    const s = Math.round(g.stats.time); stat('Time', `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`);
+    if (g.stats.kills) stat('Enemies down', g.stats.kills); if (g.stats.combo > 2) stat('Best combo', g.stats.combo); if (g.stats.perfect) stat('Perfect moments', g.stats.perfect); stat('Flatlines', g.stats.deaths);
+    if (story) {
+      progress.finish(run.ranked && !run.skips ? t.score : null, P.complete(progress.data, run.i, t));
+      const n = CHAPTERS[run.i + 1], id = CHAPTERS[run.i].id;
+      next(n ? 'Continue' : 'Return to title', n ? `${run.i + 2}. ${n.title}` : '', () => (n ? play(n.id) : toTitle()));
+      alt('Replay chapter', () => play(id));
+    } else { const id = run.id; next('Play again', '', () => (LOADERS[id] ? playMode(id) : toTitle())); }
+    sfx('success');
+  } else if (g.state === 'failed') {
+    $('rkicker').textContent = 'Signal lost'; $('rtitle').textContent = 'Flatline'; $('rtext').textContent = g.failReason;
+    next('Try again', g.chapter.beats[g.beat]?.title, () => again(g)); alt('Skip this scene', () => again(g, true));
+  } else {
+    $('rkicker').textContent = 'Glitch in the Matrix'; $('rtitle').textContent = 'Scene error'; $('rtext').textContent = 'Something in this scene broke. You can retry it or skip ahead.';
+    next('Retry scene', '', () => again(g)); alt('Skip this scene', () => again(g, true));
+  }
+  show('result');
+  if (dev.device !== 'touch') $('rnext').focus({ preventScroll: true });
+}
 
 // ---------------------------------------------------------------- loop
 let last = 0, acc = 0, busy = false;
-async function tick(g, sec) {
-  acc = Math.min(acc + sec, T.stepSec * (g.quick ? 30 : 6)); const n = g.quick ? 4 : 1;
-  let steps = 0; while (acc >= T.stepSec * 0.99 && steps < 8) { for (let i = 0; i < n; i++) { pollInput(g); g.step(T.stepSec); await flush(); } acc -= T.stepSec; steps++; }
-  return steps * n * T.stepSec;
+async function advance(g, sec) {
+  const maxN = QUICK ? 40 : 6; acc = Math.min(acc + sec * (QUICK ? 6 : 1), T.stepSec * maxN);
+  let n = 0, sim = 0;
+  while (acc >= T.stepSec - 1e-4 && n < maxN && !g.loading) {
+    dev.apply(T.stepSec); g.step(T.stepSec); sim += g.dt || 0; acc -= T.stepSec; n++;
+    await flush(); if (app.g !== g) break;
+  }
+  return [sim, n * T.stepSec];
+}
+function extras(g) {
+  const x = { voiced: !!(g.line && audio.voiceDur(g.chapter.id, g.line.id)) };
+  if (run?.kind === 'story') x.where = `${run.i + 1} · ${CHAPTERS[run.i].title}`;
+  if (!session) return x;
+  const peers = [...session.peers.values()];
+  x.peers = peers.filter(p => p.body?.remote).map(p => ({ target: p.body, label: p.name, peer: true }));
+  if (session instanceof LinkSession) {
+    x.charge = session.charge; x.surge = session.surgeT > 0;
+    x.crew = peers.filter(p => p.s).slice(0, 5).map(p => ({ here: p.s.k >> 5 === run.i, text: `${p.name} · ${p.s.k >> 5 === run.i ? 'here' : 'ch. ' + ((p.s.k >> 5) + 1)}` }));
+  } else {
+    x.score = Math.round(session.score);
+    x.crew = peers.map(p => ({ here: true, text: p.name + (session.w.seats[p.id]?.w !== undefined ? ` · ${session.w.seats[p.id].w}` : '') }));
+    const me = session.w.seats[session.seat];
+    x.where = run.kind === 'spar' ? (session.dueling && me ? `Sparring · you ${me.w}` : 'Sparring') : `Siege · wave ${session.w.wave + 1}`;
+  }
+  return x;
 }
 async function loop(now) {
   requestAnimationFrame(loop);
-  const dt = Math.min(0.1, (now - last) / 1000); last = now; const g = app.g;
-  if (busy || !g || app.screen !== 'play') return; busy = true;
+  dev.poll();
+  if (busy) return;
+  const dt = Math.max(0, Math.min(0.1, (now - last) / 1000)); last = now;
+  const g = app.g; if (!g || (app.screen !== 'play' && app.screen !== 'result')) return;
+  busy = true;
   try {
-    const adv = await tick(g, dt);
-    app.V.frame(g, adv * g.scale, adv); hud(g);
-    if (g.state === 'done' || g.state === 'failed' || g.state === 'error') {
-      $('rtitle').textContent = g.state === 'done' ? 'Chapter complete' : g.state === 'failed' ? 'Flatline' : 'Error';
-      $('rtext').textContent = g.state === 'done' ? `Score ${g.stats.score}` : g.state === 'failed' ? g.failReason : String(g.error?.stack || g.error);
-      $('rnext').textContent = g.state === 'failed' ? 'Retry' : 'Continue'; show('result');
+    let sim = 0, real = 0;
+    if (app.screen === 'play') {
+      [sim, real] = await advance(g, dt); if (app.g !== g || app.screen !== 'play') return;
+      if (session) { live.update(real, session); netLabel(); }
     }
-  } finally { busy = false; }
+    V.frame(g, sim, real);
+    if (app.screen === 'play') {
+      hud.update(g, real, extras(g));
+      const b = document.body.dataset; if (b.state !== g.state) b.state = g.state; if (b.ch !== g.chapter.id) b.ch = g.chapter.id; if (b.beat !== String(g.beat)) b.beat = g.beat;
+      if (QUICK && g.state === 'play' && g.beatT > (+Q.get('cap') || 1e9)) { g.post.fade = 0; g.skipBeat(); }
+      if (g.state === 'done' || g.state === 'failed' || g.state === 'error') { endT += dt; if (endT > (QUICK ? 0.1 : g.state === 'failed' ? 1.6 : g.state === 'done' ? 0.8 : 0)) finish(g); }
+    }
+  } catch (e) { if (!app.err) { app.err = String(e?.stack || e); console.error(e); } }
+  finally { busy = false; }
 }
 
-// ---------------------------------------------------------------- hud
-const txt = (id, s) => { const e = $(id); if (e.textContent !== s) e.textContent = s; };
-let choiceKey = null;
-function hud(g) {
-  const u = g.ui; $('bars').style.setProperty('--lb', g.post.letterbox.toFixed(3));
-  txt('objective', g.cine ? '' : u.objective); txt('hint', u.hint || u.toast?.text || '');
-  txt('banner', u.banner ? u.banner.title + (u.banner.sub ? '\n' + u.banner.sub : '') : '');
-  txt('timer', [u.timer ? `${u.timer.label} ${Math.ceil(u.timer.left)}` : '', u.meter ? `${u.meter.label} ${Math.round(u.meter.v * 100)}%` : '', u.boss ? `${u.boss.name} ${Math.ceil(u.boss.actor.hp)}` : ''].filter(Boolean).join('   '));
-  const h = g.combat?.hud; txt('stats', h ? `HP ${Math.round(h.hp * 100)}  ${h.focus != null ? 'FOCUS ' + Math.round(h.focus * 100) : ''}  ${h.weapon} ${h.ammo || ''}` : '');
-  $('sub').hidden = !u.sub; if (u.sub) { $('sub').firstChild.textContent = u.sub.who; $('sub').lastChild.textContent = u.sub.text; }
-  $('prompt').hidden = !u.prompt; if (u.prompt) txt('prompt', `[E] ${u.prompt.label}`);
-  $('qte').hidden = !u.qte; if (u.qte) txt('qte', `${u.qte.kind} ${u.qte.action} ${u.qte.label} ${Math.round(u.qte.p * 100)}%`);
-  if (u.choices !== choiceKey) { choiceKey = u.choices; const c = $('choices'); c.hidden = !u.choices; c.replaceChildren(...(u.choices ? u.choices.items.map((t, i) => { const b = document.createElement('button'); b.textContent = `${i + 1}. ${t}`; b.onclick = () => { g.input.choice = i; }; return b; }) : [])); }
-  const m = $('marker'); m.hidden = !u.marker || g.cine;
-  if (u.marker && !g.cine) { const p = g.where(u.marker.target).pos, v = new app.V.THREE.Vector3(p[0], p[1] + 1.2, p[2]).project(app.V.camera); if (v.z > 1) m.hidden = true; m.style.left = (v.x * 50 + 50) + '%'; m.style.top = (50 - v.y * 50) + '%'; }
-  const ov = $('overlay'), paint = u.screen && (app.V.set?.screens?.[u.screen.kind] || u.screen.paint || SCREENS[u.screen.kind]), act = u.activity && (u.activity.draw || u.activity.bars || u.activity.text || u.activity.cursor);
-  if (paint || act || app.painted) { if (ov.width !== innerWidth || ov.height !== innerHeight) { ov.width = innerWidth; ov.height = innerHeight; } const c = ov.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, ov.width, ov.height); app.painted = !!(paint || act); if (paint) { c.save(); paint(c, ov.width, ov.height, u.screen, g); c.restore(); } if (act) { c.save(); (u.activity.draw || drawActivity)(c, ov.width, ov.height, u.activity, g); c.restore(); } }
+// ---------------------------------------------------------------- menus
+function buildChapters() {
+  const d = progress.data, box = $('chlist'); box.replaceChildren();
+  ACTS.forEach((a, ai) => {
+    const h = el('div', 'act'); h.append(el('span', 'lbl', `Act ${ai + 1}`), el('h3', '', a.title)); const grid = el('div', 'grid');
+    CHAPTERS.forEach((c, i) => {
+      if (c.act !== a.id) return; const b = el('button', 'ch' + (i === d.ch ? ' cur' : '')); b.dataset.ch = c.id;
+      if (thumbs[c.id]) b.style.backgroundImage = `url("${assets.url(thumbs[c.id])}")`;
+      const tx = el('div', 'tx'); tx.append(el('b', '', c.title), el('small', '', c.blurb));
+      b.append(el('span', 'n', String(i + 1).padStart(2, '0')), el('span', 'gr', P.GRADE[+d.g[i]] || ''), tx);
+      b.onclick = () => { sfx('ui_ok'); $('dlg-chapters').close(); play(c.id); };
+      grid.append(b);
+    });
+    box.append(h, grid);
+  });
+}
+function buildPrograms() {
+  $('roster').replaceChildren(...ROSTER.map((r, i) => { const b = el('button', '', speakerName(r.split(':')[0])); b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', String(i === prefs.who)); b.onclick = () => { prefs.who = i; savePrefs(); sfx('ui_move'); buildPrograms(); $('roster').children[i].focus(); }; return b; }));
+  const d = progress.data, on = prefs.online ? 'Live' : 'Offline';
+  const list = [['spar', 'Sparring', `${on} · One-on-one kung fu in the dojo, best of three.${d.wins ? ` ${d.wins} won.` : ''}`], ['siege', 'Siege', `${on} · Up to four fighters against endless waves in the Construct.${d.wave ? ` Best: wave ${d.wave}.` : ''}`],
+    ...Object.entries(MODES).filter(([id, m]) => LOADERS[id] && !m.hidden).map(([id, m]) => [id, m.title, `Solo · ${m.blurb || 'A combat program.'}`])];
+  $('modes').replaceChildren(...list.map(([id, t, s]) => { const b = el('button'); b.dataset.mode = id; b.append(el('b', '', t), el('small', '', s)); b.onclick = () => { sfx('ui_ok'); $('dlg-programs').close(); playMode(id); }; return b; }));
+}
+function buildOptions() {
+  const box = $('opts'), top = box.scrollTop; box.replaceChildren();
+  const head = t => box.append(el('h3', '', t));
+  const row = (label, ctl, note, id) => { const r = el('div', 'opt'), l = el('label', '', label), w = el('div'); if (id) l.htmlFor = id; w.append(...ctl); r.append(l, w); if (note) r.append(el('small', '', note)); box.append(r); };
+  const set = (k, val) => { prefs[k] = val; savePrefs(); applyPrefs(); if (k === 'speed' && val < 1 && run) run.ranked = false; };
+  const slider = (k, label, a = 0, b = 1, note, step = 0.05) => { const i = el('input'), o = el('output'); i.type = 'range'; i.id = 'o-' + k; i.min = a; i.max = b; i.step = step; i.value = prefs[k]; const f = () => { o.textContent = Math.round(prefs[k] * 100) + '%'; }; f(); i.oninput = () => { set(k, +i.value); f(); }; row(label, [i, o], note, i.id); };
+  const toggle = (k, label, note) => { const b = el('button'); b.id = 'o-' + k; const f = () => { b.setAttribute('aria-pressed', String(prefs[k])); b.textContent = prefs[k] ? 'On' : 'Off'; }; f(); b.onclick = () => { set(k, !prefs[k]); f(); sfx('ui_move'); }; row(label, [b], note, b.id); };
+  const select = (k, label, opts, note, after) => { const s = el('select'); s.id = 'o-' + k; for (const [v, t] of opts) s.add(new Option(t, v)); s.value = prefs[k]; s.onchange = () => { set(k, typeof prefs[k] === 'number' ? +s.value : s.value); after?.(); }; row(label, [s], note, s.id); };
+  head('Audio');
+  toggle('muted', 'Mute all'); slider('master', 'Master volume'); slider('voice', 'Voices'); slider('music', 'Music'); slider('sfx', 'Effects');
+  toggle('subs', 'Subtitles'); slider('subSize', 'Subtitle size', 0.8, 1.6); toggle('captions', 'Sound captions');
+  head('Display');
+  select('tier', 'Graphics quality', [['auto', 'Automatic'], ['min', 'Minimal'], ['low', 'Low'], ['medium', 'Medium'], ['high', 'High'], ['ultra', 'Ultra']], 'Lower this if the game stutters. Some detail changes with the next scene.', () => { Q.delete('q'); V.R.setTier(prefs.tier); $('scene').dataset.quality = V.R.tier; resize(); });
+  slider('hud', 'Interface size', 0.8, 1.4); slider('shake', 'Screen shake'); slider('flash', 'Flashes'); slider('motion', 'Camera motion', 0, 1, 'Roll, sway, zoom and motion blur');
+  head('Play');
+  select('diff', 'Difficulty', P.DIFFS.map((n, i) => [i, n]), 'Story softens fights and forgives missed prompts. Applies from the next chapter. Story scores stay off the leaderboard.');
+  slider('speed', 'Game speed', 0.5, 1, 'Below 100%, scores stay off the leaderboard.', 0.1); toggle('hints', 'Hints'); toggle('assist', 'Assists', 'Aim help on touch and gamepad, and holding instead of rapid tapping.');
+  head('Controls');
+  slider('sens', 'Look sensitivity', 0.3, 2.5); toggle('invert', 'Invert look'); toggle('toggle', 'Toggle sprint and aim', 'Press once instead of holding'); toggle('rumble', 'Vibration');
+  if (dev.device !== 'touch') {
+    toggle('dragLook', 'Drag to look', 'Keeps the mouse pointer free');
+    head('Key bindings');
+    for (const a in DEFAULT_KEYS) {
+      const b = el('button', '', prefs.keys[a].map(keyName).join(' / ')); b.id = 'k-' + a;
+      b.onclick = () => { b.textContent = 'Press a key'; dev.capture = code => {
+        if (code !== 'Escape' && code !== 'KeyP') { const K = prefs.keys, old = K[a][0]; for (const k in K) if (k !== a && K[k].includes(code)) { K[k] = K[k].filter(c => c !== code); if (!K[k].length) K[k] = [old]; } K[a] = [code, ...K[a].slice(1).filter(c => c !== code)]; savePrefs(); dev.rebind(); }
+        buildOptions(); $('k-' + a)?.focus(); }; };
+      row(NAMES[a], [b], '', b.id);
+    }
+    const r = el('button', '', 'Reset keys'); r.onclick = () => { prefs.keys = clone(DEFAULT_KEYS); savePrefs(); dev.rebind(); buildOptions(); }; row('', [r]);
+  }
+  box.scrollTop = top;
+}
+const PADN = ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', 'Back', 'Start', 'L3', 'R3', 'D-pad ↑', 'D-pad ↓', 'D-pad ←', 'D-pad →'];
+function buildHelp() {
+  const t = $('helptable'); t.replaceChildren();
+  const tr = (cells, h) => { const r = el('tr'); for (const c of cells) { const d = el(h ? 'th' : 'td'); if (Array.isArray(c)) c.forEach(k => d.append(el('kbd', '', keyName(k)))); else d.textContent = c; r.append(d); } t.append(r); };
+  tr(['', 'Keyboard & mouse', 'Touch', 'Gamepad'], true);
+  tr(['Move', ['up', 'left', 'down', 'right'].map(k => prefs.keys[k][0]), 'Left stick', 'Left stick']); tr(['Look', 'Mouse', 'Drag on the right', 'Right stick']);
+  for (const a of ['interact', 'jump', 'sprint', 'attack', 'heavy', 'counter', 'dodge', 'focus', 'special', 'aim', 'lock', 'reload', 'swap', 'crouch', 'skip']) tr([NAMES[a], prefs.keys[a].slice(0, 2), a === 'sprint' ? 'Push stick far' : a === 'skip' ? 'Hold Skip' : ['aim', 'lock', 'swap', 'crouch'].includes(a) ? '—' : TOUCHN[a], a === 'skip' ? 'Hold Y' : PADN[PAD[a]] || '—']);
+  tr(['Choose a reply', '1–4', 'Tap', 'D-pad + A']); tr(['Signal crew', prefs.keys.emote, '!', 'Back']); tr(['Pause', ['Escape'], 'II', 'Start']);
+}
+async function loadCredits() {
+  const box = $('creditlist'); if (box.textContent) return; box.textContent = 'Loading…';
+  const owners = ['app', 'gfx', 'fx', 'cast', 'anim', 'combat', 'audio', ...ACTS.map(a => a.id)];
+  const parts = await Promise.all(owners.map(o => fetch(assets.url(`assets/${o}/CREDITS.md`)).then(r => (r.ok ? r.text() : '')).catch(() => '')));
+  box.textContent = parts.filter(Boolean).join('\n\n').replace(/^#+ /gm, '');
 }
 
-// ---------------------------------------------------------------- deterministic capture
-function installCapture() {
-  const log = [];
-  const step = async (dt = 1 / 60, n = 1) => {
-    const g = app.g;
-    for (let i = 0; i < n; i++) {
-      app.each?.(g, dt); await g.advance(1, dt);
-      for (const e of g.events) if (/sfx|line|music|ambience/.test(e.type)) log.push({ t: g.realTime, type: e.type, name: e.name || e.id || e.line?.id, text: e.line?.text });
-      app.V.frame(g, g.dt ?? dt, dt);
-    }
-    hud(g);
+function bindUi() {
+  const on = (id, fn, s = 'ui_ok') => $(id).addEventListener('click', e => { sfx(s); e.currentTarget.blur(); fn(e); });
+  on('play', () => { const d = progress.data; if (QUICK) play(Q.get('ch') || CHAPTERS[0].id, +(Q.get('beat') || 0)); else play(CHAPTERS[d.ch].id, d.b); });
+  on('online', () => { prefs.online = !prefs.online; savePrefs(); refresh(); });
+  on('pause', pause); on('resume', resume); on('emote', emote);
+  on('restart', () => { resume(); again(app.g); });
+  on('skipbeat', () => { resume(); again(app.g, true); });
+  on('quit', toTitle, 'ui_back'); on('rquit', toTitle, 'ui_back');
+  on('rnext', () => { if (result && performance.now() - result.t > 250) { const f = result.fn; result = null; f(); } });
+  const open = (id, build) => { build(); $(id).showModal(); };
+  for (const s of ['', '2']) {
+    on('settings' + s, () => open('dlg-settings', buildOptions)); on('help' + s, () => open('dlg-help', buildHelp));
+    on('chapters' + s, () => { open('dlg-chapters', buildChapters); $('chlist').querySelector('.cur')?.scrollIntoView({ block: 'center' }); });
+  }
+  on('programs', () => open('dlg-programs', buildPrograms));
+  $('credits').addEventListener('toggle', () => { if ($('credits').open) loadCredits(); });
+  for (const d of document.querySelectorAll('#game > dialog')) {
+    d.querySelector('[data-close]').onclick = () => { sfx('ui_back'); d.close(); };
+    d.addEventListener('click', e => { if (e.target === d) d.close(); });
+    d.addEventListener('close', () => { dev.capture = null; });
+    d.addEventListener('cancel', e => { if (dev.capture) { e.preventDefault(); const c = dev.capture; dev.capture = null; c('Escape'); } });
+  }
+  addEventListener('keydown', e => {
+    if (document.querySelector('dialog[open]') || e.repeat) return;
+    if (app.screen === 'paused' && (e.code === 'Escape' || e.code === 'KeyP')) { e.preventDefault(); resume(); }
+    else if (app.screen === 'result' && (e.code === 'Enter' || e.code === 'Space') && document.activeElement?.tagName !== 'BUTTON') { e.preventDefault(); $('rnext').click(); }
+  });
+  dev.onPause = () => setTimeout(pause, 0); dev.onEmote = emote; dev.onDevice = syncTouch; dev.onChoiceKey = c => hud.choiceKey(c);
+  dev.onPadMenu = i => {
+    const dlg = document.querySelector('dialog[open]'), scope = dlg || $({ title: 'title', paused: 'pausemenu', result: 'result' }[app.screen] || 'none');
+    if (!scope) return;
+    if (dlg && i === 1) return dlg.close();
+    if (!dlg && app.screen === 'paused' && (i === 9 || i === 1)) return resume();
+    const bs = [...scope.querySelectorAll('button,select,input')].filter(b => b.offsetParent), k = bs.indexOf(document.activeElement);
+    if (!bs.length) return;
+    if (i === 12 || i === 13) bs[k < 0 ? 0 : (k + (i === 13 ? 1 : bs.length - 1)) % bs.length].focus();
+    else if (i === 0 || i === 9) bs[Math.max(0, k)].click();
   };
-  window.__TRAILER__ = app.capture = {
-    ready: true, app,
-    async load(ch, beat = 0, o = {}) { log.length = 0; app.each = null; app.hideHud = !o.hud; const g = await play(ch, beat, { auto: o.auto ?? true, seed: o.seed ?? 1, ...o }); await step(1 / 60, 1); return g.chapter.id; },
-    async sandbox(set, o = {}) { app.hideHud = !o.hud; await sandbox(set, o); await step(1 / 60, 1); },
-    step: (dt, n) => step(dt, n),
-    async skip(sec) { const g = app.g; for (let t = 0; t < sec; t += 1 / 30) { app.each?.(g, 1 / 30); await g.advance(1, 1 / 30); if (g.events.length > 2000) g.drain(); } app.V.frame(g, 1 / 30, 1 / 30); hud(g); },
-    camera(pos, look, fov = 45) { const g = app.g; if (!pos) g.cam.follow({ snap: true }); else g.cam.shot({ pos, look, fov, aperture: 0.3 }); app.V.frame(g, 0, 0); },
-    each(fn) { app.each = fn; },
-    hud(on) { app.hideHud = !on; show('play'); },
-    state: () => ({ ch: app.g?.chapter?.id, beat: app.g?.beat, state: app.g?.state, set: app.g?.setId, t: app.g?.realTime, warnings: app.g?.errors, error: app.g?.error && String(app.g.error.stack), ...app.V.R.stats() }),
-    cues: () => log.splice(0),
-  };
+  const hide = () => { if (app.screen === 'play' && !QUICK && !Q.has('debug')) pause(); else live.leave(); };
+  document.addEventListener('visibilitychange', () => { if (document.hidden) hide(); else { last = performance.now(); if ((app.screen === 'play' || app.screen === 'result') && session && prefs.online) live.attach(session); } });
+  addEventListener('pagehide', hide);
 }
-boot().catch(e => { console.error(e); $('loading').hidden = false; $('loading').textContent = 'Could not start: ' + e.message; document.body.dataset.screen = 'error'; });
+function emote() { const k = emoteI++ % EMOTES.length; if (live.emote(k)) hud.feed(`You: ${EMOTES[k]}`); }
+function resize() { V.resize(innerWidth, innerHeight); if (rain?.on) { rain.size(); rain.draw(0); } if (app.screen === 'paused' && app.g) V.frame(app.g, 0, 0); }
+
+// ?set=<id>: walk around one set.
+function sandboxDef(id, o = {}) {
+  const def = SETS[id], names = Object.keys(def.anchors || {}), cast = (o.cast ?? Q.get('cast') ?? 'neo,morpheus').split(',').filter(Boolean);
+  return { id: 'sandbox', lines: {}, sets: [id], cast, mode: true, beats: [{ id: 's', set: id, stage: { variant: o.variant ?? Q.get('variant') ?? '' }, async run(g) {
+    if (cast.length) { g.hero(cast[0], names[0] || [0, 0, 0], { kit: 'hero' }); cast.slice(1).forEach((c, i) => g.spawn('npc' + i, c, names[i + 1] || [i * 1.5, 0, 2])); }
+    await g.until(() => false);
+  } }] };
+}
+
+async function boot() {
+  loadBar(0.1);
+  let mods;
+  try { mods = await Promise.all([import('./view.js'), import('../audio/index.js'), import('./assets.js'), import('../combat/modes.js'), import('./thumbs.js'), import('./hud.js')]); }
+  catch (e) { console.error(e); return fatal('The game failed to load. Check your connection and try again.'); }
+  const [{ createView }, { createAudio }, A, modes, th, { Hud }] = mods; assets = A.assets; thumbs = th.THUMBS || {};
+  MODES = modes.MODES || Object.fromEntries(Object.keys(modes.chapters || {}).map(id => [id, { title: id[0].toUpperCase() + id.slice(1).replace(/-/g, ' ') }]));
+  if (modes.HELP) { const ul = el('ul'); for (const h of [].concat(modes.HELP)) ul.append(el('li', '', h)); $('helptext').append(el('h3', '', 'Fighting'), ul); }
+  audio = app.audio = createAudio({ capture: CAPTURE, assets });
+  if (!CAPTURE) import('../../audio-session.js').then(m => { app.audioSession = m.audioSession({ connect: (c, out) => { audio.attach(c, out); applyPrefs(); }, muted: prefs.muted }); }).catch(() => {});
+  loadBar(0.3);
+  try { V = app.V = await createView($('scene'), { tier: wantTier(), capture: CAPTURE, settings: prefs, audio, sets: SETS }); }
+  catch (e) { console.error(e); return fatal('The Matrix needs WebGL 2. Try a current browser with hardware acceleration turned on.'); }
+  $('scene').dataset.quality = V.R.tier;
+  $('scene').addEventListener('webglcontextlost', e => { e.preventDefault(); fatal('The graphics context was lost. Your progress is saved, so reload to carry on.'); });
+  dev = app.dev = new Devices($('scene'), prefs); dev.bindTouch($('touch'));
+  hud = app.hud = new Hud(V, dev, prefs); hud.instant = QUICK || CAPTURE;
+  live = app.live = new Live({ status: netLabel, emote: (n, t) => { hud.feed(`${n}: ${t}`); sfx('beep'); } });
+  rain = new Rain($('rain'));
+  applyPrefs(); resize(); addEventListener('resize', resize);
+  Object.defineProperties(app, { net: { get: () => session }, run: { get: () => run }, data: { get: () => progress.data } });
+  Object.assign(app, { play, playMode, toTitle, pause, resume });
+  // Test hook: swap the running chapter's scenes for the proving ground, keeping the session.
+  if (Q.has('debug')) app.range = async (beat = 0) => { const r = (await import('../core/range.js')).default, g = app.g; g.post.fade = 0; await g.start({ ...r, id: g.chapter.id }, beat); };
+  if (Q.has('debug')) app.stage = async (ch, beat = 0) => { run = { kind: 'mode', id: ch.id, skips: 0 }; const g = await enter(ch, beat, {}, { id: ch.id, kicker: '', title: ch.id }); if (g) begin(); };
+
+  if (CAPTURE) {
+    document.body.classList.add('capture');
+    const { install } = await import('./capture.js');
+    install({ app, V, hud, audio, show, sandboxDef, async load(ch, beat, o) { run = { kind: 'capture', skips: 0 }; const g = await enter(ch, beat, o, { id: '', kicker: '', title: '' }); if (!g) throw new Error('load failed'); curtain(false); show('play'); return g; } });
+    return;
+  }
+  bindUi();
+  try {
+    const m = await import('../../progress.js'), real = m.createProgress('the-matrix', { initial: blankSave(), valid: validSave, legacy: () => null });
+    if (QUICK) progress.mount = real.mount; else progress = real;
+  } catch { /* memory only */ }
+  last = performance.now(); requestAnimationFrame(loop);
+  const jump = !QUICK && Q.get('ch');
+  if (Q.get('set') && SETS[Q.get('set')]) { run = { kind: 'mode', id: 'sandbox', skips: 0 }; const g = await enter(sandboxDef(Q.get('set')), 0, {}, { id: 'sandbox', kicker: 'Set', title: Q.get('set') }); if (g) begin(); }
+  else if (jump) play(jump, +(Q.get('beat') || 0)); else toTitle();
+  progress.mount?.({ hosts: [$('host'), $('host2')], boards: { [BOARD_STORY]: 'Best chapter', [BOARD_SIEGE]: 'Best siege' }, describe: P.describe, apply: refresh, ready: c => live.setClient(c) });
+  const off = () => { if (!live.client) { live.unavailable = true; if (live.status === 'connecting') live.set('off'); } };
+  if (!progress.mount) off(); else setTimeout(off, 8000);
+}
+boot().catch(e => { console.error(e); fatal('The game could not start: ' + e.message); });

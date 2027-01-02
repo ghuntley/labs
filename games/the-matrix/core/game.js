@@ -50,7 +50,7 @@ export class Game {
     this.time = 0; this.realTime = 0; this.scale = 1; this.scaleTarget = 1; this.slowT = 0; this.hitStop = 0; this.userScale = 1;
     this.events = []; this.listeners = new Map(); this.keepEvents = !o.headless;
     this.world = new World(); this.cam = new Camera(this);
-    this.actors = new Map(); this.props = new Map(); this.player = null;
+    this.actors = new Map(); this.remotes = new Map(); this.props = new Map(); this.player = null;
     this.tasks = []; this.gen = 0; this.emitters = new Map(); this.emitSeq = 0;
     this.vars = {}; this.stats = { score: 0, kills: 0, deaths: 0, time: 0, perfect: 0, hits: 0, combo: 0, secrets: 0 };
     this.ui = this.blankUi();
@@ -62,12 +62,13 @@ export class Game {
     this.state = 'idle'; this.beat = 0; this.chapter = null; this.line = null; this.loading = null;
     this.combat = env.combat ? env.combat.create(this) : null;
     this.viewHooks = [];
+    this.carry = o.carry || {};               // small facts that survive from one chapter to the next
     this.errors = [];
   }
   blankUi() { return { objective: '', marker: null, markers: [], prompt: null, hint: '', sub: null, choices: null, qte: null, banner: null, timer: null, meter: null, screen: null, boss: null, toast: null, hud: true, touch: null, caption: '' }; }
 
   // ------------------------------------------------------------ plumbing
-  event(type, data = {}) { const e = { type, t: this.time, ...data }; if (this.keepEvents) this.events.push(e); const l = this.listeners.get(type); if (l) for (const f of [...l]) f(e); return e; }
+  event(type, data = {}) { const e = { type, t: this.time, ...data }; if (this.keepEvents) this.events.push(e); this.tap?.(e); const l = this.listeners.get(type); if (l) for (const f of [...l]) f(e); return e; }
   on(type, fn) { let l = this.listeners.get(type); if (!l) this.listeners.set(type, l = new Set()); l.add(fn); return () => l.delete(fn); }
   drain() { const e = this.events; this.events = []; return e; }
   clip(name) { const m = clipMeta(name, this.env.clips); if (m.missing) this.warn(`unknown clip ${name}`); return m; }
@@ -108,7 +109,7 @@ export class Game {
     this.scale = this.scaleTarget = 1; this.slowT = 0; this.hitStop = 0;
     for (const k in this.post) if (k !== 'fade' && k !== 'fadeColor') this.post[k] = 0;
     this.postTarget = {}; this.ctrl = 'none'; this.cine = false; this.skipping = false; this.kit = new Set();
-    this.cam.assist = null; this.cam.handheld = 0; this.cam.trauma = 0; this.cam.frameOn = null; this.cam.custom = null; this.cam.s = null; this.cam.mode = 'follow'; this.cam.target = null;
+    this.cam.followOpts = {}; this.cam.assist = null; this.cam.handheld = 0; this.cam.trauma = 0; this.cam.frameOn = null; this.cam.custom = null; this.cam.s = null; this.cam.mode = 'follow'; this.cam.target = null;
     this.input.clear(); this.viewHooks = []; this.timeScaleLock = false;
     this.event('beatReset', {});
   }
@@ -137,6 +138,7 @@ export class Game {
   skipBeat() { if (this.state === 'play') { this.post.fade = 0; this.nextBeat(); } }
   fail(reason = 'You died.') {
     if (this.state !== 'play') return new Promise(() => {});
+    if (this.player && !this.player.alive && this.rescue?.(this.player)) return Promise.resolve(false);
     this.state = 'failed'; this.failReason = reason; this.stats.deaths++; this.gen++; this.tasks = []; this.ctrl = 'none';
     this.ui.prompt = this.ui.qte = this.ui.choices = this.ui.sub = null; this.line = null; this.event('lineStop', {});
     this.event('fail', { reason }); this.sfx('fail');
@@ -244,11 +246,11 @@ export class Game {
   cutscene(on = true) { this.cine = on; this.postTarget.letterbox = on ? 1 : 0; if (on) { this.ui.prompt = null; if (this.player) this.player.speed = 0; } else { this.skipping = false; } this.event('cutscene', { on }); }
   // Run fn as a skippable cutscene, then hand back control.
   async scene(fn, o = {}) {
-    const gen = this.gen; this.cutscene(true);
+    const gen = this.gen, keep = this.cam.followOpts || {}; this.cutscene(true);
     await fn(this);
     if (gen !== this.gen) return new Promise(() => {});
     const skipped = this.skipping; this.cutscene(false);
-    if (o.keepCamera !== true && this.player) this.cam.follow({ blend: skipped ? 0 : o.blend ?? 0.6 });
+    if (o.keepCamera !== true && this.player) this.cam.follow({ ...keep, target: keep.target && this.actor(keep.target) ? keep.target : undefined, blend: skipped ? 0 : o.blend ?? 0.6 });
     if (skipped) { this.post.fade = Math.max(this.post.fade, 0.6); this.fadeIn(0.3); }
   }
   skip() { if (this.cine && !this.skipping) { this.skipping = true; this.event('lineStop', {}); } }
@@ -263,7 +265,7 @@ export class Game {
   // Slow time. dur in real seconds; omit to hold until g.slowmo(1).
   slowmo(scale, dur = 0, o = {}) { this.scaleTarget = scale; this.slowT = dur; if (o.now) this.scale = scale; this.event('slowmo', { scale, dur }); }
   freeze(sec) { this.hitStop = Math.max(this.hitStop, sec); }
-  fx(name, o = {}) { if (o.at) o = { ...o, pos: [...this.where(o.at).pos] }; if (o.actor && typeof o.actor === 'string') o = { ...o, actor: this.actor(o.actor) }; if (o.actor && !o.pos) o = { ...o, pos: [...o.actor.pos] }; return this.event('fx', { name, o }); }
+  fx(name, o = {}) { if (o.at) o = { ...o, pos: [...this.where(o.at).pos] }; if (o.actor && typeof o.actor === 'string') o = { ...o, actor: this.actor(o.actor) }; if (o.actor && !o.pos) o = { ...o, pos: [...o.actor.pos], onActor: true }; return this.event('fx', { name, o }); }
   emit(name, o = {}) {
     const id = ++this.emitSeq; if (o.at) o = { ...o, pos: [...this.where(o.at).pos] };
     const e = { id, name, o, set: p => { Object.assign(e.o, p); this.event('emitSet', { id, o: e.o }); }, stop: () => { if (this.emitters.delete(id)) this.event('emitStop', { id }); } };
@@ -327,7 +329,7 @@ export class Game {
       if (camOn && a) {
         const kinds = o.kinds || ['ots', 'close', 'medium', 'ots', 'two', 'close'];
         let kind = l.cam || kinds[n % kinds.length]; if ((kind === 'ots' || kind === 'two') && !other) kind = 'medium';
-        if (other && dist(a.pos, other.pos) > 6 && kind !== 'close') kind = 'medium';
+        if (other && dist(a.pos, other.pos) > 4.5 && (kind === 'ots' || kind === 'two')) kind = 'medium';
         this.cam.frame(a, kind, { from: other, side: o.side ?? 1, dur: this.lineDur(l) + 0.5, push: 0.06 });
       }
       n++;
@@ -409,7 +411,7 @@ export class Game {
     this.sfx('qte_ready'); if (o.slow) this.slowmo(o.slow);
     return this.task((dt, rdt, t) => {
       q.t = t.t; const hit = this.input.consume(action);
-      if (kind === 'press') { q.p = t.t / win; if (hit && t.t > 0.1) return { value: Math.abs(t.t - win * 0.6) < T.qtePerfectSec + (o.slack || 0.1) ? 'perfect' : 'good' }; }
+      if (kind === 'press') { q.p = t.t / win; if (hit && t.t > 0.1) return { value: Math.abs(t.t - win * 0.6) < Math.min(T.qtePerfectSec, win * 0.18) ? 'perfect' : 'good' }; }
       else if (kind === 'mash') { if (hit) q.p = Math.min(1, q.p + 1 / need); if (this.opts.autoMash && this.input.down[action]) q.p = Math.min(1, q.p + rdt * 0.8); q.p = Math.max(0, q.p - rdt * 0.08); if (q.p >= 0.999 || q.p + 1 / need > 1 && hit) return { value: t.t < win * 0.6 ? 'perfect' : 'good' }; }
       else if (kind === 'hold') { q.p = clamp(q.p + (this.input.down[action] ? rdt / (o.holdSec ?? 1) : -rdt), 0, 1); if (q.p >= 1) return { value: 'good' }; }
       if (t.t >= win) return { value: this.difficulty === 0 && o.retry !== false ? 'good' : 'miss' };
@@ -465,6 +467,7 @@ export class Game {
     for (const k in this.postTarget) { const v = damp(this.post[k], this.postTarget[k], k === 'flash' ? 6 : 5, rdt); this.post[k] = Math.abs(v - this.postTarget[k]) < 0.003 ? this.postTarget[k] : v; }
     if (this.combat) this.combat.update(dt, rdt);
     for (const a of [...this.actors.values()]) if (!a.removed) a.update(dt);
+    for (const a of this.remotes.values()) a.update(rdt);
     const gen = this.gen;
     for (const t of [...this.tasks]) {
       if (gen !== this.gen) break; if (!this.tasks.includes(t)) continue;
@@ -478,7 +481,7 @@ export class Game {
     const u = this.ui;
     for (const k of ['banner', 'toast']) if (u[k] && (u[k].t += rdt) > u[k].dur) u[k] = null;
     if (this.hintT > 0 && (this.hintT -= rdt) <= 0) u.hint = '';
-    if (u.objective && this.free) { this.objT += rdt; if (this.stuckHint && this.objT > T.hintAfterSec) { this.hint(this.stuckHint, 7); this.objT = 0; } }
+    if (u.objective && this.free && this.opts.hints !== false) { this.objT += rdt; if (this.stuckHint && this.objT > T.hintAfterSec) { this.hint(this.stuckHint, 7); this.objT = 0; } }
     this.cam.update(dt, rdt);
     this.input.endStep(rdt);
   }
