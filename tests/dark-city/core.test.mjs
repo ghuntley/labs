@@ -135,6 +135,10 @@ test('a clash is won by holding and lost by letting go', () => {
   const h = game([D.clash('book', 'x')], o); step(h, 8); assert.ok(h.stats.fails >= 1);
 });
 
+test('an actor named after its mark stands on it', () => {
+  const g = game([], { cast: { far: ['book', 'far'] } }); assert.equal(g.actor('far').p[2], 8);
+});
+
 test('dialogue can be hurried and skipped', () => {
   const g = game([D.cut('hi', D.flag('a')), D.cut('hi', 5, D.flag('b'))]);
   assert.ok(g.line); step(g, 0.4); step(g, dt, { next: true }); step(g, 0.1); assert.ok(g.flags.a);

@@ -106,8 +106,11 @@ export class Game {
     if (Array.isArray(spec) && typeof spec[0] === 'string') { [model, at, o = {}] = spec; if (typeof o === 'string') o = { pose: o }; }
     else if (spec && typeof spec === 'object' && !Array.isArray(spec)) { o = spec; model = o.is || id; at = o.at; }
     const a = new Actor(id, model, o);
+    // resolve the mark first: an actor may be named after the mark it stands on
+    if (at === id) this.actors.delete(id);
+    const m = at != null ? this.where(at) : null;
     this.actors.set(id, a);
-    if (at != null) { const m = this.where(at); a.place(m.p, o.yaw ?? m.yaw); }
+    if (m) a.place(m.p, o.yaw ?? m.yaw);
     if (o.face) a.yaw = yawTo(a.p, this.pos(o.face));
     if (o.asleep && !a.pose) a.pose = 'sleepStand';
     this.settle(a);
@@ -482,10 +485,10 @@ export class Game {
     // eyes
     let look = null;
     if (!a.asleep && a.show) {
-      if (a.lookAt) look = this.aim(a.lookAt);
-      else if (this.line?.a && this.line.a !== a && !this.line.inner && dist2(a.p, this.line.a.p) < 8) look = this.line.a.head();
-      else if (this.line?.a === a && this.cam.talk) { const o = this.partner(a); if (o) look = o.head(); }
-      else if (a !== this.me && this.me && !a.driven && dist2(a.p, this.me.p) < 4) look = this.me.head();
+      if (a.lookAt) { const o = a.lookAt === 'me' ? this.me : a.lookAt instanceof Actor ? a.lookAt : this.actors.get(a.lookAt); look = o ? o.face() : this.aim(a.lookAt); }
+      else if (this.line?.a && this.line.a !== a && !this.line.inner && dist2(a.p, this.line.a.p) < 8) look = this.line.a.face();
+      else if (this.line?.a === a && this.cam.talk) { const o = this.partner(a); if (o) look = o.face(); }
+      else if (a !== this.me && this.me && !a.driven && dist2(a.p, this.me.p) < 4) look = this.me.face();
     }
     a.look = look;
     anchor(a);

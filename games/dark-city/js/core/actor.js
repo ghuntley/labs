@@ -6,6 +6,10 @@ import { thingPos } from './kit.js';
 
 export const isStranger = m => /^(hand|book|wall|quick|sleep|stranger)/.test(m || '');
 
+// Where the head sits in poses that carry it away from the usual place: [share of height, metres forward].
+// head() keeps its plainer guess, which authored staging allows for.
+const POSED = { sitSlump: [0.54, 0.29], sitBath: [0.45, -0.36], crouch: [0.48, 0.29], lie: [0.15, -0.75], lieSide: [0.11, -0.71], lieStrapped: [0.14, -0.75], recline: [0.43, -0.46], sleepStand: [0.84, 0.10], leanRail: [0.80, 0.43], cower: [0.73, 0.20], playPiano: [0.67, 0.06], tuneStrain: [0.83, 0.16], float: [1.16, -0.02], floatTune: [1.20, 0.13], hover: [1.02, 0.02], swim: [0.61, 0.63], tread: [0.76, 0.03], sleepCounter: [0.63, 0.31] };
+
 export class Actor {
   constructor(id, model, o = {}) {
     this.id = id; this.model = model;
@@ -26,6 +30,10 @@ export class Actor {
     const p = this.pose || '';
     const k = /^lie/.test(p) ? 0.2 : /^sitGround/.test(p) ? 0.45 : /^(sit|sleepSlump|recline|row|kneel)/.test(p) ? 0.68 : /crouch|cower/.test(p) ? 0.6 : 0.92;
     out[0] = this.p[0]; out[1] = this.p[1] + this.h * k; out[2] = this.p[2]; return out;
+  }
+  face() {
+    const q = POSED[this.pose]; if (!q) return this.head();
+    const f = q[1] * this.h / 1.8; return [this.p[0] + Math.sin(this.yaw) * f, this.p[1] + this.h * q[0], this.p[2] + Math.cos(this.yaw) * f];
   }
   place(p, yaw) {
     this.p[0] = p[0]; this.p[1] = p[1]; this.p[2] = p[2];

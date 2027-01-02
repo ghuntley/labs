@@ -5,6 +5,8 @@ import { clamp, lerp, damp, wrap, yawTo, dist2, dist3, smooth, turnTo } from '..
 const V = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
 const add = (a, x, y, z) => [a[0] + x, a[1] + y, a[2] + z];
 
+const faceOf = a => a.face();
+
 export class Rig {
   constructor() { this.pos = [0, 2, 5]; this.at = [0, 1, 0]; this.fov = 55; this.dist = 3; this.pivot = null; this.key = ''; this.from = null; this.blend = 1; this.idle = 0; this.t = 0; this.focus = 4; this.aperture = 0; this.side = 1; this.mode = 'follow'; }
 
@@ -32,7 +34,7 @@ export class Rig {
     const ref = s.on, a = typeof ref === 'string' ? (ref === 'me' ? g.me : g.actors.get(ref)) : null;
     const kind = s.kind || 'mid';
     if (a) {
-      const h = a.head(), o = s.with ? g.actor(s.with) : g.partner(a);
+      const h = faceOf(a), o = s.with ? g.actor(s.with) : g.partner(a);
       const yaw = o && kind !== 'back' ? yawTo(a.p, o.p) : a.yaw;
       if (kind === 'two' && o) return this.two(g, a, o, s);
       if (kind === 'over' && o) return this.over(g, a, o);
@@ -49,7 +51,7 @@ export class Rig {
     return { pos: this.around(g, at, yaw, dist, s.up ?? dist * 0.25), at, fov: s.fov || 45, ap: size < 1 ? 0.7 : 0.1 };
   }
   over(g, a, o) {
-    const h = a.head(), k = o.head(), yaw = yawTo(a.p, o.p), d = dist2(h, k);
+    const h = faceOf(a), k = faceOf(o), yaw = yawTo(a.p, o.p), d = dist2(h, k);
     const sx = Math.cos(yaw) * this.side, sz = -Math.sin(yaw) * this.side;
     const at = add(h, 0, -0.12, 0);
     let pos = [k[0] + Math.sin(yaw) * 0.9 + sx * 0.55, k[1] + 0.08, k[2] + Math.cos(yaw) * 0.9 + sz * 0.55];
@@ -58,7 +60,7 @@ export class Rig {
     return { pos: q, at, fov: clamp(30 + d * 2, 32, 45), ap: 0.6 };
   }
   two(g, a, o, s = {}) {
-    const h = a.head(), k = o.head(), mid = V(h, k, 0.5), d = Math.max(1, dist2(h, k)), yaw = yawTo(h, k);
+    const h = faceOf(a), k = faceOf(o), mid = V(h, k, 0.5), d = Math.max(1, dist2(h, k)), yaw = yawTo(h, k);
     const at = add(mid, 0, -0.35, 0), dist = s.dist || d * 1.1 + 2.2;
     return { pos: this.around(g, at, yaw, dist, s.up ?? 0.1, [1.57, 1.2, 1.9, -1.57, -1.2, -1.9, 0.6, 2.5]), at, fov: s.fov || 45, ap: 0.3 };
   }

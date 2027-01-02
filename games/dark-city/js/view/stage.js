@@ -410,7 +410,13 @@ export class Stage {
     // aura on the thing in focus
     const tid = T.held?.th?.name || T.target?.th?.name || (task?.b.k === 'tune' && g.things[task.b.at] ? task.b.at : null) || task?.cur?.at;
     const rec = tid && this.things.get(tid), kind = T.holding ? 'held' : 'tunable', ak = rec && g.gift === 'tune' ? tid + kind : null;
-    if (ak !== this.auraK) { this.aura?.stop(); this.aura = ak ? this.fx.aura(rec.g, { kind, power: 1 }) : null; this.auraK = ak; }
+    if (ak !== this.auraK) {
+      this.aura?.stop(); this.auraK = ak; this.aura = null;
+      if (ak) { // gates and panes would glare if lit as strongly as a trinket
+        rec.r ??= new THREE.Box3().setFromObject(rec.g).getSize(new THREE.Vector3()).length() / 2;
+        this.aura = this.fx.aura(rec.g, { kind, power: rec.r > 0.8 ? clamp(0.8 / rec.r, 0.3, 1) : 1 });
+      }
+    }
     this.shield('ward', task?.ward ? g.me : null, {});
     this.shield('guard', task?.guard > 0 ? task.foe : null, { color: 0x80b0ff, ...(g.me?.fly ? { radius: 2.6 } : {}) });
 
