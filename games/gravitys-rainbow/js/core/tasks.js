@@ -479,7 +479,8 @@ class Circuit extends Task {
     this.nodes = S.map(([x, y, z], i) => ({ id: i, x, y, z, lit: false, want: false, nb: [] }));
     const D = (a, b) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z); this.D = D;
     const join = (a, b) => { if (a !== b && !a.nb.includes(b)) { a.nb.push(b); b.nb.push(a); } };
-    for (const a of this.nodes) { const near = this.nodes.filter(b => b !== a).sort((p, q) => D(a, p) - D(a, q)); near.forEach((b, i) => { if (i < 2 || (i < 4 && D(a, b) < T.hopRangeM)) join(a, b); }); }
+    for (const [a, b] of g.world.L.wires || []) if (this.nodes[a] && this.nodes[b]) join(this.nodes[a], this.nodes[b]);
+    if (!g.world.L.wires) for (const a of this.nodes) { const near = this.nodes.filter(b => b !== a).sort((p, q) => D(a, p) - D(a, q)); near.forEach((b, i) => { if (i < 2 || (i < 4 && D(a, b) < T.hopRangeM)) join(a, b); }); }
     // make sure the whole network hangs together
     for (;;) { const seen = new Set([this.nodes[0]]), st = [this.nodes[0]]; while (st.length) for (const b of st.pop().nb) if (!seen.has(b)) { seen.add(b); st.push(b); } if (seen.size === this.nodes.length) break; let best = null; for (const a of seen) for (const b of this.nodes) if (!seen.has(b) && (!best || D(a, b) < best[0])) best = [D(a, b), a, b]; join(best[1], best[2]); }
     this.at = this.nodes[0]; this.at.lit = true; this.hop = null; this.queue = null;

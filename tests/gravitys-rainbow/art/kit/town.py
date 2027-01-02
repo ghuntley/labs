@@ -615,3 +615,83 @@ def ontop(s, it, name, fx=0.0, fz=0.0, ry=0.0, **k):
 def done(s):
     import sys
     return s.save(build=sys.argv[1] if len(sys.argv) > 1 else None)
+
+
+@api
+def frontage(s, a, b, specials=(), wmin=5.0, wmax=7.5, floors=(3, 4), style='london', **o):
+    """Houses along the line from a to b (axis aligned), fronts on the side (-dz, dx).
+    specials: [(world coordinate along the line, width, kwargs)]; kwargs may hold skip=True or fn(x, z, ry, w)."""
+    a, b = A(a), A(b); L = float(np.linalg.norm(b - a)); u = (b - a) / L; ry = math.atan2(-u[1], u[0]); ax = 0 if abs(u[0]) > 0.5 else 1
+    marks = [(float((c - a[ax]) * u[ax]), w) for c, w, _ in specials]; out = []
+    for t, w, m in lots(s.R, L, 0, marks, wmin, wmax):
+        p = a + u * t; k = dict(o)
+        if m is not None: k.update(specials[marks.index(m)][2])
+        if k.pop('skip', False): continue
+        fn = k.pop('fn', None)
+        if fn: fn(float(p[0]), float(p[1]), ry, w); continue
+        fl = k.pop('floors', None) or (s.R.randint(*floors) if isinstance(floors, tuple) else floors)
+        out.append((p, w, s.house(float(p[0]), float(p[1]), ry, w, fl, k.pop('style', style), **k)))
+    return out
+
+
+@api
+def shellruin(s, x, z, ry, w, floors=5, D=11, wall='scarred', trim=None, inner='wornplaster', seed=None, fl=3.7, near=True, keep=0.7):
+    """A gutted city block: storeys of window bays, some standing to the cornice and some sheared away."""
+    R = random.Random(seed if seed is not None else s.R.random()); wall = M(wall); trim = M(trim) if trim else Mat('render', '#8a8278'); inner = M(inner)
+    nb = max(2, round(w / 3.0)); bw = w / nb; ww, wh = 1.3, 2.2; t = 0.5
+    # surviving height per bay, in storeys, wandering
+    lv = [R.uniform(keep * 0.6, 1.15) * floors]
+    for i in range(1, nb): lv.append(min(floors, max(0.6, lv[-1] + R.uniform(-1.6, 1.6))))
+    lv = [min(floors, v) for v in lv]
+    char = wood('#2a221c')
+    with s.at(x, 0, z, ry):
+        for i in range(nb):
+            x0 = -w / 2 + i * bw; x1 = x0 + bw; cx = x0 + bw / 2; top = lv[i] * fl; full = int(lv[i] + 1e-6)
+            for f in range(full):
+                y0 = f * fl; sill = 0.0 if f == 0 and i == nb // 2 else 0.9; hh = wh + (0.9 if sill == 0 else 0)
+                a, b = cx - ww / 2, cx + ww / 2
+                for (p, q, r_, u) in ((x0, y0, a, y0 + fl), (b, y0, x1, y0 + fl), (a, y0, b, y0 + sill), (a, y0 + sill + hh, b, y0 + fl)):
+                    if u - q > 0.01:
+                        s.box(wall, p, q, -t, r_, u, 0, 0, skip='z' + ('x' if p == x0 and i else '') + ('X' if r_ == x1 and i < nb - 1 else '') + 'y')
+                        s.quad(inner, (r_, q, -t), (p - r_, 0, 0), (0, u - q, 0))
+                if near:
+                    s.trim(trim, 'sill', a - 0.08, b + 0.08, y0 + sill) if sill else None
+                    if f == 1: s.trim(trim, 'hood', a - 0.2, b + 0.2, y0 + sill + hh + 0.3, 0, 1.3); bx(s, trim, a - 0.12, y0 + sill + hh, 0, b + 0.12, y0 + sill + hh + 0.15, 0.05)
+                    elif f > 1 and R.random() < 0.7: bx(s, trim, a - 0.1, y0 + sill + hh, 0, b + 0.1, y0 + sill + hh + 0.22, 0.05)
+                    if R.random() < 0.55 and f < full - 0: s.decal('soot', cx, y0 + sill + hh + 0.6, ww * 1.6, 1.4, a=0.8, rot=PI)
+                    r = R.random()
+                    if r < 0.25: s.beam(char, (a, y0 + sill + 0.3, -0.25), (b, y0 + sill + hh * 0.8, -0.25), 0.07, 0.07, 0)
+                    elif r < 0.5: bx(s, char, cx - 0.03, y0 + sill, -0.28, cx + 0.03, y0 + sill + hh, -0.22, ''); bx(s, char, a, y0 + sill + hh * 0.65, -0.28, b, y0 + sill + hh * 0.65 + 0.06, -0.22, '')
+                    if f >= 1: s.trim(trim, 'string', x0, x1, y0, 0, 1.6 if f == 1 else 1)
+                    if f == 1 and i % 3 == 1 and R.random() < 0.6:
+                        s.box(trim, a - 0.4, y0 - 0.1, 0, b + 0.4, y0 + 0.08, 0.9, 0.02); s.ironrail((a - 0.35, 0.85), (b + 0.35, 0.85), 0.95, y0 + 0.08, cheap=True)
+            if full >= floors:
+                s.trim(trim, 'cornice', x0, x1, floors * fl, 0, 1.5) if near else bx(s, trim, x0, floors * fl - 0.5, 0, x1, floors * fl, 0.5)
+            else:
+                y0 = full * fl; rem = max(0.5, top - y0)
+                with s.at(0, y0, 0):
+                    if rem > 1.2:
+                        s.ruinwall(wall, x0, cx - ww / 2, rem + 0.4, rem, t, (), 0.4, inner=inner, seed=R.random()); s.ruinwall(wall, cx + ww / 2, x1, rem * 0.8, rem + 0.2, t, (), 0.4, inner=inner, seed=R.random())
+                        s.box(wall, cx - ww / 2, 0, -t, cx + ww / 2, 0.9, 0, 0, skip='y')
+                    else: s.ruinwall(wall, x0, x1, rem + 0.3, rem, t, (), 0.35, inner=inner, seed=R.random())
+            # floor slabs clinging to the facade
+            for f in range(1, full + (0 if full >= floors else 1)):
+                if R.random() < 0.6:
+                    dd = R.uniform(1, 5); y = f * fl
+                    s.slab(Mat('boards2', '#706050'), [(x0, -t), (x1, -t), (x1, -t - dd * R.uniform(0.5, 1)), (cx, -t - dd), (x0, -t - dd * R.uniform(0.4, 1))], 0.22, y - 0.1)
+                    if near:
+                        for k in range(3): px = x0 + 0.5 + k; s.beam(char, (px, y, -t - dd * 0.5), (px + R.uniform(-0.4, 0.4), y - R.uniform(0, 2.5), -t - dd - R.uniform(1, 3)), 0.08, 0.2, 0)
+        H0, H1 = lv[0] * fl, lv[-1] * fl
+        if not near:
+            s.box(wall, -w / 2, 0, -D, -w / 2 + 0.4, H0 * 0.8, -t, 0, skip='y'); s.box(wall, w / 2 - 0.4, 0, -D, w / 2, H1 * 0.8, -t, 0, skip='y'); s.box(wall, -w / 2, 0, -D, w / 2, floors * fl * 0.6, -D + 0.4, 0, skip='y')
+            return
+        with s.at(-w / 2, 0, 0, -PI / 2): s.ruinwall(wall, -D, -t, H0 * R.uniform(0.4, 1), H0, 0.4, (), 1.2, inner=inner, seed=R.random())
+        with s.at(w / 2, 0, 0, PI / 2): s.ruinwall(wall, t, D, H1, H1 * R.uniform(0.4, 1), 0.4, (), 1.2, inner=inner, seed=R.random())
+        with s.at(0, 0, -D, PI): s.ruinwall(wall, -w / 2, w / 2, floors * fl * R.uniform(0.5, 1), floors * fl * R.uniform(0.4, 0.9), 0.4, [(-w / 2 + (i + 0.5) * bw, f * fl + 0.9, ww, wh) for f in range(1, floors) for i in range(nb)], 1.5, inner=inner, seed=R.random())
+        # a cross wall and a chimney breast
+        k = R.randrange(1, nb); px = -w / 2 + k * bw
+        with s.at(px, 0, -t, PI / 2): s.ruinwall(inner, 0, D - 1, lv[k] * fl * 0.9, lv[k] * fl * 0.5, 0.3, [(3, 0.2, 1.2, 2.3), (5, fl + 0.2, 1.2, 2.3)], 0.8, seed=R.random())
+        if near:
+            ch = max(lv) * fl + R.uniform(1, 3); s.box(Mat('rbrick', '#908880'), px - 0.6, 0, -D * 0.6 - 0.5, px + 0.6, ch, -D * 0.6 + 0.5, 0, skip='y')
+            for _ in range(3): s.decal(R.choice(['leak', 'leak2', 'crack1', 'soot']), R.uniform(-w / 3, w / 3), R.uniform(1, 3), 2.5, a=0.6)
+        s.mound(0, -D / 2, w * 0.5, D * 0.45, R.uniform(2, 4), Mat('rubble', '#8a8078'), 8)

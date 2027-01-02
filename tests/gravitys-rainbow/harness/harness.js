@@ -16,6 +16,9 @@ try {
     const s = typeof name === 'string' ? H.shots[name] : name; if (!s) throw new Error('no shot ' + name);
     if (typeof s === 'function') return s(H);
     await s.before?.(H);
+    // a shot may stage the set: { events: ['rainbow', ['lit', 3, true]], scroll: 20 }
+    if (H.staged || s.events) { H.set?.event('reset', [], true); H.staged = !!s.events; for (const e of s.events || []) { const [n, ...a] = [].concat(e); H.set?.event(n, a, true); } }
+    if (s.scroll !== undefined) H.set?.scroll?.(s.scroll);
     E.camera.position.set(...s.pos); E.camera.fov = s.fov || 60; E.camera.updateProjectionMatrix(); E.camera.lookAt(...s.at); E.camera.updateMatrixWorld();
     E.fx.focus.value = s.focus || E.camera.position.distanceTo({ x: s.at[0], y: s.at[1], z: s.at[2] }); E.fx.aperture.value = s.aperture || 0;
   };

@@ -79,6 +79,33 @@ def _heather():
     return dict(c=blur(c, 1), h=h, bump=10, r=0.9, ao=cavity(h, 8, 2))
 
 
+@gen('moorland', 3.0, d=0.05)
+def _moorland():
+    S = 1024; R = rnd(8); c = np.zeros((S, S, 3), np.float32); c[:] = col('#2a2418'); h = np.zeros((S, S), np.float32)
+    big = pnoise(S, 4, 3, 4); mid = pnoise(S, 16, 4, 3)
+    pal = [col('#5e4458'), col('#6e5068'), col('#54404e')]; gr = [col('#4a4428'), col('#5a4a30'), col('#3e3a24')]
+    for _ in range(14000):
+        x, y = (int(v) for v in R.integers(0, S, 2)); fl = R.random() < (big[y, x] * 0.7 + mid[y, x] * 0.5 - 0.25)
+        cc = tuple(float(v) for v in (pal if fl else gr)[int(R.integers(0, 3))] * R.uniform(0.6, 1.3)); r = int(R.integers(2, 7)); hv = float(R.uniform(0.4, 1))
+        for ox in (-S, 0, S):
+            for oy in (-S, 0, S):
+                if -8 < x + ox < S + 8 and -8 < y + oy < S + 8: cv2.circle(c, (x + ox, y + oy), r, cc, -1); cv2.circle(h, (x + ox, y + oy), r, hv, -1)
+    h = blur(h, 2.5) * 0.5 + mid * 0.5
+    return dict(c=blur(c, 0.8), h=h, bump=10, r=0.9, ao=cavity(h, 8, 2))
+
+
+@gen('hedgecore', 1.5, d=0.0, res=512)
+def _hedgecore():
+    S = 512; R = rnd(21); c = np.zeros((S, S, 3), np.float32); c[:] = col('#10180c'); h = np.zeros((S, S), np.float32)
+    for i in range(5000):
+        x, y = (int(v) for v in R.integers(0, S, 2)); k = 0.35 + 0.75 * i / 5000; a = int(R.integers(0, 180)); L = int(R.integers(5, 11))
+        cc = tuple(float(v) for v in col('#4a6a30') * k * R.uniform(0.7, 1.2))
+        for ox in (-S, 0, S):
+            for oy in (-S, 0, S):
+                if -12 < x + ox < S + 12 and -12 < y + oy < S + 12: cv2.ellipse(c, (x + ox, y + oy), (L, L // 2), a, 0, 360, cc, -1); cv2.ellipse(h, (x + ox, y + oy), (L, L // 2), a, 0, 360, k, -1)
+    return dict(c=c, h=blur(h, 1.5), bump=8, r=0.7)
+
+
 @gen('baize', 1.0, n=0.8, mode='cloth', res=512)
 def _baize():
     S = 512; f = pnoise(S, 128, 4, 2); n = pnoise(S, 6, 5, 3); return dict(c=grey(0.8 + 0.1 * f + 0.08 * n), h=f, bump=1.5, r=0.95)
@@ -117,3 +144,31 @@ gen('far_stone', 12.0)(_facade(2, '#9a9080'))
 gen('far_render', 12.0)(_facade(3, '#b0a088'))
 gen('far_dark', 12.0)(_facade(4, '#4a4440'))
 gen('far_lit', 12.0)(_facade(5, '#3a3430', 0.35))
+
+
+@gen('decocarpet', 2.0, res=512)
+def _decocarpet():
+    S = 512; x, y = uv(S); u, v = (x * 4) % 1 - 0.5, (y * 4) % 1 - 0.5
+    d = np.abs(u) + np.abs(v); r = np.hypot(u, v - 0.5); a = np.arctan2(u, 0.5 - v)
+    c = np.ones((S, S, 3), np.float32) * col('#4a1418')
+    c = mix(c, col('#8a6a30'), sstep(0.03, 0.015, np.abs(d - 0.42)))
+    c = mix(c, col('#1e3a40'), sstep(0.3, 0.28, d))
+    c = mix(c, col('#8a6a30'), sstep(0.2, 0.18, r) * (np.sin(a * 9) > 0))
+    c = mix(c, col('#7a2a24'), sstep(0.12, 0.1, np.hypot(u, v)))
+    f = pnoise(S, 128, 3, 2); n = pnoise(S, 4, 4, 4)
+    return dict(c=c * (0.7 + 0.4 * f)[..., None] * (0.75 + 0.4 * n)[..., None], h=f, bump=2, r=0.95)
+
+
+@gen('gilt', 1.0, m='map', res=512)
+def _gilt():
+    S = 512; n = pnoise(S, 6, 31, 5); f = pnoise(S, 64, 32, 2)
+    c = mix(col('#b08a48'), col('#5a4020'), sstep(0.45, 0.8, n) * 0.8) * (0.9 + 0.2 * f)[..., None]
+    return dict(c=c, h=n + f * 0.3, bump=3, r=0.3 + 0.35 * n, m=0.9 - 0.5 * sstep(0.5, 0.8, n))
+
+
+@gen('organpipes', 2.0, m=0.7, res=512)
+def _organpipes():
+    S = 512; x, y = uv(S); u = (x * 16) % 1; i = np.floor(x * 16)
+    h = np.sqrt(np.clip(1 - (u * 2 - 1) ** 2, 0, 1)); mouth = ((np.abs(y - (0.3 + 0.1 * np.sin(i * 1.7))) < 0.015) & (np.abs(u - 0.5) < 0.25)).astype(np.float32)
+    c = mix(col('#a89878') * (0.5 + 0.5 * h)[..., None], col('#100c08'), mouth)
+    return dict(c=c, h=h, bump=20, r=0.35)

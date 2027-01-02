@@ -25,10 +25,95 @@ ART
 Models built in Blender for this game. Textures, skies and scanned models from
 Poly Haven (polyhaven.com) and ambientCG (ambientcg.com), CC0.
 
+# Cast credits
+
+Everything here was built by the scripts in `tests/gravitys-rainbow/art/cast/`. Third-party sources were modified: meshes were decimated, re-rigged and reshaped, textures were transferred and repainted, and motion was retargeted, trimmed, looped and combined.
+
+## Bodies and faces
+- **Google GNM v4** (head, body and OpenXR expression models), Copyright 2026 Google LLC, Apache-2.0. https://github.com/google/GNM. Licence text in `LICENSE-APACHE-2.0.txt`.
+- **GNM Head Prediction** (google/glr-v4 and google/gmr-v4), Copyright 2026 Google LLC, Apache-2.0. Used offline to fit head shapes to portraits.
+- **Faces** in `face/` and `crowd.webp` come from original portraits of invented adults, made for this game with an image generator from written descriptions. No real person is depicted.
+- **CharMorph Vitruvian** by Sean Buckley and Olaf Delgado-Friedrichs, CC0. https://github.com/Upliner/CharMorph-Vitruvian. Skin relief, age lines, roughness, eye detail and the unseen parts of heads.
+- **MakeHuman / MPFB2** base mesh, targets and system assets, CC0. https://static.makehumancommunity.org/assets/assetpacks.html
+
+## Clothing and hair
+Clothing, hats and hair were modelled and groomed for this game. Footwear comes from the MakeHuman community:
+- CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), modified: `mindfront_shoes_oxford_male` (http://www.makehumancommunity.org/node/620) and `mindfront_shoes_oxford_female` (http://www.makehumancommunity.org/node/619) by Mindfront; `punkduck_riding_boots` by punkduck (http://www.makehumancommunity.org/node/1566).
+- CC0: `toigo_ankle_boots_male` by MargaretToigo; `shoes01` from the MakeHuman system assets.
+
+## Motion
+- **Microsoft Rocketbox** animation library, Copyright (c) 2020 Microsoft, MIT License (below). https://github.com/microsoft/Microsoft-Rocketbox
+- **CMU Graphics Lab Motion Capture Database**, http://mocap.cs.cmu.edu. The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217. BVH conversion by Bruce Hahne.
+
+## Lip sync
+Tracks in `lips.bin` are derived from the game's own recorded lines. Used offline only: wav2vec2-lv-60-espeak-cv-ft by Meta AI (Apache-2.0), the CMU Pronouncing Dictionary (BSD-style licence), and phoneme boundary timings fitted on the LibriSpeech Alignments by ppground (https://huggingface.co/datasets/ppground/librispeech-alignments, CC BY 4.0) from LibriSpeech by Vassil Panayotov et al.
+
+## Microsoft Rocketbox licence
+
+```
+MIT License
+
+Copyright (c) 2020 Microsoft
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
 # Renderer
 
 The noise, grime, wave and detail textures in this folder are generated procedurally by `tests/gravitys-rainbow/art/gfx/textures.py`.
 Rendering uses three.js (MIT licence), see `js/vendor/LICENSE-three.txt`.
+
+PROPS
+Hero props and creatures modelled and painted for this game.
+Surface scans from Poly Haven (polyhaven.com), CC0: brown_leather, grey_plaster, hessian_230, rock_boulder_dry, rough_linen, rough_wood, rubble, rust_coarse_01.
+Scanned models from Poly Haven, CC0: Ukulele_01, bananas.
+Surface scans from ambientCG (ambientcg.com), CC0: Fabric036, Metal007, Metal009, Metal032, Metal035, Metal046A, PaintedMetal004, Paper003, Paper005, SurfaceImperfections003, Wood049, Wood066, Wood092.
+Lettering set in openly licensed fonts from Google Fonts (OFL / Apache 2.0): caveat, courierprime, homemadeapple, kalam, oldstandardtt, oswald, specialelite, stardosstencil.
+
+# berlin: sources
+
+
+Pictures: (Stielers Handatlas, 1925 - map 6) Germany 1919-1937, Deutschland. Germany (Wikimedia Commons, Public domain); 1920 Bacon Pocket Map of London, England and Environs - Geographicus - London-bacon-1920 (Wikimedia Commons, Public domain).
+
+CC0 textures, models and skies from Poly Haven (polyhaven.com): american_walnut_veneer, bark_brown_02, barrel_stove, brass_candleholders, brick_gravel, brick_wall_001, cobblestone_floor_05, dark_wood, dead_tree_trunk_02, distressed_painted_planks, fine_grained_wood, forrest_ground_01, gothic_statue, hessian_230, industrial_sunset_puresky, japanese_zelkova_bark, leather_white, monastery_stone_floor, old_planks_02, park_sand, poly_wool_herringbone, raw_plank_wall, red_brick_03, red_brick_plaster_patch_02, road_damaged, roof_slates_02, rough_linen, rough_plaster_brick_02, rough_plaster_broken, rubble, rusted_spade_01, rusty_metal_02, sandstone_blocks_05, velour_velvet, vintage_suitcase, wall_bricks_plaster, weathered_brown_planks, weathered_planks, white_stucco, wine_barrel_01, wine_bottles_01, wood_table_001, wooden_stool_01, worn_brick_wall, worn_cracked_plaster, worn_plaster_wall, yellow_brick.
+
+CC0 materials from ambientCG (ambientcg.com): Cardboard002, Fabric036, Metal009, Metal032, PaintedPlaster017, Paper001, Plastic010, Porcelain001, Rubber004.
+
+Lettering set in openly licensed fonts from Google Fonts. Everything else was modelled and drawn for this game.
+
+# grid: sources
+
+
+CC0 textures, models and skies from Poly Haven (polyhaven.com): concrete_floor_02, corrugated_iron_02, dark_brick_wall, dark_wood, dirty_concrete, fine_grained_wood, old_military_compressor, portable_generator, raw_plank_wall, rusty_metal_02, slate_floor, weathered_planks.
+
+CC0 materials from ambientCG (ambientcg.com): Metal009, Metal032, PaintedPlaster017, Plastic006, Porcelain001, Rubber004.
+
+Lettering set in openly licensed fonts from Google Fonts. Everything else was modelled and drawn for this game.
+
+# heath: sources
+
+
+CC0 textures, models and skies from Poly Haven (polyhaven.com): bark_brown_02, dead_tree_trunk, farm_field_puresky, fine_grained_wood, forrest_ground_01, park_sand, pine_bark, river_small_rocks, rock_face_03, rock_moss_set_01, rock_moss_set_02, tree_stump_01.
+
+CC0 materials from ambientCG (ambientcg.com): PaintedPlaster017.
+
+Lettering set in openly licensed fonts from Google Fonts. Everything else was modelled and drawn for this game.
 
 # london: sources
 
@@ -38,6 +123,24 @@ Pictures: Seascape, Henry Ward Ranger (Cleveland Museum of Art 1967.21, CC0); Bo
 CC0 textures, models and skies from Poly Haven (polyhaven.com): ArmChair_01, CheeseBox_01, Ukulele_01, WoodenTable_03, american_walnut_veneer, barrel_stove, brick_gravel, brick_wall_07, brick_wall_10, broken_brick_wall, cardboard_box_01, cobblestone_floor_05, cobblestone_pavement, concrete_wall_008, covered_car, dark_wood, desk_lamp_arm_01, fine_grained_wood, floor_tiles_06, hessian_230, leather_white, magnifying_glass_01, mantel_clock_01, metal_trash_can, old_bed_frame, old_military_crate, old_planks_02, old_wood_floor, overcast_soil_puresky, painted_plaster_wall, painted_wooden_chair_01, poly_wool_herringbone, raw_plank_wall, red_brick_03, red_bricks_04, roof_slates_03, rough_linen, rough_plaster_broken, rubble, rusty_corrugated_iron, side_table_01, vintage_radio_transceiver, wall_clock, weathered_planks, white_sandstone_bricks_03, white_stucco, wicker_basket_02, wine_barrel_01, wood_table_001, wooden_barrels_01, wooden_military_crate, worn_plaster_wall, yellow_brick.
 
 CC0 materials from ambientCG (ambientcg.com): Cork002, Fabric036, Metal009, Metal032, PaintedPlaster017, Paper001, Plastic010, Porcelain001, Rubber004.
+
+Lettering set in openly licensed fonts from Google Fonts. Everything else was modelled and drawn for this game.
+
+# ride: sources
+
+
+CC0 textures, models and skies from Poly Haven (polyhaven.com): concrete_floor_02, concrete_wall_005, concrete_wall_008, cracked_concrete_wall, fine_grained_wood, gravel_floor, raw_plank_wall, rock_face_04, rusty_metal_02, weathered_planks.
+
+CC0 materials from ambientCG (ambientcg.com): Metal032, PaintedPlaster017, Rubber004.
+
+Lettering set in openly licensed fonts from Google Fonts. Everything else was modelled and drawn for this game.
+
+# riviera: sources
+
+
+CC0 textures, models and skies from Poly Haven (polyhaven.com): Camera_01, Ukulele_01, aerial_rocks_02, bark_brown_02, chess_set, clay_roof_tiles_03, coast_rocks_05, croissant, dead_tree_trunk, dead_tree_trunk_02, dense_sand, distressed_painted_planks, fine_grained_wood, forest_ground_04, ganges_river_pebbles, gothic_statue, gravel_floor_02, japanese_zelkova_bark, kloofendal_48d_partly_cloudy_puresky, leather_white, lemon, lion_head, marble_01, marble_bust_01, ocean_buoy, office_notepads, precast_stone_paving, raw_plank_wall, rock_boulder_dry, rocky_terrain_02, roof_slates_03, standing_chalkboard_01, velour_velvet, vintage_binocular, weathered_planks, white_sandstone_bricks_03, white_stucco, wicker_basket_02, wine_barrel_01, wine_bottles_01, wooden_bucket_01.
+
+CC0 materials from ambientCG (ambientcg.com): Fabric055, Grass004, Marble012, Marble016, Metal009, Metal032, Metal058C, PaintedPlaster017, Paper001, Porcelain001, Rubber004.
 
 Lettering set in openly licensed fonts from Google Fonts. Everything else was modelled and drawn for this game.
 
@@ -52,6 +155,26 @@ CC0 materials from ambientCG (ambientcg.com): Cork002, Fabric036, Fabric055, Met
 
 Lettering set in openly licensed fonts from Google Fonts. Everything else was modelled and drawn for this game.
 
+# theatre: sources
+
+
+Pictures: Point Judith, Rhode Island, Martin Johnson Heade (Cleveland Museum of Art 1970.161, CC0); Eruption of Mount Vesuvius in 1769, Thomas Sutherland (Cleveland Museum of Art 1959.294, CC0); Seascape, Henry Ward Ranger (Cleveland Museum of Art 1967.21, CC0); Panoramic View of the Alps, Les Dents du Midi, Gustave Courbet (Cleveland Museum of Art 1964.420, CC0).
+
+CC0 textures, models and skies from Poly Haven (polyhaven.com): dark_wood, fine_grained_wood, painted_plaster_wall, plastered_wall_04, velour_velvet.
+
+CC0 materials from ambientCG (ambientcg.com): Metal009, Metal032, PaintedPlaster017.
+
+Lettering set in openly licensed fonts from Google Fonts. Everything else was modelled and drawn for this game.
+
+# tunnels: sources
+
+
+CC0 textures, models and skies from Poly Haven (polyhaven.com): bark_brown_02, bench_vice_01, bitumen, can_rusted, concrete_floor_02, concrete_wall_005, concrete_wall_008, cracked_concrete_wall, fine_grained_wood, gravel_floor, gravel_road, hand_truck, industrial_storage_cart, kloofendal_48d_partly_cloudy_puresky, leather_white, metal_jerrycan_green, metal_toolbox, oil_tin, old_military_compressor, painted_wooden_chair_01, picke_dirty_01, pipe_wrench, poly_wool_herringbone, power_box_01, raw_plank_wall, rock_face_04, rock_wall_08, rough_linen, rusted_spade_01, rusty_metal_02, rusty_painted_metal, vintage_radio_transceiver, weathered_brown_planks, weathered_planks, wood_table_001, wooden_ladder_02, wooden_lantern_01, worn_metal_rack.
+
+CC0 materials from ambientCG (ambientcg.com): Metal009, Metal032, PaintedPlaster017, Paper001, Rubber004.
+
+Lettering set in openly licensed fonts from Google Fonts. Everything else was modelled and drawn for this game.
+
 # visitation: sources
 
 
@@ -60,5 +183,16 @@ Pictures: Point Judith, Rhode Island, Martin Johnson Heade (Cleveland Museum of 
 CC0 textures, models and skies from Poly Haven (polyhaven.com): Chandelier_01, GothicCabinet_01, GothicCommode_01, Sofa_01, WoodenChair_01, bark_brown_02, brass_candleholders, bunsen_burner, chemistry_set, clipboard, dark_paneled_wood, dark_wood, dark_wooden_planks, dining_chair_02, filmstrip_projector_8mm, fine_grained_wood, floor_tiles_02, floor_tiles_06, ganges_river_pebbles, herringbone_parquet, hessian_230, industrial_microscope, leather_white, long_white_tiles, mantel_clock_01, ornate_mirror_01, painted_plaster_wall, plastered_wall_04, retro_multimeter, rock_face_03, rough_linen, sandstone_blocks_08, snow_02, snow_field_puresky, velour_velvet, vintage_cabinet_01, vintage_grandfather_clock_01, vintage_microscope, vintage_radio_transceiver, white_stucco, wooden_stool_01.
 
 CC0 materials from ambientCG (ambientcg.com): Carpet016, Cork002, Metal009, Metal032, PaintedPlaster017, Paper001, Porcelain001, Rubber004.
+
+Lettering set in openly licensed fonts from Google Fonts. Everything else was modelled and drawn for this game.
+
+# zurich: sources
+
+
+Pictures: Landscape with a Windmill, Jacob van Ruisdael (Cleveland Museum of Art 1967.19, CC0); Panoramic View of the Alps, Les Dents du Midi, Gustave Courbet (Cleveland Museum of Art 1964.420, CC0); Boats at Berck-sur-Mer, Édouard Manet (Cleveland Museum of Art 1940.534, CC0).
+
+CC0 textures, models and skies from Poly Haven (polyhaven.com): CashRegister_01, carrot_cake, cobblestone_01, cobblestone_floor_05, cobblestone_pavement, dark_paneled_wood, dark_wood, diagonal_parquet, fine_grained_wood, floor_tiles_06, gothic_statue, kloppenheim_02_puresky, lantern_chandelier_01, medieval_blocks_03, monastery_stone_floor, ornate_mirror_01, painted_plaster_wall, planter_box_01, planter_pot_clay, poly_wool_herringbone, raw_plank_wall, red_brick_03, roof_tiles_14, rough_linen, sandstone_blocks_05, standing_chalkboard_01, tea_set_01, velour_velvet, weathered_brown_planks, weathered_planks, white_stucco, wine_barrel_01, wine_bottles_01, wooden_barrels_01, yellow_plaster.
+
+CC0 materials from ambientCG (ambientcg.com): Carpet016, Leather034C, Marble012, Marble016, Metal009, Metal032, Metal058C, PaintedPlaster017, Porcelain001, Rubber004.
 
 Lettering set in openly licensed fonts from Google Fonts. Everything else was modelled and drawn for this game.

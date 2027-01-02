@@ -299,7 +299,7 @@ class Mats:
         for g, x, M, sk in chunks:
             if x.get('bake') == 'hidden': continue
             a = g.areas() * (abs(np.linalg.det(M[:3, :3])) ** (2 / 3) if M is not None else 1)
-            a = a * (weight(M[None, :3, 3]) if M is not None else weight(g.P[g.I[:, 0]]))
+            a = a * (weight(M[None, :3, 3]) if M is not None else weight(g.P[g.I].mean(1)))
             tot = np.bincount(g.S[g.I[:, 0]], a, len(g.surfs))
             for i, d in enumerate(g.surfs):
                 if tot[i] <= 0: continue

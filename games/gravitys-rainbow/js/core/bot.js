@@ -89,7 +89,15 @@ export class Bot {
         const m = t.steps(t.at), im = t.insp ? t.steps(t.insp.at) : null;
         const w = t.nodes.filter(n => n.want).sort((a, b) => m.get(a) - m.get(b));
         let best = null, bs = 1e9;
-        for (const goal of w) { const gm = t.steps(goal); for (const b of t.at.nb) { const s = gm.get(b) + (im ? (im.get(b) <= 1 ? 50 : im.get(b) === 2 ? 3 : 0) : 0); if (s < bs) { bs = s; best = b; } } }
+        if (!im) { if (w[0]) I.pick = t.toward(t.at, w[0]).id; break; }
+        // shortest way to any waiting socket that keeps clear of the inspector
+        for (const keep of [1, 0]) {
+          const seen = new Set([t.at]), q = t.at.nb.filter(b => im.get(b) > keep).map(b => [b, b]);
+          for (const [b] of q) seen.add(b);
+          while (q.length && !best) { const [n, first] = q.shift(); if (n.want) best = first; for (const b of n.nb) if (!seen.has(b) && im.get(b) > keep) { seen.add(b); q.push([b, first]); } }
+          if (best) break;
+        }
+        if (!best) for (const b of t.at.nb) if (-im.get(b) < bs) { bs = -im.get(b); best = b; }
         if (best) I.pick = best.id; break;
       }
       case 'coop': {

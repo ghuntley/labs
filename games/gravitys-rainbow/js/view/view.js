@@ -232,7 +232,7 @@ export class View {
     if (t.kind === 'fling') { k.plane = this.thing('plane', 'plane'); k.plane.set('splat', 0); k.pies = new Map(); k.lead = this.mark('marker', { pos: at(t.pl), scale: 6 }); keep(k.lead); }
     if (t.kind === 'circuit') {
       k.byron = this.thing('byron', 'bulb');
-      for (const a of t.nodes) for (const b of a.nb) if (a.id < b.id) keep(this.marks.spawn('arc', { pos: at(a), target: at(b), color: 0x6a5040 }));
+      if (!this.extra.anchors) for (const a of t.nodes) for (const b of a.nb) if (a.id < b.id) keep(this.marks.spawn('arc', { pos: at(a), target: at(b), color: 0x6a5040 }));
       if (t.insp) { k.insp = this.props.create('inspector', {}); k.props.push(k.insp); }
       t.nodes.forEach(n => this.set.event('lit', [n.id, n.lit], true));
     }
@@ -249,6 +249,7 @@ export class View {
     for (const p of k.props) p.dispose(); for (const f of k.figs) f.dispose();
     for (const p of k.obs?.values() || []) p.dispose(); for (const p of k.pies?.values() || []) p.dispose();
     if (k.t.kind === 'grid') this.snap = true;
+    if (k.t.kind === 'circuit') this.set?.event('byron', [k.t.at.id], false);
     if (k.t.kind === 'lure' && k.octo) k.octo.set('reach', null);
   }
   // Keeps one effect alive per live key.
@@ -330,10 +331,12 @@ export class View {
       case 'circuit': {
         const p = t.pos; k.byron.root.position.set(p.x, p.y, p.z); k.byron.root.rotation.z = t.hop ? Math.sin(t.hop.t / T.hopS * Math.PI) * 0.4 : Math.sin(this.time * 2) * 0.05;
         for (const n of t.nodes) {
-          if (n.want) this.track(n, () => this.mark('marker', { pos: at(n), scale: 3, color: 0xffc860 })).set('focus', this.hover === n.id ? 1 : 0.3);
-          else if (n.lit && n !== t.at) this.track('l' + n.id, () => this.spawn('glow', { pos: at(n), scale: 2.5, color: 0xffb050 }));
-          if (!t.hop && t.at.nb.includes(n) && !n.want) this.track('n' + n.id, () => this.mark('marker', { pos: at(n), scale: 1.6, color: 0x90b0ff })).set('focus', this.hover === n.id ? 1 : 0);
+          const bs = (this.extra.bulbScale || 1) * 0.5;
+          if (n.want) this.track(n, () => this.mark('marker', { pos: at(n), scale: Math.max(3, bs * 4), color: 0xffc860 })).set('focus', this.hover === n.id ? 1 : 0.3);
+          else if (n.lit && n !== t.at && !this.extra.anchors) this.track('l' + n.id, () => this.spawn('glow', { pos: at(n), scale: 2.5, color: 0xffb050 }));
+          if (!t.hop && t.at.nb.includes(n) && !n.want) this.track('n' + n.id, () => this.mark('marker', { pos: at(n), scale: Math.max(1.6, bs * 2.6), color: 0x90b0ff })).set('focus', this.hover === n.id ? 1 : 0);
         }
+        const here = t.hop ? -1 : t.at.id; if (here !== k.here) { k.here = here; this.set.event('byron', [here], false); }
         if (k.insp) { const I = t.insp; k.insp.root.position.lerpVectors(at(I.from), at(I.at), smooth(I.k)); k.insp.root.rotation.y = this.time; }
         break;
       }

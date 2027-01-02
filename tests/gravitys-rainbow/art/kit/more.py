@@ -39,7 +39,7 @@ def vault(s, mat, x0, x1, z0, z1, y, rise=None, n=16, pointed=False, lit='lm'):
     G = np.array([[(cx + px, y + py, z) for px, py in P] for z in (z1, z0)])
     L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(A(P), axis=0), axis=1))]
     U, V = np.meshgrid(L, [z1, z0])
-    s.add(mat, grid(G, np.stack([U, V], -1)), lit=lit)
+    s.add(mat, grid(G, np.stack([U, V], -1), flip=True), lit=lit)
     return P
 def vaultprof(hw, rise, n=16, pointed=False):
     out = []
@@ -65,7 +65,7 @@ def tunnel(s, mat, prof, z0, z1, x=0.0, y=0.0, lit='lm'):
     """Inside of a profile [(x, y)] running left to right over the top, extruded along z."""
     G = np.array([[(x + px, y + py, z) for px, py in prof] for z in (z1, z0)])
     L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(A(prof), axis=0), axis=1))]; U, V = np.meshgrid(L, [z1, z0])
-    s.add(mat, grid(G, np.stack([U, V], -1)), lit=lit)
+    s.add(mat, grid(G, np.stack([U, V], -1), flip=True), lit=lit)
 @api
 def hoop(s, mat, prof, z, w=0.15, d=0.1, x=0.0, y=0.0):
     """A frame following a tunnel profile."""

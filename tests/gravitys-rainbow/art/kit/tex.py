@@ -370,6 +370,23 @@ P('mud', 'brown_mud_02', 0.04, 3.0)
 P('rust3', 'rusty_metal_02', 0.006, 2.0, m=0.3)
 P('rustcorr', 'rusty_corrugated_iron', 0.03, 2.5, m=0.3)
 
+P('goldsand', 'dense_sand', 0.015, 3.0, gain=1.45, sat=0.9, mode='sand')
+P('wetsand', 'dense_sand', 0.01, 3.0, gain=1.05, sat=0.9, r=(0.3, 0.6))
+P('palegravel', 'gravel_floor_02', 0.02, 2.0, gain=1.1)
+P('shingle3', 'ganges_river_pebbles', 0.04, 2.0, gain=1.35, sat=0.7)
+P('limerock', 'rock_boulder_dry', 0.1, 4.0, k=1.2)
+P('cragrock', 'marble_rock_01', 0.1, 5.0, k=1.2)
+P('patio', 'marble_01', 0.006, 3.0, mode='floor', r=(0.35, 0.6))
+P('quaystone', 'precast_stone_paving', 0.02, 3.0, gain=1.4)
+P('hillside', 'aerial_rocks_02', 0, 60, gain=1.5)
+P('hillgrass', 'rocky_terrain_02', 0, 50, gain=1.3)
+P('meadow', 'forrest_ground_01', 0.03, 3.0, gain=1.3)
+P('sandpath', 'park_sand', 0.02, 3.0, gain=1.5, sat=0.6)
+P('riverbed', 'river_small_rocks', 0.04, 2.0, gain=1.3)
+P('mineface', 'rock_face_03', 0.12, 5.0, k=1.3, sat=0.5, gain=1.1)
+P('thatch', 'thatch_roof_angled', 0.05, 2.5, gain=1.8)
+P('whitestone', 'white_sandstone_bricks', 0.03, 2.5)
+
 
 def ensure(name):
     """Any Poly Haven texture can be used as 'ph:<id>'."""
