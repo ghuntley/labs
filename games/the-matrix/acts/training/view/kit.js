@@ -6,6 +6,7 @@ import { RoomEnvironment } from '../../../vendor/addons/environments/RoomEnviron
 import * as TX from './tex.js';
 import { peek, TUNE } from '../lib.js';
 import { decalMat } from './decals.js';
+import { useRenderer } from './pbr.js';
 
 let fallback = null;
 // True while gfx/ is still the engine skeleton's stand-in renderer.
@@ -58,7 +59,7 @@ function foldDetail(model, keep) {
 
 export async function stage(ctx, name, o = {}) {
   const { V, R, root, def, variant, q } = ctx;
-  const fb = isFallback(R), letGo = TX.retain();
+  const fb = isFallback(R), letGo = TX.retain(); useRenderer(R, q);
   const S = { V, R, root, def, variant, q, fb, g: ctx.g, t: 0, lights: [], emis: {}, mats: {}, nodes: {}, ups: [], resets: [], props: {}, own: [], dim: def.env?.dim ?? 1, power: 1 };
   S.ext = {};
   S.tier = Math.min(4, q.detail ?? 2);
@@ -96,7 +97,7 @@ export async function stage(ctx, name, o = {}) {
         const key = nm.slice(3).split('.')[0];
         if (key.startsWith('decal_')) { c.material = S.mats[key]; c.castShadow = false; c.receiveShadow = true; c.renderOrder = 1; c.userData.noGI = true; c.userData.pom = false; return; }
         S.mats[key] ||= own(o.rt?.[key]?.(S) || (key === 'screen' ? screenMat() : key === 'plaque' ? new THREE.MeshStandardMaterial({ map: TX.plaqueTex(), roughness: .4, metalness: .6 }) : new THREE.MeshStandardMaterial({ color: 0x444444 })));
-        c.material = S.mats[key]; c.castShadow = false;
+        c.material = S.mats[key]; c.castShadow = !!o.casters?.includes(key) && !c.userData.noshadow && !c.parent?.userData.noshadow;
       } else if (nm.startsWith('em_')) {
         const key = nm.slice(3).split('.')[0];
         if (!S.emis[key]) { const e = c.material, col = e.emissive.clone(), k = e.emissiveIntensity || 1; S.emis[key] = S.keep(new THREE.MeshBasicMaterial({ color: col.clone().multiplyScalar(k) })); S.emis[key].userData = { col, k }; }

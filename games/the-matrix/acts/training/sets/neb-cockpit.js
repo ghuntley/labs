@@ -12,7 +12,7 @@ export default {
     mid: [0, 0, -0.1, S], outside: [0, 3, 30, Math.PI] },
   props: { seat_l: { kind: 'seat', pos: [0.7, 0, 0.6], size: [0.7, 1, 0.7] }, seat_r: { kind: 'seat', pos: [-0.7, 0, 0.6], size: [0.7, 1, 0.7] }, radar: { kind: 'radar', pos: [0, 1, 1.5], size: [0.6, 0.4, 0.6] } },
   // The ship's shared balance, held a little darker and cooler in this cramped cabin.
-  env: ship({ ambient: { sky: '#5c98a4', intensity: 0.36 }, vol: { density: 0.01, lights: 0.7 }, key: 0.04, ev: [-2, 1.5],
+  env: ship({ finish: { weather: 1.2, wear: 1.5, damp: 0.4 }, ambient: { sky: '#5c98a4', intensity: 0.36 }, vol: { density: 0.01, lights: 0.7 }, key: 0.04, ev: [-2, 1.5],
     grade: { bands: [[0.55, 1.05], [0.68, 1.06], [0.84, 1.05], [0.96, 1.02], [1.0, 1.0]], balance: [0.96, 1.0, 1.05], sat: 0.85, warm: 0, teal: 0.5 },
     fill: { key: 0.7, rim: 0.9, color: '#f4f0ea', rimColor: '#98c8d0' } }),
   variants: {

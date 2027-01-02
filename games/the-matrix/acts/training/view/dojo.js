@@ -1,5 +1,5 @@
 import { stage, THREE, TX } from './kit.js';
-import { relief, surface, foliage } from './pbr.js';
+import { relief, surface, foliage, named } from './pbr.js';
 
 // Abstract brush marks for the hanging scrolls.
 const scroll = () => TX.once('scroll', () => TX.canvas(256, 512, (x, w, h) => {
@@ -61,14 +61,15 @@ function mats(S) {
 const shoji = (name, color, sky, emit, glow, gain) => S => {
   const c = new THREE.Color(color), e = new THREE.Color(sky).multiplyScalar(emit).add(c.clone().multiplyScalar(glow));
   return surface('paper', { name, color, rough: 0.85, tile: 1.5, detail: S.tier, side: THREE.DoubleSide, ao: 0, emissive: e, emissiveIntensity: 1.6,
-    finish: { kind: 'fabric', sss: 1, imperfect: 0.3, weather: 0.2, wear: 0 }, through: 0xffe8cc, gain,
+    finish: { kind: 'fabric', sss: 0.8, thin: 1, imperfect: 0.3, weather: 0.2, wear: 0 }, through: 0xffe8cc, gain,
     hook: { key: 'shoji', uniforms: { uNz: { value: TX.noise4() } }, pars: 'uniform sampler2D uNz; float shPass=1.;',
       emit: `float thick=clamp((texture2D(map,vMapUv).g-.5)*6.,-1.,1.), cloud=texture2D(uNz,(pbP.xy+pbP.zy*vec2(1.,0.))*.23).r;
-        shPass=(1.-thick*.2)*(.8+.4*cloud); totalEmissiveRadiance*=shPass/1.6;` + (S.tier ? ' pbSSS=shPass;' : '') } });
+        shPass=(1.-thick*.2)*(.8+.4*cloud); totalEmissiveRadiance*=shPass/1.6; pbSSS=shPass;` } });
 };
 
 export async function build(ctx) {
-  const S = await stage(ctx, 'dojo', { rt: { mats, scroll: () => new THREE.MeshStandardMaterial({ map: scroll(), roughness: 0.9 }), leaf: S => foliage(S, 0x3c5428),
+  // Ground-floor paper stops direct sun; the clerestory above is built without shadows and lets it through.
+  const S = await stage(ctx, 'dojo', { casters: ['shoji', 'shoji2', 'shoji3', 'leaf'], rt: { mats, scroll: () => named(new THREE.MeshStandardMaterial({ map: scroll(), roughness: 0.9 }), 'scroll', false), leaf: S => foliage(S, 0x3c5428),
     shoji: shoji('shoji', 0xf2e2c4, 0xffe6c0, 0.8, 0.45, 1.2), shoji2: shoji('shoji2', 0xc0b098, 0xf0dcc0, 0.14, 0.15, 0.8), shoji3: shoji('shoji3', 0xecdcc0, 0xffe2b8, 0.4, 0.3, 1.2) } });
   const dir = S.def.env.sun.dir;
   S.ambient({ sky: 0xffe6c4, ground: 0x4a3420, hemi: 1.3, env: 0.5, bg: 0x2a2018, fog: [0x3a2c1e, 0.012], sun: { dir, color: 0xffdcae, i: 2.6, r: 13 } });

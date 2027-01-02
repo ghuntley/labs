@@ -131,28 +131,28 @@ const KINDS = {
     };
   } },
   // Trodden, clotted soil with embedded stones and damp hollows.
-  soil: { depth: 6, relief: 0.014, finish: 'ground', make(N) {
-    const a = field(62, N, 5, 4), b = field(63, N, 4, 16), c = cells(N, 8, 64), d = cells(N, 22, 65);
+  soil: { depth: 4, relief: 0.014, finish: 'ground', make(N) {
+    const a = field(62, N, 5, 4), b = field(63, N, 4, 16), c = cells(N, 9, 64), d = cells(N, 26, 65), e = field(66, N, 4, 8);
     return (u, v, k, o) => {
-      const wu = u + (a[k] - 0.5) * 0.3, wv = v + (b[k] - 0.5) * 0.15;
-      const clod = 1 - ss(0.1, 0.75, look(c.f1, N, wu, wv)), stone = d.id[k] > 0.72 ? 1 - ss(0.25, 0.5, d.f1[k]) : 0, grit = 1 - ss(0.1, 0.6, d.f1[k]);
-      const n = wide(a[k]), f = wide(b[k]);
-      const h = clod * 0.4 + grit * 0.12 + stone * 0.25 + n * 0.3 + f * 0.12;
-      const col = 0.5 + (n - 0.5) * 0.3 + (clod - 0.4) * 0.15 + stone * (d.id[k] - 0.8) * 1.2;
+      const wu = u + (a[k] - 0.5) * 0.5 + (e[k] - 0.5) * 0.3, wv = v + (e[k] - 0.5) * 0.4 + (b[k] - 0.5) * 0.1;
+      const n = wide(a[k]), f = wide(b[k]), ridge = 1 - Math.abs(wide(e[k]) * 2 - 1);
+      const clod = (1 - ss(0.05, 0.8, look(c.f1, N, wu, wv))) * ss(0.2, 0.7, n * 0.6 + ridge * 0.4), stone = d.id[k] > 0.85 ? 1 - ss(0.2, 0.45, d.f1[k]) : 0, grit = 1 - ss(0.1, 0.7, d.f1[k]);
+      const h = clod * 0.3 + grit * 0.07 + stone * 0.2 + n * 0.35 + ridge * 0.2 + f * 0.12;
+      const col = 0.5 + (n - 0.5) * 0.3 + (clod - 0.3) * 0.12 + (f - 0.5) * 0.12 + stone * (d.id[k] - 0.85) * 1.2;
       o[0] = col; o[1] = col * 0.97; o[2] = col * 0.94;
-      o[3] = h; o[4] = 0.45 + 0.55 * sat(h * 1.5); o[5] = 0.5 + (h - 0.45) * 0.5 - ss(0.6, 0.8, 1 - n) * 0.3 - stone * 0.15; o[6] = 1;
+      o[3] = h; o[4] = 0.55 + 0.45 * sat(h * 1.5); o[5] = 0.5 + (h - 0.45) * 0.35 - ss(0.6, 0.85, 1 - n) * 0.2; o[6] = 1;
     };
   } },
   // Sludge: heavy runs drawn out along v, clotted lumps and glossy wet hollows.
-  gunk: { depth: 6, relief: 0.04, finish: 'organic', make(N) {
-    const a = field(81, N, 4, 4), runs = smear(field(82, N, 3, 10), N, N >> 3, 3, true), fine = smear(field(83, N, 3, 40), N, N >> 4, 2.4, true), c = cells(N, 7, 84);
+  gunk: { depth: 3.5, relief: 0.04, finish: 'organic', make(N) {
+    const a = field(81, N, 4, 4), runs = smear(field(82, N, 3, 8), N, N >> 3, 3, true), fine = smear(field(83, N, 2, 24), N, N >> 4, 2.4, true), c = cells(N, 7, 84);
     return (u, v, k, o) => {
-      const run = wide(look(runs, N, u + (a[k] - 0.5) * 0.3, v)), f = wide(fine[k]), n = wide(a[k]);
-      const lump = Math.sqrt(sat(1 - look(c.f1, N, u + (a[k] - 0.5) * 0.3, v) / 0.55)) * ss(0.45, 0.7, n);
-      const h = run * 0.55 + lump * 0.35 + n * 0.2 + f * 0.1;
-      const col = 0.5 + (run - 0.5) * 0.3 + (n - 0.5) * 0.25 + lump * 0.1;
-      o[0] = col * (0.95 + lump * 0.2); o[1] = col * 1.04; o[2] = col * (0.92 - lump * 0.15);
-      o[3] = h; o[4] = 0.4 + 0.6 * ss(0.1, 0.8, h); o[5] = 0.5 + (h - 0.5) * 0.5 + lump * 0.25 + (f - 0.5) * 0.2; o[6] = 1;
+      const wu = u + (a[k] - 0.5) * 0.3, run = ss(0.1, 0.9, wide(look(runs, N, wu, v))), f = wide(look(fine, N, wu, v)), n = wide(a[k]);
+      const lump = (1 - ss(0, 0.6, look(c.f1, N, wu, v))) * ss(0.4, 0.75, n);
+      const h = run * 0.55 + lump * 0.3 + n * 0.25 + f * 0.05;
+      const col = 0.5 + (run - 0.5) * 0.22 + (n - 0.5) * 0.25 + lump * 0.08;
+      o[0] = col * (1 + lump * 0.15); o[1] = col; o[2] = col * (0.94 - lump * 0.12);
+      o[3] = h; o[4] = 0.5 + 0.5 * ss(0.1, 0.8, h); o[5] = 0.5 + (h - 0.5) * 0.4 + lump * 0.2; o[6] = 1;
     };
   } },
   // Asphalt: packed aggregate in binder, with a few tar-sealed cracks.
@@ -250,8 +250,10 @@ export function bake(N, fn, depth = 3, height = false, spread = 0) {
 
 export const PBR_KINDS = Object.keys(KINDS);
 export const hasRelief = kind => KINDS[kind].relief > 0;
-// Map size per tier. `fine` asks for twice the texels where the camera comes close.
-const sizeFor = (detail, fine) => (detail < 1 ? 128 : fine && detail >= 2 ? 512 : 256);
+// Map size per tier. `fine` asks for twice the texels where the camera comes close. Phones on
+// `medium` skip that, which saves baking time and three quarters of the memory.
+let handheld = false;
+const sizeFor = (detail, fine) => (detail < 1 ? 128 : fine && detail >= (handheld ? 3 : 2) ? 512 : 256);
 export function maps(kind, detail = 2, fine = false) {
   const N = sizeFor(detail, fine), K = KINDS[kind];
   return TX.once(`pbr:${kind}:${N}`, () => bake(N, K.make(N), K.depth, K.relief > 0, K.spread ?? 1.4));
@@ -261,6 +263,9 @@ function tiled(kind, detail, tu, tv, fine) {
   const T = maps(kind, detail, fine);
   return TX.once(`pbr:${kind}:${sizeFor(detail, fine)}:${tu}:${tv}`, () => Object.fromEntries(Object.entries(T).map(([k, t]) => { const c = t.clone(); c.repeat.set(1 / tu, 1 / tv); return [k, c]; })));
 }
+
+// Name a plain material and say how the shared finish treats it (`false` leaves it alone).
+export function named(m, name, finish) { m.name = name; if (finish !== undefined) m.userData.finish = finish; return m; }
 
 // Mark a material for parallax occlusion mapping. Its normal map must carry height in blue.
 export function relief(m, depth, o = {}) { if (depth > 0) m.userData.pom = { depth: +depth.toFixed(4), ...o }; return m; }
@@ -297,10 +302,14 @@ export function extend(m, hook) {
   return m;
 }
 
+// Whether the shared surface finish (relief/) scatters light itself. Set by stage().
+let shared = false;
+export const useRenderer = (R, q) => { handheld = !!q?.handheld; const X = R?.ext; shared = typeof X?.finish === 'function' && X.live?.sss !== undefined && !R.debug?.nofinish; };
+
 // Light passing through thin stuff: sun and lamps behind the surface glow through it, tinted by
 // its colour, and wrap a little past the terminator. Evaluated after the renderer's own lighting
 // from the same lights. `pbSSS` may be scaled per pixel in `surf`, `normal` or `emit`.
-// It stands aside where the shared surface finish has already switched scattering on.
+// Used only where the shared surface finish offers no scattering of its own.
 const SCATTER = `#if defined(MX_LIT) && !defined(MX_LITE) && !defined(MX_SSS)
 { float sk=pbSss.w*pbSSS;
   if(sk>0.){ vec3 wp=mxWorldPos, N=mxWorldN, Vw=normalize(cameraPosition-wp), acc=vec3(0.);
@@ -328,14 +337,25 @@ function scatterHook(hook, k, tint = 0xffffff, gain = 1) {
   return { ...hook, key: (hook.key || 'plain') + '-sss', uniforms: { ...(hook.uniforms || {}), pbSss: { value: new THREE.Vector4(c.r, c.g, c.b, k) } },
     pars: `uniform vec4 pbSss; float pbSSS=1.;\n${hook.pars || ''}`, light: `${hook.light || ''}\n${SCATTER}` };
 }
+// Hand scattering to the shared finish when it is there. It takes at most 1, so strength asked
+// for beyond that is added by our own pass.
+function addScatter(m, k, tint, gain = 1, hook = {}, detail = 2) {
+  const idle = () => (hook.key ? extend(m, { ...hook, pars: `float pbSSS=1.;\n${hook.pars || ''}` }) : m);
+  if (shared) {
+    const want = k * gain, take = Math.min(1, want);
+    m.userData.finish = { ...m.userData.finish, sss: +take.toFixed(2) };
+    return want - take > 0.25 && detail > 0 ? extend(m, scatterHook(hook, want - take, tint, 1)) : idle();
+  }
+  return detail > 0 ? extend(m, scatterHook(hook, k, tint, gain)) : idle();
+}
 // Give any standard material subsurface scattering. `gain` strengthens it for very thin sheets.
-export function scatter(m, k, { kind = 'organic', tint, gain = 1, hook = {}, detail = 2 } = {}) {
-  m.userData.finish = { kind, ...(m.userData.finish || {}), sss: k };
-  return detail > 0 ? extend(m, scatterHook(hook, k, tint, gain)) : hook.key ? extend(m, hook) : m;
+export function scatter(m, k, { kind = 'organic', thin, tint, gain = 1, hook = {}, detail = 2, ...more } = {}) {
+  m.userData.finish = { kind, ...(m.userData.finish || {}), ...more, sss: k, ...(thin === undefined ? {} : { thin }) };
+  return addScatter(m, k, tint, gain, hook, detail);
 }
 
 // Strap leaves (dress.py `leafspray`), lit through from behind.
-export const foliage = (S, color = 0x3e5a30, gain = 2) => surface('leaf', { color, rough: 0.5, detail: S.tier, side: THREE.DoubleSide, finish: { sss: 0.8 }, through: 0xd8f080, gain, name: 'leaf' });
+export const foliage = (S, color = 0x3e5a30, gain = 1.2) => surface('leaf', { color, rough: 0.5, detail: S.tier, side: THREE.DoubleSide, finish: { sss: 0.8, thin: 1 }, through: 0xd8f080, gain, name: 'leaf' });
 
 // A standard material carrying the maps of `kind`, read through UVs in metres. `color` and `rough`
 // are the averages that result.
@@ -358,10 +378,10 @@ export function surface(kind, { color = 0x808080, rough = 0.5, metal = 0, tile =
     // Without marching the packed blue channel still has to be read as height, not as z.
     else hook = { ...hook, key: (hook.key || 'plain') + '-z', unpack: true };
   }
-  if (!rest.transparent) { if (K.finish || finish) m.userData.finish = finish === false ? false : { kind: K.finish, ...finish }; }
-  else if (finish) m.userData.finish = { kind: K.finish, ...finish };
+  if (!rest.transparent) m.userData.finish = finish === false || !(K.finish || finish) ? false : { kind: K.finish || 'organic', ...finish };
+  else if (finish) m.userData.finish = { kind: K.finish || 'organic', ...finish };
   const sss = finish?.sss || 0;
-  if (sss > 0 && detail > 0) return extend(m, scatterHook(hook, sss, through, gain));
+  if (sss > 0) return addScatter(m, sss, through, gain, hook, detail);
   return hook.key ? extend(m, hook) : m;
 }
 

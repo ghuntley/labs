@@ -9,10 +9,12 @@ export const SHIP = {
   grade: { bands: [[0.56, 1.1], [0.7, 1.09], [0.86, 1.05], [0.98, 1.01], [1.03, 0.98]], strength: 0.85, balance: [0.98, 0.99, 1.06], contrast: 1.14, sat: 0.95, skin: 0.8, warm: 0.03, teal: 0.4 },
   fill: { key: 0.65, rim: 1.0, color: '#fff0e6', rimColor: '#98cce0' },
   autoLight: { color: '#e8e0d0' }, halationColor: '#ff8a50',
+  // Decades of hard service: the shared surface finish (relief/) runs heavier than neutral.
+  finish: { imperfect: 1.1, weather: 1.35, wear: 1.35, damp: 0.5, dust: 0.6 },
 };
 export const ship = (o = {}) => {
   const e = { ...SHIP, ...o };
-  for (const k of ['ambient', 'fog', 'vol', 'grade', 'fill']) if (o[k]) e[k] = { ...SHIP[k], ...o[k] };
+  for (const k of ['ambient', 'fog', 'vol', 'grade', 'fill', 'finish']) if (o[k]) e[k] = { ...SHIP[k], ...o[k] };
   return e;
 };
 // Variants lit by other acts keep the stock look they were tuned against.

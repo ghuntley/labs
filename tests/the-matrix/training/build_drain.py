@@ -44,18 +44,19 @@ for i in range(N + 1):
 # conduits running the length of the bore
 for ang, rr in ((0.15, 0.12), (0.3, 0.08), (PI - 0.2, 0.14), (PI * 0.45, 0.1), (PI * 0.56, 0.07)):
     k.tube(rib, [p + (a * math.cos(ang) + b * math.sin(ang)) * 3.2 for p, a, b, t in frames[::2]], rr, 5)
-# sludge streaking the upper walls of the bore
+# sludge gathered in the lower flanks of the bore, beside the torrent
 with k.group('bore', noshadow=1, nogi=1):
     for i in range(0, N - 6, 6):
-        for q in range(2):
-            a0, span = k.rnd(-0.2, PI - 0.6), k.rnd(0.5, 1.1)
+        for side in (0, 1):
+            span = k.rnd(0.35, 0.6); a0 = -0.75 if side == 0 else PI + 0.75 - span
             def f(u, v, i=i, a0=a0, span=span):
-                g = i + 0.6 + v * 4.8; j = min(N - 1, int(g)); w = g - j
+                g = i + 0.5 + v * 5.0; j = min(N - 1, int(g)); w = g - j
                 p, a, b, t = (frames[j][c].lerp(frames[j + 1][c], w) for c in range(4))
-                ang = a0 + u * span; r = 3.42 - 0.12 * math.sin(u * PI) * math.sin(v * PI)
+                ang = a0 + u * span; r = 3.45 - 0.2 * math.sin(u * PI) * min(1, 4 * min(v, 1 - v))
                 return p + (a * math.cos(ang) + b * math.sin(ang)) * r
             o = f(0, 0); n_ = (f(.1, 0) - o).cross(f(0, .1) - o)
-            k.grid(gunk, f, 6, 5, flip=n_.dot(frames[i][0] - o) < 0)
+            # runs follow the flow down the pipe
+            k.grid(gunk, f, 5, 6, flip=n_.dot(frames[i][0] - o) < 0, uv=lambda u, v, i=i, span=span: (u * span * 3.4 + i, v * 7))
 # choose winding so faces point inward
 r0 = rings[0]; n = (r0[1] - r0[0]).cross(rings[1][0] - r0[0])
 if n.dot(path(-0.05) - r0[0]) < 0: rings = [r[::-1] for r in rings]
@@ -71,50 +72,68 @@ with k.group('junk'):
 
 # sump basin around (0, 0, 200)
 CZ = 200
-def wr(a, y): return 16 + 1.2 * math.sin(a * 7 + y * 0.3) + 0.6 * math.sin(a * 17 - y * 0.7) + max(0, y - 18) * 0.8
+def wr(a, y):
+    r = 16 + 1.2 * math.sin(a * 7 + y * 0.3) + 0.6 * math.sin(a * 17 - y * 0.7) + max(0, y - 18) * 0.8
+    # held flat behind the main outflow so the wall never swallows its mouth
+    d = abs((a + PI / 2 + PI) % TAU - PI); t = min(1, max(0, (d - 0.3) / 0.3)); t = t * t * (3 - 2 * t)
+    h = min(1, max(0, (y - 4.5) / 2.5)); h = h * h * (3 - 2 * h)
+    return 15.6 + 1.8 * h + (r - 15.6 - 1.8 * h) * t
 def wp(a, y, off=0.0):
     r = wr(a, y) - off; return (math.cos(a) * r, y, CZ + math.sin(a) * r)
 def wall(u, v): return wp(u * TAU, -8 + v * 40)
-k.grid(slime, wall, 96, 40, flip=True)
+# u runs with the angle and v upward, so u x v faces the middle of the sump.
+k.grid(slime, wall, 96, 40)
 # outflow mouth at (0, 9, 186)
 with k.at(0, 9, 185, pitch=PI / 2):
-    k.lathe(rust, [(3.6, -3), (3.6, 1.5), (3.2, 1.8), (2.8, 1.6), (2.8, -3)], n=24)
-    k.cyl(black, 0, -1, 0, 2.9, 0.1, 20)
+    k.lathe(rust, [(3.6, -4), (3.6, 1.5), (3.2, 1.8), (2.8, 1.6), (2.8, -3)], n=24)
+    k.cyl(black, 0, -0.5, 0, 2.9, 0.1, 20)
     for y in (-0.6, 0.6): k.lathe(rust, [(3.6, y), (3.85, y + .05), (3.85, y + .3), (3.6, y + .35)], n=24, smooth=False)
     for i, x, z, a in k.ring_of(16, 3.4): k.cyl(steel, x, 1.6, z, 0.1, 0.2, 6)
     for i, x, z, a in k.ring_of(8, 3.6, 0.4):
         with k.at(x, 0, z, a): k.side(rust, [(0, -2.5), (1.6, -2.5), (0, 0.5)], 0.25)
 
 
-def flow(a, y0, y1, w, th=0.5, nu=8, nv=10, seed=0.0):
-    """A sheet of sludge clinging to the wall, thick in the middle and feathering out at its edges."""
+def flow(a, y0, y1, w, th=0.5, nu=10, nv=12, seed=0.0, flare=1.3):
+    """A sheet of sludge clinging to the wall from y0 down to y1. It swells into runs across its
+    width and sinks back into the wall at its edges and its head."""
+    H = y0 - y1; runs = max(2, round(w / 0.9))
     def f(u, v):
-        y = y1 + (y0 - y1) * v
-        ww = w * (0.55 + 0.45 * math.sin(v * PI * .9 + .2)) * (1 + 0.25 * math.sin(v * 9 + seed))
-        ang = a + (u - .5) * ww / 16 + 0.02 * math.sin(v * 5 + seed)
-        e = math.sin(u * PI) ** 0.7 * min(1, (1 - v) * 5)
-        return wp(ang, y, -0.3 + (th + 0.7) * e * (0.8 + 0.2 * math.sin(u * 11 + v * 7 + seed)))
-    k.grid(gunk, f, nu, nv, flip=True)
+        t = 1 - v                                   # 0 at the head, 1 at the foot
+        y = y0 - H * t
+        ww = w * (0.7 + (flare - 0.7) * t) * (1 + 0.12 * math.sin(t * 7 + seed * 1.7))
+        ang = a + (u - .5) * ww / 16 + 0.015 * math.sin(t * 4 + seed)
+        edge = math.sin(u * PI) ** 0.6
+        head = min(1, t * H / 1.6); head = head * head * (3 - 2 * head)
+        ridge = 0.72 + 0.28 * math.sin(u * runs * TAU + seed + t * 2.5)
+        clot = 0.85 + 0.15 * math.sin(t * H * 1.3 + u * 5 + seed * 3)
+        foot = 1 + 0.4 * max(0, 1 - y / 2.5)        # it gathers where it meets the water
+        return wp(ang, y, -0.25 + (th * foot + 0.25) * edge * head * ridge * clot)
+    # u runs with the angle and v upward, so u x v faces the middle of the sump.
+    k.grid(gunk, f, nu, nv, uv=lambda u, v: (u * w + seed * 1.37, v * H + seed * 0.71))
 
 
 # the apron of sludge under the outflow
-flow(-PI / 2, 6.2, -1.5, 11, 1.2, 16, 10)
-for i in range(26):
-    x = k.rand(-4, 4); l = k.rand(3, 10); o = k.rand(0, .6)
-    k.spline(gunk, [(x, 6.3 - abs(x) * .3, 185.8), (x * 1.05, 4.5, 186.6 + o), (x * 1.1, 2, 186.2 + o), (x * 1.2, max(-1, 6.5 - l - 3), 186.0)], lambda u: 0.3 * (1 - u * 0.6) * (1 + .25 * math.sin(u * 17)), 4, 7)
+flow(-PI / 2, 6.0, -1.5, 8, 0.7, 24, 14, 0.5, 1.3)
+for i in range(12):
+    x = k.rand(-3.6, 3.6); l = k.rand(3, 7); o = k.rand(0, .5); r = k.rnd(0.12, 0.24)
+    a = -PI / 2 + x / 16
+    k.spline(gunk, [wp(a, 5.8 - abs(x) * .2, 0.3), wp(a, 4.4, 0.6 + o * .3), wp(a + .01, 2.4, 0.6 + o * .3), wp(a + .01, max(-1, 6 - l), 0.6)], lambda u, r=r: r * (1 - u * 0.5) * (1 + .2 * math.sin(u * 11)), 4, 8)
+mouths = []
 for i in range(5):
-    a = 0.6 + i * 1.1; y = k.rand(4, 14)
+    a = 0.6 + i * 1.1; y = k.rand(4, 14); mouths.append((a, y))
     with k.at(math.cos(a) * 15, y, CZ + math.sin(a) * 15, math.atan2(-math.cos(a), -math.sin(a)), PI / 2):
-        k.lathe(rust, [(1.6, -3), (1.6, 0.4), (1.85, 0.45), (1.85, 0.7), (1.6, 0.75), (1.6, 1), (1.5, 1.1), (1.35, 1.1), (1.3, 1.0), (1.3, -2)], n=16, smooth=False); k.cyl(black, 0, 0, 0, 1.35, 0.1, 12)
+        k.lathe(rust, [(1.6, -4), (1.6, 0.4), (1.85, 0.45), (1.85, 0.7), (1.6, 0.75), (1.6, 1), (1.5, 1.1), (1.35, 1.1), (1.3, 1.0), (1.3, -2)], n=20, smooth=False); k.cyl(black, 0, 0, 0, 1.35, 0.1, 16)
         for j, x, z, _ in k.ring_of(8, 1.72): k.cyl(steel, x, 0.7, z, 0.06, 0.1, 5)
         if i % 2:
             for j in (-0.8, -0.4, 0, 0.4, 0.8): k.rod(steel, (j, 0.8, -1.3), (j, 0.8, 1.3), 0.05, 5, cap=False)
-    flow(a, y - 1.2, -1.5, 3.2, 0.6, 8, 10, i)
-for i in range(60):
-    a = k.rand(0, TAU); y = k.rand(2, 22); r = k.rand(.15, .5)
-    if i % 2 == 0: flow(a, min(y + 3, 18), -1.5, 2 + r * 5, 0.4 + r, 6, 10, i)
-    else:
-        k.spline(gunk, [wp(a + 0.01 * math.sin(j * 1.3 + i), y - (y + 1) * j / 5, 0.5 + 0.3 * math.sin(j * 2 + i)) for j in range(6)], lambda u, r=r: r * (0.7 + 0.3 * math.sin(u * 13 + i)), 3, 6)
+    flow(a, y - 0.8, -1.5, 3.0, 0.5, 12, 16, i + 1, 1.6)
+for i in range(22):
+    a = -PI / 2 + 0.6 + (TAU - 1.2) * (i + k.rnd(0.1, 0.9)) / 22
+    y = k.rnd(5, 17); w = k.rnd(1.6, 4.0)
+    # keep clear of the side outflows, which have flows of their own
+    if any(abs((a - b + PI) % TAU - PI) * 16 < w * 0.8 + 2.2 for b, _ in mouths): continue
+    with k.detail(0 if i % 2 else 2):
+        flow(a, y, -1.5, w, k.rnd(0.2, 0.4), 10, 16, i + 7, k.rnd(1.1, 1.5))
 # slime runs painted between the flows
 for i in range(24):
     a, y, w, h = k.rnd(0, TAU), k.rnd(3, 17), k.rnd(2.5, 5), k.rnd(4, 8)

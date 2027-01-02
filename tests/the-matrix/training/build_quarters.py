@@ -206,7 +206,6 @@ floormarks(k, 5, (-0.4, -1.2, 1.4, 1.4), 0.012, ('scuff', 'grime'), (0.6, 1.1))
 strip(k, 'hazard', (0.25, 1.75), (1.35, 1.75), 0.12)
 # loose gear in the corners
 with k.detail(2, name='clutter'):
-    jerrycan(k, m['olive'], 1.75, 0, -1.75, 0.3)
     coil(k, m['rubber'], -1.65, 0, 1.0, 0.18)
     sack(k, m['cloth2'], 1.78, 0, 0.55, 0.2, 1.2)
     toolbox(k, m['rust'], m['steel'], -0.6, 0, 1.82, 0.1, 0.9)

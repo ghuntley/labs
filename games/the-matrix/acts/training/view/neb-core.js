@@ -44,9 +44,9 @@ export async function build(ctx) {
   for (let i = 0; i < 8; i++) { const a = Math.PI / 8 + i * Math.PI / 4, x = Math.sin(a) * 4.6, z = Math.cos(a) * 4.6, c = i % 2 ? cool : key; glows.push(S.sprite([x, 3.85, z], c, 2.2, 0.22)); if (S.q.detail && i % 2 === 0) glows.push(S.shaft([x, 3.9, z], [x, 0, z], 1.2, 3.4, c, 0.05)); }
   if (lived) {
     // Light falling from the bench lamp, the hatch lamps and down around the core.
-    S.beam([-0.5, 2.42, 7.55], [-0.5, 0.9, 7.5], { size: [2.3, 0.3], side: [1, 0, 0], spread: 1.6, color: 0xffd4a8, intensity: 0.5 });
-    S.beam([0, 5.6, 0], [0, 0, 0], { r0: 1.6, radius: 3.2, color: 0xb0d8e8, intensity: 0.25, noise: 0.7 });
-    for (const [x, y, z, yaw] of BULBS.slice(0, 4)) { const dx = Math.sin(yaw), dz = Math.cos(yaw); S.beam([x + dx * 0.15, y, z + dz * 0.15], [x + dx * 1.1, 0, z + dz * 1.1], { r0: 0.1, radius: 0.9, color: bulb, intensity: 0.4 }); }
+    S.beam([-0.5, 2.42, 7.55], [-0.5, 0.9, 7.5], { size: [2.3, 0.3], side: [1, 0, 0], spread: 1.6, color: 0xffd4a8, intensity: 0.8 });
+    S.beam([0, 5.6, 0], [0, 0, 0], { r0: 1.6, radius: 3.2, color: 0xb0d8e8, intensity: 0.4, noise: 0.7 });
+    for (const [x, y, z, yaw] of BULBS.slice(0, 4)) { const dx = Math.sin(yaw), dz = Math.cos(yaw); S.beam([x + dx * 0.15, y, z + dz * 0.15], [x + dx * 1.1, 0, z + dz * 1.1], { r0: 0.1, radius: 0.9, color: bulb, intensity: 0.7 }); }
   }
   const scr = S.sprite([0, 2, -6.5], lived ? 0x60b8d4 : 0x40a0ff, 5, 0.18);
   const bs = [[-6.8, -6.8], [6.8, 6.8], [-6.8, 6.8], [6.8, -6.8]].map(([x, z]) => S.sprite([x, 3.6, z], 0xff2010, 2.5, 0));

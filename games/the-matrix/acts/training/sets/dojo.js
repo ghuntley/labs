@@ -14,7 +14,7 @@ export default {
     shrine: [6.2, 0, 0, E], entry: [-9.5, 0, 0, E], wall_n: [-2.5, 0, -6.3, S], wall_s: [2.5, 0, 6.3, N] },
   props: {}, env: { interior: true, sun: { dir: [-0.3, 0.74, -0.6], color: '#ffe8c8', intensity: 2.4, soft: 2.4 }, vol: { density: 0.008, sun: 0.7, ambient: 0.06, aniso: 0.6 }, fog: { density: 0.002, color: '#4a4030' },
     ambient: { sky: '#dcd0b8', ground: '#544a3a', intensity: 0.42, fill: 0.3 }, key: 0.12, ev: [-1.2, 1.5], bounce: 0.85, bloom: 0.08, bloomThreshold: 1.2, halation: 0.15, vignette: 0.36,
-    grade: { strength: 0.5, warm: -0.1, contrast: 1.22, sat: 0.86, black: 0.01, skin: 0.5, balance: [0.98, 1, 1.03] }, fill: { key: 0.6, rim: 0.9, color: '#fff2e2', rimColor: '#ffe8cc' }, reverb: 'hall' },
+    grade: { strength: 0.5, warm: -0.1, contrast: 1.22, sat: 0.86, black: 0.01, skin: 0.5, balance: [0.98, 1, 1.03] }, fill: { key: 0.6, rim: 0.9, color: '#fff2e2', rimColor: '#ffe8cc' }, reverb: 'hall', finish: { imperfect: 0.7, weather: 0.35, wear: 0.6, damp: 0, dust: 0.3 } },
   emitters: [{ fx: 'dust_motes', pos: [0, 2.5, -1], size: [12, 5, 7], count: 150 }],
   assets: ['assets/training/dojo.glb'], view: () => import('../view/dojo.js'),
 };

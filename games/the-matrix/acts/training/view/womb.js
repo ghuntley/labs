@@ -205,7 +205,7 @@ export function hide(G, key, { kind = 'chitin', color, rough = 0.35, metal = 0, 
 export function hullMat(G, key, { k = 1, opacity = 0.8, side = THREE.FrontSide, clear = 0 } = {}) {
   const tr = opacity < 1;
   const u = { ...G, wK: { value: new THREE.Vector4(k, clear, 0, 0) } };
-  return surface('membrane', { name: 'hull-' + key, color: 0x3a0c16, rough: 0.18, tile: 1.4, bump: 0.8, detail, ao: 0, finish: { sss: 0.8, weather: 0, wear: 0 }, through: 0xff6040, gain: 3, cut: false, transparent: tr, opacity, depthWrite: !tr, side, hook: {
+  return surface('membrane', { name: 'hull-' + key, color: 0x3a0c16, rough: 0.18, tile: 1.4, bump: 0.8, detail, ao: 0, finish: { sss: 0.8, thin: 1, weather: 0, wear: 0 }, through: 0xff6040, gain: 2, cut: false, transparent: tr, opacity, depthWrite: !tr, side, hook: {
     key: 'podhull', uniforms: u, ...VERT, pars: FPARS + 'vec4 fN, fM; float vein;\n',
     surf: `vec2 fq=vec2(pbP.z*.8+pbP.x*.3,pbP.y*1.2+pbP.x*.9)+vSeed*5.;
       fN=texture2D(wTex,fq*.7); fM=texture2D(wTex,fq*2.1+fN.ra*.12);
@@ -224,7 +224,7 @@ export function hullMat(G, key, { k = 1, opacity = 0.8, side = THREE.FrontSide, 
 
 // A body seen dimly through gel.
 export function sleeperMat(G) {
-  return surface('flesh', { name: 'sleeper', color: 0x6a4a48, rough: 0.35, tile: 0.5, detail, ao: 0, finish: { sss: 0.7, weather: 0, wear: 0 }, through: 0xff7050, gain: 1.5, hook: { key: 'sleeper', uniforms: G, ...VERT, pars: PARS + 'varying vec3 vW; varying float vSeed;\n',
+  return surface('flesh', { name: 'sleeper', color: 0x6a4a48, rough: 0.35, tile: 0.5, detail, ao: 0, finish: { sss: 0.7, thin: 0, weather: 0, wear: 0 }, through: 0xff7050, gain: 1.4, hook: { key: 'sleeper', uniforms: G, ...VERT, pars: PARS + 'varying vec3 vW; varying float vSeed;\n',
     emit: `{ float top=clamp(normalize(pbO).y*.5+.5,0.,1.); totalEmissiveRadiance+=mix(wGel*.4,vec3(.6,.24,.2),top*top)*wGain*(.7+.5*vSeed); }` } });
 }
 
@@ -269,7 +269,7 @@ float gH(vec2 p){
   vec2 c=p-vec2(0.,-.6); h-=gDrain*.25*exp(-dot(c,c)*6.);
   return h; }
 `;
-  const m = film(S, 'ripple', { name: 'gel', depthWrite: true, color: 0x4a0a18, rough: 0.12, tile: 1.2, finish: { sss: 0.6 } }, { key: 'gel', uniforms: u, world: true,
+  const m = film(S, 'ripple', { name: 'gel', depthWrite: true, color: 0x4a0a18, rough: 0.12, tile: 1.2, finish: { sss: 0.6, thin: 0 } }, { key: 'gel', uniforms: u, world: true,
     vpars: `uniform float wT, wLevel; attribute vec3 aE; varying vec3 vE; varying vec3 vW;\n${WAVE}`,
     vert: 'vE=aE; transformed.xz*=1.-gDrain*.5; transformed.y=wLevel+gH(position.xz)*(1.-aE.x*aE.x*.8)+.02*pow(abs(aE.x),6.); vW=transformed;',
     pars: `${WAVE}varying vec3 vE; varying vec3 vW;`,
@@ -315,7 +315,7 @@ export function membraneSheet(S, G, tier) {
   const B = new Float32Array(P.count * 2); for (let i = 0; i < P.count; i++) { B[i * 2] = base[i * 3]; B[i * 2 + 1] = base[i * 3 + 2]; }
   geo.setAttribute('aB', new THREE.BufferAttribute(B, 2));
   const u = { ...G, mTear: { value: 0 }, mStrain: { value: 0 }, mAt: { value: new THREE.Vector2(0, -0.35) }, mPush: { value: Array.from({ length: NPUSH }, () => new THREE.Vector4()) } };
-  const m = film(S, 'membrane', { name: 'membrane', depthWrite: true, color: 0x0c5a58, rough: 0.3, tile: 1.1, finish: { sss: 0.8 }, through: 0x80ffd0, gain: 2 }, { key: 'membrane', uniforms: u, world: true,
+  const m = film(S, 'membrane', { name: 'membrane', depthWrite: true, color: 0x0c5a58, rough: 0.3, tile: 1.1, finish: { sss: 0.8, thin: 1 }, through: 0x80ffd0, gain: 2 }, { key: 'membrane', uniforms: u, world: true,
     vpars: 'attribute vec3 aE; attribute vec2 aB; varying vec3 vE; varying vec3 vW; varying vec2 vB;',
     vert: 'vE=aE; vW=position; vB=aB;',
     pars: `uniform float mTear, mStrain; uniform vec2 mAt; uniform vec4 mPush[${NPUSH}]; varying vec3 vE; varying vec3 vW; varying vec2 vB;`,

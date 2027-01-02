@@ -4,7 +4,7 @@ import { surface, FILM } from './pbr.js';
 
 export async function build(ctx) {
   // Sludge on the walls: heavy runs with wet hollows, deep enough to read across the sump.
-  const S = await stage(ctx, 'tr-drain', { rt: { gunk: S => surface('gunk', { color: 0x3a4638, rough: 0.28, tile: [2.5, 4], pom: 0.08, fine: true, detail: S.tier, finish: { weather: 0.6, sss: 0.2 }, through: 0x90b080 }) } });
+  const S = await stage(ctx, 'tr-drain', { rt: { gunk: S => surface('gunk', { color: 0x2e2c22, rough: 0.36, tile: [2.5, 4], pom: 0.08, cut: false, fine: true, detail: S.tier, finish: { weather: 0.4, sss: 0.2, thin: 0 }, through: 0x90b080 }) } });
   S.ambient({ sky: 0x4a8898, ground: 0x101818, hemi: 1.0, env: 0.4, bg: 0x040c10, fog: [0x081a22, 0.028] });
   // Lamps that travel with the camera or with Neo stay out of the light estimate effects use.
   const follow = S.light([0, 60, 0], 0x60a0d0, 30, 25, { fxShare: 0 });
@@ -59,7 +59,7 @@ export async function build(ctx) {
   const seep = S.beam([0, 9.5, 186.5], [0, 0, 196], { r0: 2.4, radius: 4.5, color: 0x5088a8, intensity: 0.12, raw: true, fixed: true });
   const claw = new THREE.Group(), head = S.node('claw'), fin = S.node('finger'); head.removeFromParent(); fin.removeFromParent(); claw.add(head);
   const fingers = [0, 1, 2, 3].map(i => { const p = new THREE.Group(); p.rotation.y = i * Math.PI / 2 + 0.78; const f = fin.clone(true); f.position.set(0.3, 0.7, 0); p.add(f); claw.add(p); return f; });
-  const line = new THREE.Mesh(S.keep(new THREE.CylinderGeometry(0.05, 0.05, 40, 6).translate(0, 21.6, 0)), S.keep(new THREE.MeshStandardMaterial({ color: 0x555a5c, metalness: 1, roughness: 0.4 }))); claw.add(line);
+  const line = new THREE.Mesh(S.keep(new THREE.CylinderGeometry(0.05, 0.05, 40, 6).translate(0, 21.6, 0)), S.keep(new THREE.MeshStandardMaterial({ name: 'cable_steel', color: 0x555a5c, metalness: 1, roughness: 0.4 }))); claw.add(line);
   S.root.add(claw); S.props.claw = claw;
   const junk = S.node('junk'); junk.removeFromParent();
   const junks = Array.from({ length: 8 }, () => { const j = junk.clone(true); j.visible = false; j.scale.setScalar(1.3); S.root.add(j); return j; });

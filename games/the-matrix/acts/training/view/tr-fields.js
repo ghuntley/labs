@@ -37,7 +37,7 @@ function sacMat(S, G, kind, murk = 0.36) {
   if (fluid) return fluidMat(S, G);
   const u = { ...G, uRim: { value: new THREE.Color(0x6a98a0).multiplyScalar(0.14) }, uUnder: { value: new THREE.Color(0.12, 0.014, 0.006) }, uGlow: { value: new THREE.Color(1.0, 0.3, 0.11).multiplyScalar(0.42) }, uK: { value: new THREE.Vector4(1, 1, 0.004, murk) } };
   return S.keep(surface('membrane', { name: 'sac-' + kind, color: clear ? 0x3a120a : 0x4a1c12, rough: clear ? 0.14 : 0.22, tile: [0.5, 1], bump: 0.5, ao: 0, pom: 0, detail: S.tier,
-    transparent: clear, depthWrite: !clear, finish: { sss: 0.9, weather: 0, wear: 0 }, through: 0xff7040, gain: 3, hook: {
+    transparent: clear, depthWrite: !clear, finish: { sss: 0.4, thin: 1, imperfect: 0.2, weather: 0, wear: 0 }, through: 0xffa070, gain: 1, hook: {
     key: 'sac-' + kind, uniforms: u, ...VERT('float sw=-position.y; transformed.x+=sin(uT*1.1+vSeed*40.)*.03*sw; transformed.z+=cos(uT*.9+vSeed*23.)*.025*sw; transformed.xz*=1.+.02*sin(uT*2.2+vSeed*50.);'),
     pars: FPARS + 'vec4 fN, fM; float fH, vein;\n',
     surf: `vec2 fq=vec2(vL.x+vL.z*.7,vL.y*.8+vL.z*.4)*1.3+vSeed*7.;
@@ -45,7 +45,8 @@ function sacMat(S, G, kind, murk = 0.36) {
       fH=fN.a*.6+fM.g*.3; vein=max(fN.b,fM.b*.5);
       diffuseColor.rgb*=(.6+.8*fN.r)*(1.-vein*.5);`,
     normal: BUMP,
-    emit: (S.tier ? 'pbSSS=1.-vein*.6;\n' : '') + `{ vec3 n=normalize(normal), v=normalize(vViewPosition); float ndv=max(dot(n,v),0.), fr=1.-ndv;
+    emit: `pbSSS=1.-vein*.6;
+      { vec3 n=normalize(normal), v=normalize(vViewPosition); float ndv=max(dot(n,v),0.), fr=1.-ndv;
         float body=smoothstep(-.02,-.35,vL.y)*(1.-.45*smoothstep(-.8,-1.,vL.y));
         float cloud=smoothstep(.1,.95,fN.r*.7+fM.g*.4);
         float h=fract(vSeed*7.31);
@@ -84,7 +85,7 @@ vN=-(mat3(modelViewMatrix)*fn);`);
 }
 // Skin seen through murky fluid: light passes through the thin edges.
 function fleshMat(S) {
-  return glowScatter(new THREE.MeshStandardMaterial({ name: 'field-flesh', color: 0x2a100c, roughness: 0.8 }), 0.8, { tint: 0xff6040, gain: 2, detail: S.tier, hook: {
+  return glowScatter(new THREE.MeshStandardMaterial({ name: 'field-flesh', color: 0x2a100c, roughness: 0.8 }), 0.8, { thin: 0, weather: 0, wear: 0, tint: 0xff6040, gain: 1.2, detail: S.tier, hook: {
     key: 'fieldflesh', uniforms: { uTex: { value: TX.noise4() } }, pars: 'uniform sampler2D uTex;\n#define vL pbP\n',
     emit: `{ vec3 n=normalize(normal); float ndv=max(dot(n,normalize(vViewPosition)),0.);
       float top=max(dot(n,normalize(vec3(.5,.7,.5))),0.); vec4 q=texture2D(uTex,vL.xy*2.2+vL.z);
@@ -107,14 +108,14 @@ function sacGeo(n, m) {
 
 // Soil with furrows along the rows. Beyond the modelled crop it carries on as painted rows of embers.
 function soil(S, G, far) {
-  const m = S.keep(surface('soil', { name: 'field-soil', color: 0x1c2020, rough: 0.75, tile: 3, pom: 0.04, cut: false, fine: true, detail: S.tier, hook: {
+  const m = S.keep(surface('soil', { name: 'field-soil', color: 0x1a1e1e, rough: 0.85, tile: 2.4, pom: 0.03, bump: 0.7, cut: false, fine: true, detail: S.tier, finish: { weather: 0.3 }, hook: {
     key: 'fieldsoil', uniforms: { ...G, uFar: { value: far } }, vpars: 'varying vec3 vW;', vert: 'vW=(modelMatrix*vec4(position,1.)).xyz;',
     pars: 'uniform sampler2D uTex; uniform float uFar, uT; varying vec3 vW; vec4 n1; float lx, fur;\n',
     surf: `lx=vW.x-sin((vW.z-(${Z0}.))/${LEN}.*4.2)*7.; float row=abs(fract(lx/${ROW}+.5)-.5)*${ROW};
       n1=texture2D(uTex,vW.xz*.05); vec4 n2=texture2D(uTex,vW.xz*.4);
       fur=smoothstep(.3,1.6,row);
       diffuseColor.rgb*=(.5+n1.r)*(.8+.4*n2.g)*mix(1.3,.6,fur);
-      roughnessFactor=clamp(roughnessFactor*mix(1.15,.8,smoothstep(.5,.8,n1.a*.6+n2.r*.3+fur*.3)),.3,1.);`,
+      roughnessFactor=clamp(roughnessFactor*mix(1.1,.85,smoothstep(.5,.8,n1.a*.6+n2.r*.3+fur*.3)),.5,1.);`,
     emit: `{ float d=length(vW-cameraPosition); vec2 c=vec2(lx/${ROW},vW.z/1.6); vec2 id=floor(c), f=fract(c)-.5;
         float h=fract(sin(dot(id,vec2(12.9898,78.233)))*43758.5453); float px=length(fwidth(c));
         float dot_=(1.-smoothstep(.1,.3+px,length(f*vec2(1.6,1.)+vec2(h-.5,0.)*.4)))*step(.25,h);
@@ -139,7 +140,7 @@ function bounceProxy(S, layout, box) {
   const M = new THREE.Matrix4();
   some.forEach(([t, w, h], i) => crop.setMatrixAt(i, M.makeScale(w, h, w * 2).setPosition(t.p[0], 0, t.p[2])));
   crop.count = some.length;
-  for (const o of [ground, crop]) { o.castShadow = o.receiveShadow = false; o.frustumCulled = false; o.userData.pom = false; S.root.add(o); }
+  for (const o of [ground, crop]) { o.castShadow = o.receiveShadow = false; o.frustumCulled = false; o.userData.pom = false; o.userData.finish = false; o.userData.contact = false; S.root.add(o); }
 }
 
 const parts = node => { const out = []; node.updateMatrixWorld(true); node.traverse(c => { if (c.isMesh) out.push(c); }); return out; };
@@ -149,11 +150,11 @@ export async function build(ctx) {
   const G = { uT: { value: 0 }, uTex: { value: TX.noise4() }, uFlash: { value: 0 } };
   const S = await stage(ctx, 'tr-fields', { rt: {
     chitin: S => hide(S, G, 'c', { kind: 'chitin', color: 0x24282a, rough: 0.42, rim: [0x70a0a8, 0.09], under: [0xff5a30, 0.06], tile: 1.4, pom: 0.025, side: THREE.DoubleSide }),
-    hose: S => hide(S, G, 'h', { kind: 'hose', color: 0x5e544c, rough: 0.5, rim: [0x70a0a8, 0.07], under: [0xff5a30, 0.05], scale: 0.8, tile: 0.8, pom: 0.015, vein: 0.3 }),
+    hose: S => hide(S, G, 'h', { kind: 'hose', color: 0x463e38, rough: 0.55, rim: [0x70a0a8, 0.06], under: [0xff5a30, 0.05], scale: 0.8, tile: 0.6, pom: 0.012, bump: 0.7, vein: 0.3 }),
     iron: S => hide(S, G, 'i', { kind: 'iron', color: 0x4a4c4a, rough: 0.42, metal: 1, rim: [0x80a8b0, 0.1], under: [0xff5a30, 0.04], scale: 0.7, vein: 0.2 }),
     armour: S => hide(S, G, 'a', { kind: 'plating', color: 0x4a4c4a, rough: 0.45, metal: 1, rim: [0x80a8b0, 0.1], under: [0xff5a30, 0.04], scale: 0.7, tile: 2, pom: 0.03, vein: 0.2 }),
     fetus: fleshMat,
-    cord: () => new THREE.MeshStandardMaterial({ color: 0x1a0c0a, roughness: 0.5, metalness: 0, emissive: new THREE.Color(0.03, 0.008, 0.005) }),
+    cord: () => Object.assign(new THREE.MeshStandardMaterial({ name: 'cord', color: 0x1a0c0a, roughness: 0.5, metalness: 0, emissive: new THREE.Color(0.03, 0.008, 0.005) }), { userData: { finish: false } }),
   } });
   const tier = Math.min(4, S.q.detail ?? 2), pick = a => a[tier];
   S.ambient({ sky: 0x7a949c, ground: 0x2a1c1a, hemi: 1.0, env: 0.3, fog: [0x2a3c40, 0.02], sun: { dir: [-0.3, 0.7, 0.6], color: 0xb0c8d0, i: 1.0, shadow: false } });
@@ -215,7 +216,7 @@ export async function build(ctx) {
   // ---- the column the scene opens on
   const hero = S.node('hero'), hs = hangs(hero), fhi = proto('fetus'), jack = proto('jack');
   hero.position.fromArray(HERO);
-  const heroSacs = new THREE.Group(); heroSacs.position.fromArray(HERO); S.root.add(heroSacs);
+  const heroSacs = new THREE.Group(); heroSacs.position.fromArray(HERO); heroSacs.userData.contact = false; S.root.add(heroSacs);
   const gHero = S.keep(sacGeo(28, 20)), veil = sacMat(S, G, 'clear', 0.4);
   for (let i = 0; i < hs.length; i += 4) {
     const g = new THREE.Group(); g.position.set(hs[i], hs[i + 1], hs[i + 2]); g.scale.setScalar(hs[i + 3]); g.rotation.y = i ? i * 1.3 : HERO_YAW; heroSacs.add(g);
@@ -235,7 +236,7 @@ export async function build(ctx) {
   const hp = proto('harvester'), hlo = proto('harvlo');
   // Cold light breaking through the cloud deck over the rows.
   for (const [u, dx] of [[0.3, -14], [0.55, 16], [0.15, 12], [0.8, -18], [1.1, 20], [0.45, -30]]) {
-    const p = beside(u, dx, 60); S.beam(p, [p[0] + 12, 0, p[2] - 25], { r0: 3, radius: 9, color: 0x70b0b8, intensity: 0.5, raw: true, density: 0.06, falloff: 0.9, soft: 0.9 });
+    const p = beside(u, dx, 60); S.beam(p, [p[0] + 12, 0, p[2] - 25], { r0: 3, radius: 9, color: 0x70b0b8, intensity: 0.6, raw: true, density: 0.06, falloff: 0.9, soft: 1, noise: 0.7, noiseScale: 0.12 });
   }
   const beamGeo = S.keep(new THREE.CylinderGeometry(0.4, 4, 26, 20, 1, true).translate(0, -13, 0));
   const beamMat = S.keep(new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, uniforms: { c: { value: new THREE.Color(1, 0.93, 0.8).multiplyScalar(0.16) } },
@@ -244,15 +245,15 @@ export async function build(ctx) {
   beamMat.userData.atmosphere = false;
   const harv = [];
   const makeHarv = (pr, parent, lit) => {
-    const w = new THREE.Group(); parent.add(w);
+    const w = new THREE.Group(); w.userData.contact = false; parent.add(w);
     for (const p of pr.parts) { const m = new THREE.Mesh(p.geometry, p.material); m.userData.noGI = true; w.add(m); }
     if (pr.sacs.length) { const im = S.keep(new THREE.InstancedMesh(gMid, solid, pr.sacs.length / 4)); for (let i = 0; i < pr.sacs.length; i += 4) im.setMatrixAt(i / 4, sacXf(new THREE.Matrix4(), pr.sacs, i, M4)); im.computeBoundingSphere(); w.add(im); }
     S.sprite([0, -0.9, 7], 0x70e0ff, 5, 0.5, w);
     const piv = new THREE.Group(); piv.position.set(0, -2.5, 5.9); w.add(piv);
     // The searchlight is a true volume where the tier allows, otherwise a soft cone.
-    const vol = lit && !S.fb && S.q.vol ? S.R.addVolume({ type: 'cone', parent: piv, pos: [0, 0, 0], target: [0, -26, 0], r0: 0.5, radius: 5, color: 0xfff0d8, intensity: 0.6, soft: 0.8, falloff: 1.6, noise: 0.5 }) : null;
+    const vol = lit && !S.fb && S.q.vol ? S.R.addVolume({ type: 'cone', parent: piv, pos: [0, 0, 0], target: [0, -26, 0], r0: 0.5, radius: 5, color: 0xfff0d8, intensity: 0.3, density: 0.12, soft: 0.9, falloff: 1.8, noise: 0.5, noiseScale: 0.3, aniso: 0.3 }) : null;
     if (lit) { if (!vol) piv.add(new THREE.Mesh(beamGeo, beamMat)); S.sprite([0, 0, 0], 0xfff0d0, 4, 0.8, piv); }
-    const h = { w, piv, vol, light: lit ? S.light([0, 10, 0], 0xffe8c8, 120, 40, { target: [0, 0, 0], angle: 0.3, penumbra: 0.8, beam: false, bounce: 0, specular: 0.2 }) : null, fill: lit ? S.light([0, 10, 0], 0x80c0c8, 40, 18, { bounce: 0 }) : null };
+    const h = { w, piv, vol, light: lit ? S.light([0, 10, 0], 0xffe8c8, 120, 40, { target: [0, 0, 0], angle: 0.3, penumbra: 0.8, beam: false, bounce: 0, specular: 0.2, volumetric: 0.15 }) : null, fill: lit ? S.light([0, 10, 0], 0x80c0c8, 40, 18, { bounce: 0, volumetric: 0.2 }) : null };
     harv.push(h); return h;
   };
   for (const [u, dx, y, yaw, s] of HARVESTERS) { const h = Object.assign(makeHarv(tier ? hp : hlo, S.root, true), { home: beside(u, dx, y), yaw }); h.w.scale.setScalar(s); }

@@ -234,6 +234,8 @@ export function buildCity(S, suns) {
       .replace('#include <aomap_fragment>', '#include <aomap_fragment>\nreflectedLight.indirectDiffuse*=cAO*cSky; reflectedLight.indirectSpecular*=mix(cAO,1.,.3);');
   };
   mat.customProgramCacheKey = () => 'tr-city3';
+  // The facades draw their own weathering; the shared finish would only cost time out here.
+  mat.name = 'city_backdrop'; mat.userData.finish = false;
   const group = new THREE.Group(); group.name = 'city';
   for (const c of city.chunks) {
     const g = S.keep(new THREE.BufferGeometry());

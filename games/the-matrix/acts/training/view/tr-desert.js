@@ -27,8 +27,9 @@ export async function build(ctx) {
   for (let i = 0; i < 6; i++) { const x = (r() - .5) * 300; ribs.push({ p: [Math.abs(x) < 50 ? x + 100 : x, -65, 70 + r() * 80], yaw: r() * 3, s: 0.8 + r() * 0.6 }); }
   instances(S, 'ribs', ribs);
   // Cold light breaking through the storm over the ruins.
-  const rays = [[30, 160, 330, 10, -60, 250, 30], [-60, 170, 360, -90, -60, 290, 22], [120, 150, 300, 100, -60, 230, 26], [70, 180, 420, 60, -60, 340, 40]]
-    .map(([x, y, z, a, b, c, r]) => S.beam([x, y, z], [a, b, c], { r0: r * 0.5, radius: r, color: 0x70b8d0, intensity: 6, raw: true, density: 0.03, falloff: 0.8, soft: 0.9, fixed: true })).filter(Boolean);
+  // They start far above the frame, so no ray shows where it begins.
+  const rays = [[20, 300, 16], [-30, 330, 10], [60, 320, 12], [-80, 300, 14], [130, 340, 18]]
+    .map(([x, z, r]) => S.beam([x + 160, 340, z + 60], [x, -70, z], { r0: r * 0.8, radius: r, color: 0x70b8d0, intensity: 4, raw: true, density: 0.03, falloff: 0.35, soft: 1, noise: 0.6, noiseScale: 0.06, fixed: true })).filter(Boolean);
   S.haze([[0, -60, 110, 140], [-110, -55, 150, 160], [120, -55, 160, 160]], 0x1e3036, 0.25);
   if (fxFallback(S.V)) drift(S, 500, 0x8a8a88, 0.04);
   let next = 6;

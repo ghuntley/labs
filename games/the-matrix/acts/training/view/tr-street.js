@@ -2,7 +2,7 @@ import { stage, THREE, TX, instances, cumulusSky } from './kit.js';
 import { crowdView, castCrowd } from './crowd.js';
 import { makeCrowd, stepCrowd, makeThrong, stepThrong, packThrong, inCorridor } from '../crowd.js';
 import { TUNE } from '../tuning.js';
-import { bake, surface, scatter, foliage } from './pbr.js';
+import { bake, surface, scatter, foliage, named } from './pbr.js';
 
 // A spray of leaves for the canopy cards.
 const leafTex = () => TX.once('leaves', () => TX.canvas(256, 256, (x, w) => {
@@ -31,12 +31,12 @@ const fallsMaps = () => TX.once('falls', () => {
 
 export async function build(ctx) {
   const F = fallsMaps(), ft = F.map;
-  const S = await stage(ctx, 'tr-street', { rt: {
-    falls: () => new THREE.MeshStandardMaterial({ name: 'pbr_falls', map: ft, normalMap: F.nrm, roughnessMap: F.orm, emissive: 0x809898, emissiveMap: ft, emissiveIntensity: 0.25, roughness: 1 }),
+  const S = await stage(ctx, 'tr-street', { casters: ['bark', 'leaf'], rt: {
+    falls: () => named(new THREE.MeshStandardMaterial({ name: 'pbr_falls', map: ft, normalMap: F.nrm, roughnessMap: F.orm, emissive: 0x809898, emissiveMap: ft, emissiveIntensity: 0.25, roughness: 1 }), 'pbr_falls', false),
     pool: S => (S.fb ? new THREE.MeshStandardMaterial({ color: 0x1a2a2a, roughness: 0.05, metalness: 0 }) : S.R.material('water', { color: '#142424', reflect: 0 })),
-    leaves: S => scatter(new THREE.MeshStandardMaterial({ name: 'leaves', map: leafTex(), alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.7 }), 1, { tint: 0xc8d8a0, gain: 0.7, detail: S.tier }),
-    leaf: S => foliage(S, 0x34482a, 1),
-    bark: S => surface('bark', { color: 0x4a3e34, rough: 0.9, tile: [0.8, 1.2], detail: S.tier }),
+    leaves: S => scatter(new THREE.MeshStandardMaterial({ name: 'leaves', map: leafTex(), alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.7 }), 0.8, { thin: 1, wear: 0, weather: 0, tint: 0xc8d8a0, gain: 0.7, detail: S.tier }),
+    leaf: S => foliage(S, 0x34482a, 0.8),
+    bark: S => surface('bark', { color: 0x4a3e34, rough: 0.9, tile: [0.8, 1.2], detail: S.tier, finish: { kind: 'ground', wear: 0, weather: 0.3 } }),
   } });
   S.ambient({ sky: 0xd0e4e0, ground: 0x5a5650, hemi: 1.5, env: 0.5, fog: [0xb8c8c4, 0.003], sun: { dir: [-0.3, 0.9, 0.4], color: 0xfff4e0, i: 2, r: 40 } });
   if (S.fb) cumulusSky(S, { gain: 1, sunDir: S.def.env.sun.dir });

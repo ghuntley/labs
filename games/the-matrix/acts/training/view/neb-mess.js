@@ -22,7 +22,7 @@ const boardTex = () => TX.once('messboard', () => TX.canvas(512, 320, (x, w, h) 
 }));
 
 export async function build(ctx) {
-  const S = await stage(ctx, 'neb-mess', { rt: { board: () => new THREE.MeshStandardMaterial({ map: boardTex(), roughness: 0.8 }) } });
+  const S = await stage(ctx, 'neb-mess', { rt: { board: () => Object.assign(new THREE.MeshStandardMaterial({ name: 'noticeboard', map: boardTex(), roughness: 0.8 }), { userData: { finish: false } }) } });
   S.bind('bowl', 'bowl');
   S.ambient({ sky: 0x80b8c8, ground: 0x202a2c, hemi: 0.9, env: 0.4, bg: 0x05080c, fog: [0x0c1c22, 0.02] });
   // Near-neutral key over the table, cool tubes at either end, warm practicals in the galley and on the walls.

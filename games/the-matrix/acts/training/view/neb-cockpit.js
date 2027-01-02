@@ -22,7 +22,7 @@ export async function build(ctx) {
   S.light([0, 10, 110], pick(0x80a8ac, 0x5a90b8), 600 * out, 140, { fixed: true });
   const vista = S.node('vista');
   // Cold light through the panes of the windshield, strongest with the power cut.
-  const panes = lived ? [-0.45, 0.45, -1.3, 1.3].map(x => S.beam([x, 1.8, 1.85], [x * 0.8, 0.5, -0.8], { size: [0.75, 0.9], spread: 1.3, color: 0x98c4c8, intensity: 0.3, fixed: true, soft: 0.5 })).filter(Boolean) : [];
+  const panes = lived ? [-0.45, 0.45, -1.3, 1.3].map(x => S.beam([x, 1.8, 1.85], [x * 0.8, 0.5, -0.8], { size: [0.75, 0.9], spread: 1.3, color: 0x98c4c8, intensity: 0.8, fixed: true, soft: 0.5 })).filter(Boolean) : [];
   const haze = S.haze([[0, 4, 40, 50], [-10, 0, 80, 70], [10, 10, 130, 90]], 0x4a6a80, 0.25);
   // hologram
   const holo = new THREE.Group(); holo.position.set(0, 1.3, 1.5); S.root.add(holo);

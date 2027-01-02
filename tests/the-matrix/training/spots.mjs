@@ -4,7 +4,7 @@ import { writeFileSync } from 'node:fs';
 import { sets } from '../../../games/the-matrix/acts/training/index.js';
 
 export function spots() {
-  const out = {}, r = v => Math.round(v * 100) / 100;
+  const out = {}, r = v => Math.round(v * 100) / 100 + 0;
   for (const [id, d] of Object.entries(sets)) {
     const seen = new Map();
     for (const v of [d, ...Object.values(d.variants || {})]) {
