@@ -19,8 +19,19 @@ const E1 = [4.7, 0, 0.2, 1.7], G1 = [6.3, 0, -0.2, -1.3], G2 = [5.6, 0, 0.1, -1.
 const E2 = [2.5, 0, -1.5, -1.0], G3 = [2.8, 0, -0.95, -1.2], B2 = [1.3, 0, -2.2, 1.2];
 
 // ---------------------------------------------------------------- home
-const byPhoto = g => rel(g, 'byphoto', -0.25, 0.75, 0, 0.6); // beside the dresser, so that the photograph stays in view
-const photoCam = (o = {}) => near('photo', [0.6, 0.12, 0.22], [0, 0, 0.16], { fov: 34, ap: 0.6, push: 0.15, dur: 4, ...o });
+// Places hang off `byphoto`, the mark before the dresser: [fwd, left] with fwd toward the dresser.
+const at = (g, f, l, turn = 0) => rel(g, 'byphoto', f, l, 0, turn);
+const eye = (f, l, y = 1.6) => g => up(rel(g, 'byphoto', f, l), g.pos('byphoto')[1] + y);
+const byPhoto = g => at(g, 0.1, -0.4, 1.25); // beside the photograph and turned across it, so that both read from the room
+const photoCam = (o = {}) => ({ ...near('photo', [0.6, 0.14, 0.24], [0, 0, 0.17], { fov: 34, ap: 0.6, push: 0.15, dur: 4, ...o }), face: false });
+const flatWide = (o = {}) => from(eye(-1.9, 2.3, 1.65), 'hand', { off: [0, -0.5, 0], fov: 46, ap: 0.15, ...o });
+// Hand and the photograph together, from the open side of the room.
+const beside = (k = 0.3, o = {}) => ({ dur: 6, fn(g, t, rig) {
+  const v = from(eye(-0.45, 1.35, 1.5), 'hand', { fov: 40, ap: 0.4, push: 0.1, dur: 6, ...o }).fn(g, t, rig), p = g.aim('photo');
+  v.at = v.at.map((c, i) => c + (p[i] - c) * k); return v;
+} });
+const onPhone = g => at(g, 0.05, -0.3, 2.1);
+const lift = v => g => { const th = g.things.phone; if (th) { th.drive = x => ({ open: x }); g.exec({ set: ['phone', v], dur: 0 }); } };
 
 export default {
   'subway/may': s => restage(s, {
@@ -97,42 +108,34 @@ export default {
   }),
 
   'riverside/flat': s => restage(s, {
-    'flat:1': [[close('hand', { a: 0.75, d: 1.7, h: -0.1, drop: 0.15, fov: 40, push: 0.1, dur: 5 })]],
-    'flat:2': [[cuts([2.2, photoCam()], [5, close('hand', { a: 0.55, d: 1.2, h: -0.1, fov: 32, push: 0.12 })])]],
-    'flat:3': [[cuts([2.5, ots('wall', 'hand', { sh: 1, fov: 34 })], [6, close('wall', { with: 'hand', a: -0.4, d: 1.3, h: -0.15, fov: 32 })])]],
+    'flat:1': [[beside(0.25)]],
+    'flat:2': [[cuts([2.2, photoCam()], [5, beside(0.08, { fov: 30, ap: 0.6, push: 0.2, dur: 5 })])]],
+    'flat:3': [[cuts([2.5, ots('wall', 'hand', { sh: 1, fov: 34 })], [6, close('wall', { with: 'hand', a: 0.45, d: 1.3, h: -0.15, fov: 32 })])]],
   }, s => {
-    s.init = [guest(), put('hand', byPhoto), turn('hand', 'photo'), look('hand', 'photo'), put('wall', g => rel(g, 'mid', 0, 0)), turn('wall', 'hand'), put('sleep', g => rel(g, 'start', 0.6, 0.6)), turn('sleep', 'hand')];
+    s.init = [guest({ k: 0.6 }), put('hand', byPhoto), g => { g.actor('hand').lookAt = up(rel(g, 'byphoto', 0.6, 0.6), g.pos('byphoto')[1] + 1.3); }, put('wall', g => at(g, -2.4, 0.7)), turn('wall', 'hand'), put('sleep', g => at(g, -1.7, -0.3)), turn('sleep', 'hand')];
     watched(s, 0, c => {
       const L = said(c);
-<<<<<<< HEAD
-      return [cam(from(g => up(toward(g, 'mid', 'hand', -0.5, 1.6), 1.7), 'hand', { off: [0, -0.4, 0], fov: 48, ap: 0.2, push: 0.1, dur: 4 })), 1.2, L[0], act('hand', 'reach'), 0.6, L[1]];
-    }, from(g => up(toward(g, 'mid', 'hand', -0.5, 1.6), 1.7), 'hand', { off: [0, -0.4, 0], fov: 48, ap: 0.2 }));
-    watched(s, 1, c => [look('hand', null), send('wall', g => toward(g, 'hand', 'wall', 1.8), { speed: 1.4 }), meet('hand', 'wall'), ...said(c)], mid('wall', { with: 'hand', a: -0.6, d: 2.2 }));
-    watched(s, 2, c => [cam(close('hand', { with: 'wall', a: 0.4, d: 1.15, fov: 32, push: 0.15, dur: 3 })), look('hand', 'photo'), 1.0, ...c, look('hand', 'wall'), mood('hand', 'smug'),
-      cam(close('hand', { with: 'wall', a: 0.25, d: 1.05, h: -0.15, fov: 30, push: 0.12, dur: 2.5, roll: 0.05 })), 1.6, fadeOut(0.8)], mid('hand', { with: 'wall', a: 0.6, d: 2 }));
-=======
       return [cam(flatWide({ push: 0.12, dur: 4 })), 1.4, L[0], look('hand', 'photo'), 0.6, L[1]];
     }, flatWide());
     watched(s, 1, c => [look('hand', null), send('wall', g => toward(g, 'hand', 'wall', 1.7), { speed: 1.4 }), meet('hand', 'wall'), ...said(c)], mid('wall', { with: 'hand', a: 0.7, d: 2.2 }));
     watched(s, 2, c => [cam(close('hand', { with: 'wall', a: -0.5, d: 1.2, fov: 32, push: 0.15, dur: 3 })), look('hand', 'photo'), 1.0, ...c, look('hand', 'wall'), mood('hand', 'smug'),
       cam(close('hand', { with: 'wall', a: -0.35, d: 1.05, h: -0.15, fov: 30, push: 0.12, dur: 2.5, roll: 0.05 })), 1.6, fadeOut(0.8)], mid('hand', { with: 'wall', a: -0.6, d: 2 }));
->>>>>>> 747c4d2a5 (Dark City act 3: keep the photograph clear in riverside/flat)
     return s;
   }),
 
   'guidebook/call': s => restage(s, {
     call: [
-      [close('me', { a: 0.5, d: 1.3, fov: 34 })],
-      [close('me', { a: [0.7, 0.4], d: 1.15, fov: 32, dur: 4 }), look('me', 'bumstead')],
-      [close('me', { a: -0.3, d: 1.2, h: -0.1, fov: 34, hand: 1.5 }), look('me', null)],
-      [from(g => up(toward(g, 'me', 'bumstead', -0.6, 0.7), 1.65), 'bumstead', { off: [0, -0.2, 0], fov: 40, ap: 0.4 }), look('me', 'bumstead')],
+      [close('me', { a: 0.55, d: 1.5, drop: 0.15, fov: 38 })],
+      [close('me', { a: [0.75, 0.5], d: 1.2, fov: 32, dur: 4 }), look('me', 'bumstead')],
+      [close('me', { a: 0.25, d: 1.2, h: -0.1, fov: 34, hand: 1.5 }), look('me', null)],
+      [ots('bumstead', 'me', { sh: 1, fov: 38, ap: 0.4, drop: 0.2 }), look('me', 'bumstead')],
     ],
     'caught:2': [[ots('bumstead', 'me', { sh: 1, fov: 34 }), act('bumstead', 'nod')]],
   }, s => {
-    s.init = [guest(), mood('me', 'anxious'), put('bumstead', g => toward(g, 'phone', 'mid', 3.0, 0.8)), turn('bumstead', 'phone')];
-    beat(s, 'find', b => ({ items: b.items.map(it => { const c = it.cmds.flat(3), i = c.findIndex(x => x?.say); return { ...it, cmds: [put('me', g => rel(g, 'byphoto', -0.2, 0, 0, 1.9)), ...c.slice(1, i + 1), upper('me'), sfx('phoneHang'), look('me', null)] }; }) }));
+    s.init = [guest({ k: 0.6 }), mood('me', 'anxious'), put('bumstead', g => at(g, -2.2, 1.3)), turn('bumstead', 'phone')];
+    beat(s, 'find', b => ({ items: b.items.map(it => { const c = it.cmds.flat(3), i = c.findIndex(x => x?.say); return { ...it, cmds: [put('me', onPhone), lift(1), ...c.slice(1, i + 1), upper('me'), lift(0), sfx('phoneHang'), look('me', null)] }; }) }));
     nth(s, 2, c => [send('bumstead', g => toward(g, 'me', 'bumstead', 1.5), { speed: 1.6 }), meet('me', 'bumstead'), ...said(c)]);
-    beat(s, 'go', { pre: [{ follow: ['bumstead', 'me'] }], then: [cam(from(g => up(rel(g, 'door', -2.6, 0.8), 1.7), 'me', { off: [0, -0.3, 0], fov: 48, ap: 0.2 })), sfx('door'), 0.5, fadeOut(0.6)] });
+    beat(s, 'go', { pre: [{ follow: ['bumstead', 'me'] }], then: [{ follow: ['bumstead', null] }, put('me', g => rel(g, 'door', 0.05, 0.1)), put('bumstead', g => rel(g, 'door', -0.9, 0.9, 0, -0.5)), cam(near('door', [-2.6, -1.6, 1.7], [-0.3, 0.4, 1.2], { fov: 50, ap: 0.15, push: 0.08, dur: 2 })), act('me', 'openDoor'), sfx('door'), 0.7, fadeOut(0.6)] });
     return s;
   }),
 };
