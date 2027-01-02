@@ -30,7 +30,7 @@ export function height(x, z) {
   if (x < 26) y = lerp(y, 1 + fbm2(x * 0.03, z * 0.03, 3, 6) * 6 + far * 6, far);
   if (x > 0) {
     const [sd, sy] = nearSlide(x, z);
-    const hill = smooth((x - 26) / 55) * 20 * smooth((60 - z) / 30) * smooth((z + 110) / 30);
+    const hill = smooth((x - 26) / 55) * 20 * smooth((60 - z) / 30) * smooth((z + 130) / 40) * smooth((150 - x) / 40);
     const base = y + hill + fbm2(x * 0.05, z * 0.05, 3, 9) * 5 * smooth(hill / 6);
     const chan = sy - 0.15 + smooth((sd - 4.5) / 3) * 1.1 * smooth(sy / 2);
     y = lerp(chan, base, smooth((sd - 7.5) / 12));

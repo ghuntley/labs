@@ -7,7 +7,7 @@ const PI = Math.PI, sm = t => { t = Math.max(0, Math.min(1, t)); return t * t * 
 
 export const build = stage(async S => {
   const G = S.G, R = S.rand, night = S.is('night'), dream = S.is('dream');
-  const sand = Nt.rgb('#c8b088'), sand2 = Nt.rgb('#b09a70'), grass = Nt.rgb('#5a7a30'), grass2 = Nt.rgb('#46682a'), mud = Nt.rgb('#6a4a30'), bank = Nt.rgb('#5a4a34');
+  const sand = Nt.rgb('#c8b088'), sand2 = Nt.rgb('#b09a70'), grass = Nt.rgb('#5a7a30'), grass2 = Nt.rgb('#46682a'), mud = Nt.rgb('#8a6444'), bank = Nt.rgb('#5a4a34');
   const col = (x, z, y) => {
     const d = shoreD(x, z), n = Nt.noise2(x * 0.2, z * 0.2), yard = Math.hypot(x / 15, (z - 6) / 20) + n * 0.12;
     let c = Nt.mixc(Nt.mixc(grass, grass2, 0.5 + Nt.noise2(x * 0.07, z * 0.07)), Nt.mixc(sand, sand2, 0.5 + n), sm((1.05 - yard) * 4));
@@ -15,7 +15,7 @@ export const build = stage(async S => {
     if (x > 5) { const [sd] = nearSlide(x, z), pd = Math.hypot(x - POOL[0], z - POOL[2]); c = Nt.mixc(c, mud, Math.max(sm((6.5 - sd) / 1.5), sm((8 - pd) / 1.5))); }
     return c;
   };
-  Nt.ground(S, [-70, -90, 110, 70], height, col, { res: 150, mat: 'dirt' });
+  Nt.ground(S, [-70, -120, 140, 80], height, col, { res: 170, mat: 'dirt' });
   S.water({ kind: 'swamp', y: WATER, pos: [-10, WATER, 0], size: [150, 170], ground: height });
 
   // the house
@@ -45,19 +45,25 @@ export const build = stage(async S => {
 
   // mud slide
   const P = SLIDE_PTS;
-  G.surf('mud|~wet*#7a5a3c', 6, P.length - 1, (u, v) => { const i = Math.round(v * (P.length - 1)), a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)], dx = b[0] - a[0], dz = b[2] - a[2], l = Math.hypot(dx, dz), w = (u - 0.5) * 11; return [P[i][0] - dz / l * w, P[i][1] + 0.02 + Math.max(0, Math.abs(w) - 4.3) * 0.4, P[i][2] + dx / l * w]; }, { su: 11, sv: 180 });
-  G.lathe('mud|~wet*#7a5a3c', POOL[0], -0.05, POOL[2], [[7.5, -0.1], [7, 0.07], [0, 0.07]], { seg: 28 });
-  for (let i = 0; i < 26; i++) { const a = i / 26 * PI * 2, x = POOL[0] + Math.sin(a) * 7.6, z = POOL[2] + Math.cos(a) * 7.6; if (nearSlide(x, z)[0] < 5 || x < 11) continue; G.ball('mud*#5a4030', x, 0, z, 1.1, 0.4, 1.1, { seg: 8, lump: 0.2, seed: i }); }
+  G.surf('dirt|~wet*#80604a', 6, P.length - 1, (u, v) => { const f = v * (P.length - 1), i = Math.min(P.length - 2, Math.floor(f)), t = f - i, a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 2)], c = P[i].map((q, k) => q + (P[i + 1][k] - q) * t), dx = b[0] - a[0], dz = b[2] - a[2], l = Math.hypot(dx, dz), w = (u - 0.5) * 11; return [c[0] - dz / l * w, c[1] + 0.02 + Math.max(0, Math.abs(w) - 4.3) * 0.4, c[2] + dx / l * w]; }, { su: 11, sv: 180 });
+  G.lathe('dirt|~wet*#80604a', POOL[0], -0.05, POOL[2], [[7.5, -0.1], [7, 0.07], [0, 0.07]], { seg: 28 });
+  for (let i = 0; i < 26; i++) { const a = i / 26 * PI * 2, x = POOL[0] + Math.sin(a) * 7.6, z = POOL[2] + Math.cos(a) * 7.6; if (nearSlide(x, z)[0] < 5 || x < 11) continue; G.ball('dirt*#8a6444', x, 0, z, 1.1, 0.4, 1.1, { seg: 8, lump: 0.2, seed: i }); }
   // geysers and plank edging along the slide
   for (let i = 6; i < P.length - 10; i += 9) {
     const a = P[i], b = P[i + 1], dx = b[0] - a[0], dz = b[2] - a[2], l = Math.hypot(dx, dz), s = i % 2 ? 1 : -1, x = a[0] - dz / l * 6.2 * s, z = a[2] + dx / l * 6.2 * s, y = height(x, z);
-    G.lathe('mud*#4a3424', x, y - 0.3, z, [[1.4, 0], [0.8, 0.8], [0.5, 1.1], [0.3, 0.9]], { seg: 10 });
+    G.lathe('dirt*#7a5a3c', x, y - 0.3, z, [[1.4, 0], [0.8, 0.8], [0.5, 1.1], [0.3, 0.9]], { seg: 10 });
     G.disc('g#4a3020', x, y + 0.72, z, 0.4, { seg: 10 });
     if (!night && S.fx?.emit && i % 2) S.fx.emit('mud_bubbles', { pos: [x, y + 0.8, z], size: [1, 0.2, 1] });
   }
   if (S.fx?.emit) S.fx.emit('mud_bubbles', { pos: [POOL[0], 0.05, POOL[2]], size: [10, 0.2, 10] });
   // launch platform
-  const T = P[0]; G.box('planks_worn*#7a5a3a', T[0] + 4, T[1] - 1, T[2] - 1, 6, 1.2, 10, { ry: 0.25 });
+  const T = P[0]; G.at(T[0], T[1], T[2], Math.atan2(P[2][0] - T[0], P[2][2] - T[2]), () => {
+    G.box('planks_worn*#8a6a48', 0, -3, -4, 10, 3.05, 8);
+    for (const s of [-1, 1]) { G.cyl('b#6a5040', s * 4.6, 0, -0.5, 0.2, 5, { seg: 8 }); G.cyl('b#6a5040', s * 4.6, 0, -7.5, 0.2, 1.2, { seg: 8 }); G.rod('b#6a5040', [s * 4.6, 1.1, -0.5], [s * 4.6, 1.1, -7.5], 0.08); }
+    G.rod('b#6a5040', [-5, 5, -0.5], [5, 5, -0.5], 0.22); G.rod('b#6a5040', [-4.6, 1.1, -7.8], [4.6, 1.1, -7.8], 0.08);
+    A.bunting(G, [-4.6, 4.8, -0.5], [4.6, 4.8, -0.5], 0.5, ['#a8c070', '#e8c870', '#c87a40']);
+  });
+  for (let i = 0; i < 16; i++) { const a = i / 16 * 6.28, x = T[0] + Math.sin(a) * R.range(16, 30), z = T[2] + Math.cos(a) * R.range(16, 30); if (nearSlide(x, z)[0] > 12) Nt.tree(S, G, x, height(x, z), z, R.range(10, 15), { color: '#4a6e2e', n: 16 }); }
 
   // swamp cypresses
   const cyp = await loadGlb(S.R, 'swampcypress');
@@ -84,7 +90,7 @@ export const build = stage(async S => {
   for (let i = 0; i < 70; i++) { const a = R() * 6.28, k = R.range(1.0, 1.25), x = Math.sin(a) * 15 * k, z = 6 + Math.cos(a) * 20 * k; if (shoreD(x, z) > -1 || Math.hypot(x - hx, z - hz) < 8 || Math.hypot(x - POOL[0], z - POOL[2]) < 9) continue; if (i % 4 === 0) Nt.fern(S, G, x, 0, z, 1.2); else if (i % 9 === 1) Nt.mushrooms(G, x, 0, z, 1.8, 'k#b88a50'); else Nt.tuft(S, G, x, 0, z, R.range(0.5, 1), '#6e7e3a'); }
   for (let i = 0; i < 10; i++) Nt.decal(S, i % 2 ? 'leaves' : 'moss', R.range(-12, 10), 0, R.range(-6, 20), R.range(1.5, 3));
 
-  Nt.farForest(S, G, 160, r => { const a = r() * 6.28, d = r.range(60, 130), x = Math.sin(a) * d + 15, z = Math.cos(a) * d; if (nearSlide(x, z)[0] < 14 || (x > 25 && x < 100 && z > -80 && z < 55)) return null; return [x, Math.max(0, height(x, z)), z]; }, { h: 22, pine: 0.15, cols: ['#3a522c', '#465c2e', '#32482a'] });
+  Nt.farForest(S, G, 160, r => { const a = r() * 6.28, d = r.range(60, 130), x = Math.sin(a) * d + 15, z = Math.cos(a) * d; if (nearSlide(x, z)[0] < 16 || (x > 25 && x < 100 && z > -80 && z < 55)) return null; return [x, Math.max(0, height(x, z)), z]; }, { h: 22, pine: 0.15, cols: ['#3a522c', '#465c2e', '#32482a'] });
   Nt.hills(S, { r: 200, h: 50, color: '#3e4e34' });
   if (!night) { for (const [x, z] of [[-8, 4], [7, 8]]) S.shaft([x - 12, 22, z + 9], [x, 0, z], 1.2, 3, '#ffd890', 0.12); }
   S.volume({ type: 'fog', pos: [-30, 0.5, 5], size: [20, 2.5, 50], intensity: 0.4 });
