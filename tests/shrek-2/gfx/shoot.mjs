@@ -22,7 +22,7 @@ export async function openDev({ w = 1280, h = 720, q = 'high', extra = '' } = {}
   return { ...B, errors };
 }
 export async function grab(page, file) {
-  const url = await page.evaluate(() => document.getElementById('c').toDataURL('image/jpeg', 0.9));
+  const url = await page.evaluate(() => { window.dev?.R.grab?.(); return document.getElementById('c').toDataURL('image/jpeg', 0.9); });
   writeFileSync(file, Buffer.from(url.split(',')[1], 'base64'));
 }
 

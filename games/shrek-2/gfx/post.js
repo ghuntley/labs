@@ -4,6 +4,7 @@ import * as THREE from '../vendor/three.module.min.js';
 import { U, GLSL_COMMON, GLSL_FOG, FSQ_VERT } from './shared.js';
 import { fullscreen } from './sky.js';
 import { TONE_GAIN } from './look.js';
+import { Temporal } from './taa.js';
 
 const u = value => ({ value });
 const v2 = () => u(new THREE.Vector2()), v3 = (x = 0, y = 0, z = 0) => u(new THREE.Vector3(x, y, z)), v4 = (x = 0, y = 0, z = 0, w = 0) => u(new THREE.Vector4(x, y, z, w));
@@ -91,7 +92,7 @@ export class Post {
       uCamW: u(new THREE.Matrix4()), uCamP: v3(), uSunV: v3(0, 1, 0), uSunL: v3(), uSunS: v4(),
       uOcc: v4(1, 0.5, 0.6, 0), // ao, contact shadow, bounce, lamp haze
       uAir: v4(0, 60, 0, 0.05), // density, reach, base height, falloff
-      uDapple: u(0), uScale: u(1), uFar: v4(0, 0, 0, 0), uChroma: u(0), uMotion: u(1),
+      uDapple: u(0), uPhase: u(0), uScale: u(1), uFar: v4(0, 0, 0, 0), uChroma: u(0), uMotion: u(1),
       tShadow: u(null), uShadowM: u(new THREE.Matrix4()), tShadow2: u(null), uShadowM2: u(new THREE.Matrix4()), uHasShadow: v2(),
       uLamp: u(Array.from({ length: NL }, () => new THREE.Vector4())), uLampC: u(Array.from({ length: NL }, () => new THREE.Color())),
       s2Fog: U.s2Fog, s2FogP: U.s2FogP, s2FogSun: U.s2FogSun, s2SunDir: U.s2SunDir, s2Noise: U.s2Noise, s2Time: U.s2Time,
@@ -107,14 +108,14 @@ export class Post {
     // ---- ambient occlusion from horizons, plus a short screen-space shadow toward the sun
     const DIRS = q.ao > 2 ? 4 : q.ao > 1 ? 3 : 2, STEPS = q.ao > 1 ? 5 : 4, CS = q.ao > 1 ? 10 : 6;
     this.ao = P(DEPTH + NORMAL + `
-      uniform vec2 uPx; uniform vec3 uSunV; uniform vec4 uOcc; uniform float uScale;
+      uniform vec2 uPx; uniform vec3 uSunV; uniform vec4 uOcc; uniform float uScale, uPhase;
       void main(){
         float d = texture2D(tDepth, vUv).x;
         if (SKY(d)) { gl_FragColor = vec4(1.); return; }
         vec3 p = vdir(vUv) * linZ(d), n = vnorm(vUv, p, uPx), V = normalize(-p);
         float z = -p.z, rad = clamp(z * .12, .5 * uScale, 3. * uScale);
         vec2 sr = min(rad / (z * uTan) * .5, vec2(.12));
-        float j = s2Ign(gl_FragCoord.xy), j2 = s2Ign(gl_FragCoord.xy + 17.);
+        float j = s2Ign(gl_FragCoord.xy + uPhase * 5.588238), j2 = s2Ign(gl_FragCoord.xy + 17. + uPhase * 5.588238);
         float vis = 0.;
         for (int i = 0; i < ${DIRS}; i++) {
           float a = (float(i) + j) / ${DIRS}. * 3.14159; vec2 dir = vec2(cos(a), sin(a));
@@ -145,7 +146,7 @@ export class Post {
           cs = mix(1., cs, uOcc.y * (1. - smoothstep(18. * uScale, 30. * uScale, z)));
         }
         gl_FragColor = vec4(mix(1., ao, uOcc.x), cs, 1., 1.);
-      }`, { ...C, uPx: v2(), uSunV: G.uSunV, uOcc: G.uOcc, uScale: G.uScale });
+      }`, { ...C, uPx: v2(), uSunV: G.uSunV, uOcc: G.uOcc, uScale: G.uScale, uPhase: G.uPhase });
     this.blur = P(DEPTH + `
       uniform sampler2D tSrc; uniform vec2 uPx;
       void main(){
@@ -160,14 +161,14 @@ export class Post {
     // ---- one bounce gathered from the screen
     const GS = q.gi > 1 ? 14 : 10;
     this.gi = P(DEPTH + NORMAL + `
-      uniform sampler2D tSrc; uniform vec2 uPx; uniform float uScale;
+      uniform sampler2D tSrc; uniform vec2 uPx; uniform float uScale, uPhase;
       void main(){
         float d = texture2D(tDepth, vUv).x;
         if (SKY(d)) { gl_FragColor = vec4(0., 0., 0., 1.); return; }
         vec3 p = vdir(vUv) * linZ(d), n = vnorm(vUv, p, uPx * 2.);
         float z = -p.z, rad = clamp(z * .35, 1.5 * uScale, 8. * uScale);
         vec2 sr = min(rad / (z * uTan) * .5, vec2(.25));
-        float rot = s2Ign(gl_FragCoord.xy) * 6.283; vec3 acc = vec3(0.);
+        float rot = s2Ign(gl_FragCoord.xy + uPhase * 5.588238) * 6.283; vec3 acc = vec3(0.);
         for (int i = 0; i < ${GS}; i++) {
           float t = (float(i) + .5) / ${GS}., a = rot + float(i) * 2.4;
           vec2 uv = vUv + vec2(cos(a), sin(a)) * sr * (.1 + .9 * t);
@@ -177,13 +178,13 @@ export class Post {
           acc += min(safe(texture2D(tSrc, uv).rgb), 4.) * sat(dot(n, s) / l - .1) * (1. - smoothstep(rad * .3, rad * 1.6, l));
         }
         gl_FragColor = vec4(acc / ${GS}. * 3. * (1. - smoothstep(40., 100., z)), 1.);
-      }`, { ...C, tSrc: u(this.scene.texture), uPx: v2(), uScale: G.uScale });
+      }`, { ...C, tSrc: u(this.scene.texture), uPx: v2(), uScale: G.uScale, uPhase: G.uPhase });
 
     // ---- light in the air
     const VS = q.vol || 1;
     this.vol = P(DEPTH + LAMPS(NL) + `
       uniform highp sampler2D tShadow, tShadow2, s2Noise, tSrc; uniform mat4 uShadowM, uShadowM2, uCamW; uniform vec2 uHasShadow;
-      uniform vec3 uCamP, s2SunDir, uSunL; uniform vec4 uAir, uOcc, uSunS; uniform float s2Time, uDapple, uAsp;
+      uniform vec3 uCamP, s2SunDir, uSunL; uniform vec4 uAir, uOcc, uSunS; uniform float s2Time, uDapple, uAsp, uPhase;
       float lit(vec3 w){
         vec3 s = (uShadowM * vec4(w, 1.)).xyz;
         if (uHasShadow.x > 0. && s.x > 0. && s.y > 0. && s.x < 1. && s.y < 1. && s.z < 1.) return step(s.z - .0005, texture2D(tShadow, s.xy).r);
@@ -194,7 +195,7 @@ export class Post {
       void main(){
         float d = texture2D(tDepth, vUv).x; vec3 vp = vdir(vUv) * linZ(d); float dist = SKY(d) ? 1e4 : length(vp);
         vec3 rd = normalize(mat3(uCamW) * vp), acc = vec3(0.);
-        float j = s2Ign(gl_FragCoord.xy);
+        float j = s2Ign(gl_FragCoord.xy + uPhase * 5.588238);
         if (uAir.x > 0.) {
           float len = min(dist, uAir.y), st = len / ${VS}., sum = 0.;
           for (int i = 0; i < ${VS}; i++) {
@@ -481,6 +482,8 @@ export class Post {
         }
         gl_FragColor = vec4(c, 1.);
       }`, { tSrc: u(this.ldr.texture), uPx: G.uPx, uSharp: u(0.3), uOn: u(q.msaa ? 0.6 : 1) });
+    this.taa = q.taa ? new Temporal(this, { P, T, DEPTH, hdr }) : null;
+    this.raw = this.taa ? T() : null;
     this.fresh = true;
   }
 
@@ -488,6 +491,7 @@ export class Post {
     this.w = w; this.h = h;
     const S = (t, k) => t.setSize(Math.max(2, Math.round(w / k)), Math.max(2, Math.round(h / k)));
     for (const t of [this.scene, this.lit, this.ldr]) t.setSize(w, h);
+    if (this.taa) { this.taa.setSize(w, h); this.raw.setSize(w, h); }
     S(this.fxRT, 2); if (this.layerRT) S(this.layerRT, this.q.level >= 3 ? 1 : 1.5);
     this.mips.forEach((m, i) => S(m, 2 << i));
     this.aoRT?.forEach(t => S(t, this.q.ao > 2 ? 1.5 : 2));
@@ -506,6 +510,7 @@ export class Post {
     const e = cam.projectionMatrix.elements;
     this.common.uTan.value.set(1 / e[0], 1 / e[5]); this.common.uOff.value.set(e[8] / e[0], e[9] / e[5]);
     g.uCamW.value.copy(cam.matrixWorld); g.uCamP.value.setFromMatrixPosition(cam.matrixWorld);
+    if (this.taa) g.uPhase.value = this.taa.frame;
     if (this.aoRT) { this.ao.uniforms.uPx.value.set(1 / this.w, 1 / this.h); this.draw(this.ao, this.aoRT[0]); A.tAO.value = this.soften(this.aoRT); }
     if (this.giRT) {
       if (this.eased) { if (A.tGI.value) { r.setRenderTarget(this.giRT[1]); r.setClearColor(0, 1); r.clear(); A.tGI.value = null; } }
@@ -519,7 +524,14 @@ export class Post {
       if (!this.layerRT) { const k = this.q.level >= 3 ? 1 : 1.5; this.layerRT = this.mk(); this.layerRT.setSize(Math.round(this.w / k), Math.round(this.h / k)); }
       r.setRenderTarget(this.layerRT); r.setClearColor(0, 0); r.clear(); this.drawFx(this.layerRT); r.setClearColor(0, 1); A.tLayer.value = this.layerRT.texture;
     }
-    this.draw(this.atmos, this.lit);
+    if (this.taa) {
+      // effects join after the history is resolved, so they never smear
+      const apart = this.drawFx && !(g.uUnder.value.w > 0);
+      if (apart) A.uLayerOn.value = 0;
+      this.draw(this.atmos, this.raw);
+      this.taa.run(this.raw.texture, apart ? this.layerRT.texture : null, this.lit, g.uExp.value);
+      A.uLayerOn.value = this.drawFx ? 1 : 0;
+    } else this.draw(this.atmos, this.lit);
 
     this.draw(this.meter, this.lumRT);
     const prev = this.expRT[this.expI], next = this.expRT[this.expI ^= 1];
@@ -543,8 +555,8 @@ export class Post {
       K.tBloom.value = this.mips[0].texture; K.tSoft.value = this.mips[Math.min(2, this.mips.length - 1)].texture;
     }
     this.draw(this.comp, this.ldr);
-    this.draw(this.fxaa, null);
+    this.draw(this.taa ? this.taa.sharpen : this.fxaa, null);
     r.autoClear = ac;
   }
-  dispose() { for (const t of this.targets) t.dispose(); for (const m of this.mats) m.dispose(); }
+  dispose() { this.taa?.dispose(); for (const t of this.targets) t.dispose(); for (const m of this.mats) m.dispose(); }
 }

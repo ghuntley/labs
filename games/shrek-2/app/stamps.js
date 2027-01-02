@@ -1,5 +1,7 @@
 // Content hashes, written by tests/shrek-2/stamp.mjs.
 export const STAMPS = {
+"assets/anim/CREDITS.md":"4b7c51be",
+"assets/anim/motion.bin":"eea38ec3",
 "assets/app/CREDITS.md":"e6107774",
 "assets/app/backdrop.svg":"c77ccc67",
 "assets/app/caprasimo.woff2":"96278b06",

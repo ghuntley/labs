@@ -13,6 +13,8 @@ import { holdProp, gripOf, seatProp } from './hold.js';
 import { pairUp } from './pairs.js';
 import { ANIM as T } from './tuning.js';
 import { V } from './skel.js';
+import { Steps } from './steps.js';
+import { clip, play, layer, MASK } from './motion.js';
 
 const buf = () => new Float32Array(SIZE);
 
@@ -20,7 +22,7 @@ export class Biped {
   constructor(fig, a, reg) {
     this.fig = fig; this.a = a; this.reg = reg;
     this.B = new Body(fig); this.st = styleOf(fig.id, fig.look);
-    this.life = new Life(fig, a, reg); this.gait = new Gait(this.B, this.st);
+    this.life = new Life(fig, a, reg); this.gait = new Gait(this.B, this.st); this.steps = new Steps(this.B, this.st);
     this.gait.ph = this.life.rand();
     const mk = () => new Pose(this.B, buf());
     this.P = mk(); this.Q = mk(); this.R = mk(); this.out = buf(); this.from = buf(); this.baseFrom = buf(); this.base = buf(); this.gest = buf();
@@ -29,7 +31,7 @@ export class Biped {
     this.reset();
   }
   reset() {
-    this.life.reset();
+    this.life.reset(); this.steps.reset();
     Object.assign(this, { key: '', seq: -1, mname: '', fade: 1, fadeDur: 0.2, bfade: 1, bfadeDur: 0.3, moving: 0, baseT: this.life.rand() * 10, fidget: null, fidgetT: 0,
       nextFidget: this.life.rand.range(...T.fidgetAfterSec), gOff: [0, 0], gestOn: false, turnAcc: 0, stepping: 0, wasDown: false, wasFront: false, liftW: 0 });
     this.c.pair = null; this.c.carrying = 0;
@@ -81,15 +83,22 @@ export class Biped {
     const canWalk = T.on.gait && (D.walk || D.gait) && !a.mount;
     let sp = L.speed, G0 = GAITS[D.gait || D.walk] || GAITS.walk;
     if (D.gait && sp < 0.1) sp = (NOMINAL[D.gait] || 1.8) * Math.max(B.leg, B.H * 0.4);
-    const want = canWalk && sp > B.leg * T.moveStartFrac && !L.inAir ? 1 : 0;
+    let want = canWalk && sp > B.leg * T.moveStartFrac && !L.inAir ? 1 : 0;
+    const stepping = T.on.steps && canWalk && !D.gait && a.mode === 'ground' && lod < 2;
+    if (stepping) {
+      const told = (a.speed || 0) / (L.sc || 1);
+      if (!want && told > B.leg * T.moveStartFrac && !L.inAir) { want = 1; sp = Math.max(sp, told); }
+      want = this.steps.sense(dt, L, a, this.gait, want, fresh) ? 1 : 0;
+    }
+    if (this.moving < 0.05 || fresh) this.gait.mood = D.free && (a.faceW ?? 1) > 0.5 ? MOOD_GAIT[a.face] || null : null;
     // Turning on the spot takes a few steps.
-    if (canWalk && !want && !fresh) {
+    if (canWalk && !want && !fresh && !stepping) {
       this.turnAcc = Math.abs(L.turn) > 1.2 ? this.turnAcc + Math.abs(L.turn) * dt : damp(this.turnAcc, 0, 3, dt);
       if (this.turnAcc > T.turnStepRad) { this.stepping = 0.35; this.turnAcc = 0; }
     }
     this.stepping -= dt;
     const shuffle = !want && this.stepping > 0 && canWalk;
-    this.moving = fresh ? want : damp(this.moving, want || (shuffle ? 0.6 : 0), want ? T.moveBlendRate * 1.3 : T.moveBlendRate, dt);
+    this.moving = fresh ? want : damp(this.moving, want || (shuffle ? 0.6 : 0), want ? T.moveBlendRate * 1.3 : stepping ? T.stopBlendRate : T.moveBlendRate, dt);
     c.moving = this.moving;
 
     P.rest(); c.layer = 'base';
@@ -98,7 +107,8 @@ export class Biped {
 
     if (this.moving > 0.01 && canWalk) {
       const gs = shuffle ? B.leg * 0.8 : Math.max(sp, this.gait.v * (1 - this.moving) * 0.5);
-      this.gait.advance(dt, want || shuffle ? gs : damp(this.gait.v, 0, 6, dt), G0);
+      if (stepping && !want) this.gait.advance(dt * 0.3, damp(this.gait.v, 0, 8, dt), G0);
+      else this.gait.advance(dt, want || shuffle ? gs : damp(this.gait.v, 0, 6, dt), G0);
       if (shuffle) this.gait.sweep = 0;
       const Q = this.Q; Q.rest();
       const upper = D.upper;
@@ -207,6 +217,15 @@ export class Biped {
       }
       if (Math.abs(L.land) > 0.002) { v[C.hy] -= L.land * T.landSquashFrac * B.leg * 2.2; v[C.bend] += L.land * 0.3; }
     }
+    if (stepping) {
+      const free = 1 - this.full;
+      if (T.on.lean) this.steps.overlay(v, free * (1 - L.air), !D.upper);
+      const grounded = v[C.plant] > 0.9 && free > 0.99 && L.air < 0.05 && this.bfade > 0.5 && !L.inAir && v[LEG0 + G.free] < 0.01 && v[LEG0 + LEGN + G.free] < 0.01;
+      // Bodies told to walk without travelling have nothing to plant on.
+      this.tread = want && L.raw < L.speed * 0.3 ? (this.tread || 0) + dt : 0;
+      const real = this.tread < 0.25;
+      this.steps.plant(dt, v, this.fig.root.position, a.yaw, L.sc || 1, this.gait, !grounded || !real ? null : want ? 'walk' : D.steps === false ? null : 'stand', fresh);
+    } else if (this.steps.on) this.steps.plant(dt, v, null, 0, 1, null, null, fresh);
     if (T.on.ground && lod === 0 && a.mode === 'ground' && !a.mount && ctx.ground && v[C.plant] > 0.5) this.ground(dt, v, a, ctx, fresh);
 
     // ---- attention
@@ -279,12 +298,23 @@ export class Biped {
     if (!ok) { this.fidgetT = 0; if (this.fidget) { this.fidgetW = damp(this.fidgetW, 0, 12, dt); if (this.fidgetW < 0.02) this.fidget = null; } }
     else if (!this.fidget) {
       this.fidgetT += dt;
-      if (this.fidgetT > this.nextFidget) { this.fidget = FIDGETS[L.rand.pick(this.st.fidgets)] || FIDGETS.look; this.fu = 0; this.fidgetW = 1; this.fidgetT = 0; this.nextFidget = L.rand.range(...T.fidgetAfterSec); this.c.fs = L.rand() < 0.5 ? 1 : -1; }
+      if (this.fidgetT > this.nextFidget) {
+        const n = L.rand.pick(this.st.fidgets); this.fidget = FIDGETS[n] || FIDGETS.look; this.fu = 0;
+        const k = FIDGET_CLIP[n] || n; this.fclip = (this.st.fem && clip(`fg_${k}_f`)) || clip(`fg_${k}`); this.fidgetW = 1; this.fidgetT = 0; this.nextFidget = L.rand.range(...T.fidgetAfterSec); this.c.fs = L.rand() < 0.5 ? 1 : -1; }
     }
     if (!this.fidget) return;
-    this.fu += dt / T.fidgetSec; if (this.fu >= 1) { this.fidget = null; return; }
+    const fc = this.fclip, dur = fc ? clamp(fc.dur, 2.5, 4.5) : T.fidgetSec;
+    this.fu += dt / dur; if (this.fu >= 1) { this.fidget = null; return; }
     const w = ease(this.fu / 0.25) * (1 - ease((this.fu - 0.7) / 0.3)) * this.fidgetW;
-    this.R.copy(P); this.fidget(this.R, this.fu, this.c); mix(P.v, P.v, this.R.v, w);
+    this.R.copy(P);
+    if (fc) {
+      const t = this.fu * fc.dur, busy = this.c.prop || this.c.propL;
+      FID.mask = this.c.prop ? MASK.noR : this.c.propL ? MASK.noL : MASK.upper;
+      play(this.R, fc, t, 1, FID); layer(this.R, fc, t, 0.8, FID_L);
+      if (this.fidget === FIDGETS.yawn) this.R.jaw(0.7);
+      if (busy && this.c.prop && this.c.propL) return;
+    } else this.fidget(this.R, this.fu, this.c);
+    mix(P.v, P.v, this.R.v, w);
   }
 
   talk(dt, P, amt, fresh) {
@@ -317,6 +347,8 @@ export class Biped {
     for (const i of TALK_BODY) v[i] += (G2[i] - v[i]) * k;
   }
 }
+const FIDGET_CLIP = { claws: 'nails', fuss: 'dust' }, FID = { upper: true, neck: 0.8 }, FID_L = { arms: 0, lower: true };
+const MOOD_GAIT = { sad: 'sad', grief: 'sad', cry: 'sad', angry: 'angry', rage: 'angry', grin: 'happy', laugh: 'happy' };
 const firm = id => (/^(tray|palm|read)$/.test(gripOf(id)) ? 0.2 : 0.75);
 const TALK_BODY = [C.bend, C.twist, C.lean, C.nod, C.turn, C.tilt, C.shL, C.shR, C.fwdL, C.fwdR];
 const UPPER_FIX = ['shL', 'shR', 'fwdL', 'fwdR'];

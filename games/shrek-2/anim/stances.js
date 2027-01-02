@@ -2,12 +2,14 @@
 // walk: gait used when moving. upper: keep this pose's arms while walking. lock: legs stay put under one-shots.
 // free: open to fidgets, props and full gestures. talk: share of gesturing allowed.
 import { loop } from './clip.js';
+import { ANIM as T } from './tuning.js';
 import { Pose, ease, seg, env, frac } from './pose.js';
 import { mix } from './body.js';
 import { L, R, breathe, sway, palmDown, palmFwd, lowElbows, outElbows, crossed, clasped, behind, guardUp, vee, onKnees, together, seated, lap, floorSit, supine, prone, kneel, squat, sprawl, astride, clamp, lerp, sin, cos, nz, TAU, C } from './shapes.js';
 import { GESTURES } from './talk.js';
 import { gripOf } from './hold.js';
 import { slide, grasp } from './pairs.js';
+import { clip, layer, play, MASK } from './motion.js';
 
 const S = {};
 const def = (names, fn, o) => { for (const n of names.split(' ')) S[n] = loop(fn, o); };
@@ -36,9 +38,29 @@ export function idle(P, t, c) {
   P.feet(st.wide, 0, 0); P.hangs(0, st.out); P.spine(st.stoop); P.head(st.chin);
   (IDLES[st.idle] || IDLES.plain)(P, t, c);
   if (c.prop || c.propL) { if (st.idle !== 'swagger' && st.idle !== 'preen') P.hangs(0, st.out); else P.hang(c.prop ? R : L, 0, st.out); }
-  sway(P, t, c);
+  const life = clip(idleClip(c));
+  if (life) {
+    // Captured shifts of weight and small movements under the character's own stance.
+    const loose = LOOSE.has(st.idle) && !c.prop && !c.propL;
+    if (loose && st.idle === 'plain') play(P, life, t, 0.55, PLAIN);
+    breathe(P, t, c, 0.6);
+    IDLE_L.arms = loose ? 0.6 : 0.2; IDLE_L.upper = false;
+    layer(P, life, t, T.idleLife * (1 - st.stiff * 0.5), IDLE_L);
+    P.v[C.hy] = Math.min(P.v[C.hy], 0.01 * P.B.leg);
+  } else sway(P, t, c);
   if (st.idle === 'perky') P.shift(0, Math.abs(sin(t * 2.2)) * 0.02, 0);
 }
+const LOOSE = new Set(['plain', 'heavy', 'easy', 'poised', 'perky', 'loose', 'slouch']);
+const PLAIN = { mask: MASK.upper, neck: 0.5 }, IDLE_L = { neck: 0.6, lim: 0.25, cap: 0.25 };
+const IDLE_OF = { ogre: 'idle_heavy', brute: 'idle_heavy', giant: 'idle_heavy', heavy: 'idle_heavy', king: 'idle_fussy', cookie: 'idle_lively', pig: 'idle_lively', mouse: 'idle_lively', small: 'idle_lively', puppet: 'idle_lively' };
+const idleClip = c => IDLE_OF[c.st.name] || `idle_${c.st.fem ? 'f' : 'm'}${1 + (c.v % 3)}`;
+const sexed = (n, c) => (c.st.fem && clip(n + '_f')) || clip(n);
+// Movement from a captured loop over an authored pose.
+export function live(P, t, c, name, w = 1, arms = 0.3, upper = false) {
+  const k = sexed(name, c); if (!k) return false;
+  LIVE.arms = arms; LIVE.upper = upper; layer(P, k, t, w, LIVE); return true;
+}
+const LIVE = { neck: 0.7, lim: 0.5, cap: 0.4 };
 
 export const FIDGETS = {
   look(P, u, c) { P.turn(sin(u * TAU) * 0.7 * c.fs); P.look(0.2); },
@@ -56,6 +78,9 @@ export const FIDGETS = {
   hop(P, u) { const h = Math.abs(sin(u * TAU * 1.5)); P.shift(0, h * 0.15, 0); P.step(L, 0, h * 0.15, 0).step(R, 0, h * 0.15, 0); },
   yawn(P) { P.face(R, 0.3, -0.6, 0.6); P.aim(R, -0.3, 1, 0, 0, 0, -1); P.nod(-0.2); P.jaw(0.8); },
   sniff(P, u) { P.nod(-0.2 + sin(u * 30) * 0.04); P.bend(0.1); },
+  face(P, u, c) { FIDGETS.scratch(P, u, c); },
+  dust(P, u, c) { FIDGETS.belly(P, u, c); },
+  shake(P, u) { P.hangs(sin(u * 50) * 0.08, 0.15); },
   knuckles(P) { together(P, -0.4, 0.3, 0.2); P.fists(); outElbows(P); },
 };
 
@@ -66,10 +91,10 @@ export function air(P, t, c, vy) {
 }
 
 def('idle', idle, STAND);
-def('idle_nervous', (P, t, c) => { idle(P, t, c); GESTURES.fret(P, 1, 0, t); P.turn(sin(t * 1.3) * 0.5 * (sin(t * 0.4) > 0 ? 1 : 0.3)); P.shift(sin(t * 2) * 0.03, 0, 0); P.shrug(0.15); }, { ...STAND, free: false, talk: 0.6, face: 'fear', faceW: 0.4 });
-def('idle_proud', (P, t, c) => { P.feet(0.14, 0, 0); P.spine(-0.1); P.head(-0.12); P.hunch(-0.1); P.akimbo(L).akimbo(R); sway(P, t, c, 0.6); }, { walk: 'strut', props: true, bear: true, talk: 0.7 });
-def('idle_sad', (P, t, c) => { P.spine(0.2); P.head(0.35); P.hunch(0.15); P.shrug(-0.05); P.hangs(0.15, -0.03); P.drop(0.04); sway(P, t, c, 0.7); P.look(0.5); }, { walk: 'walk', upper: true, talk: 0.4, props: true, face: 'sad', faceW: 0.6 });
-def('idle_bored', (P, t, c) => { P.shift(0.07, -0.03, 0); P.pelvis(0, 0, -0.08); P.spine(0.1, 0, -0.06); P.head(0.1, 0.2 * sin(t * 0.3), 0.15); P.foot(R, 0.1, 0, 0.15); P.akimbo(L); P.hang(R, 0.05); breathe(P, t, c); }, { walk: 'walk', talk: 0.6, props: true, face: 'bored', faceW: 0.6 });
+def('idle_nervous', (P, t, c) => { idle(P, t, c); GESTURES.fret(P, 1, 0, t); if (live(P, t, c, 'idle_nervous', 1.3, 0.5)) { P.shrug(0.15); return; } P.turn(sin(t * 1.3) * 0.5 * (sin(t * 0.4) > 0 ? 1 : 0.3)); P.shift(sin(t * 2) * 0.03, 0, 0); P.shrug(0.15); }, { ...STAND, free: false, talk: 0.6, face: 'fear', faceW: 0.4 });
+def('idle_proud', (P, t, c) => { P.feet(0.14, 0, 0); P.spine(-0.1); P.head(-0.12); P.hunch(-0.1); P.akimbo(L).akimbo(R); if (!live(P, t, c, 'idle_m2', 0.8, 0.1)) sway(P, t, c, 0.6); }, { walk: 'strut', props: true, bear: true, talk: 0.7 });
+def('idle_sad', (P, t, c) => { P.spine(0.2); P.head(0.35); P.hunch(0.15); P.shrug(-0.05); P.hangs(0.15, -0.03); P.drop(0.04); if (!live(P, t, c, 'idle_sad', 1.5, 0.6)) sway(P, t, c, 0.7); P.look(0.5); }, { walk: 'sad', upper: true, talk: 0.4, props: true, face: 'sad', faceW: 0.6 });
+def('idle_bored', (P, t, c) => { P.shift(0.07, -0.03, 0); P.pelvis(0, 0, -0.08); P.spine(0.1, 0, -0.06); P.head(0.1, 0.2 * sin(t * 0.3), 0.15); P.foot(R, 0.1, 0, 0.15); P.akimbo(L); P.hang(R, 0.05); breathe(P, t, c); live(P, t, c, 'idle_bored', 1.2, 0.15); }, { walk: 'walk', talk: 0.6, props: true, face: 'bored', faceW: 0.6 });
 
 // ------------------------------------------------------------ gaits on the spot
 for (const g of ['walk', 'jog', 'run', 'sprint', 'strut', 'skip', 'limp']) def(g, idle, { gait: g, props: true, talk: 0.5 });
@@ -160,8 +185,8 @@ def('talk_excited', talker(['wide', 'open', 'raise'], 1, (P, t) => P.shift(0, Ma
 def('talk_angry', talker(['point', 'fist', 'chop'], 1, P => P.bend(0.1)), { ...TALK, face: 'angry', faceW: 0.8 });
 def('talk_explain', talker(['explain', 'count', 'chop', 'open'], 1.5), TALK);
 def('listen', (P, t, c) => { idle(P, t, c); P.nod(Math.max(0, sin(t * 2.5)) * 0.08 * (sin(t * 0.8) > 0.3 ? 1 : 0)); P.tilt(0.06); }, { ...STAND, free: false, talk: 1 });
-def('arms_crossed', (P, t, c) => { P.feet(0.1, 0, 0); crossed(P); P.spine(-0.05); P.head(-0.05); sway(P, t, c, 0.6); }, { ...UPPER, talk: 0, bear: true });
-def('hands_hips', (P, t, c) => { P.feet(0.12, 0, 0); P.akimbo(L).akimbo(R); P.spine(-0.05); sway(P, t, c, 0.6); }, { ...UPPER, talk: 0.5 });
+def('arms_crossed', (P, t, c) => { P.feet(0.1, 0, 0); crossed(P); P.spine(-0.05); P.head(-0.05); if (!live(P, t, c, idleClip(c), 1, 0)) sway(P, t, c, 0.6); }, { ...UPPER, talk: 0, bear: true });
+def('hands_hips', (P, t, c) => { P.feet(0.12, 0, 0); P.akimbo(L).akimbo(R); P.spine(-0.05); if (!live(P, t, c, idleClip(c), 1, 0)) sway(P, t, c, 0.6); }, { ...UPPER, talk: 0.5 });
 def('think', (P, t, c) => { GESTURES.chin(P, R, 0, t); P.mid(L, -0.3, -0.5, 0.2); P.elbow(L, 0.6, -0.6, 0.3); P.aim(L, -1, 0, 0, 0, 1, 0); P.head(-0.1, 0.2, 0.1); P.look(0.2); sway(P, t, c, 0.5); }, { ...UPPER, face: 'focus', faceW: 0.5 });
 def('lean', (P, t, c) => { P.shift(0.12, -0.03, 0); P.rot(0, 0, 0.1); P.foot(R, -0.15, 0, 0.1); crossed(P); P.spine(0, 0, -0.05); breathe(P, t, c); }, { talk: 0.4, walk: 'walk' });
 def('read', (P, t, c) => {

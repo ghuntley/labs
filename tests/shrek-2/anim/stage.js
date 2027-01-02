@@ -11,14 +11,14 @@ import { createBeasts } from '../../../games/shrek-2/beasts/index.js';
 export async function libraries(R) {
   const [cast, folk, beasts] = await Promise.all([createCast(R), createFolk(R), createBeasts(R)]);
   const libs = { cast, folk, beasts };
-  return { ...libs, of: ref => libs[who(ref).def.owner], preload: refs => Promise.all(refs.map(r => libs[who(r).def.owner].preload([r]))), create: (ref, o) => libs[who(ref).def.owner].create(ref, o) };
+  return { ...libs, assets: R.assets, of: ref => libs[who(ref).def.owner], preload: refs => Promise.all(refs.map(r => libs[who(r).def.owner].preload([r]))), create: (ref, o) => libs[who(ref).def.owner].create(ref, o) };
 }
 
 export async function stage(lib, o = {}) {
   const g = new Game(makeEnv(), { headless: true, quiet: true });
   await g.start({ id: 'anim', lines: {}, scenes: [{ id: 'a', stage: 'empty', run: g => g.wait(1e6) }] });
   await g.advance(2);
-  const anim = await createAnim({}), root = o.root || new THREE.Group(), figs = new Map();
+  const anim = await createAnim({ assets: lib.assets }); await anim.preload(); const root = o.root || new THREE.Group(), figs = new Map();
   const ctx = { g, world: g.world, ground: (x, y, z) => g.world.ground(x, y, z)?.y ?? y, camera: o.camera };
   const S = {
     g, anim, figs, root, ctx,
