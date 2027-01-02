@@ -1,10 +1,277 @@
+// Chapter 23: the rooftop, the dodge and the flight program.
 import lines from './lines/bullet-time.js';
-// PLACEHOLDER
+import { TUNE, q, pause, scene, cut, cam, push, seat, captive, face, headOf, fall, corpse, shoot, arm, morph, ship, TANK, mount, heliPoint, hurt, slow, stop, squad, fresh, release, loadout, remember, local, lerp } from './common.js';
+import { dodge, volley, search } from './mech.js';
+import { ROOF as R, B212, N, S, E, W } from './layout.js';
+
+const CAM = { dist: 3.6, shoulder: 0.5, height: 1.6 };
+const BODIES = [[-3, 0, 6, 0.5], [-8, 0, 4, 2.2], [4.5, 0, 6.5, 1], [-1, 0, 9, 3], [6, 0, -1, 4]];
+const bodies = g => BODIES.forEach((p, i) => corpse(g, 'body' + i, 'soldier', p, { front: i % 2, seed: 60 + i, data: { lod: 1 } }));
+const [DX, , DZ] = R.duel;
+const cockpit = (g, h, o = {}) => push(g, heliPoint(h, [-2.0, 1.9, 4.4]), heliPoint(h, [-0.55, 1.85, 2.35]), { fov: 32, dur: 3, k: 0.15, ...o });
+const lyingUp = (g, a) => { a.mode = 'fixed'; a.stopAnim(); a.pose('down'); };
+
 export default {
-  id: 'bullet-time', lines, sets: ['greybox'], cast: ['neo'],
-  beats: [{ id: 'start', title: "Dodge This", film: [6355,6467], set: 'greybox', async run(g) {
-    g.hero('neo', 'start');
-    await g.say('intro.1');
-    await g.reach('c', 'Walk to the marker');
-  } }],
+  id: 'bullet-time', lines, sets: ['gov-roof', 'neb-core', 'gov-office'],
+  cast: ['neo:coat', 'trinity:leather', 'soldier', 'pilot', 'jones', 'smith', 'brown', 'morpheus:captive', TANK, 'neo:ship', 'trinity:ship', 'morpheus:ship'],
+  clips: ['matrix_dodge', 'agent_dodge', 'dual_fire', 'standoff', 'get_up', 'glasses_off', 'phone_talk'],
+  fx: ['agent_morph', 'muzzle_big', 'code_burst'],
+
+  beats: [
+    // ------------------------------------------------------------------ 1
+    { id: 'rooftop', title: 'On the Roof', film: [6355, 6367], set: 'gov-roof', async run(g) {
+      const k = loadout(g);
+      const h = fresh(g, 'heli', { rotor: 0.5 });
+      let pilot = seat(g, 'pilot', 'pilot', h.pos, 'sit_drive'); const off = mount(g, pilot, h, B212.pilot);
+      g.hero('neo:coat', 'start', { kit: 'hero', hp: k.hp, speed: k.speed, cam: CAM, weapons: ['dual_pistol'] });
+      const trinity = g.spawn('trinity', 'trinity:leather', 'start2', { team: 'hero' });
+      g.music('action', { level: 0.9 });
+      const melee = (at) => squad('cop_melee', at, { cast: 'soldier', prop: null });
+      const first = g.spawn('sol0', 'soldier', 's1'); arm(first, 'rifle'); first.pose('rifle_aim');
+      await scene(g, async () => {
+        g.cam.handheld = 2;
+        push(g, [-2.5, 1.3, 9.5], [-4, 1.3, 5], { fov: 46, dur: 2.5 });
+        await g.say('roof.1');
+        g.say('roof.2', { wait: false });
+        await pause(g, 0.8);
+      });
+      g.hint('Close in and fight hand to hand. {counter} parries, {heavy} disarms.', 5);
+      await g.fight({
+        text: 'Take the roof', allies: [{ type: 'ally', actor: 'trinity', canKill: true }], alliesKill: true, foeHp: 1.2, waveDelay: 1, healOnWave: 0.4, checkpoint: true,
+        waves: [
+          { foes: [{ type: 'soldier', actor: 'sol0' }, ...melee(['s2', 's3', 's4'])] },
+          { text: 'More guards from the helipad', foes: [...melee(['s6', 's8', 's7']), ...squad('soldier', ['s5', 'steps_l'])], stagger: 0.5, maxAlive: 4 },
+        ],
+      });
+      release(g, trinity);
+      await scene(g, async () => {
+        cockpit(g, h);
+        pilot.look(heliPoint(h, [-3, 1.5, 6])); pilot.emote('fear');
+        await pause(g, 0.8);
+        off();
+        pilot = await morph(g, pilot, 'jones', 'jones', { dur: 1.6 });
+        pilot.look(heliPoint(h, [-3, 1.8, 6]));
+        g.sfx('sting');
+        await pause(g, 1.0);
+      }, { keepCamera: true });
+    } },
+
+    // ------------------------------------------------------------------ 2
+    { id: 'dodge', title: 'Dodge This', film: [6367, 6421], set: 'gov-roof', async run(g) {
+      fresh(g, 'heli', { rotor: 0.25 }); bodies(g);
+      const neo = g.hero('neo:coat', [DX, 0, DZ, S + 0.4], { kit: 'hero', control: 'none', cam: CAM });
+      const trinity = g.spawn('trinity', 'trinity:leather', 'wait', { team: 'hero' });
+      let jones = g.spawn('jones', 'jones', 'pad_edge');
+      g.music('tension', { level: 0.6 });
+      await scene(g, async () => {
+        // Over his shoulder, then low on the stride.
+        cam(g, jones.at(0.6, 1.9, -1.6), trinity.chest, { fov: 40 });
+        await g.leap(jones, 'pad_foot', q(g, 0.7), { arc: 0.3 });
+        g.sfx('land', { pos: jones.pos });
+        jones.walk('agent', { speed: 1.5 });
+        await g.cam.shot({ pos: [DX + 1.6, 0.25, -6.5], look: [DX - 1, 0.9, 2], fov: 44, dur: q(g, 2), aperture: 0.5 });
+        face(g, trinity, { d: 1.0, ang: 0.2 }); trinity.emote('surprise');
+        await pause(g, 0.8);
+        face(g, neo, { d: 1.0, ang: -0.3 }); neo.turn(jones);
+        await pause(g, 0.8);
+      }, { keepCamera: true });
+      jones.place('agent'); neo.place('duel'); neo.turn(jones, true); jones.turn(neo, true);
+      arm(neo, 'dual_pistol'); neo.pose('dual_aim'); neo.anim('quickdraw', { upper: true }); g.sfx('cock');
+      g.music('action_big', { level: 0.8 });
+      // Long lens past Neo onto the Agent.
+      cam(g, [DX - 1.3, 1.5, DZ + 2.6], [DX + 0.4, 1.3, DZ - 10], { fov: 34, aperture: 0.4 });
+      const home = [...jones.pos]; let sway = 0, swayT = 0;
+      await volley(g, {
+        label: 'Fire on the Agent',
+        onShot: n => {
+          const miss = [home[0] + g.rand.range(-0.5, 0.5), g.rand.range(0.9, 1.7), home[2] - 3.5];
+          shoot(g, neo, miss, { impact: 'concrete', up: 1.45 });
+          g.shake(0.08);
+          if (n === 8) cam(g, [home[0] - 1.5, 1.2, home[2] + 5], [home[0], 1.2, home[2]], { fov: 36 });
+          if (n === 20) cam(g, [DX + 4.5, 1.0, DZ - 4], [DX, 1.3, DZ - 4.5], { fov: 60 });
+          if (n % 5 === 0) { jones.anim('agent_dodge'); swayT = (n / 5) % 2 ? 0.7 : -0.7; g.sfx('whoosh', { pos: jones.pos, vol: 0.6 }); }
+          jones.effect('ghost', 1);
+        },
+        update: (s, dt, on) => {
+          sway = lerp(sway, on ? swayT : 0, 1 - Math.exp(-14 * dt)); jones.pos[0] = home[0] + sway;
+          if (!on) jones.effect('ghost', Math.max(0, (jones.fx.ghost || 0) - dt * 3));
+        },
+      });
+      jones.effect('ghost', 0); jones.pos = [...home]; jones.stopAnim();
+      g.sfx('dry_fire'); g.after(0.25, () => g.sfx('dry_fire'));
+      await scene(g, async () => {
+        face(g, neo, { d: 1.1, ang: 0.4, dy: -0.1 }); neo.emote('fear', 0.8);
+        await g.say('help.1');
+        arm(jones, 'deagle'); jones.pose('pistol_aim'); jones.anim('quickdraw', { upper: true }); g.sfx('cock', { pos: jones.pos });
+        push(g, jones.at(-0.5, 1.5, 2.2), jones.at(0.1, 1.5, 0), { fov: 34, dur: 1.5 });
+        await pause(g, 1.0);
+      }, { keepCamera: true });
+      arm(jones, 'deagle'); jones.pose('pistol_aim');
+      g.music('bullet_time', { level: 0.8 });
+
+      // The first rounds: lean away from each.
+      cam(g, [DX + 0.9, 1.7, DZ + 3.2], [DX + 0.3, 1.3, DZ - 8], { fov: 44, aperture: 0.3 });
+      if (!g.quick) g.slowmo(0.5);
+      const muzzle = () => jones.at(0.2, 1.45, 0.6);
+      const got = await dodge(g, {
+        label: 'Dodge', cues: [[-1, 0], [1, 0], [0, -1]], tele: 0.6, window: 0.9, gap: 0.45,
+        onCue: () => { g.fx('flash', { pos: muzzle(), scale: 0.5 }); },
+        onDodge: ([dx, dy], ok) => {
+          const tgt = neo.at(0, 1.4, 0);
+          shoot(g, jones, ok ? neo.at(dx * 0.2, 1.4, -6) : tgt, { weapon: 'deagle' });
+          g.combat.fireBullet(muzzle(), neo.at(0, 1.35, 0), { speed: 30, harmless: true, trail: true, life: 0.6 });
+          // Screen right is Neo's right, since the camera sits behind him.
+          if (ok) { neo.anim(dy < 0 ? 'duck' : dx < 0 ? 'dodge_l' : 'dodge_r', { root: false }); g.sfx('bullet_by'); }
+          else { neo.anim('hit_shot'); hurt(g, 0.6); }
+        },
+      });
+      g.slowmo(1); remember(g, 'dodges', got);
+      arm(neo, null); neo.pose('idle_tense'); neo.stopAnim();
+
+      // Muzzle point of view, then the orbit.
+      cam(g, jones.at(0.25, 1.5, 0.2), neo.chest, { fov: 30, aperture: 0.5 });
+      g.fx('muzzle_big', { pos: muzzle(), dir: [0, 0, 1], weapon: 'deagle' });
+      await g.combat.bulletTime({ actor: neo, from: jones, count: 6, dur: TUNE.orbitSec + 1, scale: TUNE.orbitScale, clip: 'matrix_dodge',
+        qte: { action: 'dodge', label: 'Bend away', window: 2, slow: 0.2 }, a0: 0.35, a1: -2.5, radius: 3.2, radiusTo: 2.5, height: 1.3, heightTo: 0.8, fov: 48, keepCamera: true, holdPose: true });
+      g.control('none'); g.slowmo(1);
+
+      await scene(g, async () => {
+        // Grazed.
+        cam(g, neo.at(0.9, 1.0, 0.8), neo.at(0.1, 0.8, 0), { fov: 34, aperture: 0.7 });
+        g.fx('blood_mist', { pos: neo.at(0.15, 0.7, 0) }); g.sfx('impact_flesh'); g.sfx('hurt'); hurt(g, 0.7);
+        neo.effect('blood', 0.3);
+        await pause(g, 0.5);
+        neo.anim('knockdown', { hold: true }); neo.data.ragdoll = false;
+        g.after(0.6, () => g.sfx('body_fall', { pos: neo.pos }));
+        await g.cam.shot({ pos: [DX + 0.3, 3.6, DZ + 0.9], look: [DX, 0.2, DZ + 0.5], fov: 44, dur: q(g, 1.8), to: { pos: [DX + 0.2, 3.0, DZ + 0.8] } });
+        jones.place('agent_near'); jones.turn(neo, true); jones.look(neo.at(0, 0.2, -0.6));
+        jones.aim = { to: neo.at(0, 0.3, -0.5), w: 1 };
+        // Up into the sun.
+        push(g, [DX, 0.3, DZ + 0.9], jones.at(0, 1.6, 0), { fov: 50, dur: 2, k: 0.05 });
+        await pause(g, 1.2);
+        face(g, jones, { d: 1.1, ang: 0.3, up: -0.25 });
+        await g.say('human.1');
+      }, { keepCamera: true });
+      neo.stopAnim(); lyingUp(g, neo); neo.place('duel'); neo.effect('blood', 0.3);
+      jones.place('agent_near'); jones.turn(neo, true); jones.aim = { to: neo.at(0, 0.3, -0.5), w: 1 };
+
+      // Hand over to Trinity for the finish.
+      g.possess(trinity, { control: 'none', cam: CAM });
+      trinity.place([DX + 1.25, 0, DZ - 1.65, W]); arm(trinity, 'pistol'); trinity.pose('pistol_aim');
+      trinity.aim = { to: jones.eye, w: 1 };
+      g.sfx('cock'); g.music('none', { fade: 0.2 });
+      jones.look(trinity);
+      push(g, [DX + 0.8, 1.7, DZ - 0.1], [DX + 0.8, 1.68, DZ - 1.65], { fov: 36, dur: 4, aperture: 0.6 });
+      await pause(g, 0.6);
+      await g.say('dodge.1');
+      await g.qte({ action: 'attack', label: 'Fire', window: 2.2 });
+      await scene(g, async () => {
+        // Wide profile against the helicopter.
+        cam(g, [DX + 0.6, 0.7, DZ + 3.4], [DX + 0.6, 1.5, DZ - 2], { fov: 46, aperture: 0.2 });
+        shoot(g, trinity, jones.eye, { weapon: 'pistol' });
+        g.fx('muzzle_big', { pos: trinity.at(0.1, 1.6, 0.6), dir: [-1, 0, 0] }); g.fx('hit_heavy', { pos: jones.eye, dir: [-1, 0, 0] });
+        g.shake(TUNE.shakeHeavy); g.flash(0.3); stop(g, TUNE.hitStopHeavyMs); slow(g, 0.3, 1.0);
+        jones.aim = null; jones.turn(trinity, true); arm(jones, null);
+        fall(g, jones, 'death_back'); jones.data.ragdoll = false;
+        g.leap(jones, [DX - 0.8, 0, DZ - 1.6], q(g, 0.7), { face: false });
+        await pause(g, 1.4);
+        trinity.aim = null; trinity.pose('idle');
+        const at = [...jones.pos, jones.yaw];
+        cam(g, [at[0] - 0.6, 1.6, at[2] + 1.6], [at[0] - 0.7, 0.2, at[2]], { fov: 40 });
+        jones.stopAnim(); jones.pose('dead_back');
+        const p = await morph(g, jones, 'pilot', 'pilot', { dur: 1.2, spawn: { solid: false } });
+        p.alive = false; p.hp = 0;
+        await pause(g, 0.8);
+      }, { keepCamera: true });
+    } },
+
+    // ------------------------------------------------------------------ 3
+    { id: 'upload', title: 'Flight Program', film: [6421, 6467], set: 'gov-roof', stage: { variant: 'calm' }, async run(g) {
+      let h = fresh(g, 'heli', { rotor: 0 }); bodies(g);
+      corpse(g, 'pilot', 'pilot', [DX - 0.8, 0, DZ - 1.6, E]);
+      let neo = g.hero('neo:coat', 'duel', { kit: 'runner', control: 'none', cam: CAM });
+      let trinity = g.spawn('trinity', 'trinity:leather', [DX + 0.9, 0, DZ + 0.2, W]);
+      lyingUp(g, neo); neo.effect('blood', 0.2);
+      g.music('resolve', { level: 0.3 });
+      await scene(g, async () => {
+        push(g, [DX - 1.8, 3.0, DZ + 2.2], [DX + 0.3, 0.6, DZ], { fov: 42, dur: 3 });
+        trinity.anim('reach'); await pause(g, 0.6);
+        neo.mode = 'ground'; neo.pose('idle'); await neo.anim('get_up', { dur: q(g, 1.6) });
+        neo.place([DX - 0.4, 0, DZ, E]); trinity.place([DX + 1.0, 0, DZ, W]);
+        await g.talk(['how.1'], { kinds: ['close'] });
+      });
+      neo.stopAnim(); neo.mode = 'ground'; neo.pose('idle'); neo.place([DX - 0.4, 0, DZ, E]); trinity.place([DX + 1.0, 0, DZ, W]);
+      await g.choose([{ line: 'how_a.1' }, { line: 'how_b.1' }], { prompt: 'She saw what you did.' });
+      await scene(g, async () => {
+        await g.talk(['how2.1', 'how2.2'], { kinds: ['close', 'ots'] });
+        neo.look(h.pos); neo.turn(h.pos);
+        push(g, [DX - 6, 1.2, -4], heliPoint(h, [0, 2, -1.5]), { fov: 40, dur: 4, k: 0.08, aperture: 0.1 });
+        await g.say('fly.1');
+        trinity.turn(neo, true); face(g, trinity, { d: 1.0, ang: 0.3 });
+        trinity.anim('glasses_off'); await pause(g, 0.6); trinity.glasses = false;
+        await g.say('fly.2');
+        trinity.hold('cellphone'); trinity.anim('phone_answer', { upper: true }); g.sfx('dial');
+        await pause(g, 0.8);
+      }, { keepCamera: true });
+
+      await cut(g, 'neb-core');
+      const c = ship(g, { jacked: true });
+      const tank = g.hero(TANK, 'operator', { control: 'none' }); tank.pose('operate');
+      const o = g.anchor('operator');
+      await scene(g, async () => {
+        face(g, tank, { d: 1.0, ang: 0.6, noclip: false });
+        await g.say('call.1');
+        push(g, local(o, o[3], 1.6, 2.0, -2.8), local(o, o[3], 0, 1.5, 1), { fov: 46, dur: 5 });
+        await g.say('call.2');
+        g.say('call.3', { wait: false });
+        await pause(g, 0.5);
+      }, { keepCamera: true });
+      cam(g, local(o, o[3], 0.7, 1.9, -1.4), local(o, o[3], 0, 1.7, 1.4), { fov: 46 });
+      g.sfx('typing');
+      await search(g, { onFound: () => g.say('call.4', { wait: false }) });
+      await g.until(() => !g.line, 3);
+      await scene(g, async () => {
+        const hd = headOf(c.trinity);
+        push(g, local(hd, c.trinity.yaw, 0.3, 0.45, 0.45), hd, { fov: 30, dur: 1.5, aperture: 0.8 });
+        c.trinity.effect('code', 0.6); c.trinity.anim('spasm', { dur: 1, upper: true });
+        await pause(g, 1.2);
+      }, { keepCamera: true });
+
+      await cut(g, 'gov-roof', { variant: 'calm' });
+      h = fresh(g, 'heli', { rotor: 0 }); bodies(g);
+      corpse(g, 'pilot', 'pilot', [DX - 0.8, 0, DZ - 1.6, E]);
+      neo = g.hero('neo:coat', [DX - 0.4, 0, DZ, E], { kit: 'runner', cam: CAM });
+      trinity = g.spawn('trinity', 'trinity:leather', [DX + 1.0, 0, DZ, W], { glasses: false });
+      await scene(g, async () => {
+        face(g, trinity, { d: 0.8, ang: 0.2, fov: 30 });
+        trinity.emote('sleep'); trinity.effect('code', 0.5); g.sfx('code', { vol: 0.6 });
+        await g.tween(q(g, 1.0), u => trinity.effect('code', 0.5 * (1 - u)));
+        trinity.emote('focus');
+        await g.say('go.1');
+      }, { cam: { yaw: N } });
+      trinity.effect('code', 0);
+      g.music('rescue', { level: 0.6 });
+      trinity.run(['steps', 'steps_top', 'board2'], { speed: 6 });
+      await g.reach('steps', { text: 'Run to the helicopter', r: 2.5, keep: true });
+      await g.reach('board', { r: 2.2 });
+      await scene(g, async () => {
+        neo.place([5, 0, -6, N]); trinity.place([6.5, 0, -7, N]);
+        neo.run(['steps', 'steps_top', 'board']); trinity.run(['steps', 'steps_top', 'board2']);
+        await g.cam.shot({ pos: [4, 1.6, 2], look: [3, 2.2, -20], fov: 46, dur: q(g, 2.2), to: { pos: [4.5, 2.0, -1] }, aperture: 0.1 });
+      }, { keepCamera: true });
+
+      await cut(g, 'gov-office', { variant: 'wet' });
+      captive(g).effect('wet', 1);
+      const smith = g.spawn('smith', 'smith', [1.6, 0, -0.6, 1.0], { fx: { wet: 1 } });
+      g.spawn('brown', 'brown', [1.2, 0, 1.4, 1.6], { fx: { wet: 1 } });
+      const jones = g.spawn('jones', 'jones', 'door_out', { fx: { wet: 1 } });
+      g.music('tension', { level: 0.6 });
+      await scene(g, async () => {
+        g.prop('door').to({ state: 1 }, 0.4); g.sfx('door_open');
+        push(g, [0.2, 1.6, -1.8], [4, 1.5, 1.2], { fov: 42, dur: 3 });
+        jones.walk('door_in'); smith.look(jones);
+        await pause(g, 2);
+      }, { keepCamera: true });
+    } },
+  ],
 };

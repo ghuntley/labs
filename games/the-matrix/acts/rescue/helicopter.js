@@ -1,10 +1,560 @@
+// Chapter 24: the helicopter rescue.
 import lines from './lines/helicopter.js';
-// PLACEHOLDER
+import { TUNE, q, pause, scene, cut, cam, push, captive, face, corpse, shoot, burst, arm, morph, ship, TANK, heliPoint, crew, chatter, ride, slow, stop, fresh, recall, remember, loadout,
+  lerp, local, damp, easeOut, add, sub, norm, madd } from './common.js';
+import { track, strain } from './mech.js';
+import { setHeli, hover, flyTo, rope, noRope, pilot, settle, minigun, sprint, drag, shatterAll, aimGun, gunPivot } from './flight.js';
+import { AIR, OFFICE as O, B212, N, S, E, W } from './layout.js';
+import { ROUTE, APPROACH } from './city.js';
+
+const say = (g, id, o) => g.say(id, { wait: false, ...o });
+const L = AIR.land, G = AIR.glass, CX = (L.x0 + L.x1) / 2, LY = L.y;
+const ROOFCAM = { dist: 3.6, shoulder: 0.5, height: 1.6 };
+const wet = { fx: { wet: 1 } };
+
+// The aircraft and its crew, hovering outside the bay.
+function aircraft(g, o = {}) {
+  const h = fresh(g, 'heli', { rotor: 1, gun: 1, ...(o.data || {}) }); h.show(true);
+  const at = o.at || AIR.hover; setHeli(h, at, at[3]);
+  noRope(g);
+  const c = crew(g, h, o);
+  if (c.neo) { c.neo.pose('rifle_aim'); aimGun(h, norm(sub([0, 1.3, 0], gunPivot(h)))); }
+  return { h, ...c };
+}
+const agent = (g, id, at, o = {}) => { const a = g.spawn(id, id, at, { ...wet, ...o }); return a; };
+const prisoner = g => { const m = captive(g); m.effect('wet', 1); return m; };
+function wrecked(g) { shatterAll(g); g.prop('damage').set({ state: 1 }); g.prop('chair2').set({ pos: [2.6, 0, -4.6], rot: [1.4, 0.7, 0] }); g.prop('leads').show(false); g.prop('tray').show(false); }
+const fallen = g => [['cop', [-2.2, 0, -4.6, 0.5]], ['soldier', [2.3, 0, -2.2, 2]], ['soldier', [-1.6, 0, 1.6, 4]]].forEach(([c, p], i) => corpse(g, 'dead' + i, c, p, { front: i % 2, seed: 30 + i, ...wet }));
+// Cameras on the aircraft.
+const onHeli = (g, h, pos, look, fov = 40, o = {}) => ride(g, () => ({ pos: heliPoint(h, pos), look: typeof look === 'function' ? look() : heliPoint(h, look), fov, roll: o.roll }), o);
+const pilotCam = (g, h) => onHeli(g, h, [0.35, 1.95, 3.05], [-0.55, 1.85, 2.35], 40, { aperture: 0.5 });
+const gunnerCam = (g, h) => onHeli(g, h, [-2.3, 2.25, 1.3], [-0.35, 2.3, 0.35], 36, { aperture: 0.5 });
+
+// Neo and Morpheus hanging together under the aircraft on a pendulum.
+function dangle(g, h, neo, m, len = 14) {
+  neo.mode = m.mode = 'fixed'; neo.pose('hang'); m.pose('hang'); neo.aim = null;
+  const st = { len, p: add(heliPoint(h, B212.rope), [0, -len, 0]), v: [0, 0, 0], on: true };
+  const place = () => {
+    const a = heliPoint(h, B212.rope), yaw = h.rot[1];
+    neo.pos = [st.p[0], st.p[1] - 2.1, st.p[2]]; neo.yaw = yaw + Math.PI / 2;
+    m.pos = local(neo.pos, neo.yaw, 0.1, -0.75, 0.42); m.yaw = neo.yaw + Math.PI;
+    neo.ik = { handR: st.p, handL: m.at(0, 1.5, 0.1) }; m.ik = { handR: neo.at(0.15, 1.5, 0), handL: neo.at(-0.15, 1.45, 0) };
+    rope(g, [a, st.p], 0);
+  };
+  place();
+  st.off = g.every(dt => {
+    if (!st.on || dt <= 0) return;
+    const a = heliPoint(h, B212.rope);
+    st.v[1] -= 14 * dt; for (let i = 0; i < 3; i++) { st.v[i] *= Math.exp(-0.9 * dt); st.p[i] += st.v[i] * dt; }
+    const d = sub(st.p, a), l = Math.hypot(...d);
+    if (l > st.len) { const n = d.map(v => v / l), out = (st.v[0] * n[0] + st.v[1] * n[1] + st.v[2] * n[2]); st.p = madd(a, n, st.len); if (out > 0) st.v = madd(st.v, n, -out); }
+    place();
+  });
+  st.snap = () => { st.p = add(heliPoint(h, B212.rope), [0, -st.len, 0]); st.v = [0, 0, 0]; place(); };
+  st.drop = () => { st.on = false; st.off(); neo.ik = {}; m.ik = {}; };
+  return st;
+}
+const unmount = a => { a.data.unmount?.(); a.data.unmount = null; a.pitch = a.roll = 0; a.aim = null; };
+
+// Neo braced at the edge with Trinity on the line below.
+function lifeline(g, neo, t) {
+  const st = { depth: 11, swing: 0, ph: 0, out: 1.6 };
+  t.mode = 'fixed'; t.pose('hang'); t.yaw = S;
+  const hand = () => neo.at(0, 0.9, 0.5), lip = [CX, LY + 0.4, L.z0 - 0.05];
+  const upd = dt => {
+    st.ph += dt;
+    const sw = Math.sin(st.ph * 2.2) * st.swing;
+    const top = [CX + sw * 1.5, LY - st.depth, L.z0 - st.out - Math.abs(Math.cos(st.ph * 1.1)) * st.swing];
+    t.pos = [top[0], top[1] - 2.1, top[2]]; t.ik = { handR: top, handL: [top[0], top[1] - 0.15, top[2]] };
+    rope(g, [hand(), lip, top], 0);
+  };
+  upd(0); st.off = g.every(upd); st.upd = upd;
+  return st;
+}
+const brace = (g, neo) => { neo.mode = 'fixed'; neo.place([CX, LY, L.z0 + 1.3, N]); neo.pose('sit_floor'); neo.data.seat = 0; };
+
 export default {
-  id: 'helicopter', lines, sets: ['greybox'], cast: ['neo'],
-  beats: [{ id: 'start', title: "He Is Going to Make It", film: [6467,6776], set: 'greybox', async run(g) {
-    g.hero('neo', 'start');
-    await g.say('intro.1');
-    await g.reach('c', 'Walk to the marker');
-  } }],
+  id: 'helicopter', lines, sets: ['gov-air', 'neb-core'],
+  cast: ['neo:black', 'trinity:leather', 'morpheus:captive', 'smith', 'brown', 'jones', 'soldier', 'cop', TANK, 'neo:ship', 'trinity:ship', 'morpheus:ship'],
+  clips: ['minigun_fire', 'hang', 'sit_drive', 'agent_dodge', 'struggle', 'dive', 'roll', 'embrace', 'sit_floor'],
+  fx: ['glass_shatter', 'muzzle_big', 'brass_rain', 'explosion', 'fireball', 'splash', 'debris'],
+
+  beats: [
+    // ------------------------------------------------------------------ 1
+    { id: 'approach', title: 'Approach', film: [6467, 6473], set: 'gov-air', async run(g) {
+      const a0 = APPROACH[0];
+      const { h, trinity } = aircraft(g, { at: [...a0, E] });
+      prisoner(g);
+      const smith = agent(g, 'smith', [1.4, 0, -0.4, 1.2]), brown = agent(g, 'brown', [2.2, 0, 1.3, 2.4]), jones = agent(g, 'jones', [3.2, 0, 0.4, -1.6]);
+      g.music('rescue', { level: 0.6 });
+      g.grade({ fade: 1 }, true); g.fadeIn(0.8);
+      await scene(g, async () => {
+        g.ambience('sprinklers');
+        push(g, [0.3, 1.6, -2.2], [2.4, 1.6, 0.6], { fov: 40, dur: 3 });
+        smith.look(jones); jones.anim('nod'); brown.look(smith);
+        await pause(g, 1.8);
+        g.ambience('helicopter'); g.sfx('heli');
+        flyTo(g, h, [...APPROACH[1], E], 4, { ease: t => t, pitch: 0.15 });
+        ride(g, () => ({ pos: add(h.pos, [16, 3, -14]), look: add(h.pos, [0, 2, 0]), fov: 45 }), { aperture: 0 });
+        await pause(g, 1.5);
+        pilotCam(g, h);
+        await g.say('approach.1');
+      }, { keepCamera: true });
+      g.ambience('helicopter');
+      setHeli(h, APPROACH[1], E, 0.15);
+      g.possess(trinity, { control: 'none' }); trinity.mode = 'fixed';
+      g.banner('Take the controls', 'You are Trinity', 2.5);
+      chatter(g, [3, 'approach.2']);
+      const r = await pilot(g, h, { pts: [...APPROACH.slice(1, 6), [-6, 5, -22]], label: 'Fly to the government tower', gates: 4, brake: true, speed: 30, corridor: 13 });
+      if (r.hits === r.gates) { g.score(300); g.toast('Perfect approach'); }
+      ride(g, () => ({ pos: [h.pos[0] * 0.6, h.pos[1] + 4, h.pos[2] - 16], look: [h.pos[0] * 0.5, h.pos[1] + 1, -8], fov: 55 }), { blend: 1, aperture: 0 });
+      await settle(g, h, [AIR.hover[0], AIR.hover[1] + 3, AIR.hover[2], AIR.hover[3]], { label: 'Line up with the corner office' });
+      await scene(g, async () => {
+        // The aircraft sinks into view over Morpheus's head.
+        g.ambience('sprinklers');
+        setHeli(h, [AIR.hover[0], 9, AIR.hover[2]], E);
+        for (const a of [smith, brown, jones]) { a.look(null); a.turn([0, 0, -10]); }
+        push(g, [0.2, 1.55, 1.6], [0, 1.7, -8], { fov: 48, dur: 4, k: 0.1, aperture: 0.1 });
+        g.sfx('heli'); g.intensity(1);
+        await flyTo(g, h, AIR.hover, 3, { ease: easeOut });
+      }, { keepCamera: true });
+    } },
+
+    // ------------------------------------------------------------------ 2
+    { id: 'minigun', title: 'No', film: [6473, 6524], set: 'gov-air', async run(g) {
+      const { h, neo } = aircraft(g); hover(g, h);
+      const m = prisoner(g);
+      g.prop('chair2').set({ pos: [-1.2, 0, -1.0], yaw: 2.4 });
+      const spots = { w: [[-2.0, 0, -4.4], [-2.2, 0, -2.6], [-3.4, 0, -1.3]], e: [[2.2, 0, -4.6], [2.6, 0, -2.4], [2.8, 0, 0.2]], e2: [[1.9, 0, 1.6], [3.2, 0, 1.4], [2.4, 0, -0.6]] };
+      const smith = arm(agent(g, 'smith', [...spots.e[0], N]), 'deagle'), brown = arm(agent(g, 'brown', [...spots.w[0], N]), 'deagle'), jones = arm(agent(g, 'jones', [...spots.e2[0], N]), 'deagle');
+      g.music('rescue', { level: 0.8 });
+      await scene(g, async () => {
+        onHeli(g, h, [-2.6, 1.75, 0.75], [-1.6, 1.72, 0.35], 30, { aperture: 0.7 });
+        g.sfx('minigun_spin'); await g.tween(q(g, 1.2), u => { h.data.spin = u * 0.5; });
+        face(g, smith, { d: 0.95, ang: 0.2, k: 0.15 });
+        await g.say('no.1');
+        gunnerCam(g, h);
+        await pause(g, 0.6);
+      }, { keepCamera: true });
+      h.data.spin = 0; g.intensity(1);
+      say(g, 'approach.3');
+      const cop = (id, cast, sp, from) => { const a = arm(g.spawn(id, cast, from || [...sp[0], N], { ...wet }), cast === 'cop' ? 'pistol' : 'rifle'); if (from) a.run([...sp[0], N]); a.pose(cast === 'cop' ? 'pistol_aim' : 'rifle_aim'); return { a, hp: TUNE.soldierHp, spots: sp }; };
+      for (const a of [smith, brown, jones]) a.pose('pistol_aim');
+      const k = loadout(g);
+      const r = await minigun(g, h, neo, {
+        friend: m, warn: 'careful.1', reinforceAt: 1,
+        waves: [
+          () => [{ a: brown, agent: true, spots: spots.w }, { a: jones, agent: true, spots: spots.e2 }, { a: smith, agent: true, hp: TUNE.agentHp * 1.6, spots: spots.e }],
+          () => { g.prop('door').set({ state: 1 }); g.toast('Reinforcements through the door'); return [cop('cop0', 'cop', [[1.9, 0, -5.2], [2.8, 0, -4.8]], 'door_in'), cop('sol0', 'soldier', spots.w, [3.9, 0, 1.6, W]), cop('sol1', 'soldier', spots.e2, 'door_out')]; },
+          () => [cop('sol2', 'soldier', spots.e, 'door_in'), cop('sol3', 'soldier', [[-2.0, 0, -5.0], [-1.9, 0, -3.4]], [3.9, 0, 1.6, W]), cop('cop1', 'cop', spots.e2, 'door_out')],
+        ],
+        onKill: (t, s) => { if (t.a === jones) g.prop('chair2').to({ pos: [2.6, 0, -4.6], rot: [1.4, 0.7, 0] }, 0.4); },
+      });
+      g.score(Math.round(r.hull * 300 * (k.stunt < 1 ? 1.2 : 1)));
+      shatterAll(g); g.prop('damage').set({ state: 1 });
+      await scene(g, async () => {
+        // Casings rain down the face of the tower.
+        cam(g, [5, -22, -11], [0, 0, -15], { fov: 60, roll: 1.2, aperture: 0 });
+        for (let i = 0; i < 6; i++) g.after(i * 0.25, () => g.fx('brass_rain', { pos: heliPoint(h, [-1.5, 0.5 - i, 0.3]), scale: 2.5 }));
+        h.data.brass = 1;
+        await pause(g, 2);
+        h.data.brass = 0;
+        onHeli(g, h, [-2.6, 1.75, 0.75], [-1.6, 1.72, 0.35], 30, { aperture: 0.7 });
+        g.fx('steam_puff', { pos: heliPoint(h, [-2.2, 1.72, 0.35]) });
+        await g.tween(q(g, 1.2), u => { h.data.spin = 0.6 * (1 - u); });
+        gunnerCam(g, h);
+        await g.say('down.1');
+      }, { keepCamera: true });
+    } },
+
+    // ------------------------------------------------------------------ 3
+    { id: 'breakout', title: 'Get Up', film: [6524, 6565], set: 'gov-air', async run(g) {
+      const { h, neo } = aircraft(g); hover(g, h); wrecked(g); fallen(g);
+      neo.pose('idle_tense');
+      const m = prisoner(g);
+      g.music('tension', { level: 0.7 });
+      let sol = g.spawn('sol', 'soldier', 'corr_s', { ...wet }), smith;
+      await scene(g, async () => {
+        push(g, [0.5, 1.6, -12], [0, 1.1, 0], { fov: 40, dur: 3, k: 0.15, aperture: 0.2 });
+        await pause(g, 1.8);
+        face(g, sol, { d: 1.6, ang: 0.2, dy: -0.15 });
+        smith = await morph(g, sol, 'smith', 'smith', { spawn: { ...wet } });
+        gunnerCam(g, h);
+        await g.say('getup.1');
+      }, { keepCamera: true });
+      if (!smith) { sol.remove(); smith = agent(g, 'smith', 'corr_s'); }
+      arm(smith, 'deagle');
+      g.possess(m, { control: 'none' }); m.mode = 'fixed';
+      const will = recall(g, 'will', 0.5);
+      g.banner('Break free', will > 0.7 ? 'You are Morpheus. Your will held firm.' : 'You are Morpheus', 2.5);
+      face(g, m, { d: 1.0, ang: 0.3, up: 0.25, k: 0.1, dur: 3 });
+      m.look([0, 3, -0.8]); m.emote('focus', 1);
+      await pause(g, 1.2);
+      // Cuffs first.
+      cam(g, [0.6, 0.6, 1.1], [0, 0.6, 0.25], { fov: 36, aperture: 0.7 });
+      const presses = Math.round(TUNE.breakoutMash * (will > 0.7 ? 0.8 : 1));
+      await strain(g, { fill: true, presses, drain: 0.12, label: 'Snap the cuffs', gripLabel: 'STRENGTH', onPull: s => { if (s.n % 3 === 1) { m.anim('struggle', { dur: 0.6 }); g.sfx('lock', { vol: 0.4, rate: 0.8 + s.grip * 0.5 }); } } });
+      g.sfx('cable_snap', { rate: 1.4 }); g.fx('sparks', { pos: [0, 0.6, 0.25] }); g.shake(0.3);
+      await scene(g, async () => {
+        smith.place([6, 0, 9, N]); smith.walk([6, 0, 3, N], { speed: 1.6 });
+        g.cam.handheld = 2;
+        push(g, [6.4, 1.5, 3.5], [6, 1.5, 9], { fov: 40, dur: 2.5 });
+        await pause(g, 1.8);
+      }, { keepCamera: true });
+      m.look(null); m.emote('rage', 1);
+      face(g, m, { d: 1.3, ang: -0.35, up: -0.2, dy: -0.15, dur: 4 });
+      g.music('rescue', { level: 1 });
+      await strain(g, { fill: true, presses: presses + 2, drain: 0.15, label: 'Tear loose from the chair', gripLabel: 'STRENGTH', onPull: s => { if (s.n % 3 === 1) { m.anim('struggle', { dur: 0.6 }); g.shake(0.15); } } });
+      await scene(g, async () => {
+        m.stopAnim();
+        face(g, m, { d: 1.0, ang: 0.1, up: -0.15, k: 0.2, dur: 1.5 });
+        g.shake(0.5); g.fx('splash', { pos: [0, 1.2, 0], scale: 1.5 });
+        await g.say('roar.1');
+        onHeli(g, h, [0.6, 2.2, 1.0], () => [0, 1, 0], 30);
+        m.mode = 'ground'; m.pose('idle'); m.place([0, 0, -0.5, N]);
+        g.prop('chair').to({ pos: [0.3, 0.1, 1.2], rot: [-1.4, N + 0.4, 0] }, q(g, 0.4));
+        await m.anim('stand_up', { dur: q(g, 1.0) });
+      }, { keepCamera: true });
+      m.stopAnim(); m.mode = 'fixed'; m.pose('idle'); m.place([0, 0, -0.6, N]); m.emote('effort', 1);
+      g.prop('chair').set({ pos: [0.3, 0.1, 1.2], rot: [-1.4, N + 0.4, 0] });
+      smith.place([6, 0, 1.5, W]); smith.pose('pistol_aim');
+      say(g, 'run.1');
+      const holes = g.prop('holes');
+      ride(g, () => ({ pos: [m.pos[0] * 0.5 + 0.6, 1.5, m.pos[2] + 2.8], look: [m.pos[0] * 0.5, 1.3, m.pos[2] - 5], fov: 55 }));
+      let n = 0;
+      const shootThrough = (z, y = 1.3) => {
+        const p = [O.x1 - 0.02, y, z];
+        g.fx('debris', { pos: p, dir: [-1, 0, 0], normal: [-1, 0, 0], surface: 'plaster', scale: 0.8 }); g.fx('dust', { pos: p, surface: 'plaster' });
+        g.fx('tracer', { pos: p, to: [O.x0, y, z] }); g.fx('impact', { pos: [O.x0, y, z], normal: [1, 0, 0], surface: 'plaster' });
+        g.sfx('deagle', { pos: p }); g.sfx('impact_concrete', { pos: p });
+        holes.set({ state: Math.min(1, ++n / 12) });
+      };
+      await sprint(g, m, {
+        z1: -5.6,
+        onCue: () => { for (let i = 0; i < 2; i++) g.after(i * 0.15, () => shootThrough(m.pos[2] - 1.5 - i * 0.6, 1.2 + i * 0.4)); },
+        onShot: (s, ok) => { shootThrough(m.pos[2] + (ok ? 0.5 : 0), 1.2); if (!ok) g.fx('blood', { pos: m.chest }); },
+      });
+    } },
+
+    // ------------------------------------------------------------------ 4
+    { id: 'catch', title: 'The Catch', film: [6565, 6589], set: 'gov-air', async run(g) {
+      const { h, neo } = aircraft(g); const hv = hover(g, h); wrecked(g); fallen(g);
+      g.prop('holes').set({ state: 1 }); g.prop('chair').set({ pos: [0.3, 0.1, 1.2], rot: [-1.4, N + 0.4, 0] });
+      neo.pose('idle_tense');
+      const m = g.spawn('morpheus', 'morpheus:captive', [0, 0, -3.5, N], { ...wet, mode: 'fixed' });
+      const smith = arm(agent(g, 'smith', 'door_in'), 'deagle'); smith.pose('pistol_aim');
+      g.music('rescue', { level: 1 });
+      const meet = [0, -3.2, -12.2];
+      await scene(g, async () => {
+        // Low on the water, then the hit.
+        cam(g, [0.9, 0.25, -6.6], [0, 0.6, -4], { fov: 44 });
+        m.speed = 5; m.moveDir = [0, 0, -1];
+        g.bg(async () => { for (let i = 0; i < 4; i++) { g.fx('splash', { pos: [...m.pos] }); g.sfx('splash', { vol: 0.5 }); await g.wait(0.2); } });
+        await g.tween(q(g, 0.8), u => { m.pos = [0, 0, lerp(-3.5, -5.8, u)]; }, t => t);
+        shoot(g, smith, m.at(0.1, 0.6, 0)); g.fx('blood_mist', { pos: m.at(0.1, 0.6, 0) }); m.effect('blood', 0.4);
+        m.speed = 0; m.anim('dive', { dur: 3, hold: true, root: false });
+        cam(g, [-9, 1.5, -13], [0, 0.5, -10], { fov: 50, aperture: 0 });
+        slow(g, 0.4, 1.5);
+        await g.tween(q(g, 0.6), u => { m.pos = [0, Math.sin(u * 2) * 0.8, lerp(-5.8, -8.6, u)]; }, t => t);
+        gunnerCam(g, h);
+        await g.say('wont.1');
+      }, { keepCamera: true });
+      m.speed = 0; m.pos = [0, 0.7, -8.6]; m.effect('blood', 0.4);
+      gunnerCam(g, h);
+      await g.qte({ action: 'jump', label: 'Dive after him', slow: 0.25, window: 2 });
+      unmount(neo); neo.yaw = S; neo.anim('dive', { dur: 4, hold: true, root: false });
+      if (!m.act) m.anim('dive', { dur: 4, hold: true, root: false });
+      g.sfx('whoosh_cine'); g.sfx('slow_in');
+      const n0 = [...neo.pos], m0 = [...m.pos];
+      // The film's rolled frame: the fall runs across the screen.
+      let k = 0;
+      ride(g, () => ({ pos: [-13 + k * 3, -1 - k * 2, -12.4], look: [0, lerp(0.5, meet[1] + 1, k), -12.4], fov: 55, roll: 1.45 }), { aperture: 0 });
+      const place = (u, ox = 0, oy = 0) => {
+        k = u;
+        m.pos = [0, lerp(m0[1], meet[1] - 0.6, u * u * 0.6 + u * 0.4), lerp(m0[2], meet[2] + 0.5, u)]; m.pitch = 0.9 * u + 0.2;
+        neo.pos = [ox * (1 - u * 0.7), lerp(n0[1], meet[1], u) + oy * (1 - u * 0.7), lerp(n0[2], meet[2] - 0.5, u)]; neo.pitch = 0.6 + 0.5 * u;
+        rope(g, [heliPoint(h, B212.rope), neo.at(0, 1, 0)], 1.5 * (1 - u));
+      };
+      await track(g, { update: s => place(Math.min(0.92, s.prog), (s.x - s.tx) * 1.5, (s.y - s.ty) * 1.5) });
+      await scene(g, async () => {
+        const k0 = k; await g.tween(q(g, 0.3), u => place(lerp(k0, 1, u)));
+        stop(g, TUNE.hitStopHeavyMs); g.sfx('punch'); g.shake(0.4); g.score(300, 'catch');
+        neo.stopAnim(); m.stopAnim(); neo.pitch = m.pitch = 0;
+        const d = dangle(g, h, neo, m, 9);
+        d.p = [0, meet[1] + 1.5, meet[2]]; d.v = [0, -8, 0];
+        ride(g, () => ({ pos: add(neo.pos, [-2.2, 1.8, -1.2]), look: add(neo.pos, [0, 1.3, 0]), fov: 40 }), { aperture: 0.5 });
+        g.sfx('cable_snap', { rate: 0.6 });
+        await g.say('got.1');
+        pilotCam(g, h);
+        await pause(g, 0.8);
+        hv.off(); g.sfx('heli');
+        ride(g, () => ({ pos: [-22, 4, -40], look: add(h.pos, [0, -3, 0]), fov: 50 }), { aperture: 0 });
+        g.tween(q(g, 3), u => { d.len = lerp(9, 14, u); });
+        await flyTo(g, h, [14, -2, -48, 2.6], 3.2, { pitch: 0.25, roll: 0.3 });
+      }, { keepCamera: true });
+    } },
+
+    // ------------------------------------------------------------------ 5
+    { id: 'descent', title: 'Going Down', film: [6589, 6645], set: 'gov-air', async run(g) {
+      const start = [12, -2, -44, 2.65];
+      const { h, neo, trinity } = aircraft(g, { at: start }); wrecked(g);
+      unmount(neo);
+      const m = g.spawn('morpheus', 'morpheus:captive', [0, 0, 0], { ...wet, mode: 'fixed' });
+      const d = dangle(g, h, neo, m, 12);
+      const smith = arm(agent(g, 'smith', [0.6, 0, -6.6, N + 0.3]), 'deagle'); smith.pose('pistol_aim'); smith.turn(h.pos, true);
+      g.music('action_big', { level: 0.9 });
+      let smoke = null;
+      const wound = () => { h.data.damage = 1; smoke ||= g.emit('smoke', { pos: heliPoint(h, B212.tail), scale: 2.5, color: '#222222' }); };
+      g.every(() => smoke?.set({ pos: heliPoint(h, B212.tail) }));
+      await scene(g, async () => {
+        flyTo(g, h, [20, -5, -60, 2.7], 4, { ease: t => t, pitch: 0.1 });
+        cam(g, [-0.6, 1.8, -3.6], add(h.pos, [0, 1, 0]), { fov: 40, aperture: 0.1 });
+        await burst(g, smith, add(h.pos, [0, 2, 0]), 3, 0.3, { spread: 1 });
+        face(g, smith, { d: 1.0, ang: 0.5 });
+        await burst(g, smith, add(h.pos, [0, 2, 0]), 2, 0.3);
+        onHeli(g, h, [4, 3.5, -4], B212.tail, 40);
+        await pause(g, 0.4);
+        const tp = heliPoint(h, B212.tail);
+        g.fx('sparks', { pos: tp, scale: 2 }); g.fx('explosion', { pos: tp, scale: 0.5, kind: 'air' }); g.sfx('explosion', { pos: tp, vol: 0.7 }); g.shake(0.5);
+        wound();
+        await pause(g, 0.9);
+        pilotCam(g, h); trinity.emote('effort');
+        await g.say('hit.1');
+      }, { keepCamera: true });
+      wound(); smith.remove();
+      setHeli(h, [20, -5, -60], 2.7); d.snap();
+      g.possess(trinity, { control: 'none' }); trinity.mode = 'fixed';
+      let told = false, puff = 0;
+      await pilot(g, h, {
+        pts: [[20, -5, -60], ...ROUTE.slice(2)], speed: 330 / TUNE.descentSec * 1.1, drift: true, gates: 4, seed: 2, corridor: 12,
+        label: 'Wrestle her down to the rooftop', progLabel: 'DESCENT', camBack: 20, camUp: 3, camSide: 5,
+        update: (s, dt) => {
+          if (!told && s.prog > 0.55) { told = true; say(g, 'hit.2'); }
+          if ((puff -= dt) <= 0) { puff = 0.5; g.fx('sparks', { pos: heliPoint(h, B212.tail) }); g.shake(0.12); }
+        },
+      });
+      if (!told) say(g, 'hit.2');
+      // Over the roof.
+      const over = [CX, LY + 15, L.z1 - 6, N];
+      await flyTo(g, h, over, 1.2);
+      g.possess(neo, { control: 'none' }); neo.mode = 'fixed';
+      ride(g, () => ({ pos: [CX - 5, LY + 1, L.z1 - 16], look: add(neo.pos, [0, 1, 0]), fov: 55 }), { aperture: 0 });
+      say(g, 'drop.1');
+      await g.qte({ action: 'jump', label: 'Let go', window: 2.2, slow: 0.4 });
+      await scene(g, async () => {
+        d.drop(); rope(g, [heliPoint(h, B212.rope), add(heliPoint(h, B212.rope), [0, -10, 2])], 0.5);
+        const land = g.anchor('land'), land2 = g.anchor('land2');
+        neo.pos[1] = Math.min(neo.pos[1], LY + 5); m.pos[1] = Math.min(m.pos[1], LY + 5);
+        neo.pose('fall'); m.pose('fall');
+        flyTo(g, h, [CX + 2, LY + 6, L.z0 - 12, N - 0.6], 3, { ease: t => t, roll: 0.3 });
+        await g.all(g.leap(neo, land, q(g, 0.6), { ease: t => t * t }), g.leap(m, land2, q(g, 0.6), { ease: t => t * t }));
+        g.sfx('land_hard'); g.shake(0.5); g.fx('land_dust', { pos: neo.pos }); g.fx('land_dust', { pos: m.pos });
+        neo.pose('idle'); m.pose('idle');
+        neo.anim('roll', { root: false }); m.anim('roll', { root: false });
+        await g.all(g.leap(neo, add(land, [0, 0, -3]), q(g, 0.7)), g.leap(m, add(land2, [0, 0, -3]), q(g, 0.7)));
+        await pause(g, 0.5);
+      }, { keepCamera: true });
+    } },
+
+    // ------------------------------------------------------------------ 6
+    { id: 'rope', title: 'Hold On', film: [6645, 6690], set: 'gov-air', async run(g) {
+      const { h, neo, trinity } = aircraft(g, { at: [CX + 2, LY + 2, L.z0 - 14, N - 0.8], data: { damage: 1 } });
+      unmount(neo); neo.mode = 'ground'; neo.pose('idle'); neo.place([CX - 1, LY, L.z1 - 12, N]);
+      g.spawn('morpheus', 'morpheus:captive', [CX + 2, LY, L.z1 - 10, N], { base: 'kneel' });
+      const hv = hover(g, h, [CX + 2, LY + 2, L.z0 - 14, N - 0.8], 6);
+      const smoke = g.emit('smoke', { pos: heliPoint(h, B212.tail), scale: 2.5, color: '#222222' });
+      let sag = 6;
+      const line = g.every(() => { smoke.set({ pos: heliPoint(h, B212.tail) }); rope(g, [neo.at(0, 1, 0), [CX, LY + 0.4, L.z0], heliPoint(h, B212.rope)], sag); });
+      g.music('action_big', { level: 0.8 });
+      await scene(g, async () => {
+        face(g, neo, { d: 1.0, ang: 0.4 }); neo.emote('fear');
+        g.tween(q(g, 4), u => { hv.base[1] = LY + 2 - u * 8; });
+        await g.say('rope.1');
+        push(g, neo.at(0.8, 1.9, -2), [CX, LY, L.z0 - 10], { fov: 46, dur: 2 });
+        await g.say('rope.2');
+      }, { keepCamera: true });
+      hv.base[1] = LY - 6;
+      ride(g, () => ({ pos: [CX + 2.5, LY + 1.0, Math.max(L.z0 + 1, neo.pos[2] - 6)], look: add(neo.pos, [0, 0.8, 0]), fov: 52 }));
+      g.sfx('cable_snap', { rate: 0.5 }); g.shake(0.5);
+      neo.mode = 'fixed'; neo.pose('sit_floor'); neo.data.seat = 0;
+      const z0 = neo.pos[2]; let dustT = 0;
+      g.sfx('skid');
+      const r = await drag(g, { update: (s, dt) => {
+        sag = 0; neo.pos = [lerp(CX - 1, CX, s.prog), LY, lerp(z0, L.z0 + 1.3, s.prog)];
+        if ((dustT -= dt) <= 0) { dustT = 0.2; g.fx('dust', { pos: [...neo.pos], scale: 0.6 }); }
+      } });
+      brace(g, neo); g.sfx('land_hard'); g.shake(0.5); stop(g, TUNE.hitStopLightMs);
+      if (r.grip > 0.8) g.score(150, 'brace');
+
+      // Trinity takes the line.
+      line(); hv.off(); trinity.remove();
+      const t = g.spawn('trinity', 'trinity:leather', h.pos, { mode: 'fixed', glasses: false, base: 'hang' });
+      const ll = lifeline(g, neo, t); ll.depth = 8; ll.out = 8; ll.swing = 0.5;
+      g.every(() => { if (h.visible) smoke.set({ pos: heliPoint(h, B212.tail) }); });
+      flyTo(g, h, [G.x, AIR.impact[1] + 6, G.z + 16, N + 2], 6, { ease: t => t, roll: 0.4, spin: 5 });
+      await scene(g, async () => {
+        cam(g, [CX + 1.5, LY + 6, L.z0 + 2], [CX, LY - 10, L.z0 - 8], { fov: 60, aperture: 0 });
+        await g.tween(q(g, 1.6), u => { ll.out = lerp(8, 3, u); ll.depth = lerp(8, 11, u); });
+      }, { keepCamera: true });
+      ll.out = 3;
+      ll.swing = 1;
+      ride(g, () => ({ pos: [CX + 0.9, LY + 1.9, L.z0 + 2.6], look: add(t.pos, [0, 1, -2]), fov: 58 }), { aperture: 0.1 });
+      neo.emote('effort');
+      await strain(g, { dur: TUNE.holdSec * 0.7, lean: true, label: 'Hold the rope', fail: 'The rope tore out of your hands.', update: s => { ll.depth = 11 + (1 - s.grip) * 3; } });
+
+      await scene(g, async () => {
+        // Into the glass.
+        setHeli(h, [G.x - 4, AIR.impact[1] + 4, G.z + 22], N + 1.5, 0.2, 0.4);
+        cam(g, [G.x + 16, AIR.impact[1] + 8, G.z + 34], [G.x, AIR.impact[1], G.z], { fov: 55, aperture: 0 });
+        await flyTo(g, h, [G.x, AIR.impact[1] - 1.5, G.z + 3, N + 3], 1.0, { ease: t => t, roll1: 0.5, pitch1: 0.3 });
+        const fac = g.prop('facade');
+        g.sfx('crash'); g.sfx('boom_low'); g.shake(0.6);
+        cam(g, [G.x, AIR.impact[1] + 2, G.z + 40], [G.x, AIR.impact[1], G.z], { fov: 50, aperture: 0 });
+        slow(g, 0.5, 1.5);
+        h.data.rotor = 0;
+        flyTo(g, h, [G.x, AIR.impact[1] - 2, G.z - 2, N + 3.4], 1.6, { roll1: 0.6 });
+        await fac.to({ state: 0.5 }, q(g, 1.6), t => t);
+        g.fx('explosion', { pos: [G.x, AIR.impact[1], G.z + 2], kind: 'crash', scale: 6, dir: [0, 0, 1] });
+        g.fx('fireball', { pos: [G.x, AIR.impact[1], G.z + 6], scale: 6 });
+        g.fx('glass_shatter', { pos: [G.x, AIR.impact[1], G.z + 1], dir: [0, 0, 1], scale: 8, size: [30, 30, 1] });
+        g.fx('shockwave', { pos: [G.x, AIR.impact[1], G.z + 1], kind: 'wall', normal: [0, 0, 1], scale: 6 });
+        g.sfx('explosion_big'); g.sfx('glass_break'); g.shake(TUNE.shakeBlast); g.flash(0.7);
+        h.show(false); smoke.stop();
+        g.emit('smoke', { pos: [G.x, LY - 30, G.z + 8], scale: 12 }); g.emit('fire', { pos: [G.x, LY - 40, G.z + 6], scale: 8 });
+        fac.to({ state: 1 }, q(g, 2));
+        await pause(g, 1.4);
+        // Trinity swings in front of the fire.
+        ll.swing = 0;
+        ride(g, () => ({ pos: [CX + 1.2, LY + 1.5, L.z0 + 0.5], look: add(t.pos, [0, 0.5, -3]), fov: 60 }), { aperture: 0 });
+        await g.tween(q(g, 1.0), u => { ll.out = lerp(2, 9, u); ll.depth = lerp(11, 7, u); }, easeOut);
+        await g.tween(q(g, 0.8), u => { ll.out = lerp(9, 0.6, u); ll.depth = lerp(7, 11, u); }, x => x * x);
+        g.prop('crack').set({ state: 1 }); g.fx('impact', { pos: [CX, LY - 10, L.z0], normal: [0, 0, -1], surface: 'glass', scale: 3 }); g.sfx('impact_glass'); g.shake(0.4);
+        ll.out = 0.8;
+        await pause(g, 0.8);
+        face(g, neo, { d: 1.2, ang: 0.5, up: 0.1 });
+        await g.say('rope.3');
+      }, { keepCamera: true });
+    } },
+
+    // ------------------------------------------------------------------ 7
+    { id: 'path', title: 'Walking the Path', film: [6690, 6746], set: 'neb-core', async run(g) {
+      let c = ship(g, { jacked: true });
+      let tank = g.spawn('tank', TANK, 'operator', { base: 'operate' });
+      g.music('resolve', { level: 0.8 });
+      await scene(g, async () => {
+        tank.pose('idle'); tank.anim('come_on', { upper: true });
+        face(g, tank, { d: 1.6, ang: 0.9, k: 0.4, dur: 2.5 });
+        await g.say('knew.1');
+      }, { keepCamera: true });
+
+      await cut(g, 'gov-air', { variant: 'after' });
+      g.prop('crack').set({ state: 1 }); noRope(g);
+      const neo = g.hero('neo:black', 'edge', { control: 'none', walkOnly: true, glasses: false, cam: ROOFCAM });
+      const t = g.spawn('trinity', 'trinity:leather', 'edge', { glasses: false, mode: 'fixed' });
+      const m = g.spawn('morpheus', 'morpheus:captive', [CX - 2, LY, L.z0 + 9, N]);
+      brace(g, neo);
+      const ll = lifeline(g, neo, t); ll.depth = 9; ll.out = 0.9; ll.swing = 0.2;
+      ride(g, () => ({ pos: [CX + 4, LY + 1.5, L.z0 - 5], look: [CX, lerp(LY, t.pos[1] + 1.5, 0.5), L.z0], fov: 55 }), { aperture: 0.1 });
+      await strain(g, { fill: true, presses: TUNE.haulPresses, drain: 0.08, label: 'Haul Trinity up', gripLabel: 'ROPE', update: (s, dt) => { ll.depth = damp(ll.depth, lerp(9, 0.5, s.grip), 6, dt); } });
+      await scene(g, async () => {
+        ll.off(); noRope(g); t.ik = {};
+        cam(g, [CX - 5, LY + 1.2, L.z0 + 6], [CX, LY + 1, L.z0 + 2], { fov: 44 });
+        neo.mode = 'ground'; neo.pose('idle'); delete neo.data.seat; neo.place([CX, LY, L.z0 + 2.2, N]);
+        t.anim('climb_up', { root: false });
+        await g.leap(t, [CX, LY, L.z0 + 1.2], q(g, 0.9), { arc: 0.5, face: false });
+        t.mode = 'ground'; t.pose('idle');
+        neo.place('embrace'); t.place('embrace2');
+        neo.anim('embrace', { hold: true }); t.anim('embrace', { hold: true });
+        push(g, [CX + 0.35, LY + 1.6, L.z0 + 5.0], [CX + 0.35, LY + 1.6, L.z0 + 3.2], { fov: 34, dur: 4, k: 0.1, aperture: 0.6 });
+        m.walk('sage', { speed: 1.2 });
+        await pause(g, 3);
+        neo.stopAnim(); t.stopAnim();
+        neo.place([CX - 0.2, LY, L.z0 + 3.2]); t.place([CX + 1.0, LY, L.z0 + 3.4]); m.place('sage');
+        neo.turn(m, true); t.turn(m, true); m.turn(t, true);
+        await g.talk(['path.1'], { kinds: ['ots'] });
+      });
+      ll.off(); noRope(g); t.ik = {}; neo.stopAnim(); t.stopAnim(); delete neo.data.seat;
+      neo.mode = t.mode = 'ground'; neo.pose('idle'); t.pose('idle');
+      neo.place([CX - 0.2, LY, L.z0 + 3.2]); t.place([CX + 1.0, LY, L.z0 + 3.4]); m.place('sage');
+      neo.turn(m, true); t.turn(m, true); m.turn(neo, true);
+      const faith = recall(g, 'belief') === 'faith';
+      const opts = [{ line: 'path_a.1', value: 'a' }, { line: 'path_b.1', value: 'b' }];
+      remember(g, 'doubt', await g.choose(faith ? opts.reverse() : opts, { prompt: 'The Oracle said you were not the One.' }));
+      await scene(g, async () => {
+        await g.talk(['path2.1', 'path2.2'], { kinds: ['close', 'ots'] });
+        m.hold('cellphone'); m.anim('phone_answer', { upper: true });
+        await pause(g, 0.8);
+      }, { keepCamera: true });
+
+      await cut(g, 'neb-core');
+      c = ship(g, { jacked: true }); c.morpheus.emote('neutral');
+      tank = g.spawn('tank', TANK, 'operator', { base: 'operate' });
+      const o = g.anchor('operator');
+      await scene(g, async () => {
+        face(g, tank, { d: 1.1, ang: 0.8 });
+        await g.talk(['exit.1', 'exit.2', 'exit.3'], { cam: false });
+        push(g, local(o, o[3], -1.6, 2.0, -2.8), local(o, o[3], 0, 1.5, 1), { fov: 46, dur: 6 });
+        g.sfx('typing');
+        await g.talk(['exit.4', 'exit.5'], { cam: false });
+      }, { keepCamera: true });
+    } },
+
+    // ------------------------------------------------------------------ 8
+    { id: 'trace', title: 'The Trace', film: [6746, 6776], set: 'gov-air', stage: { variant: 'after' }, async run(g) {
+      noRope(g); g.prop('crack').set({ state: 1 });
+      const door = g.prop('plantdoor'), harness = g.prop('harness').show(true), dz = door.pos[2];
+      g.music('dread', { level: 0.7 });
+      const smith = g.hero('smith', [AIR.plant.x0 - 0.6, LY, dz, W], { walkOnly: true, cam: ROOFCAM });
+      const jones = g.spawn('jones', 'jones', [AIR.plant.x0 - 0.6, LY, dz - 0.3, W], { visible: false });
+      const brown = g.spawn('brown', 'brown', [AIR.plant.x0 - 0.6, LY, dz + 0.3, W], { visible: false });
+      smith.show(false);
+      await scene(g, async () => {
+        push(g, [CX - 3, LY + 1.6, dz], [door.pos[0], LY + 1.4, dz], { fov: 40, dur: 2, k: 0.2 });
+        await pause(g, 1.0);
+        door.to({ state: 1 }, q(g, 0.5)); g.sfx('door_open', { pos: door.pos });
+        await pause(g, 0.4);
+        cam(g, [AIR.plant.x0 - 2, LY + 0.4, dz + 4.5], [CX, LY + 1.2, dz - 2], { fov: 50 });
+        smith.show(true); smith.walk([CX + 2, LY, dz + 0.5, W], { speed: 1.8 });
+        await pause(g, 0.7);
+        jones.show(true); jones.walk('ag2', { speed: 1.6 });
+        await pause(g, 0.6);
+        brown.show(true); brown.walk('ag3', { speed: 1.6 });
+        await pause(g, 1.6);
+      });
+      door.set({ state: 1 });
+      for (const a of [smith, jones, brown]) a.show(true);
+      if (smith.distTo(door.pos) < 1.5) smith.place([CX + 2, LY, dz + 0.5, W]);
+      jones.walk('ag2'); brown.walk('ag3');
+      g.banner('Too late', 'You are Agent Smith', 2.2);
+      await g.interact(harness.pos, 'Snatch up the harness', { text: 'Search the empty roof', r: 2.2 });
+      await scene(g, async () => {
+        smith.turn(harness.pos, true); smith.anim('pickup');
+        cam(g, add(harness.pos, [-1.2, 0.5, 0.8]), add(harness.pos, [0, 0.2, 0]), { fov: 38, aperture: 0.6 });
+        await pause(g, 0.6);
+        harness.show(false); smith.hold('harness');
+        face(g, smith, { d: 1.5, ang: 0.4, dy: -0.2 });
+        await g.say('trace.1');
+        smith.anim('throw'); await pause(g, 0.4);
+        smith.hold(null); harness.set({ visible: true, pos: smith.at(0.3, 1.5, 0.4) }); g.sfx('whoosh');
+        await g.leap(harness, [CX - 4, LY, dz + 5], q(g, 0.7), { arc: 1 });
+        jones.place(smith.at(-1.3, 0, 0.8)); brown.place(smith.at(1.3, 0, 0.9));
+        for (const a of [jones, brown]) { a.turn(smith, true); }
+        smith.turn(jones, true);
+        await g.talk(['trace.2', 'trace.3', 'trace.4'], { kinds: ['two', 'ots', 'close'] });
+        g.sfx('boom_low');
+      });
+      harness.set({ visible: true, pos: [CX - 4, LY, dz + 5] }); smith.hold(null);
+      await g.reach('ag_edge', { text: 'Look out over the city', r: 2 });
+      await scene(g, async () => {
+        smith.place('ag_edge');
+        push(g, smith.at(0.7, 1.8, -2.2), smith.at(0, 1.5, 10), { fov: 44, dur: 2 });
+        await pause(g, 1.2);
+        face(g, smith, { d: 1.0, ang: 0.3, k: 0.2, dur: 4 });
+        await g.say('trace.5');
+        g.sfx('sting');
+        await pause(g, 0.8);
+        await g.fadeOut(q(g, 1));
+      }, { keepCamera: true });
+    } },
+  ],
 };
