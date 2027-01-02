@@ -1,4 +1,5 @@
 // Filmic tone mapping and colour grading, baked into a 3D LUT. Pure JS.
+// fx/grade.js imports LUT_SIZE, LOG_MIN, LOG_MAX, resolveGrade and gradeColor from this file.
 
 export const LUT_SIZE = 32;
 export const LOG_MIN = -11, LOG_MAX = 6.5; // log2 range of scene-linear input covered by the LUT
