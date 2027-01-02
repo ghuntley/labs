@@ -233,12 +233,23 @@ try {
       }
       return out;
     };
+    const company = on => {
+      const h = WIT.hud, $ = id => document.getElementById(id);
+      if (!h.solo) {
+        const solo = h.solo = { vis: h.vis.bind(h), cls: h.cls.bind(h), text: h.text.bind(h) };
+        h.vis = (id, v) => solo.vis(id, h.crowd && (id === 'party' || id === 'give') ? true : v);
+        h.cls = (id, c, v) => solo.cls(id, c, h.crowd && id === 'net' ? true : v);
+        h.text = (id, v) => solo.text(id, h.crowd && id === 'net' ? 'Live · 3' : v);
+        $('roster').innerHTML = '<li class="here"><span>Ada</span><span>here · 40%</span></li><li><span>Bo</span><span>The haunted house</span></li>';
+      }
+      h.crowd = on; h.vis('party', on); h.vis('give', on); h.cls('net', 'live', on); h.text('net', 'Offline');
+    };
     const frames = p => ev(p, () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(r)))));
     // the longest line spoken during each kind of play
     let longest;
     const states = [
       ['kitchen', null, 'line'], ['kitchen', 'ask', 'ask'], ['uriel', 'walk', 'walk'], ['uriel', 'walk', 'near'], ['kitchen', 'boots', 'hold'], ['hall', 'tables', 'rhythm'],
-      ['den', 'name', 'quiz'], ['column', 'glasses', 'fold'], ['flight', 'uriel', 'fly'], ['love', 'hate', 'arena'], ['kitchen', null, 'result'],
+      ['lab', 'math', 'quiz'], ['column', 'glasses', 'fold'], ['flight', 'uriel', 'fly'], ['love', 'hate', 'arena'], ['kitchen', null, 'result'],
     ];
     const groups = [[false, [[1280, 720], [1920, 1080], [1024, 640]]], [true, [[390, 844], [844, 390], [360, 640], [667, 375], [820, 1180], [1180, 820]]]];
     for (const [touchy, sizes] of groups) {
@@ -246,7 +257,8 @@ try {
       await ev(p, draw => { const c = WIT.hud.x; c.fillText = c.strokeText = t => { window.worldText = t; }; if (!draw) WIT.view.R.render = () => {}; }, !!shots);
       if (!longest) longest = await ev(p, async () => {
         const { loadScene } = await import('./js/campaign.js'), out = {};
-        for (const s of WIT.SCENES) for (const st of (await loadScene(s.i)).steps) for (const c of st.cues || []) if (c.t && c.t.length > (out[st.engine]?.t.length || 0)) out[st.engine] = { w: c.w, t: c.t, m: c.m };
+        // questions are never spoken over; their lines wait until the panel has gone
+        for (const s of WIT.SCENES) for (const st of (await loadScene(s.i)).steps) for (const c of st.engine === 'quiz' ? [] : st.cues || []) if (c.t && c.t.length > (out[st.engine]?.t.length || 0)) out[st.engine] = { w: c.w, t: c.t, m: c.m };
         return out;
       });
       for (const [id, to, kind] of states) {
@@ -257,9 +269,10 @@ try {
         if (kind === 'result') { await ev(p, () => { Object.assign(WIT.game.stats, { spots: 3, secrets: 2, games: 2, gates: 9, quiz: 2, perfect: 5 }); WIT.game.finish(); }); await p.waitForSelector('#result:not([hidden])'); }
         if (to && to !== 'ask') await ev(p, ([l, kind]) => {
           const g = WIT.game, h = WIT.hud;
+          h.bannerT = Math.min(h.bannerT, 0.01);
           if (l) { g.cue = { line: l, t: 0, dur: 1e6 }; h.handle(g, { type: 'cue', line: l }); }
           h.hint(document.getElementById('hint').textContent || 'Follow the golden star to carry on.', 1e6);
-          h.feed('Flawless +200'); h.handle(g, { type: 'sfx', n: 'thunder' }); h.capT = 1e6;
+          h.handle(g, { type: 'sfx', n: 'thunder' }); h.capT = 1e6;
           if (kind === 'arena') { h.word('Mrs. Whatsit is good'); h.wordT = 1e6; document.getElementById('word').style.animation = 'none'; }
           if (kind === 'hold') h.judge('Hold fast!', true), h.judgeT = 1e6;
           if (kind === 'fly') { g.game.d = g.game.len * 0.7; for (const q of g.game.gates) if (q.d < g.game.d) q.st = 1; g.game.air = 0.3; }
@@ -268,16 +281,22 @@ try {
           await p.setViewportSize({ width, height }); await wait(p, ([w, h]) => WIT.hud.w === w && WIT.hud.h === h, [width, height]);
           if (kind === 'fly') await ev(p, () => { WIT.game.game.air = 0.3; WIT.game.game.d = Math.min(WIT.game.game.d, WIT.game.game.len * 0.8); });
           if (kind === 'arena') await ev(p, () => { const G = WIT.game.game; G.waves.length = 0; G.waves.push({ id: 999, x: G.C.x, z: G.C.z, r: 1, t: -50 }); });
+          if (to && to !== 'ask') await ev(p, () => { document.getElementById('feed').textContent = ''; WIT.hud.feed('Flawless +200'); });
           await frames(p); await p.waitForTimeout(shots ? 700 : 50);
           for (const f of await ev(p, audit)) faults.add(`${width}x${height} ${kind}: ${f}`);
           if (shots) await p.screenshot({ path: `${shots}/${width}x${height}-${kind}.png` });
+          // and again with fellow travellers in the sky
+          await ev(p, company, true); await frames(p);
+          for (const f of await ev(p, audit)) faults.add(`${width}x${height} ${kind} with company: ${f}`);
+          if (shots) await p.screenshot({ path: `${shots}/${width}x${height}-${kind}-live.png` });
+          await ev(p, company, false);
         }
       }
       assert.equal(await ev(p, () => window.worldText), undefined, 'no words drawn over the world');
       await p.context().close();
     }
     assert.deepEqual([...faults], []);
-    console.log('layout: edges only and reachable controls on phone, tablet and desktop OK');
+    console.log('layout: edges only and reachable controls on phone, tablet and desktop, alone and in company OK');
   }
 
   // Safari's engine on an iPhone and an iPad, when Playwright's WebKit is installed.

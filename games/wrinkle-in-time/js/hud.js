@@ -46,12 +46,18 @@ export class Hud {
   arrange() {
     const up = !!this.upright, side = !!this.sided, high = !!this.short && !!this.staged, low = !!this.short && !!this.folding, compact = !!this.short || (up && this.w <= 700), key = `${up}${side}${high}${low}${compact}`;
     if (key === this.arranged) return; this.arranged = key;
-    const left = $('left'), dock = $('dock'), tr = $('tr');
-    if (up) $('vitals').after($('top')); else left.after($('top'));
-    if (compact && !side) $('score').after($('caption')); else $('hint').after($('caption'));
-    if (side) { $('hint').after($('party')); left.append($('feed')); } else { $(compact ? 'caption' : 'score').after($('party')); tr.append($('feed')); }
+    const left = $('left'), dock = $('dock'), tr = $('tr'), notes = $('notes'), shelf = side && up;
+    // above a panel docked at the bottom, both corners share one shelf
+    if (shelf) left.prepend(tr); else left.after(tr);
+    if (up) $('vitals').after($('top')); else tr.after($('top'));
+    if (shelf) { $('goalcount').after($('score')); tr.append($('party')); notes.append($('caption'), $('feed')); }
+    else {
+      tr.firstElementChild.after($('score'));
+      if (compact && !side) $('score').after($('caption')); else $('hint').after($('caption'));
+      if (side) { $('hint').after($('party')); left.append($('feed')); } else { $(compact ? 'caption' : 'score').after($('party')); tr.append($('feed')); }
+    }
     if (low) $('vitals').after($('foldbar')); else $('foldbox').append($('foldbar'));
-    if (side && up) left.append($('bark')); else if (high) $('top').prepend($('bark')); else dock.prepend($('bark'));
+    if (shelf) notes.before($('bark')); else if (high) $('top').prepend($('bark')); else dock.prepend($('bark'));
   }
   clear() { this.x.setTransform(1, 0, 0, 1, 0, 0); this.x.clearRect(0, 0, this.c.width, this.c.height); }
 
