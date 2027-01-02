@@ -95,8 +95,8 @@ export class CombatCam {
             let mx = 0, mz = 0; for (const e of src) { const d = Math.max(1, dist2(e.pos, a.pos)); mx += (e.pos[0] - a.pos[0]) / d / d; mz += (e.pos[2] - a.pos[2]) / d / d; }
             if (Math.hypot(mx, mz) > 0.05) want = Math.atan2(mx, mz);
           }
-          const way = tall > 0.4 ? this.findRoom(cam, a, want ?? cam.yaw, src, rdt) : null;
-          if (way !== null) cam.yaw = dampAngle(cam.yaw, way, C.tallRoomK, rdt);
+          const way = TUNE.on.camRoom && src.length ? this.findRoom(cam, a, want ?? cam.yaw, src, rdt, dist_) : (this.way = null);
+          if (way !== null) cam.yaw = dampAngle(cam.yaw, way, C.roomK, rdt);
           else if (want !== null) { const off = wrap(want - cam.yaw); if (Math.abs(off) > lerp(0.5, C.tallFollowRad, tall)) cam.yaw += clamp(off, -1, 1) * C.autoFollowK * rdt * (inp.device === 'touch' || g.auto ? 1.5 : 0.8) * lerp(1, 1.4, tall); }
         }
       }
@@ -206,19 +206,32 @@ export class CombatCam {
     this.wrote = { dist: cam.dist, shoulder: cam.shoulder, height: cam.height, baseFov: cam.baseFov };
   }
 
-  // How far back the camera can sit when looking along `yaw`.
-  roomBehind(a, yaw, pitch, y, max) {
-    const cp = Math.cos(pitch), hit = this.g.world.raycast([a.pos[0], y, a.pos[2]], [-Math.sin(yaw) * cp, -Math.sin(pitch), -Math.cos(yaw) * cp], max + C.collidePadM, 'cam');
-    return hit ? Math.max(0, hit.t - C.collidePadM) : max;
+  // How far back the camera can sit when looking along `yaw` and still see the hero past posts.
+  roomBehind(a, yaw, pitch, y, max, sh = 0) {
+    const W = this.g.world, cp = Math.cos(pitch), back = [-Math.sin(yaw) * cp, -Math.sin(pitch), -Math.cos(yaw) * cp], rx = -Math.cos(yaw), rz = Math.sin(yaw);
+    const o = [a.pos[0] + rx * sh, y, a.pos[2] + rz * sh], hit = W.raycast(o, back, max + C.collidePadM, 'cam');
+    let d = hit ? Math.max(0, hit.t - C.collidePadM) : max;
+    const lens = madd(o, back, d);
+    for (const s of [0, -C.roomClearM, C.roomClearM]) {
+      const q = [a.pos[0] + rx * s, y, a.pos[2] + rz * s], v = sub(lens, q), l = Math.hypot(v[0], v[1], v[2]); if (l < 0.1) continue;
+      const b = W.raycast(q, [v[0] / l, v[1] / l, v[2] / l], l, 'cam'); if (b) d = Math.min(d, Math.max(0, b.t - C.collidePadM));
+    }
+    return d;
   }
   // With a wall or post close behind, a heading near `want` that has room and still shows the opponents.
-  findRoom(cam, a, want, foes, rdt) {
+  findRoom(cam, a, want, foes, rdt, reach) {
     this.wayHold -= rdt;
     if ((this.wayT -= rdt) > 0) return this.way;
     this.wayT = C.sightCheckSec;
-    const y = cam.pivot?.[1] ?? a.pos[1] + cam.height, room = yaw => this.roomBehind(a, yaw, cam.pitch, y, C.tallRoomM);
+    const tall = this.tall, max = Math.min(C.roomM, reach), cramp = Math.min(lerp(C.crampM, C.tallCrampM, tall), max * 0.75);
+    const y = cam.pivot?.[1] ?? a.pos[1] + cam.height, sh = clamp(cam.curShoulder ?? 0, -1, 1), room = yaw => Math.min(max, this.roomBehind(a, yaw, cam.pitch, y, reach, sh));
     const open = room(want);
-    if (open >= C.tallCrampM && (this.way === null || this.wayHold <= 0)) return (this.way = null);
+    if (open >= cramp && (this.way === null || this.wayHold <= 0)) {
+      // the wanted heading is fine, but the camera rests just off it behind a post
+      const stuck = Math.abs(wrap(want - cam.yaw)) < 0.6 && room(cam.yaw) < cramp;
+      if (stuck && this.way === null) this.wayHold = C.roomHoldSec;
+      return (this.way = stuck ? want : null);
+    }
     const half = Math.atan(halfWidth(cam.fov || 60, aspectOf(this.g)));
     const near = foes.filter(e => dist2(e.pos, a.pos) < C.tallFitRangeM);
     const score = (yaw, r = room(yaw)) => {
@@ -227,13 +240,13 @@ export class CombatCam {
         const d = dist2(e.pos, a.pos), off = wrap(yawTo(a.pos, e.pos) - yaw), at = Math.abs(Math.atan2(Math.sin(off) * d, Math.cos(off) * d + r));
         seen += clamp(1.5 - at / half, 0, 1) / Math.max(1, d * 0.5);
       }
-      return r + C.tallRoomFoeW * seen / Math.max(1, near.length * 0.6) - C.tallRoomTurnW * Math.abs(wrap(yaw - cam.yaw));
+      return r + C.roomFoeW * seen / Math.max(1, near.length * 0.6) - C.roomTurnW * Math.abs(wrap(yaw - cam.yaw));
     };
     // a new heading has to be clearly better, so the camera does not hunt
-    let best = this.way, top = (best === null ? score(want, open) : score(best)) + C.tallRoomGain;
+    let best = this.way, top = (best === null ? score(want, open) : score(best)) + C.roomGain;
     if (best !== null) { const s = score(want, open); if (s > top) { best = null; top = s; } }
     for (const o of [0.4, -0.4, 0.8, -0.8, 1.2, -1.2, 1.6, -1.6]) { const yaw = want + o, s = score(yaw); if (s > top) { top = s; best = yaw; } }
-    if (best !== this.way) this.wayHold = C.tallRoomHoldSec;
+    if (best !== this.way) this.wayHold = C.roomHoldSec;
     return (this.way = best);
   }
 

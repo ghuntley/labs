@@ -129,7 +129,7 @@ const SCENES = {
   pieces: async S => {
     await S.stage('construct', async g => {
       const A = await import('./combat/arena.js');
-      g.hero('neo', [0, 0, -30, 0], { kit: 'hero' }); g.player.show(false);
+      g.hero('neo', [0, 0, -30, 0], { kit: 'hero' }); g.player.show(false); A.placeBounds(g, 19, { pylons: 0 });
       const row = (ids, z, gap) => ids.map((id, i) => [(i - (ids.length - 1) / 2) * gap, z, ...A.PIECES[id].size, 0, id]);
       A.placeCover(g, [...row(['counter', 'sofa', 'cases', 'console'], 0, 4), ...row(['column', 'wall', 'shoji', 'booth'], -8, 7)], { instant: true });
       A.placeCharge(g, 'c', [8.5, 0, 0]);
@@ -184,7 +184,7 @@ const SCENES = {
   // Gameplay framing and the cue layer, meant for every screen size.
   frame: async S => {
     const hold = (g, V, list) => { for (const e of g.combat.enc.list) { e.f.t = 99; e.f.anchored = true; } };
-    await S.stage('dojo', g => { g.hero('neo:dojo', [0, 0, -2, 0], { kit: 'hero' }); g.player.invulnerable = true; g.fight({ text: 'Defeat the brawlers', foes: [{ type: 'thug', at: [0.4, 0, 0.6], hp: 300 }, { type: 'thug', at: [2.6, 0, 1.5], hp: 300 }, { type: 'cop_melee', at: [-2.4, 0, 2], hp: 300 }], until: () => false, hints: false, barks: false }); });
+    await S.stage('dojo', g => { g.hero('neo:dojo', [-2.5, 0, -2, 0], { kit: 'hero' }); g.player.invulnerable = true; g.fight({ text: 'Defeat the brawlers', foes: [{ type: 'thug', at: [-2.1, 0, 0.6], hp: 300 }, { type: 'thug', at: [0.1, 0, 1.5], hp: 300 }, { type: 'cop_melee', at: [-4.9, 0, 2], hp: 300 }], until: () => false, hints: false, barks: false }); });
     await S.eval(hold); await S.step(1.2);
     await S.eval(g => { const [a, b, c] = g.combat.enc.list; g.combat.damage(c, 250, g.player, { quiet: true }); g.combat.command(a, 'cross'); g.combat.command(b, 'haymaker'); for (const e of [a, b]) { e.f.dur = 2; } g.combat.combo = g.player.f.combo = 7; g.player.f.comboT = 0; g.combat.callout('Perfect parry', 'perfect'); g.combat.callout('Wall slam', 'slam'); });
     await S.step(0.4); await S.shot('frame-crowd');

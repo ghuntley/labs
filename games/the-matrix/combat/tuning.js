@@ -8,7 +8,7 @@ export const TUNE = {
     hitStop: true, shake: true, hitFlash: true, magnetism: true, aimAssist: true, autoTarget: true,
     firstShotMiss: true, lastSliver: true, offscreenMercy: true, adaptive: true, finisherCam: true,
     killSlowmo: true, speedFov: true, autoVault: true, coyote: true, barks: true, hints: true, drops: true,
-    ragdoll: true, blood: true, musicIntensity: true, checkpoints: true, autoCounter: true, paired: true, ring: true, cover: true, pacing: true,
+    ragdoll: true, blood: true, musicIntensity: true, checkpoints: true, autoCounter: true, paired: true, ring: true, cover: true, pacing: true, camRoom: true,
   },
 
   // Player-facing options. The shell may write these.
@@ -160,8 +160,9 @@ export const TUNE = {
     // narrow (portrait) screens, blended in from aspect 1.2 down to 0.5
     tallFrom: 1.2, tallFull: 0.5, tallDistMul: 1.12, tallFovDeg: 5, tallSqueezeFovDeg: 6, tallGunDistMul: 1.2, tallShoulderMul: 0.35, tallGunShoulderM: 0.42, tallDropM: 0.45, tallThumbDropM: 0.25,
     tallPitchRad: -0.1, tallLockOffsetMul: 0.6, tallFitMaxM: 1.8, tallFitRangeM: 6, tallShiftM: 1.1, tallFollowRad: 0.22, tallCineMul: 1.45, tallOrbitFovDeg: 8, tallConeMin: 0.4,
-    // cramped by walls on narrow screens: keep the hero in frame and look for a heading with room
-    tallHeroFrac: 0.6, tallCrampM: 3.2, tallRoomM: 4.2, tallRoomGain: 0.8, tallRoomFoeW: 1.6, tallRoomTurnW: 0.7, tallRoomK: 2.5, tallRoomHoldSec: 1.2, tallDropFullM: 3.4, tallAimK: 5,
+    tallHeroFrac: 0.6, tallDropFullM: 3.4, tallAimK: 5,
+    // with a wall or post crowding the lens, look for a heading with room
+    crampM: 2.8, tallCrampM: 3.2, roomM: 4.2, roomGain: 0.8, roomFoeW: 1.6, roomTurnW: 0.7, roomK: 2.5, roomHoldSec: 1.2, roomClearM: 0.3,
     grabOffsetRad: 0.9,
   },
 

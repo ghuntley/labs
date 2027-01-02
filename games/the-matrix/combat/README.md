@@ -173,8 +173,8 @@ Anchors named `leap*` attract superhuman leaps. Props with `breakable: true, hp`
 
 Only icons, bars and reticles sit on targets. Every word goes to an edge dock from `core/layout.js`, beside the same icon that marks its target: prompts and status at the bottom, boss state at the top, callouts by the combo counter, spare weapons by the ammunition. Docks avoid the shell's HUD, and lesser words are dropped when space runs out. `createPainter(ctx, env)` draws without a page, for tests.
 
-### Camera on narrow screens
-`camera.js` reads `g.aspect`. Below 1.2 it widens and backs off a little, centres the group or the locked pair, lifts fighters above the thumbs and looks along the pair in cinematic inserts. With a wall or post close behind, it keeps the hero in frame and, when left alone, swings to a heading with more room (`TUNE.cam.tall*`). Screen shape affects framing only; the rules of a fight do not depend on it.
+### Camera
+`camera.js` reads `g.aspect`. Below 1.2 it widens and backs off a little, centres the group or the locked pair, lifts fighters above the thumbs and looks along the pair in cinematic inserts (`TUNE.cam.tall*`). Screen shape affects framing only; the rules of a fight do not depend on it. On any screen, a camera left alone with a wall or post crowding it swings to a heading with more room (`TUNE.on.camRoom`).
 
 ## Modes
 `modes.js` exports `MODES` and `HELP` for the shell. `?ch=ladder` is eight dojo bouts with four fighters, unlocking skills, optional feats and ranks. `?ch=survival` is twenty Construct waves with four loadouts, an upgrade after each wave, rearranging cover and a boss every fifth wave. `?ch=arena` is a hidden test fight. Best results persist in local storage (`the-matrix.combat-v1`).
