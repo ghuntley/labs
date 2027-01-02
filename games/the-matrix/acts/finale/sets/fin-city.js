@@ -17,8 +17,8 @@ export default {
     fog: { color: '#c0c0b0', density: 0.0008, falloff: 0.0025, start: 80, sun: 0.15, max: 0.9 },
     key: 0.14, ev: [-1, 0.3], exposure: -0.3, envI: 0.8, grade: { strength: 0.5, sat: 0.85, contrast: 1.1, warm: 0.1, teal: 0.4 } },
   // Harder, warmer light once Neo is above the rooftops.
-  aloft: { sun: { dir: SUN, color: '#fff0dc', intensity: 6, soft: 1 }, ambient: { sky: '#c0c8cc', ground: '#7a7064', intensity: 2.6 }, envI: 0.8,
-    fog: { color: '#c0b8a8', density: 0.0006, falloff: 0.002, start: 200, sun: 0.15, max: 0.9 }, ev: [0, 0], exposure: -0.6,
+  aloft: { sun: { dir: SUN, color: '#fff0dc', intensity: 6, soft: 1 }, ambient: { sky: '#c0c8cc', ground: '#7a7064', intensity: 3 }, envI: 0.8,
+    fog: { color: '#c0b8a8', density: 0.0006, falloff: 0.002, start: 200, sun: 0.15, max: 0.9 }, ev: [0, 0], exposure: -0.35,
     grade: { strength: 0.3, sat: 0.85, contrast: 1.14, warm: 0.2, teal: 0.25, balance: [1.05, 1, 0.95] } },
   variants: { roof: { look: 'rooftop', ambience: 'wind_high', anchors: { start: anchors.roof }, env: { sky: 'haze', sun: { dir: SUN_ROOF, color: '#fff8e6', intensity: 4.5, soft: 1.2 }, ambient: { sky: '#bfe0dc', ground: '#6a706a', intensity: 0.9 }, fog: { color: '#cfe6dc', density: 0.0012, falloff: 0.004, start: 0, sun: 0.5, max: 1 }, key: 0.26, ev: [-1, 1.2], exposure: 0, envI: 1, grade: { strength: 0.7, sat: 0.95, contrast: 1.12, warm: -0.1 } } } },
   assets: ['assets/finale/city.glb'],

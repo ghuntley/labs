@@ -32,6 +32,8 @@ export const T = {
   surveyTouchGain: 1.3,
 
   // flight
+  // how much room the crowd leaves Neo while he looks around, while the player surveys, and in close-up
+  crowdRoomM: 3.2, crowdSurveyM: 4.6, crowdCloseM: 2.6,
   flyCruiseMps: 42, flyBoostMps: 78, flyMinMps: 18, flyAccelK: 1.8, flyTurnRadPerSec: 1.6, flyPitchRadPerSec: 1.3, flyMaxPitchRad: 1.15,
   flySteerK: 6, flyMouseGain: 1.6, flyBankRad: 0.6, flyCamDistM: 6.5, flyCamUpM: 1.6, flyCamTiltRad: 0.16, flyCamK: 7, flyFovDeg: 62, flyFovBoostDeg: 14,
   flyRingM: 13, flyRingGrowPerSec: 0.6, flyCeilM: 620, flyFloorM: 7, flyEdgeM: 500, flyAssist: 0.7, flyAssistIdle: 1.6, flyAssistAfterSec: 14,

@@ -1,7 +1,9 @@
 import * as THREE from '../../../vendor/three.module.min.js';
 import { stage } from '../view/set.js';
 import { texMaterial } from '../view/kit.js';
-import { crowd } from '../view/crowd.js';
+import { crowd, crowdLod } from '../view/crowd.js';
+import { trimFigures } from '../view/lod.js';
+import { lanes, ground, BLOCKS } from '../lib/city-crowd.js';
 import { cityPlan, bakeShade, inset, PITCH, N, SUN, SUN_ROOF } from '../lib/city-plan.js';
 import { rng } from '../../../core/util.js';
 
@@ -65,6 +67,11 @@ function batch() {
   };
 }
 
+// Scale the sun by cSun, both for stock three.js lights and for the renderer's own sun.
+const sunless = chunk => chunk.replace('getDirectionalLightInfo( directionalLight, directLight );', '$& directLight.color *= cSun;')
+  .replace(/directLight\.color = MX_SUNC\.rgb;/g, 'directLight.color = MX_SUNC.rgb * cSun;')
+  .replace('reflectedLight.directDiffuse += MX_SUNC.rgb *', 'reflectedLight.directDiffuse += cSun * MX_SUNC.rgb *');
+
 // Apply the baked city shade to a lit material, so towers cast long shadows on every quality tier.
 function shader(bake) {
   const tex = new THREE.DataTexture(bake.data, bake.n, bake.n, THREE.RGBAFormat);
@@ -74,10 +81,9 @@ function shader(bake) {
   const apply = src => {
     if (!src?.isMeshStandardMaterial || src.transparent) return src;
     if (done.has(src)) return done.get(src);
-    const m = src.clone(); m.userData = { ...src.userData };
+    const m = src.clone(), leaf = src.userData?.tex === 'leaves'; m.userData = { ...src.userData };
     m.onBeforeCompile = sh => {
       Object.assign(sh.uniforms, U);
-      const dl = 'getDirectionalLightInfo( directionalLight, directLight );';
       sh.fragmentShader = sh.fragmentShader
         .replace('#include <common>', '#include <common>\nuniform sampler2D cityShade; uniform vec4 cityBox;')
         .replace('#include <lights_fragment_begin>', `
@@ -86,16 +92,19 @@ vec3 cN = inverseTransformDirection(nonPerturbedNormal, viewMatrix);
 vec2 cUv = (cW.xz + cN.xz * cityBox.z * 1.3 + cityBox.x) * cityBox.y;
 vec3 cS = texture2D(cityShade, cUv).rgb;
 float cIn = step(max(abs(cUv.x - 0.5), abs(cUv.y - 0.5)), 0.5);
-float cSun = mix(1.0, smoothstep(-1.2, 1.8, cW.y - cS.r * 320.0 + 1.6), cIn * cityBox.w);
+float cSun = mix(1.0, 0.12 + 0.88 * smoothstep(-1.2, 1.8, cW.y - cS.r * 320.0 + 1.6), cIn * cityBox.w);
 float cAo = mix(1.0, clamp(1.0 - max(cS.g * 160.0 - cW.y, 0.0) / 60.0, 0.5, 1.0) * clamp(1.0 - max(cS.b * 160.0 - cW.y, 0.0) / 25.0, 0.65, 1.0), cIn);
-` + THREE.ShaderChunk.lights_fragment_begin.replace(dl, dl + ' directLight.color *= cSun;'))
+` + sunless(THREE.ShaderChunk.lights_fragment_begin))
         .replace('#include <aomap_fragment>', `#include <aomap_fragment>
 reflectedLight.indirectDiffuse *= cAo;
 #if defined( USE_ENVMAP ) && defined( STANDARD )
 reflectedLight.indirectSpecular *= cAo * cAo;
-#endif`);
+#endif` + (leaf ? `
+// leaves scatter light through the crown and have next to no sheen
+reflectedLight.directSpecular *= 0.15; reflectedLight.indirectSpecular *= 0.3;
+reflectedLight.indirectDiffuse *= 1.2 + 0.3 * cSun;` : ''));
     };
-    m.customProgramCacheKey = () => 'fin-city-shade';
+    m.customProgramCacheKey = () => (leaf ? 'fin-city-leaf' : 'fin-city-shade');
     done.set(src, m); return m;
   };
   return { apply, U, dispose() { tex.dispose(); for (const m of done.values()) m.dispose(); } };
@@ -110,6 +119,8 @@ export async function build(ctx) {
   const plan = cityPlan(), E = PITCH * N, G = batch(), r = rng(5);
   const shade = shader(bakeShade(plan, sun, q.detail > 1 ? 1024 : 640));
   S.M.root.traverse(n => { if (n.isMesh && !Array.isArray(n.material) && !n.material.userData?.mx && !n.material.name.startsWith('glow_')) n.material = shade.apply(n.material); });
+  // foliage is shaded by its own normals; shadow maps on the cards only muddy it
+  S.M.node('leaves')?.traverse(n => { if (n.isMesh) n.receiveShadow = false; });
 
   const glass = S.M.glow.glass_glass; if (glass) glass.opacity = 0.08;
   const detail = q.detail > 0;
@@ -166,16 +177,12 @@ export async function build(ctx) {
   for (const f of fleet) { f.frustumCulled = false; root.add(f); }
   const m4 = new THREE.Matrix4();
 
-  const Y = 0.15, o = 12;
-  const C = variant === 'roof' ? null : crowd([
-    { a: [o, Y, 18], b: [o, Y, 75], w: 3.5, n: 26 }, { a: [18, Y, o + 2], b: [75, Y, o + 2], w: 2.5, n: 22 },
-    { a: [10.5, Y, 10.5], b: [10.5, Y, 40], w: 1.5, n: 10 }, { a: [10.5, Y, 10.5], b: [40, Y, 10.5], w: 1.5, n: 10 }, { a: [16, Y, 24], b: [16, Y, 70], w: 2, n: 12 }, { a: [24, Y, 16.5], b: [70, Y, 16.5], w: 2, n: 12 },
-    { a: [-o, Y, 12], b: [-o, Y, 75], w: 3, n: 18 }, { a: [-24, Y, o], b: [-75, Y, o], w: 3, n: 14 },
-    { a: [o, Y, -12], b: [o, Y, -75], w: 3, n: 16 }, { a: [-o, Y, -12], b: [-o, Y, -75], w: 3, n: 16 },
-    { a: [12, Y, -o], b: [75, Y, -o], w: 3, n: 16 }, { a: [-12, Y, -o], b: [-75, Y, -o], w: 3, n: 16 },
-    { a: [21, Y, 26], b: [21, Y, 70], w: 2, n: 10 }, { a: [26, Y, 21], b: [70, Y, 21], w: 2, n: 10 },
-    { a: [-9, 0.02, 12], b: [9, 0.02, 12], w: 3, n: 16 }, { a: [12, 0.02, -9], b: [12, 0.02, 9], w: 3, n: 16 }, { a: [-9, 0.02, -12], b: [9, 0.02, -12], w: 3, n: 10 }, { a: [-12, 0.02, -9], b: [-12, 0.02, 9], w: 3, n: 10 },
-  ], { cast: ctx.V.cast, kind: 'business', density: Math.min(0.7, Math.max(0.3, q.crowd ?? 1)), bags: 0.2, shadow: q.detail > 2, coats: [0x24282c, 0x3a3c40, 0x2e3440, 0x4a443c, 0x1c1c20, 0x6a6458, 0x5a2e2a] });
+  // Pedestrians gather around the booth. Only those in view are drawn, and the nearest few in full.
+  const lod = crowdLod(q), full = !!ctx.V.cast?.crowd;
+  const C = variant === 'roof' ? null : crowd(lanes(), { cast: ctx.V.cast, kind: 'business', density: full ? [0.4, 0.55, 0.8, 1, 1.15][q.detail] ?? 0.8 : 0.4, bags: 0.2, shadow: q.detail > 1,
+    cam: R.camera, lod: { ...lod, near: lod.near * 1.4, budget: Math.round(lod.budget * 1.6), mid: lod.mid * 1.3, far: 230, reps: lod.reps + 2, tris: [520, 120], shade: 18 },
+    flow: true, blocks: BLOCKS, ground, lens: 1.1, coats: [0x24282c, 0x3a3c40, 0x2e3440, 0x4a443c, 0x1c1c20, 0x6a6458, 0x5a2e2a] });
+  const trim = trimFigures(ctx.V, q);
   if (C) root.add(C.object);
 
   const sd = new THREE.Vector3(...sun).normalize(), tgt = new THREE.Vector3();
@@ -189,7 +196,13 @@ export async function build(ctx) {
       });
       for (const f of fleet) f.instanceMatrix.needsUpdate = true;
       const cam = R.camera.position;
-      if (C) { C.gaze = F.gawk || null; C.clear = F.clear || null; C.object.visible = cam.y < 160; if (C.object.visible) C.update(dt, g.player ? [g.player.pos] : null); }
+      if (C) {
+        const grp = F.throng || null, clr = F.clear || null;
+        if (grp !== C.group || (clr && F.snapClear !== C.snapped)) C.snap = true;
+        C.snapped = F.snapClear; C.group = grp; C.wedge = F.wedge || null; C.gaze = F.gawk || null; C.clear = clr; C.object.visible = cam.y < 220 && !F.noCrowd;
+        if (C.object.visible) C.update(dt, g.player && !clr ? [g.player.pos] : null);
+        trim(g);
+      }
       // keep the stand-in sun's shadow frustum around the action
       const s = S.env?.sun;
       if (s) { tgt.set(Math.round(cam.x / 4) * 4, 0, Math.round(cam.z / 4) * 4); s.target.position.copy(tgt); s.position.copy(tgt).addScaledVector(sd, 180); }

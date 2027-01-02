@@ -1,11 +1,15 @@
 // Background pedestrians walking along lanes. Drawn by the cast crowd when it is available,
 // otherwise as one instanced mesh with a walk cycle in the vertex shader.
-// lanes: [{a:[x,y,z], b:[x,y,z], w, n, still, wrap, dir, clip}]
+// lanes: [{a:[x,y,z], b:[x,y,z], w, n, still, wrap, dir, clip, only, keep}]
 // o.cam culls people out of view and draws distant ones with simpler geometry; o.lod tunes that.
+// o.flow makes people walk around cleared patches and o.blocks instead of being pushed out of them.
+// api.wedge [cx, cz, tx, tz, w] keeps the line of sight from a camera open.
+// o.ground(x, z) gives the height underfoot. Lanes with `only` show while api.group matches; `keep` floors the density, `rank` thins single people and `free` ignores cleared patches.
 import * as THREE from '../../../vendor/three.module.min.js';
 import { mergeGeometries } from '../../../vendor/addons/utils/BufferGeometryUtils.js';
 import { rng } from '../../../core/util.js';
 import { simplify, viewer, shadowOnly } from './lod.js';
+import { around, inWedge } from '../lib/city-crowd.js';
 
 const COATS = [0x2c3034, 0x4a4038, 0x5a5e58, 0x6a2e2a, 0x2e3e52, 0x8a7c64, 0x3c4a3a, 0x7a7a78, 0x1e1e22, 0x8a5a3a];
 const SKIN = [0xc8a088, 0xa87c60, 0x7a5440, 0xd8b098, 0x5a3c2c];
@@ -36,7 +40,8 @@ function body() {
 export function crowd(lanes, o = {}) {
   const r = rng(o.seed || 21), scale = o.density ?? 1, P = [];
   for (const L of lanes) {
-    const dx = L.b[0] - L.a[0], dz = L.b[2] - L.a[2], len = Math.hypot(dx, dz), n = Math.round(L.n * scale);
+    if (L.rank > Math.max(scale, 0.5)) continue;
+    const dx = L.b[0] - L.a[0], dz = L.b[2] - L.a[2], len = Math.hypot(dx, dz), n = Math.round(L.n * (L.keep ? Math.max(scale, L.keep) : scale));
     for (let i = 0; i < n; i++) {
       const dir = (r() < 0.5 ? 1 : -1) * (L.dir ? 0 : 1) || L.dir;
       P.push({ L, len, ux: dx / len, uz: dz / len, s: L.even ? ((i + r() * 0.7) / n) * len : r() * len, off: (r() - 0.5) * L.w, dir, v: L.still ? 0 : r.range(1.0, 1.6) * (L.pace || 1), h: r.range(0.92, 1.06), push: 0, ph: r() * 6.28, yaw: L.still ? (L.yaw ?? r() * 6.28) + r.range(-0.5, 0.5) : 0, clip0: L.clip });
@@ -47,17 +52,24 @@ export function crowd(lanes, o = {}) {
   const own = ext ? null : ownMesh(P, r, o), pos = [0, 0, 0];
   let lod = null; if (ext && o.cam) { try { lod = culled(ext, P.length, o); } catch (e) { console.warn(e); lod = null; } }
   const api = {
-    object: ext ? ext.object : own.mesh, panic: 0, gaze: null, clear: null, people: P, dispose() { lod?.dispose(); ext?.dispose(); },
+    object: ext ? ext.object : own.mesh, panic: 0, gaze: null, clear: null, group: null, wedge: null, snap: false, people: P, dispose() { lod?.dispose(); ext?.dispose(); },
     update(dt, avoid) {
+      const C0 = api.clear, patches = o.flow ? [...(o.blocks || []), ...(C0 ? (Array.isArray(C0[0]) ? C0 : [C0]) : [])] : null;
+      const cam = o.lens && o.cam ? o.cam.position : null, W = api.wedge, off = [0, 0];
+      if (lod) lod.begin();
       for (let i = 0; i < P.length; i++) {
-        const p = P[i]; let sp = p.v * (1 + api.panic * 1.8); if (api.gaze && p.x !== undefined && Math.hypot(p.x - api.gaze[0], p.z - api.gaze[2]) < 45) sp = 0;
+        const p = P[i];
+        if (p.L.only && p.L.only !== api.group) { if (ext && !lod) { pos[0] = 0; pos[1] = -500; pos[2] = 0; ext.set(i, pos, 0, 0); } else if (own) own.hide(i); continue; } let sp = p.v * (1 + api.panic * 1.8); if (api.gaze && p.x !== undefined && Math.hypot(p.x - api.gaze[0], p.z - api.gaze[2]) < 45) sp = 0;
         p.s += sp * p.dir * dt;
         if (p.L.wrap) p.s = ((p.s % p.len) + p.len) % p.len; else if (p.s > p.len) { p.s = p.len; p.dir = -1; } else if (p.s < 0) { p.s = 0; p.dir = 1; }
         let x = p.L.a[0] + p.ux * p.s - p.uz * (p.off + p.push), z = p.L.a[2] + p.uz * p.s + p.ux * (p.off + p.push);
         // step out of a cleared patch [x, z, r]
         const K = api.clear; let cx = 0, cz = 0;
-        if (K) { const dx = x - K[0], dz = z - K[1], d = Math.hypot(dx, dz) || 0.01; if (d < K[2]) { cx = dx / d * (K[2] - d); cz = dz / d * (K[2] - d); } }
-        const e = dt ? Math.min(1, dt * 6) : 1; p.cx = (p.cx || 0) + (cx - (p.cx || 0)) * e; p.cz = (p.cz || 0) + (cz - (p.cz || 0)) * e; x += p.cx; z += p.cz;
+        if (patches) {
+          if (p.v) [cx, cz] = around(x, z, p.ux, p.uz, patches, off);
+          else if (!p.L.free) for (const B of patches) { const dx = x - B[0], dz = z - B[1], d = Math.hypot(dx, dz) || 0.01; if (d < B[2]) { cx += dx / d * (B[2] - d); cz += dz / d * (B[2] - d); } }
+        } else if (K) { const dx = x - K[0], dz = z - K[1], d = Math.hypot(dx, dz) || 0.01; if (d < K[2]) { cx = dx / d * (K[2] - d); cz = dz / d * (K[2] - d); } }
+        const e = dt && !api.snap ? Math.min(1, dt * (patches ? 4 : 6)) : 1; p.cx = (p.cx || 0) + (cx - (p.cx || 0)) * e; p.cz = (p.cz || 0) + (cz - (p.cz || 0)) * e; x += p.cx; z += p.cz;
         let want = 0;
         if (avoid) for (const a of avoid) {
           const dx = x - a[0], dz = z - a[2], d = Math.hypot(dx, dz);
@@ -67,14 +79,17 @@ export function crowd(lanes, o = {}) {
         p.ph += sp * dt * 4.6;
         p.x = x; p.z = z; const gazing = api.gaze && !sp && Math.hypot(x - api.gaze[0], z - api.gaze[2]) < 45;
         if (p.v || gazing) { const t = gazing ? Math.atan2(api.gaze[0] - x, api.gaze[2] - z) : Math.atan2(p.ux * p.dir, p.uz * p.dir); let d = (t - p.yaw) % 6.2832; if (d > 3.1416) d -= 6.2832; if (d < -3.1416) d += 6.2832; p.yaw = dt ? p.yaw + d * Math.min(1, dt * 5) : t; }
+        const y = o.ground ? o.ground(x, z) : p.L.a[1];
+        // whoever stands in the line of sight at a cut sits the shot out; W[5] also turns away latecomers
+        if (W !== p.W) { p.W = W; p.out = !!W && inWedge(W, x, z, 0.5); } else if (W && W[5] && !p.out) p.out = inWedge(W, x, z, 0.5);
         if (ext) {
-          if (lod && !i) lod.begin();
           // drive the gait from walking speed alone, so sidestepping never reads as a sprint
           const clip = !sp ? (gazing ? 'idle' : p.clip0 || 'idle') : sp > 3 ? 'run' : 'walk'; if (clip !== p.clip) { p.clip = clip; if (!lod) ext.anim(i, clip); }
           p.cyc = ((p.cyc ?? p.ph / 6.2832) + (sp ? (sp * dt) / ((sp > 3 ? 2.6 : 1.45) * p.h) : dt * 0.25)) % 1;
-          if (lod) lod.put(i, p, x, p.L.a[1], z); else { pos[0] = x; pos[1] = p.L.a[1]; pos[2] = z; ext.set(i, pos, p.yaw, p.cyc * 6.2832); }
-        } else own.put(i, p, x, z, sp);
+          if (lod) { if (!p.out && (!cam || Math.hypot(x - cam.x, z - cam.z) > o.lens || cam.y > 4)) lod.put(i, p, x, y, z); } else { pos[0] = x; pos[1] = p.out ? -500 : y; pos[2] = z; ext.set(i, pos, p.yaw, p.cyc * 6.2832); }
+        } else if (p.out) own.hide(i); else own.put(i, p, x, z, sp, y);
       }
+      api.snap = false;
       if (lod) lod.flush(); else if (ext) ext.update(dt); else own.flush();
     },
   };
@@ -208,7 +223,8 @@ function ownMesh(P, r, o) {
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), s = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0);
   return {
     mesh,
-    put(i, p, x, z, sp) { q.setFromAxisAngle(Y, p.yaw); m.compose(v.set(x, p.L.a[1], z), q, s.setScalar(p.h)); mesh.setMatrixAt(i, m); anim.setX(i, p.ph); anim.setY(i, sp ? 1 : 0); },
+    hide(i) { mesh.setMatrixAt(i, m.makeScale(0, 0, 0)); },
+    put(i, p, x, z, sp, y) { q.setFromAxisAngle(Y, p.yaw); m.compose(v.set(x, y, z), q, s.setScalar(p.h)); mesh.setMatrixAt(i, m); anim.setX(i, p.ph); anim.setY(i, sp ? 1 : 0); },
     flush() { mesh.instanceMatrix.needsUpdate = true; anim.needsUpdate = true; },
   };
 }
