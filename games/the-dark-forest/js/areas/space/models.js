@@ -21,10 +21,10 @@ export const MODELS = {
   "warship3": ["space/kit/fleet",-11.44,-6.86,-20.04,11.44,7.4,21.2,"space_warship3_m"],
   "space_warship3_m": ["space/kit/fleet",-11.38,-6.8,-20.04,11.38,6.8,21.2],
   "far3": ["space/kit/fleet",-11.28,-5.82,-20.02,11.28,6.19,21.3],
-  "wreck1": ["space/kit/wrecks",-1.68,-3.77,-6.98,1.68,3.77,6.98],
-  "wreck2": ["space/kit/wrecks",-2.13,-3.66,-6.12,2.13,3.66,6.12],
-  "wreck3": ["space/kit/wrecks",-2.16,-4.38,-7.08,2.16,4.38,7.08],
-  "shard": ["space/kit/wrecks",-1.57,-0.92,-1.48,1.57,0.92,1.48],
-  "shard2": ["space/kit/wrecks",-1.45,-0.39,-0.96,1.45,0.39,0.96],
+  "wreck1": ["space/kit/wrecks",-1.27,-2.86,-5.3,1.27,2.86,5.3],
+  "wreck2": ["space/kit/wrecks",-1.6,-2.75,-4.6,1.6,2.75,4.6],
+  "wreck3": ["space/kit/wrecks",-1.17,-2.36,-3.82,1.17,2.36,3.82],
+  "shard": ["space/kit/wrecks",-0.95,-0.55,-0.9,0.95,0.55,0.9],
+  "shard2": ["space/kit/wrecks",-1.73,-0.46,-1.14,1.73,0.46,1.14],
 };
 export const BODIES = {};

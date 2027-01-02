@@ -36,8 +36,10 @@ def build(work, groups):
                 out.append(m); return m
             if 'split' in cfg:
                 for i, nm in enumerate(cfg['split']):
-                    s = M['G'] == i; V = M['V'][s]; c = (V.reshape(-1, 3).min(0) + V.reshape(-1, 3).max(0)) / 2
-                    mk(nm, V - c, M['N'][s], M['UV'][s])
+                    s = M['G'] == i; V = M['V'][s]; F = V.reshape(-1, 3); c = (F.min(0) + F.max(0)) / 2
+                    old = area.read(f'{area.OUT}/kit/fleet.bin')[0]['models'][nm]
+                    k = (old['hi'][2] - old['lo'][2]) / np.ptp(F[:, 2])  # keep the old size
+                    mk(nm, (V - c) * k, M['N'][s], M['UV'][s])
                 continue
             mid = cfg.get('midname', f'space_{name}_m'); far = cfg.get('farname', f'space_{name}_f')
             mk(name, M['V'], M['N'], M['UV'], lod=mid if 'MV' in M else None)
