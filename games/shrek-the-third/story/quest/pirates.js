@@ -153,12 +153,12 @@ export default {
         shrek.pose('cower'); await lid.to({ rot: [-0.5, Q.N, 0] }, 0.3); g.sfx('door_slam'); g.shake(0.4);
         // friends netted
         const net = thing(g, 'net', G(5.8, -61), { id: 'net' });
-        shot(g, [3.6, 19.2, -56.5], [5.8, 19.8, -61], { fov: 42 });
+        shot(g, [3.4, 18.0, -55.8], [5.8, 18.9, -61], { fov: 44 });
         [artie, donkey, puss].forEach((a, i) => a.attach(net, [(i - 1) * 0.6, 0.3, (i % 2) * 0.4], { base: 'struggle' }));
-        g.sfx('rope'); await net.to({ pos: [5.8, 18.5, -61] }, 1);
+        g.sfx('rope'); await net.to({ pos: [5.8, 17.3, -61] }, 1);
         thing(g, 'wilds/cannon', G(5.8, -52, Q.N), { id: 'cannon' }); thing(g, 'wilds/cannonballs', G(7.2, -52));
         crew[1].place(G(4.4, -51.6, 2.6));
-        await talk(g, span(g, 'chest', 1, 2), { 1: { cam: 'keep' }, 2: { shot: [[8.2, 17.8, -49.2], [5.6, 18.2, -58], { fov: 44 }], with: () => { g.emit('fuse', { pos: [5.8, 17.2, -51.2] }); g.sfx('fuse'); } } });
+        await talk(g, span(g, 'chest', 1, 2), { 1: { cam: 'keep' }, 2: { shot: [[8.2, 17.8, -49.2], [5.6, 17.9, -58], { fov: 44 }], with: () => { g.emit('fuse', { pos: [5.8, 17.2, -51.2] }); g.sfx('fuse'); } } });
       });
       shot(g, up(S0, 2.6, 4.5, 0.5), up(S0, 1, 0, 4.2), { fov: 48 });
       crew.forEach((c, i) => i !== 1 && c.place(up(S0, 0, i ? 1.6 : -1.6, 4.2), i ? -Q.E : Q.E));
@@ -173,7 +173,7 @@ export default {
     { id: 'cannon', title: 'Point that somewhere else', film: [3226, 3266], set: 'q-wilds', stage: AM, async run(g) {
       const shrek = g.hero('shrek', G(-4, -55, Q.E));
       const { p, hook } = piano(g);
-      const net = thing(g, 'net', [5.8, 18.5, -61]);
+      const net = thing(g, 'net', [5.8, 17.3, -61]);
       const pals = ['artie', 'donkey', 'puss'].map((id, i) => g.spawn(id, G(5.8, -61)).attach(net, [(i - 1) * 0.6, 0.3, (i % 2) * 0.4], { base: 'struggle' }));
       const [artie, donkey, puss] = pals;
       const cannon = thing(g, 'wilds/cannon', G(5.8, -52, Q.N), { size: [1.2, 1.2, 2] });
@@ -195,7 +195,7 @@ export default {
         const muzzle = Q.local(cannon.pos, cannon.yaw, 0, 1, 1.3);
         // clear the line of fire
         steve.place(G(3.6, -65.2, 0.5)); crew[2].place(G(-5, -68, 0.5));
-        shot(g, Q.local(cannon.pos, cannon.yaw, 4.2, 1.6, -3), Q.local(cannon.pos, cannon.yaw, 0, 1.2, 1.5), { fov: 45 });
+        shot(g, Q.local(cannon.pos, cannon.yaw, 5, 1.7, -3.6), Q.local(cannon.pos, cannon.yaw, 0, 1.2, 0.4), { fov: 46, also: shrek });
         g.fx('cannon', { pos: muzzle, dir: Q.fwd(cannon.yaw) }); g.sfx('cannon'); g.shake(0.6);
         rise(hook); g.leap(hook, G(4, -68), 0.8, { arc: 1.5 });
         await Q.pause(g, 0.6);

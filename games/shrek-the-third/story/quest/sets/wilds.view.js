@@ -281,7 +281,7 @@ export async function build(ctx) {
       ['ed', 'steve'].forEach((id, i) => {
         const t = gm.actor(id), m = legs[i]; m.visible = !!t && Math.hypot(t.pos[0] - p.pos[0], t.pos[2] - p.pos[2]) < 9;
         if (!m.visible) return;
-        A.set(p.pos[0], p.pos[1] + 3.2, p.pos[2]); B.set(t.pos[0], t.pos[1] + Math.min(6.2, t.height * 0.8), t.pos[2]).sub(A);
+        A.set(p.pos[0], p.pos[1] + 2.9, p.pos[2]); B.set(t.pos[0], t.pos[1] + t.height * 0.95, t.pos[2]).sub(A);
         const l = B.length(); m.position.copy(A); m.scale.set(1, l, 1); m.quaternion.setFromUnitVectors(Y, B.divideScalar(l));
       });
     });
