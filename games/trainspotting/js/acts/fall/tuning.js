@@ -11,6 +11,8 @@ export const K = {
   snapDriftRad: 0.16, snapDriftPerSec: 1.5, snapSteerPerSec: 0.5, snapZoneRad: 0.045, snapHoldSec: 1.3, snapLimitSec: 9, snapSettlePerSec: 0.06,
   // cheering a horse home
   raceSec: 16, racePerPress: 0.07, raceDrainPerSec: 0.22, raceCatchUp: 0.12,
+  // whispering through a eulogy
+  whisperSec: 5, whisperWatchEverySec: 2.6, whisperWarnSec: 0.7, whisperWatchSec: 1.4, whisperGraceSec: 0.3, whisperHeatPerSec: 1.1, whisperCoolPerSec: 0.5,
   // the dawn walk
   strideEverySec: 0.87, strideWindowMs: 220,
 };
