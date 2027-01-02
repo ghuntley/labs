@@ -4,6 +4,7 @@ import * as THREE from '../three.js';
 import { patch, quality } from '../materials.js';
 import { light, rimK, sssK, glf } from '../lighting.js';
 import { T } from '../../../core/tuning.js';
+import { eyeUniforms, EYE_VPARS, EYE_VERT, EYE_PARS, EYE_SURF, EYE_LIGHT, EYE_DIRECT, eyeFinal } from './eyes.js';
 import { SHARED, SKIN_PARS, SKIN_LIGHT, skinDirect } from './skin.js';
 
 export const MAXM = 8;
@@ -58,7 +59,7 @@ export function castUniforms(f, look) {
     uFlash: { value: new THREE.Color(0, 0, 0) }, uRim: { value: new THREE.Color(0, 0, 0) },
     uKeyD: { value: new THREE.Vector3(0, 1, 0) }, uKeyC: { value: new THREE.Color(0, 0, 0) }, uAmb: { value: new THREE.Color(1, 1, 1) }, uCap: { value: 100 },
     tMorph: { value: f.morph }, uMorph: { value: Array.from({ length: MAXM }, () => new THREE.Vector2()) }, uNM: { value: 0 }, uMorphN: { value: f.nm },
-    uSway: { value: new THREE.Vector3() }, tDet: { value: detailTex() }, ...SHARED,
+    uSway: { value: new THREE.Vector3() }, tDet: { value: detailTex() }, ...SHARED, ...eyeUniforms(f, look),
     uSkinK: { value: new THREE.Vector4((H.pores ?? 1) * (H.f ? 0.8 : 1) * T.poreK, T.skinSpecK, 0, 0) },
   };
 }
@@ -120,10 +121,15 @@ if (cls == 0) {
 vec3 ea = (vec3(abs(q.x), q.yz) - vec3(0.078, -0.012, -0.085)) / vec3(0.015, 0.03, 0.025), na = q - vec3(0.0, -0.035, 0.04);
 float thin = skin * (exp(-dot(ea, ea)) + 0.5 * exp(-dot(na, na) / 0.0003));
 float ao = vInfo.x * mix(1.0, cav, skin * 0.6);
+#ifdef REAL
+${EYE_SURF}
+#else
 if (eye > 0.5) { mn = vec2(0.0); ao = min(ao, 0.8) * mix(1.0, 0.55, smoothstep(0.0, 0.008, q.y)); c *= 0.8; }
+#endif
 if (mouth > 0.5) ao = max(ao, 0.35) * 0.8;`;
 
-const TAIL = `c *= 1.0 - 0.25 * uWet * cloth; rough = mix(rough, rough * 0.55, uWet * (1.0 - skin * 0.5) * (1.0 - eye));
+const TAIL = `
+c *= 1.0 - 0.25 * uWet * cloth; rough = mix(rough, rough * 0.55, uWet * (1.0 - skin * 0.5) * (1.0 - eye));
 diffuseColor.rgb = c;`;
 
 const NORMAL = `float pcav = 1.0; {
@@ -166,20 +172,20 @@ const DIRECT = `{
     o.directDiffuse += l.color * m.diffuseContribution * pow(saturate(dot(V, -l.direction)), 4.0) * 0.5 * cHair;
   }
   if (cCloth > 0.01) { float sh = pow(1.0 - saturate(dot(N, H)), 4.0) * 0.6 + 0.1; o.directSpecular += l.color * (m.diffuseContribution * 1.5 + 0.02) * sh * 0.12 * lit * cCloth; }
-  if (cEye > 0.5) o.directSpecular += l.color * pow(saturate(dot(N, H)), 600.0) * 1.5;
 }`;
 
 function make(f, u, head) {
   const q = quality(), lite = !!q.lite, p = head ? f.head : f.body, det = lite ? 0 : q.detail > 1 ? 1 : 0;
   const m = new THREE.MeshStandardMaterial({ map: p.map, normalMap: p.nrm, roughness: 1, side: THREE.DoubleSide, alphaTest: head ? 0.4 : 0, alphaToCoverage: head && q.msaa > 0 });
   m.normalScale.set(1, -1);
-  const defs = (head ? '#define HEAD\n' : '') + `#define DETAIL ${det}\n#define TILE ${head ? `vec2(16.0, ${(16 * p.m.asp).toFixed(2)})` : 'vec2(40.0)'}\n`;
-  const mask = { value: p.mask };
   const real = head && !lite, sss = glf(sssK(T.skinScatterK));
+  const defs = (head ? '#define HEAD\n' : '') + (real ? '#define REAL\n' : '') + `#define DETAIL ${det}\n#define TILE ${head ? `vec2(16.0, ${(16 * p.m.asp).toFixed(2)})` : 'vec2(40.0)'}\n`;
+  const mask = { value: p.mask };
   return patch(m, `cast${head ? 'H' : 'B'}${lite ? 1 : 0}${det}`, sh => {
     Object.assign(sh.uniforms, u, { tMask: mask });
-    sh.vertexShader = defs + VERT_PARS + sh.vertexShader.replace('#include <begin_vertex>', VERT);
-    sh.fragmentShader = defs + FRAG_PARS + sh.fragmentShader
+    sh.vertexShader = defs + VERT_PARS + (real ? EYE_VPARS : '') + sh.vertexShader.replace('#include <begin_vertex>', VERT);
+    if (real) sh.vertexShader = sh.vertexShader.replace('#include <skinning_vertex>', '#include <skinning_vertex>\n' + EYE_VERT);
+    sh.fragmentShader = defs + FRAG_PARS + (real ? EYE_PARS + '\n' : '') + sh.fragmentShader
       .replace('#include <map_fragment>', (head ? HEAD : BODY) + TAIL)
       .replace('#include <alphatest_fragment>', head ? `#ifdef ALPHA_TO_COVERAGE
         if (card) { diffuseColor.a = saturate((diffuseColor.a - 0.36) / max(fwidth(diffuseColor.a), 1e-3) + 0.5); if (diffuseColor.a < 0.03) discard; }
@@ -196,19 +202,20 @@ function make(f, u, head) {
       lean: lite, sss: true, rim: true,
       // a lamp just overhead must not burn a face out
       cap: 'uCap',
-      pars: lite ? '' : PARS + (real ? SKIN_LIGHT : ''), direct: lite ? '' : DIRECT + (real ? skinDirect(sss) : ''),
-      mat: real ? `material.specularColor *= mix(mix(1.0, 0.7, skin), 0.25, hair); material.specularColorBlended = material.specularColor * (1.0 - skin);
+      pars: lite ? '' : PARS + (real ? SKIN_LIGHT + EYE_LIGHT : ''), direct: lite ? '' : DIRECT + (real ? skinDirect(sss) + EYE_DIRECT : ''),
+      mat: real ? `material.specularColor *= mix(mix(1.0, 0.7, skin), 0.25, hair); material.specularColorBlended = material.specularColor * (1.0 - skin) * (1.0 - eye);
         material.specularF90 = mix(mix(1.0, 0.45, cloth), 0.3, hair);`
         : `material.specularColor *= mix(mix(1.0, 0.7, skin), 0.25, hair); material.specularColorBlended = material.specularColor;
         material.specularF90 = mix(mix(1.0, 0.45, cloth), 0.3, hair);`,
-      pre: `lxSss = (${real ? 'vec3(0.0)' : 'vec3(0.75, 0.36, 0.24) * skin'} + vec3(0.12) * cloth + vec3(0.3, 0.25, 0.2) * hair + vec3(0.2) * eye) * ${glf(sssK(1))};
+      pre: `lxSss = (${real ? 'vec3(0.0)' : 'vec3(0.75, 0.36, 0.24) * skin'} + vec3(0.12) * cloth + vec3(0.3, 0.25, 0.2) * hair ${real ? '' : '+ vec3(0.2) * eye'}) * ${glf(sssK(1))};
       lxThin = ${real ? '0.0' : `(skin * 0.1 + thin * 0.8) * ${glf(sssK(1))}`}; lxRim = ${glf(rimK(1))} * (${real ? '0.35 - skin * 0.2' : '0.35'} + cloth * 0.7 + hair * 0.6); lxAO = ao;
-      ${real ? `cNg = nonPerturbedNormal; cCurv = saturate(curv * 0.8 + thin * 0.4); cCav = pcav * cav; cThru = thin + skin * 0.04; cSpecK = uSkinK.y;` : ''}
+      ${real ? `cNg = nonPerturbedNormal; cCurv = saturate(curv * 0.8 + thin * 0.4); cCav = pcav * cav; cThru = thin + skin * 0.04; cSpecK = uSkinK.y;
+      cOcc = eOcc; cIris = eIris; cQ = eQ; cNc = normalize(normal + (normal - normalize(vViewPosition) * dot(normal, normalize(vViewPosition))) * 0.5 * eIris);` : ''}
       ${lite ? '' : `cHair = hair; cCloth = cloth; cSkin = skin; cEye = eye;
       if (hair > 0.01) { vec3 upv = (viewMatrix * vec4(0.02, 1.0, 0.0, 0.0)).xyz; cT = normalize(cross(normal, cross(upv, normal)) + normal * (texture2D(uNoise, vMapUv * vec2(9.0, 1.5)).b - 0.5) * 0.3); }`}`,
       maps: `irradiance *= uAmb;
       ${lite ? '' : 'radiance *= uAmb * (1.0 + eye * 0.8);'}
-      ${real ? 'radiance *= mix(1.0, 0.75 * cCav, skin);' : ''}
+      ${real ? 'radiance *= mix(1.0, 0.75 * cCav, skin) * (1.0 - eye);' : ''}
       if (uKeyC.r + uKeyC.g + uKeyC.b > 0.0) { IncidentLight kl; kl.direction = normalize((viewMatrix * vec4(uKeyD, 0.0)).xyz); kl.color = uKeyC * mix(0.4, 1.0, ao) * smoothstep(0.2, 1.3, vBind.y); kl.visible = true;
         RE_Direct(kl, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight); }`,
     });
@@ -218,6 +225,7 @@ function make(f, u, head) {
       // light that has wandered under the skin warms what the sky leaves in shade
       reflectedLight.indirectDiffuse *= mix(vec3(1.0), vec3(1.06, 0.98, 0.95), skin * (1.0 - ao));` : 'reflectedLight.directDiffuse *= mix(1.0, ao, 0.45);'}
       reflectedLight.directSpecular *= mix(1.0, ao, 0.6); }
+      ${real ? eyeFinal(glf(T.eyeGlintK)) : ''}
       vec3 totalDiffuse =`);
   });
 }

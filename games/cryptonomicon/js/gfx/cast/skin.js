@@ -5,7 +5,7 @@ import { loadImage } from '../assets.js';
 import { imageTex, track } from '../materials.js';
 
 const flat = (r, g, b) => { const t = new THREE.DataTexture(new Uint8Array([r, g, b, 255]), 1, 1); t.needsUpdate = true; return t; };
-export const SHARED = { tPores: { value: flat(128, 128, 255) }, tScatter: { value: flat(0, 0, 0) } };
+export const SHARED = { tPores: { value: flat(128, 128, 255) }, tScatter: { value: flat(0, 0, 0) }, tEye: { value: flat(128, 0, 0) } };
 let job;
 const fetchMap = (u, file, repeat, data) => loadImage(`ext/cast/${file}`).then(im => {
   const t = imageTex(im, { srgb: false, repeat });
@@ -13,7 +13,7 @@ const fetchMap = (u, file, repeat, data) => loadImage(`ext/cast/${file}`).then(i
   u.value = t;
 });
 export function loadShared() {
-  return job ||= track(Promise.all([fetchMap(SHARED.tPores, 'pores.webp', true), fetchMap(SHARED.tScatter, 'scatter.png', false, true)]).catch(e => { job = null; throw e; }));
+  return job ||= track(Promise.all([fetchMap(SHARED.tPores, 'pores.webp', true), fetchMap(SHARED.tScatter, 'scatter.png', false, true), fetchMap(SHARED.tEye, 'eye.webp', false)]).catch(e => { job = null; throw e; }));
 }
 
 export const SKIN_PARS = `uniform sampler2D tPores, tScatter; uniform vec4 uSkinK;`;

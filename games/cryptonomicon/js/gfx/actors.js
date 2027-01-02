@@ -10,6 +10,7 @@ import { loadFigure, release } from './cast/body.js';
 import { castMaterials, MAXM } from './cast/shade.js';
 import { Face, loadLips, performance } from './cast/face.js';
 import { STAGE, keyLight } from './cast/light.js';
+import { driveEyes } from './cast/eyes.js';
 
 const A = { clips: null };
 let NB = 26, PAR = [], B = {}, UPPER;
@@ -271,6 +272,7 @@ export class Actor {
     // the eyes lead and the head follows most of the way
     this.lookA = damp(this.lookA, clamp(this.lookT, -1.1, 1.1) * 0.85, 5, dt); this.lookP = damp(this.lookP, this.lookPT * 0.7, 4, dt);
     if (near || this.line) F.update(dt, this.lookT - this.lookA, this.lookPT - this.lookP); else if (F.u.uNM.value) F.pose({});
+    if (near || this.line) driveEyes(this, F, dt);
     if (Math.abs(this.lookA) > 0.01) { rot(P, 'chest2', 0, 1, 0, this.lookA * 0.15); rot(P, 'neck', 0, 1, 0, this.lookA * 0.35); rot(P, 'head', 0, 1, 0, this.lookA * 0.5); }
     let nod = this.lookP + F.accent * 0.05 + Math.sin(F.nod * Math.PI * 3) * F.nod * 0.08;
     if (F.mood === 'grief' || F.mood === 'sad') nod += 0.08 * F.k; else if (F.mood === 'proud' || F.mood === 'smug') nod -= 0.06 * F.k;

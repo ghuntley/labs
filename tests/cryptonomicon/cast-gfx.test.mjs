@@ -22,3 +22,13 @@ test('added cast assets stay within budget', () => {
   const total = readdirSync(d).reduce((s, f) => s + statSync(new URL(f, d)).size, 0);
   assert.ok(total < 14e6, `${total} bytes`);
 });
+
+test('every head has measured eyes', async () => {
+  const { EYES } = await import('../../games/cryptonomicon/js/gfx/cast/eyedata.js');
+  for (const f of readdirSync(new URL('cast/', dir)).filter(f => /^h_.*\.bin$/.test(f))) {
+    const e = EYES[f.slice(2, -4)]; assert.ok(e, f);
+    const [r, x0, x1, top, bot] = e;
+    assert.ok(r > 0.012 && r < 0.022 && x1 - x0 > 0.015 && x1 - x0 < 0.035 && top - bot > 0.005 && top - bot < 0.016, `${f} ${e}`);
+  }
+  assert.ok(has('ext/cast/eye.webp'));
+});

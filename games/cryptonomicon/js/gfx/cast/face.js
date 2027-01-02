@@ -122,6 +122,7 @@ export class Face {
     this.apply(b);
   }
   apply(b = 0) {
+    this.shut = b;
     const u = this.u, L = this.list; L.length = 0;
     const val = n => (n === 'blink' ? Math.min(1.05, Math.max(this.w[n], b) * 1.05) : this.w[n]);
     for (const n of ALL) if (val(n) > 0.02 && this.idx[n] !== undefined) L.push(n);
