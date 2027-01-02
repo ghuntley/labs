@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>The Hangover</title>
+<meta name="description" content="Play through The Hangover. Wake up in a wrecked Las Vegas villa and piece the night back together before the wedding.">
+<meta name="theme-color" content="#140d0a">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="../touch-lock.css">
+<script data-cfasync="false" type="module" src="../touch-lock.js"></script>
+<script data-cfasync="false" type="module" src="js/ui/main.js"></script>
+</head>
+<body data-screen="boot">
+<canvas id="game" aria-label="Game view"></canvas>
+<div id="fade"></div>
+<div id="bars"></div>
+<canvas id="overlay"></canvas>
+<div id="surface" data-game-controls></div>
+
+<div id="hud" hidden>
+  <div id="pins"></div>
+  <div id="goal" hidden><small>Objective</small><span id="goalText"></span></div>
+  <div id="top"><div id="timer" hidden></div><div id="meters"></div><div id="title" hidden></div><div id="note" hidden></div></div>
+  <div id="corner"><span id="net"></span><span id="score"></span><button id="boardBtn" type="button" aria-label="Case board">☰</button><button id="pauseBtn" type="button" aria-label="Pause">Ⅱ</button></div>
+  <div id="card" hidden></div>
+  <div id="party"></div>
+  <div id="low">
+    <div id="caption" hidden></div>
+    <div id="hint" hidden></div>
+    <div id="sub" hidden aria-live="polite"></div>
+    <button id="prompt" type="button" hidden></button>
+    <div id="cue" hidden><kbd></kbd><span></span><i></i></div>
+    <div id="menu" hidden></div>
+  </div>
+  <button id="skip" type="button" hidden>Skip</button>
+  <div id="pad" data-game-controls><div class="stick"><i></i></div><div id="buttons"></div></div>
+</div>
+
+<main id="screens"></main>
+<div id="loading" hidden><div><b id="loadTitle"></b><span id="loadText">Loading…</span></div></div>
+<noscript>The Hangover needs JavaScript.</noscript>
+</body>
+</html>
