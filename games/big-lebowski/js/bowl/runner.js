@@ -28,7 +28,7 @@ export class LaneRun {
     this.key = o.origin ? `bowl@${++serial}` : `bowl${lane}`;
     if (S[this.key]?.run) S[this.key].run.dispose();
     this.st = S[this.key] = {
-      run: this, O: this.O, lane: o.origin ? null : lane, k: this.k, who: this.who?.id, bg: !!o.bg,
+      run: this, O: this.O, lane: o.origin ? null : lane, k: this.k, who: this.who?.id, bg: !!o.bg, bare: !!o.bare, call: '',
       ball: { x: 0, y: SPEC.ballR, d: 0, q: [0, 0, 0, 1], on: false, held: false, color: o.ball || ballFor(this.who, lane), phase: 0 },
       pins: SPOTS.map(([x, d], i) => ({ n: i + 1, x, y: SPEC.pinCg, d, q: [0, 0, 0, 1], on: true, down: 0 })),
       sweep: { y: 1, d: 0, on: false }, deck: { y: 1 }, guide: null, ret: 0, phase: 'idle', foul: 0, sheet: null, flash: 0,

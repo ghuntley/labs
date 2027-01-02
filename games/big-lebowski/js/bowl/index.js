@@ -24,7 +24,8 @@
 //
 // Extras: `teach: 'easy' | 'power' | 'hook'` narrows the controls for a lesson; `replay: true|false` forces or forbids the
 // replay; `shots` maps phases to camera angles ({ ready, approach, roll, deck }); `name` labels the score sheet;
-// `sheet: false` hides it; `prior: [n...]` continues an earlier score; `stay: true` leaves the lane set up afterwards.
+// `sheet: false` hides it; `prior: [n...]` continues an earlier score; `stay: true` leaves the lane set up afterwards;
+// `bare: true` (with origin) skips the lane surface the view would otherwise draw.
 import { ALLPINS, LANE } from './lane.js';
 import { turn, quickTotal, leaveName } from './score.js';
 import { LaneRun } from './runner.js';
@@ -244,10 +245,11 @@ export function* bowl(g, o = {}) {
       c = { cpu, skill, force: forced(i), quick, slow: !!o.slow, foul: typeof o.foul === 'function' ? o.foul(i) : !!o.foul, cam, shots: o.shots, wait: o.wait,
         ctl: { easy, prev, win: g.window, only: o.teach === 'power' || o.teach === 'hook' ? o.teach : null, hook: o.hook, help: o.teach ? 0.5 : 0.15, magnet: o.teach ? 0.8 : 0.6 } };
       if (who && i > 0) who.feel(mood);
+      run.st.call = '';
       const out = yield delivery(g, run, c);
       prev = c.prev || prev;
       const r = card.add(out.left, { gutter: out.gutter, extra: { foul: !!c.foul, entry: out.entry, launch: out.launch } });
-      refresh();
+      refresh(); run.st.call = r.strike ? 'Strike!' : r.spare ? 'Spare!' : '';
       if (!o.bg) {
         const label = callout(r, card.streak, before);
         if (!cpu) g.judge(r.strike || r.spare || (!r.left.length && before < 10) ? 2 : r.pins >= Math.min(6, Math.ceil(before * 0.6)) ? 1 : 0, label);
@@ -280,7 +282,7 @@ export function* bowl(g, o = {}) {
     return res;
   }
 
-  const open = () => { run = new LaneRun(g, { lane: o.lane, origin: o.origin, scale: o.scale, who, ball: o.ball, style: STYLES[style] ? style : 'steady', bg: !!o.bg, vol: o.vol ?? (o.bg ? BT.bgVolume : 1), quick }); };
+  const open = () => { run = new LaneRun(g, { lane: o.lane, origin: o.origin, scale: o.scale, who, ball: o.ball, style: STYLES[style] ? style : 'steady', bg: !!o.bg, bare: !!o.bare, vol: o.vol ?? (o.bg ? BT.bgVolume : 1), quick }); };
   const close = () => {
     if (!run) return;
     if (o.stay && !o.bg) { run.land(); run.st.guide = null; run.st.ball.held = false; run.st.ball.on = false; g.loop('roll', 0); if (who) { who.rate = 1; if (run.hadHeld) who.hold(run.hadHeld); } run.who = null; }
