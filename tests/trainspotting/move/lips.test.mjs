@@ -126,3 +126,26 @@ test('reactions show on the face and pass', async () => {
   S.d.me.react('wink'); S.step(0.35);
   assert.ok(Math.abs(f.shown.eyeBlinkL - f.shown.eyeBlinkR) > 0.6);
 });
+
+test('a wink keeps the other eye open even when the eyes were shut for it', async () => {
+  const S = await stage(), f = S.f('me');
+  S.d.me.react('wink'); S.d.me.eyes = true; S.step(0.35);
+  assert.ok(Math.abs(f.shown.eyeBlinkL - f.shown.eyeBlinkR) > 0.6);
+});
+
+test('on the new heads the lips meet on M and part on vowels', async () => {
+  const { asset } = await import('./rig.mjs'), { gauge } = await import('./gauge.mjs');
+  const a = await asset('renton'); if (!a.head) return;
+  const G = gauge(a.head), f = await figure('renton');
+  const say = p => {
+    const T = Tr.makeTrack([['sil', 0.2, 0], ['AA', 0.15, 0.8], [p, 0.12, 0.8], ['AA', 0.15, 0.8], ['sil', 0.3, 0]]);
+    f.setMood(faceOf('calm'), 0.7, 'calm', 1); f.talking = true; f.speech = { line: { key: 'g' + p, text: 'x', mood: 'calm' }, t: 0, dur: T.dur, ch: 'none' };
+    f.perform(1 / 60); f.perf.rec = f.perf.T = T;
+    for (let t = 0; t < 0.39; t += 1 / 60) { f.speech.t = t; f.perform(1 / 60); f.faceUpdate(1 / 60); }
+    return G(f.shown);
+  };
+  const m = say('M'), aa = say('AA'), uw = say('UW'), iy = say('IY');
+  assert.ok(m.gap < 1.5, `M leaves ${m.gap} mm`);
+  assert.ok(aa.gap > 10, `AA opens ${aa.gap} mm`);
+  assert.ok(uw.wide < iy.wide - 4 && uw.fwd > iy.fwd, 'UW is rounder than IY');
+});

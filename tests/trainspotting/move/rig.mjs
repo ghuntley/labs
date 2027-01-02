@@ -20,6 +20,7 @@ const { MOODS, faceOf } = await mod('core/moods.js');
 await anim.loadRig();
 
 const assets = {};
+let rig = null;
 export async function asset(id) {
   if (assets[id]) return assets[id];
   const d = await pack(`cast/${fileFor(id)}.bin`), list = d.parts.map(p => [d, p]);
@@ -33,9 +34,18 @@ export async function asset(id) {
     if (names.length) { g.morphAttributes.position = names.map(() => g.attributes.position); g.morphTargetsRelative = true; }
     return { g, m: new THREE.MeshBasicMaterial(), names, kind: p.kind };
   });
-  return (assets[id] = { d, parts });
+  let head = null;
+  if (d.face) {
+    const R = await mod('cast/look/rig.js');
+    head = R.readHead(rig ||= R.readRig(await pack('cast/look/rig.bin')), await pack(`cast/look/${d.face}.bin`), d.v);
+    const h = R.plainHead(head), g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(h.P, 3)); g.setAttribute('skinIndex', new THREE.BufferAttribute(h.J, 4));
+    g.setAttribute('skinWeight', new THREE.BufferAttribute(h.W, 4, true)); g.setIndex(new THREE.BufferAttribute(h.I, 1));
+    parts.push({ g, m: new THREE.MeshBasicMaterial(), names: [], kind: 'head' });
+  }
+  return (assets[id] = { d, parts, head });
 }
-export const figure = async id => new anim.Actor(await asset(id), id);
+export const figure = async id => { const a = await asset(id), f = new anim.Actor(a, id); if (a.head) Object.assign(f.hasShape, a.head.has); return f; };
 
 // A stand-in for app/stage.js around a bare scene.
 export async function stage({ set = 'leith', me = ['renton', [7, 0, 0]], cast = {}, lines = {}, tris = null, id = 'test', run } = {}) {

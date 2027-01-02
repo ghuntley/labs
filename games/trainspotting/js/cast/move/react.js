@@ -52,7 +52,7 @@ const KEYS = ['pitch', 'yaw', 'roll', 'lean', 'lift', 'gazeX', 'gazeY'];
 const one = { face: {} };
 export function stepReacts(R, dt) {
   for (const k of KEYS) R[k] = 0;
-  R.arms = null; R.armK = 0; R.blink = false; R.wink = 0; R.face = {};
+  R.arms = null; R.armK = 0; R.blink = false; R.wink = 0; R.winking = false; R.face = {};
   if (!R.list.length) return R;
   R.list = R.list.filter(r => (r.t += dt) < REACTS[r.name][0]);
   for (const r of R.list) {
@@ -63,7 +63,7 @@ export function stepReacts(R, dt) {
     for (const k of KEYS) R[k] += one[k] * r.k;
     for (const n in one.face) R.face[n] = Math.min(1, (R.face[n] || 0) + one.face[n] * r.k);
     if (one.arms && !r.auto && one.armK * r.k > R.armK) { R.arms = one.arms; R.armK = Math.min(1, one.armK * r.k); }
-    R.blink ||= one.blink; R.wink = Math.max(R.wink, one.wink * r.k);
+    R.blink ||= one.blink; R.wink = Math.max(R.wink, one.wink * r.k); if (r.name === 'wink') R.winking = true;
   }
   return R;
 }
