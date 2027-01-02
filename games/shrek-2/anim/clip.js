@@ -45,7 +45,9 @@ export function prepare(name, d) {
 
 let KA, KB;
 // Evaluate a move into P, which holds the pose underneath.
-export function sample(d, P, t, u, c) {
+export function sample(d, P, t, u, c) { return d.perform ? d.perform(P, t, u, c, authored) : authored(d, P, t, u, c); }
+// The authored pose alone.
+export function authored(d, P, t, u, c) {
   if (d.kind === 'loop') { d.fn(P, t, c); return P; }
   if (d.kind === 'once') { d.fn(P, u, c); return P; }
   const K = d.K;

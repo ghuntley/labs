@@ -1,7 +1,7 @@
 // Feel values for animation. Lengths given as `Frac` are shares of a limb or body length.
 export const ANIM = {
   // switches
-  on: { gait: true, talk: true, gaze: true, fidget: true, ground: true, lean: true, squash: true, pairs: true, lod: true, props: true, mocap: true, steps: true, lips: true, face: true, listen: true, contact: true },
+  on: { gait: true, talk: true, gaze: true, fidget: true, ground: true, lean: true, squash: true, pairs: true, lod: true, props: true, mocap: true, steps: true, lips: true, face: true, listen: true, contact: true, perform: true },
 
   // blending
   poseBlendSec: 0.28,        // between base poses
@@ -69,6 +69,11 @@ export const ANIM = {
   pairRangeBodies: 1.25, pairMaxShiftFrac: 0.45,
   // contact, as shares of body height (ballGap of both arms together)
   hugPress: 0.01, kissGap: 0.006, slowGap: 0.03, ballGap: 0.2, lapCloth: 0.012,
+
+  // captured performances
+  showInSec: 0.16, showOutSec: 0.3, showMinRate: 0.8, showMaxRate: 2,
+  showBig: 1.05, showSkirt: 0.6, showSwapSec: 0.8, dropBlendSec: 0.3,
+  danceBpm: 120, dancePhraseBeats: 8, danceSwapBeats: 1, dancePace: 0.95, dancePulse: 1, danceFill: 1,
 
   // quadrupeds
   quadWalkDuty: 0.65, quadTrotDuty: 0.42, quadGallopDuty: 0.3,

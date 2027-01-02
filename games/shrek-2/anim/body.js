@@ -168,11 +168,53 @@ export class Body {
 
   solve(v, o = {}) {
     const S = this.S;
+    this.floor = o.floor ?? null; this.floorW = o.floorW ?? 1;
+    if (this.floor === null && this.floored) for (let k = 0; k < 2; k++) this.arms[k].swing = this.legs[k].swing = 0;
+    this.floored = this.floor !== null;
     this.core(v, o);
+    if (this.floor !== null) this.restOn(v, o);
     for (let k = 0; k < 2; k++) this.solveArm(k, k ? -1 : 1, v, ARM0 + k * ARMN, o.fingers !== false);
     for (let k = 0; k < 2; k++) this.solveLeg(k, k ? -1 : 1, v, LEG0 + k * LEGN);
     for (let i = 0; i < this.tails.length; i++) { const j = this.tails[i]; euler(j.l, v[C.tailUp] * 0.4, v[C.tail] * (0.5 + i * 0.3), 0); S.fk(j); }
     S.write();
+  }
+  // Lift the trunk until chest, shoulders and head rest on the floor.
+  restOn(v, o) {
+    const f = this.floor;
+    t1.set(0, 0, 1).applyQuaternion(this.cq); t2.set(1, 0, 0).applyQuaternion(this.cq);
+    const g = this.girth(this.sh.y - this.torso * 0.25);
+    // Depth of the chest below its axis, whichever way it faces.
+    const deep = Math.max(0, -t1.y) * g[1] * 0.8 + Math.max(0, t1.y) * g[2] * 0.85 + Math.abs(t2.y) * g[0] * 0.6;
+    this.onChest(t3, 0, this.sh.y - this.torso * 0.2, 0);
+    let need = Math.max(f + Math.min(deep, this.H * 0.2) - t3.y, f + this.armR * 0.8 - Math.min(this.arms[0].a.p.y, this.arms[1].a.p.y));
+    this.onHead(t3, 0, this.eye.y, (this.eye.z + this.head.z) / 2);
+    need = Math.max(need, f + this.headR * 0.85 - t3.y, f + this.legR * 0.7 - Math.min(this.legs[0].a.p.y, this.legs[1].a.p.y));
+    need = Math.min(need, this.H * 0.2) * this.floorW;
+    if (need > 1e-5) { v[C.hy] += need; this.core(v, o); v[C.hy] -= need; }
+  }
+  // Keep a limb's end and middle joint above the floor. `side` is the way out when the joint points straight down.
+  above(L, T, pole, rEnd, rMid, side) {
+    const f = this.floor, w = this.floorW, A = this.S.place(L.a);
+    if (T.y < f + rEnd) T.y += (f + rEnd - T.y) * w;
+    // A target straight below and too near would fold through the floor: slide it outward.
+    const min = L.len * 0.3; t7.subVectors(T, A);
+    if (t7.y < 0 && t7.lengthSq() < min * min) {
+      const hz = Math.sqrt(Math.max(0, min * min - t7.y * t7.y)), now = Math.hypot(t7.x, t7.z);
+      if (now < hz) { const ox = now > 1e-4 ? t7.x / now : side.x, oz = now > 1e-4 ? t7.z / now : side.z; T.x += ox * (hz - now) * w; T.z += oz * (hz - now) * w; }
+    }
+    L.solve(T, pole, 0.02);
+    const low = f + rMid - L.mid.y;
+    if (low <= 1e-5) { L.swing = 0; return; }
+    // Turn the middle joint about the limb's axis just far enough to clear the floor.
+    const d = L.dir, along = t7.subVectors(L.mid, A).dot(d);
+    const cy = A.y + d.y * along; t7.addScaledVector(d, -along); const h = t7.length(); if (h < 1e-5) return;
+    t7.divideScalar(h);
+    t8.set(0, 1, 0).addScaledVector(d, -d.y); const uy = t8.length(); if (uy < 1e-3) return;
+    t8.divideScalar(uy);
+    t9.crossVectors(d, t8); if (t9.dot(side) < 0) t9.negate();
+    // Stay on the side first taken until the joint clears again.
+    const want = clamp((f + rMid - cy) / (h * uy), -1, 1), sg = (L.swing ||= t7.dot(t9) < -0.3 ? -1 : 1);
+    pole.copy(t7).lerp(t8.multiplyScalar(want).addScaledVector(t9, sg * Math.sqrt(1 - want * want)), w);
   }
   // Everything but the limbs.
   core(v, o = {}) {
@@ -231,6 +273,7 @@ export class Body {
     const ww = v[a + A.ww];
     if (ww > 0.001) T.lerp(t1.set(v[a + A.wx], v[a + A.wy], v[a + A.wz]), Math.min(1, ww));
     const pole = tP.set(v[a + A.px], v[a + A.py], v[a + A.pz]).applyQuaternion(this.cq);
+    if (this.floor != null) this.above(L, T, pole, this.armR * 0.7, this.armR * 0.8, tS.set(s, 0, 0).applyQuaternion(this.cq));
     L.solve(T, pole, 0.04);
     // hand
     const hand = L.c;
@@ -280,6 +323,11 @@ export class Body {
       t2.copy(pole).applyQuaternion(this.hq); pole.lerp(t2, free);
       q4.multiplyQuaternions(this.hq, q3); q3.slerp(q4, free);
     }
+    if (this.floor != null) {
+      // Toes pointing down need the ankle higher.
+      t7.copy(this.toe).applyQuaternion(q3);
+      this.above(L, T, pole, Math.max(this.legR * 0.6, Math.min(this.ankle.y, -t7.y + this.ankle.y * 0.3)), this.legR * 0.75, tS.set(s, 0, 0).applyQuaternion(this.hq));
+    }
     L.solve(T, pole, 0.015);
     S.set(L.c, q3);
     const toe = S.j[s > 0 ? 'toe_l' : 'toe_r'];
@@ -287,4 +335,4 @@ export class Body {
   }
 }
 const SPINE = [0.3, 0.35, 0.35], NX = V(-1, 0, 0), NY = V(0, -1, 0);
-const t1 = V(), t2 = V(), t3 = V(), t4 = V(), t5 = V(), t6 = V(), tT = V(), tP = V(), q1 = Q(), q2 = Q(), q3 = Q(), q4 = Q(), q5 = Q(), q6 = Q(), q7 = Q(), q8 = Q();
+const t7 = V(), t8 = V(), t9 = V(), tS = V(), t1 = V(), t2 = V(), t3 = V(), t4 = V(), t5 = V(), t6 = V(), tT = V(), tP = V(), q1 = Q(), q2 = Q(), q3 = Q(), q4 = Q(), q5 = Q(), q6 = Q(), q7 = Q(), q8 = Q();

@@ -1,7 +1,7 @@
 // Drives one biped: base pose, gait, one-shots, speech, props and partners.
 import { clamp, damp, smooth } from '../core/math.js';
 import { MOVES } from '../core/ids.js';
-import { Body, C, A, G, SIZE, LEG0, LEGN, armAt, mix, mixUpper } from './body.js';
+import { Body, C, A, G, SIZE, LEG0, LEGN, LOWER, armAt, mix, mixUpper } from './body.js';
 import { Pose, sin, ease, TAU } from './pose.js';
 import { sample } from './clip.js';
 import { Gait, GAITS, NOMINAL } from './gait.js';
@@ -18,6 +18,7 @@ import { ANIM as T } from './tuning.js';
 import { V } from './skel.js';
 import { Steps } from './steps.js';
 import { clip, play, layer, MASK } from './motion.js';
+import { beats, tempoOf } from './perform.js';
 
 const buf = () => new Float32Array(SIZE);
 
@@ -38,7 +39,7 @@ export class Biped {
     this.life.reset(); this.steps.reset(); this.act.reset(); this.touch.reset();
     Object.assign(this, { key: '', seq: -1, mname: '', fade: 1, fadeDur: 0.2, bfade: 1, bfadeDur: 0.3, moving: 0, baseT: this.life.rand() * 10, fidget: null, fidgetT: 0,
       nextFidget: this.life.rand.range(...T.fidgetAfterSec), gOff: [0, 0], turnAcc: 0, stepping: 0, wasDown: false, wasFront: false, liftW: 0 });
-    this.c.pair = null; this.c.carrying = 0;
+    this.c.pair = null; this.c.carrying = 0; this.c.lain = null; this.c.show = null; this.floorW = 0;
   }
 
   // ------------------------------------------------------------ per frame
@@ -83,7 +84,8 @@ export class Biped {
     c.since = (c.since || 0) + dt;
     this.baseT += dt * (D.rate ? D.rate(c) : 1);
     const bt = D.sync ? (g?.time ?? L.t) : this.baseT;
-    c.beat = (g?.time ?? L.t) * 2;
+    c.beat = beats(this, g, dt, fresh); c.bps = tempoOf(g);
+    c.shown = null; c.feetFree = false; c.floorW = 0; c.legsW = 0;
 
     // gait
     const canWalk = T.on.gait && (D.walk || D.gait) && !a.mount;
@@ -159,10 +161,12 @@ export class Biped {
         this.from.set(this.out); this.fade = 0;
         this.fadeDur = M ? clamp(mv.fade ?? 0.15, 0.03, T.moveInMaxSec) * (M.strike ? 0.6 : 1) : (LIB[this.mname]?.out ?? T.moveOutSec);
         if (M && M.strike) this.fadeDur = Math.min(this.fadeDur, T.attackInSec);
+        // Dropped out of a dip, the body keeps falling from where it hung.
+        if (M && M.down && M.show && T.on.perform && this.from[C.pitch] < -0.4) this.fadeDur = T.dropBlendSec;
         // Keyed moves that start from the pose underneath need no fade of their own.
         if (M && this.seq === -1 && M.kind === 'keys' && !M.K[0].fn && mv.t < 0.05) this.fade = 1;
       }
-      if (M) { c.n = (c.n || 0) + 1; c.flip = this.life.rand() < 0.5; c.wasDown = this.wasDown; c.front = this.wasFront; c.lifted = false; }
+      if (M) { c.n = (c.n || 0) + 1; c.flip = this.life.rand() < 0.5; c.wasDown = this.wasDown; c.front = this.wasFront; c.lifted = false; c.tilt0 = fresh ? 0 : this.from[C.pitch]; }
       this.seq = seq; this.mname = M ? mv.name : '';
     }
     if (M && !c.lifted) c.lifted = L.inAir || a.grounded === false || (a.mode === 'fixed' && (Math.abs(L.vy) > B.H * 0.4 || L.raw > B.H * 1.5)) || (a.f?.act?.kind === 'leap');
@@ -171,10 +175,14 @@ export class Biped {
       const u = this.phase(mv, M);
       c.u = u; c.mv = mv; c.layer = 'move'; c.dur = mv.dur / (mv.speed || 1);
       const Q = this.Q;
-      const upper = (mv.upper && !M.full) || (D.lock && !M.force) || (this.moving > 0.5 && M.soft) || (L.air > 0.5 && M.soft);
+      // Captured gestures carry through the legs of someone standing at ease.
+      if (c.wholeN !== c.n) { c.wholeN = c.n; c.whole = !!M.grounded && T.on.perform && T.on.mocap && !!(D.free || D.bear) && this.moving < 0.3 && L.air < 0.1 && !a.mount && !c.carrying; c.wholeW = 1; }
+      const whole = c.whole;
+      const upper = (mv.upper && !M.full && !whole) || (D.lock && !M.force) || (this.moving > 0.5 && M.soft) || (L.air > 0.5 && M.soft);
       c.upper = !!upper;
       if (upper || M.kind !== 'loop' && !M.abs) Q.copy(P); else Q.rest();
       if (M.abs && upper) { Q.rest(); }
+      c.feetFree = false;
       sample(M, Q, M.kind === 'loop' ? L.t : mv.t, u, c);
       let w = 1;
       if (M.kind !== 'keys' || M.K[0].fn) {
@@ -186,11 +194,17 @@ export class Biped {
         mixUpper(P.v, P.v, Q.v, w);
         // A little of the lower body's effort still shows.
         if (!D.lock && !M.soft) P.v[C.hy] += (Q.v[C.hy] - this.base[C.hy]) * 0.3 * w;
+      } else if (whole && mv.upper) {
+        mixUpper(P.v, P.v, Q.v, w);
+        if (this.moving > 0.3 || L.air > 0.1 || D.lock) c.wholeW = Math.max(0, c.wholeW - dt * 6);
+        const lw = w * c.legsW * c.wholeW;
+        for (let i = 0; i < SIZE; i++) if (LOWER[i]) P.v[i] += (Q.v[i] - P.v[i]) * lw;
+        this.full = lw > 0.01 ? 0.5 : 0;
       } else { mix(P.v, P.v, Q.v, w); this.full = w; }
       if (c.over) { over = c.over; overW = c.overW * (M.kind === 'keys' ? Math.min(1, u * 8, mv.hold ? 1 : (1 - u) * 6) : w); }
       else if (M.face) { over = M.face; overW = (M.faceW ?? 0.9) * (M.kind === 'keys' ? clamp(Math.min(u * 8, mv.hold ? 1 : (1 - u) * 5)) : w); }
       this.wasDown = !!M.down && u > 0.4; this.wasFront = !!M.front;
-    } else { this.wasDown = !!D.down; this.wasFront = !!D.front; c.mv = null; }
+    } else { this.wasDown = !!D.down; this.wasFront = !!D.front; c.mv = null; if (!D.down && this.fade >= 1) c.lain = null; }
     if (!over && D.face) { over = D.face; overW = D.faceW ?? 0.8; }
 
     // Arms stay on whatever they hold.
@@ -221,7 +235,7 @@ export class Biped {
         const bank = clamp(L.turn * T.turnLeanPerRadps * clamp(L.speed / (B.leg * 4)), -T.maxTurnLeanRad, T.maxTurnLeanRad) * k;
         v[C.roll] += bank * 0.6; v[C.lean] += bank * 0.5; v[C.turn] += clamp(L.turn * 0.08, -0.4, 0.4) * k;
       }
-      if (Math.abs(L.land) > 0.002) { v[C.hy] -= L.land * T.landSquashFrac * B.leg * 2.2; v[C.bend] += L.land * 0.3; }
+      if (Math.abs(L.land) > 0.002 && !c.floorW) { v[C.hy] -= L.land * T.landSquashFrac * B.leg * 2.2; v[C.bend] += L.land * 0.3; }
     }
     if (stepping) {
       const free = 1 - this.full;
@@ -230,12 +244,12 @@ export class Biped {
       // Bodies told to walk without travelling have nothing to plant on.
       this.tread = want && L.raw < L.speed * 0.3 ? (this.tread || 0) + dt : 0;
       const real = this.tread < 0.25;
-      this.steps.plant(dt, v, this.fig.root.position, a.yaw, L.sc || 1, this.gait, !grounded || !real ? null : want ? 'walk' : D.steps === false ? null : 'stand', fresh);
+      this.steps.plant(dt, v, this.fig.root.position, a.yaw, L.sc || 1, this.gait, !grounded || !real ? null : want ? 'walk' : D.steps === false || (c.feetFree && !M) ? null : 'stand', fresh);
     } else if (this.steps.on) this.steps.plant(dt, v, null, 0, 1, null, null, fresh);
     if (T.on.ground && lod === 0 && a.mode === 'ground' && !a.mount && ctx.ground && v[C.plant] > 0.5) this.ground(dt, v, a, ctx, fresh);
 
     // ---- attention
-    const lw = clamp(v[C.look]) * (1 - this.full * 0.7) * (lod > 1 ? 0 : 1);
+    const lw = clamp(v[C.look]) * (1 - (M && mv.upper && M.grounded ? 0 : this.full * 0.7)) * (lod > 1 ? 0 : 1);
     L.attend(dt, a, g, this.eyeL, lw);
     const share = T.gazeChestShare * (D.lock ? 0.5 : 1);
     v[C.twist] += L.lookYaw * share;
@@ -244,6 +258,10 @@ export class Biped {
     if (B.tails.length) { v[C.tail] += sin(L.t * 1.7 + c.seed) * 0.25 + sin(this.gait.ph * TAU) * 0.2 * this.moving - clamp(L.turn * 0.08, -0.5, 0.5); v[C.tailUp] += this.moving * 0.2; }
 
     const so = (this.so ||= {}); so.lookYaw = L.lookYaw * (1 - share); so.lookPitch = L.lookPitch; so.fingers = lod === 0 && !this.coarse;
+    // Bodies on the floor stay above it.
+    const fw = a.mount || a.mode === 'fly' || lod > 1 ? 0 : c.floorW;
+    this.floorW = fresh || fw >= this.floorW ? fw : damp(this.floorW, fw, 8, dt);
+    so.floor = this.floorW > 0.02 ? 0 : null; so.floorW = this.floorW;
     c.ctx = ctx;
     if (T.on.contact && lod < 2) choose(this, D, M, mv, load);
     else { this.touch.begin(null, 0, null); this.touch.hasRaw = false; }
@@ -251,7 +269,8 @@ export class Biped {
     else { B.solve(v, so); this.proxy.moved(); }
 
     // squash and stretch, scaled about the feet
-    const sq = T.on.squash ? clamp(v[C.squash] + (L.land * 0.5 - (L.inAir ? clamp((a.vel?.[1] || 0) * 0.08, -0.3, 0.6) : 0)) * T.squashAmt * (this.st.weight < 0.8 ? 1.6 : 1), -0.3, 0.5) : 0;
+    // A body lying down would squash along its length.
+    const sq = T.on.squash ? clamp(v[C.squash] + (L.land * 0.5 - (L.inAir ? clamp((a.vel?.[1] || 0) * 0.08, -0.3, 0.6) : 0)) * (1 - this.floorW) * T.squashAmt * (this.st.weight < 0.8 ? 1.6 : 1), -0.3, 0.5) : 0;
     const hips = this.fig.bones.hips;
     if (Math.abs(sq) > 1e-3 || this.squashed) {
       this.squashed = Math.abs(sq) > 1e-3; const y = 1 - sq, xz = 1 + sq * 0.5;

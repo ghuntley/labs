@@ -15,7 +15,34 @@ const hear = (name, ref, who, other, mood, text, o = {}) => seq(name, ref, { ref
 const around = (name, ref, o, yaws = [90, 50, 130, 20, 160, 230, 270, 320]) => ({ name, ref, cells: yaws.map((yaw, i) => ({ zoom: 1.15, ...o, yaw, label: i ? `${yaw}°` : name })) });
 const doing = (id, m) => `g.actor('${id}').move?.name === '${m}'`;
 
+const DT = [0.2, 0.6, 1.0, 1.5, 4.6, 5.1, 8.7, 9.3];
+const groove = (name, ref, o, ts = DT) => seq(name, ref, { yaw: 20, zoom: 1.1, script: [], ...o }, ts);
+const shot = (name, ref, o) => move(name, ref, { yaw: 25, zoom: 1.05, hold: false, ...o }, 0.1, 0.85);
+
 export const SETS = {
+  perform: {
+    rows: [
+      groove('Shrek dances', 4916, { ref: 'shrek', move: 'dance_party' }),
+      groove('Fiona dances', 4943, { ref: 'fiona', move: 'dance_party' }),
+      grid('each dances their own way', 4928, ['puss', 'lillian', 'pig', 'gingy', 'pinocchio', 'wolf', 'charming', 'harold'].map((ref, i) => ({ ref, move: 'dance_party', u: 0.7 + i * 0.4, yaw: 20, zoom: 1.1, label: ref }))),
+      grid('four cheers in a row', 3405, [0, 1, 2, 3].flatMap(n => [0.3, 0.55].map(u => ({ ref: 'shrek:human', move: 'cheer', n, u, hold: false, yaw: 20, zoom: 1.05, label: `cheer ${n + 1}` })))),
+      shot('celebrate', 4970, { ref: 'fiona', move: 'celebrate', zoom: 0.95 }),
+      groove('singing', 4312, { ref: 'godmother', move: 'sing', held: 'wand' }, [0.3, 1, 1.8, 2.6, 3.5, 4.5, 5.5, 7]),
+      groove('at work', 2510, { ref: 'chef', move: 'work', yaw: 35 }, [0.3, 0.7, 1.1, 1.6, 2.2, 3, 4, 5]),
+      move('knockdown', 2046, { ref: 'guard', move: 'knockdown', yaw: 70, zoom: 0.95 }, 0.08, 1),
+      move('knocked flat forward', 2061, { ref: 'shrek', move: 'ko_front', yaw: 70, zoom: 0.95 }, 0.08, 1),
+      seq('getting up', 3143, { ref: 'charming', yaw: 70, zoom: 0.95, script: [[0, 'play', 'knockdown'], [1.3, 'play', 'get_up']] }, [1.3, 1.5, 1.7, 1.9, 2.1, 2.3, 2.6, 3]),
+    ],
+    game: [
+      { id: 'show-party', ch: 'fiesta', scene: 3, game: 'rhythm', at: 4.0, warm: 1.5, ref: 4928 },
+      { id: 'show-dance2', stage: 'palace-front', cast: 'shrek,fiona,puss,charming', ref: 4916, at: 2.2, warm: 2.2,
+        eval: `const all = [g.player, g.actor('npc0'), g.actor('npc1'), g.actor('npc2')]; [[0, 10], [1.9, 9.6], [-1.5, 10.8], [-3, 9.6]].forEach(([x, z], i) => { all[i].place([x, 0, z, 0]); all[i].idle('dance_party'); });`,
+        lens: '({ pos: p.at(1.0, 1.4, 5.6), look: p.at(0.5, 1.05, 0), fov: 45 })' },
+      { id: 'show-down2', stage: 'palace-front', cast: 'shrek,guard,guard', ref: 2046, at: 0.5, warm: 0.5,
+        eval: `const p = g.player, a = g.actor('npc0'), b = g.actor('npc1'); p.place([0, 0, 10, 0]); a.place([-1.2, 0, 11.8, Math.PI - 0.3]); b.place([1.6, 0, 12.6, Math.PI + 0.2]); a.play('knockdown'); b.play('launched'); p.play('cheer');`,
+        lens: '({ pos: p.at(-5.2, 2.6, 2.2), look: p.at(0, 1.0, 2.0), fov: 48 })' },
+    ],
+  },
   touch: {
     rows: [
       around('hug', 880, { ref: 'lillian', pair: 'fiona', move: 'hug', gap: 1.1, u: 0.6 }),

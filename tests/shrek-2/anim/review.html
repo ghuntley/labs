@@ -59,6 +59,8 @@ async function cell(o) {
     const d = S.driver(a), A = d.act; if (A) { const mk = A.make.bind(A); A.make = (L, sc) => { const pl = mk(L, sc), k = S.anim.motion.clips[o.gest]; pl.items = [{ t: 0.4, t0: 0, t1: 9, pre: 0.3, post: 9, s: 1, side: o.side || -1, name: k ? null : o.gest, clip: k || null, rate: 1, amp: 1.1, arms: 0 }]; return pl; }; }
   }
   if (o.look) { a.lookAt(b); b?.lookAt(a); }
+  if (o.clip && S.driver(a)?.c) S.driver(a).c.force = o.clip;
+  if (o.n && S.driver(a)?.c) S.driver(a).c.n = o.n;
   if (o.gait) { const d = S.driver(a); d.st = d.c.st = d.gait.st = { ...d.st, gait: o.gait }; }
   S.step(1 / 30, o.warm ?? (o.speed || o.say ? 30 : 12));
   const dt = 1 / 30;
@@ -119,6 +121,7 @@ window.sheet = async (cells, cols = 6) => {
     const o = cells[i], px = (i % cols) * W, py = Math.floor(i / cols) * H;
     if (o.blank) { x.fillStyle = '#222'; x.fillRect(px, py, W, H); } else try { await cell(o); x.drawImage(c, px, py); } catch (e) { console.error(o.move, e.stack); }
     let label = o.label || `${o.ref} ${o.move || o.pose || ''} ${o.u ?? ''}`;
+    if (cur?.o.tag) label += ' ' + (S.driver(cur.a)?.c?.shown || '-');
     if (cur?.o.dbg) { const A = S.driver(cur.a)?.act; if (A) { const it = A.plan?.items.find(i => A.t >= i.t0 && A.t < i.t1); label += ' ' + (it ? it.name || it.clip.name : '') + ' ' + (A.lpose || '') + ' ' + (A.re || ''); } }
     x.fillStyle = '#000a'; x.fillRect(px, py, W, 17); x.fillStyle = '#fff'; x.fillText(label, px + 4, py + 13);
   }
