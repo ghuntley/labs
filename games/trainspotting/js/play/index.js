@@ -1,6 +1,6 @@
 // Every shared piece of gameplay, by the name scenes pass to g.play(name, options).
 //
-// All accept { goal, hint, soft (carry on after a failure), weight (score multiplier), why (failure text), cam }.
+// All accept { goal, hint, soft (carry on after a failure), weight (score multiplier; 0 also silences the fanfare), why (failure text), cam }.
 // Every option is optional; missing places and people are filled in around the player.
 // Callbacks (onX, fn) may be a function, a generator function or a line reference. A generator or a
 // returned wait (g.say(...)) holds the game until it finishes. `barks` is a line reference for chatter.

@@ -1,4 +1,7 @@
 // Feel values for gameplay. Units are in the names. Football rules live in fives-rules.js.
+// Tempo of each score cue, so rhythm games keep time with the music.
+export const BPM = { title: 124, chase: 156, swagger: 104, drift: 70, comic: 116, tense: 100, club: 120, sneaky: 96, wistful: 66, spree: 112, grief: 60, dread: 72, fever: 132, gameshow: 132, numb: 76, boom: 128, rave: 136, elegy: 58, heist: 100, escape: 138 };
+
 export const P = {
   // short moments
   timingPeriodSec: 1.3, timingZone: 0.22, timingPerfect: 0.07, timingMisses: 4,

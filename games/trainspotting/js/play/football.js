@@ -63,7 +63,7 @@ export class Football extends Play {
   adopt() { const p = this.P; this.slot = p.slot; this.warp = p.warp; this.take(this.who[p.slot]); this.setTeamCam(); this.round = this.m.round; this.sync(0, true); }
 
   send(c) {
-    const b = this.me.b, cmd = { x: b.x - this.ox, z: b.z - this.oz, ry: b.ry, speed: b.speed, ...c };
+    const b = this.me.b, cmd = { x: b.x - this.ox, z: b.z - this.oz, ry: b.ry, speed: b.speed, warp: this.warp, ...c };
     if (this.online) this.net.cmd(cmd); else R.input(this.m, this.id, cmd);
   }
 
@@ -153,8 +153,8 @@ export class Football extends Play {
         break;
       }
       case 'over': {
-        g.sfx('whistle'); const a = m.score[this.team], c = m.score[1 - this.team];
-        if (this.o.live) { const pts = R.points(m, this.id); g.card(a > c ? 'Full time: you win' : a === c ? 'Full time: a draw' : 'Full time: beaten', `${a} – ${c} · ${pts} points`, 5); g.emit('round', { points: pts, won: a > c }); }
+        g.sfx('whistle'); const sc = e.score || m.score, t = e.team ?? this.team, a = sc[t], c = sc[1 - t];
+        if (this.o.live) { const pts = e.points ?? R.points(m, this.id); g.card(a > c ? 'Full time: you win' : a === c ? 'Full time: a draw' : 'Full time: beaten', `${a} – ${c} · ${pts} points`, 5); g.emit('round', { points: pts, won: a > c }); }
         break;
       }
     }

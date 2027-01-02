@@ -1,5 +1,5 @@
 // Trouble: the pub brawl, wrecking a room, and getting across a road.
-import { Play, P, clamp, damp, dampAngle, lerp, dist2, ring, disc, freeAll, spec as rec } from './base.js';
+import { Play, P, clamp, damp, dampAngle, lerp, dist2, ring, disc, freeAll, pursue, spec as rec } from './base.js';
 import { CARS } from './run.js';
 
 const MOVES = [['punch', 'punch'], ['punch2', 'punch'], ['shove', 'shove'], ['kick', 'thud'], ['headbutt', 'thud']];
@@ -74,7 +74,7 @@ export class Brawl extends Play {
         const want = f.thrower ? 4.5 : tokens >= maxTok || f.t > 0 ? 2.3 : 1.1;
         f.ang += dt * 0.4 * (f.heavy ? -1 : 1);
         let tx = b.x, tz = b.z; if (want > 2) { const a = Math.atan2(fb.x - b.x, fb.z - b.z) + 0.5 * Math.sin(f.ang); tx = b.x + Math.sin(a) * want; tz = b.z + Math.cos(a) * want; }
-        if (Math.hypot(tx - fb.x, tz - fb.z) > 0.4 && (d > want || want > 2)) fb.toward(g.w, { x: tx, z: tz }, P.brawlFoeMps * this.harder(1, 0.4), dt); else { fb.move(g.w, 0, 0, 2, dt); }
+        if (Math.hypot(tx - fb.x, tz - fb.z) > 0.4 && (d > want || want > 2)) { const sp = P.brawlFoeMps * this.harder(1, 0.4); if (d > 2.5) pursue(g, f.p, b, sp, dt); else fb.toward(g.w, { x: tx, z: tz }, sp, dt); } else { fb.move(g.w, 0, 0, 2, dt); }
         if (fb.speed < 0.5) fb.face(b.x, b.z, dt, 8);
         if (f.t <= 0 && tokens < maxTok && d < (f.thrower ? 8 : P.brawlFoeReachM + 0.3)) { f.st = 'wind'; f.wind = f.t = this.easier(P.brawlWindSec * (f.heavy ? 1.2 : 1)); tokens++; fb.stop(); f.p.overlay = 'windUp'; g.sfx('tick', 0.8, 0.7); f.ax = b.x; f.az = b.z; }
       } else if (f.st === 'wind') {
@@ -85,7 +85,7 @@ export class Brawl extends Play {
     // keep apart
     const live = this.foes.filter(f => f.st !== 'ko');
     for (let i = 0; i < live.length; i++) { const a = live[i].p.b; for (const c of [b, ...live.slice(i + 1).map(f => f.p.b)]) { const d = dist2(a, c); if (d < 0.65 && d > 0.01) { a.x += (a.x - c.x) / d * (0.65 - d); a.z += (a.z - c.z) / d * (0.65 - d); g.w.collide(a); } } }
-    for (const a of this.allies) { a.t -= dt; const f = live[0]; if (!f) break; if (dist2(a.p, f.p) > 1.3) a.p.b.toward(g.w, f.p.b, 3, dt); else { a.p.b.stop(); a.p.b.face(f.p.x, f.p.z, dt); if (a.t <= 0) { a.t = this.r(1.5, 2.5); a.p.act(this.one(MOVES)[0], 0.5); this.damage(f, 0.5, a.p); } } }
+    for (const a of this.allies) { a.t -= dt; const f = live[0]; if (!f) break; if (dist2(a.p, f.p) > 1.3) pursue(g, a.p, f.p.b, 3, dt); else { a.p.b.stop(); a.p.b.face(f.p.x, f.p.z, dt); if (a.t <= 0) { a.t = this.r(1.5, 2.5); a.p.act(this.one(MOVES)[0], 0.5); this.damage(f, 0.5, a.p); } } }
     for (const s of this.shots.slice()) {
       s.t += dt; const u = Math.min(1, s.t / s.T); s.p.x = lerp(s.a.x, s.b.x, u); s.p.z = lerp(s.a.z, s.b.z, u); s.p.y = lerp(s.a.y, s.b.y, u) + Math.sin(u * Math.PI) * 0.4; s.p.rx += dt * 15;
       if (u >= 1) { this.shots.splice(this.shots.indexOf(s), 1); g.burst(/bottle|pint/.test(s.p.model) ? 'glass' : 'debris', { x: s.p.x, y: s.p.y, z: s.p.z }, 14); g.sfx(/bottle|pint/.test(s.p.model) ? 'smash' : 'thud'); s.p.remove();
