@@ -2,8 +2,9 @@
 import { chapter, scene } from '../../core/script.js';
 import { Pool } from '../../play/aim.js';
 import lines from './lines/begbie.js';
-import { M, PI, wrap, ask, over, cuts, cover, camAt, camOn, end, cast, lerp, quiet, roam, narrate, forms, Stare, Restrain, scuffle, DRINKERS } from './kit.js';
+import { M, PI, wrap, ask, over, cuts, cover, camAt, camOn, end, cast, lerp, quiet, roam, narrate, forms, Stare, Restrain, scuffle, DRINKERS, single, group } from './kit.js';
 import { onBone } from '../leith/fx.js';
+import { pintGlass } from './fx.js';
 
 const Y = 3.5;
 const GALLERY = { set: 'balcony', look: 'night', inside: 'pub', amb: 'pub', grade: { grain: 0.2, haze: 0.15 }, lookMod: { con: 1.1, sat: 1.05 } };
@@ -55,16 +56,21 @@ function punters(g, n = 40) {
 // Angles round the gang's tables.
 function tables(g) {
   const C = (x, y, z, ax, ay, az, fov, o) => camAt([x, Y + y, z], [ax, Y + ay, az], fov, o);
-  const one = (id, s = 1) => { const p = g.who(id), f = p.z < 4.3 ? 1 : -1; return [C(p.x + 0.35 * s, 1.25, p.z + f * 1.75, p.x, 1.15, p.z, 30), C(p.x - 0.2 * s, 1.22, p.z + f * 1.3, p.x, 1.2, p.z, 28)]; };
+  // clean singles from across the table, each neighbour left out of the frame
+  const seated = ['renton', ...Object.keys(GANG)].map(id => g.who(id));
+  const one = (id, s = 1) => { const p = g.who(id), f = p.z < 4.3 ? 1 : -1, hide = seated.filter(o => o !== p);
+    return [single(g, p, { from: [p.x + 0.4 * s, Y + 1.3, p.z + f * 1.6], size: 0.85, hide }), single(g, p, { from: [p.x - 0.25 * s, Y + 1.28, p.z + f * 1.3], size: 0.7, drop: 0.12, hide })]; };
   const cv = { begbie: one('begbie'), tommy: one('tommy', -1), sickboy: one('sickboy'), spud: one('spud'), renton: one('renton', -1), gail: one('gail', -1), lizzy: one('lizzy') };
-  return { C, cv, wide: C(-0.5, 1.45, 6.5, -0.55, 1.05, 3.5, 48, { dof: 0.2 }), girls: C(-1.2, 1.3, 3.9, -1.35, 1.15, 5.15, 36) };
+  return { C, cv, wide: C(-0.5, 1.45, 6.5, -0.55, 1.05, 3.5, 48, { dof: 0.2 }), girls: group(g, ['gail', 'lizzy'], { from: [-1.2, Y + 1.35, 3.9], pad: 0.45, min: 1.0 }) };
 }
 // Where the glass is, u 0..1 along its flight.
 const G0 = [-0.9, Y + 1.75, 3.3], G1 = [-0.5, 1.75, 1.5];
 function flight(p, u) {
   p.x = lerp(G0[0], G1[0], u); p.z = lerp(G0[2], G1[2], 1 - (1 - u) ** 1.5); p.y = lerp(G0[1], G1[1], u * u) + M.glassArcM * 4 * u * (1 - u) * (1 - u);
-  p.rx = u * M.glassSpin; p.rz = u * M.glassSpin * 0.6;
+  // tumbling, but side-on to the cameras while it hangs
+  p.rx = 0.35 * Math.sin(u * 5); p.rz = (u - 0.5) * M.glassSpin + 0.9; p.ry = u * 4;
 }
+function glass(g, o = {}) { const p = { x: G0[0], y: G0[1], z: G0[2], s: 1.5, ...o }; const h = pintGlass(g, p); p.remove = () => { p.off = true; h.remove(); }; flight(p, 0); return p; }
 const glassCam = (p, a = 0.8, d = 0.9) => ({ mode: 'fn', fn: () => ({ pos: [p.x + Math.sin(a) * d, p.y + 0.1, p.z - Math.cos(a) * d], at: [p.x, p.y, p.z], fov: 45 }) });
 
 // Tommy on the bench.
@@ -129,16 +135,16 @@ export default chapter({ id: 'begbie', lines, games: { frame: Frame, stare: Star
   scene({ id: 'glass', title: "Now I'm finished", place: 'Saturday night in town', ...GALLERY, music: null, card: false, me: ['renton', 't7', 'sit'], cast: GANG, extra: DRINKERS,
     *run(g) {
       forms(g); punters(g); const { C, cv, girls } = tables(g), beg = g.who('begbie');
-      yield cover(g, 'table', cv, { at: { 1: girls, 2: C(-0.55, 1.25, 4.7, -0.55, 1.22, 3.5, 28, { push: 0.2 }) }, keep: true });
+      yield cover(g, 'table', cv, { at: { 1: girls, 2: single(g, beg, { from: [-0.55, Y + 1.28, 4.7], size: 0.72, drop: 0.1, push: 0.12, hide: Object.keys(GANG).filter(k => k !== 'begbie').concat('renton') }) }, keep: true });
       beg.form = 'flick'; beg.formK = 0;
-      const st = {}; onBone(g, 'begbie', 'handR', [{ prop: 'n_empty', off: [0, 0.06, 0.06] }], st);
+      const p = glass(g, { hand: 'begbie' });
       g.amb('quiet');
       yield over(g, 'toss', C(0.2, 1.3, 5.3, -0.6, 1.25, 3.4, 38), { keep: true });
       yield g.tween(0.35, u => { beg.formK = u; }, 'in');
-      st.off = true; const p = g.prop('n_empty', G0.concat(0), { s: 1.3 }); flight(p, 0); g.sfx('whoosh', 0.8, 0.6);
+      p.hand = null; p.drops = true; flight(p, 0); g.sfx('whoosh', 0.8, 0.6);
       g.cam(glassCam(p, 1.2, 1.1));
       yield g.tween(M.glassFallSec * 0.6, u => flight(p, u * 0.45), 'linear');
-      g.cam(camAt([p.x + 0.45, p.y + 0.15, p.z - 0.6], [p.x - 0.12, p.y, p.z - 0.08], 50, { dof: 0.5 }));
+      g.cam(camAt([p.x + 0.2, p.y + 0.1, p.z - 0.7], [p.x - 0.12, p.y, p.z - 0.03], 45, { dof: 0.5 }));
       yield g.freeze('ONE EMPTY GLASS', 'Saturday night, suspended.', { say: 'frozen.0', sec: 3 });
       g.frozen = true; g.grade({ freeze: 1 }, 0);
       yield over(g, 'frozen.1', camAt([p.x - 0.5, p.y + 1.0, p.z - 0.5], [p.x, p.y - 1.5, p.z + 0.2], 60, { to: [p.x - 0.8, p.y + 1.3, p.z - 0.7], dur: 5, dof: 0.2 }), { keep: true });
@@ -221,7 +227,7 @@ export default chapter({ id: 'begbie', lines, games: { frame: Frame, stare: Star
       me.place([1.1, -0.6, 2.6], 'nervous'); beg.look(null); me.face(beg, true);
       yield ask(g, 'Begbie is going for him.', 'stop', 'AB', { cover: { tommy: camOn(g, me, { a: -0.6, d: 1.4, fov: 40 }) }, hold: cv.begbie[0], keep: true, limit: 6 });
       beg.hold(null); me.hold(null);
-      yield g.play('restrain', { goal: 'Hold Begbie back', who: 'begbie', from: [1.5, -1.1], to: [2.5, -2.2], cam: camAt([0.4, 1.5, -3.0], [1.8, 1.2, -1.5], 50), soft: true, weight: 0.6 });
+      yield g.play('restrain', { goal: 'Hold Begbie back', who: 'begbie', from: [1.5, -1.1], to: [2.5, -2.2], cam: camAt([0.9, 1.75, -3.4], [1.9, 1.1, -1.55], 50), soft: true, weight: 0.6 });
       beg.place([1.8, -1.0, 0], 'angry'); me.place([1.0, -0.4, 0], 'nervous'); beg.face(me, true); me.face(beg, true);
       g.music('dread'); g.intensity = 0.5;
       yield cover(g, 'hold', { begbie: camOn(g, beg, { a: 0.35, d: 1.1, ly: -0.08, fov: 38 }), tommy: camOn(g, me, { a: -0.4, d: 1.2, fov: 38 }) }, { keep: true });
@@ -243,16 +249,16 @@ export default chapter({ id: 'begbie', lines, games: { frame: Frame, stare: Star
     } }),
 
   scene({ id: 'brawl', title: 'Nobody leaves', place: 'Saturday night in town', ...GALLERY, music: null, amb: 'quiet', me: ['renton', 't7', 'sit'],
-    cast: { ...GANG, woman: ['woman', 'below', 'talk'], man: ['man', [0.3, 1.2, -1.9], 'listen'], man2: ['hardman', [1.5, -1.5, 0], 'arms', { voice: 'man2', scale: 1.08 }] }, extra: DRINKERS,
+    cast: { ...GANG, woman: ['woman', 'below', 'talk'], man: ['man', [0.3, 1.2, -1.9], 'listen'], man2: ['hardman', [1.5, -1.5, 0], 'arms', { voice: 'man2', scale: 1.08 }] }, extra: [...DRINKERS, 'skinhead', 'clubber', 'guard'],
     *run(g) {
       forms(g); const crowd = punters(g, 32); const { C, cv } = tables(g);
       const [beg, tom, sb, spud, gail, liz, wom, man, hard] = cast(g, 'begbie', 'tommy', 'sickboy', 'spud', 'gail', 'lizzy', 'woman', 'man', 'man2'), me = g.me;
-      const p = g.prop('n_empty', G0.concat(0), { s: 1.3 }); flight(p, 0.45);
+      const p = glass(g, { drops: true }); flight(p, 0.45);
       // the glass hangs while Renton considers his friend
       const drift = g.tween(22, u => flight(p, 0.45 + u * 0.12), 'linear');
       g.grade({ drain: 0.5 }, 0);
       let t = 0; const orb = { mode: 'fn', fn: dt => { t += dt; const a = 0.6 + t * 0.08; return { pos: [p.x + Math.sin(a) * 0.8, p.y + 0.15, p.z - Math.cos(a) * 0.8], at: [p.x, p.y, p.z], fov: 50 }; } };
-      yield cuts(g, 'whatdo', [() => g.cam(orb), camAt([-0.2, 2.2, -1.5], [-0.5, Y + 1.0, 3.5], 40, { to: [-0.3, 2.6, -0.8], dur: 6, dof: 0.2 }), C(-0.5, 1.25, 4.8, -0.55, 1.22, 3.5, 30, { push: 0.2 })]);
+      yield cuts(g, 'whatdo', [() => g.cam(orb), camAt([-0.2, 2.2, -1.5], [-0.5, Y + 1.0, 3.5], 40, { to: [-0.3, 2.6, -0.8], dur: 6, dof: 0.2 }), { ...cv.begbie[1] }]);
       drift.remove(); g.ungrade(0);
       g.cam(glassCam(p, 1.0, 1.2));
       yield g.tween(0.7, u => flight(p, lerp(0.57, 1, u)), 'in');
@@ -276,15 +282,17 @@ export default chapter({ id: 'begbie', lines, games: { frame: Frame, stare: Star
       beg.form = null; g.music('chase'); g.intensity = 1;
       beg.place([1.5, -3.0, -0.8], 'guard'); hard.place([0.6, -2.0, 2.3], 'guard');
       for (const c of crowd) if (!c.hidden && !/sit/.test(c.anim)) { if (c.dist(beg) < 5) c.hide(); else c.pose('cheer'); }
-      const S = scuffle(g, [[-3.6, -3.8], [-3.4, 0.8], [3.8, 1.2], [-1.5, 1.8]], ['man', 'man2', 'man3', 'punter', 'gav']);
-      yield g.play('brawl', { goal: 'Find the animal responsible. Start with everyone', foes: ['man2', { id: 'guard', at: [-1.5, -3] }, { id: 'man', at: [3.5, -1] }, { id: 'man3', at: [-1, 0] }, { id: 'punter', at: [0, -4.5], throws: true }],
-        foeHp: 3, hp: 8, leave: true, barks: 'brawlBarks', props: [{ prop: 'g_stool', at: [2.8, -3.8] }, { prop: 'g_pint', at: [-0.5, -3.5] }, { prop: 'g_chair', at: [2.5, 0] }], why: 'Begbie? Flattened? Never.' });
+      const S = scuffle(g, [[-3.6, -3.8], [-3.4, 0.8], [3.8, 1.2], [-1.5, 1.8]], ['man', 'man2', 'man3', 'punter', 'skinhead']);
+      yield g.play('brawl', { goal: 'Find the animal responsible. Start with everyone', foes: ['man2', { id: 'guard', at: [-1.5, -3] }, { id: 'man', at: [3.5, -1] }, { id: 'man3', at: [-1, 0] }, { id: 'punter', at: [0, -4.5], throws: true },
+        { id: 'skinhead', at: [-2, -1] }, { id: 'hardman', at: [3, -4] }, { id: 'clubber', at: [-0.5, 0.5] }, { id: 'man3', at: [3.5, -2.5], throws: true }],
+        onKo: (f, n) => { if (n === 5) { g.toast('Here come their pals', 'bad'); g.over('brawlBarks.1', { now: true }); g.sfx('cheer', 0.5); } },
+        foeHp: M.brawlFoeHp, hp: M.brawlHp, leave: true, barks: 'brawlBarks', props: [{ prop: 'g_stool', at: [2.8, -3.8] }, { prop: 'g_pint', at: [-0.5, -3.5] }, { prop: 'g_chair', at: [2.5, 0] }], why: 'Begbie? Flattened? Never.' });
       yield quiet(g, 2);
 
       // back upstairs
       const S2 = scuffle(g, [[0.5, -2], [2, -3.5], [-1, -3]], ['man3', 'man', 'hardman', 'man2']);
       yield g.cut(() => { g.control('renton'); beg.place([1.0, -1.0, 0.5], 'cheer'); g.intensity = 0.5; g.cam(camAt([-0.5, 3.6, -1.5], [-0.5, Y + 1.4, 3.5], 50)); });
-      const up = id => { const q = g.who(id); return camAt([q.x + 0.15, Y + 1.55, 1.7], [q.x, Y + 1.45, 3.5], 30); };
+      const up = id => { const q = g.who(id); return single(g, q, { from: [q.x + 0.15, Y + 1.75, 1.9], size: 0.85, drop: 0.1, clear: 0 }); };
       const cv3 = { spud: up('spud'), sickboy: up('sickboy'), tommy: up('tommy'), renton: up('renton'), gail: up('gail') };
       const row = camAt([-0.4, Y + 0.6, -0.5], [-0.5, Y + 1.3, 3.5], 50, { dof: 0.2 });
       yield cover(g, 'watch', cv3, { at: { 0: row }, keep: true });

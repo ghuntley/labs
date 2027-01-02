@@ -11,7 +11,10 @@ export const M = {
   // staring down a hard man
   stareSec: 5, stareDriftPerSec: 1.1, starePushPerSec: 3.2, stareZone: 0.38, stareGraceSec: 6,
   // holding Begbie back
-  holdSec: 6, holdGainPerSec: 0.32, holdSlipPerSec: 0.16, holdSurgeEverySec: 1.8, holdSurgeSec: 0.7, holdSurgeMul: 2.6, holdWarnSec: 0.5, holdRangeM: 1.2,
+  holdSec: 22, holdGainPerSec: 0.13, holdSlipPerSec: 0.06, holdSurgeEverySec: 2.0, holdSurgeSec: 0.6, holdWarnSec: 0.8, holdLateSec: 0.15,
+  holdSurgeLoss: 0.22, holdBraceGain: 0.12, holdBraceGrip: 0.3, holdTirePerSec: 0.3, holdRestPerSec: 0.7, holdGapM: 0.27,
+  // the brawl downstairs
+  brawlFoeHp: 5, brawlHp: 10,
   // making yourself heard over the music
   heardN: 3, heardFillPerSec: 0.75, heardZone: 0.24, heardMisses: 4, heardCoolSec: 0.6,
   // the morning after
@@ -77,37 +80,61 @@ export class Stare extends Play {
   auto() { return { x: clamp(-(this.v * 4 + this.vel * 2), -1, 1) }; }
 }
 
-// Hold someone back while they lunge. Hold to restrain; surges are warned and pull harder.
+// Hold someone back while they lunge. Holding on drags them back but wears out your grip.
+// Each lunge is warned: let go as it comes and grab again to brace, or it tears them out of your arms.
 export class Restrain extends Play {
   static id = 'restrain';
   start() {
     const g = this.g, o = this.o, me = this.mine(), who = this.who = this.cast(o.who, null, { keep: true });
-    this.controls = { move: false, act: o.verb || 'Hold back' }; this.help = 'Hold on. Brace when he lunges.';
-    this.v = 0.45; this.k = 0.45; this.sec = o.sec || M.holdSec; this.next = 1.2; this.surge = 0; this.warn = 0; this.a = o.from; this.b = o.to;
-    this.own({ remove: () => { me.form = who.form = null; me.formK = who.formK = 0; } });
-    me.form = 'haul'; who.form = 'lunge';
+    this.controls = { move: false, act: o.verb || 'Hold back' }; this.help = 'Hold to drag him back. When he winds up, let go and grab again to brace.';
+    this.v = 0.4; this.k = 0.4; this.grip = 1; this.spent = false; this.next = 1.4; this.surge = 0; this.warn = 0; this.braced = false; this.braces = 0; this.surges = 0;
+    this.a = o.from; this.b = o.to; this.limit = this.easier(o.sec || M.holdSec);
+    this.own({ remove: () => { me.form = who.form = null; me.formK = who.formK = 0; me.formOn = null; } });
+    me.form = 'bearhug'; me.formOn = who; who.form = 'lunge';
     if (o.cam) g.cam(o.cam);
     this.place();
   }
   place() {
-    const { a, b } = this, u = 1 - this.k, x = lerp(a[0], b[0], u), z = lerp(a[1], b[1], u), ry = Math.atan2(b[0] - a[0], b[1] - a[1]), j = this.surge > 0 ? Math.sin(this.t * 30) * 0.03 : 0;
-    const w = this.who.b, m = this.me.b; w.x = x + j; w.z = z; w.ry = ry; m.x = x - Math.sin(ry) * 0.42 + j; m.z = z - Math.cos(ry) * 0.42; m.ry = ry;
-    this.me.formK = this.k; this.who.formK = this.surge > 0 ? 1 : 0.3;
+    const { a, b } = this, u = 1 - this.k, x = lerp(a[0], b[0], u), z = lerp(a[1], b[1], u), ry = Math.atan2(b[0] - a[0], b[1] - a[1]), j = this.surge > 0 || this.warn > 0 ? Math.sin(this.t * 30) * 0.02 : 0;
+    const w = this.who.b, m = this.me.b, gap = M.holdGapM; w.x = x + j; w.z = z; w.ry = ry; m.x = x - Math.sin(ry) * gap + j; m.z = z - Math.cos(ry) * gap; m.ry = ry;
+    this.me.formK = this.surge > 0 ? 1 : this.k; this.who.formK = this.surge > 0 ? 1 : this.warn > 0 ? 0.7 : 0.3;
   }
+  brace() { this.braced = true; this.braces++; this.grip = Math.min(1, this.grip + M.holdBraceGrip); this.spent = false; this.g.sfx('grab'); this.g.sfx('good', 0.5, 1 + this.braces * 0.06); this.g.toast('Braced!', 'good'); }
   tick(dt, inp) {
-    const g = this.g;
-    if (this.surge > 0) { this.surge -= dt; if (this.surge <= 0) this.next = M.holdSurgeEverySec * this.r(0.7, 1.2); }
-    else if (this.warn > 0) { this.warn -= dt; if (this.warn <= 0) { this.surge = M.holdSurgeSec; g.sfx('shove'); g.shake(0.3); this.bark(this.o.barks); } }
-    else if ((this.next -= dt) <= 0) { this.warn = M.holdWarnSec; g.sfx('tick', 1, 0.6); }
-    const pull = this.harder(M.holdSlipPerSec) * (this.surge > 0 ? M.holdSurgeMul : 1);
-    this.v = clamp(this.v + ((inp.held ? this.easier(M.holdGainPerSec) : 0) - pull) * dt * (6 / this.sec), 0, 1);
+    const g = this.g, held = !!inp.held && !this.spent;
+    if (!inp.held) this.spent = false;
+    const fresh = this.pressed();
+    if (this.surge > 0) {
+      this.surge -= dt;
+      if (!this.braced && fresh && this.surge > M.holdSurgeSec - M.holdLateSec) this.brace();
+      if (this.surge <= 0) { this.next = M.holdSurgeEverySec * this.r(0.8, 1.2); this.braced = false; }
+    } else if (this.warn > 0) {
+      this.warn -= dt;
+      if (fresh && !this.braced) this.brace();
+      if (this.warn <= 0) {
+        this.surge = M.holdSurgeSec; this.surges++; g.sfx('shove'); g.shake(this.braced ? 0.15 : 0.4); this.bark(this.o.barks);
+        if (!this.braced) g.toast('He nearly got loose', 'bad');
+      }
+    } else if ((this.next -= dt) <= 0) { this.warn = this.easier(M.holdWarnSec); this.braced = false; this.buf.clear(); g.sfx('tick', 1, 0.6); g.sfx('breath', 0.6, 0.8); }
+    let d;
+    if (this.surge > 0) d = this.braced ? M.holdBraceGain / M.holdSurgeSec : -this.harder(M.holdSurgeLoss) / M.holdSurgeSec;
+    else d = (held ? this.easier(M.holdGainPerSec) : 0) - this.harder(M.holdSlipPerSec);
+    this.grip = clamp(this.grip + (held && this.surge <= 0 ? -M.holdTirePerSec : M.holdRestPerSec) * dt, 0, 1);
+    if (this.grip <= 0 && !this.spent) { this.spent = true; g.sfx('breath'); g.toast('Your grip gave. Let go for a moment', 'bad'); }
+    this.v = clamp(this.v + d * dt, 0, 1);
     this.k = damp(this.k, this.v, 8, dt); this.place();
-    this.prompt = inp.held ? '' : 'Hold on';
-    g.show({ k: 'power', v: this.v, lo: 0.97, hi: 1, label: this.warn > 0 ? 'Brace!' : this.surge > 0 ? 'He lunges!' : 'Hold him back' });
-    if (this.v >= 1) { g.sfx('good'); this.finish(clamp(1.3 - this.t / (this.sec * 3), 0.4, 1), {}, 0.3); }
+    this.prompt = this.warn > 0 && !this.braced ? (inp.held ? 'Let go, grab again!' : 'Grab now!') : this.spent ? 'Let go' : inp.held ? '' : 'Hold on';
+    g.show({ k: 'power', v: this.v, lo: 0.97, hi: 1, label: this.braced ? 'Braced!' : this.warn > 0 ? 'He winds up. Brace!' : this.surge > 0 ? 'He lunges!' : 'Hold him back' });
+    g.meter('grip', 'Grip', this.grip, { kind: this.grip < 0.3 ? 'bad' : 'good' });
+    if (this.v >= 1) { g.sfx('good'); this.finish(clamp(0.5 + 0.5 * (this.surges ? this.braces / this.surges : 1), 0.4, 1), {}, 0.3); }
     else if (this.v <= 0) this.lose(this.o.why || 'He got loose');
+    else if (this.t > this.limit) this.finish(0.4, {}, 0.3);
   }
-  auto() { return { held: true }; }
+  auto() {
+    if (this.warn > 0 && !this.braced) return this.warn > M.holdWarnSec * 0.5 ? {} : { act: true, held: true };
+    if (this.grip < 0.15) this.resting = true; else if (this.grip > 0.6) this.resting = false;
+    return { held: !this.resting };
+  }
 }
 
 // Make yourself heard over loud music: hold to draw breath, let go inside the band. The band shifts with the music.
