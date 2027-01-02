@@ -1,7 +1,8 @@
 // gpu backend entry. core/engine.js calls supported() and create().
-import { choose, decide, rememberFailure, withTimeout, lastDecision } from './select.js';
+import { choose, decide, rememberFailure, withTimeout, lastDecision, swapCanvas } from './select.js';
+import { prepareHandover } from './handover.js';
 import { TUNE } from './tuning.js';
-export { lastDecision, forgetFailure, rememberedFailure } from './select.js';
+export { lastDecision, forgetFailure, rememberedFailure, unreadyModules, READY_MODULES } from './select.js';
 
 const FEATURES = ['core-features-and-limits', 'depth-clip-control', 'depth32float-stencil8', 'texture-compression-bc', 'texture-compression-etc2', 'texture-compression-astc', 'timestamp-query', 'indirect-first-instance', 'shader-f16', 'rg11b10ufloat-renderable', 'float32-filterable', 'float32-blendable', 'clip-distances'];
 let pending = null;
@@ -62,7 +63,9 @@ export async function create(o = {}) {
     try { await withTimeout(renderer.init(), timeout, 'renderer.init'); } catch (e) { unhook(); throw new GpuFail('init-failed', e.message); }
     if (!renderer.backend.isWebGPUBackend) { unhook(); throw new GpuFail('init-failed', 'no WebGPU backend'); }
 
-    const engine = new core.Engine({ ...o, tier, backend: 'gpu', renderer, canvas });
+    const engine = new core.Engine({ ...o, tier, backend: 'gpu', renderer, canvas,
+      replaceCanvas: old => { const c = swapCanvas(old, o.replaceCanvas); if (c !== old && old.isConnected && !c.isConnected) old.replaceWith(c); return c; },
+      onFallback: async (reason, next, old) => { owner.handover?.before(); try { await o.onFallback?.(reason, next, old); } finally { owner.handover?.after(); } } });
     try { owner = new mod.GpuEngine(engine, renderer, o); } catch (e) { unhook(); throw new GpuFail('init-failed', e.stack || e.message); }
     owner.disposers = [unhook]; owner.onDisposed = () => device.destroy();
     engine.services.render = owner.impl;
@@ -77,7 +80,11 @@ export async function create(o = {}) {
     }
 
     owner.offscreen = offscreen;
-    if (offscreen) attachPresenter(owner, canvas, o);
+    if (offscreen) {
+      attachPresenter(owner, canvas, o);
+      // Hosts bind input to renderer.domElement; give them the canvas on the page.
+      if (canvas.getContext) Object.defineProperty(renderer, 'domElement', { value: canvas, configurable: true, writable: true });
+    }
 
     // Runtime failure handling.
     let failing = null;
@@ -185,6 +192,7 @@ function attachPresenter(owner, canvas, o) {
 async function fallback(core, engine, owner, reason) {
   // WebGL expects its own clip convention on the shared camera.
   owner.releaseCamera();
+  owner.handover = prepareHandover(owner, engine, reason);
   try { return await core.fallbackToGL(engine, reason); } finally { owner.dispose(); }
 }
 

@@ -5,7 +5,6 @@ import { defineFamily, defineFallback } from './lighting.js';
 import { FALLBACKS } from './fallback/families.js';
 import { surfaceBackend } from './fallback/surface.js';
 import { lit } from './material.js';
-import { EFFECTS } from './effects.js';
 import { rgb } from '../core/descriptors.js';
 
 function unlit(p, engine, emissive) {
@@ -25,8 +24,7 @@ function unlit(p, engine, emissive) {
 }
 
 export function registerFamilies(owner) {
-  for (const [n, f] of Object.entries(EFFECTS)) defineFallback(n, f, true);
-  for (const [n, f] of Object.entries(FALLBACKS)) defineFallback(n, f, n === 'forcefield');
+  for (const [n, f] of Object.entries(FALLBACKS)) defineFallback(n, f);
   owner.impl.surfaceBackend = surfaceBackend;
   defineFamily('standard', (p, e) => lit(e, p));
   defineFallback('unlit', (p, e) => unlit(p, e, false), true);

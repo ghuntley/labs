@@ -22,6 +22,7 @@ try {
     const info = await p.evaluate(() => ({ backend: KIT.engine.backend, module: KIT.demo.module }));
     if (info.backend !== 'gpu') throw new Error('gpu backend did not start');
     const res = await p.evaluate(() => KIT.demo.check());
+    if (info.module && !info.module.ready) console.log(`${mod}: runtime/${mod}/index.js does not export gpuReady = true, so auto stays on gl`);
     if (!Object.keys(res).length) { console.log(`${tier}: ${mod} registered no gpu families`); bad++; }
     for (const [n, r] of Object.entries(res)) { console.log(`${r.ok ? 'ok  ' : 'FAIL'} ${tier} ${n}`); if (!r.ok) { bad++; console.log('     ' + r.error.split('\n').slice(0, 25).join('\n     ')); } }
     for (const e of log.errors.filter(e => e.startsWith('PAGEERR'))) { bad++; console.log(e); }

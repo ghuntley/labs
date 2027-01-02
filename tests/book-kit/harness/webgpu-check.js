@@ -85,12 +85,10 @@ export default async (engine, P, { THREE }) => {
     engine.setLook({ motionBlur: 0.5, ssgi: 1 }); engine.flash([0, 1, 0], [1, 0.5, 0.2], 20); I.post({ heat: 0.3, waves: [{ pos: [0, 1, 0], radius: 1, strength: 1 }] });
   }
   if (gpu && P.has('extra')) {
-    const fx = await import('../runtime/webgpu/effects.js');
-    fx.curveWorld(engine, { radius: 60 });
-    const dome = new THREE.Mesh(new THREE.SphereGeometry(80, 32, 16), fx.sky(engine, { clouds: 0.4, stars: 0.5 })); engine.scene.add(dome);
+    add(new THREE.BoxGeometry(8, 0.2, 2, 32, 1, 4), I.lit({ color: [0.4, 0.4, 0.5] }, { key: 'curve', world(v, k) { v.position = k.kitCurveWorld(v.position, { radius: 20 }); } }), 0, 5, -4);
     add(box(0.5, 0.5, 0.5), engine.material('standard', { color: [1, 0, 0], reactive: 0.8 }), 0, 3.5, 0);
     const mask = new THREE.DataTexture(new Uint8Array([128, 128, 128, 255]), 1, 1); mask.needsUpdate = true; I.setSunMask({ texture: mask, matrix: new THREE.Matrix4() });
-    const sp = new THREE.Sprite(engine.material('glow', { sprite: true })); sp.count = 4; sp.position.set(0, 3, 1); S.add(sp);
+    const sp = new THREE.Sprite(engine.material('particle', { sprite: true, additive: true, soft: false })); sp.count = 4; sp.position.set(0, 3, 1); S.add(sp);
   }
   if (P.get('fix')) engine.setLook(P.get('fix'));
   if (P.get('debug')) I.debug(P.get('debug'));

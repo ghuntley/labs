@@ -14,8 +14,36 @@ export const REQUIRED_LIMITS = {
   maxStorageBufferBindingSize: 134217728,
 };
 
-// Modules whose gpu families are known to ship. Games pass `gpu.require: ['cast', 'fx']`.
-export const READY_MODULES = ['render', 'webgpu', 'light'];
+// Modules known to work fully on gpu because they draw only through the engine or not at all.
+// Every other module declares itself with `export const gpuReady = true` in runtime/<module>/index.js.
+export const READY_MODULES = ['core', 'render', 'webgpu', 'anim', 'face'];
+const BUILT_IN = ['core', 'render', 'webgpu'];
+
+// `modules` as given to createEngine: ['cast', 'fx'], 'cast,fx', or { cast: castModule, fx: fxModule }.
+export function moduleList(m) {
+  if (m == null) return null;
+  if (typeof m === 'string') m = m.split(',');
+  if (m instanceof Set) m = [...m];
+  if (Array.isArray(m)) return m.map(x => String(x).trim()).filter(Boolean).map(name => ({ name, mod: null }));
+  return Object.entries(m).filter(([, mod]) => mod !== false && mod != null).map(([name, mod]) => ({ name, mod: typeof mod === 'object' ? mod : null }));
+}
+const loadModule = name => import(new URL(`../${name}/index.js`, import.meta.url).href);
+
+// Names of the listed modules that are not ready on gpu.
+export async function unreadyModules(list, { ready = [], load = loadModule } = {}) {
+  list = Array.isArray(list) && list[0]?.name ? list : moduleList(list) || [];
+  const ok = await Promise.all(list.map(async ({ name, mod }) => {
+    if (ready.includes(name)) return true;
+    if (!mod && !/^[a-z0-9_-]+$/i.test(name)) return false;
+    let m = mod;
+    if (!m && !BUILT_IN.includes(name)) { try { m = await load(name); } catch { m = null; } }
+    try {
+      const flag = typeof m?.gpuReady === 'function' ? await m.gpuReady() : m?.gpuReady;
+      return !!(flag ?? READY_MODULES.includes(name));
+    } catch { return false; }
+  }));
+  return list.filter((_, i) => !ok[i]).map(x => x.name);
+}
 
 let decision = { backend: null, reason: 'undecided', adapter: null };
 export const lastDecision = () => decision;
@@ -88,13 +116,17 @@ export async function choose(o = {}, forced = false, env = {}) {
   const no = (reason, adapter = null, detail) => ({ ...decide('gl', reason, adapter, detail), handle: null });
   if (want === 'gl') return no('requested');
   if (!n.gpu) return no('no-webgpu');
-  // A game can hold `auto` on gl until the modules it needs ship gpu families.
-  if (!force && g.require?.length) { const miss = g.require.filter(m => !(g.ready || READY_MODULES).includes(m)); if (miss.length) return no('modules', null, miss.join(',')); }
   if (!force) {
     if (!g.mobile && isMobile(n)) return no('mobile');
     let t = String(q.get('tier') || o.tier || '').toLowerCase(); t = ALIAS[t] || t;
     const min = TIER_ORDER.indexOf(g.minTier || 'medium');
     if (TIER_ORDER.includes(t) && TIER_ORDER.indexOf(t) < min) return no('low-tier');
+    // Only when every module the game uses is ready on gpu. A game that does not say stays on gl.
+    const lists = [o.modules, g.modules, g.require].map(moduleList).filter(Boolean);
+    if (!lists.length) return no('modules', null, 'createEngine({ modules }) not given');
+    const mods = [...new Map(lists.flat().reverse().map(m => [m.name, m])).values()].reverse();
+    const miss = mods.length ? await unreadyModules(mods, { ready: g.ready || [], load: env.loadModule }) : [];
+    if (miss.length) return { ...no('modules', null, miss.join(',')), missing: miss };
   }
   let a;
   try { a = await withTimeout(n.gpu.requestAdapter({ powerPreference: o.powerPreference || 'high-performance' }), g.timeoutMs || 8000, 'requestAdapter'); }
@@ -114,10 +146,19 @@ export async function choose(o = {}, forced = false, env = {}) {
 // A canvas that held a WebGPU context cannot take a WebGL one. Swap in a clean copy.
 export function swapCanvas(old, replace) {
   if (!old) return old;
-  if (replace) { const c = replace(old); if (c) return c; }
+  if (replace) { const c = replace(old); if (c) return keepIdentity(old, c); }
   if (!old.cloneNode) return old;
   const c = old.cloneNode(false);
   c.removeAttribute?.('data-engine');
   old.replaceWith?.(c);
+  return c;
+}
+
+// Carries id, classes and data attributes over to a replacement canvas, whoever made it.
+export function keepIdentity(old, c) {
+  if (!old || !c || old === c || !old.attributes) return c;
+  if (old.id) c.id = old.id;
+  for (const k of old.classList || []) c.classList.add(k);
+  for (const a of old.attributes) if (a.name.startsWith('data-') && a.name !== 'data-engine') c.setAttribute(a.name, a.value);
   return c;
 }

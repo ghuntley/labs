@@ -12,15 +12,15 @@ export async function loadModule(engine, name) {
   if (idx?.install) { await idx.install(engine, {}); how = 'index.js'; }
   const fresh = () => (engine.impl.families?.().owned || []).filter(n => !owned0.has(n));
   if (!fresh().length) { const g = await tryImport('gpu/index.js'); if (g?.register) { await g.register(engine); how = 'gpu/index.js'; } else if (g?.install) { await g.install(engine, {}); how = 'gpu/index.js'; } }
-  return { how, families: [...new Set([...fresh(), ...materialFamilies('gpu').filter(n => !before.has(n))])] };
+  return { how, ready: !!(typeof idx?.gpuReady === 'function' ? await idx.gpuReady() : idx?.gpuReady), families: [...new Set([...fresh(), ...materialFamilies('gpu').filter(n => !before.has(n))])] };
 }
 
-export const SAMPLE = { particle: { color: [1, 0.7, 0.4] }, glass: { color: [0.6, 0.9, 0.8] }, sky: { clouds: 0.4, stars: 0.5 }, glow: { mode: 'rim' }, standard: { color: [0.5, 0.2, 0.15], roughness: 0.4 }, unlit: { color: [0.2, 0.4, 0.6] }, emissive: { color: [1, 0.5, 0.2] }, surface: { color: [0.4, 0.38, 0.35] }, dissolve: { amount: 0.45, color: [0.3, 0.3, 0.35] }, cloth: { color: [0.1, 0.2, 0.4] }, creature: { color: [0.3, 0.35, 0.2] }, eye: { color: [0.8, 0.8, 0.8] } };
+export const SAMPLE = { particle: { color: [1, 0.7, 0.4] }, glass: { color: [0.6, 0.9, 0.8] }, standard: { color: [0.5, 0.2, 0.15], roughness: 0.4 }, unlit: { color: [0.2, 0.4, 0.6] }, emissive: { color: [1, 0.5, 0.2] }, surface: { color: [0.4, 0.38, 0.35] }, dissolve: { amount: 0.45, color: [0.3, 0.3, 0.35] }, cloth: { color: [0.1, 0.2, 0.4] }, creature: { color: [0.3, 0.35, 0.2] }, eye: { color: [0.8, 0.8, 0.8] } };
 
 export default async (engine, P, { THREE }) => {
   let names = (P.get('family') || '').split(',').filter(Boolean), mod = null;
   if (P.get('module')) { mod = await loadModule(engine, P.get('module')); if (!names.length) names = mod.families; }
-  if (!names.length) names = materialFamilies(engine.backend).filter(n => n !== 'sky');
+  if (!names.length) names = materialFamilies(engine.backend);
   const params = P.get('params') ? JSON.parse(P.get('params')) : null;
   engine.setEnvironment({ preset: P.get('env') || 'day', gi: false, fog: false, ...(P.get('env') ? {} : { sun: { intensity: 2.6 }, sky: { type: 'clear', intensity: 0.8 } }) });
   engine.setLook('reference');
@@ -36,7 +36,6 @@ export default async (engine, P, { THREE }) => {
       if (P.has('bake')) { const c = g.attributes.position.count; g.setAttribute('bakeLight', new THREE.BufferAttribute(new Float32Array(c * 4).fill(0.8), 4)); g.setAttribute('bakeDir', new THREE.BufferAttribute(new Float32Array(c * 3).fill(0.3), 3)); p.bake = { vertex: true, hasSun: true }; }
       const m = engine.material(n, p), o = new THREE.Mesh(g, m); o.position.set(x, 0.65, z); o.castShadow = true;
       if (flat && n !== 'particle') { o.rotation.x = -Math.PI / 2; o.position.y = 0.3; }
-      if (n === 'sky') { o.scale.setScalar(40); o.castShadow = false; }
       engine.scene.add(o); meshes[n] = o; out.results[n] = { ok: true };
     } catch (e) { out.results[n] = { ok: false, error: String(e.stack || e) }; console.error(n, e); }
   });

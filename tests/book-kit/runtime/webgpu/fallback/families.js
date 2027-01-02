@@ -1,6 +1,6 @@
 // Working stand-ins for the families other modules own, used until their gpu/ versions register.
 import * as THREE from '../../three.gpu.js';
-import { float, vec2, vec3, vec4, mix, max, abs, dot, sin, fract, floor, smoothstep, step, texture, uniform, attribute, positionGeometry, select } from '../../tsl.js';
+import { If, Discard, frontFacing, positionWorld, float, vec2, vec3, vec4, mix, max, abs, dot, sin, fract, floor, smoothstep, step, texture, uniform, attribute, positionGeometry, select } from '../../tsl.js';
 import { lit, kitShader } from '../material.js';
 import { rgb } from '../../core/descriptors.js';
 import { kitValueNoise, kitHash, hash2, noise2, kitFresnel, kitLuma } from '../tsl-kit.js';
@@ -71,79 +71,132 @@ function water(p, e) {
   });
 }
 
+// The fx families below take the same params and defaults as runtime/fx/gl/materials.js.
+const rangeOf = p => new THREE.Vector2(...(p.range || [0, 2]));
+const along = (x, r) => x.sub(r.x).div(max(r.y.sub(r.x), 1e-3));
+const gauss = (x, k) => x.mul(x).mul(-k).exp();
+
 function particle(p, e) {
-  const c = col(p.color, [1, 1, 1]), I = uniform(p.intensity ?? 1), O = uniform(p.opacity ?? 1), soft = p.soft === false ? 0 : num(p.soft, 0.5);
+  const c = col(p.color, [1, 1, 1]), I = uniform(p.intensity ?? 1), O = uniform(p.opacity ?? 1), soft = num(p.soft === true ? 0.5 : p.soft, 0);
+  const add = !p.lit && (p.additive === false ? 0 : +(p.additive ?? 1)) > 0.5;
   return kitShader(e, {
     key: 'particle-fb', uniforms: { color: c, intensity: I, opacity: O }, transparent: true, depthWrite: false, side: THREE.DoubleSide, scene: soft > 0, sprite: !!p.sprite,
-    blending: p.additive ? THREE.AdditiveBlending : THREE.NormalBlending,
+    blending: add ? THREE.AdditiveBlending : THREE.NormalBlending,
     fragment(f, k) {
-      const t = p.map ? texture(p.map, f.uv) : vec4(1, 1, 1, smoothstep(0.0, 0.5, f.uv.sub(0.5).length()).oneMinus().pow(1.5));
+      const t = p.map?.isTexture ? texture(p.map, f.uv) : vec4(1, 1, 1, max(f.uv.mul(2).sub(1).length().oneMinus(), 0).pow(2));
       let a = t.a.mul(O), rgbv = t.rgb.mul(c);
       if (f.builder.hasGeometryAttribute('color')) { const vc = attribute('color', 'vec4'); rgbv = rgbv.mul(vc.rgb); a = a.mul(vc.a); }
       if (soft > 0) a = a.mul(k.kitSceneDepth(f.screen).sub(k.kitViewDepth(f.P)).div(soft).saturate());
-      if (p.lit) rgbv = rgbv.mul(k.kitIrradiance(f.P, f.V).add(k.kitLightSum(f.P).mul(0.5)).add(k.kitSunColor().mul(k.kitSunShadow(f.P, vec3(0))).mul(0.5)).mul(1 / Math.PI));
+      if (p.lit) return vec4(rgbv.mul(k.kitIrradiance(f.P, f.V).add(k.kitLightSum(f.P).mul(0.5)).add(k.kitSunColor().mul(k.kitSunShadow(f.P, vec3(0))).mul(0.5)).mul(1 / Math.PI)), a);
       return vec4(rgbv.mul(I), a);
     },
   });
 }
 
 function hologram(p, e) {
-  const c = col(p.color, [0.2, 0.7, 1]), I = uniform(p.intensity ?? 2), O = uniform(p.opacity ?? 0.8), reveal = uniform(p.reveal ?? 1), glitch = uniform(num(p.glitch, 0.2));
+  const c = col(p.color, [0.15, 0.6, 1]), I = uniform(p.intensity ?? 1.5), O = uniform(p.opacity ?? 1), reveal = uniform(p.reveal ?? 1), glitch = uniform(num(p.glitch, 0.1) * (e.comfort.motion ?? 1));
+  const scanK = uniform(num(p.scanlines, 0.6)), flick = uniform(num(p.flicker, 0.3) * (e.comfort.flash ?? 1)), R = uniform(rangeOf(p));
   return kitShader(e, {
-    key: 'hologram-fb', uniforms: { color: c, intensity: I, opacity: O, reveal, glitch }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
-    world(v, k) { const t = floor(k.kitTime().mul(12)), band = floor(v.position.y.mul(14)); const g = step(0.93, hash2(vec2(band, t))).mul(glitch); v.position = v.position.add(vec3(g.mul(0.08), 0, 0)); },
+    key: 'hologram-fb', uniforms: { color: c, intensity: I, opacity: O, reveal, glitch, scanlines: scanK, flicker: flick }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+    world(v, k) {
+      const h = C(hash2(vec2(floor(k.kitTime().mul(14)), floor(v.position.y.mul(9)))));
+      v.position = v.position.add(vec3(step(glitch.mul(0.25).oneMinus(), h).mul(fract(h.mul(91.7)).sub(0.5)).mul(0.3).mul(glitch), 0, 0));
+    },
     fragment(f, k) {
-      const t = k.kitTime(), fr = kitFresnel(f.N, f.V, 2.5);
-      const scan = p.scanlines === false ? float(1) : sin(f.P.y.mul(220).sub(t.mul(4))).mul(0.25).add(0.75), sweep = smoothstep(0.9, 1, fract(f.P.y.mul(0.5).sub(t.mul(0.4))));
-      const fl = hash2(vec2(floor(t.mul(20)), 3)).mul(0.25 * num(p.flicker, 0.5) * (e.comfort.flash ?? 1)).oneMinus();
-      let a = fr.mul(0.9).add(0.18).add(sweep.mul(0.5)).mul(scan).mul(fl);
-      if (p.map) a = a.mul(kitLuma(texture(p.map, f.uv).rgb).add(0.3));
-      return vec4(vec3(c).mul(I), a.mul(O).mul(reveal).saturate());
+      const t = k.kitTime(), hgt = C(along(f.P.y, R)), y = C(f.P.y.mul(90)), aa = C(float(1.5).sub(y.fwidth()).saturate());
+      Discard(reveal.lessThan(1).and(hgt.greaterThan(reveal)));
+      const fr = kitFresnel(f.N, f.V, 2), scan = mix(float(1), sin(y.sub(t.mul(6))).mul(0.45).add(0.55), scanK.mul(aa));
+      const sweep = gauss(abs(fract(f.P.y.mul(0.4).sub(t.mul(0.35))).sub(0.5)), 300), fl = flick.mul(0.35).mul(hash2(vec2(floor(t.mul(20)), 1))).oneMinus();
+      const edge = select(reveal.lessThan(1), reveal.sub(hgt).mul(-40).exp().mul(3), float(0));
+      let e2 = vec3(fr.mul(1.3).add(0.18).mul(scan).mul(fl).add(sweep.mul(0.5)).add(edge));
+      if (p.map?.isTexture) e2 = e2.mul(kitLuma(texture(p.map, f.uv).rgb).mul(1.6).add(0.2));
+      return vec4(vec3(c).mul(e2).mul(I).mul(O).mul(select(frontFacing, float(1), float(0.45))), 1);
     },
   });
 }
 
 function shield(p, e) {
-  const c = col(p.color, [0.25, 0.55, 1]), I = uniform(p.intensity ?? 2.5), O = uniform(p.opacity ?? 1), hit = uniform(new THREE.Vector4(0, -1e4, 0, -100)), hitK = uniform(0);
-  const cells = p.cells ?? 8, pattern = p.pattern || 'hex';
+  const c = col(p.color, [0.2, 0.55, 1]), I = uniform(p.intensity ?? 1.5), O = uniform(p.opacity ?? 1), cells = uniform(p.cells ?? 6), rim = uniform(p.rim ?? 1), hs = uniform(p.hitScale ?? 1);
+  const hits = [0, 1, 2].map(() => uniform(new THREE.Vector4(0, -1e4, 0, -100))), ks = hits.map(() => uniform(0)); let hi = 0;
+  const pattern = p.pattern || 'hex';
   const m = kitShader(e, {
-    key: 'shield-fb', uniforms: { color: c, intensity: I, opacity: O }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, scene: true,
+    key: 'shield-fb', uniforms: { color: c, intensity: I, opacity: O, cells, rim, hitScale: hs }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: p.side ?? THREE.DoubleSide,
     fragment(f, k) {
-      const t = k.kitTime(), fr = kitFresnel(f.N, f.V, p.rim ?? 3);
-      let pat = float(0);
-      const q = f.uv.mul(vec2(cells * 2, cells));
+      const t = k.kitTime(), L = C(positionGeometry), ndv = C(abs(dot(f.N, f.V))), fr = C(ndv.oneMinus().saturate().pow(4).mul(rim)), edgeL = smoothstep(0, 0.25, ndv).oneMinus().mul(rim);
+      const lp = C(L.mul(cells)), an = C(abs(L.add(1e-4).normalize()));
+      const q = C(select(an.x.greaterThan(an.y).and(an.x.greaterThan(an.z)), lp.zy, select(an.y.greaterThan(an.z), lp.xz, lp.xy)));
+      let line = float(0), ed = float(0.3), id = float(0.5);
       if (pattern === 'hex') {
-        const r = vec2(1, 1.732), h = r.mul(0.5), a = C(q.sub(r.mul(floor(q.div(r)))).sub(h)), b = C(q.sub(h).sub(r.mul(floor(q.sub(h).div(r)))).sub(h));
-        const g = C(abs(select(dot(a, a).lessThan(dot(b, b)), a, b)));
-        pat = smoothstep(0.42, 0.5, max(dot(g, vec2(0.5, 0.866)), g.x));
-      } else if (pattern === 'grid') { const g = abs(fract(q).sub(0.5)); pat = smoothstep(0.44, 0.5, max(g.x, g.y)); }
-      else if (pattern === 'noise') pat = smoothstep(0.45, 0.8, kitValueNoise(f.P.mul(3).add(vec3(0, t, 0))));
-      const age = C(t.sub(hit.w)), d = C(f.P.sub(hit.xyz).length());
-      const ring = C(smoothstep(0, 0.35, abs(d.sub(age.mul(4)))).oneMinus().add(smoothstep(0, 1.2, d).oneMinus().mul(0.8)).mul(age.mul(-2.5).exp()).mul(hitK).mul(step(0, age)));
-      const edge = k.kitSceneDepth(f.screen).sub(k.kitViewDepth(f.P)).div(0.4).saturate().oneMinus();
-      const flow = kitValueNoise(f.P.mul(1.5).add(vec3(0, t.mul(-0.6), 0)));
-      const a = fr.mul(0.8).add(float(pat).mul(fr.mul(0.8).add(0.08).add(ring))).add(edge.mul(0.8)).add(ring.mul(0.5)).add(0.03).mul(flow.mul(0.6).add(0.7));
-      return vec4(vec3(c).mul(I), a.mul(O).saturate());
+        const s = vec2(1, 1.7320508), c0 = C(floor(q.div(s)).add(0.5)), c1 = C(floor(q.sub(vec2(0.5, 1)).div(s)).add(1));
+        const h0 = C(q.sub(c0.mul(s))), h1 = C(q.sub(c1.mul(s))), pick = C(dot(h0, h0).lessThan(dot(h1, h1))), a = C(abs(select(pick, h0, h1)));
+        ed = C(float(0.5).sub(max(dot(a, s.mul(0.5)), a.x))); id = C(hash2(select(pick, c0, c1).add(17)));
+        const aa = C(ed.fwidth().add(1e-4)); line = C(smoothstep(0.015, aa.add(0.04), ed).oneMinus().mul(float(0.08).div(aa).clamp(0.3, 1)));
+      } else if (pattern === 'grid') {
+        const g = abs(fract(q).sub(0.5)); ed = C(float(0.5).sub(max(g.x, g.y))); id = C(hash2(floor(q)));
+        line = C(smoothstep(0.015, ed.fwidth().add(0.04), ed).oneMinus());
+      } else if (pattern === 'noise') { const r = C(noise2(q.mul(0.6).add(t.mul(0.15)))); line = C(r.mul(r).mul(1.5)); }
+      const flow = C(kitValueNoise(L.mul(2).add(vec3(0, t.mul(-0.4), t.mul(0.15))))), sweep = gauss(abs(fract(L.y.mul(0.5).sub(t.mul(0.25))).sub(0.5)), 200);
+      const tw = max(sin(t.mul(1.5).add(id.mul(40))), 0).pow(12).mul(step(0.8, id));
+      const en = p.patch ? float(0) : fr.mul(0.9).add(edgeL.mul(0.6)).add(line.mul(fr.mul(1.2).add(0.06).add(sweep.mul(0.25))).mul(flow.add(0.5))).add(tw.mul(0.12).mul(line.add(0.4))).add(flow.mul(0.015));
+      const hit = float(0).toVar(), fill = C(id.mul(0.75).add(0.25).mul(smoothstep(0, 0.3, ed.add(0.1))));
+      hits.forEach((H, i) => {
+        const age = C(t.sub(H.w));
+        If(age.greaterThanEqual(0).and(age.lessThan(1.4)).and(ks[i].greaterThan(0)), () => {
+          const d = C(f.P.sub(H.xyz).length().div(hs).add(id.sub(0.5).mul(0.25))), front = C(age.mul(-3).exp().oneMinus().mul(1.6)), fd = C(age.div(1.4).oneMinus());
+          const ring = gauss(d.sub(front), 40), wake = smoothstep(front.sub(0.3), front.add(0.05), d).oneMinus().mul(max(d, 0).mul(-1.6).exp());
+          hit.addAssign(ring.mul(line.mul(2).add(0.5).add(fill.mul(0.6))).add(wake.mul(line.mul(1.8).add(fill.mul(0.35)))).add(max(d, 0).mul(-7).exp().mul(age.mul(-7).exp()).mul(4)).mul(fd.mul(fd).mul(ks[i])));
+        });
+      });
+      const out = vec3(c).mul(en).mul(select(frontFacing, float(1), float(0.35))).add(mix(vec3(c), vec3(1), hit.mul(0.2).sub(0.1).clamp(0, 0.6)).mul(hit));
+      return vec4(out.mul(I).mul(O), 1);
     },
   });
-  m.userData.kit.hit = (pos, strength = 1) => { const v = pos.isVector3 ? pos.toArray() : pos; hit.value.set(v[0], v[1], v[2], e.time); hitK.value = strength; };
+  m.userData.kit.hit = (pos, strength = 1) => { const v = pos.isVector3 ? pos.toArray() : pos; hits[hi].value.set(v[0], v[1], v[2], e.time); ks[hi].value = strength; hi = (hi + 1) % hits.length; return m.userData.kit; };
   return m;
 }
 
 function dissolve(p, e) {
-  const amount = uniform(p.amount ?? 0), edge = col(p.edgeColor, [1, 0.45, 0.1]), w = p.edgeWidth ?? 0.06, sc = p.noiseScale ?? 4;
-  const field = P => p.style === 'digital' ? kitHash(floor(P.mul(sc * 4))) : kitValueNoise(P.mul(sc)).mul(0.65).add(kitValueNoise(P.mul(sc * 3.1)).mul(0.35));
-  const base = p.base?.isMaterial ? p.base : { side: THREE.DoubleSide, ...p };
-  return lit(e, base, {
-    key: 'dissolve-fb', uniforms: { amount, edgeColor: edge },
-    surface(s) {
-      const n = C(field(positionGeometry).mul(0.8).add(0.1).sub(amount.mul(1.2).sub(0.1)));
-      s.custom0 = vec4(n, 0, 0, 0);
-      s.emissive = vec3(s.emissive).add(vec3(edge).mul(smoothstep(0, w, n).oneMinus()).mul(step(0.001, amount)).mul(8));
+  const style = { burn: 0, digital: 1, frost: 2 }[p.style || 'burn'] ?? 0, gain = p.edge ?? 4;
+  const amount = uniform(p.amount ?? 0), w = uniform(p.edgeWidth ?? 0.08), sc = uniform(p.noiseScale ?? 1), R = uniform(rangeOf(p));
+  const edge = col(p.edgeColor || p.edge_color, [[1, 0.35, 0.05], [0.1, 0.8, 1], [0.4, 0.7, 1]][style]);
+  const dir = p.direction ? vec3(...new THREE.Vector3(...(p.direction.toArray ? p.direction.toArray() : p.direction)).normalize().toArray()) : null;
+  const field = P => {
+    const q = C(P.mul(sc)); let n;
+    if (style === 1) { const c = C(floor(q.mul(8))); n = kitHash(c).mul(0.5).add(kitValueNoise(c.mul(0.3)).mul(0.5)); }
+    else if (style === 2) n = abs(kitValueNoise(q.mul(4)).sub(0.5)).mul(1.2).add(kitValueNoise(q.mul(9)).mul(0.4));
+    else n = kitValueNoise(q.mul(3)).mul(0.6).add(kitValueNoise(q.mul(6.1)).mul(0.28)).add(kitValueNoise(q.mul(12.3)).mul(0.12)).mul(1.5).sub(0.25);
+    n = n.saturate(); if (dir) n = mix(n, along(dot(P, dir), R).saturate(), 0.7);
+    return n.sub(amount.mul(w.add(1)));
+  };
+  const prev = p.base?._kit?.hooks || {};
+  const base = p.base?.isMaterial ? p.base : { color: [0.6, 0.6, 0.6], roughness: 0.7, ...p };
+  const m = lit(e, base, {
+    ...prev, key: 'dissolve-fb', _from: p.base?._kit, uniforms: { ...(p.base?._kit?.uniforms || {}), amount, edgeColor: edge, edgeWidth: w, noiseScale: sc },
+    surface(s, k) {
+      prev.surface?.(s, k);
+      const n = C(field(s.P)), on = C(step(1e-5, amount));
+      s.custom1 = vec4(select(amount.greaterThan(0), n, float(1)), 0, 0, 0);
+      if (style === 0) s.albedo = mix(vec3(s.albedo), vec3(s.albedo).mul(mix(float(0.15), float(1), n.div(w.mul(2.5).max(1e-3)).saturate())), on);
+      s.emissive = vec3(s.emissive).add(vec3(edge).mul(n.div(max(w, 1e-3)).saturate().oneMinus().pow(2)).mul(on).mul(gain));
     },
-    mask: s => s.custom0.x.greaterThan(0),
-    shadow: () => field(positionGeometry).mul(0.8).add(0.1).greaterThan(amount.mul(1.2).sub(0.1)),
+    mask: (s, k) => prev.mask ? s.custom1.x.greaterThanEqual(0).and(prev.mask(s, k)) : s.custom1.x.greaterThanEqual(0),
+    shadow: () => amount.lessThanEqual(0).or(field(positionWorld).greaterThanEqual(0)),
+  });
+  m.side = p.side ?? THREE.DoubleSide;
+  return m;
+}
+
+function distort(p, e) {
+  const U = { strength: uniform((p.strength ?? 1) * (e.comfort.motion ?? 1)), scale: uniform(p.scale ?? 1), speed: uniform(p.speed ?? 1), mask: uniform(p.mask ?? 1) };
+  return kitShader(e, {
+    key: 'distort-fb', uniforms: U, scene: true, fog: false, transparent: true, depthWrite: false, side: THREE.DoubleSide,
+    fragment(f, k) {
+      const q = C(f.P.mul(U.scale).mul(3).add(vec3(0, k.kitTime().mul(U.speed).mul(-2), 0))), n = vec2(kitValueNoise(q), kitValueNoise(q.add(17.3))).sub(0.5);
+      const z = C(k.kitViewDepth(f.P)), m = C(mix(float(1), smoothstep(0.1, 0.8, abs(dot(f.N, f.V))), U.mask).mul(k.kitSceneDepth(f.screen).sub(z).div(0.2).saturate()));
+      const su = C(f.screen.add(n.mul(0.03).mul(U.strength).mul(m).div(max(1, z.mul(0.3)))).clamp(0.001, 0.999));
+      return vec4(k.kitSceneColor(select(k.kitSceneDepth(su).lessThan(z.sub(0.3)), f.screen, su), 0), m.mul(3).saturate());
+    },
   });
 }
 
-export const FALLBACKS = { surface: (p, e) => customSurface(e, p), glass: (p, e) => glass(e, p), skin, eye, hair, cloth, creature, foliage, terrain, water, particle, hologram, shield, forcefield: shield, dissolve };
+export const FALLBACKS = { surface: (p, e) => customSurface(e, p), glass: (p, e) => glass(e, p), skin, eye, hair, cloth, creature, foliage, terrain, water, particle, hologram, shield, dissolve, distort };

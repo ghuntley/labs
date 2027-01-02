@@ -8,6 +8,11 @@ import { cascadeSplits } from '../runtime/webgpu/shadows.js';
 import * as lib from '../runtime/webgpu/lighting.js';
 import { GpuEngine } from '../runtime/webgpu/engine.js';
 import { makePost } from '../runtime/core/poststate.js';
+import { registerFamilies } from '../runtime/webgpu/families.js';
+import { materialFamilies } from '../runtime/core/engine.js';
+import { prepareHandover } from '../runtime/webgpu/handover.js';
+import { LightList } from '../runtime/core/lightlist.js';
+import { Engine } from '../runtime/core/engine.js';
 
 test('every GLSL kit function has a TSL twin', () => {
   const f = new URL('../runtime/render/gl/glsl.js', import.meta.url); if (!fs.existsSync(f)) return;
@@ -38,4 +43,31 @@ test('interior GI sees through glazing bars and ignores probes above the roof', 
   assert.ok(near.vis > 0.05 && near.vis > far.vis, `vis ${near.vis} ${far.vis}`);
   assert.ok(a[0] > b[0] && b[0] > 0, `E ${a[0]} ${b[0]} vis ${near.vis} ${far.vis}`);
   assert.ok(roof.vis < 0.5 && c[0] < 2, `roof ${roof.vis} ${c[0]}`);
+});
+
+test('every family webgpu registers belongs to both backends', () => {
+  registerFamilies({ impl: {} });
+  const shared = 'standard unlit emissive surface glass terrain foliage water skin eye hair cloth creature particle hologram shield dissolve distort'.split(' ');
+  for (const f of materialFamilies('gpu')) assert.ok(shared.includes(f), `${f} has no gl counterpart`);
+});
+
+test('old handles drive their replacements after a fallback', async () => {
+  const mk = backend => { const L = new LightList(); const e = new Engine({ backend, impl: { addLight: d => L.add(d), lights: () => L.items, addVolume: d => ({ ...d, enabled: true, remove() { this.gone = true; } }) } }); return e; };
+  const old = mk('gpu'), next = mk('gl');
+  const a = old.addLight({ pos: [0, 1, 0], intensity: 3 }), b = old.addLight({ intensity: 1 }), c = old.addLight({ intensity: 2 }), v = old.addVolume({ density: 0.5 });
+  a.position.x = 4; a.color.setRGB(1, 0, 0); v.enabled = false;
+  const mover = { rebuild(n) { n.add(this); }, dispose() { c.remove(); } }, stays = { sample() {}, dispose() { b.remove(); } };
+  old.add(mover); old.add(stays); old.services.mover = mover; old.services.light = stays; old.services.idle = {}; old.light = next.light = stays;
+  const h = prepareHandover({ subjects: [], scale: 1 }, old, 'device-lost');
+  assert.equal(old.journal.items.size, 0);
+  for (const s of old.systems) await s.rebuild?.(next, old);
+  h.before();
+  assert.deepEqual(next.fallback.rebuilt, ['mover']); assert.deepEqual(next.fallback.notRebuilt, ['light', 'idle']); assert.equal(next.light, null);
+  const n = next.fallback.handle(a); assert.notEqual(n, a);
+  assert.equal(n.position.x, 4); assert.equal(n.color.g, 0); assert.equal(next.fallback.handle(v).enabled, false);
+  a.intensity = 9; a.position.y = 2; a.set({ range: 7 }); assert.equal(n.intensity, 9); assert.equal(n.position.y, 2); assert.equal(n.range, 7);
+  v.remove(); assert.ok(next.fallback.handle(v).gone);
+  h.after(); old.dispose();
+  assert.deepEqual(next.impl.lights().map(l => l.intensity), [9, 2]);
+  a.remove(); assert.equal(next.impl.lights().length, 1);
 });

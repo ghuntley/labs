@@ -2,6 +2,7 @@
 //   import { defineFamily, lit, kitShader, kitLib } from '../../webgpu/lighting.js';
 import { registerMaterial, hasMaterial } from '../core/engine.js';
 export { lit, kitShader, defineBakeDecoder } from './material.js';
+export { crowdSkin } from './crowd.js';
 export * from './tsl-kit.js';
 
 const libs = new WeakMap(); let active = null;
@@ -12,15 +13,16 @@ export function kitLib(engine) {
   return k;
 }
 const standIns = new Set(), owners = new Set();
-export const fallbackUse = new Set();
 export function defineFamily(name, make) { standIns.delete(name); owners.add(name); registerMaterial('gpu', name, (p, e) => make(p || {}, e, kitLib(e))); }
 export function defineFallback(name, make, builtin = false) {
   if (hasMaterial('gpu', name)) return;
   if (!builtin) standIns.add(name);
-  registerMaterial('gpu', name, (p, e) => { if (standIns.has(name)) fallbackUse.add(name); return make(p || {}, e, kitLib(e)); });
+  registerMaterial('gpu', name, (p, e) => make(p || {}, e, kitLib(e)));
 }
-// Families registered by their owners, stand-ins still in place, and stand-ins used so far.
-export const familyStatus = () => ({ owned: [...owners], standIns: [...standIns], used: [...fallbackUse] });
+export const isStandIn = name => standIns.has(name);
+export const isOwned = name => owners.has(name);
+// Families registered by their owners and the stand-ins still in place.
+export const familyStatus = () => ({ owned: [...owners], standIns: [...standIns] });
 
 // Module-level forms bound to the most recent engine.
 const fwd = n => (...a) => kitLib()[n](...a);

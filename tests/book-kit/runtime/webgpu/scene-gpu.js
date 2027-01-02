@@ -101,7 +101,9 @@ export class SceneGPU {
     // Mirrored projections (cube faces) are handled by ignoring x/y clustering.
     u.cParams.value.set(this.grid.Z / Math.log(far / near), camera.isOrthographicCamera || e[0] < 0 || e[5] < 0 || Math.abs(e[8]) > 0.01 || Math.abs(e[9]) > 0.01 ? 1 : 0, 0, 0);
     u.camPos.value.setFromMatrixPosition(camera.matrixWorld);
-    if (u.lightCount.value > 0 || !this.clustersBuilt) { this.r.compute(this.clusterKernel); this.clustersBuilt = true; }
+    // One more pass after the last light goes, or its clusters would keep it alive.
+    const lit = u.lightCount.value > 0;
+    if (lit || this.clustersLit !== false) { this.r.compute(this.clusterKernel); this.clustersLit = lit; }
   }
 
   // ---------- lights ----------

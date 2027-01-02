@@ -25,7 +25,9 @@ import { isCubeTex } from './env.js';
 import { infoOf, forget, OBJ } from './hints.js';
 import { equirectTexture, target, fromHalf } from './gfx.js';
 import { kitUniform, setUniform } from './tsl-kit.js';
-import { bindLib, familyStatus } from './lighting.js';
+import { bindLib, familyStatus, isStandIn, isOwned } from './lighting.js';
+import { hasMaterial } from '../core/engine.js';
+import { createCrowd } from './crowd.js';
 import { registerFamilies } from './families.js';
 
 const _v = new THREE.Vector3(), _up = new THREE.Vector3(), _sh = new Float32Array(12), _info = {};
@@ -86,10 +88,27 @@ export class GpuEngine {
     this.lighting = new KitLighting(this); renderer.lighting = this.lighting;
     this.impl = this.makeImpl(); engine.impl = this.impl;
     this.build();
+    // Families served by a stand-in or by plain `standard`, and GLSL that cannot run here.
+    this.fellBack = new Map(); this.foreign = new WeakSet();
+    const material = engine.material.bind(engine);
+    engine.material = (family, params) => {
+      if (!hasMaterial('gpu', family)) { this.report(family, 'standard'); return material(family, params); }
+      if (isStandIn(family)) { this.report(family, 'stand-in'); return material(family, params); }
+      const m = material(family, params);
+      // A module that registered a plain three material for gpu is standing in for its gl family.
+      if (!isOwned(family) && !m._kit && !m.isNodeMaterial) this.report(family, 'stand-in');
+      return m;
+    };
     registerFamilies(this);
     this.setLook(o.look || 'neutral');
     this.setEnvironment(o.env || o.environment || 'default');
     if (o.look) this.setLook(o.look);
+  }
+  report(family, kind) {
+    const r = this.fellBack.get(family); if (r) { r.count++; return; }
+    this.fellBack.set(family, { family, kind, count: 1 });
+    if (this.o.gpu?.warn !== false) console.warn(kind === 'glsl' ? `kit: '${family}' is GLSL and cannot run on gpu` : `kit: material family '${family}' has no gpu version, using ${kind === 'stand-in' ? 'a stand-in' : 'standard'}`);
+    this.engine.emit('familyfallback', { family, kind });
   }
   get env() { return this.state.env; }
   get look() { return this.state.lookNow; }
@@ -221,18 +240,18 @@ export class GpuEngine {
   addProbe(desc, owner = null) {
     if (!owner && this.autoProbe) { this.autoProbe.remove(); this.autoProbe = null; }
     const r = resolveProbe(desc); r.data = asPano(r.data);
-    const p = { ...r, owner, ready: false, slot: -1, ref: 0.2, enabled: true, gen: 0, refresh() { p.ready = false; }, remove() { const i = this.probes.indexOf(p); if (i >= 0) this.probes.splice(i, 1); } };
+    const p = { ...r, owner, ready: false, slot: -1, ref: 0.2, enabled: true, gen: 0, refresh() { p.ready = false; }, remove: () => { const i = this.probes.indexOf(p); if (i >= 0) this.probes.splice(i, 1); } };
     p.dispose = p.remove; this.probes.push(p); return p;
   }
   dirtyProbes() { for (const p of this.probes) if (!p.data && !p.texture) p.ready = false; }
   liveProbes() { return this.probes.filter(p => p.enabled).sort((a, b) => b.priority - a.priority || boxVol(a.box) - boxVol(b.box)).slice(0, this.G.envAtlas.slots - 1); }
   addVolume(desc, owner = null) {
-    const v = { ...resolveVolume(desc), src: { ...desc }, owner, enabled: true, set(p) { Object.assign(v.src, p); Object.assign(v, resolveVolume(v.src)); return v; }, remove() { this.volumes = this.volumes.filter(x => x !== v); } };
+    const v = { ...resolveVolume(desc), src: { ...desc }, owner, enabled: true, set(p) { Object.assign(v.src, p); Object.assign(v, resolveVolume(v.src)); return v; }, remove: () => { this.volumes = this.volumes.filter(x => x !== v); } };
     v.dispose = v.remove; this.volumes.push(v); return v;
   }
   addReflector(desc, extra, owner = null) {
     const d = resolveReflector(extra ? { ...(desc.isObject3D ? { mesh: desc } : desc), ...extra } : desc);
-    const r = { ...d, owner, enabled: true, remove() { const i = this.reflectors.indexOf(r); if (i >= 0) this.reflectors.splice(i, 1); } };
+    const r = { ...d, owner, enabled: true, remove: () => { const i = this.reflectors.indexOf(r); if (i >= 0) this.reflectors.splice(i, 1); } };
     r.dispose = r.remove; this.placeReflector(r); this.reflectors.push(r); return r;
   }
   placeReflector(r) {
@@ -327,7 +346,6 @@ export class GpuEngine {
   sync() {
     const e = this.engine.env, d = this.env, u = this.G.u, L = this.look, ex = this.expo.value || 1, s = this.envShadow;
     if (s && (e.sky.some((v, i) => v !== s.sky[i]) || e.ground.some((v, i) => v !== s.ground[i]))) { hemisphereSH(e.sky, e.ground, e.sh); this.envShadow = { sky: [...e.sky], ground: [...e.ground] }; }
-    if (this.curveFollow) this.curveFollow.value.copy(this.eye);
     u.time.value = this.engine.time; u.frame.value = this.F.aa === 'taa' ? this.frame.jitter % 64 : 0; u.exposure.value = ex;
     u.wind.value.copy(e.wind); u.weather.value.set(e.wet || 0, e.snow || 0, e.rain || 0, e.groundY || 0);
     const si = Math.max(0, e.sunIntensity), sc = [e.sunColor.r * si, e.sunColor.g * si, e.sunColor.b * si];
@@ -506,7 +524,10 @@ export class GpuEngine {
     let tr = false, copy = !!this.wantCopy, only = false;
     this.engine.scene.traverseVisible(o => {
       if (!o.material) return; if (o.userData?.kit?.shadowOnly || (!o.castShadow && o.parent?.userData?.kit?.shadowOnly)) only = true;
-      for (const m of Array.isArray(o.material) ? o.material : [o.material]) if (m.transparent || m.transmission > 0) { tr = true; if (m._kit?.hooks.scene) copy = true; }
+      for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
+        if (m.transparent || m.transmission > 0) { tr = true; if (m._kit?.hooks.scene) copy = true; }
+        if (!m._kit && !m.isNodeMaterial && (m.isShaderMaterial || m.onBeforeCompile !== THREE.Material.prototype.onBeforeCompile) && !this.foreign.has(m)) { this.foreign.add(m); this.report('glsl:' + (m.name || m.userData?.family || m.type), 'glsl'); }
+      }
     });
     this.G.shadows.anyOnly = only;
     return { tr, copy, only };
@@ -533,6 +554,7 @@ export class GpuEngine {
     const sc = this.scan();
     if (settle && this.shadowsDone && !this.needCut) { this.sync(); this.writeProbes(); this.G.buf.flush(); }
     else {
+      if (this.perFrame) for (const f of this.perFrame) f();
       this.prepareFrame(false);
       if (!this.frame.g) this.resize(this.cssW, this.cssH, this.dpr);
       this.G.shadows.render(scene, { all: fixed || this.needCut }); this.shadowsDone = true; this.stat.shadowCalls = this.G.shadows.calls;
@@ -666,7 +688,7 @@ export class GpuEngine {
     if (this.hdriJob) await this.hdriJob;
     if (!this.outW) this.resize(this.engine.width > 1 ? this.engine.width : 1280, this.engine.height > 1 ? this.engine.height : 720, 1);
     const cam = this.engine.camera, r = this.r;
-    this.scan(); this.prepareFrame(true);
+    if (this.perFrame) for (const f of this.perFrame) f(); this.scan(); this.prepareFrame(true);
     r.setRenderTarget(this.frame.g); r.setMRT(this.frame.full ? this.frame.mrt : null);
     try { await r.compileAsync(root || this.engine.scene, cam, root && root !== this.engine.scene ? this.engine.scene : null); }
     catch (e) { console.warn('kit: warm-up failed', e); } finally { r.setMRT(null); r.setRenderTarget(null); }
@@ -725,7 +747,7 @@ export class GpuEngine {
       cpuMs: +s.cpuMs.toFixed(2), frameMs: +s.frameMs.toFixed(2), calls: s.calls, tris: s.tris, shadowCalls: s.shadowCalls,
       lights: this.G.u.lightCount.value, totalLights: this.lights.items.length, shadowedLights: this.G.shadows.locals.size, cascades: this.G.shadows.sunViews || 0, probes: this.probes.length,
       programs: m.programs, textures: m.textures, geometries: m.geometries, texMB: r.texMB, targetMB: r.targetMB, geoMB: r.geoMB,
-      exposure: +this.expo.value.toFixed(3), ev: +this.expo.ev.toFixed(2), hdr: true, giMs: Math.round(s.giMs), fallbackFamilies: familyStatus().used, gpu: `${info.vendor || ''} ${info.architecture || ''}`.trim() };
+      exposure: +this.expo.value.toFixed(3), ev: +this.expo.ev.toFixed(2), hdr: true, giMs: Math.round(s.giMs), fallbackFamilies: [...this.fellBack.keys()], gpu: `${info.vendor || ''} ${info.architecture || ''}`.trim() };
   }
   // Hands the camera back in the convention WebGL expects.
   releaseCamera() { const cam = this.engine.camera; if (cam.coordinateSystem === THREE.WebGPUCoordinateSystem) { cam.coordinateSystem = THREE.WebGLCoordinateSystem; cam.updateProjectionMatrix(); } }
@@ -767,7 +789,7 @@ export class GpuEngine {
         const ok = typeof d.tsl === 'function', c = { stage: d.stage || 'hdr', order: d.order || 0, tsl: d.tsl, uniforms, enabled: ok };
         const h = { uniforms, stage: c.stage, order: c.order, supported: ok, get enabled() { return c.enabled; }, set enabled(v) { if (ok && c.enabled !== !!v) { c.enabled = !!v; E.frame.rebuild(); } },
           set(k, v) { if (uniforms[k]) setUniform(uniforms[k], v); return h; }, remove() { const i = E.passes.indexOf(c); if (i >= 0) { E.passes.splice(i, 1); E.frame.rebuild(); } } };
-        if (ok) { E.passes.push(c); E.frame.rebuild(); }
+        if (ok) { E.passes.push(c); E.frame.rebuild(); } else if (d.glsl) E.report('pass:' + (d.name || c.stage), 'glsl');
         return h;
       },
       buffers, sceneBuffers: buffers,
@@ -779,7 +801,8 @@ export class GpuEngine {
       lit: (p, h) => lit(E.engine, p, h), kitShader: s => kitShader(E.engine, s), shader: s => kitShader(E.engine, s), adopt: root => root,
       setScale(s) { E.scale = s; E.resize(E.cssW, E.cssH, E.dpr); },
       setFeatures(f) { Object.assign(E.over, f); E.applyFeatures(); },
-      families: familyStatus,
+      families: () => ({ ...familyStatus(), used: [...E.fellBack.keys()], fellBack: [...E.fellBack.values()].map(r => ({ ...r })) }),
+      crowd: d => createCrowd(E.engine, d),
       fallback: reason => E.fail?.('requested', reason || 'fallback requested'),
     });
     Object.defineProperties(I, {

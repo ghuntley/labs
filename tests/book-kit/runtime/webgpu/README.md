@@ -2,30 +2,21 @@
 
 The kit engine on three r188 `WebGPURenderer`. It implements the same `engine.impl` and the same descriptors as `gl`, and shares `core/` for descriptors, lights, exposure, grading and post state. **`render/README.md` is the authority** for `createEngine` options, environment, light, probe, reflector, volume, irradiance, `bake`, look and post descriptors, `userData.kit` hints and the meaning of every `kit*` function. This file covers what differs on `gpu` and what `gpu` adds.
 
-Game code needs no changes:
-
 ```js
 import { createEngine } from './kit/core/engine.js';
 import * as THREE from './kit/three.js';
 
-let engine = await createEngine({ canvas, tier: 'auto', backend: 'auto', onFallback: (reason, next) => { engine = next; build(next); bindInput(next.renderer.domElement); } });
+const engine = await createEngine({ canvas, tier: 'auto', backend: 'auto', modules: [] });   // list the kit modules you install
 engine.setEnvironment({ preset: 'interior', bounds: [-6, 0, -6, 6, 4, 6], sun: { dir: [0.8, 0.5, 0.3], intensity: 6 } });
 engine.setLook('filmic');
-let world;
-function build(e) {
-  world?.removeFromParent(); world = new THREE.Group(); e.scene.add(world);
-  const floor = new THREE.Mesh(new THREE.BoxGeometry(12, 0.2, 12), e.material('standard', { color: [0.3, 0.28, 0.26], roughness: 0.2 }));
-  floor.position.y = -0.1; world.add(floor);
-}
-build(engine);
+const floor = new THREE.Mesh(new THREE.BoxGeometry(12, 0.2, 12), engine.material('standard', { color: [0.3, 0.28, 0.26], roughness: 0.2 }));
+floor.position.y = -0.1; engine.scene.add(floor);
 for (let i = 0; i < 60; i++) engine.addLight({ pos: [(i % 10) - 4.5, 2.5, Math.floor(i / 10) - 2.5], temp: 3000, intensity: 2, range: 4 });
 engine.resize(innerWidth, innerHeight, devicePixelRatio);
 engine.camera.position.set(0, 1.7, 5); engine.camera.lookAt(0, 1, 0);
 await engine.prepare();
-let t = performance.now();
-requestAnimationFrame(function loop(now) { engine.render(Math.min(0.05, (now - t) / 1000)); t = now; requestAnimationFrame(loop); });
 ```
-`bindInput` stands for your own input setup. Lights, environment, look and irradiance are replayed on fallback; materials are not.
+The same calls work on both backends. A real game also handles a runtime fallback; see the worked example in section 1.
 
 ## 1. Selecting the backend
 
@@ -34,31 +25,169 @@ requestAnimationFrame(function loop(now) { engine.render(Math.min(0.05, (now - t
 | Request | Result |
 | --- | --- |
 | `webgl` | `gl` backend. |
-| `webgpu` | `gpu` on any adapter that can create a device, including software adapters and phones. Remembered failures are ignored. Falls back to `gl` if it cannot start. |
-| `auto` (default) | `gpu` only on a desktop hardware adapter that passes the capability check, at tier `medium` or above, with no remembered failure. Otherwise `gl`. |
+| `webgpu` | `gpu` on any adapter that can create a device, including software adapters and phones. Remembered failures and module readiness are ignored. Falls back to `gl` if it cannot start. |
+| `auto` (default) | `gpu` only when every module in `modules` is ready on `gpu`, on a desktop hardware adapter that passes the capability check, at tier `medium` or above, with no remembered failure. Otherwise `gl`. |
 
+### Module readiness
+Tell `createEngine` which kit modules the game uses: `modules: ['cast', 'anim', 'fx']`. Without `modules`, `auto` stays on `gl`. Pass `modules: []` for a game that uses only the engine. `{ cast: castModule, anim: animModule }` with already imported modules works too.
+
+A module is ready when its `runtime/<module>/index.js` has `export const gpuReady = true` (or a function returning a boolean or a promise of one). `core`, `render`, `webgpu`, `anim` and `face` count as ready without it. Every other module counts as not ready until its owner adds the export. When a module is missing, `lastDecision()` is `{ backend: 'gl', reason: 'modules', detail: 'cast,fx' }`.
+
+### Options
 Extra `createEngine` options:
 
 | option | default | meaning |
 | --- | --- | --- |
+| `modules` | | Kit modules the game uses. Required for `auto`. `gpu.modules` and `gpu.require` are accepted too. |
+| `gpu.ready` | [] | Extra modules this game treats as ready, accepting their stand-ins. |
+| `gpu.warn` | true | Warn once per family that fell back. |
 | `gpu.mobile` | false | Let `auto` pick WebGPU on phones and tablets. |
 | `gpu.minTier` | `'medium'` | Lowest tier at which `auto` picks WebGPU. |
-| `gpu.require` | [] | Modules the game needs on `gpu`, e.g. `['cast', 'fx']`. `auto` stays on `gl` until all are ready. `gpu.ready` overrides the built-in list. |
 | `gpu.health` | true | Self test at start and a watch on the first frames. |
 | `gpu.remember` | true | Remember failures. |
 | `gpu.timeoutMs` | 8000 / 15000 | Limit for the adapter request / device start. |
 | `gpu.offscreen` | auto | Render into a texture and present through a 2D canvas. On for software adapters. |
-| `onFallback(reason, next, old)` | | Runtime fallback happened. |
-| `replaceCanvas(old)` | clone | The clone keeps `id`, classes and `data-*`. Move input listeners here or in `onFallback`. |
+| `onFallback(reason, next, old)` | | Runtime fallback happened. May be async. |
+| `replaceCanvas(old)` | clone | Returns the canvas for `gl`. `id`, classes and `data-*` of the old canvas are copied onto it, and it takes the old one's place in the page. Move input listeners here or in `onFallback`. |
 
 Reasons: `requested`, `no-webgpu`, `no-adapter`, `modules`, `software-adapter`, `mobile`, `low-tier`, `limits`, `remembered`, `init-failed`, `init-timeout`, `validation`, `device-lost`, `health`, `render-error`.
 
 - Startup is proven offscreen, so a failed start leaves your canvas untouched and `createEngine` returns a `gl` engine.
-- At runtime the backend calls `fallbackToGL(engine, reason)` from `core/engine.js`. Each system's `rebuild(next, old)` runs, then `onFallback`. Modules without `rebuild` must be installed again by the host.
 - Failures are kept in `localStorage['kit.webgpu.fail']` for 7 days per adapter and browser version. `?gfxreset` clears them.
-- `?gpuFail=init|validation|health|lost|error` simulates a failure. `?gpuKeep` keeps running through errors, for debugging.
+- `?gpuFail=init|validation|health|lost|error` simulates a failure. `engine.impl.fallback()` triggers one by hand. `?gpuKeep` keeps running through errors, for debugging.
 
-From `runtime/webgpu/select.js` (no three.js import): `lastDecision()` → `{ backend, reason, adapter, detail }`, `forgetFailure()`, `rememberedFailure()`.
+From `runtime/webgpu/select.js` (no three.js import): `lastDecision()` → `{ backend, reason, adapter, detail }`, `unreadyModules(['cast', 'fx'])` → Promise of names, `forgetFailure()`, `rememberedFailure()`. Games installed without `--gpu` do not have this file, so import it dynamically.
+
+### Families that fell back
+When a family has no `gpu` version, the engine uses a stand-in or plain `standard` and records it:
+
+```js
+engine.impl.families?.().fellBack;   // [{ family: 'skin', kind: 'stand-in', count: 12 }]
+engine.stats().fallbackFamilies;     // ['skin']
+engine.on('familyfallback', ({ family, kind }) => console.info(family, kind));
+```
+`kind` is `'stand-in'` (a simpler `gpu` version), `'standard'` (unknown family) or `'glsl'` (GLSL hooks, `ShaderMaterial`, `onBeforeCompile` patches and passes without `tsl`, named `glsl:<name>` or `pass:<name>`).
+
+### Runtime fallback
+At runtime the backend calls `fallbackToGL(engine, reason)` from `core/engine.js`. In order:
+
+1. A `gl` engine is created on a replacement canvas with the same camera, tier, size, comfort and time.
+2. Environment, look, irradiance, `engine.post`, focus, subject and render scale carry over. Lights, probes, volumes and reflectors are recreated, and **handles taken before the fallback keep working**: they now drive the replacements.
+3. Scene children move to the new scene, still wearing their `gpu` materials.
+4. Each system with `rebuild(next, old)` runs. Then the `'fallback'` event fires on the old engine.
+5. `await onFallback(reason, next, old)`.
+6. The old engine and every system still attached to it are disposed.
+
+**The host reinstalls every module that has no `rebuild`.** At the time of writing none of `cast`, `anim`, `face`, `light`, `nature`, `surface`, `build`, `attire` or `beasts` has one; `fx` moves itself. Do not hard-code that list: `next.fallback` is `{ from, reason, rebuilt: [names], notRebuilt: [names], handle(old) }`, and `next.services[name]` holds whatever came across.
+
+The host also recreates its own materials, `lightObject` handles, `addPass` passes and `engine.on` listeners, and rebinds input on the canvas.
+
+### Worked example
+Keep game state outside the scene and put everything backend-specific in one `build(engine)`. Open it with `?gfx=webgpu&gpuFail=lost` to watch it recover.
+
+<!-- example:fallback -->
+```js
+import * as THREE from './kit/three.js';
+import { createEngine } from './kit/core/engine.js';
+import { mannequin } from './kit/core/figure.js';
+import * as anim from './kit/anim/index.js';
+
+// 1. Game state lives outside the engine and survives the swap.
+const state = { x: 0, lampOn: true, speed: 1 };
+let engine, world = null, input = null;
+
+// 2. Geometry can be shared by both backends. Materials cannot.
+const floorGeo = new THREE.BoxGeometry(10, 0.2, 10), crateGeo = new THREE.BoxGeometry(1, 1, 1);
+
+// 3. Everything tied to one engine is made here, and undone by world.dispose().
+async function build(e) {
+  world?.dispose(e);
+  const root = new THREE.Group(), owned = [];
+  const add = (geo, family, params, x, y, z) => {
+    const m = new THREE.Mesh(geo, e.material(family, params));
+    m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; root.add(m); owned.push(m.material); return m;
+  };
+  const floor = add(floorGeo, 'standard', { color: [0.3, 0.28, 0.26], roughness: 0.25 }, 0, -0.1, 0);
+  const crate = add(crateGeo, 'standard', { color: [0.5, 0.25, 0.1] }, state.x, 0.5, 0);
+
+  // Old handles drive their replayed copies, so disposing them here avoids duplicates.
+  const lamp = e.addLight({ pos: [2, 3, 2], temp: 3200, intensity: 20, shadow: true, enabled: state.lampOn });
+  const mirror = e.addReflector({ mesh: floor });
+  const pass = e.addPass({ stage: 'ldr', uniforms: { k: 0.1 },
+    glsl: 'uniform float k; vec3 kitPass(vec3 c, vec2 uv){ return mix(c, vec3(dot(c, vec3(0.333))), k); }',
+    tsl: ({ color, u, k }) => color.mul(u.k.oneMinus()).add(k.kitLuma(color).mul(u.k)) });
+
+  // Reuse a module that moved itself across, otherwise install it again.
+  const motion = e.services.anim || await anim.install(e, { auto: true });
+  const hero = mannequin(); hero.root.position.set(-1.5, 0, 0); root.add(hero.root);
+  motion.animator(hero).play('idle');
+  const lit = e.lightObject(hero);
+  e.setFocus({ target: hero, aperture: 4 });
+
+  const off = e.on('tier', q => { e.renderer.domElement.dataset.quality = q.name; });
+  e.renderer.domElement.dataset.quality = e.q.name;
+  e.scene.add(root);
+
+  world = { crate, lamp, pass, dispose(next) {
+    off(); lamp.remove(); mirror.remove(); pass.remove(); lit.remove();
+    if (next?.services.anim !== motion) motion.dispose();
+    hero.dispose(); root.removeFromParent();
+    for (const m of owned) m.dispose();
+  } };
+  await e.prepare();
+}
+
+// 4. Listeners on the canvas die with it. An AbortController makes rebinding cheap.
+function bindInput(canvas) {
+  input?.abort(); input = new AbortController();
+  canvas.addEventListener('pointerdown', () => { state.lampOn = !state.lampOn; world.lamp.enabled = state.lampOn; }, { signal: input.signal });
+}
+
+let swapping = false;
+engine = await createEngine({
+  canvas: document.getElementById('scene'), tier: 'auto', backend: 'auto', modules: { anim },
+  async onFallback(reason, next, old) {
+    swapping = true;                       // stop drawing while the world is rebuilt
+    console.info('now on gl:', reason, 'reinstalling', next.fallback.notRebuilt);
+    engine = next;
+    bindInput(next.renderer.domElement);   // same id, classes and data-* as before
+    await build(next);
+    swapping = false;
+  },
+});
+engine.resize(innerWidth, innerHeight, devicePixelRatio);
+addEventListener('resize', () => engine.resize(innerWidth, innerHeight, devicePixelRatio));
+
+// 5. Set once: environment, look and camera carry over.
+engine.setEnvironment('golden'); engine.setLook('filmic');
+engine.camera.position.set(0, 2, 6); engine.camera.lookAt(0, 1, 0);
+bindInput(engine.renderer.domElement);
+await build(engine);
+
+let last = performance.now();
+requestAnimationFrame(function loop(now) {
+  requestAnimationFrame(loop);
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  if (swapping || engine.fallingBack) return;
+  state.x = Math.sin(engine.time) * state.speed;
+  world.crate.position.x = state.x;
+  engine.render(dt);
+});
+```
+For `cast`, `light` or `nature` the pattern is the same: dispose the old instance unless it moved across, install on the new engine, and recreate figures and sets from game state.
+
+A module or game system that rebuilds itself:
+```js
+const system = {
+  update(dt) {},
+  async rebuild(next, old) {
+    old.remove(this);                 // otherwise the old engine disposes it afterwards
+    next.add(this); next.services.mine = this;
+    mesh.material = next.material('standard', params);
+  },
+};
+engine.add(system);
+```
 
 **Why `gl` and not `forceWebGL`.** Measured with `tools/webgpu/probe.mjs --gl`: under `forceWebGL` clustered lighting cost 121 ms against 33 ms for plain forward lights, VXGI failed (`storageTexture` not implemented), and every module ships its `gl` families first. The `gl` backend is the path all families support.
 
@@ -71,7 +200,7 @@ Everything in section 2 of `render/README.md`, including `sceneBuffers`, `lights
 - `addPass({ stage, order, uniforms, tsl, glsl })`. `tsl({ color, uv, texel, sample, depth, k, u })` returns a `vec3`. `uv` has its origin at the top left; `sample(uv)` and `depth(uv)` (metres) take the same convention. `uniforms` takes plain values or `{ value }`; write `handle.uniforms.x.value` or call `handle.set('x', v)`. Passes run on every tier, `min` included. Read comfort from `k.engine.comfort`.
 - `features` adds `taau` (temporal upscaling, `true` or a scale). `?on=taau`, `?off=ssr`. `features: { dof: true }` enables depth of field on `low`.
 - `setHostBuffers` and `postProcess` do nothing: there is no embedded `gpu` mode.
-- `gpu` only: `lit`, `kitShader`, `lib`, `fallback(reason)`, `gpuInfo`, `families()` → `{ owned, standIns, used }`. `stats().fallbackFamilies` lists stand-ins in use.
+- `gpu` only: `lib`, `crowd`, `fallback(reason)`, `gpuInfo`, `families()` → `{ owned, standIns, used, fellBack }`. `stats().fallbackFamilies` lists the names that fell back.
 - `gi: { solver: 'core' }` uses the unmodified solver of `core/irradiance.js` indoors.
 
 Budgets per frame (`min low medium high ultra`): lights 8 / 24 / 96 / 128 / 256, per cluster 8 / 16 / 32 / 48 / 64, shadowed lights 0 / 1 / 2 / 4 / 6. Registering more lights than that is fine; the most important in view are drawn.
@@ -105,7 +234,7 @@ export function register(engine) {
   });
 }
 ```
-`defineFamily(name, make)` replaces the built-in stand-in of that name.
+`defineFamily(name, make)` replaces the built-in stand-in of that name. When everything the module draws works on `gpu`, add `export const gpuReady = true` to `runtime/<module>/index.js`; until then `auto` keeps games that use the module on `gl`.
 
 ### `lit(engine, params, hooks)`
 `params` are those of `standard` on `gl`, or an existing `MeshStandardMaterial`. `params.bake` is forwarded. `sss: { wrap, color }` gives per-channel wrapped diffuse.
@@ -114,7 +243,7 @@ Hooks are JS functions that build TSL inside an `Fn`, so `If`, `Loop`, `toVar` a
 
 | hook | signature |
 | --- | --- |
-| `vertex(v, k)` | `v = { position, normal, uv, out }`, object space after skinning, morphs and instancing |
+| `vertex(v, k)` | `v = { position, normal, uv, out, shadow }`, object space after skinning, morphs and instancing. Set `v.previous` for exact motion vectors |
 | `world(v, k)` | the same in world space |
 | `surface(s, k)` | edit `KitSurface` |
 | `direct(s, l, acc, k)` | per light, replaces the BRDF. `acc = { diffuse, specular }` |
@@ -195,29 +324,21 @@ Same descriptors as `gl`: `addLight`, `addProbe`, `addVolume`, `addReflector`, `
 
 A custom encoding: `defineBakeDecoder('myenc', ({ texel, dirTexel, scale, k }) => ({ E, D, sunVis }))`.
 
-## 6. Compute and crowds
+## 6. Crowds and compute
 
-Planned for a later drop and **not available yet**: `impl.compute(desc)`, `impl.particles(desc)`, `impl.crowd(desc)`, `crowdSkin(bake)`. Until then use `renderer.compute()` with `kitShader({ sprite: true, position })`.
+`anim.crowd(bake, opts)` works unchanged on `gpu`: it forwards to `impl.crowd({ bake, geometry, material, count, props, shadows, remapped, auto })`, which returns the same handle. Instances and skin weights live in storage buffers, and each instance writes real motion vectors. Props appear one tick later; `await crowd.ready` waits for them.
+
+For your own instancing, `crowdSkin(bake)` from `webgpu/lighting.js` is a `vertex` hook for `lit()` that reads the attributes `CROWD_GLSL` expects (`aSkin`, `aSkinW`, `aAnim`, `aAnim2`).
+
+`impl.compute(desc)` and `impl.particles(desc)` are **not available**. Use `renderer.compute()` with `kitShader({ sprite: true, position })`.
 
 ## 7. Families
 
-Built in: `standard`, `unlit`, `emissive`.
+Built in, on both backends: `standard`, `unlit`, `emissive`.
 
-Stand-ins until their owners register: `surface`, `terrain`, `foliage`, `glass`, `water`, `skin`, `eye`, `hair`, `cloth`, `creature`, `particle`, `hologram`, `shield`, `dissolve`. `impl.surfaceBackend(ctx)` is a backend for `runtime/surface/index.js`.
+Stand-ins for families other modules own, used until those modules register their `gpu` versions: `surface`, `glass`, `terrain`, `foliage`, `water`, `skin`, `eye`, `hair`, `cloth`, `creature`, `particle`, `hologram`, `shield`, `dissolve`, `distort`. Their parameters are defined by the owning module (`surface`, `nature`, `cast`, `attire`, `beasts`, `fx`). `impl.surfaceBackend(ctx)` is a stand-in backend for `runtime/surface/index.js`.
 
-Effects, as families and from `runtime/webgpu/effects.js`. They exist on `gpu` only, so a game that must also run on `gl` needs its own `gl` version.
-
-| family | params |
-| --- | --- |
-| `glow` | `color intensity opacity mode: 'radial'|'rim'|'core' falloff pulse pulseRate map soft sprite` |
-| `energy` | `color color2 intensity opacity speed:[u,v] scale contrast style: 'flow'|'bands'|'plasma' additive rim edges map world` |
-| `forcefield`, `shield` | `color intensity opacity pattern: 'hex'|'grid'|'noise' cells rim`; `kit.hit(pos, strength)` |
-| `hologram` | `color intensity opacity reveal glitch flicker scanlines map` |
-| `dissolve` | `standard` params + `amount edgeColor edgeWidth noiseScale style: 'digital'` |
-| `sky` | `top horizon bottom exponent intensity sun sunColor sunSize glow stars clouds cloudColor`, on a large sphere |
-| `water` | `color absorb waveM clarityM roughness foam` |
-
-`curveWorld(engine, { radius, origin, axis })` bends all kit materials; `curveWorld(engine, null)` stops. Enable it before creating `kitShader` materials.
+`webgpu` adds no families of its own. `glow`, `energy`, `forcefield`, `sky` and `effects.js` from v1 were withdrawn because they had no `gl` version. Use `fx` for glows and energy, `shield` for force fields and `setEnvironment({ sky })` for gradient skies. `kitCurveWorld` remains a helper for a `world` hook.
 
 ## 8. Testing on a VM
 
@@ -226,12 +347,12 @@ sh tests/book-kit/tools/setup.sh gpu
 node tests/book-kit/tools/webgpu/shoot.mjs ./webgpu.js /tmp/out --tier high --shots hall,table
 node tests/book-kit/tools/webgpu/check.mjs cast [--family skin] [--params '{...}'] [--bake] [--out /tmp/m.jpg]
 node tests/book-kit/tools/webgpu/compare.mjs ./webgpu-check.js /tmp/cmp     # gl | gpu | difference
-node --test tests/book-kit/test/webgpu-select.test.mjs tests/book-kit/test/webgpu-fallback.test.mjs
+node --test tests/book-kit/test/webgpu-*.test.mjs
 ```
 `tools/shoot.mjs … --gfx webgpu` works too. Always force `?gfx=webgpu` on these VMs.
 
 Chrome 159 blocklists Mesa lavapipe for WebGPU (crbug.com/40057808), so WebGPU runs on SwiftShader. With `--use-angle=vulkan` the canvas presents white. `impl.capture()` reads back from a render target and works with any flags; the flags in `tools/webgpu/browser.mjs` also present. Expect 0.2–10 s per frame.
 
-Scenes: `harness/webgpu.js` (hall; shots `hall windows table floor reverse night day`), `webgpu-check.js` (whole API, both backends), `webgpu-basic.js`, `webgpu-materials.js?family=skin&module=cast`.
+Scenes: `harness/webgpu.js` (hall; shots `hall windows table floor reverse night day`), `webgpu-check.js` (whole API, both backends), `webgpu-crowd.js`, `webgpu-basic.js`, `webgpu-materials.js?family=skin&module=cast`.
 
 Which r188 features were kept, and why: `FEATURES.md`.

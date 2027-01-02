@@ -24,8 +24,8 @@ Measured with `node tools/webgpu/probe.mjs` (and `--gl` for `forceWebGL`) at 480
 | `GodraysNode` | 84 | 21 | Replaced by ray-marched volumetrics that also carry local lights, fog volumes and shafts. |
 | `OITPassNode` | 35 | 17 | Not used: it cannot serve `scene: true` materials that read the opaque copy. |
 | `MeshletDrawingPipeline` | 580 vs 513 | | Dropped: built no clusters in the probe and tripled CPU time. |
-| Compute particles | 111 | 21 | Works. Public helper comes in a later drop. |
-| GPU skinning | 39 | 31 | Works through three. Crowd helper comes in a later drop. |
+| Compute particles | 111 | 21 | Works. No public helper yet; `fx` owns particles. |
+| GPU skinning | 39 | 31 | Kept. `crowd.js` skins `anim` crowds from storage buffers. |
 
 No stock addons are vendored. Every effect is written against the kit's own data so that one descriptor gives the same picture on `gl` and `gpu`: on `harness/webgpu-check.js` the mean difference is about 1–2 %.
 

@@ -134,6 +134,7 @@ export function surfaceBackend(ctx) {
   const fix = t => { if (t && t.anisotropy < 2) { t.anisotropy = Math.min(engine.q.aniso || 1, ctx.T?.aniso || 8); t.needsUpdate = true; } return t; };
   const api = {
     make(rec) {
+      engine.impl._owner.report('surface', 'stand-in');
       const e = ctx.tex.get(rec.id), m = make(engine, fromResolved(rec.p, e?.ready ? e : null, ctx, rec));
       rec.mat = m; return m;
     },
@@ -148,8 +149,8 @@ export function surfaceBackend(ctx) {
       st.rekey(); rec.mat.needsUpdate = true;
     },
     loaded(e) { for (const k of ['a', 'n', 'h', 'e']) fix(e[k]); },
-    custom: p => customSurface(engine, p),
-    glass: p => glass(engine, p),
+    custom: p => { engine.impl._owner.report('surface', 'stand-in'); return customSurface(engine, p); },
+    glass: p => { engine.impl._owner.report('glass', 'stand-in'); return glass(engine, p); },
     emissive: p => engine.material('emissive', p),
   };
   return api;

@@ -2,7 +2,7 @@
 import * as THREE from '../three.gpu.js';
 import {
   Fn, If, float, vec2, vec3, vec4, mix, max, exp2, property, mrt, output, velocity, texture, attribute, uv, uniform, Discard, subBuild,
-  positionLocal, positionWorld, positionView, normalLocal, normalWorld, normalWorldGeometry, normalViewGeometry, modelWorldMatrix, modelWorldMatrixInverse, cameraPosition, cameraViewMatrix, cameraProjectionMatrix, cameraWorldMatrix,
+  positionLocal, positionPrevious, positionWorld, positionView, normalLocal, normalWorld, normalWorldGeometry, normalViewGeometry, modelWorldMatrix, modelWorldMatrixInverse, cameraPosition, cameraViewMatrix, cameraProjectionMatrix, cameraWorldMatrix,
   diffuseColor, materialRoughness, materialMetalness, materialEmissive, materialAO, materialLightMap, materialClearcoat, materialClearcoatRoughness, materialSheen, materialSheenRoughness, materialSpecularIntensity, materialIOR,
   roughness as pRough, metalness as pMetal, packNormalToOctahedral, depth, screenUV, negateOnBackSide,
 } from '../tsl.js';
@@ -80,26 +80,29 @@ function applyParams(m, p) {
 }
 
 // ---------- vertex hooks ----------
-const hasFlow = st => !!(st.hooks.vertex || st.hooks.world || (st.owner.curve && st.hooks.curve !== false));
+const hasFlow = st => !!(st.hooks.vertex || st.hooks.world);
 function runFlow(st, b, k) {
-    const h = st.hooks, curve = st.owner.curve;
+    const h = st.hooks;
     const out = {}, hasUv = b.hasGeometryAttribute('uv'), tc = hasUv ? uv() : vec2(0);
     const hasN = b.hasGeometryAttribute('normal');
+    // Motion vectors need last frame's position: a hook may give `v.previous`, else the same offset applies.
+    const motion = !b.material.isShadowPassMaterial && b.needsPreviousData?.(), start = motion ? positionLocal.toConst() : null; let exact = false;
     if (h.vertex) {
       const v = { position: positionLocal, normal: hasN ? normalLocal : vec3(0, 1, 0), uv: tc, out, builder: b, shadow: !!b.material.isShadowPassMaterial };
       const r = h.vertex(v, k); if (r?.isNode) v.position = r;
+      if (motion && v.previous) { positionPrevious.assign(f3(v.previous)); exact = true; }
       if (v.position !== positionLocal) positionLocal.assign(f3(v.position));
       if (hasN && v.normal !== normalLocal) normalLocal.assign(f3(v.normal));
     }
-    if (h.world || curve) {
+    if (h.world) {
       const P0 = modelWorldMatrix.mul(vec4(positionLocal, 1)).xyz.toConst(), N0 = hasN ? normalLocal.transformDirection(modelWorldMatrix).toConst() : vec3(0, 1, 0);
       const v = { position: P0, normal: N0, uv: tc, out, builder: b, shadow: !!b.material.isShadowPassMaterial };
-      if (h.world) { const r = h.world(v, k); if (r?.isNode) v.position = r; }
-      let P = f3(v.position);
-      if (curve && !b.material.isShadowPassMaterial && h.curve !== false) P = curve(P);
+      const r = h.world(v, k); if (r?.isNode) v.position = r;
+      const P = f3(v.position);
       positionLocal.assign(modelWorldMatrixInverse.mul(vec4(P, 1)).xyz);
       if (hasN && v.normal !== N0) normalLocal.assign(f3(v.normal).transformDirection(modelWorldMatrixInverse));
     }
+    if (motion && !exact) positionPrevious.addAssign(positionLocal.sub(start));
     if (!b.material.isShadowPassMaterial) for (const n in out) if (out[n]?.isNode && !out[n].isVaryingNode) out[n] = out[n].toVarying();
     b.context.kitVary = out;
     return positionLocal;
@@ -289,7 +292,7 @@ function makeState(engine, hooks) {
 
 export function lit(engine, params = {}, hooks = {}) {
   // GLSL hooks from code written for gl cannot run here; keep the plain material.
-  if (HOOKS.some(n => typeof hooks[n] === 'string')) { console.warn('kit: GLSL hooks passed to gpu lit(); using the plain material'); hooks = { bake: hooks.bake, character: hooks.character }; }
+  if (HOOKS.some(n => typeof hooks[n] === 'string')) { engine.impl?._owner?.report('glsl:' + (hooks.key || hooks.name || 'lit'), 'glsl'); hooks = { bake: hooks.bake, character: hooks.character }; }
   const from = hooks._from; if (from) { hooks = { ...hooks }; delete hooks._from; }
   const m = new KitMaterial(), st = makeState(engine, hooks); m._kit = st;
   m.roughness = 0.7; m.metalness = 0;
@@ -312,7 +315,7 @@ export function lit(engine, params = {}, hooks = {}) {
   const hooked = HOOKS.some(n => hooks[n]) || Object.keys(st.uniforms).length > 0 || !!st.lobe;
   st.rekey = () => {
     const b = st.bake;
-    st.cache = [hooked || b ? 'u' + st.id : 's', st.char, st.wrap, st.thickness, st.sssColor, st.translucency, st.transColor, st.rim, st.receive, st.unlit, hooks.fog, hooks.reflections, hooks.scene, hooks.dither, hooks.backLight, hooks.reactive, m.alphaTest, m.ior, m.specularIntensity, m.clearcoat > 0, m.sheen > 0, st.owner.curveId || 0].join(',');
+    st.cache = [hooked || b ? 'u' + st.id : 's', st.char, st.wrap, st.thickness, st.sssColor, st.translucency, st.transColor, st.rim, st.receive, st.unlit, hooks.fog, hooks.reflections, hooks.scene, hooks.dither, hooks.backLight, hooks.reactive, m.alphaTest, m.ior, m.specularIntensity, m.clearcoat > 0, m.sheen > 0].join(',');
   };
   st.rekey();
   st.makeLib = (mat, o) => st.owner.lib._for({ baked: !!st.bake || !!(mat || m).lightMap, mayBake: !!hooks.mayBake, bakeAO: st.bake?.ao ?? 0.5, char: st.char || (hooks.character === undefined && !!o && infoOf(o).char), rim: st.rim, back: !!hooks.backLight, reflections: hooks.reflections, receive: st.receive, scene: !!hooks.scene, defines: hooks.defines });
@@ -330,7 +333,7 @@ export function lit(engine, params = {}, hooks = {}) {
 // ---------- fully custom ----------
 export function kitShader(engine, spec = {}) {
   if (typeof spec.fragment !== 'function') {
-    console.warn('kit: kitShader() on gpu needs a fragment(f, k) function');
+    engine.impl?._owner?.report('glsl:' + (spec.name || spec.key || 'kitShader'), 'glsl');
     spec = { ...spec, uniforms: {}, vertex: null, world: null, fragment: () => vec4(0.5, 0.5, 0.5, 1) };
   }
   const st = makeState(engine, spec);
@@ -344,7 +347,7 @@ export function kitShader(engine, spec = {}) {
   const additive = m.blending === THREE.AdditiveBlending;
   const mk = () => st.owner.lib._for({ scene: !!scene, defines, char: !!spec.character, back: !!spec.backLight, reflections: spec.reflections, receive: spec.receiveShadow !== false, additive });
   if (sprite) { if (position) m.positionNode = position; if (scale) m.scaleNode = scale; }
-  else { st.vlib = () => st.owner.lib._for({ defines, global: true }); st.reflow = x => { x.positionNode = flowNode(st); x.needsUpdate = true; }; m.positionNode = flowNode(st); }
+  else { st.vlib = () => st.owner.lib._for({ defines, global: true }); m.positionNode = flowNode(st); }
   m.colorNode = Fn((b) => {
     const k = mk();
     let P;
