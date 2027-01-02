@@ -20,7 +20,7 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
 
 const prefs = { tier: 'auto', master: 0.9, music: 0.6, sfx: 0.85, voice: 1, muted: false, subs: true, subSize: 1, captions: false, shake: calm ? 0 : 1, flash: calm ? 0.2 : 1, motion: calm ? 0.2 : 1, dof: 1,
-  level: 1, speed: 1, sens: 1, invert: false, assist: true, holdCombo: false, toggleRun: false, rumble: true, dragLook: false, online: true, keys: structuredClone(KEYS) };
+  level: 1, speed: 1, sens: 1, invert: false, assist: true, holdCombo: false, toggleRun: false, strollCam: true, rumble: true, dragLook: false, online: true, keys: structuredClone(KEYS) };
 const old = CAPTURE ? null : store.get('shrek.prefs');
 if (old && typeof old === 'object') for (const k in prefs) {
   if (k === 'keys') { for (const a in KEYS) if (Array.isArray(old.keys?.[a]) && old.keys[a].length) prefs.keys[a] = old.keys[a].filter(s => typeof s === 'string').slice(0, 3); }
@@ -40,7 +40,7 @@ function applyPrefs() {
   if (app.g) tune(app.g);
   if (!CAPTURE) store.set('shrek.prefs', prefs);
 }
-function tune(g) { g.userSpeed = prefs.speed; g.o.holdCombo = prefs.holdCombo; g.input.assist = prefs.assist; }
+function tune(g) { g.userSpeed = prefs.speed; g.o.holdCombo = prefs.holdCombo; g.input.assist = prefs.assist; g.o.strollCam = prefs.strollCam; g.o.motion = prefs.motion; }
 
 function show(s) {
   app.screen = s; document.body.dataset.screen = s;
@@ -165,7 +165,7 @@ function finish(g) {
 
 async function loop(now) {
   requestAnimationFrame(loop);
-  const dt = Math.max(0, Math.min(0.1, (now - last) / 1000));
+  const wall = Math.max(0, (now - last) / 1000), dt = Math.min(0.1, wall);
   if (busy) return; last = now; dev.poll(dt);
   if (back?.ready && app.screen === 'menu' && !document.querySelector('dialog[open]')) {
     busy = true; const b = back;
@@ -178,6 +178,8 @@ async function loop(now) {
     const max = QUICK ? 40 : TUNE.maxStepsPerFrame; let sim = 0, real = 0;
     // Even slices of this frame's time, never longer than the fixed step, so motion stays smooth at any refresh rate.
     const span = QUICK ? Math.min(dt * 8, max * TUNE.stepSec) : Math.min(dt, max * TUNE.stepSec), n = span > 0 ? Math.ceil(span / TUNE.stepSec - 0.05) || 1 : 0, h = n ? span / n : 0;
+    // Speech keeps to the clock even when frames are too slow for the simulation to follow.
+    g.lag = !QUICK && n && wall < 1 ? Math.max(0, wall - span) / n : 0;
     for (let i = 0; i < n && !g.loading; i++) { dev.apply(); g.step(h); sim += g.dt || 0; real += h; await settle(); if (app.g !== g) break; }
     if (app.g === g && app.screen === 'paused') { online.update(g, real); V.frame(g, sim, real); }
     if (app.g === g && app.screen === 'play') {
@@ -240,7 +242,7 @@ function buildOptions() {
   slider('shake', 'Screen shake'); slider('flash', 'Flashes'); slider('motion', 'Camera motion'); slider('dof', 'Depth of field');
   box.append(el('h3', '', 'Play'));
   select('level', 'Challenge', [[0, 'Relaxed'], [1, 'Normal'], [2, 'Tough']]); slider('speed', 'Game speed', 0.5, 1, 0.1);
-  check('assist', 'Assists (hold instead of tapping, aim help)'); check('holdCombo', 'Hold to keep attacking'); check('online', 'Play alongside other travellers');
+  check('assist', 'Assists (hold instead of tapping, aim help)'); check('holdCombo', 'Hold to keep attacking'); check('strollCam', 'Film-style camera on guided walks'); check('online', 'Play alongside other travellers');
   box.append(el('h3', '', 'Controls'));
   slider('sens', 'Look sensitivity', 0.3, 2.5); check('invert', 'Invert look'); check('rumble', 'Vibration');
   if (dev.device !== 'touch') {

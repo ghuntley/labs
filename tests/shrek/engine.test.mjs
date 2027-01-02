@@ -100,3 +100,75 @@ test('a well-timed dodge pays, and one blow cannot flatten a healthy hero', asyn
   await g.advance(90); g.sys.hurt(p, 500, f); assert.ok(p.up && p.hp <= 1.01);
   await g.advance(60); g.sys.hurt(p, 500, f); assert.ok(!p.up);
 });
+const TALK = Object.fromEntries([1, 2, 3, 4].map(i => ['a.' + i, { who: i % 2 ? 'shrek' : 'donkey', text: 'A line long enough to be heard for a while.', mood: 'warm', power: 0.5, dir: 'x' }]));
+async function talking(play) { const g = new Game(makeEnv(), { headless: true, quiet: true }); await g.start(one(g => { g.hero('shrek', [0, 0, 0, 0]); g.add('donkey', [0, 0, 3, Math.PI]); return play(g); }, 'glade', TALK)); await settle(); return g; }
+test('the camera stays in the conversation through a choice', async () => {
+  const g = await talking(async g => { await g.film(() => g.talk(['a.1'])); await g.choose([{ text: 'Yes', line: 'a.3' }]); await g.reach([5, 0, 5]); });
+  await g.advance(60 * 5); assert.ok(g.ui.choice); assert.equal(g.cam.mode, 'shot');
+  g.input.pick = 0; await g.advance(30); assert.equal(g.line.id, 'a.3'); assert.equal(g.cam.mode, 'shot');
+  await g.advance(60 * 5); assert.equal(g.cam.mode, 'follow');
+});
+test('a shot set between lines is kept for the next line', async () => {
+  const g = await talking(g => g.film(() => g.talk(['a.1', () => { g.cam.shot({ from: [9, 5, 9], at: [0, 1, 0] }); }, 'a.2', 'a.3'])));
+  while (g.line?.id !== 'a.2') await g.advance(5); assert.deepEqual(g.cam.pos, [9, 5, 9]);
+  while (g.line?.id !== 'a.3') await g.advance(5); assert.notDeepEqual(g.cam.pos, [9, 5, 9]);
+});
+test('lines can be advanced while the player is held still', async () => {
+  const g = await talking(async g => { g.control = 'none'; await g.say('a.1'); g.vars.done = 1; await forever(g); });
+  await g.advance(40); g.input.tap('use'); await g.advance(3); assert.equal(g.vars.done, 1);
+});
+test('water regions', () => {
+  const w = new World({ water: [{ kind: 'waterfall', from: [0, 9, 0], to: [0, 0, 0] }, { path: [[0, 2, 0], [10, 0, 0]], width: 2 }, { y: 5, poly: [[20, 20], [30, 20], [30, 30], [20, 30]] }] });
+  assert.equal(w.waterAt(5, 0.5).y, 1); assert.equal(w.waterAt(5, 3), null); assert.equal(w.waterAt(25, 25).y, 5);
+});
+test('a broken scene can be skipped and a retry forgets its score', async () => {
+  const g = new Game(makeEnv(), { headless: true, quiet: true });
+  await g.start({ id: 't', lines: {}, scenes: [{ id: 'a', set: 'glade', play: async g => { g.score(50); await g.wait(0.1); throw new Error('x'); } }, { id: 'b', set: 'glade', play: forever }] });
+  await g.advance(20); assert.equal(g.state, 'error');
+  g.retry(); await g.advance(2); assert.equal(g.stats.score, 50);
+  await g.advance(20); g.skipScene(); await g.advance(2); assert.equal(g.state, 'play'); assert.equal(g.index, 1);
+});
+
+const LONG = Object.fromEntries(Array.from({ length: 12 }, (_, i) => ['w.' + (i + 1), { who: i % 2 ? 'shrek' : 'donkey', text: 'A line long enough to be heard for a good while on the road.', mood: 'warm', power: 0.5, dir: 'x' }]));
+async function strolling(o = {}) {
+  const g = new Game(makeEnv(), { headless: true, quiet: true, ...o });
+  await g.start(one(async g => { const p = g.hero('shrek', [0, 0, -14, 0], { kit: 'stroll' }); g.add('donkey', [1.8, 0, -14, 0]).follow(p, { gap: 1, side: -1.8 }); g.chatter('w'); await g.reach([0, 0, 40], 'Walk'); await forever(g); }, 'meadow', LONG));
+  await settle(); return g;
+}
+test('walking and talking is filmed from the front while forward follows the path', async () => {
+  const g = await strolling(); g.input.y = 1;
+  await g.advance(60 * 4);
+  assert.ok(g.cam.stroll.active, 'stroll camera engaged');
+  assert.ok(g.cam.pos[2] > g.player.pos[2], 'camera is ahead of the walkers');
+  const z = g.player.pos[2]; await g.advance(60 * 2);
+  assert.ok(g.player.pos[2] > z + 2, 'forward keeps going');
+  assert.ok(g.actor('donkey').distTo(g.player) < 4, 'companion keeps up');
+  g.input.y = 0; g.input.x = 1; await g.advance(60);
+  assert.ok(!g.cam.stroll.active, 'steering away hands the camera back');
+  g.input.x = 0; await g.advance(5); g.input.y = 1; await g.advance(60 * 8);
+  assert.ok(!g.cam.stroll.active, 'and stays off for this walk');
+});
+test('the stroll camera can be switched off', async () => {
+  const g = await strolling({ strollCam: false }); g.input.y = 1; await g.advance(60 * 5); assert.ok(!g.cam.stroll.active);
+});
+test('walkers go round bystanders and stop beside an occupied spot', async () => {
+  const g = await manual(g => { g.add('villager', [0, 0, 0]); g.add('guard', [0, 0, -6]).walk([0, 0, 6]); g.add('captain', [6, 0, 0]).walk([0, 0, 0]); return forever(g); });
+  let near = 9; for (let i = 0; i < 60 * 10; i++) { await g.advance(); near = Math.min(near, g.actor('guard').distTo(g.actor('villager'))); }
+  assert.ok(near > 0.4, String(near)); assert.ok(!g.actor('guard').goal);
+  assert.ok(g.actor('captain').distTo(g.actor('villager')) > 0.5 && g.actor('captain').distTo([0, 0, 0]) < 2);
+});
+test('framed shots avoid furniture and follow a subject who wanders', async () => {
+  const g = await manual(g => { g.add('villager', [0, 0, 0, 0]); return forever(g); });
+  const a = g.actor('villager'), c0 = g.cam.compose(a, null, 'medium', 1, {});
+  g.world.add({ box: [(c0.pos[0]) / 2, 1, c0.pos[2] / 2, 0.8, 2, 0.8], nocam: true });
+  g.cam.frame(a, 'medium'); assert.equal(g.world.veiled(a.eye, g.cam.pos), 0);
+  a.walk([g.cam.pos[2] * 0.8, 0, -g.cam.pos[0] * 0.8]); await g.advance(150); assert.ok(g.cam.spread(a, g.cam.pos, g.cam.look, g.cam.fov) < 1);
+});
+test('cover fits a group in frame', async () => {
+  const g = await manual(g => { g.add('shrek', [0, 0, 0]); g.add('donkey', [3, 0, 1]); g.add('fiona', [-2, 0, 2]); return forever(g); });
+  const L = [...g.actors.values()]; g.cam.cover(L); assert.ok(g.cam.need(L, g.cam.pos, g.cam.look, g.cam.fov) < 1.05);
+});
+test('line lengths come from recordings even without an id', async () => {
+  const g = new Game(makeEnv({ voice: () => 7.5 }), { headless: true, quiet: true }); await g.start(one(forever, 'glade', TALK));
+  assert.equal(g.lengthOf(g.lines['a.1']), 7.5); assert.equal(g.lengthOf('a.2'), 7.5);
+});

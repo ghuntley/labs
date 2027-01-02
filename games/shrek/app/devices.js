@@ -4,6 +4,9 @@ import { TUNE } from '../engine/tune.js';
 
 const PAD_NAMES = ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', 'Back', 'Start', 'L3', 'R3'];
 export const TOUCH_NAMES = { use: 'Use', jump: 'Jump', hit: 'Hit', heavy: 'Smash', grab: 'Grab', dodge: 'Dodge', roar: 'Roar', run: 'Run', sneak: 'Sneak', skip: 'Skip' };
+// Activities played with one button and no stick: a touch anywhere presses it.
+export const ONE_BUTTON = /^(charge|steady|tug|rhythm|creep|hush|pluck|pour)$/;
+export const NO_STICK = /^(charge|steady|tug|rhythm|echo|cook|creep|hush|pluck|pour)$/;
 export const keyName = k => ({ Mouse0: 'Click', Mouse1: 'Middle click', Mouse2: 'Right click', ShiftLeft: 'Shift', ShiftRight: 'R Shift', ControlLeft: 'Ctrl', Space: 'Space', ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→', Enter: 'Enter' }[k] || k.replace(/^(Key|Digit)/, ''));
 
 export class Devices {
@@ -17,7 +20,7 @@ export class Devices {
       this.setDevice('keys'); this.drag = true;
       const g = this.g; if (!g) return;
       if (g.ui.prompt && !g.ui.choice) { this.mouseAct = g.ui.prompt.action; this.send(this.mouseAct, true); return; }
-      if (g.cine) { this.send('use', true); this.send('use', false); return; }
+      if (g.cine || g.still) { const a = g.ui.use?.action || 'use'; this.send(a, true); this.send(a, false); return; }
       if (g.ui.game && g.control === 'none') { this.aimAt(e); const L = g.ui.buttons || [], m = this.map['Mouse' + e.button], b = e.button && L.includes(m) ? m : L[0]; if (b) { this.mouseAct = b; this.send(b, true); } return; }
       if (!this.locked && !prefs.dragLook && g.free && canvas.requestPointerLock) { try { canvas.requestPointerLock()?.catch?.(() => {}); } catch {} this.lockTry = true; return; }
       const a = this.map['Mouse' + e.button]; if (a) this.send(a, true);
@@ -39,8 +42,8 @@ export class Devices {
   send(a, down) { this.queue.push([a, down]); }
   label(a) {
     if (a === 'move') return { keys: ['up', 'left', 'down', 'right'].map(k => keyName(this.prefs.keys[k][0])).join(''), pad: 'left stick', touch: 'the stick' }[this.device];
-    if (this.device === 'touch') return this.g?.ui.labels?.[a] || TOUCH_NAMES[a] || a;
-    if (this.device === 'pad') return PAD_NAMES[PAD[a]] || a;
+    if (this.device === 'touch') return a === 'up' ? 'the stick up' : this.g?.ui.labels?.[a] || TOUCH_NAMES[a] || a;
+    if (this.device === 'pad') return a === 'up' ? 'the stick up' : PAD_NAMES[PAD[a]] || a;
     const ks = this.prefs.keys[a] || KEYS[a] || [a], L = this.lanes();
     if (L) { const i = L.indexOf(a); if (i >= 0) return String(i + 1); }
     if (this.g?.ui.prompt?.action === a && /^Mouse/.test(ks[0])) return keyName(ks.find(k => !/^Mouse/.test(k)) || ks[0]);
@@ -53,7 +56,7 @@ export class Devices {
     const G = this.g.ui;
     if (G.prompt && (a === 'use' || a === 'jump')) return G.prompt.action;
     if (G.game && (a === 'use' || a === 'jump') && G.buttons?.length && !G.buttons.includes(a)) return G.buttons[0];
-    if (G.use && !G.game && a === 'use') return G.use.action;
+    if (G.use && !G.game && (a === 'use' || (a === 'jump' && this.g.still))) return G.use.action;
     return a;
   }
   press(src, a, down) { if (down) { this.sent[src] = a; this.send(a, true); } else { this.send(this.sent[src] || a, false); delete this.sent[src]; } }
@@ -126,14 +129,16 @@ export class Devices {
       const g = this.g; if (!g) return;
       const still = g.ui.game && g.control === 'none';
       if (g.ui.prompt && !g.ui.choice) { this.send(g.ui.prompt.action, true); looks.set(e.pointerId, { act: g.ui.prompt.action }); return; }
-      if (g.cine) { this.send('use', true); this.send('use', false); return; }
+      if (g.cine || g.still) { const a = g.ui.use?.action || 'use'; this.send(a, true); this.send(a, false); return; }
+      if (still && ONE_BUTTON.test(g.ui.game.kind) && g.ui.buttons?.length === 1) { const a = g.ui.buttons[0]; this.send(a, true); looks.set(e.pointerId, { act: a }); return; }
+      if (still && NO_STICK.test(g.ui.game.kind)) return;
       if (g.ui.game?.cursor) { this.aimAt(e); looks.set(e.pointerId, { aim: true, t: performance.now(), x: e.clientX, y: e.clientY }); return; }
       if (sid === null && (still || (e.clientX < innerWidth * 0.45 && e.clientY > innerHeight * 0.35))) { sid = e.pointerId; ox = e.clientX; oy = e.clientY; pad.style.left = ox + 'px'; pad.style.top = oy + 'px'; pad.classList.add('on'); moveStick(e); }
       else looks.set(e.pointerId, { x: e.clientX, y: e.clientY });
     });
     zone.addEventListener('pointermove', e => {
       if (e.pointerId === sid) return moveStick(e);
-      const l = looks.get(e.pointerId); if (!l) return;
+      const l = looks.get(e.pointerId); if (!l || l.act) return;
       if (l.aim) return this.aimAt(e);
       this.look(e.clientX - l.x, e.clientY - l.y, 1.8); l.x = e.clientX; l.y = e.clientY;
     });

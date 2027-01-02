@@ -60,7 +60,9 @@ export class Actor {
     const M = this.eyes;
     if (M) {
       const held = this.act?.hold && this.act.t > this.act.dur * 0.6 && M[this.act.clip] ? this.act.clip : null;
-      let p = held || (this.sneaking && s === 'idle' ? 'sneak' : s); if (this.mount && p === 'idle' && this.info.rig === 'biped') p = 'ride';
+      let p = held || (this.sneaking && s === 'idle' ? 'sneak' : s);
+      if (this.mount && p === 'idle' && this.info.rig === 'biped') { const so = this.mount.socket || ''; p = so === 'shoulder' || so === 'back' ? 'carried' : so === 'mouth' || so.startsWith('hand') ? 'dangle' : this.mount.on?.info?.rig === 'own' ? 'ride' : 'carried'; }
+      if (p === 'carried' && !M.carried && this.mount) return offset(this.pos, this.yaw, 0.2 * k, 0.2 * k, 0.45 * k);
       const e = M[p] || M.idle; let base = 0;
       if (M.chair !== undefined) { if (SEATED.has(p)) base = seat ?? (this.mount ? 0 : M.chair * k); else if (LOW.has(p)) base = seat ?? 0; }
       return offset(this.pos, this.yaw, 0, base + e[0] * k, e[1] * k);
@@ -77,7 +79,7 @@ export class Actor {
     return offset(this.pos, this.yaw, 0, y, f);
   }
   get chest() { const e = this.eye; return this.info.rig === 'biped' ? [e[0], Math.max(this.pos[1] + this.h * 0.1, e[1] - this.h * this.size * 0.22), e[2]] : offset(this.pos, this.yaw, 0, this.h * this.size * 0.55, 0); }
-  get headSize() { return this.info.head * this.k * this.size; }
+  get headSize() { return (this.eyes?.head || this.info.head) * this.k * this.size; }
   at(right, up, fwd) { return offset(this.pos, this.yaw, right, up, fwd); }
   distTo(t) { return flat(this.pos, this.g.spot(t).pos); }
 
@@ -94,12 +96,55 @@ export class Actor {
     const many = Array.isArray(t) && (Array.isArray(t[0]) || typeof t[0] === 'string' || t[0] instanceof Actor);
     const pts = (many ? t : [t]).map(p => this.g.spot(p)), direct = !!o.direct || this.mode !== 'walk';
     const path = []; let from = this.pos;
-    for (const p of pts) { path.push(...(direct ? [[...p.pos]] : this.g.world.route(from, p.pos, this.r))); from = p.pos; }
+    let short = 0;
+    for (const p of pts) {
+      const leg = direct ? [[...p.pos]] : this.g.world.route(from, p.pos, this.r), miss = flat(leg.at(-1), p.pos);
+      // No way round was found. A scripted walk still has to arrive, so long as there is ground to cross.
+      if (miss > 1.5) { short = Math.max(short, miss); if (miss > 2.5 && o.through !== false && this.g.world.crossable?.(leg.at(-1), p.pos)) leg.push([...p.pos]); }
+      path.push(...leg); from = p.pos;
+    }
+    const avoid = TUNE.avoidOthers && !direct && o.avoid !== false && this.crowds();
+    if (avoid) this.makeRoom(path);
     const speed = o.speed || (o.run ? TUNE.runMps : TUNE.walkMps) * this.pace;
     // Straight lines on foot still follow the ground unless the goal floats above it.
     const end = path.at(-1), under = direct && this.mode === 'walk' ? this.g.world.ground(end[0], end[1], end[2], 0.5) : null;
     const glide = direct && (this.mode !== 'walk' || o.glide || (o.glide !== false && !this.g.world.terrain && (!under || Math.abs(under.y - end[1]) > 0.6)));
-    return this.g.later(done => { this.path = path; this.goal = { speed, near: o.near ?? 0.12 * Math.max(0.3, this.pace), yaw: o.yaw ?? pts.at(-1).yaw, done, direct: glide, t: 0, max: o.max || 90 }; });
+    return this.g.later(done => { this.path = path; this.goal = { speed, near: o.near ?? 0.12 * Math.max(0.3, this.pace), yaw: o.yaw ?? pts.at(-1).yaw, done, direct: glide, t: 0, max: o.max || 90, avoid, short }; });
+  }
+  crowds() { return this.solid && this.visible && this.up && this.mode === 'walk' && !this.mount && this.r < 1.5 && this.h > 0.5 && !this.data.ghost; }
+  // Someone already stands (or is heading) where this walk ends: stop beside them.
+  makeRoom(path) {
+    const end = path.at(-1), W = this.g.world, others = [];
+    for (const o of this.g.actors.values()) {
+      if (o === this || !o.crowds() || (o.brain && o !== this.g.player)) continue;
+      const q = o.goal && !o.goal.soft && o.path ? o.path.at(-1) : o.goal || o === this.g.player ? null : o.pos;
+      if (q && Math.abs(q[1] - end[1]) < 1.5 && flat(q, end) < 4) others.push([q, (this.r + o.r) * 0.85]);
+    }
+    const hit = q => others.some(([c, m]) => flat(c, q) < m);
+    if (!hit(end)) return;
+    const back = heading(end, this.pos);
+    for (let ring = 1; ring <= 3; ring++) for (let i = 0; i < 8; i++) {
+      const q = offset(end, back + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 0.785, 0, 0, ring * Math.max(0.6, this.r * 2.2));
+      const gr = W.ground(q[0], end[1], q[2], 0.6); if (!gr || Math.abs(gr.y - end[1]) > 0.8) continue; q[1] = gr.y;
+      if (!hit(q) && !W.push([...q], Math.min(this.r, 0.5))) { path[path.length - 1] = q; return; }
+    }
+  }
+  // Sideways nudge that carries a walker round anyone in the way.
+  swerve(ux, uz, d, G) {
+    let sx = 0, sz = 0; const end = this.path.at(-1);
+    for (const o of this.g.actors.values()) {
+      if (o === this || !o.visible || o.mount || !o.solid || !o.up || o.mode === 'fly' || o.h < 0.5) continue;
+      const dx = o.pos[0] - this.pos[0], dz = o.pos[2] - this.pos[2], m = (this.r + Math.min(o.r, 2)) * 0.95, reach = m + TUNE.avoidLookM;
+      if (Math.abs(dx) > reach || Math.abs(dz) > reach || Math.abs(o.pos[1] - this.pos[1]) > 1.2) continue;
+      if (o === this.leader?.a || flat(o.pos, end) < m) continue;
+      if (o.speed > 0.5 && o.dir[0] * ux + o.dir[2] * uz > 0.5) continue;   // walking the same way
+      const fwd = dx * ux + dz * uz, side = dx * uz - dz * ux;
+      if (fwd < -m * 0.3 || fwd > Math.min(reach, d + m * 0.5) || Math.abs(side) > m) continue;
+      const w = (1 - Math.abs(side) / m * 0.7) * clamp(1.2 - fwd / reach);
+      const s = Math.abs(side) > 0.05 ? -Math.sign(side) : (this.uid % 2 ? 1 : -1);
+      sx += uz * s * w; sz += -ux * s * w;
+    }
+    return [sx, sz];
   }
   walk(t, o) { return this.go(t, o); }
   run(t, o = {}) { return this.go(t, { ...o, run: true }); }
@@ -111,7 +156,13 @@ export class Actor {
     return this;
   }
   look(t) { this.gaze = t == null ? null : t instanceof Actor ? t : (typeof t === 'string' && this.g.actor(t)) || [...this.g.spot(t).pos]; return this; }
-  get gazePoint() { return this.gaze instanceof Actor ? this.gaze.eye : this.gaze; }
+  get gazePoint() {
+    if (this.gaze) return this.gaze instanceof Actor ? this.gaze.eye : this.gaze;
+    const z = this.glance; if (!z || z.gone || !z.visible) return null;
+    // On the move, look over now and then and keep an eye on the road.
+    if (this.speed > 0.4) { if ((this.g.clock + this.uid * 1.7) % 5 > 3.2) return null; return mix3(z.eye, this.at(0, this.h * 0.8, 4), 0.5); }
+    return z.eye;
+  }
   pose(clip) { if (clip && this.g.clip(clip).unknown) clip = 'idle'; this.stance = clip || 'idle'; return this; }
   emote(face, w = 1) { this.face = face || 'neutral'; this.faceW = w; return this; }
   hold(prop, socket) { socket ||= this.info.rig === 'biped' ? 'handR' : 'mouth'; if (prop) this.held[socket] = prop; else delete this.held[socket]; return this; }
@@ -150,10 +201,11 @@ export class Actor {
   }
   travel(dt) {
     const g = this.g, L = this.leader;
+    if (this.abreast && this.abreast(this, dt)) { this.settle(dt); return; }
     if (L && !this.goal) {
       L.t -= dt; const goal = L.side ? L.a.at(L.side, 0, -0.5) : L.a.pos, d = flat(this.pos, goal);
       if (d > 40) this.place(L.a.at(L.side || 1, 0, -1.5));
-      else if (d > L.gap + 0.5 && L.t <= 0) { L.t = 0.4; this.path = g.world.route(this.pos, goal, this.r); this.goal = { speed: clamp(Math.max(L.a.speed * 1.15, d * 0.9), TUNE.walkMps * this.pace, TUNE.runMps * 1.3 * Math.max(1, this.pace)), near: L.gap, t: 0, max: 1.5, soft: true }; }
+      else if (d > L.gap + 0.5 && L.t <= 0) { L.t = 0.4; this.path = g.world.route(this.pos, goal, this.r); this.goal = { speed: clamp(Math.max(L.a.speed * 1.15, d * 0.9), TUNE.walkMps * this.pace, TUNE.runMps * 1.3 * Math.max(1, this.pace)), near: L.gap, t: 0, max: 1.5, soft: true, avoid: TUNE.avoidOthers && this.crowds() }; }
     }
     const G = this.goal;
     if (G) {
@@ -165,9 +217,21 @@ export class Actor {
       } else {
         const want = last ? Math.min(G.speed, Math.max(G.speed * 0.4, d * 3)) : G.speed;
         this.speed = toward(this.speed, want, G.speed * 5 * dt);
-        if (flat(this.pos, p) > 0.02) this.yaw = turn(this.yaw, heading(this.pos, p), 9 * dt);
+        let face = heading(this.pos, p);
         const s = Math.min(1, this.speed * dt / d);
-        this.pos[0] += (p[0] - this.pos[0]) * s; this.pos[2] += (p[2] - this.pos[2]) * s;
+        let mx = (p[0] - this.pos[0]) * s, mz = (p[2] - this.pos[2]) * s;
+        if (G.avoid && d > 0.6 && (G.t < 6 || !G.stuck)) {
+          const ux = (p[0] - this.pos[0]) / d, uz = (p[2] - this.pos[2]) / d, [sx, sz] = this.swerve(ux, uz, d, G), k = clamp((d - 0.6) / 1.2) * 1.3;
+          G.sx = follow(G.sx || 0, sx * k, 8, dt); G.sz = follow(G.sz || 0, sz * k, 8, dt);
+          if (Math.abs(G.sx) + Math.abs(G.sz) > 0.02) {
+            let vx = ux + G.sx, vz = uz + G.sz; const l = Math.hypot(vx, vz) || 1, st = this.speed * dt; vx /= l; vz /= l;
+            const q = [this.pos[0] + vx * st, this.pos[1], this.pos[2] + vz * st];
+            if (!g.world.push([...q], Math.min(this.r, 0.5) * 0.8) && g.world.ground(q[0], q[1], q[2], 0.5)) { mx = vx * st; mz = vz * st; face = Math.atan2(vx, vz); }
+            G.bent = (G.bent || 0) + dt; if (G.bent > 4) G.stuck = true;
+          }
+        }
+        if (flat(this.pos, p) > 0.02) this.yaw = turn(this.yaw, face, 9 * dt);
+        this.pos[0] += mx; this.pos[2] += mz;
         if (G.direct) this.pos[1] += (p[1] - this.pos[1]) * s;
         this.dir = ahead(this.yaw);
       }

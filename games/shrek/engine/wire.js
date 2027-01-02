@@ -10,7 +10,7 @@ const tuple = (a, n) => Array.isArray(a) && a.length === n;
 export const q = (v, lo, hi) => Math.max(lo, Math.min(hi, Math.round(v) || 0));
 
 // Bodies anyone may appear as. Order is part of the protocol.
-export const BODIES = ['shrek', 'donkey', 'fiona', 'fiona:ogre', 'shrek:helmet', 'fiona:bride', 'fiona:ogrebride', 'shrek:groom', 'gingy', 'farquaad', 'hood', 'pinocchio', 'pig', 'wolf', 'merryman', 'knight'];
+export const BODIES = ['shrek', 'donkey', 'fiona', 'fiona:ogre', 'shrek:helmet', 'fiona:bride', 'fiona:ogrebride', 'shrek:groom', 'gingy', 'farquaad', 'hood', 'pinocchio', 'pig', 'wolf', 'merryman', 'knight', 'villager', 'villager:farmer', 'donkey:party', 'farquaad:nightshirt', 'gingy:mended', 'gingy:legless', 'shrek:bath', 'guard', 'captain', 'dwarf', 'villagerf'];
 export const HEROES = [0, 1, 2, 3];
 export const EMOTES = ['wave', 'cheer', 'laugh', 'dance', 'bow', 'flex'];
 export const EV = { EMOTE: 0, HIT: 1, ROAR: 2, CHEER: 3 };
