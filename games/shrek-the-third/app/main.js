@@ -15,7 +15,8 @@ import { createView } from './view.js';
 import { Devices, DEFAULT_KEYS, NAMES, keyName } from './input.js';
 import { Hud, el } from './hud.js';
 import { Link } from './live.js';
-import { THUMBS } from './stamps.js';
+import * as ST from './stamps.js';
+const { THUMBS, CREDITS = [] } = ST;
 import { url } from './assets.js';
 import { CAPTIONS } from './captions.js';
 import titleScene from './title.js';
@@ -81,7 +82,7 @@ function title() {
   show('title', [h, el('p', '', on ? `${Save.cleared(d)} of ${CHAPTERS.length} chapters · ${Save.starTotal(d)} stars · ${d.onions} golden onion${d.onions === 1 ? '' : 's'}` : 'Find an heir, dodge the crown and save Far Far Away.'),
     box('menu', btn(on ? 'Continue' : 'Play', () => play(CHAPTERS[d.ch].id, d.b), { main: true, id: 'play', sub: CHAPTERS[d.ch].title }),
       btn('Chapters', chapters, { id: 'chapters' }), btn('Play together', together, { id: 'together', sub: 'Live brawls and races' }),
-      btn('Settings', () => settings(title), { id: 'settings' }), btn('How to play', () => help(title), { id: 'help' }))]);
+      btn('Settings', () => settings(title), { id: 'settings' }), btn('How to play', () => help(title), { id: 'help' }), btn('Credits', credits, { id: 'credits' }))]);
 }
 function chapters() {
   const d = progress.data, kids = [head('Chapters', title)];
@@ -118,6 +119,15 @@ function help(ret) {
   else ['up', 'jump', 'attack', 'heavy', 'dodge', 'special', 'grab', 'use', 'sprint', 'sneak', 'skip'].forEach(a => li(`${a === 'up' ? 'Move' : NAMES[a]}: ${dev.label(a === 'up' ? 'move' : a)}`)), li('Look around: drag with the mouse, or use R and T. Esc pauses.');
   HELP.forEach(li); li('Every chapter hides a golden onion. Progress saves at each scene.'); li('In story chapters, friends online fill a shared Team spirit meter. When it fills, everyone gets Ogre power.');
   show('help', [head('How to play', ret), ul], { wide: true, back: ret });
+}
+async function credits() {
+  const list = box('credits');
+  show('credits', [head('Credits', title), el('p', '', 'An unofficial fan adaptation. Dialogue, music and staging were written for this game. All voices are original and synthetic.'), el('p', '', 'Built with Fish Audio.'), list], { wide: true, back: title });
+  const files = await Promise.all(CREDITS.map(f => fetch(url(f)).then(r => (r.ok ? r.text() : ''), () => '')));
+  for (const t of files) for (const raw of t.split('\n')) {
+    const l = raw.replace(/\[([^\]]+)\]\(([^)]+)\)/g, '$1 ($2)').replace(/[*`]/g, '').trim(); if (!l || /^\|?[-| :]+$/.test(l)) continue;
+    list.append(/^#/.test(l) ? el('h3', '', l.replace(/^#+\s*/, '')) : el('p', '', l.replace(/^[-*]\s+/, '• ')));
+  }
 }
 let tab = 'Game';
 function settings(ret) {
@@ -169,7 +179,7 @@ async function launch(r, get, o) {
     if (my !== token) return;
     await Promise.race([Promise.resolve(V.cast.ready()), new Promise(f => setTimeout(f, 8000))]).catch(() => {});
     $('lbar').style.setProperty('--v', 1);
-    acc = 0; last = performance.now(); setScreen('play');
+    acc = 0; last = performance.now(); Object.assign(body.dataset, { ch: r.id, beat: g.beat, ctrl: '', task: '', act: '' }); setScreen('play');
     if (r.s && prefs.online && !Q.has('solo')) link.attach(r.s);
     if (r.idx >= 0 && !g.ui.banner) g.banner(ch.beats[r.beat] && r.beat ? ch.beats[r.beat].title : r.title, r.beat ? r.title : `Chapter ${r.idx + 1}`, 3);
   } catch (e) { console.error(e); if (my === token) { teardown(); show('failed', [el('h2', '', 'That page is stuck'), el('p', '', 'This chapter could not be loaded. Check your connection and try again.'), box('menu', btn('Back to menu', toTitle, { main: true }))]); } }
@@ -199,12 +209,14 @@ function checkpoint() {
 }
 function pause() {
   if (screen !== 'play') return;
+  run.friends = run.idx >= 0 && run.s ? [...run.s.peers.values()].filter(p => p.s && p.s.k !== run.s.key && CHAPTERS[Math.floor(p.s.k / 32)]).slice(0, 3).map(p => ({ name: p.name, ch: Math.floor(p.s.k / 32), b: p.s.k % 32 })) : [];
   link.leave(); call('pause', true); pauseMenu();
 }
 function pauseMenu() {
   const r = run, b = r.ch.beats[g.beat];
   show('paused', [el('h2', '', 'Paused'), el('p', '', r.kind ? r.title : `${r.title} · ${b.title || ''} (scene ${g.beat + 1} of ${r.ch.beats.length})`), g.ui.objective ? el('p', '', 'Now: ' + hud.fmt(g.ui.objective)) : null,
     box('menu', btn('Resume', unpause, { main: true, id: 'resume' }), !r.kind && btn('Restart scene', () => { unpause(); g.retry(); }, { id: 'restart' }), !r.kind && btn('Skip scene', () => { unpause(); skipScene(); }, { id: 'skipscene' }),
+      ...(r.friends || []).map(f => { const b = btn(`Join ${f.name}`, () => { call('pause', false); play(CHAPTERS[f.ch].id, f.b); }, { sub: CHAPTERS[f.ch].title }); b.dataset.join = f.ch; return b; }),
       btn('Settings', () => settings(pauseMenu), { id: 'psettings' }), btn('How to play', () => help(pauseMenu)), btn('Quit to menu', toTitle, { id: 'quit', sound: 'ui_back' }))], { back: unpause });
 }
 function unpause() { call('pause', false); last = performance.now(); acc = 0; setScreen('play'); if (run?.s && prefs.online && !Q.has('solo')) link.attach(run.s); }
@@ -231,7 +243,7 @@ function finished() {
   sfx('tada'); call('music', 'triumph', { level: 0.5 });
   show('results', [el('h2', '', next ? r.title : 'Happily ever after'), big, next ? null : el('p', '', `You played the whole tale. ${Save.starTotal(progress.data)} stars and ${progress.data.onions} golden onions so far.`), facts(rows),
     box('menu', next && btn('Next chapter', () => play(next.id, 0), { main: true, id: 'next', sub: next.title }), btn('Play again', () => play(r.id, 0), { id: 'again', main: !next }), btn('Menu', toTitle, { id: 'quit' }))]);
-  body.dataset.stars = t.stars;
+  body.dataset.stars = t.stars; body.dataset.done = r.id;
 }
 async function toTitle() {
   const my = ++token; teardown(); progress.menu(); call('pause', false); title(); call('music', 'title', { level: 0.5 });
@@ -242,7 +254,7 @@ async function toTitle() {
 
 // ------------------------------------------------------------ frame
 function extras() {
-  const r = run, s = r.s, x = { where: r.idx >= 0 ? `${r.idx + 1}. ${r.title}` : r.title, caption, voiced: !!(g.line && call('voiceDur', g.line.pack || g.chapter.id, g.line.id)) };
+  const r = run, s = r.s, x = { where: r.idx >= 0 ? `${r.idx + 1}. ${r.title}` : r.title, caption, voiced: !!(g.line && !prefs.mute && prefs.voice > 0 && prefs.master > 0 && call('voiceDur', g.line.pack || g.chapter.id, g.line.id)) };
   if (!s) return x;
   x.peers = s.bodies;
   if (r.kind) x.score = s.score;
@@ -254,6 +266,7 @@ function extras() {
 function watch(g) {
   for (const e of g.events) {
     if (e.type === 'sfx' && prefs.captions && CAPTIONS[e.name] && capT < T.captionSec - T.captionGapSec) { if (!e.o.pos || Math.hypot(e.o.pos[0] - g.cam.pos[0], e.o.pos[2] - g.cam.pos[2]) < T.captionRangeM) { caption = `[${CAPTIONS[e.name]}]`; capT = T.captionSec; } }
+    else if (e.type === 'bark' && (prefs.captions || prefs.mute || !prefs.voice)) { caption = `${e.line.name}: ${e.line.text}`; capT = Math.max(T.captionSec, e.line.dur); }
     else if (e.type === 'hit' && e.target === g.player) dev.rumble(0.6, 120);
     else if (e.type === 'hit' && e.src === g.player && e.heavy) dev.rumble(0.4, 80);
     else if (e.type === 'ko' && e.src === g.player) dev.rumble(0.7, 150);
@@ -282,7 +295,7 @@ function frame(now) {
     checkpoint();
     draw(g, sim * g.scale, sim);
     hud.update(g, dt, extras());
-    const D = body.dataset; D.beat = g.beat; D.ch = run.id; D.peers = run.s ? run.s.peers.size : 0; D.seen = g.remotes.size; D.ctrl = g.cine ? 'cine' : g.ctrl; D.task = g.tasks.find(t => t.bot)?.kind || '';
+    const D = body.dataset; D.act = g.ui.activity?.kind || (g.play?.enc ? 'brawl' : ''); D.beat = g.beat; D.ch = run.id; D.peers = run.s ? run.s.peers.size : 0; D.seen = g.remotes.size; D.ctrl = g.cine ? 'cine' : g.ctrl; D.task = g.tasks.find(t => t.bot)?.kind || '';
     if (g.state === 'done') finished(); else if (g.state === 'failed' || g.state === 'error') { run.failT = (run.failT || 0) + dt; if (run.failT > 1.2 || g.state === 'error') { run.failT = 0; failed(); } }
   } else if (bg && !g && bg.state === 'play' && (screen === 'title' || !bg.drawn)) { if (!bg.loading && bg.setId) bg.drawn = true; const sim = step(bg, dt); draw(bg, sim, sim); }
 }

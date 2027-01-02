@@ -1,0 +1,237 @@
+{
+"shrek": {
+"desc": "Male speaker, about 40 years old. A big, heavyset Scottish man around forty. Deep, low, gravelly bass-baritone voice with a strong Scottish accent. Gruff, dry and weary, with a warm heart underneath. Speaking in a natural, relaxed, conversational tone. Clean close-miked studio recording.",
+"seed": 39208,
+"say": "Look, all I wanted was one quiet evening at home in my swamp. A bit of peace, a bowl of soup, and nobody knocking on my door."
+},
+"charming": {
+"desc": "Male speaker, about 32 years old. A vain, charming aristocrat in his early thirties. Smooth, polished, medium-pitched voice with a plummy upper-class British accent. Theatrical, self-satisfied and condescending. Speaking in a natural, relaxed, conversational tone. Clean close-miked studio recording.",
+"seed": 97275,
+"say": "As you can plainly see, I am the rightful king of this land. Do admire the hair if you must. Please hold your applause until the end."
+},
+"donkey": {
+"desc": "Male speaker, about 32 years old. A fast-talking, upbeat, chatty young man in his early thirties. Bright, lively tenor voice with an American accent. Cheerful, friendly, funny and full of energy. Speaking in a natural, relaxed, conversational tone. Clean close-miked studio recording.",
+"seed": 10818,
+"say": "Oh man, this is going to be the best road trip ever. We can sing songs, play games, and stop for waffles on the way. You and me, buddy."
+},
+"artie": {
+"desc": "Male speaker, about 21 years old. A friendly, unassuming college student with a youthful, warm tenor voice and a General American accent. Calm and sincere. Clean close-miked studio recording.",
+"seed": 901,
+"say": "I have lived at this school for as long as I can remember. Most days I keep my head down and stay out of trouble. Honestly, I never expected anyone to come looking for me."
+},
+"fiona": {
+"desc": "Female speaker, about 30 years old. A spirited, down-to-earth young woman around thirty. Clear, warm, slightly husky mid-range voice with an American accent. Poised and royal one moment, blunt, funny and tough the next. Professional voice actor with lively, expressive, characterful delivery. Clean close-miked studio recording.",
+"seed": 54359,
+"say": "I spent years waiting in a tower for somebody to rescue me. Trust me, I am done waiting. Hand me that sword and let us get moving."
+},
+"puss": {
+"desc": "Male speaker, about 45 years old. A suave, swashbuckling Spanish swordsman in his forties. Smooth, deep, velvety and slightly husky baritone with a thick Spanish accent. Gallant, dramatic, romantic and slyly funny. Animated comedy film voice acting, lively and characterful. Clean close-miked studio recording.",
+"seed": 74166,
+"say": "Fear not, my friend. I have crossed deserts and fought a hundred knights before breakfast. Now, where did I leave my hat?"
+},
+"merlin": {
+"desc": "Male speaker, about 75 years old. An eccentric, kindly old man in his seventies. Slightly thin, wavering, gentle voice with an English accent. Absent-minded, whimsical and amused. Speaking in a natural, relaxed, conversational tone. Clean close-miked studio recording.",
+"seed": 95514,
+"say": "Ah, welcome, welcome. Mind the cauldron, it bites. Now where did I put my spectacles? On my head? Marvellous. The universe provides."
+},
+"gingy": {
+"desc": "Male speaker, about 25 years old. A small, feisty, cheeky character. High-pitched, bright, slightly nasal and quick voice with an American accent, cocky and defiant. Speaking in a natural, relaxed, conversational tone. Clean close-miked studio recording.",
+"seed": 336,
+"say": "You can try to scare me all you want, pal, but I am one tough cookie. Now keep your hands away from my gumdrop buttons."
+},
+"lancelot": {
+"desc": "Male speaker, about 18 years old. A cocky, dim-witted high school jock of eighteen. Loud, brash, bro-ish voice with a Californian accent. Professional voice actor with lively, expressive, characterful delivery. Clean close-miked studio recording.",
+"seed": 83912,
+"say": "Dude, check out the new armour. Yeah, I won the tournament again. No big deal. Okay, it is kind of a huge deal."
+},
+"gwen": {
+"desc": "Female speaker, about 20 years old. A confident young woman with a casual, breezy Californian accent and a clear, youthful voice. Speaking in a natural, relaxed, conversational tone. Clean close-miked studio recording.",
+"seed": 777,
+"say": "Oh my gosh, did you see the banner? I spent all week on it. This pep rally is going to be totally epic."
+},
+"narrator": {
+"desc": "Male speaker, about 62 years old. A kindly, seasoned storyteller reading a fairy tale aloud. Rich, warm, velvety baritone with a refined British accent, a twinkle of dry humour and unhurried charm. Speaking in a natural, relaxed, conversational tone. Clean close-miked studio recording.",
+"seed": 58040,
+"say": "Once upon a time, in a kingdom far, far away, there lived an ogre who wanted nothing more than a quiet afternoon. He did not get one."
+},
+"snow": {
+"desc": "Female speaker, about 26 years old. A prim, proper young lady in her twenties. Sweet, light, clear soprano voice with a mid-Atlantic accent and a slightly snooty manner. Speaking in a natural, relaxed, conversational tone. Clean close-miked studio recording.",
+"seed": 80510,
+"say": "Oh, how precious. The little birdies simply adore me. Honestly, it is exhausting being this beloved. Could someone fetch me a cushion?"
+},
+"hook": {
+"desc": "Male speaker, about 50 years old. A seasoned pirate captain around fifty. Low, rich, raspy baritone voice with a West Country English accent. Theatrical, roguish and a little sentimental. Speaking in a natural, relaxed, conversational tone. Clean close-miked studio recording.",
+"seed": 49506,
+"say": "Gather round, me hearties, and listen well. Tonight we sail for the harbour, and after that I shall play you all a little tune on my piano."
+},
+"pinocchio": {
+"desc": "Young boy speaker, about 10 years old. A boy around twelve years old. Clear, light, natural boyish voice, earnest and a little nervous. Speaking in a natural, relaxed, conversational tone. Clean close-miked studio recording.",
+"seed": 84846,
+"say": "I promise I did my homework this morning. Well, most of it anyway. Why does everybody keep looking at my nose like that?"
+},
+"lillian": {
+"desc": "Female speaker, about 60 years old. A dignified, gracious queen around sixty. Cultured, crisp, upper-class British accent. Warm, composed and motherly, with steel and mischief underneath. Professional voice actor with lively, expressive, characterful delivery. Clean close-miked studio recording.",
+"seed": 17095,
+"say": "Sit up straight, darling. A queen never slouches, even in a dungeon. Now stand back while I deal with this wall."
+},
+"rapunzel": {
+"desc": "Female speaker, about 28 years old. A glamorous, self-absorbed diva in her late twenties. Sultry, airy, affected voice with a Californian accent, dramatic and condescending. Professional voice actor with lively, expressive, characterful delivery. Clean close-miked studio recording.",
+"seed": 88099,
+"say": "Do you have any idea how long it takes to brush all this hair? Hours. Literally hours. Some of us have an image to maintain, sweetie."
+},
+"cinderella": {
+"desc": "Female speaker, about 28 years old. A friendly, eager-to-please young woman. Clear, warm, mid-range voice with an American accent. Speaking in a natural, relaxed, conversational tone. Clean close-miked studio recording.",
+"seed": 778,
+"say": "Sorry, I just cannot relax while that floor is so dirty. Has anyone seen my mop? I feel so much better when I am scrubbing."
+},
+"doris": {
+"desc": "Male speaker, about 45 years old. A burly, tough bartender with a flamboyant, campy manner. Deep, husky, gravelly male voice speaking in a sassy, feminine, theatrical style with a New York accent. Professional voice actor with lively, expressive, characterful delivery. Clean close-miked studio recording.",
+"seed": 70664,
+"say": "Listen, honey, nobody talks to my girls like that. Now step aside before I have to break a nail. Or your nose."
+},
+"cyclops": {
+"desc": "Male speaker, about 42 years old. A big, dim but good-natured brute. Very deep, slow, thick and dopey bass voice with a working-class American accent. Professional voice actor with lively, expressive, characterful delivery. Clean close-miked studio recording.",
+"seed": 37399,
+"say": "Uh, boss? I think I broke the door again. Sorry. Hey, does anybody want to see a picture of my little girl?"
+},
+"harold": {
+"desc": "Male speaker, about 68 years old. A frail, elderly king near seventy. Posh, plummy British accent, wheezy, croaky and wavering, with fussy comic dignity. Speaking in a natural, relaxed, conversational tone. Clean close-miked studio recording.",
+"seed": 38649,
+"say": "Come closer, my boy. Closer. Oh dear, not that close. There is something I must tell you, if only I can stop coughing."
+},
+"beauty": {
+"desc": "Female speaker, about 25 years old. A very sleepy, drowsy young woman in her twenties. Soft, breathy, slow and dreamy voice with an American accent. Professional voice actor with lively, expressive, characterful delivery. Clean close-miked studio recording.",
+"seed": 70925,
+"say": "Is it morning already? I was having the loveliest dream. Just wake me up in another hundred years, all right?"
+},
+"pirate": {
+"desc": "Male speaker, about 40 years old. A rough working sailor around forty. Coarse, husky, low male voice with a West Country English accent. Speaking in a natural, relaxed, conversational tone. Clean close-miked studio recording.",
+"seed": 17478,
+"say": "I have been scrubbing this deck since sunrise, and the captain still owes me three weeks of pay. Pass me that rope over there."
+},
+"rumple": {
+"desc": "Male speaker, about 40 years old. A scheming, snivelling little trickster. High, nasal, wheedling and quick voice with a sly giggle underneath. Speaking in a natural, relaxed, conversational tone. Clean close-miked studio recording.",
+"seed": 717,
+"say": "Oh, a deal? I love deals. Sign right here, Your Majesty. Just a tiny little favour in return. Nothing you will miss."
+},
+"pig": {
+"desc": "Male speaker, about 40 years old. A cheerful, chubby, excitable villager. Round, bouncy, high tenor voice with a thick German accent. Professional voice actor with lively, expressive, characterful delivery. Clean close-miked studio recording.",
+"seed": 55897,
+"say": "Ach du lieber! This is not good, not good at all. Maybe we hide in the kitchen? There is strudel in the kitchen."
+},
+"tree": {
+"desc": "Male speaker, about 50 years old. A grumpy, slow-talking working man. Deep, creaky, woody, gravelly voice with a flat Midwestern American accent. Professional voice actor with lively, expressive, characterful delivery. Clean close-miked studio recording.",
+"seed": 62650,
+"say": "Yeah, well, try getting a job when you are a talking tree. Everybody just wants to hang a bird feeder on you."
+},
+"evilqueen": {
+"desc": "Female speaker, about 45 years old. A haughty, commanding noblewoman in her forties. Low, rich, cold contralto voice with a crisp mid-Atlantic accent. Speaking in a natural, relaxed, conversational tone. Clean close-miked studio recording.",
+"seed": 9847,
+"say": "I was promised the fairest kingdom of them all. Instead I got a poisoned apple and a very small cottage. How dare they."
+},
+"captain": {
+"desc": "Male speaker, about 60 years old. A weathered old sea captain around sixty. Low, gruff, gravelly baritone voice with a hearty manner. Speaking in a natural, relaxed, conversational tone. Clean close-miked studio recording.",
+"seed": 96854,
+"say": "There is a storm coming in from the west, lads. I have sailed these waters for forty years, so tie everything down and stay close."
+},
+"guard": {
+"desc": "Male speaker, about 35 years old. A bored, by-the-book castle guard. Sturdy, plain baritone with a working-class English accent. Speaking in a natural, relaxed, conversational tone. Clean close-miked studio recording.",
+"seed": 89807,
+"say": "Halt. Nobody gets past this gate without a pass. Those are the rules. I do not make them, I just hold the spear."
+},
+"raul": {
+"desc": "Male speaker, about 38 years old. A flamboyant, fussy celebrity stylist. Lively sing-song tenor with a campy, exasperated flair. Professional voice actor with lively, expressive, characterful delivery. Clean close-miked studio recording.",
+"seed": 90418,
+"say": "No, no, no, darling, this will not do at all! We need colour! We need drama! Somebody bring me the glitter, now!"
+},
+"herald": {
+"desc": "Male speaker, about 45 years old. A formal royal announcer. Deep, resonant, full baritone voice with crisp British diction and dignified ceremony. Speaking in a natural, relaxed, conversational tone. Clean close-miked studio recording.",
+"seed": 9355,
+"say": "Lords and ladies, honoured guests. Pray silence for the arrival of Her Royal Highness and her most distinguished husband."
+},
+"man": {
+"desc": "Male speaker, about 40 years old. An ordinary, good-natured townsman. Friendly, plain mid-range voice with a light English accent. Professional voice actor with lively, expressive, characterful delivery. Clean close-miked studio recording.",
+"seed": 43850,
+"say": "Lovely morning for the market, is it not? I hear there is going to be a parade later on by the castle."
+},
+"woman": {
+"desc": "Female speaker, about 38 years old. An ordinary, friendly townswoman. Pleasant, clear mid-range voice with a light English accent. Professional voice actor with lively, expressive, characterful delivery. Clean close-miked studio recording.",
+"seed": 60656,
+"say": "Have you heard the news? They say the whole court is coming down to the harbour this afternoon."
+},
+"mabel": {
+"desc": "Male speaker, about 48 years old. A surly, heavyset tavern keeper. Very deep, rough, gravelly male voice with a bored, unimpressed, sarcastic drawl and a New Jersey accent. Professional voice actor with lively, expressive, characterful delivery. Clean close-miked studio recording.",
+"seed": 63044,
+"say": "We are closed. What do you want, blondie? Make it quick, I have got a floor to mop and zero patience left."
+},
+"gary": {
+"desc": "Male speaker, about 16 years old. A nerdy, timid teenage schoolboy of sixteen. Thin, nasal, cracking voice, earnest and awkward. Professional voice actor with lively, expressive, characterful delivery. Clean close-miked studio recording.",
+"seed": 79825,
+"say": "Um, technically a plus two shield beats a dragon. I read the whole rule book. Twice. Please do not hurt me."
+},
+"tree2": {
+"desc": "Male speaker, about 40 years old. A dim, irritable lug. Hoarse, blunt, medium-low voice with a rough Chicago accent. Professional voice actor with lively, expressive, characterful delivery. Clean close-miked studio recording.",
+"seed": 26534,
+"say": "That is the dumbest thing I ever heard. And I have been standing next to this guy for two hundred years."
+},
+"witch": {
+"desc": "Female speaker, about 65 years old. A mischievous old woman in her sixties. Raspy, crackly, slightly nasal voice with a wicked, gleeful edge. Speaking in a natural, relaxed, conversational tone. Clean close-miked studio recording.",
+"seed": 30861,
+"say": "Come in, my dear, and sit by the fire. I have a lovely little potion brewing, and I think you are going to enjoy it very much."
+},
+"wolf": {
+"desc": "Male speaker, about 50 years old. A world-weary, utterly unimpressed middle-aged man. Low, flat, gravelly deadpan drawl. Professional voice actor with lively, expressive, characterful delivery. Clean close-miked studio recording.",
+"seed": 28804,
+"say": "What? I am wearing a nightgown. It is comfortable. Do not make it weird."
+},
+"stromboli": {
+"desc": "Male speaker, about 55 years old. A large, heavyset travelling showman in his fifties. Deep, resonant bass voice with a thick Italian accent. Speaking in a natural, relaxed, conversational tone. Clean close-miked studio recording.",
+"seed": 49530,
+"say": "For many years my little puppets made me a fine living. Then one night they ran away, and I have been looking for them ever since."
+},
+"fiddlesworth": {
+"desc": "Male speaker, about 45 years old. A prim, obsequious royal butler. Precise, pinched, nasal voice with a stiff British accent. Speaking in a natural, relaxed, conversational tone. Clean close-miked studio recording.",
+"seed": 89773,
+"say": "Your schedule for today, sir. A knighting at nine, a christening at ten, and a light fitting for the royal girdle at noon."
+},
+"dwarf": {
+"desc": "Male speaker, about 50 years old. A gruff, grumbling little miner. Gravelly, crotchety, punchy voice. Speaking in a natural, relaxed, conversational tone. Clean close-miked studio recording.",
+"seed": 49975,
+"say": "Oi. Watch where you are stepping, big fella. Some of us live down here."
+},
+"oldwoman": {
+"desc": "Female speaker, about 75 years old. A sweet, slightly confused elderly lady. Thin, quavery, gentle voice. Speaking in a natural, relaxed, conversational tone. Clean close-miked studio recording.",
+"seed": 37310,
+"say": "Oh my, what a lot of fuss. Would anyone care for a biscuit? I baked them this morning."
+},
+"horseman": {
+"desc": "Male speaker, about 40 years old. A gloomy, hollow-sounding, deadpan man. Low, muffled, resonant voice, dry and matter-of-fact. Speaking in a natural, relaxed, conversational tone. Clean close-miked studio recording.",
+"seed": 32443,
+"say": "I would tip my hat, but I seem to have misplaced my head. Again. It happens more than you would think."
+},
+"mouse": {
+"desc": "Male speaker, about 60 years old. A crotchety, tiny old fellow. High, scratchy, querulous voice. Speaking in a natural, relaxed, conversational tone. Clean close-miked studio recording.",
+"seed": 6668,
+"say": "Who turned out the lights? I cannot see a thing in here. Well, to be fair, I never can."
+},
+"oldman": {
+"desc": "Male speaker, about 75 years old. A doddery, hard-of-hearing old man. Thin, shaky, croaky voice. Speaking in a natural, relaxed, conversational tone. Clean close-miked studio recording.",
+"seed": 461,
+"say": "What was that? Speak up, sonny. In my day we did not have all this shouting."
+},
+"heckler": {
+"desc": "Male speaker, about 35 years old. A brash, cocky man in a pub. Coarse, mocking male voice with a working-class accent. Speaking in a natural, relaxed, conversational tone. Clean close-miked studio recording.",
+"seed": 59313,
+"say": "Honestly, mate, I have seen better acting from a sack of turnips. Somebody get this fellow off the stage."
+},
+"girl": {
+"desc": "Female speaker, about 19 years old. A friendly young woman with a bright, youthful, casual voice and an American accent. Speaking in a natural, relaxed, conversational tone. Clean close-miked studio recording.",
+"seed": 45168,
+"say": "No way. Did that really just happen? I have to go tell everybody right now."
+},
+"boy": {
+"desc": "Male speaker, about 16 years old. A goofy, laid-back teenage schoolboy of sixteen. Relaxed, youthful, slightly dopey voice. Speaking in a natural, relaxed, conversational tone. Clean close-miked studio recording.",
+"seed": 67556,
+"say": "Whoa. That was awesome. Wait, are we supposed to be in class right now?"
+}
+}

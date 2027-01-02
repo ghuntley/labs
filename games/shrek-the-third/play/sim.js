@@ -665,7 +665,7 @@ class Play {
     const waves = spec.waves || [{ foes: spec.foes || [] }];
     const enc = this.enc = { spec, wave: -1, t: 0, wt: 0, waves, list: [], queue: [], gapT: 0, spawnT: 0, hurt: 0, key: `${g.chapter?.id}:${g.beat}`, total: 0 };
     if (spec.text) g.objective(spec.text, null, { hint: spec.hint });
-    const music0 = g.musicId; if (spec.music) g.music(spec.music, { level: 0.9 });
+    const music0 = g.musicId, level0 = g.musicLevel; if (spec.music) g.music(spec.music, { level: 0.9 }); else if (!spec.external && music0 !== 'none') g.intensity(Math.max(g.musicLevel, 0.9));
     (spec.allies || []).forEach((d, i) => { const def = typeof d === 'string' || d.uid ? { actor: d } : d; if (def.actor && !g.actor(def.actor)) return g.warn(`unknown ally ${def.actor}`); this.spawnFoe({ type: 'ally', ...def }, 100 + i); });
     const expand = w => (w.foes || []).flatMap(f => Array.from({ length: f.n || 1 }, (_, k) => {
       const many = Array.isArray(f.at) && (Array.isArray(f.at[0]) || typeof f.at[0] === 'string');
@@ -711,7 +711,7 @@ class Play {
         else if (!spec.keepFallen && !f.f?.def.actor) f.remove(); else f.ctrl = null;
       }
       this.fighters = []; if (p.base === 'fight_idle') p.base = 'idle';
-      if (spec.music && spec.restoreMusic !== false && g.musicId === spec.music) g.music(music0);
+      if (spec.music && spec.restoreMusic !== false && g.musicId === spec.music) g.music(music0, { level: level0 }); else if (!spec.music && !spec.external && g.musicId === music0) g.intensity(level0);
       if (!spec.external && g.state === 'play') { g.score(Math.round(200 * (p.hp / p.maxHp)), 'brawl'); g.event('brawlWon', { hurt: enc.hurt, t: enc.t }); }
     } }).then(r => ({ won: true, hurt: enc.hurt, time: enc.t, r }));
   }
