@@ -63,7 +63,10 @@ export class Actor {
     const path = []; let from = this.pos;
     for (const p of pts) { path.push(...(direct ? [[...p.pos]] : this.g.world.route(from, p.pos, this.r))); from = p.pos; }
     const speed = o.speed || (o.run ? TUNE.runMps : TUNE.walkMps) * this.pace;
-    return this.g.later(done => { this.path = path; this.goal = { speed, near: o.near ?? 0.12 * Math.max(0.3, this.pace), yaw: o.yaw ?? pts.at(-1).yaw, done, direct, t: 0, max: o.max || 90 }; });
+    // Straight lines on foot still follow the ground unless the goal floats above it.
+    const end = path.at(-1), under = direct && this.mode === 'walk' ? this.g.world.ground(end[0], end[1], end[2], 0.5) : null;
+    const glide = direct && (this.mode !== 'walk' || o.glide || (o.glide !== false && !this.g.world.terrain && (!under || Math.abs(under.y - end[1]) > 0.6)));
+    return this.g.later(done => { this.path = path; this.goal = { speed, near: o.near ?? 0.12 * Math.max(0.3, this.pace), yaw: o.yaw ?? pts.at(-1).yaw, done, direct: glide, t: 0, max: o.max || 90 }; });
   }
   walk(t, o) { return this.go(t, o); }
   run(t, o = {}) { return this.go(t, { ...o, run: true }); }

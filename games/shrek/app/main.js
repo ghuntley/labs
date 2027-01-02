@@ -1,6 +1,6 @@
 // Boot, menus, story flow and the frame loop.
 import { Game, settle } from '../engine/game.js';
-import { CHAPTERS, PARTS, REALMS, chapterIndex } from '../engine/chapters.js';
+import { CHAPTERS, PARTS, chapterIndex } from '../engine/chapters.js';
 import { SETS, MODELS, LOADERS, loadChapter } from '../engine/registry.js';
 import { makeEnv } from '../engine/autoplay.js';
 import { TUNE } from '../engine/tune.js';
@@ -58,13 +58,13 @@ async function enter(what, scene, o, meta) {
   try {
     const ch = typeof what === 'string' ? await loadChapter(what) : what; if (my !== gen) return null;
     if (!CAPTURE) V.sweep();
-    const pack = ch.mode ? 'barks' : ch.id; if (app.pack && app.pack !== pack) audio.unload(app.pack);
+    const pack = ch.mode ? 'barks' : ch.id; if (app.pack && app.pack !== pack && app.pack !== 'barks') audio.unload(app.pack);
     const env = makeEnv({ voice: (c, id) => audio.length(c, id), mouth: l => audio.mouth(l), load: async (g, def) => {
       const t = setTimeout(() => { if (app.g === g && app.screen === 'play' && !CAPTURE) curtain(true); }, 400);
       try { await V.load(g, def); } finally { clearTimeout(t); if (app.g === g && app.screen === 'play') { curtain(false); last = performance.now(); } } } });
     const g = app.g = new Game(env, { auto: AUTO, quick: QUICK, level: prefs.level, aspect: innerWidth / innerHeight, ...o });
     tune(g); dev.g = g; hud.reset(); g.tap = e => onEvent(g, e);
-    await Promise.all([V.preload(ch), Promise.resolve(audio.load(pack)).catch(e => console.warn(e))]); if (my !== gen) return null; app.pack = pack;
+    await Promise.all([V.preload(ch), Promise.resolve(audio.load(pack)).catch(e => console.warn(e)), pack !== 'barks' && Promise.resolve(audio.load('barks')).catch(e => console.warn(e))]); if (my !== gen) return null; app.pack = pack;
     await g.start(ch, scene);
     for (let i = 0; i < 30 && (g.loading || i < 3); i++) { if (g.loading) await g.loading; await settle(); }
     if (my !== gen) return null;
@@ -168,7 +168,7 @@ async function loop(now) {
     if (app.g === g && app.screen === 'play') {
       online.update(g, real); V.frame(g, sim, real);
       if ((cap.t -= real) <= 0) cap.text = '';
-      hud.update(g, real, { voiced: !!(g.line && audio.length(g.chapter.id, g.line.id)), caption: cap.text, where: run?.story ? `${run.i + 1}. ${CHAPTERS[run.i].title}` : '', ...online.extras(g) });
+      hud.update(g, real, { voiced: !!(g.line && audio.length(g.chapter.id, g.line.id)), caption: prefs.captions && g.barking ? `${g.barking.name}: ${g.barking.text}` : cap.text, where: run?.story ? `${run.i + 1}. ${CHAPTERS[run.i].title}` : '', ...online.extras(g) });
       const net = online.label; if ($('net').textContent !== net) { $('net').textContent = net; $('net').hidden = $('emote').hidden = !net; }
       Object.assign(document.body.dataset, { state: g.state, ch: g.chapter.id, scene: g.index });
       if (QUICK && g.state === 'play' && g.sceneT > (+Q.get('cap') || 1e9)) g.skipScene();
@@ -246,7 +246,7 @@ function buildHelp() {
 }
 async function loadCredits() {
   const box = $('credits'); if (box.textContent) return; box.textContent = '…';
-  const parts = await Promise.all(['app', 'gfx', 'nature', 'fx', 'heroes', 'beasts', 'folk', 'anim', 'play', 'audio', ...REALMS].map(o => fetch(assets.url(`assets/${o}/CREDITS.md`)).then(r => (r.ok ? r.text() : '')).catch(() => '')));
+  const parts = [await fetch(assets.url('assets/credits.txt')).then(r => (r.ok ? r.text() : '')).catch(() => '')];
   box.textContent = parts.filter(Boolean).join('\n\n').replace(/^#+ /gm, '').replace(/\*\*|`/g, '').replace(/\[([^\]]+)\]\(([^)]+)\)/g, '$1 ($2)') || 'Made for labs.';
 }
 function bind() {

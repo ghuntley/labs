@@ -109,3 +109,8 @@ pre { white-space: pre-wrap; font: 12px/1.5 var(--sans); overflow-wrap: anywhere
 .capture #pausebtn, .capture #skipbtn { display: none; }
 
 .picks { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; } .picks button { flex: 1 1 120px; }
+.still #stick, body.aiming #stick { display: none; }
+#choice p { justify-self: center; background: var(--plate); border-radius: 10px; padding: 4px 14px; }
+.touch.still #bc { width: min(640px, calc(100vw - 28px)); }
+@media (orientation: portrait) { .touch #bc { bottom: calc(200px + var(--sb)); } .touch.still #bc { bottom: calc(110px + var(--sb)); } .touch.choosing #bc { bottom: calc(24px + var(--sb)); } }
+@media (max-height: 480px) { .choosing #bc, .touch.choosing #bc { left: auto; right: calc(14px + var(--sr)); transform: none; width: min(360px, 46vw); bottom: calc(12px + var(--sb)); } #choice { gap: 6px; } #choice button { padding: 4px 12px; font-size: 15px; } }

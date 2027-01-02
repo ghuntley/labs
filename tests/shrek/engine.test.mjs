@@ -79,3 +79,16 @@ test('saves round-trip and stay small', () => {
   d = Save.complete(d, 3, 2, 900, {}, 27); assert.ok(Save.valid(d)); assert.equal(d.ch, 4); assert.equal(Save.cleared(d), 1);
   assert.ok(!Save.valid({ ...d, extra: 1 }));
 });
+test('barks keep their distance and give way to the story', async () => {
+  const g = await manual(g => { g.hero('shrek', [0, 0, 0]); return forever(g); });
+  const ev = []; g.tap = e => /^line/.test(e.type) && ev.push(e.type);
+  const L = g.bark(g.player, 'shrek_hit'); assert.ok(L && g.player.line === L && L.chapter === 'barks');
+  assert.equal(g.bark(g.player, 'shrek_hit'), null);
+  await g.advance(Math.ceil((L.dur + 0.1) * 60)); assert.equal(g.player.line, null);
+  assert.equal(g.bark(g.player, 'shrek_hit'), null);
+  await g.advance(Math.ceil(TUNE.barkGapSec * 60));
+  const M = g.bark(g.player, 'shrek_hit'); assert.ok(M && M.id !== L.id);
+  g.say({ id: 'x.1', who: 'shrek', text: 'Enough of that.' });
+  assert.equal(g.barking, null); assert.equal(g.player.line, g.line); assert.equal(g.bark(g.player, 'shrek_win', 1, true), null);
+  assert.deepEqual(ev, ['line', 'lineEnd', 'line', 'lineEnd', 'line']);
+});

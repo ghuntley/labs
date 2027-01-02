@@ -1,6 +1,6 @@
 // The camera lives in the simulation so scripted shots behave the same in tests.
 import { TUNE } from './tune.js';
-import { clamp, mix, mix3, follow, follow3, followAngle, dist, flat, sub, unit, along, offset, heading, ease, spline, EASE } from './math.js';
+import { clamp, mix, mix3, follow, follow3, followAngle, dist, flat, sub, unit, along, offset, heading, ease, spline, EASE, angle, toSegment } from './math.js';
 
 // [distance in head heights, look drop in head heights, fov, angle off the eyeline]
 const FRAMING = { extreme: [2.2, 0, 28, 0.2], close: [3.8, 0.15, 30, 0.35], medium: [7.5, 1.1, 36, 0.45], full: [16, 3, 40, 0.5], wide: [30, 2.5, 48, 0.6], low: [9, 1.2, 40, 0.5], high: [13, 2, 42, 0.5] };
@@ -37,14 +37,35 @@ export class Camera {
   }
   begin(s) { const p = this.g.later(done => { s.done = done; }); this.update(0, 0); if (!s.dur) { s.done = null; return Promise.resolve(true); } return p; }
   // Frame a character: extreme | close | medium | full | wide | low | high | over | two
+  // { with, side, angle, zoom, dur, push, blend, track, fov, blur, axis } `axis` is a world direction the camera should stay on.
   frame(who, kind = 'medium', o = {}) {
     const a = this.g.actor(who); if (!a) return Promise.resolve(false);
-    const b = o.with ? this.g.actor(o.with) : null, side = o.side ?? 1, eye = a.eye, hs = Math.max(0.05, a.headSize);
-    const yaw = b ? heading(a.pos, b.pos) : a.yaw;
+    const b = o.with ? this.g.actor(o.with) : null, hs = Math.max(0.05, a.headSize);
+    let side = o.side ?? 1;
+    if (b && o.axis) { const l = offset([0, 0, 0], heading(a.pos, b.pos), -1, 0, 0); side = l[0] * o.axis[0] + l[2] * o.axis[2] >= 0 ? 1 : -1; }
+    let best = this.compose(a, b, kind, side, o);
+    if (!o.noclip && o.angle === undefined && best.cost > 0.25) {
+      const tries = kind === 'over' || kind === 'two' ? [['medium', side, 0.45], ['medium', side, 0.9], ['close', side, 0.7], ['medium', -side, 0.6]] : [[kind, side, 0.8], [kind, side, 1.2], [kind, -side, 0.5], [kind, -side, 1.0], [kind, side, 0.15]];
+      for (const [k, sd, an] of tries) { const c = this.compose(a, b, k, sd, { ...o, angle: an * sd }); c.cost += sd === side ? 0.05 : 0.2; if (c.cost < best.cost) best = c; if (best.cost < 0.25) break; }
+    }
+    let { pos, look, fov } = best;
+    if (!o.noclip) {
+      const dir = sub(pos, look), l = Math.hypot(...dir), hit = this.g.world.ray(look, unit(dir), l, true);
+      if (hit) { const d = Math.max(Math.min(l, hs * 2), hit.t - 0.15); pos = along(look, unit(dir), d); fov = clamp(2 * Math.atan(Math.tan(fov / 114.6) * l / d) * 57.3, fov, Math.max(fov, 62)); }
+      const gy = this.g.world.base(pos[0], pos[2]); if (gy !== null && pos[1] < gy + 0.15) pos[1] = gy + 0.15;
+    }
+    const push = o.push ?? (o.dur ? 0.08 : 0);
+    return this.shot({ from: pos, at: look, fov: o.fov ?? fov, dur: o.dur, blend: o.blend, ease: 'linear', to: push ? { from: mix3(pos, look, push) } : undefined, track: o.track, blur: o.blur ?? (/wide|full/.test(kind) ? 0.2 : 0.6) });
+  }
+  compose(a, b, kind, side, o) {
+    const eye = a.eye, hs = Math.max(0.05, a.headSize);
+    let yaw = b ? heading(a.pos, b.pos) : a.yaw;
+    // Don't shoot the back of someone's head when they aren't facing their partner.
+    if (b && kind !== 'two' && kind !== 'over') { const off = angle(yaw - a.yaw); if (Math.abs(off) > 1.2) yaw = a.yaw + Math.sign(off) * 0.6; }
     let pos, look, fov;
     if (kind === 'over' && b) {
       const y2 = heading(b.pos, a.pos), bs = Math.max(b.headSize, 0.05), be = b.eye;
-      pos = offset(be, y2, bs * 1.9 * side, bs * 0.3, -bs * 4.5); look = [eye[0], eye[1] - hs * 0.4, eye[2]];
+      pos = offset(be, y2, Math.max(bs * 1.9, b.r * 1.1) * side, bs * 0.3, -bs * 4.5); look = [eye[0], eye[1] - hs * 0.4, eye[2]];
       fov = clamp(2 * Math.atan(hs * 2.2 / Math.max(0.1, dist(pos, look))) * 57.3, 18, 50);
     } else if (kind === 'two' && b) {
       const mid = mix3(eye, b.eye, 0.5), big = Math.max(hs, b.headSize), span = Math.max(flat(a.pos, b.pos) + big * 4, Math.abs(eye[1] - b.eye[1]) * 2.2 + big * 3);
@@ -58,13 +79,18 @@ export class Camera {
       look = [eye[0], eye[1] - dr, eye[2]]; fov = f;
       pos = offset(look, yaw + (o.angle ?? ang * side), 0, kind === 'low' ? -dd * 0.35 : kind === 'high' ? dd * 0.5 : hs * 0.1, dd);
     }
+    let cost = 0;
     if (!o.noclip) {
-      const dir = sub(pos, look), l = Math.hypot(...dir), hit = this.g.world.ray(look, unit(dir), l, true);
-      if (hit) pos = along(look, unit(dir), Math.max(Math.min(l, hs * 2), hit.t - 0.15));
-      const gy = this.g.world.base(pos[0], pos[2]); if (gy !== null && pos[1] < gy + 0.15) pos[1] = gy + 0.15;
+      const dir = sub(pos, look), l = Math.hypot(...dir) || 1, hit = this.g.world.ray(look, unit(dir), l, true);
+      if (hit) cost += 1.5 * (1 - hit.t / l) + 0.1;
+      for (const c of this.g.actors.values()) {
+        if (c === a || !c.visible || c.mount?.on === a || a.mount?.on === c || (c === b && (kind === 'two' || kind === 'over'))) continue;
+        const r = toSegment(c.pos[0], c.pos[2], look, pos); if (r.t <= 0.05) continue;
+        const y = mix(look[1], pos[1], r.t), rad = c.r * c.size;
+        if (r.d < rad + hs * 0.4 && y > c.pos[1] && y < c.pos[1] + c.h * c.size) cost += 1 - r.d / (rad + hs * 0.4) * 0.6;
+      }
     }
-    const push = o.push ?? (o.dur ? 0.08 : 0);
-    return this.shot({ from: pos, at: look, fov: o.fov ?? fov, dur: o.dur, blend: o.blend, ease: 'linear', to: push ? { from: mix3(pos, look, push) } : undefined, track: o.track, blur: o.blur ?? (/wide|full/.test(kind) ? 0.2 : 0.6) });
+    return { pos, look, fov, cost };
   }
   // Circle a subject. Angles relative to its facing.
   orbit(who, o = {}) {

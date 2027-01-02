@@ -224,7 +224,7 @@ class Puppet {
       if (this.talkW < 0.3 || k !== this.talkClip && this.talkW < 0.6) { this.talkClip = k; this.talkT = this.rand() * 6; }
       this.talkAmp = 0.55 + 0.45 * (L.power ?? 0.6); if (L.mood === 'whisper' || L.mood === 'deadpan') this.talkAmp *= 0.6;
     }
-    this.line = L; this.talkHold = L ? 0.5 : this.talkHold - dt; this.talkAmp ??= 0.8;
+    this.line = L; this.talkHold = L && !L.bark ? 0.5 : this.talkHold - dt; this.talkAmp ??= 0.8;
     const talking = this.talkHold > 0 && !a.data?.still;
     this.talkW = ease(this.talkW, talking ? 1 : 0, talking ? FEEL.talkInRate : FEEL.talkOutRate); this.talkT += dt;
 

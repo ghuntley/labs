@@ -3,8 +3,9 @@ import { Game, settle } from './game.js';
 import { SETS, MODELS, loadChapter } from './registry.js';
 import * as play from '../play/sim.js';
 import { CLIP_INFO } from '../anim/info.js';
+import barks from '../play/lines/barks.js';
 
-export const makeEnv = (o = {}) => ({ sets: SETS, models: MODELS, play, clips: CLIP_INFO, ...o });
+export const makeEnv = (o = {}) => ({ sets: SETS, models: MODELS, play, clips: CLIP_INFO, barks, ...o });
 
 export async function autoplay(id, o = {}) {
   const ch = typeof id === 'string' ? await loadChapter(id) : id;

@@ -5,7 +5,7 @@ import { Actor, clipInfo } from './actor.js';
 import { Camera } from './camera.js';
 import { Input } from './input.js';
 import { KITS, MOOD_FACE, speakerName } from './vocab.js';
-import { clamp, mix, mix3, follow, flat, dist, random, hash, ease, heading } from './math.js';
+import { clamp, mix, mix3, follow, flat, dist, random, hash, ease, heading, offset } from './math.js';
 
 export const lineLength = text => Math.max(TUNE.lineMinSec, text.length / TUNE.charsPerSec + TUNE.linePadSec);
 export const settle = typeof window !== 'undefined' && typeof MessageChannel !== 'undefined'
@@ -101,7 +101,7 @@ export class Game {
     for (const c of this.world.list) c.off = !!c.src.off;
     this.sys?.reset();
     const show = this.ui.show; this.ui = this.blankUi(); this.ui.show = show;
-    this.line = null; this.emitEvent('hush');
+    this.line = null; this.barking = null; this.barkAt = 0; this.emitEvent('hush');
     Object.assign(this.post, POST, { fade: this.post.fade }); this.postGoal = {};
     Object.assign(this, { speedNow: 1, speedGoal: 1, slowLeft: 0, stopLeft: 0, control: 'none', cine: false, skipping: false, kit: new Set(), painters: [], hintLeft: 0 });
     this.cam.reset(); this.cam.fovKick = 0; this.input.clear(); this.emitEvent('clear');
@@ -129,7 +129,7 @@ export class Game {
   skipScene() { if (this.state === 'play' || this.state === 'failed') { this.post.fade = 0; this.state = 'play'; this.next(); } }
   fail(why = 'That could have gone better.') {
     if (this.state !== 'play') return never();
-    this.state = 'failed'; this.why = why; this.stats.falls++; this.gen++; this.jobs = []; this.control = 'none'; this.line = null;
+    this.state = 'failed'; this.why = why; this.stats.falls++; this.gen++; this.jobs = []; this.control = 'none'; this.line = this.barking = null;
     Object.assign(this.ui, { use: null, prompt: null, choice: null, sub: null, game: null });
     this.emitEvent('hush'); this.emitEvent('fail', { why }); this.sound('fail');
     return never();
@@ -219,7 +219,7 @@ export class Game {
   }
 
   // ---------------------------------------------------------------- presentation
-  cutscene(on = true) { this.cine = on; this.postGoal.bars = on ? 1 : 0; if (on) { this.ui.use = null; if (this.player && !this.player.goal) this.player.speed = 0; } else this.skipping = false; this.emitEvent('cutscene', { on }); }
+  cutscene(on = true) { this.cine = on; this.postGoal.bars = on ? 1 : 0; if (on) { if (this.barking) this.hush(); this.ui.use = null; if (this.player && !this.player.goal) this.player.speed = 0; } else this.skipping = false; this.emitEvent('cutscene', { on }); }
   async film(fn, o = {}) {
     const gen = this.gen, keep = { ...this.cam.opts }; this.cutscene(true);
     await fn(this); if (gen !== this.gen) return never();
@@ -288,13 +288,27 @@ export class Game {
       { real: true, kind: 'line', start: j => { L.job = j; }, end: () => { if (this.line !== L) return; if (a) { a.line = null; if (!l.keep) a.emote(...L.before); } this.line = null; this.ui.sub = null; this.emitEvent('lineEnd', { line: L }); } });
     return o.wait === false ? this.later(r => r(true)) : p;
   }
-  hush() { if (this.line) this.endJob(this.line.job, true); }
+  // A short shout that never interrupts the story. `group` names lines in the barks pack.
+  bark(a, group, chance = 1, force = false) {
+    const B = this.env.barks; if (!B || !a || a.gone || this.line || this.cine || this.skipping || this.quick || this.state !== 'play') return null;
+    if (!force && (this.barking || (this.barkAt || 0) > this.clock)) return null;
+    let ids = Object.keys(B).filter(k => k.startsWith(group + '.')); if (!ids.length) return null;
+    const R = this.barkRand ||= random(this.seed ^ 0x5eed); if (R() > chance) return null;
+    if (ids.length > 1) ids = ids.filter(k => k !== this.lastBark);
+    this.hush();
+    const id = this.lastBark = R.pick(ids), l = B[id], L = this.barking = { ...l, id, name: a.name || speakerName(l.who), chapter: 'barks', bark: true, t: 0, dur: this.env.voice?.('barks', id) || lineLength(l.text), by: a };
+    a.line = L; this.barkAt = this.clock + L.dur + TUNE.barkGapSec;
+    this.emitEvent('line', { line: L, chapter: 'barks' });
+    this.job((dt, j) => { L.t = j.t; return j.t >= L.dur || a.gone; }, { real: true, kind: 'bark', start: j => { L.job = j; }, end: () => { if (a.line === L) a.line = null; if (this.barking === L) this.barking = null; this.emitEvent('lineEnd', { line: L }); } });
+    return L;
+  }
+  hush() { if (this.barking) this.endJob(this.barking.job, true); if (this.line) this.endJob(this.line.job, true); }
   group(prefix) { const ids = Object.keys(this.lines).filter(k => k.startsWith(prefix + '.')); if (!ids.length) this.warn(`no lines in group ${prefix}`); return ids; }
   // A conversation. ids: 'group' or [id | seconds | fn]. Camera coverage is automatic in cutscenes.
   async talk(ids, o = {}) {
     if (typeof ids === 'string') ids = this.group(ids);
     const cover = o.cam ?? this.cine, people = [...new Set(ids.filter(i => typeof i === 'string').map(i => this.speaker(this.lineOf(i))).filter(Boolean))];
-    let prev = null, n = 0;
+    let prev = null, n = 0, axis = null, lastShot = '';
     for (const id of ids) {
       if (typeof id === 'number') { await this.wait(id); continue; }
       if (typeof id === 'function') { await id(this); continue; }
@@ -304,8 +318,17 @@ export class Game {
       if (cover && a && !this.skipping) {
         const kinds = o.shots || ['two', 'medium', 'over', 'close', 'medium', 'close'];
         let k = l.shot || kinds[n % kinds.length];
+        if (!l.shot && !o.shots && n > 0 && (l.power ?? 0) >= 0.85 && /furious|heartbroken|tender|shouting/.test(l.mood)) k = 'close';
         if ((k === 'over' || k === 'two') && (!b || dist(a.pos, b.pos) > 6 + a.h * 2 || Math.max(a.h, b.h) / Math.min(a.h, b.h) > 4)) k = 'medium';
-        this.cam.frame(a, k, { with: b, side: o.side ?? 1, dur: this.lengthOf(l) + 0.4 });
+        if (k === 'over' && !l.shot && (/^(lie|sleep|stargaze)/.test(a.stance + '') || /^(lie|sleep|stargaze)/.test(b.stance))) k = 'high';
+        // Keep every shot of one conversation on the same side of the line between the speakers.
+        if (!axis && b) {
+          axis = offset([0, 0, 0], heading(a.pos, b.pos), -(o.side ?? 1), 0, 0);
+          if (o.side === undefined) { const m = mix3(a.pos, b.pos, 0.5), to = [this.cam.pos[0] - m[0], this.cam.pos[2] - m[2]]; if (axis[0] * to[0] + axis[2] * to[1] < 0) axis = axis.map(v => -v); }
+        }
+        if (k + a.id === lastShot && !l.shot) k = k === 'close' ? 'medium' : 'close';
+        lastShot = k + a.id;
+        this.cam.frame(a, k, { with: b, side: o.side ?? 1, axis, dur: this.lengthOf(l) + 0.4 });
       } else if (cover && l.cam) this.cam.shot(l.cam);
       n++; await this.say(id, { gap: this.quick ? 0 : o.gap ?? TUNE.lineGapSec });
       if (a) prev = a;

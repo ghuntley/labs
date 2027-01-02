@@ -5,7 +5,7 @@ import { makeGames } from './games.js';
 import { clamp, flat, dist, heading, turn, toward, follow, followAngle, ahead, angle, sub, unit, along } from '../engine/math.js';
 
 export const create = g => new Play(g);
-const styleOf = (a, kit) => MOVES[kit] || (a.who === 'donkey' ? MOVES.hooves : a.who === 'fiona' && !a.costume.startsWith('ogre') ? MOVES.kungfu : a.who === 'shrek' || a.who === 'fiona' ? MOVES.ogre : MOVES.kungfu);
+const styleOf = (a, kit) => MOVES[kit] || (/^(villager|villagerf|hood|merryman|guard|knight|captain|farquaad|gingy|pinocchio|pig|dwarf|wolf|crier|geppetto|oldwoman)$/.test(a.who) ? MOVES.folk : null) || (a.who === 'donkey' ? MOVES.hooves : a.who === 'fiona' && !a.costume.startsWith('ogre') ? MOVES.kungfu : a.who === 'shrek' || a.who === 'fiona' ? MOVES.ogre : MOVES.kungfu);
 const defaultKit = a => (a.who === 'donkey' ? 'hooves' : a.who === 'fiona' ? 'kungfu' : 'ogre');
 
 class Play {
@@ -139,6 +139,7 @@ class Play {
       g.emitEvent('roar', { actor: a });
       for (const f of this.foes(a)) if (flat(a.pos, f.pos) < B.roarRadiusM) { this.hurt(f, B.roarDmg, a, { knock: 5 }); if (f.up) this.stun(f, B.roarStunSec); }
     });
+    if (this.fight && this.fight.spec.barks !== false) g.bark(a, a.who + '_roar', 0.7);
     a.emote(S.roar === 'roar' ? 'roar' : 'shout'); g.after(1.2, () => a.emote('neutral'));
   }
   special(a) {
@@ -195,7 +196,7 @@ class Play {
     this.impact(t, src, o);
     if (hero) {
       t.f.safe = B.mercyMs / 1000; this.combo = 0; g.post.hurt = 0.7; g.postGoal.hurt = 0; g.shake(0.3);
-      if (t.hp <= 0) this.knockOut(t, src); else if (t.f.st === 'idle') t.play('hit', { dur: 0.35 });
+      if (t.hp <= 0) this.knockOut(t, src); else { if (t.f.st === 'idle') t.play('hit', { dur: 0.35 }); if (this.fight && this.fight.spec.barks !== false) g.bark(t, t.who + '_hurt', 0.25); }
       return dmg;
     }
     if (src === g.player) { this.combo++; this.comboT = B.comboResetSec; g.stats.combo = Math.max(g.stats.combo, this.combo); this.spirit = clamp(this.spirit + B.spiritPerHit); g.score(5 + Math.min(20, this.combo)); if (o.heavy) g.shake(0.25); }
@@ -220,10 +221,11 @@ class Play {
     t.play(o.launch || o.heavy ? 'launched' : 'knockdown', { hold: true }); t.fx('dizzy', 1); t.emote('sleep');
     g.emitEvent('ko', { target: t, src, remote: !!o.remote }); g.sound('body_fall', { pos: t.pos }); g.fx('stars', { pos: t.eye });
     if (t === g.player) { if (t.f.held) this.drop(t); if (!this.fight?.spec.noFail) { const why = this.fight?.spec.failText || 'You got knocked flat.'; g.after(1.2, () => g.fail(why)); } return; }
-    if (t.side !== 'hero') { g.stats.bonks++; g.score(100, 'ko'); g.hitstop(B.koStopMs / 1000); this.spirit = clamp(this.spirit + 0.1); }
+    if (t.side !== 'hero') { g.stats.bonks++; g.score(100, 'ko'); g.hitstop(B.koStopMs / 1000); this.spirit = clamp(this.spirit + 0.1); if (src === g.player && !o.remote && this.fight) this.cheer(t); }
   }
   // A foe refereed elsewhere fell.
-  felled(t, mine) { const g = this.g; if (!t.up) return; t.up = false; t.hp = 0; t.speed = 0; t.fx('dizzy', 1); t.stance = 'brawl_idle'; t.play('knockdown', { hold: true }); t.emote('sleep'); g.sound('body_fall', { pos: t.pos }); g.fx('stars', { pos: t.eye }); if (mine) { g.stats.bonks++; g.hitstop(B.koStopMs / 1000); this.spirit = clamp(this.spirit + 0.1); } }
+  felled(t, mine) { const g = this.g; if (!t.up) return; t.up = false; t.hp = 0; t.speed = 0; t.fx('dizzy', 1); t.stance = 'brawl_idle'; t.play('knockdown', { hold: true }); t.emote('sleep'); g.sound('body_fall', { pos: t.pos }); g.fx('stars', { pos: t.eye }); if (mine) { this.cheer(t); g.stats.bonks++; g.hitstop(B.koStopMs / 1000); this.spirit = clamp(this.spirit + 0.1); } }
+  cheer(t) { const g = this.g; if (this.fight?.spec.barks === false) return; if (g.stats.bonks % 2) g.bark(t, voiceOf(t) + '_hurt', 0.6); else g.bark(g.player, g.player.who + '_hit', 0.6); }
   revive(t, frac = 1) { t.up = true; t.hp = t.maxHp * frac; t.halt(); t.fx('dizzy', 0); t.emote('neutral'); if (t.f) { t.f.st = 'idle'; t.f.safe = 1.5; } }
   heal(n = 1e9) { const p = this.g.player; if (p) p.hp = Math.min(p.maxHp, p.hp + n); }
 
@@ -286,7 +288,7 @@ class Play {
     for (const o of this.fighters) if (o !== a && o.up && !o.mount) separate(a, o, 0.5);
     if (f.token && gap < (D.charge ? 5 : D.reach) + 0.2) {
       f.clip = g.rand.pick(D.moves); const dur = B.windupSec * (B.windupMul[g.level] ?? 1) * (D.armor ? 1.3 : 1);
-      this.set(a, 'windup', { dur }); a.play('windup', { dur }); g.emitEvent('windup', { actor: a, dur }); g.sound('cloth', { pos: a.pos, vol: 0.7 });
+      this.set(a, 'windup', { dur }); a.play('windup', { dur }); g.emitEvent('windup', { actor: a, dur }); if (this.fight?.spec.barks !== false) g.bark(a, voiceOf(a) + '_hit', a.side === 'hero' ? 0.3 : 0.2); g.sound('cloth', { pos: a.pos, vol: 0.7 });
     }
     return end();
   }
@@ -327,7 +329,7 @@ class Play {
       if (spec.until?.(g, F)) return { v: 'done' };
       if (spec.survive && F.t >= (g.quick ? 1.5 : spec.survive)) return { v: 'done' };
       const over = w.until ? w.until(g, F) : (!spec.until || spec.waves) && !spec.survive && !alive.length && !F.queue.length;
-      if (over) { w.end?.(g, F); if (F.wave + 1 < waves.length) next(); else { if (!g.quick) g.slow(B.lastKoSlow, B.lastKoSec); g.sound('sting_win'); return { v: 'done' }; } }
+      if (over) { w.end?.(g, F); if (F.wave + 1 < waves.length) next(); else { if (!g.quick) g.slow(B.lastKoSlow, B.lastKoSec); g.sound('sting_win'); if (spec.barks !== false && F.t > 6) g.after(0.4, () => g.bark(p, p.who + '_win', 1, true)); return { v: 'done' }; } }
       return false;
     }, { kind: 'brawl', bot: i => this.bot(i), end: () => {
       this.fight = null; g.ui.boss = null; g.cam.group = null; this.shots = []; if (spec.text || waves.some(w => w.text)) g.ui.goal = '';
@@ -361,6 +363,7 @@ class Play {
       buttons: ['hit', 'heavy', 'dodge', ...(g.can('grab') ? ['grab'] : []), 'roar'] } : null;
   }
 }
+export const voiceOf = a => (a.side === 'hero' ? a.who : { guard: 'guard', captain: 'guard', merryman: 'merryman', villager: 'villager' }[a.who] || (/knight/.test(a.who) ? 'knight' : 'none'));
 function separate(a, o, share) {
   const dx = a.pos[0] - o.pos[0], dz = a.pos[2] - o.pos[2], min = a.r + o.r, d = Math.hypot(dx, dz);
   if (d >= min || d < 1e-4) return; const k = (min - d) / d;

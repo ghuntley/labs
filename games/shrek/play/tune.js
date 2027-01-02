@@ -14,6 +14,7 @@ export const BRAWL = {
 export const MOVES = {
   ogre: { chain: [['punch', 12, 3], ['punch2', 12, 3], ['haymaker', 22, 9]], heavy: ['belly_bump', 26, 12], reach: 1.9, rate: 1.25, special: 'ground_pound', roar: 'roar', sound: 'roar', label: 'Roar' },
   kungfu: { chain: [['chop', 9, 2], ['kick', 11, 3], ['kick_high', 12, 4], ['spin_kick', 20, 9]], heavy: ['flip_kick', 24, 10], reach: 1.7, rate: 1.35, special: 'flurry', roar: 'taunt', sound: 'whoosh_big', label: 'Kiai' },
+  folk: { chain: [['punch', 10, 3], ['punch2', 10, 3], ['kick', 16, 8]], heavy: ['shove', 22, 10], reach: 1.7, rate: 1.25, special: 'ground_pound', roar: 'taunt', sound: 'cheer', label: 'Taunt' },
   hooves: { chain: [['headbutt', 10, 4], ['buck', 16, 9]], heavy: ['buck', 22, 12], reach: 1.6, rate: 1.2, special: 'rear', roar: 'bray', sound: 'bray', label: 'Bray' },
 };
 // hp, speed, dmg, reach, moves, body, weight (knockback divisor)

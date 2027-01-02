@@ -20,7 +20,7 @@ export class Hud {
 
   update(g, dt, x = {}) {
     this.g = g; const u = g.ui, H = g.sys?.hud, body = document.body;
-    body.classList.toggle('cine', g.cine); body.classList.toggle('nohud', !u.show);
+    body.classList.toggle('cine', g.cine); body.classList.toggle('still', !u.game && !g.free); body.classList.toggle('choosing', !!u.choice); body.classList.toggle('aiming', !!u.prompt || (!!u.game && g.control === 'none' && (!!u.game.cursor || /^(charge|steady|tug|rhythm|echo|cook|creep|hush|pluck|pour)$/.test(u.game.kind)))); body.classList.toggle('nohud', !u.show);
     this.put('goal', g.cine ? '' : this.txt(u.goal));
     this.put('where', x.where || '');
     this.put('score', g.chapter?.id === 'sandbox' ? '' : String(g.stats.score));
