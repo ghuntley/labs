@@ -9,6 +9,8 @@ export const K = {
   stretchSurgeMps: 4.5, stretchBraceK: 0.12, stretchMaxM: 18, stretchTireSec: 45, stretchReachM: 1.1,
   // postcards: the viewfinder drifts and the shutter wants the subject centred
   snapDriftRad: 0.16, snapDriftPerSec: 1.5, snapSteerPerSec: 0.5, snapZoneRad: 0.045, snapHoldSec: 1.3, snapLimitSec: 9, snapSettlePerSec: 0.06,
+  // cheering a horse home
+  raceSec: 16, racePerPress: 0.07, raceDrainPerSec: 0.22, raceCatchUp: 0.12,
   // the dawn walk
   strideEverySec: 0.87, strideWindowMs: 220,
 };

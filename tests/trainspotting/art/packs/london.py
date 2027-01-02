@@ -131,9 +131,10 @@ def s_fags(m): packet(m, '#b01c1c')
 @prop
 def s_pile(m):
     r = random.Random(4)
-    for i in range(46):
-        a = r.uniform(0, 6.28); d = r.random() ** .7 * .4; y = (1 - d / .4) * .28 * r.random()
-        with m.at(math.cos(a) * d, y, math.sin(a) * d, ry=r.uniform(0, 6), rx=r.uniform(-.4, .4)): packet(m, r.choice(('#b01c1c', '#b01c1c', '#c8a040', '#1c4a8a', '#2a6a3a')))
+    m.m('matte', '#3a2420'); heap(m, 0, 0, 0, .26, .13, 4, 8)
+    for i in range(80):
+        a = r.uniform(0, 6.28); d = r.random() ** .8 * .36; y = max(0, .17 * math.cos(min(1, d / .32) * H90))
+        with m.at(math.cos(a) * d, y, math.sin(a) * d, ry=r.uniform(0, 6), rx=r.uniform(-.6, .6)): packet(m, r.choice(('#b01c1c', '#b01c1c', '#c8a040', '#1c4a8a', '#2a6a3a')))
 
 
 @held
@@ -243,3 +244,12 @@ def s_tolet(m):
     m.m('paint', '#1c5a3a'); B(m, .4, 1.7, 0, .8, .6, .02)
     for sg in (0, PI):
         with m.at(.4, 0, 0, ry=sg): label(m, 'tolet', 0, 2.0, .012, .8, .6)
+@prop
+def s_lockerdoor(m):
+    """Door of locker 309, hinged at the origin and reaching along +X."""
+    w, h = .58, .78
+    m.m('paint', '#34507a'); m.box(.01, .01, -.03, w + .01, h + .01, 0)
+    m.m('matte', '#16284a')
+    for k in range(5): Q(m, .15, h - .11 - k * .035, w - .13, h - .095 - k * .035, .002)
+    m.m('metal', '#b0b4b8'); m.box(w - .15, .29, 0, w - .05, .49, .01, skip='b')
+    m.m('matte', '#e8c040'); Q(m, .18, .34, .38, .46, .002); text(m, '309', .28, .4, .004, .06, .17, 'matte', '#111111', bold=.04)

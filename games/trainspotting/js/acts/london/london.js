@@ -1,5 +1,5 @@
 // Chapter 16: postcards, a tie, and the most respectable racket in town.
-import { chapter, scene, Play, K, cam, move, fnCam, angle, ots, track, cover, cycle, ask, round, parley, press, errand, drive, quiet, out, group, street, traffic, walkers, orbit, handheld, lug, clamp, damp, lerp, TRAFFIC, HEAVY, FOLK, PI, N, S, E, W } from './kit.js';
+import { chapter, scene, Play, K, cam, move, fnCam, angle, ots, track, cover, cycle, ask, round, parley, press, errand, drive, quiet, out, group, street, traffic, walkers, orbit, handheld, lug, rumble, clamp, damp, lerp, TRAFFIC, HEAVY, FOLK, PI, N, S, E, W } from './kit.js';
 import { veil, scrap } from '../fall/fx.js';
 import lines from './lines/london.js';
 
@@ -161,15 +161,6 @@ const road = scene({
     yield 0.8; g.sfx('keys'); yield out(g, 0.4);
   },
 });
-
-// Lorries going past the front windows of the A1 flat.
-export function rumble(g) {
-  const st = { k: 1 };
-  st.T = traffic(g, [{ x: -8.4, dir: -1, z0: -90, z1: 90, n: 4, speed: 16, y: -1.2 }, { x: -11.8, dir: -1, z0: -90, z1: 90, n: 3, speed: 18, y: -1.2 }, { x: -15.4, dir: 1, z0: -90, z1: 90, n: 3, speed: 17, y: -1.2 }], HEAVY,
-    { at: 1.5, far: 50, focus: 0, pass: P => { if (P.model === 's_lorry' && st.k) { g.sfx('engine', 0.5 * st.k, 0.7); g.sfx('rattle', 0.4 * st.k); g.shake(0.12 * st.k); } } });
-  st.big = () => { const P = g.prop('s_lorry', { x: -8.2, y: -1.2, z: 30, ry: N }); g.tween(3.5, u => { P.z = 30 - u * 60; }, 'linear'); g.after(3.5, () => P.remove()); g.after(1.2, () => { g.sfx('engine', 1, 0.6); g.sfx('horn', 0.6); g.sfx('rattle'); g.shake(0.5); }); };
-  return st;
-}
 
 const viewing = scene({
   id: 'viewing', title: 'Deceptively spacious', place: 'The Archway flat', set: 'a1flat', look: 'overcast', inside: 'day', ins: { bakeI: 1.3, exp: 1.1 }, amb: 'traffic', music: 'comic', need: HEAVY, also: [rumble],
