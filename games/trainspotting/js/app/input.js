@@ -70,8 +70,10 @@ export class Input {
     if (a === 'run' && this.opts.toggleRun) { this.runLock = !this.runLock; return; }
     this.held.add(a); this.edge.add(a); this.order = this.order.filter(o => o !== a); this.order.push(a);
   }
+  // A press on something specific in the HUD: { lane }, { key } or { cell, act }.
+  send(o) { if (this.enabled && this.mode === 'play') this.direct = o; }
   tap(a) { if (MENU.has(a)) return this.onMenu?.(a); this.edge.add(a); }
-  clear() { this.held.clear(); this.edge.clear(); this.order = []; this.lx = this.ly = 0; this.drag = null; this.touch.held.clear(); this.touch.x = this.touch.y = 0; this.resetTouch?.(); }
+  clear() { this.direct = null; this.held.clear(); this.edge.clear(); this.order = []; this.lx = this.ly = 0; this.drag = null; this.touch.held.clear(); this.touch.x = this.touch.y = 0; this.resetTouch?.(); }
   isHeld(a) { return this.held.has(a) || this.touch.held.has(a) || !!this.pad?.held.has(a); }
 
   pollPad(dt) {
@@ -109,6 +111,7 @@ export class Input {
     if (this.pad && (this.pad.x || this.pad.y)) { x = this.pad.x; y = this.pad.y; }
     const E = this.edge, held = this.isHeld('act');
     const s = { x, y, act: E.has('act'), held: held || E.has('act'), up: this.wasHeld && !held, alt: E.has('alt'), altHeld: this.isHeld('alt'), run, next: E.has('next'), touch: this.device === 'touch' };
+    if (this.direct) { Object.assign(s, this.direct); this.direct = null; }
     this.wasHeld = held; E.clear(); return s;
   }
 

@@ -31,7 +31,7 @@ for (const j of jobs) {
     document.body.classList.toggle('clean', P.has('clean') || P.has('set') && !P.has('game'));
     let g;
     if (P.has('set') || P.has('game')) {
-      const set = P.get('set') || 'volley', L = await layout(set), gm = P.get('game'), o = JSON.parse(P.get('o') || '{}'), cast = {};
+      const gm = P.get('game'), set = P.get('set') || (await import('./js/play/index.js')).HOME[gm] || 'volley', L = await layout(set), o = JSON.parse(P.get('o') || '{}'), cast = {};
       (P.get('cast') || '').split(',').filter(Boolean).forEach((m, i) => { const [mm, at, an] = m.split(':'); cast[mm.split('_')[0] + (cast[mm.split('_')[0]] ? i : '')] = [mm, at || (L.a['s' + i] ? 's' + i : 'mid2'), an || P.get('anim') || 'idle']; });
       const ch = chapter({ id: 'dev', scenes: [scene({ id: 'dev', set, cast, tags: (P.get('tags') || '').split(',').filter(Boolean), look: P.get('look') || 'day', inside: P.get('inside') || undefined, weather: P.get('weather') || undefined,
         me: [P.get('me') || 'renton', P.get('at') || 'start', 'idle', { hidden: P.has('nome') }], *run(g) { if (gm) yield g.play(gm, { goal: gm, ...o }); yield () => false; } })] });

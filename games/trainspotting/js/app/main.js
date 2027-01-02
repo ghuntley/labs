@@ -8,7 +8,7 @@ import { nameOf } from '../core/roster.js';
 import { asset } from '../core/rev.js';
 import * as Save from '../core/save.js';
 import { ACTS, CHAPTERS, chapterIndex } from '../campaign.js';
-import { GAMES } from '../play/index.js';
+import { GAMES, HOME } from '../play/index.js';
 import { Input, ACTIONS, DEFAULT_KEYS, keyName } from './input.js';
 import { Hud, $, el } from './hud.js';
 import { Sound, CAPTIONS } from '../audio/sound.js';
@@ -76,8 +76,9 @@ function syncInput() {
   if (m !== input.mode) { input.mode = m; input.clear(); }
   const t = input.device === 'touch'; document.body.classList.toggle('touch', t);
   input.mouseActs = !!g?.game && (!c?.move || !!c?.click); input.freeAim = !!c?.aim; input.tapActs = !!g?.game && !c?.move && !c?.look;
-  const on = t && m === 'play'; $('touch').hidden = !on; $('hud').classList.toggle('ctl', on);
-  if (!on) return;
+  const on = t && m === 'play', wk = g?.widget, tapping = on && !!wk && (wk.k === 'grid' || wk.k === 'keys' || wk.k === 'beats' && wk.lanes > 1);
+  $('touch').hidden = !on || tapping; $('hud').classList.toggle('ctl', on); $('hud').classList.toggle('tapping', tapping);
+  if (!on || tapping) return;
   $('touch').classList.toggle('nostick', !c.move);
   const L = { act: c.act, alt: c.alt, run: c.run && g.game ? 'Run' : '' };
   for (const b of $('pads').children) { const l = L[b.dataset.act]; b.hidden = !l; if (l && b.firstChild.textContent !== l) b.firstChild.textContent = l; }
@@ -169,7 +170,7 @@ async function launchLive() {
 }
 // ?set=name or ?game=name&set=name: look around a set or try one game.
 async function launchDev() {
-  const set = params.get('set') || 'volley', gm = params.get('game'), L = { [set]: await layout(set) };
+  const gm = params.get('game'), set = params.get('set') || HOME[gm] || 'volley', L = { [set]: await layout(set) };
   let o = {}; try { o = JSON.parse(params.get('o') || '{}'); } catch { /* ignore */ }
   const cast = {}; (params.get('cast') || '').split(',').filter(Boolean).forEach((m, i) => { cast['c' + i] = [m, L[set].a['s' + i] ? 's' + i : 'mid2', params.get('anim') || 'idle']; });
   const tags = (params.get('tags') || '').split(',').filter(Boolean);

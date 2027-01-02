@@ -14,7 +14,7 @@ export class Hud {
   data(k, v) { v = String(v); if (document.body.dataset[k] !== v) document.body.dataset[k] = v; }
   clear() {
     for (const id of ['goal', 'count', 'clock', 'caption', 'hint', 'where']) this.text(id, '');
-    for (const id of ['card', 'widget', 'prompt', 'sub', 'choices', 'result', 'score', 'arrow']) this.vis(id, false);
+    this.tk = null; for (const id of ['taps', 'card', 'widget', 'prompt', 'sub', 'choices', 'result', 'score', 'arrow']) this.vis(id, false);
     $('meters').textContent = ''; $('toasts').textContent = ''; $('keys').textContent = ''; this.meters = {}; this.wk = null; this.kk = null; this.line = null; this.choice = null; this.cardT = this.hintT = this.capT = 0;
     $('hud').classList.remove('choosing');
   }
@@ -85,7 +85,7 @@ export class Hud {
         if (!l) continue; const sp = el('span'); sp.append(el('kbd', '', a === 'move' ? (this.input.device === 'pad' ? 'L' : controls.move === 'x' ? 'A D' : 'WASD') : this.input.label(a)), l); box.append(sp);
       }
     }
-    this.widget(d.talk ? null : d.widget);
+    this.widget(d.talk ? null : d.widget); this.taps(d.talk ? null : d.widget, controls);
 
     // an arrow on the rim toward an off-screen goal
     const tgt = stage && !d.talk && !d.choice ? (d.roam?.target?.() || (d.markers[0] && (d.markers[0].p || d.pos(d.markers[0])))) : null;
@@ -101,6 +101,15 @@ export class Hud {
     this.vis('arrow', on);
   }
 
+  // On touch, beats and sequences get buttons of their own.
+  taps(w, c) {
+    const kind = this.input.device === 'touch' && c && w ? (w.k === 'beats' && w.lanes > 1 ? 'beats' : w.k === 'keys' ? 'keys' : '') : '';
+    if (kind === this.tk) return; this.tk = kind; const box = $('taps'); box.textContent = ''; box.hidden = !kind;
+    const list = kind === 'beats' ? [['←', { lane: 0 }], ['●', { lane: 1 }], ['→', { lane: 2 }]] : kind === 'keys' ? [...['left', 'up', 'down', 'right'].map(k => [ARROWS[k], { key: k }]), ['●', { key: 'act' }]] : [];
+    list.forEach(([t, o], i) => { const b = el('button', '', t); b.type = 'button'; if (kind === 'beats') b.dataset.l = i; b.setAttribute('aria-label', o.key || ['Left', 'Centre', 'Right'][i]);
+      b.addEventListener('pointerdown', e => { e.preventDefault(); b.classList.add('on'); this.input.send(o); }); for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(ev, () => b.classList.remove('on'));
+      b.addEventListener('click', e => { if (e.detail === 0) this.input.send(o); }); box.append(b); });
+  }
   widget(w) {
     const sc = w?.k === 'score'; this.vis('score', sc);
     if (sc) { const k = `${w.an}|${w.a}|${w.b}|${w.bn}`; if (this.sk !== k) { this.sk = k; const e = $('score'); e.textContent = ''; e.append(el('small', '', w.an || 'Us'), `${w.a} – ${w.b}`, el('small', '', w.bn || 'Them')); } w = null; }
@@ -130,8 +139,9 @@ export class Hud {
       w.list.forEach((k, i) => this.wb.append(el('kbd', i < w.at ? 'ok' : i === w.at ? 'at' : '', ARROWS[k] || (this.input.device === 'touch' ? '●' : this.input.label(k)))));
     } else if (w.k === 'grid') {
       const sig = w.cells.map(c => c.text + (c.on ? 1 : 0) + (c.mark ? 1 : 0)).join() + w.at; if (sig === this.wsig) return; this.wsig = sig;
-      this.wb.style.gridTemplateColumns = `repeat(${w.cols}, 1fr)`; this.wb.textContent = '';
-      w.cells.forEach((c, i) => this.wb.append(el('span', `${c.on ? 'on' : ''} ${c.mark ? 'mark' : ''} ${i === w.at ? 'at' : ''}`, c.text)));
+      this.wb.style.gridTemplateColumns = `repeat(${w.cols}, 1fr)`;
+      if (this.wb.children.length !== w.cells.length) { this.wb.textContent = ''; w.cells.forEach((c, i) => { const b = el('button'); b.type = 'button'; b.tabIndex = -1; b.addEventListener('pointerdown', e => { e.preventDefault(); this.input.send({ cell: i, act: true }); }); b.addEventListener('click', e => { if (e.detail === 0) this.input.send({ cell: i, act: true }); }); this.wb.append(b); }); }
+      w.cells.forEach((c, i) => { const b = this.wb.children[i]; b.className = `${c.on ? 'on' : ''} ${c.mark ? 'mark' : ''} ${i === w.at && this.input.device !== 'touch' ? 'at' : ''}`; if (b.textContent !== String(c.text)) b.textContent = c.text; });
     }
   }
 }
