@@ -19,7 +19,8 @@ const floor = new THREE.Mesh(new THREE.CircleGeometry(60, 48), new THREE.MeshSta
 const cam = new THREE.PerspectiveCamera(30, 1, 0.01, 500);
 const R = { THREE, renderer, scene, camera: cam, q: { detail: 3, crowd: 1, cloth: 1, shadows: 2048, tier: 'high' }, tier: 'high', settings: { flash: 1, motion: 1, shake: 1 }, shade: m => m, capture: true,
   assets: { url: p => G + p, buffer: p => fetch(G + p).then(r => r.arrayBuffer()), json: p => fetch(G + p).then(r => r.json()), gltf: async p => { const { GLTFLoader } = await import(G + 'vendor/addons/loaders/GLTFLoader.js'); const { MeshoptDecoder } = await import(G + 'vendor/addons/libs/meshopt_decoder.module.js'); return new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(G + p); },
-    texture: (p, o = {}) => new THREE.TextureLoader().loadAsync(G + p).then(t => { if (o.srgb) t.colorSpace = THREE.SRGBColorSpace; return t; }) } };
+    texture: (p, o = {}) => new THREE.TextureLoader().loadAsync(G + p).then(t => { if (o.srgb) t.colorSpace = THREE.SRGBColorSpace; if (o.flipY !== undefined) t.flipY = o.flipY; t.anisotropy = o.aniso ?? 4; return t; }) } };
+globalThis.S3_HERO_PREVIEW = true; // show hero looks before a character's full wardrobe exists
 
 function light(h, c = [0, 0, 0]) {
   sun.position.set(c[0] + h * 1.5, c[1] + h * 2.5, c[2] + h * 2); sun.target.position.set(...c);
@@ -67,7 +68,7 @@ window.run = async job => {
       const K = await getCast(); await K.preload([c.cast]);
       if (window.prep) await window.prep(c, await getCast());
       const a = fakeActor(c.cast, c); const t0 = performance.now();
-      const f = K.create(c.cast, { seed: c.seed || 1, hero: true, actor: a, lod: c.lod ?? 0 }); holder.add(f.root); await K.ready();
+      const f = K.create(c.cast, { seed: c.seed || 1, hero: true, actor: a, lod: c.lod ?? 0, generated: !!c.old }); holder.add(f.root); await K.ready();
       if (c.held) for (const [s, id] of Object.entries(c.held)) { const g = new THREE.Group(); const m = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.06, 0.8), new THREE.MeshStandardMaterial({ color: '#ccc', metalness: 1, roughness: 0.3 })); m.position.z = 0.3; g.add(m); f.attach(s, g); }
       H = f.height; const cx = { ground: (x, y, z) => (c.slope ? x * c.slope : 0), camera: cam, dist: 2, held: {}, V: null, g: null };
       const fr = c.frame || 'full';
@@ -94,7 +95,7 @@ window.run = async job => {
       if (c.rider) { // {cast, socket, base}
         const { CAST } = await import(G + 'core/vocab.js'), sock = c.rider.socket || 'seat', ra = fakeActor(c.rider.cast, { base: c.rider.base || (sock === 'carry' ? 'carried' : 'ride') });
         a.body = CAST[a.cast][2]; ra.mount = { on: a, socket: sock }; ra.mode = 'fixed';
-        rider = K.create(c.rider.cast, { seed: 2, actor: ra, lod: 0 }); holder.add(rider.root); f.root.updateMatrixWorld(true); f.socket(sock).getWorldPosition(rider.root.position);
+        rider = K.create(c.rider.cast, { seed: 2, actor: ra, lod: 0, generated: !!c.old }); holder.add(rider.root); await K.ready(); f.root.updateMatrixWorld(true); f.socket(sock).getWorldPosition(rider.root.position);
         for (let t = 0; t < 0.6; t += dt) rider.update(dt, ra, cx);
       }
       stats.push({ cast: c.cast, ms: Math.round(performance.now() - t0), ...(f.stats?.() || {}) });
