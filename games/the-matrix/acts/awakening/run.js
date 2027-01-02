@@ -1,6 +1,6 @@
 // Traversal for the rooftop chase and the race to the phone. A self-contained controller so
 // gaps, vaults and leaps behave the same whatever the combat controller does.
-import { A, clamp, damp, lerp, dist2, mix3, yawTo, wrap, dampAngle, diff, sfx, fire } from './lib.js';
+import { A, clamp, damp, lerp, dist2, mix3, yawTo, wrap, dampAngle, diff, sfx, fire, tallness, aspectOf } from './lib.js';
 import { DRAW } from './hud.js';
 import { painter } from './play.js';
 
@@ -125,9 +125,15 @@ export function chase(g, a, o) {
   const st = { cs: -4, shotT: 3, aim: 0, mercy: 0, hp: 100, shots: 0, back: 0, pinned: 0 };
   const end = o.route[o.route.length - 1];
   g.objective(o.text, end); if (o.hint) g.hint(o.hint, o.hintSec || 6);
-  g.cam.follow({ dist: A.chaseCamDistM, fov: A.chaseCamFov, shoulder: 0.3, snap: true, yaw: R.at(R.project(a.pos)).yaw, pitch: -0.12 });
+  // Close behind the shoulder. Upright screens centre her and stand a little further off; leaps pull back.
+  const tall = tallness(aspectOf(g)), dist0 = A.chaseCamDistM + tall * 0.5;
+  g.cam.follow({ dist: dist0, height: A.chaseCamHeightM, fov: A.chaseCamFov, shoulder: A.chaseCamShoulderM * (1 - tall), snap: true, yaw: R.at(R.project(a.pos)).yaw, pitch: -0.1 });
   let idle = 0;
-  g.cam.assist = (c, _, dt) => { idle = g.input.lookX ? 0 : idle + dt; if (idle > 0.8 && run.speed > 2) c.yaw = dampAngle(c.yaw, R.at(R.project(a.pos) + 4).yaw, A.chaseCamK * 0.6, dt); c.baseFov = A.chaseCamFov + A.chaseFovGain * clamp((run.speed - 5) / 6, 0, 1); };
+  g.cam.assist = (c, _, dt) => {
+    idle = g.input.lookX ? 0 : idle + dt; if (idle > 0.8 && run.speed > 2) c.yaw = dampAngle(c.yaw, R.at(R.project(a.pos) + 4).yaw, A.chaseCamK * 0.6, dt);
+    c.baseFov = A.chaseCamFov + A.chaseFovGain * clamp((run.speed - 5) / 6, 0, 1);
+    c.dist = damp(c.dist, dist0 + (run.move?.kind === 'leap' ? A.chaseLeapPullM : 0), 3, dt);
+  };
   const k = diff(g, 0.8, 1, 1.08);
   return g.activity({ kind: 'chase', control: 'run', touch: o.fireBack ? ['jump', 'sprint', 'attack', 'dodge'] : ['jump', 'sprint'], labels: { attack: 'Fire', dodge: 'Evade' }, state: { draw: painter(DRAW.chase), danger: 0, aim: 0, gapLabel: o.gapLabel || 'Lead' },
     update(s, dt, g, inp) {

@@ -311,3 +311,12 @@ export const bend = (a, o = {}) => (a.data.bend = { now: 1, ...o });
 export const unbend = (a, now = false) => { if (!a.data.bend) return; if (now) delete a.data.bend; else Object.assign(a.data.bend, { now: 0, w: 0, rate: 5 }); };
 // Hold a body still for close staging: no idle glances, fidgets or talking gestures.
 export const still = (a, o = {}) => { Object.assign(a.data, { glance: false, fidget: false, gestures: false, ...o }); return a; };
+// The hotel corridor and room 303 on the night of the opening.
+export const HOTEL_NIGHT = { ambient: { sky: '#6a9aa0', ground: '#2a3a3a', intensity: 0.5, fill: 0.5 }, fog: { density: 0.012, color: '#0e2426' }, vol: false,
+  fill: { key: 0.7, rim: 1.2, color: '#c0e4e8', rimColor: '#70e0e8' }, charLimit: 1.3, autoExposure: false, exposure: 0.8, grade: { teal: 0.9, contrast: 1.1, cool: 0.2 }, bloom: 0.1, vignette: 0.4 };
+// Probe the hotel room so staging fits whatever layout finale ships.
+export function roomBox(g) {
+  const c = g.anchor('room_mid'), o = [c[0], 1.2, c[2]];
+  const hit = (d, f) => g.world.raycast(o, d, 12, 'walk')?.t ?? f;
+  return { c, e: c[0] + hit([1, 0, 0], 3), n: c[2] - hit([0, 0, -1], 3), s: c[2] + hit([0, 0, 1], 3), w: c[0] - hit([-1, 0, 0], 3) };
+}

@@ -4,6 +4,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from kit import *
 import props as pr
 from city import *
+import canyon
 
 D = layout('roofs')['default']; LY = D['layout']; ROOFS, G, ST, ESC = LY['roofs'], LY['ground'], LY['stair'], LY['escape']
 b = B(21); C = cm(); P = pr.pal()
@@ -33,7 +34,11 @@ def block(i, x0, z0, x1, z1, y):
             cornice(b, pale if hero else C['stone'], w, -1.1, 1.0, hero)
             # low parapet, easy to clear
             b.bx(wall, 0, 0, -0.3, w, 0.35, 0, skip='y'); b.bx(C['stone'], -0.04, 0.35, -0.36, w + 0.04, 0.43, 0.06, skip='y')
-            if hero:
+            if hero and (i, yaw) in ((4, 0), (5, PI)):
+                # canyon.py builds this front; spend the same random numbers so the rest stays put
+                for _ in range(9 * int(w / 3)):
+                    if b.rnd() < 0.12: b.r.randrange(8)
+            elif hero:
                 n = int(w / 3)
                 for f in range(9):
                     for k in range(n):
@@ -220,30 +225,12 @@ for j, (x, z, h) in enumerate(tall):
         if 6 < d < 22 and yat(x, z) == yat(x2, z2) and b.rnd() < 0.5:
             b.cable(C['iron'], (x, yat(x, z) + min(h, 5), z), (x2, yat(x2, z2) + min(h2, 5), z2), 0.6, 0.015, 8, 3); break
 
-# ---- fire escape on the west face of roof 7 (x = -96), facing -X
-with b.at(-96, 0, 12, -PI / 2):
-    ey = ESC['y']
-    b.bx(L('metal_grate'), -2.5, ey - 0.08, 0, 2.5, ey, 2.4)
-    for yy in (0.5, 1.05):
-        b.bx(C['iron'], -2.5, ey + yy, 2.37, 2.5, ey + yy + 0.04, 2.41)
-        for s in (-1, 1): b.bx(C['iron'], s * 2.5 - 0.02, ey + yy, 0, s * 2.5 + 0.02, ey + yy + 0.04, 2.4)
-    for j in range(21): b.box(C['iron'], -2.5 + j * 0.25, ey + 0.52, 2.39, 0.025, 1.05, 0.025)
-    for s in (-1, 1):
-        for j in range(8): b.box(C['iron'], s * 2.5, ey + 0.52, 0.3 * j + 0.15, 0.025, 1.05, 0.025)
-        b.rod(C['iron'], (s * 2.3, ey - 1.5, 0), (s * 2.3, ey, 2.2), 0.04, 4)
-    # ladder to the roof
-    for s in (-0.25, 0.25): b.tube(C['iron'], [(s, ey, 0.15), (s, 1.9, 0.15), (s, 2.2, -0.1), (s, 2.0, -0.5), (s, 1.0, -0.5)], 0.025, 5)
-    for j in range(36): b.rod(C['iron'], (-0.25, ey + 0.3 + j * 0.3, 0.15), (0.25, ey + 0.3 + j * 0.3, 0.15), 0.015, 4)
-    b.bx(C['brick'], -10, G, -0.05, 10, 1, 0.02, skip='zyY')
-    with b.at(1.4, ey + 0.8, 0.12):
-        b.panel(E('hallwin', '#6a8a78', 0.6), 0, 0.8, -0.08, 1.2, 1.6, None); pr.window_frame(b, P['wood'], None, 1.3, 1.7, 2, 2)
-    for f in range(8):
-        for k in (-7, -4, 5, 8): window(b, C, k, -1.5 - f * 3.6, 0.04, 1.3, 1.8, 0.1)
-    fire_escape(b, C['iron'], 0, ey - 0.6 - 3 * 3.6, 3, 3.6)
-    # alley opposite
+# ---- fire escape on the west face of roof 7. The old front drew these random numbers; spend them to keep the rest.
+for _ in range(32):
+    if b.rnd() < 0.1: b.r.randrange(8)
+with b.group('spent'):
     with b.at(30, G, 12, PI): facade(b, C, 60, 9, C['dbrick'], detail=1, shops=False, lit=0.08)
-    b.ball(E('alleylamp', '#ffd8a0', 8), -3, G + 6, 0.6, 0.15, 8); b.rod(C['iron'], (-3, G + 6.2, 0), (-3, G + 6.2, 0.6), 0.03)
-    with b.at(5, G, 1.2): pr.dumpster(b, M('dump', '#24382c', 0.6), P)
+canyon.escape(b, C, P, G, ESC, neonm)
 
 # ---- ground and surroundings
 b.quad(L('asphalt_wet'), (-400, G, 500), (400, G, 500), (400, G, -300), (-400, G, -300))
@@ -253,6 +240,8 @@ near = [(-85, -22, 26, 26, 26), (-55, -26, 26, 30, 30), (-22, -30, 30, 30, 22), 
         (-38, 190, 28, 30, 30), (44, 192, 28, 34, 40), (0, 250, 50, 26, 24), (-150, 10, 30, 60, 45), (-40, -70, 40, 30, 36), (40, -60, 30, 30, 60), (-90, 100, 40, 40, 40)]
 fm = [L('facade_brick', 'n1', lit=0.1, seed=3), L('facade_old', 'n2', lit=0.14, seed=5), L('facade_office', 'n3', lit=0.08, seed=7, tint='#5a5c58'), L('facade_brick', 'n4', lit=0.2, seed=9, tint='#6a5048')]
 for j, (x, z, w, d, h) in enumerate(near):
+    # Blocks that would stand in the canyon's frontage or the alley's give way to them.
+    b.g = b._grp('spent', (0, 0, 0), {}) if z + d / 2 > 126 and z - d / 2 < 192 or j == 0 else b.groups['static']
     tower(b, fm[j % 4], x, z, w, d, h, G); t = G + h
     b.bx(tar, x - w / 2, t, z - d / 2, x + w / 2, t + 0.1, z + d / 2, skip='y')
     for (sx, sz), yaw, ww in edges(x - w / 2, z - d / 2, x + w / 2, z + d / 2):
@@ -268,14 +257,11 @@ for j, (x, z, w, d, h) in enumerate(near):
             b.box(C['iron'], 0, 6, 0, 12, 4.6, 0.3); b.panel(neonm, 0, 6, 0.2, 11.6, 4.3, cell(j % 4, 2, 4))
     if h > 42: b.rod(C['iron'], (x, t, z), (x, t + 14, z), 0.2, 4); b.ball(red, x, t + 14, z, 0.4, 6)
     b.ball(E('hutlamp', '#ffd8a0', 6), x - w / 4, t + 2.6, z + 2.1, 0.15, 4)
-# street lamps far below in the chasm
-for j in range(30): b.box(E('sodium', '#ffcf90', 8), -120 + j * 9, G + 7, 159 + (5 if j % 2 else -5), 0.6, 0.2, 0.6)
+b.g = b.groups['static']; del b.groups['spent']
+canyon.canyon(b, C, G, LY['canyon'], ROOFS, pale, fm, neonm)
+# street lamps far below
 for j in range(40): b.box(E('sodium', '#ffcf90', 8), 24 + (3 if j % 2 else -3), G + 7, -60 + j * 8, 0.6, 0.2, 0.6)
-# traffic far below
-for j in range(24):
-    x = b.rnd(-100, 120); s = 1 if j % 2 else -1; z = 159 + s * 2.5
-    b.on(M('carbody', '#15181a', 0.4, 0.5), x, G, z, 4.4, 1.4, 1.8)
-    for o in (-0.6, 0.6): b.box(E('carhead', '#fff0d0', 8), x + s * 2.25, G + 0.7, z + o, 0.1, 0.2, 0.3); b.box(red, x - s * 2.25, G + 0.8, z + o, 0.1, 0.2, 0.3)
+for j in range(24): b.rnd(-100, 120)  # spent, as above
 
 # ---- stairwell building
 x0, z0, x1, z1, top = ROOFS[6]; F = ST['floor']; wx, wy, wz = ST['win']

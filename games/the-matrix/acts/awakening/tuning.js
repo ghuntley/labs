@@ -8,7 +8,7 @@ export const A = {
   leapPerfectM: 1.0, leapBoostMps: 1.5, boostDecaySec: 1.2,
   vaultMaxM: 1.3, vaultProbeM: 0.9, vaultSec: 0.5,
   mantleM: 0.9, fallResetM: 9,
-  chaseCamDistM: 4.2, chaseCamFov: 60, chaseFovGain: 8, chaseCamK: 2.2,
+  chaseCamDistM: 2.8, chaseCamHeightM: 1.4, chaseCamShoulderM: 0.5, chaseCamFov: 52, chaseFovGain: 5, chaseLeapPullM: 0.7, chaseCamK: 2.2,
   // Pursuers
   chaserGapM: 14, chaserCatchM: 2.2, chaserSpeedMps: 8.0, chaserBand: 0.25,
   chaserGraceSec: 1.5, shotEverySec: 2.4, shotTelegraphSec: 0.6, shotDamage: 12, mercySec: 1,

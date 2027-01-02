@@ -1,25 +1,17 @@
 import lines from './lines/trace.js';
-import { frame, cov, range, bodyPoint, paired, travelAt, mood, lerp, clipOr, begin, hold, q, hero, scene, seat, npc, shot, cover, reply, explore, qte, reveal, impact, fire, drive, follow, local, dist2, yawTo, clamp, chatter, aside, sweep, A, bend, unbend } from './lib.js';
+import { frame, cov, range, bodyPoint, paired, travelAt, mood, lerp, clipOr, begin, hold, q, hero, scene, seat, npc, shot, cover, reply, explore, qte, reveal, impact, fire, drive, follow, local, dist2, yawTo, clamp, chatter, aside, sweep, A, bend, unbend, HOTEL_NIGHT, roomBox } from './lib.js';
 import { overlay, trace, breathe, attend, swipe } from './play.js';
 
 const NIGHT = { variant: 'night' };
-const DARK = { ambient: { sky: '#6a9aa0', ground: '#2a3a3a', intensity: 0.5, fill: 0.5 }, fog: { density: 0.012, color: '#0e2426' }, vol: false,
-  fill: { key: 0.7, rim: 1.2, color: '#c0e4e8', rimColor: '#70e0e8' }, charLimit: 1.3, autoExposure: false, exposure: 0.8, grade: { teal: 0.9, contrast: 1.1, cool: 0.2 }, bloom: 0.1, vignette: 0.4 };
 const MOOD = { key: 0.8, rim: 1.5, color: '#d8f4f4', rimColor: '#70e8f0' };
 // Dress the shared hotel set for the opening: torch beams, debris, the stencilled wall.
 function dress(g, o = {}) {
   const st = begin(g, { torches: [], aim: {}, dropped: [], bulb: 0, house: 0.15, mood: MOOD, room: roomBox(g), ...o });
-  mood(g, DARK);
+  mood(g, HOTEL_NIGHT);
   for (const e of [...g.emitters.values()]) if (e.name === 'dust_motes') e.stop();
   g.emit('dust_motes', { pos: [st.room.c[0], 1.5, st.room.c[2]], size: [6, 2.5, 6], count: 60 });
   g.addProp('awk303', { model: 'awk303', pos: [0, 0, 0], size: [0.1, 0.1, 0.1] });
   return st;
-}
-// Probe the hotel room so staging fits whatever layout finale ships.
-function roomBox(g) {
-  const c = g.anchor('room_mid'), o = [c[0], 1.2, c[2]];
-  const hit = (d, f) => g.world.raycast(o, d, 12, 'walk')?.t ?? f;
-  return { c, e: c[0] + hit([1, 0, 0], 3), n: c[2] - hit([0, 0, -1], 3), s: c[2] + hit([0, 0, 1], 3), w: c[0] - hit([-1, 0, 0], 3) };
 }
 function openDoor(g, now) { const d = g.prop('door303'); if (g.setDef.anchors.room_back || g.setDef.anchors.escape) return now ? d.set({ state: 1 }) : d.to({ state: 1 }, 0.25); const y = d.home.rot[1] - 1.7; return now ? d.set({ yaw: y }) : d.to({ yaw: y }, 0.25); }
 function cops(g, spots) {
