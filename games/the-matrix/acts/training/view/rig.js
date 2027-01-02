@@ -82,6 +82,7 @@ export function shotRig(S, o = {}) {
     on = true; centre(); axes();
     if (subj) facing(subj, face); else face.copy(f).negate();
     let s = cfg.side === 'left' ? -1 : cfg.side === 'right' ? 1 : typeof cfg.side === 'number' ? cfg.side : 0;
+    if ((cfg.side === 'short' || cfg.side === 'broad') && Math.abs(face.dot(rt)) > 0.08) s = face.dot(rt) * (cfg.side === 'short' ? 1 : -1);
     if (!s) {
       // Take the side of the strongest nearby practical, else the side the face turns toward.
       let from = cfg.from;
@@ -116,7 +117,8 @@ export function shotRig(S, o = {}) {
     if (age < 0.5) measure();
     const steady = Math.max(0.05, R.steadyExposure || 1), live = clamp(R.exposure || steady, steady / 6, steady * 6), want = steady * Math.pow(live / steady, 0.9);
     ex = fresh || !ex || !rdt || R.capture ? want : ex + (want - ex) * Math.min(1, rdt * 5);
-    const gain = (play ? cfg.play : 1) * (c.rig ?? 1) * cfg.gain, tk = !subj ? 1 : group.length ? Math.max(group.reduce((s, a) => s + tone(a), 0) / group.length, 0.85 * Math.max(...group.map(tone))) : tone(subj);
+    const fl = cfg.flicker === 'candle' ? 1 - 0.05 * (S.V.settings?.flash ?? 1) * (0.5 + 0.5 * Math.sin(S.t * 9.1) * Math.sin(S.t * 5.3 + 1)) : 1;
+    const gain = (play ? cfg.play : 1) * (c.rig ?? 1) * cfg.gain * fl, tk = !subj ? 1 : group.length ? Math.max(group.reduce((s, a) => s + tone(a), 0) / group.length, 0.85 * Math.max(...group.map(tone))) : tone(subj);
     const dist = 1.6 + Math.min(spread, 1.5) * 1.2, cone = Math.atan((0.8 + spread) / dist) + 0.1, decay = group.length ? 1 : 1.5, flat = subj && !group.length && lying(subj);
     let ang = cfg.angle, el = cfg.elevation;
     if (group.length) { ang = Math.min(ang, 50); el = Math.min(el, 24); }

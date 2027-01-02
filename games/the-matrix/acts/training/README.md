@@ -67,7 +67,7 @@ Mechanics in `play.js`: `struggle`, `steady`, `timing`, `lookAround`, `balance`,
 
 - `view/scans.js` loads scanned CC0 surfaces packed by `scans.py` into `assets/training/tex/`. Builders name them with `SC(id, tag, ...)`; views call `await S.scans([...])` and `S.scan(id, o)`. Phones and lower tiers hold smaller maps.
 - `view/rig.js` lights the subject of this act's cutscenes. `S.shotLight(desc)` sets a set's default, `ch(g, { light })` a beat's, and `light` and `subject` on any camera call one shot's. The fields are those of the renderer's shot lighting, which takes over where `R.shotLight` exists. Other acts using the shared sets are left alone.
-- `view/screens.js` animates the ship's monitors.
+- `view/screens.js` animates the ship's monitors. `view/bokeh.js` opens small bright sources into discs when a long lens defocuses them.
 - `view/pbr.js` bakes tileable PBR sets (chitin, hose, iron, plating, membrane, flesh, soil, gunk, asphalt, bark, leaf, paper, ripple). `surface(kind, { color, rough, metal, tile, pom, cut, finish, hook })` returns a standard material for UVs in metres. Kinds with relief pack height into the normal map's blue channel and set `userData.pom` for `relief/`. `extend()` adds shader code after the stock chunks and leaves those in place.
 - `finish.sss` or `scatter()` adds subsurface scattering. The shared finish does it where the renderer offers it; otherwise a pass of our own does.
 - Every set scales weathering, imperfections and edge wear with `env.finish`.

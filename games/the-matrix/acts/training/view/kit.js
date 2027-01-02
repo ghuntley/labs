@@ -272,6 +272,8 @@ export async function stage(ctx, name, o = {}) {
     if (fixFor !== s) { fixFor = s; fix.copy(want); } else fix.lerp(want, 1 - Math.exp(-3 * rdt));
     const cam = R.camera; cam.position.addScaledVector(fix, 0.5);
     lookV.set(c.look[0] + fix.x, c.look[1] + fix.y, c.look[2] + fix.z);
+    // Focus on the eyes themselves; long lenses have little depth to spare.
+    if (c.focusOverride === undefined && s.k >= 1) c.focus = Math.hypot(e[0] - cam.position.x, e[1] - cam.position.y, e[2] - cam.position.z);
     cam.lookAt(lookV); cam.rotateZ(c.roll * (V.settings?.motion ?? 1) + c.shake[2] * (V.settings?.shake ?? 1)); cam.updateMatrixWorld();
   };
   // A follow camera squeezed into someone's head would show only hair or coat. The engine restores visibility next frame.
