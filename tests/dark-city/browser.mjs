@@ -260,7 +260,7 @@ try {
     await ev(p1, () => { DC.game.tuner.will = 10; DC.game.tuner.idle = -100; });
     await p2.click('#aid'); await wait(p1, () => DC.game.tuner.will === 100);
     await wait(p1, () => DC.link.world.will > 0);
-    await go(p2, 'inspector', 0, 'go'); await wait(p1, () => +document.body.dataset.ghosts === 0);
+    await go(p2, 'inspector', 0, 'go'); await wait(p1, () => +document.body.dataset.ghosts === 0 && [...DC.link.peers.values()].some(q => q.s.s >> 4 === 3));
     await p1.click('#pause'); await p1.click('#follow button'); await playing(p1, 'inspector', 0);
     await wait(p2, () => DC.link.peers.size === 1);
     await p2.keyboard.press('Escape'); await screen(p2, 'paused'); await wait(p1, () => DC.link.peers.size === 0);
