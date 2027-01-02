@@ -238,14 +238,14 @@ export class Renderer {
     });
   }
 
-  aimSun(focus) {
+  aimSun(focus, lead = 0.35) {
     const { cam, sun } = this;
     if (this.q.shadow) {
       const R = this.shadowR, sc = sun.shadow.camera;
-      if (sc.right !== R) { sc.left = sc.bottom = -R; sc.right = sc.top = R; sc.near = 1; sc.far = R * 6; sc.updateProjectionMatrix(); sun.shadow.bias = -0.0004; sun.shadow.normalBias = R / 900; }
+      if (sc.right !== R) { sc.left = sc.bottom = -R; sc.right = sc.top = R; sc.near = 1; sc.far = R * 6; sc.updateProjectionMatrix(); sun.shadow.bias = -0.0004; sun.shadow.normalBias = Math.max(R / 900, 0.006); sun.shadow.radius = R < 8 ? 3 : 1.5; }
       // snap to texels to stop shimmering
       cam.getWorldDirection(fwd); fwd.y = 0; fwd.normalize();
-      tmp.copy(focus).addScaledVector(fwd, R * 0.35);
+      tmp.copy(focus).addScaledVector(fwd, R * lead); if (!lead) tmp.y += 1;
       const tx = (R * 2) / this.q.shadow;
       tmp.x = Math.round(tmp.x / tx) * tx; tmp.z = Math.round(tmp.z / tx) * tx;
       sun.target.position.copy(tmp); sun.position.copy(tmp).addScaledVector(this.sunDir, R * 3);

@@ -46,3 +46,7 @@ Look fields: `bakeGain`, `bakeTint`. Set `userData.noBake` on a material or obje
 
 ## Generated interiors
 `relight.py` captures the generated interiors with `capture.mjs` and bakes volumes, per-lamp visibility and reflections into `assets/light/`. The nearest lamps stay live for crisp highlights; their shadows and all bounce come from the bake. `?norelight` turns this off.
+
+## Characters
+Indoors the light on each person is arranged as one key from the far side of the face, a quieter fill and a kicker, all taken from the scene's own lights and colour. The key of the subject nearest the middle of the view casts live shadows. Tune with `runtime={'faceShape': 0..1, 'faceKeyShare': .., 'faceGain': ..}`.
+Vertex light is stored per sample, with the vertex-to-sample table kept once in the set. Animated groups carry their bounced light too.

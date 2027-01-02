@@ -143,3 +143,27 @@ export function probeTexture(img, P) {
   for (let i = 1; i < 5; i++) { const lw = P.w >> i; L.push([P.w, y, lw, lw / 2]); y += lw / 2; }
   return { t, w, h, rects: L.map(([a, b, cw, ch]) => [a / w, b / h, cw / w, ch / h]), band: P.w / 2 / h };
 }
+
+// Which light sample each vertex reads: zigzag varint-free deltas in three byte planes.
+export function unindex(src) {
+  const n = src.length / 3, o = new Int32Array(n); let a = 0;
+  for (let i = 0; i < n; i++) { const z = src[i] | (src[n + i] << 8) | (src[2 * n + i] << 16); a += (z >>> 1) ^ -(z & 1); o[i] = a; }
+  return o;
+}
+
+// Spreads clustered samples over the vertices of a mesh and eases the steps between clusters along its edges.
+export function spread(src, w, ix, at, n, index, passes = 2) {
+  let A = new Float32Array(n * w), B = new Float32Array(n * w); const C = new Float32Array(n);
+  for (let j = 0; j < n; j++) { const o = ix[at + j] * w; for (let c = 0; c < w; c++) A[j * w + c] = src[o + c]; }
+  if (!index) return A;
+  for (let p = 0; p < passes; p++) {
+    for (let j = 0; j < n; j++) { C[j] = 2; for (let c = 0; c < w; c++) B[j * w + c] = A[j * w + c] * 2; }
+    for (let t = 0; t < index.length; t += 3) for (let e = 0; e < 3; e++) {
+      const a = index[t + e], b = index[t + (e + 1) % 3]; C[a]++;
+      for (let c = 0; c < w; c++) B[a * w + c] += A[b * w + c];
+    }
+    for (let j = 0; j < n; j++) { const k = 1 / C[j]; for (let c = 0; c < w; c++) B[j * w + c] *= k; }
+    [A, B] = [B, A];
+  }
+  return A;
+}

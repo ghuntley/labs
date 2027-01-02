@@ -117,8 +117,9 @@ export function bind(mat, o = {}) {
       pre = `bsOnF = uBsO.x; if (bsOnF > .5) { bsE = bsSH(inverseTransformDirection(normal, viewMatrix)); bsSun = uBsO.y; bsSpec = uBsO.z; bsRef = uBsSH[0].w; }`;
       keys = `if (bsOnF > .5) {
         for (int i = 0; i < ${K}; i++) { if (float(i) >= uBsO.w) break; IncidentLight kl; kl.direction = normalize((viewMatrix*vec4(uBsKD[i].xyz,0.)).xyz);
-          kl.color = uBsKC[i].rgb * mix(1., bsSh, uBsKD[i].w*uBsMisc.w); kl.visible = true;
-          float r0 = material.roughness; material.roughness = max(r0, uBsKC[i].w);
+          float sw = uBsKD[i].w*uBsMisc.w*smoothstep(.8,.97,dot(uBsKD[i].xyz,uBsKey.xyz))*step(.001,uBsKey.w);
+          kl.color = uBsKC[i].rgb * mix(vec3(1.), ${o.kind === 'skin' ? 'pow(vec3(max(bsSh,.001)), vec3(.7,1.,1.15))' : 'vec3(bsSh)'}, sw); kl.visible = true;
+          float r0 = material.roughness; ${o.kind === 'eye' ? '' : 'material.roughness = max(r0, uBsKC[i].w);'}
           RE_Direct(kl, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight); material.roughness = r0; }
         ${rimK ? `if (uBsRim.w > 0.) { float fr = pow(1.-saturate(dot(nonPerturbedNormal, geometryViewDir)), 3.);
           vec3 back = normalize(vec3(0., .5, -1.)); float side = saturate(dot(nonPerturbedNormal, back)*.7+.5);

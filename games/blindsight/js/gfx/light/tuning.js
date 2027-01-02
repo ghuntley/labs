@@ -7,20 +7,26 @@ export const LIGHT = {
   faceCeilSlope: 0.35,
   faceDesat: 0.2,         // share of colour taken out of light on characters
   faceDesatStrong: 0.5,    // extra share for strongly coloured light
-  faceKeyMaxElev: 0.7,    // keys from straight overhead are lowered to this (y of the unit vector)
-  faceKeyRatio: 5,         // strongest key against the ambient mean
-  faceGain: 1.5,
-  faceFrontRel: 2.2,       // light wanted on the side a figure faces, against the mean
-  faceFrontMax: 2.0,       // most that may be added to reach it
-  faceFrontYaw: 0.7,       // radians off the facing axis
-  faceFrontElev: 0.4,
-  faceRim: 0.6,           // rim as a share of the ambient light
+  faceKeyRatio: 5,         // strongest key against the ambient mean, outdoors
+  faceGain: 1.25,
+  faceShape: 1,         // how far light on people is steered toward a portrait arrangement
+  faceKeyShare: 0.72,
+  faceKeyGain: 1.5,
+  faceShort: 0.9,         // radians between lens and key; 0 leaves the side to the scene      // share of all light on a person carried by the key
+  faceKeyYawMin: 0.6,      // radians off the facing axis
+  faceKeyYawMax: 1.25,
+  faceKeyElevMin: 0.38,    // y of the unit vector toward the key
+  faceKeyElevMax: 0.55,
+  faceFillTop: 0.45,
+  faceKick: 0.45,          // kicker against the key
+  faceRim: 0.15,           // rim as a share of the key light
   keyBlendPerS: 8,
   keyMinRel: 0.03,
   // shadows of characters under the dominant key indoors
-  charShadow: 0.55,
-  charSelfShadow: 0.7,
-  charShadowRadiusM: 7,
+  charShadow: 0.4,
+  charSelfShadow: 0.85,
+  charShadowRadiusM: 5,
+  charShadowNearM: 2.2,
   charShadowTurnPerS: 3,
   bakedSpec: 0.8,
   volOffsetCells: 0.5,

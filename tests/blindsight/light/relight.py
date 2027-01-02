@@ -100,7 +100,7 @@ def build(d, id):
 
 def run(d, id, Q):
     S, K = build(d, id); BK.prepare(S, Q); V = SC.variant(S, 'default')
-    job = BK.Job(S, V, Q, OUT); job.volume(); job.exposure()
+    job = BK.Job(S, V, Q, OUT); job.volume(); job.exposure(); job.group_share()
     n = len(job.src); vis = job.B.vis(job.sp, list(range(n)), 16)
     # lamps share four visibility channels; neighbours take different ones
     P = np.array([l['pos'] for l in job.src]); R = np.array([r[7] for r in job.L[:n]]); ch = np.full(n, -1)

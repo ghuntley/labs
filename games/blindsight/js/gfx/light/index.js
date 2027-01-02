@@ -24,13 +24,17 @@ const quiet = () => { look.fill.value.multiplyScalar(0.3); look.rim.value.multip
 
 // The first cast has no setLight of its own.
 function adopt(f) {
+  if (f?.meshes && !f.bsSeen) {
+    // hair cards would throw solid shadows across the face
+    f.bsSeen = true; for (const m of f.meshes) if (/hair/i.test(m.name)) m.castShadow = false;
+  }
   if (!f || f.setLight || !f.mats || f.o?.ghost) return;
   let h = null;
   for (const m of f.mats) h = bind(m, { mode: 'object', kind: f.def?.rig === 'human' ? 'cloth' : 'creature', share: h });
   f.mesh.receiveShadow = true;
   f.setLight = s => h.set(s);
 }
-const _p = new THREE.Vector3();
+const _p = new THREE.Vector3(), _f = new THREE.Vector3();
 function figures(view) { return [...view.figs.values(), ...view.crowd.map(e => e.f), ...(view.extra || [])]; }
 
 export async function apply(h, o = {}) {
@@ -88,10 +92,15 @@ export async function install(hub) {
     },
     update(dt, t, view) {
       if (!active) return;
-      let best = null, bd = 1e9; const cam = view.R.cam.position;
-      for (const f of view.figs.values()) { if (!f.setLight) adopt(f); if (!f.root.visible) continue; const d = f.root.position.distanceToSquared(cam); if (d < bd) { bd = d; best = f; } }
+      // the subject: whoever is nearest the middle of the view
+      let best = null, bd = 1e9; const cam = view.R.cam.position; view.R.cam.getWorldDirection(_f);
+      for (const f of view.figs.values()) {
+        if (!f.setLight || (f.meshes && !f.bsSeen)) adopt(f); if (!f.root.visible) continue;
+        _p.subVectors(f.root.position, cam); _p.y += 1.3; const d = _p.length(); if (d > 20 || d < 1e-3) continue;
+        const c = _p.dot(_f) / d, s = d * (1 + 6 * (1 - c)) * (f === active.subject ? 0.8 : 1); if (s < bd) { bd = s; best = f; }
+      }
       for (const f of view.extra || []) if (!f.setLight) adopt(f);
-      active.focus = best && bd < 400 ? best.root.position : null;
+      active.subject = best;
       for (const g of active.groups) if (g.tag && active.S?.tagged[g.tag]) g.off = !active.S.tagged[g.tag].visible;
     },
     beforeRender(R, dt, focus) { active?.update(dt, R, focus); },

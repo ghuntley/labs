@@ -31,5 +31,40 @@
   "tags": [
    "light"
   ]
+ },
+ {
+  "id": "l-susan-side",
+  "scene": "briefing",
+  "tags": [
+   "light"
+  ],
+  "o": {
+   "line": "If they were hostile"
+  },
+  "face": {
+   "on": "susan",
+   "d": 0.8,
+   "a": -0.5
+  },
+  "at": 1.1
+ },
+ {
+  "id": "l-susan-wide",
+  "scene": "briefing",
+  "tags": [
+   "light"
+  ],
+  "o": {
+   "line": "If they were hostile"
+  },
+  "face": {
+   "on": "susan",
+   "d": 2.6,
+   "a": 0.2,
+   "dy": -0.3,
+   "fov": 40,
+   "dof": 0.3
+  },
+  "at": 1.1
  }
 ]
