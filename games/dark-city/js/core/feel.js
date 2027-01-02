@@ -61,7 +61,8 @@ export const F = {
   // composed follow camera (js/view/follow.js)
   camCompose: true, camStanceK: 2.5, camLeanK: 2.2, camTiltRad: 0.12, camTiltUpRad: 0.16, camPanRad: 0.1, camRunBackM: 0.4, camAheadM: 0.35, camAheadK: 2.5,
   // closer coverage of staged conversations (js/view/lens.js)
-  closeOn: true, closeFromM: 0.5, closeToM: 1.7, closeNearM: 0.42, closeMidM: 0.55, closeNearK: 0.55, closeMidK: 0.68, closeOutSec: 1.2,
+  closeOn: true, closeFromM: 0.45, closeToM: 1.7, closeNearM: 0.4, closeMidM: 0.5, closeNearK: 0.52, closeMidK: 0.62, closeOutSec: 1.2,
+  closeHeldM: 0.95, closeGestureM: 0.8,
   lensBars: 0.15, lensFollow: 2.5, lensDriftM: 0.006,
   shakeDecay: 1.5, shakeMaxM: 0.12, shakeMaxRad: 0.025,
 

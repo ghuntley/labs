@@ -57,6 +57,10 @@ export class Stage {
     this.flashK = 0; this.flashC = 0xffffff; this.fadeIn = 0; this.time = 0; this.extra = []; this.loops = {}; this.rocks = new Map(); this.texCache = new Map();
     this.post = {};
     this.rig.comfort = R.settings;
+    const figOf = a => { const r = this.figs.get(a.id); return r?.a === a ? r.fig : null; };
+    this.rig.hat = a => { const f = figOf(a); return typeof f?.hat === 'boolean' ? f.hat : undefined; };
+    this.rig.cab = a => !!figOf(a)?.ride?.closed;
+    this.rig.hand = a => { const f = figOf(a); if (!f?.bone) return null; const e = f.bone('handR', this.eyeV ||= new R.THREE.Vector3()); return [e.x, e.y, e.z]; };
     // Where a figure's eyes really are, for framing.
     this.rig.eyes = a => {
       const r = this.figs.get(a.id), f = r?.fig; if (!f?.bone || r.a !== a) return null;
