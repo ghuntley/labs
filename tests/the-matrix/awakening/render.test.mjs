@@ -14,6 +14,12 @@ import { resolveLook, LOOK_DEFS } from '../../../games/the-matrix/gfx/looks.js';
 import { chooseHdri } from '../../../games/the-matrix/gfx/hdri.js';
 import { lensBlur } from '../../../games/the-matrix/gfx/frame.js';
 import { TUNE } from '../../../games/the-matrix/gfx/tuning.js';
+import { strands } from '../../../games/the-matrix/acts/awakening/view/mirrors.js';
+import { patchSkin, calm, navelDent } from '../../../games/the-matrix/acts/awakening/view/skin.js';
+import { castMaterial, makeFx } from '../../../games/the-matrix/cast/shaders.js';
+import { resolve as resolveDress } from '../../../games/the-matrix/dress/config.js';
+import { propIds, decalIds } from '../../../games/the-matrix/dress/catalog.js';
+import { keepOut } from '../../../games/the-matrix/dress/safety.js';
 import { stage } from './gallery.mjs';
 
 const GAME = new URL('../../../games/the-matrix/', import.meta.url);
@@ -140,4 +146,49 @@ test('cinematic shots, wide ones included, get depth of field', async () => {
     assert.ok(blur(g.cam.aperture, d, fov), `wide at ${d} m`);
     const c = { pos: [0, 2, 0], look: [0, 2, d], fov }; softLens(c); assert.ok(blur(c.aperture, d, fov));
   }
+});
+
+test('the shared dressing understands every theme, keep-out and exclusion', () => {
+  for (const { key, d, v, env } of PLACES) {
+    const c = resolveDress({ ...d, ...d.variants?.[v], env }, v, [], { baseEnv: d.env.dress ?? null });
+    if (env.dress === false) { assert.ok(!c, key); continue; }
+    assert.ok(c?.recipe, `${key}: theme`);
+    for (const k of c.keepOut) assert.ok(keepOut(k, d.anchors), `${key}: keep-out`);
+    for (const z of [c, ...c.zones]) for (const a of z.avoid || []) assert.ok(propIds(a).length || propIds('#' + a).length || decalIds(a).length, `${key}: ${a}`);
+  }
+});
+
+test('liquid metal runs from a broad foot on the glass to the fingertip and thins before it snaps', () => {
+  const U = Object.fromEntries(['map', 'win', 'size', 'k', 'lit', 'time'].map(k => [k, { value: 0 }]));
+  const web = strands({ root: new THREE.Group() }, { U, local: (p, o) => o.copy(p) });
+  const V = (x, y, z) => new THREE.Vector3(x, y, z), s = web.list[0];
+  const spread = (len, k = 1) => {
+    web.set(0, V(0, 0, 0), V(0, 0, 1), V(0.03, 0, len), V(-0.3, 0, -1).normalize(), 0.008, k, 2);
+    const P = s.geometry.attributes.position, box = new THREE.Box3().setFromBufferAttribute(P);
+    assert.ok(P.array.every(Number.isFinite) && s.geometry.attributes.normal.array.every(Number.isFinite));
+    assert.ok(box.max.z > len, 'reaches the finger');
+    let r = 0; for (let i = 0; i < P.count; i++) if (Math.abs(P.getZ(i) - len * 0.6) < len * 0.05) r = Math.max(r, Math.abs(P.getY(i)));
+    return { r, foot: box.max.y };
+  };
+  const far = spread(0.18), weak = spread(0.18, 0.2);
+  assert.ok(far.r > 0.002 && weak.r < far.r, `${far.r} -> ${weak.r}`);
+  assert.ok(far.foot > far.r * 4, 'flares over the glass');
+  web.set(0, V(0, 0, 0), V(0, 0, 1), V(0, 0, 0.1), V(0, 0, -1), 0.008, 0);
+  assert.ok(!s.visible, 'snaps');
+});
+
+test('additions to the skin still find their place in the cast shader', () => {
+  const compile = m => { const lib = THREE.ShaderLib.standard, sh = { uniforms: {}, vertexShader: lib.vertexShader, fragmentShader: lib.fragmentShader }; m.onBeforeCompile(sh); return sh; };
+  const m = castMaterial('body', { fx: makeFx(1.8, 1, null) }), key = m.customProgramCacheKey();
+  assert.ok(patchSkin(m, 'probe', { body: '// in', after: '// after', swap: calm(0.5) }));
+  const src = compile(m).fragmentShader;
+  assert.ok(src.includes('// in') && src.includes('// after') && m.customProgramCacheKey() !== key);
+  for (const [, b] of calm(0.5)) assert.ok(src.includes(b), b);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute([0, 1.13, 0.1], 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute([0.25, 0.228], 2));
+  g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute([0, 0, 0, 0], 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute([1, 0, 0, 0], 4));
+  const bone = new THREE.Bone(), body = new THREE.SkinnedMesh(g, castMaterial('body', { fx: makeFx(1.8, 1, null) })); body.add(bone); body.bind(new THREE.Skeleton([bone]));
+  const w = navelDent({ bodyMesh: body }); assert.ok(w);
+  w.set(0.5, 1); assert.equal(compile(body.material).uniforms.awkDent.value.w, 0.5);
+  assert.ok(Math.abs(w.at(new THREE.Vector3()).y - 1.13) < 1e-4);
 });

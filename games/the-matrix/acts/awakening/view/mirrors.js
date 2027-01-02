@@ -10,7 +10,7 @@ const TAIL = `
 // ---------------------------------------------------------------- cheval glass
 const GLASS = {
   vertexShader: `varying vec2 vP; void main(){ vP=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
-  fragmentShader: `uniform sampler2D map; uniform sampler2D grime; uniform vec2 size; uniform vec4 win; uniform vec2 hit; uniform vec2 touch; uniform float time, heal, ripple, age, k, dent, lit;
+  fragmentShader: `uniform sampler2D map; uniform sampler2D grime; uniform vec2 size; uniform vec4 win; uniform vec2 hit; uniform vec2 touch; uniform float time, heal, ripple, age, k, dent, lit, pull;
     varying vec2 vP;
     float h1(float n){ return fract(sin(n*127.1)*43758.5453); }
     vec2 h2(vec2 p){ p=vec2(dot(p,vec2(127.1,311.7)),dot(p,vec2(269.5,183.3))); return fract(sin(p)*43758.5453); }
@@ -52,6 +52,14 @@ const GLASS = {
         w*=ripple;
         off+=q/(d+1e-3)*w*.004;
         off-=q*dent*exp(-d*d*120.)*.5;
+        if(pull>0.){
+          // Drawn out after the hand, the sheet stretches its reflection in toward the point of contact.
+          float a=atan(q.y,q.x+1e-5), s=pull*exp(-d*7.);
+          float ray=sin(a*6.+sin(a*2.+time*.7)*1.5+d*10.-time*1.5)*smoothstep(0.,.06,d);
+          off+=q/(d+.02)*s*(.05+.012*ray);
+          off+=vec2(-q.y,q.x)*s*.1*sin(d*20.-time*2.5);
+          shade*=1.+s*ray*.2; glint+=s*max(ray-.5,0.)*.5;
+        }
         glint+=max(w,0.)*.08; shade*=1.+w*.18;
       }
       vec2 uv=(vec2(1.-vP.x,vP.y)+vec2(-off.x,off.y)/size-win.xy)/win.zw;
@@ -79,7 +87,7 @@ export function chevalGlass(ctx, w, h) {
     }
   });
   const U = { map: { value: F.tex }, grime: { value: grime }, size: { value: new THREE.Vector2(w, h) }, hit: { value: new THREE.Vector2(-0.12, 0.12) }, touch: { value: new THREE.Vector2() },
-    time: { value: 0 }, heal: { value: 0 }, ripple: { value: 0 }, age: { value: 0 }, k: { value: 1 }, dent: { value: 0 }, lit: { value: 1 }, win: { value: new THREE.Vector4(0, 0, 1, 1) } };
+    time: { value: 0 }, heal: { value: 0 }, ripple: { value: 0 }, age: { value: 0 }, k: { value: 1 }, dent: { value: 0 }, pull: { value: 0 }, lit: { value: 1 }, win: { value: new THREE.Vector4(0, 0, 1, 1) } };
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.ShaderMaterial({ uniforms: U, ...GLASS }));
   mesh.userData.noGI = mesh.userData.noAO = true; mesh.userData.tex = grime;
   const inv = new THREE.Matrix4(), e = new THREE.Vector3(), X = new THREE.Vector3(), Y = new THREE.Vector3(), N = new THREE.Vector3(), C = new THREE.Vector3(), m = new THREE.Matrix4();
@@ -117,7 +125,7 @@ export function chevalGlass(ctx, w, h) {
       let x0 = -w / 2, x1 = w / 2, y0 = -h / 2, y1 = h / 2;
       if (d < 1.5 && seen(cam)) {
         // Stretch the target over the seen rectangle, with a margin for ripples.
-        const hw = clamp((box[2] - box[0]) * 0.55, 0.08, w / 2), hh = clamp((box[3] - box[1]) * 0.55, 0.08, h / 2);
+        const mg = 0.55 + 0.1 * U.pull.value, hw = clamp((box[2] - box[0]) * mg, 0.08, w / 2), hh = clamp((box[3] - box[1]) * mg, 0.08, h / 2);
         const cx = clamp((box[0] + box[2]) / 2, -w / 2 + hw, w / 2 - hw), cy = clamp((box[1] + box[3]) / 2, -h / 2 + hh, h / 2 - hh);
         x0 = cx - hw; x1 = cx + hw; y0 = cy - hh; y1 = cy + hh;
       }
@@ -130,24 +138,80 @@ export function chevalGlass(ctx, w, h) {
     dispose() { F.dispose(); } };
 }
 
-// Strands of liquid metal stretched between the glass and the fingertips: a flared foot on the glass, a
-// drawn-out neck and a bead that clings to the finger.
-export function strands(ctx, n = 2) {
-  const mat = new THREE.MeshStandardMaterial({ color: 0xd8dee0, metalness: 1, roughness: 0.1 });
-  const prof = [];
-  for (let j = 0; j <= 28; j++) {
-    const u = j / 28, foot = 1.3 * (1 - u) ** 7, bead = 0.55 * Math.exp(-(((u - 0.92) / 0.09) ** 2)), neck = 0.42 + 0.6 * (2 * u - 1.1) ** 2;
-    prof.push(new THREE.Vector2(j === 28 ? 0.01 : neck + foot + bead, u));
-  }
-  const geo = new THREE.LatheGeometry(prof, 20), gp = geo.attributes.position;
-  // A slight sag along the strand.
-  for (let i = 0; i < gp.count; i++) gp.setX(i, gp.getX(i) + Math.sin(gp.getY(i) * Math.PI) * 0.9);
-  geo.computeVertexNormals();
-  const up = new THREE.Vector3(0, 1, 0), d = new THREE.Vector3();
-  const list = Array.from({ length: n }, () => { const s = new THREE.Mesh(geo, mat); s.visible = false; s.userData.noGI = true; s.userData.finish = false; ctx.root.add(s); return s; });
+// Liquid metal stretched between the glass and the fingertips. Each strand is rebuilt in metres every frame:
+// a broad meniscus lying in the plane of the glass, a long taper that thins and sags as it is drawn out, and
+// a sleeve that clings to the fingertip. It carries the glass's own reflection out along its length.
+export function strands(ctx, glass, n = 2) {
+  const U = glass.U;
+  const mat = new THREE.ShaderMaterial({ uniforms: { map: U.map, win: U.win, size: U.size, k: U.k, lit: U.lit, time: U.time },
+    vertexShader: `attribute vec3 src; varying vec3 vS; varying vec3 vN; varying vec3 vV;
+      void main(){ vS=src; vec4 mv=modelViewMatrix*vec4(position,1.); vN=normalMatrix*normal; vV=-mv.xyz; gl_Position=projectionMatrix*mv; }`,
+    fragmentShader: `uniform sampler2D map; uniform vec4 win; uniform vec2 size; uniform float k, lit, time; varying vec3 vS; varying vec3 vN; varying vec3 vV;
+      void main(){
+        vec3 N=normalize(vN), V=normalize(vV), R=reflect(-V,N);
+        // vS: where on the glass this metal came from, and how far along the strand it has travelled.
+        vec2 p=vS.xy+N.xy*(.02+.16*vS.z);
+        vec2 uv=(vec2(.5-p.x/size.x,.5+p.y/size.y)-win.xy)/win.zw;
+        uv=1.-abs(1.-mod(uv,2.));
+        vec3 c=texture2D(map,clamp(uv,.01,.99)).rgb*vec3(.9,.95,.93)*k;
+        // A cool overhead light and a darker floor give the round of the strand its shape.
+        float up=R.y, fr=pow(1.-max(dot(N,V),0.),3.);
+        float key=smoothstep(.3,.85,up)*.4+smoothstep(.8,.97,dot(R,normalize(vec3(-.5,.6,.6))))*.7+smoothstep(.6,.9,-up)*.08;
+        vec3 env=vec3(.72,.86,.88)*(key+.03+.05*up+fr*.12)*lit;
+        c=c*(1.+vS.z*.6)+env*smoothstep(0.,.35,vS.z);
+        gl_FragColor=vec4(c,1.);${TAIL}
+      }` });
+  const ROWS = 44, SEG = 16;
+  const attr = () => new THREE.BufferAttribute(new Float32Array((ROWS + 1) * SEG * 3), 3).setUsage(THREE.DynamicDrawUsage);
+  const list = Array.from({ length: n }, () => {
+    const geo = new THREE.BufferGeometry(), I = [];
+    geo.setAttribute('position', attr()); geo.setAttribute('normal', attr()); geo.setAttribute('src', attr());
+    for (let j = 0; j < ROWS; j++) for (let i = 0; i < SEG; i++) { const a = j * SEG + i, b = j * SEG + (i + 1) % SEG; I.push(a, b, a + SEG, b, b + SEG, a + SEG); }
+    geo.setIndex(I);
+    const s = new THREE.Mesh(geo, mat); s.visible = false; s.frustumCulled = false; s.userData.noGI = s.userData.noAO = true; s.userData.finish = false; ctx.root.add(s); return s;
+  });
+  const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), c0 = V3(), c1 = V3(), c2 = V3(), end = V3(), p = V3(), q = V3(), T = V3(), X = V3(), Y = V3(), A = V3(), D = V3(), L = V3(), UP = V3(0, 1, 0);
+  const at = (u, sag, out) => { const v = 1 - u; out.set(0, 0, 0).addScaledVector(c0, v * v * v).addScaledVector(c1, 3 * v * v * u).addScaledVector(c2, 3 * v * u * u).addScaledVector(end, u * u * u); out.y -= sag * 4 * u * v; return out; };
   return { list,
     hide() { for (const s of list) s.visible = false; },
-    set(i, a, b, r) { const s = list[i]; d.subVectors(b, a); const len = d.length(); s.visible = len > 0.004 && r > 0.0004; if (!s.visible) return; s.position.copy(a); s.scale.set(r, len, r); s.quaternion.setFromUnitVectors(up, d.divideScalar(len)); } };
+    // a: foot on the glass, n: its normal, b: fingertip, f: the way the finger points, r: radius of the finger.
+    // k thins the strand until it snaps; t animates it.
+    set(i, a, n, b, f, r, k = 1, t = 0) {
+      const s = list[i], len = a.distanceTo(b); s.visible = len > 0.008 && k > 0.03; if (!s.visible) return;
+      const G = s.geometry.attributes, P = G.position.array, N = G.normal.array, S = G.src.array;
+      glass.local(a, L);
+      c0.copy(a); end.copy(b).addScaledVector(f, -r * 1.8);
+      c1.copy(a).lerp(end, 0.3).addScaledVector(n, len * 0.08); c2.copy(end).lerp(a, 0.3).addScaledVector(f, len * 0.1);
+      const draw = clamp(len / 0.2, 0, 1), thin = 0.3 + 0.7 * k, neck = r * lerp(0.9, 0.5, Math.sqrt(draw)) * thin, sag = len * 0.015 * draw;
+      const foot = Math.min(0.08, len * 0.7) * (0.5 + 0.5 * k) * (i ? 0.5 : 1), reach = Math.max(0.004, len * 0.24);
+      X.crossVectors(UP, D.subVectors(end, a).normalize()).normalize();
+      const rad = u => {
+        const d0 = u * len, d1 = (1 - u) * len;
+        const m = foot * Math.exp(-d0 / reach) * (1 - u), tip = r * 1.1 * Math.exp(-Math.max(0, d1 - r) / (r * 1.6));
+        const bead = neck * 0.25 * draw * (0.5 + 0.5 * Math.sin(u * 11 - t * 4 + i * 2)) ** 4;
+        const cap = d1 < r ? 1 - 0.25 * (1 - d1 / r) : 1;
+        return Math.cbrt((neck + bead) ** 3 + tip ** 3) * cap + m;
+      };
+      let o = 0;
+      for (let j = 0; j <= ROWS; j++) {
+        // Rings crowd toward the glass, where the shape changes fastest.
+        const w = j / ROWS, u = w * (0.35 + 0.65 * w);
+        at(u, sag, p); at(Math.min(1, u + 0.01), sag, q); at(Math.max(0, u - 0.01), sag, T); T.subVectors(q, T).normalize();
+        const lie = clamp(1 - u / 0.4, 0, 1) ** 2; A.copy(T).lerp(n, lie).normalize();
+        Y.crossVectors(A, X).normalize(); D.crossVectors(Y, A);
+        const R0 = rad(u), e = 0.004, slope = clamp((rad(Math.min(1, u + e)) - rad(Math.max(0, u - e))) / (2 * e * len), -8, 8), il = 1 / Math.hypot(1, slope);
+        for (let g = 0; g < SEG; g++, o += 3) {
+          const th = g / SEG * Math.PI * 2, cs = Math.cos(th), sn = Math.sin(th);
+          // The foot spreads unevenly over the glass.
+          const rr = R0 * (1 + lie * 0.15 * Math.sin(th * 3 + i * 1.7 + t * 1.5));
+          const rx = D.x * cs + Y.x * sn, ry = D.y * cs + Y.y * sn, rz = D.z * cs + Y.z * sn;
+          P[o] = p.x + rx * rr; P[o + 1] = p.y + ry * rr; P[o + 2] = p.z + rz * rr;
+          N[o] = (rx - A.x * slope) * il; N[o + 1] = (ry - A.y * slope) * il; N[o + 2] = (rz - A.z * slope) * il;
+          S[o] = L.x + cs * rr; S[o + 1] = L.y + sn * rr; S[o + 2] = u;
+        }
+      }
+      G.position.needsUpdate = G.normal.needsUpdate = G.src.needsUpdate = true;
+    } };
 }
 
 // ---------------------------------------------------------------- Morpheus's lenses

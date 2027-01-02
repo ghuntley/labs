@@ -11,7 +11,7 @@ const cell = i => [CELLS[i].x - 1.5, -1, CELLS[i].z - 1.5, CELLS[i].x + 1.5, 2, 
 // Things that look wrong in a grand, abandoned hotel.
 const MODERN = ['wet_floor', 'mop_bucket', 'suitcase', 'sign_exit', 'sprinkler', 'plant_tall', 'fire_ext', 'extinguisher', 'folding_chair', 'radiator', 'wastebasket', 'box_m', 'towel_stack', 'tissue_box', 'desk_phone', 'alarm_clock', 'table_lamp', 'magazines', 'notice', 'flyer_ground', 'umbrella_stand', 'alarm_bell', 'switch_box', 'wall_vent'];
 const salon = { replace: true, theme: 'hotel', density: 0.5, clutter: false, opacity: 0.7, avoid: MODERN, layers: { 'decals.wallFix': false, 'decals.mid': 0.5 },
-  keepOut: [clear([-2.7, -1, -2.5, 2.7, 0.5, 1.5], 'all')] };
+  arenas: [[-5, -4, 5, 4]], keepOut: [clear([-2.7, -1, -2.5, 2.7, 0.5, 1.5], 'all')] };
 
 export const DRESSING = {
   'awk-code': false,
@@ -45,7 +45,7 @@ export const DRESSING = {
   'awk-office': { replace: true, theme: 'office', density: 0.7, clutter: 0.7, budget: 9000, maxDecals: 100, area: [-20.5, -1, -12.5, 20.5, 4, 12.5],
     lanes: [lane([-10, 0, 7.4], [12, 0, 7.4], 1), lane([-13, 0, -3], [-13, 0, 7], 0.8), lane([-9, 0, -10.4], [10, 0, -10.4], 1)], layers: { 'decals.ceil': 0.4, ceil: false }, avoid: ['desk_lamp', 'desk_phone', 'filing_cabinet', 'sign_exit'],
     keepOut: [cell(NEO_CELL), cell(HIDE_CELL), cell(HIDE2_CELL), clear([-20.5, -1, -12.5, -11.9, 4, -3.9], 'all'), [14.4, -1, -12.5, 20.5, 4, -5.9], [-5, -1, 8, 5, 3, 12]] },
-  'awk-bridge': { replace: true, theme: 'alley', density: 0.6, clutter: 0.5, budget: 10000, maxDecals: 140, area: [-11, -1, -20, 11, 8, 62], layers: { runs: 0.4, 'decals.mid': 0.6 }, avoid: ['mattress', 'shopping_cart', 'dumpster', 'pallet_lean', 'planks_lean'],
+  'awk-bridge': { replace: true, theme: 'alley', density: 0.6, clutter: 0.5, budget: 10000, maxDecals: 140, area: [-11, -1, -20, 11, 8, 62], layers: { runs: 0.4, 'decals.mid': 0.6 }, avoid: ['mattress', 'shopping_cart', 'dumpster', 'pallet_lean', 'planks_lean', 'poster', 'bills'],
     keepOut: [[-7.2, -1, -4, 0, 3, 8], solid([[-7.2, 0, 54], [-7, 0, 20], [-6.3, 0, 14], [-6.3, 0, -2]], 0.7), solid([[-3.6, 0, -20], [-3.6, 0, 14]], 2), { at: [7.5, 0, 40], r: 2 }, { at: [-9, 0, 30], r: 1.5 }] },
 };
 
