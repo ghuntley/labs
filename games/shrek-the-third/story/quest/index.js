@@ -1,7 +1,11 @@
 // sets load eagerly (pure data); chapters load on demand.
 import ship from './sets/ship.js';
-export const sets = { ship };
-export const models = {};
+import wilds from './sets/wilds.js';
+import cave from './sets/cave.js';
+import orchard from './sets/orchard.js';
+export const sets = { ship, 'q-orchard': orchard, 'q-cave': cave, 'q-wilds': wilds };
+// One factory serves every prop the chapters add: data.make names the model.
+export const models = { q: async () => (await import('./kit/models.js')).build };
 export const chapters = {
   'worcestershire': () => import('./worcestershire.js'),
   'pep-rally': () => import('./pep-rally.js'),

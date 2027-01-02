@@ -23,7 +23,7 @@ const slump = (g, ha) => { ha.emote('sleep'); return g.tween(0.8, u => { ha.pitc
 const perk = (g, ha) => { ha.emote('neutral'); ha.boing(0.6); return g.tween(0.25, u => { ha.pitch = -(1 - u) * 0.5; }); };
 
 export default chapter({
-  id: 'frog-king', lines, cast: ['shrek', 'shrek:royal', 'fiona', 'fiona:royal', 'donkey', 'puss', 'harold', 'lillian', 'lillian:mourning', 'townsman:page', 'townsman', 'townswoman', 'knight', 'charming:cloak', 'charming', 'horse:black', 'gingy', 'pinocchio', 'pig', 'wolf', 'snow', 'cinderella', 'doris'],
+  id: 'frog-king', lines, cast: ['shrek', 'shrek:royal', 'fiona', 'fiona:royal', 'donkey', 'puss', 'harold', 'lillian', 'lillian:mourning', 'townsman:page', 'townsman', 'townswoman', 'knight', 'charming:cloak', 'charming', 'horse:chauncey', 'gingy', 'pinocchio', 'pig', 'wolf', 'snow', 'cinderella', 'doris'],
   beats: [
     { id: 'packing', title: 'Pack Your Bags', film: [487, 503], set: 'c-bedroom', stage: NIGHT, async run(g) {
       const sh = g.hero('shrek:royal', 'outside', { cam: { dist: 4.6 }, fx: { soot: 0.5 } });
@@ -288,7 +288,7 @@ export default chapter({
         // the watcher on the bluff
         g.music('villain', { level: 0.6 });
         const [bx, by, bz] = BLUFF, yaw = Math.atan2(-bx, -bz);
-        const horse = pin(g.spawn('horse', 'horse:black', [bx, by, bz, yaw]));
+        const horse = pin(g.spawn('horse', 'horse:chauncey', [bx, by, bz, yaw]));
         const ch = g.spawn('charming:cloak', [bx, by, bz, yaw]); mount(ch, horse);
         shot(g, horse.at(-2.5, 5, -6), [0, 0, -5], { fov: 50, to: { pos: horse.at(-2, 4.5, -5) }, dur: 3 }); await beat(g, 2.2);
         shot(g, horse.at(0.8, 2.6, 3.2), ch, { fov: 36 });

@@ -1,0 +1,56 @@
+// Shared runtime behind beasts/index.js and people/index.js.
+import { CAST } from '../../core/vocab.js';
+import '../../core/known.js';
+import { Figure } from './figure.js';
+import { prepare, release } from './mesh.js';
+import { detailTexture } from './detail.js';
+import { buildModel, variantsOf } from '../build/index.js';
+import { meta } from './clips.js';
+import { createCrowd } from './crowd.js';
+
+const systems = new WeakMap();
+
+export function getSystem(R) {
+  let s = systems.get(R); if (s) return s;
+  const cache = new Map(); let epoch = 0;
+  const det = R?.q?.detail ?? 3;
+  detailTexture(det >= 2 ? 256 : 128);
+  s = {
+    R, cache,
+    key(id, costume, seed) { const n = variantsOf(id, costume); return n > 1 ? `${id}:${costume}:${((seed || 1) - 1 + n * 1000) % n}` : `${id}:${costume}`; },
+    detailFor(id) { const q = R?.q?.detail ?? 3; return q <= 0 ? 0.45 : q === 1 ? 0.65 : q === 2 ? 0.85 : 1; },
+    get(id, costume, seed) {
+      const key = this.key(id, costume, seed); let e = cache.get(key);
+      if (!e) { const v = +(key.split(':')[2] || 0); e = { model: prepare(buildModel(id, costume, { detail: this.detailFor(id), variant: v })), refs: 0, used: epoch, key }; cache.set(key, e); }
+      e.used = epoch; return e;
+    },
+    crowd: (n, o) => createCrowd(R, n, o),
+    async load(id, costume) { this.get(id, costume, 1); },
+    release(fig) { if (fig.entry) { fig.entry.refs--; fig.entry = null; } },
+    trim() { epoch++; for (const [k, e] of cache) if (e.refs <= 0 && epoch - e.used > 1) { release(e.model); cache.delete(k); } },
+  };
+  systems.set(R, s); return s;
+}
+
+export function parse(id) {
+  const [base, co] = String(id).split(':'); const def = CAST[base] ? base : 'townsman'; const list = CAST[def][3];
+  return [def, co && list.includes(co) ? co : list[0]];
+}
+
+export function createShared(R, owner) {
+  const sys = getSystem(R);
+  return {
+    sys,
+    async preload(ids = []) { for (const id of ids) { const [b, c] = parse(id); try { await sys.load(b, c); } catch (e) { console.error('cast preload ' + id, e); } await new Promise(r => setTimeout(r, 0)); } },
+    create(id, o = {}) {
+      const [b, c] = parse(id), fig = new Figure(sys, b, c, { ...o, height: CAST[b][1] });
+      fig.nominal = CAST[b][1];
+      const e = sys.get(b, c, o.seed ?? o.actor?.seed ?? 1); e.refs++; fig.entry = e; fig.mount(e.model);
+      return fig;
+    },
+    crowd: (n, o = {}) => sys.crowd(n, o),
+    async ready() {},
+    trim() { if (owner === 'people' || !sys.shared) sys.trim(); },
+    clipMeta: meta,
+  };
+}
