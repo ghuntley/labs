@@ -1,11 +1,12 @@
 // Captured replacements for the keyed clips in beasts/rt/clips. Each runs the keyed clip first, which supplies
 // faces and secondary channels, then replaces or enlivens the body.
-import { C, SIDE, G, MT, Q0, Q1, Q2, Q3, newPose, resetPose, blend, clamp, lerp, sm, env, rnd, mixG, addG, stateOf, usable, clip, pick, takes, pose, meanOf, firstOf, clock, life } from './kit.js';
+import { C, SIDE, G, MT, Q0, Q1, Q2, Q3, newPose, resetPose, blend, clamp, lerp, sm, env, rnd, mixG, addG, addSoft, stateOf, usable, clip, pick, takes, pose, meanOf, firstOf, clock, life } from './kit.js';
 import * as THREE from '../vendor/three.module.min.js';
 import { LIB } from '../beasts/rt/clips.js';
 import { stand } from '../beasts/rt/clips/stances.js';
 import { unwind } from '../beasts/rt/pose.js';
 import { castFor } from './casting.js';
+import { arm, pole, wrist, grip, E } from '../beasts/rt/clipkit.js';
 
 const TAU = Math.PI * 2, sin = Math.sin;
 const e1 = new THREE.Euler(), q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0);
@@ -36,6 +37,7 @@ function shift(S, P, t, k = 1) {
 }
 
 // ------------------------------------------------------------------ idles
+const HABIT = [C.hrx, C.hry, C.hrz, C.sx, C.sy, C.sz, C.cx, C.cy, C.cz, C.nx, C.ny, C.nz];
 function idle(P, t, c, S, own, list, o = {}) {
   const K = S.K, tk = pick(S, list || K.idle, 1); if (!tk) return;
   const tt = clock(S, t), keep = o.keep ?? K.keep, flip = S.flip && keep < 0.6;
@@ -44,7 +46,13 @@ function idle(P, t, c, S, own, list, o = {}) {
   if (K.odd >= 1) { addG(P, Q, M, 0.8, G.core); addG(P, Q, M, 0.6, G.hands); return; }
   // body: captured stance carrying the character's posture
   Q1.set(Q); addPosture(S, Q1, c, o.post ?? 1);
-  for (const k of G.core) P[k] = lerp(Q1[k], P[k] + (Q[k] - M[k]), keep * 0.6);
+  // The take's habitual lean, facing and head carriage yield to the character's own; its motion stays.
+  const kc = keep * 0.6, mine = (1 - kc) * (1 - MT.idleHabitMul * (1 - keep));
+  for (const k of G.core) P[k] = lerp(Q1[k], P[k] + (Q[k] - M[k]), kc);
+  for (const k of HABIT) P[k] += (S.stance[k] - S.post[k] * MT.postureMul - M[k]) * mine;
+  // while speaking, the idle's own wandering settles so the line sets the carriage
+  const hush = (S.attend || 0) * MT.idleHushMul;
+  if (hush > 0.01) { for (const k of HABIT) P[k] -= (Q[k] - M[k]) * hush; for (const k of G.hips) P[k] -= (Q[k] - M[k]) * hush * 0.6; }
   for (const k of G.shrug) P[k] = lerp(Q1[k], P[k] + (Q[k] - M[k]), keep * 0.6);
   const kl = o.arms ?? (S.heldL ? Math.max(keep, 0.85) : keep), kr = o.arms ?? (S.heldR ? Math.max(keep, 0.85) : keep);
   for (const k of G.armL) P[k] = lerp(Q[k], P[k], kl); for (const k of G.armR) P[k] = lerp(Q[k], P[k], kr);
@@ -57,32 +65,39 @@ function idle(P, t, c, S, own, list, o = {}) {
 T.idle = (P, t, c, S, own) => idle(P, t, c, S, own);
 T.listen = (P, t, c, S, own) => { idle(P, t, c, S, own, 'listen0 listen1 listen2', { keep: Math.max(0.4, S.K.keep) }); P[C.sx] += 0.03; };
 
+const RAW = newPose();
 // A loop that takes the captured body and keeps `keep` of the keyed one.
 const full = (list, o = {}) => (P, t, c, S) => {
   const tk = typeof list === 'function' ? pick(S, list(S, c), o.salt || 2) : pick(S, list, o.salt || 2); if (!tk) return;
   const tt = clock(S, t) * (o.rate || 1), flip = o.flip ?? S.flip, Q = pose(S, tk, tt, Q0, flip, o.fit);
   const odd = S.K.odd * 0.6, w = (1 - (o.keep || 0)) * (1 - odd);
+  if (o.life) RAW.set(Q); // life is the take's own motion, without the posture and edits added below
   if (o.post !== 0) addPosture(S, Q, c, o.post ?? 0.5);
   if (o.pre) o.pre(Q, P, t, c, S, tk);
   mixG(P, Q, w * (o.body ?? 1), G.body); mixG(P, Q, w * (o.head ?? 1), G.head); mixG(P, Q, w * (o.arms ?? 1), G.arms); mixG(P, Q, w * (o.arms ?? 1), G.shrug); mixG(P, Q, w * (o.legs ?? 1), G.legs);
-  if (o.life) { const M = meanOf(S, tk, flip); addG(P, Q, M, o.life, o.lifeG || G.core); if (o.arms === 0) addG(P, Q, M, o.life * 0.5, G.hands); }
+  if (o.life) { const M = meanOf(S, tk, flip); addSoft(P, RAW, M, o.life, o.lifeG || G.core, o.lim || 0.2); if (o.arms === 0) addG(P, RAW, M, o.life * 0.5, G.hands); }
   if (o.shift) shift(S, P, t, o.shift);
   o.after?.(P, t, c, S, Q);
 };
 // A loop that keeps the keyed pose and adds captured life.
-const lively = (list, w = 1, g = G.life, o = {}) => (P, t, c, S) => { const tk = pick(S, list, 3); if (tk) life(S, P, tk, clock(S, t) * (o.rate || 1), w, g); o.after?.(P, t, c, S); };
+const lively = (list, w = 1, g = G.life, o = {}) => (P, t, c, S) => { const tk = pick(S, list, 3); if (tk) life(S, P, tk, clock(S, t) * (o.rate || 1), w, g, S.flip, o.lim || 0); o.after?.(P, t, c, S); };
 
 T.idle_happy = full('happy0 happy1', { keep: 0.25, legs: 0.7 });
-T.idle_sad = full('!sad1 sad0', { keep: 0.55, life: 0.6, shift: 0.6 });
+T.idle_sad = full('!sad1 sad0', { keep: 0.6, life: 0.6, shift: 0.6, pre: Q => { upright(Q, 0.75); } });
 T.idle_proud = full('proud0 akimbo', { keep: 0.6, arms: 0, life: 1.2, shift: 0.8 });
 T.idle_nervous = full('nervous0 nervous1', { keep: 0.5, arms: 0.4, life: 1, shift: 1.2 });
-T.idle_angry = full('angry0 angry1 angry2', { keep: 0.55, arms: 0.5, life: 1, shift: 0.8 });
-T.arms_crossed = full('folded2 listen1 hear_angry', { keep: 0.5, arms: 0, life: 1.2, shift: 1 });
-T.hands_hips = full('akimbo wait0', { keep: 0.5, arms: 0, life: 1.2, shift: 1 });
+T.idle_angry = full('angry0 angry1 angry2', { keep: 0.55, arms: 0.5, life: 0.8, lim: 0.12, shift: 0.8 });
+T.arms_crossed = full('folded2 listen1 hear_angry', { keep: 0.6, arms: 0, life: 1, lim: 0.1, shift: 0.8 });
+T.hands_hips = full('akimbo wait0', { keep: 0.6, arms: 0, life: 1, lim: 0.1, shift: 0.8 });
 T.think = full('think0', { keep: 0.4, arms: 0.3, flip: false, life: 0.6, shift: 0.6 });
 T.lean = lively('listen2 idle5', 1.2);
 T.sleep_stand = lively('dizzy0', 0.4, G.core, { rate: 0.5 });
-T.sneak_idle = full('crouch2 crouch0', { keep: 0.5, life: 0.8 });
+// Crouches differ widely in depth, so the keyed height holds and capture lends its shape and restlessness.
+T.sneak_idle = full('crouch2 crouch0', { keep: 0.5, life: 0.8, lim: 0.1, post: 0, pre: (Q, P) => {
+  const k = clamp((P[C.hrx] + P[C.sx] + P[C.cx]) / Math.max(0.2, Q[C.hrx] + Q[C.sx] + Q[C.cx]), 0.4, 1.3);
+  for (const j of [C.hrx, C.sx, C.cx, C.nx, C.hrz, C.sz, C.cz]) Q[j] *= k;
+  Q[C.hy] = P[C.hy]; Q[C.hz] = P[C.hz]; Q[C.hx] = P[C.hx];
+} });
 T.sneak_wall = lively('nervous0', 1, G.core);
 
 const jabber = (P, t, c) => { if (!c.a?.speaking) P[C.jaw] = Math.max(0, sin(t * 13) * sin(t * 4.8)) * 0.5; };
@@ -97,21 +112,25 @@ const seat = (list, o = {}) => (P, t, c, S) => {
   const tk = pick(S, list, 4); if (!tk) return;
   const flip = S.flip, Q = pose(S, tk, clock(S, t), Q0, flip), M = meanOf(S, tk, flip), R = S.rig;
   const w = (o.w ?? 0.7) * (1 - S.K.odd * 0.7) * (1 - R.wide * 0.4);
-  // the pelvis stays on the seat; only the lean above it changes
-  const lean = Q[C.hrx] * 0.5;
-  P[C.hrx] = lerp(P[C.hrx], Q[C.hrx] * 0.5, w); P[C.sx] = lerp(P[C.sx], Q[C.sx] + lean + (R.style.lean || 0), w);
-  for (const k of [C.hry, C.hrz, C.sy, C.sz, C.cx, C.cy, C.cz]) P[k] = lerp(P[k], Q[k], w);
-  mixG(P, Q, w, G.head); mixG(P, Q, w, G.shrug); mixG(P, Q, w * (o.arms ?? 1), G.arms);
-  if (P[C.plant] > 0.5) { mixG(P, Q, w * (o.legs ?? 0.8), G.legs); }
-  addG(P, Q, M, 0.6, G.core);
-  P[C.hx] += (Q[C.hx] - M[C.hx]) * 0.5;
+  // The pelvis stays on the seat. The take lends some of its curvature and its motion; the head stays put.
+  const lean0 = P[C.hrx] + P[C.sx] + P[C.cx], face0 = lean0 + P[C.nx];
+  const tilt = clamp((M[C.hrx] - P[C.hrx]) * 0.3, -0.1, 0.1) * w, lean = clamp((M[C.hrx] + M[C.sx] + M[C.cx]) * 0.5 - lean0, -0.06, 0.06) * w;
+  P[C.hrx] += tilt; P[C.sx] += lean - tilt * 0.8; P[C.cx] -= tilt * 0.2;
+  P[C.nx] += clamp((M[C.hrx] + M[C.sx] + M[C.cx] + M[C.nx] - face0) * 0.4, -0.08, 0.08) * w - lean;
+  for (const k of ASIDE) P[k] += clamp(M[k] * 0.3, -0.06, 0.06) * w;
+  mixG(P, Q, w, G.shrug); mixG(P, Q, w * (o.arms ?? 1), G.arms);
+  if (P[C.plant] > 0.5) mixG(P, Q, w * (o.legs ?? 0.8), G.legs);
+  const k = (o.life ?? 1.2) * (1 - S.K.odd * 0.7);
+  addSoft(P, Q, M, k, G.torso, 0.08); addSoft(P, Q, M, k, G.hipR, 0.05); addSoft(P, Q, M, k, G.head, 0.16);
+  P[C.hx] += clamp((Q[C.hx] - M[C.hx]) * 0.5, -0.03, 0.03);
 };
+const ASIDE = [C.hry, C.hrz, C.sy, C.sz, C.cy, C.cz, C.ny, C.nz];
 T.sit = seat('sit0 sit1 sit2 sit0');
 T.sit_talk = (P, t, c, S) => { seat('say_sit', { arms: c.a?.speaking ? 0 : 1 })(P, t, c, S); };
-T.sit_slump = lively('sit2', 1.2, G.core);
-T.sit_eat = lively('table0', 1, G.core);
-T.sit_floor = full('floor0', { keep: 0.5, legs: 0, arms: 0.6, pre: (Q, P) => { Q[C.hy] = P[C.hy]; Q[C.hz] = P[C.hz]; Q[C.hx] = P[C.hx]; }, life: 0.8 });
-T.kneel = lively('listen0 idle4', 1, G.upper);
+T.sit_slump = lively('sit2', 1.2, G.core, { lim: 0.12 });
+T.sit_eat = lively('table0', 1, G.core, { lim: 0.12 });
+T.sit_floor = seat('floor0', { w: 0.6, arms: 0.5, life: 1 });
+T.kneel = lively('listen0 idle4', 1, G.upper, { lim: 0.12 });
 T.meditate = lively('floor0', 0.3, G.upper, { rate: 0.5 });
 T.lie = lively('idle4', 0.5, G.head, { rate: 0.5 });
 T.down = (P, t, c, S) => { const tk = clip('knockdown2'); if (tk && !S.K.odd) { const Q = firstOf(S, tk, S.flip, tk.d); mixG(P, Q, 0.6, G.arms); mixG(P, Q, 0.5, G.legs); mixG(P, Q, 0.6, G.torso); } };
@@ -123,13 +142,15 @@ function raise(Q, k = 1) {
   for (const s of 'LR') { const ch = SIDE[s], up = sm(-0.5, 0.3, Q[ch.ay]) * k; Q[ch.ay] += 0.32 * up; Q[ch.az] -= 0.3 * up; Q[ch.ax] += (0.12 + Math.max(0, 0.4 - Q[ch.ax]) * 0.8) * up; Q[ch.aw] = Math.max(Q[ch.aw], 0.6 * up); }
 }
 const upright = (Q, k) => { for (const j of [C.hrx, C.sx, C.cx]) if (Q[j] > 0) Q[j] *= k; if (Q[C.nx] > 0) Q[C.nx] *= k; };
+// Laughs in capture fold forward; keep the bounce and throw the head back a little instead.
+function laughUp(Q, S) { upright(Q, 0.45 - S.rig.wide * 0.2); Q[C.nx] = Math.min(Q[C.nx], 0.3) * 0.5 - 0.2; Q[C.hy] = Math.max(Q[C.hy] * 0.5, -0.05); Q[C.hx] *= 0.5; Q[C.hz] *= 0.5; }
 T.cheer = full(S => (S.fem ? 'cheer0 cheer1 !cheer1 !cheer2' : 'cheer0 cheer1 cheer2 cheer3'), { post: 0.2, fit: FREE, pre: (Q, P, t, c, S) => {
     raise(Q, 1); upright(Q, 0.6 - S.rig.wide * 0.3);
     // a pumping rhythm under the quieter takes
     const b = sin((t + S.phase) * (9 + S.r * 3)), b2 = S.r2 < 0.5 ? b : -b; Q[C.ayL] += b * 0.1; Q[C.ayR] += b2 * 0.1; Q[C.hy] -= Math.max(0, -b) * 0.04; Q[C.nx] -= 0.12;
   }, after: (P, t, c, S) => { P[C.jaw] = 0.25 + 0.25 * Math.max(0, sin(t * 7 + S.phase)); } });
 T.clap = full('clap0 clap1', { arms: 0.35, pre: (Q, P, t, c, S) => { for (const s of 'LR') { const k = SIDE[s]; Q[k.ax] = Math.max(Q[k.ax], S.rig.midX + 0.07); } }, after: (P, t, c, S, Q) => { addG(P, Q, meanOf(S, pick(S, 'clap0 clap1', 2), S.flip), 0.5, G.hands); } });
-T.laugh_loop = full('laugh0 laugh1', { keep: 0.4, life: 0.3, pre: (Q, P, t, c, S) => upright(Q, 0.7 - S.rig.wide * 0.3) });
+T.laugh_loop = full('laugh2 laugh1F laugh0F', { keep: 0.45, life: 0.3, lim: 0.15, pre: (Q, P, t, c, S) => laughUp(Q, S) });
 T.cry = full('cry0 cry1', { keep: 0.6, arms: 0.2, life: 0.8 });
 T.cower = full('cower0', { keep: 0.55, arms: 0.3, life: 1, rate: 0.8, post: 0 });
 T.beg = lively('scared0', 0.8, G.core);
@@ -142,12 +163,12 @@ const danceFix = (Q, P, t, c, S) => { upright(Q, 0.8 - S.rig.wide * 0.4); const 
 T.dance = full(S => (S.fem ? 'dance0 dance1 dance2 dance4' : S.K.brute ? 'dance4 dance5' : 'dance1 dance2 dance3 dance4 dance5'), { post: 0.2, fit: FREE, pre: danceFix });
 T.dance2 = lively('dance1 dance3', 0.8, G.core);
 T.dance_silly = full(S => (S.K.brute ? 'silly1 dance4' : 'silly0 silly1'), { post: 0.2, fit: FREE, pre: danceFix });
-T.struggle = lively('upset0', 1, G.core);
-T.bound = lively('nervous0', 1, G.core);
-T.chained = lively('angry1 upset0', 0.8, G.core);
-T.carry = lively('idle4', 0.8, G.core);
-T.hold_baby = lively('baby0', 0.8, G.core);
-T.rock_baby = lively('baby0', 0.6, G.core);
+T.struggle = lively('upset0', 1, G.core, { lim: 0.25 });
+T.bound = lively('nervous0', 1, G.core, { lim: 0.15 });
+T.chained = lively('angry1 upset0', 0.8, G.core, { lim: 0.12 });
+T.carry = lively('idle4', 0.8, G.core, { lim: 0.1 });
+T.hold_baby = lively('baby0', 0.8, G.core, { lim: 0.12 });
+T.rock_baby = lively('baby0', 0.6, G.core, { lim: 0.12 });
 T.conduct = full('conduct0', { keep: 0.3, legs: 0.3, pre: Q => { Q[C.hy] = Math.max(Q[C.hy], -0.1); } });
 T.play_piano = lively('piano0', 1, G.core);
 T.play_drum = lively('pound0', 0.8, G.core);
@@ -216,38 +237,73 @@ const once = (list, o = {}) => (P, t, c, S, B) => {
 const over = (list, w = 1, g = G.core, o = {}) => (P, t, c, S) => {
   const tk = pick(S, list, 10 + variant(S, c)); if (!tk) return;
   const [a, b] = span(tk, c.dur, o), flip = o.flip ?? false, e = env(c.u, o.in ?? 0.1, o.out ?? 0.3);
-  addG(P, pose(S, tk, lerp(a, b, c.u), Q0, flip), firstOf(S, tk, flip, o.end ? tk.d : a), w * e, g);
+  const Q = pose(S, tk, lerp(a, b, c.u), Q0, flip), R0 = firstOf(S, tk, flip, o.end ? tk.d : a);
+  if (o.lim) addSoft(P, Q, R0, w * e, g, o.lim); else addG(P, Q, R0, w * e, g);
 };
 
-T.nod = over('nod nod2', 1.2, G.upper);
-T.shake_head = over('no no2', 1, G.upper);
-T.shrug = over('shrug', 0.7, G.core, { from: 0.3, to: 1.9 });
+T.nod = over('nod nod2', 0.6, G.upper, { lim: 0.1 });
+T.shake_head = over('no no2', 0.8, G.upper, { lim: 0.2 });
+T.shrug = over('shrug', 0.7, G.upper, { from: 0.3, to: 1.9, lim: 0.1 });
 T.wave = once('!wave', { from: 0.3, to: 1.9, keep: 0.1, fit: FREE, in: 0.1, pre: Q => { const u = sm(-0.3, 0.3, Q[C.ayR]); Q[C.ayR] += 0.2 * u; Q[C.axR] += 0.1 * u; } });
 T.present = once('!present', { keep: 0.45, from: 0.3, to: 2.6 });
 T.look_around = once('look', { keep: 0.3, max: 2.4 });
 T._look = once('look look2', { keep: 0.3, max: 2.4, in: 0.2, out: 0.3 });
-T._shift = once('dust !touchface shake neckroll', { keep: 0.1, in: 0.2, out: 0.3, max: 1.8 });
+T._shift = once('dust !touchface shake neckroll', { keep: 0.2, in: 0.2, out: 0.3, max: 1.8, pre: Q => { Q[C.nx] *= 0.6; Q[C.ny] *= 0.7; Q[C.nz] *= 0.6; } });
 T._stretch = once('yawn2 neckroll !yawn', { keep: 0.2, in: 0.2, out: 0.3 });
-T.scratch = (P, t, c, S, B) => { if (c.seed % 2 && !S.rig.style.noButt) over('dust', 0.8)(P, t, c, S); else SCRATCH(P, t, c, S, B); };
+T.scratch = (P, t, c, S, B) => { if (c.seed % 2 && !S.rig.style.noButt) SCRATCH2(P, t, c, S); else SCRATCH(P, t, c, S, B); };
+const SCRATCH2 = over('dust', 0.6, G.core, { lim: 0.25 });
 const SCRATCH = once('!scratch', { keep: 0.15, to: 3.2 });
 T.cough = once('cough', { keep: 0.35, add: 0.5 });
 T.yawn = once('yawn2 !yawn', { keep: 0.3, to: 3.6 });
-T.laugh = once('laugh laughB', { keep: 0.4, add: 0.2, to: 2.8, pre: (Q, P, c, S) => upright(Q, 0.7 - S.rig.wide * 0.3) });
+T.laugh = once('laugh laughB', { keep: 0.5, to: 2.8, pre: (Q, P, c, S) => laughUp(Q, S), after: (Q, c) => { const b = Math.max(0, sin(c.t * 24)); Q[C.shrugL] += b * 0.08; Q[C.shrugR] += b * 0.08; Q[C.cx] += b * 0.04; Q[C.nx] -= b * 0.05; } });
 T.cheer_once = once('!cheerup !cheerup2', { from: 0.2, to: 2.3, keep: 0.15, post: 0.2, fit: FREE, pre: Q => raise(Q, 1.1) });
 T.fist_pump = once('pump pump2', { keep: 0.4, from: 0.2, to: 2.0 });
-T.hair_flip = over('hair', 0.8);
+T.hair_flip = over('hair', 0.8, G.core, { lim: 0.15 });
 T.drink = over('drink', 0.8, G.core, { from: 1, to: 6, max: 3 });
 T.eat = over('eat', 0.8);
-T.gasp = over('startle', 0.6);
-T.sigh = over('touchface', 0.5);
-T.point = over('present', 0.5, G.core, { to: 2 });
-T.beckon = over('wave', 0.4, G.core, { to: 2 });
-T.facepalm = over('touchface', 0.7, G.core, { to: 2.5 });
-T.think_tap = over('touchface', 0.5, G.core, { to: 2.5 });
-T.thumbs_up = over('pump2', 0.4);
-T.plead = over('cough', 0.4);
-T.disgusted = over('hit1', 0.5, G.core, { end: 1 });
-T.roar = over('cheerup2', 0.6, G.core, { from: 0.2, to: 2.5 });
+T.gasp = over('startle', 0.5, G.upper, { lim: 0.1 });
+T.sigh = over('shrug', 0.5, G.upper, { from: 0.6, to: 2.2, lim: 0.08 });
+T.point = over('present', 0.5, G.upper, { to: 2, lim: 0.12 });
+T.beckon = over('wave', 0.4, G.upper, { to: 2, lim: 0.1 });
+T.facepalm = over('touchface', 0.5, G.upper, { to: 2.5, lim: 0.1 });
+T.think_tap = over('touchface', 0.5, G.upper, { to: 2.5, lim: 0.1 });
+T.thumbs_up = over('pump2', 0.4, G.upper, { lim: 0.1 });
+T.plead = over('nod2', 0.8, G.upper, { lim: 0.1 });
+T.disgusted = over('hit1', 0.4, G.upper, { end: 1, lim: 0.12 });
+// Most characters roar from the chest over bent knees. A cast member with `warcry` gives a war cry standing tall, arms flung wide.
+const BELLOW = over('cheerup2', 0.5, G.upper, { from: 0.2, to: 2.5, lim: 0.12 });
+T.roar = (P, t, c, S, B) => {
+  const tk = S.K.warcry && clip(S.K.warcry); if (!tk) { BELLOW(P, t, c, S); return; }
+  const u = c.u, Q = pose(S, tk, u * tk.d, Q0, false, FREE), F0 = firstOf(S, tk);
+  const gather = Math.sin(clamp(u / 0.16) * Math.PI), burst = E.back(clamp((u - 0.06) / 0.16)), e = Math.min(1, burst) * (1 - sm(0.78, 1, u));
+  const j = sin(t * 42) * 0.012, sway = sin(t * 3.1);
+  const jaw = P[C.jaw];
+  for (const k of G.all) P[k] = B[k];
+  // a short gather before the burst
+  P[C.sx] += 0.08 * gather; P[C.nx] += 0.06 * gather; P[C.hy] -= 0.03 * gather;
+  for (const s of 'LR') { const ch = SIDE[s]; P[ch.ax] = lerp(P[ch.ax], -0.05, gather * 0.6); P[ch.ay] = lerp(P[ch.ay], -0.45, gather * 0.6); P[ch.az] = lerp(P[ch.az], 0.4, gather * 0.6); }
+  if (e <= 0) return;
+  // stand out of any crouch or slouch underneath; height the camera expects low stays in the knees
+  const low = Math.max(0, -B[C.hy] - 0.08), lean = B[C.hrx] + B[C.sx] + B[C.cx];
+  Q1.set(B);
+  // (an upper-body clip: the hips keep their tilt and take half of any drop)
+  Q1[C.sx] = 0.04 + clamp(lean, -0.1, 0.1) * 0.3 - B[C.hrx]; Q1[C.cx] = -0.1;
+  Q1[C.hy] = B[C.hy] - 0.2 * clamp(low / 0.2);
+  Q1[C.sy] = -B[C.hry] * 0.8; Q1[C.sz] = -B[C.hrz] * 0.8; Q1[C.cy] = Q1[C.cz] = 0;
+  addSoft(Q1, Q, F0, 0.8, G.torso, 0.08);
+  // the face drives at whoever is in front, chin level
+  Q1[C.nx] = -(Q1[C.hrx] + Q1[C.sx] + Q1[C.cx]) - 0.04 + j; Q1[C.ny] = sway * 0.08; Q1[C.nz] = sway * 0.03;
+  for (const s of 'LR') {
+    const ch = SIDE[s], k = s === 'L' ? 1 : -1;
+    // captured sweep, opened into a wide, fierce V
+    const y = clamp(Q[ch.ay] * 0.45 + 0.06, 0.08, 0.32) + (burst - 1) * 0.6 + sway * 0.03 * k, z = clamp(Q[ch.az], 0.1, 0.4) + 0.1, x = Math.sqrt(Math.max(0.3, 0.97 - y * y - z * z));
+    arm(Q1, s, x + j, y + j * k, z);
+    pole(Q1, s, 0.2, -1, -0.5); wrist(Q1, s, -0.35, -0.4); grip(Q1, s, 0.45, 0, 0.2); Q1[ch.aw] = 0.6;
+    Q1[ch.shrug] = 0.1; Q1[ch.fwd] = -0.08;
+  }
+  for (const k of G.all) P[k] = lerp(P[k], Q1[k], e);
+  P[C.jaw] = Math.max(jaw, 1.05 * e); P[C.look] = lerp(P[C.look], 0.6, e);
+};
 T.cast_spell = over('cast', 0.6);
 T.use = once('use', { keep: 0.4 });
 T.take = over('take', 0.7);
@@ -259,10 +315,10 @@ T.bow = once('bow bow2', { keep: 0.45, arms: 0.3, post: 0.2 });
 T.curtsy = once('curtsy', { keep: 0.45, arms: 0.25, post: 0.2, pre: Q => { Q[C.nx] *= 0.5; Q[C.nz] *= 0.5; } });
 T.high_five = over('highfive', 0.6);
 T.handshake = over('handshake', 0.8);
-T.startle = over('startle', 0.5);
-T.recoil = over('hit0', 0.7, G.core, { end: 1 });
-T.celebrate = once('cheerup2 victory2', { keep: 0.35, from: 0.2, post: 0.2, fit: FREE, pre: Q => raise(Q, 1), after: (Q, c, S) => { Q[C.gy] = Math.max(0, Q[C.hy]); Q[C.hy] = Math.min(0, Q[C.hy]); } });
-T.tantrum = over('upset0', 0.8, G.core, { from: 0.3, to: 2.5 });
+T.startle = over('startle', 0.5, G.core, { lim: 0.12 });
+T.recoil = over('hit0', 0.6, G.core, { end: 1, lim: 0.15 });
+T.celebrate = once('cheerup2 !cheerup', { keep: 0.35, from: 0.2, post: 0.2, fit: FREE, pre: Q => { raise(Q, 1); Q[C.hx] *= 0.5; Q[C.hz] *= 0.5; }, after: (Q, c, S) => { Q[C.gy] = Math.max(0, Q[C.hy]); Q[C.hy] = Math.min(0, Q[C.hy]); } });
+T.tantrum = over('upset0', 0.8, G.core, { from: 0.3, to: 2.5, lim: 0.2 });
 T.land = once('land', { keep: 0.4, in: 0.05, post: 0 });
 T.land_hard = once('landhard', { keep: 0.3, in: 0.05, post: 0 });
 T.skid = once('stop', { keep: 0.4, post: 0.2 });

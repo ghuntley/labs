@@ -87,6 +87,7 @@ function inertia(fig, S, B, P, a, dt, fresh) {
   if (fresh || !B.ok) { B.ok = true; B.t = 9; B.later = 0; B.pending = false; B.vel.fill(0); }
   else {
     let dur = 0, carry = 1;
+    if (B.again) dur = B.again;
     if (B.later) { dur = B.later; carry = B.laterC; B.later = 0; }
     if (B.base !== st.baseName && B.cut) dur = Math.max(MT.blendSec, B.cut * 1.3);
     if (seq !== B.seq || cl !== B.clip) {
@@ -101,7 +102,7 @@ function inertia(fig, S, B, P, a, dt, fresh) {
     if (B.pending) { B.pending = false; B.later = dur || MT.blendOutSec; B.laterC = carry; B.t = 9; for (let i = 0; i < CHS.length; i++) P[CHS[i]] = B.prev[CHS[i]]; }
     else if (dur) begin(B, P, dur, carry);
   }
-  B.cut = 0; B.cutAct = false; B.base = st.baseName; B.seq = seq; B.clip = cl; B.line = line; B.gait = st.gait;
+  B.cut = 0; B.again = 0; B.cutAct = false; B.base = st.baseName; B.seq = seq; B.clip = cl; B.line = line; B.gait = st.gait;
   if (B.t < B.dur * 1.35) {
     B.t += dt;
     for (let i = 0; i < CHS.length; i++) {
@@ -182,7 +183,8 @@ function weight(fig, S, B, P, a, ctx, dt, fresh) {
   spring(B, 'lag', 0, hero ? 16 : 11, 0.9, dt);
   if (!free) { B.lag = damp(B.lag, 0, 20, dt); return; }
 
-  const k = (R.wide > 0.5 ? 0.8 : 1) * (S.K.odd >= 1 ? 0.6 : 1);
+  const held = 1 - 0.6 * (S.fr?.held || 0); // a face in close-up settles quickly
+  const k = (R.wide > 0.5 ? 0.8 : 1) * (S.K.odd >= 1 ? 0.6 : 1) * held;
   // the runtime's own lean is abrupt; trade most of it for the sprung one
   P[C.sx] -= st.lean * 0.6; P[C.nx] += st.lean * 0.3;
   P[C.sx] += lean * 0.65 * k; P[C.hrx] += lean * 0.35 * k; P[C.nx] -= lean * 0.55 * k;
@@ -195,7 +197,7 @@ function weight(fig, S, B, P, a, ctx, dt, fresh) {
   if (B.stopK > 0 && S.K.odd < 1) {
     const tk = clip(B.stopRun ? (S.fem ? 'stopF' : 'stop') : (S.fem ? 'stop2F' : 'stop2')), T = B.stopRun ? 0.8 : 0.7;
     if (tk && B.stopT < T && fwd > 0.5) {
-      const u = B.stopT / T, e = sm(0, 0.15, u) * (1 - sm(0.5, 1, u)) * B.stopK * busy;
+      const u = B.stopT / T, e = sm(0, 0.15, u) * (1 - sm(0.5, 1, u)) * B.stopK * busy * held;
       const Q = pose(S, tk, u * tk.d * 0.8, Q0), E = firstOf(S, tk, false, tk.d);
       addSoft(P, Q, E, e * 0.8, G.torso, 0.2); addSoft(P, Q, E, e * 0.6, G.head, 0.2); addSoft(P, Q, E, e * 0.8, G.hipR, 0.2);
       P[C.hy] += clamp(Q[C.hy] - E[C.hy], -0.15, 0.02) * e;

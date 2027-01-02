@@ -36,6 +36,10 @@ function aim(target, dist, yaw, pitch = 0.08, fov = 30) {
 const { HOOKS } = await import(G + 'app/hooks.js');
 const { CLIPS, CAST } = await import(G + 'core/vocab.js');
 const { guessLips } = await import(G + 'audio/lips.js');
+const { Actor } = await import(G + 'core/actor.js');
+const eyeOf = Object.getOwnPropertyDescriptor(Actor.prototype, 'eye').get;
+// the same framing as g.cam.frame in core/camera.js: [distance, look offset, fov, angle, lift]
+const SHOTS = { ecu: [0.7, 0, 30, 0.25, 0.05], close: [1.25, -0.05, 32, 0.35, 0.05], medium: [2.4, -0.3, 38, 0.5, 0.05], low: [2.8, -0.3, 42, 0.5, -0.8], high: [4, -0.5, 42, 0.5, 1.8] };
 const K = await (await import(G + 'app/cast.js')).createCast(R);
 await K.ready();
 const saved = { ...HOOKS };
@@ -47,8 +51,9 @@ const use = (on, off) => { for (const k of Object.keys(HOOKS)) delete HOOKS[k]; 
 
 function actor(id, o = {}) {
   const [c, co] = id.split(':'), d = CAST[c];
-  return { id: o.id || c, uid: o.seed || 1, cast: c, costume: co || d[3][0], body: d[2], height: d[1], radius: 0.3, pos: [...(o.pos || [0, 0, 0])], vel: [0, 0, 0], yaw: o.face ?? 0, pitch: 0, roll: 0, base: o.base || 'idle', act: null, speed: o.speed || 0, moveDir: [0, 0, 1], grounded: true, sneak: !!o.sneak, mode: o.mode || 'ground', visible: true,
-    lookAt: o.look || null, lookPoint() { return this.lookAt; }, get eye() { return [this.pos[0], this.pos[1] + this.height * 0.9, this.pos[2]]; }, face: o.expr || 'neutral', faceW: 1, talk: 0, speaking: null, fx: o.fx || {}, squash: 0, ik: {}, flinch: null, scale: 1, data: { still: !o.live, ...(o.data || {}) }, held: o.held || {}, seed: o.seed || 1, alive: true, timeScale: 1, mount: null };
+  const real = new Actor({}, 'x', id);
+  return { frame: real.frame, id: o.id || c, uid: o.seed || 1, cast: c, costume: co || d[3][0], body: d[2], height: d[1], radius: 0.3, pos: [...(o.pos || [0, 0, 0])], vel: [0, 0, 0], yaw: o.face ?? 0, pitch: 0, roll: 0, base: o.base || 'idle', act: null, speed: o.speed || 0, moveDir: [0, 0, 1], grounded: true, sneak: !!o.sneak, mode: o.mode || 'ground', visible: true,
+    lookAt: o.look || null, lookPoint() { return this.lookAt; }, get eye() { return eyeOf.call(this); }, face: o.expr || 'neutral', faceW: 1, talk: 0, speaking: null, fx: o.fx || {}, squash: 0, ik: {}, flinch: null, scale: 1, data: { still: !o.live, ...(o.data || {}) }, held: o.held || {}, seed: o.seed || 1, alive: true, timeScale: 1, mount: null };
 }
 let seq = 0;
 const play = (a, clip, o = {}) => { const m = CLIPS[clip] || K.beasts.clipMeta(clip); a.act = { clip, t: 0, dur: m.dur, speed: 1, hold: true, loop: false, upper: !!m.upper, fade: 0.12, seq: ++seq, hits: m.hits || [], ...o }; return a.act; };
@@ -111,7 +116,14 @@ window.run = async job => {
     };
     for (const { d } of figs) if (d.script) d.script = d.script.map(e => ({ ...e }));
     const H = Math.max(...figs.map(x => x.f.height));
+    const shot = SHOTS[r.frame];
+    if (shot) { // a fixed shot aimed at actor.eye, as in the game
+      const [d, dy, fov, ang, lift] = shot, k = A.a.frame, e = A.a.eye, y = A.a.yaw + (r.yaw ?? ang), look = [e[0], e[1] + dy * k, e[2]];
+      const pos = [look[0] + Math.sin(y) * d * k, Math.max(0.25 * k, look[1] + lift * k), look[2] + Math.cos(y) * d * k];
+      g.cine = true; g.cam = { mode: 'shot', kind: r.frame, subject: A.a, pos, look, fov, cuts: 1 };
+    }
     const frameCam = () => {
+      if (shot) { light(H * 1.3, [A.a.pos[0], 0, A.a.pos[2]]); cam.fov = g.cam.fov; cam.near = 0.02; cam.far = 100; cam.updateProjectionMatrix(); cam.position.fromArray(g.cam.pos); cam.lookAt(...g.cam.look); cam.updateMatrixWorld(); return; }
       let c = [A.a.pos[0], H * 0.52, A.a.pos[2]], dist = H * 2.5;
       if (figs.length > 1) { c = [0, H * 0.52, 0]; for (const x of figs) { c[0] += x.a.pos[0] / figs.length; c[2] += x.a.pos[2] / figs.length; } dist = H * 2.9; }
       if (r.frame === 'bust') { const p = A.f.facePoint(); c = [A.a.pos[0] + p[0], p[1] - H * 0.16, A.a.pos[2] + p[2]]; dist = H * 1.35; }
@@ -133,8 +145,11 @@ window.run = async job => {
     times.forEach((T, i) => {
       while (t < T - 1e-4) { const s = Math.min(dt, T - t); tick(s); t += s; }
       frameCam();
-      shoot(i ? T.toFixed(2) : `${tag}${r.label || `${r.cast} ${r.clip || r.raw || r.base || (r.say ? r.say.emo : r.speed ? 'v' + r.speed : 'idle')}`}`);
+      let note = T.toFixed(2);
+      if (shot) { A.f.root.updateMatrixWorld(true); const p = A.f.root.localToWorld(new THREE.Vector3(...A.f.facePoint())), dy = p.y - A.a.eye[1]; note += `  ${dy >= 0 ? '+' : ''}${(dy * 100).toFixed(0)} cm`; (r._dy ||= []).push(+dy.toFixed(3)); }
+      shoot(i ? note : `${tag}${r.label || `${r.cast} ${r.clip || r.raw || r.base || (r.say ? r.say.emo : r.speed ? 'v' + r.speed : 'idle')}`}`);
     });
+    if (r._dy) stats.push({ row: tag + (r.label || r.cast), dy: r._dy });
     for (const x of figs) x.f.dispose();
     scene.remove(holder);
   }

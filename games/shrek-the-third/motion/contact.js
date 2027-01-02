@@ -289,7 +289,7 @@ function planHands(pr) {
     shoulderW(A, A.hand, pa); shoulderW(B, B.hand, pb);
   }
   pr.M.lerpVectors(ps, pg, ss / (ss + sg)); pr.M.y = y;
-  if (pr.mode === 'side') { const yaw = A.a.yaw || 0; pr.M.x += Math.sin(yaw) * small.r * 0.3; pr.M.z += Math.cos(yaw) * small.r * 0.3; for (const p of [pa, pb]) { const y0 = p.y; p.lerp(pr.M, 0.15); p.y = y0; } }
+  if (pr.mode === 'side') { const yaw = A.a.yaw || 0, fwd = small.r * (A.step && B.step ? 0.3 : 0.12); pr.M.x += Math.sin(yaw) * fwd; pr.M.z += Math.cos(yaw) * fwd; for (const p of [pa, pb]) { const y0 = p.y; p.lerp(pr.M, 0.15); p.y = y0; } }
   // each body bends until the point is within reach
   for (const s of [A, B]) {
     if (!s.step) continue;
@@ -387,7 +387,7 @@ export function contactPose(fig, P, a, ctx, dt, fresh) {
   } else if (!me.step) {
     // seated: twist and lean toward the partner
     const b = clamp(me.bear, -1.6, 1.6);
-    P[C.sy] += b * 0.35 * e; P[C.cy] += b * 0.15 * e; P[C.sz] -= Math.sin(b) * 0.22 * e; P[C.hx] += Math.sin(b) * 0.08 * e; P[C.ny] = lerp(P[C.ny], b * 0.4, e);
+    P[C.sy] += b * 0.15 * e; P[C.cy] += b * 0.08 * e; P[C.sz] -= Math.sin(b) * 0.26 * e; P[C.hx] += Math.sin(b) * 0.1 * e; P[C.ny] = lerp(P[C.ny], b * 0.4, e);
   }
   if (pr.kind === 'hug' || pr.kind === 'kiss') { fig.st.lookYaw *= 1 - e; fig.st.lookPitch *= 1 - e; }
 

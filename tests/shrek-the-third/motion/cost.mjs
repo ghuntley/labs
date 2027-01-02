@@ -35,3 +35,17 @@ function close() {
 }
 close(); off = on = 1e9; for (let i = 0; i < 2; i++) { K.motion.tune.on.contact = false; off = Math.min(off, close()); K.motion.tune.on.contact = true; on = Math.min(on, close()); }
 console.log(`4 pairs and 8 seated: ${off.toFixed(2)} ms/frame without contact, ${on.toFixed(2)} ms/frame with`);
+
+// Twenty figures in a cutscene, one speaking.
+function scene() {
+  const g = { actors: new Map(), line: null, cine: true, cam: { mode: 'shot', kind: 'medium', pos: [3, 1.6, 6], look: [3, 1.4, 1], fov: 40, cuts: 1 } }, V = { figs: new Map() }, all = [];
+  for (let i = 0; i < 20; i++) { const s = spawn(K, ids[i % 10], { id: 's' + i, seed: i + 1, data: {}, pos: [(i % 5) * 1.5, 0, Math.floor(i / 5) * 1.2], ctx: { g, V } }); g.actors.set(s.a.id, s.a); V.figs.set(s.a, { fig: s.f }); all.push(s); }
+  g.cam.subject = all[0].a;
+  const line = g.line = all[0].a.speaking = { id: 'f', t: 0, dur: 20, emo: 'sad', int: 0.8, text: 'This is a long line spoken to measure what keeping faces in frame costs.', actorRef: all[0].a };
+  const tick = () => { line.t += 1 / 60; guessLips(line); for (const s of all) s.step(1 / 60, 1 / 60); };
+  for (let i = 0; i < 60; i++) tick();
+  const t0 = performance.now(); for (let i = 0; i < 200; i++) tick(); const ms = (performance.now() - t0) / 200;
+  for (const s of all) s.f.dispose(); return ms;
+}
+scene(); off = on = 1e9; for (let i = 0; i < 3; i++) { K.motion.tune.on.frame = false; off = Math.min(off, scene()); K.motion.tune.on.frame = true; on = Math.min(on, scene()); }
+console.log(`20 figures in a cutscene: ${off.toFixed(2)} ms/frame without the framing hold, ${on.toFixed(2)} ms/frame with`);

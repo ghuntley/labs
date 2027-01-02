@@ -73,7 +73,7 @@ function choose(S, gname, base) {
   return (S.gset = { N, mood, walk, run, neutral: named ? walk : neutral, nrun: N.run ? run : nrun, nspr: N.run ? run : nspr, style: named ? 1 : K.style, back: clip('g_back'), left: clip('g_left'), backR: clip('g_backrun'), leftR: clip('g_leftrun') });
 }
 
-const P0 = newPose();
+const P0 = newPose(), MM = newPose();
 let startPhase = null;
 export const onStart = f => { startPhase = f; };
 export function locoHook(fig, P, gs, st, c) {
@@ -143,7 +143,8 @@ export function locoHook(fig, P, gs, st, c) {
     }
   }
   // amplitude
-  const M = meanOf(S, run > 0.5 ? set.run : set.walk);
+  let M = meanOf(S, run > 0.5 ? set.run : set.walk);
+  if (run > 0.001 && run < 0.999) { const a = meanOf(S, set.walk), b = meanOf(S, set.run); for (const k of G.hands) MM[k] = lerp(a[k], b[k], run); MM[C.hy] = lerp(a[C.hy], b[C.hy], run); M = MM; }
   const amp = 0.5 + 0.5 * amt;
   const am = lerp(MT.locoArmMul * (N.swing || 1) * lerp(1, sty.arms || 1, 0.5), 1, dw) * amp;
   for (const k of G.hands) P[k] = M[k] + (P[k] - M[k]) * am;
@@ -159,7 +160,7 @@ export function locoHook(fig, P, gs, st, c) {
   // hips sink a little when strides stretch beyond the take
   const nat = lerp(set.walk.s * set.walk.u, set.run.s * set.run.u, run);
   P[C.hy] -= clamp(travel - nat, 0, 0.6) * 0.18 * (1 - run * 0.5) + 0.01;
-  P[C.hy] = Math.min(P[C.hy], run > 0.5 ? 0.12 : 0.02);
+  P[C.hy] = Math.min(P[C.hy], 0.02 + 0.1 * run);
 
   for (let i = 0; i < 2; i++) {
     const s = i ? 'R' : 'L', k = i ? -1 : 1, ch = SIDE[s], o = f0[i], u = fr(ph - i * 0.5), stance = u < duty;

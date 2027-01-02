@@ -33,7 +33,10 @@ function anchorFor(fig, T, out) {
   const depth = (ls.front + ls.back) * k, A = sh.A;
   let y, z;
   switch (L.style) {
-    case 'over': y = Math.max(sh.shY + A * 0.85, sh.H + A * 0.2); z = A * 0.2; break;
+    case 'over': { // above the head, but never beyond the arms' reach
+      z = A * 0.2; const across = Math.max(0, Math.abs(R.sh.x) - ls.half * k * 0.7);
+      y = Math.min(Math.max(sh.shY + A * 0.85, sh.H + A * 0.2), sh.shY + Math.sqrt(Math.max(A * A * 0.25, A * A * 1.15 - across * across - z * z))); break;
+    }
     case 'shoulder': { const d = R.side[L.side]; out.copy(S.wp[d.arm.a]); out.x += d.k * sh.armR * 0.2; out.y += sh.armR * 0.8; out.z += ls.L * k * 0.05; return out; }
     case 'across': y = sh.shY - A * 0.62; z = sh.front + depth * 0.5 + A * 0.02; break;
     case 'hug': y = sh.shY - Math.min(A * 0.75, (ls.shY - ls.hipY) * k * 1.1); z = sh.front + ls.front * k * 0.95; break;
@@ -551,8 +554,6 @@ export function touchPose(fig, P, a, ctx, dt, fresh) {
   const S = castOf(fig), T = st(S);
   if (ctx.g) { carrierPose(fig, S, T, P, a, ctx, dt, fresh); loadPose(fig, S, T, P, a, ctx, dt, fresh); captorPose(fig, S, T, P, a, ctx, dt, fresh); }
   wallPose(fig, S, T, P, a, ctx, dt, fresh);
-  // lean in a little so the hands reach the knees
-  if (T.lapW > 0.01 && T.floor) { P[C.sx] += 0.12 * T.lapW; P[C.nx] -= 0.1 * T.lapW; }
 }
 export function touchSolve(fig, P, a, ctx, dt, fresh) {
   const S = fig.mo, T = S?.tc; if (!T || !MT.on.contact || fig.curLod > 1 || a.data?.contact === false) return;

@@ -91,7 +91,8 @@ export const clock = (S, t) => t * S.rate + S.phase;
 // Like addG, with each channel's excursion softly limited.
 export function addSoft(P, Q, R, w, g, lim) { if (!w) return P; for (let i = 0; i < g.length; i++) { const k = g[i]; P[k] += lim * Math.tanh(((Q[k] - R[k]) * w) / lim); } return P; }
 // Layer the living part of a clip (its motion about its mean) over P.
-export function life(S, P, c, t, w = 1, g = G.life, flip = S.flip) {
+export function life(S, P, c, t, w = 1, g = G.life, flip = S.flip, lim = 0) {
   if (!c || w <= 0) return P;
-  return addG(P, pose(S, c, t, Q3, flip), meanOf(S, c, flip), w, g);
+  const Q = pose(S, c, t, Q3, flip), M = meanOf(S, c, flip);
+  return lim ? addSoft(P, Q, M, w, g, lim) : addG(P, Q, M, w, g);
 }
