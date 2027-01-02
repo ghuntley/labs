@@ -26,24 +26,21 @@ export default chapter('stars', lines, 'shrek donkey fiona farquaad:nightshirt m
   scene('road', 'Carried Away', [2642, 2700], 'swamp-cliff', async g => {
     const s = g.hero('shrek', 't0'), f = shoulder(s, g.add('fiona', 't0')), d = pal(g, 'donkey');
     open(g, 'travel');
-    await walkTalk(g, ['t1', 't2'], 'advice', { with: [d], text: 'Carry the princess toward DuLoc', todo: [
-      { label: 'Kick the branch aside', model: 'c_driftwood', anim: 'kick', sound: 'thud', fx: 'leaves', gone: 'fly' },
-      { label: 'Stomp through the mushrooms', model: 'k_mushrooms', anim: 'stomp_once', sound: 'mud_squelch', fx: 'puff' },
-    ] });
+    await walkTalk(g, ['t1', 't2'], 'advice', { with: [d], text: 'Carry the princess toward DuLoc' });
     await film(g, async () => { g.cam.frame(s, 'medium', { angle: 0.8 }); drop(g, s, f, freeSpot(g, s, 1.8, -1)); impact(g, f, { sound: 'body_fall' }); await talk(g, 'groom.1', { turn: true }); });
     await walkTalk(g, ['t3'], 'groom:2-3', { with: [f, d], text: 'Keep walking', lead: false });
     await choose(g, 'What is Lord Farquaad like?', [
       { text: 'Hold a hand at knee height', line: 'groom.4', me: 'smirk present', them: 'confused', sound: 'sting_comic' },
       { text: 'Choose your words carefully', line: 'groom.4', me: 'sly scratch', them: 'brow', sound: 'cricket' },
     ], { with: f });
-    await walkTalk(g, ['t4'], 'groom:5-', { with: [f, d], text: 'Keep walking', on: { 'groom.5+': () => s.play('laugh') }, todo: 'ogre' });
+    await walkTalk(g, [[12, 44], 't4'], 'groom:5-', { with: [f, d], text: 'Keep walking', on: { 'groom.5+': () => s.play('laugh') } });
   }),
 
   scene('dusk', 'Make Camp Now', [2700, 2765], 'swamp-cliff', async g => {
     const s = g.hero('shrek', 't3'), f = meet(g, s, g.add('fiona', 't3'), 2.6), d = g.add('donkey', rel(g, s, 2, 1));
     g.music('suspense', { energy: 0.3 }); g.light('sunset', {}, 40);
     g.secret('acorn', 'secret1', 'A suspiciously bandit-shaped acorn');
-    await walkTalk(g, ['t4', 't5'], 'dusk:1-5', { with: [f, d], text: 'Press on before dark', todo: 'ogre' });
+    await walkTalk(g, ['t4', 't5'], 'dusk:1-5', { with: [f, d], text: 'Press on before dark' });
     await approach(g, s, f, 2.4);
     await chat(g, 'dusk.6', { turn: true, on: { 'dusk.6': () => { g.shake(0.5); g.sound('sting_shock'); d.play('startle'); } } });
     f.follow(s, { gap: 2 }); d.follow(s, { gap: 2.5, side: 1.5 });
@@ -57,7 +54,7 @@ export default chapter('stars', lines, 'shrek donkey fiona farquaad:nightshirt m
     await during(g, 'cave:1-4', async () => {
       await g.reach([9, 5], { text: 'Find something to make a door from', r: 3 });
       await act(g, [9, 5], 'Tear off a slab of bark', () => g.games.tug({ text: 'Rip the bark loose! Tap {use}', button: 'Rip', sound: 'wood_crack', onUpdate: st => { if (Math.floor(st.t * 3) !== st.k) { st.k = Math.floor(st.t * 3); g.fx('chips', { pos: [10, 7.5, 4.3] }); } } }), { pose: 'pull', face: [11, 4] });
-    });
+    }, { spill: true });
     g.sound('wood_break'); s.pose('carry');
     bd.set({ visible: true, scale: 0.8 }); const off = carryProp(g, bd, s, [0, 0.4, 0.9]);
     await g.use('cave', 'Hand over the door', { text: 'Bring the bark to Fiona', r: 3 });

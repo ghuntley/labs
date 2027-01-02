@@ -27,10 +27,10 @@ export const FEEL = {
   // cameras for activities and comic beats, in body heights
   actCamDist: 1.55, actCamAngle: 0.85, actCamFov: 40, beatCamDist: 1.6, groupCamZoom: 0.85, chaseCamBack: 2.5,
   // walking and talking
-  strollMinMps: 1.25, strollMaxMps: 2.6, strollStopSec: 6, strollMaxStops: 6, strollSideM: 5, strollPauseSec: 2.2, strollPauseEvery: 3,
+  strollMinMps: 1.1, strollMaxMps: 2.6, strollStopSec: 10, strollMaxStops: 2, strollSideM: 3, strollLegM: 30, strollBendM: 4, strollPauseSec: 2.2, strollPauseEvery: 4,
   strollLeadM: 3.5, strollWaitM: 9, tailSec: 5,
   // how far an activity may stretch to carry its conversation
-  stretchMax: 3.5, stretchTailSec: 1.5,
+  stretchMax: 2, stretchTailSec: 1.5, tugMaxSec: 8, mashMaxSec: 8,
   // reactions to choices
   reactSec: 0.9,
   // quick mode length for tests
@@ -45,4 +45,12 @@ export const MOVE = {
   haulMps: 1.6, haulSlipMps: 0.5,
   critterFleeMps: 3.2, critterScareM: 5, critterTireSec: 3,
   coaxMps: 2.2, coaxGapM: 4,
+};
+
+// Beats per minute of each music cue, mirroring audio/cues.js so rhythm games land on the beat.
+export const TEMPO = {
+  title: 96, fairytale: 84, romp: 124, mischief: 112, swamp: 88, sneaky: 100, chase: 152, whimsy: 132, villain: 92, gameshow: 128,
+  duloc: 120, fanfare: 112, brawl: 140, travel: 108, dread: 60, peril: 132, dragon_theme: 76, escape: 156, romance_comic: 138, tender: 72,
+  stars: 66, morning: 96, folkdance: 120, kungfu: 136, courtship: 104, longing: 70, sorrow: 60, resolve: 84, flight: 120, wedding: 80,
+  suspense: 90, triumph: 116, party: 120, lullaby: 72,
 };

@@ -31,9 +31,9 @@ export default chapter('merrymen', lines, 'fiona shrek donkey hood merryman merr
       hold_(); g.removeProp(vine); h.mode = 'walk'; h.pose(null);
       drop(g, h, f, rel(g, h, 1.4, 0.6)); face(f, h);
       s.run([-2, 0, -14]); d.run([0.5, 0, -13.5]);
-      await talk(g, 'ambush.3', { turn: true });
+      await talk(g, 'ambush:3-4', { turn: true });
     });
-    await here(g, () => during(g, 'ambush:4-6', () => g.games.tug({ text: 'Wriggle free of Hood! Tap {use}', label: 'Free', button: 'Wriggle', start: 0.3, onUpdate: st => { if (!f.act) f.play('shove', { dur: 0.6 }); } })), { with: h });
+    await here(g, () => during(g, 'ambush:5-6', () => g.games.tug({ text: 'Wriggle free of Hood! Tap {use}', label: 'Free', button: 'Wriggle', start: 0.3, onUpdate: st => { if (!f.act) f.play('shove', { dur: 0.6 }); } })), { with: h });
     f.play('shove'); h.play('stagger');
     await choose(g, 'Tell this stranger what you think.', [
       { text: 'Give him a piece of your mind', line: 'intro.1', me: 'angry point', them: 'smug' },
@@ -63,7 +63,7 @@ export default chapter('merrymen', lines, 'fiona shrek donkey hood merryman merr
     let k = 0; const next = () => cams[k++ % cams.length]();
     const chorus = () => { each(men, (m, i) => { if (i !== 2) m.play('hop', { dur: 0.5 }); }); g.sound('cymbal', { vol: 0.5 }); next(); };
     // Hood's number goes on. Fiona endures it in time with the music.
-    await here(g, () => perform(g, 'song:1-6', { actor: h, bpm: 116, actions: ['hit', 'use', 'jump'], labels: { hit: 'Dodge', use: 'Sigh', jump: 'Step back' }, sound: 'drum',
+    await here(g, () => perform(g, 'song:1-6', { actor: h, music: 'folkdance', actions: ['hit', 'use', 'jump'], labels: { hit: 'Dodge', use: 'Sigh', jump: 'Step back' }, sound: 'drum',
       text: 'Endure Hood\'s song! Dodge his advances on the beat',
       on: { 'song.2': next, 'song.3': chorus, 'song.4': () => { h.play('thrust'); next(); }, 'song.5': () => { h.play('blow_kiss'); next(); }, 'song.6': chorus },
       onBeat: (g, i, hit) => { if (hit && i % 2 === 0) f.play(['dodge', 'sigh', 'dismiss'][(i / 2) % 3], { dur: 0.6 }); } }), { face: h, cam: next });

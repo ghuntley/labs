@@ -1,6 +1,6 @@
 // Beats shared by the wilds chapters: the rope bridge, Dragon, and roadside business.
 import { span } from '../swamp/kit/build.js';
-import { alongPath, breathe, clamp, flat, follow, follow3, heading, impact, mix3, offset, pathLength, rel, safeCam, shoulder, sub, unit, drop } from '../swamp/kit/index.js';
+import { alongPath, breathe, clamp, drop, flat, follow, follow3, heading, impact, mix3, offset, pathLength, rel, safeCam, shoulder, sub, unit } from '../swamp/kit/index.js';
 
 export const WILD = {
   dragonChaseMps: 5, dragonKeepM: 11, fireEverySec: 2.2, fireWarnSec: 1.3, fireRadiusM: 2.6,
@@ -88,18 +88,9 @@ export const thud = (g, a, k = 1.5) => impact(g, a, { sound: 'crash_body', fx: '
 
 export const ASH = [
   { label: 'Kick a scorched helmet', model: 'wd_helmet', scale: 1.3, anim: 'kick', sound: 'clang', fx: 'dust', gone: 'fly' },
-  { label: 'Stamp out the embers', model: 'k_dust', data: { color: '#a04018' }, anim: 'stomp_once', sound: 'snuff', fx: 'embers_burst' },
-  { label: 'Shove the cinders aside', model: 'k_rock', size: [0.8, 0.6, 0.8], data: { color: '#3a3436' }, anim: 'shove', sound: 'crumble', fx: 'debris', gone: 'smash' },
 ];
 export const RUIN = [
-  { label: 'Kick the old helmet', model: 'wd_helmet', scale: 1.3, anim: 'kick', sound: 'clang', fx: 'clang', gone: 'fly' },
   { label: 'Clear the rubble', model: 'wd_rubble', anim: 'shove', sound: 'crumble', fx: 'debris', gone: 'smash' },
-  { label: 'Step over the bones', model: 'c_bone', anim: 'hop', sound: 'wood_crack', fx: 'dust', gone: 'fly' },
-];
-export const HOOVES = [
-  { label: 'Nudge the helmet', model: 'wd_helmet', scale: 1.3, anim: 'kick', sound: 'clang', fx: 'dust', gone: 'fly' },
-  { label: 'Sniff the rubble', model: 'wd_rubble', scale: 0.7, anim: 'sniff', sound: 'sniff', fx: 'dust', gone: 'keep' },
-  { label: 'Kick the bones away', model: 'c_bone', anim: 'buck', sound: 'wood_crack', fx: 'dust', gone: 'fly' },
 ];
 
 // Low over a small character's shoulder, with Dragon's face filling the frame.

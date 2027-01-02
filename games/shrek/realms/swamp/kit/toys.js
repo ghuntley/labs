@@ -27,9 +27,9 @@ const X = (v, w) => (v * 0.5 + 0.5) * w, Y = (v, h) => (0.5 - v * 0.5) * h;
 // What the hero's body does during each toy unless the scene says otherwise (`body: false` or a clip).
 const BODY = { scrub: 'scrub', crank: 'stir', cook: 'cook', pluck: 'work', hush: 'shiver', pour: 'pull', echo: 'sing', creep: 'sneak' };
 // How much longer a toy should run to carry the conversation over it.
-const fit = (g, o, sec) => (o.fit === false ? 1 : stretch(g, sec));
-// Advance progress by `gain`, easing off so the toy lasts about as long as the talk over it.
-const gain = (g, o, p, k, every) => { const left = o.fit === false ? 0 : talkLeft(g), v = p + (left > 0 ? Math.min(k, Math.max(k * 0.25, (1 - p) * every / left)) : k); return v > 0.999 ? 1 : v; };
+const fit = (g, o, sec, max) => (o.fit === false ? 1 : stretch(g, sec, max));
+// Advance progress by `gain`, easing off a little so the toy lasts about as long as the talk over it, up to `max` seconds.
+const gain = (g, o, s, k, every, max = Infinity) => { const left = o.fit === false ? 0 : Math.min(talkLeft(g), max - s.t), v = s.p + (left > 0 ? Math.min(k, Math.max(k / FEEL.stretchMax, (1 - s.p) * every / left)) : k); return v > 0.999 ? 1 : v; };
 // Wraps g.minigame: quick mode, onUpdate, shared feedback, and a body that acts it out.
 function toy(g, kind, o, def) {
   const upd = def.update, a = o.actor ? g.actor(o.actor) : g.player, pose = o.body ?? BODY[kind];
@@ -50,7 +50,7 @@ const slim = (c, w, h, s, g, o, v = s.p) => hud(c, w, h, s, g, [{ label: o.label
 // ------------------------------------------------------------------ scrub
 // Rub back and forth: brushing teeth, painting, polishing, shaking someone awake.
 export function scrub(g, o = {}) {
-  const need = (o.strokes || 12) * ease(g) * fit(g, o, (o.strokes || 12) / 4);
+  const need = (o.strokes || 12) * ease(g) * fit(g, o, (o.strokes || 12) / 4, FEEL.mashMaxSec);
   return toy(g, 'scrub', o, { buttons: ['use'], labels: { use: o.button || 'Scrub' }, text: 'Scrub left and right with {move}, or tap {use}',
     state: { cursor: { x: 0, y: 0 }, dir: 0, x: 0, last: 0, n: 0, kick: 0 },
     update(s, dt, g, i) {
@@ -61,7 +61,7 @@ export function scrub(g, o = {}) {
       let hit = false;
       if (d && d !== s.dir) { s.dir = d; hit = true; }
       if (i.take('use') || i.take('jump')) { s.dir = -(s.dir || 1); hit = true; }
-      if (hit) { s.n++; s.kick = 1; s.p = gain(g, o, s.p, 1 / need, 0.3); g.sound(o.sound || 'scrub', { rate: 0.9 + (s.n % 4) * 0.08, vol: 0.7 }); o.onStroke?.(g, s.n, s); }
+      if (hit) { s.n++; s.kick = 1; s.p = gain(g, o, s, 1 / need, 0.3, FEEL.mashMaxSec); g.sound(o.sound || 'scrub', { rate: 0.9 + (s.n % 4) * 0.08, vol: 0.7 }); o.onStroke?.(g, s.n, s); }
       s.x = follow(s.x, s.dir, 18, dt); s.kick = Math.max(0, s.kick - dt * 4);
       if (o.reach && g.player) { const q = g.pos(o.reach), y = g.player.yaw, w = (o.span || 0.18) * s.x; g.player.reach = { handR: [q[0] - Math.cos(y) * w, q[1], q[2] + Math.sin(y) * w] }; }
       if (s.p >= 1) { g.sound('prompt_hit'); return award(g, 1.3 - s.t / (need * 0.6)); }
@@ -79,7 +79,7 @@ export function scrub(g, o = {}) {
 // ------------------------------------------------------------------ crank
 // Wind a crank, stir a pot, twist a balloon: circle the stick or tap.
 export function crank(g, o = {}) {
-  const turns = (o.turns || 4) * ease(g) * fit(g, o, (o.turns || 4) * 1.3);
+  const turns = (o.turns || 4) * ease(g) * fit(g, o, (o.turns || 4) * 1.3, FEEL.mashMaxSec);
   return toy(g, 'crank', o, { buttons: ['use'], labels: { use: o.button || 'Turn' }, text: 'Circle with {move} or tap {use}',
     state: { a: 0, shown: 0, prev: null, q4: 0 },
     update(s, dt, g, i) {
@@ -87,7 +87,7 @@ export function crank(g, o = {}) {
       if (m > 0.5) { const a = Math.atan2(i.y, i.x); if (s.prev !== null) { let d = a - s.prev; d -= Math.PI * 2 * Math.round(d / (Math.PI * 2)); s.a += Math.min(1.8, Math.abs(d)); } s.prev = a; }
       if (i.take('use') || i.take('jump')) s.a += 1.1;
       if (i.assist && i.held.use) s.a += dt * 4;
-      s.shown = follow(s.shown, s.a, 12, dt); s.p = gain(g, o, s.p, (s.a - (s.was || 0)) / (turns * Math.PI * 2), dt); s.was = s.a;
+      s.shown = follow(s.shown, s.a, 12, dt); s.p = gain(g, o, s, (s.a - (s.was || 0)) / (turns * Math.PI * 2), dt, FEEL.mashMaxSec); s.was = s.a;
       const q = Math.floor(s.a / (Math.PI / 2)); if (q !== s.q4) { s.q4 = q; g.sound(o.sound || 'crank', { vol: 0.5, rate: 0.9 + s.p * 0.4 }); o.onTurn?.(g, q, s); }
       if (s.p >= 1) { g.sound('prompt_hit'); return award(g, 1.3 - s.t / (turns * 2.5)); }
     },
@@ -298,7 +298,7 @@ export function creep(g, o = {}) {
         else { s.phase = 'free'; s.left = FEEL.creepFreeSec * g.rand.range(0.8, 1.3); }
         o.onPhase?.(g, s.phase, s);
       }
-      if (s.moving && s.phase !== 'watch') { s.p = gain(g, o, s.p, dt / dur, dt * 0.7); if (tick(s, 'st', 0.4)) g.sound(o.sound || 'step', { vol: 0.4 }); }
+      if (s.moving && s.phase !== 'watch') { s.p = gain(g, o, s, dt / dur, dt * 0.7, dur * 2); if (tick(s, 'st', 0.4)) g.sound(o.sound || 'step', { vol: 0.4 }); }
       else if (s.moving && s.hurt <= 0 && s.left < FEEL.creepWatchSec - 0.25) { s.misses++; s.hurt = 1; s.p = clamp(s.p - FEEL.creepPenalty); g.sound(o.seenSound || 'sting_comic'); g.shake(0.25); o.onSeen?.(g, s); }
       if (s.p >= 1) { g.sound('prompt_hit'); return award(g, 1 - s.misses * 0.25); }
     },
@@ -459,7 +459,7 @@ export function swat(g, o = {}) {
         if (best) { best.off = o.respawn ?? 1.5; s.n++; g.score(20); g.fx(o.fx || 'poof', { pos: best.pos, scale: o.fxScale || 0.6 }); g.sound(o.hitSound || 'pop', { pos: best.pos, rate: 1 + (s.n % 6) * 0.06 }); o.onHit?.(g, best.i, best.pos, best); }
         else { s.misses++; o.onMiss?.(g); }
       }
-      const left = talkLeft(g);
+      const left = s.t > Math.max(10, need * 2.5) ? 0 : talkLeft(g);
       s.p = clamp(Math.min(s.n / need, left > 0 ? 0.95 : 1));
       if (s.n >= need && left <= 0) { g.sound('prompt_hit'); return award(g, s.n / Math.max(1, s.shots) * 1.2); }
     },

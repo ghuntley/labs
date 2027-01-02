@@ -102,3 +102,18 @@ test('set-piece moves finish and hand control back', async () => {
     assert.ok(!Object.hasOwn(g.sys, 'spawn'));
   }, { pick: 0, limit: 400 });
 });
+
+test('mashing stays short and rhythm follows the music', async () => {
+  let took = 0, bpm = 0;
+  await play(async g => {
+    g.hero('shrek', 'a'); g.add('donkey', [0, 0, 4, 0]);
+    await K.during(g, 't', async () => { const t = g.clock; await g.games.tug({ pull: 0.22 }); took = g.clock - t; }, { finish: false });
+  });
+  assert.ok(took <= K.FEEL.tugMaxSec + 1, `tug took ${took}`);
+  await play(async g => {
+    g.hero('shrek', 'a'); g.add('donkey', [0, 0, 4, 0]); g.on('music', e => { bpm = e.bpm ?? bpm; });
+    const r = g.games.rhythm; g.games.rhythm = o => { bpm = o.bpm; return r(o); };
+    await K.perform(g, 't.1', { music: 'romp', bpm: 90 });
+  });
+  assert.equal(bpm, 124);
+});

@@ -112,22 +112,22 @@ export default chapter('songbird', lines, 'fiona bird shrek donkey', [
   }),
 
   scene('burp', 'A Tribute to the Cook', [3080, 3106], 'wilds-woods', async g => {
-    const s = g.hero('shrek', 't3'), f = g.add('fiona', rel(g, s, 1.8, 0.5)), d = g.add('donkey', rel(g, s, -1.8, -0.5));
+    const s = g.hero('shrek', 't1'), f = g.add('fiona', rel(g, s, 1.8, 0.5)), d = g.add('donkey', rel(g, s, -1.8, -0.5));
     g.music('travel', { energy: 0.4 });
-    g.secret('acorn', [-8, 26], 'A polished acorn');
-    await walkTalk(g, [[3, 20]], null, { with: [f, d], text: 'Set off through the woods' });
+    g.secret('acorn', [-10, 50], 'A polished acorn');
+    await walkTalk(g, [[-2, 54]], null, { with: [f, d], text: 'Set off through the woods' });
     await g.use(null, 'Let out a mighty burp', { text: 'Breakfast is settling in' });
     await film(g, async () => {
       g.cam.frame(s, 'medium'); s.play('burp'); await beat(g, 0.4); g.sound('burp'); g.fx('breath_mist', { pos: s.eye, dir: ahead(s.yaw), scale: 2 }); g.shake(0.3);
       d.play('startle'); await beat(g, 0.8);
       await talk(g, 'burp.1');
     });
-    await walkTalk(g, ['t4'], 'burp:2-4', { with: [f, d], text: 'Carry on down the trail', todo: 'ogre', spread: 4 });
+    await walkTalk(g, ['t2', [3, 32]], 'burp:2-4', { with: [f, d], text: 'Carry on down the trail' });
     await film(g, async () => {
       g.cam.frame(f, 'medium'); f.play('burp'); await beat(g, 0.4); g.sound('burp', { rate: 1.15 }); g.fx('leaves', { pos: P(g, f, 0, 2, 0), scale: 2 }); g.fx('breath_mist', { pos: f.eye, dir: ahead(f.yaw), scale: 2 });
       await beat(g, 1);
       await talk(g, 'burp.5');
     });
-    await walkTalk(g, [[-1, 0]], 'burp:6-7', { with: [f, d], text: 'Walk on with Fiona', todo: 'ogre', spread: 4 });
+    await walkTalk(g, ['t3', [0, 14]], 'burp:6-7', { with: [f, d], text: 'Walk on with Fiona' });
   }),
 ]);

@@ -330,6 +330,7 @@ function blocked(g, a, at, from, fov, also = []) {
   const gy = g.world.base(from[0], from[2]); if (gy !== null && from[1] < gy + 0.25) cost += 1;
   // keep a little air around the lens
   for (const k of [1, -1]) { const s = offset(from, heading(from, at), 0.35 * k, 0, 0); if (!g.world.clear(at, s, true)) cost += 0.3; }
+  cost += (g.world.veiled?.(at, from) || 0) * 0.6;
   for (const q of also) if (!g.world.clear(from, q, true)) cost += 0.6;
   return cost;
 }
@@ -359,23 +360,23 @@ export function camOn(g, a, o = {}) {
 // { on: point being worked, with: actor, ang, d, kind, zoom }
 export function camWork(g, a, o = {}) {
   a = g.actor(a); const h = a.h * a.size, yaw = o.abs ?? facingOf(a), b = o.with && g.actor(o.with), blend = g._warped === g.clock ? 0 : o.blend ?? 0.5;
+  const fov = o.fov ?? FEEL.actCamFov;
+  // `d` asks for a distance; cover() thinks in zoom.
+  const take = (list, c) => {
+    const V = g.cam.fit(list, { fov, ...c });
+    if (o.d && V) { const k = o.d / Math.max(0.5, dist(V.pos, V.look)); return g.cam.cover(list, { fov, ...c, zoom: (c.zoom ?? 1) * k, blend, blur: 0.3 }); }
+    return g.cam.cover(list, { fov, ...c, blend, blur: 0.3 });
+  };
   if (b && !o.on) {
-    const side = (o.ang ?? 1) < 0 ? -1 : 1, kind = o.kind || 'two';
-    let best = null;
-    for (const [sd, an] of [[side, undefined], [side, 1.0], [side, 1.7], [-side, undefined], [-side, 1.0], [-side, 1.7]]) {
-      const c = g.cam.compose(a, b, kind, sd, { angle: an === undefined ? undefined : kind === 'two' ? an : an * sd, zoom: o.zoom });
-      c.cost += (sd === side ? 0 : 0.15) + (an ? 0.05 : 0); if (!best || c.cost < best.cost) best = c; if (best.cost < 0.25) break;
-    }
-    return g.cam.shot({ from: safeCam(g, best.look, best.pos), at: best.look, fov: o.fov ?? best.fov, blend, on: [a, b], blur: 0.3 });
+    const side = (o.ang ?? 1) < 0 ? -1 : 1, axis = heading(a.pos, b.pos);
+    const off = o.kind && o.kind !== 'two' ? 2.5 : 1.25;
+    return take([a, b], { yaw: axis + side * off, zoom: o.zoom ?? 1, body: o.kind === 'full' ? 6 : 3 });
   }
   const eye = a.eye, chest = [a.pos[0], a.pos[1] + (eye[1] - a.pos[1]) * 0.78, a.pos[2]];
   const work = o.on ? g.pos(o.on) : offset(chest, yaw, 0, -h * 0.08, h * 0.3);
-  const at = mix3(chest, work, o.bias ?? 0.45), span = dist(eye, work);
-  const d = o.d ?? Math.max(h * FEEL.actCamDist, span * 1.9 + h * 0.5) * (o.zoom ?? 1), fov = o.fov ?? FEEL.actCamFov;
-  const up = o.up !== undefined ? a.pos[1] + o.up : Math.max(at[1] + h * 0.12, eye[1] - a.headSize * 0.2) + (work[1] < chest[1] - h * 0.2 ? h * 0.2 : 0);
-  let from = vantage(g, a, at, yaw + (o.ang ?? FEEL.actCamAngle), d, up, fov, { y: 0, also: o.on ? [work, eye] : [eye] });
-  from = safeCam(g, at, from);
-  return g.cam.shot({ from, at, fov, blend, on: a, blur: 0.3 });
+  const low = work[1] < chest[1] - h * 0.2;
+  return take([a, work, ...(b ? [b] : [])], { yaw: yaw + (o.ang ?? FEEL.actCamAngle), zoom: (o.zoom ?? 1) * 1.1, r: h * 0.12, body: 2.6,
+    lift: o.up !== undefined ? clamp((a.pos[1] + o.up - chest[1]) / (h * 1.6), -0.3, 0.8) : low ? 0.3 : 0.1 });
 }
 // Close insert on a thing in the world. `yaw` points from the thing toward the camera.
 export function camThing(g, at, o = {}) {
@@ -393,11 +394,9 @@ export function safeCam(g, at, from) {
 // Frame a group of actors from a given world yaw (direction from subject to camera).
 export function camGroup(g, list, o = {}) {
   const A = list.map(a => g.actor(a)).filter(Boolean); if (!A.length) return g.wait(0);
-  const c = [0, 0, 0]; for (const a of A) { c[0] += a.pos[0] / A.length; c[1] += (a.pos[1] + a.h * 0.62) / A.length; c[2] += a.pos[2] / A.length; }
-  let r = 1.2; for (const a of A) r = Math.max(r, flat(a.pos, c) + a.h * 0.5);
-  const fov = o.fov ?? 42, k = Math.min(1.6, Math.max(0.6, g.aspect)), d = (o.d ?? r / Math.tan(fov / 114.6) / k * FEEL.groupCamZoom) * (o.zoom ?? 1);
-  const from = safeCam(g, c, vantage(g, A[0], c, o.yaw ?? facingOf(A[0]) + 0.5, d, o.up ?? d * 0.15, fov, { tries: [0, 0.4, -0.4, 0.8, -0.8, 1.4, -1.4, 3.14] }));
-  return g.cam.shot({ from, at: c, fov, dur: o.dur, blend: g._warped === g.clock ? 0 : o.blend, to: o.push ? { from: mix3(from, c, o.push) } : undefined, blur: 0.25, on: A });
+  const c = { yaw: o.yaw ?? facingOf(A[0]) + 0.5, fov: o.fov ?? 42, zoom: o.zoom ?? 1, body: 4, lift: 0.15 };
+  if (o.d || o.up !== undefined) { const V = g.cam.fit(A, c), d0 = Math.max(0.5, dist(V.pos, V.look)); if (o.d) c.zoom *= o.d / d0; if (o.up !== undefined) c.lift = o.up / (o.d || d0); }
+  return g.cam.cover(A, { ...c, dur: o.dur, push: o.push, blend: g._warped === g.clock ? 0 : o.blend, blur: 0.25 });
 }
 // Smooth chase camera behind an actor for scripted movement.
 export function chase(g, a, o = {}) {

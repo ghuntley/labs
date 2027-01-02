@@ -7,7 +7,7 @@ import { spotNear, talkLeft } from './flow.js';
 const { clamp, flat, heading, offset, follow } = S;
 
 // Shrink a step of progress so the activity lasts as long as the talk over it.
-const pace = (g, gain, p, every) => { const left = talkLeft(g); return left > 0 ? Math.min(gain, Math.max(gain * 0.3, (1 - p) / Math.max(1, left / every))) : gain; };
+const pace = (g, gain, p, every) => { const left = talkLeft(g); return left > 0 ? Math.min(gain, Math.max(gain / FEEL.stretchMax, (1 - p) / Math.max(1, left / every))) : gain; };
 
 // A timing gauge: a marker sweeping through a sweet spot.
 function gauge(c, w, h, s, g, o, at, lo, hi) {
@@ -83,7 +83,7 @@ export async function swingOn(g, pivot, to, o = {}) {
 // haul(g, who, path, { text, label, speed })
 export async function haul(g, who, path, o = {}) {
   const p = g.player, b = g.actor(who), P3 = [[...p.pos], ...path.map(q => g.pos(q))], L = S.pathLength(P3);
-  const v = MOVE.haulMps / fit(g, o, L / MOVE.haulMps), gap = o.gap ?? 1.5;
+  const v = Math.max(L / (FEEL.tugMaxSec - 1.5), MOVE.haulMps / fit(g, o, L / MOVE.haulMps, FEEL.tugMaxSec)), gap = o.gap ?? 1.5;
   const A = S.track(g, p, P3), modeB = b.mode, wasA = p.stance, wasB = b.stance;
   b.stop(); b.turn(null); b.mode = 'fixed'; p.pose(o.pose || 'trudge'); b.pose(o.other || 'held_back');
   const r = await S.staged(g, o.cam || (() => S.chase(g, p, { side: 2.6, back: -3.6, up: p.h * 0.95, ahead: -0.8, look: p.h * 0.6 })), () => toy(g, 'tug', o, {
@@ -93,7 +93,7 @@ export async function haul(g, who, path, o = {}) {
       if (i.take('use') || i.take('jump')) { s.v = Math.min(2.2, s.v + 0.55); if (tick(s, 'snd', 0.5)) g.sound(o.sound || 'cloth', { rate: 0.9 + g.rand() * 0.2 }); }
       if (i.held.use || i.y > 0.3) s.v = Math.max(s.v, 0.9);
       s.v = Math.max(0, s.v - dt * 1.6);
-      const left = talkLeft(g), vv = left > 0 ? Math.min(v, (L - s.d) / left * 1.2) : v;
+      const left = Math.min(talkLeft(g), FEEL.tugMaxSec - s.t), vv = s.t > FEEL.tugMaxSec - 1.5 ? Math.max(v, (L - s.d) / 1.2) : left > 0 ? Math.min(v, Math.max(v / FEEL.stretchMax, (L - s.d) / left * 1.2)) : v;
       s.d = clamp(s.d + (s.v * vv - (s.v < 0.1 ? MOVE.haulSlipMps * ease(g) : 0)) * dt, 0, L); s.p = s.d / L;
       A(s.p, dt);
       const q = S.alongPath(P3, s.d), back = offset(q.pos, q.yaw, 0.3, 0, -gap - Math.sin(s.t * 9) * 0.08);
@@ -194,17 +194,18 @@ export async function combo(g, list, o = {}) {
 // Tag someone who keeps running a loop. Each catch stops them for a moment.
 // tagAlong(g, who, loop, { need, text, label, speed, onCatch })
 export async function tagAlong(g, who, loop, o = {}) {
-  const a = g.actor(who), p = g.player, need = o.need || 2; let k = 0, n = 0, rest = 0;
+  const a = g.actor(who), p = g.player, need = o.need || 2; let k = 0, n = 0, rest = 0, t = 0;
   a.follow(null); a.turn(null);
   g.goal(o.text || 'Catch them!', a); g.counter(o.count || 'Caught', 0, need);
   await g.job(dt => {
+    t += dt;
     if (rest > 0) { rest -= dt; return false; }
     if (!a.goal) a.run(g.pos(loop[k++ % loop.length]), { speed: o.speed || 3.5 });
     if (a.distTo(p) < (o.r || 1.8) + a.r) {
       n++; rest = 1.2; a.stop(); a.turn(p); g.counter(o.count || 'Caught', n, need); g.score(40); g.sound(o.sound || 'pickup', { rate: 1 + n * 0.1 });
       p.play(o.anim || 'grab', { dur: 0.5, upper: true }); a.play(o.react || 'startle', { dur: 0.8 }); o.onCatch?.(g, n);
     }
-    return n >= need && talkLeft(g) <= 0;
+    return n >= need && (talkLeft(g) <= 0 || t > 15);
   }, { kind: 'tag', bot: (i, j) => { if (a.distTo(p) > 1.5) g.botGo(a, j); }, end: () => { g.ui.goal = ''; g.ui.mark = null; g.counter(null); } });
   a.stop();
 }

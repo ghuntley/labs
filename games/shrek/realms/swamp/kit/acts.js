@@ -1,7 +1,7 @@
 // Ready-made beats built on the staging kit and the toys.
 import * as S from './stage.js';
 import * as T from './toys.js';
-import { during } from './flow.js';
+import { during, onBeat } from './flow.js';
 
 const { rel, G, quip, burst } = S;
 
@@ -254,12 +254,12 @@ export function brawl(g, text, centre, waves, o = {}) {
   return g.brawl({ text, waves: W, ...rest }).finally(done);
 }
 
-// Sing or dance along while lines play.
+// Sing or dance along while lines play. Notes follow the tempo of `o.music` or the cue already playing.
 export async function perform(g, spec, o = {}) {
-  const list = S.ids(g, spec), len = list.reduce((a, id) => a + g.lengthOf(g.lines[id]) + 0.3, 0), bpm = o.bpm || 120;
+  const list = S.ids(g, spec), len = list.reduce((a, id) => a + g.lengthOf(g.lines[id]) + 0.3, 0), beat_ = onBeat(g, { bpm: 120, ...o }), bpm = beat_.bpm;
   const b = S.banter(g, list, { gap: 0.25, on: o.on });
   const who = g.actor(o.actor) || g.player, moves = o.moves || ['clap', 'hop', 'fist_pump', 'spin'];
-  const r = await g.games.rhythm({ bpm, beats: Math.max(8, Math.min(o.max || 64, Math.floor((len - 1.5) * bpm / 60))), actions: ['hit', 'use', 'jump'], labels: { hit: 'Step', use: 'Clap', jump: 'Hop' }, sound: 'drum', fit: false, ...o,
+  const r = await g.games.rhythm({ bpm, beats: Math.max(8, Math.min(o.max || 64, Math.floor((len - 1.5) * bpm / 60))), actions: ['hit', 'use', 'jump'], labels: { hit: 'Step', use: 'Clap', jump: 'Hop' }, sound: 'drum', fit: false, ...o, ...beat_,
     onBeat: (g, i, hit) => { if (who && o.moves !== false) { if (hit) { g.fx('notes', { pos: who.eye, scale: 0.6 }); if (i % 4 === 0 && !who.act) who.play(moves[(i / 4) % moves.length], { dur: 0.8, upper: true }); } else if (!who.act) who.play('stagger', { dur: 0.5 }); } o.onBeat?.(g, i, hit); } });
   await b.wait(o.tail ?? 30); return r;
 }

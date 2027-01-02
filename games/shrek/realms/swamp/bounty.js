@@ -84,7 +84,7 @@ export default chapter('bounty', lines, 'donkey oldwoman captain guard witch bea
     const s = g.add('shrek', rel(g, 't3', 0, 3, 'back'));
     const d = g.hero('donkey', rel(g, 't3', 0, -6));
     const spots = [-3, -1.5, 1.5, 3, 0].map((x, i) => rel(g, s, x, 7 + (i % 2) + (i === 4 ? 1.5 : 0), 'back'));
-    const c = g.add('captain', rel(g, 't3', 0, -18)), guards = crowd(g, 'guard', spots.map((q, i) => rel(g, 't3', (i - 2) * 1.2, -20 - (i % 2))), { held: 'spear' });
+    const from = rel(g, 't2', 0, 3), c = g.add('captain', from), guards = crowd(g, 'guard', spots.map((q, i) => rel(g, 't2', (i - 2) * 1.1, 1 - (i % 2) * 1.5)), { held: 'spear' });
     g.music('chase');
     c.run(rel(g, s, 0, 5, 'back'), { speed: 5 }); each(guards, (a, i) => a.run(spots[i], { speed: 5 }));
     await g.reach(rel(g, s, 0, 1.6), { text: 'Keep running!', r: 1.5 });
@@ -94,7 +94,7 @@ export default chapter('bounty', lines, 'donkey oldwoman captain guard witch bea
       d.run(rel(g, s, 0.8, -1.8, 'back'));
       await g.until(() => !c.goal, 3); c.turn(s); each(guards, a => a.turn(s));
       g.music('suspense');
-      await talk(g, 'bump:2-', { on: { 'bump.4': () => { each(guards, (a, i) => g.after(0.5 + i * 0.5, () => { a.pose('tiptoe'); a.walk(rel(g, s, (i % 2 ? 1 : -1) * 12, 16), { speed: 3 }); })); } } });
+      await talk(g, 'bump:2-', { on: { 'bump.4': () => { each(guards, (a, i) => g.after(0.5 + i * 0.5, () => { a.pose('tiptoe'); a.walk(rel(g, 't2', (i % 2 ? 1 : -1) * 3, 2), { speed: 3 }); })); } } });
       c.turn(rel(g, s, 0, 12)); g.cam.frame(c, 'medium'); await beat(g, 1.2); c.emote('fear'); g.sound('cricket'); await beat(g, 1);
     });
     g.become(s); c.turn(s);

@@ -1,6 +1,6 @@
 import lines from './lines/keep.js';
 import { P, act, beat, breathe, chapter, chat, choose, converse, dip, dodgeRun, during, face, film, gag, heard, here, impact, open, persuade, prop, quip, reveal, scene, steadyOn, steps, sub, swat, unface, unit, walkTalk, warp } from '../swamp/kit/index.js';
-import { HOOVES, RUIN, bellow, dragon, faceOff, hunt, loom, prowl } from './common.js';
+import { RUIN, bellow, dragon, faceOff, hunt, loom, prowl } from './common.js';
 
 const PI = Math.PI, WINDOW = [-14, 64, -88];
 const at = (x, z, yaw) => (yaw === undefined ? [x, 0, z] : [x, 0, z, yaw]);
@@ -16,7 +16,7 @@ export default chapter('keep', lines, 'shrek shrek:helmet donkey dragon:chained'
     s.stop(); d.stop();
     g.secret('coin', at(-4, 38), 'A half-melted gold coin', { model: 'wd_coins' });
     const helm = prop(g, 'helm', 'wd_helmet', [4.3, 0, 29.2], [0.4, 0.4, 0.4], { scale: 1.3 });
-    await walkTalk(g, [at(-2, 32), at(2, 24), at(-3, 18), at(4, 14)], 'enter:1-4', { with: [d], text: 'Creep into the ruined keep', todo: RUIN, spread: 2.5, r: 2.5, side: 1.5 });
+    await walkTalk(g, [at(0, 24), at(-6, 10), at(5, 4)], 'enter:1-4', { with: [d], text: 'Creep into the ruined keep', stops: [{ ...RUIN[0], at: at(1, 27) }], r: 2.5, side: 1.5 });
     await converse(g, d, 'enter.5');
     await act(g, at(3.4, 29.5), 'Take the helmet', async () => {
       s.play('pick_up'); await beat(g, 0.6); g.removeProp(helm); s.hold('helmet');
@@ -45,7 +45,7 @@ export default chapter('keep', lines, 'shrek shrek:helmet donkey dragon:chained'
       look('s1', 'Check these stairs', 'stairs.2', 'Ten steps, then nothing at all.', { anim: 'hop', sound: 'crumble', fx: 'debris' }),
       look('s2', 'Search the rubble', 'stairs.3', 'Rubble. Not stairs.'),
       look('s3', 'Inspect the empty armour', 'stairs.4', 'That is a lot of empty armour.', { anim: 'startle', sound: 'clang', fx: 'clang' }),
-    ], { text: 'Hunt for the stairs', walk: false, todo: HOOVES, range: [3, 7] });
+    ], { text: 'Hunt for the stairs' });
   }),
 
   scene('wake', 'Dragon!', [2012, 2048], 'wilds-keep', async g => {
@@ -72,7 +72,7 @@ export default chapter('keep', lines, 'shrek shrek:helmet donkey dragon:chained'
     stop();
     await film(g, async () => {
       warp(g, D, at(4, -4), PI / 2); warp(g, s, at(-10, -4), PI / 2); D.look(d); D.play('inhale');
-      g.cam.shot({ from: [8, 3, 8], at: [10, 3, -5], fov: 55 });
+      g.cam.frame(s, 'medium');
       await g.say('flee.1');
     });
     g.become(s);

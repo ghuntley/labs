@@ -1,5 +1,5 @@
 import lines from './lines/unmasked.js';
-import { G, act, beat, camGroup, chapter, chat, choose, during, film, fling, gag, go, here, hop, hush, open, pursue, rel, scene, scrub, shoulder, sit, stand, steadyOn, talk, walkTalk } from '../swamp/kit/index.js';
+import { G, act, approach, beat, camGroup, chapter, chat, choose, during, film, fling, gag, go, here, hop, hush, open, pursue, rel, scene, scrub, shoulder, sit, stand, talk, walkTalk } from '../swamp/kit/index.js';
 import { convoy } from './common.js';
 
 const trio = (g, hero, look = 'shrek:helmet') => {
@@ -8,11 +8,6 @@ const trio = (g, hero, look = 'shrek:helmet') => {
   A.donkey.turn(A.fiona, true);
   return A;
 };
-const DUST = [
-  { label: 'Shake out the gravel', model: 'k_dust', data: { color: '#b0a898' }, anim: 'shake_off', sound: 'cloth', fx: 'dust' },
-  { label: 'Kick a pebble away', model: 'k_rock', size: [0.5, 0.4, 0.5], data: { color: '#a09890' }, anim: 'kick', sound: 'thud', fx: 'dust', gone: 'fly' },
-];
-
 export default chapter('unmasked', lines, 'shrek:helmet shrek fiona donkey', [
   scene('tumble', 'Down the Slope', [2450, 2462], 'wilds-slope', async g => {
     const s = g.hero('shrek:helmet', 'top'), f = g.add('fiona', rel(g, 'top', 1.5, -2)), d = g.add('donkey', rel(g, 'top', -1.5, -3));
@@ -52,11 +47,11 @@ export default chapter('unmasked', lines, 'shrek:helmet shrek fiona donkey', [
       { text: 'Claim it\'s rusted on', line: 'excuse.2', me: 'sly yank', them: 'brow', sound: 'clang', flag: ['excuse', 'rust'] },
       { text: 'Play mysterious', line: 'excuse.3', me: 'smug dismiss', them: 'dreamy', sound: 'twinkle', flag: ['excuse', 'mystery'] },
     ], { with: f });
-    await here(g, () => during(g, 'kiss:1-2', () => g.games.tug({ text: 'Keep the helmet on! Tap {use} to hold it down', label: 'Helmet', button: 'Hold on', sound: 'clang', start: 0.5, pull: 0.1,
-      onUpdate: st => { if (!f.act && Math.floor(st.t / 2) !== st.k) { st.k = Math.floor(st.t / 2); f.play('grab', { dur: 0.8 }); s.play('recoil', { dur: 0.6 }); } } })), { with: f });
+    await walkTalk(g, [[4, 12]], 'kiss:1-2', { with: [f, d], text: 'Walk away before she reaches the helmet' });
+    await approach(g, s, f, 2.6);
     await chat(g, 'kiss:3-5', { turn: true });
     // Back off while she recites the fairy tale.
-    await pursue(g, f, [[-4, 5], [3, 8], [6, 2], [-3, -3]], 'kiss.6', { text: 'Hear out Fiona\'s fairy tale', speed: 1.8, r: 4, rest: 2.5 });
+    await pursue(g, f, [[-2, 16], [-5, 10], [0, 6]], 'kiss.6', { text: 'Hear out Fiona\'s fairy tale', speed: 1.8, r: 4, rest: 2.5 });
   }),
 
   scene('reveal', 'Take It Off', [2522, 2587], 'wilds-slope', async g => {
@@ -96,8 +91,7 @@ export default chapter('unmasked', lines, 'shrek:helmet shrek fiona donkey', [
     f.walk('sulk', { speed: 2.5 });
     await during(g, 'carry.1', () => g.reach(G(g, 'sulk', 2.5, -1), { text: 'Go after the princess', r: 3 }));
     await go(g, f, 'sulk', { max: 3 });
-    await here(g, () => during(g, 'carry.2', () => steadyOn(g, { dur: 6, text: 'Keep your patience. Hold {use} to stay calm', label: 'Patience', button: 'Breathe', good: 'bored', bad: 'angry',
-      onUpdate: st => { if (!st.inside && !s.act && Math.random() < 0.02) s.play('sigh'); } }), { on: { 'carry.2': () => { f.turn(s); g.after(3, () => sit(f, null, 0, 'sit_ground')); } } }), { with: f });
+    await chat(g, 'carry.2', { before: () => { f.turn(s, true); sit(f, null, 0, 'sit_ground'); } });
     if (f.stance !== 'sit_ground') sit(f, null, 0, 'sit_ground');
     f.emote('annoyed');
   }),
@@ -110,8 +104,7 @@ export default chapter('unmasked', lines, 'shrek:helmet shrek fiona donkey', [
     await g.use(f, 'Hoist the princess', { text: 'Pick up the princess', r: 3 });
     stand(f); s.play('lift'); await beat(g, 0.4); shoulder(s, f); f.emote('angry'); g.sound('whoosh');
     g.music('romp');
-    await during(g, 'carry:4-7', () => walkTalk(g, ['r1', 'r2', 'r3'], null, { with: [d], text: 'Carry the princess off toward DuLoc', side: 2.2,
-      stops: [{ u: 0.5, label: 'Hitch her up', anim: 'hop', sound: 'cloth', fx: 'dust', do: () => f.play('struggle', { dur: 1 }) }] }), { todo: DUST.map(j => ({ ...j, anim: 'stomp_once' })), on: { 'carry.7': () => f.play('struggle', { dur: 2 }) } });
+    await walkTalk(g, ['r1', 'r2', 'r3'], 'carry:4-7', { with: [d], text: 'Carry the princess off toward DuLoc', side: 2.2, on: { 'carry.7': () => f.play('struggle', { dur: 2 }) } });
     await g.fadeOut(0.6);
   }),
 ]);

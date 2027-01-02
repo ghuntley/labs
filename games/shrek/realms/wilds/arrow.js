@@ -17,11 +17,11 @@ const FLOWERS = [['wd_redflower', 'Red petals, blue thorns. Backwards!'], ['wd_b
 
 export default chapter('arrow', lines, 'fiona shrek donkey', [
   scene('where', 'Where Did That Come From?', [3226, 3252], 'wilds-woods', async g => {
-    const f = g.hero('fiona', [-2, 0, -38, Math.PI]), s = g.add('shrek', rel(g, f, 2, -2));
+    const f = g.hero('fiona', [0, 0, -30, Math.PI]), s = g.add('shrek', rel(g, f, 2, -2));
     stuck(g, s);
     open(g, 'travel');
     g.secret('fletching', [-14, -48], 'A striped arrow fletching', { model: 'wd_feather' });
-    await walkTalk(g, ['t7', [-5, -56]], 'where:1-3', { with: [s], text: 'Walk on from the glade', todo: 'fiona', spread: 4 });
+    await walkTalk(g, ['t7', [-5, -58]], 'where:1-3', { with: [s], text: 'Walk on from the glade' });
     await approach(g, f, s, 2.6);
     await film(g, async () => {
       s.turn(s.yaw + 2.4); await beat(g, 0.6);
@@ -50,7 +50,7 @@ export default chapter('arrow', lines, 'fiona shrek donkey', [
     await chat(g, 'errand.2', { turn: true });
     d.emote('worried'); d.turn(null); d.walk([-6, 0, -72], { speed: 1.5 });
     await during(g, 'errand.3', () => g.use(d, 'Point him the right way', { text: 'Donkey is heading the wrong way', r: 3, anim: 'point' }));
-    await film(g, async () => { await g.say('errand.4'); await g.say('errand.5'); d.emote('neutral'); d.turn(null); d.run([[6, -66], [16, -72]], { speed: 8 }); await beat(g, 1.2); });
+    await film(g, async () => { await talk(g, 'errand:4-5'); d.emote('neutral'); d.turn(null); d.run([[6, -66], [16, -72]], { speed: 8 }); await beat(g, 1.2); });
     await converse(g, s, 'why');
   }),
 

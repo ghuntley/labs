@@ -100,6 +100,6 @@ export default chapter('squatters', lines, 'shrek donkey mouse dwarf snowwhite w
     await chat(g, 'speech:1-2', { turn: true });
     await walkTalk(g, [[4, 12], [0, 20]], 'speech:3-4', { with: [d], lead: false, text: 'March through the camp', on: { 'speech.3+': () => { g.sound('cheer'); g.cue('crowd', { mood: 'cheer' }); } } });
     g.music('travel');
-    await walkTalk(g, ['gate', 'rise', 'far'], ['speech.5', 'road'], { with: [d], text: 'Set off for DuLoc', on: { 'speech.5': () => d.play('rear') }, todo: 'ogre' });
+    await walkTalk(g, ['gate', 'rise', 'far'], ['speech.5', 'road'], { with: [d], text: 'Set off for DuLoc', on: { 'speech.5': () => d.play('rear') } });
   }),
 ]);

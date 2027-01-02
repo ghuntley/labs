@@ -58,7 +58,8 @@ export default chapter('tower', lines, 'shrek:helmet fiona', [
     f.follow(s, { gap: 1.8, side: 1.5 });
     await steps(g, [
       { at: 'window', label: 'Check the window', lines: 'moment.1', anim: 'look_around', sound: 'creak', fx: 'dust', toast: 'A very long drop.', r: 2.5 },
-    ], { text: 'Find a way out of the tower', todo: [{ label: 'Kick the rubble aside', model: 'wd_rubble', scale: 0.6, anim: 'kick', sound: 'crumble', fx: 'debris', gone: 'smash' }], around: [0, 0, 0.5], range: [1.5, 3.5] });
+      { at: [0, 0, 1], label: 'Head for the door', anim: 'dismiss', fx: null, r: 2 },
+    ], { text: 'Find a way out of the tower' });
     await approach(g, s, f, 2.4);
     await film(g, () => g.cam.frame(f, 'two', { with: s }));
     await choose(g, 'She wants a magical, romantic moment.', [
@@ -74,8 +75,8 @@ export default chapter('tower', lines, 'shrek:helmet fiona', [
   scene('favour', 'Sir Shrek', [2208, 2243], 'wilds-passage', async g => {
     const s = g.hero('shrek:helmet', 'start'), f = g.add('fiona', [1.2, 24, 60, PI]);
     g.music('romance_comic');
-    await during(g, 'favour:1-2', () => haul(g, f, [[0, 24, 52], [0, 20, 42]], { text: 'Hurry the princess down the stairs! Tap {use}', label: 'Hurry', pose: 'walk',
-      cam: () => chase(g, s, { side: 1.2, back: -4, up: 1.8, ahead: -1, look: 1.4 }) }));
+    await during(g, 'favour:1-2', () => haul(g, f, [[0, 24, 52], [0, 21.6, 46]], { text: 'Hurry the princess down the stairs! Tap {use}', label: 'Hurry', pose: 'walk',
+      cam: () => chase(g, s, { side: 1.0, back: -3.2, up: 1.9, ahead: -1, look: 1.5, fov: 45 }) }));
     await walkTalk(g, ['p2', [0, 16, 24]], 'favour:3-4', { with: [f], text: 'Lead the princess down', side: 1.2, r: 2.5 });
     await approach(g, s, f, 2.2);
     f.hold('handkerchief');
@@ -102,7 +103,7 @@ export default chapter('tower', lines, 'shrek:helmet fiona', [
     const s2 = g.hero('shrek:helmet', [-14, 0, 12, PI / 2]), f2 = g.add('fiona', [-16, 0, 12.5, PI / 2]);
     g.music('peril', { energy: 0.6 });
     g.secret('crest', [3, 0, 36], 'A crest from a fallen knight');
-    await walkTalk(g, [[-4, 0, 16], [6, 0, 14]], null, { with: [f2], text: 'Find a way out of the keep', walk: false, stops: [{ ...RUIN[1], u: 0.5 }] });
+    await walkTalk(g, [[-4, 0, 16], [6, 0, 14]], null, { with: [f2], text: 'Find a way out of the keep', walk: false, stops: [{ ...RUIN[0], u: 0.5 }] });
     await approach(g, s2, f2, 2.6);
     await chat(g, 'door', { turn: true, on: { 'door.1': () => { f2.look([0, 3, 45]); } } });
     unface(s2, f2);

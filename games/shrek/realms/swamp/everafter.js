@@ -61,7 +61,7 @@ export default chapter('everafter', lines, 'donkey:party shrek:groom fiona:ogreb
     await act(g, 'dance', 'Take the floor', async () => {
       g.music('party', { sync: true, energy: 1 });
       let n = 0;
-      await perform(g, 'song', { bpm: 120, max: 36, text: 'Dance to the beat!', onBeat: (g, i, hit) => { if (hit) { g.fx('notes', { pos: d.eye }); if (++n % 8 === 0) { g.fx('confetti', { pos: P(g, d, 0, 3, 0), scale: 2 }); g.cam.orbit(d, { from: n * 0.1, to: n * 0.1 + 1, radius: 4, height: 1.8, dur: 4 }); } } } });
+      await perform(g, 'song', { music: 'party', max: 36, text: 'Dance to the beat!', onBeat: (g, i, hit) => { if (hit) { g.fx('notes', { pos: d.eye }); if (++n % 8 === 0) { g.fx('confetti', { pos: P(g, d, 0, 3, 0), scale: 2 }); g.cam.orbit(d, { from: n * 0.1, to: n * 0.1 + 1, radius: 4, height: 1.8, dur: 4 }); } } } });
     }, { text: 'Lead the big dance number', stand: 'dance', pose: 'dance', cam: () => g.cam.orbit(d, { from: 0, to: 1, radius: 4, height: 1.8, dur: 4 }) });
     cheer(g, folk);
   }),

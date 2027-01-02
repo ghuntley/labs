@@ -1,7 +1,8 @@
 // Conversation carried by play: walking and talking, talking over an activity, errands.
-import { FEEL } from './tune.js';
+import { FEEL, TEMPO } from './tune.js';
 import * as S from './stage.js';
 import { TUNE } from '../../../engine/tune.js';
+import { toSegment } from '../../../engine/math.js';
 
 const { clamp, flat, heading, offset, alongPath, pathLength, ground, ids, banter, finish, talkLen } = S;
 
@@ -117,16 +118,18 @@ function offer(g, list, o = {}) {
 // ------------------------------------------------------------------ talking over an activity
 // Seconds of conversation still to cover inside `during`, or 0.
 export const talkLeft = g => (g._over && g._over.gen === g.gen && !g.quick ? Math.max(0, g._over.b.left * g._over.share - FEEL.stretchTailSec) : 0);
-// Stretch factor for an activity that normally lasts `sec`.
-export const stretch = (g, sec) => { const L = talkLeft(g); return L > sec ? Math.min(FEEL.stretchMax, L / sec) : 1; };
+// Stretch factor for an activity that normally lasts `sec`, never past `max` seconds.
+export const stretch = (g, sec, max = Infinity) => { const L = Math.min(talkLeft(g), max); return L > sec ? Math.min(FEEL.stretchMax, L / sec) : 1; };
+// Music and tempo for a rhythm game, so its notes land on the beat of the cue.
+export const onBeat = (g, o = {}) => { const music = o.music === false ? undefined : o.music || g.musicId; return TEMPO[music] ? { music, bpm: TEMPO[music] } : { music: undefined, bpm: o.bpm || 100 }; };
 
 const FIT = {
   balance: (o, L) => ({ dur: Math.max(o.dur || 8, Math.min(L, (o.dur || 8) * FEEL.stretchMax)) }),
   steady: (o, L) => ({ dur: Math.max(o.dur || 7, Math.min(L * 0.9, (o.dur || 7) * FEEL.stretchMax)) }),
-  charge: (o, L) => ({ rounds: Math.max(o.rounds || 1, Math.min(6, Math.round(L / 2.2))) }),
-  // gains shrink so the struggle lasts about as long as the talk
-  tug: (o, L) => { const k = clamp(4 / L, 0.25, 1), s0 = o.start ?? 0.4; let last = s0; return { pull: (o.pull || 0.12) * Math.max(0.5, k), onUpdate: (s, g, dt) => { const d = s.p - last, left = talkLeft(g); if (d > 0) s.p = Math.min(1, last + (left > 0 ? Math.min(d * k * 1.5, Math.max(d * 0.1, (1 - last) * 0.25 / left)) : d)); if (s.t > L * 1.3) s.p = Math.min(1, s.p + dt * 0.3); last = s.p; o.onUpdate?.(s, g, dt); } }; },
-  rhythm: (o, L) => (Array.isArray(o.beats) ? {} : { beats: Math.max(o.beats || 12, Math.min(64, Math.floor((L - 1.5) * (o.bpm || 100) / 60))) }),
+  charge: (o, L) => ({ rounds: Math.max(o.rounds || 1, Math.min((o.rounds || 1) * FEEL.stretchMax + 1, 4, Math.round(L / 2.2))) }),
+  // gains shrink so the struggle lasts a little longer, but mashing never drags on
+  tug: (o, L) => { const want = Math.min(L, FEEL.tugMaxSec), k = clamp(4 / want, 1 / FEEL.stretchMax, 1), s0 = o.start ?? 0.4; let last = s0; return { pull: (o.pull || 0.12) * Math.max(0.6, k), onUpdate: (s, g, dt) => { const d = s.p - last; if (d > 0) s.p = Math.min(1, last + (s.t < want ? Math.min(d, Math.max(d * 0.3, (1 - last) * 0.2 / Math.max(0.5, want - s.t))) : d)); if (s.t > FEEL.tugMaxSec - 1.5) s.p = Math.min(1, s.p + dt * 0.6); last = s.p; o.onUpdate?.(s, g, dt); } }; },
+  rhythm: (o, L) => (Array.isArray(o.beats) ? {} : { beats: Math.max(o.beats || 12, Math.min(48, (o.beats || 12) * FEEL.stretchMax + 4, Math.floor((L - 1.5) * (o.bpm || 100) / 60))) }),
 };
 // Play a conversation while the player does something else. Activities inside stretch to fit the lines.
 // during(g, 'group', async (g, b) => { await scrub(g, {...}); }, { on, parts, tail, with })
@@ -134,7 +137,7 @@ const FIT = {
 export async function during(g, spec, fn, o = {}) {
   const b = banter(g, spec, o), prev = g._over, G = g.games, saved = {};
   g._over = { b, gen: g.gen, share: 1 / (o.parts || 1) };
-  for (const k in FIT) { saved[k] = G[k]; G[k] = (spec_ = {}) => { const L = talkLeft(g); return saved[k](L > 0 && spec_.fit !== false ? { ...spec_, ...FIT[k](spec_, L) } : spec_); }; }
+  for (const k in FIT) { saved[k] = G[k]; G[k] = (spec_ = {}) => { if (k === 'rhythm' && spec_.music) spec_ = { ...spec_, ...onBeat(g, spec_) }; const L = talkLeft(g); return saved[k](L > 0 && spec_.fit !== false ? { ...spec_, ...FIT[k](spec_, L) } : spec_); }; }
   const pals = (o.with || []).map(w => g.actor(w)).filter(Boolean);
   pals.forEach((a, i) => a.follow(g.player, { gap: 1.6, side: i % 2 ? -1.8 : 1.8 }));
   const r = await fn(g, b);
@@ -204,7 +207,8 @@ const EMPHATIC = /excited|giddy|angry|furious|pleading|amazed|surprised|panicked
 // Walk and talk. The pace fits the lines, the first companion walks ahead and stops now and then to make a point,
 // and there are things to do on the way.
 // walkTalk(g, path, spec, { with, text, stops: [job & { u }], todo, lead, walk, each, on })
-// `stops` are authored jobs placed at `at` or at fraction `u` of the route. `todo` fills any spare time with more.
+// `stops` are authored jobs placed at `at` or at fraction `u` of the route. Give it a long route: outdoors the engine
+// films the walkers from the front, so the walk carries the scene. `todo` adds at most a couple of extra stops.
 export async function walkTalk(g, path, spec, o = {}) {
   const p = g.player, pals = (o.with || []).map(w => g.actor(w)).filter(Boolean), list = spec ? ids(g, spec) : [];
   const was = { walk: g.sys.walkOnly, mul: g.sys.speedMul }, strolling = o.walk !== false;
@@ -218,7 +222,7 @@ export async function walkTalk(g, path, spec, o = {}) {
   const stops = (o.stops || []).map((s, i, A) => ({ ...s, u: s.u ?? (i + 0.7) / (A.length + 0.4) }));
   const make = todoOf(g, o.todo);
   if (make) {
-    const spare = T - L / (vmin * 1.15) - stops.length * FEEL.strollStopSec, n = o.n ?? clamp(Math.ceil(spare / FEEL.strollStopSec), o.min ?? 1, FEEL.strollMaxStops);
+    const spare = T - L / (vmin * 1.15) - stops.length * FEEL.strollStopSec, n = o.n ?? clamp(Math.floor(spare / FEEL.strollStopSec), o.min ?? 0, FEEL.strollMaxStops);
     for (let i = 0; i < n; i++) stops.push({ ...make(i), u: (i + 0.6) / (n + 0.3), gen: true });
   }
   for (const s of stops) if (s.at) { const q = g.pos(s.at); let bd = 1e9; for (let d = 0; d <= L; d += 1) { const k = flat(alongPath(route, d).pos, q); if (k < bd) { bd = k; s.u = d / (L || 1); } } }
@@ -232,6 +236,12 @@ export async function walkTalk(g, path, spec, o = {}) {
   }
   let acc = 0; path.forEach((q, i) => { acc += S.dist(route[i], route[i + 1]); legs.push({ u: acc / (L || 1) + 1e-6, at: q, i }); });
   legs.sort((a, b) => a.u - b.u);
+  // Long legs suit the walking camera: skip waypoints that barely bend the route.
+  if (!o.each && !o.exact) for (let i = legs.length - 2; i >= 0; i--) {
+    const l = legs[i]; if (l.job) continue;
+    const a = i ? g.pos(legs[i - 1].at) : p.pos, m = g.pos(l.at), z = g.pos(legs[i + 1].at), seg = toSegment(m[0], m[2], a, z);
+    if (seg.d < FEEL.strollBendM && flat(a, z) < FEEL.strollLegM * 2 && g.world.walkable(ground(g, a[0], a[2], a[1]), ground(g, z[0], z[2], z[1]), 0.5)) legs.splice(i, 1);
+  }
   let total = 0, from = p.pos; for (const l of legs) { const q = g.pos(l.at); l.d = (total += flat(from, q)); from = q; }
 
   // companions
@@ -242,7 +252,7 @@ export async function walkTalk(g, path, spec, o = {}) {
   const b = list.length ? banter(g, list, { ...o, hold: () => !!lead && lead.distTo(p) > 16, each: (g, id, i) => {
     const l = g.lines[id]; if (!lead || !l) return; since++;
     const sp = g.speaker(l);
-    if (FEEL.on.strollPauses && o.pauses !== false && sp === lead && (since >= FEEL.strollPauseEvery || (since > 1 && (EMPHATIC.test(l.mood) || (l.power || 0) >= 0.8))) && lead.distTo(p) < 8) {
+    if (FEEL.on.strollPauses && o.pauses !== false && !g.cam.stroll?.active && sp === lead && (since >= FEEL.strollPauseEvery || (since > 1 && (EMPHATIC.test(l.mood) || (l.power || 0) >= 0.8))) && lead.distTo(p) < 8) {
       since = 0; pause = Math.min(FEEL.strollPauseSec * 1.5, g.lengthOf({ id, ...l }) * 0.7); lead.stop(); lead.turn(p);
       if (!l.anim) lead.play(lead.info.rig === 'biped' ? g.rand.pick(['hands_out', 'point', 'shrug', 'present']) : g.rand.pick(['hop', 'shake_ears', 'nod', 'bray']));
     }
@@ -258,6 +268,8 @@ export async function walkTalk(g, path, spec, o = {}) {
       g.sys.speedMul = (pause > 0 && lead && lead.distTo(p) < 4 ? Math.min(v, vmin) : v) / top;
     }
     if (!lead || lead.gone) return;
+    // The walking camera keeps companions abreast by itself.
+    if (g.cam.stroll?.active) { pause = 0; if (!lead.leader && !lead.goal) lead.follow(p, { gap: 1.2, side: o.side ?? 1.9 }); return; }
     if (pause > 0) { pause -= dt; if (pause <= 0) { lead.turn(null); repath = 0; } return; }
     if ((repath -= dt) > 0) return; repath = 0.5;
     const d = lead.distTo(p), toGoal = flat(p.pos, goal), yaw = heading(p.pos, goal);
@@ -283,7 +295,6 @@ export async function walkTalk(g, path, spec, o = {}) {
   }
   tick(); g.ui.goal = ''; g.sys.speedMul = was.mul;
   if (lead) { lead.stop(); lead.turn(null); }
-  if (b && o.finish !== false && make && b.left > 3) { if (lead) lead.follow(p, { gap: 2, side: 1.8 }); await fill(g, b, { ...o, around: p.pos.slice(), text: o.fillText || o.text }); }
   for (const a of pals) a.follow(null);
   g.sys.walkOnly = was.walk;
   if (b && o.finish !== false) {

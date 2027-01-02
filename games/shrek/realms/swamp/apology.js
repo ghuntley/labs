@@ -1,5 +1,5 @@
 import lines from './lines/apology.js';
-import { G, act, approach, beat, chapter, chat, choose, dip, during, errands, face, film, gag, glide, go, here, hold, impact, meet, mount, open, prop, pursue, run, scene, swing, talk, walkTalk } from './kit/index.js';
+import { G, act, approach, beat, chapter, chat, choose, dip, during, face, film, gag, glide, go, here, hold, impact, meet, mount, open, prop, pursue, run, scene, steps, swing, talk, walkTalk } from './kit/index.js';
 
 export default chapter('apology', lines, 'shrek donkey dragon', [
   scene('wall', 'Half a Swamp', [4309, 4357], 'swamp-home/wall', async g => {
@@ -8,7 +8,13 @@ export default chapter('apology', lines, 'shrek donkey dragon', [
     await g.reach('tugA', { text: 'See who is making that racket', r: 3 });
     await chat(g, 'wall:1-2', { turn: true });
     const stones = [[-8, 3], [6, 3], [-4, -1], [9, -2]];
-    await errands(g, 'wall:3-', [], { text: 'Clear Donkey\'s stones off your half', all: false, spots: stones, todo: [{ label: 'Kick the stone back', model: 'k_rock', size: [0.6, 0.5, 0.6], anim: 'kick', sound: 'thud', fx: 'dust', gone: 'fly' }] });
+    const stone = { model: 'k_rock', size: [0.6, 0.5, 0.6], anim: 'kick', sound: 'thud', fx: 'dust', gone: 'fly' };
+    await steps(g, [
+      { ...stone, at: stones[0], label: 'Kick a stone back', lines: 'wall.3' },
+      { ...stone, at: stones[1], label: 'Boot another over the wall', lines: 'wall.4', anim: 'shove' },
+      { ...stone, at: stones[2], label: 'Toss the rubble away', lines: 'wall.5', anim: 'throw' },
+      { ...stone, at: stones[3], label: 'Pick up the rock that looks like you', lines: 'wall.6', anim: 'pick_up', gone: 'take' },
+    ], { text: 'Clear Donkey\'s stones off your half' });
     await g.reach('tugA', { text: 'Go back to Donkey', r: 2.5 });
     await dip(g, () => { s.place('tugA'); d.place('tugB'); d.hold(null); }, 0.2);
     const br = prop(g, 'branch', 'sw_branch', [-1.5, 1.1, 8], [0.3, 0.3, 3]);
@@ -34,13 +40,18 @@ export default chapter('apology', lines, 'shrek donkey dragon', [
     const d = g.hero('donkey', [-9, 3]), s = g.add('shrek', 'outIn'); s.show(false);
     g.music('none');
     const cam = { from: [-11.5, 1.8, 3.6], at: [-14.6, 1.3, 0.5], fov: 45 };
-    await act(g, 'outhouse', 'Shout through the door', async () => {
-      await during(g, 'door:1-4', () => g.games.tug({ text: 'Hammer on the door! Tap {use}', label: 'Listen to me!', button: 'Knock', sound: 'knock', pull: 0.2, onUpdate: st => { if (!d.act && st.p > 0.1) d.play('headbutt', { dur: 0.6 }); } }));
+    await act(g, 'outhouse', 'Shout through the door', () => during(g, 'door:1-2', () => g.games.tug({ text: 'Hammer on the door! Tap {use}', label: 'Listen to me!', button: 'Knock', sound: 'knock', pull: 0.15, onUpdate: st => { if (!d.act && st.p > 0.1) d.play('headbutt', { dur: 0.6 }); } })),
+      { text: 'Talk to Shrek through the outhouse door', stand: G(g, 'outhouse', 1, 0.3), face: 'outIn', cam });
+    await steps(g, [
+      { at: 'outSide', label: 'Plead through the wall', lines: 'door.3', anim: 'headbutt', sound: 'knock', fx: 'dust', r: 2 },
+      { at: G(g, 'outhouse', 1.2, 0.3), label: 'Listen at the door', lines: 'door.4', anim: 'sniff', sound: 'creak', fx: null, r: 2 },
+    ], { text: 'Keep talking to Shrek' });
+    await here(g, async () => {
       await choose(g, 'Careful. You promised to keep her secret.', [
         { text: 'Blurt out an excuse', line: 'door.5', me: 'worried shake_ears', sound: 'squeak' },
         { text: 'Bite your tongue', line: 'door.5', me: 'sheepish shake_head', sound: 'cricket' },
       ], { talk: { cam: false } });
-    }, { text: 'Talk to Shrek through the outhouse door', stand: G(g, 'outhouse', 1, 0.3), face: 'outIn', cam });
+    }, { face: 'outIn', cam });
     await film(g, async () => { s.show(true); await swing(g, 'outdoor', 1, 0.8, 'creak'); await go(g, s, 'outFront', { direct: true }); d.place(G(g, 'outFront', 2.6, 0.6)); face(s, d); });
     g.become(s);
     await chat(g, 'out', { on: { 'out.2': () => d.turn(d.yaw + 2.5) } });

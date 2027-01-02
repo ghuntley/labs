@@ -20,7 +20,7 @@ export default chapter('bridge', lines, 'shrek donkey', [
     g.fx('stink', { pos: vent, scale: 3 }); g.fx('smoke_puff', { pos: d.eye, scale: 1.5 }); g.sound('bubble'); d.play('recoil'); d.emote('disgust');
     const plug = (u, label) => ({ u, label, model: 'k_rock', size: [0.6, 0.5, 0.6], data: { color: '#b09840' }, anim: 'stomp_once', sound: 'snuff', fx: 'stink', fxScale: 2, gone: 'smash' });
     await walkTalk(g, ['t1', 't2', 't3'], ['fumes', 'climb'], { with: [d], text: 'Climb through the brimstone fumes', spread: 3,
-      stops: [plug(0.3, 'Plug the fuming vent'), { ...ASH[0], u: 0.7 }], on: { 'fumes.2': () => d.emote('neutral') } });
+      stops: [plug(0.5, 'Plug the fuming vent')], on: { 'fumes.2': () => d.emote('neutral') } });
     await walkTalk(g, ['t4', 't5'], null, { with: [d], text: 'Scramble up to the crater rim', walk: false });
   }),
 
@@ -44,10 +44,11 @@ export default chapter('bridge', lines, 'shrek donkey', [
     // Test the crossing while Donkey confesses.
     d.pose('shiver'); d.emote('worried'); d.turn(s);
     await steps(g, [
-      { at: [1.8, 0, 25.5], label: 'Tug the hand rope', lines: 'fear.1', r: 2.5, anim: 'yank', sound: 'creak', fx: 'dust', do: () => { bridge(g, 'sway', 1.5); g.shake(0.15); } },
+      { at: [-5, 0, 38], label: 'Look for another way across', lines: 'fear.1', r: 2.5, anim: 'look_around', sound: 'crumble', fx: 'dust', toast: 'Nothing but a long drop.' },
+      { at: [1.8, 0, 25.5], label: 'Tug the hand rope', lines: null, r: 2.5, anim: 'yank', sound: 'creak', fx: 'dust', do: () => { bridge(g, 'sway', 1.5); g.shake(0.15); } },
       { at: [-1.8, 0, 25.5], label: 'Thump the post', lines: 'fear.2', r: 2.5, anim: 'punch', sound: 'thud', fx: 'chips', do: () => bridge(g, 'sway', 1) },
-      { at: [0, 0, 25], label: 'Stamp on the first plank', lines: 'fear.3', r: 2.5, anim: 'stomp_once', sound: 'wood_crack', fx: 'splinters', do: () => { bridge(g, 'sway', 2); d.play('startle'); } },
-    ], { text: 'Check that the bridge will hold', todo: ASH, spots: [[4, 0, 29], [-4, 0, 30], [5, 0, 34]] });
+      { ...ASH[0], at: [5, 0, 33], label: 'Kick aside a scorched helmet', lines: 'fear.3' },
+    ], { text: 'Check that the bridge will hold' });
 
     await approach(g, s, d, 2.8);
     await film(g, () => g.cam.frame(d, 'two', { with: s }));

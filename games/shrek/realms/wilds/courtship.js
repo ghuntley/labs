@@ -84,7 +84,7 @@ export default chapter('courtship', lines, 'shrek fiona donkey critter:toad crit
     g.prop('web').show(false);
     const net = prop(g, 'net', 'wd_webcandy', f.at(0.3, 1.0, 0.6), [0.4, 0.6, 0.4], { scale: 0.6 });
     const off = carryProp(g, net, f, [0.3, 1.0, 0.6]);
-    const clouds = [[-4, -38], [0, -44], [-5, -48], [2, -38], [-1, -50]].map(([x, z], i) => prop(g, 'cloud' + i, 'k_bugs', [x, 1.3, z], [1, 1, 1], { data: { n: 12, r: 0.6 } }));
+    const clouds = [[-4, -38], [0, -44], [-5, -48], [2, -38]].map(([x, z], i) => prop(g, 'cloud' + i, 'k_bugs', [x, 1.3, z], [1, 1, 1], { data: { n: 12, r: 0.6 } }));
     let n = 0; g.counter('Bugs', 0, clouds.length);
     await g.tasks(Object.fromEntries(clouds.map((c, i) => ['c' + i, { at: [c.pos[0], 0, c.pos[2]], label: 'Sweep up the bugs', anim: 'swing_prop', r: 2, do: () => { g.removeProp(c); net.scale += 0.08; g.sound('whoosh'); g.fx('puff', { pos: c.pos }); g.counter('Bugs', ++n, clouds.length); } }])), { text: 'Catch bugs in the web', count: false });
     g.counter(null);

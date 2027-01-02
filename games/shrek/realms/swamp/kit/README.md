@@ -10,7 +10,7 @@ export default chapter('onions', lines, 'shrek donkey', [
   scene('road', 'The Long Road', [1605, 1640], 'swamp-fields/sunset', async g => {
     const s = g.hero('shrek', 't0'), d = g.add('donkey', 't0');
     open(g, 'travel');
-    await walkTalk(g, ['t1', 't2', 't3'], 'recap', { with: [d], text: 'Travel on', todo: 'ogre' });
+    await walkTalk(g, ['t1', 't2', 't3'], 'recap', { with: [d], text: 'Travel on' });
     await during(g, 'onion.7', () => here(g, () => peel(g), { face: d }));
   }),
 ]);
@@ -23,14 +23,14 @@ Aim for under half of a chapter in cutscenes. Save `chat` and `film` for reveals
 
 | helper | use |
 | --- | --- |
-| `walkTalk(g, path, lines, { with, text, stops, todo, lead, pauses })` | Walk and talk. Pace fits the lines; the first companion walks ahead and stops to gesture. `stops` are jobs on the way, `todo` adds more when the route is short. |
-| `during(g, lines, async (g, b) => {...}, { on, parts, todo, with })` | Talk over an activity. Toys and `g.games` inside stretch to fit. `fit: false` on one opts out. |
+| `walkTalk(g, path, lines, { with, text, stops, todo, lead, pauses })` | Walk and talk. Pace fits the lines. Outdoors the engine films the pair from the front with companions abreast, so give it a long route (about 1.5 m per second of talk) and few stops. `stops` are authored jobs on the way. |
+| `during(g, lines, async (g, b) => {...}, { on, parts, todo, with })` | Talk over an activity. Toys and `g.games` inside stretch up to twice their length; mashing and tugging stop near 8 s. Split longer talk across several beats. `fit: false` on one opts out. |
 | `errands(g, lines, jobs, { text, todo, spots, around, range, with })` | Small jobs in any order while talking. |
 | `steps(g, [[at, label, lines, do]], o)` | Jobs in order; each step's lines start on the way there. |
 | `pursue(g, who, spots, lines, { text, speed })` | Keep after someone who moves on. |
 | `banter`, `quip`, `deck`, `paced`, `finish`, `heard` | Lower-level background talk. `talkLen(g, lines)` gives seconds. |
 
-A job is `{ at, label, model, data, size, up, anim, sound, fx, gone: 'take'|'fly'|'smash'|'keep', toast, do }`. Without `label` it completes on touch. `todo` takes a list of jobs, `(g, i) => job`, or a preset from `TODO` (`ogre donkey fiona snack rubble tidy trail`).
+A job is `{ at, label, model, data, size, up, anim, sound, fx, gone: 'take'|'fly'|'smash'|'keep', toast, do }`. Without `label` it completes on touch. Prefer authored jobs. `todo` (a list of jobs, `(g, i) => job`, or a preset from `TODO`) is a last resort.
 Leftover lines longer than `FEEL.tailSec` fall back to a cutscene. `{ spill: true }` lets them run on into the next activity.
 
 ## Staging
@@ -54,7 +54,7 @@ await choose(g, 'How do you answer?', [
 
 ## Activities and cameras
 `act(g, at, label, fn, { text, stand, face, on, with, pose, cam, ang, zoom, lines })` walks up, turns the hero and frames the work closely from a clear angle. `here(g, fn, o)` does it in place. `chores(g, text, { key: [at, label, fn, o] })`.
-Cameras: `camWork`, `camOn`, `camThing`, `camGroup`, `chase`, `reveal`, `shot`, or `g.cam.frame(a, 'close')`. A set can author a station's shot in `shots: { mark: { from, at, fov } }`.
+Cameras: `camWork` and `camGroup` (built on `g.cam.cover`), `camOn`, `camThing`, `chase`, `reveal`, `shot`, or `g.cam.frame(a, 'close')`. A set can author a station's shot in `shots: { mark: { from, at, fov } }`.
 
 Show the action in the world:
 
@@ -68,7 +68,7 @@ Show the action in the world:
 | `duet(g, caller, o)` | call and response with rising notes |
 | `wind(g, prop|at)`, `wipe(g, at)` | turning and scrubbing |
 | `dodgeRun(g, path, { kind: 'block'|'fall'|'fire'|'roll', model })` | real obstacles in three lanes |
-| `sneakUp`, `balanceOn`, `catchHere`, `throwAt`, `perform`, `brawl` | staged set pieces. `brawl` brings foes in out of view, from `from` points, or dropping in with `drop` |
+| `sneakUp`, `balanceOn`, `catchHere`, `throwAt`, `perform`, `brawl` | staged set pieces. `perform` keeps time with `music` or the current cue. `brawl` brings foes in out of view, from `from` points, or dropping in with `drop` |
 | `bounce(g, path, other)`, `swingOn(g, pivot, to, { kind })`, `haul(g, who, path)` | rhythmic bouncing, pendulum swinging, dragging someone along |
 | `coax(g, who, path)`, `roundUp(g, actors)`, `tagAlong(g, who, loop)` | leading a nervous companion, catching fleeing critters, tagging a runner |
 | `steadyOn`, `combo` | holding steady with a visible reaction; chains of physical prompts |

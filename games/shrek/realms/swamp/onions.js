@@ -13,7 +13,7 @@ export default chapter('onions', lines, 'shrek donkey', [
     open(g, 'travel');
     await film(g, () => reveal(g, P(g, 't0', 14, 10, 6), P(g, 't0', 6, 4, 8), P(g, 't1', 0, 1, 0), 3));
     g.secret('seed', 'secret1', 'A giant sunflower seed');
-    await walkTalk(g, ['t1', 't2', 't3'], ['recap', 'why'], { with: [d], text: 'Travel the road to the dragon\'s keep', todo: FARM.slice(0, 2), spread: 3 });
+    await walkTalk(g, ['t1', 't2', 't3'], ['recap', 'why'], { with: [d], text: 'Travel the road to the dragon\'s keep' });
   }),
 
   scene('layers', 'Layers', [1640, 1672], 'swamp-fields', async g => {
@@ -41,7 +41,7 @@ export default chapter('onions', lines, 'shrek donkey', [
     const s = g.hero('shrek', 't3'), d = meet(g, s, g.add('donkey', 't3'), 2.6); s.hold('onion');
     g.music('travel');
     g.secret('cob', 'secret2', 'A golden ear of corn');
-    await walkTalk(g, ['t4', 't5'], 'cake:1-4', { with: [d], text: 'Press on through the stubble field', todo: FARM.slice(1) });
+    await walkTalk(g, ['t4', 't5'], 'cake:1-4', { with: [d], text: 'Press on through the stubble field', stops: [{ ...FARM[2], u: 0.5 }] });
     await approach(g, s, d, 2.8);
     await chat(g, 'cake.5', { turn: true });
     await here(g, async () => {

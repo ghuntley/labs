@@ -1,19 +1,14 @@
 import lines from './lines/tagalong.js';
 import { G, P, approach, beat, chapter, chat, choose, converse, cut, dip, during, film, gag, here, hop, hush, lie, meet, open, rel, reveal, roar, roarAt, scene, swing, talk, walkTalk } from './kit/index.js';
 
-const TRAIL = [
-  { label: 'Kick the branch aside', model: 'c_driftwood', anim: 'kick', sound: 'thud', fx: 'leaves', gone: 'fly' },
-  { label: 'Boot the pinecones', model: 'c_pinecones', scale: 2.5, anim: 'kick', sound: 'thud', fx: 'leaves', gone: 'fly' },
-  { label: 'Squash the toadstools', model: 'k_mushrooms', anim: 'stomp_once', sound: 'mud_squelch', fx: 'puff' },
-  { label: 'Swat the gnats', model: 'k_bugs', up: 1.6, anim: 'swat', sound: 'slap', fx: 'puff' },
-];
+const TRAIL = [{ label: 'Kick the branch aside', model: 'c_driftwood', anim: 'kick', sound: 'thud', fx: 'leaves', gone: 'fly' }];
 
 export default chapter('tagalong', lines, 'shrek donkey', [
   scene('thanks', 'An Admirer', [477, 528], 'swamp-woods', async g => {
     const s = g.hero('shrek', 't2'), d = g.add('donkey', rel(g, s, 1.5, -2));
     open(g, 'travel');
     await converse(g, d, 'thanks:1-2');
-    await walkTalk(g, ['t3', 't4', 't5'], ['thanks:3-', 'free'], { with: [d], text: 'Walk home', todo: TRAIL });
+    await walkTalk(g, ['t3', 't4', 't5'], ['thanks:3-', 'free'], { with: [d], text: 'Walk home', stops: [{ ...TRAIL[0], u: 0.5 }] });
     await approach(g, s, d, 3);
     await roarAt(g, d, 'Roar at the donkey', { text: 'Scare him off', r: 6 });
   }),
@@ -22,7 +17,7 @@ export default chapter('tagalong', lines, 'shrek donkey', [
     const s = g.hero('shrek', 't5'), d = meet(g, s, g.add('donkey', 't5'), 2.8);
     g.music('mischief');
     await film(g, async () => { g.cam.frame(s, 'two', { with: d }); await roar(g, s); d.play('shake_ears'); await talk(g, 'roar.1'); });
-    await walkTalk(g, ['t6'], ['roar.2', 'ramble'], { with: [d], text: 'Keep walking', todo: TRAIL.slice(2) });
+    await walkTalk(g, ['t6'], ['roar.2', 'ramble'], { with: [d], text: 'Keep walking' });
     g.secret('shortcut', 'secret2', 'Donkey\'s secret shortcut map');
     g.hint('Try to outrun him! Hold {run}', 5);
     d.run(rel(g, 't6', -12, -6));
@@ -66,7 +61,11 @@ export default chapter('tagalong', lines, 'shrek donkey', [
     await approach(g, s, d, 2.8);
     await chat(g, 'stay:3-6', { turn: true, on: { 'stay.5': () => d.play('hop') } });
     d.pose('beg');
-    await during(g, 'stay.7', () => here(g, () => g.games.tug({ text: 'Resist the puppy eyes! Tap {use}', label: 'Resolve', button: 'Resist', pull: 0.2, sound: 'squeak', onUpdate: st => { s.emote('annoyed'); d.emote('worried'); } }), { cam: () => g.cam.frame(d, 'close') }));
+    await chat(g, 'stay.7', { shots: ['close'], on: { 'stay.7': () => { s.emote('annoyed'); d.emote('worried'); } } });
+    await choose(g, 'Those eyes are unbearable.', [
+      { text: 'Give in', me: 'annoyed facepalm', them: 'grin hop', sound: 'sting_comic' },
+      { text: 'Lay down the rules first', me: 'determined point', them: 'grin nod', sound: 'ui_ok' },
+    ], { with: d });
     d.pose(null); s.emote('neutral'); d.emote('grin'); await chat(g, 'stay.8');
   }),
 
