@@ -106,8 +106,16 @@ def prepare(name, o):
         v = np.linalg.norm(np.gradient(h, axis=0), axis=2) * c.fps
         up = np.clip((h[:, :, 1] - 0.02) / 0.2, 0, 1) + np.clip((h[:, :, 2] - 0.12) / 0.2, 0, 1) * 0.5
         e = gaussian_filter1d((v * (0.3 + up)).max(1) + up.max(1) * 0.15, c.fps * 0.15, mode='wrap')
-        pk, _ = find_peaks(e, height=0.22, distance=int(c.fps * 0.8))
-        meta['strokes'] = [x for i in pk for x in (round(i / c.fps, 2), round(float(min(1.5, e[i])), 2), int(np.argmax(up[i] + v[i])))]
+        pk, _ = find_peaks(e, height=0.2, distance=int(c.fps * 0.7))
+        st = []
+        for i in pk:
+            w = slice(max(0, i - int(c.fps * .4)), i + int(c.fps * .5))
+            lift = (up[w].max(0)); hand = int(np.argmax(lift + v[w].mean(0) * .3)); both = lift.min() > .45
+            hb = 9 if hand == 0 else 13; palm = c.W[i, hb] @ [0, -1., 0]; q = h[i, hand] * [1 if hand == 0 else -1, 1, 1]
+            # 0 low and easy, 1 palm up, 2 palm down or chopping, 3 toward the self, 4 reaching out, 5 high and wide
+            kind = 5 if q[1] > .42 or q[0] > .45 else 3 if q[0] < .08 and q[2] < .3 else 4 if q[2] > .42 else 1 if palm[1] > .35 else 2 if palm[1] < -.35 or abs(palm[0]) > .7 else 0
+            st += [round(i / c.fps, 2), round(float(min(1.5, e[i])), 2), hand + 2 * int(both), kind]
+        meta['strokes'] = st
     # mean heading of the head, so the runtime can aim it
     f = c.W[:, 5] @ [0, 0, 1.]; m = norm(f.mean(0))
     meta['look'] = [round(float(np.arctan2(m[0], m[2])), 3), round(float(np.arcsin(np.clip(m[1], -1, 1))), 3)]

@@ -37,16 +37,22 @@ export class Library {
     for (let i = 0; i < 8; i++) out.curl[i] = c.curl[i0 * 8 + i] + (c.curl[i1 * 8 + i] - c.curl[i0 * 8 + i]) * w;
     return out;
   }
-  // A start time that lands one of the clip's strokes, of about the wanted strength, `lead` seconds from now.
-  entry(c, want, r, lead = 0.6, avoid = -1) {
-    const S = c.strokes; if (!S?.length) return { t: r() * c.dur, hand: 1 };
-    let best = 0, bs = 1e9;
-    for (let i = 0; i < S.length; i += 3) {
-      let more = 0; for (let j = 0; j < S.length; j += 3) { const d = (S[j] - S[i] + c.dur) % c.dur; if (d > 0 && d < 2.5) more++; }
-      const e = Math.abs(S[i + 1] - want) - Math.min(more, 2) * 0.12 + r() * 0.4 + (Math.abs(S[i] - avoid) < 2 ? 1 : 0);
-      if (e < bs) { bs = e; best = i; }
+  // Picks one stroke from several takes: of about the wanted strength, of a kind not seen lately, mostly one-handed.
+  // Strokes are [time, strength, hand + 2 if both, kind].
+  stroke(clips, want, r, { recent = [], hand = null, both = false, big = false } = {}) {
+    let best = null, bs = 1e9;
+    for (const c of clips) {
+      const S = c?.strokes; if (!S) continue;
+      for (let i = 0; i < S.length; i += 4) {
+        const h = S[i + 2] & 1, two = S[i + 2] > 1, kind = S[i + 3], id = c.name + S[i];
+        if (hand !== null && h !== hand) continue;
+        if (kind === 5 && !big) continue;
+        const e = Math.abs(S[i + 1] - want) + r() * 0.7 + (recent.includes(id) ? 5 : 0) + (recent.includes('k' + kind) ? 0.6 : 0) + (kind === 1 ? 0.25 : 0) + (both && !two ? 0.8 : 0);
+        if (e < bs) { bs = e; best = { c, n: c.name, at: S[i], hand: h, both: both && two, kind, id }; }
+      }
     }
-    return { t: (S[best] - lead + c.dur) % c.dur, hand: S[best + 2], at: S[best] };
+    if (best) { recent.push(best.id, 'k' + best.kind); if (recent.length > 12) recent.splice(0, 2); }
+    return best;
   }
 }
 

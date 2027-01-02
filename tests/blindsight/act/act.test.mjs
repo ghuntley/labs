@@ -123,3 +123,57 @@ test('the same seed gives the same performance', () => {
   const a = make('ike'), b = make('ike'); run(a, 2, { pose: 'idle' }); run(b, 2, { pose: 'idle' });
   assert.deepEqual([...a.pose.q], [...b.pose.q]);
 });
+
+test('gestures vary, mostly use one hand and leave rests between', async () => {
+  const { plan } = await import('../../../games/blindsight/js/gfx/act/gestures.js');
+  const { persona } = await import('../../../games/blindsight/js/gfx/act/persona.js');
+  const { rng } = await import('../../../games/blindsight/js/util.js');
+  const r = rng(5), mem = { recent: [], hand: null }, kinds = new Set(), packs = {};
+  let n = 0, both = 0, busy = 0, total = 0, still = 0, count = 0, prev = null;
+  for (const l of lines.filter(l => l.body === 'susan' || l.body === 'ike')) {
+    const pk = packs[l.chapter] ||= read(`lips${l.chapter}.bin`), L = new Line(l.id, pk.lines[l.id], pk);
+    const G = plan(L, persona(l.body, l.speaker), r, mem, 0);
+    total += L.dur; count++; if (!G.length) still++;
+    G.forEach((g, i) => {
+      n++; both += g.both; busy += g.t1 - g.t0; kinds.add(g.n);
+      if (i) assert.ok(g.t0 - G[i - 1].t1 >= A.gestureOutS + A.gestureRestMinS * 0.7 - 1e-6);
+      if (g.n !== 'self') assert.notEqual(g.n, prev);
+      prev = g.n;
+    });
+  }
+  assert.ok(kinds.size >= 12, `${kinds.size} kinds`);
+  assert.ok(both / n < 0.15, `${both}/${n} two-handed`);
+  assert.ok(busy / total > 0.08 && busy / total < 0.4, `busy ${busy / total}`);
+  assert.ok(still / count > 0.15, 'some lines pass without a gesture');
+});
+
+test('every gesture poses finitely', async () => {
+  const { MOVES } = await import('../../../games/blindsight/js/gfx/act/gestures.js');
+  for (const pose of ['idle', 'sit']) {
+    const b = make('ike'); run(b, 0.1, { pose });
+    for (const [n, move] of Object.entries(MOVES)) { b.actor.move1 = { n, move, t0: 0, at: 0.4, t1: 1, hand: 1, both: !!move.both, amp: 1, jx: 0, jy: 0, clock: 0.2 }; run(b, 0.3, { pose }); assert.ok(finite(b), n); }
+  }
+});
+
+test('blinks stay apart and the resting face keeps its eyes open', async () => {
+  const mine = lines.filter(l => l.speaker === 'susan' && l.body === 'susan').slice(0, 12);
+  const b = make('susan'); let shut = 0, n = 0, blinks = 0, last = -9, was = false;
+  for (const l of mine) {
+    await speech.use(l.chapter); const s = { pose: 'idle', line: rec(l), talk: true, lookAt: new THREE.Vector3(0.3, 1.6, 2) };
+    for (let i = 0; i < l.duration * 30; i++) {
+      run(b, 1 / 30, s); n++; const on = b.face.eyeBlinkL > 0.5; if (on) shut++;
+      if (on && !was) { if (n / 30 - last > 0.6) { assert.ok(n / 30 - last > A.blinkGapS * 0.9 || b.actor.P.id !== 'susan', `blink after ${n / 30 - last}`); last = n / 30; blinks++; } }
+      was = on;
+    }
+  }
+  assert.ok(shut / n < 0.06, `eyes shut ${shut / n}`); assert.ok(blinks > 2);
+  run(b, 8, { pose: 'idle' }); b.actor.face.noBlink = true; run(b, 1, { pose: 'idle' });
+  assert.ok(b.face.eyeBlinkL < 0.01 && b.face.browInnerUp < 0.05 && b.face.eyeSquintL < 0.1);
+});
+
+test('Sarasti drops his steepled fingers when things are pressing', async () => {
+  const l = lines.find(l => l.text.startsWith('Time to go')); await speech.use(l.chapter);
+  const b = make('sarasti', 2); run(b, 1, { pose: 'idle' }); assert.equal(b.actor.hold, 'steeple');
+  run(b, 1, { pose: 'idle', line: rec(l), talk: true }); assert.ok(b.actor.holdW < 0.1);
+  const c = make('sarasti', 2); c.actor.ctx.alarm = () => 1; run(c, 0.5, { pose: 'idle' }); assert.equal(c.actor.hold, null);
+});
