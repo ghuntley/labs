@@ -64,16 +64,18 @@ P.item('backsplash', 3.6, -9.59, [5.2, 1.05, 0.02], S, { y: 0.92 });
 P.item('counter', 5.9, -7.7, [2.6, 0.92, 0.6], W, { top: 'sink' });
 P.item('backsplash', 6.19, -7.7, [2.6, 0.18, 0.02], W, { y: 0.92 });
 // West return.
-P.item('counter', 1.3, -8.3, [1.4, 0.92, 0.6], E, { top: 'pots' });
-P.item('uppercab', 1.18, -8.3, [1.4, 1.1, 0.36], E, { y: 1.55 });
-P.item('backsplash', 1.01, -8.3, [1.4, 0.63, 0.02], E, { y: 0.92 });
+P.item('counter', 1.3, -8.4, [1.2, 0.92, 0.6], E, { top: 'pots' });
+P.item('uppercab', 1.18, -8.4, [1.2, 1.1, 0.36], E, { y: 1.55 });
+P.item('backsplash', 1.01, -8.4, [1.2, 0.63, 0.02], E, { y: 0.92 });
+// Her chair at the end of that counter, so the kitchen runs away behind her.
+P.item('dinette', 1.5, -7.3, [0.45, 0.9, 0.45], face(1.5, -7.3, 3.1, -5.8), { solid: false });
+P.item('roundtable', 1.48, -6.45, [0.8, 0.75, 0.8], 0);
 // South wall: fridge east of the door, vase stand west of it.
 P.item('fridge', 4.0, -5.18, [0.8, 1.75, 0.72], N, { mat: 'metal' });
 P.item('vasestand', 1.75, -5.15, [0.5, 0.85, 0.4], N);
 P.item('plaque', 2.8, -4.83, [0.95, 0.24, 0.04], N, { y: 2.3 });
-P.item('roundtable', 5.0, -6.0, [0.95, 0.75, 0.95], 0);
-P.item('dinette', 5.55, -5.35, [0.45, 0.9, 0.45], face(5.55, -5.35, 5.0, -6.0), { solid: false });
-P.item('dinette', 5.75, -6.0, [0.45, 0.9, 0.45], W, { solid: false });
+P.item('sidetable', 5.3, -5.05, [1.1, 0.85, 0.45], N, { top: 'bowl' });
+P.item('plant', 5.85, -5.9, [0.5, 1.3, 0.5]);
 P.item('stool', 2.55, -8.55, [0.38, 0.5, 0.38], N, { solid: false });
 
 P.light([-5, 2.5, -4.4], '#ffe8cc', 6, 7);
@@ -85,7 +87,7 @@ P.light([3.4, 1.2, 2.3], '#ffc890', 3, 4);
 P.light([5.6, 2.0, -7.6], '#fff0dc', 16, 9, { target: [2.5, 0.6, -7.0], angle: 1.1, shadow: true });
 P.light([3.0, 2.5, -6.8], '#ffe8cc', 4, 7);
 P.light([2.55, 1.2, -8.8], '#ff9a40', 1.5, 2);
-P.light([4.3, 2.1, -6.6], '#fff0dc', 3, 4, { only: 'chars', volumetric: 0, radius: 0.5 });   // lifts faces at the table
+P.light([3.0, 2.1, -7.3], '#fff0dc', 3, 4, { only: 'chars', volumetric: 0, radius: 0.5 });   // lifts faces at the table
 
 export default P.done({
   id: 'btr-oracle', look: 'oracle', ambience: 'apartment', floorMat: 'wood',
@@ -106,7 +108,7 @@ export default P.done({
     k_door: [2.8, 0, -2.3, N], passage: [2.8, 0, -3.9, N],
     k_in: [2.75, 0, -5.9, N], k_mid: [3.0, 0, -6.8, N],
     stool: [2.55, 0, -8.55, N], o_range: [3.3, 0, -8.45, S], o_sink: [5.15, 0, -7.7, E], o_sink2: [5.0, 0, -7.6, -1.9],
-    o_near: [3.1, 0, -7.9, S], o_seat: [5.55, 0, -5.35, face(5.55, -5.35, 5.0, -6.0)], k_seat_at: [4.0, 0, -7.1, face(4.0, -7.1, 5.55, -5.35)],
+    o_near: [3.1, 0, -7.9, S], o_seat: [1.5, 0, -7.3, face(1.5, -7.3, 3.1, -5.8)], k_seat_at: [3.1, 0, -5.8, face(3.1, -5.8, 1.5, -7.3)],
     vase_at: [2.3, 0, -5.6, face(2.3, -5.6, 1.75, -5.15)],
   },
   props: {
@@ -115,7 +117,7 @@ export default P.done({
     beads: { kind: 'beads', pos: [2.8, 0, -4.7], size: [1.3, 2.15, 0.05] },
     vase: { kind: 'vase', pos: [1.75, 0.85, -5.15], size: [0.2, 0.45, 0.2], mat: 'glass', breakable: true },
     shards: { kind: 'shards', pos: [2.0, 0, -5.6], size: [0.8, 0.05, 0.8], visible: false },
-    cookies: { kind: 'cookies', pos: [4.9, 0.75, -6.05], size: [0.3, 0.06, 0.3] },
+    cookies: { kind: 'cookies', pos: [1.56, 0.75, -6.5], size: [0.3, 0.06, 0.3] },
     tvscreen: { kind: 'tvscreen', pos: [1.4, 0.42, 2.33], yaw: N, size: [0.72, 0.54, 0.01], state: 1 },
   },
   emitters: [{ fx: 'dust_motes', pos: [1.5, 1.5, 0], size: [4, 2.5, 5] }, { fx: 'steam', pos: [3.49, 1.08, -9.4], scale: 0.2, opacity: 0.18, speed: 1.2, life: 1.6, perSec: 8 }],

@@ -24,6 +24,14 @@ const oracle = (g, at, o = {}) => npc(g, 'oracle', 'oracle', at, { glasses: fals
 const cover = (g, neo, O, kinds) => id => { const n = g.lineDef(id).who === 'neo'; frame(g, n ? neo : O, kinds || 'close', { from: n ? O : neo, side: n ? -1 : 1, strict: true }); };
 const broken = g => { g.prop('vase').show(false); g.prop('shards').show(true); };
 const kneel = (g, neo) => seat(neo, 'boy_at', 'kneel');
+// [distance, fov, aim below the eyes, camera above the eyes, room left ahead of the face]
+const TABLE = { ecu: [1.15, 24, -0.04, 0.08, 0.06], close: [1.5, 28, -0.09, 0.12, 0.1], medium: [2.2, 34, -0.28, 0.15, 0.15] };
+/** Coverage once she sits: the counter runs away behind her, the fridge and the beads stand behind him. */
+function atTable(g, neo, O, a, kind = 'close', dur = 6) {
+  const isN = a === neo, [d, fov, dy, u, off] = TABLE[kind] || TABLE.close, s = isN ? -1 : 1;
+  const e = eyeOf(a), y = yawTo(g.where('o_seat').pos, g.where('k_seat_at').pos) + (isN ? Math.PI : 0) + s * 0.4;
+  return drift(g, local(e, y, 0, isN ? -0.12 : u, d), local(e, y, isTall(g) ? 0 : -s * off, dy, 0), { fov, dur, push: 0.07, aperture: kind === 'medium' ? 0.45 : 0.6 });
+}
 /** Conversation with a fixed pair, framed by hand so the kitchen walls stay out of the way. */
 async function chat(g, neo, O, ids, kinds = ['ots', 'close', 'medium', 'close']) {
   let n = 0;
@@ -31,7 +39,9 @@ async function chat(g, neo, O, ids, kinds = ['ots', 'close', 'medium', 'close'])
     if (typeof id === 'number') { await pause(g, id); continue; }
     if (typeof id === 'function') { await id(); continue; }
     const isN = g.lineDef(id).who === 'neo', a = isN ? neo : O, b = isN ? O : neo;
-    frame(g, a, kinds[n++ % kinds.length], { from: b, side: isN ? -1 : 1, strict: true, dur: g.lineDur(g.lineDef(id)) + 1 });
+    const kind = kinds[n++ % kinds.length], dur = g.lineDur(g.lineDef(id)) + 1;
+    if (O.mode === 'fixed') atTable(g, neo, O, a, kind, dur);
+    else frame(g, a, kind, { from: b, side: isN ? -1 : 1, strict: true, dur });
     a.look(b); b.look(a);
     await say(g, id);
   }
@@ -296,16 +306,15 @@ export default chapter({
       await scene(g, async () => {
         g.music('sorrow', { level: 0.3, fade: 2 }); g.grade({ vignette: 0.35 });
         O.turn(neo); await chat(g, neo, O, ['fate.1', 'fate.2'], ['close', 'medium']);
-        drift(g, [2.2, 1.6, -7.8], [4.8, 1.0, -6.2], { fov: 48 });
+        drift(g, [5.2, 1.7, -7.6], [2.1, 1.05, -6.7], { fov: 50, push: 0.06, tall: { look: [1.8, 1.0, -7.0] } });
         walk(g, neo, 'k_seat_at');
         await sitDown(g, O, 'o_seat'); O.hold('cigarette');
         await chat(g, neo, O, ['fate.3'], ['medium']);
       }, { keepCamera: true });
       neo.place('k_seat_at'); seat(O, 'o_seat'); O.hold('cigarette');
-      frame(g, neo, 'close', { from: O });
-      await ask(g, ['fate_yes.1', 'fate_no.1'], { cover: cover(g, neo, O), key: 'fate' });
+      neo.look(O); O.look(neo); atTable(g, neo, O, neo);
+      await ask(g, ['fate_yes.1', 'fate_no.1'], { cover: () => atTable(g, neo, O, neo), key: 'fate' });
       await scene(g, async () => {
-        g.emit('smoke', { pos: O.at(0.2, 1.0, 0.3), scale: 0.12, radius: 0.12, opacity: 0.18, speed: 0.6, life: 3, perSec: 4, color: '#c8c8c0' });
         await chat(g, neo, O, ['fate.4', 'fate.5', 'fate.6', 'fate.7', 'fate.8'], ['close', 'close', 'close', 'medium', 'ecu']);
       }, { keepCamera: true });
       neo.look(null); neo.pose('offer_hands');
@@ -320,16 +329,17 @@ export default chapter({
       g.music('oracle', { level: 0.3, fade: 2 });
       await scene(g, async () => { await chat(g, neo, O, ['comfort.1', 'comfort.3'], ['close', 'medium']); }, { keepCamera: true });
       await scene(g, async () => {
-        drift(g, [4.4, 1.25, -6.5], up(plate.pos, 0.03), { fov: 38 });
+        drift(g, [2.2, 1.25, -6.3], up(plate.pos, 0.03), { fov: 38 });
         await say(g, 'comfort.4', { to: neo });
       }, { keepCamera: true });
       g.control('walk');
-      await g.interact([4.5, 0, -6.5], 'Take a cookie', { text: 'Take a cookie', r: 1.6 });
+      await g.interact([2.1, 0, -6.4], 'Take a cookie', { text: 'Take a cookie', r: 1.2 });
       g.control('none');
       await scene(g, async () => {
-        neo.place('k_seat_at'); neo.turn(O, true); neo.look(O); frame(g, neo, 'ots', { from: O, side: -1, strict: true });
+        neo.place([2.3, 0, -6.2]); neo.turn(plate.pos, true); neo.look(plate.pos); O.look(neo);
+        drift(g, [2.0, 1.6, -8.3], [2.1, 1.2, -6.5], { fov: 46, dur: 3, fit: 1.2 });
         neo.anim('take'); await pause(g, 0.5); plate.set({ state: 1 }); neo.hold('cookie'); g.sfx('click', { vol: 0.4 });
-        O.emote('smile'); frame(g, O, 'close', { from: neo }); await pause(g, 1.2);
+        neo.look(O); O.emote('smile'); atTable(g, neo, O, O); await pause(g, 1.2);
         await g.fadeOut(sec(g, 0.6));
       }, { keepCamera: true });
     } },

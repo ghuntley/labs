@@ -294,7 +294,7 @@ def oracle(G, L, D):
         if S.side in 'sw':
             with S.frame(G):
                 for a, b in S.spans(0, 3): wall(G, 'floral', a, b, 1.0, 2.75, 0.004, sub=0.6); run(G, 'wood_light', arch.RAIL, a, b, 1.0)
-    with onwall(G, K, 'w', -6.3, 1.3): P['frame'](G, 0.5, 0.6, 0.04, {'art': 3})
+    with onwall(G, K, 'w', -6.45, 1.35): P['frame'](G, 0.5, 0.6, 0.04, {'art': 3})
     with onwall(G, K, 's', 5.3, 1.5):
         G.box('wood_light', 0, 0, 0.1, 1.0, 0.03, 0.2)
         for i in range(6): props_jar(G, -0.4 + i * 0.16, 0.03, 0.1)
@@ -303,7 +303,7 @@ def oracle(G, L, D):
     with onwall(G, K, 'e', -5.6, 1.6):
         with G.at(rx=pi / 2): G.cyl('gloss', 0, 0, 0, 0.16, 0.04, '#b85a3a', n=20); G.cyl('porcelain', 0, 0.04, 0, 0.14, 0.005, n=20)
     # hanging utensils over the west counter
-    with onwall(G, K, 'w', -8.3, 1.45):
+    with onwall(G, K, 'w', -8.4, 1.45):
         G.rod('chrome', (-.5, 0, .04), (.5, 0, .04), 0.008)
         for i in range(7): x = -0.42 + i * 0.14; G.rod('steel', (x, 0, .04), (x, -0.22, .04), 0.006, n=4); G.ball('steel' if i % 2 else 'wood_light', x, -0.25, 0.04, 0.03, n=8, sz=0.4)
     with G.at(5.75, 1.1, -8.2): G.lathe('satin', 0, 0, 0, [(.05, 0), (.06, .1)], '#b86a4a', n=10); G.ball('paint', 0, 0.15, 0, 0.08, '#4a7a34', n=8)
