@@ -1,9 +1,10 @@
 // Renders each benchmark shot once per variant, loading the scene once.
 //   node tests/dark-city/gfx/variants.mjs out --v 'name=js over R, A, g' --v 'other=...' [--only re] [--tag t] [--list f]
-//        [--q medium] [--size 640x360] [--args x=1] [--settle n] [--part i/n] [--scenes] [--keep] [--live n]
+//        [--q medium] [--size 640x360] [--args x=1] [--settle n] [--part i/n] [--scenes] [--keep] [--live n] [--webkit]
 // Writes out/<name>/<id>.jpg and log.jsonl in the form measure.py and bench/sheet.py read.
-// --scenes visits every scene of the story instead of the benchmark shots. --live n plays n frames instead of settling.
+// --webkit renders in WebKit. --scenes visits every scene of the story instead of the benchmark shots. --live n plays n frames instead of settling.
 import fs from 'node:fs';
+import { createRequire } from 'node:module';
 import { launch, serve, open } from '../tools/browser.mjs';
 
 const [out, ...av] = process.argv.slice(2), O = { v: [] };
@@ -20,7 +21,8 @@ if (O.part) { const [i, n] = O.part.split('/').map(Number), k = Math.ceil(list.l
 if (O.keep) list = list.filter(s => !fs.existsSync(`${out}/${O.v.at(-1)[0]}/${s.id}.jpg`));
 for (const [n] of O.v) fs.mkdirSync(`${out}/${n}`, { recursive: true });
 const [w, h] = (O.size || '640x360').split('x').map(Number);
-const srv = await serve(), browser = await launch();
+const webkit = () => { const req = createRequire(import.meta.url); let pw; for (const p of ['playwright-core', '/tmp/pw/node_modules/playwright-core']) { try { pw = req(p); break; } catch {} } return pw.webkit.launch(); };
+const srv = await serve(), browser = await (O.webkit ? webkit() : launch());
 let page, logs = [], n = 0, bad = 0;
 const fresh = async () => {
   await page?.close().catch(() => {});
