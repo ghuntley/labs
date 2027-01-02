@@ -215,7 +215,9 @@ float bkIndirect(vec3 wN, vec3 R, float rough, inout vec3 E, inout vec3 amb, ino
 
 ## Temporal antialiasing
 
-`R.taa` is true when the renderer accumulates frames; it is settled before `createRenderer` resolves. `R.taaFrame` counts frames. `R.settleFrames` is how many frames a converged still wants. History resets on cuts.
+On desktops at `medium` and above the scene is drawn with a sub-pixel jitter and resolved over several frames, in place of multisampling and FXAA. When the game lowers its resolution, the same pass gathers the picture back up to the size of the screen. Phones and `low` keep the older path. `?gfx=notaa` turns it off, `?gfx=taa` forces it on and `?gfx=upscale=0.67` forces a lower internal resolution.
+
+`R.taa` is true when the renderer accumulates frames; it is settled before `createRenderer` resolves. `R.taaFrame` counts frames. `R.settleFrames` is how many frames a converged still wants. History resets on cuts and on sudden jumps of the camera.
 
 In the fragment stage of every lit material (`G_TAA` is defined):
 - `G_TAA_ON`: whether this frame is accumulated.

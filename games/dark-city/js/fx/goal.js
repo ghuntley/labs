@@ -34,27 +34,31 @@ void main() {
   float core = 0.0, halo = 0.0;
   if (kind < 0.5) {            // the datum: long strokes with short breaks, a slow light running along it
     float dash = fract(s / 4.0 + n * 2.0);
-    float on = mix(smoothstep(0.0, 0.08, dash) * smoothstep(1.0, 0.8, dash), 1.0, gP.z);
-    float run = 0.6 + 0.6 * pow(0.5 + 0.5 * sin(s * 0.3 - t * 2.0), 6.0);
-    core = exp(-x * x * 20.0) * on * run * 0.8; halo = exp(-x * x * 3.5) * (0.4 + 0.6 * on);
+    float on = mix(0.45 + 0.55 * smoothstep(0.0, 0.08, dash) * smoothstep(1.0, 0.8, dash), 1.0, gP.z);
+    float run = 0.85 + 0.5 * pow(0.5 + 0.5 * sin(s * 0.3 - t * 2.0), 6.0);
+    core = exp(-x * x * 11.0) * on * run * 1.1; halo = exp(-x * x * 3.5) * (0.4 + 0.6 * on);
   } else if (kind < 1.5) {     // corner ticks
-    core = exp(-x * x * 12.0) * 1.15; halo = exp(-x * x * 3.0);
+    core = exp(-x * x * 8.0) * 1.4; halo = exp(-x * x * 3.0);
   } else if (kind < 2.5) {     // threads of travel: beads of light moving toward the goal
     float ph = fract(s / 5.0 - t * 0.6 + vI.w * 7.0);
     float bead = smoothstep(0.6, 0.96, ph) * smoothstep(1.0, 0.96, ph);
-    core = exp(-x * x * 18.0) * (0.07 + bead * 0.9); halo = exp(-x * x * 3.0) * bead * 0.5;
+    core = exp(-x * x * 12.0) * (0.2 + bead * 1.2); halo = exp(-x * x * 3.0) * bead * 0.5;
   } else if (kind < 3.5) {     // a veil over the stretch still to travel, fading away from the datum
     float f = vI.x;            // 0 at the datum, 1 at the present edge
     float fl = texture2D(fxFlow, vec2(s * 0.05, f * 0.3 + t * 0.08)).b;
     float fall = (1.0 - f) * (1.0 - f); fall *= fall;
-    core = fall * (0.03 + smoothstep(0.4, 0.9, fl) * 0.07) + exp(-f * 20.0) * 0.08;
+    core = fall * (0.05 + smoothstep(0.4, 0.9, fl) * 0.09) + exp(-f * 16.0) * 0.14;
+  } else if (kind > 4.5) {     // the intended roof itself, faint, stronger toward its rim
+    vec2 e = 1.0 - abs(vec2(vI.x, vI.y));
+    float rim = exp(-min(e.x, e.y) * 6.0);
+    core = 0.025 + rim * 0.1 * (0.7 + 0.6 * texture2D(fxFlow, vec2(vI.x, vI.y) * 0.5 + t * 0.03).b);
   } else {                     // chevrons walking toward the datum
     float u = vI.x, v = vI.y;
     float ph = fract((v / gP.w + abs(u) * 0.7) / 1.6 - t * 0.9);
     float ch = smoothstep(0.0, 0.1, ph) * smoothstep(0.32, 0.1, ph);
     float brk = 0.6 + 0.6 * texture2D(fxFlow, vec2(u * 0.2, v / gP.w * 0.2 - t * 0.2)).b;
-    float side = smoothstep(1.0, 0.3, abs(u));
-    core = ch * side * brk * 0.5; halo = ch * side * 0.35;
+    float side = smoothstep(1.0, 0.55, abs(u));
+    core = ch * side * brk * 0.9; halo = ch * side * 0.5;
   }
   float k = (kind > 1.5 && kind < 2.5 ? 1.0 : vI.w) * gP.y;
   float vis = 1.0;
@@ -66,15 +70,17 @@ void main() {
       // Hidden. Only what the building's own cornices and parapets cover shows through, and faintly.
       vec3 o = (gInv * vec4(fxWorldAt(uv, d), 1.0)).xyz;
       bool own = all(greaterThan(o, gLo)) && all(lessThan(o, gHi));
-      vis = own && kind < 1.5 ? 0.22 * step(0.6, fract(s * 1.2)) : 0.0;
+      // A parapet or railing close in front of it dims the line without losing it.
+      bool lip = vZ - sz < 3.0 + 3.0 * gP.w;
+      vis = kind < 1.5 ? (lip ? 0.6 : own ? 0.35 * step(0.5, fract(s * 1.2)) : 0.0) : lip && kind > 3.5 && kind < 4.5 ? 0.5 : 0.0;
       if (vis <= 0.0) discard;
     }
   }
   #endif
   float a = clamp(core, 0.0, 2.0) * k * vis;
   // a dark under-stroke keeps the line legible against lit windows and bright sky
-  float under = clamp(halo * 0.4 * k * vis, 0.0, 0.5);
-  gl_FragColor = vec4(gC * (a * 1.1 + halo * 0.08 * k * vis) * fxGlow, under);
+  float under = clamp(halo * 0.55 * k * vis, 0.0, 0.65);
+  gl_FragColor = vec4(gC * (a * 1.5 + halo * 0.16 * k * vis) * fxGlow, under);
 }`;
 
 const MAXV = 6000, _t = new THREE.Matrix4();
@@ -111,7 +117,7 @@ export function goalMark(fx) {
   };
 
   const st = { last: -1, k: 0, ok: 0, id: null, acc: 0 };
-  const IDLE = [1.0, 0.8, 0.52], DONE = [0.6, 1.0, 0.75];
+  const IDLE = [1.0, 0.74, 0.42], DONE = [0.6, 1.0, 0.75];
   // chevrons in a strip from `a` up to `b`, `r` being the half width as a vector
   const chev = (a, b, r, k) => {
     if (n + 12 > MAXV) return;
@@ -127,27 +133,31 @@ export function goalMark(fx) {
     const dt = st.last < 0 || t < st.last ? 0 : Math.min(0.1, t - st.last);
     if (st.id !== h || t - st.last > 0.5) { st.id = h; st.k = 0; st.ok = h.ok ? 1 : 0; }
     st.last = t;
-    st.k = damp(st.k, 1, 6, dt || 0.016); st.ok = damp(st.ok, h.ok ? 1 : 0, 10, dt);
+    st.k = damp(st.k, 1, 10, dt || 0.016); st.ok = damp(st.ok, h.ok ? 1 : 0, 10, dt);
     const G = { x: b.x, y: b.y || 0, z: b.z, w: b.w, h: b.h, d: b.d, yaw: b.yaw || 0, [key]: to };
     const off = fx.T.goalOffM;
     const frame = (o, pad) => { const c = Math.cos(o.yaw || 0), s = Math.sin(o.yaw || 0), hw = o.w / 2 + pad, hd = o.d / 2 + pad; return (i, y) => { const lx = (i === 0 || i === 3 ? -1 : 1) * hw, lz = (i < 2 ? -1 : 1) * hd; return [o.x + lx * c + lz * s, y, o.z - lx * s + lz * c]; }; };
     const cam = fx.camPos, dist = Math.hypot(G.x - cam[0], G.y + G.h - cam[1], G.z - cam[2]);
     const scale = clamp(dist / 25, 0.6, 5);
     const cg = frame(G, off), cb = frame(b, off);
-    const top = G.y + Math.max(0.15, G.h), now = (b.y || 0) + b.h;
+    const top = G.y + Math.max(0.15, G.h) + 0.15 * scale, now = (b.y || 0) + b.h;
     const vertical = key === 'h' || key === 'y';
     const lerp3 = (a, c, f) => [a[0] + (c[0] - a[0]) * f, a[1] + (c[1] - a[1]) * f, a[2] + (c[2] - a[2]) * f];
     n = 0;
 
     // the datum around the intended roof
     let s = 0;
-    const tick = clamp(Math.min(G.w, G.d) * 0.12, 0.5, 4);
+    const tick = clamp(Math.max(Math.min(G.w, G.d) * 0.14, 1.2 * scale), 0.5, 8);
     for (let i = 0; i < 4; i++) {
       const a = cg(i, top), c = cg((i + 1) % 4, top), L = Math.hypot(c[0] - a[0], c[2] - a[2]);
       line(a, c, 0, 1, s);
       const f = Math.min(0.3, tick / L);
       line(a, lerp3(a, c, f), 1, 0.9); line(c, lerp3(c, a, f), 1, 0.9);
       s += L;
+    }
+    if (n + 6 <= MAXV) { // the plane of the intended roof
+      const q = [0, 1, 2, 3].map(i => cg(i, top)), uvq = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
+      for (const i of [0, 1, 2, 0, 2, 3]) v(q[i], Z3, uvq[i][0], uvq[i][1], 5, 1);
     }
     const travel = vertical ? top - now : Math.hypot(G.x - b.x, G.z - b.z);
     const far = Math.abs(travel);
@@ -197,7 +207,7 @@ export function goalMark(fx) {
 
     const c = mixc(IDLE, DONE, st.ok);
     u.gC.value.set(c[0], c[1], c[2]);
-    u.gP.value.set(t, st.k * fx.T.goalGain * ((held ? 1.15 : 0.9) + 0.1 * Math.sin(t * 3) + st.ok * 0.4), st.ok, scale);
+    u.gP.value.set(t, st.k * fx.T.goalGain * ((held ? 1.2 : 1.05) + 0.1 * Math.sin(t * 3) + st.ok * 0.4), st.ok, scale);
     u.gW.value = fx.T.goalWidthPx * (1 + st.ok * 0.3);
     u.gInv.value.makeRotationY(-(b.yaw || 0)).multiply(_t.makeTranslation(-b.x, -(b.y || 0), -b.z));
     u.gLo.value.set(-b.w / 2 - 1.5, -1, -b.d / 2 - 1.5); u.gHi.value.set(b.w / 2 + 1.5, b.h + 6, b.d / 2 + 1.5);
