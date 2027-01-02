@@ -50,6 +50,7 @@ export const TUNE = {
   orbitFitPadM: 0.2,             // room beside him on screens narrower than 16:9
   orbitRoundMps: 1.3, orbitRoundLeadM: 1.8, orbitRoundPastM: 2.6, orbitTrailM: 6, orbitRoundSlope: 0.4, orbitRoundScale: 1.1,
   orbitFillLight: 10,            // bounce light on him while the camera circles
+  pointBlankPitchRad: 0.18,      // lift of Trinity's arm to reach Jones's temple
 
   // flight program search
   searchCols: 6, searchRepeatDelayMs: 220, searchRepeatMs: 110,
@@ -79,4 +80,6 @@ export const TUNE = {
 
   // glass thrown out of the tower by the crash (count on the high tier)
   shardCount: 140, shardMinM: 0.2, shardMaxM: 0.7, shardLifeSec: 3.4,
+  // the fire outlasts the wide shot, so Trinity swings in front of flames
+  crashBurnSec: 2.4, crashHoldSec: 1.4,
 };

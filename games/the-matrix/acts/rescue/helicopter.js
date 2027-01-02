@@ -437,12 +437,12 @@ export default chapter({
         h.data.rotor = 0;
         flyTo(g, h, [I[0], I[1] - 2, I[2] - 2, N + 3.4], 1.6, { roll1: 0.6 });
         await fac.to({ state: 0.5 }, q(g, 1.6), t => t);
-        g.fx('explosion', { pos: [I[0], I[1], I[2] + 2], kind: 'crash', scale: 5, dir: [0, 0, 1], normal: [0, 0, 1] });
+        g.fx('explosion', { pos: [I[0], I[1], I[2] + 2], kind: 'crash', scale: 5, dur: TUNE.crashBurnSec, dir: [0, 0, 1], normal: [0, 0, 1] });
         g.sfx('explosion_big'); g.sfx('glass_break'); g.shake(TUNE.shakeBlast); g.flash(0.3);
         h.show(false); smoke.stop();
         g.emit('embers', { pos: [I[0], I[1], I[2] + 6], size: [24, 20, 10] });
         fac.to({ state: 1 }, q(g, 2));
-        await pause(g, 2.0);
+        await pause(g, TUNE.crashHoldSec);
         // Trinity swings in front of the fire.
         ll.swing = 0;
         ride(g, () => { const c = add(t.pos, [0, 1.2, 0]), d = norm(sub(I, c)); return { pos: madd(c, d, -5.5), look: madd(c, d, 10), fov: 60 }; }, { aperture: 0 });

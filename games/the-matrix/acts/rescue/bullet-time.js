@@ -15,7 +15,7 @@ const lyingUp = (g, a) => { a.mode = 'fixed'; a.stopAnim(); a.pose('down'); };
 export default chapter({
   id: 'bullet-time', lines, sets: ['gov-roof', 'neb-core', 'gov-office'],
   cast: ['neo:coat', 'trinity:assault', 'soldier', 'pilot', 'jones', 'smith', 'brown', 'morpheus:captive', TANK, 'neo:ship', 'trinity:ship', 'morpheus:ship'],
-  clips: ['matrix_dodge', 'agent_dodge', 'dual_fire', 'standoff', 'get_up', 'glasses_off', 'phone_talk'],
+  clips: ['matrix_dodge', 'agent_dodge', 'dual_fire', 'aim_hold', 'get_up', 'glasses_off', 'phone_talk'],
   fx: ['agent_morph', 'muzzle_big', 'code_burst'],
 
   beats: [
@@ -161,8 +161,9 @@ export default chapter({
 
       // Hand over to Trinity for the finish.
       g.possess(trinity, { control: 'none', cam: CAM });
-      trinity.place('flank'); arm(trinity, 'pistol'); trinity.pose('pistol_aim');
-      trinity.aim = { to: jones.eye, w: 1 };
+      trinity.place('flank'); arm(trinity, 'pistol'); trinity.pose('aim_hold');
+      // Aiming straight at his eyes from this close would tip her over backwards.
+      trinity.aim = { yaw: 0, pitch: TUNE.pointBlankPitchRad, rel: true, w: 1 };
       g.sfx('cock'); g.music('none', { fade: 0.2 });
       jones.look(trinity);
       push(g, tallOr(g, D(0.1, 1.65, -0.6), D(0.7, 1.6, -0.3)), D(0.68, 1.55, 1.7), { fov: 42, dur: 4, k: 0.06, aperture: 0.5, keep: [trinity, jones] });
@@ -174,9 +175,9 @@ export default chapter({
         trinity.place([...D(0.9, 0, 2.6), -2.2]); trinity.turn(jones, true);
         cam(g, tallOr(g, D(3.4, 0.9, -1.6), D(4.6, 0.75, 0.9)), tallOr(g, D(0.3, 1.25, 1.8), D(0, 1.25, 1.0)), { fov: 46, aperture: 0.15, keep: [trinity, jones] });
         await pause(g, 0.25);
-        const dir = norm(sub(jones.eye, trinity.at(0.1, 1.55, 0.6)));
-        shoot(g, trinity, jones.eye, { weapon: 'pistol' });
-        g.fx('muzzle_big', { pos: trinity.at(0.1, 1.55, 0.65), dir }); g.fx('hit_heavy', { pos: jones.eye, dir });
+        const dir = norm(sub(jones.eye, trinity.at(0.1, 1.55, 0.65)));
+        shoot(g, trinity, jones.eye, { weapon: 'pistol', up: 1.55 });
+        g.fx('muzzle_big', { pos: trinity.at(0.1, 1.55, 0.7), dir }); g.fx('hit_heavy', { pos: jones.eye, dir });
         g.shake(TUNE.shakeHeavy); g.flash(0.3); stop(g, TUNE.hitStopHeavyMs); slow(g, 0.3, 1.0);
         jones.aim = null; jones.turn(trinity, true); arm(jones, null);
         fall(g, jones, 'death_back'); jones.data.ragdoll = false;

@@ -57,7 +57,7 @@ export default {
     duel: [...D(0, 0, 0), E],
     agent: [...D(0.3, 0, 10), W],
     agent_near: [...D(0.2, 0, 1.7), W],
-    flank: [...D(1.25, 0, 1.75), N],
+    flank: [...D(1.15, 0, 1.75), N],
     wait: [-7.5, 0, 4.5, 2.0],
     steps: [R.steps2.x, 0, R.z0 + 3.2, N],
     steps_top: [R.steps2.x, P.y, R.z0 - 1, N],
