@@ -9,6 +9,16 @@ export const COURT = { floorR: 11, halfW: 26, stairZ0: -18, stairZ1: -26, stairW
 export const TREES = [[-22, -12], [-23, 4], [-22, 13], [22, -12], [23, -3], [23, 6], [22, 14]];
 export const TABLES = [[17.5, -9], [18, 0], [17.5, 9], [-17.5, 10]];
 export const CANDELABRA = [[-6.2, -17.5], [6.2, -17.5], [-13, -19], [13, -19], [-20, -19], [20, -19]];
+// Crystal chandeliers hung from the boughs: [x, y, z, r], two to a tree, the larger toward the floor.
+export const CHANDELIERS = TREES.flatMap(([x, z], i) => {
+  const s = Math.sign(x), j = (i % 3) * 0.3, q = i % 2 ? 1 : -1;
+  return [[x - s * 3.5, 5.4 + j, z + q * 0.8, 1.0], [x - s * 1.5, 4.8 + j * 0.5, z - q * 3.4, 0.72]];
+});
+// Flower beds [x0, z0, x1, z1], candle rails [x0, z0, x1, z1] and long buffets [x, z, length, yaw].
+export const BEDS = [[-25.5, -21.9, -7, -20.6], [7, -21.9, 25.5, -20.6], [24.6, -20, 25.9, 16.5], [-25.9, -20, -24.6, -9.5], [-25.9, 0.5, -24.6, 16.5], [-25.5, 22.6, -16.6, 23.9], [16.6, 22.6, 25.5, 23.9]];
+export const RAILS = [[16.6, -16.5, 16.6, -12.5], [16.6, -5.8, 16.6, -3], [16.6, 3, 16.6, 5.8], [16.6, 12.2, 16.6, 16], [-16.6, -16.5, -16.6, -10.5], [-16.6, 1.5, -16.6, 6.8], [-16.6, 13.2, -16.6, 14.8],
+  [-12, -19.4, -7.4, -19.4], [7.4, -19.4, 12, -19.4], [-19, -19.4, -14, -19.4], [14, -19.4, 19, -19.4]];
+export const BUFFETS = [[24.8, 19.5, 5, -Math.PI / 2], [-24.8, 19.5, 5, Math.PI / 2]];
 const C = COURT;
 // Lighting per mood: [preset, overrides].
 const SKY = { top: '#080e24', mid: '#141e3c', horizon: '#2c3048', moonDir: [-0.5, 0.45, 0.75], clouds: 0.15, cloudColor: '#3a4664', cloudShade: '#10162a' };
@@ -54,6 +64,11 @@ export default {
     B(-21, 0, -8, -16, 0.3, -1, { tag: 'dais', surface: 'carpet' }), B(-21.4, 0, -8.4, -21, 4.5, -0.6, { tag: 'screen', surface: 'wood' }),
     block(-19.6, -5.6, 0.9, 0.5, 1, { y: 0.3, tag: 'throne', surface: 'wood', cam: false }), block(-19.6, -3.4, 0.9, 0.5, 1, { y: 0.3, tag: 'throne', surface: 'wood', cam: false }),
     ...TREES.map(([x, z]) => post(x, z, 0.6, 9, { surface: 'wood', tag: 'tree' })),
+    ...TREES.map(([x, z]) => post(x, z, 1.8, 0.6, { tag: 'planter', cam: false })),
+    ...BEDS.map(([a, b, c, d]) => B(a, 0, b, c, 0.6, d, { tag: 'bed', cam: false })),
+    ...RAILS.map(([a, b, c, d]) => B(Math.min(a, c) - 0.18, 0, Math.min(b, d) - 0.18, Math.max(a, c) + 0.18, 0.85, Math.max(b, d) + 0.18, { tag: 'rail', cam: false })),
+    ...BUFFETS.map(([x, z, l]) => block(x, z, 1.1, 0.9, l, { tag: 'buffet', surface: 'wood', cam: false })),
+    B(-23, 0, -9, -21.4, 3, 0, { tag: 'hedge', surface: 'grass' }),
     ...TABLES.map(([x, z]) => post(x, z, 1.3, 0.85, { surface: 'wood', tag: 'table', cam: false })),
     ...CANDELABRA.map(([x, z]) => post(x, z, 0.25, 3.4, { surface: 'metal', tag: 'candelabra', cam: false })),
   ],

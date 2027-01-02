@@ -4,6 +4,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np
 import kit as K
 import parts as P
+import dress as D
 from kit import at, box, slab, cyl, ball, lathe, tube, rod, beam, prism, torus, PI, TAU, R, rnd, M
 
 K.begin(26)
@@ -45,7 +46,7 @@ for s in (-1, 1):
     P.balustrade(trim, (x, TOP, -26), (x, TOP, -28), 0.95, 0.4, 0.34, 0)
     for (yy, zz) in ((0, -18.5), (TOP, -26)):
         box(trim, x, yy + 0.7, zz, 0.95, 1.4 if yy == 0 else 1.4, 0.95, 0.04); box(trim, x, yy + 1.45, zz, 1.1, 0.14, 1.1, 0.03); box(trim, x, yy + 0.12, zz, 1.1, 0.24, 1.1, 0.03)
-        P.urn(trim, x, yy + 1.52, zz, 0.95, cols=('#d02030', '#e8506a', '#f0f0e0', '#c01828'))
+        D.planter(trim, x, yy + 1.52, zz, 0.95, ('#b81c30', '#d84860', '#f0e4d8', '#a01828'))
     # terrace
     x0, x1 = sorted((s * 5.8, s * 30))
     slab(stone, x0, 0, FZ, x1, TOP - 0.2, -22, 0.03, skip='b')
@@ -58,11 +59,13 @@ for s in (-1, 1):
         with at(cx, 0, -22):
             K.archband(trim, 2.6, 2.3, 0.18, 0, 0.12, y0=0.4, rise=0.7)
             prism(trim2, K.arch(2.6, 2.3, 10, 0.4, 0, 0.7), 0.01, 0.01)
-        P.urn(trim, s * (9.84 + i * 4.04), TOP + 1.11, -22.3, 0.6, 'topiary' if i % 2 else 'flowers')
-        P.bush(cx, 0, -21.4, 0.75, '#6f9a48', 12, 1, ('#e8506a', '#f8e8e8', '#f0b0c0'))
+        D.planter(trim, s * (9.84 + i * 4.04), TOP + 1.11, -22.3, 0.6, None, 'cone' if i % 2 else 'flowers')
+        with D.fine():
+            D.garland((cx - 1.8, TOP + 0.95, -22.05), (cx + 1.8, TOP + 0.95, -22.05), 0.55, D.ROSES, size=0.55)
+            for k in range(4): D.votive(cx - 1.2 + k * 0.8, TOP + 1.01, -22.3, 1.4)
     # side wall of the terrace toward the stairs
     for i in range(3):
-        P.topiary(s * (9 + i * 6), TOP, -25, 3.2, 0)
+        D.cypress(s * (9 + i * 6), TOP, -25, 3.6, 0.75)
 
 # ------------------------------------------------------------------ facade
 def arch_open(w, h, x=0, y=0, n=14): return K.arch(w, h, n, y, x)
@@ -99,7 +102,7 @@ with at(0, 0, FZ):
     slab(M('wallpaper', '#5a3430', accent='#a08050'), -3, TOP, -14, 3, TOP + 7, -13.5, 0)
     K.archband(trim, 6, 7, 0.4, -13.5, -0.3, 0, TOP, 14, legs=False)
     slab(M('carpet_red'), -1.6, TOP, -13.5, 1.6, TOP + 0.02, -0.4, 0)
-    P.chandelier(0, TOP + 5.2, -5, 1.1, 1.8); P.chandelier(0, TOP + 5.2, -10.5, 1.1, 1.8)
+    D.crystal(0, TOP + 5.0, -5, 1.0, TOP + 7); D.crystal(0, TOP + 5.0, -10.5, 1.0, TOP + 7)
     P.painting(0, TOP + 3.2, -13.5, 2.2, 2.9, 0)
     for s in (-1, 1):
         for z in (-3, -7.5, -12):
@@ -168,10 +171,7 @@ with at(0, 0, FZ):
                 px = cx + s * 3.1
                 box(trim, px, WH / 2 + 1.5, 0.2, 0.9, WH - 3.5, 0.5, 0.04)
                 # ivy climbing the pilasters
-                for k in range(9):
-                    yy = TOP + 0.5 + k * 1.1 + rnd(-.3, .3)
-                    if R.random() < 0.75 - k * 0.07:
-                        P.leaves((px + rnd(-.5, .5), yy, 0.5), 0.8, 7, 1.1, ivy, 1, (1, 1.2, 0.3), core=False)
+                if (i + (s > 0)) % 2 == 0: D.ivy(px, TOP, 0.45, rnd(7, 12), 1.8, 0, ivy, 60)
             P.balustrade(trim, (x0, WH + 0.3, -0.2), (x1, WH + 0.3, -0.2), 1.0, 0.55, 0.34, 6.2, 5)
             slab(stone, x0, WH, -12, x1, WH + 0.3, 0.5, 0.04)
             P.hip_roof(roof, x1 - x0 - 2, 9, 6, WH + 0.3, 0.2, (x0 + x1) / 2, -6.5)
@@ -249,9 +249,7 @@ for s in (-1, 1):
                 P.lantern(L0 + bay * i, 3.0, 0.75, 1.3); rod(P.iron(), (L0 + bay * i, 3.9, 0.3), (L0 + bay * i, 3.9, 0.75), 0.03, 4); rod(P.iron(), (L0 + bay * i, 3.75, 0.75), (L0 + bay * i, 3.9, 0.75), 0.02, 4)
             else:
                 P.banner(P.painted('crest', 0.9, kind='cloth'), L0 + bay * i, 7.0, 0.6, 1.2, 3.4)
-            for k in range(5):
-                if R.random() < 0.5:
-                    P.leaves((L0 + bay * i + rnd(-1, 1), 7.6 - k * 0.9, 0.35), 0.9, 6, 1.2, ivy, 1, (1.2, 1, 0.3), core=False)
+            if (i * 3 + (s > 0)) % 4 < 2: D.ivy(L0 + bay * i + rnd(-1, 1), 7.9, 0.5, rnd(2.5, 4.5), 2.6, 0, ivy, 40, hang=True)
         K.moulding(trim, [(L0, 7.2, 0), (L1, 7.2, 0)], 0.6, 0.45)
         K.moulding(trim, [(L0, 12.5, -0.6), (L1, 12.5, -0.6)], 0.7, 0.5)
         P.balustrade(trim, (L0, 13.2, -0.6), (L1, 13.2, -0.6), 1.0, 0.7, 0.34, bay, 5)
@@ -293,59 +291,66 @@ with at(-18.5, 0, -4.5, PI / 2):
                 box(gold, q * 0.47, 0.75, 0, 0.1, 0.08, 0.8, 0.03); cyl(gold, q * 0.47, 0, 0.36, 0.05, 0.75, n=6); ball(gold, q * 0.47, 0.82, 0.38, 0.07, n=6)
     throne(1.1); throne(-1.1)
     for q in (-1, 1):
-        P.urn(gold, q * 3.0, 0.3, 1.9, 0.7); P.candelabra(q * 2.9, 0.3, -1.2, 2.6, arms=6, s=0.9)
+        D.planter(gold, q * 3.0, 0.3, 1.9, 0.7); D.torchere(q * 2.9, 0.3, -1.2, 2.6, 0.9, 6)
 
 # ------------------------------------------------------------------ greenery and tables
+L = P.layout('court')
+CHAND = L['CHANDELIERS']
+RED = ('#b81c30', '#d84860', '#f0e4d8'); BLUSH = ('#f0e4d8', '#e890a0', '#d8607a'); GOLDEN = ('#f0e0c0', '#e8b060', '#f0e8e0')
 for i, (x, z) in enumerate(TREES):
-    lathe(trim, [(1.7, 0), (1.7, 0.45), (1.8, 0.5), (1.8, 0.6), (1.5, 0.6), (1.5, 0.5)], x, 0, z, 20)
+    s = math.copysign(1, x)
+    lathe(trim, [(1.75, 0), (1.75, 0.1), (1.68, 0.14), (1.68, 0.45), (1.8, 0.5), (1.8, 0.6), (1.5, 0.6), (1.5, 0.5)], x, 0, z, 24)
     K.disc(M('dirt'), x, 0.52, z, 1.52, 20)
-    P.tree(x, 0.5, z, 12.5 + (i % 3), 5.0, '#7fa04a' if i % 2 else '#a0a848', 320, 0, lights=220, trunk=0.5)
-    for k in range(7):
-        a = TAU * k / 7; P.bush(x + math.sin(a) * 1.05, 0.45, z + math.cos(a) * 1.05, 0.4, '#6f9a48', 5, 1, ('#f0e0e8', '#e86080'))
-    # chandelier hung in the boughs
-    cx = x - math.copysign(2.6, x)
-    P.chandelier(cx, 5.0, z + 0.8, 0.9, 2.2, k=10)
+    mine = CHAND[i * 2:i * 2 + 2]
+    boughs = [(cx, cy + cr * 1.9, cz) for cx, cy, cz, cr in mine]
+    D.oak(x, 0.5, z, 13 + (i % 3) * 0.8, 6.2, ('#7c9a48', '#8c9c48', '#70944a')[i % 3], 560, 0.55, 0.36, lights=260, ribbon='#7a4a30', reach=(-s, 0), boughs=boughs)
+    cs = D.Cards()
+    for k in range(9):
+        a = TAU * k / 9; D.shrub(x + math.sin(a) * 1.15, 0.75, z + math.cos(a) * 1.15, 0.42, '#5e8438', 10, (1.1, 0.8, 1.1), BLUSH if i % 2 else RED, cs)
+    cs.done()
+    D.crystal(*mine[0], boughs[0][1])
+    with D.fine(): D.crystal(*mine[1], boughs[1][1])
+    with D.fine():
+        for k in range(8):
+            a = TAU * k / 8 + 0.2; D.votive(x + math.sin(a) * 1.65, 0.6, z + math.cos(a) * 1.65, 1.2)
 
-cloth = M('linen', '#cfc6b8'); over = M('silk', '#7a4a8a')
+cloth = M('fabric', '#cfc6b8', tag='linen', grime=0, wear=0, macro=0.1); over = M('velvet', '#6a3c78', tag='over'); seat = M('velvet', '#6a2a6a')
 for i, (x, z) in enumerate(TABLES):
-    P.table_round(x, 0, z, 1.25, 0.82, cloth)
-    lathe(over, [(1.36, 0.5), (1.31, 0.8), (1.24, 0.835)], x, 0, z, 24, wob=0.02)
-    for k in range(5):
-        a = TAU * k / 5 + i
-        P.chair(gold, x + math.sin(a) * 1.75, 0, z + math.cos(a) * 1.75, a + PI + rnd(-.3, .3), M('velvet', '#6a2a6a'))
+    D.banquet(x, 0, z, 1.2, cloth, over, seat, 5, i, BLUSH if i % 2 else RED)
 for (x, z) in CAND:
-    P.candelabra(x, 0, z, 3.4, arms=10, s=1.15)
+    D.torchere(x, 0, z, 3.4, 1.15, 10)
+for i, (x, z, l, yaw) in enumerate(L['BUFFETS']):
+    D.buffet(x, 0, z, l, yaw, cloth, over, i)
+for i, (a, b, c, d) in enumerate(L['BEDS']):
+    D.bed(a, b, c, d, 0, 0.45, trim, (RED, BLUSH, GOLDEN)[i % 3], 0.8)
+for (a, b, c, d) in L['RAILS']:
+    D.candle_rail(trim, (a, 0, b), (c, 0, d), 0.8, 0.8)
+    with D.fine():
+        for (px, pz) in ((a, b), (c, d)):
+            D.planter(trim, px, 0.91, pz, 0.42, RED if a > 0 else BLUSH, trail=0)
+# a hedge closes the garden behind the thrones
+D.hedge_run(-23, -9, -21.6, 0, 3.0, dens=0.8)
+for z in (-9.6, 0.6):
+    D.cypress(-22.2, 0, z, 4.2, 0.8)
+for k in range(5):
+    D.garland((-21.5, 3.0, -9 + k * 1.8), (-21.5, 3.0, -7.2 + k * 1.8), 0.5, BLUSH)
 
-# long banquet tables against the wings
-for (x, z, yaw) in ((-24.3, -4.5, PI / 2), (24.8, 19.5, -PI / 2), (-24.8, 19.5, PI / 2)):
-    with at(x, 0, z, yaw):
-        box(cloth, 0, 0.45, 0, 5, 0.9, 1.1, 0.03)
-        P.swag(over, (-2.5, 0.9, 0.57), (0, 0.9, 0.57), 0.25, 0.25); P.swag(over, (0, 0.9, 0.57), (2.5, 0.9, 0.57), 0.25, 0.25)
-        P.cake(0, 0.9, 0, 0.8)
-        for q in (-1, 1):
-            P.candelabra(q * 1.9, 0.9, 0, 1.2, arms=5, s=0.6)
-            for k in range(6):
-                P.goblet(q * (0.9 + (k % 3) * 0.2), 0.9, (k // 3) * 0.25 - 0.1)
-            P.bottle(q * 1.4, 0.9, -0.3, 1.2); P.bottle(q * 1.5, 0.9, -0.1, 1.2, '#5a1a20')
-
-# festoons between trees and across the corners
+# festoons between trees
 for s in (-1, 1):
     T = sorted([t for t in TREES if t[0] * s > 0], key=lambda t: t[1])
-    pts = [(s * 20, 9, -22)] + [(x, 8.5, z) for x, z in T] + [(s * 15, 10, 21)]
+    pts = [(s * 20, 9, -22)] + [(x, 8.0, z) for x, z in T] + [(s * 15, 10, 21)]
     for a, b in zip(pts, pts[1:]):
-        P.festoon(a, b, 1.4)
-        P.festoon((a[0] + s * 1.5, a[1] - 1.2, a[2]), (b[0] + s * 1.5, b[1] - 1.2, b[2]), 1.0)
+        P.festoon(a, b, 1.4, r=0.06)
 
 # south hedges and garden
 for s in (-1, 1):
     x0, x1 = sorted((s * 16, s * 26))
-    P.hedge(x0, 24, x1, 26, 3, dens=0.8)
+    D.hedge_run(x0, 24, x1, 26, 3, col='#6a8c48', dens=0.8)
     for k in range(4):
-        P.topiary(s * (17.5 + k * 2.4), 3, 25, 2.2, 0)
-    P.urn(trim, s * 17, 0, 22.8, 1.2)
+        D.cypress(s * (17.5 + k * 2.4), 2.8, 25, 2.6, 0.6)
     with K.group('skyline', noshadow=True):
-        for k in range(4):
-            P.tree(s * (20 + k * 5), 0, 34 + (k % 2) * 8, 16, 6, '#6a8a48', 70, 0, lights=30)
+        for k in range(5):
+            D.oak(s * (19 + k * 5.5), 0, 33 + (k % 2) * 8, 17 + (k % 3) * 2, 7, '#5e7c40', 110, 0.7, lights=24, lo=True)
 
 # ------------------------------------------------------------------ the stage
 deck = M('wood_parquet', '#5c5048', scale=1.2, rough=0.5)
@@ -401,7 +406,7 @@ for i, (r, t, z0, z1) in enumerate(SH):
     tube(K.lamp('shellglow', 2.5), [(math.cos(PI * k / 40) * (r - 0.05), math.sin(PI * k / 40) * (r - 0.05) * SQ, z1 - 0.7) for k in range(2, 39)], 0.07, 4, '#8090ff')
 for s in (-1, 1):
     box(shell, s * 15.2, 1.0, 27, 2.6, 2.0, 10.6, 0.08); box(trim, s * 15.2, 2.1, 27, 2.9, 0.25, 10.9, 0.05)
-    P.urn(trim, s * 15.4, 2.2, 22.4, 1.3)
+    D.planter(trim, s * 15.4, 2.2, 22.4, 1.3)
 # outer skin and back
 K.loft(shell, [[(math.cos(PI * i / 30) * rr, math.sin(PI * i / 30) * rr * SQ, z) for i in range(31)] for rr, z in ((16, 25.5), (15.5, 29), (13.5, 33), (8, 36), (0.1, 37))], closed=False)
 back = [(math.cos(PI * i / 30) * 12.2, math.sin(PI * i / 30) * 12.2 * SQ) for i in range(31)]
@@ -412,21 +417,13 @@ with at(0, 0, 32, PI):
 with K.group('pastoral', noshadow=True):
     bd = P.painted('backdrop', 0.9, emit=1.0, kind='cloth', grime=0, wear=0)
     with at(0, 0, 31.6, PI):
-        prism(bd, back, 0, 0, uvfit=(-12.2, 0.0, 12.2, 15.5))
-    # cut-out clouds and cherub-like doves on wires
-    cl = M('paint', '#e8d0e8', rough=0.9, emissive='#806080', glow=0.4)
-    for (cx, cy, cz, k) in ((-5, 9.6, 30.5, 1.2), (4.5, 10.2, 30.2, 1.4), (0.3, 8.6, 30.8, 0.8)):
-        o = []
-        for j in range(48):
-            a = TAU * j / 48; bump = 1 + 0.13 * abs(math.sin(a * 5))
-            o.append((cx + math.cos(a) * 1.9 * k * bump, cy + max(-0.45, math.sin(a)) * 0.9 * k * bump))
-        prism(cl, o, cz, cz + 0.08)
-        for q in (-0.8, 0.8):
-            rod(P.iron(), (cx + q * k, cy, cz), (cx + q * k, 12.5, cz), 0.01, 3, cap=False)
+        prism(bd, back, 0, 0, uvfit=(-11.6, 1.2, 11.6, 12.8))
     for s in (-1, 1):
-        P.tree(s * 11.0, SY, 30, 7, 2.4, '#a8b060', 90, 2, trunk=0.25)
-        for k in range(4):
-            P.bush(s * (10.2 + (k % 2) * 1.6), SY, 28 + k * 0.7, 0.9, '#7aa048', 10, 1, ('#f080a0', '#f8f0e0', '#f0c060'))
+        D.oak(s * 11.2, SY, 30.2, 7.0, 2.3, '#a8b868', 180, 0.22, 0.4, reach=(-s * 0.4, -0.5))
+        cs = D.Cards()
+        for k in range(6):
+            D.shrub(s * (10.0 + (k % 2) * 1.5 + rnd(-.2, .2)), SY + 0.5, 27.6 + k * 0.6, rnd(0.7, 1.0), '#6a8a44', 22, (1.1, 0.85, 1.1), BLUSH, cs)
+        cs.done()
 
 # show set: lotus petals, speaker towers, bulbs
 with K.group('showset', (0, SY + 0.8, 30.5)):

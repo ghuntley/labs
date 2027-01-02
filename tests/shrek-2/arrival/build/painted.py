@@ -128,10 +128,14 @@ def foliage():
     cell(2, im)
     # 3 palm frond (pointing up)
     im = Image.new('RGBA', (S, S)); d = ImageDraw.Draw(im)
-    for t in np.linspace(0.05, 0.97, 34):
-        y = S - t * S; L = 250 * math.sin(min(1, t * 1.1 + 0.08) * math.pi) ** 0.7 + 20
-        for s in (-1, 1): leafshape(d, S / 2, y, L, 11, -math.pi / 2 + s * 1.05, grey(R.uniform(170, 245), 0.05))
-    d.line([S / 2, S, S / 2, 10], fill=(200, 190, 140, 255), width=8); cell(3, im)
+    for t in np.linspace(0.08, 0.96, 46):
+        y = S - t * S; L = 215 * math.sin(min(1, t * 1.05 + 0.05) * math.pi) ** 0.6 + 25
+        for s in (-1, 1):
+            l = L * R.uniform(0.85, 1.05); a = 1.15 - t * 0.6 + R.uniform(-0.06, 0.06); v = R.uniform(160, 240); pts = []
+            for q in range(7):
+                u = q / 6; aa = a + u * 0.25; pts.append((S / 2 + s * math.sin(aa) * l * u, y - math.cos(aa) * l * u))
+            for q in range(6): d.line([pts[q], pts[q + 1]], fill=grey(v * (0.7 + 0.3 * q / 5), 0.04), width=max(2, int(9 * (1 - q / 7))))
+    d.line([S / 2, S, S / 2, 10], fill=(200, 190, 140, 255), width=7); cell(3, im)
     # 4 hanging willow / moss strands
     im = Image.new('RGBA', (S, S)); d = ImageDraw.Draw(im)
     for i in range(26):

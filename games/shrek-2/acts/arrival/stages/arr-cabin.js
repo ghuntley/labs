@@ -2,7 +2,7 @@
 import { SOUTH as S } from '../../../core/collide.js';
 
 export default { id: 'arr-cabin',
-  assets: ['assets/arrival/arr-cabin.glb', 'assets/arrival/city.glb'], view: () => import('./arr-cabin.view.js'),
+  assets: ['assets/arrival/arr-cabin.glb', 'assets/arrival/kingdom.glb'], view: () => import('./arr-cabin.view.js'),
   lighting: 'day', ambience: 'carriage', floor: 0, surface: 'wood', bounds: [-3, -2, -3, 3, 5, 4],
   solids: [],
   // Looking from the south, Fiona sits screen left (-x), Shrek screen right (+x), Donkey between and behind.
