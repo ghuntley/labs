@@ -182,21 +182,23 @@ export class Camera {
       // Favour the face of the one the shot is about.
       const an = o.angle ?? (tall ? 0.95 : o.feel !== undefined ? (b.r * b.size > a.r * a.size * 1.2 ? 1.35 : 1.1) : 1.2), sa = Math.abs(an);
       const t = Math.tan((tall ? viewFov(fov, asp) : fov) / 114.6), aspect = tall ? asp : Math.min(1.78, asp), sep = flat(eye, be);
-      const width = sep * Math.abs(Math.sin(sa)) + (ua + ub) * 1.25;
+      const girth = c => Math.max(unit1(c) * 1.25, Math.min(c.r * c.size, c.headSize * 2) * 1.5), width = sep * Math.abs(Math.sin(sa)) + girth(a) + girth(b);
       const d = Math.max(big * 4.5, width / (2 * t * aspect), (top - bot) * 1.08 / open / (2 * t)) * z + sep * Math.abs(Math.cos(sa)) * 0.25;
       pos = down ? offset(look, yaw + side * an, 0, d * 0.6, d * 0.8) : offset(look, yaw + side * an, 0, big * 0.25, d);
       if (tall) look[1] -= tallLift(this.g) * 0.8 * t * d;
     } else if (LENS[kind] && !a.info?.neck) {
       const [heads, below, f, ang] = LENS[kind], u = unit1(a);
-      let H = u * heads * z * (quad && heads < 2.5 ? 1.2 : 1);
+      let H = u * heads * z * (quad && heads < 2.5 ? 1.35 : 1);
       if (kind !== 'extreme' && kind !== 'close') H = Math.min(H, Math.max(a.h * a.size * (kind === 'low' ? 1.0 : 0.85), u * 2.4) * z);
       fov = f; const span = H / open; let dd = span / (2 * Math.tan(f / 114.6));
       // In tight quarters come closer on a wider lens, keeping the same frame.
       const facingB = b && Math.abs(angle(heading(a.pos, b.pos) - a.yaw)) < 1.2;
       if (facingB && o.angle === undefined) { const room = Math.max(flat(eye, b.pos) * 0.95, span * 1.1); if (dd > room) { dd = Math.max(room, span / (2 * Math.tan(44 / 114.6))); fov = 2 * Math.atan(span / 2 / dd) * 57.3; } }
       const t = Math.tan(fov / 114.6);
-      look = [eye[0], eye[1] - H * below + (quad ? u * 0.4 : 0), eye[2]];
-      if (quad) look = offset(look, a.yaw, 0, 0, -(kind === 'close' || kind === 'extreme' ? 0.15 : 0.3) * a.info.eye[1] * a.k * a.size);
+      const snug = kind === 'close' || kind === 'extreme';
+      // A long muzzle hangs below the eyes; keep it in a close shot.
+      look = [eye[0], eye[1] - H * below + (quad ? u * (snug ? 0.05 : 0.4) : 0), eye[2]];
+      if (quad) look = offset(look, a.yaw, 0, 0, -(snug ? 0.05 : 0.3) * a.info.eye[1] * a.k * a.size);
       let an = o.angle ?? ang * side;
       if (facingB && o.angle === undefined) {
         // Swing out far enough that the partner stays out of the frame.
@@ -204,8 +206,8 @@ export class Camera {
         if (dd > L - b.r * 1.5) an = side * clamp(Math.max(ang, clear), ang, 1.2);
       }
       // Look from the partner's height, a little.
-      const rise = facingB ? clamp((b.eye[1] - eye[1]) * 0.3, -dd * 0.18, dd * 0.18) : 0;
-      pos = offset(look, yaw + an, 0, kind === 'low' ? -dd * 0.3 : u * 0.35 + rise, dd);
+      const tilt = dd * (snug ? 0.1 : 0.18), rise = facingB ? clamp((b.eye[1] - eye[1]) * 0.3, -tilt, tilt) : 0;
+      pos = offset(look, yaw + an, 0, kind === 'low' ? -dd * 0.3 : u * (snug ? 0.2 : 0.35) + rise, dd);
       if (!tall && o.centre !== true) {
         // Room on the side the face is turned to.
         const right = offset([0, 0, 0], heading(pos, look), 1, 0, 0), fy = facingB ? heading(eye, b.eye) : this.facing(a);
