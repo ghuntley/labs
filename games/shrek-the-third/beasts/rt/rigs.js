@@ -73,7 +73,16 @@ function bipedExtras(rig, S, info, fig) {
       } else if (o.cape || o.bone.startsWith('hair') || o.bone.startsWith('braid')) {
         const back = o.cape ? 1 : 0;
         if (back) o.collide = (dir, root, o) => { // stay behind the back plane
-          qi.copy(S.wq[rig.chest]).invert(); a.copy(dir).applyQuaternion(qi); if (a.z > 0.05) { a.z = 0.05; a.normalize(); dir.copy(a).applyQuaternion(S.wq[rig.chest]); } };
+          qi.copy(S.wq[rig.chest]).invert(); a.copy(dir).applyQuaternion(qi); if (a.z > 0.05) { a.z = 0.05; a.normalize(); dir.copy(a).applyQuaternion(S.wq[rig.chest]); }
+          const E = o.env; if (!E || (rig.sitK || 0) > 0.3) return;
+          // and outside the skirt underneath, measured in hip space
+          const h = rig.hips; qi.copy(S.wq[h]).invert();
+          b.copy(root).addScaledVector(dir, o.len).sub(S.wp[h]).applyQuaternion(qi).add(S.rest[h]);
+          const R = E.r[Math.max(0, Math.min(31, Math.floor(b.y / E.H * 32)))]; if (!R) return;
+          const dx = b.x, dz = b.z - E.zc, l = Math.hypot(dx, dz) || 1e-4; if (l >= R) return;
+          b.x = dx * R / l; b.z = E.zc + dz * R / l;
+          b.sub(S.rest[h]).applyQuaternion(S.wq[h]).add(S.wp[h]).sub(root).normalize(); dir.copy(b);
+        };
       }
     }
   };

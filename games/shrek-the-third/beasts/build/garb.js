@@ -176,6 +176,11 @@ export function skirt(B, m, o = {}) {
     const g = (ii, jj) => { const tt = lerp(ta, tb, jj / nvv); return Q(tt, lerp(A0(tt), A1(tt), ii / nu), inset); };
     return mix(mix(g(i, j), g(i + 1, j), u), mix(g(i, j + 1), g(i + 1, j + 1), u), v);
   };
+  // remember how far back the cloth reaches so a cape added later hangs clear of it
+  if ((full || open) && L > 0.1 * H) {
+    const E = B._env ||= { zc, H, r: new Array(32).fill(0) };
+    for (let j = 0; j <= 16; j++) for (const a of [PI, PI - 0.5, PI + 0.5, PI - 1, PI + 1]) { const p = Q(lerp(ta, tb, j / 16), a), i = clamp(Math.floor(p[1] / H * 32), 0, 31); E.r[i] = Math.max(E.r[i], Math.hypot(p[0], p[2] - E.zc)); }
+  }
   return { P: Q, S, wf, L, y0, y1, A0, A1, nu, nv: nvv, full };
 }
 
@@ -217,6 +222,15 @@ export function gloves(B, m, o = {}) { m = G(m, 'leather'); B.both(s => { if (o.
 export function cape(B, m, o = {}) {
   m = G(m, 'velvet'); const M = B.M, H = B.H, y0 = B.y(1.02), y1 = o.y1 ?? 0.12 * H, L = y0 - y1, span = o.span ?? 1.5, wid = (o.wide ?? 0.2) * H;
   const name = o.name || 'cape', back = B.torso(0.7, PI, 0.02 * H)[2], shx = B.shX + B.armR(0.2) * 1.3;
+  let clear = null;
+  if (B._env) {
+    const r = B._env.r.slice(); let mx = 0;
+    for (let i = 31; i >= 0; i--) { mx = Math.max(mx, B._env.r[i], B._env.r[Math.max(0, i - 1)], B._env.r[Math.max(0, i - 2)]); r[i] = mx; }
+    // ease in above the waist so the cloth drapes without a kink
+    for (let i = 0; i < 31; i++) if (r[i] > 0) r[i + 1] = Math.max(r[i + 1], r[i] - 0.035 * H);
+    clear = { zc: B._env.zc, H, r: r.map(v => (v > 0.05 * H ? +(v + 0.045 * H).toFixed(4) : 0)) };
+  }
+  const envR = y => { const f = clamp(y / H * 32 - 0.5, 0, 30.99), i = Math.floor(f); return lerp(clear.r[i], clear.r[i + 1], f - i); };
   const P = (s, t) => { // s -1..1 across, t 0..1 down
     const a = PI + s * lerp(o.neckSpan ?? 1.9, span, ss(0, 0.3, t));
     const n0 = B.torso(1.06, a, 0.012 * H + (o.lift || 0));
@@ -228,9 +242,13 @@ export function cape(B, m, o = {}) {
     let p; const y = lerp(n0[1], y1 + (o.hemY ? o.hemY(s) * H : 0), t);
     if (t < 0.15) { const k = ss(0, 0.15, t); p = mix(n0, [lerp(sh[0], low[0], 0.3), y, Math.min(sh[2], lerp(n0[2], low[2], 0.5))], k); p[1] = y + 0.012 * H * Math.sin(k * PI); }
     else { const k = (t - 0.15) / 0.85, st = [lerp(sh[0], low[0], 0.3), 0, Math.min(sh[2], lerp(n0[2], low[2], 0.5))]; const e = Math.sqrt(k); p = [lerp(st[0], low[0], e), y, lerp(st[2], low[2], Math.min(1, k * 2.5) * 0.6 + k * 0.4)]; }
+    if (clear) {
+      const R = envR(p[1]) + 0.012 * H + fold * 0.4, dx = p[0], dz = p[2] - clear.zc, d = Math.hypot(dx, dz) || 1e-4;
+      if (R > 0.05 * H && d < R && dz < 0) { const k = ss(0.12, 0.3, t), g = lerp(1, R / d, k); p[0] = dx * lerp(1, g, 0.5); p[2] = clear.zc - Math.sqrt(Math.max(0, (d * g) ** 2 - p[0] ** 2)); }
+    }
     return p;
   };
-  const chains = [-0.7, 0, 0.7].map((s, i) => { const pts = [0.12, 0.42, 0.72, 1].map(t => P(s, t)); const ids = springChain(M, name + 'LCR'[i], 'chest', pts, { k: o.k ?? 30, d: o.d ?? 5, g: 1, lim: 1.2, drag: 1.5, x: { cape: 1 } }); return { s, f: alongW(ids, pts) }; });
+  const chains = [-0.7, 0, 0.7].map((s, i) => { const pts = [0.12, 0.42, 0.72, 1].map(t => P(s, t)); const ids = springChain(M, name + 'LCR'[i], 'chest', pts, { k: o.k ?? 30, d: o.d ?? 5, g: 1, lim: 1.2, drag: 1.5, x: clear ? { cape: 1, env: clear } : { cape: 1 } }); return { s, f: alongW(ids, pts) }; });
   const wf = (p, s, t) => { const w = wsum(chains.map(c => [c.f(p), Math.max(0.001, 1 - Math.abs(s - c.s) / 0.75)])); return wmix([M.b('chest'), 1], w, ss(0.05, 0.25, t)); };
   const nu = M.seg(20, 8), nv = M.seg(14, 6), lin = G(o.lining || shade(m.c, 0.6), o.liningKind || 'satin');
   const lm = o.lining ? lin : mat(m.kind, shade(m.c, 0.55));
@@ -341,7 +359,7 @@ export function hat(A, kind, o = {}) {
   const T = p => A.W(add(org, ap(tilt, p)));
   const m = G(o.m || o.col || '#5a3a2a', o.kindM || 'wool'), m2 = G(o.m2 || o.col2 || '#c8a040', o.kind2 || 'metal');
   const use = mm => M.use(mm, hbn);
-  const sz = hb.rz / hb.rx, R = hb.rx * (o.s ?? 1);
+  const sz = o.sz ?? hb.rz / hb.rx, R = hb.rx * (o.s ?? 1);
   // lathe in hat space (x radius = R units), elliptical
   const lathe = (prof, q = {}) => { const e = q.round ? 1 : sz; M.with(p => T(p), () => M.lathe(prof.map(([r, y]) => [r * R, y]), { nu: q.nu || M.seg(24, 10), sz: e, smooth: q.smooth, nv: q.nv, shape: q.shape, warp: q.warp, c: q.c, a0: q.a0, a1: q.a1, flip: q.flip })); };
   const under = (prof, q = {}) => lathe(prof.slice().reverse(), { ...q, c: () => shade(M.curC, 0.6) });

@@ -1,6 +1,6 @@
 // The regulars of the Poisoned Apple, pirates, knights and dwarfs.
 import * as K from '../../beasts/build/kit.js';
-import { GOLD, WHITE, eyes, gown, hose, tabard, frock, jabot, wart, freckles, limbDecal, dangle, bracers, strap, capelet, maskFace, blobHead, backWings, vary, EYE_KEYS} from './common.js';
+import { headscarf, GOLD, WHITE, eyes, gown, hose, tabard, frock, jabot, wart, freckles, limbDecal, dangle, bracers, strap, capelet, maskFace, blobHead, backWings, vary, EYE_KEYS} from './common.js';
 const { M, W, wear, lerp, ss, gauss, add, norm, col, shade, mat, wmix, inF, PI, TAU, rng, ang, clamp, pick} = K;
 
 const mean = { bi: -0.4, bo: 0.2, bz: 0.5, sm: -0.25, lid: 0.12 };
@@ -338,7 +338,7 @@ export function dwarf(c) {
       brows: { col: hairC, th: 0.5, arch: nanny ? 0.4 : 0.2, slope: nanny ? -0.2 : 0.6, depth: 0.8 } },
     hair: cherub ? { style: 'curly', col: '#c8a050', puff: 0.16, r: 0.2 } : nanny ? { style: 'crop', col: hairC } : { style: 'short', col: hairC, vol: 0.1 },
     beard: { style: 'full', mass: 1, col: hairC, len: nanny ? 0.5 : 0.8, thick: 0.13, width: 0.58, deep: 0.26, hold: 0.3, taper: 0.8, rest: 0.3, n: 8, stache: 1.4, droop: 0.2, cheekY: -0.25 },
-    hat: nanny ? { k: 'bonnet', col: '#c8a0b0', kindM: 'linen', puff: 0.22 } : cherub ? { k: 'circlet', b: 1.4, dy: 0.6, s: 2.2, th: 0.06, col: '#e8c050', tx: 0.1, bone: false } : v === 1 ? { k: 'cap', col: '#3e4a34', b: 0.5 } : v === 2 ? { k: 'helmet', style: 'kettle', col: '#6a6a70', b: 0.55 } : { k: 'cap', col: '#2e3a2a', b: 0.5, slouch: 0.2 },
+    hat: nanny ? null : cherub ? { k: 'circlet', b: 1.4, dy: 0.6, s: 2.2, th: 0.06, col: '#e8c050', tx: 0.1, bone: false } : v === 1 ? { k: 'cap', col: '#3e4a34', b: 0.5 } : v === 2 ? { k: 'helmet', style: 'kettle', col: '#6a6a70', b: 0.55 } : { k: 'cap', col: '#2e3a2a', b: 0.5, slouch: 0.2 },
     style: nanny ? { gait: 'waddle', gesture: 1.3, fight: 'sloppy', special: 'fury' } : cherub ? { stance: 'floaty', gait: 'waddle', special: 'fury' } : { stance: 'brute', gait: 'waddle', fight: 'brute', special: 'fury', armOut: 0.15 },
     info: { rest: nanny ? { sm: 0.6, bi: 0.5, bo: 0.3 } : cherub ? { sm: -0.3, lid: 0.3 } : mean, heldK: 0.75, fidgets: nanny ? ['wave', '_look', 'nod'] : ['_look', 'fist_pump', 'scratch'] },
     dress: wear((k, C) => {
@@ -356,6 +356,7 @@ export function dwarf(c) {
       k.pants(M.wool('#4a3a2c', { wear: 0.6 }), { baggy: 0.12 });
       k.belt(M.leather('#2e2018'), { u: 0.12, w: 0.1, off: 0.024, buckle: '#a08a50' });
       k.boots(M.leather('#3a2a1e'), { t0: 1.4, w: 0.46 });
+      if (nanny) headscarf(k, '#c8a0b0', { vol: 0.2, front: 0.45 });
       if (!nanny) { bracers(k, '#2e2018', { off: 0.012 }); if (v !== 1) strap(k, '#2e2018', { off: 0.026, w: 0.06 }); }
     }),
   };

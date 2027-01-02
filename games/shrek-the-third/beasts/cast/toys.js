@@ -78,9 +78,9 @@ function cookie(c, o = {}) {
 export function gingy(c) {
   return cookie(c, {
     dress({ Mo, B, A, u, T, surf, pipe, hc, hr }) {
-      if (c.is('graduate')) W.hat(A, 'mortar', { col: '#22222a', tassel: '#e0b040', b: 0.75, s: 0.8, tz: 0.1 });
+      if (c.is('graduate')) W.hat(A, 'mortar', { col: '#22222a', tassel: '#e0b040', b: 0.85, s: 0.62, sz: 0.8, tz: 0.1 });
       if (c.is('groom')) {
-        W.hat(A, 'top', { col: '#22222a', band: '#e8e8e8', b: 0.75, s: 0.7, h: 1.3 });
+        W.hat(A, 'top', { col: '#22222a', band: '#e8e8e8', b: 0.85, s: 0.6, sz: 0.8, h: 1.2 });
         const p = surf(0, B.y(1.0), 0.008 * u); W.bow(B, p, '#22222a', 1.6, { tails: false, w: Mo.w('chest') });
         for (const q of [1, -1]) pipe([[q * 0.11 * u, B.y(0.95)], [q * 0.08 * u, B.y(0.5)], [q * 0.07 * u, B.y(0.0)]], Mo.w('spine'), 0.009 * u, mat('gloss', '#2a2a30', { rough: 0.4 }));
       }
@@ -95,7 +95,7 @@ export function gingerbread(c) {
         if (v === 0) W.glasses(A2(A, Mo), { col: '#2a2a2a', r: 1.6, th: 3, fwd: 0.8 });
         if (v === 1) for (const q of [1, -1]) W.bow(B, [q * hr * 0.8, hc[1] + hr * 0.7, 0.03 * u], '#e85a90', 1.3, { w: Mo.w('head'), tails: false });
         if (v === 2) W.bow(B, surf(0, B.y(1.0), 0.008 * u), '#3a60b0', 1.5, { tails: false, w: Mo.w('chest') });
-        if (v === 3) W.hat(A, 'cap', { col: '#c04040', b: 0.8, s: 0.8, pom: '#f0f0f0' });
+        if (v === 3) W.hat(A, 'cap', { col: '#c04040', b: 0.8, s: 0.75, sz: 0.7, pom: '#f0f0f0' });
       } });
   }
   return cookie(c, { dough: '#b8743a', lips: '#d83050', lashes: 1, cheeks: 1, buttons: [], style: {},
