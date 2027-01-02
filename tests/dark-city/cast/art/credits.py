@@ -4,7 +4,7 @@ from common import SRC, OUT
 from sources import PACKS, FABRICS
 
 
-def write(hairs):
+def write(hairs, photos=()):
     info = {}
     for p in PACKS:
         for f in glob.glob(f'{SRC}/{p}/packs/*.json'): info.update(json.load(open(f)))
@@ -13,7 +13,12 @@ def write(hairs):
          '## Bodies and faces', '',
          '- MakeHuman base mesh, morph targets, rig, skins, eyebrows, tongue and shoes (makehumancommunity.org, MPFB 2). CC0.',
          '- Face units and visemes by Mika Suominen (MakeHuman community packs faceunits01, visemes02). CC0.',
-         '- Microsoft Rocketbox Avatar Library (github.com/microsoft/Microsoft-Rocketbox). MIT licence, Copyright (c) 2020 Microsoft. Skin detail blended into new faces, and motion capture.', '',
+         '- Microsoft Rocketbox Avatar Library (github.com/microsoft/Microsoft-Rocketbox). MIT licence, Copyright (c) 2020 Microsoft. Skin detail blended into new faces, and motion capture.',
+         '- Google GNM head model v4, its expressions and its fitting models (github.com/google/GNM). Apache License 2.0, Copyright Google LLC. Reshaped, reduced and fitted to these bodies.',
+         '- Vitruvian character for CharMorph by Sean Buckley and Olaf Delgado-Friedrichs (github.com/Upliner/CharMorph-Vitruvian). CC0. Skin and eye maps.',
+         *(['- Synthetic Identity Faces by willalexm (huggingface.co/datasets/willalexm/synthetic-identity-faces), portraits of people who do not exist. CC BY 4.0 (creativecommons.org/licenses/by/4.0/).',
+            '  Changed: projected onto heads, freed of their lighting, completed and retouched. Identities used: ' + ', '.join(sorted(photos)) + '.',
+            '- MediaPipe selfie multiclass segmenter by Google, used only to mask those portraits. Apache License 2.0.'] if photos else []), '',
          '## Motion', '',
          '- Microsoft Rocketbox Avatar Library, as above. MIT.',
          '- Universal Animation Library 1 and 2 by Quaternius (quaternius.com). CC0.', '',
