@@ -22,7 +22,7 @@ function kit(path) {
   if (kits[path]) return kits[path];
   const glb = readFileSync(new URL(path, G)), J = JSON.parse(glb.subarray(20, 20 + glb.readUInt32LE(12))), scene = new THREE.Group();
   for (const i of J.scenes[0].nodes) {
-    const n = J.nodes[i], node = new THREE.Group(); node.name = n.name; scene.add(node);
+    const n = J.nodes[i], node = new THREE.Group(); node.name = n.name; node.userData = { ...n.extras }; scene.add(node);
     const walk = nd => { if (nd.mesh !== undefined) for (const p of J.meshes[nd.mesh].primitives) node.add(new THREE.Mesh(tri, Object.assign(new THREE.MeshStandardMaterial(), { name: J.materials?.[p.material]?.name || '' }))); for (const c of nd.children || []) walk(J.nodes[c]); };
     walk(n);
   }
@@ -36,7 +36,8 @@ const finite = (v, what) => assert.ok(v.every(Number.isFinite), `${what} is not 
 function renderer(detail) {
   const mats = new Map();
   return {
-    q: { detail }, camera: new THREE.PerspectiveCamera(), setEnv() {},
+    q: { detail }, camera: new THREE.PerspectiveCamera(), setEnv() {}, setLook() {}, track() {},
+    texture: async path => { if (!existsSync(new URL(path, G))) { missing.add(path); throw new Error(path); } return new THREE.Texture(); },
     surface(id, p = {}) { assert.ok(SURFACES.includes(id) || EXTRA.includes(id), `unknown surface ${id}`); const k = id + JSON.stringify(p); if (!mats.has(k)) mats.set(k, new THREE.MeshStandardMaterial({ color: p.color || '#888888' })); return mats.get(k); },
     treat: m => m, light(l) { finite(l.pos, 'light'); return handle(); }, shaft(s) { finite([...s.from, ...s.to], 'shaft'); return handle(); },
     decal(kind, pos, n) { finite([...pos, ...n], `decal ${kind}`); return handle(); }, clutter: () => handle(), haze: () => handle(),
@@ -57,11 +58,12 @@ for (const id of Object.keys(own)) test(`${id} builds`, async () => {
     let n = 0;
     root.traverse(o => { if (!o.isMesh) return; n++; const p = o.geometry.attributes.position.array; for (let i = 0; i < p.length; i += 97) if (!Number.isFinite(p[i])) assert.fail(`${o.name} has broken geometry`); });
     assert.ok(n > 0, 'nothing was built');
+    for (const c of api.kit?.missing || []) missing.add(c);
     for (const c of Object.values(api.cues)) c(1);
     api.update(0.1, {}); api.update(0.1, {});
     api.dispose();
   }
-  assert.deepEqual([...missing], [], 'pieces missing from kit.glb');
+  assert.deepEqual([...missing], [], 'pieces or textures missing');
 });
 
 test('movable models build', async () => {

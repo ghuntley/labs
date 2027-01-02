@@ -1,0 +1,46 @@
+{
+ "villa": [
+  "Fabric062",
+  "Marble006",
+  "Travertine009",
+  "Wood049",
+  "Wood051",
+  "brass_vase_03",
+  "ceramic_vase_01",
+  "ceramic_vase_03",
+  "cotton_jersey",
+  "curly_teddy_natural",
+  "horse_statue_01",
+  "leather_white",
+  "lion_head",
+  "marble_bust_01",
+  "rough_linen",
+  "terry_cloth",
+  "velour_velvet"
+ ],
+ "villa_tex": [
+  "Carpet016",
+  "Marble020",
+  "Onyx010",
+  "Travertine009",
+  "Wood051"
+ ],
+ "wreck": [
+  "Cardboard002",
+  "Travertine009",
+  "Wood049",
+  "Wood051",
+  "american_football",
+  "boombox",
+  "cotton_jersey",
+  "crepe_satin",
+  "curly_teddy_natural",
+  "denim_fabric",
+  "garden_gnome",
+  "leather_white",
+  "rough_linen",
+  "rubber_duck_toy",
+  "terry_cloth",
+  "velour_velvet"
+ ]
+}

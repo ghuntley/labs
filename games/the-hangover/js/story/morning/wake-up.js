@@ -93,7 +93,7 @@ export default {
         g.cam.frame(stu, 'close', { sec: 2 }); await g.talk(['glasses.1'], { cam: false });
         g.sound('sting_reveal'); g.grade({ glare: 0.3 }); g.after(0.8, () => g.grade({ glare: 0, daze: 0 }));
         stu.place([-1.2, 0, 2.6, 2.8]);
-        K.shot(g, [5.6, 1.35, 3.2], [-2.5, 0.95, -1.2], { fov: 40, sec: 5, blur: 0.25, to: { from: [4.9, 1.3, 3.5] } });
+        K.shot(g, [5.4, 1.6, 3.3], [-2.5, 0.9, -1.2], { fov: 40, sec: 5, blur: 0.2, to: { from: [4.8, 1.55, 3.5] } });
         await g.wait(1.6); await g.talk(['glasses.2'], { cam: false });
       });
       g.grade({ glare: 0, daze: 0 });
@@ -301,7 +301,7 @@ export default {
       g.hold(true);
       const rants = [
         { id: 'rant.1', text: 'The missing tooth', at: null },
-        { id: 'rant.2', text: 'The tiger. The demolished suite', from: [2.0, 1.5, -1.0], look: [6.8, 1.2, -2.8] },
+        { id: 'rant.2', text: 'The tiger. The demolished suite', from: [1.6, 1.5, -1.2], look: [6.8, 1.2, -1.6] },
         { id: 'rant.3', text: 'THE BABY', at: alan },
       ];
       for (let i = 0; i < rants.length; i++) {

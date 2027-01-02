@@ -8,7 +8,15 @@ import * as T from '../arch/cloth.js';
 
 const PI = Math.PI;
 
-export const build = place(async (k, { V, variant, def }) => {
+const wrecked = (variant, def) => variant === 'wrecked' || variant === 'night' || !!def?.env?.wrecked;
+
+// From `medium` up the suite is furnished from authored packs (villa-rich.js); lighter tiers build it here from the kit.
+export const build = place(async (k, ctx) => {
+  if (k.has('vsofa') && (!wrecked(ctx.variant, ctx.def) || k.has('wheap0'))) return (await import('./villa-rich.js')).rich(k, ctx);
+  return lite(k, ctx);
+}, { packMin: 1, packs: ctx => (wrecked(ctx.variant, ctx.def) ? ['assets/morning/villa', 'assets/morning/wreck'] : ['assets/morning/villa']) });
+
+async function lite(k, { V, variant, def }) {
   const wreck = variant === 'wrecked' || variant === 'night' || !!def.env?.wrecked, night = k.night, lit = night;
   const r = k.rand;
   const M = {
@@ -296,4 +304,4 @@ export const build = place(async (k, { V, variant, def }) => {
       if (t.data?.scale && V.props.has(t.model)) { const h = V.props.create(Object.assign(Object.create(t), { size: [1.2, 3, 1.2], def: { ...t.def, size: undefined } })); if (h) { const g = new k.THREE.Group(); h.root.scale.setScalar(t.data.scale); g.add(h.root); g.userData.update = dt => h.update?.(dt, t); g.userData.dispose = () => h.dispose(); return g; } }
     },
   };
-});
+}

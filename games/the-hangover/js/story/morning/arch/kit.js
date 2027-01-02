@@ -8,6 +8,7 @@ import { Atlas } from './art.js';
 import { adopt } from './green.js';
 import { standIns, gather } from './extras.js';
 import { relight } from './light.js';
+import { loadPack, trimPacks, packMat, BAKED } from './pack.js';
 
 const TAU = Math.PI * 2;
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _v = new THREE.Vector3(), _s = new THREE.Vector3(), _n = new THREE.Matrix3(), _c = new THREE.Color();
@@ -270,7 +271,7 @@ export class Kit {
     if (color && typeof color === 'object') { o = color; color = o.color; }
     const p = { ...(o || {}) }; if (color !== undefined && color !== null) p.color = color;
     const key = id + JSON.stringify(p); let h = this.mats.get(key);
-    if (!h) { h = { mat: this.R.surface(id, p), uvs: 1, key }; this.mats.set(key, h); }
+    if (!h) { h = { mat: this.R.surface(id, p), uvs: 1, key, src: [id, p] }; this.mats.set(key, h); }
     return h;
   }
   // Vertex-coloured paint. kind: matte satin gloss metal leaf cloth
@@ -383,8 +384,38 @@ export class Kit {
     if (this.swap?.[name]) { this.push(x, y, z, ry, s, rx, rz); this.swap[name](this, slots); this.pop(); return true; }
     const parts = this.pieces[name]; if (!parts) return false;
     this.push(x, y, z, ry, s, rx, rz);
-    for (const p of parts) { const h = slots[p.slot] ?? slots['*'] ?? this.slot(p.slot, p.color); if (h) this.put(h, p.g); }
+    if (parts.pack) for (const p of parts) { const h = this.packSlot(p, slots); if (h) this.put(h, p.g); }
+    else for (const p of parts) { const h = slots[p.slot] ?? slots['*'] ?? this.slot(p.slot, p.color); if (h) this.put(h, p.g); }
     this.pop(); return true;
+  }
+  // Material for one part of an authored piece. slots.tint recolours its baked atlas; slots[name] fills a slot.
+  packSlot(p, slots) {
+    if (BAKED.includes(p.slot)) {
+      if (slots[p.slot] !== undefined) return slots[p.slot];
+      const h = packMat(this, this.packs[p.pack], p.slot, this.packOpts?.[p.pack]);
+      return slots.tint ? this.tint(h, slots.tint, slots.k ?? 1) : slots.k ? this.tint(h, '#ffffff', slots.k) : h;
+    }
+    const h = slots[p.slot] ?? this.slots2?.[p.slot] ?? slots['*'] ?? this.slot(p.slot);
+    return h && p.g.c ? this.shaded(h) : h;
+  }
+  // The same surface carrying baked occlusion in its vertex colours.
+  shaded(h) {
+    if (h.col || !h.src || h.mat.transparent) return h;
+    const key = h.key + '#ao'; let v = this.mats.get(key);
+    if (!v) { v = { mat: this.R.surface(h.src[0], { ...h.src[1], vertexColors: true }), uvs: h.uvs, key, col: [1, 1, 1] }; this.mats.set(key, v); }
+    return v;
+  }
+  // Bounds of an authored piece: { lo, hi, ...extras }.
+  info(name) { return this.pieces[name]?.info; }
+  // Stand an authored piece on the floor with a contact shadow under it.
+  stand(name, x, z, ry = 0, slots = {}, s = 1, ao = 0.5) {
+    if (!this.piece(name, x, 0, z, ry, slots, s)) return false;
+    const I = this.info(name);
+    if (ao && I?.lo && !this.noAO) {
+      const [sx, , sz] = Array.isArray(s) ? s : [s, s, s], cx = (I.lo[0] + I.hi[0]) / 2 * sx, cz = (I.lo[2] + I.hi[2]) / 2 * sz, c = Math.cos(ry), n = Math.sin(ry);
+      this.ao(x + cx * c + cz * n, z - cx * n + cz * c, (I.hi[0] - I.lo[0]) * sx * 0.9, (I.hi[2] - I.lo[2]) * sz * 0.9, ao, ry);
+    }
+    return true;
   }
   slot(name, color) {
     const S = this.slots ||= { wood: this.m('wood_dark'), wood2: this.m('wood_light'), metal: this.m('chrome'), gold: this.m('gold'), brass: this.m('brass'), iron: this.m('iron'), steel: this.m('steel'),
@@ -649,9 +680,16 @@ export const KIT = 'assets/morning/kit.glb';
 // Entry for place views: export const build = place(async (k, ctx) => ({ ... })).
 export function place(fn, o = {}) {
   return async ctx => {
+    const want = ctx.q.detail > (o.packMin ?? 0) ? (typeof o.packs === 'function' ? o.packs(ctx) : o.packs || []) : [];
+    trimPacks(want, ctx.assets);
+    const loading = Promise.all(want.map(p => loadPack(ctx, p, fromThree, xform)));
     let pieces = ctx.q.detail === 0 && !o.always ? {} : await loadKit(ctx.assets, KIT);
     if (o.more && ctx.q.detail > 0) pieces = Object.assign({}, pieces, ...(await Promise.all(o.more.map(p => loadKit(ctx.assets, p)))));
-    const k = new Kit(ctx, { pieces, ...o }); adopt(k);
+    const packs = await loading;
+    if (packs.length) pieces = Object.assign({}, pieces, ...packs.map(p => p.pieces));
+    const k = new Kit(ctx, { ...o, pieces }); adopt(k);
+    k.packs = Object.fromEntries(packs.map(p => [p.path, p]));
+    for (const p of packs) for (const n in p.pieces) if (k.swap) delete k.swap[n];
     const api = (await fn(k, ctx)) || {};
     return k.done(api);
   };

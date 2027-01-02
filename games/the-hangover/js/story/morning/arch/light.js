@@ -7,6 +7,7 @@
 //   cool    0..1 pulls those lamps toward white
 //   keys    extra lamps [pos, at, color, power, range, { angle, shadow, pri, glow }]
 //   zones   [{ box: [x0, z0, x1, z1], env }] a different grade while the lens is inside (rooms within outdoor sets)
+//   rich    env laid over the rest when the view built its authored version and placed its own lamps (k.ownLight)
 
 const crush = (b, r = 0, g = 0, bl = 0) => [-b + r, -b + g, -b + bl];
 const cool = (k = 1) => [1 - 0.1 * k, 1, 1 + 0.1 * k];
@@ -63,11 +64,13 @@ export const LIGHT = {
   // ------------------------------------------------------------ morning
   'villa@villa_night': {
     env: { ...ROOM, hdri: 'room_cool', ambient: 0.16, ambientTint: [0.8, 1.0, 1.12], tint: [0.84, 1.04, 1.08], exposure: 0.1, key: 0.065, sat: 1.15, contrast: 1.26, shadows: crush(0.012, -0.012, 0.006, 0.008), highlights: [-0.004, 0.01, 0.006], rim: { color: '#a8d0e8', power: 0.6 }, bloom: 0.1, shotLight: { fill: 0.2 } },
+    rich: { tint: [0.8, 1.04, 1.14], exposure: 0.25 },
     lamps: 0.6, cool: 0.6,
     keys: [[[-3, 3.0, -4.4], [0.5, 1.2, 1.5], '#8cc4e8', 30, 14, { angle: 0.8, shadow: true, pri: 40 }], [[-8.2, 2.8, -1.4], [-10.5, 1.0, 1.5], '#ffe8d0', 12, 8, { angle: 0.8, pri: 20 }]],
   },
   'villa@villa_wreck': {
     env: { ...ROOM, ambient: 0.24, ambientTint: [0.96, 1.02, 1.02], sun: { power: 5.5, color: '#fff6ec' }, tint: [0.96, 1.01, 1.01], exposure: -0.6, key: 0.1, charFill: 0.12, sat: 1.05, contrast: 1.28, glare: 0, halation: 0.1, haze: 0.008, shafts: 0.8, bloom: 0.07, shadows: crush(0.012, -0.006, 0.004, 0.006), vignette: 0.5, shotLight: { preset: 'side', fill: 0.2 } },
+    rich: { ambient: 0.3, exposure: -0.45, key: 0.1, bounce: 1.0, tint: [0.92, 1.01, 1.05], sun: { az: 335, el: 26, power: 5 }, wear: 0.8 },
     lamps: 0.75, cool: 0.5,
     keys: [[[-2.5, 2.9, -4.4], [0.5, 1.0, 0.5], '#eef4ff', 34, 14, { angle: 0.85, shadow: true, pri: 40 }], [[11.6, 2.4, -3.4], [8.8, 1.0, -2.4], '#f0f4ff', 18, 7, { angle: 0.8, shadow: true, pri: 30 }]],
   },
@@ -107,14 +110,17 @@ export const lightFor = (id, look) => LIGHT[`${id}@${look}`] || LIGHT[id] || nul
 export function relight(k, env) {
   const L = lightFor(k.def.id, k.look);
   if (!L || k.lite) return env;
-  for (const l of k.lights) {
-    if (L.lamps !== undefined) l.power *= L.lamps;
-    if (L.cool) { const c = new k.THREE.Color(l.color), m = Math.max(c.r, c.g, c.b); c.lerp(new k.THREE.Color(m, m, m), L.cool); l.color = '#' + c.getHexString(); }
+  if (!k.ownLight) {
+    for (const l of k.lights) {
+      if (L.lamps !== undefined) l.power *= L.lamps;
+      if (L.cool) { const c = new k.THREE.Color(l.color), m = Math.max(c.r, c.g, c.b); c.lerp(new k.THREE.Color(m, m, m), L.cool); l.color = '#' + c.getHexString(); }
+    }
+    for (const [pos, at, color, power, range, o = {}] of L.keys || []) k.light(pos, color, power, range, { at, angle: 0.8, penumbra: 0.8, glow: 0, ...o });
   }
-  for (const [pos, at, color, power, range, o = {}] of L.keys || []) k.light(pos, color, power, range, { at, angle: 0.8, penumbra: 0.8, glow: 0, ...o });
-  const out = join(env, L.env);
+  const E = k.ownLight && L.rich ? join(L.env || {}, L.rich) : L.env;
+  const out = join(env, E);
   // the view's per-look overrides would otherwise win over the table
-  if (out.looks?.[k.look]) out.looks = { ...out.looks, [k.look]: join(out.looks[k.look], L.env) };
+  if (out.looks?.[k.look]) out.looks = { ...out.looks, [k.look]: join(out.looks[k.look], E) };
   if (L.zones?.length && k.real) {
     const base = {};
     for (const z of L.zones) for (const f in z.env) base[f] = out.looks?.[k.look]?.[f] ?? out[f] ?? k.R.look?.[f];
