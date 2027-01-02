@@ -310,7 +310,7 @@ with k.at(BX, 0, BZ, 2.2):
             k.sgn('phone', (0, 2.45, .672), 1.15, .28, mat='lit'); k.box('brass', (0, 2.29, .675), (1.3, .025, .02), -1, skip='z')
             if i:
                 k.box('bgreen', (0, .15, w), (1.2, .3, .05)); k.box('bgreen', (0, 1.15, w), (1.2, .04, .04))
-                C.raised(k, 'bgreen', -.45, .06, .45, .24, w + .025, .01, .03); k.box('bgreen', (0, 1.72, w), (1.2, .03, .03), -1, skip='xX')
+                C.raised(k, 'bgreen', -.45, .06, .45, .24, w + .025, .01, .03)
                 k.solid(-w, 0, w - .04, w, 2.3, w + .04, 'glass', cam=False, shot=False)
     k.payphone((0, 1.35, -w + .04), handset=False)
     k.anchor('booth', 0, 0, 0.05, PI); k.anchor('booth_out', 0, 0, 1.5, PI)

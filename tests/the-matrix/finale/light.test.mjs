@@ -6,7 +6,7 @@ import { autoplay } from '../../../games/the-matrix/core/headless.js';
 import { loadChapter } from '../../../games/the-matrix/core/registry.js';
 import { sets } from '../../../games/the-matrix/acts/finale/index.js';
 import { sunless } from '../../../games/the-matrix/acts/finale/sets/fin-city.view.js';
-import { clearGlow } from '../../../games/the-matrix/acts/finale/view/portrait.js';
+import { clearGlow, splice } from '../../../games/the-matrix/acts/finale/view/portrait.js';
 import { carrySunPatch } from '../../../games/the-matrix/gfx/hook.js';
 import { installChunks } from '../../../games/the-matrix/gfx/shaders.js';
 import { resolveLook } from '../../../games/the-matrix/gfx/looks.js';
@@ -58,4 +58,13 @@ test('no set switches off the renderer\'s lighting or post, and chosen panoramas
   const c = sets['fin-city']; assert.equal(resolveLook(c.look, c.env).hdri.id, 'clear');
   assert.equal(resolveLook(c.variants.roof.look, { ...c.env, ...c.variants.roof.env }).hdri.id, 'haze');
   const up = resolveLook(c.look, c.env, c.aloft); assert.ok(up.contact > 0 && up.contact < 1); assert.equal(up.grounding, 1);
+});
+
+test('portrait lighting eases the renderer\'s rim ahead of the lights', () => {
+  installChunks();
+  assert.match(THREE.ShaderChunk.lights_pars_begin, /#define MX_RIM2 /); assert.match(THREE.ShaderChunk.lights_fragment_maps, /MX_RIM2/);
+  const sh = { uniforms: {}, fragmentShader: THREE.ShaderLib.standard.fragmentShader }; splice(sh);
+  const f = sh.fragmentShader, at = f.indexOf('#define MX_RIM2 finRim');
+  assert.ok(at > f.indexOf('#include <lights_pars_begin>') && at < f.indexOf('#include <lights_fragment_maps>'));
+  assert.ok('finP5' in sh.uniforms);
 });

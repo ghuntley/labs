@@ -6,9 +6,10 @@ import * as THREE from '../../../vendor/three.module.min.js';
 
 // key, rim: irradiance / pi in exposed units. keep: share of the scene's own light left on the subject.
 // angle: degrees between the camera axis and the key. up: height of the key. reach: metres over which it falls off.
-const BASE = { key: 1.25, rim: 1.3, keep: 0.2, angle: 70, up: 0.55, reach: 1.0, sat: 1.12, color: '#ffeede', rimColor: '#c0e4dc' };
+// sceneRim: share of the renderer's own rim left on the subject, which would otherwise double this one.
+const BASE = { key: 1.25, rim: 1.2, keep: 0.2, sceneRim: 0.35, angle: 70, up: 0.55, reach: 1.0, sat: 1.12, color: '#ffeede', rimColor: '#c0e4dc' };
 export const LOOKS = {
-  'fin-subway': { key: 1.05, rim: 1.4, angle: 75, color: '#f8f0e0', rimColor: '#a0e0d4' },
+  'fin-subway': { key: 1.2, rim: 1.0, angle: 70, sceneRim: 0.25, color: '#f8f0e0', rimColor: '#b4e0d6' },
   hotel: { color: '#f8f0dc', rimColor: '#bce0c8' },
   'hotel/escape': { key: 0.9, rim: 0.8, keep: 0.5, rimColor: '#d0e4f0' },
   'neb-core': { key: 0.95, keep: 0.32, color: '#e0e8f4', rimColor: '#88b8ff', sat: 1.08 },
@@ -23,8 +24,18 @@ const U = {
   finP2: { value: new THREE.Vector4() },   // key colour (scene units), keep
   finP3: { value: new THREE.Vector4() },   // rim direction, saturation
   finP4: { value: new THREE.Vector4() },   // rim colour, reach
+  finP5: { value: 1 },                     // share of the renderer's rim kept
 };
-const PARS = 'uniform vec4 finP0, finP1, finP2, finP3, finP4;\n';
+const PARS = 'uniform vec4 finP0, finP1, finP2, finP3, finP4;\nuniform float finP5;\n';
+// Stands in for the renderer's rim uniform from here to the end of main().
+const SCENE_RIM = `
+#ifdef MX_RIM2
+vec4 finRim = MX_RIM2;
+if (finP0.w > 0.001) finRim.rgb *= mix(1.0, finP5, finP0.w * (1.0 - smoothstep(1.6, 2.6, distance(cameraPosition + transpose(mat3(viewMatrix)) * (-vViewPosition), finP0.xyz))));
+#undef MX_RIM2
+#define MX_RIM2 finRim
+#endif
+`;
 const CODE = /* glsl */`
 if (finP0.w > 0.001) {
   mat3 fV = mat3(viewMatrix);
@@ -81,10 +92,11 @@ if (finP0.w > 0.001) {
 const ANCHOR = 'vec3 totalDiffuse = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse;';
 const patched = new WeakSet();
 
-function splice(sh) {
+export function splice(sh) {
   const f = sh.fragmentShader; if (!f.includes(ANCHOR) || !f.includes('#include <common>') || f.includes('uniform vec4 finP0')) return;
   Object.assign(sh.uniforms, U);
-  sh.fragmentShader = f.replace('#include <common>', '#include <common>\n' + PARS + (f.includes('float cAO') ? '#define FIN_AO\n' : '')).replace(ANCHOR, CODE + ANCHOR);
+  sh.fragmentShader = f.replace('#include <common>', '#include <common>\n' + PARS + (f.includes('float cAO') ? '#define FIN_AO\n' : ''))
+    .replace('#include <emissivemap_fragment>', () => SCENE_RIM + '#include <emissivemap_fragment>').replace(ANCHOR, CODE + ANCHOR);
 }
 function patch(m) {
   if (!m?.isMeshStandardMaterial || patched.has(m) || m.userData?.mx) return;
@@ -179,6 +191,7 @@ export function portrait(V) {
     _col.set(L.color).multiplyScalar(L.key * ex); U.finP2.value.set(_col.r, _col.g, _col.b, L.keep);
     U.finP3.value.set(_d.x, _d.y, _d.z, L.sat);
     _col.set(L.rimColor).multiplyScalar(L.rim * ex); U.finP4.value.set(_col.r, _col.g, _col.b, L.reach);
+    U.finP5.value = L.sceneRim;
   });
   return st;
 }

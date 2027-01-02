@@ -16,8 +16,8 @@ export async function build(ctx) {
   if (q.detail > 0) S.add(mist([-4, 0.5, -40, 8, 4, 34], 26, { size: [6, 10], color: 0x8aa8a0, k: 0.12, drift: [0, 0, 0.4] }));
   const B = S.beams;
   // daylight down the exit stairs, broken by the bars of the gate
-  B.add({ type: 'blinds', pos: [-0.8, 8.2, 50.8], target: [-0.8, 0.5, 36], size: [3.6, 5.4], side: [0, 0.89, -0.46], slats: 7, open: 0.75, spread: 1.1, color: 0xd8f0e8, intensity: 1.8, density: 0.16, soft: 0.4, falloff: 1.2, noise: 0.6, noiseScale: 0.8, near: 40, card: 0.12 });
-  B.add({ pos: [-0.8, 8.0, 50.5], target: [-0.8, 1.5, 38], size: [5, 3.2], spread: 1.1, color: 0xd8f0e8, intensity: 0.8, density: 0.12, soft: 0.7, falloff: 1.4, near: 40, card: 0 });
+  B.add({ type: 'blinds', pos: [-0.8, 8.2, 50.8], target: [-0.8, 0.5, 36], size: [3.6, 5.4], side: [0, 0.89, -0.46], slats: 7, open: 0.75, spread: 1.1, color: 0xd8f0e8, intensity: 1.3, density: 0.16, soft: 0.55, falloff: 1.2, noise: 0.6, noiseScale: 0.8, near: 40, card: 0.12 });
+  B.add({ pos: [-0.8, 8.0, 50.5], target: [-0.8, 1.5, 38], size: [5, 3.2], spread: 1.1, color: 0xd8f0e8, intensity: 0.6, density: 0.12, soft: 0.7, falloff: 1.4, near: 40, card: 0 });
 
   // train: four cars behind the nose
   const train = new THREE.Group(), c0 = M.node('car0'), c1 = M.node('car1');
@@ -28,7 +28,7 @@ export async function build(ctx) {
   beam.show(false);
   // pools under the lamps along the colonnade and the platform
   for (let z = -33; z < 30; z += 6) {
-    B.add({ type: 'cone', pos: [2.4, 3.2, z], target: [2.4, 0, z], r0: 0.3, radius: 1.7, color: 0xffdcae, intensity: 7, density: 0.3, soft: 0.85, falloff: 1.1, rank: 5, near: 22, card: 0 });
+    B.add({ type: 'cone', pos: [2.4, 3.2, z], target: [2.4, 0, z], r0: 0.3, radius: 1.7, color: 0xffdcae, intensity: 6, density: 0.3, soft: 1, falloff: 1.1, rank: 5, near: 22, card: 0 });
     if ((z + 33) % 12 === 0) B.add({ type: 'cone', pos: [-1.6, 4.2, z], target: [-1.6, 0, z], r0: 0.5, radius: 2.0, color: 0xd0ece4, intensity: 4, density: 0.25, soft: 0.85, falloff: 1.1, rank: 6, near: 20, card: 0 });
   }
   B.add({ type: 'cone', pos: [-3.9, 2.25, 30.5], target: [-3.9, 0, 30.5], r0: 0.4, radius: 0.8, color: 0xc8ffe8, intensity: 4, soft: 0.8, rank: 4, near: 16, card: 0 });

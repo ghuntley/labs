@@ -147,7 +147,7 @@ A('roof', -22, RH, -22, PI * .75); A('roof2', -26, RH, -24, PI * .75)
 BX, BZ = 17.5, 17.5
 k.booth((BX, Y, BZ), PI * 1.25, 'steel', 'phone2')
 with k.at(BX, Y, BZ, PI * 1.25), k.trimwork():
-    # the booth is seen closer than anything else downtown
+    # the booth is seen closer than anything else downtown; the glass stays clear at head height
     w = .55
     k.box('dgrey', (0, .01, 0), (1.2, .02, 1.2), -1, skip='y'); k.box('steel', (0, 2.65, 0), (.9, .05, .9), .015)
     k.box('dgrey', (0, 2.265, 0), (1.0, .01, 1.0), -1, skip='Y')
@@ -157,9 +157,9 @@ with k.at(BX, Y, BZ, PI * 1.25), k.trimwork():
             k.box('steel', (w, .06, w), (.1, .12, .1), -1, skip='y')
             if i:
                 k.box('steel', (0, .12, w), (1.1, .12, .03), -1); CL.seams(k, -w, .06, w, .18, w + .015, 4, 1)
-                k.box('steel', (0, 2.24, w), (1.1, .05, .04), -1); k.box('steel', (0, 1.7, w), (1.1, .025, .025), -1, skip='xX')
+                k.box('steel', (0, 2.24, w), (1.1, .05, .04), -1)
                 for s in (-1, 1): k.box('black', (s * (w - .04), 1.25, w), (.015, 2.0, .03), -1, skip='yY')
-    k.sgn('notice', (.3, 1.5, -w + .01), .16, .2); k.box('steel', (.33, 1.0, -w + .1), (.3, .03, .2), -1); k.box('yellow', (.33, 1.05, -w + .1), (.24, .07, .18), -1)
+    k.sgn('notice', (.36, 1.3, -w + .01), .14, .18); k.box('steel', (.33, 1.0, -w + .1), (.3, .03, .2), -1); k.box('yellow', (.33, 1.05, -w + .1), (.24, .07, .18), -1)
 A('booth', BX, Y, BZ, PI * .25); A('start', BX, Y, BZ, PI * .25); A('plaza', 14.2, Y, 14.2, -PI * .75); A('plaza2', 13, Y, 20, -PI / 2)
 
 
