@@ -3,7 +3,7 @@ import { lerp, v3, vadd, vsub, vnorm, vmix } from './util.js';
 
 let uid = 0;
 const id = p => `${p}~${++uid}`;
-const SEATED = ['sit', 'drive', 'ride', 'type', 'eat', 'drums', 'organ', 'tied'];
+const SEATED = ['sit', 'drive', 'ride', 'type', 'eat', 'organ', 'tied'];
 
 export const STAGING = {
   // ------------------------------------------------------------ placing people

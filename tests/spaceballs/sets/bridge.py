@@ -234,7 +234,6 @@ def timpani(m):
                 m.cyl(soft('leather', '#e8dcc0'), (0, .95, 0), r, .02, 20); m.torus(CHROME, (0, .96, 0), r, .02, 20, 5)
                 for i in range(3):
                     a = i * TAU / 3; m.rod(CHROME, (math.cos(a) * r * .8, .8, math.sin(a) * r * .8), (math.cos(a) * r, 0, math.sin(a) * r), .02)
-        with m.place((-6.4, 0, -10), 90): stool(m, hide('#222222'), back=False)
 
 
 def rear(m, maid):

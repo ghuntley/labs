@@ -64,7 +64,7 @@ export class Camera {
     const facing = a.faceTo ?? a.yaw;
     let base = other ? Math.atan2(other.x - a.x, other.z - a.z) : facing + (a.st?.backwards ? Math.PI : 0);
     // seated people are covered from the front quarter
-    if (other && a.isActor && ['sit', 'drive', 'ride', 'type', 'eat', 'tied', 'drums', 'organ', 'lounge'].includes(a.loop) && kind !== 'two') { const d = wrap(base - a.yaw); if (Math.abs(d) > 0.9) { if (kind === 'ots') kind = 'medium'; base = a.yaw + Math.sign(d) * 0.5; o = { ...o, angle: o.angle ?? 0.1 }; } }
+    if (other && a.isActor && ['sit', 'drive', 'ride', 'type', 'eat', 'tied', 'organ', 'lounge'].includes(a.loop) && kind !== 'two') { const d = wrap(base - a.yaw); if (Math.abs(d) > 0.9) { if (kind === 'ots') kind = 'medium'; base = a.yaw + Math.sign(d) * 0.5; o = { ...o, angle: o.angle ?? 0.1 }; } }
     else if (other && a.isActor && kind !== 'two' && !a.st?.backwards) { const d = wrap(base - facing); if (Math.abs(d) > 1.3) { if (kind === 'ots') kind = 'medium'; base = facing + Math.sign(d) * 0.5; o = { ...o, angle: o.angle ?? 0.1 }; } }
     const side = o.side ?? this.side;
     let pos, at, fov;
