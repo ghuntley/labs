@@ -1,10 +1,10 @@
 // Directing helpers shared by the act's scenes. Pure simulation.
 import { clamp, lerp, mix, offset, yawTo, flatDist, damp, dampAngle, smooth, dist, sub, norm, cross, dot } from '../../../core/math.js';
-import { build, eyes as guessEyes, fitting, twoShot, vantage } from '../../../core/director.js';
+import { build, eyes as guessEyes, fitting } from '../../../core/director.js';
 import { viewFov } from '../../../core/layout.js';
 import { T } from './tuning.js';
 import { route } from './geo.js';
-export { clamp, lerp, mix, offset, yawTo, flatDist, damp, dampAngle, smooth, T, vantage };
+export { clamp, lerp, mix, offset, yawTo, flatDist, damp, dampAngle, smooth, T };
 // Where the eyes are. Someone carried in the arms reclines, head to the carrier's left.
 export const eyes = (a, B) => (a.mount && a.pose === 'carried' ? a.at(-a.height * 0.22, a.height * 0.52, a.height * 0.07) : guessEyes(a, B));
 
@@ -37,7 +37,6 @@ export function fit(g, fov, width, dist) {
 }
 export const narrow = g => (g.aspect || 16 / 9) < 1;
 export const frame = (g, a, kind = 'medium', o = {}) => g.cam.frame(a, kind, o);
-export const two = (g, a, b, o = {}) => twoShot(g, a, b, o);
 
 const RAD = Math.PI / 180;
 // An authored angle from `pos` onto one or more faces. The lens opens as far as the faces need and the view settles onto them.
@@ -49,12 +48,12 @@ export function aim(g, who, pos, o = {}) {
   const mid = [0, 1, 2].map(i => (Math.min(...E.map(e => e[i])) + Math.max(...E.map(e => e[i]))) / 2);
   const d = Math.max(0.2, dist(pos, mid)), fov0 = o.fov || 40, asp = g.aspect || 16 / 9;
   const across = (Math.tan((viewFov(fov0, asp) * RAD) / 2) / Math.tan((fov0 * RAD) / 2)) * asp;
-  const face = Math.max(...B.map(b => b.face)), crown = Math.max(...B.map(b => b.crown || 0));
+  const face = Math.max(...B.map(b => b.face)), crown = Math.max(...B.map(b => b.crown || (b.quad ? b.face * 0.3 : 0)));
   let size = o.size ?? 2 * d * Math.tan((fov0 * RAD) / 2), look;
   if (list.length === 1) {
     const b = B[0];
     size = Math.max(size * (o.zoom ?? 1), b.face * 1.75 + crown, (b.face * 1.6) / across);
-    const drop = o.drop ?? clamp(0.2 - (crown / size) * 0.5, 0.08, 0.2);
+    const drop = o.drop ?? clamp(0.2 - (crown / size) * 0.5, 0.08, 0.2) * clamp(size / (face * 3), 0.75, 1);
     look = up(mid, -size * drop);
   } else {
     const f = norm(sub(mid, pos)), r = norm(cross(f, [0, 1, 0]));
@@ -80,7 +79,7 @@ export function aim(g, who, pos, o = {}) {
 }
 // Whether an authored angle is a single on `a`.
 const single = (g, a, s) => {
-  if (!a || s.keep || s.fit) return false;
+  if (!a || s.fit) return false;
   if (!Array.isArray(s.look)) return g.actor(s.look) === a;
   const e = eyes(a), d = dist(s.pos, s.look), size = 2 * d * Math.tan(((s.fov || 40) * RAD) / 2);
   return size < a.height * 1.4 && dist(e, s.look) < Math.max(0.5, a.height * 0.4);
@@ -90,19 +89,6 @@ export async function line(g, id, kind = 'medium', o = {}) {
   const l = g.lineDef(id), a = g.speaker(l, o);
   if (a && kind) frame(g, a, kind, { dur: g.lineDur(l) + 0.4, push: 0.05, ...o });
   return say(g, id, o);
-}
-// g.talk with the same care over blocked angles.
-export async function chatOver(g, list, o = {}) {
-  if (typeof list === 'string') list = g.group(list);
-  const cast = [...new Set(list.map(i => g.speaker(g.lineDef(i))).filter(Boolean))], shots = o.shots || ['medium', 'ots', 'close', 'two'];
-  let prev = null;
-  for (let n = 0; n < list.length; n++) {
-    const l = g.lineDef(list[n]), a = g.speaker(l);
-    const b = (l.to && g.actor(l.to)) || (prev && prev !== a ? prev : cast.find(c => c !== a)) || (a !== g.player ? g.player : null);
-    if (a && b) { a.lookAt(b); b.lookAt(a); }
-    if (a) frame(g, a, shots[n % shots.length], { from: b, side: o.side ?? 1, dur: g.lineDur(l) + 0.5, push: 0.06 });
-    await say(g, list[n]); prev = a;
-  }
 }
 // Conversation with a fixed set of authored angles: map who -> () => shot, or a list cycled.
 export async function converse(g, list, angles, o = {}) {
@@ -183,7 +169,7 @@ export function crowd(g, id, n, o) {
 // Vehicles with fixed seats [r,u,f].
 export const SEATS = {
   onion: { size: [2.8, 3.4, 3.6], seats: { driver: [0, 1.5, 1.9], a: [0.5, 1.05, -0.4], b: [-0.5, 1.05, -0.4], back: [0, 1.5, -2.1] } },
-  fairy: { size: [2.6, 3.2, 5], seats: { driver: [0, 1.5, 2.05], a: [0.45, 1.3, -1.35], b: [-0.45, 1.3, -1.35], c: [0, 1.3, 0.75] } },
+  fairy: { size: [2.6, 3.2, 5], seats: { driver: [0, 1.5, 2.05], a: [0.45, 1.3, -1.3], b: [-0.45, 1.3, -1.3], c: [0, 1.3, 0.7] } },
 };
 export function vehicle(g, id, kind, where, o = {}) {
   const v = prop(g, id, kind, where, { size: SEATS[kind].size, seats: SEATS[kind].seats, ...o });

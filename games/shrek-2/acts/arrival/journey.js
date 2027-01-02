@@ -1,5 +1,5 @@
 import lines from './lines/journey.js';
-import { chapter, fit, narrow, GOLDEN, npc, P, at, up, prop, say, chat, bark, banter, line, converse, sit, vehicle, ids, T, N, S, E, W, lerp, mix, clamp, aim, perch } from './lib/kit.js';
+import { chapter, narrow, GOLDEN, npc, P, at, up, prop, say, chat, bark, banter, line, converse, sit, vehicle, ids, T, N, S, E, W, lerp, mix, clamp, aim, perch } from './lib/kit.js';
 import { drive, echo, nerve } from './lib/games.js';
 import { C } from './lib/hud.js';
 import { ROADS } from './stages/arr-road.js';
@@ -40,7 +40,7 @@ function cabin(g) {
 const ALL = ['shrek', 'fiona', 'donkey'];
 const FRONT = { pos: [0, 1.7, 2.4], on: ALL, fov: 52, drop: 0.16 };
 const front = g => aim(g, ALL, [0, 1.7, narrow(g) ? 3.0 : 2.6], { fov: 56, drop: 0.14 });
-const ANG = { '*': FRONT, donkey: [{ pos: [0.3, 1.95, 0.8], on: 'donkey', fov: 42 }, FRONT], shrek: [{ pos: [-0.2, 1.8, 1.3], on: 'shrek', fov: 40 }, FRONT], fiona: [{ pos: [0.2, 1.6, 1.2], on: 'fiona', fov: 38 }, FRONT] };
+const ANG = { '*': FRONT, donkey: [{ pos: [0.3, 2.0, 1.0], on: 'donkey', fov: 44 }, FRONT], shrek: [{ pos: [-0.2, 1.8, 1.3], on: 'shrek', fov: 40 }, FRONT], fiona: [{ pos: [0.2, 1.6, 1.2], on: 'fiona', fov: 38 }, FRONT] };
 
 export default chapter({ id: 'journey', lines, vars: { calm: 1 }, stages: ['arr-road', 'arr-cabin'], cast: ['shrek', 'fiona', 'donkey', 'horse:white', 'dwarf:driver'], fx: ['rain', 'snow', 'waterfall'],
   scenes: [

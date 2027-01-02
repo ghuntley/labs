@@ -133,16 +133,16 @@ export default chapter({ id: 'homecoming', lines, stages: ['swamp', 'swamp-house
       });
       await g.use(fi, 'Dip Fiona for a kiss', { text: 'Pick up where you left off' });
       await g.cinema(async () => {
-        sh.place([-1.0, 0, 0.6, E]); fi.place([0.3, 0, 0.6, W]);
+        sh.place([-0.9, 0, 0.4, E]); fi.place([0.4, 0, 0.4, W]);
         g.cam.shot({ pos: [0, 1.8, -2.8], look: [0, 1.45, 0.6], fov: fit(g, 45, 3.2, 3.4) });
         sh.play('dip_kiss'); fi.play('dip_kiss'); await g.wait(1.4);
-        d.emote(null); d.place([0.7, 0, 3.6, N - 0.3]); d.show(true); opened(g, 'door');
+        d.emote(null); d.place([0.3, 0, 3.8, N]); d.show(true); opened(g, 'door');
         g.music('none', { fade: 0.1 }); g.sound('sting_comic');
-        g.cam.shot({ pos: [0.4, 2.5, -2.8], look: [0.1, 1.1, 1.6], fov: fit(g, 55, 4.4, 4.4) });
+        g.cam.shot({ pos: [2.6, 2.4, 1.6], look: [-0.2, 1.1, 1.9], fov: fit(g, 62, 4.6, 2.8) });
         sh.stopMove(); sh.lookAt(d); fi.lookAt(null); fi.play('knockdown'); g.after(0.5, () => { g.sound('body_fall'); g.shake(0.3); });
         sh.turn(d);
         await say(g, 'back.1');
-        d.place([0.6, 0, 3.4]); face(sh, d); d.lookAt(sh);
+        d.place([0.3, 0, 3.4]); face(sh, d); d.lookAt(sh);
         await converse(g, ['back.2', 'back.3'], { donkey: [{ pos: [-1.9, 1.5, 2.2], on: d, fov: 42 }, { pos: [-1.5, 1.5, 2.5], on: d, fov: 40 }] }, F);
         g.sound('fanfare', { vol: 0.5 }); await g.wait(1.2); await g.fadeOut(0.4);
       });

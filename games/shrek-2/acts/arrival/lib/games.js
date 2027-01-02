@@ -278,9 +278,9 @@ export function duel(g, o) {
       o.me.pos = o.stand(s.x, 'me'); o.foe.pos = o.stand(s.fx, 'foe');
       s.cool -= dt; buf = hit(i) ? T.inputBufferSec : buf - dt;
       const rage = 1 + (1 - s.hp / hp) * 0.5;
-      if (buf > 0 && s.cool <= 0) { buf = 0; s.cool = Q.throwCoolSec; const kind = g.rand.pick(kinds); o.me.play('throw', { dur: 0.4, upper: true }); g.sound('whoosh', { vol: 0.5, rate: 1.2 }); shots.push({ mine: true, lane: s.lane, t: 0, T: Q.flySec, a: o.lane(s.x, 'me'), b: o.lane(s.lane, 'foe'), kind, p: o.make(kind) }); }
+      if (buf > 0 && s.cool <= 0) { buf = 0; s.cool = Q.throwCoolSec; const kind = g.rand.pick(kinds); o.me.play('throw', { dur: 0.4, upper: true, hitAt: 0.15 }); g.sound('whoosh', { vol: 0.5, rate: 1.2 }); shots.push({ mine: true, lane: s.lane, t: 0, T: Q.flySec, a: o.lane(s.x, 'me'), b: o.lane(s.lane, 'foe'), kind, p: o.make(kind) }); }
       if ((s.fm -= dt) <= 0 && s.tele <= 0) { s.fm = Q.foeMoveSec / rage * g.rand.range(0.7, 1.3); s.fl = g.rand.chance(0.6) ? (s.fl + g.rand.int(1, 2)) % 3 : s.lane; }
-      if (s.tele > 0) { if ((s.tele -= dt) <= 0) { const kind = g.rand.pick(kinds); o.foe.play('throw', { dur: 0.5, upper: true }); g.sound('whoosh', { vol: 0.5, rate: 0.9 }); shots.push({ mine: false, lane: s.aim, t: 0, T: Q.foeFlySec / (0.8 + 0.2 * rage) * (0.8 + 0.2 * wide(g)), a: o.lane(s.fx, 'foe'), b: o.lane(s.aim, 'me'), kind, p: o.make(kind) }); } }
+      if (s.tele > 0) { if ((s.tele -= dt) <= 0) { const kind = g.rand.pick(kinds); o.foe.play('throw', { dur: 0.5, upper: true, hitAt: 0.15 }); g.sound('whoosh', { vol: 0.5, rate: 0.9 }); shots.push({ mine: false, lane: s.aim, t: 0, T: Q.foeFlySec / (0.8 + 0.2 * rage) * (0.8 + 0.2 * wide(g)), a: o.lane(s.fx, 'foe'), b: o.lane(s.aim, 'me'), kind, p: o.make(kind) }); } }
       else if ((s.next -= dt) <= 0) { s.next = g.rand.range(...Q.foeGapSec) / (press(g) * rage); s.tele = Q.telegraphSec * wide(g); s.aim = s.n++ === 0 ? (s.lane + 1) % 3 : s.lane; o.foe.play('windup', { dur: s.tele, upper: true }); g.sound('prompt_ready', { vol: 0.3, rate: 0.7 }); }
       for (let k = shots.length - 1; k >= 0; k--) {
         const q = shots[k]; q.t += dt / q.T; const u = Math.min(1, q.t); q.p.pos = mix(q.a, q.b, u); q.p.pos[1] += Math.sin(u * Math.PI) * (o.arc ?? 0.8); q.p.rot[0] += dt * 12;

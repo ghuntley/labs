@@ -25,14 +25,16 @@ function crowd(V, p) {
   g.add(c.object); g.userData.fixed = true; g.userData.crowd = c;
   const r = rng(n * 7 + (d.area?.[0] | 0)), [x0, z0, x1, z1] = d.area || [-5, -5, 5, 5], cnt = c.count ?? n, spots = [];
   for (let i = 0; i < cnt; i++) {
-    const x = r.range(x0, x1), z = r.range(z0, z1), y = d.y || 0;
+    // `bias` packs people toward the near edge of the area: [axis 0|1, side -1|1].
+    const u = ax => { const t = r(); return d.bias && d.bias[0] === ax ? (d.bias[1] < 0 ? t * t : 1 - t * t) : t; };
+    const x = x0 + (x1 - x0) * u(0), z = z0 + (z1 - z0) * u(1), y = d.y || 0;
     const yaw = Array.isArray(d.face) ? Math.atan2(d.face[0] - x, d.face[2] - z) + r.range(-0.3, 0.3) : typeof d.face === 'number' ? d.face : d.mood === 'walk' ? (r() < 0.5 ? 0 : Math.PI) : r() * 6.28;
     spots.push([x, y, z, yaw, r.range(0.8, 1.4)]); c.set?.(i, [x, y, z], yaw);
   }
   let mood = d.mood; c.mood?.(mood);
   g.userData.update = (dt, d) => {
     if (d.mood !== mood) { mood = d.mood; c.mood?.(mood); }
-    if (d.follow) { const t = V.g?.props.get(d.follow); if (t) { const tx = t.pos[0] - Math.sin(t.yaw) * (d.back || 6), tz = t.pos[2] - Math.cos(t.yaw) * (d.back || 6); if (!g.userData.init) { g.position.set(tx, 0, tz); g.userData.init = 1; for (let i = 0; i < cnt; i++) c.set?.(i, [spots[i][0], 0, spots[i][2]], 0); } g.position.x += (tx - g.position.x) * Math.min(1, dt * 3); g.position.z += (tz - g.position.z) * Math.min(1, dt * 3); g.rotation.y = t.yaw + Math.PI; } }
+    if (d.follow) { const t = V.g?.props.get(d.follow); if (t) { const tx = t.pos[0] - Math.sin(t.yaw) * (d.back || 6), tz = t.pos[2] - Math.cos(t.yaw) * (d.back || 6); if (!g.userData.init) { g.position.set(tx, 0, tz); g.userData.init = 1; for (let i = 0; i < cnt; i++) c.set?.(i, [spots[i][0], 0, spots[i][2]], Math.PI); } g.position.x += (tx - g.position.x) * Math.min(1, dt * 3); g.position.z += (tz - g.position.z) * Math.min(1, dt * 3); g.rotation.y = t.yaw + Math.PI; } }
     c.update?.(dt);
   };
   return g;

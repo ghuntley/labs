@@ -1,5 +1,5 @@
 import lines from './lines/invitation.js';
-import { chapter, npc, P, at, up, prop, say, chat, bark, banter, line, converse, face, glide, cut, door, shut, opened, secret, pick, vehicle, travel, N, S, E, W, lerp, mix, aim, act, fit, over, perch } from './lib/kit.js';
+import { chapter, npc, P, at, up, prop, say, chat, bark, banter, line, converse, face, glide, cut, door, shut, opened, secret, pick, vehicle, travel, N, S, E, W, lerp, mix, aim, act, over, perch } from './lib/kit.js';
 import { carry, crank, strike, nerve } from './lib/games.js';
 
 function band(g) {
@@ -53,7 +53,7 @@ export default chapter({ id: 'invitation', lines, stages: ['swamp'], cast: ['shr
       let heat = 0;
       const jab = async grp => { await pick(g, grp, { prompt: 'Shrek digs in his heels', from: fi }); heat++; g.meter('Hot water', heat / 3, { color: '#e8604a' }); g.intensity(0.4 + heat * 0.2); g.score(25); fi.emote('angry'); };
       await g.cinema(async () => {
-        await line(g, 'react.1', 'close', { angle: -0.3 }); await line(g, 'react.2', 'close', { angle: 0.3 }); aim(g, d, [3.2, 1.6, 0.2], { fov: 42, dur: 3 }); await say(g, 'react.3');
+        await line(g, 'react.1', 'close', { angle: -0.3 }); await line(g, 'react.2', 'close', { angle: 0.3 }); d.turn(-0.3, true); aim(g, d, [3.6, 1.6, 0.4], { fov: 42, dur: 3 }); await say(g, 'react.3');
         aim(g, [fi, sh, d], [1.6, 2, 2.6], { fov: 45, dur: 2 }); await say(g, 'react.4');
         face(sh, fi); await line(g, 'react.5', 'close', { from: fi });
         g.music('argument', { level: 0.4 });
@@ -78,8 +78,8 @@ export default chapter({ id: 'invitation', lines, stages: ['swamp'], cast: ['shr
       const sh = g.hero('shrek', [0, 0, -6, S]); g.light('golden'); g.music('comedy'); opened(g, 'door');
       const v = vehicle(g, 'cart', 'onion', [10, 0, 8, 0.7]);
       const d = npc(g, 'donkey', v.pos); perch(d, v);
-      const fi = npc(g, 'fiona', [...v.at(2.8, 0, -1.6), v.yaw + 2.6]);
-      await g.cinema(async () => { aim(g, d, v.at(2.6, 2.6, -6.2), { fov: 45, dur: 3, drop: 0.2 }); await say(g, 'pack.1'); aim(g, fi, v.at(3.6, 1.9, -4.6), { fov: 40, dur: 3 }); await say(g, 'pack.2'); await line(g, 'pack.3', 'medium'); });
+      const fi = npc(g, 'fiona', [...v.at(3.2, 0, -1.8), v.yaw + 2.2]);
+      await g.cinema(async () => { aim(g, d, v.at(2.6, 2.6, -6.2), { fov: 45, dur: 3, drop: 0.2 }); await say(g, 'pack.1'); aim(g, fi, v.at(5.2, 1.9, -3.8), { fov: 40, dur: 3 }); await say(g, 'pack.2'); await line(g, 'pack.3', 'medium'); });
       secret(g, 'outhouse', 'Check the outhouse', 'Road wax', 'secret.1');
       const B = banter(g);
       const spots = [[-4, 0, -5], [5, 0, -6.5], [-6, 0, 3]];

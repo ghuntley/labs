@@ -179,7 +179,7 @@ export default chapter({ id: 'honeymoon', lines, stages: ['arr-cottage', 'arr-be
       const fi = g.hero('fiona', 'grove', { kit: 'fiona' }), sh = g.spawn('shrek', 'shrek', 'snare'); g.music('chase');
       const net = prop(g, 'net', 'net', 'snare', { size: [2, 2.4, 2] });
       await g.cinema(async () => {
-        g.cam.shot({ pos: [5, 2.2, -56], look: [0, 2.8, -63.5], fov: 50 });
+        g.cam.shot({ pos: [4, 2.6, -58], look: [0, 3, -63.8], fov: 50 });
         g.sound('whoosh'); sh.mode = 'fixed'; sh.idle('struggle'); sh.yaw = S;
         say(g, 'meadow.3', { wait: false });
         await g.all(g.arc(sh, [0, 2.3, -64], 0.8, { stay: true, ease: 'out', face: false }), net.to({ pos: [0, 2, -64] }, 0.8, 'out'));
