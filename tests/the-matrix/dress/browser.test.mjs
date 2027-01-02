@@ -1,8 +1,10 @@
 // Browser smoke test: the authoring API, rendering, release, and a pass over every set.
 //   node --test tests/the-matrix/dress/browser.test.mjs
 //   MX_Q=medium (default)   MX_SETS=btr-alley,finale to narrow the sweep   MX_SETS=none to skip it
+//   MX_REPORT=file.json keeps what the sweep measured
 import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
+import { writeFileSync } from 'node:fs';
 import { launch, allSets, playwright, chromePath } from './harness.mjs';
 import { pickSets, surveySet } from './survey.mjs';
 import { SETS as TABLE } from '../../../games/the-matrix/dress/sets.js';
@@ -152,17 +154,17 @@ test('trim releases shared resources', { skip }, async () => {
 
 test('every set dresses within budget', { skip: skip || (process.env.MX_SETS === 'none' && 'skipped'), timeout: 1800000 }, async t => {
   const sets = pickSets(await allSets(), process.env.MX_SETS);
-  const bad = []; let n = 0, dressed = 0;
+  const bad = [], seen = []; let n = 0, dressed = 0;
   await H.open();
   for (const s of sets) {
     if (++n % 12 === 0) await H.open();
     const before = H.errors.length;
-    const r = await surveySet(H.page, s.id, s.variant);
+    const r = await surveySet(H.page, s.id, s.variant); seen.push(r);
     const errs = H.errors.slice(before).filter(e => /dress/i.test(e)).concat(r.faults.filter(f => /dress/.test(f)));
     if (errs.length) bad.push(`${s.id}: ${errs[0].slice(0, 200)}`);
-    const want = TABLE[s.id];
+    const own = s.def?.env?.dress, want = own === false ? false : own && TABLE[s.id] === false ? own : TABLE[s.id];
     if (want === false && r.stats) bad.push(`${s.id}: should be left alone`);
-    if (!r.stats) { if (want && want.theme !== 'fine') bad.push(`${s.id}: not dressed`); continue; }
+    if (!r.stats) { if (want && want.theme !== 'fine' && !own) bad.push(`${s.id}: not dressed`); continue; }
     dressed++;
     const st = r.stats;
     if (r.bad) bad.push(`${s.id}: non-finite geometry`);
@@ -177,5 +179,6 @@ test('every set dresses within budget', { skip: skip || (process.env.MX_SETS ===
     }
   }
   t.diagnostic(`${dressed} of ${sets.length} sets dressed`);
+  if (process.env.MX_REPORT) writeFileSync(process.env.MX_REPORT, JSON.stringify(seen, null, 1));
   assert.deepEqual(bad, []);
 });

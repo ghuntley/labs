@@ -938,7 +938,7 @@ def chip(K, R, x, z, s, floor=0.0, burnt=0.0, n=4):
     """An angular splinter."""
     a0 = R.uniform(0, 6.3); h = s * R.uniform(.3, .5); el = R.uniform(1, 1.7)
     pts = [(math.cos(a0 + i * math.tau / n + R.uniform(-.3, .3)) * s * .5 * el * R.uniform(.7, 1.1), 0, math.sin(a0 + i * math.tau / n) * s * .5 * R.uniform(.7, 1.1)) for i in range(n)]
-    pts += [(R.uniform(-.2, .2) * s, h, R.uniform(-.15, .15) * s), (R.uniform(.1, .3) * s * el, h * .7, R.uniform(-.2, .2) * s)]
+    pts += [(R.uniform(-.25, -.05) * s, h, R.uniform(-.15, .15) * s), (R.uniform(.1, .3) * s * el, h * .8, R.uniform(-.2, .2) * s), (R.uniform(-.1, .1) * s, h * .75, R.uniform(.15, .3) * s)]
     _piece(K, pts, stone(R, burnt), (x, z), ry=R.uniform(0, 360), floor=floor, face=lambda q: q.z > 0.5)
 
 
@@ -955,10 +955,12 @@ def shard(K, R, x, z, s, t=0.03, floor=0.0, tilt=0.0, burnt=0.0, n=5, flip=False
 
 def chunk(K, R, x, z, s, floor=0.0, burnt=0.0, tilt=10):
     """A block knocked off a corner: two sawn faces, the rest fractured."""
-    sx, sy, sz = s * R.uniform(.9, 1.3), s * R.uniform(.55, .8), s * R.uniform(.7, 1)
-    pts = [(-.5 * sx, .5 * sy, -.5 * sz), (.5 * sx, .5 * sy, -.5 * sz), (-.5 * sx, .5 * sy, .5 * sz), (-.5 * sx, -.5 * sy, -.5 * sz), (.3 * sx, -.5 * sy, -.5 * sz)]
-    for _ in range(5):
-        pts.append((R.uniform(-.3, .5) * sx, R.uniform(-.5, .4) * sy, R.uniform(-.3, .5) * sz))
+    sx, sy, sz = s * R.uniform(1, 1.4), s * R.uniform(.45, .65), s * R.uniform(.7, 1)
+    u = R.uniform
+    pts = [(-.5 * sx, .5 * sy, -.5 * sz), (u(.2, .5) * sx, .5 * sy, -.5 * sz), (-.5 * sx, .5 * sy, u(.2, .5) * sz), (u(0, .3) * sx, .5 * sy, u(0, .3) * sz),
+           (-.5 * sx, -.5 * sy, -.5 * sz), (u(.2, .45) * sx, -.5 * sy, -.5 * sz), (u(-.5, -.2) * sx, -.5 * sy, u(.2, .5) * sz), (u(.1, .4) * sx, -.5 * sy, u(.1, .4) * sz)]
+    for _ in range(3):
+        pts.append((u(.2, .55) * sx, u(-.3, .3) * sy, u(.1, .55) * sz))
     _piece(K, pts, stone(R, burnt), (x, z), ry=R.uniform(0, 360), rx=R.uniform(-tilt, tilt), rz=R.uniform(-tilt, tilt), floor=floor, face=lambda q: q.y > 0.97 or q.z < -0.97)
 
 
@@ -970,7 +972,7 @@ def scatter_pts(R, n, spread, k=1.0):
 
 @prop('granite_chips', tags='granite debris', flat=1)
 def _(K, R):
-    for x, z, d in scatter_pts(R, 14, 0.5):
+    for x, z, d in scatter_pts(R, 11, 0.48):
         chip(K, R, x, z, R.uniform(0.06, 0.13) * (1.15 - 0.5 * d), burnt=0.15)
 
 
@@ -985,7 +987,7 @@ def _(K, R):
 
 @prop('granite_grit', tags='granite debris', flat=1)
 def _(K, R):
-    for x, z, d in scatter_pts(R, 18, 0.65):
+    for x, z, d in scatter_pts(R, 12, 0.6):
         chip(K, R, x, z, R.uniform(0.035, 0.07), n=3, burnt=0.25)
 
 

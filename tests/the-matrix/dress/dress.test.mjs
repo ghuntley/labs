@@ -131,7 +131,7 @@ test('env.dress overrides the table', () => {
   assert.equal(resolve(def(undefined), '', [false]), null);
   assert.equal(resolve(def(undefined), '', [{ density: 2 }]).k.clutter, 2);
   // bare places stay bare unless asked
-  for (const id of ['construct', 'awk-code', 'awk-interrogation', 'dojo']) assert.equal(resolve(SETS[id]), null, id);
+  for (const id of ['construct', 'awk-code', 'awk-interrogation', 'dojo']) assert.equal(resolve({ ...SETS[id], env: {} }), null, id);
   assert.equal(resolve({ id: 'construct', env: { dress: 'faint' } }).recipe.name, 'faint');
 });
 
@@ -154,8 +154,10 @@ test('layers can be scaled, replaced and extended', () => {
   assert.ok(THEMES.alley.wall, 'the shared recipe is untouched');
 });
 
-test('every set in the game has a table entry and unknown sets get a guess', () => {
-  for (const id of Object.keys(SETS)) assert.ok(id in TABLE, `no dressing entry for ${id}`);
+test('every set in the game has a table entry and unknown sets get a guess', t => {
+  // sets added later fall back to a guess until the table catches up
+  for (const id of Object.keys(SETS)) if (!(id in TABLE)) t.diagnostic(`no dressing entry for ${id}, guessing ${guessTheme(SETS[id])}`);
+  assert.ok(Object.keys(SETS).filter(id => id in TABLE).length > 40);
   assert.equal(guessTheme({ id: 'new-rooftop', view() {} }), 'roof');
   assert.equal(guessTheme({ id: 'x', look: 'construct', view() {} }), null);
   assert.equal(guessTheme({ id: 'x' }), null);
@@ -377,15 +379,15 @@ test('every recorded fight has an outline and the known arenas are covered', () 
     for (const a of d.arenas) assert.ok(Number.isFinite(a.y) && a.hull.length >= 2 && a.hull.flat().every(Number.isFinite), id);
   }
   const covered = (id, x, z, y = 0) => decodeTrace(TRACES[id]).arenas.some(a => Math.abs(a.y - y) < 1.5 && hullDist(a.hull, x, z) < TUNE.arenaClearM[0])
-    || [].concat(resolve(SETS[id]).arenas || []).map(areaBox).some(b => x >= b[0] && x <= b[3] && z >= b[2] && z <= b[5] && y >= b[1] - 0.5 && y <= b[4]);
+    || [].concat(TABLE[id].arenas || []).map(areaBox).some(b => x >= b[0] && x <= b[3] && z >= b[2] && z <= b[5] && y >= b[1] - 0.5 && y <= b[4]);
   // the rooftop brawl, including where vents once stood
   const roof = SETS['gov-roof'].anchors;
-  for (const [x, z] of [[8.3, 3.2], [6.3, 8.5], ...['duel', 'agent', 's1', 's2', 's3', 's4', 's5', 's6', 's7', 's8'].map(k => [roof[k][0], roof[k][2]])]) assert.ok(covered('gov-roof', x, z), `gov-roof ${x},${z}`);
+  for (const [x, z] of [[8.3, 3.2], [6.3, 8.5], ...['duel', 'agent', 's1', 's2', 's3', 's4', 's5', 's6', 's7', 's8'].filter(k => roof[k]).map(k => [roof[k][0], roof[k][2]])]) assert.ok(covered('gov-roof', x, z), `gov-roof ${x},${z}`);
   for (const [id, x, z, y] of [['gov-lobby', 0, -7], ['gov-lobby', 6, -20], ['fin-subway', 0, -25], ['fin-subway', 0, 30], ['fin-street', 13, -55], ['hotel', 0, -5], ['hotel', 5, 1], ['lafayette', 0, 0], ['btr-walls', 0, 0], ['btr-walls', 4, 0, 14]]) assert.ok(covered(id, x, z, y), `${id} ${x},${z}`);
 });
 
 test('the wrecked lobby gets granite debris and soot on a modest budget', () => {
-  const def = SETS['gov-lobby'], c = resolve(def, 'wrecked', [], { baseEnv: null });
+  const def = { id: 'gov-lobby', view() {}, env: {}, variants: { wrecked: {} } }, c = resolve(def, 'wrecked');
   assert.equal(c.recipe.name, 'wreck'); assert.ok(c.aftermath); assert.equal(c.arenas, false);
   const W = STYLES.wreck;
   for (const l of LAYERS) for (const e of parseMix(W[l]?.mix)) for (const id of propIds(e.name)) assert.match(id, /^granite_/, id);

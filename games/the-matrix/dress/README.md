@@ -24,18 +24,24 @@ export async function build({ root, dress }) {
 
 | field | meaning |
 | --- | --- |
-| `theme` | `street alley office home hotel industrial ship subway roof ruin`. Styles built on them: `lobby tidy den club tenement market workshop waste cavity deck plaza fine faint`. An object `{from: 'alley', ...layers}` edits a recipe inline; `{from: 'custom', ...}` starts empty. |
+| `theme` | `street alley office home hotel industrial ship subway roof ruin`. Styles built on them: `lobby tidy den club tenement market workshop waste cavity wreck deck plaza fine faint`. `wreck` is a stone hall after a gunfight: granite debris, dust and soot. An object `{from: 'alley', ...layers}` edits a recipe inline; `{from: 'custom', ...}` starts empty. |
 | `density` | Overall amount, 1 is normal. `clutter` and `decals` scale one half; `false` turns that half off. |
 | `auto: false` | Only your own placements. |
 | `seed` | Any string or number. Defaults to the set id, so variants share a layout. |
 | `area` | Limit automatic dressing to `[x0,y0,z0,x1,y1,z1]`, `[x0,z0,x1,z1]` or a list of them. |
-| `zones` | `[{area, theme, density, ...}]` gives parts of a set their own theme. |
+| `zones` | `[{area, theme, density, share, avoid, layers, ...}]` gives parts of a set their own theme. `share` is the fraction of the budget it may use. |
+| `outside` | Theme for open ground around an indoor set, such as `'alley'` or `{theme: 'alley', density: 0.6}`. Office, home and hotel themes split this off by themselves. `'none'` leaves it bare, `false` treats it like the inside. |
 | `keepOut` | Areas to leave clear. See below. |
+| `arenas` | More fighting floors, in any keep-out form, optionally with `pad`. `false` ignores recorded fights. See below. |
+| `lanes` | `[{a, b, w}]`: straight paths `w` metres wide that stay clear, for background crowds. |
+| `corridor` | Metres kept free of solid clutter on each side of recorded walking, for chases. |
+| `aftermath: true` | For a variant only looked at after a fight: ignores recorded play, anchors and cover. `sources: [pos, ...]` adds spots debris gathers around, besides breakable props. |
 | `place` | Hand placements: `{decal, pos, ...}`, `{prop, pos, ...}`, `{scatter: {...}}`, `{cable: {...}}`, `{pipe: {...}}`. `decals: [...]` and `props: [...]` are accepted too. |
 | `avoid` | Decal or prop names, groups or tags never placed automatically. |
 | `layers` | Scale, replace or disable layers: `{litter: 2, wall: false, 'decals.mid': 0.5, base: 'drum*2 crate', top: {rate: 1, mix: 'mug'}}`. |
 | `add` | Extra entries for a layer: `{litter: 'brick*2', 'decals.floor': 'oil'}`. |
 | `reach` | Metres from play that get dressed. `seeds` adds starting points. |
+| `budget`, `maxDecals`, `distance` | Triangle cap, decal cap, multiplier on draw distance. |
 | `clearance` | Multiplier on safety margins. `passage` scales the gap kept beside items. |
 | `opacity` | Multiplier for automatic decals. `grime`, `wear`, `tint` adjust clutter. `look: {grime, wear, wet, tint, bump, decalOpacity}`. |
 | `skip`, `dynamic`, `static` | Node names (or `'prefix*'`) to ignore, treat as moving, or treat as fixed. |
@@ -46,10 +52,13 @@ export async function build({ root, dress }) {
 
 Clutter layers: `base corner litter open kerb kerbLitter top wall ceil runs`. Decal layers: `floor road fixtures kerb lines edge base upper mid wallFix ceil path`. A mix is `'name*weight name'`, an array or `{name: weight}`.
 
-Your settings merge over the table. Lists (`keepOut`, `place`, `avoid`) add up. A variant's `env.dress` merges over the set's.
+Your settings merge over the table. Lists (`keepOut`, `arenas`, `place`, `avoid`) add up. Setting your own `density` or theme drops the table's `clutter` and `decals` balance, and a different theme drops its `avoid`, `add`, `layers` and `zones`. A variant's `env.dress` merges over the set's; if the variant names another theme, the `keepOut`, `arenas`, `layers`, `avoid`, `add` and `zones` it restates replace the set's.
 
 ### Keep-out areas
 `[x0,y0,z0,x1,y1,z1]`, `[x0,z0,x1,z1]`, `'anchor'`, `{at, r, h}`, `{pos, size}`, `{min, max}`, `{path: [a, b, c], r}`. Add `what: 'decals' | 'all' | 'solid'` (solid still allows flat litter). Default is clutter only.
+
+### Fighting floors
+`trace.mjs` plays every fight in every chapter with the autopilot and with simulated players, and stores the outline of the floor each encounter covered. That whole floor, a margin of 1.5 to 3 m around it, strips left against walls and any small room it mostly fills stay free of solid clutter and deep wall fittings. Flat litter and decals may remain. `sets.js` adds the bounds some chapters enforce. Declare your own with `arenas: [[-10, -10, 10, 10], {at: 'duel', r: 6}]`. Rerun `trace.mjs` after moving or adding fights.
 
 ### Per object
 `obj.userData.dress = false` keeps dressing off an object, `'skip'` ignores it, `'moving'` treats it as moving. On a material, `userData.dress = {kind: 'brick', decal: false}` or `false`.
@@ -75,7 +84,7 @@ Decal groups: `crack impact stain grime spill dust contact leak drip salt damp m
 
 Stains darken the surface beneath and keep its texture and lighting. Oil, puddles and wet leaks add sheen. Everything else is lit paint with its own normal and roughness.
 
-238 props in `kitmanifest.js`: litter, bags, boxes, crates, pallets, bins, drums, street furniture, household and office items, electrical gear, vents, air conditioners, pipes and cables, ship greebles, industrial equipment, rooftop plant and rubble.
+244 props in `kitmanifest.js`: litter, bags, boxes, crates, pallets, bins, drums, street furniture, household and office items, electrical gear, vents, air conditioners, pipes and cables, ship greebles, industrial equipment, rooftop plant, rubble and shattered granite.
 
 ## Geometry helpers
 
@@ -104,20 +113,26 @@ For Blender build scripts, `tests/the-matrix/dress/dresskit.py` offers `bevel be
 
 The set's render triangles are gathered and walkable floor is flooded outward from anchors and recorded play. Wall bases, corners, ledges, table tops, ceilings, kerbs, doorways and stairs are found from that. Decals are cut from the real triangles. Over parallax relief they sink to the mean depth of the surface, and rigid decals avoid deep relief.
 
-Clutter keeps clear of anchors, routes between them, recorded walking and fighting, interaction points, doorways, stairs, cover, vault and climb surfaces, props and scripted camera lines. `traces.js` holds those recordings. At runtime an item an actor walks into or a shot looks through is hidden until the beat ends.
+Clutter keeps clear of anchors, routes between them, recorded walking and fighting, chase lines in `def.route` and `def.climb`, background crowds, interaction points, doorways, stairs, cover, vault and climb surfaces, props and scripted camera lines. `traces.js` holds those recordings. At runtime an item an actor walks into or a shot looks through is hidden until the beat ends.
 
 All clutter shares one material: one draw call for shadow casters, one for the rest, plus one per decal atlas in use.
 
-| tier | clutter triangles | decals |
-| --- | --- | --- |
-| min | none | none |
-| low | 14k | 90 |
-| medium | 34k | 220 |
-| high | 80k | 360 |
-| ultra | 130k | 500 |
+| tier | clutter triangles | decals | decal triangles | atlas scale |
+| --- | --- | --- | --- | --- |
+| min | none | none | none | none |
+| low | 14k | 90 | 2.5k | 0.5 |
+| medium | 34k | 220 | 6k | 0.75 |
+| high | 80k | 360 | 14k | 1 |
+| ultra | 130k | 500 | 22k | 1 |
 
 Phones get less and half-size atlases. `?dress=off`, `?dress=nodecals`, `?dress=noclutter` and `?dress=debug` help with review.
 
 ## Tools
 
-In `tests/the-matrix/dress/`: `build.sh` rebuilds assets, `trace.mjs` rerecords play, `survey.mjs` reports every set, `shoot.mjs` renders before and after, `gallery.mjs` shows the library. `node --test tests/the-matrix/dress/` runs the tests.
+In `tests/the-matrix/dress/`:
+
+- `build.sh` rebuilds assets. `trace.mjs` rerecords play and fights.
+- `survey.mjs` reports what every set got and what it cost.
+- `shoot.mjs` renders before and after, from chosen viewpoints or inside chapters. `showcase.mjs` renders demo scenes. `gallery.mjs` shows the library.
+- `replay.mjs [chapters] [--fights]` replays whole chapters against placed clutter and reports conflicts.
+- `node --test tests/the-matrix/dress/*.test.mjs` runs the tests. `MX_BLENDER=1` includes the Blender helper, `MX_SETS=none` skips the sweep over all sets.

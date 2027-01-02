@@ -77,7 +77,7 @@ export const SETS = {
       lane([-70, Y, 8.6], [60, Y, 8.6], 1), lane([-40, Y, 10.6], [55, Y, 10.6], 1.2), lane([-70, Y, -10], [60, Y, -10], 2.4), lane([-36, Y, 9.6], [-12, Y, 9.6], 2.6), lane([-14, Y, -9.6], [16, Y, -9.6], 2.6), lane([26, Y, 9.6], [50, Y, 9.6], 2.6)] },
   'fin-subway': { theme: 'subway', density: 1, arenas: [[-5.2, -0.3, -31, 4.2, 2, 34], [4, -1.5, -42, 7.4, 0, 40]],
     keepOut: [{ box: [-5.3, 0, -6.4, -4.2, 3.2, -3.2], what: 'all' }, { box: [-5.3, 0, 14.8, -4.2, 3.4, 18.2], what: 'all' }] },
-  'fin-tenement': { theme: 'tenement', density: 0.9, outside: { theme: 'alley', density: 0.6 },
+  'fin-tenement': { theme: 'tenement', density: 0.9, avoid: ['carrier_bag'], outside: { theme: 'alley', density: 0.6 },
     zones: [{ area: [16, 6, 9.2, 29, 11, 15.5], theme: 'tidy', density: 1, share: 0.2 }] },
   hotel: { theme: 'hotel', density: 1, clutter: 0.8, avoid: [...DERELICT, 'fire_ext', 'extinguisher', 'notice', 'suitcase'], outside: 'none',
     arenas: [[-1.5, -0.3, -14, 1.5, 2, 14], [1.5, -0.3, -2.6, 9, 2, 4.6]],

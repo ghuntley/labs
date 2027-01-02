@@ -47,7 +47,7 @@ export const THEMES = {
     outdoor: true, grime: 0.45, wear: 0.8,
     base: { rate: 3.2, mix: BAGS + ' bag_heap*1.5 dumpster*0.8 trash_can*2 trash_can_open wheelie_bin*1.5 box_m*2 box_l box_open*2 box_stack cardboard_lean*2 pallet_lean*1.5 pallet milk_crates*1.5 milk_crate crate crate_s drum drum_rust tyre mattress*0.6 shopping_cart*0.5 bucket cinder_block planks_lean*0.6', max: { dumpster: 2, mattress: 1, shopping_cart: 1, bag_heap: 3 }, cluster: 2.5 },
     corner: { rate: 0.8, mix: 'bag_heap*3 trash_bag*2 box_stack drum milk_crates tyres' },
-    litter: { rate: 20, mix: ALLEY_LITTER + ' leaves weeds brick', clump: 4 },
+    litter: { rate: 18, mix: ALLEY_LITTER + ' leaves weeds brick', clump: 4 },
     top: { rate: 0.3, mix: 'bottle*3 can1*2 can2 paint_tin paper_bag', max: 8 },
     wall: { rate: 1.6, list: [['meter', 1.5, 1.4, 1.6], ['junction_box', 2, 1.6, 2.4], ['fuse_board', 0.8, 1.5, 1.7], ['gas_riser', 1.2, 0.85, 0.9], ['wall_vent', 1.5, 2.2, 3.4], ['wall_vent_round', 1, 2.4, 3.6], ['exhaust_hood', 1.5, 2.4, 3.4], ['ac_wall', 2, 2.8, 5], ['ac_window', 1, 3.2, 5], ['pipe_valve', 1, 1.05, 1.1], ['alarm_bell', 0.5, 3, 3.8], ['cctv', 0.4, 3, 3.6]] },
     runs: { rate: 1.2, kinds: ['downpipe', 'conduit', 'pipe', 'cable', 'span'] },
@@ -235,7 +235,7 @@ export const STYLES = {
     wall: { rate: 0.15, list: [['fire_ext', 1, 1.0, 1.1], ['cctv', 0.6, 3, 3.5]] }, ceil: { rate: 1.5, mix: 'sprinkler' },
     decals: { floor: { rate: 0.6, mix: 'scuff', op: 0.5 }, edge: null, base: { rate: 0.5, mix: 'scuff', op: 0.4 }, mid: null, ceil: { rate: 1, mix: 'diffuser' }, wallFix: { rate: 0.1, mix: 'vent3 sign_exit*0.5' } } }),
   // tidy, lived-in home
-  tidy: V('home', { grime: 0.06, base: { rate: 0.8, mix: 'radiator*2 shoes wastebasket laundry_basket*0.5', max: { laundry_basket: 1, shoes: 1 } }, corner: { rate: 0.5, mix: 'plant_tall*3 umbrella_stand' }, litter: null,
+  tidy: V('home', { grime: 0.06, base: { rate: 0.8, mix: 'radiator*2 shoes wastebasket laundry_basket*0.5', max: { laundry_basket: 1, shoes: 1 } }, corner: { rate: 0.5, mix: 'plant_tall*3 umbrella_stand', max: { umbrella_stand: 1 } }, litter: null,
     top: { rate: 1.2, mix: 'books*4 vase*2 plant_small*3 magazines*2 mug*2 book_row*2 fruit_bowl tissue_box', max: 24 },
     decals: { floor: { rate: 1, mix: 'scuff stain', op: 0.6 }, base: { rate: 1, mix: 'scuff', op: 0.5 }, upper: null, mid: { rate: 0.4, mix: 'crack smear', op: 0.6 }, ceil: { rate: 0.8, mix: 'stain crack', op: 0.6 } } }),
   // hacker's bedsit
@@ -276,7 +276,7 @@ export const STYLES = {
   // a stone-clad hall after a gunfight: shattered granite, dust and soot, gathered where it fell
   wreck: V('ruin', { grime: 0.2, wear: 0.3, damage: true, budget: 0.5, tone: { dust: '#c4ccc6' },
     base: { rate: 1.2, mix: 'granite_chunks*3 granite_heap*2 granite_slab*0.7', cluster: 1.5 }, corner: { rate: 0.4, mix: 'granite_heap granite_chunks' },
-    litter: { rate: 20, mix: 'granite_chips*5 granite_shards*4 granite_grit*4 granite_chunks*1.2', clump: 3, radius: 0.8, spread: 0.6, gather: 0.65, reach: 3, scale: [0.9, 1.4], cap: 120 },
+    litter: { rate: 18, mix: 'granite_chips*5 granite_shards*4 granite_grit*4 granite_chunks*1.2', clump: 3, radius: 0.8, spread: 0.6, gather: 0.65, reach: 3, scale: [0.9, 1.4], cap: 100 },
     open: { rate: 2, mix: 'granite_chunks*3 granite_heap*2 granite_slab*0.8', max: 14, clear: 0.5, gather: 0.9, reach: 2.2, pad: 0.1, scale: [0.85, 1.2] }, top: null, wall: null, ceil: null, runs: null,
     decals: { floor: { rate: 10, mix: 'soot1*5 dust*4 crack_impact*1.5 crack_web grime*1.5', gather: 0.5, reach: 3 }, edge: { rate: 3, mix: 'dust*3 soot1*2 grime_edge' },
       base: { rate: 2.5, mix: 'soot2*4 scuff', most: 0.2 }, upper: null, mid: { rate: 4, mix: 'soot1*4 crack_impact*2 crack_web*1.5 spall', h: [0.8, 2.8], most: 0.2 }, ceil: { rate: 1.5, mix: 'soot1*4 crack_web' } } }),

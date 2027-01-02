@@ -8,13 +8,13 @@ export function pickSets(sets, which) {
   if (!which || which === 'all') {
     // every set, plus the variants the table dresses differently
     const out = [];
-    for (const s of sets) { out.push({ id: s.id, variant: '', act: s.act }); for (const v of Object.keys(TABLE[s.id]?.variants || {})) if (s.variants.includes(v)) out.push({ id: s.id, variant: v, act: s.act }); }
+    for (const s of sets) { out.push({ id: s.id, variant: '', act: s.act, def: s.def }); for (const v of Object.keys(TABLE[s.id]?.variants || {})) if (s.variants.includes(v)) out.push({ id: s.id, variant: v, act: s.act, def: s.def }); }
     return out;
   }
   const out = [];
   for (const w of String(which).split(',')) {
     const [id, variant = ''] = w.split(':');
-    for (const s of sets) if (s.id === id || s.act === id) out.push({ id: s.id, variant, act: s.act });
+    for (const s of sets) if (s.id === id || s.act === id) out.push({ id: s.id, variant, act: s.act, def: s.def });
   }
   return out;
 }
