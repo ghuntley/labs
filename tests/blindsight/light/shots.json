@@ -1,0 +1,35 @@
+[
+ {
+  "id": "l-pan",
+  "scene": "briefing",
+  "o": {
+   "line": "Maybe the bloodsucker"
+  },
+  "cam": {
+   "pos": [
+    [
+     1.5,
+     1.6,
+     0.5
+    ],
+    [
+     -1.5,
+     1.6,
+     0.5
+    ]
+   ],
+   "look": [
+    0,
+    1.2,
+    -4
+   ],
+   "fov": 50,
+   "dur": 1.5
+  },
+  "strip": 3,
+  "gap": 0.2,
+  "tags": [
+   "light"
+  ]
+ }
+]

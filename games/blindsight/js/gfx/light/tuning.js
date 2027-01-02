@@ -29,3 +29,15 @@ export const LIGHT = {
   groupRefreshS: 0.2,
   liveMax: 400,
 };
+
+// Tuning of the frame.
+export const FRAME = {
+  taaSamples: 8,
+  taaBlend: 0.1,
+  settleFrames: 8,
+  cutJumpM: 3,
+  velocityMaxMeshes: 160,
+  blurShutter: 0.35,       // share of a 60 Hz frame the shutter stays open
+  blurMaxPx: 14,           // at 1080p
+  sharpen: 0.45,
+};

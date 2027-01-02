@@ -6,13 +6,14 @@ import { U, settings, setRelief } from './materials.js';
 import { cfg } from './assets.js';
 import { look } from './actors.js';
 import { hub, reg, setTier, guard } from './core/hub.js';
+import { FRAME } from './light/tuning.js';
 
 export const QUALITY = {
   min: { name: 'Minimal', scale: 0.5, maxPx: 0.16e6, msaa: 0, bloom: 0, ao: 0, rays: 0, flare: 0, blur: 0, dof: 0, shadow: 0, fx: 0.3, detail: 0, grass: 0, density: 0.3, lights: 0, aniso: 1, fxaa: false, skyBake: 256, relief: 0 },
   low: { name: 'Low', scale: 0.75, maxPx: 0.9e6, msaa: 0, bloom: 4, ao: 0, rays: 0, flare: 0, blur: 0, dof: 0, shadow: 1024, fx: 0.5, detail: 0, grass: 0.35, density: 0.6, lights: 2, aniso: 2, skyBake: 512, relief: 1 },
-  medium: { name: 'Medium', scale: 1, maxPx: 1.5e6, msaa: 0, bloom: 5, ao: 1, rays: 1, flare: 0, blur: 0, dof: 1, shadow: 2048, fx: 0.8, detail: 1, grass: 0.7, density: 0.85, lights: 4, aniso: 4, skyBake: 1024, relief: 2 },
-  high: { name: 'High', scale: 1, maxPx: 2.4e6, msaa: 4, bloom: 6, ao: 2, rays: 2, flare: 1, blur: 1, dof: 2, shadow: 2048, fx: 1, detail: 1, grass: 1, density: 1, lights: 6, aniso: 8, relief: 3 },
-  ultra: { name: 'Ultra', scale: 1.25, maxPx: 4.2e6, msaa: 4, bloom: 6, ao: 2, rays: 2, flare: 1, blur: 1, dof: 2, shadow: 4096, fx: 1.3, detail: 1, grass: 1.5, density: 1.2, lights: 8, aniso: 16, relief: 4 },
+  medium: { name: 'Medium', scale: 1, maxPx: 1.5e6, msaa: 0, taa: 1, bloom: 5, ao: 1, rays: 1, flare: 0, blur: 0, dof: 1, shadow: 2048, fx: 0.8, detail: 1, grass: 0.7, density: 0.85, lights: 4, aniso: 4, skyBake: 1024, relief: 2 },
+  high: { name: 'High', scale: 1, maxPx: 2.4e6, msaa: 0, taa: 1, bloom: 6, ao: 2, rays: 2, flare: 1, blur: 1, dof: 2, shadow: 2048, fx: 1, detail: 1, grass: 1, density: 1, lights: 6, aniso: 8, relief: 3 },
+  ultra: { name: 'Ultra', scale: 1.25, maxPx: 4.2e6, msaa: 0, taa: 1, bloom: 6, ao: 2, rays: 2, flare: 1, blur: 1, dof: 2, shadow: 4096, fx: 1.3, detail: 1, grass: 1.5, density: 1.2, lights: 8, aniso: 16, relief: 4 },
 };
 export const LEVELS = Object.keys(QUALITY);
 
@@ -56,6 +57,8 @@ export class Renderer {
 
   setQuality(level) {
     this.level = level; const q = this.q = { ...QUALITY[level] };
+    if (!hub.on('light') || !this.floatOK || hub.params.has('notaa')) { if (q.taa) { q.taa = 0; q.msaa = q.ao > 1 ? 4 : 0; } }
+    this.settleFrames = q.taa ? FRAME.settleFrames : 0;
     this.post?.dispose();
     this.post = new Post(this.r, q);
     if (!this.floatOK) for (const t of [this.post.scene, ...this.post.mips, ...(this.post.aoRT || []), this.post.rayRT, this.post.rayRT2]) if (t) t.texture.type = THREE.UnsignedByteType;
@@ -267,8 +270,11 @@ export class Renderer {
     hub.time = this.time;
     if (hub.errors) this.canvas.dataset.faults = hub.errors;
     for (const s of reg.systems) if (s.beforeRender) guard('beforeRender', () => s.beforeRender(this, dt, focus));
+    const tm = this.post.temporal; this.post.dt = dt;
+    if (tm) tm.begin(cam, this.cuts, hub.view?.time || 0);
     r.autoClear = true; r.setRenderTarget(this.post.scene); r.setClearColor(this.clear || 0, 1);
     r.render(this.scene, cam);
+    if (tm) { r.autoClear = false; this.post.common.uNF.value.set(cam.near, cam.far); const V = hub.view; tm.end(this.scene, cam, [V?.root, ...Object.values(V?.sc?.tagged || {}), ...(this.movers || [])]); }
     this.feedPost(focus);
     this.post.render(cam);
   }
