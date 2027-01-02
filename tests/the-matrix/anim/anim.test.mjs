@@ -8,7 +8,7 @@ import { CLIPS, CAST, FACES, HANDS, HAND_PROPS, EMOTIONS } from '../../../games/
 import { META } from '../../../games/the-matrix/anim/clips.gen.js';
 import { CLIP_META, rootAt, rootDelta, playRoot, playPair, pairSpot, eventAt, throwFor } from '../../../games/the-matrix/anim/meta.js';
 import { Pose, Skel, B, NB, BODY, CH } from '../../../games/the-matrix/anim/skeleton.js';
-import { qangle } from '../../../games/the-matrix/anim/math.js';
+import { qangle, qrot } from '../../../games/the-matrix/anim/math.js';
 import { HAND_POSES, PROP_GRIP } from '../../../games/the-matrix/anim/hands.js';
 import { STYLES, EMO_TALK, styleFor } from '../../../games/the-matrix/anim/style.js';
 import { MASKS } from '../../../games/the-matrix/anim/blend.js';
@@ -538,6 +538,149 @@ test('gait bases settle into their idle and jumping IK targets glide', () => wit
   r.step(0.6); assert.ok(worst < 0.5, `${worst}`); r.after = null;
   r.a.ik.handL = r.a.at(-0.3, 1.2, 0.4); r.step(0.5); const h = r.at('handL');
   r.a.ik.handL = r.a.at(-0.4, 1.7, 0.3); r.step(); assert.ok(dist(h, r.at('handL')) < 0.25);
+}));
+
+// ---------------------------------------------------------------- found in play
+const worstStep = (r, bones = ['handL', 'handR', 'head']) => {
+  let prev = null; const W = { max: 0 };
+  r.after = () => { const now = bones.map(b => r.at(b)); if (prev) now.forEach((p, i) => { W.max = Math.max(W.max, dist(p, prev[i])); }); prev = now; };
+  return W;
+};
+const wristBend = (an, i) => { const L = an.sk.limbs[i]; return Math.acos(Math.min(1, dot(qrot([0, 0, 0], 0, an.fin.q, L.e * 4, ...L.db), L.db))); };
+
+test('a body cracking apart is held open and trembles', async () => {
+  const open = r => { const l = r.at('handL'), h = r.at('handR'); return l[0] - h[0] > 1.2 && l[1] > 1.2 && h[1] > 1.2; };
+  // however the moment is staged: bare, with a borrowed clip, or with hands flung out by IK
+  for (const stage of [() => {}, a => a.anim('burst_out', { from: 0.25, speed: 0.3, fade: 0.2 }), a => { a.ik.handL = a.at(-0.9, 1.3, 0.1); a.ik.handR = a.at(0.9, 1.35, 0.1); a.look(a.at(0, 1.9, 2)); }]) await withRig({ cast: 'smith' }, r => {
+    r.step(0.2); stage(r.a); r.a.effect('cracks', 1); r.step(0.6);
+    assert.equal(r.an.cur.name, 'torn'); assert.ok(open(r), 'arms flung wide');
+    assert.ok(r.dir('upperChest')[1] > 0.15, 'chest forward');
+    const up = r.dir('head')[1]; assert.ok(up > 0.05 && up < 0.35, `head only a little back: ${up}`);
+    let shake = 0, prev = r.at('handL'); r.after = () => { const p = r.at('handL'); shake += dist(p, prev); prev = p; }; r.step(0.5); r.after = null;
+    assert.ok(shake > 0.1, `tremor ${shake}`);
+    r.a.stopAnim(); r.a.ik = {}; r.a.look(null); r.a.effect('cracks', 0); r.step(1); assert.ok(!r.an.strainOn && !open(r), 'lets go');
+  });
+  await withRig({ cast: 'smith' }, r => {
+    r.step(0.2); r.a.anim('spasm', { loop: true }); r.a.effect('cracks', 0.2); r.step(0.5); assert.equal(r.an.cur.name, 'spasm_loop');
+    r.a.effect('cracks', 1); r.step(0.5); assert.equal(r.an.cur.name, 'torn');
+  });
+  await withRig({ cast: 'neo' }, r => { r.step(0.2); r.a.anim('burst_out'); r.step(0.4); assert.equal(r.an.cur.name, 'burst_out'); assert.ok(!r.an.strainW); });
+  await withRig({ spawn: { mode: 'fixed', base: 'sit' } }, r => { r.a.effect('cracks', 1); r.step(0.5); assert.ok(!r.an.strainOn, 'seated bodies keep their seat'); });
+});
+
+test('a cartwheel carried by a script is airborne', async () => {
+  assert.equal(C.cartwheel_air.dur, C.cartwheel.dur); assert.ok(!CLIP_META.cartwheel_air);
+  await withRig({ cast: 'trinity', colliders: [{ box: [1.8, 2, 0, 0.4, 4, 20] }] }, r => {
+    r.step(0.1); r.a.mode = 'fixed'; r.a.anim('cartwheel', { dur: 1, root: false, hold: true });
+    let low = 9, top = 0, over = false;
+    r.after = () => { if (r.an.actT > 0.25 && r.an.actT < 0.65) { low = Math.min(low, r.at('handL')[1], r.at('handR')[1], r.at('footL')[1], r.at('footR')[1]); top = Math.max(top, r.at('hips')[1]); if (r.at('head')[1] < r.at('hips')[1]) over = true; } };
+    r.step(0.95, (_, dt) => { r.a.pos[2] += 3.5 * dt; });
+    assert.equal(r.an.actClip.name, 'cartwheel_air'); assert.ok(r.an.actFlip, 'faces away from the wall');
+    assert.ok(low > 0.2 && top > 1.15 && over, `low ${low} top ${top}`);
+  });
+  await withRig({}, r => { r.step(0.1); r.a.anim('cartwheel'); r.step(0.1); assert.equal(r.an.actClip.name, 'cartwheel'); });
+});
+
+test('legs follow the ground scripts cover', async () => {
+  await withRig({}, r => {
+    r.drive(3); r.step(0.5); let lo = 1; r.after = () => { lo = Math.min(lo, r.an.moveW); }; r.step(0.5); assert.equal(lo, 1, 'the gait holds full weight');
+  });
+  await withRig({}, r => {
+    // arriving at speed: the body halts and so do the legs
+    r.step(0.1); r.a.run([0, 0, 8], { within: 3, direct: true }); while (r.a.goal) r.step();
+    assert.ok(r.a.speed > 2); r.step(0.25); assert.ok(r.a.speed > 0 && r.an.moveW === 0, 'no running on the spot');
+  });
+  await withRig({ spawn: { mode: 'fixed' } }, r => {
+    // a script that understates its pace
+    r.step(0.1); r.step(1.5, (_, dt) => { r.a.pos[2] += 5 * dt; r.a.speed = 3; r.a.moveDir = [0, 0, 1]; });
+    assert.ok(r.an.rawSpeed > 4.5, `${r.an.rawSpeed}`);
+  });
+  await withRig({}, r => {
+    r.step(0.2); r.a.walk([0.2, 0, -4], { direct: true }); let d = 0; r.after = () => { d = Math.max(d, Math.abs(r.an.dir)); }; r.step(0.6);
+    assert.ok(d <= TUNE.setOffWarpRad + 1e-6, `sets off forward: ${d}`);
+  });
+  await withRig({ spawn: { mode: 'fixed', base: 'walk' } }, r => {
+    r.step(0.3); assert.equal(r.an.moveW, 1); const p = r.an.phase; r.step(0.5); assert.equal(r.an.phase, p, 'posed mid-stride');
+  });
+  await withRig({}, r => { r.step(0.1); r.a.anim('stumble'); r.a.run([0, 0, 10], { direct: true, speed: 5 }); r.step(0.2); assert.equal(r.an.actMode, 'upper'); });
+});
+
+test('phone calls and pointing stay continuous', async () => {
+  await withRig({ spawn: { base: 'phone_talk', held: { handR: 'handset' } } }, r => {
+    r.step(0.5); const W = worstStep(r); r.a.anim('phone_hangup'); r.a.pose(null); r.step(0.05);
+    assert.ok(dist(r.at('handR'), r.at('head')) < 0.3, 'hanging up starts at the ear'); r.step(1.3); assert.ok(W.max < 0.12, `${W.max}`);
+  });
+  await withRig({ spawn: { mode: 'fixed', base: 'sit', held: { handR: 'cellphone' } } }, async r => {
+    r.step(0.3); r.a.anim('phone_answer'); r.step(1.1);
+    const W = worstStep(r); while (r.a.act && r.a.act.t < r.a.act.dur - 0.02) r.step();
+    r.a.stopAnim(); r.a.pose('phone_talk'); r.step(0.5);
+    assert.ok(W.max < 0.08 && dist(r.at('handR'), r.at('head')) < 0.3, `${W.max}`);
+  });
+  await withRig({}, r => {
+    const t = [0.5, 1.5, 6]; r.a.look(t); r.step(0.5); r.a.anim('point', { hold: true }); r.step(0.8);
+    const W = worstStep(r, ['handR']); r.step(1.5, (s, dt) => { r.a.lookAt[1] += 12 * dt; r.a.lookAt[2] -= 3.8 * dt; });
+    assert.ok(W.max < 0.06, `${W.max}`); assert.ok(r.at('handR')[1] > r.at('head')[1], 'follows a target overhead');
+  });
+});
+
+test('a body moved off its seat convulses standing', async () => {
+  for (const [hop, want] of [[0, 'spasm_sit'], [0.9, 'spasm']]) await withRig({ spawn: { mode: 'fixed', base: 'sit' } }, r => {
+    r.step(0.2); r.a.place([hop, 0, 0]); r.a.pose(null); r.a.anim('spasm'); r.step(0.05); assert.equal(r.an.actClip.name, want);
+  });
+});
+
+test('contact between bodies is fitted to them', async () => {
+  await withRig({ cast: 'tank' }, r => {
+    const o = r.add('b', 'trinity', [0, 0, 0.38, Math.PI]); r.step(0.3); const W = worstStep(r);
+    r.a.anim('embrace'); o.a.anim('embrace'); r.step(1.3);
+    const back = o.at('upperChest')[2];
+    for (const s of 'LR') { const h = r.at('middle1' + s), e = r.at('foreArm' + s); assert.ok(h[2] > back + 0.05 && h[2] < back + 0.25 && Math.abs(h[0]) < 0.2, `hand ${s} on the back: ${h}`); assert.ok(Math.abs(e[0]) > 0.15, `elbow ${s} outside: ${e}`); }
+    r.step(1.6); assert.ok(W.max < 0.1, `${W.max}`);
+  });
+  await withRig({ cast: 'courier' }, r => {
+    const o = r.add('b', 'neo', [0.3, 0, 1.5, Math.PI], { mode: 'fixed', base: 'sit' }); r.step(0.3);
+    r.a.anim('give'); o.a.anim('take'); r.step(0.58); assert.ok(dist(r.at('middle1R'), o.at('middle1R')) < 0.1, `${dist(r.at('middle1R'), o.at('middle1R'))}`);
+    r.step(1); assert.ok(Math.abs(r.at('hips')[2]) < 0.1, 'steps back');
+  });
+  await withRig({ spawn: { mode: 'fixed', base: 'kneel' } }, r => {
+    const o = r.add('b', 'neo', [0, 0, 1, Math.PI], { mode: 'fixed', base: 'sit_floor' }); r.step(0.3);
+    r.a.anim('take'); o.a.anim('give'); r.step(0.58); assert.ok(dist(r.at('middle1R'), o.at('middle1R')) < 0.12, `${dist(r.at('middle1R'), o.at('middle1R'))}`);
+  });
+  await withRig({}, r => { r.a.look([0, 0.85, 0.65]); r.step(0.4); r.a.anim('take'); r.step(0.55); assert.ok(dist(r.at('middle1R'), [0, 0.89, 0.65]) < 0.15, 'takes what is looked at'); });
+  await withRig({ cast: 'trinity' }, r => {
+    const o = r.add('b', 'neo', [0.7, 0, 0.6, 0], { mode: 'fixed', base: 'lie_chair' }); r.a.turn(o.a.eye, true); r.step(0.3); r.a.anim('kiss'); r.step(1.4);
+    const mouth = an => an.toWorld(...an.sk.point([0, 0, 0], 0, B.head, ...an.marks.mouth), [0, 0, 0], 0);
+    assert.ok(dist(mouth(r.an), mouth(o.an)) < 0.06, `kiss ${dist(mouth(r.an), mouth(o.an))}`);
+  });
+  await withRig({ cast: 'smith' }, r => {
+    const o = r.add('b', 'neo', [0, 0, 0.35, 0]); r.step(0.2); r.a.pose('choke'); o.a.pose('choked'); r.step(0.5);
+    let worst = 0; r.after = () => { worst = Math.max(worst, wristBend(r.an, 0), wristBend(r.an, 1)); }; r.step(1.2);
+    assert.equal(r.an.baseKey, 'choke_rear'); assert.ok(worst < 1.2, `wrist ${worst}`);
+    const e = r.at('foreArmR'), h = r.at('handR'), n = o.at('neck'), u = (n[0] - e[0]) / (h[0] - e[0]);
+    assert.ok(u > 0 && u < 1 && e[2] + (h[2] - e[2]) * u > n[2] + 0.04, 'forearm across the throat');
+  });
+});
+
+test('glasses are pinched at the corners of the frame', () => withRig({ cast: 'smith' }, r => {
+  r.step(0.3); const W = worstStep(r); r.a.anim('glasses_off'); r.step(0.5);
+  for (const s of 'LR') assert.ok(dist(r.at('index3' + s), r.at('eye' + s)) < 0.1, `${s}: ${dist(r.at('index3' + s), r.at('eye' + s))}`);
+  assert.ok(dist(r.at('index3R'), r.at('thumb3R')) < 0.06);
+  r.step(0.8); assert.ok(W.max < 0.12, `${W.max}`);
+  // a pair carried up to the face sits square between the hands
+  r.after = null;
+  const G = r.fig.root.constructor, sock = new G(), obj = new G(), inner = new G();
+  sock.position.set(-0.08, -0.03, 0); sock.quaternion.set(0.5, 0.5, -0.5, 0.5); r.fig.bones.handR.add(sock); sock.add(obj); obj.add(inner);
+  inner.position.set(0.03, 0.02, 0.05); obj.userData = { inner, hold: 'pinch' }; r.ctx.held.handR = { id: 'glasses', obj }; r.a.hold('glasses');
+  r.a.anim('glasses_on'); r.step(0.65);
+  r.fig.root.updateMatrixWorld(true); const v = inner.localToWorld(inner.position.clone().set(0.06, 0, 0.02)).toArray();
+  assert.ok(dist(v, r.an.toWorld(...r.an.glassAt, [0, 0, 0], 0)) < 0.01, `${v}`);
+  r.step(0.8); assert.equal(obj.position.length(), 0);
+}));
+
+test('the fallen stop talking', () => withRig({}, r => {
+  r.step(0.2); r.g.say({ ...LINE }, { actor: 'a' }); r.step(0.3);
+  r.a.alive = false; r.a.anim('death_back', { hold: true }); r.step(1);
+  let mouth = 0; r.after = () => { mouth = Math.max(mouth, r.fig.mouth); }; r.step(0.5); assert.ok(r.a.speaking && mouth < 0.02, `${mouth}`);
 }));
 
 // ---------------------------------------------------------------- devices

@@ -2,21 +2,27 @@
 import { SCREENS, drawActivity } from './screens.js';
 import { WEAPONS } from '../core/vocab.js';
 import { T } from '../core/tuning.js';
-import { shapeOf, thumbH } from '../core/layout.js';
+import { shapeOf, thumbH, clearZone } from '../core/layout.js';
 
 const $ = id => document.getElementById(id);
 const WNAME = { fists: '', pistol: 'Pistol', deagle: 'Hand cannon', dual_pistol: 'Twin pistols', dual_smg: 'Twin SMGs', smg: 'SMG', rifle: 'Rifle', shotgun: 'Shotgun', minigun: 'Minigun', lightning_rifle: 'Arc rifle' };
+const STACK = ['hint', 'qte', 'prompt', 'choices', 'caption', 'sub'];
+// Order in which parts of the lower stack move to the top edge when they do not fit.
+const SPILL = ['hint', 'caption', 'prompt', 'qte', 'sub'];
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
 
 export class Hud {
   constructor(V, dev, prefs) {
     this.V = V; this.dev = dev; this.prefs = prefs; this.c = {}; this.v3 = new V.THREE.Vector3(); this.marks = [];
-    this.root = $('hud'); this.ov = $('overlay'); this.reset();
+    this.root = $('hud'); this.ov = $('overlay');
+    this.up = new Set(); this.spill = el('div'); this.spill.id = 'spill'; $('tc').append(this.spill);
+    this.reset();
     // Measures the stacks so painters can dock beside them.
     this.box = {}; this.safe = { t: 0, r: 0, b: 0, l: 0 };
     const probe = el('div'); probe.style.cssText = 'position:fixed;visibility:hidden;pointer-events:none;padding:var(--st) var(--sr) var(--sb) var(--sl)'; document.body.append(probe); this.probe = probe;
     if (typeof ResizeObserver !== 'undefined') { const ro = new ResizeObserver(() => { this.dirty = true; }); for (const id of ['tl', 'tc', 'tr', 'bc']) ro.observe($(id)); }
     addEventListener('resize', () => { this.dirty = true; this.sized = false; });
+    document.fonts?.addEventListener?.('loadingdone', () => { this.dirty = true; });
     const q = $('qte');
     q.addEventListener('pointerdown', e => { e.preventDefault(); const a = this.g?.ui.qte?.action; if (a) { this.qa = a; try { q.setPointerCapture(e.pointerId); } catch { /* */ } this.g.input.press(a); } });
     for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) q.addEventListener(t, () => { if (this.qa) { this.g?.input.release(this.qa); this.qa = null; } });
@@ -26,7 +32,7 @@ export class Hud {
     for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) s.addEventListener(t, () => { this.skipHeld = false; });
     s.addEventListener('click', e => { if (e.detail === 0) this.g?.skip(); });
   }
-  reset() { this.c = {}; this.shown = 0; this.lag = 1; this.blag = 1; this.choices = null; this.sel = 0; this.skipT = 0; this.dirty = true; this.lastSub = null; $('feed').replaceChildren(); $('crew').replaceChildren(); $('choices').hidden = true; document.body.classList.remove('choosing'); }
+  reset() { this.c = {}; this.shown = 0; this.lag = 1; this.blag = 1; this.choices = null; this.sel = 0; this.skipT = 0; this.dirty = true; this.lastSub = null; $('feed').replaceChildren(); $('crew').replaceChildren(); $('choices').hidden = true; document.body.classList.remove('choosing'); this.home(); }
   set(id, v, fn) { if (this.c[id] === v) return false; this.c[id] = v; fn(v); if (!/^(b:|lb$|sd$|hpd$|score$|markinfo$|cb$|ammov$)/.test(id)) this.dirty = true; return true; }
   text(id, v) { this.set(id, v, x => { $(id).textContent = x; }); }
   show(id, v) { this.set('h:' + id, !!v, x => { $(id).hidden = !x; }); }
@@ -87,7 +93,7 @@ export class Hud {
     if (cur) { if (cur !== this.lastSub) { this.lastSub = cur; this.subT = 0; this.subMin = Math.max(T.subMinSec, cur.text.length / T.subReadCps); } this.subT += dt; }
     else if (this.lastSub && !this.instant && !g.skipping && g.state === 'play' && !u.choices && (this.subT += dt) < this.subMin + T.subLingerSec) cur = this.lastSub;
     else this.lastSub = null;
-    const sub = cur; this.show('sub', sub);
+    const sub = cur; this.show('sub', sub); this.lingering = !!cur && cur !== u.sub; this.set('linger', this.lingering, () => {});
     this.set('subv', sub, s => { if (!s) return; const e = $('sub'); e.firstChild.textContent = s.id === 'narrator' ? '' : s.who; e.lastChild.textContent = s.text; e.className = s.radio ? 'radio' : s.id === 'narrator' ? 'narr' : ''; });
     // prompts
     const pr = !g.cine && u.prompt; this.show('prompt', pr);
@@ -109,6 +115,7 @@ export class Hud {
     else this.skipT = 0;
     this.markers(g, x.peers);
     this.controls(g, h, gun);
+    this.set('fit', `${dev.pads?.childElementCount}|${!!u.screen}|${!!u.activity}`, () => {});
     this.measure(g);
     this.overlay(g);
     // crew
@@ -126,12 +133,59 @@ export class Hud {
     const pad = shape !== 'wide' || w < 760 ? 12 : 22, R = id => $(id).getBoundingClientRect();
     const tl = R('tl'), tr = R('tr');
     if (shape === 'tall') body.style.setProperty('--corners', Math.round(Math.max(tl.bottom, tr.bottom, 60)) + 'px');
-    const tc = R('tc'), bc = R('bc');
     const thumbs = touch && !g.cine;
+    this.fit(g, w, h, shape, thumbs);
+    const tc = R('tc'), bc = R('bc');
     const topEdge = Math.max(tc.height ? tc.bottom : 0, shape === 'tall' ? Math.max(tl.bottom, tr.bottom) : 0);
     const lowEdge = bc.height ? bc.top : h;
     const floor = h - this.safe.b - (thumbs && shape === 'tall' ? thumbH(h) : pad);
     g.ui.frame = { w, h, touch, safe: this.safe, scale: this.prefs.hud || 1, top: topEdge ? Math.max(0, topEdge - this.safe.t - pad + 8) : 0, bottom: lowEdge < floor ? floor - lowEdge + 8 : 0 };
+  }
+  // Put every part of the lower stack back where it belongs.
+  home(only) {
+    const bc = $('bc');
+    for (const id of only ? [only] : [...this.up]) {
+      if (!this.up.delete(id)) continue;
+      bc.insertBefore($(id), STACK.slice(STACK.indexOf(id) + 1).map($).find(e => e.parentNode === bc) || null);
+    }
+  }
+  // Keep the lower stack out of the middle of the screen on short viewports, such as a phone
+  // browser with its toolbars showing: tighten it, rest it nearer the controls, then move parts up.
+  fit(g, w, h, shape, thumbs) {
+    const bc = $('bc'), tc = $('tc'), u = g.ui, Z = clearZone(w, h, thumbs), cls = this.root.classList;
+    const live = id => { const e = $(id); return !e.hidden && (id === 'qte' || id === 'prompt' || id === 'choices' || id === 'sub' || !!e.textContent); };
+    const over = () => { const r = bc.getBoundingClientRect(); return r.height > 0 && r.top < Z.b - 4; };
+    const room = h - this.safe.b - thumbH(h) - Z.b, ledge = thumbs && shape === 'tall' && !u.choices;
+    const painted = !!(u.screen || (u.activity && (u.activity.draw || u.activity.bars || u.activity.text || u.activity.cursor)));
+    const mode = `${w}x${h}${thumbs}${!!g.cine}${!!u.choices}`;
+    if (mode !== this.fitMode) { this.fitMode = mode; this.home(); }
+    const fitsUp = () => tc.getBoundingClientRect().bottom <= Z.y + 4;
+    for (const id of this.up) if (!live(id)) this.home(id);
+    for (const id of ['caption', 'sub', 'hint']) $(id).classList.remove('shed');
+    cls.remove('tight'); bc.style.removeProperty('--ledge');
+    // Painters may use the strip kept for the thumbs, so stay above it while one is active.
+    const near = ledge && !painted ? Math.min(thumbH(h), Math.max(this.dev.padTop || 0, this.c.still ? 0 : 170) + (this.dev.padTop || !this.c.still ? 10 : 40)) : 0;
+    const lower = () => { if (near) bc.style.setProperty('--ledge', near + 'px'); };
+    if (ledge && room < 120) { cls.add('tight'); lower(); }
+    if (this.up.size && !fitsUp()) this.home();
+    if (!over()) return;
+    lower(); if (!over()) return;
+    cls.add('tight'); if (!over()) return;
+    const lift = id => {
+      if (!live(id) || this.up.has(id) || (id === 'qte' && this.qa)) return false;
+      this.up.add(id); this.spill.insertBefore($(id), STACK.slice(STACK.indexOf(id) + 1).filter(k => this.up.has(k)).map($)[0] || null);
+      if (fitsUp()) return true;
+      this.home(id); return false;
+    };
+    // A subtitle that has outlived its line gives way first.
+    if (this.lingering && live('sub')) { $('sub').classList.add('shed'); if (!over()) return; $('sub').classList.remove('shed'); }
+    for (const id of SPILL) if (lift(id) && !over()) return;
+    for (const id of ['caption', ...(this.lingering || u.sub?.bark ? ['sub'] : []), ...(live('qte') || live('sub') ? ['hint'] : [])]) {
+      if (!live(id)) continue; $(id).classList.add('shed');
+      if (!over()) return;
+      for (const k of SPILL) if (!$(k).classList.contains('shed') && lift(k) && !over()) return;
+    }
+    for (const id of ['caption', 'sub', 'hint']) $(id).classList.remove('shed');
   }
   // Markers are icons only. The main target's distance reads under the objective.
   markers(g, peers = []) {

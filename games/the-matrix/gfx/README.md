@@ -60,7 +60,7 @@ Extra ids beyond `MATERIALS`: `tile_check granite_dark water puddle gold paint v
 - Materials named `lib_<id>` or `lib_<id>__<tag>` are swapped for library materials. Their glTF extras accept every param above, plus `own: 1` for a per-model copy (found in `root.userData.mx.own[name]`) and `vcol: 1` to multiply by vertex colours.
 - Other materials are left untouched.
 - Lightmaps: scene extras `lm`, `lm_range`, node extra `lm: 1`, UVs in TEXCOORD_1. `lm_sun: 1` says the sun is in the bake.
-- Node extras: `noshadow`, `norecv`, `nogi`, `fixed`, `refl` (planar reflector), `mx_detail` (hidden below that `q.detail`), `shadow2` (two-sided shadow), `mx_inst` (repeated nodes become instances), `vbake`, `masks`. `col_*` nodes are hidden.
+- Node extras: `noshadow`, `norecv`, `nogi`, `norefl` (left out of planar reflections), `fixed`, `refl` (planar reflector), `mx_detail` (hidden below that `q.detail`), `shadow2` (two-sided shadow), `mx_inst` (repeated nodes become instances), `vbake`, `masks`. `col_*` nodes are hidden.
 - Marker nodes with JSON extras `mx_light`, `mx_volume`, `mx_probe` create lights, volumes and probes. Scene extras `mx_lights`, `mx_volumes`, `mx_probes` take arrays; `gi` names a baked probe grid.
 
 Options: `materials: {name: 'other_id' | {params} | Material}`, `params` (applied to all library materials), `own: [names]`, `shadow: false`, `lightmap: false | 'file'`, `lightmapIntensity`, `markers: false`, `instance: false`, `gi: false`, `keep: true` (never evict from the asset cache).
@@ -76,6 +76,7 @@ Every field is optional. The same fields work as overrides in `g.look(id, overri
 | `interior` | Enclosed space. Changes ambient handling, shadow fitting and probes. |
 | `sky` | `overcast haze clear dusk night rain storm white black none`, a colour, or `{type, zenith, horizon, ground, gain, clouds, cloudDark, cloudScale, sunGlow, sunDisc, city, glow, stars, storm, speed}`. A sky dome of your own (BackSide, no depth write) replaces it. |
 | `background` | Flat background colour. |
+| `hdri` | Photographed environment: an id, `{id, rot, intensity, background}` or `false`. See [HDRI lighting](#hdri-lighting). |
 | `sun` | `{dir, color, intensity, soft, shadow}`. `dir` points toward the sun (a downward `dir` is flipped). Daylight is 2.5–4.5. `false` turns it off. `shadow: false` also skips its shadow maps unless volumetrics use them. Interiors have none unless given one. |
 | `ambient` | `{sky, ground, intensity, fill}` or a number. `fill` is the share added on top of bounce light. |
 | `fog` | Density number, colour, `false`, or `{color, density, height, falloff, start, max, sun, gain, exp2, fit, exact}`. 0.003 is outdoor haze, 0.01–0.03 is a murky interior. See [Fog](#fog). |
@@ -91,15 +92,75 @@ Every field is optional. The same fields work as overrides in `g.look(id, overri
 | `windows`, `windowGlow` | Lit fraction and brightness of facade windows. |
 | `grade` | `{from, strength, contrast, sat, balance, lift, gamma, gain, skin, teal, warm, cool, bleach, mono, monoAmt, black}`. `saturation` and `contrast` work at top level too. |
 | `bloom`, `bloomThreshold`, `halation`, `halationColor`, `vignette`, `grain`, `aberration`, `distortion`, `sharpen`, `dof`, `motionBlur` | Lens. |
+| `playDof` | Strength of the faint depth of field behind the gameplay camera; `false` turns it off. See [Depth of field](#depth-of-field). |
 | `ao`, `gi`, `bounce`, `envI`, `refl`, `ssr` | Strength multipliers. `gi: false` disables bounce light; `gi: 'assets/x/y.mxgi'` loads a baked grid; `giBox` bounds it. |
+| `contact`, `grounding` | Strength of contact shadows and of the soft grounding under characters and props; `false` turns them off. See [Contact shadows](#contact-shadows). |
 | `fill` | Character key and rim: number, `false` or `{key, rim, color, rimColor}`. |
 | `autoLight` | `false`, a number, `true` (force) or `{color, intensity, spacing}`. |
 | `lights`, `volumes`, `probes`, `reflectors` | Arrays of the descriptors below, as pure data. `probes: false` and `reflections: false` disable the automatic ones; `reflections: true` forces a floor reflection. |
 | `shadowRange`, `cascades`, `spotShadows`, `near`, `far` | Shadow distance, reserved shadowed spots, camera planes. |
 | `code`, `pulse` | Code vision and alarm pulsing. |
 | `fxShare` | Scales how much placed lights count toward `R.fxLight`; `0` leaves them out. See [Lights](#lights). |
+| `shareTrim` | `false` keeps the plain trim for crowded lights in this set. See [Lights](#lights). |
+| `leanFigures`, `figureShadows` | `leanFigures: false` draws characters in full in shadow and reflection passes. `figureShadows: false` only lifts the limit on distant extras' shadows. See [Characters in shadows and reflections](#characters-in-shadows-and-reflections). |
 
 The `code` and `construct` looks ignore a set's own sun, sky, fog and exposure. A set whose own `look` is that one keeps its exposure and grade settings (`exposure`, `key`, `ev`, `autoExposure`, `adapt`, `levels`, `range`, `grade`), and under `construct` its sun. `alarm` ignores a set's ambient and grade.
+
+## HDRI lighting
+
+Every look but `code` has a photographed environment (CC0, from Poly Haven). It drives sky light and bounce light, gives the ambient fill direction, shows in reflections, and outdoors replaces the procedural sky. The renderer fits each panorama to the look in use, so brightness and overall colour stay where the look and the set put them. A sky whose colours a set chose itself is followed more closely.
+
+```js
+env: { hdri: 'dusk' }
+env: { hdri: { id: 'overcast', rot: 1.2, intensity: 0.8, background: true } }
+env: { hdri: false }   // procedural sky and generated reflections only
+```
+
+| field | meaning |
+| --- | --- |
+| `id` | One of the ids below (`R.hdris`). Left out, the look's default is used. |
+| `rot` | Turn about the vertical axis in radians, in the same sense as yaw. By default a sky turns its brightest region toward the sun. |
+| `intensity` | Multiplier on the light, reflections and sky it contributes. |
+| `background` | Whether it is drawn as the sky: boolean or 0..1. On for skies, off for rooms. |
+| `match` | 0..1, how far it takes on the look's colours (default 0.85). |
+| `contrast` | Contrast of a sky panorama (default 1). |
+| `mix` | 0..1, share blended into captured reflections. |
+
+| id | default for |
+| --- | --- |
+| `overcast` | `matrix-day` |
+| `haze` | `rooftop` |
+| `clear` | `neutral` |
+| `night` | `matrix-night` |
+| `rain` | `matrix-rain` |
+| `storm` | `wasteland`, `pod` |
+| `dusk` | any outdoor set with `sky: 'dusk'` |
+| `home` | `matrix-interior`, `matrix-noir` |
+| `office` | `office`, `interrogation` |
+| `lobby` | `lobby` |
+| `subway` | `subway` |
+| `industrial` | `real-world`, `alarm` |
+| `club` | `club` |
+| `dojo` | `dojo` |
+| `warm` | `warm-interior` |
+| `kitchen` | `oracle` |
+| `studio` | `construct` (reflections only) |
+
+Outdoors the default follows the set's `sky` type. Under a plain colour the look's panorama lights the set and the colour stays as the background. Indoors the sky seen through windows, and the light entering through them, come from the panorama for that sky type. Sets that draw their own sky dome keep it; the panorama still shapes their light. Blending between looks crossfades their skies. `min` uses none.
+
+## Contact shadows
+
+Short shadows are traced through the depth buffer toward the sun and the few lamps that matter most in view. They close the gap shadow maps leave at feet and small objects, and give unshadowed lamps a shadow of their own. Characters and separate props also darken the ground beneath them, most where no shadow map reaches.
+
+- `env.contact` and `env.grounding` scale them; `false` turns them off. `contact: false` alone turns off both, and so does `ao: 0` unless `contact` asks for them.
+- `R.addLight({ ..., contact: false })` keeps a lamp out; `contact: true` favours it.
+- `object.userData.contact = false` leaves one character or prop out.
+- A sun with `shadow: false` casts no contact shadows. Lamps for characters only, flashes and very broad fills cast none either.
+- They run on every tier from `low` up, with fewer steps, lamps and bodies on lower tiers and on phones.
+
+## Tone mapping
+
+The grading table applies ACES (the fitted RRT and sRGB output transform). A scene-referred shaping step ahead of it keeps middle grey, `key`, `contrast` and `pivot` where they were, and small per-look trims hold each look's colour. Every tier, including the fallback without float targets, goes through the same table.
 
 ## Exposure
 
@@ -142,12 +203,13 @@ Auto exposure meters the frame and moves toward `key`: `stops = clamp(log2(key /
 
 - The curve is unchanged: exponential, with the look's height falloff. `exp2: true` selects the `FogExp2` curve.
 - Authored density passes unchanged up to 0.004 outdoors and 0.01 indoors. Above that, half of the excess counts: 0.012 outdoors becomes 0.008, 0.03 indoors becomes 0.02.
+- Thin indoor fog is lifted so that depth reads across a room: 0.004 becomes about 0.0085. Dense fog changes little, and fog in sets with dense volumetrics stays as it was. Interiors with `vol.dist` over 80 m count as caverns and keep their fog and haze as authored. Lifted fog stops at 0.6 opacity. A look's own indoor fog colour takes the brightness of the room; a colour you choose keeps its level.
 - Unless `start` is given, the first 8 m outdoors and 3 m indoors stay clear. Opacity stops at 0.95 outdoors and 0.85 indoors.
 - Fog colour is dimmed until, at the set's steady exposure, it is no brighter than 4 × `key` outdoors or 1 × `key` indoors. `fit: 0..1` scales that; `gain` sets the level yourself.
 - `exact: true` turns all of this off.
 - `R.fxLight.fog`, `fogDensity` and `fog2` (`[height, falloff, start, max]`) describe the fog in use. With `fogExp2`, `fogDensity` is an exponential approximation.
 
-Volumetrics run at 70% of their earlier strength, thin out near the camera and roll off around 0.6 exposed. Authored shafts from `R.addVolume` run at 80% and half compensate for exposure.
+Volumetrics run at 70% of their earlier strength, thin out near the camera and roll off around 0.6 exposed. In thin haze lamps glow more strongly, four times at density 0.004, twice at 0.01 and not at all from 0.02 up. Authored shafts from `R.addVolume` run at 80% and half compensate for exposure.
 
 ## Atmosphere cards
 
@@ -167,6 +229,8 @@ Lamp light on characters is limited in exposed units, so a lamp beside a face ca
 - Lamps closer than `R.charLimits.radius` (0.4 m) stop getting stronger.
 - `material.userData.charLimits = false` opts one material out, for materials that limit themselves. `env.charLimit` scales or disables the limits per set.
 
+Characters carry a camera-relative key and a rim light from behind, opposite the key, with a weaker kicker on the other side. `env.fill.rim` and `rimColor` set it. The rim depends little on albedo, so it reads on black clothing, and eases off in daylight, in close-ups and on distant crowds. It also reaches skin that `cast/skinlight.js` lights itself.
+
 A prefiltered studio `envMap` on a material (such as `RoomEnvironment`) is dimmed to suit the light around it. `material.userData.exactEnv = true` keeps it as is. Live cube captures are never touched.
 
 ## Lights
@@ -181,7 +245,13 @@ Extras: `flicker` (`'fire' 'candle' 'fluorescent' 'pulse' 'strobe' 'beacon' 'tv'
 
 The result is an Object3D. Animate `intensity`, `color`, `position`, `distance`, `visible`, `target.position` freely. It also has `set(desc)`, `lookAt(x,y,z)` and `remove()`. Dozens of lights are fine; the most relevant are drawn each frame.
 
-At most 8 lights overlap one spot on `medium` (6 on `low`, 12 on `high`, 16 on `ultra`). Beyond that every range in the set is shortened. The grid is flat, so lights on floors above one another count together. Keep ranges tight, and merge clusters of small lamps into one. Auto exposure makes up for most of what is lost. With fixed exposure (`autoExposure: false`) `low` and `medium` allow 12, as `high` does.
+At most 8 lights overlap one spot on `medium` (6 on `low`, 12 on `high`, 16 on `ultra`). Beyond that every range in the set is shortened, each to where its light falls to one shared level. The grid is flat, so lights on floors above one another count together. Keep ranges tight, and merge clusters of small lamps into one. Auto exposure makes up for most of what is lost. With fixed exposure (`autoExposure: false`) `low` and `medium` allow 12, as `high` does.
+
+When that would leave the median light on `low` or `medium` with less than 60% of its range, a second scheme takes over gradually, fully at 42%:
+
+- The grid is split into layers at least 2.5 m thick, so lights on floors far apart no longer compete. Spots claim only the cells their cone reaches.
+- Only lights that crowd the same place give up range, each in proportion to its own. Stronger lights, `only: 'chars'` lights, lights with `priority` above 1 and spots that would fall short of their `target` give up less.
+- `env.shareTrim: false` keeps the plain scheme. `high` and `ultra` always use it.
 
 `fxShare` (default 1) scales how much a light counts toward the light estimate effects read from `R.fxLight`. `0` or `false` leaves it out; its bounce light still counts. Use it for strong downlights that would make dust and smoke glow. `env.fxShare` scales all lights of a set, and native lights take `userData.fxShare`. Setting `light.fxOwned = true` also leaves a light out and keeps working.
 
@@ -192,6 +262,7 @@ Native three.js point and spot lights present when the set is built are drawn th
 ## Reflections, probes, volumes
 
 - `R.addReflector(mesh, {strength, normal, tolerance, distort, mirror, priority})` or `R.addReflector({y} | {pos, normal, size})`. One plane is live at a time. Polished and wet library floors and mirrors are found automatically. Returns `{enabled, strength, update(), remove()}`.
+- `object.userData.noReflect = true` (or the glTF extra `norefl`) leaves an object and its children out of planar reflections on every tier. It is still drawn and still casts shadows. The flag is read every frame.
 - `R.addProbe({pos, box: [x0,y0,z0,x1,y1,z1] | size, intensity})` captures reflections, box projected when bounded. Returns `{refresh(), remove()}`.
 - `R.addVolume(desc)` returns `{intensity, enabled, set(desc), remove()}`.
   - `type: 'fog' | 'sphere'`: `pos` + `size` or `box` or `radius`, `density`, `color`, `noise`, `wind`, `lit`, `emit`.
@@ -200,6 +271,27 @@ Native three.js point and spot lights present when the set is built are drawn th
   - `type: 'holes'`: beams through bullet holes, plus `grid: [x,y]`, `fill`.
   - `follow`: an Object3D to move with.
 - `R.rebake()` recomputes bounce light and probes after big changes. `R.lightAt(pos, normal)` returns irradiance there.
+
+## Characters in shadows and reflections
+
+On `low` and `medium`, characters passed as `R.render({figs})` are drawn more cheaply outside the main view. The shell passes its figures; without a list, top-level `fig:*` groups are used.
+
+- Shadow maps get a coarser level of detail. Faces within 3 m keep full detail where the shadow map can show it. Beyond 7 m (4.5 m for extras), out of view, and in coarse cascades the coarsest level is used. Weapons switch to their stand-in model.
+- With more than 6 characters casting (4 on `low`), extras beyond 7 m (5 m) are limited to the nearest 3 (1). The player, co-op partners, allies, named characters and bosses always cast.
+- Reflections get coarser bodies without eyes, mouths, lashes or small held props. Clear mirrors keep eyes and glasses on nearby faces.
+- Nothing is switched on that set code switched off, and no part is drawn finer than its owner chose. A figure whose meshes have their own `onAfterShadow` hook is left to that code, and a set that manages its casters that way keeps its own selection.
+
+Opt out with `fig.root.userData.keepDetail = true` for one figure, `fig.root.userData.ownShadows = true` to tell the renderer the set chooses casters itself, `userData.noReflect = false` on a part or held prop to keep it in reflections, or `env.leanFigures` and `env.figureShadows`. Distances and counts are in `tuning.js`.
+
+## Bloom
+
+`env.bloom` and `bloomThreshold` control the glow of highlights. A faint, broader glow of whatever is brighter than about twice the frame's mean comes with it and follows the same two settings. `bloom: 0` turns off both.
+
+## Depth of field
+
+Cinematic shots blur according to camera `focus`, `aperture` and field of view, on every tier from `low` up. `env.dof` scales it.
+
+Behind the gameplay camera only the distance softens, by at most 3 px at 1080p, starting 14 m beyond the player outdoors and 7 m indoors. It fades out while aiming and halves in gunfights. `env.playDof` scales or disables it per set and `R.settings.dof` (0..1) for the player. Without `R.settings.dof` it follows `R.settings.motion`. It runs on `medium` and up on desktops.
 
 ## Post channels
 
@@ -243,14 +335,14 @@ You may keep library materials and their clones across chapters. Their textures 
 
 ## Quality
 
-Tiers `min low medium high ultra`. `R.q` has the contract fields plus `maxLights`, `perCell`, `texBudget`, `keep`, `probes`, `handheld` and `env`. `?gfx=noao,novol,nossr,norefl,nogi,nobloom,nodof,nomblur,noaa,nograin,noexp,nofill,nolevels,nolimits,nocards,nogov` switches features off for comparison. Tunables live in `tuning.js` (`R.tune`).
+Tiers `min low medium high ultra`. `R.q` has the contract fields plus `maxLights`, `perCell`, `texBudget`, `keep`, `probes`, `handheld` and `env`. `?gfx=nohdri,nocontact,norim,noplaydof,noao,novol,nossr,norefl,nogi,nobloom,nodof,nomblur,noaa,nograin,noexp,nofill,nolevels,nolimits,nocards,nogov,nofig,noshare` switches features off for comparison. Tunables live in `tuning.js` (`R.tune`).
 
 With `auto`, a governor lowers resolution and then the tier, never below `low`. A steady 30 Hz that does not respond to lower resolution is taken as a frame cap (iOS Low Power Mode, battery savers) and accepted.
 
 ### Phones and tablets
 
 - `auto` picks `medium` on iPhone, iPad (also when it reports a Mac) and recent Android GPUs, and `low` on older Android GPUs. If the governor had to drop a tier or the context was lost, the next visits that week start lower. Choosing `auto` again in settings forgets that.
-- `R.q.handheld` is true there. Every effect stays on. Shadow maps are smaller, the shadow atlas holds only the tiles a set uses, and on `medium` library textures stop at 768 px for colour and 512 px for the other maps. `?gfx=handheld` forces this.
+- `R.q.handheld` is true there. Every effect stays on except the faint gameplay depth of field on `medium`. Panoramas stop at 1024 px and contact shadows use fewer steps. Shadow maps are smaller, the shadow atlas holds only the tiles a set uses, and on `medium` library textures stop at 768 px for colour and 512 px for the other maps. `?gfx=handheld` forces this.
 - `R.device` and `R.caps` describe what was detected.
 
 ### Fallbacks
@@ -285,7 +377,7 @@ mx.finish('assets/me/hall.glb', bake='lightmap')   # or 'vertex' or None
 
 - `node tests/the-matrix/gfx/shoot.mjs --serve` opens the look-dev viewer. `node tests/the-matrix/gfx/shoot.mjs lobby night --q high` or `looks` renders stills. `'glb:{"glb":"assets/me/x.glb"}'` previews any model.
 - `node --test tests/the-matrix/gfx/*.test.mjs` runs unit and browser tests. `MX_Q=high` picks the tier, `MX_BROWSER=webkit` runs them in Playwright WebKit.
-- `tests/the-matrix/gfx/build_textures.py` rebuilds the textures.
+- `tests/the-matrix/gfx/build_textures.py` rebuilds the textures and `build_hdri.py` the panoramas.
 
 ## Material sources
 

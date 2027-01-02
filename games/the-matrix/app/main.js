@@ -29,7 +29,7 @@ const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } cat
 const PREF = 'the-matrix.prefs-v1';
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const LEVELS = ['auto', 'min', 'low', 'medium', 'high', 'ultra'];
-const prefs = { tier: 'auto', master: 0.9, music: 0.6, sfx: 0.85, voice: 1, muted: false, subs: true, subSize: 1, captions: false, shake: calm ? 0 : 1, flash: calm ? 0.25 : 1, motion: calm ? 0.2 : 1,
+const prefs = { tier: 'auto', master: 0.9, music: 0.6, sfx: 0.85, voice: 1, muted: false, subs: true, subSize: 1, captions: false, shake: calm ? 0 : 1, flash: calm ? 0.25 : 1, motion: calm ? 0.2 : 1, dof: 1,
   hud: 1, diff: 1, speed: 1, hints: true, sens: 1, invert: false, toggle: false, assist: true, aimHelp: 1, holdCombo: false, cineCam: !calm, rumble: true, dragLook: false, online: true, who: 0, keys: clone(DEFAULT_KEYS) };
 const saved = CAPTURE ? null : store.get(PREF);
 if (saved && typeof saved === 'object') {
@@ -37,7 +37,7 @@ if (saved && typeof saved === 'object') {
   for (const k in DEFAULT_KEYS) if (Array.isArray(saved.keys?.[k])) { const v = saved.keys[k].filter(c => typeof c === 'string').slice(0, 3); if (v.length) prefs.keys[k] = v; }
 }
 const lim = (k, a, b) => { prefs[k] = Math.max(a, Math.min(b, prefs[k])); };
-for (const k of ['master', 'music', 'sfx', 'voice', 'shake', 'flash', 'motion']) lim(k, 0, 1);
+for (const k of ['master', 'music', 'sfx', 'voice', 'shake', 'flash', 'motion', 'dof']) lim(k, 0, 1);
 lim('speed', 0.5, 1); lim('hud', 0.8, 1.4); lim('subSize', 0.8, 1.6); lim('sens', 0.3, 2.5); lim('aimHelp', 0, 2);
 prefs.diff = Math.round(Math.max(0, Math.min(2, prefs.diff))); prefs.who = Math.abs(Math.round(prefs.who)) % ROSTER.length;
 if (!LEVELS.includes(prefs.tier)) prefs.tier = 'auto';
@@ -381,7 +381,7 @@ function buildOptions() {
   toggle('subs', 'Subtitles'); slider('subSize', 'Subtitle size', 0.8, 1.6); toggle('captions', 'Sound captions', 'Describe important sounds and where they come from');
   head('Display');
   select('tier', 'Graphics quality', [['auto', 'Automatic'], ['min', 'Minimal'], ['low', 'Low'], ['medium', 'Medium'], ['high', 'High'], ['ultra', 'Ultra']], 'Lower this if the game stutters. Some detail changes with the next scene.', () => { Q.delete('q'); V.R.setTier(prefs.tier); $('scene').dataset.quality = V.R.tier; resize(); });
-  slider('hud', 'Interface size', 0.8, 1.4); slider('shake', 'Screen shake'); slider('flash', 'Flashes'); slider('motion', 'Camera motion', 0, 1, 'Roll, sway, zoom and motion blur'); toggle('cineCam', 'Cinematic fight camera', 'Brief dramatic angles on finishing moves');
+  slider('hud', 'Interface size', 0.8, 1.4); slider('shake', 'Screen shake'); slider('flash', 'Flashes'); slider('motion', 'Camera motion', 0, 1, 'Roll, sway, zoom and motion blur'); slider('dof', 'Depth of field', 0, 1, 'Softens what lies out of focus'); toggle('cineCam', 'Cinematic fight camera', 'Brief dramatic angles on finishing moves');
   head('Play');
   select('diff', 'Difficulty', P.DIFFS.map((n, i) => [i, n]), 'Story softens fights and forgives missed prompts. Applies from the next chapter. Story scores stay off the leaderboard.');
   slider('speed', 'Game speed', 0.5, 1, 'Below 100%, scores stay off the leaderboard.', 0.1); toggle('hints', 'Hints'); toggle('assist', 'Assists', 'Aim help on touch and gamepad, and holding instead of rapid tapping.'); slider('aimHelp', 'Aim assist strength', 0, 2, 'Needs Assists on.', 0.1);
