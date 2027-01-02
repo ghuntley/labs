@@ -54,6 +54,7 @@ Bevel visible edges by 1–3 cm. The renderer finds convex edges, including beve
 - `hdri.py` lighting probes → `gfx/hdridata.js`
 - `decals.py` decal atlas and shared noise, wear, water maps
 - `grade.py <frames> <frame-stats.csv>` measured grades → `gfx/gradedata.js`
+- `node bake/bake.mjs [all|stage…]` bakes indirect light for the stages in `bake/stages.mjs` → `assets/gfx/bake/`, `gfx/bakedata.js`
 - `credits.py` → `assets/gfx/CREDITS.md`; `node dump.mjs` → `lib.json` after editing `gfx/library.js`
 
 ## Tests

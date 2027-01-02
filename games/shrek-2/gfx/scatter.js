@@ -159,7 +159,7 @@ void place(){
     color: 'if (s2Env.z > 0.) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.8, .85, .92), s2Env.z * (.25 + .5 * vFlex)); diffuseColor.rgb *= 1. - s2Env.y * .25;',
     emit: `s2Occ = mix(${live ? '.5' : '.75'}, 1., smoothstep(0., .8, vFlex)); s2Sss *= .4 + .6 * vFlex;`,
   }, uni);
-  const prev = mat.onBeforeCompile, pkey = mat.customProgramCacheKey();
+  const prev = mat.onBeforeCompile, pkey = mat.customProgramCacheKey.bind(mat);
   const tinted = '(s2G.z > .5 ? tc * (.35 + dot(color.rgb, vec3(.3, .6, .1)) * 3.) : color.rgb * tc)';
   mat.onBeforeCompile = function (sh, r) {
     prev.call(this, sh, r);
@@ -175,7 +175,7 @@ void place(){
       { vec3 tc = instanceColor.rgb; vColor.rgb = mix(color.rgb, ${tinted}, uv.x); }
       #endif`);
   };
-  mat.customProgramCacheKey = () => pkey + 'g';
+  mat.customProgramCacheKey = () => pkey() + 'g';
   return mat;
 }
 
