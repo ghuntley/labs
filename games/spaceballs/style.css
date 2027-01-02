@@ -145,7 +145,46 @@ body.clean #hud, body.clean .screen { display: none !important; }
 @media (max-width: 1000px) { body.talking #bottom { bottom: calc(var(--sb) + 52px); } }
 @media (max-height: 480px) { #slate { bottom: 22%; } #slateHead { font-size: 22px; } #choices { display: grid; grid-template-columns: repeat(3, 1fr); width: 100%; } #choices .q { grid-column: 1 / -1; } #choices button { font-size: 13px; } .tag { margin-bottom: 8px; } #menu nav { display: grid; grid-template-columns: 1fr 1fr; max-width: 460px; } nav { gap: 6px; } button { min-height: 40px; padding: 6px 12px; } .logo { font-size: 38px; } }
 @media (prefers-reduced-motion: reduce) { * { animation-duration: .01s !important; } }
-#side { position: absolute; right: var(--sr); bottom: calc(var(--sb) + 8px); }
-body.touching #side { bottom: auto; top: calc(var(--st) + 110px); }
-@media (max-aspect-ratio: 1/1) { #side { left: 50%; right: auto; transform: translateX(-50%); bottom: calc(var(--sb) + 90px); top: auto; } body.touching #side { top: auto; bottom: calc(var(--sb) + 300px); } }
 #pJoin { display: contents; }
+#side { position: absolute; right: var(--sr); bottom: calc(var(--sb) + 8px); }
+#panel canvas { max-width: 100%; }
+body.paneled #bottom { left: var(--sl); transform: none; width: min(640px, calc(100vw - 420px)); align-items: flex-start; }
+body.paneled #subs, body.paneled #hint { text-align: left; }
+body.touching #side { bottom: auto; top: calc(var(--st) + 64px); }
+body.touching.paneled #bottom { left: 50%; transform: translateX(-50%); width: min(560px, 46vw); align-items: center; }
+body.touching.paneled #subs, body.touching.paneled #hint { text-align: center; }
+body.touching #judge { position: absolute; top: 48px; right: 0; }
+body.keying #pad, body.keying #stickzone { display: none; }
+body.keying.touching #bottom { width: min(560px, calc(100vw - 24px)); }
+@media (max-height: 480px) {
+  #panel { padding: 6px 8px; } #panel canvas { max-height: 84px; max-width: 240px; width: auto !important; height: auto !important; }
+  body.touching.paneled #pad { transform: scale(.8); transform-origin: right bottom; bottom: var(--sb); }
+  #panel .keys { grid-template-columns: repeat(5, 1fr) !important; gap: 4px; } #panel .keys button { min-width: 44px; padding: 4px; }
+  body.touching #side { top: calc(var(--st) + 56px); }
+  body.keying.touching #bottom { left: var(--sl); transform: none; width: calc(100vw - 320px); }
+  #titlecard { bottom: 30%; } #tcTitle { font-size: 18px; }
+}
+@media (max-aspect-ratio: 1/1) {
+  body.touching #bottom, body.touching.paneled #bottom { width: calc(100vw - 24px); bottom: calc(var(--sb) + 150px); gap: 6px; }
+  #pad { transform: scale(.85); transform-origin: right bottom; bottom: var(--sb); }
+  body.paneled #bottom { left: 50%; transform: translateX(-50%); width: calc(100vw - 24px); align-items: center; }
+  body.paneled #subs, body.paneled #hint { text-align: center; }
+  #side, body.touching #side { left: 50%; right: auto; transform: translateX(-50%); bottom: auto; top: calc(var(--st) + 150px); }
+  body.keying.touching #side { top: auto; bottom: calc(var(--sb) + 10px); }
+  body.keying.touching #bottom { bottom: calc(var(--sb) + 236px); } body.keying #hint { display: none; }
+  #panel { padding: 6px 10px; } #panel canvas { max-height: 96px; width: auto !important; height: auto !important; }
+  #panel .keys { grid-template-columns: repeat(5, 1fr) !important; gap: 4px; } #panel .keys button { min-width: 48px; padding: 4px; }
+  #screenbox { top: calc(var(--st) + 150px); }
+}
+@media (max-aspect-ratio: 1/1) and (max-height: 700px) {
+  body.touching #bottom, body.touching.paneled #bottom { bottom: calc(var(--sb) + 132px); }
+  #pad { transform: scale(.75); }
+  #subs { font-size: calc(14px * var(--sub)); padding: 4px 10px; } #hint { font-size: 12px; padding: 4px 10px; }
+  body.touching #prompt { min-height: 40px; padding: 4px 12px; }
+  #side, body.touching #side { top: calc(var(--st) + 130px); }
+  body.keying.touching #side { top: auto; bottom: calc(var(--sb) + 6px); }
+  body.keying.touching #bottom { bottom: auto; top: calc(var(--st) + 110px); }
+  body.keying #hint { display: none; }
+  #panel .keys button { min-height: 40px; } #panel .shown { font-size: 18px; }
+}
+body.touching.paneled #live { display: none; }
