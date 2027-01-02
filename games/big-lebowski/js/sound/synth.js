@@ -37,7 +37,7 @@ export class Synth {
     s.connect(f).connect(this.env(t, a, dur, g, o.wet ?? 0.2)); s.start(t, this.r() * 2.5); s.stop(t + a + dur + 0.05);
   }
   bell(t, m, g = 0.1, dur = 1.4) { const f = hz(m); this.tone(t, f, f, dur, g, 'sine', { wet: 0.5 }); this.tone(t, f * 2.76, f * 2.76, dur * 0.35, g * 0.25, 'sine', { wet: 0.5 }); this.tone(t, f * 2, f * 2, dur * 0.5, g * 0.2, 'triangle', { wet: 0.5 }); }
-  keys(t, m, g = 0.1, dur = 2) { const f = hz(m); [[1, 1, 1], [2, 0.4, 0.6], [3, 0.18, 0.4], [4, 0.08, 0.25]].forEach(([h, a, d]) => this.tone(t, f * h, f * h, dur * d, g * a, 'sine', { wet: 0.45 })); }
+  keys(t, m, g = 0.1, dur = 2) { const f = hz(m + (this.key || 0)); [[1, 1, 1], [2, 0.4, 0.6], [3, 0.18, 0.4], [4, 0.08, 0.25]].forEach(([h, a, d]) => this.tone(t, f * h, f * h, dur * d, g * a, 'sine', { wet: 0.45 })); }
   knock(t, v) { this.tone(t, 150, 90, 0.09, 0.5 * v, 'sine', { wet: 0.25 }); this.hiss(t, 0.05, 0.35 * v, 'bandpass', 700, 400, { q: 2 }); }
   chirp(t, v, base = 3200) { const n = 2 + Math.floor(this.r() * 4); for (let i = 0; i < n; i++) { const f = base * (0.8 + this.r() * 0.5); this.tone(t + i * 0.11, f, f * (this.r() > 0.5 ? 1.3 : 0.75), 0.07, 0.025 * v, 'sine', { a: 0.01, wet: 0.5 }); } }
 
@@ -74,7 +74,7 @@ export class Synth {
       case 'mid': this.keys(t, 64, 0.05 * v, 1.2); break;
       case 'bad': O(0, 130, 110, 0.5, 0.12 * v, 'triangle', { lp: 500 }); O(0, 138, 116, 0.5, 0.08 * v, 'triangle', { lp: 500 }); break;
       case 'hit': this.keys(t, 67 + [0, 2, 4, 7, 9, 12, 9, 7][Math.abs(Math.round(r)) % 8], 0.07 * v, 0.8); break;
-      case 'perfect': this.play('hit', t, v, r); this.bell(t + 0.04, 91, 0.035 * v, 0.9); this.keys(t + 0.08, 86, 0.04 * v, 0.8); break;
+      case 'perfect': this.play('hit', t, v, r); this.bell(t + 0.04, 91 + (this.key || 0), 0.035 * v, 0.9); this.keys(t + 0.08, 86, 0.04 * v, 0.8); break;
       case 'miss': O(0, 120, 95, 0.18, 0.12 * v, 'triangle'); break;
       case 'push': N(0, 0.12, 0.1 * v, 'lowpass', 500 * r, 250, { a: 0.02 }); break;
       case 'tick': O(0, 1800 * r, 1500, 0.03, 0.08 * v, 'triangle', { wet: 0.1 }); N(0, 0.02, 0.1 * v, 'highpass', 3000); break;
@@ -122,7 +122,7 @@ export class Synth {
       case 'deny': O(0, 150, 130, 0.1, 0.08 * v, 'triangle'); break;
       case 'warn': for (let i = 0; i < 2; i++) O(i * 0.16, 330, 392, 0.12, 0.1 * v, 'triangle', { a: 0.01 }); break;
       case 'clear': this.keys(t, 62, 0.05 * v); this.keys(t + 0.12, 69, 0.05 * v); break;
-      case 'aid': [67, 71, 74].forEach((m, i) => this.bell(t + i * 0.1, m, 0.07 * v, 1.5)); break;
+      case 'aid': [67, 71, 74].forEach((m, i) => this.bell(t + i * 0.1, m + (this.key || 0), 0.07 * v, 1.5)); break;
       case 'done': [55, 59, 62, 66, 69].forEach((m, i) => { this.keys(t + i * 0.16, m + 12, 0.07 * v, 3); O(i * 0.1, hz(m), hz(m), 2.5, 0.025 * v, 'sawtooth', { lp: 900, a: 0.6, wet: 0.7 }); }); break;
       case 'fail': [62, 61, 60, 59].forEach((m, i) => O(i * 0.28, hz(m - 12), hz(m - 12) * (i === 3 ? 0.94 : 0.99), i === 3 ? 0.9 : 0.25, 0.09 * v, 'sawtooth', { lp: 800, a: 0.03 })); break;
       case 'find': this.keys(t, 79, 0.05 * v, 1.2); this.keys(t + 0.1, 83, 0.04 * v, 1.4); break;
