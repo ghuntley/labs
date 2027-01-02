@@ -1,6 +1,8 @@
 // What every animated body shares: sensing motion, attention, speech rhythm and facial expression.
 import { clamp, damp, angle, rng } from '../core/math.js';
 import { ANIM as T } from './tuning.js';
+import { scoreOf, stressAt } from './speech.js';
+import { Face } from './face.js';
 
 // Families of delivery: energy, gesture set, posture.
 const MOOD = {};
@@ -28,22 +30,21 @@ export const BEARING = {
   cry: [0.16, 0.25, 0.12], disgust: [-0.1, -0.08, 0.05], focus: [0.06, 0.05, 0], awe: [-0.05, -0.15, 0], love: [0.02, 0.02, 0.05], sly: [0.06, 0.08, 0.05],
   bored: [0.08, 0.08, -0.05], confused: [0, 0, 0.08], pleading: [0.08, -0.08, 0.12], effort: [0.1, 0.05, 0.1],
 };
-// Extra expressions some faces know, and the standard one to use otherwise.
-const EXTRA = { wink: 'smirk', yawn: 'bored', puff: 'effort', blow: 'kiss', roar: 'rage', dizzy: 'confused', sleepy: 'bored', embarrassed: 'sad' };
-
 export class Life {
   constructor(fig, a, reg) {
     this.fig = fig; this.a = a; this.reg = reg;
     this.rand = rng((a.seed || 1) * 7919 + 13); this.seed = this.rand() * 100;
     this.rich = !!fig.faceRig;
-    this.t = this.rand() * 20; this.face = {}; this.faceKey = '';
+    this.t = this.rand() * 20;
+    this.mug = new Face(this); this.face = this.mug.F;
     this.reset();
   }
   reset() {
     Object.assign(this, { fresh: true, px: 0, py: 0, pz: 0, pyaw: 0, speed: 0, vx: 0, vz: 0, vy: 0, turn: 0, accel: 0, dx: 0, dz: 1,
       lookYaw: 0, lookPitch: 0, lookW: 0, notice: null, noticeT: 1 + this.rand() * 3, idleT: 0,
       talk: 0, beat: 0, beatT: 0, lastMouth: 0, word: -1, line: null, gestT: 0, gest: 0, mood: MOOD.neutral, power: 0.6, listen: 0,
-      bear: [0, 0, 0], air: 0, wasAir: false, fallV: 0, land: 0, landV: 0, blinkT: 2 + this.rand() * 3, blink: 0, linger: 0, lingerFace: null });
+      bear: [0, 0, 0], air: 0, wasAir: false, fallV: 0, land: 0, landV: 0, score: null, stress: 0, heardLine: null, heardScore: null, react: 0, hearing: false, goalYaw: 0, goalPitch: 0, lod: 0, hit: null });
+    this.mug.reset();
   }
 
   // ------------------------------------------------------------ motion
@@ -56,7 +57,7 @@ export class Life {
       const lim = Math.max(3, this.fig.height * 2) + 40 * dt;
       if (mx * mx + mz * mz > lim * lim) { mx = my = mz = dyaw = 0; }
     }
-    if (dt <= 0 && !this.fresh) return;
+    if (dt <= 0 && !this.fresh) { this.dyaw = 0; return; }
     this.px = p.x; this.py = p.y; this.pz = p.z; this.pyaw = yaw;
     const c = Math.cos(yaw), s = Math.sin(yaw);
     let lx = dt > 0 ? (mx * c - mz * s) / dt : 0, lz = dt > 0 ? (mx * s + mz * c) / dt : 0;
@@ -74,7 +75,7 @@ export class Life {
       this.accel = damp(this.accel, clamp((this.speed - prev) / dt / Math.max(0.3, this.fig.height / 1.8), -30, 30), 6, dt);
       this.vy = damp(this.vy, my / dt, 15, dt);
     }
-    this.raw = real;
+    this.raw = real; this.dyaw = dyaw;
     // air and landing
     const air = a.mode === 'ground' && a.grounded === false && !a.mount;
     if (air) { this.fallV = Math.max(this.fallV, -(a.vel?.[1] || 0) / sc); this.airT = (this.airT || 0) + dt; }
@@ -138,7 +139,7 @@ export class Life {
       if (Math.abs(yaw) > T.gazeGiveUpRad || d < 1e-3) { yaw = pitch = 0; w = 0; }
       yaw = clamp(yaw, -T.gazeMaxYawRad, T.gazeMaxYawRad) * w * weight; pitch = clamp(pitch, -T.gazeMaxPitchRad, T.gazeMaxPitchRad) * w * weight;
     } else w = 0;
-    this.gazeAt = target && w > 0 ? target : null;
+    this.gazeAt = target && w > 0 ? target : null; this.goalYaw = yaw; this.goalPitch = pitch;
     if (this.fresh) { this.lookYaw = yaw; this.lookPitch = pitch; }
     else { this.lookYaw = damp(this.lookYaw, yaw, T.gazeRate, dt); this.lookPitch = damp(this.lookPitch, pitch, T.gazeRate, dt); }
     if (this.fig.gaze) { if (this.gazeAt && !a.gaze) { this.fig.gaze(this.gazeAt); this.gazing = true; } else if (this.gazing) { this.fig.gaze(null); this.gazing = false; } }
@@ -156,61 +157,65 @@ export class Life {
   }
 
   // ------------------------------------------------------------ speech
-  speak(dt, a) {
+  speak(dt, a, g, lod = 0) {
     const L = a.line, on = !!L && T.on.talk;
+    this.lod = lod;
     if (L && L !== this.line) {
-      this.line = L; this.mood = moodOf(L.mood); this.power = L.power ?? 0.6; this.word = -1; this.gestT = 0; this.gest = this.rand.int(0, 99); this.beat = 0.6; this.beatT = 0;
-      this.side = this.rand() < 0.5 ? 1 : -1;
+      this.line = L; this.mood = moodOf(L.mood); this.power = L.power ?? 0.6; this.word = -1; this.gestT = 0; this.gest = this.rand.int(0, 99); this.beat = 0.4; this.beatT = 0;
+      this.side = this.rand() < 0.5 ? 1 : -1; this.bi = -1; this.lines = (this.lines || 0) + 1;
     }
     if (!L && this.line) { this.line = null; }
     const k = on ? 1 : 0;
     this.talk = this.fresh ? k : damp(this.talk, k, on ? T.talkInRate : T.talkOutRate, dt);
     this.beatT += dt; this.beat = damp(this.beat, 0, T.beatDecay, dt);
     if (on) {
-      const m = a.mouth || 0; let hit = false;
-      if (L.words?.length) {
-        let i = this.word; while (i + 1 < L.words.length && L.words[i + 1][0] <= L.t) i++;
-        if (i !== this.word) { this.word = i; const wd = String(L.words[i][1] || ''); hit = wd.length > 3 || /[!?]/.test(wd) || this.rand() < 0.3; }
-      } else hit = m > 0.45 && this.lastMouth <= 0.45 || (this.beatT > 0.7 && m > 0.2);
-      this.lastMouth = m;
-      if (hit && this.beatT > T.beatMinSec) { this.beat = 0.6 + this.rand() * 0.4; this.beatT = 0; this.beatSide = this.rand() < 0.5 ? 1 : -1; }
+      const S = (this.score = scoreOf(L)), t = L.t || 0;
+      let i = this.bi; while (i + 1 < S.beats.length && S.beats[i + 1][0] <= t) i++;
+      if (i > S.beats.length - 1) i = S.beats.length - 1;
+      if (i !== this.bi) { this.bi = i; this.beat = Math.max(this.beat, 0.4 + S.beats[i][1] * 0.6); this.beatT = 0; this.beatSide = this.rand() < 0.5 ? 1 : -1; this.hit = S.beats[i]; }
+      this.stress = typeof L.stress === 'number' ? clamp(L.stress) : stressAt(S, t);
       this.gestT -= dt;
       if (this.gestT <= 0) { this.gestT = this.rand.range(...T.gestureEverySec) / (0.6 + this.mood.e * 0.6); this.gest++; if (this.rand() < 0.3) this.side = -this.side; }
-    }
+    } else this.stress = damp(this.stress || 0, 0, 8, dt);
     this.energy = this.mood.e * (0.55 + this.power * 0.75) * T.talkAmp;
+    this.hear(dt, a, g);
     // bearing
     const b = BEARING[a.face], fw = (a.faceW ?? 1) * (b ? 1 : 0);
     for (let i = 0; i < 3; i++) { const goal = b ? b[i] * fw : 0; this.bear[i] = this.fresh ? goal : damp(this.bear[i], goal, 5, dt); }
   }
 
-  // ------------------------------------------------------------ face
-  express(dt, a, over, w = 1, jaw = 0) {
-    const fig = this.fig, F = this.face;
-    for (const k in F) delete F[k];
-    let base = a.face || 'neutral', bw = a.faceW ?? 1;
-    // Let an expression outlast its line for a moment.
-    if (base !== 'neutral') { this.lingerFace = base; this.lingerW = bw; this.linger = 0.5; }
-    else if (this.linger > 0 && this.lingerFace) { this.linger -= dt; base = this.lingerFace; bw = this.lingerW * 0.6; }
-    if (over && EXTRA[over] && !this.rich) over = EXTRA[over];
-    if (over && w > 0.01) {
-      // A strong scripted expression outranks a mild one from the move, unless the move insists.
-      const k = base !== 'neutral' && w < 0.95 ? w * 0.6 : w;
-      F[over] = Math.min(1, k);
-      if (base !== 'neutral' && base !== over) F[base] = bw * (1 - k * 0.8);
-    } else if (base !== 'neutral') F[base] = bw;
-    if (this.rich) {
-      if (this.talk > 0.05) { const b = this.beat * this.talk * Math.min(1, this.energy) * 0.35; F.browUpL = (F.browUpL || 0) + b; F.browUpR = (F.browUpR || 0) + b; }
-      if (jaw > 0.01) F.jawOpen = jaw;
-    } else {
-      this.blinkT -= dt;
-      if (this.blinkT < 0) { this.blink = clamp(1 - Math.abs(this.blinkT + 0.08) / 0.08); if (this.blinkT < -0.16) { this.blinkT = 2 + this.rand() * 3.5; this.blink = 0; } }
-      F.blink = this.blink;
+  // Follow whoever else is speaking nearby.
+  hear(dt, a, g) {
+    let H = null;
+    if (T.on.talk && g?.line && !a.line && a.alive !== false && !a.f?.kind && this.lod < 2) {
+      const L = g.line, sp = L.body;
+      if (sp && sp !== a && sp.visible !== false && !sp.gone) {
+        const d = Math.hypot(sp.pos[0] - a.pos[0], sp.pos[2] - a.pos[2]), R = Math.max(4, Math.max(a.height, sp.height) * T.noticeRangeBodies) * 1.5;
+        if (d < R) H = L;
+      }
     }
-    fig.face?.(F);
-    let open = a.mouth || 0, vis = a.line?.viseme;
-    if (!this.rich && jaw > open) { open = jaw; vis = 'A'; }
-    fig.mouth?.(open, vis);
+    if (H && H !== this.heardLine) {
+      this.heardLine = H; this.heardScore = scoreOf(H); this.hbi = -1; this.heardFace = null; this.heardN = (this.heardN || 0) + 1;
+      const sp = H.body; this.addressed = a.gaze === sp || sp.gaze === a || Math.hypot(sp.pos[0] - a.pos[0], sp.pos[2] - a.pos[2]) < Math.max(a.height, sp.height) * 1.6;
+      this.lag = T.reactLagSec * (0.7 + this.rand() * 0.8);
+    }
+    const k = H ? (this.addressed ? 1 : 0.55) : 0;
+    this.listen = this.fresh ? k : damp(this.listen, k, H ? 4 : 1.8, dt);
+    this.react = damp(this.react || 0, 0, 3.5, dt); this.heardHit = null;
+    if (H) {
+      const S = (this.heardScore = scoreOf(H)), t = (H.t || 0) - this.lag;
+      let i = this.hbi; while (i + 1 < S.beats.length && S.beats[i + 1][0] <= t) i++;
+      if (i >= S.beats.length) i = this.hbi = S.beats.length - 1;
+      if (i !== this.hbi) {
+        this.hbi = i; const b = S.beats[i];
+        if (b[1] > 0.6 || b === S.peak) { this.react = Math.max(this.react, b[1] * (0.5 + (H.power ?? 0.6) * 0.6)); this.heardHit = b; }
+      }
+    } else if (this.listen < 0.01) this.heardLine = null;
+    this.hearing = !!H;
   }
+
+  // ------------------------------------------------------------ face
+  express(dt, a, over, w = 1, jaw = 0) { this.mug.update(dt, a, over, w, jaw); }
 }
 const tmp = [0, 0, 0];
 

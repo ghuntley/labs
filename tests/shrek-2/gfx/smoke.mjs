@@ -66,6 +66,16 @@ for (const q of tiers) {
     const t0 = R.tier; R.setTier(t0 === 'low' ? 'medium' : 'low'); await dev.step(0); out.retier = !!box.material.s2.f.maps && !!box.material.normalMap; R.setTier(t0); await dev.step(0);
     const ext = R.renderer.getContext().getExtension('WEBGL_lose_context');
     if (ext) { ext.loseContext(); await new Promise(r => setTimeout(r, 200)); R.render({ dt: 0 }); ext.restoreContext(); await new Promise(r => setTimeout(r, 500)); await dev.step(0); out.restored = dev.measure().luma; }
+    // shot lighting on a stand-in figure, and a settled still
+    const body = new T.Group(), ball = new T.Mesh(new T.SphereGeometry(0.4), R.shade(new T.MeshStandardMaterial({ color: 0x88aa66 }), { kind: 'skin' }));
+    ball.position.y = 1.5; ball.castShadow = true; body.add(ball); body.position.set(0, 0, 6); R.scene.add(body);
+    const who = { id: 'x', pos: [0, 0, 6], eye: [0, 1.5, 6], height: 1.8, yaw: 0 }, figs = new Map([[who, { fig: { root: body, height: 1.8 } }]]);
+    const cam = { mode: 'shot', subject: who, shotState: {}, light: 'drama' }, fake = { cam, clock: 0, post: {} };
+    R.camera.position.set(0, 1.6, 9); R.camera.lookAt(0, 1.5, 6);
+    R.render({ dt: 0.03, cut: true, g: fake, figs, focus: 3 }); R.render({ dt: 0.03, g: fake, figs, focus: 3 });
+    out.rig = R.debug.rig.subject === who && R.debug.rig.w > 0.9;
+    R.grab(); cam.light = false; R.render({ dt: 0.03, cut: true, g: fake, figs, focus: 3 }); out.rig &&= R.debug.rig.w === 0;
+    body.removeFromParent();
     await dev.load('hall'); await dev.load('relief'); R.trim();
     out.left = R.debug.pool.lamps.length + R.debug.mirrors.list.length;
     out.faults = [...dev.V.faults];
@@ -77,7 +87,7 @@ for (const q of tiers) {
   assert.deepEqual(errors, []); assert.deepEqual(r.faults, []);
   assert.ok(r.lit > 15, 'frame is lit'); assert.ok(r.black < 6, 'fades to black');
   assert.ok(r.fade[1] > r.fade[2] + 0.5 && r.fade[1] < r.fade[4] - 0.5, 'transition is gradual'); assert.equal(r.stash[0], r.stash[1]); assert.equal(r.left, 0);
-  assert.ok(r.kept && r.adopted && r.auto && r.retier, JSON.stringify(r));
+  assert.ok(r.kept && r.adopted && r.auto && r.retier && r.rig, JSON.stringify(r));
   if (r.restored !== undefined) assert.ok(r.restored > 8, 'recovers from context loss');
 }
 console.log('ok');

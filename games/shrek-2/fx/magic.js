@@ -67,7 +67,7 @@ export function beam(K, a, b, tn, w, t, k, o = {}) {
   // the main channel wanders slowly and crackles quickly
   const slow = K.jag(a, b, N, amp * 1.3, seed + 3.3, 0.1), fast = K.jag(a, b, N, amp * 0.55, step * 1.37 + seed, 0.45);
   const main = slow.map((p, i) => add(p, sub(fast[i], mix(a, b, i / N))));
-  B.strip(main, q => w * 9 * prof(q), 0.5 * k, { color: tn[0], gain: 1.8, style: BEAM, k: 0 });
+  if (!K.low) B.strip(main, q => w * 9 * prof(q), 0.5 * k, { color: tn[0], gain: 1.8, style: BEAM, k: 0 });
   B.strip(main, q => w * 4.5 * prof(q), 0.6 * k, { color: tn[0], gain: 2.4, style: BEAM, k: 0.2 });
   if (!K.low) B.strip(main, q => w * 3.4 * prof(q), 0.5 * k, { color: tn[1], gain: 2, style: WISP, k: 4, tile: 0.4 / (w * 6), seed: 0.3 });
   B.strip(main, q => w * 3 * prof(q), k, { color: tn[0], gain: 3.6, style: BOLT });
@@ -88,8 +88,10 @@ function caster(K, p) {
   const g = K.fx.game(); if (!g?.actors) return null;
   let best = null, bd = 1.1;
   for (const t of g.actors.values()) {
-    if (t.gone || t.visible === false || !t.held || !Object.values(t.held).some(h => /wand/.test(h))) continue;
-    const d = dist(t.chest, p) / Math.max(1, t.height / 1.8); if (d < bd) { bd = d; best = t; }
+    if (t.gone || t.visible === false) continue;
+    const armed = t.held && Object.values(t.held).some(h => /wand/.test(h));
+    if (!armed && !/^cast/.test(t.move?.name || '')) continue;
+    const d = dist(t.chest, p) / Math.max(1, t.height / 1.8) + (armed ? 0 : 0.3); if (d < bd) { bd = d; best = t; }
   }
   return best && K.fx.body(best);
 }
@@ -246,11 +248,13 @@ export const MAGIC_FX = {
 
   wand_bolt(K, e) {
     const tn = tints(e.c || FAIRY); if (!e.c) tn[2] = vivid(GOLD);
-    const s = e.s, from = (e.body || caster(K, e.p))?.tip() || e.p, to = ahead(K, e), dur = e.dur || T.boltSec;
+    const s = e.s, wand = e.body || caster(K, e.p), from = wand?.tip() || e.p, to = ahead(K, e), dur = e.dur || T.boltSec;
+    // the tail stays on the wand as the arm sweeps through the cast
+    const src = wand && (() => (wand.shown ? wand.tip() : null));
     K.glint(from, tn[3], 0.6 * s, 0.3, { gain: 3 }); K.ring(from, tn[0], 0.05 * s, 0.5 * s, 0.3, { gain: 2 });
     K.glitter(from, tn, 12, 2 * s, { size: 0.04 * s, life: 0.5 });
-    K.comet(from, to, dur, tn, { size: 0.13 * s, bend: 0.1, turns: 1.2, star: true, rate: 140, hit: p => burst(K, p, tn, 0.8 * s, { k: 0.8 }) });
-    K.comet(from, to, dur, [tn[2], tn[1], tn[0], tn[3]], { size: 0.06 * s, bend: 0.16, turns: -2, rate: 60 });
+    K.comet(from, to, dur, tn, { src, size: 0.13 * s, bend: 0.1, turns: 1.2, star: true, rate: 140, hit: p => burst(K, p, tn, 0.8 * s, { k: 0.8 }) });
+    K.comet(from, to, dur, [tn[2], tn[1], tn[0], tn[3]], { src, size: 0.06 * s, bend: 0.16, turns: -2, rate: 60 });
   },
 
   wand_beam(K, e) { beamFx(K, e, false); },
@@ -302,11 +306,32 @@ export const MAGIC_FX = {
         if (!K.low) K.now(C.rays, mid, tn[2], H * 2.5, 0.6 * rays, { gain: 1.6, push: -W, rot: 2 - t * 0.5, k: -0.1, flip: 1 });
       }
       if (veil > 0.01) {
-        const push = Math.max(W, H * 0.35) * 1.5, vh = H * 0.8, vw = Math.max(W * (b?.quad ? 1.9 : 1.6), H * 0.45), grow = 0.8 + 0.2 * veil;
-        K.now(C.glow, mid, tn[0], vh * grow, veil, { style: VEIL, add: 0, gain: 1.1 + 0.4 * calm, push, seed: ph % 1, k: 1, aspect: vw / vh });
-        K.now(C.glow, up(mid, -H * 0.05), tn[1], vh * 1.15 * grow, veil * 0.5, { style: VEIL, add: 0.3, gain: 1, push: push * 0.95, seed: (ph * 0.7) % 1, k: 0.5, aspect: vw * 1.1 / vh });
-        K.now(C.glow, mid, tn[0], H * 1.1, veil * 0.35 * calm * share, { gain: 1.5, push: push * 1.1, k: 0.2 });
-        if (!K.low) K.now(C.glitter, mid, flecks[5], H * 0.55, veil * 0.6, { style: DUST, gain: 2.5, push: push * 1.1, rot: spin * 0.3, seed: 0.3, k: 0.8 });
+        let push = Math.max(W, H * 0.35) * 1.5, at = mid, near = W;
+        const grow = u < 0.5 ? 0.85 + 0.15 * veil : 1 + 0.3 * (1 - veil);
+        // patches fitted over the pose as seen, so raised arms and kicking legs stay hidden
+        const m = K.fx.cam.matrixWorld.elements, R = [m[0], m[1], m[2]], U = [m[4], m[5], m[6]], D = [m[8], m[9], m[10]];
+        let x = b && b.cover(mid, R, U, D, K.cam);
+        // hold the old outline for a moment should the new body not be drawn yet
+        if (x) st.fit = x; else x = st.fit;
+        const lobes = x ? x.lobes : [[0, -H * 0.18, W, H * 0.28], [0, H * 0.18, W * 0.9, H * 0.28]];
+        if (x) { near = x.near; push = Math.max(push, x.near + H * 0.2); }
+        let cx = 0, cy = 0, lo = 1e9, hi = -1e9, wide = 0;
+        for (const l of lobes) { cx += l[0] / lobes.length; cy += l[1] / lobes.length; lo = Math.min(lo, l[1] - l[3]); hi = Math.max(hi, l[1] + l[3]); }
+        for (const l of lobes) wide = Math.max(wide, Math.abs(l[0] - cx) + l[2]);
+        cy = (lo + hi) / 2; at = add(add(mid, R, cx), U, cy);
+        const unit = Math.max(H, hi - lo, 0.2), pad = H * 0.06;
+        // the veil is drawn well in front of the body and melts into whatever stands nearer than that
+        const soft = Math.max(0.05, dist(at, K.cam) * 0.65 - near - H * 0.15);
+        for (const l of lobes) {
+          const hw = (l[2] + pad) / 0.52 * grow, hh = (l[3] + pad) / 0.52 * grow, ox = (l[0] - cx) * grow, oy = (l[1] - cy) * grow;
+          const v = K.now(C.glow, add(add(at, R, ox), U, oy), tn[0], hh, Math.min(1, veil * 1.6), { style: VEIL, add: 0, gain: 1 + 0.3 * calm, push, seed: ph % 1, k: 0.6 + 0.4 * calm, aspect: hw / hh, t: (1 - veil) * 0.8 });
+          v.axis([ox / unit, oy / unit, hh / unit], soft);
+        }
+        const vh = (hi - lo) / 2 + pad, vw = wide + pad;
+        // a few bright strands crossing in front
+        if (!K.low) K.helix(up(at, -vh), vw * 1.1, vh * 2, spin / 6 + 0.2, { tints: [tn[3], tn[0], tn[3]], arms: 3, width: 0.25 * s, a: 0.45 * veil, style: GLITTER, k: 3, gain: 2, turns: 1.2, spin: 7, span: 0.85, head: 1.42, profile: q => 0.5 + 0.6 * Math.sin(Math.PI * q), tile: 1.1 / s });
+        K.now(C.glow, at, tn[0], H * 1.1, veil * 0.3 * calm * share, { gain: 1.5, push: push * 1.1, k: 0.1 });
+        if (!K.low) K.now(C.glitter, at, flecks[5], H * 0.6, veil * 0.6, { style: DUST, gain: 2.5, push: push * 1.1, rot: spin * 0.3, seed: 0.3, k: 0.8 });
       }
       const n = K.rate(st, 280 * (0.5 + k) * (0.6 + 0.4 * share), dt);
       for (let i = 0; i < n; i++) {
@@ -389,7 +414,7 @@ export const MAGIC_FX = {
   bubble_pop(K, e) { popBubble(K, e.at('mid'), e.c || SUDS, e.radius || 0.6 * e.s); },
 
   bubble_burst(K, e) {
-    const r = e.r, c = e.c || SUDS, b = e.body, s = e.s, tn = tints(e.c || color('#c0a0ff'));
+    const r = e.r, c = e.c || SUDS, b = e.body?.linger(), s = e.s, tn = tints(e.c || color('#c0a0ff'));
     tn[1] = vivid(color('#ff9ae0')); tn[2] = vivid(color('#80e0ff'));
     const p = b ? b.mid() : e.p, R = b ? Math.max(b.h * 0.6, 0.5) : 0.7 * s, k = b ? b.k * Math.sqrt(Math.max(1, s / b.k)) : s;
     if (b) {

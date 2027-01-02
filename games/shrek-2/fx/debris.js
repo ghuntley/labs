@@ -25,7 +25,8 @@ function rockGeo() {
 function plankGeo() {
   // a board with splintered ends, long axis on X
   const s = new THREE.Shape([[-0.5, -0.3], [-0.38, 0], [-0.48, 0.5], [0.4, 0.5], [0.5, 0.15], [0.36, -0.1], [0.46, -0.5], [-0.42, -0.5]].map(([x, y]) => new THREE.Vector2(x, y)));
-  const g = new THREE.ExtrudeGeometry(s, { depth: 1, bevelEnabled: false }).translate(0, 0, -0.5).rotateX(Math.PI / 2);
+  // chamfered edges; the board is stretched along X and squashed in depth, so the chamfer allows for that
+  const g = new THREE.ExtrudeGeometry(s, { depth: 0.7, bevelEnabled: true, bevelThickness: 0.15, bevelSize: 0.02, bevelOffset: -0.02, bevelSegments: 1 }).translate(0, 0, -0.35).rotateX(Math.PI / 2);
   return metric(g);
 }
 function shardGeo() {
@@ -247,12 +248,11 @@ const MOVE_POS = `{ int i = int(fxS.w + .5); transformed = fxRot(fxQ[i], transfo
 export class Wrecks {
   constructor(R, tier, parent) { this.R = R; this.tier = tier; this.parent = parent; this.list = []; this.cache = new Map(); this.live = 0; }
 
+  key(obj) { let first = null; obj.traverse(n => { if (n.isMesh && !first) first = n; }); return first && first.geometry.uuid + ':' + obj.name; }
   pattern(obj) {
-    let key = '', first = null;
-    obj.traverse(n => { if (n.isMesh && !first) first = n; });
-    if (!first) return null;
-    key = first.geometry.uuid + ':' + obj.name;
+    const key = this.key(obj); if (!key) return null;
     let f = this.cache.get(key);
+    if (f === null) return null;
     if (!f) {
       const G = gather(obj); if (!G.n) return null;
       const big = Math.max(G.hi[0] - G.lo[0], G.hi[1] - G.lo[1], G.hi[2] - G.lo[2]);
@@ -265,8 +265,11 @@ export class Wrecks {
     return f;
   }
 
+  // Cuts a pattern ahead of time. True when work was done.
+  prepare(obj) { const key = this.key(obj); if (!key || this.cache.has(key)) return false; if (!this.pattern(obj)) this.cache.set(key, null); return true; }
+
   make(f) {
-    const U = { fxT: { value: Array.from({ length: MAXP }, () => new THREE.Vector4()) }, fxQ: { value: Array.from({ length: MAXP }, () => new THREE.Vector4(0, 0, 0, 1)) } };
+    const U = { fxGlow: { value: 0 }, fxT: { value: Array.from({ length: MAXP }, () => new THREE.Vector4()) }, fxQ: { value: Array.from({ length: MAXP }, () => new THREE.Vector4(0, 0, 0, 1)) } };
     const hook = sh => {
       Object.assign(sh.uniforms, U);
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + MOVE_PARS)
@@ -276,9 +279,9 @@ export class Wrecks {
     const m = new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.7 });
     m.onBeforeCompile = hook; m.customProgramCacheKey = () => 'fxwreck';
     if (this.R.extend) this.R.extend(m, {
-      fpars: 'varying vec3 vFxS; varying vec3 vFxP;',
+      fpars: 'varying vec3 vFxS; varying vec3 vFxP; uniform float fxGlow;',
       color: '{ vec3 q = vFxP * .9; float n = texture2D(s2Noise, q.xy + q.z * .7).g, m = texture2D(s2Noise, q.zy * 3.1 + q.x).r; diffuseColor.rgb *= .78 + .3 * n + .16 * m; if (!gl_FrontFacing) diffuseColor.rgb *= .65; }',
-      rough: 'roughnessFactor = vFxS.x;', metal: 'metalnessFactor = vFxS.y;', emit: 'totalEmissiveRadiance += diffuseColor.rgb * vFxS.z;',
+      rough: 'roughnessFactor = vFxS.x;', metal: 'metalnessFactor = vFxS.y;', emit: 'totalEmissiveRadiance += diffuseColor.rgb * (vFxS.z + fxGlow);',
     });
     else m.onBeforeCompile = sh => { hook(sh); sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vFxS;').replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vFxS.x;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vFxS.y;'); };
     const mesh = new THREE.Mesh(f.geo, m); mesh.frustumCulled = false; mesh.name = 'fx:wreck'; mesh.userData.gfx = true; mesh.receiveShadow = true;
@@ -298,7 +301,7 @@ export class Wrecks {
     obj.matrixWorld.decompose(wp, wq, ws);
     const sc = (ws.x + ws.y + ws.z) / 3, big = Math.max(...f.size) * sc;
     const mid = new THREE.Vector3((f.lo[0] + f.hi[0]) / 2, (f.lo[1] + f.hi[1]) / 2, (f.lo[2] + f.hi[2]) / 2).applyMatrix4(obj.matrixWorld);
-    const force = clamp(o.force ?? 6, 2, 20), dir = o.dir || [0, 0, 0], heavy = force > 10;
+    const force = clamp(o.force ?? 6, 2, 20), dir = o.dir || [0, 0, 0], heavy = force > T.heavyForce;
     const from = o.point ? new THREE.Vector3(...o.point) : mid.clone().addScaledVector(new THREE.Vector3(dir[0], 0, dir[2]), -big * 0.4).setY(wp.y + big * 0.1);
     const fl = Math.hypot(dir[0], dir[2]), fx = fl > 0.01 ? dir[0] / fl : 0, fz = fl > 0.01 ? dir[2] / fl : 0;
     const bodies = f.pieces.map(g => {
@@ -308,22 +311,25 @@ export class Wrecks {
       if (heavy) {
         // a giant's stomp bursts things outward to the sides and high into the air
         let side = out.x * -fz + out.z * fx; if (Math.abs(side) < 0.15) side = r() < 0.5 ? -0.6 : 0.6;
-        const k = (0.7 + Math.sqrt(big) * 0.25) / Math.sqrt(mass), lat = (4 + r() * 6) * k * Math.sign(side) * (0.5 + Math.abs(side)), fw = r.range(-1, 6) * k;
-        v = fl > 0.01 ? [-fz * lat + fx * fw, 0, fx * lat + fz * fw] : [out.x * 7 * k, 0, out.z * 7 * k];
-        v[1] = (r.range(5, 11) + lift * 4) * k; w = 7 / mass;
+        // thrown clear of the giant's bulk, so the burst shows from the high camera behind
+        const k = (0.8 + Math.sqrt(big) * 0.25) / Math.sqrt(mass), lat = r.range(9, 16) * k * Math.sign(side) * (0.7 + 0.5 * Math.abs(side)), fw = r.range(-6, 8) * k;
+        v = fl > 0.01 ? [-fz * lat + fx * fw, 0, fx * lat + fz * fw] : [out.x * 11 * k, 0, out.z * 11 * k];
+        v[1] = (r.range(12, 21) + lift * 4) * k; w = 9 / mass;
       } else {
         const sp = (2 + force * 0.5) * (0.7 + Math.sqrt(big) * 0.3) / mass * r.range(0.6, 1.3);
         v = [out.x * sp + dir[0] * force * 0.4, r.range(2, 5) / Math.sqrt(mass) + Math.max(dir[1], 0) * 4, out.z * sp + dir[2] * force * 0.4]; w = 6 / mass;
       }
       const b = body([c.x, c.y, c.z], g.half.map(h => h * sc), v, [r.sym(w), r.sym(w), r.sym(w)]);
-      setQuat(b, wq.x, wq.y, wq.z, wq.w); b.sc = sc; b.life = T.restSec * r.range(0.8, 1.2); b.c = g.c; b.g = heavy ? 1.2 : 1;
+      setQuat(b, wq.x, wq.y, wq.z, wq.w); b.sc = sc; b.life = T.restSec * r.range(0.8, 1.2); b.c = g.c; b.g = heavy ? 1.5 : 1; b.grow = heavy ? T.heavyGrow : 1;
       return b;
     });
+    // flying wreckage keeps a little light of its own so it reads at night
+    if (heavy) U.fxGlow.value = T.heavyGlow;
     const W = { obj, mesh, U, bodies, f, mid: [mid.x, mid.y, mid.z], size: big, base: wp.y };
     this.parent.add(mesh); this.list.push(W); this.live += bodies.length; this.sync(W);
     return W;
   }
-  sync(W) { W.bodies.forEach((b, i) => { W.U.fxT.value[i].set(b.x, b.y, b.z, b.sc * b.scale); W.U.fxQ.value[i].set(b.qx, b.qy, b.qz, b.qw); }); }
+  sync(W) { W.bodies.forEach((b, i) => { W.U.fxT.value[i].set(b.x, b.y, b.z, b.sc * b.scale * (b.grow > 1 ? 1 + (b.grow - 1) * Math.min(1, b.age * 5) : 1)); W.U.fxQ.value[i].set(b.qx, b.qy, b.qz, b.qw); }); }
   step(dt, ground, onHit) {
     for (const W of [...this.list]) {
       let alive = false;
@@ -337,5 +343,5 @@ export class Wrecks {
   }
   remove(obj) { for (const W of [...this.list]) if (W.obj === obj) this.drop(W); }
   clear() { for (const W of [...this.list]) this.drop(W); }
-  dispose() { this.clear(); for (const f of this.cache.values()) f.geo.dispose(); this.cache.clear(); }
+  dispose() { this.clear(); for (const f of this.cache.values()) f?.geo.dispose(); this.cache.clear(); this.seen = null; }
 }

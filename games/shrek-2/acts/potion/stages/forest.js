@@ -46,6 +46,11 @@ export const OAK = [9, -9, 1.8];
 export const BOULDERS = [[-11, 24, 2.2, 2.4], [10, 22, 1.8, 1.8], [12.5, 9, 1.6, 1.7], [-13.5, -9, 2.4, 2.6], [-6, -19, 1.7, 1.6], [9, -30, 2.3, 2.5], [8, 40, 1.6, 1.5], [-27, 24, 2, 2.2], [24, -10, 2, 2]];
 export const LOG = [6.6, 6, 4.2, 0.45]; // x, z, length along z, radius
 export const SEAT = [-6, 4.3];
+// Dead trees, stumps and stones off the trodden ground: [kind, x, z, scale]
+export const LANDMARKS = [['snag', 12.5, -15, 1.1], ['snag', -17, -3, 1], ['snag', 5.5, -36, 1], ['stump', 5.5, -14.5, 1], ['stump', -5, 25.5, 1.1], ['stump', 7.5, 31, 0.9],
+  ['stump', -15, -13.5, 1.2], ['stump', 12.5, -20, 1], ['stump', 5.5, -42, 1], ['oldstump', -12, 6, 1], ['oldstump', -4, -24, 1.1],
+  ['rock', -5, 44, 1.2], ['rock', -14, 21, 1.3], ['rock', 11, 13, 1], ['rock', -4, -32, 1.2], ['rock', 11, -2.5, 0.8]];
+const MARK_R = { snag: [0.6, 8], stump: [0.6, 1.5], oldstump: [0.7, 1.2], rock: [1.1, 1.6] };
 
 export const TREES = (() => {
   const r = rng(1959), out = [];
@@ -66,6 +71,7 @@ const solids = [
   block(SEAT[0], SEAT[1], 1.8, 0.55, 1.1, { tag: 'seat' }),
   block(LOG[0], LOG[1], 0.8, 0.8, LOG[2], { surface: 'wood', tag: 'log' }),
   post(-12.2, -4, 1.1, 2.4, { surface: 'grass', tag: 'bush', cam: false }),
+  ...LANDMARKS.map(([k, x, z, s]) => post(x, z, MARK_R[k][0] * s, MARK_R[k][1] * s, { y: terrain(x, z) - 0.3, surface: k === 'rock' ? 'stone' : 'wood', tag: 'landmark', cam: false })),
   ...BOULDERS.map(([x, z, r, h]) => post(x, z, r * 0.85, h, { tag: 'boulder' })),
   ...TREES.filter(t => Math.abs(t[0]) < 52 && Math.abs(t[1]) < 100).map(([x, z, r]) => post(x, z, r, 14, { surface: 'wood', tag: 'tree', y: terrain(x, z) - 0.5 })),
 ];

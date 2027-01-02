@@ -1,23 +1,30 @@
 # anim: movement and performance
 
-A procedural animator for every biped and quadruped. Poses are written in terms of each body's own measurements and solved with inverse kinematics, so one move fits a 0.2 m mouse, a round ogre and a 22 m giant.
+An animator for every biped and quadruped. Captured motion and authored poses share one set of channels written in terms of each body's own measurements and solved with inverse kinematics, so one move fits a 0.2 m mouse, a round ogre and a 22 m giant.
 
 ```js
 const anim = await createAnim(R);
-await anim.preload(moves);          // nothing to load
+await anim.preload(moves);          // the captured motion bank (assets/anim/motion.bin)
 anim.has('punch');
 const an = anim.bind(fig, actor);   // figures without a full skeleton only speak and emote
 an.update(dt, actor, ctx);          // ctx { g, world, ground, camera, dist, held }
 an.reset(); an.dispose();
 anim.eyes(actor);                   // where the eyes are drawn, [x, y, z] (also an.eyes)
+anim.clips('g_');                   // names of captured clips
+anim.bake(fig, 'walk', { frames: 24 }); // { dur, loop, speed, bones, frames: [{ hips, q }] } for crowds
 ```
+
+`bake` takes `'walk'`, `'run'`, `'sprint'`, any captured clip or any move, and works on a plain skeleton `{ rig: 'biped', id, bones, rest, height, body }`. If the bank fails to load, everything falls back to procedural motion.
 
 ## What it does by itself
 
-- **Locomotion** from `actor.speed` and actual travel, in any direction. Bipeds walk, jog and run; quadrupeds walk, trot and gallop. Turning on the spot takes steps, bodies lean into acceleration and turns, feet follow slopes, and jumps and landings come from `actor.grounded`.
-- **Acting** while `actor.line` is set: gestures chosen by mood and power, beats on `line.words` or mouth movement, head motion and lip sync.
+- **Locomotion** from `actor.speed` and actual travel, in any direction. Bipeds walk, run and sprint on captured cycles, with a gait of their own for each lead and build, coloured by sadness, anger or joy. Starts, stops and reversals carry weight through the body. Planted feet stay locked to the ground, settle with a step after stopping and step round when turning on the spot. Quadrupeds walk, trot and gallop. Bodies lean into turns, feet follow slopes, and jumps and landings come from `actor.grounded`.
+- **Idling**: captured shifts of weight under each character's stance, and captured fidgets.
+- **Acting** while `actor.line` is set. Each line is read for stressed words, pauses, questions, telling words ("stop", "there", "love") and stage directions in `dir`, then given a plan of gestures whose strokes land on the stresses. Gestures mix 224 captured phrases with about 80 authored ones, chosen by mood, power, posture and character. The body takes the bearing of the mood and may step into or away from a strong line. `line.beats`, `line.stress` and `line.words` are used when audio supplies them.
+- **Listening**: people near a speaker take up a posture, feel something about what is said and react to its stresses with nods, flinches, laughs, shrugs and the like.
+- **Lip sync**: blended, coarticulated visemes. `line.visemes` passes straight through; otherwise shapes are built from the words and any single `line.viseme`. Rigs with `fig.mouth(open, viseme, weights, stress)` get all thirteen; older rigs get the same blend folded onto theirs.
 - **Attention**: heads follow `actor.gaze`, a fighter's target, whoever is speaking, or someone nearby.
-- **Faces** through `fig.face` and `fig.mouth`. Figures with `fig.faceRig` keep their own blinking and receive `fig.gaze`.
+- **Faces** through `fig.face` and `fig.mouth`. Emotion builds or bursts over a line and lingers after it. Brows, cheeks and lids answer stressed words, eyes glance away to gather a thought and lead the head, and blinks fall on changes of thought. Figures with `fig.faceRig` receive `fig.gaze`.
 - **Character**: `style.js` sets weight, bounce, bearing, idle stance and manner of speaking per character.
 - **Partners**: `hug kiss dip_kiss dance_slow dance_ball hold_hands tug handshake` find the nearest partner in front and close the gap. A one-sided `dip_kiss`, `hug` or `handshake` is answered by the other person. Two people hovering face to face hold hands.
 - **Carrying**: anyone with a rider on the `carry` socket holds them.
@@ -55,14 +62,19 @@ anim.eyes(actor);                   // where the eyes are drawn, [x, y, z] (also
 | `skel.js`, `body.js` | Skeleton, two-bone IK, body measurements, pose channels |
 | `pose.js`, `shapes.js`, `clip.js` | Authoring poses and keyed moves |
 | `stances.js`, `gestures.js`, `actions.js`, `combat.js` | The biped library, assembled in `moves.js` |
-| `biped.js`, `gait.js`, `talk.js`, `hold.js`, `pairs.js` | Biped controller and its layers |
+| `motion.js`, `crowd.js` | Captured motion bank, fitting to each body, baking for crowds |
+| `steps.js` | Planted feet, starts, stops and turns |
+| `biped.js`, `gait.js`, `hold.js`, `pairs.js` | Biped controller and its layers |
+| `speech.js`, `act.js`, `talk.js`, `face.js` | Reading lines, lip sync, performance in conversation, authored gestures, facial life |
 | `quad.js`, `quadmoves.js` | Quadruped controller and library |
-| `life.js` | Sensing, attention, speech rhythm and expression |
+| `life.js` | Sensing, attention, speech rhythm and listening |
 
 ## Testing
 
 ```
-node --test tests/shrek-2/anim/anim.test.mjs
+node --test tests/shrek-2/anim/*.test.mjs
+node tests/shrek-2/anim/mocap/build.mjs                   # rebuild assets/anim/motion.bin
+node tests/shrek-2/anim/compare.mjs loco /tmp/after       # fixed comparison strips
 node tests/shrek-2/anim/soak.mjs all                      # every chapter, headless
 node tests/shrek-2/anim/shoot.mjs shrek,puss idle,punch /tmp/a.jpg --u 0.2,0.4 --o '{"held":"sword","yaw":60}'
 ```

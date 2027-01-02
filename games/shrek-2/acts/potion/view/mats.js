@@ -50,9 +50,52 @@ async function make(name, v) {
     if (n && full) { m.normalMap = n; m.normalScale.set(normal, normal); m.roughnessMap = r; m.aoMap = r; m.aoMapIntensity = 0.6; } else { m.roughness = 0.6 * rough; delete hints.pom; }
     if (level < 2) hints.noEdges = true;
     m.name = 'pot_' + name;
-    return R.shade(m, hints);
+    R.shade(m, hints);
+    return d.cap ? mossCap(m, d.cap) : m;
   }
+  if (d.x === 'scan') return scanMat(name, d, v);
+  if (d.x === 'leaf') return leafMat(v, d.atlas);
   return special(d.x, v);
+}
+
+// Scanned props sharing one atlas.
+async function scanMat(name, d, v) {
+  const { rough = 1, normal = 1, metal = 0, ...hints } = { ...d.p, ...v.p };
+  const [c, n, r] = await Promise.all([tex(d.atlas, true, false), level > 0 && tex(d.atlas + '_n', false, false), level > 0 && tex(d.atlas + '_r', false, false)]);
+  const m = new THREE.MeshStandardMaterial({ map: c, vertexColors: true, roughness: rough });
+  if (n && full) {
+    m.normalMap = n; m.normalScale.set(normal, normal); m.roughnessMap = r; m.aoMap = r; m.aoMapIntensity = 0.7;
+    if (metal) { m.metalnessMap = r; m.metalness = metal; }
+  } else m.roughness = 0.8 * rough;
+  m.name = 'pot_' + name;
+  R.shade(m, { ...hints, noEdges: true });
+  return d.cap ? mossCap(m, v.cap ?? d.cap) : m;
+}
+
+// A cushion of moss on whatever faces the sky, creeping down the flanks in tongues.
+// cap: [coverage 0..1, creep up from the floor in metres].
+async function mossCap(m, [k, creep = 0]) {
+  if (!full || !k) return m;
+  const moss = await tex('mossfloor', true);
+  const f = x => x.toFixed(3);
+  return extend(m, {
+    fpars: 'uniform sampler2D potMoss; float potMk = 0.;',
+    rough: `{
+      vec3 wn = inverseTransformDirection(normalize(vNormal), viewMatrix);
+      vec2 wp = vS2W.xz + vS2W.y * vec2(.37, .61);
+      float n1 = texture2D(s2Noise, wp * .11).r, n2 = texture2D(s2Noise, wp * .53).g, n3 = texture2D(s2Noise, vec2(vS2W.x + vS2W.z, vS2W.y * .35) * .4).b;
+      float lum = dot(diffuseColor.rgb, vec3(.3, .6, .1));
+      float e = wn.y - ${(1.25 - k).toFixed(3)} + (n1 - .5) * .9 + (n2 - .5) * .45 + (n3 - .5) * .5;
+      ${creep ? `e = max(e, (${f(creep)} - (vS2W.y - s2Env.x)) / ${f(creep)} * .8 - .1 + (n3 - .5) * 1.3 + (n1 - .5) * .8);` : ''}
+      potMk = smoothstep(0., .12, e);
+      vec3 mc = texture2D(potMoss, wp * .45).rgb * (.8 + .5 * n1);
+      mc *= mix(.55, 1.1, smoothstep(0., .35, e)) * clamp(.6 + lum * 3., .7, 1.25);
+      diffuseColor.rgb = mix(diffuseColor.rgb, mc, potMk);
+      roughnessFactor = mix(roughnessFactor, .95, potMk);
+    }`,
+    normal: 'normal = normalize(mix(normal, normalize(vNormal), potMk * .7));',
+    emit: 's2Sheen = potMk * .5; s2Sss = potMk * .3; s2ScatterC = vec3(.8, 1., .4);',
+  }, { potMoss: u(moss) });
 }
 
 async function special(x, v) {
@@ -99,9 +142,10 @@ export function potionMat(v = {}) {
 }
 
 // Leaf cards: soft volume normals on both faces, light through the leaves, wind, and parting around bodies.
-async function leafMat(v) {
-  const map = await tex('leaves', true, false);
-  const m = lit({ map, vertexColors: true, alphaTest: 0.4, side: THREE.DoubleSide, roughness: 0.75 }, { lite: true, sss: 0.8, sssColor: '#c8e060', thin: 0.8, rim: 0.5 });
+async function leafMat(v, atlas = 'leaves') {
+  const map = await tex(atlas, true, false);
+  const flat = !!v.flat;
+  const m = lit({ map, vertexColors: true, alphaTest: 0.4, side: THREE.DoubleSide, roughness: flat ? 0.9 : 0.7 }, flat ? { lite: true, sss: 0.2, thin: 0, rim: 0 } : { lite: true, sss: 0.8, sssColor: '#c8e060', thin: 0.8, rim: 0.5 });
   m.name = 'pot_leaf';
   if (level >= 3) m.alphaToCoverage = true;
   const ground = v.swayH > 0;
@@ -121,11 +165,20 @@ async function leafMat(v) {
       vec3 dw = vec3(d.x, 0., d.y) + vec3(sin(potT * 5. + w.x * 2.3 + w.y), sin(potT * 4.3 + w.z * 2.1), cos(potT * 4.7 + w.y * 3. + w.x)) * .018 * ws * k;
       ${ground ? 'for (int i = 0; i < 4; i++) { vec4 b = s2Push[i]; if (b.w <= 0.) continue; vec2 o = w.xz - b.xz; float l = length(o); float f = (1. - smoothstep(b.w * .4, b.w + .5, l)) * step(abs(w.y - b.y), 1.5); dw.xz += o / max(l, .01) * f * .35 * k; dw.y -= f * .2 * k; }' : ''}
       transformed += inverse(mat3(sm)) * dw;
+      ${v.fade ? `#ifdef USE_INSTANCING
+      transformed *= 1. - smoothstep(potW.z * .75, potW.z, distance(sm[3].xyz, cameraPosition));
+      #endif` : ''}
     }`,
-    color: 'diffuseColor.rgb *= 1. - .25 * s2Env.y;',
+    // Keep coverage in the distance, where mip levels thin the leaves out.
+    color: `diffuseColor.rgb *= 1. - .25 * s2Env.y;
+      ${level > 0 ? '{ vec2 tq = vMapUv * 2048.; float lod = max(0., .5 * log2(max(dot(dFdx(tq), dFdx(tq)), dot(dFdy(tq), dFdy(tq))))); diffuseColor.a *= 1. + min(lod, 5.) * .22; }' : ''}
+      ${atlas === 'leaves2' && !flat ? '{ float hv = texture2D(s2Noise, vS2W.xz * .017 + vS2W.y * .01).r; diffuseColor.rgb *= mix(vec3(.9, 1., 1.05), vec3(1.12, 1.03, .85), hv); }' : ''}`,
     rough: 'roughnessFactor = mix(roughnessFactor, .4, s2Env.y * .7);',
     normal: 'normal = normalize(vNormal);',
-  }, { potW: u(new THREE.Vector4(v.sway ?? 0.05, v.swayH || 1, 0, 0)) });
+    // Inner leaves, painted darker, also take less sky light.
+    emit: atlas === 'leaves2' && !flat ? '#if defined( USE_COLOR ) || defined( USE_COLOR_ALPHA )\n{ float sh = clamp(vColor.g, 0., 1.); s2Occ = mix(.65, 1., smoothstep(.3, 1., sh)); s2Thin *= mix(.5, 1.2, sh); }\n#endif' : '',
+  }, { potW: u(new THREE.Vector4(flat ? 0 : v.sway ?? 0.05, v.swayH || 1, v.fade || 0, 0)) });
+  if (flat) m.polygonOffset = true, m.polygonOffsetFactor = -1, m.polygonOffsetUnits = -2;
 }
 
 // Flowing, glowing liquid for pours, pipes and floods. UV v runs along the flow.

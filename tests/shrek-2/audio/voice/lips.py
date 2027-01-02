@@ -1,163 +1,465 @@
-"""Lip sync for a finished line: a loudness envelope, a track of mouth shapes and word times.
+"""Builds lip sync tracks from the finished voices.
 
-Shapes: A open, E mid, I wide, O round, U pursed, M closed (m b p, silence), F lip under teeth (f v).
-The envelope is one character per frame from ALPHABET (0..31); the shapes are run lengths such as 'M3A4E2'.
+  bash lips.sh [chapter ...]            (or: python lips.py [--lines DIR] [chapter ...])
+
+Reads games/shrek-2/assets/audio/voice/<chapter>.ogg and the script, aligns phonemes to every line
+(lexicon.py, align.py) and writes <chapter>.json, which games/shrek-2/audio/lips.js plays:
+
+  [envelope, legacy shapes, word starts, words, phones, beats]
+
+envelope       one character per 40 ms from ALPHABET: how far the jaw opens, 0..31
+legacy shapes  run lengths over the same frames, 'M3A4E2', in the seven shapes A E I O U M F
+word starts    centiseconds; words are separated by spaces
+phones         sound classes with lengths in centiseconds, '_8M6A12s7'; '_' rests, upper case is firm
+beats          flat [centiseconds, strength 0..100, ...] of the stressed syllables
 """
-import difflib, re, unicodedata
+import difflib, json, os, re, subprocess, sys, tempfile
 import numpy as np
 from scipy import signal
+from scipy.ndimage import uniform_filter1d
+HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE, os.path.join(HERE, 'kit'), os.path.dirname(HERE)]
+import align, codec, direct, lexicon
+from lexicon import base, stress, vowel, norm, DIPH
+from speak import speak, SAY
 
-HZ = 25
+ROOT = os.path.normpath(os.path.join(HERE, '../../../..'))
+GAME = f'{ROOT}/games/shrek-2'
+SR, HZ = 16000, 25
 ALPHABET = '0123456789abcdefghijklmnopqrstuv'
 
-# Spelling -> shapes. Lower-case letters are consonants that only colour the mouth a little.
-WORDS = {'one': 'UAE', 'once': 'UAE', 'two': 'U', 'who': 'U', 'whom': 'UM', 'whose': 'U', 'you': 'IU', 'your': 'IO', "you're": 'IO', 'to': 'U', 'do': 'U', 'of': 'AF',
-         'the': 'E', 'a': 'A', 'i': 'AI', "i'm": 'AIM', "i've": 'AIF', "i'll": 'AI', 'are': 'A', 'was': 'UA', 'were': 'UE', 'what': 'UA', 'said': 'E', 'says': 'E',
-         'have': 'AF', 'give': 'IF', 'live': 'IF', 'love': 'AF', 'move': 'MUF', 'come': 'AM', 'some': 'AM', 'done': 'A', 'gone': 'O', 'none': 'A', 'eye': 'AI', 'eyes': 'AI',
-         'people': 'MIMU', 'women': 'UIME', 'woman': 'UMA', 'busy': 'MII', 'any': 'EI', 'many': 'MEI', 'been': 'MI', 'does': 'A', 'great': 'EI', 'heart': 'A', 'friend': 'FE',
-         'again': 'AE', 'because': 'MIO', 'sure': 'UO', 'sugar': 'UA', 'through': 'U', 'though': 'OU', 'thought': 'O', 'enough': 'IAF', 'rough': 'AF', 'tough': 'AF',
-         'laugh': 'AF', 'cough': 'OF', 'oh': 'OU', 'no': 'OU', 'so': 'OU', 'go': 'OU', 'okay': 'OUEI', 'is': 'I', 'his': 'I', 'this': 'I', 'yes': 'IE', 'me': 'MI', 'he': 'I',
-         'she': 'I', 'we': 'UI', 'be': 'MI', 'my': 'MAI', 'by': 'MAI', 'why': 'UAI', 'our': 'AU', 'hour': 'AU', 'four': 'FO', 'eight': 'EI', 'buy': 'MAI', 'guy': 'AI',
-         'shrek': 'UE', 'fiona': 'FIOA', 'donkey': 'OI', 'puss': 'MU', 'put': 'MU', 'push': 'MU', 'pull': 'MU', 'full': 'FU', 'could': 'U', 'would': 'UU', 'should': 'U',
-         'know': 'OU', 'now': 'AU', 'how': 'AU', 'wow': 'UAU', 'cow': 'AU', 'ow': 'AU', 'ouch': 'AU', 'ooh': 'U', 'ew': 'IU', 'hmm': 'M', 'mm': 'M', 'mmm': 'M', 'hmph': 'MF'}
-RULES = [('eau', 'U'), ('iage', 'I'), ('tion', 'UE'), ('sion', 'UE'), ('ough', 'O'), ('augh', 'O'), ('eigh', 'EI'), ('igh', 'AI'), ('ture', 'UE'), ('sure', 'UE'), ('ph', 'F'), ('wh', 'U'), ('qu', 'U'),
-         ('sch', 'e'), ('sh', 'u'), ('ch', 'u'), ('tch', 'u'), ('th', 'e'), ('ck', 'e'), ('ng', 'e'), ('gh', ''), ('kn', 'e'), ('wr', 'u'), ('mb$', 'M'), ('dg', 'u'),
-         ('ee', 'I'), ('ea', 'I'), ('ie$', 'AI'), ('ie', 'I'), ('ei', 'EI'), ('ey$', 'I'), ('oo', 'U'), ('ou', 'AU'), ('ow$', 'OU'), ('ow', 'AU'), ('oa', 'OU'), ('oe', 'OU'),
-         ('oi', 'OI'), ('oy', 'OI'), ('ai', 'EI'), ('ay', 'EI'), ('au', 'O'), ('aw', 'O'), ('ew', 'U'), ('eu', 'U'), ('ue', 'U'), ('ui', 'U'),
-         ('ar', 'A'), ('or', 'O'), ('er', 'E'), ('ir', 'E'), ('ur', 'E'), ('all', 'O'), ('alk', 'O'), ('wa', 'UO'), ('old', 'OU'), ('ind', 'AI'), ('ild', 'AI')]
-LONG = {'a': 'EI', 'i': 'AI', 'o': 'OU', 'u': 'U', 'e': 'I'}
-ONE = {'a': 'A', 'e': 'E', 'i': 'I', 'o': 'O', 'u': 'A', 'y': 'I', 'm': 'M', 'b': 'M', 'p': 'M', 'f': 'F', 'v': 'F', 'w': 'u', 'r': 'u', 'j': 'u'}
-OPEN = {'A': 1.0, 'E': 0.8, 'I': 0.62, 'O': 0.85, 'U': 0.55, 'M': 0.0, 'F': 0.3}
+# ARPAbet -> sound class of lips.js. Diphthongs glide through two.
+SOUND = dict(AA='a', AE='c', AH='u', AX='x', AO='o', EH='e', ER='r', IH='j', IY='i', UH='q', UW='v', AW='av', AY='ai', EY='ei', OW='ov', OY='oi',
+             M='m', B='m', P='m', F='f', V='f', L='l', S='s', Z='s', T='d', D='d', N='d', K='k', G='k', NG='k', SH='h', ZH='h', CH='h', JH='h', TH='t', DH='t', Y='y', R='g', W='w', HH='n')
+VOWELS = 'acuexijoqvr'
+# class -> (legacy shape, or None to borrow the vowel beside it; openness)
+OLD = dict(a=('A', 1.0), c=('A', 0.95), u=('A', 0.85), e=('E', 0.8), x=('E', 0.7), i=('I', 0.62), j=('I', 0.68), o=('O', 0.85), q=('U', 0.6), v=('U', 0.55), r=('E', 0.7),
+           m=('M', 0.0), f=('F', 0.3), l=(None, 0.6), s=(None, 0.5), d=(None, 0.55), k=(None, 0.6), h=('U', 0.5), t=(None, 0.55), y=(None, 0.6), g=(None, 0.6), w=('U', 0.5), n=(None, 0.7))
+STOPS, FRIC = {'P', 'B', 'T', 'D', 'K', 'G', 'CH', 'JH'}, {'F', 'V', 'S', 'Z', 'SH', 'ZH', 'TH', 'DH', 'HH'}
+LEAST = dict(m=0.06, f=0.06, w=0.05, h=0.06, t=0.05, l=0.04, g=0.04, s=0.05)  # shortest showing of the telling consonants
+
+# How animated the face is in each mood.
+LIVELY = dict(shouting=1.15, furious=1.15, excited=1.1, triumphant=1.1, panicked=1.1, angry=1.05, grandiose=1.1, surprised=1.1, desperate=1.05, commanding=1.05, urgent=1.05,
+              cheerful=1.0, awed=1.0, whisper=0.55, bored=0.6, weary=0.7, sad=0.75, grieving=0.75, cold=0.75, calm=0.8, tender=0.8, menacing=0.85)
 
 
-def norm(w):
-    w = unicodedata.normalize('NFKD', w.lower().replace('’', "'")).encode('ascii', 'ignore').decode()
-    return re.sub(r"[^a-z0-9']", '', w).strip("'")
+def lead(p):
+    """How far a sound begins before the recogniser marks it."""
+    b = base(p); return 0.045 if b in STOPS else 0.04 if vowel(p) else 0.035 if b in ('M', 'N', 'NG') else 0.03
 
 
-def shapes(word):
-    """-> [(shape, weight)] for one written word."""
-    w = norm(word)
-    if not w: return []
-    if w.isdigit():
-        from num2words import num2words
-        return [s for p in re.split(r'[ -]', num2words(int(w[:6]))) for s in shapes(p)]
-    if w in WORDS: s = WORDS[w]
-    else:
-        w = re.sub(r"(.)\1{2,}", r'\1\1', w.replace("'", ''))
-        if re.fullmatch(r'h?m+p?h?', w): s = 'M'
-        elif re.fullmatch(r'[aeiou]+h*', w) and len(set(w.rstrip('h'))) == 1: s = {'a': 'A', 'e': 'E', 'i': 'I', 'o': 'O', 'u': 'A'}[w[0]]
-        else:
-            s, i, magic = '', 0, re.search(r'([aeiou])([b-df-hj-np-tv-z])e(s|d)?$', w) if len(w) > 3 else None
-            end = len(w)
-            if magic or (len(w) > 3 and re.search(r'[b-df-hj-np-tv-z]e$', w) and re.search('[aeiouy]', w[:-2]) and not w.endswith('le')): end = w.rfind('e')
-            while i < end:
-                if magic and i == magic.start(1): s += LONG[w[i]]; i += 1; continue
-                for a, b in RULES:
-                    a2 = a.rstrip('$')
-                    if w.startswith(a2, i) and (not a.endswith('$') or i + len(a2) == len(w)) and (a not in ('kn', 'wr') or i == 0):
-                        s += b; i += len(a2); break
-                else:
-                    c = w[i]
-                    if c == 'y' and i == 0: s += 'i'
-                    elif c == 'y' and not re.search('[aeiou]', w): s += 'AI'
-                    elif c == 'o' and i == len(w) - 1: s += 'OU'
-                    elif c == 'u' and i < len(w) - 1 and w[i + 1] not in 'aeiou' and (i + 2 < len(w) and w[i + 2] in 'aeiou'): s += 'U'
-                    else: s += ONE.get(c, 'e')
-                    i += 1
-            if w.endswith('re') and end < len(w) and not magic: s += 'E'
-    out = []
-    for c in s:
-        wt = 2.2 if c in 'AEIOU' else 1.1 if c in 'MF' else 0.8
-        if out and out[-1][0] == c: continue
-        out.append((c, wt))
-    return out or [('E', 2.0)]
+def usual(p):
+    b = base(p); return (0.16 if b in DIPH else 0.12 if stress(p) else 0.07) if vowel(p) else 0.1 if b in FRIC else 0.07
+
+
+def longest(p):
+    b = base(p)
+    return (0.8 if b in DIPH else 0.65 if stress(p) else 0.4) if vowel(p) else 0.35 if b in FRIC or b in ('M', 'N', 'NG', 'L') else 0.18
+
+
+# ------------------------------------------------------------------ script
+class Word:
+    def __init__(s, text):
+        s.text = text; s.show = text.strip('"“”(),;:¡¿'); s.w = norm(text).strip("'")
+        s.stop = bool(re.search(r'[.!?,;:…]["”\')]*$', text)); s.bang = '!' in text; s.ask = '?' in text
+        s.drawn = lexicon.drawn(text); s.marked = 0.0
 
 
 def tokens(text):
-    return [t for t in re.split(r'[\s—–/]+', text.replace('...', ' ').replace('…', ' ')) if norm(t)]
-
-
-def align(text, heard, t0, t1):
-    """Times for the written words from the recognised ones. heard: [(word, start)]."""
-    W = tokens(text)
-    if not W: return []
-    A, B = [norm(w) for w in W], [norm(w) for w, _ in heard]
-    T = [None] * len(W)
-    for a, b, n in difflib.SequenceMatcher(None, A, B, autojunk=False).get_matching_blocks():
-        for k in range(n): T[a + k] = heard[b + k][1]
-    if all(t is None for t in T) and heard:
-        T[0] = heard[0][1]
-        if len(W) > 1 and len(heard) > 1: T[-1] = heard[-1][1]
-    wt = [len(a) + 1.5 for a in A]
-    anchors = [(-1, t0 - 0.0)] + [(i, t) for i, t in enumerate(T) if t is not None] + [(len(W), t1)]
-    if T[0] is None: T[0] = t0; anchors.insert(1, (0, t0))
-    for (i, a), (j, b) in zip(anchors, anchors[1:]):
-        if j - i < 2 or i < 0: continue
-        tot, acc = sum(wt[i:j]), wt[i]
-        for k in range(i + 1, j): T[k] = a + (b - a) * acc / tot; acc += wt[k]
-    out, last = [], 0.0
-    for t, w in zip(T, W):
-        last = max(last, min(t, t1)); out.append((round(last, 2), w))
+    out = []
+    for t in re.split(r'\s+|(—|–|--)|/|(?<=\.\.\.)|(?<=…)', text):
+        if not t: continue
+        if norm(t).strip("'"): out.append(Word(t))
+        elif out and re.search(r'[.!?…—–-]', t): out[-1].stop = True
     return out
 
 
-def envelope(x, sr):
-    y = signal.sosfilt(signal.butter(2, [150, 4000], 'band', fs=sr, output='sos'), x)
-    h = sr // HZ; n = max(1, int(np.ceil(len(x) / h)))
-    y = np.pad(y, (0, n * h - len(y)))
-    e = 10 * np.log10((y.reshape(n, h) ** 2).mean(1) + 1e-10)
-    top = np.percentile(e, 95)
-    v = np.clip((e - (top - 30)) / 28, 0, 1) ** 1.3
-    # bring out syllables: dip between them so the jaw moves with each one
+def joined(text): return tuple(p for q in re.split(r'[\s-]+', text) if norm(q).strip("'") for p in lexicon.say(norm(q))[0])
+
+
+def prons(part):
+    """Alternatives for one written part, including how the cast was told to say it."""
+    w = norm(part); alts = list(lexicon.say(w))
+    bare = re.sub(r'^[^\w]+|[^\w.]+$', '', part)
+    if re.fullmatch(r'(?:[A-Za-z]\.){2,}', bare) and bare not in SAY: return [joined(' '.join(c for c in bare if c.isalpha()))]
+    for k in (bare, bare.rstrip('.')):
+        if k in SAY:
+            r = joined(SAY[k])
+            if r and re.fullmatch(r'sh+', w): alts = [r]
+            elif r and r not in alts: alts.insert(0 if w.strip("'") not in lexicon.load() else 1, r)
+            break
+    return [a for a in alts if a][:4]
+
+
+def script(line):
+    """-> (display words, [(display index, alternatives)])"""
+    W = tokens(line['text'])
+    S = tokens(line['say']) if line.get('say') else W
+    if S is W: owner = list(range(len(W)))
+    else:
+        owner = [min(len(W) - 1, int(i * len(W) / max(1, len(S)))) for i in range(len(S))]
+        for a, b, n in difflib.SequenceMatcher(None, [w.w for w in W], [w.w for w in S], autojunk=False).get_matching_blocks():
+            for k in range(n): owner[b + k] = a + k
+        for i in range(1, len(owner)): owner[i] = max(owner[i], owner[i - 1])
+    units = []
+    for i, w in enumerate(S):
+        parts = [p for p in re.split(r'-+', w.text) if norm(p).strip("'")]
+        got = [prons(p) for p in parts]
+        last = norm(parts[-1]).strip("'") if parts else ''
+        for k in range(len(parts) - 1):  # a stutter repeats the opening of the word
+            a = norm(parts[k]).strip("'")
+            if len(a) <= 2 and last.startswith(a) and len(last) > len(a) and got[-1]:
+                full = got[-1][0]; n = next((j for j, p in enumerate(full) if vowel(p)), 0)
+                got[k] = [tuple(p[:-1] + '0' if vowel(p) else p for p in full[:n + 1])]
+        if re.fullmatch(r'h[ai]+yah', w.w): got = [[('HH', 'IY1')], [('Y', 'AA1')]]
+        units += [(owner[i], g) for g in got if g]
+    # emphasis the writer asked for
+    said = speak(line.get('say') or line['text']); P = direct.parse(line, said)
+    sw = [norm(t).strip("'") for t in said.split()]
+    for spans, k in ((P['emph'], 1.0), (P['slow'], 0.6)):
+        for a, b in spans:
+            i0 = len(said[:a].split()); n = max(1, len(said[a:b].split()))
+            for j in range(i0, min(len(sw), i0 + n)):
+                cands = [i for i, w in enumerate(W) if w.w == sw[j] or sw[j] in [norm(p).strip("'") for p in w.text.split('-')]]
+                if cands: W[min(cands, key=lambda i: abs(i / len(W) - j / len(sw)))].marked = k
+    return W, units
+
+
+# ------------------------------------------------------------------ listening
+def frames(x, hop=160):
+    n = max(1, len(x) // hop); x = np.pad(x, (0, max(0, n * hop - len(x))))
+    return 10 * np.log10((x[:n * hop].reshape(n, hop) ** 2).mean(1) + 1e-10)
+
+
+def band(x, lo, hi): return signal.sosfilt(signal.butter(2, [lo, hi], 'band', fs=SR, output='sos'), x)
+
+
+def pitch(x):
+    """Semitones above the line's median every 10 ms, nan where unvoiced."""
+    import parselmouth
+    n = max(1, len(x) // 160); out = np.full(n, np.nan)
+    if len(x) < SR * 0.15: return out
+    p = parselmouth.Sound(x.astype(np.float64), SR).to_pitch_ac(time_step=0.01, pitch_floor=65, pitch_ceiling=700)
+    f = p.selected_array['frequency']; i = np.clip((p.xs() * 100).astype(int), 0, n - 1); ok = f > 0
+    if ok.sum() >= 5: out[i[ok]] = 12 * np.log2(f[ok] / np.median(f[ok]))
+    return out
+
+
+def runs(mask):
+    d = np.diff(np.concatenate([[0], np.asarray(mask, np.int8), [0]]))
+    return list(zip(np.where(d == 1)[0], np.where(d == -1)[0]))
+
+
+# ------------------------------------------------------------------ timing
+def repair(path):
+    """Phones the recogniser barely heard are respaced between the ones it did."""
+    t = np.array([k * align.STEP for _, _, k, _ in path]); c = np.array([q for *_, q in path])
+    sure = np.where(c > 0.25)[0]
+    for a, b in zip(sure, sure[1:]):
+        if b - a < 2: continue
+        wt = np.array([usual(path[i][1]) for i in range(a, b)])
+        if t[b] - t[a] > wt.sum() * 3: continue
+        even = t[a] + (t[b] - t[a]) * np.cumsum(wt)[:-1] / wt.sum()
+        k = np.clip(c[a + 1:b] / 0.25, 0, 1) * 0.5
+        t[a + 1:b] = k * t[a + 1:b] + (1 - k) * even
+    return t
+
+
+def rescue(path, voiced):
+    """Unheard sounds at either end of a line (a hum, a cry) belong in the unclaimed stretch of voice there."""
+    path = list(path); n = len(path)
+    sure = [i for i, q in enumerate(path) if q[3] > 0.4]
+    if not sure: return path
+    R = [(a / 100, b / 100) for a, b in runs(uniform_filter1d(voiced.astype(float), 7) > 0.5) if b - a >= 8]
+
+    def lay(idx, a, b):
+        wt = np.cumsum([0] + [usual(path[i][1]) for i in idx]); wt = wt / wt[-1]
+        for k, i in enumerate(idx): path[i] = (*path[i][:2], (a + lead(path[i][1]) + (b - a) * wt[k]) / align.STEP, 0.3)
+    i = sure[0]
+    while i > 0 and path[i - 1][0] == path[sure[0]][0]: i -= 1
+    if i > 0:
+        edge = path[sure[0]][2] * align.STEP - 0.1 * (sure[0] - i + 1)
+        free = [r for r in R if r[1] < edge - 0.05]
+        if free and path[0][2] * align.STEP > free[-1][1]: lay(range(i), free[-1][0], free[-1][1])
+    j = sure[-1]
+    while j < n - 1 and path[j + 1][0] == path[sure[-1]][0]: j += 1
+    if j < n - 1:
+        edge = path[sure[-1]][2] * align.STEP + 0.12 * (j - sure[-1] + 1)
+        free = [r for r in R if r[0] > edge + 0.05]
+        if free and path[-1][2] * align.STEP < free[0][0]: lay(range(j + 1, n), free[0][0], free[0][1])
+    return path
+
+
+def spread(units, voiced, dur):
+    """Fallback: lay the phones evenly over the voiced stretches."""
+    seq = [(u, p) for u, (_, alts) in enumerate(units) for p in alts[0]]
+    on = np.where(voiced)[0] / 100
+    if not len(on): on = np.arange(0, max(dur, 0.02), 0.01)
+    wt = np.cumsum([0] + [usual(p) for _, p in seq]); wt = wt / wt[-1]
+    at = lambda f: float(on[min(len(on) - 1, int(f * len(on)))])
+    return [(u, p, at(wt[i]), max(at(wt[i]) + 0.02, at(wt[i + 1]))) for i, (u, p) in enumerate(seq)]
+
+
+def segment(path, units, W, voiced, audible, dur, held):
+    """-> [(unit, phone, start, end)]"""
+    t = repair(path); P = [p for _, p, _, _ in path]; U = [u for u, *_ in path]; n = len(P)
+    on = np.array([max(0.0, t[i] - lead(P[i])) for i in range(n)])
+    for i in range(1, n): on[i] = max(on[i], on[i - 1] + 0.02)
+    F = lambda s: int(np.clip(round(s * 100), 0, len(voiced)))
+    long = lambda i: held or W[units[U[i]][0]].drawn
+    cap = lambda i: longest(P[i]) * (5 if long(i) else 1)
+    last = lambda i: cap(i) if vowel(P[i]) or long(i) else min(cap(i), 0.3 if base(P[i]) == 'M' else 0.2)  # before a pause
+
+    def back(i, floor):
+        """Where phone i begins after a pause, following the sound backwards."""
+        b = base(P[i])
+        if b in STOPS: return max(floor, on[i])
+        most = (0.6 if long(i) else 0.25) if vowel(P[i]) else (0.6 if long(i) else 0.16) if b in ('M', 'N', 'S', 'SH', 'F', 'Z', 'HH') else 0.1
+        lim = F(max(floor, t[i] - most)); k = F(t[i])
+        while k > lim and voiced[max(0, k - 3):k].any(): k -= 1
+        return max(floor, min(on[i], k / 100))
+
+    def forth(i, ceil):
+        lim = F(min(ceil, on[i] + last(i))); k = F(t[i])
+        while k < lim and voiced[k:k + 4].any(): k += 1
+        return min(ceil, max(t[i] + 0.05, k / 100))
+
+    start, end = on.copy(), np.zeros(n)
+    start[0] = back(0, 0.0)
+    for i in range(n - 1):
+        edge = U[i] != U[i + 1]; a, b = F(t[i]), F(on[i + 1])
+        least = 18 if not edge else 6 if W[units[U[i]][0]].stop else 9 if base(P[i + 1]) in STOPS else 7
+        quiet = [r for r in runs(~audible[a:b]) if r[1] - r[0] >= least] if b > a else []
+        if quiet:
+            q0, q1 = max(quiet, key=lambda r: r[1] - r[0])
+            end[i] = min(on[i + 1], max(t[i] + 0.04, min((a + q0) / 100, on[i] + last(i))))
+            start[i + 1] = back(i + 1, max(end[i], min(on[i + 1], (a + q1) / 100)))
+        elif on[i + 1] - on[i] > cap(i) + 0.2:
+            end[i] = on[i] + cap(i); start[i + 1] = back(i + 1, end[i])
+        else: end[i] = on[i + 1]
+    end[n - 1] = forth(n - 1, dur)
+    # A glide or liquid drawn out before its vowel hands the extra time to the vowel.
+    for i in range(n - 1):
+        if base(P[i]) in ('W', 'Y', 'R', 'L', 'HH') and vowel(P[i + 1]) and U[i] == U[i + 1] and end[i] - start[i] > 0.11 and end[i] == start[i + 1]:
+            end[i] = start[i + 1] = start[i] + 0.11
+    return [(U[i], P[i], float(start[i]), float(max(end[i], start[i] + 0.02))) for i in range(n)]
+
+
+# ------------------------------------------------------------------ emphasis
+def prominence(seg, units, W, loud, f0):
+    """-> {segment index: (score, phrase)} for every vowel, from spelling stress, word class, loudness, pitch and length."""
+    V = [i for i, s in enumerate(seg) if vowel(s[1])]
+    if not V: return {}
+    wid = lambda i: units[seg[i][0]][0]
+
+    def cut(a, i):
+        k = min(len(a) - 1, int(seg[i][2] * 100)); return a[k:max(k + 2, int(seg[i][3] * 100))]
+    L = np.array([cut(loud, i).max() for i in V])
+    D = np.array([np.log((seg[i][3] - seg[i][2] + 0.03) / usual(seg[i][1])) for i in V])
+    H, M = [], []
+    for i in V:
+        f = cut(f0, i); f = f[np.isfinite(f)]
+        H.append(np.percentile(f, 85) if len(f) > 1 else np.nan); M.append(np.ptp(f) if len(f) > 2 else 0.0)
+    H, M = np.array(H), np.array(M)
+
+    def z(v, s):
+        if np.isfinite(v).sum() < 2: return np.zeros(len(v))
+        return np.nan_to_num(np.clip((v - np.nanmean(v)) / max(s, np.nanstd(v)), -2, 2))
+    zL, zD, zH, zM = z(L, 3.0), z(D, 0.35), z(H, 2.0), z(M, 1.5)
+    # The last heavy word of each phrase carries its main beat.
+    nuclear, phrase, last, ph = {}, {}, None, 0
+    for k, i in enumerate(V):
+        w = W[wid(i)]; phrase[i] = ph
+        if stress(seg[i][1]) == 1 and (w.w not in lexicon.LIGHT or w.marked): last = i
+        nxt = V[k + 1] if k + 1 < len(V) else None
+        if nxt is None or (wid(nxt) != wid(i) and (w.stop or seg[nxt][2] - seg[i][3] > 0.3)):
+            if last is not None: nuclear[last] = 0.35 + (0.2 if w.bang or w.ask else 0)
+            last = None; ph += 1
+    main = {}
+    for i in V:
+        u = seg[i][0]; r = {1: 3, 2: 2, 0: 1}[stress(seg[i][1])]
+        if u not in main or r > main[u][0]: main[u] = (r, i)
+    out = {}
+    for k, i in enumerate(V):
+        w, st = W[wid(i)], stress(seg[i][1])
+        kind = 1.0 if w.marked or len(W) == 1 else 0.65 if w.w in lexicon.MID else 0.3 if w.w in lexicon.LIGHT else 1.0
+        heard = 0.28 * zL[k] + 0.3 * zH[k] + 0.18 * zD[k] + 0.1 * zM[k]
+        s = {1: 1.0, 2: 0.45, 0: 0.0}[st] * kind + heard * (0.5 + 0.5 * kind) + nuclear.get(i, 0)
+        if main[seg[i][0]][1] == i: s += 1.2 * w.marked + (0.4 if w.drawn else 0)
+        out[i] = (float(s), phrase[i])
+    return out
+
+
+def beats(seg, prom, line):
+    live = LIVELY.get(line.get('mood'), 0.9) * (0.6 + 0.55 * float(line.get('power', 0.6)))
+    if not prom: return []
+    # Every phrase gets its strongest syllable; long phrases get a few more, spaced out.
+    order = sorted(prom, key=lambda i: -prom[i][0]); chosen, tops = [], {}
+    at = lambda i: seg[i][2] + min(0.06, (seg[i][3] - seg[i][2]) * 0.4)
+    clear = lambda t, d: all(abs(t - c) >= d for c, _ in chosen)
+
+    def add(i, k=1.0):
+        rel = 0.5 + 0.5 * np.tanh(max(0.0, prom[i][0] - 0.6) / 1.8) if len(prom) > 2 else 0.85
+        chosen.append((at(i), float(np.clip(rel * k * live, 0.15, 1.0))))
+    for i in order:
+        s, ph = prom[i]
+        if ph in tops: continue
+        tops[ph] = min(s, 2.4)
+        if (s > 0.5 or not chosen) and clear(at(i), 0.4): add(i)
+    for i in order:
+        s, ph = prom[i]
+        if s > 1.2 and s > tops[ph] - 1.1 and clear(at(i), 0.6): add(i, 0.82)
+    return sorted(chosen)
+
+
+# ------------------------------------------------------------------ tracks
+def sounds(seg, prom, units, W):
+    """-> [[class, start, end, firm]]"""
+    out = []
+    for i, (u, p, a, b) in enumerate(seg):
+        c = SOUND[align.cls(p)]
+        if vowel(p):
+            firm = prom.get(i, (0, 0))[0] > 0.7 or (stress(p) == 1 and W[units[u][0]].w not in lexicon.LIGHT)
+            if c == 'x' and firm: c = 'u'
+        else: firm = not (base(p) in ('T', 'D', 'DH', 'N', 'HH') and b - a < 0.05)
+        if len(c) == 2 and b - a < 0.09: out.append([c[0], a, b, firm])
+        elif len(c) == 2:
+            m = a + (b - a) * 0.55
+            out += [[c[0], a, m, firm], [c[1], m, b, firm]]
+        elif out and out[-1][0] == c and a - out[-1][2] < 0.03 and not vowel(p): out[-1][2] = b; out[-1][3] = out[-1][3] or firm
+        else: out.append([c, a, b, firm])
+    spare = lambda s: max(0, (s[2] - s[1]) - LEAST.get(s[0], 0.05)) * 0.6
+    for i, s in enumerate(out):
+        need = LEAST.get(s[0], 0) - (s[2] - s[1])
+        if need <= 0: continue
+        prev = out[i - 1] if i else None; nxt = out[i + 1] if i + 1 < len(out) else None
+        r0 = max(0, s[1] - prev[2]) + spare(prev) if prev else s[1]
+        r1 = max(0, nxt[1] - s[2]) + spare(nxt) if nxt else need
+        g0 = min(r0, need * (0.7 if s[0] == 'm' else 0.5)); g1 = min(r1, need - g0); g0 = min(r0, need - g1)
+        s[1] -= g0; s[2] += g1
+        if prev: prev[2] = min(prev[2], s[1])
+        if nxt: nxt[1] = max(nxt[1], s[2])
+    return out
+
+
+def envelope(x):
+    y = band(x, 150, 4000); h = SR // HZ; n = max(1, int(np.ceil(len(x) / h)))
+    e = 10 * np.log10((np.pad(y, (0, n * h - len(y))).reshape(n, h) ** 2).mean(1) + 1e-10)
+    v = np.clip((e - (np.percentile(e, 95) - 30)) / 28, 0, 1) ** 1.3
     sm = np.convolve(np.pad(v, 3, mode='edge'), np.ones(7) / 7, 'valid')
-    v = np.clip(v + 0.8 * (v - sm), 0, 1) * (v > 0.05)
-    return v
+    return np.clip(v + 0.8 * (v - sm), 0, 1) * (v > 0.05)
 
 
-def track(x, sr, text, heard):
-    """-> (envelope string, shape string, [[seconds, word]])"""
-    v = envelope(x, sr); n = len(v)
-    on = np.where(v > 0.08)[0]
-    t0, t1 = (on[0] / HZ, (on[-1] + 1) / HZ) if len(on) else (0, n / HZ)
-    words = align(text, heard, t0, t1)
-    S = ['M'] * n; kept = set()
-    for i, (t, w) in enumerate(words):
-        a = int(round(t * HZ)); b = int(round((words[i + 1][0] if i + 1 < len(words) else t1) * HZ))
-        b = min(n, max(a + 1, b))
-        seg = np.where(v[a:b] > 0.06)[0]
-        if len(seg): b = min(b, a + seg[-1] + 1 + (1 if i + 1 == len(words) else 0))
-        b = min(b, a + int(HZ * (0.25 + 0.13 * len(w))))
-        sh = shapes(w); tot = sum(q for _, q in sh); acc = 0.0; span = b - a
-        if span <= 0: continue
-        # consonants take the colour of the vowel beside them
-        vow = [c if c.isupper() else next((d for d, _ in sh[k:] if d in 'AEIOU'), next((d for d, _ in sh[:k][::-1] if d in 'AEIOU'), 'E')) for k, (c, _) in enumerate(sh)]
-        vow = ['U' if c == 'u' and d not in 'OU' and k == 0 else d for k, ((c, _), d) in enumerate(zip(sh, vow))]
-        for (c, q), d in zip(sh, vow):
-            i0, i1 = a + int(acc / tot * span), a + int((acc + q) / tot * span); acc += q
-            if c in 'MF' and i1 == i0: i1 = min(n, i0 + 1)
-            if c == 'M': i1 = min(i1, i0 + 3)
-            for f in range(i0, min(n, i1)):
-                if c not in 'MF' and S[f] in 'MF' and f in kept: continue
-                S[f] = d
-                if c in 'MF': kept.add(f)
-            if c == 'M':
-                for f in range(i1, min(n, a + int(acc / tot * span))): S[f] = 'E'
-    quiet = v <= 0.06
-    for f in range(n):
-        if quiet[max(0, f - 2):f + 3].all() or (quiet[f] and S[f] == 'F' and quiet[max(0, f - 1):f + 2].all()): S[f] = 'M'
-        elif v[f] > 0.3 and S[f] == 'M' and not words: S[f] = 'A' if v[f] > 0.6 else 'E'
-    # voiced frames no word claimed (a laugh, a sigh) follow loudness
-    for f in range(n):
-        if S[f] == 'M' and v[f] > 0.35:
-            near = [S[g] for g in range(max(0, f - 3), min(n, f + 4)) if S[g] != 'M']
-            if not near: S[f] = 'A' if v[f] > 0.65 else 'E'
-    out = np.array([v[f] * (0.45 + 0.55 * OPEN[S[f]]) if S[f] != 'M' else min(v[f], 0.6) * 0.12 for f in range(n)])
+def legacy(S, v):
+    """The seven-shape track and jaw opening for faces that know only those."""
+    n = len(v); shape = ['M'] * n; gain = np.zeros(n); rank = np.zeros(n)
+    vow = [OLD[s[0]][0] if s[0] in VOWELS else None for s in S]
+    for i, (c, a, b, _) in enumerate(S):
+        f0, f1 = int(a * HZ + 0.5), int(b * HZ + 0.5)
+        if c == 'z':
+            for f in range(max(0, f0), min(n, f1)):
+                if v[f] > 0.06: shape[f] = 'A' if v[f] > 0.6 else 'E'; gain[f] = 0.9
+            continue
+        sh, o = OLD[c]
+        if sh is None: sh = next((vow[j] for j in (i + 1, i + 2, i - 1, i - 2) if 0 <= j < len(S) and vow[j] and abs(S[j][1] - a) < 0.35), 'E')
+        r = 3 if c in 'mf' else 2 if vow[i] else 1
+        if f1 <= f0:
+            if r == 1 or (r == 2 and b - a < 0.025): continue
+            f0 = int((a + b) / 2 * HZ); f1 = f0 + 1
+        for f in range(max(0, f0), min(n, f1)):
+            if rank[f] > r: continue
+            shape[f], gain[f], rank[f] = sh, 0.45 + 0.55 * o, r
+    out = np.array([min(v[f], 0.6) * 0.12 if shape[f] == 'M' else max(v[f], 0.15 if rank[f] == 2 else 0) * gain[f] for f in range(n)])
     out = np.convolve(np.pad(out, 1, mode='edge'), [0.2, 0.6, 0.2], 'valid')
-    env = ''.join(ALPHABET[int(round(q * 31))] for q in out)
-    runs, k = [], 0
-    while k < n:
+    if out.max() < 0.4 and v.max() > 0:  # a hum still stirs the jaw a little
+        out = out * (0.4 / out.max()) if out.max() > 0.15 else np.maximum(out, v * 0.4 / v.max())
+    return out, shape
+
+
+def encode(S):
+    out, at = [], 0
+    for c, a, b, firm in S:
+        i, j = max(at, int(round(a * 100))), int(round(b * 100))
+        if j <= i: continue
+        if i > at: out.append(f'_{i - at}')
+        out.append(f'{c.upper() if firm else c}{j - i}'); at = j
+    return ''.join(out)
+
+
+def track(x, line):
+    """x: 16 kHz mono. -> (track, confidence 0..1)"""
+    dur = len(x) / SR
+    W, units = script(line)
+    e = uniform_filter1d(frames(x), 3); top = np.percentile(e, 95)
+    voiced = e > max(top - 32, -60); audible = e > max(top - 27, -58)
+    loud = uniform_filter1d(frames(band(x, 250, 3000)), 5) - top
+    cry = bool(W) and direct.is_noise(speak(line.get('say') or line['text']))
+    path = align.viterbi(align.emissions(x), [a for _, a in units]) if units else None
+    conf = float(np.mean([q for *_, q in path])) if path else 0.0
+    if path and conf >= (0.5 if cry else 0.2): seg = segment(rescue(path, voiced), units, W, voiced, audible, dur, cry or line.get('mood') == 'singing')
+    else: seg = spread(units, voiced, dur) if units else []
+    prom = prominence(seg, units, W, loud, pitch(x)) if seg else {}
+    S = sounds(seg, prom, units, W)
+    B = beats(seg, prom, line)
+
+    # Sound outside the script: laughs, sighs, gasps.
+    free = e > max(top - 24, -55)
+    for c, a, b, _ in S: free[max(0, int(a * 100) - 6):int(b * 100) + 8] = False
+    taken = np.zeros(len(e), bool)
+    for c, a, b, _ in S: taken[int(a * 100):int(b * 100) + 1] = True
+    spans = []
+    for a, b in runs(free):
+        if b - a < 4: continue
+        if spans and a - spans[-1][1] < 22 and not taken[spans[-1][1]:a].any(): spans[-1][1] = b; spans[-1][2] += b - a
+        else: spans.append([a, b, b - a])
+    S += [['z', a / 100, b / 100, False] for a, b, k in spans if k >= 15]
+    S.sort(key=lambda s: s[1])
+    for p, q in zip(S, S[1:]): p[2] = min(p[2], q[1])
+    S = [s for s in S if s[2] > s[1]]
+    if not B and S: B = [((S[0][1] + S[0][2]) / 2, 0.4)]
+
+    out, shape = legacy(S, envelope(x))
+    env = ''.join(ALPHABET[int(round(min(1, q) * 31))] for q in out)
+    rl, k = [], 0
+    while k < len(shape):
         j = k
-        while j < n and S[j] == S[k]: j += 1
-        runs.append(f'{S[k]}{j - k}'); k = j
-    return env, ''.join(runs), [[t, w.strip('"“”(),;:')] for t, w in words]
+        while j < len(shape) and shape[j] == shape[k]: j += 1
+        rl.append(f'{shape[k]}{j - k}'); k = j
+    starts = {}
+    for u, p, a, b in seg: starts.setdefault(units[u][0], a)
+    times, last = [], 0.0
+    for i in range(len(W)):
+        last = max(last, min(dur, starts.get(i, last))); times.append(int(round(last * 100)))
+    return [env, ''.join(rl), times, ' '.join(w.show for w in W), encode(S), [q for t, s in B for q in (int(round(t * 100)), int(round(s * 100)))]], conf
+
+
+def load_lines(d=None):
+    if d: return direct.load_lines(d)
+    with tempfile.TemporaryDirectory() as tmp:
+        subprocess.run(['node', f'{ROOT}/tests/shrek-2/tools/lines.mjs', tmp], check=True, capture_output=True)
+        return direct.load_lines(tmp)
+
+
+def build(only=(), lines=None):
+    book = json.loads(open(f'{GAME}/audio/lines.js').read().split('LINES = ', 1)[1].strip().rstrip(';'))
+    L = load_lines(lines); D = f'{GAME}/assets/audio/voice'; allc = []
+    for ch in sorted(book):
+        if only and ch not in only: continue
+        x = codec.decode(open(f'{D}/{ch}.ogg', 'rb').read(), SR)
+        text = {l['id']: l for l in L.get(ch, [])}
+        old = json.load(open(f'{D}/{ch}.json')) if os.path.exists(f'{D}/{ch}.json') else {}
+        out, done, cs = {}, {}, []
+        for i, (a, n) in book[ch].items():
+            l = text.get(i) or {'text': old[i][3] if i in old else ''}
+            key = (a, n, l['text'], l.get('say'), l.get('mood'), l.get('power'), l.get('dir'))
+            if key not in done: done[key] = track(x[a // 3:(a + n) // 3].copy(), l)
+            out[i], c = done[key]; cs.append(c)
+            if c < 0.4: print(f'  weak {c:.2f} {ch}/{i} {l.get("who", "")}: {l["text"][:70]}')
+        with open(f'{D}/{ch}.json', 'w') as f: json.dump(out, f, separators=(',', ':'), ensure_ascii=False)
+        allc += cs; print(f'{ch}: {len(cs)} lines, confidence {np.mean(cs):.2f}', flush=True)
+    if allc: print(f'{len(allc)} tracks, mean confidence {np.mean(allc):.2f}')
+
+
+if __name__ == '__main__':
+    a = sys.argv[1:]; src = None
+    if '--lines' in a: i = a.index('--lines'); src = a[i + 1]; del a[i:i + 2]
+    build(a, src)

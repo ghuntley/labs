@@ -109,7 +109,7 @@ def build(k):
     k.m('carpet', '#6a2a24')
     for s in (-1, 1): k.face((s * 3.7 - 0.3, 0.015, 7), (0.6, 0, 0), (0, 0, -14)); k.face((-4, 0.016, s * 6.7 + 0.3), (8, 0, 0), (0, 0, -0.6))
     k.m('wood', '#6a4024', uv=1.5)
-    k.box(0, TOP - 0.1, 0, 2.2, 0.1, 8, b=0.03); k.box(0, TOP - 0.28, 0, 1.9, 0.18, 7.7, b=0.02)
+    k.box(0, TOP - 0.1, 0, 2.2, 0.1, 8, b=0.03); k.box(0, TOP - 0.2, 0, 1.8, 0.1, 7.6, b=0.02)
     for z in (-3.2, 0, 3.2):
         k.lathe([(0.5, 0), (0.5, 0.1), (0.2, 0.2), (0.3, 0.4), (0.15, 0.6), (0.3, 0.7)], 0, 0, z, 12, hard=60); k.box(0, 0, z, 1.6, 0.1, 0.3, b=0.03)
     # place settings (Shrek's end is left free for the etiquette game)
@@ -120,14 +120,14 @@ def build(k):
     for x, z in ((-0.85, 3.6), (0.85, -3.0), (-0.85, 0.8)):
         k.m('glow', '#ff8a40'); k.lathe([(0.06, 0), (0.09, 0.1), (0.05, 0.2)], x, TOP, z, 10, hard=80)
         k.m('gold', GILT); k.cyl(x, TOP, z, 0.07, 0.02, n=10)
-    with k.at(-1.85, 0, -2, PI / 2): high_chair(k)
-    with k.at(1.85, 0, 2, -PI / 2): high_chair(k)
-    with k.obj('chair_n', (0, 0, -5.0), solo=True, aodist=0.6): high_chair(k, 1.0, 1.8)
-    with k.obj('chair_s', (0, 0, 5.0), solo=True, aodist=0.6), k.at(yaw=PI): high_chair(k, 0.8, 1.8)
+    with k.at(-1.52, 0, -2, PI / 2): high_chair(k)
+    with k.at(1.48, 0, 2, -PI / 2): high_chair(k)
+    with k.obj('chair_n', (0, 0, -4.62), solo=True, aodist=0.6): high_chair(k, 1.0, 1.8)
+    with k.obj('chair_s', (0, 0, 4.45), solo=True, aodist=0.6), k.at(yaw=PI): high_chair(k, 0.8, 1.8)
 
     # the feast, in prop space (origin on the table top). The strip at x=0.6, |z|<1.5 is left for the tasting dishes.
     with k.obj('prop_feast', solo=True, aodist=0.4):
-        spots = [(-0.3, -2.9, 'roast'), (0.35, -2.3, 'fruit'), (-0.1, -1.7, 'cake'), (-0.3, -1.0, 'fish'), (-0.35, -0.2, 'roast'), (-0.3, 0.6, 'fruit'), (-0.2, 1.4, 'pie'), (0.2, 2.0, 'roast'), (-0.4, 2.6, 'cake'), (0.3, 2.9, 'bread'), (0.5, -3.0, 'bread'), (-0.6, 3.3, 'fruit')]
+        spots = [(-0.3, -2.9, 'roast'), (0.35, -2.3, 'fruit'), (-0.1, -1.7, 'pie'), (-0.3, -1.0, 'fish'), (-0.35, -0.2, 'roast'), (-0.3, 0.6, 'fruit'), (-0.2, 1.2, 'cake'), (0.2, 2.0, 'roast'), (-0.4, 2.6, 'cake'), (0.3, 2.9, 'bread'), (0.5, -3.0, 'bread'), (-0.6, 3.3, 'fruit')]
         for x, z, kind in spots:
             if kind == 'roast': roast(k, x, 0, z, 1.1)
             elif kind == 'fruit': fruit(k, x, 0, z, 0.24)

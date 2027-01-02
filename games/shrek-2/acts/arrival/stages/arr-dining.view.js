@@ -11,13 +11,13 @@ export async function build(ctx) {
   feast.userData.set = s => { mess.visible = s > 0.25; };
 
   // The end chairs slide aside when their diners stand up to fight.
-  const chairs = [[P.chair_n, -4.9, -1], [P.chair_s, 4.9, 1]].map(([o, z, s]) => ({ o, z, s, t: 0 }));
+  const chairs = [[P.chair_n, -4.62, -1], [P.chair_s, 4.45, 1]].map(([o, z, s]) => ({ o, z, s, t: 0 }));
   S.tick((dt, t, g) => {
     for (const c of chairs) {
       let seated = false, near = false;
       for (const a of g.actors.values()) if (a.visible && Math.abs(a.pos[0]) < 2 && Math.abs(a.pos[2] - c.z) < 1.2) { near = true; if (a.data.seat) seated = true; }
       const want = near && !seated ? 1 : seated ? 0 : c.t;
-      c.t = damp(c.t, want, 6, dt); c.o.position.set(3.2 * c.t, 0, c.s * (5 + 1.5 * c.t)); c.o.rotation.y = c.t * 0.8 * c.s;
+      c.t = damp(c.t, want, 6, dt); c.o.position.set(3.2 * c.t, 0, c.z + c.s * 1.8 * c.t); c.o.rotation.y = c.t * 0.8 * c.s;
     }
   });
 

@@ -30,6 +30,7 @@ function cam(at, ext, yaw, pitch) {
 
 // One cell: { ref, move, u, pose, held, heldL, speed, yaw, pitch, zoom, pair, pairMove, pairPose, gap, mount, seat, say, face, seatH, mode, y }
 async function cell(o) {
+  if (o.next && cur) { advance(o.t); draw(); return; }
   S.clear(); box.visible = false; S.g.time = 10;
   const refs = [o.ref, o.pair, o.mount].filter(Boolean); await lib.preload(refs);
   const info = MOVES[o.move] || {}, looped = info.loop;
@@ -44,22 +45,63 @@ async function cell(o) {
   for (const f of S.figs.values()) { f.fig.detail?.(0.5); if (f.fig.faceRig) f.fig.faceRig.auto = false; }
   const body = m || a;
   if (o.speed) body.driver = (x, dt) => { x.speed = o.speed; x.pos[2] += o.speed * dt; x.vel[2] = o.speed; };
-  if (o.say) S.g.say({ id: 'x', who: a.char, actor: a.id, text: 'Well now, this is a rather long sentence to keep the talking going for a while.', mood: o.say, power: 0.8 }, { wait: false });
+  const spk = o.hear && b ? b : a;
+  if (o.say) S.g.say({ id: o.line || 'x', who: spk.char, actor: spk.id, text: o.text || 'Well now, this is a rather long sentence to keep the talking going for a while.', mood: o.say, power: o.power ?? 0.8, dir: o.dir }, { wait: false });
   if (o.air) { a.driver = () => { a.grounded = false; a.vel[1] = o.air; a.pos[1] = 0.5; }; }
+  if (o.fidget) { const d = S.driver(a); d.st = { ...d.st, fidgets: [o.fidget] }; d.nextFidget = 0; }
+  if (o.gest) { // force one authored gesture or captured phrase
+    const d = S.driver(a), A = d.act; if (A) { const mk = A.make.bind(A); A.make = (L, sc) => { const pl = mk(L, sc), k = S.anim.motion.clips[o.gest]; pl.items = [{ t: 0.4, t0: 0, t1: 9, pre: 0.3, post: 9, s: 1, side: o.side || -1, name: k ? null : o.gest, clip: k || null, rate: 1, amp: 1.1, arms: 0 }]; return pl; }; }
+  }
+  if (o.look) { a.lookAt(b); b?.lookAt(a); }
+  if (o.gait) { const d = S.driver(a); d.st = d.c.st = d.gait.st = { ...d.st, gait: o.gait }; }
   S.step(1 / 30, o.warm ?? (o.speed || o.say ? 30 : 12));
   const dt = 1 / 30;
-  if (o.move && !looped) {
-    a.play(o.move, { hold: true });
+  cur = { o, a, b, m, body, t: 0, done: new Set() };
+  if (o.script) advance(o.t || 0);
+  else if (o.ph !== undefined) { const g = S.driver(a).gait; g.ph = o.ph; S.step(1e-4); }
+  else if (o.move && !looped) {
+    a.play(o.move, { hold: o.hold ?? true });
     if (b && o.pairMove !== '-') b.play(o.pairMove || o.move, { hold: true });
     const t = (o.u ?? 0.5) * info.dur, n = Math.max(1, Math.round(t / dt)); S.step(t / n, n);
   } else S.step(dt, Math.round((o.u ?? 0.5) * 30));
+  draw();
+}
+let cur = null;
+// Scripted sequences: [[t, 'go', x, z, run], [t, 'turn', yaw], [t, 'play', move], [t, 'idle', pose], [t, 'speed', v], [t, 'halt']]
+function advance(T) {
+  const { o, a, b, body } = cur, dt = 1 / 60;
+  while (cur.t < T - 1e-6 || cur.t === 0) {
+    o.script.forEach((e, i) => {
+      if (e[0] > cur.t + 1e-6 || cur.done.has(i)) return; cur.done.add(i);
+      const [, cmd, x, y, z] = e, who = cmd.endsWith('2') ? b : a, k = cmd.replace(/2$/, '');
+      if (k === 'go') who.go([x, 0, y], { run: !!z, direct: true });
+      else if (k === 'turn') who.turn(x);
+      else if (k === 'play') who.play(x, y || {});
+      else if (k === 'idle') who.idle(x);
+      else if (k === 'halt') { body.driver = null; body.halt(); }
+      else if (k === 'drive') { // player-like: accelerate hard toward speed x along yaw y
+        const st = (cur.drive ||= { v: 0, yaw: 0 }); st.goal = x; st.yaw = y ?? st.yaw;
+        body.driver = (q, dt) => { const r = (st.goal > st.v ? 46 : 66) * q.k * dt; st.v += Math.max(-r, Math.min(r, st.goal - st.v)); if (st.goal > 0) { let d = Math.atan2(Math.sin(st.yaw - q.yaw), Math.cos(st.yaw - q.yaw)); q.yaw += Math.max(-16 * dt, Math.min(16 * dt, d)); } q.speed = st.v; q.vel[0] = Math.sin(st.yaw) * st.v; q.vel[2] = Math.cos(st.yaw) * st.v; q.pos[0] += q.vel[0] * dt; q.pos[2] += q.vel[2] * dt; };
+      }
+      else if (k === 'say') S.g.say({ id: 's' + i, who: who.char, actor: who.id, text: y || 'I really cannot believe what I am hearing from you right now!', mood: x, power: z ?? 0.8 }, { wait: false });
+      else if (k === 'emote') who.emote(x);
+      else if (k === 'look') who.lookAt(x === 'other' ? (who === a ? b : a) : x);
+    });
+    S.step(dt); cur.t += dt;
+  }
+}
+function draw() {
+  const { o, a, b, m, body } = cur;
   for (const f of S.figs.values()) f.fig.snapFace?.();
   const seat = S.driver(a)?.c?.seat;
   if (seat > 0.05 && /sit|lie|sleep/.test(a.pose)) { box.visible = true; box.scale.set(a.height * 0.3, seat, a.height * 0.25); box.position.set(0, seat / 2, -a.height * 0.05); }
   const h = Math.max(a.height, b?.height || 0, m ? m.height * 1.3 : 0);
   const at = new THREE.Vector3(body.pos[0], (o.y || 0) + h * 0.5, b ? 0 : body.pos[2]);
+  if (o.at) at.fromArray(o.at);
   let ext = h * (m ? 1.5 : a.rig === 'quad' ? 1.7 : 1.45);
   if (o.frame === 'bust') { at.fromArray(S.anim.eyes(a) || a.eye); at.y -= a.height * 0.12; ext = a.height * 0.75; }
+  if (o.frame === 'face') { at.fromArray(S.anim.eyes(a) || a.eye); const fs = S.fig(a).body?.faceSize || a.height * 0.18; at.y -= fs * 0.12; ext = fs * 1.5; }
+  if (o.frame === 'eyes') { at.fromArray(S.anim.eyes(a) || a.eye); at.y -= a.height * 0.3; }
   cam(at, ext / (o.zoom || 1), o.yaw ?? (b ? 80 : 30), o.pitch ?? 0.12);
   renderer.render(scene, camera);
 }
@@ -69,8 +111,9 @@ window.sheet = async (cells, cols = 6) => {
   const x = out.getContext('2d'); x.font = '13px sans-serif';
   for (let i = 0; i < cells.length; i++) {
     const o = cells[i], px = (i % cols) * W, py = Math.floor(i / cols) * H;
-    try { await cell(o); x.drawImage(c, px, py); } catch (e) { console.error(o.move, e.stack); }
-    const label = o.label || `${o.ref} ${o.move || o.pose || ''} ${o.u ?? ''}`;
+    if (o.blank) { x.fillStyle = '#222'; x.fillRect(px, py, W, H); } else try { await cell(o); x.drawImage(c, px, py); } catch (e) { console.error(o.move, e.stack); }
+    let label = o.label || `${o.ref} ${o.move || o.pose || ''} ${o.u ?? ''}`;
+    if (cur?.o.dbg) { const A = S.driver(cur.a)?.act; if (A) { const it = A.plan?.items.find(i => A.t >= i.t0 && A.t < i.t1); label += ' ' + (it ? it.name || it.clip.name : '') + ' ' + (A.lpose || '') + ' ' + (A.re || ''); } }
     x.fillStyle = '#000a'; x.fillRect(px, py, W, 17); x.fillStyle = '#fff'; x.fillText(label, px + 4, py + 13);
   }
   return out.toDataURL('image/jpeg', 0.85);

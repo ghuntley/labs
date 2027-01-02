@@ -41,6 +41,7 @@ The bakery's hall is larger than its exterior. The view shows the hall once `g.l
 ## View
 
 `view/base.js` loads the baked models and binds lamps, foliage and props. `view/props.js` serves `assets/ball/props.glb`; `view/live.js` holds crowds, ropes and procedural props.
+`view/paving.js` lays out the courtyard floor per pixel; `view/wash.js` shapes a set's key light and lamp washes with one small map.
 Prop `data`: `teacup` `{ fill, laced, coffee }`, `coach` `{ gold }`, `nose` `{ len }`, `blanket` `{ pull }`, `gumdrop` `{ color, spin }`, `fireball` and `heartcloud` `{ color }`.
 
 ## Building and checking
