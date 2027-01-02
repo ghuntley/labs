@@ -92,7 +92,7 @@ export default chapter({
       P.all.forEach((a, i) => a.place([-2.8 + (i % 2) * 1.5, 0, 36 + Math.floor(i / 2) * 1.6, N]));
       sleepOn(g, P);
       g.music('sneak', { level: 0.4 });
-      await intro(g, 'intro.1', { pos: [2.5, 3.5, 18], look: [-2, 1.5, 36], to: { pos: [1.5, 2.2, 26], look: [-2, 1.5, 34] }, fov: 50 });
+      await intro(g, 'intro.1', { pos: [1.5, 3.2, 22], look: [-2, 1.5, 36], to: { pos: [0.5, 2.2, 29], look: [-2, 1.5, 35] }, fov: 50, reframe: false });
       const C = conga(g, P, P.all.filter(a => a !== P.beauty), { spread: 0.6 });
       let z = 0; g.every(dt => { if (P.beauty.mount && (z -= dt) <= 0) { z = 3; g.fx('zzz', { pos: P.beauty.top }); } });
       trail(g, [[-2, 0, 32], [-2, 0, 27]], 5);
@@ -287,15 +287,18 @@ export default chapter({
         shot(g, [5, 6, 9], [0, 1, 1], { fov: 55 }); react(rest, 'gasp', 'fear'); await beat(g, 1.5);
       });
       post();
-      // A short, hopeless scuffle.
-      fix(g, [4.5, 3.6, 7.5], [0, 1.2, 0.5], { fov: 55, tall: 1 });
-      const spots = [[-2.2, 0, 0.2], [2.2, 0, 0.2], [-1.2, 0, -0.8], [1.2, 0, -0.8], [-2.6, 0, 2.2], [2.6, 0, 2.2]];
+      // A short, hopeless scuffle. The others draw back to clear the floor.
+      fi.place([0, 0, 2, N]);
+      rest.forEach((a, i) => { a.place([-6.6 + (i % 2) * 1.0, 0, 3.4 + i * 0.9, 1.9]); a.pose('cower'); });
+      guards.forEach((a, i) => a.place(facing([[-6.5, 6.5][i % 2], 0, -4 + (i >> 1) * 1.6], [0, 0, 2])));
+      fix(g, [0, 4.6, 8.2], [0, 0.8, 0.2], { fov: 55, tall: 1 });
+      const spots = [[-3, 0, 1.4], [3, 0, 1.4], [-2.2, 0, -0.4], [2.2, 0, -0.4], [-0.9, 0, -1.4], [0.9, 0, -1.4]];
       await whack(g, { text: 'Fend off the guards lunging at you!', hint: 'Aim at a lunging guard and press {attack}', button: 'Strike', count: 'Fended off', spots, n: 8, up: 1.8, every: 0.9, popSfx: 'swish', sfx: 'clang', fx: 'clang',
         make(g, i, p) { const a = g.spawn('lunge' + i, 'knight:evil', facing(p, fi.pos), { held: 'halberd', mode: 'fixed' }); a.anim('windup', { dur: 1.2 }); return a; },
         onHit(g, a, i, m) { m.keep = true; fi.turn(a, true); fi.anim(['kick_high', 'kick_spin', 'hook', 'uppercut'][i % 4]); a.anim('knockdown'); g.after(0.9, () => { g.fx('poof', { pos: a.chest }); a.remove(); }); },
         onMiss(g, a) { fi.anim('hit'); g.shake(0.25); g.sfx('punch'); } });
       await g.scene(async () => {
-        await g.fadeOut(0.2); form(); fi.turn(N, true); g.fadeIn(0.3);
+        await g.fadeOut(0.2); form(); post(); rest.forEach(a => a.pose('idle')); fi.turn(N, true); g.fadeIn(0.3);
         const more = g.extras('more', 'knight:evil', [[-5, 0, 0.8], [5, 0, 0.8], [-5, 0, 4.5], [5, 0, 4.5]].map(([x, z]) => facing([x, 0, z], [0, 0, 2.5])), { held: 'halberd', base: 'fight_idle' });
         shot(g, [-5, 6, 8], [0, 1, 2], { fov: 55 }); g.sfx('sword_draw'); fi.anim('sigh'); g.toast('Too many guards!'); await beat(g, 1.2);
         onC(); await line(g, 'trap.2', null, { to: fi });
@@ -318,7 +321,7 @@ export default chapter({
       const { P, fi, rest, ch, rap, guards, onF, onC, onR, form, post } = ambush(g);
       form(); post(); g.music('betrayal', { level: 0.5 }); rest.forEach(a => a.emote('angry'));
       // Shove back against the closing ring.
-      fix(g, [2.2, 3.2, -4.0], [0, 1.2, 2], { fov: 52, keep: [fi, guards[0], guards[1]] });
+      fix(g, [2.2, 3.2, -4.0], [0, 1.2, 2], { fov: 52, keep: [fi, [-1.5, 1.4, 3], [1.5, 1.4, 3]], swing: false });
       await calls(g, { text: 'Don\'t let the guards herd you like sheep', window: 2.4, labels: { attack: 'Shove', heavy: 'Kick', dodge: 'Duck' },
         calls: [{ a: 'attack', text: 'A guard grabs your arm. Shove!' }, { a: 'dodge', text: 'A halberd swings in. Duck!' }, { a: 'heavy', text: 'Kick that spear away!' }],
         onStep(g, i, ok, c) { const gd = guards[i * 2]; if (ok) { fi.anim({ attack: 'shove', heavy: 'kick_high', dodge: 'dodge' }[c.a]); bonk(g, gd, { clip: 'stagger' }); } else { fi.anim('hit'); g.sfx('clang'); } } });

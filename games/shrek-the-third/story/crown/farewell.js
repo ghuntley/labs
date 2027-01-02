@@ -32,8 +32,8 @@ export default chapter({
         g.music('mischief', { level: 0.5 });
         shot(g, [-22.4, 0.7, 7.9], [-24, 0.45, 7.95], { fov: 40 });
         await line(g, 'cats.1', null, { to: cats[0], anim: 'bow' });
-        for (let i = 1; i < cats.length; i++) { cats[i].show(true); g.sfx('meow', { rate: 0.9 + i * 0.07, vol: 0.6 }); cats[i].walk([-24 + Math.sin(i * 0.9) * 1.3, 0, 7.5 + Math.cos(i * 0.9) * 1.3], { speed: 2.5 }); await beat(g, 0.25); }
-        shot(g, [-21, 2.4, 4.5], [-24, 0.4, 7.5], { fov: 50 });
+        for (let i = 1; i < cats.length; i++) { const a = -2.6 + i * 0.62, to = [-24 + Math.sin(a) * 1.2, 0, 7.5 + Math.cos(a) * 1.2]; cats[i].show(true); g.sfx('meow', { rate: 0.9 + i * 0.07, vol: 0.6 }); cats[i].walk([...to, a + Math.PI], { speed: 3 }); await beat(g, 0.25); }
+        pu.turn(2.4, true); shot(g, [-22.2, 1.3, 5.4], [-24, 0.35, 7.6], { fov: 50 });
         await line(g, 'cats.2', null, { anim: 'look_around' });
         g.sfx('hiss'); cats[1].anim('hiss'); cats[2].anim('hiss');
         await line(g, 'cats.3', 'close', { from: cats[0] });

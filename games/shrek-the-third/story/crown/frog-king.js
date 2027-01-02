@@ -237,7 +237,7 @@ export default chapter({
       g.music('funeral', { level: 0.6 });
       const folk = g.extras('f', ['townsman', 'townswoman', 'townsman:old'], [[7.5, 0, 30, W], [-7.5, 0, 38, E], [7.5, 0, 48, W]], { face: 'sad', base: 'idle_sad' });
       const knights = g.extras('k', 'knight', [[-2, 0, 50, S], [2, 0, 50, S], [-2, 0, 53, S], [2, 0, 53, S]], { held: 'halberd' });
-      await intro(g, 'funeral.1', { pos: [8, 22, -30], look: [0, 4, 20], to: { pos: [4, 8, 5], look: [0, 6, 50] } }, { pad: 1.5, also: () => { knights.forEach(k => k.walk([k.pos[0], 0, k.pos[2] + 14], { speed: 1.3, gait: 'march' })); } });
+      await intro(g, 'funeral.1', { reframe: false, pos: [8, 22, -30], look: [0, 4, 20], to: { pos: [4, 8, 5], look: [0, 6, 50] } }, { pad: 1.5, also: () => { knights.forEach(k => k.walk([k.pos[0], 0, k.pos[2] + 14], { speed: 1.3, gait: 'march' })); } });
       let n = 0; const stop = g.every(() => { for (const f of folk) if (!f.data.b && f.distTo(sh) < 10) { f.data.b = 1; f.turn(sh); f.anim(f.cast === 'townswoman' ? 'curtsy' : 'bow'); if (!n++) g.sfx('bell', { vol: 0.6 }); } });
       extra(g, folk[1], 'Accept condolences', async () => { sh.anim('nod'); g.toast('She presses a handkerchief into your hand.'); });
       await go(g, [0, 0, 58], 'Walk with Fiona to the castle', { r: 3 });
@@ -274,9 +274,10 @@ export default chapter({
       fix(g, [2.5, 2.2, -1], [0, 0, -9], { fov: 50 });
       await mustQte(g, 'Set the King adrift', { kind: 'hold', action: 'use', holdSec: 1 });
       // Guide the little bier gently across the pond.
+      bier.to({ pos: [0, WATER, -9] }, 1.2); await g.wait(1.2);
       const drift = g.every(dt => { bier.pos[2] -= dt * 0.9; bier.pos[1] = WATER + Math.sin(g.time * 2) * 0.02; });
       chat(g, 'funeral.2'); g.emit('falling_petals', { pos: [0, 5, -10], size: [10, 2, 10] });
-      chaseCam(g, () => [[bier.pos[0] * 0.5 + 3.2, 1.5, Math.min(-5.6, bier.pos[2] + 3.4)], [bier.pos[0] * 0.6, -0.1, bier.pos[2] - 0.8], 50]);
+      chaseCam(g, () => [[bier.pos[0] * 0.5 + 2.6, 1.3, Math.min(-5.8, bier.pos[2] + 3.8)], [bier.pos[0] * 0.7, -0.4, bier.pos[2] - 1.2], 50]);
       await staged(g, 'balance', { text: 'Let the breeze carry him gently', label: 'Gentle current', dur: 7, drift: 0.35, gusts: false, quiet: true, hint: 'Use {move} to keep him drifting true',
         onTick(g, s) { bier.pos[0] = (s.v - 0.5) * 3; bier.rot[1] = N + (s.v - 0.5); },
         onStep(g, i, ok) { g.fx('ripple', { pos: bier.pos }); if (ok) pop(g, prop(g, 'fc' + i, 'c-floatingcandle', [bier.pos[0] + (i % 2 ? 1.5 : -1.5), WATER, bier.pos[2] + 1])); } });

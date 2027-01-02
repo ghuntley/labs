@@ -6,6 +6,10 @@ import { loadChapter } from '../../../games/shrek-the-third/core/registry.js';
 import { chapters, sets } from '../../../games/shrek-the-third/story/crown/index.js';
 import { CHAPTERS } from '../../../games/shrek-the-third/core/chapters.js';
 import { freezeTag, stride, whack } from '../../../games/shrek-the-third/story/crown/lib/games2.js';
+import * as G from '../../../games/shrek-the-third/story/crown/lib/games.js';
+import { adapt } from '../../../games/shrek-the-third/story/crown/lib/portrait.js';
+import { footprint } from '../../../games/shrek-the-third/story/crown/lib/dress.js';
+import { project } from '../../../games/shrek-the-third/core/layout.js';
 import { MEM, at, ROAD, fieldH } from '../../../games/shrek-the-third/story/crown/sets/memories.js';
 
 const ids = Object.keys(chapters);
@@ -60,4 +64,62 @@ test('memories do not overlap and the road is drivable', () => {
   for (let i = 1; i < ROAD.length; i++) assert.ok(Math.abs(ROAD[i][1] - ROAD[i - 1][1]) < 3);
   assert.equal(fieldH(0, 0), fieldH(0, 0)); assert.ok(Math.abs(fieldH(5, 5)) < 0.5);
   assert.ok(sets['c-memories']);
+});
+
+test('every other crown mechanic can be won on each difficulty', async () => {
+  const near = (g, x, z) => [g.player.pos[0] + x, g.player.pos[1], g.player.pos[2] + z];
+  const games = {
+    timing: g => G.timing(g, { rounds: 3 }),
+    charge: g => G.charge(g, { rounds: 2 }),
+    herd: g => G.herd(g, { actors: [g.spawn('a', 'pig', near(g, 4, 3)), g.spawn('b', 'pig', near(g, -4, 5))] }),
+    ferry: g => G.ferry(g, { items: [{ from: near(g, 4, 0), label: 'Take' }], to: near(g, -4, 2) }),
+    catch: g => G.lanes(g, { count: 6, kind: 'crate' }),
+    dodge: g => G.lanes(g, { mode: 'dodge', count: 6, kind: 'crate' }),
+    fling: g => { g.cam.shot({ pos: near(g, 0, -6).map((v, i) => v + (i === 1 ? 3 : 0)), look: near(g, 0, 6) }); return G.fling(g, { targets: [near(g, -2, 6), near(g, 2, 6)], kind: 'crate' }); },
+    course: g => G.course(g, { path: [near(g, 0, 0), near(g, 5, 40), near(g, 0, 80)], good: 'crate', bad: 'barrel', n: 8 }),
+    seek: g => G.seek(g, { dur: 2 }),
+    flee: g => G.flee(g, { goal: near(g, 0, 15), chasers: [g.spawn('c', 'pig', near(g, 0, -8))] }),
+    calls: g => G.calls(g, { calls: [{ a: 'attack', text: 'A' }, { a: 'jump', text: 'B' }, { a: 'heavy', text: 'C' }] }),
+    ...Object.fromEntries(['mash', 'stop', 'alt', 'hold'].map(k => ['micro-' + k, g => G.micro(g, { kind: k, verb: 'Go', text: 'Go' })])),
+  };
+  for (const difficulty of [0, 1, 2]) for (const [k, f] of Object.entries(games)) {
+    const r = await autoplay(arena(async g => { g.vars.r = (await f(g)).score; }), { check: false, difficulty, limit: 120 });
+    assert.equal(r.state, 'done', `${k}@${difficulty}: ${r.error?.stack || r.reason}`);
+    assert.ok(r.game.vars.r > 0.6, `${k}@${difficulty} scored ${r.game.vars.r}`);
+  }
+});
+
+test('portrait reframing keeps the chosen subjects in view', async () => {
+  const r = await autoplay(arena(async g => {
+    adapt(g);
+    const a = g.player, p = a.pos, b = g.spawn('b', 'shrek', [p[0] + 3, p[1], p[2]]);
+    g.cam.shot({ pos: [p[0], p[1] + 2, p[2] + 7], look: [p[0], p[1] + 1.5, p[2]], fov: 45, keep: [a, b] });
+    await g.wait(0.1);
+    g.vars.x = [a, b].map(q => project(g, q.eye, 390, 844)[0] / 390);
+  }), { check: false, aspect: 390 / 844 });
+  for (const x of r.game.vars.x) assert.ok(x > 0.05 && x < 0.95, `subject at ${x}`);
+});
+
+test('automatic dressing keeps clear of staged ground', () => {
+  const used = footprint('c-hut');
+  assert.ok(used(0, 0.5)); assert.ok(!used(100, 100));
+  assert.ok(sets['c-hut'].env.dress.keepOut.some(k => typeof k === 'function'));
+});
+
+test('skipping every cutscene still reaches the end', async () => {
+  for (const id of ids) {
+    const r = await autoplay(id, { quick: true, limit: 400, autoSkip: true });
+    assert.equal(r.state, 'done', `${id} stuck in ${r.beat}: ${r.error?.stack || r.reason}`);
+    assert.deepEqual(r.warnings, [], id);
+  }
+});
+
+test('the camera stays finite on a portrait screen', async () => {
+  for (const id of ids) {
+    let bad = null;
+    await autoplay(id, { quick: true, limit: 400, aspect: 390 / 844, each(g) {
+      const c = g.cam; if (!bad && ![...c.pos, ...c.look, c.fov, c.roll].every(Number.isFinite)) bad = `${id}/${g.chapter.beats[g.beat]?.id}`;
+    } });
+    assert.equal(bad, null);
+  }
 });

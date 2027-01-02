@@ -364,11 +364,11 @@ export function micro(g, o) {
   if (kind === 'hold') { B.lo = 0.6; B.hi = 0.6 + 0.25 * ease(g); }
   g.banner(o.verb || o.text, '', TUNE.microIntroSec); g.sfx('go');
   return activity(g, 'micro', { text: o.text, ...o }, {
-    touch: kind === 'alt' ? [] : ['attack'], tap: kind !== 'alt', labels: { attack: o.button || 'Go!' }, state: { v: 0, side: 0, gauges: [B, Tm], on: false },
+    touch: ['attack'], tap: true, labels: { attack: o.button || 'Go!' }, state: { v: 0, side: 0, gauges: [B, Tm], on: false },
     update(s, dt, g, i) {
       Tm.v = 1 - s.t / D; let res;
       if (kind === 'mash') { if (hit(i)) { s.v += 1 / n; g.sfx(o.sfx || 'tick', { vol: 0.6 }); o.onStep?.(g, s.v); } if (g.opts.autoMash && held(i)) s.v += dt * 0.6; B.v = s.v; if (s.v >= 0.999) res = 1; }
-      else if (kind === 'alt') { const sd = i.mx > 0.5 ? 1 : i.mx < -0.5 ? -1 : 0; if (sd && sd !== s.side) { s.side = sd; s.v += 1 / n; g.sfx(o.sfx || 'tick', { vol: 0.6 }); o.onStep?.(g, s.v, sd); } B.v = s.v; if (s.v >= 0.999) res = 1; }
+      else if (kind === 'alt') { let sd = i.mx > 0.5 ? 1 : i.mx < -0.5 ? -1 : 0; if (hit(i)) sd = -(s.side || 1); if (g.opts.autoMash && held(i) && Math.floor(s.t * 6) !== Math.floor((s.t - dt) * 6)) sd = -(s.side || 1); if (sd && sd !== s.side) { s.side = sd; s.v += 1 / n; g.sfx(o.sfx || 'tick', { vol: 0.6 }); o.onStep?.(g, s.v, sd); } B.v = s.v; if (s.v >= 0.999) res = 1; }
       else if (kind === 'stop') { B.v = 0.5 - 0.5 * Math.cos(s.t * 3.2 * pace(g)); o.onStep?.(g, B.v); if (s.t > 0.3 && hit(i)) res = B.v >= B.lo && B.v <= B.hi ? 1 : 0; }
       else if (kind === 'hold') { const h = held(i) || s.botHold; if (h) { s.on = true; B.v = Math.min(1, B.v + dt / 1.4); } o.onStep?.(g, B.v); if (s.on && (!h || B.v >= 1)) res = B.v >= B.lo && B.v <= B.hi ? 1 : 0; }
       if (res === undefined && s.t >= D) res = 0;

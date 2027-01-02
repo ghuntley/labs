@@ -27,7 +27,7 @@ export default {
     block(-22, -9, 7, 4, 1, { yaw: 0.5 }), block(18, -4, 2.2, 2, 3.2, { yaw: 0.6, cam: false }),
     pillar(36, -30, 1.5, 1, { cam: false }), pillar(27, -30, 1.5, 1, { cam: false })],
   marks: { start: [-25, 0, 21, E], center: [0, 0, 6, N], grate: [-27, 0, 22.5, N], peek: [-22.5, 0, 17, 2.6], corner: [22, 0, 16, E], garden: [31, 0, 10, N], door: [31, 0, -37, N] },
-  env: { sun: { dir: [0.45, 0.62, 0.35], color: '#ffd0a0', intensity: 3, shadowRange: 45 }, sky: { zenith: '#3a70c8', horizon: '#d8d8e0', clouds: 0.3 }, fog: { density: 0.003 }, exposure: 1.1, reverb: 0.2 },
+  env: { sun: { dir: [0.45, 0.62, 0.35], color: '#ffd0a0', intensity: 3, shadowRange: 45 }, sky: { zenith: '#3a70c8', horizon: '#d8d8e0', clouds: 0.3 }, fog: { density: 0.003 }, exposure: 1.1, reverb: 0.2, dress: [{ theme: 'backstage', density: 0.3, bounds: [-30, -12, 23, 26], clutter: false, decals: ['paint', 'dirt', 'scuff'], wallDecals: false, keepOut: HIDE }, { theme: 'garden', density: 0.3, bounds: [25, -40, 38, 26], maxHeight: 1, skip: ['gnome', 'bucket'], keepOut: [{ path: ROUTE.map(p => [p[0], p[2]]), width: 4 }] }] },
   emitters: [{ fx: 'dust_motes', pos: [0, 3, 5], size: [40, 5, 30] }],
   assets: ['assets/crown/showtower.glb', 'assets/crown/propdragon.glb', 'assets/crown/castle.glb'],
   cams: [[-22, 3, 22, -6, 6, -18], [10, 4, 24, -10, 5, -15], [31, 3, 14, 31, 3, -36], [-20, 2, 18, -27, 1.5, 25]],

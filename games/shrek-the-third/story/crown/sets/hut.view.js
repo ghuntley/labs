@@ -23,7 +23,7 @@ export const build = stage(async S => {
   const G = S.G, R = S.rand, dream = S.is('dream'), night = S.is('night'), mode = dream ? 'dream' : night ? 'night' : 'day', day = mode === 'day';
   const bark = 'bark*#6e5a48', bark2 = 'bark*#5e4a3a', wood = 'w#6a4a30', dark = 'w#44301e', wallM = 'planks_worn*#7a6450';
   const X0 = -8, X1 = 8, Z0 = -6, Z1 = 6, H = 5.5;
-  G.floor('planks_worn*#8a7058', X0, Z0, 14.5, Z1);
+  G.floor('planks_worn*#8a7058', X0, Z0, X1, Z1); G.floor('planks_worn*#8a7058', X1, -3.6, 14.5, 3.6);
   G.ceil('bark*#4a3a2e', X0 - 1, Z0 - 1, 15, Z1 + 1, H + 0.6);
   const view = S.painted(512, 512, outside(mode), { glow: day ? 1.1 : 0.6 });
 

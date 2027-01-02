@@ -170,7 +170,7 @@ export async function intro(g, id, cam, o = {}) {
   });
 }
 // Fixed gameplay camera for a staged activity; restored by `unfix`.
-export function fix(g, pos, look, o = {}) { g._camWas = g.cam.mode === 'follow' ? { ...g.cam.opts } : g._camWas || {}; const k = g.aspect < 1 ? (o.tall ?? 1.25) : 1; const L = g.cam.pt(look), p = mix3(L, pos, k); g.cam.shot({ pos: o.keep || o.fit ? pos : p, look, fov: o.fov || 50, blend: o.blend ?? 0.6, aperture: 0.15, play: true, keep: o.keep, fit: o.fit, swing: o.swing, star: o.star, reframe: o.reframe }); }
+export function fix(g, pos, look, o = {}) { g._camWas = g.cam.mode === 'follow' ? { ...g.cam.opts } : g._camWas || {}; const k = g.aspect < 1 ? (o.tall ?? 1.25) : 1; const L = g.cam.pt(look), p = mix3(L, pos, k); g.cam.shot({ pos: o.keep || o.fit ? pos : p, look, fov: o.fov || 50, blend: o.blend ?? 0.6, aperture: 0.15, play: true, keep: o.keep, pad: o.pad, fit: o.fit, swing: o.swing, star: o.star, reframe: o.reframe }); }
 export function chaseCam(g, fn, o = {}) { if (g.cam.mode === 'follow') g._camWas = { ...g.cam.opts }; let first = true; g.cam.drive((c, dt, rdt) => { const [p, l, f] = fn(c); const k = o.k || 6; if (first || !rdt) { c.pos = p; c.look = l; first = false; } else { c.pos = damp3(c.pos, p, k, rdt); c.look = damp3(c.look, l, k * 1.5, rdt); } c.fov = f || o.fov || 55; c.roll = 0; c.yaw = yawTo(c.pos, c.look); }, { blend: o.blend ?? 0.5, reframe: o.reframe }); }
 export function unfix(g, o = {}) { g.cam.follow({ ...(g._camWas || {}), blend: 0.6, ...o }); g._camWas = null; }
 

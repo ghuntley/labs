@@ -18,8 +18,9 @@ import s15 from './sets/theatre.js';
 import s16 from './sets/vestibule.js';
 import s17 from './sets/woods.js';
 import { MODEL_IDS } from './lib/model-ids.js';
+import { clearStage } from './lib/dress.js';
 const list = [['bedroom', s0], ['catacombs', s1], ['courtyard', s2], ['docks', s3], ['hall', s4], ['hut', s5], ['library', s6], ['memories', s7], ['pond', s8], ['rodeo', s9], ['salon', s10], ['sky', s11], ['stretch', s12], ['swamp', s13], ['tavern', s14], ['theatre', s15], ['vestibule', s16], ['woods', s17]];
-export const sets = Object.fromEntries(list.map(([n, s]) => [s.id, { view: () => import(`./sets/${n}.view.js`), ...s }]));
+export const sets = Object.fromEntries(list.map(([n, s]) => [s.id, { view: () => import(`./sets/${n}.view.js`), ...clearStage(s) }]));
 // Crown props usable on any set: g.addProp(id, { model: 'c-name' }).
 const load = name => async () => { const [{ modelCtx }, { MODELS }] = await Promise.all([import('./view/stage.js'), import('./view/models.js')]); return async (V, p) => { const o = MODELS[name](await modelCtx(V), p); await o.userData.ready; return o; }; };
 export const models = Object.fromEntries(MODEL_IDS.map(n => ['c-' + n, load('c-' + n)]));

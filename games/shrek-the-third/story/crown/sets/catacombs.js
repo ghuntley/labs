@@ -65,7 +65,7 @@ export default {
     block(-2, 45, 4, 4, 2), block(48, -45.3, 3, 16, 1.4)],
   marks: { start: [-2, 0, 40, N], center: [0, 0, 9, N], ledge: [-2, 0, 22, N], hall: [0, 0, 9, N], gate: [10.5, 0, 0, E], crank: [20, 0, 2.6, E], far: [33, 0, 0, E], cross: [48, 0, -7, N], tunnel: [48, 0, -30, N], ladder: [48, 0, -43.6, N], secret: [-18, 0, 0, 0] },
   props: { bridge: { kind: 'c-none', pos: [30, 0, 0], size: [8, 0.3, 4] }, grate: { kind: 'c-none', pos: [12.75, 0, 0], size: [0.3, 5, 8] } },
-  env: { interior: true, reverb: 0.8, ambient: { intensity: 1.05, color: '#6a7090', ground: '#2a2430' }, sun: { dir: [0.3, 0.9, 0.2], color: '#7088c0', intensity: 0.7 }, fog: { color: '#10121c', density: 0.022 }, rim: { color: '#ff9a50', intensity: 1 }, exposure: 1.6, wet: 0.5 },
+  env: { interior: true, reverb: 0.8, ambient: { intensity: 1.05, color: '#6a7090', ground: '#2a2430' }, sun: { dir: [0.3, 0.9, 0.2], color: '#7088c0', intensity: 0.7 }, fog: { color: '#10121c', density: 0.022 }, rim: { color: '#ff9a50', intensity: 1 }, exposure: 1.6, wet: 0.5, dress: { theme: 'cave', density: 0.35, maxHeight: 0.8, keepOut: [[21, -3, 31, 3], [11, -4, 14.5, 4]] } },
   emitters: [{ fx: 'drip', pos: [2, 5, 26], size: [3, 1, 20] }, { fx: 'drip', pos: [0, 8, 0], size: [10, 1, 10] }, { fx: 'drip', pos: [48, 7, 0], size: [8, 1, 8] }],
   assets: ['assets/crown/gargoyle.glb'],
   cams: [[-2, 2.5, 42, -1, 2, 20], [-9, 3, 10, 4, 2, -6], [15, 2.5, 2, 35, 2, 0], [42, 3, 8, 52, 2, -8], [48, 2.5, -28, 48, 5, -45]],

@@ -232,7 +232,7 @@ class Model:
         bpy.ops.export_scene.gltf(filepath=raw, export_format='GLB', export_extras=True, export_yup=True, export_apply=True,
                                   export_vertex_color='ACTIVE', export_animations=False, export_materials='EXPORT')
         out = f'{OUT}/{self.name}.glb'
-        gp = os.environ.get('GLTFPACK', '/tmp/gt/node_modules/.bin/gltfpack')
+        gp = os.environ.get('GLTFPACK') or __import__('shutil').which('gltfpack') or '/tmp/gt/node_modules/.bin/gltfpack'
         subprocess.run([gp, '-i', raw, '-o', out, '-cc', '-ce', 'ext', '-km', '-ke', '-kn', '-kv', '-vtf'], check=True, stdout=subprocess.DEVNULL)
         print(f'SAVED {self.name}: {tris} tris, {os.path.getsize(out) // 1024} KB')
 

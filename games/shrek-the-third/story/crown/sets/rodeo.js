@@ -83,13 +83,13 @@ export default {
     poster: { kind: 'poster', pos: [9.95, 1.2, -36], yaw: W, size: [1, 1.4, 0.05] },
     bakeryGlass: { kind: 'glass', pos: [-9.9, 0.9, 40], yaw: E, size: [4, 2.4, 0.1], mat: 'glass', breakable: false },
   },
-  env: { sun: { dir: [-0.55, 0.75, -0.35] }, dress: { theme: 'street', density: 0.5, keepOut: [[0, 0, 9], [0, 20, 8], [0, -40, 5], [0, 60, 8]] } },
+  env: { sun: { dir: [-0.55, 0.75, -0.35] }, dress: { theme: 'street', density: 0.25, maxHeight: 1.5, skip: ['handcart', 'sandwich_board'], keepOut: [[-5.5, -80, 5.5, 90], [-15, 12, 15, 28]] } },
   assets: ['assets/crown/booth.glb', 'assets/crown/gate.glb', 'assets/crown/castle.glb'],
   cams: [[2, 3, -69, 3, 5, -40], [3, 2.5, -35, -2, 5, 20], [-4, 2.5, 2, 10, 3, 9], [2, 4, 40, 0, 14, 90], [0, 30, -70, 0, 0, 10]],
   variants: {
-    mourning: { look: 'overcast', ambience: 'wind' },
+    mourning: { look: 'overcast', ambience: 'wind', env: { dress: { theme: 'street', density: 0.4, clutter: false, decals: ['leaves', 'petals'], wallDecals: false } } },
     attack: { look: 'day', ambience: 'town_chaos' },
-    occupied: { look: 'occupied', ambience: 'town_chaos', emitters: [{ fx: 'smoke', pos: [-14, 10, -10], scale: 4 }, { fx: 'smoke', pos: [16, 12, 30], scale: 5 }, { fx: 'fire', pos: [-5.6, 0.6, -27], scale: 1.2 }, { fx: 'embers', pos: [-5.6, 1.5, -27], size: [2, 2, 2] }], colliders: wreck.map(([x, z, r]) => block(x, z, r, 1.2, r * 1.6, { mat: 'wood', cam: false })) },
+    occupied: { look: 'occupied', ambience: 'town_chaos', env: { dress: { theme: 'ruins', density: 0.3, maxHeight: 1.4, skip: ['handcart'], keepOut: [[-5, -80, 5, 90], [6, -43, 10, -34]] } }, emitters: [{ fx: 'smoke', pos: [-14, 10, -10], scale: 4 }, { fx: 'smoke', pos: [16, 12, 30], scale: 5 }, { fx: 'fire', pos: [-5.6, 0.6, -27], scale: 1.2 }, { fx: 'embers', pos: [-5.6, 1.5, -27], size: [2, 2, 2] }], colliders: wreck.map(([x, z, r]) => block(x, z, r, 1.2, r * 1.6, { mat: 'wood', cam: false })) },
     night: { look: 'night', ambience: 'night' },
   },
 };

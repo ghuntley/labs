@@ -32,7 +32,7 @@ export default {
   },
   props: { ship: ship([0, 1.2, 50.5, 0]) },
   emitters: [{ fx: 'birds', pos: [0, 18, 30], size: [40, 8, 30] }],
-  env: { sun: { dir: [0.5, 0.7, -0.4] }, wind: [1, 0, 0.3], dress: { theme: 'docks', density: 0.4, keepOut: [[0, -6, 8], [0, 20, 6], [0, 32, 7]] } },
+  env: { sun: { dir: [0.5, 0.7, -0.4] }, wind: [1, 0, 0.3], dress: { theme: 'docks', density: 0.12, maxHeight: 1.4, skip: ['cannonballs', 'oars'], keepOut: [[-7, 2, 7, 36], [-8, -14, 8, 2]] } },
   assets: ['assets/crown/galleon.glb', 'assets/crown/lighthouse.glb'],
   cams: [[10, 6, -14, 0, 4, 40], [30, 14, 60, -5, 0, 5], [-2, 3, 26, 0, 5, 40]],
   variants: {

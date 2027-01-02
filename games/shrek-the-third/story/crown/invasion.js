@@ -129,7 +129,9 @@ export default chapter({
       trail(g, [[0, 0, -34], [3, 0, -20]], 6);
       await doIt('mail', 'Check on Cyclops at the mailbox');
       const stalls = [[-4, 0, -14, E], [4, 0, -11, W], [-4, 0, -6, E], [4, 0, -3, W], [-4, 0, 1, E], [3.5, 0, 3, W]].map((p, i) => breakable(g, 'st' + i, 'c-stall', p, { size: [2, 2.2, 1.1], hp: 2, coins: 5, data: { color: ['#b03a3a', '#3a6ab0', '#3a8a4a'][i % 3] }, onBreak: (g, s) => scatterProps(g, ['c-tomato', 'c-cabbage', 'c-pie'], s.center, 5, 3) }));
+      g.cam.follow({ dist: 7.5, pitch: 0.35, blend: 0.5 });
       await g.game('smash', { text: 'Wreck the market stalls as Captain Hook', props: stalls, need: 5, count: 'Stalls wrecked', label: 'Wreck' });
+      g.cam.follow({ blend: 0.5 });
       await doIt('boot', 'Join the dwarves at the Bootery');
       trail(g, [[4, 0, 10], [0, 0, 18]], 5);
       await g.brawl({ text: 'Rout the royal guard', foes: [{ type: 'guard', n: 4, at: [[-3, 0, 26], [3, 0, 26], [0, 0, 30]] }], noFail: true });
@@ -258,7 +260,7 @@ export default chapter({
       const place = () => { ch.place([-6.6, 0, 3.6, 0]); hk.place([-5.2, 0, 3.4, -0.3]); cyc.place([-9.4, 0, 2.2, 0.4]); mob.forEach((m, i) => m.place([-8 + i * 1.3, 0, 1.2, 0])); g.prop('doors').set({ state: 1 }); };
       place();
       const onG = () => shot(g, [-6.8, 1.25, 5.5], gi, { fov: 40 }), onC = () => shot(g, [-7.2, 1.3, 5.9], ch, { fov: 40 });
-      fix(g, [-6.3, 1.5, 5.3], [-6.9, 1.05, 6.25], { fov: 45, tall: 1 });
+      fix(g, [-6.3, 1.5, 5.3], [-6.9, 1.05, 6.25], { fov: 45, keep: [gi, [-6.75, 1.0, 6.2]], pad: 0.1, swing: false });
       await timing(g, { text: 'Dunk your biscuit with perfect innocence', rounds: 3, label: 'The perfect dunk', button: 'Dunk', onStep(g, i, ok) { gi.anim('bow', { dur: 0.5 }); g.sfx(ok ? 'drip' : 'splat'); g.fx('sparkle', { pos: [-6.75, 1.05, 6.15], scale: 0.15 }); } });
       await g.scene(async () => {
         onG(); await g.say('tea.1');

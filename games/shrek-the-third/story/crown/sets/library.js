@@ -19,7 +19,7 @@ const COLS = [...room(-11, -9, 11, 9, 10, { gaps: [{ side: 'e', at: 0, w: 3.6, h
     block(10.6, 5.8, 0.8, 4, 4.4, F), block(10.6, -5.5, 0.8, 4, 4, F), block(-7, -8.6, 6, 4, 0.8, F), block(8.6, -8.6, 3.6, 4, 0.8, F), pillar(7.5, 5.5, 1.4, 1, F)];
 // `tea`: the interrogation, with a tea table set out in the open. Top at y = 0.64, centred on TEA.
 export const TEA = [-2, 0, 3.4];
-const SIEGE = { look: 'palace', ambience: 'town_chaos', env: { sky: { zenith: '#6a7090', horizon: '#e8b890', clouds: 0.6 }, fog: { color: '#d8b090', density: 0.003 }, sun: { dir: [-0.8, 0.4, 0.25], color: '#ffb080', intensity: 1.8 }, ambient: 0.8, exposure: 1.1 } };
+const SIEGE = { look: 'palace', ambience: 'town_chaos', env: { sky: { zenith: '#6a7090', horizon: '#e8b890', clouds: 0.6 }, fog: { color: '#d8b090', density: 0.003 }, sun: { dir: [-0.8, 0.4, 0.25], color: '#ffb080', intensity: 1.8 }, ambient: 0.8, exposure: 1.1, dress: { theme: 'library', density: 0.5, maxHeight: 1, bounds: [-11, -9, 11, 9.5], keepOut: [[8, 0, 3], [3, -6, 3]] } } };
 export default {
   id: 'c-library', look: 'palace', ambience: 'palace', floor: 0, floorMat: 'stone', bounds: [-30, -5, -20, 30, 20, 12],
   colliders: COLS,
@@ -29,7 +29,7 @@ export default {
     window: [-9.6, 0, 0, W], terrace: [-19, 0, 0, E], hearth: [3, 0, -6.6, N], passage: [3, 0, -13, N],
     door: [9.5, 0, 0, E], outside: [16, 0, 0, W], secret: [9.6, 0, 8.3, 0] },
   props: { doors: { kind: 'c-none', pos: [11.1, 0, 0], yaw: W, size: [3.6, 5, 0.2] }, hearth: { kind: 'c-none', pos: [3, 0, -9], size: [5, 5, 1.4] } },
-  env: { interior: true, reverb: 0.4, sky: { zenith: '#5a8ad0', horizon: '#d8e4f0', clouds: 0.4 }, fog: { color: '#c8d4e4', density: 0.002 }, sun: { dir: [-0.8, 0.5, 0.25], color: '#ffe0b0', intensity: 2.4 }, dress: { theme: 'palace', density: 0.3, keepOut: [[0, 1, 6], [8, 0, 3], [3, -6, 3]] } },
+  env: { interior: true, reverb: 0.4, sky: { zenith: '#5a8ad0', horizon: '#d8e4f0', clouds: 0.4 }, fog: { color: '#c8d4e4', density: 0.002 }, sun: { dir: [-0.8, 0.5, 0.25], color: '#ffe0b0', intensity: 2.4 }, ambient: 0.8, exposure: 1.0, contrast: 1.12, dress: { theme: 'library', density: 0.3, maxHeight: 1.4, bounds: [-11, -9, 11, 9.5], decals: ['petals'], keepOut: [[0, 1, 6], [8, 0, 3], [3, -6, 3]] } },
   emitters: [{ fx: 'dust_motes', pos: [-5, 3, 0], size: [10, 5, 10] }],
   assets: ['assets/crown/tuftchair.glb', 'assets/crown/hearth.glb', 'assets/crown/globe.glb'],
   cams: [[8, 4, 6, -6, 2.5, -3], [-8, 3.5, 5, 6, 2.5, -5], [4, 3, 1, -18, 4, 0], [-6, 3, -6, 4, 2, 7]],

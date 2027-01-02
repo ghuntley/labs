@@ -47,6 +47,7 @@ export default chapter({
       g.secret('corner', 'secret');
       await herd(g, { text: 'Shoo the Dronkeys out of the bedroom', hint: 'Get close and press {attack} to shoo', actors: ds, swat: 'Shoo', anim: 'shove', flee: 2.6, fleeR: 3.5, area: [-6.5, -5.5, 6.5, 5.5], count: 'Shooed', sfx: 'squeak', reach: 1.6,
         onGet(g, d, i) { d.base = 'fly'; g.fx('flame_puff', { pos: d.chest, scale: 0.6 }); g.fx('hearts', { pos: d.top, scale: 0.5 }); if (i === 2) g.toast('They think this is a game.'); d.go([[7, 2, 2], [13, 2.5, 2]], { speed: 9 }).then(() => d.remove()); } });
+      sh.place([0.6, 0, 0.6, 1.1]); dk.place([3.2, 0, 1.4, -1.9]);
       await convo(g, ['raid.4', 'raid.5']);
     } },
 

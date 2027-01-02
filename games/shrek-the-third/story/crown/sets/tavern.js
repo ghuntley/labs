@@ -16,7 +16,7 @@ export default {
     stromboli: [-7, 0, 6.4, N], rumple: [6.5, 0, 6.9, N], redhood: [-3.9, 0, 7.5, E], cyclops: [8.5, 0, 1, W], wrestle: [9, 0, -2.1, N], wrestleC: [9, 0, -4.9, S],
     pirate1: [-5.6, 0, 5, W], pirate2: [7.9, 0, 5.5, W], dwarf1: [6.5, 0, -0.5, 2.2], dwarf2: [10.5, 0, 2.5, -2.2], secret: [-7.5, 0, -8.8, 0] },
   props: { bull: { kind: 'c-bull', pos: [8.5, 0.6, 1], yaw: W, size: [1, 1.2, 2] } },
-  env: { interior: true, reverb: 0.25, fog: { density: 0.014 }, exposure: 1.5, ambient: { intensity: 0.8, color: '#9a8078' }, sun: { intensity: 0.4 }, dress: { theme: 'tavern', density: 0.4, keepOut: [[0, 0, 5], [0, -5, 3]] } },
+  env: { interior: true, reverb: 0.25, fog: { density: 0.014 }, exposure: 1.5, ambient: { intensity: 0.8, color: '#9a8078' }, sun: { intensity: 0.4 }, dress: { theme: 'tavern', density: 0.4, maxHeight: 1.4, keepOut: [[0, 0, 5], [0, -5, 3]] } },
   assets: ['assets/crown/piano.glb', 'assets/crown/pooltable.glb', 'assets/crown/bull.glb', 'assets/crown/skull.glb'],
   cams: [[0, 3, 9, 0, 2, -8], [-4, 2.5, 3, 9, 1.5, -6], [4, 2.5, -4, -9, 1.5, 2]],
 };

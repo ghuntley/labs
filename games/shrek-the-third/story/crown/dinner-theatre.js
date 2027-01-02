@@ -52,8 +52,8 @@ export default chapter({
       g.music('heroic', { level: 0.8 });
       g.post.fade = 1; g.fadeIn(1.5);
       await g.scene(async () => {
-        move(g, [0.5, 6.5, -1.5], [0.4, 3.0, -1.6], [1.5, 5.5, -6], 5, { look2: [1.3, 2.7, -4.5], fov: 40 });
-        g.after(1, () => { g.flash(0.7, [0.8, 0.9, 1]); g.sfx('thunder'); });
+        move(g, [0.5, 5.2, -1.2], [0.4, 3.0, -1.6], [1.5, 4.4, -6], 5, { look2: [1.3, 2.7, -4.5], fov: 40 });
+        g.after(0.4, () => { g.flash(0.7, [0.8, 0.9, 1]); g.sfx('thunder'); });
         await g.say('intro.1');
         shot(g, [0.2, 2.9, -2.2], [1.3, 2.8, -4.5], { fov: 36, to: { pos: [0.5, 2.9, -2.6] }, dur: 5 });
         ch.anim('pose_hero');
@@ -187,7 +187,7 @@ export default chapter({
       await g.scene(async () => {
         await tw.to({ rot: [0.03, 0, 0] }, 0.4);
         ch.anim('thumbs_up'); await ch.walk('crush', { speed: 2.5 }); ch.turn(0.5);
-        shot(g, [TOWER.x + 2.5, 3, 3], [TOWER.x, 3.4, -4], { fov: 52 });
+        shot(g, [TOWER.x + 2.5, 3, 3], [TOWER.x, 3.4, -4], { fov: 52, keep: [ch, [TOWER.x, 6, -6.5]] });
         const l = g.say('fall.1');
         await g.wait(1); g.sfx('creak'); tw.to({ rot: [0.3, 0, 0] }, 1.5, easeIn); await l;
         ch.look([TOWER.x, 7, -6]); ch.emote('fear');

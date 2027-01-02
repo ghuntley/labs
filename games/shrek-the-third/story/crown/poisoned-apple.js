@@ -185,7 +185,7 @@ export default chapter({
         cyc: { at: [9, 0, -2.1], label: 'Challenge the Cyclops', async run() {
           await g.scene(async () => { ch.place('wrestle'); P.cyc.turn(ch, true); await line(g, 'wrestle.1', 'low', { to: ch }); });
           ch.place([9, 0, -2.45, N]); P.cyc.place([9, 0, -4.6, S]);
-          fix(g, [5.4, 2.4, -2.2], [9, 1.4, -3.6], { fov: 52 });
+          fix(g, g.aspect < 1 ? [7.2, 2.8, 0.8] : [5.4, 2.4, -2.2], [9, 1.4, -3.6], { fov: 52, keep: [ch, P.cyc], swing: false });
           await g.game('tug', { text: 'Arm-wrestle the Cyclops', label: 'Push!', rival: P.cyc, pull: 0.13, onTick(g, s) { ch.roll = 0; P.cyc.pitch = (s.v - 0.5) * 0.3; } });
           P.cyc.pitch = 0; thud(g, [9, 0.9, -3.5], 0.5);
           await g.scene(async () => { await line(g, 'wrestle.2', 'medium', { to: ch }); });

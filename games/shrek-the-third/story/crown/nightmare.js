@@ -19,7 +19,8 @@ function stretchRun(g, sh) {
   const B = { label: 'Babies on your heels', v: 0.3, color: RED }, obs = [];
   sh.mode = 'fixed'; sh.base = 'panic_run'; sh.yaw = N;
   const setDoor = z => { exit.pos[2] = z; hall.state = (10 - z) / LEN; };
-  chaseCam(g, () => [[sh.pos[0] * 0.4, 3.9, sh.pos[2] + 7.5], [sh.pos[0] * 0.6, 0.6, sh.pos[2] - 6], 64], { k: 14 });
+  const tall = g.aspect < 1;
+  chaseCam(g, () => tall ? [[sh.pos[0] * 0.5, 3.6, sh.pos[2] + 6.5], [sh.pos[0] * 0.7, 0.4, sh.pos[2] - 2.5], 60] : [[sh.pos[0] * 0.4, 3.9, sh.pos[2] + 7.5], [sh.pos[0] * 0.6, 0.6, sh.pos[2] - 6], 64], { k: 14, reframe: false });
   return activity(g, 'stretch', { text: 'Run for the door!', hint: 'Steer with {move} and press {jump} to hop over the toys' }, {
     touch: ['jump'], labels: { jump: 'Hop' }, state: { x: 0, z: 0, gap: TUNE.hallGapM, door: 20, hop: 0, next: 14, n: 0, hits: 0, slow: 0, gauges: [B], surge: 0 },
     update(s, dt, g, i) {

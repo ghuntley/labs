@@ -7,8 +7,9 @@ ch=src[src.index('export const chapters'):]
 imp=''.join(f"import s{i} from './sets/{n}.js';\n" for i,n in enumerate(sets))
 out=f"""// sets load eagerly (pure data); chapters load on demand.
 {imp}import {{ MODEL_IDS }} from './lib/model-ids.js';
+import {{ clearStage }} from './lib/dress.js';
 const list = [{', '.join(f"['{n}', s{i}]" for i,n in enumerate(sets))}];
-export const sets = Object.fromEntries(list.map(([n, s]) => [s.id, {{ view: () => import(`./sets/${{n}}.view.js`), ...s }}]));
+export const sets = Object.fromEntries(list.map(([n, s]) => [s.id, {{ view: () => import(`./sets/${{n}}.view.js`), ...clearStage(s) }}]));
 // Crown props usable on any set: g.addProp(id, {{ model: 'c-name' }}).
 const load = name => async () => {{ const [{{ modelCtx }}, {{ MODELS }}] = await Promise.all([import('./view/stage.js'), import('./view/models.js')]); return async (V, p) => {{ const o = MODELS[name](await modelCtx(V), p); await o.userData.ready; return o; }}; }};
 export const models = Object.fromEntries(MODEL_IDS.map(n => ['c-' + n, load('c-' + n)]));

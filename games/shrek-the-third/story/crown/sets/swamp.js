@@ -48,7 +48,7 @@ export default {
   marks: { start: [-2, 0, 21, N], center: [0, 0, 6, N], door: [0, 0, -9.6, N], porch: [0, 0, -8, S], outhouse: [12, 0, -6, N], bench: [-11, 0, -1.6, N],
     pool: [13, 0, 12, E], slideTop: [...SLIDE[0], -1.8], secret: [-13.5, 0, -9, 0] },
   props: {},
-  env: { sun: { dir: [-0.55, 0.62, 0.45] }, fog: { density: 0.005, color: '#8a9a80' }, volumetrics: 0.9, saturation: 1.15, shadowRange: 40, dress: { theme: 'swamp', density: 0.3, keepOut: [[0, 6, 12], [0, -8, 4]] } },
+  env: { sun: { dir: [-0.55, 0.62, 0.45] }, fog: { density: 0.005, color: '#8a9a80' }, volumetrics: 0.9, saturation: 1.15, shadowRange: 40, dress: { theme: 'swamp', density: 0.3, maxHeight: 1.2, keepOut: [[0, 6, 10], [0, -8, 4], [17, 12, 9]] } },
   emitters: [{ fx: 'chimney', pos: [-3.8, 11, -18.8] }, { fx: 'butterflies', pos: [-6, 1.5, 8], size: [14, 2, 14] }],
   assets: ['assets/crown/stumphouse.glb', 'assets/crown/outhouse.glb', 'assets/crown/swampcypress.glb'],
   cams: [[-4, 5, 30, 0, 5, -14], [6, 2.5, 4, 0, 4, -14], [30, 6, 30, 60, 8, 5], [-10, 3, -4, 5, 2, 20]],

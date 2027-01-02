@@ -1,6 +1,7 @@
 import { stage } from '../view/stage.js';
 import * as A from '../view/arch.js';
 import * as Pt from '../view/paint.js';
+import * as Nt from '../view/nature.js';
 import { SEA, LIGHT } from './docks.js';
 const PI = Math.PI;
 
@@ -29,14 +30,18 @@ export const build = stage(async S => {
   for (let i = 0; i < 12; i++) { const a = i / 12 * 6.28; if (Math.cos(a) < -0.6) continue; A.rock(G, LIGHT[0] + Math.sin(a) * 7.5, SEA - 1, LIGHT[2] + Math.cos(a) * 7, 1.5 + R() * 1.5, 'r#8a7a70'); }
 
   // cliffs behind and to the west, with the stair up to town
-  const rockM = 'cliff*#a89484';
-  const c1 = A.cliff(G, rockM, [[-90, 60], [-60, 30], [-46, 0], [-42, -22], [-20, -27], [-5, -30]], -8, u => 30 + u * 25, { amp: 5, seed: 2, n: 90, m: 16 });
-  const c2 = A.cliff(G, rockM, [[5, -30], [20, -27], [45, -24], [80, -30], [140, -20]], -8, u => 52 - u * 30, { amp: 5, seed: 5, n: 80, m: 16 });
-  for (const c of [c1, c2]) for (let i = 0; i < 14; i++) { const p = c(R.range(0.05, 0.95), 0.97); if (R() < 0.5) A.cypress(G, p[0], p[1] - 1.5, p[2], 7 + R() * 5); else A.bush(G, p[0], p[1] - 1.5, p[2], 2.5 + R() * 2); }
+  const rockM = 'cliff|~big*#b09a80';
+  const c1 = A.cliff(G, rockM, [[-90, 60], [-60, 30], [-46, 0], [-42, -22], [-20, -27], [-5, -30]], -8, u => 30 + u * 25, { amp: 5, seed: 2, n: 120, m: 28 });
+  const c2 = A.cliff(G, rockM, [[5, -30], [20, -27], [45, -24], [80, -30], [140, -20]], -8, u => 52 - u * 30, { amp: 5, seed: 5, n: 100, m: 28 });
+  for (const c of [c1, c2]) {
+    c.cap('grass*#6a7a48');
+    for (let i = 0; i < 22; i++) { const p = c(R.range(0.03, 0.97), 0.99); if (R() < 0.35) Nt.cypress(S, G, p[0], p[1] - 1, p[2], 7 + R() * 6); else if (R() < 0.4) Nt.tree(S, G, p[0], p[1] - 1, p[2], 7 + R() * 4, { color: '#56703a', n: 14 }); else Nt.bush(S, G, p[0], p[1] - 1.5, p[2], 2.5 + R() * 2.5, '#56703a'); }
+    for (let i = 0; i < 10; i++) { const p = c(R.range(0.05, 0.95), R.range(0.4, 0.85)); Nt.bush(S, G, p[0], p[1] - 1, p[2], 1.2 + R() * 1.5, '#5a6e3c'); }
+  }
   G.stairs('s#b8a48c', 0, 0, -20, 7, 14, 22, 40);
   for (const s of [-1, 1]) { G.beam('s#a89480', [s * 3.8, 0.5, -20], [s * 3.8, 14.5, -42], 0.7, 1.4); G.box('s#a89480', s * 3.8, 0, -20, 1, 1.8, 1); G.ball('s#c8b49a', s * 3.8, 2.1, -20, 0.4); }
   G.box('r#8a766a', 0, -5, -60, 30, 19, 36, { b: 0 });
-  A.cliff(G, 'r#8a766a', [[-30, -44], [0, -50], [30, -44]], 10, 40, { amp: 3, seed: 8 });
+  A.cliff(G, rockM, [[-30, -44], [0, -50], [30, -44]], 10, 40, { amp: 3, seed: 8, n: 40, m: 20 }).cap('grass*#6a7a48');
   for (let i = 0; i < 16; i++) A.rock(G, (i < 8 ? -1 : 1) * (8 + (i % 8) * 4.5), -0.5, -23.5 - R() * 2, 2 + R() * 2.5, 'r#94806f');
   G.ball('l#5a7a40', 0, 20, -190, 160, 50, 70, { seg: 18 });
   A.farCastle(G, 10, 62, -190, 0.9, { lit: dusk });

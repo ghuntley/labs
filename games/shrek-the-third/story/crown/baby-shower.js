@@ -15,7 +15,7 @@ export default chapter({
       const birds = [0, 1, 2].map(i => fly(g, 'bird' + i, 'bird:bluebird', [-1 + i * 0.4, 4.5, 2]));
       const wreath = prop(g, 'wreath', 'c-wreath', [-1, 4.3, 2], { scale: 1.1 });
       g.music('princess', { level: 0.5 });
-      await intro(g, 'intro.1', { pos: [8, 6, 7], look: [-4, 2, -3], to: { pos: [3, 2.6, 5], look: [-1.5, 1.5, 0] } });
+      await intro(g, 'intro.1', { pos: [7, 4.6, 6.5], look: [-4, 2, -3], to: { pos: [3, 2.6, 5], look: [-1.5, 1.5, 0] } });
       await g.scene(async () => {
         shot(g, [0.5, 2.4, -1], [-1, 2.2, 2], { fov: 45 }); g.sfx('tweet');
         birds.forEach((b, i) => b.go([-1.3 + i * 0.3, 2.2, 2], { speed: 2 }));
@@ -70,7 +70,7 @@ export default chapter({
           balloons.forEach(b => b.remove());
         } else if (k === 'tea') {
           fi.place([-4.8, 0, 6.5, W]); const pot = prop(g, 'tp', 'c-teapot', [-5.8, 1.4, 6.5, W], { scale: 1.6 }); prop(g, 'tc', 'c-teacup', [-6.2, 0.87, 6.5], { scale: 2.2 });
-          fix(g, [-6.4, 2.3, 3.6], [-5.6, 1.3, 6.5], { fov: 50, tall: 1 });
+          fix(g, [-6.4, 2.3, 3.6], [-5.6, 1.3, 6.5], { fov: 50, keep: [fi, [-6.2, 1.2, 6.5]], swing: false });
           await g.game('balance', { text: 'Pour without spilling a drop', label: 'Steady pour', dur: 6, drift: 0.6, quiet: true, onTick(g, s) { pot.rot[0] = 0.6 + (s.v - 0.5); }, onStep(g, i, ok) { if (ok) g.sfx('pour', { vol: 0.4 }); else g.fx('splash', { pos: [-6.2, 1, 6.5], scale: 0.4 }); } });
           pot.remove();
         } else {

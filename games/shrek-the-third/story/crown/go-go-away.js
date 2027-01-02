@@ -243,7 +243,7 @@ export default chapter({
         move(g, [4.2, 2.2, -32.4], [4.2, 1.9, -32.8], ass.eye, 3, { fov: 38 }); g.fx('sparkle', { pos: ass.eye }); await beat(g, 1.8);
         onGuards(g); gd.forEach(a => { a.pose('idle'); a.emote('love'); }); g.sfx('aww', { vol: 0.6 }); await beat(g, 1.2);
         g.sfx('record_scratch'); gd.forEach(a => { a.emote('disgust'); a.anim('recoil'); });
-        shot(g, gd[1].at(0.4, 1.7, 2), gd[1], { fov: 40 }); await line(g, 'guards.3', null, { anim: 'point' });
+        shot(g, gd[1].at(-0.7, 1.7, 2), gd[1], { fov: 40 }); await line(g, 'guards.3', null, { anim: 'point' });
         ass.effect('bigeyes', 0); ass.emote('fear'); g.music('showdown', { level: 0.5 });
         onUs(g); ass.run([3, 0, -39.5], { speed: 7 }); await beat(g, 1);
       });
@@ -294,7 +294,7 @@ export default chapter({
       await g.scene(async () => {
         onS(2); await line(g, 'bluff.7', null, { anim: 'roar' }); win(); g.fx('roar', { pos: sh.eye, dir: [0, 0, 1] }); g.shake(0.5);
         gd.forEach(a => { a.pose('idle_nervous'); a.anim('recoil'); });
-        shot(g, gd[0].at(0.4, 1.7, 2), gd[0], { fov: 40 }); await line(g, 'bluff.8', null, { to: sh });
+        shot(g, gd[0].at(-0.7, 1.7, 2), gd[0], { fov: 40 }); await line(g, 'bluff.8', null, { to: sh });
       });
       await ask('How does a star make an exit?', [
         { text: 'Apologise for the misunderstanding.' },

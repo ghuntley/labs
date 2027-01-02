@@ -207,10 +207,10 @@ export default chapter({
       const gi = hero(g, ROAD[0]); let L = enter(g, 'road', 3);
       g.music('party', { level: 0.6 });
       const car = prop(g, 'car', 'c-roadster', [...ROAD[0], yawTo(ROAD[0], ROAD[1])], { size: [2.4, 1.6, 4.4] });
-      gi.data.seat = 0.2; gi.attach(car, [0, 0.95, -0.55], { base: 'sit' }); gi.emote('grin');
+      gi.data.seat = 0.45; gi.attach(car, [0, 0.75, -0.6], { base: 'sit' }); gi.emote('grin');
       const C = (r, u, f) => local(car.pos, car.rot[1], r, u, f);
       await g.scene(async () => {
-        g.cam.drive(c => { c.pos = C(2.6, 2.3, 3.6); c.look = C(0, 1.4, -0.5); c.fov = 45; });
+        g.cam.drive(c => { c.pos = C(2.4, 2.5, 3.0); c.look = C(0, 1.6, -0.5); c.fov = 45; });
         g.tween(3, u => { const p = mix3(ROAD[0], ROAD[1], u * 0.6); car.pos = p; }, linear);
         await line(g, 'road.1', null, { anim: 'cheer_once' });
       });
@@ -278,7 +278,7 @@ export default chapter({
       const bars = prop(g, 'bars', 'c-bars', L(-4.6, 0, -2));
       const cup = prop(g, 'cup', 'c-tincup', L(-4.2, 0.5, -1.8), { scale: 0.7 });
       g.emit('snow', { pos: L(-4.6, 5, -4), size: [6, 1, 6] });
-      cam(g, L(-4.2, 1.2, 1.2), L(-4.6, 0.9, -2.5), { fov: 45 });
+      cam(g, L(-4.2, 1.2, 1.2), L(-4.6, 0.9, -2.5), { fov: 45, keep: [gi], swing: false });
       await micro(g, { verb: 'Rattle!', text: 'Rattle your tin cup along the bars', label: 'Rattle left and right', kind: 'alt', n: 10, dur: 8, sfx: 'clang', hint: 'Wiggle {move} left and right',
         onStep(g, v, sd) { cup.pos[0] = L(-4.6 + sd * 0.8)[0]; wobble(g, bars, 0.01, 0.2); g.fx('hit', { pos: cup.pos, scale: 0.4 }); } });
       cup.remove();
@@ -308,7 +308,7 @@ export default chapter({
       g.music('heroic', { level: 0.6 });
       pin(gi); gi.emote('determined'); gi.effect('sweat', 0.6);
       const coach = pal(g, 'coach', L(-1.5, 0, -2.2, 0.6), { scale: K * 1.2 });
-      cam(g, L(1.8, 1.9, 4.2), L(0, 1.1, 0), { fov: 48 });
+      cam(g, L(1.8, 1.9, 4.2), L(0, 1.1, 0), { fov: 48, keep: [L(-1.2, 1.2, 0), L(1.2, 1.2, 0)], swing: false });
       chat(g, 'rehab.1');
       gi.data.tread = true;
       await stride(g, { text: 'Pound that candy treadmill', goal: 'Recovery', label: 'Pace', button: 'Run', dur: 8,
