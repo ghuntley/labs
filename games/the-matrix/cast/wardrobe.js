@@ -3,10 +3,11 @@ import * as THREE from '../vendor/three.module.min.js';
 import { unpack } from './pack.js';
 import { computeNormals, expand, coverTris } from './kit.js';
 import { skinGeometry, seamNormals, packNormals, packUV, compact, withLods, freeShared } from './assemble.js';
-import { TexArray } from './textures.js';
+import { TexArray, marksLayer } from './textures.js';
+import { finishLevel, FAB_SLOTS } from './surface.js';
 import { Cloth } from './cloth.js';
 import { FX_SLOTS, setFxEnabled } from './shaders.js';
-import { FABRICS, MATERIALS } from './materials.js';
+import { FABRICS, MATERIALS, RELIEF, finishOf } from './materials.js';
 import { buildGlasses } from './glasses.js';
 import { Grid, bindTo, nearest, expandHair } from './bind.js';
 
@@ -29,6 +30,8 @@ export class Wardrobe {
     w.fab = new TexArray(tex, detail >= 2 ? 256 : 128, detail >= 1 ? Object.keys(FABRICS).length + 1 : 1, [128, 128, 128, 128], { repeat: true, alpha: 128, start: 8, step: 6 });
     w.limit = [8, 12, 16, 24, 32][Math.min(4, detail)];
     w.fabLayer = {};
+    w.finish = finishLevel(detail, !!q?.handheld);
+    w.fabU = { value: new Float32Array(FAB_SLOTS) };
     return w;
   }
   has(n) { return !!this.items[n]; }
@@ -44,7 +47,7 @@ export class Wardrobe {
   }
   fabric(n) {
     if (!FABRICS[n] || this.detail < 1) return 0;
-    if (!this.fabLayer[n]) { const i = this.fab.layer(`fabric/${n}.webp`); this.fab.map.get(`fabric/${n}.webp`).pin = 1; this.fabLayer[n] = i; }
+    if (!this.fabLayer[n]) { const i = this.fab.layer(`fabric/${n}.webp`); this.fab.map.get(`fabric/${n}.webp`).pin = 1; this.fabLayer[n] = i; this.fabU.value[i] = RELIEF.has(n) ? 1 : 0; }
     return this.fabLayer[n];
   }
   grid(ref) {
@@ -73,7 +76,7 @@ export class Wardrobe {
     it.uv = pk.f32(r.uv, 1 / 65532);
     it.lods = []; for (const l of r.lods) it.lods.push(l ? pk.view(l) : it.lods[it.lods.length - 1]);
     it.wl = it.lods.map(t => t.map(i => it.src[i]));
-    for (const k of ['slot', 'j', 'w', 'ao', 'cw', 'hide', 'cuv']) it[k] = V(k);
+    for (const k of ['slot', 'j', 'w', 'ao', 'scuff', 'cw', 'hide', 'cuv']) it[k] = V(k);
     if (r.cloth) it.cloth = this.cloth(it, r.cloth);
     return it;
   }
@@ -109,7 +112,7 @@ export class Wardrobe {
     const key = rec.key + '|' + body.name + '|' + head.name + '|' + k.toFixed(3) + '|' + from;
     let A = this.cache.get(key);
     if (A) { A.refs++; A.t = performance.now(); return A; }
-    const K = this.K; A = { key, refs: 1, t: performance.now(), nDyn: 0, cloth: [], layers: [], geos: [], from, used: [], lead: rec.lead };
+    const K = this.K; A = { key, refs: 1, t: performance.now(), nDyn: 0, cloth: [], layers: [], geos: [], from, used: [], lead: rec.lead, aged: rec.aged || 0 };
     const { N, seamN } = seamNormals(K, body, FP); A.seamN = seamN;
     const hidden = new Uint8Array(K.body.n); let anyHidden = false;
     const parts = [];
@@ -138,7 +141,8 @@ export class Wardrobe {
       }
       if (it.hide && p.s.cover !== false) { anyOver = true; for (let j = 0; j < over.length; j++) if (it.hide[j >> 3] & (128 >> (j & 7))) over[j] = 1; }
     }
-    A.skin = rec.noSkin ? null : skinGeometry(K, body, k, anyHidden ? hidden : null, N, from);
+    A.tuck = Math.max(0, ...parts.map(p => p.it.tuck || 0));
+    A.skin = rec.noSkin ? null : skinGeometry(K, body, k, anyHidden ? hidden : null, N, from, A.tuck);
     if (A.skin) A.geos.push(A.skin.geo);
     if (parts.length) this.mergeWear(A, parts, body, head, FP, k);
     A.hairs = [];
@@ -181,8 +185,11 @@ export class Wardrobe {
     for (const p of parts) { nv += p.it.src.length; for (let l = 0; l < 3; l++) ni[l] += (p.lods || p.it.lods)[l].length; }
     const pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), uv = new Float32Array(nv * 2);
     let bones = nb; for (const p of parts) if (p.it.cloth) bones += p.it.cloth.rows * p.it.cloth.cols;
-    const J = new (bones > 256 ? Uint16Array : Uint8Array)(nv * 4), W = new Uint8Array(nv * 4), col = new Uint8Array(nv * 4), col2 = new Uint8Array(nv * 4), mt = new Uint8Array(nv * 4), tx = new Float32Array(nv * 4);
+    const J = new (bones > 256 ? Uint16Array : Uint8Array)(nv * 4), W = new Uint8Array(nv * 4), col = new Uint8Array(nv * 4), col2 = new Uint8Array(nv * 4), mt = new Uint8Array(nv * 4), tx = new Float32Array(nv * 4), fin = new Uint8Array(nv * 4);
     const idx = ni.map(n => (nv > 65535 ? new Uint32Array(n) : new Uint16Array(n))), io = [0, 0, 0];
+    const armW = K.armW ||= armWeights(K);
+    const sh = body.jb[K.bi.upperArmL], el = body.jb[K.bi.handL];
+    A.arm = new THREE.Vector4(sh.x * k, sh.y * k, -Math.PI / 2 - Math.atan2(el.y - sh.y, el.x - sh.x), 0);
     let o = 0;
     for (const { s, it, lods, dressed } of parts) {
       const P = this.place(it, it, body, FP, k, A);
@@ -191,7 +198,10 @@ export class Wardrobe {
       const N = computeNormals(P, it.nt, new Float32Array(P.length), it.n);
       const mats = (s.m || [s]).map(mat), lay = this.mapLayer(it, A);
       if (lay) { A.layers.push(it.map); this.maps.map.get(it.map).pin++; }
-      const M = mats.map(m => ({ ...m, c: lin(m.c), c2: lin(m.c2 || m.c), f: this.fabric(m.f), sc: (it.uvm || 1) / ((FABRICS[m.f] || 0.05) * (m.fs || 1)) }));
+      const M = mats.map(m => {
+        const F = finishOf(s.wear !== undefined && m.wear === undefined ? { ...m, wear: s.wear } : m, it.name, A.aged);
+        return { ...m, c: lin(m.c), c2: lin(m.c2 || m.c), f: this.fabric(m.f) + 32 * F.kind, sc: 1 / ((FABRICS[m.f] || 0.05) * (m.fs || 1)), F };
+      });
       let cl = null;
       if (it.cloth) {
         const c = it.cloth, CP = this.place(it, c, body, FP, k, A);
@@ -209,7 +219,11 @@ export class Wardrobe {
         for (let a = 0; a < 3; a++) { col[d * 4 + a] = Math.min(255, m.c[a] * 255 + 0.5); col2[d * 4 + a] = Math.min(255, m.c2[a] * 255 + 0.5); }
         col[d * 4 + 3] = (1 - (1 - ao) * (m.ao ?? 1)) * 255; col2[d * 4 + 3] = (m.r2 ?? 1) * 255;
         mt[d * 4] = m.r * 255; mt[d * 4 + 1] = (m.mt || 0) * 255; mt[d * 4 + 2] = (m.sh || 0) * 255; mt[d * 4 + 3] = (m.cc || 0) * 255;
-        tx[d * 4] = lay; tx[d * 4 + 1] = m.f; tx[d * 4 + 2] = m.sc; tx[d * 4 + 3] = m.wear ?? s.wear ?? 0;
+        tx[d * 4] = lay; tx[d * 4 + 1] = m.f; tx[d * 4 + 2] = m.sc; tx[d * 4 + 3] = m.F.wear;
+        const sc = it.scuff ? it.scuff[v] : 0;
+        fin[d * 4] = (sc >> 4) * 17; fin[d * 4 + 1] = (sc & 15) * 17; fin[d * 4 + 2] = Math.min(255, m.F.imp * 255);
+        let arm = 0; for (let a = 0; a < 4; a++) arm += armW[it.j[v * 4 + a]] * it.w[v * 4 + a];
+        fin[d * 4 + 3] = Math.min(255, arm);
       }
       for (let l = 0; l < 3; l++) { const t = (lods || it.lods)[l]; for (let i = 0; i < t.length; i++) idx[l][io[l] + i] = t[i] + o; io[l] += t.length; }
       o += n;
@@ -217,7 +231,7 @@ export class Wardrobe {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', attr(pos, 3)); g.setAttribute('normal', packNormals(nor)); g.setAttribute('uv', packUV(uv));
     g.setAttribute('skinIndex', attr(J, 4)); g.setAttribute('skinWeight', attr(W, 4, true));
-    g.setAttribute('aCol', attr(col, 4, true)); g.setAttribute('aCol2', attr(col2, 4, true)); g.setAttribute('aMat', attr(mt, 4, true)); g.setAttribute('aTex', attr(tx, 4));
+    g.setAttribute('aCol', attr(col, 4, true)); g.setAttribute('aCol2', attr(col2, 4, true)); g.setAttribute('aMat', attr(mt, 4, true)); g.setAttribute('aTex', attr(tx, 4)); g.setAttribute('aFin', attr(fin, 4, true));
     A.wear = compact(g, idx, A.from); A.geos.push(g);
   }
 
@@ -248,8 +262,9 @@ export class Wardrobe {
     const A = fig.asm;
     if (A.wear) {
       const geo = fig.shareGeo(A.wear);
-      fig.wearMesh = fig.mesh(geo, fig.mat('wear', { tMaps: this.maps.u, tDetail: this.fab.u }, { tint: A.tint, params: { side: THREE.DoubleSide } }), 'wear');
+      fig.wearMesh = fig.mesh(geo, fig.mat('wear', { tMaps: this.maps.u, tDetail: this.fab.u, uFab: this.fabU, uArm: { value: A.arm }, ...(this.finish ? { tMarks: marksLayer(this.tex, this.detail) } : {}) }, { tint: A.tint, finish: this.finish, params: { side: THREE.DoubleSide } }), 'wear');
       fig.lods.push({ geo, idx: A.wear.lods, L: A.wear.L });
+      if (A.tuck) fig.wearMesh.material.userData.tuck = A.tuck;
     }
     for (const hr of A.hairs) {
       const geo = fig.shareGeo(hr), hp = hr.face ? {} : rec.hairP || {};
@@ -316,6 +331,16 @@ export class Wardrobe {
     if (!this.cache.size) { this._g = {}; this._cd = {}; this.maps.trim(); for (const m of this._hd?.values() || []) m.dispose(); this._hd?.clear(); }
   }
   dispose() { for (const a of [...this.cache.values()]) this.drop(a); for (const m of this._hd?.values() || []) m.dispose(); }
+}
+
+/** How far each bone belongs to an arm. */
+function armWeights(K) {
+  const w = new Float32Array(K.bones.length);
+  for (let i = 0; i < w.length; i++) {
+    const p = K.parents[i], n = K.bones[i];
+    w[i] = /^upperArm/.test(n) ? 1 : /^shoulderHalf/.test(n) ? 0.5 : p >= 0 && w[p] === 1 ? 1 : 0;
+  }
+  return w;
 }
 
 export function mat(m) {

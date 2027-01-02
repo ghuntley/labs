@@ -14,8 +14,45 @@ export function seamNormals(K, body, FP) {
   return { N, seamN: out };
 }
 
-export function skinGeometry(K, body, k, hidden, N, from = 0) {
+/** Per body vertex: occlusion, and how thin the flesh is (fingers most, the edge of the hand a little). */
+function bodyShade(K) {
+  if (K.bodyShade) return K.bodyShade;
+  const B = K.body, thin = K.bones.map(n => (/^(index|middle|ring|pinky|thumb)[23]/.test(n) ? 0.8 : /^(index|middle|ring|pinky)1/.test(n) ? 0.6 : /^thumb1/.test(n) ? 0.25 : /^hand/.test(n) ? 0.12 : /^toe/.test(n) ? 0.4 : 0));
+  const o = K.bodyShade = new Uint8Array(B.n * 2);
+  for (let i = 0; i < B.n; i++) {
+    let t = 0; for (let a = 0; a < 4; a++) t += (thin[B.j[i * 4 + a]] || 0) * B.w[i * 4 + a];
+    o[i * 2] = K.bodyAO[i]; o[i * 2 + 1] = Math.min(255, t);
+  }
+  return o;
+}
+
+/** How far skin around the neck and shoulders draws in under a garment cut closer than the body. */
+export function tuckAt(x, y, sh) {
+  const a = Math.abs(x) / sh.x, t = Math.min(1, Math.max(0, (a - 0.42) / 0.3)), u = Math.min(1, Math.max(0, (y / sh.y - 0.67) / 0.1));
+  const far = Math.min(1, Math.max(0, (1.9 - a) / 0.3)); // forearms and hands stay as they are
+  return t * t * (3 - 2 * t) * u * far;
+}
+
+/** Draw skin positions (scaled by k) in along their normals. */
+export function tuckSkin(P, N, sh, k, tuck) {
+  for (let i = 0; i < P.length; i += 3) {
+    const d = tuck * k * tuckAt(P[i] / k, P[i + 1] / k, sh);
+    if (d > 0) for (let a = 0; a < 3; a++) P[i + a] -= N[i + a] * d;
+  }
+  return P;
+}
+/** The same for the base of the neck on the head mesh. */
+export function tuckNeck(P, n, sh, k, tuck) {
+  for (let i = 0; i < n * 3; i += 3) {
+    const d = tuck * tuckAt(P[i] / k, P[i + 1] / k, sh); if (d <= 0) continue;
+    P[i] -= Math.sign(P[i]) * d * 0.5 * k; P[i + 1] -= d * 0.8 * k; P[i + 2] = sh.z * k + (P[i + 2] - sh.z * k) * (1 - d * 6);
+  }
+  return P;
+}
+
+export function skinGeometry(K, body, k, hidden, N, from = 0, tuck = 0) {
   const B = K.body, P = body.pos.map(v => v * k);
+  if (tuck) tuckSkin(P, N, body.jb[K.bi.upperArmL], k, tuck);
   const lods = B.wl.map((wt, l) => {
     if (l < from) return null;
     if (!hidden) return B.lods[l];
@@ -33,7 +70,7 @@ export function skinGeometry(K, body, k, hidden, N, from = 0) {
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', attr(expand(src, P, 3), 3)); g.setAttribute('normal', packNormals(expand(src, N, 3))); g.setAttribute('uv', packUV(uv));
   g.setAttribute('skinIndex', attr(expand(src, B.j, 4), 4)); g.setAttribute('skinWeight', attr(expand(src, B.w, 4), 4, true));
-  g.setAttribute('aAO', attr(expand(src, K.bodyAO, 1), 1, true));
+  g.setAttribute('aAO', attr(expand(src, bodyShade(K), 2), 2, true));
   const made = new Map();
   return withLods(g, lods.map(t => { if (!made.has(t)) made.set(t, t.map(i => map[i])); return made.get(t); }));
 }

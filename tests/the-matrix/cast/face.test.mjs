@@ -144,10 +144,35 @@ test('skin lighting still finds the renderer\'s light code', async t => {
   if (!gfx?.installChunks) return t.skip('no renderer in this checkout');
   gfx.installChunks();
   assert.ok(skinHook(), 'gfx/shaders.js changed where cast/skinlight.js reads it');
+  // a rim the renderer adds to skin is taken over, so skin is not rimmed twice
+  if (THREE.ShaderChunk.lights_fragment_maps.includes('defined(C_PROBE) && defined(C_SKIN)')) assert.ok(skinHook().maps.includes('#define C_RIM'), 'the renderer\'s rim on skin changed shape');
   const cast = await load(2), f = cast.create('morpheus:coat');
   for (const m of f.mats) {
     const sh = compile(m), k = m.userData.kind;
     assert.equal(sh.fragmentShader.includes('#define C_PROBE'), ['skin', 'body', 'mouth', 'eye', 'hair', 'lens'].includes(k), k);
   }
   f.dispose(); cast.dispose();
+});
+
+test('shoulders draw in under the close-cut shirt, also when another figure borrows it', async () => {
+  const cast = await load(2), donor = cast.create('neo:shirt', { hero: true, lod: 0 }), host = cast.create('neo:shirtless');
+  const pos = f => f.bodyMesh.geometry.attributes.position, sh = host.body.jb[host.K.bi.upperArmL], hand = host.body.jb[host.K.bi.handL];
+  // the wearer's own hands keep their shape
+  const reach = f => { let m = 0; const P = pos(f); for (let i = 0; i < P.count; i++) m = Math.max(m, P.getX(i)); return m; };
+  assert.ok(Math.abs(reach(donor) - reach(host)) < 1e-4);
+  const before = Float32Array.from(pos(host).array), neck = Float32Array.from(host.face.base);
+  const lent = new THREE.SkinnedMesh(donor.wearMesh.geometry, donor.wearMesh.material);
+  host.root.add(lent);
+  let moved = 0, P = pos(host).array;
+  for (let i = 0; i < P.length; i += 3) {
+    const d = Math.hypot(P[i] - before[i], P[i + 1] - before[i + 1], P[i + 2] - before[i + 2]);
+    moved = Math.max(moved, d);
+    if (Math.abs(before[i]) > hand.x * 0.95 || Math.abs(before[i]) < sh.x * 0.3) assert.equal(d, 0);
+  }
+  assert.ok(moved > 0.01 && moved < 0.05, `moved ${moved}`);
+  assert.notDeepEqual(host.face.base, neck);
+  lent.removeFromParent();
+  assert.deepEqual(Float32Array.from(pos(host).array), before); assert.deepEqual(host.face.base, neck);
+  host.root.add(lent); host.update(1 / 30, { dist: 1 });
+  host.dispose(); donor.dispose(); cast.dispose();
 });

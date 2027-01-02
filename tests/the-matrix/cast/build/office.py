@@ -112,6 +112,30 @@ def cuff(F, g, side, t0=1.76, t1=1.985, slot=0, bslot=4):
     return c + attach(bt, c)
 
 
+def soft_shoulders(g, F, drop=0.018, slim=0.2):
+    """Let the shoulder line fall away from the neck and take the bulk off the deltoid. The skin beneath is hidden."""
+    s = F.s; C = coords(g, F); V = g.V.copy(); D = np.zeros_like(V); cap = np.zeros(len(V))
+    for sd, sg in (('L', 1), ('R', -1)):
+        a, b = F.J['upperArm' + sd], F.J['foreArm' + sd]; ax = norm(b - a); L = np.linalg.norm(b - a)
+        mine = (V[:, 0] * sg > 0).astype(float)
+        t = (V - a) @ ax / L; cen = a + np.outer(t * L, ax); r = V - cen
+        out = norm(np.array([sg * abs(ax[1]), abs(ax[0]), 0.0]))  # across the arm, toward the outside of the shoulder
+        along = ss(-0.3, 0.0, t) * (1 - 0.55 * ss(0.2, 0.7, t)) * ss(1.1, 0.7, t)
+        outer = ss(-0.04, 0.03, r @ out)
+        k = along * outer * mine * ss(0.14, 0.10, np.linalg.norm(r, axis=1)) * ss(0.1, 0.5, C['arm'] + 0.3 * outer)
+        D -= r * (slim * k)[:, None]
+        # slope of the trapezius
+        x = V[:, 0] * sg
+        top = ss(a[1] - 0.08 * s, a[1] + 0.03 * s, V[:, 1])
+        D[:, 1] -= drop * s * ss(0.09 * s, 0.22 * s, x) * ss(0.38 * s, 0.25 * s, x) * top * mine
+        cap = np.maximum(cap, np.exp(-(np.linalg.norm(V - a - [0, 0.03, 0], axis=1) / 0.10) ** 2))
+    g.V = V + smooth(D, g.A, 10)
+    # round off the cap and let it follow the arm more gradually
+    g.V = taubin(g.V, g.A, 30, mask=cap)
+    g.W = smooth(g.W, g.A, 16, 0.5, mask=cap)
+    return g
+
+
 @functools.lru_cache(None)
 def parts(name):
     F = form(name); s = F.s; N = Neck(F); wy = F.y(WAIST)
@@ -124,7 +148,8 @@ def parts(name):
     def ease(C):
         a = ss(0.3, 0.7, C['arm'])
         body_ = 0.008 + 0.012 * ss(wy + 0.25, wy + 0.06, C['y']) * ss(wy - 0.01, wy + 0.05, C['y'])
-        arm = 0.007 + 0.009 * ss(0.2, 1.5, C['ta']) - 0.007 * ss(1.6, 1.8, C['ta'])
+        arm = 0.004 + 0.011 * ss(0.3, 1.5, C['ta']) - 0.006 * ss(1.6, 1.8, C['ta'])
+        body_ = body_ * (1 - 0.5 * ss(F.y(1.36), F.y(1.46), C['y']))
         h = F.neck_coords(np.stack([C['x'], C['y'], C['z']], 1))[0]
         return lerp(body_, arm, a) * (1 - 0.4 * ss(-0.03, 0.01, h) * (1 - a))
     g = shell(F, field, ease, relax=12, drape=0.85, loose=0.45, fall=0.12)
@@ -139,7 +164,8 @@ def parts(name):
     g.V = g.V - N.dir(th) * pull[:, None]
     # the skin of the neck belongs to the head mesh and reaches out over the shoulders
     near = (h > -0.14) & (C['arm'] < 0.3)
-    g.V = coherent_out(g, F.S, np.where(near, lerp(0.011, 0.004, k) * s, 0.0))
+    g.V = coherent_out(g, F.S, np.where(near, lerp(0.011, 0.004, k) * s * (1 - 0.6 * ss(0.09, 0.15, np.abs(g.V[:, 0]))), 0.0))
+    soft_shoulders(g, F)
 
     def lease(C):
         return 0.009 + 0.008 * ss(wy, wy - 0.15, C['y'])
@@ -219,6 +245,11 @@ def office(F, name):
         B.seam(np.where(f2 & (y > wy - 0.2), C['ax'] - (0.12 * s + (wy - y) * 0.35), 1), w, 0.0012, 0.0)
         B.seam(np.where(k & (z < zc(F)) & (np.abs(C['ax'] - 0.09 * s) < 0.06), y - (wy - 0.09), 1), w, 0.0015, 0.0)
     return finish(F, name, [g, col, *cf, p, waist_belt(F, p)], paint, 11, 0.9, 1024, 0.004, 'top')
+
+
+def under_shoulders(F, P):
+    """Hidden skin around the shoulders, which the softened shirt passes inside."""
+    return (np.abs(P[:, 0]) > 0.11 * F.s) & (P[:, 1] > F.y(1.0)) & (np.abs(P[:, 0]) < abs(F.J['foreArmL'][0]) + 0.05)
 
 
 def covered(F):
