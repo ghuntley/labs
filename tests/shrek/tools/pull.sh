@@ -8,9 +8,8 @@ cd "$(git rev-parse --show-toplevel)"
 src=$1; shift
 paths() { case $1 in swamp|duloc|wilds) c=realms/$1;; *) c=$1;; esac; echo "games/shrek/$c games/shrek/assets/$1 tests/shrek/$1"; }
 [ "$src" = --reset ] || { git fetch -q origin "$src"; base=$(git merge-base HEAD FETCH_HEAD); }
-# In the polish pass the world helper holds the wilds.
-case $src in *shrek-world*) W="gfx nature fx wilds vendor";; *) W="gfx nature fx vendor";; esac
-case $src in *shrek-story*) S="swamp duloc";; *) S="swamp duloc wilds";; esac
+# Each realm has its own holder: name it (swamp, duloc, wilds).
+W="gfx nature fx vendor"; S="swamp"
 mods=""; for o in "$@"; do case $o in world) mods="$mods $W";; cast) mods="$mods heroes beasts folk";; story) mods="$mods $S";; *) mods="$mods $o";; esac; done
 for o in $mods; do for p in $(paths "$o"); do
   if [ "$src" = --reset ]; then rm -rf "$p"; git checkout -q HEAD -- "$p" 2>/dev/null || true
