@@ -442,11 +442,33 @@ def s_tub(m):
 
 @held
 def s_slung(m):
-    """The holdall slung over a right shoulder. Origin at the wearer's upper chest; the strap runs from the fist over the shoulder to the bag."""
+    """The holdall slung over a right shoulder. Origin at the wearer's upper chest; the strap runs from the fist over the shoulder to the bag,
+    which lies across the back."""
     import world
     from shapes import sweep, rrect
-    with m.at(-.06, -.5, -.27, rz=-.25): world.bag(m, .56, .3, .26)
-    m.m('cloth', '#8a201c')
-    for dx, e in ((-.016, -.1), (.016, .1)):
-        x = -.145 + dx
-        sweep(m, spline([(x, .03, .16), (x, .09, .155), (x + .005, .15, .11), (x + .01, .18, .03), (x + .015, .17, -.06), (x + .03, .1, -.13), (x + .06, -.05, -.17), (-.06 + e - .07, -.24 - e * .25, -.27)], 5), rrect(.008, .03, .002, 1), up=(1, 0, 0))
+    with m.at(-.03, -.45, -.185, rz=-.35): world.bag(m, .5, .27, .22)
+    m.m('cloth', '#3a3a3e')
+    x = -.14
+    path = [(x - .005, .03, .165), (x, .09, .17), (x, .15, .14), (x + .005, .2, .085), (x + .01, .222, .02), (x + .012, .21, -.05), (x + .015, .16, -.105), (x + .02, .08, -.135), (-.1, -.02, -.16), (-.02, -.09, -.185), (.07, -.12, -.185)]
+    sweep(m, spline(path, 5), rrect(.012, .045, .004, 1), up=(1, 0, 0))
+
+
+@prop
+def s_helmet(m):
+    """A London bobby's custodian helmet. Origin at the middle of the band."""
+    rx, rz = .094, .112
+    prof = [(1.0, 0), (1.01, .03), (.99, .07), (.93, .11), (.8, .15), (.6, .185), (.35, .208), (.1, .218), (0, .22)]
+    with m.at(sc=(rx / rz, 1, 1)):
+        m.m('cloth', '#1a1d28'); m.lathe([(rz * k, y) for k, y in prof], 24)
+        m.m('gloss', '#0c0d10'); m.lathe([(rz * 1.02, -.005), (rz * 1.025, .022)], 24)
+        # brim, longer fore and aft
+        a = np.linspace(0, 2 * PI, 33); ext = 1.08 + .42 * np.maximum(np.sin(a), 0) ** 1.5 + .3 * np.maximum(-np.sin(a), 0) ** 1.5
+        inner = np.stack([np.cos(a) * rz, np.zeros(33), np.sin(a) * rz], 1); outer = np.stack([np.cos(a) * rz * ext, -.035 * (ext - 1) / .5 - .004, np.sin(a) * rz * ext], 1)
+        m.sheet(np.array([inner, outer]), (0, 1, 0), both=True)
+        m.m('chrome', '#c8ccd0'); m.lathe([(.022, .212), (.024, .222), (.012, .228), (.014, .24), (0, .25)], 10)
+    m.m('chrome', '#d0d4d8')
+    with m.at(0, .075, rz * .99, rx=-.12):
+        pts = [((.04 if i % 2 == 0 else .026) * math.cos(i * PI / 8), (.046 if i % 2 == 0 else .03) * math.sin(i * PI / 8)) for i in range(16)]
+        m.extrude(pts, -.004, .006); m.m('gloss', '#8a1c1c'); disc(m, 0, 0, .008, .013, 10)
+    m.m('gloss', '#0c0d10')
+    for sx in (-1, 1): m.ball(sx * rx, .012, .02, .008, 6)

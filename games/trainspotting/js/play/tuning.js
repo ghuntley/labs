@@ -4,7 +4,7 @@ export const BPM = { title: 124, chase: 156, swagger: 104, drift: 70, comic: 116
 
 export const P = {
   // short moments
-  timingPeriodSec: 1.7, timingZone: 0.24, timingPerfect: 0.1, timingGraceSec: 0.3, timingMisses: 4,
+  timingPeriodSec: 2.2, timingZone: 0.26, timingPerfect: 0.1, timingGraceSec: 0.3, timingMisses: 4, timingMissWiden: 0.04, timingZoneMax: 0.55, timingCoolSec: 0.25,
   holdSec: 1.6, holdDrainPerSec: 0.6,
   balanceDriftPerSec: 0.8, balancePushPerSec: 2.6, balanceZone: 0.35, balanceSec: 6,
   rhythmWindowMs: 180, rhythmPerfectMs: 70, rhythmLeadSec: 1.6,
@@ -19,7 +19,7 @@ export const P = {
   chaseMps: 7.4, chaseSprintMps: 9.2, chaseStrafeMps: 4.6, chaseHalfWidthM: 3.2, chaseLeadM: 11, chaseMaxLeadM: 18,
   chaseGainMps: 0.55, chaseLossMps: 0.25, chaseTripM: 4.2, chaseTripSec: 0.7, chaseTripSlow: 0.45,
   chaseJumpM: 0.95, chaseVaultLift: 0.5, chaseJumpSec: 0.3, chaseFallMul: 1.6, chaseVaultWindowM: 3.6, chaseLateMs: 110,
-  chaseGapM: 17, chaseGapMinM: 11, chaseFirstM: 22, chaseHurtK: 0.7, chaseStaminaSec: 3.2, chaseStaminaRegen: 0.35, chaseWindedTo: 0.3, chaseLandSec: 0.25,
+  chaseGapM: 17, chaseGapMinM: 11, chaseFirstM: 22, chaseHurtK: 0.7, chaseStaminaSec: 3.2, chaseStaminaRegen: 0.35, chaseWindedTo: 0.3, chaseRush: 0.3, chaseLandSec: 0.25,
   chaseLootM: 1.3, chaseNearM: 0.7, chaseNearGainM: 0.8, chaseCamBackM: 3.7, chaseCamUpM: 1.85,
 
   // dash

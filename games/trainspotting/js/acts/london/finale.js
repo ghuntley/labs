@@ -111,25 +111,40 @@ export function cigSmoke(g, who, o = {}) {
   return wisp(g, kit => { const f = kit.figure(p.id); if (!f || p.hidden || p.held !== 'cigarette') return null; const q = f.bonePos('handR'); v[0] = q.x; v[1] = q.y + 0.08; v[2] = q.z; return v; }, o);
 }
 
-// A small flame, for lighting a cigarette. st: { on, at: [x,y,z], shake }
+// A lighter flame, for lighting a cigarette. st: { on, at: [x,y,z], who, off }
 export function flame(g, st) {
-  const L = g.light(st.at, '#ffa040', 0, 2.5);
-  const t = g.every(() => { L.p = [st.at[0], st.at[1] + 0.05, st.at[2]]; L.i = st.on ? 0.12 + Math.sin(g.time * 23) * 0.02 : 0; });
+  const L = g.light(st.at, '#ffb060', 0, 1.2);
+  const t = g.every(() => { L.p = [st.at[0], st.at[1] + 0.12, st.at[2]]; L.i = st.on ? 0.04 + Math.sin(g.time * 23) * 0.006 : 0; });
   const h = g.gfx(kit => {
     const { THREE } = kit;
-    const m = kit.add(new THREE.Mesh(new THREE.PlaneGeometry(0.03, 0.06).translate(0, 0.03, 0), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uT: kit.G.uTime },
+    const m = kit.add(new THREE.Mesh(new THREE.PlaneGeometry(0.024, 0.05).translate(0, 0.025, 0), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uT: kit.G.uTime },
       vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; vec4 mv = modelViewMatrix * vec4(0.,0.,0.,1.); mv.xy += position.xy; gl_Position = projectionMatrix * mv; }',
-      fragmentShader: `uniform float uT; varying vec2 vUv; void main(){ vec2 p = vUv; p.x -= 0.5 + sin(uT * 17.0) * 0.05 * p.y; float w = 0.32 * sin(3.14159 * pow(p.y, 0.6));
-        float a = smoothstep(w, w * 0.2, abs(p.x)); vec3 c = mix(vec3(0.3, 0.5, 2.0), vec3(4.0, 2.0, 0.5), smoothstep(0.05, 0.4, p.y)); gl_FragColor = vec4(c * a, 1.0); }` })));
+      fragmentShader: `uniform float uT; varying vec2 vUv; void main(){ vec2 p = vUv; p.x -= 0.5 + sin(uT * 17.0) * 0.06 * p.y; float w = 0.4 * sin(3.14159 * pow(p.y, 0.6));
+        float a = smoothstep(w, w * 0.3, abs(p.x)); vec3 c = mix(vec3(0.2, 0.3, 1.0), vec3(3.0, 1.6, 0.5), smoothstep(0.05, 0.4, p.y)); gl_FragColor = vec4(c * a, 1.0); }` })));
     m.frustumCulled = false; m.renderOrder = 9;
-    const glow = kit.add(haloOf(kit, [1.2, 0.6, 0.2], 0.35));
-    const body = kit.add(new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.07, 0.012), kit.mat({ color: 0xb02a20, roughness: 0.3 })));
+    const glow = kit.add(haloOf(kit, [0.6, 0.3, 0.1], 0.1));
+    const body = kit.add(new THREE.Group());
+    const shell = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.065, 0.012), kit.mat({ color: 0x8a2a20, roughness: 0.4 })); shell.position.y = -0.045;
+    const cap = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.014, 0.012), kit.mat({ color: 0x999999, roughness: 0.3, metalness: 0.8 })); cap.position.y = -0.007; body.add(shell, cap);
     const q = new THREE.Vector3();
-    return { update: () => { const f = st.who && kit.figure(st.who); if (f) { f.bonePos('handR', q); const p = g.who(st.who); st.at = [q.x + p.b.fx * 0.08 + st.off[0], q.y + 0.1 + st.off[1], q.z + p.b.fz * 0.08 + st.off[2]]; }
-      m.visible = glow.visible = !!st.on; body.visible = !st.hide; m.position.set(...st.at); glow.position.set(st.at[0], st.at[1] + 0.03, st.at[2]); body.position.set(st.at[0], st.at[1] - 0.037, st.at[2]); }, dispose: () => scrap(kit) };
+    return { update: () => { const f = st.who && kit.figure(st.who); if (f) { f.bonePos('handR', q); const p = g.who(st.who); st.at = [q.x + p.b.fx * 0.1 + st.off[0], q.y + 0.1 + st.off[1], q.z + p.b.fz * 0.1 + st.off[2]]; body.rotation.y = p.ry; }
+      m.visible = glow.visible = !!st.on; body.visible = !st.hide; m.position.set(...st.at); glow.position.set(st.at[0], st.at[1] + 0.015, st.at[2]); body.position.set(...st.at); }, dispose: () => scrap(kit) };
   });
   st.remove = () => { t.remove(); h.remove(); L.remove(); };
   return st;
+}
+
+// The wet patch a spilled pint leaves on the carpet.
+export function puddle(g, x, z, r = 0.45) {
+  const t0 = g.time;
+  return g.gfx(kit => {
+    const { THREE } = kit;
+    const m = kit.add(new THREE.Mesh(new THREE.PlaneGeometry(r * 2, r * 2).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uN: kit.G.uNoise, uK: { value: 0 } }, vertexShader: VERT,
+      fragmentShader: `uniform sampler2D uN; uniform float uK; varying vec2 vUv; void main(){ vec2 p = vUv - .5; float n = texture2D(uN, vUv * 0.8).r; float e = smoothstep(0.42, 0.3, length(p) + (n - 0.5) * 0.35);
+        float f = smoothstep(0.7, 0.85, texture2D(uN, vUv * 5.0).g) * e; gl_FragColor = vec4(mix(vec3(0.04, 0.025, 0.01), vec3(0.4, 0.36, 0.3), f * 0.35), e * 0.65 * uK); }` })));
+    m.position.set(x, 0.012, z); m.renderOrder = 4;
+    return { update: () => { const u = Math.min(1, (g.time - t0) / 0.6); m.material.uniforms.uK.value = u; m.scale.setScalar(0.4 + 0.6 * u); }, dispose: () => scrap(kit) };
+  });
 }
 
 // Dawn burning through the drawn gold curtains of the `hotel` room. st: { k }
@@ -279,13 +294,15 @@ export function sunrise(g, st) {
 const S_ = Math.sin;
 const ARMS = {
   // a bag slung over the right shoulder
-  sling: t => ({ R: [[-0.16, 0.0 + S_(t * 2) * 0.003, 0.19], [-0.5, -1, 0.1], [0.15, 1, -0.15], [0.9, -0.1, -0.4], 1.35] }),
+  sling: t => ({ R: [[-0.17, 0.0 + S_(t * 2) * 0.003, 0.2], [-0.5, -1, 0.1], [0.3, 1, -0.15], [0.6, -0.1, -0.8], 1.35] }),
   // nursing a hurt hand against the chest
   clutch: t => ({ L: [[0.02, -0.2 + S_(t * 5) * 0.01, 0.27], [0.8, -1, 0], [-0.8, 0.2, 0.5], [0, 1, 0], 0.7], R: [[-0.08, -0.17 + S_(t * 5) * 0.01, 0.3], [-0.8, -1, 0], [0.8, 0.1, 0.5], [0.2, -1, 0], 0.6] }),
   // holding something out, trembling by k
   offer: (t, k) => { const a = 0.004 + k * 0.022; return { R: [[-0.08 + S_(t * 31) * a, 0.0 + S_(t * 27 + 1) * a, 0.46 + S_(t * 23) * a * 0.5], [-0.6, -1, -0.2], [0.1, 0.2, 1], [0.8, 0.6, 0], 0.6] }; },
+  // a lighter held up to someone's cigarette, trembling by k
+  lighter: (t, k) => { const a = 0.003 + k * 0.018; return { R: [[-0.04 + S_(t * 31) * a, 0.06 + S_(t * 27 + 1) * a, 0.42 + S_(t * 23) * a * 0.5], [-0.6, -1, -0.2], [0.2, 0.15, 1], [1, 0.1, -0.2], 1.2] }; },
   // a cigarette at the lips, waiting for a light
-  light: () => ({ R: [[-0.06, 0.13, 0.2], [-0.6, -1, 0], [0.3, 0.8, 0.3], [0.5, 0, -0.8], 0.5] }),
+  light: () => ({ R: [[-0.1, 0.12, 0.17], [-0.8, -1, 0], [0.5, 0.8, 0.3], [0.3, 0, -0.9], 0.6] }),
   // splashing water on the face
   wash: t => { const u = 0.5 + 0.5 * S_(t * 6); const r = s => [[s * 0.08, -0.35 + u * 0.4, 0.4 - u * 0.16], [s, -1, 0], [-s * 0.3, 0.3 + u, 1 - u], [-s * 0.3, 1 - u, -u], 0.4]; return { L: r(1), R: r(-1) }; },
   // hands up, backing off
@@ -340,5 +357,26 @@ export function arms(g) {
       update() { for (const id in g.cast) { const p = g.cast[id]; if (!p.arms || p.animal) continue; const f = kit.figure(id); if (f?.bones && !hooked.has(f)) { hook(f, id); f.fresh = true; f.update(0.016); f.fresh = false; f.root.updateMatrixWorld(true); } } },
       dispose() { hooked.clear(); },
     };
+  });
+}
+
+// Puts London helmets on policemen modelled in Scottish caps. List 's_helmet' in the scene's `need`.
+export function helmets(g, ids) {
+  return g.gfx(kit => {
+    const done = [];
+    const fit = f => {
+      const hi = f.bones.findIndex(b => b.name === 'head'), h = f.rest[hi], ey = h.y + f.eye[1];
+      const cap = f.meshes.find(m => m.userData.kind === 'kit');
+      if (cap) {
+        const geo = cap.geometry.clone(), P = geo.attributes.position, I = geo.index.array, keep = [];
+        for (let i = 0; i < I.length; i += 3) if (P.getY(I[i]) < ey + 0.03) keep.push(I[i], I[i + 1], I[i + 2]);
+        geo.setIndex(keep); done.push({ cap, was: cap.geometry, geo }); cap.geometry = geo;
+      }
+      const o = kit.prop('s_helmet'); o.userData.keep = true; o.traverse(c => { c.userData.keep = true; });
+      o.position.set(0, f.eye[1] + 0.05, 0.012); o.rotation.x = -0.06; f.bones[hi].add(o); done.push({ o });
+    };
+    const seen = new Set();
+    return { update() { for (const id of ids) { const f = kit.figure(id); if (f?.bones && !seen.has(f)) { seen.add(f); fit(f); } } },
+      dispose() { for (const d of done) { if (d.o) d.o.removeFromParent(); else { d.cap.geometry = d.was; d.geo.dispose(); } } } };
   });
 }

@@ -108,7 +108,9 @@ try {
     await talking(a); await a.mouse.click(640, 300);
     await asking(a); await a.keyboard.press('Digit2'); await wait(a, () => F.log[0] === 1);
     await wait(a, () => TS.game.roam);
-    const p0 = await pos(a); await a.keyboard.down('KeyW'); await moved(a, p0); await a.keyboard.up('KeyW');
+    const p0 = await pos(a); await a.keyboard.down('KeyW'); await moved(a, p0);
+    // a word in passing does not take the key away
+    await ev(a, () => { TS.game.say('a.1'); }); await talking(a); await ev(a, () => TS.game.skipTalk()); await moved(a, await pos(a), 0.3); await a.keyboard.up('KeyW');
     const y0 = await ev(a, () => TS.stage.yaw); await a.mouse.move(600, 300); await a.mouse.down(); await a.mouse.move(700, 300, { steps: 5 }); await a.mouse.up();
     await wait(a, y => Math.abs(TS.stage.yaw - y) > 0.2, y0);
     await toItem(a); await a.waitForSelector('#prompt:not([hidden])'); await a.keyboard.press('KeyE');

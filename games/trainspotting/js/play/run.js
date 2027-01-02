@@ -146,13 +146,13 @@ export class Chase extends Play {
     this.lead = Math.min(this.lead, this.maxLead);
     this.crew(dt);
     if ((this.barkT -= dt) <= 0) { this.barkT = this.r(5, 9); this.bark(this.lead < 6 && this.o.barks?.close || this.o.barks?.all || (isRef(this.o.barks) ? this.o.barks : null)); }
-    g.intensity = clamp(1.1 - this.lead / this.maxLead, 0.5, 1); g.grade({ hurt: this.lead < 4 ? 0.35 : 0 }, 4);
+    g.intensity = clamp(1.1 - this.lead / this.maxLead, 0.5, 1); g.grade({ hurt: this.lead < 4 ? 0.35 : 0, rush: Math.max(this.g0.rush || 0, sprint ? P.chaseRush : 0) }, 4);
     this.hud();
     for (const b of this.beats) if (!b.done && u >= b.at) { b.done = true; if (this.call(b.fn || b.say)) return; }
     if (this.lead <= 0.6 && !this.caught) return this.fail('They caught you');
     if (this.caught && this.lead < 0.8) this.lead = 0.8;
     if (this.s >= R.len - 0.5) {
-      me.dy = 0; me.roll = 0; g.grade({ hurt: 0 });
+      me.dy = 0; me.roll = 0; g.grade({ hurt: 0, rush: this.g0.rush || 0 });
       if (this.caught) { g.sfx('grab'); g.sfx('thud'); g.shake(0.5); me.act('stumble', 0.8); for (const c of this.chasers) c.p.act('grab', 0.8); }
       else g.sfx('whoosh');
       this.finish(clamp(1 - this.trips * 0.15, 0.3, 1), { trips: this.trips, loot: this.got, caught: this.caught }, this.caught ? 0.8 : 0.2);

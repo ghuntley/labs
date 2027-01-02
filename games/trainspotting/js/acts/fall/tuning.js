@@ -25,6 +25,10 @@ export const K = {
   handsSec: 6, handsDriftPerSec: 0.8, handsPushPerSec: 2.6, handsZone: 0.34, handsJoltEverySec: 2.2, handsJolt: 0.7, handsWarnSec: 0.6, handsOutSec: 6,
   // easing the bag out from under Begbie's arm
   easeSec: 7, easeStirEverySec: 2.2, easeWarnSec: 0.7, easeStirSec: 1.3, easeGraceSec: 0.25, easeNoisePerSec: 1.1, easeCalmPerSec: 0.45,
+  // creeping out of the room with the bag
+  creepPace: 0.55, creepFirstSec: 1.6, creepEverySec: 2.6, creepStirSec: 1.5, creepNoisePerSec: 0.8,
+  // taking the room apart
+  wreckSwingSec: 0.4, wreckCamUpM: 2.15, wreckCamBackM: 3.1, wreckCamFovDeg: 62,
   // the dawn walk
   strideEverySec: 0.87, strideWindowMs: 220, strideMps: 1.7, strideBriskMps: 2.3, strideSteerMps: 2.2, strideAheadM: 9, strideGapM: 3.4, strideReachM: 0.75, strideLaneM: 1.05,
 };

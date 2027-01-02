@@ -203,8 +203,8 @@ body.touch #keys { display: none; }
   #tl { width: calc(100vw - 150px); max-width: 340px; } #tr { max-width: 130px; } #tr:has(#skipbtn:not([hidden])) { max-width: none; }
 }
 @media (max-aspect-ratio: 1/1) and (max-height: 720px) {
-  #hud.ctl #sub { font-size: .95em; line-height: 1.2; } #hud.ctl #bottom { bottom: calc(var(--sb) + 150px); }
-  #pads { bottom: calc(var(--sb) + 12px); } #pads [data-act=run] { right: 96px; bottom: 76px; width: 52px; height: 52px; } #stick { top: calc(100% - var(--sb) - 80px); }
+  #hud.ctl #sub { font-size: .95em; line-height: 1.2; } #hud.ctl #bottom { bottom: calc(var(--sb) + 138px); }
+  #pads { bottom: calc(var(--sb) + 12px); } #pads [data-act=run] { right: 96px; bottom: 68px; width: 52px; height: 52px; } #stick { top: calc(100% - var(--sb) - 80px); }
   #opts button { padding: .35em .7em; font-size: .92em; line-height: 1.2; } #choices, #opts { gap: 4px; } #choices.long #opts button { font-size: .86em; padding: .3em .6em; }
 }
 @media (max-height: 500px) {
