@@ -87,8 +87,16 @@ float relief(vec2 uv){
       if (vW.y > 1.0 && vViewPosition.z < uClear) { float keep = smoothstep(uClear*0.6, uClear, vViewPosition.z); if (fract(52.9829189*fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) > keep) discard; }`)
         .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal = normalize(vNormal); nonPerturbedNormal = normal;')
         .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += diffuseColor.rgb*0.05; gScatter = uSss; gThrough = uRel.w;');
+      // leaves deep in a crown see little sky, and none of them mirror it
+      fs = fs.replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.specularF90 = 0.25; material.specularColor *= 0.6; material.specularColorBlended = material.specularColor;');
       fs = litShader(fs, true).replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>
-        vec3 wP = vW, wN = transformDirectionByInverseViewMatrix(normal, viewMatrix); vec4 fld = fieldAt(wP); ${BOUNCE}`);
+        vec3 wP = vW, wN = transformDirectionByInverseViewMatrix(normal, viewMatrix); vec4 fld = fieldAt(wP); ${BOUNCE}
+        irradiance *= vec3(1.2, 1.25, 0.9);`)
+        .replace('#include <aomap_fragment>', `{ float cao = 1.0;
+        #ifdef USE_COLOR_ALPHA
+        cao = vColor.a;
+        #endif
+        reflectedLight.indirectDiffuse *= mix(1.0, cao, 0.7); reflectedLight.indirectSpecular *= cao*0.5*(1.0 - uShut*0.6); reflectedLight.directDiffuse *= mix(1.0, cao, 0.5); }`);
       sh.vertexShader = vs; sh.fragmentShader = fs; return;
     }
 

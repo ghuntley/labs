@@ -83,7 +83,7 @@ export class Hud {
     $('h-pips').replaceChildren(...m.beats.map(() => el('i')));
     this.root.hidden = false; this.resize(); this.syncUi();
   }
-  unmount() { this.m = null; this.pend = null; this.vh = null; this.said = null; this.carry = null; this.later = null; this.curSub = null; this.subs = []; this.root.hidden = true; $('dlg').hidden = true; document.body.dataset.talk = ''; document.body.dataset.dock = ''; document.body.dataset.fight = ''; if (this.app.view) Object.assign(this.app.view, { cover: null, mood: 0, miming: false, voiceWho: null, voiceLevel: 0, voiceDone: false, lips: null }); this.g.clearRect(0, 0, this.cv.width, this.cv.height); this.ui = null; this.holding = false; }
+  unmount() { this.m = null; this.pend = null; this.vh = null; this.said = null; this.carry = null; this.later = null; this.curSub = null; this.subs = []; this.root.hidden = true; $('dlg').hidden = true; document.body.dataset.talk = ''; document.body.dataset.dock = ''; document.body.dataset.fight = ''; if (this.app.view) Object.assign(this.app.view, { cover: null, mood: 0, miming: false, voiceWho: null, voiceLevel: 0, voiceDone: false, lips: null, speech: null }); this.g.clearRect(0, 0, this.cv.width, this.cv.height); this.ui = null; this.holding = false; }
   k(a) { return keyName(this.app.prefs.keys[a]); }
   fmt(s) { return s.replace(/\{(\w+)\}/g, (_, a) => a === 'move' ? ['up', 'left', 'down', 'right'].map(x => this.k(x)).join('') : a === 'look' ? 'drag' : `[${this.k(a)}]`); }
 
@@ -360,7 +360,7 @@ export class Hud {
       const v = app.view, u = m.ui, oath = speaking(this.carry), sub = u ? null : this.curSub;
       v.voiceWho = this.pend || oath ? m.who : sub?.voiced ? sub.who : null;
       v.voiceDone = !!this.vh && heard(this.vh) && !speaking(this.vh); v.voiceLevel = app.voice?.level() || 0;
-      v.lips = app.voice ? app.voice.lips(v.lips || [0, 0.5]) : v.lips;
+      v.lips = app.voice ? app.voice.lips(v.lips || [0, 0.5]) : v.lips; v.speech = app.voice?.speech() || null;
       // Who is saying what, so faces can follow.
       let who = '', line = '', vh = this.vh;
       if (oath) { who = m.who; line = handle(this.carry).text; vh = this.carry; }
