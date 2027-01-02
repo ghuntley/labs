@@ -9,3 +9,4 @@ c7-summit     mozi/summit         find:0:1
 c8-console    listener/post       open         cam=0.8,1.9,-0.6/0,1.2,-3.2/55
 c9-post-side  listener/post       open         cam=1.5,1.8,-0.5/-2.6,1.2,0.8/60
 c10-throne    listener/palace     open         cam=3,3,0/0,3,-10/55
+c11-plaza pendulum/monument open cam=-6,2.2,8/14,3,-14/60

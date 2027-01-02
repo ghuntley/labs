@@ -1,5 +1,7 @@
 // The later ages: the headquarters on the plain, the precinct of the Pendulum Monument, and the cold geometry of Trisolaris itself.
-import { geos, M, artMat, artGeo, card, occupy } from './trisolaris_kit.js';
+import { geos, M, occupy } from './trisolaris_kit.js';
+import { works, sweep, slab, curve, display } from './trisolaris_works.js';
+import { floorMark } from '../gfx/marks.js';
 import { beamsOfLight } from './trisolaris_halls.js';
 import { clothOf } from './trisolaris_cloth.js';
 import { rng, smooth } from '../util.js';
@@ -131,16 +133,22 @@ function ensigns(S, list) {
 
 // Mirrored dehydratories of the last age, growing in clusters like crystal.
 function crystals(G, R, n, r0, r1, { avoid, y = 0, s = 1 } = {}) {
-  const g = G('chrome'), d = G('metal');
+  const g = G('chrome'), d = G('metal'), li = G(1.2).color(0xffd8a8);
   for (let i = 0; i < n; i++) {
-    const a = R() * PI * 2, r = R.range(r0, r1), x = Math.sin(a) * r, z = Math.cos(a) * r, H = R.range(50, 150) * s, k = R.int(2, 5);
+    const a = R() * PI * 2, r = R.range(r0, r1), x = Math.sin(a) * r, z = Math.cos(a) * r, H = R.range(60, 170) * s, k = R.int(3, 6);
     if (avoid?.(x, z)) continue;
+    const tone = R.pick([0xc8d0dc, 0xa8b4c8, 0xd8d4d0, 0xb8c4c0]);
     for (let j = 0; j < k; j++) {
-      const h = H * (j ? R.range(0.3, 0.75) : 1), w = h * R.range(0.07, 0.12), tilt = j ? R.range(0.1, 0.35) : R.range(0, 0.06);
-      g.color(R.pick([0xc8d0dc, 0xa8b4c8, 0xd8d4d0]));
-      g.at(x + (j ? R.range(-w, w) * 1.5 : 0), y - 5, z + (j ? R.range(-w, w) * 1.5 : 0), R() * 6.28, () => g.lathe([[w, 0], [w, h * 0.78], [w * 0.55, h * 0.9], [0.01, h]], 6, { flat: true }), 1, tilt);
+      const h = H * (j ? R.range(0.25, 0.7) : 1), w = h * R.range(0.08, 0.13), tilt = j ? R.range(0.12, 0.4) : R.range(0, 0.05), sides = R.pick([5, 6, 6, 8]), tw = R.range(-0.5, 0.5), sq = R.range(0.6, 1);
+      const ox = j ? R.range(-w, w) * 1.6 : 0, oz = j ? R.range(-w, w) * 1.6 : 0;
+      // a faceted prism that twists as it rises and ends in an off-centre point
+      const lv = [[0, 1.15], [0.08, 1], [0.45, 0.92], [0.74, 0.78], [0.86, 0.5], [1, 0.01]];
+      g.color(tone, R.range(0.8, 1.1)).at(x + ox, y - 5, z + oz, R() * 6.28, () => {
+        g.grid(sides, lv.length - 1, (u, v, o, _, l) => { const [t, q] = lv[l], b = u * PI * 2 + tw * t; o[0] = Math.sin(b) * w * q + t * t * w * 0.4; o[1] = t * h; o[2] = Math.cos(b) * w * q * sq; o[3] = 0.7 + 0.3 * t; }, { flat: true });
+      }, 1, tilt);
     }
-    d.color(0x40444c).lathe([[H * 0.2, 0], [H * 0.16, 6]], 6, { x, y: y - 2, z, flat: true });
+    d.color(0x40444c).lathe([[H * 0.24, 0], [H * 0.22, 5], [H * 0.17, 8], [H * 0.16, 12], [0.01, 12]], 12, { x, y: y - 2, z, flat: true });
+    li.lathe([[H * 0.226, 2.5], [H * 0.222, 3.6]], 12, { x, y: y - 2, z, flat: true });
   }
 }
 
@@ -150,16 +158,20 @@ export function precinct(S, zc) {
   S.k.floor(M.deck, 0x8a8e98, 0, 0.02, zc / 2, 16, -zc);
   S.k.cyl(M.deck, 0x7a7e88, 0, -0.5, zc, 110, 0.6, { n: 64 });
   if (S.dry) return;
-  const G = geos(S), R = rng(77), al = G(M.alloy), me = G('metal'), li = G(1.6).color(0x9cc8ff), dk = G('satin').color(0x24272e);
+  for (let i = 0; i < 6; i++) { const a = i / 6 * PI * 2 + 0.5; S.light(Math.sin(a) * 20, 5, Math.cos(a) * 20, 0xffdcc0, 22, 0.8, { p: 60, quiet: true }); }
+  const W = works(S), G = geos(S), R = rng(77), al = G(M.alloy), me = G('metal'), li = G(1.6).color(0x9cc8ff), dk = G('satin').color(0x24272e), sh = W.shell;
   // inlaid circles and the scale of the swing
   for (const r of [6, 13, 21, 29]) annulus(me.color(0x8a8e96), 0, 0.035, 0, r, r + 0.18, 72);
   annulus(dk, 0, 0.03, 0, 13.3, 15, 72);
   for (let i = 0; i < 72; i++) me.at(0, 0, 0, i / 72 * PI * 2, () => { const L = i % 6 ? 0.6 : 1.6; me.quad([-0.05, 0.04, 15 + L], [0.05, 0.04, 15 + L], [0.05, 0.04, 15], [-0.05, 0.04, 15]); });
   for (let i = 0; i < 3; i++) me.at(0, 0, 0, i / 3 * PI * 2 + PI, () => me.quad([-0.08, 0.04, 6], [0.08, 0.04, 6], [0.08, 0.04, 0], [-0.08, 0.04, 0]));
   // the causeway, edged with light
-  for (const s of [-1, 1]) { li.box(s * 7.6, 0.02, zc / 2 + 20, 0.12, 0.03, -zc - 90); al.color(0x8a909a).box(s * 8.4, -0.2, zc / 2 + 25, 0.8, 0.6, -zc - 100); }
+  for (const s of [-1, 1]) { li.box(s * 7.6, 0.02, zc / 2 + 20, 0.12, 0.03, -zc - 90); for (let z = -30; z > zc + 70; z -= 6) slab(sh.color(0x6a6e76), s * 8.4, -0.2, z - 3, 0.8, 0.6, 5.9, 0.1, 0.06, 1); }
   // stepped rim around the viewing floor, open toward the monument
-  for (let i = 0; i < 3; i++) { const r = 31 + i * 3, y = 0.5 + i * 0.5; al.color(0x7c828c, 1 - i * 0.08); al.lathe(i < 2 ? [[r + 3, y], [r, y], [r, -0.5]] : [[r + 4, -3], [r + 3, y], [r, y], [r, -0.5]], 48, { a0: PI + 0.45, a1: PI * 3 - 0.45 }); }
+  for (let i = 0; i < 3; i++) { const r = 31 + i * 3, y = 0.5 + i * 0.5; al.color(0x7c828c, 1 - i * 0.08); al.lathe(i < 2 ? [[r + 3, y], [r + 0.06, y], [r, y - 0.06], [r, -0.5]] : [[r + 4, -3], [r + 3, y], [r + 0.06, y], [r, y - 0.06], [r, -0.5]], 96, { a0: PI + 0.45, a1: PI * 3 - 0.45 }); G(0.8).color(0xffd8a8).lathe([[r - 0.01, y - 0.1], [r - 0.01, y - 0.14]], 96, { a0: PI + 0.45, a1: PI * 3 - 0.45 }); }
+  // a rail along the top of the steps
+  sweep(W.trim.color(0x9a9ea6), ringPts(39.6, 2.55, 96, PI + 0.45, PI * 3 - 0.45), rect(0.08, 0.06));
+  for (let i = 0; i <= 60; i++) { const a = PI + 0.45 + i / 60 * (PI * 2 - 0.9); W.trim.beam([Math.sin(a) * 39.6, 1.5, Math.cos(a) * 39.6], [Math.sin(a) * 39.6, 2.55, Math.cos(a) * 39.6], 0.03, 5); }
   // under the swing: a graduated arc let into the ground
   for (const r of [40, 70, 100]) annulus(me.color(0x70747c), 0, 0.12, zc, r, r + 0.8, 96);
   annulus(li, 0, 0.13, zc, 69, 69.3, 96);
@@ -170,76 +182,136 @@ export function precinct(S, zc) {
   for (let i = 0; i < N; i++) {
     const a = i / N * PI * 2; if (Math.cos(a) > 0.93) continue;
     const x = Math.sin(a) * 125, z = zc + Math.cos(a) * 125, h = 16 + 10 * Math.sin(i * 0.9) ** 2 + (i % 3 === 0 ? 8 : 0);
-    al.color(0x9aa0aa).at(x, 0, z, a + PI, () => { al.grid(3, 6, (u, v, o) => { const b = u * PI * 2, r = 2.6 * (1 - v) ** 0.8 + 0.05; o[0] = Math.sin(b) * r; o[1] = v * h; o[2] = Math.cos(b) * r * 1.8 + v * v * 5; o[4] = u * 2; o[5] = -v * h / 3; }, { flat: true }); });
-    li.at(x, 0, z, a + PI, () => li.tube([0.1, 0.3, 0.5, 0.7].map(v => [0, v * h, (2.6 * (1 - v) ** 0.8) * 1.8 + v * v * 5 + 0.05]), 0.12, 4));
+    const blade = [[1, 0], [0.5, 0.35], [0, 0.5], [-0.5, 0.35], [-1, 0], [-0.5, -0.5], [0, -0.9], [0.5, -0.5]];
+    W.at(x, 0, z, a + PI, () => {
+      slab(sh.color(0x4a4e56), 0, -1, 0, 8, 2.2, 9, 1.5, 0.3, 2);
+      const P = Array.from({ length: 9 }, (_, j) => { const v = j / 8; return [0, v * h, v * v * 5]; });
+      sweep(sh.color(0x7a7e88), P, blade, { up: [0, 0, 1], scale: t => { const r = 3.2 * (1 - t) ** 0.8 + 0.05; return [r, r * 1.3]; } });
+      for (const e of [-1, 1]) sweep(sh.color(0x555a62), P.slice(0, 6).map((p, j) => [e * (2.6 - j * 0.3), p[1], p[2] - 1]), blade, { up: [0, 0, 1], scale: t => [1.3 * (1 - t) + 0.03, 1.6 * (1 - t) + 0.03] });
+      W.lamp.color(0x9cc8ff, 0.8).tube(P.slice(1, 7).map((p, j) => [0, p[1], p[2] + (3.2 * (1 - (j + 1) / 8) ** 0.8 + 0.05) * 0.65 + 0.05]), 0.1, 4);
+    });
   }
   // markers round the near floor
   for (let i = 0; i < 12; i++) {
     const a = (i + 0.5) / 12 * PI * 2, x = Math.sin(a) * 24, z = Math.cos(a) * 24; if ((Math.abs(x) < 10 && z < 0) || Math.hypot(x - 16, z - 26) < 16) continue;
-    al.color(0xa0a6b0).at(x, 0, z, a, () => al.lathe([[0.9, 0], [0.7, 0.4], [0.45, 4.5], [0.01, 6]], 3, { flat: true }));
-    li.at(x, 0, z, a + PI, () => li.box(0, 1, 0.36, 0.08, 3, 0.08));
+    W.at(x, 0, z, a + PI, () => {
+      slab(sh.color(0x44484e), 0, 0, 0, 1.8, 0.3, 1.4, 0.2, 0.05);
+      const sec = [[0.6, 0], [0.3, 0.25], [-0.3, 0.25], [-0.6, 0], [-0.3, -0.3], [0.3, -0.3]];
+      sweep(sh.color(0x8a8e96), [[0, 0.3, 0], [0, 2, -0.05], [0, 4, -0.2], [0, 5.5, -0.45], [0, 6.2, -0.6]], sec, { up: [0, 0, 1], scale: t => [1 - t * 0.85, 1 - t * 0.7] });
+      W.lamp.color(0x9cc8ff, 0.7).tube([[0, 2.2, 0.2], [0, 4, 0.0], [0, 5, -0.2]], 0.025, 4);
+      W.at(0, 1.4, 0.27, 0, () => display(W.scr, 0, 0, 0, 0.56, i % 8));
+    });
   }
   crystals(G, R, 30, 380, 900, { avoid: (x, z) => z < -200 && Math.abs(x) < 260 });
   // low works of the city that keeps the monument
-  for (let i = 0; i < 18; i++) { const a = R.range(0.6, 5.6), r = R.range(180, 320), x = Math.sin(a) * r, z = zc / 2 + Math.cos(a) * r, s = R.range(10, 26); al.color(0x80868e).at(x, -1, z, a, () => al.lathe([[s, 0], [s, s * 0.3], [s * 0.6, s * 0.55], [s * 0.55, s * 0.8], [0.01, s]], 6, { flat: true })); li.lathe([[s * 1.01, s * 0.2], [s * 1.01, s * 0.23]], 6, { x, y: -1, z, a0: a, a1: a + PI * 2 }); }
+  for (let i = 0; i < 18; i++) { const a = R.range(0.6, 5.6), r = R.range(180, 320), x = Math.sin(a) * r, z = zc / 2 + Math.cos(a) * r, s = R.range(10, 26); al.color(0x80868e).at(x, -1, z, a, () => {
+      al.lathe([[s, 0], [s, s * 0.3], [s * 0.95, s * 0.34], [s * 0.7, s * 0.36], [s * 0.62, s * 0.55], [s * 0.4, s * 0.7], [0.01, s * 0.76]], 16, { mod: (t, r) => r * (1 + 0.1 * Math.cos(t * 3)) });
+      for (let k = 0; k < 6; k++) al.at(0, 0, 0, k / 6 * PI * 2, () => al.box(0, 0, s * 0.95, s * 0.12, s * 0.5, s * 0.3, { tz: s * 0.1 }));
+      al.lathe([[s * 0.05, s * 0.7], [0.01, s * 1.3]], 6);
+    }); li.lathe([[s * 1.12, s * 0.2], [s * 1.12, s * 0.22]], 16, { x, y: -1, z, a0: a, a1: a + PI * 2, mod: (t, r) => r * 0.9 * (1 + 0.1 * Math.cos((t - a) * 3)) }); }
   G.done();
 }
 
 // ---------------------------------------------------------------- interiors of Trisolaris
-// One instrument display. i: 0 waves, 1 spectrum, 2 chart, 3 orbits.
-export function screen(g, x, y, z, w, a, i, tilt = 0) { const u = (i % 2) / 2, v = (i >> 1) / 2; g.at(x, y, z, a, () => card(g, 0, 0, 0, w, w * 0.625, [u, v, u + 0.5, v + 0.5]), 1, tilt); }
-export const screens = S => artGeo(S, () => artMat('screens', { glow: 1.5, rough: 0.3 }));
+const rect = (w, h, b = Math.min(w, h) * 0.25) => [[w / 2, -h / 2 + b], [w / 2, h / 2 - b], [w / 2 - b, h / 2], [-w / 2 + b, h / 2], [-w / 2, h / 2 - b], [-w / 2, -h / 2 + b], [-w / 2 + b, -h / 2], [w / 2 - b, -h / 2]];
 
 // A vaulted chamber on a threefold plan: ribs gather to an oculus, bays between them hold machinery or open on the dark.
-export function vault(S, R, H, { c = 0x8ab8e0, warm = 0xffb070, bays = 9, open = [], wall = 0x8c949e } = {}) {
+export function vault(S, R, H, { c = 0x8ab8e0, warm = 0xffb070, bays = 9, open = [], wall = 0x9a9ea4 } = {}) {
   const q = R * 0.68; S.zone(-q, -q, q, q, 0, 0, 'z', { h: H * 0.8, room: true });
   S.k.floor(M.deck, 0x8a8e96, 0, 0, 0, R * 2.6, R * 2.6);
-  S.light(0, H * 0.62, 0, 0xc8d8ec, R * 1.8, 1.1, { p: R * 5 });
+  S.light(0, H * 0.62, 0, 0xd0d8e4, R * 1.8, 1.1, { p: R * 5 });
   S.light(-R * 0.5, H * 0.35, R * 0.3, c, R * 1.2, 0.6, { p: R * 1.6, quiet: true });
   S.light(R * 0.55, 1.6, -R * 0.2, warm, R, 0.5, { p: R * 1.1, quiet: true });
   S.L.surface = 'metal'; S.L.amb = 'hum';
+  const W = works(S);
   if (S.dry) return null;
-  const G = geos(S), al = G(M.alloy), me = G('metal'), dk = G('satin'), li = G(1.1).color(c), hi = !S.k.lo, seg = hi ? 10 : 6;
+  const G = geos(S), al = G(M.alloy), me = G('metal'), dk = G('satin'), li = G(1.1).color(c), hi = W.hi, seg = hi ? 14 : 8, rnd = rng(R * 7);
+  const sh = W.shell, tr = W.trim;
   const Rw = R * 1.12, prof = t => [Rw * (1 - 0.12 * t - 0.72 * smooth(0.35, 1, t) ** 1.3), H * 1.08 * (t < 0.4 ? t * 1.25 : 0.5 + 0.58 * Math.sin((t - 0.4) / 0.6 * PI / 2))];
-  const step = PI * 2 / bays;
+  const P = (a, t, inset = 0) => { const [r, y] = prof(t); return [Math.sin(a) * (r - inset), y, Math.cos(a) * (r - inset)]; };
+  const step = PI * 2 / bays, tile = 3 * (R > 8 ? 1.5 : 1);
   for (let b = 0; b < bays; b++) {
     const a0 = b * step + step / 2, a1 = a0 + step, am = a0 + step / 2, isOpen = open.includes(b);
-    // shell panel, pressed outward between the ribs
-    al.color(wall, b % 3 ? 0.85 : 1).grid(seg, seg, (u, v, o) => {
-      const t = isOpen ? 0.62 + v * 0.38 : v, [r, y] = prof(t), bulge = Math.sin(u * PI) * R * 0.07 * (1 - t), a = a0 + u * step;
-      o[0] = Math.sin(a) * (r + bulge); o[1] = y; o[2] = Math.cos(a) * (r + bulge); o[3] = 0.55 + 0.45 * Math.sin(u * PI) * (0.5 + 0.5 * Math.sin(Math.min(1, t * 1.5) * PI / 2)); o[4] = u * Rw * step / 3; o[5] = -t * H / 2.4;
+    const shell = (t0, t1) => al.color(wall, b % 3 ? 0.85 : 1).grid(seg, seg, (u, v, o) => {
+      const t = t0 + v * (t1 - t0), [r, y] = prof(t), bulge = Math.sin(u * PI) * R * 0.07 * (1 - t), a = a0 + u * step;
+      o[0] = Math.sin(a) * (r + bulge); o[1] = y; o[2] = Math.cos(a) * (r + bulge); o[3] = 0.5 + 0.5 * Math.sin(u * PI) * (0.5 + 0.5 * Math.sin(Math.min(1, t * 1.5) * PI / 2)); o[4] = (u + b) * Rw * step / tile; o[5] = -t * H * 1.3 / tile;
     }, { flip: true });
-    if (isOpen) { // sill and head of a tall window
-      al.color(wall, 0.9).grid(seg, 1, (u, v, o) => { const a = a0 + u * step, r = Rw; o[0] = Math.sin(a) * r; o[1] = v * 0.9; o[2] = Math.cos(a) * r; o[4] = u; o[5] = -v * 0.3; }, { flip: true });
-      me.color(0x70767e).tube(ringPts(Rw, 0.9, seg, a0, a1), 0.08, 5);
-      const [r, y] = prof(0.62); me.tube(ringPts(r, y, seg, a0, a1), 0.1, 5);
-      for (const f of [0.33, 0.67]) { const a = a0 + f * step; me.tube([0.15, 0.3, 0.45, 0.62].map(t => { const [rr, yy] = prof(t); return [Math.sin(a) * rr, Math.max(0.9, yy), Math.cos(a) * rr]; }), 0.035, 4); }
+    if (isOpen) {
+      shell(0.62, 1);
+      al.color(wall, 0.9).grid(seg, 1, (u, v, o) => { const a = a0 + u * step; o[0] = Math.sin(a) * Rw; o[1] = v * 0.9; o[2] = Math.cos(a) * Rw; o[4] = u; o[5] = -v * 0.3; }, { flip: true });
+      // a deep frame, as for a hull that holds out the cold
+      const fr = sh.color(0x50555c);
+      sweep(fr, ringPts(Rw - 0.1, 0.95, seg, a0, a1), rect(0.5, 0.16));
+      const [r, y] = prof(0.62); sweep(fr, ringPts(r - 0.05, y, seg, a0, a1), rect(0.5, 0.2));
+      for (const f of [0.04, 0.36, 0.64, 0.96]) { const a = a0 + f * step, edge = f < 0.1 || f > 0.9; sweep(fr, [0.15, 0.25, 0.35, 0.45, 0.55, 0.62].map(t => { const p = P(a, t, 0.05); p[1] = Math.max(0.95, p[1]); return p; }), rect(edge ? 0.3 : 0.07, edge ? 0.45 : 0.16), { up: [Math.sin(a), 0, Math.cos(a)] }); }
+      // outer skin of the reveal
+      al.color(wall, 0.5).grid(seg, 1, (u, v, o) => { const a = a0 + u * step, rr = Rw - 0.3 + v * 0.9; o[0] = Math.sin(a) * rr; o[1] = 1.0; o[2] = Math.cos(a) * rr; }, { flip: true });
+      for (let i = 0; i < 3; i++) { const a = a0 + (0.2 + i * 0.3) * step; W.dim.color(c).at(Math.sin(a) * (Rw - 0.36), 0.93, Math.cos(a) * (Rw - 0.36), a + PI, () => W.dim.box(0, 0, 0, 0.5, 0.03, 0.02)); }
     } else {
-      // a recessed service bay with louvres
-      const P = (d, y) => [Math.sin(am) * d, y, Math.cos(am) * d], bw = Rw * step * 0.5;
-      dk.color(0x1a1d22).at(...P(Rw * 0.985, 0), am + PI, () => { dk.prism([[-bw / 2, 0.5], [bw / 2, 0.5], [bw / 2, H * 0.36], [0, H * 0.5], [-bw / 2, H * 0.36]], -0.3, 0.02); });
-      me.color(0x5c626a).at(...P(Rw * 0.985, 0), am + PI, () => { for (let i = 0; i < (hi ? 9 : 5); i++) me.box(0, 0.7 + i * (H * 0.3) / (hi ? 9 : 5), 0.06, bw * 0.8, 0.05, 0.1, { skip: 'k' }); });
-      if (b % 3 === 0) li.at(...P(Rw * 0.985, 0), am + PI, () => li.box(0, H * 0.38, 0.05, bw * 0.5, 0.04, 0.04, { skip: 'k' }));
+      shell(0, 1);
+      const bw = Math.min(Rw * step * 0.56, 3.2), bh = Math.min(H * 0.42, 3.4), d = Rw * 0.985;
+      W.at(Math.sin(am) * d, 0, Math.cos(am) * d, am + PI, () => {
+        // a recessed service bay in a heavy frame
+        const out = [[-bw / 2, 0.5, 0], [-bw / 2, bh * 0.8, 0], [-bw * 0.3, bh, 0], [bw * 0.3, bh, 0], [bw / 2, bh * 0.8, 0], [bw / 2, 0.5, 0]];
+        W.soft.color(0x0c0d10).prism(out.map(p => [p[0], p[1]]), -0.6, 0.0);
+        sweep(sh.color(0x6a6f76), out.map(p => [p[0], p[1], 0.05]), rect(0.14, 0.22), { up: [0, 0, 1] });
+        slab(sh.color(0x44484e), 0, 0.42, 0.1, bw + 0.2, 0.12, 0.4);
+        const kind = b % 3;
+        if (kind === 0) { // louvres over a lit plenum
+          W.dim.color(c, 0.25).quad([-bw * 0.4, 0.7, 0.01], [bw * 0.4, 0.7, 0.01], [bw * 0.4, bh * 0.75, 0.01], [-bw * 0.4, bh * 0.75, 0.01]);
+          const n = hi ? 14 : 7; for (let i = 0; i < n; i++) sh.color(0x3c4046).at(0, 0.72 + i * (bh * 0.75 - 0.72) / n, 0.06, 0, () => sh.box(0, 0, 0, bw * 0.84, 0.02, 0.12, { skip: '' }), 1, 0.6);
+          for (const s of [-1, 1]) sh.box(s * bw * 0.14, 0.7, 0.08, 0.04, bh * 0.75 - 0.7, 0.1);
+        } else if (kind === 1) { // pipework and valves
+          for (let i = 0; i < 5; i++) {
+            const x = (i - 2) * bw * 0.17, r = 0.03 + (i % 3) * 0.018, top = bh * (0.7 + (i % 2) * 0.15);
+            tr.color(i === 2 ? 0x9a7a50 : i % 2 ? 0x70767e : 0x4a4e54).tube(curve([[x, 0.5, 0.1], [x, top * 0.6, 0.1], [x, top, 0.1], [x, top + 0.12, -0.05]], 3), r, hi ? 10 : 6);
+            for (const y of [0.9, top * 0.7]) tr.color(0x8a8e94).lathe([[r, y], [r * 1.5, y + 0.01], [r * 1.5, y + 0.06], [r, y + 0.07]], 10, { x, z: 0.1 });
+          }
+          slab(sh.color(0x5a5e64), bw * 0.1, 1.1, 0.2, 0.5, 0.36, 0.16); display(W.scr, bw * 0.1, 1.28, 0.283, 0.4, rnd.int(5, 7));
+        } else { // racked modules
+          const cols = 3, rows = Math.max(3, Math.round(bh / 0.45));
+          for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++) {
+            const w = bw * 0.86 / cols, h = (bh * 0.78 - 0.6) / rows, x = (i - 1) * w, y = 0.6 + j * h, k = rnd();
+            if (hi) slab(sh.color(k < 0.5 ? 0x4a4e55 : 0x62666c), x, y + 0.015, 0.08, w - 0.03, h - 0.03, 0.14 + k * 0.06, 0.02, 0.01, 1); else sh.color(0x4a4e55).box(x, y + 0.015, 0.08, w - 0.03, h - 0.03, 0.14);
+            const z = 0.08 + (hi ? 0.07 + k * 0.03 : 0.07) + 0.003;
+            if (k > 0.8) display(W.scr, x, y + h / 2, z, Math.min(w * 0.8, h * 1.2), rnd.int(0, 7));
+            else for (let m = 0; m < 3; m++) if (rnd() < 0.6) W.lamp.color(rnd() < 0.2 ? warm : c, 0.7).box(x - w * 0.3 + m * 0.05, y + h * 0.6, z, 0.025, 0.02, 0.005);
+          }
+        }
+        if (b % 3 === 0) W.lamp.color(c, 0.8).box(0, bh + 0.2, 0.05, bw * 0.5, 0.04, 0.04);
+      });
     }
-    // the rib: a deep blade with a lit seam on every third
-    const main = b % 3 === 0, path = Array.from({ length: seg + 3 }, (_, i) => { const [r, y] = prof(i / (seg + 2)); return [Math.sin(a0) * (r - 0.05), y, Math.cos(a0) * (r - 0.05)]; });
-    const th = R * (main ? 0.035 : 0.02);
-    me.color(main ? 0x9aa0a8 : 0x5a6068).tube(path, t => th * (1.5 - t), main ? 6 : 4, { flat: !main });
-    if (main) { li.tube(path.slice(1, -2).map(p => [p[0] * (1 - th * 1.5 / R), p[1], p[2] * (1 - th * 1.5 / R)]), th * 0.16, 4); al.color(wall, 0.8).at(path[0][0], 0, path[0][2], a0, () => al.box(0, 0, -0.1, th * 5, 0.5, th * 6, { tx: th, tz: th })); }
+    // purlins tying the ribs together
+    for (const t of [0.62, 0.8]) if (!(isOpen && t < 0.7)) sweep(sh.color(0x555a61), Array.from({ length: 9 }, (_, i) => { const u = i / 8; return P(a0 + u * step, t, 0.04 - Math.sin(u * PI) * R * 0.07 * (1 - t)); }), rect(R * 0.02, R * 0.025));
+    // the rib: a flanged girder with a lit seam on every third
+    const main = b % 3 === 0, th = R * (main ? 0.04 : 0.024), up = [Math.sin(a0), 0.3, Math.cos(a0)];
+    const path = Array.from({ length: seg + 5 }, (_, i) => P(a0, i / (seg + 4), th * 0.8));
+    const I = [[-1, 1], [1, 1], [1, 0.7], [0.35, 0.6], [0.35, -0.6], [0.8, -0.7], [0.8, -1], [-0.8, -1], [-0.8, -0.7], [-0.35, -0.6], [-0.35, 0.6], [-1, 0.7]].map(([x, y]) => [x * th, y * th * 1.3]);
+    sweep(sh.color(main ? 0x80858c : 0x5c6068), path, I, { up, scale: t => [1.4 - t * 0.8, 1.6 - t] });
+    if (main) {
+      li.tube(Array.from({ length: 12 }, (_, i) => { const t = 0.12 + i / 11 * 0.7; return P(a0, t, th * 0.8 + th * 1.3 * (1.6 - t) + 0.01); }), th * 0.14, 4);
+      const [x, , z] = P(a0, 0, 0.2); sh.color(0x4a4e55).at(x, 0, z, a0, () => { slab(sh, 0, 0, 0, th * 5, 0.35, th * 6, 0.05, 0.03); slab(sh, 0, 0.35, 0, th * 3.6, 0.3, th * 4.5, 0.04, 0.03); });
+      // cables follow the main ribs
+      if (hi) for (const s of [-1, 1]) W.soft.color(s > 0 ? 0x1a1b1e : 0x3a3028).tube(Array.from({ length: 14 }, (_, i) => P(a0 + s * th * 1.6 / Rw, 0.05 + i / 13 * 0.85, 0.08 + 0.03 * Math.sin(i * 1.7))), 0.025 + R * 0.002, 6);
+    }
   }
-  // oculus
+  // oculus: a ring of lamps in a coffered throat
   const [ro, yo] = prof(1);
-  me.color(0x8a9098).tube(ringPts(ro, yo, 36), R * 0.03, 6); me.tube(ringPts(ro * 0.6, yo - R * 0.06, 36), R * 0.012, 5);
-  G(1.3).color(0xd8e6ff).grid(24, 1, (u, v, o) => { const a = u * PI * 2; o[0] = Math.sin(a) * ro * v; o[1] = yo + 0.05; o[2] = Math.cos(a) * ro * v; });
-  for (let i = 0; i < 3; i++) { const a = i / 3 * PI * 2 + step / 2; me.beam([0, yo - R * 0.06, 0], [Math.sin(a) * ro, yo, Math.cos(a) * ro], R * 0.012, 4); }
+  sh.color(0x70757c).lathe([[ro * 1.25, yo - R * 0.02], [ro * 1.1, yo - R * 0.07], [ro * 0.95, yo - R * 0.07], [ro * 0.9, yo], [ro * 0.9, yo + R * 0.1]].reverse(), 48);
+  sh.color(0x4a4e55).lathe([[ro * 0.62, yo - R * 0.05], [ro * 0.55, yo - R * 0.09], [ro * 0.5, yo - R * 0.05], [ro * 0.55, yo - R * 0.02], [ro * 0.62, yo - R * 0.05]], 48);
+  G(1.3).color(0xd8e6ff).grid(32, 1, (u, v, o) => { const a = u * PI * 2; o[0] = Math.sin(a) * ro * 0.92 * v; o[1] = yo + R * 0.1; o[2] = Math.cos(a) * ro * 0.92 * v; });
+  for (let i = 0; i < 9; i++) { const a = i / 9 * PI * 2 + step / 2; sweep(sh.color(0x5a5e66), [[Math.sin(a) * ro * 0.55, yo - R * 0.06, Math.cos(a) * ro * 0.55], [Math.sin(a) * ro, yo - R * 0.05, Math.cos(a) * ro]], rect(R * 0.015, R * 0.025)); }
   beamsOfLight(S, [[[-ro * 0.7, yo, -ro * 0.7], [ro * 1.4, 0, 0], [0, 0, ro * 1.4], [0, -yo, 0], 0xc0d4f0, 0.035, 0]]);
-  // floor: concentric inlays and three spokes
-  annulus(me.color(0x80868e), 0, 0.012, 0, R * 0.62, R * 0.62 + 0.06); annulus(me, 0, 0.012, 0, R * 0.95, R * 0.95 + 0.1);
-  annulus(G(0.9).color(c), 0, 0.014, 0, R * 0.6, R * 0.6 + 0.025, 64);
-  annulus(dk.color(0x15171b), 0, 0.01, 0, R * 0.98, R * 1.3, 48);
-  for (let i = 0; i < 3; i++) me.at(0, 0, 0, i / 3 * PI * 2 + step / 2, () => me.quad([-0.04, 0.013, R * 0.95], [0.04, 0.013, R * 0.95], [0.04, 0.013, R * 0.63], [-0.04, 0.013, R * 0.63]));
-  // conduits following the foot of the wall
-  for (let i = 0; i < 3; i++) me.color(i === 1 ? 0x8a6a50 : 0x4a5058).tube(ringPts(Rw - 0.12 - i * 0.02, 0.15 + i * 0.13, 48), 0.045, 5);
+  // floor: inlays, a grated trench and three spokes
+  annulus(me.color(0x80868e), 0, 0.012, 0, R * 0.62, R * 0.62 + 0.06, 96); annulus(me, 0, 0.012, 0, R * 0.95, R * 0.95 + 0.1, 96);
+  annulus(G(0.9).color(c), 0, 0.014, 0, R * 0.6, R * 0.6 + 0.025, 96);
+  annulus(dk.color(0x0e0f12), 0, 0.01, 0, R * 0.97, R * 1.3, 64);
+  if (hi) for (let i = 0; i < 180; i++) me.color(0x50545a).at(0, 0, 0, i / 180 * PI * 2, () => me.box(0, 0.01, R * 1.04, 0.03, 0.015, R * 0.13));
+  for (let i = 0; i < 3; i++) me.color(0x80868e).at(0, 0, 0, i / 3 * PI * 2 + step / 2, () => me.quad([-0.04, 0.013, R * 0.95], [0.04, 0.013, R * 0.95], [0.04, 0.013, R * 0.63], [-0.04, 0.013, R * 0.63]));
+  for (let i = 0; i < 8; i++) floorMark(S.k, rnd.pick(['dirt', 'scuff', 'oil']), rnd.range(-q, q), 0.016, rnd.range(-q, q), rnd.range(1, 2.5), undefined, rnd() * 6, 0.3);
+  // conduits following the foot of the wall, clamped at intervals
+  for (let i = 0; i < 3; i++) me.color(i === 1 ? 0x8a6a50 : 0x4a5058).tube(ringPts(Rw - 0.14 - i * 0.02, 0.12 + i * 0.12, 64), 0.04, 8);
+  if (hi) for (let i = 0; i < bays * 3; i++) { const a = i / (bays * 3) * PI * 2; sh.color(0x3a3e44).at(Math.sin(a) * (Rw - 0.15), 0, Math.cos(a) * (Rw - 0.15), a, () => sh.box(0, 0.05, 0, 0.06, 0.4, 0.16)); }
   G.done();
   return { at: (b, d = 0.9) => { const a = (b + 1) * step; return [Math.sin(a) * Rw * d, Math.cos(a) * Rw * d, a + PI]; } };
 }
@@ -252,26 +324,44 @@ export function palace(S) {
   for (let z = -14; z <= 14; z += 7) for (const s of [-1, 1]) S.solid(s * 8, z, 2.6, 2.6);
   S.solid(0, -17.2, 22, 5.6);
   if (S.dry) return;
-  const G = geos(S), al = G(M.alloy), me = G('metal'), dk = G('satin'), cold = G(1.0).color(0x8ab4e8), warm = G(1.8).color(0xffa850), hi = !S.k.lo;
+  const W = works(S), G = geos(S), al = G(M.alloy), me = G('metal'), dk = G('satin'), warm = G(1.8).color(0xffa850), hi = W.hi, sh = W.shell, rnd = rng(12);
   // outer shell, a pointed threefold section swept along the nave
   const sec = [[19, 0], [18, 8], [13, 17], [5, 24], [0, 26]], full = [...sec.map(([x, y]) => [-x, y]), ...sec.slice(0, -1).reverse()];
-  al.color(0x6c727c).grid(full.length - 1, 11, (u, v, o, i, j) => { o[0] = full[i][0]; o[1] = full[i][1]; o[2] = 26 - v * 52; o[3] = (j % 2 ? 0.7 : 1) * (0.6 + 0.4 * Math.sin(u * PI)); o[4] = u * 12; o[5] = v * 10; }, { flat: true, flip: true });
-  for (const e of [-1, 1]) al.color(0x5a606a).at(0, 0, e * 24, e > 0 ? PI : 0, () => al.prism(full.map(p => [p[0], p[1]]), -1, 0));
+  const vaultLine = curve(full, hi ? 4 : 2);
+  al.color(0x6c727c).grid(vaultLine.length - 1, 22, (u, v, o, i, j) => { const k = 1 + 0.03 * Math.sin(j / 3 * PI) ** 2; o[0] = vaultLine[i][0] * k; o[1] = vaultLine[i][1] * k; o[2] = 26 - v * 52; o[3] = (0.65 + 0.35 * Math.sin(j / 3 * PI) ** 2) * (0.6 + 0.4 * Math.sin(u * PI)); o[4] = u * 12; o[5] = v * 9; }, { flip: true });
+  // stringers running the length of the vault
+  for (let i = 2; i < vaultLine.length - 2; i += hi ? 3 : 2) { const [x, y] = vaultLine[i]; sweep(sh.color(0x4a4e55), [[x * 0.99, y * 0.99, 24], [x * 0.99, y * 0.99, -24]], rect(0.3, 0.4), { up: [x, y - 8, 0] }); }
+  for (const e of [-1, 1]) al.color(0x5a606a).at(0, 0, e * 24, e > 0 ? PI : 0, () => al.prism(vaultLine.map(p => [p[0] * 1.05, p[1] * 1.05]), -1, 0));
   for (let z = -21; z <= 21; z += 7) {
-    me.color(0x6a7078).tube(full.map(([x, y]) => [x * 0.985, y * 0.985, z + 3.5]), 0.35, 4, { flat: true });
+    const girder = [[-1, 1], [1, 1], [1, 0.7], [0.4, 0.6], [0.4, -0.6], [0.8, -0.7], [0.8, -1], [-0.8, -1], [-0.8, -0.7], [-0.4, -0.6], [-0.4, 0.6], [-1, 0.7]].map(([a, b]) => [b * 0.6, a * 0.4]);
+    sweep(sh.color(0x666a72), vaultLine.map(([x, y]) => [x * 0.975, y * 0.975, z + 3.5]), girder, { up: [0, 0, 1] });
     if (Math.abs(z) > 14) continue;
     for (const s of [-1, 1]) {
-      // monolith: three blades bound together, leaning in over the nave
-      const x = s * 8;
-      al.color(0x9aa0aa).at(x, 0, z, s > 0 ? -PI / 2 : PI / 2, () => {
-        al.lathe([[1.9, 0], [1.9, 0.5], [1.5, 0.8]], 6, { flat: true });
-        for (let k = 0; k < 3; k++) { const a = k / 3 * PI * 2; al.grid(4, 8, (u, v, o) => { const b = u * PI * 2 + a, r = (0.75 - v * 0.45), off = 0.75 * (1 - v * 0.6); o[0] = Math.sin(a) * off + Math.sin(b + v) * r; o[2] = Math.cos(a) * off + Math.cos(b + v) * r + v * v * 7; o[1] = 0.8 + v * 21; o[3] = 0.6 + 0.4 * v; o[4] = u; o[5] = -v * 6; }, { flat: true }); }
+      // a pier of three fluted shafts that lean in over the nave and branch into the vault
+      const x = s * 8, lean = v => v * v * 7, Y = v => 0.8 + v * 21;
+      W.at(x, 0, z, s > 0 ? -PI / 2 : PI / 2, () => {
+        sh.color(0x55595f).lathe([[1.9, 0], [1.9, 0.3], [1.75, 0.4], [1.7, 0.7], [1.45, 0.9], [0.001, 0.9]], W.n(36), { mod: (a, r) => r * (1 + 0.08 * Math.cos(a * 3)) });
+        W.trim.color(0x9a8058).lathe([[1.76, 0.42], [1.78, 0.46], [1.76, 0.5]], W.n(36), { mod: (a, r) => r * (1 + 0.08 * Math.cos(a * 3)) });
+        for (let k = 0; k < 3; k++) {
+          const a = k / 3 * PI * 2, P = Array.from({ length: hi ? 17 : 9 }, (_, i) => { const v = i / (hi ? 16 : 8), off = 0.75 * (1 - v * 0.5) + Math.max(0, v - 0.7) * 6; return [Math.sin(a + v * 0.8) * off, Y(v), Math.cos(a + v * 0.8) * off + lean(v)]; });
+          const flute = Array.from({ length: hi ? 36 : 12 }, (_, i) => { const t = i / (hi ? 36 : 12) * PI * 2, r = 0.62 * (1 + 0.07 * Math.cos(t * 9)); return [Math.cos(t) * r, Math.sin(t) * r]; });
+          sweep(sh.color(k ? 0x6e727a : 0x84888f), P, flute, { up: [0, 0, 1], scale: t => [1.15 - t * 0.6, 1.15 - t * 0.6] });
+          if (k === 0) W.lamp.color(0x8ab4e8, 0.6).tube(P.slice(1, Math.floor(P.length * 0.6)).map((p, i) => { const v = (i + 1) / (P.length - 1), r = 0.62 * 1.07 * (1.15 - v * 0.6); return [p[0], p[1], p[2] + r]; }), 0.025, 4);
+        }
+        for (const v of [0.16, 0.4, 0.68]) { const r = 1.45 - v * 0.9; W.trim.color(0x7a7e86).lathe([[r - 0.3, Y(v) - 0.1], [r, Y(v)], [r, Y(v) + 0.25], [r - 0.3, Y(v) + 0.35]], W.n(24), { z: lean(v) }); }
+        // a reading desk let into the foot of each pier
+        if (z > -10) W.at(0, 1.5, 1.42, 0, () => { slab(sh.color(0x3a3e44), 0, -0.3, 0, 0.7, 0.6, 0.2); display(W.scr, 0, 0, 0.105, 0.6, rnd.int(0, 7)); });
       });
-      cold.at(x, 0, z, s > 0 ? -PI / 2 : PI / 2, () => cold.tube([0.05, 0.2, 0.35, 0.5].map(v => [0, 0.8 + v * 21, 0.75 * (1 - v * 0.6) + (0.75 - v * 0.45) + v * v * 7 + 0.06]), 0.03, 4));
-      for (const y of [4, 9]) me.color(0x6a6e76).at(x, 0, z, s > 0 ? -PI / 2 : PI / 2, () => { const v = (y - 0.8) / 21; me.lathe([[1.55 - v, y], [1.6 - v, y + 0.15], [1.5 - v, y + 0.4]], 6, { z: v * v * 7, flat: true }); });
       occupy(S, x, 0, z, 3, 4, 3);
       // galleries of cells in the flank walls
-      if (hi || z % 2) for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) { const zz = z - 2.4 + i * 1.6, y = 1.5 + j * 2.2; dk.color(0x101216).at(s * 18.3 - s * y * 0.12, y, zz, -s * PI / 2, () => dk.prism([[-0.6, 0], [0.6, 0], [0, 1.6]], -0.5, 0.05)); if ((i * 7 + j * 3 + z) % 5 === 0) G(0.8).color(0x8ab4e8).at(s * 18.3 - s * y * 0.12, y, zz, -s * PI / 2, () => G(0.8).prism([[-0.4, 0.15], [0.4, 0.15], [0, 1.2]], 0, 0.08)); }
+      if (hi || z % 2) for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) {
+        const zz = z - 2.4 + i * 1.6, y = 1.5 + j * 2.2, lit = rnd() < 0.22;
+        W.at(s * 18.5 - s * y * 0.12, y, zz, -s * PI / 2, () => {
+          const o = [[-0.55, 0], [0.55, 0], [0.55, 1.1], [0, 1.7], [-0.55, 1.1]];
+          (lit ? W.dim.color(rnd() < 0.3 ? 0xffa850 : 0x8ab4e8, 0.5) : W.soft.color(0x0b0c0f)).prism(o, -0.6, 0.05);
+          if (hi) { sweep(sh.color(0x5a5e66), [...o, o[0]].map(p => [p[0], p[1], 0.08]), rect(0.1, 0.16), { up: [0, 0, 1] }); for (let b = 1; b < 4; b++) sh.color(0x2a2c30).box(0, b * 0.32, 0.1, 1.1, 0.04, 0.06); }
+        });
+      }
     }
   }
   // the way to the throne
@@ -281,16 +371,25 @@ export function palace(S) {
   for (const r of [6, 7.5, 11]) annulus(r === 7.5 ? warm : me.color(0x80848c), 0, 0.016, -10, r, r + (r === 7.5 ? 0.06 : 0.15), 6 * 12);
   // behind the throne a great triangular gate frames an orrery of three suns
   const gz = -21;
-  for (let i = 0; i < 4; i++) { const r = 15 - i * 2.2, z = gz + i * 0.9 - 2; const P = [0, 1, 2, 0].map(k => [Math.sin(k / 3 * PI * 2) * r, 9 + Math.cos(k / 3 * PI * 2) * r * 1.05, z]); (i % 2 ? me.color(0x8a8e96) : al.color(0x8a909a)).tube(P, 0.9 - i * 0.12, 4, { flat: true }); }
+  for (let i = 0; i < 5; i++) {
+    const r = 15 - i * 1.8, z = gz + i * 0.8 - 2.4, C = [0, 1, 2].map(k => [Math.sin(k / 3 * PI * 2) * r, 9 + Math.cos(k / 3 * PI * 2) * r * 1.05]);
+    // each side bows outward a little
+    const P = []; for (let k = 0; k < 3; k++) for (let j = 0; j < 12; j++) { const t = j / 12, A = C[k], B = C[(k + 1) % 3], x = A[0] + (B[0] - A[0]) * t, y = A[1] + (B[1] - A[1]) * t - 9, b = 1 + 0.18 * Math.sin(t * PI); P.push([x * b, 9 + y * b, z]); }
+    P.push(P[0], P[1]);
+    sweep(i % 2 ? W.trim.color(0x8a7a60) : sh.color(0x6e727a), P, rect(0.9, 1.1 - i * 0.12), { up: [0, 0, 1], caps: false });
+    if (i === 4) W.lamp.color(0xffa850, 0.5).tube(P.map(p => [p[0], p[1], p[2] + 0.47]), 0.04, 4);
+  }
   dk.color(0x07080a).prism([[-11, 2.5], [11, 2.5], [0, 22]], gz - 2.6, gz - 2.5);
   const suns = [[0.6, 17.5, 1.4, 0xffc070], [-3.6, 13.8, 1.1, 0xff8040], [3.8, 14.4, 0.9, 0xfff0d0]];
   for (const [x, y, r, c] of suns) {
-    S.k.ball(3, c, x, y, gz + 2.5, r, { n: 20 });
+    S.k.ball(3, c, x, y, gz + 2.5, r, { n: 32 });
+    for (const t of [0.5, -0.7]) W.trim.color(0xb08a50).at(x, y, gz + 2.5, t, () => sweep(W.trim, ringPts(r * 1.35, 0, 48), rect(0.05, 0.12), { caps: false }), 1, 0.4 + t);
     me.color(0xb08a50).tube(Array.from({ length: 65 }, (_, i) => { const a = i / 64 * PI * 2, rr = Math.hypot(x, y - 15); return [Math.cos(a) * rr, 15 + Math.sin(a) * rr * 0.8, gz + 2.2]; }), 0.06, 4);
     S.tick((dt, t, cam, fx) => fx?.sprite(x, y, gz + 4, r * 3.2, c, 0.3));
   }
   // terraces climbing behind the dais
-  for (let i = 0; i < 4; i++) al.color(0x7a808a, 1 - i * 0.1).box(0, 0, -17.5 - i * 1.2, 22 - i * 3, 0.5 + i * 0.5, 6 - i, { ch: 1 });
+  for (let i = 0; i < 4; i++) { slab(al.color(0x7a808a, 1 - i * 0.1), 0, 0, -17.5 - i * 1.2, 22 - i * 3, 0.5 + i * 0.5, 6 - i, 1, 0.06); W.dim.color(0xffa850).box(0, 0.4 + i * 0.5, -17.5 - i * 1.2 + 3 - i * 0.5 + 0.01, 18 - i * 3, 0.03, 0.02); }
+  for (const s of [-1, 1]) for (const z of [-17.5, -10.5]) W.put(z < -12 ? 'stack' : 'pod', s * 13.5, z, -s * PI / 2, 1.5, { solid: false });
   G.done();
   beamsOfLight(S, [[[-2, 25, -12], [4, 0, 0], [0, 0, 4], [0, -25, 0], 0xffb060, 0.03, 0]]);
 }

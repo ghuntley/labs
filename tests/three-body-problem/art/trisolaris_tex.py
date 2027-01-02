@@ -305,50 +305,76 @@ def glyphs():
 
 
 # ---------------------------------------------------------------- Trisolaris
-def tri_panels(S, n):
-    """Triangular lattice: distance to edge in px, cell id, barycentric-ish coords."""
-    y, x = (np.mgrid[0:S, 0:S] + .5) / S
-    rows = n; cols = n
-    v = y * rows; r = np.floor(v); fv = v - r
-    u = x * cols + (r % 2) * .5; c = np.floor(u); fu = u - c
-    # each cell holds an up triangle in the middle and halves of down triangles
-    half = np.abs(fu - .5) * 2; up = half < fv
-    side = np.where(up, 0, np.where(fu < .5, 0, 1))
-    cid = ((r % rows) * 1000 + ((c + side) % cols) * 2 + up).astype(int)
-    cw, ch = S / cols, S / rows
-    k = ch / math.hypot(cw / 2, ch)
-    dslant = np.abs(half - fv) * cw / 2 * k
-    dbase = np.where(up, (1 - fv) * ch, fv * ch)
-    return np.minimum(dslant, dbase).astype(f32), cid, fu, fv
+def _splits(S, seed, depth=5, lo=.12):
+    """Irregular machined panels: distance to the nearest seam in px, panel id, and coords within the panel."""
+    rng = np.random.default_rng(seed); rects = []
+    def cut(x, y, w, h, k):
+        if k == 0 or (max(w, h) < lo * 2 and rng.random() < .7) or max(w, h) < lo * 1.2: rects.append((x, y, w, h)); return
+        t = rng.uniform(.3, .7)
+        if w > h * rng.uniform(.7, 1.4): cut(x, y, w * t, h, k - 1); cut(x + w * t, y, w * (1 - t), h, k - 1)
+        else: cut(x, y, w, h * t, k - 1); cut(x, y + h * t, w, h * (1 - t), k - 1)
+    cut(0, 0, 1, 1, depth)
+    D = np.zeros((S, S), f32); I = np.zeros((S, S), int); U = np.zeros((S, S), f32); V = np.zeros((S, S), f32); A = []
+    for i, (x, y, w, h) in enumerate(rects):
+        x0, y0, x1, y1 = [int(round(q * S)) for q in (x, y, x + w, y + h)]
+        yy, xx = np.mgrid[0:y1 - y0, 0:x1 - x0].astype(f32) + .5; W, H = x1 - x0, y1 - y0
+        D[y0:y1, x0:x1] = np.minimum(np.minimum(xx, W - xx), np.minimum(yy, H - yy)); I[y0:y1, x0:x1] = i
+        U[y0:y1, x0:x1] = xx; V[y0:y1, x0:x1] = yy; A.append((W, H))
+    A = np.float32(A)
+    return D, I, U, V, A[I, 0], A[I, 1], rng.random((len(rects), 6)).astype(f32)[I]
+
+
+def _scratches(S, seed, n=160):
+    rng = np.random.default_rng(seed); im = Image.new('L', (S, S)); d = ImageDraw.Draw(im)
+    for _ in range(n):
+        x, y, a, L = rng.uniform(0, S), rng.uniform(0, S), rng.normal(.3, .5), rng.uniform(10, 90)
+        for ox in (-S, 0, S):
+            for oy in (-S, 0, S): d.line([(x + ox, y + oy), (x + ox + math.cos(a) * L, y + oy + math.sin(a) * L)], fill=int(rng.uniform(60, 255)))
+    return np.asarray(im).astype(f32) / 255
+
+
+def _grime(seed, S):
+    l = fbm(S, seed, 2.0, 6) * .7 + fbm(S, seed + 1, 1.2, 40) * .4; return (l / l.std()).astype(f32)
 
 
 def alloy():
-    """Triangular plates of brushed alloy with inset lines; mask in B carries light seams."""
-    S = 1024; d, cid, fu, fv = tri_panels(S, 4)
-    rng = np.random.default_rng(3); R = rng.random(5000).astype(f32)[cid]; R2 = rng.random(5000).astype(f32)[cid]
-    bev = ss(1.5, 9, d)
-    inner = (1 - ss(1, 3.5, np.abs(d - 26))) * (R > .45)
-    y, x = np.mgrid[0:S, 0:S]
-    ribs = (np.sin(y * math.pi / 6) * .5 + .5) * (R < .2) * ss(18, 24, d)
-    h = np.clip(bev * (.85 + R2 * .1) - inner * .35 - ribs * .2, 0, 1).astype(f32)
-    brush = streak(S, 301, 1.5, 60) * .025
-    c = (.56 + (R2 - .5) * .12 + brush - (R < .2) * .12) * (.35 + .65 * bev) * (1 - inner * .4) * (1 - ribs * .3)
-    c = c[..., None] * np.float32([.96, 1, 1.05])
-    seam = (1 - ss(1, 4, np.abs(d - 26))) * (R > .88)
-    pack('alloy', c, nrm(blur(h, 1), 4), np.clip(.32 + R2 * .18 + brush * 3 + (1 - bev) * .3, 0, 1), h, cav(h), seam.astype(f32))
+    """Hull plating of Trisolaris: fitted panels of brushed alloy with chamfered seams, vents, fasteners and a few lit slits."""
+    S = 1024; D, I, U, V, W, H, R = _splits(S, 31, 5, .16)
+    bev = ss(1, 6, D); kind = R[..., 0]
+    inset = (1 - ss(1, 3, np.abs(D - 16))) * (kind > .55)
+    vent = ((kind < .16) & (D > 22)).astype(f32); slats = (np.sin(V * math.pi / 5) * .5 + .5)
+    cx, cy = np.minimum(U, W - U) - 10, np.minimum(V, H - V) - 10; bolt = 1 - ss(2, 4, np.hypot(cx, cy))
+    ribs = ((kind > .3) & (kind < .42) & (D > 14)) * (np.sin((U + V) * math.pi / 9) * .5 + .5)
+    h = bev * (.8 + R[..., 1] * .15) - inset * .25 - vent * (.5 - slats * .3) - ribs * .12 + bolt * .1
+    h = np.clip(h, 0, 1).astype(f32)
+    brush = streak(S, 301, 1.5, 80) * .02; g = _grime(330, S); sc = _scratches(S, 302)
+    wear = (1 - ss(4, 14, D)) * ss(2, 5, D) * ss(-.2, 1.2, fbm(S, 303, 1.6, 12))
+    c = (.5 + (R[..., 1] - .5) * .14 + brush + g * .025) * (.3 + .7 * bev) * (1 - inset * .4) * (1 - vent * .6) * (1 - ribs * .2)
+    c = c + wear * .12 + sc * .05 + bolt * .1
+    c = c[..., None] * np.float32([.97, 1, 1.04])
+    slit = ((R[..., 2] > .8) & (np.abs(V - H / 2) < 2.5) & (D > 30)).astype(f32)
+    dots = ((R[..., 2] < .08) & (np.hypot((U % 14) - 7, V - 30) < 3) & (U > 24) & (U < 90)).astype(f32)
+    pack('alloy', c, nrm(blur(h, .8), 4), np.clip(.34 + R[..., 3] * .2 + brush * 3 + g * .05 + (1 - bev) * .3 - wear * .1, 0, 1), h, cav(h), np.maximum(slit, dots))
 
 
 def deck():
-    """Dark polished floor of long chevron slabs."""
-    S = 1024; y, x = (np.mgrid[0:S, 0:S] + .5) / S
-    u = x * 4; v = y * 8 + np.abs((u % 2) - 1) * 1.0
-    fu, fv = u % 1, v % 1
-    d = np.minimum(np.minimum(fu, 1 - fu) * S / 4, np.minimum(fv, 1 - fv) * S / 8 * .9)
-    cid = (np.floor(u) * 8 + np.floor(v) % 8).astype(int); R = np.random.default_rng(9).random(64).astype(f32)[cid]
-    bev = ss(1, 5, d); grain = fbm(S, 311, 1.6, 20) * .02 + fbm(S, 312, 2.4, 2) * .03
-    c = ((.44 + R * .06 + grain) * (.6 + .4 * bev))[..., None] * np.float32([.95, 1, 1.06])
-    h = (bev * .9 + .05).astype(f32)
-    pack('deck', c, nrm(blur(h, 1), 2), np.clip(.3 + R * .12 + grain * 3 + (1 - bev) * .4, 0, 1), h, cav(h))
+    """Floor of large fitted plates: some smooth and scuffed, some finely ribbed for grip."""
+    S = 1024; D, I, U, V, W, H, R = _splits(S, 41, 4, .25)
+    bev = ss(1, 5, D); grip = ((R[..., 0] < .3) & (D > 26)).astype(f32)
+    tread = grip * ((np.sin((U + V) * .7) * np.sin((U - V) * .7)) * .5 + .5)
+    g = _grime(340, S); sc = _scratches(S, 311, 300); smudge = fbm(S, 312, 2.2, 3)
+    cx, cy = np.minimum(U, W - U) - 14, np.minimum(V, H - V) - 14; bolt = 1 - ss(3, 5, np.hypot(cx, cy))
+    h = np.clip(bev * .85 - grip * .1 + tread * .12 + bolt * .08, 0, 1).astype(f32)
+    c = ((.42 + R[..., 1] * .07 + g * .025 + smudge * .015) * (.45 + .55 * bev) * (1 - grip * .15) + sc * .04 + bolt * .08)[..., None] * np.float32([.97, 1, 1.04])
+    pack('deck', c, nrm(blur(h, .8), 2.5), np.clip(.36 + R[..., 3] * .12 + smudge * .06 + g * .04 + grip * .2 - sc * .1 + (1 - bev) * .3, 0, 1), h, cav(h))
+
+
+def machined():
+    """Fine-grained machined metal for fittings: brushed, faintly mottled, with hairline scratches."""
+    S = 512; brush = streak(S, 321, 1.2, 60); g = _grime(350, S); sc = _scratches(S, 322, 80); mot = fbm(S, 323, 2.4, 2)
+    h = np.clip(.5 + brush * .02 + g * .03 - sc * .2, 0, 1).astype(f32)
+    c = (.62 + brush * .012 + g * .015 + mot * .02 + sc * .05)[..., None] * np.ones(3, f32)
+    pack('machined', c, nrm(h, 2), np.clip(.36 + brush * .04 + g * .06 + mot * .06 - sc * .12, 0, 1), h, np.ones_like(h))
 
 
 # ---------------------------------------------------------------- sky
@@ -710,42 +736,89 @@ def banners():
     save(np.dstack([n[..., 0] * .5 + .5, n[..., 1] * .5 + .5, met]), 'banners_n', 75, 1024)
 
 
+def _script(d, P, x, y, n, col, rng, s=1., K=2):
+    """A line of invented glyphs built from strokes on a triangular lattice."""
+    L = [(0, 0), (4, 0), (8, 0), (2, 4), (6, 4), (0, 8), (4, 8), (8, 8)]
+    for i in range(n):
+        if rng.random() < .15: continue
+        g = np.random.default_rng(int(rng.integers(40)))
+        for _ in range(3):
+            a, b = L[g.integers(8)], L[g.integers(8)]
+            d.line([P(x + (i * 12 + a[0]) * s, y + a[1] * s), P(x + (i * 12 + b[0]) * s, y + b[1] * s)], col, max(1, int(K * s)))
+
+
 def screens():
-    """Four instrument displays in a 2x2 atlas: waveform, spectrum, star chart, orbits."""
-    K = 2; W, H = 512 * K, 320 * K; im = Image.new('RGB', (W * 2, H * 2), (2, 6, 10)); d = ImageDraw.Draw(im); rng = np.random.default_rng(21)
-    cy, dim, am, wh = (90, 200, 230), (20, 60, 75), (240, 160, 70), (200, 225, 235)
-    for q in range(4):
+    """Eight instrument displays in a 2x4 atlas."""
+    K = 2; W, H = 512 * K, 320 * K; im = Image.new('RGB', (W * 2, H * 4), (3, 7, 11)); d = ImageDraw.Draw(im); rng = np.random.default_rng(21)
+    cy, dim, am, wh, rd, gr = (110, 190, 215), (28, 62, 76), (235, 165, 80), (205, 222, 228), (230, 80, 60), (120, 200, 160)
+    f = lambda c, k: tuple(int(v * k) for v in c)
+    for q in range(8):
         X, Y = (q % 2) * W, (q // 2) * H; P = lambda x, y: (X + x * K, Y + y * K)
-        d.line([P(8, 30), P(8, 8), P(60, 8)], cy, 2 * K); d.line([P(504, 290), P(504, 312), P(452, 312)], cy, 2 * K)
-        for i in range(14): d.rectangle([P(70 + i * 12, 12), P(78 + i * 12, 16)], cy if rng.random() < .6 else dim)
-        for i in range(10):  # side readouts in an invented script of strokes
-            y = 44 + i * 24; d.line([P(400, y), P(400 + rng.integers(30, 95), y)], wh if i % 4 == 0 else cy, 2 * K); d.line([P(400, y + 8), P(400 + rng.integers(10, 60), y + 8)], dim, 4 * K)
-        for i in range(0, 361, 30): d.line([P(24 + i, 40), P(24 + i, 290)], (8, 26, 34), K)
-        for j in range(0, 251, 25): d.line([P(24, 40 + j), P(384, 40 + j)], (8, 26, 34), K)
+        circ = lambda x, y, r, **k: d.ellipse([P(x - r, y - r), P(x + r, y + r)], **k)
+        acc = [cy, cy, cy, cy, gr, am, cy, gr][q]
+        d.rectangle([P(0, 0), P(512, 24)], f(acc, .12)); _script(d, P, 12, 8, 12, wh, rng)
+        for i in range(10): d.rectangle([P(380 + i * 12, 10), P(388 + i * 12, 14)], acc if rng.random() < .6 else dim)
+        d.line([P(392, 32), P(392, 308)], dim, K)
+        for i in range(9):
+            y = 40 + i * 30; _script(d, P, 402, y, int(rng.integers(4, 8)), wh if i % 3 == 0 else f(acc, .8), rng, .9)
+            d.rectangle([P(402, y + 14), P(500, y + 17)], f(dim, .7)); d.rectangle([P(402, y + 14), P(402 + rng.integers(15, 98), y + 17)], am if i == 4 else acc)
+        for i in range(0, 361, 20): d.line([P(20 + i, 40), P(20 + i, 300)], (8, 20, 27), 1)
+        for j in range(0, 261, 20): d.line([P(20, 40 + j), P(380, 40 + j)], (8, 20, 27), 1)
+        for i in range(0, 361, 5): d.line([P(20 + i, 300), P(20 + i, 306 if i % 20 == 0 else 303)], dim, 1)
+        c = (200, 170)
         if q == 0:
-            for r, col in ((0, cy), (1, (50, 130, 170)), (2, am)):
-                n = np.cumsum(rng.normal(0, 1, 360)); n = n - np.convolve(n, np.ones(41) / 41, 'same'); n = n / n.std()
-                d.line([P(24 + i, 85 + r * 80 + n[i] * 9 + rng.normal(0, 3)) for i in range(360)], col, 2 * K)
+            for r, col in ((0, cy), (1, f(cy, .7)), (2, am)):
+                n = np.cumsum(rng.normal(0, 1, 720)); n = n - np.convolve(n, np.ones(61) / 61, 'same'); n = n / n.std()
+                d.line([P(20 + i / 2, 85 + r * 85 + n[i] * 8 + rng.normal(0, 4)) for i in range(720)], col, K)
+                _script(d, P, 24, 50 + r * 85, 6, f(col, .8), rng, .8)
         elif q == 1:
-            for r in range(18):
-                base = 280 - r * 11; xs = np.arange(0, 360, 4); ys = sum(rng.uniform(5, 40) * np.exp(-((xs - rng.uniform(20, 340)) / rng.uniform(6, 30)) ** 2) for _ in range(5))
-                pts = [P(24 + x, base - y) for x, y in zip(xs, ys)]; d.polygon(pts + [P(380, base), P(24, base)], (2, 8, 12)); d.line(pts, tuple(int(c * (.35 + r / 28)) for c in cy), 2 * K)
+            xs = np.arange(0, 360, 3); pk = [(rng.uniform(20, 340), rng.uniform(5, 25), rng.uniform(10, 50)) for _ in range(6)]
+            for r in range(26):
+                base = 296 - r * 8; ys = sum(a * np.exp(-((xs - m - r * 1.5) / w) ** 2) * (.6 + .4 * math.sin(r * .5 + m)) for m, w, a in pk) + rng.uniform(0, 3, len(xs))
+                pts = [P(20 + x, base - y) for x, y in zip(xs, ys)]; d.polygon(pts + [P(377, base), P(20, base)], (3, 8, 12)); d.line(pts, f(cy, .3 + (26 - r) / 36), K)
         elif q == 2:
-            c = (204, 165)
-            for r in (40, 80, 120): d.ellipse([P(c[0] - r, c[1] - r), P(c[0] + r, c[1] + r)], outline=dim, width=2 * K)
-            for k in range(12): a = k * math.pi / 6; d.line([P(*c), P(c[0] + math.cos(a) * 120, c[1] + math.sin(a) * 120)], dim, K)
-            st = [(c[0] + rng.normal(0, 55), c[1] + rng.normal(0, 55)) for _ in range(90)]
-            for i, (x, y) in enumerate(st): s = rng.uniform(1, 3); d.ellipse([P(x - s, y - s), P(x + s, y + s)], wh)
-            for i in range(8): d.line([P(*st[i]), P(*st[i + 1])], cy, K)
-            d.ellipse([P(250, 110), P(274, 134)], outline=am, width=3 * K); d.line([P(274, 122), P(390, 60)], am, K)
-        else:
-            c = (204, 165)
+            for r in (30, 60, 90, 120): circ(*c, r, outline=dim, width=K)
+            for k in range(72): a = k * math.tau / 72; r0 = 112 if k % 6 == 0 else 117; d.line([P(c[0] + math.cos(a) * r0, c[1] + math.sin(a) * r0), P(c[0] + math.cos(a) * 120, c[1] + math.sin(a) * 120)], cy if k % 6 == 0 else dim, K)
+            for k in range(6): a = k * math.pi / 3; d.line([P(*c), P(c[0] + math.cos(a) * 120, c[1] + math.sin(a) * 120)], f(dim, .7), 1)
+            for _ in range(400):
+                a, r = rng.uniform(0, 6.3), 115 * math.sqrt(rng.random()); s = rng.uniform(.4, 1.6) ** 1.5; circ(c[0] + math.cos(a) * r, c[1] + math.sin(a) * r, s, fill=f(wh, rng.uniform(.3, 1)))
+            d.pieslice([P(c[0] - 120, c[1] - 120), P(c[0] + 120, c[1] + 120)], -60, -35, outline=f(cy, .6), width=K)
+            circ(255, 120, 10, outline=am, width=2 * K); d.line([P(262, 113), P(300, 70), P(370, 70)], am, K); _script(d, P, 302, 58, 5, am, rng)
+        elif q == 3:
             for k, col in enumerate((cy, am, wh)):
-                ph = k * 2.1; pts = [P(c[0] + 130 * math.sin(t + ph) * (.6 + .4 * math.sin(t * .37 + k)), c[1] + 95 * math.sin(t * 1.31 + ph * 2) * (.7 + .3 * math.cos(t * .21))) for t in np.linspace(0, 14, 500)]
-                d.line(pts, tuple(int(v * .7) for v in col), K); x, y = pts[-1]; d.ellipse([x - 7 * K, y - 7 * K, x + 7 * K, y + 7 * K], col)
-    a = np.asarray(im.resize((1024, 640), Image.LANCZOS)).astype(f32) / 255
-    a = a + cv2.GaussianBlur(a, (0, 0), 4) * .6
-    savew(a, 'screens')
+                ph = k * 2.1; pts = [P(c[0] + 140 * math.sin(t + ph) * (.6 + .4 * math.sin(t * .37 + k)), c[1] + 100 * math.sin(t * 1.31 + ph * 2) * (.7 + .3 * math.cos(t * .21))) for t in np.linspace(0, 16, 900)]
+                for i in range(0, 899, 30): d.line(pts[i:i + 31], f(col, .15 + .8 * i / 900), K)
+                x, y = pts[-1]; d.ellipse([x - 5 * K, y - 5 * K, x + 5 * K, y + 5 * K], fill=col)
+        elif q == 4:  # wire globe
+            for k in range(12):
+                a = k * math.pi / 12; d.line([P(c[0] + 110 * math.sin(t) * math.cos(a), c[1] + 110 * math.cos(t) * .95 + 30 * math.sin(t) * math.sin(a)) for t in np.linspace(0, math.tau, 80)], f(gr, .6), K)
+            for la in np.linspace(-1.2, 1.2, 9):
+                r = 110 * math.cos(la); y = c[1] + 104 * math.sin(la); d.ellipse([P(c[0] - r, y - r * .28), P(c[0] + r, y + r * .28)], outline=f(gr, .6), width=K)
+            circ(*c, 124, outline=gr, width=K)
+            for _ in range(14): a, r = rng.uniform(0, 6.3), rng.uniform(10, 100); circ(c[0] + math.cos(a) * r, c[1] + math.sin(a) * r, 2.5, fill=am)
+        elif q == 5:  # matrix of states
+            for i in range(24):
+                for j in range(16):
+                    v = rng.random() ** 2; x, y = 24 + i * 15, 46 + j * 15.5
+                    d.rectangle([P(x, y), P(x + 11, y + 11)], f(rd if v > .93 else am if v > .6 else cy, .15 + .85 * v))
+        elif q == 6:  # gauges
+            for k in range(6):
+                x, y = 80 + (k % 3) * 120, 105 + (k // 3) * 130; v = rng.uniform(.2, .95)
+                d.arc([P(x - 46, y - 46), P(x + 46, y + 46)], 135, 405, dim, 6 * K); d.arc([P(x - 46, y - 46), P(x + 46, y + 46)], 135, 135 + 270 * v, am if v > .8 else cy, 6 * K)
+                for t in range(28): a = math.radians(135 + t * 10); d.line([P(x + math.cos(a) * 34, y + math.sin(a) * 34), P(x + math.cos(a) * (28 if t % 3 == 0 else 31), y + math.sin(a) * (28 if t % 3 == 0 else 31))], f(wh, .6), K)
+                _script(d, P, x - 16, y - 5, 3, wh, rng)
+        else:  # schematic
+            nodes = [(50 + i * 75 + rng.uniform(-10, 10), 70 + j * 65 + rng.uniform(-8, 8)) for i in range(5) for j in range(4)]
+            for i, (x, y) in enumerate(nodes):
+                for o in (1, 4, 5):
+                    if i + o < 20 and rng.random() < .6:
+                        x2, y2 = nodes[i + o]; d.line([P(x, y), P((x + x2) / 2, y), P((x + x2) / 2, y2), P(x2, y2)], f(gr, .55), K)
+            for x, y in nodes:
+                col = am if rng.random() < .15 else gr; d.polygon([P(x, y - 11), P(x + 10, y + 7), P(x - 10, y + 7)], fill=(5, 20, 16), outline=col, width=2 * K); circ(x, y + 1, 2.5, fill=col)
+    a = np.asarray(im.resize((1024, 1280), Image.LANCZOS)).astype(f32) / 255
+    yy, xx = np.mgrid[0:1280, 0:1024]; u, v = (xx % 512) / 512 - .5, (yy % 320) / 320 - .5
+    a = a + cv2.GaussianBlur(a, (0, 0), 3) * .5 + np.float32([.01, .025, .035]) * (1 - (u * u + v * v) * 2)[..., None]
+    savew(a * (.93 + .07 * (yy % 2))[..., None], 'screens', 85)
 
 
 def ensigns():
@@ -944,6 +1017,6 @@ def boulders():
     save(C, 'boulders', 72); save(N, 'boulders_n', 70)
 
 
-JOBS = dict(boulders=boulders, army=army, screens=screens, ensigns=ensigns, glass=glass, wheel=wheel, banners=banners, land=land, ashlar=ashlar, slabs=flags_, checker=checker, frieze=frieze, glyphs=glyphs, alloy=alloy, deck=deck, moon=moon, skyfx=skyfx, clouds=clouds, smoke=smoke, flame=flame)
+JOBS = dict(boulders=boulders, army=army, screens=screens, ensigns=ensigns, glass=glass, wheel=wheel, banners=banners, land=land, ashlar=ashlar, slabs=flags_, checker=checker, frieze=frieze, glyphs=glyphs, alloy=alloy, machined=machined, deck=deck, moon=moon, skyfx=skyfx, clouds=clouds, smoke=smoke, flame=flame)
 if __name__ == '__main__':
     for j in sys.argv[1:] or JOBS: JOBS[j](); print(j, flush=True)

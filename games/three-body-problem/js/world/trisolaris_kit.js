@@ -21,6 +21,7 @@ const SKIN = {
   glyphs: ['precast', 3, 0.03, 1, 0, 0.15],
   alloy: ['steel', 4, 0.03, 1, 0.55, 0.08],
   deck: ['floor', 5, 0.012, 1, 0.35, 0.1],
+  machined: ['plate', 1.5, 0.002, 1, 0.6, 0.06],
   wheel: ['hangar', 8, 0.03, 1, 0, 0.05],
 };
 // Kit material name for one of our surfaces. Geometry is laid in the stand-in, so it is bevelled and carved like any other.

@@ -1,6 +1,5 @@
 // The great halls inside the pyramids, and the observatories on their summits.
 import { clothOf } from './trisolaris_cloth.js';
-import * as THREE from '../gfx/three.js';
 import { geos, M, artMat, artGeo, disc, occupy } from './trisolaris_kit.js';
 import { band, bandRing, lancetPts } from './trisolaris_build.js';
 import { Shafts } from '../gfx/shafts.js';
