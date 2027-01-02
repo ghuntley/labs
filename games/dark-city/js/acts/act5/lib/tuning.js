@@ -66,5 +66,20 @@ export const T = {
   cabinSweep: 4,               // light of each street lamp passing over them
   trainMps: 16,                // the elevated railway
 
+  // Play is kept a little more readable than the staged shots.
+  playExp: 1.25,               // exposure while the player is in control
+  driveExp: 1.35,              // and while driving
+  playExpPerSec: 2.5,
+  playEdgeLux: 1.4,            // light from ahead that picks out the player's outline
+  playFillLux: 0.35,           // and a little from behind the camera
+
+  // Who grades these sets and lights their faces. See grade.js; `env.ownGrade` and `env.ownFaceLight` override per set.
+  own: {
+    grade: true,               // false hands overall level and contrast back to the renderer's looks and trims
+    faceLight: 'auto',         // true: this act's rig; false: the renderer's; 'auto': the renderer's wherever it has one
+  },
+  // How the renderer's face rig behaves on these sets (fields of js/gfx/README.md, "Light on faces").
+  sharedRig: { gain: 1.4, keep: 0.25, fill: 0.07, rim: 1.1, follow: 0.3, tint: 0.8, angle: 68, range: [55, 88] },
+
   on: { faceLight: true, halos: true, titleWorks: true, upheaval: true },
 };

@@ -15,7 +15,7 @@ export function hatch(S, name, o = {}) {
   const { w, h, depth: D, formed } = HATCH, col = o.color || 0x30c8f0, r = rng(name), wallMat = o.wall || 'brick';
   const root = S.group(th.pos, null, th.yaw);
   S.palette({ alien: ['alienMetal', { color: 0x4a5654, clip: false, wet: 0 }], alienS: ['alienStone', { color: 0x3c4644, clip: false, wet: 0 }], hatchSteel: ['painted', { color: 0x5a5a48, seam: false, wear: 1.6, grime: 1.2, rough: 0.5 }] });
-  const deep = S.lamp('hatchDeep', col, 1.5), grille = S.lamp('hatchGrille', 0x4a90e0, 1.1), seamG = S.lamp('hatchSeam', col, 1.6);
+  const deep = S.lamp('hatchDeep', col, 1.2), grille = S.lamp('hatchGrille', 0x4a90e0, 1.1), seamG = S.lamp('hatchSeam', col, 1.6);
 
   // ---- beyond
   const way = S.part(m => {
@@ -42,7 +42,7 @@ export function hatch(S, name, o = {}) {
     for (let z = -0.8; z > -D; z -= 0.6) m.box(0, fall(z), z, 1.3, 0.03, 0.14, { bev: 0 });
     // pipes along the crown
     for (const s of [-0.5, 0, 0.5]) W.pipe(m, [[s, 3.25, -0.4], [s, 3.25, -2.6], [s, 3.25 + fall(-D), -D]], 0.06, { plain: S.lo });
-    m.glow(0xffffff, 1.3, 'hatchDeep').face(0, fall(-D) + 1.6, -D + 0.05, hw * 2, 4);
+    m.glow(0xffffff, 1.6, 'hatchDeep').face(0, fall(-D) + 1.6, -D + 0.05, hw * 2, 4);
     // reveals
     m.use('hatchSteel'); W.opening(m, [0, w, 0, h], 0, 0.3);
   }, { parent: root, shadow: false });
@@ -108,9 +108,9 @@ export function hatch(S, name, o = {}) {
 
   // ---- light
   const L = { parent: root, color: col, cast: false, bounce: false };
-  const out = S.light(0, 1.9, -2.4, { ...L, target: [0.2, 0.4, 4], angle: 0.42, penumbra: 0.25, intensity: o.i ?? 40, range: 12, priority: 8, shadow: true, near: 0.3, vol: 0.6, haze: 0.3 });
-  const inner = S.light(0.3, 2.4, -1.6, { ...L, intensity: 7, range: 5, priority: 4, haze: 0.4 });
-  const far = S.light(0, -0.6, -D + 1.5, { ...L, intensity: 30, range: 9, priority: 3, min: 1, haze: 0.6 });
+  const out = S.light(0, 1.9, -2.4, { ...L, target: [0.2, 0.4, 4], angle: 0.4, penumbra: 0.4, intensity: o.i ?? 40, range: 10, priority: 8, shadow: true, near: 0.3, vol: 0.3, haze: 0.15 });
+  const inner = S.light(0.3, 2.4, -1.6, { ...L, intensity: 12, range: 5, priority: 4, haze: 0.4 });
+  const far = S.light(0, -0.6, -D + 1.5, { ...L, intensity: 20, range: 8, priority: 3, min: 1, haze: 0.2 });
   const leak = S.light(0, 1.3, 0.35, { ...L, intensity: 2.5, range: 3, priority: 2, haze: 0, min: 1 });
   const sift = S.bare ? null : S.emit('dustFall', ...root.localToWorld(new THREE.Vector3(0, h, 0.08)).toArray(), { size: [w, 0, 0.1], rate: 0.8, on: false, warm: false });
   const nrm = [Math.sin(th.yaw), 0, Math.cos(th.yaw)];

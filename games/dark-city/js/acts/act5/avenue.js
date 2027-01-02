@@ -12,6 +12,7 @@ import { veils } from './lib/air.js';
 import { T } from './lib/tuning.js';
 import { cabin } from './cabin.js';
 import { pools } from './lib/light.js';
+import { graded } from './lib/grade.js';
 import * as F_ from './fronts.js';
 
 const { PI, H } = A;
@@ -26,6 +27,8 @@ const BASE = {
   olive: 0.8, rim: [0.03, 0.04, 0.034], rimL: 0.5, fill: [0.012, 0.013, 0.012], meter: 0.008, exposure: 1.0,
 };
 
+const ENV = { shadowRange: 40, bake: false };
+
 // The quarters. `cross` lists the side streets; `el` the one carrying the elevated railway.
 const QUARTERS = {
   home: {
@@ -34,7 +37,8 @@ const QUARTERS = {
     styles: ['brownstone', 'tenement', 'victorian', 'warehouse', 'brownstone', 'office'], low: 14, high: 30, lit: [0.1, 0.3], signs: 0.12, arch: { blade: false },
     traffic: 0.8, parked: 0.35, crowd: 0.5, lamp: 0, lampGap: 26, gain: { window: 0.7, shop: 0.3, sign: 0.4, street: 0.7, fill: 0.7, flood: 0.7 },
     look: { fog: 0.014, fogCol: [0.007, 0.008, 0.005], lampCol: [1, 0.88, 0.45], olive: 0.9 },
-    cabin: { key: 0xf0dcb0, sweep: 0xffc868, own: true, k: 1.3 },
+    cabin: { key: 0xe8e0c8, sweep: 0xffc868, own: true, k: 1.3 },
+    rig: { gain: 1.3, lock: 'camera', elevation: 12, elRange: [0, 25], color: [1.08, 1.0, 0.86], keep: 0.3 },
   },
   town: {
     name: 'MAIN ST', sides: ['CROSSTOWN', 'AVENUE C', 'FREMONT ST', 'AVENUE K', 'MERCER ST', 'AVENUE G', 'PELL ST'],
@@ -42,7 +46,8 @@ const QUARTERS = {
     styles: ['hotel', 'deco', 'tenement', 'office', 'victorian', 'hotel', 'tenement'], low: 20, high: 58, lit: [0.25, 0.5], signs: 0.7, arch: {},
     traffic: 1.4, parked: 0.3, crowd: 1, lamp: 2, lampGap: 24, gain: { window: 0.7, shop: 0.45, sign: 0.6, street: 0.6, fill: 0.6, flood: 0.6 },
     look: { fog: 0.012, lampCast: 0.5, coolCast: 0.3, tame: 0.15, olive: 0.7 },
-    cabin: { key: 0xffdcb8, sweep: 0xffb070, rim: 0x90b8c0, own: true, haze: { color: [0.05, 0.06, 0.05], k: 1 } },
+    cabin: { key: 0xe8e4d0, sweep: 0xffb070, rim: 0x90b8c0, own: true, haze: { color: [0.06, 0.075, 0.062], k: 1.2 } },
+    rig: { gain: 1.15, lock: 'camera', elevation: 14, elRange: [0, 28], color: [1.0, 1.02, 0.92], keep: 0.3 },
   },
   corner: {
     name: 'DOYLE AVE', sides: ['KESSLER ST', 'MARKET ST', 'VOSS ST', 'HALE ST', 'PELL ST', 'ASH ST'],
@@ -97,7 +102,7 @@ function layout(P, o) {
     H_('works', 1, 62, 30, 18, 20, { style: 'warehouse', seed: 302, G: 7, crown: 'tank', lit: 0.1, arch: { col: 0x5e5a50, surf: 'concrete' } });
     H_('works2', -1, 58, 30, 18, 24, { style: 'warehouse', seed: 303, G: 7, crown: 'flat', lit: 0.1, arch: { col: 0x66625a, surf: 'concrete' } });
     H_('works3', 1, 112, 22, 18, 20, { style: 'industrial', seed: 304, G: 7, crown: 'works', lit: 0.1 });
-    take(1, drop - 8, drop + 8, { id: 'across', style: 'victorian', h: 17, d: 16, lit: 0.3, hero: true, arch: { base: 'entry', oriel: true } });
+    H_('opposite', 1, drop - 5, 16, 16, 17, { style: 'victorian', seed: 305, G: 5.2, crown: 'mansard', lit: 0.2, arch: { col: 0x6a6458 } });
   } else if (P.id === 'town') {
     H_('diner', -1, 70, 14, 14, 20.4, { style: 'tenement', seed: 311, G: 4.8, crown: 'roofsign', lit: 0.4, sign: 'HOTEL' });
     H_('bar', 1, 170, 12, 14, 24, { style: 'victorian', seed: 312, G: 4.8, crown: 'turret', lit: 0.4 });
@@ -148,11 +153,11 @@ function layout(P, o) {
 }
 
 export default base => ({
-  ...base, look: 'night', lookOpts: BASE, env: { shadowRange: 40, bake: false, autoFill: false },
+  ...base, look: 'night', ...graded(BASE, ENV),
   mats: ['brick', 'brickDark', 'stone', 'concrete', 'iron', 'rust'],
   build(k, o) {
     const P = plan(o), { Q, len, drop, cross, spans, z0, z1 } = P, { B, hosts } = layout(P, o), F = fittings(k), r = rng(P.seed + 5);
-    k.vary({ lookOpts: { ...BASE, ...Q.look } });
+    k.vary(graded({ ...BASE, ...Q.look }, ENV, Q.rig || { lock: 'camera' }));
 
     // ---- ground
     const blocks = [];
@@ -186,7 +191,7 @@ export default base => ({
 
     // ---- furniture
     const clear = [];  // kerbs kept free of parked cars
-    const busy = (x, z) => Object.values(hosts).some(f => Math.sign(f.x) === Math.sign(x) && Math.abs(f.z - z) < (f === hosts.home ? 5 : 0));
+    const busy = (x, z) => Object.values(hosts).some(f => Math.sign(f.x) === Math.sign(x) && Math.abs(f.z - z) < (f === hosts.home ? 5 : f === hosts.opposite ? 6 : 0));
     spans.forEach(([a, b], i) => {
       for (const s of [-1, 1]) {
         const n = Math.max(1, Math.round((b - a) / Q.lampGap));
@@ -219,7 +224,7 @@ export default base => ({
       }
     }
     if (hosts.home) {
-      clear.push([-8, drop - 22, 0, drop + 16]);
+      clear.push([-8, drop - 22, 0, drop + 16], [0, drop - 24, 8, drop + 4]);
       const unlamp = (z0, z1) => { for (let i = F.lamps.length - 1; i >= 0; i--) { const l = F.lamps[i]; if (l.x < 0 && l.x > -10 && l.z > z0 && l.z < z1) { F.lamps.splice(i, 1); F.list.splice(F.list.indexOf(l.p), 1); } } };
       unlamp(drop - 14, drop + 10); unlamp(OPENING - 16, OPENING + 12);
       F.lamp(-(HALF + 0.55), drop - 7, E, { variant: 0, solid: false, baked: true, k: 0.6, i: 0.7 }); F.lamp(-(HALF + 0.55), OPENING, E, { variant: 0, solid: false, baked: true, k: 0.8, i: 1.2 });
@@ -272,7 +277,7 @@ export default base => ({
     k.shot('backseat', [0, 1.4, -1.1], [0, 1.25, 3], { ...rel, fov: 58, ap: 0.2 });
 
     k.extra.ave = { P, F, hosts, escort };
-    scene(k, draw, { seed: P.seed });
+    scene(k, draw, { seed: P.seed, playExp: T.driveExp });
   },
 });
 
@@ -319,6 +324,16 @@ async function draw(S, m) {
   for (const z of P.cross) for (const s of [-1, 1]) V.push([s * 70, 0, z, 60, 30, H, hz, 1]);
   veils(S, V, { scale: 0.02, near: 10, k: 0.45 });
 
+  // once the car has drawn up at the door, the road falls quiet
+  if (hosts.home) {
+    let quiet = false;
+    S.on(() => {
+      const tr = S.view?.traffic, q = Math.abs(c.pos[0] - KERBSIDE) < 0.05 && Math.abs(c.pos[2] - (P.drop - 1.5)) < 0.05;
+      if (!tr || q === quiet) return;
+      quiet = q; tr.set({ density: q ? 0 : Q.traffic });
+    });
+  }
+
   passersby(S, P);
   cabin(S, { kind: S.o.car || 'sedan', lamps: near, ...Q.cabin });
 }
@@ -327,12 +342,14 @@ async function draw(S, m) {
 function passersby(S, P) {
   const n = Math.round(S.tier(0, 3, 8, 12) * P.Q.crowd); if (!n || !S.c.cast?.crowd) return;
   const c = S.thing('car'), r = rng(P.seed + 3);
-  const walkable = z => P.spans.some(([a, b]) => z > a + 2 && z < b - 2);
+  // nobody wanders through the view from the parked car
+  const walkable = z => P.spans.some(([a, b]) => z > a + 2 && z < b - 2) && !(P.id === 'home' && Math.abs(z - P.drop + 5) < 14);
   S.wait(Promise.resolve(S.c.cast.crowd(n, { area: [-10, 0, 10, 10], seed: P.seed, kind: P.id === 'edge' ? 'work' : 'night', still: 0.3 })).then(cr => {
     if (!cr) return;
     const folk = cr.figures.map((f, i) => ({ f, i, s: { speed: 0, pose: null }, v: r() < 0.3 ? 0 : r.range(1, 1.5), dir: r() < 0.5 ? 1 : -1, x: 0, z: 0, yaw: 0 }));
     const put = (q, z) => {
       let t = 0; while (!walkable(z) && t++ < 20) z += 3;
+      if (!walkable(z)) z = P.drop + 12;
       const s = q.i % 2 ? 1 : -1; q.x = s * r.range(HALF + 1.6, FACE - 1.2); q.z = z;
       q.yaw = q.v ? (q.dir > 0 ? 0 : PI) : (s > 0 ? W : E) + r.range(-1, 1);
       q.s.pose = q.v ? null : r.pick(['smoke', 'idle2', 'armsCrossed', 'read']);
