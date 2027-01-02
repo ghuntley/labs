@@ -46,7 +46,7 @@ export async function bootCapture(q) {
     },
     sandbox: (params, o) => api.open(sandbox(new URLSearchParams(params)), o),
     hud(on) { hud.show(on); document.getElementById('bars').style.display = on ? '' : 'none'; api.showHud = on; },
-    async settle() { for (let i = 0; i < 4; i++) { if (g.loading) await g.loading; await tick(); } await view.R.ready?.(); },
+    async settle() { for (let i = 0; i < 4; i++) { if (g.loading) await g.loading; await tick(); } await view.people.ready?.(); await view.R.ready?.(); },
     // Advance without drawing.
     async skipTo(sec, until) { const end = g.clock + sec; while (g.clock < end && g.state === 'play') { if (g.loading) await api.settle(); g.step(1 / 30); await tick(); for (const e of g.drain()) if (/^(clear|look|loop|loopSet|loopStop|cue|view)$/.test(e.type)) (g.pendingView ||= []).push(e); if (until?.(g)) break; } return api.state(); },
     // Let animation catch up after a skip, without drawing.

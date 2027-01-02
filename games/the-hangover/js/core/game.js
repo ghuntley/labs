@@ -693,6 +693,9 @@ export class Game {
       let r; try { r = j.fn(j.real && !this.skipping ? rdt : dt, j); } catch (e) { return this.crash(e); }
       if (r) { if (j.kind === 'line') spoke = true; this.close(j, r === true ? true : r.value); }
     }
+    // Jobs may have moved a car after its riders were placed.
+    for (const t of this.things.values()) if (t.ride) t.follow();
+    for (const a of this.actors.values()) if (a.ride) a.follow();
     // remember an early press briefly
     this.buffered = Math.max(0, this.buffered - rdt);
     if (TUNE.feel.buffer && inp.hit.use && this.free && !this.ui.game) this.buffered = TUNE.useBufferMs / 1000;
