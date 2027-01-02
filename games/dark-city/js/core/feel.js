@@ -18,15 +18,16 @@ export const F = {
 
   // interaction
   reachM: 1.9, reachOutM: 2.8, inputBufferMs: 220, hintAfterSec: 40,
-  lineGapSec: 0.35, lineMinSec: 0.3, readCharsPerSec: 15, skipHoldSec: 0.6,
+  lineGapSec: 0.35, lineMinSec: 0.3, readCharsPerSec: 15,
 
   // tuning
   willMax: 100, willRegenPerSec: 14, willRegenDelaySec: 0.8,
   chargeSec: 1.6, chargeDecayPerSec: 0.35, tuneRangeM: 9, tuneRangeOutM: 70, tuneConeRad: 0.6,
-  shapeMps: 7, shapeAccelSec: 0.35, shapeTolM: 1.2, shapeSnapM: 0.4, shapeWillPerSec: 0,
-  opposeWillPerSec: 9, opposePushMul: 1.6,
+  shapeMps: 7, shapeAccelSec: 0.35, shapeTolM: 1.2, shapeWillPerSec: 0,
+  opposeWillPerSec: 9,
   shoveCost: 18, shoveRangeM: 9, shoveConeRad: 0.9, shoveMps: 11, shoveCooldownSec: 0.45, shoveDamage: 34,
-  hurlCost: 25, hurlMps: 26, hurlDamage: 50, hurlRadiusM: 1.6,
+  hurlCost: 7, hurlCooldownSec: 0.55, hurlMps: 28, hurlDamage: 14, hurlRadiusM: 1.4, seizeCost: 15, returnDamage: 45,
+  duelRockMps: 14, duelRockDamage: 12, duelWindupSec: 0.9, duelGapSec: 3.4, duelWaveDamage: 16, duelFlyMul: 1.9,
   shieldWillPerSec: 10, parryWindowMs: 280,
   clashPushPerSec: 0.32, clashPerPress: 0.035,
 
@@ -37,7 +38,7 @@ export const F = {
   hitStopMs: 80, killStopMs: 150, slowMoScale: 0.35, slowMoSec: 0.7,
 
   // stealth and pursuit
-  sightM: 11, sightFovDeg: 85, sneakSightMul: 0.6, hearM: 4, detectPerSec: 1.1, calmPerSec: 0.4, caughtM: 1.3,
+  sightM: 11, sightFovDeg: 85, sneakSightMul: 0.85, loudSightMul: 1.2, detectPerSec: 1.1, calmPerSec: 0.4, caughtM: 1.3,
   chaseMps: 4.3, chaseCatchM: 1.2, chaseRubber: 0.08, followNearM: 4, followFarM: 22, followLoseSec: 5,
 
   // timing

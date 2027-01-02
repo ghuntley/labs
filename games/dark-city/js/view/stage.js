@@ -38,7 +38,7 @@ export class Stage {
   async load(g) {
     this.clear();
     const R = this.R, k = g.kit, token = this.token = {};
-    this.cleanups = []; this.vistas = []; this.auraK = null;
+    this.cleanups = []; this.vistas = []; this.fires = 0; this.auraK = null;
     this.g = g; this.sceneN = g.sceneN;
     const root = this.root = new this.THREE.Group(); R.world.add(root);
     R.beginSet({ id: g.setId, look: g.look, interior: k.interior, bounds: k.bounds, env: k.def.env, lookOver: k.def.lookOpts });
@@ -54,7 +54,7 @@ export class Stage {
     if (token !== this.token) return;
     this.ctx = { THREE: this.THREE, R, root, fx: this.fx, props: this.props, cast: this.cast, city: g.city, game: g, kit: k, stage: this, vehicle: (kind, o) => vehicle(R, kind, o), streetProp: (kind, o) => streetProp(R, kind, o) };
     const jobs = [];
-    if (g.city) jobs.push(safe(createCityView(R, g.city, { parent: root, fx: this.fx, skyline: true, streets: true, traffic: !k.interior, ...k.cityOpts }), 'city').then(v => { if (token === this.token) this.cityView = v; else v?.dispose(); }));
+    if (g.city) jobs.push(safe(createCityView(R, g.city, { parent: root, fx: this.fx, streets: true, traffic: !k.interior, ...k.cityOpts }), 'city').then(v => { if (token === this.token) this.cityView = v; else v?.dispose(); }));
     const decals = R.decals ? [] : null;
     for (const o of k.ops) { if (decals && o.t === 'decal' && !o.color && !o.emit && o.opacity === undefined) { decals.push(o); continue; } const j = this.build(o, root); if (j) jobs.push(j); }
     if (decals?.length) try { R.decals(decals, { parent: root }); } catch (e) { console.warn('decals', e.message); }
@@ -131,15 +131,15 @@ export class Stage {
       case 'street': return safe(streetProp(R, o.id, o), o.id).then(m => { if (!m) return; const g = new THREE.Group(); g.add(m); this.put(g, o, parent); });
       case 'car': return safe(vehicle(R, o.id, o), o.id).then(m => { if (!m) return; this.put(m, o, parent); if (th) th._car = m; else m.userData.update?.(0, { speed: 0, lights: o.lights ? 1 : 0 }); });
       case 'model': return safe(R.model(o.path, { ...(o.o || {}), ...(th ? { dynamic: true } : {}) }), o.path).then(m => { if (m) { this.put(m, o, parent); if (o.batch && !th) m.userData.batch = true; o.ready?.(m, this.ctx); } });
-      case 'clutter': if (R.q.level === 0) return; return safe(this.props.clutter?.(o.theme, o.area, { seed: hash(this.g.setId) % 997, density: (o.density || 1) * (R.q.level < 2 ? 0.5 : 1), avoid: o.avoid }), 'clutter').then(m => { if (m) { m.position.y = o.y; parent.add(m); if (m.userData.dispose) this.later(() => m.userData.dispose()); } });
+      case 'clutter': { if (R.q.level === 0) return; const { t, theme, area, y, ...c } = o; return safe(this.props.clutter?.(theme, area, { seed: hash(this.g.setId) % 997, avoid: this.g.world.solids, floor: y, ...c, density: (o.density || 1) * (R.q.level < 2 ? 0.5 : 1) }), 'clutter').then(m => { if (m) { m.position.y = o.y; parent.add(m); if (m.userData.dispose) this.later(() => m.userData.dispose()); } }); }
       case 'sign': return this.sign(o, parent);
       case 'pic': return this.pic(o, parent, th);
       case 'light': { const { t, ...l } = o; const h = R.light({ ...l, parent }); if (h) { this.later(() => h.remove?.()); if (th) (th._lights ||= []).push({ h, i: l.intensity }); } return; }
       case 'shaft': { const h = R.shaft?.(th ? { ...o, parent } : o); if (h) this.later(() => h.remove?.()); return; }
       case 'decal': { const m = R.decal?.(o.kind, o.pos, o.normal, o.size, th ? { ...o, parent } : o); if (m && th && m.parent !== parent) parent.add(m); return; }
-      case 'emit': { const h = this.fx.emit(o.kind, { pos: o.pos, size: o.size, rate: o.rate, color: o.color, dir: o.dir, parent: th ? parent : undefined, ...(o.o || {}) }); if (h) this.later(() => h.stop()); return; }
+      case 'emit': { const h = this.fx.emit(o.kind, { pos: o.pos, size: o.size, rate: o.rate, color: o.color, dir: o.dir, parent: th ? parent : undefined, ...(o.o || {}) }); if (h) this.later(() => h.stop()); if (o.kind === 'fire' && !th && this.audio.city && (this.fires = (this.fires || 0) + 1) <= 3) { const l = this.audio.loop('fire', { pos: o.pos, vol: 0.5, power: clamp((+o.size || 1) / 4, 0.2, 1) }); if (l) this.later(() => l.stop()); } return; }
       case 'water': { const { t, kind, ...w } = o; const h = this.fx.water({ ...w, kind, parent, ...o.o }); if (h) { this.later(() => h.remove()); if (th) th._water = h; } return; }
-      case 'crowd': { const n = Math.min(o.n, R.q.crowd); if (!n) return; return safe(this.cast.crowd(n, { area: o.area, paths: o.paths, seed: 7, kind: o.kind }), 'crowd').then(c => { if (!c) return; parent.add(c.root); this.hooks.push({ update: dt => c.update(dt, { frozen: this.g.frozen }), dispose: () => c.dispose() }); }); }
+      case 'crowd': { const n = Math.min(o.n, R.q.crowd); if (!n) return; return safe(this.cast.crowd(n, { seed: 7, ...o }), 'crowd').then(c => { if (!c) return; parent.add(c.root); this.hooks.push({ update: dt => c.update(dt, { frozen: this.g.frozen }), dispose: () => c.dispose() }); }); }
       case 'vista': return safe(createVista(R, o.kind, { ...o, parent }), o.kind).then(v => { if (!v) return; if (o.fit) { // bring a vista of unknown size to the radius the shots were framed for
         v.set({ ...(o.init || {}) }); v.update(0, R.camera); v.root.updateMatrixWorld(true);
         const bb = new this.THREE.Box3(); v.root.traverse(m => { if (m.isMesh && m.geometry) { m.geometry.computeBoundingBox?.(); const b = m.geometry.boundingBox; if (b && !b.isEmpty()) { const w = (m.isInstancedMesh ? (m.computeBoundingBox(), m.boundingBox) : b).clone().applyMatrix4(m.matrixWorld); if (w.max.x - w.min.x < 1e5) bb.union(w); } } });
@@ -253,7 +253,7 @@ export class Stage {
     s.pose = pose; s.overlay = a.overlay; s.look = a.look; s.mood = a.mood; s.moodK = 1;
     s.talk = speaking ? 1 : 0; s.lips = speaking ? (g.o.voice?.lips?.() || null) : null;
     if (speaking && !s.lips) s.talk = 0.5 + 0.5 * Math.sin(ln.t * 17) * Math.sin(ln.t * 5.3);
-    s.asleep = a.asleep; s.tune = a.tune; s.wet = a.wet || (g.weather === 'rain' ? 1 : 0); s.air = a.air; s.tremble = a.tremble; s.wind = g.kit.interior ? 0 : 0.3;
+    s.fade = a.ghost ? 0.45 : a.fade || 0; s.asleep = a.asleep; s.tune = a.tune; s.wet = a.wet || (g.weather === 'rain' ? 1 : 0); s.air = a.air; s.tremble = a.tremble; s.wind = g.kit.interior ? 0 : 0.3;
     f.update(dt, s);
   }
 
@@ -263,7 +263,7 @@ export class Stage {
     switch (e.type) {
       case 'sfx': A.sfx(e.id, { pos: e.pos || undefined, vol: e.vol ?? 1, rate: e.rate || (A.city ? 1 : 1 + (Math.random() - 0.5) * 2 * F.pitchJitter) }); break;
       case 'fx': this.fx.burst(e.name, { pos: e.pos, scale: e.scale, color: e.color, dir: e.dir, to: e.to }); if (e.name === 'tuneShieldHit') this.ward?.hit?.(e.pos, 1); break;
-      case 'act': { const f = this.figs.get(e.a?.id)?.fig; f?.act(e.name, { hold: e.hold }); break; }
+      case 'act': { const f = this.figs.get(e.a?.id)?.fig; f?.act(e.name, { hold: !!e.hold, rate: e.rate }); break; }
       case 'debris': this.fx.debris({ pos: e.pos, count: Math.ceil(e.count * Math.max(0.3, this.R.q.particles)), kind: e.kind, size: e.size, spread: 1.5 }); break;
       case 'shatter': { const r = this.things.get(e.id); if (r) { const c = r.g.clone(); c.visible = true; this.root.add(c); c.updateMatrixWorld(true); try { this.fx.shatter(c, { point: g.aim(e.id), kind: e.kind, force: e.force ?? 1.5 }); } catch { c.removeFromParent(); } } break; }
       case 'flash': this.flashK = Math.max(this.flashK, e.k); this.flashC = e.color || 0xffffff; break;

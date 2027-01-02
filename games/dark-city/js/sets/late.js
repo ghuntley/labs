@@ -60,7 +60,7 @@ add('station', { look: 'office', amb: 'office', name: 'Police headquarters', sur
 
 // ---------------------------------------------------------------- the missing bridge and the canal
 add('canalEnd', { look: 'night', interior: false, amb: 'river', name: 'Where the bridge was' }, k => {
-  street(k, { len: 70, z0: -60, seed: 404, ends: false, cars: 2, styles: ['warehouse', 'industrial', 'tenement'], low: 12, high: 30, back: false });
+  street(k, { len: 70, z0: -60, seed: 404, ends: false, cars: 2, styles: ['warehouse', 'industrial', 'tenement'], low: 12, high: 30, back: false, stop: 12 });
   k.world.ground = null; k.world.city.ground = null;
   k.floor(-60, -100, 60, 14, 'asphalt', { th: 5 });
   for (let x = -9; x <= 9; x += 3) k.cyl(x, 0, 12.5, 0.15, 1, 'iron', { solid: true });
