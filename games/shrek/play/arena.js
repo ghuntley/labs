@@ -98,7 +98,7 @@ async function runArena(g, who, o) {
         e.swing = swing; const D = a.f.def, clip = D.moves[swing % D.moves.length], c = g.clip(clip);
         a.play(clip, { rate: 1.2, from: c.hit * 0.5 });
         if (tgt === p && p.up) {
-          const dmg = D.dmg * (1 + 0.12 * w.wave);
+          const dmg = D.dmg * (0.8 + 0.08 * w.wave);
           if (D.ranged) S.shoot(a, p, dmg);
           else g.after(0.15, () => { if (a.up && p.up && flat(a.pos, p.pos) - p.r < D.reach + 0.7) S.hurt(p, dmg, a, { knock: 6, heavy: D.armor }); });
         }

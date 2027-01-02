@@ -23,7 +23,7 @@ const url = await page.evaluate(async ({ who, clips, n, cell, yaw, held }) => {
     if (name === 'talk') { a.pose('idle'); a.line = { text: 'Well now, what have we here?', mood: 'excited', power: 0.9, t: 0, dur: 9 }; }
     await T.step(1 / 30, 20, true);
     if (!m.loop) a.play(name, { hold: true });
-    T.camera([Math.sin(yaw) * h * 2.4, h * 0.8, Math.cos(yaw) * h * 2.4], [0, h * 0.55, 0], 22);
+    T.camera([Math.sin(yaw) * h * 3.2, h * 0.9, Math.cos(yaw) * h * 3.2], [0, h * 0.55, 0], 22);
     let t = 0;
     for (let i = 0; i < n; i++) {
       const at = m.loop ? (i / n) * Math.min(m.dur, 3) : (n === 1 ? m.hit : (0.1 + 0.85 * i / (n - 1)) * m.dur);

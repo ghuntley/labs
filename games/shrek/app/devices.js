@@ -64,7 +64,12 @@ export class Devices {
     if (down && e.code === 'KeyG' && !e.repeat) this.onEmote?.();
     this.setDevice('keys');
     const ch = this.g.ui.choice;
-    if (ch && down) { const n = /^(Digit|Numpad)([1-9])$/.exec(e.code); if (n) { this.queue.push(['pick', +n[2] - 1]); return; } }
+    if (ch && down) {
+      const n = /^(Digit|Numpad)([1-9])$/.exec(e.code); if (n) { this.queue.push(['pick', +n[2] - 1]); return; }
+      const k = this.map[e.code], len = ch.items.length;
+      if (k === 'up' || k === 'down') { e.preventDefault(); this.sel = this.keyed === ch ? (this.sel + (k === 'up' ? len - 1 : 1)) % len : k === 'up' ? len - 1 : 0; this.keyed = ch; return; }
+      if ((k === 'use' || k === 'jump') && this.keyed === ch) { e.preventDefault(); if (!e.repeat) this.queue.push(['pick', Math.min(this.sel, len - 1)]); return; }
+    }
     const num = /^(Digit|Numpad)([1-4])$/.exec(e.code);
     if (num && !this.map[e.code]) { const L = this.lanes(); if (down ? L?.[num[2] - 1] : this.sent[e.code]) { e.preventDefault(); if (!e.repeat) this.press(e.code, L?.[num[2] - 1], down); } return; }
     const a = this.map[e.code]; if (!a) return;

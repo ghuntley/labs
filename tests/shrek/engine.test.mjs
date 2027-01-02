@@ -92,3 +92,11 @@ test('barks keep their distance and give way to the story', async () => {
   assert.equal(g.barking, null); assert.equal(g.player.line, g.line); assert.equal(g.bark(g.player, 'shrek_win', 1, true), null);
   assert.deepEqual(ev, ['line', 'lineEnd', 'line', 'lineEnd', 'line']);
 });
+test('a well-timed dodge pays, and one blow cannot flatten a healthy hero', async () => {
+  const g = await manual(g => { g.hero('shrek', [0, 0, 0], { kit: 'ogre' }); return g.brawl({ foes: [{ type: 'dummy', at: [0, 0, 2] }] }); });
+  await g.advance(2); const p = g.player, f = g.sys.fighters[0];
+  g.input.press('dodge'); await g.advance(3);
+  assert.equal(g.sys.hurt(p, 10, f), 0); assert.ok(g.sys.spirit > 0.1);
+  await g.advance(90); g.sys.hurt(p, 500, f); assert.ok(p.up && p.hp <= 1.01);
+  await g.advance(60); g.sys.hurt(p, 500, f); assert.ok(!p.up);
+});

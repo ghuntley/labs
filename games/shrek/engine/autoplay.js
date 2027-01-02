@@ -12,6 +12,7 @@ export async function autoplay(id, o = {}) {
   const g = new Game(makeEnv(o.env), { headless: true, auto: true, quiet: true, ...o });
   const scenes = [], said = new Set(), say = g.say.bind(g);
   g.say = (l, p) => { said.add(typeof l === 'string' ? l : '(inline)'); return say(l, p); };
+  o.before?.(g);
   await g.start(ch, o.scene || 0);
   let cur = g.index, t0 = 0; const dt = o.dt || 1 / 30;
   while (g.state === 'play' || (g.state === 'failed' && g.stats.falls <= (o.retries || 0))) {

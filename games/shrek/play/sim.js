@@ -41,6 +41,7 @@ class Play {
       if (a.grounded || mag > 0.05) a.speed = toward(a.speed, top, full / (top > a.speed ? TUNE.accelSec : TUNE.stopSec) * ctl * dt * (busy ? 3 : 1));
     }
     g.cam.fovKick = a.speed > TUNE.jogMps * a.pace * 1.2 ? 5 : 0;
+    if ((f.knock[0] || f.knock[1]) && a.grounded && !this.footing(a, f.knock[0], f.knock[1])) f.knock = [0, 0];
     let vx = a.dir[0] * a.speed + f.knock[0], vz = a.dir[2] * a.speed + f.knock[1];
     f.knock[0] = follow(f.knock[0], 0, B.knockDecay, dt); f.knock[1] = follow(f.knock[1], 0, B.knockDecay, dt);
     if (a.mode === 'fly') { const vy = ((inp.held.jump ? 1 : 0) - (inp.held.dodge ? 1 : 0)) * 6 * a.pace; a.pos = [a.pos[0] + vx * dt, a.pos[1] + vy * dt, a.pos[2] + vz * dt]; return true; }
@@ -67,6 +68,9 @@ class Play {
     if (a.pos[1] < g.world.killY) { g.emitEvent('fell', { actor: a }); if (!g.ears.get('fell')?.size) g.fail(g.set?.fallText || 'That was a long way down.'); }
     return true;
   }
+  // Is there ground just ahead, so that forced movement doesn't carry anyone off a ledge?
+  footing(a, x, z) { const l = Math.hypot(x, z); if (l < 1e-3) return true; const w = this.g.world; if (w.terrain || w.floor !== null) return true; const gr = w.ground(a.pos[0] + x / l * 0.7, a.pos[1], a.pos[2] + z / l * 0.7); return !!gr && a.pos[1] - gr.y < B.ledgeDropM; }
+  gain(n) { const was = this.spirit; this.spirit = clamp(was + n); if (was < 1 && this.spirit >= 1) { this.g.sound('chime', { vol: 0.6 }); if (!this.g.memory.taughtSpecial) { this.g.memory.taughtSpecial = 1; this.g.hint('Spirit full! Press {heavy} for a special move.', 4); } } }
   rest(a) { const f = a.f; if (f.held) this.drop(a); f.st = 'idle'; f.t = 0; f.move = null; }
   set(a, st, o = {}) { Object.assign(a.f, { st, t: 0, done: false }, o); }
 
@@ -99,7 +103,7 @@ class Play {
     }
     if (f.st === 'strike') {
       const m = f.move;
-      if (!f.done && m.on?.up) { a.yaw = turn(a.yaw, heading(a.pos, m.on.pos), 20 * dt); const d = flat(a.pos, m.on.pos) - (S.reach * 0.6 + m.on.r); if (d > 0) { const s = Math.min(d, B.lungeMps * dt), v = ahead(a.yaw); a.pos[0] += v[0] * s; a.pos[2] += v[2] * s; } }
+      if (!f.done && m.on?.up) { a.yaw = turn(a.yaw, heading(a.pos, m.on.pos), 20 * dt); const d = flat(a.pos, m.on.pos) - (S.reach * 0.6 + m.on.r); if (d > 0) { const s = Math.min(d, B.lungeMps * dt), v = ahead(a.yaw); if (this.footing(a, v[0], v[2])) { a.pos[0] += v[0] * s; a.pos[2] += v[2] * s; } } }
       if (!f.done && f.t >= m.hit) { f.done = true; this.land(a, m); }
       if (f.done && q === 'dodge' && g.can('dodge')) { use(); return this.dodge(a, dir); }
       if (f.t >= m.dur || (f.done && f.t > m.hit + 0.12 && (q || mag > 0.3 && f.t > m.hit + 0.25))) { f.st = 'idle'; f.t = 0; }
@@ -129,7 +133,7 @@ class Play {
     if (any && a.f.prop && --a.f.prop <= 0) { a.hold(null); g.fx('splinters', { pos: a.at(0, 1.2, 1) }); g.sound('wood_break'); }
     if (any) g.hitstop((m.heavy ? B.heavyStopMs : B.lightStopMs) / 1000);
   }
-  dodge(a, dir) { const d = dir || ahead(a.yaw + Math.PI); a.dir = [...d]; if (dir) a.yaw = Math.atan2(d[0], d[2]); a.play(dir ? 'roll' : 'dodge', { dur: B.dodgeSec + 0.1, fade: 0.05 }); this.set(a, 'dodge'); a.f.safe = B.dodgeSafeSec; this.g.sound('whoosh', { vol: 0.5 }); }
+  dodge(a, dir) { const d = dir || ahead(a.yaw + Math.PI); a.dir = [...d]; if (dir) a.yaw = Math.atan2(d[0], d[2]); a.play(dir ? 'roll' : 'dodge', { dur: B.dodgeSec + 0.1, fade: 0.05 }); this.set(a, 'dodge'); a.f.safe = B.dodgeSafeSec; a.f.dodged = false; this.g.sound('whoosh', { vol: 0.5 }); this.g.fx('dust', { pos: [...a.pos], surface: a.surface, scale: 0.7 }); }
   roar(a) {
     const g = this.g, S = this.style;
     if (this.roarCool > 0) { g.sound('ui_no', { vol: 0.4 }); return; }
@@ -183,7 +187,14 @@ class Play {
     const g = this.g; if (!t?.up || !t.f) return 0;
     const hero = t === g.player;
     if (!o.remote) {
-      if (hero) { if (t.f.safe > 0) return 0; n *= (B.takenMul[g.level] ?? 1) * this.mods.take * (g.auto ? 0.15 : 1); }
+      if (hero) {
+        if (t.f.safe > 0) {
+          if (t.f.st === 'dodge' && !t.f.dodged && src) { t.f.dodged = true; this.gain(B.perfectDodgeSpirit); g.score(30, 'dodge'); g.sound('whoosh_big', { vol: 0.7, rate: 1.2 }); if (!g.arena) g.slow(B.perfectDodgeSlow, B.perfectDodgeSec); g.emitEvent('dodged', { src }); }
+          return 0;
+        }
+        n *= (B.takenMul[g.level] ?? 1) * this.mods.take * (g.auto ? 0.15 : 1);
+        if (!g.arena && g.level < 2) { n *= 1 - Math.min(B.easeMax, (g.tries || 0) * B.easePerFall); if (n >= t.hp && t.hp > t.maxHp * B.lastStandFrac) n = t.hp - 1; }
+      }
       else if (src === g.player) n *= this.mods.deal;
       else if (t.side === 'hero') n *= 0.3;
     }
@@ -199,7 +210,7 @@ class Play {
       if (t.hp <= 0) this.knockOut(t, src); else { if (t.f.st === 'idle') t.play('hit', { dur: 0.35 }); if (this.fight && this.fight.spec.barks !== false) g.bark(t, t.who + '_hurt', 0.25); }
       return dmg;
     }
-    if (src === g.player) { this.combo++; this.comboT = B.comboResetSec; g.stats.combo = Math.max(g.stats.combo, this.combo); this.spirit = clamp(this.spirit + B.spiritPerHit); g.score(5 + Math.min(20, this.combo)); if (o.heavy) g.shake(0.25); }
+    if (src === g.player) { this.combo++; this.comboT = B.comboResetSec; g.stats.combo = Math.max(g.stats.combo, this.combo); this.gain(B.spiritPerHit); g.score(5 + Math.min(20, this.combo)); if (o.heavy) g.shake(0.25); }
     if (t.hp <= 0) { this.knockOut(t, src, o); return dmg; }
     if (t.f.st === 'flying' || t.f.st === 'held') return dmg;
     if (o.heavy || o.launch) { this.release_(t); t.play(o.launch ? 'launched' : 'knockdown', { dur: 0.8 }); this.set(t, 'down', { dur: 1.3 }); }
@@ -211,7 +222,7 @@ class Play {
     g.fx(metal ? 'clang' : o.heavy ? 'hit_big' : 'hit', { pos: t.chest, dir: d });
     g.sound(metal ? 'clang' : o.heavy ? 'smack' : g.rand() < 0.5 ? 'punch' : 'slap', { pos: t.pos, vol: o.remote ? 0.4 : 0.8 });
     t.fx('flash', 1); g.after(0.08, () => t.fx('flash', 0));
-    if (t.f.puppet && src === g.player) { this.combo++; this.comboT = B.comboResetSec; g.stats.combo = Math.max(g.stats.combo, this.combo); this.spirit = clamp(this.spirit + B.spiritPerHit); if (o.heavy) g.shake(0.25); }
+    if (t.f.puppet && src === g.player) { this.combo++; this.comboT = B.comboResetSec; g.stats.combo = Math.max(g.stats.combo, this.combo); this.gain(B.spiritPerHit); if (o.heavy) g.shake(0.25); }
   }
   stun(t, sec) { if (t.f?.puppet) { this.g.emitEvent('stun', { target: t }); return; } if (!t.f || t === this.g.player) return; this.release_(t); this.set(t, 'stun', { dur: sec }); t.halt(); t.stance = 'dizzy'; t.fx('dizzy', 1); }
   release_(t) { if (t.f) { t.f.token = false; t.fx('dizzy', 0); if (t.stance === 'dizzy') t.stance = 'brawl_idle'; } }
@@ -219,12 +230,12 @@ class Play {
     const g = this.g; if (!t.up) return; t.up = false; t.hp = 0; t.speed = 0; this.release_(t);
     if (t.mount) t.attach(null);
     t.play(o.launch || o.heavy ? 'launched' : 'knockdown', { hold: true }); t.fx('dizzy', 1); t.emote('sleep');
-    g.emitEvent('ko', { target: t, src, remote: !!o.remote }); g.sound('body_fall', { pos: t.pos }); g.fx('stars', { pos: t.eye });
+    g.emitEvent('ko', { target: t, src, remote: !!o.remote }); g.sound('body_fall', { pos: t.pos }); g.sound('bonk', { pos: t.pos, vol: 0.7, rate: 0.8 }); g.fx('stars', { pos: t.eye });
     if (t === g.player) { if (t.f.held) this.drop(t); if (!this.fight?.spec.noFail) { const why = this.fight?.spec.failText || 'You got knocked flat.'; g.after(1.2, () => g.fail(why)); } return; }
-    if (t.side !== 'hero') { g.stats.bonks++; g.score(100, 'ko'); g.hitstop(B.koStopMs / 1000); this.spirit = clamp(this.spirit + 0.1); if (src === g.player && !o.remote && this.fight) this.cheer(t); }
+    if (t.side !== 'hero') { g.stats.bonks++; g.score(100, 'ko'); g.hitstop(B.koStopMs / 1000); this.gain(0.1); if (src === g.player && !o.remote && this.fight) this.cheer(t); }
   }
   // A foe refereed elsewhere fell.
-  felled(t, mine) { const g = this.g; if (!t.up) return; t.up = false; t.hp = 0; t.speed = 0; t.fx('dizzy', 1); t.stance = 'brawl_idle'; t.play('knockdown', { hold: true }); t.emote('sleep'); g.sound('body_fall', { pos: t.pos }); g.fx('stars', { pos: t.eye }); if (mine) { this.cheer(t); g.stats.bonks++; g.hitstop(B.koStopMs / 1000); this.spirit = clamp(this.spirit + 0.1); } }
+  felled(t, mine) { const g = this.g; if (!t.up) return; t.up = false; t.hp = 0; t.speed = 0; t.fx('dizzy', 1); t.stance = 'brawl_idle'; t.play('knockdown', { hold: true }); t.emote('sleep'); g.sound('body_fall', { pos: t.pos }); g.fx('stars', { pos: t.eye }); if (mine) g.sound('bonk', { pos: t.pos, vol: 0.7, rate: 0.8 }); if (mine) { this.cheer(t); g.stats.bonks++; g.hitstop(B.koStopMs / 1000); this.gain(0.1); } }
   cheer(t) { const g = this.g; if (this.fight?.spec.barks === false) return; if (g.stats.bonks % 2) g.bark(t, voiceOf(t) + '_hurt', 0.6); else g.bark(g.player, g.player.who + '_hit', 0.6); }
   revive(t, frac = 1) { t.up = true; t.hp = t.maxHp * frac; t.halt(); t.fx('dizzy', 0); t.emote('neutral'); if (t.f) { t.f.st = 'idle'; t.f.safe = 1.5; } }
   heal(n = 1e9) { const p = this.g.player; if (p) p.hp = Math.min(p.maxHp, p.hp + n); }
@@ -247,6 +258,7 @@ class Play {
   }
   think(a, dt) {
     const g = this.g, f = a.f, D = f.def;
+    if ((f.knock[0] || f.knock[1]) && !this.footing(a, f.knock[0], f.knock[1])) f.knock = [0, 0];
     a.pos[0] += f.knock[0] * dt; a.pos[2] += f.knock[1] * dt; f.knock[0] = follow(f.knock[0], 0, B.knockDecay, dt); f.knock[1] = follow(f.knock[1], 0, B.knockDecay, dt);
     if (a.goal) return false;
     const end = () => { g.world.push(a.pos, a.r, a.h); a.settle(dt); return true; };
@@ -271,19 +283,26 @@ class Play {
       return end();
     }
     if (f.st === 'swing') {
-      if (D.charge && !f.done) { const v = ahead(a.yaw); a.pos[0] += v[0] * 9 * dt; a.pos[2] += v[2] * 9 * dt; }
+      if (D.charge && !f.done) { const v = ahead(a.yaw); if (this.footing(a, v[0], v[2])) { a.pos[0] += v[0] * 9 * dt; a.pos[2] += v[2] * 9 * dt; } }
       if (!f.done && f.t > 0.15) { f.done = true; if (!D.ranged && f.on.up && flat(a.pos, f.on.pos) - f.on.r < D.reach + 0.5) this.hurt(f.on, D.dmg * f.dmgMul, a, { knock: 6, heavy: D.armor }); }
       if (f.t >= f.dur) { f.token = false; this.set(a, 'idle'); f.wait = (B.gapSec[g.level] ?? 1) * g.rand.range(0.8, 1.8); }
       return end();
     }
     f.wait -= dt; a.yaw = followAngle(a.yaw, yaw, 8, dt);
     const ally = a.side === 'hero';
-    if (!f.token && f.wait <= 0 && (ally || this.fighters.filter(o => o.f?.token && o.up).length < (B.tokens[g.level] ?? 2))) f.token = true;
+    if (!f.token && f.wait <= 0) {
+      let cap = B.tokens[g.level] ?? 2; const p = g.player;
+      if (p && p.hp < p.maxHp * B.hurtTokenFrac && g.level < 2) cap = Math.max(1, cap - 1);
+      // Attackers behind the camera hold back for a moment.
+      const fw = g.cam.forward, behind = t === p && !g.auto && g.level < 2 && f.wait > -B.offscreenWaitSec && (a.pos[0] - g.cam.pos[0]) * fw[0] + (a.pos[2] - g.cam.pos[2]) * fw[2] < 0.5 * dist(a.pos, g.cam.pos);
+      if (ally || (!behind && this.fighters.filter(o => o.f?.token && o.up && o.side !== 'hero').length < cap)) f.token = true;
+    }
     const want = D.ranged ? 9 : f.token ? D.reach * 0.7 : B.circleM + a.r;
     let mx = 0, mz = 0; const ux = (t.pos[0] - a.pos[0]) / (d || 1), uz = (t.pos[2] - a.pos[2]) / (d || 1);
     if (gap > want + 0.3) { mx = ux; mz = uz; } else if (gap < want - 1 && !f.token) { mx = -ux * 0.6; mz = -uz * 0.6; } else if (!f.token) { mx = -uz * f.orbit * 0.35; mz = ux * f.orbit * 0.35; }
     a.speed = toward(a.speed, Math.hypot(mx, mz) * D.mps, 20 * dt);
     if (mx || mz) { const l = Math.hypot(mx, mz); a.dir = [mx / l, 0, mz / l]; }
+    if (a.speed && !this.footing(a, a.dir[0], a.dir[2])) { a.speed = 0; f.orbit = -f.orbit; }
     a.pos[0] += a.dir[0] * a.speed * dt; a.pos[2] += a.dir[2] * a.speed * dt;
     for (const o of this.fighters) if (o !== a && o.up && !o.mount) separate(a, o, 0.5);
     if (f.token && gap < (D.charge ? 5 : D.reach) + 0.2) {

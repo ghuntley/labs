@@ -108,12 +108,13 @@ export class Game {
   }
   clearEmitters() { for (const id of this.emitters.keys()) this.emitEvent('unemit', { id }); this.emitters.clear(); }
   enter(i) {
+    if (i !== this.index || !this.again) this.tries = 0; this.again = false;
     this.clear(); this.index = i; this.state = 'play'; this.sceneT = 0; this.why = '';
     this.saved = JSON.parse(JSON.stringify(this.vars)); this.savedStats = { ...this.stats };
     const sc = this.scene, gen = this.gen; this.emitEvent('scene', { index: i, id: sc.id });
     (async () => {
       try {
-        if (sc.set) await this.go(sc.set, { variant: sc.variant, light: sc.light, amb: sc.amb });
+        if (sc.set) await this.go(sc.set, { variant: sc.variant, light: sc.light, amb: sc.amb, fresh: true });
         if (gen !== this.gen) return;
         await sc.play(this);
         if (gen === this.gen && this.state === 'play') this.next();
@@ -125,7 +126,7 @@ export class Game {
     if (this.index + 1 < this.chapter.scenes.length) return this.enter(this.index + 1);
     this.gen++; this.jobs = []; this.state = 'done'; this.control = 'none'; this.ui.sub = this.ui.use = null; this.emitEvent('done', { stats: this.stats });
   }
-  retry() { this.vars = JSON.parse(JSON.stringify(this.saved)); this.post.fade = 0; this.enter(this.index); }
+  retry() { if (this.state === 'failed') this.tries = (this.tries || 0) + 1; this.again = true; this.vars = JSON.parse(JSON.stringify(this.saved)); this.post.fade = 0; this.enter(this.index); }
   skipScene() { if (this.state === 'play' || this.state === 'failed') { this.post.fade = 0; this.state = 'play'; this.next(); } }
   fail(why = 'That could have gone better.') {
     if (this.state !== 'play') return never();
@@ -157,7 +158,11 @@ export class Game {
         const gen = this.gen, L = this.loading = Promise.resolve(this.env.load(this, this.set)).catch(e => { console.error(e); this.warn(`set ${id} failed to load: ${e.message}`); });
         return L.then(() => { if (this.loading === L) this.loading = null; if (gen !== this.gen) return never(); this.arrived(o); });
       }
-    } else { if (o.light) this.light(o.light); if (o.amb) this.ambience(o.amb); if (![...this.emitters.values()].some(e => e.o.fixed)) this.setEmitters(); }
+    } else {
+      if (o.fresh) { // a scene opening on the same set starts from the set's own mood, as it would cold
+        const l = o.light || this.set.light || 'neutral', m = o.amb || this.set.amb || 'none';
+        if (l !== this.lightId || Object.keys(this.lightOver || {}).length) this.light(l); if (m !== this.ambId) this.ambience(m);
+      } else { if (o.light) this.light(o.light); if (o.amb) this.ambience(o.amb); } if (![...this.emitters.values()].some(e => e.o.fixed)) this.setEmitters(); }
     this.arrived(o); return this.later(r => r(true));
   }
   setEmitters() { for (const e of this.set.emitters || []) this.emit(e.fx, { ...e, pos: e.pos && this.ground(e.pos), fixed: true }); }
@@ -411,7 +416,7 @@ export class Game {
   }
   // Optional background interaction that lives until used or the scene ends. Returns cancel().
   extra(at, label, fn, o = {}) {
-    let busy = false, on = false; const r = o.r ?? TUNE.useRadiusM;
+    let busy = false, on = false; const r = o.r ?? TUNE.useRadiusM * clamp(this.player?.pace || 1, 0.4, 3);
     const stop = this.every(() => {
       if (busy || !this.free) return;
       const mine = this.ui.use?.owner === stop;
@@ -428,7 +433,7 @@ export class Game {
     if (found.includes(key)) return;
     const e = this.emit('sparkles', { at, scale: 0.6, up: 0.6 });
     const p = o.model === null ? null : this.addProp('secret_' + id, { model: o.model || 'keepsake', at, size: [0.3, 0.3, 0.3] });
-    const stop = this.every(() => { if (this.free && this.near(at, o.r ?? 1.4)) { stop(); e.stop(); if (p) this.removeProp(p); if (found.length < 120) found.push(key); this.stats.found++; this.score(150, 'secret'); this.sound('secret'); this.fx('sparkle', { at, up: 0.6 }); this.toast(`Found: ${text}`, 3.5); o.then?.(this); } });
+    const stop = this.every(() => { if (this.free && this.near(at, o.r ?? 1.4 * clamp(this.player.pace, 0.4, 3))) { stop(); e.stop(); if (p) this.removeProp(p); if (found.length < 120) found.push(key); this.stats.found++; this.score(150, 'secret'); this.sound('secret'); this.fx('sparkle', { at, up: 0.6 }); this.toast(`Found: ${text}`, 3.5); o.then?.(this); } });
   }
 
   // Timed prompt. { kind: 'press'|'mash'|'hold'|'timing', action, label, window, count, hold, slow, optional, fail }
@@ -463,7 +468,7 @@ export class Game {
     Object.assign(this.ui, { game: s, buttons: def.buttons || ['use'], labels: def.labels || null });
     this.input.cx = this.input.cy = 0; def.init?.(s, this);
     return this.job((dt, j) => { s.t = j.t; if (!this.auto) this.input.steer(dt); const r = def.update(s, dt, this, this.input); return r === undefined || r === null || r === false ? false : { v: r }; },
-      { kind: 'minigame', real: def.real, bot: (i, j) => (def.bot ? def.bot(s, i, this, TUNE.stepSec) : j.t > 0.5 && j.stop(def.result ?? true)),
+      { kind: 'minigame', real: def.real, bot: (i, j) => (def.bot ? def.bot(s, i, this, this.rdt || TUNE.stepSec) : j.t > 0.5 && j.stop(def.result ?? true)),
         end: () => { def.end?.(s, this); Object.assign(this.ui, { game: null, buttons: null, labels: null, use: null }); this.control = before; for (const b of def.buttons || ['use']) this.input.release(b); } });
   }
   // Shared mechanics from play/.

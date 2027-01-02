@@ -10,6 +10,7 @@ import * as Save from '../engine/save.js';
 import { Devices, keyName, TOUCH_NAMES } from './devices.js';
 import { Hud } from './hud.js';
 import { Online, BOARDS } from './online.js';
+import { backdropChapter } from './backdrop.js';
 
 const $ = id => document.getElementById(id);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
@@ -29,7 +30,7 @@ if (!LEVELS.includes(prefs.tier)) prefs.tier = 'auto';
 prefs.level = [0, 1, 2].includes(prefs.level) ? prefs.level : 1; prefs.speed = Math.min(1, Math.max(0.5, prefs.speed || 1));
 
 const app = window.__SHREK__ = { prefs, g: null, V: null, screen: 'boot', runs: 0 };
-let V, hud, dev, audio, assets, online, MODES = {}, run = null, gen = 0, endT = 0, last = 0, acc = 0, busy = false, memory = null, thumbs = {};
+let V, hud, dev, audio, assets, online, MODES = {}, run = null, gen = 0, endT = 0, last = 0, busy = false, memory = null, thumbs = {};
 let save = { data: Save.blank(), checkpoint(d) { if (Save.valid(d)) this.data = d; }, start() {}, hold() {}, menu() {}, finish(s, d) { if (d) this.checkpoint(d); } };
 const sfx = n => audio?.sound(n, {});
 
@@ -52,7 +53,14 @@ function curtain(on, kicker = '', title = '', tip = '') { $('loading').hidden = 
 function fatal(msg) { $('errmsg').textContent = msg; $('error').hidden = false; curtain(false); show('error'); }
 const focus = id => { if (dev?.device !== 'touch') $(id)?.focus({ preventScroll: true }); };
 
-function teardown() { online?.leave(); if (app.g) { app.g.tap = null; app.g.stop(); app.g = null; } if (dev) dev.g = null; endT = 0; }
+let back = null;
+function dropBackdrop() { if (back) { back.stop(); back = null; } document.body.classList.remove('live'); }
+async function showBackdrop() {
+  const ch = backdropChapter(); if (!ch || back || QUICK || AUTO || V.q.level < 2 || calm) return;
+  const g = back = new Game(makeEnv({ load: (g, def) => V.load(g, def) }), { aspect: innerWidth / innerHeight });
+  try { await V.preload(ch); if (back !== g) return; await g.start(ch); for (let i = 0; i < 10 && (g.loading || i < 2); i++) { if (g.loading) await g.loading; await settle(); } if (back !== g) return; g.events = g.events.filter(e => !/^(sound|music|ambience|energy)$/.test(e.type)); g.ready = true; } catch (e) { console.warn(e); if (back === g) dropBackdrop(); }
+}
+function teardown() { dropBackdrop(); online?.leave(); if (app.g) { app.g.tap = null; app.g.stop(); app.g = null; } if (dev) dev.g = null; endT = 0; }
 async function enter(what, scene, o, meta) {
   const my = ++gen; show('loading'); curtain(true, meta.kicker, meta.title, meta.tip); teardown(); audio.stopAll(); audio.pause(false);
   try {
@@ -68,7 +76,7 @@ async function enter(what, scene, o, meta) {
     await g.start(ch, scene);
     for (let i = 0; i < 30 && (g.loading || i < 3); i++) { if (g.loading) await g.loading; await settle(); }
     if (my !== gen) return null;
-    V.frame(g, 0, 0); curtain(false); show('play'); last = performance.now(); acc = 0; app.runs++; document.body.dataset.runs = app.runs;
+    V.frame(g, 0, 0); curtain(false); show('play'); last = performance.now(); app.runs++; document.body.dataset.runs = app.runs;
     return g;
   } catch (e) { console.error(e); if (my === gen) fatal('This chapter could not be opened. Check your connection and try again.'); return null; }
 }
@@ -103,7 +111,7 @@ const CAPTIONS = { roar: 'ogre roars', dragon_roar: 'dragon roars', dragon_growl
 let cap = { text: '', t: 0 };
 function caption(n) { if (CAPTIONS[n]) cap = { text: `[${CAPTIONS[n]}]`, t: 2.5 }; }
 
-function toMenu() { autosave(app.g); gen++; teardown(); run = null; audio.stopAll(); audio.pause(false); V.clear(); save.menu(); refresh(); curtain(false); show('menu'); audio.music('title', { energy: 0.4 }); delete document.body.dataset.state; focus('play'); }
+function toMenu() { autosave(app.g); gen++; teardown(); run = null; audio.stopAll(); audio.pause(false); V.clear(); save.menu(); refresh(); curtain(false); show('menu'); audio.music('title', { energy: 0.4 }); showBackdrop(); delete document.body.dataset.state; focus('play'); }
 function refresh() {
   const d = save.data, on = Save.started(d), c = CHAPTERS[Math.min(d.ch, CHAPTERS.length - 1)];
   $('playl').textContent = on ? 'Continue' : 'Open the book'; $('plays').textContent = `${CHAPTERS.indexOf(c) + 1}. ${c.title}${d.sc ? ` · scene ${d.sc + 1}` : ''}`;
@@ -123,7 +131,7 @@ function pause() {
   $('log').hidden = !run?.log.length; $('log').lastElementChild.replaceChildren(...(run?.log || []).map(l => { const li = el('li'); if (l.who !== 'narrator') li.append(el('b', '', l.name + ' ')); li.append(l.text); return li; }));
   focus('resume');
 }
-function resume() { if (app.screen !== 'paused') return; audio.pause(false); show('play'); last = performance.now(); acc = 0; if (run?.story && prefs.online && !AUTO) online.join(app.g, { kind: 'story', chapter: run.i }); else if (run && online.modes().some(m => m.id === run.id) && online.g !== app.g) online.join(app.g, { kind: run.id, ...run.o }); }
+function resume() { if (app.screen !== 'paused') return; audio.pause(false); show('play'); last = performance.now(); if (run?.story && prefs.online && !AUTO) online.join(app.g, { kind: 'story', chapter: run.i }); else if (run && online.modes().some(m => m.id === run.id) && online.g !== app.g) online.join(app.g, { kind: run.id, ...run.o }); }
 // A shared arena keeps its seat while the menu is open.
 const shared = g => !!(g?.arena?.ref && !g.arena.ref.local);
 const modeTitle = id => online.modes().find(m => m.id === id)?.title || MODES[id]?.title;
@@ -159,14 +167,21 @@ async function loop(now) {
   requestAnimationFrame(loop);
   const dt = Math.max(0, Math.min(0.1, (now - last) / 1000));
   if (busy) return; last = now; dev.poll(dt);
+  if (back?.ready && app.screen === 'menu' && !document.querySelector('dialog[open]')) {
+    busy = true; const b = back;
+    try { await b.advance(1, Math.min(dt, 0.05)); if (back === b) { V.frame(b, dt, dt); document.body.classList.add('live'); } } catch (e) { console.warn(e); dropBackdrop(); }
+    busy = false; return;
+  }
   const g = app.g; if (!g || (app.screen !== 'play' && !(app.screen === 'paused' && shared(g)))) return;
   busy = true;
   try {
-    const max = QUICK ? 40 : TUNE.maxStepsPerFrame; acc = Math.min(acc + dt * (QUICK ? 8 : 1), max * TUNE.stepSec); let sim = 0, real = 0;
-    while (acc >= TUNE.stepSec - 1e-5 && !g.loading) { dev.apply(); g.step(TUNE.stepSec); sim += g.dt || 0; real += TUNE.stepSec; acc -= TUNE.stepSec; await settle(); if (app.g !== g) break; }
+    const max = QUICK ? 40 : TUNE.maxStepsPerFrame; let sim = 0, real = 0;
+    // Even slices of this frame's time, never longer than the fixed step, so motion stays smooth at any refresh rate.
+    const span = QUICK ? Math.min(dt * 8, max * TUNE.stepSec) : Math.min(dt, max * TUNE.stepSec), n = span > 0 ? Math.ceil(span / TUNE.stepSec - 0.05) || 1 : 0, h = n ? span / n : 0;
+    for (let i = 0; i < n && !g.loading; i++) { dev.apply(); g.step(h); sim += g.dt || 0; real += h; await settle(); if (app.g !== g) break; }
     if (app.g === g && app.screen === 'paused') { online.update(g, real); V.frame(g, sim, real); }
     if (app.g === g && app.screen === 'play') {
-      online.update(g, real); V.frame(g, sim, real);
+      online.update(g, real); V.frameDt = QUICK ? undefined : dt; V.frame(g, sim, real); V.frameDt = undefined;
       if ((cap.t -= real) <= 0) cap.text = '';
       hud.update(g, real, { voiced: !!(g.line && audio.length(g.chapter.id, g.line.id)), caption: prefs.captions && g.barking ? `${g.barking.name}: ${g.barking.text}` : cap.text, where: run?.story ? `${run.i + 1}. ${CHAPTERS[run.i].title}` : '', ...online.extras(g) });
       const net = online.label; if ($('net').textContent !== net) { $('net').textContent = net; $('net').hidden = $('emote').hidden = !net; }
@@ -266,7 +281,7 @@ function bind() {
   const hide = () => { if (app.screen === 'play' && !QUICK) pause(); if (app.screen === 'paused') online.leave(); };
   document.addEventListener('visibilitychange', () => { if (document.hidden) hide(); else last = performance.now(); }); addEventListener('pagehide', hide);
 }
-function resize() { V.resize(innerWidth, innerHeight); if (app.g) { app.g.aspect = innerWidth / innerHeight; if (app.screen === 'paused') V.frame(app.g, 0, 0); } }
+function resize() { V.resize(innerWidth, innerHeight); if (back) back.aspect = innerWidth / innerHeight; if (app.g) { app.g.aspect = innerWidth / innerHeight; if (app.screen === 'paused') V.frame(app.g, 0, 0); } }
 function sandbox(id, o = {}) {
   const marks = Object.keys(SETS[id].marks || {}), cast = String(o.cast ?? Q.get('cast') ?? 'shrek,donkey').split(',').filter(Boolean);
   return { id: 'sandbox', mode: true, lines: {}, sets: [id], cast, scenes: [{ id: 'look', set: id, variant: o.variant ?? Q.get('variant') ?? '', light: Q.get('light') || undefined, async play(g) {
@@ -278,11 +293,14 @@ async function boot() {
   let M; try { M = await Promise.all([import('./view.js'), import('../audio/index.js'), import('./assets.js'), import('../play/modes.js'), import('./thumbs.js')]); }
   catch (e) { console.error(e); return fatal('The game could not be downloaded. Check your connection and reload.'); }
   assets = M[2].assets; MODES = M[3].MODES || {}; thumbs = M[4].THUMBS;
+  if (thumbs.menu) { $('menu').style.setProperty('--art', `url("${assets.url(thumbs.menu)}")`); $('menu').style.setProperty('--art-tall', `url("${assets.url(thumbs['menu-tall'] || thumbs.menu)}")`); $('menu').classList.add('art'); }
   audio = app.audio = M[1].createAudio({ capture: CAPTURE, assets });
   if (!CAPTURE) import('../../audio-session.js').then(m => { app.session = m.audioSession({ muted: prefs.muted, connect: (c, out) => { audio.attach(c, out); applyPrefs(); } }); }).catch(() => {});
   try { V = app.V = await M[0].createView($('scene'), { tier: LEVELS.includes(Q.get('q')) ? Q.get('q') : prefs.tier, capture: CAPTURE, settings: prefs, audio, sets: SETS, models: MODELS }); }
   catch (e) { console.error(e); return fatal('This game needs WebGL 2. Try a newer browser or turn on hardware acceleration.'); }
-  $('scene').addEventListener('webglcontextlost', e => { e.preventDefault(); autosave(app.g); fatal('The graphics stopped. Your progress is saved; reload to carry on.'); });
+  let lostT = 0;
+  $('scene').addEventListener('webglcontextlost', e => { e.preventDefault(); autosave(app.g); if (app.screen === 'play' && !CAPTURE) pause(); lostT = setTimeout(() => fatal('The graphics stopped. Your progress is saved; reload to carry on.'), 5000); });
+  $('scene').addEventListener('webglcontextrestored', () => { clearTimeout(lostT); setTimeout(() => { if (app.g && app.screen === 'paused') V.frame(app.g, 0, 0); }, 100); });
   dev = app.dev = new Devices($('scene'), prefs); dev.onDevice = syncTouch; dev.bindTouch($('touch'));
   hud = app.hud = new Hud(dev, prefs);
   online = app.online = new Online({ feed: t => hud.feed(t), sfx, prefs, get g() { return app.g; } });

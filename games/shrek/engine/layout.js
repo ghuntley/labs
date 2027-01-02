@@ -1,8 +1,8 @@
 // Where overlay text may go. The middle of the screen stays clear of words.
 // Use dock(ctx, w, h, g) in any 2D painter.
 
-export const FONT = '"Trebuchet MS", "Gill Sans", "Segoe UI", system-ui, sans-serif';
-export const TITLE_FONT = 'Georgia, "Palatino Linotype", "Book Antiqua", serif';
+export const FONT = '"Shrek Sans", "Trebuchet MS", "Gill Sans", "Segoe UI", system-ui, sans-serif';
+export const TITLE_FONT = '"Shrek Serif", Georgia, "Palatino Linotype", "Book Antiqua", serif';
 
 // The clear middle, in pixels.
 export function clearZone(w, h, touch = false) {

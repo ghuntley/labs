@@ -10,12 +10,17 @@ export const BRAWL = {
   tokens: [1, 2, 3], windupSec: 0.65, windupMul: [1.35, 1, 0.85], gapSec: [1.6, 1.0, 0.6],
   circleM: 3.6, lastKoSlow: 0.35, lastKoSec: 0.7,
   spiritPerHit: 0.06, specialDmg: 40, specialRadiusM: 5,
+  perfectDodgeSpirit: 0.2, perfectDodgeSlow: 0.4, perfectDodgeSec: 0.35,
+  lastStandFrac: 0.35,            // a single blow from above this leaves 1 hp
+  offscreenWaitSec: 1.2, hurtTokenFrac: 0.3,
+  easePerFall: 0.12, easeMax: 0.36, // gentler blows after repeated falls in one scene
+  ledgeDropM: 1.5,
 };
 export const MOVES = {
   ogre: { chain: [['punch', 12, 3], ['punch2', 12, 3], ['haymaker', 22, 9]], heavy: ['belly_bump', 26, 12], reach: 1.9, rate: 1.25, special: 'ground_pound', roar: 'roar', sound: 'roar', label: 'Roar' },
-  kungfu: { chain: [['chop', 9, 2], ['kick', 11, 3], ['kick_high', 12, 4], ['spin_kick', 20, 9]], heavy: ['flip_kick', 24, 10], reach: 1.7, rate: 1.35, special: 'flurry', roar: 'taunt', sound: 'whoosh_big', label: 'Kiai' },
+  kungfu: { chain: [['chop', 10, 2], ['kick', 12, 3], ['kick_high', 14, 4], ['spin_kick', 22, 9]], heavy: ['flip_kick', 26, 10], reach: 1.8, rate: 1.4, special: 'flurry', roar: 'taunt', sound: 'whoosh_big', label: 'Kiai' },
   folk: { chain: [['punch', 10, 3], ['punch2', 10, 3], ['kick', 16, 8]], heavy: ['shove', 22, 10], reach: 1.7, rate: 1.25, special: 'ground_pound', roar: 'taunt', sound: 'cheer', label: 'Taunt' },
-  hooves: { chain: [['headbutt', 10, 4], ['buck', 16, 9]], heavy: ['buck', 22, 12], reach: 1.6, rate: 1.2, special: 'rear', roar: 'bray', sound: 'bray', label: 'Bray' },
+  hooves: { chain: [['headbutt', 13, 4], ['buck', 20, 9]], heavy: ['buck', 26, 12], reach: 1.7, rate: 1.35, special: 'rear', roar: 'bray', sound: 'bray', label: 'Bray' },
 };
 // hp, speed, dmg, reach, moves, body, weight (knockback divisor)
 export const FOE = {

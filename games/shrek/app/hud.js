@@ -15,7 +15,7 @@ export class Hud {
   }
   txt(s) { return String(s || '').replace(/\{(\w+)\}/g, (_, a) => `[${this.dev.label(a)}]`); }
   put(id, v, fn) { if (this.cache[id] === v) return; this.cache[id] = v; const e = $(id); if (fn) fn(e, v); else { e.textContent = v ?? ''; e.hidden = !v; } }
-  reset() { this.cache = {}; this.choice = null; this.ghost = 1; $('feed').replaceChildren(); }
+  reset() { this.cache = {}; this.choice = null; this.ghost = 1; this.shown = undefined; this.hpWas = 1; $('feed').replaceChildren(); }
   feed(t) { const f = $('feed'), d = el('div', '', t); f.append(d); while (f.children.length > 4) f.firstChild.remove(); setTimeout(() => d.remove(), 5000); }
 
   update(g, dt, x = {}) {
@@ -23,7 +23,8 @@ export class Hud {
     body.classList.toggle('cine', g.cine); body.classList.toggle('still', !u.game && !g.free); body.classList.toggle('choosing', !!u.choice); body.classList.toggle('aiming', !!u.prompt || (!!u.game && g.control === 'none' && (!!u.game.cursor || /^(charge|steady|tug|rhythm|echo|cook|creep|hush|pluck|pour)$/.test(u.game.kind)))); body.classList.toggle('nohud', !u.show);
     this.put('goal', g.cine ? '' : this.txt(u.goal));
     this.put('where', x.where || '');
-    this.put('score', g.chapter?.id === 'sandbox' ? '' : String(g.stats.score));
+    const sc = g.stats.score; this.shown = this.shown === undefined || sc < this.shown || !dt ? sc : Math.min(sc, this.shown + Math.max(1, (sc - this.shown) * Math.min(1, dt * 8), 120 * dt));
+    this.put('score', g.chapter?.id === 'sandbox' ? '' : String(Math.round(this.shown)));
     this.put('count', u.count ? `${u.count.label} ${u.count.n}/${u.count.of}`.trim() : '');
     this.put('timer', u.timer ? `${u.timer.label} ${Math.floor(Math.ceil(u.timer.left) / 60)}:${String(Math.ceil(u.timer.left) % 60).padStart(2, '0')}`.trim() : '');
     const bar = (id, d) => { const e = $(id); e.hidden = !d; if (!d) return; if (e.firstChild.textContent !== d.label) e.firstChild.textContent = d.label; e.lastChild.firstChild.style.width = (d.v * 100).toFixed(1) + '%'; e.lastChild.firstChild.style.background = d.color || ''; };
@@ -50,12 +51,13 @@ export class Hud {
       this.choice = u.choice; const e = $('choice'); e.hidden = !u.choice; e.replaceChildren();
       if (u.choice) { this.dev.unlock(); if (u.choice.ask) e.append(el('p', '', u.choice.ask)); u.choice.items.forEach((t, i) => { const b = el('button'); b.type = 'button'; b.append(el('kbd', '', String(i + 1)), el('span', '', t)); b.onclick = () => this.dev.queue.push(['pick', i]); e.append(b); }); }
     }
-    if (u.choice && this.dev.device === 'pad') [...$('choice').querySelectorAll('button')].forEach((b, i) => b.classList.toggle('sel', i === this.dev.sel));
+    if (u.choice && (this.dev.device === 'pad' || this.dev.keyed === u.choice)) [...$('choice').querySelectorAll('button')].forEach((b, i) => b.classList.toggle('sel', i === this.dev.sel));
     if ((u.game && g.control === 'none') || g.cine) { if (this.dev.locked && u.game) this.dev.unlock(); }
     // vitals
     $('vitals').hidden = !H;
     if (H) {
-      this.ghost = H.hp > this.ghost ? H.hp : Math.max(H.hp, this.ghost - dt * 0.5);
+      if (H.hp < (this.hpWas ?? 1)) this.ghostWait = 0.45; this.hpWas = H.hp; this.ghostWait = (this.ghostWait || 0) - dt;
+      this.ghost = H.hp > this.ghost ? H.hp : this.ghostWait > 0 ? this.ghost : Math.max(H.hp, this.ghost - dt * 0.6);
       $('hp').style.width = H.hp * 100 + '%'; $('hpg').style.width = this.ghost * 100 + '%'; $('spirit').style.width = H.spirit * 100 + '%'; $('vitals').classList.toggle('full', H.spirit >= 1);
       $('roarc').style.width = H.roar * 100 + '%'; this.put('roarl', H.roarLabel, (e, v) => { e.textContent = v; });
       this.put('combo', H.combo > 2 ? `${H.combo} hits!` : '');
@@ -88,6 +90,7 @@ export class Hud {
       for (const m of u.marks) safe(() => this.marker(c, g, m.at, w, h, 0.7));
       if (u.mark) safe(() => this.marker(c, g, u.mark.at, w, h, 1));
       for (const m of x.guests || []) safe(() => this.guest(c, g, m, w, h));
+      if (g.sys?.fight && g.player) for (const f of g.sys.fighters) if (f.up && f.side === 'foe' && f.f?.st === 'windup') safe(() => this.threat(c, g, f, w, h));
     }
     if (u.card) safe(() => drawCard(c, w, h, u.card, g));
     if (u.game) safe(() => drawGame(c, w, h, u.game, g, s => this.txt(s)));
@@ -102,6 +105,15 @@ export class Hud {
     let dx = px - w / 2, dy = py - h / 2; if (z <= 0) { dx = -dx; dy = Math.abs(dy) + h * 0.2; }
     const t = Math.min((w / 2 - m) / Math.abs(dx || 1e-6), (h / 2 - m - 40) / Math.abs(dy || 1e-6));
     c.translate(w / 2 + dx * t, h / 2 + dy * t); c.rotate(Math.atan2(dy, dx)); c.beginPath(); c.moveTo(16, 0); c.lineTo(-10, -13); c.lineTo(-4, 0); c.lineTo(-10, 13); c.closePath(); c.stroke(); c.fill();
+  }
+  // An attacker winding up out of view shows as a chevron at the edge.
+  threat(c, g, f, w, h) {
+    const [px, py, z] = project(g, f.chest, w, h); if (z > 0 && px > 0 && px < w && py > 0 && py < h) return;
+    const p = g.player.pos, fw = g.cam.forward, dx = f.pos[0] - p[0], dz = f.pos[2] - p[2], l = Math.hypot(fw[0], fw[2]) || 1;
+    const an = Math.atan2((dx * -fw[2] + dz * fw[0]) / l, (dx * fw[0] + dz * fw[2]) / l), u = Math.min(1, f.f.t / (f.f.dur || 0.6));
+    c.translate(w / 2 + Math.sin(an) * w * 0.42, h / 2 - Math.cos(an) * h * 0.38); c.rotate(an); c.scale(1 + u * 0.4, 1 + u * 0.4);
+    c.fillStyle = '#ffb030'; c.strokeStyle = '#3a1408'; c.lineWidth = 4; c.lineJoin = 'round';
+    c.beginPath(); c.moveTo(0, -18); c.lineTo(18, 10); c.lineTo(0, 2); c.lineTo(-18, 10); c.closePath(); c.stroke(); c.fill();
   }
   guest(c, g, m, w, h) {
     const [px, py, z] = project(g, [m.a.pos[0], m.a.pos[1] + m.a.h + 0.35, m.a.pos[2]], w, h); if (z <= 0) return;

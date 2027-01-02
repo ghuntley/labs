@@ -150,7 +150,7 @@ export async function createView(canvas, o = {}) {
     for (const fn of V.painters) guard('paint', () => fn(dt, g));
     guard('fx', () => fx.update(dt, rdt, cam));
     if (V.audio) guard('audio', () => V.audio.update(rdt, { pos: c.pos, fwd: c.forward }, { speed: g.speedNow, g }));
-    if (!skipDraw) R.render({ dt, rdt, time: g.time, clock: g.clock, post: g.post, focus: c.focus, blur: (c.blur || 0) * (V.settings.dof ?? 1), cut, g, figures: V.figures });
+    if (!skipDraw) R.render({ dt, rdt: V.frameDt ?? rdt, time: g.time, clock: g.clock, post: g.post, focus: c.focus, blur: (c.blur || 0) * (V.settings.dof ?? 1), cut, g, figures: V.figures });
   }
   return V;
 }
