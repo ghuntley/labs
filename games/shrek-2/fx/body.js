@@ -36,8 +36,10 @@ export class Body {
   constructor(actor, find, fig = null, clock = null) { this.a = actor; this.find = find; this.fig0 = fig; this.clock = clock; }
   get fig() {
     const f = this.find?.(this.a) || this.fig0;
-    return f && f.root && f.root.parent && f.root.visible !== false ? f : null;
+    return f && f.root && f.root.parent && (f.root.visible !== false || this.ghost) ? f : null;
   }
+  // Keeps reading a figure the scene hid in the same instant, to take its shape one last time.
+  linger() { this.ghost = true; return this; }
   get h() { return this.a.height || 1.8; }
   // size relative to a grown person
   get k() { return clamp(this.h / 1.8, 0.12, 14); }
@@ -91,11 +93,22 @@ export class Body {
     if (hd) return this.rel(0, this.head * 0.6, this.head * 0.6, hd);
     return [...(this.a.eye || this.rel(0, this.h * 0.9, 0))];
   }
-  // side 1 left, -1 right
+  // The frame of the head as drawn: left, up and forward.
+  face() {
+    const b = this.bone('head');
+    if (b) {
+      b.updateWorldMatrix(true, false); b.getWorldQuaternion(Q);
+      const F = arr(V.set(0, 0, 1).applyQuaternion(Q)), A = this.fwd;
+      if (F[0] * A[0] + F[2] * A[2] > -0.3) return { f: F, l: arr(V.set(1, 0, 0).applyQuaternion(Q)), u: arr(V.set(0, 1, 0).applyQuaternion(Q)) };
+    }
+    return { f: this.fwd, l: this.left, u: [0, 1, 0] };
+  }
+  // Just below one eye. side 1 left, -1 right
   eyeAt(side) {
-    const er = this.eyeR, e = this.read(this.bone(side > 0 ? 'eye_l' : 'eye_r'));
-    if (e) return this.rel(side * er * (this.quad ? 1.1 : 0.4), -er * 1.1, er * (this.quad ? 0.5 : 1.2), e);
-    return this.rel(side * this.head * 0.4, 0, this.head * 0.5, this.eye());
+    const er = this.eyeR, e = this.read(this.bone(side > 0 ? 'eye_l' : 'eye_r')), { f, l, u } = this.face();
+    const o = e || this.eye(), wide = this.quad || this.a.rig === 'custom';
+    const [x, y, z] = e ? [side * er * (wide ? 1.3 : 0.3), -er * 1.15, er * (wide ? 0.8 : 1.15)] : [side * this.head * 0.4, -er, this.head * 0.5];
+    return [0, 1, 2].map(i => o[i] + l[i] * x + u[i] * y + f[i] * z);
   }
   top() {
     const s = this.read(this.sock('head'));
@@ -114,12 +127,12 @@ export class Body {
   }
   // Which way the face points.
   gaze() {
-    const b = this.a.rig !== 'custom' && this.bone('head');
+    const b = this.bone('head');
     if (b) { b.getWorldQuaternion(Q); V.set(0, 0, 1).applyQuaternion(Q); const F = this.fwd; if (V.x * F[0] + V.z * F[2] > 0.2) return arr(V); }
     return this.fwd;
   }
   chest() {
-    const c = this.a.rig !== 'custom' && this.read(this.bone('chest') || this.bone('spine'));
+    const c = this.read(this.bone('chest') || this.bone('spine'));
     if (c) return c;
     return [...(this.a.chest || this.rel(0, this.h * 0.65, 0))];
   }

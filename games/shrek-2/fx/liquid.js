@@ -1,9 +1,9 @@
 // Water, potions, milk, mud and other wet things.
-import { C, UP, WHITE, tints, UPRIGHT, SOLID, STREAM, T, TAU, clamp, lerp, add, sub, mul, mix, dist, norm, up, color, pale, vivid, palette } from './kit.js';
+import { C, UP, WHITE, tints, UPRIGHT, STRETCH, SOLID, STREAM, T, TAU, clamp, lerp, inQuad, outCubic, add, sub, mul, mix, dist, norm, up, color, pale, vivid, palette } from './kit.js';
 
 export const WATER = color('#a8d4f0'), MILK = color('#fff8ec'), BREW = color('#60ff90');
 const MUD = color('#5a3c22'), TEAR = color('#70c0ff');
-const sp = s => (s > 1 ? s ** 0.7 : s ** 0.6);
+const sp = s => (s > 1 ? s ** 0.7 : s ** 0.8);
 const tm = s => (s > 1 ? s ** 0.3 : Math.max(0.6, s ** 0.25));
 
 function ripples(K, p, c, R, n = 3, o = {}) {
@@ -14,21 +14,21 @@ function ripples(K, p, c, R, n = 3, o = {}) {
 function splash(K, e, c, o = {}) {
   const r = e.r, s = e.s * (o.k || 1), v = sp(s), t = tm(s), g = 9.8 * (s > 1 ? s ** 0.4 : 1), p0 = e.at('chest');
   const flat = !e.body && e.alt < 0.25 + 0.2 * s, p = flat ? [p0[0], Math.max(e.floor, Math.min(p0[1], e.floor + 0.1)), p0[2]] : p0;
-  const look = { lit: o.lit ?? 0.75, gain: o.gain ?? 1.1, add: o.add ?? 0, a: o.a ?? 0.9, k: o.spec ?? 1 };
+  const look = { lit: o.lit ?? 0.75, gain: o.gain ?? 1.1, add: o.add ?? 0, a: o.a ?? 0.9, k: o.spec ?? 1, str: (o.str ?? 0.025) * Math.min(1, s / v) };
   const cols = o.cols || [c, pale(c, 0.3)];
   const floor = e.alt < 40 ? e.floor : -1e9;
   if (flat) {
-    const n = K.low || s > 4 ? 1 : 3;
+    const n = K.low || s > 4 ? 1 : s < 0.3 ? 2 : 3;
     for (let i = 0; i < n; i++) {
-      const q = K.shape(C.splash, add(p, r.disc(0.2 * s)), [0, 0, 0], i ? cols[i % cols.length] : pale(c, 0.2), 0.9 * s * (1 - i * 0.2), 0.6 * t, { ...look, a: look.a * (s > 4 ? 0.5 : 0.85), to: 1.3 * s * (1 - i * 0.2), grow: 3, fin: 0.1, fout: 0.6, delay: i * 0.05 });
+      const q = K.shape(C.splash, add(p, r.disc(0.2 * s)), [0, 0, 0], i ? cols[i % cols.length] : pale(c, 0.2), 0.9 * s * (1 - i * 0.2) * (o.lift || 1), 0.6 * t, { ...look, a: look.a * (s > 4 ? 0.5 : 0.85), to: 1.3 * s * (1 - i * 0.2) * (o.lift || 1), grow: 3, fin: 0.1, fout: 0.6, delay: i * 0.05 });
       q.mode = UPRIGHT; q.str = 0.75; q.flip = i % 2; q.aspect = 1.1 - i * 0.25;
     }
     const m = K.n(e.n(o.count || 28));
     for (let i = 0; i < m; i++) {
-      const a = r() * TAU, out = r.range(0.8, 3) * v, d = [Math.cos(a), 0, Math.sin(a)];
+      const a = r() * TAU, out = r.range(0.8, 3) * v * (o.lift || 1), d = [Math.cos(a), 0, Math.sin(a)];
       K.drop(add(p, d, 0.25 * s), [d[0] * out, r.range(2.5, 7) * v * (o.lift || 1), d[2] * out], r.pick(cols), r.range(0.03, 0.07) * s * (o.fat || 1), 1.3 * t, { ...look, grav: g, floor, cell: o.cell, delay: r() * 0.08 });
     }
-    ripples(K, p, pale(c, 0.4), (e.radius || 1.4 * s), 3, { life: 1.2 * t, ...(o.ripple || {}) });
+    ripples(K, p, pale(c, 0.4), (e.radius || 1.4 * s * (o.lift || 1)), 3, { life: 1.2 * t, ...(o.ripple || {}) });
     if (o.mist !== false) K.cloud(up(p, 0.4 * s), pale(c, 0.5), s > 2 ? 10 : 4, 0.6 * s, 2 * v, { cell: C.mist, a: 0.35, life: 1 * t, flat: 1, grav: 0.5, k: 0.3, ...(o.mist || {}) });
     if (s > 2.5) {
       // a giant's splash throws up a wall of water
@@ -39,7 +39,7 @@ function splash(K, e, c, o = {}) {
     }
   } else {
     const d = e.dir || e.normal;
-    if (s < 1.5) K.shape(C.splat0 + r.int(0, 1), p, [0, 0, 0], c, 0.35 * s, 0.3 * t, { ...look, to: 0.6 * s, grow: 3, rot: r() * TAU, fout: 0.7, push: 0.3 * s, a: look.a * 0.8 });
+    if (s < 1.5) K.shape(C.splat0 + r.int(0, 1), p, [0, 0, 0], c, 0.3 * s, 0.3 * t, { ...look, to: 0.5 * s, grow: 3, rot: r() * TAU, fout: 0.7, push: 0.3 * s, a: look.a * (o.splat ?? 0.8) });
     else for (let i = 0, n = K.n(6); i < n; i++) K.shape(C.spray, add(p, r.dir(), 0.15 * s), mul(r.dir(), 2 * v), r.pick(cols), 0.3 * s, 0.6 * t, { ...look, to: 0.7 * s, grow: 3, rot: r() * TAU, fout: 0.7, drag: 3, grav: g * 0.5, push: 0.3 * s });
     K.spray(p, cols, e.n(o.count || 22), 4 * v, 0.05 * s * (o.fat || 1), { ...look, dir: d || UP, spread: d ? 1 : 2.2, grav: g, floor, life: 1.2 * t, cell: o.cell });
     if (o.mist !== false) K.cloud(p, pale(c, 0.5), 3, 0.45 * s, 1.2 * v, { cell: C.mist, a: 0.3, life: 0.7 * t, k: 0.3, ...(o.mist || {}) });
@@ -49,6 +49,8 @@ function splash(K, e, c, o = {}) {
 
 function stain(K, e, c, R, o = {}) {
   if (e.alt > 2.5 * Math.max(1, e.s) || e.floor < e.p[1] - 40) return;
+  // a few drops spilt on a tabletop leave no puddle on the floor below
+  if (e.s < 0.5 && e.alt > 0.1) return;
   if (K.fx.surfaceAt(e.p) === 'water' && !o.always) return;
   K.mark(o.cell ?? C.splat0 + e.r.int(0, 1), e.p, c, R, o.life || T.markSec * 0.7, { y: e.floor, a: 0.8, k: 0.6, ...o });
 }
@@ -78,9 +80,10 @@ export const LIQUID_FX = {
 
   potion_splash(K, e) {
     const c = vivid(e.c || BREW), tn = tints(c), r = e.r;
-    const q = splash(K, e, c, { cols: [c, tn[3], tn[1]], lit: 0.1, gain: 1.6, add: 0.3, a: 1, fat: 1.3, count: 24, mist: { lit: 0.1, add: 0.7, gain: 1, a: 0.35, grav: -1 }, ripple: { lit: 0, add: 0.8, gain: 1.6 } });
-    K.glow(q.p, c, 0.8 * q.s, 0.5, { to: 1.2 * q.s, a: 0.7, gain: 1.6 });
-    K.glitter(q.p, tn, 18, 3 * q.v, { size: 0.05 * q.s, life: 0.9, dir: q.flat ? UP : null, spread: 1.2 });
+    const tiny = e.s < 0.5;
+    const q = splash(K, e, c, { k: tiny ? 0.6 : 1, lift: tiny ? 0.55 : 1, splat: tiny ? 0.45 : 0.8, cols: [c, tn[3], tn[1]], lit: 0.1, gain: 1.6, add: 0.3, a: 1, fat: 1.3, count: tiny ? 16 : 24, mist: { lit: 0.1, add: 0.7, gain: 1, a: 0.35, grav: -1 }, ripple: { lit: 0, add: 0.8, gain: 1.6 } });
+    K.glow(q.p, c, 0.8 * q.s, 0.5, { to: 1.2 * q.s, a: tiny ? 0.5 : 0.7, gain: 1.6 });
+    K.glitter(q.p, tn, 18, (tiny ? 2 : 3) * q.v, { size: 0.05 * q.s, life: 0.9, dir: q.flat ? UP : null, spread: 1.2 });
     for (let i = 0, n = K.n(6); i < n; i++) K.bubble(add(q.p, r.dir(), 0.2 * q.s), [r.sym(1) * q.v, r.range(0.5, 1.5) * q.v, r.sym(1) * q.v], c, r.range(0.04, 0.09) * q.s, r.range(0.6, 1.2), { gain: 1.5 });
     stain(K, e, c, 0.6 * q.s, { cell: C.puddle, lit: 0.2, gain: 1.4, add: 0.4, end: mul(c, 0.3), life: 3 });
   },
@@ -140,16 +143,36 @@ export const LIQUID_FX = {
 
   tears(K, e) {
     const b = e.body, c = e.c || TEAR, dur = e.dur || 1.8, r = e.r;
-    const er = b ? b.eyeR : 0.03 * e.s, size = er * 0.8, k = Math.sqrt(er / 0.03);
-    K.run(dur, (t, dt, u, st) => {
+    // sized to the face, so wide-eyed cats do not weep boulders; beasts blubber for laughs
+    const comic = !!b && (b.quad || b.a.rig === 'custom');
+    const face = b ? (comic ? b.head : Math.min(b.head, b.eyeR * 6)) : 0.15 * e.s, size = face * (comic ? 0.28 : 0.15);
+    const drops = [], v0 = K.view(e.p);
+    const src = sd => (b ? b.eyeAt(sd) : add(e.p, v0.r, sd * face * 0.4));
+    K.run(dur + 1.2, (t, dt, u, st) => {
       if (b && !b.shown) return false;
-      st.n = (st.n ?? 0) - dt; if (st.n > 0) return;
-      st.n = r.range(0.14, 0.24);
-      const sd = (st.i = (st.i || 0) + 1) % 2 ? 1 : -1, v = K.view(e.p);
-      const p = b ? b.eyeAt(sd) : add(e.p, v.r, sd * er * 3), L = b ? b.left : v.r, F = b ? b.fwd : v.f;
-      // well up, then roll down the cheek and fall
-      const d = K.drop(p, add(add(mul(L, sd * r.range(0.1, 0.3) * k), F, 0.3 * k), [0, 0.05 * k, 0]), c, size * r.range(0.8, 1.2), 1, { lit: 0.3, gain: 1.3, k: 1.5, a: 0.95, grav: 2.6 * k, drag: 1.5, floor: e.floor, str: 0.03 });
-      d.pop = 0.15; d.push = er * 3;
+      const F = b ? b.face() : { f: v0.f, l: v0.r, u: UP }, far = K.legible(src(1), face * 5, 1.8);
+      st.n = (st.n ?? 0) - dt;
+      if (st.n <= 0 && t < dur) {
+        st.n = comic ? r.range(0.12, 0.2) : r.range(0.28, 0.45); st.i = (st.i || 0) + 1;
+        const d = { sd: st.i % 2 ? 1 : -1, t: 0, life: comic ? 0.9 : r.range(0.8, 1.1), k: r.range(0.8, 1.2), x: r.range(0.05, 0.25), free: null, v: null };
+        if (comic) { d.free = src(d.sd); d.v = add(add(mul(F.l, d.sd * face * r.range(2.5, 4)), F.f, face * r.range(1.5, 3.5)), [0, face * r.range(3.5, 5), 0]); }
+        drops.push(d);
+      }
+      for (let i = drops.length - 1; i >= 0; i--) {
+        const d = drops[i]; d.t += dt; const q = d.t / d.life;
+        if (q >= 1) { drops.splice(i, 1); continue; }
+        let p;
+        if (!d.free) {
+          // wells up under the eye, then rolls down the cheek
+          const roll = inQuad((q - 0.2) / 0.5) * face * 0.6;
+          p = add(add(add(src(d.sd), F.u, -roll), F.l, d.sd * d.x * roll), F.f, roll * 0.25);
+          if (q > 0.7) { d.free = p; d.v = add(mul(F.f, face * 0.5), [0, -face * 2, 0]); }
+        } else { d.v[1] -= face * 14 * dt; p = d.free = add(d.free, d.v, dt); }
+        const z = size * d.k * far * outCubic(q * (comic ? 8 : 4)) * (1 - 0.4 * clamp((q - 0.7) / 0.3)), a = 1 - clamp((q - 0.8) / 0.2);
+        const s = K.now(C.drop, p, c, z, 0.9 * a, { style: SOLID, add: 0.15, lit: 0.35, gain: 1.3, k: 1.5, push: face * 0.3, aspect: 1.1 });
+        if (comic) { s.mode = STRETCH; s.vel(d.v); s.str = 0.03; s.flip = 2; }
+      }
+      if (t >= dur && !drops.length) return false;
     });
   },
 
@@ -158,7 +181,7 @@ export const LIQUID_FX = {
     const p = b ? b.top() : e.p, v = K.view(p);
     for (let i = 0; i < 6; i++) {
       const sd = i % 2 ? 1 : -1, q = add(up(p, -h * 0.4), v.r, sd * h * 0.8);
-      const d = K.drop(q, add(mul(v.r, sd * r.range(1, 1.8) * k), [0, r.range(0.8, 1.6) * k, 0]), c, h * r.range(0.16, 0.24), 0.6, { lit: 0.4, gain: 1.2, k: 1.2, grav: 7 * k, delay: Math.floor(i / 2) * 0.25, str: 0.01 });
+      const d = K.drop(q, add(mul(v.r, sd * r.range(1, 1.8) * k), [0, r.range(0.8, 1.6) * k, 0]), c, h * r.range(0.24, 0.34), 0.7, { lit: 0.4, gain: 1.2, k: 1.2, grav: 7 * k, delay: Math.floor(i / 2) * 0.25, str: 0.01 });
       d.push = h;
     }
   },

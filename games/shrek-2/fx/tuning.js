@@ -19,6 +19,8 @@ export const FX_TUNE = {
 
   // small effects seen from afar grow a little so they still read
   legibleFrom: 3.2, legiblePow: 0.5, legibleMax: 1.6,
+  // ... and shrink in close-ups so they stay inside the frame
+  fitFrom: 1.1, fitMin: 0.3,
 
   // combat
   hitSec: 0.22, hitHeavySec: 0.38, slashSec: 0.2, pickupSec: 0.45, landSec: 0.6,

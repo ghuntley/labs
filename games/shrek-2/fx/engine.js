@@ -12,6 +12,7 @@ import { chance, clamp, color, vec, num, norm, sub, len } from './util.js';
 
 const C3 = new THREE.Color();
 const SMALL = /^(hit|hit_heavy|bonk|pickup|arrow_hit|sparkle|hearts|land_dust|food_splat|potion_burst|potion_splash|crumbs|feathers|leaves|petals|paper_burst|coins|poof|claw_marks|stars)$/;
+const FIT = /^(coins|claw_marks|potion_splash|splash|milk_splash|sound_rings|sparkle|hearts|food_splat|smoke_heart|crumbs)$/;
 
 export class Engine {
   constructor(R, effects, emitters) {
@@ -38,7 +39,7 @@ export class Engine {
     this.tier = { ...FX_TIERS[this.level], layer: layered };
     if (!layered) this.tier.soft = false;
     this.density = clamp(q.particles ?? 1, 0.15, 1.5);
-    this.sprites = new Sprites(R, this.U, this.tier);
+    this.sprites = new Sprites(R, this.U, this.tier); this.sprites.guard = fn => this.safe('particle', fn);
     this.ribbons = new Ribbons(R, this.U, this.tier, Math.round(T.maxRibbonVerts * Math.max(0.4, this.tier.ribbons)));
     this.chunks = new Chunks(R, this.tier, this.solid); this.wrecks = new Wrecks(R, this.tier, this.solid);
     this.attach(this.sprites.mesh); this.attach(this.ribbons.mesh);
@@ -146,6 +147,7 @@ export class Engine {
     }
     s = clamp(s, 0.1, 20);
     if (SMALL.test(name) && s < 2.5) s *= clamp((this.kit.room(p) / (T.legibleFrom * Math.max(s, 0.5))) ** T.legiblePow, 1, T.legibleMax);
+    if (FIT.test(name) && s < 3 && !o.to) s *= clamp(this.kit.room(onBody ? body.chest() : p) / (T.fitFrom * s), T.fitMin, 1);
     const to = vec(o.to), dir = vec(o.dir);
     const e = {
       name, o, p, s, body: onBody ? body : null, actor: a, to, size,
@@ -290,7 +292,7 @@ export class Engine {
     if (this.view?.props && (this.prepT = (this.prepT || 0) - dt) <= 0) {
       this.prepT = 2; const seen = this.wrecks.seen ||= new WeakSet();
       for (const e of this.view.props.values()) {
-        if (!e.pr?.breakable || e.broken || !e.obj || seen.has(e.obj)) continue;
+        if (!e.pr?.breakable || e.broken || !e.obj || !e.obj.visible || seen.has(e.obj)) continue;
         seen.add(e.obj);
         if (this.safe('prepare', () => this.wrecks.prepare(e.obj))) { this.prepT = T.prepareGapSec; break; }
       }

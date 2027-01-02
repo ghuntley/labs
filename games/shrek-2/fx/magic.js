@@ -302,7 +302,7 @@ export const MAGIC_FX = {
         if (!K.low) K.now(C.rays, mid, tn[2], H * 2.5, 0.6 * rays, { gain: 1.6, push: -W, rot: 2 - t * 0.5, k: -0.1, flip: 1 });
       }
       if (veil > 0.01) {
-        const push = Math.max(W, H * 0.35) * 1.5, vh = H * 0.8, vw = Math.max(W * (b?.quad ? 1.9 : 1.6), H * 0.45), grow = 0.8 + 0.2 * veil;
+        const push = Math.max(W, H * 0.35) * 1.5, vh = H * 0.82, vw = Math.max(W * (b?.quad ? 1.9 : 1.9), H * 0.6), grow = u < 0.5 ? 0.8 + 0.2 * veil : 1 + 0.25 * (1 - veil);
         K.now(C.glow, mid, tn[0], vh * grow, veil, { style: VEIL, add: 0, gain: 1.1 + 0.4 * calm, push, seed: ph % 1, k: 1, aspect: vw / vh });
         K.now(C.glow, up(mid, -H * 0.05), tn[1], vh * 1.15 * grow, veil * 0.5, { style: VEIL, add: 0.3, gain: 1, push: push * 0.95, seed: (ph * 0.7) % 1, k: 0.5, aspect: vw * 1.1 / vh });
         K.now(C.glow, mid, tn[0], H * 1.1, veil * 0.35 * calm * share, { gain: 1.5, push: push * 1.1, k: 0.2 });
@@ -389,7 +389,7 @@ export const MAGIC_FX = {
   bubble_pop(K, e) { popBubble(K, e.at('mid'), e.c || SUDS, e.radius || 0.6 * e.s); },
 
   bubble_burst(K, e) {
-    const r = e.r, c = e.c || SUDS, b = e.body, s = e.s, tn = tints(e.c || color('#c0a0ff'));
+    const r = e.r, c = e.c || SUDS, b = e.body?.linger(), s = e.s, tn = tints(e.c || color('#c0a0ff'));
     tn[1] = vivid(color('#ff9ae0')); tn[2] = vivid(color('#80e0ff'));
     const p = b ? b.mid() : e.p, R = b ? Math.max(b.h * 0.6, 0.5) : 0.7 * s, k = b ? b.k * Math.sqrt(Math.max(1, s / b.k)) : s;
     if (b) {

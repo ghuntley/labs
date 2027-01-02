@@ -146,8 +146,10 @@ void main(){
     vec2 s = vec2(q.x * .35 - uTime * .6 + sd + o * .2, q.y * .7 + bulge * .2 + q.x * .3 + sd);
     float n = texture2D(tNoise, s).r;
     float m = texture2D(tNoise, vec2(s.y * .9 + n * .2, s.x * .7 - uTime * .3)).b;
-    float r = length(q);
-    a = smoothstep(.98, .7, r + (o - .5) * .28 + (n - .5) * .1) * smoothstep(1., .9, r);
+    // fuller at the shoulders and feet than an ellipse, so it hugs a standing body
+    float r = pow(pow(abs(q.x), 2.4) + pow(abs(q.y), 2.4), .4167);
+    float wisp = texture2D(tNoise, vec2(q.x * .3 - uTime * .8 + sd, q.y * 1.6 + q.x * .5)).b;
+    a = smoothstep(1., .68, r + (o - .5) * .3 + (n - .5) * .14 + (wisp - .5) * .16 * smoothstep(.5, .8, r)) * smoothstep(1., .88, r);
     float top = max(max(c.r, c.g), c.b);
     float lit = smoothstep(.45, 1.4, n * .9 + m * .5) * (.4 + .6 * bulge);
     vec2 g = vec2(q.x * 11. - uTime * 10., q.y * 15. + q.x * 5.) + sd * 20.;
@@ -198,7 +200,8 @@ class P {
   fade(i, o) { this.fin = i; this.fout = o; return this; }
   // Swirl about a centre. With `follow`, the centre rides on that live array.
   around(c, orbit, pull = 0, follow = null) { this.ox = c[0]; this.oy = c[1]; this.oz = c[2]; this.orbit = orbit; this.pull = pull; this.follow = follow; return this; }
-  ride(c) { this.carry = c; this.cx = c[0]; this.cy = c[1]; this.cz = c[2]; return this; }
+  // Moves with a live point; a fourth value is its heading, and the particle turns with it.
+  ride(c) { this.carry = c; this.cx = c[0]; this.cy = c[1]; this.cz = c[2]; this.ch = c[3] || 0; return this; }
   axis(v, s = 0) { this.ax = v[0]; this.ay = v[1]; this.az = v[2]; this.str = s; return this; }
 }
 
@@ -247,7 +250,13 @@ export class Sprites {
       if (d > 0) {
         if (p.drag) { const k = Math.exp(-p.drag * d); p.vx *= k; p.vy *= k; p.vz *= k; }
         p.vy -= p.grav * d;
-        if (p.carry) { const c = p.carry; p.x += c[0] - p.cx; p.y += c[1] - p.cy; p.z += c[2] - p.cz; p.cx = c[0]; p.cy = c[1]; p.cz = c[2]; }
+        if (p.carry) {
+          const c = p.carry; p.x += c[0] - p.cx; p.y += c[1] - p.cy; p.z += c[2] - p.cz; p.cx = c[0]; p.cy = c[1]; p.cz = c[2];
+          if (c[3] !== undefined && c[3] !== p.ch) {
+            const a = c[3] - p.ch, co = Math.cos(a), si = Math.sin(a), rx = p.x - c[0], rz = p.z - c[2], vx = p.vx; p.ch = c[3];
+            p.x = c[0] + rx * co + rz * si; p.z = c[2] - rx * si + rz * co; p.vx = vx * co + p.vz * si; p.vz = -vx * si + p.vz * co;
+          }
+        }
         if (p.orbit || p.pull) {
           let cx = p.ox, cy = p.oy, cz = p.oz;
           if (p.follow) { cx += p.follow[0]; cy += p.follow[1]; cz += p.follow[2]; }
@@ -270,7 +279,7 @@ export class Sprites {
       L[n++] = p;
     }
     L.length = n;
-    for (const p of ended) { const f = p.onEnd; p.onEnd = null; f(p); this.free.push(p); }
+    for (const p of ended) { const f = p.onEnd; p.onEnd = null; if (this.guard) this.guard(() => f(p)); else f(p); this.free.push(p); }
     ended.length = 0;
   }
 
