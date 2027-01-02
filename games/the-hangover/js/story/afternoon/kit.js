@@ -47,24 +47,27 @@ export function idle(g, list) {
 
 // ---------------------------------------------------------------- blocking
 const body = (g, a) => g.find(a);
-export const P = (g, t, dx = 0, dz = 0, h) => { const w = g.where(t); return [w.pos[0] + dx, w.pos[1], w.pos[2] + dz, h ?? w.heading ?? 0]; };
+// A layout mark, even when a body shares its name (g.where prefers bodies).
+export const mark = (g, t) => (typeof t === 'string' && g.placeDef.marks?.[t]) || (Array.isArray(t) && t.length && typeof t[0] !== 'number' ? t.map(p => mark(g, p)) : t);
+export const P = (g, t, dx = 0, dz = 0, h) => { const w = g.where(mark(g, t)); return [w.pos[0] + dx, w.pos[1], w.pos[2] + dz, h ?? w.heading ?? 0]; };
 export const up = (g, t, y = 1.5) => { const p = g.where(t).pos; return [p[0], p[1] + y, p[2]]; };
 export const facing = (g, t, to) => { const p = g.where(t).pos; return [p[0], p[1], p[2], headingTo(p, g.where(to).pos)]; };
 export function hold(...list) { for (const a of list.flat()) { a.stay = true; a.stop(); } }
 export function release(g, ...list) { for (const a of list.flat()) a.stay = false; g.regroup(); }
 export function put(g, map, to) {
-  for (const [id, t] of Object.entries(map)) { const a = body(g, id); if (!a) continue; if (a.fixed && !a.ride) a.stand(); a.stop(); a.rest(); a.place(t); if (to !== undefined) a.turn(to, true); }
+  for (const [id, t] of Object.entries(map)) { const a = body(g, id); if (!a) continue; if (a.fixed && !a.ride) a.stand(); a.stop(); a.rest(); a.place(mark(g, t)); if (to !== undefined) a.turn(to, true); }
 }
 export function go(g, map, o = {}) {
-  return g.all(Object.entries(map).map(([id, t]) => {
+  return g.all(Object.entries(map).map(([id, to]) => {
     const a = body(g, id); if (!a) return null;
-    if (g.quick || o.snap) { a.stop(); a.place(t); return null; }
+    const t = mark(g, to);
+    if (g.quick || o.snap) { a.stop(); a.place(Array.isArray(t) && Array.isArray(t[0]) ? t[t.length - 1] : t); return null; }
     return a.go(t, { speed: o.speed || K.walkMps, limit: o.limit || 6, direct: o.direct });
   }));
 }
 export function look(list, t, snap) { for (const a of list) if (a && a !== t) a.turn(t, snap); }
-export function sit(a, t, pose = 'sit', seat = 0.45) { a.stop(); return a.sit(t, { pose, seat }); }
-export function stand(g, a, t) { const p = t ?? g.world.free(a.at(0, 0, 0.8)); a.stand(Array.isArray(p) && p.length === 3 ? [...p, a.heading] : p); return a; }
+export function sit(a, t, pose = 'sit', seat = 0.45) { a.stop(); return a.sit(mark(a.g, t), { pose, seat }); }
+export function stand(g, a, t) { const p = mark(g, t) ?? g.world.free(a.at(0, 0, 0.8)); a.stand(Array.isArray(p) && p.length === 3 ? [...p, a.heading] : p); return a; }
 // Bring the others into a loose arc beside the player.
 export async function huddle(g, focus, o = {}) {
   const me = g.me; if (!me || !K.on.gather) return;
@@ -176,7 +179,7 @@ export function door(g, id, open = 1, sec = 0.7) {
 export function toss(g, t, to, sec = 0.8, arc = 1.2) { g.sound('whoosh', { vol: 0.6 }); return t.glide(to, sec, { arc, ease: 'linear' }); }
 
 // ---------------------------------------------------------------- vehicles
-export function car(g, id, model, at, state, o = {}) { return g.car(id, model, at, { ...(state ? { state } : {}), ...o }); }
+export function car(g, id, model, at, state, o = {}) { return g.car(id, model, mark(g, at), { ...(state ? { state } : {}), ...o }); }
 export function board(g, c, list) { list.forEach((a, i) => { if (!a) return; a = body(g, a); a.stop(); a.stay = false; if (a.ride?.socket) a.carriedBy(null); c.seat(a, i); }); return c; }
 export function alight(g, c) { for (const a of g.actors.values()) if (a.ride?.host === c) c.unseat(a); }
 // Seat a crew in a car on a road. Order is driver first.
@@ -197,10 +200,10 @@ export function cruise(g, c, mps = 22) {
   });
   return st;
 }
-// Scripted drive. Thing.roll is shadowed by the roll angle in the engine.
+// Scripted drive that always ends on its last point.
 export function roll(g, c, points, o = {}) {
   const list = typeof points[0] === 'number' ? [points] : points;
-  const pts = [[...c.pos], ...list.map(p => [...g.where(p).pos])], seg = []; let total = 0;
+  const pts = [[...c.pos], ...list.map(p => [...g.where(mark(g, p)).pos])], seg = []; let total = 0;
   for (let i = 1; i < pts.length; i++) { const l = flat(pts[i - 1], pts[i]); seg.push(l); total += l; }
   const sec = g.quick ? 0.05 : o.sec || Math.max(0.1, total / (o.speed || 10)), solid = c.solid;
   c.solid = false; c.sync();
@@ -214,7 +217,7 @@ export function roll(g, c, points, o = {}) {
     c.pos = [mix(A[0], B[0], k), mix(A[1], B[1], k), mix(A[2], B[2], k)];
     if (seg[i] > 0.01) { const h = headingTo(A, B) + (o.reverse ? PI : 0), dh = wrapAngle(h - c.heading); c.heading = raw === 0 || g.skipping || g.quick ? h : c.heading + dh * Math.min(1, (g.dt || 0.016) * 6); c.steer = clamp(dh * 2, -1, 1); }
     c.speed = (o.reverse ? -1 : 1) * (d - prev) / Math.max(1e-3, g.dt || 0.016); prev = d; c.brake = !o.through && raw > 0.75;
-  }, 'linear').then(() => { if (!o.through) c.speed = 0; c.steer = 0; c.brake = false; if (o.face !== undefined) c.heading = o.face; c.solid = solid; c.sync(); return true; });
+  }, 'linear').then(() => { c.pos = [...pts[pts.length - 1]]; if (!o.through) c.speed = 0; c.steer = 0; c.brake = false; if (o.face !== undefined) c.heading = o.face; c.solid = solid; c.sync(); return true; });
 }
 const MOUNT = {
   hood: { rel: [0, 1.45, 3.6], relAt: [0, 1.1, -0.3], fov: 34 },

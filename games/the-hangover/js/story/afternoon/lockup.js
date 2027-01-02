@@ -176,7 +176,7 @@ export default {
 
     { id: 'seconds', title: 'Some need two', place: 'aft-station', script: [1631, 1657], film: [3053, 3127], async run(g) {
       const f = classroom(g, 'alan'); k.put(g, { alan: 'wait2', phil: 'wait1', stu: [0.4, 0, -8.6, 1.2] });
-      f.phil.setPose('sit_floor'); f.stu.setPose('sit_floor'); f.fr.hold('taser'); f.fr.place('garden'); f.fr.turn(f.alan, true);
+      f.phil.setPose('sit_floor'); f.stu.setPose('sit_floor'); f.fr.hold('taser'); f.fr.place(g.spot('garden')); f.fr.turn(f.alan, true);
       k.open(g, 'caper');
       g.photo('mugshot', 'photo2');
       await g.cut(() => k.talk(g, 'alan.1'));

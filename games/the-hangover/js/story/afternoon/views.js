@@ -1,2 +1,5 @@
 // Loaders for each set's view.
-export const VIEWS = name => undefined;
+const V = {
+  apartment: () => import('./view/apartment.js'),
+};
+export const VIEWS = name => V[name];

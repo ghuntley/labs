@@ -57,7 +57,7 @@ export default {
         await g.all(k.roll(g, c, ['car_hit'], { sec: 0.3, rolling: true, through: true }), k.roll(g, suv, ['suv_hit'], { sec: 0.3, rolling: true, through: true }));
         k.hit(g, [4.5, 1, 1.8], { sound: 'crash', shake: 1, stop: 0.15, fx: 'glass', scale: 2 }); g.effect('debris', { pos: [4.5, 1, 1.8] }); g.effect('sparks', { pos: [4.5, 1, 1.8] }); g.flash(0.5);
         c.state = 'trashed'; suv.state = 'dented';
-        await c.glide('car', 0.7, { ease: 'out' }); c.speed = suv.speed = 0;
+        await c.glide(k.mark(g, 'car'), 0.7, { ease: 'out' }); c.speed = suv.speed = 0;
         g.grade({ daze: 0.8, blur: 0.5 }, true); g.grade({ daze: 0, blur: 0 });
         g.loop('steam', { pos: c.at(0, 1, 2) });
         k.mount(g, c, 'hood'); await k.wait(g, 1.2); await k.talk(g, 'dazed.1', { cam: false });

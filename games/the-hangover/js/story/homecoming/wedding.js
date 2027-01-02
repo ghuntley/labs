@@ -16,7 +16,7 @@ function altar(g) {
 }
 function party(g) {
   const out = ['fl1', 'fl2', 'fl5', 'fl6', [30, 0, 1, 0.5], [31, 0, 8.5, 2.5]].map((m, i) => k.npc(g, 'dancer' + i, guest(i), m, { pose: i % 3 ? 'dance' : 'dance_silly', solid: false }));
-  const s = k.npc(g, 'singer', 'man:guest', 'singer', { pose: 'sing', fixed: true }); s.place('singer');
+  const s = k.npc(g, 'singer', 'man:guest', 'singer', { pose: 'sing', fixed: true }); s.place(g.spot('singer'));
   [[22.5, -7.5], [40.5, -4.5], [22.6, 14.4], [40.6, 14.5]].forEach(([x, z], i) => k.npc(g, 'chat' + i, guest(i + 1), [x, 0, z, i * 1.7], { pose: 'talk', hold: 'glass_wine' }));
   return out;
 }

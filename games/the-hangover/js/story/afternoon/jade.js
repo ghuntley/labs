@@ -23,8 +23,8 @@ export default {
       k.baby(g, f.alan);
       k.open(g, 'mystery', 'Saturday afternoon', 'Apartment 825');
       await g.cut(async () => {
-        k.go(g, { stu: [-8.5, 0, 1.4, k.E], phil: [-9.6, 0, 0.9, k.E], alan: [-9.8, 0, 2.0, k.E] }, { speed: 1.3 });
-        await k.establish(g, [2, 2.4, 9], [-10, 1.3, 1], [-3, 1.7, 2.4], { at2: [-9, 1.4, 1.3], sec: 3.5 });
+        k.go(g, { stu: [-11, 0, 1.4, k.E], phil: [-12.1, 0, 0.9, k.E], alan: [-12.3, 0, 2.0, k.E] }, { speed: 1.3 });
+        await k.establish(g, [0, 2.6, 10], [-12, 1.3, 1], [-6, 1.7, 2.3], { at2: [-11.5, 1.4, 1.3], sec: 3.5 });
         await k.talk(g, 'hall');
       });
       g.photo('veil', 'photo');
@@ -81,7 +81,7 @@ export default {
         await k.talk(g, 'doug.2'); await k.beat(g, f.stu, 'confused');
         g.sound('baby_fuss'); await k.talk(g, 'fuss');
         j.setPose('idle'); await j.go(['nursery', 'nursery_in'], { speed: 2, limit: 5 });
-        j.hide(); b.hide();
+        j.hide(); j.solid = false; b.hide();
         await k.talk(g, 'ring.1');
       });
       await g.play('inspect', { title: 'The ring on Jade’s hand', paint: C.ring, spots: [
@@ -93,9 +93,9 @@ export default {
       k.stand(g, f.stu, [-3.7, 0, -1.0, k.E]); k.stand(g, f.alan, [-3.6, 0, -3.4, k.E]); k.stand(g, f.phil, [-3.7, 0, -2.3, k.E]);
       g.canSwap = true; k.lead(g, f.stu, { snap: true });
       await g.play('search', { text: 'Look around while Jade is busy', items: {
-        poster: { at: 'poster', label: 'Read the poster', need: 'stu', up: 1.5, run: async () => { g.card({ title: 'The Midnight Revue', text: 'Starring Jade. Nightly until 4 AM.', paint: C.poster }); await k.over(g, 'poster'); await k.wait(g, 1); g.card(null); } },
-        fridge: { at: 'fridge', label: 'Check the fridge door', extra: true, run: () => k.card(g, { title: 'Fridge magnets', text: 'A sitter’s number and a note: “Tyler — bottle at 2.”' }) },
-        toys: { at: 'toys', label: 'Admire the toys', need: 'alan', extra: true, run: () => k.card(g, { title: 'A stuffed wolf', text: 'Alan approves of this child’s upbringing.' }) },
+        poster: { at: 'poster', label: 'Read the poster', need: 'stu', up: 1.5, r: 2.2, run: async () => { g.card({ title: 'The Midnight Revue', text: 'Starring Jade. Nightly until 4 AM.', paint: C.poster }); await k.over(g, 'poster'); await k.wait(g, 1); g.card(null); } },
+        fridge: { at: 'fridge', label: 'Check the fridge door', extra: true, r: 1.3, run: () => k.card(g, { title: 'Fridge magnets', text: 'A sitter’s number and a note: “Tyler — bottle at 2.”' }) },
+        toys: { at: 'toys', label: 'Admire the toys', need: 'alan', extra: true, r: 1.2, run: () => k.card(g, { title: 'A stuffed wolf', text: 'Alan approves of this child’s upbringing.' }) },
       } });
     } },
 

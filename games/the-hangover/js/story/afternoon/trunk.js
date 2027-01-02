@@ -74,6 +74,7 @@ export default {
       const h = k.crew(g, ['phil', 'stu', 'alan'], 'start', 'rough', { swap: false }); k.board(g, c, h.all);
       g.fadeIn(0.4);
       await g.cut(async () => { k.cam(g, [6, 1.2, -6], [0, 1, 4], { track: c }); g.sound('skid'); await k.roll(g, c, [[-6, 0, 14], 'car'], { sec: 2.6, rolling: true, face: k.N }); g.effect('dust', { at: c, scale: 2 }); k.alight(g, c); g.sound('car_door'); });
+      if (c.distTo(g.spot('car')) > 0.5) { c.place(g.spot('car')); k.board(g, c, h.all); k.alight(g, c); }
       k.bg(g, 'open');
       await g.use('trunk', 'Open the trunk', { text: 'Get Doug out of the trunk', r: 1.6 });
       await k.quiet(g, 2);
