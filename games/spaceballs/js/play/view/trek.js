@@ -187,7 +187,7 @@ export const sneakView = staged((S, s, g) => {
     });
     if (s.out) return;
     const to = { x: s.to.x, y: g.world.ground(s.to.x, s.to.z, s.to.y + 0.5), z: s.to.z };
-    S.floor(to, s.o.r || 1.8, 0x60ff90, 0, 3, 0.8); if (!S.min) S.pillar(to, 0x60ff90, 0.7, 3.5, 0.25 * S.lum);
+    S.floor(to, s.o.r || 1.8, 0x60ff90, 0, 3, 0.8); if (!S.min && !s.guards.some(q => Math.hypot(q.a.x - to.x, q.a.z - to.z) < 6)) S.pillar(to, 0x60ff90, 0.7, 3.5, 0.25 * S.lum);
     if (s.frozen) S.floor(p, 0.8, 0x60c0ff, s.stam, 0, 0.7);
   });
 });
@@ -204,6 +204,13 @@ export const sneakDraw = overlay((c, w, h, s, g, V, u) => {
     if (q.mode === 'down' || q.a.gone) continue;
     const m = proj(V, q.a, q.a.h + 0.75); if (!m) continue;
     if (q.sees || (q.mode === 'look' && s.seen > 0.02)) eye(c, m.x, m.y - 18 * u, 13 * u, Math.max(0.08, s.seen), s.seen > 0.6 ? C.red : C.gold);
+    else if ((q.mode === 'patrol' || q.mode === 'look') && q.a.visible && s.o.cones !== false) {
+      // a little dial showing which way they look, for when the floor is hard to read
+      const e = V.R.cam.position, rel = q.a.yaw - Math.atan2(q.a.x - e.x, q.a.z - e.z), r = 13 * u, y = m.y - 16 * u, dx = s.to && Math.hypot(s.to.x - q.a.x, s.to.z - q.a.z) < 5 ? 40 * u : 0; m.x += dx; const half = q.fov / 2 + 0.2, toward = Math.abs(Math.atan2(Math.sin(q.a.yaw - Math.atan2(g.player.x - q.a.x, g.player.z - q.a.z)), Math.cos(q.a.yaw - Math.atan2(g.player.x - q.a.x, g.player.z - q.a.z)))) < half + 0.3;
+      circle(c, m.x, y, r); c.fillStyle = 'rgba(0,0,0,.55)'; c.fill(); c.strokeStyle = 'rgba(255,255,255,.5)'; c.lineWidth = 1.5; c.stroke();
+      const a = -Math.PI / 2 - rel; c.beginPath(); c.moveTo(m.x, y); c.arc(m.x, y, r, a - half, a + half); c.closePath(); c.fillStyle = toward ? '#ff7040' : C.gold; c.fill();
+      circle(c, m.x, y, 2.5 * u); c.fillStyle = '#fff'; c.fill();
+    }
     else if (q.mode === 'busy') for (let i = 0; i < 3; i++) { circle(c, m.x + (i - 1) * 11 * u, m.y - Math.max(0, Math.sin(s.t * 8 - i)) * 5, 3.5 * u); c.fillStyle = '#cfe0ff'; c.fill(); c.strokeStyle = '#000'; c.lineWidth = 1.5; c.stroke(); }
   }
   if (s.seen > 0.05) vignette(c, w, h, 'rgba(255,40,20,.6)', s.seen * 0.9);
@@ -239,12 +246,14 @@ export const searchView = staged((S, s, g) => {
   };
   S.on.beep = e => { if (s.named || s.o.rings) S.wave(lift(p, 0.08), e.k > 0.7 ? 0xff5030 : col, 1 + e.k * 2.5, 0.5); };
   S.on.clue = e => { S.wave(e.at, col, 2.5, 0.9, false); S.anim(0.3, () => {}, () => S.wave(e.at, col, 3.5, 0.9, false)); };
+  let gap = 9; for (const a of s.items) for (const b of s.items) if (a !== b) gap = Math.min(gap, Math.hypot(a.p.x - b.p.x, a.p.z - b.p.z) || 9);
+  const rr = clamp(gap * 0.42, 0.25, 0.7);
   S.ticks.push(() => {
     if (s.out) return;
     for (const q of s.items) {
       if (q.done) continue; const at = { x: q.p.x, y: q.gy, z: q.p.z };
-      if (q === s.near) S.floor(at, 0.8, 0xffffff, 0, 3, 0.9);
-      else if (s.o.mark && !q.p.isActor) S.floor(at, 0.7, col, 0, 3, 0.6);
+      if (q === s.near) S.floor(at, rr + 0.1, 0xffffff, 0, 3, 0.9);
+      else if (s.o.mark && !q.p.isActor) S.floor(at, rr, col, 0, 3, 0.6);
     }
     if (s.style === 'sense' && s.named) { const hd = S.hand(p); S.halo(hd, col, 0.3 + s.heat * 0.9, 0.6 + s.heat * 1.5); if (Math.random() < s.heat * 0.6) S.emit(hd, { c: col, vy: 1, vx: rnd(0.4), vz: rnd(0.4), s0: 0.08, life: 0.6 }); }
     if (s.style === 'comb' && p.speed > 1 && Math.random() < 0.2 * S.k) S.emit(lift(p.rel(0.3, 0, 0.5), 0.1), { sys: 'soft', c: 0xd8b888, vy: 0.5, s0: 0.3, s1: 0.8, life: 0.8, a: 0.3 });

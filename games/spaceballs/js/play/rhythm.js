@@ -16,6 +16,8 @@ export const GROOVES = {
   march: { bpm: 112, sfx: ['snare', 'stomp'], groove: 'march', pattern: 'a.b.a.b.a.b.aab.', names: ['Left', 'Right'], act: ['stomp', 'saluteOnce'], div: 2 },
   chant: { bpm: 108, sfx: ['stomp', 'clap'], groove: 'chant', pattern: 'a.b.b...a.b.b...a.b.b.b.', names: ['Stomp', 'Clap'], act: ['stomp', 'cheerOnce'], div: 2 },
 };
+// Without a style, the backing follows whatever the score was playing.
+const FITS = { romance: 'tender', sad: 'tender', royal: 'tender', mystery: 'tender', temple: 'tender', desert: 'tender', wedding: 'organ', dinks: 'dinks', circus: 'romp', ragtime: 'vaudeville', diner: 'vaudeville', shop: 'romp', funk: 'romp', villain: 'march', maid: 'march', action: 'march', chase: 'march', duel: 'march', escape: 'march', heroic: 'march', theme: 'march', triumph: 'march', tension: 'tense', sneak: 'tense', mob: 'tense' };
 const FLUBS = ['The band pretends not to notice.', 'Bold interpretation of the tempo.', 'Somewhere a conductor weeps.'];
 
 export const rhythm = activity({
@@ -54,8 +56,8 @@ export const rhythm = activity({
     const endN = s.notes.at(-1); s.end = (endN ? endN.t + endN.hold : s.t0) + R.tailS;
     s.lead = o.ahead || clamp(s.beat * 3, 1.2, 2.2);
     const snd = [].concat(o.sfx || [])[0] || '';
-    s.groove = o.groove !== undefined ? o.groove : s.style !== 'plain' ? G.groove : /bleep|sweep|creep|beep/.test(snd) ? 'radar' : /organ/.test(snd) ? 'organ' : /keypad|dial/.test(snd) ? 'tense' : G.groove;
-    s.panel = { kind: 'lanes', look: 'rhythm', n: s.lanes, btn: s.btn, notes: [], lead: s.lead, s, size: [s.lanes === 1 ? 150 : s.lanes * 78, 190] };
+    s.groove = o.groove !== undefined ? o.groove : s.style !== 'plain' ? G.groove : /bleep|sweep|creep|beep/.test(snd) ? 'radar' : /organ/.test(snd) ? 'organ' : /keypad|dial/.test(snd) ? 'tense' : /timpani|drumroll/.test(snd) ? 'march' : /dink/i.test(o.text || '') ? 'dinks' : FITS[g.music_] || G.groove;
+    s.panel = { kind: 'lanes', look: 'rhythm', n: s.lanes, btn: s.btn, notes: [], lead: s.lead, pulse: -s.t0 / s.beat, combo: 0, s, size: [s.lanes === 1 ? 150 : s.lanes * 78, 190] };
     s.who = o.who ? g.thing(o.who, true) : g.player;
     s.acts = o.act !== undefined ? (o.act ? [].concat(o.act) : null) : G.act ? [].concat(G.act) : null;
     s.crew = [].concat(o.crew || []).map(a => g.thing(a, true)).filter(Boolean);
@@ -78,7 +80,11 @@ export const rhythm = activity({
     const r = s.route; if (!r) return;
     const prev = r.d; r.d = damp(r.d, r.goal, 7, dt); if (r.goal - r.d < 0.005) r.d = r.goal;
     const q = this.along(s, r.d), sp = (r.d - prev) / (dt || 1);
-    for (const w of s.walkers) { const a = w.a; a.x = q.x + w.dx; a.z = q.z + w.dz; a.y = a.fixed ? a.y : g.world.ground(a.x, a.z, q.y + 0.6); a.speed = damp(a.speed, sp, 12, dt); if (r.L > 0.1) a.yaw = turn(a.yaw, q.yaw, 8, dt); }
+    for (const w of s.walkers) { const a = w.a; a.x = q.x + w.dx; a.z = q.z + w.dz; a.y = a.fixed ? a.y : g.world.ground(a.x, a.z, q.y + 0.6); a.speed = damp(a.speed, sp, 12, dt); let yaw = q.yaw;
+      // dancers keep playing to the house while they travel
+      if (s.o.face !== undefined) { if (s.o.face !== null) { const f = typeof s.o.face === 'number' ? null : g.pos(s.o.face); yaw = f ? Math.atan2(f.x - a.x, f.z - a.z) : s.o.face; } }
+      else if (s.style === 'dance' && g.cam.mode !== 'follow') yaw = Math.atan2(g.cam.pos.x - a.x, g.cam.pos.z - a.z);
+      if (r.L > 0.1) a.yaw = turn(a.yaw, yaw, 8, dt); }
   },
   sound(g, s, n, r) {
     const o = s.o; let name = Array.isArray(o.sfx) ? o.sfx[n.lane % o.sfx.length] : o.sfx || s.G.sfx[n.lane % s.G.sfx.length];
@@ -143,7 +149,8 @@ export const rhythm = activity({
     if (s.lanes === 1) { if (I.take('n') || I.take('b') || I.take('c')) pressed[0] = true; held[0] ||= I.down.n || I.down.b; }
     else {
       // a tap on the picture picks the lane under the finger
-      const lane = s.tapLane; s.tapLane = undefined;
+      let lane = s.tapLane; s.tapLane = undefined;
+      if (lane === -1) { let bd = W.ok; lane = undefined; for (const q of s.notes) if (!q.done && !q.rest && Math.abs(q.t - now) < bd) { bd = Math.abs(q.t - now); lane = q.lane; } }
       if (lane !== undefined && lane !== null) { const ai = s.btn.indexOf('a'); if (pressed[ai] && lane !== ai) { pressed[ai] = false; pressed[lane] = true; } s.touchHeld = lane; }
       if (s.touchHeld !== undefined) { if (I.down.a) { held[s.btn.indexOf('a')] = false; held[s.touchHeld] = true; } else s.touchHeld = undefined; }
       // arrow keys double as lanes

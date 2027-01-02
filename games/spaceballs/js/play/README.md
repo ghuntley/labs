@@ -14,11 +14,12 @@ Try any of them at `?play=<id>` or `?play=<id>-<variant>` (see `demo.js`), with 
 | `max`, `until` | End early. |
 | `preset` | A named bundle of defaults. Your own options win. |
 | `buttons` | Relabel buttons. |
-| `outro: false`, `slowmo: false`, `toasts: false`, `crowd: false`, `hints: false`, `loops: false` | Trim the trimmings. |
+| `outro: false`, `slowmo: false`, `toasts: false`, `crowd: false`, `hints: false`, `loops: false` | Trim the trimmings. `crowd: true` always applauds a clean finish. |
 
 Every activity also emits `fail` when the take is blown (or let off by `soft`) and `wind` on a second wind.
 Difficulty and timing assist apply everywhere. Each retake of a scene eases damage a little, and after three retakes the activity turns soft unless `soft: false`.
 Feel numbers live in `tuning.js` (`FEEL`, `SWITCH`).
+Tests: `node --test tests/spaceballs/play/*.test.mjs`, and `node tests/spaceballs/play/browser.mjs [keys,pad,touch,mouse] [demo,…]` and `node tests/spaceballs/play/touch.mjs` to play through real input in Chrome.
 
 ## fly
 On-rails flight. Steer, fire (A), barrel roll through danger (B), boost (C).
@@ -108,9 +109,10 @@ await g.play('rhythm', { style: 'aisle', to: 'halfway', crew: ['roland'] });
 await g.play('rhythm', { bpm: 100, pattern: 'a.b.a--.r.c.', onBeat: (g, s, i, r) => … });
 ```
 - `pattern`: `x` or `a b c` for lanes, `.` rest, `-` holds the note before, `r` means freeze (don't press), `|` ignored. Or `beats`. `bpm`, `div` (steps per beat), `repeat`, `lead`.
-- `style`: `plain aisle radar dinks code dance march chant`, each with its own chart, sounds and backing groove (`groove: null` silences it).
+- `style`: `plain aisle radar dinks code dance march chant`, each with its own chart, sounds and backing groove (`groove: null` silences it). Without a style the groove follows the scene's music.
 - `names`, `labels` (text on notes), `sfx` (one or per lane), `notes` (sound per note), `act`, `missAct`, `pose`, `who`, `crew`, `crewAct`, `fx`.
-- `to` or `path` walks the performer along, a stride per note.
+- `to` or `path` walks the performer along, a stride per note. `face` (a target or yaw) keeps them turned that way; dancers face the camera.
+- Touch players tap the matching side of the screen. A mouse click plays whichever note is due.
 - `need`, `onBeat(g, s, i, rating)`, `onHold`, `onRest`, `onTick(g, s, beat)`. Events: `hit perfect miss combo freeze`.
 
 ## focus
@@ -119,7 +121,7 @@ await g.play('focus', { style: 'lift', lift: { thing: 'statue', h: 4 }, dur: 8, 
 await g.play('focus', { style: 'reverse', target: sw, channel: { thing: 'maid', k: 'sw', to: 1 } });
 ```
 - `dur` (7), `drift`, `r`, `decay`, `label`, `color`, `button`, `noHold`, `stages`, `surges`, `path` `circle|line|rise|dock|still`, `time` (soft unless `hard`).
-- `style`: `schwartz dark lift reverse beam dock tractor`. `who`, `pose`, `target`, `beam: { from, to, fx, off, scale, color }`.
+- `style`: `schwartz dark lift reverse beam dock tractor romance`. `who`, `pose`, `target`, `beam: { from, to, fx, off, scale, color }`.
 - Built-in payoffs: `lift: { thing, h, to }`, `slide: { thing, to }`, `channel: { thing, k, from, to }`.
 - `onK(g, s, k, on)`, `onStage(g, s, n)`, `onSlip`. Events: `stage slip surge done`.
 
@@ -167,7 +169,7 @@ await g.play('run', { preset: 'chase', path: ['a', 'b', 'c'], crew: ['barf'], ch
 ```js
 await g.play('scrub', { style: 'tape', stops: [0.4, { at: 0.8, label: 'Now' }], vhs: true, onScrub: (g, s, v, dir) => …, onStop: (g, s, i) => … });
 ```
-`stops` (0..1 or `{ at, label, tol, drift, fn }`), `start`, `tol`, `rate`, `blind`, `label`, `button`, `gap`, `auto` (locks by dwelling), `time`, `vhs`, `style` `tape dial safe signal`, `onMiss`. Events: `stop miss`.
+`stops` (0..1 or `{ at, label, tol, drift, fn }`), `start`, `tol`, `rate`, `blind`, `label`, `button`, `gap`, `auto` (locks by dwelling), `time`, `vhs`, `style` `tape dial safe signal scan`, `onMiss`. Events: `stop miss`.
 
 ## keypad
 ```js
@@ -181,6 +183,7 @@ await g.play('steps', { list: true, gap: 1, steps: [{ label: 'Unfold the hull', 
 ```
 - `steps: [{ label, short, at, r, button, kind: 'press'|'hold'|'mash'|'tap'|'wait', dur, need, limit, gap, fn, enter, onK, onMiss, sfx, fx, shake, act, who, bark, cam, await }]`.
 - `walk`, `any` (any order), `time`, `limit`, `gap`, `list` (checklist panel), `await` (wait for promises from `fn`), `onStep(g, s, i, step)`. Events: `step miss late`.
+- Without `walk`, a tap or click anywhere on the picture works the current control.
 
 ## stash
 Hide the evidence before inspection.
@@ -209,3 +212,6 @@ await g.play('scan', { style: 'scanner', from: camPos, spots: [{ yaw: 0.4, pitch
 await g.play('mash', { label: 'Bop!', need: 20, act: ['punch', 'slap'], onK: (g, s, k) => …, onPress: (g, s, n) => … });
 ```
 `need`, `decay`, `hold`, `goalLabel`, `sfx`, `fx`, `at`, `act`, `pose`, `who`, `loop`, `stages`, `onStage`, `ratchet`, `limit`, `hard`, `par`. Events: `stage done`.
+
+## Dressing for core activities
+`pump`, `holdWalk`, `timing` and `scan` from `core/blocking.js` pick up light dressing from `view/core.js`: a livelier meter, a marked path, a clearer cue and a scanner reticle. Pass `dressing: false` to leave them bare.

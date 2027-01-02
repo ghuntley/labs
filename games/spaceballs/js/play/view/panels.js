@@ -46,7 +46,7 @@ export const MORE = {
     else { c.fillRect(gx - 8, gy - 9, 6, 18); c.fillRect(gx + 2, gy - 9, 6, 18); }
     text(c, (P.label || s.D.label).slice(0, 22), 48, 14, 13, col, 'left');
     if (tape) { const t = Math.floor(s.v * (s.o.length || 5760)), f = n => String(n).padStart(2, '0'); c.font = '700 15px ui-monospace, monospace'; c.textAlign = 'left'; c.fillStyle = P.on ? C.green : '#9fd0ff'; c.fillText(`${Math.floor(t / 3600)}:${f(Math.floor(t / 60) % 60)}:${f(t % 60)}`, 48, 33); }
-    else { c.font = '700 15px ui-monospace, monospace'; c.textAlign = 'left'; c.fillStyle = P.on ? C.green : '#9fd0ff'; c.fillText(s.style === 'safe' ? String(Math.round(s.v * 99)).padStart(2, '0') : (88 + s.v * 20).toFixed(1), 48, 33); }
+    else { c.font = '700 15px ui-monospace, monospace'; c.textAlign = 'left'; c.fillStyle = P.on ? C.green : '#9fd0ff'; c.fillText(s.style === 'scan' ? String(Math.round(s.v * 999)).padStart(3, '0') : s.style === 'safe' ? String(Math.round(s.v * 99)).padStart(2, '0') : (88 + s.v * 20).toFixed(1), 48, 33); }
     // reels, or a signal scope
     if (tape) for (const [i, rx] of [[0, w - 92], [1, w - 36]]) {
       const r = 8 + 11 * (i ? s.v : 1 - s.v); circle(c, rx, 26, r); c.fillStyle = '#3a2a24'; c.fill(); c.strokeStyle = '#6a5040'; c.lineWidth = 1.5; c.stroke();

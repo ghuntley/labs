@@ -113,3 +113,37 @@ test('ending early leaves nothing behind', async () => {
     assert.ok(!r.g.player.driven, id); assert.equal(r.g.speedK, 1, id);
   }
 });
+
+test('steps: a click on the picture or Enter works any control', async () => {
+  const m = await manual('steps', { steps: [{ label: 'a', button: 'b' }, { label: 'b', button: 'c' }, { label: 'c', button: 'b', kind: 'hold', dur: 0.5 }] });
+  await m.wait(0.3); await m.g.tick(DT, { hit: { a: true }, tap: { x: 0, y: 0 } }); assert.equal(m.s.i, 1);
+  await m.wait(0.3); await m.g.tick(DT, { hit: { a: true, n: true } }); assert.equal(m.s.i, 2);
+  await m.wait(0.3); await m.g.tick(DT, { device: 'touch', hit: { a: true }, down: { a: true } }); await m.wait(0.8, { device: 'touch', down: { a: true } });
+  assert.equal(m.r, 'perfect'); assert.ok(!m.ev.includes('miss'));
+});
+
+test('guessed styles fit the scene', async () => {
+  assert.equal((await manual('focus', { text: 'Lean in. Slowly.', label: 'Romance' })).s.style, 'romance');
+  assert.equal((await manual('scrub', { text: 'Scan the skull', label: 'Scanner' })).s.style, 'scan');
+  assert.equal((await manual('search', { text: 'Find the cancellation switch' })).s.style, 'plain');
+  assert.equal((await manual('search', { text: 'Check the cells' })).s.style, 'cells');
+  const r = await manual('rhythm', { pattern: 'x.x' }, { pre: g => g.music('romance') });
+  assert.equal(r.s.groove, 'tender'); assert.ok(Number.isFinite(r.s.panel.pulse));
+});
+
+test('rhythm: a mouse click plays the note that is due', async () => {
+  const m = await manual('rhythm', { pattern: 'b', bpm: 120 });
+  await m.until(s => s.t >= s.notes[0].t - 0.02); m.s.tapLane = -1; await m.press('a'); assert.equal(m.s.hits, 1);
+});
+
+test('brief chores end without applause', async () => {
+  const claps = g => g.log.filter(e => e.type === 'sfx' && e.name === 'applause').length;
+  assert.equal(claps((await run('keypad', { code: '1' }, { game: { quick: false } })).g), 0);
+  assert.equal(claps((await run('keypad', { code: '1', crowd: true }, { game: { quick: false } })).g), 1);
+});
+
+test('flight keeps hazards off the merch', async () => {
+  const r = await run('fly', { len: 900, hazards: 30 }, { set: 'space', pre: g => g.prop('flymerch', { shape: 'box', at: [0, 0, 0] }) });
+  const P = r.s.prize; assert.ok(P);
+  for (const it of r.s.items) if (it.kind === 'rock' && Math.abs(it.d - P.d) < r.s.speed * 0.8) assert.ok(Math.hypot(it.x - P.x, it.y - P.y) > it.r + 7);
+});
