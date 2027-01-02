@@ -932,6 +932,8 @@ export async function createRenderer(canvas, o = {}) {
     onDispose(fn) { S.owned.push(fn); return fn; },
     precompile(obj) { if (lost) return Promise.resolve(); lib.touch(obj); hook.pre(obj); renderer.setRenderTarget(post.target); try { return renderer.extensions.has('KHR_parallel_shader_compile') ? renderer.compileAsync(obj, camera, scene) : Promise.resolve(renderer.compile(obj, camera, scene)); } finally { renderer.setRenderTarget(null); } },
     getSceneBuffers, fxLight,
+    // Not `R.gradeColor`: fx takes that name to mean the grading table cannot be edited.
+    grade: post.grade,
     uniforms: globals.U,
     render,
     stats: () => ({ calls: stats.calls, tris: stats.tris, tier: R.tier, scale: +gov.scale.toFixed(2), size: [post.w, post.h], frameMs: +stats.ms.toFixed(1), lights: lights.active.length, lightsTotal: lights.list.length, programs: renderer.info.programs?.length || 0, textures: renderer.info.memory.textures, geometries: renderer.info.memory.geometries, giMs: Math.round(gi.ms || 0), loadMs: stats.loadMs, stashed: stashes.size, look: R.lookId, texMB: lib.stats().texMB, ...(gov.capMs ? { capFps: Math.round(1000 / gov.capMs) } : {}) }),

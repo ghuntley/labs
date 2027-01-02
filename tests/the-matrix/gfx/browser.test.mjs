@@ -143,3 +143,29 @@ test('every material and look renders', { skip }, async () => {
   assert.deepEqual(r, []);
   assert.deepEqual(B.errors, []);
 });
+
+test('fire protection and grade edits reach the picture', { skip }, async () => {
+  const hasFx = existsSync(new URL('../../../games/the-matrix/fx/grade.js', import.meta.url));
+  const r = await run(async hasFx => {
+    const R = L.R, P = R.sys.post;
+    await L.load('bare', { look: 'matrix-rain', frames: 2 });
+    const out = { named: 'gradeColor' in R, has: 'lutB' in P, same: R.grade.spec === R.look.grade };
+    const sum = t => t.image.data.reduce((s, v) => s + v, 0), base = sum(P.lutB);
+    if (hasFx) {
+      const e = L.V.fx.emit('fire', { pos: [0, 0, 0], scale: 1.3, prewarm: true });
+      await L.step(12);
+      out.lit = sum(P.lutB) !== base;
+      e.stop?.(true); L.V.fx.clear(); await L.step(3);
+      out.out = sum(P.lutB) === base;
+    }
+    const was = mean();
+    const h = R.grade.edit((r, g, b, o) => { o[0] = 1; o[1] = 0; o[2] = 0; });
+    await L.step(1); out.red = mean();
+    h.remove(); await L.step(1); out.back = mean(); out.was = was;
+    return out;
+  }, hasFx);
+  assert.ok(!r.named && r.has && r.same, JSON.stringify(r));
+  if (hasFx) { assert.ok(r.lit, 'fx protected the fire colours'); assert.ok(r.out, 'and restored the table'); }
+  assert.ok(r.red[0] > 150 && r.red[1] < 60, JSON.stringify(r));
+  assert.ok(Math.abs(r.back[1] - r.was[1]) < 20, JSON.stringify(r));
+});
