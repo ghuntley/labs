@@ -1,0 +1,149 @@
+# 8 | The Sixth Orbit | Five descents pass. On the sixth, Rorschach springs a trap.
+
+== orbits | Five orbits
+set rorschach b
+music rorschach
+play entry
+cast ike ike f1
+cast susan susan f2
+cast bates bates f3
+opt {"suits":1,"bell":1}
+file 188-190 | Field notes | Grunts rarely last one foray. Septa slowly partition the passages. Siri's reports pile up unsent: interference blocks any signal to Earth.
+file 191-193 | A catalogue of broken gauges | Hemineglect erases half the world. Agnosia strips meaning from sight. Anton's syndrome makes the blind insist they can see. Consciousness watches a model of the world, and no argument reaches someone whose model has broken.
+talk
+188-189 n:weary/grim endurance | Five times we went down. Five times Theseus stitched us back together. I was there as a spare pair of hands.
+end
+game dive orbits | Chart the septa
+pages 189-190
+cfg {"crew":["ike","susan","bates"],"tasks":[["scan","p1","Measure a growing septum"],["plant","p2","Place a recorder"],["scan","p3","Sample the ridges"],["exit","entry","Withdraw"]],"surge":20,"dose":1.2,"fx":["ghost","neglect","tilt","warp"]}
+tip New symptoms: half your view may simply cease to exist. Keep the crew together.
+cue 0.4 190 n:dry/wry | My reports piled up unsent. Too much interference to reach Earth.
+end
+
+== catalogue | Broken gauges
+set tent siri
+music dread
+play me
+opt {"holo":"catalogue"}
+talk
+191 n:dread/low | The ghosts followed us home. So I went looking through the case files.
+end
+game synth gauges | Match the broken gauges
+pages 191-193
+words Cotard's syndrome | Hemineglect | Anton's syndrome
+ask ? | A patient ignores everything on her left, even water within reach. | Hemineglect | Blindsight | Cotard's syndrome
+ask ? | A blind man insists he can see and invents excuses when he stumbles. | Anton's syndrome | Hemineglect | Agnosia
+ask ? | What does consciousness actually look at? | A model of the world inside the head | The world itself, directly | Raw signals from the eyes
+end
+talk
+193 n:solemn/grave | Inside Rorschach, reason had no place at all.
+end
+game prep prep2 | Before the sixth orbit
+pages 193
+cfg {"hours":3}
+tip Steady the crew or fit out gear.
+end
+
+== sixth | The sixth orbit
+set rorschach b
+music rorschach
+play p2
+cast ike ike p2b
+cast susan susan p2c
+cast bates bates p2d
+opt {"suits":1}
+talk
+194 susan:tense/lucid and insistent | It's talking to us.
+194 ike:weary/dismissive | You're hallucinating again.
+194 susan:firm/certain | This is different. It's stronger down here.
+! go susan beyond
+! tag septum on
+! sfx slam
+! fx jolt
+! music hunt
+194 n:panic/shocked | Faster than a blink, Rorschach sealed her off.
+194 bates:urgent/shouting | Get behind me! Hug the walls!
+! fx laser
+! fx flash
+195 n:fear/gasping | The septum shattered the laser light and threw it back at us. A scream, cut short.
+! pose ike dead
+195 bates:urgent/shouting | Keeton! Check on Szpindel!
+end
+game hold breach | Cut through the septum
+pages 195-196
+cfg {"time":8,"zone":0.28,"drift":1.1,"label":"Cut","look":"laser","shove":1}
+tip Guide the grunts' cutters through the membrane.
+end
+talk
+! tag septum off
+! put susan p2c
+! pose susan curl
+196 bates:tense/hoping | Well?
+196 siri:hollow/numb | No.
+196 michelle:fear/small, terrified voice | There was a thing. It grabbed my leg.
+197 bates:tender/gentle | It's gone now. Look at the feed.
+197 michelle:whisper/trembling whisper | You can't see it. It's invisible.
+! music grief
+197 n:grief/quiet, heavy | Isaac Szpindel hadn't made the semifinals after all.
+end
+
+== debrief | Debrief
+set theseus rorschach
+music grief
+play bio
+cast robert robert bio1
+cast sarasti sarasti s5
+cast bates bates s3
+cast susan susan s4
+file 198-199 | Robert Cunningham | Backup biologist. Chain-smoker. His facial muscles were reassigned to other processing, leaving his expression blank. A surgical glitch cost him most gendered pronouns.
+file 203-204 | Translation | The crew's real speech was a babel of private idioms. Siri renders what they meant. Only Susan James speaks for herself.
+talk
+198 n:hollow/numb, searching | He was kind to me. I should have mourned. Mostly I felt afraid that I'd be next.
+198 robert:cold/clipped and awkward | Sarasti wants everyone in the drum.
+198-199 n:dry/appraising | Robert Cunningham, the replacement. A face with all the expression of wax.
+end
+explore Attend the debrief
+go s1 | Join the debrief
+200 sascha:bitter/sullen | I was in the dark the whole time. Nothing touched me.
+201 cruncher:cross/impatient | I was parsing patterns. Can I go?
+201 sarasti:cold/even | Michelle. What do you remember?
+202 michelle:grief/barely audible | Isaac. Can he be fixed?
+202 sarasti:cold/a practiced imitation of sympathy | No. We're very sorry.
+202 bates:firm/skeptical | The tunnel was empty. We can't trust our senses down there.
+203 sarasti:cold/certain | Trust Michelle's.
+! holo septum
+done
+end
+game tune second | Find the second object
+pages 203
+cfg {"n":2,"mode":"diffraction","label":"Isolate"}
+tip Isolate the scattering in the light behind the septum.
+end
+talk
+203 sarasti:cold/precise | Two dark objects. One is the Gang. The other is unaccounted for.
+203 robert:cross/objecting | Then why didn't Michelle see it?
+203 sarasti:cold/flat | Synesthete. You see. She feels.
+203 bates:whisper/horrified whisper | There's someone home.
+end
+
+== breach | The experiment
+set space orbit
+music dread
+play eye
+file 204-208 | Breach test | Of twenty-six charted septa, only this one snapped shut and scattered laser light. When Theseus vented the base camp, Rorschach twisted the segment shut and began to heal. It used no septum.
+talk
+205-206 bates:tense/controlled objection | Sir, we know it's inhabited. Do we want to provoke them further?
+207 n:tense/suspenseful | Eight minutes from apogee, Sarasti opened the wound.
+! sfx boom
+! fx vent
+end
+game tune heal | Watch the wound
+pages 207-208
+cfg {"n":3,"mode":"scan","label":"Track"}
+tip Track how Rorschach responds.
+cue 0.3 208 n:dread/awed | The whole structure convulsed and twisted itself shut.
+end
+talk
+208 bates:think/uneasy | Triggered by the pressure drop. One way to seal a breach.
+208 sarasti:cold/satisfied | Doesn't use septa.
+end
