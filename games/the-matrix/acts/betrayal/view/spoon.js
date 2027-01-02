@@ -15,7 +15,8 @@ export function spoon(V) {
   }
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx); geo.computeVertexNormals();
   const rest = Float32Array.from(pos), restN = Float32Array.from(geo.attributes.normal.array);
-  const live = q.detail > 0;
+  // Half-float targets need an extension some WebKit builds lack; without it the set's own probe serves.
+  const ext = V.R.renderer.extensions, live = q.detail > 0 && !!(ext?.has('EXT_color_buffer_float') || ext?.has('EXT_color_buffer_half_float'));
   const rt = live ? new THREE.WebGLCubeRenderTarget(q.detail > 2 ? 256 : 128, { type: THREE.HalfFloatType, generateMipmaps: false }) : null;
   const cam = live ? new THREE.CubeCamera(0.03, 30, rt) : null;
   const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 1, roughness: 0.06, envMap: rt ? rt.texture : isFallback(V.R) ? envMap(V.R) : null, envMapIntensity: 1.3 });

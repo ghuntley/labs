@@ -2,6 +2,7 @@
 // against walls, furniture, bystanders and the dressing of shared sets.
 import { clamp, dist, dist2, easeInOut, lerp, local, madd, mix3, norm, sub, wrap, yawTo } from '../../core/util.js';
 import { CLUTTER } from './clutter.js';
+import { viewFov } from '../../core/layout.js';
 
 const LYING = /^(lie|dead|down)/;
 export const isLying = a => LYING.test(a.base) || !!(a.act?.hold && /death|knockdown|collapse/.test(a.act.clip));
@@ -99,6 +100,43 @@ const widen = (fov, k) => (k >= 0.98 ? fov : Math.min(68, 2 * Math.atan(Math.tan
 // [distance, fov, aim below the eyes, camera above the aim point]
 const KINDS = { ecu: [0.9, 24, -0.02, 0], close: [1.35, 28, -0.09, 0], medium: [2.3, 34, -0.32, 0.05], full: [4.2, 40, -0.75, 0.2], wide: [7, 48, -0.6, 0.8], low: [2.0, 40, -0.2, -0.7], high: [2.6, 40, -0.4, 1.4] };
 
+/** Width over height of the screen being played on. */
+export const aspectOf = g => g.aspect || 16 / 9;
+export const isTall = g => aspectOf(g) < 1.1;
+const tanH = f => Math.tan(f * Math.PI / 360);
+/** Tangent of half the horizontal angle actually drawn for a nominal vertical fov. */
+export const halfWide = (g, fov) => { const a = aspectOf(g); return tanH(viewFov(fov, a)) * a; };
+/** Nominal fov that shows at least `half` (tangent of the half angle) to each side, within reason. */
+export function openTo(g, fov, half, max = 64) {
+  let f = fov; const cap = Math.min(max, fov * 1.45);
+  while (f < cap && halfWide(g, f) < half) f += 1;
+  return Math.max(fov, f);
+}
+/**
+ * Reframe a 16:9 composition for a narrow screen. `fit` is a width in metres to keep in view at the aim
+ * point, or a list of actors and points to hold together. Wide screens get the shot unchanged.
+ */
+export function fitTall(g, pos, look, fov, fit) {
+  if (!fit || !isTall(g)) return { look, fov };
+  const D = dist(pos, look) || 1;
+  if (typeof fit === 'number') return { look, fov: openTo(g, fov, fit / 2 / D) };
+  const pts = fit.filter(Boolean).map(t => (Array.isArray(t) ? t.slice(0, 3) : eyeOf(t)));
+  if (!pts.length) return { look, fov };
+  const f = norm(sub(look, pos)), rl = Math.hypot(f[0], f[2]);
+  if (rl < 0.3) return { look, fov };
+  const r = [-f[2] / rl, 0, f[0] / rl];
+  let lo = Infinity, hi = -Infinity;
+  for (const e of pts) {
+    const d = sub(e, pos), z = d[0] * f[0] + d[1] * f[1] + d[2] * f[2];
+    if (z < 0.3) continue;
+    const x = (d[0] * r[0] + d[2] * r[2]) / z, m = 0.2 / z;
+    lo = Math.min(lo, x - m); hi = Math.max(hi, x + m);
+  }
+  if (lo > hi) return { look, fov };
+  const k = (lo + hi) / 2 * D;
+  return { look: [look[0] + r[0] * k, look[1], look[2] + r[2] * k], fov: openTo(g, fov, (hi - lo) / 2) };
+}
+
 /** Frame an actor. Same call shape as g.cam.frame. */
 export function frame(g, subject, kind = 'medium', o = {}) {
   const a = g.actor(subject); if (!a) return g.wait(0);
@@ -121,8 +159,10 @@ export function frame(g, subject, kind = 'medium', o = {}) {
   } else if (kind === 'two' && pair) {
     const oe = eyeOf(other), mid = mix3(eye, oe, 0.5), gap = dist2(eye, oe);
     look = [mid[0], mid[1] - 0.25, mid[2]];
-    const D = clamp(gap * 1.3 + 0.8, 2.2, 5), r = place(g, look, { yaw: yawTo(eye, oe), angle: 1.45 * side, dist: D, up: 0.1, skip: [a, other] });
+    // A narrow screen stacks the pair in depth.
+    const tall = isTall(g), D = clamp(gap * 1.3 + 0.8, 2.2, 5), r = place(g, look, { yaw: yawTo(eye, oe), angle: (tall ? 0.7 : 1.45) * side, dist: D, up: 0.1, skip: [a, other] });
     pos = r.pos; fov = widen(40, r.k);
+    if (tall) ({ look, fov } = fitTall(g, pos, look, fov, [a, other]));
   } else if (kind === 'ots' || kind === 'two') kind = 'medium';
   if (!pos) {
     const [D, f, dy, u] = KINDS[kind] || KINDS.medium;

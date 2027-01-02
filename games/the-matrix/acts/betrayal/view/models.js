@@ -1,5 +1,5 @@
 // Prop builders for act 3, including the models other sets can host through `btr-kit`.
-import { THREE, isFallback, kitScene, proto, std, mesh, box, sprite, canvasTex, once } from './core.js';
+import { THREE, isFallback, kitScene, proto, std, mesh, box, sprite, canvasTex, once, dispose, retain, own } from './core.js';
 import { cat } from './cat.js';
 import { shotRig } from './rig.js';
 import { rng } from '../../../core/util.js';
@@ -7,10 +7,13 @@ export { cat };
 
 const grp = (...c) => { const g = new THREE.Group(); for (const o of c) g.add(o); return g; };
 
-function phone(K, kind) {
+function phone(K, kind, V) {
   const g = grp(proto(K, kind)), h = proto(K, 'k_handset'); h.position.set(0, 0.1, -0.05); g.add(h);
-  let t = 0;
-  g.userData.update = (dt, d, p) => { t += dt; h.visible = p.state < 1.5 && !(kind === 'k_rotary' && p.state >= 1); const ring = kind !== 'k_rotary' && p.state > 0.5 && p.state < 1.5 && (t % 2.4) < 1; h.position.y = 0.1 + (ring ? Math.abs(Math.sin(t * 90)) * 0.006 : 0); h.rotation.z = ring ? Math.sin(t * 70) * 0.04 : 0; };
+  let t = 0; const end = new THREE.Vector3();
+  g.userData.update = (dt, d, p) => { t += dt; h.visible = p.state < 1.5 && !(kind === 'k_rotary' && p.state >= 1); const ring = kind !== 'k_rotary' && p.state > 0.5 && p.state < 1.5 && (t % 2.4) < 1; h.position.y = 0.1 + (ring ? Math.abs(Math.sin(t * 90)) * 0.006 : 0); h.rotation.z = ring ? Math.sin(t * 70) * 0.04 : 0;
+    // Tie a lifted handset's cord back to its base.
+    if (!h.visible && V?.figs) for (const f of V.figs.values()) { const o = f.held.handR; if (o?.id === 'handset' && o.obj && f.fig.root.position.distanceTo(g.position) < 2) o.obj.userData.cordEnd = end.set(p.pos[0], p.pos[1] + 0.05, p.pos[2]); }
+  };
   return g;
 }
 function drape(K, p) {
@@ -38,7 +41,7 @@ function beads(K, p) {
   const [w, h] = p.size, cols = 26, rows = 34, g = new THREE.Group();
   const im = new THREE.InstancedMesh(new THREE.SphereGeometry(0.014, 6, 4), std(0xffffff, 0.5), cols * rows); const m4 = new THREE.Matrix4(), c = new THREE.Color();
   for (let i = 0; i < cols * rows; i++) im.setColorAt(i, c.setHSL(0.07 + ((i * 7) % 5) * 0.01, 0.5, 0.18 + ((i / rows | 0) % 3) * 0.06));
-  im.frustumCulled = false; g.add(im); let t = 0, e = 0, last = -1;
+  im.frustumCulled = false; g.add(im); g.userData.dispose = () => { im.dispose(); im.geometry.dispose(); }; let t = 0, e = 0, last = -1;
   g.userData.update = (dt, d, p) => {
     t += dt; e = Math.max(p.state, e - dt * 0.4); if (e <= 0 && last === 0) return; last = e;
     for (let i = 0; i < cols; i++) { const x0 = (i / (cols - 1) - 0.5) * (w - 0.05), mid = Math.max(0, 1 - Math.abs(x0) / (w * 0.45));
@@ -65,16 +68,16 @@ export const KINDS = {
   liftdoors: (K, p) => { const a = proto(K, 'k_liftleaf'), b = proto(K, 'k_liftleaf'), g = grp(a, b); g.userData.update = (dt, d, p) => { const o = 0.275 + p.state * 0.56; a.position.x = -o; b.position.x = o; }; return g; },
   blocks, beads, cat: () => cat(),
   vase: K => proto(K, 'k_vase'), shards: K => proto(K, 'k_shards'), cookies: K => proto(K, 'k_cookies'), coats: K => proto(K, 'k_coats'),
-  tvscreen: (K, p, V) => { const m = new THREE.MeshBasicMaterial({ map: tvTex() }), g = grp(mesh(new THREE.PlaneGeometry(p.size[0], p.size[1]), m, 0, p.size[1] / 2, 0.005)); let t = 0; g.userData.update = (dt, d, p) => { t += dt; m.color.setScalar((p.state > 1 ? 1.6 : 1.1) * (1 - 0.07 * (V?.settings?.flash ?? 1) * (1 + Math.sin(t * 23) * Math.sin(t * 7)))); }; return g; },
+  tvscreen: (K, p, V) => { const m = new THREE.MeshBasicMaterial({ map: tvTex() }), g = grp(own(mesh(new THREE.PlaneGeometry(p.size[0], p.size[1]), m, 0, p.size[1] / 2, 0.005), true)); let t = 0; g.userData.update = (dt, d, p) => { t += dt; m.color.setScalar((p.state > 1 ? 1.6 : 1.1) * (1 - 0.07 * (V?.settings?.flash ?? 1) * (1 + Math.sin(t * 23) * Math.sin(t * 7)))); }; return g; },
   drape,
   wallhole: K => { const o = proto(K, 'k_wallhole'), g = grp(o); g.userData.update = (dt, d, p) => { o.visible = p.state > 0.5; }; return g; },
   pedsink: K => proto(K, 'k_pedsink'), bathmirror: K => proto(K, 'k_bathmirror'), tilepanel: K => proto(K, 'k_tilepanel'),
   grate: K => { const piv = new THREE.Group(), o = proto(K, 'k_grate'); piv.position.x = -0.7; o.position.x = 0.7; piv.add(o); const g = grp(piv); g.userData.update = (dt, d, p) => { piv.rotation.z = p.state * 1.9; }; return g; },
-  manhole: K => { const o = proto(K, 'k_manhole'), hole = mesh(new THREE.CircleGeometry(0.38, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0 }), 0, 0.012, 0), g = grp(hole, o); g.userData.update = (dt, d, p) => { const s = p.state, lift = Math.min(1, s * 2), sl = Math.max(0, s * 2 - 1); o.position.set(sl * 0.75, 0.005 + lift * 0.12 * (1 - sl), 0); o.rotation.z = lift * 0.3 * (1 - sl); }; return g; },
-  deskphone: K => phone(K, 'k_deskphone'), rotary: K => phone(K, 'k_rotary'),
+  manhole: K => { const o = proto(K, 'k_manhole'), hole = own(mesh(new THREE.CircleGeometry(0.38, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0 }), 0, 0.012, 0), true), g = grp(hole, o); g.userData.update = (dt, d, p) => { const s = p.state, lift = Math.min(1, s * 2), sl = Math.max(0, s * 2 - 1); o.position.set(sl * 0.75, 0.005 + lift * 0.12 * (1 - sl), 0); o.rotation.z = lift * 0.3 * (1 - sl); }; return g; },
+  deskphone: (K, p, V) => phone(K, 'k_deskphone', V), rotary: (K, p, V) => phone(K, 'k_rotary', V),
   phonetable: K => proto(K, 'k_phonetable'), jackchair: K => proto(K, 'k_jackchair'), poster: (K, p) => {
     const o = proto(K, 'k_poster'); o.scale.setScalar(p.data?.scale || 1);
-    mesh(new THREE.PlaneGeometry(0.7, 1.0).rotateY(Math.PI), std(0xb8b0a0, 0.8), 0, 0.5, 0.005, o);
+    own(mesh(new THREE.PlaneGeometry(0.7, 1.0).rotateY(Math.PI), std(0xb8b0a0, 0.8), 0, 0.5, 0.005, o));
     return o;
   }, brickfill: K => proto(K, 'k_brickfill'),
   guncase: K => { const lid = proto(K, 'k_guncaselid'), guns = proto(K, 'k_guns'), g = grp(proto(K, 'k_guncase'), guns, lid); lid.position.set(0, 0.16, -0.25); g.userData.update = (dt, d, p) => { lid.rotation.x = -Math.min(1, p.state) * 1.8; guns.visible = p.state < 1.5; }; return g; },
@@ -100,7 +103,8 @@ function guest(V) {
   if (V.g?.setId === 'neb-core') shotRig(S, { key: '#cfe4ff', rim: '#70b8ff', k: 4, r: 7 });
   let undo = null;
   if (V.g?.setId === 'lafayette') { shotRig(S, { key: '#fff0d8', rim: '#d8f0e0', k: 3, r: 4 }); if (!S.fb) undo = thinHaze(V.root); }
-  g.addEventListener('removed', () => { undo?.(); undo = null; for (const c of [...g.children]) if (c.isMxLight) c.remove(); });
+  const release = retain();
+  g.addEventListener('removed', () => { undo?.(); undo = null; release(); dispose(g); for (const c of [...g.children]) if (c.isMxLight) c.remove(); });
   g.userData.update = dt => {
     const G = V.g; if (!G) return; S.t += dt; for (const f of S.ups) f(dt, G);
     for (const a of G.actors.values()) {
@@ -115,22 +119,25 @@ function guest(V) {
   return g;
 }
 
-export async function kit(V, p) { if (p.data?.kind === 'guest') return guest(V); const K = await kitScene(V), f = KINDS[p.data?.kind || p.kind]; return f ? f(K, p, V) : new THREE.Group(); }
+export async function kit(V, p) { if (p.data?.kind === 'guest') return guest(V); const K = await kitScene(V), f = KINDS[p.data?.kind || p.kind]; if (!f) return new THREE.Group(); const o = f(K, p, V); o.addEventListener('removed', () => dispose(o)); return o; }
 export async function sedan(V) { return proto(await kitScene(V), 'k_car'); }
 
 /** Head-worn props the cast does not provide. */
 export function held(id) {
   if (id === 'btr-headset') {
     // One-sided operator's headset: a thin band, a single cup and a boom microphone.
-    const g = new THREE.Group(), m = std(0x1c1e20, 0.45, 0.4), pad = std(0x0c0c0c, 0.9); g.position.set(0, -0.08, -0.1);
-    const band = mesh(new THREE.TorusGeometry(0.088, 0.005, 6, 24, Math.PI), m, 0, 0.1, 0.005, g); band.scale.set(1, 1.28, 2);
-    mesh(new THREE.CylinderGeometry(0.028, 0.03, 0.022, 16).rotateZ(Math.PI / 2), m, -0.09, 0.085, 0.005, g);
-    mesh(new THREE.CylinderGeometry(0.026, 0.026, 0.012, 16).rotateZ(Math.PI / 2), pad, -0.078, 0.085, 0.005, g);
-    box(0.012, 0.03, 0.03, pad, 0.086, 0.11, 0.005, g);
-    const curve = new THREE.CatmullRomCurve3([[-0.095, 0.075, 0.02], [-0.09, 0.045, 0.07], [-0.065, 0.025, 0.115], [-0.035, 0.02, 0.135]].map(p => new THREE.Vector3(...p)));
-    mesh(new THREE.TubeGeometry(curve, 12, 0.003, 5), m, 0, 0, 0, g);
-    mesh(new THREE.SphereGeometry(0.009, 8, 6), pad, -0.035, 0.02, 0.135, g);
-    return grp(g);
+    return once('headset', headset).clone(true);
   }
   return null;
+}
+function headset() {
+  const g = new THREE.Group(), m = std(0x1c1e20, 0.45, 0.4), pad = std(0x0c0c0c, 0.9); g.position.set(0, -0.08, -0.1);
+  const band = mesh(new THREE.TorusGeometry(0.088, 0.005, 6, 24, Math.PI), m, 0, 0.1, 0.005, g); band.scale.set(1, 1.28, 2);
+  mesh(new THREE.CylinderGeometry(0.028, 0.03, 0.022, 16).rotateZ(Math.PI / 2), m, -0.09, 0.085, 0.005, g);
+  mesh(new THREE.CylinderGeometry(0.026, 0.026, 0.012, 16).rotateZ(Math.PI / 2), pad, -0.078, 0.085, 0.005, g);
+  box(0.012, 0.03, 0.03, pad, 0.086, 0.11, 0.005, g);
+  const curve = new THREE.CatmullRomCurve3([[-0.095, 0.075, 0.02], [-0.09, 0.045, 0.07], [-0.065, 0.025, 0.115], [-0.035, 0.02, 0.135]].map(p => new THREE.Vector3(...p)));
+  mesh(new THREE.TubeGeometry(curve, 12, 0.003, 5), m, 0, 0, 0, g);
+  mesh(new THREE.SphereGeometry(0.009, 8, 6), pad, -0.035, 0.02, 0.135, g);
+  return grp(g);
 }

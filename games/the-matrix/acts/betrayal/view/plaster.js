@@ -36,7 +36,7 @@ function leakTex() {
 }
 
 export function plasterWall(V, p) {
-  const g = new THREE.Group(), cw = 1024, ch = 922, px = cw / 512;
+  const lo = (V.q?.detail ?? 2) < 2, g = new THREE.Group(), cw = lo ? 768 : 1024, ch = Math.round(cw * H / W), px = cw / 512;
   const tex = canvasTex(cw, ch, () => {}, { flip: true }), c = tex.image.getContext('2d');
   const base = document.createElement('canvas'); base.width = cw; base.height = ch;
   const b = base.getContext('2d');
@@ -106,7 +106,7 @@ export function plasterWall(V, p) {
     shadows.forEach((s, i) => {
       const o = S[i]; s.visible = !!o; if (!o) return;
       // The chest of the silhouette sits on the target point.
-      s.position.set(lx(o.z), o.y - 0.08, -0.1); s.scale.x = o.flip ? -1 : 1;
+      const sz = o.size || 1; s.position.set(lx(o.z), o.y - 0.08 * sz, -0.1); s.scale.set(o.flip ? -sz : sz, sz, 1);
       const k = o.k, hit = o.hit || 0;
       s.material.opacity = 0.92 * Math.min(1, (o.t ?? 1) * 3); s.material.color.setRGB(gain * (1 + k * 0.6 + hit), gain * (0.92 - k * 0.45 + hit), gain * (0.72 - k * 0.5 + hit));
       const f = s.userData.f; f.scale.setScalar(0.7 + k * 2.2 + Math.sin(t * 30) * 0.05); f.material.color.setRGB(1.5, 1.3 - k, 1 - k);
@@ -115,8 +115,8 @@ export function plasterWall(V, p) {
     for (const s of puffs) { const u = (s.userData.t += dt) / 0.7; s.visible = u < 1; if (u < 1) { s.scale.setScalar(0.08 + u * 0.3); s.position.z = -0.05 - u * 0.15; s.position.y -= dt * 0.1; s.material.opacity = 0.45 * (1 - u); } }
     // Seen end-on in first person the shafts only smear the view.
     shafts.visible = !d.gun; shafts.material.opacity = (shafts.count > 20 ? 0.1 : 0.16) + 0.02 * Math.sin(t * 3);
-    glow.material.opacity = d.gun ? 0.15 : 1; mat.color.setHex(d.gun ? 0x847c70 : 0x9a9284);
+    glow.visible = !d.gun; mat.color.setHex(d.gun ? 0x847c70 : 0x9a9284);
   };
-  g.userData.dispose = () => { tex.dispose(); leak.dispose(); mat.normalMap?.dispose(); g.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); }); };
+  g.userData.dispose = () => { for (const t of [tex, leak, mat.normalMap]) if (t) { t.dispose(); t.image.width = t.image.height = 1; } base.width = base.height = 1; glow.dispose(); shafts.dispose(); g.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); }); };
   return g;
 }

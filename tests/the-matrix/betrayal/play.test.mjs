@@ -1,0 +1,88 @@
+// Every act 3 mechanic can be finished with touch controls alone, on a phone held either way,
+// and its overlay keeps words out of the middle of the screen in every state.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { Game, flush } from '../../../games/the-matrix/core/game.js';
+import { makeEnv } from '../../../games/the-matrix/core/headless.js';
+import * as P from '../../../games/the-matrix/acts/betrayal/play.js';
+import { D, visibleX } from '../../../games/the-matrix/acts/betrayal/draw.js';
+import { recorder, problems, SIZES } from '../tools/overlay.mjs';
+
+const clamp = v => Math.max(-1, Math.min(1, v));
+const steer = (s, x, y) => ({ mx: clamp((x - s.x) * 6), my: clamp((y - s.y) * 6) });
+
+// Each entry starts a mechanic and plays it using only the stick and the buttons it offers.
+const CASES = {
+  drop: [g => P.phoneDrop(g, [g.spawn('w', 'apoc', [1, 0, 0])], g.player), s => ({ hold: s.phase === 'safe' && 'interact' })],
+  look: [g => P.lookAround(g, [0, 1.6, 0], { targets: [{ pos: [-3, 2, 3], label: 'Noodle shop', must: true, live: true }], text: 'Watch the city go by', sub: 'Find the places you remember' }),
+    s => ({ mx: clamp((s.yaw + Math.PI / 4) * 4), my: clamp((0.09 - s.pitch) * 4) })],
+  spoon: [g => P.bendSpoon(g), s => ({ mx: clamp((P.swayAt(s.t + 0.1) - s.x) * 6) })],
+  hands: [g => P.weighLives(g), s => ({ mx: s.l < s.need ? -1 : 1 })],
+  scan: [g => P.scan(g, 'blueprint', 'Structural blueprints', [{ x: -0.62, y: -0.5, label: 'LOAD PLANS', ask: 'Find the main load-bearing plans' }, { x: 0.5, y: 0.6, label: 'WET WALL', ask: 'Locate the main wet wall' }]), s => steer(s, s.cur.x, s.cur.y)],
+  climb: [g => P.descend(g, g.player, { len: 6 }), s => ({ my: s.phase === 'go' && s.noise < 0.6 ? -1 : 0 })],
+  breath: [g => P.stifle(g, { title: 'Cypher: stifle the cough' }), (s, i) => ({ hold: (s.v > (s.lo + s.hi) / 2 + (i.down.interact ? -0.08 : 0.08)) && 'interact' })],
+  wall: [g => { g.cam.drive(c => { c.pos = [0, 1.5, 0]; c.look = [0, 1.5, 1]; c.fov = 80; }); return P.wallFire(g, { toWorld: (x, y) => [-x, 1.5 + y, 1] }); },
+    (s, i, g) => { const f = s.foes.find(f => f.alive); if (!f) return {}; assert.ok(Math.abs(f.x) <= visibleX(g), 'trooper inside the frame'); return { ...steer(s, f.x, f.y), hold: s.hot && 'attack' }; }],
+  slide: [g => { g.player.mode = 'fixed'; g.player.place([0, 13, 0.7]); return P.slideDown(g, g.player, { floor: 0.3, bars: [{ y: 11, z: 1 }, { y: 8, z: -1 }], flip: -1 }); },
+    (s, i, g) => { const b = s.bars.find(b => !b.passed); return { mx: -clamp(((b ? -Math.sign(b.z) * 0.9 : 0) - g.player.pos[2]) * 3) }; }],
+  rifle: [g => { g.cam.drive(c => { c.pos = [0, 1.5, 0]; c.look = [0, 1.5, 4]; c.fov = 50; }); return P.arcRifle(g, () => [0, 1.4, 4], { text: 'Fire at Tank', sway: 1.5 }); },
+    s => (s.tx === undefined ? {} : { ...steer(s, s.tx, s.ty), hold: s.hot && s.charge < 1 && 'attack' })],
+  pull: [g => P.haul(g, { text: 'Shove the manhole cover aside', sub: 'Push' }), () => ({ hold: 'interact' })],
+  gaze: [g => { g.cam.drive(c => { c.pos = [0, 1.6, 0]; c.look = [0, 1.6, 1.5]; c.fov = 30; }); return P.holdGaze(g, { eye: [0, 1.6, 1.5] }); }, s => (s.tx === undefined ? {} : steer(s, s.tx, s.ty))],
+};
+
+async function play(name, w, h, each) {
+  const [start, pilot] = CASES[name]; let done = false, result;
+  const g = new Game(makeEnv(), { headless: true, quiet: true, difficulty: 1 });
+  g.btrView = { w, h }; g.input.device = 'touch'; g.input.assist = true;
+  await g.start({ id: 'sandbox', lines: {}, sets: ['btr-tvshop'], mode: true, beats: [{ id: 's', set: 'btr-tvshop', async run(g) { g.hero('neo', [0, 0, 0], { control: 'none' }); g.btr = {}; result = await start(g); done = true; await g.until(() => false); } }] });
+  const dt = 1 / 30;
+  for (let n = 0; n < 30 * 90 && !done && g.state === 'play'; n++) {
+    const s = g.ui.activity, i = g.input;
+    if (s) {
+      const o = pilot(s, i, g); i.mx = o.mx || 0; i.my = o.my || 0;
+      for (const a of g.ui.touch || []) { if (o.hold === a) i.press(a); else i.release(a); }
+      if (o.hold) assert.ok(g.ui.touch.includes(o.hold), `${name} offers ${o.hold}`);
+      if (each && n % 20 === 0) each(s, g);
+    }
+    g.step(dt); await flush();
+  }
+  assert.ifError(g.error);
+  assert.ok(done, `${name} at ${w}x${h}: ${g.failReason || 'timed out'}`);
+  return result;
+}
+
+for (const name of Object.keys(CASES)) {
+  test(`${name} can be finished by touch`, async () => {
+    for (const [w, h] of [[390, 844], [844, 390]]) await play(name, w, h);
+  });
+}
+
+const VIEWS = SIZES.split(',').map(v => [...v.replace('t', '').split('x').map(Number), v.endsWith('t')]);
+function audit(kind, s, ui = {}, cine = false) {
+  for (const [w, h, t] of VIEWS) {
+    const g = { realTime: 10.6, cine, ui, input: { device: t ? 'touch' : 'keys', label: a => (t ? { attack: 'Act', interact: 'Use', move: 'left stick' }[a] : 'Mouse0') }, cam: { pos: [0, 1.5, 0], look: [0, 1.5, 5], fov: 60 } };
+    const R = recorder(); D[kind](R.c, w, h, { t: 1, ...s }, g);
+    assert.deepEqual(problems(R.out, w, h, t && !cine).map(([k, b]) => `${k}: ${b.s}`), [], `${kind} at ${w}x${h}`);
+    for (const b of R.out) assert.ok(b.fs >= 12, `${kind}: "${b.s}" is ${b.fs}px`);
+  }
+}
+
+test('overlays keep to the edges in every state', async () => {
+  const busy = [{}, { sub: {}, hint: 'x' }, { timer: {}, sub: {} }];
+  for (const name of Object.keys(CASES)) { let n = 0; await play(name, 390, 844, s => { if (n++ < 4) for (const ui of busy) audit(name, s, ui); }); }
+  const foe = { alive: true, x: 0.2, y: 0, hp: 2, tele: 0.5 };
+  const extra = [
+    ['drop', { phase: 'watch', hold: 0 }], ['drop', { phase: 'warn', hold: 0.2 }],
+    ['spoon', { forcing: true, force: 1, calm: 0, x: 0, tx: 0, band: 0.3, v: 0.2 }],
+    ['climb', { phase: 'warn', noise: 0.9, p: 0.5, left: 4 }], ['climb', { phase: 'hold', noise: 0.2, p: 0.5, left: 4 }],
+    ['breath', { who: 'Cypher: stifle the cough', v: 0.9, lo: 0.25, hi: 0.7, p: 0.3 }], ['breath', { v: 0.1, lo: 0.25, hi: 0.7, p: 0.3 }],
+    ['wall', { foes: [foe], r: 0.16, hp: 0.2, lag: 0.4, x: 0, y: 0, left: 1, ammo: 0, reload: 0.5, max: 3 }],
+    ['slide', { hp: 0.3, left: 5, warn: 1 }],
+    ['rifle', { aim: [0, 1.5, 5], r: 0.14, x: 0, y: 0, charge: 1, hot: true, text: 'End it' }],
+    ['stealth', { v: 0.7, seen: true, from: [5, 1.5, -3] }], ['stealth', { v: 0.2, seen: false }],
+  ];
+  for (const [k, s] of extra) for (const ui of busy) audit(k, s, ui);
+  audit('vitals', { t0: 8, name: 'SWITCH', after: 0.3 }, {}, true); audit('vitals', { t0: 10.5 }, { sub: {} }, true);
+  audit('dial', { t0: 10 }, { sub: {} }, true);
+});

@@ -1,6 +1,6 @@
 // Bespoke mechanics for act 3, built on g.activity. Each works with keys, mouse, pad and touch.
 import { TUNE as K } from './tuning.js';
-import { D, project, fromPointer, fromPointerScan, visibleX } from './draw.js';
+import { D, project, fromPointer, fromPointerScan, visibleX, visibleY, perPixel, scanAspect, scanHalf } from './draw.js';
 import { ease, sfx, impact, slow, fail, caption } from './lib.js';
 import { approach, clamp, damp, dist2, lerp, sub, wrap, yawTo } from '../../core/util.js';
 
@@ -32,25 +32,44 @@ export function moved(s, i) {
   else if (i.device !== 'keys' || (globalThis.document?.pointerLockElement)) s.abs = false;
   return !!s.abs;
 }
-/** Cursor in -1..1 driven by stick, mouse look or an unlocked pointer. */
+/**
+ * Cursor in -1..1 driven by stick, mouse look, touch drag or an unlocked pointer.
+ * In world-mapped cursor space the limits follow the visible frame, so narrow screens keep the cursor in view.
+ */
 function cursor(s, i, dt, rate, lim = 0.95, g, map = fromPointer) {
+  let lx = lim, ly = lim, k = 1;
+  if (g && map === fromPointer && !g.auto) {
+    const vx = visibleX(g), vy = visibleY(g); lx = Math.min(lim, vx * lim); ly = Math.min(lim * 1.4, vy * lim);
+    k = Math.min(1, Math.max(0.45, vx));   // the same push crosses a narrow frame at a similar pace
+    s.x = clamp(s.x, -lx, lx); s.y = clamp(s.y, -ly, ly);
+  }
+  s.lx = lx; s.ly = ly;
   if (moved(s, i)) {
     const [x, y] = g ? map(g, i.ax, i.ay) : [i.ax, i.ay];
-    s.px = x; s.py = y; s.x = clamp(x + (s.ox || 0), -lim, lim); s.y = clamp(y + (s.oy || 0), -lim, lim); s.lax = i.ax; s.lay = i.ay; return;
+    s.px = x; s.py = y; s.x = clamp(x + (s.ox || 0), -lx, lx); s.y = clamp(y + (s.oy || 0), -ly, ly); s.lax = i.ax; s.lay = i.ay; return;
   }
   if (!s.abs) s.ox = s.oy = 0;
-  const k = s.hot && i.assist ? 0.6 : 1;
-  s.x = clamp(s.x + (i.mx * rate * dt + i.lookX * 2.2) * k, -lim, lim); s.y = clamp(s.y + (i.my * rate * dt - i.lookY * 2.2) * k, -lim, lim);
+  if (s.hot && i.assist) k *= 0.6;
+  s.x = clamp(s.x + (i.mx * rate * dt + i.lookX * 2.2) * k, -lx, lx); s.y = clamp(s.y + (i.my * rate * dt - i.lookY * 2.2) * k, -ly, ly);
   s.lax = i.ax; s.lay = i.ay;
 }
 /** Sway the cursor. Under an absolute pointer the sway is a bounded offset. */
 function sway(s, dx, dy, ox, oy) {
-  if (s.abs && s.px !== undefined) { s.ox = ox; s.oy = oy; s.x = clamp(s.px + ox, -0.95, 0.95); s.y = clamp(s.py + oy, -0.95, 0.95); }
-  else { s.x = clamp(s.x + dx, -0.95, 0.95); s.y = clamp(s.y + dy, -0.95, 0.95); }
+  const lx = s.lx ?? 0.95, ly = s.ly ?? 0.95;
+  if (s.abs && s.px !== undefined) { s.ox = ox; s.oy = oy; s.x = clamp(s.px + ox, -lx, lx); s.y = clamp(s.py + oy, -ly, ly); }
+  else { s.x = clamp(s.x + dx, -lx, lx); s.y = clamp(s.y + dy, -ly, ly); }
 }
 function seek(s, x, y, dt = 1 / 30, rate = 3) { s.x = approach(s.x, x, rate * dt); s.y = approach(s.y, y, rate * dt); }
+/** Hit radius in cursor units, never smaller than a fingertip on touch screens. */
+const reachOf = (g, r) => (g.input.device === 'touch' && !g.auto ? Math.max(r * 1.25, 26 * perPixel(g)) : r);
 /** World point to cursor space for a 16:9 view. Painters project the stored world point, so any aspect works. */
 const toCur = (g, p) => { const q = project(g, p, 1600, 900); return [q.x / 800 - 1, 1 - q.y / 450]; };
+/** Keep a target within reach of the cursor on any screen. */
+function mark(s, g) {
+  const [x, y] = toCur(g, s.aim);
+  s.tx = g.auto ? x : clamp(x, -s.lx, s.lx); s.ty = g.auto ? y : clamp(y, -s.ly, s.ly);
+  return [s.tx, s.ty];
+}
 
 // ---------------------------------------------------------------- Cypher's phone drop
 export function phoneDrop(g, watchers, me) {
@@ -86,7 +105,7 @@ export function lookAround(g, eye, o) {
   const yr = o.yawRange || [-Math.PI * 4, Math.PI * 4], pr = o.pitchRange || [-0.6, 0.7];
   const aimAt = t => { const e = typeof eye === 'function' ? eye() : eye, d = sub(t.pos, e); return [yawTo(e, t.pos), Math.atan2(d[1], Math.hypot(d[0], d[2]))]; };
   return activity(g, 'look', {
-    touch: ['interact'], state: s0, hint: o.hint || 'Look around with {move}',
+    touch: [], state: s0, hint: g.input.device === 'touch' ? (o.touchHint || 'Drag or use the stick to look around') : o.hint || 'Look around with {move}',
     init(st) { s = st; g.cam.drive(cam, { blend: o.blend ?? 0.4 }); },
     update(s, dt, g, i) {
       s.yaw = clamp(s.yaw - i.mx * K.driveLookRate * dt - i.lookX * 1.2, yr[0], yr[1]);
@@ -147,7 +166,7 @@ export function bendSpoon(g, o = {}) {
 // ---------------------------------------------------------------- weighing two lives
 export function weighLives(g, o = {}) {
   return activity(g, 'hands', {
-    touch: [], hint: 'Tilt toward each life with {move}',
+    touch: [], quiet: true, hint: 'Tilt toward each life with {move}',
     state: { tilt: 0, l: 0, r: 0, need: 1.2 },
     update(s, dt, g, i) {
       const drift = Math.sin(s.t * 1.3) * K.handsDrift * 0.4;
@@ -168,19 +187,19 @@ export function weighLives(g, o = {}) {
 
 // ---------------------------------------------------------------- operator console
 const PLANS = {
-  code: { plan: Array.from({ length: 22 }, (_, i) => [-0.95 + i * 0.09, 1 - ((i * 37) % 10) / 12, -0.95 + i * 0.09, -1 + ((i * 53) % 10) / 14]), tags: [['GRID 7', -0.95, 0.9], ['CARRIER OK', 0.5, -0.9]] },
-  blueprint: { plan: [[-0.9, -0.8, 0.9, -0.8], [0.9, -0.8, 0.9, 0.8], [0.9, 0.8, -0.9, 0.8], [-0.9, 0.8, -0.9, -0.8], [-0.9, 0.1, 0.9, 0.1], [-0.9, -0.1, 0.9, -0.1], [-0.5, 0.1, -0.5, 0.8], [-0.1, 0.1, -0.1, 0.8], [0.35, 0.1, 0.35, 0.8], [-0.4, -0.1, -0.4, -0.8], [0.1, -0.1, 0.1, -0.8], [0.5, -0.1, 0.5, -0.8], [0.1, -0.3, 0.3, -0.3], [0.1, -0.45, 0.3, -0.45], [0.1, -0.6, 0.3, -0.6], [0.3, -0.1, 0.3, -0.8], [-0.75, 0.45, -0.5, 0.45]], tags: [['FLOOR 8', -0.88, 0.9], ['STAIR', 0.12, -0.7], ['HOTEL LAFAYETTE  REV C', 0.3, 0.9]] },
-  map: { plan: [[-1, -0.5, 1, -0.4], [-1, 0.1, 1, 0.2], [-1, 0.65, 1, 0.6], [-0.6, -1, -0.55, 1], [-0.15, -1, -0.1, 1], [0.4, -1, 0.45, 1], [0.8, -1, 0.75, 1], [-1, -0.9, 0.2, 1]], tags: [['FRANKLIN AVE', 0.46, 0.85], ['ERIE ST', -0.95, 0.2], ['WABASH', -0.95, -0.42]] },
+  code: { plan: Array.from({ length: 22 }, (_, i) => [-0.95 + i * 0.09, 1 - ((i * 37) % 10) / 12, -0.95 + i * 0.09, -1 + ((i * 53) % 10) / 14]) },
+  blueprint: { plan: [[-0.9, -0.8, 0.9, -0.8], [0.9, -0.8, 0.9, 0.8], [0.9, 0.8, -0.9, 0.8], [-0.9, 0.8, -0.9, -0.8], [-0.9, 0.1, 0.9, 0.1], [-0.9, -0.1, 0.9, -0.1], [-0.5, 0.1, -0.5, 0.8], [-0.1, 0.1, -0.1, 0.8], [0.35, 0.1, 0.35, 0.8], [-0.4, -0.1, -0.4, -0.8], [0.1, -0.1, 0.1, -0.8], [0.5, -0.1, 0.5, -0.8], [0.1, -0.3, 0.3, -0.3], [0.1, -0.45, 0.3, -0.45], [0.1, -0.6, 0.3, -0.6], [0.3, -0.1, 0.3, -0.8], [-0.75, 0.45, -0.5, 0.45]] },
+  map: { plan: [[-1, -0.5, 1, -0.4], [-1, 0.1, 1, 0.2], [-1, 0.65, 1, 0.6], [-0.6, -1, -0.55, 1], [-0.15, -1, -0.1, 1], [0.4, -1, 0.45, 1], [0.8, -1, 0.75, 1], [-1, -0.9, 0.2, 1]] },
 };
 export function scan(g, theme, text, targets, o = {}) {
   return activity(g, 'scan', {
-    touch: [], hint: 'Sweep with {move} until the signal peaks, then hold still',
+    touch: [], quiet: true, hint: 'Sweep with {move} until the signal peaks, then hold still',
     state: { theme, text, ...PLANS[theme], targets: targets.map(t => ({ ...t })), n: 0, x: 0, y: 0, lock: 0, near: 0, reveal: 0, since: 0, tick: 0 },
     init(s) { s.cur = s.targets[0]; g.sfx('typing'); },
     update(s, dt, g, i) {
       cursor(s, i, dt, K.scanRate, 1, g, fromPointerScan); s.since += dt;
-      const t = s.cur, d = Math.hypot(s.x - t.x, (s.y - t.y) * 0.64), r = K.scanRadius * s.k;
-      s.near = clamp(1 - (d - r) / 0.9, 0, 1);
+      const t = s.cur, d = Math.hypot(s.x - t.x, (s.y - t.y) * (g.auto ? 0.64 : scanAspect(g))), r = i.device === 'touch' ? Math.max(K.scanRadius * s.k * 1.5, 22 / scanHalf(g)) : K.scanRadius * s.k;
+      s.r = r; s.near = clamp(1 - (d - r) / 0.9, 0, 1);
       s.reveal = clamp((s.since - K.scanHintAfterSec / s.k) / 3, 0, 1);
       if ((s.tick -= dt) <= 0) { s.tick = lerp(0.7, 0.12, s.near); g.sfx('beep', { vol: 0.25, rate: 0.8 + s.near * 0.8 }); }
       s.lock = d < r * 1.3 ? s.lock + dt * quick(g) / K.scanLockSec : Math.max(0, s.lock - dt);
@@ -329,7 +348,7 @@ export function wallFire(g, o) {
     init(s) { s.r = K.wallHitRadius * Math.min(1.3, s.k); s.span = 0.8; },
     update(s, dt, g, i) {
       cursor(s, i, dt, K.wallAimRate, 0.95, g);
-      if (!g.auto) s.span = clamp(visibleX(g) * 0.85, 0.25, 0.8);
+      if (!g.auto || !g.opts.headless || g.aspect !== 16 / 9) { s.span = clamp(visibleX(g) * 0.7, 0.15, 0.8); s.r = reachOf(g, K.wallHitRadius * Math.min(1.3, s.k)); }
       s.cool -= dt; s.buf -= dt; s.mercy -= dt; s.hitT -= dt; s.lag = approach(s.lag, s.hp, dt * 0.3);
       const live = s.foes.filter(f => f.alive);
       if ((s.spawnT -= dt) <= 0 && s.spawned < total && live.length < 2) {
@@ -355,10 +374,12 @@ export function wallFire(g, o) {
         o.onMove?.(f);
       }
       const tgt = live.find(f => Math.hypot((f.x - s.x) * 1.6, f.y - s.y) < s.r * 1.25);
+      if (tgt && i.assist && !g.auto) { s.x = damp(s.x, tgt.x, 3, dt); s.y = damp(s.y, tgt.y, 3, dt); }
       s.hot = !!tgt;
       if (s.reload > 0) { s.reload -= dt / K.wallReloadSec; if (s.reload <= 0) { s.reload = 0; s.ammo = K.wallMag; } }
       else if (i.consume('reload') && s.ammo < K.wallMag) { s.reload = 1; g.sfx('reload'); }
       if (tapped(i)) s.buf = K.inputBufferSec;
+      else if (i.device === 'touch' && i.down.attack && (i.held.attack || 0) > 0.3) s.buf = K.inputBufferSec;   // holding the button keeps firing
       if (s.buf > 0 && s.cool <= 0 && s.reload <= 0) {
         s.buf = 0; s.cool = K.wallFireGapSec; s.ammo--; s.shots++;
         const p = o.toWorld(s.x, s.y);
@@ -390,7 +411,8 @@ export function slideDown(g, me, o) {
     state: { hp: 1, left: len, v: 2, warn: 0, hits: 0, mercy: 0, bars: o.bars.map(b => ({ ...b })) },
     update(s, dt, g, i) {
       s.v = approach(s.v, K.slideSpeedMps * (g.quick ? 3 : 1) * (i.my < -0.3 ? 1.25 : i.my > 0.3 ? 0.7 : 1), 8 * dt);
-      me.pos[2] = clamp(me.pos[2] + i.mx * K.slideSteerMps * dt * (o.flip || 1), -1.5, 1.5);
+      const drag = i.device === 'touch' ? i.lookX * 3 : 0;
+      me.pos[2] = clamp(me.pos[2] + (i.mx * K.slideSteerMps * dt + drag) * (o.flip || 1), -1.5, 1.5);
       me.roll = damp(me.roll, -i.mx * 0.15, 8, dt);
       const prev = me.pos[1]; me.pos[1] = Math.max(o.floor, prev - s.v * dt); s.left = me.pos[1] - o.floor; s.mercy -= dt;
       s.warn = 0;
@@ -415,11 +437,11 @@ export function arcRifle(g, target, o = {}) {
   const aim = () => (typeof target === 'function' ? target() : target.chest);
   return activity(g, 'rifle', {
     touch: ['attack'], quiet: true, hint: 'Aim with {move}. Hold {attack} to charge, release to fire.',
-    state: { x: o.x ?? -0.5, y: o.y ?? -0.3, charge: 0, r: K.rifleRadius, text: o.text || 'Fire the lightning rifle', aim: aim(), misses: 0 },
+    state: { x: (o.x ?? -0.5) * (g.auto ? 1 : Math.min(1, visibleX(g))), y: o.y ?? -0.3, charge: 0, r: K.rifleRadius, text: o.text || 'Fire the lightning rifle', aim: aim(), misses: 0 },
     init(s) { s.r = K.rifleRadius * s.k; },
     update(s, dt, g, i) {
-      cursor(s, i, dt, K.rifleAimRate, 0.95, g);
-      s.aim = aim(); const [tx, ty] = toCur(g, s.aim); s.tx = tx; s.ty = ty;
+      cursor(s, i, dt, K.rifleAimRate, 0.95, g); s.r = reachOf(g, s.r0 ?? (s.r0 = s.r)) * (s.grow || 1);
+      s.aim = aim(); const [tx, ty] = mark(s, g);
       const sw = (o.sway ?? 0) * K.rifleSway; if (sw) sway(s, Math.sin(s.t * 2.1) * sw * dt * 3, Math.cos(s.t * 1.7) * sw * dt * 2, -Math.cos(s.t * 2.1) * sw * 1.4, Math.sin(s.t * 1.7) * sw * 1.2);
       s.hot = Math.hypot((s.x - tx) * 1.78, s.y - ty) < s.r * 1.2;
       if (s.hot && (i.assist || g.auto)) { s.x = damp(s.x, tx, 4, dt); s.y = damp(s.y, ty, 4, dt); }
@@ -433,7 +455,7 @@ export function arcRifle(g, target, o = {}) {
           s.latch = false; s.charge = 0;
           if (s.hot || Math.hypot((s.x - tx) * 1.78, s.y - ty) < s.r * 1.8) return { misses: s.misses };
           s.misses++; g.sfx('zap', { vol: 0.6 }); g.flash(0.3); o.onMiss?.(s);
-          if (s.misses >= 3) s.r *= 1.3;
+          if (s.misses >= 3) s.grow = (s.grow || 1) * 1.3;
         }
       }
       o.tick?.(s, dt);
@@ -445,10 +467,10 @@ export function arcRifle(g, target, o = {}) {
 // ---------------------------------------------------------------- pulling a plug / hauling
 export function haul(g, o = {}) {
   return activity(g, 'pull', {
-    touch: ['interact'], hint: o.hint || 'Push up with {move} or hold {interact}',
+    touch: ['interact'], quiet: true, hint: o.hint || 'Push up with {move} or hold {interact}',
     state: { v: 0, text: o.text || 'Pull', sub: o.sub || 'Push up and hold', col: o.col },
     update(s, dt, g, i) {
-      const on = i.my > 0.3 || held(i) || i.lookY < -0.01;
+      const on = i.my > 0.3 || held(i) || (i.lookY < -0.01 && i.device !== 'touch');
       if (on && s.v === 0) { sfx(g, o.sfx || 'lever', { vol: 0.6 }); o.onStart?.(); }
       s.v = clamp(s.v + (on ? dt * quick(g) / (o.sec || K.plugPullSec) : -dt * K.plugResistPerSec), 0, 1);
       if (on) g.cam.addTrauma(dt * 0.5 * s.v);
@@ -459,13 +481,13 @@ export function haul(g, o = {}) {
   });
 }
 
-export function holdGaze(g, target, o = {}) {
+export function holdGaze(g, who, o = {}) {
   return activity(g, 'gaze', {
-    touch: [], hint: 'Keep your eyes on his with {move}',
-    state: { x: 0.4, y: -0.3, v: 0, r: K.gazeRadius, text: o.text || 'Look into his eyes', aim: target.eye, beat: 0 },
+    touch: [], quiet: true, hint: 'Keep your eyes on his with {move}',
+    state: { x: 0.4 * (g.auto ? 1 : Math.min(1, visibleX(g))), y: -0.3, v: 0, r: K.gazeRadius, text: o.text || 'Look into his eyes', aim: who.eye, beat: 0 },
     init(s) { s.r *= s.k; },
     update(s, dt, g, i) {
-      cursor(s, i, dt, 1.2, 0.95, g); s.aim = target.eye; const [tx, ty] = toCur(g, s.aim); s.tx = tx; s.ty = ty;
+      cursor(s, i, dt, 1.2, 0.95, g); s.r = reachOf(g, s.r0 ?? (s.r0 = s.r)); s.aim = who.eye; const [tx, ty] = mark(s, g);
       if (!g.auto) sway(s, Math.sin(s.t * 1.1 + 1) * K.gazeDrift * dt, Math.cos(s.t * 0.8) * K.gazeDrift * 0.7 * dt, -Math.cos(s.t * 1.1 + 1) * K.gazeDrift * 0.6, Math.sin(s.t * 0.8) * K.gazeDrift * 0.6);
       s.hot = Math.hypot((s.x - tx) * 1.78, s.y - ty) < s.r;
       s.v = clamp(s.v + (s.hot ? dt * quick(g) / K.gazeSec : -dt * 0.08), 0, 1);

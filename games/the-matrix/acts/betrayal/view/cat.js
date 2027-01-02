@@ -1,5 +1,5 @@
 // The black cat: a jointed procedural model. state 0 idle, 1 walk, 2 shiver.
-import { THREE, mesh } from './core.js';
+import { THREE, mesh, once } from './core.js';
 
 let shared = null;
 /** Lofted body along Z: rings of [z, y, halfWidth, halfHeight]. */
@@ -29,6 +29,7 @@ function parts() {
     upF: limb(0.09, 0.024, 0.016), upB: limb(0.09, 0.032, 0.017).scale(0.8, 1, 1.3), low: limb(0.085, 0.015, 0.012),
     tail: Array.from({ length: 12 }, (_, i) => limb(0.026, 0.016 - i * 0.0007, 0.0153 - i * 0.0007).rotateX(Math.PI / 2)),
   };
+  for (const [k, v] of Object.entries(shared)) [].concat(v).forEach((x, i) => once(`cat:${k}${i}`, () => x));
   return shared;
 }
 

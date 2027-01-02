@@ -1,12 +1,12 @@
 // Staging helpers shared by the act 3 chapters.
 import { TUNE } from './tuning.js';
 import { dampAngle, dist, dist2, local, madd, mix3, norm, sub, wrap, yawTo } from '../../core/util.js';
-import { frame, settle, eyeOf, talk, arc } from './director.js';
+import { frame, settle, eyeOf, talk, arc, fitTall, isTall, halfWide, openTo } from './director.js';
 
-export { TUNE, frame, talk, eyeOf, arc };
+export { TUNE, frame, talk, eyeOf, arc, isTall, halfWide, openTo };
 export const CREW = ['neo', 'morpheus', 'trinity', 'cypher', 'apoc', 'switch', 'mouse'];
 // Costumes inside the Matrix before and after the coats are shed, and aboard the ship.
-export const COAT = { neo: 'neo:black', morpheus: 'morpheus:coat', trinity: 'trinity:leather', cypher: 'cypher:coat', apoc: 'apoc:coat', switch: 'switch:white', mouse: 'mouse:coat' };
+export const COAT = { neo: 'neo:black', morpheus: 'morpheus:coat', trinity: 'trinity:dress', cypher: 'cypher:coat', apoc: 'apoc:coat', switch: 'switch:white', mouse: 'mouse:coat' };
 export const SHED = { ...COAT, morpheus: 'morpheus:suit' };
 export const SHIP = Object.fromEntries([...CREW, 'tank', 'dozer'].map(c => [c, c + ':ship']));
 export const castOf = (table, ids = Object.keys(table)) => ids.map(i => table[i]);
@@ -46,10 +46,10 @@ export function seat(a, at, pose = 'sit', h) {
 export function bend(a, rad) {
   const k = a.height / 1.8, kneel = a.base === 'kneel', ride = a.base === 'ride', th = rad * 0.6;
   const hip = kneel ? 0.66 * k : ride ? (a.data.seat ?? 0.8) + 0.15 : 1.0 * k, len = (kneel ? 0.62 : 0.66) * k, f0 = kneel ? 0.1 : ride ? 0.2 : 0.05;
-  a.aim = { yaw: 0, pitch: -rad, w: 1, rel: true }; a.data.bend = [hip + len * Math.cos(th + 0.1), f0 + len * Math.sin(th + 0.1) * 0.8]; a.data.gestures = false;
+  a.aim = { yaw: 0, pitch: -rad, w: 1, rel: true }; a.data.bend = [hip + len * Math.cos(th + 0.1), f0 + len * Math.sin(th + 0.1) * 0.8]; a.data.gestures = false; a.data.fidget = false;
   return a;
 }
-export function unbend(a) { if (a.data.bend) { delete a.data.bend; delete a.data.gestures; a.aim = null; } return a; }
+export function unbend(a) { if (a.data.bend) { delete a.data.bend; delete a.data.gestures; delete a.data.fidget; a.aim = null; } return a; }
 export const hasClip = (g, c, alt) => (g.env.clips?.[c] ? c : alt);
 export function stand(a, at, pose = 'idle') { unbend(a); a.stopAnim(); a.pose(pose); delete a.data.seat; a.mode = 'ground'; a.solid = true; if (at) a.place(at); return a; }
 export async function sitDown(g, a, at, pose = 'sit', h) {
@@ -87,9 +87,25 @@ export async function scene(g, fn, o = {}) {
   g.cam.handheld = 0;
   if (!o.keepCamera && g.player && (g.player !== before || after !== opts || o.cam)) g.cam.follow({ ...(o.cam || after || {}), snap: true });
 }
-export const shot = (g, pos, look, o = {}) => g.cam.shot({ pos, look, fov: 40, ...o, dur: o.dur ? sec(g, o.dur) : 0 });
+/**
+ * Adapt a fixed composition to a narrow screen. `tall` overrides any of its fields there;
+ * `fit` keeps a width in metres, or a list of subjects, inside the frame.
+ */
+function fitted(g, pos, look, o) {
+  const { fit, tall, ...rest } = o;
+  if (!isTall(g) || (!fit && !tall)) return [pos, look, rest];
+  const { pos: P = pos, look: L = look, ...more } = tall || {};
+  const out = { ...rest, ...more };
+  if (tall?.pos && rest.to && !tall.to) delete out.to;
+  if (!fit) return [P, L, out];
+  const f0 = out.fov || 40, f = fitTall(g, P, L, f0, fit);
+  if (out.to) out.to = { ...out.to, ...(out.to.fov ? { fov: out.to.fov * f.fov / f0 } : {}), ...(out.to.look ? { look: fitTall(g, out.to.pos || P, out.to.look, f0, fit).look } : {}) };
+  return [P, f.look, { ...out, fov: f.fov }];
+}
+export const shot = (g, pos, look, o = {}) => { [pos, look, o] = fitted(g, pos, look, o); return g.cam.shot({ pos, look, fov: 40, ...o, dur: o.dur ? sec(g, o.dur) : 0 }); };
 /** Shot that drifts toward its subject while the scene continues. */
 export function drift(g, pos, look, o = {}) {
+  [pos, look, o] = fitted(g, pos, look, o);
   const L = Array.isArray(look) ? look.slice(0, 3) : g.cam.pt(look);
   const to = o.to || { pos: mix3(pos, L, o.push ?? 0.12) };
   return g.cam.shot({ pos, look, fov: 40, linear: true, ...o, to, dur: o.dur || 6 });
@@ -97,7 +113,11 @@ export function drift(g, pos, look, o = {}) {
 /** Pull focus to another distance within the current shot. */
 export function rack(g, to, s = 0.8) { const f0 = g.cam.focus; return g.tween(sec(g, s), u => { g.cam.focusOverride = f0 + (to - f0) * u; }); }
 /** Hand-placed shot that steps aside when a wall or bystander is in the way. */
-export function aim(g, pos, look, o = {}) { const { skip, spread, ...rest } = o; const s = settle(g, pos, look, { skip, spread, fov: o.fov }); return drift(g, s.pos, s.look, { ...rest, fov: s.fov }); }
+export function aim(g, pos, look, o = {}) {
+  const { skip, spread, ...rest } = o;
+  if (rest.tall && isTall(g)) { const { pos: P = pos, look: L = look, ...more } = rest.tall; pos = P; look = L; Object.assign(rest, more); delete rest.tall; }
+  const s = settle(g, pos, look, { skip, spread, fov: rest.fov }); return drift(g, s.pos, s.look, { ...rest, fov: s.fov });
+}
 /** Shot placed in an actor's frame, aimed at the eyes. */
 export function around(g, a, r, u, f, o = {}) {
   const e = eyeOf(a), yaw = o.yaw ?? a.yaw;
@@ -310,7 +330,7 @@ export const consoleShot = (g, o = {}) => drift(g, [0.5, 1.95, -3.7], [0, 1.6, -
 /** Close on a body in chair i. */
 export function bodyShot(g, i, o = {}) { const s = -headSide(g, i); return aim(g, inChair(g, i, s * (o.r ?? 0.8), o.u ?? 1.6, o.f ?? 0.4), inChair(g, i, 0, 1.02, -0.62), { fov: 38, ...o }); }
 /** Profile two-shot of someone leaning over chair i. */
-export function leanShot(g, i, o = {}) { const s = -headSide(g, i); return aim(g, inChair(g, i, s * 1.25, 1.35, 0.6), inChair(g, i, -s * 0.4, 1.25, -0.6), { fov: 44, skip: [...g.actors.values()], ...o }); }
+export function leanShot(g, i, o = {}) { const s = -headSide(g, i); return aim(g, inChair(g, i, s * 1.25, 1.35, 0.6), inChair(g, i, -s * 0.4, 1.25, -0.6), { fov: 44, skip: [...g.actors.values()], fit: 1.0, ...o }); }
 /** Stand beside the head of chair i, close enough to reach the jack. */
 export function atJack(g, a, i) {
   const s = headSide(g, i), p = inChair(g, i, s * 0.62, 0, -0.72), jack = inChair(g, i, 0, 0.95, -0.8);
@@ -326,7 +346,7 @@ export function whisper(g, a, i, o = {}) {
 export function whisperShot(g, a, i, o = {}) {
   const s = -headSide(g, i), m = mix3(inChair(g, i, 0, 1.04, -0.66), eyeOf(a), 0.5);
   const { r = 1.15, u = 1.16, f = -0.5, ...rest } = o;
-  return aim(g, inChair(g, i, s * r, u, f), m, { fov: 30, skip: [...g.actors.values()], spread: 0.5, ...rest });
+  return aim(g, inChair(g, i, s * r, u, f), m, { fov: 30, skip: [...g.actors.values()], spread: 0.5, fit: 0.6, ...rest });
 }
 /** Low shot past the occupant's head up at whoever stands over chair i. */
 export function overShot(g, a, i, o = {}) {

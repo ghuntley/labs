@@ -12,6 +12,7 @@ function potentials(g) {
     girl: seat(npc(g, 'girl', 'child:girl', 'girl', { seed: 11 }), 'girl', 'sit_floor'),
     reader: seat(npc(g, 'reader', 'child:girl', 'sofa_a', { seed: 12, held: { handR: 'book' } }), 'sofa_a', 'sit'),
     woman: seat(npc(g, 'woman', 'civilianf:casual', 'sofa_b', { seed: 5 }), 'sofa_b', 'sit'),
+    // Seed 13 picks the robed novice from the cast's children.
     monk: seat(npc(g, 'monk', 'child:boy', 'meditate', { seed: 13 }), 'meditate', 'meditate'),
     boy: seat(npc(g, 'spoonboy', 'spoonboy', 'boy', { held: { handR: 'spoon' } }), 'boy', 'sit_floor'),
   };
@@ -73,7 +74,7 @@ export default chapter({
       const opts = {
         blocks: { at: 'girl_at', label: 'Watch the floating blocks', r: 1.3, look: K.girl, run: async () => {
           g.control('none');
-          neo.place('girl_at'); drift(g, [-0.5, 0.8, 1.1], [1.15, 0.75, 1.2], { fov: 45 });
+          neo.place('girl_at'); drift(g, [-0.5, 0.8, 1.1], [1.15, 0.75, 1.2], { fov: 45, fit: 1.1 });
           blocks.to({ state: 2 }, 1.2); g.sfx('spoon', { rate: 0.6 });
           await say(g, 'pot_blocks.1', { to: neo, actor: 'girl' });
           await g.qte({ kind: 'hold', action: 'interact', label: 'Let go', holdSec: 1, window: 4 });
@@ -83,7 +84,7 @@ export default chapter({
         reader: { at: 'sofa_at', label: 'Peek at her book', r: 1.2, look: K.reader, run: async () => { await say(g, 'pot_read.1', { to: neo, actor: 'reader' }); secret(g, 'reader', 'Shh'); } },
         tv: { at: 'tv_at', label: 'Look at the television', r: 1.1, look: [1.4, 0.7, 2.4], run: async () => {
           g.control('none'); g.prop('tvscreen').set({ state: 2 });
-          neo.place([2.4, 0, 0.9]); drift(g, [1.75, 0.85, 1.35], [1.4, 0.7, 2.35], { fov: 40 });
+          neo.place([2.4, 0, 0.9]); drift(g, [1.75, 0.85, 1.35], [1.4, 0.7, 2.35], { fov: 40, tall: { pos: [1.85, 0.9, 0.95] }, fit: 0.85 });
           await say(g, 'pot_tv.1'); g.prop('tvscreen').set({ state: 1 });
           secret(g, 'tv', 'Rabbits again'); g.control('walk'); g.cam.follow({ ...CAM, blend: 0.5 });
         } },
@@ -126,7 +127,7 @@ export default chapter({
       const S = [...sp.pos], bowl = up(S, 0.13), E = eyeOf(neo);
       let view = 0;
       const camA = () => { sp.set({ yaw: neo.yaw + Math.PI + 0.9 }); shot(g, neo.at(0.55, S[1] + 0.2, 0.2), up(S, 0.14), { fov: 34, aperture: 0.5 }); };
-      const camB = () => { sp.set({ yaw: neo.yaw + 1.7 }); shot(g, neo.at(0.5, S[1] + 0.18, 0.75), mix3(bowl, E, 0.45), { fov: 36, aperture: 0.4, focus: 0.6 }); };
+      const camB = () => { sp.set({ yaw: neo.yaw + 1.7 }); shot(g, neo.at(0.5, S[1] + 0.18, 0.75), mix3(bowl, E, 0.45), { fov: 36, aperture: 0.4, focus: 0.6, tall: { pos: neo.at(0.42, S[1] + 0.1, 0.9), look: mix3(bowl, E, 0.4), fov: 40 } }); };
       camA(); neo.look(up(S, 0.14)); neo.emote('focus', 0.6); sp.data.live = true;
       const r = await bendSpoon(g, {
         onForce: () => { if (!g.line) g.say('force.1', { wait: false }); },
@@ -213,11 +214,11 @@ export default chapter({
       const a = await ask(g, ['ans_no.1', 'ans_deny.1'], { prompt: 'Are you the One?', key: 'answer', cover: cover(g, neo, O) });
       g.carry.btrAnswer = a;
       await scene(g, async () => { O.anim('point', { upper: true }); frame(g, O, 'medium', { from: neo }); await pause(g, 0.6); }, { keepCamera: true });
-      drift(g, [3.9, 1.75, -7.3], [2.8, 2.0, -4.8], { fov: 45 });
+      drift(g, [3.9, 1.75, -7.3], [2.8, 2.0, -4.8], { fov: 45, tall: { look: [2.8, 2.3, -4.8] }, fit: 1.2 });
       await g.interact(null, 'Read the sign');
       await scene(g, async () => {
         neo.turn([2.8, 0, -4.8]); neo.look([2.8, 2.4, -4.8]);
-        shot(g, [3.5, 1.7, -6.7], [2.8, 1.7, -4.8], { fov: 36, to: { look: [2.8, 2.4, -4.83], fov: 26 }, dur: 1.5 });
+        shot(g, [3.5, 1.7, -6.7], [2.8, 1.7, -4.8], { fov: 36, to: { look: [2.8, 2.4, -4.83], fov: 26 }, dur: 1.5, fit: 1.15 });
         await say(g, 'sign.1');
         neo.look(O); neo.turn(O);
         await chat(g, neo, O, ['sign.3'], ['close']);
@@ -280,7 +281,7 @@ export default chapter({
         await chat(g, neo, O, ['fate.4', 'fate.5', 'fate.6', 'fate.7', 'fate.8'], ['close', 'close', 'close', 'medium', 'ecu']);
       }, { keepCamera: true });
       neo.look(null); neo.pose('offer_hands');
-      shot(g, neo.at(0.25, 2.05, 1.25), neo.at(0, 1.3, 0.35), { fov: 48, aperture: 0.2 });
+      shot(g, neo.at(0.25, 2.05, 1.25), neo.at(0, 1.3, 0.35), { fov: 48, aperture: 0.2, fit: 1.0 });
       g.carry.btrHand = await weighLives(g);
       await scene(g, async () => { neo.pose('idle'); await chat(g, neo, O, ['hand.1'], ['close']); }, { keepCamera: true });
     } },

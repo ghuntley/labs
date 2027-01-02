@@ -1,6 +1,6 @@
 // Chapter 16: Back Inside (4028–4248 s).
 import lines from './lines/back-in.js';
-import { TUNE, talk, CREW, COAT, SHIP, castOf, chapter, hero, npc, crew, seat, walk, face, up, sec, pause, scene, shot, drift, frame, around, ask, say, sfx, glitch, award, secret, ring, notice, explore, optional, lead, deck, chair, beside, tankShot, hardline, clearSpot, caption, aim } from './lib.js';
+import { TUNE, talk, CREW, COAT, SHIP, castOf, chapter, hero, npc, crew, seat, walk, face, up, sec, pause, scene, shot, drift, frame, around, ask, say, sfx, glitch, award, secret, ring, notice, explore, optional, lead, deck, chair, beside, tankShot, hardline, clearSpot, caption, aim, isTall } from './lib.js';
 import { phoneDrop, lookAround } from './play.js';
 import { D } from './draw.js';
 import { LANDMARKS, landmarkPos } from './sets/drive.js';
@@ -62,7 +62,7 @@ export default chapter({
         await g.cam.orbit(ph.pos, { abs: true, from: -1.6, to: 0.1, radius: 0.8, radiusTo: 1.2, height: 0.12, heightTo: 0.2, up: 0.1, dur: sec(g, 3.2), fov: 45 });
         for (const id of LINE) { A[id].show(true); g.fx('jack_in', { actor: A[id], dur: 1.2 }); }
         glitch(g, 0.5);
-        drift(g, [x + 0.15, y + 0.22, z + 1.5], [x, 1.15, z - 2], { fov: 52, aperture: 0.25 });
+        drift(g, [x + 0.15, y + 0.22, z + 1.5], [x, 1.15, z - 2], { fov: 52, aperture: 0.25, fit: 3 });
         await pause(g, 1.6);
         await walk(g, A.morpheus, [x + 0.1, 0, z - 0.7, 0]);
         A.morpheus.turn(ph.pos, true);
@@ -108,7 +108,7 @@ export default chapter({
 
     { id: 'drop', title: 'A dropped call', film: [4084, 4091], set: 'btr-alley', async run(g) {
       const cy = hero(g, COAT.cypher, 'cypher_start');
-      cy.hold('cellphone');
+      cy.hold('cellphone'); cy.data.phone = false;
       const A = crew(g, COAT, { apoc: 'guard1', switch: 'dock3', morpheus: [8.9, 0, 0.0, -1.57] });
       A.apoc.turn(A.switch, true); A.switch.turn(A.apoc, true);
       g.music('noir', { level: 0.4 });
@@ -121,7 +121,9 @@ export default chapter({
       g.banner('Cypher', 'Nobody can see this', 2.2);
       await g.interact('bin_at', 'Lean over the bin', { text: 'Get rid of the phone', r: 1.4 });
       g.control('none'); cy.place('bin_at');
-      shot(g, [12.6, 2.3, -1.2], [7.5, 1.0, -3.2], { fov: 55, aperture: 0.1 });
+      // A narrow screen lines Morpheus up behind Cypher, so both stay in view.
+      if (isTall(g)) A.morpheus.place([7.4, 0, -1.5, -1.57]);
+      shot(g, [12.6, 2.3, -1.2], [7.5, 1.0, -3.2], { fov: 55, aperture: 0.1, tall: { pos: [13.2, 2.5, -3.9], look: [8.2, 1.1, -2.1], fov: 50 } });
       const r = await phoneDrop(g, [A.apoc, A.morpheus], cy);
       if (!r.caught) award(g, TUNE.scoreClean, 'Unseen');
       const ph = g.prop('phone');
@@ -156,7 +158,7 @@ export default chapter({
       g.music('mystery', { level: 0.3 }); g.sfx('engine');
       const eye = [neo.eye[0] - 0.12, neo.eye[1] + 0.04, neo.eye[2] + 0.05];
       // Singles from across the cabin, the face to one side and the passing city behind it.
-      const single = (a, pos, off, fov = 36) => { const e = a.eye; return drift(g, pos, [e[0], e[1] - 0.05, e[2] + off], { fov, push: 0.04, aperture: 0.6 }); };
+      const single = (a, pos, off, fov = 36) => { const e = a.eye; return drift(g, pos, [e[0], e[1] - 0.05, e[2] + (isTall(g) ? 0 : off)], { fov, push: 0.04, aperture: 0.6 }); };
       const onNeo = () => single(neo, [0.3, 1.16, -0.3], 0.1);
       const onT = () => single(T, [-0.3, 1.13, -0.3], 0.1);
       const onM = () => single(M, [0.2, 1.2, 0.95], -0.04, 38);
@@ -176,7 +178,7 @@ export default chapter({
         onSpot: s => { found++; g.score(TUNE.scoreSecret, 'memory'); g.stats.secrets++; g.grade({ desat: 0.5 }, true); g.grade({ desat: 0 }); if (i) g.say(L.line, { wait: false }); else { g.say('drive.2', { wait: false }); s.got = s.t; } } }));
       neo.show(false);
       await lookAround(g, eye, { yaw: -1.2, yawRange: [-TUNE.driveYawMax - 0.4, 1.2], pitchRange: [-0.4, 0.8], targets, guide: true, botAll: true, fov: 60,
-        text: 'Watch the city go by', sub: 'Find the places you remember', hint: 'Look out of the window with {move} and hold on anything familiar',
+        text: 'Watch the city go by', sub: 'Find the places you remember', hint: 'Look out of the window with {move} and hold on anything familiar', touchHint: 'Drag to look out of the window and hold on anything familiar',
         tick: s => {
           for (const t of targets) { t.pos = landmarkPos(t, road.state); const dz = t.at - road.state; t.live = dz < 45 && dz > -14; }
           const first = targets[0];
@@ -241,12 +243,13 @@ export default chapter({
       // Move to the upper car while the doors are shut.
       neo.place('up_a'); M.place('up_b');
       const hum = g.every(() => { L1.data.ride = 1; });
-      const two = () => drift(g, [0, UP + 1.55, 0.92], [0, UP + 1.45, -0.5], { fov: 54, push: 0.06 });
+      // Inside the cramped car a narrow screen holds on Morpheus.
+      const two = () => drift(g, [0, UP + 1.55, 0.92], [0, UP + 1.45, -0.5], { fov: 54, push: 0.06, tall: { pos: [-0.1, UP + 1.62, 0.9], look: up(M.eye, -0.15), fov: 40 } });
       const cN = () => drift(g, [0.4, UP + 1.68, 0.7], up(neo.eye, -0.08), { fov: 30, push: 0.05 });
       const cM = () => drift(g, [-0.4, UP + 1.7, 0.7], up(M.eye, -0.08), { fov: 30, push: 0.05 });
       const cover = id => (g.lineDef(id).who === 'neo' ? cN() : cM());
       const talk = async (...ids) => { for (const id of ids) { cover(id); await say(g, id, { to: g.lineDef(id).who === 'neo' ? M : neo }); } };
-      await scene(g, async () => { two(); await say(g, 'lift.1', { to: M }); await talk('lift.2'); }, { keepCamera: true });
+      await scene(g, async () => { if (isTall(g)) cN(); else two(); await say(g, 'lift.1', { to: M }); await talk('lift.2'); }, { keepCamera: true });
       const left = ['q_know', 'q_wrong'];
       for (let n = 0; n < 2 && left.length; n++) {
         two();

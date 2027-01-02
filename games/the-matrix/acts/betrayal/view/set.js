@@ -1,5 +1,5 @@
 // View for every act 3 set. All state is read from props and actors each frame, so built sets can be cached.
-import { THREE, load, kitScene, proto, isFallback, fxFallback, envMap, sprite, beam, glowTex, puffTex, dispose } from './core.js';
+import { THREE, load, kitScene, proto, isFallback, fxFallback, envMap, sprite, beam, glowTex, puffTex, dispose, retain } from './core.js';
 import { KINDS } from './models.js';
 import { spoon } from './spoon.js';
 import { shotRig } from './rig.js';
@@ -15,7 +15,8 @@ const AMB = {
 
 export async function build({ V, R, root, def, q, g }) {
   const name = def.id.replace('btr-', ''), fb = isFallback(R);
-  const [model, K] = await Promise.all([load(V, name), kitScene(V)]);
+  const release = retain();
+  let model, K; try { [model, K] = await Promise.all([load(V, name), kitScene(V)]); } catch (e) { release(); throw e; }
   root.add(model);
   const S = { V, R, root, def, q, K, model, t: 0, ups: [], lights: [], dim: def.env?.dim ?? 1, fb, flash: V.settings?.flash ?? 1, g0: g };
   const node = n => model.getObjectByName(n);
@@ -84,7 +85,7 @@ export async function build({ V, R, root, def, q, g }) {
     prop: p => (p.model ? null : make(p)),
     update, resume(g) { update(0, 0, g); },
     onProp(p, o) { o.userData.update?.(0, p.data, p); },
-    dispose() { S.cleanup?.(); for (const o of Object.values(props)) o.userData.dispose?.(); S.extraDispose?.(); dispose(root); },
+    dispose() { S.cleanup?.(); for (const o of Object.values(props)) o.userData.dispose?.(); S.extraDispose?.(); dispose(root); release(); },
   };
 }
 
@@ -140,7 +141,7 @@ function standInFx(S) {
     if (e.fx === 'dust_motes') {
       const n = Math.round(300 * (S.q.particles ?? 1)), a = new Float32Array(n * 3); for (let i = 0; i < a.length; i++) a[i] = e.pos[i % 3] + (r() - 0.5) * e.size[i % 3];
       const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(a, 3));
-      const p = new THREE.Points(geo, new THREE.PointsMaterial({ map: glowTex(), size: 0.025, color: 0xfff0d8, transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending })); S.root.add(p);
+      const p = new THREE.Points(geo, new THREE.PointsMaterial({ map: glowTex(), size: 0.025, color: 0xfff0d8, transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending })); p.userData.own = 2; S.root.add(p);
       S.ups.push(() => p.position.set(Math.sin(S.t * .2) * .2, Math.sin(S.t * .13) * .15, Math.cos(S.t * .17) * .2));
     } else if (e.fx === 'fire' || e.fx === 'smoke' || e.fx === 'steam') {
       const fire = e.fx === 'fire', k = e.scale || 1, list = [];

@@ -93,7 +93,7 @@ export default chapter({
       g.control('none');
       for (const id in STAIR_CREW) A[id].follow(null).place(STAIR_CREW[id]);
       neo.place('cat_watch');
-      const pov = () => shot(g, [-0.35, 2.6, -4.3], [0.05, 2.3, -6.9], { fov: 30, aperture: 0.3 });
+      const pov = () => shot(g, [-0.35, 2.6, -4.3], [0.05, 2.3, -6.9], { fov: 30, aperture: 0.3, tall: { pos: [-0.3, 2.65, -3.6], look: [0.05, 2.4, -6.9] }, fit: 1.8 });
       await scene(g, async () => { pov(); await catPass(g, cat); });
       // Look away, then back.
       g.control('none');
@@ -102,7 +102,7 @@ export default chapter({
       const ahead = { pos: [3, 3.6, -1.5], label: 'Follow the others', must: true, live: true, r: 0.35 };
       await lookAround(g, eye, { yaw: y0 < 0 ? y0 + Math.PI * 2 : y0, yawRange: [0.8, 4.2], targets: [ahead], text: 'Keep moving', sub: 'Turn back toward the stairs', need: 0.3, fov: 55 });
       const back = { pos: door, label: '?', must: true, live: false, r: 0.4 };
-      await lookAround(g, eye, { yaw: yawTo(eye, g.cam.look), yawRange: [0.8, 4.2], targets: [back], need: 0.15, blend: 0, fov: 55, guide: true, hint: 'Did something move behind you?',
+      await lookAround(g, eye, { yaw: yawTo(eye, g.cam.look), yawRange: [0.8, 4.2], targets: [back], need: 0.15, blend: 0, fov: 55, guide: true, hint: 'Did something move behind you?', touchHint: 'Did something move behind you?',
         tick: s => { if (!back.live && s.t > sec(g, 1.2)) { back.live = true; s.text = 'Look again'; sfx(g, 'glitch', { vol: 0.3 }); } },
         until: s => back.done || s.t > TUNE.catTimeoutSec });
       await scene(g, async () => {
@@ -208,14 +208,17 @@ export default chapter({
       let neo = hero(g, COAT.neo, 'l4c');
       let A = crew(g, COAT, { trinity: 'l4', morpheus: 'l4b', apoc: 'l4d', switch: 'l4e', cypher: 'l4f' });
       g.music('chase', { level: 0.6 });
-      [[-2.9, -8, 2.5], [-2.6, -7.3, 1], [2.9, -5.6, -1.8], [-3.2, -6.6, -1.2]].map((p, i) => {
-        const t = trooper(g, 'up' + i, p, { mode: 'fixed' });
-        const to = p[0] < 0 ? [p[0], -6, -3.5] : [p[0], -4, 3.5]; t.walk(to, { speed: 1.6, direct: true }); return t;
+      // Troopers climb the flights below, beams raking across the well.
+      [[-2.4, -4, 2.6], [-3.0, -4, 1.4], [-2.5, -8, 2.0], [2.6, -6, -2.6]].forEach(([x, y, z], i) => {
+        const d = x < 0 ? -1 : 1, at = zz => [x, y + (zz * d + 3) / 3, zz];
+        const t = trooper(g, 'up' + i, [...at(z), d < 0 ? Math.PI : 0], { mode: 'fixed', data: { sweep: -0.35, pitch: 0.15 } });
+        t.walk(at(d * 3), { speed: 0.6, direct: true });
       });
+      [[-1.6, -2, -3.8], [-0.2, -2, -4.4]].forEach((p, i) => { const t = trooper(g, 'land' + i, [...p, Math.PI / 2], { mode: 'fixed', data: { sweep: -0.5, pitch: 0.2 } }); t.walk([2.6, -2, p[2]], { speed: 0.6, direct: true }); });
       await scene(g, async () => {
         for (const a of [neo, A.trinity, A.morpheus]) a.look([0, -6, 0]);
-        shot(g, [1.3, 3.6, 0.6], [0, 5.3, 3.5], { fov: 46 }); await pause(g, 1.4);
-        drift(g, [0.3, 5.6, 2.3], [-2.2, -6, -0.6], { fov: 50, aperture: 0.1 });
+        shot(g, [1.3, 3.6, 0.6], [0, 5.3, 3.5], { fov: 46, fit: [A.trinity, A.morpheus, neo] }); await pause(g, 1.4);
+        drift(g, [1.2, 5.6, 2.6], [-1.6, -2.2, -2.2], { fov: 55, aperture: 0.1 });
         await say(g, 'down.1');
         frame(g, A.morpheus, 'close'); await say(g, 'down.2');
         for (const a of [neo, A.trinity, A.morpheus]) a.look(null);
@@ -230,7 +233,7 @@ export default chapter({
       g.music('tension', { level: 0.6 });
       await scene(g, async () => {
         A.cypher.place([-8.7, 0, 8.6, -1.57]);
-        drift(g, [-7.3, 1.7, 6.6], [-9.4, 1.7, 8.2], { fov: 50 });
+        drift(g, [-7.3, 1.7, 6.6], [-9.4, 1.7, 8.2], { fov: 50, fit: 1.8 });
         A.cypher.anim('shove'); sfx(g, 'cloth'); await g.prop('drape').to({ state: 1 }, sec(g, 0.5));
         g.sfx('boom_low'); await pause(g, 0.6);
         A.cypher.turn(A.morpheus);

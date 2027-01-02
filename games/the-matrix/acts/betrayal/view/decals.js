@@ -8,6 +8,8 @@ export function canvasTex(w, h, fn, o = {}) {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.flipY = !!o.flip; t.anisotropy = 4; if (o.repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
 }
 export const once = (k, f) => { if (!cache.has(k)) cache.set(k, f()); return cache.get(k); };
+/** Free GPU copies of cached textures and materials; three.js uploads them again on reuse. */
+export function trimCache() { for (const v of cache.values()) { if (v?.isObject3D) v.traverse(o => o.geometry?.dispose()); else { v?.map?.dispose?.(); v?.dispose?.(); } } }
 const SERIF = 'Georgia, "Times New Roman", serif', SANS = 'Impact, "Arial Narrow", "Helvetica Neue", Arial, sans-serif';
 function fit(c, text, x, y, maxW, px, font = SANS, weight = 700) { c.font = `${weight} ${px}px ${font}`; const w = c.measureText(text).width; if (w > maxW) c.font = `${weight} ${Math.floor(px * maxW / w)}px ${font}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(text, x, y); }
 function grime(c, w, h, r, n = 300, a = 0.12) { for (let i = 0; i < n; i++) { c.fillStyle = `rgba(${r() < 0.7 ? '20,15,10' : '255,250,230'},${r() * a})`; const s = r() * w * 0.05 + 1; c.fillRect(r() * w, r() * h, s, s * (0.3 + r())); } }
@@ -100,9 +102,10 @@ const DEF = {
   pinup: { tex: r => canvasTex(384, 540, (c, w, h) => {
     // A glossy centre spread: the woman in the red dress against a blurred street.
     const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#c8d0c4'); g.addColorStop(0.6, '#8c968a'); g.addColorStop(1, '#4a5048'); c.fillStyle = g; c.fillRect(0, 0, w, h);
-    c.filter = 'blur(7px)';
-    for (let i = 0; i < 16; i++) { const x = r() * w, y = 150 + r() * 120, k = 0.6 + r() * 0.8; c.fillStyle = `rgba(${30 + r() * 60 | 0},${36 + r() * 50 | 0},${34 + r() * 40 | 0},.7)`; c.beginPath(); c.arc(x, y, 16 * k, 0, 7); c.fill(); c.fillRect(x - 26 * k, y + 16 * k, 52 * k, 260); }
-    c.filter = 'none';
+    // Out-of-focus passers-by: only their blurred shadows land on the page (ctx.filter is missing in Safari).
+    c.save(); c.shadowBlur = 14; c.shadowOffsetX = w * 2;
+    for (let i = 0; i < 16; i++) { const x = r() * w - w * 2, y = 150 + r() * 120, k = 0.6 + r() * 0.8; c.shadowColor = `rgba(${30 + r() * 60 | 0},${36 + r() * 50 | 0},${34 + r() * 40 | 0},.7)`; c.beginPath(); c.arc(x, y, 16 * k, 0, 7); c.rect(x - 26 * k, y + 16 * k, 52 * k, 260); c.fill(); }
+    c.restore();
     const cx = w / 2, path = (pts, col) => { c.fillStyle = col; c.beginPath(); c.moveTo(cx + pts[0][0], pts[0][1]); for (let i = 1; i < pts.length - 1; i += 2) c.quadraticCurveTo(cx + pts[i][0], pts[i][1], cx + pts[i + 1][0], pts[i + 1][1]); c.closePath(); c.fill(); };
     const both = (pts, col) => { path(pts, col); path(pts.map(([x, y]) => [-x, y]), col); };
     path([[-46, 250], [-70, 110], [0, 92], [70, 110], [46, 250], [0, 262], [-46, 250]], '#c89a48');

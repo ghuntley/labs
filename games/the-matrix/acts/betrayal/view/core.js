@@ -1,7 +1,7 @@
 // Loading, materials and small effects shared by the act 3 views.
 import * as THREE from '../../../vendor/three.module.min.js';
 import { RoomEnvironment } from '../../../vendor/addons/environments/RoomEnvironment.js';
-import { canvasTex, once, decalMat } from './decals.js';
+import { canvasTex, once, decalMat, trimCache } from './decals.js';
 export { THREE, canvasTex, once };
 
 const NORMALS = new Set('asphalt brick2 brick brickold cinder concrete floorc grime mosaic oldboards parquet peeling planks rust shutter tileold tin plaster pave corrugated lath'.split(' '));
@@ -19,7 +19,34 @@ const puffTex = () => once('puff', () => canvasTex(128, 128, c => { for (let i =
 const beamTex = () => once('beam', () => canvasTex(64, 128, (c, w, h) => { const d = c.createImageData(w, h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const u = (x + .5) / w * 2 - 1, v = y / h, a = Math.exp(-u * u * 5) * Math.pow(1 - v, 1.4) * Math.min(1, v * 12); d.data.set([255, 255, 255, a * 255], (y * w + x) * 4); } c.putImageData(d, 0, 0); }, { flip: true }));
 export { glowTex, puffTex, beamTex };
 
-const mats = new Map();
+const mats = new Map(), texs = new Map();
+function texture(V, name, o) {
+  if (!texs.has(name)) texs.set(name, V.assets.texture(`${DIR}tex/${name}.webp`, o).then(t => shrink(t, V.q?.texSize)).catch(e => { texs.delete(name); throw e; }));
+  return texs.get(name);
+}
+/** Keep decoded textures within the tier's limit on small devices. */
+function shrink(t, max) {
+  const img = t.image, big = Math.max(img?.width || 0, img?.height || 0);
+  if (!max || big <= max || max >= 1024) return t;
+  const c = document.createElement('canvas'), k = max / big; c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+  const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(img, 0, 0, c.width, c.height);
+  t.dispose(); t.image = c; t.needsUpdate = true; return t;
+}
+let users = 0, trimT = 0;
+/** Count live sets; once the last is gone for a while, hand GPU memory back. */
+export function retain() {
+  users++; clearTimeout(trimT); let done = false;
+  return () => {
+    if (done) return; done = true;
+    if (--users > 0) return;
+    trimT = setTimeout(() => {
+      if (users > 0) return;
+      for (const p of texs.values()) p.then(t => t.dispose(), () => {});
+      for (const p of loaded.values()) p.then(s => s.traverse(o => o.geometry?.dispose()), () => {});
+      trimCache();
+    }, 4000);
+  };
+}
 async function material(V, src, hasColor) {
   const u = src.userData || {}, key = src.name + (hasColor ? '' : '!'), q = V.q;
   // The full renderer supplies reflections from probes of the set itself.
@@ -32,8 +59,8 @@ async function material(V, src, hasColor) {
         m = new THREE.MeshStandardMaterial({ roughness: u.rough, metalness: u.metal, vertexColors: hasColor, side: u.double ? THREE.DoubleSide : THREE.FrontSide });
         if (u.tex) {
           const rep = u.tex !== 'rug' && u.tex !== 'relief';
-          m.map = await V.assets.texture(`${DIR}tex/${u.tex}.webp`, { srgb: true, repeat: rep, flipY: false });
-          if (NORMALS.has(u.tex) && q.detail > 0) { m.normalMap = await V.assets.texture(`${DIR}tex/${u.tex}_n.webp`, { repeat: true, flipY: false }); m.normalScale.set(0.8, -0.8); }
+          m.map = await texture(V, u.tex, { srgb: true, repeat: rep, flipY: false });
+          if (NORMALS.has(u.tex) && q.detail > 0) { m.normalMap = await texture(V, u.tex + '_n', { repeat: true, flipY: false }); m.normalScale.set(0.8, -0.8); }
         }
         if (u.metal > 0.3 || u.rough < 0.3) Object.assign(m, env(u.metal > 0.3 ? 0.9 : 0.5));
         if (!fb) m.shadowSide = THREE.DoubleSide;   // single-sided shells must still block the sun
@@ -82,7 +109,9 @@ export function proto(scene, name) { const n = scene.getObjectByName(name); cons
 
 export const std = (color, rough = 0.6, metal = 0, o = {}) => once(`s${color}/${rough}/${metal}/${JSON.stringify(o)}`, () => new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: metal, ...o }));
 export function mesh(geo, mat, x = 0, y = 0, z = 0, parent) { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); if (parent) parent.add(m); return m; }
-export const box = (w, h, d, mat, x, y, z, parent) => mesh(new THREE.BoxGeometry(w, h, d), mat, x, y, z, parent);
+/** Mark a mesh's geometry (and optionally its material) as belonging to this instance alone. */
+export function own(m, mat = false) { m.userData.own = mat ? 2 : 1; return m; }
+export const box = (w, h, d, mat, x, y, z, parent) => own(mesh(new THREE.BoxGeometry(w, h, d), mat, x, y, z, parent));
 
 export function sprite(parent, pos, color, size, opacity = 0.5, map = glowTex(), add = true) {
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map, color, opacity, transparent: true, depthWrite: false, blending: add ? THREE.AdditiveBlending : THREE.NormalBlending }));
@@ -100,4 +129,4 @@ export function beam(parent, a, b, w0, w1, color = 0xffffff, opacity = 0.15, n =
   for (let i = 0; i < n; i++) mesh(geo, m, 0, 0, 0, g).rotation.y = i * Math.PI / n;
   g.userData.mat = m; g.userData.geo = geo; g.userData.o = opacity; parent.add(g); return g;
 }
-export function dispose(o) { o.traverse(c => { if (c.userData.own) { c.geometry?.dispose(); [].concat(c.material || []).forEach(m => { m.map?.dispose(); m.dispose(); }); } if (c.isSprite) c.material.dispose(); if (c.userData.geo) { c.userData.geo.dispose(); c.userData.mat.dispose(); } }); }
+export function dispose(o) { o.traverse(c => { if (c.userData.own) { c.geometry?.dispose(); if (c.userData.own === 2) c.material.dispose(); } if (c.isSprite) c.material.dispose(); if (c.userData.geo) { c.userData.geo.dispose(); c.userData.mat.dispose(); } }); }
