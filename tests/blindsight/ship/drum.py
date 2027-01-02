@@ -187,7 +187,7 @@ def build(S):
                     continue
                 k = kinds[(b * 5 + i * 3 + R.randrange(3)) % len(kinds)]
                 if i in (0, nb - 1) and k == 'bay5a': k = 'bay0b'
-                S.put(k, m=sec.wall(a, z, 0.0) @ Sc(1.02, da * R_ / BH * 1.08, 1), lit='volume' if 2 < i < nb - 3 else 'vertex', **({'tint': tints[b]} if (i + b) % 3 else {}))
+                S.put(k, m=sec.wall(a, z, 0.0) @ Sc(1.02, da * R_ / BH * 1.08, 1), lit='vertex', **({'tint': tints[b]} if (i + b) % 3 else {}))
         # aft strip and the bearing race forward
         S.add(ARMOR, sec.sheet(A0, TAU - A0, 12.9, 14, 0.0, 64, 1), lm=0.5)
         S.add(WORKS, sec.sheet(A0, TAU - A0, -14, -11.3, -0.1, 64, 1), lm=0.5)
@@ -224,7 +224,12 @@ def build(S):
         # red leaking in around the forward bearing
         for a in np.linspace(1.3, TAU - 1.3, 7):
             p0, p1 = sec.P(a - 0.2, -13.7, 0.15), sec.P(a + 0.2, -13.7, 0.15); S.tube(lamp('out', 4), sec.path(a - 0.2, a + 0.2, -13.75, 0.1, 6), 0.04, n=5)
-            S.bar(p0 + (0, 0, 0.4), p1 + (0, 0, 0.4), 30, 'out', rng=24, rad=0.3, key=False)
+            S.bar(p0 + (0, 0, 0.4), p1 + (0, 0, 0.4), 60, 'out', rng=30, rad=0.3, key=False)
+        # and through seams along the hull
+        for z in (-11.2, -3.2, 4.8):
+            for a in (1.6, 4.68):
+                n = sec.at(a)[1]; S.tube(lamp('out', 3), sec.path(a - 0.25, a + 0.25, z + 0.22, 0.05, 8), 0.03, n=5)
+                S.aim(sec.P(a, z + 0.3, 0.8), (0, 0.5, z + 2), 50, 'out', cone=60, rng=20, rad=0.5, key=False, volumetric=1.0)
 
         # ---- end walls
         for z, ry in ((Z0, 0), (Z1, PI)):
@@ -233,10 +238,10 @@ def build(S):
         # ---- spinal bundle
         for i in range(4): S.put('bundle', 0, CY, -10.5 + i * 7)
         # key light slung under the bundle
-        for z, ch, i, cone in ((-4.0, 'key', 22, 60), (8.0, 'key', 40, 70), (1.5, 'key2', 30, 70), (-9.5, 'fail', 30, 70)):
-            S.rod(GRAPH, (0, CY - 1.0, z), (0, CY - 1.5, z), 0.04); downlight(S, (0, CY - 1.55, z), (0, -1, 0), ch, i, 0.22, cone, 6, rng=16, key=z > 0, volumetric=1.2)
+        for z, ch, i, cone in ((-4.0, 'key', 26, 60), (8.0, 'key', 50, 70), (1.5, 'key2', 30, 70), (-9.5, 'fail', 30, 70)):
+            S.rod(GRAPH, (0, CY - 1.0, z), (0, CY - 1.5, z), 0.04); downlight(S, (0, CY - 1.55, z), (0, -1, 0), ch, i, 0.22, cone, 6, rng=16, key=False, volumetric=1.0)
         # a warm key raking across the table from one side, and a cooler, weaker answer from the other
-        for p, t, ch, i, k in (((-3.4, 3.3, -2.6), (0.6, 1.1, -4.4), 'side', 80, True), ((3.2, 3.9, -6.6), (-0.6, 1.2, -3.8), 'key2', 16, False)):
+        for p, t, ch, i, k in (((-3.4, 3.3, -2.6), (0.6, 1.1, -4.4), 'side', 55, True), ((3.2, 3.9, -6.6), (-0.6, 1.2, -3.8), 'key2', 16, False)):
             p, t = A(p), A(t); S.pipe(GRAPH, [(p[0] * 0.25, CY - 0.9, p[2]), (p[0], p[1] + 0.6, p[2]), p + (0, 0.05, 0)], 0.035, bend=0.3)
             downlight(S, p, t - p, ch, i, 0.2, 62, 5, rng=12, key=k, inner=0.4, volumetric=1.0)
 
@@ -285,6 +290,7 @@ def endcap(S, sec, fwd):
     S.put('gate', 0, 0, 0.1)
     for s in (-1, 1):
         S.skin(photo('p_panel' if (s > 0) == fwd else 'p_works', k=1.0 if (s > 0) == fwd else 1.3), s * 3.0, 1.45, 0.03, 2.4, 2.9, (0.1, 0, 0.9, 1), n=3)
+        relief(S, s * 3.0, 1.6, 0.03, 2.4, 2.5, int(fwd) * 5 + s, 'panel' if (s > 0) == fwd else 'works', 0.15)
         S.box(SLATE, min(s * 1.75, s * 4.3), 2.9, 0, max(s * 1.75, s * 4.3), 3.05, 0.2, bev=0.02)
     decal(S, 't_fwd' if fwd else 't_aft', 0, 3.45, 0.0, 1.6, '#c8c4b8', 0.8)
     with S.at(2.3, 1.3, 0.06): S.put('keypadbox')
@@ -308,8 +314,8 @@ def furnish(S, sec, R):
         p = sec.P(TAU - 1.12, 6.6, 0.2); S.pipe(GRAPH, [p, (-4.5, 3.6, 6.6), (-2.0, 3.3, 6.6), (-2.0, 2.75, 6.6)], 0.03, bend=0.3)
         S.lathe(paint('#8a5a34', 0.4), -2.0, 2.55, 6.6, [(0.3, 0), (0.28, 0.03), (0.12, 0.2), (0.04, 0.24)], 24); S.lathe(BONE, -2.0, 2.55, 6.6, [(0.29, 0), (0.1, 0.19)], 24, inside=True)
         S.cyl(lamp('warm', 3.5), -2.0, 2.66, 6.6, 0.12, 0.02, n=16)
-        S.spot((-2.0, 2.55, 6.6), (0, -1, 0), 5, 'warm', cone=120, rng=9, rad=0.15, key=True, near=1.0)
-        S.point((-2.4, 2.6, 4.4), 5, 'warm', rng=8, rad=0.4)
+        S.spot((-2.0, 2.55, 6.6), (0, -1, 0), 3.5, 'warm', cone=120, rng=9, rad=0.15, key=False, near=1.0)
+        S.point((-2.4, 2.6, 4.4), 4, 'warm', rng=8, rad=0.4, key=False)
         fdecal(S, 'd_spill', -2.9, fl(-2.9) + 0.03, 4.0, 0.9, '#201810', 0.4)
         # BioMed
         b = it('biobench'); S.put('biobench', b['x'], b['y'], b['z'], b['ry'])
@@ -321,7 +327,7 @@ def furnish(S, sec, R):
         S.box(WHITE.k(0.8), 2.5, 3.8, -13.1, 3.7, 3.95, -10.4, bev=0.04)
         for k in range(4): S.box(lamp('bio', 2.2), 2.7, 3.79, -12.85 + k * 0.58, 3.5, 3.8, -12.45 + k * 0.58, bev=0)
         S.area((3.1, 3.7, -11.75), (0.45, 0, 0), (0, 0, 1.1), 7, 'bio', d=(0, -1, 0), rng=10, key=True)
-        S.aim((1.2, 4.6, -8.2), (3.2, 1.2, -9.4), 14, 'bio', cone=60, rng=10, rad=0.2, key=True)
+        S.aim((1.2, 4.6, -8.2), (3.2, 1.2, -9.4), 12, 'bio', cone=60, rng=10, rad=0.2, key=False)
         S.rod(GRAPH, (1.2, 4.7, -8.2), (0.6, CY - 1.0, -8.2), 0.025); downlight(S, (1.2, 4.7, -8.2), (2, -3.4, -1.2), 'bio', 0, 0.14, e=3)
         S.put('waldo', 3.3, 3.8, -11.0, ry=-PI / 2 + 0.3, tag='arm1', moves=True); S.put('waldo2', 2.8, 3.8, -12.6, ry=0.4, tag='arm2', moves=True)
         S.data.setdefault('sway', []).extend([dict(tag='arm1', at=[3.3, 3.8, -11.0], arm=1), dict(tag='arm2', at=[2.8, 3.8, -12.6], arm=1)])

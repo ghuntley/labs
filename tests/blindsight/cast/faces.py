@@ -6,14 +6,14 @@ import gnmh, lids
 
 # channel -> OpenXR weights. Sided channels are listed once without the suffix.
 SIDED = {
-    'eyeWide': {'upper_lid_raiser': 1.0},
+    'eyeWide': {'upper_lid_raiser': 0.8},
     'eyeSquint': {'lid_tightener': 1.0},
-    'browDown': {'brow_lowerer': 1.1},
+    'browDown': {'brow_lowerer': 1.3},
     'browOuterUp': {'outer_brow_raiser': 1.15},
     'cheekSquint': {'cheek_raiser': 1.0},
     'noseSneer': {'nose_wrinkler': 0.85},
-    'mouthSmile': {'lip_corner_puller': 0.62},
-    'mouthFrown': {'lip_corner_depressor': 1.1},
+    'mouthSmile': {'lip_corner_puller': 0.85, 'cheek_raiser': 0.2, 'upper_lip_raiser': 0.12},
+    'mouthFrown': {'lip_corner_depressor': 1.3},
     'mouthDimple': {'dimpler': 1.0},
     'mouthStretch': {'lip_stretcher': 0.9},
     'mouthPress': {'lip_pressor': 1.3, 'lip_tightener': 0.3},
@@ -80,4 +80,4 @@ def morphs():
             d *= ss(0.10, 0.17, H.V[:, 1])[:, None]
             out[n] = d
         return {k: v.astype(np.float32) for k, v in out.items()}
-    return {k: v.astype(float) for k, v in cached('morphs1', make).items()}
+    return {k: v.astype(float) for k, v in cached('morphs2', make).items()}

@@ -521,21 +521,21 @@ def mouth_tex(n=512):
         a = (P - o) @ tan; across[i] = a / max(np.abs(a).max(), 1e-4)
         h = (P[:, 1] - P[:, 1].min()) / max(np.ptp(P[:, 1]), 1e-4)
         crown[i] = 1 - h if up else h
-        tone[i] = rng.uniform(0.97, 1.03)
+        tone[i] = rng.uniform(0.88, 1.04) * (0.93 if 0.014 < abs(o[0]) < 0.022 else 1.0)
     P = m.get(V, T); t = ss(0.25, 0.75, m.get(teeth, T)); oc = m.get(ao, T)
     ac, cr, tn = m.get(across, T), m.get(crown, T), m.get(tone, T)
     low = m.get(H.g('lower_teeth_and_gums').astype(float), T) > 0.5; tongue = m.get(H.g('tongue').astype(float), T) > 0.5
-    enamel = lerp(np.array([0.70, 0.60, 0.49]), np.array([0.77, 0.72, 0.64]), ss(0.1, 0.6, cr)[:, None])
-    enamel = lerp(enamel, np.array([0.70, 0.68, 0.65]), (ss(0.75, 1.0, cr) * 0.6)[:, None])
-    enamel = enamel * (tn * (1 - 0.35 * np.abs(ac) ** 2.5))[:, None]
-    col = lerp(np.array([0.60, 0.29, 0.28]), enamel, t[:, None])
-    col[tongue] = [0.56, 0.27, 0.26]
+    enamel = lerp(np.array([0.60, 0.50, 0.40]), np.array([0.70, 0.65, 0.57]), ss(0.1, 0.6, cr)[:, None])
+    enamel = lerp(enamel, np.array([0.60, 0.59, 0.57]), (ss(0.75, 1.0, cr) * 0.6)[:, None])
+    enamel = enamel * (tn * (1 - 0.45 * np.abs(ac) ** 2.2))[:, None]
+    col = lerp(np.array([0.48, 0.22, 0.21]), enamel, t[:, None])
+    col[tongue] = [0.46, 0.21, 0.20]
     # the lips shade the teeth toward the corners, under the upper lip and over the lower row
     depth = ss(0.09, 0.124, P[:, 2])
-    side = 1 - 0.4 * ss(0.008, 0.028, np.abs(P[:, 0]))
-    lip = np.where(low, 0.72 * (0.85 + 0.15 * ss(0.0, 0.7, cr)), 0.85 + 0.15 * ss(0.1, 0.8, cr))
-    lip = np.where(tongue, 0.75, lip)
-    col = col * ((0.86 + 0.14 * oc) * (0.3 + 0.7 * depth) * side * lip)[:, None]
+    side = 1 - 0.6 * ss(0.006, 0.026, np.abs(P[:, 0]))
+    lip = np.where(low, 0.6 * (0.8 + 0.2 * ss(0.0, 0.7, cr)), 0.7 + 0.3 * ss(0.2, 0.9, cr))
+    lip = np.where(tongue, 0.65, lip)
+    col = col * ((0.75 + 0.25 * oc) * (0.2 + 0.8 * depth) * side * lip)[:, None]
     return m.img(col)
 
 
