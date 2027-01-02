@@ -149,7 +149,7 @@ export class Director {
   // hooks: { load(scene, done), on(event, data), dur(line) }
   constructor(ch, hooks = {}, { games = {}, layouts = {}, seed = 7 } = {}) {
     this.ch = ch; this.h = hooks; this.games = { ...games, ...ch.games }; this.layouts = layouts;
-    this.rand = mulberry(seed); this.mode = 'idle'; this.si = 0; this.score = 0; this.flags = {}; this.assist = false; this.auto = true; this.boost = 0;
+    this.rand = mulberry(seed); this.mode = 'idle'; this.si = 0; this.score = 0; this.merit = 0; this.stake = 0; this.cleared = 0; this.flags = {}; this.assist = false; this.auto = true; this.boost = 0;
     this.cast = {}; this.props = {}; this.time = 0; this.heard = []; this.used = new Set();
   }
   emit(e, x) { this.h.on?.(e, x); }
@@ -183,11 +183,17 @@ export class Director {
   }
   next() {
     this.score = Math.min(T.scoreMax, this.score + T.scoreScene);
+    if (!this.skipped) this.cleared++; this.skipped = false;
     this.emit('cleared', this.si);
     if (this.si + 1 < this.ch.scenes.length) { this.si++; this.enter(); }
-    else { this.teardown(); this.mode = 'end'; this.emit('end', { score: this.score }); }
+    else { this.teardown(); this.mode = 'end'; this.emit('end', { score: this.score, rating: this.rating() }); }
   }
-  skipScene() { if (this.mode === 'play' || this.mode === 'fail') { this.emit('hush'); this.next(); } }
+  skipScene() { if (this.mode === 'play' || this.mode === 'fail') { this.emit('hush'); this.skipped = true; this.next(); } }
+  // Every chapter is marked out of the same total, however long it is.
+  rating() {
+    const played = clamp(this.cleared / this.ch.scenes.length, 0, 1), skill = this.stake > 0 ? clamp(this.merit / this.stake, 0, 1) : 1;
+    return Math.round(T.chapterMax * played * (T.chapterFloor + (1 - T.chapterFloor) * skill));
+  }
 
   // ------------------------------------------------------------ the frame
   update(dt, inp = {}) {
@@ -486,7 +492,8 @@ export class Director {
     const G = this.game, P = this.pending;
     if (G.result) {
       const r = { ...G.result, tries: this.fails };
-      this.award(Math.round(T.scoreGame * r.score * (P.o.weight ?? 1)));
+      const w = P.o.weight ?? 1; this.award(Math.round(T.scoreGame * r.score * w));
+      if (w > 0) { this.stake += w; this.merit += w * Math.max(0, r.score - (r.skipped ? 0 : this.fails * T.retryCost)); }
       this.clearGame(); this.restore(P); this.pending = null; this.cam(this.roam ? { mode: 'follow', ...(this.roam.cam || {}) } : { mode: 'auto' }); this.emit(P.o.weight === 0 || P.o.quiet ? 'settled' : 'won', r); P.W.finish(r);
     } else { this.mode = 'fail'; this.failT = 0; this.failWhy = G.why; this.fails++; this.emit('fail', G.why); }
   }

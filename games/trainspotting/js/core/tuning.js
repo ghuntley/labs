@@ -25,6 +25,7 @@ export const T = {
   // retries and scoring
   easePerFail: 0.15, easeMax: 0.45, assistEase: 0.35, retryDelayMs: 900,
   scoreGame: 500, scoreTask: 50, scoreScene: 100, scoreMax: 20000,
+  chapterMax: 10000, chapterFloor: 0.4, retryCost: 0.08,
 
   // light
   nightFill: 0.16, contactShadow: 0.55, playDof: 0.6, playDofAheadM: 8, playDofDead: 0.5,

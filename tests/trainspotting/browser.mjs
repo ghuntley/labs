@@ -53,7 +53,7 @@ const go = async (p, i, steps) => { await fixture(p, i, steps); await ev(p, i =>
 const pos = p => ev(p, () => [TS.game.me.x, TS.game.me.z]);
 const moved = (p, [x, z], d = 0.6) => wait(p, ([x, z, d]) => Math.hypot(TS.game.me.x - x, TS.game.me.z - z) > d, [x, z, d]);
 const toItem = p => ev(p, () => { const g = TS.game; g.me.place({ ...g.w.free(g.items[0].p) }); });
-const finish = p => ev(p, () => { const g = TS.game; g.si = g.ch.scenes.length - 1; g.score = Math.max(g.score, 500); g.skipScene(); });
+const finish = p => ev(p, () => { const g = TS.game; g.si = g.ch.scenes.length - 1; g.cleared = g.ch.scenes.length; g.skipScene(); });
 const talking = p => wait(p, () => TS.game.talk?.t > 0.35);
 const asking = p => wait(p, () => TS.game.choice?.t > 0.4);
 
