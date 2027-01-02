@@ -645,3 +645,280 @@ def footing(m):
         for s in (-.4, .4): m.cyl('rust', (-3.5 + i, 0 if i % 2 else .7, s), (-2.5 + i, .7 if i % 2 else 0, s), .04, n=4)
     moved(m, k, 1.5, .9, 1.0, ry=30, rz=14)
     for i in range(6): m.cyl('rust', (R.uniform(-2, 2), .5, R.uniform(-2, 2)), (R.uniform(-2.5, 2.5), R.uniform(2, 4.5), R.uniform(-2.5, 2.5)), .06, n=5)
+
+
+# ---------------------------------------------------------------- office, archive and reading room
+G[0] = 'rcoffice'
+BOOKS = ['book1', 'book2', 'book3', 'book4', 'book5', 'manila', 'beige']
+
+
+def bookrow(m, R, x0, x1, y, z, depth=.2, hmax=.3, lean=True):
+    x = x0
+    while x < x1 - .03:
+        if R.random() < .06 and x < x1 - .3:  # a few lying flat
+            for i in range(R.randint(2, 5)): m.box(R.choice(BOOKS), (x + .13, y + .02 + i * .04, z), (.24, .038, depth * .9), 0, rot=(0, R.uniform(-5, 5), 0))
+            x += .28; continue
+        t = R.uniform(.025, .06); h = hmax * R.uniform(.72, 1); c = R.choice(BOOKS); d = depth * R.uniform(.8, 1)
+        if R.random() < .15:  # a run of one series
+            for i in range(R.randint(3, 7)):
+                if x > x1 - t: break
+                m.box(c, (x + t / 2, y + h / 2, z), (t * .94, h, d), 0); m.box('gold', (x + t / 2, y + h * .8, z + d / 2), (t * .7, .012, .004), 0); x += t
+            continue
+        m.box(c, (x + t / 2, y + h / 2, z), (t * .94, h, d), 0)
+        if R.random() < .5: m.box('paper', (x + t / 2, y + h * .25, z + d / 2), (t * .6, h * .15, .004), 0)
+        x += t + (.004 if R.random() < .9 else .05)
+
+
+@model()
+def bookstack(m):
+    """Tall double-sided library shelving in varnished wood."""
+    R = random.Random(91); W, H, D = 2.0, 2.5, .56
+    for s in (-1, 0, 1): bx(m, 'wood', (s * W / 2, H / 2, 0), (.04, H, D), .006)
+    bx(m, 'wood', (0, H, 0), (W + .08, .05, D + .06), .008); bx(m, 'wood', (0, .06, 0), (W, .12, D), .005); m.box('walnut', (0, H / 2, 0), (W, H, .02), 0)
+    for j in range(6):
+        y = .12 + j * .39
+        if j: m.box('wood', (0, y - .015, 0), (W, .03, D), 0)
+        for s in (1, -1):
+            k = mark(m)
+            for h in (-1, 0): bookrow(m, R, h * 1.0 + .03, h * 1.0 + .97, y, .14, .22, .32)
+            if s < 0: moved(m, k, ry=180)
+
+
+@model()
+def bookwall(m):
+    R = random.Random(92); W, H, D = 1.6, 2.6, .34
+    for s in (-1, 1): bx(m, 'walnut', (s * W / 2, H / 2, 0), (.05, H, D), .006)
+    bx(m, 'walnut', (0, H, .01), (W + .12, .08, D + .05), .01); m.box('walnut', (0, H / 2, -D / 2 + .01), (W, H, .02), 0)
+    bx(m, 'wood', (0, .4, 0), (W, .8, D), .006)
+    for s in (-1, 1): bx(m, 'wood2', (s * .39, .42, D / 2), (.72, .62, .02), .008); m.ball('brass', (s * .08, .5, D / 2 + .02), .018, 8)
+    for j in range(5):
+        y = .8 + j * .355
+        if j: m.box('wood', (0, y - .015, 0), (W, .03, D), 0)
+        bookrow(m, R, -.77, .77, y, .02, .24, .3)
+
+
+@model()
+def fileshelf(m):
+    """Steel archive shelving packed with kraft boxes and tied bundles."""
+    R = random.Random(93); W, H, D = 1.8, 2.4, .5
+    for sx in (-1, 1):
+        for sz in (-1, 1): m.box('grey', (sx * W / 2, H / 2, sz * D / 2), (.04, H, .04), 0)
+        m.cyl('grey', (sx * W / 2, .1, -D / 2), (sx * W / 2, H - .1, D / 2), .008, n=4); m.cyl('grey', (sx * W / 2, .1, D / 2), (sx * W / 2, H - .1, -D / 2), .008, n=4)
+    for j in range(6):
+        y = .12 + j * .44; m.box('grey', (0, y, 0), (W, .03, D), 0)
+        if j == 5: break
+        x = -W / 2 + .05; kind = R.random()
+        while x < W / 2 - .15:
+            q = R.random() if kind > .5 else kind
+            if q < .55:
+                t = .075; n = R.randint(4, 10); c = R.choice(['card', 'manila', 'card', 'book4'])
+                for i in range(n):
+                    if x > W / 2 - .12: break
+                    m.box(c, (x + t / 2, y + .015 + .16, 0), (t * .93, .32, .26), 0); m.box('paper', (x + t / 2, y + .2, .131), (.05, .14, .003), 0); m.box('paper', (x + t / 2, y + .2, -.131), (.05, .14, .003), 0)
+                    m.box('red' if R.random() < .3 else 'black', (x + t / 2, y + .24, .133), (.03, .015, .002), 0); x += t
+                x += .03
+            elif q < .85:
+                if x > W / 2 - .4: break
+                h = 0
+                for i in range(R.randint(2, 4)):
+                    t = R.uniform(.06, .1); m.box(R.choice(['manila', 'paper', 'card', 'beige']), (x + .17, y + .015 + h + t / 2, 0), (.32, t * .95, .25), 0, rot=(0, R.uniform(-6, 6), 0)); h += t
+                m.box('linen', (x + .17, y + .015 + h / 2, 0), (.012, h + .006, .262), 0); m.box('linen', (x + .17, y + .015 + h / 2, 0), (.335, h + .006, .012), 0); x += .37
+            else:
+                if x > W / 2 - .5: break
+                bx(m, 'olive', (x + .22, y + .16, 0), (.42, .28, .36), .01); m.box('paper', (x + .22, y + .18, .181), (.14, .08, .003), 0); m.box('steel', (x + .22, y + .26, .185), (.04, .05, .01), 0); x += .46
+
+
+@model()
+def safe(m):
+    bx(m, 'paint', (0, .75, 0), (.8, 1.3, .7), .03); bx(m, 'dark', (0, .05, 0), (.7, .1, .6), .01); bx(m, 'paint2', (0, .75, .36), (.62, 1.1, .04), .015)
+    zc(m, 'brass', 0, .95, .38, .08, .03, 18); zc(m, 'black', 0, .95, .41, .05, .03, 14)
+    zc(m, 'chrome', 0, .65, .38, .03, .06, 10)
+    for i in range(3): m.box('chrome', (0, .65, .44), (.26, .025, .025), 0, rot=(0, 0, i * 60))
+    for y in (.4, 1.1): yc(m, 'steel', -.32, y, .37, .02, .14, 8)
+    m.box('brass', (0, 1.2, .382), (.24, .06, .005), 0)
+
+
+@model()
+def cmddesk(m):
+    """Commander's desk with a glass top over photographs and a bank of telephones."""
+    W, D, H = 1.8, .9, .8
+    bx(m, 'walnut', (0, H - .025, 0), (W, .05, D), .01)
+    for s in (1, -1):
+        bx(m, 'wood', (s * .65, .38, 0), (.46, .76, D - .08), .008)
+        for j in range(3): bx(m, 'wood2', (s * .65, .16 + j * .22, -D / 2 + .035), (.4, .19, .02), .005); m.box('brass', (s * .65, .18 + j * .22, -D / 2 + .02), (.1, .015, .02), 0)
+        bx(m, 'wood2', (s * .65, .4, D / 2 - .035), (.36, .56, .02), .008)
+    bx(m, 'wood', (0, .45, D / 2 - .08), (.9, .6, .03), .005); bx(m, 'wood2', (0, .45, D / 2 - .06), (.7, .4, .02), .006)
+    m.box('felt', (0, H + .002, 0), (W - .1, .004, D - .1), 0)
+
+
+@model()
+def phones(m):
+    """Three desk telephones: black, red and a field set."""
+    for i, (c, x) in enumerate((('black', -.17), ('red', .13))):
+        m.box(c, (x, .04, 0), (.2, .08, .22), .02, taper=(.7, .7), seg=1); m.cyl('white', (x, .07, .06), (x, .085, .075), .045, n=14); m.cyl(c, (x, .08, .07), (x, .09, .08), .015, n=8)
+        m.tube(c, [(x - .11, .1, -.03), (x - .07, .14, -.03), (x + .07, .14, -.03), (x + .11, .1, -.03)], [.03, .018, .018, .03], 8)
+    bx(m, 'leather', (.42, .07, 0), (.24, .14, .16), .015); m.tube('black', [(.32, .16, 0), (.36, .19, 0), (.48, .19, 0), (.52, .16, 0)], .02, 6); xc(m, 'steel', .54, .08, 0, .008, .05, 5)
+
+
+@model()
+def armchair(m):
+    """Wooden-armed easy chair with crocheted covers, as in every cadre's office."""
+    for s in (1, -1):
+        for z in (-.28, .28): bx(m, 'wood', (s * .32, .3, z), (.045, .6, .045), .006)
+        bx(m, 'wood', (s * .32, .6, 0), (.07, .035, .68), .01)
+    bx(m, 'wood', (0, .26, 0), (.62, .06, .6), .008); m.box('cloth', (0, .36, .02), (.58, .15, .58), .05, seg=2); m.box('cloth', (0, .68, -.25), (.58, .6, .14), .05, rot=(-12, 0, 0), seg=2)
+    m.box('linen', (0, .86, -.165), (.34, .26, .012), 0, rot=(-12, 0, 0))
+    for s in (1, -1): m.box('linen', (s * .32, .622, .08), (.09, .008, .3), 0)
+
+
+@model()
+def teatable(m):
+    bx(m, 'wood', (0, .5, 0), (.6, .03, .5), .006); bx(m, 'wood', (0, .15, 0), (.54, .02, .44), .004)
+    for sx in (1, -1):
+        for sz in (1, -1): bx(m, 'wood', (sx * .26, .25, sz * .21), (.035, .5, .035), .004)
+    m.lathe('porcelain', [(0, .515), (.07, .515), (.09, .58), (.06, .65), (.02, .67), (0, .69)], (-.1, 0, 0), n=14); m.tube('porcelain', [(-.02, .57, 0), (.03, .6, 0), (.06, .65, 0)], .014, 6)
+    for x, z in ((.12, .1), (.15, -.1)): m.lathe('porcelain', [(0, .515), (.03, .515), (.04, .6), (.036, .6), (0, .53)], (x, 0, z), n=10); yc(m, 'blue', x, .585, z, .0405, .008, 10)
+
+
+@model()
+def coatrack(m):
+    yc(m, 'wood', 0, 0, 0, .02, 1.8, 8)
+    for i in range(4):
+        a = i / 4 * TAU; m.cyl('wood', (0, .25, 0), (math.cos(a) * .28, 0, math.sin(a) * .28), .015, n=5); m.cyl('wood', (0, 1.6, 0), (math.cos(a) * .15, 1.72, math.sin(a) * .15), .01, n=5)
+    # greatcoat and cap
+    m.loft('olive', [[(.13 + math.cos(a) * rx, y, math.sin(a) * rz) for a in np.linspace(0, TAU, 12, endpoint=False)] for y, rx, rz in ((.55, .13, .27), (.9, .12, .24), (1.3, .11, .22), (1.5, .09, .2), (1.6, .05, .08))])
+    m.ring('husk', (.13, 1.56, 0), .09, .04, n=12, k=6)
+    m.lathe('olive', [(0, 1.86), (.1, 1.85), (.13, 1.78), (.12, 1.72), (0, 1.72)], (-.08, 0, .1), n=12); m.ball('red', (-.08, 1.79, .225), .015, 6)
+
+
+@model()
+def washstand(m):
+    for i in range(4):
+        a = i / 4 * TAU + .78; m.cyl('red', (math.cos(a) * .2, 0, math.sin(a) * .2), (math.cos(a) * .17, .75 if i > 1 else 1.5, math.sin(a) * .17), .012, n=5)
+    xc(m, 'red', -.13, 1.45, -.13, .012, .26, 5); m.box('linen', (0, 1.25, -.13), (.24, .42, .02), 0); m.box('red', (0, 1.1, -.119), (.24, .03, .003), 0)
+    m.lathe('porcelain', [(0, .66), (.12, .66), (.19, .76), (.2, .77), (.18, .77), (.11, .68), (0, .68)], n=18); m.ring('red', (0, .765, 0), .195, .008, n=18, k=4)
+    m.lathe('red', [(0, 0), (.07, 0), (.075, .3), (.04, .36), (.03, .4), (0, .4)], (.35, 0, 0), n=12); yc(m, 'steel', .35, .4, 0, .03, .03, 8)
+
+
+@model()
+def mapboard(m):
+    """Standing map easel; the sheet goes on at y = 1.5."""
+    for s in (1, -1): bx(m, 'wood', (s * .95, 1.05, 0), (.06, 2.1, .06), .006); bx(m, 'wood', (s * .95, .04, 0), (.08, .08, .7), .008)
+    bx(m, 'wood2', (0, 1.5, 0), (1.86, 1.2, .03), .005)
+
+
+@model()
+def catalog(m):
+    """Card catalogue."""
+    for sx in (1, -1):
+        for sz in (1, -1): bx(m, 'wood', (sx * .5, .3, sz * .2), (.05, .6, .05), .005)
+    bx(m, 'oak', (0, 1.0, 0), (1.1, .84, .48), .01); R = random.Random(94)
+    for i in range(6):
+        for j in range(6):
+            x, y = -.45 + i * .18, .67 + j * .132; out = .22 if (i, j) == (2, 3) else 0
+            bx(m, 'wood2', (x, y, .245 + out / 2), (.165, .118, .02 + out), .004); m.box('paper', (x, y + .02, .257 + out), (.08, .035, .003), 0); m.box('brass', (x, y - .03, .262 + out), (.04, .012, .012), 0)
+            if out:
+                for q in range(10): m.box('paper', (x, y + .06, .27 + q * .02), (.13, .03, .004), 0)
+
+
+@model()
+def readtable(m):
+    """Long reading table."""
+    bx(m, 'wood', (0, .755, 0), (3.2, .05, 1.1), .01); bx(m, 'walnut', (0, .68, 0), (3.0, .1, .95), .005)
+    for x in (-1.45, 0, 1.45):
+        for z in (-.42, .42): bx(m, 'walnut', (x, .36, z), (.08, .72, .08), .008)
+    bx(m, 'walnut', (0, .2, 0), (2.9, .05, .05), .005)
+
+
+@model()
+def readlamp(m):
+    """Green-shaded reading lamp."""
+    m.lathe('brass', [(0, 0), (.09, 0), (.08, .02), (.02, .04), (.012, .05), (.012, .36), (0, .36)], n=14)
+    k = mark(m); m.lathe('green', [(.0, -.16), (.07, -.15), (.075, .15), (0, .16)], axis='x', n=14); moved(m, k, 0, .37, .06)
+    m.box('warmlamp', (0, .305, .06), (.26, .01, .08), 0)
+
+
+@model()
+def globe(m):
+    m.lathe('walnut', [(0, 0), (.25, 0), (.22, .05), (.05, .1), (.035, .7), (.08, .78), (0, .8)], n=14)
+    m.ring('walnut', (0, 1.08, 0), .36, .025, n=28, k=4)
+    for i in range(3):
+        a = i / 3 * TAU; m.cyl('walnut', (0, .75, 0), (math.cos(a) * .35, 1.08, math.sin(a) * .35), .015, n=5)
+    m.ball('book4', (0, 1.08, 0), .28, 20); m.ring('brass', (0, 1.08, 0), .31, .01, 'z', n=28, k=4)
+    R = random.Random(5)
+    for i in range(9):
+        a, b = R.uniform(0, TAU), R.uniform(-.8, 1); d = Vector((math.cos(a) * math.cos(b), math.sin(b), math.sin(a) * math.cos(b)))
+        m.ball(R.choice(['book3', 'clay', 'book1']), d * .2 + Vector((0, 1.08, 0)), R.uniform(.1, .14), 8)
+
+
+@model()
+def sunmodel(m):
+    """Cutaway teaching model of the sun on a stand."""
+    m.lathe('walnut', [(0, 0), (.16, 0), (.14, .03), (.03, .06), (.02, .2), (0, .2)], n=16)
+    for r, c in ((.3, 'orange'), (.22, 'yellow'), (.15, 'amber'), (.08, 'lamp')):
+        k = mark(m); ob = m.ball(c, (0, 0, 0), r, 20)
+        import bmesh
+        bm = bmesh.new(); bm.from_mesh(ob.data); bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.co.x > .01 and v.co.z > .01], context='VERTS'); bm.to_mesh(ob.data); bm.free()
+        e = (.3 - r) * .02
+        m.extrude(c, [(0, -r)] + [(math.sin(t) * r, -math.cos(t) * r) for t in np.linspace(.2, math.pi - .2, 10)] + [(0, r)], .004, c=(0, 0, e), plane='xy', bevel=0)
+        m.extrude(c, [(0, -r)] + [(math.sin(t) * r, -math.cos(t) * r) for t in np.linspace(.2, math.pi - .2, 10)] + [(0, r)], .004, c=(e, 0, 0), plane='zy', bevel=0)
+        moved(m, k, 0, .48, 0)
+
+
+@model()
+def journals(m):
+    """Sloped rack of periodicals."""
+    R = random.Random(95)
+    for s in (1, -1): m.extrude('wood', [(-.25, 0), (.25, 0), (.25, .5), (-.15, 1.7), (-.25, 1.7)], .04, c=(s * .6, 0, 0))
+    for j in range(5):
+        y, z = .55 + j * .24, .2 - j * .08; m.box('wood2', (0, y + .12, z - .05), (1.18, .34, .015), 0, rot=(-18, 0, 0)); m.box('wood', (0, y, z + .02), (1.18, .05, .06), 0)
+        for i in range(5):
+            if R.random() < .85: m.box(R.choice(BOOKS + ['red', 'blue']), (-.46 + i * .23, y + .14, z - .02), (.2, .27, .015), 0, rot=(-18, 0, R.uniform(-3, 3))); m.box('paper', (-.46 + i * .23, y + .21, z - .035), (.15, .04, .004), 0, rot=(-18, 0, 0))
+    m.box('wood', (0, .25, -.23), (1.18, .5, .03), 0)
+
+
+@model()
+def openbook(m):
+    m.box('book2', (0, .006, 0), (.36, .012, .25), 0)
+    for s in (1, -1): m.loft('paper', [[(s * x, y + d, z) for x, y in ((.005, .015), (.06, .035), (.17, .025))] + [(s * .17, .012, z), (s * .005, .012, z)] for z, d in ((-.115, 0), (.115, 0))])
+
+
+@model()
+def abacus(m):
+    for s in (1, -1): m.box('walnut', (0, .012, s * .07), (.32, .024, .015), 0); m.box('walnut', (s * .155, .012, 0), (.015, .024, .15), 0)
+    m.box('walnut', (0, .012, -.025), (.3, .02, .008), 0); R = random.Random(3)
+    for i in range(11):
+        x = -.13 + i * .026
+        for j in range(5): m.ball('wood', (x, .012, .055 - j * .013 - (.015 if j > 2 and R.random() < .5 else 0)), (.011, .009, .006), 6)
+        m.ball('wood', (x, .012, -.05), (.011, .009, .006), 6)
+
+
+@model()
+def stove(m):
+    """Pot-bellied coal stove with flue and kettle."""
+    m.lathe('iron', [(0, .15), (.2, .15), (.26, .35), (.27, .55), (.2, .75), (.22, .78), (.22, .81), (0, .81)], n=16)
+    for i in range(3):
+        a = i / 3 * TAU; m.cyl('iron', (math.cos(a) * .15, .2, math.sin(a) * .15), (math.cos(a) * .24, 0, math.sin(a) * .24), .025, n=5)
+    bx(m, 'iron', (0, .42, .26), (.18, .16, .05), .01); m.box('ember', (0, .42, .287), (.12, .02, .005), 0); m.box('ember', (0, .46, .287), (.12, .02, .005), 0)
+    m.tube('dark', [(0, .8, -.1), (0, 2.2, -.1), (0, 2.5, -.2), (0, 2.6, -.5), (0, 2.6, -.9)], .065, 10)
+    m.lathe('alloy2', [(0, .81), (.1, .81), (.12, .88), (.08, .96), (0, .97)], (.05, 0, .08), n=12); m.tube('alloy2', [(.15, .86, .08), (.22, .93, .08)], .015, 5)
+    m.lathe('dark', [(0, 0), (.16, 0), (.2, .3), (.19, .3), (0, .05)], (.5, 0, .1), n=12)
+    for i in range(6): m.rock('basalt', (.5 + math.cos(i) * .08, .28, .1 + math.sin(i * 2) * .08), (.06, .05, .06), i, 1)
+
+
+@model()
+def ladder(m):
+    for s in (1, -1): m.box('wood2', (s * .22, 1.1, 0), (.04, 2.3, .07), 0, rot=(-14, 0, 0))
+    for i in range(7): y = .25 + i * .3; xc(m, 'wood', -.22, y, -(y - 1.1) * .249, .018, .44, 6)
+
+
+@model()
+def microfilm(m):
+    """Microfilm reader."""
+    bx(m, 'paint', (0, .72, 0), (.8, .04, .6), .008)
+    for sx in (1, -1):
+        for sz in (1, -1): bx(m, 'dark', (sx * .36, .36, sz * .26), (.04, .72, .04), .004)
+    m.extrude('paint', [(-.25, .74), (.2, .74), (.2, .9), (.1, .95), (.22, 1.4), (-.1, 1.5), (-.25, 1.3)], .56, bevel=.02, seg=1)
+    m.box('cool', (0, 1.17, .165), (.44, .38, .01), 0, rot=(15, 0, 0))
+    for i in range(9): m.box('grey', (-.03, 1.31 - i * .035, .208 - i * .0094), (.3 - (i % 3) * .06, .01, .004), 0, rot=(15, 0, 0))
+    for s in (1, -1): xc(m, 'black', s * .3 - .01, .95, 0, .09, .02, 14)
