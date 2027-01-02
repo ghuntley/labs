@@ -180,7 +180,9 @@ export class Camera {
       // a tall and a short figure are stacked in depth, the short one nearer, so neither is lost
       const uneven = a.isActor && other.isActor && !abreast && Math.abs(eye.y - e2.y) > 0.5 && o.angle === undefined && o.yaw === undefined;
       if (uneven && o.soft && eye.y < e2.y) return this.frame(a, 'medium', { ...o, angle: undefined });
-      const lean = o.angle ?? (uneven ? (eye.y > e2.y ? 0.5 : -0.5) : sep > 1.8 ? 0.6 : sep > 1.1 ? 0.45 : 0.25);
+      // faces deep inside guard helmets vanish in profile
+      if (o.soft && !abreast && a.costume === 'guard' && (a.kind === 'starr' || a.kind === 'barf') && !a.st.hatless) return this.frame(a, 'mcu', { ...o, angle: undefined });
+      const lean = o.angle ?? (uneven ? (eye.y > e2.y ? 0.5 : -0.5) : sep > 1.8 ? 0.4 : sep > 1.1 ? 0.28 : 0.15);
       const ang = o.yaw ?? (abreast ? Math.atan2(fx, fz) + side * (o.angle ?? 0.3) : base + side * (Math.PI / 2 - lean));
       const opts = uneven ? { min: 1.2 * (o.size || 1), side: 0.4 * (o.size || 1), above: 0.32, below: 0.5 * (o.size || 1) } : { min: 1.05 * kk * (o.size || 1), side: 0.48 * (o.size || 1), above: 0.4, below: 0.66 * (o.size || 1) }, T0 = Math.tan(this.shown(fov) * RAD / 2);
       const lift = o.lift ?? (uneven ? -0.05 : 0.05), c = V(mid.x, mid.y - 0.1, mid.z);
@@ -190,12 +192,37 @@ export class Camera {
         return { d, p };
       };
       const want = solve(ang);
-      pos = this.free(c, ang, want.d, lift, side, abreast ? Math.atan2(fx, fz) : undefined, [a, other], [eye, e2], T0 * asp);
-      const got = Math.hypot(pos.x - c.x, pos.z - c.z), q = Math.atan2(pos.x - c.x, pos.z - c.z);
-      if (Math.abs(wrap(q - ang)) > 0.01) { const w2 = solve(q); if (w2.d < got || got > want.d * 0.98) { pos = this.pull(c, w2.p); if (this.g.world.base !== null) pos.y = Math.max(pos.y, this.g.world.ground(pos.x, pos.z, c.y) + 0.25); } }
+      if (a.isActor && other.isActor && o.yaw === undefined && !abreast && !uneven) {
+        // try other leans on this side before crossing the axis or ending up behind someone
+        let best = null;
+        const cands = [[lean, side, 0], [lean * 0.5, side, 0.05], [0, side, 0.1], [Math.min(0.7, lean + 0.2), side, 0.25], [-0.2, side, 0.35], [lean, -side, 0.5], [0, -side, 0.55], [0.7, -side, 0.8], [0.95, side, 1.2]];
+        for (const [l, s, cost] of cands) {
+          const q = base + s * (Math.PI / 2 - l), w = l === lean && s === side ? want : solve(q);
+          const f = this.clear(c, w.p), p = f < 1 ? mix(c, w.p, Math.max(0.15, f - 0.05)) : w.p;
+          const crowd = Math.max(this.crowd(eye, p, [a, other]), this.crowd(e2, p, [a, other]));
+          const near = Math.max(this.intrude(eye, p, [a, other], T0 * asp * 0.7), this.intrude(e2, p, [a, other], T0 * asp * 0.7));
+          // one head hiding the other
+          const sepA = Math.abs(wrap(Math.atan2(eye.x - p.x, eye.z - p.z) - Math.atan2(e2.x - p.x, e2.z - p.z))), dd = Math.hypot(p.x - c.x, p.z - c.z);
+          const sc = cost + (f < 0.45 ? 3 : 0) + Math.max(0, 0.8 - f) * 1.5 + crowd * 1.5 + near * 0.8 + (sepA * dd < 0.55 ? 1 : 0);
+          if (!best || sc < best.sc) best = { sc, p };
+          if (sc < 0.05) break;
+        }
+        pos = best.p;
+        if (this.g.world.base !== null) pos.y = Math.max(pos.y, this.g.world.ground(pos.x, pos.z, c.y) + 0.25);
+      } else {
+        pos = this.free(c, ang, want.d, lift, side, abreast ? Math.atan2(fx, fz) : undefined, [a, other], [eye, e2], T0 * asp);
+        const got = Math.hypot(pos.x - c.x, pos.z - c.z), q = Math.atan2(pos.x - c.x, pos.z - c.z);
+        if (Math.abs(wrap(q - ang)) > 0.01) { const w2 = solve(q); if (w2.d < got || got > want.d * 0.98) { pos = this.pull(c, w2.p); if (this.g.world.base !== null) pos.y = Math.max(pos.y, this.g.world.ground(pos.x, pos.z, c.y) + 0.25); } }
+      }
       const r = fitHeads(pos, H, asp, opts);
       at = r.at; fov = clamp(2 * Math.atan(r.t) / RAD / (this.shown(40) / 40), o.fov ? o.fov * 0.7 : 20, 64);
-      if (o.soft && (this.intrude(eye, pos, [a, other], r.t * asp * 0.7) > 0.6 || this.crowd(eye, pos, [a, other]) || this.crowd(e2, pos, [a, other]) || Math.abs(wrap(Math.atan2(pos.x - a.x, pos.z - a.z) - facing)) > (uneven ? 2.5 : 1.9) || ((sep > 1.6 || uneven) && 2 * r.t * Math.hypot(pos.x - eye.x, pos.z - eye.z) > (uneven ? 2.3 : 2.1 * kk)) || (uneven && (sep > 1.9 || this.intrude(eye, pos, [a, other], r.t * asp * 0.8) > 0.2)))) return this.frame(a, 'medium', { ...o, angle: undefined });
+      if (o.soft && (this.intrude(eye, pos, [a, other], r.t * asp * 0.7) > 0.6 || this.crowd(eye, pos, [a, other]) || this.crowd(e2, pos, [a, other]) || Math.abs(wrap(Math.atan2(pos.x - a.x, pos.z - a.z) - facing)) > (uneven ? 2.5 : 1.9) || (!uneven && !abreast && other.isActor && Math.abs(wrap(Math.atan2(pos.x - other.x, pos.z - other.z) - y2)) > 2.3) || ((sep > 1.6 || uneven) && 2 * r.t * Math.hypot(pos.x - eye.x, pos.z - eye.z) > (uneven ? 2.3 : 2.1 * kk)) || (uneven && (sep > 1.9 || this.intrude(eye, pos, [a, other], r.t * asp * 0.8) > 0.2)))) return this.frame(a, 'medium', { ...o, angle: undefined });
+      // open both bodies a little toward the lens, as actors do on a set, so neither shows only a back
+      if (o.soft && !uneven && !abreast && other.isActor) for (const [p, q] of [[a, other], [other, a]]) {
+        if (p.fixed || p.path || p.attach || p.driven || p.loop !== 'idle' || p.st?.backwards) continue;
+        const to = Math.atan2(q.x - p.x, q.z - p.z), cur = p.faceTo ?? p.yaw;
+        if (Math.abs(wrap(cur - to)) < 0.8) p.face(to + Math.sign(wrap(Math.atan2(pos.x - p.x, pos.z - p.z) - to)) * T.openRad, true);
+      }
       // cheat the short one open to the lens
       if (uneven && eye.y > e2.y && !other.fixed && !other.path && !other.attach && other.loop === 'idle') { const to = Math.atan2(a.x - other.x, a.z - other.z); other.face(to + wrap(Math.atan2(pos.x - other.x, pos.z - other.z) - to) * 0.5, true); }
       fit = { a, b: other, ea: eye, eb: e2, k: 0.6, d: a.isActor ? sub(eye, a.eye) : null, d2: other.isActor ? sub(e2, other.eye) : null };
@@ -238,7 +265,7 @@ export class Camera {
         const axis = other && !askew ? base : null;
         const r = this.single({ a, eye, gaze, look, want, axis, span, fov, up, lift, room: snug ? room * 0.5 : room, o, asp, reach, lens, place, across, free: o.soft || o.angle === undefined || askew, shrink: o.soft && h0 > 0.7 ? 0.78 : 1 });
         // no clean single to be had this close: hold them both
-        if (r.fg > 0.12 && o.soft && other?.isActor && sep < 1.6 && !o.tried && Math.abs(other.eye.y - a.eye.y) < 0.4) return this.frame(a, 'two', { ...o, angle: 0.2, soft: false, tried: true });
+        if (r.fg > 0.12 && o.soft && other?.isActor && other.h > 0.6 && sep < 1.6 && !o.tried && Math.abs(other.eye.y - a.eye.y) < 0.4) return this.frame(a, 'two', { ...o, angle: 0.2, soft: false, tried: true });
         pos = r.pos; at = r.at; fov = r.fov;
       } else {
         pos = this.free(c, ang, d, up2, side, a.isActor && !down && o.yaw === undefined ? gaze : undefined, [a], undefined, th);
@@ -282,7 +309,7 @@ export class Camera {
   crowd(at, want, skip = []) {
     let worst = 0; const dx = want.x - at.x, dz = want.z - at.z, l2 = dx * dx + dz * dz || 1;
     for (const b of this.g.actors.values()) {
-      if (!b.visible || b.feed || skip.includes(b)) continue; const e = b.eye;
+      if (!b.visible || b.feed || b.h < 0.6 || skip.includes(b)) continue; const e = b.eye;
       if (!skip.length && Math.hypot(e.x - at.x, e.z - at.z) < 0.5) continue;
       const u = clamp(((e.x - at.x) * dx + (e.z - at.z) * dz) / l2, 0, 1), r = Math.max(0.3, (b.r || 0.3) * 0.9) + (b.kind === 'helmet' ? 0.15 : 0) + (skip.length === 1 ? 0.12 * u : 0);
       if (u < 0.08) continue;
@@ -295,7 +322,7 @@ export class Camera {
   intrude(at, pos, skip, th) {
     const dx = at.x - pos.x, dz = at.z - pos.z, d = Math.hypot(dx, dz) || 1, fx = dx / d, fz = dz / d; let worst = 0;
     for (const b of this.g.actors.values()) {
-      if (!b.visible || b.feed || skip.includes(b)) continue;
+      if (!b.visible || b.feed || b.h < 0.6 || skip.includes(b)) continue;
       const e = b.eye, qx = e.x - pos.x, qz = e.z - pos.z, z = qx * fx + qz * fz;
       if (z < -0.2 || z > d - 0.25) continue;
       const y = pos.y + (at.y - pos.y) * Math.max(0, z) / d; if (e.y + 0.2 < y - 0.5 * Math.max(z, 0.3) * th || b.y > y + 0.3) continue;
@@ -347,7 +374,7 @@ export class Camera {
     const { a, eye, gaze, look, want, axis, up, lift, room, o, asp, reach, lens, place, across } = S, g = this.g, portrait = asp < 1;
     const near = [];
     for (const b of g.actors.values()) {
-      if (b === a || !b.visible || b.feed || Math.hypot(b.x - a.x, b.z - a.z) > 9) continue;
+      if (b === a || !b.visible || b.feed || b.h < 0.6 || Math.hypot(b.x - a.x, b.z - a.z) > 9) continue;
       const k = bulk(b); near.push({ a: b, e: eyeAt(b), k, r: (b.kind === 'helmet' ? 0.36 : 0.27 * clamp(k, 0.7, 1.3)) });
     }
     const side = axis === null ? 0 : Math.sign(wrap(want - axis)) || 1;

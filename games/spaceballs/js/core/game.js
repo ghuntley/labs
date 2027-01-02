@@ -8,7 +8,7 @@ import { Camera } from './camera.js';
 import { Input } from './input.js';
 import { clamp, rng, hashStr, damp, wrap } from './util.js';
 import { STAGING } from './staging.js';
-import { DIRECTION } from './direction.js';
+import { DIRECTION, called } from './direction.js';
 import { cabin } from './blocking.js';
 
 const NEVER = new Promise(() => {});
@@ -390,12 +390,16 @@ export class Game {
     return rating;
   }
   listener(L, a, o) {
-    const D = DIRECTION[this.ch.id]?.[L.id], t = o.to || D?.to || L.to; if (t) { if (t === 'cam' || t === 'camera') return 'cam'; const r = this.thing(t, true); return r && a && r.feed !== a.feed ? (a.feed ? 'cam' : null) : r; }
+    const D = DIRECTION[this.ch.id]?.[L.id], t = o.to || D?.to || L.to; if (t) { if (t === 'cam' || t === 'camera') return 'cam'; const r = this.thing(t, true); if (!r && D?.to && this.set.marks?.[t]) return this.point(t); return r && a && r.feed !== a.feed ? (a.feed ? 'cam' : null) : r; }
     if (!a) return null;
     const ok = b => b && b !== a && !b.gone && b.visible && b.feed === a.feed;
     // a host holds court: everyone speaks to them
     const H = this.cover_?.host && this.thing(this.cover_.host, true);
     if (ok(H)) return H;
+    const named = !a.feed && this.cover_?.names !== false && called(L.text, a.id), nb = named && this.actors.get(named);
+    if (ok(nb) && nb.dist(a) < 10 && !['sleep', 'faint', 'lie'].includes(nb.loop)) return nb;
+    // or everyone is talking to a screen
+    if (this.cover_?.toward && !a.feed) return this.point(this.cover_.toward);
     if (ok(this.lastSpeaker)) return this.lastSpeaker;
     // opening an exchange, speak to whoever answers
     const nx = this.cover_?.next; if (ok(nx) && !a.feed && nx.dist(a) < 12) return nx;
@@ -405,6 +409,8 @@ export class Game {
     let best = null, bd = 7; for (const b of this.actors.values()) { if (b === a || !b.visible || b.o.extra || b.feed) continue; const d = b.dist(a); if (d < bd) { bd = d; best = b; } }
     return best;
   }
+  // A fixed point someone can speak to.
+  point(t) { const p = this.pos(t); return { id: typeof t === 'string' ? t : 'point', x: p.x, y: p.y, z: p.z, yaw: p.yaw || 0 }; }
   // Choose coverage for a line.
   // Coverage written for one line in direction.js. Returns true when it took the camera.
   direct(a, L, o, pre) {
@@ -468,7 +474,7 @@ export class Game {
     if (!kind && a.path && (k === 'ots' || k === 'close')) k = 'medium';
     const side = this.sideFor(a, to);
     if (to && C.turn !== false) { this.cheat(a, to, !S?.auto || S.on !== a); if (pair && C.cheat !== false) this.cheat(pair, a, !S?.auto || (S.on !== pair && S.with !== pair), true); }
-    this.cam.frame(a, k, { from: (a.path && !kind ? null : to) || undefined, side, angle: k === 'two' && dur < 2 && sep < 2.2 && pair && Math.abs(pair.eye.y - a.eye.y) < 0.5 ? 0.3 : undefined, track: a.path && k !== 'two' && k !== 'ots' ? true : undefined, soft: !kind, push: pre ? 0.1 : dur > 4 ? 0.08 : 0.04 });
+    this.cam.frame(a, k, { from: (a.path && !kind ? null : to) || undefined, side, angle: k === 'two' && dur < 2 && sep < 2.2 && pair && Math.abs(pair.eye.y - a.eye.y) < 0.5 ? 0.15 : undefined, track: a.path && k !== 'two' && k !== 'ots' ? true : undefined, soft: !kind, push: pre ? 0.1 : dur > 4 ? 0.08 : 0.04 });
     if (this.cam.s && dur > 6 && this.cam.s.p1) this.cam.s.dur = dur;
   }
   // Open a standing body toward the person it talks with, leaving the rest to the head. `now` hides the turn in a cut.
@@ -522,12 +528,12 @@ export class Game {
     if (r === true) return null;
     return this.rate(r);
   }
-  // Play a group of lines. o: { cam, side, house, host (whom everyone addresses), cues:{name:fn}, with, nocam, only, from, upto, turn, each }
+  // Play a group of lines. o: { cam, side, house, host (whom everyone addresses), toward (a point everyone addresses), cues:{name:fn}, with, nocam, only, from, upto, turn, each }
   async talk(group, o = {}) {
     const list = Array.isArray(group) ? group.map(i => this.lineOf(i)) : this.lines[group];
     if (!list) throw new Error(`unknown dialogue "${group}" in ${this.ch.id}`);
     const gen = this.gen, prevCover = this.cover_;
-    this.cover_ = { side: o.side, house0: o.house, host: o.host, kind: o.kind, off: o.nocam, turn: o.turn, cheat: o.cheat, away: o.away, fn: o.cover };
+    this.cover_ = { side: o.side, house0: o.house, host: o.host, names: o.names, toward: o.toward, kind: o.kind, off: o.nocam, turn: o.turn, cheat: o.cheat, away: o.away, fn: o.cover };
     this.talking++; this.covN = 0;
     let started = !o.from;
     // `after: n` resumes right behind line n, cues included
