@@ -1,0 +1,218 @@
+# h17 | The Barque of the Daemon | 386.M41 | Promody
+= Psychoarchaeology. / Ghul. / The Barque of the Daemon.
+
+@ 751-752 talk swamp:night | Grav walks | Tell Ravenor who Khanjar is
+with: Ravenor
+Ravenor: You weren't joking. I believe radicalism is inevitable. The measure is what good a man does before he is drawn too far.
+~ Do you share Gideon's creed?
+~p "Ignorance is a peril. So is this." | "Then we will watch each other, Gregor."
+~r "Then let us do some good while we can." | The field around his chair hums in agreement.
+
+@ 752-754 probe swamp:night | Ravenor's force tent | Question the eldar farseer
+who: Farseer
+with: Ravenor
+set: camp
+Farseer: The book is in his coat. It smoulders in his blood. It has yoked him to daemons.
+^ will | Drop your shield. "Look, and tell me I'm not loyal." | He is tempted. He does not look. "Do not come any closer."
+^ proof | "What is Ghul?" | "Seven worlds they made, and the greatest was Ghul. They fled a war and buried their dead king."
+^ guile | "Can the Codicium raise him?" | "Not even then."
+^ proof | "Then what lies in the tomb?" | Ravenor: "Kings are buried with treasures."
+>>Nayl: Fischig wants to come back. Cut him some slack, boss?
+>>Eisenhorn: Not now.
+& Kenzer's theory | Promody once held a Pre-Dawn culture, dead before even the eldar reached the stars.
+
+@ 754-757 rite swamp:cold | The séance circle | Walk through Glaw's visit
+mode: seance
+with: Ravenor, Kenzer
+* Three figures | An ogryn, a masked scout with an auspex, and a giant in a cape of blades.
+* The golden face | Bure's masterpiece, wearing the smirk of young Pontius Glaw.
+* Widen the circle | Shadowy psykers at the edge. Glaw held a séance of his own.
+* The city of black glass | Columns like mountains. Kenzer faints.
+* The spiralling inscription | A chart of the seven worlds. Ghul lies in system 5213X.
+
+@ 757-758 talk ship:dim | Infirmary of the Hinterlight | Say goodbye to Alizebeth
+with: Crezia, Antribus
+Antribus: She will not recover, short of a miracle. I believe she dreams an endless, tranquil dream.
+Eisenhorn: I won't turn them off. Not yet. Look after her, Crezia?
+Crezia: Of course. ...She can probably hear you. Tell her, Gregor. Do the right thing by one of us at least.
+> When we were alone, I spoke every word I had owed her for so many years.
+
+@ 759-759 duel ship:day | Training deck of the Essene | Spar with Kara on the long voyage
+mode: spar
+with: Medea
+boss: Kara Swole | assassin | 2
+> Twenty weeks to Ghul. We will meet Ravenor at Jeganda.
+
+@ 759-762 search study:warp | Aemos's suite | Examine Aemos's findings
+with: Aemos
+* Notes on the walls [mark] | His scrawl curls in the same spirals as the chart.
+* The glyph [doc] | "Y-Y-Yssarile!" The gilded clock chimes for no reason.
+* The billion-year war [doc] | A warlord who tried to usurp one of the great powers. There were only three then.
+* The barque [slate] | The daemon-king's war chariot, entombed beneath Ghul. "That, so I am told, is what Glaw wants."
+* The Codicium [book] | He holds it out and will not let go.
+& Xol-xonxoy | "Warped ones." The Doy of Mitas remember daemons who ruled once and would return.
+
+@ 762-764 probe study:warp | Aemos's suite | Force the truth from Aemos
+who: Aemos
+Aemos: Summon the daemonhost. Use one of Maxilla's astropaths. You did it on Miquol.
+^ mercy | "Get some rest." | "Whatever."
+^ will | "What did it say to you?" | He crashes to the deck.
+^ proof | "I never told you its name." | "It was there in the pages, soft as a whisper! It would tell me everything if I arranged its release!"
+^ will | Take him to isolation. | "It was true! Yssarile!"
+>> The clock was still chiming when I went back to burn the papers.
+
+# h18 | To the Last, to the Death | 386.M41 | Jeganda
+= Meeting at Jeganda. / Misplaced loyalties. / To the last, to the death.
+
+@ 765-768 probe industry:dim | Jeganda waystation lounge | Test Fischig's apology
+who: Fischig
+with: Medea
+> I vow that if I live I will destroy the Codicium and Cherubael both. Okeen, the station master, tells us everything except who is waiting.
+Fischig: I judged you too quickly. I'm here. Willing. Reconciled.
+^ proof | "How did you know I'd be here?" | Medea: "I told him! He's one of us."
+^ guile | "How did you get here?" | "A tramp trader dropped me a week ago."
+^ will | "Why are you psi-shielded?" | "Against this moment." He draws a bolt pistol.
+>> A psychic blow drops me. Burgundy-armoured guards pour in.
+>>Heldane: Eisenhorn. How simply vile to see you again.
+
+@ 768-772 rite ship:red | The seized Essene | Guard your mind from Heldane and Osma
+mode: resist
+with: Heldane, Osma, Fischig
+set: essene
+Heldane: Confess. Daemons, proscribed texts, a sheltered heretic.
+* Shield Kara | "There are five of us." I give up Aemos to hide her. Heldane orders him killed.
+* Grand Master Osma | My old nemesis now rules the Ordos Helican. "You're going to burn, Eisenhorn."
+* The book in my pocket | They searched for weapons and ignored a battered old book.
+* Command words | "Why would you need those?" Fischig begins to doubt.
+>> Kara's name slips out. Then the Essene tears free of its dock, and Heldane hurls Maxilla into the wall.
+
+@ 773-774 duel ship:fire | Bridge of the Essene | Hold off Grand Master Osma
+boss: Leonid Osma | brute | 4
+set: essene
+> Cherubael rises laughing from the astropathic vault.
+Eisenhorn: You wanted the daemonhost, grand master. Looks like you've got him.
+>> Pinned under his hammer, I see a turquoise beam take Osma. Maxilla lowers his ring.
+
+@ 774-776 rite ship:green | Bridge of the Essene | Drive Cherubael back
+mode: ward
+with: Eleena
+Cherubael: Hello, Gregor. It wasn't you that called me this time. This is the last time we play.
+* Keep Eleena close | It recoils from her deadzone.
+* Find the page | Heldane burns, pinned in the cracked deck.
+* The four runes of banishment | I thrust the open book in its face. It shrieks and burns through the floor.
+>>Maxilla: I told that brute none of you meant anything to me. I didn't mean it.
+>>Eisenhorn: I know.
+>>Maxilla: Thank you.
+
+@ 776-778 talk ship:fire | Smoke-filled corridor | Face Fischig one last time
+with: Fischig, Medea
+Fischig: Stop where you are. It's always been lies.
+> I turn my back, sure he won't shoot. Two bolt rounds take my knees.
+Fischig: Renounce the warp! Please! You're my friend and I can still save you!
+~ Fischig aims at your head.
+~p "The Emperor knows my heart, Godwyn." | "May the Emperor protect you, Gregor Eisenhorn."
+~r "I don't need saving." | "May the Emperor protect you, Gregor Eisenhorn."
+> He falls. Medea crouches beside me in tears and lets her needle pistol drop.
+
+@ 778-780 rite ship:warp | The dying Essene | Bind Cherubael into a new host
+mode: bind
+with: Aemos, Eleena, Kara
+Aemos: That book. It's all in here now. Word perfect.
+* Aemos stands in its path | He breaks the host with my runestaff and holds the daemon inside himself.
+* Wards in my own blood | Eleena holds the book open.
+* The only vessel left | Godwyn Fischig.
+* In servitutem abduco | "I bind thee fast forever into this host!"
+
+@ 780-781 run void:fire | Escape from Jeganda | Fly the pinnace clear
+hero: Medea
+mode: fly
+> The Essene falls burning into the gas giant and bursts into a disc of white fire.
+>>Aemos: Most... Most perturbatory...
+>> My oldest friend was gone.
+
+# h19 | Leaves of Darkness | 386.M41 | Ghul
+= In the Halls of Yssarile. / Leaves of Darkness. / In the name of the Holy God-Emperor.
+
+@ 782-786 talk xeno:night | The engraved gorges of Ghul | Advance with your band
+with: Kara, Medea, Eleena, Gustine
+set: gorge
+> Crude augmetic braces hold me up. Crezia warned the damage would be permanent. I told her to do it.
+Kara: All right, boss? You look furious.
+Medea: After you, Ironhoof.
+Ravenor: THE ASPECTS HAVE... Sorry. I forget you're hurt. There's a structure ahead with no doors.
+& Ghul | A lightless black sphere engraved with gorges nine hundred metres deep. Medea likens it to the prayer-carved fruit pits of Glavia.
+
+@ 786-790 deduce xeno:night | The gorge wall | Work out where the ambushers come from
+with: Nayl, Gustine, Medea
+> Kenzer finds a tiny spiral carving and is cut down by no one. Kraine dies fighting two janissaries who appear from nowhere.
+? What are the spiral marks? | Charts for entering Ghul's hidden dimensions | Grave markers | Vessorine trail signs | The gorges are only the knitting needles. Ghul's true reality is woven around them.
+>>Gustine: But it's solid rock!
+>>Eisenhorn: Only to us.
+
+@ 790-792 fight xeno:warp | Ambush in the gorge | Survive the ambush and call Cherubael
+mode: unleash
+with: Nayl, Kara, Medea
+set: gorge
+foes: soldier 4 / soldier 4, brute 1
+> Time to reset the odds. "Cherubael!"
+>> This Cherubael never laughs. It still wears something of Godwyn Fischig's face.
+>>Cherubael: Hurry. Up.
+
+@ 792-795 search xeno:dim | The plain before the mausoleum | Approach the tomb of Yssarile
+with: Gustine, Cherubael
+set: mausoleum
+* Breathable air [echo] | "Ghul has never been alive. It's never been dead, either."
+* Gustine [person] | The sight breaks him. I numb his mind to keep him moving.
+* My chronometer [device] | It ticks, but no time passes.
+* Forty-three lamps [window] | Glaw's adepts are reading the wall. The Codicium was the final key.
+*? Glaw's mind [echo] | "Glaw is up there."
+
+@ 795-798 fight xeno:dim | Lamp platforms on the tomb face | Seize a platform and storm the entrance
+with: Gustine, Cherubael
+set: mausoleum
+foes: cultist 3, soldier 1 / soldier 4
+>> I slip at the threshold. Cherubael catches me. I cannot bring myself to thank it.
+
+@ 798-799 talk xeno:green | The onyx plinth | Confront Pontius Glaw
+with: Glaw, Gustine, Cherubael
+set: barque
+> Below us sleeps the barque of the daemon-king, vast as a hive city.
+Glaw: Gregor Eisenhorn. The galaxy's most persistent bastard. ...Bure did a fine job. This is the hand I killed him with.
+Eisenhorn: Your daughter didn't take either of your names.
+Glaw: Maria. So headstrong. Another reason to kill you.
+
+@ 799-801 duel xeno:green | The onyx plinth | Fight Khanjar the Sharp
+with: Cherubael, Gustine
+set: barque
+boss: Pontius Glaw | glaw | 5
+Glaw: You don't think you're the only one with a pet? Poor Cherubael. You've treated him so badly.
+Eisenhorn: It's an "it", not a "him".
+>> Gustine falls. My staff and sword are gone. Glaw laughs.
+
+@ 801-803 rite xeno:fire | The edge of the plinth | Burn the Malus Codicium
+mode: ward
+set: barque, leaves
+Eisenhorn: You'd have won by now if you'd had the book. I suppose I'd have been mad to bring it.
+~ The book that has shaped half your life is in your hand.
+~p Tear out the pages. This ends here. | "No!"
+~r Mourn it for one heartbeat, then tear. | "No!"
+* Leaves of darkness | Burning pages whirl. Glaw snatches at them like a child.
+* Recall Barbarisater | The blade bites deep. The golden mask spins away.
+* Ewl caer | "In the name of the Holy God-Emperor of Terra, I call thee diabolus and here deliver thy sentence."
+>> Glaw falls into the gulf. Cherubael returns, scorched.
+>>Cherubael: You don't know how nasty I can be. Are we finished here?
+>>Eisenhorn: Yes.
+>>Cherubael: I'm going to have to carry you after all, aren't I?
+
+# h20 | Dossier Addendum | 392.M41 onward | Imperial archives
+= Notes concerning the key individuals in this account
+
+@ 804-804 search study:dim | The Imperial archives | Read what became of them
+* Gideon Ravenor [doc] | Oversaw the annulment of Ghul, destroyed by Battlefleet Scarus in 392.M41. Remembered for The Spheres of Longing.
+* Golesh Heldane [doc] | Survived Jeganda minus a leg. Killed on Menazoid Epsilon in 765.M41.
+* Nayl, Kara and Eleena [doc] | Joined Ravenor's staff. Nayl is believed to have died around 450.M41.
+* Crezia Berschilde [doc] | Chief Medicae at New Gevae until 602.M41. Her treatises became standard texts.
+* Medea Betancore [doc] | Ran her family's shipyard on Glavia. Vanished en route to Sarum in 479.M41.
+* Lord Rorken [doc] | Grand Master of the Ordos Helican for 315 years.
+* Gregor Eisenhorn [slate] | His eventual fate is not recorded.
+*? Cherubael [echo] | There is no archived mention of the being known as Cherubael.

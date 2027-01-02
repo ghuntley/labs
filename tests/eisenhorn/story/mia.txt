@@ -1,0 +1,86 @@
+# s01 | Four Deaths in Urbitane | 241.M41 | Sameter
+= Missing in Action / A ritual in mid-rise / The wheatear
+
+@ 257-261 deduce manor:dusk | Urbitane Excelsior | Review Captain Wrex's case
+with: Hansaard, Wrex, Fischig, Aemos
+set: viewport
+> I lost my left hand on Sameter. This is how it occurred.
+Hansaard: Four deaths in a month, linked by ritual mutilation. Frankly, it smacks of warp-corruption.
+? Who are the victims? | Mombril the evangelist, Grevan, Hewall and the midwife Fasple | Four Munitorium clerks | Four off-world traders | Only Lazlo Mombril was found alive, on a tannery roof. The others were hidden with care.
+? Why does Wrex rule out a lone predator? | Great effort went into hiding the bodies | The bodies were displayed in public | The victims were robbed | A cult hides its dead so its work can continue.
+>>Bequin: Suggesting there are other victims still to find.
+>>Aemos: On Alphex the cult took hands and tongues. On Brettaria—
+>>Eisenhorn: Enough, Aemos. There is a cell of Chaos in your city, minister, and I will find it.
+& Urbitane | Second city of Sameter, a declining agro-chemical world. Eclipsed by Thracian, it abandoned its pollution laws and sank into smog and acid rain.
+
+@ 261-263 probe slum:red | Tenement off Shearing Street | Question the superintendent
+who: Traves
+with: Wrex, Fischig
+> Every victim lived within a tight knot of streets. A shrine rosette hangs over the office door, pinned with a regimental stud.
+^ will | "What is your name?" | "Quater Traves." Weathered skin, metal sutures in his scalp, a gold ring bearing a wheatear.
+^ guile | Ask about the midwife. | "I sin her around."
+^ proof | Who has access to the roofspace? | "Ain't nobody. Shutter's locked and no one has a key." Someone did.
+
+@ 263-265 search slum:red | Scaffolding bar, mid-rise | Canvass the neighbourhood
+with: Bequin, Lund, Wrex
+* Omin Lund [person] | The barwoman has a prosthetic right arm and a wheatear tattoo. "Information?" "Not a brand I know." "You live around here?" "Live is too strong a word."
+* The soil stack [mark] | Where Hewall was found. Grevan alone was dumped in the bay.
+* Aemos's archive search [slate] | No taint on Sameter in two centuries. But Sagittar fifth marked twenty-one years since Klodeshi Heights on Surealis Six, where the Ninth Sameter Infantry fought.
+>>Wrex: They've found another one, inquisitor.
+
+# s02 | Still Fighting the War | 241.M41 | Sameter
+= Older dead / The killing room / S.I. IX
+
+@ 265-267 deduce ruins:storm | Tannery roof, Xerxes Street | Work out how Mombril reached the roof
+with: Fischig, Bequin
+> Three more bodies in a burned warehouse wall, bound with military tape, the oldest twelve years dead.
+? How did a blinded, maimed man reach a roof with no stairs? | He fell from the warehouse windows above | He climbed the fire ladder | His killers carried him up | "Well reasoned, Alizebeth." The warehouse belongs to Hundlemas Agricultural Stowage.
+
+@ 267 search industry:dim | Hundlemas warehouse | Search the third floor
+with: Fischig, Bequin
+Fischig: I had a feeling. Like we were being watched.
+* Cosmetic mesh [mark] | Wire stapled over a doorway folds neatly aside.
+* Stained sheeting [mark] | "This is where they did him." No cult marks anywhere.
+* Two rusty hooks [gear] | Something hung here recently.
+* Yellow chalk cross [mark] | I've seen that before somewhere.
+
+@ 268-269 fight industry:dim | Hundlemas warehouse | Repel the ambush
+with: Fischig, Bequin
+foes: sniper 1, gunman 1 / gunman 2
+Eisenhorn: Cease fire! Give yourself up! Inquisition!
+>> The sniper flees the way Mombril did. The lasrifle he dropped overloads behind me. Wrex shoots the second man at the door.
+>>Bequin: Did Fischig get his man? Of course he did.
+
+@ 269-271 deduce study:dim | Arbites Mid-Rise Sector-house | Identify the killers
+with: Wrex, Aemos, Betancore, Fischig
+Betancore: No results, Aemos? Most perturbatory.
+? What links the widened trigger guard, the tattoo "S.I. IX" and the wheatear ring? | Veterans of the Ninth Sameter Infantry | A Chaos cult from Hesperus | The Hundlemas guild | Five hundred and nineteen came home from Surealis Six thirteen years ago. Traves, Lund, Sodakis and Venik are all on the roll.
+? Why are they killing? | They believe they are still fighting the war | They worship the Warp | They kill for pay | They see daemons in every neighbour and think they do the Emperor's work.
+& The Ninth Sameter | Broken by sixteen months of war under twin white suns. Two hundred have since died of the cancers those suns gave them.
+
+# s03 | The Guildhall | 241.M41 | Sameter
+= Stand down / Medals / A hand for a hand
+
+@ 271-272 sneak ruins:storm | Guildhall of the Agricultural Fraternity | Slip inside unheard
+with: Fischig, Betancore
+foes: veteran 2
+> Seventy veterans cannot be traced. One flamer operator died screaming the Ninth's battle cry. This hall was their recruiting post, where they swore oaths beneath a hanging aquila and a yellow chalk cross.
+
+@ 273-274 probe cathedral:dim | Main hall of the guildhall | Offer the veterans a way out
+who: Lund
+with: Traves, Spake
+set: aquila
+> Twenty-three kneel singing the Battle Hymn of the Golden Throne. I join the verse and finish it alone.
+^ mercy | "The war is over. You can stand down." | Some begin to weep. "You lie," says Lund.
+^ seal | "I am Inquisitor Eisenhorn. I'm here to relieve you." | "Will we get medals?" asks a bearded man. "The gratitude of the God-Emperor will be with you always."
+^ proof | "You're still a fine shot, Omin Lund." | She looks at her prosthetic hand in shame.
+^ guile | Promise fair treatment. | "It's another trick!" shouts Traves. "He's here to kill us!"
+>>Spake: I want medals!
+
+@ 274-275 fight cathedral:fire | Main hall of the guildhall | Survive the last stand of the Ninth
+with: Fischig, Betancore
+foes: veteran 4 / veteran 4
+boss: Omin Lund | sniper | 2
+set: aquila
+>> Lund's shot takes my left hand. Mine throws her into the wall and brings the aquila down. They stood to the last. No more can be said of any Guard unit.
+>> A hand for a hand. I refused the prosthetic and waited two years for a graft on Messina. I have never been back. They are still finding the bodies.

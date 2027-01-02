@@ -1,0 +1,113 @@
+# h01
+@0 weary/Rorken:joke Verveuk:eager+/weary scorn
+@1 wry wry Menderef:warm|Menderef:angry grave/Menderef:shout/fear plead E:angry/plead
+@2 joke eager bitter eager shout shock angry
+# h02
+@0 rage grave resolve wry eager~vox proud angry eager joke
+@1 ask doubt ask tense
+@2 joke warm angry cold tender|plead resolve
+# h03
+@0 sly wry tell grave ask dread
+@1 angry resolve solemn tender solemn bitter cold
+@2 joy
+@3 proud/sad warm fear fear daze/joke
+@4 plead~vox angry|shout dread+
+# h04
+@0 dread fear scorn urgent joke~vox
+@1 grave ask wry ask grave
+@2 resolve doubt doubt grave resolve
+@3 dread dread/Rassi:fear awe dread/Rassi:hush shout
+# h05
+@0 grief sad fear resolve
+@1 shout flat~vox grief
+@2 cmd dread grave bitter cold cold dread dread
+# h06
+@0 Hapshant:angry~ghost/cold Voke:scorn~ghost/cold Betancore:doubt~ghost/cold Fischig:cold~ghost/bitter
+@1 dread hush sly cold dread
+@2 rage awe
+@3 fear cold dread sad doubt cold grave hush dread rite/rite+
+@4 shock cold doubt weary
+# h07
+@0 tell fear doubt cmd bitter
+@1 sad Cherubael:menace sly/angry/E:angry sly/E:scorn/gloat Verveuk:plead+/cold/E:cold cmd+ gloat
+@2 grave|warm angry grave grave grief
+@3 cold tell bitter sad
+@4 wry sad
+@5 grief tender
+@6 tender sad Medea:awe/warm Betancore:joy/Jarana:tender urgent
+# h08
+@0 Colyon:fear/urgent tense Etrik:menace~vox grave
+@1 tense joke grave
+@2 tense pain tense urgent~mind
+@3 sad
+@4 shout solemn joke grief
+# h09
+@0 urgent doubt resolve
+@1 urgent
+@2 urgent smug dread
+# h10
+@0 urgent cmd|cold flat dread
+@1 shock|grave ask ask scorn
+@2 angry wry scorn|warm dread doubt resolve dread
+@3 angry ask doubt/tell cmd~mind daze cmd shout tell pain/dread hush
+# h11
+@0 joke|tender grief tender sad angry grave grief+
+@1 tell tense ask Maxilla:tell~vox/dread
+@2 resolve wry joke|tense
+@3 tell grave grave grave grief grief
+@4 relief Crezia:fear/rage urgent
+# h12
+@0 rage plead scorn cold bitter tender sad/angry dread
+@1 tense
+@2 joke shock joke warm joke tender
+@3 Porter:warm tell tense
+@4 ask grave ask dread dread
+# h13
+@0 dread bitter warm grave sad wry resolve tell/Aemos:grave resolve warm
+@1 tell ask sly tender|ask wry
+@2 tense cmd/tense tense dread dread
+@3 fear urgent
+# h14
+@0 rite plead shout
+@1 cold+ proud wry
+@2 angry menace cold fear cmd wry joke
+@3 sly/cold gloat cold gloat shock sly scorn/cold shock/cold dread cold grief grave
+# h15
+@0 dread fear grave sad
+@1 warm|tender grief warm shock resolve grave relief ask warm
+@2 grave tense awe hush
+@3 rage plead bitter sad sad
+@4 awe
+@5 rage|weary warm sad resolve scorn plead angry proud plead grave sad cold Fischig:sad tender tell/sad/tell/Ravenor:grave
+# h16
+@0 warm tell sad proud
+@1 joke
+@2 grave shock shout|grave
+@3 grave ask dread ask Ravenor:dread
+# h17
+@0 grave ask doubt Ravenor:warm resolve warm
+@1 scorn angry tense/cold ask solemn ask cold ask grave warm cold
+@2 tense bitter dread awe tell
+@3 sad grief warm|tender grief
+@4 tell
+@5 tense Aemos:fear/dread awe dread/Aemos:eager dread
+@6 sly warm scorn cmd~mind shock cold fear+ rage dread
+# h18
+@0 resolve flat doubt plead doubt flat cold cold/shock urgent gloat
+@1 cmd resolve/bitter bitter/Osma:menace sly doubt/tell urgent
+@2 dread smug relief
+@3 menace tense grave proud pain tender relief
+@4 bitter pain plead+ dread solemn Fischig:grief cold Fischig:grief grief
+@5 awe awe pain grief rite+
+@6 awe pain grief+
+# h19
+@0 resolve ask joke shout|warm
+@1 dread ask awe shock cold
+@2 resolve/shout dread scorn
+@3 Cherubael:dread cold dread tense Cherubael:cold
+@4 bitter
+@5 awe gloat|menace cold sad|menace
+@6 gloat cold dread
+@7 smug grave Pontius:rage+ Pontius:rage proud proud solemn+ grave smug weary joke
+# h20
+@0 tell tell tell warm tell solemn grave dread

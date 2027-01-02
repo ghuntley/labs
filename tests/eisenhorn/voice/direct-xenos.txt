@@ -1,0 +1,156 @@
+// Performance direction for every spoken line, one token per line of each beat.
+// [Speaker:]mood[+|-][~effect]   a/b = per segment   a|b = turn mid-line   E = Eisenhorn
+# x00
+@0 Cogitator:flat~machine tell dread grave grave tell shout~vox
+@1 rage~vox tense fear+~vox grave
+@2 rage+~vox menace grave dread sly~vox
+# x01
+@0 grave tell tell weary resolve wry grave
+@1 doubt fear tell grave dread dread~mind ask resolve cmd tense
+@2 tense dread grave fear+
+@3 grief grief
+@4 cold tense tense~vox cold shock~vox cold angry~vox cmd bitter-~vox sad grave resolve menace cold+
+# x02
+@0 dread tense resolve cold doubt
+@1 sly~mind tense shout cold
+@2 scorn dread sad
+@3 tense awe scorn grave tense dread~mind urgent~vox cmd
+@4 shout proud~vox cold
+@5 proud grave wry wry~vox
+@6 eager cmd eager+ weary ask tell doubt bitter|sad bitter angry eager cmd angry
+# x03
+@0 cmd angry cold sad
+@1 tell tell/Lowink:sad/sad wry tell tell grief dread
+@2 grief rage shout~mind tell E:grave E:angry E:cold/tell
+@3 doubt cold tense grave weary ask cold
+@4 bitter grave sad ask eager doubt cold ask shock
+@5 eager angry tell wry
+@6 tell fear scorn weary cold
+@7 eager ask grave ask smug wry
+# x04
+@0 wry tell
+@1 wry wry joke shout
+@2 tense doubt plead cold fear
+@3 scorn angry cold tense cmd~mind shock/wry/Fischig:daze tell doubt dread grave shock
+# x05
+@0 pain grave bitter
+@1 eager ask grave ask scorn
+@2 plead sad weary cmd/cmd scorn/tense joke/E:cold grave shock
+@3 tell wry smug
+# x06
+@0 wry dread pain hush tense dread dread+ fear tell fear
+@1 sad dread
+@2 awe joy awe joke warm
+# x07
+@0 proud wry joke awe tell doubt doubt wry
+@1 tell joke|scorn grave proud hush
+@2 tender sad tender bitter solemn solemn sad sad tender cold warm
+@3 doubt wry cold smug wry
+@4 cmd doubt tense cmd flat dread
+# x08
+@0 urgent tense
+@1 urgent Cogitator:flat~machine/tense proud smug tense
+@2 relief joke
+@3 tell tell doubt grave tell joke
+@4 joy tell
+# x09
+@0 awe tell warm tell joke tell
+@1 smug joke+ wry E:smug sly E:cold/tell
+@2 urgent~mind tell eager resolve
+@3 hush~vox angry/wry tense tense
+@4 shout~mind urgent
+@5 shout urgent wry
+# x10
+@0 urgent tense Voke:cmd~mind/pain pain scorn pain relief proud wry
+@1 angry tell grave resolve bitter tell cmd scorn/tell
+@2 tell warm tell scorn tell tense tell hush hush~vox wry
+@3 hush
+@4 tell
+@5 Locke:bitter Urisel:angry hush/Malahite:eager hush awe menace
+# x11
+@0 dread joke dread
+@1 gloat scorn pain pain/bitter Oberon:scorn/tell Locke:sly/fear+/shock Locke:menace/pain/weary
+@2 tender tell bitter fear smug
+@3 dread urgent
+@4 rage urgent
+@5 cold rage
+@6 proud tell grave tell grave tense wry
+# x12
+@0 wry resolve tell scorn smug dread grave cmd wry dread
+@1 weary ask grave ask tell dread dread+ tense grave
+@2 warm bitter grave cold doubt dread
+@3 grave doubt ask cold bitter resolve
+# x13
+@0 scorn dread tense
+@1 tell tell/sad dread/Fischig:ask/cmd tell dread
+@2 doubt~vox tense fear~vox urgent~vox dread+
+# x14
+@0 proud fear/tell sad grave grave
+@1 tense ask grave tell
+@2 wry
+@3 dread tell/Fischig:grave/tell scorn Malahite:plead/cold
+@4 tense rage angry dread pain Dazzo:cmd+~mind dread
+# x15
+@0 dread shout rage urgent urgent eager~vox
+@1 menace~mind relief urgent~vox
+@2 angry tell scorn tense bitter wry
+@3 cold fear E:cold/shout tell scorn tense/menace shout urgent menace
+@4 joke tense
+# x16
+@0 urgent smug smug|joke tell/Maxilla:solemn~vox
+@1 relief doubt tense doubt grave
+@2 dread angry plead/dread fear grave/rage gloat cold/angry wry resolve
+# x17
+@0 sly sly tell wry grave doubt flat
+@1 tell
+@2 tell tell tense Lowink:fear/dread sly
+@3 tense grave dread eager
+@4 dread eager sly hush
+# x18
+@0 dread tense rage resolve awe
+@1 grave tell/Aemos:awe Betancore:doubt/tell dread/urgent awe Maxilla:joke~vox/dread
+@2 fear dread
+@3 cmd proud
+@4 fear ask dread cmd
+# x19
+@0 fear solemn solemn resolve
+@1 awe
+@2 dread wry~vox relief smug
+@3 dread/Saruthi:daze dread tense gloat
+# x20
+@0 shout angry cold urgent
+@1 hush awe pain
+@2 wry shout daze proud
+@3 sly~mind resolve daze gloat dread plead+ bitter
+@4 fear grave tense~vox fear joke+~vox
+# x21
+@0 awe tell grave wry tense tell grave
+@1 ask tell Cynewolf:doubt/E:proud tell resolve tell/cmd/angry proud solemn wry
+@2 dread angry smug sly grave
+@3 tell dread awe hush doubt
+@4 sad plead/E:cold awe tell tense/E:shock/gloat
+@5 grave scorn dread
+# x22
+@0 dread rite wry
+@1 joke/Aemos:warm tell/Betancore:sad/sad joke tell/Fischig:proud/joke Voke:warm
+@2 wry ask resolve ask resolve joke dread cmd~vox
+# x23
+@0 urgent awe
+@1 tell scorn joke tell shout~vox
+@2 cmd urgent tense
+@3 awe
+# x24
+@0 wry shout fear+ shout proud warm
+@1 grave dread cold dread
+@2 urgent awe tell tense cmd
+# x25
+@0 dread plead urgent eager~vox tense
+@1 cold solemn+ joke
+@2 gloat doubt/Molitor:smug bitter Cherubael:sly relief rage
+@3 urgent
+@4 dread rage dread
+# x26
+@0 sly cold menace sly cmd gloat awe/sly/warm tense resolve dread smug awe
+@1 doubt|angry~vox solemn
+# x27
+@0 warm warm weary resolve dread

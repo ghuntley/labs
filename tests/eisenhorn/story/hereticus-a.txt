@@ -1,0 +1,337 @@
+# h01 | The Case of Udwin Pridde | 386.M41 | Durer
+= The case of Udwin Pridde. / Small talk with Verveuk. / Something like vengeance.
+
+@ 556-560 search study:day | Eriale, Durer | Read the communiqués
+* Rorken's letter [doc] | Ailing, he asks me to preside over the Examination of Durer. Tolerate Koth and Menderef, and take on Osma's former pupil Bastian Verveuk. "He reeks of the puritan. Didn't we all at that age?"
+* Verveuk's letter [doc] | "You are an object lesson in devotion and puritanical duty!" He longs to hear of the dread Quixos.
+* My reply [slate] | "My lord, in which reeking pit of the Imperium do they raise such grovelling fools? You are deeply in my debt. G. E."
+
+@ 561-566 probe cathedral:gold | Imperial Minster of Eriale | Examine Udwin Pridde
+who: Pridde
+with: Menderef, Verveuk, Koth
+set: throne
+> One hundred and eighty-eight years old, presiding over the first of 260 cases. Bequin hides poetry inside her briefing.
+Eisenhorn: Generously paid, pardoner. Was it by the word?
+^ guile | Let Menderef feign dismissal. | "Then I am mistaken. ...You're a liar."
+^ proof | Cite the apothecary's ledger. | Blood, a murderer's hair, a doll of finger bone. "Green lights, Pridde!" "I did make those purchases!"
+^ mercy | Ask why. | "For my cattle. The apothecary said the warp was in the land."
+^ seal | Name his wife. | "Your wife of House Samargue asked you!" "Yes!"
+& The Examination | Koth the Amalathian, Menderef the Istvaanian, even-handed Poul Rassi, and Verveuk, who wisely chose Pridde as the lever into House Samargue.
+
+@ 567-571 talk cathedral:day | Minster sacristy | Endure Verveuk's admiration
+with: Verveuk, Rassi, Fischig
+Rassi: Don't look now, but your fan club is here.
+Verveuk: I yearn to know how you dealt with Prophaniti. And Cherubael.
+> I would never tell them the truth. How could I?
+Fischig: Paydirt, Gregor. We've found Thuring. And he's here.
+>>Eisenhorn: Enough! This Examination is suspended!
+>>Verveuk: This is highly irregular—
+>>Eisenhorn: I know!
+& Fayde Thuring | The warp-dabbler who killed Midas eighty years ago. Believed dead since 352 among the sacrificed of Amel Sanx's Hearthood on Hasarna.
+
+# h02 | Arming for Battle | 386.M41 | Durer
+= Betancore, blood up. / Fischig's briefing. / Arming for battle.
+
+@ 572-573 talk street:day | Minster square, Eriale | Board the gun-cutter
+with: Fischig, Rassi, Verveuk, Kara
+set: cutter
+Menderef: You can't just suspend a Court of Examination!
+Rassi: This is holy work you're abandoning.
+Eisenhorn: I'm set on a true heretic. Come along if you don't believe me.
+Rassi: Very well.
+Medea: Aegis descending, the Armour of God, by two.
+> The cutter drops into the square in a storm of blossom. Kara Swole, Duclane Haar and Bex Begundi pile aboard.
+Eisenhorn: Verveuk! What are you doing here?
+Verveuk: I go where you go, lord.
+Kara: He looks like a ninker to me.
+
+@ 574-577 deduce ship:dim | Chart table | Review Fischig's audit
+with: Fischig, Bequin, Aemos, Begundi
+? Who is "Illiam Vowis"? | Fayde Thuring, confirmed by Nayl's gene-scan | A legitimate aeronautics dealer | One of Amel Sanx's doubles | A year on Durer buying machine parts and hiring tech-adepts, with no workshop on record.
+? Where has he gone? | Miquol, an abandoned polar island | Haynstown | Finyard | Nayl followed him there and has not checked in.
+& My conscience | Aemos gave me wisdom, Bequin was my emotional rudder, and Fischig was my moral compass. I turned down Rorken's offer to succeed him; I was happiest in the field.
+& The retinue of 386 | Kara Swole, acrobat of Bonaventure. Duclane Haar, marksman of the 50th Gudrunite. Bex Begundi, gunslinger of Sameter. Dahault, my astropath of twenty years.
+
+@ 578-580 talk ship:dim | Cockpit | Steady Medea
+with: Medea
+Begundi: We're after the guy who popped Dee's dad, right?
+Eisenhorn: This is just a job, Medea. You can stand down.
+Medea: All my life I've waited for this! Literally!
+Eisenhorn: Then don't let emotion cloud it.
+Medea: Gregor? Kill the bastard. Please.
+>> I arm myself with bolt pistol, runestaff and the reforged Barbarisater. The blade purrs.
+
+# h03 | Miquol | 386.M41 | Durer
+= Miquol. / Durer PDF listening station 272. / The turnabout.
+
+@ 581-583 search coast:cold | Landing crag, Miquol | Inspect the landing site
+with: Fischig, Haar, Kara
+set: sea, cutter
+Eisenhorn: Stay aboard, Bastian. I need someone I can count on watching the cutter.
+* The funicular [device] | Frayed cables climb a hundred metres of cliff. We'll take the stairs.
+* Chartered ekranoplane [crate] | From Finyard, locked and empty. Room for twenty.
+* Four dead mariners [body] | Each shot in the back of the head a day ago.
+? Why kill the crew who brought them? | They don't plan to leave the way they came | To save the fare | The crew mutinied | Whatever Thuring intends, it doesn't need a boat home.
+
+@ 583-584 talk coast:cold | Beside the cutter | Swear an oath to Medea
+with: Medea
+set: cutter, sea
+Medea: I'm coming with you!
+Eisenhorn: You're the only one who can fly. You'll be there when it ends. I swear it.
+Medea: The Glavian way. On your gravest secret.
+~ Once, my gravest secret was that I loved Alizebeth.
+~p "On my gravest secret." | We clasp hands. How things change.
+~r Swear it, knowing you may have to break it. | "On my gravest secret."
+
+@ 584-586 sneak ice:storm | Listening station 272 | Advance through the abandoned station
+with: Fischig, Haar
+foes: soldier 2
+set: dish
+Rassi: This is almost an adventure. I'd forgotten how much I liked this.
+
+@ 586-588 probe slum:dim | Derelict longhouse | Calm the old priest
+who: Dronicus
+with: Fischig, Rassi
+^ seal | Show him your rosette. | "Pater Hershel Dronicus. While there is a chapel there is a parish, and so a priest." Thirty years alone.
+^ guile | What has he lived on? | "Fish. Are you hungry?"
+^ mercy | Why is he hiding? | "They drove me out of my hangar. They are mending their god."
+^ proof | What god? | "Not mine! But it's big. Gods are big, aren't they?"
+^ will | Let Rassi ask how many. | "Nine god-smiths. And the other nine. And fourteen. And five..." "I'm not mad. Do you have any fish?"
+
+@ 588-591 fight ice:storm | Streets of station 272 | Break the god-smiths' soldiers
+with: Begundi, Fischig, Kara
+foes: soldier 4 / soldier 4, heavy 1
+set: dish
+Medea: Thorn? Desiring Aegis? Pattern oath? Gregor, let me come!
+Eisenhorn: No, Medea! ...Reveal yourselves!
+>> A psychic shock fells us all but Bequin. The hangar roof bursts and something vast stands up. Thuring has a Battle Titan.
+
+# h04 | Cruor Vult | 386.M41 | Durer
+= Cruor Vult. / Fleeing the giant. / A terrible long shot.
+
+@ 592-596 run ice:fire | Burning streets of station 272 | Flee the Chaos Titan
+mode: flee
+with: Fischig
+set: chaostitan
+> Cruor Vult. Sixty metres, two and a half thousand tonnes, hung with thousands of skulls, a chrome skull for a head.
+Fischig: We can't fight that!
+Bequin: What is an option, then? Dying?
+>> Shrapnel lodges in Fischig's shoulder. An explosion to the west draws the giant off.
+>>Nayl: That was the best diversion I could come up with.
+& Cruor Vult | "Blood wills it." A traitor Warlord Titan with a gatling blaster, a plasma cannon and a segmented tail.
+
+@ 596-598 deduce slum:dim | Store barn | Hear Nayl's intelligence
+with: Nayl, Fischig
+Nayl: The archenemy penned Titans here during the occupation. Three of them, sealed in a cavern. Thuring commands this one himself.
+? Why has it only fired its blaster? | Its reactors can't yet power the energy weapons | It's toying with us | Its cannons were removed | "Lucky us."
+? Where can a Titan be hurt? | Through the psychic mind-impulse link | Its knee joints | From the air with the cutter | A terrible long shot.
+
+@ 599-600 talk cathedral:dim | Dronicus's chapel | Propose the long shot
+with: Rassi, Bequin, Kara
+set: altar
+Eisenhorn: Poul and I force a way into its mind with the runestaff. Then Alizebeth takes the staff and pours her blankness into its heart.
+Kara: Will that work?
+Bequin: Will it?
+Eisenhorn: I don't know.
+Rassi: So be it. Come on, Gregor.
+
+@ 601-603 rite dream:red | Inside the mind of Cruor Vult | Reach the heart of the Titan
+mode: read
+with: Rassi
+set: chaostitan
+* Drowning in black ooze | Rassi hauls me up under a sky of flies.
+* Cherubael | The mere thought stirs this world. "Whatever you're thinking, stop it. I pity you."
+* Ten thousand years of slaughter | The gates of Terra through fire. Horus. The whole Heresy.
+* The dead princes | Ghosts of every commander sit on one throne. "Now, I think..."
+>>Eisenhorn: Alizebeth!
+
+# h05 | The Unthinkable | 386.M41 | Durer
+= My plan fails. / Damn Verveuk all to hell. / The unthinkable.
+
+@ 604 talk cathedral:dim | Dronicus's chapel | Face the failure
+with: Nayl, Fischig, Begundi
+> She was killed. Not at once. The Titan's recoil broke her mind and threw her across the chapel. Three sets of fingerprints are scorched into the staff.
+Nayl: She's hurt bad, boss.
+Haar: We're dead now, aren't we?
+> I draw Barbarisater and run for the door. One man with a sword against a Titan.
+
+@ 605-607 run ice:fire | Lakeshore | Watch the gun-cutter fall
+mode: flee
+with: Begundi
+set: chaostitan, dish
+Eisenhorn: Thorn to Aegis! Belay! Belay!
+Medea: Aegis responds to Verveuk. The matter, quite done.
+>> Damn Verveuk. The cutter is torn from the sky and destroyed on the shore. Rassi pours fire through my staff like kisses into a whirlwind. He and Haar cease to exist.
+
+@ 608-609 rite ice:warp | Vitrified shore | Do the unthinkable
+mode: bind
+set: chaostitan
+Eisenhorn: Bex, get Kara and run.
+> I had something more powerful than a Titan. If I dared.
+~ Kneel in the path of Cruor Vult.
+~p Beg the Emperor's forgiveness as you begin. | Disgusted with myself, I began anyway.
+~r Speak the words without hesitation. | The verses came back more easily than they should have.
+* The sacrifice | Haar and Rassi would have to serve.
+* Verses of the Malus Codicium | Words I once struggled to forget.
+* Not one word wrong | Or something far worse than Cruor Vult takes us all.
+
+# h06 | Chaos Against Chaos | 386.M41 | Durer
+= Chaos against Chaos. / The price. / The consequence.
+
+@ 610-611 search dream:cold | Voices of the past | Answer the warnings you remember
+with: Hapshant, Voke, Betancore, Fischig
+* Hapshant [person] | "A servant of the Inquisition who makes Chaos his tool is a greater enemy than Chaos itself!" I was not fooling myself.
+* Voke [person] | "'Know your enemy' is the greatest lie we own. You know what happens to practitioners. The Inquisition comes for them." Voke misunderstood the fineness of the line.
+* Midas [person] | "Don't they understand that getting close to the warp is death?" This was the opposite.
+* Fischig [person] | "I'd shoot you myself." It wasn't that simple.
+
+@ 611 fight ice:storm | Lakeshore of Miquol | Unleash Cherubael on Cruor Vult
+mode: unleash
+boss: Cruor Vult | titan | 5
+set: chaostitan
+> Across a sub-sector, through thirteen locks beneath my home on Gudrun. I woke it. I set it free.
+Eisenhorn: Cherubael?
+Cherubael: Yessss?
+Eisenhorn: Kill it.
+>> The Titan bursts from the waist up. Cruor Vult is dead. Fayde Thuring is dead. And I am unconscious, which means Cherubael is free.
+
+@ 612-614 fight ice:storm | Wreck of Cruor Vult | Hold off the unbound daemon
+mode: survive
+boss: Cherubael unbound | star | 5
+Cherubael: Just words, Gregor. I liked you. And you tricked me, trapped me, used me. Shut up so I can hear myself kill you.
+>> It is like fighting a star. Then old Dronicus runs out praising the Emperor, holding up the chapel's aquila, and the daemon recoils.
+
+@ 615-616 rite ice:warp | Lakeshore | Bind Cherubael into a new host
+mode: bind
+with: Verveuk
+Verveuk: M-master...
+Eisenhorn: Bastian, are you a true servant of the Emperor? And are you pure?
+~ He thinks you have come to rescue him.
+~p "Forgive me, Verveuk." | "Of course, master. F-for what?"
+~r "What must be done." | I will pay for this before the Golden Throne. Not today.
+* Runes of the Codicium | Daubed on brow, throat and heart.
+* The litany of servitus | Dronicus flees into the lake with burning hands.
+* "In servitutem abduco!" | "I bind thee fast forever into this host!"
+
+@ 616-617 talk ice:storm | Lakeshore | Face Fischig
+with: Fischig, Cherubael
+Fischig: What in the name of hell happened here? What is that?
+Eisenhorn: I have trapped a daemon. Verveuk gave his all to the Emperor.
+Fischig: How did you know the means to bind a daemon? He was dead before you used his body, wasn't he?
+> I didn't answer. Across the lake, the reinforcements Alizebeth had summoned were finally arriving.
+
+# h07 | Her Heart's Desire | 386.M41 | Gudrun
+= Taking leave of Miquol. / Gudrun, sanctuary. / Her heart's desire.
+
+@ 618-619 talk ice:dim | Lakeshore of Miquol | Leave Fischig in charge
+with: Fischig, Medea, Aemos
+> Nayl and Begundi take Bequin and Kara to Messina. Then the one good news of the day: Medea dragged Aemos clear of the wreck. They saw everything.
+Medea: Gregor... what did you do?
+Fischig: What did she mean?
+Eisenhorn: Take my rosette. See the other Titans destroyed.
+Fischig: I'll do my job. Have I ever let you down?
+
+@ 619-622 probe ship:warp | Armoured hold of the Pulchritude | Resist Cherubael's ploys
+who: Cherubael
+set: chains
+> Each day I pray in the chapel for Rassi, Haar, Dahault and Verveuk. Each day I check the sigils in the hold.
+^ seal | "He wants you dead." | "Both." I slap him. "You are bound, and you will be respectful."
+^ guile | Refuse his friendship. | "You and me, friends. Or release me and call it even." "How stupid do you think I am?" "Worth a try. Being bound gives me ample opportunity to corrupt you."
+^ proof | Unmask the false Verveuk. | "Master! I forgive you! Cut me free!" I point to the rune of voiding. "Bastian is dead. I killed him."
+^ will | "You are mine and you will stay mine." | "Just one thing. How does it feel to be a murderer?"
+
+@ 623-626 talk ship:gold | Aboard the Pulchritude | Confess to Aemos and Medea
+with: Aemos, Medea
+set: viewport
+Aemos: I try to believe my beloved inquisitor hasn't crossed a line with no crossing back. Checkmate. ...If I thought you a demented radical, would I be playing regicide with you?
+Medea: Daemon-what? I don't care. But you swore on your secrets. I want the darkest one.
+~ Medea asks about Cherubael.
+~p Tell her only what the oath demands. | Even that is more than anyone should know.
+~r Tell her everything. | I needed a confessor and Bequin wasn't there. God-Emperor forgive me.
+
+@ 626-628 search wild:day | Grounds of Spaeton House | Come home to Spaeton
+with: Jarat, Kircher, Psullus
+* The hidden watchtower [slate] | I leave Cherubael's warded pod in a ruined tower three hundred kilometres south.
+* The household [person] | Jarat, Kircher, Psullus, Eleena Koi of the Distaff, the astropath Vance, and newcomers Litu, Kronsky and Altwald.
+* The oubliette [mark] | I burn away every trace. Once even a vat-grown host had been a hard decision.
+* Krauss's maze [plant] | Orchards, a sulleq lawn, the Bay of Bisheen. I avoid the library and think of Alizebeth.
+
+@ 628-631 duel arena:dawn | The pugnaseum | Spar with Medea
+mode: spar
+boss: Medea | assassin | 2
+> Kircher beats me five-love. Medea chooses live blades and power-bucklers.
+>>Medea: I never wanted revenge. It doesn't feel like anything.
+
+@ 632-633 talk coast:day | Terrace of Spaeton House | Learn what Medea needed
+with: Medea
+set: sea
+Medea: Stop trying to be my father. You know things but you don't feel them. I needed what Thuring took. I needed to know my father.
+Eisenhorn: I can give you that, in part.
+
+@ 633-636 rite dream:cold | Memories in a cerise jacket | Show Medea her father
+mode: seance
+with: Medea, Betancore
+* Sunrise over the Stilt Hills | His laugh, his cologne, his hands on the controls.
+* Grief for Vibben | I hurry Vance past it.
+* The wedding at Glavia Glavis | "That's my mother!" Jarana Shayna Betancore.
+* Taywhie Lake | "Really? Really?" "Yes, Midas. Really."
+>> My vox shatters the séance. Static, then distant las-fire. I snatch up Midas's needle pistol and run.
+
+# h08 | The Fall of Spaeton House | 386.M41 | Gudrun
+= The fall of Spaeton House. / For our lives. / Sastre, loyal Sastre.
+
+@ 637-638 search manor:night | Halls of Spaeton House | Find out what is happening
+* Litu and Colyon [person] | "Raiders, sir. From the west gate and the stables." I send them to hide in the orchards.
+* Security monitor [console] | Every defence shut down at source with an authorised code.
+* The hand vox [device] | "Eisenhorn. You are dead, Eisenhorn."
+* Rocef Urben [body] | One of Kircher's men, cut down in the doorway.
+
+@ 638-640 fight study:fire | My ransacked study | Cut down the masked raiders
+mode: null
+with: Aemos
+foes: soldier 3 / soldier 3
+> Carnival masks: carnodon, mermaid, clown, serpent, grinning sun. Psy-shielded. Someone prepared.
+Aemos: Gregor, I think I've jammed your bloody gun.
+>> Psullus lies dead at my desk, where I sent him. I take Barbarisater, the staff and the Malus Codicium. Aemos sees the book.
+
+@ 641-642 talk manor:fire | Scullery | Gather the survivors
+with: Eleena, Sastre, Aemos
+> Five heavy speeders. A small army. The stables are gone.
+Sastre: Kircher held the main hall against twenty. He told me Kronsky let them in. The new man.
+> I reach out with my mind and Vance answers.
+Eisenhorn: Tell Medea "The Storm Oak".
+
+@ 643-644 sneak wild:night | Orchard behind the maze | Slip away through the orchard
+with: Aemos, Eleena
+foes: soldier 3
+> I send a garden servitor wandering toward the pursuers. I never learned what became of Jarat.
+
+@ 644-646 fight wild:night | Perimeter fence | Hold the raiders at the fence
+with: Sastre
+foes: soldier 4 / soldier 3
+Sastre: Go! You won't get far unless someone slows them down. Give me a bloody weapon!
+Eisenhorn: The Emperor will remember you, even if I don't live to.
+Sastre: You damn well better had, sir.
+>> My boltgun fired behind us for some time. Then it fell silent.
+
+# h09 | The Storm Oak | 386.M41 | Gudrun
+= The Storm Oak. / Going back. / Making Midas proud.
+
+@ 647-649 run wild:night | The wild forest | Find the Storm Oak
+mode: pursue
+with: Aemos, Eleena
+>> Beneath the lightning-split giant waits Medea's Urdeshi turbofan. I arm its las-lance and feel Vance scream in my mind, urging Medea to run.
+>>Aemos: We're heading north.
+>>Eisenhorn: Yes. We're going back.
+
+@ 650-653 fight wild:night | The spinney | Rescue Medea
+with: Eleena
+foes: soldier 4 / soldier 3
+> I sweep the raiders with the lance. Medea breaks cover in her father's cerise jacket and is shot down.
+
+@ 653-657 fight wild:night | Under the canopy | Mouse becomes cat
+mode: fly
+foes: fighter 2 / fighter 1
+Aemos: She's alive, but she needs a medic.
+Eisenhorn: Scratch one.
+>> I go vertical through the canopy and the last pursuer hits a tree. Midas would have been proud. He always said the overlooked detail gets you killed. It comes in from the north, autocannons flashing.

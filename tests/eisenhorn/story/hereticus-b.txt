@@ -1,0 +1,277 @@
+# h10 | Khanjar the Sharp | 386.M41 | Gudrun
+= Down. / Doctor Berschilde of Ravello. / Khanjar the Sharp.
+
+@ 658-661 fight wild:night | Crash site in the forest | Seize the fourth speeder
+foes: soldier 1
+boss: Speeder gunner | heavy | 1
+> I drop from a beech onto the hovering speeder and swing in boots first.
+>>Eisenhorn: Set down. Now. ...Name?
+>>Tarl: Eino Goran.
+>> A cheap emplated identity, riveted in place with great force. We fly south in the stolen craft. No one has come to aid Spaeton. I can trust no one.
+
+@ 662-667 deduce manor:day | Doctor Berschilde's drawing room, Ravello | Identify the raiders
+with: Aemos, Eleena, Crezia
+Crezia: Gregor? This isn't social, is it? ...She's dying. I'll do what I can.
+Aemos: So, who is this again?
+? What do the pilot's tattoos reveal? | A repatriation bond in Base Futu: Vessorine janissaries | A Chaos cult brand | Arbites service marks | Mercenaries from the feral world of Vessor, loyal to the Emperor only when his name is stamped on coin.
+& Crezia Berschilde | Professor of anatomy at Ravello. She grafted my new hand on Messina after Sameter, and I nearly married her. I had not seen her in twenty-five years.
+
+@ 667-671 talk manor:dim | Crezia's sitting room | Ask Crezia for sanctuary
+with: Crezia
+Crezia: Twenty-five years! And you turn up armed and on the run.
+Eisenhorn: I probably shouldn't mention the mercenary tied up in my speeder. I trust you. No one knows we were ever associated.
+Crezia: Associated? You know how to flatter. ...What do you need?
+> She kept my clothes all these years. In my coat I find the Malus Codicium, silent as ever. The Necroteuch stung. This book seeps in unseen.
+~ Was this how Quixos went blind to his own fall?
+~p Resolve to deal with it once clear of Ravello. | I shut it in the nightstand.
+~r It has served you well. Keep it close. | It is only a book. I tell myself that twice.
+
+@ 672-678 probe prison:dim | Box room | Strip away the janissary's false identity
+who: Tarl
+with: Crezia
+Crezia: I won't be party to torture. Give him a chance to volunteer first.
+^ guile | "What colour is the sky?" | "This sky? Blue." His height he gives in kwen, a Vessorine measure.
+^ will | "Who was your target?" | "Eisenhorn. Chill 'em all. Burn the place. Orders from Clansire Etrik."
+^ seal | "What is your name, janissary?" | "Sire! Vammeko Tarl, sire!"
+^ proof | How many were hired? | The whole clan, eight hundred, on Heveron twenty weeks ago. Seventy for Gudrun, staged from Piterro off the ship Beltrand.
+^ will | Who set the veils? | "A woman. Psyker. Maria Tarray." Jade eyes look back into my head.
+^ will | One last question: the client. | "Khanjar. Khanjar the Sharp."
+
+# h11 | Death Notices | 386.M41 | Gudrun
+= Adept Cielo. / Death notices. / Dangerous kindness.
+
+@ 679-682 talk manor:dawn | Crezia's kitchen | Speak honestly with Crezia
+with: Crezia, Aemos
+Crezia: I take it back. It won't be your diet that kills you, Gregor. ...How's Alizebeth?
+Eisenhorn: She's dying. Or already dead.
+Crezia: Then go to her. Tell her before it's too late.
+Eisenhorn: She knows.
+Crezia: Of course she knows! But you never told her?
+Aemos: Gregor. Spire eleven of Messina Prime has been destroyed. Ten thousand dead.
+> The Distaff. Bequin, Nayl, Kara, Begundi. Grief nearly unmade me. Three times that night I had to turn back from despair.
+
+@ 682-684 deduce study:day | Crezia's study | Send warnings through Adept Cielo
+with: Cielo, Aemos
+Cielo: Everything's in order, Mr Eising.
+> Through my hidden "Aegis" mailbox I warn every agent I have, and send one word beyond the sub-sector: Sanctum.
+? What do the replies show? | Fischig is coming, Sanctum answers, and every other agent is gone | All agents are safe | The Inquisition has seized my accounts | "Sanctum arising, in fifteen." Messina, Thracian, Hesperus and Cartol return undeliverable.
+
+@ 685-687 talk manor:dusk | Kitchen at sunset | Talk with Eleena
+with: Eleena, Crezia
+Eleena: I may be the last untouchable alive. I'm staying. And everyone knows you love Madam Bequin.
+Eisenhorn: Everyone knows, do they?
+Crezia: Talk some sense into him, will you? And I'm worried about our guest's bonds.
+
+@ 687-690 search study:night | Kitchen table | Read Aemos's death notices
+with: Aemos, Crezia, Eleena
+* Maria Tari [slate] | Cultist, escaped on Hallowcan, wanted on Felthon and Sanseeta. Claims to be born on Gudrun, where no such name exists.
+* Messina [doc] | The Thorn Institute, 11,600 dead at the same hour Spaeton was hit.
+* Cartol and Thracian [doc] | Leres Phinton's team murdered. Barned Ferrikal's office firebombed.
+* Hesperus and Sarum [doc] | Witte and Blaek shot. Interrogator Devra Shiborr found dead in her cover identity.
+* Sameter [doc] | Inquisitor Nathun Inshabel's home obliterated. He is among the dead.
+>>Eisenhorn: They're all dead. Every thread. All in the same hour.
+
+@ 690-692 search manor:night | The darkened house | Check on the prisoner
+with: Crezia, Eleena
+* Eleena's empty bed [mark] | She was only in the washroom.
+* Frayed bindings [gear] | "I only loosened them a little." "You did what?"
+* Phabes [body] | Dead in the hall. Tarl knows who and where I am. We have to run.
+
+# h12 | The Trans-Atenate Express | 386.M41 | Gudrun
+= Into the night, into the mountains. / The Trans-Atenate Express. / A prompt from the dead.
+
+@ 693-695 probe manor:night | Crezia's house | Persuade Crezia to flee
+who: Crezia
+Crezia: No. No way. This is my home, and look what you've done!
+^ mercy | "I'll make amends. Stay alive so I can." | "Fine words. I'm going back to bed."
+^ guile | "Medea will die without a doctor." | "You clever bastard. I don't know why I ever loved you."
+^ mercy | "I know why I loved you. You always did the right thing." | She walks out. Later: "Help me, damn you all!"
+>> I nearly leave the Codicium in the drawer. Perhaps it wanted to be forgotten.
+
+@ 695-699 run mountain:storm | The Esembo Pass | Cross the mountains by snow-trak
+mode: drive
+with: Crezia
+> At Gruj, a message from Harlon Nayl. Alive. I send him to New Gevae and rent a snow-trak as Torin Gregori. A small yellow flier shadows us. Vance's death-scream wakes me again.
+
+@ 699-702 talk train:night | Dining car, Trans-Atenate Express | Dine with Crezia
+with: Crezia
+set: banquet
+Crezia: We are fleeing for our lives on the most opulent train on Gudrun. I suggest we do it in style.
+Eisenhorn: You packed a gown?
+Crezia: I like to be ready for anything. I should have put a gun to your head years ago.
+Eisenhorn: I own a first edition of your book. Read it twice.
+Crezia: You always were a heretic in that regard.
+> I tell her about Nayl. It was a fine night. I have not known its like since.
+
+@ 703-704 search mountain:dawn | Fonette station | Stretch your legs at the halt
+set: train
+* The porter [person] | "Twenty minutes, sir."
+* Timetable [slate] | Four hours to Locastre, a forty-five minute halt, then the long run to New Gevae.
+* The landing field [window] | As we pull out I glimpse a small yellow flier among the berthed craft.
+
+@ 704-706 deduce train:day | Cabin, car three | Unmask Khanjar the Sharp
+? Which victim doesn't fit? | Nathun Inshabel, an inquisitor in his own right | Barned Ferrikal | The Distaff | Our only link was the hunt for Quixos.
+? Which world ties "khanjar" and "Tarray" together? | Quenthus Eight | Hallowcan | Mekanique | A war knife and a clan name on the world where a certain heretic crossed the line. The Tarry line on Gudrun ended 350 years ago.
+>> I knew who my enemy was.
+
+# h13 | End of the Line | 386.M41 | Gudrun
+= Locastre. / Full stop. / End of the line.
+
+@ 707-710 talk train:storm | Cabin in the blizzard | Name your enemy to Aemos
+with: Aemos
+Aemos: Pontius Glaw...
+Eisenhorn: He's killing everyone who knows he exists. And he only exists because I kept him secret and gave him a body.
+Aemos: Without him Quixos would not have fallen. Victory comes at a price. The measure of you is what you do about it.
+~ How do you answer for the bargain on Cinchare?
+~p "I should have handed him to the ordos." | Aemos: "We can play the 'if only' game all day."
+~r "I'd use the enemy's arsenal again." | Aemos nods slowly. "Then pay the price with open eyes."
+~n "I correct my mistakes." | Aemos: "I have no doubt of that."
+
+@ 710-713 deduce train:cold | Across the Central Atens | Test Nayl's message
+with: Medea, Crezia
+> At Locastre, Nayl reports passage booked on the freighter Caucus. I add a line to my reply.
+? Which bait do you plant? | Recall a fight with Beldame Sadia on Eechan | Ask for the Glossia key | Demand a pict of him | We fought Sadia on Lethe Eleven. Only the real Nayl would correct me.
+>>Medea: You came back for me. ...Who's behind this?
+>>Eisenhorn: See what you come up with.
+
+@ 713-716 search train:night | Car eight, lower deck | Find out why the train stopped
+* Monitor panel [console] | Brakes thrown in cars seven to ten. Door 34 breached.
+* Steward Inex [person] | "What's going on, Inex?" The door was opened from inside, with a key.
+* Crew tracker [console] | One class-one steward, Rebert Awins, sits unmoving in his quarters.
+* Thawing ice [mark] | Dirty ice inside the door. Twenty went out. None have come back.
+>> Someone is aboard, and they know our cabins.
+
+@ 717-718 run train:red | Back to car three | Race back to your companions
+Inex: He's dead! Sound the alarm!
+> Window 146, car three, upper. Three shielded shapes creep toward our doors.
+
+# h14 | Etrik, Blade to Blade | 386.M41 | Gudrun
+= Barbarisater versus the janissaries. / Etrik, blade to blade. / Lunchtime drinks in New Gevae.
+
+@ 719-720 fight train:red | Car three corridor | Cut down the janissaries
+with: Eleena
+foes: soldier 3
+> Ghan fasl. Uwe sax. Ulsar. Barbarisater bats their rounds aside.
+>>Eleena: But Medea...
+>>Eisenhorn: Get them out! Do it!
+
+@ 720-724 duel ice:storm | Roof of the express | Duel Clansire Etrik in the blizzard
+set: trainroof
+foes: soldier 2
+boss: Clansire Etrik | duelist | 4
+Eisenhorn: Gregor Eisenhorn stands before you. Someone is paying you for my head.
+Etrik: My nomclat be Etrik, badge of Clansire. Clan Szober.
+>> Gej kul asf, the bridled steed. I lose Barbarisater over the edge and finish him with one shot. The Carthean masters would be ashamed.
+& Ewl Wyla Scryi | "The genius of sharpness", the ancient Carthean sword art at the core of my style.
+
+@ 724-727 probe train:dim | Car three | Take command of the train
+who: Suko
+with: Aemos, Crezia
+Suko: I demand an explanation for this vulgar violence and impropriety!
+^ guile | "Do you want to mess with the man who killed six of them?" | Silence, colder than the storm.
+^ seal | Project your seal. | "I'm sorry, my lord. How can Trans-Continental assist?"
+^ seal | "This train is now under my control." | We roll again at five. Barbarisater complains about being left in the snow.
+>>Medea: Never a dull moment, eh? So what do we do when we get there?
+
+@ 727-729 probe slum:red | Entipaul's Lounge, New Gevae | Spring the trap on Maria Tarray
+who: Tarray
+set: bar
+> "Nayl" agreed it was like Eechan. I answered: "Rosethorn attends."
+Tarray: Rosethorn? You knew we'd get you sooner or later.
+^ guile | "How did you break Glossia?" | "Your astropath proved useful. Jekud Vance sent the messages."
+^ will | Shield your mind. | "You're using shielding techniques."
+^ guile | "I was hoping Pontius would come himself." | "Pontius is busy elsewhere." She realises too late.
+^ proof | Let her remove the mask. | "Etrik?" I sit three kilometres away, working the dead Clansire through my runestaff.
+~ A warp vortex spins in your mind. Let it go?
+~r Unleash it without hesitation. | Fifty metres of hive four cease to exist.
+~p Grieve for what this costs, then release it. | I release it anyway. This is what I have become.
+>> In her last instant I see into Tarray's mind. I have just killed Pontius Glaw's daughter.
+
+# h15 | Teht Uin Sah | 386.M41 | The Essene
+= Sanctum, Catharsis and Fischig. / Teht uin sah. / Promody.
+
+@ 730-732 talk ship:dim | Aboard the Spirit of Wysten | Face Aemos over the Codicium
+with: Aemos
+> The thrall and the vortex came from the Codicium. My friends broke down the door to reach me. Perhaps the book planted the idea.
+Aemos: I don't want to touch it again. It's the Malus Codicium, isn't it? You kept it after Farness Beta.
+Eisenhorn: Yes. It was my decision.
+Aemos: I'm disappointed in you, Gregor.
+
+@ 732-738 talk ship:gold | Maxilla's stateroom, the Essene | Confess everything to Maxilla
+with: Maxilla
+set: essene, banquet
+Maxilla: Where to? ...You look like a man who wishes to unburden himself.
+Eisenhorn: Two hundred of my people are dead because of what I did on Cinchare.
+Maxilla: They died in the Emperor's service. You are, undoubtedly, what they call a radical. But you break the rules for Him, so your conscience can be clean.
+~ Radical. No one has ever said it to your face.
+~p "Then I must find my way back." | Maxilla: "I'd destroy that book, if I were you."
+~r Accept what you have become. | I had changed without noticing. It was a bruising relief.
+>>Eisenhorn: If you serve only yourself, why help me?
+>>Maxilla: Good night, Gregor.
+& Warmaster Terfuek | Of four million Guardsmen at Corossa, ninety thousand survived. He called it the greatest honour of his life.
+
+@ 737-738 rite dream:warp | Tarray's last memories | Sift what you took from her mind
+mode: read
+* Born in 020 | Glaw's daughter by a Gudrun serving girl, corrupted from birth. Many vanished heretics were her.
+* The Codicium | Glaw wants the book above all.
+* An arid world | Primaeval cities buried under ash.
+* Ghul | A single word. I don't know what it means.
+
+@ 738-741 talk ship:dim | Orbit over Hubris | Confront Fischig
+with: Fischig, Medea, Aemos
+Fischig: You should have destroyed that monster years ago. You're a liar! A conspirator! And maybe worse!
+Eisenhorn: I needed you, Godwyn. You're one of the few who can keep me level.
+Fischig: I always warned you I'd turn if you crossed the line. Give me two days.
+> He is gone by morning. Medea and Aemos told him everything.
+Medea: I thought he would understand if it was all out in the open...
+
+@ 742-742 run street:dusk | Catharsis during Thaw | Push through the jubilee crowds
+mode: pursue
+set: crowd
+> Hubris, where it all began. Petals, fireworks and a city drunk on waking from Dormant.
+
+@ 742-744 probe study:dusk | Hotel above the Processional Tombs | Try to win Fischig back
+who: Fischig
+Fischig: Get the hell out! ...Here. Drink.
+^ mercy | "To all we've been together." | "I never meant to run out on you."
+^ proof | "I may be a radical. I'm no heretic." | "Isn't that what a heretic would say?"
+^ will | "Let me into your mind." | "No thanks!"
+^ mercy | "The Eye of Terror itself was shy of us." | "We could do it again. Give me the Codicium, the daemonhost, the staff. Come back to Thracian and do penance."
+~ Fischig offers you salvation.
+~p Wish aloud that you could accept. | "I admire the effort, Godwyn."
+~r "I don't need saving." | "Then this is where I say goodbye too."
+>>Eisenhorn: Remember what we did.
+>> Eleena asks after him. "He isn't coming." A message waits from Promody: "Khanjar must be stopped."
+& Teht uin sah | The Carthean footwork that marks the turning point of a duel.
+
+# h16 | Gideon's Omen | 386.M41 | Promody
+= Surviving Messina. / Gideon's omen. / Nothing lasts forever.
+
+@ 744-746 talk swamp:gold | Ravenor's camp | Reunite with the dead
+with: Ravenor, Nayl, Kara
+set: camp
+Eisenhorn: You have a habit of coming back from the dead. I'm glad it's real this time.
+Kara: Madam Bequin saved us. She had a stroke and we moved her to a hospital. We were both away from the spire.
+Ravenor: She never woke. She is on vital support aboard my ship.
+Nayl: Then Kara and I went hunting. Thirty Vessorines.
+
+@ 746-747 fight slum:night | Freight yard on Messina | Hold out as Harlon Nayl
+hero: Nayl
+mode: survive
+with: Kara
+foes: soldier 3 / soldier 4
+>>Nayl: I smoked three. Well, two and a probable. Kara took six. Then Ravenor's kill team arrived.
+
+@ 747-748 talk swamp:dusk | Ravenor's camp | Ask how Gideon knew
+with: Ravenor, Nayl, Kara
+set: camp
+Ravenor: A vision foretold the Distaff's fall to the hour. A warp storm delayed me.
+Eisenhorn: I'm hearing you in my head?
+Ravenor: THAT'S WHY I KEEP THE OLD VOXSPONDER ON STANDBY. ...I have been allowed to see the future, Gregor. It isn't pretty.
+& Gideon Ravenor | My finest pupil, crippled in the Thracian Atrocity and now stronger in mind than ever. Author of The Mirror of Smoke.
+
+@ 749-750 deduce swamp:night | Grav walks over the bayou | Interpret the omen
+with: Ravenor
+Ravenor: To learn certain things I have made promises. I can't even confirm they were to the eldar.
+? What has the seer foreseen? | A living blade, a man-machine, astride a dead world | The return of Quixos | A Titan rising on Gudrun | Khanjar the Sharp. A body I commissioned.
+? Why does the vision end in six months? | There is no future left to see | The seer will die | The warp is clouded | "Because there is no future left to see."

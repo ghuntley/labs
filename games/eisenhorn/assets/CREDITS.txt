@@ -1,0 +1,73 @@
+Eisenhorn: credits and licences
+
+An unofficial, non-commercial fan adaptation of the Eisenhorn omnibus by
+Dan Abnett (Xenos, Missing in Action, Malleus, Backcloth for a Crown
+Additional, Hereticus), published by Black Library. Warhammer 40,000 and
+its characters belong to Games Workshop. This game is not affiliated with
+or endorsed by Games Workshop or Black Library.
+
+Costumes, weapons, creatures, vehicles, set pieces, architecture, music and
+sound were made for this game. These freely licensed assets were adapted:
+
+CHARACTERS
+Microsoft Rocketbox Avatar Library
+https://github.com/microsoft/Microsoft-Rocketbox
+Copyright (c) 2020 Microsoft. MIT License, see MIT-rocketbox.txt.
+
+ANIMATION
+Universal Animation Library and Universal Animation Library 2 by Quaternius,
+https://quaternius.com, CC0 1.0 Universal.
+Some motion capture: The data used in this project was obtained from
+mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.
+(BVH conversion by Bruce Hahne.)
+
+TEXTURES, SCANNED PROPS AND SKIES
+Poly Haven, https://polyhaven.com, CC0 1.0 Universal.
+aristea_wreck_puresky, barrel_03, belfast_sunset_puresky, boulder_01,
+brown_leather, brown_mud_leaves_01, burned_ground_01, coast_sand_01,
+cobblestone_floor_08, concrete_wall_008, dark_paneled_wood, dark_rock,
+dark_wood, dry_ground_rocks, factory_brick, fern_02, forrest_ground_01,
+GothicBed_01, GothicCabinet_01, GothicCommode_01, GreenChair_01,
+hangar_concrete_floor, hanging_industrial_lamp, herringbone_parquet,
+hessian_230, industrial_wall_lamp, industrial_workshop_foundry,
+kloofendal_48d_partly_cloudy_puresky, kloofendal_overcast_puresky,
+lantern_chandelier_01, large_castle_door, leafy_grass, marble_01,
+marble_bust_01, marble_mosaic_tiles, marble_rock_01, medieval_blocks_03,
+medieval_blocks_06, metal_office_desk, metal_plate, metal_plate_02,
+monastery_stone_floor, music_hall_01, namaqualand_boulder_02,
+namaqualand_boulder_03, namaqualand_boulder_05, namaqualand_cliff_02,
+old_military_crate, pine_bark, plastered_wall_04, poly_wool_herringbone,
+portable_generator, quatrefoil_jacquard_fabric, qwantani_dawn_puresky,
+qwantani_moonrise_puresky, rock_06, rock_face_01, rock_face_03,
+rock_tile_floor, rock_tile_floor_02, roof_slates_03, round_wooden_table_02,
+rubble, rusty_corrugated_iron, rusty_metal_02, sandstone_cracks,
+sepulchral_chapel_basement, small_cave, snow_01,
+Sofa_01, square_cobblestone, steel_frame_shelves_01, stone_fire_pit,
+street_lamp_01, treasure_chest, utility_box_02, weathered_planks,
+wine_barrel_01, wood_table_worn, wooden_bookshelf_worn, wooden_crate_02,
+wooden_military_crate, WoodenTable_01.
+
+MUSIC
+Original score rendered with FluidSynth using the FluidR3_GM soundfont by
+Frank Wen (MIT License).
+
+VOICES
+Every voice is an original synthetic performance. No real actor's or
+narrator's voice was cloned.
+Built with Fish Audio. Lines performed with Fish Audio Drama 3,
+https://huggingface.co/fishaudio/drama-3, in the compressed drama3-small
+edition by pentacoxian-dev,
+https://huggingface.co/pentacoxian-dev/drama3-small-GGUF.
+These Fish Audio Materials are licensed under the Fish Audio Community
+License, Version 1.0. Copyright © 39 AI, INC. All Rights Reserved.
+Fish Audio does not sponsor or endorse this game.
+Character voices designed from text descriptions with VoxCPM2 by OpenBMB,
+https://huggingface.co/openbmb/VoxCPM2, Apache License 2.0.
+Reference readings for each character made with ZONOS3-Mini by Zyphra,
+https://huggingface.co/Zyphra/ZONOS3-Mini, Apache License 2.0.
+
+FONTS
+Cinzel and Alegreya Sans, SIL Open Font License 1.1. See ../fonts/.
+
+ENGINE
+three.js, MIT License.

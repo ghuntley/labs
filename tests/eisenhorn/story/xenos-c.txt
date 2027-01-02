@@ -1,0 +1,400 @@
+# x17 | Discourses | 240.M41 | The Essene
+= Discourses. / Speculation on an unsymmetrical theme. / Betrayal.
+
+@ 172-173 talk ship:cold | The hold of the Essene | Draw Pontius into conversation
+with: Bequin, Aemos
+set: casket
+> For weeks he rages. In the fourth week I stop asking about the true matter and talk of navigation, music, architecture, wine. Isolation does the rest.
+Pontius: You missed a day, Gregor. I confess I was wounded.
+~ He hungers for news of the two hundred and twelve years since his death.
+~p Feed him only Imperial triumphs. | From me he hears of an Imperium stronger than ever. I enjoy these talks more than I should.
+~r Offer him an opening to speak his true beliefs. | He declines, with something like respect. The brightest minds can fall. I remind myself of that.
+>>Eisenhorn: The casket has moved. Have you been in here, Aemos?
+>>Aemos: No.
+
+@ 173 duel ship:dim | Training hold | Spar with Fischig
+boss: Fischig | brute | 1
+mode: spar
+> Thirty weeks of drill. Fischig hones Bequin's speed, I run the empty halls, and Lowink helps me exercise my mind.
+
+@ 173-175 search study:gold | Maxilla's stateroom | Study the saruthi tablet
+with: Aemos, Lowink
+* Archive records [book] | A handful of contacts in two thousand years. Old, insular, resourceful. Not even their appearance is known.
+* The wheel-graves [slate] | Bonaventure's ruins are one of hundreds of unknown xenos sites. Perhaps saruthi space once reached that far.
+* The tablet from Damask [relic] | It was still in my hand when we fled. A five-pointed star, every spar a different length.
+*? Wrong angles [echo] | "There's something wrong with the angles," says Lowink. They seem to add up to more than a full circle.
+Pontius: No one has been in here. You wound me, Gregor.
+
+@ 175-177 probe manor:gold | Maxilla's dining table | Learn what Maxilla hid
+who: Maxilla
+^ guile | Ask again about the saruthi. | "Such places are forbidden, and you are an inquisitor."
+^ mercy | Refill his glass and appeal to his conscience. | "Ninety years ago I was junior crew on the Promethean. Vaden Awl meant to trade with them or rob them."
+^ proof | Press for what the envoys saw. | "Their worlds were eerie. Something about the angles. Awl went back, obsessed, and was taken by eldar in the Borealis Reach."
+^ seal | Forbid further secrets. | "I will tell you at once. Besides, part of me is curious. I want to see them with my own eyes."
+
+@ 177-178 sneak ship:cold | Service duct above the hold | Catch the secret visitor
+foes: servitor 2
+> In my dreams the blank-eyed man watches from the edges, and the lightning comes closer each time.
+>>Pontius: Tell me of the Border Wars. Imperial losses were great, you said?
+>>Bequin: I tell you much and you tell me little. If I am to be your emissary, what is the true matter?
+>>Pontius: The Necroteuch. That is what we are after, Alizebeth.
+
+# x18 | Into the Wound | 241.M41 | KCX-1288
+= KCX-1288 by the light of the quill-star. / Into the Wound. / The wrongness.
+
+@ 179-182 run void:red | The quill-star system | Steer the Essene into the Wound
+mode: fly
+hero: Maxilla
+set: essene, rings
+Aemos: The whole system is in a state of collapse.
+Betancore: They've split. Five or six ships went on in.
+Fischig: Madness! It's death!
+Eisenhorn: Did they go in? Then so do we.
+>> Past wrecked cruisers and down a rift a thousand kilometres wide, through a ribcage of irregular octagonal arches. Then calm, green light. Every chronometer stops, save two that run backwards.
+
+@ 183-186 search xeno:green | The endless shore | Walk the shore inside the world
+with: Aemos, Bequin, Fischig, Betancore
+set: arches, sea
+> Bequin played the traitor for weeks on my orders. The Necroteuch, believed destroyed millennia ago, is in saruthi hands.
+* The sea [mark] | Liquid ammonia. "Do you see it? The waves are moving out from the shore."
+* Instruments [console] | "Systems say it's endless." Midas flies by eye.
+* Beneath the sand [relic] | The same impossible tiles as North Qualm. "Stop it. For our sanity."
+* The arches [statue] | Fifty metres wide, each irregular in its own way, marching into the haze.
+*? A voice on the vox [echo] | "...what did you say about Fischig? Tell Alizebeth, I agree with that!" A conversation I have never had.
+& The Necroteuch | An abominable grimoire of Chaos. Legend held that its last copy perished ages ago. The saruthi mean to trade one back.
+
+@ 186-187 run xeno:dim | The colonnade | Follow the arches to their end
+mode: pursue
+with: Fischig, Aemos, Lowink
+>>Fischig: There were more in the row!
+>> Behind us hang two frigates and a merchantman we never passed. Aemos removes his helmet. The air is perfect and scentless.
+
+@ 187-189 fight xeno:dim | The dark ridges | Rally the fleeing Gudrunites
+with: Fischig, Betancore, Bequin
+foes: soldier 4 / soldier 3, drone 2
+Eisenhorn: Look to the troops. Midas, the fliers are down to us.
+>> Bequin fights with a pistol in each hand. Fischig leads the rally up the ridge. The law robbed the Guard of a fine soldier.
+
+@ 190 talk xeno:dim | The ridge | Question Sergeant Jeruss
+with: Jeruss
+Jeruss: Sergeant Enil Jeruss, 50th Gudrunite Rifles. Is the fleet here? We wanted no part of it. Estrum told us Gudrun had fallen. When we protested they shot dozens.
+Eisenhorn: Where did you run from?
+Jeruss: The darkness.
+Eisenhorn: Tell me what you saw.
+
+# x19 | The True Matter | 241.M41 | KCX-1288
+= Jeruss makes his report. / At the plateau. / The true matter.
+
+@ 191-193 talk xeno:dim | The ridge | Rally the survivors of the 50th
+with: Jeruss, Fischig, Betancore
+Jeruss: A hundred naval troopers and three hundred of us. Glaw, Estrum, a merchant, an ecclesiarch, a blue-eyed man and that warrior. They wait on a tiled plateau. Ninety of us ran while they argued.
+Eisenhorn: In defying your officers you have served the Emperor. No cause is worthier of a soldier's life than the one before us.
+> Fischig raises the creed and the song of allegiance. Fischig, Corporal Twane and I put on the black armour of the fallen troopers.
+Jeruss: Command channel beta-phi-beta. Sergeant Creddon's men will side with us.
+
+@ 193-194 run xeno:warp | Aisles of polygons | Follow the tracks through warped space
+mode: pursue
+with: Jeruss, Aemos
+set: arches
+Aemos: The lack of symmetry is in every dimension. The three we see, and the fourth: time.
+
+@ 194-196 sneak xeno:night | The plateau | Slip into the enemy ranks in disguise
+with: Fischig, Twane
+foes: soldier 3
+set: saruthi, arches
+> Nine saruthi clack out on silver stilts: five limbs, no symmetry, eyeless skulls on off-centre necks. Men flee weeping.
+Aemos: Most perturbatory.
+> That alone saves my sanity.
+>>Oberon: And in good faith we have brought the properties as agreed.
+& The saruthi | Grey, five-limbed, twice a man's mass, walking on silver stilts gripped in disturbingly human hands. They speak through a face shaped from their fingers.
+
+@ 196-198 search xeno:night | Heart of the plateau | Witness the exchange
+with: Locke, Oberon, Dazzo
+set: saruthi
+* The speaking hands [echo] | Fingers knot into a perfect human face. "Your bond you have with truth made, being man."
+* Slave-bearers [person] | Four pallid, shackled beasts moan beneath a black casket.
+* The casket [crate] | It opens like a malformed flower. Dazzo hurls Malahite aside and lifts out a book no larger than a boltgun magazine.
+>>Dazzo: The true matter is ours.
+
+# x20 | My Ally, Confusion | 241.M41 | KCX-1288
+= My ally, confusion. / The wrath of Mandragore. / Against Oberon.
+
+@ 199-200 fight xeno:fire | The plateau | Sow confusion and reach the Necroteuch
+with: Fischig, Twane
+foes: soldier 4 / soldier 3, xeno 1
+boss: Captain Estrum | gunman | 1
+set: saruthi
+Eisenhorn: Look out! They're attacking!
+Estrum: What the hell are you doing, trooper?
+Eisenhorn: Performing the ministry of the sacred Inquisition.
+>> A saruthi beam annihilates Twane and fells Fischig. I shoot Malahite down and take up the book.
+
+@ 201 rite dream:warp | Within the Necroteuch | Resist the call of the book
+mode: resist
+* It knows my name | The lore inside is alive, rustling, calling.
+* Behind the stars | The perfect workings of what we dismissively call Chaos.
+* The clasp | My fingers undo it. A foul psychic blow breaks the spell and half-turns me from death.
+
+@ 202-203 duel xeno:fire | The plateau | Defeat Mandragore Carrion
+boss: Mandragore Carrion | marine | 4
+mode: necroteuch
+> My blade of coherent light, blessed by the Provost of Inx to protect me from the spawn of damnation. I pray he wasn't wasting his breath.
+>>Eisenhorn: Don't forget what you came for, abomination!
+>>Mandragore: You counsel well, inquisitor, for... a...
+>> The book enthrals him. I strike off his head, and his body burns upright like a furnace.
+
+@ 204 talk xeno:fire | Mandragore's pyre | Decide the fate of the Necroteuch
+with: Oberon
+~ Such secrets. Could the Imperium not benefit? Perhaps a page or two would help me decide.
+~p Burn it. Now. | Knowledge of this kind is damnation.
+~r Hesitate. Knowledge is knowledge. | Evil stems from use, surely... I shake the thought away, but it lingers.
+Oberon: It's over? For you, yes.
+> A carrier explodes and flying wreckage kills Lord Glaw where he stands. I scoop the book on a hull plate and drop it into the burning armour. Something without a mouth screams.
+>>Malahite: Locke, please! Please!
+>> Locke flees by speeder with Dazzo beside him.
+
+@ 205 run xeno:storm | The collapsing shore | Escape before this place ends
+mode: flee
+with: Bequin, Aemos, Jeruss
+Aemos: It is as if this place is coming to an end.
+> Fischig has lost an arm and half his face. We take Malahite too; the Inquisition will want his mind.
+>>Maxilla: I'll do my best, Gregor, though it will be a near thing. Repeat that. What has happened to Fischig?
+>>Bequin: Hurry! We don't want to be here any more!
+>>Maxilla: Tell Alizebeth, I agree with that! Ha!
+
+# x21 | A Gathering of Peers | 241.M41 | Saint Scythus
+= A gathering of peers. / Lord Rorken contemplates. / Malahite's secrets.
+
+@ 206-208 search cathedral:gold | Audience hall of the Saint Scythus | Survey the assembled conclave
+with: Aemos, Madorthene, Rorken
+set: throne, banners
+> The Wound has vanished as if it never was. Eleven ships answer my call: frigates, the battleships Vulpecula and Saint Scythus, and three black cruisers of the Inquisition.
+* Lord Inquisitor Rorken [person] | Phlebas Alessandro Rorken, in plain crimson, guarded by warriors masked as the saints Olios, Ferido, Manezzer and Kadmon.
+* Admiral Spatian [person] | A skeletal giant in white. The Helican Schism is declared over, though Thracian still burns.
+* Voke and Heldane [person] | Heldane survived the carnodon. It has not improved his looks.
+* Konrad Molitor [person] | An ultra-radical in yellow and black check and silver cuirass, tonsured like a warrior monk. His yellow eyes never leave me.
+* Schongard and Endor [person] | Schongard flanked by death cultists. Titus gives me an encouraging nod.
+* The Deathwatch captain [person] | Black power armour of the Ordo Xenos chamber militant.
+& Lord Rorken | Master of the Ordo Xenos in the sub-sector. His austerity only sharpens his authority.
+
+@ 209-213 probe cathedral:gold | The conclave | Defend your actions before the conclave
+who: Rorken
+with: Voke, Molitor, Endor, Cynewolf
+set: throne
+Rorken: And what was this item?
+^ proof | Name the Necroteuch. | Voke calls it a myth. Molitor calls it priceless. Endor is shocked but not surprised.
+^ seal | Answer the Deathwatch captain. | "Mandragore is dead, you say?" "I killed him myself."
+^ proof | Name those who escaped. | Locke and Dazzo. Spatian is granted leave to pursue.
+^ seal | "I did what any of us would have done. I burned it." | Molitor and Schongard demand censure for vandalism. Voke: "Eisenhorn was right." Endor: "Do you need to contract Uhlren's Pox to know that it is fatal?"
+>>Cynewolf: I would have burned it without a second thought.
+>>Rorken: I myself commend Eisenhorn.
+>> Now and then I was nearly grateful that my face kept my smiles to itself.
+
+@ 213-216 talk prison:red | Secure wing, Saint Scythus | Confront Molitor over your prisoner
+with: Molitor, Acolyte
+> The heretics flee to 56-Izar, ten weeks into the heart of saruthi space. Rorken sets course. Fischig lies stable. Beyond the checkpoint, screaming.
+Eisenhorn: He is my prisoner, Molitor!
+Molitor: I thought to ease your burden. We learned little.
+Acolyte: A regrettable error. You will be compensated. Lower your weapon.
+> A strangely confident voice for an acolyte. When they are gone, the surgeon shakes his head. Malahite is dead.
+
+@ 216-218 rite cathedral:warp | Great chapel amidships | Descend into a dead man's mind
+mode: seance
+with: Voke, Lowink, Cynewolf
+> Thirty astropaths under Lowink's direction. Cynewolf's Marines stand guard. Voke joins me as a concession to Rorken.
+* A pillar of white smoke | The screams of a billion billion castaway souls.
+* Colliding galaxies | Souls like comets. God-monsters calling behind the backdrop of space.
+* Stellar nurseries | Cold light, aeons old.
+>>Voke: Gregor?
+
+@ 218-221 probe waste:day | Malahite's first dig | Draw out Malahite's secrets
+who: Malahite
+with: Voke
+Malahite: I thought you'd come. This is where it starts. The find that brings me to Urisel Glaw.
+^ guile | Promise you can save him. | "You can save me? Even now?" "Yes."
+^ proof | Ask about the saruthi. | They sense by taste and smell, even the angles of time. Humans fleeing ancient Terra brought them the Necroteuch. It spread like a plague and civil war broke their forty worlds.
+^ guile | Ask how they travel. | Through folded dimensions. He calls their built spaces tetrascapes. Locke brokered the trade; the book itself no longer mattered to them.
+^ will | Why does Dazzo fly into saruthi space? | The Emperor's Children must be appeased. "By obtaining another Necroteuch," I realise. "Brains, at last!"
+& The xenos Necroteuch | A transcription in the saruthi language of flavour, holding the same arcane knowledge as the copy I burned.
+
+@ 221-222 run waste:storm | The dying memory | Flee before the Warp takes you both
+mode: flee
+with: Voke
+Voke: We can extinguish your spirit before they come for it.
+Malahite: Damn your offer, Commodus Voke.
+>> He kept us talking so that we would die with him. A tree of flesh and a million eyes erupts from the desert and takes him, still smiling.
+
+# x22 | A Mandate to Purge | 241.M41 | Saint Scythus
+= In the mouth of the warp. / A mandate to purge. / 56-Izar.
+
+@ 223-224 fight cathedral:warp | Great chapel amidships | Banish the thing that followed you back
+with: Cynewolf, Rorken, Endor
+boss: Warp horror | horror | 3
+foes: spawn 2
+> The astropaths held the link long enough for Voke and me to escape. Something came with us: smoke, rotting bone, starlight and teeth.
+Rorken: Spirit of noxious immateria, be gone from hence...
+>> Cynewolf's chainsword and Rorken's holy fire leave only ash. Molitor's penance is six weeks reconsecrating the chapel. I thought he got off lightly.
+
+@ 225-228 search manor:dim | Convalescent suite | Receive your visitors
+with: Aemos, Betancore, Bequin, Fischig
+* Aemos's celiaphone [device] | Bartelmew, Solveig, the Ongres chants. He conducts the Macharius Requiem on his augmetic legs until I laugh aloud. "It's good to hear that, Gregor."
+* Midas's lyre [gear] | After three Glavian dances: "Lowink is dead. He just faded away." "Play again, so I can lose myself."
+* The regicide board [gear] | Bequin reads Kerloff with a near-heretical Emperor. Once we play for coins she never loses.
+* Fischig [person] | A white ceramite half-mask and a metal arm. "Carpel be damned. This life has purpose. I would stay." He beats me three games running. Bequin coached him.
+* Voke [person] | "You saved me. Each of us walks his own path. Surely that is the heart of our order. Look to Heldane for my sake."
+& Golesh Constantine Pheppos Heldane | Voke's chosen heir. Voke, whom I gave months, lived another hundred and three years.
+
+@ 228-231 deduce study:dim | Briefing with Librarian Brytnoth | Prepare the invasion
+with: Brytnoth, Madorthene
+> Orbital fire alone will not do. The xenos Necroteuch must be confirmed destroyed. Brytnoth sips tea with a little finger the size of a truncheon extended.
+? How should the troops be trained? | Adverse cross-training: off balance, blindfolded, shifting gravity | More time in the simulations | Rely on the Deathwatch alone | They must hold a line, fire and reload even when their senses fail.
+? Who should go in at your side? | Jeruss and his Gudrunites | A crack squad of Mirepoix elite | Navy stormtroopers | Whatever their inexperience, they have seen a tetrascape.
+>>Brytnoth: How did you kill Mandragore? Cynewolf was dying to ask, but didn't dare.
+>> In the ninth week the Mandate to Purge 56-Izar is sealed. The blank-eyed man leads me through a crumbling palace.
+>>Madorthene: We are entering invasion orbit of 56-Izar.
+
+# x23 | Invading the Invasion | 241.M41 | 56-Izar
+= Invading the invasion. / Bent angles. / In the gardens of the saruthi.
+
+@ 232-233 fight void:night | Orbit of 56-Izar | Clear a path for the dropships
+mode: fly
+hero: Betancore
+foes: fighter 3 / fighter 3
+set: pearl
+> Locke's thirteen ships are already burning the pearl-white world. The Vulpecula breaks the flagship Leoncour; the Saint Scythus destroys the Scutum.
+>> A hundred and twenty thousand Mirepoix Light Elite and sixty Deathwatch Marines fall toward the surface.
+
+@ 234-235 talk ship:red | Dropship of Purge Two | Descend with Purge Two
+with: Bequin, Betancore, Guilar, Jeruss
+> Five Inquisitorial squads follow the army in. Mine: twenty Gudrunites with our sigil sewn to their sleeves, Bequin, Midas and Brother Guilar. Fischig and Aemos stay behind.
+Guilar: That jacket is unsuitable for combat.
+Betancore: So is being a passenger.
+> Bequin checks her carbine like a veteran. Brytnoth has sent me a bolt pistol of matt-green steel.
+>>Pilot: Twenty seconds!
+
+@ 235-237 run xeno:fire | White mudflats between burning lakes | Find the way into the shell-city
+mode: pursue
+with: Guilar, Jeruss, Betancore
+set: arches, shell
+Eisenhorn: Purge Two, deploying at chart mark seven.
+> Guilar staggers at the broken tetragates. I give Jeruss the point. A missile takes our dropship as it climbs away.
+>> The pearl walls have no doors. We step through the last intact gate and are inside.
+
+@ 237-238 fight swamp:green | Gardens of the saruthi | Drive the heretics from the gardens
+with: Guilar, Betancore, Bequin
+foes: soldier 4 / soldier 3, heavy 1
+set: garden
+> Silver walkways float between tanks of towering cycads. The air smells of liquorice. An insect on my sleeve has five legs and three wings.
+
+# x24 | Dazzo's Triumph | 241.M41 | 56-Izar
+= Purge Two engages. / A silent revolution. / Dazzo's triumph.
+
+@ 239-241 fight swamp:green | The silver walkways | Hold against the Emperor's Children
+with: Guilar, Betancore, Jeruss
+foes: soldier 4
+boss: Emperor's Children champion | marine | 3
+set: garden
+> My first shot flies wide. Compensate for the tetrascape. Young Yeltun has three kills while Guilar blasts foliage.
+Eisenhorn: Brother Guilar! Adjust your fire!
+Bequin: Please-by-the-Golden-Throne-no!
+Eisenhorn: This is Purge Two! The Children of the Emperor are here!
+>> Guilar erupts from the tank and wrestles the traitor down into the mire. He climbs out bleeding and victorious.
+>>Eisenhorn: I'm glad you're still with us, Brother Guilar.
+
+@ 241-242 search xeno:dim | Halls of the dying edifice | Pass through the silent revolution
+with: Guilar, Bequin
+set: saruthi, arches
+* Branded dead [body] | Chaos marks burned into the faces of stolen guardsmen. There will be no turning them back.
+* Purge Five [echo] | Schongard's squad rambles of impossible spaces and spirals of madness. Nothing from Endor or Molitor.
+* Freed slaves [person] | The white slave-beasts methodically destroy their grey masters. Such is the price of slavery.
+* The listless saruthi [relic] | Hundreds wander without will and offer no resistance. No one has ever explained why.
+
+@ 242-244 rite xeno:warp | The endless battlefield | Read Dazzo's dying mind
+mode: read
+with: Heldane, Guilar
+Heldane: Endor has gone after Locke. Locke doesn't have the Necroteuch. He has the primer.
+* The standing stone | Dazzo tore its secrets loose with his mind alone.
+* A pearl polyhedron | A translation key. Without it the saruthi text is unreadable.
+* The route | Burned out by the effort, Dazzo gave both key and path to Locke.
+>>Eisenhorn: Brother Guilar, hold them. I'm going after Locke and Endor.
+
+# x25 | Endgame | 241.M41 | 56-Izar
+= Xenos Necroteuch. / Endgame. / The blank-eyed man.
+
+@ 245-246 fight xeno:warp | Sanctum of the xenos Necroteuch | Break through to Endor
+with: Betancore, Bequin, Endor
+foes: soldier 4 / soldier 4
+set: monolith
+> On a shelf of a vast, weeping monolith glows a blue octahedron. Hooks and chains of pure Chaos have grown through the alien stone.
+Endor: Gregor! For the love of the Emperor!
+Eisenhorn: Thorn ushers Aegis, a tempest sinister.
+Betancore: Aegis attending, tempest in three.
+>> Endor is hit in the chest. I leave Bequin pressing the wound.
+
+@ 247 duel xeno:warp | Among the pillars | Settle accounts with Gorgone Locke
+boss: Gorgone Locke | assassin | 3
+>> He grins a grin I can never return. Then the pillar my blade sliced through comes down on him.
+>>Eisenhorn: Gorgone Locke, the Holy Inquisition damns you three times over: for your deeds, for your allies and for your creed.
+>>Betancore: So perish all heretics, eh?
+
+@ 248-249 rite xeno:warp | Sanctum of the xenos Necroteuch | Strain against the psychic vice
+mode: resist
+with: Molitor, Betancore
+Molitor: So perish all heretics indeed. Such valour, Gregor.
+* "We?" | "Many believe mankind will benefit more from study than destruction."
+* Sanction Extremis | Molitor has signalled success. The fleet is levelling the site, and my name will grace the roll of honour.
+* The hooded servant | "It is useless. He has the primer. Look in his coat pocket."
+>> A las-round takes Molitor's hand. Bequin steps to my side and the vice shatters.
+>>Molitor: Albaara! T'harth!
+
+@ 249-250 fight xeno:fire | The collapsing sanctum | Destroy Molitor's arco-flagellants
+with: Betancore, Bequin
+foes: flagellant 2
+set: monolith
+>> Midas hangs his grenades around the last one's neck and is thrown senseless. Bequin and I climb toward the light.
+
+@ 250-252 fight xeno:fire | Crown of the shell-city | Finish Konrad Molitor
+with: Bequin
+boss: Konrad Molitor | gunman | 2
+set: shell, bombardment
+> Across the fire lakes, orbital lances split the shell-cities one by one. Sanction Extremis cannot be revoked.
+Molitor: Give me the primer!
+>> I give him a full clip. His servant casts off its robe: golden skin, small horns, a handsome face. Blank eyes. My dreams made flesh.
+
+# x26 | Cherubael | 241.M41 | 56-Izar
+= Cherubael. / The brink. / Exterminatus.
+
+@ 253-254 probe xeno:fire | The brink of the shell-city | Face the blank-eyed man
+who: Cherubael
+with: Bequin
+set: shell, bombardment
+Cherubael: I would like the primer now please, Gregor.
+^ guile | "What are you? Humour me." | "Very well. My name is Cherubael. Hand it over, or I break every bone in both your bodies."
+^ proof | Ask why he haunts your dreams. | "You are gifted, and time is not the arrow humans think. Your dreams were nightmares of something yet to happen."
+^ seal | "Who made you?" | "The Holy Inquisition made me, Gregor. A brother of yours made me."
+^ mercy | Answer how you found Bequin. | He plucks Cynewolf's shells from the air. "Fate, like time, is not linear." "I like you, Gregor Eisenhorn."
+~ Cherubael holds out his hand for the primer.
+~p Crush it under your heel. | The pearl polyhedron becomes dust.
+~r Weigh, for one heartbeat, what it could buy. | Then I crush it all the same. He saw the heartbeat.
+>>Cherubael: You are a man of singular dedication. This edifice is two hundred and forty seconds from destruction. You've won.
+>> He tosses me the octahedron and dives into the lake of fire.
+
+@ 254-255 run xeno:fire | Crown of the shell-city | Reach the gun-cutter
+mode: flee
+with: Bequin, Betancore, Cynewolf
+set: cutter, bombardment
+Fischig: Aegis calls Rosethorn, on high and... oh, somewhere up there, Throne help me! Curse this Glossia! Go!
+>> From the bridge of the Saint Scythus I watch 56-Izar die. No contact with the saruthi was ever made again, and the light of the Necroteuch went out forever.
+& Cherubael | A daemonhost: a daemon bound into human flesh by an inquisitor. He had walked my dreams for a year before we met.
+
+# x27 | At Pamophrey | 241.M41 | Pamophrey
+= At Pamophrey. / At Pamophrey, we rested.
+
+@ 256 search coast:dusk | Villa on the Sound at Pamophrey | Rest, and remember
+with: Betancore, Aemos, Fischig, Bequin
+set: sea
+* Jeruss's farewell [person] | A waving hand across a smoky bar on Thracian Primaris.
+* Regicide by night [gear] | Midas sleeps all day and plays Aemos and Fischig all night. Bequin swims in the breakers.
+* The tribunal ahead [doc] | Rorken has called an enquiry and the High Lords of Terra await an account.
+*? Cherubael's master [echo] | Some brother of mine made that thing. I will not let the question rot in the archives.
+>> The man with blank eyes kept returning in my sleep. Was he a memory, or a warning of things to come? Only time would tell.

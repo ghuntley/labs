@@ -1,0 +1,158 @@
+# s01
+@0 wry tense ask grave ask grave grave eager angry|resolve
+@1 tell cmd~mind daze/tell cold scorn/doubt
+@2 tell/ask/Lund:scorn/ask/Lund:bitter grave tell grave
+# s02
+@0 dread ask warm/tell
+@1 hush tense Fischig:grave/doubt tense doubt
+@2 shout urgent joke
+@3 joke ask grave ask sad
+# s03
+@0 grave
+@1 solemn tender sad/bitter solemn Spake:eager/E:solemn warm sad Traves:rage/Traves:rage rage+
+@2 solemn sad
+# m00
+@0 grave dread
+@1 sly pain rage weary
+# m01
+@0 grave cold plead resolve tell
+@1 hush~vox cmd eager~vox sad tense scorn Arianrhod:hush
+@2 angry cold smug menace
+@3 dread shout grief
+@4 gloat+ pain rage shock menace
+# m02
+@0 shout~vox rage smug~vox tell
+@1 warm joke wry bitter
+@2 grief sad bitter doubt
+@3 eager weary warm cold joke
+# m03
+@0 scorn tell cold
+@1 warm weary Endor:warm Fischig:tense tell warm
+@2 grave ask tense
+@3 wry/Nayl:hush proud joke
+# m04
+@0 warm joy warm joy/warm grave tense doubt/joke wry
+@1 solemn solemn|doubt grave cold ask tense cold/bitter sly/cold weary
+@2 awe ask doubt
+# m05
+@0 awe proud solemn awe+ wry tense
+@1 dread tell warm awe shock
+@2 dread+
+# m06
+@0 dread dread
+@1 urgent
+@2 tense shock shout
+@3 dread shout/Marine:doubt Esarhaddon:cold~mind/plead Esarhaddon:cold~mind/pain relief
+# m07
+@0 pain+ relief scorn wry
+@1 grief ask grave bitter|doubt cold
+@2 shout doubt bitter
+@3 wry tell ask Voke:wry/urgent/Voke:smug
+@4 dread shout/Kurvel:fear/rage hush grave
+# m08
+@0 tense grave sad Bodyguard:pain dread
+@1 rite bitter shout
+@2 bitter cold proud
+@3 grief grave resolve angry sad
+@4 cmd weary scorn+ wry|resolve
+@5 sad ask resolve
+# m09
+@0 wry Nayl:joke smug sly menace
+@1 tense
+@2 sly wry warm
+@3 joke tense joke warm joke sad
+# m10
+@0 cold ask wry ask cold tell|hush
+@1 eager|joke wry
+@2 scorn tense Bequin:hush tense cold tell/shock scorn dread gloat
+# m11
+@0 joy smug sly gloat rage
+@1 scorn angry urgent/Cherubael:scorn/pain
+@2 eager~vox pain
+@3 weary
+@4 fear Lyko:fear/cold/cold~mind cold tense hush gloat dread sly
+# m12
+@0 wry|warm solemn dread warm weary
+@1 bitter tense cold ask resolve dread bitter sad
+@2 grave dread
+@3 wry scorn scorn+ E:grave/tense/cold
+# m13
+@0 dread|warm joy wry joke warm
+@1 doubt
+@2 cold ask weary
+# m14
+@0 weary bitter shock dread
+@1 weary cold smug doubt sly|joke
+@2 angry tense grave tense shock
+@3 solemn shock grave hush solemn urgent resolve
+@4 tense cmd|shock menace
+# m15
+@0 cold awe shout tense
+@1 gloat scorn solemn shout proud
+@2 Prophaniti:gloat dread solemn+
+# m16
+@0 resolve rite solemn sad angry scorn
+@1 grave Moyag:angry E:cold bitter/E:angry E:scorn sly/relief/E:cold bitter/scorn
+@2 cold weary doubt|plead grave solemn Fischig:warm tender dread warm
+@3 scorn menace shout hush cmd~vox
+@4 pain joke sad
+@5 wry resolve ask wry wry
+# m17
+@0 bitter shout weary
+@1 scorn resolve dread
+@2 joy tell
+@3 Cogitator:eager~vox/dread doubt tell/Bandelbi:fear cmd smug+ eager weary
+@4 tell/wry tell/doubt tell/flat tell ask Aemos:grave/Aemos:weary
+@5 doubt awe tense tense urgent~vox dread
+# m18
+@0 hush
+@1 grave resolve joke ask tell ask wry
+@2 hush~vox hush dread
+@3 shock joke tense
+@4 dread tell doubt
+@5 awe hush relief Bure:rite/rite warm
+# m19
+@0 joy tell dread eager shock|menace
+@1 cmd dread rage
+@2 eager|fear tender~mind dread
+@3 urgent shock cold grave
+@4 rite gloat grave
+@5 tender warm grave wry sly cold
+# m20
+@0 gloat grave bitter cold grave/tell/joy eager/E:smug/plead sly E:sly/eager/E:cold
+@1 doubt tell ask grave doubt
+@2 tell/Bure:proud proud grave/Bure:proud warm Pontius:doubt cold warm sad
+@3 tense
+@4 awe solemn grave solemn doubt cold doubt dread tense
+@5 shout dread solemn
+# m21
+@0 urgent dread
+@1 weary bitter
+@2 bitter Endor:warm/doubt Voke:bitter tell/Grumman:resolve tell/Ricci:warm
+@3 wry menace cold cold
+@4 grave ask tell/Ravenor:plead angry solemn solemn dread
+# m22
+@0 grave warm weary
+@1 urgent
+@2 sly resolve awe dread bitter
+@3 grief angry
+@4 angry plead cold plead fear sad cold Endor:plead/angry cold
+@5 awe dread Grumman:shock/resolve shock
+# m23
+@0 rage ask rage dread urgent rage- wry
+@1 bitter sad cold
+# m24
+@0 pain cold E:bitter E:gloat menace
+@1 tell tell warm hush tense doubt relief cold
+# b01
+@0 wry ask wry doubt smug
+@1 grief plead tell Rinton:sad/tell grave
+@2 tell tell tell dread
+# b02
+@0 tell ask wry ask Rinton:tell
+@1 joke joke wry Bakunin:eager wry
+@2 sly cmd scorn proud|shock tense fear/tense
+# b03
+@0 dread
+@1 fear shout
+@2 shock dread
