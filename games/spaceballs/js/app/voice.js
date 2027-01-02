@@ -142,7 +142,7 @@ export class Mixer {
   }
   mouth(line) {
     const c = this.cur; if (!c || c.line !== line || c.state !== 'play') return null;
-    const t = this.c.currentTime - c.t0; return { mouth: mouthAt(c.mouth, t), tone: toneAt(c.tone, t, this.tone) };
+    const t = this.c.currentTime - c.t0; return { t, mouth: mouthAt(c.mouth, t), tone: toneAt(c.tone, t, this.tone) };
   }
   pause(on) {
     this.paused = on; const c = this.cur;

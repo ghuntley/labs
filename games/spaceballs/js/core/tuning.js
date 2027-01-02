@@ -22,7 +22,7 @@ export const T = {
   payPerfect: 500, payGood: 250, payOk: 100, payQte: 300, payMerch: 1000, payScene: 1000, streakK: 0.1,
 
   // faces and bodies
-  mouthHz: 50, mouthLeadS: 0.04, mouthK: 0.8, blinkS: 0.16, blinkEveryS: 4, nodRad: 0.06,
+  mouthHz: 50, lipsLeadS: 0.05, lipsBlendS: 0.07, mouthLeadS: 0.04, mouthK: 0.8, blinkS: 0.16, blinkEveryS: 4, nodRad: 0.06,
   feelK: 1.1, feelPerS: 7, hearFeelK: 0.4, clothTrail: 0.03, faceKeyK: 0.5, bodiesKept: 16, bodiesKeptLow: 10, faceFarM: 25,
 
   // flow

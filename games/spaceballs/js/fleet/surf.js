@@ -3,6 +3,7 @@
 // roughness, metalness, emission, wear and grime. The shader adds parallax occlusion relief with silhouette
 // cutting, worn and rounded edges, weathering, imperfections, baked occlusion, bounce, rim and scattering.
 import * as THREE from '../gfx/three.js';
+import { adopt } from '../gfx/seams.js';
 import * as GFX from '../gfx/materials.js';
 import { image, cfg } from '../app/assets.js';
 import { LAYERS } from './layers.js';
@@ -279,7 +280,7 @@ void RE_Direct_S(const in IncidentLight directLight, const in vec3 geometryPosit
     vec3 w = vec3(.5, .4, .35);
     vec3 wrapped = max(saturate((nl + w) / (1. + w)) - saturate(nl), 0.);
     float back = pow(saturate(dot(geometryViewDir, -normalize(directLight.direction + geometryNormal * .35))), 4.) * .35;
-    reflectedLight.directDiffuse += directLight.color * material.diffuseColor * RECIPROCAL_PI * (wrapped + back);
+    reflectedLight.directDiffuse += directLight.color * material.diffuseContribution * RECIPROCAL_PI * (wrapped + back);
   }
 }
 #undef RE_Direct
@@ -289,12 +290,12 @@ void RE_Direct_S(const in IncidentLight directLight, const in vec3 geometryPosit
 const FLIGHT = `
 {
   float occ = sAO * (1. - pomZ * .3) * (1. - rT.z * .3);
-  reflectedLight.indirectDiffuse = reflectedLight.indirectDiffuse * uK2.y + material.diffuseColor * (sBounce * (.5 - .5 * wN.y) + uAmb * (.75 + .25 * wN.y));
+  reflectedLight.indirectDiffuse = reflectedLight.indirectDiffuse * uK2.y + material.diffuseContribution * (sBounce * (.5 - .5 * wN.y) + uAmb * (.75 + .25 * wN.y));
   reflectedLight.indirectSpecular *= uK2.y;
   float rv = 1. - saturate(dot(nonPerturbedNormal, normalize(vViewPosition)));
   float rim = rv * rv * rv * rv;
   reflectedLight.indirectSpecular += sRim * uK2.w * rim * (.35 + .65 * saturate(dot(normal, sSunV) * .5 + .5)) * (.3 + diffuseColor.rgb);
-  if (kind == 1) { reflectedLight.indirectDiffuse += material.diffuseColor * rv * rv * .25 * (sSunC * .3 + .2); reflectedLight.directSpecular *= .5; }
+  if (kind == 1) { reflectedLight.indirectDiffuse += material.diffuseContribution * rv * rv * .25 * (sSunC * .3 + .2); reflectedLight.directSpecular *= .5; }
   if (kind == 3) {
     // a lacquer coat over the paint
     float fr = .04 + .96 * pow(rv, 5.);
@@ -354,6 +355,7 @@ export function surface(pack, o = {}) {
     sh.fragmentShader = f;
   };
   mat.customProgramCacheKey = () => key;
+  adopt(mat, 'surf');
   return mat;
 }
 

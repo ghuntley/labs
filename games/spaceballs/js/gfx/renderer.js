@@ -35,14 +35,14 @@ export class Renderer {
   constructor(canvas, level) {
     this.canvas = canvas;
     const r = this.r = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, stencil: false, powerPreference: 'high-performance' });
-    r.setPixelRatio(1); r.toneMapping = THREE.NoToneMapping; r.shadowMap.type = THREE.PCFSoftShadowMap;
+    r.setPixelRatio(1); r.toneMapping = THREE.NoToneMapping; r.shadowMap.type = THREE.PCFShadowMap;
     this.gl = r.getContext();
     this.floatOK = r.extensions.has('EXT_color_buffer_float') || r.extensions.has('EXT_color_buffer_half_float');
     this.auto = pickQuality(this.gl);
     this.scene = new THREE.Scene();
     this.cam = new THREE.PerspectiveCamera(55, 1, 0.15, 6000);
     this.sky = new Sky(); this.scene.add(this.sky.mesh);
-    this.sun = new THREE.DirectionalLight(0xffffff, 3); this.scene.add(this.sun, this.sun.target);
+    this.sun = new THREE.DirectionalLight(0xffffff, 3); this.sun.shadow.radius = 2; this.scene.add(this.sun, this.sun.target);
     this.hemi = new THREE.HemisphereLight(0xffffff, 0x000000, 0); this.scene.add(this.hemi);
     this.sunDir = new THREE.Vector3(0, 1, 0);
     this.pmrem = new THREE.PMREMGenerator(r);
@@ -302,7 +302,7 @@ export class Renderer {
     const A = this.post.air;
     if (this.follow) { U.uEnv.value.x = focus.y; A.uAir.value.z = focus.y; }
     A.uCamW.value.copy(cam.matrixWorld); A.uCamP.value.copy(cam.position); A.uSunV.value.copy(U.uSunV.value); A.uClock.value = this.time;
-    A.tShadow.value = sun.shadow.map?.texture || null; A.uShadowM.value.copy(sun.shadow.matrix);
+    A.tShadow.value = sun.shadow.map?.depthTexture || null; A.uShadowM.value.copy(sun.shadow.matrix);
     if (!A.tShadow.value) A.uAir.value.x = 0;
     A.uLamp.value.forEach((v, i) => {
       const l = this.pool[i];

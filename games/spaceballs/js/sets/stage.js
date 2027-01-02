@@ -54,8 +54,8 @@ function fillLights(n, mirror) {
       }
       float oc = sAO * (1. - pomZ * .3) * (1. - rT.z * .3);
       reflectedLight.directDiffuse *= uDirK.x; reflectedLight.directSpecular *= uDirK.x;
-      reflectedLight.indirectDiffuse += material.diffuseColor * dif * uFill.rgb * uFill.w * oc;
-      reflectedLight.indirectSpecular += spc * mix(vec3(.5), material.diffuseColor + base * metalnessFactor, metalnessFactor) * uFill.rgb * uFill.w * oc;
+      reflectedLight.indirectDiffuse += material.diffuseContribution * dif * uFill.rgb * uFill.w * oc;
+      reflectedLight.indirectSpecular += spc * mix(vec3(.5), material.diffuseContribution + base * metalnessFactor, metalnessFactor) * uFill.rgb * uFill.w * oc;
       reflectedLight.indirectSpecular += base * metalnessFactor * dif * uFill.rgb * uFill.w * oc * .5;
     }`,
   };

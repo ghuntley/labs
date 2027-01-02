@@ -30,3 +30,12 @@ node ../tools/stamp.mjs
 ```
 
 A line's key hashes its voice and text, so editing a line invalidates only that clip, and `../voice.test.mjs` fails until it is replaced. The reference clips are not kept in the repository. A voice designed again on other hardware may differ slightly, so keep `refs/` if you have it.
+
+## Lip sync
+
+`lips.py` force-aligns every shipped clip to the words performed (wav2vec2 through torchaudio), turns them into phonemes with the CMU dictionary and writes mouth shapes, loudness, pitch and stress to `games/spaceballs/assets/lips/`. `js/app/lips.js` reads them. Rerun it after remastering:
+
+```sh
+mkdir -p /tmp/lips && node tests/spaceballs/tools/compile.mjs --lines /tmp/lips/lines.json
+python tests/spaceballs/voice/lips.py /tmp/lips
+```

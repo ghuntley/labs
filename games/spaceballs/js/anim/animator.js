@@ -358,7 +358,7 @@ export class Animator {
     // ---- face and the channels the body reads
     const dr = p.drive, tongue = Math.max(+st.tongue || 0, dr.tongue || 0);
     const asleep = L.low && name !== 'crawl' && !talk;
-    if (!ctx.far || snap) this.face.update(dt, { talk, hear, mouth: ctx.mouth, tone: ctx.tone, mood: asleep ? null : mood, k: mk, over: talk && L.low ? null : p.face, rest: style.face, lookErr: errY, pitchErr: errP, shut: asleep && !act, up: dr.lookUp, tongue: this.body.extra?.tongue || dr.tongue ? tongue : 0, snap });
+    if (!ctx.far || snap) this.face.update(dt, { talk, hear, mouth: ctx.mouth, tone: ctx.tone, lips: ctx.lips, mood: asleep ? null : mood, k: mk, over: talk && L.low ? null : p.face, rest: style.face, lookErr: errY, pitchErr: errP, shut: asleep && !act, up: dr.lookUp, tongue: this.body.extra?.tongue || dr.tongue ? tongue : 0, snap });
     const d = body.drive;
     if (d) {
       d.talk = this.face.open; d.tongue = dr.tongue || 0; d.glow = dr.glow || 0; d.squash = ON.squash ? dr.squash || 0 : 0; d.fire = dr.fire || 0; d.recoil = dr.recoil || 0;

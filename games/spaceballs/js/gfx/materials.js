@@ -3,6 +3,7 @@
 // silhouette parallax occlusion mapping. Every surface also takes imperfections, weathering, edge wear,
 // rounded micro-bevels, bounce and rim light. Vertex colour carries tint; its alpha carries baked occlusion.
 import * as THREE from './three.js';
+import { adopt } from './seams.js';
 import { tex } from '../app/assets.js';
 import { ALBEDO } from './baked.js';
 import { ALBEDO2 } from './baked2.js';
@@ -113,7 +114,7 @@ const FHEAD = '#include <common>\nvarying vec3 vW; varying float vAO; uniform fl
 // Light that has bounced off the ground, and a rim that lifts forms off their background.
 export const BOUNCE = `{
   vec3 bN = inverseTransformDirection(normal, viewMatrix);
-  reflectedLight.indirectDiffuse += material.diffuseColor * uBounce * (.5 - .5 * bN.y);
+  reflectedLight.indirectDiffuse += material.diffuseContribution * uBounce * (.5 - .5 * bN.y);
 }`;
 const RIM = `{
   float rv = 1. - saturate(dot(nonPerturbedNormal, normalize(vViewPosition)));
@@ -154,7 +155,7 @@ void RE_Direct_Scatter(const in IncidentLight directLight, const in vec3 geometr
   vec3 w = vec3(${tint}) * ${wrap.toFixed(3)};
   vec3 wrapped = max(saturate((nl + w) / (1. + w)) - saturate(nl), 0.);
   float back = pow(saturate(dot(geometryViewDir, -normalize(directLight.direction + geometryNormal * .35))), 4.) * ${through.toFixed(3)};
-  reflectedLight.directDiffuse += directLight.color * material.diffuseColor * RECIPROCAL_PI * (wrapped + back * vec3(${tint})) * sssMask;
+  reflectedLight.directDiffuse += directLight.color * material.diffuseContribution * RECIPROCAL_PI * (wrapped + back * vec3(${tint})) * sssMask;
 }
 #undef RE_Direct
 #define RE_Direct RE_Direct_Scatter
@@ -241,7 +242,7 @@ export function patch(mat, key, o = {}) {
       .replace('#include <aomap_fragment>', `${o.bare ? '' : BOUNCE + RIM + TAME}
         ${o.bare ? '' : 'reflectedLight.indirectSpecular *= mix(1., .45, smoothstep(.6, .95, roughnessFactor) * (1. - metalnessFactor));'}
         reflectedLight.indirectDiffuse *= vAO; reflectedLight.indirectSpecular *= vAO; reflectedLight.directDiffuse *= mix(1., vAO, .35);
-        ${o.bare ? '' : 'reflectedLight.indirectDiffuse += material.diffuseColor * uWash * (.6 + .4 * normal.y);'}
+        ${o.bare ? '' : 'reflectedLight.indirectDiffuse += material.diffuseContribution * uWash * (.6 + .4 * normal.y);'}
         ${o.light || ''}`)
       .replace('#include <opaque_fragment>', (o.out || '') + '\n#include <opaque_fragment>');
     if (o.radiance) f = f.replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\n' + o.radiance);
@@ -251,6 +252,7 @@ export function patch(mat, key, o = {}) {
     sh.fragmentShader = f;
   };
   mat.customProgramCacheKey = () => key;
+  adopt(mat, 'gfx');
   return mat;
 }
 

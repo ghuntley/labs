@@ -1,5 +1,6 @@
 // Lettering and markings drawn at runtime into shared canvas atlases.
 import * as THREE from '../gfx/three.js';
+import { adopt } from '../gfx/seams.js';
 import { assetUrl } from '../app/assets.js';
 import { SU } from './surf.js';
 
@@ -117,5 +118,6 @@ export function decalMaterial(tex, { rough = 0.55, amb = 0, side = THREE.FrontSi
       .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += qc * (qg * uQ.x * sGlow + (qg > 0. ? 0. : uQ.z));');
   };
   m.customProgramCacheKey = () => 'wdecal';
+  adopt(m, 'surf');
   return m;
 }

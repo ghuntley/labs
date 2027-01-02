@@ -1,5 +1,6 @@
 // Terrain, water and wind-blown grass.
 import * as THREE from './three.js';
+import { adopt } from './seams.js';
 import { tex } from '../app/assets.js';
 import { patch, U, settings, noiseTexture, RELIEF, MARCH, POM_TIERS, hasRelief, loadLayers, gainOf, mapsOf } from './materials.js';
 import { ALBEDO } from './baked.js';
@@ -252,6 +253,7 @@ export function grass({ density = 1, height, cx = 0, cz = 0, span = 256, spanZ =
       .replace('#include <aomap_fragment>', 'reflectedLight.directDiffuse *= 1. + .8 * pow(saturate(dot(normalize(vViewPosition), -uSunV)), 4.); reflectedLight.directSpecular *= .5;');
   };
   mat.customProgramCacheKey = () => 'grass';
+  adopt(mat, 'ground');
   const mesh = new THREE.Mesh(base, mat); mesh.frustumCulled = false; mesh.receiveShadow = true;
   mesh.userData.own = mesh.userData.ownMat = true; mesh.userData.tex = ht;
   mesh.onBeforeRender = (r_, s, cam) => { uni.uCam.value.setFromMatrixPosition(cam.matrixWorld); };

@@ -1,5 +1,6 @@
 // Ground built from a height function, shaded with the shared surface layers.
 import * as THREE from '../gfx/three.js';
+import { adopt } from '../gfx/seams.js';
 import { tier, SU } from '../fleet/surf.js';
 import { setPack } from './stage.js';
 
@@ -104,6 +105,7 @@ reflectedLight.directSpecular *= .5;
 if (uFire.w > 0.) { vec3 fd = uFire.xyz - tP; float dd = dot(fd, fd); reflectedLight.indirectDiffuse += diffuseColor.rgb * vec3(1., .5, .18) * uFire.w * max(dot(normalize(tNw + bump), normalize(fd)), 0.) * 6. / (1. + dd * .5) * smoothstep(200., 20., dd); }`);
   };
   mat.customProgramCacheKey = () => `wground${defs}${o.key || ''}`;
+  adopt(mat, 'ground');
   return mat;
 }
 

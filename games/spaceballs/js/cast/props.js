@@ -1,5 +1,6 @@
 // Things held in the hand. Grip at the origin, +y out of the thumb side of the fist, +z through the knuckles.
 import * as THREE from '../gfx/three.js';
+import { adopt } from '../gfx/seams.js';
 import { pack, tex } from '../app/assets.js';
 import { K } from './tune.js';
 
@@ -30,6 +31,7 @@ function material(map) {
       #include <opaque_fragment>`);
   };
   m.customProgramCacheKey = () => 'castprop';
+  adopt(m, 'prop');
   return m;
 }
 

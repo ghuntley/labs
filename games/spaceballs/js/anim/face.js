@@ -26,7 +26,8 @@ export class Face {
     // ---- lips
     let want = 0, close = 0, tone = s.tone;
     if (s.talk) {
-      if (s.mouth === undefined || s.mouth === null) { const r = readLips(s.talk.text || s.talk.L?.text, s.talk.t || 0, s.talk.dur || 1e9, this.read); want = r.open; tone = r.tone; close = r.close; }
+      if (s.lips) { want = Math.min(1, s.lips.open * 1.15); close = s.lips.w.mm; }
+      else if (s.mouth === undefined || s.mouth === null) { const r = readLips(s.talk.text || s.talk.L?.text, s.talk.t || 0, s.talk.dur || 1e9, this.read); want = r.open; tone = r.tone; close = r.close; }
       else { want = s.mouth; close = want < 0.08 && this.stress > 0.12 ? 1 : 0; }
       want *= s.mood ? s.mood.open : 1;
     }
@@ -35,7 +36,8 @@ export class Face {
     this.close = damp(this.close, close, 30, dt);
     this.stress = damp(this.stress, want, 4, dt);
     const kick = Math.max(0, this.open - this.stress);
-    this.beat = damp(this.beat, clamp(kick * 2.5, 0, 1), kick * 2.5 > this.beat ? 14 : 3, dt);
+    if (s.lips && s.talk) this.beat = damp(this.beat, s.lips.emph, 12, dt);
+    else this.beat = damp(this.beat, clamp(kick * 2.5, 0, 1), kick * 2.5 > this.beat ? 14 : 3, dt);
     if (!this.W) return;
 
     // ---- expression
@@ -73,6 +75,11 @@ export class Face {
       if (sum > max) for (const n of names) W[n] = Math.min(1.25, W[n]) * max / sum;
     }
     const L = visemes(this.open * A.mouthK, this.tone, this.lips, this.close);
+    if (s.lips && s.talk) { // shapes aligned to the recording
+      const C = s.lips.coarse, g = A.mouthK * (s.mood ? s.mood.open : 1), amp = 0.45 + 0.75 * Math.min(1, this.open * 1.4);
+      for (const n of ['aa', 'oo', 'ee']) L[n] = Math.min(1.1, (C[n] || 0) * g * amp);
+      L.ff = (C.ff || 0) * 0.8; L.ch = (C.ch || 0) * 0.7 * g; L.mm = C.mm || 0;
+    }
     const out = this.W; out.fill(0);
     const put = (n, v) => {
       if (v < 0.01) return; let i = this.at[n];

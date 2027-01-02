@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { OWNERS } from './tools/owners.mjs';
+import { OWNERS, TOTAL_MB } from './tools/owners.mjs';
 import { check } from './tools/play.mjs';
 import { content, loadChapter, CHAPTERS } from '../../games/spaceballs/js/core/content.js';
 import * as V0 from '../../games/spaceballs/js/core/vocab.js';
@@ -30,6 +30,16 @@ for (const [m, o] of Object.entries(OWNERS)) if (on(m)) test(`${m}: no remote lo
     assert.doesNotMatch(s, /(import|fetch|src\s*=|load)\s*\(?\s*['"`]https?:/, f);
   }
 });
+const kept = JSON.parse(readFileSync(new URL('./tools/frozen2.json', import.meta.url)));
+if (!only) test(`the whole game stays within ${TOTAL_MB} MB`, () => { const size = walk(G).reduce((n, f) => n + statSync(f).size, 0); assert.ok(size <= TOTAL_MB * 1048576, `${(size / 1048576).toFixed(1)} MB`); });
+test('saved progress still points at the same scenes', async () => { for (const [id, l] of Object.entries(kept.scenes)) assert.deepEqual((await loadChapter(id)).ch.scenes.map(s => s.id), l, id); });
+if (on('stage')) test('stage: act sets keep their names', () => {
+  for (const [id, f] of Object.entries(kept.sets)) {
+    const s = content.sets[id]; assert.ok(s, id);
+    for (const k of ['marks', 'shots', 'variants']) for (const n of f[k]) assert.ok(s[k]?.[n], `${id}.${k}.${n}`);
+    for (const [n, st] of Object.entries(f.props)) { assert.ok(s.props?.[n], `${id}.props.${n}`); for (const c of st) assert.ok(c in (s.props[n].st || {}), `${id}.props.${n}.st.${c}`); }
+  }
+});
 if (on('gfx')) test('gfx: every look exists', () => { for (const l of V.LOOKS) assert.ok(LOOKS[l], l); });
 if (on('sets')) test('sets: promised names survive', () => {
   for (const [id, f] of Object.entries(frozen.sets)) { const s = content.sets[id]; assert.ok(s, id); for (const k of ['marks', 'props', 'shots', 'variants']) for (const n of f[k]) assert.ok(s[k]?.[n], `${id}.${k}.${n}`); }
@@ -45,7 +55,7 @@ test('sets are well formed', () => {
     for (const [k, m] of Object.entries(s.marks || {})) assert.ok(Array.isArray(m) && m.length >= 2 && m.every(Number.isFinite), `${id}.${k}`);
   }
 });
-for (const c of CHAPTERS) if (on(c.act)) test(`${c.act}/${c.id} plays through`, async () => {
+for (const c of CHAPTERS) if (on(c.act) || on('stage')) test(`${c.act}/${c.id} plays through`, async () => {
   const { ch } = await loadChapter(c.id);
   const ids = new Set();
   for (const s of ch.scenes) { assert.ok(s.id && !ids.has(s.id), `scene id ${s.id}`); ids.add(s.id); assert.ok(s.title, `${s.id} needs a title`); assert.ok(content.sets[s.set], `${s.id} set ${s.set}`); assert.ok(s.src >= c.src[0] - 1 && s.src <= c.src[1] + 1, `${s.id} src ${s.src}`); }

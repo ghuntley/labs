@@ -1,5 +1,5 @@
 // Boots the game and runs its menus, saves and frame loop.
-import { View, QUALITY, LEVELS } from './view.js';
+import { View, QUALITY, LEVELS, prepare } from './view.js';
 import { lib } from './lib.js';
 import { Controls, ACTIONS, DEFAULT_KEYS, keyName } from './controls.js';
 import { Hud, $ } from './hud.js';
@@ -230,7 +230,7 @@ function frame(now) {
 }
 
 async function boot() {
-  try { V = new View($('scene'), Q.get('q') || (prefs.quality === 'auto' ? undefined : prefs.quality), lib); }
+  try { const lv = Q.get('q') || (prefs.quality === 'auto' ? undefined : prefs.quality); await prepare($('scene'), lv); V = new View($('scene'), lv, lib); }
   catch (e) { console.error(e); document.body.dataset.screen = 'error'; $('bootMsg').textContent = 'This browser cannot show WebGL, so the projector stays dark.'; return; }
   ctl = new Controls($('scene'), prefs); ctl.bindTouch($('touch')); hud = new Hud(ctl, prefs); mix = new Mixer(prefs);
   V.voice = l => mix.mouth(l);

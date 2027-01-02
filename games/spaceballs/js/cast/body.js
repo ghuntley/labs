@@ -1,6 +1,7 @@
 // Skinned bodies and their shading: skin, hair, fur, cloth, lacquer and metal, and the effects laid over them.
 // Model space: +y up, facing +z.
 import * as THREE from '../gfx/three.js';
+import { adopt } from '../gfx/seams.js';
 import { pack, tex, forget } from '../app/assets.js';
 import { interleave } from '../core/pack.js';
 import * as gfx from '../gfx/materials.js';
@@ -195,7 +196,7 @@ void RE_Direct_Cast(const in IncidentLight directLight, const in vec3 geometryPo
   float nl = dot(geometryNormal, directLight.direction);
   vec3 wrapped = max(saturate((nl + sssC) / (1. + sssC)) - saturate(nl), 0.);
   float back = pow(saturate(dot(geometryViewDir, -normalize(directLight.direction + geometryNormal * .35))), 4.) * sssT;
-  reflectedLight.directDiffuse += directLight.color * material.diffuseColor * RECIPROCAL_PI * (wrapped + back * sssC);
+  reflectedLight.directDiffuse += directLight.color * material.diffuseContribution * RECIPROCAL_PI * (wrapped + back * sssC);
 }
 #undef RE_Direct
 #define RE_Direct RE_Direct_Cast
@@ -355,10 +356,10 @@ export function skinMaterial(def, u, hair, cheap = false) {
       .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
         { // cloth and hair throw back little sharp light
           float sp = mix(spec, 1., chrome);
-          material.specularColor *= sp; material.specularF90 *= mix(clamp(sp * 1.6 - .35, .2, 1.), 1., chrome);
+          material.specularColor *= sp; material.specularColorBlended *= sp; material.specularF90 *= mix(clamp(sp * 1.6 - .35, .2, 1.), 1., chrome);
         }`)
       .replace('#include <lights_physical_pars_fragment>', '#include <lights_physical_pars_fragment>\n' + (rich ? SCATTER : ''))
-      .replace('#include <aomap_fragment>', `${rich ? '{ vec3 bN = inverseTransformDirection(normal, viewMatrix); reflectedLight.indirectDiffuse += material.diffuseColor * uBounce * (.5 - .5 * bN.y); }' : ''}
+      .replace('#include <aomap_fragment>', `${rich ? '{ vec3 bN = inverseTransformDirection(normal, viewMatrix); reflectedLight.indirectDiffuse += material.diffuseContribution * uBounce * (.5 - .5 * bN.y); }' : ''}
         { float occ = vM.w;
           float stg = max(Bq.z, chrome);
           if (stg > 0.) {
@@ -375,7 +376,7 @@ export function skinMaterial(def, u, hair, cheap = false) {
           float sv = 1. - saturate(dot(normalize(normal + nonPerturbedNormal), normalize(vViewPosition)));
           vec3 lit = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse;
           // the soft sheen of fibres at grazing angles, fainter on dark cloth
-          vec3 fibre = mix(vec3(1.), min(material.diffuseColor * 3. + .25, vec3(1.)), max(isCloth, isK(kind, 13.)));
+          vec3 fibre = mix(vec3(1.), min(material.diffuseContribution * 3. + .25, vec3(1.)), max(isCloth, isK(kind, 13.)));
           float lobe = kind == 13. ? sv * sv * sv * 1.4 : sv * sv * sv;
           reflectedLight.indirectDiffuse += (lit * 1.4 + uFill * .5 * fibre) * lobe * sheen * (1. - chrome) * (kind == 13. ? fibre : vec3(1.));
           if (kind == 13.) reflectedLight.directDiffuse *= .8 + .5 * sv;
@@ -448,6 +449,7 @@ export function skinMaterial(def, u, hair, cheap = false) {
       #include <opaque_fragment>`);
   };
   mat.customProgramCacheKey = () => `cast${coat ? 'c' : cards ? 'h' : ''}${rich ? 'r' : ''}${fine ? 'f' : ''}${K}${sway ? 's' : ''}${def.dyed ? 'd' : ''}${def.meta.dyeAll ? 'a' : ''}${vc ? 'v' : ''}${def.coat ? 'u' : ''}${scr ? scr.join() : ''}`;
+  adopt(mat, 'body');
   return mat;
 }
 

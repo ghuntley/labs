@@ -20,6 +20,8 @@ description with Qwen3-TTS 12Hz 1.7B VoiceDesign
 (https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign), Apache
 License 2.0, running on audio.cpp (https://github.com/0xShug0/audio.cpp),
 Apache License 2.0. No real person's voice was cloned.
+Lip movements were aligned to the recordings with wav2vec 2.0 (Meta, MIT
+License) through torchaudio and the CMU Pronouncing Dictionary (BSD).
 
 CHARACTERS AND MOTION CAPTURE
 Microsoft Rocketbox Avatar Library
@@ -59,4 +61,5 @@ Lettering on props uses DejaVu, Tinos and Lilita One.
 Licence texts are in app/, gfx/fonts/ and fleet/fonts/.
 
 ENGINE
-three.js, Copyright 2010-2025 three.js authors. MIT License.
+three.js r188, Copyright 2010-2026 three.js authors. MIT License, see
+js/gfx/vendor/three.LICENSE.txt.

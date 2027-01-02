@@ -10,7 +10,7 @@ export async function install({ V, hud, ctl, prefs, Q }) {
     V, hud, get g() { return S?.g; }, get S() { return S; }, get clock() { return clock; }, log,
     // open({ ch, scene, at, auto, query, hud })
     async open(o = {}) {
-      S?.close(); V.cine = null; log.length = 0; clock = 0;
+      S?.close(); V.cine = null; V.cineOn = null; V.cineDof = undefined; V.R.capture = true; log.length = 0; clock = 0;
       const q = new URLSearchParams(o.query || '');
       S = await open(V, o.ch || 'dev', { auto: o.auto !== false, chapter: o.query ? devChapter(q) : undefined, seed: o.seed, diff: 1 });
       const ev = S.g.ev = {};
@@ -22,7 +22,9 @@ export async function install({ V, hud, ctl, prefs, Q }) {
       return { scenes: S.g.ch.scenes.map(s => s.id), set: S.g.setId };
     },
     hud(on) { document.body.classList.toggle('clean', !on); hud.open(on); hud.noSkip = true; },
-    async ready() { for (let i = 0; i < 100; i++) { V.camera(0); V.sync(0); await new Promise(r => setTimeout(r, 30)); const g = S.g; if ([...g.actors.values()].every(a => V.bodies.has(a)) && [...V.objs.values()].every(o => o.inner || i > 20) && [...V.feeds.values()].every(f => f.B)) break; } V.cuts = -1; },
+    async ready() { for (let i = 0; i < 100; i++) { V.camera(0); V.sync(0); await new Promise(r => setTimeout(r, 30)); const g = S.g; if ([...g.actors.values()].every(a => V.bodies.has(a)) && [...V.objs.values()].every(o => o.inner || i > 20) && [...V.feeds.values()].every(f => f.B)) break; } await V.R.ready?.(); V.cuts = -1; },
+    // A still with temporal effects converged.
+    async still(n = 2) { await api.step(1 / 30, n); V.settle(); return api.info(); },
     async skip(secs) { const n = Math.max(0, secs - 1); if (n) await S.advance(n, { draw: 0.25 }); await api.ready(); await S.advance(Math.min(1, secs), { draw: 1 / 30 }); clock = 0; log.length = 0; },
     // Run until an expression over g holds.
     async until(expr, max = 120) { const f = new Function('g', `return (${expr});`); let t = 0; while (t < max && !f(S.g) && !S.g.done) { await S.advance(0.1, { draw: 0.1 }); t += 0.1; } await api.ready(); return t; },
@@ -47,6 +49,7 @@ export async function install({ V, hud, ctl, prefs, Q }) {
     },
     // cam([x,y,z,ax,ay,az,fov]) or cam({ on, a:[..], d, h, ly, fov, dur })
     cam(c) {
+      V.cineOn = c?.subject || (c?.on ? S.g.thing(c.on, true) : null); if (typeof V.cineOn === 'string') V.cineOn = S.g.thing(V.cineOn, true); V.cineDof = c?.dof;
       if (!c) { V.cine = null; return; }
       if (Array.isArray(c)) { V.cine = () => ({ pos: { x: c[0], y: c[1], z: c[2] }, at: { x: c[3], y: c[4], z: c[5] }, fov: c[6] || 50 }); return; }
       let t = 0;

@@ -23,7 +23,7 @@ export class Camera {
   begin(mode, blend = 0) {
     if (blend > 0 && !this.g.skipping) { this.from = { pos: { ...this.pos }, at: { ...this.at }, fov: this.fov, roll: this.roll }; this.blendT = 0; this.blendD = blend; }
     else { this.from = null; this.cuts++; }
-    this.mode = mode; this.snapNext = true;
+    this.mode = mode; this.snapNext = true; this.light = undefined;
   }
   // o: { dist, height, shoulder, yaw, pitch, fov, blend, fixed (lock yaw), min, max, lag, target, ahead }
   follow(o = {}) {
@@ -44,17 +44,21 @@ export class Camera {
     const s = { o, name, t: 0, dur: o.dur || 0, p0: R(o.pos), a0: R(o.at, true), f0: o.fov ?? 40, r0: o.roll || 0, ease: EASE[o.ease || 'inOut'] };
     if (o.to) { s.p1 = o.to.pos ? R(o.to.pos) : s.p0; s.a1 = o.to.at ? R(o.to.at, true) : s.a0; s.f1 = o.to.fov ?? s.f0; s.r1 = o.to.roll ?? s.r0; }
     this.s = s; this.dof = o.dof ?? 0; this.hand = o.hand || 0;
-    this.begin('shot', o.blend || 0); this.solve(0);
+    this.begin('shot', o.blend || 0); this.aim(o); this.solve(0);
     return s.dur ? this.g.wait(s.dur) : Promise.resolve();
   }
   // Circle a subject. Angles in radians, 0 puts the camera on +z of the subject.
   orbit(t, o = {}) {
     const s = { o, t: 0, dur: o.dur || 4, orbit: t, ease: EASE[o.ease || 'inOut'] };
-    this.s = s; this.dof = o.dof ?? 0; this.hand = 0; this.begin('shot', o.blend || 0); this.solve(0);
+    this.s = s; this.dof = o.dof ?? 0; this.hand = 0; this.begin('shot', o.blend || 0); this.aim(o); s.on ||= this.g.thing(t, true); this.solve(0);
     return this.g.wait(s.dur);
   }
   // Hand the camera to code: fn(cam, dt) sets cam.pos, cam.at, cam.fov.
-  drive(fn, blend = 0) { this.s = { fn }; this.dof = 0; this.roll = 0; this.hand = 0; this.begin('drive', blend); fn(this, 0); return this; }
+  drive(fn, blend = 0, o = {}) { this.s = { fn, o }; this.dof = o.dof ?? 0; this.roll = 0; this.hand = 0; this.begin('drive', blend); this.aim(o); fn(this, 0); return this; }
+  // Who a shot is about and how they are lit. `light` is free-form data for the renderer, or false for none.
+  aim(o) { this.light = o.light; if (o.subject) this.s.on = this.g.thing(o.subject, true); }
+  // The thing this shot is about, if anyone said.
+  get focusOn() { return this.mode === 'follow' ? this.subject() : this.s?.on || null; }
 
   // Frame an actor. kind: ecu close medium full wide low high ots two. o: { from (another actor), angle, side, push, dur, blend, fov }
   frame(t, kind = 'medium', o = {}) {
@@ -92,13 +96,13 @@ export class Camera {
       const got = Math.hypot(pos.x - at.x, pos.z - at.z);
       if (got < d * 0.85 && !o.fov) fov = Math.min(fov * 1.6, 2 * Math.atan(Math.tan(fov * Math.PI / 360) * d / Math.max(got, 0.3)) * 180 / Math.PI);
     }
-    const spec = { pos, at, fov, dof: o.dof ?? (kind === 'wide' || kind === 'full' ? 0.25 : T.dofK), blend: o.blend, hand: o.hand ?? 0.3, dur: o.dur };
+    const spec = { light: o.light, pos, at, fov, dof: o.dof ?? (kind === 'wide' || kind === 'full' ? 0.25 : T.dofK), blend: o.blend, hand: o.hand ?? 0.3, dur: o.dur };
     const push = o.push ?? 0.06;
     if (push) { spec.to = { pos: mix(pos, at, push) }; spec.dur = o.dur || 6; spec.ease = 'out'; }
     if (o.track) { const off = sub(at, this.P(a)), po = sub(pos, at); spec.at = () => { const c = this.P(a); return V(c.x + off.x, c.y + off.y, c.z + off.z); }; spec.pos = () => { const c = spec.at(); return V(c.x + po.x, c.y + po.y, c.z + po.z); }; delete spec.to; }
     const fixed = this.g.set?.shots?.[kind];
-    if (fixed) { const p = this.shot({ ...fixed, blend: o.blend }); this.s.auto = !o.dur; this.s.kind = kind; this.s.on = a; return o.dur ? p : Promise.resolve(); }
-    const p = this.shot(spec); this.s.auto = !o.dur; this.s.kind = kind; this.s.on = a;
+    if (fixed) { const p = this.shot({ ...fixed, blend: o.blend, light: o.light ?? fixed.light }); this.s.auto = !o.dur; this.s.kind = kind; this.s.on = a; this.s.with = other; return o.dur ? p : Promise.resolve(); }
+    const p = this.shot(spec); this.s.auto = !o.dur; this.s.kind = kind; this.s.on = a; this.s.with = other;
     return o.dur ? p : Promise.resolve();
   }
   pull(at, pos) {

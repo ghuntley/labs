@@ -2,7 +2,7 @@
 import * as THREE from '../gfx/three.js';
 import { inflate, decode } from '../core/pack.js';
 
-const REV = '720d4fd6'; // set by tests/spaceballs/tools/stamp.mjs
+const REV = '9fc3b547'; // set by tests/spaceballs/tools/stamp.mjs
 const base = new URL('../../assets/', import.meta.url);
 export const assetUrl = name => new URL(`${name}?v=${REV}`, base).href;
 

@@ -1,6 +1,8 @@
 // Draws a Game: the set, its cast and props, effects and the camera.
 import * as THREE from '../gfx/three.js';
 import { Renderer, QUALITY, LEVELS } from '../gfx/renderer.js';
+import * as gfx from '../gfx/renderer.js';
+import { SEAMS } from '../gfx/seams.js';
 import { resolveLook } from '../gfx/looks.js';
 import { Builder, albedo, boxGeometry, cylGeometry, ballGeometry, toColor } from '../gfx/build.js';
 import { greybox } from '../gfx/greybox.js';
@@ -13,15 +15,19 @@ import { Effects } from '../fx/index.js';
 import { T, ON } from '../core/tuning.js';
 import { clamp, lerp, damp, wrap } from '../core/util.js';
 import { assets } from './assets.js';
+import { loadLips, lipsOf, lipsAt } from './lips.js';
 
 export { QUALITY, LEVELS };
+// Anything the renderer must await before it can be built.
+export const prepare = (canvas, level) => gfx.prepare?.(canvas, level);
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const WHITE = new THREE.Color(1, 0.97, 0.93);
 
 export class View {
   // lib: { sets: {id: buildFn}, models: {id: factory} }
   constructor(canvas, level, lib) {
-    this.R = new Renderer(canvas, level); this.THREE = THREE; this.assets = assets; this.lib = lib;
+    this.R = new Renderer(canvas, level); this.R.view = this; this.seams = SEAMS; this.THREE = THREE; this.assets = assets; this.lib = lib;
+    this.shot = { subject: null, body: null, with: null, withBody: null, kind: '', name: '', mode: '', cine: false, cut: false, light: undefined, dist: 0, eye: V3(), facing: V3(), t: 0 };
     this.R.cam.near = 0.08; this.R.cam.far = 12000;
     this.fx = new Effects(this); this.contact = new Contacts(200); this.R.scene.add(this.contact.mesh);
     this.opts = { shake: 1, flash: 1, motion: 1, focus: 1 };
@@ -33,7 +39,7 @@ export class View {
   setQuality(l) { this.R.setQuality(l); this.fx.setQuality?.(); this.built = null; }
 
   async preload(ch) {
-    await Promise.all([anim.load(), this.fx.load?.(ch), cast.preload(ch.cast || [], this), ...(ch.models || []).map(m => this.warm(m))]);
+    await Promise.all([anim.load(ch, this), this.R.preload?.(ch, this), ch.id && loadLips(ch.id), this.fx.load?.(ch), cast.preload(ch.cast || [], this), ...(ch.models || []).map(m => this.warm(m))]);
   }
   warm(m) { return m.includes('/') ? model(m).catch(() => null) : this.lib.preload?.(m, this); }
 
@@ -42,6 +48,11 @@ export class View {
     const fn = this.lib.sets[id] || greybox;
     let out = {};
     try { out = (await fn(B, def)) || {}; } catch (e) { console.error(`set ${id}:`, e); this.errors = (this.errors || 0) + 1; await greybox(B, def); }
+    const more = this.lib.dress?.[id];
+    if (more) try {
+      const d = await more(B, def, out);
+      if (d) { const o = out; out = { ...o, props: { ...o.props, ...d.props }, hooks: { ...o.hooks, ...d.hooks } }; for (const k of ['update', 'reset', 'dispose']) if (d[k]) out[k] = (...a) => { o[k]?.(...a); d[k](...a); }; }
+    } catch (e) { console.error(`dress ${id}:`, e); this.errors = (this.errors || 0) + 1; }
     await B.finish();
     B.out = out; B.hooks = { ...B.hooks, ...(out.hooks || {}) };
     return B;
@@ -51,6 +62,7 @@ export class View {
     const pl = def.place || {};
     this.R.setPlace({ ground: pl.ground !== undefined ? toColor(pl.ground) : def.terrain ? albedo('sand') : null, y: pl.y || 0, age: pl.age ?? (L.indoors ? 0.5 : 0.8), indoors: !!L.indoors, aloft: !!L.aloft || def.floor === null, follow: !!def.terrain });
     await this.R.setEnv(L);
+    if (o.live) await this.R.relight?.(this.B, L, this.g);
     this.baseGain = this.R.post.grade.uGain.value.clone();
   }
 
@@ -69,6 +81,7 @@ export class View {
       this.B = B; this.built = key; this.R.scene.add(B.root);
     } else this.B.out.reset?.(g);
     this.R.setLights(this.B.lights.slice());
+    await this.R.enter?.(this.B, this.look, g, this); if (gen !== this.gen) return;
     this.fx.enter?.(this.B, this.look, g);
     if (this.look.weather && this.fx.fx?.setWeather) this.fx.fx.setWeather(this.look.weather);
     this.R.cam.near = def.near || (def.floor === null ? 0.5 : 0.08); this.R.cam.far = def.far || 12000; this.R.cam.updateProjectionMatrix();
@@ -79,23 +92,23 @@ export class View {
     const R = this.R, q = R.q, P = R.post, s = this.B?.stats || {};
     let relief = false; this.B?.root.traverse(o => { if (!relief && o.material?.userData?.relief) relief = true; });
     return Object.entries({ pbr: 1, hdri: R.scene.environment, aces: 1, fog: P.grade.uFog.value.w > 0, ao: 1, contact: 1, bounce: 1, rim: 1, bloom: P.mips.length, dof: q.dof || q.lights,
-      relief: relief && settings.pom, wear: settings.maps, scatter: settings.maps, volume: P.volRT || q.lights, gi: P.giRT, decals: s.decals, clutter: s.clutter }).filter(([, v]) => v).map(([k]) => k);
+      ...this.R.features?.(), relief: relief && settings.pom, wear: settings.maps, scatter: settings.maps, volume: P.volRT || q.lights, gi: P.giRT, decals: s.decals, clutter: s.clutter }).filter(([, v]) => v).map(([k]) => k);
   }
   clearStage() {
     for (const b of this.bodies.values()) this.dropBody(b);
     for (const o of this.objs.values()) this.dropObj(o);
     for (const f of this.feeds.values()) this.dropFeed(f);
     for (const h of this.hooks) h.out?.dispose?.();
-    this.bodies.clear(); this.objs.clear(); this.feeds.clear(); this.hooks = []; this.stage.clear(); this.fx.clear();
+    this.bodies.clear(); this.objs.clear(); this.feeds.clear(); this.hooks = []; this.stage.clear(); this.fx.clear(); this.R.clearStage?.();
   }
-  unload() { this.gen++; this.clearStage(); this.B?.out.dispose?.(); this.B?.dispose(); this.B = null; this.built = null; this.g = null; this.R.setLights([]); }
+  unload() { this.gen++; this.clearStage(); this.B?.out.dispose?.(); this.B?.dispose(); this.B = null; this.built = null; this.g = null; this.R.setLights([]); this.R.leave?.(); }
 
   event(e) {
     if (e.type === 'fx') this.fx.play(e);
     else if (e.type === 'hook') { try { this.B?.hooks[e.hook]?.(e.args, this.g, this); } catch (err) { console.error(err); } }
-    else if (e.type === 'look') this.applyLook(e.look, this.g.set, this.g.stageO);
+    else if (e.type === 'look') this.applyLook(e.look, this.g.set, { ...this.g.stageO, live: true });
     else if (e.type === 'hurt' && this.g?.player) this.bodies.get(this.g.player)?.body.hit?.(0.6);
-    this.fx.event?.(e, this.g);
+    this.fx.event?.(e, this.g); this.R.event?.(e, this.g);
   }
 
   // ------------------------------------------------------------ bodies
@@ -129,7 +142,7 @@ export class View {
       else if (own && !p.temp) Promise.resolve(own(this, p)).then(done, fail);
       else if (fac) Promise.resolve(fac(this, p)).then(done, fail);
       else if (p.model?.includes('/')) model(p.model).then(md => done({ root: instance(md) }), fail);
-      else if (p.shape || (p.temp && !p.o.hidden) || (!p.temp && !this.lib.sets[this.g.setId])) this.shape(p).then(done, fail);
+      else if (p.shape || (p.temp && !p.o.hidden) || (!p.temp && !this.lib.sets[this.g.setId])) { const alt = p.shape !== 'none' && this.lib.shape?.(this, p); Promise.resolve(alt ? alt(this, p) : this.shape(p)).then(done, fail); }
     } catch (e) { fail(e); }
     return o;
   }
@@ -194,6 +207,8 @@ export class View {
       else { c.look = 0; c.lookPitch = 0; }
       c.dist = Math.hypot(eye.x - a.x, eye.y - a.y, eye.z - a.z); c.far = c.dist > T.faceFarM;
       const v = a.talk && this.voice?.(a.talk); c.mouth = v ? v.mouth : undefined; c.tone = v ? v.tone : undefined;
+      const tr = a.talk?.L?.key && lipsOf(a.talk.L.key); c.lips = tr ? lipsAt(tr, v?.t ?? a.talk.t, b.lips ||= { w: {}, coarse: {} }) : null;
+      c.heard = a.hear?.L?.key ? lipsOf(a.hear.L.key) : null;
       if (a.cut !== b.cut) { b.cut = a.cut; c.snap = true; } else c.snap = b.fresh;
       // hide a body the lens is inside
       if (!a.feed && g.cam.mode === 'follow' && (a === g.player || (a.leader && a.leader === g.player)) && Math.hypot(cam.x - a.x, cam.z - a.z) < (a === g.player ? 0.45 : 1.1) && cam.y < a.y + a.h + 0.4) r.visible = false;
@@ -234,6 +249,34 @@ export class View {
     this.focus.set(at.x, at.y, at.z);
   }
 
+  // What the current shot is about, for lighting and focus. Handed to the renderer as R.shot.
+  describe(dt) {
+    const g = this.g, C = g.cam, S = this.shot, cam = this.R.cam, s = C.s;
+    let a = this.cine ? this.cineOn || null : C.focusOn;
+    if (a && (a.gone || a.feed || !a.visible)) a = null;
+    const cine = !!g.cutscene || (C.mode === 'shot' && C.dof > 0.2) || !!this.cine;
+    if (!a && cine && !this.cine) {
+      // an unnamed shot is about whoever is speaking in it, or whoever stands nearest its centre
+      let best = 0.8; const dir = cam.getWorldDirection(this._d ||= V3());
+      for (const b of g.actors.values()) {
+        if (!b.visible || b.feed) continue; const e = b.eye, v = (this._v ||= V3()).set(e.x - cam.position.x, e.y - cam.position.y, e.z - cam.position.z), d = v.length();
+        if (d > 14 || d < 0.2 || v.divideScalar(d).dot(dir) < 0.8) continue;
+        const q = this.project(e.x, e.y, e.z), off = Math.hypot(q.x / this.w - 0.5, q.y / this.h - 0.45) * 2 + (b.o.extra ? 0.4 : 0) - (b.talk ? 0.5 : 0) + d * 0.02;
+        if (off < best) { best = off; a = b; }
+      }
+      if (!this.cut && S.subject && !S.subject.gone && S.subject.visible && S.guessed && !a?.talk) a = S.subject;
+      S.guessed = !!a;
+    } else S.guessed = false;
+    const w = s?.with && !s.with.gone && !this.cine ? s.with : null;
+    Object.assign(S, { subject: a || null, body: a?.isActor ? this.body(a) : null, with: w, withBody: w?.isActor ? this.body(w) : null, kind: s?.kind || '', name: s?.name || '', mode: this.cine ? 'cine' : C.mode, cine, cut: this.cut, light: C.light, set: g.setId, t: this.cut ? 0 : S.t + dt });
+    if (a) { const e = a.isActor ? a.eye : a; S.eye.set(e.x, e.y, e.z); const so = S.body?.socket?.('eyes'); if (so && so !== S.body.root) so.getWorldPosition(S.eye); const y = a.yaw + (a.st?.backwards ? Math.PI : 0); S.facing.set(Math.sin(y), 0, Math.cos(y)); S.dist = S.eye.distanceTo(cam.position); }
+    else { S.eye.copy(this.focus); S.dist = S.eye.distanceTo(cam.position); }
+    this.R.shot = S; this.R.cut = this.cut;
+    return S;
+  }
+  // Let temporal effects converge on a held frame.
+  settle(n = this.R.settleFrames || 0) { if (!n || !this.g || !this.B) return; if (this.R.settle) this.R.settle(n, this.focus); else for (let i = 0; i < n; i++) { this.R.cut = false; this.shot.cut = false; this.R.render(0, this.focus); } }
+
   render(dt) {
     const g = this.g; if (!g || !this.B) return;
     const R = this.R, G = R.post.grade, sdt = g.stopT > 0 ? dt * 0.1 : dt * g.slow;
@@ -241,6 +284,7 @@ export class View {
     this.camera(dt); this.sync(sdt);
     this.B.out.update?.(sdt, g); for (const t of this.B.ticks) t(sdt, g);
     this.fx.update(sdt, g);
+    this.describe(sdt);
     const q = g.grade, fl = this.opts.flash;
     G.uFx.value.set(q.blur * 0.06 * this.opts.motion, q.hurt * Math.max(0.3, fl), q.flash * fl * 0.6, q.fade);
     G.uFx2.value.y = q.warp * 0.08 * this.opts.motion;
@@ -248,6 +292,7 @@ export class View {
     if (this.baseGain) { G.uGain.value.copy(this.baseGain); if (q.sepia) G.uGain.value.multiply(V3(1 + 0.25 * q.sepia, 1, 1 - 0.3 * q.sepia)); }
     const C = g.cam, space = g.set.floor === null;
     let want = ON.dof ? C.dof : 0, far = 0, focus = C.focus;
+    if (this.cine) { focus = this.shot.dist; want = ON.dof ? this.cineDof ?? C.dof : 0; }
     if (!want && ON.dof && R.q.dof && !space && C.mode === 'follow') { want = 0.16; far = 1; focus = 28; }
     this.dof = this.cut ? want : damp(this.dof, want, 8, dt);
     G.uDof.value.set(focus, this.dof * this.opts.focus, far);
@@ -262,7 +307,7 @@ export class View {
     K.end();
     // a soft key beside the lens while people talk
     let key = 0;
-    if (g.cutscene || (C.mode === 'shot' && C.dof > 0.2)) { const d = R.cam.getWorldDirection(V3()), back = clamp(0.5 + 0.5 * (d.x * R.sunDir.x + d.z * R.sunDir.z), 0, 1); key = T.faceKeyK * lerp(0.75, lerp(0.25, 1, back), clamp(R.sun.intensity / 2.5, 0, 1)) / Math.max(0.6, G.uExp.value || 1); }
+    if (!SEAMS.shot.on && (g.cutscene || (C.mode === 'shot' && C.dof > 0.2))) { const d = R.cam.getWorldDirection(V3()), back = clamp(0.5 + 0.5 * (d.x * R.sunDir.x + d.z * R.sunDir.z), 0, 1); key = T.faceKeyK * lerp(0.75, lerp(0.25, 1, back), clamp(R.sun.intensity / 2.5, 0, 1)) / Math.max(0.6, G.uExp.value || 1); }
     this.keyV = this.cut || this.keyV === undefined ? key : damp(this.keyV, key, 6, dt);
     faceLight.key.value.copy(R.sun.color).lerp(WHITE, 0.6).multiplyScalar(this.keyV);
     if (g.player) U.uPlayer.value.set(g.player.x, g.player.y, g.player.z);

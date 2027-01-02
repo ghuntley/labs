@@ -8,6 +8,7 @@ import { Camera } from './camera.js';
 import { Input } from './input.js';
 import { clamp, rng, hashStr, damp } from './util.js';
 import { STAGING } from './staging.js';
+import { DIRECTION } from './direction.js';
 
 const NEVER = new Promise(() => {});
 export const GRADE0 = { fade: 0, flash: 0, blur: 0, hurt: 0, vhs: 0, ir: 0, desat: 0, white: 0, bars: 0, warp: 0, sepia: 0 };
@@ -339,7 +340,7 @@ export class Game {
     if (L.slow) await this.wait(T.slowGapS);
     if (L.pose && a) a.pose(L.pose);
     let rating = null;
-    if (L.beat && !this.skipping && !o.noBeat) { if (this.cutscene && !o.nocam && !L.nocam && a) this.cover(a, L, o, true); rating = await this.beat(L, a); if (gen !== this.gen) return NEVER; }
+    if (L.beat && !this.skipping && !o.noBeat) { if (this.cutscene && !o.bg && !this.direct(a, L, o, true) && !o.nocam && !L.nocam && a) this.cover(a, L, o, true); rating = await this.beat(L, a); if (gen !== this.gen) return NEVER; }
     if (L.act && a) a.do(L.act);
     if (this.skipping) { if (a && L.keep) a.feel(L.mood, L.k); return rating; }
     const dur = this.quick ? 0.03 : this.durOf(L);
@@ -350,7 +351,7 @@ export class Game {
     for (const e of extras) { e.talk = cur; e.feel(L.mood, L.k); }
     if (this.cutscene) for (const b of this.actors.values()) if (b !== a && !b.o.extra && b.visible && a && b.dist(a) < 8) { b.hear = cur; if (!b.lookAt || b.autoLook) { if (b.o.attend !== false) { b.lookAt = a; b.autoLook = true; } } }
     if (a) a.hear = null;
-    if (this.cutscene && !o.nocam && !L.nocam && !rating) this.cover(a, L, o);
+    if (this.cutscene && !rating && !o.bg && !this.direct(a, L, o) && !o.nocam && !L.nocam) this.cover(a, L, o);
     this.emit('say', { line: cur });
     const end = () => {
       if (cur.ended) return; cur.ended = true;
@@ -392,6 +393,29 @@ export class Game {
     return best;
   }
   // Choose coverage for a line.
+  // Coverage written for one line in direction.js. Returns true when it took the camera.
+  direct(a, L, o, pre) {
+    const D = DIRECTION[this.ch.id], d = D && (D[L.id] || D[L.id?.split('.')[0]]);
+    if (!d) return false;
+    const q = typeof d === 'string' ? { kind: d } : d;
+    if (q.set && q.set !== this.setId) return false;
+    const who = q.on ? this.thing(q.on, true) : a;
+    if (q.kind === 'hold') return true;
+    if (q.pos) { const key = q.key || L.id; if (this.cam.s?.dir !== key) { this.cam.shot({ dof: T.dofK, hand: 0.3, ...q, subject: who || undefined }); Object.assign(this.cam.s, { auto: true, dir: key, kind: q.kind || 'medium', on: who }); } return true; }
+    const named = q.shot || q.kind;
+    if (named && this.set.shots?.[named]) { if (this.cam.s?.name !== named) { this.cam.shot(named, q.light !== undefined ? { light: q.light } : undefined); Object.assign(this.cam.s, { auto: true, kind: named, on: who, name: named }); } return true; }
+    if (!who || who.feed) return false;
+    let to = q.from === null ? null : q.from ? this.thing(q.from, true) : a && this.listener(L, a, o);
+    if (to === who) to = a; if (to === 'cam' || to?.feed) to = null;
+    if (!D[L.id] && !pre && this.cam.s?.on === who && this.cam.s.dir === L.id.split('.')[0]) return true;
+    let side = q.side ?? this.cover_?.side;
+    if (side === undefined) { side = 1; if (to) { const key = [who.id, to.id].sort(); side = key[0] === who.id ? 1 : -1; if (q.kind === 'two' || q.kind === 'ots') side = -side; } }
+    const kind = q.kind || 'medium';
+    if (to && who === a && who.isActor && !who.path && !who.fixed && !who.attach && (who.loop === 'idle' || TURNS.has(who.loop)) && this.cover_?.turn !== false && q.turn !== false) { const want = Math.atan2(to.x - who.x, to.z - who.z); if (Math.abs(Math.atan2(Math.sin(want - who.yaw), Math.cos(want - who.yaw))) > 1.2) who.face(want); }
+    this.cam.frame(who, kind, { push: pre ? 0.12 : 0.05, ...q, from: to || undefined, side });
+    if (this.cam.s) this.cam.s.dir = D[L.id] ? L.id : L.id.split('.')[0];
+    return true;
+  }
   cover(a, L, o, pre) {
     const C = this.cover_ || {}; if (C.off && !L.cam && !o.cam) return;
     if (C.fn && !L.cam && !o.cam && C.fn(a, L, pre)) return;

@@ -204,7 +204,7 @@ export class Post {
     const VS = q.vol || 1;
     this.vol = pass(DEPTH + LAMPS(NL) + `
       #include <packing>
-      uniform sampler2D tShadow, tNoise, tRays; uniform mat4 uShadowM, uCamW; uniform vec3 uCamP, uSunW, uSunL, uGI; uniform vec4 uAir; uniform float uClock, uRaysOn;
+      uniform highp sampler2DShadow tShadow; uniform sampler2D tNoise, tRays; uniform mat4 uShadowM, uCamW; uniform vec3 uCamP, uSunW, uSunL, uGI; uniform vec4 uAir; uniform float uClock, uRaysOn;
       void main(){
         float d=texture2D(tDepth,vUv).x;
         vec3 vp=vdir(vUv)*linZ(d); float dist=d>=.99999?1e4:length(vp);
@@ -216,7 +216,7 @@ export class Post {
             vec3 w=uCamP+rd*((float(i)+j)*st);
             vec4 sc=uShadowM*vec4(w,1.); vec3 s=sc.xyz/sc.w;
             float lit=1.;
-            if(s.x>0.&&s.y>0.&&s.x<1.&&s.y<1.&&s.z<1.) lit=step(s.z-.001,unpackRGBAToDepth(texture2D(tShadow,s.xy)));
+            if(s.x>0.&&s.y>0.&&s.x<1.&&s.y<1.&&s.z<1.) lit=texture(tShadow,vec3(s.xy,s.z-.001));
             float h=exp(-max(w.y-uAir.z,0.)*uAir.w);
             float n=texture2D(tNoise,w.xz*.02+w.y*.013+uClock*.004).r;
             sum+=lit*h*(.5+n);
