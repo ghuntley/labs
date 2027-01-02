@@ -6,6 +6,8 @@ Every line was performed with Fish Audio Drama 3 (https://huggingface.co/fishaud
 
 Each character's voice is an original synthetic voice designed from a text description with Qwen3-TTS 12Hz 1.7B VoiceDesign (https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign), Apache License 2.0. No real person's voice was cloned. Both models ran on audio.cpp (https://github.com/0xShug0/audio.cpp), Apache License 2.0.
 
+Lip sync was timed with the Charsiu phoneme aligner (https://github.com/lingjzhu/charsiu), MIT License, and the CMU Pronouncing Dictionary (https://github.com/cmusphinx/cmudict), BSD License.
+
 # Music
 
 Original score composed for this game and rendered with FluidSynth and the FluidR3_GM soundfont by Frank Wen (MIT License).
