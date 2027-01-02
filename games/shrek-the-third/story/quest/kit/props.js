@@ -53,13 +53,13 @@ export const P = {
     g.use('iron').box(0.12, 0.3, 0.04, 0, -0.15, 0.02); g.beam([0, -0.05, 0], [0, 0.05, 0.25], 0.04); g.cyl(0.07, 0.08, 0, 0.05, 0.27, { seg: 8, open: true });
     g.use('wood').along([0, -0.2, 0.2], [0, 0.3, 0.32], L => g.cyl(0.025, L, 0, 0, 0, { r2: 0.04, seg: 6 }));
     g.use('ember').ball(0.06, 0, 0.32, 0.32, { rows: 4 });
-    g.light(0, 0.55, 0.45, { color: '#ff9a48', intensity: o.light ?? 10, range: o.range || 10, flicker: 'fire', fx: 'torch', scale: 0.8 });
+    g.light(0, 0.55, 0.45, { color: '#ff9a48', intensity: o.light ?? 10, range: o.range || 10, flicker: 'fire', fx: 'torch', scale: 0.8, at: [0, 0.36, 0.33] });
   },
   brazier(g, o = {}) {
     g.use('iron'); for (let i = 0; i < 3; i++) { const a = i * TAU / 3; g.tube([[Math.sin(a) * 0.4, 0, Math.cos(a) * 0.4], [Math.sin(a) * 0.2, 0.5, Math.cos(a) * 0.2], [Math.sin(a) * 0.3, 0.95, Math.cos(a) * 0.3]], 0.03); }
     g.lathe([[0, 0.8], [0.2, 0.82], [0.42, 1.0], [0.45, 1.15], [0.41, 1.15], [0.3, 1.0], [0, 0.95]], 0, 0, 0, { seg: 14 });
     g.use('ember').blob(0.3, 0, 1.05, 0, { sy: 0.35, det: 1 });
-    g.light(0, 1.5, 0, { color: '#ff9040', intensity: o.light ?? 16, range: 12, flicker: 'fire', fx: 'fire', scale: 0.7 });
+    g.light(0, 1.5, 0, { color: '#ff9040', intensity: o.light ?? 16, range: 12, flicker: 'fire', fx: 'fire', scale: 0.7, at: [0, 1.1, 0] });
   },
   lamppost(g, o = {}) {
     const h = o.h || 3.2; g.use('iron').lathe([[0.16, 0], [0.14, 0.3], [0.07, 0.5], [0.05, h], [0, h]], 0, 0, 0, { seg: 8 });

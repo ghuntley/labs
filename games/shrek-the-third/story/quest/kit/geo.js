@@ -70,7 +70,7 @@ export class Geo {
   // Local point -> world.
   w(x, y, z) { const e = this.m.elements; return [e[0] * x + e[4] * y + e[8] * z + e[12], e[1] * x + e[5] * y + e[9] * z + e[13], e[2] * x + e[6] * y + e[10] * z + e[14]]; }
   // Record a light at a local point; the scene turns these into real lights.
-  light(x, y, z, o = {}) { this.lights.push({ pos: this.w(x, y, z), ...o }); return this; }
+  light(x, y, z, o = {}) { this.lights.push({ ...o, pos: this.w(x, y, z), ...(o.at ? { at: this.w(...o.at) } : {}) }); return this; }
   // Place fn so that local +Y runs from a to b. fn(length).
   along(a, b, fn, roll = 0) {
     const d = new THREE.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]), L = d.length(); d.normalize();
@@ -511,7 +511,7 @@ export class Geo {
       for (let i = 0; i < s.i.n; i++) b.i.a[b.i.n++] = i0 + s.i.a[i];
       b.count += s.count;
     }
-    for (const l of g.lights) this.lights.push({ ...l, pos: this.w(...l.pos) });
+    for (const l of g.lights) this.lights.push({ ...l, pos: this.w(...l.pos), ...(l.at ? { at: this.w(...l.at) } : {}) });
     return this;
   }
   put(g, x, y, z, ry = 0, s = 1, o) { this.push(x, y, z, ry, s); this.stamp(g, o); return this.pop(); }

@@ -35,7 +35,7 @@ try {
       if (a.cams) return String(a.cams).split(';').map(s => s.split(',').map(Number));
       return d.shots || base.shots || Object.values(d.marks).slice(0, 6).map(m => { const f = [Math.sin(m[3] || 0), Math.cos(m[3] || 0)]; return [m[0] - f[0] * 4, m[1] + 2.5, m[2] - f[1] * 4, m[0] + f[0] * 5, m[1] + 1.2, m[2] + f[1] * 5]; });
     }, { ...a, id });
-    await p.evaluate(() => window.capture.seek(0.5, 0.2));
+    await p.evaluate(t => window.capture.seek(t, 0.2), +a.seek || 0.5);
     for (const [i, c] of cams.entries()) { await p.evaluate(c => window.capture.g.cam.shot({ pos: c.slice(0, 3), look: c.slice(3, 6), fov: c[6] || 55, aperture: 0 }), c); await snap(`${a.name || id}${a.variant ? '-' + a.variant : ''}-${i}`); }
   } else if (mode === 'model') {
     const n = await p.evaluate(async ([file, only]) => {

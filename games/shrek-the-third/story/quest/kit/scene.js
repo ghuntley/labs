@@ -91,6 +91,14 @@ export class Scene {
   get(id) { return this.g.props.get(id); }
   // Per-beat state written by chapters through play/lib.js `ctl(g)`.
   get ctl() { return this.g.props.get('ctl')?.data || {}; }
+  // Smoothed follower of a ctl value: const f = S.ease('door', 0, 5); f() each frame.
+  ease(key, def = 0, k = 5) { let v = null; return dt => { const to = this.ctl[key] ?? def; v = v === null || this.ctl.snap ? to : damp(v, to, k, dt); return v; }; }
+  // A group shown only while ctl[key] (or its default) is truthy.
+  toggle(key, ob, def = false) { const f = () => { ob.visible = !!(this.ctl[key] ?? def); }; f(); this.tick(f); return ob; }
+  // Ground decal from the atlas.
+  stain(it, x, y, z, s, rot = 0, o = {}) { const c = Math.cos(rot) * s / 2, n = Math.sin(rot) * s / 2, Y = (a, b) => [x + a, (typeof y === 'function' ? y(x + a, z + b) : y) + 0.02, z + b]; this.atlas.quad(it, Y(-c + n, n + c), Y(c + n, -n + c), Y(c - n, n - c), Y(-c - n, -n - c), { decal: true, ...o }); }
+  // Custom pickups and held items drawn from kit models.
+  kitPickup(p) { const name = p.q; if (!name) return null; const g = sharedGeo(name, { v: p.v }, this.lod); if (!g) return null; const ob = toObject(this.R, g), grp = new THREE.Group(), bb = new THREE.Box3().setFromObject(ob), c = bb.getCenter(new THREE.Vector3()), sz = bb.getSize(new THREE.Vector3()); ob.position.sub(c); grp.add(ob); grp.scale.setScalar((p.fit || 0.7) / Math.max(sz.x, sz.y, sz.z, 0.01)); return grp; }
   newGeo(o = {}) { return new Geo({ seed: o.seed || 5, lod: o.lod ?? this.lod, ...o }); }
   // Cached small model built once per set.
   proto(key, fn, o) { let g = this.cache.get(key); if (!g) { g = this.newGeo(o); fn(g); this.cache.set(key, g); } return g; }
@@ -106,7 +114,12 @@ export class Scene {
   // Props created at run time with data.make = name.
   maker(name, fn) { this.makers[name] = fn; }
 
-  light(pos, o = {}) { const L = this.R.addLight({ pos, color: '#ffb870', intensity: 12, range: 10, ...o }); L.base = L.intensity; if (!L.set) L.set = p => { if (p.pos) L.position.fromArray(p.pos); if (p.target) L.target?.position.fromArray(p.target); if (p.color) L.color.set(p.color); if (p.intensity !== undefined) L.intensity = p.intensity; if (p.visible !== undefined) L.visible = p.visible; return L; }; this.lights.push(L); return L; }
+  // Intensities here are in a gentle scale; K maps them onto physical falloff.
+  light(pos, o = {}) {
+    const K = o.type === 'spot' ? 6 : 2.2, { fx, scale, o: _o, ...rest } = o; void fx; void scale; void _o;
+    const L = this.R.addLight({ pos, color: '#ffb870', range: 10, ...rest, intensity: (o.intensity ?? 12) * K }); L.base = L.intensity; if (!L.set) L.set = p => { if (p.pos) L.position.fromArray(p.pos); if (p.target) L.target?.position.fromArray(p.target); if (p.color) L.color.set(p.color); if (p.intensity !== undefined) L.intensity = p.intensity; if (p.visible !== undefined) L.visible = p.visible; return L; }; L.level = k => { L.intensity = L.base * k; return L; }; L.power = v => { L.intensity = v * K; return L; };
+    this.lights.push(L); return L;
+  }
   volume(o) { return this.R.addVolume(o); }
   emit(name, o) { try { const e = this.fx.emit(name, o); this.emitters.push(e); return e; } catch { return { set() {}, stop() {} }; } }
   kitProp(kind, x, y, z, ry = 0, o = {}) { const p = this.world.prop(kind, o); p.position.set(x, y, z); p.rotation.y = ry; if (o.s) p.scale.multiplyScalar(o.s); this.root.add(p); return p; }
@@ -129,13 +142,14 @@ export class Scene {
   async done(o = {}) {
     if (o.ao !== false && this.lod >= 0.5) this.geo.bakeAO({ ground: this.def.terrain || (this.def.floor ?? undefined), ...(o.ao || {}) });
     const stat = this.object(this.geo, { chunk: o.chunk, name: 'static' }); this.root.add(stat); this.static = stat;
-    for (const l of this.geo.lights) { if (l.fx) this.emit(l.fx, { pos: l.pos, scale: l.scale || 1, ...(l.o || {}) }); if (l.intensity !== 0) this.light(l.pos, l); }
+    for (const l of this.geo.lights) { if (l.fx) this.emit(l.fx, { pos: l.at || l.pos, scale: l.scale || 1, ...(l.o || {}) }); if (l.intensity !== 0) this.light(l.pos, l); }
     this.geo = null; this.cache.clear();
     const art = this.atlas.build(this.R); if (art) { this.root.add(art); this.owned.push(art); }
     const self = this;
     return Object.assign(this.out, {
-      prop(p) { const mk = p.data?.make && self.makers[p.data.make]; if (mk) return mk(p); if (p.data?.make) return makeShared(self, p); return null; },
-      update(dt, rdt, g) { self.g = g; self.t += dt; for (const f of self.ticks) f(dt, g, rdt); for (const c of self.crowds) c.update?.(dt); o.update?.(dt, g, rdt); },
+      pickup: p => self.kitPickup(p),
+      prop(p) { const mk = p.data?.make && self.makers[p.data.make]; return mk ? mk(p) : null; },
+      update(dt, rdt, g) { self.g = g; const gap = self.gt === undefined ? 0 : g.time - self.gt; self.gt = g.time; if (gap > dt + 0.1) dt = Math.min(gap, 5); self.t += dt; for (const f of self.ticks) f(dt, g, rdt); for (const c of self.crowds) c.update?.(dt); o.update?.(dt, g, rdt); },
       dispose() { o.dispose?.(); for (const e of self.emitters) e.stop?.(); for (const c of self.crowds) c.dispose?.(); for (const ob of self.owned) disposeObject(ob); for (const t of self.trash) t.dispose?.(); },
       ...o.extra,
     });
@@ -149,10 +163,5 @@ export function sharedGeo(name, data = {}, lod = 1) {
   const key = name + JSON.stringify(data.v ?? '') + lod; let g = sharedCache.get(key);
   if (!g) { g = hasModel(name) ? model(name) : SHARED[name] ? (g => (SHARED[name](g, data), g))(new Geo({ lod, seed: 3 })) : null; if (g) sharedCache.set(key, g); }
   return g;
-}
-export function makeShared(S, p) {
-  const g = sharedGeo(p.data.make, p.data, S.lod); if (!g) return null;
-  const ob = S.object(g); if (p.data.spin) { const inner = new THREE.Group(); inner.add(ob); S.tick(dt => { ob.rotation.y += dt * p.data.spin; }); return inner; }
-  return ob;
 }
 export { damp, clamp, rgb };
