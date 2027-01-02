@@ -4,7 +4,7 @@ TEXTURES = {
     'mud': 'muddy_tracks', 'soil': 'farm_soil', 'path': 'stony_dirt_path', 'gravel': 'gravel_floor_02',
     'road': 'road_damaged', 'asphalt': 'asphalt_02', 'cobble': 'cobblestone_floor_04', 'paving': 'precast_stone_paving',
     'ashlar': 'seaworn_sandstone_brick', 'rubble': 'sandstone_blocks_05', 'oldstone': 'medieval_blocks_05', 'drystone': 'stacked_stone_wall',
-    'mossstone': 'mossy_stone_wall', 'brick': 'red_brick', 'flag': 'monastery_stone_floor', 'slab': 'large_grey_tiles',
+    'mossstone': 'mossy_stone_wall', 'brick': 'red_brick', 'flag': 'monastery_stone_floor',
     'checker': 'checkered_pavement_tiles', 'marble': 'marble_01', 'parquet': 'herringbone_parquet', 'boards': 'old_wood_floor',
     'panel': 'dark_paneled_wood', 'wood': 'dark_wood', 'oak': 'oak_veneer_01', 'planks': 'weathered_planks',
     'blackwood': 'black_painted_planks', 'siding': 'white_planks_clean', 'plaster': 'beige_wall_001', 'decay': 'damaged_plaster',
