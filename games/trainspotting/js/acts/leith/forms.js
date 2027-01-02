@@ -114,6 +114,23 @@ export const FORMS = {
   behold(t) { return { over: { chest: [-0.12, 0, 0], head: [-0.12, 0, 0] }, reach: both([[0.55, 0.05 + S(t * 1.5) * 0.03, 0.3], [0.5, -1, -0.2], [0.8, 0.2, 0.6], [0, 0.6, 0.8], 0.2]) }; },
   // ---- waving someone on over the shoulder
   beckon(t) { const a = S(t * 10); return { reach: { R: [[-0.3, 0.35 + a * 0.06, 0.25 + a * 0.1], [-1, -0.6, 0], [0, 1, -0.3 * a], [0, 0, -1], 0.4] } }; },
+  // ---- holding something out at arm's length. k: how far.
+  offer(t, k) { return { level: true, over: { spine: [0.1 + k * 0.15, 0, 0], chest: [0.05, 0.1, 0] }, reach: { R: [[-0.1, -0.08 + S(t * 3) * 0.008, lerp(0.3, 0.55, k)], [-1, -1, 0], [0.15, 0.15, 1], [0.6, 0.8, 0], 0.7] } }; },
+  // ---- juggling
+  juggle(t) { const a = S(t * 11); return { over: { head: [-0.25, 0, 0] }, reach: { L: [[0.2, -0.15 + a * 0.08, 0.32], [1, -1, 0], [-0.2, 0.2, 1], [0, 1, 0], 0.5], R: [[-0.2, -0.15 - a * 0.08, 0.32], [-1, -1, 0], [0.2, 0.2, 1], [0, 1, 0], 0.5] } }; },
+  // ---- bringing a bar down on something. k: 0 raised, 1 struck.
+  smash(t, k) { return { level: true, over: { spine: [lerp(-0.1, 0.4, k), -0.2 * (1 - k), 0], chest: [lerp(-0.05, 0.15, k), 0, 0], head: [0.2, 0, 0] },
+    reach: { R: [[lerp(-0.25, -0.08, k), lerp(0.45, -0.3, k), lerp(0.1, 0.5, k)], [-1, -0.6, 0], [0.1, lerp(0.8, -0.3, k), 0.8], [1, 0, 0], 1.3], L: [[0.25, -0.3, 0.3], [1, -1, 0], [-0.2, -0.3, 1], [0, -1, 0], 0.5] } }; },
+  // ---- face in hands
+  weep(t) { const a = S(t * 7) * 0.015; return { over: { spine: [0.25 + a, 0, 0], chest: [0.15 + a, 0, 0], head: [0.3, 0, 0] }, reach: both([[0.05, 0.2, 0.17], [0.4, -1, 0.3], [-0.2, 1, 0.1], [0, 0, -1], 0.3]) }; },
+  // ---- curled away from someone, knees up. k: toward which side they turn away.
+  away(t, k) { return { over: { spine: [0.1, k * 0.3, -k * 0.12], chest: [0.05, k * 0.2, 0], head: [0.1, k * 0.5, 0] }, reach: { L: [[-0.05, -0.12, 0.2], [1, -1, 0.2], [-1, 0.2, -0.2], [0, 0, -1], 0.6], R: [[0.06, -0.08, 0.22], [-1, -1, 0.2], [1, 0.2, -0.2], [0, 0, -1], 0.6] } }; },
+  // ---- leaning in through a car window
+  leanIn(t, k) { const a = S(t * 9) * 0.04 * k; return { level: true, over: { spine: [0.55, 0, 0], chest: [0.3, 0, 0], head: [-0.3, 0, 0] }, reach: { L: [[0.15, -0.35 + a, 0.5], [1, -0.3, 0], [-0.2, -0.5, 1], [0, -1, 0.3], 0.8], R: [[-0.15, -0.35 - a, 0.52], [-1, -0.3, 0], [0.2, -0.5, 1], [0, -1, 0.3], 0.8] } }; },
+  // ---- reading something held low in both hands
+  peruse(t) { return { level: true, over: { spine: [0.12, 0, 0], head: [0.35, 0, 0] }, reach: both([[0.08, -0.18, 0.32], [1, -1, 0], [-0.3, 0.3, 1], [-0.5, 0.8, -0.2], 0.6]) }; },
+  // ---- turning something over in both hands at chest height
+  weigh(t) { return { level: true, over: { spine: [0.15, 0, 0], head: [0.3, 0, 0] }, reach: both([[0.09, -0.02 + S(t * 2) * 0.005, 0.36], [1, -1, 0], [-0.3, 0.5, 1], [-0.5, 0.8, -0.2], 0.6]) }; },
   // ---- sprawled on the back, limbs flung out
   sprawl() { return { y: 0.13, lie: -H, full: { thighL: [-0.1, 0, 0.25], shinL: [0.3, 0, 0], thighR: [-0.5, 0, -0.2], shinR: [0.9, 0, 0], head: [0.1, 0.4, 0] }, reach: { L: [[0.6, 0.25, 0], [0.3, -1, 0], [1, 0.4, 0], [0, 0, 1], 0.4], R: [[-0.55, -0.15, 0.02], [-0.3, -1, 0], [-1, -0.3, 0], [0, 0, 1], 0.4] } }; },
   // ---- lying back with hands behind the head

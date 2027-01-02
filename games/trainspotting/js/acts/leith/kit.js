@@ -32,8 +32,6 @@ export const N = {
   ropeKeen: 0.45, ropeZone: 0.4, ropeChoiceSec: 14,
   // the falling glass
   glassFallSec: 3.2,
-  // prising out a car stereo
-  pryN: 4,
 };
 
 // A choice between lettered lines: ask(g, 'Well?', 'bond') offers bondA, bondB, bondC and plays bondAr and so on.
@@ -269,4 +267,85 @@ export function label(kit, text, { w = 1, h = 0.3, fg = '#ffffff', bg = 'rgba(0,
   let f = H * 0.6; c.font = `${font} ${f}px Arial, sans-serif`; const m = c.measureText(text).width; if (m > W * 0.92) { f *= W * 0.92 / m; c.font = `${font} ${f}px Arial, sans-serif`; }
   c.fillText(text, W / 2, H / 2); s.tex.needsUpdate = true; s.mesh.material.transparent = true; s.mesh.material.depthWrite = false; s.mesh.material.side = 2; s.mesh.renderOrder = 8;
   return s;
+}
+
+// ---- framing from the body as it is drawn
+// Where each pose really carries the head: [forward, up].
+const HEADS = { lie: [-0.69, 0.22], sprawl: [-0.69, 0.23], lieSide: [-0.67, 0.37], sleep: [-0.66, 0.37], lieFront: [0.47, 0.57], recline: [-0.28, 0.91], sitGround: [0.13, 0.89],
+  sit: [-0.05, 1.35], sitTable: [0.1, 1.32], sitTalk: [0.09, 1.29], sitThink: [0.27, 1.25], slump: [0.09, 1.25], kneel: [0.37, 0.93], kneelUp: [0.03, 1.27], crouch: [0.28, 1.01], lean: [0.29, 1.47], cower: [0.36, 1.13] };
+function guessHead(p) {
+  const [f, h] = (p.form && FORM_HEAD[p.form]) || HEADS[p.anim] || (/^sit|^drive/.test(p.anim) ? HEADS.sit : [0, 1.66]);
+  return { x: p.x + Math.sin(p.ry) * f, y: p.y + p.dy + h * p.scale, z: p.z + Math.cos(p.ry) * f };
+}
+// Keeps framed shots locked to the heads of the people they were composed on.
+function lens(g) {
+  if (g.lensOn?.sc === g.sc && g.draws.includes(g.lensOn)) return;
+  g.lensOn = g.gfx(kit => {
+    const v = new kit.THREE.Vector3(); let seen = -1;
+    const real = p => { const f = kit.figure(p.id); if (!f?.bonePos || p.animal) return guessHead(p); f.bonePos('head', v); return { x: v.x, y: v.y + 0.08, z: v.z }; };
+    return { update(dt) {
+      const C = g.camState, L = C?.lens; if (!L) return;
+      const fresh = seen !== g.camN; seen = g.camN;
+      const now = L.who.map(real);
+      if (fresh || !L.cur) L.cur = now; else L.cur = L.cur.map((c, i) => ({ x: damp(c.x, now[i].x, L.k, dt), y: damp(c.y, now[i].y, L.k, dt), z: damp(c.z, now[i].z, L.k, dt) }));
+      L.lay(L.cur);
+      if (L.hide) for (const id of L.hide) { const f = kit.figure(id); if (f) f.root.visible = false; }
+      if (L.clear) for (const id in g.cast) {
+        const p = g.cast[id]; if (p.hidden || L.who.includes(p)) continue;
+        const fx = C.at[0] - C.pos[0], fz = C.at[2] - C.pos[2], n = Math.hypot(fx, fz) || 1, h = real(p), px = h.x - C.pos[0], pz = h.z - C.pos[2];
+        const t = (px * fx + pz * fz) / n, off = Math.abs(px * fz - pz * fx) / n;
+        if (t > -0.5 && t < n - 0.35 && off < 0.3 + Math.max(0, t) * L.clear && h.y > C.pos[1] - 0.9) { const f = kit.figure(id); if (f) f.root.visible = false; }
+      }
+    } };
+  });
+  g.lensOn.sc = g.sc;
+}
+function framed(g, who, lay, { push = 0.06, dur = 10, dof = 0.5, k = 2.5, clear = 0.55, roll, blend, hide } = {}) {
+  lens(g);
+  const C = { mode: 'shot', pos: [0, 0, 0], at: [0, 0, 0], to: [0, 0, 0], atTo: [0, 0, 0], fov: 40, dur, dof, roll, blend };
+  C.lens = { who, k, clear, hide: hide && hide.map(h => g.who(h)?.id || h), lay: H => { const r = lay(H); for (let i = 0; i < 3; i++) { C.pos[i] = r.pos[i]; C.at[i] = C.atTo[i] = r.at[i]; C.to[i] = r.pos[i] + (r.at[i] - r.pos[i]) * push; } C.fov = C.fovTo = r.fov; } };
+  C.lens.lay(who.map(guessHead));
+  return C;
+}
+// Pulls a camera in from walls, widening the lens to keep the framing.
+function fit(g, c, ang, d, fov, free) {
+  const w = g.w; if (!w.indoor || free) return [d, fov];
+  const r = Math.max(0.5, Math.min(d, w.ray(c.x, c.z, Math.sin(ang), Math.cos(ang), d + 0.25, 1.7) - 0.25));
+  return r < d ? [r, Math.min(85, fov * Math.pow(d / r, 0.8))] : [d, fov];
+}
+const roof = (g, y, c) => g.w.indoor ? clamp(y, 0.15, g.w.ceil - 0.15) : Math.max(y, g.w.height(c.x, c.z) + 0.15);
+// A single on someone, `a` round from their facing (or from the world's +Z with `abs`, or from a fixed `from` point).
+// `size` is the height of the frame in metres at the subject; the eyes sit a little above the middle.
+// Anyone else standing between the lens and the subject is left out of the shot unless `clear` is 0.
+export function single(g, who, { a = 0.4, d = 1.5, h = 0, size = 0.95, abs = false, from = null, side = 0, drop = 0.16, free = false, ...o } = {}) {
+  const p = g.who(who), ang0 = (abs ? 0 : p.ry) + a;
+  return framed(g, [p], ([c]) => {
+    let ang = ang0, D = d, y = c.y + h;
+    if (from) { ang = Math.atan2(from[0] - c.x, from[2] - c.z); D = Math.hypot(from[0] - c.x, from[2] - c.z); y = from[1]; }
+    let fov = 2 * Math.atan(size / 2 / D) * 180 / PI;
+    [D, fov] = fit(g, c, ang, D, fov, free || from);
+    const sx = Math.cos(ang) * side, sz = -Math.sin(ang) * side;
+    return { pos: [c.x + Math.sin(ang) * D, roof(g, y, c), c.z + Math.cos(ang) * D], at: [c.x + sx, c.y - size * drop, c.z + sz], fov };
+  }, o);
+}
+// Several people in one frame, seen from bearing `a` (world) or from a fixed point.
+export function group(g, list, { a = 0, d = 3, h = 0, from = null, pad = 0.7, min = 1.2, drop = 0.2, free = false, clear = 0, ...o } = {}) {
+  const who = list.map(w => g.who(w));
+  return framed(g, who, H => {
+    const c = { x: 0, y: 0, z: 0 }; for (const q of H) { c.x += q.x / H.length; c.y += q.y / H.length; c.z += q.z / H.length; }
+    let ang = a, D = d, y = c.y + h;
+    if (from) { ang = Math.atan2(from[0] - c.x, from[2] - c.z); D = Math.hypot(from[0] - c.x, from[2] - c.z); y = from[1]; }
+    let wide = 0, tall = 0;
+    for (const q of H) { wide = Math.max(wide, Math.abs((q.x - c.x) * Math.cos(ang) - (q.z - c.z) * Math.sin(ang))); tall = Math.max(tall, Math.abs(q.y - c.y)); }
+    const size = Math.max(min, (wide * 2 + pad * 2) / 1.78, tall * 2 + pad * 1.4);
+    let fov = 2 * Math.atan(size / 2 / D) * 180 / PI;
+    [D, fov] = fit(g, c, ang, D, fov, free || from);
+    return { pos: [c.x + Math.sin(ang) * D, roof(g, y, c), c.z + Math.cos(ang) * D], at: [c.x, c.y - size * drop, c.z], fov };
+  }, { dof: 0.3, clear, ...o });
+}
+// Two sizes of single for each of several people: singles(g, { begbie: 0.4, spud: -0.4 }).
+export function singles(g, map, o = {}) {
+  const out = {};
+  for (const id in map) { const v = map[id], x = typeof v === 'number' ? { ...o, a: v } : { ...o, ...v }; out[g.who(id).who] = [single(g, id, x), single(g, id, { ...x, a: (x.a ?? 0.4) * 0.7, size: (x.size || 0.95) * 0.72 })]; }
+  return out;
 }
