@@ -175,7 +175,7 @@ export class Hud {
     this.set('still', !g.free && !u.activity, v => document.body.classList.toggle('still', v));
     if (dev.device === 'touch') { dev.fireLabel = gun ? 'Fire' : u.activity && g.ctrl === 'none' ? 'Act' : ''; dev.setPads([...new Set(list)], u.prompt?.action); }
     const keys = this.prefs.hints && dev.device !== 'touch' && (fight || u.touch) && !g.cine ? list.filter(a => a !== 'jump' || u.touch).slice(0, 6) : [];
-    this.set('keys', keys.join() + dev.device + gun, () => $('keys').replaceChildren(...keys.map(a => { const d = el('div'); d.append(a === 'attack' ? (gun ? 'Fire ' : u.activity ? 'Act ' : 'Strike ') : ({ heavy: 'Heavy ', dodge: 'Dodge ', counter: 'Counter ', focus: 'Bullet time ', special: 'Special ', reload: 'Reload ', interact: 'Use ', jump: 'Jump ', crouch: 'Crouch ', sprint: 'Sprint ', swap: 'Swap ', aim: 'Aim ', lock: 'Lock on ' }[a] || a + ' '), el('kbd', '', dev.label(a))); return d; })));
+    this.set('keys', keys.join() + dev.device + gun + (u.labels ? JSON.stringify(u.labels) : ''), () => $('keys').replaceChildren(...keys.map(a => { const d = el('div'); d.append(u.labels?.[a] ? u.labels[a] + ' ' : a === 'attack' ? (gun ? 'Fire ' : u.activity ? 'Act ' : 'Strike ') : ({ heavy: 'Heavy ', dodge: 'Dodge ', counter: 'Counter ', focus: 'Bullet time ', special: 'Special ', reload: 'Reload ', interact: 'Use ', jump: 'Jump ', crouch: 'Crouch ', sprint: 'Sprint ', swap: 'Swap ', aim: 'Aim ', lock: 'Lock on ' }[a] || a + ' '), el('kbd', '', dev.label(a))); return d; })));
   }
   overlay(g) {
     const u = g.ui, s = u.screen, paint = s && (this.V.set?.screens?.[s.kind] || s.paint || SCREENS[s.kind]), a = u.activity, act = a && (a.draw || a.bars || a.text || a.cursor);

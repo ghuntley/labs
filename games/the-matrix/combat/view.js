@@ -4,6 +4,8 @@ import { WEAPONS } from '../core/vocab.js';
 import { clamp, damp, smooth } from '../core/util.js';
 import { TUNE, GUNS } from './tuning.js';
 import { createCues } from './cues.js';
+import { tapLock } from './touch.js';
+import { sweepArenas } from './props.js';
 
 const W = TUNE.view;
 const MODEL = 'assets/combat/weapons.glb';
@@ -110,6 +112,7 @@ export async function createCombatView(V) {
     Object.defineProperty(g.userData, 'state', { value: S, enumerable: false });
     g.userData.weapon = id;
     Object.defineProperty(g.userData, 'fire', { value: () => fire(S), enumerable: false });
+    Object.defineProperty(g.userData, 'dispose', { value: () => { waiting.delete(g); S.glow?.dispose(); S.glow = null; }, enumerable: false });
     fill(g);
     if (!templates[id]) { waiting.add(g); load(); }
     return g;
@@ -179,8 +182,12 @@ export async function createCombatView(V) {
   // The substitution lasts only for the animator's own update.
   const lib = V.anim?.lib;
   const hasClip = n => { try { return !!(lib && typeof lib.get === 'function' && lib.get(n)); } catch { return false; } };
+  // A newer animator adapts clips itself. Combat drives its own paired moves. The latest animator respects that
+  // and uses the same switch for holds, so only the earlier fallback pairing is turned off.
+  const AT = V.anim?.tuning, adaptive = !!AT && 'liftComp' in AT, keepsLift = adaptive && 'contact' in AT;
+  if (adaptive && !keepsLift && 'autoPair' in AT) AT.autoPair = false;
   function bridge(an) {
-    if (!lib || !an || an.combatBridge || typeof an.update !== 'function') return;
+    if (adaptive || !lib || !an || an.combatBridge || typeof an.update !== 'function') return;
     const up = an.update; an.combatBridge = true;
     an.update = function (dt, a, ctx) {
       const act = a?.act, base = a?.base;
@@ -216,7 +223,7 @@ export async function createCombatView(V) {
     if (p.auto) { holder.scale.setScalar(W.pickupScale); const d = flat(discGeo, 0x1fbf6a, 0.25); d.visible = true; d.scale.setScalar(0.6); d.position.y = 0.005; g.add(d); }
     root.add(g); e = { g, holder, ring }; pickups.set(p, e); return e;
   }
-  function dropPickup(p, e) { e.g.removeFromParent(); e.ring.material.dispose(); if (p.auto) e.g.children[2].material.dispose(); pickups.delete(p); }
+  function dropPickup(p, e) { e.g.removeFromParent(); for (const m of e.holder.children) m.userData.dispose?.(); e.ring.material.dispose(); if (p.auto) e.g.children[2].material.dispose(); pickups.delete(p); }
 
   function world(g, c) {
     const p = g.player, show = !!c.hud && !g.cine && g.ui.hud !== false && TUNE.opts.cues !== false && c.enc?.spec.cues !== false;
@@ -259,6 +266,28 @@ export async function createCombatView(V) {
   if (!capture) try { const r = JSON.parse(localStorage.getItem(STORE) || '{}'); for (const k in r) if (Number.isFinite(r[k])) records[k] = r[k]; } catch { /* private mode */ }
   const adopt = g => { if (g?.combat && g.combat.records !== records) g.combat.records = records = Object.assign(records, g.combat.records); };
 
+  // Tap an opponent to lock on. The stick's half of the screen listens too, since opponents stand there as well.
+  let game = null; const taps = new Map(), TT = TUNE.touch;
+  const zones = typeof document !== 'undefined' ? ['lookzone', 'stickzone'].map(id => document.getElementById(id)).filter(Boolean) : [];
+  const onTap = {
+    pointerdown(e) {
+      // a press on the resting stick itself is meant for the stick
+      if (e.target?.closest?.('#stick')) return;
+      if (taps.size > 3) taps.clear();
+      taps.set(e.pointerId, { x: e.clientX, y: e.clientY, t: e.timeStamp, far: 0 });
+    },
+    pointermove(e) { const t = taps.get(e.pointerId); if (t) t.far = Math.max(t.far, Math.hypot(e.clientX - t.x, e.clientY - t.y)); },
+    pointercancel(e) { taps.delete(e.pointerId); },
+    pointerup(e) {
+      const t = taps.get(e.pointerId); taps.delete(e.pointerId);
+      if (!t || e.timeStamp - t.t > TT.tapMs || Math.max(t.far, Math.hypot(e.clientX - t.x, e.clientY - t.y)) > TT.tapSlopPx || !game?.combat?.lockOn) return;
+      if (globalThis.__MX__?.dev?.enabled === false) return;
+      const r = zones[0].getBoundingClientRect(), cam = V.camera || R.camera;
+      tapLock(game.combat, e.clientX - r.left, e.clientY - r.top, a => { _v.fromArray(a.chest).project(cam); return [(_v.x * 0.5 + 0.5) * r.width, (0.5 - _v.y * 0.5) * r.height, _v.z < 1 ? 1 : -1]; });
+    },
+  };
+  for (const z of zones) for (const k in onTap) z.addEventListener(k, onTap[k]);
+
   function syncOpts() {
     const s = V.settings || R.settings || {};
     if (typeof s.flash === 'number') TUNE.opts.flashMul = s.flash;
@@ -279,7 +308,7 @@ export async function createCombatView(V) {
       cues.event(e, g);
     },
     update(g, dt, rdt) {
-      clock += dt; syncOpts();
+      clock += dt; syncOpts(); game = g; sweepArenas(scene);
       if (root.parent !== scene) scene.add(root);
       const cam = V.camera || R.camera;
       for (const [a, f] of V.figs) {
@@ -295,7 +324,7 @@ export async function createCombatView(V) {
           animate(o, dt * (a.timeScale ?? 1), a);
         }
       }
-      if (g.combat?.pickups) world(g, g.combat);
+      if (g.combat?.pickups) { g.combat.adaptive = adaptive; g.combat.keepsLift = keepsLift; world(g, g.combat); }
       cues.update(g, rdt);
       if (g.combat) g.combat.ownCues = !!cues.active;
     },
@@ -303,6 +332,13 @@ export async function createCombatView(V) {
       for (const [k, e] of pickups) dropPickup(k, e);
       lock.visible = danger.visible = dangerEdge.visible = false; for (const b of beams) b.visible = false;
       clock = 0; cues.clear();
+    },
+    dispose() {
+      this.clear(); game = null; waiting.clear();
+      for (const z of zones) for (const k in onTap) z.removeEventListener(k, onTap[k]);
+      root.traverse(o => o.material?.dispose?.()); root.removeFromParent();
+      for (const x of [ringGeo, discGeo, segGeo, beamGeo, box, fallbackMat, envTex]) x?.dispose();
+      cues.dispose?.();
     },
   };
 }
