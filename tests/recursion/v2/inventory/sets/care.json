@@ -1,0 +1,186 @@
+{
+ "id": "care",
+ "time": {"sec":65.15,"auto":56.3,"talk":54.4,"walk":10.75,"action":0},
+ "collision": {
+  "areas": [[-3,-3,3,3]],
+  "outline": [[-3,-3],[3,-3],[3,3],[-3,3]],
+  "blocks": [[-3,-2.5,-1.8,-0.4],[2.5,0,3,1.6]],
+  "ceiling": 2.8,
+  "bodyRadius": 0.3,
+  "walkableM2": 25.16
+ },
+ "marks": {
+  "start": {"pos":[0,0,2.5],"yaw":3.142,"raw":[0,2.5,3.14],"used":["spawn"]},
+  "chair": {"pos":[0.8,0,-1.6],"yaw":-0.6,"raw":[0.8,-1.6,-0.6],"used":["spawn"]},
+  "photo": {"pos":[2,0,0.8],"yaw":1.571,"raw":[2,0.8,1.57],"used":["spot"]},
+  "window": {"pos":[-0.6,0,-2.4],"yaw":3.142,"raw":[-0.6,-2.4,3.14],"used":["spot"]}
+ },
+ "variants": {
+  "day": {
+   "kind": "light-scene",
+   "v": 1,
+   "id": "care_day",
+   "set": "care",
+   "variant": "day",
+   "indoor": true,
+   "time": {"sec":65.15,"auto":56.3,"talk":54.4,"walk":10.75,"action":0},
+   "bounds": [-3,0,-3,3,2.8,3],
+   "shell": {
+    "height": 2.8,
+    "pad": 0.3,
+    "footprint": [-3.3,-3.3,3.3,3.3],
+    "floor": ["floorw","#c0b0a0"],
+    "wall": ["plaster","#b8c0b0"],
+    "ceiling": ["plaster","#c0c0c0"],
+    "trim": "#e8e4dc",
+    "wainscot": ["oak","#ffffff",0.9],
+    "walls": [
+     {"from":[-3.3,-3.3],"to":[3.3,-3.3],"yaw":0},
+     {"from":[-3.3,3.3],"to":[3.3,3.3],"yaw":3.142},
+     {"from":[-3.3,-3.3],"to":[-3.3,3.3],"yaw":1.571},
+     {"from":[3.3,-3.3],"to":[3.3,3.3],"yaw":-1.571}
+    ]
+   },
+   "openings": [
+    {"kind":"window","at":[-0.4,-3.3],"yaw":0,"normal":[0,0,1],"w":2.4,"h":1.5,"sill":0.85,"view":"peaks","cols":3,"curtain":"#a08070"},
+    {"kind":"door","at":[0,3.3],"yaw":3.142,"normal":[0,0,-1],"w":1.1,"h":2.2,"sill":0,"mat":"oak","color":"#fff"}
+   ],
+   "portals": [{"pos":[-0.4,1.6,-3.3],"normal":[0,0,1],"size":[2.4,1.5],"up":[0,1,0]}],
+   "lights": [
+    {
+     "id": "l0",
+     "type": "area",
+     "pos": [-0.4,1.6,-3.2],
+     "color": [0.81,0.87,1],
+     "intensity": 6.54,
+     "range": 12,
+     "fixture": "window",
+     "dir": [0,0,1],
+     "size": [2.4,1.5],
+     "up": [0,1,0],
+     "old": {"pos":[-0.4,1.6,-2.1],"i":6,"r":8}
+    },
+    {
+     "id": "l1",
+     "type": "point",
+     "pos": [3,1.4,1.5],
+     "color": [1,0.53,0.22],
+     "intensity": 5.88,
+     "range": 9,
+     "fixture": "tablelamp",
+     "old": {"pos":[3,1.4,1.5],"i":1.5,"r":6}
+    },
+    {
+     "id": "l2",
+     "type": "point",
+     "pos": [0,2.4,1],
+     "color": [1,0.87,0.75],
+     "intensity": 9.8,
+     "range": 10.5,
+     "fixture": "fill",
+     "old": {"pos":[0,2.4,1],"i":2.5,"r":7}
+    }
+   ],
+   "sun": false,
+   "sky": false,
+   "marks": {
+    "start": {"pos":[0,0,2.5],"yaw":3.142},
+    "chair": {"pos":[0.8,0,-1.6],"yaw":-0.6},
+    "photo": {"pos":[2,0,0.8],"yaw":1.571},
+    "window": {"pos":[-0.6,0,-2.4],"yaw":3.142}
+   },
+   "colliders": [
+    {"type":"box","c":[-2.4,0.36,-1.45],"h":[0.6,0.36,1.05],"yaw":0,"holds":["bed","solid:oak","solid:fabric"]},
+    {"type":"box","c":[2.75,0.45,0.8],"h":[0.25,0.45,0.8],"yaw":0,"holds":["dresser","solid:oak"]}
+   ],
+   "cameras": {"vista":{"pos":[-1.2,1.5,2.6],"target":[0.5,1.2,-3],"fov":55}},
+   "fx": [{"name":"shaft","color":"#e8f0ff","r":2.16,"h":2.4,"k":0.03,"pos":[-0.4,1.9,-3.3]}],
+   "spawns": [
+    {"scene":"11.care","role":"player","who":"helena","look":"marie","mark":"start","pos":[0,0,2.5],"yaw":3.142},
+    {"scene":"11.care","role":"cast","who":"dorothy","look":"dorothy2","mark":"chair","pos":[0.8,0,-1.6],"yaw":-0.6,"pose":"sit"}
+   ],
+   "spots": [
+    {"scene":"11.care","step":1,"kind":"need","mark":"photo","pos":[2,0,0.8],"yaw":1.571,"label":"The old photographs","reach":2.3},
+    {"scene":"11.care","step":1,"kind":"need","mark":"window","pos":[-0.6,0,-2.4],"yaw":3.142,"label":"Storm over the peaks","reach":2.3}
+   ],
+   "standing": [
+    {"pos":[0.8,0,-1.6],"yaw":-0.6,"pose":"sit","sec":54.4,"who":["dorothy"],"scenes":["11.care"]},
+    {"pos":[-0.18,0,-1.56],"yaw":3.142,"pose":"stand","sec":24.03,"who":["helena"],"scenes":["11.care"]},
+    {"pos":[0,0,2.5],"yaw":3.142,"pose":"stand","sec":21.3,"who":["helena"],"scenes":["11.care"]},
+    {"pos":[1.31,0,1.39],"yaw":1.571,"pose":"stand","sec":9.07,"who":["helena"],"scenes":["11.care"]}
+   ],
+   "seats": [{"pos":[0.8,0.47,-1.6],"yaw":-0.6,"lift":0,"mark":"chair","prop":"gchair"}],
+   "moves": [],
+   "crowd": {"count":0,"extras":[]},
+   "scenes": [
+    {
+     "scene": "11.care",
+     "title": "Room 117",
+     "date": "August 2010",
+     "music": "tender",
+     "pages": [131,135],
+     "opening": "Her mother sits by the window, facing the Rockies. She does not know her."
+    }
+   ],
+   "games": [],
+   "effects": [{"scene":"11.care","step":1,"fx":"sfx:thunder"}],
+   "anchors": {},
+   "flags": {},
+   "ambience": "room",
+   "landmarks": [{"id":"bed","box":[-3.2,0,-2.5,-2.1,0.72,-0.4]},{"id":"dresser","box":[2.7,0,0,3.3,0.9,1.6]}],
+   "materials": {"plaster":93.7,"floorw":43.6,"oak":36.1,"plain":24.8,"sign":10.1,"fabric":8.7,"prop":5.3,"hero":0.6},
+   "props": [
+    {"id":"gchair","pos":[0.8,0,-1.6],"yaw":-0.6,"size":[0.74,1.16,0.73],"scale":1.1},
+    {"id":"frame","pos":[3,0.9,0.25],"yaw":-1.871,"size":[0.13,0.32,0.26],"scale":1.3},
+    {"id":"frame","pos":[3,0.9,0.63],"yaw":-1.671,"size":[0.13,0.32,0.26],"scale":1.3},
+    {"id":"frame","pos":[3,0.9,1.01],"yaw":-1.471,"size":[0.13,0.32,0.26],"scale":1.3},
+    {"id":"frame","pos":[3,0.9,1.39],"yaw":-1.271,"size":[0.13,0.32,0.26],"scale":1.3},
+    {"id":"tablelamp","pos":[3,0.9,1.5],"yaw":0,"size":[0.34,0.52,0.33]},
+    {"id":"kit:rug","pos":[0.3,0,0],"yaw":0,"size":[2.2,0.01,2.8],"variant":2},
+    {"id":"plant2","pos":[2.8,0,-2.8],"yaw":0,"size":[0.73,0.95,0.7],"scale":1.3}
+   ],
+   "solids": [
+    {"box":[-3.2,0,-2.5,-2.1,0.4,-0.4],"mat":"oak","color":"#ffffff"},
+    {"box":[-3.15,0.4,-2.45,-2.15,0.6,-0.45],"mat":"fabric","color":"#e0e0e0"},
+    {"box":[-3.18,0.42,-1.8,-2.12,0.63,-0.42],"mat":"fabric","color":"#7a8aa0"},
+    {"box":[-3,0.6,-2.4,-2.3,0.72,-2.05],"mat":"fabric","color":"#ffffff"},
+    {"box":[2.7,0,0,3.3,0.9,1.6],"mat":"oak","color":"#ffffff"}
+   ],
+   "signs": [
+    {"kind":"photo","yaw":-1.571,"size":[0.36,0.27],"framed":true,"pos":[3.28,1.6,0.3]},
+    {"kind":"photo","yaw":-1.571,"size":[0.36,0.27],"framed":true,"pos":[3.28,1.72,0.8]},
+    {"kind":"photo","yaw":-1.571,"size":[0.36,0.27],"framed":true,"pos":[3.28,1.6,1.3]}
+   ],
+   "scenery": [],
+   "old": {
+    "env": "home",
+    "envI": 0.6,
+    "bg": "#080808",
+    "fog": ["#c8c0b8",0.004],
+    "bake": 2,
+    "rim": ["#fff0e0",0.25],
+    "fill": ["#ffffff",0.16],
+    "amb": "#a09080",
+    "ambI": 0.7,
+    "grade": {"bloom":0.06,"contrast":1.03,"vig":0.35},
+    "age": 0.25,
+    "ground": "#664327"
+   },
+   "layout": {
+    "recipe": "bedroom",
+    "style": "suburb",
+    "era": "modern",
+    "seed": "care:day",
+    "footprint": [-3.3,-3.3,3.3,3.3],
+    "y": 0,
+    "height": 2.8,
+    "openings": [{"kind":"window","at":[-0.4,-3.3],"w":2.4,"h":1.5,"sill":0.85},{"kind":"door","at":[0,3.3],"w":1.1,"h":2.2,"sill":0}],
+    "blocks": [[-3,-2.5,-1.8,-0.4],[2.5,0,3,1.6]],
+    "keepClear": [{"at":[-0.18,-1.56],"r":0.7},{"at":[0,2.5],"r":0.7},{"at":[1.31,1.39],"r":0.7},{"at":"photo","r":0.7},{"at":"window","r":0.7}],
+    "paths": [{"points":[[0,2.5],[0.95,1.69],[0.83,0.44],[0.28,-0.64]],"width":1}],
+    "marks": {"start":[0,0,2.5],"chair":[0.8,0,-1.6],"photo":[2,0,0.8],"window":[-0.6,0,-2.4]},
+    "existing": [{"id":"gchair","pos":[0.8,0,-1.6],"size":[0.74,1.16,0.73],"yaw":-0.6},{"id":"plant2","pos":[2.8,0,-2.8],"size":[0.73,0.95,0.7],"yaw":0}]
+   }
+  }
+ }
+}

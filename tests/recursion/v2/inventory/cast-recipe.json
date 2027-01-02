@@ -1,0 +1,791 @@
+{
+ "defaults": {"tier":"support"},
+ "cast": {
+  "barry": {
+   "seed": 10643,
+   "sex": "m",
+   "age": 50,
+   "height": 1.8,
+   "tier": "hero",
+   "build": {"weight":0.45,"belly":0.45,"muscle":0.1,"shoulders":0.2},
+   "ancestry": {"european":1},
+   "face": {"jaw":0.3,"jowls":0.3,"noseWidth":0.2,"browRidge":0.3,"asymmetry":0.5},
+   "skin": {"tone":0.2,"redness":0.45,"weathering":0.5,"stubble":0.35,"wrinkles":0.4},
+   "eyes": {"color":"grey"},
+   "hair": {"color":"#8a6c48"},
+   "attire": {
+    "items": [
+     {"id":"trenchcoat","hex":"#5a4c40","fabric":"heavywool","opts":{"open":true}},
+     {"id":"shirt_button","hex":"#8c96a0"},
+     {"id":"trousers_suit","hex":"#2a2a2e"},
+     "shoes_oxford",
+     "holster"
+    ],
+    "hair": {"style":"receding","color":"#8a6c48","grey":0.45},
+    "beard": "stubble",
+    "wear": 0.35
+   },
+   "tags": ["barry"],
+   "costumes": {
+    "barry2": {
+     "age": 39,
+     "build": {"weight":0,"belly":0,"muscle":0.25},
+     "face": {"jowls":-0.2,"jaw":0.45},
+     "skin": {"redness":0.1,"weathering":0.2,"wrinkles":0.1,"stubble":0.2},
+     "attire": {
+      "items": [{"id":"shirt_button","hex":"#5a6a80","opts":{"sleeves":"rolled"}},{"id":"jeans","hex":"#3a4a66"}],
+      "hair": {"style":"crop_messy","color":"#8a6c48"}
+     },
+     "tier": "hero",
+     "tags": ["barry2"]
+    },
+    "barryw": {
+     "age": 51,
+     "attire": {
+      "items": [{"id":"parka_down","hex":"#a8402a"},{"id":"trousers_snow","hex":"#2c3038"},"boots_fur","gloves_tactical"],
+      "hair": {"style":"receding","color":"#8a6c48","grey":0.5},
+      "beard": "stubble",
+      "wear": 0.4
+     },
+     "tier": "hero",
+     "tags": ["barryw"]
+    }
+   }
+  },
+  "helena": {
+   "seed": 66180,
+   "sex": "f",
+   "age": 38,
+   "height": 1.56,
+   "tier": "hero",
+   "build": {"weight":-0.2,"muscle":0.1},
+   "ancestry": {"european":1},
+   "face": {"cheekbones":0.4,"chin":-0.1,"eyeSize":0.3,"noseLength":-0.1,"asymmetry":0.4},
+   "skin": {"tone":0.08,"undertone":-0.2,"freckles":0.45},
+   "eyes": {"color":"green"},
+   "hair": {"color":"#963a1a"},
+   "attire": {"items":[{"id":"hoodie","hex":"#5c6a5a"},{"id":"jeans","hex":"#34425c"},"shoes_sneaker"],"hair":{"style":"lob","color":"copper"},"wear":0.25},
+   "tags": ["helena"],
+   "costumes": {
+    "marie": {
+     "age": 40,
+     "attire": {
+      "items": [{"id":"shirt_flannel","hex":"#7a2a24"},{"id":"jeans","hex":"#2a2c30"},"boots_work",{"id":"hat_cap","hex":"#3a3a34"}],
+      "hair": {"style":"ponytail_low","color":"copper"},
+      "wear": 0.4
+     },
+     "tier": "support",
+     "tags": ["marie"]
+    },
+    "helena2": {
+     "age": 49,
+     "skin": {"wrinkles":0.3},
+     "attire": {
+      "items": [{"id":"jacket_leather","hex":"#1c1c1e"},{"id":"tshirt","hex":"#6a6a6c"},{"id":"jeans","hex":"#262a34"},"boots_leather"],
+      "hair": {"style":"bob_wavy","color":"copper","grey":0.05},
+      "wear": 0.3
+     },
+     "tier": "hero",
+     "tags": ["helena2"]
+    },
+    "helena3": {
+     "age": 16,
+     "height": 1.54,
+     "attire": {
+      "items": [{"id":"sweater","hex":"#8a4a7a","fabric":"jersey"},{"id":"jeans","hex":"#4a5c80"},"shoes_sneaker"],
+      "hair": {"style":"shoulder_wavy","color":"copper"}
+     },
+     "tier": "support",
+     "tags": ["helena3"]
+    },
+    "helena4": {
+     "age": 49,
+     "skin": {"tan":0.25,"weathering":0.35,"wrinkles":0.3},
+     "attire": {
+      "items": [{"id":"shirt_button","hex":"#a89878","fabric":"linen"},{"id":"chinos","hex":"#5a5044"},"boots_work"],
+      "hair": {"style":"bob","color":"copper","grey":0.1},
+      "wear": 0.35
+     },
+     "tier": "support",
+     "tags": ["helena4"]
+    },
+    "helena5": {
+     "age": 49,
+     "skin": {"weathering":0.45,"wrinkles":0.45},
+     "face": {"cheeks":-0.3},
+     "attire": {
+      "items": [{"id":"parka_down","hex":"#2e5a6a"},{"id":"trousers_snow","hex":"#2c3038"},"boots_fur"],
+      "hair": {"style":"ponytail","color":"copper","grey":0.5}
+     },
+     "tier": "support",
+     "tags": ["helena5"]
+    },
+    "helena6": {
+     "age": 49,
+     "build": {"weight":-0.6},
+     "face": {"cheeks":-0.6},
+     "skin": {"tone":0.06},
+     "attire": {
+      "items": [{"id":"cardigan","hex":"#6a5a7a"},{"id":"tshirt","hex":"#8a8480"},{"id":"trousers_suit","hex":"#30343c"},"shoes_flat"],
+      "hair": {"style":"ponytail_low","color":"copper","grey":0.3}
+     },
+     "tier": "support",
+     "tags": ["helena6"]
+    },
+    "helena7": {
+     "age": 49,
+     "attire": {
+      "items": [{"id":"sweater","hex":"#7a7a7c","wear":0.7},{"id":"jeans","hex":"#2a2c34"},"boots_leather","glasses_rect"],
+      "hair": {"style":"ponytail","color":"copper","grey":0.1}
+     },
+     "tier": "support",
+     "tags": ["helena7"]
+    },
+    "helena_old": {
+     "age": 68,
+     "attire": {
+      "items": [{"id":"cardigan","hex":"#7a6a5a"},{"id":"sweater_turtle","hex":"#4a4e58"},{"id":"trousers_suit","hex":"#3a3a40"},"shoes_flat"],
+      "hair": {"style":"shoulder_wavy","color":"white"}
+     },
+     "tier": "support",
+     "tags": ["helena_old"]
+    }
+   }
+  },
+  "slade": {
+   "seed": 63518,
+   "sex": "m",
+   "age": 34,
+   "height": 1.83,
+   "tier": "hero",
+   "build": "lean",
+   "ancestry": {"european":1},
+   "face": {"cheekbones":0.5,"length":0.3,"noseBridge":0.3,"eyeOpen":0.2},
+   "skin": {"tone":0.18},
+   "eyes": {"color":"blue"},
+   "hair": {"color":"#241a14"},
+   "attire": {
+    "items": [{"id":"sweater","hex":"#5a5e64","fabric":"jersey","wear":0.5},{"id":"jeans","hex":"#34446a"},"shoes_sneaker"],
+    "hair": {"style":"curls_short","color":"espresso"},
+    "beard": "beard_full"
+   },
+   "tags": ["slade"],
+   "costumes": {
+    "slade2": {
+     "age": 45,
+     "attire": {
+      "items": [{"id":"sweater_turtle","hex":"#1e2026"},{"id":"trousers_suit","hex":"#1a1a1e"},"boots_leather"],
+      "hair": {"style":"slick_back","color":"espresso","grey":0.1},
+      "beard": "beard_long"
+     },
+     "tier": "support",
+     "tags": ["slade2"]
+    },
+    "slade3": {
+     "age": 46,
+     "build": {"weight":-0.3},
+     "skin": {"weathering":0.5},
+     "attire": {
+      "items": [{"id":"sweater","hex":"#3e5a3a","fabric":"jersey"},{"id":"joggers","hex":"#4a4a4c"},"shoes_sneaker"],
+      "hair": {"style":"curls_long","color":"espresso","grey":0.2},
+      "beard": "beard_wild",
+      "wear": 0.6,
+      "dirt": 0.3
+     },
+     "tier": "support",
+     "tags": ["slade3"]
+    }
+   }
+  },
+  "julia": {
+   "seed": 66314,
+   "sex": "f",
+   "age": 49,
+   "height": 1.68,
+   "tier": "hero",
+   "build": "average",
+   "ancestry": {"european":1},
+   "face": {"mouthWidth":0.3,"cheeks":0.2},
+   "skin": {"tone":0.22},
+   "eyes": {"color":"hazel"},
+   "hair": {"color":"#5a3a28"},
+   "attire": {
+    "items": [{"id":"coat_wool","hex":"#8a6e50","opts":{"open":true}},{"id":"sweater","hex":"#7a3a3a"},{"id":"trousers_suit","hex":"#2c2c30"},"boots_leather"],
+    "hair": {"style":"shoulder_wavy","color":"chestnut","grey":0.1}
+   },
+   "tags": ["julia"],
+   "costumes": {
+    "julia2": {
+     "age": 38,
+     "attire": {
+      "items": [{"id":"cardigan","hex":"#6a7a9a"},{"id":"tshirt","hex":"#d8d4cc"},{"id":"joggers","hex":"#6a7a9a"},"shoes_flat"],
+      "hair": {"style":"long_wavy","color":"chestnut"}
+     },
+     "tier": "support",
+     "tags": ["julia2"]
+    }
+   }
+  },
+  "meghan": {
+   "seed": 50863,
+   "sex": "f",
+   "age": 26,
+   "height": 1.68,
+   "tier": "support",
+   "build": "lean",
+   "ancestry": {"european":1},
+   "face": {"mouthWidth":0.2,"jaw":0.15},
+   "skin": {"tone":0.2},
+   "eyes": {"color":"hazel"},
+   "hair": {"color":"#5a3c26"},
+   "attire": {
+    "items": [{"id":"blazer","hex":"#7a5028"},{"id":"blouse","hex":"#1c1c1e"},{"id":"trousers_suit","hex":"#22242a"},"shoes_heel"],
+    "hair": {"style":"long_wavy","color":"chestnut"}
+   },
+   "tags": ["megan"],
+   "costumes": {
+    "meg": {
+     "age": 15,
+     "height": 1.62,
+     "tier": "support",
+     "attire": {
+      "items": [{"id":"sweater","hex":"#2a9898"},{"id":"jeans","hex":"#3a4a6a"},{"id":"shoes_sneaker","hex":"#d8d8d8"},"backpack"],
+      "hair": {"style":"ponytail","color":"chestnut"}
+     },
+     "tags": ["meg"]
+    }
+   }
+  },
+  "raj": {
+   "seed": 43810,
+   "sex": "m",
+   "age": 34,
+   "height": 1.76,
+   "tier": "support",
+   "build": "lean",
+   "ancestry": {"south_asian":1},
+   "face": {"chinWidth":-0.2,"cheekbones":0.3},
+   "skin": {"tone":0.58},
+   "eyes": {"color":"brown"},
+   "hair": {"color":"#15110f"},
+   "attire": {"items":[{"id":"sweater","hex":"#6a5a48"},{"id":"chinos","hex":"#2e3038"},"shoes_oxford"],"hair":{"style":"crop_messy","color":"black"}},
+   "tags": ["raj"],
+   "costumes": {
+    "raj2": {
+     "age": 45,
+     "attire": {
+      "items": [{"id":"blazer","hex":"#2a3040"},{"id":"shirt_button","hex":"#dfe3e8"},{"id":"trousers_suit","hex":"#2a3040"},"shoes_oxford"],
+      "hair": {"style":"side_part","color":"black","grey":0.2}
+     },
+     "tier": "support",
+     "tags": ["raj2"]
+    }
+   }
+  },
+  "shaw": {
+   "seed": 68046,
+   "sex": "m",
+   "age": 52,
+   "height": 1.98,
+   "tier": "hero",
+   "build": {"weight":0.3,"muscle":0.4,"shoulders":0.5},
+   "ancestry": {"european":1},
+   "skin": {"tone":0.25},
+   "eyes": {"color":"brown"},
+   "brows": {"thickness":1,"density":1},
+   "hair": {"color":"#2a1e16"},
+   "attire": {
+    "items": [{"id":"blazer","hex":"#2c2e34"},{"id":"shirt_button","hex":"#c8ccd4"},{"id":"trousers_suit","hex":"#2c2e34"},"shoes_oxford"],
+    "hair": {"style":"crop","color":"darkbrown","grey":0.2},
+    "beard": "beard_full"
+   },
+   "tags": ["shaw"]
+  },
+  "lenore": {
+   "seed": 81372,
+   "sex": "f",
+   "age": 30,
+   "height": 1.65,
+   "tier": "support",
+   "build": "average",
+   "ancestry": {"african":1},
+   "skin": {"tone":0.75},
+   "eyes": {"color":"dark"},
+   "hair": {"color":"#120e0c"},
+   "attire": {
+    "items": ["labcoat",{"id":"tshirt","hex":"#3a6a8a"},{"id":"trousers_work","hex":"#3a6a8a","fabric":"cotton"},"shoes_sneaker"],
+    "hair": {"style":"afro_puff","color":"black"}
+   },
+   "tags": ["lenore"]
+  },
+  "albert": {
+   "seed": 3135,
+   "sex": "m",
+   "age": 42,
+   "height": 1.78,
+   "tier": "support",
+   "build": "lean",
+   "ancestry": {"european":1},
+   "face": {"length":0.4,"noseLength":0.3},
+   "skin": {"tone":0.15},
+   "eyes": {"color":"grey"},
+   "hair": {"color":"#3a2c22"},
+   "attire": {
+    "outfit": "business_suit",
+    "items": [{"id":"blazer","hex":"#141416"},{"id":"trousers_suit","hex":"#141416"},{"id":"tie","hex":"#3a3a44"},"glasses_rect"],
+    "hair": {"style":"side_part","color":"darkbrown"}
+   },
+   "tags": ["albert"]
+  },
+  "sergei": {
+   "seed": 24384,
+   "sex": "m",
+   "age": 34,
+   "height": 1.85,
+   "tier": "support",
+   "build": "athletic",
+   "ancestry": {"european":1},
+   "face": {"jaw":0.5,"cheekbones":0.6},
+   "skin": {"tone":0.15,"stubble":0.2},
+   "eyes": {"color":"blue"},
+   "hair": {"color":"#6a5238"},
+   "attire": {"items":[{"id":"tshirt","hex":"#2e3440"},{"id":"chinos","hex":"#3a3a3c"},"shoes_sneaker"],"hair":{"style":"crop","color":"brown"}},
+   "tags": ["sergei"]
+  },
+  "ann": {
+   "seed": 60760,
+   "sex": "f",
+   "age": 41,
+   "height": 1.68,
+   "tier": "hero",
+   "build": "lean",
+   "ancestry": {"european":1},
+   "skin": {"tone":0.18,"makeup":{"eyes":0.5}},
+   "eyes": {"color":"brown"},
+   "hair": {"color":"#3a2a20"},
+   "attire": {
+    "items": [{"id":"blazer","hex":"#22242c"},{"id":"blouse","hex":"#c8c4bc"},{"id":"skirt_pencil","hex":"#22242c"},"shoes_heel"],
+    "hair": {"style":"lob","color":"darkbrown"},
+    "wet": 0.3
+   },
+   "tags": ["ann"]
+  },
+  "jee": {
+   "seed": 26359,
+   "sex": "m",
+   "age": 33,
+   "height": 1.77,
+   "tier": "support",
+   "build": "average",
+   "ancestry": {"east_asian":0.6,"european":0.4},
+   "skin": {"tone":0.3},
+   "eyes": {"color":"dark"},
+   "hair": {"color":"#15110f"},
+   "attire": {
+    "items": [{"id":"tshirt","hex":"#e4e4e0"},{"id":"chinos","hex":"#9a8a6c"},{"id":"shoes_oxford","hex":"#4a3424"}],
+    "hair": {"style":"quiff","color":"black"}
+   },
+   "tags": ["jee"]
+  },
+  "gwen": {
+   "seed": 98676,
+   "sex": "f",
+   "age": 35,
+   "height": 1.93,
+   "tier": "support",
+   "build": "athletic",
+   "ancestry": {"european":1},
+   "face": {"cheekbones":0.6,"jaw":0.3},
+   "skin": {"tone":0.12},
+   "eyes": {"color":"blue"},
+   "hair": {"color":"#c0a070"},
+   "attire": {"items":[{"id":"tshirt","hex":"#5a6470","wear":0.5},{"id":"leggings","hex":"#1e2024"},"shoes_sneaker"],"hair":{"style":"pixie","color":"blonde"}},
+   "tags": ["gwen"]
+  },
+  "timoney": {
+   "seed": 45902,
+   "sex": "f",
+   "age": 26,
+   "height": 1.7,
+   "tier": "extra",
+   "build": "athletic",
+   "ancestry": {"latino":1},
+   "skin": {"tone":0.45},
+   "eyes": {"color":"dark"},
+   "hair": {"color":"#100c0a"},
+   "attire": {
+    "items": [{"id":"shirt_combat","hex":"#26282c","opts":{"sleeves":"rolled"}},{"id":"trousers_cargo","hex":"#26282c"},"boots_combat"],
+    "hair": {"style":"ponytail","color":"black"}
+   },
+   "tags": ["timoney"]
+  },
+  "rachel": {
+   "seed": 48486,
+   "sex": "f",
+   "age": 31,
+   "height": 1.67,
+   "tier": "extra",
+   "build": "average",
+   "ancestry": {"east_asian":1},
+   "skin": {"tone":0.3},
+   "eyes": {"color":"dark"},
+   "hair": {"color":"#15110f"},
+   "attire": {"items":[{"id":"shirt_work","hex":"#4a5a6a"},{"id":"jeans","hex":"#2e3440"},"boots_work"],"hair":{"style":"bun","color":"black"}},
+   "tags": ["rachel"]
+  },
+  "dorothy": {
+   "seed": 99166,
+   "sex": "f",
+   "age": 43,
+   "height": 1.6,
+   "tier": "extra",
+   "build": "average",
+   "ancestry": {"european":1},
+   "face": {"cheekbones":0.3,"eyeSize":0.2},
+   "skin": {"tone":0.12,"freckles":0.25},
+   "eyes": {"color":"green"},
+   "hair": {"color":"#8a3c1c"},
+   "attire": {"items":[{"id":"blouse","hex":"#b8a890"},{"id":"jeans","hex":"#3a4a6a"},"shoes_flat"],"hair":{"style":"curls_long","color":"auburn"}},
+   "tags": ["dorothy"],
+   "costumes": {
+    "dorothy2": {
+     "age": 74,
+     "build": {"weight":-0.5},
+     "skin": {"wrinkles":0.8},
+     "attire": {
+      "items": [{"id":"cardigan","hex":"#8a8aa0"},{"id":"blouse","hex":"#d8d4cc"},{"id":"trousers_suit","hex":"#6a6a78"},"shoes_flat"],
+      "hair": {"style":"thinning_f","color":"silver"}
+     },
+     "tier": "support",
+     "tags": ["dorothy2"]
+    }
+   }
+  },
+  "joe": {
+   "seed": 93001,
+   "sex": "m",
+   "age": 58,
+   "height": 1.8,
+   "tier": "support",
+   "build": "heavy",
+   "ancestry": {"european":1},
+   "face": {"jowls":0.7},
+   "skin": {"tone":0.25,"weathering":0.7,"tan":0.3},
+   "eyes": {"color":"brown"},
+   "hair": {"color":"#4a3a2c"},
+   "attire": {"items":[{"id":"sweater","hex":"#4a4e5a"},{"id":"chinos","hex":"#6a6254"},"shoes_oxford"],"hair":{"style":"side_part","color":"brown","grey":0.6}},
+   "tags": ["joe"]
+  },
+  "franny": {
+   "seed": 8511,
+   "sex": "f",
+   "age": 54,
+   "height": 1.66,
+   "tier": "extra",
+   "build": "lean",
+   "ancestry": {"european":1},
+   "skin": {"tone":0.2},
+   "eyes": {"color":"blue"},
+   "hair": {"color":"#9c968e"},
+   "attire": {"items":[{"id":"sweater","hex":"#8a7a6a"},{"id":"trousers_suit","hex":"#3a3836"},"shoes_flat"],"hair":{"style":"bob","color":"ash"}},
+   "tags": ["franny"]
+  },
+  "vince": {
+   "seed": 14250,
+   "sex": "m",
+   "age": 42,
+   "height": 1.83,
+   "tier": "extra",
+   "build": "muscular",
+   "ancestry": {"european":1},
+   "face": {"jaw":0.5,"browRidge":0.5},
+   "skin": {"tone":0.25,"weathering":0.4},
+   "eyes": {"color":"brown"},
+   "hair": {"color":"#2a2018"},
+   "attire": {
+    "items": [{"id":"jacket_leather","hex":"#1c1a1a"},{"id":"tshirt","hex":"#2a2a2a"},{"id":"jeans","hex":"#22242a"},"boots_work"],
+    "hair": "bald",
+    "beard": "stubble"
+   },
+   "tags": ["vince"],
+   "costumes": {
+    "vince2": {
+     "age": 31,
+     "build": "athletic",
+     "attire": {"items":[{"id":"tshirt","hex":"#1c1c1e"},{"id":"jeans","hex":"#1e1e22"},"boots_work"],"hair":{"style":"crop","color":"darkbrown"}},
+     "tier": "support",
+     "tags": ["vince2"]
+    }
+   }
+  },
+  "reed": {
+   "seed": 93233,
+   "sex": "m",
+   "age": 38,
+   "height": 1.88,
+   "tier": "extra",
+   "build": {"weight":-0.7,"muscle":-0.2},
+   "ancestry": {"european":1},
+   "face": {"cheeks":-0.7},
+   "skin": {"tone":0.15,"weathering":0.5},
+   "eyes": {"color":"hazel"},
+   "hair": {"color":"#3a2c22"},
+   "attire": {
+    "items": [{"id":"tank","hex":"#8a8478"},{"id":"jeans","hex":"#3a4250","wear":0.7},"shoes_sneaker"],
+    "hair": {"style":"crop_messy","color":"darkbrown"},
+    "beard": "stubble"
+   },
+   "tags": ["reed"]
+  },
+  "tonya": {
+   "seed": 82412,
+   "sex": "f",
+   "age": 34,
+   "height": 1.7,
+   "tier": "extra",
+   "build": "lean",
+   "ancestry": {"east_asian":0.7,"european":0.3},
+   "skin": {"tone":0.3},
+   "eyes": {"color":"dark"},
+   "hair": {"color":"#98989c"},
+   "attire": {
+    "items": [{"id":"waistcoat","hex":"#141416"},{"id":"shirt_button","hex":"#1c1c20"},{"id":"trousers_suit","hex":"#141416"},"shoes_heel"],
+    "hair": {"style":"bun","color":"silver"}
+   },
+   "tags": ["tonya"]
+  },
+  "amor": {
+   "seed": 60882,
+   "sex": "m",
+   "age": 73,
+   "height": 1.75,
+   "tier": "support",
+   "build": {"weight":-0.8},
+   "ancestry": {"european":1},
+   "face": {"cheeks":-0.8},
+   "skin": {"tone":0.15},
+   "eyes": {"color":"grey"},
+   "hair": {"color":"#9c9a96"},
+   "attire": {
+    "items": [{"id":"jacket_tweed","hex":"#6a5a4a"},{"id":"shirt_button","hex":"#d8d0c0"},{"id":"trousers_suit","hex":"#3a3632"},"shoes_oxford"],
+    "hair": {"style":"balding","color":"grey"}
+   },
+   "tags": ["amor"]
+  },
+  "man": {
+   "seed": 73551,
+   "sex": "m",
+   "age": 48,
+   "height": 1.78,
+   "tier": "extra",
+   "build": "average",
+   "ancestry": {"european":1},
+   "skin": {"tone":0.2},
+   "eyes": {"color":"brown"},
+   "hair": {"color":"#4a3a2c"},
+   "attire": {"outfit":"business_suit","colors":{"main":"#4a4c50"},"hair":{"style":"side_part","color":"brown"}},
+   "tags": ["man"]
+  },
+  "dad": {
+   "seed": 24150,
+   "sex": "m",
+   "age": 45,
+   "height": 1.8,
+   "tier": "extra",
+   "build": "average",
+   "ancestry": {"european":1},
+   "skin": {"tone":0.22,"weathering":0.5,"stubble":0.5},
+   "eyes": {"color":"blue"},
+   "hair": {"color":"#6a4a30"},
+   "attire": {
+    "items": [{"id":"shirt_flannel","hex":"#8a3a30"},{"id":"jeans","hex":"#3a4660"},"boots_work"],
+    "hair": {"style":"side_part","color":"brown"},
+    "beard": "stubble"
+   },
+   "tags": ["dad2"]
+  },
+  "wilson": {
+   "seed": 76521,
+   "sex": "m",
+   "age": 58,
+   "height": 1.8,
+   "tier": "extra",
+   "build": "average",
+   "ancestry": {"european":1},
+   "skin": {"tone":0.2},
+   "eyes": {"color":"blue"},
+   "hair": {"color":"#a4a29e"},
+   "attire": {"outfit":"scientist","hair":{"style":"crop_messy","color":"silver"}},
+   "tags": ["wilson"]
+  },
+  "bmom": {
+   "seed": 36424,
+   "sex": "f",
+   "age": 66,
+   "height": 1.6,
+   "tier": "extra",
+   "build": "average",
+   "ancestry": {"european":1},
+   "skin": {"tone":0.2},
+   "eyes": {"color":"grey"},
+   "hair": {"color":"#a8a6a4"},
+   "attire": {
+    "items": [{"id":"cardigan","hex":"#5a6a8a"},{"id":"blouse","hex":"#e0dcd4"},{"id":"skirt_midi","hex":"#4a4a50"},"shoes_flat","glasses_round"],
+    "hair": {"style":"curls_short","color":"grey"}
+   },
+   "tags": ["bmom"]
+  },
+  "guest": {
+   "seed": 56659,
+   "sex": "f",
+   "age": 50,
+   "height": 1.65,
+   "tier": "extra",
+   "build": "average",
+   "ancestry": {"mena":1},
+   "skin": {"tone":0.4},
+   "eyes": {"color":"dark"},
+   "hair": {"color":"#141010"},
+   "attire": {
+    "items": [{"id":"coat_wool","hex":"#2a3656","fabric":"cotton"},{"id":"joggers","hex":"#2a3656"},"sandals"],
+    "hair": {"style":"shoulder_straight","color":"black"}
+   },
+   "tags": ["guest"]
+  },
+  "jessica": {
+   "seed": 52209,
+   "sex": "f",
+   "age": 34,
+   "height": 1.7,
+   "tier": "extra",
+   "build": "athletic",
+   "ancestry": {"european":1},
+   "skin": {"tone":0.2},
+   "hair": {"color":"#4a3424"},
+   "attire": {
+    "items": [{"id":"blazer","hex":"#24262c"},{"id":"blouse","hex":"#c8c8c8"},{"id":"trousers_suit","hex":"#24262c"},"shoes_flat"],
+    "hair": {"style":"bun_low","color":"brown"}
+   },
+   "tags": ["jessica"]
+  },
+  "alonzo": {
+   "seed": 94674,
+   "sex": "m",
+   "age": 38,
+   "height": 1.85,
+   "tier": "extra",
+   "build": "muscular",
+   "ancestry": {"latino":1},
+   "skin": {"tone":0.5},
+   "hair": {"color":"#15110f"},
+   "attire": {"outfit":"business_suit","colors":{"main":"#1e1e22"},"hair":{"style":"buzz","color":"black"}},
+   "tags": ["alonzo"]
+  },
+  "guard": {
+   "seed": 42254,
+   "sex": "m",
+   "age": 55,
+   "height": 1.78,
+   "tier": "extra",
+   "build": "heavy",
+   "ancestry": {"african":1},
+   "skin": {"tone":0.7},
+   "attire": {
+    "items": [{"id":"shirt_service","hex":"#3a4a66"},{"id":"trousers_suit","hex":"#1e2230"},"belt_leather","shoes_oxford"],
+    "hair": {"style":"coils_short","grey":0.5}
+   },
+   "tags": ["guard"]
+  },
+  "cop": {
+   "seed": 12661,
+   "sex": "m",
+   "age": 26,
+   "height": 1.8,
+   "tier": "extra",
+   "build": "athletic",
+   "ancestry": {"latino":1},
+   "skin": {"tone":0.45},
+   "attire": {
+    "items": [{"id":"shirt_service","hex":"#1c2438"},{"id":"trousers_suit","hex":"#1c2438"},"belt_utility","shoes_oxford",{"id":"hat_peaked","hex":"#1c2438"}],
+    "hair": "crop"
+   },
+   "tags": ["cop"]
+  },
+  "oldman": {
+   "seed": 44618,
+   "sex": "m",
+   "age": 70,
+   "height": 1.74,
+   "tier": "extra",
+   "build": "average",
+   "ancestry": {"european":1},
+   "skin": {"tone":0.2},
+   "attire": {
+    "items": [
+     {"id":"blazer","hex":"#1e2a44"},
+     {"id":"shirt_button","hex":"#e0e0e0"},
+     "tie",
+     {"id":"trousers_suit","hex":"#1e2a44"},
+     "shoes_oxford",
+     {"id":"hat_peaked","hex":"#1e2a44"}
+    ],
+    "hair": {"style":"crop","color":"white"},
+    "beard": "moustache"
+   },
+   "tags": ["oldman"]
+  },
+  "chief": {
+   "seed": 97106,
+   "sex": "m",
+   "age": 50,
+   "height": 1.83,
+   "tier": "extra",
+   "build": "heavy",
+   "ancestry": {"european":1},
+   "skin": {"tone":0.25,"weathering":0.5},
+   "attire": {
+    "items": [{"id":"jacket_field","hex":"#8a7040","fabric":"canvas","trim":"#d8d040"},{"id":"trousers_work","hex":"#8a7040"},"boots_work","gloves_work"],
+    "hair": {"style":"crew","grey":0.5},
+    "dirt": 0.4
+   },
+   "tags": ["chief"]
+  },
+  "soldier": {
+   "seed": 88693,
+   "sex": "m",
+   "age": 38,
+   "height": 1.83,
+   "tier": "extra",
+   "build": "muscular",
+   "ancestry": {"european":1},
+   "skin": {"tone":0.25},
+   "attire": {"outfit":"infantry_modern","colors":{"main":"#262a30"}},
+   "tags": ["soldier"]
+  },
+  "sec": {
+   "seed": 92658,
+   "sex": "m",
+   "age": 36,
+   "height": 1.82,
+   "tier": "extra",
+   "build": "athletic",
+   "ancestry": {"mena":1},
+   "skin": {"tone":0.4},
+   "attire": {"items":[{"id":"shirt_service","hex":"#1e2024"},{"id":"trousers_cargo","hex":"#1e2024"},"belt_utility","boots_combat"],"hair":"buzz"},
+   "tags": ["sec"]
+  },
+  "tech": {
+   "seed": 5041,
+   "sex": "m",
+   "age": 30,
+   "height": 1.78,
+   "tier": "extra",
+   "build": "average",
+   "ancestry": {"south_asian":0.5,"european":0.5},
+   "skin": {"tone":0.4},
+   "attire": {"outfit":"scientist","hair":"crop"},
+   "tags": ["tech"]
+  },
+  "crowd": {"count":8,"tier":"extra","sex":["m","f"],"age":[20,65]}
+ }
+}

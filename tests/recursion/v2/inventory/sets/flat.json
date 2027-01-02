@@ -1,0 +1,553 @@
+{
+ "id": "flat",
+ "time": {"sec":159.33,"auto":145.43,"talk":142.17,"walk":17.17,"action":0},
+ "collision": {
+  "areas": [[-4,-3.5,4,3.5]],
+  "outline": [[-4,-3.5],[4,-3.5],[4,3.5],[-4,3.5]],
+  "blocks": [[-4,-1.5,-3.1,1.2],[1.5,-0.5,0.4],[-4,-3.5,-1.5,-2.9]],
+  "ceiling": 2.8,
+  "bodyRadius": 0.3,
+  "walkableM2": 40.84
+ },
+ "marks": {
+  "start": {"pos":[0,0,1.8],"yaw":3.142,"raw":[0,1.8,3.14],"used":["spawn"]},
+  "sofa": {"pos":[-3.4,0,-0.2],"yaw":1.571,"raw":[-3.4,-0.2,1.57],"used":["spawn"]},
+  "window": {"pos":[0.5,0,-2.9],"yaw":3.142,"raw":[0.5,-2.9,3.14],"used":["spot"]},
+  "seatA": {"pos":[0.7,0,-0.5],"yaw":1.571,"raw":[0.7,-0.5,1.57],"used":["spawn"]},
+  "seatB": {"pos":[2.3,0,-0.5],"yaw":-1.571,"raw":[2.3,-0.5,-1.57],"used":["spawn"]},
+  "door": {"pos":[0.5,0,3],"yaw":3.142,"raw":[0.5,3,3.14],"used":[]},
+  "floor": {"pos":[2.6,0,1.8],"yaw":-1.571,"raw":[2.6,1.8,-1.57],"used":["spawn"]},
+  "watch": {"pos":[1.3,0,1.1],"yaw":3.017,"raw":[1.3,1.1,3.02],"used":["spawn"]},
+  "guest": {"pos":[0.6,0,1.6],"yaw":-2.85,"raw":[0.6,1.6,-2.85],"used":["spawn"]},
+  "host": {"pos":[0,0,-0.4],"yaw":0.291,"raw":[0,-0.4,0.29],"used":["spawn"]},
+  "near": {"pos":[1.6,0,1.2],"yaw":1.03,"raw":[1.6,1.2,1.03],"used":["spot"]},
+  "bike": {"pos":[3.4,0,-2.4],"yaw":1.571,"raw":[3.4,-2.4,1.57],"used":["spot"]},
+  "aside": {"pos":[2.2,0,2.9],"yaw":2.793,"raw":[2.2,2.9,2.79],"used":["spawn"]}
+ },
+ "variants": {
+  "night": {
+   "kind": "light-scene",
+   "v": 1,
+   "id": "flat_night",
+   "set": "flat",
+   "variant": "night",
+   "indoor": true,
+   "time": {"sec":60.23,"auto":60.23,"talk":60.23,"walk":0,"action":0},
+   "bounds": [-4,0,-3.5,4,2.8,3.5],
+   "shell": {
+    "height": 2.8,
+    "pad": 0.3,
+    "footprint": [-4.3,-3.8,4.3,3.8],
+    "floor": ["floorw","#908880"],
+    "wall": ["plaster","#70788a"],
+    "ceiling": ["plaster","#909090"],
+    "trim": "#c8c4bc",
+    "walls": [
+     {"from":[-4.3,-3.8],"to":[4.3,-3.8],"yaw":0},
+     {"from":[-4.3,3.8],"to":[4.3,3.8],"yaw":3.142},
+     {"from":[-4.3,-3.8],"to":[-4.3,3.8],"yaw":1.571},
+     {"from":[4.3,-3.8],"to":[4.3,3.8],"yaw":-1.571}
+    ]
+   },
+   "openings": [
+    {"kind":"window","at":[0.5,-3.8],"yaw":0,"normal":[0,0,1],"w":2.4,"h":1.6,"sill":0.7,"view":"city","cols":3,"curtain":"#3a4050"},
+    {"kind":"door","at":[0.5,3.8],"yaw":3.142,"normal":[0,0,-1],"w":1.1,"h":2.2,"sill":0,"mat":"wood","color":"#a08870"}
+   ],
+   "portals": [{"pos":[0.5,1.5,-3.8],"normal":[0,0,1],"size":[2.4,1.6],"up":[0,1,0]}],
+   "lights": [
+    {
+     "id": "l0",
+     "type": "area",
+     "pos": [0.5,1.5,-3.7],
+     "color": [0.12,0.22,0.63],
+     "intensity": 6.13,
+     "range": 12,
+     "fixture": "window",
+     "dir": [0,0,1],
+     "size": [2.4,1.6],
+     "up": [0,1,0],
+     "old": {"pos":[0.5,1.5,-2.6],"i":4,"r":8}
+    },
+    {
+     "id": "l1",
+     "type": "point",
+     "pos": [1.2,1.2,-0.5],
+     "color": [1,0.03,0.01],
+     "intensity": 1.47,
+     "range": 3,
+     "fixture": "screen",
+     "old": {"pos":[1.2,1.2,-0.5],"i":0.25,"r":2,"noReal":true}
+    },
+    {
+     "id": "l2",
+     "type": "point",
+     "pos": [-1,2.4,1],
+     "color": [0.12,0.16,0.35],
+     "intensity": 14.71,
+     "range": 13.5,
+     "fixture": "fill",
+     "old": {"pos":[-1,2.4,1],"i":2.5,"r":9}
+    }
+   ],
+   "sun": false,
+   "sky": false,
+   "marks": {
+    "start": {"pos":[0,0,1.8],"yaw":3.142},
+    "sofa": {"pos":[-3.4,0,-0.2],"yaw":1.571},
+    "guest": {"pos":[0.6,0,1.6],"yaw":-2.85},
+    "host": {"pos":[0,0,-0.4],"yaw":0.291}
+   },
+   "colliders": [
+    {"type":"box","c":[-3.55,0.45,-0.15],"h":[0.45,0.45,1.35],"yaw":0,"holds":["couch"]},
+    {"type":"cyl","c":[1.5,0.37,-0.5],"r":0.4,"h":0.74,"holds":["kit:rtable"]},
+    {"type":"box","c":[-2.75,0.5,-3.2],"h":[1.25,0.5,0.3],"yaw":0,"holds":[]}
+   ],
+   "cameras": {"vista":{"pos":[3,1.6,3],"target":[-2,1.1,-1.5],"fov":55}},
+   "fx": [],
+   "spawns": [
+    {"scene":"3.night","role":"player","who":"barry","look":"barry","mark":"sofa","pos":[-3.4,0,-0.2],"yaw":1.571,"pose":"sit"},
+    {"scene":"12.three","role":"player","who":"barry","look":"barry","mark":"host","pos":[0,0,-0.4],"yaw":0.291},
+    {"scene":"12.three","role":"cast","who":"julia","look":"julia","mark":"guest","pos":[0.6,0,1.6],"yaw":-2.85}
+   ],
+   "spots": [],
+   "standing": [
+    {"pos":[-3.4,0,-0.2],"yaw":1.571,"pose":"sit","sec":33,"who":["barry"],"scenes":["3.night"]},
+    {"pos":[0,0,-0.4],"yaw":0.291,"pose":"stand","sec":27.23,"who":["barry"],"scenes":["12.three"]},
+    {"pos":[0.6,0,1.6],"yaw":-2.85,"pose":"stand","sec":27.23,"who":["julia"],"scenes":["12.three"]}
+   ],
+   "seats": [
+    {"pos":[-3.5,0.49,-0.2],"yaw":1.571,"lift":0.02,"mark":"sofa","prop":"couch"},
+    {"pos":[0.7,0.47,-0.5],"yaw":1.571,"lift":0,"mark":"seatA","prop":"chair"},
+    {"pos":[2.3,0.47,-0.5],"yaw":-1.571,"lift":0,"mark":"seatB","prop":"chair"}
+   ],
+   "moves": [],
+   "crowd": {"count":0,"extras":[]},
+   "scenes": [
+    {
+     "scene": "3.night",
+     "title": "Four fifteen",
+     "date": "November 5, 2018",
+     "music": "tender",
+     "pages": [23,24],
+     "opening": "The rest of the night breaks into pieces. Another bar. Times Square spinning. Then Gwen's sofa, and a clock that reads four fifteen."
+    },
+    {"scene":"12.three","title":"Three in the morning","date":"November 6, 2018","music":"dread","pages":[140,143]}
+   ],
+   "games": [
+    {
+     "scene": "12.three",
+     "step": 1,
+     "engine": "run",
+     "id": "drive",
+     "title": "Race through the snow to NoHo",
+     "cfg": {"mode":"car","course":"city","len":1300,"car":"cruiser","snow":1},
+     "away": true
+    }
+   ],
+   "effects": [{"scene":"12.three","step":0,"fx":"sfx:pound"}],
+   "anchors": {},
+   "flags": {},
+   "ambience": "home",
+   "materials": {"plaster":156.1,"floorw":65.4,"plain":27.3,"sign":17.8,"hero":15.3,"wood":12.1,"prop":4.5,"fabric":2.8},
+   "props": [
+    {"id":"couch","pos":[-3.6,0,-0.2],"yaw":1.571,"size":[2.14,0.9,0.91],"tint":"#7080a0"},
+    {"id":"kit:shelf","pos":[-2.8,0,-3.62],"yaw":0,"size":[2.4,2.2,0.35],"mat":"wood"},
+    {"id":"kit:rug","pos":[-1.5,0,0],"yaw":0,"size":[2.4,0.01,3],"variant":1},
+    {"id":"kit:rtable","pos":[1.5,0,-0.5],"yaw":0,"size":[1,0.74,1],"color":"#c8c4bc","top":0.74,"round":true},
+    {"id":"chair","pos":[0.7,0,-0.5],"yaw":1.571,"size":[0.44,0.97,0.58]},
+    {"id":"chair","pos":[2.3,0,-0.5],"yaw":-1.571,"size":[0.44,0.97,0.58]},
+    {"id":"plant","pos":[3.7,0,-3.2],"yaw":0,"size":[0.51,1.32,0.47]}
+   ],
+   "solids": [],
+   "signs": [
+    {"kind":"digital","text":"4:15","yaw":-1.571,"size":[0.24,0.1],"e":3,"pos":[1.5,0.82,-0.5]},
+    {"kind":"art","yaw":-1.571,"size":[1.4,1.1],"framed":true,"pos":[4.28,1.6,0.5]}
+   ],
+   "scenery": [],
+   "old": {
+    "env": "home",
+    "envI": 0.1,
+    "bg": "#05070a",
+    "fog": ["#0a1018",0.015],
+    "bake": 3,
+    "rim": ["#80c0ff",0.45],
+    "fill": ["#c8d8f0",0.15],
+    "amb": "#8090a8",
+    "ambI": 0.45,
+    "grade": {"bloom":0.07,"contrast":1.05,"vig":0.42,"sat":0.95},
+    "age": 0.4,
+    "ground": "#4b321d"
+   },
+   "layout": {
+    "recipe": "living_room",
+    "style": "modern",
+    "era": "modern",
+    "seed": "flat:night",
+    "footprint": [-4.3,-3.8,4.3,3.8],
+    "y": 0,
+    "height": 2.8,
+    "openings": [{"kind":"window","at":[0.5,-3.8],"w":2.4,"h":1.6,"sill":0.7},{"kind":"door","at":[0.5,3.8],"w":1.1,"h":2.2,"sill":0}],
+    "blocks": [[-4,-1.5,-3.1,1.2],{"at":[1.5,-0.5],"r":0.4},[-4,-3.5,-1.5,-2.9]],
+    "keepClear": [{"at":[0,-0.4],"r":0.7},{"at":[0.6,1.6],"r":0.7}],
+    "paths": [],
+    "marks": {"start":[0,0,1.8],"sofa":[-3.4,0,-0.2],"guest":[0.6,0,1.6],"host":[0,0,-0.4]},
+    "existing": [
+     {"id":"couch","pos":[-3.6,0,-0.2],"size":[2.14,0.9,0.91],"yaw":1.571},
+     {"id":"kit:shelf","pos":[-2.8,0,-3.62],"size":[2.4,2.2,0.35],"yaw":0},
+     {"id":"kit:rtable","pos":[1.5,0,-0.5],"size":[1,0.74,1],"yaw":0,"top":0.74},
+     {"id":"chair","pos":[0.7,0,-0.5],"size":[0.44,0.97,0.58],"yaw":1.571},
+     {"id":"chair","pos":[2.3,0,-0.5],"size":[0.44,0.97,0.58],"yaw":-1.571},
+     {"id":"plant","pos":[3.7,0,-3.2],"size":[0.51,1.32,0.47],"yaw":0}
+    ]
+   }
+  },
+  "studio": {
+   "kind": "light-scene",
+   "v": 1,
+   "id": "flat_studio",
+   "set": "flat",
+   "variant": "studio",
+   "indoor": true,
+   "time": {"sec":57.9,"auto":44,"talk":40.73,"walk":17.17,"action":0},
+   "bounds": [-4,0,-3.5,4,2.8,3.5],
+   "shell": {
+    "height": 2.8,
+    "pad": 0.3,
+    "footprint": [-4.3,-3.8,4.3,3.8],
+    "floor": ["floorw","#908880"],
+    "wall": ["brick","#e0d0c8"],
+    "ceiling": ["plaster","#909090"],
+    "trim": "#c8c4bc",
+    "walls": [
+     {"from":[-4.3,-3.8],"to":[4.3,-3.8],"yaw":0},
+     {"from":[-4.3,3.8],"to":[4.3,3.8],"yaw":3.142},
+     {"from":[-4.3,-3.8],"to":[-4.3,3.8],"yaw":1.571},
+     {"from":[4.3,-3.8],"to":[4.3,3.8],"yaw":-1.571}
+    ]
+   },
+   "openings": [
+    {"kind":"window","at":[0.5,-3.8],"yaw":0,"normal":[0,0,1],"w":2.4,"h":1.6,"sill":0.7,"view":"city","cols":3,"curtain":"#3a4050"},
+    {"kind":"door","at":[0.5,3.8],"yaw":3.142,"normal":[0,0,-1],"w":1.1,"h":2.2,"sill":0,"mat":"wood","color":"#a08870"}
+   ],
+   "portals": [{"pos":[0.5,1.5,-3.8],"normal":[0,0,1],"size":[2.4,1.6],"up":[0,1,0]}],
+   "lights": [
+    {
+     "id": "l0",
+     "type": "area",
+     "pos": [0.5,1.5,-3.7],
+     "color": [0.12,0.22,0.63],
+     "intensity": 6.13,
+     "range": 12,
+     "fixture": "window",
+     "dir": [0,0,1],
+     "size": [2.4,1.6],
+     "up": [0,1,0],
+     "old": {"pos":[0.5,1.5,-2.6],"i":4,"r":8}
+    },
+    {
+     "id": "l1",
+     "type": "point",
+     "pos": [-3.8,1.5,1.6],
+     "color": [1,0.53,0.22],
+     "intensity": 23.53,
+     "range": 10.5,
+     "fixture": "floorlamp",
+     "old": {"pos":[-3.8,1.5,1.6],"i":4,"r":7}
+    },
+    {
+     "id": "l2",
+     "type": "point",
+     "pos": [1.5,1.24,-0.5],
+     "color": [1,0.53,0.22],
+     "intensity": 14.71,
+     "range": 9,
+     "fixture": "tablelamp",
+     "old": {"pos":[1.5,1.24,-0.5],"i":2.5,"r":6}
+    },
+    {
+     "id": "l3",
+     "type": "point",
+     "pos": [2,2.3,1.5],
+     "color": [1,0.58,0.28],
+     "intensity": 14.71,
+     "range": 10.5,
+     "fixture": "fill",
+     "old": {"pos":[2,2.3,1.5],"i":2.5,"r":7}
+    }
+   ],
+   "sun": false,
+   "sky": false,
+   "marks": {
+    "start": {"pos":[0,0,1.8],"yaw":3.142},
+    "window": {"pos":[0.5,0,-2.9],"yaw":3.142},
+    "floor": {"pos":[2.6,0,1.8],"yaw":-1.571},
+    "near": {"pos":[1.6,0,1.2],"yaw":1.03},
+    "bike": {"pos":[3.4,0,-2.4],"yaw":1.571},
+    "aside": {"pos":[2.2,0,2.9],"yaw":2.793}
+   },
+   "colliders": [
+    {"type":"box","c":[-3.55,0.45,-0.15],"h":[0.45,0.45,1.35],"yaw":0,"holds":["couch"]},
+    {"type":"cyl","c":[1.5,0.63,-0.5],"r":0.4,"h":1.26,"holds":["kit:rtable","tablelamp"]},
+    {"type":"box","c":[-2.75,0.5,-3.2],"h":[1.25,0.5,0.3],"yaw":0,"holds":[]}
+   ],
+   "cameras": {"vista":{"pos":[3,1.6,3],"target":[-2,1.1,-1.5],"fov":55}},
+   "fx": [],
+   "spawns": [
+    {"scene":"12.studio","role":"player","who":"barry","look":"barry","mark":"start","pos":[0,0,1.8],"yaw":3.142},
+    {"scene":"12.studio","role":"cast","who":"megan","look":"megan","mark":"floor","pos":[2.6,0,1.8],"yaw":-1.571,"pose":"sit"},
+    {"scene":"12.studio","role":"cast","who":"julia","look":"julia","mark":"aside","pos":[2.2,0,2.9],"yaw":2.793}
+   ],
+   "spots": [
+    {"scene":"12.studio","step":1,"kind":"need","mark":"window","pos":[0.5,0,-2.9],"yaw":3.142,"label":"Julia's gray life","layer":"echo","reach":2.3},
+    {"scene":"12.studio","step":1,"kind":"need","mark":"bike","pos":[3.4,0,-2.4],"yaw":1.571,"label":"Meghan's life here","reach":2.3},
+    {"scene":"12.studio","step":1,"kind":"then","mark":"near","pos":[1.6,0,1.2],"yaw":1.03,"label":"Tell them the truth","reach":2.3}
+   ],
+   "standing": [
+    {"pos":[2.6,0,1.8],"yaw":-1.571,"pose":"sit","sec":40.73,"who":["megan"],"scenes":["12.studio"]},
+    {"pos":[0.11,0,0.03],"yaw":2.997,"pose":"stand","sec":29.5,"who":["julia"],"scenes":["12.studio"]},
+    {"pos":[2.19,0,0.5],"yaw":1.03,"pose":"stand","sec":19.5,"who":["barry"],"scenes":["12.studio"]},
+    {"pos":[0,0,1.8],"yaw":3.142,"pose":"stand","sec":11.23,"who":["barry"],"scenes":["12.studio"]},
+    {"pos":[2.2,0,2.9],"yaw":2.793,"pose":"stand","sec":11.23,"who":["julia"],"scenes":["12.studio"]},
+    {"pos":[2.47,0,-2.26],"yaw":1.571,"pose":"stand","sec":5.67,"who":["barry"],"scenes":["12.studio"]},
+    {"pos":[0.4,0,-1.95],"yaw":-0.144,"pose":"stand","sec":4.33,"who":["barry"],"scenes":["12.studio"]}
+   ],
+   "seats": [
+    {"pos":[-3.5,0.49,-0.2],"yaw":1.571,"lift":0.02,"mark":"sofa","prop":"couch"},
+    {"pos":[0.7,0.47,-0.5],"yaw":1.571,"lift":0,"mark":"seatA","prop":"chair"},
+    {"pos":[2.3,0.47,-0.5],"yaw":-1.571,"lift":0,"mark":"seatB","prop":"chair"}
+   ],
+   "moves": [],
+   "crowd": {"count":0,"extras":[]},
+   "scenes": [{"scene":"12.studio","title":"Apartment J","date":"November 6, 2018","music":"tender","pages":[143,146]}],
+   "games": [],
+   "effects": [],
+   "anchors": {},
+   "flags": {},
+   "ambience": "home",
+   "materials": {"brick":90.7,"floorw":65.4,"plaster":65.4,"plain":27.1,"prop":18.5,"hero":18.1,"sign":17.8,"wood":12.1,"fabric":2.8},
+   "props": [
+    {"id":"couch","pos":[-3.6,0,-0.2],"yaw":1.571,"size":[2.14,0.9,0.91],"tint":"#c0a060"},
+    {"id":"kit:shelf","pos":[-2.8,0,-3.62],"yaw":0,"size":[2.4,2.2,0.35],"mat":"wood"},
+    {"id":"kit:rug","pos":[-1.5,0,0],"yaw":0,"size":[2.4,0.01,3],"variant":1},
+    {"id":"kit:rtable","pos":[1.5,0,-0.5],"yaw":0,"size":[1,0.74,1],"color":"#c8c4bc","top":0.74,"round":true},
+    {"id":"chair","pos":[0.7,0,-0.5],"yaw":1.571,"size":[0.44,0.97,0.58]},
+    {"id":"chair","pos":[2.3,0,-0.5],"yaw":-1.571,"size":[0.44,0.97,0.58]},
+    {"id":"bike","pos":[3.95,0,-2.4],"yaw":0.1,"size":[0.5,0.97,1.73]},
+    {"id":"drawers","pos":[4,0,0.2],"yaw":-1.571,"size":[1.14,1.88,0.49]},
+    {"id":"floorlamp","pos":[-3.8,0,1.6],"yaw":0,"size":[0.44,1.6,0.44]},
+    {"id":"tablelamp","pos":[1.5,0.74,-0.5],"yaw":0,"size":[0.34,0.52,0.33]},
+    {"id":"plant","pos":[2.4,0,-3.4],"yaw":0,"size":[0.51,1.32,0.47]}
+   ],
+   "solids": [],
+   "signs": [{"kind":"art","yaw":1.571,"size":[1.4,1.1],"framed":true,"pos":[-4.28,1.7,-0.2]}],
+   "scenery": [],
+   "old": {
+    "env": "home",
+    "envI": 0.25,
+    "bg": "#080808",
+    "fog": ["#120e0c",0.012],
+    "bake": 3,
+    "rim": ["#ffc8a0",0.3],
+    "fill": ["#ffe0c8",0.14],
+    "amb": "#a09080",
+    "ambI": 0.45,
+    "grade": {"bloom":0.07,"contrast":1.05,"vig":0.42,"sat":0.95},
+    "age": 0.4,
+    "ground": "#4b321d"
+   },
+   "layout": {
+    "recipe": "living_room",
+    "style": "victorian",
+    "era": "modern",
+    "seed": "flat:studio",
+    "footprint": [-4.3,-3.8,4.3,3.8],
+    "y": 0,
+    "height": 2.8,
+    "openings": [{"kind":"window","at":[0.5,-3.8],"w":2.4,"h":1.6,"sill":0.7},{"kind":"door","at":[0.5,3.8],"w":1.1,"h":2.2,"sill":0}],
+    "blocks": [[-4,-1.5,-3.1,1.2],{"at":[1.5,-0.5],"r":0.4},[-4,-3.5,-1.5,-2.9]],
+    "keepClear": [
+     {"at":[0.11,0.03],"r":0.7},
+     {"at":[2.19,0.5],"r":0.7},
+     {"at":[0,1.8],"r":0.7},
+     {"at":[2.2,2.9],"r":0.7},
+     {"at":[2.47,-2.26],"r":0.7},
+     {"at":[0.4,-1.95],"r":0.7},
+     {"at":"window","r":0.7},
+     {"at":"bike","r":0.7},
+     {"at":"near","r":0.7}
+    ],
+    "paths": [{"points":[[0,1.8],[0.13,0.56],[0.26,-0.65],[0.39,-1.86],[1.63,-2.13],[2.44,-1.2],[2.41,0.02]],"width":1}],
+    "marks": {"start":[0,0,1.8],"window":[0.5,0,-2.9],"floor":[2.6,0,1.8],"near":[1.6,0,1.2],"bike":[3.4,0,-2.4],"aside":[2.2,0,2.9]},
+    "existing": [
+     {"id":"couch","pos":[-3.6,0,-0.2],"size":[2.14,0.9,0.91],"yaw":1.571},
+     {"id":"kit:shelf","pos":[-2.8,0,-3.62],"size":[2.4,2.2,0.35],"yaw":0},
+     {"id":"kit:rtable","pos":[1.5,0,-0.5],"size":[1,0.74,1],"yaw":0,"top":0.74},
+     {"id":"chair","pos":[0.7,0,-0.5],"size":[0.44,0.97,0.58],"yaw":1.571},
+     {"id":"chair","pos":[2.3,0,-0.5],"size":[0.44,0.97,0.58],"yaw":-1.571},
+     {"id":"bike","pos":[3.95,0,-2.4],"size":[0.5,0.97,1.73],"yaw":0.1},
+     {"id":"drawers","pos":[4,0,0.2],"size":[1.14,1.88,0.49],"yaw":-1.571},
+     {"id":"floorlamp","pos":[-3.8,0,1.6],"size":[0.44,1.6,0.44],"yaw":0},
+     {"id":"plant","pos":[2.4,0,-3.4],"size":[0.51,1.32,0.47],"yaw":0}
+    ]
+   }
+  },
+  "queens": {
+   "kind": "light-scene",
+   "v": 1,
+   "id": "flat_queens",
+   "set": "flat",
+   "variant": "queens",
+   "indoor": true,
+   "time": {"sec":41.2,"auto":41.2,"talk":41.2,"walk":0,"action":0},
+   "bounds": [-4,0,-3.5,4,2.8,3.5],
+   "shell": {
+    "height": 2.8,
+    "pad": 0.3,
+    "footprint": [-4.3,-3.8,4.3,3.8],
+    "floor": ["floorw","#c0a080"],
+    "wall": ["plaster","#b8a890"],
+    "ceiling": ["plaster","#909090"],
+    "trim": "#c8c4bc",
+    "walls": [
+     {"from":[-4.3,-3.8],"to":[4.3,-3.8],"yaw":0},
+     {"from":[-4.3,3.8],"to":[4.3,3.8],"yaw":3.142},
+     {"from":[-4.3,-3.8],"to":[-4.3,3.8],"yaw":1.571},
+     {"from":[4.3,-3.8],"to":[4.3,3.8],"yaw":-1.571}
+    ]
+   },
+   "openings": [
+    {"kind":"window","at":[0.5,-3.8],"yaw":0,"normal":[0,0,1],"w":2.4,"h":1.6,"sill":0.7,"view":"snow","cols":3,"curtain":"#8a5a4a"},
+    {"kind":"door","at":[0.5,3.8],"yaw":3.142,"normal":[0,0,-1],"w":1.1,"h":2.2,"sill":0,"mat":"wood","color":"#a08870"}
+   ],
+   "portals": [{"pos":[0.5,1.5,-3.8],"normal":[0,0,1],"size":[2.4,1.6],"up":[0,1,0]}],
+   "lights": [
+    {
+     "id": "l0",
+     "type": "area",
+     "pos": [0.5,1.5,-3.7],
+     "color": [0.75,0.81,1],
+     "intensity": 6.13,
+     "range": 12,
+     "fixture": "window",
+     "dir": [0,0,1],
+     "size": [2.4,1.6],
+     "up": [0,1,0],
+     "old": {"pos":[0.5,1.5,-2.6],"i":6,"r":8}
+    },
+    {
+     "id": "l1",
+     "type": "point",
+     "pos": [1.5,2.4,-0.5],
+     "color": [1,0.81,0.63],
+     "intensity": 11.76,
+     "range": 12,
+     "fixture": "fill",
+     "old": {"pos":[1.5,2.4,-0.5],"i":3,"r":8}
+    }
+   ],
+   "sun": false,
+   "sky": false,
+   "marks": {
+    "start": {"pos":[0,0,1.8],"yaw":3.142},
+    "seatA": {"pos":[0.7,0,-0.5],"yaw":1.571},
+    "seatB": {"pos":[2.3,0,-0.5],"yaw":-1.571},
+    "watch": {"pos":[1.3,0,1.1],"yaw":3.017}
+   },
+   "colliders": [
+    {"type":"box","c":[-3.55,0.45,-0.15],"h":[0.45,0.45,1.35],"yaw":0,"holds":["couch"]},
+    {"type":"cyl","c":[1.5,0.41,-0.5],"r":0.4,"h":0.83,"holds":["kit:rtable","chess"]},
+    {"type":"box","c":[-2.75,0.5,-3.2],"h":[1.25,0.5,0.3],"yaw":0,"holds":[]}
+   ],
+   "cameras": {"vista":{"pos":[3,1.6,3],"target":[-2,1.1,-1.5],"fov":55}},
+   "fx": [{"name":"shaft","color":"#d0dcf0","r":2.16,"h":2.25,"k":0.03,"pos":[0.5,1.82,-3.8]}],
+   "spawns": [
+    {"scene":"11.chess","role":"player","who":"barry","look":"barry2","mark":"watch","pos":[1.3,0,1.1],"yaw":3.017},
+    {"scene":"11.chess","role":"cast","who":"bmom","look":"bmom","mark":"seatA","pos":[0.7,0,-0.5],"yaw":1.571,"pose":"sit"},
+    {"scene":"11.chess","role":"cast","who":"meg","look":"meg","mark":"seatB","pos":[2.3,0,-0.5],"yaw":-1.571,"pose":"sit"}
+   ],
+   "spots": [],
+   "standing": [
+    {"pos":[1.3,0,1.1],"yaw":3.017,"pose":"stand","sec":41.2,"who":["barry"],"scenes":["11.chess"]},
+    {"pos":[0.7,0,-0.5],"yaw":1.571,"pose":"sit","sec":41.2,"who":["bmom"],"scenes":["11.chess"]},
+    {"pos":[2.3,0,-0.5],"yaw":-1.571,"pose":"sit","sec":41.2,"who":["meg"],"scenes":["11.chess"]}
+   ],
+   "seats": [
+    {"pos":[-3.5,0.49,-0.2],"yaw":1.571,"lift":0.02,"mark":"sofa","prop":"couch"},
+    {"pos":[0.7,0.47,-0.5],"yaw":1.571,"lift":0,"mark":"seatA","prop":"chair"},
+    {"pos":[2.3,0.47,-0.5],"yaw":-1.571,"lift":0,"mark":"seatB","prop":"chair"}
+   ],
+   "moves": [],
+   "crowd": {"count":0,"extras":[]},
+   "scenes": [
+    {
+     "scene": "11.chess",
+     "title": "Queens",
+     "date": "December 2007",
+     "music": "tender",
+     "pages": [119,126],
+     "opening": "Every dinner feels like a pardon. Julia watches him sometimes, like a picture hanging crooked."
+    }
+   ],
+   "games": [],
+   "effects": [],
+   "anchors": {},
+   "flags": {},
+   "ambience": "home",
+   "materials": {"plaster":156.1,"floorw":65.4,"plain":26.2,"sign":16.6,"hero":15.3,"wood":12.1,"prop":4.8,"fabric":2.8},
+   "props": [
+    {"id":"couch","pos":[-3.6,0,-0.2],"yaw":1.571,"size":[2.14,0.9,0.91],"tint":"#a08060"},
+    {"id":"kit:shelf","pos":[-2.8,0,-3.62],"yaw":0,"size":[2.4,2.2,0.35],"mat":"wood"},
+    {"id":"kit:rug","pos":[-1.5,0,0],"yaw":0,"size":[2.4,0.01,3],"variant":0},
+    {"id":"kit:rtable","pos":[1.5,0,-0.5],"yaw":0,"size":[1,0.74,1],"color":"#6a4a30","top":0.74,"round":true},
+    {"id":"chair","pos":[0.7,0,-0.5],"yaw":1.571,"size":[0.44,0.97,0.58]},
+    {"id":"chair","pos":[2.3,0,-0.5],"yaw":-1.571,"size":[0.44,0.97,0.58]},
+    {"id":"chess","pos":[1.5,0.74,-0.5],"yaw":1.571,"size":[0.44,0.09,0.44]},
+    {"id":"rocker","pos":[3.6,0,-2.8],"yaw":-2.2,"size":[0.71,0.99,0.84]}
+   ],
+   "solids": [],
+   "signs": [
+    {"kind":"photo","yaw":-1.571,"size":[0.36,0.27],"framed":true,"pos":[4.28,1.6,-0.25]},
+    {"kind":"photo","yaw":-1.571,"size":[0.36,0.27],"framed":true,"pos":[4.28,1.72,0.25]},
+    {"kind":"photo","yaw":-1.571,"size":[0.36,0.27],"framed":true,"pos":[4.28,1.6,0.75]},
+    {"kind":"photo","yaw":-1.571,"size":[0.36,0.27],"framed":true,"pos":[4.28,1.72,1.25]}
+   ],
+   "scenery": [],
+   "old": {
+    "env": "home",
+    "envI": 0.6,
+    "bg": "#080808",
+    "fog": ["#c8c0b8",0.004],
+    "bake": 2,
+    "rim": ["#fff0e0",0.25],
+    "fill": ["#ffffff",0.16],
+    "amb": "#a09080",
+    "ambI": 0.7,
+    "grade": {"bloom":0.06,"contrast":1.03,"vig":0.35},
+    "age": 0.4,
+    "ground": "#663c1d"
+   },
+   "layout": {
+    "recipe": "living_room",
+    "style": "modern",
+    "era": "modern",
+    "seed": "flat:queens",
+    "footprint": [-4.3,-3.8,4.3,3.8],
+    "y": 0,
+    "height": 2.8,
+    "openings": [{"kind":"window","at":[0.5,-3.8],"w":2.4,"h":1.6,"sill":0.7},{"kind":"door","at":[0.5,3.8],"w":1.1,"h":2.2,"sill":0}],
+    "blocks": [[-4,-1.5,-3.1,1.2],{"at":[1.5,-0.5],"r":0.4},[-4,-3.5,-1.5,-2.9]],
+    "keepClear": [{"at":[1.3,1.1],"r":0.7}],
+    "paths": [],
+    "marks": {"start":[0,0,1.8],"seatA":[0.7,0,-0.5],"seatB":[2.3,0,-0.5],"watch":[1.3,0,1.1]},
+    "existing": [
+     {"id":"couch","pos":[-3.6,0,-0.2],"size":[2.14,0.9,0.91],"yaw":1.571},
+     {"id":"kit:shelf","pos":[-2.8,0,-3.62],"size":[2.4,2.2,0.35],"yaw":0},
+     {"id":"kit:rtable","pos":[1.5,0,-0.5],"size":[1,0.74,1],"yaw":0,"top":0.74},
+     {"id":"chair","pos":[0.7,0,-0.5],"size":[0.44,0.97,0.58],"yaw":1.571},
+     {"id":"chair","pos":[2.3,0,-0.5],"size":[0.44,0.97,0.58],"yaw":-1.571},
+     {"id":"rocker","pos":[3.6,0,-2.8],"size":[0.71,0.99,0.84],"yaw":-2.2}
+    ]
+   }
+  }
+ }
+}

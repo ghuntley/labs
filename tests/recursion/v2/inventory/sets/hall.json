@@ -1,0 +1,255 @@
+{
+ "id": "hall",
+ "time": {"sec":97.03,"auto":79.03,"talk":97.03,"walk":0,"action":0},
+ "collision": {
+  "areas": [[-1.3,-16,1.3,6],[1,-8,7,-2]],
+  "outline": [[-1.3,-16],[1.3,-16],[1.3,-8],[7,-8],[7,-2],[1.3,-2],[1.3,6],[-1.3,6]],
+  "blocks": [[4.5,-6.5,7,-4.5]],
+  "ceiling": 3,
+  "bodyRadius": 0.3,
+  "walkableM2": 71.12
+ },
+ "marks": {
+  "start": {"pos":[0,0,4],"yaw":3.142,"raw":[0,4,3.14],"used":[]},
+  "near": {"pos":[0.6,0,2.8],"yaw":3.142,"raw":[0.6,2.8,3.14],"used":[]},
+  "door": {"pos":[2.2,0,-5],"yaw":-1.571,"raw":[2.2,-5,-1.57],"used":["spawn"]},
+  "hall": {"pos":[0.2,0,-3.2],"yaw":3.142,"raw":[0.2,-3.2,3.14],"used":["spawn"]},
+  "hall2": {"pos":[-0.6,0,-2.2],"yaw":3.142,"raw":[-0.6,-2.2,3.14],"used":["spawn"]},
+  "inside": {"pos":[2.6,0,-4],"yaw":2.883,"raw":[2.6,-4,2.88],"used":[]},
+  "inside2": {"pos":[2.4,0,-6.6],"yaw":2.2,"raw":[2.4,-6.6,2.2],"used":[]}
+ },
+ "variants": {
+  "default": {
+   "kind": "light-scene",
+   "v": 1,
+   "id": "hall_default",
+   "set": "hall",
+   "variant": "default",
+   "indoor": true,
+   "time": {"sec":97.03,"auto":79.03,"talk":97.03,"walk":0,"action":0},
+   "bounds": [-1.3,0,-16,7,3,6],
+   "shell": {
+    "height": 3,
+    "pad": 0.3,
+    "footprint": [[-1.6,-16.3,1.6,-8.3],[-1.6,-8.3,7.3,-1.7],[-1.6,-1.7,1.6,6.3]],
+    "floor": ["carpet","#5a2a28"],
+    "wall": ["paper","#c0b0a0"],
+    "ceiling": ["plaster","#8a8078"],
+    "wainscot": ["panels","#c0a080",1],
+    "walls": [
+     {"from":[-1.6,-16.3],"to":[1.6,-16.3],"yaw":0},
+     {"from":[1.6,-8.3],"to":[7.3,-8.3],"yaw":0},
+     {"from":[1.6,-1.7],"to":[7.3,-1.7],"yaw":3.142},
+     {"from":[-1.6,6.3],"to":[1.6,6.3],"yaw":3.142},
+     {"from":[-1.6,-16.3],"to":[-1.6,6.3],"yaw":1.571},
+     {"from":[1.6,-16.3],"to":[1.6,-8.3],"yaw":-1.571},
+     {"from":[1.6,-1.7],"to":[1.6,6.3],"yaw":-1.571},
+     {"from":[7.3,-8.3],"to":[7.3,-1.7],"yaw":-1.571}
+    ]
+   },
+   "openings": [
+    {"kind":"door","at":[-1.6,-14.04],"yaw":1.571,"normal":[1,0,0],"w":1.1,"h":2.2,"sill":0,"mat":"walnut","color":"#fff"},
+    {"kind":"door","at":[-1.6,-9.52],"yaw":1.571,"normal":[1,0,0],"w":1.1,"h":2.2,"sill":0,"mat":"walnut","color":"#fff"},
+    {"kind":"door","at":[-1.6,-5],"yaw":1.571,"normal":[1,0,0],"w":1.1,"h":2.2,"sill":0,"mat":"walnut","color":"#fff"},
+    {"kind":"door","at":[-1.6,-0.48],"yaw":1.571,"normal":[1,0,0],"w":1.1,"h":2.2,"sill":0,"mat":"walnut","color":"#fff"},
+    {"kind":"door","at":[-1.6,4.04],"yaw":1.571,"normal":[1,0,0],"w":1.1,"h":2.2,"sill":0,"mat":"walnut","color":"#fff"},
+    {"kind":"door","at":[1.6,-14.3],"yaw":-1.571,"normal":[-1,0,0],"w":1.1,"h":2.2,"sill":0,"mat":"walnut","color":"#fff"},
+    {"kind":"door","at":[1.6,-10.3],"yaw":-1.571,"normal":[-1,0,0],"w":1.1,"h":2.2,"sill":0,"mat":"walnut","color":"#fff"},
+    {"kind":"door","at":[1.6,0.3],"yaw":-1.571,"normal":[-1,0,0],"w":1.1,"h":2.2,"sill":0,"mat":"walnut","color":"#fff"},
+    {"kind":"door","at":[1.6,4.3],"yaw":-1.571,"normal":[-1,0,0],"w":1.1,"h":2.2,"sill":0,"mat":"walnut","color":"#fff"},
+    {"kind":"window","at":[7.3,-3],"yaw":-1.571,"normal":[-1,0,0],"w":1.4,"h":1.6,"sill":0.8,"view":"city","cols":2}
+   ],
+   "portals": [{"pos":[7.3,1.6,-3],"normal":[-1,0,0],"size":[1.4,1.6],"up":[0,1,0]}],
+   "lights": [
+    {
+     "id": "l0",
+     "type": "area",
+     "pos": [0,2.95,-13.25],
+     "color": [1,0.58,0.28],
+     "intensity": 70.59,
+     "range": 10.5,
+     "fixture": "panel",
+     "dir": [0,-1,0],
+     "size": [0.5,0.5],
+     "up": [0,0,1],
+     "old": {"pos":[0,2.6,-13.25],"i":3,"r":7}
+    },
+    {
+     "id": "l1",
+     "type": "area",
+     "pos": [0,2.95,-7.75],
+     "color": [1,0.58,0.28],
+     "intensity": 70.59,
+     "range": 10.5,
+     "fixture": "panel",
+     "dir": [0,-1,0],
+     "size": [0.5,0.5],
+     "up": [0,0,1],
+     "old": {"pos":[0,2.6,-7.75],"i":3,"r":7}
+    },
+    {
+     "id": "l2",
+     "type": "area",
+     "pos": [0,2.95,-2.25],
+     "color": [1,0.58,0.28],
+     "intensity": 70.59,
+     "range": 10.5,
+     "fixture": "panel",
+     "dir": [0,-1,0],
+     "size": [0.5,0.5],
+     "up": [0,0,1],
+     "old": {"pos":[0,2.6,-2.25],"i":3,"r":7}
+    },
+    {
+     "id": "l3",
+     "type": "area",
+     "pos": [0,2.95,3.25],
+     "color": [1,0.58,0.28],
+     "intensity": 70.59,
+     "range": 10.5,
+     "fixture": "panel",
+     "dir": [0,-1,0],
+     "size": [0.5,0.5],
+     "up": [0,0,1],
+     "old": {"pos":[0,2.6,3.25],"i":3,"r":7}
+    },
+    {
+     "id": "l4",
+     "type": "area",
+     "pos": [4,2.95,-5],
+     "color": [1,0.58,0.28],
+     "intensity": 70.59,
+     "range": 10.5,
+     "fixture": "panel",
+     "dir": [0,-1,0],
+     "size": [0.5,0.5],
+     "up": [0,0,1],
+     "old": {"pos":[4,2.6,-5],"i":3,"r":7}
+    },
+    {
+     "id": "l5",
+     "type": "point",
+     "pos": [6.9,1.2,-7.3],
+     "color": [1,0.53,0.22],
+     "intensity": 17.65,
+     "range": 9,
+     "fixture": "tablelamp",
+     "old": {"pos":[6.9,1.2,-7.3],"i":3,"r":6}
+    }
+   ],
+   "sun": false,
+   "sky": false,
+   "marks": {
+    "start": {"pos":[0,0,4],"yaw":3.142},
+    "door": {"pos":[2.2,0,-5],"yaw":-1.571},
+    "hall": {"pos":[0.2,0,-3.2],"yaw":3.142},
+    "hall2": {"pos":[-0.6,0,-2.2],"yaw":3.142},
+    "inside": {"pos":[2.6,0,-4],"yaw":2.883},
+    "inside2": {"pos":[2.4,0,-6.6],"yaw":2.2}
+   },
+   "colliders": [{"type":"box","c":[5.75,0.77,-5.5],"h":[1.25,0.77,1],"yaw":0,"holds":["gbed"]}],
+   "cameras": {"vista":{"pos":[-0.6,1.9,0.5],"target":[1.2,1.3,-8],"fov":55}},
+   "fx": [],
+   "spawns": [
+    {"scene":"15.room","role":"player","who":"barry","look":"barry","mark":"hall","pos":[0.2,0,-3.2],"yaw":3.142},
+    {"scene":"15.room","role":"cast","who":"helena","look":"helena2","mark":"hall2","pos":[-0.6,0,-2.2],"yaw":3.142},
+    {"scene":"15.room","role":"cast","who":"guest","look":"guest","mark":"door","pos":[2.2,0,-5],"yaw":-1.571}
+   ],
+   "spots": [],
+   "standing": [
+    {"pos":[2.6,0,-4],"yaw":2.883,"pose":"stand","sec":77.5,"who":["barry"],"scenes":["15.room"]},
+    {"pos":[2.4,0,-6.6],"yaw":2.2,"pose":"stand","sec":77.5,"who":["helena"],"scenes":["15.room"]},
+    {"pos":[0.2,0,-3.2],"yaw":3.142,"pose":"stand","sec":19.53,"who":["barry"],"scenes":["15.room"]},
+    {"pos":[-0.6,0,-2.2],"yaw":3.142,"pose":"stand","sec":19.53,"who":["helena"],"scenes":["15.room"]},
+    {"pos":[2.2,0,-5],"yaw":-1.571,"pose":"stand","sec":19.53,"who":["guest"],"scenes":["15.room"]}
+   ],
+   "seats": [],
+   "moves": [
+    {"scene":"15.room","step":0,"do":"leave","who":"guest"},
+    {"scene":"15.room","step":0,"do":"put","who":"barry","to":"inside"},
+    {"scene":"15.room","step":0,"do":"put","who":"helena","to":"inside2"}
+   ],
+   "crowd": {"count":0,"extras":[]},
+   "scenes": [
+    {
+     "scene": "15.room",
+     "title": "Room 825",
+     "date": "November 7, 2018",
+     "music": "tense",
+     "pages": [174,180],
+     "opening": "A light sweeps down the stairwell. They duck onto the eighth floor, straight into a guest carrying an ice bucket."
+    }
+   ],
+   "games": [{"scene":"15.room","step":1,"engine":"deduce","id":"loop","title":"Learn from the attempt that failed","cfg":{}}],
+   "effects": [{"scene":"15.room","step":0,"fx":"sfx:flare"},{"scene":"15.room","step":0,"fx":"flash"}],
+   "anchors": {},
+   "flags": {},
+   "ambience": "hall",
+   "materials": {"paper":126,"carpet":109.9,"plaster":109.9,"panels":63,"plain":47.6,"walnut":37.1,"prop":16.5,"sign":2.2,"glow":1.6,"add":1,"hero":0.6},
+   "props": [
+    {"id":"gbed","pos":[6.1,0,-5.5],"yaw":-1.571,"size":[1.5,1.53,2.04]},
+    {"id":"nstand","pos":[6.9,0,-7.3],"yaw":-1.571,"size":[0.57,0.7,0.43]},
+    {"id":"tablelamp","pos":[6.9,0.7,-7.3],"yaw":0,"size":[0.34,0.52,0.33]},
+    {"id":"kit:rtable","pos":[3.5,0,-7.4],"yaw":0,"size":[0.8,0.75,0.8],"color":"#3a2a20","top":0.75,"round":true}
+   ],
+   "solids": [],
+   "signs": [
+    {"kind":"scrawl","text":"823","yaw":1.571,"size":[0.6,0.15],"e":1.5,"glow":true,"pos":[-1.5,1.7,-14.04]},
+    {"kind":"scrawl","text":"824","yaw":1.571,"size":[0.6,0.15],"e":1.5,"glow":true,"pos":[-1.5,1.7,-9.52]},
+    {"kind":"scrawl","text":"825","yaw":1.571,"size":[0.6,0.15],"e":1.5,"glow":true,"pos":[-1.5,1.7,-5]},
+    {"kind":"scrawl","text":"826","yaw":1.571,"size":[0.6,0.15],"e":1.5,"glow":true,"pos":[-1.5,1.7,-0.48]},
+    {"kind":"scrawl","text":"827","yaw":1.571,"size":[0.6,0.15],"e":1.5,"glow":true,"pos":[-1.5,1.7,4.04]},
+    {"kind":"scrawl","text":"828","yaw":-1.571,"size":[0.6,0.15],"e":1.5,"glow":true,"pos":[1.5,1.7,-14.3]},
+    {"kind":"scrawl","text":"829","yaw":-1.571,"size":[0.6,0.15],"e":1.5,"glow":true,"pos":[1.5,1.7,-10.3]},
+    {"kind":"scrawl","text":"830","yaw":-1.571,"size":[0.6,0.15],"e":1.5,"glow":true,"pos":[1.5,1.7,0.3]},
+    {"kind":"scrawl","text":"831","yaw":-1.571,"size":[0.6,0.15],"e":1.5,"glow":true,"pos":[1.5,1.7,4.3]},
+    {"kind":"scrawl","text":"825","yaw":-1.571,"size":[0.8,0.2],"e":1.5,"glow":true,"pos":[1.62,2.6,-5]}
+   ],
+   "scenery": [],
+   "old": {
+    "env": "hotel",
+    "envI": 0.2,
+    "bg": "#080808",
+    "fog": ["#120e0c",0.012],
+    "bake": 3,
+    "rim": ["#ffc8a0",0.3],
+    "fill": ["#ffe0c8",0.14],
+    "amb": "#a09080",
+    "ambI": 0.45,
+    "grade": {"bloom":0.07,"contrast":1.05,"vig":0.42,"sat":0.95},
+    "age": 0.6,
+    "ground": "#512523"
+   },
+   "layout": {
+    "recipe": "bedroom",
+    "style": "classical",
+    "era": "period",
+    "seed": "hall:default",
+    "footprint": [[-1.6,-16.3,1.6,-8.3],[-1.6,-8.3,7.3,-1.7],[-1.6,-1.7,1.6,6.3]],
+    "y": 0,
+    "height": 3,
+    "openings": [
+     {"kind":"door","at":[-1.6,-14.04],"w":1.1,"h":2.2,"sill":0},
+     {"kind":"door","at":[-1.6,-9.52],"w":1.1,"h":2.2,"sill":0},
+     {"kind":"door","at":[-1.6,-5],"w":1.1,"h":2.2,"sill":0},
+     {"kind":"door","at":[-1.6,-0.48],"w":1.1,"h":2.2,"sill":0},
+     {"kind":"door","at":[-1.6,4.04],"w":1.1,"h":2.2,"sill":0},
+     {"kind":"door","at":[1.6,-14.3],"w":1.1,"h":2.2,"sill":0},
+     {"kind":"door","at":[1.6,-10.3],"w":1.1,"h":2.2,"sill":0},
+     {"kind":"door","at":[1.6,0.3],"w":1.1,"h":2.2,"sill":0},
+     {"kind":"door","at":[1.6,4.3],"w":1.1,"h":2.2,"sill":0},
+     {"kind":"window","at":[7.3,-3],"w":1.4,"h":1.6,"sill":0.8}
+    ],
+    "blocks": [[4.5,-6.5,7,-4.5]],
+    "keepClear": [{"at":[2.6,-4],"r":0.7},{"at":[2.4,-6.6],"r":0.7},{"at":[0.2,-3.2],"r":0.7},{"at":[-0.6,-2.2],"r":0.7},{"at":[2.2,-5],"r":0.7}],
+    "paths": [],
+    "marks": {"start":[0,0,4],"door":[2.2,0,-5],"hall":[0.2,0,-3.2],"hall2":[-0.6,0,-2.2],"inside":[2.6,0,-4],"inside2":[2.4,0,-6.6]},
+    "existing": [
+     {"id":"gbed","pos":[6.1,0,-5.5],"size":[1.5,1.53,2.04],"yaw":-1.571},
+     {"id":"nstand","pos":[6.9,0,-7.3],"size":[0.57,0.7,0.43],"yaw":-1.571},
+     {"id":"kit:rtable","pos":[3.5,0,-7.4],"size":[0.8,0.75,0.8],"yaw":0,"top":0.75}
+    ]
+   }
+  }
+ }
+}

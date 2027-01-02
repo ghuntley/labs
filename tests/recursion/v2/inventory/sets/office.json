@@ -1,0 +1,252 @@
+{
+ "id": "office",
+ "time": {"sec":128.25,"auto":99.9,"talk":109,"walk":19.25,"action":0},
+ "collision": {
+  "areas": [[-3.2,-3.2,3.2,3.2]],
+  "outline": [[-3.2,-3.2],[3.2,-3.2],[3.2,3.2],[-3.2,3.2]],
+  "blocks": [[-1,-1.6,1,-0.8],[-3.2,-3.2,-2.2,0.5]],
+  "ceiling": 2.8,
+  "bodyRadius": 0.3,
+  "walkableM2": 26.2
+ },
+ "marks": {
+  "start": {"pos":[0,0,-2.3],"yaw":0,"raw":[0,-2.3,0],"used":[]},
+  "desk": {"pos":[0,0,-2.3],"yaw":0,"raw":[0,-2.3,0],"used":["spawn"]},
+  "screen": {"pos":[1.6,0,-2.2],"yaw":-1.571,"raw":[1.6,-2.2,-1.57],"used":["spot"]},
+  "boxes": {"pos":[-1.7,0,-1],"yaw":-1.571,"raw":[-1.7,-1,-1.57],"used":["spot"]},
+  "wall": {"pos":[2.6,0,-1],"yaw":1.571,"raw":[2.6,-1,1.57],"used":["spot"]},
+  "door": {"pos":[1.5,0,2.7],"yaw":3.142,"raw":[1.5,2.7,3.14],"used":["spawn"]},
+  "guest": {"pos":[0,0,0.2],"yaw":3.142,"raw":[0,0.2,3.14],"used":["spawn","spot"]}
+ },
+ "variants": {
+  "default": {
+   "kind": "light-scene",
+   "v": 1,
+   "id": "office_default",
+   "set": "office",
+   "variant": "default",
+   "indoor": true,
+   "time": {"sec":128.25,"auto":99.9,"talk":109,"walk":19.25,"action":0},
+   "bounds": [-3.2,0,-3.2,3.2,2.8,3.2],
+   "shell": {
+    "height": 2.8,
+    "pad": 0.3,
+    "footprint": [-3.5,-3.5,3.5,3.5],
+    "floor": ["lino","#8a8c88"],
+    "wall": ["cinder","#a8aca8"],
+    "ceiling": ["ceiling","#a0a0a0"],
+    "walls": [
+     {"from":[-3.5,-3.5],"to":[3.5,-3.5],"yaw":0},
+     {"from":[-3.5,3.5],"to":[3.5,3.5],"yaw":3.142},
+     {"from":[-3.5,-3.5],"to":[-3.5,3.5],"yaw":1.571},
+     {"from":[3.5,-3.5],"to":[3.5,3.5],"yaw":-1.571}
+    ]
+   },
+   "openings": [{"kind":"door","at":[1.5,3.5],"yaw":3.142,"normal":[0,0,-1],"w":1.1,"h":2.2,"sill":0,"mat":"metal","color":"#6a7078"}],
+   "portals": [],
+   "lights": [
+    {
+     "id": "l0",
+     "type": "area",
+     "pos": [0,2.75,0],
+     "color": [0.75,0.87,1],
+     "intensity": 32.68,
+     "range": 12,
+     "fixture": "panel",
+     "dir": [0,-1,0],
+     "size": [1.2,0.6],
+     "up": [0,0,1],
+     "old": {"pos":[0,2.4,0],"i":4,"r":8}
+    },
+    {
+     "id": "l1",
+     "type": "area",
+     "pos": [0,2.75,-2.2],
+     "color": [0.75,0.87,1],
+     "intensity": 20.42,
+     "range": 9,
+     "fixture": "panel",
+     "dir": [0,-1,0],
+     "size": [1.2,0.6],
+     "up": [0,0,1],
+     "old": {"pos":[0,2.4,-2.2],"i":2.5,"r":6}
+    },
+    {
+     "id": "l2",
+     "type": "point",
+     "pos": [0.2,1.3,-1.6],
+     "color": [0.12,1,0.35],
+     "intensity": 8.82,
+     "range": 6,
+     "fixture": "screen",
+     "old": {"pos":[0.2,1.3,-1.6],"i":1.5,"r":4}
+    }
+   ],
+   "sun": false,
+   "sky": false,
+   "marks": {
+    "start": {"pos":[0,0,-2.3],"yaw":0},
+    "desk": {"pos":[0,0,-2.3],"yaw":0},
+    "screen": {"pos":[1.6,0,-2.2],"yaw":-1.571},
+    "boxes": {"pos":[-1.7,0,-1],"yaw":-1.571},
+    "wall": {"pos":[2.6,0,-1],"yaw":1.571},
+    "door": {"pos":[1.5,0,2.7],"yaw":3.142},
+    "guest": {"pos":[0,0,0.2],"yaw":3.142}
+   },
+   "colliders": [
+    {"type":"box","c":[0,0.64,-1.2],"h":[1,0.64,0.4],"yaw":0,"holds":["desk","flat"]},
+    {"type":"box","c":[-2.7,0.51,-1.35],"h":[0.5,0.51,1.85],"yaw":0,"holds":["box"]}
+   ],
+   "cameras": {"vista":{"pos":[-2,1.7,3],"target":[0.5,1.2,-2],"fov":55}},
+   "fx": [],
+   "spawns": [
+    {"scene":"2.lab","role":"player","who":"helena","look":"helena","mark":"desk","pos":[0,0,-2.3],"yaw":0},
+    {"scene":"2.lab","role":"cast","who":"jee","look":"jee","mark":"door","pos":[1.5,0,2.7],"yaw":3.142},
+    {"scene":"11.offer","role":"player","who":"helena","look":"helena","mark":"desk","pos":[0,0,-2.3],"yaw":0},
+    {"scene":"11.offer","role":"cast","who":"jee","look":"jee","mark":"guest","pos":[0,0,0.2],"yaw":3.142}
+   ],
+   "spots": [
+    {
+     "scene": "2.lab",
+     "step": 1,
+     "kind": "need",
+     "mark": "screen",
+     "pos": [1.6,0,-2.2],
+     "yaw": -1.571,
+     "label": "Study the mouse memory",
+     "clue": "A mouse's fear memory, lit up neuron by neuron.",
+     "reach": 2.3
+    },
+    {
+     "scene": "2.lab",
+     "step": 1,
+     "kind": "need",
+     "mark": "boxes",
+     "pos": [-1.7,0,-1],
+     "yaw": -1.571,
+     "label": "Check the grant files",
+     "clue": "Stanford funding ends in six weeks.",
+     "reach": 2.3
+    },
+    {"scene":"2.lab","step":1,"kind":"see","mark":"wall","pos":[2.6,0,-1],"yaw":1.571,"label":"Look at the brain scans","reach":2.3},
+    {"scene":"2.lab","step":1,"kind":"then","mark":"guest","pos":[0,0,0.2],"yaw":3.142,"label":"Hear the stranger out","reach":2.3}
+   ],
+   "standing": [
+    {"pos":[0,0,0.2],"yaw":3.142,"pose":"stand","sec":81.1,"who":["jee"],"scenes":["2.lab","11.offer"]},
+    {"pos":[-0.97,0,-0.46],"yaw":-1.571,"pose":"stand","sec":75.53,"who":["helena"],"scenes":["2.lab"]},
+    {"pos":[1.5,0,2.7],"yaw":3.142,"pose":"stand","sec":26.3,"who":["jee"],"scenes":["2.lab"]},
+    {"pos":[0,0,-2.3],"yaw":0,"pose":"stand","sec":21.93,"who":["helena"],"scenes":["2.lab","11.offer"]},
+    {"pos":[0.69,0,-2.26],"yaw":-1.571,"pose":"stand","sec":6.7,"who":["helena"],"scenes":["2.lab"]},
+    {"pos":[1.8,0,-1.56],"yaw":1.571,"pose":"stand","sec":4.83,"who":["helena"],"scenes":["2.lab"]}
+   ],
+   "seats": [],
+   "moves": [{"scene":"2.lab","step":2,"do":"go","who":"jee","to":"guest"}],
+   "crowd": {"count":0,"extras":[]},
+   "scenes": [
+    {
+     "scene": "2.lab",
+     "title": "Palo Alto",
+     "date": "October 22, 2007",
+     "music": "mystery",
+     "pages": [11,13],
+     "opening": "Four hours later, deep under Stanford's neuroscience building, a stranger in a white T-shirt appears in her doorway."
+    },
+    {"scene":"11.offer","title":"The offer, again","date":"October 22, 2007","music":"mystery","pages":[124,126]}
+   ],
+   "games": [{"scene":"2.lab","step":3,"engine":"deduce","id":"jee","title":"Test the stranger's pitch","cfg":{}}],
+   "effects": [],
+   "anchors": {},
+   "flags": {},
+   "ambience": "office",
+   "materials": {"cinder":78.4,"lino":49,"ceiling":49,"prop":28.1,"hero":11.9,"sign":6.3,"metal":6,"plain":4.2,"glow":1.7},
+   "props": [
+    {"id":"desk","pos":[0,0,-1.2],"yaw":3.142,"size":[2,0.79,0.81],"scale":[1,1,0.85]},
+    {"id":"officechair","pos":[-0.9,0,-2.4],"yaw":0.6,"size":[0.6,1.08,0.63]},
+    {"id":"flat","pos":[0.4,0.79,-1.1],"yaw":3.142,"size":[0.6,0.48,0.16]},
+    {"id":"flat","pos":[-0.3,0.79,-1.1],"yaw":3.342,"size":[0.6,0.48,0.16]},
+    {"id":"mug","pos":[0.8,0.79,-1.4],"yaw":0,"size":[0.12,0.1,0.08]},
+    {"id":"box","pos":[-2.89,0,-3],"yaw":0.151,"size":[0.39,0.34,0.51]},
+    {"id":"box","pos":[-2.76,0.34,-3],"yaw":0.103,"size":[0.39,0.34,0.51]},
+    {"id":"box","pos":[-2.7,0.68,-3],"yaw":0.056,"size":[0.39,0.34,0.51]},
+    {"id":"box","pos":[-2.97,0,-2.2],"yaw":0.057,"size":[0.39,0.34,0.51]},
+    {"id":"box","pos":[-2.9,0.34,-2.2],"yaw":-0.109,"size":[0.39,0.34,0.51]},
+    {"id":"box","pos":[-2.71,0.68,-2.2],"yaw":0.162,"size":[0.39,0.34,0.51]},
+    {"id":"box","pos":[-2.95,0,-1.4],"yaw":-0.198,"size":[0.39,0.34,0.51]},
+    {"id":"box","pos":[-2.74,0.34,-1.4],"yaw":0.108,"size":[0.39,0.34,0.51]},
+    {"id":"box","pos":[-2.87,0.68,-1.4],"yaw":-0.085,"size":[0.39,0.34,0.51]},
+    {"id":"box","pos":[-2.84,0,-0.6],"yaw":0.056,"size":[0.39,0.34,0.51]},
+    {"id":"box","pos":[-2.84,0.34,-0.6],"yaw":0.017,"size":[0.39,0.34,0.51]},
+    {"id":"box","pos":[-2.87,0.68,-0.6],"yaw":0.057,"size":[0.39,0.34,0.51]},
+    {"id":"files","pos":[-3.1,0,1.5],"yaw":1.571,"size":[0.46,1.32,0.69]},
+    {"id":"files","pos":[-3.1,0,2.1],"yaw":1.571,"size":[0.46,1.32,0.69]},
+    {"id":"scope","pos":[3.1,0.8,1.8],"yaw":-1.571,"size":[0.21,0.46,0.49]},
+    {"id":"kit:table","pos":[3.1,0,1.8],"yaw":1.571,"size":[1.4,0.8,0.6],"mat":"metal","color":"#888","top":0.8}
+   ],
+   "solids": [],
+   "signs": [
+    {"kind":"scan","yaw":-1.571,"size":[0.7,0.52],"e":0.5,"pos":[3.48,1.3,-2.2]},
+    {"kind":"scan","yaw":-1.571,"size":[0.7,0.52],"e":0.5,"pos":[3.48,1.9,-2.2]},
+    {"kind":"scan","yaw":-1.571,"size":[0.7,0.52],"e":0.5,"pos":[3.48,1.3,-1.4]},
+    {"kind":"scan","yaw":-1.571,"size":[0.7,0.52],"e":0.5,"pos":[3.48,1.9,-1.4]},
+    {"kind":"scan","yaw":-1.571,"size":[0.7,0.52],"e":0.5,"pos":[3.48,1.3,-0.6]},
+    {"kind":"scan","yaw":-1.571,"size":[0.7,0.52],"e":0.5,"pos":[3.48,1.9,-0.6]},
+    {"kind":"board","text":"ENGRAM  /  PHASE II","yaw":0,"size":[2.4,1.5],"e":0.1,"pos":[0,1.6,-3.48]}
+   ],
+   "scenery": [],
+   "old": {
+    "env": "studio",
+    "envI": 0.25,
+    "bg": "#05070a",
+    "fog": ["#0a1018",0.008],
+    "bake": 3,
+    "rim": ["#80c0ff",0.45],
+    "fill": ["#c8d8f0",0.15],
+    "amb": "#8090a8",
+    "ambI": 0.45,
+    "grade": {"bloom":0.07,"contrast":1.05,"vig":0.42,"sat":0.95},
+    "age": 0.45,
+    "ground": "#7d7e7b"
+   },
+   "layout": {
+    "recipe": "lab",
+    "style": "modern",
+    "era": "modern",
+    "seed": "office:default",
+    "footprint": [-3.5,-3.5,3.5,3.5],
+    "y": 0,
+    "height": 2.8,
+    "openings": [{"kind":"door","at":[1.5,3.5],"w":1.1,"h":2.2,"sill":0}],
+    "blocks": [[-1,-1.6,1,-0.8],[-3.2,-3.2,-2.2,0.5]],
+    "keepClear": [
+     {"at":[0,0.2],"r":0.7},
+     {"at":[-0.97,-0.46],"r":0.7},
+     {"at":[1.5,2.7],"r":0.7},
+     {"at":[0,-2.3],"r":0.7},
+     {"at":[0.69,-2.26],"r":0.7},
+     {"at":[1.8,-1.56],"r":0.7},
+     {"at":"screen","r":0.7},
+     {"at":"boxes","r":0.7},
+     {"at":"wall","r":0.7},
+     {"at":"guest","r":0.7}
+    ],
+    "paths": [{"points":[[0,-2.3],[1.19,-1.93],[1.4,-0.69],[0.14,-0.45]],"width":1}],
+    "marks": {"start":[0,0,-2.3],"desk":[0,0,-2.3],"screen":[1.6,0,-2.2],"boxes":[-1.7,0,-1],"wall":[2.6,0,-1],"door":[1.5,0,2.7],"guest":[0,0,0.2]},
+    "existing": [
+     {"id":"desk","pos":[0,0,-1.2],"size":[2,0.79,0.81],"yaw":3.142},
+     {"id":"officechair","pos":[-0.9,0,-2.4],"size":[0.6,1.08,0.63],"yaw":0.6},
+     {"id":"box","pos":[-2.89,0,-3],"size":[0.39,0.34,0.51],"yaw":0.151},
+     {"id":"box","pos":[-2.76,0.34,-3],"size":[0.39,0.34,0.51],"yaw":0.103},
+     {"id":"box","pos":[-2.97,0,-2.2],"size":[0.39,0.34,0.51],"yaw":0.057},
+     {"id":"box","pos":[-2.9,0.34,-2.2],"size":[0.39,0.34,0.51],"yaw":-0.109},
+     {"id":"box","pos":[-2.95,0,-1.4],"size":[0.39,0.34,0.51],"yaw":-0.198},
+     {"id":"box","pos":[-2.74,0.34,-1.4],"size":[0.39,0.34,0.51],"yaw":0.108},
+     {"id":"box","pos":[-2.84,0,-0.6],"size":[0.39,0.34,0.51],"yaw":0.056},
+     {"id":"box","pos":[-2.84,0.34,-0.6],"size":[0.39,0.34,0.51],"yaw":0.017},
+     {"id":"files","pos":[-3.1,0,1.5],"size":[0.46,1.32,0.69],"yaw":1.571},
+     {"id":"files","pos":[-3.1,0,2.1],"size":[0.46,1.32,0.69],"yaw":1.571},
+     {"id":"kit:table","pos":[3.1,0,1.8],"size":[1.4,0.8,0.6],"yaw":1.571,"top":0.8}
+    ]
+   }
+  }
+ }
+}

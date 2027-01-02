@@ -1,0 +1,378 @@
+{
+ "id": "hotel",
+ "time": {"sec":76.62,"auto":63.57,"talk":60.87,"walk":15.75,"action":0},
+ "collision": {
+  "areas": [[-8,-7,8,7]],
+  "outline": [[-8,-7],[8,-7],[8,7],[-8,7]],
+  "blocks": [[3.5,-5,4.3,2],[-2,-6,2,-5],[-5,0,1]],
+  "ceiling": 5,
+  "bodyRadius": 0.3,
+  "walkableM2": 184.32
+ },
+ "marks": {
+  "start": {"pos":[0,0,6],"yaw":3.142,"raw":[0,6,3.14],"used":["spawn"]},
+  "bar": {"pos":[5,0,-1.5],"yaw":-1.571,"raw":[5,-1.5,-1.57],"used":["spawn"]},
+  "seatA": {"pos":[2.9,0,0.6],"yaw":1.571,"raw":[2.9,0.6,1.57],"used":["spot"]},
+  "seatB": {"pos":[2.9,0,-2.4],"yaw":1.9,"raw":[2.9,-2.4,1.9],"used":["spawn"]},
+  "seatC": {"pos":[2.9,0,-3.5],"yaw":1.2,"raw":[2.9,-3.5,1.2],"used":["spawn"]},
+  "listen": {"pos":[1.8,0,-1.2],"yaw":1.571,"raw":[1.8,-1.2,1.57],"used":["spot"]},
+  "napkin": {"pos":[2.9,0,-0.4],"yaw":1.571,"raw":[2.9,-0.4,1.57],"used":["spot"]},
+  "near": {"pos":[1.4,0,1.2],"yaw":1.951,"raw":[1.4,1.2,1.95],"used":["spawn"]}
+ },
+ "variants": {
+  "default": {
+   "kind": "light-scene",
+   "v": 1,
+   "id": "hotel_default",
+   "set": "hotel",
+   "variant": "default",
+   "indoor": true,
+   "time": {"sec":76.62,"auto":63.57,"talk":60.87,"walk":15.75,"action":0},
+   "bounds": [-8,0,-7,8,5,7],
+   "shell": {
+    "height": 5,
+    "pad": 0.3,
+    "footprint": [-8.3,-7.3,8.3,7.3],
+    "floor": ["marble","#5a5450"],
+    "wall": ["panels","#c0a080"],
+    "ceiling": ["wood","#806050"],
+    "trim": "#8a6a30",
+    "walls": [
+     {"from":[-8.3,-7.3],"to":[8.3,-7.3],"yaw":0},
+     {"from":[-8.3,7.3],"to":[8.3,7.3],"yaw":3.142},
+     {"from":[-8.3,-7.3],"to":[-8.3,7.3],"yaw":1.571},
+     {"from":[8.3,-7.3],"to":[8.3,7.3],"yaw":-1.571}
+    ]
+   },
+   "openings": [{"kind":"door","at":[0,7.3],"yaw":3.142,"normal":[0,0,-1],"w":1.8,"h":2.8,"sill":0,"double":true,"mat":"metal","color":"#b08a48"}],
+   "portals": [],
+   "lights": [
+    {
+     "id": "l0",
+     "type": "point",
+     "pos": [5.8,2,-3.5],
+     "color": [1,0.35,0.05],
+     "intensity": 23.53,
+     "range": 10.5,
+     "fixture": "backbar",
+     "old": {"pos":[5.8,2,-3.5],"i":4,"r":7}
+    },
+    {
+     "id": "l1",
+     "type": "point",
+     "pos": [5.8,2,0.5],
+     "color": [1,0.35,0.05],
+     "intensity": 23.53,
+     "range": 10.5,
+     "fixture": "backbar",
+     "old": {"pos":[5.8,2,0.5],"i":4,"r":7}
+    },
+    {
+     "id": "l2",
+     "type": "spot",
+     "pos": [3.9,2.6,-4],
+     "color": [1,0.48,0.12],
+     "intensity": 20.59,
+     "range": 10.5,
+     "fixture": "pendant",
+     "dir": [0,-1,0],
+     "angle": 1.1,
+     "penumbra": 0.6,
+     "old": {"pos":[3.9,2.3,-4],"i":3.5,"r":7}
+    },
+    {
+     "id": "l3",
+     "type": "spot",
+     "pos": [3.9,2.6,-1.5],
+     "color": [1,0.48,0.12],
+     "intensity": 20.59,
+     "range": 10.5,
+     "fixture": "pendant",
+     "dir": [0,-1,0],
+     "angle": 1.1,
+     "penumbra": 0.6,
+     "old": {"pos":[3.9,2.3,-1.5],"i":3.5,"r":7}
+    },
+    {
+     "id": "l4",
+     "type": "spot",
+     "pos": [3.9,2.6,1],
+     "color": [1,0.48,0.12],
+     "intensity": 20.59,
+     "range": 10.5,
+     "fixture": "pendant",
+     "dir": [0,-1,0],
+     "angle": 1.1,
+     "penumbra": 0.6,
+     "old": {"pos":[3.9,2.3,1],"i":3.5,"r":7}
+    },
+    {
+     "id": "l5",
+     "type": "point",
+     "pos": [0,2,-4.8],
+     "color": [1,0.53,0.22],
+     "intensity": 23.53,
+     "range": 12,
+     "fixture": "banklamp",
+     "old": {"pos":[0,2,-4.8],"i":4,"r":8}
+    },
+    {
+     "id": "l6",
+     "type": "point",
+     "pos": [-7.5,1.5,-2.2],
+     "color": [1,0.53,0.22],
+     "intensity": 23.53,
+     "range": 10.5,
+     "fixture": "floorlamp",
+     "old": {"pos":[-7.5,1.5,-2.2],"i":4,"r":7}
+    },
+    {
+     "id": "l7",
+     "type": "point",
+     "pos": [-7.5,1.5,2.2],
+     "color": [1,0.53,0.22],
+     "intensity": 23.53,
+     "range": 10.5,
+     "fixture": "floorlamp",
+     "old": {"pos":[-7.5,1.5,2.2],"i":4,"r":7}
+    },
+    {
+     "id": "l8",
+     "type": "point",
+     "pos": [0,3.2,0],
+     "color": [1,0.53,0.22],
+     "intensity": 29.41,
+     "range": 18,
+     "fixture": "chand",
+     "old": {"pos":[0,3.2,0],"i":5,"r":12}
+    },
+    {
+     "id": "l9",
+     "type": "point",
+     "pos": [-7.7,2.4,-5],
+     "color": [1,0.43,0.12],
+     "intensity": 17.65,
+     "range": 10.5,
+     "fixture": "sconce",
+     "old": {"pos":[-7.7,2.4,-5],"i":3,"r":7}
+    },
+    {
+     "id": "l10",
+     "type": "point",
+     "pos": [-7.7,2.4,5],
+     "color": [1,0.43,0.12],
+     "intensity": 17.65,
+     "range": 10.5,
+     "fixture": "sconce",
+     "old": {"pos":[-7.7,2.4,5],"i":3,"r":7}
+    }
+   ],
+   "sun": false,
+   "sky": false,
+   "marks": {
+    "start": {"pos":[0,0,6],"yaw":3.142},
+    "bar": {"pos":[5,0,-1.5],"yaw":-1.571},
+    "seatA": {"pos":[2.9,0,0.6],"yaw":1.571},
+    "seatB": {"pos":[2.9,0,-2.4],"yaw":1.9},
+    "seatC": {"pos":[2.9,0,-3.5],"yaw":1.2},
+    "listen": {"pos":[1.8,0,-1.2],"yaw":1.571},
+    "napkin": {"pos":[2.9,0,-0.4],"yaw":1.571},
+    "near": {"pos":[1.4,0,1.2],"yaw":1.951}
+   },
+   "colliders": [
+    {"type":"box","c":[3.9,0.54,-1.5],"h":[0.4,0.54,3.5],"yaw":0,"holds":["kit:counter"]},
+    {"type":"box","c":[0,0.77,-5.5],"h":[2,0.77,0.5],"yaw":0,"holds":["kit:counter","banklamp"]},
+    {"type":"cyl","c":[-5,0.26,0],"r":1,"h":0.52,"holds":["ctable2"]}
+   ],
+   "cameras": {"vista":{"pos":[-3,1.7,6],"target":[2,1.6,-3],"fov":55}},
+   "fx": [
+    {"name":"shaft","color":"#ffb860","r":1.43,"h":2.6,"k":0.04,"pos":[3.9,2.65,-4]},
+    {"name":"shaft","color":"#ffb860","r":1.43,"h":2.6,"k":0.04,"pos":[3.9,2.65,-1.5]},
+    {"name":"shaft","color":"#ffb860","r":1.43,"h":2.6,"k":0.04,"pos":[3.9,2.65,1]},
+    {"name":"weather:motes","n":150,"color":"#ffc890","box":12}
+   ],
+   "spawns": [
+    {"scene":"7.lobby","role":"player","who":"barry","look":"barry","mark":"start","pos":[0,0,6],"yaw":3.142},
+    {"scene":"7.lobby","role":"cast","who":"tonya","look":"tonya","mark":"bar","pos":[5,0,-1.5],"yaw":-1.571},
+    {"scene":"7.lobby","role":"cast","who":"amor","look":"amor","mark":"seatB","pos":[2.9,0,-2.4],"yaw":1.9,"pose":"sit"},
+    {"scene":"7.lobby","role":"cast","who":"man","look":"man","mark":"seatC","pos":[2.9,0,-3.5],"yaw":1.2,"pose":"sit"},
+    {"scene":"7.lobby","role":"enters","who":"vince","look":"vince","mark":"near","pos":[1.4,0,1.2],"yaw":1.951,"step":2}
+   ],
+   "spots": [
+    {"scene":"7.lobby","step":1,"kind":"need","mark":"seatA","pos":[2.9,0,0.6],"yaw":1.571,"label":"Take a stool","reach":2.3},
+    {
+     "scene": "7.lobby",
+     "step": 1,
+     "kind": "need",
+     "mark": "listen",
+     "pos": [1.8,0,-1.2],
+     "yaw": 1.571,
+     "label": "Overhear the two guests",
+     "clue": "Amor, an architect, goes back tomorrow to build his masterpiece.",
+     "reach": 2.3
+    },
+    {
+     "scene": "7.lobby",
+     "step": 1,
+     "kind": "need",
+     "mark": "napkin",
+     "pos": [2.9,0,-0.4],
+     "yaw": 1.571,
+     "label": "The napkin",
+     "clue": "Gold letters: HOTEL MEMORY.",
+     "reach": 2.3
+    }
+   ],
+   "standing": [
+    {"pos":[5,0,-1.5],"yaw":-1.571,"pose":"stand","sec":60.87,"who":["tonya"],"scenes":["7.lobby"]},
+    {"pos":[2.9,0,-2.4],"yaw":1.9,"pose":"sit","sec":60.87,"who":["amor"],"scenes":["7.lobby"]},
+    {"pos":[2.9,0,-3.5],"yaw":1.2,"pose":"sit","sec":60.87,"who":["man"],"scenes":["7.lobby"]},
+    {"pos":[2.23,0,-0.36],"yaw":1.571,"pose":"stand","sec":40.4,"who":["barry"],"scenes":["7.lobby"]},
+    {"pos":[1.4,0,1.2],"yaw":1.951,"pose":"stand","sec":16.67,"who":["vince"],"scenes":["7.lobby"]},
+    {"pos":[0,0,6],"yaw":3.142,"pose":"stand","sec":14.3,"who":["barry"],"scenes":["7.lobby"]},
+    {"pos":[2.45,0,1.45],"yaw":1.571,"pose":"stand","sec":3.87,"who":["barry"],"scenes":["7.lobby"]},
+    {"pos":[2.68,0,0.5],"yaw":1.571,"pose":"stand","sec":2.3,"who":["barry"],"scenes":["7.lobby"]}
+   ],
+   "seats": [
+    {"pos":[2.9,0.69,0.6],"yaw":1.571,"lift":0.22,"swivel":true,"mark":"seatA","prop":"kit:stool"},
+    {"pos":[2.9,0.69,-2.4],"yaw":1.9,"lift":0.22,"swivel":true,"mark":"seatB","prop":"kit:stool"},
+    {"pos":[2.9,0.69,-3.5],"yaw":1.2,"lift":0.22,"swivel":true,"mark":"seatC","prop":"kit:stool"}
+   ],
+   "moves": [],
+   "crowd": {"count":0,"extras":[{"pos":[-5,0,-1.6],"yaw":0,"pose":"sit","body":"civ0"}]},
+   "scenes": [
+    {
+     "scene": "7.lobby",
+     "title": "HM",
+     "date": "November 6, 2018",
+     "music": "jazz",
+     "pages": [60,64],
+     "opening": "An empty elevator carries him up into slow jazz, dark wood and cigar smoke. Above the old mail slots, two letters. H. M."
+    }
+   ],
+   "games": [],
+   "effects": [{"scene":"7.lobby","step":2,"fx":"warp"}],
+   "anchors": {},
+   "flags": {},
+   "ambience": "hall",
+   "landmarks": [{"id":"back bar","box":[6,0,-5.5,8.3,3.6,2.5]},{"id":"pigeonholes","box":[-2.2,1.2,-7.3,2.2,3,-7]}],
+   "materials": {"wood":484.8,"panels":330.5,"marble":242.4,"plain":66.2,"prop":52.1,"sign":47.9,"metal":8.3,"add":4,"hero":2.5,"leather":1.6,"glow":0.9},
+   "props": [
+    {"id":"kit:counter","pos":[3.9,0,-1.5],"yaw":0,"size":[0.8,1.08,7],"mat":"panels","color":"#e0c0a0","top":1.08},
+    {"id":"kit:stool","pos":[2.9,0,-4.6],"yaw":0,"size":[0.4,0.7,0.4],"color":"#4a1410"},
+    {"id":"kit:stool","pos":[2.9,0,1.6],"yaw":0,"size":[0.4,0.7,0.4],"color":"#4a1410"},
+    {"id":"kit:stool","pos":[2.9,0,0.6],"yaw":0,"size":[0.4,0.71,0.4],"color":"#4a1410"},
+    {"id":"tumbler","pos":[3.75,1.08,0.6],"yaw":0,"size":[0.08,0.1,0.08]},
+    {"id":"kit:stool","pos":[2.9,0,-2.4],"yaw":0,"size":[0.4,0.71,0.4],"color":"#4a1410"},
+    {"id":"tumbler","pos":[3.75,1.08,-2.4],"yaw":0,"size":[0.08,0.1,0.08]},
+    {"id":"kit:stool","pos":[2.9,0,-3.5],"yaw":0,"size":[0.4,0.71,0.4],"color":"#4a1410"},
+    {"id":"tumbler","pos":[3.75,1.08,-3.5],"yaw":0,"size":[0.08,0.1,0.08]},
+    {"id":"kit:counter","pos":[0,0,-5.5],"yaw":0,"size":[4,1.1,1],"mat":"wood","color":"#e0c0a0","top":1.1},
+    {"id":"banklamp","pos":[-1.2,1.1,-5.5],"yaw":0,"size":[0.28,0.44,0.18]},
+    {"id":"banklamp","pos":[1.2,1.1,-5.5],"yaw":0,"size":[0.28,0.44,0.18]},
+    {"id":"kit:rug","pos":[-5,0,0],"yaw":0,"size":[4.5,0.01,5],"variant":0},
+    {"id":"ctable2","pos":[-5,0,0],"yaw":1.571,"size":[1.55,0.52,0.97]},
+    {"id":"armchair","pos":[-5,0,-1.6],"yaw":0,"size":[0.85,1.06,0.77]},
+    {"id":"armchair","pos":[-5,0,1.6],"yaw":3.142,"size":[0.85,1.06,0.77]},
+    {"id":"sofa3","pos":[-7.4,0,0],"yaw":1.571,"size":[2.74,1.11,0.92]},
+    {"id":"floorlamp","pos":[-7.5,0,-2.2],"yaw":0,"size":[0.44,1.6,0.44]},
+    {"id":"floorlamp","pos":[-7.5,0,2.2],"yaw":0,"size":[0.44,1.6,0.44]},
+    {"id":"chand","pos":[0,3.3,0],"yaw":0,"size":[1.33,1.44,1.48],"scale":1.8},
+    {"id":"statue","pos":[-6.5,0,-6],"yaw":0.6,"size":[1.9,2.27,2],"scale":1.3},
+    {"id":"kit:shelf","pos":[6,0,7.13],"yaw":3.142,"size":[3,3,0.35],"mat":"wood"},
+    {"id":"plant","pos":[7.5,0,4],"yaw":0,"size":[0.76,1.98,0.7],"scale":1.5}
+   ],
+   "solids": [
+    {"box":[-8.3,4.85,-7.3,8.3,5,-7.22],"mat":"plain","color":"#8a6a30"},
+    {"box":[-8.3,4.85,7.22,8.3,5,7.3],"mat":"plain","color":"#8a6a30"},
+    {"box":[-8.3,4.85,-7.3,-8.22,5,7.3],"mat":"plain","color":"#8a6a30"},
+    {"box":[8.22,4.85,-7.3,8.3,5,7.3],"mat":"plain","color":"#8a6a30"},
+    {"box":[-6.2,4.6,-7.3,-5.8,5,7.3],"mat":"wood","color":"#ffffff"},
+    {"box":[-2.2,4.6,-7.3,-1.8,5,7.3],"mat":"wood","color":"#ffffff"},
+    {"box":[1.8,4.6,-7.3,2.2,5,7.3],"mat":"wood","color":"#ffffff"},
+    {"box":[5.8,4.6,-7.3,6.2,5,7.3],"mat":"wood","color":"#ffffff"},
+    {"box":[-8.3,4.6,-5.2,8.3,5,-4.8],"mat":"wood","color":"#ffffff"},
+    {"box":[-8.3,4.6,-0.2,8.3,5,0.2],"mat":"wood","color":"#ffffff"},
+    {"box":[-8.3,4.6,4.8,8.3,5,5.2],"mat":"wood","color":"#ffffff"},
+    {"box":[6,0,-5.5,8.3,1,2.5],"mat":"wood","color":"#ffffff"},
+    {"box":[6.6,1,-5.5,8.3,3.6,2.5],"mat":"wood","color":"#ffffff"},
+    {"box":[-2.2,1.2,-7.3,2.2,3,-7],"mat":"wood","color":"#ffffff"}
+   ],
+   "signs": [
+    {"kind":"bottles","yaw":-1.571,"size":[3.8,1.8],"e":1,"pos":[6.58,2.1,-3.5]},
+    {"kind":"bottles","yaw":-1.571,"size":[3.8,1.8],"e":1,"pos":[6.58,2.1,0.5]},
+    {"kind":"scrawl","text":"H · M","yaw":0,"size":[4,1],"e":2.5,"glow":true,"pos":[0,3.7,-7.25]},
+    {"kind":"art","yaw":1.571,"size":[1.3,1.1],"framed":true,"pos":[-8.28,2.2,-3.75]},
+    {"kind":"art","yaw":1.571,"size":[1.3,1.1],"framed":true,"pos":[-8.28,2.2,3.75]}
+   ],
+   "scenery": [{"kind":"strip","from":[3.48,1,-5],"to":[3.48,1,2],"color":"#ffb050","e":2}],
+   "old": {
+    "env": "hotel",
+    "envI": 0.25,
+    "bg": "#080808",
+    "fog": ["#1a120c",0.02],
+    "bake": 3,
+    "rim": ["#ffb060",0.45],
+    "fill": ["#ffe0c8",0.14],
+    "amb": "#a09080",
+    "ambI": 0.45,
+    "grade": {"bloom":0.09,"contrast":1.08,"vig":0.5,"gain":[1.05,1,0.92]},
+    "refl": 0,
+    "reflK": 0.7,
+    "age": 0.2,
+    "ground": "#423c36"
+   },
+   "layout": {
+    "recipe": "tavern",
+    "style": "classical",
+    "era": "period",
+    "seed": "hotel:default",
+    "footprint": [-8.3,-7.3,8.3,7.3],
+    "y": 0,
+    "height": 5,
+    "openings": [{"kind":"door","at":[0,7.3],"w":1.8,"h":2.8,"sill":0}],
+    "blocks": [[3.5,-5,4.3,2],[-2,-6,2,-5],{"at":[-5,0],"r":1}],
+    "keepClear": [
+     {"at":[5,-1.5],"r":0.7},
+     {"at":[2.23,-0.36],"r":0.7},
+     {"at":[1.4,1.2],"r":0.7},
+     {"at":[0,6],"r":0.7},
+     {"at":[2.45,1.45],"r":0.7},
+     {"at":[2.68,0.5],"r":0.7},
+     {"at":"seatA","r":0.7},
+     {"at":"listen","r":0.7},
+     {"at":"napkin","r":0.7}
+    ],
+    "paths": [{"points":[[0,6],[0.59,4.9],[1.17,3.83],[1.74,2.76],[2.31,1.69],[2.68,0.5]],"width":1}],
+    "marks": {
+     "start": [0,0,6],
+     "bar": [5,0,-1.5],
+     "seatA": [2.9,0,0.6],
+     "seatB": [2.9,0,-2.4],
+     "seatC": [2.9,0,-3.5],
+     "listen": [1.8,0,-1.2],
+     "napkin": [2.9,0,-0.4],
+     "near": [1.4,0,1.2]
+    },
+    "existing": [
+     {"id":"kit:counter","pos":[3.9,0,-1.5],"size":[0.8,1.08,7],"yaw":0,"top":1.08},
+     {"id":"kit:stool","pos":[2.9,0,-4.6],"size":[0.4,0.7,0.4],"yaw":0},
+     {"id":"kit:stool","pos":[2.9,0,1.6],"size":[0.4,0.7,0.4],"yaw":0},
+     {"id":"kit:stool","pos":[2.9,0,0.6],"size":[0.4,0.71,0.4],"yaw":0},
+     {"id":"kit:stool","pos":[2.9,0,-2.4],"size":[0.4,0.71,0.4],"yaw":0},
+     {"id":"kit:stool","pos":[2.9,0,-3.5],"size":[0.4,0.71,0.4],"yaw":0},
+     {"id":"kit:counter","pos":[0,0,-5.5],"size":[4,1.1,1],"yaw":0,"top":1.1},
+     {"id":"ctable2","pos":[-5,0,0],"size":[1.55,0.52,0.97],"yaw":1.571},
+     {"id":"armchair","pos":[-5,0,-1.6],"size":[0.85,1.06,0.77],"yaw":0},
+     {"id":"armchair","pos":[-5,0,1.6],"size":[0.85,1.06,0.77],"yaw":3.142},
+     {"id":"sofa3","pos":[-7.4,0,0],"size":[2.74,1.11,0.92],"yaw":1.571},
+     {"id":"floorlamp","pos":[-7.5,0,-2.2],"size":[0.44,1.6,0.44],"yaw":0},
+     {"id":"floorlamp","pos":[-7.5,0,2.2],"size":[0.44,1.6,0.44],"yaw":0},
+     {"id":"statue","pos":[-6.5,0,-6],"size":[1.9,2.27,2],"yaw":0.6},
+     {"id":"kit:shelf","pos":[6,0,7.13],"size":[3,3,0.35],"yaw":3.142},
+     {"id":"plant","pos":[7.5,0,4],"size":[0.76,1.98,0.7],"yaw":0}
+    ]
+   }
+  }
+ }
+}

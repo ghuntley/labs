@@ -1,0 +1,293 @@
+{
+ "id": "station",
+ "time": {"sec":149.03,"auto":118.13,"talk":123.53,"walk":25.5,"action":0},
+ "collision": {
+  "areas": [[-1.4,2,1.4,12],[-6,-6,6,2.5]],
+  "outline": [[-6,-6],[6,-6],[6,2.5],[1.4,2.5],[1.4,12],[-1.4,12],[-1.4,2.5],[-6,2.5]],
+  "blocks": [[-1.5,-3.5,1.5,-2.8],[4,-4,5.5,-1]],
+  "ceiling": 3.4,
+  "bodyRadius": 0.3,
+  "walkableM2": 100.92
+ },
+ "marks": {
+  "start": {"pos":[0,0,11],"yaw":3.142,"raw":[0,11,3.14],"used":["spawn"]},
+  "sign": {"pos":[0.8,0,4],"yaw":1.571,"raw":[0.8,4,1.57],"used":["spot"]},
+  "hatch": {"pos":[-5.3,0,-2],"yaw":-1.571,"raw":[-5.3,-2,-1.57],"used":["spot"]},
+  "tv": {"pos":[0,0,-1.8],"yaw":3.142,"raw":[0,-1.8,3.14],"used":["spot"]}
+ },
+ "variants": {
+  "default": {
+   "kind": "light-scene",
+   "v": 1,
+   "id": "station_default",
+   "set": "station",
+   "variant": "default",
+   "indoor": true,
+   "time": {"sec":149.03,"auto":118.13,"talk":123.53,"walk":25.5,"action":0},
+   "bounds": [-6,0,-6,6,3.4,12],
+   "shell": {
+    "height": 3.4,
+    "pad": 0.3,
+    "footprint": [[-6.3,-6.3,6.3,1.7],[-6.3,1.7,6.3,2.8],[-1.7,2.8,1.7,12.3]],
+    "floor": ["cfloor","#5a6470"],
+    "wall": ["plaster","#8a96a4"],
+    "ceiling": ["concrete","#5a6470"],
+    "wainscot": ["concrete","#a04a2a",0.9],
+    "walls": [
+     {"from":[-6.3,-6.3],"to":[6.3,-6.3],"yaw":0},
+     {"from":[-6.3,2.8],"to":[-1.7,2.8],"yaw":3.142},
+     {"from":[1.7,2.8],"to":[6.3,2.8],"yaw":3.142},
+     {"from":[-1.7,12.3],"to":[1.7,12.3],"yaw":3.142},
+     {"from":[-6.3,-6.3],"to":[-6.3,2.8],"yaw":1.571},
+     {"from":[-1.7,2.8],"to":[-1.7,12.3],"yaw":1.571},
+     {"from":[1.7,2.8],"to":[1.7,12.3],"yaw":-1.571},
+     {"from":[6.3,-6.3],"to":[6.3,2.8],"yaw":-1.571}
+    ]
+   },
+   "openings": [{"kind":"hatch","at":[-6.2,-2],"yaw":1.571,"normal":[1,0,0],"w":1.76,"h":2.64,"sill":0}],
+   "portals": [],
+   "lights": [
+    {
+     "id": "l0",
+     "type": "area",
+     "pos": [0,3.35,4.5],
+     "color": [0.58,0.75,1],
+     "intensity": 31.51,
+     "range": 12,
+     "fixture": "panel",
+     "dir": [0,-1,0],
+     "size": [0.4,1.4],
+     "up": [0,0,1],
+     "old": {"pos":[0,3,4.5],"i":3,"r":8}
+    },
+    {
+     "id": "l1",
+     "type": "area",
+     "pos": [0,3.35,9.5],
+     "color": [0.58,0.75,1],
+     "intensity": 31.51,
+     "range": 12,
+     "fixture": "panel",
+     "dir": [0,-1,0],
+     "size": [0.4,1.4],
+     "up": [0,0,1],
+     "old": {"pos":[0,3,9.5],"i":3,"r":8}
+    },
+    {
+     "id": "l2",
+     "type": "area",
+     "pos": [-3,3.35,-1.75],
+     "color": [0.58,0.75,1],
+     "intensity": 31.51,
+     "range": 12,
+     "fixture": "panel",
+     "dir": [0,-1,0],
+     "size": [1.4,0.4],
+     "up": [0,0,1],
+     "old": {"pos":[-3,3,-1.75],"i":3,"r":8}
+    },
+    {
+     "id": "l3",
+     "type": "area",
+     "pos": [3,3.35,-1.75],
+     "color": [0.58,0.75,1],
+     "intensity": 31.51,
+     "range": 12,
+     "fixture": "panel",
+     "dir": [0,-1,0],
+     "size": [1.4,0.4],
+     "up": [0,0,1],
+     "old": {"pos":[3,3,-1.75],"i":3,"r":8}
+    },
+    {
+     "id": "l4",
+     "type": "point",
+     "pos": [0,1.6,-2.5],
+     "color": [0.22,0.43,1],
+     "intensity": 14.71,
+     "range": 9,
+     "fixture": "screen",
+     "old": {"pos":[0,1.6,-2.5],"i":2.5,"r":6}
+    },
+    {
+     "id": "l5",
+     "type": "point",
+     "pos": [-3.5,1.3,-5.1],
+     "color": [0.05,0.53,1],
+     "intensity": 7.06,
+     "range": 6,
+     "fixture": "screen",
+     "old": {"pos":[-3.5,1.3,-5.1],"i":1.2,"r":4,"noReal":true}
+    },
+    {
+     "id": "l6",
+     "type": "point",
+     "pos": [3,1.3,-5.1],
+     "color": [0.05,0.53,1],
+     "intensity": 7.06,
+     "range": 6,
+     "fixture": "screen",
+     "old": {"pos":[3,1.3,-5.1],"i":1.2,"r":4,"noReal":true}
+    }
+   ],
+   "sun": false,
+   "sky": false,
+   "marks": {
+    "start": {"pos":[0,0,11],"yaw":3.142},
+    "sign": {"pos":[0.8,0,4],"yaw":1.571},
+    "hatch": {"pos":[-5.3,0,-2],"yaw":-1.571},
+    "tv": {"pos":[0,0,-1.8],"yaw":3.142}
+   },
+   "colliders": [
+    {"type":"box","c":[0,0.4,-3.15],"h":[1.5,0.4,0.35],"yaw":0,"holds":["kit:table"]},
+    {"type":"box","c":[4.75,1.05,-2.5],"h":[0.75,1.05,1.5],"yaw":0,"holds":["server"]}
+   ],
+   "cameras": {"vista":{"pos":[0,1.7,9],"target":[0,1.4,-3],"fov":55}},
+   "fx": [{"name":"weather:motes","n":120,"color":"#c0e0ff","box":12}],
+   "spawns": [{"scene":"21.station","role":"player","who":"barry","look":"barryw","mark":"start","pos":[0,0,11],"yaw":3.142}],
+   "spots": [
+    {"scene":"21.station","step":1,"kind":"need","mark":"sign","pos":[0.8,0,4],"yaw":1.571,"label":"The sign on the wall","reach":2.3},
+    {
+     "scene": "21.station",
+     "step": 1,
+     "kind": "need",
+     "mark": "hatch",
+     "pos": [-5.3,0,-2],
+     "yaw": -1.571,
+     "label": "The outer hatch",
+     "clue": "Outside: fifty below, wind at fifty-six miles an hour.",
+     "reach": 2.3
+    },
+    {"scene":"21.station","step":1,"kind":"then","mark":"tv","pos":[0,0,-1.8],"yaw":3.142,"label":"Play the recording","reach":2.3}
+   ],
+   "standing": [
+    {"pos":[-0.91,0,-1.71],"yaw":3.142,"pose":"stand","sec":101.97,"who":["barry"],"scenes":["21.station"]},
+    {"pos":[-4.56,0,-1.35],"yaw":-1.571,"pose":"stand","sec":8.5,"who":["barry"],"scenes":["21.station"]},
+    {"pos":[0,0,11],"yaw":3.142,"pose":"stand","sec":8.27,"who":["barry"],"scenes":["21.station"]},
+    {"pos":[0.69,0,4.94],"yaw":1.571,"pose":"stand","sec":4.8,"who":["barry"],"scenes":["21.station"]}
+   ],
+   "seats": [],
+   "moves": [],
+   "crowd": {"count":0,"extras":[]},
+   "scenes": [
+    {
+     "scene": "21.station",
+     "title": "The station",
+     "date": "April 16, 2019",
+     "music": "ice",
+     "pages": [298,304],
+     "opening": "A windowless room. A silent station. He knows his first name and almost nothing else."
+    }
+   ],
+   "games": [{"scene":"21.station","step":3,"engine":"sort","id":"lives","title":"Gather every life","cfg":{"a":"Together","b":"Apart"}}],
+   "effects": [],
+   "anchors": {"screen":{"pos":[0,1.45,-3.29],"yaw":0,"size":[1.6,0.9]}},
+   "flags": {},
+   "ambience": "station",
+   "materials": {"concrete":203.1,"plaster":156,"cfloor":147,"hero":86.3,"plain":37.3,"prop":10.9,"sign":7,"metal":4.5,"glow":2.7},
+   "props": [
+    {"id":"hatch","pos":[-6.2,0,-2],"yaw":1.571,"size":[1.76,2.64,0.38],"scale":1.1},
+    {"id":"kit:table","pos":[0,0,-3.15],"yaw":0,"size":[3,0.8,0.7],"mat":"metal","color":"#707880","top":0.8},
+    {"id":"mug","pos":[1.1,0.8,-3],"yaw":0,"size":[0.12,0.1,0.08]},
+    {"id":"server","pos":[4.8,0,-3.6],"yaw":-1.571,"size":[0.65,2.1,1.02]},
+    {"id":"server","pos":[4.8,0,-2.85],"yaw":-1.571,"size":[0.65,2.1,1.02]},
+    {"id":"server","pos":[4.8,0,-2.1],"yaw":-1.571,"size":[0.65,2.1,1.02]},
+    {"id":"server","pos":[4.8,0,-1.35],"yaw":-1.571,"size":[0.65,2.1,1.02]},
+    {"id":"station","pos":[-3.5,0,-5.7],"yaw":0,"size":[1.5,1.38,0.81]},
+    {"id":"station","pos":[3,0,-5.7],"yaw":0,"size":[1.5,1.38,0.81]},
+    {"id":"couch","pos":[-5.6,0,1],"yaw":1.571,"size":[1.71,0.72,0.73],"scale":0.8,"tint":"#806050"},
+    {"id":"crate","pos":[5.01,0,1.84],"yaw":2.54,"size":[1.08,0.46,0.53],"scale":1.33},
+    {"id":"box","pos":[4.65,0,2.14],"yaw":1.176,"size":[0.38,0.33,0.5],"scale":0.98},
+    {"id":"crate","pos":[5.13,0,2.02],"yaw":4.941,"size":[0.74,0.31,0.36],"scale":0.91},
+    {"id":"box","pos":[5.31,0,2.19],"yaw":2.894,"size":[0.48,0.42,0.63],"scale":1.23},
+    {"id":"gen","pos":[3.5,0,2.2],"yaw":0,"size":[0.8,0.57,0.57]}
+   ],
+   "solids": [],
+   "signs": [
+    {"kind":"box","text":"AMUNDSEN DEEP ARRAY","yaw":-1.571,"size":[2,0.5],"e":0.5,"pos":[1.68,1.7,4]},
+    {"kind":"digital","text":"-46°C","yaw":1.571,"size":[1,0.4],"e":2,"pos":[-6.28,2.9,-2]},
+    {"kind":"screen","text":"INCOMING / PLAY ▶","yaw":0,"size":[1.6,0.9],"tv":true,"pos":[0,1.45,-3.3]},
+    {"kind":"photo","yaw":0.3,"size":[0.36,0.27],"framed":true,"pos":[-1.1,1,-3.4]},
+    {"kind":"data","yaw":0,"size":[2.4,1.35],"tv":true,"pos":[0,2.6,-6.2]}
+   ],
+   "scenery": [
+    {"kind":"pipes","from":[-1.5,3.1,12],"to":[-1.5,3.1,2.5],"n":2,"r":0.05,"color":"#5a5e64"},
+    {"kind":"pipes","from":[-6,3.1,-6],"to":[6,3.1,-6],"n":3,"r":0.05,"color":"#5a5e64"}
+   ],
+   "old": {
+    "env": "studio",
+    "envI": 0.15,
+    "bg": "#05070a",
+    "fog": ["#0a1420",0.03],
+    "bake": 3,
+    "rim": ["#80c0ff",0.45],
+    "fill": ["#c8d8f0",0.15],
+    "amb": "#8090a8",
+    "ambI": 0.45,
+    "grade": {"bloom":0.07,"contrast":1.05,"vig":0.42,"sat":0.95},
+    "refl": 0,
+    "reflK": 0.4,
+    "age": 0.6,
+    "ground": "#515a65"
+   },
+   "layout": {
+    "recipe": "lab",
+    "style": "scifi",
+    "era": "modern",
+    "seed": "station:default",
+    "footprint": [[-6.3,-6.3,6.3,1.7],[-6.3,1.7,6.3,2.8],[-1.7,2.8,1.7,12.3]],
+    "y": 0,
+    "height": 3.4,
+    "openings": [{"kind":"hatch","at":[-6.2,-2],"w":1.76,"h":2.64,"sill":0}],
+    "blocks": [[-1.5,-3.5,1.5,-2.8],[4,-4,5.5,-1]],
+    "keepClear": [
+     {"at":[-0.91,-1.71],"r":0.7},
+     {"at":[-4.56,-1.35],"r":0.7},
+     {"at":[0,11],"r":0.7},
+     {"at":[0.69,4.94],"r":0.7},
+     {"at":"sign","r":0.7},
+     {"at":"hatch","r":0.7},
+     {"at":"tv","r":0.7}
+    ],
+    "paths": [
+     {
+      "points": [
+       [0,11],
+       [0.14,9.76],
+       [0.28,8.55],
+       [0.42,7.35],
+       [0.56,6.14],
+       [0.69,4.94],
+       [-0.06,3.94],
+       [-0.78,2.96],
+       [-1.52,1.93],
+       [-2.28,0.98],
+       [-3.13,0.11],
+       [-3.98,-0.75],
+       [-2.95,-1.51],
+       [-1.74,-1.63]
+      ],
+      "width": 1
+     }
+    ],
+    "marks": {"start":[0,0,11],"sign":[0.8,0,4],"hatch":[-5.3,0,-2],"tv":[0,0,-1.8]},
+    "existing": [
+     {"id":"hatch","pos":[-6.2,0,-2],"size":[1.76,2.64,0.38],"yaw":1.571},
+     {"id":"kit:table","pos":[0,0,-3.15],"size":[3,0.8,0.7],"yaw":0,"top":0.8},
+     {"id":"server","pos":[4.8,0,-3.6],"size":[0.65,2.1,1.02],"yaw":-1.571},
+     {"id":"server","pos":[4.8,0,-2.85],"size":[0.65,2.1,1.02],"yaw":-1.571},
+     {"id":"server","pos":[4.8,0,-2.1],"size":[0.65,2.1,1.02],"yaw":-1.571},
+     {"id":"server","pos":[4.8,0,-1.35],"size":[0.65,2.1,1.02],"yaw":-1.571},
+     {"id":"station","pos":[-3.5,0,-5.7],"size":[1.5,1.38,0.81],"yaw":0},
+     {"id":"station","pos":[3,0,-5.7],"size":[1.5,1.38,0.81],"yaw":0},
+     {"id":"couch","pos":[-5.6,0,1],"size":[1.71,0.72,0.73],"yaw":1.571},
+     {"id":"crate","pos":[5.01,0,1.84],"size":[1.08,0.46,0.53],"yaw":2.54},
+     {"id":"box","pos":[4.65,0,2.14],"size":[0.38,0.33,0.5],"yaw":1.176},
+     {"id":"crate","pos":[5.13,0,2.02],"size":[0.74,0.31,0.36],"yaw":4.941},
+     {"id":"box","pos":[5.31,0,2.19],"size":[0.48,0.42,0.63],"yaw":2.894},
+     {"id":"gen","pos":[3.5,0,2.2],"size":[0.8,0.57,0.57],"yaw":0}
+    ]
+   }
+  }
+ }
+}

@@ -1,0 +1,158 @@
+{
+ "id": "coast",
+ "time": {"sec":10.7,"auto":10.7,"talk":10.7,"walk":0,"action":0},
+ "collision": {"areas":[[-12,-12,12,12]],"outline":[[-12,-12],[12,-12],[12,12],[-12,12]],"blocks":[],"ceiling":null,"bodyRadius":0.3,"walkableM2":547.56},
+ "marks": {"start":{"pos":[0,0,0],"yaw":3.142,"raw":[0,0,3.14],"used":["spawn"]},"near":{"pos":[1.4,0,-1.2],"yaw":-0.862,"raw":[1.4,-1.2,-0.86],"used":[]}},
+ "variants": {
+  "day": {
+   "kind": "light-scene",
+   "v": 1,
+   "id": "coast_day",
+   "set": "coast",
+   "variant": "day",
+   "indoor": false,
+   "time": {"sec":10.7,"auto":10.7,"talk":10.7,"walk":0,"action":0},
+   "bounds": [-12,0,-12,12,4,12],
+   "openings": [],
+   "portals": [],
+   "lights": [],
+   "sun": {"dir":[0.5,0.8,0.35],"color":"#fff0dc","intensity":3},
+   "sky": {
+    "preset": "clear",
+    "zenith": "#2c5ea8",
+    "horizon": "#b0c6dc",
+    "ground": "#b0c6dc",
+    "intensity": 0.8,
+    "old": {
+     "name": "day",
+     "kind": "atmos",
+     "top": "#2c5ea8",
+     "hor": "#b0c6dc",
+     "bot": "#b0c6dc",
+     "sun": "#fff0dc",
+     "sunK": 0.7,
+     "dir": [0.5,0.8,0.35],
+     "k": 1,
+     "p": [0.35,0.25,0,0]
+    }
+   },
+   "marks": {"start":{"pos":[0,0,0],"yaw":3.142}},
+   "colliders": [],
+   "cameras": {"vista":{"pos":[-3,3.2,8],"target":[-6,0,-30],"fov":55}},
+   "fx": [],
+   "spawns": [{"scene":"11.road","role":"player","who":"helena","look":"helena","mark":"start","pos":[0,0,0],"yaw":3.142}],
+   "spots": [],
+   "standing": [{"pos":[0,0,0],"yaw":3.142,"pose":"stand","sec":10.7,"who":["helena"],"scenes":["11.road"]}],
+   "seats": [],
+   "moves": [],
+   "crowd": {"count":0,"extras":[]},
+   "scenes": [
+    {
+     "scene": "11.road",
+     "title": "North",
+     "date": "October 2007",
+     "music": "road",
+     "pages": [127,129],
+     "opening": "She empties her accounts, packs six beloved books and a photograph of her parents, and flips a dime. Tails. North."
+    }
+   ],
+   "games": [
+    {
+     "scene": "11.road",
+     "step": 1,
+     "engine": "run",
+     "id": "coast",
+     "title": "Disappear up the coast",
+     "cfg": {"mode":"car","course":"coast","len":1400,"car":"jeep"},
+     "away": true
+    }
+   ],
+   "effects": [],
+   "anchors": {},
+   "flags": {"hideP":true,"open":true},
+   "ambience": "sea",
+   "materials": {"grass":3133,"water":847.7,"hero":482.6,"asphalt":400,"propCut":73.1,"metal":38,"plain":21.9},
+   "props": [
+    {"id":"jeep","pos":[2,0,-6],"yaw":3.142,"size":[2.03,1.86,4.55]},
+    {"id":"pine","pos":[21.42,7.38,15.96],"yaw":2.872,"size":[7.1,16.6,7.15],"scale":1.43},
+    {"id":"pine","pos":[14.58,2.03,-13.18],"yaw":2.763,"size":[7.73,18.06,7.77],"scale":1.56}
+   ],
+   "scatter": {
+    "rock": [
+     [-41.12,-38,-28.56,3.29,6.3],
+     [-52.99,-38,-69.02,4.35,9.92],
+     [-36.72,-38,-99.63,4.31,8.49],
+     [-43.91,-38,-113.37,4.5,5.82],
+     [-68.99,-38,-141.3,0.18,6.77],
+     [-58.97,-38,-186.68,0.11,7.08],
+     [-65.99,-38,-216.04,3.54,13.61],
+     [-41.28,-38,-236.29,1.63,10.52],
+     [-63.01,-38,-273.61,5.34,7.78],
+     [-60.18,-38,-292.17,5.12,9.06],
+     [-54.3,-38,-322.52,3.26,6.19],
+     [-43.22,-38,-364.15,1.8,13.18],
+     [-49.83,-38,-396.09,1.4,12.89],
+     [-44.57,-38,-421.01,4.92,12.14]
+    ],
+    "pine": [
+     [20.37,6.73,-54.73,2.42,17.65],
+     [20.32,4.95,90.55,2.16,15.92],
+     [73.77,46.56,20.13,2.17,18.69],
+     [49.33,20.8,-97.13,2.17,13.95],
+     [67.19,37.54,-0.73,0.11,13.47],
+     [24.29,10.82,-79.19,0.57,17.23],
+     [28.19,13.19,-29.61,3,12.31],
+     [94.17,46.8,18.74,3.95,19.64],
+     [29.17,10.44,79.8,4.13,12.99],
+     [86.97,45.71,-83.69,4.29,16.34],
+     [55.95,25.04,63.76,2.74,13.27],
+     [17.48,4.14,64.64,0.7,18.8],
+     [40.1,23.34,-25.79,5.36,14.67],
+     [24.89,9.91,-31.45,5.52,12.5],
+     [95.22,47.81,-83.91,3.07,18.57],
+     [92.31,44.2,36.77,4.24,15.31],
+     [97.45,43.04,-4.56,2.24,19.16],
+     [73.92,40,37.21,0.66,16.92],
+     [98.08,51.33,-17.27,0.27,13.01]
+    ]
+   },
+   "solids": [],
+   "signs": [],
+   "scenery": [
+    {"kind":"terrain","mat":"grass","color":"#7a7a48","r":500,"custom":true},
+    {"kind":"water","rect":[-1400,-1400,-5,1400],"y":-35,"color":"#16384a","wave":0.5},
+    {"kind":"grass","rect":[5,-40,25,15],"n":250,"h":0.8,"color":"#d0c8a0"}
+   ],
+   "old": {
+    "env": "day",
+    "envI": 0.8,
+    "bg": "#b0c6dc",
+    "fog": ["#b0c6dc",0.0022],
+    "sun": ["#fff0dc",3,[0.5,0.8,0.35]],
+    "bake": 1.5,
+    "rim": ["#fff0dc",0.25],
+    "fill": ["#c0c8e0",0.12],
+    "amb": "#b0b0b8",
+    "ambI": 0.75,
+    "shadowR": 20,
+    "win": 0.25,
+    "out": true,
+    "grade": {"exposure":0.92,"bloom":0.05,"sat":1,"contrast":1.05,"vig":0.35},
+    "age": 0.7,
+    "ground": "#8f7f3d"
+   },
+   "layout": {
+    "era": "modern",
+    "seed": "coast:day",
+    "footprint": [-12,-12,12,12],
+    "y": 0,
+    "openings": [],
+    "blocks": [],
+    "keepClear": [{"at":[0,0],"r":0.7}],
+    "paths": [],
+    "marks": {"start":[0,0,0]},
+    "existing": [{"id":"jeep","pos":[2,0,-6],"size":[2.03,1.86,4.55],"yaw":3.142}]
+   }
+  }
+ }
+}

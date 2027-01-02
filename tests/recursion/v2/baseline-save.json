@@ -1,0 +1,353 @@
+{
+ "note": "Saves written by the game before the visual overhaul. Check with: node tests/recursion/v2/save.mjs check",
+ "commit": "8a28d168da6b880c77c07789b261890fc14b19ab",
+ "cases": [
+  {
+   "name": "mid-conversation",
+   "title": {
+    "play": "Continue",
+    "sub": "Chapter 10: The Original Timeline",
+    "chaps": "2 of 23 finished"
+   },
+   "save": {
+    "ch": 10,
+    "sc": 0,
+    "step": 0,
+    "sub": 1,
+    "pts": 350,
+    "done": 3,
+    "best": 1400,
+    "kase": 0,
+    "solved": 0,
+    "at": 1798903695
+   },
+   "expect": {
+    "ch": 10,
+    "scene": "confess",
+    "set": "suite:storm",
+    "step": 0,
+    "mode": "say",
+    "kind": null,
+    "line": "There is no past. When our ancestors crawled out of the sea they could suddenly see farther than they could reach. That's where planning began. Where mind began.",
+    "score": 350,
+    "done": [],
+    "found": 0,
+    "cast": [
+     "helena:sit",
+     "slade"
+    ],
+    "fx": []
+   },
+   "storage": {
+    "labs.recursion.auto-v1": "{\"data\":{\"ch\":10,\"sc\":0,\"step\":0,\"sub\":1,\"pts\":350,\"done\":3,\"best\":1400,\"kase\":0,\"solved\":0,\"at\":1798903695},\"rev\":\"local:0\",\"dirty\":true}",
+    "recursion.mark-v1": "{\"ch\":10,\"sc\":0,\"step\":0,\"sub\":1,\"pts\":350,\"done\":3,\"best\":1400,\"kase\":0,\"solved\":0,\"at\":1798903695}",
+    "recursion.prefs-v1": "{\"quality\":\"auto\",\"voice\":0.9,\"music\":0.7,\"sfx\":0.8,\"muted\":false,\"subtitles\":true,\"captions\":true,\"autoText\":false,\"textSize\":1.1,\"hints\":true,\"shake\":0.5,\"flash\":0.4,\"motion\":0.6,\"assist\":false,\"speed\":1,\"sens\":1,\"invert\":false,\"toggleRun\":false,\"online\":false,\"keys\":{\"up\":[\"KeyW\",\"ArrowUp\"],\"down\":[\"KeyS\",\"ArrowDown\"],\"left\":[\"KeyA\",\"ArrowLeft\"],\"right\":[\"KeyD\",\"ArrowRight\"],\"act\":[\"KeyE\",\"Space\",\"Enter\"],\"echo\":[\"KeyQ\",\"KeyF\",\"Tab\"],\"run\":[\"ShiftLeft\",\"ShiftRight\"],\"lookL\":[\"KeyZ\"],\"lookR\":[\"KeyC\"],\"name\":[\"KeyN\"],\"signal\":[\"KeyG\"],\"pause\":[\"Escape\",\"KeyP\"]}}"
+   }
+  },
+  {
+   "name": "part-explored",
+   "title": {
+    "play": "Continue",
+    "sub": "Chapter 4: Fawkes Station · Day 79",
+    "chaps": "2 of 23 finished"
+   },
+   "save": {
+    "ch": 4,
+    "sc": 2,
+    "step": 1,
+    "sub": 1,
+    "pts": 450,
+    "done": 3,
+    "best": 1400,
+    "kase": 0,
+    "solved": 0,
+    "at": 1798903696
+   },
+   "expect": {
+    "ch": 4,
+    "scene": "teams",
+    "set": "lab:rig",
+    "step": 1,
+    "mode": "explore",
+    "kind": null,
+    "line": null,
+    "score": 450,
+    "done": [
+     0
+    ],
+    "found": 1,
+    "cast": [
+     "helena",
+     "lenore:work",
+     "raj:work",
+     "sergei:work"
+    ],
+    "fx": []
+   },
+   "storage": {
+    "labs.recursion.auto-v1": "{\"data\":{\"ch\":4,\"sc\":2,\"step\":1,\"sub\":1,\"pts\":450,\"done\":3,\"best\":1400,\"kase\":0,\"solved\":0,\"at\":1798903696},\"rev\":\"local:0\",\"dirty\":true}",
+    "recursion.mark-v1": "{\"ch\":4,\"sc\":2,\"step\":1,\"sub\":1,\"pts\":450,\"done\":3,\"best\":1400,\"kase\":0,\"solved\":0,\"at\":1798903696}",
+    "recursion.prefs-v1": "{\"quality\":\"auto\",\"voice\":0.9,\"music\":0.7,\"sfx\":0.8,\"muted\":false,\"subtitles\":true,\"captions\":true,\"autoText\":false,\"textSize\":1.1,\"hints\":true,\"shake\":0.5,\"flash\":0.4,\"motion\":0.6,\"assist\":false,\"speed\":1,\"sens\":1,\"invert\":false,\"toggleRun\":false,\"online\":false,\"keys\":{\"up\":[\"KeyW\",\"ArrowUp\"],\"down\":[\"KeyS\",\"ArrowDown\"],\"left\":[\"KeyA\",\"ArrowLeft\"],\"right\":[\"KeyD\",\"ArrowRight\"],\"act\":[\"KeyE\",\"Space\",\"Enter\"],\"echo\":[\"KeyQ\",\"KeyF\",\"Tab\"],\"run\":[\"ShiftLeft\",\"ShiftRight\"],\"lookL\":[\"KeyZ\"],\"lookR\":[\"KeyC\"],\"name\":[\"KeyN\"],\"signal\":[\"KeyG\"],\"pause\":[\"Escape\",\"KeyP\"]}}"
+   }
+  },
+  {
+   "name": "seated-after-exploring",
+   "title": {
+    "play": "Continue",
+    "sub": "Chapter 3: The Birthday Girl · Brunch on the Hudson",
+    "chaps": "2 of 23 finished"
+   },
+   "save": {
+    "ch": 3,
+    "sc": 0,
+    "step": 2,
+    "sub": 3,
+    "pts": 350,
+    "done": 3,
+    "best": 1400,
+    "kase": 0,
+    "solved": 0,
+    "at": 1798903697
+   },
+   "expect": {
+    "ch": 3,
+    "scene": "cafe",
+    "set": "cafe:day",
+    "step": 2,
+    "mode": "say",
+    "kind": null,
+    "line": "Twenty-six today.",
+    "score": 350,
+    "done": [],
+    "found": 1,
+    "cast": [
+     "barry:sit",
+     "julia:sit"
+    ],
+    "fx": []
+   },
+   "storage": {
+    "labs.recursion.auto-v1": "{\"data\":{\"ch\":3,\"sc\":0,\"step\":2,\"sub\":3,\"pts\":350,\"done\":3,\"best\":1400,\"kase\":0,\"solved\":0,\"at\":1798903697},\"rev\":\"local:0\",\"dirty\":true}",
+    "recursion.mark-v1": "{\"ch\":3,\"sc\":0,\"step\":2,\"sub\":3,\"pts\":350,\"done\":3,\"best\":1400,\"kase\":0,\"solved\":0,\"at\":1798903697}",
+    "recursion.prefs-v1": "{\"quality\":\"auto\",\"voice\":0.9,\"music\":0.7,\"sfx\":0.8,\"muted\":false,\"subtitles\":true,\"captions\":true,\"autoText\":false,\"textSize\":1.1,\"hints\":true,\"shake\":0.5,\"flash\":0.4,\"motion\":0.6,\"assist\":false,\"speed\":1,\"sens\":1,\"invert\":false,\"toggleRun\":false,\"online\":false,\"keys\":{\"up\":[\"KeyW\",\"ArrowUp\"],\"down\":[\"KeyS\",\"ArrowDown\"],\"left\":[\"KeyA\",\"ArrowLeft\"],\"right\":[\"KeyD\",\"ArrowRight\"],\"act\":[\"KeyE\",\"Space\",\"Enter\"],\"echo\":[\"KeyQ\",\"KeyF\",\"Tab\"],\"run\":[\"ShiftLeft\",\"ShiftRight\"],\"lookL\":[\"KeyZ\"],\"lookR\":[\"KeyC\"],\"name\":[\"KeyN\"],\"signal\":[\"KeyG\"],\"pause\":[\"Escape\",\"KeyP\"]}}"
+   }
+  },
+  {
+   "name": "inside-a-memory",
+   "title": {
+    "play": "Continue",
+    "sub": "Chapter 6: Flashbulb · Day 366",
+    "chaps": "2 of 23 finished"
+   },
+   "save": {
+    "ch": 6,
+    "sc": 0,
+    "step": 1,
+    "sub": 0,
+    "pts": 350,
+    "done": 3,
+    "best": 1400,
+    "kase": 0,
+    "solved": 0,
+    "at": 1798903699
+   },
+   "expect": {
+    "ch": 6,
+    "scene": "control",
+    "set": "lab:rig",
+    "step": 1,
+    "mode": "game",
+    "kind": "map",
+    "line": null,
+    "score": 350,
+    "done": [],
+    "found": 0,
+    "cast": [
+     "helena",
+     "lenore",
+     "raj:work",
+     "sergei"
+    ],
+    "fx": [
+     "holo"
+    ]
+   },
+   "storage": {
+    "labs.recursion.auto-v1": "{\"data\":{\"ch\":6,\"sc\":0,\"step\":1,\"sub\":0,\"pts\":350,\"done\":3,\"best\":1400,\"kase\":0,\"solved\":0,\"at\":1798903699},\"rev\":\"local:0\",\"dirty\":true}",
+    "recursion.mark-v1": "{\"ch\":6,\"sc\":0,\"step\":1,\"sub\":0,\"pts\":350,\"done\":3,\"best\":1400,\"kase\":0,\"solved\":0,\"at\":1798903699}",
+    "recursion.prefs-v1": "{\"quality\":\"auto\",\"voice\":0.9,\"music\":0.7,\"sfx\":0.8,\"muted\":false,\"subtitles\":true,\"captions\":true,\"autoText\":false,\"textSize\":1.1,\"hints\":true,\"shake\":0.5,\"flash\":0.4,\"motion\":0.6,\"assist\":false,\"speed\":1,\"sens\":1,\"invert\":false,\"toggleRun\":false,\"online\":false,\"keys\":{\"up\":[\"KeyW\",\"ArrowUp\"],\"down\":[\"KeyS\",\"ArrowDown\"],\"left\":[\"KeyA\",\"ArrowLeft\"],\"right\":[\"KeyD\",\"ArrowRight\"],\"act\":[\"KeyE\",\"Space\",\"Enter\"],\"echo\":[\"KeyQ\",\"KeyF\",\"Tab\"],\"run\":[\"ShiftLeft\",\"ShiftRight\"],\"lookL\":[\"KeyZ\"],\"lookR\":[\"KeyC\"],\"name\":[\"KeyN\"],\"signal\":[\"KeyG\"],\"pause\":[\"Escape\",\"KeyP\"]}}"
+   }
+  },
+  {
+   "name": "on-a-journey",
+   "title": {
+    "play": "Continue",
+    "sub": "Chapter 9: October Twenty-Fifth · The run",
+    "chaps": "2 of 23 finished"
+   },
+   "save": {
+    "ch": 9,
+    "sc": 2,
+    "step": 0,
+    "sub": 0,
+    "pts": 350,
+    "done": 3,
+    "best": 1400,
+    "kase": 0,
+    "solved": 0,
+    "at": 1798903700
+   },
+   "expect": {
+    "ch": 9,
+    "scene": "chase",
+    "set": "suburb:night",
+    "step": 0,
+    "mode": "game",
+    "kind": "run",
+    "line": null,
+    "score": 350,
+    "done": [],
+    "found": 0,
+    "cast": [
+     "barry2"
+    ],
+    "fx": []
+   },
+   "storage": {
+    "labs.recursion.auto-v1": "{\"data\":{\"ch\":9,\"sc\":2,\"step\":0,\"sub\":0,\"pts\":350,\"done\":3,\"best\":1400,\"kase\":0,\"solved\":0,\"at\":1798903700},\"rev\":\"local:0\",\"dirty\":true}",
+    "recursion.mark-v1": "{\"ch\":9,\"sc\":2,\"step\":0,\"sub\":0,\"pts\":350,\"done\":3,\"best\":1400,\"kase\":0,\"solved\":0,\"at\":1798903700}",
+    "recursion.prefs-v1": "{\"quality\":\"auto\",\"voice\":0.9,\"music\":0.7,\"sfx\":0.8,\"muted\":false,\"subtitles\":true,\"captions\":true,\"autoText\":false,\"textSize\":1.1,\"hints\":true,\"shake\":0.5,\"flash\":0.4,\"motion\":0.6,\"assist\":false,\"speed\":1,\"sens\":1,\"invert\":false,\"toggleRun\":false,\"online\":false,\"keys\":{\"up\":[\"KeyW\",\"ArrowUp\"],\"down\":[\"KeyS\",\"ArrowDown\"],\"left\":[\"KeyA\",\"ArrowLeft\"],\"right\":[\"KeyD\",\"ArrowRight\"],\"act\":[\"KeyE\",\"Space\",\"Enter\"],\"echo\":[\"KeyQ\",\"KeyF\",\"Tab\"],\"run\":[\"ShiftLeft\",\"ShiftRight\"],\"lookL\":[\"KeyZ\"],\"lookR\":[\"KeyC\"],\"name\":[\"KeyN\"],\"signal\":[\"KeyG\"],\"pause\":[\"Escape\",\"KeyP\"]}}"
+   }
+  },
+  {
+   "name": "in-stealth",
+   "title": {
+    "play": "Continue",
+    "sub": "Chapter 15: Save Point · The seventeenth floor",
+    "chaps": "2 of 23 finished"
+   },
+   "save": {
+    "ch": 15,
+    "sc": 2,
+    "step": 0,
+    "sub": 0,
+    "pts": 350,
+    "done": 3,
+    "best": 1400,
+    "kase": 0,
+    "solved": 0,
+    "at": 1798903701
+   },
+   "expect": {
+    "ch": 15,
+    "scene": "floor",
+    "set": "floor:default",
+    "step": 0,
+    "mode": "game",
+    "kind": "sneak",
+    "line": null,
+    "score": 350,
+    "done": [],
+    "found": 1,
+    "cast": [
+     "barry",
+     "helena2"
+    ],
+    "fx": []
+   },
+   "storage": {
+    "labs.recursion.auto-v1": "{\"data\":{\"ch\":15,\"sc\":2,\"step\":0,\"sub\":0,\"pts\":350,\"done\":3,\"best\":1400,\"kase\":0,\"solved\":0,\"at\":1798903701},\"rev\":\"local:0\",\"dirty\":true}",
+    "recursion.mark-v1": "{\"ch\":15,\"sc\":2,\"step\":0,\"sub\":0,\"pts\":350,\"done\":3,\"best\":1400,\"kase\":0,\"solved\":0,\"at\":1798903701}",
+    "recursion.prefs-v1": "{\"quality\":\"auto\",\"voice\":0.9,\"music\":0.7,\"sfx\":0.8,\"muted\":false,\"subtitles\":true,\"captions\":true,\"autoText\":false,\"textSize\":1.1,\"hints\":true,\"shake\":0.5,\"flash\":0.4,\"motion\":0.6,\"assist\":false,\"speed\":1,\"sens\":1,\"invert\":false,\"toggleRun\":false,\"online\":false,\"keys\":{\"up\":[\"KeyW\",\"ArrowUp\"],\"down\":[\"KeyS\",\"ArrowDown\"],\"left\":[\"KeyA\",\"ArrowLeft\"],\"right\":[\"KeyD\",\"ArrowRight\"],\"act\":[\"KeyE\",\"Space\",\"Enter\"],\"echo\":[\"KeyQ\",\"KeyF\",\"Tab\"],\"run\":[\"ShiftLeft\",\"ShiftRight\"],\"lookL\":[\"KeyZ\"],\"lookR\":[\"KeyC\"],\"name\":[\"KeyN\"],\"signal\":[\"KeyG\"],\"pause\":[\"Escape\",\"KeyP\"]}}"
+   }
+  },
+  {
+   "name": "frozen",
+   "title": {
+    "play": "Continue",
+    "sub": "Chapter 22: Worldline · The still life",
+    "chaps": "2 of 23 finished"
+   },
+   "save": {
+    "ch": 22,
+    "sc": 0,
+    "step": 1,
+    "sub": 1,
+    "pts": 450,
+    "done": 3,
+    "best": 1400,
+    "kase": 0,
+    "solved": 0,
+    "at": 1798903702
+   },
+   "expect": {
+    "ch": 22,
+    "scene": "still",
+    "set": "cafe:frozen",
+    "step": 1,
+    "mode": "explore",
+    "kind": null,
+    "line": null,
+    "score": 450,
+    "done": [
+     0
+    ],
+    "found": 0,
+    "cast": [
+     "barry",
+     "julia:sit"
+    ],
+    "fx": []
+   },
+   "storage": {
+    "labs.recursion.auto-v1": "{\"data\":{\"ch\":22,\"sc\":0,\"step\":1,\"sub\":1,\"pts\":450,\"done\":3,\"best\":1400,\"kase\":0,\"solved\":0,\"at\":1798903702},\"rev\":\"local:0\",\"dirty\":true}",
+    "recursion.mark-v1": "{\"ch\":22,\"sc\":0,\"step\":1,\"sub\":1,\"pts\":450,\"done\":3,\"best\":1400,\"kase\":0,\"solved\":0,\"at\":1798903702}",
+    "recursion.prefs-v1": "{\"quality\":\"auto\",\"voice\":0.9,\"music\":0.7,\"sfx\":0.8,\"muted\":false,\"subtitles\":true,\"captions\":true,\"autoText\":false,\"textSize\":1.1,\"hints\":true,\"shake\":0.5,\"flash\":0.4,\"motion\":0.6,\"assist\":false,\"speed\":1,\"sens\":1,\"invert\":false,\"toggleRun\":false,\"online\":false,\"keys\":{\"up\":[\"KeyW\",\"ArrowUp\"],\"down\":[\"KeyS\",\"ArrowDown\"],\"left\":[\"KeyA\",\"ArrowLeft\"],\"right\":[\"KeyD\",\"ArrowRight\"],\"act\":[\"KeyE\",\"Space\",\"Enter\"],\"echo\":[\"KeyQ\",\"KeyF\",\"Tab\"],\"run\":[\"ShiftLeft\",\"ShiftRight\"],\"lookL\":[\"KeyZ\"],\"lookR\":[\"KeyC\"],\"name\":[\"KeyN\"],\"signal\":[\"KeyG\"],\"pause\":[\"Escape\",\"KeyP\"]}}"
+   }
+  },
+  {
+   "name": "last-chapter",
+   "title": {
+    "play": "Continue",
+    "sub": "Chapter 23: Lived Forwards · Unit 7",
+    "chaps": "2 of 23 finished"
+   },
+   "save": {
+    "ch": 23,
+    "sc": 1,
+    "step": 1,
+    "sub": 1,
+    "pts": 450,
+    "done": 3,
+    "best": 1400,
+    "kase": 0,
+    "solved": 0,
+    "at": 1798903703
+   },
+   "expect": {
+    "ch": 23,
+    "scene": "dogpatch",
+    "set": "loft:dogpatch",
+    "step": 1,
+    "mode": "explore",
+    "kind": null,
+    "line": null,
+    "score": 450,
+    "done": [
+     0
+    ],
+    "found": 1,
+    "cast": [
+     "barry",
+     "slade3"
+    ],
+    "fx": []
+   },
+   "storage": {
+    "labs.recursion.auto-v1": "{\"data\":{\"ch\":23,\"sc\":1,\"step\":1,\"sub\":1,\"pts\":450,\"done\":3,\"best\":1400,\"kase\":0,\"solved\":0,\"at\":1798903703},\"rev\":\"local:0\",\"dirty\":true}",
+    "recursion.mark-v1": "{\"ch\":23,\"sc\":1,\"step\":1,\"sub\":1,\"pts\":450,\"done\":3,\"best\":1400,\"kase\":0,\"solved\":0,\"at\":1798903703}",
+    "recursion.prefs-v1": "{\"quality\":\"auto\",\"voice\":0.9,\"music\":0.7,\"sfx\":0.8,\"muted\":false,\"subtitles\":true,\"captions\":true,\"autoText\":false,\"textSize\":1.1,\"hints\":true,\"shake\":0.5,\"flash\":0.4,\"motion\":0.6,\"assist\":false,\"speed\":1,\"sens\":1,\"invert\":false,\"toggleRun\":false,\"online\":false,\"keys\":{\"up\":[\"KeyW\",\"ArrowUp\"],\"down\":[\"KeyS\",\"ArrowDown\"],\"left\":[\"KeyA\",\"ArrowLeft\"],\"right\":[\"KeyD\",\"ArrowRight\"],\"act\":[\"KeyE\",\"Space\",\"Enter\"],\"echo\":[\"KeyQ\",\"KeyF\",\"Tab\"],\"run\":[\"ShiftLeft\",\"ShiftRight\"],\"lookL\":[\"KeyZ\"],\"lookR\":[\"KeyC\"],\"name\":[\"KeyN\"],\"signal\":[\"KeyG\"],\"pause\":[\"Escape\",\"KeyP\"]}}"
+   }
+  }
+ ]
+}

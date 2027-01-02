@@ -1,0 +1,206 @@
+{
+ "id": "ice",
+ "time": {"sec":85.63,"auto":64.03,"talk":53.63,"walk":32,"action":0},
+ "collision": {"areas":[[-10,-40,10,6]],"outline":[[-10,-40],[10,-40],[10,6],[-10,6]],"blocks":[],"ceiling":null,"bodyRadius":0.3,"walkableM2":880.76},
+ "marks": {
+  "start": {"pos":[0,0,4],"yaw":3.142,"raw":[0,4,3.14],"used":["spawn"]},
+  "mid": {"pos":[1,0,-16],"yaw":3.142,"raw":[1,-16,3.14],"used":["spot"]},
+  "grave": {"pos":[0,0,-36],"yaw":3.142,"raw":[0,-36,3.14],"used":["spot"]}
+ },
+ "variants": {
+  "night": {
+   "kind": "light-scene",
+   "v": 1,
+   "id": "ice_night",
+   "set": "ice",
+   "variant": "night",
+   "indoor": false,
+   "time": {"sec":85.63,"auto":64.03,"talk":53.63,"walk":32,"action":0},
+   "bounds": [-10,0,-40,10,4,6],
+   "openings": [],
+   "portals": [],
+   "lights": [
+    {
+     "id": "l0",
+     "type": "point",
+     "pos": [0,6,30],
+     "color": [1,0.53,0.22],
+     "intensity": 138.89,
+     "range": 60,
+     "fixture": "fill",
+     "old": {"pos":[0,6,30],"i":10,"r":40,"f":0.02}
+    },
+    {
+     "id": "l1",
+     "type": "point",
+     "pos": [0.5,2.5,-35.5],
+     "color": [0.35,0.58,1],
+     "intensity": 14.71,
+     "range": 15,
+     "fixture": "fill",
+     "old": {"pos":[0.5,2.5,-35.5],"i":3,"r":10}
+    },
+    {
+     "id": "l2",
+     "type": "point",
+     "pos": [0.6,0.5,-37.4],
+     "color": [1,0.43,0.12],
+     "intensity": 9.8,
+     "range": 6,
+     "fixture": "fill",
+     "old": {"pos":[0.6,0.5,-37.4],"i":2,"r":4}
+    }
+   ],
+   "sun": {"dir":[0.33,0.67,0.67],"color":"#80c0c0","intensity":1.4},
+   "sky": {
+    "preset": "night",
+    "zenith": "#02040a",
+    "horizon": "#0c1a2a",
+    "ground": "#0c1a2a",
+    "intensity": 0.15,
+    "old": {"name":"aurora","kind":"aurora","top":"#02040a","hor":"#0c1a2a","bot":"#0c1a2a","p":[1.6,0,0,0]}
+   },
+   "marks": {"start":{"pos":[0,0,4],"yaw":3.142},"mid":{"pos":[1,0,-16],"yaw":3.142},"grave":{"pos":[0,0,-36],"yaw":3.142}},
+   "colliders": [],
+   "cameras": {"vista":{"pos":[2,1.6,6],"target":[0,8,-40],"fov":55}},
+   "fx": [{"name":"weather:snow","n":500,"color":"#c0d0ff","box":26}],
+   "spawns": [{"scene":"21.ice","role":"player","who":"barry","look":"barryw","mark":"start","pos":[0,0,4],"yaw":3.142}],
+   "spots": [
+    {"scene":"21.ice","step":1,"kind":"go","mark":"mid","pos":[1,0,-16],"yaw":3.142,"label":"Across the ice","reach":1.7},
+    {"scene":"21.ice","step":1,"kind":"then","mark":"grave","pos":[0,0,-36],"yaw":3.142,"label":"Helena's marker","reach":2.3}
+   ],
+   "standing": [
+    {"pos":[0.04,0,-35.11],"yaw":3.142,"pose":"stand","sec":32.5,"who":["barry"],"scenes":["21.ice"]},
+    {"pos":[0,0,4],"yaw":3.142,"pose":"stand","sec":13.43,"who":["barry"],"scenes":["21.ice"]},
+    {"pos":[0.92,0,-14.35],"yaw":3.092,"pose":"stand","sec":7.7,"who":["barry"],"scenes":["21.ice"]}
+   ],
+   "seats": [],
+   "moves": [],
+   "crowd": {"count":0,"extras":[]},
+   "scenes": [
+    {
+     "scene": "21.ice",
+     "title": "Under the southern lights",
+     "date": "April 16, 2019",
+     "music": "ice",
+     "pages": [305,310],
+     "opening": "What is time? A river. A record already pressed, with consciousness riding the groove. Or perhaps memory comes first, and time flows out of it."
+    }
+   ],
+   "games": [
+    {
+     "scene": "21.ice",
+     "step": 3,
+     "engine": "run",
+     "id": "back",
+     "title": "Race back before the station fails",
+     "cfg": {"mode":"foot","course":"ice","len":300},
+     "away": true
+    }
+   ],
+   "effects": [{"scene":"21.ice","step":2,"fx":"shift"}],
+   "anchors": {},
+   "flags": {"open":true,"night":true},
+   "ambience": "ice",
+   "materials": {"snow":2211.7,"hero":4.5,"plain":2.7},
+   "props": [{"id":"marker","pos":[0,0,-38],"yaw":0,"size":[1.4,1.49,1.16],"scale":1.2}],
+   "scatter": {
+    "polar": [[0,0,40,3.14,21.4]],
+    "rock": [
+     [-49.93,-0.5,-65.22,3.59,4.56],
+     [28.13,-0.5,-110.45,2.61,5.87],
+     [39.57,-0.5,-107.88,2.71,2.04],
+     [-50.91,-0.5,-73.77,2.98,2.13],
+     [30.67,-0.5,-90.93,0.79,5],
+     [-36.45,-0.5,-79.87,4,4.36],
+     [-46.42,-0.5,-112.56,5.29,5.9],
+     [25.85,-0.5,-78.22,0.94,3.06],
+     [12.02,-0.5,-92.11,3.12,5.33],
+     [8.32,-0.5,-103.75,5.17,2.04],
+     [40.75,-0.5,-95.38,1.23,2.26],
+     [20.39,-0.5,-104.77,3.81,3.22],
+     [-18.85,-0.5,-97.85,4.82,2.79],
+     [44.62,-0.5,-111.59,3.65,4.02],
+     [56.77,-0.5,-79.71,2.38,5.28],
+     [-54.09,-0.5,-117.28,5.15,4.62],
+     [40.3,-0.5,-79.8,1.12,4.24],
+     [54.57,-0.5,-51.78,5.66,5.51],
+     [41.47,-0.5,-87.13,4.25,2.62],
+     [-3.41,-0.5,-85.7,4.09,3.06]
+    ]
+   },
+   "solids": [],
+   "signs": [],
+   "scenery": [
+    {"kind":"terrain","mat":"snow","color":"#b8c8e0","r":600,"amp":10,"soft":80},
+    {"kind":"peaks","r":900,"h":120,"color":"#8090b0","snow":"#e0e8ff","arc":[0,6.28],"pos":[0,0,0]}
+   ],
+   "old": {
+    "out": true,
+    "age": 0.4,
+    "env": "night",
+    "envI": 0.15,
+    "bg": "#0c1a2a",
+    "fog": ["#0c1a2a",0.004],
+    "sun": ["#80c0c0",1.4,[0.3,0.6,0.6]],
+    "bake": 2.5,
+    "rim": ["#60ffa0",0.6],
+    "fill": ["#90b0e0",0.25],
+    "amb": "#5070a0",
+    "ambI": 0.5,
+    "shadowR": 20,
+    "grade": {"exposure":1.2,"bloom":0.1,"contrast":1.05,"vig":0.4},
+    "ground": "#9eb3d0"
+   },
+   "layout": {
+    "era": "modern",
+    "seed": "ice:night",
+    "footprint": [-10,-40,10,6],
+    "y": 0,
+    "openings": [],
+    "blocks": [],
+    "keepClear": [{"at":[0.04,-35.11],"r":0.7},{"at":[0,4],"r":0.7},{"at":[0.92,-14.35],"r":0.7},{"at":"mid","r":0.7},{"at":"grave","r":0.7}],
+    "paths": [
+     {
+      "points": [
+       [0,4],
+       [0.06,2.73],
+       [0.13,1.46],
+       [0.19,0.2],
+       [0.25,-1.07],
+       [0.32,-2.33],
+       [0.38,-3.6],
+       [0.44,-4.86],
+       [0.51,-6.13],
+       [0.57,-7.39],
+       [0.63,-8.66],
+       [0.7,-9.92],
+       [0.76,-11.19],
+       [0.82,-12.45],
+       [0.89,-13.72],
+       [0.89,-14.99],
+       [0.84,-16.26],
+       [0.78,-17.52],
+       [0.73,-18.79],
+       [0.68,-20.05],
+       [0.62,-21.32],
+       [0.57,-22.59],
+       [0.51,-23.85],
+       [0.46,-25.12],
+       [0.41,-26.38],
+       [0.35,-27.65],
+       [0.3,-28.91],
+       [0.25,-30.18],
+       [0.19,-31.44],
+       [0.14,-32.71],
+       [0.09,-33.98]
+      ],
+      "width": 1
+     }
+    ],
+    "marks": {"start":[0,0,4],"mid":[1,0,-16],"grave":[0,0,-36]},
+    "existing": [{"id":"marker","pos":[0,0,-38],"size":[1.4,1.49,1.16],"yaw":0}]
+   }
+  }
+ }
+}

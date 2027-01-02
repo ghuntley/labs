@@ -1,0 +1,109 @@
+{
+ "id": "farm",
+ "time": {"sec":0,"auto":0,"talk":0,"walk":0,"action":0},
+ "collision": {"areas":[[-12,-12,12,12]],"outline":[[-12,-12],[12,-12],[12,12],[-12,12]],"blocks":[],"ceiling":null,"bodyRadius":0.3,"walkableM2":547.56},
+ "marks": {"start":{"pos":[0,0,0],"yaw":3.142,"raw":[0,0,3.14],"used":["spawn"]},"near":{"pos":[1.4,0,-1.2],"yaw":-0.862,"raw":[1.4,-1.2,-0.86],"used":[]}},
+ "variants": {
+  "dusk": {
+   "kind": "light-scene",
+   "v": 1,
+   "id": "farm_dusk",
+   "set": "farm",
+   "variant": "dusk",
+   "indoor": false,
+   "time": {"sec":0,"auto":0,"talk":0,"walk":0,"action":0},
+   "bounds": [-12,0,-12,12,4,12],
+   "openings": [],
+   "portals": [],
+   "lights": [],
+   "sun": {"dir":[-0.43,0.3,-0.85],"color":"#ff9050","intensity":2.2},
+   "sky": {
+    "preset": "golden",
+    "zenith": "#2a3058",
+    "horizon": "#e08850",
+    "ground": "#e08850",
+    "intensity": 0.55,
+    "old": {
+     "name": "dusk",
+     "kind": "atmos",
+     "top": "#2a3058",
+     "hor": "#e08850",
+     "bot": "#e08850",
+     "sun": "#ff9050",
+     "sunK": 1,
+     "dir": [-0.5,0.12,-1],
+     "k": 1,
+     "p": [0.45,0.25,0.12,0]
+    }
+   },
+   "marks": {"start":{"pos":[0,0,0],"yaw":3.142}},
+   "colliders": [],
+   "cameras": {"vista":{"pos":[5,2,6],"target":[0,1.5,-20],"fov":55}},
+   "fx": [],
+   "spawns": [{"scene":"17.drive","role":"player","who":"helena","look":"helena3","mark":"start","pos":[0,0,0],"yaw":3.142}],
+   "spots": [],
+   "standing": [],
+   "seats": [],
+   "moves": [],
+   "crowd": {"count":0,"extras":[]},
+   "scenes": [{"scene":"17.drive","title":"First drive","date":"October 15, 1986","music":"road","pages":[235,237]}],
+   "games": [
+    {
+     "scene": "17.drive",
+     "step": 0,
+     "engine": "run",
+     "id": "truck",
+     "title": "A first drive alone",
+     "cfg": {"mode":"car","course":"country","len":900,"car":"truck"},
+     "away": true
+    }
+   ],
+   "effects": [],
+   "anchors": {},
+   "flags": {"open":true},
+   "ambience": "moor",
+   "materials": {"grass":1519.1,"gravel":300,"siding":264.6,"concrete":145.6,"roof":137.3,"plain":78.2,"hero":74.1,"planks":36.7,"brick":10.9,"win":9.2},
+   "props": [
+    {"id":"truck","pos":[1.5,0,-5],"yaw":3.142,"size":[2.01,1.78,5.22]},
+    {"id":"kit:house","pos":[18,0,5],"yaw":-1.571,"size":[9,6,7],"mat":"siding","color":"#d8d0c0","floors":2,"lit":1},
+    {"id":"kit:house","pos":[-22,0,-10],"yaw":1.571,"size":[12,5,10],"mat":"siding","color":"#8a2a20","floors":1,"lit":0}
+   ],
+   "solids": [],
+   "signs": [],
+   "scenery": [
+    {"kind":"terrain","mat":"grass","color":"#7a7a40","r":300,"amp":6,"soft":40},
+    {"kind":"peaks","r":700,"h":200,"color":"#5a5470","snow":"#f0d0c0","arc":[3.3,6],"pos":[0,0,0]}
+   ],
+   "old": {
+    "env": "dusk",
+    "envI": 0.55,
+    "bg": "#e08850",
+    "fog": ["#e08850",0.004],
+    "sun": ["#ff9050",2.2,[-0.5,0.35,-1]],
+    "bake": 1.5,
+    "rim": ["#ff9050",0.25],
+    "fill": ["#c0c8e0",0.12],
+    "amb": "#b0b0b8",
+    "ambI": 0.75,
+    "shadowR": 20,
+    "win": 0.25,
+    "out": true,
+    "grade": {"exposure":0.92,"bloom":0.05,"sat":1,"contrast":1.05,"vig":0.35},
+    "age": 0.7,
+    "ground": "#7d6c5e"
+   },
+   "layout": {
+    "era": "modern",
+    "seed": "farm:dusk",
+    "footprint": [-12,-12,12,12],
+    "y": 0,
+    "openings": [],
+    "blocks": [],
+    "keepClear": [],
+    "paths": [],
+    "marks": {"start":[0,0,0]},
+    "existing": [{"id":"truck","pos":[1.5,0,-5],"size":[2.01,1.78,5.22],"yaw":3.142}]
+   }
+  }
+ }
+}

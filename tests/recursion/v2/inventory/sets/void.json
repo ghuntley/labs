@@ -1,0 +1,281 @@
+{
+ "id": "void",
+ "time": {"sec":55.17,"auto":50.17,"talk":55.17,"walk":0,"action":0},
+ "collision": {"areas":[[-12,-12,12,12]],"outline":[[-12,-12],[12,-12],[12,12],[-12,12]],"blocks":[],"ceiling":null,"bodyRadius":0.3,"walkableM2":547.56},
+ "marks": {"start":{"pos":[0,0,0],"yaw":3.142,"raw":[0,0,3.14],"used":["spawn"]},"near":{"pos":[1.4,0,-1.2],"yaw":-0.862,"raw":[1.4,-1.2,-0.86],"used":[]}},
+ "variants": {
+  "line": {
+   "kind": "light-scene",
+   "v": 1,
+   "id": "void_line",
+   "set": "void",
+   "variant": "line",
+   "indoor": false,
+   "time": {"sec":38.9,"auto":33.9,"talk":38.9,"walk":0,"action":0},
+   "bounds": [-12,0,-12,12,4,12],
+   "openings": [],
+   "portals": [],
+   "lights": [],
+   "sun": {"dir":[0.3,0.81,0.51],"color":"#ffc890","intensity":1.2},
+   "sky": {
+    "preset": "night",
+    "zenith": "#010208",
+    "horizon": "#1a1430",
+    "ground": "#c08040",
+    "intensity": 0.1,
+    "old": {"name":"mind","kind":"mind","top":"#010208","hor":"#1a1430","bot":"#c08040","sun":"#ffd8a0","p":[0.6,0,0,0]}
+   },
+   "marks": {"start":{"pos":[0,0,0],"yaw":3.142}},
+   "colliders": [],
+   "cameras": {"vista":{"pos":[0,1.6,5],"target":[0,1.4,-5],"fov":55}},
+   "fx": [
+    {"name":"weather:motes","n":800,"color":"#ffd090","box":30},
+    {
+     "name": "ribbon",
+     "pos": [0,4,20],
+     "path": [
+      [0,4,20],
+      [2.58,3.63,5],
+      [3.94,2.62,-10],
+      [3.45,1.21,-25],
+      [1.34,-0.25,-40],
+      [-1.4,-1.4,-55],
+      [-3.49,-1.97,-70],
+      [-3.93,-1.81,-85],
+      [-2.53,-0.96,-100],
+      [0.07,0.37,-115],
+      [2.63,1.85,-130],
+      [3.95,3.13,-145]
+     ],
+     "color": "#80b0ff"
+    },
+    {
+     "name": "ribbon",
+     "pos": [5.05,-0.25,20],
+     "path": [
+      [5.05,-0.25,20],
+      [5.95,-1.4,5],
+      [4.05,-1.97,-10],
+      [0.25,-1.81,-25],
+      [-3.67,-0.96,-40],
+      [-5.87,0.37,-55],
+      [-5.3,1.85,-70],
+      [-2.24,3.13,-85],
+      [1.87,3.88,-100],
+      [5.1,3.93,-115],
+      [5.94,3.26,-130],
+      [3.98,2.04,-145]
+     ],
+     "color": "#ffc070"
+    },
+    {
+     "name": "ribbon",
+     "pos": [7.27,-0.96,20],
+     "path": [
+      [7.27,-0.96,20],
+      [3.42,0.37,5],
+      [-2.04,1.85,-10],
+      [-6.55,3.13,-25],
+      [-7.97,3.88,-40],
+      [-5.64,3.93,-55],
+      [-0.66,3.26,-70],
+      [4.63,2.04,-85],
+      [7.74,0.56,-100],
+      [7.22,-0.81,-115],
+      [3.3,-1.73,-130],
+      [-2.17,-1.99,-145]
+     ],
+     "color": "#80b0ff"
+    },
+    {
+     "name": "ribbon",
+     "pos": [1.41,3.88,20],
+     "path": [
+      [1.41,3.88,20],
+      [-5.3,3.93,5],
+      [-9.52,3.26,-10],
+      [-9.26,2.04,-25],
+      [-4.65,0.56,-40],
+      [2.15,-0.81,-55],
+      [7.94,-1.73,-70],
+      [9.99,-1.99,-85],
+      [7.34,-1.52,-100],
+      [1.24,-0.43,-115],
+      [-5.44,1.01,-130],
+      [-9.57,2.45,-145]
+     ],
+     "color": "#ffc070"
+    },
+    {
+     "name": "ribbon",
+     "pos": [-9.08,0.56,20],
+     "path": [
+      [-9.08,0.56,20],
+      [-12,-0.81,5],
+      [-9.27,-1.73,-10],
+      [-2.19,-1.99,-25],
+      [5.93,-1.52,-40],
+      [11.26,-0.43,-55],
+      [11.29,1.01,-70],
+      [6.01,2.45,-85],
+      [-2.09,3.53,-100],
+      [-9.21,3.99,-115],
+      [-12,3.72,-130],
+      [-9.14,2.78,-145]
+     ],
+     "color": "#80b0ff"
+    },
+    {
+     "name": "ribbon",
+     "pos": [-13.42,-1.52,20],
+     "path": [
+      [-13.42,-1.52,20],
+      [-7.71,-0.43,5],
+      [1.63,1.01,-10],
+      [10.21,2.45,-25],
+      [13.98,3.53,-40],
+      [11.18,3.99,-55],
+      [3.12,3.72,-70],
+      [-6.41,2.78,-85],
+      [-12.92,1.41,-100],
+      [-13.36,-0.06,-115],
+      [-7.51,-1.28,-130],
+      [1.87,-1.94,-145]
+     ],
+     "color": "#ffc070"
+    }
+   ],
+   "spawns": [{"scene":"22.upstream","role":"player","who":"barry","look":"barry","mark":"start","pos":[0,0,0],"yaw":3.142}],
+   "spots": [],
+   "standing": [{"pos":[0,0,0],"yaw":3.142,"pose":"stand","sec":38.9,"who":["barry"],"scenes":["22.upstream"]}],
+   "seats": [],
+   "moves": [],
+   "crowd": {"count":0,"extras":[]},
+   "scenes": [{"scene":"22.upstream","title":"Upstream","date":"","music":"awe","pages":[313,316]}],
+   "games": [
+    {
+     "scene": "22.upstream",
+     "step": 0,
+     "engine": "run",
+     "id": "line",
+     "title": "Travel up the river of memory",
+     "cfg": {"mode":"line","course":"line","len":1600},
+     "away": true
+    }
+   ],
+   "effects": [{"scene":"22.upstream","step":1,"fx":"color"}],
+   "anchors": {},
+   "flags": {"float":true,"open":true},
+   "ambience": "void",
+   "materials": {},
+   "props": [],
+   "solids": [],
+   "signs": [],
+   "scenery": [],
+   "old": {
+    "env": "night",
+    "envI": 0.1,
+    "bg": "#05070a",
+    "fog": null,
+    "bake": 3,
+    "rim": ["#ffc080",0.9],
+    "fill": ["#8090c0",0.3],
+    "amb": "#8090a8",
+    "ambI": 0.45,
+    "grade": {"bloom":0.07,"contrast":1.05,"vig":0.42,"sat":0.95},
+    "sun": ["#ffc890",1.2,[0.3,0.8,0.5]],
+    "age": 0.4
+   },
+   "layout": {
+    "era": "modern",
+    "seed": "void:line",
+    "footprint": [-12,-12,12,12],
+    "y": 0,
+    "openings": [],
+    "blocks": [],
+    "keepClear": [{"at":[0,0],"r":0.7}],
+    "paths": [],
+    "marks": {"start":[0,0,0]},
+    "existing": []
+   }
+  },
+  "dark": {
+   "kind": "light-scene",
+   "v": 1,
+   "id": "void_dark",
+   "set": "void",
+   "variant": "dark",
+   "indoor": false,
+   "time": {"sec":16.27,"auto":16.27,"talk":16.27,"walk":0,"action":0},
+   "bounds": [-12,0,-12,12,4,12],
+   "openings": [],
+   "portals": [],
+   "lights": [],
+   "sun": {"dir":[0.3,0.81,0.51],"color":"#7090ff","intensity":1.2},
+   "sky": {
+    "preset": "night",
+    "zenith": "#010208",
+    "horizon": "#06101e",
+    "ground": "#1a4a80",
+    "intensity": 0.1,
+    "old": {"name":"mind","kind":"mind","top":"#010208","hor":"#06101e","bot":"#1a4a80","sun":"#ffd8a0","p":[0.3,0,0,0]}
+   },
+   "marks": {"start":{"pos":[0,0,0],"yaw":3.142}},
+   "colliders": [],
+   "cameras": {"vista":{"pos":[0,1.6,5],"target":[0,1.4,-5],"fov":55}},
+   "fx": [{"name":"weather:motes","n":800,"color":"#80b0ff","box":30}],
+   "spawns": [{"scene":"9.pod","role":"player","who":"barry","look":"barry","mark":"start","pos":[0,0,0],"yaw":3.142}],
+   "spots": [],
+   "standing": [{"pos":[0,0,0],"yaw":3.142,"pose":"stand","sec":16.27,"who":["barry"],"scenes":["9.pod"]}],
+   "seats": [],
+   "moves": [],
+   "crowd": {"count":0,"extras":[]},
+   "scenes": [
+    {
+     "scene": "9.pod",
+     "title": "Inside the pod",
+     "date": "November 6, 2018",
+     "music": "dread",
+     "pages": [80,84],
+     "opening": "Darkness. Warm water. No edge to his body. The pod hums, and the deep recall takes hold."
+    }
+   ],
+   "games": [{"scene":"9.pod","step":1,"engine":"map","id":"rebuild","title":"Rebuild the memory","cfg":{"goal":120,"order":1},"away":true}],
+   "effects": [],
+   "anchors": {},
+   "flags": {"float":true,"open":true},
+   "ambience": "void",
+   "materials": {},
+   "props": [],
+   "solids": [],
+   "signs": [],
+   "scenery": [],
+   "old": {
+    "env": "night",
+    "envI": 0.1,
+    "bg": "#05070a",
+    "fog": null,
+    "bake": 3,
+    "rim": ["#60a0ff",0.9],
+    "fill": ["#8090c0",0.3],
+    "amb": "#8090a8",
+    "ambI": 0.45,
+    "grade": {"bloom":0.07,"contrast":1.05,"vig":0.42,"sat":0.95},
+    "sun": ["#7090ff",1.2,[0.3,0.8,0.5]],
+    "age": 0.4
+   },
+   "layout": {
+    "era": "modern",
+    "seed": "void:dark",
+    "footprint": [-12,-12,12,12],
+    "y": 0,
+    "openings": [],
+    "blocks": [],
+    "keepClear": [{"at":[0,0],"r":0.7}],
+    "paths": [],
+    "marks": {"start":[0,0,0]},
+    "existing": []
+   }
+  }
+ }
+}

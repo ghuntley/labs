@@ -1,0 +1,152 @@
+{
+ "id": "hill",
+ "time": {"sec":64.87,"auto":46.87,"talk":64.87,"walk":0,"action":0},
+ "collision": {"areas":[[-10,-10,10,10]],"outline":[[-10,-10],[10,-10],[10,10],[-10,10]],"blocks":[],"ceiling":null,"bodyRadius":0.3,"walkableM2":376.36},
+ "marks": {
+  "start": {"pos":[0,0,0],"yaw":3.142,"raw":[0,0,3.14],"used":["spawn"]},
+  "near": {"pos":[1.4,0,-1.2],"yaw":-0.862,"raw":[1.4,-1.2,-0.86],"used":["spawn"]}
+ },
+ "variants": {
+  "night": {
+   "kind": "light-scene",
+   "v": 1,
+   "id": "hill_night",
+   "set": "hill",
+   "variant": "night",
+   "indoor": false,
+   "time": {"sec":64.87,"auto":46.87,"talk":64.87,"walk":0,"action":0},
+   "bounds": [-10,0,-10,10,4,10],
+   "openings": [],
+   "portals": [],
+   "lights": [
+    {
+     "id": "l0",
+     "type": "point",
+     "pos": [0,4,-6],
+     "color": [1,0.43,0.22],
+     "intensity": 30,
+     "range": 24,
+     "fixture": "fill",
+     "old": {"pos":[0,4,-6],"i":3,"r":16,"f":0.1}
+    }
+   ],
+   "sun": {"dir":[-0.43,0.64,-0.64],"color":"#90a8e0","intensity":0.9},
+   "sky": {
+    "preset": "moonlit",
+    "zenith": "#04060c",
+    "horizon": "#2a2434",
+    "ground": "#2a2434",
+    "intensity": 0.15,
+    "old": {
+     "name": "night",
+     "kind": "atmos",
+     "top": "#04060c",
+     "hor": "#2a2434",
+     "bot": "#2a2434",
+     "sun": "#90a8e0",
+     "sunK": 0.25,
+     "dir": [-0.4,0.6,-0.6],
+     "k": 1,
+     "p": [0.3,0.25,0,1]
+    }
+   },
+   "marks": {"start":{"pos":[0,0,0],"yaw":3.142},"near":{"pos":[1.4,0,-1.2],"yaw":-0.862}},
+   "colliders": [],
+   "cameras": {"vista":{"pos":[-2,2,5],"target":[0,0,-30],"fov":55}},
+   "fx": [
+    {"name":"halo","color":"#ffb070","scale":220,"k":1.5,"pos":[-120,-40,-520]},
+    {"name":"halo","color":"#ffffff","scale":88,"k":2,"pos":[-120,-40,-520]},
+    {"name":"halo","color":"#ffc090","scale":200,"k":1.2,"pos":[400,-80,-700]}
+   ],
+   "spawns": [
+    {"scene":"20.hill","role":"player","who":"barry","look":"barry","mark":"start","pos":[0,0,0],"yaw":3.142},
+    {"scene":"20.hill","role":"cast","who":"slade","look":"slade3","mark":"near","pos":[1.4,0,-1.2],"yaw":-0.862}
+   ],
+   "spots": [],
+   "standing": [
+    {"pos":[0,0,0],"yaw":3.142,"pose":"stand","sec":64.87,"who":["barry"],"scenes":["20.hill"]},
+    {"pos":[1.4,0,-1.2],"yaw":-0.862,"pose":"stand","sec":64.87,"who":["slade"],"scenes":["20.hill"]}
+   ],
+   "seats": [],
+   "moves": [],
+   "crowd": {"count":0,"extras":[]},
+   "scenes": [
+    {
+     "scene": "20.hill",
+     "title": "Above the bay",
+     "date": "April 16, 2019",
+     "music": "awe",
+     "pages": [294,297],
+     "opening": "Reality splits open in white light over the bay. Then again over Palo Alto."
+    }
+   ],
+   "games": [
+    {"scene":"20.hill","step":1,"engine":"deduce","id":"loophole","title":"Understand the loophole","cfg":{}},
+    {"scene":"20.hill","step":3,"engine":"run","id":"hill","title":"Reach Helena in time","cfg":{"mode":"foot","course":"hill","len":280},"away":true}
+   ],
+   "effects": [{"scene":"20.hill","step":0,"fx":"flash"}],
+   "anchors": {"doom":{"pos":[-120,-40,-520]}},
+   "gaze": [-60,-20,-480],
+   "flags": {"open":true,"night":true},
+   "ambience": "moor",
+   "materials": {"grass":1532,"propCut":472.9},
+   "props": [
+    {"id":"bridge","pos":[-120,-110,-480],"yaw":0.5,"size":[800.51,112.74,27.2],"scale":0.8,"tint":"#ff7050"},
+    {"id":"kit:tree","pos":[6.27,-4.01,16.35],"yaw":0,"size":[7,10,7]},
+    {"id":"kit:tree","pos":[-17.95,-4.01,17.76],"yaw":0,"size":[7,10,7]}
+   ],
+   "scatter": {
+    "kit:tree": [
+     [-14.62,-4.01,22.15,0,10],
+     [-20.9,-4.01,26.07,0,10],
+     [1.52,-4.01,25.01,0,10],
+     [24.62,-4.01,13.11,0,10],
+     [-23.97,-4.01,22.67,0,10],
+     [-0.17,-4.01,27.87,0,10]
+    ]
+   },
+   "solids": [],
+   "signs": [],
+   "scenery": [
+    {"kind":"terrain","mat":"grass","color":"#4a5a3a","r":500,"custom":true},
+    {"kind":"grass","rect":[-20,-20,20,20],"n":600,"h":0.7,"color":"#a0a890"},
+    {"kind":"water","rect":[-1400,-1400,1400,-100],"y":-110,"color":"#060a12","wave":0.3},
+    {"kind":"skyline","r":[50,300],"h":[30,200],"arc":[0,6.28],"n":60,"lit":0.6,"pos":[250,-110,-800]}
+   ],
+   "old": {
+    "env": "night",
+    "envI": 0.15,
+    "bg": "#2a2434",
+    "fog": ["#2a2434",0.002],
+    "sun": ["#90a8e0",0.9,[-0.4,0.6,-0.6]],
+    "bake": 2.6,
+    "rim": ["#90a8e0",0.5],
+    "fill": ["#c0c8e0",0.16],
+    "amb": "#6070a0",
+    "ambI": 0.4,
+    "shadowR": 20,
+    "win": 1,
+    "out": true,
+    "grade": {"exposure":1.1,"bloom":0.09,"sat":1,"contrast":1.05,"vig":0.35},
+    "age": 0.7,
+    "ground": "#3c4a2f"
+   },
+   "layout": {
+    "era": "modern",
+    "seed": "hill:night",
+    "footprint": [-10,-10,10,10],
+    "y": 0,
+    "openings": [],
+    "blocks": [],
+    "keepClear": [{"at":[0,0],"r":0.7},{"at":[1.4,-1.2],"r":0.7}],
+    "paths": [],
+    "marks": {"start":[0,0,0],"near":[1.4,0,-1.2]},
+    "existing": [
+     {"id":"bridge","pos":[-120,-110,-480],"size":[800.51,112.74,27.2],"yaw":0.5},
+     {"id":"kit:tree","pos":[6.27,-4.01,16.35],"size":[7,10,7],"yaw":0},
+     {"id":"kit:tree","pos":[-17.95,-4.01,17.76],"size":[7,10,7],"yaw":0}
+    ]
+   }
+  }
+ }
+}
