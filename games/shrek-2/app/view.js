@@ -22,7 +22,7 @@ export async function createView(canvas, o = {}) {
   const people = {
     preload: refs => Promise.all(Object.values(libs).map(l => l.preload(refs.filter(r => owner(r) === l)))),
     create(ref, p) { try { return owner(ref).create(ref, p) || standIn(ref, p); } catch (e) { fault('figure ' + ref, e); return standIn(ref, p); } },
-    prop: (id, p) => beasts.prop(id, p), crowd: (n, p) => folk.crowd(n, p),
+    prop: (id, p) => beasts.prop(id, p), crowd: (n, p) => folk.crowd(n, { ...p, g: V.g, world: V.g?.world, stage: V.g?.stageId, variant: V.g?.variant }),
     ready: () => Promise.all(Object.values(libs).map(l => l.ready?.())), trim() { for (const l of Object.values(libs)) l.trim?.(); },
   };
   const faults = new Set();
