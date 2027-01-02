@@ -437,7 +437,7 @@ export class Animator {
     }
     const bw = a.marks?.carrier && kind !== 'lie' && !(c.busy & 1) && free > 0.5 && !a.hands?.L ? 1 : 0;
     this.babyW = this.snap ? bw : damp(this.babyW, bw, 5, dt);
-    if (this.babyW > 0.02 && this.chestAt) { const p = this.chestAt; this.rig.at(v2, B.upperChest, p[0] + 0.14, p[1] + 0.1, p[2] + 0.03); c.solveHand(0, 'c', v2[0], v2[1], v2[2], BABY, this.babyW); }
+    if (this.babyW > 0.02 && this.chestAt) { const p = this.chestAt, m = p.baby || BABY_SIZE; this.rig.at(v2, B.upperChest, p[0] + m.w + 0.035, p[1] + 0.13, p[2] + 0.02); c.solveHand(0, 'c', v2[0], v2[1], v2[2], BABY, this.babyW); }
   }
 
   gaze(dt, a, ctx, kind, allow) {
@@ -541,7 +541,7 @@ export class Animator {
 }
 const UPPER_FULL = mask(i => (i === 0 || i >= B.thighL ? 0 : 1));
 const REACH = { g: 'open' };
-const BABY = { f: [-0.6, 0.3, 0.7], n: [-0.5, 0.6, -0.5], g: 'relax' };
+const BABY = { f: [-0.45, 0.1, 1], n: [-1, 0.3, -0.3], g: 'relax', e: [0.8, -1, -0.3] }, BABY_SIZE = { w: 0.085 };
 
 export function talkStyle(l) {
   switch (l.mood) {

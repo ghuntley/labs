@@ -102,9 +102,9 @@ function pushArms(c) { for (const s of [L, R]) c.to(s, sg(s) * 0.22 * c.k, 1.05 
 // Tips the whole trunk forward over the feet.
 function tip(c, a, drop = 0) { const r = c.rig; c.plant(); r.wp[1] -= drop * c.k; r.bend(B.hips, a, 0, 0); c.settle(); }
 function baby(c, t, rock = 0) {
-  const p = c.anim.chestAt || [0, 1, 0.28];
-  c.on(L, B.upperChest, p[0] + 0.03, p[1] - 0.01, p[2] + 0.02, H([-1, 0, 0.4], [0, 1, 0], 'relax', [0.6, -1, -0.2]));
-  c.on(R, B.upperChest, p[0] - 0.06, p[1] + 0.2 + rock * 0.01, p[2] + 0.12, H([-1, 0.2, 0], [0, 0, -1], 'relax', [0.8, -1, 0]));
+  const p = c.anim.chestAt || [0, 1, 0.28], m = p.baby || { w: 0.085, front: 0.12 }, pad = c.a?.marks?.carrier ? 0.02 : 0.005;
+  c.on(L, B.upperChest, p[0] + 0.02, p[1] - 0.005 - pad, p[2] + 0.04, H([-1, 0, 0.5], [0, 1, 0], 'relax', [0.7, -1, -0.2]));
+  c.on(R, B.upperChest, p[0] - m.w * 0.55, p[1] + 0.12 + rock * 0.01, p[2] + m.front * 0.85 + pad, H([-1, 0.2, 0.35], [-0.4, 0, -1], 'relax', [0.8, -1, 0]));
 }
 function guard(c, t = 0) {
   c.reach(L, 'c', 0.1, 0.08 + osc(t, 1.5) * 0.01, 0.36, GUARD); c.reach(R, 'c', 0.1, 0.06, 0.24, GUARD);

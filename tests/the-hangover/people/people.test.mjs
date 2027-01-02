@@ -251,3 +251,16 @@ test('crowded scenes spend detail and shadows on the nearest and most important'
   assert.ok(L.filter(f => f.wantSoft).length <= FEEL.softHairMax[2]);
   budget(L, 0); assert.ok(L.every(f => !f.wantCast && !f.wantSoft));
 });
+
+test('the carrier and satchel fit the body that wears them', async () => {
+  const { decodeMesh } = await import('../../../games/the-hangover/js/people/model.js');
+  const { buildGear, chestFit } = await import('../../../games/the-hangover/js/people/gear.js');
+  for (const who of ['alan', 'assistant', 'phil']) {
+    const e = entries.find(x => x.who === who), pk = read(`b/${[].concat(e.b)[0]}.bin`), m = decodeMesh(pk, pk.mesh[0]), F = frame(who), at = chestFit(F, m);
+    assert.ok(at[2] > F.front - 0.05 && at[2] < Math.max(F.front, F.belly) + 0.12, `${who}: chest socket at ${at[2]}`);
+    for (const g of ['carrier', 'satchel']) {
+      const geo = buildGear(F, { [g]: 1 }, at, m);
+      assert.ok(geo.attributes.position.array.every(Number.isFinite) && geo.index.count > 300, `${who} ${g}`);
+    }
+  }
+});

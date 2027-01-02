@@ -12,11 +12,13 @@ import { findTable, findWheel } from './around.js';
 import { budget } from './detail.js';
 import { makeShading, figureUniforms, hairDepth } from './shade.js';
 import { FEEL } from './tuning.js';
-import { buildGear, palette, GEAR } from './gear.js';
+import { buildGear, palette, GEAR, chestFit } from './gear.js';
+import { measureBaby } from './drape.js';
 import { resolve, wanted, voiceOf, GENERIC } from './casting.js';
 import { makeCrowd, crowdKit } from './crowd.js';
 
 const DIR = 'assets/people/';
+let babyFit = null; // measured once from the baby model in use
 const LEADS = new Set(['phil', 'stu', 'alan', 'doug']);
 const srgb = a => new THREE.Color().setRGB(a[0], a[1], a[2], THREE.SRGBColorSpace);
 
@@ -170,8 +172,7 @@ export async function createPeople(R) {
       const pin = (n, bone, x, y, z) => { const s = this.sockets[n]; bones[bone].add(s); s.position.set(x - J[bone * 3], y - J[bone * 3 + 1], z - J[bone * 3 + 2]); s.quaternion.identity(); };
       for (const S of SIDE) { const s = this.sockets[S.s]; bones[S.hand].add(s); s.position.set(S.sg * F.palm, -0.03 * F.k, 0); }
       pin('head', B.head, 0, fit.eye[1], fit.skull[2]);
-      const cy = 0.95 * F.k + 0.05, cz = Math.max(0.28 * 0.8, Math.max(F.depth(cy, 1), F.depth(cy + 0.2, 1), F.depth(cy + 0.35, 1)) + 0.11);
-      this.chestAt = [0, cy, cz]; pin('chest', B.upperChest, 0, cy, cz);
+      this.anim = null; this.exact = false; bones[B.upperChest].add(this.sockets.chest); this.fitChest(false);
       pin('back', B.upperChest, 0, J[B.upperChest * 3 + 1] - 0.1, -F.back - 0.05); this.sockets.back.rotation.y = Math.PI;
       const old = this.anim;
       this.anim = new Animator(lib, F, { who: this.who, fem: e.f ?? this.def.build === 'f', build: this.def.build, seed: this.seed, glasses: !!e.glasses, manner: e.manner });
@@ -192,6 +193,12 @@ export async function createPeople(R) {
       this.update(0, this.a, this.ctx || {});
       evict(FEEL.keepUnused[level()] + 8);
     }
+    // Seats whatever is carried on the chest snugly against it.
+    fitChest(exact) {
+      const J = this.F.J, b = B.upperChest * 3, s = this.sockets.chest, at = (this.chestAt = chestFit(this.F, exact ? this.body.meshes[0] : null, babyFit || undefined));
+      s.position.set(at[0] - J[b], at[1] - J[b + 1], at[2] - J[b + 2]); s.rotation.set(-at.tilt, 0, 0);
+      this.fitted = babyFit; this.exact = exact; if (this.anim) this.anim.chestAt = at; this.gearKey = null;
+    }
     dropGear() { if (this.gear) { this.gear.geometry.dispose(); this.gear.material.dispose(); this.gear.removeFromParent(); this.gear = null; } }
     // Rebuilds worn gear when what is worn changes.
     dress(a) {
@@ -199,6 +206,12 @@ export async function createPeople(R) {
       let shades = M('shades');
       // putting shades on or taking them off in a gesture sticks until the mark itself changes
       if (an.latch) { if (an.latch.was !== shades) an.latch = null; else shades = an.latch.on; }
+      const held = this.sockets.chest.children[0];
+      if (held || M('carrier')) {
+        // measured once the baby has been posed
+        if (held && !babyFit && (this.tries = (this.tries || 0) + 1) > 3) babyFit = measureBaby(held);
+        if (!this.exact || this.fitted !== babyFit) this.fitChest(true);
+      }
       const hood = M('hood'); let key = '';
       const want = this.want || (this.want = {});
       for (const g of GEAR) {
@@ -209,7 +222,7 @@ export async function createPeople(R) {
       if (key === this.gearKey) return;
       this.gearKey = key; this.dropGear();
       if (!key) return;
-      const g = buildGear(this.F, want, this.chestAt); if (!g) return;
+      const g = buildGear(this.F, want, this.chestAt, this.body.meshes[0]); if (!g) return;
       const P = palette(); this.gear = skinned(g, shading.body(P.map, P.nrm, this.U), this.skel); this.bulky = !!(want.carrier || want.satchel || want.hood); this.gear.castShadow = this.casts && !this.lod && this.bulky; this.group.add(this.gear);
     }
     reset() { this.anim?.reset(); this.face.snap = true; }
