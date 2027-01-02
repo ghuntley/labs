@@ -67,7 +67,7 @@ export async function install({ R, stage, audio, voices, hud, SETS, STORY, Game,
       audio.stopAll?.(0); stage.silence(); stage.time = 0; stage.warp = 0; stage.bars = 0; stage.flashK = 0; stage.hurtK = 0; stage.rig.override = null; stage.rig.t = 0; stage.rig.side = 1; stage.rig.talkN = 0; stage.rig.mode = 'follow';
       clips.clear(); cur = null; spoken = []; clock = 0; mute = !!o.mute;
       await voices.load(chapter.id, 30);
-      g = new Game({ sets: SETS, lines, voice, seed: o.seed || 7 }); g.botPick = o.pick || 0;
+      g = new Game({ sets: SETS, lines, voice, seed: o.seed || 7, deft: true }); g.botPick = o.pick || 0;
       quiet = true; g.start(chapter, { scene: si, beat });
       if (o.line) for (let n = 0; n < 6000 && !g.leaving && !g.line?.l.text.includes(o.line); n++) { const i = botInput(g); if (g.line && !g.line.over) { g.line.t = g.line.dur; } g.update(1 / 30, i); g.events.length = 0; }
       for (let n = 0; n < (o.skip || 0) * 30; n++) tick(1 / 30);

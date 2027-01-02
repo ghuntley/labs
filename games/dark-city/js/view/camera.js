@@ -118,7 +118,20 @@ export class Rig {
     else if (this.idle > 1.5 && me.speed > 1 && inp && inp.my > 0.3 && !g.tuner.holding) c.yaw = turnTo(c.yaw, me.yaw, F.camAuto * dt * (task?.run ? 2 : 1));
     if (g.tuner.held && g.tuner.held.b && this.idle > 0.5) c.yaw = turnTo(c.yaw, yawTo(me.p, g.tuner.held.aim()), 0.8 * dt);
 
-    const cp = Math.cos(c.pitch), f = [Math.sin(c.yaw) * cp, -Math.sin(c.pitch), Math.cos(c.yaw) * cp];
+    const room = (yaw, pitch) => { const q = Math.cos(pitch); return g.world.ray(this.pivot, [-Math.sin(yaw) * q, Math.sin(pitch), -Math.cos(yaw) * q], dist + 0.3, 'cam') - 0.25; };
+    const kind = task?.b.k, roaming = !veh && !me.fly && !g.tuner.holding && ['go', 'find', 'follow', 'sneak', 'chase'].includes(kind);
+    if (this.snap && roaming && !sc.fixedYaw) { // arriving with a wall at one's back: step aside for a clearer view
+      const want = Math.min(dist, 2.2); let best = room(c.yaw, c.pitch), pick = 0;
+      if (best < want * 0.7) {
+        for (const o of [0.35, -0.35, 0.7, -0.7, 1.05, -1.05]) { const r = Math.min(want, room(c.yaw + o, c.pitch)) - Math.abs(o) * 0.5; if (r > best + 0.3) { best = r; pick = o; } }
+        c.yaw += pick;
+      }
+    }
+    // cramped against a wall, climb and look down over the shoulder
+    let lift = 0;
+    if (!veh && !me.fly) { const r0 = room(c.yaw, c.pitch); if (r0 < 1.6) lift = clamp((1.6 - r0) * 0.45, 0, 0.5); }
+    this.lift = this.snap ? lift : damp(this.lift || 0, lift, 4, dt);
+    const pitch = Math.min(1.2, c.pitch + this.lift), cp = Math.cos(pitch), f = [Math.sin(c.yaw) * cp, -Math.sin(pitch), Math.cos(c.yaw) * cp];
     const sh = veh || me.fly ? 0 : (sc.shoulder ?? F.camShoulderM) * (inside ? 0.8 : 1);
     let piv = [this.pivot[0] - Math.cos(c.yaw) * sh, this.pivot[1], this.pivot[2] + Math.sin(c.yaw) * sh];
     if (sh) piv = this.fit(g, this.pivot, piv, 0.15);
@@ -128,7 +141,7 @@ export class Rig {
     this.dist = free < this.dist ? damp(this.dist, free, F.camIn, dt) : damp(this.dist, free, F.camOut, dt);
     if (this.snap) this.dist = free;
     const pos = [piv[0] + back[0] * this.dist, piv[1] + back[1] * this.dist, piv[2] + back[2] * this.dist];
-    const at = [piv[0] + f[0] * 4, piv[1] + f[1] * 4, piv[2] + f[2] * 4];
+    const lp = c.pitch + this.lift * 0.6, lc = Math.cos(lp), at = [piv[0] + Math.sin(c.yaw) * lc * 4, piv[1] - Math.sin(lp) * 4, piv[2] + Math.cos(c.yaw) * lc * 4];
     let fov = sc.fov || (inside ? F.fovInDeg : F.fovDeg);
     if (me.speed > 3.5 || (veh && task?.v > 10) || me.fly) fov += F.fovRunAdd;
     if (g.tuner.holding) fov += F.fovTuneAdd;
