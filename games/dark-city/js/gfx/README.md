@@ -138,7 +138,7 @@ Shadows of local lamps share one atlas. `high` holds eleven spots and two omni l
 
 ## Light on faces
 
-In staged shots the renderer lights the subject of `shot` itself. Around that person the set's lamps, ambient light and the standing rim and fill are turned down, and one key comes in from the side on which the strongest lamp of the set stands, in that lamp's colour. A little fill in the colour of the room and one restrained rim complete it. From `medium` up the key casts a sharp shadow of the subject's own features, hat and hands. A second face near the subject takes the same light. The rig fades out as the frame grows wider than about two metres, and is off in play.
+In staged shots the renderer lights the subject of `shot` itself. Around that person the set's lamps, ambient light and the standing rim and fill are turned down, and one key comes in from the side on which the strongest lamp of the set stands, in that lamp's colour. A little fill in the colour of the room and one restrained rim complete it. From `medium` up the key casts a sharp shadow of the subject's own features, hat and hands. Under a hat the key comes down below the brim, and where a tall collar closes in the sides too (`fig.collar`, or garments named like `carapace`, `collar` or `cape`) it comes round toward the front. A second face near the subject takes the same light. The rig fades out as the frame grows wider than about two metres, and is off in play.
 
 Anything that may carry `light` (a shot, `cam(c, o)`, `say(g, o)`, the result of a shot `fn`, `{ shotLight: l }`, the scene field `light`) accepts:
 
@@ -193,7 +193,8 @@ Every look passes through a low-key refit (`grade.js`) after the set's own `look
 - `env.ownFaceLight = true`: this set lights its own faces. The rig stays off and leaves the set's lamps alone. A shot may still ask for the rig with its own `light`. Same as `env.shotLight = false`.
 - `env.trim = false` drops only the trim table.
 
-`opening`, and the relit `alley`, `goodwinSt` and `avenue`, are treated as both until they say otherwise. `?gfx=nograde` turns the refit off everywhere. `R.shared.uExposure` remains the exposure effects should follow.
+`opening` is treated as both until it says otherwise. The `memory` and `flashback` looks split the picture into two tones by the colour of each surface: cool and neutral colours (sky, sea, white cloth) go to cyan and warm ones (sand, wood) to ochre, with skin spared in part. A set tunes this through `env.trim = { fit: { split, splitCool, splitWarm, splitAt, splitDeep, ev, ... } }`; `split: 0` turns it off and `grade.js` lists every field.
+`?gfx=nograde` turns the refit off everywhere. `R.shared.uExposure` remains the exposure effects should follow.
 
 ## Trims
 
