@@ -11,13 +11,13 @@ export const NET = {
   chargeBase: 80, chargePerSeat: 30, chargeRate: 8, chargeBurst: 40, surgeMs: 12000,
   linkRate: 3000, linkBurst: 6000, maxFoe: 63, maxHits: 6,
   // spar
-  hp: 1000, readyMs: 3000, roundMs: 75000, overMs: 3500, doneMs: 7000, wins: 2, sparRate: 220, sparBurst: 400, sparMaxHit: 250,
+  hp: 1000, readyMs: 3000, roundMs: 75000, overMs: 3500, doneMs: 7000, wins: 2, sparRate: 160, sparBurst: 320, sparMaxHit: 160, sparAckMs: 1500,
   // siege
-  maxFoes: 12, breakMs: 5000, wipeMs: 6000, siegeRate: 2500, siegeBurst: 6000,
+  maxFoes: 14, breakMs: 6000, wipeMs: 7000, siegeRate: 2500, siegeBurst: 6000,
 };
 export const EMOTES = ['Follow me', 'Nice one', 'Need help', 'On my way', 'Whoa'];
 export const ROSTER = ['neo:coat', 'trinity:leather', 'morpheus:coat', 'smith:suit', 'switch:white', 'apoc:coat'];
-export const FLAG = { DOWN: 1, CINE: 2, HIDDEN: 4, FOCUS: 8, AIR: 16, CROUCH: 32 };
+export const FLAG = { DOWN: 1, CINE: 2, HIDDEN: 4, FOCUS: 8, AIR: 16, CROUCH: 32, FIRE: 64 };
 
 const int = (n, lo, hi) => Number.isSafeInteger(n) && n >= lo && n <= hi;
 const exact = (v, ...keys) => v !== null && typeof v === 'object' && !Array.isArray(v) && Object.keys(v).length === keys.length && keys.every(k => Object.hasOwn(v, k));
@@ -50,7 +50,7 @@ const here = (w, table) => Object.keys(table).map(Number).filter(id => book(w).o
 
 // ---------------------------------------------------------------- link: the shared broadcast over the campaign
 // k = chapter*32+beat, m = set hash, c = cumulative charge, n = hit batch, h = [[foeKey, permille]]
-export const validLink = (s, prev) => exact(s, 'k', 'm', 'p', 'f', 'c', 'n', 'h') && int(s.k, 0, 2047) && int(s.m, 0, 2 ** 31) && pose(s.p) && int(s.f, 0, 63) &&
+export const validLink = (s, prev) => exact(s, 'k', 'm', 'p', 'f', 'c', 'n', 'h') && int(s.k, 0, 2047) && int(s.m, 0, 2 ** 31) && pose(s.p) && int(s.f, 0, 255) &&
   int(s.c, prev?.c ?? 0, NET.maxCount) && int(s.n, prev?.n ?? 0, 1e9) && hits(s.h);
 export const chargeGoal = n => NET.chargeBase + NET.chargePerSeat * Math.max(0, n - 1);
 export const link = {
@@ -76,11 +76,18 @@ export const link = {
 
 // ---------------------------------------------------------------- spar and siege share one wire shape
 // r = round, n = hit batch, h = hits, f = flags
-export const validArena = (s, prev) => exact(s, 'r', 'p', 'f', 'n', 'h') && int(s.r, 0, 1e9) && pose(s.p) && int(s.f, 0, 63) && int(s.n, prev?.n ?? 0, 1e9) && hits(s.h);
+export const validArena = (s, prev) => exact(s, 'r', 'p', 'f', 'n', 'h') && int(s.r, 0, 1e9) && pose(s.p) && int(s.f, 0, 255) && int(s.n, prev?.n ?? 0, 1e9) && hits(s.h);
 
 function sparRound(w, now) {
   w.r++; w.ph = 1; w.until = now + NET.readyMs; w.win = 0;
-  for (const id in w.seats) { w.seats[id].hp = NET.hp; delete book(w).bud[id]; }
+  for (const id in w.seats) { Object.assign(w.seats[id], { hp: NET.hp, q: [0, 0, 0], o: 0, at: 0 }); delete book(w).bud[id]; }
+}
+// Sparring wire codes. The attacker claims a strike; the defender judges it and reports what landed.
+export const STRIKE = { LIGHT: 0, HEAVY: 1, SURE: 2, TOOK: 3, AVOIDED: 4 };
+function sparHurt(w, id, d, now) {
+  const s = w.seats[id]; if (!s || d <= 0) return;
+  s.hp = Math.max(0, s.hp - d);
+  if (!s.hp) sparEnd(w, w.pair.find(x => x !== +id), now);
 }
 function sparReset(w) { w.r++; w.ph = 0; w.until = 0; w.win = 0; w.pair = []; for (const id in w.seats) { w.seats[id].hp = NET.hp; w.seats[id].w = 0; } }
 function sparStart(w, now) { const l = here(w, w.seats); if (l.length < 2) return false; sparReset(w); w.pair = l.slice(0, 2); sparRound(w, now); return true; }
@@ -100,6 +107,11 @@ export const spar = {
     if (!w.ph) sparStart(w, now);
   },
   tick(w, now) {
+    if (w.ph === 2) for (const id of w.pair) {
+      const s = w.seats[id];
+      // A defender who never answers takes the full blow.
+      if (s?.o > 0 && now - s.at >= NET.sparAckMs) { const d = s.o; s.o = 0; sparHurt(w, id, d, now); return true; }
+    }
     if (!w.ph || now < w.until) return false;
     if (w.ph === 1) { w.ph = 2; w.until = now + NET.roundMs; }
     else if (w.ph === 2) { const [a, b] = w.pair, ha = w.seats[a]?.hp ?? 0, hb = w.seats[b]?.hp ?? 0; sparEnd(w, ha === hb ? 0 : ha > hb ? a : b, now); }
@@ -108,32 +120,47 @@ export const spar = {
     return true;
   },
   reduce(w, s, prev, { seatId, now }) {
-    const me = w.seats[seatId] ||= { hp: NET.hp, w: 0, m: 0 };
+    const me = w.seats[seatId] ||= { hp: NET.hp, w: 0, m: 0, q: [0, 0, 0], o: 0, at: 0 };
     if (!w.ph) { sparStart(w, now); return w; }
     if (!prev || s.n <= prev.n || s.r !== w.r || w.ph !== 2 || !w.pair.includes(seatId)) return w;
     const them = w.seats[w.pair.find(id => id !== seatId)];
     for (let i = 0; i < s.h.length; i += 2) {
-      const d = spend(w, seatId, 'd', Math.min(s.h[i + 1], NET.sparMaxHit), NET.sparRate, NET.sparBurst, now);
-      them.hp = Math.max(0, them.hp - d);
-      if (!them.hp) { sparEnd(w, seatId, now); break; }
+      const k = s.h[i], v = s.h[i + 1];
+      if (k <= STRIKE.SURE) {
+        const d = spend(w, seatId, 'd', Math.min(v, NET.sparMaxHit), NET.sparRate, NET.sparBurst, now);
+        if (d <= 0) continue;
+        if (!them.o) them.at = now;
+        them.q[k] = Math.min(1e6, them.q[k] + d); them.o += d;
+      } else if (k === STRIKE.TOOK || k === STRIKE.AVOIDED) {
+        const d = Math.min(me.o, v); me.o -= d; me.at = now;
+        if (k === STRIKE.TOOK) { sparHurt(w, seatId, d, now); if (w.ph !== 2) break; }
+      }
     }
     return w;
   },
 };
 
 // Siege waves. Clients derive the same roster from (seed, wave, count).
-export const waveSize = (wave, players) => Math.min(NET.maxFoes, (isBoss(wave) ? 2 : 3 + Math.min(wave, 5)) + (Math.max(1, players) - 1) * 2);
 export const isBoss = wave => wave % 5 === 4;
+export const waveSize = (wave, players) => Math.min(NET.maxFoes, (isBoss(wave) ? 3 + Math.min(3, Math.floor(wave / 5)) : 5 + Math.min(5, Math.floor(wave * 0.75))) + (Math.max(1, players) - 1) * 2);
 export const SIEGE_SETS = ['dojo', 'construct'];
 const mix = s => { s = Math.imul((s ^ 0x9e3779b9) >>> 0, 0x85ebca6b); s ^= s >>> 13; s = Math.imul(s, 0xc2b2ae35); return (s ^ (s >>> 16)) >>> 0; };
+// Armed players burn through health quickly, so these sit well above story values.
+const SIEGE_HP = { thug: 130, cop_melee: 150, cop: 120, guard: 110, soldier: 170, swat: 200, heavy: 480, agent: 420 };
+const SIEGE_TIERS = [['thug', 'thug', 'cop_melee', 'cop'], ['thug', 'cop_melee', 'cop', 'guard', 'soldier'], ['cop', 'guard', 'soldier', 'swat', 'cop_melee', 'soldier'], ['soldier', 'swat', 'heavy', 'guard', 'cop_melee', 'swat'], ['soldier', 'swat', 'heavy', 'swat', 'agent', 'soldier']];
+const SIEGE_BOSSES = [{ type: 'agent', cast: 'jones', name: 'Agent Jones', hp: 700 }, { type: 'agent_boss', cast: 'brown', name: 'Agent Brown', hp: 950 }, { type: 'boss_smith', cast: 'smith', name: 'Agent Smith', hp: 1300 }];
 export function waveFoes(seed, wave, n) {
-  const tiers = [['thug', 'cop_melee'], ['thug', 'cop_melee', 'cop', 'guard'], ['cop', 'guard', 'soldier', 'swat', 'cop_melee'], ['soldier', 'swat', 'heavy', 'guard', 'agent']];
-  const tier = tiers[Math.min(3, Math.floor(wave / 2))];
+  const tier = SIEGE_TIERS[Math.min(SIEGE_TIERS.length - 1, Math.floor(wave / 2))];
+  const hpK = 1 + Math.min(wave, 30) * 0.07, dmgMul = +(1 + Math.min(wave, 30) * 0.06).toFixed(2);
+  let agents = 0;
   return Array.from({ length: n }, (_, i) => {
     const r = mix(seed + wave * 131 + i * 7);
-    if (isBoss(wave) && i === 0) return { type: wave % 10 === 9 ? 'boss_smith' : 'agent_boss', boss: true, hp: 500 + wave * 40 };
-    const type = tier[r % tier.length];
-    return { type, hp: Math.round(({ thug: 60, cop_melee: 60, cop: 60, guard: 70, soldier: 90, swat: 100, heavy: 180, agent: 260 }[type]) * (1 + wave * 0.06)) };
+    if (isBoss(wave) && i === 0) { const k = Math.floor(wave / 5), b = SIEGE_BOSSES[Math.min(k, 2)]; return { ...b, boss: true, hp: Math.round(b.hp * (1 + Math.max(0, k - 2) * 0.25)), dmgMul: +(1 + (dmgMul - 1) * 0.5).toFixed(2) }; }
+    let type = tier[r % tier.length];
+    if (type === 'agent' && (agents++ >= 1 + Math.floor(wave / 10) || isBoss(wave))) type = 'swat';
+    const f = { type, hp: Math.round(SIEGE_HP[type] * hpK), dmgMul };
+    if (type === 'agent') f.cast = r & 256 ? 'brown' : 'jones';
+    return f;
   });
 }
 function siegeWave(w, wave, now) {
@@ -182,7 +209,34 @@ export class LocalHub {
 
 // ---------------------------------------------------------------- saves
 // ch/b: continue point. g: one grade digit per chapter (0 uncleared, 1..4). best: best chapter score.
-export const blankSave = () => ({ ch: 0, b: 0, g: '0'.repeat(CHAPTERS_N), best: 0, total: 0, wave: 0, wins: 0 });
+export const blankSave = () => ({ ch: 0, b: 0, g: '0'.repeat(CHAPTERS_N), best: 0, total: 0, wave: 0, wins: 0, memo: {} });
 const GRADES = new RegExp(`^[0-4]{${CHAPTERS_N}}$`);
-export const validSave = d => exact(d, 'ch', 'b', 'g', 'best', 'total', 'wave', 'wins') && int(d.ch, 0, CHAPTERS_N - 1) && int(d.b, 0, 31) &&
+export const validSave = d => exact(d, 'ch', 'b', 'g', 'best', 'total', 'wave', 'wins', 'memo') && validMemo(d.memo) && int(d.ch, 0, CHAPTERS_N - 1) && int(d.b, 0, 31) &&
   typeof d.g === 'string' && GRADES.test(d.g) && int(d.best, 0, NET.maxScore) && int(d.total, 0, NET.maxCount) && int(d.wave, 0, 1000) && int(d.wins, 0, 1e6);
+
+// memo: small facts that let a returning player resume mid-chapter.
+// { v: chapter vars, c: facts carried between chapters, s: [stats...], m: { id, b, v, s } solo program in progress }
+export const MEMO_MAX = 2400;
+const KEY = /^[\w.:-]{1,40}$/;
+function plain(v, depth) {
+  if (v === null || typeof v === 'boolean') return true;
+  if (typeof v === 'number') return Number.isFinite(v) && Math.abs(v) <= 1e12;
+  if (typeof v === 'string') return v.length <= 80;
+  if (typeof v !== 'object' || depth > 3) return false;
+  if (Array.isArray(v)) return v.length <= 32 && v.every(x => plain(x, depth + 1));
+  const ks = Object.keys(v);
+  return ks.length <= 64 && ks.every(k => KEY.test(k) && k !== '__proto__' && k !== 'constructor' && plain(v[k], depth + 1));
+}
+export const validMemo = m => m !== null && typeof m === 'object' && !Array.isArray(m) && plain(m, 0) && new TextEncoder().encode(JSON.stringify(m)).length <= MEMO_MAX;
+// Copy whatever of `v` a memo may hold.
+export function prune(v, depth = 0) {
+  if (v === null || typeof v === 'boolean') return v;
+  if (typeof v === 'number') return Number.isFinite(v) && Math.abs(v) <= 1e12 ? Math.round(v * 1000) / 1000 : undefined;
+  if (typeof v === 'string') return v.length <= 80 ? v : undefined;
+  if (typeof v !== 'object' || depth > 3) return undefined;
+  if (Array.isArray(v)) return v.slice(0, 32).map(x => prune(x, depth + 1)).filter(x => x !== undefined);
+  if (Object.getPrototypeOf(v) !== Object.prototype && Object.getPrototypeOf(v) !== null) return undefined;
+  const o = {}; let n = 0;
+  for (const k of Object.keys(v)) { if (n >= 64) break; if (!KEY.test(k) || k === '__proto__' || k === 'constructor') continue; const x = prune(v[k], depth + 1); if (x !== undefined) { o[k] = x; n++; } }
+  return o;
+}

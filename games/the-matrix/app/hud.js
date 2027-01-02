@@ -37,6 +37,7 @@ export class Hud {
   update(g, dt, x = {}) {
     this.g = g; const u = g.ui, dev = this.dev, h = g.combat?.hud;
     this.set('lb', Math.round(g.post.letterbox * 200) / 200, v => $('bars').style.setProperty('--lb', v));
+    this.set('bright', g.lookId === 'construct' || g.post.whiteout > 0.4, v => document.body.classList.toggle('bright', v));
     this.set('cine', g.cine, v => document.body.classList.toggle('cine', v));
     this.text('where', x.where || '');
     this.set('objective', u.objective, v => { const o = $('objective'); o.textContent = v; o.classList.remove('new'); void o.offsetWidth; o.classList.add('new'); });
@@ -63,14 +64,14 @@ export class Hud {
     }
     const gun = vit && WEAPONS[h.weapon]?.kind === 'gun';
     this.show('ammo', gun); this.show('reticle', gun && h.reticle !== false && g.free);
-    if (gun) { this.text('ammov', String(h.ammo)); this.text('ammor', Number.isFinite(h.reserve) ? '/ ' + h.reserve : ''); this.text('weapon', WNAME[h.weapon] ?? h.weapon); }
+    if (gun) { this.text('ammov', String(h.ammo)); this.text('ammor', Number.isFinite(h.reserve) ? '/ ' + h.reserve : ''); this.text('weapon', h.label || (WNAME[h.weapon] ?? h.weapon)); }
     const combo = vit && h.combo >= 3 ? h.combo : 0; this.show('combo', combo);
     if (combo && this.set('cb', combo, v => { $('combo').firstChild.textContent = v; })) this.bump('combo');
     // messages
     this.set('ban', u.banner, b => { $('banner').classList.toggle('on', !!b); if (b) { $('btitle').textContent = b.title; $('bsub').textContent = b.sub || ''; } });
     this.text('toast', u.toast?.text || '');
     this.text('hint', this.prefs.hints || !g.free ? fmt(u.hint || h?.hint || '', dev) : '');
-    this.text('caption', this.prefs.captions ? u.caption || '' : '');
+    this.text('caption', this.prefs.captions ? u.caption || x.caption || '' : '');
     const sub = u.sub && (this.prefs.subs || !x.voiced) ? u.sub : null; this.show('sub', sub);
     this.set('subv', sub, s => { if (!s) return; const e = $('sub'); e.firstChild.textContent = s.id === 'narrator' ? '' : s.who; e.lastChild.textContent = s.text; e.className = s.radio ? 'radio' : s.id === 'narrator' ? 'narr' : ''; });
     // prompts

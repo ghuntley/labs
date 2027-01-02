@@ -3,10 +3,11 @@
 // Needs an empty serve-realtime, CHROME and playwright-core on NODE_PATH.
 import { createRequire } from 'node:module';
 import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
 const { chromium } = createRequire(import.meta.url)('playwright-core');
 const url = process.env.MX_URL ?? 'http://localhost:8766/games/the-matrix/';
 const only = process.env.ONLY, live = !!process.env.LIVE_SMOKE, shots = process.env.SHOTS;
-const browser = await chromium.launch({ executablePath: process.env.CHROME, args: ['--no-sandbox', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
+const browser = await chromium.launch({ executablePath: process.env.CHROME, args: ['--no-sandbox', ...(!process.env.SWIFTSHADER && existsSync('/usr/lib/x86_64-linux-gnu/libEGL_mesa.so.0') ? ['--use-gl=angle', '--use-angle=gl'] : ['--enable-unsafe-swiftshader']), '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
 const errors = [];
 const desk = { viewport: { width: 1280, height: 720 } }, small = { viewport: { width: 800, height: 450 } };
 const phone = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 1 };
@@ -37,7 +38,7 @@ try {
     const a = await open();
     await snap(a, 'title');
     if (!live) { await a.click('#labs-open'); await a.waitForSelector('#labs-feed:text("Live")'); await a.check('#labs-publish'); await a.click('#labs-close'); }
-    await a.click('#settings'); await a.fill('#o-shake', '0'); await a.fill('#o-voice', '0.5');
+    await a.click('#settings'); await a.fill('#o-shake', '0'); await a.fill('#o-voice', '0.5'); await a.click('#o-holdCombo');
     await a.click('#k-emote'); await a.keyboard.press('KeyU'); assert.match(await a.textContent('#k-emote'), /U/);
     await snap(a, 'settings');
     await a.keyboard.press('Escape'); await wait(a, () => !document.querySelector('dialog[open]'));
@@ -76,8 +77,17 @@ try {
     await range(a); await ev(a, () => { __MX__.settings.dragLook = true; });
     await a.mouse.move(600, 300); await a.mouse.down(); await a.mouse.move(720, 300, { steps: 6 }); await a.mouse.up();
     await wait(a, () => Math.abs(__MX__.g.cam.yaw) > 0.2);
+    // leaving mid-chapter resumes at the same scene with the same choices
+    assert.equal(await ev(a, () => __MX__.g.combat.tune.opts.holdToCombo), true);
+    await ev(a, () => { const g = __MX__.g; g.vars.probe = 'kept'; g.carry.probe = 7; g.score(321); g.skipBeat(); });
+    await wait(a, () => __MX__.data.b === 1);
+    await ev(a, () => { __MX__.toTitle(); }); await screen(a, 'title');
+    await a.reload(); await screen(a, 'title');
+    assert.match(await a.textContent('#playsub'), /scene 2/);
+    await a.click('#play'); await playing(a, 'dojo');
+    assert.deepEqual(await ev(a, () => [__MX__.g.beat === Math.min(1, __MX__.g.chapter.beats.length - 1), __MX__.g.vars.probe, __MX__.g.carry.probe, __MX__.g.stats.score >= 321]), [true, 'kept', 7, true]);
     await a.context().close();
-    console.log('desktop: settings, remap, credits, walking, pause, choices, subtitles, skip, prompt, melee, results, retry, persistence, chapters, mouse look OK');
+    console.log('desktop: settings, remap, credits, walking, pause, choices, subtitles, skip, prompt, melee, results, retry, persistence, mid-chapter resume, chapters, mouse look OK');
   }
 
   if (want('touch')) {
