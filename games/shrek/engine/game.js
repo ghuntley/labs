@@ -74,7 +74,7 @@ export class Game {
   later(fn) { const gen = this.gen; return new Promise(res => fn(v => { if (gen === this.gen) res(v); })); }
   // job(fn(dt, job) -> falsy | true | { v }, { bot(input, job), end, real, kind })
   job(fn, o = {}) { return this.later(done => { const j = { fn, done, t: 0, kind: o.kind || 'job', ...o }; j.stop = v => this.endJob(j, v); this.jobs.push(j); o.start?.(j); }); }
-  endJob(j, v) { const i = this.jobs.indexOf(j); if (i < 0) return; this.jobs.splice(i, 1); j.end?.(j); j.done(v); }
+  endJob(j, v) { const i = this.jobs.indexOf(j); if (i < 0) return; this.jobs.splice(i, 1); j.end?.(j, v); j.done(v); }
   every(fn) { const j = { fn: dt => { fn(dt); }, done() {}, t: 0, kind: 'every' }; this.jobs.push(j); return () => this.endJob(j); }
   wait(sec) { return this.job((dt, j) => j.t >= sec || this.skipping, { kind: 'wait' }); }
   until(fn, max = Infinity) { return this.job((dt, j) => (fn() ? { v: true } : j.t >= max ? { v: false } : false), { kind: 'until' }); }
@@ -101,7 +101,7 @@ export class Game {
     for (const c of this.world.list) c.off = !!c.src.off;
     this.sys?.reset();
     const show = this.ui.show; this.ui = this.blankUi(); this.ui.show = show;
-    this.line = null; this.barking = null; this.barkAt = 0; this.emitEvent('hush');
+    this.line = null; this.barking = null; this.replying = false; this.barkAt = 0; this.emitEvent('hush');
     Object.assign(this.post, POST, { fade: this.post.fade }); this.postGoal = {};
     Object.assign(this, { speedNow: 1, speedGoal: 1, slowLeft: 0, stopLeft: 0, control: 'none', cine: false, skipping: false, kit: new Set(), painters: [], hintLeft: 0 });
     this.cam.reset(); this.cam.fovKick = 0; this.input.clear(); this.emitEvent('clear');
@@ -214,6 +214,10 @@ export class Game {
   abilities(kit, o = {}) { this.kitName = kit; this.kit = new Set([...(Array.isArray(kit) ? kit : KITS[kit] || []), ...(o.plus || [])]); for (const k of o.minus || []) this.kit.delete(k); if (this.player) this.sys?.possess(this.player, o); }
   can(k) { return this.kit.has(k); }
   get free() { return this.control === 'walk' && !this.cine && this.state === 'play'; }
+  // The player is held in place with nothing to do but watch or press one button.
+  get still() { const u = this.ui; return this.control !== 'walk' && !this.cine && this.state === 'play' && !u.game && !u.prompt && !u.choice; }
+  // Nothing is waiting on the player right now.
+  get idle() { return !this.jobs.some(j => j.bot); }
   // Scripted arc for an actor or prop.
   arc(who, to, dur = 1, o = {}) {
     const a = who instanceof Prop ? who : this.actor(who), p0 = [...a.pos], p1 = this.pos(to), isA = a instanceof Actor, mode = a.mode;
@@ -226,11 +230,23 @@ export class Game {
   // ---------------------------------------------------------------- presentation
   cutscene(on = true) { this.cine = on; this.postGoal.bars = on ? 1 : 0; if (on) { if (this.barking) this.hush(); this.ui.use = null; if (this.player && !this.player.goal) this.player.speed = 0; } else this.skipping = false; this.emitEvent('cutscene', { on }); }
   async film(fn, o = {}) {
-    const gen = this.gen, keep = { ...this.cam.opts }; this.cutscene(true);
+    const gen = this.gen, keep = { ...this.cam.opts }; this.cam.back = null; this.cutscene(true);
     await fn(this); if (gen !== this.gen) return never();
     const skipped = this.skipping; this.cutscene(false);
-    if (!o.keepCam && this.player) this.cam.follow({ ...(this.cam.mode === 'follow' ? this.cam.opts : keep), blend: skipped ? 0 : o.blend ?? 0.7 });
+    if (!o.keepCam && this.player) {
+      const opts = { ...(this.cam.mode === 'follow' ? this.cam.opts : keep), blend: skipped ? 0 : o.blend ?? TUNE.camReturnSec };
+      // Hold the last shot through a choice, a prompt or another cutscene that follows at once.
+      if (this.cam.mode === 'follow') this.cam.follow(opts); else { this.cam.opts = { ...opts, blend: 0, snap: false }; this.cam.back = { opts, t: 0 }; }
+    }
     if (skipped) { this.post.fade = Math.max(this.post.fade, 0.7); this.fadeIn(0.3); }
+  }
+  releaseCam(dt) {
+    const B = this.cam.back; if (!B) return; B.t += dt;
+    const u = this.ui;
+    // A reply to a choice plays out in the same coverage.
+    if (u.choice || u.prompt || this.cine || this.control !== 'walk' || (this.replying && this.idle)) { B.t = 0; B.held = true; return; }
+    if (B.held && B.t < 0.05) return;
+    this.cam.back = null; if (this.player) this.cam.follow(B.opts);
   }
   skip() { if (this.cine && !this.skipping) { this.skipping = true; this.emitEvent('hush'); } }
   unskip() { if (this.skipping) { this.skipping = false; this.post.fade = Math.max(this.post.fade, 0.6); this.fadeIn(0.3); } }
@@ -280,7 +296,7 @@ export class Game {
     if (this.skipping) { this.tap?.({ type: 'skipped', line: { ...l, name: l.name || speakerName(l.who) } }); return this.later(r => r(true)); }
     this.hush();
     const a = this.speaker(l, o), full = this.lengthOf(l), dur = this.quick ? Math.min(0.1, full) : full;
-    const L = this.line = { ...l, name: l.name || a?.name || speakerName(l.who), t: 0, dur, by: a };
+    const L = this.line = { ...l, ...(o.vo ? { vo: true } : {}), name: l.name || a?.name || speakerName(l.who), t: 0, dur, by: a };
     this.ui.sub = { who: l.who === 'narrator' ? '' : L.name, id: l.who, text: l.text, off: !a };
     if (a) {
       a.line = L; L.before = [a.face, a.faceW];
@@ -289,7 +305,7 @@ export class Game {
       const an = o.anim ?? l.anim; if (an) a.play(an);
     }
     this.emitEvent('line', { line: L, chapter: this.chapter?.id });
-    const p = this.job((dt, j) => { L.t = j.t; return this.skipping || j.t >= dur + (o.gap || 0) || (this.cine && !this.auto && j.t > 0.3 && (this.input.take('use') || this.input.take('jump'))); },
+    const p = this.job((dt, j) => { L.t = j.t; return this.skipping || j.t >= dur + (o.gap || 0) || (!this.auto && j.t > TUNE.lineSkipAfterSec && (this.cine || (this.still && !this.ui.use && this.idle)) && (this.input.take('use') || this.input.take('jump'))); },
       { real: true, kind: 'line', start: j => { L.job = j; }, end: () => { if (this.line !== L) return; if (a) { a.line = null; if (!l.keep) a.emote(...L.before); } this.line = null; this.ui.sub = null; this.emitEvent('lineEnd', { line: L }); } });
     return o.wait === false ? this.later(r => r(true)) : p;
   }
@@ -312,15 +328,19 @@ export class Game {
   // A conversation. ids: 'group' or [id | seconds | fn]. Camera coverage is automatic in cutscenes.
   async talk(ids, o = {}) {
     if (typeof ids === 'string') ids = this.group(ids);
-    const cover = o.cam ?? this.cine, people = [...new Set(ids.filter(i => typeof i === 'string').map(i => this.speaker(this.lineOf(i))).filter(Boolean))];
-    let prev = null, n = 0, axis = null, lastShot = '';
+    const cover = o.cam ?? (this.cine || (this.replying && !!this.cam.back)), people = [...new Set(ids.filter(i => typeof i === 'string').map(i => this.speaker(this.lineOf(i))).filter(Boolean))];
+    let prev = null, n = 0, axis = null, lastShot = '', own = false;
     for (const id of ids) {
       if (typeof id === 'number') { await this.wait(id); continue; }
-      if (typeof id === 'function') { await id(this); continue; }
+      // A shot set by a beat between lines belongs to the line after it.
+      if (typeof id === 'function') { const was = this.cam.takes; await id(this); if (this.cam.takes !== was && this.cam.mode !== 'follow') own = true; continue; }
       const l = this.lineOf(id), a = this.speaker(l);
-      const b = (l.to && this.actor(l.to)) || (prev !== a && prev) || people.find(p => p !== a) || (a !== this.player ? this.player : null);
-      if (a && b && o.look !== false) { a.look(b); b.look(a); if (o.turn) { a.turn(b); b.turn(a); } }
-      if (cover && a && !this.skipping) {
+      let b = (l.to && this.actor(l.to)) || (prev !== a && prev) || people.find(p => p !== a) || (a !== this.player ? this.player : null);
+      if (b?.gone || b === a) b = null;
+      if (a && b && o.look !== false) { a.look(b); b.look(a); if (o.turn) for (const [x, y] of [[a, b], [b, a]]) if (x.mode === 'walk') x.turn(y); }
+      if (own) { own = false; lastShot = ''; }
+      else if (cover && a && a.visible && !this.skipping) {
+        if (b && !b.visible) b = null;
         const kinds = o.shots || ['two', 'medium', 'over', 'close', 'medium', 'close'];
         let k = l.shot || kinds[n % kinds.length];
         if (!l.shot && !o.shots && n > 0 && (l.power ?? 0) >= 0.85 && /furious|heartbroken|tender|shouting/.test(l.mood)) k = 'close';
@@ -333,7 +353,7 @@ export class Game {
         }
         if (k + a.id === lastShot && !l.shot) k = k === 'close' ? 'medium' : 'close';
         lastShot = k + a.id;
-        this.cam.frame(a, k, { with: b, side: o.side ?? 1, axis, dur: this.lengthOf(l) + 0.4 });
+        const back = this.cam.back; this.cam.frame(a, k, { with: b, side: o.side ?? 1, axis, dur: this.lengthOf(l) + 0.4 }); this.cam.back = back;
       } else if (cover && l.cam) this.cam.shot(l.cam);
       n++; await this.say(id, { gap: this.quick ? 0 : o.gap ?? TUNE.lineGapSec });
       if (a) prev = a;
@@ -348,11 +368,15 @@ export class Game {
     const list = options.map((c, i) => { c = typeof c === 'string' ? { text: c } : c; return { ...c, text: c.text || this.lineOf(c.line).text, value: c.value ?? i }; });
     const C = this.ui.choice = { ask: o.ask || '', items: list.map(c => c.text), t: 0, limit: o.limit || 0 };
     const i = await this.job((dt, j) => { C.t = j.t; let c = this.input.pick; if (c < 0 && o.limit && j.t > o.limit) c = o.timeout ?? 0; return c >= 0 && c < list.length && (j.t > 0.25 || this.auto) ? { v: c } : false; },
-      { real: true, kind: 'choose', bot: inp => { inp.pick = Math.min(list.length - 1, this.o.pick ?? o.auto ?? 0); }, end: () => { this.ui.choice = null; } });
+      { real: true, kind: 'choose', bot: inp => { inp.pick = Math.min(list.length - 1, this.o.pick ?? o.auto ?? 0); }, end: (j, v) => { this.ui.choice = null; if (this.cam.back && (list[v]?.line || list[v]?.then)) this.replying = true; } });
     this.sound('ui_ok'); const c = list[i];
     if (o.key) this.vars[o.key] = c.value;
-    if (c.line) await this.say(c.line);
-    if (c.then) await (typeof c.then === 'function' ? c.then(this) : this.talk(c.then));
+    if (c.line || c.then) {
+      const held = !!this.cam.back, gen = this.gen; if (held) this.replying = true;
+      if (c.line) await (held && typeof c.line === 'string' ? this.talk([c.line], { cam: true, shots: ['medium'] }) : this.say(c.line));
+      if (c.then) await (typeof c.then === 'function' ? c.then(this) : this.talk(c.then, held ? { cam: true } : {}));
+      if (gen === this.gen) this.replying = false;
+    }
     return c.value;
   }
 
@@ -526,6 +550,7 @@ export class Game {
     for (const k of ['title', 'toast']) if (u[k] && (u[k].t += rdt) > u[k].dur) u[k] = null;
     if (this.hintLeft > 0 && (this.hintLeft -= rdt) <= 0) u.hint = '';
     if (u.goal && this.free && this.stuckHint && (this.goalT += rdt) > TUNE.hintAfterSec) { this.hint(this.stuckHint, 7); this.goalT = 0; }
+    if (this.cam.back && this.state === 'play') this.releaseCam(rdt);
     this.cam.update(dt, rdt); this.input.end(rdt);
   }
   async advance(n = 1, dt = TUNE.stepSec) { for (let i = 0; i < n; i++) { if (this.loading) await this.loading; this.step(dt); await settle(); } }

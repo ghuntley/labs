@@ -8,6 +8,7 @@ import { createPlayView } from '../play/view.js';
 import { createCast } from './cast.js';
 import { assets } from './assets.js';
 import { viewFov } from '../engine/layout.js';
+import { TUNE } from '../engine/tune.js';
 
 export async function createView(canvas, o = {}) {
   const R = await createRenderer(canvas, { tier: o.tier, capture: o.capture, assets, settings: o.settings });
@@ -151,7 +152,7 @@ export async function createView(canvas, o = {}) {
     for (const fn of V.painters) guard('paint', () => fn(dt, g));
     guard('fx', () => fx.update(dt, rdt, cam));
     if (V.audio) guard('audio', () => V.audio.update(rdt, { pos: c.pos, fwd: c.forward }, { speed: g.speedNow, g }));
-    if (!skipDraw) R.render({ dt, rdt: V.frameDt ?? rdt, time: g.time, clock: g.clock, post: g.post, focus: c.focus, blur: (c.blur || 0) * (V.settings.dof ?? 1), cut, g, figures: V.figures });
+    if (!skipDraw) R.render({ dt, rdt: V.frameDt ?? rdt, time: g.time, clock: g.clock, post: g.post, focus: c.focus, blur: (g.ui.game && !g.cine ? Math.min(c.blur || 0, TUNE.playBlur) : c.blur || 0) * (V.settings.dof ?? 1), cut, g, figures: V.figures });
   }
   return V;
 }

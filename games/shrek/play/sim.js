@@ -23,7 +23,7 @@ class Play {
   drive(a, dt) {
     const g = this.g, inp = g.input, f = a.f;
     if (a.goal || a.mode === 'fixed') return false;
-    if (!g.free || !a.up) { a.speed = toward(a.speed, 0, 30 * dt); f.queued = null; f.buffer = 0; if (f.st !== 'idle' && a.up) this.rest(a); if (a.mode === 'walk') a.settle(dt); return a.facing === null || !a.up; }
+    if (!g.free || !a.up || g.cam.back) { a.speed = toward(a.speed, 0, 30 * dt); f.queued = null; f.buffer = 0; if (f.st !== 'idle' && a.up) this.rest(a); if (a.mode === 'walk') a.settle(dt); return a.facing === null || !a.up; }
     f.safe -= dt; f.cool -= dt; f.since += dt; f.t += dt; this.roarCool -= dt;
     const mv = g.moveDir(), mag = Math.hypot(mv[0], mv[2]);
     if (g.can('sneak') && inp.take('sneak')) a.sneaking = !a.sneaking;
