@@ -87,6 +87,7 @@ export class Effects {
     if (e.type === 'skipped') { // drop what was mid-flight before the skip
       const F = this.fx; F.clearing = true; for (const s of F.seqs) if (s.fn) s.end?.(); F.seqs = []; F.clearing = false;
       for (const l of Object.values(F.parts)) { F.free.push(...l); l.length = 0; }
+      F.R.clearFlashes?.();
     }
   }
 

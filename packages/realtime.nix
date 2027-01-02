@@ -279,6 +279,9 @@ buildNpmPackage {
     # The Adolescence of P-1's shared charge and co-op map rules.
     mkdir -p $out/games/adolescence-of-p1/core
     cp ${../games/adolescence-of-p1/core/net.js} $out/games/adolescence-of-p1/core/net.js
+    # Cryptonomicon's shared dig and save format run identically offline and on the hub.
+    mkdir -p $out/games/cryptonomicon/core
+    cp ${../games/cryptonomicon/core/net.js} $out/games/cryptonomicon/core/net.js
     # The live music scene and its career checkpoint format.
     scene=$out/games/music-tycoon/js
     mkdir -p "$scene"
@@ -408,6 +411,9 @@ buildNpmPackage {
     cp ${../games/azad/core/wire.js} "$azad/wire.js"
     cp ${../games/azad/core/referee.js} "$azad/referee.js"
     cp ${../games/azad/core/record.js} "$azad/record.js"
+    # Dark City's shared Will and Midnight Shift run the same rules offline and on the hub.
+    mkdir -p $out/games/dark-city/js/core
+    cp ${../games/dark-city/js/core/rules.js} $out/games/dark-city/js/core/rules.js
     ln -s ${nodejs_22}/bin/node $out/bin/node
     runHook postInstall
   '';

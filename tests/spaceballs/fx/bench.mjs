@@ -1,6 +1,7 @@
 // The effects engine on a stand-in renderer, for running without a browser.
 import * as THREE from '../../../games/spaceballs/js/gfx/three.js';
 import { Effects } from '../../../games/spaceballs/js/fx/index.js';
+import { Renderer } from '../../../games/spaceballs/js/gfx/renderer.js';
 import { resolveLook } from '../../../games/spaceballs/js/gfx/looks.js';
 import { Game } from '../../../games/spaceballs/js/core/game.js';
 import { flush } from '../../../games/spaceballs/js/core/run.js';
@@ -11,11 +12,12 @@ export function bench(k = 1) {
   const R = {
     q: { fx: k, bloom: 4, detail: 1 }, scene: new THREE.Scene(), cam: new THREE.PerspectiveCamera(50, 1.7, 0.1, 12000), h: 720,
     sun: new THREE.DirectionalLight(0xffffff, 2), hemi: new THREE.HemisphereLight(0xffffff, 0, 0.5), sunDir: new THREE.Vector3(0, 1, 0),
-    pool: [1, 2, 3, 4], lights: [], fxLights: [], flashes: 0, sky: { u: { uFlash: U(0) }, starDim: 1 },
+    pool: [1, 2, 3, 4].map(() => new THREE.PointLight()), lights: [], fxLights: [], flashes: [], flashed: 0, time: 0, dim: 1, sky: { u: { uFlash: U(0) }, starDim: 1 },
     post: { grade: { uExp: U(1), uFx5: U(new THREE.Vector4()), uTintFx: U(new THREE.Vector4()), uShock: U([0, 1, 2].map(() => new THREE.Vector4())) } },
-    flashLight(p, c, i, r) { if (!Number.isFinite(i + r + p.x)) throw new Error('bad flash'); R.flashes++; },
+    flashLight(p, c, i, r, life) { if (!Number.isFinite(i + r + p.x + life)) throw new Error('bad flash'); R.flashed++; Renderer.prototype.flashLight.call(R, p, c, i, r, life); },
     fxLight(color, i, range) { const l = { pos: new THREE.Vector3(), color: new THREE.Color(color), i, range, off: () => { const n = R.fxLights.indexOf(l); if (n >= 0) R.fxLights.splice(n, 1); } }; R.fxLights.push(l); return l; },
   };
+  for (const m of ['clearFlashes', 'ageFlashes', 'updateLights']) R[m] = Renderer.prototype[m];
   R.cam.position.set(0, 2, -6); R.cam.lookAt(0, 1, 0); R.cam.updateMatrixWorld();
   const V = { R, opts: { flash: 1, motion: 1, shake: 1 }, focus: new THREE.Vector3(), body: () => null };
   const fx = V.fx = new Effects(V); fx.strict = true;

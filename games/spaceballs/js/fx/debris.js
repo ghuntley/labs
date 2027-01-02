@@ -102,7 +102,7 @@ export class Scars {
           a=sat(a)*vS.z*step(r,1.5); if(k<2.5||k>3.5) a*=step(r,1.);
           gl_FragColor=vec4(c*a+e*vS.z,a); }`,
     }));
-    this.mesh.frustumCulled = false; this.mesh.renderOrder = 4; this.mesh.visible = false;
+    this.mesh.frustumCulled = false; this.mesh.renderOrder = 4; this.mesh.userData.reactive = 0; this.mesh.visible = false;
   }
   // n: surface normal. along: optional direction for the long axis.
   add(kind, p, n, size, { color = 0xff6020, glow = 0, heat = 0, life = FXT.scarS, a = 1, len = size, along, now = 0 } = {}) {

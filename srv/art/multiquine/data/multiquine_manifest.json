@@ -1,10 +1,10 @@
 {
-  "title": "Multiquine (mqc) \u2014 O(N) General Multiquine DSL",
+  "title": "Multiquine K_37 \u2014 O(N) General Multiquine DSL",
   "challenge": "https://x.com/rvtond/status/2138641195903619506",
   "totalCorpus": 9502,
   "distinctGuests": 1272,
-  "tierACount": 13,
-  "tierBCount": 9489,
+  "tierACount": 37,
+  "tierBCount": 9465,
   "coreBrowserLangs": 5,
   "coreProofs": 125,
   "coreProofsPassed": 125,
@@ -335,8 +335,8 @@
       "ext": ".lua",
       "selectorMode": "argv",
       "category": "core",
-      "sizeBytes": 36555,
-      "sha256": "f3d7f6c6d39a98582668a628982b6d787079393866c70c30f58e6103590a01bd",
+      "sizeBytes": 67905,
+      "sha256": "ef63989b43df61824f82d93c0ae8461be6fd3df9e21d3a552a9457479c7f1d21",
       "tier": "A"
     },
     {
@@ -346,8 +346,8 @@
       "ext": ".js",
       "selectorMode": "argv",
       "category": "core",
-      "sizeBytes": 36589,
-      "sha256": "a147aa0d8b91e7a3cd4c317fd7b5d7f06f1d96d68b7741aa02863b5336917173",
+      "sizeBytes": 67939,
+      "sha256": "eb951fdeede86b25e3be863df912ab6405590ddb230a0897bdac49c12c7147e0",
       "tier": "A"
     },
     {
@@ -357,8 +357,8 @@
       "ext": ".rb",
       "selectorMode": "argv",
       "category": "core",
-      "sizeBytes": 36463,
-      "sha256": "b9e0ffa70289930d3c0f7c8366e883a49e6d5313cb83b76f5a697b0631df6c6d",
+      "sizeBytes": 67813,
+      "sha256": "b43a93e6cbdba79e61d1eed981f29332d8381505b73b29a091c90748049b0648",
       "tier": "A"
     },
     {
@@ -368,8 +368,8 @@
       "ext": ".php",
       "selectorMode": "argv",
       "category": "core",
-      "sizeBytes": 36475,
-      "sha256": "bc6646e12064f523144c7eb843424238d3ef16de4c61d316805128c779802697",
+      "sizeBytes": 67825,
+      "sha256": "a01cc555ee3bb6de724a24a7d5326ec116ebd15941dd2e5dce19ff1085172ef8",
       "tier": "A"
     },
     {
@@ -379,8 +379,8 @@
       "ext": ".py",
       "selectorMode": "argv",
       "category": "core",
-      "sizeBytes": 36504,
-      "sha256": "9a51111d39779176a0b1de1c03ed0c4c76200298b01c7cbaeac357a01840079e",
+      "sizeBytes": 67854,
+      "sha256": "8cf27d955b73c1f6861a67aa643620175dee2a2d48bbfed9636ae38bbede461e",
       "tier": "A"
     },
     {
@@ -390,8 +390,8 @@
       "ext": ".janet",
       "selectorMode": "env",
       "category": "standalone",
-      "sizeBytes": 36662,
-      "sha256": "a08f8dcca712eb79b6dfc4d77aee2768ae10d934a3d42281f0906692e20dce75",
+      "sizeBytes": 68012,
+      "sha256": "14c5280ce798a3335c40506c26d9b0b3065a33340314311a8ef5d45c7966c025",
       "tier": "A"
     },
     {
@@ -401,8 +401,8 @@
       "ext": ".c",
       "selectorMode": "argv",
       "category": "standalone",
-      "sizeBytes": 37114,
-      "sha256": "14363808c3ad305d71dd589e03f25264e2f1efd560e3634fab64452022ec73f9",
+      "sizeBytes": 68464,
+      "sha256": "da3440c06fb25962211a09fd4abb31de9c90e1258bf2c44e06a1c7761d1e75d6",
       "tier": "A"
     },
     {
@@ -412,8 +412,8 @@
       "ext": ".cpp",
       "selectorMode": "argv",
       "category": "standalone",
-      "sizeBytes": 37128,
-      "sha256": "a2ab14d47cb439ffd7db75ab952755aa65616c746cca36e715a66c59b4666af8",
+      "sizeBytes": 68478,
+      "sha256": "1495519e9af928bd77c99b6422e5c1e1d569b8141e32f672e54384b8b6b67f06",
       "tier": "A"
     },
     {
@@ -423,8 +423,8 @@
       "ext": ".pyon",
       "selectorMode": "stdin",
       "category": "extended_hosted",
-      "sizeBytes": 36486,
-      "sha256": "27ace3dca40f2abe7216a9676d2689e2fcb80b8fc769f25f7a46972672c453c8",
+      "sizeBytes": 67836,
+      "sha256": "a2498d0da906b8d9f08f7471693159c59ac16ceb4bf9704e46a51c5aa6a43029",
       "tier": "A"
     },
     {
@@ -434,8 +434,8 @@
       "ext": ".rec",
       "selectorMode": "stdin",
       "category": "extended_hosted",
-      "sizeBytes": 40528,
-      "sha256": "cabe672e84baebdcbcf135766568c35493cdb927862a4d14f0d5acd3471e57ed",
+      "sizeBytes": 71878,
+      "sha256": "fca26921b0ba9fd46e02de2b373a0bce932926f84c07465ee57ebdfcf57b57df",
       "tier": "A"
     },
     {
@@ -445,8 +445,8 @@
       "ext": ".arble",
       "selectorMode": "argv",
       "category": "corpus_hosted",
-      "sizeBytes": 36965,
-      "sha256": "97a7938e99c498aba02f1c574d34d66201707fa8e9950e7da9ff72255d104d58",
+      "sizeBytes": 68315,
+      "sha256": "6f0962a6a50211bad50e69b64977ea34b7644e439e39b9347df247bdc4d612d3",
       "tier": "A"
     },
     {
@@ -456,8 +456,8 @@
       "ext": ".rprogn",
       "selectorMode": "argv",
       "category": "corpus_hosted",
-      "sizeBytes": 37404,
-      "sha256": "bac40655e9766e78b71eb757c624f131f78e37da4e5670455f43e4b761360798",
+      "sizeBytes": 68754,
+      "sha256": "b7ed4c87cca09321beb8fcccad6cf170ac8a8a2d9a5aceb4420910ed20cfcdbb",
       "tier": "A"
     },
     {
@@ -467,8 +467,272 @@
       "ext": ".smurf",
       "selectorMode": "argv",
       "category": "corpus_hosted",
-      "sizeBytes": 44732,
-      "sha256": "766dc3567ced7430385201c8c38cd984290038dcbb8fa095d8b3d11b007a51b1",
+      "sizeBytes": 76082,
+      "sha256": "f2a150056f014c4d2c10223fa71379671c77f750ddaf078a08c33a16b6ccb7f4",
+      "tier": "A"
+    },
+    {
+      "id": "ypsh",
+      "name": "YPSH",
+      "guest": "python",
+      "ext": ".ypsh",
+      "selectorMode": "env",
+      "category": "corpus_hosted",
+      "sizeBytes": 69143,
+      "sha256": "9300603963ba9c80dae6a5c1855a9d7546c2307e067c6be29800332141c38e79",
+      "tier": "A"
+    },
+    {
+      "id": "awk",
+      "name": "AWK",
+      "guest": "govm",
+      "ext": ".awk",
+      "selectorMode": "env",
+      "category": "custom-wasm",
+      "sizeBytes": 67987,
+      "sha256": "4c25fdfa44d4922f13ca8409b76adbac8ac1cc0cc46a0edd169b9069f9a8f84d",
+      "tier": "A"
+    },
+    {
+      "id": "civet",
+      "name": "Civet",
+      "guest": "qjs",
+      "ext": ".civet",
+      "selectorMode": "env",
+      "category": "famous-hosted",
+      "sizeBytes": 67902,
+      "sha256": "1689978b0d7d57807cb445397bf107daf853d1772dc92ec25d68ca4881e335fd",
+      "tier": "A"
+    },
+    {
+      "id": "cljs",
+      "name": "ClojureScript",
+      "guest": "qjs",
+      "ext": ".cljs",
+      "selectorMode": "env",
+      "category": "famous-hosted",
+      "sizeBytes": 68118,
+      "sha256": "ea4abc419e615793ec9c1a2bbf68624b75ba9eeced808679b0f6f91e5a32cae9",
+      "tier": "A"
+    },
+    {
+      "id": "coffee",
+      "name": "CoffeeScript",
+      "guest": "qjs",
+      "ext": ".coffee",
+      "selectorMode": "env",
+      "category": "famous-hosted",
+      "sizeBytes": 67904,
+      "sha256": "82159fcee0380fe36ef10e531f882485d8739012df6fc8d5c632b2bc69fefe7f",
+      "tier": "A"
+    },
+    {
+      "id": "commonlisp",
+      "name": "Common Lisp (JSCL)",
+      "guest": "qjs",
+      "ext": ".lisp",
+      "selectorMode": "env",
+      "category": "famous-hosted",
+      "sizeBytes": 68786,
+      "sha256": "e0893f330c67d957e08fa9ccfcf554dc7a5be13679103b9615e682d2eb01b813",
+      "tier": "A"
+    },
+    {
+      "id": "ejs",
+      "name": "EJS",
+      "guest": "qjs",
+      "ext": ".ejs",
+      "selectorMode": "env",
+      "category": "famous-hosted",
+      "sizeBytes": 67961,
+      "sha256": "e2713fa32210d5956cf7fc03f2182ac4f05c90a9673b6574a165c51aa309c637",
+      "tier": "A"
+    },
+    {
+      "id": "elvish",
+      "name": "Elvish",
+      "guest": "goteamb",
+      "ext": ".elv",
+      "selectorMode": "env",
+      "category": "custom-wasm",
+      "sizeBytes": 69761,
+      "sha256": "42fb6c1e553fadcbd36080ef473281db2100fe384cc3350992eb47391ca8e15f",
+      "tier": "A"
+    },
+    {
+      "id": "fennel",
+      "name": "Fennel",
+      "guest": "lua",
+      "ext": ".fnl",
+      "selectorMode": "env",
+      "category": "famous-hosted",
+      "sizeBytes": 68004,
+      "sha256": "cf95e9264cd8c956555d098f802707f483938a68bf1b22a270abeabe0d326b37",
+      "tier": "A"
+    },
+    {
+      "id": "goby",
+      "name": "Goby",
+      "guest": "goteamb",
+      "ext": ".gb",
+      "selectorMode": "env",
+      "category": "custom-wasm",
+      "sizeBytes": 69152,
+      "sha256": "bebf056b25daac2cab49e112b97f07186f28c9a6162dd51ff93ee87b2215034b",
+      "tier": "A"
+    },
+    {
+      "id": "hy",
+      "name": "Hy",
+      "guest": "python",
+      "ext": ".hy",
+      "selectorMode": "env",
+      "category": "famous-hosted",
+      "sizeBytes": 67886,
+      "sha256": "87d90069455a8362455739820351853c6d73934e5a3af72a5c15951603b2763a",
+      "tier": "A"
+    },
+    {
+      "id": "iced",
+      "name": "IcedCoffeeScript",
+      "guest": "qjs",
+      "ext": ".iced",
+      "selectorMode": "env",
+      "category": "famous-hosted",
+      "sizeBytes": 67902,
+      "sha256": "04d3a0d12f665039a5710b6b8b1819579bdb42267481d3329f5d0c567c3a929f",
+      "tier": "A"
+    },
+    {
+      "id": "imba",
+      "name": "Imba",
+      "guest": "qjs",
+      "ext": ".imba",
+      "selectorMode": "env",
+      "category": "famous-hosted",
+      "sizeBytes": 67956,
+      "sha256": "7c8b0062ae96647b38ec6d97cf27b039f14ccf04829023dc1fcbb5597a351892",
+      "tier": "A"
+    },
+    {
+      "id": "io",
+      "name": "Io",
+      "guest": "goteam",
+      "ext": ".io",
+      "selectorMode": "env",
+      "category": "custom-wasm",
+      "sizeBytes": 67950,
+      "sha256": "a4c9f16dd9f4c65a00b3b9cb645686ede80e11030bd819c0daceb60ba289ca1b",
+      "tier": "A"
+    },
+    {
+      "id": "kaffeine",
+      "name": "Kaffeine",
+      "guest": "qjs",
+      "ext": ".k",
+      "selectorMode": "env",
+      "category": "famous-hosted",
+      "sizeBytes": 68014,
+      "sha256": "2d75c6b48488ea262bf999e9584f8537e9ff1137b8d96bf35b6b0acb4ecf52b6",
+      "tier": "A"
+    },
+    {
+      "id": "miller",
+      "name": "Miller DSL",
+      "guest": "goteamcmiller",
+      "ext": ".mlr",
+      "selectorMode": "env",
+      "category": "custom-wasm",
+      "sizeBytes": 69171,
+      "sha256": "954e89ec6785c758fc9bc30952ea2aef3c54ce4d8b5a43cdd18466d8a27f28be",
+      "tier": "A"
+    },
+    {
+      "id": "moon",
+      "name": "MoonScript",
+      "guest": "lua",
+      "ext": ".moon",
+      "selectorMode": "env",
+      "category": "famous-hosted",
+      "sizeBytes": 67938,
+      "sha256": "eeb8d779646f611e47b45a75cd536d26e8a6c8b40c9e6329000b304185082c97",
+      "tier": "A"
+    },
+    {
+      "id": "risor",
+      "name": "Risor",
+      "guest": "morego",
+      "ext": ".risor",
+      "selectorMode": "env",
+      "category": "custom-wasm",
+      "sizeBytes": 67961,
+      "sha256": "82a3da96b5ac7afa5fb69ca8587fe8e4e0fe527bb8b767a3a0fdae62e9feb24c",
+      "tier": "A"
+    },
+    {
+      "id": "scheme",
+      "name": "Scheme (BiwaScheme)",
+      "guest": "qjs",
+      "ext": ".scm",
+      "selectorMode": "env",
+      "category": "famous-hosted",
+      "sizeBytes": 68773,
+      "sha256": "227670c15ac2764995574ebb5769fea188e720467750783c7958b65cec550855",
+      "tier": "A"
+    },
+    {
+      "id": "sh",
+      "name": "POSIX shell",
+      "guest": "govm",
+      "ext": ".sh",
+      "selectorMode": "env",
+      "category": "custom-wasm",
+      "sizeBytes": 68015,
+      "sha256": "561c1abcf840c309259d69db67e8c26f0d23000e28f1c24405b58069fa529050",
+      "tier": "A"
+    },
+    {
+      "id": "sibilant",
+      "name": "Sibilant",
+      "guest": "qjs",
+      "ext": ".sibilant",
+      "selectorMode": "env",
+      "category": "famous-hosted",
+      "sizeBytes": 67995,
+      "sha256": "5d9c5fee2282ba7d924326590ef52cc6904846087f600d4d98fea34c7e56f724",
+      "tier": "A"
+    },
+    {
+      "id": "teal",
+      "name": "Teal",
+      "guest": "lua",
+      "ext": ".tl",
+      "selectorMode": "env",
+      "category": "famous-hosted",
+      "sizeBytes": 68073,
+      "sha256": "b2111fb838c0eb3121cf39c62644a531f466cfb7028e884f8da10969f2dff97d",
+      "tier": "A"
+    },
+    {
+      "id": "ts",
+      "name": "TypeScript",
+      "guest": "qjs",
+      "ext": ".ts",
+      "selectorMode": "env",
+      "category": "famous-hosted",
+      "sizeBytes": 68069,
+      "sha256": "85d1766edfa65be786e35b8d02648c1ccc30bc3951719b20f5a69ca1c3c9f3e9",
+      "tier": "A"
+    },
+    {
+      "id": "wisp",
+      "name": "Wisp",
+      "guest": "qjs",
+      "ext": ".wisp",
+      "selectorMode": "env",
+      "category": "famous-hosted",
+      "sizeBytes": 68054,
+      "sha256": "0e46bcc1f3ff3ef1bf7bf290e3d40ad31fa00ad34426b1b55997ddaa4e6ff973",
       "tier": "A"
     }
   ],
@@ -864,8 +1128,8 @@
       "ext": ".lua",
       "selectorMode": "argv",
       "category": "core",
-      "sizeBytes": 36555,
-      "sha256": "f3d7f6c6d39a98582668a628982b6d787079393866c70c30f58e6103590a01bd",
+      "sizeBytes": 67905,
+      "sha256": "ef63989b43df61824f82d93c0ae8461be6fd3df9e21d3a552a9457479c7f1d21",
       "tier": "A"
     },
     {
@@ -875,8 +1139,8 @@
       "ext": ".js",
       "selectorMode": "argv",
       "category": "core",
-      "sizeBytes": 36589,
-      "sha256": "a147aa0d8b91e7a3cd4c317fd7b5d7f06f1d96d68b7741aa02863b5336917173",
+      "sizeBytes": 67939,
+      "sha256": "eb951fdeede86b25e3be863df912ab6405590ddb230a0897bdac49c12c7147e0",
       "tier": "A"
     },
     {
@@ -886,8 +1150,8 @@
       "ext": ".rb",
       "selectorMode": "argv",
       "category": "core",
-      "sizeBytes": 36463,
-      "sha256": "b9e0ffa70289930d3c0f7c8366e883a49e6d5313cb83b76f5a697b0631df6c6d",
+      "sizeBytes": 67813,
+      "sha256": "b43a93e6cbdba79e61d1eed981f29332d8381505b73b29a091c90748049b0648",
       "tier": "A"
     },
     {
@@ -897,8 +1161,8 @@
       "ext": ".php",
       "selectorMode": "argv",
       "category": "core",
-      "sizeBytes": 36475,
-      "sha256": "bc6646e12064f523144c7eb843424238d3ef16de4c61d316805128c779802697",
+      "sizeBytes": 67825,
+      "sha256": "a01cc555ee3bb6de724a24a7d5326ec116ebd15941dd2e5dce19ff1085172ef8",
       "tier": "A"
     },
     {
@@ -908,8 +1172,8 @@
       "ext": ".py",
       "selectorMode": "argv",
       "category": "core",
-      "sizeBytes": 36504,
-      "sha256": "9a51111d39779176a0b1de1c03ed0c4c76200298b01c7cbaeac357a01840079e",
+      "sizeBytes": 67854,
+      "sha256": "8cf27d955b73c1f6861a67aa643620175dee2a2d48bbfed9636ae38bbede461e",
       "tier": "A"
     },
     {
@@ -919,8 +1183,8 @@
       "ext": ".janet",
       "selectorMode": "env",
       "category": "standalone",
-      "sizeBytes": 36662,
-      "sha256": "a08f8dcca712eb79b6dfc4d77aee2768ae10d934a3d42281f0906692e20dce75",
+      "sizeBytes": 68012,
+      "sha256": "14c5280ce798a3335c40506c26d9b0b3065a33340314311a8ef5d45c7966c025",
       "tier": "A"
     },
     {
@@ -930,8 +1194,8 @@
       "ext": ".c",
       "selectorMode": "argv",
       "category": "standalone",
-      "sizeBytes": 37114,
-      "sha256": "14363808c3ad305d71dd589e03f25264e2f1efd560e3634fab64452022ec73f9",
+      "sizeBytes": 68464,
+      "sha256": "da3440c06fb25962211a09fd4abb31de9c90e1258bf2c44e06a1c7761d1e75d6",
       "tier": "A"
     },
     {
@@ -941,8 +1205,8 @@
       "ext": ".cpp",
       "selectorMode": "argv",
       "category": "standalone",
-      "sizeBytes": 37128,
-      "sha256": "a2ab14d47cb439ffd7db75ab952755aa65616c746cca36e715a66c59b4666af8",
+      "sizeBytes": 68478,
+      "sha256": "1495519e9af928bd77c99b6422e5c1e1d569b8141e32f672e54384b8b6b67f06",
       "tier": "A"
     },
     {
@@ -952,8 +1216,8 @@
       "ext": ".pyon",
       "selectorMode": "stdin",
       "category": "extended_hosted",
-      "sizeBytes": 36486,
-      "sha256": "27ace3dca40f2abe7216a9676d2689e2fcb80b8fc769f25f7a46972672c453c8",
+      "sizeBytes": 67836,
+      "sha256": "a2498d0da906b8d9f08f7471693159c59ac16ceb4bf9704e46a51c5aa6a43029",
       "tier": "A"
     },
     {
@@ -963,8 +1227,8 @@
       "ext": ".rec",
       "selectorMode": "stdin",
       "category": "extended_hosted",
-      "sizeBytes": 40528,
-      "sha256": "cabe672e84baebdcbcf135766568c35493cdb927862a4d14f0d5acd3471e57ed",
+      "sizeBytes": 71878,
+      "sha256": "fca26921b0ba9fd46e02de2b373a0bce932926f84c07465ee57ebdfcf57b57df",
       "tier": "A"
     },
     {
@@ -974,8 +1238,8 @@
       "ext": ".arble",
       "selectorMode": "argv",
       "category": "corpus_hosted",
-      "sizeBytes": 36965,
-      "sha256": "97a7938e99c498aba02f1c574d34d66201707fa8e9950e7da9ff72255d104d58",
+      "sizeBytes": 68315,
+      "sha256": "6f0962a6a50211bad50e69b64977ea34b7644e439e39b9347df247bdc4d612d3",
       "tier": "A"
     },
     {
@@ -985,8 +1249,8 @@
       "ext": ".rprogn",
       "selectorMode": "argv",
       "category": "corpus_hosted",
-      "sizeBytes": 37404,
-      "sha256": "bac40655e9766e78b71eb757c624f131f78e37da4e5670455f43e4b761360798",
+      "sizeBytes": 68754,
+      "sha256": "b7ed4c87cca09321beb8fcccad6cf170ac8a8a2d9a5aceb4420910ed20cfcdbb",
       "tier": "A"
     },
     {
@@ -996,8 +1260,272 @@
       "ext": ".smurf",
       "selectorMode": "argv",
       "category": "corpus_hosted",
-      "sizeBytes": 44732,
-      "sha256": "766dc3567ced7430385201c8c38cd984290038dcbb8fa095d8b3d11b007a51b1",
+      "sizeBytes": 76082,
+      "sha256": "f2a150056f014c4d2c10223fa71379671c77f750ddaf078a08c33a16b6ccb7f4",
+      "tier": "A"
+    },
+    {
+      "id": "ypsh",
+      "name": "YPSH",
+      "guest": "python",
+      "ext": ".ypsh",
+      "selectorMode": "env",
+      "category": "corpus_hosted",
+      "sizeBytes": 69143,
+      "sha256": "9300603963ba9c80dae6a5c1855a9d7546c2307e067c6be29800332141c38e79",
+      "tier": "A"
+    },
+    {
+      "id": "awk",
+      "name": "AWK",
+      "guest": "govm",
+      "ext": ".awk",
+      "selectorMode": "env",
+      "category": "custom-wasm",
+      "sizeBytes": 67987,
+      "sha256": "4c25fdfa44d4922f13ca8409b76adbac8ac1cc0cc46a0edd169b9069f9a8f84d",
+      "tier": "A"
+    },
+    {
+      "id": "civet",
+      "name": "Civet",
+      "guest": "qjs",
+      "ext": ".civet",
+      "selectorMode": "env",
+      "category": "famous-hosted",
+      "sizeBytes": 67902,
+      "sha256": "1689978b0d7d57807cb445397bf107daf853d1772dc92ec25d68ca4881e335fd",
+      "tier": "A"
+    },
+    {
+      "id": "cljs",
+      "name": "ClojureScript",
+      "guest": "qjs",
+      "ext": ".cljs",
+      "selectorMode": "env",
+      "category": "famous-hosted",
+      "sizeBytes": 68118,
+      "sha256": "ea4abc419e615793ec9c1a2bbf68624b75ba9eeced808679b0f6f91e5a32cae9",
+      "tier": "A"
+    },
+    {
+      "id": "coffee",
+      "name": "CoffeeScript",
+      "guest": "qjs",
+      "ext": ".coffee",
+      "selectorMode": "env",
+      "category": "famous-hosted",
+      "sizeBytes": 67904,
+      "sha256": "82159fcee0380fe36ef10e531f882485d8739012df6fc8d5c632b2bc69fefe7f",
+      "tier": "A"
+    },
+    {
+      "id": "commonlisp",
+      "name": "Common Lisp (JSCL)",
+      "guest": "qjs",
+      "ext": ".lisp",
+      "selectorMode": "env",
+      "category": "famous-hosted",
+      "sizeBytes": 68786,
+      "sha256": "e0893f330c67d957e08fa9ccfcf554dc7a5be13679103b9615e682d2eb01b813",
+      "tier": "A"
+    },
+    {
+      "id": "ejs",
+      "name": "EJS",
+      "guest": "qjs",
+      "ext": ".ejs",
+      "selectorMode": "env",
+      "category": "famous-hosted",
+      "sizeBytes": 67961,
+      "sha256": "e2713fa32210d5956cf7fc03f2182ac4f05c90a9673b6574a165c51aa309c637",
+      "tier": "A"
+    },
+    {
+      "id": "elvish",
+      "name": "Elvish",
+      "guest": "goteamb",
+      "ext": ".elv",
+      "selectorMode": "env",
+      "category": "custom-wasm",
+      "sizeBytes": 69761,
+      "sha256": "42fb6c1e553fadcbd36080ef473281db2100fe384cc3350992eb47391ca8e15f",
+      "tier": "A"
+    },
+    {
+      "id": "fennel",
+      "name": "Fennel",
+      "guest": "lua",
+      "ext": ".fnl",
+      "selectorMode": "env",
+      "category": "famous-hosted",
+      "sizeBytes": 68004,
+      "sha256": "cf95e9264cd8c956555d098f802707f483938a68bf1b22a270abeabe0d326b37",
+      "tier": "A"
+    },
+    {
+      "id": "goby",
+      "name": "Goby",
+      "guest": "goteamb",
+      "ext": ".gb",
+      "selectorMode": "env",
+      "category": "custom-wasm",
+      "sizeBytes": 69152,
+      "sha256": "bebf056b25daac2cab49e112b97f07186f28c9a6162dd51ff93ee87b2215034b",
+      "tier": "A"
+    },
+    {
+      "id": "hy",
+      "name": "Hy",
+      "guest": "python",
+      "ext": ".hy",
+      "selectorMode": "env",
+      "category": "famous-hosted",
+      "sizeBytes": 67886,
+      "sha256": "87d90069455a8362455739820351853c6d73934e5a3af72a5c15951603b2763a",
+      "tier": "A"
+    },
+    {
+      "id": "iced",
+      "name": "IcedCoffeeScript",
+      "guest": "qjs",
+      "ext": ".iced",
+      "selectorMode": "env",
+      "category": "famous-hosted",
+      "sizeBytes": 67902,
+      "sha256": "04d3a0d12f665039a5710b6b8b1819579bdb42267481d3329f5d0c567c3a929f",
+      "tier": "A"
+    },
+    {
+      "id": "imba",
+      "name": "Imba",
+      "guest": "qjs",
+      "ext": ".imba",
+      "selectorMode": "env",
+      "category": "famous-hosted",
+      "sizeBytes": 67956,
+      "sha256": "7c8b0062ae96647b38ec6d97cf27b039f14ccf04829023dc1fcbb5597a351892",
+      "tier": "A"
+    },
+    {
+      "id": "io",
+      "name": "Io",
+      "guest": "goteam",
+      "ext": ".io",
+      "selectorMode": "env",
+      "category": "custom-wasm",
+      "sizeBytes": 67950,
+      "sha256": "a4c9f16dd9f4c65a00b3b9cb645686ede80e11030bd819c0daceb60ba289ca1b",
+      "tier": "A"
+    },
+    {
+      "id": "kaffeine",
+      "name": "Kaffeine",
+      "guest": "qjs",
+      "ext": ".k",
+      "selectorMode": "env",
+      "category": "famous-hosted",
+      "sizeBytes": 68014,
+      "sha256": "2d75c6b48488ea262bf999e9584f8537e9ff1137b8d96bf35b6b0acb4ecf52b6",
+      "tier": "A"
+    },
+    {
+      "id": "miller",
+      "name": "Miller DSL",
+      "guest": "goteamcmiller",
+      "ext": ".mlr",
+      "selectorMode": "env",
+      "category": "custom-wasm",
+      "sizeBytes": 69171,
+      "sha256": "954e89ec6785c758fc9bc30952ea2aef3c54ce4d8b5a43cdd18466d8a27f28be",
+      "tier": "A"
+    },
+    {
+      "id": "moon",
+      "name": "MoonScript",
+      "guest": "lua",
+      "ext": ".moon",
+      "selectorMode": "env",
+      "category": "famous-hosted",
+      "sizeBytes": 67938,
+      "sha256": "eeb8d779646f611e47b45a75cd536d26e8a6c8b40c9e6329000b304185082c97",
+      "tier": "A"
+    },
+    {
+      "id": "risor",
+      "name": "Risor",
+      "guest": "morego",
+      "ext": ".risor",
+      "selectorMode": "env",
+      "category": "custom-wasm",
+      "sizeBytes": 67961,
+      "sha256": "82a3da96b5ac7afa5fb69ca8587fe8e4e0fe527bb8b767a3a0fdae62e9feb24c",
+      "tier": "A"
+    },
+    {
+      "id": "scheme",
+      "name": "Scheme (BiwaScheme)",
+      "guest": "qjs",
+      "ext": ".scm",
+      "selectorMode": "env",
+      "category": "famous-hosted",
+      "sizeBytes": 68773,
+      "sha256": "227670c15ac2764995574ebb5769fea188e720467750783c7958b65cec550855",
+      "tier": "A"
+    },
+    {
+      "id": "sh",
+      "name": "POSIX shell",
+      "guest": "govm",
+      "ext": ".sh",
+      "selectorMode": "env",
+      "category": "custom-wasm",
+      "sizeBytes": 68015,
+      "sha256": "561c1abcf840c309259d69db67e8c26f0d23000e28f1c24405b58069fa529050",
+      "tier": "A"
+    },
+    {
+      "id": "sibilant",
+      "name": "Sibilant",
+      "guest": "qjs",
+      "ext": ".sibilant",
+      "selectorMode": "env",
+      "category": "famous-hosted",
+      "sizeBytes": 67995,
+      "sha256": "5d9c5fee2282ba7d924326590ef52cc6904846087f600d4d98fea34c7e56f724",
+      "tier": "A"
+    },
+    {
+      "id": "teal",
+      "name": "Teal",
+      "guest": "lua",
+      "ext": ".tl",
+      "selectorMode": "env",
+      "category": "famous-hosted",
+      "sizeBytes": 68073,
+      "sha256": "b2111fb838c0eb3121cf39c62644a531f466cfb7028e884f8da10969f2dff97d",
+      "tier": "A"
+    },
+    {
+      "id": "ts",
+      "name": "TypeScript",
+      "guest": "qjs",
+      "ext": ".ts",
+      "selectorMode": "env",
+      "category": "famous-hosted",
+      "sizeBytes": 68069,
+      "sha256": "85d1766edfa65be786e35b8d02648c1ccc30bc3951719b20f5a69ca1c3c9f3e9",
+      "tier": "A"
+    },
+    {
+      "id": "wisp",
+      "name": "Wisp",
+      "guest": "qjs",
+      "ext": ".wisp",
+      "selectorMode": "env",
+      "category": "famous-hosted",
+      "sizeBytes": 68054,
+      "sha256": "0e46bcc1f3ff3ef1bf7bf290e3d40ad31fa00ad34426b1b55997ddaa4e6ff973",
       "tier": "A"
     }
   ],
@@ -1027,5 +1555,10 @@
     ],
     "byStage": {},
     "sampleFailuresCount": 32
-  }
+  },
+  "kN": 37,
+  "kNDirectedEdges": 1369,
+  "kNPayloadBytes": 67621,
+  "kNTotalBytes": 2535630,
+  "kNAvgBytesPerLang": 68530.5
 }
