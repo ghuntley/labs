@@ -102,6 +102,6 @@ async function bedroom(B) {
 }
 
 export const sets = { temple, shop, bedroom };
-export const models = { bigdryer: baked('vega/dryer'), campfire: baked('vega/campfire'), log: baked('vega/log') };
+export const models = { bigdryer: baked('vega/dryer') };
 export const screens = {};
 export const plays = {};

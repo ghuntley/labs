@@ -118,7 +118,7 @@ export class Mixer {
   warm(L) { if (L?.key && this.c) this.decode(L.key); }
   say(line) {
     // a line that is cut into may ring on for a moment
-    if (this.cur) this.hush(line.L.cut ? 0.15 : T.voiceFadeS);
+    if (this.cur) { const c = this.cur, rang = c.state === 'play' && this.c.currentTime - c.t0 >= c.line.dur - 0.02; if (rang) this.cur = null; else this.hush(line.L.cut ? 0.15 : T.voiceFadeS); }
     if (!this.live || this.prefs.muted || this.prefs.voice < 0.01 || !this.find(line.L.key)) return;
     const cur = this.cur = { line, state: 'wait', waited: 0, at: 0 };
     this.decode(line.L.key).then(buf => { if (this.cur !== cur) return; if (!buf) { this.cur = null; return; } cur.buf = buf; cur.mouth = mouthTrack(buf); cur.tone = toneTrack(buf); cur.state = 'ready'; if (!this.paused) this.start(cur); });
@@ -136,7 +136,9 @@ export class Mixer {
     if (c.state === 'wait' || c.state === 'ready') { c.waited += dt; if (c.waited > 1.5) { this.hush(); return dt; } return 0; }
     if (c.state === 'ended') return Math.max(dt, line.dur - line.t + 0.001);
     if (!this.live) { this.hush(); return dt; }
-    return Math.max(0, Math.min(line.dur - 0.001, this.c.currentTime - c.t0) - line.t);
+    const at = this.c.currentTime - c.t0;
+    if (at >= line.dur) return Math.max(dt, line.dur - line.t + 0.001); // the echo rings on
+    return Math.max(0, at - line.t);
   }
   mouth(line) {
     const c = this.cur; if (!c || c.line !== line || c.state !== 'play') return null;

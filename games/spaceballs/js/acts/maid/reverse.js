@@ -65,7 +65,7 @@ const blow = scene('blow', 'Suck to blow', 73, [4094, 4129], 'bridge', async g =
     await g.talk('flipped', { after: 5 });
     g.music('triumph');
     await woods(g, false);
-    const roland = await study(g); roland.pose('faint');
+    const roland = await study(g); roland.pose('faint'); g.prop('fx').set('gale', 0.7).tween({ gale: 0 }, 2.5);
     g.cam.frame(roland, 'full'); g.sfx('wind'); g.fx('glitter', { at: roland, color: 0x80c0ff, scale: 2 }); await g.wait(1);
     await g.getUp(roland); roland.do('cheerOnce');
     await g.talk('revived');

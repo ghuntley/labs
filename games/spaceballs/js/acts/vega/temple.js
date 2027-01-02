@@ -6,10 +6,10 @@ const tunnel = scene('tunnel', 'Follow the Dinks', 40, [2626, 2680], 'desert', a
   g.music('mystery');
   const hatch = g.props.get('hatch');
   await g.cut(async () => {
-    const P = party(g, 'templeOut'), D = dinks(g, g.at('temple', 0, 2.5), 5);
-    g.group([P.starr, D[0]], { d: 9, up: 2 });
-    hatch?.set('found', 1); g.sfx('creak'); g.fx('sand', { at: 'temple', scale: 2 }); await hatch?.tween({ open: 1 }, 1.2);
-    D.forEach(d => d.go('temple')); for (const a of Object.values(P)) a.go('temple', { near: 1 });
+    const P = party(g, g.at('temple', 0, 3.5, Math.PI)), D = dinks(g, g.at('temple', 0, 1.5, Math.PI), 5);
+    g.establish(g.by('hatchDoor', -5, 11, 0, 3), g.by('hatchDoor', -3.5, 9, 0, 2.4), g.by('hatchDoor', 0, 2.5, 0, 1), 4);
+    hatch?.set('found', 1); g.sfx('creak'); g.fx('sand', { at: hatch, scale: 2 }); await hatch?.tween({ open: 1 }, 1.2);
+    D.forEach((d, i) => d.go(['hatchDoor', g.at('hatchIn', (i % 3 - 1) * 0.4, 0)], { direct: true, speed: 3.2 - i * 0.2 }).then(() => d.hide())); for (const a of Object.values(P)) a.go('temple', { near: 1 });
     await g.wait(2.5);
   });
   await g.stage('temple');

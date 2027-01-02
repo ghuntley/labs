@@ -19,8 +19,8 @@ const news = scene('news', 'Off the menu', 90, [4810, 4864], 'rv', async g => {
 
 const home = scene('home', 'Home again', 91, [4864, 4906], 'grounds', async g => {
   g.music('royal');
-  const m = g.mark('landing'), h = rideOf(g), ship = g.ship('eagle', 'eagle5', [m.x - 150, 80, m.z - 150]); ship.aimAt(m);
-  await g.cut(async () => { g.cam.shot('sky'); await ship.move({ to: [m.x, h + 6, m.z], yaw: m.yaw, pitch: 0 }, 3, 'out'); await ship.move({ y: h }, 1); ship.set('thrust', 0); });
+  const m = g.mark('landing'), h = rideOf(g), ship = g.ship('eagle', 'eagle5', [m.x - 70, 30, m.z + 10], { yaw: m.yaw });
+  await g.cut(async () => { g.cam.shot({ pos: [4, 2.5, -34], at: [m.x - 8, 8, m.z + 6], fov: 58, to: { pos: [0, 2.2, -30], at: [m.x, 4, m.z] }, dur: 4 }); await ship.move({ to: [m.x, h + 6, m.z], yaw: m.yaw, pitch: 0 }, 3, 'out'); await ship.move({ y: h }, 1); ship.set('thrust', 0); });
   await g.stage('throne');
   const roland = g.spawn('roland', 'roland', 'king'), valium = g.spawn('valium', 'valium', 'chair', { pose: 'sit', solid: false, mood: 'sleepy' }), usher = g.spawn('usher', 'usher', g.free(g.at('chair', 1, 0)), { face: valium });
   const vespa = g.hero('vespa', 'door', { speed: 4.5 });

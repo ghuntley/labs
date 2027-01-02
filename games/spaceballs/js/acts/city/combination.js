@@ -3,10 +3,10 @@ import { scene } from '../../core/blocking.js';
 
 // Strap the princess to the doctor's tilting table.
 function surgery(g, flat) {
-  const m = g.mark('table'), table = g.prop('slab', { model: 'slab', at: [m.x, m.y, m.z], yaw: m.yaw, st: { tilt: flat ? 1 : 0 } });
-  const vespa = g.spawn('vespa', 'vespa', 'table', { fixed: true, solid: false, attend: false });
+  const table = g.prop('table').show().set('tilt', flat ? 1 : 0);
+  const vespa = g.spawn('vespa', 'vespa', 'table', { fixed: true, solid: false, attend: false, pose: 'attention' });
   const fit = () => {
-    const a = table.st.tilt * 1.45 + 0.12, s = Math.sin(a), c = Math.cos(a), ly = -0.85, lz = 0.26;
+    const a = table.st.tilt * 1.45 + 0.12, s = Math.sin(a), c = Math.cos(a), ly = -0.88 - table.st.tilt * 0.12, lz = 0.2 - table.st.tilt * 0.1;
     const f = -ly * s + lz * c, u = 1.05 + ly * c + lz * s, p = table.rel(0, u, f);
     vespa.x = p.x; vespa.y = p.y; vespa.z = p.z; vespa.yaw = table.yaw; vespa.pitch = -a;
   };
@@ -26,7 +26,7 @@ const threat = scene('threat', 'The original nose', 52, [3343, 3405], 'office', 
   g.music('villain');
   const { table, vespa, doc, nurse, arnold } = surgery(g), { helmet, sandurz } = villains(g), cover = slabCam(g, vespa);
   king(g);
-  await g.cut(async () => { await g.push('est', 2); await g.talk('threat', { upto: 4, cover, each: L => { if (L.id === 'threat.2') helmet.face(doc); if (L.id === 'threat.3') doc.do('bow'); } }); });
+  await g.cut(async () => { await g.push('wide', 2); await g.talk('threat', { upto: 4, cover, each: L => { if (L.id === 'threat.2') helmet.face(doc); if (L.id === 'threat.3') doc.do('bow'); } }); });
   g.take(helmet);
   g.merch('m', g.free(g.at('mid', -5, -3)), 'Spaceballs: the novelty nose');
   await g.use(nurse, 'Take the incriminating photo', { text: 'Collect the evidence from the nurse', r: 2.2 });
@@ -82,10 +82,10 @@ const code = scene('code', 'One. Two. Three.', 52, [3405, 3475], 'office', async
   ] });
   await g.cut(async () => {
     // Caught practising his short game.
-    doc.place(g.free(g.at('table', 0, 2.2), 0.5)); doc.hold('cane'); doc.pose('work');
+    doc.place('putt'); doc.hold('cane'); doc.pose('work');
     await g.talk('blackout', { after: 6, on: async () => { g.cam.frame(helmet, 'two', { from: sandurz }); g.post({ fade: 0 }, 0); await g.wait(0.6); } });
     await g.talk('dismiss', { each: L => { if (L.id === 'dismiss.2') helmet.face(doc); if (L.id === 'dismiss.3') { doc.pose('idle'); doc.hold(null); doc.face(helmet); } },
-      exit: async () => { g.cam.shot('est'); g.door('door', 1); for (const a of [doc, nurse, arnold]) { a.pose('idle'); g.walkOff(a, 'door', { speed: 2.4 }); } await g.wait(2.5); } });
+      exit: async () => { g.cam.shot('reverse'); g.door('door', 1); for (const a of [doc, nurse, arnold]) { a.pose('idle'); a.go(['door', 'outside'], { speed: 2.6 }).then(() => a.remove()); } await g.wait(2.5); } });
   });
 });
 
@@ -107,7 +107,7 @@ const luggage = scene('luggage', 'Same as my suitcase', 52, [3475, 3503], 'offic
     const D = g.prop('door');
     g.cam.shot({ pos: g.cam.pull(g.pos(g.at('door', 0, 1)), D.rel(2.2, 1.8, 5)), at: D.rel(0, 1.3, 0.5), fov: 45 });
     await g.talk('skroob', { after: 9, cam: 'hold', turn: false,
-      each: L => { if (L.id === 'skroob.10') { skroob.go('door', { speed: 2 }).then(() => skroob.hide()); sandurz.go('door', { speed: 2.6 }).then(() => sandurz.hide()); } if (L.id === 'skroob.11') helmet.do('groin'); },
+      each: L => { if (L.id === 'skroob.10') { skroob.go(['door', 'outside'], { speed: 2 }).then(() => skroob.hide()); sandurz.go(['door', 'outside'], { speed: 2.6 }).then(() => sandurz.hide()); } if (L.id === 'skroob.11') helmet.do('groin'); },
       slam: async () => {
         skroob.hide(); sandurz.hide(); await helmet.hurry('door');
         g.sfx('doorSlam'); await D.tween({ open: 0.15 }, 0.15, 'in'); g.shake(0.5); g.hitStop(); helmet.tween({ squash: 0.6 }, 0.1); g.fx('bonk', { at: helmet.head });
@@ -116,4 +116,4 @@ const luggage = scene('luggage', 'Same as my suitcase', 52, [3475, 3503], 'offic
   });
 });
 
-export default { id: 'combination', cast: ['helmet', 'sandurz', 'vespa', 'roland', 'schlotkin', 'nurse', 'orderly', 'skroob'], models: ['slab'], scenes: [threat, code, luggage] };
+export default { id: 'combination', cast: ['helmet', 'sandurz', 'vespa', 'roland', 'schlotkin', 'nurse', 'orderly', 'skroob'], models: [], scenes: [threat, code, luggage] };

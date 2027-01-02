@@ -19,6 +19,7 @@ export function shape(c, kind, x, y, r) {
   else if (kind === 1 || kind === 'diamond') { c.moveTo(x, y - r * 1.2); c.lineTo(x + r * 1.2, y); c.lineTo(x, y + r * 1.2); c.lineTo(x - r * 1.2, y); c.closePath(); }
   else if (kind === 2 || kind === 'tri') { c.moveTo(x, y - r * 1.2); c.lineTo(x + r * 1.15, y + r * 0.85); c.lineTo(x - r * 1.15, y + r * 0.85); c.closePath(); }
   else if (kind === 'star') for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, q = i % 2 ? r * 0.45 : r * 1.15; c.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); }
+  else if (kind === 'heart') { c.moveTo(x, y + r); c.bezierCurveTo(x - r * 1.7, y - r * 0.1, x - r * 0.8, y - r * 1.5, x, y - r * 0.5); c.bezierCurveTo(x + r * 0.8, y - r * 1.5, x + r * 1.7, y - r * 0.1, x, y + r); c.closePath(); }
   else if (kind === 'cross') { const a = r * 0.8; c.moveTo(x - a, y - a); c.lineTo(x + a, y + a); c.moveTo(x + a, y - a); c.lineTo(x - a, y + a); }
   else if (kind === 'chev') { c.moveTo(x - r, y - r * 0.5); c.lineTo(x, y + r * 0.5); c.lineTo(x + r, y - r * 0.5); }
   if (kind === 'star') c.closePath();
@@ -59,7 +60,7 @@ export function text(c, t, x, y, size = 12, color = C.white, align = 'center', w
 export const PANELS = {
   rhythm(c, w, h, P) {
     const s = P.s, n = P.n, lw = w / n, y0 = h - 30, top = 8, span = y0 - top - 10, r = Math.min(17, lw * 0.26);
-    const ph = ((P.pulse % 1) + 1) % 1, beat = 1 - ph;
+    const pulse = Number.isFinite(P.pulse) ? P.pulse : 0, ph = ((pulse % 1) + 1) % 1, beat = 1 - ph;
     for (let i = 0; i < n; i++) {
       const x = lw * (i + 0.5), col = LANES[i];
       const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(1, `rgba(255,255,255,${0.08 + s.flash[i] * 0.25})`);
@@ -68,7 +69,7 @@ export const PANELS = {
     }
     // beat lines
     c.fillStyle = 'rgba(255,255,255,.12)';
-    for (let b = Math.ceil(P.pulse); ; b++) { const t = (b - P.pulse) * s.beat; if (t > P.lead) break; c.fillRect(6, y0 - t / P.lead * span, w - 12, b % 4 === 0 ? 2 : 1); }
+    for (let b = Math.ceil(pulse), e = b + 16; b < e; b++) { const t = (b - pulse) * s.beat; if (!(t <= P.lead)) break; c.fillRect(6, y0 - t / P.lead * span, w - 12, b % 4 === 0 ? 2 : 1); }
     for (let i = 0; i < n; i++) {
       const x = lw * (i + 0.5); shape(c, i, x, y0, r + beat * 3 + s.flash[i] * 4); c.strokeStyle = s.flash[i] > 0.3 ? '#fff' : LANES[i]; c.lineWidth = 3; c.stroke();
       const L = label(P.btn[i]); if (L) text(c, L.slice(0, 5), x, y0 + (i === 2 ? 4 : 0), L.length > 2 ? 9 : 13, 'rgba(255,255,255,.85)');
@@ -120,7 +121,7 @@ export const PANELS = {
     const tr = P.trail ||= []; tr.push([x, y]); if (tr.length > 12) tr.shift();
     tr.forEach(([a, b], i) => { c.globalAlpha = i / tr.length * 0.4; circle(c, a, b, 2 + i * 0.4); c.fillStyle = col; c.fill(); }); c.globalAlpha = 1;
     c.shadowColor = col; c.shadowBlur = s.holding ? 16 : 4; c.fillStyle = '#fff';
-    if (s.style === 'dock') { shape(c, 'diamond', x, y, 7); c.fill(); } else if (s.isSweet) { c.save(); c.translate(x, y); c.rotate(s.t * 4); shape(c, 'star', 0, 0, 10); c.fill(); c.restore(); } else { circle(c, x, y, s.holding ? 7 : 5); c.fill(); }
+    if (s.style === 'dock') { shape(c, 'diamond', x, y, 7); c.fill(); } else if (s.style === 'romance') { shape(c, 'heart', x, y, (s.holding ? 9 : 7) + Math.max(0, Math.sin(s.t * 7)) * 2); c.fillStyle = s.isSweet ? '#fff' : '#ffc0d8'; c.fill(); } else if (s.isSweet) { c.save(); c.translate(x, y); c.rotate(s.t * 4); shape(c, 'star', 0, 0, 10); c.fill(); c.restore(); } else { circle(c, x, y, s.holding ? 7 : 5); c.fill(); }
     c.shadowBlur = 0;
     if (!s.holding) { circle(c, x, y, 11 + Math.sin(s.t * 8) * 2); c.strokeStyle = '#fff'; c.lineWidth = 1.5; c.stroke(); }
   },
