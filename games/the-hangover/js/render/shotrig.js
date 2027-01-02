@@ -233,9 +233,9 @@ export class ShotRig {
     if (fresh) {
       const P = this.plan(S, o, ctx, f, cam.position, head, heading, directed);
       let b = null;
+      const eyeOf = c => { const v = new THREE.Vector3(); this.head(c, f.figs, v); return v.toArray(); };
       if (o.with !== false && o.second > 0 && a) {
         b = this.actor(o.with, g);
-        const eyeOf = c => { const v = new THREE.Vector3(); this.head(c, f.figs, v); return v.toArray(); };
         if (!b) for (const c of S.cast || []) {
           if (c === a || c.creature === 'baby' || c.creature === 'chicken') continue;
           const e = eyeOf(c), dist = Math.hypot(e[0] - head.x, e[2] - head.z), sz = this.sizeOf(c), s0 = this.sizeOf(a);
