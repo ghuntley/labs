@@ -90,6 +90,14 @@ def surf(name, col, tile, kind, rough=.7, h=None, n=None, ao=None, metal=None, b
     return more.surface('south', name, col, tile, kind, rough=rough, normal=n, height=h, ao=ao, metal=metal, bumpk=bump, **o)
 
 
+def slim(name, q=60, flat=True):
+    """Squeezes the relief maps of a surface whose fine grain costs more than it shows."""
+    for k in ('_n', '_h'):
+        p = f'{more.GAME}/assets/tex/{name}{k}.webp'; a = arr(Image.open(p).convert('RGB')).copy()
+        if k == '_h' and flat: a[..., 2] = .5
+        more._save(a, name + k, q)
+
+
 def alias(name, of, **o):
     """Another surface wearing the maps of `of` with different settings."""
     T = more.table('south'); T[name] = {**T[of], **o}; more._write('south', T); return name
@@ -339,3 +347,106 @@ def periodic(a, S=1024, lo=.4, band=.06):
         o[:, :b] = M[:, p:p + b] * (1 - t) + M[:, :b] * t; return o
     o = fold(a, px); o = fold(o.transpose(1, 0, 2), py).transpose(1, 0, 2)
     return resize(np.ascontiguousarray(o), S, S), px / py
+
+
+# ------------------------------------------------------------ hand-drawn marks
+_ST = {  # single-stroke capitals in a 0..1 box, y down
+    'A': [[(0, 1), (.5, 0), (1, 1)], [(.2, .62), (.8, .62)]], 'B': [[(0, 1), (0, 0), (.7, 0), (.9, .25), (.6, .48), (0, .48)], [(.6, .48), (1, .72), (.75, 1), (0, 1)]],
+    'C': [[(1, .15), (.6, 0), (.2, .1), (0, .5), (.2, .9), (.6, 1), (1, .85)]], 'D': [[(0, 0), (0, 1), (.5, 1), (.95, .7), (.95, .3), (.5, 0), (0, 0)]],
+    'E': [[(.9, 0), (0, 0), (0, 1), (.9, 1)], [(0, .5), (.7, .5)]], 'F': [[(.9, 0), (0, 0), (0, 1)], [(0, .5), (.7, .5)]],
+    'G': [[(1, .15), (.6, 0), (.2, .1), (0, .5), (.2, .9), (.6, 1), (1, .85), (1, .55), (.55, .55)]], 'H': [[(0, 0), (0, 1)], [(1, 0), (1, 1)], [(0, .5), (1, .5)]],
+    'I': [[(.5, 0), (.5, 1)]], 'J': [[(.8, 0), (.8, .8), (.5, 1), (.1, .8)]], 'K': [[(0, 0), (0, 1)], [(.95, 0), (0, .55)], [(.3, .4), (1, 1)]],
+    'L': [[(0, 0), (0, 1), (.85, 1)]], 'M': [[(0, 1), (.05, 0), (.5, .65), (.95, 0), (1, 1)]], 'N': [[(0, 1), (0, 0), (1, 1), (1, 0)]],
+    'O': [[(.5, 0), (.1, .15), (0, .5), (.1, .85), (.5, 1), (.9, .85), (1, .5), (.9, .15), (.45, .02)]], 'P': [[(0, 1), (0, 0), (.7, 0), (.95, .25), (.7, .52), (0, .52)]],
+    'Q': [[(.5, 0), (.1, .15), (0, .5), (.1, .85), (.5, 1), (.9, .85), (1, .5), (.9, .15), (.45, .02)], [(.6, .7), (1.05, 1.05)]],
+    'R': [[(0, 1), (0, 0), (.7, 0), (.95, .25), (.7, .52), (0, .52)], [(.4, .52), (1, 1)]], 'S': [[(.95, .12), (.5, 0), (.1, .15), (.15, .4), (.85, .6), (.9, .85), (.5, 1), (0, .88)]],
+    'T': [[(0, 0), (1, 0)], [(.5, 0), (.5, 1)]], 'U': [[(0, 0), (0, .75), (.25, 1), (.75, 1), (1, .75), (1, 0)]], 'V': [[(0, 0), (.5, 1), (1, 0)]],
+    'W': [[(0, 0), (.25, 1), (.5, .3), (.75, 1), (1, 0)]], 'X': [[(0, 0), (1, 1)], [(1, 0), (0, 1)]], 'Y': [[(0, 0), (.5, .5), (1, 0)], [(.5, .5), (.5, 1)]],
+    'Z': [[(0, 0), (1, 0), (0, 1), (1, 1)]], '0': [[(.5, 0), (.1, .2), (.1, .8), (.5, 1), (.9, .8), (.9, .2), (.5, 0)]], '1': [[(.25, .2), (.55, 0), (.55, 1)]],
+    '2': [[(.05, .2), (.5, 0), (.9, .25), (0, 1), (1, 1)]], '3': [[(.05, .05), (.9, .05), (.4, .42), (.95, .7), (.5, 1), (0, .85)]], '4': [[(.75, 1), (.75, 0), (0, .7), (1, .7)]],
+    '5': [[(.9, 0), (.15, 0), (.1, .45), (.6, .4), (.95, .7), (.5, 1), (0, .88)]], '6': [[(.8, 0), (.3, .3), (.05, .7), (.45, 1), (.9, .75), (.6, .45), (.1, .6)]],
+    '7': [[(0, 0), (1, 0), (.35, 1)]], '8': [[(.5, .48), (.1, .25), (.5, 0), (.9, .25), (.5, .48), (.05, .75), (.5, 1), (.95, .75), (.5, .48)]],
+    '9': [[(.9, .4), (.4, .55), (.1, .25), (.55, 0), (.95, .3), (.7, .7), (.2, 1)]], '.': [[(.4, .95), (.5, 1)]], '+': [[(.5, .25), (.5, .75)], [(.1, .5), (.9, .5)]],
+    '&': [[(1, 1), (.2, .3), (.4, 0), (.65, .2), (.05, .75), (.4, 1), (.95, .55)]], '!': [[(.5, 0), (.5, .7)], [(.5, .95), (.5, 1)]], '-': [[(.1, .5), (.9, .5)]],
+}
+
+
+def scrawl(mask, x, y, text, h, w=6, seed=0, tilt=0., aspect=.55, wob=1., slant=0., gap=1.3, ink=255):
+    """Writes shaky capitals into an 'L' image. Returns the strokes drawn."""
+    r = random.Random(seed); d = ImageDraw.Draw(mask); ca, sa = math.cos(tilt), math.sin(tilt); cx = 0; out = []
+    for ch in text.upper():
+        if ch == ' ': cx += h * aspect * .8; continue
+        hh = h * r.uniform(1 - .12 * wob, 1 + .12 * wob); ww = hh * aspect * r.uniform(.85, 1.15) * (1.3 if ch in 'MW' else .6 if ch in 'I1.!' else 1)
+        oy = r.uniform(-.08, .08) * h * wob; lean = slant + r.uniform(-.08, .08) * wob
+        for st in _ST.get(ch, []):
+            P = []
+            for (u, v) in st:
+                u += r.uniform(-.07, .07) * wob; v += r.uniform(-.05, .05) * wob
+                px, py = cx + u * ww + (1 - v) * hh * lean, oy + (v - 1) * hh
+                P.append((x + px * ca - py * sa, y + px * sa + py * ca))
+            out.append(stroke(d, P, w * r.uniform(.85, 1.15), r, wob, ink))
+        cx += ww * gap + h * .08
+    return out
+
+
+def stroke(d, P, w, r, wob=1., ink=255):
+    """One wavering stroke through points P."""
+    P = np.asarray(P, float); Q_ = [P[0]]
+    if len(P) > 3:  # round off gentle bends
+        R_ = [P[0]]
+        for a, b, c in zip(P, P[1:], P[2:]):
+            u, v = b - a, c - b; cs = u @ v / max(np.linalg.norm(u) * np.linalg.norm(v), 1e-6)
+            if cs > .1: m0, m1 = b - u * .3, b + v * .3; R_ += [(1 - t) ** 2 * m0 + 2 * t * (1 - t) * b + t * t * m1 for t in (0, .33, .66, 1)]
+            else: R_.append(b)
+        P = np.array(R_ + [P[-1]]); Q_ = [P[0]]
+    for a, b in zip(P, P[1:]):
+        L = np.linalg.norm(b - a); n = max(2, int(L / 8)); nrm_ = np.array([-(b - a)[1], (b - a)[0]]) / max(L, 1e-6); bow = r.uniform(-.04, .04) * L * wob
+        for i in range(1, n + 1): t = i / n; Q_.append(a + (b - a) * t + nrm_ * bow * math.sin(t * math.pi))
+    if len(Q_) > 2:  # overshoot the ends a little
+        e0, e1 = Q_[0] - Q_[1], Q_[-1] - Q_[-2]; Q_[0] = Q_[0] + e0 * r.uniform(0, 1.2) * wob; Q_[-1] = Q_[-1] + e1 * r.uniform(0, 1.2) * wob
+    ph = r.uniform(0, 6)
+    for i, (a, b) in enumerate(zip(Q_, Q_[1:])):
+        ww = max(1, w * (.85 + .25 * math.sin(i * .3 + ph)))
+        d.line([tuple(a), tuple(b)], fill=ink, width=int(round(ww))); d.ellipse([b[0] - ww / 2, b[1] - ww / 2, b[0] + ww / 2, b[1] + ww / 2], fill=ink)
+    return Q_
+
+
+def sprayed(mask, seed=0, drips=.5, soft=2.5):
+    """Turns a mask of strokes into aerosol: soft edges, speckle and runs. Returns alpha 0..1."""
+    m = arr(mask); r = np.random.default_rng(seed); H, W = m.shape
+    core = ndimage.gaussian_filter(m, soft * .5); halo_ = ndimage.gaussian_filter(m, soft * 3)
+    a = np.maximum(ss(.25, .7, core), ss(.02, 1, halo_) * .4)
+    if drips:
+        ys, xs = np.nonzero((m[:-2] > .5) & (m[2:] < .5)); run = np.zeros_like(m)
+        for i in r.choice(len(ys), min(len(ys), int(len(ys) / 60 * drips)), replace=False) if len(ys) else []:
+            L = int(r.uniform(8, 70) * H / 1024); y0, x0 = ys[i], xs[i]; run[y0:y0 + L, x0:x0 + 2] = np.linspace(1, .5, len(run[y0:y0 + L]))[:, None]
+            run[min(H - 1, y0 + L):y0 + L + 3, max(0, x0 - 1):x0 + 3] = .8
+        a = np.maximum(a, ndimage.gaussian_filter(run, .7) * 1.2)
+    return np.clip(a, 0, 1)
+
+
+def marked(mask, seed=0):
+    """Felt pen on a rough wall: broken, streaky coverage."""
+    m = arr(mask); H, W = m.shape; S = max(H, W)
+    g = noise(S, 40, seed, 2)[:H, :W]; f = noise(S, 6, seed + 1)[:H, :W]
+    return np.clip(ndimage.gaussian_filter(m, .8) * (.7 + .4 * g) * (.75 + .4 * f), 0, 1)
+
+
+def sky(name, asset, W=2048, contrast=1., tint=(1, 1, 1), sat=1., gain=.5, rng=4., q=84):
+    """A photographed sky (Poly Haven, CC0) in the renderer's own encoding, for `sky()` in js/acts/fall/look.js."""
+    import subprocess
+    credit('hdri', asset); d, f = ph_files(asset)
+    p = more.fetch(f['hdri']['2k']['hdr']['url'], f'{d}/2k.hdr')
+    raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', p, '-f', 'rawvideo', '-pix_fmt', 'gbrpf32le', '-'], capture_output=True, check=True).stdout
+    g, b, r = np.frombuffer(raw, '<f4').reshape(3, 1024, 2048); h = np.stack([r, g, b], -1)[:520].copy()
+    L = lum(h); lat = (.5 - (np.arange(520) + .5) / 1024) * np.pi; wt = np.cos(lat)[:, None] * np.ones(2048); wt[512:] = 0
+    h = np.minimum(h, np.percentile(L[:512], 99.5) * 1.2)
+    avg = (h * wt[..., None]).sum((0, 1)) / wt.sum(); h = h * (.5 / lum(avg))
+    L = lum(h)[..., None]; h = L + (h - L) * sat
+    h = .5 * (np.maximum(h, 1e-4) / .5) ** contrast
+    avg = (h * wt[..., None]).sum((0, 1)) / wt.sum(); h = h * (gain / lum(avg)) * np.array(tint, np.float32)
+    h[512:] = h[511]
+    im = np.sqrt(np.clip(h / rng, 0, 1))
+    if W != 2048: im = resize(im, W, W * 520 // 2048)
+    more._save(im, name, q)
+    return im

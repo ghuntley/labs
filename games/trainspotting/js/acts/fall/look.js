@@ -1,6 +1,6 @@
 // Staging for the look of `fall` and `london`: background crowds, composed close coverage, smoke that takes the room's light.
 import { eyes, clamp } from './kit.js';
-import { scrap } from './fx.js';
+import { scrap, beforeDraw } from './fx.js';
 
 const seeded = s => () => ((s = (s * 16807) % 2147483647) / 2147483647);
 export const PUNTERS = ['man', 'man2', 'woman', 'woman2', 'man3', 'woman3', 'oldman', 'oldwoman'];
@@ -19,7 +19,7 @@ export function anchors(g, pre, skip = []) {
 // Watches the stage in the browser. People put somewhere new take up their pose at once, so that a camera cut to in the
 // same moment frames the pose they will hold; and cameras that ask for a lens height (`pinY`) get it whatever the head does.
 export function watch(g) {
-  if (g.watching) return;
+  if (g.draws.includes(g.watching)) return;
   const seen = new Map();
   g.watching = g.gfx(kit => {
     let st = null;
@@ -158,4 +158,92 @@ export function club(g) {
   c.on = (who, k = 0, size = 0.8, d = 2.0, o = {}) => through(g, who, c, { k, d, size, ...o });
   c.cams = { begbie: c.on('begbie', 0.02), sickboy: c.on('sickboy', 0.3, 0.8, 2.0, { off: 0.15 }), gav: c.on('gav', -0.36, 0.8, 2.0, { off: -0.12 }), mum: c.on('mum', -0.05, 0.78, 2.1, { up: 0.14 }), dad: c.on('dad', 0.25, 0.8, 1.7), renton: c.on(g.me, -0.25, 0.8, 1.7) };
   return c;
+}
+
+// Lets `fn` cameras name which way is up in the frame (`up: [x, y, z]`), for shots straight down or up,
+// and lets people hold their mouths slack (`person.gape` 0..1).
+export function steady(g) {
+  if (g.draws.includes(g.steadied)) return;
+  g.steadied = g.gfx(kit => {
+    const { THREE } = kit, up = new THREE.Vector3(), held = new Map(); let st = null;
+    const stop = beforeDraw(kit, () => {
+      if (!st) for (const id in g.cast) { const f = kit.figure(id); if (f?.stage) { st = f.stage; break; } }
+      const o = st?.fnOut; if (!o?.up || st.cine) return;
+      const c = kit.camera; c.up.copy(up.set(...o.up)); c.lookAt(st.at); c.up.set(0, 1, 0);
+      if (o.roll) c.rotateZ(o.roll * (st.opts.motion ?? 1));
+      c.updateMatrixWorld();
+    });
+    return {
+      update() {
+        for (const id in g.cast) {
+          const p = g.cast[id]; if (p.gape === undefined) continue; const f = kit.figure(id); if (!f?.showFace || held.has(f)) continue;
+          const show = f.showFace.bind(f); held.set(f, show);
+          f.showFace = W => { const k = g.cast[id]?.gape || 0; if (k > 0 && !f.speech) { const c = W.jawOpen !== undefined ? 'jawOpen' : 'talk'; W = { ...W, [c]: Math.max(W[c] || 0, k * (c === 'talk' ? 0.6 : 0.4)) }; } show(W); };
+        }
+      },
+      dispose() { stop(); for (const f of held.keys()) delete f.showFace; },
+    };
+  });
+}
+
+// A photographed sky of our own (assets/tex/<name>.webp, made by `sky` in art/south/tk.py), which also lights the scene.
+// `at` is the share across the picture to stand straight ahead along bearing `toward` (radians, as facings go).
+// `fog` recolours the haze to sit with it. Call preloadSky(name) in an earlier scene to have it ready.
+const skies = new Map();
+export function preloadSky(name, max = 0) {
+  if (typeof document === 'undefined') return Promise.resolve(null);
+  const key = name + max;
+  if (!skies.has(key)) skies.set(key, import('../../gfx/assets.js').then(A => A.tex(`tex/${name}.webp`, { srgb: false, flip: false, mips: false, pin: true, ...(max ? { max } : {}) })).catch(() => { skies.delete(key); return null; }));
+  return skies.get(key);
+}
+export function sky(g, name, { at = 0.5, toward = Math.PI, range = 4, gain = 1, tint = [1, 1, 1], fog, haze = 0.3, avg, ground = [0.05, 0.05, 0.05] } = {}) {
+  return g.gfx(kit => {
+    const { THREE, view } = kit, S = view.sky, u = S.u, set = view.set; let gone = false, rt = null;
+    const az = Math.atan2(Math.cos(toward), Math.sin(toward)) / (Math.PI * 2) + 0.5;
+    preloadSky(name, kit.q.mat < 2 ? 1024 : 0).then(t => {
+      if (!t || gone || view.set !== set) return;
+      t.wrapS = THREE.RepeatWrapping;
+      u.tSky.value = t; u.uRange.value = range * gain; u.uRot.value = at - az; u.uNight.value = 0; u.uFull.value = 0; u.uDisc.value = 0; u.uFogMix.value = haze;
+      u.uTint.value.setRGB(...tint);
+      if (fog) { u.uFog.value.setRGB(...fog); view.scene.fog.color.setRGB(...fog); }
+      if (avg) view.skyAvg = avg;
+      u.uEnv.value = 1; u.uGround.value.setRGB(...ground);
+      const m = new THREE.Mesh(S.mesh.geometry, S.mat); m.frustumCulled = false; S.envScene.add(m);
+      rt = S.pm.fromScene(S.envScene, 0.02, 0.1, 200); S.envScene.remove(m); u.uEnv.value = 0;
+      view.scene.environment = view.env = rt.texture; view.lighting.fresh = true;
+    });
+    return { dispose() { gone = true; if (rt) { if (view.scene.environment === rt.texture) view.scene.environment = null; if (view.env === rt.texture) view.env = null; rt.dispose(); } } };
+  });
+}
+
+// The glow of lamps carried by a vehicle: `lamps` is [[x, y, z, colour, size, strength, { dir, flash }]] in its own frame.
+// Lamps with a `dir` shine that way; `flash` (0 or 1) alternates them, held steady when flashes are turned down.
+export function lamps(g, P, list) {
+  const st = { k: 1 };
+  st.h = g.gfx(kit => {
+    const { THREE, view } = kit, n = list.length, pos = new Float32Array(n * 12), col = new Float32Array(n * 12), sz = new Float32Array(n * 4), uv = [], idx = [];
+    for (let i = 0; i < n; i++) { uv.push(-1, -1, 1, -1, 1, 1, -1, 1); idx.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3); }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('lc', new THREE.BufferAttribute(col, 3)); geo.setAttribute('sz', new THREE.BufferAttribute(sz, 1));
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx);
+    const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+      vertexShader: `attribute vec3 lc; attribute float sz; varying vec2 vUv; varying vec3 vC;
+        void main(){ vUv = uv; vC = lc; vec4 mv = modelViewMatrix * vec4(position, 1.0); float d = -mv.z; mv.xyz *= max(0.0, 1.0 - 0.4 / max(d, 0.5)); mv.xy += uv * max(sz, d * 0.006); gl_Position = projectionMatrix * mv; }`,
+      fragmentShader: `varying vec2 vUv; varying vec3 vC; void main(){ float r = length(vUv); float a = exp(-r * 9.0) * 1.5 + exp(-r * 3.5) * 0.12; gl_FragColor = vec4(vC * a * (1.0 - smoothstep(0.7, 1.0, r)), 1.0); }` });
+    const m = kit.add(new THREE.Mesh(geo, mat)); m.frustumCulled = false; m.renderOrder = 9;
+    const C = list.map(l => new THREE.Color(l[3]));
+    const stop = beforeDraw(kit, () => {
+      m.visible = st.k > 0 && !!g.props[P.id] && !P.hidden; if (!m.visible) return;
+      const c = Math.cos(P.ry), s = Math.sin(P.ry), cam = kit.camera.position, calm = view.flashK ?? 1;
+      list.forEach(([x, y, z, , size, k, o = {}], i) => {
+        const wx = P.x + x * c + z * s, wy = P.y + y, wz = P.z - x * s + z * c; let a = k * st.k;
+        if (o.dir) { const dx = o.dir[0] * c + o.dir[1] * s, dz = -o.dir[0] * s + o.dir[1] * c, ex = cam.x - wx, ez = cam.z - wz, l = Math.hypot(ex, ez) || 1; a *= 0.08 + 0.92 * Math.pow(Math.max(0, (dx * ex + dz * ez) / l), 3); }
+        if (o.flash !== undefined) { const ph = (g.time * 1.3 + o.flash * 0.5) % 1, on = ph < 0.1 || (ph > 0.18 && ph < 0.28) ? 1 : 0; a *= 0.3 + (on - 0.3) * calm; }
+        for (let j = 0; j < 4; j++) { const q = i * 4 + j; pos[q * 3] = wx; pos[q * 3 + 1] = wy; pos[q * 3 + 2] = wz; col[q * 3] = C[i].r * a; col[q * 3 + 1] = C[i].g * a; col[q * 3 + 2] = C[i].b * a; sz[q] = size; }
+      });
+      geo.attributes.position.needsUpdate = geo.attributes.lc.needsUpdate = geo.attributes.sz.needsUpdate = true;
+    });
+    return { dispose: () => { stop(); scrap(kit); } };
+  });
+  return st;
 }
