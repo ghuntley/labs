@@ -231,6 +231,12 @@ def preview(model, path, size=480, pose=RELAX, views=((0, 5), (35, 8), (90, 5), 
     sheet(path, ms, c, ext * 2.3, views=views, size=size)
 
 
+def out_file(module, name):
+    """Where a model is written; CAST_WIP=1 keeps it in the scratch folder for look development."""
+    import os
+    return f'{WORK}/wip/{name}' if os.environ.get('CAST_WIP') else f'assets/{module}/{name}'
+
+
 def run(build, module, name, looks, out=None):
     import sys, time
     args = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else sys.argv[1:]
@@ -239,7 +245,7 @@ def run(build, module, name, looks, out=None):
         t = time.time(); M = build(lk)
         fn = f'{name}_{lk}' if name else lk
         if '-p' in args: preview(M, f'/tmp/cast/out/{fn}.png'); print(fn, sum(len(p['mesh'].f) for p in M.parts), 'tris', f'{time.time() - t:.1f}s')
-        if '-p' not in args or '-s' in args: M.save(f'assets/{module}/{fn}.glb')
+        if '-p' not in args or '-s' in args: M.save(out_file(module, fn) + '.glb')
 
 
 TESTS = {'neutral': {}, 'open': {'jawOpen': 1}, 'blink': {'blink': 1}, 'smile': {'smile': 1, 'cheek': 1}, 'grin': {'smile': 1, 'cheek': .8, 'jawOpen': .25, 'upperUp': .6, 'lowerDown': .5, 'stretch': .25},

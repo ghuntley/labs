@@ -210,7 +210,7 @@ export const MOVES = {
 const MAP = {
   idle: 'idle perch wait', walk: 'walk limp', run: 'run scamper', gallop: 'gallop', trot: 'skip', prance: 'prance march', sneak: 'sneak tiptoe', strut: 'strut', stomp: 'stomp', sadwalk: 'trudge', carry: 'carry_walk carry',
   fall: 'fall', hover: 'hover hover_flap', fly: 'fly glide swing', swim: 'swim', carried: 'carried hoisted', dangle: 'dangle', hang: 'hang', climb: 'climb', ride: 'ride', slide: 'slide', balance: 'balance',
-  jump: 'jump takeoff', leap: 'leap flip_kick', hop: 'hop', land: 'land touchdown', land_hard: 'land_hard', skid: 'skid', trip: 'trip', tumble: 'tumble', roll: 'roll',
+  jump: 'jump takeoff', leap: 'leap flip_kick dash', hop: 'hop', land: 'land touchdown', land_hard: 'land_hard', skid: 'skid', trip: 'trip', tumble: 'tumble', roll: 'roll',
   talk: 'talk', talk_big: 'talk_big', listen: 'listen read', proud: 'arms_crossed hands_hips', sit: 'sit sit_ground sit_edge', sit_table: 'sit_table', lie: 'lie', lie_front: 'lie_front', lounge: 'lounge', sleep: 'sleep', stargaze: 'stargaze',
   knocked_out: 'knocked_out', kneel: 'kneel squat', cower: 'cower', cower_low: 'cower_low', shiver: 'shiver', cheer: 'cheer', dance: 'dance', dance2: 'dance2', dance3: 'dance3', clap: 'clap', cry: 'cry', laugh_loop: 'laugh_loop',
   beg: 'beg plead', struggle: 'struggle', held_back: 'held_back', push: 'push', pull: 'pull tug', hold_up: 'hold_up carry_shoulder', work: 'cook stir scrub work', dig: 'dig', hammer: 'hammer chop_wood', conduct: 'conduct play_music juggle cast',

@@ -3,6 +3,7 @@
 // node tests/shrek/heroes/snap.mjs face shrek [--faces smile,angry] | visemes shrek | fx shrek | line shrek,fiona,donkey
 // node tests/shrek/heroes/snap.mjs poses donkey --clips idle,sit,buck
 // node tests/shrek/heroes/snap.mjs clips donkey --clips walk,sit [--n 4] [--mode face]
+// --rider farquaad [--socket seat2] mounts someone; --held sword puts a prop in the right hand.
 // --wip name shows /tmp/cast/wip/name.glb in place of the character; --gfx <light> uses the game renderer.
 // node tests/shrek/heroes/snap.mjs one shrek --yaw 0.5 --pitch 0.1 --mode face --face smile --clip idle --size 800x800
 import { writeFileSync, mkdirSync } from 'node:fs';
@@ -31,7 +32,7 @@ const url = await page.evaluate(async A => {
   const cells = []; let cols = num('cols', 4);
   const reset = () => Object.assign(S, { yaw: num('yaw', 0.5), pitch: num('pitch', 0.08), zoom: num('zoom', 1), mode: A.mode || 'body', open: 0, vis: null, face: A.face || null, facew: 1, blink: 0, manualFace: !!A.face, target: null, tpose: !!A.tpose, gaze: null });
   reset();
-  const opts = { held: A.held ? { handR: A.held } : undefined, seed: num('seed', 1), lod: num('lod', 0), data: A.data ? JSON.parse(A.data) : {} };
+  const opts = { held: A.held ? { handR: A.held } : undefined, seed: num('seed', 1), lod: num('lod', 0), data: A.data ? JSON.parse(A.data) : {}, rider: A.rider, socket: A.socket };
   const pose = async (clip, t = 0.6) => {
     const { a } = S.figs[0];
     if (A.amode) a.mode = A.amode;

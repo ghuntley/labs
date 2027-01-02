@@ -52,25 +52,35 @@ function frameSun(h) {
 }
 S.clear = () => { for (const f of S.figs) { f.an.dispose(); f.fig.dispose(); } S.figs = []; g.actors.clear(); };
 S.add = async (who, x = 0, o = {}) => {
-  await cast.preload([who]);
+  if (!Q.get('model') || o.live) await cast.preload([who]);
   let made = null;
-  if (Q.get('model')) { const { Figure } = await import(G + 'heroes/shared/index.js'); made = new Figure(R, who, { model: `wip/${Q.get('model')}.glb` }, { hero: true }); await made.ready; }
+  if (Q.get('model') && !o.live) {
+    const { Figure } = await import(G + 'heroes/shared/index.js'), c = V.castInfo(who); let def = {};
+    if (c.by === 'beasts') def = (await import(G + 'beasts/index.js')).beast(c.id, c.costume) || {};
+    made = new Figure(R, who, { ...def, model: `wip/${Q.get('model')}.glb` }, { hero: true }); await made.ready;
+  }
   const a = new Actor(g, who + S.figs.length, who, { data: { calm: true, still: true, ...(o.data || {}) }, seed: o.seed ?? 1, held: o.held });
   a.brain = () => true; a.pos = [x, 0, o.z || 0]; a.yaw = o.yaw || 0; g.actors.set(a.id, a);
   const fig = made || cast.create(who, { seed: o.seed ?? 1, hero: true }); R.scene.add(fig.root); await cast.ready(); await fig.ready;
   fig.setDetail?.(o.lod ?? 0);
-  for (const s in a.held) { const p = cast.prop(a.held[s]); if (p) { await cast.ready(); fig.attach(s, p); } }
-  const f = { a, fig, an: fig.meta?.bust ? { update() {}, dispose() {} } : anim.bind(fig, a) }; S.figs.push(f); frameSun(Math.max(...S.figs.map(f => f.a.h)));
+  const held = {};
+  for (const s in a.held) { const p = cast.prop(a.held[s]); if (p) { await cast.ready(); fig.attach(s, p); held[s] = { id: a.held[s], obj: p }; } }
+  const f = { a, fig, held, an: fig.meta?.bust ? { update() {}, dispose() {} } : anim.bind(fig, a) }; S.figs.push(f); frameSun(Math.max(...S.figs.map(f => f.a.h)));
   return f;
 };
-S.show = async (who, o) => { S.clear(); return S.add(who, 0, o); };
+S.show = async (who, o = {}) => {
+  S.clear(); const f = await S.add(who, 0, o);
+  if (o.rider) { const r = await S.add(o.rider, 0, { live: true, lod: o.lod }); r.a.attach(f.a, { socket: o.socket || 'seat', pose: o.socket === 'mouth' ? 'dangle' : 'ride' }); }
+  return f;
+};
 S.step = (dt = 1 / 30, n = 1) => {
   for (let i = 0; i < n; i++) {
     g.time += dt; R.time = g.time;
-    for (const { a, fig, an } of S.figs) {
+    for (const { a, fig, an, held } of S.figs) {
       a.update(dt); if (S.manualFace) a.mouth = S.open;
       fig.root.position.fromArray(a.pos); fig.root.rotation.set(a.pitch, a.yaw, a.roll, 'YXZ');
-      const ctx = { ground: () => 0, camera: R.camera, dist: 2, g, world: g.world, actor: a, held: {}, wind: S.wind };
+      if (a.mount) { const c = S.figs.find(f => f.a === a.mount.on); c.fig.root.updateMatrixWorld(true); c.fig.socket(a.mount.socket).getWorldPosition(fig.root.position); }
+      const ctx = { ground: () => 0, camera: R.camera, dist: 2, g, world: g.world, actor: a, held, wind: S.wind };
       if (!S.tpose) an.update(dt, a, ctx);
       if (S.manualFace) { fig.setFace({ ...(S.face ? { [S.face]: S.facew } : {}), blink: S.blink || 0 }); fig.setMouth(S.open, S.vis); fig.setGaze(S.gaze || null); }
       fig.update(dt, ctx);
