@@ -17,7 +17,7 @@ ART = {
     'bass': ('aic:189152:2a4794cd-a78e-b43d-06e8-65573bf812e9', 'Winslow Homer, Life-Size Black Bass (1904)'),
     'stow': ('aic:16831:7daaf950-882c-d8cb-4bc3-b8b5aa77b988', 'Winslow Homer, Stowing Sail (1903)'),
     'manet': ('aic:44892:0cbe27e8-2fec-3445-bc48-ce40a8f2dc25', 'Édouard Manet, Fish (Still Life) (1864)'),
-    'sail': ('aic:14937:fb9a861a-f8db-e84e-390f-0667dcad2baf', 'Unknown artist, British Sail Ship (1840s-1850s)'),
+    'sea': ('aic:495:5a47a0b8-d21b-b5ae-c8f2-3b99476e6e75', 'Reinier Nooms, Coast Scene (c. 1655)'),
     'flowers': ('aic:110982:bdb9f780-83be-dd12-191d-54a77c5444ab', 'Odilon Redon, Still Life with Flowers (1905)'),
     'beach': ('loc:det/4a10000/4a17000/4a17100/4a17169r.jpg', 'Detroit Publishing Co., Bathing beach, Narragansett Pier, R.I. (c. 1900-1910)'),
     'board': ('loc:det/4a10000/4a18000/4a18200/4a18205r.jpg', 'Detroit Publishing Co., Atlantic City, N.J., roller chairs on the boardwalk (c. 1890-1910)'),
@@ -280,6 +280,83 @@ def posters():
     S = Image.new('RGB', (1536, 1536))
     for i in range(6): S.paste(poster(i), ((i % 3) * 512, (i // 3) * 768))
     save(S, 'posters', 82)
+
+
+# ------------------------------------------------------------------ Karl's rooms
+def chart():
+    W, H = 768, 576; R = random.Random(7)
+    im = Image.new('RGB', (W, H), C('#d8cba8')); d = ImageDraw.Draw(im)
+    land = smooth([(-10, -10), (300, -10), (260, 120), (330, 200), (240, 300), (280, 420), (180, 500), (200, 590), (-10, 590)], 8)
+    for k in range(5, 0, -1): d.line([(x + k * 9, y) for x, y in land], fill=C('#b8b8a0'), width=2)
+    d.polygon(land, fill=C('#c4b088')); d.line(land, fill=C('#4a3a28'), width=3)
+    cx, cy = 560, 300
+    for k in range(16):
+        a = k / 16 * math.tau; d.line([(cx, cy), (cx + 900 * math.cos(a), cy + 900 * math.sin(a))], fill=C('#b0a080'), width=1)
+    for k in range(8):
+        a = k / 8 * math.tau; r = 70 if k % 2 == 0 else 40
+        d.polygon([(cx + r * math.cos(a), cy + r * math.sin(a)), (cx + 10 * math.cos(a + .8), cy + 10 * math.sin(a + .8)), (cx, cy)], fill=C('#3a2a1c'))
+        d.polygon([(cx + r * math.cos(a), cy + r * math.sin(a)), (cx + 10 * math.cos(a - .8), cy + 10 * math.sin(a - .8)), (cx, cy)], fill=C('#8a3a28'))
+    for _ in range(120):
+        x, y = R.randint(340, 740), R.randint(30, 540)
+        if math.dist((x, y), (cx, cy)) > 90: d.text((x, y), str(R.randint(3, 60)), font=font('serifi', 13), fill=C('#5a4a38'))
+    d.rectangle([30, 30, 220, 120], fill=C('#e4d8b8'), outline=C('#3a2a1c'), width=3)
+    say(d, 'CHART of the', 125, 55, 'serifi', 170, 20, C('#3a2a1c')); say(d, 'COAST', 125, 92, 'serifb', 170, 34, C('#3a2a1c'))
+    for k in range(0, W, 24): d.rectangle([k, 0, k + 12, 8], fill=C('#3a2a1c')); d.rectangle([k, H - 8, k + 12, H], fill=C('#3a2a1c'))
+    d.rectangle([0, 0, W - 1, H - 1], outline=C('#3a2a1c'), width=8)
+    return age(im, 1, 21, 1)
+
+
+def plate():
+    W, H = 768, 576; im = Image.new('RGB', (W, H), C('#e2d6b8')); d = ImageDraw.Draw(im)
+    say(d, 'FISHES OF THE COAST', W / 2, 40, 'serifb', 500, 34, C('#3a2a1c'))
+    cols = ['#6a7a80', '#a0603a', '#5a7a50', '#8a7a40', '#4a5a7a', '#9a5048']
+    nm = ['Gadus', 'Scomber', 'Perca', 'Labrus', 'Clupea', 'Mullus']
+    for i in range(6):
+        x, y = 140 + (i % 3) * 245, 170 + (i // 3) * 240
+        fishshape(d, x + 15, y, 80, C(cols[i]), 1, tuple(int(c * .7) for c in C(cols[i])))
+        for k in range(6): d.arc([x - 20 + k * 14, y - 25, x + k * 14, y + 25], -60, 60, fill=C('#e2d6b8'), width=2)
+        say(d, f'Fig. {i + 1}.  {nm[i]}', x, y + 70, 'serifi', 180, 20, C('#3a2a1c'))
+    d.rectangle([8, 8, W - 8, H - 8], outline=C('#3a2a1c'), width=4)
+    return age(im, 1, 22)
+
+
+def trim(im, k):
+    w, h = im.size; return im.crop((int(w * k), int(h * k), int(w * (1 - k)), int(h * (1 - k))))
+
+
+def sepia(im):
+    g = ImageOps.autocontrast(im.convert('L'), 1)
+    return ImageOps.colorize(g, C('#2a1c10'), C('#f0e0c0'))
+
+
+def crayon():
+    W, H = 768, 576; R = random.Random(3); im = Image.new('RGB', (W, H), C('#ece6d6')); d = ImageDraw.Draw(im)
+    def ln(p, c, w=7):
+        for _ in range(3): d.line([(x + R.uniform(-3, 3), y + R.uniform(-3, 3)) for x, y in p], fill=C(c), width=w, joint='curve')
+    for k in range(6): ln([(x, 380 + k * 22 + 10 * math.sin(x / 30 + k)) for x in range(20, 750, 20)], '#3a6ac0', 6)
+    for k in range(5): ln([(20, 520 + k * 10), (750, 520 + k * 10)], '#d8b040', 9)
+    ln([(384 + 60 * math.cos(a / 8), 110 + 60 * math.sin(a / 8)) for a in range(52)], '#e8a020', 9)
+    for k in range(12): a = k / 12 * math.tau; ln([(384 + 80 * math.cos(a), 110 + 80 * math.sin(a)), (384 + 115 * math.cos(a), 110 + 115 * math.sin(a))], '#e8a020')
+    ln([(120, 360), (150, 400), (260, 400), (290, 360), (120, 360)], '#a03a2a'); ln([(205, 360), (205, 250), (260, 340), (205, 340)], '#555555')
+    ln([(560, 470), (560, 420)], '#333333'); ln([(545, 500), (560, 470), (575, 500)], '#333333'); ln([(535, 435), (585, 435)], '#333333'); ln([(560 + 14 * math.cos(a), 405 + 14 * math.sin(a)) for a in range(8)], '#333333')
+    d.text((40, 30), 'SHELL BEACH', font=font('child', 54), fill=C('#c03a2a'))
+    return age(im, .6, 23)
+
+
+def pennant():
+    W, H = 768, 576; im = Image.new('RGB', (W, H), C('#1e3a6a')); d = ImageDraw.Draw(im)
+    d.rectangle([0, 0, 60, H], fill=C('#e8e0c8')); say(d, 'MARINERS', 300, H / 2, 'fat', 420, 150, C('#e8c060'))
+    return age(im, .6, 24)
+
+
+@job
+def karl():
+    cells = [cover(art('herring'), 768, 576), cover(art('waterfan'), 768, 576), cover(art('bass'), 768, 576), cover(art('stow'), 768, 576),
+             cover(art('manet'), 768, 576), cover(art('sea'), 768, 576), cover(art('flowers'), 768, 576), sepia(cover(trim(art('beach'), .04), 768, 576)),
+             sepia(cover(trim(art('board'), .08), 768, 576)), sepia(cover(trim(art('fam'), .1), 768, 576)), chart(), plate(), crayon(), pennant(), cover(poster(0), 768, 576, .5, .25), cover(poster(1), 768, 576, .5, 0)]
+    S = Image.new('RGB', (2048, 1536))
+    for i, c in enumerate(cells): S.paste(c.resize((512, 384), Image.LANCZOS), ((i % 4) * 512, (i // 4) * 384))
+    save(S, 'karl', 84)
 
 
 def credits():

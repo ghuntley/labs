@@ -20,7 +20,7 @@ export const FISH = {
 // o.paint(t, a) may return a brightness; o.each(part) is called before each part.
 export function fish(g, L, kind = 'perch', o = {}) {
   const F = { ...(FISH[kind] || FISH.perch), ...o.shape };
-  const n = o.n || g.n(10, 5), m = o.m || g.n(10, 6), prof = t => (F.shark || kind === 'eel' ? Math.sin(PI * Math.min(1, t * 0.95 + 0.05)) ** 0.7 : Math.sin(PI * (0.08 + 0.92 * t) ) ** (kind === 'puffer' ? 0.5 : 0.75) * (0.75 + 0.5 * t));
+  const n = o.n || g.n(10, 5), m = o.m || g.n(10, 6), prof = t => (F.shark || kind === 'eel' ? Math.max(0, Math.sin(PI * Math.min(1, t * 0.95 + 0.05))) ** 0.7 : Math.max(0, Math.sin(PI * (0.08 + 0.92 * t))) ** (kind === 'puffer' ? 0.5 : 0.75) * (0.75 + 0.5 * t));
   const body = L * (1 - F.tail * 0.6), z0 = -L / 2 + L * F.tail * 0.6;
   const R = t => Math.max(0.004, prof(t)) * L;
   const rings = [];

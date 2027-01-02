@@ -9,7 +9,7 @@ Models and drawn artwork for the third act were made for this game by the script
 - Winslow Homer, Life-Size Black Bass (1904), https://www.artic.edu/artworks/189152
 - Winslow Homer, Stowing Sail (1903), https://www.artic.edu/artworks/16831
 - Édouard Manet, Fish (Still Life) (1864), https://www.artic.edu/artworks/44892
-- Unknown artist, British Sail Ship (1840s-1850s), https://www.artic.edu/artworks/14937
+- Reinier Nooms, Coast Scene (c. 1655), https://www.artic.edu/artworks/495
 - Odilon Redon, Still Life with Flowers (1905), https://www.artic.edu/artworks/110982
 
 ## Photographs: Library of Congress, Prints & Photographs Division (public domain)

@@ -49,6 +49,9 @@ export const T = {
   smokeDriftMps: 0.4,
   gullMps: 7,
 
+  // the slide show
+  slideBlinkSec: 0.25,      // the dark between two slides
+
   // trains
   trainRumbleM: 0.006,
   expressMps: 26,

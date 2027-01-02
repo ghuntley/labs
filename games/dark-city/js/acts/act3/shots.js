@@ -82,7 +82,7 @@ export function ots(who, from, o = {}) {
     dur: o.dur || T.pushSec,
     fn(g, t, rig) {
       const u = smooth(t / (o.dur || T.pushSec)), A = headOf(actorOf(g, who)), B = headOf(actorOf(g, from));
-      const yaw = yawTo(A, B), s = (o.side ?? 1) * (o.w ?? 0.5), back = (o.back ?? 0.9) * (1 - (o.push ?? 0.3) * u);
+      const yaw = yawTo(A, B), s = (o.sh ?? 1) * (o.w ?? 0.5), back = (o.back ?? 0.9) * (1 - (o.push ?? 0.3) * u);
       const at = [A[0], A[1] - (o.drop ?? 0.1), A[2]];
       let pos = [B[0] + Math.sin(yaw) * back + Math.cos(yaw) * s, B[1] + (o.h ?? 0.05), B[2] + Math.cos(yaw) * back - Math.sin(yaw) * s];
       if (o.fit !== false && rig) pos = rig.fit(g, at, pos, T.camPadM);
@@ -97,7 +97,7 @@ export function two(p, q, o = {}) {
     dur: o.dur || T.pushSec,
     fn(g, t, rig) {
       const u = smooth(t / (o.dur || T.pushSec)), A = point(g, p), B = point(g, q);
-      if (!memo || memo.n !== g.cam.n || memo.g !== g) memo = { g, n: g.cam.n, yaw: o.abs ? 0 : yawTo(A, B) + Math.PI / 2 * (o.side ?? 1) };
+      if (!memo || memo.n !== g.cam.n || memo.g !== g) memo = { g, n: g.cam.n, yaw: o.abs ? 0 : yawTo(A, B) + Math.PI / 2 * (o.sh ?? o.side ?? 1) };
       const M = V(A, B, o.k ?? 0.5), sep = Math.max(1, dist3(A, B)), d = val(o.d, u, sep * 1.1 + 2.2) * (1 - (o.push ?? 0.08) * u), ang = memo.yaw + val(o.a, u, 0);
       const at = [M[0], M[1] - (o.drop ?? 0.3), M[2]];
       let pos = [at[0] + Math.sin(ang) * d, at[1] + val(o.h, u, 0), at[2] + Math.cos(ang) * d];
@@ -191,4 +191,15 @@ export function item(s, at, fn) {
   }
   console.warn(`act3: ${s.id} has no item ${at}`); return s;
 }
+// Replaces the commands of the nth beat.
+export function nth(s, i, fn) { s.beats[i] = { ...s.beats[i], cmds: fn(s.beats[i].cmds.flat(3)).flat(3).map(cue) }; return s; }
+// Replaces the commands of one answer to a choice, or of one thing watched.
+export function opt(s, n, i, fn, key = 'opts') {
+  let c = 0; const j = s.beats.findIndex(b => b[key] && c++ === n);
+  if (j < 0) { console.warn(`act3: ${s.id} has no ${key} ${n}`); return s; }
+  const list = s.beats[j][key].slice(); list[i] = { ...list[i], cmds: fn(list[i].cmds.flat(3)).flat(3).map(cue) }; s.beats[j] = { ...s.beats[j], [key]: list }; return s;
+}
+export const watched = (s, i, fn, cam) => { opt(s, 0, i, fn, 'points'); if (cam) { const j = s.beats.findIndex(b => b.points), list = s.beats[j].points.slice(); list[i] = { ...list[i], cam }; s.beats[j] = { ...s.beats[j], points: list }; } return s; };
+// Both turn to one another at once.
+export const meet = (a, b) => g => { const A = g.actor(a), B = g.actor(b); A.yaw = yawTo(A.p, B.p); B.yaw = yawTo(B.p, A.p); A.faceTo = B.faceTo = null; A.warped++; B.warped++; };
 export const isCam = c => c && typeof c === 'object' && 'cam' in c;
