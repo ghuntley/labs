@@ -15,7 +15,7 @@ except ImportError:
 HERE = os.path.dirname(os.path.abspath(__file__))
 GAME = os.path.normpath(os.path.join(HERE, '../../../games/trainspotting'))
 SRC = os.environ.get('TS_SRC', '/tmp/ts/src')
-NOBAKE = {'leaf', 'clear', 'glow', 'lamp', 'pane', 'glass', 'window', 'headlamp', 'decal'}
+NOBAKE = {'leaf', 'clear', 'glow', 'lamp', 'pane', 'glass', 'window', 'headlamp', 'decal', 'decal2'}
 
 
 def hemi(n, seed=0):

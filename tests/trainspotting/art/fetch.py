@@ -3,7 +3,7 @@ python fetch.py SRC"""
 import json, os, sys, urllib.request, urllib.parse, zipfile, io
 from concurrent.futures import ThreadPoolExecutor
 sys.path.insert(0, os.path.dirname(__file__))
-from sources import TEXTURES, WEAR, HDRIS, MODELS, AVATARS, ANIMALS, CLIPS, ART, LEAVES
+from sources import TEXTURES, WEAR, HDRIS, MODELS, AVATARS, ANIMALS, CLIPS, ART, LEAVES, PERIOD, FONTS
 
 SRC = sys.argv[1]
 UA = {'User-Agent': 'trainspotting-asset-build/1.0'}
@@ -95,6 +95,15 @@ def art(k):
                     '-o', out, f'https://www.artic.edu/iiif/2/{ART[k][1]}/full/843,/0/default.jpg'], check=True)
 
 
+def font(k):
+    out = f'{SRC}/fonts/{k}.ttf'
+    if os.path.exists(out): return
+    for lic in ('ofl', 'apache'):
+        try: get(f'https://raw.githubusercontent.com/google/fonts/main/{lic}/{FONTS[k]}', out); return
+        except Exception: pass
+    raise RuntimeError(f'no font {k}')
+
+
 if __name__ == '__main__':
     what = sys.argv[2:] or ['rb', 'tex', 'hdri', 'model', 'art', 'leaves']
     if 'art' in what:
@@ -102,6 +111,8 @@ if __name__ == '__main__':
     if 'rb' in what: rocketbox(); ual()
     with ThreadPoolExecutor(10) as ex:
         if 'tex' in what: list(ex.map(tex, sorted(set(TEXTURES.values()) | set(WEAR.values()))))
+        if 'tex' in what or 'period' in what:
+            list(ex.map(tex, sorted(set(PERIOD.values())))); list(ex.map(font, FONTS))
         if 'hdri' in what: list(ex.map(hdri, sorted(set(HDRIS.values()))))
         if 'leaves' in what: list(ex.map(leaves, sorted(LEAVES.values())))
         if 'model' in what: list(ex.map(model, sorted(MODELS)))

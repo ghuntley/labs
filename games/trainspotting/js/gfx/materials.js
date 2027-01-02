@@ -213,7 +213,7 @@ void RE_Direct_X(const in IncidentLight directLight, const in vec3 geometryPosit
 export const LIGHTS_BEGIN = () => THREE.ShaderChunk.lights_fragment_begin.replace('#if ( NUM_DIR_LIGHTS > 0 ) && defined( RE_Direct )', 'gSun = true;\n#if ( NUM_DIR_LIGHTS > 0 ) && defined( RE_Direct )');
 
 const WET = new Set(['road', 'asphalt', 'cobble', 'paving', 'mud', 'path', 'slab']);
-const OUTDOOR = new Set(['ground', 'tar', 'stone', 'roof', 'thatch', 'bark', 'plaster']);
+const OUTDOOR = new Set(['ground', 'tar', 'stone', 'roof', 'thatch', 'bark', 'plaster', 'turf']);
 
 const SURF_PARS = `
 uniform sampler2D tH, tGrime, tWeather; uniform vec4 uS0, uS1, uS2, uS3, uK, uF; uniform vec3 uAvg;
@@ -386,7 +386,10 @@ function surfAge(o) {
           diffuseColor.rgb *= 0.95 + 0.1 * id;
         } } }
     }
-    if (uWet > 0.0 && uF.w > 0.5) { float wn = texture2D(uNoise, vWPos.xz * 0.08).g;
+    if (uF.w > 1.5) { // always wet: broad pools over the soaked grain of the map
+    float wn = texture2D(uNoise, vWPos.xz * 0.23).g; sPud = max(smoothstep(0.68, 0.74, wn + (0.5 - sH) * 0.3), 1.0 - smoothstep(0.08, 0.2, sRough)) * up;
+    diffuseColor.rgb *= 1.0 - 0.3 * sPud; sRough = mix(sRough, 0.05, sPud); sMap *= 1.0 - sPud; }
+    else if (uWet > 0.0 && uF.w > 0.5) { float wn = texture2D(uNoise, vWPos.xz * 0.08).g;
     sPud = smoothstep(0.45, 0.6, wn + (0.5 - sH) * 0.15) * uWet * up; float w = max(sPud, uWet * 0.6 * up);
     diffuseColor.rgb *= 1.0 - 0.45 * w; sRough = mix(sRough, 0.06, min(1.0, sPud * 0.95 + w * 0.3)); sMap *= 1.0 - sPud; }
     else if (uWet > 0.0) { float w = uWet * (0.35 + 0.5 * up) * (1.0 - sMetal); diffuseColor.rgb *= 1.0 - 0.35 * w; sRough = mix(sRough, 0.25, w * 0.7); }
@@ -410,7 +413,7 @@ function surfShadow(o) {
 
 // Sizes at which the maps of a surface are kept. Below the high tier the full size goes only to what fills the view.
 const BROAD = new Set(['ground', 'tar', 'stone', 'floor', 'roof', 'thatch']);
-export const colorSize = S => (matQuality.level === 2 && !BROAD.has(S.kind) && S.tex !== 'parquet' && S.tex !== 'panel' ? 512 : tier().max);
+export const colorSize = S => (matQuality.level === 2 && !BROAD.has(S.kind) && S.tex !== 'parquet' && S.tex !== 'panel' && !S.sharp ? 512 : tier().max);
 export const reliefSize = S => tier().nmax / (S.depth < 0.008 && !S.metalMap && matQuality.level < 3 ? 2 : 1);
 
 export function surface(name, { bake = true } = {}) {
@@ -418,8 +421,8 @@ export function surface(name, { bake = true } = {}) {
     const S = SURF[name] || SURF.matte, T = tier(), simple = matQuality.level === 0;
     if (S.clear) return clearGlass();
     if (S.unlit || S.pane || S.lamp) { const m = await emitter(name, S); return draws(m, m.map, m.normalMap, m.userData.hgt); }
-    const decal = S.kind === 'decal', big = S.tex === 'scan' || S.tex === 'paintings' || decal ? 2 : 1;
-    const rep = { repeat: !decal && S.tex !== 'scan' };
+    const decal = S.kind === 'decal', big = S.tex === 'scan' || S.tex === 'paintings' || S.atlas || decal ? 2 : 1;
+    const rep = { repeat: !decal && S.tex !== 'scan' && !S.atlas };
     const [map, nor, hgt] = await Promise.all([tex(`tex/${S.tex}.webp`, { ...rep, max: big > 1 ? T.max * big : colorSize(S) }),
       simple ? null : tex(`tex/${S.tex}_n.webp`, { ...rep, srgb: false, max: T.nmax * big }),
       simple ? null : tex(`tex/${S.tex}_h.webp`, { ...rep, srgb: false, max: reliefSize(S) * big })]);
@@ -447,7 +450,7 @@ export function surface(name, { bake = true } = {}) {
       uS2: U(new THREE.Vector4(wear, wk, sss * (S.kind === 'soft' ? 0.8 : S.kind === 'cloth' ? 0.5 : 0.15), S.f0 || 0.04)),
       uS3: U(new THREE.Vector4(S.seams?.[0] || 1, S.seams?.[1] || 1, ['', 'stone', 'plaster', 'metal', 'gilt', 'glass', 'car', 'bark', 'glaze'].indexOf(S.kind), scale)),
       uK: U(new THREE.Vector4(S.plain ? 1 : 0, S.metalMap ? 1 : 0, S.depth > 0.01 ? 1 : 0.3, dull ? 0.6 : 1)),
-      uF: U(new THREE.Vector4(OUTDOOR.has(S.kind) ? 1 : 0, ['stone', 'roof', 'bark', 'plaster'].includes(S.kind) || name === 'thatch' ? 1 : 0, S.seams ? 1 : 0, WET.has(name) ? 1 : 0)),
+      uF: U(new THREE.Vector4(OUTDOOR.has(S.kind) ? 1 : 0, ['stone', 'roof', 'bark', 'plaster'].includes(S.kind) || name === 'thatch' ? 1 : 0, S.seams ? 1 : 0, S.wet || (WET.has(name) ? 1 : 0))),
       uRimK: U(new THREE.Vector2(['cloth', 'bark', 'thatch'].includes(S.kind) ? 1 : 0, sss)) };
     const key = `${decal ? 'd' : ''}${o.pom ? 'p' : ''}${o.pom && o.clip ? 'c' : ''}${sss ? 's' : ''}`;
     patch(m, { key, bake, vol: true, uniforms,
