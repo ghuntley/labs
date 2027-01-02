@@ -226,3 +226,13 @@ test('blur stays readable and no shot sits inside a character', async () => {
   } });
   assert.deepEqual([...bad], []);
 });
+
+test('the television follows Morpheus from the old world to the ruins', async () => {
+  const seen = {};
+  await autoplay('construct', { beat: 1, single: true, dt: 1 / 15, each(g) {
+    const id = g.line?.id; if (!id?.startsWith('tv.')) return;
+    const c = peek(g); (seen[id] ||= new Set()).add(`${g.prop('tv').state}:${c.tvShot ?? '-'}`);
+    assert.ok(c.tvAt <= g.time);
+  } });
+  assert.deepEqual(Object.fromEntries(Object.entries(seen).map(([k, v]) => [k, [...v].join(' ')])), { 'tv.1': '1:0 1:1', 'tv.2': '1:2', 'tv.3': '3:-', 'tv.4': '2:-' });
+});
