@@ -15,4 +15,16 @@ export const T = {
   hintAfterSec: 45,
   skipHoldSec: 0.6,
   slowEaseK: 10,
+  captionSec: 2.6, captionGapSec: 6, captionRangeM: 40,
+  // shared broadcast
+  linkShareFrac: 0.6, linkRescueFrac: 0.5, linkSurgeHealFrac: 0.5, linkSurgeDmgMul: 1.5, linkSurgeTakenMul: 0.6,
+  // live sparring
+  sparHitScale: 1.8, sparMinHit: 6, sparGraceSec: 0.22, sparMemorySec: 0.5, sparGuardSec: 0.6,
+  sparChipFrac: 0.15, sparChipHeavyFrac: 0.4, sparGuardCost: 12, sparGuardHeavyCost: 32, sparGuardMax: 100,
+  sparStunSec: 0.18, sparStunHeavySec: 0.45, sparBreakSec: 0.8, sparChainMax: 3, sparChainResetSec: 1.2, sparMercySec: 0.8, sparPoiseSec: 0.3,
+  sparReachM: 4.5, sparBotRestSec: 2.5,
+  // siege
+  siegeAlive: 6, siegeAlivePerPeer: 2, siegeStaggerSec: 0.6, siegeSpawnM: 14, siegeArenaM: 20,
+  siegeHealFrac: 0.35, siegeDropEvery: 3, siegeReviveSec: 2.5, siegeReviveM: 2.6, siegeReviveFrac: 0.6, siegeSelfReviveSec: 20,
+  siegeStrayM: 45, siegeBossHpPerPeer: 0.5,
 };

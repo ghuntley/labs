@@ -17,9 +17,10 @@ export const ui = extract(({ document: d, window: w }) => {
   const h = ((here && el('hud')?.dataset) || {}) as DOMStringMap;
   const clicks: Record<string, any> = {};
   if (here) {
-    for (const id of ['play', 'chapters', 'programs', 'online', 'settings', 'help', 'pause', 'resume', 'restart', 'skipbeat', 'quit', 'rnext', 'ralt', 'rquit', 'settings2', 'o-muted', 'qte']) clicks[id] = click(el(id));
+    for (const id of ['play', 'chapters', 'programs', 'online', 'settings', 'help', 'pause', 'resume', 'restart', 'restartch', 'skipbeat', 'quit', 'rnext', 'ralt', 'rquit', 'settings2', 'o-muted', 'qte']) clicks[id] = click(el(id));
     clicks.ch2 = click(d.querySelector('#chlist [data-ch="rooftops"]')); clicks.ch3 = click(d.querySelector('#chlist [data-ch="white-rabbit"]'));
     clicks.spar = click(d.querySelector('[data-mode="spar"]')); clicks.siege = click(d.querySelector('[data-mode="siege"]'));
+    clicks.ladder = click(d.querySelector('[data-mode="ladder"]'));
     clicks.choice = click(d.querySelector('#choices button'));
   }
   const dialog = d.querySelector('dialog[open]');
@@ -50,6 +51,8 @@ export const ui = extract(({ document: d, window: w }) => {
     choices: shown('choices') ? d.querySelectorAll('#choices button').length : -1,
     net: text('net'), where: text('where'),
     kind: el('result')?.dataset.kind ?? '', final: Number(el('result')?.dataset.score ?? 0), kicker: text('rkicker'),
+    saved: app?.run?.kind === 'story' && app.data ? { ch: app.data.ch, b: app.data.b, i: app.run.i } : null,
+    resumeLbl: text('playlbl'), resumeSub: text('playsub'), savedBeat: app?.data?.b ?? 0,
     finite: !app?.g?.player || app.g.player.pos.every((v: number) => Number.isFinite(v)),
   };
 });

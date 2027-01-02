@@ -20,4 +20,6 @@ export const health_stays_bounded = playing(u => u.hp === null || (u.hp >= 0 && 
 export const player_position_is_finite = playing(u => u.finite);
 export const subtitles_have_text = playing(u => !u.sub || u.subText.length > 0);
 export const choices_offer_options = playing(u => u.choices !== 0);
-export const results_match_outcome = ok(u => u.screen !== 'result' || (u.kind === 'done' ? u.final >= 0 && /complete/.test(u.kicker) : u.final === 0));
+export const results_match_outcome = ok(u => u.screen !== 'result' || (u.kind === 'done' ? u.final >= 0 && /complete|Signal lost/.test(u.kicker) : u.final === 0));
+export const checkpoint_follows_the_scene = playing(u => !u.saved || u.state !== 'play' || (u.saved.ch === u.saved.i && u.saved.b === Math.min(31, u.beat)));
+export const title_offers_the_saved_scene = ok(u => u.screen !== 'title' || !u.savedBeat || (u.resumeLbl === 'Continue' && u.resumeSub.endsWith(`scene ${u.savedBeat + 1}`)));

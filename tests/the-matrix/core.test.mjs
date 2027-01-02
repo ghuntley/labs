@@ -96,3 +96,35 @@ test('scoring and saves', () => {
   assert.ok(validSave(P.complete(d, 28, t))); assert.ok(validSave(P.at(d, 99, 99)));
   assert.ok(T.coyoteMs >= 80 && T.jumpBufferMs >= 80);
 });
+
+test('a checkpoint restores choices, carried facts and the running score', async () => {
+  const N = await import('../../games/the-matrix/core/net.js');
+  const { Game } = await import('../../games/the-matrix/core/game.js');
+  let d = P.mark(N.blankSave(), 4, 3, { vars: { pick: 'left', n: 0.123456, fn() {}, deep: { a: [1, 2] } }, carry: { rescue: { edge: 'vest' } }, stats: { score: 900, kills: 3, time: 61.4 }, from: 0, skips: 0, ranked: true });
+  d = JSON.parse(JSON.stringify(d));
+  assert.ok(N.validSave(d));
+  const r = P.resume(d, 4, 3);
+  assert.deepEqual(r.vars, { pick: 'left', n: 0.123, deep: { a: [1, 2] } });
+  assert.equal(r.stats.score, 900); assert.equal(r.stats.time, 61); assert.ok(r.ranked); assert.equal(r.from, 0);
+  assert.equal(P.resume(d, 4, 2), null); assert.equal(P.resume(d, 5, 3), null);
+  const g = new Game({}, { headless: true, vars: r.vars });
+  await g.start({ id: 'x', vars: { pick: 'none', k: 1 }, beats: [{ id: 'a', run: g => g.wait(9) }] });
+  assert.deepEqual(g.vars, { pick: 'left', k: 1, n: 0.123, deep: { a: [1, 2] } });
+  d = P.markMode(d, 'ladder', 3, { vars: { fighter: 'neo' }, stats: { score: 50 } });
+  assert.equal(P.resumeMode(d, 'ladder').b, 3); assert.equal(P.resumeMode(d, 'other'), null);
+  d = P.complete(d, 4, { score: 100, grade: 2 });
+  assert.ok(N.validSave(d)); assert.deepEqual(P.carried(d), { rescue: { edge: 'vest' } }); assert.ok(P.resumeMode(d, 'ladder'));
+  assert.equal(P.resumeMode(P.markMode(d, null), 'ladder'), null);
+  // oversized or hostile memos never produce an invalid save
+  const huge = Object.fromEntries(Array.from({ length: 60 }, (_, i) => ['k' + i, 'x'.repeat(80)]));
+  assert.ok(N.validSave(P.mark(d, 1, 1, { vars: huge, carry: huge })));
+  assert.ok(!N.validSave({ ...d, memo: huge })); assert.ok(!N.validSave({ ...d, memo: JSON.parse('{"__proto__":{"a":1}}') })); assert.ok(!N.validSave({ ...d, memo: [] }));
+});
+
+test('captions name important sounds and their direction', async () => {
+  const { Captions } = await import('../../games/the-matrix/core/captions.js');
+  const c = new Captions(), g = { cam: { pos: [0, 0, 0], forward: [0, 0, 1] }, player: null };
+  c.hear(g, 'step'); assert.equal(c.update(0.1), '');
+  c.hear(g, 'phone_ring', { pos: [8, 0, 0] }); assert.equal(c.update(0.1), '[phone ringing on the left]');
+  assert.equal(c.update(5), ''); c.hear(g, 'cell_ring'); assert.equal(c.update(0.1), '', 'repeats are held back');
+});
