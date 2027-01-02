@@ -179,7 +179,7 @@ export function setLod(geo, l) { const [a, b] = geo.userData.lod; if (l && b) ge
 export function hairGeometry(g, face, hat) {
   const n = g.n, pos = g.pos.slice(), f = fitter(face.meta), follow = scalpFollow(face);
   for (let i = 0; i < n; i++) follow(pos, i * 3);
-  let idx = g.idx;
+  let idx = g.idx, lo = g.lo;
   if (hat) {
     // under a hat, hair is pressed to the skull and whatever would pierce the crown is left out
     const tmp = Float32Array.from(hat.slice(0, 3)); f(tmp, 0);
@@ -193,14 +193,14 @@ export function hairGeometry(g, face, hat) {
       const e = Math.hypot(a / RX, b / RZ), lim = 1 + 0.6 * (1 - k) * (1 - k);
       if (e > lim) { const s = lim / e - 1; pos[i * 3] += (ax.x * a + az.x * b) * s; pos[i * 3 + 1] += (ax.y * a + az.y * b) * s; pos[i * 3 + 2] += (ax.z * a + az.z * b) * s; }
     }
-    const keep = []; for (let i = 0; i < idx.length; i += 3) if (Math.min(h[idx[i]], h[idx[i + 1]], h[idx[i + 2]]) < 0.004) keep.push(idx[i], idx[i + 1], idx[i + 2]);
-    idx = Uint16Array.from(keep);
+    const below = (src) => { const keep = []; for (let i = 0; i < src.length; i += 3) if (Math.min(h[src[i]], h[src[i + 1]], h[src[i + 2]]) < 0.004) keep.push(src[i], src[i + 1], src[i + 2]); return Uint16Array.from(keep); };
+    idx = below(idx); if (lo) lo = below(lo);
   }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(g.nor, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(g.uv, 2));
   geo.setAttribute('skinIndex', new THREE.BufferAttribute(g.j, 4)); geo.setAttribute('skinWeight', new THREE.BufferAttribute(g.w, 4, true));
   geo.setAttribute('aAO', new THREE.BufferAttribute(g.ao, 1, true)); geo.setAttribute('aOp', new THREE.BufferAttribute(g.op || new Uint8Array(n).fill(255), 1, true)); geo.setAttribute('aTan', new THREE.BufferAttribute(g.tan, 3));
-  return withLods(geo, idx, g.lo && !hat ? g.lo : null);
+  return withLods(geo, idx, lo);
 }
 
 // The head keeps its own copy of positions, into which expressions are blended on the CPU.

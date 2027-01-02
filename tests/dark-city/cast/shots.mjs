@@ -9,6 +9,7 @@ try {
   for (const [i, q] of qs.entries()) {
     const [query, code] = q.split('@@');
     const p = await open(b, `${s.base}/tests/dark-city/cast/dev.html?shot&${query}`, { w, h });
+    p.on('console', (m) => { if (/Shader Error/.test(m.text())) p.errors.push(m.text()); });
     try {
       await Promise.race([p.waitForFunction(() => window.ready, null, { timeout: 120000 }), new Promise((_, no) => p.on('pageerror', no))]);
       if (code) { const r = await p.evaluate(code); if (r !== undefined) console.log(JSON.stringify(r)); }

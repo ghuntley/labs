@@ -11,7 +11,7 @@ const fig = await cast.create('john', { hero: true });
 
 - `preload(ids)`, `create(id, { hero, seed, state, shadows, hairColor, ghost, imply })`, `crowd(n, o)`, `trim(keep)`, `dispose()`.
 - `has(id)`, `ids()`: who has been built. Every id in `CAST` is, along with the passers-by `folk1`–`folk8`. Unknown ids fall back to a relative or a passer-by of the right height.
-- `hero` keeps full detail at any distance. `imply: false` stops poses from supplying their own props.
+- `hero` keeps full detail at any distance. On the `low` tier only three others do at a time, the nearest and whoever speaks (`lodBudget` in `tuning.js`). `imply: false` stops poses from supplying their own props.
 - `useProps(props)`: take held things from this library. Without it a private one is made on first use.
 - `light({ rim, fill, glow })`: rim and fill on figures under the plain renderer, and the colour of the tuning glow.
 - Unused characters are released automatically when the next scene preloads.
@@ -66,3 +66,4 @@ python anims.py [clip...]
 - `node --test tests/dark-city/cast/cast.test.mjs`
 - `tests/dark-city/cast/dev.html?ids=john,emma&pose=sit` shows any character, pose, act or mood. `?sheet=cast&view=bust` lays out a contact sheet.
 - `node tests/dark-city/cast/shots.mjs /tmp/out 'ids=john&view=face'` renders stills.
+- `Q=low node tests/dark-city/cast/cost.mjs` measures draw calls, triangles, CPU time and memory in crowded scenes of the game.

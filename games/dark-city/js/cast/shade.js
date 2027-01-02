@@ -230,6 +230,18 @@ export function headMaterial(R, face, weave, U, o = {}) {
   return extend(R, m, `head${lvl}`, uni, (s) => {
     s.vertexShader = patch(s.vertexShader, 'common', `attribute float aKind; varying float vKind;`);
     s.vertexShader = patch(s.vertexShader, 'begin_vertex', `vKind = aKind;`);
+    // A sun's shadow map spread over a street is too coarse for a face and mottles it. Look up the shadow a head's breadth
+    // nearer the sun: buildings still shade the face, its own features no longer do.
+    s.vertexShader = patch(s.vertexShader, 'shadowmap_vertex', `
+      #if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0
+      #pragma unroll_loop_start
+      for ( int i = 0; i < NUM_DIR_LIGHT_SHADOWS; i ++ ) {
+        { mat4 cM = directionalShadowMatrix[ i ];
+        float cTexel = 1.0 / max(length(vec3(cM[0][0], cM[1][0], cM[2][0])) * directionalLightShadows[ i ].shadowMapSize.x, 1e-3);
+        vDirectionalShadowCoord[ i ].z -= min(cTexel * 6.0, ${TUNE.sunShadowLiftM.toFixed(2)}) * smoothstep(0.008, 0.02, cTexel) * length(vec3(cM[0][2], cM[1][2], cM[2][2])); }
+      }
+      #pragma unroll_loop_end
+      #endif`);
     let f = s.fragmentShader;
     const lit = f.includes('#include <aomap_fragment>') && ((f.includes('void gDirect(') && f.includes('gRimK')) || f.includes('#include <lights_physical_pars_fragment>'));
     f = patch(f, 'common', `uniform sampler2D tWeave; uniform vec4 uLash; uniform float uSkinK; uniform float uLashK; varying float vKind;`);

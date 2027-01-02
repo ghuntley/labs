@@ -27,12 +27,19 @@ export async function createCast(R, opts = {}) {
   let propsP = opts.props ? Promise.resolve(usable(opts.props)) : null, tick = 0, clock = 0, clockBy = null;
 
   const cast = {
-    R, kit, anims, atlas, weave, live, count: 0, lodK: [0.5, 0.7, 0.85, 1, 1.3][level],
+    R, kit, anims, atlas, weave, live, count: 0, lodK: TUNE.lodScale[level], lodBudget: TUNE.lodBudget[level], thrifty: level === 1,
     props() {
       if (opts.props === false || level === 0 && !propsP) return null;
       return (propsP ||= import('../props/index.js').then((m) => (/R\.box\(0\.05, 0\.05, 0\.25/.test(String(m.createProps)) ? { held: () => null } : m.createProps(R).then((p) => (cast.ownProps = p)))).catch(() => ({ held: () => null })));
     },
     clock(f, dt) { if (!clockBy || clockBy.dead || !clockBy.root.parent) clockBy = f; if (clockBy === f) clock += dt; return clock; },
+    // Whether this figure is among the few that may be drawn in full: the nearest, those in view and whoever speaks.
+    affords(f) {
+      if (cast.lodBudget >= live.size) return true;
+      let n = 0;
+      for (const o of live) if (o !== f && o.rank < f.rank && o.root.visible && o.root.parent && ++n >= cast.lodBudget) return false;
+      return true;
+    },
     release(f) { live.delete(f); f.asset.refs--; f.asset.t = ++tick; },
     load, spawn,
   };
@@ -69,7 +76,7 @@ export async function createCast(R, opts = {}) {
       if (crowd) {
         a.shared = true; a.U = figureUniforms(); a.headGeo = headGeometry(face, face.head, neck);
         a.mats = { cloth: clothMaterial(R, kit, atlas, weave, a.U), head: headMaterial(R, face, weave, a.U, { alien: def.alien }), hair: a.hair && hairMaterial(R, a.hairTex, new THREE.Color('#' + def.hair[1]), a.U) };
-        for (const g of [a.geo, a.headGeo]) setLod(g, level < 4 ? 1 : 0);
+        for (const g of [a.geo, a.headGeo, a.hair]) if (g) setLod(g, level < 4 ? 1 : 0);
       }
       p.done = a; return a;
     })();

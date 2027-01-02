@@ -70,6 +70,12 @@ export class Figure {
       if (soft) { this.fringe = add(this.hair.geometry, own(hairMaterial(R, asset.hairTex, hc, this.U, true)), 'fringe'); this.fringe.castShadow = false; this.fringe.renderOrder = 1; }
     }
     this.meshes = [this.cloth, this.head, this.hair].filter(Boolean);
+    this.casts = this.meshes.filter((m) => m.castShadow); this.casting = true; this.rank = Infinity;
+    // on phones the coarser mesh casts the shadow
+    if (cast.thrifty && !shareMat) for (const m of this.casts) {
+      const g = m.geometry; if (!g.userData.lod[1]) continue;
+      m.onBeforeShadow = () => setLod(g, 1); m.onAfterShadow = () => setLod(g, this.lod);
+    }
 
     // motion state
     const A = anims; this.pose = A.buffer(); this.prev = A.buffer(); this.tmp = A.buffer();
@@ -208,7 +214,19 @@ export class Figure {
     const cam = this.R.camera; let dist = 0;
     if (cam) { this.root.getWorldPosition(va); dist = va.distanceTo(cam.position); }
     this.dist = dist;
-    const lod = !this.hero && dist > T.lodM * (this.cast.lodK || 1) ? 1 : 0;
+    let lod = !this.hero && dist > T.lodM * (this.cast.lodK || 1) ? 1 : 0;
+    if (this.cast.thrifty && cam) {
+      const k = this.cast.lodK || 1;
+      // a long lens brings figures nearer
+      const seen = dist * Math.min(1.3, Math.max(0.5, (cam.fov || 50) / 50));
+      if (!this.hero && !this.asset.shared) {
+        const e = cam.matrixWorld.elements, ahead = -((va.x - cam.position.x) * e[8] + (va.y + 1 - cam.position.y) * e[9] + (va.z - cam.position.z) * e[10]);
+        this.rank = seen * (s.talk > 0.02 || s.lips ? 0.4 : 1) * (this.def.hero ? 0.75 : 1) * (this.lod ? 1 : 0.85) + (ahead < -0.5 ? 20 : 0);
+        lod = seen > T.lodM * k || (seen > T.lodKeepM && !this.cast.affords(this)) ? 1 : 0;
+      }
+      const casting = this.hero || dist < T.shadowM * k;
+      if (casting !== this.casting && !this.ghost) { this.casting = casting; for (const m of this.casts) m.castShadow = casting; }
+    }
     if (lod !== this.lod && !this.asset.shared) { this.lod = lod; for (const m of this.meshes) setLod(m.geometry, lod); if (this.fringe) this.fringe.visible = !lod && !this.ghost; }
     if (!fresh && dt > 0 && dist > T.farM * 0.5 && !this.hero && !this.R.capture) {
       this.acc += dt; const every = dist > T.farM ? 4 : 2; if (++this.tick % every) return; dt = Math.min(this.acc, 0.15);
@@ -861,7 +879,7 @@ export class Figure {
     this.gaze[1] = damp(this.gaze[1], clamp(to[1] + this.glance[1] + this.carry.down * 0.25 * (1 - this.lookW), -0.35, 0.4), fresh ? 1e3 : T.gazePerSec, dt);
     for (const [b, sg] of [[this.B.eyeL, 1], [this.B.eyeR, -1]]) this.bones[b].quaternion.setFromEuler(e3.set(this.gaze[1], this.gaze[0] - sg * 0.03, 0, 'YXZ'));
 
-    if (!fresh && (this.dist > T.faceM && !this.hero || this.lod)) return;
+    if (!fresh && (this.dist > T.faceM && !this.hero || this.lod && !(this.cast.thrifty && this.dist < T.faceM * 0.5))) return;
     // blinking: quick to close, slower to open
     this.blinkT -= dt * (1 - still * 0.75);
     if (this.blinkT < 0 && this.blink < 0) { this.blink = 0; this.blinkT = r() < 0.12 ? 0.28 : T.blinkEverySec * (0.5 + r()); }

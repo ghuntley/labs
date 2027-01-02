@@ -147,3 +147,18 @@ test('riders fit their car and keep hold of the oars', async () => {
   for (const f of [d, r, away]) f.dispose();
   host.removeFromParent();
 });
+
+test('on low only a few figures are drawn in full, and hair keeps its coarser mesh under a hat', async () => {
+  const c = await cast.crowd(1, { kind: 'woman', area: [0, 0, 1, 1] });
+  const hg = c.figures[0].hair.geometry; assert.ok(hg.userData.lod[1] > 0 && hg.drawRange.start === hg.userData.lod[0]); c.dispose();
+  R.camera.position.set(0, 1.6, 0); R.camera.updateMatrixWorld();
+  const F = []; for (let i = 0; i < 5; i++) { const f = await cast.create('man'); R.scene.add(f.root); f.root.position.set(i - 2, 0, -3 - i); F.push(f); }
+  const inner = F[0].cast, was = { thrifty: inner.thrifty, lodBudget: inner.lodBudget, lodK: inner.lodK };
+  Object.assign(inner, { thrifty: true, lodBudget: 2, lodK: 0.55 });
+  const tick = (st = {}) => { for (let k = 0; k < 3; k++) F.forEach((f, i) => f.update(1 / 30, st[i] || {})); return F.map((f) => f.lod).join(''); };
+  assert.equal(tick(), '00111');
+  assert.equal(tick({ 3: { talk: 1 } })[3], '0', 'whoever speaks is drawn in full');
+  F[4].root.position.z = -40; tick(); assert.equal(F[4].lod, 1); assert.equal(F[4].casting, false);
+  for (const f of F) f.dispose();
+  Object.assign(inner, was); R.camera.position.set(0, 0, 0); R.camera.updateMatrixWorld();
+});
