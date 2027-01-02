@@ -391,7 +391,7 @@ export class Director {
   hush() { if (this.dlg || this.bg) this.emit('hush'); for (const e of this.bgQ) if (e.end) e.end.done = true; this.dlg = null; this.bg = null; this.bgQ = []; this.cueS = null; }
 
   // Plays a block of the script as a conversation. Returns the grades of its timed lines.
-  // o: { <cue>: fn(g), cams: {name: cam}, keepCam, free (no camera cuts) }
+  // o: { <cue>: fn(g), cams: {name: cam}, keepCam, free (no camera cuts), reframe: false (cameras exactly as written) }
   *talk(id, o = {}) {
     const B = this.block(id), grades = [];
     const run = function* (g, e) {
@@ -413,6 +413,12 @@ export class Director {
       // what follows decides how this line ends
       let j = i + 1; while (j < B.length && B[j].k === 'cam') j++;
       const nx = B[j]?.k === 'say' ? B[j] : null;
+      // staging between two lines does not change the pause between them
+      let m = j; while (m < B.length && (B[m].k === 'cam' || B[m].k === 'do')) m++;
+      const after = B[m]?.k === 'say' ? B[m] : null;
+      // whoever speaks next in this exchange, for eyelines
+      this.talking.reply = null;
+      for (let n = m; n < B.length; n++) if (B[n].k === 'say' && B[n].who !== e.who) { this.talking.reply = B[n]; break; }
       this.emit('ahead', B.slice(i + 1, i + 6).filter(x => x.k === 'say').slice(0, 2));
       if (e.how === 'cue' || (e.how === 'cut' && !carry)) {
         const q = yield this.cueLine(e, e.how === 'cut' ? 'cut' : 'cue'); grades.push(q);
@@ -444,7 +450,7 @@ export class Director {
       s.over = true;
       if (s.skipped) { this.emit('hush'); continue; }
       if (!this.autoTalk && !this.quick) { s.waiting = true; while (!this.inp.press && !this.skipTalk) yield; s.waiting = false; continue; }
-      const gap = !nx ? T.lineGapSec : nx.how === 'quick' || nx.how === 'cue' ? T.quickGapSec : nx.who === e.who ? T.sameSpeakerGapSec : T.lineGapSec;
+      const gap = !after ? T.lineGapSec : after.how === 'quick' || after.how === 'cue' ? T.quickGapSec : after.who === e.who ? T.sameSpeakerGapSec : T.lineGapSec;
       let t = 0; while (t < gap && !this.skipTalk) { t += this.dt; yield; if (this.inp.press) break; }
     }
     this.emit('hush'); this.ctl = was === 'talk' ? '' : was; this.endTalk(o);

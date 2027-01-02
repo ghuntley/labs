@@ -30,7 +30,7 @@ export async function installTrailer({ view, stage, hud, voices, draw }) {
   const input = () => (api.script ? api.script(g, clock) || {} : api.idle ? {} : pilot(g, { pace: Infinity }));
   const api = {
     view, stage, hud, THREE, Director, get game() { return g; },
-    // Opens a scene. o: { mark, line, game, block, skip, cam, hud: true|'subs', idle, seed, warm, mute (time lines by their text) }
+    // Opens a scene. o: { mark, line, game, block, skip, cam, hud: true|'subs', idle, seed, warm, mute (time lines by their text), exact (scripted cameras as written) }
     async scene(chId, si = 0, o = {}) {
       const ch = chId === 'league' ? prepare({ id: 'league', n: 0, i: 63, title: 'League Night' }, (await import('../bowl/league.js')).league({ live: false, seed: o.seed || 7, board: { start() {}, finish() {} } }))
         : typeof chId === 'object' ? prepare({ id: 'preview', n: 0, i: 0, title: '' }, chId) : await loadChapter(chapterIndex(chId));
@@ -45,7 +45,7 @@ export async function installTrailer({ view, stage, hud, voices, draw }) {
       for (let k = 0; k < Math.round((o.skip || 0) * 60); k++) g.update(1 / 60, input());
       await stage.load(g);
       showHud = !!o.hud; api.touch = !!o.touch; document.body.classList.toggle('touch', api.touch); $('hud').hidden = !showHud; $('hud').classList.toggle('subsonly', o.hud === 'subs'); hud.noMarks = o.hud !== true;
-      hud.reset(`${ch.n}. ${ch.title}`); stage.noBars = !o.bars; stage.autoFollow = true; stage.fadeIn = 0; stage.snap = true; g.jumped = false;
+      hud.reset(`${ch.n}. ${ch.title}`); stage.noBars = !o.bars; stage.exact = !!o.exact; stage.autoFollow = true; stage.fadeIn = 0; stage.snap = true; g.jumped = false;
       if (g.dlg) { stage.n = 1; stage.cut(g.dlg); if (stage.shot?.opener) stage.cut(g.dlg); }
       stage.cine = (typeof o.cam === 'string' ? g.camNamed(o.cam) : o.cam) || null;
       acc = 0; clock = 0; quiet = true; api.skip(o.warm ?? 0.4); quiet = false; log = []; clock = 0;
